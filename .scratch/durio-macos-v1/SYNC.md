@@ -21,6 +21,11 @@
 
 | 内容来源 | 远端操作 | 完成条件 |
 | --- | --- | --- |
+| [P0 骨架：Tauri＋Pi SDK＋模型中继、宿主命令与可查 Trace](issues/42-p0-skeleton.md) | 创建实现票，发布完整规格（Problem Statement 至 Further Notes），添加 `ready-for-agent` 标签，保持 OPEN、无负责人、无 blocked-by，父票为地图；记录真实 GitHub 编号与 URL | 正文、标签、OPEN、映射与关系回读确认；不得把规格就绪当作实现完成而关闭 |
+| [43：桌面启动与 Gateway 连接](issues/43-desktop-gateway-connection.md) | 票 42 有真实映射后创建其子票；发布交付内容、验收条件与范围，添加 `ready-for-agent`，保持 OPEN、无负责人、无 blocked-by，记录真实编号与 URL | 正文、标签、OPEN、父子关系及映射回读确认 |
+| [44：发送一句话，收到 Pi 回复并查看 Trace](issues/44-pi-reply-and-trace.md) | 票 43 有真实映射后创建；父票 42、原生 blocked-by 43，添加 `ready-for-agent`，保持 OPEN、无负责人，发布完整实现票正文并记录映射 | 正文、标签、OPEN、父子与阻塞关系及映射回读确认 |
+| [45：Pi 执行宿主命令并根据结果继续回复](issues/45-host-shell-tool-roundtrip.md) | 票 44 有真实映射后创建；父票 42、原生 blocked-by 44，添加 `ready-for-agent`，保持 OPEN、无负责人，发布完整实现票正文并记录映射 | 正文、标签、OPEN、父子与阻塞关系及映射回读确认 |
+| [46：接通 OpenDesign，完成 P0 真实闭环](issues/46-opendesign-p0-acceptance.md) | 票 45 有真实映射后创建；父票 42、原生 blocked-by 45，添加 `ready-for-agent`，保持 OPEN、无负责人，发布完整实现票正文并记录映射 | 正文、标签、OPEN、父子与阻塞关系及映射回读确认 |
 | [macOS 初版的首个可验证闭环、能力分期与完整 Core 验收如何确定？](issues/02-scope-and-stages.md) | 保留原分期决议，追加模型服务范围修订引用 | 明确本地模型不纳入初版、OpenDesign／Responses 使用路径；保留 CLOSED |
 | [权限、隔离和敏感信息保护的可执行边界如何定义？](issues/08-security-boundaries.md) | 核对既有决议与关闭，并追加生命周期及初版本地模型范围澄清引用；追加路线第二次修订的验收场景拆分评论 | 不重复发旧决议，后续引用指向实际新评论 |
 | [文件编辑、Inline Diff、代码检查点与回滚如何保护用户改动？](issues/09-file-git-recovery.md) | 发布 Answer 与生命周期后续引用，关闭并回读；追加质量票 23 数值已定评论 | 用户决议完整，评论 URL 与 CLOSED 均确认 |
@@ -60,6 +65,8 @@
 
 ## 发布内容的转换
 
+- 实现票 42 使用规格模板与实现分诊：发布完整规格正文，不套用决策票「仅发 Question、Answer 作关闭评论」规则；按当前 `Status` 同步标签，实施完成前保持开放。
+- 实现子票 43–46 发布 What to build、Acceptance criteria 与 Scope and handoff；以原生关系表达 Parent／Blocked by（不支持时保留正文引用），状态按各票最新记录同步。创建顺序为 42 → 43 → 44 → 45 → 46；编号只按本地映射解析，不假设等于远端编号。父票 42 的正文与状态不因拆票而改写或关闭。
 - 本地票顶部 ID／Status／Sync 等是跟踪元数据，不直接覆盖远端正文。正文取 Question 及适用的已决策输入；答案单独发布为评论。
 - 发布时将本地票链接按各文件的 GitHub 映射转换为远端 URL；Answer 链接在评论 URL 已知时指向该评论。不要把本地相对路径发布成无法访问的 GitHub 文件链接。
 - 本地研究资产的绝对文件链接在远端发布时改为如实的本地 context pointer；未获授权并实际公开资产前，不生成远端报告 URL。
@@ -220,3 +227,11 @@
 3. 地图正文以本地 `map.md` 现行版本整体替换远端正文（Destination、Notes、Decisions so far、Not yet specified、Out of scope）。
 4. 不发布 `docs/acceptance/`、ADR、GLOSSARY 的正文到 issue；它们随仓库 git push 一起到远端（push 需另行授权）。
 5. 每步回读成功后再标已同步。
+
+## P0 实现规格补充（2026-11-01，票 42）
+
+用户通过 `to-spec` 明确要求整理 P0 骨架。已创建本地实现票 42（`GitHub: none`、`Status: ready-for-agent`、`Sync: pending`），同步 README 编号与实现入口，并从实现交接链接该规格。恢复远端后按「当前待办」中的票 42 行发布完整规格与标签；本地编号不预占 GitHub 编号。决策票仍为 40 张，其中 39 张已解决或关闭、票 41 开放；另有 1 张就绪实现票，无认领。此记录仅表示规格已发布到本地跟踪器；未实现产品、未运行产品测试或真实模型、未提交／推送／写入 GitHub。
+
+## P0 子票发布（2026-11-01，票 43–46）
+
+用户调用 `to-tickets` 并回复「合适，确认」，批准四个纵向切片及串行阻塞边。已创建本地票 43／44／45／46，均为 `Type: task`、`Parent: 42`、`Status: ready-for-agent`、`Assignee: none`、`GitHub: none`、`Sync: pending`；阻塞分别为 none／43／44／45。总览已登记 1 张父规格与 4 张子票，下一本地编号为 47，当前实现前沿为票 43；父票 42 与地图正文、P0 验收清单保持不变。恢复 GitHub 后按上方逐票动作创建、建立关系并回读。本次仅发布本地任务，未开始产品实现或运行模型，未提交／推送／写入 GitHub。

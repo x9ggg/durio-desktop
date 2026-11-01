@@ -8,11 +8,25 @@
 - [GitHub 待同步清单](SYNC.md)
 - [导入来源与状态说明](IMPORT.md)
 
+**实现进度：1 张父规格票 [P0 骨架（42）](issues/42-p0-skeleton.md)＋4 张实现子票（43–46），均为 `ready-for-agent`，未认领、未实施。** 子票依赖链为 43 → 44 → 45 → 46，当前实现前沿为票 43。父票保持原文与状态，实施按子票推进；实现票分诊与上方决策票状态分别维护。
+
 ## 下一步可处理
 
+- 实现票：[43：桌面启动与 Gateway 连接](issues/43-desktop-gateway-connection.md)（`ready-for-agent`，无阻塞）；之后按下表推进。父规格票 42 用作范围依据，不另行重复实施。
 - 开放票：[Git 操作面：状态、Diff、Commit、Branch、冲突检测与辅助解决的产品行为](issues/41-git-operations-surface.md)（grilling，P2，不超过 10 问），前沿、未认领，待用户显式启动。
 - 地图 Destination 已达成；实现从 P0 骨架开始，按 `docs/handoff/implementation-start.md` 交接。
 - P3 开始前：LangGraph 编排层的最小图原型票（票 40 Q15）届时新开。
+
+## P0 实现子票
+
+父规格：[42：P0 骨架](issues/42-p0-skeleton.md)。用户于 2026-11-01 确认以下四个纵向切片；一票一文件，完成前置后再开始下一票。`ready-for-agent` 表示规格就绪，有未完成前置的票仍不可开始。
+
+| 实现票 | Blocked by | 当前进度 | GitHub 同步 |
+| --- | --- | --- | --- |
+| [43：桌面启动与 Gateway 连接](issues/43-desktop-gateway-connection.md) | none | ready-for-agent；可立即开始 | 待创建，父票 42 |
+| [44：发送一句话，收到 Pi 回复并查看 Trace](issues/44-pi-reply-and-trace.md) | 43 | ready-for-agent；等待前置 | 待创建，父票 42 |
+| [45：Pi 执行宿主命令并根据结果继续回复](issues/45-host-shell-tool-roundtrip.md) | 44 | ready-for-agent；等待前置 | 待创建，父票 42 |
+| [46：接通 OpenDesign，完成 P0 真实闭环](issues/46-opendesign-p0-acceptance.md) | 45 | ready-for-agent；等待前置 | 待创建，父票 42 |
 
 ## 全部决策票
 
@@ -63,6 +77,6 @@
 
 后续技能先读地图，再修改对应票的状态、Question／Answer 和 Comments；新增决议同时更新地图索引与 SYNC.md。逐票元数据是状态来源，本表随票据更新。票的 Answer 只保留现行结论，历史靠 git（基线 `8f35b97`）。
 
-新票从本地编号 42 继续，一票一文件；记录 `GitHub: none`，同步时再记录真实远端编号。当前没有活动认领。
+新票从本地编号 47 继续，一票一文件；记录 `GitHub: none`，同步时再记录真实远端编号。当前没有活动认领。
 
 本地入口由仓库 [issue tracker 配置](../../docs/agents/issue-tracker.md)指定。研究报告在主工作树 `docs/research/`；原型资产在 `prototypes/`。

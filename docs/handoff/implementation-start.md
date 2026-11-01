@@ -20,6 +20,8 @@ macOS 本机单用户的 AI Coding Agent 工作台。13 个 Core 模块的覆盖
 
 退出条件：你在 durio 里发一句话，Pi 跑了一条命令，你点开能看到那次请求的原文。清单在 [docs/acceptance/stages/p0.md](../acceptance/stages/p0.md)。不带 Seatbelt、签名、审阅 UI、检查点和预算。P0 同时回答一个未验证项：Pi SDK 能否改写 base URL 走中继（不能则改用 Pi SDK 的 provider stream hooks 采集，并在票 11 补覆盖清单）。
 
+实现规格已发布为[本地票 42：P0 骨架](../../.scratch/durio-macos-v1/issues/42-p0-skeleton.md)（`ready-for-agent`），含原型 33 假上游的复用范围与真实调用验收要求。
+
 ## 之后的阶段
 
 - P1 创建并运行（18 行）：[stages/p1.md](../acceptance/stages/p1.md)。
