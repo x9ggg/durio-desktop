@@ -1,0 +1,88 @@
+// Run 与 Trace 的展示规则（纯函数）。数据全部来自宿主查询；这里不补造任何宿主没有记录的事实。
+import type { AttemptState, AttemptView, RunFailureStage, RunStatus, RunSummary, Usage } from '@durio/protocol';
+
+export type Tone = 'ok' | 'err' | 'active';
+
+const STAGE: Record<RunFailureStage, string> = {
+  dispatch: '派发',
+  gateway: 'Gateway 断开',
+  adapter: 'Provider adapter',
+  model: '模型调用',
+};
+
+export function describeRun(status: RunStatus): { tone: Tone; label: string; detail: string } {
+  switch (status.state) {
+    case 'accepted':
+      return { tone: 'active', label: '已接受', detail: '宿主已登记，等待 Pi 开始' };
+    case 'running':
+      return { tone: 'active', label: '运行中', detail: '' };
+    case 'completed':
+      return { tone: 'ok', label: '已完成', detail: '' };
+    case 'failed':
+      return { tone: 'err', label: `失败 · ${STAGE[status.stage]}`, detail: status.detail };
+    case 'aborted':
+      return { tone: 'err', label: '已中止', detail: status.detail };
+  }
+}
+
+const NOT_RETURNED = '未返回';
+
+/** usage 各字段；服务商未返回的字段显示「未返回」，不显示为 0。 */
+export function usageRows(usage: Usage): { source: string; rows: [string, string][] } {
+  const value = (n: number | null) => (n === null ? NOT_RETURNED : String(n));
+  return {
+    source: usage.source === null ? '服务商未返回 usage' : `来源：${usage.source}（最终事件）`,
+    rows: [
+      ['输入', value(usage.inputTokens)],
+      ['其中缓存', value(usage.cachedInputTokens)],
+      ['输出', value(usage.outputTokens)],
+      ['其中推理', value(usage.reasoningTokens)],
+      ['合计', value(usage.totalTokens)],
+    ],
+  };
+}
+
+/** Trace 的记录状态：有缺口时先说缺口，不宣称完整。 */
+export function traceState(run: RunSummary, attempts: AttemptView[]): string {
+  if (run.traceGap !== null) return `记录缺口：${run.traceGap}`;
+  if (attempts.some((a) => a.state === 'inFlight')) return '记录中';
+  if (run.modelRequestCount === 0) return '没有模型调用记录';
+  return `已记录 ${run.modelRequestCount} 次模型调用`;
+}
+
+const ATTEMPT: Record<AttemptState, string> = {
+  inFlight: '进行中',
+  completed: '完成',
+  httpError: 'HTTP 错误',
+  streamInterrupted: '响应流中断',
+  upstreamUnreachable: '无法连接上游',
+};
+
+export function attemptLabel(attempt: AttemptView): string {
+  const status = attempt.httpStatus === null ? '' : ` · HTTP ${attempt.httpStatus}`;
+  return `${ATTEMPT[attempt.state]}${status}`;
+}
+
+/** 运行中显示实时输出；结束后以宿主核心库里的输出为准。 */
+export function runOutput(run: RunSummary, live: string | undefined): string {
+  const running = run.status.state === 'accepted' || run.status.state === 'running';
+  return running ? (live ?? '') : (run.output ?? '');
+}
+
+export function prettyBody(text: string): string {
+  try {
+    return JSON.stringify(JSON.parse(text), null, 2);
+  } catch {
+    return text;
+  }
+}
+
+/** 重叠的读取只采用最后发起的那一次，迟到的旧结果不覆盖新结果。 */
+export function latestOnly<T>() {
+  let latest = 0;
+  return async (read: () => Promise<T>, apply: (value: T) => void) => {
+    const mine = ++latest;
+    const value = await read();
+    if (mine === latest) apply(value);
+  };
+}

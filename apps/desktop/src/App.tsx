@@ -4,6 +4,7 @@ import { Fragment, useEffect, useState, type FormEvent } from 'react';
 import { EVENT_GATEWAY_STATUS, type GatewayStatus, type GatewayStatusUpdate, type Workspace } from '@durio/protocol';
 import { followGatewayStatus } from './gatewayStatusFeed.ts';
 import { viewGateway, type GatewayView } from './gatewayView.ts';
+import { RunsPanel } from './RunsPanel.tsx';
 
 export function App() {
   return (
@@ -17,6 +18,7 @@ export function App() {
         <h1 className="text-2xl font-semibold text-primary">durio</h1>
         <GatewayPanel />
         <WorkspacePanel />
+        <RunsPanel />
       </main>
     </div>
   );
