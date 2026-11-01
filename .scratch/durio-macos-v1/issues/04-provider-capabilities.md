@@ -39,7 +39,7 @@ Updated: 2026-10-31
 
 完整能力矩阵、观测层级、费用／用量缺失和待实测路径保存在研究资产。后续由 [Agent Provider、Gateway 与事件协议](07-agent-gateway.md)、[完整请求与 Token／成本契约](11-trace-and-usage.md)、[会话、任务与终端生命周期](10-execution-lifecycle.md)裁定产品保证。本票没有替用户选择架构或降低完整记录要求。
 
-Context pointer：branch `research/provider-capabilities`；base `222988821f528e16f0f45597c21d7acd217f7c12`；file `docs/research/provider-capabilities.md`；本地隔离工作树 `durio-wayfinder-provider-capabilities/Durio-desktop`。**未提交、未推送，不能通过 GitHub branch URL 读取该文件**。
+Context pointer：branch `research/provider-capabilities`；base `222988821f528e16f0f45597c21d7acd217f7c12`；file `docs/research/provider-capabilities.md`；本地隔离工作树 `durio-wayfinder-provider-capabilities/Durio-desktop`。报告现已复制到主工作树 [`docs/research/provider-capabilities.md`](../../../docs/research/provider-capabilities.md)（票 40 Q19）。
 
 已核查引用、关键来源地址和改动范围；未安装依赖、读取凭证、调用模型或执行协议集成测试。研究事实不等于产品能力已经验收。
 

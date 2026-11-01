@@ -222,9 +222,13 @@ Token、缓存、推理、多模态、费用来源、累计／迟到修正及缺
 - [macOS 初版的进程部署、安装更新与平台适配契约如何确定？](21-macos-deployment.md)、[macOS 初版采用哪条执行隔离路线及支持矩阵？](25-isolation-route.md)：系统凭证库身份／访问、可信传输、sidecar／SDK 缓存刷新、发送边界、实际目标／账号用途与许可候选范围；不将其扩大为改写普通项目工具公网规则。
 - [各阶段的产品质量预算、支持矩阵与整体验收如何确定？](23-quality-and-acceptance.md)：逐协议／认证／能力组合矩阵、有限重试与 deadline、并发轮换／撤权／停用竞争、参数映射、统计采集精度及上述场景；本地推理不列入初版验收，不将未知 OpenDesign 能力当通过。
 
-参考：[模型服务协议、能力与认证研究](/Users/nineofour/.codex/worktrees/durio-wayfinder-model-services-reference/Durio-desktop/docs/research/model-services-reference.md)，含 OpenDesign 补充。Context pointer：工作树 `/Users/nineofour/.codex/worktrees/durio-wayfinder-model-services-reference/Durio-desktop`，branch `research/model-services-reference`，base `222988821f528e16f0f45597c21d7acd217f7c12`，文件 `docs/research/model-services-reference.md`；未提交／未推送。研究区分公开 SDK、滚动文档、已选范围与未验证行为，不替代实际准入。领域术语在主工作树 `GLOSSARY.md`，未提交／未推送。
+参考：[模型服务协议、能力与认证研究](../../../docs/research/model-services-reference.md)，含 OpenDesign 补充。Context pointer：工作树 `/Users/nineofour/.codex/worktrees/durio-wayfinder-model-services-reference/Durio-desktop`，branch `research/model-services-reference`，base `222988821f528e16f0f45597c21d7acd217f7c12`，文件 `docs/research/model-services-reference.md`；未提交／未推送。研究区分公开 SDK、滚动文档、已选范围与未验证行为，不替代实际准入。领域术语在主工作树 `GLOSSARY.md`，未提交／未推送。
 
 本票解决表示用户的十四项选择及本地模型范围修订已经记录；未实现服务配置、凭证管理、路由、参数调整或统计，未读取凭证明文、登录／配置真实服务、调用模型、查询账户／账单或执行故障实验，未写入 GitHub、提交或推送。
+
+### 默认值（2026-11-01 收口后：实现默认值，不是验收项；来源票 23 首版）
+
+暂态故障重试 ≤ 2 次（共 3 次），退避 1 s、4 s ±25%，`Retry-After` ≤ 60 s；连接 10 s、首字节 60 s、流空闲 120 s、单 Attempt ≤ 15 分钟、逻辑调用总 deadline 20 分钟；全局并发 ModelRequest ≤ 8；目录刷新 15 s。模型中继是所有 Provider 的采集点与凭证注入点（票 40 Q10）。
 
 ## Comments
 
@@ -232,7 +236,7 @@ Token、缓存、推理、多模态、费用来源、累计／迟到修正及缺
 
 - 2026-10-31：用户显式启动本票 wayfinder，已由 nineofoursyrup（本对话）本地认领。沿用严格准入、权限／秘密保护、Trace／计费、Evals 和角色偏好决议，开始接入范围、配置／凭证生命周期、模型选择与路由讨论；尚无本票新决议。
 
-- 2026-10-31：已完成[模型服务协议、能力与认证研究](/Users/nineofour/.codex/worktrees/durio-wayfinder-model-services-reference/Durio-desktop/docs/research/model-services-reference.md)，工作树 `/Users/nineofour/.codex/worktrees/durio-wayfinder-model-services-reference/Durio-desktop`，分支 `research/model-services-reference`，base `222988821f528e16f0f45597c21d7acd217f7c12`，本地未提交／未推送。仅读第一方资料与公开SDK源码，复用既有计量研究；协议、目录、兼容能力和原生登录责任分别记录。未读取凭证／认证文件正文、登录／配置服务或发起模型请求。
+- 2026-10-31：已完成[模型服务协议、能力与认证研究](../../../docs/research/model-services-reference.md)，工作树 `/Users/nineofour/.codex/worktrees/durio-wayfinder-model-services-reference/Durio-desktop`，分支 `research/model-services-reference`，base `222988821f528e16f0f45597c21d7acd217f7c12`，本地未提交／未推送。仅读第一方资料与公开SDK源码，复用既有计量研究；协议、目录、兼容能力和原生登录责任分别记录。未读取凭证／认证文件正文、登录／配置服务或发起模型请求。
 
 - 2026-10-31：首轮提出 Q1–Q8，均为待用户确认建议：Q1 按实际协议建服务配置，初版支持目标分列 OpenAI Responses／Chat Completions、Anthropic Messages、Gemini GenerateContent，官方预设及自定义Base URL，逐模式验证而非兼容总开关；Q2 本地模型先连接用户已运行的服务，不隐含模型下载／安装／推理进程管理；Q3 API Key 由macOS系统凭证库保管，配置仅保存引用，另支持指定环境变量引用与无鉴权本地服务；Q4 OAuth／订阅登录按具体Agent Provider采用公开且允许集成的原生流程，不建立跨服务通用OAuth层或收集／转用任意订阅token，逐adapter确认可用；Q5 模型目录发现加手工登记，保留来源与验证状态，发现不等于准入；Q6 通用参数加模型／协议专有选项，保留意图与实际值，reasoning只作有依据映射，不静默丢参或夹值；Q7 模型优先级为Run显式→当前Task显式→角色偏好→父Task继承→Project→应用，Session为操作入口而非隐式默认层，明确全树约束不被角色覆盖；该顺序不改变已定AgentProvider链；Q8 默认固定模型，路由／fallback策略需显式启用，目标集合／用途／能力／预算和实际选择可查，不暗换引擎／扩大数据去向／绕过准入。后续细化在途编辑、轮换／撤销／删除、重试触发及统计口径。
 
@@ -243,5 +247,5 @@ Token、缓存、推理、多模态、费用来源、累计／迟到修正及缺
 - 2026-10-31：用户确认“Q9–Q14 全部同意，按推荐方案继续”；结合首轮确认及 Q2 的 OpenDesign／Responses、初版排除本地模型修订，完整决议写入 Answer，本票在本地解决。Question 同步当前范围，原始本地模型建议与修订过程仍保留。独立核对已补清恢复／fallback 跨 ModelRequest 时总次数、deadline、预算继承，以及无 Run 辅助调用与逐项统计分母边界。术语、下游输入、地图和同步清单已更新；文档检查不替代产品准入。未读取凭证、调用真实模型或执行故障实验，未写入 GitHub、提交或推送。
 
 - 2026-10-31：隔离路线票确定模型中继为边界内 Provider 的必经通路，并作为控制侧 Provider 的默认凭证注入与发送边界（adapter 无法改写端点时由其可信传输实现同等规则）；本票“不要求全部请求由 Rust 代发”的决议不变。详见[macOS 初版采用哪条执行隔离路线及支持矩阵？](25-isolation-route.md#answer)。
-
-- 2026-11-01：质量票 23 已解决，本票交其裁定的数值与验收维度均已给出（见[各阶段的产品质量预算、支持矩阵与整体验收如何确定？](23-quality-and-acceptance.md#answer) 的「模块数值」「部署与隔离数值」「产品级预算」各节），并转录到主工作树 `docs/acceptance/budgets.md`；本票验收场景按引用进入 `docs/acceptance/stages/`。实现按该目录执行，修订经其修订记录。
+- 2026-11-01：收口修订（[票 40](40-scope-and-acceptance-consolidation.md#answer)）：本票数值从验收预算改回「默认值」段（实现默认，不验收）；验收场景仍按引用进入 `docs/acceptance/stages/`，证据只分自动／手动。远端：追加澄清评论。
+- 2026-11-01：研究报告已复制到主工作树 `docs/research/`（[票 40](40-scope-and-acceptance-consolidation.md#answer) Q19），上文指向 `~/.codex/worktrees` 的工作树路径仅为历史来源；链接已改指主工作树。

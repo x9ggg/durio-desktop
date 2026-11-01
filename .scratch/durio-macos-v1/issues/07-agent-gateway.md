@@ -41,9 +41,9 @@ Updated: 2026-10-31
 
 ### Provider 与编排边界
 
-- **Pi、Codex、基于 LangGraph 实现的 Provider 平级接入 Gateway，可独立选择和替换。** LangGraph 负责其 Provider 内的执行图，不作为所有 Run 的强制上层。移除某种 Provider 不应使其他 Provider 的独立运行路径失效；明确配置使用该 Provider 的任务仍需报告不可用，不自动换引擎。
-- **Pi SDK／Pi RPC 是同一 Pi 家族的不同 adapter。** 它们分别声明接入能力、版本和限制，不互相冒用已验证能力，也不被当成两个独立 Agent 引擎。LangGraph 是编排库，durio 需实现基于它的执行 Provider，而非直接假定库已经提供全部 Coding 能力。
-- 原始“Pi SDK 执行 Coding、LangGraph 编排”的要求据此落实为各自的执行路径。需要组合其他 Provider 时，通过 Gateway 显式委派；组合关系体现在独立子 Task、AgentInstance、子 Session 和 Run 中，不在一个身份下隐藏跨引擎执行。
+- **Pi 与 Codex 平级接入 Gateway，可独立选择和替换；LangGraph 不是 Agent Provider。** 2026-11-01 收口（[票 40](40-scope-and-acceptance-consolidation.md#answer) Q11）恢复原始需求的分工：Pi SDK／Codex 执行 Coding 任务；LangGraph.js 只在 P3 作为多 Agent 编排层，承载票 14 主协调者的计划、派发与整合循环（带 SQLite checkpoint），Pi／Codex 的 Run 是图节点；单 Agent 的 Run 不经过它。移除某种 Provider 不应使其他 Provider 的独立运行路径失效；明确配置使用该 Provider 的任务仍需报告不可用，不自动换引擎。
+- **Pi SDK／Pi RPC 是同一 Pi 家族的不同 adapter。** 它们分别声明接入能力、版本和限制，不互相冒用已验证能力，也不被当成两个独立 Agent 引擎。
+- 需要组合多个 Agent 时，通过 Gateway 显式委派；组合关系体现在独立子 Task、AgentInstance、子 Session 和 Run 中，不在一个身份下隐藏跨引擎执行；编排层的图节点调用 Run 同样走这条委派路径。
 - Agent Provider 与 Model Provider 分开。更换模型服务不自动等于更换执行引擎；模型路由与参数规则由模型服务票决定，不能借模型 fallback 暗中绕开 Agent Provider 的选择或准入。
 
 ### 唯一责任方
@@ -158,10 +158,11 @@ LangGraph 的普通函数节点／子图不自动等于独立子 Agent；实际�
 - [本地持久化的写入责任、恢复一致性与保留边界是什么？](19-storage.md)：实现 Rust 宿主事实权威、可靠 Accepted、幂等／重放、私有 checkpoint 分离和恢复核对。
 - [macOS 初版的进程部署、安装更新与平台适配契约如何确定？](21-macos-deployment.md)：Rust／TS／原生执行器的进程承载、传输、监督、打包和版本兼容。
 
-既有研究没有替代上述契约的实现验证。Pi SDK、Pi RPC、Codex 和基于 LangGraph 的具体适配是否准入，要逐版本／配置／模式举证；本票关闭只表示共同边界与保证已决定。若某目标最终不能满足必需契约，应回到相关决策明确补充方案，不能自动降低 Core 或删去目标。
+既有研究没有替代上述契约的实现验证。Pi SDK、Pi RPC、Codex 的具体适配是否准入，要逐版本／配置／模式举证；本票关闭只表示共同边界与保证已决定。若某目标最终不能满足必需契约，应回到相关决策明确补充方案，不能自动降低 Core 或删去目标。
 
 术语已同步到本地 `GLOSSARY.md`；context pointer：工作树 `Durio-desktop`、branch `main`、文件 `GLOSSARY.md`，**未提交、未推送**。本决议是共同契约的详细来源，地图仅索引结论。本次未实现产品代码、访问凭证、发起模型调用或执行真实故障／隔离测试。
 
 ## Comments
 
 - 2026-10-31：按用户要求迁移至本地 Markdown 跟踪。原始问题、已发布决议与未同步变更分别保留；本次迁移没有新增产品决策。
+- 2026-11-01：收口修订（[票 40](40-scope-and-acceptance-consolidation.md#answer) Q11）：「Provider 与编排边界」首三条改写，LangGraph 从平级 Provider 改为 P3 多 Agent 编排层；其余契约不变。远端：追加澄清评论，保持 CLOSED。

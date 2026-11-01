@@ -449,20 +449,16 @@ durio 为子 Agent 创建并管理的 Git Worktree 或目录副本，带来源 W
 _Avoid_：Workspace、用户自己的 Worktree、Session Fork
 
 **执行边界（Execution Boundary）**：
-按某次执行的有效授权生成、由操作系统对该执行启动的全部项目进程强制的文件、网络与进程间通信访问范围。
+按某次执行的有效授权生成、由操作系统对该执行启动的全部项目进程强制的文件与网络访问范围（deny-default 文件规则加禁区清单，网络只拒本机）。
 _Avoid_：审批规则本身、界面提示、Provider 自带的沙箱设置、Execution Grant
 
 **执行监督器（Execution Supervisor）**：
-宿主为每个 Run 启动、不持有任何凭证的可信进程，负责在执行边界内启动项目进程、跟踪进程树并执行停止与撤销。
+宿主为每个 Run 启动、不持有任何凭证的 helper 进程，负责在执行边界内启动项目进程、跟踪进程树并执行停止与撤销。
 _Avoid_：Agent Provider、执行边界本身、Background Job、宿主
 
-**受控出口（Egress Broker）**：
-项目进程访问网络的唯一可信通路，按解析后的实际目标与该 Run 的网络授权放行、记录归属并可撤销连接。
-_Avoid_：代理环境变量、系统网络过滤器、模型中继
-
 **模型中继（Model Relay）**：
-代表边界内 Provider 向模型服务转发请求并注入凭证的宿主可信组件，使真实凭证不进入执行边界。
-_Avoid_：Model Provider、Agent Gateway、受控出口
+代表所有 Agent Provider 向模型服务转发请求、注入凭证并记录请求与响应的本机转发代理；是 Trace 的唯一采集点。
+_Avoid_：Model Provider、Agent Gateway、网络代理策略
 
 **执行侧数据区（Execution-side Data Area）**：
 durio 为项目进程提供的替代主目录、临时目录与缓存目录范围，可被项目进程读写，与应用数据区和 Workspace 分离。
@@ -477,48 +473,32 @@ _Avoid_：整个用户主目录、PATH 字符串、项目依赖目录
 _Avoid_：免准入模式、Provider 直接执行项目命令
 
 **边界内 Provider（In-boundary Provider）**：
-整棵进程树在该 Run 的执行边界内运行、凭证经模型中继注入、原生工具执行由边界约束的 Agent Provider 布局。
+整棵进程树在该 Run 的执行边界内运行、凭证经模型中继注入、原生工具执行由边界约束的 Agent Provider 布局（Codex App Server、Pi RPC）。
 _Avoid_：持有真实凭证的 Provider 进程、控制侧 Provider
 
 **隔离自检（Isolation Self-check）**：
-以阳性与阴性对照验证执行边界在当前系统上真实生效的检查；失败时拒绝启动执行工具。
+应用启动时以阳性与阴性对照验证执行边界在当前系统上真实生效的检查；失败时拒绝启动执行工具。
 _Avoid_：原型验收、产品整体验收、Console 日志佐证
 
-**一级禁区（Tier 1 Forbidden Zone）**：
-按路径强制、并以文件实际身份精确识别别名的禁区：应用数据区、宿主凭证库与安全服务、控制通道，以及用户主目录内的凭证位置。
-_Avoid_：二级禁区、未授权目录、受控出口拒绝的网络目标
-
-**二级禁区（Tier 2 Forbidden Zone）**：
-按路径强制、别名只作启发式披露的禁区：用户主目录的其余部分与其他 Workspace。
-_Avoid_：一级禁区、Workspace 外 symlink 的目标
-
-**别名检测（Alias Detection）**：
-对授权路径内指向禁区文件的多余名字的发现与反应：一级禁区别名移除并停止相关 Run，二级禁区别名仅披露；不是强制边界。
-_Avoid_：执行边界、隔离自检、Console 日志监听
-
 **控制通道（Control Channel）**：
-durio 宿主与 Gateway、执行监督器之间由宿主校验对端的可信进程间通道，承载命令、事件与转发的字节流。
-_Avoid_：受控出口、loopback 代理端口、项目进程可达的接口
+durio 宿主与 Gateway、执行监督器之间以一次性 token 校验对端的 Unix socket 通道，承载命令、事件与转发的字节流。
+_Avoid_：loopback 代理端口、项目进程可达的接口
 
 **诊断包（Diagnostics Bundle）**：
 用户主动导出、经脱敏的一份本机运行状况汇总，含版本、自检结果、工具链登记与近期日志。
 _Avoid_：远程遥测、崩溃上报、Trace 导出、完整备份
 
 **开发构建（Development Build）**：
-以本机开发签名身份和独立 identifier 构建、用于开发验收与阶段预览自用的 durio 版本。
-_Avoid_：发行构建、`tauri dev` 的未签名运行、ad-hoc 签名的包
-
-**发行构建（Release Build）**：
-以 Developer ID 签名并经公证、可在默认 Gatekeeper 下安装与更新的 durio 版本。
-_Avoid_：开发构建、Mac App Store 版本、阶段预览版本身
+以本机自签名证书「Durio Dev」和 `.dev` identifier 构建、初版唯一的安装形态。
+_Avoid_：`tauri dev` 的未签名运行、ad-hoc 签名的包、Developer ID 发行构建
 
 **支持矩阵（Support Matrix）**：
-durio 声明的 macOS 版本、CPU 架构、Provider adapter、布局与执行入口组合及其取值（准入、待原型、拒绝、不支持），只列实测结果。
+durio 声明的平台、Provider 与入口、模型服务路径三个维度的取值（已验证、未验证、不支持），只列实测或已裁定的结果。
 _Avoid_：开发机配置、文档中的理论兼容范围、单次原型通过
 
 **质量预算（Quality Budget）**：
-对某项可测量指标在参考机上声明的目标值与上限，带修订记录。
-_Avoid_：参考产品默认值、实现中的常量、验收结果
+在本机记录一次、不卡任何阶段的五个观察上限值。
+_Avoid_：参考产品默认值、实现中的常量、验收门槛
 
 **门槛项（Gate Item）**：
 某阶段验收清单中任一非「通过」即使该阶段不通过的条目。
@@ -528,30 +508,3 @@ _Avoid_：观察项、待完成能力
 只记录结果、不卡当期阶段、并声明转为门槛项阶段的条目。
 _Avoid_：可选能力、永久豁免
 
-**参考机（Reference Machine）**：
-质量预算与时延数值声明成立的那台具体机器及系统版本。
-_Avoid_：最低配置、支持矩阵中的平台取值
-
-**证据层（Evidence Layer）**：
-验收证据的四个来源等级：离线自动检查、集成验证、真实 Provider 记录、macOS 人工操作。
-_Avoid_：检索证据等级、Verification Evidence
-
-**阶段验收运行（Stage Acceptance Run）**：
-对一个冻结的被测构建执行某阶段全部清单并产出验收记录的一次正式活动。
-_Avoid_：CI 日常运行、开发自测
-
-**验收记录（Acceptance Record）**：
-一次阶段验收运行的结果文件：被测构建、机器、每条目结果与证据链接。
-_Avoid_：阶段清单本身、Verification 结论
-
-**被测构建（Build Under Test）**：
-由构建号、commit 与配置快照确定的验收对象。
-_Avoid_：`tauri dev` 运行、未冻结的工作树
-
-**负载剖面（Load Profile）**：
-验收时用回放 Provider 驱动的标准并发与流量组合。
-_Avoid_：真实用户使用、Evals 实验本身
-
-**解析级项目（Parse-level Project）**：
-Workspace 内由一个 `tsconfig.json`／`jsconfig.json` 定义的 TypeScript Program 单位，是解析级索引的构建与释放单位；一个 Workspace 可含多个。
-_Avoid_：Workspace 本身、npm 包、Git 仓库

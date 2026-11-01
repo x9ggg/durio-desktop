@@ -132,7 +132,7 @@ Rust 宿主沿用领域事实的权威写入责任，保存有来源的执行与
 
 ### 参考边界、验收场景与下游责任
 
-[项目 Verification 参考报告](/Users/nineofour/.codex/worktrees/durio-wayfinder-verification-reference/Durio-desktop/docs/research/verification-reference.md) 核对了 Claude Code、Codex 与 OpenCode 的公开接缝：指令／命令发现、原生结束控制及执行记录分别有不同证明范围。报告的 OpenCode 结论明确限 V1 文档树，未据此声称 V2 行为相同；滚动文档未绑定本机实验。参考产品的结束事件／hook 不能直接成为 durio 的验证通过事实，具体 Provider Binding 与宿主判断的协作仍需实现验收。
+[项目 Verification 参考报告](../../../docs/research/verification-reference.md) 核对了 Claude Code、Codex 与 OpenCode 的公开接缝：指令／命令发现、原生结束控制及执行记录分别有不同证明范围。报告的 OpenCode 结论明确限 V1 文档树，未据此声称 V2 行为相同；滚动文档未绑定本机实验。参考产品的结束事件／hook 不能直接成为 durio 的验证通过事实，具体 Provider Binding 与宿主判断的协作仍需实现验收。
 
 以下场景用于后续验证本契约，本次没有执行这些产品实验：
 
@@ -166,6 +166,10 @@ Rust 宿主沿用领域事实的权威写入责任，保存有来源的执行与
 
 本票解决表示上述产品契约已由用户确认；没有实现命令发现、验证执行／解析、证据复用或完成门槛，没有运行真实模型、测试框架兼容／故障／整合／人工验收实验。研究与文档一致性检查不替代产品验证；未写入 GitHub、提交或推送。
 
+### 默认值（2026-11-01 收口后：实现默认值，不是验收项；来源票 23 首版）
+
+自动修复每 Task ≤ 3 轮、≤ 30 分钟、≤ 20 次 ModelRequest，可 +3 轮／+30 分钟；连续 2 轮失败集合不缩小即无进展；命令发现 `package.json` scripts（test／build／lint／typecheck）与 tsc；报告解析 JUnit XML、vitest／jest JSON、TAP，其他仅退出码；选测范围只依据改动差异与项目必需项（代码智能已移出）；单命令 10 分钟，计划执行 ≤ 30 分钟。
+
 ## Comments
 
 - 2026-10-31：按用户要求迁移至本地 Markdown 跟踪。原始问题、已发布决议与未同步变更分别保留；本次迁移没有新增产品决策。
@@ -174,7 +178,7 @@ Rust 宿主沿用领域事实的权威写入责任，保存有来源的执行与
 
 - 2026-10-31：已开展针对性参考研究，核对 Claude Code／Codex／OpenCode 的项目指令、验证与完成 hooks 的公开保证和限制。工作树 `/Users/nineofour/.codex/worktrees/durio-wayfinder-verification-reference/Durio-desktop`，分支 `research/verification-reference`，目标报告 `docs/research/verification-reference.md` 尚在准备。未发起模型请求或产品实验，参考研究不替代本票 HITL 选择。
 
-- 2026-10-31：已完成[项目 Verification 参考报告](/Users/nineofour/.codex/worktrees/durio-wayfinder-verification-reference/Durio-desktop/docs/research/verification-reference.md)，分支 `research/verification-reference`、文件 `docs/research/verification-reference.md`，本地未提交／未推送。仅核查官方文档，OpenCode 来源明确限 V1 文档树，未验证 V2 相同能力；参考项目结束 hooks、命令成功及需求符合度的证明范围分别记录。未运行真实模型、产品或故障实验。
+- 2026-10-31：已完成[项目 Verification 参考报告](../../../docs/research/verification-reference.md)，分支 `research/verification-reference`、文件 `docs/research/verification-reference.md`，本地未提交／未推送。仅核查官方文档，OpenCode 来源明确限 V1 文档树，未验证 V2 相同能力；参考项目结束 hooks、命令成功及需求符合度的证明范围分别记录。未运行真实模型、产品或故障实验。
 
 - 2026-10-31：首轮提出七项建议，均待用户回答，不构成决议：Q1 自动形成可查看／调整的验证计划，依项目必需项和改动影响执行，实质冲突才问；Q2 结论绑定实际被测对象，最终整合版本核验受影响部分；Q3 有依据地复用仍适用的确定性证据，变化／不确定时重验；Q4 必需条件有适用证据后自动判完成，人工项待用户，接受带缺口交付仍保留失败／未验证；Q5 在有限可见预算内修复复验，预算耗尽、无进展、扩权／目标变化或副作用未决时停止相关推进；Q6 按宿主执行与来源解释报告，不以 exit 0 或 Agent 总结直接证明需求满足；Q7 无测试项目按需求选择适当验证，只为有价值行为／回归补测试，不自动安装统一体系。
 
@@ -182,5 +186,6 @@ Rust 宿主沿用领域事实的权威写入责任，保存有来源的执行与
 
 - 2026-10-31：项目工作台票确定问题面板消费最近一次验证输出中可定位到文件:行的条目（标来源命令、被测版本与过期状态），并提供手动重跑 Lint／类型检查的入口，沿用本票的执行与授权规则；项目页“验证命令”分节只是本票决议的展示与编辑入口。详见 [项目打开、切换与基础编辑工作台应提供怎样的完整体验？](22-project-workbench.md#answer)。
 
-- 2026-11-01：质量票 23 已解决，本票交其裁定的数值与验收维度均已给出（见[各阶段的产品质量预算、支持矩阵与整体验收如何确定？](23-quality-and-acceptance.md#answer) 的「模块数值」「部署与隔离数值」「产品级预算」各节），并转录到主工作树 `docs/acceptance/budgets.md`；本票验收场景按引用进入 `docs/acceptance/stages/`。实现按该目录执行，修订经其修订记录。
 - 2026-11-01：Codebase Intelligence 模块整体移出初版（[票 02 范围修订](02-scope-and-stages.md#answer)、[票 38](38-embedding-service-selection.md#answer)）。影响分析不再可用，选测范围只依据改动差异、项目必需项与用户选择；「未发现影响不自动证明无影响」原则不变。不重开本票，待同步澄清。
+- 2026-11-01：收口修订（[票 40](40-scope-and-acceptance-consolidation.md#answer)）：本票数值从验收预算改回「默认值」段（实现默认，不验收）；验收场景仍按引用进入 `docs/acceptance/stages/`，证据只分自动／手动。远端：追加澄清评论。
+- 2026-11-01：研究报告已复制到主工作树 `docs/research/`（[票 40](40-scope-and-acceptance-consolidation.md#answer) Q19），上文指向 `~/.codex/worktrees` 的工作树路径仅为历史来源；链接已改指主工作树。

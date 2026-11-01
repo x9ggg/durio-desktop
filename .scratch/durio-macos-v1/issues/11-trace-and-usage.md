@@ -74,6 +74,8 @@ Updated: 2026-10-31
 
 实际请求记录位于最终客户端协议变换之后。SDK hook、组装 Prompt 和最终序列化结果可以并存，但须各自标明层级。HTTP／SSE 与 WebSocket 路径、SDK 内部重试、参数变化重试、压缩／摘要等独立入口均在覆盖清单中。仅开一个普通调用 hook 不证明全部路径已覆盖。
 
+2026-11-01 收口（[票 40](40-scope-and-acceptance-consolidation.md#answer) Q10）：**采集点＝模型中继。** 所有 Provider（含控制侧 Pi SDK）的模型调用一律经本机中继发送，中继记录脱敏后的实际请求与应用协议层响应流；SDK hook 只补充准备层信息。Pi SDK 能否改写 base URL 走中继在 P0 验证，不能则由其 provider stream hooks 采集并在本票补充覆盖清单。
+
 一次逻辑调用内的实际发送／重试分别记录 Attempt；下一次独立逻辑调用建立新 ModelRequest。续接、fallback 等标签本身不决定二者归属，须依据实际 API 语义和采集来源映射，不能合并独立调用，也不能为连接或事件重放虚构 Attempt。
 
 对于增量上下文、缓存、上传文件或 previous-response 引用，保留实际发送的引用／增量以及其所依赖的已记录上下文、创建记录和可验证版本；可展示重建的逻辑上下文，但标为派生视图，不能把重建的全量 Prompt 冒充当时发出的增量 payload。服务端未公开的处理不被补入该视图。
@@ -102,7 +104,7 @@ Updated: 2026-10-31
 - 已知消耗的汇总同时显示覆盖与缺失范围；不能把“已知小计”标成完整总量，不能用估算填空后抹掉来源差别。只有有依据的真实零值才显示为 0。失败、取消、断线或无返回 usage 均不能被解释为免费。
 - 服务商确实未返回某字段，与适配层丢掉已返回字段，属于不同情况；前者明确标记，后者是采集问题。缺失表示规则不自动豁免某个接入对当期必需观测能力的准入要求。
 
-具体 OpenAI／Anthropic／Gemini 字段关系、流式累计及多 hop 例子见[参考报告](/Users/nineofour/.codex/worktrees/durio-wayfinder-trace-usage/Durio-desktop/docs/research/trace-usage-reference.md)。报告是带日期／版本的研究证据；实现必须对实际启用的 API／模型组合验证映射，不能永久套用一份滚动文档公式。
+具体 OpenAI／Anthropic／Gemini 字段关系、流式累计及多 hop 例子见[参考报告](../../../docs/research/trace-usage-reference.md)。报告是带日期／版本的研究证据；实现必须对实际启用的 API／模型组合验证映射，不能永久套用一份滚动文档公式。
 
 ### 费用、币种与价格版本
 
@@ -182,9 +184,13 @@ Trace 完整、模型请求结束、项目 Verification 通过与 Evals 有效�
 - [durio 设计稿中的任务控制、改动接受与追踪查询能否形成一致交互？](20-workbench-prototype.md)、[项目打开、切换与基础编辑工作台应提供怎样的完整体验？](22-project-workbench.md)：查询下钻、范围授权、导出、共享用量与清除影响的用户表达，不将未知或部分小计显示为完整结果。
 - [macOS 初版的进程部署、安装更新与平台适配契约如何确定？](21-macos-deployment.md)、[各阶段的产品质量预算、支持矩阵与整体验收如何确定？](23-quality-and-acceptance.md)：采集组件与版本打包、跨进程交付／背压、资源预算及逐模式完整性验收。
 
-研究资产：[Trace、用量和费用：公开能力与采集边界](/Users/nineofour/.codex/worktrees/durio-wayfinder-trace-usage/Durio-desktop/docs/research/trace-usage-reference.md)。Context pointer：工作树 `/Users/nineofour/.codex/worktrees/durio-wayfinder-trace-usage/Durio-desktop`，branch `research/trace-usage-reference`，base `222988821f528e16f0f45597c21d7acd217f7c12`，文件 `docs/research/trace-usage-reference.md`；本地未提交／未推送。术语位于主工作树 `GLOSSARY.md`，同样未提交／未推送。
+研究资产：[Trace、用量和费用：公开能力与采集边界](../../../docs/research/trace-usage-reference.md)。Context pointer：工作树 `/Users/nineofour/.codex/worktrees/durio-wayfinder-trace-usage/Durio-desktop`，branch `research/trace-usage-reference`，base `222988821f528e16f0f45597c21d7acd217f7c12`，文件 `docs/research/trace-usage-reference.md`；本地未提交／未推送。术语位于主工作树 `GLOSSARY.md`，同样未提交／未推送。
 
 本票解决表示用户已完成产品契约选择；尚未实现 adapter／存储／查询／导出，未运行模型、账单对账、流／故障／取消／清除等产品验收。研究资料、文档一致性检查与真正的逐模式准入证据分开保留；未向 GitHub 写入，未提交或推送。
+
+### 默认值（2026-11-01 收口后：实现默认值，不是验收项；来源票 23 首版）
+
+默认完整保留；可选清理期限 30／90／365 天、容量 10／50／100 GB，默认关闭；附件单个 ≤ 32 MB、单 Turn ≤ 100 MB；落盘不截断。
 
 ## Comments
 
@@ -196,7 +202,7 @@ Trace 完整、模型请求结束、项目 Verification 通过与 Evals 有效�
 
 - 2026-10-31：首轮已提问，等待用户选择，以下均为建议而非决议：Q1 保存完整实际 payload、应用协议层原始流式事件及顺序／时间、最终结果，不要求 TCP／TLS 抓包或服务商未返回的内部推理；Q2 覆盖 durio 发起或委派的全部模型调用，包括辅助生成、embedding 与模型探测，按真实来源分类；Q3 默认完整保留至主动删除，期限／容量清理由用户显式开启，无法可靠记录时不静默丢弃。后续仍需讨论跨 Turn 归属、费用、附件、导出与清除影响。
 
-- 2026-10-31：已完成[Trace、用量和费用研究报告](/Users/nineofour/.codex/worktrees/durio-wayfinder-trace-usage/Durio-desktop/docs/research/trace-usage-reference.md)，分支 `research/trace-usage-reference`、base `222988821f528e16f0f45597c21d7acd217f7c12`，本地未提交／未推送。覆盖 Pi SDK／RPC、LangGraph、Codex、Claude Code、OpenCode 的采集接缝及三家模型 API 的用量与费用差异；引用与空白检查通过，未运行 SDK／模型请求或故障实验，未访问凭证／账单。研究事实不替代产品决策或 adapter 准入。
+- 2026-10-31：已完成[Trace、用量和费用研究报告](../../../docs/research/trace-usage-reference.md)，分支 `research/trace-usage-reference`、base `222988821f528e16f0f45597c21d7acd217f7c12`，本地未提交／未推送。覆盖 Pi SDK／RPC、LangGraph、Codex、Claude Code、OpenCode 的采集接缝及三家模型 API 的用量与费用差异；引用与空白检查通过，未运行 SDK／模型请求或故障实验，未访问凭证／账单。研究事实不替代产品决策或 adapter 准入。
 
 - 2026-10-31：首轮同时提出另外三个独立取舍，尚待回答：Q4 有明确单一触发来源时计入对应 Turn，其他影响输入保留关联；无法唯一归属时单列共享／后台用量，不猜比例、不重复记账；Q5 初版提供带价格版本／币种的参考费用，并将服务商返回金额单列，不强制账单自动对账；Q6 初版提供可在应用外读取的完整安全处理后 JSON／附件导出及 CSV 统计。附件实际内容的留存与清除影响待首轮答案后细化。
 
@@ -205,5 +211,5 @@ Trace 完整、模型请求结束、项目 Verification 通过与 Evals 有效�
 - 2026-10-31：下一轮沿用未答 Q4–Q6，并提出三个已解锁的边界，均尚未确认：Q7 保存实际发送／上传附件的安全处理后内容快照及来源／变换关系，请求使用该已保存内容或与之绑定的不可变引用；无法取得并核对外部引用内容时先要求导入素材，不启用该输入方式来冒充完整内容可查。Q8 区分清理内容并保留 usage／费用骨架，与彻底清除选定记录及其统计贡献；展示缺口和共享引用影响，不以删除视图代替删除原始记录。Q9 用户通过界面／导出查询；受信任宿主 Evals 仅在用户启动／授权时按选定数据范围读取，不能因主体可信自动跨项目；Agent／扩展只通过显式授权的只读接口读取确定范围，不因同 Project 或父子 Task 自动获得全部 Trace。外部服务未公开的内部模型处理不能被猜测补造，受管模型调用不得借工具或脚本包装绕过采集；工具信任的具体落实由扩展责任票承接。
 
 - 2026-10-31：用户明确确认“Q4–Q9 全部同意，按推荐方案继续”，结合此前 Q1–Q3 的逐项确认，完整决议写入 Answer 并在本地解决。已补充术语与下游输入；独立核对及结构／链接检查单独记录，未实现产品、写入 GitHub、提交或推送。
-
-- 2026-11-01：质量票 23 已解决，本票交其裁定的数值与验收维度均已给出（见[各阶段的产品质量预算、支持矩阵与整体验收如何确定？](23-quality-and-acceptance.md#answer) 的「模块数值」「部署与隔离数值」「产品级预算」各节），并转录到主工作树 `docs/acceptance/budgets.md`；本票验收场景按引用进入 `docs/acceptance/stages/`。实现按该目录执行，修订经其修订记录。
+- 2026-11-01：收口修订（[票 40](40-scope-and-acceptance-consolidation.md#answer)）：本票数值从验收预算改回「默认值」段（实现默认，不验收）；验收场景仍按引用进入 `docs/acceptance/stages/`，证据只分自动／手动。远端：追加澄清评论。
+- 2026-11-01：研究报告已复制到主工作树 `docs/research/`（[票 40](40-scope-and-acceptance-consolidation.md#answer) Q19），上文指向 `~/.codex/worktrees` 的工作树路径仅为历史来源；链接已改指主工作树。

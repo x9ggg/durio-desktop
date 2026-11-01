@@ -12,25 +12,26 @@ Updated: 2026-11-01
 
 ## Destination
 
-形成 durio 的 macOS 初版可实施、可验收的产品与架构规格，明确能力分期与决策顺序；全部 Core 模块均有明确的行为、责任边界和验证方式，进入实现前没有未解决的关键决策。（原为 14 个 Core；2026-11-01 用户裁定 Codebase Intelligence 整个模块移出初版，现为 13 个，见 Out of scope。）
+形成 durio 的 macOS 初版可实施、可验收的产品与架构规格，明确能力分期与决策顺序；全部 Core 模块（13 个）均有明确的行为、责任边界和验证方式，进入实现前没有未解决的关键决策。2026-11-01 经票 40 对照原始需求收口；实现起点见 `docs/handoff/implementation-start.md`。
 
 本地图用于找到实现路线。本轮建图不实现产品，不以原型或研究结果冒充完成验收，也不在建图会话中替用户裁定 HITL 决策。
 
 ## Notes
 
-- **范围已由用户确认（2026-10-31，Asia/Shanghai）**：macOS 本机单用户、多本地项目；14 个 Core 模块全部进入规划，分期只安排先后，不自行删除或降为 Optional。Observability & Evals 正式作为第 14 个 Core 模块。后续用户明确修订：初版使用 OpenDesign 订阅／Responses，本地模型接入不纳入初版，详见[模型服务范围](issues/15-model-services.md#answer)；其余已确认协议目标保留。**2026-11-01 第二次修订**：用户在讨论票 38 时回顾原始需求后裁定第 8 项 Codebase Intelligence 整个模块不进入初版，Core 降为 13 个；票 17／26／27／37 的决议归档、ADR 0005 superseded，详见[票 02 范围修订](issues/02-scope-and-stages.md#answer)。
+- **范围（用户确认）**：macOS 本机单用户、多本地项目；初版 Core 为 13 个（原 14，Codebase Intelligence 由用户于 2026-11-01 移出，见 Out of scope）；分期只安排先后，不自行降为 Optional。模型服务初版只用 OpenDesign 订阅／OpenAI Responses，本地模型不纳入（[票 15](issues/15-model-services.md#answer)）；只提供 arm64、只实测 macOS 27（[票 21](issues/21-macos-deployment.md#answer)）。
+- **原始需求**：2026-10-31 建图会话首条消息（14 模块清单与技术架构段）；覆盖清单转录在[票 02](issues/02-scope-and-stages.md)。2026-11-01 的收口对照见 [初版范围与验收收口（对照原始需求）](issues/40-scope-and-acceptance-consolidation.md#answer)。
 - **技术输入**：Tauri 2 + Rust/Tokio + React + TypeScript；Frontend 使用 Tailwind、shadcn/ui、Monaco、xterm.js；Rust 负责桌面系统，TypeScript 负责 Agent 生态。项目长期记忆使用 SQLite。目录示例是参考，不要求为没有独立职责的模块创建空包。
-- **架构输入与已决边界**：保留统一 Agent Gateway 与 Event Protocol、Pi／Codex／基于 LangGraph 的 Provider 可独立替换的约束；Pi SDK／RPC 接入含义、宿主责任和准入保证以 [可切换 Agent Provider、统一 Gateway 与事件协议如何划界？](issues/07-agent-gateway.md#answer) 为准。研究事实不替代具体实现的准入证据。
+- **架构输入与已决边界**：统一 Agent Gateway 与 Event Protocol；Pi SDK／Codex 为平级、可独立替换的 Agent Provider；LangGraph.js 只在 P3 作为多 Agent 编排层，不是 Provider（票 40 Q11）；Gateway 契约以[票 07](issues/07-agent-gateway.md#answer) 为准。研究事实不替代具体实现的准入证据。
 - **跨平台边界**：从第一天隔离平台代码；Windows/Linux 仅规划兼容接口，当前交付与验收限 macOS。
-- **UI 输入**：[durio 设计稿](https://claude.ai/artifact/7R73Ysyu6qJV8SYs5Ljta5#components) 的视觉、布局和交互作为基线。设计稿中的改动接受、每轮回退、暂停／恢复、完整记录等行为仍需与运行时契约对齐。页面示例和可访问性自述不是产品实现或验收证据。
-- **观测要求**：项目／会话／请求级输入输出 tokens，输入参数、Prompt、request 和回复可查询；评测、追踪和安全审计分别有清晰语义。脱敏、采集缺口、估算、重试计费和 Provider 差异必须显式决定，不能以缺失值冒充 0。
-- **工作方式**：每个会话先读本地图；按 `wayfinder` 工作，领域设计使用 `domain-modeling`，讨论票使用 `grilling`，研究票使用 `research`，交互原型使用 `prototype`。凡写代码必须遵守用户指定的 `ub-mode`（First Make it Work → Then Make it Right → Follow Practice，行为测试、单一责任边界和验证日志）。用户的提交／推送授权规则优先于技能默认行为。
-- **参考与调研**：沿用[仓库级研究规范](../../docs/agents/research.md)。Claude Code／Codex／OpenCode 参考及必要时使用 Grok CLI（`grok-4.7`／`xhigh`）适用于整个项目，包括规划、开发、调试、评审和验收，不限于本地图或某张票。
-- **Tracker**：当前使用 [本地 Markdown 约定](../../docs/agents/issue-tracker.md)，从本主题 issues 目录按状态、依赖与编号选择并认领票据。本地图与子票使用 Wayfinder 类型，不混用实现票分诊角色；原 GitHub 映射与待同步动作保留在逐票元数据和 [同步清单](SYNC.md)。
-- **决策存放**：问题与答案分别在逐票文件的 Question／Answer；研究资产使用 context pointer。本地图只索引已解决票的结论。每个会话最多解决一张非研究票，HITL 票须有用户真实参与。GitHub 恢复后按同步清单发布正文、决议评论及关系。
-- **路线修订状态（2026-11-01）**：hardlink 门控失败后，路线票经 HITL 修订为 Seatbelt＋执行卷＋分层禁区＋别名检测，`es_new_descendants_client`（E′）为并行申请 entitlement 的叠加层；准入以原型票 33 的证据为准，质量票前置增加 33；该票已于 2026-11-01 以 V2 镜像轮结案（V2 进矩阵，入口准入与未验证项见其索引）。原候选的路径授权仍不能当作已满足禁区实际资源隔离。逐票元数据与实验资产是状态及证据来源。 **2026-11-01 第三次修订**：用户放弃 E′，不申请 entitlement；初版隔离定格为 Seatbelt＋别名检测与披露，票 34／36 出范围，详见[路线票](issues/25-isolation-route.md#answer)。
-- **验收契约（2026-11-01）**：质量票 23 已解决；验收资产在主工作树 `docs/acceptance/`（支持矩阵、预算、阶段清单、验收记录目录），数值只声明在参考机上成立，未实测。实现与验收按该目录执行，修订经其修订记录。
-- **授权与证据**：本地图已授权创建和维护地图、决策票与研究记录；全项目研究中的 Grok CLI 授权见[仓库级研究规范](../../docs/agents/research.md)。当前规划任务未授权产品实现、提交／推送研究分支、发布应用或读取凭证明文。研究保留在隔离的本地 `research/*` 分支工作树，注明文件是否未提交；官方文档／源码事实与尚未运行的验证分开记录。
+- **UI 输入**：[durio 设计稿](https://claude.ai/artifact/7R73Ysyu6qJV8SYs5Ljta5#components) 的视觉、布局和交互作为基线；设计稿中的行为仍以运行时契约为准；页面示例不是产品实现或验收证据；初版不设无障碍验收。
+- **观测要求**：项目／会话／请求级输入输出 tokens，输入参数、Prompt、request 和回复可查询；采集点＝模型中继；评测、追踪和安全审计分别有清晰语义；脱敏、采集缺口、估算、重试计费和 Provider 差异必须显式决定，不能以缺失值冒充 0。
+- **隔离（现行）**：每 Run 一份 Seatbelt profile＋执行监督器＋模型中继；网络只拒本机与控制 socket；无受控出口、无别名检测、无按 inode 强制；细则见[票 25](issues/25-isolation-route.md#answer) 与 ADR 0002。
+- **验收（现行）**：`docs/acceptance/` 为 3 维支持矩阵、5 个观察值、P0–P4 阶段清单；证据只分自动／手动；细则见[票 23](issues/23-quality-and-acceptance.md#answer)。
+- **工作方式**：每个会话先读本地图；按 `wayfinder` 工作，领域设计使用 `domain-modeling`，讨论票使用 `grilling`，研究票使用 `research`，交互原型使用 `prototype`。凡写代码必须遵守用户指定的 `ub-mode`。用户的提交／推送授权规则优先于技能默认行为。推荐项若超出原始需求（新增门槛、新增基础设施、改变用户点名的技术角色），须在问题里显式标出并给「不做」选项（票 40 的教训）。
+- **参考与调研**：沿用[仓库级研究规范](../../docs/agents/research.md)。研究报告在主工作树 `docs/research/`。
+- **Tracker**：当前使用 [本地 Markdown 约定](../../docs/agents/issue-tracker.md)，从本主题 issues 目录按状态、依赖与编号选择并认领票据。原 GitHub 映射与待同步动作保留在逐票元数据和 [同步清单](SYNC.md)；GitHub 账号恢复后再同步，不启用备用账号。
+- **决策存放**：问题与答案分别在逐票文件的 Question／Answer；研究资产用 context pointer。本地图只索引已解决票的结论。每个会话最多解决一张非研究票，HITL 票须有用户真实参与。
+- **授权与证据**：本地有基线 commit `8f35b97`（2026-11-01，收口前）与收口后的后续 commit，均未推送；未授权推送、产品实现、发布或读取凭证明文。官方文档／源码事实与尚未运行的验证分开记录。
 
 ## Decisions so far
 
@@ -42,13 +43,13 @@ Updated: 2026-11-01
 
 - [Tauri 2 的 macOS 宿主、权限隔离与分发有哪些真实约束？](issues/06-desktop-host.md#answer): 已确认 IPC 权限与 OS 隔离的区别，以及进程管理、运行时架构、最低系统和签名分发的版本约束。
 
-- [macOS 初版的首个可验证闭环、能力分期与完整 Core 验收如何确定？](issues/02-scope-and-stages.md#answer): 首个闭环为从空目录创建并运行 React/TypeScript 待办应用；已确认 P1–P4、预览与完整初版边界及分层验收框架。
+- [macOS 初版的首个可验证闭环、能力分期与完整 Core 验收如何确定？](issues/02-scope-and-stages.md#answer): 首个闭环为从空目录创建并运行 React/TypeScript 待办应用；P0 骨架＋P1–P4；13 个 Core；不设无障碍验收，性能只记 5 个观察值。
 
 - [Project、Workspace、Session、Task、Turn、Run 与 Request 的身份和归属是什么？](issues/03-domain-identities.md#answer): Project 可组织多个工作目录与仓库，Task／Session 独立、执行身份分层；每个子 Agent 必有独立子 Task，历史来源与去重原则已确定。
 
-- [可切换 Agent Provider、统一 Gateway 与事件协议如何划界？](issues/07-agent-gateway.md#answer): 已确定平级 Provider、双工具路径与严格准入；Rust 负责宿主事实，Run 固定绑定，切换、子 Agent 前置登记及幂等／重放／缺口契约明确。
+- [可切换 Agent Provider、统一 Gateway 与事件协议如何划界？](issues/07-agent-gateway.md#answer): 已确定 Pi／Codex 平级 Provider、双工具路径与严格准入；Rust 负责宿主事实，Run 固定绑定，切换、子 Agent 前置登记及幂等／重放／缺口契约明确；LangGraph 为 P3 多 Agent 编排层而非 Provider（票 40）。
 
-- [权限、隔离和敏感信息保护的可执行边界如何定义？](issues/08-security-boundaries.md#answer): 默认受控自动开发，真实 Workspace／Git 元数据可直接改写、公网默认开放；已确定禁区、临时与保存授权、撤销及凭证脱敏边界，隔离机制另行研究并选择。
+- [权限、隔离和敏感信息保护的可执行边界如何定义？](issues/08-security-boundaries.md#answer): 默认受控自动开发，真实 Workspace／Git 元数据可直接改写、公网默认开放（本机默认阻止、内网初版放行）；已确定禁区、临时与保存授权、撤销及凭证脱敏边界；边界外植入的 hardlink 别名为已知残余。
 
 - [哪些 macOS 执行隔离机制能落实已选安全边界？](issues/24-isolation-research.md): 已比较原生沙箱、macOS VM 与网络过滤的第一方证据，明确 Git／Provider 执行入口和撤销缺口；提供版本约束及最小原型计划，未选型、未完成隔离验收。
 
@@ -60,9 +61,9 @@ Updated: 2026-11-01
 
 - [项目 Verification 的执行对象、有效证据和完成判定是什么？](issues/12-verification.md#answer): 已确定自动验证计划、被测对象与整合核验、适用证据复用、完成／人工／缺口接受、有限修复与缺测试处理；证据来源和结果覆盖须分别判断。
 
-- [Evals 评估什么、怎样重现，并如何裁定有效结果？](issues/13-evals.md#answer): 已确定两类评测、版本化实验与独立试次、隔离重置、评分校准／复核、有效分母与重复、配对等权比较及预算边界；重评和辅助执行分别留痕。
+- [Evals 评估什么、怎样重现，并如何裁定有效结果？](issues/13-evals.md#answer): 已确定两类评测、版本化实验与独立试次、隔离副本、评分与试次分开记录、有效分母与重复口径；统计门槛与显著性结论不进初版（票 40）。
 
-- [多 Agent 的委派、隔离、结果整合与最终验收怎样成立？](issues/14-multi-agent.md#answer): 已确定角色模板、受控自动嵌套、总预算、上下文与定向消息、真实基线及写权交接；就绪结果按依赖串行整合，临时副本仅在严格条件下自动回收。
+- [多 Agent 的委派、隔离、结果整合与最终验收怎样成立？](issues/14-multi-agent.md#answer): 已确定角色模板、受控自动嵌套、总预算、上下文与定向消息、真实基线及写权交接；就绪结果按依赖串行整合，临时副本仅在严格条件下自动回收；主协调者循环在 P3 以 LangGraph 图实现（票 40）。
 
 - [模型服务配置、路由和能力差异如何对用户保持一致？](issues/15-model-services.md#answer): 已确定 OpenDesign／Responses 使用路径与初版排除本地模型、逐协议能力、选择及参数规则、配置／凭证生命周期、有界路由重试和分层计量；实际接入仍需逐模式验证。
 
@@ -85,30 +86,32 @@ Updated: 2026-11-01
 
 - [第二轮交互原型：编辑器审阅、无障碍流程、扩展准入、记忆、持久化对话框、代码关系与 Evals 能否沿用同一交互语言？](issues/28-workbench-prototype-round-2.md#answer): 用户确认七组场景（编辑器与审阅、键盘与焦点、扩展准入、项目记忆、备份与清除、评测与分母、启动与执行边界）的界面表达沿用票 20 交互语言且动作后果清楚，作为票 22／09／16／18／19／11／13／21／25／08 的规格与验收输入；「代码关系」随模块出范围删除；无障碍审核、VoiceOver 与真实渲染不由本票宣称。
 
-- [macOS 初版的进程部署、安装更新与平台适配契约如何确定？](issues/21-macos-deployment.md#answer): 已确定仅 Apple silicon 与只实测 macOS 27 的矩阵取值（下限 27.0）、随包固定版本 Node／Codex 与独立签名监督器、单一长驻 Gateway 与宿主 hub 的 Unix socket 控制通道及孤儿收束、依赖发现与不代装、开发／发行两级签名验收与 identifier、updater 更新与迁移／回退、日志与诊断包、离线启动与资源、六步启动序列与降级模式、开发拓扑、仓库包边界与五个平台接缝、rusqlite／sqlite-vec／git2／`.noindex`／登录钥匙串选择；新开 WebView 事实任务票与签名研究票。
+- [macOS 初版的进程部署、安装更新与平台适配契约如何确定？](issues/21-macos-deployment.md#answer): 仅 Apple silicon 与 macOS 27；随包固定版本 Node／Codex 与独立签名监督器；单一长驻 Gateway 与 Unix socket 控制通道；初版只有 Tier A 自签名开发构建，Developer ID／公证／updater 移出（票 40）；五步启动与降级模式、日志与诊断包、rusqlite／git2／登录钥匙串。
 
-- [随包 Node／Codex 二进制的签名公证要求、Tauri 逐二进制 entitlements 与 updater 产物在 Gatekeeper 下的行为有哪些第一方事实？](issues/31-signing-and-bundled-binaries-research.md#answer): 已核实 Node v26.13.0 六项 entitlements 与只签不公证的 tarball、Tauri bundler 2.10.4 全局 entitlements／`--force`／无 `--timestamp` 且无逐二进制配置、Apple 公证与 macOS 15 以上 Gatekeeper 要求、updater 2.14.1 的 minisign 与原子交换、Codex rust-v0.166.0 的 Apache-2.0 与 OpenAI 签名（带 JIT 例外）、file-based keychain 走向弃用与 TCC 按 DR 记录；部署决议主体得到支撑，四项修正交讨论票 32，多项待 Tier A／B 实测。
+- [随包 Node／Codex 二进制的签名公证要求、Tauri 逐二进制 entitlements 与 updater 产物在 Gatekeeper 下的行为有哪些第一方事实？](issues/31-signing-and-bundled-binaries-research.md#answer): 已核实 Node entitlements、Tauri bundler 无逐二进制配置、Apple 公证与 Gatekeeper 要求、updater 产物、Codex 的 OpenAI 签名、file-based keychain 走向弃用；Tier A 以外的事实随票 40 归档。
 
 - [Tauri WebView 平台事实验证：Monaco worker、持久 scope、TCC 拒绝与 FSEvents 网络卷在 Tauri 2 下的实际表现是什么？](issues/30-webview-platform-facts.md#answer): 已实测 `tauri://` 下 module worker 可用且 `worker-src 'self'` 足够、三种 xterm 渲染器与输入法／粘贴正常、persisted-scope 跨重启保留、TCC 拒绝为 EPERM 且同构建不再弹窗而 reset／重建会重弹、FSEvents 在 APFS／exFAT 镜像上不丢事件但 exFAT 有 `._` 伴随事件；SMB 网络卷未验证。
 
-- [原生 Seatbelt 执行边界、受控出口与模型中继能否在 macOS 上落实已选安全契约？](issues/29-isolation-boundary-prototype.md#answer): 用户接受 hardlink 文件门控失败结论；当前候选不满足实际资源隔离，路线票已重开，未准入任何 Provider，其余未运行项保留为未验证。
+- [原生 Seatbelt 执行边界、受控出口与模型中继能否在 macOS 上落实已选安全契约？](issues/29-isolation-boundary-prototype.md#answer): 用户接受 hardlink 文件门控失败结论（外部植入的别名可读写禁区 inode）；初版以已知残余处理（票 40）。
 
-- [macOS 初版采用哪条执行隔离路线及支持矩阵？](issues/25-isolation-route.md#answer): 2026-11-01 修订：维持原生 Seatbelt 路线，新增执行卷（全部可写授权路径须位于不含一级禁区 inode 的文件系统，`link(2)` 跨卷 EXDEV 构造性关闭 hardlink 别名）、禁区分层与别名检测；同卷 Workspace 可编辑不可 Run；E′ 作为并行申请的叠加层（票 34／35／36）；uid 分离与 FSKit 排除、VM 维持后备；准入待原型票 33。同日第二次修订（票 39 讨论触发）：撤销执行卷不变量，Workspace 留在原处；一级禁区改为「边界内不可造别名（强制）＋外部植入别名按 inode 集合检测、移除并停止 Run」，二级只披露；E′ 改为全部载体的按 inode 强制层；拓扑回退、pnpm 锁目录字面授权。 同日第三次修订（票 34 讨论触发）：放弃 E′，不申请 entitlement，初版定格为检测状态，票 34／36 出范围。
+- [macOS 初版采用哪条执行隔离路线及支持矩阵？](issues/25-isolation-route.md#answer): 2026-11-01 收口后：每 Run 一份 Seatbelt profile＋执行监督器＋模型中继（唯一采集点）；文件 deny-default 加禁区清单；网络只拒本机与控制 socket；无受控出口、无别名检测、无按 inode 强制；布局 Pi SDK 控制侧、Codex／Pi RPC 边界内；历史（候选、执行卷、E′）压缩在票末「历史」。
 
 - [`es_new_descendants_client` 按 inode 授权文件访问、Developer ID 下受限 entitlement 的 provisioning，以及 deadline／缓存／崩溃语义有哪些第一方事实？](issues/35-descendants-client-research.md#answer): 已核实受限 entitlement 须由嵌入 bundle 的 provisioning profile 授权（Tier A 自签名拿不到）、AUTH_OPEN 缓存是跨 client 的全局缓存（须一律 `cache=false`）、client 消失即 fail open（Seatbelt 基底不可替代）、子树内 setuid 程序（含 `ps`、`top`）被杀、与 Seatbelt 的判定顺序未知、三家参考项目均不用 ES、性能无第一方数据；未选型。（2026-11-01：E′ 出范围，本研究归档，不再是初版依据。）
 
-- [执行卷上的原生 Seatbelt 边界、别名检测、受控出口与模型中继能否在 macOS 上落实已选安全契约？](issues/33-execution-volume-boundary-prototype.md#answer): V2 镜像轮六组脚本断言全部符合预期、组 1–3 未触发回路线票的门控；用户裁定 durio 管理的稀疏 APFS 镜像进矩阵（V1 实卷转发行前验收项）、Pi SDK 五入口与替换 grep／find、Codex 三入口及其边界内布局按证据准入、pnpm 12 记已知不兼容（初版登记 npm 与 pnpm ≤11）、Codex 非模型端点默认拒绝按用途授权；对端核验 designated requirement 交部署票，DNS 判定策略与未验证项交质量票。（2026-11-01 路线票第二次修订撤销「V2 进矩阵」与「pnpm 12 已知不兼容」两项，其余证据继续有效。）
+- [执行卷上的原生 Seatbelt 边界、别名检测、受控出口与模型中继能否在 macOS 上落实已选安全契约？](issues/33-execution-volume-boundary-prototype.md#answer): 组 1、4、5、6 证据（npm 闭环、Pi 五入口与 grep／find 替换、Codex 三入口与中继认证、撤销收束）继续有效并进入矩阵 ②；组 2 别名与组 3 受控出口证据随票 40 归档。
 
-- [各阶段的产品质量预算、支持矩阵与整体验收如何确定？](issues/23-quality-and-acceptance.md#answer): 已确定 `docs/acceptance/` 四类验收资产、四值结果与门槛／观察项、P50 目标＋最差一次上限与修订记录、参考机（本机 M1 Pro／32 GB／macOS 27.2，最低配置只声明）、测量口径、L1–L4 证据层与 L3 三次尝试判定、P4 不继承人工证据、十一维支持矩阵、跨模块场景表、WCAG 2.2 AA＋axe-core＋VoiceOver 流程清单、受控出口 DNS 系统解析器 fail-closed（ADR 0004）、样本三档，以及启动／交互／内存／容量／负载剖面、部署、隔离与票 09–19、22 的全部数值；新开票 37／38／39。未实测任何预算。（执行卷相关数值与清单条目已随路线票第二次修订撤销，见 `docs/acceptance/budgets.md` 修订记录。）
+- [各阶段的产品质量预算、支持矩阵与整体验收如何确定？](issues/23-quality-and-acceptance.md#answer): 2026-11-01 收口后：`docs/acceptance/` 为 3 维支持矩阵、5 个观察值、P0–P4 阶段清单；结果四值，证据只分自动／手动；无障碍、容量、负载剖面、L1–L4、Tier B、DNS 策略不设；模块数值改回各票「默认值」段。
 
 - [解析级 TS／JS 引擎在中型真实项目上的资源占用能否满足质量票上限，并据此选型？](issues/37-parse-level-engine-resource-prototype.md#answer): 原型实测 ant-design 冷构建 16 s、文件级增量 0.2 s 在上限内，但 TS 6 LanguageService 的 Program 本身≈1 GB 堆、抽取后 1.75 GB 且分片等降级无效；用户裁定引擎为 TS 6 LanguageService 独占进程、内存预算修订为解析级 ≤ 2.5 GB RSS／符号级 ≤ 512 MB、磁盘与新鲜度口径明确、monorepo／project references／无类型 JS 三项改为准入（带条件与降级说明）、ant-design／documenso 登记中型样本候选、P2 符号级用 tree-sitter；tldraw 有依赖数据与 TS 7 LSP 内存记待验证。（2026-11-01：Codebase Intelligence 模块移出初版，本决议归档，不再是初版依据。）
 
-- [随包 Node／Codex 的逐二进制签名流水线如何落地，登录钥匙串方案是否维持？](issues/32-bundled-binary-signing-pipeline.md#answer): 已确定交付路径 C（Node／Codex 预签名经 `bundle.macOS.files` 放 `Contents/Helpers/`，监督器仍 externalBin，bundler 公证与 updater 流程不变）、Codex 保留 OpenAI 签名并以其 designated requirement 核验、Node 只带 `allow-jit`、`.node` 预签放 Frameworks、两级维持登录钥匙串且只由宿主访问、待验证项分入 P1 Tier A／Tier B 预检与 P4／实现交接；嵌套他队签名能否公证待预检。
+- [随包 Node／Codex 的逐二进制签名流水线如何落地，登录钥匙串方案是否维持？](issues/32-bundled-binary-signing-pipeline.md#answer): Tier A 交付：Node／Codex 预签名经 `bundle.macOS.files` 放 `Contents/Helpers/`，Codex 保留 OpenAI 签名，Node 只带 `allow-jit`，`.node` 预签放 Frameworks，登录钥匙串只由宿主访问；公证与 updater 相关项归档。
+
+- [初版范围与验收收口（对照原始需求）](issues/40-scope-and-acceptance-consolidation.md#answer): 无障碍验收删除、预算缩为 5 个观察值、证据只分自动／手动、支持矩阵 3 维、只做 Tier A、Evals 无统计门槛、新增 P0 骨架、P1 定为 18 行、隔离收口为 Seatbelt 单层＋中继、LangGraph 恢复为 P3 编排层、修订层清理、交接文档、研究报告归位、新开票 41、基线 commit `8f35b97`。
 
 ## Not yet specified
 
-- 待各能力的支持矩阵与安全／观测／恢复契约结合后，可能显露、当前尚不能准确命名的新适配矛盾；已经在责任票中明确的问题不重复记录。
-- 各模块契约交汇后才会显露、当前尚不能具体命名的新矛盾。已明确的基础工作台行为、产品质量与整体验收问题由现有子票承接，不重复放在此处。
+- LangGraph 编排图的具体形状与 checkpoint 粒度（主协调者节点划分、子 Run 节点的输入输出、恢复点）：P3 第一张原型票前再定。
+- Pi SDK 的模型调用能否改写 base URL 经模型中继：P0 验证；不能则 Trace 采集改由 Pi SDK 的 provider stream hooks 补充，票 11 需追加覆盖清单。
 
 ## Out of scope
 
@@ -128,3 +131,10 @@ Updated: 2026-11-01
 - Intel Mac 支持与 x86_64／universal 构建：用户在[macOS 初版的进程部署、安装更新与平台适配契约如何确定？](issues/21-macos-deployment.md#answer) 确认初版只提供 arm64、不支持 Intel Mac；macOS 27 以外的系统版本不实测、不列入矩阵。
 - durio 管理的执行卷／稀疏 APFS 镜像及其备份、损坏恢复与迁移语义：用户在[V2 执行卷镜像的备份、损坏恢复与迁移语义是什么？](issues/39-execution-volume-image-backup-and-recovery.md#answer) 中选择不建卷的方案，路线票 2026-11-01 第二次修订撤销执行卷不变量，本票关闭出范围；E′ 获批前外部植入的 hardlink 别名以检测与披露处理。
 - Mac App Store 分发、远程遥测与崩溃上报、应用自动回滚、代用户安装工具链、「使用系统 codex」开发者选项：用户在同一票确认初版不含；外部分发经 Developer ID 与 Tauri updater。
+- 对外分发：Developer ID 签名、公证、staple、DMG、Tauri updater、Tier B 发行验收与预检：用户于 2026-11-01 在 [初版范围与验收收口（对照原始需求）](issues/40-scope-and-acceptance-consolidation.md#answer) Q5 裁定初版只做 Tier A 自签名开发构建；相关事实保留在票 31／32 供将来另开规划。
+- 受控出口与内网默认阻止（HTTP CONNECT／SOCKS5 代理、DNS fail-closed、私网段判定；ADR 0004 作废）：票 40 Q8，初版网络只拒本机与控制 socket。
+- 别名检测、禁区分层与每 Run 隔离自检：票 40 Q9；边界外植入的 hardlink 别名为已知残余，与 E′／执行卷一起留待将来另开规划。
+- 无障碍验收（WCAG 2.2 AA、axe-core、VoiceOver 流程清单）：票 40 Q1；键盘可操作性只作设计约定。
+- 容量声明、负载剖面与回放 Provider、L1–L4 证据层、L3 真实 Provider 判定规则、参考机声明：票 40 Q2–Q3。
+- Evals 的统计门槛与显著性结论（校准集、κ、bootstrap、最少用例／试次数）：票 40 Q6。
+- LangGraph 作为单 Agent 的 Provider：票 40 Q11；LangGraph 只做 P3 多 Agent 编排层。

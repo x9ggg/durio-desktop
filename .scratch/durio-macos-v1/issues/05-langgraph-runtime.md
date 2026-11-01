@@ -37,7 +37,7 @@ Updated: 2026-10-31
 
 后续由 [Agent Provider、Gateway 与事件协议](07-agent-gateway.md)、[会话、任务与终端生命周期](10-execution-lifecycle.md)、[完整请求与 Token／成本契约](11-trace-and-usage.md)、[本地持久化责任](19-storage.md)裁定产品契约。未在本研究中选择 Pi/Codex/LangGraph 组合。
 
-完整研究资产的 context pointer：branch `research/langgraph-runtime`；base `222988821f528e16f0f45597c21d7acd217f7c12`；file `docs/research/langgraph-runtime.md`；位于本地隔离工作树 `durio-wayfinder-langgraph-runtime/Durio-desktop`，**未提交、未推送，不能通过 GitHub branch URL 读取**。
+完整研究资产的 context pointer：branch `research/langgraph-runtime`；base `222988821f528e16f0f45597c21d7acd217f7c12`；file `docs/research/langgraph-runtime.md`；位于本地隔离工作树 `durio-wayfinder-langgraph-runtime/Durio-desktop`，报告现已复制到主工作树 [`docs/research/langgraph-runtime.md`](../../../docs/research/langgraph-runtime.md)（票 40 Q19）。
 
 已检查来源引用、文件结构及改动范围。未安装依赖、运行模型、执行崩溃或硬件实测；这些限制与后续验收候选均已记录在研究文件。
 

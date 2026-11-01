@@ -249,6 +249,10 @@ Updated: 2026-10-31
 - 术语在主工作树 `GLOSSARY.md`，ADR 在 `docs/adr/`，均未提交、未推送。本决议的唯一详细来源为本 Answer，地图仅保留索引。
 - 本票解决表示用户已完成 Q1–Q25 的持久化契约选择；未实现核心库、Blob 库、索引库、迁移、备份、清理或导出，未运行崩溃／断电／磁盘满／损坏实验，未读取凭证，未写入 GitHub、提交或推送。
 
+### 默认值（2026-11-01 收口后：实现默认值，不是验收项；来源票 23 首版）
+
+组提交 50 ms／256 事件；ack 滞后 1,000 事件或 5 s；Blob 宽限 24 小时；FTS 单条 ≤ 64 KB；表内文本 ≤ 16 KB；`fullfsync` 实测 P50 增量 ≤ 20 ms 则默认开启；WAL `journal_size_limit` 64 MB；维护作业每 6 小时、单次 ≤ 5 分钟；迁移前快照保留 3 份；数据卷空闲 < 5 GB 警告、< 1 GB 阻止新 Run 与新写入。
+
 ## Comments
 
 - 2026-10-31：按用户要求迁移至本地 Markdown 跟踪。原始问题、已发布决议与未同步变更分别保留；本次迁移没有新增产品决策。
@@ -292,7 +296,6 @@ Updated: 2026-10-31
 
 - 2026-11-01：隔离路线票修订要求边界内 Provider 私有目录与 Evals／多 Agent 临时副本位于执行卷（不含一级禁区 inode 的文件系统），不再放在应用数据区；核心库、Blob 库、索引库、备份、账本与日志仍固定在应用数据区。「Provider 私有目录只由对应 Provider 进程写入」与「宿主不读其内容作事实来源」不变。详见[macOS 初版采用哪条执行隔离路线及支持矩阵？](25-isolation-route.md#answer)。
 
-- 2026-11-01：质量票 23 已解决，本票交其裁定的数值与验收维度均已给出（见[各阶段的产品质量预算、支持矩阵与整体验收如何确定？](23-quality-and-acceptance.md#answer) 的「模块数值」「部署与隔离数值」「产品级预算」各节），并转录到主工作树 `docs/acceptance/budgets.md`；本票验收场景按引用进入 `docs/acceptance/stages/`。实现按该目录执行，修订经其修订记录。
-
 - 2026-11-01：隔离路线票第二次修订撤销执行卷，拓扑回退：边界内 Provider 私有目录回到应用数据区 `providers/<adapter>/<workspace-id>/`（本票原拓扑）；新增 `copies/` 子树存放 Evals 与多 Agent 的受管临时副本（可丢弃、不入完整备份与导出、随 Workspace／Project 清除）；执行侧数据区回到 `~/Library/Caches/<identifier>/exec/`。「核心库只由宿主打开」「Provider 私有目录只由对应 Provider 进程写入」「宿主不读其内容作事实来源」不变。应用数据区整体仍为一级禁区，其 (dev, ino) 集合用于别名检测，Run 获授的 `providers/`／`copies/` 子目录按 Run 剔除。详见[macOS 初版采用哪条执行隔离路线及支持矩阵？](25-isolation-route.md#answer) 的「第二次修订」各节与[V2 执行卷镜像的备份、损坏恢复与迁移语义是什么？](39-execution-volume-image-backup-and-recovery.md#answer)。
 - 2026-11-01：Codebase Intelligence 模块整体移出初版（[票 02 范围修订](02-scope-and-stages.md#answer)、[票 38](38-embedding-service-selection.md#answer)）。拓扑中的索引库 `index/<workspace-id>/` 在初版没有写入者，保留目录约定但不建库；GLOSSARY「索引库」「代码索引」术语已移除。不重开本票，待同步澄清。
+- 2026-11-01：收口修订（[票 40](40-scope-and-acceptance-consolidation.md#answer)）：本票数值从验收预算改回「默认值」段（实现默认，不验收）；验收场景仍按引用进入 `docs/acceptance/stages/`，证据只分自动／手动。远端：追加澄清评论。

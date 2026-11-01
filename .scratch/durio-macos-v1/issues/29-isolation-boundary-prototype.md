@@ -74,3 +74,4 @@ Updated: 2026-11-01
 - 2026-11-01：隔离路线票已按修订决议本地结案；后续原型由 [执行卷上的原生 Seatbelt 边界、别名检测、受控出口与模型中继能否在 macOS 上落实已选安全契约？](33-execution-volume-boundary-prototype.md) 承接（执行卷上重跑组 2 并补组 1、3–6），本票资产为其起点。详见[macOS 初版采用哪条执行隔离路线及支持矩阵？](25-isolation-route.md#answer)。
 
 - 2026-11-01：资产清理（用户确认）：删除 `prototypes/29-isolation-boundary/node_modules`（496 MB，可由 `pnpm-lock.yaml` 重建）；REPORT、experiments 证据与源码保留，ADR 0002 的引用不受影响。
+- 2026-11-01：收口（[票 40](40-scope-and-acceptance-consolidation.md#answer) Q9）：本票的 hardlink 失败结论仍成立；初版对边界外植入的别名以「已知残余」处理，不检测、不阻止，也不再做此类原型。

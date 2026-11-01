@@ -76,7 +76,7 @@ Windows/Linux 在本地图只确定可替换的平台接口与未来兼容约束
 
 ## Answer
 
-2026-10-31，经三轮 HITL 讨论（第一轮 Q1–Q13、第二轮 Q1–Q6、第三轮 Q1–Q4），用户确认全部推荐项，并在第一轮明确修订两处：Q1 初版不支持 Intel Mac、只提供 arm64；Q2 只在 macOS 27 实测，由此第二轮收口构建下限为 27.0。本票确定 macOS 初版的部署契约：平台支持、进程拓扑与运行时交付、控制通道与生命周期、依赖发现、签名与两级验收、更新与迁移／回退、日志与诊断、离线启动与资源、启动序列、开发拓扑、仓库边界与平台接缝、库选择与验收路径。**本票不替代原型票 29 的准入证据，也不表示已构建、签名、公证或通过安装验收。** GitHub 暂不可用，先在本地记录，未提交、未推送。
+2026-10-31，经三轮 HITL 讨论（第一轮 Q1–Q13、第二轮 Q1–Q6、第三轮 Q1–Q4），用户确认全部推荐项，并在第一轮明确修订两处：Q1 初版不支持 Intel Mac、只提供 arm64；Q2 只在 macOS 27 实测，由此构建下限为 27.0。2026-11-01 收口（[票 40](40-scope-and-acceptance-consolidation.md#answer) Q5、Q8–Q10）：只做 Tier A 开发构建，Developer ID／公证／updater 移出初版；受控出口删除；启动序列改五步；对端核验改为一次性 token。本文为现行决议，历史见文末与 git 基线 `8f35b97`。**本票不表示已构建、签名或通过安装验收。**
 
 消费的既定输入不重开：票 25 的拓扑、Unix socket 控制通道与不启用 App Sandbox；票 19 的数据目录与 `logs/`；票 10 的关窗继续、退出协调停止与不引入常驻服务；票 22 的 TCC／拖放路径；票 16 的 Provider 配置目录；票 15 的系统凭证库。本机事实：macOS 27.2（Darwin 27.2.0）、arm64、Xcode 已安装、Homebrew Node 26.8.2。
 
@@ -85,8 +85,8 @@ Windows/Linux 在本地图只确定可替换的平台接口与未来兼容约束
 - **平台**：初版只提供 Apple silicon（arm64）构建，不支持 Intel Mac；`minimumSystemVersion` 为 macOS 27.0，支持矩阵只列实测的 27.x。
 - **运行时**：随包固定版本 Node（冻结时的 Active LTS 线，当前 26.x）加 esbuild 打包的 Gateway；随包独立签名的执行监督器与固定版本 Codex CLI；不依赖用户安装的运行时。
 - **拓扑**：每应用实例一个长驻 Gateway；宿主是唯一控制通道 hub；监督器寿命等于其进程树寿命；宿主消失即收束退出。
-- **分发**：开发构建用稳定自签名证书与 `.dev` identifier；发行构建 Developer ID＋hardened runtime＋公证，DMG 安装、updater 更新；不进 Mac App Store。
-- **可诊断**：固定六步启动序列与降级模式；JSON Lines 日志；崩溃标记；用户导出的诊断包；无远程遥测。
+- **分发**：初版只有开发构建（Tier A）：稳定自签名证书「Durio Dev」与 `.dev` identifier，本机安装自用；升级＝重新构建安装。Developer ID、公证、DMG 与 updater 移出初版（票 40 Q5）；不进 Mac App Store。
+- **可诊断**：固定五步启动序列与降级模式；JSON Lines 日志；崩溃标记；用户导出的诊断包；无远程遥测。
 
 ### 平台支持与矩阵取值
 
@@ -94,19 +94,19 @@ Windows/Linux 在本地图只确定可替换的平台接口与未来兼容约束
 | --- | --- | --- |
 | CPU 架构 | 仅 arm64；x86_64 与 universal 不支持 | 用户确认；Apple 已宣布 macOS 26 为最后支持 Intel 的版本；Node 26 x64 仅 Tier 2；无 Intel 机器可验收 |
 | macOS 版本 | 构建下限 27.0；矩阵只列实测的 27.x | 票 25「只列实测通过的版本」；用户确认只测 27 |
-| 版本变化 | 27 的后续小版本上线前重跑隔离自检与原型组；放宽下限须先在目标版本实测再改字段 | 票 25 已决 |
+| 版本变化 | 27 的后续小版本上线前重跑启动自检与 P1 清单；放宽下限须先在目标版本实测再改字段 | 票 25 已决 |
 
-构建脚本不写死 target triple（由参数给出），这只是工程便利，不构成对 Intel 的任何支持承诺。票 25 矩阵中的 x86_64 行改为不适用，原型票 29 不再需要 x86_64 实测。
+构建脚本不写死 target triple（由参数给出），这只是工程便利，不构成对 Intel 的任何支持承诺。
 
 ### 进程拓扑与运行时交付
 
 | 组件 | 交付形式 | 说明 |
 | --- | --- | --- |
-| Rust 宿主 | Tauri 应用主可执行文件 | 承载 Tauri 命令、核心库、受控出口、模型中继、Gateway 与监督器的启动与控制通道 hub；受控出口与中继是宿主内 Tokio 任务，不是独立二进制 |
+| Rust 宿主 | Tauri 应用主可执行文件 | 承载 Tauri 命令、核心库、模型中继、Gateway 与监督器的启动与控制通道 hub；中继是宿主内 Tokio 任务，不是独立二进制 |
 | 执行监督器 | 独立 Rust bin crate，`externalBin` | 每 Run 一个（票 25）；寿命等于其进程树寿命：Run 结束但仍有 Background Job 时继续存活并改挂到作业 |
-| TS Gateway | 随包 Node 运行时＋esbuild 打包的 JS（原生模块预编译 arm64） | 每应用实例一个，宿主完成隔离自检后立即拉起；宿主负责带退避的崩溃重启，受影响 Run 按票 10 重连／重建；协议不假设单例，每条消息携带 Gateway 实例标识，为按 Project 分片留口 |
-| Node 运行时 | Node 官方 arm64 二进制，`externalBin`，由 durio 重新签名 | 钉住冻结时的 Active LTS 线（当前 26.x），每次发行只升补丁版；只供 durio 自己的进程使用（控制侧 Gateway，以及将来由监督器在边界内启动的 Pi RPC）；不登记为项目工具链资源、不进项目 PATH |
-| Codex CLI | 固定版本官方二进制，`externalBin`，附许可与校验和 | 版本即 adapter 准入锚点（当前 rust-v0.166.0）；不提供「使用系统 codex」选项 |
+| TS Gateway | 随包 Node 运行时＋esbuild 打包的 JS（原生模块预编译 arm64） | 每应用实例一个，宿主完成启动自检后立即拉起；宿主负责带退避的崩溃重启，受影响 Run 按票 10 重连／重建；协议不假设单例，每条消息携带 Gateway 实例标识，为按 Project 分片留口 |
+| Node 运行时 | Node 官方 arm64 二进制，预签名后经 `bundle.macOS.files` 放入 `Contents/Helpers/`（票 32） | 钉住冻结时的 Active LTS 线（当前 26.x），每次发行只升补丁版；只供 durio 自己的进程使用（控制侧 Gateway，以及将来由监督器在边界内启动的 Pi RPC）；不登记为项目工具链资源、不进项目 PATH |
+| Codex CLI | 固定版本官方二进制，保留 OpenAI 原签名，经 `bundle.macOS.files` 放入 `Contents/Helpers/codex/`，附许可与校验和（票 32） | 版本即 adapter 准入锚点（当前 rust-v0.166.0）；不提供「使用系统 codex」选项 |
 | Pi | npm 包，进 Gateway bundle | 控制侧 Pi SDK；边界内 Pi RPC 复用随包 Node |
 | UI | React 资产随包 | 不在可信执行链内（票 25） |
 
@@ -114,7 +114,7 @@ Windows/Linux 在本地图只确定可替换的平台接口与未来兼容约束
 
 ### 控制通道与生命周期
 
-- **星形拓扑**：宿主在应用数据区 `run/`（0700）监听 Unix socket；Gateway 与每个监督器由宿主启动，经环境变量取得 socket 路径与一次性 token，连接后宿主做 peer 校验（pid 到签名的核验方式交原型 29）。控制通道不用 loopback TCP（票 25）。
+- **星形拓扑**：宿主在应用数据区 `run/`（0700）监听 Unix socket；Gateway 与每个监督器由宿主启动，经环境变量取得 socket 路径与一次性 token，连接后宿主以该 token 校验对端（票 40 Q10：不做 designated requirement 核验）。控制通道不用 loopback TCP（票 25）。
 - **帧与载荷**：NDJSON 帧承载票 07 的事件协议；大对象走 Blob 引用，不在帧内传内容。
 - **stdio 归属**：所有子进程的 stdout／stderr 只作日志由宿主收集；边界内 Provider、工具与 PTY 的字节流由监督器持有，经宿主转发给 Gateway；不传 fd（Node 无接收任意 fd 的 API）、不开 TCP。
 - **孤儿语义**：宿主消失（socket EOF）时，Gateway 与监督器停止接受新命令，对进程树先协作后强制终止，然后退出；初版不保留孤儿等待重连，符合票 10「不引入退出后继续工作的常驻服务」。
@@ -124,67 +124,55 @@ Windows/Linux 在本地图只确定可替换的平台接口与未来兼容约束
 
 | 依赖 | 规则 |
 | --- | --- |
-| `/usr/bin/sandbox-exec` | 由隔离自检负责；缺失即拒绝执行工具（票 25） |
-| git | 先查 `xcode-select -p` 与 Homebrew 路径再调用，避免 `/usr/bin/git` 在未装 Command Line Tools 的机器上触发系统安装对话框；缺失则 Git 功能显示「未安装」并给安装指引 |
+| `/usr/bin/sandbox-exec` | 由启动自检负责；缺失即拒绝执行工具（票 25） |
+| git | 先查 `xcode-select -p` 与 Homebrew 路径再调用，避免 `/usr/bin/git` 在未装 Command Line Tools 的机器上触发系统安装对话框；缺失则 Git 功能显示「未安装」并给安装指引。边界内须登记 CLT 真实二进制并注入 `SDKROOT`（票 25 实测事实） |
 | 项目工具链（node、npm／pnpm 等） | 首次启动引导与手动「重新扫描」时做一次登录 shell PATH 探测，加已知安装根（Homebrew、nvm、fnm、volta、mise、asdf、cargo）；用户确认后登记为只读工具链资源（票 25），登记写入核心库；每次启动核对登记路径是否仍存在 |
 | 代装 | durio 初版不代装任何工具；首个闭环缺 Node 时给安装指引，不用随包 Node 顶替 |
 
-### 签名、公证与两级验收
+### 签名（只有 Tier A）
 
-| | 开发构建（Tier A） | 发行构建（Tier B） |
-| --- | --- | --- |
-| 签名 | 自建并长期保存的自签名证书「Durio Dev」，不是 ad-hoc（ad-hoc 无稳定 designated requirement，Keychain ACL 与 TCC 授权会在每次重建后重弹） | Developer ID Application＋hardened runtime＋公证＋staple |
-| identifier | `app.durio.desktop.dev` | `app.durio.desktop` |
-| 数据与授权 | 独立数据目录、Keychain 条目与 TCC 记录，可与发行版并存 | 同上 |
-| updater | 关闭 | 开启 |
-| 用途 | 本机开发验收；P1–P3 阶段预览版自用 | P4 安装与更新验收；对外分发 |
-| 前置 | 无 | Apple Developer Program 账号（记入交接清单，不开票） |
-
-- identifier 初版之后不再更改：更改等于数据迁移加全部重新授权。
-- 每个二进制有自己的 entitlements：Node 带 JIT 例外，宿主与监督器不带；Tauri bundler 默认对全部二进制套同一份配置，定制方式由研究票 31 核对。已核对（2026-11-01）：bundler 没有逐二进制配置项，Codex 重签同样需要 JIT 例外，`.node` 原生模块需自行预签；交付路径由 [随包 Node／Codex 的逐二进制签名流水线如何落地，登录钥匙串方案是否维持？](32-bundled-binary-signing-pipeline.md) 决定。
-- 系统凭证库：用登录钥匙串的 generic password 条目，service 名由 identifier 派生，访问控制靠稳定的签名身份；不用 data protection keychain（需 keychain-access-groups 类 entitlement 与 provisioning，事实由票 31 核对）。已核对（2026-11-01）：Developer ID 应用可用 data protection keychain，但需嵌入 provisioning profile；Apple 将 file-based keychain 标为「走向弃用」；是否维持由上一条所引讨论票决定。
-- 不进 Mac App Store：应用不启用 App Sandbox（票 25），外部分发是唯一路径。
+- 证书：自建并长期保存的自签名证书「Durio Dev」，不是 ad-hoc（ad-hoc 无稳定 designated requirement，Keychain ACL 与 TCC 授权会在每次重建后重弹）；identifier `app.durio.desktop.dev`，初版之后不再更改（更改等于数据迁移加全部重新授权）。
+- 随包二进制（票 32）：Node 预签名（只带 `allow-jit`，冒烟不过再加 `allow-unsigned-executable-memory`）与 Codex（保留 OpenAI 原签名，不重签）经 `bundle.macOS.files` 放入 `Contents/Helpers/`；执行监督器维持 `externalBin`，与宿主共用不含 JIT 的 entitlements；`.node` 原生模块预签放 `Contents/Frameworks/`；自签名下 library validation 不过则 Node 加 `disable-library-validation`，再不过关 hardened runtime，结果记入 P1 清单。
+- 凭证库：登录钥匙串 generic password，service 名由 identifier 派生，访问控制靠稳定的签名身份；只有宿主进程访问。
+- 应用不启用 App Sandbox（票 25）。
 
 ### 更新、迁移与回退
 
-- tauri-plugin-updater；静态 `latest.json` 与 `.app.tar.gz` 产物放 GitHub Releases（恢复后）；更新私钥离线保存，与 Apple 签名分离；单一渠道。
-- 启动后非阻塞检查加手动检查，后台下载；安装只在用户确认重启时执行，走票 10 的协调停止，有活动 Run 先提示停止、不自动杀。
-- 新版本首启先做迁移前快照再前向迁移（票 19），期间显示进度、不接受新命令；旧版本打开新 schema 直接拒绝并指向快照恢复。
-- 初版不做应用自动回滚：回滚＝重装旧 DMG＋在应用内恢复迁移前快照。
+- 初版没有 updater：新版本＝重新构建并安装，覆盖 `.app`。
+- 新构建首启先做迁移前快照再前向迁移（票 19），期间显示进度、不接受新命令；旧构建打开新 schema 直接拒绝并指向快照恢复。
+- 回滚＝重装旧构建＋在应用内恢复迁移前快照。
 - 索引库版本不兼容时静默重建；Provider 私有状态的兼容由各 adapter 负责，无法 resume 则按票 10 重建 Run。
-- 发行构建无论是否经 updater 安装均须公证。
 
 ### 日志、崩溃与诊断包
 
-- 日志在应用数据区 `logs/`（票 19）：JSON Lines，按进程分文件（host、gateway、supervisor），Gateway 与监督器的 stderr 由宿主收集；按大小轮转加保留天数，数值交质量票 23；脱敏在宿主边界（票 19）。
+- 日志在应用数据区 `logs/`（票 19）：JSON Lines，按进程分文件（host、gateway、supervisor），Gateway 与监督器的 stderr 由宿主收集；每进程 10 MB 轮转、保留 7 天、每进程 ≤ 10 个文件；脱敏在宿主边界（票 19）。
 - 崩溃：Rust panic 钩子写日志并留崩溃标记；下次启动检测到崩溃标记或 pid 已死的锁文件即显示「上次未正常退出」并提供导出。
-- 诊断包：版本、自检结果、工具链登记、支持矩阵命中项、最近日志（脱敏），打包到用户选择的位置；提示系统崩溃报告位于 `~/Library/Logs/DiagnosticReports`。
+- 诊断包：版本、自检结果、工具链登记、支持矩阵命中项、最近 3 天日志（脱敏，≤ 20 MB），打包到用户选择的位置；提示系统崩溃报告位于 `~/Library/Logs/DiagnosticReports`。
 - 初版不做任何远程遥测或崩溃上报。
 
 ### 离线启动与资源
 
-- 无网络时可完整启动并查看历史；更新检查与模型服务不可达都不阻塞启动，只在对应面板显示状态。
-- 所有前端资产（Monaco、xterm.js、字体、图标）随包；运行时 CSP 不含远程源，dev 模式只放行 Vite dev server。
+- 无网络时可完整启动并查看历史；模型服务不可达不阻塞启动，只在对应面板显示状态。
+- 所有前端资产（Monaco、xterm.js、字体、图标）随包；运行时 CSP 不含远程源（`worker-src 'self'`，票 30），dev 模式只放行 Vite dev server。
 - 字体：UI 用系统字体栈；代码与终端随包一款 OFL 等宽字体并以 Menlo 回退，许可文件入包；具体字体名跟设计稿 token。
-- Info.plist 携带 Desktop、Documents、Downloads、可移动卷、网络卷与本地网络的 usage description；本地网络一项是因为受控出口在宿主进程内，用户放行内网目标时 macOS 15 以上会向 durio 弹本地网络权限。
+- Info.plist 携带 Desktop、Documents、Downloads、可移动卷与网络卷的 usage description。
 
 ### 启动序列与降级模式
 
 | 步骤 | 内容 | 失败处理 |
 | --- | --- | --- |
 | ① 单实例 | 二次启动聚焦已开窗口并转交打开路径；宿主对数据目录加锁（票 19）；锁文件 pid 已死视为上次异常退出 | 阻止进入主界面 |
-| ② 数据目录与迁移 | 创建布局；旧应用遇新 schema 拒绝并给快照恢复入口；需迁移先快照再迁移并显示进度 | 阻止进入主界面 |
-| ③ 隔离自检 | 票 25 的阳性／阴性对照 | 降级模式 |
-| ④ Gateway | 拉起并完成版本精确匹配握手，超时重试有限次 | 降级模式 |
+| ② 数据目录与迁移 | 创建布局；旧构建遇新 schema 拒绝并给快照恢复入口；需迁移先快照再迁移并显示进度 | 阻止进入主界面 |
+| ③ 隔离自检 | 票 25 的阳性／阴性对照，应用启动一次 | 降级模式 |
+| ④ Gateway | 拉起并完成版本精确匹配握手，单次 5 s 超时，最多 3 次（间隔 1、2、4 s）；运行中崩溃重启退避 1、2、4、8 s，5 分钟内第 6 次崩溃停止重启并降级 | 降级模式 |
 | ⑤ 工具链核对 | 已登记资源路径是否仍存在 | 降级模式（缺失项在 Run 启动时提示） |
-| ⑥ 更新检查 | 非阻塞 | 仅显示状态 |
 
-降级模式：应用打开，可浏览历史、编辑文件、导出诊断包，拒绝新 Run，「启动诊断」面板逐项显示原因。「可运行」＝六步全部通过且首个闭环样本可跑；「可诊断」＝每步失败都有原因与诊断包。
+降级模式：应用打开，可浏览历史、编辑文件、导出诊断包，拒绝新 Run，「启动诊断」面板逐项显示原因。「可运行」＝五步全部通过且首个闭环样本可跑；「可诊断」＝每步失败都有原因与诊断包。
 
 ### 开发拓扑
 
 - 开发与发行走同一条启动代码路径，只有二进制路径不同。`tauri dev` 下 UI 走 Vite；Gateway 由 `tsx watch` 从源码运行，仍用 `sidecars/` 里钉住的 Node，不用 Homebrew Node；监督器 debug 构建。
-- `tauri dev` 下 bundler 不签名，对端校验退为 pid 加可执行路径核验，窗口显示「开发模式」横幅；签名核验、Keychain 与 TCC 行为用开发构建（Tier A）验收，不用 `tauri dev` 的结果冒充。
+- `tauri dev` 下 bundler 不签名，窗口显示「开发模式」横幅；Keychain 与 TCC 行为用开发构建（Tier A）验收，不用 `tauri dev` 的结果冒充。
 - sidecar 拉取脚本校验 SHA-256 与来源 URL，失败即中止构建；`sidecars/` 不入 git。
 - 本机与 CI 共用 `scripts/` 的同一套构建、签名、拉取脚本；CI 待 GitHub 恢复后接入，不是初版前置。
 
@@ -193,74 +181,55 @@ Windows/Linux 在本地图只确定可替换的平台接口与未来兼容约束
 ```
 apps/desktop/            Tauri 应用
   src/                   React UI（Tailwind、shadcn/ui、Monaco、xterm.js）
-  src-tauri/             宿主 bin crate：Tauri 命令、核心库、受控出口、模型中继、Gateway 与监督器的启动、控制通道 hub
+  src-tauri/             宿主 bin crate：Tauri 命令、核心库、模型中继、Gateway 与监督器的启动、控制通道 hub
   sidecars/              构建时按校验和拉取的 Node 运行时与 Codex CLI，不入 git
 crates/supervisor/       执行监督器 bin crate（externalBin）
 crates/platform/         Platform trait ＋ macos 模块（五个接缝）
 crates/protocol/         控制通道与事件协议类型，生成 TS 类型
-packages/gateway/        TS Gateway：Pi SDK、LangGraph、Codex app-server、Pi RPC adapter，MCP 客户端
+packages/gateway/        TS Gateway：Pi SDK adapter、Codex app-server adapter、Pi RPC adapter、LangGraph 编排层（P3）、MCP 客户端
 packages/protocol/       由 crates/protocol 生成的 TS 类型（生成产物）
 scripts/                 构建、签名、sidecar 拉取、诊断包校验；本机与 CI 共用
 ```
 
-Rust workspace 与 pnpm workspace 都放仓库根。没有第二个消费者就不抽库：宿主内的核心库、受控出口、中继先作为 `src-tauri` 内的模块，出现第二个二进制需要复用时再抽 crate。
+Rust workspace 与 pnpm workspace 都放仓库根。没有第二个消费者就不抽库：宿主内的核心库与中继先作为 `src-tauri` 内的模块，出现第二个二进制需要复用时再抽 crate。
 
-**平台接口（Windows／Linux 只留接口）**：平台差异只允许出现在五个接缝：① 路径与运行时／工具定位；② 进程监督与 PTY（session、进程组、停止语义）；③ 执行边界与文件授权（profile 编译、TCC）；④ 凭证库访问；⑤ 安装、更新与签名。`crates/platform` 承载 trait 加 `macos` 模块（cfg 门控），非 macOS 目标 `compile_error!`，不建 windows／linux 空包；其余 crate 只经 trait 使用平台能力；Tauri 的分平台配置留在 tauri.conf 的平台分段。
+**平台接口（Windows／Linux 只留接口）**：平台差异只允许出现在五个接缝：① 路径与运行时／工具定位；② 进程监督与 PTY（session、进程组、停止语义）；③ 执行边界与文件授权（profile 编译、TCC）；④ 凭证库访问；⑤ 安装与签名。`crates/platform` 承载 trait 加 `macos` 模块（cfg 门控），非 macOS 目标 `compile_error!`，不建 windows／linux 空包；其余 crate 只经 trait 使用平台能力；Tauri 的分平台配置留在 tauri.conf 的平台分段。
 
 ### 库选择与系统机制
 
-- **SQLite**：rusqlite 开 `bundled` 静态编入 SQLite 并启用 FTS5；不开 `load_extension`、不装动态扩展；sqlite-vec 静态链接且只进索引库路径，语义检索开启时才初始化（票 17 默认关闭）；核心库不链接向量扩展。
+- **SQLite**：rusqlite 开 `bundled` 静态编入 SQLite 并启用 FTS5；不开 `load_extension`、不装动态扩展；不链接 sqlite-vec（代码智能模块已移出初版）。
 - **Git 读取库**：git2（libgit2 vendored 静态链接），关闭 HTTPS／SSH 传输特性与外部 filter／hook／credential helper，宿主只做本地读取；clone 与所有 `git` 命令按票 25 由系统 git 以用户身份或在边界内执行。
-- **Spotlight 与 Time Machine 排除**：`.noindex` 只在目录名后缀生效，票 19 的 `index/`、`providers/` 改名为 `index.noindex/`、`providers.noindex/`，其余布局不变（已在票 19 追加澄清）；Time Machine 排除在创建目录时用 CoreServices `CSBackupSetItemExcluded` 设置，不调用 `tmutil` 子进程。
+- **Spotlight 与 Time Machine 排除**：`.noindex` 只在目录名后缀生效，票 19 的 `index/`、`providers/` 改名为 `index.noindex/`、`providers.noindex/`，其余布局不变；Time Machine 排除在创建目录时用 CoreServices `CSBackupSetItemExcluded` 设置，不调用 `tmutil` 子进程。
 - **Provider 环境注入**：各 adapter 的 home／配置路径环境变量（如 Codex 的 `CODEX_HOME`）按票 16／19／25 指向 Provider 私有目录与 durio 控制的配置目录，具体变量名在各 adapter 准入时按版本文档核对。
 - **凭证库**：登录钥匙串 generic password（见签名节）。
+- **Provider 与工具链的实测事实**（Codex 配置项、Pi `BashOperations` 环境覆盖、CLT 真实二进制、`com.apple.FSEvents`）见[路线票「实现交接事实」](25-isolation-route.md#answer)，不在本票重复。
 
 ### 验收路径
 
-**开发验收（Tier A，本机，P1 起）**：开发构建首启通过全部六步；首个闭环样本可跑；二次启动聚焦；关窗继续、退出协调停止；人工制造 Gateway 崩溃后的降级与恢复；崩溃标记与诊断包导出；`.dev` 与发行版并存不串数据。
-
-**发行验收（Tier B，P4，干净的 macOS 27 机器或虚拟机）**：浏览器下载 DMG（带 quarantine），默认 Gatekeeper 下首启；断网首启；TCC 弹窗与拒绝路径；Keychain 条目在升级版本后仍可读；updater 从 n−1 升到 n，含迁移前快照、迁移进度、旧版本拒绝新 schema；回滚流程走通；诊断包字段齐全。
-
-证据命令固定为 `codesign --verify --deep --strict`、`spctl --assess --type execute`、`xcrun stapler validate`、`notarytool log`；结果连同机器与系统版本记入质量票 23 的验收矩阵。
+**开发验收（Tier A，本机，P1 起，证据自动／手动）**：开发构建首启通过全部五步；首个闭环样本可跑；二次启动聚焦；关窗继续、退出协调停止；人工制造 Gateway 崩溃后的降级与恢复；崩溃标记与诊断包导出；「Durio Dev」签名下 Keychain／TCC 重建后不重弹；新构建首启迁移前快照与进度、旧构建拒绝新 schema。发行验收（Tier B）随票 40 移出初版。
 
 ### 新开票与下游责任
 
-- [Tauri WebView 平台事实验证：Monaco worker、持久 scope、TCC 拒绝与 FSEvents 网络卷在 Tauri 2 下的实际表现是什么？](30-webview-platform-facts.md)（task，AFK，无前置）：跑最小样例记录事实，不做产品代码；若 worker 在 `tauri://` 下不可用，UI 资产服务的替代方案在该票结论后决定。地图雾区对应条目已清除。
-- [随包 Node／Codex 二进制的签名公证要求、Tauri 逐二进制 entitlements 与 updater 产物在 Gatekeeper 下的行为有哪些第一方事实？](31-signing-and-bundled-binaries-research.md)（research，AFK，无前置）：Node 的 hardened runtime entitlements、Tauri bundler 逐二进制 entitlements 定制、公证检查项、updater 产物与 Gatekeeper、Codex CLI 再分发许可与官方二进制来源及校验、登录钥匙串与 data protection keychain 的 entitlement 要求。
-- 两票都不阻塞本票结案，结果进交接与质量票 23。
-- 研究票 31 已于 2026-11-01 解决；核对出的四项修正（Codex 亦需 JIT 例外、bundler 无逐二进制配置项、`.node` 需自行预签、file-based keychain 走向弃用）由 [随包 Node／Codex 的逐二进制签名流水线如何落地，登录钥匙串方案是否维持？](32-bundled-binary-signing-pipeline.md)（grilling，HITL，无前置）承接，待验证项归属亦在该票决定。
-- [各阶段的产品质量预算、支持矩阵与整体验收如何确定？](23-quality-and-acceptance.md)：日志轮转与保留数值、启动时间预算、Tier A／B 验收清单入矩阵、矩阵取值（arm64、27.x）。
-- [第二轮交互原型：编辑器审阅、无障碍流程、扩展准入、记忆、持久化对话框、代码关系与 Evals 能否沿用同一交互语言？](28-workbench-prototype-round-2.md)：启动诊断面板与降级模式、工具链登记确认、更新重启提示、「开发模式」横幅、「上次未正常退出」与诊断包导出的交互表达。
-- [原生 Seatbelt 执行边界、受控出口与模型中继能否在 macOS 上落实已选安全契约？](29-isolation-boundary-prototype.md)：x86_64 项不再适用；peer 校验的 pid 到签名核验方式。
-- 交接清单（实现阶段前置，不开票）：Apple Developer Program 账号与 Developer ID 证书、notarytool 凭证、updater 密钥对生成与离线保存、自签名「Durio Dev」证书创建。
+- [Tauri WebView 平台事实验证：Monaco worker、持久 scope、TCC 拒绝与 FSEvents 网络卷在 Tauri 2 下的实际表现是什么？](30-webview-platform-facts.md)（已解决）：`tauri://` 下 module worker 可用、`worker-src 'self'`、persisted-scope 跨重启、TCC 拒绝为 EPERM。
+- [随包 Node／Codex 二进制的签名公证要求、Tauri 逐二进制 entitlements 与 updater 产物在 Gatekeeper 下的行为有哪些第一方事实？](31-signing-and-bundled-binaries-research.md)（已解决）与 [随包 Node／Codex 的逐二进制签名流水线如何落地，登录钥匙串方案是否维持？](32-bundled-binary-signing-pipeline.md)（已解决）：Tier A 交付规则；公证与 updater 事实归档。
+- `docs/acceptance/stages/p1.md`：部署 Tier A 行。
+- [第二轮交互原型](28-workbench-prototype-round-2.md)：启动诊断面板与降级模式、工具链登记确认、「开发模式」横幅、「上次未正常退出」与诊断包导出的交互表达（更新重启提示随 updater 移出）。
+- 交接清单（实现阶段前置，不开票）：「Durio Dev」自签名证书创建、预签脚本、Codex 随包裁剪与许可文件、Node 冒烟样例。
 
 ### 术语与 ADR
 
-术语已入主工作树 `GLOSSARY.md`：控制通道、诊断包、开发构建、发行构建、支持矩阵。ADR：`docs/adr/0003-apple-silicon-only-bundled-runtime-developer-id.md`（主工作树，未提交／未推送）。ADR 0002 以「Intel 与 Apple silicon 都在范围」为选择 Seatbelt 的理由之一，本票收窄为仅 arm64，其余理由仍成立，路线不重开。
+术语已入主工作树 `GLOSSARY.md`：控制通道、诊断包、开发构建、支持矩阵。ADR：`docs/adr/0003-apple-silicon-only-bundled-runtime-developer-id.md`（2026-11-01 改写为只做 Tier A）。
 
-本次未构建、未签名、未公证、未申请账号、未安装工具、未读取凭证、未调用模型、未实现产品。本票关闭仅表示部署契约已决定；可实施性与准入以原型票 29、事实票 30、研究票 31 的证据为准。
+### 历史
+
+- 2026-10-31：三轮 HITL 首版：两级签名（Tier A 自签名、Tier B Developer ID＋公证＋updater）、六步启动序列、受控出口在宿主内承载、对端 pid 到签名核验。
+- 2026-11-01：研究票 31 核对出四项修正（Codex 亦需 JIT 例外、bundler 无逐二进制 entitlements、`.node` 需预签、file-based keychain 走向弃用），票 32 决定路径 C。
+- 2026-11-01：路线票三次修订（执行卷→撤销→放弃 E′）对本票的启动序列与执行侧数据区位置来回调整；原型 33 的实现交接事实登记。
+- 2026-11-01：收口（票 40）：只做 Tier A、删除受控出口、五步启动、一次性 token 对端校验；即本文。完整过程见 git 基线 `8f35b97`。
 
 ## Comments
 
-- 2026-10-31：按用户要求迁移至本地 Markdown 跟踪。原始问题、已发布决议与未同步变更分别保留；本次迁移没有新增产品决策。
-
-- 2026-10-31：第一轮 Q1–Q13（架构、最低版本、运行时交付、Gateway 模型、控制通道与孤儿语义、随包二进制与依赖发现、两级签名、identifier、更新与回退、日志诊断、离线资源、新开两票、平台接缝），用户修订 Q1 为不支持 Intel 仅 arm64、Q2 为只测 macOS 27，其余按推荐。第二轮 Q1–Q6（下限收口 27.0、仓库布局、启动序列与降级模式、开发拓扑、验收路径、术语与 ADR）与第三轮 Q1–Q4（rusqlite bundled＋FTS5 与 sqlite-vec 静态、git2 vendored、`.noindex` 目录命名与 `CSBackupSetItemExcluded`、登录钥匙串）用户均「都按建议」。本票本地解决；Answer、地图索引与雾区、下游输入（19／23／25／28／29）、术语、ADR 0003 与新票 30／31 已更新。研究票 31 的后台研究子代理已启动，完成后在该票登记 context pointer。GitHub 同步待恢复后按清单执行。
-
-- 2026-11-01：研究票 31 的后台研究子代理被用户终止，未产出报告；该票回到前沿待认领。本票决议不受影响，其中标注「由票 31 核对」的 entitlements、逐二进制签名定制与凭证库 entitlement 事实仍为待验证。
-
-- 2026-11-01：更正前一条：研究票 31 的子代理实际已完成，报告 `docs/research/macos-signing-and-bundled-binaries.md`（主工作树，未提交／未推送）于 01:45 落盘，票 31 已本地解决。核对结果：Developer ID＋hardened runtime＋公证＋staple、Tier A 稳定自签名、`.dev` 并存、identifier 不改、minisign 静态 JSON、确认后重启、登录钥匙串方向与证据命令均得到支撑。四项需修正或细化，本票 Answer 不自行改写（只在两处加注核对结果），交新建讨论票 [随包 Node／Codex 的逐二进制签名流水线如何落地，登录钥匙串方案是否维持？](32-bundled-binary-signing-pipeline.md)：① Codex 重签同样需要 JIT 例外（官方签名带 `allow-jit`＋`allow-unsigned-executable-memory`），「仅 Node 带 JIT」需改写；② Tauri bundler 无逐二进制 entitlements 配置项且 `beforeBundleCommand` 预签会被 `--force` 覆盖，可行路径为 `bundle.macOS.files` 预签（Node／Codex 不再走 `externalBin`）、构建后重签加手工公证、`--no-sign` 全手工，后两者需重做 DMG／`.app.tar.gz`／`.sig`；③ Gateway `.node` 原生模块放 Resources 时 bundler 不签，须由同一 Team ID 预签并建议放 `Contents/Frameworks`；④ Apple 将 file-based keychain 标为「走向弃用」，data protection keychain 对 Developer ID 可行但需嵌入 provisioning profile。待验证项已作为候选登记到原型票 29 与质量票 23 的 Comments。
-- 2026-11-01：票 30 实测：`tauri://` 下 module worker 可用，UI 资产保持自定义协议、`worker-src 'self'`，不开 loopback HTTP；TCC 对 ad-hoc（linker-signed）构建按 CDHash 记账，重建即重新弹窗，印证开发签名用稳定自签名证书的决定。详见 `../prototypes/30-webview-facts/REPORT.md`。
-
-- 2026-11-01：原生边界原型的 hardlink 读写证据触发隔离路线重开，见 [文件门控报告](../prototypes/29-isolation-boundary/REPORT.md)。本票既有平台／发行选择保留为历史决议；依赖执行边界的部署与控制侧拓扑在路线重新确定后须核对，不据本票已解决推导隔离可实施或准入。原型本轮未完成 Durio Dev／Developer ID 签名矩阵。
-
-- 2026-11-01：隔离路线票修订：执行侧数据区迁至执行卷；六步启动序列增加执行卷挂载核对与跨卷 `link()`＝EXDEV 自检（判定同卷用 `statfs` 挂载身份）；V1 由用户在磁盘工具新建 APFS 卷、durio 只引导与核对（不代做、不提权，沿用「不代装」）；V2 稀疏镜像由 durio 用户态管理，是否进矩阵待原型票 33；`/private/tmp` 不授予。若 E′ 获批，签名流水线（票 32）增加 entitlement 与 provisioning。「不安装 LaunchAgent 或守护进程」不变（uid 分离仅为后备）。详见[macOS 初版采用哪条执行隔离路线及支持矩阵？](25-isolation-route.md#answer)。
-
-- 2026-11-01：原型票 33（V2 镜像轮）结案，用户裁定 V2 进矩阵、组 4／5 入口与 Codex 边界内布局按证据准入；本票实现交接须落实以下事实（见 `../prototypes/33-execution-volume-boundary/REPORT.md` 第 8 节）：① 模型中继与控制通道的对端核验以 designated requirement（`SecCode`／`SecRequirement`）实现，替代原型的 Team ID／CDHash 字符串比对，核验链为连接→pid→属于该 Run 进程树→可执行文件→签名要求；ad-hoc 签名无稳定身份，随包 Node、监督器与 Gateway 的签名身份交票 32。② V2 镜像由用户态 `diskutil image create／attach／eject` 管理（macOS 27 已把 `hdiutil create／attach／detach` 标为 deprecated），挂载须 owners on 与 nobrowse（`diskutil image attach` 默认 noowners）；登记与自检以 APFS Volume UUID 为身份键（设备节点与 fsid 重挂后可变）；启动序列的执行卷核对可用用户态 `fsck_apfs -n`／`diskutil verifyVolume`（无需管理员）；band 不自动回收、bundle 文件参与 Time Machine 而挂载卷不参与，bundle 的备份处理待实现交接时决定。③ 工具链登记：边界内不能用 `/usr/bin/git`、`cc` 等 xcrun shim（dlopen Xcode.app 被拒），须登记 CLT 真实二进制并注入 `SDKROOT`；corepack shim 需 `COREPACK_HOME` 在执行侧数据区；初版登记 npm 与 pnpm ≤11，pnpm 12 已知不兼容。④ Codex 配置：`sandbox_mode` 只接受 read-only／workspace-write／danger-full-access，`externalSandbox` 仅在协议层（`turn/start.sandboxPolicy`），边界内布局以 `danger-full-access` 关闭 Codex 自带沙箱（Seatbelt 不可嵌套）、由 durio profile 约束整树；`shell_environment_policy.exclude` 对 `command/exec` 与 `thread/shellCommand` 均生效；对 loopback 中继须设 `NO_PROXY=127.0.0.1,localhost`；app-server 在 stdin 关闭即退出；Codex 启动时向 github.com／chatgpt.com 发非模型请求，受控出口默认拒绝、按用途授权。⑤ Pi 1.4.0 的 `BashOperations.exec` 传入 Gateway 自身环境，监督器须以自己的环境覆盖 HOME／TMPDIR／PATH；bash 工具需 `sessionManager` 上下文且 `exposeSessionEnvironment: false`。⑥ 边界内 `fs.watch` 依赖 profile 放行 `com.apple.FSEvents`，事件类型一律 rename。详见[执行卷上的原生 Seatbelt 边界、别名检测、受控出口与模型中继能否在 macOS 上落实已选安全契约？](33-execution-volume-boundary-prototype.md#answer)。
-
-- 2026-11-01：质量票 23 已解决，本票交其裁定的数值与验收维度均已给出（见[各阶段的产品质量预算、支持矩阵与整体验收如何确定？](23-quality-and-acceptance.md#answer) 的「模块数值」「部署与隔离数值」「产品级预算」各节），并转录到主工作树 `docs/acceptance/budgets.md`；本票验收场景按引用进入 `docs/acceptance/stages/`。实现按该目录执行，修订经其修订记录。
-- 2026-11-01：原型票 37 裁定解析级引擎为 TypeScript 6 LanguageService，由随包 Node 的 sidecar 独占一个引擎进程（`--max-old-space-size=2048`，RSS 预算 2.5 GB），归入本票进程树内存口径；引擎版本与项目 TS 版本可能不同，索引状态记录。
-
-- 2026-11-01：隔离路线票第二次修订撤销执行卷，本票实现交接相应调整：① 启动序列去掉「执行卷挂载」，六步改五步（单实例与锁、数据目录核对、隔离自检、Gateway 拉起与握手、工具链核对；更新检查非阻塞不计），隔离自检只保留阳性／阴性对照，不再有挂载身份与跨卷探针；② 执行侧数据区回到 `~/Library/Caches/<identifier>/exec/`，Provider 私有目录回到应用数据区；③ 上一条评论第 ② 项的 V2 镜像管理（`diskutil image`、Volume UUID 身份、`fsck_apfs`、bundle 备份处理）全部取消；④ `/private/tmp` 整体仍不授予，但授予 `/private/tmp/pnpm-store-operation-locks-<uid>` 字面路径的创建与读写，工具链登记改为 npm 与 pnpm 不限版本、均待验证；⑤ profile 生成器对 Workspace 与执行侧数据区之外的任何源一律不放行 `file-link`，临时授权也不例外。对端核验 designated requirement、CLT 真实二进制与 `SDKROOT`、Codex／Pi 配置事实、非模型端点默认拒绝不变。详见[macOS 初版采用哪条执行隔离路线及支持矩阵？](25-isolation-route.md#answer) 的「第二次修订」各节与[V2 执行卷镜像的备份、损坏恢复与迁移语义是什么？](39-execution-volume-image-backup-and-recovery.md#answer)。
-
-- 2026-11-01：讨论票 32 已解决，本票「签名、公证与两级验收」「进程拓扑与运行时交付」两节按其决议细化（正文不改，以本评论为准）：① 随包 Node 与 Codex 不再走 `externalBin`，改为预签名后经 `bundle.macOS.files` 放入 `Contents/Helpers/`，执行监督器仍为 `externalBin` 并与宿主共用不含 JIT 的全局 entitlements，bundler 的公证、DMG 与 updater 产物流程不变；② Codex 保留 OpenAI 原签名与其 JIT 例外、不重签，随包取 npm 平台包布局去掉 voice 组件并附许可文件，对端核验用 OpenAI 的 designated requirement 加 bundle 内路径条件，「仅 Node 带 JIT 例外」改为「随包 Node 带 JIT 例外，Codex 保留原签名自带例外」；③ Node 只带 `allow-jit`，冒烟不过再加 `allow-unsigned-executable-memory`，永不带其余四项，标识符 `app.durio.desktop[.dev].node`；④ `.node` 原生模块由 durio 预签放 `Contents/Frameworks/`，JS 留 Resources，Tier A library validation 不过时 Node 加 `disable-library-validation` 或关 hardened runtime，差异只在 Tier A；⑤ 凭证库维持登录钥匙串 generic password、只由宿主访问，file-based keychain「走向弃用」与 SecItem shim 缺陷为接受的风险，data protection keychain 待 E′ 的 provisioning profile 到位后再评估；⑥ 交接清单新增预签脚本、Codex 随包裁剪与许可文件、Node 冒烟样例、Tier B 预检（拿到 Developer ID 后立即做一次签名、公证与 staple）。详见[随包 Node／Codex 的逐二进制签名流水线如何落地，登录钥匙串方案是否维持？](32-bundled-binary-signing-pipeline.md#answer)。
-- 2026-11-01：隔离路线票第三次修订：用户放弃 E′，票 34／36 关闭出范围（[路线票](25-isolation-route.md#answer)）。签名流水线不再预留 ES entitlement 与 provisioning profile 的嵌入；守护进程决议不受影响（uid 分离仍不启用）。不重开本票，待同步澄清。
+- 2026-10-31：按用户要求迁移至本地 Markdown 跟踪。
+- 2026-10-31：三轮 HITL 后本地解决（用户修订 Q1 仅 arm64、Q2 只测 macOS 27，其余按推荐）；新票 30／31、ADR 0003。
+- 2026-11-01：票 30／31／32／33／37 与路线票三次修订的澄清评论见 git 基线 `8f35b97`；其中仍有效的事实已并入 Answer。
+- 2026-11-01：收口修订（[票 40](40-scope-and-acceptance-consolidation.md#answer)）：Answer 改写为现行决议。远端：追加澄清评论，保持 CLOSED。

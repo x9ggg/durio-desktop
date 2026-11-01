@@ -230,6 +230,10 @@ Project Facts、Decisions、Preferences、Task History 各自在何时从哪些�
 - 参考研究：[项目长期记忆参考](../../../docs/research/project-memory-reference.md)；设计稿基线见本票 Question 下的补充。
 - 术语已写入本地 `GLOSSARY.md`；context pointer：`/Users/nineofour/Durio-desktop`、branch `main`，研究文档与术语表均未提交、未推送。本次没有产品实现、提取或模型实验、GitHub 写入。决议的唯一详细来源为本 Answer，地图仅保留索引。
 
+### 默认值（2026-11-01 收口后：实现默认值，不是验收项；来源票 23 首版）
+
+空闲 15 分钟触发提取；每 Run 注入 2,000 tokens；单条 ≤ 500 字符；每次提取 ≤ 50 条 Turn；提取输入 ≤ 32k tokens、1 次 ModelRequest；过期 90 天。
+
 ## Comments
 
 - 2026-10-31：按用户要求迁移至本地 Markdown 跟踪。原始问题、已发布决议与未同步变更分别保留；本次迁移没有新增产品决策。
@@ -241,5 +245,4 @@ Project Facts、Decisions、Preferences、Task History 各自在何时从哪些�
 - 2026-10-31：首轮 Q1–Q12 已由用户确认（“都按建议”），决议写入 Answer，五个术语补入 GLOSSARY（主工作树，未提交／未推送）；第二轮 Q13–Q16（验收条款、新术语、设计偏离清单、交接假设）已提出待答，保持 claimed，不同步关闭动作。
 
 - 2026-10-31：第二轮 Q13–Q16（验收条款、新术语、设计偏离清单、交接假设）用户回复“都按建议”。完整决议写入 Answer 并本地解决；九个术语补入 GLOSSARY（记忆术语累计十四个），地图索引、下游票输入（持久化、交互原型、项目工作台、产品质量）、进度总览与同步清单已更新。持久化票前置全部解决，进入可开始。未实现产品、未运行提取或模型、未写入 GitHub、未提交或推送。
-
-- 2026-11-01：质量票 23 已解决，本票交其裁定的数值与验收维度均已给出（见[各阶段的产品质量预算、支持矩阵与整体验收如何确定？](23-quality-and-acceptance.md#answer) 的「模块数值」「部署与隔离数值」「产品级预算」各节），并转录到主工作树 `docs/acceptance/budgets.md`；本票验收场景按引用进入 `docs/acceptance/stages/`。实现按该目录执行，修订经其修订记录。
+- 2026-11-01：收口修订（[票 40](40-scope-and-acceptance-consolidation.md#answer)）：本票数值从验收预算改回「默认值」段（实现默认，不验收）；验收场景仍按引用进入 `docs/acceptance/stages/`，证据只分自动／手动。远端：追加澄清评论。

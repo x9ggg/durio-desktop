@@ -213,6 +213,10 @@ Browser、Computer Use、Visual Coding、GitHub/CI/CD 等只在本地图确定�
 
 本票解决表示用户已完成扩展契约选择；尚未实现工具目录、准入、MCP 客户端、命令工具执行器或任何 adapter 的扩展路径，未运行 MCP 服务器、Provider、模型请求或隔离实验。Codex、Pi、OpenCode 的扩展细节仍待核实，并在各 adapter 按 [Gateway 决议](07-agent-gateway.md#answer)准入时逐版本、逐模式举证；若某目标最终不能满足本契约，应回到相关决策明确补充方案，不能自动降低 Core 或删去目标。未向 GitHub 写入，未提交或推送。
 
+### 默认值（2026-11-01 收口后：实现默认值，不是验收项；来源票 23 首版）
+
+MCP 墙钟 10 分钟（上限 30 分钟）、空闲 2 分钟、握手 30 s；完整结果 ≤ 100 MB、模型可见 ≤ 16k tokens、资源快照 ≤ 32 MB；重启退避 1／2／4／8 s，10 分钟内第 5 次失败标不可用；stdio 空闲 30 分钟停止、远端空闲 10 分钟断开；工具定义注入 ≤ 8k tokens、技能列表 ≤ 2k tokens、技能正文 ≤ 5,000 tokens；命令工具 10 分钟。
+
 ## Comments
 
 - 2026-10-31：按用户要求迁移至本地 Markdown 跟踪。原始问题、已发布决议与未同步变更分别保留；本次迁移没有新增产品决策。
@@ -230,5 +234,4 @@ Browser、Computer Use、Visual Coding、GitHub/CI/CD 等只在本地图确定�
 - 2026-10-31：用户明确确认第二轮“全部同意，按推荐方案继续”，结合首轮 Q1–Q12 的确认，完整决议写入 Answer 并在本地解决。已补充验收场景、下游责任与相关下游票的决议输入；地图索引、进度总览与同步清单已更新。未实现产品、未运行 MCP 服务器或模型请求、未写入 GitHub、未提交或推送。
 
 - 2026-10-31：隔离路线票确定项目级 MCP stdio 服务进程以所属 Workspace 的 Seatbelt profile 启动、全局服务器按声明资源范围生成单独 profile、命令工具以调用 Run 的 profile 执行，远端 MCP origin 经受控出口放行；本票的准入、硬停止与秘密规则不变。详见[macOS 初版采用哪条执行隔离路线及支持矩阵？](25-isolation-route.md#answer)。
-
-- 2026-11-01：质量票 23 已解决，本票交其裁定的数值与验收维度均已给出（见[各阶段的产品质量预算、支持矩阵与整体验收如何确定？](23-quality-and-acceptance.md#answer) 的「模块数值」「部署与隔离数值」「产品级预算」各节），并转录到主工作树 `docs/acceptance/budgets.md`；本票验收场景按引用进入 `docs/acceptance/stages/`。实现按该目录执行，修订经其修订记录。
+- 2026-11-01：收口修订（[票 40](40-scope-and-acceptance-consolidation.md#answer)）：本票数值从验收预算改回「默认值」段（实现默认，不验收）；验收场景仍按引用进入 `docs/acceptance/stages/`，证据只分自动／手动。远端：追加澄清评论。

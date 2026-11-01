@@ -178,7 +178,7 @@ Task 目标完成、Change Acceptance、Git Commit、Verification、资源可交
 
 ### 参考依据、下游责任与实施边界
 
-参考资产：[执行生命周期参考研究（本地未发布）](/Users/nineofour/.codex/worktrees/durio-wayfinder-lifecycle-reference/Durio-desktop/docs/research/execution-lifecycle-reference.md)，分支 `research/execution-lifecycle-reference`，基线 `222988821f528e16f0f45597c21d7acd217f7c12`，未提交／未推送。报告区分 Claude Code 的历史 resume／活跃 session attach、Codex CLI／App Server 接口及 OpenCode 稳定版／V2 快照；事实来源和未知项见报告。**本票行为由用户确认，参考产品的默认值不是 durio 的保证。**
+参考资产：[执行生命周期参考研究（本地未发布）](../../../docs/research/execution-lifecycle-reference.md)，分支 `research/execution-lifecycle-reference`，基线 `222988821f528e16f0f45597c21d7acd217f7c12`，未提交／未推送。报告区分 Claude Code 的历史 resume／活跃 session attach、Codex CLI／App Server 接口及 OpenCode 稳定版／V2 快照；事实来源和未知项见报告。**本票行为由用户确认，参考产品的默认值不是 durio 的保证。**
 
 本次唯一 Grok 研究请求按 `grok-4.7`／`xhigh` 发起，但网页抓取受工具侧限制且 240 秒超时，无可用研究答案；日志模型标记与请求强度／实际验证范围分别记录，远端请求结束状态未知。报告事实由独立第一方核查支持，不能把 Grok 超时当作产品生命周期验收。
 
@@ -194,6 +194,10 @@ Task 目标完成、Change Acceptance、Git Commit、Verification、资源可交
 - [macOS 初版采用哪条执行隔离路线及支持矩阵？](25-isolation-route.md)：实际后代监督、进程挂起范围、后台资源与授权撤销、writer 收束和原生工具的准入证据。
 
 没有在本票选择具体 IPC、进程树治理、持久化布局或固定数值预算；上述机制和数值仍由责任票落实。原已确定的身份、Gateway、权限及文件恢复契约继续有效。术语同步到本地 GLOSSARY.md；本票关闭仅表示生命周期行为和责任已决定。
+
+### 默认值（2026-11-01 收口后：实现默认值，不是验收项；来源票 23 首版）
+
+停止：协作取消 → 5 s → SIGTERM → 5 s → SIGKILL，12 s 未确认显示未决；停止后等 Provider 终态 10 s；非交互命令默认 10 分钟，PTY 无超时；同时运行 Run ≤ 4（默认 2，用户可调）、每 Run 进程树 ≤ 32、终端 ≤ 20、Background Job ≤ 10；单命令完整输出 ≤ 100 MB（超出标「输出超限」）、模型可见 ≤ 16k tokens、终端回滚 10,000 行；控制 Accepted 约 500 ms、暂停到边界约 1 s；心跳 5 s×3 判失联，唤醒核对约 5 s。
 
 ## Comments
 
@@ -229,7 +233,7 @@ Task 目标完成、Change Acceptance、Git Commit、Verification、资源可交
 
 ### 参考研究资产
 
-- [生命周期参考报告](/Users/nineofour/.codex/worktrees/durio-wayfinder-lifecycle-reference/Durio-desktop/docs/research/execution-lifecycle-reference.md)：Claude Code、Codex、OpenCode 的公开行为与固定源码比较；研究分支 `research/execution-lifecycle-reference`，未提交／未推送。研究不替代本票 HITL 取舍和本项目的实现验收。
+- [生命周期参考报告](../../../docs/research/execution-lifecycle-reference.md)：Claude Code、Codex、OpenCode 的公开行为与固定源码比较；研究分支 `research/execution-lifecycle-reference`，未提交／未推送。研究不替代本票 HITL 取舍和本项目的实现验收。
 - Grok CLI 已按 `grok-4.7`／`xhigh` 发起唯一一次有界研究调用。网页抓取受工具侧限制，240 秒超时且无可用 stdout；日志有模型标记，`xhigh` 未获独立运行回执。保留 [本地清理证据](/Users/nineofour/.codex/task-evidence/durio-desktop-lifecycle-20261031/grok-local-cleanup-evidence.json)，远端请求状态未知；未绕过限制或改用其他模型重试。
 
 - 2026-10-31：Q1–Q11 经三轮用户确认，决议已完成独立一致性核对并在本地解决。参考报告及 Grok 调用限制保留；GitHub 评论／关闭待同步。未进行 durio 生命周期验收、提交或推送。
@@ -237,5 +241,5 @@ Task 目标完成、Change Acceptance、Git Commit、Verification、资源可交
 - 2026-10-31：项目工作台票新增等待原因“用户处理未保存缓冲”：宿主工具写入命中脏缓冲时 Run 进入等待，由用户三选（保存并继续／放弃我的修改／让 durio 先写、缓冲保留待合并），不自动超时；项目归档仍有活动执行时先提示并保留监督入口。详见 [项目打开、切换与基础编辑工作台应提供怎样的完整体验？](22-project-workbench.md#answer)。
 
 - 2026-10-31：隔离路线票确定 Seatbelt profile 静态：授权扩大对新命令即时生效、长进程需重启并显示待重启生效；Background Job、MCP 服务进程与边界内 Provider 树的有效边界等于启动时 profile，接管登记的授权记录须等于该边界；撤销＝受控出口断连＋进程树终止＋枚举残留，未确认显示未决。详见[macOS 初版采用哪条执行隔离路线及支持矩阵？](25-isolation-route.md#answer)；本票控制与恢复语义不变。
-
-- 2026-11-01：质量票 23 已解决，本票交其裁定的数值与验收维度均已给出（见[各阶段的产品质量预算、支持矩阵与整体验收如何确定？](23-quality-and-acceptance.md#answer) 的「模块数值」「部署与隔离数值」「产品级预算」各节），并转录到主工作树 `docs/acceptance/budgets.md`；本票验收场景按引用进入 `docs/acceptance/stages/`。实现按该目录执行，修订经其修订记录。
+- 2026-11-01：收口修订（[票 40](40-scope-and-acceptance-consolidation.md#answer)）：本票数值从验收预算改回「默认值」段（实现默认，不验收）；验收场景仍按引用进入 `docs/acceptance/stages/`，证据只分自动／手动。远端：追加澄清评论。
+- 2026-11-01：研究报告已复制到主工作树 `docs/research/`（[票 40](40-scope-and-acceptance-consolidation.md#answer) Q19），上文指向 `~/.codex/worktrees` 的工作树路径仅为历史来源；链接已改指主工作树。

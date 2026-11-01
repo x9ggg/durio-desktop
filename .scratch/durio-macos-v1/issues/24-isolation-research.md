@@ -73,4 +73,5 @@ Updated: 2026-10-31
 
 - 2026-10-31：按用户要求迁移至本地 Markdown 跟踪。原始问题、已发布决议与未同步变更分别保留；本次迁移没有新增产品决策。
 
-- 研究资产：[完整报告](/Users/nineofour/.codex/worktrees/durio-wayfinder-macos-isolation/Durio-desktop/docs/research/macos-execution-isolation.md)；未提交、未推送。报告 SHA-256：`6f07dea414899377d7521adc5a7c57cf2b58d4fba7ec1c6001d8c87efec9c90d`。
+- 研究资产：[完整报告](../../../docs/research/macos-execution-isolation.md)；未提交、未推送。报告 SHA-256：`6f07dea414899377d7521adc5a7c57cf2b58d4fba7ec1c6001d8c87efec9c90d`。
+- 2026-11-01：研究报告已复制到主工作树 `docs/research/`（[票 40](40-scope-and-acceptance-consolidation.md#answer) Q19），上文指向 `~/.codex/worktrees` 的工作树路径仅为历史来源；链接已改指主工作树。

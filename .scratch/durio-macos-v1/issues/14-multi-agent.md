@@ -78,6 +78,8 @@ Orchestrator、Planner、Explorer、Coder、Reviewer、Tester、Debugger、Docum
 
 每个父 Task 有明确的**主协调者**，负责其计划、依赖、子结果核对与整合；这一职责不等于拥有全部系统权限。Rust 宿主继续记录权威任务／执行／授权事实，协调者与子 Agent 通过有来源、符合授权的请求推进状态。Agent 总结不能直接覆盖宿主事实、Verification 结论或项目长期记忆。
 
+**编排层（2026-11-01 收口，[票 40](40-scope-and-acceptance-consolidation.md#answer) Q11）：** 主协调者的计划、派发、整合循环在 P3 实现为 LangGraph.js 图，状态经 SQLite checkpoint 持久化并支持中断恢复；Pi／Codex 的 Run 是图节点，经 Gateway 委派并照常前置登记；图节点不是独立子 Agent（票 07）。P3 的第一张原型票先验证派发、整合与中断恢复三件事（票 40 Q15）。
+
 具体模型参数和偏好解析交模型服务票落实，须与既定 Provider 选择／Run 绑定契约兼容。不同 Agent 可使用不同 Provider／模型；角色配置不能绕过准入或制造未经记录的引擎切换。
 
 ### 自动委派、嵌套与身份
@@ -224,9 +226,13 @@ Evals 中整个委派树关联相应试次，不因派生多个 Agent 就新增�
 - [macOS 初版的进程部署、安装更新与平台适配契约如何确定？](21-macos-deployment.md)、[macOS 初版采用哪条执行隔离路线及支持矩阵？](25-isolation-route.md)：后代监督、每层授权、实际独立资源／共享 Git、writer 收束、委派模式接缝、控制和副本生命周期；不同目录／角色名不构成隔离证据。
 - [各阶段的产品质量预算、支持矩阵与整体验收如何确定？](23-quality-and-acceptance.md)：默认层级、并发、总预算／子配额、消息／上下文容量、保留窗口与控制期限，以及上述竞争／故障／恢复场景的逐模式验收。
 
-参考：[多 Agent 委派、隔离与恢复报告](/Users/nineofour/.codex/worktrees/durio-wayfinder-multi-agent-reference/Durio-desktop/docs/research/multi-agent-reference.md)。Context pointer：工作树 `/Users/nineofour/.codex/worktrees/durio-wayfinder-multi-agent-reference/Durio-desktop`，branch `research/multi-agent-reference`，base `222988821f528e16f0f45597c21d7acd217f7c12`，文件 `docs/research/multi-agent-reference.md`；未提交／未推送。研究将滚动文档、固定源码和 OpenCode V1／V2 分开，不把其他产品的默认层数、worktree 起点或恢复行为直接作为 durio 保证。
+参考：[多 Agent 委派、隔离与恢复报告](../../../docs/research/multi-agent-reference.md)。Context pointer：工作树 `/Users/nineofour/.codex/worktrees/durio-wayfinder-multi-agent-reference/Durio-desktop`，branch `research/multi-agent-reference`，base `222988821f528e16f0f45597c21d7acd217f7c12`，文件 `docs/research/multi-agent-reference.md`；未提交／未推送。研究将滚动文档、固定源码和 OpenCode V1／V2 分开，不把其他产品的默认层数、worktree 起点或恢复行为直接作为 durio 保证。
 
 领域术语位于主工作树 `GLOSSARY.md`，未提交／未推送。本票解决表示 Q1–Q10 契约选择已完成；尚未实现委派／消息／调度／整合／清理，未运行真实模型、并行写入、崩溃或隔离／恢复实验。文档核对不等于产品准入通过；未写入 GitHub、提交或推送。
+
+### 默认值（2026-11-01 收口后：实现默认值，不是验收项；来源票 23 首版）
+
+委派深度默认 2（1–3）；子配额＝全局并发 − 1；每顶层 Task 2M tokens 与 500 次 ModelRequest，子配额各 50%，80% 警告；消息 ≤ 32 KB、每树 ≤ 1,000 条；委派上下文 ≤ 64 KB；结果包 ≤ 1 MB；父停止后子收束 ≤ 15 s；临时副本 ≤ 10 个、≤ 20 GB，整合后 7 天回收、未整合永不自动删。
 
 ## Comments
 
@@ -234,7 +240,7 @@ Evals 中整个委派树关联相应试次，不因派生多个 Agent 就新增�
 
 - 2026-10-31：用户显式启动本票 wayfinder，已由 nineofoursyrup（本对话）本地认领。沿用独立子 Task、前置准入、写入协调、生命周期、Trace、Verification 与 Evals 决议，开始角色／委派／沟通／整合讨论；尚无本票新决议。
 
-- 2026-10-31：已完成[多 Agent 委派、隔离与恢复参考报告](/Users/nineofour/.codex/worktrees/durio-wayfinder-multi-agent-reference/Durio-desktop/docs/research/multi-agent-reference.md)，工作树 `/Users/nineofour/.codex/worktrees/durio-wayfinder-multi-agent-reference/Durio-desktop`，分支 `research/multi-agent-reference`，base `222988821f528e16f0f45597c21d7acd217f7c12`，本地未提交／未推送。核对 Claude Code、Codex 与 OpenCode 的第一方文档／固定源码，OpenCode V1／V2 明确分开；角色、消息、Worktree 和恢复的事实不等于 durio 准入通过。未运行产品、真实模型或故障实验，未读取凭证或写入远端。
+- 2026-10-31：已完成[多 Agent 委派、隔离与恢复参考报告](../../../docs/research/multi-agent-reference.md)，工作树 `/Users/nineofour/.codex/worktrees/durio-wayfinder-multi-agent-reference/Durio-desktop`，分支 `research/multi-agent-reference`，base `222988821f528e16f0f45597c21d7acd217f7c12`，本地未提交／未推送。核对 Claude Code、Codex 与 OpenCode 的第一方文档／固定源码，OpenCode V1／V2 明确分开；角色、消息、Worktree 和恢复的事实不等于 durio 准入通过。未运行产品、真实模型或故障实验，未读取凭证或写入远端。
 
 - 2026-10-31：首轮提出 Q1–Q8，均为待用户确认建议：Q1 内置八角色为可修改／自定义的职责模板，可配说明、工具及Provider／模型偏好，权限独立校验，不强制完整角色流水线；Q2 在可委派授权、目标和预算内自动派生，获准子 Agent 可继续委派，用户可关闭／限制层级，每次仍前置准入；Q3 顶层 Task 总预算／并发覆盖全部后代，可设更紧子配额，派生／重试／替换不重置消耗，超容量排队；Q4 默认交付明确的最小必要上下文包，可按需选择历史或补取材料，保存交付内容／截点，不持续共享全部上下文；Q5 允许父子及兄弟定向消息，宿主路由并保留来源／送达与采用状态，用户仍经主会话指示，普通消息不改权威目标／权限，控制不排普通消息队列；Q6 子级提交结论／对象版本／改动／证据／限制和资源的轻量结果包，主协调者统筹父计划及整合，宿主记权威事实；Q7 独立写入目录从选定实际磁盘状态派生可核实基线，包含选定dirty／untracked，非Git可用受管副本，不先提交／初始化Git／隐式stash或reset；Q8 默认隔离局部分支失败，阻塞依赖、独立获准分支继续，共享资源／权限／控制或副作用问题按影响扩大阻塞，必需结果缺失不被其他分支成功掩盖。后续依答案细化整合、恢复／替换和清理。
 
@@ -246,6 +252,6 @@ Evals 中整个委派树关联相应试次，不因派生多个 Agent 就新增�
 
 - 2026-11-01：隔离路线票修订：子 Agent 的受管临时副本与独立写入目录须位于执行卷；派生授权、writer 交接与整合规则不变。详见[macOS 初版采用哪条执行隔离路线及支持矩阵？](25-isolation-route.md#answer)。
 
-- 2026-11-01：质量票 23 已解决，本票交其裁定的数值与验收维度均已给出（见[各阶段的产品质量预算、支持矩阵与整体验收如何确定？](23-quality-and-acceptance.md#answer) 的「模块数值」「部署与隔离数值」「产品级预算」各节），并转录到主工作树 `docs/acceptance/budgets.md`；本票验收场景按引用进入 `docs/acceptance/stages/`。实现按该目录执行，修订经其修订记录。
-
 - 2026-11-01：隔离路线票第二次修订撤销执行卷。子 Agent 的受管临时副本与独立写入目录不再要求位于执行卷，改放应用数据区 `copies/` 子树；合计 ≤ 20 GB 的上限保留、改为数据卷上计量；该 Run 获授的副本从其一级禁区 inode 集合中剔除。派生授权、writer 交接与整合规则不变。详见[macOS 初版采用哪条执行隔离路线及支持矩阵？](25-isolation-route.md#answer) 的「第二次修订」各节与[V2 执行卷镜像的备份、损坏恢复与迁移语义是什么？](39-execution-volume-image-backup-and-recovery.md#answer)。
+- 2026-11-01：收口修订（[票 40](40-scope-and-acceptance-consolidation.md#answer)）：本票数值从验收预算改回「默认值」段（实现默认，不验收）；验收场景仍按引用进入 `docs/acceptance/stages/`，证据只分自动／手动。远端：追加澄清评论。
+- 2026-11-01：研究报告已复制到主工作树 `docs/research/`（[票 40](40-scope-and-acceptance-consolidation.md#answer) Q19），上文指向 `~/.codex/worktrees` 的工作树路径仅为历史来源；链接已改指主工作树。

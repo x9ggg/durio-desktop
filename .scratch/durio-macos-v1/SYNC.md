@@ -1,6 +1,6 @@
 # GitHub 恢复后的同步清单
 
-状态：待执行。当前没有后台同步或自动重试。目标仓库为 `nineofoursyrup/durio-desktop`；现有票已有 GitHub 映射，不重复创建。
+状态：待执行。当前没有后台同步或自动重试。**2026-11-01 收口（票 40）后的补充见文末「收口补充」；本地基线 commit `8f35b97`（收口前），收口改动在后续 commit。不启用备用 GitHub 账号，等原账号恢复。**目标仓库为 `nineofoursyrup/durio-desktop`；现有票已有 GitHub 映射，不重复创建。
 
 当前本地活动：无认领中的票。「第二轮交互原型」已于 2026-11-01 由用户裁定解决（七组场景），同步时发布 Answer 为 resolution 并关闭。任务票「向 Apple 申请 `com.apple.developer.endpoint-security.client` entitlement 并记录结果」曾于同日认领并备好 Submission kit，随后用户放弃 E′：票 34／36 关闭出范围、35 归档、路线票 25 第三次修订，见下表「E′ 出范围」行。README 计数为 37 已解决或关闭／1 未解决（进行中）。同日讨论票 38 关闭出范围：用户裁定 Codebase Intelligence 模块整体移出初版（Core 降为 13 个），票 02 追加范围修订，票 17／26／27／37／12／19／22／23 追加评论，ADR 0005 superseded，`docs/acceptance/` 与 GLOSSARY 同步修订；见下表「代码智能模块出范围」行。
 
@@ -210,3 +210,13 @@
 - 2026-11-01：讨论票 39 经两轮 HITL（Q1–Q10，用户均按推荐）本地 resolved／Assignee none，关闭出范围：用户选择不建卷的方案，路线票 25 Answer 写入「第二次修订」（撤销执行卷不变量；一级禁区改为边界内不可造别名（强制）＋外部植入别名按 inode 集合检测并停止 Run；二级只披露；E′ 为全部载体的按 inode 强制层；拓扑回退；`pnpm-store-operation-locks-<uid>` 字面授权）并追加评论；ADR 0002 追加第二次修订，GLOSSARY 删「执行卷」并改写一级禁区／二级禁区／别名检测，主工作树 `docs/acceptance/`（budgets 修订记录六行、support-matrix ③ 撤销与 ④ pnpm 行、stages/p1 与 p4）同步修订；票 08／13／14／19／21／22／23／28／33／34／36 追加澄清评论，票 36 Question 改写；地图索引、Out of scope、雾区、README 更新。当前 33 张已解决、5 张未解决（2 进行中、2 可开始、1 等待前置）。远端待：创建票 39 并以出范围关闭，为票 25 发布第二次修订评论，为上述下游票追加评论。未运行实验、未操作任何卷、未提交／未推送、未写 GitHub；原型镜像与 `/private/tmp` 残留未删除。
 
 - 2026-11-01：讨论票 32 经一轮 HITL（Q1–Q7，用户「都是」）本地 resolved／Assignee none：交付路径 C（Node／Codex 预签名经 `bundle.macOS.files` 放 `Contents/Helpers/`，监督器仍 externalBin）、Codex 保留 OpenAI 签名、Node 只带 `allow-jit`、`.node` 预签放 Frameworks、两级维持登录钥匙串、待验证项分入 P1 Tier A／Tier B 预检与 P4／实现交接。部署票 21、质量票 23、原型票 36 追加评论；ADR 0003 Consequences 追加两段；主工作树 `docs/acceptance/`（stages/p1 新行、stages/p4 预检与路径 C 行、support-matrix ⑪ 新行、budgets 修订记录一行）同步；地图索引与雾区、README 更新。当前 34 张已解决、4 张未解决（2 进行中、1 可开始、1 等待前置）。远端待：创建票 32 并发布 Answer 为结论评论后关闭，为票 21／23／36 追加评论。未构建、未签名、未公证、未访问证书或凭证、未提交／未推送、未写 GitHub。
+
+## 收口补充（2026-11-01，票 40）
+
+恢复访问后按以下顺序，并限速（每分钟不超过 10 次内容创建，批次之间停顿；原账号疑因高频创建 issue 被封）：
+
+1. 先同步「当前待办」表中已有映射的票（#2–#25）的 Answer 与关闭状态；其正文以本地现行版本为准（票 02／07／08／21／23／25／32 已在收口时改写为现行结论），历史修订不逐条发布，只在一条澄清评论里指向本仓库的 git 历史。
+2. 创建本地新票 26–41 的远端票（父票为地图），记录真实编号；票 40 发布 Answer 为 resolution comment 并关闭；票 41 保持 OPEN。
+3. 地图正文以本地 `map.md` 现行版本整体替换远端正文（Destination、Notes、Decisions so far、Not yet specified、Out of scope）。
+4. 不发布 `docs/acceptance/`、ADR、GLOSSARY 的正文到 issue；它们随仓库 git push 一起到远端（push 需另行授权）。
+5. 每步回读成功后再标已同步。

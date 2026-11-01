@@ -38,7 +38,7 @@ Updated: 2026-10-31
 
 后续由 [权限、隔离与敏感信息边界](08-security-boundaries.md)、[会话、任务与终端生命周期](10-execution-lifecycle.md)、[macOS 进程部署、安装更新与平台适配](21-macos-deployment.md)裁定产品政策。PTY／暂停、真实工具链沙箱兼容性、恶意后代进程清理、签名及更新收尾均为待验证事项。
 
-Context pointer：branch `research/desktop-host`；base `222988821f528e16f0f45597c21d7acd217f7c12`；file `docs/research/desktop-host.md`；本地隔离工作树 `durio-wayfinder-desktop-host/Durio-desktop`。**未提交、未推送，不能通过 GitHub branch URL 读取该文件**。
+Context pointer：branch `research/desktop-host`；base `222988821f528e16f0f45597c21d7acd217f7c12`；file `docs/research/desktop-host.md`；本地隔离工作树 `durio-wayfinder-desktop-host/Durio-desktop`。报告现已复制到主工作树 [`docs/research/desktop-host.md`](../../../docs/research/desktop-host.md)（票 40 Q19）。
 
 已完成文档／源码引用与改动范围检查；未安装依赖、构建、签名、公证、访问凭证、运行 Agent 或调用模型。本研究不替代 macOS 安装与运行验收。
 

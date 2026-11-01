@@ -72,3 +72,4 @@ Updated: 2026-11-01
 - 2026-11-01：后台研究子代理被用户终止，未写出报告，`docs/research/` 下无对应文件，没有任何结论可登记。认领解除，本票回到前沿待显式选择。
 
 - 2026-11-01：更正前一条：子代理实际已完成（任务状态 completed），报告于 2026-11-01 01:45 落盘 `docs/research/macos-signing-and-bundled-binaries.md`，「被终止、未产出」是报告落盘前的观察。本会话核对报告与回报一致后登记为本地解决；核对出的四项修正交新建讨论票 [随包 Node／Codex 的逐二进制签名流水线如何落地，登录钥匙串方案是否维持？](32-bundled-binary-signing-pipeline.md)，待验证项以评论形式登记到原型票 29 与质量票 23。远端操作：创建远端票后发布 Answer 为结论评论并关闭。
+- 2026-11-01：收口（[票 40](40-scope-and-acceptance-consolidation.md#answer) Q5）：Developer ID／公证／updater／Gatekeeper 相关事实归档，初版只用 Tier A；报告保留供将来对外分发时取用。

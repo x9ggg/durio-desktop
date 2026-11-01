@@ -40,6 +40,8 @@ Updated: 2026-10-31
 
 2026-10-31，经两轮 HITL 讨论，用户先确认 Q1–Q8“全按推荐”，再确认“Q9–Q14 全部同意，按推荐方案继续”。本文是 Evals 的完整产品契约；详细决议只维护在本票，地图与下游票引用本文。
 
+> 2026-11-01 收口（[票 40](40-scope-and-acceptance-consolidation.md#answer) Q6）：初版不设统计门槛、不做显著性结论。下文「校准／人工复核门槛」「正式统计优势」「预定方法」在初版落为：结果只给原始数字与描述性差异，模型评分一律标「探索性」直到用户人工复核；校准样本数、一致率、κ、bootstrap、最少用例／试次数全部不设。对象划分、版本冻结、独立副本、试次与评分分开记录不变。
+
 ### 范围与评价对象
 
 **macOS 完整初版同时支持完整 Coding Agent 任务与独立模型／Prompt 调用的评测。** 两种粒度分别声明评价对象和指标，不混成统一排行榜。完整任务可以检查最终产物、实际环境结果及轨迹中的明确行为条件；独立调用用于定位模型或 Prompt 变化。Agent Provider、Model Provider、Prompt、工具、路由、记忆及预算等都可以成为实验配置变量，但只有控制了其他影响因素，才能把差异归因到某一个变量。
@@ -202,9 +204,13 @@ Coding 试次关联其真实 Task、AgentInstance、Session、Run 及子任务�
 - [macOS 初版采用哪条执行隔离路线及支持矩阵？](25-isolation-route.md)、[macOS 初版的进程部署、安装更新与平台适配契约如何确定？](21-macos-deployment.md)：评测执行与评分进程／目录／数据通路，原 Workspace／共享 Git／隐藏材料保护，可控状态重置及外部资源边界；本票没有选定 OS 机制。
 - [各阶段的产品质量预算、支持矩阵与整体验收如何确定？](23-quality-and-acceptance.md)：实现前明确默认预算／并发、评分方法和校准／复核的支持边界与门槛、统计方法及适用条件，覆盖上述跨模块场景；每次具体评测计划再选择适用参数。
 
-参考：[Agent／Coding Evals 研究报告](/Users/nineofour/.codex/worktrees/durio-wayfinder-evals-reference/Durio-desktop/docs/research/evals-reference.md)。Context pointer：工作树 `/Users/nineofour/.codex/worktrees/durio-wayfinder-evals-reference/Durio-desktop`，branch `research/evals-reference`，base `222988821f528e16f0f45597c21d7acd217f7c12`，文件 `docs/research/evals-reference.md`，未提交／未推送。报告为第一方资料研究，不选择 LangSmith、OpenAI Evals API 或其他托管平台，也不替代 durio 的产品验收。领域术语位于主工作树 `GLOSSARY.md`，未提交／未推送。
+参考：[Agent／Coding Evals 研究报告](../../../docs/research/evals-reference.md)。Context pointer：工作树 `/Users/nineofour/.codex/worktrees/durio-wayfinder-evals-reference/Durio-desktop`，branch `research/evals-reference`，base `222988821f528e16f0f45597c21d7acd217f7c12`，文件 `docs/research/evals-reference.md`，未提交／未推送。报告为第一方资料研究，不选择 LangSmith、OpenAI Evals API 或其他托管平台，也不替代 durio 的产品验收。领域术语位于主工作树 `GLOSSARY.md`，未提交／未推送。
 
 本票解决表示 Q1–Q14 的产品契约已经确认；未实现评测 runner、评分器、统计比较、隔离／重置或数据存储，未运行真实模型、付费评测、校准／故障／隔离实验，未读取凭证、写入 GitHub、提交或推送。
+
+### 默认值（2026-11-01 收口后：实现默认值，不是验收项；来源票 23 首版）
+
+每实验 ≤ 50 试次、并发 ≤ 2、单试次 ≤ 30 分钟、模型评判每试次每指标 ≤ 3 次、设施重试 ≤ 1；副本合计 ≤ 20 GB、保留 7 天。统计门槛不设（票 40 Q6）。
 
 ## Comments
 
@@ -214,7 +220,7 @@ Coding 试次关联其真实 Task、AgentInstance、Session、Run 及子任务�
 
 - 2026-10-31：已开展针对性研究，核对 Agent Evals 的数据／实验版本、结果与轨迹、评判器、隔离重现及重复／比较。工作树 `/Users/nineofour/.codex/worktrees/durio-wayfinder-evals-reference/Durio-desktop`，分支 `research/evals-reference`，目标报告 `docs/research/evals-reference.md` 尚在准备。仅读第一方资料，不执行真实模型／付费评测、不读取凭证；首轮尚未提问，本票仍无新决议。
 
-- 2026-10-31：已完成[Agent／Coding Evals 参考报告](/Users/nineofour/.codex/worktrees/durio-wayfinder-evals-reference/Durio-desktop/docs/research/evals-reference.md)，分支 `research/evals-reference`，base `222988821f528e16f0f45597c21d7acd217f7c12`，本地未提交／未推送。资料覆盖 Anthropic／LangSmith／OpenAI 的第一方评测实践，不等于选用其托管平台或产品通过。未执行真实模型／付费评测、读取凭证或写入远端。
+- 2026-10-31：已完成[Agent／Coding Evals 参考报告](../../../docs/research/evals-reference.md)，分支 `research/evals-reference`，base `222988821f528e16f0f45597c21d7acd217f7c12`，本地未提交／未推送。资料覆盖 Anthropic／LangSmith／OpenAI 的第一方评测实践，不等于选用其托管平台或产品通过。未执行真实模型／付费评测、读取凭证或写入远端。
 
 - 2026-10-31：首轮提出八项建议，均待用户回答，不构成决议：Q1 同时支持完整 Coding Agent 任务与独立模型／Prompt 调用，两类分别评价；Q2 同时支持重新执行与已有产物／Trace 重评分，后者使用模型评分仍有新调用；Q3 用户可维护用例／数据集，实验锁定实际资产与配置版本，历史不随编辑改写；Q4 会执行代码／改文件的评测默认用独立可重置副本，固定可控起点并保护原项目，不承诺远端模型逐字重现；Q5 可组合确定性、模型及人工评分，来源／规则版本明确，不默认万能总分；Q6 分开目标表现、执行、评分有效性与缺口，不静默丢失败／统一归零；Q7 执行及评分采用有限可见预算，重试／重复／重跑分别记录，不自动加预算；Q8 A/B 声明可比用例／评分／环境／重复／预算条件，保留全部样本与不确定性，允许证据不足／不可比。后续按答案细化评分冲突、无效试次及比较规则。
 
@@ -226,6 +232,6 @@ Coding 试次关联其真实 Task、AgentInstance、Session、Run 及子任务�
 
 - 2026-11-01：隔离路线票修订：评测用的独立可重置副本须位于执行卷（不含一级禁区 inode 的文件系统），不放在应用数据区；副本隔离、reset 与评分材料保护规则不变。详见[macOS 初版采用哪条执行隔离路线及支持矩阵？](25-isolation-route.md#answer)。
 
-- 2026-11-01：质量票 23 已解决，本票交其裁定的数值与验收维度均已给出（见[各阶段的产品质量预算、支持矩阵与整体验收如何确定？](23-quality-and-acceptance.md#answer) 的「模块数值」「部署与隔离数值」「产品级预算」各节），并转录到主工作树 `docs/acceptance/budgets.md`；本票验收场景按引用进入 `docs/acceptance/stages/`。实现按该目录执行，修订经其修订记录。
-
 - 2026-11-01：隔离路线票第二次修订撤销执行卷。评测用的独立可重置副本不再要求位于执行卷，改放应用数据区 `copies/` 子树（宿主管理、不入完整备份、随 Workspace／Project 清除）；该 Run 获授的副本从其一级禁区 inode 集合中剔除。副本隔离、reset 与评分材料保护规则不变。详见[macOS 初版采用哪条执行隔离路线及支持矩阵？](25-isolation-route.md#answer) 的「第二次修订」各节与[V2 执行卷镜像的备份、损坏恢复与迁移语义是什么？](39-execution-volume-image-backup-and-recovery.md#answer)。
+- 2026-11-01：收口修订（[票 40](40-scope-and-acceptance-consolidation.md#answer)）：本票数值从验收预算改回「默认值」段（实现默认，不验收）；验收场景仍按引用进入 `docs/acceptance/stages/`，证据只分自动／手动。远端：追加澄清评论。
+- 2026-11-01：研究报告已复制到主工作树 `docs/research/`（[票 40](40-scope-and-acceptance-consolidation.md#answer) Q19），上文指向 `~/.codex/worktrees` 的工作树路径仅为历史来源；链接已改指主工作树。
