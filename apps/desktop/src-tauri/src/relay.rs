@@ -277,7 +277,7 @@ impl Shared {
                     body: None,
                     transport_error: Some(attempt.redactor.redact(&e.to_string())),
                 };
-                self.finish(&attempt, record);
+                self.finish(&attempt, record, false);
                 error_response(StatusCode::BAD_GATEWAY, "durio relay: 无法连接上游")
             }
         }
@@ -347,12 +347,12 @@ impl Shared {
         }
         drop(tx);
         let record = recorder.finish(status, headers, transport_error);
-        self.finish(&attempt, record);
+        self.finish(&attempt, record, sse);
     }
 
-    /// 先存响应记录，再写 Attempt 的结束事实。任一步失败都记为 Trace 缺口。
-    fn finish(&self, attempt: &Attempt, record: ResponseRecord) {
-        let (state, usage, error) = classify(&record, &attempt.redactor);
+    /// 先存响应记录，再写 Attempt 的结束事实。任一步失败都记为 Trace 缺口。`sse`：上游以事件流应答。
+    fn finish(&self, attempt: &Attempt, record: ResponseRecord, sse: bool) {
+        let (state, usage, error) = classify(&record, sse, &attempt.redactor);
         let json = serde_json::to_vec(&record).expect("响应记录可序列化");
         let saved = self.deps.blobs.put(&json, "application/json");
         let end = AttemptEnd {
@@ -533,9 +533,10 @@ fn parse_sse_block(block: &str) -> Option<(Option<String>, String)> {
     (!data.is_empty()).then(|| (event, data.join("\n")))
 }
 
-/// 由响应记录判定 Attempt 的结束状态、usage 与错误摘要（纯函数）。
+/// 由响应记录与实际响应类型（`sse`：`text/event-stream`）判定 Attempt 的结束状态、usage 与错误摘要（纯函数）。
 fn classify(
     record: &ResponseRecord,
+    sse: bool,
     redactor: &Redactor,
 ) -> (AttemptState, Option<ReportedUsage>, Option<String>) {
     let Some(status) = record.status else {
@@ -553,20 +554,50 @@ fn classify(
         let error = Some(format!("HTTP {status}：{excerpt}"));
         return (AttemptState::HttpError, None, error);
     }
-    if record.events.is_empty() && record.transport_error.is_none() {
-        // 非流式的完整 JSON 响应。
-        let value: Option<serde_json::Value> = record
-            .body
-            .as_deref()
-            .and_then(|b| serde_json::from_str(b).ok());
-        let usage = usage_from(
+    if sse {
+        classify_stream(record, redactor)
+    } else {
+        classify_whole(record, redactor)
+    }
+}
+
+/// 非流式响应：正文须是完整的 Responses 结果，以其 `status` 为准；HTTP 200 或没有传输错误本身不算完成。
+fn classify_whole(
+    record: &ResponseRecord,
+    redactor: &Redactor,
+) -> (AttemptState, Option<ReportedUsage>, Option<String>) {
+    if let Some(e) = &record.transport_error {
+        return (
+            AttemptState::StreamInterrupted,
+            None,
+            Some(format!("响应正文中断：{e}")),
+        );
+    }
+    let value: Option<serde_json::Value> = record
+        .body
+        .as_deref()
+        .and_then(|b| serde_json::from_str(b).ok());
+    let status = value.as_ref().and_then(|v| v["status"].as_str());
+    let usage = || {
+        usage_from(
             value.as_ref().and_then(|v| v.get("usage")),
             "response body",
             redactor,
-        );
-        return (AttemptState::Completed, usage, None);
+        )
+    };
+    match status {
+        Some("completed") => (AttemptState::Completed, usage(), None),
+        Some(s @ ("failed" | "incomplete")) => (
+            AttemptState::UpstreamFailed,
+            usage(),
+            Some(format!("上游响应 status 为 {s}")),
+        ),
+        _ => (
+            AttemptState::StreamInterrupted,
+            None,
+            Some("响应正文不是完整的 Responses 结果".to_owned()),
+        ),
     }
-    classify_stream(record, redactor)
 }
 
 /// SSE 响应：以最后一个终止事件为准；没有终止事件即为中断。

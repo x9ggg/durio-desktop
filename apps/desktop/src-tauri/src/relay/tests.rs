@@ -436,6 +436,72 @@ async fn the_upstream_credential_never_reaches_the_provider_in_headers_bodies_or
 }
 
 #[tokio::test]
+async fn a_stream_that_ends_cleanly_without_a_terminal_event_is_interrupted_not_completed() {
+    let mut fx = fx().await;
+    let token = fx.run("run-1");
+
+    let (empty_status, _) = fx.ask("run-1", &token, "durio-fake:sse-empty").await;
+    let (half_status, half_body) = fx.ask("run-1", &token, "durio-fake:sse-half").await;
+    let whole = fx
+        .exchange("run-1", &token, "/responses", "hello", false)
+        .await;
+    let attempts = fx.settled("run-1").await;
+
+    assert_eq!((empty_status, half_status, whole.status), (200, 200, 200));
+    assert!(half_body.ends_with(r#""delta":"TRUNC"#), "{half_body}");
+    let states: Vec<_> = attempts.iter().map(|a| a.state).collect();
+    assert_eq!(
+        states,
+        vec![
+            AttemptState::StreamInterrupted,
+            AttemptState::StreamInterrupted,
+            AttemptState::Completed
+        ],
+        "an HTTP 200 event stream without a terminal event is not a success"
+    );
+    for attempt in &attempts[..2] {
+        assert_eq!(attempt.error.as_deref(), Some("响应流在终止事件之前结束"));
+    }
+
+    let (_, empty) = fx.records(&attempts[0].id);
+    let empty = empty.unwrap();
+    assert!(empty.events.is_empty() && empty.transport_error.is_none());
+    let (_, half) = fx.records(&attempts[1].id);
+    let half = half.unwrap();
+    let kinds: Vec<_> = half
+        .events
+        .iter()
+        .filter_map(|e| e.event.as_deref())
+        .collect();
+    assert_eq!(
+        kinds,
+        [
+            "response.created",
+            "response.in_progress",
+            "response.output_item.added",
+            "response.output_text.delta"
+        ],
+        "events received before the end are kept, no completed is invented"
+    );
+    assert_eq!(
+        half.body.as_deref(),
+        Some("event: response.output_text.delta\ndata: {\"delta\":\"TRUNC"),
+        "the half frame is kept as residual content"
+    );
+
+    let (_, whole_record) = fx.records(&attempts[2].id);
+    let whole_record = whole_record.unwrap();
+    assert!(whole_record.events.is_empty());
+    assert!(
+        whole_record
+            .body
+            .unwrap()
+            .contains(r#""status":"completed""#)
+    );
+    assert_eq!(attempts[2].error, None);
+}
+
+#[tokio::test]
 async fn known_secrets_never_reach_the_core_store_blobs_or_error_summaries() {
     let mut fx = fx().await;
     let token = fx.run("run-1");
@@ -662,8 +728,11 @@ fn classification_covers_whole_json_bodies_failed_streams_and_unreachable_upstre
         &record(
             Some(200),
             &[],
-            Some(r#"{"usage":{"input_tokens":2,"total_tokens":3,"note":"sk-x"}}"#),
+            Some(
+                r#"{"status":"completed","usage":{"input_tokens":2,"total_tokens":3,"note":"sk-x"}}"#,
+            ),
         ),
+        false,
         &redactor,
     );
     assert_eq!((state, error), (AttemptState::Completed, None));
@@ -682,6 +751,7 @@ fn classification_covers_whole_json_bodies_failed_streams_and_unreachable_upstre
             &[("", r#"{"type":"response.failed","response":{}}"#)],
             None,
         ),
+        true,
         &redactor,
     );
     assert_eq!(
@@ -692,7 +762,63 @@ fn classification_covers_whole_json_bodies_failed_streams_and_unreachable_upstre
     assert_eq!(error.as_deref(), Some("上游以 response.failed 结束"));
     assert_eq!(usage, None);
 
-    let (state, _, error) = classify(&record(None, &[], None), &redactor);
+    // 非流式 200：只有完整的 Responses 结果才算完成。
+    for body in [
+        None,
+        Some("not json"),
+        Some(r#"{"id":"resp","output":[]}"#),
+        Some(r#"{"status":"completed""#),
+    ] {
+        let (state, usage, error) = classify(&record(Some(200), &[], body), false, &redactor);
+        assert_eq!(state, AttemptState::StreamInterrupted, "{body:?}");
+        assert_eq!(usage, None);
+        assert_eq!(
+            error.as_deref(),
+            Some("响应正文不是完整的 Responses 结果"),
+            "{body:?}"
+        );
+    }
+
+    let (state, usage, error) = classify(
+        &record(
+            Some(200),
+            &[],
+            Some(r#"{"status":"incomplete","usage":{"input_tokens":1}}"#),
+        ),
+        false,
+        &redactor,
+    );
+    assert_eq!(
+        (state, error.as_deref()),
+        (
+            AttemptState::UpstreamFailed,
+            Some("上游响应 status 为 incomplete")
+        )
+    );
+    assert_eq!(usage.unwrap().input_tokens, Some(1));
+
+    let mut cut = record(Some(200), &[], Some(r#"{"status":"comp"#));
+    cut.transport_error = Some("connection reset".into());
+    let (state, _, error) = classify(&cut, false, &redactor);
+    assert_eq!(
+        (state, error.as_deref()),
+        (
+            AttemptState::StreamInterrupted,
+            Some("响应正文中断：connection reset")
+        )
+    );
+
+    // 事件流：没有事件、也没有传输错误（首帧前正常结束）仍是中断。
+    let (state, _, error) = classify(&record(Some(200), &[], None), true, &redactor);
+    assert_eq!(
+        (state, error.as_deref()),
+        (
+            AttemptState::StreamInterrupted,
+            Some("响应流在终止事件之前结束")
+        )
+    );
+
+    let (state, _, error) = classify(&record(None, &[], None), false, &redactor);
     assert_eq!(
         (state, error.as_deref()),
         (
