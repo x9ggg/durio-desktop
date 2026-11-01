@@ -23,7 +23,7 @@
 | --- | --- | --- |
 | [P0 骨架：Tauri＋Pi SDK＋模型中继、宿主命令与可查 Trace](issues/42-p0-skeleton.md) | 创建实现票，发布完整规格（Problem Statement 至 Further Notes），添加 `ready-for-agent` 标签，保持 OPEN、无负责人、无 blocked-by，父票为地图；记录真实 GitHub 编号与 URL | 正文、标签、OPEN、映射与关系回读确认；不得把规格就绪当作实现完成而关闭 |
 | [43：桌面启动与 Gateway 连接](issues/43-desktop-gateway-connection.md) | 票 42 有真实映射后创建其子票；发布交付内容、验收条件与范围，保留实现分诊标签、无负责人、无 blocked-by，记录真实编号与 URL；发布实施、修复、最终评审和 Closeout record 中用户明确的限定 CRAP 接受，再以 completed 关闭。指标未达标、仅本票接受须原样保留；未推送资产只给本地指针 | 正文、父子关系、接受评论 URL、CLOSED／COMPLETED 与映射回读确认；不得改写为 CRAP 已通过 |
-| [44：发送一句话，收到 Pi 回复并查看 Trace](issues/44-pi-reply-and-trace.md) | 票 43 有真实映射后创建；父票 42、原生 blocked-by 43，保留依赖边，待票 43 关闭后确认前置已满足；添加 `ready-for-agent`，保持 OPEN、无负责人，发布完整正文并记录映射 | 正文、标签、OPEN、父子与依赖关系、前置已满足及映射回读确认 |
+| [44：发送一句话，收到 Pi 回复并查看 Trace](issues/44-pi-reply-and-trace.md) | 票 43 有真实映射后创建；父票 42、原生 blocked-by 43，保留依赖边，待票 43 关闭后确认前置已满足；添加 `ready-for-agent`，发布完整正文并记录映射；再发布 Delivery record（实施、逐项验收、质量工具、评审处理、待用户确认事项）。用户验收前保持 OPEN；未推送代码只给本地分支与提交指针 | 正文、标签、OPEN、父子与依赖关系、实施评论 URL 及映射回读确认；不得把假上游证据写成 P0 门槛通过 |
 | [45：Pi 执行宿主命令并根据结果继续回复](issues/45-host-shell-tool-roundtrip.md) | 票 44 有真实映射后创建；父票 42、原生 blocked-by 44，添加 `ready-for-agent`，保持 OPEN、无负责人，发布完整实现票正文并记录映射 | 正文、标签、OPEN、父子与阻塞关系及映射回读确认 |
 | [46：接通 OpenDesign，完成 P0 真实闭环](issues/46-opendesign-p0-acceptance.md) | 票 45 有真实映射后创建；父票 42、原生 blocked-by 45，添加 `ready-for-agent`，保持 OPEN、无负责人，发布完整实现票正文并记录映射 | 正文、标签、OPEN、父子与阻塞关系及映射回读确认 |
 | [macOS 初版的首个可验证闭环、能力分期与完整 Core 验收如何确定？](issues/02-scope-and-stages.md) | 保留原分期决议，追加模型服务范围修订引用 | 明确本地模型不纳入初版、OpenDesign／Responses 使用路径；保留 CLOSED |
@@ -265,3 +265,9 @@ CRAP 指标仍未满足且尚未取得明确的带缺口接受；票 43 保持�
 用户明确授权在当前分支按任务分别做本地 Git 提交，仍禁止 push、merge、发布和写 GitHub。已保存规划与拆票提交 `fbe3a2c5560024684fda7f27410eb515a12a8dae`、票 43 实现提交 `19266db1895a80bd84f6ecdbd19886f25614f071`；票 43 的实施、验收、限定接受、交付资产及票 44 前置已满足的记录随后单独提交。早期日志中的“未提交”保留为发生时的事实；当前以本节及逐票提交引用为准。
 
 提交前核对 53 个产品文件与第三轮评审候选完全一致，复用已通过的 51 项测试及实机证据。自动生成的协议类型保留 4 处既有行尾空格，已在实现提交说明记录；其余产品文件空白检查通过。未开始票 44，无远端操作，`Sync` 仍为 pending；本地 commit 不等于 GitHub 已同步。
+
+## 票 44 本地实施（2026-11-02）
+
+用户调用 `implement`＋`ub-mode` 实施票 44，允许本地提交、禁止推送与写 GitHub。自 `7d64299e` 新建分支 `codex/p0-44-pi-reply-trace`，本地提交 `07ee12d8`、`f956947f`、`8e73a485`、`4b55374a`、`95fcc019`、`f427e13a` 及本记录提交。固定版本 Pi SDK 1.4.0 的 base URL 已经由宿主中继跑通，未启用 hooks 备选，票 11 无需补覆盖清单。`pnpm check` 通过（122 项），两轮 `tauri dev` 实机确认输入、回复与持久 Trace 详情；只用假上游与合成凭证，未调用真实模型。逐项证据、质量工具结果、评审处理与待用户确认事项记在票 44 Delivery record，截图归档于 `deliveries/44-pi-reply-trace/`。
+
+票 44 保持 OPEN、待用户验收；父票 42、票 43 记录与 P0 阶段清单未改，票 45／46 未开始。上方逐票动作已补发布实施记录。未推送、合并、发布或写 GitHub。

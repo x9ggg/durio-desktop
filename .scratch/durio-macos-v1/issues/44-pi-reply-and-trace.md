@@ -3,14 +3,16 @@
 ID: 44
 Type: task
 Status: ready-for-agent
-Assignee: none
+State: open（实现与验证已本地提交，待用户验收）
+Assignee: Claude Code 本地会话（2026-11-02 实施）
 Blocked by: 43
 Parent: 42
 Stage: P0
 GitHub: none
 GitHub last known: not-created
-Sync: pending（创建时保留对票 43 的依赖；该前置已在本地完成）
-Updated: 2026-11-02（票 43 带缺口关闭，前置已满足）
+Implementation commits: 07ee12d8, f956947f, 8e73a485, 4b55374a, 95fcc019, f427e13a
+Sync: pending（创建时保留对票 43 的依赖；该前置已在本地完成；恢复后发布实施与验收记录）
+Updated: 2026-11-02（本地实施、评审修复、实机复验；待用户验收）
 
 父规格：[42：P0 骨架](42-p0-skeleton.md)。本票沿用其技术栈、领域术语、ADR 与 P0 范围；编号为本地编号。
 
@@ -20,20 +22,75 @@ Updated: 2026-11-02（票 43 带缺口关闭，前置已满足）
 
 ## Acceptance criteria
 
-- [ ] 一次已接受的 UI 输入由宿主登记一个 Run，建立所需 Session／Task／Turn／AgentInstance 与既有 Project／Workspace 的关联，固定 Pi SDK Provider Binding；Run、ModelRequest、Attempt 独立编号，若返回 Accepted 则以宿主事务提交为边界。界面显示真实运行状态和 Pi 输出，不用模拟 Pi 事件替代 SDK 执行。
-- [ ] 首先验证固定版本 Pi SDK 的 base URL 指向每 Run 的本机中继。宿主内 Tokio 中继校验 Run token、注入合成上游凭证并转发 Responses 请求；假上游证明实际收到该请求，错误 token 不产生上游发送。记录实际 SDK／adapter 版本及接线路径，原型中继实验不能替代该证据。
-- [ ] 复用原型 33 的假上游及其启动、端口、请求观察和关闭接缝，补足请求正文捕获与可控故障场景；保留原型历史证据。此票只启用文本回复，不加载用户既有 Pi 扩展或未接入宿主的默认工具，不携入执行卷、Seatbelt、受控出口或 Codex 实验。
-- [ ] 中继记录最终应用协议请求、响应事件顺序与时间、错误及结束状态；核心库保存来源、元数据和 usage，原始请求／响应进入内容寻址 Blob 库，先保存 Blob 再写引用。用户从 Run 打开详情时通过宿主持久查询读取，能够与假上游捕获的请求对应，不用会话气泡或重建 Prompt 替代实际 payload。
-- [ ] 宿主持久化及日志之前完成脱敏；合成上游凭证不交给 UI／Gateway，已知秘密不出现在数据库、Blob、日志或 UI 返回数据中。服务商 usage 原值与来源保留，最终／累计事件不重复计量，未返回的字段显示缺失而不是 0。
-- [ ] 假上游的 HTTP 错误、流中断和未返回 usage 分别呈现实际结果；保留已收到的可用事件与错误体，不补造成功 final。通过宿主持久化接缝注入写失败时，显示记录失败／缺口，停止新的依赖动作，不继续无记录运行。
-- [ ] 若所用 SDK 确实无法改写 base URL，保留失败依据并按父票的 provider stream hooks 备选补充票 11 的版本、入口与采集覆盖清单；凭证归属和 Trace 保证继续成立。不能把 hooks 存在或假上游可访问记成中继路径已通过；必需保证不满足时明确未完成及所需决策。
-- [ ] 自动行为检查贯通真实 Pi SDK、Gateway、Rust 宿主、中继与假上游，覆盖上述成功、认证、脱敏、缺失和故障行为；手动确认窗口输入、回复和持久 Trace 详情。运行本票适用的格式、类型、编译及行为检查，代码遵守 `ub-mode`。
+- [x] 一次已接受的 UI 输入由宿主登记一个 Run，建立所需 Session／Task／Turn／AgentInstance 与既有 Project／Workspace 的关联，固定 Pi SDK Provider Binding；Run、ModelRequest、Attempt 独立编号，若返回 Accepted 则以宿主事务提交为边界。界面显示真实运行状态和 Pi 输出，不用模拟 Pi 事件替代 SDK 执行。
+- [x] 首先验证固定版本 Pi SDK 的 base URL 指向每 Run 的本机中继。宿主内 Tokio 中继校验 Run token、注入合成上游凭证并转发 Responses 请求；假上游证明实际收到该请求，错误 token 不产生上游发送。记录实际 SDK／adapter 版本及接线路径，原型中继实验不能替代该证据。
+- [x] 复用原型 33 的假上游及其启动、端口、请求观察和关闭接缝，补足请求正文捕获与可控故障场景；保留原型历史证据。此票只启用文本回复，不加载用户既有 Pi 扩展或未接入宿主的默认工具，不携入执行卷、Seatbelt、受控出口或 Codex 实验。
+- [x] 中继记录最终应用协议请求、响应事件顺序与时间、错误及结束状态；核心库保存来源、元数据和 usage，原始请求／响应进入内容寻址 Blob 库，先保存 Blob 再写引用。用户从 Run 打开详情时通过宿主持久查询读取，能够与假上游捕获的请求对应，不用会话气泡或重建 Prompt 替代实际 payload。
+- [x] 宿主持久化及日志之前完成脱敏；合成上游凭证不交给 UI／Gateway，已知秘密不出现在数据库、Blob、日志或 UI 返回数据中。服务商 usage 原值与来源保留，最终／累计事件不重复计量，未返回的字段显示缺失而不是 0。
+- [x] 假上游的 HTTP 错误、流中断和未返回 usage 分别呈现实际结果；保留已收到的可用事件与错误体，不补造成功 final。通过宿主持久化接缝注入写失败时，显示记录失败／缺口，停止新的依赖动作，不继续无记录运行。
+- [ ] （不适用）若所用 SDK 确实无法改写 base URL，保留失败依据并按父票的 provider stream hooks 备选补充票 11 的版本、入口与采集覆盖清单；凭证归属和 Trace 保证继续成立。不能把 hooks 存在或假上游可访问记成中继路径已通过；必需保证不满足时明确未完成及所需决策。
+- [x] 自动行为检查贯通真实 Pi SDK、Gateway、Rust 宿主、中继与假上游，覆盖上述成功、认证、脱敏、缺失和故障行为；手动确认窗口输入、回复和持久 Trace 详情。运行本票适用的格式、类型、编译及行为检查，代码遵守 `ub-mode`。
+
+勾选依据见 Delivery record 的逐项证据（2026-11-02，本机 `tauri dev` 与 `pnpm check`，均用假上游与合成凭证）。第 7 条不适用：Pi SDK 1.4.0 的 base URL 改写已经由宿主中继跑通，未启用 provider stream hooks 备选，票 11 覆盖清单无需补充。勾选不表示用户已验收、GitHub 已同步，也不表示 P0 真实服务门槛或票 45／46 完成。
 
 ## Scope and handoff
 
 本票不发起真实 OpenDesign 调用、不实现 shell 工具或完整模型设置界面；假上游只作为测试配置。票 45 在该链上加入工具往返，票 46 接入用户的实际服务配置并完成五行手动验收。普通存取和当前写失败处理不扩大为耐久性、断电、磁盘损坏、迁移或崩溃恢复验收。
 
+## Delivery record（2026-11-02，本地提交、未推送）
+
+分支 `codex/p0-44-pi-reply-trace`，自 `7d64299e`（含票 43 实现 `19266db1`、P0 规格 `fbe3a2c5`）创建；初始工作区干净。环境：macOS 27.2 arm64、Rust 1.99.1、pnpm 12.16.1、钉住 Node v26.13.0。截图与校验值见[交付材料](../deliveries/44-pi-reply-trace/README.md)。
+
+**提交**：`07ee12d8` 原样复制原型 33 假上游（原型文件不改，保留历史证据）→ `f956947f` 补请求正文捕获、`/__fake/requests` 回读与故障场景（`durio-fake:http-error`／`no-usage`／`stream-cut`／`echo-key`）、`serve.mjs` → `8e73a485` 后端链路 → `4b55374a` 界面 → `95fcc019` ub-mode 质量处理 → `f427e13a` 代码评审修复。
+
+**关键接缝结论**：固定版本 `@earendil-works/pi-coding-agent@1.4.0`（与 `@earendil-works/pi-ai@1.4.0` 同为精确钉住；运行时 `VERSION` 读自其 package.json）可以改写 base URL。接线：Gateway 每 Run 新建 `ModelRuntime`（`InMemoryCredentialStore`、`modelsPath: null`、不刷新目录），`registerProvider('durio-relay', { baseUrl: <每 Run 中继端点>, apiKey: <本 Run 中继 token>, api: 'openai-responses', models: [...] })`；Pi 的 `openai-responses` provider 以 `new OpenAI({ baseURL: model.baseUrl })` 发送。宿主中继端点为 `http://127.0.0.1:<port>/runs/<run-id>/v1`。没有其他 provider 或凭证，Gateway 进程不继承宿主环境，因此不会回落到真实端点。未启用 provider stream hooks 备选。
+
+**实现要点**
+- 协议 v2：能力声明为 `AgentProvider { id, sdkPackage, sdkVersion, adapterVersion }`；握手后宿主发 `startRun`／`abortRun`，Gateway 报 `runStarted`／`runOutput`／`runFinished`；Gateway 收帧按阶段校验，宿主收到不合协议的帧即断开且不回显内容。
+- Pi adapter：自定义 `ResourceLoader` 不加载扩展、技能、提示模板或 AGENTS.md；`noTools: 'all'`；关闭重试、压缩、缓存预热、安装遥测，transport 固定 SSE。Gateway 子进程 `env_clear`，只给控制变量与 `providers/gateway-home` 作 HOME。
+- 核心库迁移 2 新增 session／task／turn／agent_instance／run（固定 Provider Binding）／blob／model_request／attempt；迁移 3 重建 attempt 表加入 `upstreamFailed` 状态与 usage 成对约束。真实数据区实测 v1→v2→v3，票 43 登记的 Workspace 与已有记录保留。一次输入在一个事务内登记五个独立身份，提交后才 Accepted。
+- Blob 库按 SHA-256 内容寻址，临时文件＋fsync＋rename；`BlobRef` 只能由成功写入产生，Attempt 只能引用已落盘 Blob。
+- 中继（宿主内 Tokio／hyper）：校验每 Run token（错误、跨 Run、未知、已结束一律 401，不发上游、不记 ModelRequest）；先存脱敏请求记录再登记 ModelRequest／Attempt；以宿主持有的上游凭证替换认证头转发；边转发边按序记录 SSE 事件与接收时间；结束后先存响应记录再写结束事实。usage 只取终止事件的一份（中间累计快照不计），未返回为空而非 0；`response.failed`／`incomplete` 记为 `upstreamFailed`。任一记录失败即关闭该 Run 端点，宿主向 Gateway 发 `abortRun`。
+- 宿主 Run 状态写入失败、Gateway 断开后的写入失败也走同一缺口路径；界面显示缺口，Run 状态不被补写。
+- 脱敏：已知秘密（上游凭证、本 Run token）在写入核心库、Blob、日志与交给 UI 前替换；认证类请求头只留名字；流式输出暂扣可能是秘密前缀的结尾字符。
+- 模型服务配置（P0 最小接缝，票 15 环境变量引用）：`DURIO_MODEL_BASE_URL`、`DURIO_MODEL_ID`、`DURIO_MODEL_CREDENTIAL_ENV`（存凭证的变量名）、可选 `DURIO_MODEL_SERVICE`。缺少或不完整时界面显示「不可派发」及原因。
+- 界面：发送一句话、Run 列表（运行中显示实时输出，结束后显示核心库输出）、Trace 详情（Binding、逐次模型调用、usage、按需从 Blob 读请求原文与响应事件）。
+
+**逐项验收**（自动＝`pnpm check` 内测试；实机＝本机 `tauri dev`）
+
+| # | 结果 | 证据 |
+| --- | --- | --- |
+| 1 Run 登记与领域关联 | 通过 | 自动：`an_accepted_input_is_one_run_linked_to_its_own_session_task_turn_and_agent_instance`、未知 Workspace 不受理且不留记录、`an_input_runs_real_pi_through_the_relay…`（返回时 Run 已在核心库）、`model_requests_are_numbered_per_run…`。实机：输入后状态由宿主记录驱动，显示 Pi 真实输出 |
+| 2 base URL 指向中继、token 校验、凭证注入 | 通过（假上游） | 自动：真实 Pi→中继→假上游，上游只收到 1 次请求且 Authorization 为合成凭证；`a_relay_token_that_does_not_match_never_reaches_the_upstream`（真实 Pi 拿错 token：401、上游 0 请求、无 ModelRequest）；中继层错误／跨 Run／未知／已结束 token 均 401。版本与接线见上 |
+| 3 复用原型 33 假上游 | 通过 | 原型文件未改动（`07ee12d8` 逐字复制后再扩展）；夹具 8 项测试；只启用文本回复，未携入执行卷、Seatbelt、受控出口或 Codex |
+| 4 请求／响应／usage 记录与持久查询 | 通过 | 自动：存储的请求正文与假上游捕获逐字节相同；事件按序、序号连续、时间单调，可还原 Provider 收到的字节流；详情经 `run_detail`／`attempt_records` 读核心库与 Blob。实机：两次核对持久请求正文＝假上游捕获正文 |
+| 5 脱敏与 usage 语义 | 通过 | 自动：上游错误体回显凭证、输入含凭证与 token 时，核心库（含 WAL）、Blob、错误摘要、UI 数据均无明文；Gateway 日志无凭证；输出与失败说明脱敏；usage 取最终值 5/3/8 而非与中间快照相加；未返回为 None。实机：数据区 `grep` 无合成凭证 |
+| 6 故障与记录失败 | 通过 | 自动（真实 Pi）：HTTP 500→`httpError`＋错误体可查；断流→`streamInterrupted`、保留已收事件与部分输出；无 usage→完成但 usage 为空；Blob 库不可写→请求不发上游、显示缺口；核心库拒写 Attempt 结束事实→显示缺口、端点关闭；拒写 Run 状态→显示缺口并发 `abortRun`；Gateway 中途消失→Run 失败于 Gateway 阶段。实机：断流场景显示与持久记录一致 |
+| 7 hooks 备选 | 不适用 | base URL 路径已跑通 |
+| 8 自动贯通与手动确认 | 通过 | `pnpm check` 退出码 0：宿主 74、平台 7、协议 3、UI 19、Gateway 11、夹具 8，共 122 项；宿主套件连跑 3 次稳定。实机两轮：窗口输入、回复、持久 Trace 详情；⌘Q 后 Gateway 以 SIGTERM 收束、无残留进程与 socket |
+
+**ub-mode 质量工具**
+- crapper：本票新增或修改的非测试函数均 < 10。本票修改了票 43 已接受缺口中的 `setup`，已重构为 6（取得数据区与启动移入有测试的 `Host::launch`）。票 43 已接受且本票未改动的 `forward_status`、`on_run_event`（12）、`WorkspacePanel`（20）、`GatewayPanel`（12）维持原状，仍未达标。测试函数自身覆盖率显示 0%，不计入。工具对 Rust 把每个 `?` 计为分支，行映射因此按列分组拆分。
+- dryer：无 ≥0.8 重复候选。
+- mutator：Rust 首轮 53/54、评审修复后改动文件 40/40；Gateway TS 55/55；UI 首轮 42/42、修复后 45/45；夹具 24/25。未杀死 2 个：`host.rs` 第二实例退出码 `1→0`（该分支结束进程，进程内测试无法执行，未杀死；票 43 实机曾验证退出码 1，本票未重测）；夹具 `?? → ||` 判为等价（`SCENARIOS.find` 只返回非空名称或 undefined）。
+- 测试先行偏差：Blob 库、脱敏器、中继与 RunManager 的实现先于其测试写成；随后用 10 处定向变异（去 token 校验、记录失败仍转发、取中间 usage、去正文脱敏、写失败不记缺口、不发 abortRun、端点不关、忽略断开、输出与失败说明不脱敏等）确认测试能拦截，发现并补上了输出脱敏测试。其余单元按先红后绿进行。
+
+**代码评审（Standards／Spec 两路独立子代理，基线 `7d64299e`）与处理**
+- 已修复：派发前提在两处重复判断（改为唯一 `route`）；`now_millis` 与加锁包装重复；`Usage` 可表示非法组合（改为 `Option<ReportedUsage>`＋schema 约束）；宿主侧状态写失败只打日志（改为缺口＋停止）；`response.failed` 记为完成；usage 来源文案写死；缺发送时间时时间轴从 0 算起；损坏记录被当作缺失；`run_identity` 名不副实；「Pi 会话」措辞。
+- 保留并如实披露：① `RunManager` 内 `#[cfg(test)]` 的错误 token 测试接缝（用于让真实 Pi 拿到错误 token；生产构建不含）；② 协议名与错误类型仍为字符串；③ 每个 HTTP 请求记为一条 ModelRequest＋第 1 个 Attempt——Pi 重试已关闭，SDK 内部重试与逻辑调用的对应关系尚未实现，启用重试前须补；④ 缺口仅在内存（缺口本身也写不进核心库）时，应用重启后丢失。
+
+**需要用户确认的事项**
+1. 环境变量模型服务配置（`DURIO_MODEL_*`）是否接受为 P0 最小接缝。它可以指向任意上游，凭证不限定为合成凭证；评审认为接近票 46 的范围。本票只用它连接假上游。
+2. 上述披露项 ①–④ 是否接受，或留给后续票处理。
+
+**与上游决议的差异**
+- 一次输入新建 Session／Task／Turn／AgentInstance，没有会话续接；Pi 的 SessionManager 为内存态，不写 Provider 私有区。
+- 应用退出时仍处于运行中的 Run，下次启动不会被核对（崩溃恢复不在范围）。
+- 宿主 HTTP 客户端未启用 TLS（`reqwest` 无 TLS 特性）；票 46 连接 HTTPS 的 OpenDesign 前需补。
+- P0 阶段清单的结果表未写入：模型中继等门槛要求真实 OpenDesign 调用与 shell 工具，由票 45／46 完成后统一记录。假上游通过不代表 P0 门槛通过。
+
 ## Comments
 
 - 2026-11-01：用户确认四票拆分后通过 `to-tickets` 发布。规格就绪，须先完成票 43；未认领、未实施，GitHub 待同步。
 - 2026-11-02：票 43 已按用户明确的限定接受本地关闭，本票前置已满足。保持 `ready-for-agent`、未认领、未实施；未删除依赖边或启动实现。
+- 2026-11-02：Claude Code 本地会话按 `implement`＋`ub-mode` 实施，见 Delivery record。从 `7d64299e` 建分支 `codex/p0-44-pi-reply-trace`，本地提交 6 个代码提交与 1 个记录提交；未推送、合并、发布或写 GitHub。七项验收通过（第 7 项不适用），待用户验收；环境变量模型配置与 4 项披露待用户确认。父票 42 与票 43 记录未改。
