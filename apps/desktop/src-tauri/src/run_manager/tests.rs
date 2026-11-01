@@ -540,7 +540,12 @@ fn fake_gateway(area: Arc<AppDataArea>, providers: &str, on_connected: &str) -> 
            type: 'hello', protocolVersion: {PROTOCOL_VERSION}, gatewayInstanceId: env.{ENV_INSTANCE},
            token: env.{ENV_TOKEN}, nodeVersion: process.version, capabilities: {{ agentProviders: {providers} }},
          }}) + '\\n'));
-         s.once('data', () => {{ {on_connected} }});
+         s.once('data', (first) => {{
+           {on_connected}
+           // 握手确认之后的帧可能与它同在一块到达：交给上面注册的处理器，不随首块丢弃。
+           const rest = String(first).split('\\n').slice(1).join('\\n');
+           if (rest) s.emit('data', Buffer.from(rest));
+         }});
          setInterval(() => {{}}, 1000);"
     );
     GatewayLaunch {
@@ -589,7 +594,16 @@ async fn a_trace_gap_asks_the_gateway_to_stop_the_run() {
     let detail = fx.finished(&run.id).await;
     std::fs::set_permissions(&blobs, std::fs::Permissions::from_mode(0o700)).unwrap();
 
-    assert_eq!(std::fs::read_to_string(&probe).unwrap(), "503\n");
+    // 中止可能先于探针写入到达：等探针写完再核对。
+    let mut seen = String::new();
+    for _ in 0..200 {
+        seen = std::fs::read_to_string(&probe).unwrap_or_default();
+        if !seen.is_empty() {
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(25)).await;
+    }
+    assert_eq!(seen, "503\n");
     assert!(
         matches!(detail.run.status, RunStatus::Aborted { .. }),
         "the provider was told to stop: {:?}",

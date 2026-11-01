@@ -221,10 +221,36 @@ test('echo scenarios put the received credential in a header, an event name and 
       stream.chunks.some((c) => c.endsWith(KEY.slice(0, 8))),
       `the credential is split across chunks: ${JSON.stringify(stream.chunks)}`,
     );
-    const events = sseEvents(stream.text);
-    assert.equal(events.find((e) => e.type === 'response.output_text.delta').delta, `echo Bearer ${KEY}`);
-    assert.equal(events.at(-1).type, 'response.completed');
-    assert.equal(events.at(-1).response.output[0].content[0].text, `echo Bearer ${KEY}`);
+    assert.match(
+      stream.text,
+      /\n\nevent: response\.output_text\.delta\n/,
+      'the split frame starts on a frame boundary',
+    );
+    const reply = {
+      type: 'message',
+      id: 'msg_synthetic_1',
+      status: 'completed',
+      role: 'assistant',
+      content: [{ type: 'output_text', text: `echo Bearer ${KEY}`, annotations: [] }],
+    };
+    const base = { id: 'resp_synthetic', object: 'response', created_at: 0 };
+    assert.deepEqual(sseEvents(stream.text), [
+      { type: 'response.created', response: { ...base, status: 'in_progress', output: [] } },
+      { type: 'synthetic.echo' },
+      { type: 'response.output_item.added', output_index: 0, item: { ...reply, status: 'in_progress', content: [] } },
+      {
+        type: 'response.output_text.delta',
+        item_id: 'msg_synthetic_1',
+        output_index: 0,
+        content_index: 0,
+        delta: `echo Bearer ${KEY}`,
+      },
+      { type: 'response.output_item.done', output_index: 0, item: reply },
+      {
+        type: 'response.completed',
+        response: { ...base, status: 'completed', output: [reply], usage: fake.usage },
+      },
+    ]);
   } finally {
     await fake.close();
   }

@@ -29,6 +29,11 @@ struct Reply {
 }
 
 async fn fx() -> Fx {
+    fx_upstream(None).await
+}
+
+/// `upstream_base_url` 为 None 时指向假上游进程。
+async fn fx_upstream(upstream_base_url: Option<String>) -> Fx {
     let data = tempfile::tempdir().unwrap();
     let project = tempfile::tempdir().unwrap();
     let area = Arc::new(AppDataArea::acquire(data.path()).unwrap());
@@ -44,7 +49,7 @@ async fn fx() -> Fx {
     let relay = Relay::start(RelayDeps {
         store: store.clone(),
         blobs: blobs.clone(),
-        upstream_base_url: upstream.base_url(),
+        upstream_base_url: upstream_base_url.unwrap_or_else(|| upstream.base_url()),
         upstream_credential: SYNTHETIC_UPSTREAM_KEY.into(),
         events: tx,
     })
@@ -592,6 +597,40 @@ async fn known_secrets_never_reach_the_core_store_blobs_or_error_summaries() {
     let detail =
         serde_json::to_string(&fx.store.lock().unwrap().run_detail("run-1").unwrap()).unwrap();
     assert!(!detail.contains(SYNTHETIC_UPSTREAM_KEY) && !detail.contains(&token));
+}
+
+#[tokio::test]
+async fn an_unreachable_upstream_is_recorded_as_such_without_leaking_the_address_credential() {
+    // 关闭的端口；地址里带着凭证值，连接错误的描述会带出地址。
+    let closed = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    let port = closed.local_addr().unwrap().port();
+    drop(closed);
+    let mut fx = fx_upstream(Some(format!(
+        "http://127.0.0.1:{port}/k/{SYNTHETIC_UPSTREAM_KEY}/v1"
+    )))
+    .await;
+    let token = fx.run("run-1");
+
+    let reply = fx.exchange("run-1", &token, "/responses", "hi", true).await;
+    let attempts = fx.settled("run-1").await;
+
+    assert_eq!(reply.status, 502);
+    assert!(!reply.body.contains(SYNTHETIC_UPSTREAM_KEY));
+    let [attempt] = attempts.as_slice() else {
+        panic!("{attempts:?}")
+    };
+    assert_eq!(attempt.state, AttemptState::UpstreamUnreachable);
+    assert_eq!(attempt.http_status, None);
+    let error = attempt.error.as_deref().unwrap();
+    assert!(
+        error.contains(REDACTED) && !error.contains(SYNTHETIC_UPSTREAM_KEY),
+        "{error}"
+    );
+    let (_, response) = fx.records(&attempt.id);
+    let response = response.unwrap();
+    assert_eq!(response.status, None);
+    assert_eq!(response.transport_error.as_deref(), Some(error));
+    assert!(fx.trace_gaps().is_empty());
 }
 
 #[tokio::test]
