@@ -292,7 +292,7 @@ async fn a_relayed_request_reaches_the_upstream_with_the_host_credential_and_is_
         "the provider got exactly the recorded events"
     );
 
-    let usage = attempt.usage.clone().unwrap();
+    let usage = attempt.usage.final_report.clone().unwrap();
     assert_eq!(usage.source, "response.completed");
     assert_eq!(
         (usage.input_tokens, usage.output_tokens, usage.total_tokens),
@@ -301,6 +301,17 @@ async fn a_relayed_request_reaches_the_upstream_with_the_host_credential_and_is_
     );
     assert_eq!(usage.cached_input_tokens, Some(0));
     assert_eq!(usage.reasoning_tokens, Some(0));
+    let snapshot = attempt.usage.snapshot.clone().unwrap();
+    assert_eq!(
+        (
+            snapshot.source.as_str(),
+            snapshot.input_tokens,
+            snapshot.output_tokens,
+            snapshot.total_tokens
+        ),
+        ("response.in_progress", Some(5), Some(1), Some(6)),
+        "the cumulative snapshot is kept beside the final report, not added to it"
+    );
     assert!(fx.trace_gaps().is_empty());
 }
 
@@ -332,11 +343,26 @@ async fn upstream_faults_are_recorded_as_what_actually_happened() {
     );
     for attempt in &attempts {
         assert_eq!(
-            attempt.usage, None,
+            attempt.usage.final_report, None,
             "missing is not zero: {:?}",
             attempt.state
         );
     }
+    assert_eq!(attempts[0].usage.snapshot, None);
+    assert_eq!(attempts[2].usage.snapshot, None, "no usage at all");
+    let partial = attempts[1].usage.snapshot.clone().unwrap();
+    assert_eq!(
+        (
+            partial.source.as_str(),
+            partial.input_tokens,
+            partial.output_tokens,
+            partial.total_tokens,
+            partial.cached_input_tokens
+        ),
+        ("response.in_progress", Some(5), Some(1), Some(6), None),
+        "usage reported before the cut is kept as a partial snapshot"
+    );
+    assert_eq!(attempts[1].state, AttemptState::StreamInterrupted);
     let (_, http_record) = fx.records(&attempts[0].id);
     assert!(
         http_record
@@ -736,7 +762,7 @@ fn classification_covers_whole_json_bodies_failed_streams_and_unreachable_upstre
         &redactor,
     );
     assert_eq!((state, error), (AttemptState::Completed, None));
-    let usage = usage.unwrap();
+    let usage = usage.final_report.unwrap();
     assert_eq!(
         (usage.input_tokens, usage.output_tokens, usage.total_tokens),
         (Some(2), None, Some(3))
@@ -760,7 +786,7 @@ fn classification_covers_whole_json_bodies_failed_streams_and_unreachable_upstre
         "a failed terminal event is not success"
     );
     assert_eq!(error.as_deref(), Some("上游以 response.failed 结束"));
-    assert_eq!(usage, None);
+    assert_eq!(usage, AttemptUsage::default());
 
     // 非流式 200：只有完整的 Responses 结果才算完成。
     for body in [
@@ -771,7 +797,7 @@ fn classification_covers_whole_json_bodies_failed_streams_and_unreachable_upstre
     ] {
         let (state, usage, error) = classify(&record(Some(200), &[], body), false, &redactor);
         assert_eq!(state, AttemptState::StreamInterrupted, "{body:?}");
-        assert_eq!(usage, None);
+        assert_eq!(usage, AttemptUsage::default());
         assert_eq!(
             error.as_deref(),
             Some("响应正文不是完整的 Responses 结果"),
@@ -795,7 +821,7 @@ fn classification_covers_whole_json_bodies_failed_streams_and_unreachable_upstre
             Some("上游响应 status 为 incomplete")
         )
     );
-    assert_eq!(usage.unwrap().input_tokens, Some(1));
+    assert_eq!(usage.final_report.unwrap().input_tokens, Some(1));
 
     let mut cut = record(Some(200), &[], Some(r#"{"status":"comp"#));
     cut.transport_error = Some("connection reset".into());
@@ -826,4 +852,77 @@ fn classification_covers_whole_json_bodies_failed_streams_and_unreachable_upstre
             Some("connection refused")
         )
     );
+}
+
+#[test]
+fn snapshots_merge_field_by_field_and_the_final_report_wins_without_being_added() {
+    let redactor = Redactor::default();
+    let events = [
+        ("response.created", r#"{"response":{"usage":null}}"#),
+        (
+            "response.in_progress",
+            r#"{"response":{"usage":{"input_tokens":5,"output_tokens":1}}}"#,
+        ),
+        (
+            "response.in_progress",
+            r#"{"response":{"usage":{"output_tokens":2,"input_tokens_details":{"cached_tokens":0}}}}"#,
+        ),
+        ("response.output_text.delta", r#"{"delta":"x"}"#),
+    ];
+    let completed = (
+        "response.completed",
+        r#"{"response":{"usage":{"output_tokens":3,"total_tokens":8}}}"#,
+    );
+
+    let (state, usage, _) = classify(
+        &record(Some(200), &[&events[..], &[completed]].concat(), None),
+        true,
+        &redactor,
+    );
+    assert_eq!(state, AttemptState::Completed);
+    let last = usage.final_report.unwrap();
+    assert_eq!(
+        (
+            last.source.as_str(),
+            last.input_tokens,
+            last.output_tokens,
+            last.total_tokens
+        ),
+        ("response.completed", None, Some(3), Some(8)),
+        "a field the final report leaves out stays unknown there"
+    );
+    let snapshot = usage.snapshot.unwrap();
+    assert_eq!(
+        (
+            snapshot.source.as_str(),
+            snapshot.input_tokens,
+            snapshot.cached_input_tokens,
+            snapshot.output_tokens,
+            snapshot.reasoning_tokens,
+            snapshot.total_tokens
+        ),
+        (
+            "response.in_progress",
+            Some(5),
+            Some(0),
+            Some(2),
+            None,
+            None
+        ),
+        "later snapshots override, missing fields keep earlier values, a real zero stays zero"
+    );
+    let raw: serde_json::Value = serde_json::from_str(&snapshot.raw).unwrap();
+    assert_eq!(
+        raw,
+        serde_json::json!([
+            { "source": "response.in_progress", "usage": { "input_tokens": 5, "output_tokens": 1 } },
+            { "source": "response.in_progress", "usage": { "output_tokens": 2, "input_tokens_details": { "cached_tokens": 0 } } }
+        ])
+    );
+
+    // 没有终止事件：快照保留为部分值，最终用量未知，状态仍是中断。
+    let (state, usage, _) = classify(&record(Some(200), &events, None), true, &redactor);
+    assert_eq!(state, AttemptState::StreamInterrupted);
+    assert_eq!(usage.final_report, None);
+    assert_eq!(usage.snapshot.unwrap().output_tokens, Some(2));
 }

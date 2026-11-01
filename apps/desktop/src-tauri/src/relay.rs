@@ -17,7 +17,7 @@ use std::sync::{Arc, Mutex};
 
 use bytes::Bytes;
 use durio_protocol::app::{
-    AttemptState, ReportedUsage, RequestRecord, ResponseRecord, StreamEvent,
+    AttemptState, AttemptUsage, ReportedUsage, RequestRecord, ResponseRecord, StreamEvent,
 };
 use futures_util::StreamExt;
 use http_body_util::combinators::BoxBody;
@@ -358,7 +358,7 @@ impl Shared {
         let end = AttemptEnd {
             state,
             http_status: record.status,
-            usage: usage.as_ref(),
+            usage: &usage,
             error: error.as_deref(),
             response: saved.as_ref().ok(),
         };
@@ -538,10 +538,14 @@ fn classify(
     record: &ResponseRecord,
     sse: bool,
     redactor: &Redactor,
-) -> (AttemptState, Option<ReportedUsage>, Option<String>) {
+) -> (AttemptState, AttemptUsage, Option<String>) {
     let Some(status) = record.status else {
         let error = record.transport_error.clone();
-        return (AttemptState::UpstreamUnreachable, None, error);
+        return (
+            AttemptState::UpstreamUnreachable,
+            AttemptUsage::default(),
+            error,
+        );
     };
     if status >= 400 {
         let excerpt: String = record
@@ -552,7 +556,7 @@ fn classify(
             .take(ERROR_EXCERPT_CHARS)
             .collect();
         let error = Some(format!("HTTP {status}：{excerpt}"));
-        return (AttemptState::HttpError, None, error);
+        return (AttemptState::HttpError, AttemptUsage::default(), error);
     }
     if sse {
         classify_stream(record, redactor)
@@ -565,11 +569,11 @@ fn classify(
 fn classify_whole(
     record: &ResponseRecord,
     redactor: &Redactor,
-) -> (AttemptState, Option<ReportedUsage>, Option<String>) {
+) -> (AttemptState, AttemptUsage, Option<String>) {
     if let Some(e) = &record.transport_error {
         return (
             AttemptState::StreamInterrupted,
-            None,
+            AttemptUsage::default(),
             Some(format!("响应正文中断：{e}")),
         );
     }
@@ -578,12 +582,13 @@ fn classify_whole(
         .as_deref()
         .and_then(|b| serde_json::from_str(b).ok());
     let status = value.as_ref().and_then(|v| v["status"].as_str());
-    let usage = || {
-        usage_from(
+    let usage = || AttemptUsage {
+        final_report: usage_from(
             value.as_ref().and_then(|v| v.get("usage")),
             "response body",
             redactor,
-        )
+        ),
+        snapshot: None,
     };
     match status {
         Some("completed") => (AttemptState::Completed, usage(), None),
@@ -594,66 +599,147 @@ fn classify_whole(
         ),
         _ => (
             AttemptState::StreamInterrupted,
-            None,
+            AttemptUsage::default(),
             Some("响应正文不是完整的 Responses 结果".to_owned()),
         ),
     }
 }
 
-/// SSE 响应：以最后一个终止事件为准；没有终止事件即为中断。
+/// SSE 响应：以最后一个终止事件为准；没有终止事件即为中断。终止事件里的 usage 是最终报告，
+/// 其他事件里的 usage 是累计快照；中断时快照仍保留为部分值，不使 Attempt 变成成功。
 fn classify_stream(
     record: &ResponseRecord,
     redactor: &Redactor,
-) -> (AttemptState, Option<ReportedUsage>, Option<String>) {
-    let Some((kind, data)) = terminal_event(&record.events) else {
+) -> (AttemptState, AttemptUsage, Option<String>) {
+    let events = parsed(&record.events);
+    let terminal = events
+        .iter()
+        .rev()
+        .find(|e| TERMINAL_EVENTS.contains(&e.kind.as_str()));
+    let usage = AttemptUsage {
+        final_report: terminal
+            .and_then(|t| usage_from(t.data["response"].get("usage"), &t.kind, redactor)),
+        snapshot: snapshot(
+            events
+                .iter()
+                .filter(|e| Some(e.seq) != terminal.map(|t| t.seq)),
+            redactor,
+        ),
+    };
+    let Some(terminal) = terminal else {
         let error = match &record.transport_error {
             Some(e) => format!("响应流中断：{e}"),
             None => "响应流在终止事件之前结束".to_owned(),
         };
-        return (AttemptState::StreamInterrupted, None, Some(error));
+        return (AttemptState::StreamInterrupted, usage, Some(error));
     };
-    let usage = usage_from(data["response"].get("usage"), &kind, redactor);
-    if kind == "response.completed" {
+    if terminal.kind == "response.completed" {
         return (AttemptState::Completed, usage, None);
     }
-    let error = Some(format!("上游以 {kind} 结束"));
+    let error = Some(format!("上游以 {} 结束", terminal.kind));
     (AttemptState::UpstreamFailed, usage, error)
 }
 
-fn terminal_event(events: &[StreamEvent]) -> Option<(String, serde_json::Value)> {
-    events.iter().rev().find_map(|e| {
-        let data: serde_json::Value = serde_json::from_str(&e.data).ok()?;
-        let kind = e
-            .event
-            .clone()
-            .or_else(|| data["type"].as_str().map(str::to_owned))?;
-        TERMINAL_EVENTS
-            .contains(&kind.as_str())
-            .then_some((kind, data))
+/// 数据可解析为 JSON 的事件：序号、类型（事件名，缺省时取 `data.type`）与数据。
+struct ParsedEvent {
+    seq: u64,
+    kind: String,
+    data: serde_json::Value,
+}
+
+fn parsed(events: &[StreamEvent]) -> Vec<ParsedEvent> {
+    events
+        .iter()
+        .filter_map(|e| {
+            let data: serde_json::Value = serde_json::from_str(&e.data).ok()?;
+            let kind = e
+                .event
+                .clone()
+                .or_else(|| data["type"].as_str().map(str::to_owned))?;
+            Some(ParsedEvent {
+                seq: e.seq,
+                kind,
+                data,
+            })
+        })
+        .collect()
+}
+
+/// usage 的各计数字段在服务商 JSON 中的位置，顺序与 [`reported`] 一致。
+const USAGE_FIELDS: [&[&str]; 5] = [
+    &["input_tokens"],
+    &["input_tokens_details", "cached_tokens"],
+    &["output_tokens"],
+    &["output_tokens_details", "reasoning_tokens"],
+    &["total_tokens"],
+];
+
+type Counts = [Option<i64>; 5];
+
+fn counts(usage: &serde_json::Value) -> Counts {
+    USAGE_FIELDS.map(|path| {
+        path.iter()
+            .try_fold(usage, |value, key| value.get(key))
+            .and_then(serde_json::Value::as_i64)
     })
 }
 
-/// 服务商 usage 原值与各字段；未返回时为 None。只取最终事件的一份，不累加中间快照。
+fn reported(
+    raw: String,
+    source: &str,
+    [input, cached, output, reasoning, total]: Counts,
+) -> ReportedUsage {
+    ReportedUsage {
+        raw,
+        source: source.to_owned(),
+        input_tokens: input,
+        cached_input_tokens: cached,
+        output_tokens: output,
+        reasoning_tokens: reasoning,
+        total_tokens: total,
+    }
+}
+
+/// 一份最终报告的原值与各字段；未返回时为 None。
 fn usage_from(
     usage: Option<&serde_json::Value>,
     source: &str,
     redactor: &Redactor,
 ) -> Option<ReportedUsage> {
     let usage = usage.filter(|u| u.is_object())?;
-    let field = |path: &[&str]| {
-        path.iter()
-            .try_fold(usage, |value, key| value.get(key))
-            .and_then(serde_json::Value::as_i64)
-    };
-    Some(ReportedUsage {
-        raw: redactor.redact(&usage.to_string()),
-        source: source.to_owned(),
-        input_tokens: field(&["input_tokens"]),
-        cached_input_tokens: field(&["input_tokens_details", "cached_tokens"]),
-        output_tokens: field(&["output_tokens"]),
-        reasoning_tokens: field(&["output_tokens_details", "reasoning_tokens"]),
-        total_tokens: field(&["total_tokens"]),
-    })
+    Some(reported(
+        redactor.redact(&usage.to_string()),
+        source,
+        counts(usage),
+    ))
+}
+
+/// 累计快照：各事件的 `response.usage` 按收到顺序逐字段合并——后到的值覆盖先到的，
+/// 未携带的字段保留先前值（快照是同一测量的更新版本，不相加）。没有任何快照时为 None。
+fn snapshot<'a>(
+    events: impl Iterator<Item = &'a ParsedEvent>,
+    redactor: &Redactor,
+) -> Option<ReportedUsage> {
+    let reports: Vec<(&str, &serde_json::Value)> = events
+        .filter_map(|e| {
+            let usage = e.data["response"].get("usage").filter(|u| u.is_object())?;
+            Some((e.kind.as_str(), usage))
+        })
+        .collect();
+    let (source, _) = reports.last()?;
+    let merged = reports.iter().fold([None; 5], |known: Counts, (_, usage)| {
+        let mut next = counts(usage);
+        for (field, earlier) in next.iter_mut().zip(known) {
+            *field = field.or(earlier);
+        }
+        next
+    });
+    let raw: Vec<_> = reports
+        .iter()
+        .map(|(source, usage)| serde_json::json!({ "source": source, "usage": usage }))
+        .collect();
+    let raw = serde_json::Value::Array(raw).to_string();
+    Some(reported(redactor.redact(&raw), source, merged))
 }
 
 #[cfg(test)]

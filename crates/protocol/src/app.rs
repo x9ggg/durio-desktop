@@ -233,8 +233,8 @@ pub struct AttemptView {
     pub http_status: Option<u16>,
     #[ts(type = "number | null")]
     pub ended_at: Option<i64>,
-    /// 服务商返回的 usage；None 表示服务商未返回（不是 0）。
-    pub usage: Option<ReportedUsage>,
+    /// 服务商返回的 usage：最终报告与之前的累计快照分开保留。
+    pub usage: AttemptUsage,
     /// 错误摘要（已脱敏）；完整错误体在响应记录里。
     pub error: Option<String>,
     /// 是否已保存响应记录（请求记录总在 Attempt 登记前保存）。
@@ -258,13 +258,29 @@ pub enum AttemptState {
     UpstreamUnreachable,
 }
 
-/// 服务商返回的 usage：原值与来源一并保留。单个字段为 None 表示服务商未返回该字段，不是 0。
+/// 一次 Attempt 收到的服务商 usage。两项都为 None 表示服务商没有返回任何 usage（不是 0）。
+///
+/// 最终报告与累计快照是同一测量的不同版本，不相加：某字段以最终报告为准，最终报告未携带该字段时
+/// 快照里的已知值仍然有效，但不是最终值。
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct AttemptUsage {
+    /// 最终报告：事件流终止事件或完整响应正文里的 usage。None 表示最终用量未知（未返回，或响应未完整结束）。
+    pub final_report: Option<ReportedUsage>,
+    /// 最终报告之外的累计快照（如 `response.in_progress`），按收到顺序逐字段合并：
+    /// 后到的值覆盖先到的，未携带的字段保留先前的已知值。None 表示没有快照。
+    pub snapshot: Option<ReportedUsage>,
+}
+
+/// 服务商报告的 usage：原值与来源一并保留。单个字段为 None 表示服务商未返回该字段，不是 0。
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 pub struct ReportedUsage {
-    /// 服务商原始 usage JSON（已脱敏）。
+    /// 服务商原始 usage（已脱敏）：最终报告为 usage JSON 原文；累计快照为参与合并的各次报告
+    /// `[{"source": …, "usage": …}]`，按收到顺序。
     pub raw: String,
-    /// 取值来源，例如 `response.completed`（终止事件）或 `response body`（非流式响应）。
+    /// 取值来源：最终报告为 `response.completed` 等终止事件或 `response body`（非流式响应）；
+    /// 累计快照为最后一次快照的事件名。
     pub source: String,
     #[ts(type = "number | null")]
     pub input_tokens: Option<i64>,

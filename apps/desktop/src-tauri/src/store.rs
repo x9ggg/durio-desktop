@@ -149,6 +149,21 @@ const MIGRATIONS: &[&str] = &["
     INSERT INTO attempt_v3 SELECT * FROM attempt;
     DROP TABLE attempt;
     ALTER TABLE attempt_v3 RENAME TO attempt;
+", "
+    -- 票 44 评审 R3：最终报告之外的累计 usage 快照另存，不与最终值相加；已有行的 usage 列仍是最终报告。
+    ALTER TABLE attempt ADD COLUMN snapshot_raw TEXT;
+    ALTER TABLE attempt ADD COLUMN snapshot_source TEXT
+        CHECK ((snapshot_raw IS NULL) = (snapshot_source IS NULL));
+    ALTER TABLE attempt ADD COLUMN snapshot_input_tokens INTEGER
+        CHECK (snapshot_raw IS NOT NULL OR snapshot_input_tokens IS NULL);
+    ALTER TABLE attempt ADD COLUMN snapshot_cached_input_tokens INTEGER
+        CHECK (snapshot_raw IS NOT NULL OR snapshot_cached_input_tokens IS NULL);
+    ALTER TABLE attempt ADD COLUMN snapshot_output_tokens INTEGER
+        CHECK (snapshot_raw IS NOT NULL OR snapshot_output_tokens IS NULL);
+    ALTER TABLE attempt ADD COLUMN snapshot_reasoning_tokens INTEGER
+        CHECK (snapshot_raw IS NOT NULL OR snapshot_reasoning_tokens IS NULL);
+    ALTER TABLE attempt ADD COLUMN snapshot_total_tokens INTEGER
+        CHECK (snapshot_raw IS NOT NULL OR snapshot_total_tokens IS NULL);
 "];
 
 /// 已校验的 Workspace 根目录：存在的目录，规范化后的 UTF-8 绝对路径。
@@ -450,7 +465,11 @@ mod tests {
 
         let detail = store.run_detail("r").unwrap().unwrap();
         assert_eq!(detail.run.output.as_deref(), Some("reply"));
-        let usage = detail.model_requests[0].attempts[0].usage.clone().unwrap();
+        let usage = detail.model_requests[0].attempts[0]
+            .usage
+            .final_report
+            .clone()
+            .unwrap();
         assert_eq!(
             (usage.input_tokens, usage.output_tokens, usage.total_tokens),
             (Some(5), Some(3), Some(8))
@@ -462,6 +481,59 @@ mod tests {
         assert!(
             orphan_tokens.is_err(),
             "token counts cannot outlive the reported usage"
+        );
+    }
+
+    #[test]
+    fn upgrading_a_version_3_core_store_keeps_final_usage_and_adds_an_empty_snapshot() {
+        let data = tempfile::tempdir().unwrap();
+        {
+            let conn = Connection::open(data.path().join("core.db")).unwrap();
+            for sql in &MIGRATIONS[..3] {
+                conn.execute_batch(sql).unwrap();
+            }
+            conn.pragma_update(None, "user_version", 3).unwrap();
+            conn.execute_batch(
+                "INSERT INTO project VALUES ('p', 1);
+                 INSERT INTO workspace VALUES ('w', 'p', '/ws', 1);
+                 INSERT INTO session VALUES ('s', 'p', 1);
+                 INSERT INTO task VALUES ('t', 'p', 'w', 's', 1);
+                 INSERT INTO turn VALUES ('u', 's', 'hi', 1);
+                 INSERT INTO agent_instance VALUES ('a', 't', 'pi-sdk', 1);
+                 INSERT INTO run (id, task_id, turn_id, agent_instance_id, project_id, workspace_id, workspace_root,
+                   agent_provider, sdk_package, sdk_version, adapter_version, model_service, model_id, protocol,
+                   upstream_base_url, relay_endpoint, status, failure_stage, status_detail, output, accepted_at, ended_at)
+                   VALUES ('r', 't', 'u', 'a', 'p', 'w', '/ws', 'pi-sdk', 'pkg', '1.4.0', '0.1.0', 'svc', 'm',
+                   'openai-responses', 'http://x/v1', 'http://y/runs/r/v1', 'failed', 'model', 'cut', 'part', 1, 2);
+                 INSERT INTO blob VALUES ('b', 2, 'application/json', 1);
+                 INSERT INTO model_request VALUES ('q', 'r', 1, 'agent', 1);
+                 INSERT INTO attempt (id, model_request_id, attempt_no, method, path, state, request_blob,
+                   recorded_at, usage_raw, usage_source, input_tokens, output_tokens, total_tokens)
+                   VALUES ('at', 'q', 1, 'POST', '/responses', 'upstreamFailed', 'b', 1, '{}', 'response.failed', 5, 0, 5);",
+            )
+            .unwrap();
+        }
+
+        let store = open(data.path());
+
+        let attempt = store.run_detail("r").unwrap().unwrap().model_requests[0].attempts[0].clone();
+        assert_eq!(
+            attempt.state,
+            durio_protocol::app::AttemptState::UpstreamFailed
+        );
+        let kept = attempt.usage.final_report.unwrap();
+        assert_eq!(
+            (kept.source.as_str(), kept.input_tokens, kept.output_tokens),
+            ("response.failed", Some(5), Some(0))
+        );
+        assert_eq!(attempt.usage.snapshot, None);
+        let orphan_snapshot = store.conn.execute(
+            "UPDATE attempt SET snapshot_output_tokens = 1 WHERE id = 'at'",
+            [],
+        );
+        assert!(
+            orphan_snapshot.is_err(),
+            "snapshot counts cannot exist without the reported snapshot"
         );
     }
 

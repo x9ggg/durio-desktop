@@ -60,7 +60,7 @@ const attempt = (over: Partial<AttemptView> = {}): AttemptView => ({
   sentAt: 1,
   httpStatus: 200,
   endedAt: 2,
-  usage: null,
+  usage: { finalReport: null, snapshot: null },
   error: null,
   hasResponseRecord: true,
   ...over,
@@ -80,17 +80,50 @@ test('run status names the stage and detail that the host recorded', () => {
 });
 
 test('usage shows missing fields as not returned, never as zero', () => {
-  const missing = usageRows(null);
+  const missing = usageRows({ finalReport: null, snapshot: null });
   assert.equal(missing.source, '服务商未返回 usage');
   assert.ok(missing.rows.every(([, value]) => value === '未返回'));
 
-  const reported = usageRows(reportedUsage({ inputTokens: 5, outputTokens: 0 }));
-  assert.equal(reported.source, '来源：response.completed');
-  assert.equal(usageRows(reportedUsage({ source: 'response body' })).source, '来源：response body');
+  const reported = usageRows({ finalReport: reportedUsage({ inputTokens: 5, outputTokens: 0 }), snapshot: null });
+  assert.equal(reported.source, '最终 usage · 来源：response.completed');
+  assert.equal(
+    usageRows({ finalReport: reportedUsage({ source: 'response body' }), snapshot: null }).source,
+    '最终 usage · 来源：response body',
+  );
   assert.deepEqual(reported.rows.slice(0, 3), [
     ['输入', '5'],
     ['其中缓存', '未返回'],
     ['输出', '0'],
+  ]);
+});
+
+test('an interrupted attempt shows its partial usage and says the final usage is unknown', () => {
+  const partial = usageRows({
+    finalReport: null,
+    snapshot: reportedUsage({ source: 'response.in_progress', inputTokens: 5, outputTokens: 1, totalTokens: 6 }),
+  });
+  assert.equal(partial.source, '最终用量未知 · 已知部分值来自累计快照 response.in_progress');
+  assert.deepEqual(partial.rows, [
+    ['输入', '5（部分）'],
+    ['其中缓存', '未返回'],
+    ['输出', '1（部分）'],
+    ['其中推理', '未返回'],
+    ['合计', '6（部分）'],
+  ]);
+});
+
+test('the final report wins field by field; a field it leaves out keeps the partial value, marked as such', () => {
+  const merged = usageRows({
+    finalReport: reportedUsage({ outputTokens: 3, totalTokens: 8, cachedInputTokens: 0 }),
+    snapshot: reportedUsage({ source: 'response.in_progress', inputTokens: 5, outputTokens: 1, totalTokens: 6 }),
+  });
+  assert.equal(merged.source, '最终 usage · 来源：response.completed');
+  assert.deepEqual(merged.rows, [
+    ['输入', '5（部分）'],
+    ['其中缓存', '0'],
+    ['输出', '3'],
+    ['其中推理', '未返回'],
+    ['合计', '8'],
   ]);
 });
 

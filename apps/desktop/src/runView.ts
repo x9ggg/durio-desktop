@@ -2,6 +2,7 @@
 import type {
   AttemptRecords,
   AttemptState,
+  AttemptUsage,
   AttemptView,
   ReportedUsage,
   RunDetail,
@@ -39,19 +40,32 @@ export function describeRun(status: RunStatus): { tone: Tone; label: string; det
 
 const NOT_RETURNED = '未返回';
 
-/** usage 各字段；服务商未返回 usage 或某个字段时显示「未返回」，不显示为 0。 */
-export function usageRows(usage: ReportedUsage | null): { source: string; rows: [string, string][] } {
-  const value = (n: number | null | undefined) => (n === null || n === undefined ? NOT_RETURNED : String(n));
-  return {
-    source: usage ? `来源：${usage.source}` : '服务商未返回 usage',
-    rows: [
-      ['输入', value(usage?.inputTokens)],
-      ['其中缓存', value(usage?.cachedInputTokens)],
-      ['输出', value(usage?.outputTokens)],
-      ['其中推理', value(usage?.reasoningTokens)],
-      ['合计', value(usage?.totalTokens)],
-    ],
+type Count = Exclude<keyof ReportedUsage, 'raw' | 'source'>;
+
+const COUNTS: [string, Count][] = [
+  ['输入', 'inputTokens'],
+  ['其中缓存', 'cachedInputTokens'],
+  ['输出', 'outputTokens'],
+  ['其中推理', 'reasoningTokens'],
+  ['合计', 'totalTokens'],
+];
+
+/**
+ * usage 各字段：以最终报告为准；最终报告没有的字段显示累计快照里的已知值并标为部分；都没有则「未返回」，不显示为 0。
+ * 没有最终报告时说明最终用量未知，不把已知的部分值说成服务商未返回。
+ */
+export function usageRows(usage: AttemptUsage): { source: string; rows: [string, string][] } {
+  const { finalReport, snapshot } = usage;
+  const value = (field: Count) => {
+    const final = finalReport?.[field];
+    if (final !== null && final !== undefined) return String(final);
+    const partial = snapshot?.[field];
+    return partial === null || partial === undefined ? NOT_RETURNED : `${partial}（部分）`;
   };
+  let source = '服务商未返回 usage';
+  if (finalReport) source = `最终 usage · 来源：${finalReport.source}`;
+  else if (snapshot) source = `最终用量未知 · 已知部分值来自累计快照 ${snapshot.source}`;
+  return { source, rows: COUNTS.map(([label, field]) => [label, value(field)]) };
 }
 
 /** Trace 的记录状态：有缺口时先说缺口，不宣称完整。 */

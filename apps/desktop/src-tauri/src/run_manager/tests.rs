@@ -4,7 +4,7 @@
 use std::path::PathBuf;
 use std::time::Duration;
 
-use durio_protocol::app::{AttemptState, AttemptView};
+use durio_protocol::app::{AttemptState, AttemptUsage, AttemptView};
 
 use super::*;
 use crate::data_area::AppDataArea;
@@ -198,7 +198,7 @@ async fn an_input_runs_real_pi_through_the_relay_and_its_trace_reads_back_from_t
     };
     assert_eq!(detail.model_requests[0].seq, 1);
     assert_eq!(attempt.state, AttemptState::Completed);
-    let usage = attempt.usage.clone().unwrap();
+    let usage = attempt.usage.final_report.clone().unwrap();
     assert_eq!(
         (usage.input_tokens, usage.output_tokens, usage.total_tokens),
         (Some(5), Some(3), Some(8))
@@ -401,8 +401,22 @@ async fn upstream_faults_through_real_pi_keep_what_was_received_and_never_claim_
 
     assert_eq!(no_usage.run.status, RunStatus::Completed);
     for attempt in [http_attempt, cut_attempt, &Fx::attempts(&no_usage)[0]] {
-        assert_eq!(attempt.usage, None, "missing usage is not zero");
+        assert_eq!(
+            attempt.usage.final_report, None,
+            "missing usage is not zero"
+        );
     }
+    let partial = cut_attempt.usage.snapshot.clone().unwrap();
+    assert_eq!(
+        (
+            partial.input_tokens,
+            partial.output_tokens,
+            partial.total_tokens
+        ),
+        (Some(5), Some(1), Some(6)),
+        "usage reported before the cut is kept"
+    );
+    assert_eq!(Fx::attempts(&no_usage)[0].usage, AttemptUsage::default());
     fx.shutdown().await;
 }
 

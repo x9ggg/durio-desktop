@@ -4,8 +4,8 @@
 //! 每次经中继的模型调用登记一条 ModelRequest 与它的 Attempt；Attempt 只能引用已落盘的 Blob。
 
 use durio_protocol::app::{
-    AttemptState, AttemptView, ModelRequestView, ProviderBinding, ReportedUsage, RunDetail,
-    RunFailureStage, RunStatus, RunSummary,
+    AttemptState, AttemptUsage, AttemptView, ModelRequestView, ProviderBinding, ReportedUsage,
+    RunDetail, RunFailureStage, RunStatus, RunSummary,
 };
 use rusqlite::{OptionalExtension, params};
 
@@ -32,8 +32,8 @@ pub struct AttemptIds {
 pub struct AttemptEnd<'a> {
     pub state: AttemptState,
     pub http_status: Option<u16>,
-    /// 服务商返回的 usage；None 表示未返回。
-    pub usage: Option<&'a ReportedUsage>,
+    /// 服务商返回的 usage（最终报告与累计快照）。
+    pub usage: &'a AttemptUsage,
     pub error: Option<&'a str>,
     /// 响应记录；保存失败或没有可保存内容时为 None。
     pub response: Option<&'a BlobRef>,
@@ -164,12 +164,17 @@ impl CoreStore {
         if let Some(response) = end.response {
             insert_blob(&tx, response, now)?;
         }
-        let u = end.usage;
-        let field = |f: fn(&ReportedUsage) -> Option<i64>| u.and_then(f);
+        let (f, s) = (
+            usage_params(end.usage.final_report.as_ref()),
+            usage_params(end.usage.snapshot.as_ref()),
+        );
         tx.execute(
             "UPDATE attempt SET state = ?2, http_status = ?3, ended_at = ?4, response_blob = ?5, error = ?6,
                 usage_raw = ?7, usage_source = ?8, input_tokens = ?9, cached_input_tokens = ?10,
-                output_tokens = ?11, reasoning_tokens = ?12, total_tokens = ?13
+                output_tokens = ?11, reasoning_tokens = ?12, total_tokens = ?13,
+                snapshot_raw = ?14, snapshot_source = ?15, snapshot_input_tokens = ?16,
+                snapshot_cached_input_tokens = ?17, snapshot_output_tokens = ?18,
+                snapshot_reasoning_tokens = ?19, snapshot_total_tokens = ?20
              WHERE id = ?1 AND state = 'inFlight'",
             params![
                 attempt_id,
@@ -178,13 +183,20 @@ impl CoreStore {
                 now,
                 end.response.map(BlobRef::id),
                 end.error,
-                u.map(|u| &u.raw),
-                u.map(|u| &u.source),
-                field(|u| u.input_tokens),
-                field(|u| u.cached_input_tokens),
-                field(|u| u.output_tokens),
-                field(|u| u.reasoning_tokens),
-                field(|u| u.total_tokens)
+                f.0,
+                f.1,
+                f.2[0],
+                f.2[1],
+                f.2[2],
+                f.2[3],
+                f.2[4],
+                s.0,
+                s.1,
+                s.2[0],
+                s.2[1],
+                s.2[2],
+                s.2[3],
+                s.2[4]
             ],
         )?;
         tx.commit()
@@ -232,7 +244,9 @@ const SUMMARY_SELECT: &str =
 
 const ATTEMPT_SELECT: &str = "SELECT id, attempt_no, method, path, state, recorded_at, sent_at, http_status,
     ended_at, usage_raw, usage_source, input_tokens, cached_input_tokens, output_tokens, reasoning_tokens,
-    total_tokens, error, response_blob IS NOT NULL FROM attempt";
+    total_tokens, error, response_blob IS NOT NULL, snapshot_raw, snapshot_source, snapshot_input_tokens,
+    snapshot_cached_input_tokens, snapshot_output_tokens, snapshot_reasoning_tokens, snapshot_total_tokens
+    FROM attempt";
 
 fn run_summary(conn: &rusqlite::Connection, run_id: &str) -> rusqlite::Result<RunSummary> {
     conn.query_row(
@@ -283,7 +297,10 @@ fn attempt_row(r: &rusqlite::Row<'_>) -> rusqlite::Result<AttemptView> {
         sent_at,
         http_status,
         ended_at,
-        usage: usage_columns(r)?,
+        usage: AttemptUsage {
+            final_report: usage_columns(r, 9)?,
+            snapshot: usage_columns(r, 18)?,
+        },
         error: r.get(16)?,
         has_response_record: r.get(17)?,
     })
@@ -300,20 +317,37 @@ fn attempt_timing(r: &rusqlite::Row<'_>) -> rusqlite::Result<Timing> {
     Ok((r.get(5)?, r.get(6)?, r.get(7)?, r.get(8)?))
 }
 
-/// [`ATTEMPT_SELECT`] 的第 9–15 列；没有原值即服务商未返回 usage（schema 保证各字段随之为空）。
-fn usage_columns(r: &rusqlite::Row<'_>) -> rusqlite::Result<Option<ReportedUsage>> {
-    let (Some(raw), Some(source)) = (r.get(9)?, r.get(10)?) else {
+/// [`ATTEMPT_SELECT`] 中自 `at` 起的 7 列（原值、来源、5 个计数）：最终报告在第 9 列起，累计快照在第 18 列起。
+/// 没有原值即没有这份报告（schema 保证各字段随之为空）。
+fn usage_columns(r: &rusqlite::Row<'_>, at: usize) -> rusqlite::Result<Option<ReportedUsage>> {
+    let (Some(raw), Some(source)) = (r.get(at)?, r.get(at + 1)?) else {
         return Ok(None);
     };
     Ok(Some(ReportedUsage {
         raw,
         source,
-        input_tokens: r.get(11)?,
-        cached_input_tokens: r.get(12)?,
-        output_tokens: r.get(13)?,
-        reasoning_tokens: r.get(14)?,
-        total_tokens: r.get(15)?,
+        input_tokens: r.get(at + 2)?,
+        cached_input_tokens: r.get(at + 3)?,
+        output_tokens: r.get(at + 4)?,
+        reasoning_tokens: r.get(at + 5)?,
+        total_tokens: r.get(at + 6)?,
     }))
+}
+
+/// 一份 usage 报告写入核心库的列值：原值、来源、5 个计数。
+type UsageParams<'a> = (Option<&'a str>, Option<&'a str>, [Option<i64>; 5]);
+fn usage_params(usage: Option<&ReportedUsage>) -> UsageParams<'_> {
+    let Some(u) = usage else {
+        return (None, None, [None; 5]);
+    };
+    let counts = [
+        u.input_tokens,
+        u.cached_input_tokens,
+        u.output_tokens,
+        u.reasoning_tokens,
+        u.total_tokens,
+    ];
+    (Some(&u.raw), Some(&u.source), counts)
 }
 
 fn store_error(e: rusqlite::Error) -> AcceptError {
@@ -671,6 +705,17 @@ mod tests {
             total_tokens: Some(8),
         };
 
+        let snapshot = ReportedUsage {
+            raw: r#"[{"source":"response.in_progress","usage":{"input_tokens":5,"output_tokens":0}}]"#
+                .into(),
+            source: "response.in_progress".into(),
+            input_tokens: Some(5),
+            cached_input_tokens: None,
+            output_tokens: Some(0),
+            reasoning_tokens: None,
+            total_tokens: None,
+        };
+
         fx.store.mark_attempt_sent(&first.attempt_id).unwrap();
         fx.store
             .finish_attempt(
@@ -678,7 +723,10 @@ mod tests {
                 &AttemptEnd {
                     state: AttemptState::Completed,
                     http_status: Some(200),
-                    usage: Some(&reported),
+                    usage: &AttemptUsage {
+                        final_report: Some(reported.clone()),
+                        snapshot: None,
+                    },
                     error: None,
                     response: Some(&response),
                 },
@@ -690,7 +738,10 @@ mod tests {
                 &AttemptEnd {
                     state: AttemptState::StreamInterrupted,
                     http_status: Some(200),
-                    usage: None,
+                    usage: &AttemptUsage {
+                        final_report: None,
+                        snapshot: Some(snapshot.clone()),
+                    },
                     error: Some("stream ended before a terminal event"),
                     response: None,
                 },
@@ -702,10 +753,17 @@ mod tests {
             &detail.model_requests[0].attempts[0],
             &detail.model_requests[1].attempts[0],
         ];
-        assert_eq!(one.usage, Some(reported));
+        assert_eq!(one.usage.final_report, Some(reported));
         assert_eq!(one.state, AttemptState::Completed);
         assert!(one.sent_at.is_some() && one.ended_at.is_some() && one.has_response_record);
-        assert_eq!(two.usage, None);
+        assert_eq!(
+            two.usage,
+            AttemptUsage {
+                final_report: None,
+                snapshot: Some(snapshot)
+            },
+            "a partial snapshot reads back as partial, its zero as zero"
+        );
         assert_eq!(two.state, AttemptState::StreamInterrupted);
         assert_eq!(two.sent_at, None, "never marked as sent");
         assert_eq!(

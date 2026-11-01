@@ -183,9 +183,9 @@ export type AttemptView = { id: string, attemptNo: number, method: string,
  */
 path: string, state: AttemptState, recordedAt: number, sentAt: number | null, httpStatus: number | null, endedAt: number | null, 
 /**
- * 服务商返回的 usage；None 表示服务商未返回（不是 0）。
+ * 服务商返回的 usage：最终报告与之前的累计快照分开保留。
  */
-usage: ReportedUsage | null, 
+usage: AttemptUsage, 
 /**
  * 错误摘要（已脱敏）；完整错误体在响应记录里。
  */
@@ -198,15 +198,34 @@ hasResponseRecord: boolean, };
 export type AttemptState = "inFlight" | "completed" | "upstreamFailed" | "httpError" | "streamInterrupted" | "upstreamUnreachable";
 
 /**
- * 服务商返回的 usage：原值与来源一并保留。单个字段为 None 表示服务商未返回该字段，不是 0。
+ * 一次 Attempt 收到的服务商 usage。两项都为 None 表示服务商没有返回任何 usage（不是 0）。
+ *
+ * 最终报告与累计快照是同一测量的不同版本，不相加：某字段以最终报告为准，最终报告未携带该字段时
+ * 快照里的已知值仍然有效，但不是最终值。
+ */
+export type AttemptUsage = { 
+/**
+ * 最终报告：事件流终止事件或完整响应正文里的 usage。None 表示最终用量未知（未返回，或响应未完整结束）。
+ */
+finalReport: ReportedUsage | null, 
+/**
+ * 最终报告之外的累计快照（如 `response.in_progress`），按收到顺序逐字段合并：
+ * 后到的值覆盖先到的，未携带的字段保留先前的已知值。None 表示没有快照。
+ */
+snapshot: ReportedUsage | null, };
+
+/**
+ * 服务商报告的 usage：原值与来源一并保留。单个字段为 None 表示服务商未返回该字段，不是 0。
  */
 export type ReportedUsage = { 
 /**
- * 服务商原始 usage JSON（已脱敏）。
+ * 服务商原始 usage（已脱敏）：最终报告为 usage JSON 原文；累计快照为参与合并的各次报告
+ * `[{"source": …, "usage": …}]`，按收到顺序。
  */
 raw: string, 
 /**
- * 取值来源，例如 `response.completed`（终止事件）或 `response body`（非流式响应）。
+ * 取值来源：最终报告为 `response.completed` 等终止事件或 `response body`（非流式响应）；
+ * 累计快照为最后一次快照的事件名。
  */
 source: string, inputTokens: number | null, cachedInputTokens: number | null, outputTokens: number | null, reasoningTokens: number | null, totalTokens: number | null, };
 
