@@ -39,12 +39,6 @@ use crate::store::{AttemptEnd, CoreStore};
 const MAX_REQUEST_BYTES: usize = 32 * 1024 * 1024;
 /// 错误摘要的长度上限；完整错误体在响应记录里。
 const ERROR_EXCERPT_CHARS: usize = 500;
-/// Responses API 中表示一次响应已结束的事件。
-const TERMINAL_EVENTS: [&str; 3] = [
-    "response.completed",
-    "response.incomplete",
-    "response.failed",
-];
 /// 认证材料或连接控制头：记录时只保留名字，转发时不透传。
 const CREDENTIAL_HEADERS: [&str; 5] = [
     "authorization",
@@ -292,7 +286,9 @@ impl Shared {
         let status = upstream.status();
         let mut builder = Response::builder().status(status.as_u16());
         for (name, value) in upstream.headers() {
-            if !HOP_HEADERS.contains(&name.as_str()) {
+            // 头名不能放替换标记（方括号不是合法 token）：名字含上游凭证的头不转发。
+            let name_carries_secret = self.redactor.redact(name.as_str()) != name.as_str();
+            if !HOP_HEADERS.contains(&name.as_str()) && !name_carries_secret {
                 let value = HeaderValue::from_bytes(&self.redactor.redact_bytes(value.as_bytes()))
                     .expect("替换标记是可见 ASCII，头值仍合法");
                 builder = builder.header(name, value);
@@ -320,7 +316,9 @@ impl Shared {
             .headers()
             .get(CONTENT_TYPE)
             .and_then(|v| v.to_str().ok())
-            .is_some_and(|v| v.starts_with("text/event-stream"));
+            // 媒体类型大小写不敏感（RFC 9110），可带参数。
+            .and_then(|v| v.split(';').next())
+            .is_some_and(|v| v.trim().eq_ignore_ascii_case("text/event-stream"));
         let mut recorder = Recorder::new(sse, attempt.redactor.clone());
         let mut outgoing = self.redactor.stream();
         // Provider 收到的字节＝记录收到的字节：上游凭证已替换。Provider 已断开时继续读完上游，记录不因此缺失。
@@ -438,7 +436,7 @@ fn recorded_headers(headers: &HeaderMap, redactor: &Redactor) -> Vec<(String, St
             } else {
                 redactor.redact(&String::from_utf8_lossy(value.as_bytes()))
             };
-            (name.as_str().to_owned(), value)
+            (redactor.redact(name.as_str()), value)
         })
         .collect()
 }
@@ -590,18 +588,24 @@ fn classify_whole(
         ),
         snapshot: None,
     };
-    match status {
-        Some("completed") => (AttemptState::Completed, usage(), None),
-        Some(s @ ("failed" | "incomplete")) => (
-            AttemptState::UpstreamFailed,
-            usage(),
-            Some(format!("上游响应 status 为 {s}")),
-        ),
-        _ => (
+    match status.and_then(|s| Some((s, ending(s)?))) {
+        Some((_, AttemptState::Completed)) => (AttemptState::Completed, usage(), None),
+        Some((s, state)) => (state, usage(), Some(format!("上游响应 status 为 {s}"))),
+        None => (
             AttemptState::StreamInterrupted,
             AttemptUsage::default(),
             Some("响应正文不是完整的 Responses 结果".to_owned()),
         ),
+    }
+}
+
+/// 一次 Responses 响应的结束状态 → Attempt 状态；不是结束状态为 None。非流式正文的 `status`
+/// 与事件流终止事件 `response.<status>` 共用这一判定。
+fn ending(status: &str) -> Option<AttemptState> {
+    match status {
+        "completed" => Some(AttemptState::Completed),
+        "failed" | "incomplete" => Some(AttemptState::UpstreamFailed),
+        _ => None,
     }
 }
 
@@ -612,32 +616,32 @@ fn classify_stream(
     redactor: &Redactor,
 ) -> (AttemptState, AttemptUsage, Option<String>) {
     let events = parsed(&record.events);
-    let terminal = events
-        .iter()
-        .rev()
-        .find(|e| TERMINAL_EVENTS.contains(&e.kind.as_str()));
+    let terminal = events.iter().rev().find_map(|e| {
+        let state = ending(e.kind.strip_prefix("response.")?)?;
+        Some((e, state))
+    });
     let usage = AttemptUsage {
         final_report: terminal
-            .and_then(|t| usage_from(t.data["response"].get("usage"), &t.kind, redactor)),
+            .and_then(|(t, _)| usage_from(t.data["response"].get("usage"), &t.kind, redactor)),
         snapshot: snapshot(
             events
                 .iter()
-                .filter(|e| Some(e.seq) != terminal.map(|t| t.seq)),
+                .filter(|e| Some(e.seq) != terminal.map(|(t, _)| t.seq)),
             redactor,
         ),
     };
-    let Some(terminal) = terminal else {
+    let Some((terminal, state)) = terminal else {
         let error = match &record.transport_error {
             Some(e) => format!("响应流中断：{e}"),
             None => "响应流在终止事件之前结束".to_owned(),
         };
         return (AttemptState::StreamInterrupted, usage, Some(error));
     };
-    if terminal.kind == "response.completed" {
-        return (AttemptState::Completed, usage, None);
+    if state == AttemptState::Completed {
+        return (state, usage, None);
     }
     let error = Some(format!("上游以 {} 结束", terminal.kind));
-    (AttemptState::UpstreamFailed, usage, error)
+    (state, usage, error)
 }
 
 /// 数据可解析为 JSON 的事件：序号、类型（事件名，缺省时取 `data.type`）与数据。

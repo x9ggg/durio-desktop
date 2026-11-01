@@ -164,7 +164,7 @@ impl CoreStore {
         if let Some(response) = end.response {
             insert_blob(&tx, response, now)?;
         }
-        let (f, s) = (
+        let (last, snap) = (
             usage_params(end.usage.final_report.as_ref()),
             usage_params(end.usage.snapshot.as_ref()),
         );
@@ -183,20 +183,20 @@ impl CoreStore {
                 now,
                 end.response.map(BlobRef::id),
                 end.error,
-                f.0,
-                f.1,
-                f.2[0],
-                f.2[1],
-                f.2[2],
-                f.2[3],
-                f.2[4],
-                s.0,
-                s.1,
-                s.2[0],
-                s.2[1],
-                s.2[2],
-                s.2[3],
-                s.2[4]
+                last.0,
+                last.1,
+                last.2[0],
+                last.2[1],
+                last.2[2],
+                last.2[3],
+                last.2[4],
+                snap.0,
+                snap.1,
+                snap.2[0],
+                snap.2[1],
+                snap.2[2],
+                snap.2[3],
+                snap.2[4]
             ],
         )?;
         tx.commit()

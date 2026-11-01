@@ -7,8 +7,9 @@
 //   no-usage     正常完成，但任何事件都不带 usage
 //   stream-cut   发出文本增量后直接断开连接，没有 completed
 //   echo-key     HTTP 400，错误体与 `x-synthetic-echo` 头回显收到的 Authorization（用于验证错误路径的脱敏）
-//   echo-key-stream  SSE 正常完成，但头、一个事件名与回复文本都回显收到的 Authorization；
-//                回复文本的那一帧在凭证中间分两次写出，跨传输块（用于验证流式路径的脱敏）
+//   echo-key-stream  SSE 正常完成，但头值、头名、一个事件名与回复文本都回显收到的 Authorization；
+//                回复文本的那一帧在凭证中间分两次写出，跨传输块（用于验证流式路径的脱敏）；
+//                媒体类型写作 `Text/Event-Stream; charset=utf-8`（大小写不敏感）
 //   sse-empty    SSE 头之后只有一条注释，随即正常结束（首帧前 EOF）
 //   sse-half     发出文本增量后写出半个事件帧，随即正常结束（不是断开连接）
 import http from 'node:http';
@@ -71,7 +72,12 @@ const frame = (type, data) => `event: ${type}\ndata: ${JSON.stringify({ type, ..
 
 /** 回显凭证的完整流：头、事件名、回复文本（该帧在凭证中间分两次写出）。 */
 function echoStream(res, authorization) {
-  res.writeHead(200, { 'content-type': 'text/event-stream', 'x-synthetic-echo': authorization });
+  // 事件流的媒体类型大小写不敏感（RFC 9110）；头名里也带着凭证。
+  res.writeHead(200, {
+    'content-type': 'Text/Event-Stream; charset=utf-8',
+    'x-synthetic-echo': authorization,
+    [`x-key-${authorization.replace(/^Bearer /, '')}`]: '1',
+  });
   const reply = messageWith(`echo ${authorization}`);
   const inProgress = { id: 'resp_synthetic', object: 'response', created_at: 0, status: 'in_progress', output: [] };
   res.write(frame('response.created', { response: inProgress }));

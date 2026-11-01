@@ -216,6 +216,8 @@ test('echo scenarios put the received credential in a header, an event name and 
     const stream = await post(fake.port, ask('durio-fake:echo-key-stream'));
     assert.equal(stream.status, 200);
     assert.equal(stream.headers.get('x-synthetic-echo'), `Bearer ${KEY}`);
+    assert.equal(stream.headers.get(`x-key-${KEY}`), '1');
+    assert.equal(stream.headers.get('content-type'), 'Text/Event-Stream; charset=utf-8');
     assert.match(stream.text, new RegExp(`event: synthetic\\.echo Bearer ${KEY}\n`));
     assert.ok(
       stream.chunks.some((c) => c.endsWith(KEY.slice(0, 8))),
