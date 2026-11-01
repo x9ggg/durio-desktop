@@ -1,0 +1,7 @@
+{
+  "run": "r11-scope-noplugin-restart",
+  "scopeProbe": [
+    "/Users/nineofour/durio-scope-test-30"
+  ],
+  "persistedScope": false
+}

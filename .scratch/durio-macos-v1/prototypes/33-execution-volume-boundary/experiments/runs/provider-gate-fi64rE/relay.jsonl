@@ -1,0 +1,6 @@
+{"ts":"2026-10-31T22:59:33.695Z","run":"provider-gate-fi64rE","method":"POST","url":"/v1/responses","peerPort":60849,"tokenSeen":"durio-…f0","verdict":"allow","peerPid":10630,"exe":"/opt/homebrew/Cellar/node/26.8.2/bin/node","signature":{"teamIdentifier":"not set","authority":null,"cdhash":null}}
+{"ts":"2026-10-31T22:59:34.495Z","run":"provider-gate-fi64rE","method":"POST","url":"/v1/responses","peerPort":60855,"tokenSeen":"durio-…f0","verdict":"deny","reason":"peer-exe-not-provider","peerPid":10641,"exe":"/usr/bin/curl"}
+{"ts":"2026-10-31T22:59:34.552Z","run":"provider-gate-fi64rE","method":"POST","url":"/v1/responses","peerPort":60856,"tokenSeen":"durio-…NG","verdict":"deny","reason":"bad-token"}
+{"ts":"2026-10-31T22:59:34.554Z","run":"provider-gate-fi64rE","verdict":"rotate","tokenSeen":"durio-…23"}
+{"ts":"2026-10-31T22:59:34.653Z","run":"provider-gate-fi64rE","method":"POST","url":"/v1/responses","peerPort":60857,"tokenSeen":"durio-…f0","verdict":"deny","reason":"bad-token"}
+{"ts":"2026-10-31T22:59:34.809Z","run":"provider-gate-fi64rE","method":"POST","url":"/v1/responses","peerPort":60858,"tokenSeen":"durio-…23","verdict":"allow","peerPid":10656,"exe":"/opt/homebrew/Cellar/node/26.8.2/bin/node","signature":{"teamIdentifier":"not set","authority":null,"cdhash":null}}

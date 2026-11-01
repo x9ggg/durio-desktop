@@ -1,0 +1,6 @@
+{
+  "run": "r1m-module",
+  "monaco": {
+    "strategy": "module"
+  }
+}

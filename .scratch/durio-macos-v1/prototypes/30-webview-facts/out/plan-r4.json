@@ -1,0 +1,6 @@
+{
+  "run": "r4-blob-classic",
+  "monaco": {
+    "strategy": "blob-classic"
+  }
+}

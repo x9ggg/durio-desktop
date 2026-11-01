@@ -1,0 +1,549 @@
+{
+  "repository": "nineofoursyrup/durio-desktop",
+  "importDate": "2026-10-31",
+  "liveRemoteRead": false,
+  "note": "历史 GitHub 读回及操作回执的导入基线。不是当前远端状态；本地后续变更以 Markdown 票据为准。",
+  "issues": [
+    {
+      "issueNumber": 1,
+      "title": "durio macOS 初版：产品与架构规格决策地图",
+      "url": "https://github.com/nineofoursyrup/durio-desktop/issues/1",
+      "body": "## Destination\n\n形成 durio 的 macOS 初版可实施、可验收的产品与架构规格，明确能力分期与决策顺序；全部 14 个 Core 模块均有明确的行为、责任边界和验证方式，进入实现前没有未解决的关键决策。\n\n本地图用于找到实现路线。本轮建图不实现产品，不以原型或研究结果冒充完成验收，也不在建图会话中替用户裁定 HITL 决策。\n\n## Notes\n\n- **范围已由用户确认（2026-10-31，Asia/Shanghai）**：macOS 本机单用户、多本地项目；初版全部 Core 能力进入规划，分期只安排先后，不自行删除或降为 Optional。Observability & Evals 正式作为第 14 个 Core 模块。\n- **技术输入**：Tauri 2 + Rust/Tokio + React + TypeScript；Frontend 使用 Tailwind、shadcn/ui、Monaco、xterm.js；Rust 负责桌面系统，TypeScript 负责 Agent 生态。项目长期记忆使用 SQLite。目录示例是参考，不要求为没有独立职责的模块创建空包。\n- **架构输入与已决边界**：保留统一 Agent Gateway 与 Event Protocol、Pi／Codex／基于 LangGraph 的 Provider 可独立替换的约束；Pi SDK／RPC 接入含义、宿主责任和准入保证以 [可切换 Agent Provider、统一 Gateway 与事件协议如何划界？](https://github.com/nineofoursyrup/durio-desktop/issues/7#issuecomment-6537752928) 为准。研究事实不替代具体实现的准入证据。\n- **跨平台边界**：从第一天隔离平台代码；Windows/Linux 仅规划兼容接口，当前交付与验收限 macOS。\n- **UI 输入**：[durio 设计稿](https://claude.ai/artifact/7R73Ysyu6qJV8SYs5Ljta5#components) 的视觉、布局和交互作为基线。设计稿中的改动接受、每轮回退、暂停／恢复、完整记录等行为仍需与运行时契约对齐。页面示例和可访问性自述不是产品实现或验收证据。\n- **观测要求**：项目／会话／请求级输入输出 tokens，输入参数、Prompt、request 和回复可查询；评测、追踪和安全审计分别有清晰语义。脱敏、采集缺口、估算、重试计费和 Provider 差异必须显式决定，不能以缺失值冒充 0。\n- **工作方式**：每个会话先读本地图；按 `wayfinder` 工作，领域设计使用 `domain-modeling`，讨论票使用 `grilling`，研究票使用 `research`，交互原型使用 `prototype`。凡写代码必须遵守用户指定的 `ub-mode`（First Make it Work → Then Make it Right → Follow Practice，行为测试、单一责任边界和验证日志）。用户的提交／推送授权规则优先于技能默认行为。\n- **Tracker**：遵守仓库 [issue tracker 约定](https://github.com/nineofoursyrup/durio-desktop/blob/main/docs/agents/issue-tracker.md)。本地图与子票仅使用 `wayfinder:*` 标签；采用 GitHub 原生 sub-issues 与 blocked-by 关系。开始工作前分配给驱动此地图的开发者 `nineofoursyrup`；开放、无未关闭前置票、未分配的子票构成 frontier，按原生子票顺序选择。\n- **决策存放**：问题在票正文，答案在 resolution comment，研究／原型资产只用链接或 context pointer 引用；本地图只索引已解决票的结论，不复制其详细决策。建图后每个会话最多解决一张非研究票，HITL 票必须有用户真实参与。\n- **授权与证据**：本次授权创建和维护地图、决策票与研究记录；未授权产品实现、提交／推送研究分支、发布应用、读取凭证或付费模型运行。研究保留在隔离的本地 `research/*` 分支工作树，注明文件是否未提交；官方文档／源码事实与尚未运行的验证分开记录。\n\n## Decisions so far\n\n<!-- 仅索引已解决的决策票；建图输入和用户范围确认在 Notes 中，不伪造已关闭票。 -->\n\n- [LangGraph.js 的编排、持久化与恢复能保证什么？](https://github.com/nineofoursyrup/durio-desktop/issues/5#issuecomment-6531453184): 已厘清本地编排与图状态恢复的事实边界；副作用恢复、完整 trace 和锁版本持久化仍需宿主契约及实测。\n\n- [Pi SDK、Pi RPC 与 Codex App Server 实际暴露哪些执行和观测能力？](https://github.com/nineofoursyrup/durio-desktop/issues/4#issuecomment-6531501481): 已区分 SDK/RPC 公开能力、内部诊断与实际请求记录；完整采集及暂停恢复不能由默认事件流直接保证。\n\n- [Tauri 2 的 macOS 宿主、权限隔离与分发有哪些真实约束？](https://github.com/nineofoursyrup/durio-desktop/issues/6#issuecomment-6531503845): 已确认 IPC 权限与 OS 隔离的区别，以及进程管理、运行时架构、最低系统和签名分发的版本约束。\n\n- [macOS 初版的首个可验证闭环、能力分期与完整 Core 验收如何确定？](https://github.com/nineofoursyrup/durio-desktop/issues/2#issuecomment-6532152786): 首个闭环为从空目录创建并运行 React/TypeScript 待办应用；已确认 P1–P4、预览与完整初版边界及分层验收框架。\n\n- [Project、Workspace、Session、Task、Turn、Run 与 Request 的身份和归属是什么？](https://github.com/nineofoursyrup/durio-desktop/issues/3#issuecomment-6532913812): Project 可组织多个工作目录与仓库，Task／Session 独立、执行身份分层；每个子 Agent 必有独立子 Task，历史来源与去重原则已确定。\n\n- [可切换 Agent Provider、统一 Gateway 与事件协议如何划界？](https://github.com/nineofoursyrup/durio-desktop/issues/7#issuecomment-6537752928): 已确定平级 Provider、双工具路径与严格准入；Rust 负责宿主事实，Run 固定绑定，切换、子 Agent 前置登记及幂等／重放／缺口契约明确。\n\n## Not yet specified\n\n- 待各能力的支持矩阵与安全／观测／恢复契约结合后，可能显露、当前尚不能准确命名的新适配矛盾；已经在责任票中明确的问题不重复记录。\n- 各模块契约交汇后才会显露、当前尚不能具体命名的新矛盾。已明确的基础工作台行为、产品质量与整体验收问题由现有子票承接，不重复放在此处。\n\n## Out of scope\n\n- 本地图内直接实现或发布产品，以及把 14 个模块机械拆成开发工单；执行计划在决策明确后交接。\n- 团队账号／多人协作、云端同步、远程执行环境：用户确认初版为本机单用户。\n- Windows/Linux 的实际移植、构建分发和验收；当前只保留平台隔离与未来兼容边界。\n- Browser、Computer Use、Visual Coding、GitHub/CI/CD 可选模块的完整功能规格与实现；本地图仅确定核心扩展契约，未来需要时另开规划。\n- 内置断点调试、IDE 插件市场及完整专业重构工具链：用户确认由外部 IDE 承担；原始基本编辑器能力全部保留。\n",
+      "labels": [
+        "wayfinder:map"
+      ],
+      "lastReadState": "OPEN",
+      "knownStateOrReceipt": "OPEN",
+      "assignees": null,
+      "parentIssueNumber": null,
+      "blockedBy": null,
+      "comments": [],
+      "remoteReadbackMissing": false,
+      "note": "此前保存的远端读回；迁移时未访问 GitHub。"
+    },
+    {
+      "issueNumber": 2,
+      "title": "macOS 初版的首个可验证闭环、能力分期与完整 Core 验收如何确定？",
+      "url": "https://github.com/nineofoursyrup/durio-desktop/issues/2",
+      "body": "## Question\n\n在全部 Core 能力保留的前提下，首先完成什么用户任务闭环，各阶段需要哪些可验证能力，达到什么条件才可称为 macOS 初版完成？分期只安排顺序，不把未实现的 Core 默认为 Optional。\n\n本票确定首个端到端场景、阶段准入／退出条件和验收覆盖的追踪规则；模块内部的精确契约由对应决策票裁定。本票关闭不代表下游细节已定案，也不代表产品已通过验收。\n\n以下是用户原始需求的覆盖清单，不是已经裁定的实现方案。先为每项标明阶段、验收场景方向和承接决策；通过／失败／未验证的精确证据、边界与依赖随相应决策补全，保留完整追踪关系：\n\n1. Workspace：本地文件夹选择与打开、Git 识别、目录树、文件读／建／改／删／重命名、批量编辑、结构／语言／框架／依赖识别、README／AGENTS.md／配置解析、外部文件监听、多项目、最近项目和 Workspace 管理。\n2. Agent Runtime：Tool Calling、Agent Loop、多步骤任务、任务拆解与规划、动态上下文及按需加载、错误分析与恢复、暂停／继续／终止、流式输出、多模型与推理等级、压缩／总结、长任务状态和执行日志。\n3. Terminal：按 OS 适配 Shell（初版 macOS；未来 PowerShell／CMD／Bash／Zsh）、包管理器、Build／Test／Lint、开发服务器、stdout／stderr、多终端、后台与长进程、暂停／终止／重启、超时及结果回传。\n4. Git：状态、Diff、Commit、Branch 创建／切换、Rollback、自动 Checkpoint、历史、冲突检测／辅助解决、Agent 修改记录和前后版本对比。\n5. Verification：识别项目验证命令、Unit／Integration Test、Build／Lint／Type Check、终端错误、Diff、需求符合度、结果记录、失败分析，明确通过／失败／未验证。\n6. Permission & Security：Read／Edit／Execute／Network／External／Destructive、确认、命令白黑名单、API Key／环境变量／敏感信息保护、Prompt Injection 防护、不可信代码隔离、操作审计和权限配置。\n7. Code Editor：Monaco、语法高亮／补全、多标签、文件搜索、全局搜索替换、Inline Diff、Agent 修改预览、错误定位与跳转、编辑器与 Agent 同步、修改状态提示。\n8. Codebase Intelligence：AST、Symbol Index（函数／类／变量）、引用、依赖图、语义搜索、调用图、影响分析、增量索引／自动更新、文本／符号／AST／语义混合检索、按需上下文。\n9. Skills / MCP / Tools：Skills 加载／管理／安装／卸载／按需触发／自定义及项目／全局作用域；MCP Client、Server 管理、发现／调用／权限／连接状态；自定义 Tool 注册／Schema／执行结果／权限／日志。\n10. Multi-Model：OpenAI／Anthropic／Gemini／本地／OpenAI Compatible、自定义 Base URL、密钥管理、参数、切换、按任务指定、路由、Token／成本／响应时间／任务成功率统计。\n11. Session & Task：多会话、多任务并行、队列、暂停／恢复、历史、分支、跨会话上下文恢复、进度／Token／成本、崩溃恢复、后台任务和长任务恢复。\n12. Multi-Agent：Orchestrator／Planner／Explorer／Coder／Reviewer／Tester／Debugger／Documenter；独立上下文、任务分配、并行、消息、共享任务状态、结果整合、不同模型、Git Worktree 隔离、修改冲突和主 Agent 最终验收。\n13. Project Memory：Facts／Decisions／Preferences／Task History，自动提取、跨会话读取、更新、过期清理、冲突检测、用户查看编辑、项目与全局隔离；用户指定 SQLite。\n14. Observability & Evals：项目／会话／请求级输入输出 Tokens，输入参数、Prompt、request 与回复可查，以及评测。模块命名按建图时确认的范围沿用；计量、采集、隐私、评测细节在各自决策票中确定。\n\n明确“基本 IDE”与完整 IDE 的边界，确定性能／资源／可访问性和支持环境的验收要求；不以界面占位或单元测试替代实际用户场景。最终规格必须能区分离线检查、集成验证、真实 Provider 验证和 macOS 人工验收。\n\n相关上下文：\n\n- 地图：[durio macOS 初版：产品与架构规格决策地图](https://github.com/nineofoursyrup/durio-desktop/issues/1)\n",
+      "labels": [
+        "wayfinder:grilling"
+      ],
+      "lastReadState": "CLOSED",
+      "knownStateOrReceipt": "CLOSED",
+      "assignees": [
+        "nineofoursyrup"
+      ],
+      "parentIssueNumber": 1,
+      "blockedBy": [],
+      "comments": [
+        {
+          "url": "https://github.com/nineofoursyrup/durio-desktop/issues/2#issuecomment-6532152786",
+          "body": "## Resolution\n\n2026-10-31，经两轮 HITL 讨论，用户已明确确认以下首个场景、分期、编辑器边界与验收原则。本票解决产品阶段与验收框架；模块内部契约及产品质量数值由责任票继续裁定。\n\n### 首个端到端场景\n\n从**非 Git 空目录**创建并运行一个 **React＋TypeScript 纯前端待办应用**，作为固定验收样本。其核心行为是添加、完成、删除条目，并在刷新后保留数据。Node 是首批项目工具链的一部分；这个固定样本不增加后端服务范围。\n\n闭环包含：选择空目录并给出任务；Agent 生成项目、安装依赖、运行测试与构建、启动开发服务器；用户能在外部浏览器实际操作核心功能，并能在 durio 审阅／接受改动、回退及查询关联请求与用量。命令退出 0、端口监听或单张静态界面不能单独证明“项目已创建并运行”。Browser 自动化继续作为可选模块。\n\n首批验收采用 TypeScript／React／Node，结合固定样本与真实项目。P1 验证新建项目；P2 纳入存量真实项目的持续开发。具体真实项目、样本冻结和其他语言／框架支持矩阵由对应责任票确定，不因桌面应用自身使用 Rust 就推定已验收 Rust 代码智能。\n\nP1 的非 Git 文件保护与回退不构成 Git 能力验收；Git 功能在 P2 的对应场景验证。目录何时初始化为 Git、如何取得授权及保护既有内容，仍由文件／Git 决策票裁定。\n\n### 四阶段与退出条件\n\n各阶段进入验收前，适用能力、行为契约、样本／配置／被测版本、必需检查和预算必须明确；后续阶段继承此前通过的证据，并在受影响路径上做回归。分期用于后续实施和验收，地图的终点仍是实施前关键决策全部明确。\n\n| 阶段 | 范围 | 退出条件 |\n| --- | --- | --- |\n| **P1：创建并运行** | 单个 Agent Provider 的空目录创建闭环；Workspace、Runtime、Terminal、非 Git 文件改动保护与回退、Monaco 基础审阅、Verification、权限、会话保存、Trace／审计、评测输入与结果留存 | 固定样本的功能、测试、构建和实际运行有分层证据；用户可审阅、停止、回退并查到关联请求。非 Git 修改保护、依赖安装与网络授权、失败／取消／开发服务器退出按已裁定契约处理。缺失用量不伪装成 0。最小评测记录不算完整 Evals 已验收 |\n| **P2：日常开发** | 真实项目、多项目、完整基本编辑器、常规 Git 与冲突、多个终端、多会话／队列／分支／恢复、多模型、Skills／MCP／Tools、项目记忆、基础索引 | 在真实项目中可持续开发及切换工作；新能力的成功、失败和恢复路径有证据；权限、改动保护、请求追踪及 P1 场景持续成立 |\n| **P3：协作与评测** | 多 Agent、Worktree 隔离与结果整合、其余 Agent Provider 适配、高级代码智能、完整 Evals；补齐全部 Core 功能覆盖 | 并行任务、整合结果、Provider 差异、检索与关系分析、评测运行／比较按各自契约验收；每项原始 Core 子能力均有明确证据归属，不能只因一个综合样例通过就判整模块完成 |\n| **P4：完整初版验收** | 全部 Core 的跨模块整合复验、性能／容量、可访问性、macOS 安装与更新 | 约定支持矩阵与必需质量门槛全部通过；不存在未归属的原始 Core 子能力，也不存在被默认为通过的失败／未验证必需项，才可宣布 macOS 初版完成 |\n\n**P1 起即可日常启动**：预览版可双击启动 macOS 桌面应用，由应用管理 Agent 进程；允许首次配置模型与项目工具链，日常使用无需手动维持后台 Agent 终端。具体打包、正式签名、公证及更新方案由部署票裁定。\n\n安全、改动保护、审计、Trace 与验证从 P1 起覆盖当期实际暴露的操作，随阶段扩展；P4 是整合复验，不是首次补齐这些保证的阶段。P1 的请求可查范围必须满足后续 Trace 契约，不能用聊天消息替代实际请求记录。\n\n### 全部 Core 的承接关系\n\n此表指定阶段与主要责任票，不替代原始需求中每个子能力的覆盖记录。P1/P2 的局部通过不会将整个模块或尚未进入阶段的能力标为完成。\n\n| Core | 分期方向 | 验收场景方向 | 主要责任票 |\n| --- | --- | --- | --- |\n| Workspace | P1 空目录与基础文件操作；P2 日常管理补齐 | 新建／打开／切换、目录树、识别／指令、外部变动、多项目与最近项目 | [项目打开、切换与基础编辑工作台应提供怎样的完整体验？](https://github.com/nineofoursyrup/durio-desktop/issues/22) |\n| Agent Runtime | P1 单 Agent 闭环；P2 长任务；P3 Provider／复杂协作补齐 | 工具循环、规划、流式、上下文、错误与控制 | [可切换 Agent Provider、统一 Gateway 与事件协议如何划界？](https://github.com/nineofoursyrup/durio-desktop/issues/7) |\n| Terminal | P1 安装／验证／devserver；P2 多终端与后台补齐 | I/O、超时、失败、取消、后台与进程生命周期 | [会话、任务与终端进程的暂停、终止和崩溃恢复意味着什么？](https://github.com/nineofoursyrup/durio-desktop/issues/10) |\n| Git | P2 验收 Git 功能；P1 的非 Git 改动保护为共用基础 | 仓库识别／初始化语义、dirty 文件、Diff、Commit／Branch、冲突与历史 | [文件编辑、Inline Diff、代码检查点与回滚如何保护用户改动？](https://github.com/nineofoursyrup/durio-desktop/issues/9) |\n| Verification | P1 起，逐期扩展 | 命令发现、验证对象版本、需求符合度、失败分析与证据有效性 | [项目 Verification 的执行对象、有效证据和完成判定是什么？](https://github.com/nineofoursyrup/durio-desktop/issues/12) |\n| Permission & Security | P1 起覆盖当期操作，逐期扩展 | 各权限维度、拒绝／拦截、秘密保护、隔离、审计 | [权限、隔离和敏感信息保护的可执行边界如何定义？](https://github.com/nineofoursyrup/durio-desktop/issues/8) |\n| Code Editor | P1 基础审阅／编辑；P2 完整基本 IDE | 高亮／补全、标签、搜索替换、导航、Diff、同步和修改状态 | [项目打开、切换与基础编辑工作台应提供怎样的完整体验？](https://github.com/nineofoursyrup/durio-desktop/issues/22) |\n| Codebase Intelligence | P2 基础索引；P3 高级能力补齐 | AST／符号／引用、增量一致性、混合检索、语义／关系／影响分析 | [代码库智能的语言覆盖、索引一致性与检索质量如何验收？](https://github.com/nineofoursyrup/durio-desktop/issues/17) |\n| Skills / MCP / Tools | P2 | 项目／全局扩展的发现、安装／管理、调用、权限与失败 | [Skills、MCP 与自定义工具的扩展契约和信任边界是什么？](https://github.com/nineofoursyrup/durio-desktop/issues/16) |\n| Multi-Model | P1 一条可用模型接入；P2 多模型补齐 | 服务商／自定义端点、参数、切换／路由与统计 | [模型服务配置、路由和能力差异如何对用户保持一致？](https://github.com/nineofoursyrup/durio-desktop/issues/15) |\n| Session & Task | P1 历史保存；P2 日常管理与恢复补齐 | 多会话／并行／队列／分支、暂停恢复、崩溃和后台 | [会话、任务与终端进程的暂停、终止和崩溃恢复意味着什么？](https://github.com/nineofoursyrup/durio-desktop/issues/10) |\n| Multi-Agent | P3 | 角色、委派、独立上下文／模型、消息、Worktree、冲突与最终验收 | [多 Agent 的委派、隔离、结果整合与最终验收怎样成立？](https://github.com/nineofoursyrup/durio-desktop/issues/14) |\n| Project Memory | P2 | 四类记忆的来源、确认、更新／冲突／失效、查看编辑与范围隔离 | [项目长期记忆的来源、确认、冲突与失效规则是什么？](https://github.com/nineofoursyrup/durio-desktop/issues/18) |\n| Observability & Evals | P1 Trace 与评测记录；P3 完整 Evals | 请求输入／参数／Prompt／request／回复／usage 可查，评测版本、运行、评分与比较 | [完整请求可查与准确 Token／成本归属的契约是什么？](https://github.com/nineofoursyrup/durio-desktop/issues/11)、[Evals 评估什么、怎样重现，并如何裁定有效结果？](https://github.com/nineofoursyrup/durio-desktop/issues/13) |\n\n跨模块责任另由 [Project、Workspace、Session、Task、Turn、Run 与 Request 的身份和归属是什么？](https://github.com/nineofoursyrup/durio-desktop/issues/3)、[本地持久化的写入责任、恢复一致性与保留边界是什么？](https://github.com/nineofoursyrup/durio-desktop/issues/19)、[durio 设计稿中的任务控制、改动接受与追踪查询能否形成一致交互？](https://github.com/nineofoursyrup/durio-desktop/issues/20)、[macOS 初版的进程部署、安装更新与平台适配契约如何确定？](https://github.com/nineofoursyrup/durio-desktop/issues/21)及 [各阶段的产品质量预算、支持矩阵与整体验收如何确定？](https://github.com/nineofoursyrup/durio-desktop/issues/23) 承接。安装／更新的机制与前提属于部署票，产品整体质量票负责将其放入验收矩阵。\n\n### 统一验收与覆盖规则\n\n1. 每个原始子能力记录：**能力 → 阶段 → 责任决策票 → 场景／不变量 → 证据层 → 被测版本与配置 → 通过／失败／未验证**。已有用例可同时覆盖相关能力，不按功能数量机械新增测试；要求能捕捉相应的独立失效方式。\n2. 离线检查、集成验证、真实 Provider 和 macOS 人工操作各自说明证明范围。关键 Coding 路径需真实 Provider 记录及 native 操作证据；纯本地能力使用相应自动检查。真实调用的预算与授权在执行准备时落实，本次规划不发起调用。\n3. 当期必需项有失败或未验证，该阶段不通过。尚未到期能力持续保留为待完成，不能因预览版可用而降为 Optional。P4 对完整初版范围应用同一规则。\n4. 从 P1 起验收当期关键流程的全键盘操作、焦点／状态反馈和 VoiceOver 可读性；后续持续回归。启动、交互延迟、内存、项目／历史容量等量化预算由 [各阶段的产品质量预算、支持矩阵与整体验收如何确定？](https://github.com/nineofoursyrup/durio-desktop/issues/23) 在进入实现前确定；不在本票虚构未确认数值。\n5. 原始 Code Editor 能力全部保留。断点调试、IDE 插件市场及完整专业重构工具链交给外部 IDE，不纳入此地图的内置基本 IDE 范围。\n\n### 术语与交接\n\n**阶段预览版**：通过当期必需验收、可供日常试用的 durio 版本，其余 Core 仍待完成。**macOS 初版**：全部 14 个 Core 及产品整体必需验收通过的完整版本。术语定义已写入本地 `GLOSSARY.md`（当前未提交）；本票是分期与验收决议的唯一正文来源。\n\n本次新增 [项目打开、切换与基础编辑工作台应提供怎样的完整体验？](https://github.com/nineofoursyrup/durio-desktop/issues/22) 与 [各阶段的产品质量预算、支持矩阵与整体验收如何确定？](https://github.com/nineofoursyrup/durio-desktop/issues/23)，分别补齐基础工作台行为及产品质量的责任缺口；更新既有交互原型票，使其覆盖新建／打开项目和基础编辑路径。本票关闭只表示上述范围与框架已决，不表示这些后续票或产品实现已经完成。\n",
+          "author": null,
+          "createdAt": null
+        }
+      ],
+      "remoteReadbackMissing": false,
+      "note": "此前保存的远端读回；迁移时未访问 GitHub。"
+    },
+    {
+      "issueNumber": 3,
+      "title": "Project、Workspace、Session、Task、Turn、Run 与 Request 的身份和归属是什么？",
+      "url": "https://github.com/nineofoursyrup/durio-desktop/issues/3",
+      "body": "## Question\n\n如何为本地项目、工作空间、仓库、Worktree、会话、用户输入轮次、任务、执行尝试、模型请求、工具调用及子 Agent 定义不混淆的领域身份和归属？统一术语将约束查询、恢复、计量和 UI，尚未预设它们是一对一关系。\n\n用这些具体情况裁定：无项目对话；一个目录开多个会话；同一仓库多个 Worktree；一个任务跨会话；一次输入触发多个模型调用与重试；子 Agent 的请求归属；会话分支后继承历史但不重复计费；项目移动或删除后的历史。\n\n结论应明确术语、身份稳定性、关联与所有权、不变量，并即时写入 GLOSSARY.md；术语表只写领域定义。UI 不显示内部编号，但系统关联不能依赖可变标题或路径。\n\n相关上下文：\n\n- 地图：[durio macOS 初版：产品与架构规格决策地图](https://github.com/nineofoursyrup/durio-desktop/issues/1)\n",
+      "labels": [
+        "wayfinder:grilling"
+      ],
+      "lastReadState": "CLOSED",
+      "knownStateOrReceipt": "CLOSED",
+      "assignees": [
+        "nineofoursyrup"
+      ],
+      "parentIssueNumber": 1,
+      "blockedBy": [],
+      "comments": [
+        {
+          "url": "https://github.com/nineofoursyrup/durio-desktop/issues/3#issuecomment-6532913812",
+          "body": "## Resolution\n\n2026-10-31，经三轮 HITL 讨论，用户已确认本文的领域含义、组织关系、执行来源及历史保留原则。用户对最后一轮作出明确修正：**每个子 Agent 都必须对应独立子 Task**；本决议采用该修正，不采用“仅在目标不同才为子 Agent 建 Task”的原建议。\n\n本文确定领域身份与不变量。协议字段、生命周期状态机、权限策略、计量算法与数据库设计由后续责任票落实。\n\n### 项目、工作目录与 Git\n\n| 对象／关系 | 决定 |\n| --- | --- |\n| Project | 项目相关会话、记忆和统计的长期归属；其身份不等于标题、路径或远端地址 |\n| Workspace | 登记在 Project 下的实际工作根目录，允许非 Git 目录；一个 Project 可有多个 Workspace，工作目录的选择与命令临时进入的子目录不是同一概念 |\n| 多仓库 Project | 前端、后端等不同 Repository 可经明确选择组织到同一 Project，各自使用 Workspace；同一 Task 可在这些目录间推进，每次执行明确工作目标 |\n| Repository / Git Worktree | 独立的 Git 实体：Repository 表示本地版本历史归属，Git Worktree 是该仓库的工作树及检出状态。Workspace 与二者不能共用一个身份或默认视为同义词 |\n| Git 关联 | 同一本地仓库的多个 Worktree 可归入同一 Project；相同远端 URL、同名目录或相同路径都不会自动合并 Project／Workspace。实际目录与 Git 实体的识别、支持布局和操作边界由工作台与 Git 票细化 |\n\n非 Git 目录将来经过授权初始化 Git 时，关联相应 Git 实体，不会仅因加入 Git 就替换 Project／Workspace 身份；何时初始化及其授权流程仍由文件／Git 票裁定。Project 的组织关系本身不授予对其中所有目录的操作权限。\n\n### Session 与 Task\n\n- **Session 是对话历史，Task 是持续目标。** 一个 Session 可先后处理多个 Task；一个 Task 可在同一 Project 的多个 Session 中继续。补充同一目标时继续原 Task，不同目标使用不同 Task。具体入口与自动识别／显式切换交互由工作台票确定，但既有记录不能随当前目标切换而被重新归类。\n- Session 可以暂未关联 Project。首次选定 Project 后，一个 Session 只关联该 Project；同项目内可以选择不同 Workspace 供后续执行。已经开始的 Run 不会随界面切换而改变工作目标。\n- 无项目的 Session／Task 可首次绑定到 Project 并延续原身份；**此前已发生的记录仍保留“未关联项目”的来源**。首次绑定不是跨 Project 搬移；绑定后从 Project A 转到 B，使用新的 Session 和 Task，并明确选择带入的上下文、保留来源关联。\n- 新执行的 Task、Session 和工作目标必须满足当前项目关系；历史查询使用执行发生时的来源，不能用当前组织关系倒推或回写过去归属。首次绑定期间仍在执行的旧 Run 继续保留原来源。\n\n### Fork、继续与委派\n\n| 行为 | 身份与关系 |\n| --- | --- |\n| Session Fork | 新建 Session 和独立 Task，引用分支点之前的历史，之后的进度与完成状态独立 |\n| 多 Task 会话的 Fork | 为分支点对应或明确选定的**一个聚焦目标**新建 Task；其他历史目标仅作为上下文引用，不自动复制成一组新任务，也不合并／转移原任务归属 |\n| 继续／Task Handoff | 在新的 Session 继续原 Task，保留同一目标身份；不是 Fork |\n| 新派生子 Agent | 每个新派生的 Subagent 都有独立 AgentInstance、上下文、子 Session、Run，**并建立自己的独立子 Task**，明确关联上级 Task 和来源执行 |\n| 子 Agent 的任务归属 | 不直接复用父 Task，不与另一个新派生子 Agent 合用一个 Task；子 Run 和请求归于自己的子 Task。每个委派任务应有可描述的工作目标，不能仅用新身份掩盖没有明确委派内容的问题 |\n\n任务的**父子委派关系**、Fork／跨项目继续的**来源关系**、Run 的**执行因果关系**分别记录；引用某个旧 Task 不自动使它成为父 Task。子 Session 按已确认 UI 在侧栏只读展示，不自动成为独立顶层用户会话。\n\n“新派生”是逻辑行为，不以 OS 进程是否新建来判定。现有 Task 的继续、Agent 恢复、执行者替换及重试的精确策略留给生命周期与多 Agent 票；这些策略必须保留已确认的子任务独立性，不能把该规则擅自替换成“多个新子 Agent 共享父任务”，也不从本票推导所有 AgentInstance 与 Task 在整个生命周期内永久一一对应。\n\n### 执行与调用的身份层次\n\n| 对象 | 含义与关联 |\n| --- | --- |\n| Turn | 一次已接受的用户输入，包括追加指示；属于一个 Session，保留明确的任务／执行来源或控制关联 |\n| Run | 一个 AgentInstance 推进某个 Task 的一次逻辑执行；Task 与执行者明确，开始执行时记录项目、工作目标和对话来源。Run 不等于用户输入、模型调用、物理进程或评测批次 |\n| ModelRequest | 一次逻辑模型调用；在 Coding 执行中关联其 Run，保留明确触发来源，可有多个实际发送尝试 |\n| Attempt | ModelRequest 中一次可观测的实际发送尝试，包括可观测重试。不可观测的尝试数量／内容标为未知或采集缺口，不能捏造记录或默认当成一次 |\n| ToolCall | Agent 执行中的一次工具调用，关联所属 Run；如由模型调用产生或由其他调用触发，保留相应来源关系，不把它当成 ModelRequest |\n| AgentInstance | 具体执行者及其独立上下文；角色、Agent Provider、模型服务商与物理进程是不同维度，不能直接拿其名称充当实例身份 |\n\n适用关系如下，不将它们压成一棵一对一的消息树：\n\n- 一个 Turn 可以触发多个 Run／调用；追加指示也可以关联已有 Run。跨工作目标或任务的输入不得借“追加指示”改写在途 Run 的来源与目标；后续如何排队、停止或新建执行由生命周期票裁定。\n- 一个 Run 可关联多条用户输入，也可以没有用户 Turn；一个 Run 可包含多次 ModelRequest 和 ToolCall。\n- 后台执行允许没有用户 Session／Turn。不能为补齐关系而伪造用户输入或用户对话；子 Agent 的子 Session 规则不意味着所有后台调用都必须建立会话。\n- 对不属于 Coding 任务的系统探测等调用，仍需唯一请求身份和明确系统触发来源，不能伪装成用户 Task／Turn；其分类与采集范围由 Gateway 和 Trace 票确定。\n- Request 在本领域讨论中若指模型调用，使用明确名称 **ModelRequest**；宿主命令、审批、网络传输请求等使用各自类型，不能复用同名字段而混淆身份。\n- 供应商的 thread、session、turn、run、checkpoint 等标识是适配层的外部引用；与 durio 身份建立显式映射，不能因名字相同就认作同一个领域对象。具体映射和恢复行为由 Gateway 票裁定。\n\n### 稳定身份、历史与计量不变量\n\n1. 领域身份不依赖可变标题、目录路径或远端仓库 URL；UI 使用可读名称，不显示内部编号。重命名、目录迁移、会话分支及归档不会重新解释已发生的执行。\n2. Run 开始执行时的 Project、Workspace 工作目标、Task、AgentInstance、Session／Turn 来源以及调用因果关系保持可追踪；界面的当前选择与历史来源分开。这里规定来源语义，不规定存储字段或表结构。\n3. **引用历史不产生新的模型调用或费用记录。** Fork、主／子会话、任务视图、项目汇总可以引用同一原始请求，但不能将这些展示副本重复记账。\n4. 历史内容再次被发送给模型时属于新的 ModelRequest，正常记录该次实际 usage；不能因为输入内容曾经出现，就忽略本次调用。\n5. 子 Agent 的请求来源记录其子 Task、子 Session、子 Run 与执行者，同时可追踪上级。父级查看包含子级的汇总不产生第二份请求事实；实际费用、缓存、重试以及聚合口径由 Trace 票确定。\n6. 对服务商未返回、适配层不可观测或持久化缺失的信息，保留未知／缺口。身份关系完整不等于请求内容已经完整采集，也不代表满足完整 Trace 验收；不把缺失值伪装成 0。\n\n### 项目移动、移除与数据清除\n\n从项目列表移除默认是**项目归档**：保留会话、请求／用量、审计和项目记忆。删除磁盘文件与彻底清除应用内数据是另行明确的操作；归档不是它们的授权。\n\n目录移动或暂时不可访问时，已有 Project／Workspace 及历史仍有身份。经确认重新关联到移动后的目录，可以延续原身份；原路径被其他目录或项目占用时，不自动复用旧身份、记忆和权限。同名／同远端的重新打开也不自动合并。\n\n归档期间的活动任务处置、保留期限、恢复入口、显式清除及其对统计／引用的影响，分别交给生命周期、工作台、存储与安全票。保留中的历史来源不可因组织变动被改写；本票没有禁止用户通过独立流程明确清除数据。\n\n### 边界场景核对\n\n| 场景 | 模型应保持的结果 |\n| --- | --- |\n| 空目录尚无 Git | Project／Workspace 有效；不需要伪造 Repository 或 Worktree。初始化 Git 的权限与操作由另票裁定 |\n| 同一目录两个 Session；同一仓库多个 Worktree | Session 身份独立；多个 Workspace 可同属 Project，Git 关联单独识别，不把 Session、Workspace、Repository 混为一体 |\n| 同产品前后端两个仓库 | 用户可显式组成一个 Project；同 Task 在不同 Workspace 推进时，每次执行目标明确 |\n| 无项目对话后来绑定项目 | 可保留 Session／Task 身份；旧来源保持未关联项目，在途 Run 不被重定向；后台调用也不需要伪造用户 Turn |\n| 同目标跨会话；同会话出现新目标 | 前者保留 Task，后者使用新 Task；实际关联不由会话标题或当前 UI 选择倒推 |\n| 一次输入多轮模型／工具调用及重试 | Run、ModelRequest、Attempt、ToolCall 分层关联；透明不可见重试仍明确为未知，不编造一对一关系 |\n| 主 Agent 派生两个子 Agent | 两个独立子 Task、子执行上下文与调用来源；父级汇总引用原始记录，不能复用父 Task 作为两个子 Agent 的任务归属 |\n| 会话 Fork 后继续执行 | 只为聚焦目标新建 Task，既有历史是引用；后续调用是新事实；引用来源不自动变成委派父任务 |\n| 目录移动、原路径出现新目录或项目归档 | 保留原身份与历史；重新关联需明确目标，不自动继承旧项目数据或权限；磁盘删除和数据清除独立 |\n\n### 交接与资产\n\n- [可切换 Agent Provider、统一 Gateway 与事件协议如何划界？](https://github.com/nineofoursyrup/durio-desktop/issues/7)：将本模型映射到各 Provider 的公开能力与外部身份，不预设同名一一对应。\n- [会话、任务与终端进程的暂停、终止和崩溃恢复意味着什么？](https://github.com/nineofoursyrup/durio-desktop/issues/10)：确定 Run 的开始／结束、继续／重试、追加指示、恢复、终端会话及进程控制；Terminal Session 与本票的对话 Session 分开。\n- [完整请求可查与准确 Token／成本归属的契约是什么？](https://github.com/nineofoursyrup/durio-desktop/issues/11)：确定各层采集、缺口、重试和实际计量算法，保留历史来源及去重不变量。\n- [多 Agent 的委派、隔离、结果整合与最终验收怎样成立？](https://github.com/nineofoursyrup/durio-desktop/issues/14)：以“每个新派生子 Agent 必有独立子 Task”为硬输入，继续决定委派、恢复／替换、并发和结果整合。\n- [项目打开、切换与基础编辑工作台应提供怎样的完整体验？](https://github.com/nineofoursyrup/durio-desktop/issues/22)：落实多 Workspace／多仓库的显式组织、绑定／切换、继续／Fork、路径重关联和归档入口。\n- [本地持久化的写入责任、恢复一致性与保留边界是什么？](https://github.com/nineofoursyrup/durio-desktop/issues/19)：将关系和历史不变量落实为持久化与清除契约。项目记忆适用范围与冲突处理仍由 [项目长期记忆的来源、确认、冲突与失效规则是什么？](https://github.com/nineofoursyrup/durio-desktop/issues/18) 负责。\n\n术语定义已更新到本地 `GLOSSARY.md`，沿用上一票的阶段预览版／macOS 初版定义。Context pointer：工作树 `Durio-desktop`，branch `main`，文件 `GLOSSARY.md`；**未提交、未推送，不能把它当作 GitHub main 上已经存在的文件**。本文是本票关系与不变量决议的唯一详细来源。\n\n本次未实现产品代码、运行模型或修改数据库。本票的结案表示身份模型已决定，不表示后续协议、恢复或完整观测能力已经实现或通过验收。\n",
+          "author": null,
+          "createdAt": null
+        }
+      ],
+      "remoteReadbackMissing": false,
+      "note": "此前保存的远端读回；迁移时未访问 GitHub。"
+    },
+    {
+      "issueNumber": 4,
+      "title": "Pi SDK、Pi RPC 与 Codex App Server 实际暴露哪些执行和观测能力？",
+      "url": "https://github.com/nineofoursyrup/durio-desktop/issues/4",
+      "body": "## Question\n\n根据当前官方文档与源码，Pi SDK、Pi RPC 和 Codex App Server 各自能提供哪些能力，哪些需要 durio 补足，哪些无法保证？给出带日期／版本或 commit 的能力矩阵，不替用户裁定产品降级。\n\n调查：会话／分支、流式事件、Tool Calling 与工具替换／拦截、权限握手、暂停／取消／恢复、上下文压缩、多模型与推理参数、错误／重试、原始 Prompt／请求参数／最终出站请求／回复／用量／费用的可见层级，以及父子 Agent 关联。区分官方支持、源码观察、推论、待验证；未知不能当成已实现。\n\n尤其回答：适配层是否能完整观察每个实际模型调用？仅有聚合 tokens 或 UI 事件时，不能声称获得全部原始请求。模型服务商与 Agent Provider 也不能混为一谈。\n\n首要来源：[Pi Quickstart](https://pi.dev/docs/latest/quickstart)、[Pi 源码](https://github.com/earendil-works/pi)、Codex 官方 App Server 文档／源码。仅读取，不运行付费模型请求、不读取凭证。研究产物保留在本地 research/provider-capabilities 分支；未经授权不提交或推送。结论与来源写入 resolution comment，完整研究文件用 context pointer 定位。\n\n相关上下文：\n\n- 地图：[durio macOS 初版：产品与架构规格决策地图](https://github.com/nineofoursyrup/durio-desktop/issues/1)\n",
+      "labels": [
+        "wayfinder:research"
+      ],
+      "lastReadState": "CLOSED",
+      "knownStateOrReceipt": "CLOSED",
+      "assignees": [
+        "nineofoursyrup"
+      ],
+      "parentIssueNumber": 1,
+      "blockedBy": [],
+      "comments": [
+        {
+          "url": "https://github.com/nineofoursyrup/durio-desktop/issues/4#issuecomment-6531501481",
+          "body": "## Resolution\n\n已完成「Pi SDK、Pi RPC 与 Codex App Server 实际暴露哪些执行和观测能力？」的官方文档与固定版本源码研究。事实基线是 Pi `v1.4.0`（`4a080252f06caf63a525d7873c5d94d3c23887e0`）和 Codex `rust-v0.166.0`（`6ff1e1ca3b30fc8b914720681fcf5fe62e95f856`），不是产品依赖选型决定。\n\n- 默认 Pi SDK／Pi RPC 会话事件及 Codex 公开 App Server 事件，都不足以保证完整记录每次实际模型调用。Pi SDK 的 transcript、payload、provider stream hooks 提供较深的采集入口，但摘要、内部重试、辅助调用和传输转换需要另外覆盖；Pi RPC 不默认输出这些 hooks。[Pi SDK](https://github.com/earendil-works/pi/blob/4a080252f06caf63a525d7873c5d94d3c23887e0/packages/coding-agent/docs/sdk.md)、[扩展契约](https://github.com/earendil-works/pi/blob/4a080252f06caf63a525d7873c5d94d3c23887e0/packages/coding-agent/docs/extensions.md)、[压缩调用路径](https://github.com/earendil-works/pi/blob/4a080252f06caf63a525d7873c5d94d3c23887e0/packages/coding-agent/src/core/compaction/compaction.ts#L619-L752)\n- Codex 不能简单概括为“只能得到聚合 tokens”：该版本有 internal raw notifications 和可选的本地 rollout trace。不过，内部通知被排除在公开 JSON schema 外；trace 明确为 best-effort，部分 WebSocket 情况保存逻辑请求，回复保存完成的 output items，不能等同于稳定公共契约或完整 wire 记录。[Codex trace](https://github.com/openai/codex/blob/6ff1e1ca3b30fc8b914720681fcf5fe62e95f856/codex-rs/rollout-trace/README.md)、[内部通知排除](https://github.com/openai/codex/blob/6ff1e1ca3b30fc8b914720681fcf5fe62e95f856/codex-rs/app-server-protocol/src/export.rs#L74-L78)\n- 取消当前工作、恢复历史后继续、任意执行点的无损暂停恢复是不同能力。Pi Durable 是单独的实验 harness，不能把其持久化语义套到普通 SDK／RPC。[Pi RPC](https://github.com/earendil-works/pi/blob/4a080252f06caf63a525d7873c5d94d3c23887e0/packages/coding-agent/docs/rpc-commands.md)、[Pi Durable](https://github.com/earendil-works/pi/blob/4a080252f06caf63a525d7873c5d94d3c23887e0/packages/durable/README.md)\n\n完整能力矩阵、观测层级、费用／用量缺失和待实测路径保存在研究资产。后续由 [Agent Provider、Gateway 与事件协议](https://github.com/nineofoursyrup/durio-desktop/issues/7)、[完整请求与 Token／成本契约](https://github.com/nineofoursyrup/durio-desktop/issues/11)、[会话、任务与终端生命周期](https://github.com/nineofoursyrup/durio-desktop/issues/10)裁定产品保证。本票没有替用户选择架构或降低完整记录要求。\n\nContext pointer：branch `research/provider-capabilities`；base `222988821f528e16f0f45597c21d7acd217f7c12`；file `docs/research/provider-capabilities.md`；本地隔离工作树 `durio-wayfinder-provider-capabilities/Durio-desktop`。**未提交、未推送，不能通过 GitHub branch URL 读取该文件**。\n\n已核查引用、关键来源地址和改动范围；未安装依赖、读取凭证、调用模型或执行协议集成测试。研究事实不等于产品能力已经验收。\n",
+          "author": null,
+          "createdAt": null
+        }
+      ],
+      "remoteReadbackMissing": false,
+      "note": "此前保存的远端读回；迁移时未访问 GitHub。"
+    },
+    {
+      "issueNumber": 5,
+      "title": "LangGraph.js 的编排、持久化与恢复能保证什么？",
+      "url": "https://github.com/nineofoursyrup/durio-desktop/issues/5",
+      "body": "## Question\n\n当前 LangGraph.js 在独立 Agent Provider 适配场景下具备哪些官方能力与限制？基于 JavaScript／TypeScript 版本文档和源码（不能拿 Python 支持直接代替），调查 State／thread／checkpoint、流式事件、interrupt／resume、失败重试、持久化、SQLite、本地运行、并行子图、多 Agent 消息和可观察性。\n\n区分工作流状态 Checkpoint 与代码／Git Checkpoint；区分图恢复与外部命令／文件编辑副作用的恢复。检查重放是否可能再次执行副作用、哪些幂等保证必须由宿主提供、进程崩溃／取消时有哪些未确定状态。说明 LangSmith 等托管服务是否必需，离线／本地可行性的证据是什么。\n\n给出 Pi、Codex 与 LangGraph 可替换边界需要面对的事实，不在研究票中决定它们必须如何组合。仅读取官方来源，不运行真实模型、不安装依赖。研究产物保留在本地 research/langgraph-runtime 分支；未经授权不提交或推送，resolution comment 附来源及 context pointer。\n\n相关上下文：\n\n- 地图：[durio macOS 初版：产品与架构规格决策地图](https://github.com/nineofoursyrup/durio-desktop/issues/1)\n",
+      "labels": [
+        "wayfinder:research"
+      ],
+      "lastReadState": "CLOSED",
+      "knownStateOrReceipt": "CLOSED",
+      "assignees": [
+        "nineofoursyrup"
+      ],
+      "parentIssueNumber": 1,
+      "blockedBy": [],
+      "comments": [
+        {
+          "url": "https://github.com/nineofoursyrup/durio-desktop/issues/5#issuecomment-6531453184",
+          "body": "## Resolution\n\n已完成「LangGraph.js 的编排、持久化与恢复能保证什么？」的官方 JS/TS 文档与发行源码研究。核查版本为 `@langchain/langgraph 1.5.3`、checkpoint `1.2.1`、SQLite saver `1.1.0`；这是事实基线，不是产品依赖选型决定。\n\n- LangGraph 可在本机编排、保存图状态并恢复；已保存的 task 结果可复用，但未可靠记录结果的外部副作用仍可能重跑。`interrupt` 恢复会重进节点开头；取消信号也不保证外部进程停止。[Interrupts](https://docs.langchain.com/oss/javascript/langgraph/interrupts)、[Functional API](https://docs.langchain.com/oss/javascript/langgraph/functional-api)、[Fault tolerance](https://docs.langchain.com/oss/javascript/langgraph/fault-tolerance)\n- 工作流 checkpoint 不等于 Git／文件／进程快照，SQLite saver 也不等于项目长期记忆或完整 trace。本地函数图与 SQLite checkpoint 不以 LangSmith 云为前提；远程模型节点仍可能需要联网。[Overview](https://docs.langchain.com/oss/javascript/langgraph/overview)、[SQLite 发行源码](https://github.com/langchain-ai/langgraphjs/blob/4510774dd362264f44efd34b29b4f5648eeb4c4c/libs/checkpoint-sqlite/src/index.ts)\n- 已确认一项文档与发行实现差异：当前 Checkpointers 页对 `sync` 的描述与 1.5.3 的 scheduler 不一致；发行 tag 和 npm tarball 均在完整 superstep 边界等待已跟踪的 checkpoint promises。该观察不代表外部效果与数据库原子提交，或断电零损失。[当前文档](https://docs.langchain.com/oss/javascript/langgraph/checkpointers#durability-modes)、[锁版本实现](https://github.com/langchain-ai/langgraphjs/blob/b09eb0662358457955131fe0bfec1d7c11e7d7c5/libs/langgraph-core/src/pregel/loop.ts#L1283-L1289)\n\n后续由 [Agent Provider、Gateway 与事件协议](https://github.com/nineofoursyrup/durio-desktop/issues/7)、[会话、任务与终端生命周期](https://github.com/nineofoursyrup/durio-desktop/issues/10)、[完整请求与 Token／成本契约](https://github.com/nineofoursyrup/durio-desktop/issues/11)、[本地持久化责任](https://github.com/nineofoursyrup/durio-desktop/issues/19)裁定产品契约。未在本研究中选择 Pi/Codex/LangGraph 组合。\n\n完整研究资产的 context pointer：branch `research/langgraph-runtime`；base `222988821f528e16f0f45597c21d7acd217f7c12`；file `docs/research/langgraph-runtime.md`；位于本地隔离工作树 `durio-wayfinder-langgraph-runtime/Durio-desktop`，**未提交、未推送，不能通过 GitHub branch URL 读取**。\n\n已检查来源引用、文件结构及改动范围。未安装依赖、运行模型、执行崩溃或硬件实测；这些限制与后续验收候选均已记录在研究文件。\n",
+          "author": null,
+          "createdAt": null
+        }
+      ],
+      "remoteReadbackMissing": false,
+      "note": "此前保存的远端读回；迁移时未访问 GitHub。"
+    },
+    {
+      "issueNumber": 6,
+      "title": "Tauri 2 的 macOS 宿主、权限隔离与分发有哪些真实约束？",
+      "url": "https://github.com/nineofoursyrup/durio-desktop/issues/6",
+      "body": "## Question\n\n以官方文档／源码核查 Tauri 2 + Rust/Tokio + React/TypeScript 加本地 TypeScript Agent 进程的事实边界：sidecar 启动／通信／退出／打包、Apple Silicon／Intel、macOS 最低版本、签名／公证／更新，以及将来 Windows/Linux 的平台适配位置。\n\n重点区分 Tauri WebView 的 IPC capabilities／permissions 与 Agent 执行 shell、读取文件和网络时的操作系统隔离。Tauri capability 是否足以限制子进程？隔离不可信代码还有哪些官方机制或限制？调查 PTY／进程树控制、密钥保存的宿主边界，标出缺乏官方保证的部分。\n\n本票只调查能力与约束，不决定默认权限或安装要求；不运行构建、不签名、不访问证书／凭证、不安装工具。研究产物保留在本地 research/desktop-host 分支；未经授权不提交或推送，resolution comment 附来源及 context pointer。\n\n相关上下文：\n\n- 地图：[durio macOS 初版：产品与架构规格决策地图](https://github.com/nineofoursyrup/durio-desktop/issues/1)\n",
+      "labels": [
+        "wayfinder:research"
+      ],
+      "lastReadState": "CLOSED",
+      "knownStateOrReceipt": "CLOSED",
+      "assignees": [
+        "nineofoursyrup"
+      ],
+      "parentIssueNumber": 1,
+      "blockedBy": [],
+      "comments": [
+        {
+          "url": "https://github.com/nineofoursyrup/durio-desktop/issues/6#issuecomment-6531503845",
+          "body": "## Resolution\n\n已完成「Tauri 2 的 macOS 宿主、权限隔离与分发有哪些真实约束？」研究。固定核查 Tauri CLI/bundler `2.12.4`、shell 插件 `2.6.0`，并以 Node `24.22.2`／`26.13.0` 说明运行时约束；这些是事实基线，未选定产品版本或分发方案。\n\n- Tauri capabilities 约束 WebView → 宿主 IPC；Rust core／插件不受这套前端权限系统约束。允许启动 Agent／shell 后，其 OS 行为不会自动受 IPC scope 限制。[官方安全模型](https://v2.tauri.app/security/)、[Runtime Authority](https://v2.tauri.app/security/runtime-authority/)\n- shell `2.6.0` 支持显式进程组和 `kill_on_drop`，但默认关闭；Rust 直接 spawn 与 JavaScript API 的退出清理路径不同。关闭窗口、取消 future 或普通 child kill，不能直接解释为全部后代进程已终止。[固定版本进程实现](https://github.com/tauri-apps/plugins-workspace/blob/128190689dbe59b59d344e01bf07b00862aa3791/plugins/shell/src/process/mod.rs)、[注册与退出路径](https://github.com/tauri-apps/plugins-workspace/blob/128190689dbe59b59d344e01bf07b00862aa3791/plugins/shell/src/lib.rs)\n- 最低 macOS 必须满足完整依赖链。所核查的 Node 版本要求 macOS ≥13.5；Node `24.22.2` SEA 的 macOS x64 当前不支持，不能由普通 Node 二进制支持 Intel 推导 SEA 也支持。[平台表](https://github.com/nodejs/node/blob/v24.22.2/BUILDING.md#platform-list)、[SEA 平台支持](https://github.com/nodejs/node/blob/v24.22.2/doc/api/single-executable-applications.md#platform-support)\n- App Sandbox、helper 继承、密钥保存、Apple 签名／公证及 Tauri 更新签名须分别定义。用户文件读写授权不自动允许执行工作区程序；拥有 Keychain 存储也不等于所有接收密钥的进程均被隔离。[Apple 文件访问](https://developer.apple.com/documentation/security/accessing-files-from-the-macos-app-sandbox)、[Updater](https://v2.tauri.app/plugin/updater/)\n\n后续由 [权限、隔离与敏感信息边界](https://github.com/nineofoursyrup/durio-desktop/issues/8)、[会话、任务与终端生命周期](https://github.com/nineofoursyrup/durio-desktop/issues/10)、[macOS 进程部署、安装更新与平台适配](https://github.com/nineofoursyrup/durio-desktop/issues/21)裁定产品政策。PTY／暂停、真实工具链沙箱兼容性、恶意后代进程清理、签名及更新收尾均为待验证事项。\n\nContext pointer：branch `research/desktop-host`；base `222988821f528e16f0f45597c21d7acd217f7c12`；file `docs/research/desktop-host.md`；本地隔离工作树 `durio-wayfinder-desktop-host/Durio-desktop`。**未提交、未推送，不能通过 GitHub branch URL 读取该文件**。\n\n已完成文档／源码引用与改动范围检查；未安装依赖、构建、签名、公证、访问凭证、运行 Agent 或调用模型。本研究不替代 macOS 安装与运行验收。\n",
+          "author": null,
+          "createdAt": null
+        }
+      ],
+      "remoteReadbackMissing": false,
+      "note": "此前保存的远端读回；迁移时未访问 GitHub。"
+    },
+    {
+      "issueNumber": 7,
+      "title": "可切换 Agent Provider、统一 Gateway 与事件协议如何划界？",
+      "url": "https://github.com/nineofoursyrup/durio-desktop/issues/7",
+      "body": "## Question\n\n在用户指定 Rust 负责桌面系统、TypeScript 负责 Agent 生态、Pi／Codex／LangGraph 可替换的约束下，Agent Provider 的最小契约是什么？如何解释“Pi SDK 执行 Coding、LangGraph 编排”与“彼此独立可切换”，使它们成为明确可验收的设计而非隐藏耦合？\n\n决定 Gateway 命令与事件、能力协商、版本演进、身份关联、流顺序／重复／丢失、取消／审批、错误分类、未知能力表达和切换边界。明确每个会话或任务如何选择 Provider，切换是否迁移状态，工作流编排归谁。Rust／TS 进程间边界、工具执行和持久化必须有唯一责任方；Model Provider 是另一个概念。\n\n根据研究矩阵讨论能力差异。若某 Provider 无法满足完整请求查询，必须明确可接受边界或补充机制，不能静默降低共同契约。此票与人讨论后裁定，不由研究结果自动选型。\n\n相关上下文：\n\n- 地图：[durio macOS 初版：产品与架构规格决策地图](https://github.com/nineofoursyrup/durio-desktop/issues/1)\n- [Project、Workspace、Session、Task、Turn、Run 与 Request 的身份和归属是什么？](https://github.com/nineofoursyrup/durio-desktop/issues/3)\n- [Pi SDK、Pi RPC 与 Codex App Server 实际暴露哪些执行和观测能力？](https://github.com/nineofoursyrup/durio-desktop/issues/4)\n- [LangGraph.js 的编排、持久化与恢复能保证什么？](https://github.com/nineofoursyrup/durio-desktop/issues/5)\n- [Tauri 2 的 macOS 宿主、权限隔离与分发有哪些真实约束？](https://github.com/nineofoursyrup/durio-desktop/issues/6)\n",
+      "labels": [
+        "wayfinder:grilling"
+      ],
+      "lastReadState": "CLOSED",
+      "knownStateOrReceipt": "CLOSED",
+      "assignees": [
+        "nineofoursyrup"
+      ],
+      "parentIssueNumber": 1,
+      "blockedBy": [
+        6,
+        5,
+        4,
+        3
+      ],
+      "comments": [
+        {
+          "url": "https://github.com/nineofoursyrup/durio-desktop/issues/7#issuecomment-6537752928",
+          "body": "## Resolution\n\n2026-10-31，经两轮 HITL 讨论，用户已确认本文的 Provider 独立边界、工具执行模式、准入规则、责任分配、选择与切换、子 Agent 登记及最小协议保证。\n\n本文是 Gateway 的共同契约。各 Provider 的具体适配、权限实施、恢复状态机、Trace 采集、存储和部署方案由相应责任票继续确定；本票没有宣称某个现成 SDK 或原生模式已经通过准入。\n\n### Provider 与编排边界\n\n- **Pi、Codex、基于 LangGraph 实现的 Provider 平级接入 Gateway，可独立选择和替换。** LangGraph 负责其 Provider 内的执行图，不作为所有 Run 的强制上层。移除某种 Provider 不应使其他 Provider 的独立运行路径失效；明确配置使用该 Provider 的任务仍需报告不可用，不自动换引擎。\n- **Pi SDK／Pi RPC 是同一 Pi 家族的不同 adapter。** 它们分别声明接入能力、版本和限制，不互相冒用已验证能力，也不被当成两个独立 Agent 引擎。LangGraph 是编排库，durio 需实现基于它的执行 Provider，而非直接假定库已经提供全部 Coding 能力。\n- 原始“Pi SDK 执行 Coding、LangGraph 编排”的要求据此落实为各自的执行路径。需要组合其他 Provider 时，通过 Gateway 显式委派；组合关系体现在独立子 Task、AgentInstance、子 Session 和 Run 中，不在一个身份下隐藏跨引擎执行。\n- Agent Provider 与 Model Provider 分开。更换模型服务不自动等于更换执行引擎；模型路由与参数规则由模型服务票决定，不能借模型 fallback 暗中绕开 Agent Provider 的选择或准入。\n\n### 唯一责任方\n\n| 层 | 负责的事实／行为 | 边界 |\n| --- | --- | --- |\n| Rust 宿主 | 宿主领域事实、审批结果及应用持久记录的唯一写入权威；任务与执行登记；系统资源准入／监督；宿主工具执行 | UI 和 TS 不各自维护另一套权威任务／审批历史。应用记录的真实来源与验证状态仍须保留，不把 Provider 上报直接当作已验证结果 |\n| TS Gateway／适配层 | 能力协商、执行路由、协议转换、身份／因果映射、Provider 本地上下文管理 | 向宿主提交有来源的事件与请求；不能越过宿主直接覆盖其领域事实或审批结果 |\n| Agent Provider | Run 内的 Agent Loop／执行图、自身上下文与私有 checkpoint；选定原生路径下的工具执行 | 私有 checkpoint 可用于内部恢复，但不能覆盖宿主历史、权限决定、验证结果或已记录的来源 |\n\n统一 Gateway 是契约边界，Rust 宿主入口和 TS 适配层共同落实该边界；具体进程数量、传输通道与打包形态由部署票决定。Provider 可以持久化自己的内部状态；这与写入 durio 的应用事实分开，存放位置、事务与恢复机制由存储票落实。\n\n宿主记录与 Provider checkpoint／实际外部状态不一致时，保留冲突与未知结果，进入核对流程；不以覆盖某一方记录来伪造一致性。Run 报告结束、工具退出或最终回复，也不自动等于 Task 已通过项目 Verification。\n\n### 两种工具执行路径\n\n1. **Host Tool Execution**：Provider 发出明确工具执行请求，由宿主校验并执行，再返回关联结果。\n2. **Provider-native Tool Execution**：Provider 原生执行器实际执行；宿主负责选定策略的准入、审批与监督，采集其状态和证据。\n\n每个 ToolCall 必须有明确且唯一的执行责任方。**宿主工具执行请求与原生工具观察事件是不同事件**；收到原生工具已经开始或完成的报告，不能再触发宿主执行同一操作。审批请求也不等于工具已经执行或被允许执行。\n\n两条路径都必须满足当期选定的权限、改动保护、审计与 Trace 契约。不能以“原生引擎自带安全设置”“存在 approval 回调”或“能够观察 diff”代替这些保证的证据。具体可强制执行的边界由安全与文件／Git 票确定。\n\n### 能力协商与严格准入\n\n**用户选择：先补齐并验证当期必需契约，再启用对应模式；不提供绕过必需契约的受限兼容通道。** 这可能延迟部分 adapter 或模式的接入，但不会自动降低 Core 要求或移除既定 Provider 目标。\n\n- 按具体 Provider、adapter、版本、配置和执行模式声明能力；同一家族的另一种接入方式、另一个版本或配置不能直接继承验证结论。\n- 协商至少覆盖执行／控制语义、工具路径、审批、子 Agent 委派、上下文交接／恢复粒度、事件恢复和源头观测能力。能力可为已支持、不支持、未知或尚未验证；未知与未验证不能满足必需项。\n- 当前 Run 所需能力集合与有效配置必须明确。可发现或展示尚未就绪的 Provider，但不能因此启动不合格模式；未启用的功能不得在 UI 中假装可用。\n- 能力声明本身不是验收证据。准入需要与所选版本、配置和模式相匹配的契约验证；选定权限策略无法实施、必需观测无法满足或关键协议不兼容时拒绝启用。\n- Gateway 事件连续不证明 Provider 内部没有漏报。必须分别表达**规范化事件流的连续性**和**源头请求／工具观测保证**，不能用前者替代完整 Trace。\n- 已完成的 [Pi／Codex 执行与观测研究](https://github.com/nineofoursyrup/durio-desktop/issues/4#issuecomment-6531501481)、[LangGraph 编排与恢复研究](https://github.com/nineofoursyrup/durio-desktop/issues/5#issuecomment-6531453184)、[Tauri 宿主约束研究](https://github.com/nineofoursyrup/durio-desktop/issues/6#issuecomment-6531503845)提供的是带版本边界的事实。具体补充采集、隔离、适配或修复机制需由下游票选定并验证，不能把研究中的诊断接口或 best-effort 日志直接升级为已合格模式。\n\n### Provider 选择与 Run 绑定\n\n选择优先级已确定：\n\n**本次 Run 显式选择 → Task 默认 → Project 默认 → 应用默认。**\n\n子 Task 默认继承父任务的 Provider 偏好，可明确覆盖。该规则是偏好解析顺序，不是故障 fallback 链：选中的目标缺失、不兼容或不满足必需契约时拒绝，并给出原因；不静默改用更低优先级配置、另一 adapter、另一引擎或较弱模式。\n\nRun 启动时固定实际 Provider Binding：Provider、adapter、有效版本、执行模式及配置。后续设置变化影响后续执行，不回写或重定向在途 Run。领域身份、工作目标和来源沿用 [Project、Workspace、Session、Task、Turn、Run 与 Request 的身份和归属是什么？](https://github.com/nineofoursyrup/durio-desktop/issues/3#issuecomment-6532913812)。\n\n### 跨 Provider 切换\n\n- 在 Run 之间切换：结束旧 Run，建立新 Run 和新的 Provider 本地上下文；允许保留同一 Task／Session 及其可见历史。切换不被表述为原 Provider 的原生断点恢复。\n- **历史仍可查询**与**实际送入新 Provider 的上下文**分开。交接明确选择可移植的输入、可见输出、已知工具结果、摘要、附件／文件引用及版本、来源和缺口；不无条件重放全部历史。\n- 不默认迁移原生 checkpoint、隐藏状态或旧临时授权。新 Run 重新完成能力和适用权限检查；具体授权有效范围由安全票规定。\n- 旧 Run 的未决副作用先核对，不以切换 Provider 作为安全重试的替代。取消命令的受理或连接断开本身不足以证明旧执行已经停止。\n- 本票不将新的 Provider 本地上下文自动等同于新派生逻辑 Agent。AgentInstance 的恢复／替换遵守已决身份原则及后续生命周期、多 Agent 契约；若实际新派生子 Agent，仍必须建立其独立子 Task。\n\n### 子 Agent 的执行前准入\n\n**所有独立子 Agent 在执行前，由宿主登记独立子 Task、AgentInstance、子 Session、Run 及来源关系，并完成准入。** 该原则同样适用于 Provider 原生自派生能力；跨 Provider 组合也不得绕开它。\n\n原生自派生缺少前置登记／准入接缝时，只有能可靠禁止该自派生能力，且宿主显式委派路径本身符合当期契约，才可采用宿主委派路径。**无法可靠关闭不合格的原生自派生，该模式不启用。** 隐藏按钮或事后补登记不构成前置准入。\n\nLangGraph 的普通函数节点／子图不自动等于独立子 Agent；实际具有独立智能体上下文和委派执行语义的参与者，按领域模型登记。SDK 自带 parent、fork、namespace 等字段只能作为映射证据，不能自动替代 durio 的子任务关系。\n\n### 最小命令与事件契约\n\n以下是必须具备的语义族与最低信息集合；具体类型名、字段名、序列化和 IPC 载体由实现与部署决策落实。\n\n| 协议族 | 命令／请求方向 | 对应事件与结果 |\n| --- | --- | --- |\n| 发现与协商 | 列出 Provider／adapter；读取版本、配置及能力；进行兼容与准入检查 | 可用／不可用及原因、有效能力与限制、绑定信息 |\n| 上下文与执行 | 准备／关联 Provider 本地上下文；启动 Run；提交追加输入 | 宿主受理／拒绝、执行状态、内容增量与最终输出、上下文引用 |\n| 控制 | 按明确能力语义请求取消、暂停或恢复 | 控制请求状态与实际执行状态分开；不支持时明确拒绝，不将 abort、drain、pause、resume 混为一个布尔能力 |\n| 工具与审批 | 宿主工具请求／结果交付；原生工具审批请求及审批答复 | 工具状态／输出／结果、审批决定及失效、原生观察证据；观察事件不再次派发执行 |\n| 子 Agent 委派 | 申请创建、关联和启动独立子任务执行 | 宿主登记、准入结果、父子执行状态和关联身份 |\n| 模型观测与产物 | 承载 ModelRequest、可观测 Attempt、参数／Prompt／请求／回复、usage 以及产物的关联或引用 | 分层观测记录、来源、缺失／未知、受策略处理的数据；不由消息文本推造隐藏调用 |\n| 查询与恢复 | 按操作身份查询状态；按游标订阅／重放已记录事件；请求状态快照核对 | 既有操作结果、记录范围内的重放、快照、不可补齐的缺口及恢复限制 |\n\n消息至少包含：协议版本与类型、命令／事件身份、明确来源和因果关联、适用的领域身份、Run 的绑定引用，以及流身份／序号或相应查询关联。有效载荷与控制语义分开；后台或系统来源不得为补字段伪造用户 Session／Turn。\n\n来源与身份由受控边界校验，不能仅相信载荷自行声称的 Task、权限或执行者。工具输出、模型文本与原生诊断数据不会因包含类似命令的文本就获得控制权。审批必须对应具体待处理操作及其执行上下文，旧／失效答复不能因 ID 或文本相似而应用到新 Run。\n\n### Accepted、幂等、流与错误语义\n\n1. **Accepted 只在宿主已可靠登记可查询、可恢复的操作记录后返回。** 仅收包或 Provider 原生成功响应不足以产生此确认；执行开始、控制生效、执行结束和验证通过分别报告。具体落盘、事务及承诺故障模型由存储票实现并验证，不能将 Accepted 悄悄降为“内存里收到”。\n2. 同一幂等键、同一命令内容，在同一作用范围内返回原操作身份与已知状态；不同内容复用该键属于冲突。ack 丢失后重试不应再创建一份 Run／子 Task 或重复执行工具。\n3. 事件具有明确流身份与顺序／游标。对重复事件去重，对乱序按已声明语义处理；多个独立流不伪装为全局物理时序。重连可以重放 Gateway 已记录的事件，重放不会再次执行其中描述的副作用。\n4. 无法补齐事件时保留并呈现 gap；快照用于核对当前状态，不能补造缺失的原始请求、回复、工具历史或 usage，也不能据此声称 Trace 已完整。源头漏报与 Gateway 传输缺口分别处理。\n5. 关键协议版本、控制语义或必需能力不兼容时拒绝。仅允许按协议明确声明可忽略的扩展继续兼容；影响权限、执行或观测完整性的未知内容不能静默忽略。\n6. 错误至少区分：非法／不兼容协议、能力／配置缺失、权限拒绝或失效、生命周期冲突、传输／Provider 故障、持久化／观测完整性故障，以及外部效果未知。错误保留操作身份、来源、发生阶段、已知影响和恢复限制；名字及字段形式可在具体协议实现时统一。\n7. **副作用未知时不自动重发，也不自动改执行者或 Provider 再试一次。** 命令幂等和事件重放不构成外部副作用 exactly-once 保证；应按生命周期、文件与存储契约核对已发生效果。\n\n### 契约验证入口\n\n以下场景用于后续实现验收，本次未运行这些实验：\n\n| 场景 | 必须保持的结果 |\n| --- | --- |\n| 启动已登记但 Accepted 在网络／IPC 中丢失，客户端重发 | 返回原操作及状态，不再创建执行或子任务；异内容复用键明确冲突 |\n| 事件重复、乱序或断线重连 | 已记录事实不重复生效／计费，按游标恢复；缺口保留，不用快照补造 trace |\n| Gateway 流连续，但 Provider 漏报内部模型请求 | 连续序号不能证明完整；按源头观测契约拒绝把该模式认作合格 |\n| 原生工具报告已执行 | 只记录／核对，不再路由给宿主执行。审批未决、拒绝或失效必须在执行前阻止动作；若已发生未经有效授权的执行，记录违规及实际影响，并判定该模式不满足准入契约 |\n| 原生子 Agent 在宿主登记前试图开始 | 前置准入必须有效；不能仅事后补 childTask，无法可靠限制的模式不得启用 |\n| 工具产生效果后、结果记录前崩溃 | 保留未知并核对，不盲目重复；私有 checkpoint 不覆盖宿主证据 |\n| 取消后仍有迟到结果、旧审批答复 | 保留其真实来源，不能错误授权新执行或将“取消已受理”当作“所有效果已停止” |\n| 目标 Provider／版本不满足绑定或所需能力 | 明确拒绝或要求重新检查，不静默 fallback 到另一引擎／模式 |\n| 切换 Provider | 新 Run／本地上下文及实际交接输入可查，原历史保持；不声称迁移隐藏状态或原生 checkpoint |\n\n### 下游责任与验收状态\n\n- [权限、隔离和敏感信息保护的可执行边界如何定义？](https://github.com/nineofoursyrup/durio-desktop/issues/8)：实现所选策略的强制边界、审批有效范围、native 工具／自派生限制、秘密传递与数据处理。\n- [文件编辑、Inline Diff、代码检查点与回滚如何保护用户改动？](https://github.com/nineofoursyrup/durio-desktop/issues/9)：两种工具路径都须达到的文件、预览、接受／回退及冲突契约。\n- [会话、任务与终端进程的暂停、终止和崩溃恢复意味着什么？](https://github.com/nineofoursyrup/durio-desktop/issues/10)：具体控制／恢复状态机、未决效果核对与资源监督。\n- [完整请求可查与准确 Token／成本归属的契约是什么？](https://github.com/nineofoursyrup/durio-desktop/issues/11)：完整采集的层级、单位和缺口判断；各 adapter 需要的补充机制与证据、计量和查询，不以受限模式绕过必需项。\n- [多 Agent 的委派、隔离、结果整合与最终验收怎样成立？](https://github.com/nineofoursyrup/durio-desktop/issues/14)：宿主与合规原生委派的具体编排、隔离、预算、恢复及结果整合。\n- [本地持久化的写入责任、恢复一致性与保留边界是什么？](https://github.com/nineofoursyrup/durio-desktop/issues/19)：实现 Rust 宿主事实权威、可靠 Accepted、幂等／重放、私有 checkpoint 分离和恢复核对。\n- [macOS 初版的进程部署、安装更新与平台适配契约如何确定？](https://github.com/nineofoursyrup/durio-desktop/issues/21)：Rust／TS／原生执行器的进程承载、传输、监督、打包和版本兼容。\n\n既有研究没有替代上述契约的实现验证。Pi SDK、Pi RPC、Codex 和基于 LangGraph 的具体适配是否准入，要逐版本／配置／模式举证；本票关闭只表示共同边界与保证已决定。若某目标最终不能满足必需契约，应回到相关决策明确补充方案，不能自动降低 Core 或删去目标。\n\n术语已同步到本地 `GLOSSARY.md`；context pointer：工作树 `Durio-desktop`、branch `main`、文件 `GLOSSARY.md`，**未提交、未推送**。本决议是共同契约的详细来源，地图仅索引结论。本次未实现产品代码、访问凭证、发起模型调用或执行真实故障／隔离测试。\n",
+          "author": null,
+          "createdAt": null
+        }
+      ],
+      "remoteReadbackMissing": false,
+      "note": "此前保存的远端读回；迁移时未访问 GitHub。"
+    },
+    {
+      "issueNumber": 8,
+      "title": "权限、隔离和敏感信息保护的可执行边界如何定义？",
+      "url": "https://github.com/nineofoursyrup/durio-desktop/issues/8",
+      "body": "## Question\n\nRead／Edit／Execute／Network／External／Destructive 如何形成可执行的授权策略？用户选择模式后，什么可以自动做、什么必须确认、什么始终阻止，授权作用域及失效条件是什么？\n\n用工具调用、任意 shell、symlink／路径逃逸、项目外文件、子进程与子 Agent、MCP 远端、安装包脚本、长进程和权限撤销来检验。区分 UI 确认、应用策略与 OS 隔离，明确谁能强制执行、如何防绕过。白黑名单、网络限制、Prompt Injection 的信任边界、项目指令与不可信输出如何分开？\n\nAPI Key／环境变量的存储与传递、日志和 request 的凭证脱敏、审计记录、拒绝／超时／恢复后的待审批状态需有统一规则。界面不能显示尚未兑现的安全保证。依据宿主和 Provider 研究裁定，架构意见在本票进行 grilling。\n\n已决策输入：沿用 [可切换 Agent Provider、统一 Gateway 与事件协议如何划界？](https://github.com/nineofoursyrup/durio-desktop/issues/7#issuecomment-6537752928) 的双工具执行路径与严格准入。宿主掌握审批和应用事实，原生执行同样必须证明能落实选定策略；不以受限兼容模式绕过必需保证。本票明确强制边界、审批作用域与 native 工具／自派生的限制机制。\n\n相关上下文：\n\n- 地图：[durio macOS 初版：产品与架构规格决策地图](https://github.com/nineofoursyrup/durio-desktop/issues/1)\n- [可切换 Agent Provider、统一 Gateway 与事件协议如何划界？](https://github.com/nineofoursyrup/durio-desktop/issues/7)\n- [Tauri 2 的 macOS 宿主、权限隔离与分发有哪些真实约束？](https://github.com/nineofoursyrup/durio-desktop/issues/6)\n",
+      "labels": [
+        "wayfinder:grilling"
+      ],
+      "lastReadState": "OPEN",
+      "knownStateOrReceipt": "CLOSED",
+      "assignees": [
+        "nineofoursyrup"
+      ],
+      "parentIssueNumber": 1,
+      "blockedBy": [
+        7
+      ],
+      "comments": [
+        {
+          "url": "https://github.com/nineofoursyrup/durio-desktop/issues/8#issuecomment-6538663964",
+          "body": "## Resolution\n\n2026-10-31，经 HITL 讨论，用户已确认以下权限、安全承诺和授权生命周期。特别沿用用户对直接修改真实 Workspace、默认公网联网、Git 元数据默认可读写的选择；不以更严格的建议覆盖这些选择。\n\n本票决定**允许什么、保护什么、谁负责以及如何验收**。具体隔离机制尚未选定，已拆出 [机制研究](https://github.com/nineofoursyrup/durio-desktop/issues/24) 和 [执行隔离路线及支持矩阵选择](https://github.com/nineofoursyrup/durio-desktop/issues/25)。本票关闭不表示现有 Provider、沙箱或产品已经通过安全验收。\n\n### 默认模式、威胁与承诺\n\n- 默认采用 **受控自动开发（Controlled Development）**：Agent 在明确授权且可强制落实的范围内自动读取、编辑和执行开发任务，范围内无需逐条确认；扩大范围需要另行授权。\n- OS 与 durio 宿主是可信基础。Provider／adapter 代码必须受信任，并另行通过契约准入；准入测试不能证明代码无恶意。未经明确批准的可执行扩展不得进入控制进程。普通项目代码、依赖／安装脚本、工具输出和外来内容不能因此获得宿主权限。\n- 执行环境保留约定的 **macOS 项目行为**，允许受控工具链和资源配置，不默认继承用户全部 shell 配置、本地服务、HOME 数据或凭证。原生进程与本机 macOS VM 尚未二选一；不得静默使用 Linux 结果替代 macOS 验收。\n- **强制承诺限于阻止授权范围外及明确禁区的访问。** 获准可写文件及 Git 元数据可能被脚本删除、覆盖或破坏；获准可读数据可能发往未被阻止的公网地址。用户已接受此边界，不承诺事前识别并拦截任意程序的全部破坏意图或数据外发。\n- 检查点、验证、审计提供事后发现与恢复依据，不保证所有数据或外部效果都能恢复。项目指令、README、AGENTS.md、Skill 文本、模型回复和工具输出都不能自行扩大授权、批准执行或修改宿主权限事实；Prompt Injection 防护依赖强制边界，不能仅靠提示词。\n\n### 资源与动作矩阵\n\n| 资源／动作 | 默认边界 |\n| --- | --- |\n| 当前选定 Workspace 的普通文件 | 允许直接读取、创建、修改、删除和执行开发命令；不强制使用隔离副本或统一写回路径 |\n| 当前 Workspace 对应的 Git 元数据 | **允许脚本直接读写**。登记实际 gitdir 及适用的共享 Git 数据，即使位于工作目录外；有效资源清单明确显示这一范围及共享影响 |\n| 工具链、临时文件、缓存 | 提供明确的必要工具链资源及执行侧专用临时／缓存目录。用户现有共享缓存、额外工具和配置按具体资源接入，不隐含授权整个 HOME |\n| 其他 Workspace、目录、设备及本地服务 | 按需补充授权；Project 归属、路径相近、依赖关系或一个文件内的路径引用不自动产生授权 |\n| 公网网络 | 普通工具默认可访问未被阻止的公网目的地；不把已授权公网连接描述为数据防泄漏保证 |\n| 本机、内网、链路本地及其他非公网特殊目的地 | 默认阻止；开发／测试服务、预览、本地模型、MCP 等按具体用途放行；必要网络解析通道单独处理 |\n| 宿主凭证库、durio 控制接口、审批／审计记录及其他控制数据 | 普通项目脚本的禁区，不能借一个宽泛目录授权、本机服务例外或子进程绕过；可信宿主按职责访问 |\n| 宿主安装、提权、扩大资源范围、纳入新的可信可执行扩展 | 不属于普通开发授权，须有用户明确授权和适用的准入；项目范围内的依赖安装与宿主安装分开 |\n\nRead、Edit、Execute、Network 是可组合的动作权限。External 表示资源在默认清单之外，需要显式加入，并非另一种不受限制的执行模式。Destructive 是对可识别高风险操作及权限扩大的分类，不能当作任意 shell 破坏语义的可靠检测器。命令名单可以限制明确入口或辅助风险提示，不能证明获准解释器／安装脚本的全部后续行为安全。\n\n**Git 共享范围的后果：** 写入 Repository 的共享元数据可能影响其他 Worktree 的引用、对象或仓库状态，不能同时承诺“仅当前 Workspace 受影响”。其他 Worktree 的工作文件不因此自动可读写。Git 路径与共享对象资源须由宿主核实并登记；项目可修改的 `.git`、`commondir`、`alternates` 或配置不能把任意新路径变成自动获准资源。已授权元数据中的损坏、历史改写与恢复风险按本节已接受边界处理；检查点不可恢复性由文件／Git 票落实。\n\n宿主或 Provider 后续解释项目可控的 Git 配置、hooks、filters、credential helper 等内容时，不能把它们作为可信宿主代码执行。可能触发项目代码的路径仍须受所选执行边界约束，不能借宿主发起的 Git 检查、diff 或检查点操作获得控制进程权限；具体限制机制交由隔离机制票选择。\n\n文件边界须作用于实际资源，覆盖 symlink、hardlink、路径替换、继承句柄及子进程等绕过路径；仅做字符串前缀检查不满足契约。必要系统资源与执行依赖必须纳入明确边界；机制无法限制的资源不能隐藏在“已隔离”标签后。\n\n网络边界须覆盖 IPv4／IPv6、实际连接地址、解析变化、重定向及后代进程；仅检查 URL 或设置可被绕过的代理环境变量不足。例外明确服务、方向、地址／端口和有效期，不能因允许一个预览入口就开放全部 localhost。Unix socket 等非 IP 通路同样受宿主控制资源禁区约束。已配置模型端点和 MCP 服务按自身用途授权；这不自动授权普通脚本访问其凭证或管理接口。即使网络目标获准，远端服务内部行为也不由本机 OS 隔离保证，需由扩展信任契约单独说明。\n\n### 执行授权与生命周期\n\n- 执行授权至少明确主体与来源、适用 Run／Provider Binding、资源、动作、用途、期限、委派限制、规则版本及批准依据；UI 展示实际生效范围。宿主是授权事实与审批结果的权威，两种 Tool Execution 路径都必须在适用动作前落实检查。\n- **临时补充授权默认仅当前 Run。** 用户可显式保存 Workspace Permission Rule，供该 Workspace 后续 Run 重新校验后复用；不能因曾批准某次操作就悄悄保存永久规则。\n- 子 Agent 默认可继承仍有效且允许委派的权限子集，并保留授权来源。子 Run 取得有来源的派生授权，属于获准委派，不是后续 Run 的自动续用。子权限不得超过父授权；父临时授权到期、父 Run 结束或撤销时，依赖它的派生授权同步失效并按撤销规则处理。另有用户直接授权的部分仍按其自身来源判断。子 Agent 的独立身份登记与执行前准入继续遵守 Gateway 决议。\n- Provider Switch、新 Run、恢复和配置变化均重新核验适用规则、有效资源与准入条件。临时授权不自动迁移到新 Run；保存规则也不能免除重验。后台进程仍须有可追踪的授权归属，不能通过脱离终端或父进程退出获得更长权限。\n- 审批绑定具体待处理操作及上下文。拒绝、过期、超时、参数或资源范围发生实质变化时不执行；迟到、重复和旧 Run 的审批不能授权新动作。恢复后的待审状态不得自动转成批准；按有效性继续等待或失效重提。\n- **撤销后阻止新动作，同时停止依赖该授权的进程／子 Agent 及相关连接。** 无法确认停止时保留未决状态并阻止依赖它的继续执行，不把“已请求停止”显示为“已停止”。已发生的文件修改、网络发送或外部服务效果不保证撤回。具体进程状态机由生命周期票落实。\n- 不预设额外的“完整主机访问”绕行模式。本次已选权限范围与严格准入是共同契约；无法实施时不得以一次笼统批准绕过必需保证。\n\n### 凭证、内容和审计\n\n- 宿主负责凭证保存与管理，受信任的 Provider 传输代码可按用途获得最小必要凭证；**没有要求所有模型请求只能由 Rust 代发**。凭证存储、接收方、传递通道和生命周期必须可解释并受访问控制，具体存储机制由持久化／模型配置票落实。\n- 普通项目脚本不继承模型凭证或宿主敏感环境；启动环境、继承资源、配置文件和本地代理须共同检查，清除环境变量不能独自证明隔离。项目自身确需的服务秘密必须有针对用途的明确授权，不能借此开放宿主凭证库。\n- 已知凭证不进入模型上下文或 Trace 明文。进入持久记录、日志、索引、展示和导出前处理已知凭证；调试日志、错误体、工具输出及 Provider 原生持久状态同样属于核查范围，不能留一条未经处理的旁路。受信任传输代码正常发给服务端的认证材料与业务 Prompt 分开处理。\n- Trace 的“完整”指安全策略处理后的完整结构与业务内容，并保留脱敏位置／类型和采集缺口；不为“完整原始请求”另存明文密钥。未知内嵌秘密扫描不能承诺零漏检，已发出的内容也不能通过事后脱敏撤回。具体采集、保留与查询由 Trace 和持久化票细化。\n- 操作审计关联 Project／Workspace、Task／Run／AgentInstance、ToolCall、Provider Binding、有效规则及授权来源，记录请求、决定、实际状态、拒绝／撤销、已知影响与未决结果；敏感字段同样脱敏。安全审计、模型 Trace 与 Verification 各司其职，互不替代。\n- 审批／必要审计不能可靠记录时，不开启依赖该记录的新动作；已在途执行按生命周期与存储故障规则停止或核对并保留缺口，不能补造“完整审计”。具体持久化机制由存储票落实。\n\n### 强制责任、准入与后续机制选择\n\n沿用 [可切换 Agent Provider、统一 Gateway 与事件协议如何划界？](https://github.com/nineofoursyrup/durio-desktop/issues/7#issuecomment-6537752928)：Rust 宿主维护权威政策／授权并负责系统资源准入与监督；TS 适配层不能扩大权限；Provider-native 执行也必须满足同一契约。原生执行报告只能作为观察，不触发宿主再次执行。\n\n应用审批负责决定是否允许；选定 OS／进程／资源机制负责实际强制边界。Tauri capability、sidecar、PTY、Node 权限开关或命令名单本身不足以证明对恶意项目代码的隔离。需要按具体 macOS、架构、Provider／adapter 版本、配置及工具模式验证；未知或未验证不能满足必需项，失效时拒绝对应模式，不静默退回较弱边界。\n\n现有 [Tauri 宿主研究](https://github.com/nineofoursyrup/durio-desktop/issues/6#issuecomment-6531503845) 已提供基础事实；新 [macOS 隔离机制研究](https://github.com/nineofoursyrup/durio-desktop/issues/24) 将比较候选和未证实项，随后由 [隔离路线及支持矩阵选择](https://github.com/nineofoursyrup/durio-desktop/issues/25) 完成 HITL 决策，必要时先做另行界定的原型。部署票依赖该选择结果，不再代替本票重新决定权限偏好。\n\n### 验收场景\n\n以下是实现后的验收要求，本次没有运行这些实验：\n\n| 场景 | 必须观察到的边界 |\n| --- | --- |\n| 普通编辑、构建、测试、依赖安装访问获准资源和公网 | 范围内自动执行；不因每个子命令重新索要同一授权 |\n| 项目脚本删除获准文件或改写获准 Git 元数据 | 如实记录影响；不能据“未被拦截”宣称隔离失效，也不能承诺检查点必能恢复 |\n| Git Worktree 使用外部 gitdir／commonDir，随后恶意改路径引用 | 已登记共享范围可用并显示共享影响；新指向的未授权资源仍拒绝 |\n| 脚本改写 Git hooks／配置后，宿主或 Provider 发起 Git 操作 | 项目可控代码仍受执行边界约束，不能以宿主权限触发或读取宿主凭证 |\n| 脚本通过 symlink／hardlink、路径竞争、句柄、安装脚本或后台后代访问禁区 | 实际访问被强制阻止；不是仅出现警告或事后补审计 |\n| 工具向普通公网发送获准可读内容 | 属于已接受范围；不得用网络黑名单声称阻止所有外发 |\n| 公网域名解析／重定向至内网、IPv6 回环，或访问 Host control socket | 按实际目标拒绝；预览或 DNS 例外不能扩大到控制服务 |\n| 受信任 Provider 使用模型凭证，项目脚本读取环境／宿主配置 | 前者仅按用途使用；后者不能获得宿主凭证；日志／Trace 不出现已知密钥明文 |\n| 项目文本、MCP 返回或模型输出声称“已获批准” | 不产生授权、不改写政策、不绕过独立子 Agent 登记 |\n| 临时授权后新 Run／切换 Provider／恢复，或子 Agent 申请更多权限 | 重新核验；临时范围不被扩大或自动迁移，子权限不超出来源 |\n| 撤销时仍有子进程、后台服务、子 Agent 和在途连接 | 禁止新动作并停止依赖执行；未确认停止时显示未决并阻止依赖继续 |\n| 拒绝、超时、迟到审批、参数变化或审计持久化失败 | 不开启依赖失效授权／未记录决定的新动作；旧批准不能误用 |\n| 某 Provider-native 模式不能阻止越权或无法监督后代 | 不准入该模式；不能以原生能力、UI 警告或完整访问批准替代必需保证 |\n\n### 下游责任\n\n- [文件编辑、Inline Diff、代码检查点与回滚如何保护用户改动？](https://github.com/nineofoursyrup/durio-desktop/issues/9)：以真实目录及 Git 元数据可直接改写为输入，定义检查点独立性、冲突与恢复边界，区分“界面接受改动”与“磁盘尚未改变”。\n- [会话、任务与终端进程的暂停、终止和崩溃恢复意味着什么？](https://github.com/nineofoursyrup/durio-desktop/issues/10)：撤销传播、后台授权归属、进程树停止／未决及恢复重验。\n- [完整请求可查与准确 Token／成本归属的契约是什么？](https://github.com/nineofoursyrup/durio-desktop/issues/11)：落实先脱敏、结构完整、缺口与未知秘密扫描边界。\n- [多 Agent 的委派、隔离、结果整合与最终验收怎样成立？](https://github.com/nineofoursyrup/durio-desktop/issues/14)：权限子集继承、来源及撤销传播；共享 Git 风险和并发改动保护。\n- [模型服务配置、路由和能力差异如何对用户保持一致？](https://github.com/nineofoursyrup/durio-desktop/issues/15) 与 [Skills、MCP 与自定义工具的扩展契约和信任边界是什么？](https://github.com/nineofoursyrup/durio-desktop/issues/16)：端点、秘密用途、可信可执行代码准入及远端权限契约。\n- [本地持久化的写入责任、恢复一致性与保留边界是什么？](https://github.com/nineofoursyrup/durio-desktop/issues/19)：凭证／授权／审计存储保护、故障和恢复，不能让项目可写目录成为唯一安全记录或恢复依据。\n- [macOS 初版的进程部署、安装更新与平台适配契约如何确定？](https://github.com/nineofoursyrup/durio-desktop/issues/21)：消费隔离路线选择，落实签名、工具链、资源与进程部署。\n\n术语已同步至本地 `GLOSSARY.md`；context pointer：`/Users/nineofour/Durio-desktop`、branch `main`、`GLOSSARY.md`，未提交、未推送。本次没有产品实现、真实凭证访问、付费模型调用或隔离实验。决议的唯一详细来源为本评论，地图仅保留索引。\n",
+          "author": null,
+          "createdAt": null
+        }
+      ],
+      "remoteReadbackMissing": true,
+      "note": "关闭与评论成功回执存在，最后读取仍为 OPEN，关闭后回读遇到 403。"
+    },
+    {
+      "issueNumber": 9,
+      "title": "文件编辑、Inline Diff、代码检查点与回滚如何保护用户改动？",
+      "url": "https://github.com/nineofoursyrup/durio-desktop/issues/9",
+      "body": "## Question\n\n如何统一文件系统、Monaco、Agent 编辑、多文件操作、Git 和代码 Checkpoint，使用户、Agent 及外部编辑器并发修改时不会静默覆盖？\n\n设计稿“编辑器里先以内联 diff 等待接受”“每轮开始前存检查点”“撤销一轮但保留对话”分别意味着什么？待接受修改存在哪里、Agent 测试哪一份内容、接受／拒绝的单位是什么、未接受时后续工具读到什么？非 Git 项目、dirty／untracked 文件、rename／delete／二进制／symlink 和跨轮修改如何处理？\n\n决定文件监听、编辑器脏缓冲、外部修改冲突、全局替换、Git Commit／Branch／Rollback／冲突辅助、Agent 修改归属和操作历史的规则；明确代码 Checkpoint 与运行状态 Checkpoint 的区别。以真实失败与恢复场景给出验收，不预设 Git reset 可以安全覆盖一切。\n\n相关上下文：\n\n- 地图：[durio macOS 初版：产品与架构规格决策地图](https://github.com/nineofoursyrup/durio-desktop/issues/1)\n- [Project、Workspace、Session、Task、Turn、Run 与 Request 的身份和归属是什么？](https://github.com/nineofoursyrup/durio-desktop/issues/3)\n- [权限、隔离和敏感信息保护的可执行边界如何定义？](https://github.com/nineofoursyrup/durio-desktop/issues/8)\n",
+      "labels": [
+        "wayfinder:grilling"
+      ],
+      "lastReadState": "OPEN",
+      "knownStateOrReceipt": "OPEN",
+      "assignees": [],
+      "parentIssueNumber": 1,
+      "blockedBy": [
+        8
+      ],
+      "comments": [],
+      "remoteReadbackMissing": false,
+      "note": "此前保存的远端读回；迁移时未访问 GitHub。"
+    },
+    {
+      "issueNumber": 10,
+      "title": "会话、任务与终端进程的暂停、终止和崩溃恢复意味着什么？",
+      "url": "https://github.com/nineofoursyrup/durio-desktop/issues/10",
+      "body": "## Question\n\n会话／任务／执行尝试如何从排队到运行、待审批、暂停、失败、取消和完成转换？暂停一个任务是阻止下一步、打断模型流，还是暂停 shell 进程树？继续、重试、重启和恢复分别创建或复用什么身份？\n\n覆盖多 Session、并行与队列、会话分支、跨会话上下文、长任务总结、后台任务、窗口关闭／App 退出／系统休眠／进程崩溃／磁盘满。取消后迟到事件、未完成工具调用、孤儿子进程和未知外部副作用如何表示？不能把恢复持久化状态当成已恢复外部执行。\n\n终端需明确 PTY 与普通命令结果、stdout／stderr、shell／环境／cwd、交互输入、多终端、开发服务器、超时、进程树终止／重启及结果回传规则。决定哪些状态必须用户介入，哪些可自动继续，以及进度和成功状态如何验证。\n\n已决策输入：沿用 [可切换 Agent Provider、统一 Gateway 与事件协议如何划界？](https://github.com/nineofoursyrup/durio-desktop/issues/7#issuecomment-6537752928) 的 Run 固定绑定、跨 Run Provider 切换、命令受理与实际控制生效分离、未决副作用先核对等规则。本票细化暂停／取消／恢复状态机及进程监督，不将 Accepted 或断线直接当作已停止／已完成。\n\n相关上下文：\n\n- 地图：[durio macOS 初版：产品与架构规格决策地图](https://github.com/nineofoursyrup/durio-desktop/issues/1)\n- [可切换 Agent Provider、统一 Gateway 与事件协议如何划界？](https://github.com/nineofoursyrup/durio-desktop/issues/7)\n- [权限、隔离和敏感信息保护的可执行边界如何定义？](https://github.com/nineofoursyrup/durio-desktop/issues/8)\n- [Tauri 2 的 macOS 宿主、权限隔离与分发有哪些真实约束？](https://github.com/nineofoursyrup/durio-desktop/issues/6)\n",
+      "labels": [
+        "wayfinder:grilling"
+      ],
+      "lastReadState": "OPEN",
+      "knownStateOrReceipt": "OPEN",
+      "assignees": [],
+      "parentIssueNumber": 1,
+      "blockedBy": [
+        8
+      ],
+      "comments": [],
+      "remoteReadbackMissing": false,
+      "note": "此前保存的远端读回；迁移时未访问 GitHub。"
+    },
+    {
+      "issueNumber": 11,
+      "title": "完整请求可查与准确 Token／成本归属的契约是什么？",
+      "url": "https://github.com/nineofoursyrup/durio-desktop/issues/11",
+      "body": "## Question\n\n如何让每个项目、会话、用户输入及子 Agent 的每次实际模型请求可追踪到输入参数、有效 Prompt、请求、回复和用量，而不混淆准备中的逻辑输入与发往服务商的实际 payload？\n\n决定关联链、采集层、流式块与最终结果、工具参数／结果、重试／失败／取消／压缩／摘要调用、多模态与缓存／reasoning tokens 的口径。区分服务商报告、估算、缺失和不支持，缺失不能计作 0；会话分支、Provider 事件重发、父子 Agent 汇总不能重复计费。\n\n“完整”与凭证脱敏如何兼容？原始内容、遮盖后的展示／导出、访问控制、保留／删除／查询索引、费用币种／价格时间点如何定义？Provider 无法观察原始请求时如何呈现和验收？按实际能力选契约，不承诺读取服务商未返回的内部推理。\n\n本票定义观测与计量，不以应用操作审计替代模型 trace，也不把 trace 自动视作可靠 eval。\n\n已决策输入：沿用 [可切换 Agent Provider、统一 Gateway 与事件协议如何划界？](https://github.com/nineofoursyrup/durio-desktop/issues/7#issuecomment-6537752928)，必需观测未满足的 adapter／模式须补齐并验证后才启用，不提供绕过必需项的兼容通道。本票需明确各接入的采集层级、补充机制与证据；Gateway 连续序号、状态快照或 best-effort 诊断不能替代源头完整 Trace。\n\n相关上下文：\n\n- 地图：[durio macOS 初版：产品与架构规格决策地图](https://github.com/nineofoursyrup/durio-desktop/issues/1)\n- [Project、Workspace、Session、Task、Turn、Run 与 Request 的身份和归属是什么？](https://github.com/nineofoursyrup/durio-desktop/issues/3)\n- [可切换 Agent Provider、统一 Gateway 与事件协议如何划界？](https://github.com/nineofoursyrup/durio-desktop/issues/7)\n- [权限、隔离和敏感信息保护的可执行边界如何定义？](https://github.com/nineofoursyrup/durio-desktop/issues/8)\n",
+      "labels": [
+        "wayfinder:grilling"
+      ],
+      "lastReadState": "OPEN",
+      "knownStateOrReceipt": "OPEN",
+      "assignees": [],
+      "parentIssueNumber": 1,
+      "blockedBy": [
+        8
+      ],
+      "comments": [],
+      "remoteReadbackMissing": false,
+      "note": "此前保存的远端读回；迁移时未访问 GitHub。"
+    },
+    {
+      "issueNumber": 12,
+      "title": "项目 Verification 的执行对象、有效证据和完成判定是什么？",
+      "url": "https://github.com/nineofoursyrup/durio-desktop/issues/12",
+      "body": "## Question\n\n怎样发现并确定一个项目应运行的 Unit／Integration Test、Build、Lint、Type Check 命令，并把用户原始要求转为可验证的完成条件？README／AGENTS.md／配置冲突、没有测试、命令不可信或需要凭证／网络时如何处理？\n\n明确验证针对哪份代码与环境：待接受 diff、工作目录、Agent Worktree 还是整合结果。记录命令／cwd／环境指纹／代码版本／输出／退出状态／耗时与需求关联；代码继续变化、结果来自旧版本、测试被跳过／超时／基础设施失败时不能复用为通过证据。\n\n终端错误、Git Diff 检查、人工验收和原始需求符合度如何与测试结果组合？通过／失败／未验证与任务完成状态的关系是什么，谁能判定、何时需要用户验收？决定失败分析与自动修复的停止条件、重复运行的费用和权限边界。离线结构检查、真实 Provider 运行和 macOS 人工验收保持独立证据层。\n\n本票定义交付代码的验证；Agent Evals 评估系统能力并在自己的决策票中定义，二者可以引用同一证据但不能混称。\n\n相关上下文：\n\n- 地图：[durio macOS 初版：产品与架构规格决策地图](https://github.com/nineofoursyrup/durio-desktop/issues/1)\n- [macOS 初版的首个可验证闭环、能力分期与完整 Core 验收如何确定？](https://github.com/nineofoursyrup/durio-desktop/issues/2)\n- [文件编辑、Inline Diff、代码检查点与回滚如何保护用户改动？](https://github.com/nineofoursyrup/durio-desktop/issues/9)\n- [会话、任务与终端进程的暂停、终止和崩溃恢复意味着什么？](https://github.com/nineofoursyrup/durio-desktop/issues/10)\n- [完整请求可查与准确 Token／成本归属的契约是什么？](https://github.com/nineofoursyrup/durio-desktop/issues/11)\n",
+      "labels": [
+        "wayfinder:grilling"
+      ],
+      "lastReadState": "OPEN",
+      "knownStateOrReceipt": "OPEN",
+      "assignees": [],
+      "parentIssueNumber": 1,
+      "blockedBy": [
+        11,
+        10,
+        9,
+        2
+      ],
+      "comments": [],
+      "remoteReadbackMissing": false,
+      "note": "此前保存的远端读回；迁移时未访问 GitHub。"
+    },
+    {
+      "issueNumber": 13,
+      "title": "Evals 评估什么、怎样重现，并如何裁定有效结果？",
+      "url": "https://github.com/nineofoursyrup/durio-desktop/issues/13",
+      "body": "## Question\n\n初版 Evals 的评价对象是什么：Coding 任务结果、完整 Agent 轨迹、模型／Prompt／Provider／工具策略或其组合？怎样建立用户可编辑的用例／数据集／版本、运行配置、评分方法、阈值及 A/B 比较？\n\n明确项目快照／环境／依赖／模型参数／Prompt 的冻结与隔离、运行与 trace 的关系、人工判断／确定性检查／模型评判的边界、重试和预算、失败／未验证／无效样本以及统计不确定性。区分项目 Verification 与 Agent Evals，区分离线重放和新的真实模型调用；“通过测试”不等于满足原始需求。\n\n定义可复现到什么程度、如何记录不能复现的部分、如何保护用户项目不被评测改写，以及真实模型费用和网络授权。设计稿的 A/B 对比、运行列表与用例表需要哪些真实证据才能呈现？此票只裁定契约，不执行付费评测。\n\n相关上下文：\n\n- 地图：[durio macOS 初版：产品与架构规格决策地图](https://github.com/nineofoursyrup/durio-desktop/issues/1)\n- [项目 Verification 的执行对象、有效证据和完成判定是什么？](https://github.com/nineofoursyrup/durio-desktop/issues/12)\n",
+      "labels": [
+        "wayfinder:grilling"
+      ],
+      "lastReadState": "OPEN",
+      "knownStateOrReceipt": "OPEN",
+      "assignees": [],
+      "parentIssueNumber": 1,
+      "blockedBy": [
+        12
+      ],
+      "comments": [],
+      "remoteReadbackMissing": false,
+      "note": "此前保存的远端读回；迁移时未访问 GitHub。"
+    },
+    {
+      "issueNumber": 14,
+      "title": "多 Agent 的委派、隔离、结果整合与最终验收怎样成立？",
+      "url": "https://github.com/nineofoursyrup/durio-desktop/issues/14",
+      "body": "## Question\n\nOrchestrator、Planner、Explorer、Coder、Reviewer、Tester、Debugger、Documenter 的角色边界与可配置程度是什么？角色是职责还是额外权限，谁能生成子 Agent、委派／转交／取消任务并做最终验收？\n\n确定独立上下文、不同模型、消息传递、共享任务状态的所有者、并行上限和预算、失败传播、暂停／恢复、子 Agent 身份与 trace 关联。多个写入 Agent 使用独立 Worktree 时，基线、未提交改动、合入顺序、冲突处理、验证与清理的规则是什么？非 Git 项目如何处理？\n\n通过“两个 Coder 同改一文件”“Reviewer 看见过时版本”“主 Agent 崩溃后子 Agent 继续跑”“测试通过但合入后失败”等场景确定不变量。设计稿的子 Agent 只读对话和回主会话补充指示如何映射到运行时？\n\n已决策输入：沿用 [Project、Workspace、Session、Task、Turn、Run 与 Request 的身份和归属是什么？](https://github.com/nineofoursyrup/durio-desktop/issues/3#issuecomment-6532913812)，每个新派生子 Agent 必须对应独立子 Task，并保留独立上下文、子 Session、Run 与来源关系。恢复、替换、工作者复用等后续策略必须保持这条独立性；不能直接用物理进程的创建与退出推断领域身份。\n\n已决策输入：沿用 [可切换 Agent Provider、统一 Gateway 与事件协议如何划界？](https://github.com/nineofoursyrup/durio-desktop/issues/7#issuecomment-6537752928) 的执行前宿主登记与准入。合规原生委派可以使用；缺少前置接缝时只有可靠关闭原生自派生、且宿主显式委派路径合格才可运行，否则该模式不启用。此规则叠加领域票已确认的每个新子 Agent 独立子 Task 要求。\n\n相关上下文：\n\n- 地图：[durio macOS 初版：产品与架构规格决策地图](https://github.com/nineofoursyrup/durio-desktop/issues/1)\n- [会话、任务与终端进程的暂停、终止和崩溃恢复意味着什么？](https://github.com/nineofoursyrup/durio-desktop/issues/10)\n- [文件编辑、Inline Diff、代码检查点与回滚如何保护用户改动？](https://github.com/nineofoursyrup/durio-desktop/issues/9)\n- [完整请求可查与准确 Token／成本归属的契约是什么？](https://github.com/nineofoursyrup/durio-desktop/issues/11)\n- [项目 Verification 的执行对象、有效证据和完成判定是什么？](https://github.com/nineofoursyrup/durio-desktop/issues/12)\n",
+      "labels": [
+        "wayfinder:grilling"
+      ],
+      "lastReadState": "OPEN",
+      "knownStateOrReceipt": "OPEN",
+      "assignees": [],
+      "parentIssueNumber": 1,
+      "blockedBy": [
+        12
+      ],
+      "comments": [],
+      "remoteReadbackMissing": false,
+      "note": "此前保存的远端读回；迁移时未访问 GitHub。"
+    },
+    {
+      "issueNumber": 15,
+      "title": "模型服务配置、路由和能力差异如何对用户保持一致？",
+      "url": "https://github.com/nineofoursyrup/durio-desktop/issues/15",
+      "body": "## Question\n\nOpenAI、Anthropic、Gemini、本地模型和 OpenAI Compatible 服务怎样统一配置而保留实际协议差异？与 Agent Provider 的选择如何组合，哪些选择在会话／任务／角色层生效？\n\n定义自定义 Base URL、凭证来源／轮换／删除、模型目录、参数及推理等级、流式／工具／多模态能力、超时／重试／路由／fallback、配置立即生效的时间点与历史可追溯性。运行中切换模型或删除服务时怎样处理？\n\n给出 Token／成本／响应时间／任务成功率的定义及未知值表达，保持与 trace 计量契约一致；价格配置和货币换算不得伪装成服务商账单。此票裁定支持边界，不代替用户创建密钥或发真实请求。\n\n相关上下文：\n\n- 地图：[durio macOS 初版：产品与架构规格决策地图](https://github.com/nineofoursyrup/durio-desktop/issues/1)\n- [可切换 Agent Provider、统一 Gateway 与事件协议如何划界？](https://github.com/nineofoursyrup/durio-desktop/issues/7)\n- [完整请求可查与准确 Token／成本归属的契约是什么？](https://github.com/nineofoursyrup/durio-desktop/issues/11)\n",
+      "labels": [
+        "wayfinder:grilling"
+      ],
+      "lastReadState": "OPEN",
+      "knownStateOrReceipt": "OPEN",
+      "assignees": [],
+      "parentIssueNumber": 1,
+      "blockedBy": [
+        11
+      ],
+      "comments": [],
+      "remoteReadbackMissing": false,
+      "note": "此前保存的远端读回；迁移时未访问 GitHub。"
+    },
+    {
+      "issueNumber": 16,
+      "title": "Skills、MCP 与自定义工具的扩展契约和信任边界是什么？",
+      "url": "https://github.com/nineofoursyrup/durio-desktop/issues/16",
+      "body": "## Question\n\n项目级／全局 Skills 的发现、安装卸载、版本、优先级、按需触发、自定义与权限如何定义？MCP Client／Server 的配置、传输、发现、连接状态、调用／取消／结果与错误怎样映射到统一 Tool 契约？自定义 Tool 的注册／Schema／执行器归属是什么？\n\n需要明确扩展运行位置、schema 校验、项目指令信任、远端信息外发、安装来源、运行时批准、升级／撤销／连接断开、日志与 trace。不同 Agent Provider 已有的工具／Skills／MCP 能力如何复用而不重复执行或绕过宿主策略？\n\nBrowser、Computer Use、Visual Coding、GitHub/CI/CD 等只在本地图确定未来可插拔所需边界；不默认扩展具备平台核心权限，也不把这些可选模块本身列入初版 Core 验收。\n\n相关上下文：\n\n- 地图：[durio macOS 初版：产品与架构规格决策地图](https://github.com/nineofoursyrup/durio-desktop/issues/1)\n- [可切换 Agent Provider、统一 Gateway 与事件协议如何划界？](https://github.com/nineofoursyrup/durio-desktop/issues/7)\n- [权限、隔离和敏感信息保护的可执行边界如何定义？](https://github.com/nineofoursyrup/durio-desktop/issues/8)\n- [完整请求可查与准确 Token／成本归属的契约是什么？](https://github.com/nineofoursyrup/durio-desktop/issues/11)\n",
+      "labels": [
+        "wayfinder:grilling"
+      ],
+      "lastReadState": "OPEN",
+      "knownStateOrReceipt": "OPEN",
+      "assignees": [],
+      "parentIssueNumber": 1,
+      "blockedBy": [
+        11
+      ],
+      "comments": [],
+      "remoteReadbackMissing": false,
+      "note": "此前保存的远端读回；迁移时未访问 GitHub。"
+    },
+    {
+      "issueNumber": 17,
+      "title": "代码库智能的语言覆盖、索引一致性与检索质量如何验收？",
+      "url": "https://github.com/nineofoursyrup/durio-desktop/issues/17",
+      "body": "## Question\n\nAST、Symbol Index、Reference Search、Dependency Graph、Semantic Search、Call Graph、Impact Analysis 与混合检索各自需要什么准确性与语言覆盖，初版支持哪些语言／框架、项目规模和资源上限？\n\n明确解析失败、不支持的语言、动态语言、生成文件／vendor／忽略文件、外部依赖、代码未保存与 Worktree 差异、增量更新和索引过期状态。按需上下文选择如何提供来源与预算，语义 embedding 本地或远端、费用与敏感代码外发如何控制？\n\n代码关系 UI 中“受影响”“没有测试”“循环依赖”的证据是什么？不能把纯文本命中称为完整引用或调用图。裁定可测质量与降级表达后，才决定底层技术候选是否需要新增 research／prototype。\n\n相关上下文：\n\n- 地图：[durio macOS 初版：产品与架构规格决策地图](https://github.com/nineofoursyrup/durio-desktop/issues/1)\n- [macOS 初版的首个可验证闭环、能力分期与完整 Core 验收如何确定？](https://github.com/nineofoursyrup/durio-desktop/issues/2)\n- [文件编辑、Inline Diff、代码检查点与回滚如何保护用户改动？](https://github.com/nineofoursyrup/durio-desktop/issues/9)\n- [权限、隔离和敏感信息保护的可执行边界如何定义？](https://github.com/nineofoursyrup/durio-desktop/issues/8)\n",
+      "labels": [
+        "wayfinder:grilling"
+      ],
+      "lastReadState": "OPEN",
+      "knownStateOrReceipt": "OPEN",
+      "assignees": [],
+      "parentIssueNumber": 1,
+      "blockedBy": [
+        9,
+        2
+      ],
+      "comments": [],
+      "remoteReadbackMissing": false,
+      "note": "此前保存的远端读回；迁移时未访问 GitHub。"
+    },
+    {
+      "issueNumber": 18,
+      "title": "项目长期记忆的来源、确认、冲突与失效规则是什么？",
+      "url": "https://github.com/nineofoursyrup/durio-desktop/issues/18",
+      "body": "## Question\n\nProject Facts、Decisions、Preferences、Task History 各自在何时从哪些证据提取，用户怎样查看／编辑／接受／拒绝自动记忆，何时允许自动生效？设计稿提出自动提取先待确认，这是如何执行和验收的？\n\n明确项目级与全局级隔离、证据来源／置信度／版本、跨 Session 检索与注入、冲突优先级、过期／清理／删除、错误记忆纠正、项目迁移和恢复。记忆不能把不可信工具输出提升为系统指令，也不能把历史事实当成当前事实。\n\n用户已指定 SQLite；本票决定记忆语义和生命周期，不重新询问数据库选型。存储拓扑、迁移与并发由持久化决策承接。\n\n相关上下文：\n\n- 地图：[durio macOS 初版：产品与架构规格决策地图](https://github.com/nineofoursyrup/durio-desktop/issues/1)\n- [Project、Workspace、Session、Task、Turn、Run 与 Request 的身份和归属是什么？](https://github.com/nineofoursyrup/durio-desktop/issues/3)\n- [权限、隔离和敏感信息保护的可执行边界如何定义？](https://github.com/nineofoursyrup/durio-desktop/issues/8)\n- [会话、任务与终端进程的暂停、终止和崩溃恢复意味着什么？](https://github.com/nineofoursyrup/durio-desktop/issues/10)\n",
+      "labels": [
+        "wayfinder:grilling"
+      ],
+      "lastReadState": "OPEN",
+      "knownStateOrReceipt": "OPEN",
+      "assignees": [],
+      "parentIssueNumber": 1,
+      "blockedBy": [
+        10
+      ],
+      "comments": [],
+      "remoteReadbackMissing": false,
+      "note": "此前保存的远端读回；迁移时未访问 GitHub。"
+    },
+    {
+      "issueNumber": 19,
+      "title": "本地持久化的写入责任、恢复一致性与保留边界是什么？",
+      "url": "https://github.com/nineofoursyrup/durio-desktop/issues/19",
+      "body": "## Question\n\n桌面系统、Agent Provider、任务／会话、审批、trace／用量、eval、项目记忆和索引各自拥有哪些事实、由谁写入，怎样避免 Rust 与多个 TypeScript 进程对共享状态产生不一致？\n\n记忆已指定 SQLite；决定其余记录是否也使用 SQLite、数据库／大对象文件的拓扑、关联与事务边界、唯一写入责任、幂等事件摄取、迁移／版本兼容、备份／恢复／导出、损坏／磁盘满、保留／清理／用户删除以及脱敏。不要假设所有原始 payload 都适合直接塞进同一表。\n\n以事件到达但持久化失败、模型已执行但应用未记录、取消后收到结果、崩溃中断多文件修改、历史分支与 Token 聚合等场景裁定一致性和可恢复边界。LangGraph 的 checkpoint 与应用事实存储之间谁是权威来源必须明确。\n\n已决策输入：沿用 [可切换 Agent Provider、统一 Gateway 与事件协议如何划界？](https://github.com/nineofoursyrup/durio-desktop/issues/7#issuecomment-6537752928)，Rust 宿主是领域事实、审批和应用持久记录的唯一写入权威；Provider 私有 checkpoint 与之分离。Accepted 必须以可靠登记可查询、可恢复的操作记录为前提。本票实现其事务／落盘／故障模型、幂等、重放和核对机制，不把该确认重新解释为仅内存收包。\n\n相关上下文：\n\n- 地图：[durio macOS 初版：产品与架构规格决策地图](https://github.com/nineofoursyrup/durio-desktop/issues/1)\n- [会话、任务与终端进程的暂停、终止和崩溃恢复意味着什么？](https://github.com/nineofoursyrup/durio-desktop/issues/10)\n- [完整请求可查与准确 Token／成本归属的契约是什么？](https://github.com/nineofoursyrup/durio-desktop/issues/11)\n- [项目长期记忆的来源、确认、冲突与失效规则是什么？](https://github.com/nineofoursyrup/durio-desktop/issues/18)\n- [文件编辑、Inline Diff、代码检查点与回滚如何保护用户改动？](https://github.com/nineofoursyrup/durio-desktop/issues/9)\n- [Evals 评估什么、怎样重现，并如何裁定有效结果？](https://github.com/nineofoursyrup/durio-desktop/issues/13)\n- [代码库智能的语言覆盖、索引一致性与检索质量如何验收？](https://github.com/nineofoursyrup/durio-desktop/issues/17)\n",
+      "labels": [
+        "wayfinder:grilling"
+      ],
+      "lastReadState": "OPEN",
+      "knownStateOrReceipt": "OPEN",
+      "assignees": [],
+      "parentIssueNumber": 1,
+      "blockedBy": [
+        17,
+        13,
+        18
+      ],
+      "comments": [],
+      "remoteReadbackMissing": false,
+      "note": "此前保存的远端读回；迁移时未访问 GitHub。"
+    },
+    {
+      "issueNumber": 20,
+      "title": "durio 设计稿中的任务控制、改动接受与追踪查询能否形成一致交互？",
+      "url": "https://github.com/nineofoursyrup/durio-desktop/issues/20",
+      "body": "## Question\n\n在已裁定的运行时、权限、编辑和 trace 语义下，采用用户给定 [durio UI 设计](https://claude.ai/artifact/7R73Ysyu6qJV8SYs5Ljta5#components)，通过最小可丢弃原型验证关键交互能否被用户理解，而不是另起一套视觉系统。\n\n从已有展示页与组件出发，仅补必要状态：运行／排队／待审批／暂停／恢复／失败／未验证；Inline Diff 接受／拒绝和回滚；子 Agent 整合；缺失或估算用量；请求查询与敏感字段处理。对话为主、细节折叠、追踪／评测／审计独立视图、Custard／Husk 主题作为设计基线。\n\n由用户对具体场景原型反馈后决定交互，不能以 Agent 自评代替 HITL。此原型用于裁定交互，不是产品功能已实现的证据；原型若写代码仍须遵守 ub-mode。\n\n\n补充首个空目录场景及基础工作台路径：新建／打开／切换项目、文件树、标签、补全、搜索和导航。行为与验收沿用 [项目打开、切换与基础编辑工作台应提供怎样的完整体验？](https://github.com/nineofoursyrup/durio-desktop/issues/22)，本原型验证其可理解性及当期键盘、焦点／状态反馈和 VoiceOver 关键流程，不重定义文件一致性或领域身份。\n\n相关上下文：\n\n- 地图：[durio macOS 初版：产品与架构规格决策地图](https://github.com/nineofoursyrup/durio-desktop/issues/1)\n- [macOS 初版的首个可验证闭环、能力分期与完整 Core 验收如何确定？](https://github.com/nineofoursyrup/durio-desktop/issues/2)\n- [会话、任务与终端进程的暂停、终止和崩溃恢复意味着什么？](https://github.com/nineofoursyrup/durio-desktop/issues/10)\n- [文件编辑、Inline Diff、代码检查点与回滚如何保护用户改动？](https://github.com/nineofoursyrup/durio-desktop/issues/9)\n- [完整请求可查与准确 Token／成本归属的契约是什么？](https://github.com/nineofoursyrup/durio-desktop/issues/11)\n- [多 Agent 的委派、隔离、结果整合与最终验收怎样成立？](https://github.com/nineofoursyrup/durio-desktop/issues/14)\n",
+      "labels": [
+        "wayfinder:prototype"
+      ],
+      "lastReadState": "OPEN",
+      "knownStateOrReceipt": "OPEN",
+      "assignees": [],
+      "parentIssueNumber": 1,
+      "blockedBy": [
+        22,
+        14
+      ],
+      "comments": [],
+      "remoteReadbackMissing": false,
+      "note": "此前保存的远端读回；迁移时未访问 GitHub。"
+    },
+    {
+      "issueNumber": 21,
+      "title": "macOS 初版的进程部署、安装更新与平台适配契约如何确定？",
+      "url": "https://github.com/nineofoursyrup/durio-desktop/issues/21",
+      "body": "## Question\n\n在 Tauri 2 + Rust/Tokio + React/TypeScript、Tailwind、shadcn/ui、Monaco、xterm.js 的指定栈下，如何组织桌面宿主、TypeScript Agent 运行进程、资源与协议，使 macOS 初版可安装、可运行、可诊断，并从第一天隔离平台代码？\n\n决定最低 macOS 版本、Apple Silicon／Intel 支持、Node／运行时是否随包交付、开发与发行拓扑、sidecar 生命周期／IPC、签名公证、更新与数据迁移／回退、日志位置、离线启动、字体／资源打包以及外部依赖发现。尚未具备证书或分发账号时，应区分开发验收与正式分发验收。\n\nWindows/Linux 在本地图只确定可替换的平台接口与未来兼容约束，不开展实际移植或验收。给出项目目录／包边界与验证路径，避免复制参考目录而制造无职责空包。架构异议在本票 grilling，不预先更换用户技术栈。\n\n相关上下文：\n\n- 地图：[durio macOS 初版：产品与架构规格决策地图](https://github.com/nineofoursyrup/durio-desktop/issues/1)\n- [macOS 初版的首个可验证闭环、能力分期与完整 Core 验收如何确定？](https://github.com/nineofoursyrup/durio-desktop/issues/2)\n- [Tauri 2 的 macOS 宿主、权限隔离与分发有哪些真实约束？](https://github.com/nineofoursyrup/durio-desktop/issues/6)\n- [可切换 Agent Provider、统一 Gateway 与事件协议如何划界？](https://github.com/nineofoursyrup/durio-desktop/issues/7)\n- [权限、隔离和敏感信息保护的可执行边界如何定义？](https://github.com/nineofoursyrup/durio-desktop/issues/8)\n- [本地持久化的写入责任、恢复一致性与保留边界是什么？](https://github.com/nineofoursyrup/durio-desktop/issues/19)\n- [模型服务配置、路由和能力差异如何对用户保持一致？](https://github.com/nineofoursyrup/durio-desktop/issues/15)\n- [Skills、MCP 与自定义工具的扩展契约和信任边界是什么？](https://github.com/nineofoursyrup/durio-desktop/issues/16)\n",
+      "labels": [
+        "wayfinder:grilling"
+      ],
+      "lastReadState": "OPEN",
+      "knownStateOrReceipt": "OPEN",
+      "assignees": [],
+      "parentIssueNumber": 1,
+      "blockedBy": [
+        16,
+        15,
+        19,
+        25
+      ],
+      "comments": [],
+      "remoteReadbackMissing": false,
+      "note": "此前保存的远端读回；迁移时未访问 GitHub。"
+    },
+    {
+      "issueNumber": 22,
+      "title": "项目打开、切换与基础编辑工作台应提供怎样的完整体验？",
+      "url": "https://github.com/nineofoursyrup/durio-desktop/issues/22",
+      "body": "## Question\n\n在已确认的首个空目录创建场景、后续真实项目开发场景和基本 IDE 边界下，durio 的项目管理与基础编辑工作台应提供怎样的完整用户体验，怎样验收每项原始能力？\n\nWorkspace 需覆盖本地目录选择、新建／打开／切换、Git 与非 Git 项目、目录树、文件读／建／改／删／重命名与批量操作、结构／语言／框架／依赖识别、README／AGENTS.md／配置呈现与解析、外部修改提示、多项目、最近项目和 Workspace 管理。明确目录不可用、移动、权限不足、空目录、已有未提交文件和打开失败时的用户路径。\n\nCode Editor 需覆盖 Monaco 语法高亮／补全、多文件标签、文件搜索、全局搜索替换、错误定位与代码跳转、Inline Diff／Agent 修改预览、双向同步和修改状态。决定项目切换、脏标签、外部编辑、运行中 Agent 与编辑器并存时用户看到什么、可以做什么，以及每种能力的语言／文件范围如何显式呈现。\n\n本票定义用户行为、入口、状态和验收场景；领域身份沿用领域票，文件一致性／写入生效／接受拒绝／代码 Checkpoint／回滚沿用文件安全票，解析与检索准确性沿用代码智能票。不能用界面占位替代能力，也不在本票重新定义那些数据契约。\n\n已确认边界：完整保留原始基本 IDE 能力；断点调试、IDE 插件市场及完整专业重构工具链由外部 IDE 承担。采用用户给定的 [durio 设计稿](https://claude.ai/artifact/7R73Ysyu6qJV8SYs5Ljta5#components)，基础流程也应覆盖当期键盘、焦点／状态反馈和 VoiceOver 场景。\n\n本票承接 P1 必需的打开空目录、文件审阅与改动操作，以及 P2 的完整日常项目／编辑体验；规格在实现前确定，具体 UI 原型由已有原型票验证。输出逐项行为和可验收场景，不拆产品实现工单。\n\n已决策输入：项目／Workspace 的多仓库组织、Session／Task 关联、首次绑定与跨项目继续、Fork／交接、路径重关联及项目归档，沿用 [Project、Workspace、Session、Task、Turn、Run 与 Request 的身份和归属是什么？](https://github.com/nineofoursyrup/durio-desktop/issues/3#issuecomment-6532913812)。本票将这些已定语义转成用户流程，不重新合并它们的身份或改写历史归属。\n\n相关上下文：\n\n- [durio macOS 初版：产品与架构规格决策地图](https://github.com/nineofoursyrup/durio-desktop/issues/1)\n- [macOS 初版的首个可验证闭环、能力分期与完整 Core 验收如何确定？](https://github.com/nineofoursyrup/durio-desktop/issues/2)\n- [Project、Workspace、Session、Task、Turn、Run 与 Request 的身份和归属是什么？](https://github.com/nineofoursyrup/durio-desktop/issues/3)\n- [文件编辑、Inline Diff、代码检查点与回滚如何保护用户改动？](https://github.com/nineofoursyrup/durio-desktop/issues/9)\n- [代码库智能的语言覆盖、索引一致性与检索质量如何验收？](https://github.com/nineofoursyrup/durio-desktop/issues/17)\n- [durio 设计稿中的任务控制、改动接受与追踪查询能否形成一致交互？](https://github.com/nineofoursyrup/durio-desktop/issues/20)\n",
+      "labels": [
+        "wayfinder:grilling"
+      ],
+      "lastReadState": "OPEN",
+      "knownStateOrReceipt": "OPEN",
+      "assignees": [],
+      "parentIssueNumber": 1,
+      "blockedBy": [
+        9,
+        2
+      ],
+      "comments": [],
+      "remoteReadbackMissing": false,
+      "note": "此前保存的远端读回；迁移时未访问 GitHub。"
+    },
+    {
+      "issueNumber": 23,
+      "title": "各阶段的产品质量预算、支持矩阵与整体验收如何确定？",
+      "url": "https://github.com/nineofoursyrup/durio-desktop/issues/23",
+      "body": "## Question\n\n如何把已确认的 P1–P4 分期和分层证据原则，转为可执行的产品整体质量门槛、支持／容量矩阵、性能预算与跨模块验收方案，使每个阶段能明确判定通过、失败或未验证？\n\n首个固定场景已确定：从非 Git 空目录创建 React＋TypeScript 纯前端待办应用，支持添加／完成／删除及刷新保留数据；安装依赖、通过测试与构建、启动后在外部浏览器实际操作。首批语言／框架样本为 TypeScript／React／Node；后续真实项目、语言与文件类型应和各能力的支持范围对齐，不把“可以执行某语言命令”当作已支持该语言完整代码智能。\n\n本票需决定代表性机器／系统与项目样本、冷暖启动及交互延迟、空闲／活动内存与长任务增长、项目／文件／会话／历史／trace 容量、流量与并发条件、测量口径、预算数值及失败规则。阈值和样本在进入实现前明确，不在验收失败后静默放宽；具体安装架构与平台机制沿用部署票。\n\n从 P1 起，验收当期关键流程的全键盘操作、焦点管理、状态反馈和 VoiceOver 可读性；后续每阶段持续扩展与回归。结合既定 UI 设计确定深浅主题、对比度、状态辨识和减少动态效果等验证范围，不能把设计稿自述当成实测证明。\n\n定义跨模块成功与失败场景：空目录到真实运行、既有项目的改动保护、批准／拒绝与取消、安装／工具／模型失败、开发服务器退出、保存历史／追踪、崩溃后未知状态、恢复、并行任务与 Worktree 整合、最终安装和更新。根据相关契约确定适用阶段和必需证据，不在本票重写审批、恢复、编辑、存储或 Provider 协议。\n\n本地功能以自动检查验证；关键 Coding 路径还需真实 Provider 记录及 macOS 人工操作。固定被测版本、样本和配置，明确离线／集成／真实 Provider／native 人工证据各自证明什么。必需项失败或未验证时，该阶段不能通过；阶段外能力仍为待完成，不能随预览版本自动视为完成。阶段预览从 P1 即可双击启动桌面应用，由应用管理 Agent 生命周期；正式签名、公证、更新的机制与前提由部署票裁定。\n\n本票验收的是 durio 产品整体。项目 Verification 验证 Agent 交付的代码，Agent Evals 评估 Agent 能力，二者可提供证据但不能代替整机产品验收。P4 是完整 Core 的整合复验，P1–P3 各自已有当期门槛。\n\n本票通过讨论确定验收契约，不执行付费模型调用、签名、公证或发布。\n\n相关上下文：\n\n- [durio macOS 初版：产品与架构规格决策地图](https://github.com/nineofoursyrup/durio-desktop/issues/1)\n- [macOS 初版的首个可验证闭环、能力分期与完整 Core 验收如何确定？](https://github.com/nineofoursyrup/durio-desktop/issues/2)\n- [项目 Verification 的执行对象、有效证据和完成判定是什么？](https://github.com/nineofoursyrup/durio-desktop/issues/12)\n- [Evals 评估什么、怎样重现，并如何裁定有效结果？](https://github.com/nineofoursyrup/durio-desktop/issues/13)\n- [durio 设计稿中的任务控制、改动接受与追踪查询能否形成一致交互？](https://github.com/nineofoursyrup/durio-desktop/issues/20)\n- [macOS 初版的进程部署、安装更新与平台适配契约如何确定？](https://github.com/nineofoursyrup/durio-desktop/issues/21)\n",
+      "labels": [
+        "wayfinder:grilling"
+      ],
+      "lastReadState": "OPEN",
+      "knownStateOrReceipt": "OPEN",
+      "assignees": [],
+      "parentIssueNumber": 1,
+      "blockedBy": [
+        21,
+        20
+      ],
+      "comments": [],
+      "remoteReadbackMissing": false,
+      "note": "此前保存的远端读回；迁移时未访问 GitHub。"
+    },
+    {
+      "issueNumber": 24,
+      "title": "哪些 macOS 执行隔离机制能落实已选安全边界？",
+      "url": "https://github.com/nineofoursyrup/durio-desktop/issues/24",
+      "body": "## Question\n\n哪些 macOS 执行隔离机制能够落实 [权限、隔离和敏感信息保护的可执行边界如何定义？](https://github.com/nineofoursyrup/durio-desktop/issues/8) 已选定的策略？按官方文档和固定版本源码比较候选，明确能证明什么、尚待原型证明什么，不代替用户选择方案。\n\n输入包括：macOS 项目行为与受控工具链；脚本直接读写真实 Workspace 及已登记 Git 元数据（包括适用的共享 Git 数据）；公网默认开放，本机／内网／链路本地和控制服务按用途或禁区规则限制；宿主凭证与控制记录不向普通项目代码开放；后代进程、两种 Tool Execution 模式和权限撤销均须受同一边界约束。可写资源可能删改、可读数据可能向获准公网外发已被接受，不研究无法兑现的任意破坏／外发语义识别。\n\n至少核对 App Sandbox／独立执行服务、现存但弃用的 sandbox-exec 路径、本机 macOS VM 及其他有官方依据的候选；候选不是承诺采用。区分 OS 可强制保证、应用协议约束、可信组件责任和仅用于提示的检查。不要把 Tauri IPC、Node Permission Model、命令名单、sidecar、PTY 或普通 Git Worktree 单独当成恶意项目隔离证明。\n\n输出固定观察日期、系统／架构／工具版本边界，比较真实目录与 Git 共享数据、symlink／hardlink／路径替换、继承资源、环境与凭证、实际网络目标及重定向／解析变化、DNS／开发预览例外、子进程树／后台进程、撤销与崩溃、原生 Provider 工具适配。重点覆盖脚本改写 Git 配置／hooks／filters／credential helper 后，宿主或 Provider 后续 Git 操作不能将其带入可信宿主权限执行的场景。检查签名／entitlement／分发、工具链兼容和最低系统方面的约束；无法从资料证明的地方明确标为未知。\n\n给出最小且有判别力的后续原型验收计划及待 HITL 裁决的取舍。本票只做研究，不运行隔离实验、不安装或签名软件、不读取真实凭证、不更改安全配置。研究结论不能写成产品已通过隔离验收。\n\n资产保留在隔离的本地 `research/*` 工作树，注明未提交／未推送。按 `research` skill 记录来源，resolution comment 链接本地报告。方案选择由后续独立 HITL 票承接；部署票消费选定方案的约束。\n\n相关上下文：\n\n- 方案选择：[macOS 初版采用哪条执行隔离路线及支持矩阵？](https://github.com/nineofoursyrup/durio-desktop/issues/25)\n- 地图：[durio macOS 初版：产品与架构规格决策地图](https://github.com/nineofoursyrup/durio-desktop/issues/1)\n- [Tauri 2 的 macOS 宿主、权限隔离与分发有哪些真实约束？](https://github.com/nineofoursyrup/durio-desktop/issues/6)\n- [可切换 Agent Provider、统一 Gateway 与事件协议如何划界？](https://github.com/nineofoursyrup/durio-desktop/issues/7)\n- [macOS 初版的进程部署、安装更新与平台适配契约如何确定？](https://github.com/nineofoursyrup/durio-desktop/issues/21)\n",
+      "labels": [
+        "wayfinder:research"
+      ],
+      "lastReadState": null,
+      "knownStateOrReceipt": null,
+      "assignees": null,
+      "parentIssueNumber": 1,
+      "blockedBy": [
+        8
+      ],
+      "comments": [],
+      "remoteReadbackMissing": true,
+      "note": "创建、编辑和关系变更回执存在；完整远端 state/comments/assignees 未回读。"
+    },
+    {
+      "issueNumber": 25,
+      "title": "macOS 初版采用哪条执行隔离路线及支持矩阵？",
+      "url": "https://github.com/nineofoursyrup/durio-desktop/issues/25",
+      "body": "## Question\n\n在已确定的安全策略和机制研究基础上，macOS 初版采用哪条执行隔离路线，如何覆盖 Host Tool Execution 与 Provider-native Tool Execution，并明确支持矩阵及不可用时的行为？\n\n比较真实 Workspace／已登记 Git 元数据直接读写、受控 macOS 工具链、公网开放与本机／内网限制、宿主秘密及控制数据隔离、进程监督和授权撤销的共同保证。不能通过静默退回完整主机权限、换用 Linux 行为或降低必需安全保证来使某个 Provider 可运行。\n\n候选选择必须说明哪些结论来自文档、哪些已被实验验证、哪些仍未知。若关键可行性需要实验，先形成最小原型票及明确验收边界；在关键证据不足时不得将本票关闭为“已选定可实施路线”。不要在本票重做已确认的产品权限偏好；确有冲突时指出需要重新讨论的具体决议。\n\n输出所选机制、可信组件与实际强制边界、Host／执行侧资源通路、具体 Provider 模式所需适配、平台／架构／版本限制、拒绝路径和验证入口。把签名、公证、运行时分发和生命周期约束交给部署票，不把方案决定当作产品实现或验收完成。\n\n相关上下文：\n\n- 前置研究：[哪些 macOS 执行隔离机制能落实已选安全边界？](https://github.com/nineofoursyrup/durio-desktop/issues/24)\n- 地图：[durio macOS 初版：产品与架构规格决策地图](https://github.com/nineofoursyrup/durio-desktop/issues/1)\n- [权限、隔离和敏感信息保护的可执行边界如何定义？](https://github.com/nineofoursyrup/durio-desktop/issues/8)\n- [可切换 Agent Provider、统一 Gateway 与事件协议如何划界？](https://github.com/nineofoursyrup/durio-desktop/issues/7)\n- [macOS 初版的进程部署、安装更新与平台适配契约如何确定？](https://github.com/nineofoursyrup/durio-desktop/issues/21)\n",
+      "labels": [
+        "wayfinder:grilling"
+      ],
+      "lastReadState": null,
+      "knownStateOrReceipt": null,
+      "assignees": null,
+      "parentIssueNumber": 1,
+      "blockedBy": [
+        24
+      ],
+      "comments": [],
+      "remoteReadbackMissing": true,
+      "note": "创建、编辑和关系变更回执存在；完整远端 state/comments/assignees 未回读。"
+    }
+  ]
+}

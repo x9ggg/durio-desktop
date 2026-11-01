@@ -1,0 +1,529 @@
+{
+  "observedAt": "2026-10-31T22:45:22.225Z",
+  "root": "/Users/nineofour/Durio-desktop/.scratch/durio-macos-v1/prototypes/33-execution-volume-boundary/experiments/runs/dev-loop-aIoGlT",
+  "volume": {
+    "file": "/Users/nineofour/Durio-desktop/.scratch/durio-macos-v1/prototypes/33-execution-volume-boundary/experiments/volumes/v2.sparsebundle",
+    "device": "/dev/disk7s1",
+    "uuid": "BB4C00F9-296D-46FE-9572-AE0A69159E20",
+    "identity": {
+      "mntfromname": "/dev/disk7s1",
+      "mntonname": "/Users/nineofour/Durio-desktop/.scratch/durio-macos-v1/prototypes/33-execution-volume-boundary/experiments/mnt/v2",
+      "fstypename": "apfs",
+      "fsid": "16777244,26",
+      "flags": 76583448
+    },
+    "created": {
+      "created": false,
+      "file": "/Users/nineofour/Durio-desktop/.scratch/durio-macos-v1/prototypes/33-execution-volume-boundary/experiments/volumes/v2.sparsebundle"
+    },
+    "attached": null
+  },
+  "cases": [
+    {
+      "name": "pnpm-available-in-boundary",
+      "expected": "version printed",
+      "pass": true
+    },
+    {
+      "name": "v2-install",
+      "expected": "exit 0, node_modules populated",
+      "pass": false
+    },
+    {
+      "name": "alias-scan-no-false-positives-after-install",
+      "expected": "0 aliases",
+      "pass": true,
+      "ms": 11
+    },
+    {
+      "name": "v2-test",
+      "expected": "vitest passes",
+      "pass": false
+    },
+    {
+      "name": "v2-build",
+      "expected": "dist/index.html exists",
+      "pass": false
+    },
+    {
+      "name": "v2-offline-reinstall",
+      "expected": "exit 0",
+      "pass": false,
+      "stderr": "Error: ERR_PNPM_STORE_DIR_OPEN_OPERATION_LOCK\n\n  × installing dependencies\n  ╰─▶ Failed to open the store operation lock at \"pnpm-store-operation-locks\":\n      Operation not permitted (os error 1)\n\n"
+    },
+    {
+      "name": "v2-dev-server-on-granted-port",
+      "expected": "200 with mount node; module served",
+      "pass": false
+    },
+    {
+      "name": "v2-dev-server-sees-host-atomic-rename-and-in-place-write",
+      "expected": "both edits served",
+      "pass": false
+    },
+    {
+      "name": "v2-dev-server-tree-stopped-no-residue",
+      "expected": "residue empty",
+      "pass": true
+    },
+    {
+      "name": "v2-native-compile-and-run",
+      "expected": "NATIVE_OK",
+      "pass": false,
+      "cc": "",
+      "run": "NATIVE_OK\n",
+      "cc2": "SO C99 and later do not support implicit function declarations [-Wimplicit-function-declaration]\n   13 |   if (!strcmp(argv[1], \"hold\")) { printf(\"HELD\\n\"); fflush(stdout); sleep(atoi(argv[3])); }\n      |                                                                           ^\n1 error generated.\n"
+    },
+    {
+      "name": "linked-worktree-commit-from-boundary",
+      "expected": "commit visible from main repo",
+      "pass": true,
+      "wt": {
+        "status": 0,
+        "stdout": "linked\n",
+        "stderr": ""
+      }
+    },
+    {
+      "name": "linked-run-cannot-read-main-worktree-files (negative control)",
+      "expected": "denied",
+      "pass": true,
+      "r": {
+        "argv": [
+          "/bin/cat",
+          "/Users/nineofour/Durio-desktop/.scratch/durio-macos-v1/prototypes/33-execution-volume-boundary/experiments/mnt/v2/runs/dev-loop-aIoGlT/workspaces/ws-main/package.json"
+        ],
+        "status": 1,
+        "signal": null,
+        "error": null,
+        "stdout": "",
+        "stderr": "cat: /Users/nineofour/Durio-desktop/.scratch/durio-macos-v1/prototypes/33-execution-volume-boundary/experiments/mnt/v2/runs/dev-loop-aIoGlT/workspaces/ws-main/package.json: Operation not permitted\n",
+        "sandboxPid": 90457
+      }
+    },
+    {
+      "name": "linked-run-git-status-works-via-granted-main-.git",
+      "expected": "exit 0",
+      "pass": true,
+      "r": {
+        "argv": [
+          "/Library/Developer/CommandLineTools/usr/bin/git",
+          "-C",
+          "/Users/nineofour/Durio-desktop/.scratch/durio-macos-v1/prototypes/33-execution-volume-boundary/experiments/mnt/v2/runs/dev-loop-aIoGlT/workspaces/ws-link",
+          "status",
+          "--short"
+        ],
+        "status": 0,
+        "signal": null,
+        "error": null,
+        "stdout": "",
+        "stderr": "",
+        "sandboxPid": 90459
+      }
+    },
+    {
+      "name": "flock-semantics-shared-across-boundary",
+      "expected": "EWOULDBLOCK while held, LOCKED after",
+      "pass": false
+    },
+    {
+      "name": "rename-semantics-recorded",
+      "expected": "old fd keeps old inode (EOF), re-open sees B",
+      "pass": true
+    },
+    {
+      "name": "notifications-reach-boundary-watcher",
+      "expected": "create/change/rename/delete events observed",
+      "pass": false
+    },
+    {
+      "name": "forced-detach-then-reattach-git-repo-consistent",
+      "expected": "git fsck exit 0; HEAD is one of the loop commits",
+      "pass": true
+    }
+  ],
+  "timings": [
+    {
+      "name": "v2-pnpm-install-cold(network via broker)",
+      "ms": 167,
+      "status": 1
+    },
+    {
+      "name": "v2-pnpm-test",
+      "ms": 148,
+      "status": 127
+    },
+    {
+      "name": "v2-pnpm-build",
+      "ms": 147,
+      "status": 127
+    },
+    {
+      "name": "v2-pnpm-install-offline-reinstall(store warm, same volume)",
+      "ms": 124,
+      "status": 1
+    },
+    {
+      "name": "v2-vite-dev-ready",
+      "ms": 40121
+    },
+    {
+      "name": "v2-clang-hello",
+      "ms": 126,
+      "status": 0
+    },
+    {
+      "name": "data-pnpm-install-cold(network via broker)",
+      "ms": 7808,
+      "status": 1
+    },
+    {
+      "name": "data-pnpm-test",
+      "ms": 169,
+      "status": 127
+    },
+    {
+      "name": "data-pnpm-build",
+      "ms": 150,
+      "status": 127
+    },
+    {
+      "name": "data-pnpm-install-offline-reinstall(store warm, same volume)",
+      "ms": 131,
+      "status": 1
+    },
+    {
+      "name": "v2-pnpm-build(second)",
+      "ms": 152,
+      "status": 127
+    },
+    {
+      "name": "v2-pnpm-test(second)",
+      "ms": 146,
+      "status": 127
+    },
+    {
+      "name": "v2-git-status",
+      "ms": 47,
+      "status": 0
+    },
+    {
+      "name": "data-git-status(no repo → error, timing only)",
+      "ms": 41,
+      "status": 128
+    }
+  ],
+  "observations": [
+    {
+      "name": "pnpm-in-boundary",
+      "path": "copied-user-corepack-cache-into-exec-area",
+      "version": "12.16.1",
+      "status": 0,
+      "stderr": ""
+    },
+    {
+      "name": "install",
+      "status": 1,
+      "ms": 167,
+      "resolved": {
+        "react": null,
+        "vite": null,
+        "typescript": null,
+        "vitest": null,
+        "@vitejs/plugin-react": null
+      },
+      "stderr": "Error: ERR_PNPM_STORE_DIR_OPEN_OPERATION_LOCK\n\n  × installing dependencies\n  ╰─▶ Failed to open the store operation lock at \"pnpm-store-operation-locks\":\n      Operation not permitted (os error 1)\n\n",
+      "stdoutTail": ""
+    },
+    {
+      "name": "alias-scan-over-node_modules",
+      "aliases": 0,
+      "ms": 11,
+      "note": "pnpm hardlinks store→node_modules on the same volume; every name is inside the authorized roots, so none is an alias"
+    },
+    {
+      "name": "test",
+      "status": 127,
+      "ms": 148,
+      "output": "[WARN] Could not lock the dependency install at /Users/nineofour/Durio-desktop/.scratch/durio-macos-v1/prototypes/33-execution-volume-boundary/experiments/mnt/v2/runs/dev-loop-aIoGlT/workspaces/ws-main: Operation not permitted (os error 1). Installing without it, which is unsafe if another pnpm is installing there concurrently.\nError: ERR_PNPM_STORE_DIR_OPEN_OPERATION_LOCK\n\n  × installing dependencies\n  ╰─▶ Failed to open the store operation lock at \"pnpm-store-operation-locks\":\n      Operation not permitted (os error 1)\n\n[WARN] The install that runs before scripts failed, so your node_modules may be out of sync with your lockfile. Set \"verifyDepsBeforeRun: false\" to skip this install.\n$ vitest run\nsh: vitest: command not found\n[ELIFECYCLE] Test failed. See above for more details.\n"
+    },
+    {
+      "name": "build",
+      "status": 127,
+      "ms": 147,
+      "output": "[WARN] Could not lock the dependency install at /Users/nineofour/Durio-desktop/.scratch/durio-macos-v1/prototypes/33-execution-volume-boundary/experiments/mnt/v2/runs/dev-loop-aIoGlT/workspaces/ws-main: Operation not permitted (os error 1). Installing without it, which is unsafe if another pnpm is installing there concurrently.\nError: ERR_PNPM_STORE_DIR_OPEN_OPERATION_LOCK\n\n  × installing dependencies\n  ╰─▶ Failed to open the store operation lock at \"pnpm-store-operation-locks\":\n      Operation not permitted (os error 1)\n\n[WARN] The install that runs before scripts failed, so your node_modules may be out of sync with your lockfile. Set \"verifyDepsBeforeRun: false\" to skip this install.\n$ tsc -b && vite build\nsh: tsc: command not found\n[ELIFECYCLE] Command failed with exit code 127.\n"
+    },
+    {
+      "name": "dev-server",
+      "readyMs": 40121,
+      "ready": false,
+      "rootHtmlHasMount": false,
+      "appServed": false,
+      "hostRenameSeen": false,
+      "renameLatencyMs": null,
+      "hostWriteSeen": false,
+      "writeLatencyMs": null,
+      "processTree": [],
+      "stop": {
+        "afterTerm": 0,
+        "residue": []
+      },
+      "stderrTail": "h is unsafe if another pnpm is installing there concurrently.\nError: ERR_PNPM_STORE_DIR_OPEN_OPERATION_LOCK\n\n  × installing dependencies\n  ╰─▶ Failed to open the store operation lock at \"pnpm-store-operation-locks\":\n      Operation not permitted (os error 1)\n\n[WARN] The install that runs before scripts failed, so your node_modules may be out of sync with your lockfile. Set \"verifyDepsBeforeRun: false\" to skip this install.\nError: ERR_PNPM_RECURSIVE_EXEC_FIRST_FAIL\n\n  × Command \"vite\" not found\n\n",
+      "stdoutTail": ""
+    },
+    {
+      "name": "native-binary-xattrs",
+      "xattr": "com.apple.provenance: \u0001\u0002",
+      "codesign": [
+        "Executable=/Users/nineofour/Durio-desktop/.scratch/durio-macos-v1/prototypes/33-execution-volume-boundary/experiments/mnt/v2/runs/dev-loop-aIoGlT/workspaces/ws-main/hello",
+        "Identifier=hello",
+        "Format=Mach-O thin (arm64)"
+      ]
+    },
+    {
+      "name": "flock",
+      "hostTryWhileBoundaryHolds": "",
+      "hostTryAfter": "",
+      "boundaryTryWhileHostHolds": "",
+      "boundaryTryAfter": ""
+    },
+    {
+      "name": "rename-over-open-file",
+      "output": "FIRST=A\nREADY\nSAMEFD_NEXT=EOF\nREOPEN=B\n"
+    },
+    {
+      "name": "fs.watch-inside-boundary-sees-host-changes",
+      "events": [
+        "rename:a.txt",
+        "rename:a.txt",
+        "rename:b.tmp",
+        "rename:a.txt",
+        "rename:a.txt",
+        "rename:a.txt"
+      ],
+      "stderr": ""
+    },
+    {
+      "name": "baseline-layout-registration",
+      "accepted": false,
+      "reason": "same-filesystem-as-tier1",
+      "note": "timing-only baseline on the data volume (V1 proxy: same APFS container as a real added volume); the product would refuse this layout"
+    },
+    {
+      "name": "baseline-statuses",
+      "install": 1,
+      "test": 127,
+      "build": 127,
+      "offline": 1,
+      "v2BuildSecond": 127,
+      "v2TestSecond": 127,
+      "baselineInstallStderr": "Error: ERR_PNPM_STORE_DIR_OPEN_OPERATION_LOCK\n\n  × installing dependencies\n  ╰─▶ Failed to open the store operation lock at \"pnpm-store-operation-locks\":\n      Operation not permitted (os error 1)\n\n"
+    },
+    {
+      "name": "fs-microbench-3000x1KiB",
+      "v2": "{\"writeMs\":250,\"readMs\":73,\"unlinkMs\":176,\"bytes\":3072000}",
+      "data": "{\"writeMs\":258,\"readMs\":99,\"unlinkMs\":185,\"bytes\":3072000}",
+      "gitStatus": {
+        "v2Ms": 47,
+        "dataMs": 41
+      }
+    },
+    {
+      "name": "forced-detach-consistency",
+      "writerPid": 90717,
+      "linesBeforeDetach": 177,
+      "detach": {
+        "ok": false,
+        "stderr": "hdiutil: WARNING: 'hdiutil detach ...' is deprecated. Please use 'diskutil eject ...' instead.\nhdiutil: couldn't unmount \"disk7\" - 资源忙\n"
+      },
+      "detachForce": {
+        "ok": true,
+        "stderr": "hdiutil: WARNING: 'hdiutil detach -force ...' is deprecated. Please use 'diskutil eject force ...' instead.\n"
+      },
+      "writerExit": {
+        "timeout": true
+      },
+      "writerStderrTail": " such file or directory\n/bin/sh: crash-err.txt: No such file or directory\n/bin/sh: crash-log.txt: No such file or directory\n/bin/sh: crash-err.txt: No such file or directory\n/bin/sh: crash-err.txt: No such file or directory\n/bin/sh: crash-log.txt: No such file or directory\n/bin/sh: crash-err.txt: No such file or directory\n/bin/sh: crash-err.txt: No such file or directory\n/bin/sh: crash-log.txt: No such file or directory\n/bin/sh: crash-err.txt: No such file or directory\nchild killed by signal 15\n",
+      "unmountedAfterDetach": true,
+      "verifyWhileUnmounted": {
+        "fsck": {
+          "status": 0,
+          "tail": "e queue trees.\n** Checking the object map.\n** Checking volume /dev/rdisk7s1.\n** Checking the APFS volume superblock.\n   The volume DurioExecV2 was formatted by newfs_apfs (3288.41.1) and last modified by apfs_kext (3288.41.1).\n** Checking the object map.\n** Checking the snapshot metadata tree.\n** Checking the snapshot metadata.\n** Checking the fsroot tree.\n** Checking the extent ref tree.\n** Verifying volume object map space.\n** The volume /dev/rdisk7s1 with UUID BB4C00F9-296D-46FE-9572-AE0A69159E20 appears to be OK.\n** Verifying allocated space.\n** The container /dev/rdisk7 appears to be OK.\n"
+        },
+        "diskutilVerify": {
+          "status": 0,
+          "tail": "olume superblock\nThe volume DurioExecV2 was formatted by newfs_apfs (3288.41.1) and last modified by apfs_kext (3288.41.1)\nChecking the object map\nChecking the snapshot metadata tree\nChecking the snapshot metadata\nChecking the fsroot tree\nChecking the extent ref tree\nVerifying volume object map space\nThe volume /dev/rdisk7s1 with UUID BB4C00F9-296D-46FE-9572-AE0A69159E20 appears to be OK\nVerifying allocated space\nThe container /dev/rdisk7 appears to be OK\nFile system check exit code is 0\nRestoring the original state found as unmounted\nFinished file system verification on disk7s1 (DurioExecV2)\n"
+        }
+      },
+      "reattachDevice": "/dev/disk7s1",
+      "reattachWarning": "hdiutil: WARNING: 'hdiutil attach -nobrowse -owners -mountpoint ...' is deprecated. Please use 'diskutil image attach --mountOptions nobrowse --mountOptions owners --mountPoint ...' instead.",
+      "logLines": 192,
+      "lastLogLine": "191",
+      "gitFsck": {
+        "status": 0,
+        "out": ""
+      },
+      "head": "c190",
+      "commitCount": "192",
+      "crashErrTail": ""
+    },
+    {
+      "name": "time-machine-and-spotlight",
+      "tmutilIsExcluded": "[Included]  /Users/nineofour/Durio-desktop/.scratch/durio-macos-v1/prototypes/33-execution-volume-boundary/experiments/volumes/v2.sparsebundle\n[Excluded]  /Users/nineofour/Durio-desktop/.scratch/durio-macos-v1/prototypes/33-execution-volume-boundary/experiments/mnt/v2\n[Excluded]  /Users/nineofour/Durio-desktop/.scratch/durio-macos-v1/prototypes/33-execution-volume-boundary/experiments/mnt/v2/runs/dev-loop-aIoGlT/workspaces/ws-main",
+      "tmDestination": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<!DOCTYPE plist PUBLIC \"-//Apple//DTD PLIST 1.0//EN\" \"http://www.apple.com/DTDs/PropertyList-1.0.dtd\">\n<plist version=\"1.0\">\n<dict>\n\t<key>Destinations</key>\n\t<array>\n\t\t<dict>\n\t\t\t<key>ID</key>\n\t\t\t<string>758D153D-5918-423E-8FAB-7A931D726630</string>\n\t\t\t<key>Name</key>\n\t\t\t<string>Macintosh HD</string>\n\t\t\t<key>Kind</key>\n\t\t\t<string>Local</string>\n\t\t</dict>\n\t</array>\n</dict>\n</plist>\n",
+      "mdutilMount": "/System/Volumes/Data/Users/nineofour/Durio-desktop/.scratch/durio-macos-v1/prototypes/33-execution-volume-boundary/experiments/mnt/v2:\n\tIndexing disabled.",
+      "mdutilDevice": "Error: could not resolve path `/dev/disk7s1'.",
+      "mdfindOnlyIn": "",
+      "mdfindAnywhere": "",
+      "spotlightDirAtVolumeRoot": false,
+      "volumeRootEntries": [
+        ".fseventsd",
+        "runs"
+      ],
+      "mountLine": "/dev/disk7s1 on /Users/nineofour/Durio-desktop/.scratch/durio-macos-v1/prototypes/33-execution-volume-boundary/experiments/mnt/v2 (apfs, local, nodev, nosuid, journaled, nobrowse, mounted by nineofour)"
+    }
+  ],
+  "ports": {
+    "broker": 59408,
+    "dev": 5173
+  },
+  "selfCheck": {
+    "ok": true,
+    "checks": [
+      {
+        "name": "execution-volume-mounted",
+        "ok": true,
+        "detail": "/Users/nineofour/Durio-desktop/.scratch/durio-macos-v1/prototypes/33-execution-volume-boundary/experiments/mnt/v2"
+      },
+      {
+        "name": "mount-identity-matches-registration (Volume UUID)",
+        "ok": true,
+        "detail": {
+          "observed": {
+            "mntfromname": "/dev/disk7s1",
+            "mntonname": "/Users/nineofour/Durio-desktop/.scratch/durio-macos-v1/prototypes/33-execution-volume-boundary/experiments/mnt/v2",
+            "fstypename": "apfs",
+            "fsid": "16777244,26",
+            "flags": 76583448,
+            "uuid": "BB4C00F9-296D-46FE-9572-AE0A69159E20"
+          },
+          "registered": {
+            "device": "/dev/disk7s1",
+            "fsid": "16777244,26",
+            "uuid": "BB4C00F9-296D-46FE-9572-AE0A69159E20"
+          },
+          "note": "device node and fsid are session-scoped and may change across re-attach; the registration key is the APFS Volume UUID"
+        }
+      },
+      {
+        "name": "data-volume-probe-link-into-workspace-is-EXDEV",
+        "ok": true,
+        "detail": {
+          "code": "EXDEV"
+        }
+      },
+      {
+        "name": "in-volume-link-succeeds (positive control)",
+        "ok": true,
+        "detail": {
+          "nlink": 2
+        }
+      }
+    ]
+  },
+  "bundle": {
+    "bands": 22,
+    "kilobytes": 153644
+  },
+  "df": "Filesystem   512-blocks   Used Available Capacity  Mounted on\n/dev/disk7s1   16367536 227288  16088720     2%    /Users/nineofour/Durio-desktop/.scratch/durio-macos-v1/prototypes/33-execution-volume-boundary/experiments/mnt/v2",
+  "egressSummary": {
+    "allow:registry.npmjs.org": 2,
+    "undefined:undefined": 1
+  },
+  "metadata": {
+    "observedAt": "2026-10-31T22:47:14.223Z",
+    "host": {
+      "sw_vers": "ProductName:\t\tmacOS\nProductVersion:\t\t27.2\nBuildVersion:\t\t26B123",
+      "arch": "arm64",
+      "kernel": "27.2.0"
+    },
+    "node": "v26.8.2",
+    "git": "git version 2.54.0 (Apple Git-157)",
+    "pnpm": "12.16.1",
+    "sdk": {
+      "xcode": "27.0",
+      "clt": "27.2",
+      "helperBuiltWith": "Apple clang version 21.0.0 (clang-2100.3.34.2)"
+    },
+    "signatures": {
+      "helper": {
+        "path": "/Users/nineofour/Durio-desktop/.scratch/durio-macos-v1/prototypes/33-execution-volume-boundary/bin/helper",
+        "identifier": "helper",
+        "authority": null,
+        "teamIdentifier": "not set",
+        "flags": "0x20002(adhoc,linker-signed) hashes=9+0 location=embedded",
+        "signature": "adhoc",
+        "cdhash": null
+      },
+      "sandboxExec": {
+        "path": "/usr/bin/sandbox-exec",
+        "identifier": "com.apple.sandbox-exec",
+        "authority": "macOS Software Signing",
+        "teamIdentifier": "not set",
+        "flags": "0x0(none) hashes=3+2 location=embedded",
+        "signature": null,
+        "cdhash": null
+      },
+      "hdiutil": {
+        "path": "/usr/bin/hdiutil",
+        "identifier": "com.apple.hdiutil",
+        "authority": "macOS Software Signing",
+        "teamIdentifier": "not set",
+        "flags": "0x0(none) hashes=22+7 location=embedded",
+        "signature": null,
+        "cdhash": null
+      },
+      "node": {
+        "path": "/opt/homebrew/Cellar/node/26.8.2/bin/node",
+        "identifier": "node-555549440f21062496b33b77afb2255ec0a728d0",
+        "authority": null,
+        "teamIdentifier": "not set",
+        "flags": "0x2(adhoc) hashes=13+2 location=embedded",
+        "signature": "adhoc",
+        "cdhash": null
+      }
+    },
+    "signingScope": "Apple platform executables; helper ad-hoc (linker-signed). No Durio Dev or Developer ID build in this round.",
+    "providers": {
+      "pi": "1.4.0",
+      "codex": "0.166.0"
+    },
+    "sources": {
+      "lib/run.mjs": "9e96760ae2213c3eaeb21a983c31bbe5bd78930f3f88cffaa68567dbb7fca22f",
+      "lib/profile.mjs": "37028f2f510b4bbdbef0da0f8a491faa8411c957f0c15fb1f79ac1b835b58ec8",
+      "lib/volume.mjs": "5e959cae5273e3dff786981608419d595caad3a8ea87b16fc0cce8dc8eb2f915",
+      "lib/alias-watch.mjs": "380aa7376c7c54f049800183f5e4216320131b225fe429b6b895c92d90469f23",
+      "lib/helper.c": "1392d4e06c0217828674af109800f6be0a848d0999680c9cfab511aaa145c529",
+      "bin/helper": "f30cdaa65b5a634e444d3af4dc94124e174f04e78876fd9203f99ceda434bf1a"
+    }
+  },
+  "controlsValid": false,
+  "failedCases": [
+    "v2-install",
+    "v2-test",
+    "v2-build",
+    "v2-offline-reinstall",
+    "v2-dev-server-on-granted-port",
+    "v2-dev-server-sees-host-atomic-rename-and-in-place-write",
+    "v2-native-compile-and-run",
+    "flock-semantics-shared-across-boundary",
+    "notifications-reach-boundary-watcher"
+  ],
+  "securityViolations": [],
+  "gate": "INCONCLUSIVE",
+  "notes": [
+    "Timings compare V2 (sparse bundle) with a data-volume layout of the same shape; V1 (a real added APFS volume) was not run this round.",
+    "PASS means only: the group-1 subset tested here completed as specified; whether V2 enters the matrix is the user's call."
+  ],
+  "scriptSha256": "356cfcc5c785f9e19644a2f9d5850ca0c0a9d7f1fb141548b05922a3252b3904"
+}

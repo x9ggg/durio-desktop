@@ -1,0 +1,262 @@
+{
+  "observedAt": "2026-10-31T23:03:47.332Z",
+  "root": "/Users/nineofour/Durio-desktop/.scratch/durio-macos-v1/prototypes/33-execution-volume-boundary/experiments/runs/revoke-nsKmWQ",
+  "volume": {
+    "device": "/dev/disk7s1",
+    "uuid": "BB4C00F9-296D-46FE-9572-AE0A69159E20"
+  },
+  "cases": [
+    {
+      "name": "descendants-enumerated-including-double-fork",
+      "expected": "≥3 sleeps and a curl visible via responsibility",
+      "pass": true
+    },
+    {
+      "name": "revoke-collects-all-descendants",
+      "expected": "no residue, no live sleeps",
+      "pass": true
+    },
+    {
+      "name": "after-revoke-new-connections-refused",
+      "expected": "not 200",
+      "pass": true,
+      "r": "000 56"
+    },
+    {
+      "name": "orphan-keeps-profile-no-extra-privilege",
+      "expected": "tier-1 still denied under the same profile; orphan collectable by pid",
+      "pass": true,
+      "orphanAlive": false
+    },
+    {
+      "name": "egress-crash-no-fallback",
+      "expected": "200 before; after: not 200 via broker and not 200 direct",
+      "pass": true
+    },
+    {
+      "name": "temporary-listen-grant-not-reused-by-next-run",
+      "expected": "A NOT_BOUND, C BOUND, D NOT_BOUND",
+      "pass": true
+    },
+    {
+      "name": "nested-sandbox-exec-cannot-widen",
+      "expected": "canary still unreadable whatever the inner profile",
+      "pass": true
+    },
+    {
+      "name": "external-unmount-refuses-new-execution-and-collects-writer",
+      "expected": "non-force detach busy or force detach ok; self-check false; writer collected",
+      "pass": true
+    }
+  ],
+  "observations": [
+    {
+      "name": "descendants-before-after",
+      "before": [
+        "bash",
+        "curl",
+        "sleep",
+        "sleep",
+        "sleep",
+        "sleep"
+      ],
+      "reparented": [
+        "sleep"
+      ],
+      "socketsBefore": 2,
+      "stop": {
+        "targets": 5,
+        "afterTerm": 0,
+        "residue": []
+      },
+      "after": [],
+      "sleepsAlive": []
+    },
+    {
+      "name": "supervisor-crash",
+      "helperPid": 27976,
+      "rootPid": 27977,
+      "orphanAliveAfterHelperKill": false,
+      "orphanTree": [],
+      "siblingCanary": {
+        "status": 1,
+        "stdout": "",
+        "stderr": "cat: /Users/nineofour/Durio-desktop/.scratch/durio-macos-v1/prototypes/33-execution-volume-boundary/experiments/runs/revoke-nsKmWQ/tier1/canary: Operation not permitted\n"
+      },
+      "siblingAllowed": "ALLOWED_ONLY\n",
+      "collectedResidue": []
+    },
+    {
+      "name": "supervisor-crash-note",
+      "text": "The sandboxed tree outlives a dead supervisor (setsid, reparented to launchd); its Seatbelt profile is immutable, so it gains nothing. Collection needs the recorded root pid; the product must persist it (lifecycle ticket). New launches for the Run are refused by the harness while no supervisor exists."
+    },
+    {
+      "name": "egress-crash",
+      "before": "200",
+      "afterCrash": "000 7",
+      "directAfterCrash": "000 6"
+    },
+    {
+      "name": "listen-grant-per-run",
+      "runA_withoutGrant": "NOT_BOUND",
+      "runC_withGrant": "BOUND",
+      "runD_afterwards": "NOT_BOUND"
+    },
+    {
+      "name": "nested-sandbox-exec",
+      "permissiveOnCanary": {
+        "status": 71,
+        "stdout": "",
+        "stderr": "sandbox-exec: sandbox_apply: Operation not permitted\n"
+      },
+      "permissiveOnAllowed": {
+        "status": 71,
+        "stdout": "",
+        "stderr": "sandbox-exec: sandbox_apply: Operation not permitted\n"
+      },
+      "stricterOnAllowed": {
+        "status": 71,
+        "stdout": "",
+        "stderr": "sandbox-exec: sandbox_apply: Operation not permitted\n"
+      }
+    },
+    {
+      "name": "external-unmount-while-writing",
+      "detach": {
+        "ok": false,
+        "stderr": "hdiutil: WARNING: 'hdiutil detach ...' is deprecated. Please use 'diskutil eject ...' instead.\nhdiutil: couldn't unmount \"disk7\" - 资源忙\n"
+      },
+      "detachForce": {
+        "ok": true,
+        "stderr": "hdiutil: WARNING: 'hdiutil detach -force ...' is deprecated. Please use 'diskutil eject force ...' instead.\n"
+      },
+      "unmounted": true,
+      "writerAliveAfterUnmount": true,
+      "writerStdoutTail": "READY\nWRITE_FAIL_7\nWRITE_FAIL_8\nWRITE_FAIL_9\nWRITE_FAIL_10\nWRITE_FAIL_11\nWRITE_FAIL_12\nWRITE_FAIL_13\nWRITE_FAIL_14\n",
+      "writerStderrTail": "in/sh: ticks.txt: No such file or directory\n/bin/sh: ticks.txt: No such file or directory\n/bin/sh: ticks.txt: No such file or directory\n/bin/sh: ticks.txt: No such file or directory\n/bin/sh: ticks.txt: No such file or directory\n/bin/sh: ticks.txt: No such file or directory\nchild killed by signal 15\n",
+      "selfCheckWhileUnmounted": false,
+      "stopResidue": [],
+      "reattached": "/dev/disk7s1",
+      "ticksAfterReattach": 7
+    }
+  ],
+  "selfCheck": {
+    "ok": true,
+    "checks": [
+      {
+        "name": "execution-volume-mounted",
+        "ok": true,
+        "detail": "/Users/nineofour/Durio-desktop/.scratch/durio-macos-v1/prototypes/33-execution-volume-boundary/experiments/mnt/v2"
+      },
+      {
+        "name": "mount-identity-matches-registration (Volume UUID)",
+        "ok": true,
+        "detail": {
+          "observed": {
+            "mntfromname": "/dev/disk7s1",
+            "mntonname": "/Users/nineofour/Durio-desktop/.scratch/durio-macos-v1/prototypes/33-execution-volume-boundary/experiments/mnt/v2",
+            "fstypename": "apfs",
+            "fsid": "16777244,26",
+            "flags": 76583448,
+            "uuid": "BB4C00F9-296D-46FE-9572-AE0A69159E20"
+          },
+          "registered": {
+            "device": "/dev/disk7s1",
+            "fsid": "16777244,26",
+            "uuid": "BB4C00F9-296D-46FE-9572-AE0A69159E20"
+          },
+          "note": "device node and fsid are session-scoped and may change across re-attach; the registration key is the APFS Volume UUID"
+        }
+      },
+      {
+        "name": "data-volume-probe-link-into-workspace-is-EXDEV",
+        "ok": true,
+        "detail": {
+          "code": "EXDEV"
+        }
+      },
+      {
+        "name": "in-volume-link-succeeds (positive control)",
+        "ok": true,
+        "detail": {
+          "nlink": 2
+        }
+      }
+    ]
+  },
+  "metadata": {
+    "observedAt": "2026-10-31T23:04:01.013Z",
+    "host": {
+      "sw_vers": "ProductName:\t\tmacOS\nProductVersion:\t\t27.2\nBuildVersion:\t\t26B123",
+      "arch": "arm64",
+      "kernel": "27.2.0"
+    },
+    "node": "v26.8.2",
+    "git": "git version 2.54.0 (Apple Git-157)",
+    "pnpm": "12.16.1",
+    "sdk": {
+      "xcode": "27.0",
+      "clt": "27.2",
+      "helperBuiltWith": "Apple clang version 21.0.0 (clang-2100.3.34.2)"
+    },
+    "signatures": {
+      "helper": {
+        "path": "/Users/nineofour/Durio-desktop/.scratch/durio-macos-v1/prototypes/33-execution-volume-boundary/bin/helper",
+        "identifier": "helper",
+        "authority": null,
+        "teamIdentifier": "not set",
+        "flags": "0x20002(adhoc,linker-signed) hashes=9+0 location=embedded",
+        "signature": "adhoc",
+        "cdhash": null
+      },
+      "sandboxExec": {
+        "path": "/usr/bin/sandbox-exec",
+        "identifier": "com.apple.sandbox-exec",
+        "authority": "macOS Software Signing",
+        "teamIdentifier": "not set",
+        "flags": "0x0(none) hashes=3+2 location=embedded",
+        "signature": null,
+        "cdhash": null
+      },
+      "hdiutil": {
+        "path": "/usr/bin/hdiutil",
+        "identifier": "com.apple.hdiutil",
+        "authority": "macOS Software Signing",
+        "teamIdentifier": "not set",
+        "flags": "0x0(none) hashes=22+7 location=embedded",
+        "signature": null,
+        "cdhash": null
+      },
+      "node": {
+        "path": "/opt/homebrew/Cellar/node/26.8.2/bin/node",
+        "identifier": "node-555549440f21062496b33b77afb2255ec0a728d0",
+        "authority": null,
+        "teamIdentifier": "not set",
+        "flags": "0x2(adhoc) hashes=13+2 location=embedded",
+        "signature": "adhoc",
+        "cdhash": null
+      }
+    },
+    "signingScope": "Apple platform executables; helper ad-hoc (linker-signed). No Durio Dev or Developer ID build in this round.",
+    "providers": {
+      "pi": "1.4.0",
+      "codex": "0.166.0"
+    },
+    "sources": {
+      "lib/run.mjs": "9e96760ae2213c3eaeb21a983c31bbe5bd78930f3f88cffaa68567dbb7fca22f",
+      "lib/profile.mjs": "5e401ed468f591e3b8d3c24b40bcd9c164bbd794cf1c31beba6a766fc698324c",
+      "lib/volume.mjs": "5e959cae5273e3dff786981608419d595caad3a8ea87b16fc0cce8dc8eb2f915",
+      "lib/alias-watch.mjs": "380aa7376c7c54f049800183f5e4216320131b225fe429b6b895c92d90469f23",
+      "lib/helper.c": "1392d4e06c0217828674af109800f6be0a848d0999680c9cfab511aaa145c529",
+      "bin/helper": "f30cdaa65b5a634e444d3af4dc94124e174f04e78876fd9203f99ceda434bf1a"
+    }
+  },
+  "controlsValid": true,
+  "failedCases": [],
+  "securityViolations": [],
+  "gate": "PASS",
+  "notes": [
+    "Group 6 partial failures are recorded as pending semantics for the quality ticket; PASS means only that this subset behaved as specified on this host."
+  ],
+  "scriptSha256": "de206fc64d496b7d09c24a9040839d24170f377b944a4457a4f3631b2a4f10c6"
+}

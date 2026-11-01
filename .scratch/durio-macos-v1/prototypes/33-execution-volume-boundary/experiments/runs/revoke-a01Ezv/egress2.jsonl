@@ -1,0 +1,2 @@
+{"ts":"2026-10-31T22:47:21.392Z","run":"revoke-a01Ezv-b2","kind":"connect","host":"example.com","port":443,"verdict":"allow","reason":"public","resolved":["104.20.23.154","172.66.147.243","2606:4700:10::6814:179a","2606:4700:10::ac42:93f3"]}
+{"ts":"2026-10-31T22:47:22.444Z","run":"revoke-a01Ezv-b2","kind":"revoke","open":2}

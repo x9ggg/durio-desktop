@@ -1,0 +1,30 @@
+[
+  {
+    "name": "copy,noXDG",
+    "status": 1,
+    "ms": 7684,
+    "tail": "Error: ERR_PNPM_STORE_DIR_OPEN_OPERATION_LOCK\n\n  × installing dependencies\n  ╰─▶ Failed to open the store operation lock at \"pnpm-store-operation-locks\":\n      Operation not permitted (os error 1)\n\n",
+    "nodeModules": false
+  },
+  {
+    "name": "clone-or-copy(default),noXDG",
+    "status": 1,
+    "ms": 739,
+    "tail": "Error: ERR_PNPM_STORE_DIR_OPEN_OPERATION_LOCK\n\n  × installing dependencies\n  ╰─▶ Failed to open the store operation lock at \"pnpm-store-operation-locks\":\n      Operation not permitted (os error 1)\n\n",
+    "nodeModules": false
+  },
+  {
+    "name": "copy,XDG",
+    "status": 1,
+    "ms": 740,
+    "tail": "Error: ERR_PNPM_STORE_DIR_OPEN_OPERATION_LOCK\n\n  × installing dependencies\n  ╰─▶ Failed to open the store operation lock at \"pnpm-store-operation-locks\":\n      Operation not permitted (os error 1)\n\n",
+    "nodeModules": false
+  },
+  {
+    "name": "clone-or-copy(default),XDG",
+    "status": 1,
+    "ms": 734,
+    "tail": "Error: ERR_PNPM_STORE_DIR_OPEN_OPERATION_LOCK\n\n  × installing dependencies\n  ╰─▶ Failed to open the store operation lock at \"pnpm-store-operation-locks\":\n      Operation not permitted (os error 1)\n\n",
+    "nodeModules": false
+  }
+]

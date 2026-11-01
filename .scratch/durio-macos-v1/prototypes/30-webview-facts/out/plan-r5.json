@@ -1,0 +1,6 @@
+{
+  "run": "r5-blob-importScripts",
+  "monaco": {
+    "strategy": "blob-importScripts"
+  }
+}

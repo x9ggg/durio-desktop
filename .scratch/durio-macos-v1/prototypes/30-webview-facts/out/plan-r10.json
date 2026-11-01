@@ -1,0 +1,13 @@
+{
+  "run": "r10-scope-noplugin",
+  "scopeProbe": [
+    "/Users/nineofour/durio-scope-test-30"
+  ],
+  "allowDirs": [
+    {
+      "path": "/Users/nineofour/durio-scope-test-30",
+      "recursive": true
+    }
+  ],
+  "persistedScope": false
+}

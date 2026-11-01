@@ -1,0 +1,72 @@
+
+<--- Last few GCs --->
+
+[83261:0x752280c000]    11449 ms: Mark-Compact 1526.1 (1541.4) -> 1522.2 (1537.5) MB, pooled: 6.5 MB, 221.32 / 0.00 ms (average mu = 0.250, current mu = 0.194) allocation failure; scavenge might not succeed
+[83261:0x752280c000]    11733 ms: Incremental Mark-Compact (reduce) 1530.4 (1541.5) -> 1527.3 (1535.8) MB, pooled: 0.0 MB, 203.96 / 0.00 ms (+ 1.8 ms in 126 steps since start of marking, biggest step 1.2 ms, walltime since start of marking 240 ms) (averag
+FATAL ERROR: Ineffective mark-compacts near heap limit Allocation failed - JavaScript heap out of memory
+----- Native stack trace -----
+
+ 1: 0x1059adaa4 node::(anonymous namespace)::DefaultAbortHandler(char const*, char const*) [/opt/homebrew/Cellar/node/26.8.2/lib/libnode.147.dylib]
+ 2: 0x1059add34 node::OOMErrorHandler(char const*, v8::OOMDetails const&) [/opt/homebrew/Cellar/node/26.8.2/lib/libnode.147.dylib]
+ 3: 0x104a6f5dc v8::internal::V8::FatalProcessOutOfMemory(v8::internal::Isolate*, char const*, v8::OOMDetails const&) [/opt/homebrew/Cellar/node/26.8.2/lib/libnode.147.dylib]
+ 4: 0x104c23724 v8::internal::Heap::NotifyContextDisposed(bool) [/opt/homebrew/Cellar/node/26.8.2/lib/libnode.147.dylib]
+ 5: 0x104c22e0c v8::internal::Heap::GlobalConsumedBytes() const [/opt/homebrew/Cellar/node/26.8.2/lib/libnode.147.dylib]
+ 6: 0x104c211a0 v8::internal::Heap::CollectGarbage(v8::internal::AllocationSpace, v8::internal::GarbageCollectionReason, v8::GCCallbackFlags, v8::internal::PerformHeapLimitCheck, v8::internal::PerformIneffectiveMarkCompactCheck) [/opt/homebrew/Cellar/node/26.8.2/lib/libnode.147.dylib]
+ 7: 0x104c1af48 v8::internal::HeapAllocator::CollectGarbageAndRetryAllocation(v8::base::FunctionRef<bool ()>, v8::internal::AllocationType) [/opt/homebrew/Cellar/node/26.8.2/lib/libnode.147.dylib]
+ 8: 0x104c1adb4 v8::internal::HeapAllocator::RetryCustomAllocate(v8::base::FunctionRef<bool ()>, v8::internal::AllocationType) [/opt/homebrew/Cellar/node/26.8.2/lib/libnode.147.dylib]
+ 9: 0x104c1aabc v8::internal::HeapAllocator::RetryCustomAllocateOrFail(v8::base::FunctionRef<bool ()>, v8::internal::AllocationType) [/opt/homebrew/Cellar/node/26.8.2/lib/libnode.147.dylib]
+10: 0x104c0b35c v8::internal::Factory::NewFillerObject(int, v8::internal::AllocationAlignment, v8::internal::AllocationType, v8::internal::AllocationOrigin) [/opt/homebrew/Cellar/node/26.8.2/lib/libnode.147.dylib]
+11: 0x104ed9620 v8::internal::Runtime_AllocateInYoungGeneration(int, unsigned long*, v8::internal::Isolate*) [/opt/homebrew/Cellar/node/26.8.2/lib/libnode.147.dylib]
+12: 0x105324cac Builtins_CEntry_Return1_ArgvOnStack_NoBuiltinExit [/opt/homebrew/Cellar/node/26.8.2/lib/libnode.147.dylib]
+13: 0x116207014 
+14: 0x1161389a8 
+15: 0x116605fe0 
+16: 0x1166aaaf0 
+17: 0x1167aa6e8 
+18: 0x115eade5c 
+19: 0x116606524 
+20: 0x1166aaaf0 
+21: 0x115f0048c 
+22: 0x1160d623c 
+23: 0x1160de408 
+24: 0x116200f70 
+25: 0x115e3520c 
+26: 0x115f7c3bc 
+27: 0x11679ca38 
+28: 0x1161edf54 
+29: 0x11668488c 
+30: 0x1169e52bc 
+31: 0x1166849c8 
+32: 0x1161d8f88 
+33: 0x11627acec 
+34: 0x1166849c8 
+35: 0x11600679c 
+36: 0x1166849c8 
+37: 0x1162efef4 
+38: 0x1166849c8 
+39: 0x1162f2224 
+40: 0x1166849c8 
+41: 0x1162f1920 
+42: 0x1166849c8 
+43: 0x1161d8f88 
+44: 0x11622aefc 
+45: 0x1166849c8 
+46: 0x11660cd64 
+47: 0x1164284d4 
+48: 0x105281424 Builtins_InterpreterEntryTrampoline [/opt/homebrew/Cellar/node/26.8.2/lib/libnode.147.dylib]
+49: 0x105281424 Builtins_InterpreterEntryTrampoline [/opt/homebrew/Cellar/node/26.8.2/lib/libnode.147.dylib]
+50: 0x1052bf764 Builtins_AsyncFunctionAwaitResolveClosure [/opt/homebrew/Cellar/node/26.8.2/lib/libnode.147.dylib]
+51: 0x10539d458 Builtins_PromiseFulfillReactionJob [/opt/homebrew/Cellar/node/26.8.2/lib/libnode.147.dylib]
+52: 0x1052ae904 Builtins_RunMicrotasks [/opt/homebrew/Cellar/node/26.8.2/lib/libnode.147.dylib]
+53: 0x10527e678 Builtins_JSRunMicrotasksEntry [/opt/homebrew/Cellar/node/26.8.2/lib/libnode.147.dylib]
+54: 0x104b98f14 v8::internal::(anonymous namespace)::Invoke(v8::internal::Isolate*, v8::internal::(anonymous namespace)::InvokeParams const&) [/opt/homebrew/Cellar/node/26.8.2/lib/libnode.147.dylib]
+55: 0x104b99714 v8::internal::(anonymous namespace)::InvokeWithTryCatch(v8::internal::Isolate*, v8::internal::(anonymous namespace)::InvokeParams const&) [/opt/homebrew/Cellar/node/26.8.2/lib/libnode.147.dylib]
+56: 0x104bc1658 v8::internal::MicrotaskQueue::PerformCheckpointInternal(v8::Isolate*) [/opt/homebrew/Cellar/node/26.8.2/lib/libnode.147.dylib]
+57: 0x1047877bc node::InternalCallbackScope::Close() [/opt/homebrew/Cellar/node/26.8.2/lib/libnode.147.dylib]
+58: 0x104787634 node::InternalCallbackScope::~InternalCallbackScope() [/opt/homebrew/Cellar/node/26.8.2/lib/libnode.147.dylib]
+59: 0x1048210cc node::StartExecution(node::Environment*, std::__1::function<v8::MaybeLocal<v8::Value> (node::StartExecutionCallbackInfoWithModule const&)>) [/opt/homebrew/Cellar/node/26.8.2/lib/libnode.147.dylib]
+60: 0x10478bfac node::LoadEnvironment(node::Environment*, std::__1::function<v8::MaybeLocal<v8::Value> (node::StartExecutionCallbackInfoWithModule const&)>, std::__1::function<void (node::Environment*, v8::Local<v8::Value>, v8::Local<v8::Value>)>) [/opt/homebrew/Cellar/node/26.8.2/lib/libnode.147.dylib]
+61: 0x1048b4f14 node::NodeMainInstance::Run(node::ExitCode*, node::Environment*) [/opt/homebrew/Cellar/node/26.8.2/lib/libnode.147.dylib]
+62: 0x1048b4c98 node::NodeMainInstance::Run() [/opt/homebrew/Cellar/node/26.8.2/lib/libnode.147.dylib]
+63: 0x104823fa8 node::Start(int, char**) [/opt/homebrew/Cellar/node/26.8.2/lib/libnode.147.dylib]
+64: 0x18fb30d7c start [/usr/lib/dyld]

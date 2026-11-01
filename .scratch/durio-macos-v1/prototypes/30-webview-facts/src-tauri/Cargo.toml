@@ -1,0 +1,17 @@
+[package]
+name = "durio-webview-facts"
+version = "0.1.0"
+edition = "2021"
+description = "Throwaway Tauri 2 sample recording WKWebView platform facts for durio ticket 30"
+publish = false
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+tauri-plugin-fs = { version = "2", features = ["watch"] }
+tauri-plugin-dialog = "2"
+tauri-plugin-persisted-scope = "2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"

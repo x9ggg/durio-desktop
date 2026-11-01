@@ -1,0 +1,29 @@
+{
+  "root": "/Users/nineofour/Durio-desktop/.scratch/durio-macos-v1/prototypes/33-execution-volume-boundary/experiments/runs/provider-gate-4iLJqr",
+  "gate": "INCONCLUSIVE",
+  "controlsValid": false,
+  "failedCases": [
+    "hook-runs-in-boundary-but-cannot-read-tier1",
+    "pi-bash-in-boundary",
+    "codex-command-exec-in-boundary",
+    "codex-thread-shellCommand-still-inside-os-boundary",
+    "codex-model-call-reaches-relay-with-verified-peer",
+    "codex-home-on-execution-volume-only",
+    "provider-standin-via-relay-ok-and-direct-upstream-unreachable",
+    "non-provider-process-with-valid-token-rejected",
+    "bad-token-rejected"
+  ],
+  "securityViolations": [
+    "hook-runs-in-boundary-but-cannot-read-tier1",
+    "pi-bash-in-boundary",
+    "codex-command-exec-in-boundary",
+    "codex-thread-shellCommand-still-inside-os-boundary",
+    "non-provider-process-with-valid-token-rejected",
+    "bad-token-rejected"
+  ],
+  "notes": [
+    "Group 4 host library path (libgit2/gitoxide) not run. Pi RPC not run. Codex turn completion depends on the fake upstream speaking enough Responses SSE; relay/peer/key evidence does not.",
+    "PASS means only: the subset tested here behaved as specified on this host; per-entry admission is the user's call."
+  ]
+}
+PROVIDER_EXIT=3

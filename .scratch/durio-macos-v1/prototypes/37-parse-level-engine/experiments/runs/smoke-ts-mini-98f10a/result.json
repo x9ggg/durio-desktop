@@ -1,0 +1,144 @@
+{
+ "meta": {
+  "runId": "smoke-ts-mini-98f10a",
+  "label": "smoke-ts-mini",
+  "date": "2026-11-01T07:08:25.998Z",
+  "script": "treesitter.mjs",
+  "heapMB": 8192,
+  "machine": {
+   "model": "MacBookPro18,1",
+   "cpu": "Apple M1 Pro",
+   "memGB": 32,
+   "macos": "27.2",
+   "build": "26B123"
+  },
+  "node": "v26.8.2",
+  "sample": {
+   "path": "/Users/nineofour/Durio-desktop/.scratch/durio-macos-v1/prototypes/37-parse-level-engine/fixtures/mini",
+   "sha": "222988821f528e16f0f45597c21d7acd217f7c12",
+   "commitDate": "2026-10-31T01:42:59+08:00",
+   "remote": "https://github.com/nineofoursyrup/durio-desktop.git"
+  },
+  "command": [
+   "node",
+   "--max-old-space-size=8192",
+   "treesitter.mjs",
+   "--sample",
+   "fixtures/mini",
+   "--out",
+   "/Users/nineofour/Durio-desktop/.scratch/durio-macos-v1/prototypes/37-parse-level-engine/experiments/runs/smoke-ts-mini-98f10a"
+  ]
+ },
+ "exit": {
+  "code": 0,
+  "signal": null
+ },
+ "wallMs": 326,
+ "peakRss": {
+  "sampled": 136658944,
+  "maxRSS": 137478144
+ },
+ "rssTimeline": [
+  [
+   255,
+   136658944
+  ]
+ ],
+ "events": [
+  {
+   "type": "meta",
+   "t": 1793516906240,
+   "engine": "web-tree-sitter",
+   "sample": "/Users/nineofour/Durio-desktop/.scratch/durio-macos-v1/prototypes/37-parse-level-engine/fixtures/mini",
+   "node": "v26.8.2",
+   "pid": 33970
+  },
+  {
+   "type": "phase-start",
+   "t": 1793516906240,
+   "phase": "ts-init"
+  },
+  {
+   "type": "phase-end",
+   "t": 1793516906252,
+   "phase": "ts-init",
+   "ms": 11.580708000000016,
+   "mem": {
+    "rss": 129843200,
+    "heapUsed": 13861704,
+    "heapTotal": 19202048,
+    "external": 23978488,
+    "maxRSS": 129843200
+   }
+  },
+  {
+   "type": "queries",
+   "t": 1793516906350,
+   "failed": {
+    "typescript": [],
+    "tsx": [],
+    "javascript": []
+   }
+  },
+  {
+   "type": "phase-start",
+   "t": 1793516906350,
+   "phase": "ts-parse"
+  },
+  {
+   "type": "phase-end",
+   "t": 1793516906355,
+   "phase": "ts-parse",
+   "ms": 4.338000000000022,
+   "mem": {
+    "rss": 137461760,
+    "heapUsed": 14109216,
+    "heapTotal": 19202048,
+    "external": 23978528,
+    "maxRSS": 137461760
+   }
+  },
+  {
+   "type": "treesitter-result",
+   "t": 1793516906355,
+   "initMs": 11.580708000000016,
+   "parseMs": 4.338000000000022,
+   "totals": {
+    "files": 3,
+    "bytes": 421,
+    "defs": 9,
+    "imports": 1,
+    "errorFiles": 0,
+    "noTree": 0,
+    "byLang": {
+     "typescript": {
+      "files": 3,
+      "bytes": 421,
+      "defs": 9,
+      "imports": 1,
+      "errorFiles": 0
+     }
+    }
+   },
+   "mem": {
+    "rss": 137461760,
+    "heapUsed": 14461592,
+    "heapTotal": 19202048,
+    "external": 23978528,
+    "maxRSS": 137461760
+   }
+  },
+  {
+   "type": "done",
+   "t": 1793516906355,
+   "totalMs": 15.918708000000038,
+   "mem": {
+    "rss": 137478144,
+    "heapUsed": 14465512,
+    "heapTotal": 19202048,
+    "external": 23978528,
+    "maxRSS": 137478144
+   }
+  }
+ ]
+}

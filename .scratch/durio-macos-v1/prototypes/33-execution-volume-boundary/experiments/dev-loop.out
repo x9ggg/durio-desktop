@@ -1,0 +1,12 @@
+{
+  "root": "/Users/nineofour/Durio-desktop/.scratch/durio-macos-v1/prototypes/33-execution-volume-boundary/experiments/runs/dev-loop-8YoC9K",
+  "gate": "PASS",
+  "controlsValid": true,
+  "failedCases": [],
+  "securityViolations": [],
+  "notes": [
+    "Timings compare V2 (sparse bundle) with a data-volume layout of the same shape; V1 (a real added APFS volume) was not run this round.",
+    "PASS means only: the group-1 subset tested here completed as specified; whether V2 enters the matrix is the user's call."
+  ]
+}
+DEV_EXIT=0

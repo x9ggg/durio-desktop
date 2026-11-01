@@ -1,0 +1,6 @@
+{
+  "run": "r7-data-module",
+  "monaco": {
+    "strategy": "data-module"
+  }
+}

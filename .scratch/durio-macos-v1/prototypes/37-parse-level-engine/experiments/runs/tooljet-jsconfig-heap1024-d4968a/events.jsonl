@@ -1,0 +1,3 @@
+{"type":"meta","t":1793518174312,"typescript":"6.0.3","node":"v26.8.2","sample":"/Users/nineofour/Durio-desktop/.scratch/durio-macos-v1/prototypes/37-parse-level-engine/samples/tooljet/frontend","configs":["jsconfig.json"],"inferred":false,"mode":["cold"],"pid":80520}
+{"type":"projects","t":1793518174393,"count":1,"projects":[{"name":"jsconfig.json","kind":"configured","solution":false,"rootFiles":2803,"references":0,"errors":0}]}
+{"type":"phase-start","t":1793518174396,"phase":"program","project":"jsconfig.json"}

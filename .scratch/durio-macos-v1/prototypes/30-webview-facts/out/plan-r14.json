@@ -1,0 +1,6 @@
+{
+  "run": "r14-csp-strict-blob-classic",
+  "monaco": {
+    "strategy": "blob-classic"
+  }
+}

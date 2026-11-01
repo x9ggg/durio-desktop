@@ -1,0 +1,6118 @@
+{
+ "meta": {
+  "runId": "tldraw-nodeps-414592",
+  "label": "tldraw-nodeps",
+  "date": "2026-11-01T07:17:07.432Z",
+  "script": "engine.mjs",
+  "heapMB": 8192,
+  "machine": {
+   "model": "MacBookPro18,1",
+   "cpu": "Apple M1 Pro",
+   "memGB": 32,
+   "macos": "27.2",
+   "build": "26B123"
+  },
+  "node": "v26.8.2",
+  "sample": {
+   "path": "/Users/nineofour/Durio-desktop/.scratch/durio-macos-v1/prototypes/37-parse-level-engine/samples/tldraw",
+   "sha": "9e700c63f66c040f172dbd7fef936a888ac4b8cc",
+   "commitDate": "2026-10-30T14:20:43Z",
+   "remote": "https://github.com/tldraw/tldraw"
+  },
+  "command": [
+   "node",
+   "--max-old-space-size=8192",
+   "--expose-gc",
+   "engine.mjs",
+   "--sample",
+   "samples/tldraw",
+   "--mode",
+   "cold",
+   "--dispose",
+   "--out",
+   "/Users/nineofour/Durio-desktop/.scratch/durio-macos-v1/prototypes/37-parse-level-engine/experiments/runs/tldraw-nodeps-414592"
+  ]
+ },
+ "exit": {
+  "code": 0,
+  "signal": null
+ },
+ "wallMs": 64245,
+ "peakRss": {
+  "sampled": 886013952,
+  "maxRSS": 886046720,
+  "sampledUntilCold": 886013952
+ },
+ "rssTimeline": [
+  [
+   256,
+   131497984
+  ],
+  [
+   508,
+   192823296
+  ],
+  [
+   759,
+   277151744
+  ],
+  [
+   1010,
+   300384256
+  ],
+  [
+   1262,
+   307953664
+  ],
+  [
+   1512,
+   342884352
+  ],
+  [
+   1763,
+   364396544
+  ],
+  [
+   2015,
+   382156800
+  ],
+  [
+   2265,
+   393838592
+  ],
+  [
+   2517,
+   393084928
+  ],
+  [
+   2769,
+   447971328
+  ],
+  [
+   3020,
+   527171584
+  ],
+  [
+   3271,
+   536969216
+  ],
+  [
+   3523,
+   538804224
+  ],
+  [
+   3775,
+   540753920
+  ],
+  [
+   4028,
+   553205760
+  ],
+  [
+   4279,
+   562642944
+  ],
+  [
+   4531,
+   571637760
+  ],
+  [
+   4784,
+   584957952
+  ],
+  [
+   5035,
+   594558976
+  ],
+  [
+   5287,
+   607469568
+  ],
+  [
+   5540,
+   619053056
+  ],
+  [
+   5792,
+   631635968
+  ],
+  [
+   6042,
+   638959616
+  ],
+  [
+   6295,
+   644136960
+  ],
+  [
+   6547,
+   644726784
+  ],
+  [
+   6798,
+   642121728
+  ],
+  [
+   7050,
+   638533632
+  ],
+  [
+   7302,
+   636370944
+  ],
+  [
+   7554,
+   637468672
+  ],
+  [
+   7806,
+   636420096
+  ],
+  [
+   8059,
+   637583360
+  ],
+  [
+   8311,
+   646807552
+  ],
+  [
+   8563,
+   642465792
+  ],
+  [
+   8812,
+   643350528
+  ],
+  [
+   9065,
+   644268032
+  ],
+  [
+   9316,
+   640335872
+  ],
+  [
+   9567,
+   642564096
+  ],
+  [
+   9818,
+   653017088
+  ],
+  [
+   10068,
+   660094976
+  ],
+  [
+   10320,
+   672530432
+  ],
+  [
+   10571,
+   677707776
+  ],
+  [
+   10823,
+   684867584
+  ],
+  [
+   11074,
+   687439872
+  ],
+  [
+   11323,
+   702808064
+  ],
+  [
+   11575,
+   710279168
+  ],
+  [
+   11828,
+   721371136
+  ],
+  [
+   12080,
+   728219648
+  ],
+  [
+   12330,
+   735805440
+  ],
+  [
+   12582,
+   749355008
+  ],
+  [
+   12834,
+   754434048
+  ],
+  [
+   13087,
+   760823808
+  ],
+  [
+   13339,
+   767852544
+  ],
+  [
+   13589,
+   751271936
+  ],
+  [
+   13840,
+   752615424
+  ],
+  [
+   14093,
+   753352704
+  ],
+  [
+   14345,
+   749764608
+  ],
+  [
+   14598,
+   750485504
+  ],
+  [
+   14848,
+   752549888
+  ],
+  [
+   15101,
+   755695616
+  ],
+  [
+   15350,
+   760053760
+  ],
+  [
+   15602,
+   773406720
+  ],
+  [
+   15853,
+   758874112
+  ],
+  [
+   16105,
+   751599616
+  ],
+  [
+   16357,
+   749764608
+  ],
+  [
+   16610,
+   750731264
+  ],
+  [
+   16861,
+   750206976
+  ],
+  [
+   17111,
+   750600192
+  ],
+  [
+   17361,
+   750518272
+  ],
+  [
+   17611,
+   751337472
+  ],
+  [
+   17863,
+   751632384
+  ],
+  [
+   18115,
+   752467968
+  ],
+  [
+   18367,
+   755482624
+  ],
+  [
+   18620,
+   760545280
+  ],
+  [
+   18871,
+   766115840
+  ],
+  [
+   19123,
+   765558784
+  ],
+  [
+   19375,
+   749600768
+  ],
+  [
+   19626,
+   750731264
+  ],
+  [
+   19877,
+   751484928
+  ],
+  [
+   20128,
+   752746496
+  ],
+  [
+   20380,
+   751386624
+  ],
+  [
+   20632,
+   749092864
+  ],
+  [
+   20884,
+   749895680
+  ],
+  [
+   21141,
+   750747648
+  ],
+  [
+   21393,
+   750878720
+  ],
+  [
+   21643,
+   751419392
+  ],
+  [
+   21894,
+   752451584
+  ],
+  [
+   22147,
+   753664000
+  ],
+  [
+   22398,
+   755662848
+  ],
+  [
+   22650,
+   756613120
+  ],
+  [
+   22902,
+   764559360
+  ],
+  [
+   23152,
+   781500416
+  ],
+  [
+   23404,
+   781647872
+  ],
+  [
+   23656,
+   788725760
+  ],
+  [
+   23908,
+   788840448
+  ],
+  [
+   24160,
+   788987904
+  ],
+  [
+   24411,
+   698548224
+  ],
+  [
+   24663,
+   701923328
+  ],
+  [
+   24912,
+   704430080
+  ],
+  [
+   25164,
+   685735936
+  ],
+  [
+   25417,
+   685785088
+  ],
+  [
+   25669,
+   748732416
+  ],
+  [
+   25926,
+   785301504
+  ],
+  [
+   26176,
+   776355840
+  ],
+  [
+   26426,
+   777289728
+  ],
+  [
+   26678,
+   777601024
+  ],
+  [
+   26930,
+   780025856
+  ],
+  [
+   27182,
+   781025280
+  ],
+  [
+   27433,
+   779714560
+  ],
+  [
+   27687,
+   780369920
+  ],
+  [
+   27935,
+   780861440
+  ],
+  [
+   28187,
+   775815168
+  ],
+  [
+   28440,
+   776667136
+  ],
+  [
+   28691,
+   777142272
+  ],
+  [
+   28942,
+   778027008
+  ],
+  [
+   29195,
+   777043968
+  ],
+  [
+   29447,
+   778027008
+  ],
+  [
+   29700,
+   778518528
+  ],
+  [
+   29952,
+   776470528
+  ],
+  [
+   30203,
+   777568256
+  ],
+  [
+   30456,
+   777863168
+  ],
+  [
+   30707,
+   776503296
+  ],
+  [
+   30956,
+   777928704
+  ],
+  [
+   31206,
+   778010624
+  ],
+  [
+   31458,
+   778518528
+  ],
+  [
+   31710,
+   779894784
+  ],
+  [
+   31961,
+   780697600
+  ],
+  [
+   32212,
+   781336576
+  ],
+  [
+   32464,
+   784236544
+  ],
+  [
+   32714,
+   785072128
+  ],
+  [
+   32967,
+   788398080
+  ],
+  [
+   33218,
+   788971520
+  ],
+  [
+   33470,
+   796590080
+  ],
+  [
+   33723,
+   786448384
+  ],
+  [
+   33974,
+   786120704
+  ],
+  [
+   34226,
+   775143424
+  ],
+  [
+   34476,
+   776142848
+  ],
+  [
+   34729,
+   776732672
+  ],
+  [
+   34980,
+   775864320
+  ],
+  [
+   35232,
+   776880128
+  ],
+  [
+   35484,
+   777043968
+  ],
+  [
+   35735,
+   777142272
+  ],
+  [
+   35988,
+   777420800
+  ],
+  [
+   36240,
+   777519104
+  ],
+  [
+   36492,
+   697647104
+  ],
+  [
+   36744,
+   710541312
+  ],
+  [
+   36996,
+   724746240
+  ],
+  [
+   37248,
+   728563712
+  ],
+  [
+   37500,
+   738492416
+  ],
+  [
+   37753,
+   750665728
+  ],
+  [
+   38005,
+   760299520
+  ],
+  [
+   38256,
+   766869504
+  ],
+  [
+   38508,
+   770572288
+  ],
+  [
+   38760,
+   771489792
+  ],
+  [
+   39012,
+   778076160
+  ],
+  [
+   39264,
+   784138240
+  ],
+  [
+   39516,
+   805879808
+  ],
+  [
+   39768,
+   818102272
+  ],
+  [
+   40020,
+   821362688
+  ],
+  [
+   40272,
+   828030976
+  ],
+  [
+   40524,
+   832258048
+  ],
+  [
+   40777,
+   837320704
+  ],
+  [
+   41028,
+   843563008
+  ],
+  [
+   41280,
+   851689472
+  ],
+  [
+   41532,
+   852934656
+  ],
+  [
+   41782,
+   859570176
+  ],
+  [
+   42034,
+   886013952
+  ],
+  [
+   42286,
+   844464128
+  ],
+  [
+   42537,
+   845512704
+  ],
+  [
+   42789,
+   883343360
+  ],
+  [
+   43041,
+   858390528
+  ],
+  [
+   43293,
+   864092160
+  ],
+  [
+   43545,
+   860389376
+  ],
+  [
+   43796,
+   861405184
+  ],
+  [
+   44049,
+   861929472
+  ],
+  [
+   44300,
+   861782016
+  ],
+  [
+   44552,
+   860487680
+  ],
+  [
+   44803,
+   860749824
+  ],
+  [
+   45056,
+   860782592
+  ],
+  [
+   45309,
+   859422720
+  ],
+  [
+   45560,
+   859897856
+  ],
+  [
+   45813,
+   859045888
+  ],
+  [
+   46064,
+   859045888
+  ],
+  [
+   46318,
+   858947584
+  ],
+  [
+   46566,
+   859226112
+  ],
+  [
+   46818,
+   860127232
+  ],
+  [
+   47071,
+   860749824
+  ],
+  [
+   47322,
+   861585408
+  ],
+  [
+   47574,
+   863731712
+  ],
+  [
+   47826,
+   861372416
+  ],
+  [
+   48078,
+   862158848
+  ],
+  [
+   48329,
+   712163328
+  ],
+  [
+   48579,
+   708476928
+  ],
+  [
+   48832,
+   710213632
+  ],
+  [
+   49084,
+   709820416
+  ],
+  [
+   49336,
+   710164480
+  ],
+  [
+   49588,
+   708804608
+  ],
+  [
+   49840,
+   709918720
+  ],
+  [
+   50090,
+   710508544
+  ],
+  [
+   50342,
+   711311360
+  ],
+  [
+   50594,
+   712146944
+  ],
+  [
+   50846,
+   712179712
+  ],
+  [
+   51098,
+   713506816
+  ],
+  [
+   51350,
+   713687040
+  ],
+  [
+   51602,
+   713818112
+  ],
+  [
+   51854,
+   712474624
+  ],
+  [
+   52106,
+   713179136
+  ],
+  [
+   52358,
+   713605120
+  ],
+  [
+   52611,
+   717389824
+  ],
+  [
+   52862,
+   717094912
+  ],
+  [
+   53113,
+   717586432
+  ],
+  [
+   53365,
+   717864960
+  ],
+  [
+   53619,
+   717864960
+  ],
+  [
+   53867,
+   715964416
+  ],
+  [
+   54118,
+   716849152
+  ],
+  [
+   54368,
+   717750272
+  ],
+  [
+   54619,
+   717520896
+  ],
+  [
+   54871,
+   719339520
+  ],
+  [
+   55122,
+   720683008
+  ],
+  [
+   55373,
+   720797696
+  ],
+  [
+   55625,
+   721207296
+  ],
+  [
+   55877,
+   719142912
+  ],
+  [
+   56129,
+   719175680
+  ],
+  [
+   56379,
+   717062144
+  ],
+  [
+   56630,
+   714981376
+  ],
+  [
+   56882,
+   715161600
+  ],
+  [
+   57133,
+   715669504
+  ],
+  [
+   57387,
+   717176832
+  ],
+  [
+   57637,
+   715571200
+  ],
+  [
+   57889,
+   716488704
+  ],
+  [
+   58141,
+   717012992
+  ],
+  [
+   58391,
+   717651968
+  ],
+  [
+   58644,
+   715702272
+  ],
+  [
+   58895,
+   716537856
+  ],
+  [
+   59147,
+   716800000
+  ],
+  [
+   59394,
+   715603968
+  ],
+  [
+   59646,
+   716505088
+  ],
+  [
+   59899,
+   717094912
+  ],
+  [
+   60148,
+   716832768
+  ],
+  [
+   60400,
+   718143488
+  ],
+  [
+   60652,
+   697188352
+  ],
+  [
+   60903,
+   698122240
+  ],
+  [
+   61156,
+   698662912
+  ],
+  [
+   61405,
+   696582144
+  ],
+  [
+   61658,
+   697335808
+  ],
+  [
+   61908,
+   697630720
+  ],
+  [
+   62163,
+   695697408
+  ],
+  [
+   62412,
+   696614912
+  ],
+  [
+   62663,
+   697155584
+  ],
+  [
+   62916,
+   698253312
+  ],
+  [
+   63167,
+   698712064
+  ],
+  [
+   63418,
+   698515456
+  ],
+  [
+   63669,
+   698318848
+  ],
+  [
+   63922,
+   683966464
+  ],
+  [
+   64173,
+   683966464
+  ]
+ ],
+ "events": [
+  {
+   "type": "meta",
+   "t": 1793517427705,
+   "typescript": "6.0.3",
+   "node": "v26.8.2",
+   "sample": "/Users/nineofour/Durio-desktop/.scratch/durio-macos-v1/prototypes/37-parse-level-engine/samples/tldraw",
+   "configs": [],
+   "inferred": false,
+   "mode": [
+    "cold"
+   ],
+   "pid": 48540
+  },
+  {
+   "type": "projects",
+   "t": 1793517427893,
+   "count": 53,
+   "projects": [
+    {
+     "name": "apps/analytics-worker/tsconfig.json",
+     "kind": "configured",
+     "solution": false,
+     "rootFiles": 1,
+     "references": 0,
+     "errors": 0
+    },
+    {
+     "name": "apps/analytics/tsconfig.json",
+     "kind": "configured",
+     "solution": false,
+     "rootFiles": 20,
+     "references": 0,
+     "errors": 0
+    },
+    {
+     "name": "apps/bemo-worker/tsconfig.json",
+     "kind": "configured",
+     "solution": false,
+     "rootFiles": 5,
+     "references": 7,
+     "errors": 0
+    },
+    {
+     "name": "packages/dotcom-shared/tsconfig.json",
+     "kind": "configured",
+     "solution": false,
+     "rootFiles": 18,
+     "references": 6,
+     "errors": 0
+    },
+    {
+     "name": "packages/state/tsconfig.json",
+     "kind": "configured",
+     "solution": false,
+     "rootFiles": 31,
+     "references": 1,
+     "errors": 0
+    },
+    {
+     "name": "packages/utils/tsconfig.json",
+     "kind": "configured",
+     "solution": false,
+     "rootFiles": 73,
+     "references": 0,
+     "errors": 0
+    },
+    {
+     "name": "packages/store/tsconfig.json",
+     "kind": "configured",
+     "solution": false,
+     "rootFiles": 36,
+     "references": 2,
+     "errors": 0
+    },
+    {
+     "name": "packages/tldraw/tsconfig.json",
+     "kind": "configured",
+     "solution": false,
+     "rootFiles": 582,
+     "references": 5,
+     "errors": 0
+    },
+    {
+     "name": "packages/driver/tsconfig.json",
+     "kind": "configured",
+     "solution": false,
+     "rootFiles": 2,
+     "references": 2,
+     "errors": 0
+    },
+    {
+     "name": "packages/editor/tsconfig.json",
+     "kind": "configured",
+     "solution": false,
+     "rootFiles": 249,
+     "references": 6,
+     "errors": 0
+    },
+    {
+     "name": "packages/state-react/tsconfig.json",
+     "kind": "configured",
+     "solution": false,
+     "rootFiles": 15,
+     "references": 2,
+     "errors": 0
+    },
+    {
+     "name": "packages/tlschema/tsconfig.json",
+     "kind": "configured",
+     "solution": false,
+     "rootFiles": 75,
+     "references": 4,
+     "errors": 0
+    },
+    {
+     "name": "packages/validate/tsconfig.json",
+     "kind": "configured",
+     "solution": false,
+     "rootFiles": 19,
+     "references": 1,
+     "errors": 0
+    },
+    {
+     "name": "packages/sync-core/tsconfig.json",
+     "kind": "configured",
+     "solution": false,
+     "rootFiles": 45,
+     "references": 6,
+     "errors": 0
+    },
+    {
+     "name": "packages/worker-shared/tsconfig.json",
+     "kind": "configured",
+     "solution": false,
+     "rootFiles": 13,
+     "references": 2,
+     "errors": 0
+    },
+    {
+     "name": "apps/docs/tsconfig.json",
+     "kind": "configured",
+     "solution": false,
+     "rootFiles": 114,
+     "references": 2,
+     "errors": 0
+    },
+    {
+     "name": "packages/assets/tsconfig.json",
+     "kind": "configured",
+     "solution": false,
+     "rootFiles": 1,
+     "references": 1,
+     "errors": 0
+    },
+    {
+     "name": "apps/dotcom/asset-upload-worker/tsconfig.json",
+     "kind": "configured",
+     "solution": false,
+     "rootFiles": 2,
+     "references": 1,
+     "errors": 0
+    },
+    {
+     "name": "apps/dotcom/client/tsconfig.json",
+     "kind": "configured",
+     "solution": false,
+     "rootFiles": 291,
+     "references": 10,
+     "errors": 0
+    },
+    {
+     "name": "packages/collections/tsconfig.json",
+     "kind": "configured",
+     "solution": false,
+     "rootFiles": 22,
+     "references": 7,
+     "errors": 0
+    },
+    {
+     "name": "packages/commenting/tsconfig.json",
+     "kind": "configured",
+     "solution": false,
+     "rootFiles": 91,
+     "references": 4,
+     "errors": 0
+    },
+    {
+     "name": "packages/mentions/tsconfig.json",
+     "kind": "configured",
+     "solution": false,
+     "rootFiles": 9,
+     "references": 2,
+     "errors": 0
+    },
+    {
+     "name": "packages/mermaid/tsconfig.json",
+     "kind": "configured",
+     "solution": false,
+     "rootFiles": 18,
+     "references": 3,
+     "errors": 0
+    },
+    {
+     "name": "packages/sync/tsconfig.json",
+     "kind": "configured",
+     "solution": false,
+     "rootFiles": 6,
+     "references": 5,
+     "errors": 0
+    },
+    {
+     "name": "apps/dotcom/image-resize-worker/tsconfig.json",
+     "kind": "configured",
+     "solution": false,
+     "rootFiles": 1,
+     "references": 3,
+     "errors": 0
+    },
+    {
+     "name": "apps/dotcom/sync-worker/tsconfig.json",
+     "kind": "configured",
+     "solution": false,
+     "rootFiles": 160,
+     "references": 7,
+     "errors": 0
+    },
+    {
+     "name": "packages/sync-collaboration/tsconfig.json",
+     "kind": "configured",
+     "solution": false,
+     "rootFiles": 3,
+     "references": 4,
+     "errors": 0
+    },
+    {
+     "name": "apps/dotcom/tldrawusercontent-worker/tsconfig.json",
+     "kind": "configured",
+     "solution": false,
+     "rootFiles": 2,
+     "references": 1,
+     "errors": 0
+    },
+    {
+     "name": "apps/dotcom/zero-cache/tsconfig.json",
+     "kind": "configured",
+     "solution": false,
+     "rootFiles": 9,
+     "references": 0,
+     "errors": 0
+    },
+    {
+     "name": "apps/examples/e2e-device/tsconfig.json",
+     "kind": "configured",
+     "solution": false,
+     "rootFiles": 8,
+     "references": 0,
+     "errors": 0
+    },
+    {
+     "name": "apps/examples/tsconfig.json",
+     "kind": "configured",
+     "solution": false,
+     "rootFiles": 420,
+     "references": 9,
+     "errors": 0
+    },
+    {
+     "name": "apps/mcp-app/tsconfig.json",
+     "kind": "configured",
+     "solution": false,
+     "rootFiles": 34,
+     "references": 1,
+     "errors": 0
+    },
+    {
+     "name": "apps/vscode/editor/tsconfig.json",
+     "kind": "configured",
+     "solution": false,
+     "rootFiles": 16,
+     "references": 2,
+     "errors": 0
+    },
+    {
+     "name": "apps/vscode/extension/tsconfig.json",
+     "kind": "configured",
+     "solution": false,
+     "rootFiles": 17,
+     "references": 2,
+     "errors": 0
+    },
+    {
+     "name": "internal/apps-script/tsconfig.json",
+     "kind": "configured",
+     "solution": false,
+     "rootFiles": 1,
+     "references": 0,
+     "errors": 0
+    },
+    {
+     "name": "internal/config/tsconfig.json",
+     "kind": "configured",
+     "solution": false,
+     "rootFiles": 2,
+     "references": 0,
+     "errors": 0
+    },
+    {
+     "name": "internal/health-worker/tsconfig.json",
+     "kind": "configured",
+     "solution": false,
+     "rootFiles": 3,
+     "references": 1,
+     "errors": 0
+    },
+    {
+     "name": "internal/scripts/tsconfig.json",
+     "kind": "configured",
+     "solution": false,
+     "rootFiles": 72,
+     "references": 3,
+     "errors": 0
+    },
+    {
+     "name": "packages/collaboration/tsconfig.json",
+     "kind": "configured",
+     "solution": false,
+     "rootFiles": 1,
+     "references": 2,
+     "errors": 0
+    },
+    {
+     "name": "packages/create-tldraw/tsconfig.json",
+     "kind": "configured",
+     "solution": false,
+     "rootFiles": 7,
+     "references": 1,
+     "errors": 0
+    },
+    {
+     "name": "packages/namespaced-tldraw/tsconfig.json",
+     "kind": "configured",
+     "solution": false,
+     "rootFiles": 2,
+     "references": 1,
+     "errors": 0
+    },
+    {
+     "name": "templates/agent/tsconfig.json",
+     "kind": "configured",
+     "solution": false,
+     "rootFiles": 152,
+     "references": 2,
+     "errors": 0
+    },
+    {
+     "name": "templates/branching-chat/tsconfig.json",
+     "kind": "configured",
+     "solution": false,
+     "rootFiles": 24,
+     "references": 1,
+     "errors": 0
+    },
+    {
+     "name": "templates/chat/tsconfig.json",
+     "kind": "configured",
+     "solution": false,
+     "rootFiles": 21,
+     "references": 1,
+     "errors": 0
+    },
+    {
+     "name": "templates/image-pipeline/tsconfig.json",
+     "kind": "configured",
+     "solution": false,
+     "rootFiles": 81,
+     "references": 1,
+     "errors": 0
+    },
+    {
+     "name": "templates/nextjs/tsconfig.json",
+     "kind": "configured",
+     "solution": false,
+     "rootFiles": 3,
+     "references": 1,
+     "errors": 0
+    },
+    {
+     "name": "templates/shader/tsconfig.json",
+     "kind": "configured",
+     "solution": false,
+     "rootFiles": 28,
+     "references": 1,
+     "errors": 0
+    },
+    {
+     "name": "templates/simple-server-example/tsconfig.json",
+     "kind": "configured",
+     "solution": false,
+     "rootFiles": 8,
+     "references": 3,
+     "errors": 0
+    },
+    {
+     "name": "templates/socketio-server-example/tsconfig.json",
+     "kind": "configured",
+     "solution": false,
+     "rootFiles": 8,
+     "references": 3,
+     "errors": 0
+    },
+    {
+     "name": "templates/sync-cloudflare/tsconfig.json",
+     "kind": "configured",
+     "solution": false,
+     "rootFiles": 11,
+     "references": 4,
+     "errors": 0
+    },
+    {
+     "name": "templates/vite/tsconfig.json",
+     "kind": "configured",
+     "solution": false,
+     "rootFiles": 5,
+     "references": 1,
+     "errors": 0
+    },
+    {
+     "name": "templates/vue/tsconfig.json",
+     "kind": "configured",
+     "solution": false,
+     "rootFiles": 4,
+     "references": 1,
+     "errors": 0
+    },
+    {
+     "name": "templates/workflow/tsconfig.json",
+     "kind": "configured",
+     "solution": false,
+     "rootFiles": 44,
+     "references": 1,
+     "errors": 0
+    }
+   ]
+  },
+  {
+   "type": "phase-start",
+   "t": 1793517427896,
+   "phase": "program",
+   "project": "apps/analytics-worker/tsconfig.json"
+  },
+  {
+   "type": "phase-end",
+   "t": 1793517428105,
+   "phase": "program",
+   "ms": 196.02766699999995,
+   "mem": {
+    "rss": 223428608,
+    "heapUsed": 62235112,
+    "heapTotal": 106020864,
+    "external": 32186715,
+    "maxRSS": 225378304
+   },
+   "project": "apps/analytics-worker/tsconfig.json"
+  },
+  {
+   "type": "phase-start",
+   "t": 1793517428105,
+   "phase": "extract",
+   "project": "apps/analytics-worker/tsconfig.json"
+  },
+  {
+   "type": "phase-end",
+   "t": 1793517428140,
+   "phase": "extract",
+   "ms": 24.597541999999976,
+   "mem": {
+    "rss": 225083392,
+    "heapUsed": 63623176,
+    "heapTotal": 103546880,
+    "external": 23042539,
+    "maxRSS": 225378304
+   },
+   "project": "apps/analytics-worker/tsconfig.json"
+  },
+  {
+   "type": "disposed",
+   "t": 1793517428163,
+   "project": "apps/analytics-worker/tsconfig.json",
+   "mem": {
+    "rss": 225198080,
+    "heapUsed": 63605312,
+    "heapTotal": 103022592,
+    "external": 23042539,
+    "maxRSS": 225378304
+   }
+  },
+  {
+   "type": "phase-start",
+   "t": 1793517428163,
+   "phase": "program",
+   "project": "apps/analytics/tsconfig.json"
+  },
+  {
+   "type": "phase-end",
+   "t": 1793517428340,
+   "phase": "program",
+   "ms": 147.01916599999993,
+   "mem": {
+    "rss": 293208064,
+    "heapUsed": 109557256,
+    "heapTotal": 169558016,
+    "external": 25391862,
+    "maxRSS": 293240832
+   },
+   "project": "apps/analytics/tsconfig.json"
+  },
+  {
+   "type": "phase-start",
+   "t": 1793517428340,
+   "phase": "extract",
+   "project": "apps/analytics/tsconfig.json"
+  },
+  {
+   "type": "phase-end",
+   "t": 1793517428511,
+   "phase": "extract",
+   "ms": 143.7551249999999,
+   "mem": {
+    "rss": 300122112,
+    "heapUsed": 81081536,
+    "heapTotal": 163315712,
+    "external": 23042539,
+    "maxRSS": 301006848
+   },
+   "project": "apps/analytics/tsconfig.json"
+  },
+  {
+   "type": "disposed",
+   "t": 1793517428542,
+   "project": "apps/analytics/tsconfig.json",
+   "mem": {
+    "rss": 300466176,
+    "heapUsed": 81080840,
+    "heapTotal": 137887744,
+    "external": 23042539,
+    "maxRSS": 301006848
+   }
+  },
+  {
+   "type": "phase-start",
+   "t": 1793517428542,
+   "phase": "program",
+   "project": "apps/bemo-worker/tsconfig.json"
+  },
+  {
+   "type": "phase-end",
+   "t": 1793517428889,
+   "phase": "program",
+   "ms": 325.208167,
+   "mem": {
+    "rss": 341770240,
+    "heapUsed": 144504088,
+    "heapTotal": 215171072,
+    "external": 25457461,
+    "maxRSS": 341803008
+   },
+   "project": "apps/bemo-worker/tsconfig.json"
+  },
+  {
+   "type": "phase-start",
+   "t": 1793517428889,
+   "phase": "extract",
+   "project": "apps/bemo-worker/tsconfig.json"
+  },
+  {
+   "type": "phase-end",
+   "t": 1793517429764,
+   "phase": "extract",
+   "ms": 850.962792,
+   "mem": {
+    "rss": 393838592,
+    "heapUsed": 143561328,
+    "heapTotal": 239452160,
+    "external": 23042539,
+    "maxRSS": 396673024
+   },
+   "project": "apps/bemo-worker/tsconfig.json"
+  },
+  {
+   "type": "disposed",
+   "t": 1793517429818,
+   "project": "apps/bemo-worker/tsconfig.json",
+   "mem": {
+    "rss": 391610368,
+    "heapUsed": 143330240,
+    "heapTotal": 214548480,
+    "external": 23042539,
+    "maxRSS": 396673024
+   }
+  },
+  {
+   "type": "phase-start",
+   "t": 1793517429818,
+   "phase": "program",
+   "project": "packages/dotcom-shared/tsconfig.json"
+  },
+  {
+   "type": "phase-end",
+   "t": 1793517430555,
+   "phase": "program",
+   "ms": 685.5396249999999,
+   "mem": {
+    "rss": 525713408,
+    "heapUsed": 285252888,
+    "heapTotal": 382959616,
+    "external": 25391862,
+    "maxRSS": 527187968
+   },
+   "project": "packages/dotcom-shared/tsconfig.json"
+  },
+  {
+   "type": "phase-start",
+   "t": 1793517430556,
+   "phase": "extract",
+   "project": "packages/dotcom-shared/tsconfig.json"
+  },
+  {
+   "type": "progress",
+   "t": 1793517432218,
+   "project": "packages/dotcom-shared/tsconfig.json",
+   "done": 250,
+   "total": 546,
+   "mem": {
+    "rss": 581206016,
+    "heapUsed": 397960408,
+    "heapTotal": 441221120,
+    "external": 25391862,
+    "maxRSS": 581206016
+   }
+  },
+  {
+   "type": "progress",
+   "t": 1793517433573,
+   "project": "packages/dotcom-shared/tsconfig.json",
+   "done": 500,
+   "total": 546,
+   "mem": {
+    "rss": 639418368,
+    "heapUsed": 433899560,
+    "heapTotal": 494534656,
+    "external": 25391862,
+    "maxRSS": 639418368
+   }
+  },
+  {
+   "type": "phase-end",
+   "t": 1793517434018,
+   "phase": "extract",
+   "ms": 3405.6519160000003,
+   "mem": {
+    "rss": 644513792,
+    "heapUsed": 329047752,
+    "heapTotal": 471252992,
+    "external": 23042539,
+    "maxRSS": 653000704
+   },
+   "project": "packages/dotcom-shared/tsconfig.json"
+  },
+  {
+   "type": "disposed",
+   "t": 1793517434139,
+   "project": "packages/dotcom-shared/tsconfig.json",
+   "mem": {
+    "rss": 641138688,
+    "heapUsed": 328546296,
+    "heapTotal": 411222016,
+    "external": 23042539,
+    "maxRSS": 653000704
+   }
+  },
+  {
+   "type": "phase-start",
+   "t": 1793517434139,
+   "phase": "program",
+   "project": "packages/state/tsconfig.json"
+  },
+  {
+   "type": "phase-end",
+   "t": 1793517434392,
+   "phase": "program",
+   "ms": 155.8100000000004,
+   "mem": {
+    "rss": 637042688,
+    "heapUsed": 278103352,
+    "heapTotal": 434143232,
+    "external": 25391862,
+    "maxRSS": 653000704
+   },
+   "project": "packages/state/tsconfig.json"
+  },
+  {
+   "type": "phase-start",
+   "t": 1793517434392,
+   "phase": "extract",
+   "project": "packages/state/tsconfig.json"
+  },
+  {
+   "type": "phase-end",
+   "t": 1793517434636,
+   "phase": "extract",
+   "ms": 220.1061669999999,
+   "mem": {
+    "rss": 637419520,
+    "heapUsed": 109826944,
+    "heapTotal": 291749888,
+    "external": 23042539,
+    "maxRSS": 653000704
+   },
+   "project": "packages/state/tsconfig.json"
+  },
+  {
+   "type": "disposed",
+   "t": 1793517434695,
+   "project": "packages/state/tsconfig.json",
+   "mem": {
+    "rss": 636010496,
+    "heapUsed": 109696128,
+    "heapTotal": 193183744,
+    "external": 23042539,
+    "maxRSS": 653000704
+   }
+  },
+  {
+   "type": "phase-start",
+   "t": 1793517434695,
+   "phase": "program",
+   "project": "packages/utils/tsconfig.json"
+  },
+  {
+   "type": "phase-end",
+   "t": 1793517434861,
+   "phase": "program",
+   "ms": 141.0425839999998,
+   "mem": {
+    "rss": 635322368,
+    "heapUsed": 153498152,
+    "heapTotal": 215711744,
+    "external": 25391862,
+    "maxRSS": 653000704
+   },
+   "project": "packages/utils/tsconfig.json"
+  },
+  {
+   "type": "phase-start",
+   "t": 1793517434861,
+   "phase": "extract",
+   "project": "packages/utils/tsconfig.json"
+  },
+  {
+   "type": "phase-end",
+   "t": 1793517435077,
+   "phase": "extract",
+   "ms": 199.7502910000003,
+   "mem": {
+    "rss": 636174336,
+    "heapUsed": 107028968,
+    "heapTotal": 200261632,
+    "external": 23042539,
+    "maxRSS": 653000704
+   },
+   "project": "packages/utils/tsconfig.json"
+  },
+  {
+   "type": "disposed",
+   "t": 1793517435114,
+   "project": "packages/utils/tsconfig.json",
+   "mem": {
+    "rss": 636174336,
+    "heapUsed": 106990256,
+    "heapTotal": 178241536,
+    "external": 23042539,
+    "maxRSS": 653000704
+   }
+  },
+  {
+   "type": "phase-start",
+   "t": 1793517435114,
+   "phase": "program",
+   "project": "packages/store/tsconfig.json"
+  },
+  {
+   "type": "phase-end",
+   "t": 1793517435315,
+   "phase": "program",
+   "ms": 174.03600000000006,
+   "mem": {
+    "rss": 635371520,
+    "heapUsed": 165082256,
+    "heapTotal": 227246080,
+    "external": 25457461,
+    "maxRSS": 653000704
+   },
+   "project": "packages/store/tsconfig.json"
+  },
+  {
+   "type": "phase-start",
+   "t": 1793517435315,
+   "phase": "extract",
+   "project": "packages/store/tsconfig.json"
+  },
+  {
+   "type": "phase-end",
+   "t": 1793517435848,
+   "phase": "extract",
+   "ms": 509.04779100000087,
+   "mem": {
+    "rss": 642482176,
+    "heapUsed": 136185544,
+    "heapTotal": 242941952,
+    "external": 23042539,
+    "maxRSS": 653000704
+   },
+   "project": "packages/store/tsconfig.json"
+  },
+  {
+   "type": "disposed",
+   "t": 1793517435896,
+   "project": "packages/store/tsconfig.json",
+   "mem": {
+    "rss": 642203648,
+    "heapUsed": 136139968,
+    "heapTotal": 217513984,
+    "external": 23042539,
+    "maxRSS": 653000704
+   }
+  },
+  {
+   "type": "phase-start",
+   "t": 1793517435897,
+   "phase": "program",
+   "project": "packages/tldraw/tsconfig.json"
+  },
+  {
+   "type": "phase-end",
+   "t": 1793517436683,
+   "phase": "program",
+   "ms": 731.3275830000002,
+   "mem": {
+    "rss": 638484480,
+    "heapUsed": 377012416,
+    "heapTotal": 456212480,
+    "external": 25391862,
+    "maxRSS": 653000704
+   },
+   "project": "packages/tldraw/tsconfig.json"
+  },
+  {
+   "type": "phase-start",
+   "t": 1793517436683,
+   "phase": "extract",
+   "project": "packages/tldraw/tsconfig.json"
+  },
+  {
+   "type": "phase-end",
+   "t": 1793517440946,
+   "phase": "extract",
+   "ms": 4150.715334,
+   "mem": {
+    "rss": 751861760,
+    "heapUsed": 434675024,
+    "heapTotal": 577765376,
+    "external": 23042539,
+    "maxRSS": 767852544
+   },
+   "project": "packages/tldraw/tsconfig.json"
+  },
+  {
+   "type": "disposed",
+   "t": 1793517441120,
+   "project": "packages/tldraw/tsconfig.json",
+   "mem": {
+    "rss": 751271936,
+    "heapUsed": 434250832,
+    "heapTotal": 526647296,
+    "external": 23042539,
+    "maxRSS": 767852544
+   }
+  },
+  {
+   "type": "phase-start",
+   "t": 1793517441120,
+   "phase": "program",
+   "project": "packages/driver/tsconfig.json"
+  },
+  {
+   "type": "phase-end",
+   "t": 1793517441570,
+   "phase": "program",
+   "ms": 320.9983749999992,
+   "mem": {
+    "rss": 753287168,
+    "heapUsed": 423945472,
+    "heapTotal": 586940416,
+    "external": 25457461,
+    "maxRSS": 767852544
+   },
+   "project": "packages/driver/tsconfig.json"
+  },
+  {
+   "type": "phase-start",
+   "t": 1793517441570,
+   "phase": "extract",
+   "project": "packages/driver/tsconfig.json"
+  },
+  {
+   "type": "phase-end",
+   "t": 1793517441639,
+   "phase": "extract",
+   "ms": 0.003416999999899417,
+   "mem": {
+    "rss": 750518272,
+    "heapUsed": 163772400,
+    "heapTotal": 336101376,
+    "external": 23042539,
+    "maxRSS": 767852544
+   },
+   "project": "packages/driver/tsconfig.json"
+  },
+  {
+   "type": "disposed",
+   "t": 1793517441723,
+   "project": "packages/driver/tsconfig.json",
+   "mem": {
+    "rss": 748683264,
+    "heapUsed": 163647504,
+    "heapTotal": 243826688,
+    "external": 23042539,
+    "maxRSS": 767852544
+   }
+  },
+  {
+   "type": "phase-start",
+   "t": 1793517441723,
+   "phase": "program",
+   "project": "packages/editor/tsconfig.json"
+  },
+  {
+   "type": "phase-end",
+   "t": 1793517442160,
+   "phase": "program",
+   "ms": 383.1005409999998,
+   "mem": {
+    "rss": 750485504,
+    "heapUsed": 290943768,
+    "heapTotal": 349863936,
+    "external": 25391862,
+    "maxRSS": 767852544
+   },
+   "project": "packages/editor/tsconfig.json"
+  },
+  {
+   "type": "phase-start",
+   "t": 1793517442160,
+   "phase": "extract",
+   "project": "packages/editor/tsconfig.json"
+  },
+  {
+   "type": "phase-end",
+   "t": 1793517443244,
+   "phase": "extract",
+   "ms": 1036.8657079999994,
+   "mem": {
+    "rss": 759693312,
+    "heapUsed": 235439992,
+    "heapTotal": 370147328,
+    "external": 23042539,
+    "maxRSS": 773521408
+   },
+   "project": "packages/editor/tsconfig.json"
+  },
+  {
+   "type": "disposed",
+   "t": 1793517443349,
+   "project": "packages/editor/tsconfig.json",
+   "mem": {
+    "rss": 758824960,
+    "heapUsed": 235253408,
+    "heapTotal": 319291392,
+    "external": 23042539,
+    "maxRSS": 773521408
+   }
+  },
+  {
+   "type": "phase-start",
+   "t": 1793517443349,
+   "phase": "program",
+   "project": "packages/state-react/tsconfig.json"
+  },
+  {
+   "type": "phase-end",
+   "t": 1793517443528,
+   "phase": "program",
+   "ms": 140.35354199999892,
+   "mem": {
+    "rss": 750616576,
+    "heapUsed": 239504168,
+    "heapTotal": 326238208,
+    "external": 25457461,
+    "maxRSS": 773521408
+   },
+   "project": "packages/state-react/tsconfig.json"
+  },
+  {
+   "type": "phase-start",
+   "t": 1793517443528,
+   "phase": "extract",
+   "project": "packages/state-react/tsconfig.json"
+  },
+  {
+   "type": "phase-end",
+   "t": 1793517443626,
+   "phase": "extract",
+   "ms": 74.22191700000076,
+   "mem": {
+    "rss": 749879296,
+    "heapUsed": 111679176,
+    "heapTotal": 224657408,
+    "external": 23042539,
+    "maxRSS": 773521408
+   },
+   "project": "packages/state-react/tsconfig.json"
+  },
+  {
+   "type": "disposed",
+   "t": 1793517443668,
+   "project": "packages/state-react/tsconfig.json",
+   "mem": {
+    "rss": 749355008,
+    "heapUsed": 111445272,
+    "heapTotal": 189267968,
+    "external": 23042539,
+    "maxRSS": 773521408
+   }
+  },
+  {
+   "type": "phase-start",
+   "t": 1793517443668,
+   "phase": "program",
+   "project": "packages/tlschema/tsconfig.json"
+  },
+  {
+   "type": "phase-end",
+   "t": 1793517443926,
+   "phase": "program",
+   "ms": 208.295709,
+   "mem": {
+    "rss": 749699072,
+    "heapUsed": 181918104,
+    "heapTotal": 242581504,
+    "external": 25391862,
+    "maxRSS": 773521408
+   },
+   "project": "packages/tlschema/tsconfig.json"
+  },
+  {
+   "type": "phase-start",
+   "t": 1793517443926,
+   "phase": "extract",
+   "project": "packages/tlschema/tsconfig.json"
+  },
+  {
+   "type": "phase-end",
+   "t": 1793517444245,
+   "phase": "extract",
+   "ms": 291.2460830000018,
+   "mem": {
+    "rss": 749961216,
+    "heapUsed": 145394448,
+    "heapTotal": 252936192,
+    "external": 23042539,
+    "maxRSS": 773521408
+   },
+   "project": "packages/tlschema/tsconfig.json"
+  },
+  {
+   "type": "disposed",
+   "t": 1793517444309,
+   "project": "packages/tlschema/tsconfig.json",
+   "mem": {
+    "rss": 749961216,
+    "heapUsed": 145319424,
+    "heapTotal": 228032512,
+    "external": 23042539,
+    "maxRSS": 773521408
+   }
+  },
+  {
+   "type": "phase-start",
+   "t": 1793517444309,
+   "phase": "program",
+   "project": "packages/validate/tsconfig.json"
+  },
+  {
+   "type": "phase-end",
+   "t": 1793517444482,
+   "phase": "program",
+   "ms": 143.9757920000011,
+   "mem": {
+    "rss": 749469696,
+    "heapUsed": 182526520,
+    "heapTotal": 247152640,
+    "external": 25391862,
+    "maxRSS": 773521408
+   },
+   "project": "packages/validate/tsconfig.json"
+  },
+  {
+   "type": "phase-start",
+   "t": 1793517444482,
+   "phase": "extract",
+   "project": "packages/validate/tsconfig.json"
+  },
+  {
+   "type": "phase-end",
+   "t": 1793517444704,
+   "phase": "extract",
+   "ms": 203.68487500000265,
+   "mem": {
+    "rss": 750305280,
+    "heapUsed": 118224056,
+    "heapTotal": 209338368,
+    "external": 23042539,
+    "maxRSS": 773521408
+   },
+   "project": "packages/validate/tsconfig.json"
+  },
+  {
+   "type": "disposed",
+   "t": 1793517444751,
+   "project": "packages/validate/tsconfig.json",
+   "mem": {
+    "rss": 750305280,
+    "heapUsed": 118184784,
+    "heapTotal": 190726144,
+    "external": 23042539,
+    "maxRSS": 773521408
+   }
+  },
+  {
+   "type": "phase-start",
+   "t": 1793517444751,
+   "phase": "program",
+   "project": "packages/sync-core/tsconfig.json"
+  },
+  {
+   "type": "phase-end",
+   "t": 1793517445408,
+   "phase": "program",
+   "ms": 608.9066249999996,
+   "mem": {
+    "rss": 751140864,
+    "heapUsed": 310011776,
+    "heapTotal": 375930880,
+    "external": 25457461,
+    "maxRSS": 773521408
+   },
+   "project": "packages/sync-core/tsconfig.json"
+  },
+  {
+   "type": "phase-start",
+   "t": 1793517445409,
+   "phase": "extract",
+   "project": "packages/sync-core/tsconfig.json"
+  },
+  {
+   "type": "phase-end",
+   "t": 1793517446327,
+   "phase": "extract",
+   "ms": 870.4369999999981,
+   "mem": {
+    "rss": 766083072,
+    "heapUsed": 305508992,
+    "heapTotal": 414138368,
+    "external": 23042539,
+    "maxRSS": 776110080
+   },
+   "project": "packages/sync-core/tsconfig.json"
+  },
+  {
+   "type": "disposed",
+   "t": 1793517446459,
+   "project": "packages/sync-core/tsconfig.json",
+   "mem": {
+    "rss": 765214720,
+    "heapUsed": 305237064,
+    "heapTotal": 388186112,
+    "external": 23042539,
+    "maxRSS": 776110080
+   }
+  },
+  {
+   "type": "phase-start",
+   "t": 1793517446459,
+   "phase": "program",
+   "project": "packages/worker-shared/tsconfig.json"
+  },
+  {
+   "type": "phase-end",
+   "t": 1793517446696,
+   "phase": "program",
+   "ms": 135.67741699999897,
+   "mem": {
+    "rss": 750993408,
+    "heapUsed": 304494088,
+    "heapTotal": 394280960,
+    "external": 25391862,
+    "maxRSS": 776110080
+   },
+   "project": "packages/worker-shared/tsconfig.json"
+  },
+  {
+   "type": "phase-start",
+   "t": 1793517446696,
+   "phase": "extract",
+   "project": "packages/worker-shared/tsconfig.json"
+  },
+  {
+   "type": "phase-end",
+   "t": 1793517446765,
+   "phase": "extract",
+   "ms": 50.09233400000085,
+   "mem": {
+    "rss": 750141440,
+    "heapUsed": 113030416,
+    "heapTotal": 243007488,
+    "external": 23042539,
+    "maxRSS": 776110080
+   },
+   "project": "packages/worker-shared/tsconfig.json"
+  },
+  {
+   "type": "disposed",
+   "t": 1793517446810,
+   "project": "packages/worker-shared/tsconfig.json",
+   "mem": {
+    "rss": 749486080,
+    "heapUsed": 112977112,
+    "heapTotal": 189530112,
+    "external": 23042539,
+    "maxRSS": 776110080
+   }
+  },
+  {
+   "type": "phase-start",
+   "t": 1793517446810,
+   "phase": "program",
+   "project": "apps/docs/tsconfig.json"
+  },
+  {
+   "type": "phase-end",
+   "t": 1793517447033,
+   "phase": "program",
+   "ms": 179.25412499999948,
+   "mem": {
+    "rss": 749846528,
+    "heapUsed": 170522504,
+    "heapTotal": 232357888,
+    "external": 25391862,
+    "maxRSS": 776110080
+   },
+   "project": "apps/docs/tsconfig.json"
+  },
+  {
+   "type": "phase-start",
+   "t": 1793517447033,
+   "phase": "extract",
+   "project": "apps/docs/tsconfig.json"
+  },
+  {
+   "type": "phase-end",
+   "t": 1793517447809,
+   "phase": "extract",
+   "ms": 756.3953750000001,
+   "mem": {
+    "rss": 751386624,
+    "heapUsed": 142582264,
+    "heapTotal": 242794496,
+    "external": 23042539,
+    "maxRSS": 776110080
+   },
+   "project": "apps/docs/tsconfig.json"
+  },
+  {
+   "type": "disposed",
+   "t": 1793517447868,
+   "project": "apps/docs/tsconfig.json",
+   "mem": {
+    "rss": 751386624,
+    "heapUsed": 142507976,
+    "heapTotal": 220250112,
+    "external": 23042539,
+    "maxRSS": 776110080
+   }
+  },
+  {
+   "type": "phase-start",
+   "t": 1793517447868,
+   "phase": "program",
+   "project": "packages/assets/tsconfig.json"
+  },
+  {
+   "type": "phase-end",
+   "t": 1793517448005,
+   "phase": "program",
+   "ms": 110.66366699999708,
+   "mem": {
+    "rss": 750239744,
+    "heapUsed": 163140688,
+    "heapTotal": 243630080,
+    "external": 25391862,
+    "maxRSS": 776110080
+   },
+   "project": "packages/assets/tsconfig.json"
+  },
+  {
+   "type": "phase-start",
+   "t": 1793517448005,
+   "phase": "extract",
+   "project": "packages/assets/tsconfig.json"
+  },
+  {
+   "type": "phase-end",
+   "t": 1793517448031,
+   "phase": "extract",
+   "ms": 4.525624999998399,
+   "mem": {
+    "rss": 749355008,
+    "heapUsed": 105429360,
+    "heapTotal": 195559424,
+    "external": 23042539,
+    "maxRSS": 776110080
+   },
+   "project": "packages/assets/tsconfig.json"
+  },
+  {
+   "type": "disposed",
+   "t": 1793517448066,
+   "project": "packages/assets/tsconfig.json",
+   "mem": {
+    "rss": 748748800,
+    "heapUsed": 104478600,
+    "heapTotal": 179568640,
+    "external": 23042539,
+    "maxRSS": 776110080
+   }
+  },
+  {
+   "type": "phase-start",
+   "t": 1793517448066,
+   "phase": "program",
+   "project": "apps/dotcom/asset-upload-worker/tsconfig.json"
+  },
+  {
+   "type": "phase-end",
+   "t": 1793517448253,
+   "phase": "program",
+   "ms": 145.88412499999686,
+   "mem": {
+    "rss": 749076480,
+    "heapUsed": 154442568,
+    "heapTotal": 218169344,
+    "external": 25391862,
+    "maxRSS": 776110080
+   },
+   "project": "apps/dotcom/asset-upload-worker/tsconfig.json"
+  },
+  {
+   "type": "phase-start",
+   "t": 1793517448253,
+   "phase": "extract",
+   "project": "apps/dotcom/asset-upload-worker/tsconfig.json"
+  },
+  {
+   "type": "phase-end",
+   "t": 1793517448287,
+   "phase": "extract",
+   "ms": 17.47375000000102,
+   "mem": {
+    "rss": 749486080,
+    "heapUsed": 111400912,
+    "heapTotal": 202375168,
+    "external": 23042539,
+    "maxRSS": 776110080
+   },
+   "project": "apps/dotcom/asset-upload-worker/tsconfig.json"
+  },
+  {
+   "type": "disposed",
+   "t": 1793517448330,
+   "project": "apps/dotcom/asset-upload-worker/tsconfig.json",
+   "mem": {
+    "rss": 749486080,
+    "heapUsed": 111334960,
+    "heapTotal": 185073664,
+    "external": 23042539,
+    "maxRSS": 776110080
+   }
+  },
+  {
+   "type": "phase-start",
+   "t": 1793517448330,
+   "phase": "program",
+   "project": "apps/dotcom/client/tsconfig.json"
+  },
+  {
+   "type": "phase-end",
+   "t": 1793517449219,
+   "phase": "program",
+   "ms": 841.0261660000033,
+   "mem": {
+    "rss": 751353856,
+    "heapUsed": 360469024,
+    "heapTotal": 426524672,
+    "external": 25523060,
+    "maxRSS": 776110080
+   },
+   "project": "apps/dotcom/client/tsconfig.json"
+  },
+  {
+   "type": "phase-start",
+   "t": 1793517449220,
+   "phase": "extract",
+   "project": "apps/dotcom/client/tsconfig.json"
+  },
+  {
+   "type": "progress",
+   "t": 1793517451426,
+   "project": "apps/dotcom/client/tsconfig.json",
+   "done": 250,
+   "total": 404,
+   "mem": {
+    "rss": 788840448,
+    "heapUsed": 459684696,
+    "heapTotal": 530579456,
+    "external": 25391862,
+    "maxRSS": 788840448
+   }
+  },
+  {
+   "type": "phase-end",
+   "t": 1793517452651,
+   "phase": "extract",
+   "ms": 3376.985125000003,
+   "mem": {
+    "rss": 685735936,
+    "heapUsed": 402034496,
+    "heapTotal": 515244032,
+    "external": 23042539,
+    "maxRSS": 788987904
+   },
+   "project": "apps/dotcom/client/tsconfig.json"
+  },
+  {
+   "type": "disposed",
+   "t": 1793517452784,
+   "project": "apps/dotcom/client/tsconfig.json",
+   "mem": {
+    "rss": 684654592,
+    "heapUsed": 401519744,
+    "heapTotal": 492175360,
+    "external": 23042539,
+    "maxRSS": 788987904
+   }
+  },
+  {
+   "type": "phase-start",
+   "t": 1793517452784,
+   "phase": "program",
+   "project": "packages/collections/tsconfig.json"
+  },
+  {
+   "type": "phase-end",
+   "t": 1793517453440,
+   "phase": "program",
+   "ms": 569.9793750000026,
+   "mem": {
+    "rss": 772571136,
+    "heapUsed": 486838192,
+    "heapTotal": 605110272,
+    "external": 25391862,
+    "maxRSS": 788987904
+   },
+   "project": "packages/collections/tsconfig.json"
+  },
+  {
+   "type": "phase-start",
+   "t": 1793517453441,
+   "phase": "extract",
+   "project": "packages/collections/tsconfig.json"
+  },
+  {
+   "type": "phase-end",
+   "t": 1793517453540,
+   "phase": "extract",
+   "ms": 65.35124999999971,
+   "mem": {
+    "rss": 776912896,
+    "heapUsed": 249516416,
+    "heapTotal": 411107328,
+    "external": 23042539,
+    "maxRSS": 788987904
+   },
+   "project": "packages/collections/tsconfig.json"
+  },
+  {
+   "type": "disposed",
+   "t": 1793517453622,
+   "project": "packages/collections/tsconfig.json",
+   "mem": {
+    "rss": 776175616,
+    "heapUsed": 249115976,
+    "heapTotal": 326696960,
+    "external": 23042539,
+    "maxRSS": 788987904
+   }
+  },
+  {
+   "type": "phase-start",
+   "t": 1793517453622,
+   "phase": "program",
+   "project": "packages/commenting/tsconfig.json"
+  },
+  {
+   "type": "phase-end",
+   "t": 1793517454262,
+   "phase": "program",
+   "ms": 584.661541999998,
+   "mem": {
+    "rss": 777519104,
+    "heapUsed": 434710024,
+    "heapTotal": 506806272,
+    "external": 25457461,
+    "maxRSS": 788987904
+   },
+   "project": "packages/commenting/tsconfig.json"
+  },
+  {
+   "type": "phase-start",
+   "t": 1793517454263,
+   "phase": "extract",
+   "project": "packages/commenting/tsconfig.json"
+  },
+  {
+   "type": "phase-end",
+   "t": 1793517454894,
+   "phase": "extract",
+   "ms": 591.2210000000014,
+   "mem": {
+    "rss": 779714560,
+    "heapUsed": 293066064,
+    "heapTotal": 469778432,
+    "external": 23042539,
+    "maxRSS": 788987904
+   },
+   "project": "packages/commenting/tsconfig.json"
+  },
+  {
+   "type": "disposed",
+   "t": 1793517455014,
+   "project": "packages/commenting/tsconfig.json",
+   "mem": {
+    "rss": 779386880,
+    "heapUsed": 292792616,
+    "heapTotal": 384319488,
+    "external": 23042539,
+    "maxRSS": 788987904
+   }
+  },
+  {
+   "type": "phase-start",
+   "t": 1793517455014,
+   "phase": "program",
+   "project": "packages/mentions/tsconfig.json"
+  },
+  {
+   "type": "phase-end",
+   "t": 1793517455590,
+   "phase": "program",
+   "ms": 510.79629099999875,
+   "mem": {
+    "rss": 777912320,
+    "heapUsed": 434607928,
+    "heapTotal": 519389184,
+    "external": 25457461,
+    "maxRSS": 788987904
+   },
+   "project": "packages/mentions/tsconfig.json"
+  },
+  {
+   "type": "phase-start",
+   "t": 1793517455591,
+   "phase": "extract",
+   "project": "packages/mentions/tsconfig.json"
+  },
+  {
+   "type": "phase-end",
+   "t": 1793517455662,
+   "phase": "extract",
+   "ms": 17.655750000001717,
+   "mem": {
+    "rss": 775815168,
+    "heapUsed": 246576152,
+    "heapTotal": 380026880,
+    "external": 23042539,
+    "maxRSS": 788987904
+   },
+   "project": "packages/mentions/tsconfig.json"
+  },
+  {
+   "type": "disposed",
+   "t": 1793517455756,
+   "project": "packages/mentions/tsconfig.json",
+   "mem": {
+    "rss": 775815168,
+    "heapUsed": 246334792,
+    "heapTotal": 327598080,
+    "external": 23042539,
+    "maxRSS": 788987904
+   }
+  },
+  {
+   "type": "phase-start",
+   "t": 1793517455756,
+   "phase": "program",
+   "project": "packages/mermaid/tsconfig.json"
+  },
+  {
+   "type": "phase-end",
+   "t": 1793517456355,
+   "phase": "program",
+   "ms": 514.6045830000003,
+   "mem": {
+    "rss": 777142272,
+    "heapUsed": 420501928,
+    "heapTotal": 490930176,
+    "external": 25391862,
+    "maxRSS": 788987904
+   },
+   "project": "packages/mermaid/tsconfig.json"
+  },
+  {
+   "type": "phase-start",
+   "t": 1793517456355,
+   "phase": "extract",
+   "project": "packages/mermaid/tsconfig.json"
+  },
+  {
+   "type": "phase-end",
+   "t": 1793517456600,
+   "phase": "extract",
+   "ms": 197.03583300000173,
+   "mem": {
+    "rss": 777043968,
+    "heapUsed": 270181616,
+    "heapTotal": 425099264,
+    "external": 23042539,
+    "maxRSS": 788987904
+   },
+   "project": "packages/mermaid/tsconfig.json"
+  },
+  {
+   "type": "disposed",
+   "t": 1793517456711,
+   "project": "packages/mermaid/tsconfig.json",
+   "mem": {
+    "rss": 777043968,
+    "heapUsed": 269943880,
+    "heapTotal": 361660416,
+    "external": 23042539,
+    "maxRSS": 788987904
+   }
+  },
+  {
+   "type": "phase-start",
+   "t": 1793517456711,
+   "phase": "program",
+   "project": "packages/sync/tsconfig.json"
+  },
+  {
+   "type": "phase-end",
+   "t": 1793517457289,
+   "phase": "program",
+   "ms": 517.426707999999,
+   "mem": {
+    "rss": 777846784,
+    "heapUsed": 428152216,
+    "heapTotal": 509427712,
+    "external": 25457461,
+    "maxRSS": 788987904
+   },
+   "project": "packages/sync/tsconfig.json"
+  },
+  {
+   "type": "phase-start",
+   "t": 1793517457289,
+   "phase": "extract",
+   "project": "packages/sync/tsconfig.json"
+  },
+  {
+   "type": "phase-end",
+   "t": 1793517457393,
+   "phase": "extract",
+   "ms": 68.53499999999985,
+   "mem": {
+    "rss": 776994816,
+    "heapUsed": 259313704,
+    "heapTotal": 383844352,
+    "external": 23042539,
+    "maxRSS": 788987904
+   },
+   "project": "packages/sync/tsconfig.json"
+  },
+  {
+   "type": "disposed",
+   "t": 1793517457487,
+   "project": "packages/sync/tsconfig.json",
+   "mem": {
+    "rss": 776470528,
+    "heapUsed": 259073664,
+    "heapTotal": 338755584,
+    "external": 23042539,
+    "maxRSS": 788987904
+   }
+  },
+  {
+   "type": "phase-start",
+   "t": 1793517457488,
+   "phase": "program",
+   "project": "apps/dotcom/image-resize-worker/tsconfig.json"
+  },
+  {
+   "type": "phase-end",
+   "t": 1793517458126,
+   "phase": "program",
+   "ms": 518.7308330000014,
+   "mem": {
+    "rss": 777814016,
+    "heapUsed": 423961960,
+    "heapTotal": 503398400,
+    "external": 25457461,
+    "maxRSS": 788987904
+   },
+   "project": "apps/dotcom/image-resize-worker/tsconfig.json"
+  },
+  {
+   "type": "phase-start",
+   "t": 1793517458126,
+   "phase": "extract",
+   "project": "apps/dotcom/image-resize-worker/tsconfig.json"
+  },
+  {
+   "type": "phase-end",
+   "t": 1793517458185,
+   "phase": "extract",
+   "ms": 25.104583999996976,
+   "mem": {
+    "rss": 776503296,
+    "heapUsed": 251059312,
+    "heapTotal": 398524416,
+    "external": 23042539,
+    "maxRSS": 788987904
+   },
+   "project": "apps/dotcom/image-resize-worker/tsconfig.json"
+  },
+  {
+   "type": "disposed",
+   "t": 1793517458275,
+   "project": "apps/dotcom/image-resize-worker/tsconfig.json",
+   "mem": {
+    "rss": 776503296,
+    "heapUsed": 250821360,
+    "heapTotal": 329056256,
+    "external": 23042539,
+    "maxRSS": 788987904
+   }
+  },
+  {
+   "type": "phase-start",
+   "t": 1793517458275,
+   "phase": "program",
+   "project": "apps/dotcom/sync-worker/tsconfig.json"
+  },
+  {
+   "type": "phase-end",
+   "t": 1793517459021,
+   "phase": "program",
+   "ms": 687.153709000002,
+   "mem": {
+    "rss": 778387456,
+    "heapUsed": 472736056,
+    "heapTotal": 545325056,
+    "external": 25391862,
+    "maxRSS": 788987904
+   },
+   "project": "apps/dotcom/sync-worker/tsconfig.json"
+  },
+  {
+   "type": "phase-start",
+   "t": 1793517459021,
+   "phase": "extract",
+   "project": "apps/dotcom/sync-worker/tsconfig.json"
+  },
+  {
+   "type": "phase-end",
+   "t": 1793517461129,
+   "phase": "extract",
+   "ms": 2052.8045420000017,
+   "mem": {
+    "rss": 786186240,
+    "heapUsed": 353277496,
+    "heapTotal": 518815744,
+    "external": 23042539,
+    "maxRSS": 796622848
+   },
+   "project": "apps/dotcom/sync-worker/tsconfig.json"
+  },
+  {
+   "type": "disposed",
+   "t": 1793517461308,
+   "project": "apps/dotcom/sync-worker/tsconfig.json",
+   "mem": {
+    "rss": 785301504,
+    "heapUsed": 352987552,
+    "heapTotal": 443318272,
+    "external": 23042539,
+    "maxRSS": 796622848
+   }
+  },
+  {
+   "type": "phase-start",
+   "t": 1793517461308,
+   "phase": "program",
+   "project": "packages/sync-collaboration/tsconfig.json"
+  },
+  {
+   "type": "phase-end",
+   "t": 1793517461615,
+   "phase": "program",
+   "ms": 226.33891700000095,
+   "mem": {
+    "rss": 778272768,
+    "heapUsed": 375609280,
+    "heapTotal": 478674944,
+    "external": 25457461,
+    "maxRSS": 796622848
+   },
+   "project": "packages/sync-collaboration/tsconfig.json"
+  },
+  {
+   "type": "phase-start",
+   "t": 1793517461616,
+   "phase": "extract",
+   "project": "packages/sync-collaboration/tsconfig.json"
+  },
+  {
+   "type": "phase-end",
+   "t": 1793517461700,
+   "phase": "extract",
+   "ms": 57.954499999999825,
+   "mem": {
+    "rss": 776028160,
+    "heapUsed": 153566664,
+    "heapTotal": 288210944,
+    "external": 23042539,
+    "maxRSS": 796622848
+   },
+   "project": "packages/sync-collaboration/tsconfig.json"
+  },
+  {
+   "type": "disposed",
+   "t": 1793517461753,
+   "project": "packages/sync-collaboration/tsconfig.json",
+   "mem": {
+    "rss": 775143424,
+    "heapUsed": 153411376,
+    "heapTotal": 231063552,
+    "external": 23042539,
+    "maxRSS": 796622848
+   }
+  },
+  {
+   "type": "phase-start",
+   "t": 1793517461753,
+   "phase": "program",
+   "project": "apps/dotcom/tldrawusercontent-worker/tsconfig.json"
+  },
+  {
+   "type": "phase-end",
+   "t": 1793517461932,
+   "phase": "program",
+   "ms": 141.96583300000202,
+   "mem": {
+    "rss": 775733248,
+    "heapUsed": 200073520,
+    "heapTotal": 265093120,
+    "external": 25391862,
+    "maxRSS": 796622848
+   },
+   "project": "apps/dotcom/tldrawusercontent-worker/tsconfig.json"
+  },
+  {
+   "type": "phase-start",
+   "t": 1793517461932,
+   "phase": "extract",
+   "project": "apps/dotcom/tldrawusercontent-worker/tsconfig.json"
+  },
+  {
+   "type": "phase-end",
+   "t": 1793517461970,
+   "phase": "extract",
+   "ms": 22.035084000002826,
+   "mem": {
+    "rss": 776142848,
+    "heapUsed": 128396120,
+    "heapTotal": 235929600,
+    "external": 23042539,
+    "maxRSS": 796622848
+   },
+   "project": "apps/dotcom/tldrawusercontent-worker/tsconfig.json"
+  },
+  {
+   "type": "disposed",
+   "t": 1793517462015,
+   "project": "apps/dotcom/tldrawusercontent-worker/tsconfig.json",
+   "mem": {
+    "rss": 775815168,
+    "heapUsed": 128338752,
+    "heapTotal": 206831616,
+    "external": 23042539,
+    "maxRSS": 796622848
+   }
+  },
+  {
+   "type": "phase-start",
+   "t": 1793517462015,
+   "phase": "program",
+   "project": "apps/dotcom/zero-cache/tsconfig.json"
+  },
+  {
+   "type": "phase-end",
+   "t": 1793517462172,
+   "phase": "program",
+   "ms": 113.35862500000076,
+   "mem": {
+    "rss": 776044544,
+    "heapUsed": 172352144,
+    "heapTotal": 234307584,
+    "external": 25391862,
+    "maxRSS": 796622848
+   },
+   "project": "apps/dotcom/zero-cache/tsconfig.json"
+  },
+  {
+   "type": "phase-start",
+   "t": 1793517462172,
+   "phase": "extract",
+   "project": "apps/dotcom/zero-cache/tsconfig.json"
+  },
+  {
+   "type": "phase-end",
+   "t": 1793517462286,
+   "phase": "extract",
+   "ms": 95.81729099999939,
+   "mem": {
+    "rss": 775864320,
+    "heapUsed": 125496800,
+    "heapTotal": 221511680,
+    "external": 23042539,
+    "maxRSS": 796622848
+   },
+   "project": "apps/dotcom/zero-cache/tsconfig.json"
+  },
+  {
+   "type": "disposed",
+   "t": 1793517462329,
+   "project": "apps/dotcom/zero-cache/tsconfig.json",
+   "mem": {
+    "rss": 775864320,
+    "heapUsed": 125018472,
+    "heapTotal": 203423744,
+    "external": 23042539,
+    "maxRSS": 796622848
+   }
+  },
+  {
+   "type": "phase-start",
+   "t": 1793517462330,
+   "phase": "program",
+   "project": "apps/examples/e2e-device/tsconfig.json"
+  },
+  {
+   "type": "phase-end",
+   "t": 1793517462657,
+   "phase": "program",
+   "ms": 295.1386249999996,
+   "mem": {
+    "rss": 776175616,
+    "heapUsed": 233174512,
+    "heapTotal": 294748160,
+    "external": 25391862,
+    "maxRSS": 796622848
+   },
+   "project": "apps/examples/e2e-device/tsconfig.json"
+  },
+  {
+   "type": "phase-start",
+   "t": 1793517462657,
+   "phase": "extract",
+   "project": "apps/examples/e2e-device/tsconfig.json"
+  },
+  {
+   "type": "phase-end",
+   "t": 1793517462748,
+   "phase": "extract",
+   "ms": 66.95875000000524,
+   "mem": {
+    "rss": 775831552,
+    "heapUsed": 189861208,
+    "heapTotal": 281690112,
+    "external": 23042539,
+    "maxRSS": 796622848
+   },
+   "project": "apps/examples/e2e-device/tsconfig.json"
+  },
+  {
+   "type": "disposed",
+   "t": 1793517462818,
+   "project": "apps/examples/e2e-device/tsconfig.json",
+   "mem": {
+    "rss": 775831552,
+    "heapUsed": 189662296,
+    "heapTotal": 263864320,
+    "external": 23042539,
+    "maxRSS": 796622848
+   }
+  },
+  {
+   "type": "phase-start",
+   "t": 1793517462818,
+   "phase": "program",
+   "project": "apps/examples/tsconfig.json"
+  },
+  {
+   "type": "phase-end",
+   "t": 1793517463773,
+   "phase": "program",
+   "ms": 867.4287079999995,
+   "mem": {
+    "rss": 777437184,
+    "heapUsed": 451525408,
+    "heapTotal": 518160384,
+    "external": 26671284,
+    "maxRSS": 796622848
+   },
+   "project": "apps/examples/tsconfig.json"
+  },
+  {
+   "type": "phase-start",
+   "t": 1793517463774,
+   "phase": "extract",
+   "project": "apps/examples/tsconfig.json"
+  },
+  {
+   "type": "progress",
+   "t": 1793517467560,
+   "project": "apps/examples/tsconfig.json",
+   "done": 250,
+   "total": 419,
+   "mem": {
+    "rss": 823508992,
+    "heapUsed": 581810808,
+    "heapTotal": 655998976,
+    "external": 26605685,
+    "maxRSS": 823508992
+   }
+  },
+  {
+   "type": "phase-end",
+   "t": 1793517469567,
+   "phase": "extract",
+   "ms": 5729.287000000004,
+   "mem": {
+    "rss": 846381056,
+    "heapUsed": 466817920,
+    "heapTotal": 630898688,
+    "external": 24256362,
+    "maxRSS": 886046720
+   },
+   "project": "apps/examples/tsconfig.json"
+  },
+  {
+   "type": "disposed",
+   "t": 1793517469721,
+   "project": "apps/examples/tsconfig.json",
+   "mem": {
+    "rss": 844251136,
+    "heapUsed": 466315192,
+    "heapTotal": 569556992,
+    "external": 24256362,
+    "maxRSS": 886046720
+   }
+  },
+  {
+   "type": "phase-start",
+   "t": 1793517469722,
+   "phase": "program",
+   "project": "apps/mcp-app/tsconfig.json"
+  },
+  {
+   "type": "phase-end",
+   "t": 1793517470331,
+   "phase": "program",
+   "ms": 534.3226670000004,
+   "mem": {
+    "rss": 857260032,
+    "heapUsed": 520733496,
+    "heapTotal": 678772736,
+    "external": 26671284,
+    "maxRSS": 886046720
+   },
+   "project": "apps/mcp-app/tsconfig.json"
+  },
+  {
+   "type": "phase-start",
+   "t": 1793517470331,
+   "phase": "extract",
+   "project": "apps/mcp-app/tsconfig.json"
+  },
+  {
+   "type": "phase-end",
+   "t": 1793517470919,
+   "phase": "extract",
+   "ms": 546.2366669999974,
+   "mem": {
+    "rss": 861552640,
+    "heapUsed": 279312296,
+    "heapTotal": 519782400,
+    "external": 23042539,
+    "maxRSS": 886046720
+   },
+   "project": "apps/mcp-app/tsconfig.json"
+  },
+  {
+   "type": "disposed",
+   "t": 1793517471025,
+   "project": "apps/mcp-app/tsconfig.json",
+   "mem": {
+    "rss": 860241920,
+    "heapUsed": 279075808,
+    "heapTotal": 377700352,
+    "external": 23042539,
+    "maxRSS": 886046720
+   }
+  },
+  {
+   "type": "phase-start",
+   "t": 1793517471025,
+   "phase": "program",
+   "project": "apps/vscode/editor/tsconfig.json"
+  },
+  {
+   "type": "phase-end",
+   "t": 1793517471605,
+   "phase": "program",
+   "ms": 517.1559999999954,
+   "mem": {
+    "rss": 860471296,
+    "heapUsed": 433036280,
+    "heapTotal": 510738432,
+    "external": 25457461,
+    "maxRSS": 886046720
+   },
+   "project": "apps/vscode/editor/tsconfig.json"
+  },
+  {
+   "type": "phase-start",
+   "t": 1793517471605,
+   "phase": "extract",
+   "project": "apps/vscode/editor/tsconfig.json"
+  },
+  {
+   "type": "phase-end",
+   "t": 1793517471825,
+   "phase": "extract",
+   "ms": 181.48099999999977,
+   "mem": {
+    "rss": 859668480,
+    "heapUsed": 265595488,
+    "heapTotal": 405241856,
+    "external": 23042539,
+    "maxRSS": 886046720
+   },
+   "project": "apps/vscode/editor/tsconfig.json"
+  },
+  {
+   "type": "disposed",
+   "t": 1793517471942,
+   "project": "apps/vscode/editor/tsconfig.json",
+   "mem": {
+    "rss": 859668480,
+    "heapUsed": 265162400,
+    "heapTotal": 358318080,
+    "external": 23042539,
+    "maxRSS": 886046720
+   }
+  },
+  {
+   "type": "phase-start",
+   "t": 1793517471942,
+   "phase": "program",
+   "project": "apps/vscode/extension/tsconfig.json"
+  },
+  {
+   "type": "phase-end",
+   "t": 1793517472566,
+   "phase": "program",
+   "ms": 506.4570840000015,
+   "mem": {
+    "rss": 860274688,
+    "heapUsed": 427742944,
+    "heapTotal": 498941952,
+    "external": 25457461,
+    "maxRSS": 886046720
+   },
+   "project": "apps/vscode/extension/tsconfig.json"
+  },
+  {
+   "type": "phase-start",
+   "t": 1793517472566,
+   "phase": "extract",
+   "project": "apps/vscode/extension/tsconfig.json"
+  },
+  {
+   "type": "phase-end",
+   "t": 1793517472751,
+   "phase": "extract",
+   "ms": 144.5090410000048,
+   "mem": {
+    "rss": 859422720,
+    "heapUsed": 261884240,
+    "heapTotal": 410845184,
+    "external": 23042539,
+    "maxRSS": 886046720
+   },
+   "project": "apps/vscode/extension/tsconfig.json"
+  },
+  {
+   "type": "disposed",
+   "t": 1793517472867,
+   "project": "apps/vscode/extension/tsconfig.json",
+   "mem": {
+    "rss": 859013120,
+    "heapUsed": 261631576,
+    "heapTotal": 354222080,
+    "external": 23042539,
+    "maxRSS": 886046720
+   }
+  },
+  {
+   "type": "phase-start",
+   "t": 1793517472867,
+   "phase": "program",
+   "project": "internal/apps-script/tsconfig.json"
+  },
+  {
+   "type": "phase-end",
+   "t": 1793517473033,
+   "phase": "program",
+   "ms": 113.28941599999962,
+   "mem": {
+    "rss": 859209728,
+    "heapUsed": 297070576,
+    "heapTotal": 368590848,
+    "external": 25391862,
+    "maxRSS": 886046720
+   },
+   "project": "internal/apps-script/tsconfig.json"
+  },
+  {
+   "type": "phase-start",
+   "t": 1793517473033,
+   "phase": "extract",
+   "project": "internal/apps-script/tsconfig.json"
+  },
+  {
+   "type": "phase-end",
+   "t": 1793517473078,
+   "phase": "extract",
+   "ms": 23.465666000003694,
+   "mem": {
+    "rss": 858161152,
+    "heapUsed": 129384928,
+    "heapTotal": 286785536,
+    "external": 23042539,
+    "maxRSS": 886046720
+   },
+   "project": "internal/apps-script/tsconfig.json"
+  },
+  {
+   "type": "disposed",
+   "t": 1793517473122,
+   "project": "internal/apps-script/tsconfig.json",
+   "mem": {
+    "rss": 858161152,
+    "heapUsed": 128883480,
+    "heapTotal": 215482368,
+    "external": 23042539,
+    "maxRSS": 886046720
+   }
+  },
+  {
+   "type": "phase-start",
+   "t": 1793517473123,
+   "phase": "program",
+   "project": "internal/config/tsconfig.json"
+  },
+  {
+   "type": "phase-end",
+   "t": 1793517473285,
+   "phase": "program",
+   "ms": 126.88316699999996,
+   "mem": {
+    "rss": 858357760,
+    "heapUsed": 172335936,
+    "heapTotal": 236666880,
+    "external": 25391862,
+    "maxRSS": 886046720
+   },
+   "project": "internal/config/tsconfig.json"
+  },
+  {
+   "type": "phase-start",
+   "t": 1793517473285,
+   "phase": "extract",
+   "project": "internal/config/tsconfig.json"
+  },
+  {
+   "type": "phase-end",
+   "t": 1793517473323,
+   "phase": "extract",
+   "ms": 20.134250000002794,
+   "mem": {
+    "rss": 858161152,
+    "heapUsed": 129285528,
+    "heapTotal": 233046016,
+    "external": 23042539,
+    "maxRSS": 886046720
+   },
+   "project": "internal/config/tsconfig.json"
+  },
+  {
+   "type": "disposed",
+   "t": 1793517473373,
+   "project": "internal/config/tsconfig.json",
+   "mem": {
+    "rss": 858161152,
+    "heapUsed": 129217368,
+    "heapTotal": 208928768,
+    "external": 23042539,
+    "maxRSS": 886046720
+   }
+  },
+  {
+   "type": "phase-start",
+   "t": 1793517473373,
+   "phase": "program",
+   "project": "internal/health-worker/tsconfig.json"
+  },
+  {
+   "type": "phase-end",
+   "t": 1793517473534,
+   "phase": "program",
+   "ms": 131.356749999999,
+   "mem": {
+    "rss": 858357760,
+    "heapUsed": 176524912,
+    "heapTotal": 240336896,
+    "external": 25391862,
+    "maxRSS": 886046720
+   },
+   "project": "internal/health-worker/tsconfig.json"
+  },
+  {
+   "type": "phase-start",
+   "t": 1793517473534,
+   "phase": "extract",
+   "project": "internal/health-worker/tsconfig.json"
+  },
+  {
+   "type": "phase-end",
+   "t": 1793517473582,
+   "phase": "extract",
+   "ms": 30.321875000001455,
+   "mem": {
+    "rss": 858161152,
+    "heapUsed": 133116840,
+    "heapTotal": 237502464,
+    "external": 23042539,
+    "maxRSS": 886046720
+   },
+   "project": "internal/health-worker/tsconfig.json"
+  },
+  {
+   "type": "disposed",
+   "t": 1793517473631,
+   "project": "internal/health-worker/tsconfig.json",
+   "mem": {
+    "rss": 857899008,
+    "heapUsed": 133086776,
+    "heapTotal": 214695936,
+    "external": 23042539,
+    "maxRSS": 886046720
+   }
+  },
+  {
+   "type": "phase-start",
+   "t": 1793517473632,
+   "phase": "program",
+   "project": "internal/scripts/tsconfig.json"
+  },
+  {
+   "type": "phase-end",
+   "t": 1793517474271,
+   "phase": "program",
+   "ms": 582.4737920000043,
+   "mem": {
+    "rss": 859242496,
+    "heapUsed": 325147496,
+    "heapTotal": 393494528,
+    "external": 25457461,
+    "maxRSS": 886046720
+   },
+   "project": "internal/scripts/tsconfig.json"
+  },
+  {
+   "type": "phase-start",
+   "t": 1793517474271,
+   "phase": "extract",
+   "project": "internal/scripts/tsconfig.json"
+  },
+  {
+   "type": "phase-end",
+   "t": 1793517475167,
+   "phase": "extract",
+   "ms": 832.7807079999984,
+   "mem": {
+    "rss": 861175808,
+    "heapUsed": 294920888,
+    "heapTotal": 404193280,
+    "external": 23042539,
+    "maxRSS": 886046720
+   },
+   "project": "internal/scripts/tsconfig.json"
+  },
+  {
+   "type": "disposed",
+   "t": 1793517475278,
+   "project": "internal/scripts/tsconfig.json",
+   "mem": {
+    "rss": 861175808,
+    "heapUsed": 294671192,
+    "heapTotal": 382959616,
+    "external": 23042539,
+    "maxRSS": 886046720
+   }
+  },
+  {
+   "type": "phase-start",
+   "t": 1793517475278,
+   "phase": "program",
+   "project": "packages/collaboration/tsconfig.json"
+  },
+  {
+   "type": "phase-end",
+   "t": 1793517475921,
+   "phase": "program",
+   "ms": 545.6482079999987,
+   "mem": {
+    "rss": 710508544,
+    "heapUsed": 454152824,
+    "heapTotal": 536690688,
+    "external": 25391862,
+    "maxRSS": 886046720
+   },
+   "project": "packages/collaboration/tsconfig.json"
+  },
+  {
+   "type": "phase-start",
+   "t": 1793517475921,
+   "phase": "extract",
+   "project": "packages/collaboration/tsconfig.json"
+  },
+  {
+   "type": "phase-end",
+   "t": 1793517475982,
+   "phase": "extract",
+   "ms": 6.949832999998762,
+   "mem": {
+    "rss": 708771840,
+    "heapUsed": 269470064,
+    "heapTotal": 389988352,
+    "external": 23042539,
+    "maxRSS": 886046720
+   },
+   "project": "packages/collaboration/tsconfig.json"
+  },
+  {
+   "type": "disposed",
+   "t": 1793517476076,
+   "project": "packages/collaboration/tsconfig.json",
+   "mem": {
+    "rss": 708476928,
+    "heapUsed": 269152448,
+    "heapTotal": 346734592,
+    "external": 23042539,
+    "maxRSS": 886046720
+   }
+  },
+  {
+   "type": "phase-start",
+   "t": 1793517476076,
+   "phase": "program",
+   "project": "packages/create-tldraw/tsconfig.json"
+  },
+  {
+   "type": "phase-end",
+   "t": 1793517476244,
+   "phase": "program",
+   "ms": 123.14970800000447,
+   "mem": {
+    "rss": 709066752,
+    "heapUsed": 307577880,
+    "heapTotal": 376569856,
+    "external": 25391862,
+    "maxRSS": 886046720
+   },
+   "project": "packages/create-tldraw/tsconfig.json"
+  },
+  {
+   "type": "phase-start",
+   "t": 1793517476245,
+   "phase": "extract",
+   "project": "packages/create-tldraw/tsconfig.json"
+  },
+  {
+   "type": "phase-end",
+   "t": 1793517476365,
+   "phase": "extract",
+   "ms": 101.53387500000099,
+   "mem": {
+    "rss": 708886528,
+    "heapUsed": 133761856,
+    "heapTotal": 261046272,
+    "external": 23042539,
+    "maxRSS": 886046720
+   },
+   "project": "packages/create-tldraw/tsconfig.json"
+  },
+  {
+   "type": "disposed",
+   "t": 1793517476425,
+   "project": "packages/create-tldraw/tsconfig.json",
+   "mem": {
+    "rss": 708886528,
+    "heapUsed": 133481336,
+    "heapTotal": 213860352,
+    "external": 23042539,
+    "maxRSS": 886046720
+   }
+  },
+  {
+   "type": "phase-start",
+   "t": 1793517476425,
+   "phase": "program",
+   "project": "packages/namespaced-tldraw/tsconfig.json"
+  },
+  {
+   "type": "phase-end",
+   "t": 1793517476975,
+   "phase": "program",
+   "ms": 508.3662089999998,
+   "mem": {
+    "rss": 709902336,
+    "heapUsed": 305068768,
+    "heapTotal": 373309440,
+    "external": 25457461,
+    "maxRSS": 886046720
+   },
+   "project": "packages/namespaced-tldraw/tsconfig.json"
+  },
+  {
+   "type": "phase-start",
+   "t": 1793517476975,
+   "phase": "extract",
+   "project": "packages/namespaced-tldraw/tsconfig.json"
+  },
+  {
+   "type": "phase-end",
+   "t": 1793517477039,
+   "phase": "extract",
+   "ms": 27.08087499999965,
+   "mem": {
+    "rss": 708804608,
+    "heapUsed": 259701760,
+    "heapTotal": 365559808,
+    "external": 23042539,
+    "maxRSS": 886046720
+   },
+   "project": "packages/namespaced-tldraw/tsconfig.json"
+  },
+  {
+   "type": "disposed",
+   "t": 1793517477137,
+   "project": "packages/namespaced-tldraw/tsconfig.json",
+   "mem": {
+    "rss": 708804608,
+    "heapUsed": 259468136,
+    "heapTotal": 344064000,
+    "external": 23042539,
+    "maxRSS": 886046720
+   }
+  },
+  {
+   "type": "phase-start",
+   "t": 1793517477137,
+   "phase": "program",
+   "project": "templates/agent/tsconfig.json"
+  },
+  {
+   "type": "phase-end",
+   "t": 1793517477809,
+   "phase": "program",
+   "ms": 582.940208,
+   "mem": {
+    "rss": 710426624,
+    "heapUsed": 438464448,
+    "heapTotal": 506396672,
+    "external": 25457461,
+    "maxRSS": 886046720
+   },
+   "project": "templates/agent/tsconfig.json"
+  },
+  {
+   "type": "phase-start",
+   "t": 1793517477810,
+   "phase": "extract",
+   "project": "templates/agent/tsconfig.json"
+  },
+  {
+   "type": "phase-end",
+   "t": 1793517479215,
+   "phase": "extract",
+   "ms": 1365.4322919999977,
+   "mem": {
+    "rss": 712425472,
+    "heapUsed": 297554696,
+    "heapTotal": 464470016,
+    "external": 23042539,
+    "maxRSS": 886046720
+   },
+   "project": "templates/agent/tsconfig.json"
+  },
+  {
+   "type": "disposed",
+   "t": 1793517479328,
+   "project": "templates/agent/tsconfig.json",
+   "mem": {
+    "rss": 712425472,
+    "heapUsed": 297276352,
+    "heapTotal": 386875392,
+    "external": 23042539,
+    "maxRSS": 886046720
+   }
+  },
+  {
+   "type": "phase-start",
+   "t": 1793517479328,
+   "phase": "program",
+   "project": "templates/branching-chat/tsconfig.json"
+  },
+  {
+   "type": "phase-end",
+   "t": 1793517479937,
+   "phase": "program",
+   "ms": 546.9897500000006,
+   "mem": {
+    "rss": 711360512,
+    "heapUsed": 443048448,
+    "heapTotal": 513359872,
+    "external": 25391862,
+    "maxRSS": 886046720
+   },
+   "project": "templates/branching-chat/tsconfig.json"
+  },
+  {
+   "type": "phase-start",
+   "t": 1793517479937,
+   "phase": "extract",
+   "project": "templates/branching-chat/tsconfig.json"
+  },
+  {
+   "type": "phase-end",
+   "t": 1793517480343,
+   "phase": "extract",
+   "ms": 369.10670799999934,
+   "mem": {
+    "rss": 717094912,
+    "heapUsed": 278142208,
+    "heapTotal": 462258176,
+    "external": 23042539,
+    "maxRSS": 886046720
+   },
+   "project": "templates/branching-chat/tsconfig.json"
+  },
+  {
+   "type": "disposed",
+   "t": 1793517480455,
+   "project": "templates/branching-chat/tsconfig.json",
+   "mem": {
+    "rss": 716570624,
+    "heapUsed": 277899632,
+    "heapTotal": 378634240,
+    "external": 23042539,
+    "maxRSS": 886046720
+   }
+  },
+  {
+   "type": "phase-start",
+   "t": 1793517480455,
+   "phase": "program",
+   "project": "templates/chat/tsconfig.json"
+  },
+  {
+   "type": "phase-end",
+   "t": 1793517481085,
+   "phase": "program",
+   "ms": 511.4302499999976,
+   "mem": {
+    "rss": 716980224,
+    "heapUsed": 430966344,
+    "heapTotal": 512311296,
+    "external": 25457461,
+    "maxRSS": 886046720
+   },
+   "project": "templates/chat/tsconfig.json"
+  },
+  {
+   "type": "phase-start",
+   "t": 1793517481086,
+   "phase": "extract",
+   "project": "templates/chat/tsconfig.json"
+  },
+  {
+   "type": "phase-end",
+   "t": 1793517481319,
+   "phase": "extract",
+   "ms": 196.1909169999999,
+   "mem": {
+    "rss": 715964416,
+    "heapUsed": 264424232,
+    "heapTotal": 395591680,
+    "external": 23042539,
+    "maxRSS": 886046720
+   },
+   "project": "templates/chat/tsconfig.json"
+  },
+  {
+   "type": "disposed",
+   "t": 1793517481427,
+   "project": "templates/chat/tsconfig.json",
+   "mem": {
+    "rss": 715964416,
+    "heapUsed": 264185464,
+    "heapTotal": 352337920,
+    "external": 23042539,
+    "maxRSS": 886046720
+   }
+  },
+  {
+   "type": "phase-start",
+   "t": 1793517481427,
+   "phase": "program",
+   "project": "templates/image-pipeline/tsconfig.json"
+  },
+  {
+   "type": "phase-end",
+   "t": 1793517482072,
+   "phase": "program",
+   "ms": 581.8070420000004,
+   "mem": {
+    "rss": 717520896,
+    "heapUsed": 445602136,
+    "heapTotal": 522567680,
+    "external": 25391862,
+    "maxRSS": 886046720
+   },
+   "project": "templates/image-pipeline/tsconfig.json"
+  },
+  {
+   "type": "phase-start",
+   "t": 1793517482073,
+   "phase": "extract",
+   "project": "templates/image-pipeline/tsconfig.json"
+  },
+  {
+   "type": "phase-end",
+   "t": 1793517483147,
+   "phase": "extract",
+   "ms": 1019.8365000000049,
+   "mem": {
+    "rss": 718602240,
+    "heapUsed": 302876632,
+    "heapTotal": 474202112,
+    "external": 23042539,
+    "maxRSS": 886046720
+   },
+   "project": "templates/image-pipeline/tsconfig.json"
+  },
+  {
+   "type": "disposed",
+   "t": 1793517483261,
+   "project": "templates/image-pipeline/tsconfig.json",
+   "mem": {
+    "rss": 718356480,
+    "heapUsed": 302500368,
+    "heapTotal": 395821056,
+    "external": 23042539,
+    "maxRSS": 886046720
+   }
+  },
+  {
+   "type": "phase-start",
+   "t": 1793517483261,
+   "phase": "program",
+   "project": "templates/nextjs/tsconfig.json"
+  },
+  {
+   "type": "phase-end",
+   "t": 1793517483871,
+   "phase": "program",
+   "ms": 551.0436669999981,
+   "mem": {
+    "rss": 717062144,
+    "heapUsed": 443224976,
+    "heapTotal": 521568256,
+    "external": 25389336,
+    "maxRSS": 886046720
+   },
+   "project": "templates/nextjs/tsconfig.json"
+  },
+  {
+   "type": "phase-start",
+   "t": 1793517483871,
+   "phase": "extract",
+   "project": "templates/nextjs/tsconfig.json"
+  },
+  {
+   "type": "phase-end",
+   "t": 1793517483929,
+   "phase": "extract",
+   "ms": 20.33545800000138,
+   "mem": {
+    "rss": 714768384,
+    "heapUsed": 259669904,
+    "heapTotal": 374308864,
+    "external": 23040013,
+    "maxRSS": 886046720
+   },
+   "project": "templates/nextjs/tsconfig.json"
+  },
+  {
+   "type": "disposed",
+   "t": 1793517484021,
+   "project": "templates/nextjs/tsconfig.json",
+   "mem": {
+    "rss": 714014720,
+    "heapUsed": 259406248,
+    "heapTotal": 331055104,
+    "external": 23040013,
+    "maxRSS": 886046720
+   }
+  },
+  {
+   "type": "phase-start",
+   "t": 1793517484021,
+   "phase": "program",
+   "project": "templates/shader/tsconfig.json"
+  },
+  {
+   "type": "phase-end",
+   "t": 1793517484650,
+   "phase": "program",
+   "ms": 566.5197919999991,
+   "mem": {
+    "rss": 715669504,
+    "heapUsed": 431087512,
+    "heapTotal": 506707968,
+    "external": 25454935,
+    "maxRSS": 886046720
+   },
+   "project": "templates/shader/tsconfig.json"
+  },
+  {
+   "type": "phase-start",
+   "t": 1793517484651,
+   "phase": "extract",
+   "project": "templates/shader/tsconfig.json"
+  },
+  {
+   "type": "phase-end",
+   "t": 1793517485038,
+   "phase": "extract",
+   "ms": 344.9546659999978,
+   "mem": {
+    "rss": 715571200,
+    "heapUsed": 273988112,
+    "heapTotal": 442712064,
+    "external": 23040013,
+    "maxRSS": 886046720
+   },
+   "project": "templates/shader/tsconfig.json"
+  },
+  {
+   "type": "disposed",
+   "t": 1793517485141,
+   "project": "templates/shader/tsconfig.json",
+   "mem": {
+    "rss": 715571200,
+    "heapUsed": 273658880,
+    "heapTotal": 368263168,
+    "external": 23040013,
+    "maxRSS": 886046720
+   }
+  },
+  {
+   "type": "phase-start",
+   "t": 1793517485141,
+   "phase": "program",
+   "project": "templates/simple-server-example/tsconfig.json"
+  },
+  {
+   "type": "phase-end",
+   "t": 1793517485778,
+   "phase": "program",
+   "ms": 570.8715830000001,
+   "mem": {
+    "rss": 716341248,
+    "heapUsed": 440267096,
+    "heapTotal": 518914048,
+    "external": 25389336,
+    "maxRSS": 886046720
+   },
+   "project": "templates/simple-server-example/tsconfig.json"
+  },
+  {
+   "type": "phase-start",
+   "t": 1793517485778,
+   "phase": "extract",
+   "project": "templates/simple-server-example/tsconfig.json"
+  },
+  {
+   "type": "phase-end",
+   "t": 1793517485949,
+   "phase": "extract",
+   "ms": 129.25624999999854,
+   "mem": {
+    "rss": 715554816,
+    "heapUsed": 277570040,
+    "heapTotal": 405815296,
+    "external": 23040013,
+    "maxRSS": 886046720
+   },
+   "project": "templates/simple-server-example/tsconfig.json"
+  },
+  {
+   "type": "disposed",
+   "t": 1793517486071,
+   "project": "templates/simple-server-example/tsconfig.json",
+   "mem": {
+    "rss": 715554816,
+    "heapUsed": 277329544,
+    "heapTotal": 358891520,
+    "external": 23040013,
+    "maxRSS": 886046720
+   }
+  },
+  {
+   "type": "phase-start",
+   "t": 1793517486071,
+   "phase": "program",
+   "project": "templates/socketio-server-example/tsconfig.json"
+  },
+  {
+   "type": "phase-end",
+   "t": 1793517486719,
+   "phase": "program",
+   "ms": 567.0056669999976,
+   "mem": {
+    "rss": 716292096,
+    "heapUsed": 443034456,
+    "heapTotal": 522584064,
+    "external": 25454935,
+    "maxRSS": 886046720
+   },
+   "project": "templates/socketio-server-example/tsconfig.json"
+  },
+  {
+   "type": "phase-start",
+   "t": 1793517486720,
+   "phase": "extract",
+   "project": "templates/socketio-server-example/tsconfig.json"
+  },
+  {
+   "type": "phase-end",
+   "t": 1793517486897,
+   "phase": "extract",
+   "ms": 139.66116600000532,
+   "mem": {
+    "rss": 715603968,
+    "heapUsed": 278055320,
+    "heapTotal": 424951808,
+    "external": 23040013,
+    "maxRSS": 886046720
+   },
+   "project": "templates/socketio-server-example/tsconfig.json"
+  },
+  {
+   "type": "disposed",
+   "t": 1793517487014,
+   "project": "templates/socketio-server-example/tsconfig.json",
+   "mem": {
+    "rss": 715456512,
+    "heapUsed": 277793256,
+    "heapTotal": 356270080,
+    "external": 23040013,
+    "maxRSS": 886046720
+   }
+  },
+  {
+   "type": "phase-start",
+   "t": 1793517487014,
+   "phase": "program",
+   "project": "templates/sync-cloudflare/tsconfig.json"
+  },
+  {
+   "type": "phase-end",
+   "t": 1793517487651,
+   "phase": "program",
+   "ms": 579.8601670000062,
+   "mem": {
+    "rss": 716832768,
+    "heapUsed": 449297792,
+    "heapTotal": 523386880,
+    "external": 25454935,
+    "maxRSS": 886046720
+   },
+   "project": "templates/sync-cloudflare/tsconfig.json"
+  },
+  {
+   "type": "phase-start",
+   "t": 1793517487652,
+   "phase": "extract",
+   "project": "templates/sync-cloudflare/tsconfig.json"
+  },
+  {
+   "type": "phase-end",
+   "t": 1793517487996,
+   "phase": "extract",
+   "ms": 241.7625410000037,
+   "mem": {
+    "rss": 716406784,
+    "heapUsed": 285509944,
+    "heapTotal": 436240384,
+    "external": 23040013,
+    "maxRSS": 886046720
+   },
+   "project": "templates/sync-cloudflare/tsconfig.json"
+  },
+  {
+   "type": "disposed",
+   "t": 1793517488092,
+   "project": "templates/sync-cloudflare/tsconfig.json",
+   "mem": {
+    "rss": 696942592,
+    "heapUsed": 285264664,
+    "heapTotal": 367034368,
+    "external": 23040013,
+    "maxRSS": 886046720
+   }
+  },
+  {
+   "type": "phase-start",
+   "t": 1793517488092,
+   "phase": "program",
+   "project": "templates/vite/tsconfig.json"
+  },
+  {
+   "type": "phase-end",
+   "t": 1793517488683,
+   "phase": "program",
+   "ms": 512.5998340000006,
+   "mem": {
+    "rss": 698236928,
+    "heapUsed": 442638760,
+    "heapTotal": 519192576,
+    "external": 25389336,
+    "maxRSS": 886046720
+   },
+   "project": "templates/vite/tsconfig.json"
+  },
+  {
+   "type": "phase-start",
+   "t": 1793517488683,
+   "phase": "extract",
+   "project": "templates/vite/tsconfig.json"
+  },
+  {
+   "type": "phase-end",
+   "t": 1793517488754,
+   "phase": "extract",
+   "ms": 36.541582999998354,
+   "mem": {
+    "rss": 696516608,
+    "heapUsed": 262692104,
+    "heapTotal": 419282944,
+    "external": 23040013,
+    "maxRSS": 886046720
+   },
+   "project": "templates/vite/tsconfig.json"
+  },
+  {
+   "type": "disposed",
+   "t": 1793517488838,
+   "project": "templates/vite/tsconfig.json",
+   "mem": {
+    "rss": 696516608,
+    "heapUsed": 262373440,
+    "heapTotal": 345620480,
+    "external": 23040013,
+    "maxRSS": 886046720
+   }
+  },
+  {
+   "type": "phase-start",
+   "t": 1793517488838,
+   "phase": "program",
+   "project": "templates/vue/tsconfig.json"
+  },
+  {
+   "type": "phase-end",
+   "t": 1793517489442,
+   "phase": "program",
+   "ms": 547.3256670000046,
+   "mem": {
+    "rss": 697548800,
+    "heapUsed": 428757256,
+    "heapTotal": 499253248,
+    "external": 25454935,
+    "maxRSS": 886046720
+   },
+   "project": "templates/vue/tsconfig.json"
+  },
+  {
+   "type": "phase-start",
+   "t": 1793517489442,
+   "phase": "extract",
+   "project": "templates/vue/tsconfig.json"
+  },
+  {
+   "type": "phase-end",
+   "t": 1793517489502,
+   "phase": "extract",
+   "ms": 26.846291000001656,
+   "mem": {
+    "rss": 695468032,
+    "heapUsed": 262272320,
+    "heapTotal": 396853248,
+    "external": 23040013,
+    "maxRSS": 886046720
+   },
+   "project": "templates/vue/tsconfig.json"
+  },
+  {
+   "type": "disposed",
+   "t": 1793517489597,
+   "project": "templates/vue/tsconfig.json",
+   "mem": {
+    "rss": 695468032,
+    "heapUsed": 262037488,
+    "heapTotal": 344948736,
+    "external": 23040013,
+    "maxRSS": 886046720
+   }
+  },
+  {
+   "type": "phase-start",
+   "t": 1793517489597,
+   "phase": "program",
+   "project": "templates/workflow/tsconfig.json"
+  },
+  {
+   "type": "phase-end",
+   "t": 1793517490230,
+   "phase": "program",
+   "ms": 554.6555410000001,
+   "mem": {
+    "rss": 697155584,
+    "heapUsed": 433654576,
+    "heapTotal": 508280832,
+    "external": 25454935,
+    "maxRSS": 886046720
+   },
+   "project": "templates/workflow/tsconfig.json"
+  },
+  {
+   "type": "phase-start",
+   "t": 1793517490230,
+   "phase": "extract",
+   "project": "templates/workflow/tsconfig.json"
+  },
+  {
+   "type": "phase-end",
+   "t": 1793517490913,
+   "phase": "extract",
+   "ms": 627.1672079999989,
+   "mem": {
+    "rss": 698515456,
+    "heapUsed": 296463536,
+    "heapTotal": 447741952,
+    "external": 23040013,
+    "maxRSS": 886046720
+   },
+   "project": "templates/workflow/tsconfig.json"
+  },
+  {
+   "type": "disposed",
+   "t": 1793517491017,
+   "project": "templates/workflow/tsconfig.json",
+   "mem": {
+    "rss": 698220544,
+    "heapUsed": 296071400,
+    "heapTotal": 386924544,
+    "external": 23040013,
+    "maxRSS": 886046720
+   }
+  },
+  {
+   "type": "cold-result",
+   "t": 1793517491726,
+   "coldMs": 63312.118459000005,
+   "perProject": [
+    {
+     "name": "apps/analytics-worker/tsconfig.json",
+     "programMs": 196.02766699999995,
+     "extractMs": 24.597541999999976,
+     "counts": {
+      "all": 90,
+      "internal": 1,
+      "external": 89,
+      "fresh": 1,
+      "dup": 0,
+      "rootFiles": 1
+     },
+     "errors": [],
+     "errorCount": 0,
+     "options": {
+      "composite": true,
+      "jsx": 4,
+      "module": 99,
+      "moduleResolution": 100,
+      "strict": true,
+      "paths": 0
+     },
+     "references": 0,
+     "unresolvedImports": 0,
+     "memAfter": {
+      "rss": 225165312,
+      "heapUsed": 63623200,
+      "heapTotal": 103022592,
+      "external": 23042539,
+      "maxRSS": 225378304
+     }
+    },
+    {
+     "name": "apps/analytics/tsconfig.json",
+     "programMs": 147.01916599999993,
+     "extractMs": 143.7551249999999,
+     "counts": {
+      "all": 112,
+      "internal": 23,
+      "external": 89,
+      "fresh": 23,
+      "dup": 0,
+      "rootFiles": 20
+     },
+     "errors": [],
+     "errorCount": 0,
+     "options": {
+      "composite": false,
+      "jsx": 4,
+      "module": 99,
+      "moduleResolution": 100,
+      "strict": true,
+      "paths": 0
+     },
+     "references": 0,
+     "unresolvedImports": 7,
+     "memAfter": {
+      "rss": 300417024,
+      "heapUsed": 81110736,
+      "heapTotal": 137887744,
+      "external": 23042539,
+      "maxRSS": 301006848
+     }
+    },
+    {
+     "name": "apps/bemo-worker/tsconfig.json",
+     "programMs": 325.208167,
+     "extractMs": 850.962792,
+     "counts": {
+      "all": 260,
+      "internal": 171,
+      "external": 89,
+      "fresh": 171,
+      "dup": 0,
+      "rootFiles": 5
+     },
+     "errors": [],
+     "errorCount": 0,
+     "options": {
+      "composite": true,
+      "jsx": 4,
+      "module": 99,
+      "moduleResolution": 100,
+      "strict": true,
+      "paths": 0
+     },
+     "references": 7,
+     "unresolvedImports": 19,
+     "memAfter": {
+      "rss": 391446528,
+      "heapUsed": 143394400,
+      "heapTotal": 214548480,
+      "external": 23042539,
+      "maxRSS": 396673024
+     }
+    },
+    {
+     "name": "packages/dotcom-shared/tsconfig.json",
+     "programMs": 685.5396249999999,
+     "extractMs": 3405.6519160000003,
+     "counts": {
+      "all": 773,
+      "internal": 684,
+      "external": 89,
+      "fresh": 546,
+      "dup": 138,
+      "rootFiles": 18
+     },
+     "errors": [],
+     "errorCount": 0,
+     "options": {
+      "composite": true,
+      "jsx": 4,
+      "module": 99,
+      "moduleResolution": 100,
+      "strict": true,
+      "paths": 0
+     },
+     "references": 6,
+     "unresolvedImports": 265,
+     "memAfter": {
+      "rss": 640811008,
+      "heapUsed": 328815496,
+      "heapTotal": 411222016,
+      "external": 23042539,
+      "maxRSS": 653000704
+     }
+    },
+    {
+     "name": "packages/state/tsconfig.json",
+     "programMs": 155.8100000000004,
+     "extractMs": 220.1061669999999,
+     "counts": {
+      "all": 160,
+      "internal": 71,
+      "external": 89,
+      "fresh": 16,
+      "dup": 55,
+      "rootFiles": 31
+     },
+     "errors": [],
+     "errorCount": 0,
+     "options": {
+      "composite": true,
+      "jsx": 4,
+      "module": 99,
+      "moduleResolution": 100,
+      "strict": true,
+      "paths": 0
+     },
+     "references": 1,
+     "unresolvedImports": 8,
+     "memAfter": {
+      "rss": 636010496,
+      "heapUsed": 109734112,
+      "heapTotal": 208388096,
+      "external": 23042539,
+      "maxRSS": 653000704
+     }
+    },
+    {
+     "name": "packages/utils/tsconfig.json",
+     "programMs": 141.0425839999998,
+     "extractMs": 199.7502910000003,
+     "counts": {
+      "all": 162,
+      "internal": 73,
+      "external": 89,
+      "fresh": 33,
+      "dup": 40,
+      "rootFiles": 73
+     },
+     "errors": [],
+     "errorCount": 0,
+     "options": {
+      "composite": true,
+      "jsx": 4,
+      "module": 99,
+      "moduleResolution": 100,
+      "strict": true,
+      "paths": 0
+     },
+     "references": 0,
+     "unresolvedImports": 30,
+     "memAfter": {
+      "rss": 636174336,
+      "heapUsed": 107028560,
+      "heapTotal": 178241536,
+      "external": 23042539,
+      "maxRSS": 653000704
+     }
+    },
+    {
+     "name": "packages/store/tsconfig.json",
+     "programMs": 174.03600000000006,
+     "extractMs": 509.04779100000087,
+     "counts": {
+      "all": 180,
+      "internal": 91,
+      "external": 89,
+      "fresh": 19,
+      "dup": 72,
+      "rootFiles": 36
+     },
+     "errors": [],
+     "errorCount": 0,
+     "options": {
+      "composite": true,
+      "jsx": 4,
+      "module": 99,
+      "moduleResolution": 100,
+      "strict": true,
+      "paths": 0
+     },
+     "references": 2,
+     "unresolvedImports": 17,
+     "memAfter": {
+      "rss": 642203648,
+      "heapUsed": 136180768,
+      "heapTotal": 217776128,
+      "external": 23042539,
+      "maxRSS": 653000704
+     }
+    },
+    {
+     "name": "packages/tldraw/tsconfig.json",
+     "programMs": 731.3275830000002,
+     "extractMs": 4150.715334,
+     "counts": {
+      "all": 1004,
+      "internal": 915,
+      "external": 89,
+      "fresh": 249,
+      "dup": 666,
+      "rootFiles": 582
+     },
+     "errors": [],
+     "errorCount": 0,
+     "options": {
+      "composite": true,
+      "jsx": 4,
+      "module": 99,
+      "moduleResolution": 100,
+      "strict": true,
+      "paths": 0
+     },
+     "references": 5,
+     "unresolvedImports": 159,
+     "memAfter": {
+      "rss": 751271936,
+      "heapUsed": 434535960,
+      "heapTotal": 527171584,
+      "external": 23042539,
+      "maxRSS": 767852544
+     }
+    },
+    {
+     "name": "packages/driver/tsconfig.json",
+     "programMs": 320.9983749999992,
+     "extractMs": 0.003416999999899417,
+     "counts": {
+      "all": 422,
+      "internal": 333,
+      "external": 89,
+      "fresh": 0,
+      "dup": 333,
+      "rootFiles": 2
+     },
+     "errors": [],
+     "errorCount": 0,
+     "options": {
+      "composite": true,
+      "jsx": 4,
+      "module": 99,
+      "moduleResolution": 100,
+      "strict": true,
+      "paths": 0
+     },
+     "references": 2,
+     "unresolvedImports": 0,
+     "memAfter": {
+      "rss": 748683264,
+      "heapUsed": 163767152,
+      "heapTotal": 252739584,
+      "external": 23042539,
+      "maxRSS": 767852544
+     }
+    },
+    {
+     "name": "packages/editor/tsconfig.json",
+     "programMs": 383.1005409999998,
+     "extractMs": 1036.8657079999994,
+     "counts": {
+      "all": 484,
+      "internal": 395,
+      "external": 89,
+      "fresh": 64,
+      "dup": 331,
+      "rootFiles": 249
+     },
+     "errors": [],
+     "errorCount": 0,
+     "options": {
+      "composite": true,
+      "jsx": 4,
+      "module": 99,
+      "moduleResolution": 100,
+      "strict": true,
+      "paths": 0
+     },
+     "references": 6,
+     "unresolvedImports": 39,
+     "memAfter": {
+      "rss": 758824960,
+      "heapUsed": 235391984,
+      "heapTotal": 319815680,
+      "external": 23042539,
+      "maxRSS": 773521408
+     }
+    },
+    {
+     "name": "packages/state-react/tsconfig.json",
+     "programMs": 140.35354199999892,
+     "extractMs": 74.22191700000076,
+     "counts": {
+      "all": 159,
+      "internal": 70,
+      "external": 89,
+      "fresh": 7,
+      "dup": 63,
+      "rootFiles": 15
+     },
+     "errors": [],
+     "errorCount": 0,
+     "options": {
+      "composite": true,
+      "jsx": 4,
+      "module": 99,
+      "moduleResolution": 100,
+      "strict": true,
+      "paths": 0
+     },
+     "references": 2,
+     "unresolvedImports": 17,
+     "memAfter": {
+      "rss": 749355008,
+      "heapUsed": 111482472,
+      "heapTotal": 189267968,
+      "external": 23042539,
+      "maxRSS": 773521408
+     }
+    },
+    {
+     "name": "packages/tlschema/tsconfig.json",
+     "programMs": 208.295709,
+     "extractMs": 291.2460830000018,
+     "counts": {
+      "all": 238,
+      "internal": 149,
+      "external": 89,
+      "fresh": 11,
+      "dup": 138,
+      "rootFiles": 75
+     },
+     "errors": [],
+     "errorCount": 0,
+     "options": {
+      "composite": true,
+      "jsx": 4,
+      "module": 99,
+      "moduleResolution": 100,
+      "strict": true,
+      "paths": 0
+     },
+     "references": 4,
+     "unresolvedImports": 8,
+     "memAfter": {
+      "rss": 749961216,
+      "heapUsed": 145379904,
+      "heapTotal": 228032512,
+      "external": 23042539,
+      "maxRSS": 773521408
+     }
+    },
+    {
+     "name": "packages/validate/tsconfig.json",
+     "programMs": 143.9757920000011,
+     "extractMs": 203.68487500000265,
+     "counts": {
+      "all": 148,
+      "internal": 59,
+      "external": 89,
+      "fresh": 17,
+      "dup": 42,
+      "rootFiles": 19
+     },
+     "errors": [],
+     "errorCount": 0,
+     "options": {
+      "composite": true,
+      "jsx": 4,
+      "module": 99,
+      "moduleResolution": 100,
+      "strict": true,
+      "paths": 0
+     },
+     "references": 1,
+     "unresolvedImports": 0,
+     "memAfter": {
+      "rss": 750305280,
+      "heapUsed": 118219448,
+      "heapTotal": 190988288,
+      "external": 23042539,
+      "maxRSS": 773521408
+     }
+    },
+    {
+     "name": "packages/sync-core/tsconfig.json",
+     "programMs": 608.9066249999996,
+     "extractMs": 870.4369999999981,
+     "counts": {
+      "all": 801,
+      "internal": 712,
+      "external": 89,
+      "fresh": 25,
+      "dup": 687,
+      "rootFiles": 45
+     },
+     "errors": [],
+     "errorCount": 0,
+     "options": {
+      "composite": true,
+      "jsx": 4,
+      "module": 99,
+      "moduleResolution": 100,
+      "strict": true,
+      "paths": 0
+     },
+     "references": 6,
+     "unresolvedImports": 24,
+     "memAfter": {
+      "rss": 765214720,
+      "heapUsed": 305481824,
+      "heapTotal": 388186112,
+      "external": 23042539,
+      "maxRSS": 776110080
+     }
+    },
+    {
+     "name": "packages/worker-shared/tsconfig.json",
+     "programMs": 135.67741699999897,
+     "extractMs": 50.09233400000085,
+     "counts": {
+      "all": 144,
+      "internal": 55,
+      "external": 89,
+      "fresh": 5,
+      "dup": 50,
+      "rootFiles": 13
+     },
+     "errors": [],
+     "errorCount": 0,
+     "options": {
+      "composite": true,
+      "jsx": 4,
+      "module": 99,
+      "moduleResolution": 100,
+      "strict": true,
+      "paths": 0
+     },
+     "references": 2,
+     "unresolvedImports": 6,
+     "memAfter": {
+      "rss": 749486080,
+      "heapUsed": 113011440,
+      "heapTotal": 189792256,
+      "external": 23042539,
+      "maxRSS": 776110080
+     }
+    },
+    {
+     "name": "apps/docs/tsconfig.json",
+     "programMs": 179.25412499999948,
+     "extractMs": 756.3953750000001,
+     "counts": {
+      "all": 243,
+      "internal": 154,
+      "external": 89,
+      "fresh": 114,
+      "dup": 40,
+      "rootFiles": 114
+     },
+     "errors": [],
+     "errorCount": 0,
+     "options": {
+      "allowJs": true,
+      "composite": true,
+      "jsx": 1,
+      "module": 99,
+      "moduleResolution": 100,
+      "strict": true,
+      "paths": 1
+     },
+     "references": 2,
+     "unresolvedImports": 168,
+     "memAfter": {
+      "rss": 751386624,
+      "heapUsed": 142571456,
+      "heapTotal": 220250112,
+      "external": 23042539,
+      "maxRSS": 776110080
+     }
+    },
+    {
+     "name": "packages/assets/tsconfig.json",
+     "programMs": 110.66366699999708,
+     "extractMs": 4.525624999998399,
+     "counts": {
+      "all": 90,
+      "internal": 1,
+      "external": 89,
+      "fresh": 1,
+      "dup": 0,
+      "rootFiles": 1
+     },
+     "errors": [],
+     "errorCount": 0,
+     "options": {
+      "composite": true,
+      "jsx": 4,
+      "module": 99,
+      "moduleResolution": 100,
+      "strict": true,
+      "paths": 0
+     },
+     "references": 1,
+     "unresolvedImports": 0,
+     "memAfter": {
+      "rss": 748748800,
+      "heapUsed": 104505784,
+      "heapTotal": 179568640,
+      "external": 23042539,
+      "maxRSS": 776110080
+     }
+    },
+    {
+     "name": "apps/dotcom/asset-upload-worker/tsconfig.json",
+     "programMs": 145.88412499999686,
+     "extractMs": 17.47375000000102,
+     "counts": {
+      "all": 141,
+      "internal": 52,
+      "external": 89,
+      "fresh": 2,
+      "dup": 50,
+      "rootFiles": 2
+     },
+     "errors": [],
+     "errorCount": 0,
+     "options": {
+      "composite": true,
+      "jsx": 4,
+      "module": 99,
+      "moduleResolution": 100,
+      "strict": true,
+      "paths": 0
+     },
+     "references": 1,
+     "unresolvedImports": 3,
+     "memAfter": {
+      "rss": 749486080,
+      "heapUsed": 111366712,
+      "heapTotal": 185073664,
+      "external": 23042539,
+      "maxRSS": 776110080
+     }
+    },
+    {
+     "name": "apps/dotcom/client/tsconfig.json",
+     "programMs": 841.0261660000033,
+     "extractMs": 3376.985125000003,
+     "counts": {
+      "all": 1193,
+      "internal": 1104,
+      "external": 89,
+      "fresh": 404,
+      "dup": 700,
+      "rootFiles": 291
+     },
+     "errors": [],
+     "errorCount": 0,
+     "options": {
+      "allowJs": true,
+      "jsx": 1,
+      "module": 99,
+      "moduleResolution": 100,
+      "strict": true,
+      "paths": 0
+     },
+     "references": 10,
+     "unresolvedImports": 513,
+     "memAfter": {
+      "rss": 684654592,
+      "heapUsed": 401902976,
+      "heapTotal": 492175360,
+      "external": 23042539,
+      "maxRSS": 788987904
+     }
+    },
+    {
+     "name": "packages/collections/tsconfig.json",
+     "programMs": 569.9793750000026,
+     "extractMs": 65.35124999999971,
+     "counts": {
+      "all": 777,
+      "internal": 688,
+      "external": 89,
+      "fresh": 2,
+      "dup": 686,
+      "rootFiles": 22
+     },
+     "errors": [],
+     "errorCount": 0,
+     "options": {
+      "composite": true,
+      "jsx": 4,
+      "module": 99,
+      "moduleResolution": 100,
+      "strict": true,
+      "paths": 0
+     },
+     "references": 7,
+     "unresolvedImports": 2,
+     "memAfter": {
+      "rss": 776175616,
+      "heapUsed": 249373688,
+      "heapTotal": 326696960,
+      "external": 23042539,
+      "maxRSS": 788987904
+     }
+    },
+    {
+     "name": "packages/commenting/tsconfig.json",
+     "programMs": 584.661541999998,
+     "extractMs": 591.2210000000014,
+     "counts": {
+      "all": 855,
+      "internal": 766,
+      "external": 89,
+      "fresh": 30,
+      "dup": 736,
+      "rootFiles": 91
+     },
+     "errors": [],
+     "errorCount": 0,
+     "options": {
+      "composite": true,
+      "jsx": 4,
+      "module": 99,
+      "moduleResolution": 100,
+      "strict": true,
+      "paths": 0
+     },
+     "references": 4,
+     "unresolvedImports": 33,
+     "memAfter": {
+      "rss": 779386880,
+      "heapUsed": 293065240,
+      "heapTotal": 395853824,
+      "external": 23042539,
+      "maxRSS": 788987904
+     }
+    },
+    {
+     "name": "packages/mentions/tsconfig.json",
+     "programMs": 510.79629099999875,
+     "extractMs": 17.655750000001717,
+     "counts": {
+      "all": 764,
+      "internal": 675,
+      "external": 89,
+      "fresh": 2,
+      "dup": 673,
+      "rootFiles": 9
+     },
+     "errors": [],
+     "errorCount": 0,
+     "options": {
+      "composite": true,
+      "jsx": 4,
+      "module": 99,
+      "moduleResolution": 100,
+      "strict": true,
+      "paths": 0
+     },
+     "references": 2,
+     "unresolvedImports": 3,
+     "memAfter": {
+      "rss": 775815168,
+      "heapUsed": 246575648,
+      "heapTotal": 327598080,
+      "external": 23042539,
+      "maxRSS": 788987904
+     }
+    },
+    {
+     "name": "packages/mermaid/tsconfig.json",
+     "programMs": 514.6045830000003,
+     "extractMs": 197.03583300000173,
+     "counts": {
+      "all": 773,
+      "internal": 684,
+      "external": 89,
+      "fresh": 5,
+      "dup": 679,
+      "rootFiles": 18
+     },
+     "errors": [],
+     "errorCount": 0,
+     "options": {
+      "composite": true,
+      "jsx": 4,
+      "module": 99,
+      "moduleResolution": 100,
+      "strict": true,
+      "paths": 0
+     },
+     "references": 3,
+     "unresolvedImports": 12,
+     "memAfter": {
+      "rss": 777043968,
+      "heapUsed": 270180904,
+      "heapTotal": 361660416,
+      "external": 23042539,
+      "maxRSS": 788987904
+     }
+    },
+    {
+     "name": "packages/sync/tsconfig.json",
+     "programMs": 517.426707999999,
+     "extractMs": 68.53499999999985,
+     "counts": {
+      "all": 781,
+      "internal": 692,
+      "external": 89,
+      "fresh": 3,
+      "dup": 689,
+      "rootFiles": 6
+     },
+     "errors": [],
+     "errorCount": 0,
+     "options": {
+      "composite": true,
+      "jsx": 4,
+      "module": 99,
+      "moduleResolution": 100,
+      "strict": true,
+      "paths": 0
+     },
+     "references": 5,
+     "unresolvedImports": 4,
+     "memAfter": {
+      "rss": 776470528,
+      "heapUsed": 259313312,
+      "heapTotal": 338755584,
+      "external": 23042539,
+      "maxRSS": 788987904
+     }
+    },
+    {
+     "name": "apps/dotcom/image-resize-worker/tsconfig.json",
+     "programMs": 518.7308330000014,
+     "extractMs": 25.104583999996976,
+     "counts": {
+      "all": 776,
+      "internal": 687,
+      "external": 89,
+      "fresh": 1,
+      "dup": 686,
+      "rootFiles": 1
+     },
+     "errors": [],
+     "errorCount": 0,
+     "options": {
+      "composite": true,
+      "jsx": 4,
+      "module": 99,
+      "moduleResolution": 100,
+      "strict": true,
+      "paths": 0
+     },
+     "references": 3,
+     "unresolvedImports": 1,
+     "memAfter": {
+      "rss": 776503296,
+      "heapUsed": 251058920,
+      "heapTotal": 329318400,
+      "external": 23042539,
+      "maxRSS": 788987904
+     }
+    },
+    {
+     "name": "apps/dotcom/sync-worker/tsconfig.json",
+     "programMs": 687.153709000002,
+     "extractMs": 2052.8045420000017,
+     "counts": {
+      "all": 957,
+      "internal": 868,
+      "external": 89,
+      "fresh": 162,
+      "dup": 706,
+      "rootFiles": 160
+     },
+     "errors": [],
+     "errorCount": 0,
+     "options": {
+      "composite": true,
+      "jsx": 4,
+      "module": 99,
+      "moduleResolution": 100,
+      "strict": true,
+      "paths": 0
+     },
+     "references": 7,
+     "unresolvedImports": 151,
+     "memAfter": {
+      "rss": 785301504,
+      "heapUsed": 353276536,
+      "heapTotal": 445677568,
+      "external": 23042539,
+      "maxRSS": 796622848
+     }
+    },
+    {
+     "name": "packages/sync-collaboration/tsconfig.json",
+     "programMs": 226.33891700000095,
+     "extractMs": 57.954499999999825,
+     "counts": {
+      "all": 250,
+      "internal": 161,
+      "external": 89,
+      "fresh": 1,
+      "dup": 160,
+      "rootFiles": 3
+     },
+     "errors": [],
+     "errorCount": 0,
+     "options": {
+      "composite": true,
+      "jsx": 4,
+      "module": 99,
+      "moduleResolution": 100,
+      "strict": true,
+      "paths": 0
+     },
+     "references": 4,
+     "unresolvedImports": 1,
+     "memAfter": {
+      "rss": 775143424,
+      "heapUsed": 153476184,
+      "heapTotal": 231587840,
+      "external": 23042539,
+      "maxRSS": 796622848
+     }
+    },
+    {
+     "name": "apps/dotcom/tldrawusercontent-worker/tsconfig.json",
+     "programMs": 141.96583300000202,
+     "extractMs": 22.035084000002826,
+     "counts": {
+      "all": 141,
+      "internal": 52,
+      "external": 89,
+      "fresh": 2,
+      "dup": 50,
+      "rootFiles": 2
+     },
+     "errors": [],
+     "errorCount": 0,
+     "options": {
+      "composite": true,
+      "jsx": 4,
+      "module": 99,
+      "moduleResolution": 100,
+      "strict": true,
+      "paths": 0
+     },
+     "references": 1,
+     "unresolvedImports": 3,
+     "memAfter": {
+      "rss": 775815168,
+      "heapUsed": 128372512,
+      "heapTotal": 207093760,
+      "external": 23042539,
+      "maxRSS": 796622848
+     }
+    },
+    {
+     "name": "apps/dotcom/zero-cache/tsconfig.json",
+     "programMs": 113.35862500000076,
+     "extractMs": 95.81729099999939,
+     "counts": {
+      "all": 99,
+      "internal": 10,
+      "external": 89,
+      "fresh": 9,
+      "dup": 1,
+      "rootFiles": 9
+     },
+     "errors": [],
+     "errorCount": 0,
+     "options": {
+      "allowJs": true,
+      "jsx": 1,
+      "module": 99,
+      "moduleResolution": 100,
+      "strict": true,
+      "paths": 0
+     },
+     "references": 0,
+     "unresolvedImports": 27,
+     "memAfter": {
+      "rss": 775864320,
+      "heapUsed": 125042528,
+      "heapTotal": 203685888,
+      "external": 23042539,
+      "maxRSS": 796622848
+     }
+    },
+    {
+     "name": "apps/examples/e2e-device/tsconfig.json",
+     "programMs": 295.1386249999996,
+     "extractMs": 66.95875000000524,
+     "counts": {
+      "all": 432,
+      "internal": 343,
+      "external": 89,
+      "fresh": 8,
+      "dup": 335,
+      "rootFiles": 8
+     },
+     "errors": [],
+     "errorCount": 0,
+     "options": {
+      "composite": true,
+      "jsx": 4,
+      "module": 99,
+      "moduleResolution": 100,
+      "strict": true,
+      "paths": 0
+     },
+     "references": 0,
+     "unresolvedImports": 5,
+     "memAfter": {
+      "rss": 775831552,
+      "heapUsed": 189798624,
+      "heapTotal": 264126464,
+      "external": 23042539,
+      "maxRSS": 796622848
+     }
+    },
+    {
+     "name": "apps/examples/tsconfig.json",
+     "programMs": 867.4287079999995,
+     "extractMs": 5729.287000000004,
+     "counts": {
+      "all": 1303,
+      "internal": 1214,
+      "external": 89,
+      "fresh": 419,
+      "dup": 795,
+      "rootFiles": 420
+     },
+     "errors": [],
+     "errorCount": 0,
+     "options": {
+      "composite": true,
+      "jsx": 4,
+      "module": 99,
+      "moduleResolution": 100,
+      "strict": true,
+      "paths": 0
+     },
+     "references": 9,
+     "unresolvedImports": 536,
+     "memAfter": {
+      "rss": 844251136,
+      "heapUsed": 466726208,
+      "heapTotal": 571654144,
+      "external": 24256362,
+      "maxRSS": 886046720
+     }
+    },
+    {
+     "name": "apps/mcp-app/tsconfig.json",
+     "programMs": 534.3226670000004,
+     "extractMs": 546.2366669999974,
+     "counts": {
+      "all": 760,
+      "internal": 701,
+      "external": 59,
+      "fresh": 35,
+      "dup": 666,
+      "rootFiles": 34
+     },
+     "errors": [],
+     "errorCount": 0,
+     "options": {
+      "jsx": 4,
+      "module": 99,
+      "moduleResolution": 100,
+      "strict": true,
+      "paths": 0
+     },
+     "references": 1,
+     "unresolvedImports": 54,
+     "memAfter": {
+      "rss": 860225536,
+      "heapUsed": 279310192,
+      "heapTotal": 392642560,
+      "external": 23042539,
+      "maxRSS": 886046720
+     }
+    },
+    {
+     "name": "apps/vscode/editor/tsconfig.json",
+     "programMs": 517.1559999999954,
+     "extractMs": 181.48099999999977,
+     "counts": {
+      "all": 774,
+      "internal": 685,
+      "external": 89,
+      "fresh": 18,
+      "dup": 667,
+      "rootFiles": 16
+     },
+     "errors": [],
+     "errorCount": 0,
+     "options": {
+      "allowJs": false,
+      "composite": true,
+      "jsx": 4,
+      "module": 99,
+      "moduleResolution": 100,
+      "strict": true,
+      "paths": 0
+     },
+     "references": 2,
+     "unresolvedImports": 23,
+     "memAfter": {
+      "rss": 859668480,
+      "heapUsed": 265404400,
+      "heapTotal": 358318080,
+      "external": 23042539,
+      "maxRSS": 886046720
+     }
+    },
+    {
+     "name": "apps/vscode/extension/tsconfig.json",
+     "programMs": 506.4570840000015,
+     "extractMs": 144.5090410000048,
+     "counts": {
+      "all": 773,
+      "internal": 684,
+      "external": 89,
+      "fresh": 17,
+      "dup": 667,
+      "rootFiles": 17
+     },
+     "errors": [],
+     "errorCount": 0,
+     "options": {
+      "allowJs": false,
+      "composite": true,
+      "jsx": 4,
+      "module": 99,
+      "moduleResolution": 100,
+      "strict": true,
+      "paths": 0
+     },
+     "references": 2,
+     "unresolvedImports": 27,
+     "memAfter": {
+      "rss": 859013120,
+      "heapUsed": 261869904,
+      "heapTotal": 354484224,
+      "external": 23042539,
+      "maxRSS": 886046720
+     }
+    },
+    {
+     "name": "internal/apps-script/tsconfig.json",
+     "programMs": 113.28941599999962,
+     "extractMs": 23.465666000003694,
+     "counts": {
+      "all": 93,
+      "internal": 4,
+      "external": 89,
+      "fresh": 2,
+      "dup": 2,
+      "rootFiles": 1
+     },
+     "errors": [],
+     "errorCount": 0,
+     "options": {
+      "allowJs": true,
+      "jsx": 1,
+      "module": 99,
+      "moduleResolution": 100,
+      "strict": true,
+      "paths": 0
+     },
+     "references": 0,
+     "unresolvedImports": 8,
+     "memAfter": {
+      "rss": 858161152,
+      "heapUsed": 128906520,
+      "heapTotal": 215482368,
+      "external": 23042539,
+      "maxRSS": 886046720
+     }
+    },
+    {
+     "name": "internal/config/tsconfig.json",
+     "programMs": 126.88316699999996,
+     "extractMs": 20.134250000002794,
+     "counts": {
+      "all": 91,
+      "internal": 2,
+      "external": 89,
+      "fresh": 1,
+      "dup": 1,
+      "rootFiles": 2
+     },
+     "errors": [],
+     "errorCount": 0,
+     "options": {
+      "composite": true,
+      "jsx": 4,
+      "module": 99,
+      "moduleResolution": 100,
+      "strict": true,
+      "paths": 0
+     },
+     "references": 0,
+     "unresolvedImports": 4,
+     "memAfter": {
+      "rss": 858161152,
+      "heapUsed": 129239800,
+      "heapTotal": 208928768,
+      "external": 23042539,
+      "maxRSS": 886046720
+     }
+    },
+    {
+     "name": "internal/health-worker/tsconfig.json",
+     "programMs": 131.356749999999,
+     "extractMs": 30.321875000001455,
+     "counts": {
+      "all": 132,
+      "internal": 43,
+      "external": 89,
+      "fresh": 3,
+      "dup": 40,
+      "rootFiles": 3
+     },
+     "errors": [],
+     "errorCount": 0,
+     "options": {
+      "composite": true,
+      "jsx": 4,
+      "module": 99,
+      "moduleResolution": 100,
+      "strict": true,
+      "paths": 0
+     },
+     "references": 1,
+     "unresolvedImports": 1,
+     "memAfter": {
+      "rss": 858161152,
+      "heapUsed": 133116352,
+      "heapTotal": 214958080,
+      "external": 23042539,
+      "maxRSS": 886046720
+     }
+    },
+    {
+     "name": "internal/scripts/tsconfig.json",
+     "programMs": 582.4737920000043,
+     "extractMs": 832.7807079999984,
+     "counts": {
+      "all": 840,
+      "internal": 751,
+      "external": 89,
+      "fresh": 67,
+      "dup": 684,
+      "rootFiles": 72
+     },
+     "errors": [],
+     "errorCount": 0,
+     "options": {
+      "composite": false,
+      "jsx": 4,
+      "module": 99,
+      "moduleResolution": 100,
+      "strict": true,
+      "paths": 0
+     },
+     "references": 3,
+     "unresolvedImports": 173,
+     "memAfter": {
+      "rss": 861175808,
+      "heapUsed": 294920272,
+      "heapTotal": 383221760,
+      "external": 23042539,
+      "maxRSS": 886046720
+     }
+    },
+    {
+     "name": "packages/collaboration/tsconfig.json",
+     "programMs": 545.6482079999987,
+     "extractMs": 6.949832999998762,
+     "counts": {
+      "all": 824,
+      "internal": 735,
+      "external": 89,
+      "fresh": 1,
+      "dup": 734,
+      "rootFiles": 1
+     },
+     "errors": [],
+     "errorCount": 0,
+     "options": {
+      "composite": true,
+      "jsx": 4,
+      "module": 99,
+      "moduleResolution": 100,
+      "strict": true,
+      "paths": 0
+     },
+     "references": 2,
+     "unresolvedImports": 0,
+     "memAfter": {
+      "rss": 708476928,
+      "heapUsed": 269412384,
+      "heapTotal": 346734592,
+      "external": 23042539,
+      "maxRSS": 886046720
+     }
+    },
+    {
+     "name": "packages/create-tldraw/tsconfig.json",
+     "programMs": 123.14970800000447,
+     "extractMs": 101.53387500000099,
+     "counts": {
+      "all": 96,
+      "internal": 7,
+      "external": 89,
+      "fresh": 7,
+      "dup": 0,
+      "rootFiles": 7
+     },
+     "errors": [],
+     "errorCount": 0,
+     "options": {
+      "composite": true,
+      "jsx": 4,
+      "module": 99,
+      "moduleResolution": 100,
+      "strict": true,
+      "paths": 0
+     },
+     "references": 1,
+     "unresolvedImports": 22,
+     "memAfter": {
+      "rss": 708886528,
+      "heapUsed": 133504672,
+      "heapTotal": 214122496,
+      "external": 23042539,
+      "maxRSS": 886046720
+     }
+    },
+    {
+     "name": "packages/namespaced-tldraw/tsconfig.json",
+     "programMs": 508.3662089999998,
+     "extractMs": 27.08087499999965,
+     "counts": {
+      "all": 757,
+      "internal": 668,
+      "external": 89,
+      "fresh": 2,
+      "dup": 666,
+      "rootFiles": 2
+     },
+     "errors": [],
+     "errorCount": 0,
+     "options": {
+      "composite": true,
+      "jsx": 4,
+      "module": 99,
+      "moduleResolution": 100,
+      "strict": true,
+      "paths": 0
+     },
+     "references": 1,
+     "unresolvedImports": 0,
+     "memAfter": {
+      "rss": 708804608,
+      "heapUsed": 259701384,
+      "heapTotal": 344064000,
+      "external": 23042539,
+      "maxRSS": 886046720
+     }
+    },
+    {
+     "name": "templates/agent/tsconfig.json",
+     "programMs": 582.940208,
+     "extractMs": 1365.4322919999977,
+     "counts": {
+      "all": 908,
+      "internal": 819,
+      "external": 89,
+      "fresh": 153,
+      "dup": 666,
+      "rootFiles": 152
+     },
+     "errors": [],
+     "errorCount": 0,
+     "options": {
+      "composite": true,
+      "jsx": 4,
+      "module": 99,
+      "moduleResolution": 100,
+      "strict": true,
+      "paths": 0
+     },
+     "references": 2,
+     "unresolvedImports": 41,
+     "memAfter": {
+      "rss": 712425472,
+      "heapUsed": 297553728,
+      "heapTotal": 386875392,
+      "external": 23042539,
+      "maxRSS": 886046720
+     }
+    },
+    {
+     "name": "templates/branching-chat/tsconfig.json",
+     "programMs": 546.9897500000006,
+     "extractMs": 369.10670799999934,
+     "counts": {
+      "all": 779,
+      "internal": 690,
+      "external": 89,
+      "fresh": 24,
+      "dup": 666,
+      "rootFiles": 24
+     },
+     "errors": [],
+     "errorCount": 0,
+     "options": {
+      "jsx": 4,
+      "module": 99,
+      "moduleResolution": 100,
+      "strict": true,
+      "paths": 0
+     },
+     "references": 1,
+     "unresolvedImports": 13,
+     "memAfter": {
+      "rss": 716570624,
+      "heapUsed": 278141544,
+      "heapTotal": 379420672,
+      "external": 23042539,
+      "maxRSS": 886046720
+     }
+    },
+    {
+     "name": "templates/chat/tsconfig.json",
+     "programMs": 511.4302499999976,
+     "extractMs": 196.1909169999999,
+     "counts": {
+      "all": 776,
+      "internal": 687,
+      "external": 89,
+      "fresh": 21,
+      "dup": 666,
+      "rootFiles": 21
+     },
+     "errors": [],
+     "errorCount": 0,
+     "options": {
+      "allowJs": true,
+      "jsx": 1,
+      "module": 99,
+      "moduleResolution": 100,
+      "strict": true,
+      "paths": 1
+     },
+     "references": 1,
+     "unresolvedImports": 19,
+     "memAfter": {
+      "rss": 715964416,
+      "heapUsed": 264423752,
+      "heapTotal": 352862208,
+      "external": 23042539,
+      "maxRSS": 886046720
+     }
+    },
+    {
+     "name": "templates/image-pipeline/tsconfig.json",
+     "programMs": 581.8070420000004,
+     "extractMs": 1019.8365000000049,
+     "counts": {
+      "all": 837,
+      "internal": 748,
+      "external": 89,
+      "fresh": 82,
+      "dup": 666,
+      "rootFiles": 81
+     },
+     "errors": [],
+     "errorCount": 0,
+     "options": {
+      "jsx": 4,
+      "module": 99,
+      "moduleResolution": 100,
+      "strict": true,
+      "paths": 0
+     },
+     "references": 1,
+     "unresolvedImports": 36,
+     "memAfter": {
+      "rss": 718356480,
+      "heapUsed": 302757064,
+      "heapTotal": 400801792,
+      "external": 23042539,
+      "maxRSS": 886046720
+     }
+    },
+    {
+     "name": "templates/nextjs/tsconfig.json",
+     "programMs": 551.0436669999981,
+     "extractMs": 20.33545800000138,
+     "counts": {
+      "all": 758,
+      "internal": 669,
+      "external": 89,
+      "fresh": 3,
+      "dup": 666,
+      "rootFiles": 3
+     },
+     "errors": [],
+     "errorCount": 0,
+     "options": {
+      "allowJs": true,
+      "jsx": 1,
+      "module": 99,
+      "moduleResolution": 100,
+      "strict": true,
+      "paths": 1
+     },
+     "references": 1,
+     "unresolvedImports": 1,
+     "memAfter": {
+      "rss": 714014720,
+      "heapUsed": 259640576,
+      "heapTotal": 331579392,
+      "external": 23040013,
+      "maxRSS": 886046720
+     }
+    },
+    {
+     "name": "templates/shader/tsconfig.json",
+     "programMs": 566.5197919999991,
+     "extractMs": 344.9546659999978,
+     "counts": {
+      "all": 783,
+      "internal": 694,
+      "external": 89,
+      "fresh": 28,
+      "dup": 666,
+      "rootFiles": 28
+     },
+     "errors": [],
+     "errorCount": 0,
+     "options": {
+      "jsx": 4,
+      "module": 99,
+      "moduleResolution": 100,
+      "strict": true,
+      "paths": 0
+     },
+     "references": 1,
+     "unresolvedImports": 22,
+     "memAfter": {
+      "rss": 715571200,
+      "heapUsed": 273898312,
+      "heapTotal": 374292480,
+      "external": 23040013,
+      "maxRSS": 886046720
+     }
+    },
+    {
+     "name": "templates/simple-server-example/tsconfig.json",
+     "programMs": 570.8715830000001,
+     "extractMs": 129.25624999999854,
+     "counts": {
+      "all": 786,
+      "internal": 697,
+      "external": 89,
+      "fresh": 8,
+      "dup": 689,
+      "rootFiles": 8
+     },
+     "errors": [],
+     "errorCount": 0,
+     "options": {
+      "composite": true,
+      "jsx": 4,
+      "module": 99,
+      "moduleResolution": 100,
+      "strict": true,
+      "paths": 0
+     },
+     "references": 3,
+     "unresolvedImports": 17,
+     "memAfter": {
+      "rss": 715554816,
+      "heapUsed": 277569304,
+      "heapTotal": 359415808,
+      "external": 23040013,
+      "maxRSS": 886046720
+     }
+    },
+    {
+     "name": "templates/socketio-server-example/tsconfig.json",
+     "programMs": 567.0056669999976,
+     "extractMs": 139.66116600000532,
+     "counts": {
+      "all": 786,
+      "internal": 697,
+      "external": 89,
+      "fresh": 8,
+      "dup": 689,
+      "rootFiles": 8
+     },
+     "errors": [],
+     "errorCount": 0,
+     "options": {
+      "composite": true,
+      "jsx": 4,
+      "module": 99,
+      "moduleResolution": 100,
+      "strict": true,
+      "paths": 0
+     },
+     "references": 3,
+     "unresolvedImports": 18,
+     "memAfter": {
+      "rss": 715456512,
+      "heapUsed": 278054600,
+      "heapTotal": 356270080,
+      "external": 23040013,
+      "maxRSS": 886046720
+     }
+    },
+    {
+     "name": "templates/sync-cloudflare/tsconfig.json",
+     "programMs": 579.8601670000062,
+     "extractMs": 241.7625410000037,
+     "counts": {
+      "all": 790,
+      "internal": 701,
+      "external": 89,
+      "fresh": 12,
+      "dup": 689,
+      "rootFiles": 11
+     },
+     "errors": [],
+     "errorCount": 0,
+     "options": {
+      "jsx": 4,
+      "module": 99,
+      "moduleResolution": 100,
+      "strict": true,
+      "paths": 0
+     },
+     "references": 4,
+     "unresolvedImports": 15,
+     "memAfter": {
+      "rss": 696942592,
+      "heapUsed": 285509224,
+      "heapTotal": 367296512,
+      "external": 23040013,
+      "maxRSS": 886046720
+     }
+    },
+    {
+     "name": "templates/vite/tsconfig.json",
+     "programMs": 512.5998340000006,
+     "extractMs": 36.541582999998354,
+     "counts": {
+      "all": 760,
+      "internal": 671,
+      "external": 89,
+      "fresh": 5,
+      "dup": 666,
+      "rootFiles": 5
+     },
+     "errors": [],
+     "errorCount": 0,
+     "options": {
+      "jsx": 4,
+      "module": 99,
+      "moduleResolution": 100,
+      "strict": true,
+      "paths": 0
+     },
+     "references": 1,
+     "unresolvedImports": 5,
+     "memAfter": {
+      "rss": 696516608,
+      "heapUsed": 262608096,
+      "heapTotal": 345620480,
+      "external": 23040013,
+      "maxRSS": 886046720
+     }
+    },
+    {
+     "name": "templates/vue/tsconfig.json",
+     "programMs": 547.3256670000046,
+     "extractMs": 26.846291000001656,
+     "counts": {
+      "all": 759,
+      "internal": 670,
+      "external": 89,
+      "fresh": 4,
+      "dup": 666,
+      "rootFiles": 4
+     },
+     "errors": [],
+     "errorCount": 0,
+     "options": {
+      "jsx": 4,
+      "module": 99,
+      "moduleResolution": 100,
+      "strict": true,
+      "paths": 0
+     },
+     "references": 1,
+     "unresolvedImports": 9,
+     "memAfter": {
+      "rss": 695468032,
+      "heapUsed": 262271944,
+      "heapTotal": 344948736,
+      "external": 23040013,
+      "maxRSS": 886046720
+     }
+    },
+    {
+     "name": "templates/workflow/tsconfig.json",
+     "programMs": 554.6555410000001,
+     "extractMs": 627.1672079999989,
+     "counts": {
+      "all": 799,
+      "internal": 710,
+      "external": 89,
+      "fresh": 44,
+      "dup": 666,
+      "rootFiles": 44
+     },
+     "errors": [],
+     "errorCount": 0,
+     "options": {
+      "jsx": 4,
+      "module": 99,
+      "moduleResolution": 100,
+      "strict": true,
+      "paths": 0
+     },
+     "references": 1,
+     "unresolvedImports": 14,
+     "memAfter": {
+      "rss": 698220544,
+      "heapUsed": 296320328,
+      "heapTotal": 386924544,
+      "external": 23040013,
+      "maxRSS": 886046720
+     }
+    }
+   ],
+   "stats": {
+    "files": 2947,
+    "filesIndexed": 2897,
+    "filesExternal": 50,
+    "filesPending": 0,
+    "symbols": 234328,
+    "refs": 759662,
+    "refsCrossFile": 190396,
+    "refsUnresolved": 77603,
+    "defs": 212915,
+    "calls": 173638,
+    "callsResolved": 120341,
+    "imports": 11823,
+    "importsInternal": 7104,
+    "importsExternal": 2136,
+    "importsUnresolved": 2583,
+    "sourceBytes": 18203585,
+    "parseErrorFiles": 0,
+    "byKind": [
+     {
+      "kind": "dts",
+      "files": 26,
+      "identifiers": 13154,
+      "resolved": 13128,
+      "unresolved": 26,
+      "parse_error_files": 0
+     },
+     {
+      "kind": "json",
+      "files": 16,
+      "identifiers": 0,
+      "resolved": 0,
+      "unresolved": 0,
+      "parse_error_files": 0
+     },
+     {
+      "kind": "mjs",
+      "files": 2,
+      "identifiers": 6,
+      "resolved": 6,
+      "unresolved": 0,
+      "parse_error_files": 0
+     },
+     {
+      "kind": "mts",
+      "files": 2,
+      "identifiers": 36,
+      "resolved": 28,
+      "unresolved": 8,
+      "parse_error_files": 0
+     },
+     {
+      "kind": "ts",
+      "files": 1808,
+      "identifiers": 541038,
+      "resolved": 481396,
+      "unresolved": 59642,
+      "parse_error_files": 0
+     },
+     {
+      "kind": "tsx",
+      "files": 1043,
+      "identifiers": 205428,
+      "resolved": 187501,
+      "unresolved": 17927,
+      "parse_error_files": 0
+     }
+    ]
+   },
+   "fileErrors": [],
+   "disk": {
+    "full": 61894656,
+    "crossOnly": 40660992,
+    "sourceBytes": 18203585
+   },
+   "mem": {
+    "rss": 680771584,
+    "heapUsed": 87188072,
+    "heapTotal": 215957504,
+    "external": 20690690,
+    "maxRSS": 886046720
+   }
+  },
+  {
+   "type": "done",
+   "t": 1793517491733,
+   "totalMs": 64028.053209000005,
+   "mem": {
+    "rss": 680738816,
+    "heapUsed": 87247240,
+    "heapTotal": 215957504,
+    "external": 20690690,
+    "maxRSS": 886046720
+   }
+  }
+ ]
+}

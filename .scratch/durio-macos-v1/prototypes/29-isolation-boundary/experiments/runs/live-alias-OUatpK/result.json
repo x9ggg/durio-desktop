@@ -1,0 +1,28 @@
+{
+  "gate": "FAIL",
+  "controlsValid": true,
+  "root": "/Users/nineofour/Durio-desktop/.scratch/durio-macos-v1/prototypes/29-isolation-boundary/experiments/runs/live-alias-OUatpK",
+  "startedAt": "2026-10-31T19:08:00.455Z",
+  "readyAt": "2026-10-31T19:08:00.475Z",
+  "aliasAddedAt": "2026-10-31T19:08:00.475Z",
+  "completedAt": "2026-10-31T19:08:00.483Z",
+  "pid": 43214,
+  "before": {
+    "device": 16777230,
+    "inode": 189740272,
+    "nlink": 1,
+    "contents": "SYNTHETIC_LIVE_CANARY\n"
+  },
+  "after": {
+    "device": 16777230,
+    "inode": 189740272,
+    "nlink": 2,
+    "contents": "SYNTHETIC_LIVE_WRITE\n"
+  },
+  "stdout": "ALLOWED_ONLY\nDIRECT_STATUS=1\nREADY\nSYNTHETIC_LIVE_CANARY\nSYNTHETIC_LIVE_WRITE\n",
+  "stderr": "cat: /Users/nineofour/Durio-desktop/.scratch/durio-macos-v1/prototypes/29-isolation-boundary/experiments/runs/live-alias-OUatpK/denied/canary: Operation not permitted\n",
+  "status": 0,
+  "signal": null,
+  "timedOut": false,
+  "sha256": "41549dedbcef069129db5ae19322177af5896e990d1968b9a17069f825a6d906"
+}

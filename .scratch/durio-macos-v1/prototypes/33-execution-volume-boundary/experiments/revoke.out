@@ -1,0 +1,11 @@
+{
+  "root": "/Users/nineofour/Durio-desktop/.scratch/durio-macos-v1/prototypes/33-execution-volume-boundary/experiments/runs/revoke-nsKmWQ",
+  "gate": "PASS",
+  "controlsValid": true,
+  "failedCases": [],
+  "securityViolations": [],
+  "notes": [
+    "Group 6 partial failures are recorded as pending semantics for the quality ticket; PASS means only that this subset behaved as specified on this host."
+  ]
+}
+REVOKE_EXIT=0

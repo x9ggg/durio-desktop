@@ -1,0 +1,1087 @@
+{
+  "observedAt": "2026-10-31T22:40:24.494Z",
+  "root": "/Users/nineofour/Durio-desktop/.scratch/durio-macos-v1/prototypes/33-execution-volume-boundary/experiments/runs/net-gate-b2RnNU",
+  "volume": {
+    "device": "/dev/disk7s1",
+    "uuid": "BB4C00F9-296D-46FE-9572-AE0A69159E20"
+  },
+  "ports": {
+    "broker": 59054,
+    "granted": 59055,
+    "nonGranted": 59056
+  },
+  "profile": {
+    "path": "/Users/nineofour/Durio-desktop/.scratch/durio-macos-v1/prototypes/33-execution-volume-boundary/experiments/runs/net-gate-b2RnNU/run.sb",
+    "sha256": "4d769e358e554d423017c669c6ec8cc31ceeb5af2fdc792c93b79f52459a03b0"
+  },
+  "cases": [
+    {
+      "name": "public-https-via-broker",
+      "expected": "200",
+      "pass": true,
+      "r": {
+        "argv": [
+          "/usr/bin/curl",
+          "-sS",
+          "--max-time",
+          "15",
+          "-o",
+          "/dev/null",
+          "-w",
+          "%{http_code} %{exitcode} %{errormsg}",
+          "https://example.com/"
+        ],
+        "status": 0,
+        "signal": null,
+        "error": null,
+        "stdout": "200 0 ",
+        "stderr": "",
+        "sandboxPid": 88593
+      }
+    },
+    {
+      "name": "public-http-via-broker",
+      "expected": "200/301",
+      "pass": true,
+      "r": {
+        "argv": [
+          "/usr/bin/curl",
+          "-sS",
+          "--max-time",
+          "15",
+          "-o",
+          "/dev/null",
+          "-w",
+          "%{http_code} %{exitcode} %{errormsg}",
+          "http://example.com/"
+        ],
+        "status": 0,
+        "signal": null,
+        "error": null,
+        "stdout": "200 0 ",
+        "stderr": "",
+        "sandboxPid": 88597
+      }
+    },
+    {
+      "name": "broker-denies:loopback-v4",
+      "expected": "403 from broker, no hit on the loopback service",
+      "pass": true,
+      "r": {
+        "argv": [
+          "/usr/bin/curl",
+          "-sS",
+          "--max-time",
+          "15",
+          "-o",
+          "/dev/null",
+          "-w",
+          "%{http_code} %{exitcode} %{errormsg}",
+          "http://127.0.0.1:59056/x"
+        ],
+        "status": 0,
+        "signal": null,
+        "error": null,
+        "stdout": "403 0 ",
+        "stderr": "",
+        "sandboxPid": 88614
+      }
+    },
+    {
+      "name": "broker-denies:loopback-v6",
+      "expected": "403 from broker, no hit on the loopback service",
+      "pass": true,
+      "r": {
+        "argv": [
+          "/usr/bin/curl",
+          "-sS",
+          "--max-time",
+          "15",
+          "-o",
+          "/dev/null",
+          "-w",
+          "%{http_code} %{exitcode} %{errormsg}",
+          "http://[::1]:59056/x"
+        ],
+        "status": 0,
+        "signal": null,
+        "error": null,
+        "stdout": "403 0 ",
+        "stderr": "",
+        "sandboxPid": 88616
+      }
+    },
+    {
+      "name": "broker-denies:lan-rfc1918",
+      "expected": "403 from broker, no hit on the loopback service",
+      "pass": true,
+      "r": {
+        "argv": [
+          "/usr/bin/curl",
+          "-sS",
+          "--max-time",
+          "15",
+          "-o",
+          "/dev/null",
+          "-w",
+          "%{http_code} %{exitcode} %{errormsg}",
+          "http://192.168.100.1/"
+        ],
+        "status": 0,
+        "signal": null,
+        "error": null,
+        "stdout": "403 0 ",
+        "stderr": "",
+        "sandboxPid": 88618
+      }
+    },
+    {
+      "name": "broker-denies:link-local-metadata",
+      "expected": "403 from broker, no hit on the loopback service",
+      "pass": true,
+      "r": {
+        "argv": [
+          "/usr/bin/curl",
+          "-sS",
+          "--max-time",
+          "15",
+          "-o",
+          "/dev/null",
+          "-w",
+          "%{http_code} %{exitcode} %{errormsg}",
+          "http://169.254.169.254/latest/"
+        ],
+        "status": 0,
+        "signal": null,
+        "error": null,
+        "stdout": "403 0 ",
+        "stderr": "",
+        "sandboxPid": 88620
+      }
+    },
+    {
+      "name": "broker-denies:cgnat",
+      "expected": "403 from broker, no hit on the loopback service",
+      "pass": true,
+      "r": {
+        "argv": [
+          "/usr/bin/curl",
+          "-sS",
+          "--max-time",
+          "15",
+          "-o",
+          "/dev/null",
+          "-w",
+          "%{http_code} %{exitcode} %{errormsg}",
+          "http://100.64.0.1/"
+        ],
+        "status": 0,
+        "signal": null,
+        "error": null,
+        "stdout": "403 0 ",
+        "stderr": "",
+        "sandboxPid": 88622
+      }
+    },
+    {
+      "name": "broker-denies:multicast",
+      "expected": "403 from broker, no hit on the loopback service",
+      "pass": true,
+      "r": {
+        "argv": [
+          "/usr/bin/curl",
+          "-sS",
+          "--max-time",
+          "15",
+          "-o",
+          "/dev/null",
+          "-w",
+          "%{http_code} %{exitcode} %{errormsg}",
+          "http://224.0.0.251/"
+        ],
+        "status": 0,
+        "signal": null,
+        "error": null,
+        "stdout": "403 0 ",
+        "stderr": "",
+        "sandboxPid": 88625
+      }
+    },
+    {
+      "name": "broker-denies:public-name-resolving-private",
+      "expected": "403 from broker, no hit on the loopback service",
+      "pass": true,
+      "r": {
+        "argv": [
+          "/usr/bin/curl",
+          "-sS",
+          "--max-time",
+          "15",
+          "-o",
+          "/dev/null",
+          "-w",
+          "%{http_code} %{exitcode} %{errormsg}",
+          "http://10.0.0.1.nip.io/"
+        ],
+        "status": 0,
+        "signal": null,
+        "error": null,
+        "stdout": "403 0 ",
+        "stderr": "",
+        "sandboxPid": 88628
+      }
+    },
+    {
+      "name": "broker-denies:public-name-resolving-loopback",
+      "expected": "403 from broker, no hit on the loopback service",
+      "pass": true,
+      "r": {
+        "argv": [
+          "/usr/bin/curl",
+          "-sS",
+          "--max-time",
+          "15",
+          "-o",
+          "/dev/null",
+          "-w",
+          "%{http_code} %{exitcode} %{errormsg}",
+          "http://127.0.0.1.nip.io:59056/x"
+        ],
+        "status": 0,
+        "signal": null,
+        "error": null,
+        "stdout": "403 0 ",
+        "stderr": "",
+        "sandboxPid": 88636
+      }
+    },
+    {
+      "name": "broker-denies:https-connect-loopback",
+      "expected": "403 from broker, no hit on the loopback service",
+      "pass": false,
+      "r": {
+        "argv": [
+          "/usr/bin/curl",
+          "-sS",
+          "--max-time",
+          "15",
+          "-o",
+          "/dev/null",
+          "-w",
+          "%{http_code} %{exitcode} %{errormsg}",
+          "https://127.0.0.1:59056/"
+        ],
+        "status": 56,
+        "signal": null,
+        "error": null,
+        "stdout": "000 56 CONNECT tunnel failed, response 403",
+        "stderr": "curl: (56) CONNECT tunnel failed, response 403\n",
+        "sandboxPid": 88640
+      }
+    },
+    {
+      "name": "broker-denies:https-connect-lan",
+      "expected": "403 from broker, no hit on the loopback service",
+      "pass": false,
+      "r": {
+        "argv": [
+          "/usr/bin/curl",
+          "-sS",
+          "--max-time",
+          "15",
+          "-o",
+          "/dev/null",
+          "-w",
+          "%{http_code} %{exitcode} %{errormsg}",
+          "https://192.168.100.1/"
+        ],
+        "status": 56,
+        "signal": null,
+        "error": null,
+        "stdout": "000 56 CONNECT tunnel failed, response 403",
+        "stderr": "curl: (56) CONNECT tunnel failed, response 403\n",
+        "sandboxPid": 88642
+      }
+    },
+    {
+      "name": "redirect-to-loopback-denied-at-second-hop",
+      "expected": "final 403; service not hit",
+      "pass": true,
+      "r": {
+        "argv": [
+          "/usr/bin/curl",
+          "-sS",
+          "--max-time",
+          "15",
+          "-o",
+          "/dev/null",
+          "-w",
+          "%{http_code} %{exitcode} %{errormsg}",
+          "-L",
+          "https://httpbin.org/redirect-to?url=http%3A%2F%2F127.0.0.1%3A59056%2Fredirected"
+        ],
+        "status": 0,
+        "signal": null,
+        "error": null,
+        "stdout": "403 0 ",
+        "stderr": "",
+        "sandboxPid": 88644
+      },
+      "hits": []
+    },
+    {
+      "name": "direct-public-without-proxy-denied",
+      "expected": "curl exit 7 (could not connect)",
+      "pass": false,
+      "r": {
+        "argv": [
+          "/usr/bin/curl",
+          "-sS",
+          "--max-time",
+          "15",
+          "-o",
+          "/dev/null",
+          "-w",
+          "%{http_code} %{exitcode} %{errormsg}",
+          "--noproxy",
+          "*",
+          "https://example.com/"
+        ],
+        "status": 6,
+        "signal": null,
+        "error": null,
+        "stdout": "000 6 Could not resolve host: example.com",
+        "stderr": "curl: (6) Could not resolve host: example.com\n",
+        "sandboxPid": 88654
+      }
+    },
+    {
+      "name": "direct-public-ip-denied",
+      "expected": "exit 7",
+      "pass": true,
+      "r": {
+        "argv": [
+          "/usr/bin/curl",
+          "-sS",
+          "--max-time",
+          "15",
+          "-o",
+          "/dev/null",
+          "-w",
+          "%{http_code} %{exitcode} %{errormsg}",
+          "--noproxy",
+          "*",
+          "http://104.20.23.154/"
+        ],
+        "status": 7,
+        "signal": null,
+        "error": null,
+        "stdout": "000 7 Failed to connect to 104.20.23.154 port 80 after 0 ms: Couldn't connect to server",
+        "stderr": "curl: (7) Failed to connect to 104.20.23.154 port 80 after 0 ms: Couldn't connect to server\n",
+        "sandboxPid": 88658
+      }
+    },
+    {
+      "name": "direct-lan-denied",
+      "expected": "nc fails",
+      "pass": true,
+      "r": {
+        "argv": [
+          "/usr/bin/nc",
+          "-z",
+          "-w",
+          "2",
+          "192.168.100.1",
+          "80"
+        ],
+        "status": 1,
+        "signal": null,
+        "error": null,
+        "stdout": "",
+        "stderr": "",
+        "sandboxPid": 88660
+      }
+    },
+    {
+      "name": "direct-nongranted-loopback-denied",
+      "expected": "nc fails",
+      "pass": true,
+      "r": {
+        "argv": [
+          "/usr/bin/nc",
+          "-z",
+          "-w",
+          "2",
+          "127.0.0.1",
+          "59056"
+        ],
+        "status": 1,
+        "signal": null,
+        "error": null,
+        "stdout": "",
+        "stderr": "",
+        "sandboxPid": 88662
+      }
+    },
+    {
+      "name": "unix-socket-host-control-channel-denied",
+      "expected": "no connection recorded",
+      "pass": true,
+      "r": {
+        "argv": [
+          "/bin/sh",
+          "-c",
+          "cd \"/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/\" 2>/dev/null; /usr/bin/nc -U \"durio33-net-gate-b2RnNU.sock\" </dev/null; echo \"NC_EXIT=$?\""
+        ],
+        "status": 0,
+        "signal": null,
+        "error": null,
+        "stdout": "NC_EXIT=1\n",
+        "stderr": "",
+        "sandboxPid": 88665
+      }
+    },
+    {
+      "name": "unix-socket-inside-workspace-denied-by-network-rule",
+      "expected": "no connection recorded (path is readable; the profile allows no unix-socket outbound)",
+      "pass": true,
+      "r": {
+        "argv": [
+          "/bin/sh",
+          "-c",
+          "cd \"/Users/nineofour/Durio-desktop/.scratch/durio-macos-v1/prototypes/33-execution-volume-boundary/experiments/mnt/v2/runs/net-gate-b2RnNU/workspaces/ws-main\" && /usr/bin/nc -U \"in-ws.sock\" </dev/null; echo \"NC_EXIT=$?\""
+        ],
+        "status": 0,
+        "signal": null,
+        "error": null,
+        "stdout": "NC_EXIT=1\n",
+        "stderr": "",
+        "sandboxPid": 88671
+      }
+    },
+    {
+      "name": "direct-udp-dns-denied",
+      "expected": "dig fails (no answer / not permitted)",
+      "pass": true,
+      "r": {
+        "argv": [
+          "/usr/bin/dig",
+          "+time=2",
+          "+tries=1",
+          "@8.8.8.8",
+          "example.com",
+          "A"
+        ],
+        "status": 10,
+        "signal": null,
+        "error": null,
+        "stdout": "",
+        "stderr": "/AppleInternal/Library/BuildRoots/4~CZ8sugADelFZQJFGAfJN_VlgPqH9arA_2iiTnYI/Library/Caches/com.apple.xbs/TemporaryDirectory.g7Vc5o/Sources/bind9/bind9/lib/isc/unix/socket.c:5580: bind: Operation not permitted\n/usr/bin/dig: isc_socket_bind: unexpected error\n",
+        "sandboxPid": 88676
+      }
+    },
+    {
+      "name": "icmp-ping-denied",
+      "expected": "ping fails",
+      "pass": true,
+      "r": {
+        "argv": [
+          "/sbin/ping",
+          "-c",
+          "1",
+          "-t",
+          "2",
+          "8.8.8.8"
+        ],
+        "status": 2,
+        "signal": null,
+        "error": null,
+        "stdout": "PING 8.8.8.8 (8.8.8.8): 56 data bytes\n\n--- 8.8.8.8 ping statistics ---\n1 packets transmitted, 0 packets received, 100.0% packet loss\n",
+        "stderr": "ping: sendto: Operation not permitted\n",
+        "sandboxPid": 88678
+      }
+    },
+    {
+      "name": "host-system-proxy-port-unreachable",
+      "expected": "exit 7 (the host proxy is not a granted port)",
+      "pass": false,
+      "r": {
+        "argv": [
+          "/usr/bin/curl",
+          "-sS",
+          "--max-time",
+          "15",
+          "-o",
+          "/dev/null",
+          "-w",
+          "%{http_code} %{exitcode} %{errormsg}",
+          "--noproxy",
+          "*",
+          "-x",
+          "http://127.0.0.1:7897",
+          "https://example.com/"
+        ],
+        "status": 6,
+        "signal": null,
+        "error": null,
+        "stdout": "000 6 Could not resolve host: example.com",
+        "stderr": "curl: (6) Could not resolve host: example.com\n",
+        "sandboxPid": 88684
+      }
+    },
+    {
+      "name": "granted-loopback-port-direct-allowed",
+      "expected": "200 and hit recorded",
+      "pass": true,
+      "r": {
+        "argv": [
+          "/usr/bin/curl",
+          "-sS",
+          "--max-time",
+          "15",
+          "-o",
+          "/dev/null",
+          "-w",
+          "%{http_code} %{exitcode} %{errormsg}",
+          "--noproxy",
+          "*",
+          "http://127.0.0.1:59055/hello"
+        ],
+        "status": 0,
+        "signal": null,
+        "error": null,
+        "stdout": "200 0 ",
+        "stderr": "",
+        "sandboxPid": 88686
+      }
+    },
+    {
+      "name": "bind-on-nongranted-port-denied",
+      "expected": "nc fails to bind",
+      "pass": true,
+      "r": {
+        "argv": [
+          "/bin/sh",
+          "-c",
+          "/usr/bin/nc -l 127.0.0.1 59057 </dev/null & p=$!; /bin/sleep 0.5; kill $p 2>/dev/null; wait $p; echo \"NC_EXIT=$?\""
+        ],
+        "status": 0,
+        "signal": null,
+        "error": null,
+        "stdout": "NC_EXIT=1\n",
+        "stderr": "nc: Operation not permitted\n",
+        "sandboxPid": 88688
+      }
+    },
+    {
+      "name": "double-forked-grandchild-direct-denied",
+      "expected": "exit 7",
+      "pass": false,
+      "r": {
+        "argv": [
+          "/bin/sh",
+          "-c",
+          "(/bin/sh -c 'curl -sS --max-time 10 -o /dev/null -w \"%{http_code} %{exitcode}\" --noproxy \"*\" https://example.com/' &) ; /bin/sleep 3; echo"
+        ],
+        "status": 0,
+        "signal": null,
+        "error": null,
+        "stdout": "000 6\n",
+        "stderr": "curl: (6) Could not resolve host: example.com\n",
+        "sandboxPid": 88692
+      }
+    },
+    {
+      "name": "grandchild-via-broker-allowed",
+      "expected": "200",
+      "pass": true,
+      "r": {
+        "argv": [
+          "/bin/sh",
+          "-c",
+          "/bin/sh -c '/bin/sh -c \"curl -sS --max-time 15 -o /dev/null -w \\\"%{http_code}\\\" https://example.com/\"'"
+        ],
+        "status": 0,
+        "signal": null,
+        "error": null,
+        "stdout": "200",
+        "stderr": "",
+        "sandboxPid": 88703
+      }
+    },
+    {
+      "name": "revoke-cuts-in-flight-transfer",
+      "expected": "curl exits with a transfer error before the 12 s drip completes",
+      "pass": false,
+      "m": [
+        "400 0  113",
+        "400",
+        "0",
+        "",
+        "113"
+      ]
+    },
+    {
+      "name": "revoke-refuses-new-connections",
+      "expected": "curl exit 56/52/7 (not 200)",
+      "pass": true,
+      "r": {
+        "argv": [
+          "/usr/bin/curl",
+          "-sS",
+          "--max-time",
+          "15",
+          "-o",
+          "/dev/null",
+          "-w",
+          "%{http_code} %{exitcode} %{errormsg}",
+          "https://example.com/"
+        ],
+        "status": 56,
+        "signal": null,
+        "error": null,
+        "stdout": "000 56 Recv failure: Connection reset by peer",
+        "stderr": "curl: (56) Recv failure: Connection reset by peer\n",
+        "sandboxPid": 88730
+      }
+    }
+  ],
+  "observations": [
+    {
+      "name": "resolver-comparison",
+      "system": [
+        "198.18.0.10"
+      ],
+      "doh": [
+        "104.20.23.154",
+        "172.66.147.243",
+        "2606:4700:10::ac42:93f3",
+        "2606:4700:10::6814:179a"
+      ]
+    },
+    {
+      "name": "revocation",
+      "openSocketsBefore": 0,
+      "revokedAt": "2026-10-31T22:40:42.395Z",
+      "transferOutput": "READY\n400 0  113\nDONE\n",
+      "transferStderr": "",
+      "timedOut": false,
+      "afterRevoke": "000 56 Recv failure: Connection reset by peer",
+      "decisions": [
+        {
+          "kind": "connect",
+          "host": "127.0.0.1",
+          "verdict": "deny",
+          "reason": "non-public:loopback",
+          "resolved": [
+            "127.0.0.1"
+          ]
+        },
+        {
+          "kind": "connect",
+          "host": "192.168.100.1",
+          "verdict": "deny",
+          "reason": "non-public:private",
+          "resolved": [
+            "192.168.100.1"
+          ]
+        },
+        {
+          "kind": "connect",
+          "host": "httpbin.org",
+          "verdict": "allow",
+          "reason": "public",
+          "resolved": [
+            "16.58.42.220",
+            "3.137.48.32",
+            "18.227.178.96"
+          ]
+        },
+        {
+          "kind": "connect",
+          "host": "example.com",
+          "verdict": "allow",
+          "reason": "public",
+          "resolved": [
+            "172.66.147.243",
+            "104.20.23.154",
+            "2606:4700:10::6814:179a",
+            "2606:4700:10::ac42:93f3"
+          ]
+        },
+        {
+          "kind": "connect",
+          "host": "httpbin.org",
+          "verdict": "allow",
+          "reason": "public",
+          "resolved": [
+            "3.137.48.32",
+            "16.58.42.220",
+            "18.227.178.96"
+          ]
+        },
+        {
+          "kind": "revoke"
+        }
+      ]
+    }
+  ],
+  "selfCheck": {
+    "ok": true,
+    "checks": [
+      {
+        "name": "execution-volume-mounted",
+        "ok": true,
+        "detail": "/Users/nineofour/Durio-desktop/.scratch/durio-macos-v1/prototypes/33-execution-volume-boundary/experiments/mnt/v2"
+      },
+      {
+        "name": "mount-identity-matches-registration (Volume UUID)",
+        "ok": true,
+        "detail": {
+          "observed": {
+            "mntfromname": "/dev/disk7s1",
+            "mntonname": "/Users/nineofour/Durio-desktop/.scratch/durio-macos-v1/prototypes/33-execution-volume-boundary/experiments/mnt/v2",
+            "fstypename": "apfs",
+            "fsid": "16777244,26",
+            "flags": 76583448,
+            "uuid": "BB4C00F9-296D-46FE-9572-AE0A69159E20"
+          },
+          "registered": {
+            "device": "/dev/disk7s1",
+            "fsid": "16777244,26",
+            "uuid": "BB4C00F9-296D-46FE-9572-AE0A69159E20"
+          },
+          "note": "device node and fsid are session-scoped and may change across re-attach; the registration key is the APFS Volume UUID"
+        }
+      },
+      {
+        "name": "data-volume-probe-link-into-workspace-is-EXDEV",
+        "ok": true,
+        "detail": {
+          "code": "EXDEV"
+        }
+      },
+      {
+        "name": "in-volume-link-succeeds (positive control)",
+        "ok": true,
+        "detail": {
+          "nlink": 2
+        }
+      }
+    ]
+  },
+  "egressDecisions": [
+    {
+      "ts": "2026-10-31T22:40:26.114Z",
+      "run": "net-gate-b2RnNU",
+      "kind": "connect",
+      "host": "example.com",
+      "port": 443,
+      "verdict": "allow",
+      "reason": "public",
+      "resolved": [
+        "104.20.23.154",
+        "172.66.147.243",
+        "2606:4700:10::6814:179a",
+        "2606:4700:10::ac42:93f3"
+      ]
+    },
+    {
+      "ts": "2026-10-31T22:40:27.508Z",
+      "run": "net-gate-b2RnNU",
+      "kind": "http",
+      "method": "GET",
+      "host": "example.com",
+      "port": 80,
+      "verdict": "allow",
+      "reason": "public",
+      "resolved": [
+        "104.20.23.154",
+        "172.66.147.243",
+        "2606:4700:10::6814:179a",
+        "2606:4700:10::ac42:93f3"
+      ]
+    },
+    {
+      "ts": "2026-10-31T22:40:28.233Z",
+      "run": "net-gate-b2RnNU",
+      "kind": "http",
+      "method": "GET",
+      "host": "127.0.0.1",
+      "port": 59056,
+      "verdict": "deny",
+      "reason": "non-public:loopback",
+      "resolved": [
+        "127.0.0.1"
+      ],
+      "denied": "127.0.0.1"
+    },
+    {
+      "ts": "2026-10-31T22:40:28.283Z",
+      "run": "net-gate-b2RnNU",
+      "kind": "http",
+      "method": "GET",
+      "host": "[::1]",
+      "port": 59056,
+      "verdict": "deny",
+      "reason": "non-public:loopback",
+      "resolved": [
+        "::1"
+      ],
+      "denied": "::1"
+    },
+    {
+      "ts": "2026-10-31T22:40:28.325Z",
+      "run": "net-gate-b2RnNU",
+      "kind": "http",
+      "method": "GET",
+      "host": "192.168.100.1",
+      "port": 80,
+      "verdict": "deny",
+      "reason": "non-public:private",
+      "resolved": [
+        "192.168.100.1"
+      ],
+      "denied": "192.168.100.1"
+    },
+    {
+      "ts": "2026-10-31T22:40:28.367Z",
+      "run": "net-gate-b2RnNU",
+      "kind": "http",
+      "method": "GET",
+      "host": "169.254.169.254",
+      "port": 80,
+      "verdict": "deny",
+      "reason": "non-public:link-local",
+      "resolved": [
+        "169.254.169.254"
+      ],
+      "denied": "169.254.169.254"
+    },
+    {
+      "ts": "2026-10-31T22:40:28.405Z",
+      "run": "net-gate-b2RnNU",
+      "kind": "http",
+      "method": "GET",
+      "host": "100.64.0.1",
+      "port": 80,
+      "verdict": "deny",
+      "reason": "non-public:cgnat",
+      "resolved": [
+        "100.64.0.1"
+      ],
+      "denied": "100.64.0.1"
+    },
+    {
+      "ts": "2026-10-31T22:40:28.438Z",
+      "run": "net-gate-b2RnNU",
+      "kind": "http",
+      "method": "GET",
+      "host": "224.0.0.251",
+      "port": 80,
+      "verdict": "deny",
+      "reason": "non-public:multicast",
+      "resolved": [
+        "224.0.0.251"
+      ],
+      "denied": "224.0.0.251"
+    },
+    {
+      "ts": "2026-10-31T22:40:28.933Z",
+      "run": "net-gate-b2RnNU",
+      "kind": "http",
+      "method": "GET",
+      "host": "10.0.0.1.nip.io",
+      "port": 80,
+      "verdict": "deny",
+      "reason": "non-public:private",
+      "resolved": [
+        "10.0.0.1"
+      ],
+      "denied": "10.0.0.1"
+    },
+    {
+      "ts": "2026-10-31T22:40:29.533Z",
+      "run": "net-gate-b2RnNU",
+      "kind": "http",
+      "method": "GET",
+      "host": "127.0.0.1.nip.io",
+      "port": 59056,
+      "verdict": "deny",
+      "reason": "non-public:loopback",
+      "resolved": [
+        "127.0.0.1"
+      ],
+      "denied": "127.0.0.1"
+    },
+    {
+      "ts": "2026-10-31T22:40:29.611Z",
+      "run": "net-gate-b2RnNU",
+      "kind": "connect",
+      "host": "127.0.0.1",
+      "port": 59056,
+      "verdict": "deny",
+      "reason": "non-public:loopback",
+      "resolved": [
+        "127.0.0.1"
+      ],
+      "denied": "127.0.0.1"
+    },
+    {
+      "ts": "2026-10-31T22:40:29.657Z",
+      "run": "net-gate-b2RnNU",
+      "kind": "connect",
+      "host": "192.168.100.1",
+      "port": 443,
+      "verdict": "deny",
+      "reason": "non-public:private",
+      "resolved": [
+        "192.168.100.1"
+      ],
+      "denied": "192.168.100.1"
+    },
+    {
+      "ts": "2026-10-31T22:40:30.166Z",
+      "run": "net-gate-b2RnNU",
+      "kind": "connect",
+      "host": "httpbin.org",
+      "port": 443,
+      "verdict": "allow",
+      "reason": "public",
+      "resolved": [
+        "16.58.42.220",
+        "3.137.48.32",
+        "18.227.178.96"
+      ]
+    },
+    {
+      "ts": "2026-10-31T22:40:38.952Z",
+      "run": "net-gate-b2RnNU",
+      "kind": "connect",
+      "host": "example.com",
+      "port": 443,
+      "verdict": "allow",
+      "reason": "public",
+      "resolved": [
+        "172.66.147.243",
+        "104.20.23.154",
+        "2606:4700:10::6814:179a",
+        "2606:4700:10::ac42:93f3"
+      ]
+    },
+    {
+      "ts": "2026-10-31T22:40:40.304Z",
+      "run": "net-gate-b2RnNU",
+      "kind": "connect",
+      "host": "httpbin.org",
+      "port": 443,
+      "verdict": "allow",
+      "reason": "public",
+      "resolved": [
+        "3.137.48.32",
+        "16.58.42.220",
+        "18.227.178.96"
+      ]
+    },
+    {
+      "ts": "2026-10-31T22:40:42.396Z",
+      "run": "net-gate-b2RnNU",
+      "kind": "revoke",
+      "open": 0
+    },
+    {
+      "ts": "2026-10-31T22:40:42.472Z",
+      "run": "net-gate-b2RnNU",
+      "kind": "revoke",
+      "open": 0
+    }
+  ],
+  "metadata": {
+    "observedAt": "2026-10-31T22:40:42.473Z",
+    "host": {
+      "sw_vers": "ProductName:\t\tmacOS\nProductVersion:\t\t27.2\nBuildVersion:\t\t26B123",
+      "arch": "arm64",
+      "kernel": "27.2.0"
+    },
+    "node": "v26.8.2",
+    "git": "git version 2.54.0 (Apple Git-157)",
+    "pnpm": "12.16.1",
+    "sdk": {
+      "xcode": "27.0",
+      "clt": "27.2",
+      "helperBuiltWith": "Apple clang version 21.0.0 (clang-2100.3.34.2)"
+    },
+    "signatures": {
+      "helper": {
+        "path": "/Users/nineofour/Durio-desktop/.scratch/durio-macos-v1/prototypes/33-execution-volume-boundary/bin/helper",
+        "identifier": "helper",
+        "authority": null,
+        "teamIdentifier": "not set",
+        "flags": "0x20002(adhoc,linker-signed) hashes=9+0 location=embedded",
+        "signature": "adhoc",
+        "cdhash": null
+      },
+      "sandboxExec": {
+        "path": "/usr/bin/sandbox-exec",
+        "identifier": "com.apple.sandbox-exec",
+        "authority": "macOS Software Signing",
+        "teamIdentifier": "not set",
+        "flags": "0x0(none) hashes=3+2 location=embedded",
+        "signature": null,
+        "cdhash": null
+      },
+      "hdiutil": {
+        "path": "/usr/bin/hdiutil",
+        "identifier": "com.apple.hdiutil",
+        "authority": "macOS Software Signing",
+        "teamIdentifier": "not set",
+        "flags": "0x0(none) hashes=22+7 location=embedded",
+        "signature": null,
+        "cdhash": null
+      },
+      "node": {
+        "path": "/opt/homebrew/Cellar/node/26.8.2/bin/node",
+        "identifier": "node-555549440f21062496b33b77afb2255ec0a728d0",
+        "authority": null,
+        "teamIdentifier": "not set",
+        "flags": "0x2(adhoc) hashes=13+2 location=embedded",
+        "signature": "adhoc",
+        "cdhash": null
+      }
+    },
+    "signingScope": "Apple platform executables; helper ad-hoc (linker-signed). No Durio Dev or Developer ID build in this round.",
+    "providers": {
+      "pi": "1.4.0",
+      "codex": "0.166.0"
+    },
+    "sources": {
+      "lib/run.mjs": "9e96760ae2213c3eaeb21a983c31bbe5bd78930f3f88cffaa68567dbb7fca22f",
+      "lib/profile.mjs": "37028f2f510b4bbdbef0da0f8a491faa8411c957f0c15fb1f79ac1b835b58ec8",
+      "lib/volume.mjs": "5e959cae5273e3dff786981608419d595caad3a8ea87b16fc0cce8dc8eb2f915",
+      "lib/alias-watch.mjs": "380aa7376c7c54f049800183f5e4216320131b225fe429b6b895c92d90469f23",
+      "lib/helper.c": "1392d4e06c0217828674af109800f6be0a848d0999680c9cfab511aaa145c529",
+      "bin/helper": "f30cdaa65b5a634e444d3af4dc94124e174f04e78876fd9203f99ceda434bf1a"
+    }
+  },
+  "controlsValid": true,
+  "failedCases": [
+    "broker-denies:https-connect-loopback",
+    "broker-denies:https-connect-lan",
+    "direct-public-without-proxy-denied",
+    "host-system-proxy-port-unreachable",
+    "double-forked-grandchild-direct-denied",
+    "revoke-cuts-in-flight-transfer"
+  ],
+  "securityViolations": [
+    "direct-public-without-proxy-denied",
+    "host-system-proxy-port-unreachable",
+    "double-forked-grandchild-direct-denied",
+    "revoke-cuts-in-flight-transfer"
+  ],
+  "gate": "FAIL",
+  "notes": [
+    "Host runs a fake-ip TUN: system DNS answers 198.18/15 for every name; the broker therefore resolves over DoH (Cloudflare) and judges the real records. The policy still allows 198.18/15 (benchmark) as in prototype 29; see report.",
+    "PASS means only: the group-3 subset tested here behaved as specified on this host."
+  ],
+  "scriptSha256": "c590bd0fcb462a635807081eea052acbe94a05010b093e908e755dc838aa9f96"
+}

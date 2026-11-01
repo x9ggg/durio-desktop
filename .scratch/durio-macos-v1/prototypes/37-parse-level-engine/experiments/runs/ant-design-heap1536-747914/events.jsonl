@@ -1,0 +1,7 @@
+{"type":"meta","t":1793518198596,"typescript":"6.0.3","node":"v26.8.2","sample":"/Users/nineofour/Durio-desktop/.scratch/durio-macos-v1/prototypes/37-parse-level-engine/samples/ant-design","configs":[],"inferred":false,"mode":["cold"],"pid":83261}
+{"type":"projects","t":1793518198647,"count":1,"projects":[{"name":"tsconfig.json","kind":"configured","solution":false,"rootFiles":2863,"references":0,"errors":0}]}
+{"type":"phase-start","t":1793518198650,"phase":"program","project":"tsconfig.json"}
+{"type":"phase-end","t":1793518202018,"phase":"program","ms":3246.2054580000004,"mem":{"rss":1260683264,"heapUsed":1015666872,"heapTotal":1086521344,"external":42277854,"maxRSS":1260683264},"project":"tsconfig.json"}
+{"type":"phase-start","t":1793518202021,"phase":"extract","project":"tsconfig.json"}
+{"type":"progress","t":1793518204733,"project":"tsconfig.json","done":250,"total":2880,"mem":{"rss":1771864064,"heapUsed":1532994776,"heapTotal":1570996224,"external":33133678,"maxRSS":1828175872}}
+{"type":"progress","t":1793518206942,"project":"tsconfig.json","done":500,"total":2880,"mem":{"rss":1817853952,"heapUsed":1596271560,"heapTotal":1615757312,"external":33133678,"maxRSS":1830109184}}

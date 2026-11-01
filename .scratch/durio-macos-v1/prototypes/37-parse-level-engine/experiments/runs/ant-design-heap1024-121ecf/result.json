@@ -1,0 +1,190 @@
+{
+ "meta": {
+  "runId": "ant-design-heap1024-121ecf",
+  "label": "ant-design-heap1024",
+  "date": "2026-11-01T07:22:39.224Z",
+  "script": "engine.mjs",
+  "heapMB": 1024,
+  "machine": {
+   "model": "MacBookPro18,1",
+   "cpu": "Apple M1 Pro",
+   "memGB": 32,
+   "macos": "27.2",
+   "build": "26B123"
+  },
+  "node": "v26.8.2",
+  "sample": {
+   "path": "/Users/nineofour/Durio-desktop/.scratch/durio-macos-v1/prototypes/37-parse-level-engine/samples/ant-design",
+   "sha": "0d9dc4690e4ace97d9402fca684d40eb98357e68",
+   "commitDate": "2026-11-01T09:34:54+08:00",
+   "remote": "https://github.com/ant-design/ant-design"
+  },
+  "command": [
+   "node",
+   "--max-old-space-size=1024",
+   "--expose-gc",
+   "engine.mjs",
+   "--sample",
+   "samples/ant-design",
+   "--mode",
+   "cold",
+   "--out",
+   "/Users/nineofour/Durio-desktop/.scratch/durio-macos-v1/prototypes/37-parse-level-engine/experiments/runs/ant-design-heap1024-121ecf"
+  ]
+ },
+ "exit": {
+  "code": null,
+  "signal": "SIGABRT"
+ },
+ "wallMs": 5608,
+ "peakRss": {
+  "sampled": 1265778688,
+  "maxRSS": 1234878464
+ },
+ "rssTimeline": [
+  [
+   256,
+   133808128
+  ],
+  [
+   507,
+   250298368
+  ],
+  [
+   760,
+   346996736
+  ],
+  [
+   1010,
+   448806912
+  ],
+  [
+   1263,
+   502579200
+  ],
+  [
+   1514,
+   589905920
+  ],
+  [
+   1765,
+   676200448
+  ],
+  [
+   2017,
+   771194880
+  ],
+  [
+   2269,
+   933789696
+  ],
+  [
+   2521,
+   1037254656
+  ],
+  [
+   2774,
+   1086668800
+  ],
+  [
+   3024,
+   1159430144
+  ],
+  [
+   3276,
+   1187987456
+  ],
+  [
+   3528,
+   1228390400
+  ],
+  [
+   3778,
+   1201750016
+  ],
+  [
+   4030,
+   1250770944
+  ],
+  [
+   4283,
+   1263173632
+  ],
+  [
+   4535,
+   1251459072
+  ],
+  [
+   4789,
+   1265778688
+  ],
+  [
+   5038,
+   1264418816
+  ],
+  [
+   5291,
+   1265696768
+  ],
+  [
+   5541,
+   1265467392
+  ]
+ ],
+ "events": [
+  {
+   "type": "meta",
+   "t": 1793517759474,
+   "typescript": "6.0.3",
+   "node": "v26.8.2",
+   "sample": "/Users/nineofour/Durio-desktop/.scratch/durio-macos-v1/prototypes/37-parse-level-engine/samples/ant-design",
+   "configs": [],
+   "inferred": false,
+   "mode": [
+    "cold"
+   ],
+   "pid": 62891
+  },
+  {
+   "type": "projects",
+   "t": 1793517759522,
+   "count": 1,
+   "projects": [
+    {
+     "name": "tsconfig.json",
+     "kind": "configured",
+     "solution": false,
+     "rootFiles": 2863,
+     "references": 0,
+     "errors": 0
+    }
+   ]
+  },
+  {
+   "type": "phase-start",
+   "t": 1793517759527,
+   "phase": "program",
+   "project": "tsconfig.json"
+  },
+  {
+   "type": "phase-end",
+   "t": 1793517763056,
+   "phase": "program",
+   "ms": 3286.772542,
+   "mem": {
+    "rss": 1201422336,
+    "heapUsed": 1015448752,
+    "heapTotal": 1024131072,
+    "external": 33133638,
+    "maxRSS": 1234878464
+   },
+   "project": "tsconfig.json"
+  },
+  {
+   "type": "phase-start",
+   "t": 1793517763059,
+   "phase": "extract",
+   "project": "tsconfig.json"
+  }
+ ]
+}

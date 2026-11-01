@@ -1,0 +1,12 @@
+{
+  "run": "r1-module",
+  "monaco": { "strategy": "module" },
+  "watch": [
+    { "path": "/private/tmp/dwf-local-watch", "recursive": true },
+    { "path": "/private/tmp/dwf-local-watch", "recursive": true, "debounced": true },
+    { "path": "/Volumes/EXFATTEST/watch", "recursive": true },
+    { "path": "/Volumes/APFSTEST/watch", "recursive": true }
+  ],
+  "scopeProbe": ["/Users/nineofour/durio-scope-test-30"],
+  "persistedScope": true
+}

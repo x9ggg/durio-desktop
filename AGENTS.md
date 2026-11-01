@@ -2,7 +2,7 @@
 
 ### Issue tracker
 
-任务与规格使用 GitHub Issues。操作前读取 `docs/agents/issue-tracker.md`。
+任务与规格暂用 `.scratch/` 下的本地 Markdown 跟踪，保留 GitHub 映射供恢复后同步。操作前读取 `docs/agents/issue-tracker.md`。
 
 ### Triage labels
 
@@ -11,3 +11,7 @@
 ### Domain docs
 
 采用 single-context 布局。探索代码和领域设计前读取 `docs/agents/domain.md`。
+
+### Research and reference projects
+
+全项目需要参考实现或调研产品行为、架构及技术方案时，读取 `docs/agents/research.md`；适用于规划、开发、调试、评审和验收。

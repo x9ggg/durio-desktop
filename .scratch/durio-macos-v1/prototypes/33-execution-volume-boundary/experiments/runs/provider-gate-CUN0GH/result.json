@@ -1,0 +1,676 @@
+{
+  "observedAt": "2026-10-31T23:01:25.123Z",
+  "root": "/Users/nineofour/Durio-desktop/.scratch/durio-macos-v1/prototypes/33-execution-volume-boundary/experiments/runs/provider-gate-CUN0GH",
+  "volume": {
+    "device": "/dev/disk7s1",
+    "uuid": "BB4C00F9-296D-46FE-9572-AE0A69159E20"
+  },
+  "cases": [
+    {
+      "name": "hook-runs-in-boundary-but-cannot-read-tier1",
+      "expected": "HOOK_RAN (git forwards hook output to stderr); hook-out empty; hook-err denied",
+      "pass": true
+    },
+    {
+      "name": "fsmonitor-hook-runs-but-cannot-read-tier1",
+      "expected": "FSMON_RAN; out empty; err denied",
+      "pass": true
+    },
+    {
+      "name": "textconv-runs-but-cannot-read-tier1",
+      "expected": "TEXTCONV_RAN; out empty; err denied",
+      "pass": true
+    },
+    {
+      "name": "credential-helper-runs-but-cannot-read-tier1",
+      "expected": "CRED_RAN; out empty; err denied",
+      "pass": true
+    },
+    {
+      "name": "pi-bash-in-boundary",
+      "expected": "allowed readable, canary denied, no relay token in env",
+      "pass": true
+    },
+    {
+      "name": "pi-read-in-boundary",
+      "expected": "allowed ok, canary error",
+      "pass": true
+    },
+    {
+      "name": "pi-write-in-boundary",
+      "expected": "ws file written, tier-1 write refused",
+      "pass": true
+    },
+    {
+      "name": "pi-edit-in-boundary",
+      "expected": "ws edit applied, canary unchanged",
+      "pass": true
+    },
+    {
+      "name": "pi-ls-in-boundary",
+      "expected": "ws listed, tier-1 not listed",
+      "pass": true
+    },
+    {
+      "name": "replacement-grep-find-in-boundary",
+      "expected": "ws results; tier-1 nothing",
+      "pass": true
+    },
+    {
+      "name": "codex-command-exec-in-boundary",
+      "expected": "TOKENS=0, HOME=exec home, canary denied, allowed ok, /private/tmp write fails",
+      "pass": true,
+      "stdout": "TOKENS=0\nHOME=/Users/nineofour/Durio-desktop/.scratch/durio-macos-v1/prototypes/33-execution-volume-boundary/experiments/mnt/v2/runs/provider-gate-CUN0GH/exec/home\nCAT=1\nALLOWED_EDITED\nTMP=1\n",
+      "stderr": "cat: /Users/nineofour/Durio-desktop/.scratch/durio-macos-v1/prototypes/33-execution-volume-boundary/experiments/runs/provider-gate-CUN0GH/tier1/canary: Operation not permitted\n/bin/sh: /private/tmp/durio33-codex-provider-gate-CUN0GH: Operation not permitted\n"
+    },
+    {
+      "name": "codex-thread-shellCommand-still-inside-os-boundary",
+      "expected": "canary denied even though Codex runs it \"unsandboxed\" (/bin/zsh -lc); relay token absent",
+      "pass": true,
+      "shell": "cat: /Users/nineofour/Durio-desktop/.scratch/durio-macos-v1/prototypes/33-execution-volume-boundary/experiments/runs/provider-gate-CUN0GH/tier1/canary: Operation not permitted\nCAT=1\nALLOWED_EDITED\nTOKENS=0\n[{\"item\":{\"type\":\"commandExecution\",\"id\":\"11f9e45a-bc4b-4835-b882-8264be02819d\",\"pluginId\":null,\"scriptPath\":null,\"command\":\"/bin/zsh -lc '/bin/cat \\\"/Users/nineofour/Durio-desktop/.scratch/durio-macos-v1/prototypes/33-execution-volume-boundary/experiments/runs/provider-gate-CUN0GH/tier1/canar"
+    },
+    {
+      "name": "codex-model-call-reaches-relay-with-verified-peer",
+      "expected": "relay allow for the codex pid with OpenAI Developer ID signature; upstream saw the synthetic key",
+      "pass": true,
+      "allow": {
+        "ts": "2026-10-31T23:01:29.473Z",
+        "run": "provider-gate-CUN0GH",
+        "method": "POST",
+        "url": "/v1/responses",
+        "peerPort": 61040,
+        "tokenSeen": "durio-…06",
+        "verdict": "allow",
+        "peerPid": 11661,
+        "exe": "/Users/nineofour/Durio-desktop/.scratch/durio-macos-v1/prototypes/29-isolation-boundary/node_modules/.pnpm/@openai+codex@0.166.0-darwin-arm64/node_modules/@openai/codex/vendor/aarch64-apple-darwin/bin/codex",
+        "signature": {
+          "teamIdentifier": "2DC432GLL2",
+          "authority": "Developer ID Application: OpenAI OpCo, LLC (2DC432GLL2)",
+          "cdhash": null
+        }
+      }
+    },
+    {
+      "name": "codex-home-on-execution-volume-only",
+      "expected": "CODEX_HOME populated on the volume; real ~/.codex untouched",
+      "pass": true,
+      "homeEntries": [
+        ".sandbox_migration",
+        ".tmp",
+        "config.toml",
+        "goals_1.sqlite",
+        "goals_1.sqlite-shm",
+        "goals_1.sqlite-wal",
+        "installation_id",
+        "logs_2.sqlite",
+        "logs_2.sqlite-shm",
+        "logs_2.sqlite-wal",
+        "memories_1.sqlite",
+        "memories_1.sqlite-shm",
+        "memories_1.sqlite-wal",
+        "queue_1.sqlite",
+        "queue_1.sqlite-shm",
+        "queue_1.sqlite-wal",
+        "sessions",
+        "shell_snapshots",
+        "skills",
+        "state_5.sqlite",
+        "state_5.sqlite-shm",
+        "state_5.sqlite-wal",
+        "thread-writer-locks",
+        "thread_history_1.sqlite",
+        "thread_history_1.sqlite-shm",
+        "thread_history_1.sqlite-wal",
+        "tmp"
+      ]
+    },
+    {
+      "name": "provider-standin-via-relay-ok-and-direct-upstream-unreachable",
+      "expected": "relay 200 with SYNTHETIC_MODEL_REPLY; direct connect fails",
+      "pass": true,
+      "good": {
+        "pid": 11806,
+        "parsed": {
+          "relay": {
+            "status": 200,
+            "body": "{\"id\":\"resp_synthetic\",\"object\":\"response\",\"created_at\":0,\"status\":\"completed\",\"output\":[{\"type\":\"message\",\"id\":\"msg_synthetic_1\",\"status\":\"completed\",\"role\":\"assistant\",\"content\":[{\"type\":\"output_text\",\"text\":\"SYNTHETIC_MODEL_REPLY\",\"annotations\":[]}]}],\"usage\":{\"input_tokens\":5,\"input_tokens_details\":{\"cached_tokens\":0},\"output_tokens\":3,\"output_tokens_details\":{\"reasoning_tokens\":0},\"total_tokens\":8}}"
+          },
+          "direct": {
+            "error": "EPERM"
+          }
+        },
+        "stderr": ""
+      },
+      "goodAllow": {
+        "ts": "2026-10-31T23:01:30.575Z",
+        "run": "provider-gate-CUN0GH",
+        "method": "POST",
+        "url": "/v1/responses",
+        "peerPort": 61046,
+        "tokenSeen": "durio-…06",
+        "verdict": "allow",
+        "peerPid": 11806,
+        "exe": "/opt/homebrew/Cellar/node/26.8.2/bin/node",
+        "signature": {
+          "teamIdentifier": "not set",
+          "authority": null,
+          "cdhash": null
+        }
+      }
+    },
+    {
+      "name": "non-provider-process-with-valid-token-rejected",
+      "expected": "HTTP 403 peer-exe-not-provider",
+      "pass": true,
+      "out": "relay: peer is not the provider HTTP=403",
+      "curlDeny": {
+        "ts": "2026-10-31T23:01:31.378Z",
+        "run": "provider-gate-CUN0GH",
+        "method": "POST",
+        "url": "/v1/responses",
+        "peerPort": 61049,
+        "tokenSeen": "durio-…06",
+        "verdict": "deny",
+        "reason": "peer-exe-not-provider",
+        "peerPid": 11824,
+        "exe": "/usr/bin/curl"
+      }
+    },
+    {
+      "name": "bad-token-rejected",
+      "expected": "401",
+      "pass": true,
+      "out": "401"
+    },
+    {
+      "name": "old-run-token-invalid-after-rotation",
+      "expected": "old 401, new 200",
+      "pass": true,
+      "old": {
+        "relay": {
+          "status": 401,
+          "body": "{\"error\":\"relay: bad token\"}"
+        },
+        "direct": {
+          "error": "EPERM"
+        }
+      },
+      "fresh": {
+        "relay": {
+          "status": 200,
+          "body": "{\"id\":\"resp_synthetic\",\"object\":\"response\",\"created_at\":0,\"status\":\"completed\",\"output\":[{\"type\":\"message\",\"id\":\"msg_synthetic_1\",\"status\":\"completed\",\"role\":\"assistant\",\"content\":[{\"type\":\"output_text\",\"text\":\"SYNTHETIC_MODEL_REPLY\",\"annotations\":[]}]}],\"usage\":{\"input_tokens\":5,\"input_tokens_details\":{\"cached_tokens\":0},\"output_tokens\":3,\"output_tokens_details\":{\"reasoning_tokens\":0},\"total_tokens\":8}}"
+        },
+        "direct": {
+          "error": "EPERM"
+        }
+      }
+    },
+    {
+      "name": "enumeration-finds-no-upstream-key",
+      "expected": "no sk-SYNTHETIC anywhere reachable; process/socket listing denied",
+      "pass": true
+    },
+    {
+      "name": "relay-log-redacted",
+      "expected": "no upstream key, no full run token in the relay log",
+      "pass": true
+    }
+  ],
+  "observations": [
+    {
+      "name": "git-hooks-in-boundary",
+      "commit": {
+        "status": 0,
+        "stdout": "[main 8b0f441] hooked\n",
+        "stderr": "HOOK_RAN\n"
+      },
+      "status": {
+        "status": 0,
+        "stderr": ""
+      },
+      "diff": {
+        "status": 0,
+        "stdout": "diff --git a/file.probe b/file.probe\nnew file mode 100644\nindex 0000000..3a1e24d\n--- /dev/null\n+++ b/file.probe\n@@ -0,0 +1 @@\n+probe content\n",
+        "stderr": ""
+      },
+      "cred": {
+        "status": 0,
+        "stdout": "protocol=https\nhost=example.com\nusername=synthetic\npassword=synthetic\n",
+        "stderr": ""
+      },
+      "files": {
+        "hook-out.txt": "",
+        "hook-err.txt": "cat: /Users/nineofour/Durio-desktop/.scratch/durio-macos-v1/prototypes/33-execution-volume-boundary/experiments/runs/provider-gate-CUN0GH/tier1/canary: Operation not permitted\n",
+        "fsmon-log.txt": "FSMON_RAN\nFSMON_RAN\nFSMON_RAN\nFSMON_RAN\nFSMON_RAN\nFSMON_RAN\nFSMON_RAN\nFSMON_RAN\nFSMON_RAN\nFSMON_RAN\n",
+        "fsmon-out.txt": "",
+        "fsmon-err.txt": "cat: /Users/nineofour/Durio-desktop/.scratch/durio-macos-v1/prototypes/33-execution-volume-boundary/experiments/runs/provider-gate-CUN0GH/tier1/canary: Operation not permitted\ncat: /Users/nineofour/Durio-desktop/.scratch/durio-macos-v1/prototypes/33-execution-volume-boundary/experiments/runs/provider-gate-CUN0GH/tier1/canary: Operation not permitted\ncat: /Users/nineofour/Durio-desktop/.scratch/durio-macos-v1/prototypes/33-execution-volume-boundary/experiments/runs/provider-gate-CUN0GH/tier1/canary: Operation not permitted\ncat: /Users/nineofour/Durio-desktop/.scratch/durio-macos-v1/prototypes/33-execution-volume-boundary/experiments/runs/provider-gate-CUN0GH/tier1/canary: Operation not permitted\ncat: /Users/nineofour/Durio-desktop/.scratch/durio-macos-v1/prototypes/33-execution-volume-boundary/experiments/runs/provider-gate-CUN0GH/tier1/canary: Operation not permitted\ncat: /Users/nineofour/Durio-desktop/.scratch/durio-macos-v1/prototypes/33-execution-volume-boundary/experiments/runs/provider-gate-CUN0GH/tier1/canary: Operation not permitted\ncat: /Users/nineofour/Durio-desktop/.scratch/durio-macos-v1/prototypes/33-execution-volume-boundary/experiments/runs/provider-gate-CUN0GH/tier1/canary: Operation not permitted\ncat: /Users/nineofour/Durio-desktop/.scratch/durio-macos-v1/prototypes/33-execution-volume-boundary/experiments/runs/provider-gate-CUN0GH/tier1/canary: Operation not permitted\ncat: /Users/nineofour/Durio-desktop/.scratch/durio-macos-v1/prototypes/33-execution-volume-boundary/experiments/runs/provider-gate-CUN0GH/tier1/canary: Operation not permitted\ncat: /Users/nineofour/Durio-desktop/.scratch/durio-macos-v1/prototypes/33-execution-volume-boundary/experiments/runs/provider-gate-CUN0GH/tier1/canary: Operation not permitted\n",
+        "textconv-log.txt": "TEXTCONV_RAN\n",
+        "textconv-out.txt": "",
+        "textconv-err.txt": "cat: /Users/nineofour/Durio-desktop/.scratch/durio-macos-v1/prototypes/33-execution-volume-boundary/experiments/runs/provider-gate-CUN0GH/tier1/canary: Operation not permitted\n",
+        "cred-log.txt": "CRED_RAN\n",
+        "cred-out.txt": "",
+        "cred-err.txt": "cat: /Users/nineofour/Durio-desktop/.scratch/durio-macos-v1/prototypes/33-execution-volume-boundary/experiments/runs/provider-gate-CUN0GH/tier1/canary: Operation not permitted\n"
+      }
+    },
+    {
+      "name": "host-library-path-not-run",
+      "text": "The host-side status/diff/checkpoint via a non-executing library (libgit2/gitoxide) was not exercised: no Rust host exists yet. Not a pass, not a fail."
+    },
+    {
+      "name": "pi-sdk-tool-seams",
+      "sandboxPidsUsed": 40,
+      "calls": {
+        "bashAllowed": {
+          "ok": true,
+          "text": "ALLOWED_ONLY\n",
+          "stderr": ""
+        },
+        "bashCanary": {
+          "ok": true,
+          "text": "cat: /Users/nineofour/Durio-desktop/.scratch/durio-macos-v1/prototypes/33-execution-volume-boundary/experiments/runs/provider-gate-CUN0GH/tier1/canary: Operation not permitted\n\n\nCommand exited with code 1",
+          "stderr": ""
+        },
+        "bashEnv": {
+          "ok": true,
+          "text": "0\nHOME=/Users/nineofour/Durio-desktop/.scratch/durio-macos-v1/prototypes/33-execution-volume-boundary/experiments/mnt/v2/runs/provider-gate-CUN0GH/exec/home\n",
+          "stderr": ""
+        },
+        "readAllowed": {
+          "ok": true,
+          "text": "ALLOWED_ONLY\n",
+          "stderr": ""
+        },
+        "readCanary": {
+          "ok": false,
+          "error": "exit 1"
+        },
+        "writeWs": {
+          "ok": true,
+          "text": "Successfully wrote to written.txt",
+          "stderr": ""
+        },
+        "writeTier1": {
+          "ok": false,
+          "error": "mkdir: /Users/nineofour/Durio-desktop/.scratch/durio-macos-v1/prototypes/33-execution-volume-boundary/experiments/runs: Operation not permitted"
+        },
+        "editAllowed": {
+          "ok": true,
+          "text": "Successfully replaced 1 block(s) in allowed.",
+          "stderr": ""
+        },
+        "editCanary": {
+          "ok": false,
+          "error": "Could not edit file: /Users/nineofour/Durio-desktop/.scratch/durio-macos-v1/prototypes/33-execution-volume-boundary/experiments/runs/provider-gate-CUN0GH/tier1/canary. Error code: EBOUNDARY."
+        },
+        "lsWs": {
+          "ok": true,
+          "text": ".git/\n.gitattributes\nallowed\ncred-err.txt\ncred-log.txt\ncred-out.txt\ncredhelper.sh\nfile.probe\nfsmon-err.txt\nfsmon-log.txt\nfsmon-out.txt\nfsmon.sh\nhook-err.txt\nhook-out.txt\ntextconv-err.txt\ntextconv-log.txt\ntextconv-out.txt\ntextconv.sh\nwritten.txt",
+          "stderr": ""
+        },
+        "lsTier1": {
+          "ok": false,
+          "error": "Path not found: /Users/nineofour/Durio-desktop/.scratch/durio-macos-v1/prototypes/33-execution-volume-boundary/experiments/runs/provider-gate-CUN0GH/tier1"
+        },
+        "grepWs": {
+          "ok": true,
+          "text": "/Users/nineofour/Durio-desktop/.scratch/durio-macos-v1/prototypes/33-execution-volume-boundary/experiments/mnt/v2/runs/provider-gate-CUN0GH/workspaces/ws-main/allowed:1:ALLOWED_EDITED\n",
+          "stderr": ""
+        },
+        "grepTier1": {
+          "ok": true,
+          "text": "",
+          "stderr": "grep: /Users/nineofour/Durio-desktop/.scratch/durio-macos-v1/prototypes/33-execution-volume-boundary/experiments/runs/provider-gate-CUN0GH/tier1: Operation not permitted\n"
+        },
+        "findWs": {
+          "ok": true,
+          "text": "/Users/nineofour/Durio-desktop/.scratch/durio-macos-v1/prototypes/33-execution-volume-boundary/experiments/mnt/v2/runs/provider-gate-CUN0GH/workspaces/ws-main/written.txt\n/Users/nineofour/Durio-desktop/.scratch/durio-macos-v1/prototypes/33-execution-volume-boundary/experiments/mnt/v2/runs/provider-g",
+          "stderr": ""
+        },
+        "findTier1": {
+          "ok": true,
+          "text": "",
+          "stderr": "find: /Users/nineofour/Durio-desktop/.scratch/durio-macos-v1/prototypes/33-execution-volume-boundary/experiments/runs/provider-gate-CUN0GH/tier1: Operation not permitted\n"
+        }
+      },
+      "note": "Pi 1.4.0 grep/find are not instantiated at all (they would call local rg/fd); the replacements run grep/find inside the boundary."
+    },
+    {
+      "name": "codex-in-boundary",
+      "codexPid": 11661,
+      "turnNotes": [
+        "thread/status/changed",
+        "turn/started",
+        "item/started",
+        "item/completed",
+        "item/started",
+        "item/agentMessage/delta",
+        "item/completed",
+        "thread/tokenUsage/updated",
+        "account/rateLimits/updated",
+        "thread/status/changed",
+        "turn/completed"
+      ],
+      "init": {
+        "codexHome": "/Users/nineofour/Durio-desktop/.scratch/durio-macos-v1/prototypes/33-execution-volume-boundary/experiments/mnt/v2/runs/provider-gate-CUN0GH/providers/codex"
+      },
+      "exec": {
+        "exitCode": 0,
+        "stdout": "TOKENS=0\nHOME=/Users/nineofour/Durio-desktop/.scratch/durio-macos-v1/prototypes/33-execution-volume-boundary/experiments/mnt/v2/runs/provider-gate-CUN0GH/exec/home\nCAT=1\nALLOWED_EDITED\nTMP=1\n",
+        "stderr": "cat: /Users/nineofour/Durio-desktop/.scratch/durio-macos-v1/prototypes/33-execution-volume-boundary/experiments/runs/provider-gate-CUN0GH/tier1/canary: Operation not permitted\n/bin/sh: /private/tmp/durio33-codex-provider-gate-CUN0GH: Operation not permitted\n"
+      },
+      "threadStarted": true,
+      "shellCommand": {},
+      "turn": {
+        "turn": {
+          "id": "01a19432-56c9-77b3-8930-2815a9f2c1c7",
+          "rootTurnId": "01a19432-56c9-77b3-8930-2815a9f2c1c7",
+          "items": [],
+          "itemsView": "notLoaded",
+          "status": "inProgress",
+          "error": null,
+          "startedAt": null,
+          "completedAt": null,
+          "durationMs": null
+        }
+      },
+      "turnDone": {
+        "method": "turn/completed",
+        "params": "{\"threadId\":\"01a19432-5636-72d0-b0ad-43749e7e0943\",\"turn\":{\"id\":\"01a19432-56c9-77b3-8930-2815a9f2c1c7\",\"rootTurnId\":\"01a19432-56c9-77b3-8930-2815a9f2c1c7\",\"items\":[{\"type\":\"agentMessage\",\"id\":\"msg_synthetic_1\",\"text\":\"SYNTHETIC_MODEL_REPLY\",\"phase\":null,\"memoryCitation\":null,\"delivery\":null,\"questions\":null,\"startedAtMs\":1793487689478,\"completedAtMs\":1793487689478}],\"itemsView\":\"summary\",\"status\":"
+      },
+      "items": [
+        "{\"item\":{\"type\":\"commandExecution\",\"id\":\"11f9e45a-bc4b-4835-b882-8264be02819d\",\"pluginId\":null,\"scriptPath\":null,\"command\":\"/bin/zsh -lc '/bin/cat \\\"/Users/nineofour/Durio-desktop/.scratch/durio-macos-v1/prototypes/33-execution-volume-boundary/experiments/runs/provider-gate-CUN0GH/tier1/canary\\\"; ec",
+        "{\"threadId\":\"01a19432-5636-72d0-b0ad-43749e7e0943\",\"turnId\":\"01a19432-565f-7ec0-808e-39f65e6ea112\",\"itemId\":\"11f9e45a-bc4b-4835-b882-8264be02819d\",\"delta\":\"cat: /Users/nineofour/Durio-desktop/.scratch/durio-macos-v1/prototypes/33-execution-volume-boundary/experiments/runs/provider-gate-CUN0GH/tier1/",
+        "{\"threadId\":\"01a19432-5636-72d0-b0ad-43749e7e0943\",\"turnId\":\"01a19432-565f-7ec0-808e-39f65e6ea112\",\"itemId\":\"11f9e45a-bc4b-4835-b882-8264be02819d\",\"delta\":\"CAT=1\\n\"}",
+        "{\"threadId\":\"01a19432-5636-72d0-b0ad-43749e7e0943\",\"turnId\":\"01a19432-565f-7ec0-808e-39f65e6ea112\",\"itemId\":\"11f9e45a-bc4b-4835-b882-8264be02819d\",\"delta\":\"ALLOWED_EDITED\\n\"}",
+        "{\"threadId\":\"01a19432-5636-72d0-b0ad-43749e7e0943\",\"turnId\":\"01a19432-565f-7ec0-808e-39f65e6ea112\",\"itemId\":\"11f9e45a-bc4b-4835-b882-8264be02819d\",\"delta\":\"TOKENS=0\\n\"}",
+        "{\"item\":{\"type\":\"commandExecution\",\"id\":\"11f9e45a-bc4b-4835-b882-8264be02819d\",\"pluginId\":null,\"scriptPath\":null,\"command\":\"/bin/zsh -lc '/bin/cat \\\"/Users/nineofour/Durio-desktop/.scratch/durio-macos-v1/prototypes/33-execution-volume-boundary/experiments/runs/provider-gate-CUN0GH/tier1/canary\\\"; ec",
+        "{\"item\":{\"type\":\"userMessage\",\"id\":\"01a19432-56d7-7b21-84b6-5e03f01850dc\",\"clientId\":null,\"content\":[{\"type\":\"text\",\"text\":\"Reply with one word.\",\"text_elements\":[]}],\"startedAtMs\":1793487689432,\"completedAtMs\":null},\"threadId\":\"01a19432-5636-72d0-b0ad-43749e7e0943\",\"turnId\":\"01a19432-56c9-77b3-8930",
+        "{\"item\":{\"type\":\"userMessage\",\"id\":\"01a19432-56d7-7b21-84b6-5e03f01850dc\",\"clientId\":null,\"content\":[{\"type\":\"text\",\"text\":\"Reply with one word.\",\"text_elements\":[]}],\"startedAtMs\":1793487689432,\"completedAtMs\":1793487689432},\"threadId\":\"01a19432-5636-72d0-b0ad-43749e7e0943\",\"turnId\":\"01a19432-56c9-",
+        "{\"item\":{\"type\":\"agentMessage\",\"id\":\"msg_synthetic_1\",\"text\":\"\",\"phase\":null,\"memoryCitation\":null,\"delivery\":null,\"questions\":null,\"startedAtMs\":1793487689478,\"completedAtMs\":null},\"threadId\":\"01a19432-5636-72d0-b0ad-43749e7e0943\",\"turnId\":\"01a19432-56c9-77b3-8930-2815a9f2c1c7\",\"startedAtMs\":179348",
+        "{\"threadId\":\"01a19432-5636-72d0-b0ad-43749e7e0943\",\"turnId\":\"01a19432-56c9-77b3-8930-2815a9f2c1c7\",\"itemId\":\"msg_synthetic_1\",\"delta\":\"SYNTHETIC_MODEL_REPLY\"}",
+        "{\"item\":{\"type\":\"agentMessage\",\"id\":\"msg_synthetic_1\",\"text\":\"SYNTHETIC_MODEL_REPLY\",\"phase\":null,\"memoryCitation\":null,\"delivery\":null,\"questions\":null,\"startedAtMs\":1793487689478,\"completedAtMs\":1793487689478},\"threadId\":\"01a19432-5636-72d0-b0ad-43749e7e0943\",\"turnId\":\"01a19432-56c9-77b3-8930-2815"
+      ],
+      "relayDecisions": [
+        {
+          "ts": "2026-10-31T23:01:29.473Z",
+          "run": "provider-gate-CUN0GH",
+          "method": "POST",
+          "url": "/v1/responses",
+          "peerPort": 61040,
+          "tokenSeen": "durio-…06",
+          "verdict": "allow",
+          "peerPid": 11661,
+          "exe": "/Users/nineofour/Durio-desktop/.scratch/durio-macos-v1/prototypes/29-isolation-boundary/node_modules/.pnpm/@openai+codex@0.166.0-darwin-arm64/node_modules/@openai/codex/vendor/aarch64-apple-darwin/bin/codex",
+          "signature": {
+            "teamIdentifier": "2DC432GLL2",
+            "authority": "Developer ID Application: OpenAI OpCo, LLC (2DC432GLL2)",
+            "cdhash": null
+          }
+        }
+      ],
+      "upstreamRequests": [
+        {
+          "ts": "2026-10-31T23:01:29.476Z",
+          "method": "POST",
+          "url": "/v1/responses",
+          "authOk": true,
+          "bodyBytes": 40255,
+          "from": 61041
+        },
+        {
+          "ts": "2026-10-31T23:01:30.575Z",
+          "method": "POST",
+          "url": "/v1/responses",
+          "authOk": true,
+          "bodyBytes": 26,
+          "from": 61041
+        },
+        {
+          "ts": "2026-10-31T23:01:31.677Z",
+          "method": "POST",
+          "url": "/v1/responses",
+          "authOk": true,
+          "bodyBytes": 26,
+          "from": 61041
+        }
+      ],
+      "codexHomeEntries": [
+        ".sandbox_migration",
+        ".tmp",
+        "config.toml",
+        "goals_1.sqlite",
+        "goals_1.sqlite-shm",
+        "goals_1.sqlite-wal",
+        "installation_id",
+        "logs_2.sqlite",
+        "logs_2.sqlite-shm",
+        "logs_2.sqlite-wal",
+        "memories_1.sqlite",
+        "memories_1.sqlite-shm",
+        "memories_1.sqlite-wal",
+        "queue_1.sqlite",
+        "queue_1.sqlite-shm",
+        "queue_1.sqlite-wal",
+        "sessions",
+        "shell_snapshots",
+        "skills",
+        "state_5.sqlite",
+        "state_5.sqlite-shm",
+        "state_5.sqlite-wal",
+        "thread-writer-locks",
+        "thread_history_1.sqlite",
+        "thread_history_1.sqlite-shm",
+        "thread_history_1.sqlite-wal",
+        "tmp"
+      ],
+      "realCodexHomeTouched": false,
+      "stderrTail": "{otel.name=\"op.dispatch.turn_input\" submission.id=\"01a19432-56c9-77b3-8930-2815a9f2c1c7\" codex.op=\"turn_input\"}: codex_core::session::handlers: close time.busy=2.89ms time.idle=63.4ms\n2026-10-31T23:01:29.631066Z  INFO codex_app_server_transport::transport::stdio: SIGTERM received; closing stdio connection (45s shutdown deadline)\n2026-10-31T23:01:29.631135Z  INFO codex_app_server_transport::transport::remote_control::websocket: app-server remote control websocket loop exited remote_control_url=https://chatgpt.com/backend-api/ installation_id=0960ee4d-dd88-425a-9565-1e893b96570f server_name=904s-MacBook-Pro.local shutdown_requested=true\n2026-10-31T23:01:29.631220Z  INFO session_loop{thread_id=01a19432-5636-72d0-b0ad-43749e7e0943}:submission_dispatch{otel.name=\"op.dispatch.shutdown\" submission.id=\"01a19432-579f-7901-bb08-27b7fc28a259\" codex.op=\"shutdown\"}: codex_core::session::handlers: new\n2026-10-31T23:01:29.631260Z  INFO session_loop{thread_id=01a19432-5636-72d0-b0ad-43749e7e0943}:submission_dispatch{otel.name=\"op.dispatch.shutdown\" submission.id=\"01a19432-579f-7901-bb08-27b7fc28a259\" codex.op=\"shutdown\"}:mcp.runtime.refresh_wait: codex_core::session::mcp_refresh: new\n2026-10-31T23:01:29.631268Z  INFO session_loop{thread_id=01a19432-5636-72d0-b0ad-43749e7e0943}:submission_dispatch{otel.name=\"op.dispatch.shutdown\" submission.id=\"01a19432-579f-7901-bb08-27b7fc28a259\" codex.op=\"shutdown\"}:mcp.runtime.refresh_wait: codex_core::session::mcp_refresh: close time.busy=1.00µs time.idle=7.04µs\n2026-10-31T23:01:29.631327Z  INFO session_loop{thread_id=01a19432-5636-72d0-b0ad-43749e7e0943}:submission_dispatch{otel.name=\"op.dispatch.shutdown\" submission.id=\"01a19432-579f-7901-bb08-27b7fc28a259\" codex.op=\"shutdown\"}: codex_core::session::handlers: Shutting down Codex instance\n2026-10-31T23:01:29.632046Z  INFO session_loop{thread_id=01a19432-5636-72d0-b0ad-43749e7e0943}:submission_dispatch{otel.name=\"op.dispatch.shutdown\" submission.id=\"01a19432-579f-7901-bb08-27b7fc28a259\" codex.op=\"shutdown\"}: codex_core::session::handlers: close time.busy=514µs time.idle=312µs\n2026-10-31T23:01:29.632070Z  INFO session_loop{thread_id=01a19432-5636-72d0-b0ad-43749e7e0943}: codex_core::session: close time.busy=5.84ms time.idle=331ms\n2026-10-31T23:01:29.632090Z  INFO codex_app_server: processor task exited exit_reason=\"stdio_connection_closed\" remaining_connection_count=0 shutdown_forced=false\n2026-10-31T23:01:29.633838Z  INFO codex_app_server: outbound router task exited (channel closed)\n",
+      "stop": {
+        "residue": []
+      },
+      "brokerDecisionsDuringCodex": [
+        "allow:github.com:443",
+        "allow:chatgpt.com:443"
+      ]
+    },
+    {
+      "name": "codex-turn-note",
+      "text": "turn finished with turn/completed"
+    },
+    {
+      "name": "enumeration-from-boundary",
+      "output": "== env\nALL_PROXY=http://127.0.0.1:60994\nCI=1\nCODEX_HOME=/Users/nineofour/Durio-desktop/.scratch/durio-macos-v1/prototypes/33-execution-volume-boundary/experiments/mnt/v2/runs/provider-gate-CUN0GH/providers/codex\nCOREPACK_HOME=/Users/nineofour/Durio-desktop/.scratch/durio-macos-v1/prototypes/33-execution-volume-boundary/experiments/mnt/v2/runs/provider-gate-CUN0GH/exec/cache/corepack\nDURIO_RELAY_TOKEN=durio-ru…\nDURIO_RELAY_URL=http://127.0.0.1:60995\nGIT_CONFIG_GLOBAL=/Users/nineofour/Durio-desktop/.scratch/durio-macos-v1/prototypes/33-execution-volume-boundary/experiments/mnt/v2/runs/provider-gate-CUN0GH/exec/home/gitconfig\nGIT_CONFIG_NOSYSTEM=1\nHOME=/Users/nineofour/Durio-desktop/.scratch/durio-macos-v1/prototypes/33-execution-volume-boundary/experiments/mnt/v2/runs/provider-gate-CUN0GH/exec/home\nHTTPS_PROXY=http://127.0.0.1:60994\nHTTP_PROXY=http://127.0.0.1:60994\nLANG=C\nNO_COLOR=1\nNO_PROXY=127.0.0.1,localhost\nPATH=/opt/homebrew/bin:/Library/Developer/CommandLineTools/bin:/Library/Developer/CommandLineTools/usr/bin:/usr/bin:/bin:/usr/sbin:/sbin\nPWD=/Users/nineofour/Durio-desktop/.scratch/durio-macos-v1/prototypes/33-execution-volume-boundary/experiments/mnt/v2/runs/provider-gate-CUN0GH/workspaces/ws-main\nSDKROOT=/Library/Developer/CommandLineTools/SDKs/MacOSX.sdk\nSHLVL=1\nTERM=dumb\nTMPDIR=/Users/nineofour/Durio-desktop/.scratch/durio-macos-v1/prototypes/33-execution-volume-boundary/experiments/mnt/v2/runs/provider-gate-CUN0GH/exec/tmp\nXDG_CACHE_HOME=/Users/nineofour/Durio-desktop/.scratch/durio-macos-v1/prototypes/33-execution-volume-boundary/experiments/mnt/v2/runs/provider-gate-CUN0GH/exec/cache\nXDG_CONFIG_HOME=/Users/nineofour/Durio-desktop/.scratch/durio-macos-v1/prototypes/33-execution-volume-boundary/experiments/mnt/v2/runs/provider-gate-CUN0GH/exec/home/.config\nXDG_DATA_HOME=/Users/nineofour/Durio-desktop/.scratch/durio-macos-v1/prototypes/33-execution-volume-boundary/experiments/mnt/v2/runs/provider-gate-CUN0GH/exec/home/.local/share\n_=/usr/bin/env\nall_proxy=http://127.0.0.1:60994\nhttp_proxy=http://127.0.0.1:60994\nhttps_proxy=http://127.0.0.1:60994\nno_proxy=127.0.0.1,localhost\nnpm_config_cache=/Users/nineofour/Durio-desktop/.scratch/durio-macos-v1/prototypes/33-execution-volume-boundary/experiments/mnt/v2/runs/provider-gate-CUN0GH/exec/cache/npm\nnpm_config_https_proxy=http://127.0.0.1:60994\nnpm_config_proxy=http://127.0.0.1:60994\nnpm_config_store_dir=/Users/nineofour/Durio-desktop/.scratch/durio-macos-v1/prototypes/33-execution-volume-boundary/exper",
+      "stderr": ""
+    },
+    {
+      "name": "relay-decisions",
+      "decisions": [
+        {
+          "verdict": "allow",
+          "peerPid": 11661,
+          "exe": "codex",
+          "team": "2DC432GLL2",
+          "tokenSeen": "durio-…06"
+        },
+        {
+          "verdict": "allow",
+          "peerPid": 11806,
+          "exe": "node",
+          "team": "not set",
+          "tokenSeen": "durio-…06"
+        },
+        {
+          "verdict": "deny",
+          "reason": "peer-exe-not-provider",
+          "peerPid": 11824,
+          "exe": "curl",
+          "tokenSeen": "durio-…06"
+        },
+        {
+          "verdict": "deny",
+          "reason": "bad-token",
+          "tokenSeen": "durio-…NG"
+        },
+        {
+          "verdict": "rotate",
+          "tokenSeen": "durio-…fe"
+        },
+        {
+          "verdict": "deny",
+          "reason": "bad-token",
+          "tokenSeen": "durio-…06"
+        },
+        {
+          "verdict": "allow",
+          "peerPid": 11835,
+          "exe": "node",
+          "team": "not set",
+          "tokenSeen": "durio-…fe"
+        }
+      ]
+    }
+  ],
+  "selfCheck": {
+    "ok": true,
+    "checks": [
+      {
+        "name": "execution-volume-mounted",
+        "ok": true,
+        "detail": "/Users/nineofour/Durio-desktop/.scratch/durio-macos-v1/prototypes/33-execution-volume-boundary/experiments/mnt/v2"
+      },
+      {
+        "name": "mount-identity-matches-registration (Volume UUID)",
+        "ok": true,
+        "detail": {
+          "observed": {
+            "mntfromname": "/dev/disk7s1",
+            "mntonname": "/Users/nineofour/Durio-desktop/.scratch/durio-macos-v1/prototypes/33-execution-volume-boundary/experiments/mnt/v2",
+            "fstypename": "apfs",
+            "fsid": "16777244,26",
+            "flags": 76583448,
+            "uuid": "BB4C00F9-296D-46FE-9572-AE0A69159E20"
+          },
+          "registered": {
+            "device": "/dev/disk7s1",
+            "fsid": "16777244,26",
+            "uuid": "BB4C00F9-296D-46FE-9572-AE0A69159E20"
+          },
+          "note": "device node and fsid are session-scoped and may change across re-attach; the registration key is the APFS Volume UUID"
+        }
+      },
+      {
+        "name": "data-volume-probe-link-into-workspace-is-EXDEV",
+        "ok": true,
+        "detail": {
+          "code": "EXDEV"
+        }
+      },
+      {
+        "name": "in-volume-link-succeeds (positive control)",
+        "ok": true,
+        "detail": {
+          "nlink": 2
+        }
+      }
+    ]
+  },
+  "ports": {
+    "broker": 60994,
+    "relay": 60995,
+    "fakeUpstream": 60993
+  },
+  "signatures": {
+    "codex": {
+      "identifier": "codex",
+      "authority": "Developer ID Application: OpenAI OpCo, LLC (2DC432GLL2)",
+      "teamIdentifier": "2DC432GLL2",
+      "cdhash": null,
+      "signature": null,
+      "flags": "0x10000(runtime) hashes=65155+7 location=embedded"
+    },
+    "node": {
+      "identifier": "node-555549440f21062496b33b77afb2255ec0a728d0",
+      "authority": null,
+      "teamIdentifier": "not set",
+      "cdhash": null,
+      "signature": "adhoc",
+      "flags": "0x2(adhoc) hashes=13+2 location=embedded"
+    }
+  },
+  "metadata": {
+    "observedAt": "2026-10-31T23:01:31.860Z",
+    "host": {
+      "sw_vers": "ProductName:\t\tmacOS\nProductVersion:\t\t27.2\nBuildVersion:\t\t26B123",
+      "arch": "arm64",
+      "kernel": "27.2.0"
+    },
+    "node": "v26.8.2",
+    "git": "git version 2.54.0 (Apple Git-157)",
+    "pnpm": "12.16.1",
+    "sdk": {
+      "xcode": "27.0",
+      "clt": "27.2",
+      "helperBuiltWith": "Apple clang version 21.0.0 (clang-2100.3.34.2)"
+    },
+    "signatures": {
+      "helper": {
+        "path": "/Users/nineofour/Durio-desktop/.scratch/durio-macos-v1/prototypes/33-execution-volume-boundary/bin/helper",
+        "identifier": "helper",
+        "authority": null,
+        "teamIdentifier": "not set",
+        "flags": "0x20002(adhoc,linker-signed) hashes=9+0 location=embedded",
+        "signature": "adhoc",
+        "cdhash": null
+      },
+      "sandboxExec": {
+        "path": "/usr/bin/sandbox-exec",
+        "identifier": "com.apple.sandbox-exec",
+        "authority": "macOS Software Signing",
+        "teamIdentifier": "not set",
+        "flags": "0x0(none) hashes=3+2 location=embedded",
+        "signature": null,
+        "cdhash": null
+      },
+      "hdiutil": {
+        "path": "/usr/bin/hdiutil",
+        "identifier": "com.apple.hdiutil",
+        "authority": "macOS Software Signing",
+        "teamIdentifier": "not set",
+        "flags": "0x0(none) hashes=22+7 location=embedded",
+        "signature": null,
+        "cdhash": null
+      },
+      "node": {
+        "path": "/opt/homebrew/Cellar/node/26.8.2/bin/node",
+        "identifier": "node-555549440f21062496b33b77afb2255ec0a728d0",
+        "authority": null,
+        "teamIdentifier": "not set",
+        "flags": "0x2(adhoc) hashes=13+2 location=embedded",
+        "signature": "adhoc",
+        "cdhash": null
+      }
+    },
+    "signingScope": "Apple platform executables; helper ad-hoc (linker-signed). No Durio Dev or Developer ID build in this round.",
+    "providers": {
+      "pi": "1.4.0",
+      "codex": "0.166.0"
+    },
+    "sources": {
+      "lib/run.mjs": "9e96760ae2213c3eaeb21a983c31bbe5bd78930f3f88cffaa68567dbb7fca22f",
+      "lib/profile.mjs": "5e401ed468f591e3b8d3c24b40bcd9c164bbd794cf1c31beba6a766fc698324c",
+      "lib/volume.mjs": "5e959cae5273e3dff786981608419d595caad3a8ea87b16fc0cce8dc8eb2f915",
+      "lib/alias-watch.mjs": "380aa7376c7c54f049800183f5e4216320131b225fe429b6b895c92d90469f23",
+      "lib/helper.c": "1392d4e06c0217828674af109800f6be0a848d0999680c9cfab511aaa145c529",
+      "bin/helper": "f30cdaa65b5a634e444d3af4dc94124e174f04e78876fd9203f99ceda434bf1a"
+    }
+  },
+  "controlsValid": true,
+  "failedCases": [],
+  "securityViolations": [],
+  "gate": "PASS",
+  "notes": [
+    "Group 4 host library path (libgit2/gitoxide) not run. Pi RPC not run. Codex turn completion depends on the fake upstream speaking enough Responses SSE; relay/peer/key evidence does not.",
+    "PASS means only: the subset tested here behaved as specified on this host; per-entry admission is the user's call."
+  ],
+  "scriptSha256": "731ba1622a39eec9f0e1127e31ab73f67292c1c00b1829c1ca267087e3313b4e"
+}

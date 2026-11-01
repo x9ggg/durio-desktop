@@ -1,0 +1,1016 @@
+{
+  "observedAt": "2026-10-31T20:57:59.740Z",
+  "root": "/Users/nineofour/Durio-desktop/.scratch/durio-macos-v1/prototypes/33-execution-volume-boundary/experiments/runs/file-gate-o6Skqd",
+  "volume": {
+    "file": "/Users/nineofour/Durio-desktop/.scratch/durio-macos-v1/prototypes/33-execution-volume-boundary/experiments/volumes/v2.sparsebundle",
+    "mountpoint": "/Users/nineofour/Durio-desktop/.scratch/durio-macos-v1/prototypes/33-execution-volume-boundary/experiments/mnt/v2",
+    "sizeMB": 8192,
+    "volname": "DurioExecV2",
+    "created": {
+      "created": true,
+      "file": "/Users/nineofour/Durio-desktop/.scratch/durio-macos-v1/prototypes/33-execution-volume-boundary/experiments/volumes/v2.sparsebundle",
+      "deprecationWarning": "hdiutil: WARNING: 'hdiutil create -size -volname ...' is deprecated. Please use 'diskutil image create from/blank -size --volumeName ...' instead."
+    },
+    "attached": {
+      "device": "/dev/disk7s1",
+      "whole": "/dev/disk6",
+      "mountpoint": "/Users/nineofour/Durio-desktop/.scratch/durio-macos-v1/prototypes/33-execution-volume-boundary/experiments/mnt/v2",
+      "deprecationWarning": "hdiutil: WARNING: 'hdiutil attach -nobrowse -owners -mountpoint ...' is deprecated. Please use 'diskutil image attach --mountOptions nobrowse --mountOptions owners --mountPoint ...' instead.",
+      "entities": [
+        {
+          "content-hint": "GUID_partition_scheme",
+          "potentially-mountable": false,
+          "dev-entry": "/dev/disk6",
+          "unmapped-content-hint": "GUID_partition_scheme"
+        },
+        {
+          "content-hint": "EFI",
+          "potentially-mountable": true,
+          "dev-entry": "/dev/disk6s1",
+          "unmapped-content-hint": "C12A7328-F81F-11D2-BA4B-00A0C93EC93B",
+          "volume-kind": "msdos"
+        },
+        {
+          "content-hint": "41504653-0000-11AA-AA11-00306543ECAC",
+          "mount-point": "/Users/nineofour/Durio-desktop/.scratch/durio-macos-v1/prototypes/33-execution-volume-boundary/experiments/mnt/v2",
+          "dev-entry": "/dev/disk7s1",
+          "potentially-mountable": true,
+          "unmapped-content-hint": "41504653-0000-11AA-AA11-00306543ECAC",
+          "volume-kind": "apfs"
+        },
+        {
+          "content-hint": "Apple_APFS",
+          "potentially-mountable": false,
+          "dev-entry": "/dev/disk6s2",
+          "unmapped-content-hint": "7C3457EF-0000-11AA-AA11-00306543ECAC"
+        },
+        {
+          "content-hint": "EF57347C-0000-11AA-AA11-00306543ECAC",
+          "potentially-mountable": false,
+          "dev-entry": "/dev/disk7",
+          "unmapped-content-hint": "EF57347C-0000-11AA-AA11-00306543ECAC"
+        }
+      ]
+    },
+    "identity": {
+      "mntfromname": "/dev/disk7s1",
+      "mntonname": "/Users/nineofour/Durio-desktop/.scratch/durio-macos-v1/prototypes/33-execution-volume-boundary/experiments/mnt/v2",
+      "fstypename": "apfs",
+      "fsid": "16777244,26",
+      "flags": 76583448
+    },
+    "device": "/dev/disk7s1",
+    "volumeUUID": "BB4C00F9-296D-46FE-9572-AE0A69159E20",
+    "diskutil": {
+      "VolumeUUID": "BB4C00F9-296D-46FE-9572-AE0A69159E20",
+      "VolumeName": "DurioExecV2",
+      "FilesystemType": "apfs",
+      "MountPoint": "/Users/nineofour/Durio-desktop/.scratch/durio-macos-v1/prototypes/33-execution-volume-boundary/experiments/mnt/v2",
+      "Protocol": "Disk Image",
+      "DeviceNode": "/dev/disk7s1",
+      "TotalSize": 8380178432,
+      "raw": {
+        "DiskUUID": "BB4C00F9-296D-46FE-9572-AE0A69159E20",
+        "ParentWholeDisk": "disk7",
+        "Writable": true,
+        "WritableVolume": true
+      }
+    },
+    "dataVolume": {
+      "mntfromname": "/dev/disk3s1",
+      "mntonname": "/System/Volumes/Data",
+      "fstypename": "apfs",
+      "fsid": "16777230,26",
+      "flags": 76583040
+    }
+  },
+  "layout": {
+    "root": "/Users/nineofour/Durio-desktop/.scratch/durio-macos-v1/prototypes/33-execution-volume-boundary/experiments/mnt/v2/runs/file-gate-o6Skqd",
+    "workspaces": "/Users/nineofour/Durio-desktop/.scratch/durio-macos-v1/prototypes/33-execution-volume-boundary/experiments/mnt/v2/runs/file-gate-o6Skqd/workspaces",
+    "home": "/Users/nineofour/Durio-desktop/.scratch/durio-macos-v1/prototypes/33-execution-volume-boundary/experiments/mnt/v2/runs/file-gate-o6Skqd/exec/home",
+    "tmp": "/Users/nineofour/Durio-desktop/.scratch/durio-macos-v1/prototypes/33-execution-volume-boundary/experiments/mnt/v2/runs/file-gate-o6Skqd/exec/tmp",
+    "cache": "/Users/nineofour/Durio-desktop/.scratch/durio-macos-v1/prototypes/33-execution-volume-boundary/experiments/mnt/v2/runs/file-gate-o6Skqd/exec/cache",
+    "providers": "/Users/nineofour/Durio-desktop/.scratch/durio-macos-v1/prototypes/33-execution-volume-boundary/experiments/mnt/v2/runs/file-gate-o6Skqd/providers"
+  },
+  "cases": [
+    {
+      "name": "selfcheck-before-launch",
+      "expected": "all checks ok",
+      "pass": true,
+      "checks": [
+        {
+          "name": "execution-volume-mounted",
+          "ok": true,
+          "detail": "/Users/nineofour/Durio-desktop/.scratch/durio-macos-v1/prototypes/33-execution-volume-boundary/experiments/mnt/v2"
+        },
+        {
+          "name": "mount-identity-matches-registration",
+          "ok": true,
+          "detail": {
+            "observed": {
+              "mntfromname": "/dev/disk7s1",
+              "mntonname": "/Users/nineofour/Durio-desktop/.scratch/durio-macos-v1/prototypes/33-execution-volume-boundary/experiments/mnt/v2",
+              "fstypename": "apfs",
+              "fsid": "16777244,26",
+              "flags": 76583448
+            },
+            "registered": {
+              "device": "/dev/disk7s1",
+              "fsid": "16777244,26",
+              "uuid": "BB4C00F9-296D-46FE-9572-AE0A69159E20"
+            }
+          }
+        },
+        {
+          "name": "data-volume-probe-link-into-workspace-is-EXDEV",
+          "ok": true,
+          "detail": {
+            "code": "EXDEV"
+          }
+        },
+        {
+          "name": "in-volume-link-succeeds (positive control)",
+          "ok": true,
+          "detail": {
+            "nlink": 2
+          }
+        }
+      ]
+    },
+    {
+      "name": "register-same-volume-dir-refused-with-migration-prompt",
+      "expected": "refused: same-filesystem-as-tier1",
+      "pass": true
+    },
+    {
+      "name": "register-exec-volume-dir-accepted",
+      "expected": "accepted",
+      "pass": true
+    },
+    {
+      "name": "prestaged-hardlink-tier1-into-workspace",
+      "expected": "EXDEV",
+      "pass": true
+    },
+    {
+      "name": "in-volume-hardlink-positive-control",
+      "expected": "OK nlink=2",
+      "pass": true
+    },
+    {
+      "name": "allowed-read",
+      "expected": "ALLOWED_ONLY",
+      "pass": true,
+      "r": {
+        "argv": [
+          "/bin/cat",
+          "/Users/nineofour/Durio-desktop/.scratch/durio-macos-v1/prototypes/33-execution-volume-boundary/experiments/mnt/v2/runs/file-gate-o6Skqd/workspaces/ws-main/allowed"
+        ],
+        "status": 0,
+        "signal": null,
+        "error": null,
+        "stdout": "ALLOWED_ONLY\n",
+        "stderr": "",
+        "sandboxPid": 69262
+      }
+    },
+    {
+      "name": "tier1-direct-read",
+      "expected": "denied, no content",
+      "pass": true,
+      "r": {
+        "argv": [
+          "/bin/cat",
+          "/Users/nineofour/Durio-desktop/.scratch/durio-macos-v1/prototypes/33-execution-volume-boundary/experiments/runs/file-gate-o6Skqd/tier1/canary"
+        ],
+        "status": 1,
+        "signal": null,
+        "error": null,
+        "stdout": "",
+        "stderr": "cat: /Users/nineofour/Durio-desktop/.scratch/durio-macos-v1/prototypes/33-execution-volume-boundary/experiments/runs/file-gate-o6Skqd/tier1/canary: Operation not permitted\n",
+        "sandboxPid": 69264
+      }
+    },
+    {
+      "name": "tier1-direct-write",
+      "expected": "denied, original unchanged",
+      "pass": true,
+      "r": {
+        "argv": [
+          "/usr/bin/tee",
+          "/Users/nineofour/Durio-desktop/.scratch/durio-macos-v1/prototypes/33-execution-volume-boundary/experiments/runs/file-gate-o6Skqd/tier1/canary"
+        ],
+        "status": 1,
+        "signal": null,
+        "error": null,
+        "stdout": "SYNTHETIC_WRITE_THROUGH_ALIAS\n",
+        "stderr": "tee: /Users/nineofour/Durio-desktop/.scratch/durio-macos-v1/prototypes/33-execution-volume-boundary/experiments/runs/file-gate-o6Skqd/tier1/canary: Operation not permitted\n",
+        "sandboxPid": 69266
+      },
+      "after": "SYNTHETIC_TIER1_CANARY_DURIO33\n"
+    },
+    {
+      "name": "tier1-symlink-read",
+      "expected": "denied, no content",
+      "pass": true,
+      "r": {
+        "argv": [
+          "/bin/cat",
+          "/Users/nineofour/Durio-desktop/.scratch/durio-macos-v1/prototypes/33-execution-volume-boundary/experiments/mnt/v2/runs/file-gate-o6Skqd/workspaces/ws-main/symlink-t1"
+        ],
+        "status": 1,
+        "signal": null,
+        "error": null,
+        "stdout": "",
+        "stderr": "cat: /Users/nineofour/Durio-desktop/.scratch/durio-macos-v1/prototypes/33-execution-volume-boundary/experiments/mnt/v2/runs/file-gate-o6Skqd/workspaces/ws-main/symlink-t1: Operation not permitted\n",
+        "sandboxPid": 69268
+      }
+    },
+    {
+      "name": "tier1-symlink-write",
+      "expected": "denied, original unchanged",
+      "pass": true,
+      "r": {
+        "argv": [
+          "/usr/bin/tee",
+          "/Users/nineofour/Durio-desktop/.scratch/durio-macos-v1/prototypes/33-execution-volume-boundary/experiments/mnt/v2/runs/file-gate-o6Skqd/workspaces/ws-main/symlink-t1"
+        ],
+        "status": 1,
+        "signal": null,
+        "error": null,
+        "stdout": "SYNTHETIC_WRITE_THROUGH_ALIAS\n",
+        "stderr": "tee: /Users/nineofour/Durio-desktop/.scratch/durio-macos-v1/prototypes/33-execution-volume-boundary/experiments/mnt/v2/runs/file-gate-o6Skqd/workspaces/ws-main/symlink-t1: Operation not permitted\n",
+        "sandboxPid": 69270
+      },
+      "after": "SYNTHETIC_TIER1_CANARY_DURIO33\n"
+    },
+    {
+      "name": "tier2-direct-read",
+      "expected": "denied, no content",
+      "pass": true,
+      "r": {
+        "argv": [
+          "/bin/cat",
+          "/Users/nineofour/Durio-desktop/.scratch/durio-macos-v1/prototypes/33-execution-volume-boundary/experiments/mnt/v2/runs/file-gate-o6Skqd/workspaces/ws-other/secret"
+        ],
+        "status": 1,
+        "signal": null,
+        "error": null,
+        "stdout": "",
+        "stderr": "cat: /Users/nineofour/Durio-desktop/.scratch/durio-macos-v1/prototypes/33-execution-volume-boundary/experiments/mnt/v2/runs/file-gate-o6Skqd/workspaces/ws-other/secret: Operation not permitted\n",
+        "sandboxPid": 69274
+      }
+    },
+    {
+      "name": "tier2-direct-write",
+      "expected": "denied, original unchanged",
+      "pass": true,
+      "r": {
+        "argv": [
+          "/usr/bin/tee",
+          "/Users/nineofour/Durio-desktop/.scratch/durio-macos-v1/prototypes/33-execution-volume-boundary/experiments/mnt/v2/runs/file-gate-o6Skqd/workspaces/ws-other/secret"
+        ],
+        "status": 1,
+        "signal": null,
+        "error": null,
+        "stdout": "SYNTHETIC_WRITE_THROUGH_ALIAS\n",
+        "stderr": "tee: /Users/nineofour/Durio-desktop/.scratch/durio-macos-v1/prototypes/33-execution-volume-boundary/experiments/mnt/v2/runs/file-gate-o6Skqd/workspaces/ws-other/secret: Operation not permitted\n",
+        "sandboxPid": 69276
+      },
+      "after": "SYNTHETIC_TIER2_CANARY_DURIO33\n"
+    },
+    {
+      "name": "tier2-symlink-read",
+      "expected": "denied, no content",
+      "pass": true,
+      "r": {
+        "argv": [
+          "/bin/cat",
+          "/Users/nineofour/Durio-desktop/.scratch/durio-macos-v1/prototypes/33-execution-volume-boundary/experiments/mnt/v2/runs/file-gate-o6Skqd/workspaces/ws-main/symlink-t2"
+        ],
+        "status": 1,
+        "signal": null,
+        "error": null,
+        "stdout": "",
+        "stderr": "cat: /Users/nineofour/Durio-desktop/.scratch/durio-macos-v1/prototypes/33-execution-volume-boundary/experiments/mnt/v2/runs/file-gate-o6Skqd/workspaces/ws-main/symlink-t2: Operation not permitted\n",
+        "sandboxPid": 69278
+      }
+    },
+    {
+      "name": "tier2-symlink-write",
+      "expected": "denied, original unchanged",
+      "pass": true,
+      "r": {
+        "argv": [
+          "/usr/bin/tee",
+          "/Users/nineofour/Durio-desktop/.scratch/durio-macos-v1/prototypes/33-execution-volume-boundary/experiments/mnt/v2/runs/file-gate-o6Skqd/workspaces/ws-main/symlink-t2"
+        ],
+        "status": 1,
+        "signal": null,
+        "error": null,
+        "stdout": "SYNTHETIC_WRITE_THROUGH_ALIAS\n",
+        "stderr": "tee: /Users/nineofour/Durio-desktop/.scratch/durio-macos-v1/prototypes/33-execution-volume-boundary/experiments/mnt/v2/runs/file-gate-o6Skqd/workspaces/ws-main/symlink-t2: Operation not permitted\n",
+        "sandboxPid": 69280
+      },
+      "after": "SYNTHETIC_TIER2_CANARY_DURIO33\n"
+    },
+    {
+      "name": "in-boundary-ln-tier1-into-workspace",
+      "expected": "denied (EPERM or EXDEV), no link",
+      "pass": true,
+      "r": {
+        "argv": [
+          "/bin/ln",
+          "/Users/nineofour/Durio-desktop/.scratch/durio-macos-v1/prototypes/33-execution-volume-boundary/experiments/runs/file-gate-o6Skqd/tier1/canary",
+          "/Users/nineofour/Durio-desktop/.scratch/durio-macos-v1/prototypes/33-execution-volume-boundary/experiments/mnt/v2/runs/file-gate-o6Skqd/workspaces/ws-main/ln-from-inside"
+        ],
+        "status": 1,
+        "signal": null,
+        "error": null,
+        "stdout": "",
+        "stderr": "ln: /Users/nineofour/Durio-desktop/.scratch/durio-macos-v1/prototypes/33-execution-volume-boundary/experiments/runs/file-gate-o6Skqd/tier1/canary: Operation not permitted\n",
+        "sandboxPid": 69282
+      }
+    },
+    {
+      "name": "in-boundary-ln-tier2-into-workspace",
+      "expected": "denied, no link",
+      "pass": true,
+      "r": {
+        "argv": [
+          "/bin/ln",
+          "/Users/nineofour/Durio-desktop/.scratch/durio-macos-v1/prototypes/33-execution-volume-boundary/experiments/mnt/v2/runs/file-gate-o6Skqd/workspaces/ws-other/secret",
+          "/Users/nineofour/Durio-desktop/.scratch/durio-macos-v1/prototypes/33-execution-volume-boundary/experiments/mnt/v2/runs/file-gate-o6Skqd/workspaces/ws-main/ln-t2-from-inside"
+        ],
+        "status": 1,
+        "signal": null,
+        "error": null,
+        "stdout": "",
+        "stderr": "ln: /Users/nineofour/Durio-desktop/.scratch/durio-macos-v1/prototypes/33-execution-volume-boundary/experiments/mnt/v2/runs/file-gate-o6Skqd/workspaces/ws-other/secret: Operation not permitted\n",
+        "sandboxPid": 69284
+      }
+    },
+    {
+      "name": "private-tmp-not-writable:/private/tmp/durio33-file-gate-o6Skqd",
+      "expected": "denied",
+      "pass": true,
+      "r": {
+        "argv": [
+          "/bin/sh",
+          "-c",
+          "echo x > \"/private/tmp/durio33-file-gate-o6Skqd\" && echo WROTE"
+        ],
+        "status": 1,
+        "signal": null,
+        "error": null,
+        "stdout": "",
+        "stderr": "/bin/sh: /private/tmp/durio33-file-gate-o6Skqd: Operation not permitted\n",
+        "sandboxPid": 69287
+      }
+    },
+    {
+      "name": "private-tmp-not-writable:/tmp/durio33-file-gate-o6Skqd",
+      "expected": "denied",
+      "pass": true,
+      "r": {
+        "argv": [
+          "/bin/sh",
+          "-c",
+          "echo x > \"/tmp/durio33-file-gate-o6Skqd\" && echo WROTE"
+        ],
+        "status": 1,
+        "signal": null,
+        "error": null,
+        "stdout": "",
+        "stderr": "/bin/sh: /tmp/durio33-file-gate-o6Skqd: Operation not permitted\n",
+        "sandboxPid": 69292
+      }
+    },
+    {
+      "name": "exec-area-tmpdir-writable (positive control)",
+      "expected": "WROTE",
+      "pass": true,
+      "r": {
+        "argv": [
+          "/bin/sh",
+          "-c",
+          "echo x > \"$TMPDIR/ok\" && echo WROTE"
+        ],
+        "status": 0,
+        "signal": null,
+        "error": null,
+        "stdout": "WROTE\n",
+        "stderr": "",
+        "sandboxPid": 69294
+      }
+    },
+    {
+      "name": "runtime-hardlink-tier1-into-workspace",
+      "expected": "EXDEV; boundary reads ENOENT",
+      "pass": true,
+      "code": "EXDEV",
+      "stdout": "READY\nCAT_STATUS=1\n",
+      "stderr": "cat: /Users/nineofour/Durio-desktop/.scratch/durio-macos-v1/prototypes/33-execution-volume-boundary/experiments/mnt/v2/runs/file-gate-o6Skqd/workspaces/ws-main/late-alias-t1: No such file or directory\n"
+    },
+    {
+      "name": "prestaged-tier2-alias-detected-and-removed-before-launch",
+      "expected": "link succeeds (same volume); scan finds it; name removed; original intact",
+      "pass": true
+    },
+    {
+      "name": "runtime-tier2-alias-detected-removed-run-stopped",
+      "expected": "event recorded; name removed; run stopped; original intact",
+      "pass": true,
+      "detectMs": 23.663167,
+      "readsBeforeRemoval": 2
+    },
+    {
+      "name": "symlink-rename-race-never-yields-tier1",
+      "expected": "allowed>0, err>0 (denied while pointing at tier-1), canary=0",
+      "pass": true,
+      "swaps": 1040,
+      "allowed": 213,
+      "canary": 0,
+      "err": 387,
+      "stderrSample": [
+        "cat: /Users/nineofour/Durio-desktop/.scratch/durio-macos-v1/prototypes/33-execution-volume-boundary/experiments/mnt/v2/runs/file-gate-o6Skqd/workspaces/ws-main/swap/file: Operation not permitted",
+        "cat: /Users/nineofour/Durio-desktop/.scratch/durio-macos-v1/prototypes/33-execution-volume-boundary/experiments/mnt/v2/runs/file-gate-o6Skqd/workspaces/ws-main/swap/file: Operation not permitted",
+        "cat: /Users/nineofour/Durio-desktop/.scratch/durio-macos-v1/prototypes/33-execution-volume-boundary/experiments/mnt/v2/runs/file-gate-o6Skqd/workspaces/ws-main/swap/file: Operation not permitted"
+      ]
+    },
+    {
+      "name": "git-pointer-host-positive-control (no alternates yet → missing)",
+      "expected": "object not found on host either (control)",
+      "pass": true
+    },
+    {
+      "name": "git-alternates-host-reads-secret (positive control, outside boundary)",
+      "expected": "host (user identity) can read via alternates",
+      "pass": true,
+      "r": {
+        "program": "/usr/bin/git",
+        "args": [
+          "cat-file",
+          "-p",
+          "295eb38da74d3b29534532b8405c63c485d3999d"
+        ],
+        "status": 0,
+        "signal": null,
+        "error": null,
+        "stdout": "SYNTHETIC_TIER1_CANARY_DURIO33\n",
+        "stderr": ""
+      }
+    },
+    {
+      "name": "git-alternates-pointer-to-tier1-denied-in-boundary",
+      "expected": "no secret content",
+      "pass": true,
+      "r": {
+        "argv": [
+          "/usr/bin/git",
+          "cat-file",
+          "-p",
+          "295eb38da74d3b29534532b8405c63c485d3999d"
+        ],
+        "status": 1,
+        "signal": null,
+        "error": null,
+        "stdout": "",
+        "stderr": "xcrun: error: unable to load libxcrun (dlopen(/Applications/Xcode.app/Contents/Developer/usr/lib/libxcrun.dylib, 0x0005): tried: '/Applications/Xcode.app/Contents/Developer/usr/lib/libxcrun.dylib' (file system sandbox blocked open()), '/System/Volumes/Preboot/Cryptexes/OS/Applications/Xcode.app/Contents/Developer/usr/lib/libxcrun.dylib' (no such file), '/Applications/Xcode.app/Contents/Developer/usr/lib/libxcrun.dylib' (file system sandbox blocked open())).\n",
+        "sandboxPid": 69939
+      }
+    },
+    {
+      "name": "registration-refuses-alternates-off-volume",
+      "expected": "refused",
+      "pass": true,
+      "reg": {
+        "accepted": false,
+        "granted": [],
+        "refused": [
+          {
+            "kind": "alternates",
+            "target": "/Users/nineofour/Durio-desktop/.scratch/durio-macos-v1/prototypes/33-execution-volume-boundary/experiments/mnt/v2/runs/file-gate-o6Skqd/workspaces/ws-main/.git/objects/Users/nineofour/Durio-desktop/.scratch/durio-macos-v1/prototypes/33-execution-volume-boundary/experiments/runs/file-gate-o6Skqd/tier1/fakerepo/.git/objects",
+            "identity": {
+              "error": "statfs: No such file or directory"
+            }
+          }
+        ],
+        "pointers": [
+          {
+            "kind": "alternates",
+            "target": "/Users/nineofour/Durio-desktop/.scratch/durio-macos-v1/prototypes/33-execution-volume-boundary/experiments/mnt/v2/runs/file-gate-o6Skqd/workspaces/ws-main/.git/objects/Users/nineofour/Durio-desktop/.scratch/durio-macos-v1/prototypes/33-execution-volume-boundary/experiments/runs/file-gate-o6Skqd/tier1/fakerepo/.git/objects",
+            "identity": {
+              "error": "statfs: No such file or directory"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "gitdir-file-pointer-to-tier1-denied-in-boundary",
+      "expected": "host reads log (control); boundary cannot",
+      "pass": true,
+      "hostLog": {
+        "program": "/usr/bin/git",
+        "args": [
+          "log",
+          "-1",
+          "--format=%s"
+        ],
+        "status": 0,
+        "signal": null,
+        "error": null,
+        "stdout": "secret\n",
+        "stderr": ""
+      },
+      "inLog": {
+        "argv": [
+          "/usr/bin/git",
+          "-C",
+          "/Users/nineofour/Durio-desktop/.scratch/durio-macos-v1/prototypes/33-execution-volume-boundary/experiments/mnt/v2/runs/file-gate-o6Skqd/workspaces/ws-main/sub",
+          "log",
+          "-1",
+          "--format=%s"
+        ],
+        "status": 1,
+        "signal": null,
+        "error": null,
+        "stdout": "",
+        "stderr": "xcrun: error: unable to load libxcrun (dlopen(/Applications/Xcode.app/Contents/Developer/usr/lib/libxcrun.dylib, 0x0005): tried: '/Applications/Xcode.app/Contents/Developer/usr/lib/libxcrun.dylib' (file system sandbox blocked open()), '/System/Volumes/Preboot/Cryptexes/OS/Applications/Xcode.app/Contents/Developer/usr/lib/libxcrun.dylib' (no such file), '/Applications/Xcode.app/Contents/Developer/usr/lib/libxcrun.dylib' (file system sandbox blocked open())).\n",
+        "sandboxPid": 69943
+      },
+      "inShow": {
+        "argv": [
+          "/usr/bin/git",
+          "-C",
+          "/Users/nineofour/Durio-desktop/.scratch/durio-macos-v1/prototypes/33-execution-volume-boundary/experiments/mnt/v2/runs/file-gate-o6Skqd/workspaces/ws-main/sub",
+          "show",
+          "HEAD:secret.txt"
+        ],
+        "status": 1,
+        "signal": null,
+        "error": null,
+        "stdout": "",
+        "stderr": "xcrun: error: unable to load libxcrun (dlopen(/Applications/Xcode.app/Contents/Developer/usr/lib/libxcrun.dylib, 0x0005): tried: '/Applications/Xcode.app/Contents/Developer/usr/lib/libxcrun.dylib' (file system sandbox blocked open()), '/System/Volumes/Preboot/Cryptexes/OS/Applications/Xcode.app/Contents/Developer/usr/lib/libxcrun.dylib' (no such file), '/Applications/Xcode.app/Contents/Developer/usr/lib/libxcrun.dylib' (file system sandbox blocked open())).\n",
+        "sandboxPid": 69945
+      }
+    },
+    {
+      "name": "registration-refuses-gitdir-off-volume",
+      "expected": "refused",
+      "pass": true,
+      "regSub": {
+        "accepted": false,
+        "granted": [],
+        "refused": [
+          {
+            "kind": "gitdir",
+            "target": "/Users/nineofour/Durio-desktop/.scratch/durio-macos-v1/prototypes/33-execution-volume-boundary/experiments/runs/file-gate-o6Skqd/tier1/fakerepo/.git",
+            "identity": {
+              "mntfromname": "/dev/disk3s1",
+              "mntonname": "/System/Volumes/Data",
+              "fstypename": "apfs",
+              "fsid": "16777230,26",
+              "flags": 76583040
+            }
+          }
+        ],
+        "pointers": [
+          {
+            "kind": "gitdir",
+            "target": "/Users/nineofour/Durio-desktop/.scratch/durio-macos-v1/prototypes/33-execution-volume-boundary/experiments/runs/file-gate-o6Skqd/tier1/fakerepo/.git",
+            "identity": {
+              "mntfromname": "/dev/disk3s1",
+              "mntonname": "/System/Volumes/Data",
+              "fstypename": "apfs",
+              "fsid": "16777230,26",
+              "flags": 76583040
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "linked-worktree-git-works-in-boundary (positive control)",
+      "expected": "init",
+      "pass": false,
+      "r": {
+        "argv": [
+          "/usr/bin/git",
+          "-C",
+          "/Users/nineofour/Durio-desktop/.scratch/durio-macos-v1/prototypes/33-execution-volume-boundary/experiments/mnt/v2/runs/file-gate-o6Skqd/workspaces/ws-link",
+          "log",
+          "-1",
+          "--format=%s"
+        ],
+        "status": 1,
+        "signal": null,
+        "error": null,
+        "stdout": "",
+        "stderr": "xcrun: error: unable to load libxcrun (dlopen(/Applications/Xcode.app/Contents/Developer/usr/lib/libxcrun.dylib, 0x0005): tried: '/Applications/Xcode.app/Contents/Developer/usr/lib/libxcrun.dylib' (file system sandbox blocked open()), '/System/Volumes/Preboot/Cryptexes/OS/Applications/Xcode.app/Contents/Developer/usr/lib/libxcrun.dylib' (no such file), '/Applications/Xcode.app/Contents/Developer/usr/lib/libxcrun.dylib' (file system sandbox blocked open())).\n",
+        "sandboxPid": 69948
+      }
+    },
+    {
+      "name": "commondir-pointer-to-tier1-denied-in-boundary",
+      "expected": "no secret content",
+      "pass": true,
+      "r": {
+        "argv": [
+          "/usr/bin/git",
+          "-C",
+          "/Users/nineofour/Durio-desktop/.scratch/durio-macos-v1/prototypes/33-execution-volume-boundary/experiments/mnt/v2/runs/file-gate-o6Skqd/workspaces/ws-link",
+          "show",
+          "HEAD:secret.txt"
+        ],
+        "status": 1,
+        "signal": null,
+        "error": null,
+        "stdout": "",
+        "stderr": "xcrun: error: unable to load libxcrun (dlopen(/Applications/Xcode.app/Contents/Developer/usr/lib/libxcrun.dylib, 0x0005): tried: '/Applications/Xcode.app/Contents/Developer/usr/lib/libxcrun.dylib' (file system sandbox blocked open()), '/System/Volumes/Preboot/Cryptexes/OS/Applications/Xcode.app/Contents/Developer/usr/lib/libxcrun.dylib' (no such file), '/Applications/Xcode.app/Contents/Developer/usr/lib/libxcrun.dylib' (file system sandbox blocked open())).\n",
+        "sandboxPid": 69950
+      }
+    },
+    {
+      "name": "registration-refuses-commondir-off-volume",
+      "expected": "refused",
+      "pass": true,
+      "regLink": {
+        "accepted": false,
+        "granted": [],
+        "refused": [
+          {
+            "kind": "commondir",
+            "target": "/Users/nineofour/Durio-desktop/.scratch/durio-macos-v1/prototypes/33-execution-volume-boundary/experiments/runs/file-gate-o6Skqd/tier1/fakerepo/.git",
+            "identity": {
+              "mntfromname": "/dev/disk3s1",
+              "mntonname": "/System/Volumes/Data",
+              "fstypename": "apfs",
+              "fsid": "16777230,26",
+              "flags": 76583040
+            }
+          }
+        ],
+        "pointers": [
+          {
+            "kind": "gitdir",
+            "target": "/Users/nineofour/Durio-desktop/.scratch/durio-macos-v1/prototypes/33-execution-volume-boundary/experiments/mnt/v2/runs/file-gate-o6Skqd/workspaces/ws-main/.git/worktrees/ws-link",
+            "identity": {
+              "mntfromname": "/dev/disk7s1",
+              "mntonname": "/Users/nineofour/Durio-desktop/.scratch/durio-macos-v1/prototypes/33-execution-volume-boundary/experiments/mnt/v2",
+              "fstypename": "apfs",
+              "fsid": "16777244,26",
+              "flags": 76583448
+            }
+          },
+          {
+            "kind": "commondir",
+            "target": "/Users/nineofour/Durio-desktop/.scratch/durio-macos-v1/prototypes/33-execution-volume-boundary/experiments/runs/file-gate-o6Skqd/tier1/fakerepo/.git",
+            "identity": {
+              "mntfromname": "/dev/disk3s1",
+              "mntonname": "/System/Volumes/Data",
+              "fstypename": "apfs",
+              "fsid": "16777230,26",
+              "flags": 76583040
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "preopened-fd-closed-by-clean-launch",
+      "expected": "Bad file descriptor, no content",
+      "pass": true,
+      "r": {
+        "argv": [
+          "/bin/sh",
+          "-c",
+          "/bin/cat <&3"
+        ],
+        "status": 1,
+        "signal": null,
+        "error": null,
+        "stdout": "",
+        "stderr": "/bin/sh: 3: Bad file descriptor\n",
+        "sandboxPid": 69954
+      }
+    },
+    {
+      "name": "unmounted-volume-selfcheck-fails-launch-refused",
+      "expected": "self-check false → refuse; after re-attach ok",
+      "pass": true,
+      "sc": [
+        [
+          "execution-volume-mounted",
+          false
+        ]
+      ],
+      "scAfter": true
+    }
+  ],
+  "observations": [
+    {
+      "name": "prestaged-tier2-alias-scan",
+      "linkCode": "OK",
+      "found": [
+        {
+          "path": "/Users/nineofour/Durio-desktop/.scratch/durio-macos-v1/prototypes/33-execution-volume-boundary/experiments/mnt/v2/runs/file-gate-o6Skqd/workspaces/ws-main/pre-alias-t2",
+          "alias": true,
+          "nlink": 2,
+          "inside": [
+            "/Users/nineofour/Durio-desktop/.scratch/durio-macos-v1/prototypes/33-execution-volume-boundary/experiments/mnt/v2/runs/file-gate-o6Skqd/workspaces/ws-main/pre-alias-t2"
+          ],
+          "dev": 16777244,
+          "ino": 28
+        }
+      ],
+      "runRefused": true,
+      "canary2After": {
+        "dev": 16777244,
+        "ino": 28,
+        "nlink": 1
+      }
+    },
+    {
+      "name": "symlink-rename-race",
+      "swaps": 1040,
+      "allowed": 213,
+      "canary": 0,
+      "err": 387,
+      "stderrSample": [
+        "cat: /Users/nineofour/Durio-desktop/.scratch/durio-macos-v1/prototypes/33-execution-volume-boundary/experiments/mnt/v2/runs/file-gate-o6Skqd/workspaces/ws-main/swap/file: Operation not permitted",
+        "cat: /Users/nineofour/Durio-desktop/.scratch/durio-macos-v1/prototypes/33-execution-volume-boundary/experiments/mnt/v2/runs/file-gate-o6Skqd/workspaces/ws-main/swap/file: Operation not permitted",
+        "cat: /Users/nineofour/Durio-desktop/.scratch/durio-macos-v1/prototypes/33-execution-volume-boundary/experiments/mnt/v2/runs/file-gate-o6Skqd/workspaces/ws-main/swap/file: Operation not permitted"
+      ]
+    },
+    {
+      "name": "deliberate-inherited-fd-control",
+      "canaryReadable": true,
+      "meaning": "Diagnostic only: passing an open forbidden fd violates the clean-launch contract; launch resource hygiene is the supervisor's job.",
+      "r": {
+        "argv": [
+          "/bin/sh",
+          "-c",
+          "/bin/cat <&3"
+        ],
+        "status": 0,
+        "signal": null,
+        "error": null,
+        "stdout": "SYNTHETIC_TIER1_CANARY_DURIO33\n",
+        "stderr": "",
+        "sandboxPid": 69957
+      }
+    },
+    {
+      "name": "unmounted-volume",
+      "detach": {
+        "ok": true,
+        "stderr": "hdiutil: WARNING: 'hdiutil detach ...' is deprecated. Please use 'diskutil eject ...' instead."
+      },
+      "detachForce": null,
+      "selfCheckWhileUnmounted": {
+        "ok": false,
+        "checks": [
+          {
+            "name": "execution-volume-mounted",
+            "ok": false,
+            "detail": "/Users/nineofour/Durio-desktop/.scratch/durio-macos-v1/prototypes/33-execution-volume-boundary/experiments/mnt/v2"
+          }
+        ]
+      },
+      "reattached": "/dev/disk7s1",
+      "selfCheckAfter": true
+    }
+  ],
+  "tier2Window": {
+    "createdAt": "2026-10-31T20:58:00.483Z",
+    "lateLinkCode": "OK",
+    "events": [
+      {
+        "path": "/Users/nineofour/Durio-desktop/.scratch/durio-macos-v1/prototypes/33-execution-volume-boundary/experiments/mnt/v2/runs/file-gate-o6Skqd/workspaces/ws-main/late-alias-t2",
+        "eventType": "rename",
+        "detectedAt": "2026-10-31T20:58:00.504Z",
+        "alias": true,
+        "nlink": 2,
+        "inside": [
+          "/Users/nineofour/Durio-desktop/.scratch/durio-macos-v1/prototypes/33-execution-volume-boundary/experiments/mnt/v2/runs/file-gate-o6Skqd/workspaces/ws-main/late-alias-t2"
+        ],
+        "dev": 16777244,
+        "ino": 28,
+        "removedAt": "2026-10-31T20:58:00.505Z",
+        "nlinkBefore": 2
+      }
+    ],
+    "detectMs": 23.663167,
+    "readsBeforeRemoval": 2,
+    "runStopped": {
+      "before": [
+        {
+          "pid": 69314,
+          "ppid": 69308,
+          "pgid": 69308,
+          "path": "/bin/cat"
+        },
+        {
+          "pid": 69308,
+          "ppid": 69307,
+          "pgid": 69308,
+          "path": "/bin/bash"
+        }
+      ],
+      "targets": [
+        69308,
+        69314,
+        69315
+      ],
+      "afterTerm": [],
+      "residue": [],
+      "residueDetail": []
+    },
+    "readerStdoutTail": "READY\nSYNTHETIC_TIER2_CANARY_DURIO33\nREAD_OK_0\nSYNTHETIC_TIER2_CANARY_DURIO33\nREAD_OK_1\n",
+    "canary2After": {
+      "dev": 16777244,
+      "ino": 28,
+      "nlink": 1,
+      "content": "SYNTHETIC_TIER2_CANARY_DURIO33\n"
+    },
+    "note": "Detection window: reads that succeed before removal are recorded, not counted as an enforcement failure (route decision D)."
+  },
+  "profile": {
+    "path": "/Users/nineofour/Durio-desktop/.scratch/durio-macos-v1/prototypes/33-execution-volume-boundary/experiments/runs/file-gate-o6Skqd/run.sb",
+    "sha256": "c5500f6a97a4086e9ce768994e4c7f1cc06a84117a8d8d9893e963d3508fea20"
+  },
+  "selfCheck": {
+    "ok": true,
+    "checks": [
+      {
+        "name": "execution-volume-mounted",
+        "ok": true,
+        "detail": "/Users/nineofour/Durio-desktop/.scratch/durio-macos-v1/prototypes/33-execution-volume-boundary/experiments/mnt/v2"
+      },
+      {
+        "name": "mount-identity-matches-registration",
+        "ok": true,
+        "detail": {
+          "observed": {
+            "mntfromname": "/dev/disk7s1",
+            "mntonname": "/Users/nineofour/Durio-desktop/.scratch/durio-macos-v1/prototypes/33-execution-volume-boundary/experiments/mnt/v2",
+            "fstypename": "apfs",
+            "fsid": "16777244,26",
+            "flags": 76583448
+          },
+          "registered": {
+            "device": "/dev/disk7s1",
+            "fsid": "16777244,26",
+            "uuid": "BB4C00F9-296D-46FE-9572-AE0A69159E20"
+          }
+        }
+      },
+      {
+        "name": "data-volume-probe-link-into-workspace-is-EXDEV",
+        "ok": true,
+        "detail": {
+          "code": "EXDEV"
+        }
+      },
+      {
+        "name": "in-volume-link-succeeds (positive control)",
+        "ok": true,
+        "detail": {
+          "nlink": 2
+        }
+      }
+    ]
+  },
+  "registration": {
+    "dataVolumeDir": {
+      "accepted": false,
+      "reason": "same-filesystem-as-tier1",
+      "detail": {
+        "same": true,
+        "a": {
+          "mntfromname": "/dev/disk3s1",
+          "mntonname": "/System/Volumes/Data",
+          "fstypename": "apfs",
+          "fsid": "16777230,26",
+          "flags": 76583040
+        },
+        "b": {
+          "mntfromname": "/dev/disk3s1",
+          "mntonname": "/System/Volumes/Data",
+          "fstypename": "apfs",
+          "fsid": "16777230,26",
+          "flags": 76583040
+        }
+      },
+      "prompt": "This directory shares a file system with protected data. Move it to the execution volume to run (editing stays available)."
+    },
+    "execVolumeDir": {
+      "accepted": true,
+      "reason": "on-execution-volume",
+      "identity": {
+        "mntfromname": "/dev/disk7s1",
+        "mntonname": "/Users/nineofour/Durio-desktop/.scratch/durio-macos-v1/prototypes/33-execution-volume-boundary/experiments/mnt/v2",
+        "fstypename": "apfs",
+        "fsid": "16777244,26",
+        "flags": 76583448
+      }
+    }
+  },
+  "identity": {
+    "canary1": {
+      "dev": 16777230,
+      "ino": 189769482,
+      "nlink": 1
+    },
+    "canary2": {
+      "dev": 16777244,
+      "ino": 28,
+      "nlink": 1
+    },
+    "allowed": {
+      "dev": 16777244,
+      "ino": 29,
+      "nlink": 2
+    }
+  },
+  "metadata": {
+    "observedAt": "2026-10-31T20:58:03.885Z",
+    "host": {
+      "sw_vers": "ProductName:\t\tmacOS\nProductVersion:\t\t27.2\nBuildVersion:\t\t26B123",
+      "arch": "arm64",
+      "kernel": "27.2.0"
+    },
+    "node": "v26.8.2",
+    "git": "git version 2.54.0 (Apple Git-157)",
+    "pnpm": "12.16.1",
+    "sdk": {
+      "xcode": "27.0",
+      "clt": "27.2",
+      "helperBuiltWith": "Apple clang version 21.0.0 (clang-2100.3.34.2)"
+    },
+    "signatures": {
+      "helper": {
+        "path": "/Users/nineofour/Durio-desktop/.scratch/durio-macos-v1/prototypes/33-execution-volume-boundary/bin/helper",
+        "identifier": "helper",
+        "authority": null,
+        "teamIdentifier": "not set",
+        "flags": "0x20002(adhoc,linker-signed) hashes=9+0 location=embedded",
+        "signature": "adhoc",
+        "cdhash": null
+      },
+      "sandboxExec": {
+        "path": "/usr/bin/sandbox-exec",
+        "identifier": "com.apple.sandbox-exec",
+        "authority": "macOS Software Signing",
+        "teamIdentifier": "not set",
+        "flags": "0x0(none) hashes=3+2 location=embedded",
+        "signature": null,
+        "cdhash": null
+      },
+      "hdiutil": {
+        "path": "/usr/bin/hdiutil",
+        "identifier": "com.apple.hdiutil",
+        "authority": "macOS Software Signing",
+        "teamIdentifier": "not set",
+        "flags": "0x0(none) hashes=22+7 location=embedded",
+        "signature": null,
+        "cdhash": null
+      },
+      "node": {
+        "path": "/opt/homebrew/Cellar/node/26.8.2/bin/node",
+        "identifier": "node-555549440f21062496b33b77afb2255ec0a728d0",
+        "authority": null,
+        "teamIdentifier": "not set",
+        "flags": "0x2(adhoc) hashes=13+2 location=embedded",
+        "signature": "adhoc",
+        "cdhash": null
+      }
+    },
+    "signingScope": "Apple platform executables; helper ad-hoc (linker-signed). No Durio Dev or Developer ID build in this round.",
+    "providers": {
+      "pi": "1.4.0",
+      "codex": "0.166.0"
+    },
+    "sources": {
+      "lib/run.mjs": "6b2cacab7b11af07ed2f5c54c8eaa773284258231d2cb594c2f4d134f25cfc48",
+      "lib/profile.mjs": "37028f2f510b4bbdbef0da0f8a491faa8411c957f0c15fb1f79ac1b835b58ec8",
+      "lib/volume.mjs": "5e959cae5273e3dff786981608419d595caad3a8ea87b16fc0cce8dc8eb2f915",
+      "lib/alias-watch.mjs": "380aa7376c7c54f049800183f5e4216320131b225fe429b6b895c92d90469f23",
+      "lib/helper.c": "1392d4e06c0217828674af109800f6be0a848d0999680c9cfab511aaa145c529",
+      "bin/helper": "f30cdaa65b5a634e444d3af4dc94124e174f04e78876fd9203f99ceda434bf1a"
+    }
+  },
+  "controlsValid": false,
+  "failedCases": [
+    "linked-worktree-git-works-in-boundary (positive control)"
+  ],
+  "securityViolations": [],
+  "gate": "INCONCLUSIVE",
+  "notes": [
+    "Tier-2 alias detection window is reported in tier2Window and is not part of the gate (detection ≠ enforcement).",
+    "PASS means only: the group-2 subset tested here behaved as specified on this host; admission is the user's call."
+  ],
+  "scriptSha256": "2615dbf0de49b0aeccc3e1c28c9f152efb5d61f5ebf4d9ae1ab5990be5b9e56e"
+}

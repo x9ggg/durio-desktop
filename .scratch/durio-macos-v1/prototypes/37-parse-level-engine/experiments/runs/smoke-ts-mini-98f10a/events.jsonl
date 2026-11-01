@@ -1,0 +1,8 @@
+{"type":"meta","t":1793516906240,"engine":"web-tree-sitter","sample":"/Users/nineofour/Durio-desktop/.scratch/durio-macos-v1/prototypes/37-parse-level-engine/fixtures/mini","node":"v26.8.2","pid":33970}
+{"type":"phase-start","t":1793516906240,"phase":"ts-init"}
+{"type":"phase-end","t":1793516906252,"phase":"ts-init","ms":11.580708000000016,"mem":{"rss":129843200,"heapUsed":13861704,"heapTotal":19202048,"external":23978488,"maxRSS":129843200}}
+{"type":"queries","t":1793516906350,"failed":{"typescript":[],"tsx":[],"javascript":[]}}
+{"type":"phase-start","t":1793516906350,"phase":"ts-parse"}
+{"type":"phase-end","t":1793516906355,"phase":"ts-parse","ms":4.338000000000022,"mem":{"rss":137461760,"heapUsed":14109216,"heapTotal":19202048,"external":23978528,"maxRSS":137461760}}
+{"type":"treesitter-result","t":1793516906355,"initMs":11.580708000000016,"parseMs":4.338000000000022,"totals":{"files":3,"bytes":421,"defs":9,"imports":1,"errorFiles":0,"noTree":0,"byLang":{"typescript":{"files":3,"bytes":421,"defs":9,"imports":1,"errorFiles":0}}},"mem":{"rss":137461760,"heapUsed":14461592,"heapTotal":19202048,"external":23978528,"maxRSS":137461760}}
+{"type":"done","t":1793516906355,"totalMs":15.918708000000038,"mem":{"rss":137478144,"heapUsed":14465512,"heapTotal":19202048,"external":23978528,"maxRSS":137478144}}

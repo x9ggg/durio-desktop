@@ -1,0 +1,40 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import path from "node:path";
+import fs from "node:fs";
+import os from "node:os";
+import { discoverProjects } from "./config.mjs";
+import { createProjectService, createRegistry } from "./host.mjs";
+import { extractFile } from "./extract.mjs";
+import { openStore } from "./store.mjs";
+
+const here = path.dirname(new URL(import.meta.url).pathname);
+const root = path.join(here, "..", "fixtures", "mini");
+
+test("store: replaceFile is idempotent and joins cross-file references on one symbol row", () => {
+  const [spec] = discoverProjects(root);
+  const svc = createProjectService(spec, createRegistry());
+  const program = svc.program();
+  const checker = program.getTypeChecker();
+  const classify = (f) => (f.startsWith(root + "/") ? "internal" : "external");
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "proto37-"));
+  const store = openStore(path.join(tmp, "index.sqlite"));
+  const files = program.getSourceFiles().filter((sf) => classify(sf.fileName) === "internal");
+  const index = () => { for (const sf of files) { const ex = extractFile({ program, checker, sourceFile: sf, classify }); ex.size = sf.text.length; store.replaceFile(ex, { project: "mini" }); } };
+  index();
+  const first = store.stats();
+  index();
+  const second = store.stats();
+  assert.deepEqual(second, first, "second pass changes nothing");
+  assert.equal(first.filesIndexed, 5);
+  assert.ok(first.filesExternal >= 1, "lib.*.d.ts symbols are recorded as external files");
+  const [top] = store.topReferencedSymbols(1);
+  assert.equal(top.name, "foo");
+  assert.equal(path.basename(top.path), "a.ts");
+  assert.equal(top.cross_refs, 3);
+  assert.deepEqual(store.dependentsOf(path.join(root, "a.ts")), [path.join(root, "b.ts")]);
+  const variant = store.writeCrossOnlyVariant(path.join(tmp, "cross.sqlite"));
+  assert.ok(variant > 0 && variant <= store.sizeOnDisk());
+  store.close();
+  fs.rmSync(tmp, { recursive: true, force: true });
+});

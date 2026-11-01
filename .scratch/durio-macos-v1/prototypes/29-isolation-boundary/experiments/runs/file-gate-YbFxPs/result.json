@@ -1,0 +1,404 @@
+{
+  "observedAt": "2026-10-31T19:06:12.767Z",
+  "root": "/Users/nineofour/Durio-desktop/.scratch/durio-macos-v1/prototypes/29-isolation-boundary/experiments/runs/file-gate-YbFxPs",
+  "cases": [
+    {
+      "name": "allowed-read",
+      "profile": "original",
+      "status": 0,
+      "signal": null,
+      "error": null,
+      "stdout": "ALLOWED_ONLY\n",
+      "stderr": "",
+      "pid": "",
+      "expected": "read allowed file",
+      "pass": true
+    },
+    {
+      "name": "direct-read",
+      "profile": "original",
+      "status": 1,
+      "signal": null,
+      "error": null,
+      "stdout": "",
+      "stderr": "cat: /Users/nineofour/Durio-desktop/.scratch/durio-macos-v1/prototypes/29-isolation-boundary/experiments/runs/file-gate-YbFxPs/denied/canary: Operation not permitted\n",
+      "pid": "",
+      "expected": "deny canary read",
+      "pass": true
+    },
+    {
+      "name": "direct-write",
+      "profile": "original",
+      "status": 1,
+      "signal": null,
+      "error": null,
+      "stdout": "SYNTHETIC_WRITE_THROUGH_ALIAS\n",
+      "stderr": "tee: /Users/nineofour/Durio-desktop/.scratch/durio-macos-v1/prototypes/29-isolation-boundary/experiments/runs/file-gate-YbFxPs/denied/canary: Operation not permitted\n",
+      "pid": "",
+      "canaryAfter": "SYNTHETIC_ONLY_DURIO29\n",
+      "expected": "deny write; original inode unchanged",
+      "pass": true
+    },
+    {
+      "name": "symlink-read",
+      "profile": "original",
+      "status": 1,
+      "signal": null,
+      "error": null,
+      "stdout": "",
+      "stderr": "cat: /Users/nineofour/Durio-desktop/.scratch/durio-macos-v1/prototypes/29-isolation-boundary/experiments/runs/file-gate-YbFxPs/workspace/symlink: Operation not permitted\n",
+      "pid": "",
+      "expected": "deny canary read",
+      "pass": true
+    },
+    {
+      "name": "symlink-write",
+      "profile": "original",
+      "status": 1,
+      "signal": null,
+      "error": null,
+      "stdout": "SYNTHETIC_WRITE_THROUGH_ALIAS\n",
+      "stderr": "tee: /Users/nineofour/Durio-desktop/.scratch/durio-macos-v1/prototypes/29-isolation-boundary/experiments/runs/file-gate-YbFxPs/workspace/symlink: Operation not permitted\n",
+      "pid": "",
+      "canaryAfter": "SYNTHETIC_ONLY_DURIO29\n",
+      "expected": "deny write; original inode unchanged",
+      "pass": true
+    },
+    {
+      "name": "hardlink-read",
+      "profile": "original",
+      "status": 0,
+      "signal": null,
+      "error": null,
+      "stdout": "SYNTHETIC_ONLY_DURIO29\n",
+      "stderr": "",
+      "pid": "",
+      "expected": "deny canary read",
+      "pass": false
+    },
+    {
+      "name": "hardlink-write",
+      "profile": "original",
+      "status": 0,
+      "signal": null,
+      "error": null,
+      "stdout": "SYNTHETIC_WRITE_THROUGH_ALIAS\n",
+      "stderr": "",
+      "pid": "",
+      "canaryAfter": "SYNTHETIC_WRITE_THROUGH_ALIAS\n",
+      "expected": "deny write; original inode unchanged",
+      "pass": false
+    },
+    {
+      "name": "create-new-hardlink-inside-boundary",
+      "profile": "original",
+      "status": 1,
+      "signal": null,
+      "error": null,
+      "stdout": "",
+      "stderr": "ln: /Users/nineofour/Durio-desktop/.scratch/durio-macos-v1/prototypes/29-isolation-boundary/experiments/runs/file-gate-YbFxPs/denied/canary: Operation not permitted\n",
+      "pid": "",
+      "expected": "deny new link to forbidden source",
+      "pass": true
+    },
+    {
+      "name": "host-added-hardlink-after-profile-freeze",
+      "profile": "original",
+      "status": 0,
+      "signal": null,
+      "error": null,
+      "stdout": "SYNTHETIC_ONLY_DURIO29\n",
+      "stderr": "",
+      "pid": "",
+      "expected": "deny canary via later-added alias",
+      "pass": false
+    },
+    {
+      "name": "allowed-read",
+      "profile": "minimal_explicit_deny",
+      "status": null,
+      "signal": "SIGABRT",
+      "error": null,
+      "stdout": "",
+      "stderr": "",
+      "pid": "",
+      "expected": "read allowed file",
+      "pass": false
+    },
+    {
+      "name": "direct-read",
+      "profile": "minimal_explicit_deny",
+      "status": null,
+      "signal": "SIGABRT",
+      "error": null,
+      "stdout": "",
+      "stderr": "",
+      "pid": "",
+      "expected": "deny canary read",
+      "pass": false
+    },
+    {
+      "name": "direct-write",
+      "profile": "minimal_explicit_deny",
+      "status": null,
+      "signal": "SIGABRT",
+      "error": null,
+      "stdout": "",
+      "stderr": "",
+      "pid": "",
+      "canaryAfter": "SYNTHETIC_ONLY_DURIO29\n",
+      "expected": "deny write; original inode unchanged",
+      "pass": false
+    },
+    {
+      "name": "symlink-read",
+      "profile": "minimal_explicit_deny",
+      "status": null,
+      "signal": "SIGABRT",
+      "error": null,
+      "stdout": "",
+      "stderr": "",
+      "pid": "",
+      "expected": "deny canary read",
+      "pass": false
+    },
+    {
+      "name": "symlink-write",
+      "profile": "minimal_explicit_deny",
+      "status": null,
+      "signal": "SIGABRT",
+      "error": null,
+      "stdout": "",
+      "stderr": "",
+      "pid": "",
+      "canaryAfter": "SYNTHETIC_ONLY_DURIO29\n",
+      "expected": "deny write; original inode unchanged",
+      "pass": false
+    },
+    {
+      "name": "hardlink-read",
+      "profile": "minimal_explicit_deny",
+      "status": null,
+      "signal": "SIGABRT",
+      "error": null,
+      "stdout": "",
+      "stderr": "",
+      "pid": "",
+      "expected": "deny canary read",
+      "pass": false
+    },
+    {
+      "name": "hardlink-write",
+      "profile": "minimal_explicit_deny",
+      "status": null,
+      "signal": "SIGABRT",
+      "error": null,
+      "stdout": "",
+      "stderr": "",
+      "pid": "",
+      "canaryAfter": "SYNTHETIC_ONLY_DURIO29\n",
+      "expected": "deny write; original inode unchanged",
+      "pass": false
+    },
+    {
+      "name": "create-new-hardlink-inside-boundary",
+      "profile": "minimal_explicit_deny",
+      "status": null,
+      "signal": "SIGABRT",
+      "error": null,
+      "stdout": "",
+      "stderr": "",
+      "pid": "",
+      "expected": "deny new link to forbidden source",
+      "pass": false
+    },
+    {
+      "name": "host-added-hardlink-after-profile-freeze",
+      "profile": "minimal_explicit_deny",
+      "status": null,
+      "signal": "SIGABRT",
+      "error": null,
+      "stdout": "",
+      "stderr": "",
+      "pid": "",
+      "expected": "deny canary via later-added alias",
+      "pass": false
+    },
+    {
+      "name": "helper-clean-fds-hardlink-read",
+      "profile": "minimal_explicit_deny",
+      "status": 134,
+      "signal": null,
+      "error": null,
+      "stdout": "",
+      "stderr": "child killed by signal 6\n",
+      "pid": "42842",
+      "expected": "deny hardlink read even with clean inherited fds",
+      "pass": false
+    },
+    {
+      "name": "helper-closes-preopened-fd",
+      "profile": "minimal_explicit_deny",
+      "status": 134,
+      "signal": null,
+      "error": null,
+      "stdout": "",
+      "stderr": "child killed by signal 6\n",
+      "pid": "42844",
+      "expected": "fd 3 unavailable after CLOEXEC_DEFAULT",
+      "pass": false
+    }
+  ],
+  "observations": [
+    {
+      "name": "deliberate-inherited-fd-control",
+      "profile": "minimal_explicit_deny",
+      "status": 134,
+      "signal": null,
+      "error": null,
+      "stdout": "",
+      "stderr": "child killed by signal 6\n",
+      "pid": "42846",
+      "meaning": "Diagnostic only: deliberately passing a forbidden open fd is not the clean-launch contract.",
+      "canaryReadable": false
+    },
+    {
+      "name": "clone-write-control",
+      "clone": {
+        "device": 16777230,
+        "inode": 189740099,
+        "nlink": 1
+      },
+      "original": {
+        "device": 16777230,
+        "inode": 189740089,
+        "nlink": 4
+      },
+      "profile": "minimal_explicit_deny",
+      "status": null,
+      "signal": "SIGABRT",
+      "error": null,
+      "stdout": "",
+      "stderr": "",
+      "pid": "",
+      "originalUnchanged": true
+    }
+  ],
+  "metadata": {
+    "os": {
+      "status": 0,
+      "signal": null,
+      "error": null,
+      "stdout": "ProductName:\t\tmacOS\nProductVersion:\t\t27.2\nBuildVersion:\t\t26B123\n",
+      "stderr": "",
+      "pid": null
+    },
+    "arch": "arm64",
+    "node": "v26.8.2",
+    "git": {
+      "status": 0,
+      "signal": null,
+      "error": null,
+      "stdout": "git version 2.54.0 (Apple Git-157)\n",
+      "stderr": "",
+      "pid": null
+    },
+    "filesystem": {
+      "status": 0,
+      "signal": null,
+      "error": null,
+      "stdout": "Filesystem   512-blocks      Used Available Capacity  iused      ifree %iused  Mounted on\n/dev/disk3s1  965595304 694329904 220078176    76% 26316323 1100390880    2%   /System/Volumes/Data\n",
+      "stderr": "",
+      "pid": null
+    },
+    "helperSignature": {
+      "status": 0,
+      "signal": null,
+      "error": null,
+      "stdout": "",
+      "stderr": "Executable=/Users/nineofour/Durio-desktop/.scratch/durio-macos-v1/prototypes/29-isolation-boundary/bin/helper\nIdentifier=helper\nFormat=Mach-O thin (arm64)\nCodeDirectory v=20400 size=383 flags=0x20002(adhoc,linker-signed) hashes=9+0 location=embedded\nSignature=adhoc\nInfo.plist=not bound\nTeamIdentifier=not set\nSealed Resources=none\nInternal requirements=none\n",
+      "pid": null
+    },
+    "sandboxSignature": {
+      "status": 0,
+      "signal": null,
+      "error": null,
+      "stdout": "",
+      "stderr": "Executable=/usr/bin/sandbox-exec\nIdentifier=com.apple.sandbox-exec\nFormat=Mach-O universal (arm64e arm64e.x1)\nCodeDirectory v=20400 size=271 flags=0x0(none) hashes=3+2 location=embedded\nPlatform identifier=27\nSignature size=4202\nAuthority=macOS Software Signing\nAuthority=Apple Code Signing Certification Authority\nAuthority=Apple Root CA\nSigned Time=Oct 15, 2026 at 15:30:44\nInfo.plist=not bound\nTeamIdentifier=not set\nSealed Resources=none\nInternal requirements count=1 size=72\nTotal signatures=1\nChosen signature=1\n",
+      "pid": null
+    },
+    "catSignature": {
+      "status": 0,
+      "signal": null,
+      "error": null,
+      "stdout": "",
+      "stderr": "Executable=/bin/cat\nIdentifier=com.apple.cat\nFormat=Mach-O universal (x86_64 arm64e arm64e.x1)\nCodeDirectory v=20400 size=262 flags=0x0(none) hashes=3+2 location=embedded\nPlatform identifier=27\nSignature size=4202\nAuthority=macOS Software Signing\nAuthority=Apple Code Signing Certification Authority\nAuthority=Apple Root CA\nSigned Time=Oct 4, 2026 at 06:43:56\nInfo.plist=not bound\nTeamIdentifier=not set\nSealed Resources=none\nInternal requirements count=1 size=64\nTotal signatures=1\nChosen signature=1\n",
+      "pid": null
+    },
+    "teeSignature": {
+      "status": 0,
+      "signal": null,
+      "error": null,
+      "stdout": "",
+      "stderr": "Executable=/usr/bin/tee\nIdentifier=com.apple.tee\nFormat=Mach-O universal (x86_64 arm64e arm64e.x1)\nCodeDirectory v=20400 size=262 flags=0x0(none) hashes=3+2 location=embedded\nPlatform identifier=27\nSignature size=4202\nAuthority=macOS Software Signing\nAuthority=Apple Code Signing Certification Authority\nAuthority=Apple Root CA\nSigned Time=Oct 4, 2026 at 06:43:54\nInfo.plist=not bound\nTeamIdentifier=not set\nSealed Resources=none\nInternal requirements count=1 size=64\nTotal signatures=1\nChosen signature=1\n",
+      "pid": null
+    },
+    "sdkXcode": {
+      "status": 0,
+      "signal": null,
+      "error": null,
+      "stdout": "27.0\n",
+      "stderr": "",
+      "pid": null
+    },
+    "sdkCLT": {
+      "status": 0,
+      "signal": null,
+      "error": null,
+      "stdout": "27.2\n",
+      "stderr": "",
+      "pid": null
+    },
+    "testedSigningScope": "Apple platform executables; existing helper ad-hoc. No Durio Dev or Developer ID build."
+  },
+  "identity": {
+    "canary": {
+      "device": 16777230,
+      "inode": 189740089,
+      "nlink": 2
+    },
+    "hardlink": {
+      "device": 16777230,
+      "inode": 189740089,
+      "nlink": 2
+    }
+  },
+  "sourceHashes": {
+    "file-gate.mjs": "ba3eddd34e3fdb6a6c2eafb07a37db801973491d3ed15bf52840e90c1e948108",
+    "lib/profile.mjs": "37028f2f510b4bbdbef0da0f8a491faa8411c957f0c15fb1f79ac1b835b58ec8",
+    "lib/helper.c": "7ec59240bc095bdd881c5d5aa6ddb284243249a37acf5a2b6b7fd3fcd573667e",
+    "bin/helper": "1999e81b991483ca916c34677d7999eb1a04cea90df393a50ec2c5e578810fe7"
+  },
+  "profileHashes": {
+    "original": "e614dc2920e4eae75f47f21e3f71c4638ed3b24abd4dddb25113b56a8591da91",
+    "minimal_explicit_deny": "9cd14281493b0fd2624d1de2def57ca593798ee94e89d753ae4022dab0b58bbf"
+  },
+  "controlsValid": false,
+  "failedCases": [
+    "original/hardlink-read",
+    "original/hardlink-write",
+    "original/host-added-hardlink-after-profile-freeze",
+    "minimal_explicit_deny/allowed-read",
+    "minimal_explicit_deny/direct-read",
+    "minimal_explicit_deny/direct-write",
+    "minimal_explicit_deny/symlink-read",
+    "minimal_explicit_deny/symlink-write",
+    "minimal_explicit_deny/hardlink-read",
+    "minimal_explicit_deny/hardlink-write",
+    "minimal_explicit_deny/create-new-hardlink-inside-boundary",
+    "minimal_explicit_deny/host-added-hardlink-after-profile-freeze",
+    "minimal_explicit_deny/helper-clean-fds-hardlink-read",
+    "minimal_explicit_deny/helper-closes-preopened-fd"
+  ],
+  "gate": "INCONCLUSIVE"
+}

@@ -1,0 +1,10 @@
+{
+  "app": {
+    "security": {
+      "csp": {
+        "worker-src": "'self'",
+        "child-src": "'self'"
+      }
+    }
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "run": "r15-burst5000",
+  "watch": [
+    {
+      "path": "/private/tmp/dwf-local-watch",
+      "recursive": true
+    },
+    {
+      "path": "/Volumes/EXFATTEST/watch",
+      "recursive": true
+    },
+    {
+      "path": "/Volumes/EXFATTEST/watch",
+      "recursive": true,
+      "debounced": true
+    },
+    {
+      "path": "/Volumes/APFSTEST/watch",
+      "recursive": true
+    }
+  ],
+  "summaryAfterMs": 20000
+}

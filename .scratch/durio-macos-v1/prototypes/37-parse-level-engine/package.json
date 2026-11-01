@@ -1,0 +1,16 @@
+{
+  "name": "durio-proto37-parse-level-engine",
+  "private": true,
+  "type": "module",
+  "version": "0.0.0",
+  "description": "PROTOTYPE (throwaway) for ticket 37: TypeScript 6 LanguageService parse-level index resource measurement. Not product code.",
+  "scripts": {
+    "test": "node --test lib/"
+  },
+  "dependencies": {
+    "tree-sitter-javascript": "0.25.0",
+    "tree-sitter-typescript": "0.23.2",
+    "typescript": "6.0.3",
+    "web-tree-sitter": "0.27.1"
+  }
+}

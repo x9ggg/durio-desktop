@@ -1,0 +1,4 @@
+{"ts":"2026-10-31T22:58:14.487Z","run":"provider-gate-4iLJqr","method":"POST","url":"/v1/responses","peerPort":60764,"tokenSeen":"durio-…85","verdict":"allow","peerPid":9791,"exe":"/opt/homebrew/Cellar/node/26.8.2/bin/node","signature":{"teamIdentifier":"not set","authority":null,"cdhash":null}}
+{"ts":"2026-10-31T22:58:15.342Z","run":"provider-gate-4iLJqr","verdict":"rotate","tokenSeen":"durio-…9a"}
+{"ts":"2026-10-31T22:58:15.446Z","run":"provider-gate-4iLJqr","method":"POST","url":"/v1/responses","peerPort":60770,"tokenSeen":"durio-…85","verdict":"deny","reason":"bad-token"}
+{"ts":"2026-10-31T22:58:15.598Z","run":"provider-gate-4iLJqr","method":"POST","url":"/v1/responses","peerPort":60771,"tokenSeen":"durio-…9a","verdict":"allow","peerPid":9810,"exe":"/opt/homebrew/Cellar/node/26.8.2/bin/node","signature":{"teamIdentifier":"not set","authority":null,"cdhash":null}}

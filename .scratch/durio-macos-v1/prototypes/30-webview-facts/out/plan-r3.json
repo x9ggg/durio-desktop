@@ -1,0 +1,6 @@
+{
+  "run": "r3-blob-module",
+  "monaco": {
+    "strategy": "blob-module"
+  }
+}

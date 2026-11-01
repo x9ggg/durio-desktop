@@ -1,0 +1,24 @@
+// PROTOTYPE (ticket 37) — ad-hoc questions against a run's index.sqlite: workspace-package resolution, unresolved imports/identifiers, dependency fan-in.
+import { DatabaseSync } from "node:sqlite";
+import path from "node:path";
+const dir = process.argv[2];
+const db = new DatabaseSync(path.join(dir, "index.sqlite"), { readOnly: true });
+const all = (sql, ...p) => db.prepare(sql).all(...p);
+const short = (p) => p.split("/").slice(-4).join("/");
+console.log(`## ${path.basename(dir)}`);
+console.log("workspace-package imports (specifier @tldraw/*, tldraw, @documenso/*, @tooljet/*):");
+for (const r of all("SELECT (resolved_file_id IS NULL) unresolved, external, COUNT(*) n FROM imports WHERE specifier LIKE '@tldraw/%' OR specifier = 'tldraw' OR specifier LIKE '@documenso/%' OR specifier LIKE '@tooljet/%' GROUP BY unresolved, external")) console.log("  ", r);
+console.log("  sample targets:", all("SELECT i.specifier s, t.path p, COUNT(*) n FROM imports i JOIN files t ON t.id = i.resolved_file_id WHERE i.specifier LIKE '@tldraw/%' OR i.specifier = 'tldraw' OR i.specifier LIKE '@documenso/%' OR i.specifier LIKE '@tooljet/%' GROUP BY i.specifier ORDER BY n DESC LIMIT 5").map((r) => `${r.s} -> ${short(r.p)} ×${r.n}`).join("; "));
+console.log("imports resolved into .tsbuild/ or dist/:", all("SELECT COUNT(*) n FROM imports i JOIN files t ON t.id = i.resolved_file_id WHERE t.path LIKE '%/.tsbuild/%' OR t.path LIKE '%/dist/%'")[0].n);
+console.log("internal imports that went through node_modules (workspace symlinks):", all("SELECT COUNT(*) n FROM imports WHERE external = 0 AND via_node_modules = 1")[0].n, "; internal imports resolved to non-existent files:", all("SELECT COUNT(*) n FROM imports i JOIN files t ON t.id = i.resolved_file_id WHERE i.external = 0 AND t.status = 'pending'")[0].n);
+console.log("top unresolved import specifiers:", all("SELECT specifier s, COUNT(*) n FROM imports WHERE resolved_file_id IS NULL AND ambient = 0 GROUP BY specifier ORDER BY n DESC LIMIT 15").map((r) => `${r.s}×${r.n}`).join(", "));
+console.log("ambient-module imports:", all("SELECT COUNT(*) n FROM imports WHERE ambient = 1")[0].n, "e.g.", all("SELECT specifier s, COUNT(*) n FROM imports WHERE ambient = 1 GROUP BY specifier ORDER BY n DESC LIMIT 5").map((r) => `${r.s}×${r.n}`).join(", "));
+console.log("unresolved imports by kind: relative", all("SELECT COUNT(*) n FROM imports WHERE resolved_file_id IS NULL AND ambient = 0 AND specifier LIKE '.%'")[0].n, "bare", all("SELECT COUNT(*) n FROM imports WHERE resolved_file_id IS NULL AND ambient = 0 AND specifier NOT LIKE '.%'")[0].n, "dynamic", all("SELECT COUNT(*) n FROM imports WHERE resolved_file_id IS NULL AND ambient = 0 AND dynamic = 1")[0].n);
+console.log("top unresolved identifier names:", all("SELECT name s, COUNT(*) n FROM refs WHERE kind = 'unresolved' GROUP BY name ORDER BY n DESC LIMIT 25").map((r) => `${r.s}×${r.n}`).join(", "));
+console.log("unresolved identifiers per file kind:", all("SELECT f.kind k, SUM(r.kind = 'unresolved') u, COUNT(*) n FROM refs r JOIN files f ON f.id = r.file_id GROUP BY f.kind").map((r) => `${r.k}: ${r.u}/${r.n} (${(100 * r.u / r.n).toFixed(2)} %)`).join("; "));
+console.log("files with highest unresolved share (≥ 50 identifiers):", all("SELECT path p, identifiers i, unresolved u FROM files WHERE status = 'indexed' AND identifiers >= 50 ORDER BY 1.0 * unresolved / identifiers DESC LIMIT 5").map((r) => `${short(r.p)} ${r.u}/${r.i}`).join("; "));
+console.log("fan-in: files imported by most files:", all("SELECT t.path p, COUNT(DISTINCT i.file_id) n FROM imports i JOIN files t ON t.id = i.resolved_file_id WHERE t.status = 'indexed' GROUP BY t.path ORDER BY n DESC LIMIT 5").map((r) => `${short(r.p)} ←${r.n}`).join("; "));
+console.log("dependents distribution: files with ≥ 50 dependents", all("SELECT COUNT(*) n FROM (SELECT t.id, COUNT(DISTINCT i.file_id) d FROM imports i JOIN files t ON t.id = i.resolved_file_id WHERE t.status = 'indexed' GROUP BY t.id HAVING d >= 50)")[0].n, "; ≥ 10:", all("SELECT COUNT(*) n FROM (SELECT t.id, COUNT(DISTINCT i.file_id) d FROM imports i JOIN files t ON t.id = i.resolved_file_id WHERE t.status = 'indexed' GROUP BY t.id HAVING d >= 10)")[0].n);
+console.log("calls: unresolved callee by file kind:", all("SELECT f.kind k, SUM(c.callee_id IS NULL) u, COUNT(*) n FROM calls c JOIN files f ON f.id = c.file_id GROUP BY f.kind").map((r) => `${r.k}: ${r.u}/${r.n}`).join("; "));
+console.log("symbols by kind (internal, exported):", all("SELECT s.kind k, COUNT(*) n FROM symbols s JOIN files f ON f.id = s.file_id WHERE f.status = 'indexed' AND s.exported = 1 GROUP BY s.kind ORDER BY n DESC LIMIT 8").map((r) => `${r.k}×${r.n}`).join(", "));
+console.log("external symbol files touched:", all("SELECT COUNT(*) n FROM files WHERE status = 'external'")[0].n, "e.g.", all("SELECT path p FROM files WHERE status = 'external' ORDER BY RANDOM() LIMIT 3").map((r) => short(r.p)).join("; "));

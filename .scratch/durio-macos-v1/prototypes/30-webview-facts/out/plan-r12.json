@@ -1,0 +1,7 @@
+{
+  "run": "r12-scope-plugin-again",
+  "scopeProbe": [
+    "/Users/nineofour/durio-scope-test-30"
+  ],
+  "persistedScope": true
+}

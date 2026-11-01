@@ -1,0 +1,17 @@
+{"ts":"2026-10-31T22:40:26.114Z","run":"net-gate-b2RnNU","kind":"connect","host":"example.com","port":443,"verdict":"allow","reason":"public","resolved":["104.20.23.154","172.66.147.243","2606:4700:10::6814:179a","2606:4700:10::ac42:93f3"]}
+{"ts":"2026-10-31T22:40:27.508Z","run":"net-gate-b2RnNU","kind":"http","method":"GET","host":"example.com","port":80,"verdict":"allow","reason":"public","resolved":["104.20.23.154","172.66.147.243","2606:4700:10::6814:179a","2606:4700:10::ac42:93f3"]}
+{"ts":"2026-10-31T22:40:28.233Z","run":"net-gate-b2RnNU","kind":"http","method":"GET","host":"127.0.0.1","port":59056,"verdict":"deny","reason":"non-public:loopback","resolved":["127.0.0.1"],"denied":"127.0.0.1"}
+{"ts":"2026-10-31T22:40:28.283Z","run":"net-gate-b2RnNU","kind":"http","method":"GET","host":"[::1]","port":59056,"verdict":"deny","reason":"non-public:loopback","resolved":["::1"],"denied":"::1"}
+{"ts":"2026-10-31T22:40:28.325Z","run":"net-gate-b2RnNU","kind":"http","method":"GET","host":"192.168.100.1","port":80,"verdict":"deny","reason":"non-public:private","resolved":["192.168.100.1"],"denied":"192.168.100.1"}
+{"ts":"2026-10-31T22:40:28.367Z","run":"net-gate-b2RnNU","kind":"http","method":"GET","host":"169.254.169.254","port":80,"verdict":"deny","reason":"non-public:link-local","resolved":["169.254.169.254"],"denied":"169.254.169.254"}
+{"ts":"2026-10-31T22:40:28.405Z","run":"net-gate-b2RnNU","kind":"http","method":"GET","host":"100.64.0.1","port":80,"verdict":"deny","reason":"non-public:cgnat","resolved":["100.64.0.1"],"denied":"100.64.0.1"}
+{"ts":"2026-10-31T22:40:28.438Z","run":"net-gate-b2RnNU","kind":"http","method":"GET","host":"224.0.0.251","port":80,"verdict":"deny","reason":"non-public:multicast","resolved":["224.0.0.251"],"denied":"224.0.0.251"}
+{"ts":"2026-10-31T22:40:28.933Z","run":"net-gate-b2RnNU","kind":"http","method":"GET","host":"10.0.0.1.nip.io","port":80,"verdict":"deny","reason":"non-public:private","resolved":["10.0.0.1"],"denied":"10.0.0.1"}
+{"ts":"2026-10-31T22:40:29.533Z","run":"net-gate-b2RnNU","kind":"http","method":"GET","host":"127.0.0.1.nip.io","port":59056,"verdict":"deny","reason":"non-public:loopback","resolved":["127.0.0.1"],"denied":"127.0.0.1"}
+{"ts":"2026-10-31T22:40:29.611Z","run":"net-gate-b2RnNU","kind":"connect","host":"127.0.0.1","port":59056,"verdict":"deny","reason":"non-public:loopback","resolved":["127.0.0.1"],"denied":"127.0.0.1"}
+{"ts":"2026-10-31T22:40:29.657Z","run":"net-gate-b2RnNU","kind":"connect","host":"192.168.100.1","port":443,"verdict":"deny","reason":"non-public:private","resolved":["192.168.100.1"],"denied":"192.168.100.1"}
+{"ts":"2026-10-31T22:40:30.166Z","run":"net-gate-b2RnNU","kind":"connect","host":"httpbin.org","port":443,"verdict":"allow","reason":"public","resolved":["16.58.42.220","3.137.48.32","18.227.178.96"]}
+{"ts":"2026-10-31T22:40:38.952Z","run":"net-gate-b2RnNU","kind":"connect","host":"example.com","port":443,"verdict":"allow","reason":"public","resolved":["172.66.147.243","104.20.23.154","2606:4700:10::6814:179a","2606:4700:10::ac42:93f3"]}
+{"ts":"2026-10-31T22:40:40.304Z","run":"net-gate-b2RnNU","kind":"connect","host":"httpbin.org","port":443,"verdict":"allow","reason":"public","resolved":["3.137.48.32","16.58.42.220","18.227.178.96"]}
+{"ts":"2026-10-31T22:40:42.396Z","run":"net-gate-b2RnNU","kind":"revoke","open":0}
+{"ts":"2026-10-31T22:40:42.472Z","run":"net-gate-b2RnNU","kind":"revoke","open":0}

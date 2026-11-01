@@ -1,0 +1,898 @@
+{
+ "meta": {
+  "runId": "tooljet-jsconfig-heap2048-4edf4c",
+  "label": "tooljet-jsconfig-heap2048",
+  "date": "2026-11-01T07:29:03.792Z",
+  "script": "engine.mjs",
+  "heapMB": 2048,
+  "machine": {
+   "model": "MacBookPro18,1",
+   "cpu": "Apple M1 Pro",
+   "memGB": 32,
+   "macos": "27.2",
+   "build": "26B123"
+  },
+  "node": "v26.8.2",
+  "sample": {
+   "path": "/Users/nineofour/Durio-desktop/.scratch/durio-macos-v1/prototypes/37-parse-level-engine/samples/tooljet/frontend",
+   "sha": "6bfec3f1fa4d68d583a2ed75f96e796fd6ebbbb5",
+   "commitDate": "2026-10-30T19:19:10+05:30",
+   "remote": "https://github.com/ToolJet/ToolJet"
+  },
+  "command": [
+   "node",
+   "--max-old-space-size=2048",
+   "--expose-gc",
+   "engine.mjs",
+   "--sample",
+   "samples/tooljet/frontend",
+   "--config",
+   "jsconfig.json",
+   "--mode",
+   "cold",
+   "--out",
+   "/Users/nineofour/Durio-desktop/.scratch/durio-macos-v1/prototypes/37-parse-level-engine/experiments/runs/tooljet-jsconfig-heap2048-4edf4c"
+  ]
+ },
+ "exit": {
+  "code": 0,
+  "signal": null
+ },
+ "wallMs": 30151,
+ "peakRss": {
+  "sampled": 2133606400,
+  "maxRSS": 2152579072,
+  "sampledUntilCold": 2133606400
+ },
+ "rssTimeline": [
+  [
+   254,
+   125452288
+  ],
+  [
+   506,
+   198213632
+  ],
+  [
+   757,
+   267321344
+  ],
+  [
+   1007,
+   331218944
+  ],
+  [
+   1258,
+   434929664
+  ],
+  [
+   1511,
+   489521152
+  ],
+  [
+   1762,
+   559136768
+  ],
+  [
+   2015,
+   592658432
+  ],
+  [
+   2265,
+   631291904
+  ],
+  [
+   2518,
+   682016768
+  ],
+  [
+   2769,
+   737476608
+  ],
+  [
+   3021,
+   805486592
+  ],
+  [
+   3272,
+   878051328
+  ],
+  [
+   3522,
+   938278912
+  ],
+  [
+   3774,
+   998047744
+  ],
+  [
+   4027,
+   1053376512
+  ],
+  [
+   4279,
+   1092845568
+  ],
+  [
+   4531,
+   1183711232
+  ],
+  [
+   4783,
+   1269497856
+  ],
+  [
+   5033,
+   1356742656
+  ],
+  [
+   5285,
+   1415430144
+  ],
+  [
+   5536,
+   1416396800
+  ],
+  [
+   5788,
+   1428914176
+  ],
+  [
+   6040,
+   1428963328
+  ],
+  [
+   6293,
+   1429012480
+  ],
+  [
+   6543,
+   1435598848
+  ],
+  [
+   6796,
+   1449394176
+  ],
+  [
+   7048,
+   1463402496
+  ],
+  [
+   7301,
+   1480310784
+  ],
+  [
+   7552,
+   1492992000
+  ],
+  [
+   7803,
+   1497792512
+  ],
+  [
+   8056,
+   1503002624
+  ],
+  [
+   8307,
+   1506574336
+  ],
+  [
+   8560,
+   1512095744
+  ],
+  [
+   8810,
+   1515601920
+  ],
+  [
+   9062,
+   1517993984
+  ],
+  [
+   9313,
+   1521369088
+  ],
+  [
+   9564,
+   1523843072
+  ],
+  [
+   9816,
+   1525039104
+  ],
+  [
+   10069,
+   1532215296
+  ],
+  [
+   10320,
+   1542963200
+  ],
+  [
+   10572,
+   1559232512
+  ],
+  [
+   10825,
+   1568620544
+  ],
+  [
+   11076,
+   1579712512
+  ],
+  [
+   11328,
+   1586659328
+  ],
+  [
+   11580,
+   1602977792
+  ],
+  [
+   11832,
+   1609695232
+  ],
+  [
+   12084,
+   1624129536
+  ],
+  [
+   12336,
+   1637728256
+  ],
+  [
+   12588,
+   1668497408
+  ],
+  [
+   12840,
+   1676247040
+  ],
+  [
+   13092,
+   1686913024
+  ],
+  [
+   13342,
+   1696235520
+  ],
+  [
+   13591,
+   1710243840
+  ],
+  [
+   13843,
+   1731346432
+  ],
+  [
+   14095,
+   1776467968
+  ],
+  [
+   14347,
+   1784676352
+  ],
+  [
+   14598,
+   1822490624
+  ],
+  [
+   14850,
+   1835614208
+  ],
+  [
+   15101,
+   1853734912
+  ],
+  [
+   15353,
+   1863892992
+  ],
+  [
+   15605,
+   1871020032
+  ],
+  [
+   15857,
+   1879949312
+  ],
+  [
+   16110,
+   1887731712
+  ],
+  [
+   16362,
+   1899397120
+  ],
+  [
+   16614,
+   1908015104
+  ],
+  [
+   16865,
+   1939685376
+  ],
+  [
+   17117,
+   1942028288
+  ],
+  [
+   17370,
+   1953005568
+  ],
+  [
+   17621,
+   1953005568
+  ],
+  [
+   17874,
+   1953054720
+  ],
+  [
+   18125,
+   1953054720
+  ],
+  [
+   18377,
+   1953054720
+  ],
+  [
+   18630,
+   1953054720
+  ],
+  [
+   18881,
+   1953300480
+  ],
+  [
+   19133,
+   1953939456
+  ],
+  [
+   19384,
+   1954185216
+  ],
+  [
+   19635,
+   1954185216
+  ],
+  [
+   19888,
+   1955741696
+  ],
+  [
+   20140,
+   1973174272
+  ],
+  [
+   20393,
+   1976107008
+  ],
+  [
+   20644,
+   1979891712
+  ],
+  [
+   20896,
+   1983889408
+  ],
+  [
+   21147,
+   1991098368
+  ],
+  [
+   21399,
+   1995112448
+  ],
+  [
+   21651,
+   2003402752
+  ],
+  [
+   21905,
+   2009235456
+  ],
+  [
+   22155,
+   2014330880
+  ],
+  [
+   22408,
+   2019098624
+  ],
+  [
+   22659,
+   2023571456
+  ],
+  [
+   22911,
+   2081259520
+  ],
+  [
+   23163,
+   2128707584
+  ],
+  [
+   23415,
+   2128707584
+  ],
+  [
+   23667,
+   2128707584
+  ],
+  [
+   23919,
+   2133606400
+  ],
+  [
+   24171,
+   2133606400
+  ],
+  [
+   24423,
+   2133606400
+  ],
+  [
+   24675,
+   2133606400
+  ],
+  [
+   24927,
+   2133606400
+  ],
+  [
+   25179,
+   2067005440
+  ],
+  [
+   25431,
+   2067005440
+  ],
+  [
+   25684,
+   2067054592
+  ],
+  [
+   25933,
+   2067054592
+  ],
+  [
+   26185,
+   2068905984
+  ],
+  [
+   26437,
+   2069168128
+  ],
+  [
+   26690,
+   2069495808
+  ],
+  [
+   26941,
+   2072346624
+  ],
+  [
+   27193,
+   2073346048
+  ],
+  [
+   27444,
+   2075721728
+  ],
+  [
+   27696,
+   2076770304
+  ],
+  [
+   27947,
+   2095316992
+  ],
+  [
+   28198,
+   2096529408
+  ],
+  [
+   28450,
+   2102804480
+  ],
+  [
+   28702,
+   2104377344
+  ],
+  [
+   28955,
+   2099511296
+  ],
+  [
+   29206,
+   2099937280
+  ],
+  [
+   29457,
+   2100756480
+  ],
+  [
+   29710,
+   2091597824
+  ],
+  [
+   29963,
+   2091614208
+  ]
+ ],
+ "events": [
+  {
+   "type": "meta",
+   "t": 1793518144048,
+   "typescript": "6.0.3",
+   "node": "v26.8.2",
+   "sample": "/Users/nineofour/Durio-desktop/.scratch/durio-macos-v1/prototypes/37-parse-level-engine/samples/tooljet/frontend",
+   "configs": [
+    "jsconfig.json"
+   ],
+   "inferred": false,
+   "mode": [
+    "cold"
+   ],
+   "pid": 78575
+  },
+  {
+   "type": "projects",
+   "t": 1793518144177,
+   "count": 1,
+   "projects": [
+    {
+     "name": "jsconfig.json",
+     "kind": "configured",
+     "solution": false,
+     "rootFiles": 2803,
+     "references": 0,
+     "errors": 0
+    }
+   ]
+  },
+  {
+   "type": "phase-start",
+   "t": 1793518144180,
+   "phase": "program",
+   "project": "jsconfig.json"
+  },
+  {
+   "type": "phase-end",
+   "t": 1793518149213,
+   "phase": "program",
+   "ms": 4877.177750000001,
+   "mem": {
+    "rss": 1413971968,
+    "heapUsed": 1152618480,
+    "heapTotal": 1245102080,
+    "external": 37423729,
+    "maxRSS": 1415987200
+   },
+   "project": "jsconfig.json"
+  },
+  {
+   "type": "phase-start",
+   "t": 1793518149216,
+   "phase": "extract",
+   "project": "jsconfig.json"
+  },
+  {
+   "type": "progress",
+   "t": 1793518154987,
+   "project": "jsconfig.json",
+   "done": 250,
+   "total": 2811,
+   "mem": {
+    "rss": 1580122112,
+    "heapUsed": 1351273144,
+    "heapTotal": 1403633664,
+    "external": 27557964,
+    "maxRSS": 1580122112
+   }
+  },
+  {
+   "type": "progress",
+   "t": 1793518156370,
+   "project": "jsconfig.json",
+   "done": 500,
+   "total": 2811,
+   "mem": {
+    "rss": 1653948416,
+    "heapUsed": 1410615232,
+    "heapTotal": 1476362240,
+    "external": 27557964,
+    "maxRSS": 1653948416
+   }
+  },
+  {
+   "type": "progress",
+   "t": 1793518158172,
+   "project": "jsconfig.json",
+   "done": 750,
+   "total": 2811,
+   "mem": {
+    "rss": 1783578624,
+    "heapUsed": 1543749608,
+    "heapTotal": 1603141632,
+    "external": 27557964,
+    "maxRSS": 1783578624
+   }
+  },
+  {
+   "type": "progress",
+   "t": 1793518160074,
+   "project": "jsconfig.json",
+   "done": 1000,
+   "total": 2811,
+   "mem": {
+    "rss": 1889583104,
+    "heapUsed": 1660519104,
+    "heapTotal": 1706311680,
+    "external": 27557964,
+    "maxRSS": 1889583104
+   }
+  },
+  {
+   "type": "progress",
+   "t": 1793518162585,
+   "project": "jsconfig.json",
+   "done": 1250,
+   "total": 2811,
+   "mem": {
+    "rss": 1953054720,
+    "heapUsed": 1638887600,
+    "heapTotal": 1764442112,
+    "external": 27557964,
+    "maxRSS": 1965015040
+   }
+  },
+  {
+   "type": "progress",
+   "t": 1793518164608,
+   "project": "jsconfig.json",
+   "done": 1500,
+   "total": 2811,
+   "mem": {
+    "rss": 1981644800,
+    "heapUsed": 1715133488,
+    "heapTotal": 1792491520,
+    "external": 27557964,
+    "maxRSS": 1981644800
+   }
+  },
+  {
+   "type": "progress",
+   "t": 1793518167091,
+   "project": "jsconfig.json",
+   "done": 1750,
+   "total": 2811,
+   "mem": {
+    "rss": 2128707584,
+    "heapUsed": 1725405392,
+    "heapTotal": 1860337664,
+    "external": 27557964,
+    "maxRSS": 2152579072
+   }
+  },
+  {
+   "type": "progress",
+   "t": 1793518168165,
+   "project": "jsconfig.json",
+   "done": 2000,
+   "total": 2811,
+   "mem": {
+    "rss": 2133606400,
+    "heapUsed": 1750415712,
+    "heapTotal": 1865236480,
+    "external": 27557964,
+    "maxRSS": 2152579072
+   }
+  },
+  {
+   "type": "progress",
+   "t": 1793518169000,
+   "project": "jsconfig.json",
+   "done": 2250,
+   "total": 2811,
+   "mem": {
+    "rss": 2067005440,
+    "heapUsed": 1737344672,
+    "heapTotal": 1865236480,
+    "external": 27557964,
+    "maxRSS": 2152579072
+   }
+  },
+  {
+   "type": "progress",
+   "t": 1793518170525,
+   "project": "jsconfig.json",
+   "done": 2500,
+   "total": 2811,
+   "mem": {
+    "rss": 2069446656,
+    "heapUsed": 1785805912,
+    "heapTotal": 1867595776,
+    "external": 27557964,
+    "maxRSS": 2152579072
+   }
+  },
+  {
+   "type": "progress",
+   "t": 1793518172163,
+   "project": "jsconfig.json",
+   "done": 2750,
+   "total": 2811,
+   "mem": {
+    "rss": 2100445184,
+    "heapUsed": 1826418016,
+    "heapTotal": 1881817088,
+    "external": 27557964,
+    "maxRSS": 2152579072
+   }
+  },
+  {
+   "type": "phase-end",
+   "t": 1793518172792,
+   "phase": "extract",
+   "ms": 23341.889917,
+   "mem": {
+    "rss": 2099511296,
+    "heapUsed": 1675027376,
+    "heapTotal": 1880096768,
+    "external": 27557964,
+    "maxRSS": 2152579072
+   },
+   "project": "jsconfig.json"
+  },
+  {
+   "type": "cold-result",
+   "t": 1793518173914,
+   "coldMs": 29121.335,
+   "perProject": [
+    {
+     "name": "jsconfig.json",
+     "programMs": 4877.177750000001,
+     "extractMs": 23341.889917,
+     "counts": {
+      "all": 6922,
+      "internal": 2811,
+      "external": 4111,
+      "fresh": 2811,
+      "dup": 0,
+      "rootFiles": 2803
+     },
+     "errors": [],
+     "errorCount": 0,
+     "options": {
+      "allowJs": true,
+      "paths": 1
+     },
+     "references": 0,
+     "unresolvedImports": 432,
+     "memAfter": {
+      "rss": 2098118656,
+      "heapUsed": 1674886104,
+      "heapTotal": 1808269312,
+      "external": 27557964,
+      "maxRSS": 2152579072
+     }
+    }
+   ],
+   "stats": {
+    "files": 3312,
+    "filesIndexed": 2811,
+    "filesExternal": 501,
+    "filesPending": 0,
+    "symbols": 196099,
+    "refs": 570889,
+    "refsCrossFile": 138362,
+    "refsUnresolved": 51488,
+    "defs": 175385,
+    "calls": 103959,
+    "callsResolved": 89559,
+    "imports": 11884,
+    "importsInternal": 7004,
+    "importsExternal": 4448,
+    "importsInternalViaNodeModules": 0,
+    "importsUnresolved": 432,
+    "importsAmbient": 157,
+    "sourceBytes": 14160260,
+    "parseErrorFiles": 0,
+    "byKind": [
+     {
+      "kind": "cjs",
+      "files": 1,
+      "identifiers": 175,
+      "resolved": 113,
+      "unresolved": 62,
+      "parse_error_files": 0
+     },
+     {
+      "kind": "dts",
+      "files": 4,
+      "identifiers": 916,
+      "resolved": 912,
+      "unresolved": 4,
+      "parse_error_files": 0
+     },
+     {
+      "kind": "js",
+      "files": 816,
+      "identifiers": 192675,
+      "resolved": 167955,
+      "unresolved": 24720,
+      "parse_error_files": 0
+     },
+     {
+      "kind": "json",
+      "files": 8,
+      "identifiers": 0,
+      "resolved": 0,
+      "unresolved": 0,
+      "parse_error_files": 0
+     },
+     {
+      "kind": "jsx",
+      "files": 1881,
+      "identifiers": 352194,
+      "resolved": 326858,
+      "unresolved": 25336,
+      "parse_error_files": 0
+     },
+     {
+      "kind": "mjs",
+      "files": 2,
+      "identifiers": 1908,
+      "resolved": 1523,
+      "unresolved": 385,
+      "parse_error_files": 0
+     },
+     {
+      "kind": "ts",
+      "files": 69,
+      "identifiers": 15793,
+      "resolved": 14964,
+      "unresolved": 829,
+      "parse_error_files": 0
+     },
+     {
+      "kind": "tsx",
+      "files": 30,
+      "identifiers": 7228,
+      "resolved": 7076,
+      "unresolved": 152,
+      "parse_error_files": 0
+     }
+    ]
+   },
+   "fileErrors": [],
+   "disk": {
+    "full": 47648768,
+    "crossOnly": 31838208,
+    "sourceBytes": 14160260
+   },
+   "mem": {
+    "rss": 2091614208,
+    "heapUsed": 1674806152,
+    "heapTotal": 1783365632,
+    "external": 27557964,
+    "maxRSS": 2152579072
+   }
+  },
+  {
+   "type": "done",
+   "t": 1793518173919,
+   "totalMs": 29871.23125,
+   "mem": {
+    "rss": 2091581440,
+    "heapUsed": 1674821320,
+    "heapTotal": 1783365632,
+    "external": 27557964,
+    "maxRSS": 2152579072
+   }
+  }
+ ]
+}

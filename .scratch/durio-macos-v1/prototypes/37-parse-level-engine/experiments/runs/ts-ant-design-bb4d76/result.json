@@ -1,0 +1,260 @@
+{
+ "meta": {
+  "runId": "ts-ant-design-bb4d76",
+  "label": "ts-ant-design",
+  "date": "2026-11-01T07:11:44.181Z",
+  "script": "treesitter.mjs",
+  "heapMB": 8192,
+  "machine": {
+   "model": "MacBookPro18,1",
+   "cpu": "Apple M1 Pro",
+   "memGB": 32,
+   "macos": "27.2",
+   "build": "26B123"
+  },
+  "node": "v26.8.2",
+  "sample": {
+   "path": "/Users/nineofour/Durio-desktop/.scratch/durio-macos-v1/prototypes/37-parse-level-engine/samples/ant-design",
+   "sha": "0d9dc4690e4ace97d9402fca684d40eb98357e68",
+   "commitDate": "2026-11-01T09:34:54+08:00",
+   "remote": "https://github.com/ant-design/ant-design"
+  },
+  "command": [
+   "node",
+   "--max-old-space-size=8192",
+   "treesitter.mjs",
+   "--sample",
+   "samples/ant-design",
+   "--out",
+   "/Users/nineofour/Durio-desktop/.scratch/durio-macos-v1/prototypes/37-parse-level-engine/experiments/runs/ts-ant-design-bb4d76"
+  ]
+ },
+ "exit": {
+  "code": 0,
+  "signal": null
+ },
+ "wallMs": 1996,
+ "peakRss": {
+  "sampled": 180797440,
+  "maxRSS": 185401344
+ },
+ "rssTimeline": [
+  [
+   256,
+   137035776
+  ],
+  [
+   508,
+   165117952
+  ],
+  [
+   760,
+   170901504
+  ],
+  [
+   1011,
+   171229184
+  ],
+  [
+   1263,
+   173686784
+  ],
+  [
+   1515,
+   175964160
+  ],
+  [
+   1767,
+   180797440
+  ]
+ ],
+ "events": [
+  {
+   "type": "meta",
+   "t": 1793517104461,
+   "engine": "web-tree-sitter",
+   "sample": "/Users/nineofour/Durio-desktop/.scratch/durio-macos-v1/prototypes/37-parse-level-engine/samples/ant-design",
+   "node": "v26.8.2",
+   "pid": 35123
+  },
+  {
+   "type": "phase-start",
+   "t": 1793517104461,
+   "phase": "ts-init"
+  },
+  {
+   "type": "phase-end",
+   "t": 1793517104475,
+   "phase": "ts-init",
+   "ms": 13.61012500000001,
+   "mem": {
+    "rss": 131203072,
+    "heapUsed": 13882968,
+    "heapTotal": 19202048,
+    "external": 23978488,
+    "maxRSS": 131203072
+   }
+  },
+  {
+   "type": "queries",
+   "t": 1793517104572,
+   "failed": {
+    "typescript": [],
+    "tsx": [],
+    "javascript": []
+   }
+  },
+  {
+   "type": "phase-start",
+   "t": 1793517104603,
+   "phase": "ts-parse"
+  },
+  {
+   "type": "progress",
+   "t": 1793517104881,
+   "done": 500,
+   "total": 3102,
+   "mem": {
+    "rss": 166526976,
+    "heapUsed": 20314888,
+    "heapTotal": 29687808,
+    "external": 23978456,
+    "maxRSS": 166526976
+   }
+  },
+  {
+   "type": "progress",
+   "t": 1793517105116,
+   "done": 1000,
+   "total": 3102,
+   "mem": {
+    "rss": 171016192,
+    "heapUsed": 20708360,
+    "heapTotal": 34144256,
+    "external": 23978456,
+    "maxRSS": 171016192
+   }
+  },
+  {
+   "type": "progress",
+   "t": 1793517105380,
+   "done": 1500,
+   "total": 3102,
+   "mem": {
+    "rss": 173686784,
+    "heapUsed": 21774704,
+    "heapTotal": 36962304,
+    "external": 23978456,
+    "maxRSS": 173686784
+   }
+  },
+  {
+   "type": "progress",
+   "t": 1793517105650,
+   "done": 2000,
+   "total": 3102,
+   "mem": {
+    "rss": 173703168,
+    "heapUsed": 26846032,
+    "heapTotal": 36962304,
+    "external": 23978456,
+    "maxRSS": 173703168
+   }
+  },
+  {
+   "type": "progress",
+   "t": 1793517105936,
+   "done": 2500,
+   "total": 3102,
+   "mem": {
+    "rss": 178683904,
+    "heapUsed": 31934464,
+    "heapTotal": 42057728,
+    "external": 23978456,
+    "maxRSS": 178683904
+   }
+  },
+  {
+   "type": "progress",
+   "t": 1793517106199,
+   "done": 3000,
+   "total": 3102,
+   "mem": {
+    "rss": 184827904,
+    "heapUsed": 28810032,
+    "heapTotal": 47824896,
+    "external": 23978456,
+    "maxRSS": 184827904
+   }
+  },
+  {
+   "type": "phase-end",
+   "t": 1793517106256,
+   "phase": "ts-parse",
+   "ms": 1652.3475,
+   "mem": {
+    "rss": 185384960,
+    "heapUsed": 30108384,
+    "heapTotal": 48349184,
+    "external": 23978456,
+    "maxRSS": 185384960
+   }
+  },
+  {
+   "type": "treesitter-result",
+   "t": 1793517106256,
+   "initMs": 13.61012500000001,
+   "parseMs": 1652.3475,
+   "totals": {
+    "files": 3102,
+    "bytes": 8617070,
+    "defs": 19729,
+    "imports": 13149,
+    "errorFiles": 4,
+    "noTree": 0,
+    "byLang": {
+     "javascript": {
+      "files": 16,
+      "bytes": 29079,
+      "defs": 94,
+      "imports": 24,
+      "errorFiles": 0
+     },
+     "typescript": {
+      "files": 1068,
+      "bytes": 2342383,
+      "defs": 4230,
+      "imports": 3321,
+      "errorFiles": 0
+     },
+     "tsx": {
+      "files": 2018,
+      "bytes": 6245608,
+      "defs": 15405,
+      "imports": 9804,
+      "errorFiles": 4
+     }
+    }
+   },
+   "mem": {
+    "rss": 185384960,
+    "heapUsed": 30112008,
+    "heapTotal": 48349184,
+    "external": 23978456,
+    "maxRSS": 185384960
+   }
+  },
+  {
+   "type": "done",
+   "t": 1793517106256,
+   "totalMs": 1665.957625,
+   "mem": {
+    "rss": 185401344,
+    "heapUsed": 30117664,
+    "heapTotal": 48349184,
+    "external": 23978456,
+    "maxRSS": 185401344
+   }
+  }
+ ]
+}

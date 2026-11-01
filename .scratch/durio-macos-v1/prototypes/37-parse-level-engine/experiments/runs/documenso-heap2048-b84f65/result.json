@@ -1,0 +1,945 @@
+{
+ "meta": {
+  "runId": "documenso-heap2048-b84f65",
+  "label": "documenso-heap2048",
+  "date": "2026-11-01T07:29:39.298Z",
+  "script": "engine.mjs",
+  "heapMB": 2048,
+  "machine": {
+   "model": "MacBookPro18,1",
+   "cpu": "Apple M1 Pro",
+   "memGB": 32,
+   "macos": "27.2",
+   "build": "26B123"
+  },
+  "node": "v26.8.2",
+  "sample": {
+   "path": "/Users/nineofour/Durio-desktop/.scratch/durio-macos-v1/prototypes/37-parse-level-engine/samples/documenso",
+   "sha": "503cd1aa1c7507ef8cadf476a7998bec7673f6d2",
+   "commitDate": "2026-10-29T11:24:15+11:00",
+   "remote": "https://github.com/documenso/documenso"
+  },
+  "command": [
+   "node",
+   "--max-old-space-size=2048",
+   "--expose-gc",
+   "engine.mjs",
+   "--sample",
+   "samples/documenso",
+   "--mode",
+   "cold",
+   "--dispose",
+   "--out",
+   "/Users/nineofour/Durio-desktop/.scratch/durio-macos-v1/prototypes/37-parse-level-engine/experiments/runs/documenso-heap2048-b84f65"
+  ]
+ },
+ "exit": {
+  "code": null,
+  "signal": "SIGABRT"
+ },
+ "wallMs": 30897,
+ "peakRss": {
+  "sampled": 2433089536,
+  "maxRSS": 2331475968
+ },
+ "rssTimeline": [
+  [
+   255,
+   125026304
+  ],
+  [
+   506,
+   192299008
+  ],
+  [
+   758,
+   255393792
+  ],
+  [
+   1010,
+   311902208
+  ],
+  [
+   1262,
+   355385344
+  ],
+  [
+   1514,
+   467779584
+  ],
+  [
+   1766,
+   509378560
+  ],
+  [
+   2029,
+   551043072
+  ],
+  [
+   2273,
+   560398336
+  ],
+  [
+   2523,
+   634421248
+  ],
+  [
+   2775,
+   709623808
+  ],
+  [
+   3026,
+   753401856
+  ],
+  [
+   3279,
+   800423936
+  ],
+  [
+   3530,
+   808796160
+  ],
+  [
+   3783,
+   813891584
+  ],
+  [
+   4034,
+   815726592
+  ],
+  [
+   4286,
+   816660480
+  ],
+  [
+   4538,
+   818823168
+  ],
+  [
+   4789,
+   820133888
+  ],
+  [
+   5041,
+   829767680
+  ],
+  [
+   5293,
+   883490816
+  ],
+  [
+   5545,
+   927662080
+  ],
+  [
+   5797,
+   979697664
+  ],
+  [
+   6049,
+   1032224768
+  ],
+  [
+   6301,
+   1095729152
+  ],
+  [
+   6553,
+   1154891776
+  ],
+  [
+   6806,
+   1207336960
+  ],
+  [
+   7060,
+   1282080768
+  ],
+  [
+   7309,
+   1353678848
+  ],
+  [
+   7562,
+   1435205632
+  ],
+  [
+   7814,
+   1462403072
+  ],
+  [
+   8065,
+   1467613184
+  ],
+  [
+   8318,
+   1478262784
+  ],
+  [
+   8569,
+   1516716032
+  ],
+  [
+   8821,
+   1559904256
+  ],
+  [
+   9073,
+   1632944128
+  ],
+  [
+   9325,
+   1662173184
+  ],
+  [
+   9577,
+   1708081152
+  ],
+  [
+   9829,
+   1742307328
+  ],
+  [
+   10081,
+   1780891648
+  ],
+  [
+   10333,
+   1878228992
+  ],
+  [
+   10585,
+   1969651712
+  ],
+  [
+   10838,
+   2047213568
+  ],
+  [
+   11089,
+   2048147456
+  ],
+  [
+   11341,
+   2048278528
+  ],
+  [
+   11593,
+   2048294912
+  ],
+  [
+   11846,
+   2051358720
+  ],
+  [
+   12098,
+   2053586944
+  ],
+  [
+   12349,
+   1986805760
+  ],
+  [
+   12601,
+   2007171072
+  ],
+  [
+   12853,
+   2034450432
+  ],
+  [
+   13117,
+   2069315584
+  ],
+  [
+   13361,
+   2069676032
+  ],
+  [
+   13613,
+   2070560768
+  ],
+  [
+   13866,
+   2078359552
+  ],
+  [
+   14116,
+   2081423360
+  ],
+  [
+   14368,
+   2083586048
+  ],
+  [
+   14620,
+   2084929536
+  ],
+  [
+   14872,
+   2085519360
+  ],
+  [
+   15123,
+   2085978112
+  ],
+  [
+   15375,
+   2088419328
+  ],
+  [
+   15628,
+   2089009152
+  ],
+  [
+   15880,
+   2091941888
+  ],
+  [
+   16132,
+   2109079552
+  ],
+  [
+   16384,
+   2109423616
+  ],
+  [
+   16636,
+   2109865984
+  ],
+  [
+   16889,
+   2113339392
+  ],
+  [
+   17141,
+   2117222400
+  ],
+  [
+   17398,
+   2154856448
+  ],
+  [
+   17662,
+   2206040064
+  ],
+  [
+   17894,
+   2206040064
+  ],
+  [
+   18146,
+   2206089216
+  ],
+  [
+   18398,
+   2206089216
+  ],
+  [
+   18650,
+   2206171136
+  ],
+  [
+   18902,
+   2206236672
+  ],
+  [
+   19154,
+   2206318592
+  ],
+  [
+   19405,
+   2206449664
+  ],
+  [
+   19658,
+   2206482432
+  ],
+  [
+   19909,
+   2207252480
+  ],
+  [
+   20161,
+   2207875072
+  ],
+  [
+   20413,
+   2212855808
+  ],
+  [
+   20664,
+   2215428096
+  ],
+  [
+   20916,
+   2215526400
+  ],
+  [
+   21169,
+   2250604544
+  ],
+  [
+   21420,
+   2327429120
+  ],
+  [
+   21672,
+   2099806208
+  ],
+  [
+   21924,
+   2117156864
+  ],
+  [
+   22176,
+   2146582528
+  ],
+  [
+   22427,
+   2166996992
+  ],
+  [
+   22679,
+   2170388480
+  ],
+  [
+   22931,
+   2176647168
+  ],
+  [
+   23183,
+   2181595136
+  ],
+  [
+   23436,
+   2191605760
+  ],
+  [
+   23688,
+   2198405120
+  ],
+  [
+   23938,
+   2203385856
+  ],
+  [
+   24189,
+   2208137216
+  ],
+  [
+   24439,
+   2243166208
+  ],
+  [
+   24691,
+   2319646720
+  ],
+  [
+   24943,
+   2156412928
+  ],
+  [
+   25195,
+   2167701504
+  ],
+  [
+   25447,
+   2186608640
+  ],
+  [
+   25699,
+   2186919936
+  ],
+  [
+   25950,
+   2181398528
+  ],
+  [
+   26204,
+   2181398528
+  ],
+  [
+   26455,
+   2181578752
+  ],
+  [
+   26707,
+   2181644288
+  ],
+  [
+   26957,
+   2191949824
+  ],
+  [
+   27215,
+   2283880448
+  ],
+  [
+   27461,
+   2355429376
+  ],
+  [
+   27714,
+   2306981888
+  ],
+  [
+   27996,
+   2426437632
+  ],
+  [
+   28229,
+   2426437632
+  ],
+  [
+   28470,
+   2386935808
+  ],
+  [
+   28721,
+   2422325248
+  ],
+  [
+   28993,
+   2401779712
+  ],
+  [
+   29236,
+   2403696640
+  ],
+  [
+   29476,
+   2408546304
+  ],
+  [
+   29733,
+   2433089536
+  ],
+  [
+   29981,
+   2406088704
+  ],
+  [
+   30233,
+   2421161984
+  ],
+  [
+   30491,
+   2425454592
+  ],
+  [
+   30747,
+   2425454592
+  ]
+ ],
+ "events": [
+  {
+   "type": "meta",
+   "t": 1793518179565,
+   "typescript": "6.0.3",
+   "node": "v26.8.2",
+   "sample": "/Users/nineofour/Durio-desktop/.scratch/durio-macos-v1/prototypes/37-parse-level-engine/samples/documenso",
+   "configs": [],
+   "inferred": false,
+   "mode": [
+    "cold"
+   ],
+   "pid": 80933
+  },
+  {
+   "type": "projects",
+   "t": 1793518179699,
+   "count": 16,
+   "projects": [
+    {
+     "name": "apps/docs/tsconfig.json",
+     "kind": "configured",
+     "solution": false,
+     "rootFiles": 23,
+     "references": 0,
+     "errors": 0
+    },
+    {
+     "name": "apps/openpage-api/tsconfig.json",
+     "kind": "configured",
+     "solution": false,
+     "rootFiles": 26,
+     "references": 0,
+     "errors": 0
+    },
+    {
+     "name": "apps/remix/tsconfig.json",
+     "kind": "configured",
+     "solution": false,
+     "rootFiles": 576,
+     "references": 0,
+     "errors": 0
+    },
+    {
+     "name": "packages/api/tsconfig.json",
+     "kind": "configured",
+     "solution": false,
+     "rootFiles": 16,
+     "references": 0,
+     "errors": 0
+    },
+    {
+     "name": "packages/app-tests/tsconfig.json",
+     "kind": "configured",
+     "solution": false,
+     "rootFiles": 172,
+     "references": 0,
+     "errors": 0
+    },
+    {
+     "name": "packages/auth/tsconfig.json",
+     "kind": "configured",
+     "solution": false,
+     "rootFiles": 39,
+     "references": 0,
+     "errors": 0
+    },
+    {
+     "name": "packages/ee/tsconfig.json",
+     "kind": "configured",
+     "solution": false,
+     "rootFiles": 60,
+     "references": 0,
+     "errors": 0
+    },
+    {
+     "name": "packages/email/preview/tsconfig.json",
+     "kind": "configured",
+     "solution": false,
+     "rootFiles": 13,
+     "references": 0,
+     "errors": 0
+    },
+    {
+     "name": "packages/email/tsconfig.json",
+     "kind": "configured",
+     "solution": false,
+     "rootFiles": 67,
+     "references": 0,
+     "errors": 0
+    },
+    {
+     "name": "packages/lib/tsconfig.json",
+     "kind": "configured",
+     "solution": false,
+     "rootFiles": 624,
+     "references": 0,
+     "errors": 0
+    },
+    {
+     "name": "packages/prisma/tsconfig.json",
+     "kind": "configured",
+     "solution": false,
+     "rootFiles": 25,
+     "references": 0,
+     "errors": 0
+    },
+    {
+     "name": "packages/signing/tsconfig.json",
+     "kind": "configured",
+     "solution": false,
+     "rootFiles": 6,
+     "references": 0,
+     "errors": 0
+    },
+    {
+     "name": "packages/tailwind-config/tsconfig.json",
+     "kind": "configured",
+     "solution": false,
+     "rootFiles": 1,
+     "references": 0,
+     "errors": 0
+    },
+    {
+     "name": "packages/trpc/tsconfig.json",
+     "kind": "configured",
+     "solution": false,
+     "rootFiles": 464,
+     "references": 0,
+     "errors": 0
+    },
+    {
+     "name": "packages/tsconfig/tsconfig.json",
+     "kind": "configured",
+     "solution": false,
+     "rootFiles": 7,
+     "references": 0,
+     "errors": 0
+    },
+    {
+     "name": "packages/ui/tsconfig.json",
+     "kind": "configured",
+     "solution": false,
+     "rootFiles": 135,
+     "references": 0,
+     "errors": 0
+    }
+   ]
+  },
+  {
+   "type": "phase-start",
+   "t": 1793518179702,
+   "phase": "program",
+   "project": "apps/docs/tsconfig.json"
+  },
+  {
+   "type": "phase-end",
+   "t": 1793518181064,
+   "phase": "program",
+   "ms": 1322.754292,
+   "mem": {
+    "rss": 508674048,
+    "heapUsed": 309637936,
+    "heapTotal": 371359744,
+    "external": 36519941,
+    "maxRSS": 508674048
+   },
+   "project": "apps/docs/tsconfig.json"
+  },
+  {
+   "type": "phase-start",
+   "t": 1793518181064,
+   "phase": "extract",
+   "project": "apps/docs/tsconfig.json"
+  },
+  {
+   "type": "phase-end",
+   "t": 1793518181410,
+   "phase": "extract",
+   "ms": 292.21350000000007,
+   "mem": {
+    "rss": 554221568,
+    "heapUsed": 344793176,
+    "heapTotal": 414629888,
+    "external": 27310166,
+    "maxRSS": 554434560
+   },
+   "project": "apps/docs/tsconfig.json"
+  },
+  {
+   "type": "disposed",
+   "t": 1793518181569,
+   "project": "apps/docs/tsconfig.json",
+   "mem": {
+    "rss": 554106880,
+    "heapUsed": 344423968,
+    "heapTotal": 414105600,
+    "external": 27310166,
+    "maxRSS": 554467328
+   }
+  },
+  {
+   "type": "phase-start",
+   "t": 1793518181569,
+   "phase": "program",
+   "project": "apps/openpage-api/tsconfig.json"
+  },
+  {
+   "type": "phase-end",
+   "t": 1793518182355,
+   "phase": "program",
+   "ms": 577.092333,
+   "mem": {
+    "rss": 716324864,
+    "heapUsed": 508068328,
+    "heapTotal": 569098240,
+    "external": 29790687,
+    "maxRSS": 716374016
+   },
+   "project": "apps/openpage-api/tsconfig.json"
+  },
+  {
+   "type": "phase-start",
+   "t": 1793518182356,
+   "phase": "extract",
+   "project": "apps/openpage-api/tsconfig.json"
+  },
+  {
+   "type": "phase-end",
+   "t": 1793518182871,
+   "phase": "extract",
+   "ms": 480.4087920000002,
+   "mem": {
+    "rss": 807682048,
+    "heapUsed": 238275664,
+    "heapTotal": 425066496,
+    "external": 23042539,
+    "maxRSS": 818053120
+   },
+   "project": "apps/openpage-api/tsconfig.json"
+  },
+  {
+   "type": "disposed",
+   "t": 1793518182999,
+   "project": "apps/openpage-api/tsconfig.json",
+   "mem": {
+    "rss": 808828928,
+    "heapUsed": 237313040,
+    "heapTotal": 309198848,
+    "external": 23042539,
+    "maxRSS": 818053120
+   }
+  },
+  {
+   "type": "phase-start",
+   "t": 1793518182999,
+   "phase": "program",
+   "project": "apps/remix/tsconfig.json"
+  },
+  {
+   "type": "phase-end",
+   "t": 1793518187158,
+   "phase": "program",
+   "ms": 4001.01975,
+   "mem": {
+    "rss": 1462386688,
+    "heapUsed": 1113349488,
+    "heapTotal": 1238073344,
+    "external": 31169311,
+    "maxRSS": 1463828480
+   },
+   "project": "apps/remix/tsconfig.json"
+  },
+  {
+   "type": "phase-start",
+   "t": 1793518187162,
+   "phase": "extract",
+   "project": "apps/remix/tsconfig.json"
+  },
+  {
+   "type": "progress",
+   "t": 1793518191739,
+   "project": "apps/remix/tsconfig.json",
+   "done": 250,
+   "total": 1906,
+   "mem": {
+    "rss": 1987018752,
+    "heapUsed": 1699783600,
+    "heapTotal": 1748189184,
+    "external": 28819988,
+    "maxRSS": 2058141696
+   }
+  },
+  {
+   "type": "progress",
+   "t": 1793518193422,
+   "project": "apps/remix/tsconfig.json",
+   "done": 500,
+   "total": 1906,
+   "mem": {
+    "rss": 2080718848,
+    "heapUsed": 1458852496,
+    "heapTotal": 1854717952,
+    "external": 28819988,
+    "maxRSS": 2096775168
+   }
+  },
+  {
+   "type": "progress",
+   "t": 1793518194453,
+   "project": "apps/remix/tsconfig.json",
+   "done": 750,
+   "total": 1906,
+   "mem": {
+    "rss": 2085978112,
+    "heapUsed": 1572696784,
+    "heapTotal": 1859944448,
+    "external": 28819988,
+    "maxRSS": 2096775168
+   }
+  },
+  {
+   "type": "progress",
+   "t": 1793518195588,
+   "project": "apps/remix/tsconfig.json",
+   "done": 1000,
+   "total": 1906,
+   "mem": {
+    "rss": 2109227008,
+    "heapUsed": 1655262112,
+    "heapTotal": 1868283904,
+    "external": 28819988,
+    "maxRSS": 2109227008
+   }
+  },
+  {
+   "type": "progress",
+   "t": 1793518197684,
+   "project": "apps/remix/tsconfig.json",
+   "done": 1250,
+   "total": 1906,
+   "mem": {
+    "rss": 2206089216,
+    "heapUsed": 1650457608,
+    "heapTotal": 1917435904,
+    "external": 28819988,
+    "maxRSS": 2216198144
+   }
+  },
+  {
+   "type": "progress",
+   "t": 1793518200243,
+   "project": "apps/remix/tsconfig.json",
+   "done": 1500,
+   "total": 1906,
+   "mem": {
+    "rss": 2215510016,
+    "heapUsed": 1845576208,
+    "heapTotal": 1960411136,
+    "external": 28819988,
+    "maxRSS": 2216198144
+   }
+  },
+  {
+   "type": "progress",
+   "t": 1793518203267,
+   "project": "apps/remix/tsconfig.json",
+   "done": 1750,
+   "total": 1906,
+   "mem": {
+    "rss": 2203336704,
+    "heapUsed": 1859489520,
+    "heapTotal": 1944567808,
+    "external": 28817462,
+    "maxRSS": 2331475968
+   }
+  },
+  {
+   "type": "phase-end",
+   "t": 1793518205135,
+   "phase": "extract",
+   "ms": 17529.642833,
+   "mem": {
+    "rss": 2181398528,
+    "heapUsed": 1778071280,
+    "heapTotal": 1911128064,
+    "external": 28817462,
+    "maxRSS": 2331475968
+   },
+   "project": "apps/remix/tsconfig.json"
+  },
+  {
+   "type": "disposed",
+   "t": 1793518205997,
+   "project": "apps/remix/tsconfig.json",
+   "mem": {
+    "rss": 2181578752,
+    "heapUsed": 1776142960,
+    "heapTotal": 1878360064,
+    "external": 28817462,
+    "maxRSS": 2331475968
+   }
+  },
+  {
+   "type": "phase-start",
+   "t": 1793518205998,
+   "phase": "program",
+   "project": "packages/api/tsconfig.json"
+  }
+ ]
+}

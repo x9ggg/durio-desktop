@@ -1,0 +1,14 @@
+{
+  "name": "durio-proto29-isolation-boundary",
+  "private": true,
+  "type": "module",
+  "version": "0.0.0",
+  "description": "PROTOTYPE (throwaway) for ticket 29: native Seatbelt boundary + egress broker + model relay feasibility. Not product code.",
+  "scripts": {
+    "test": "node --test lib/"
+  },
+  "dependencies": {
+    "@earendil-works/pi-coding-agent": "1.4.0",
+    "@openai/codex": "0.166.0"
+  }
+}

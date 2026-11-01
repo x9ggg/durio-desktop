@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>NSDesktopFolderUsageDescription</key>
+  <string>Durio WebView Facts sample reads the Desktop folder to record how macOS reports a denied TCC request.</string>
+  <key>NSDocumentsFolderUsageDescription</key>
+  <string>Durio WebView Facts sample reads the Documents folder to record how macOS reports a denied TCC request.</string>
+  <key>NSDownloadsFolderUsageDescription</key>
+  <string>Durio WebView Facts sample reads the Downloads folder to record how macOS reports a denied TCC request.</string>
+  <key>NSRemovableVolumesUsageDescription</key>
+  <string>Durio WebView Facts sample watches removable volumes to record FSEvents behaviour.</string>
+  <key>NSNetworkVolumesUsageDescription</key>
+  <string>Durio WebView Facts sample watches network volumes to record FSEvents behaviour.</string>
+</dict>
+</plist>

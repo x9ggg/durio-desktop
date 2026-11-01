@@ -1,0 +1,166 @@
+{
+ "meta": {
+  "runId": "tooljet-jsconfig-heap1024-d4968a",
+  "label": "tooljet-jsconfig-heap1024",
+  "date": "2026-11-01T07:29:34.058Z",
+  "script": "engine.mjs",
+  "heapMB": 1024,
+  "machine": {
+   "model": "MacBookPro18,1",
+   "cpu": "Apple M1 Pro",
+   "memGB": 32,
+   "macos": "27.2",
+   "build": "26B123"
+  },
+  "node": "v26.8.2",
+  "sample": {
+   "path": "/Users/nineofour/Durio-desktop/.scratch/durio-macos-v1/prototypes/37-parse-level-engine/samples/tooljet/frontend",
+   "sha": "6bfec3f1fa4d68d583a2ed75f96e796fd6ebbbb5",
+   "commitDate": "2026-10-30T19:19:10+05:30",
+   "remote": "https://github.com/ToolJet/ToolJet"
+  },
+  "command": [
+   "node",
+   "--max-old-space-size=1024",
+   "--expose-gc",
+   "engine.mjs",
+   "--sample",
+   "samples/tooljet/frontend",
+   "--config",
+   "jsconfig.json",
+   "--mode",
+   "cold",
+   "--out",
+   "/Users/nineofour/Durio-desktop/.scratch/durio-macos-v1/prototypes/37-parse-level-engine/experiments/runs/tooljet-jsconfig-heap1024-d4968a"
+  ]
+ },
+ "exit": {
+  "code": null,
+  "signal": "SIGABRT"
+ },
+ "wallMs": 5128,
+ "peakRss": {
+  "sampled": 1241923584,
+  "maxRSS": 0
+ },
+ "rssTimeline": [
+  [
+   257,
+   128663552
+  ],
+  [
+   509,
+   239222784
+  ],
+  [
+   760,
+   326057984
+  ],
+  [
+   1012,
+   437305344
+  ],
+  [
+   1264,
+   506806272
+  ],
+  [
+   1516,
+   604291072
+  ],
+  [
+   1768,
+   675479552
+  ],
+  [
+   2021,
+   750649344
+  ],
+  [
+   2273,
+   847249408
+  ],
+  [
+   2524,
+   949927936
+  ],
+  [
+   2776,
+   1034600448
+  ],
+  [
+   3029,
+   1106132992
+  ],
+  [
+   3281,
+   1162788864
+  ],
+  [
+   3533,
+   1155366912
+  ],
+  [
+   3785,
+   1225949184
+  ],
+  [
+   4037,
+   1202143232
+  ],
+  [
+   4289,
+   1216086016
+  ],
+  [
+   4540,
+   1240317952
+  ],
+  [
+   4793,
+   1240285184
+  ],
+  [
+   5045,
+   1241923584
+  ]
+ ],
+ "events": [
+  {
+   "type": "meta",
+   "t": 1793518174312,
+   "typescript": "6.0.3",
+   "node": "v26.8.2",
+   "sample": "/Users/nineofour/Durio-desktop/.scratch/durio-macos-v1/prototypes/37-parse-level-engine/samples/tooljet/frontend",
+   "configs": [
+    "jsconfig.json"
+   ],
+   "inferred": false,
+   "mode": [
+    "cold"
+   ],
+   "pid": 80520
+  },
+  {
+   "type": "projects",
+   "t": 1793518174393,
+   "count": 1,
+   "projects": [
+    {
+     "name": "jsconfig.json",
+     "kind": "configured",
+     "solution": false,
+     "rootFiles": 2803,
+     "references": 0,
+     "errors": 0
+    }
+   ]
+  },
+  {
+   "type": "phase-start",
+   "t": 1793518174396,
+   "phase": "program",
+   "project": "jsconfig.json"
+  }
+ ]
+}

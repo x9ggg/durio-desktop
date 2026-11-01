@@ -1,0 +1,6 @@
+{
+  "run": "r6-data-classic",
+  "monaco": {
+    "strategy": "data-classic"
+  }
+}

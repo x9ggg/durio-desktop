@@ -1,0 +1,8 @@
+(version 1)
+(deny default)
+(allow process-exec process-fork)
+(allow file-read-metadata)
+(allow file-read-data (subpath "/System") (subpath "/usr") (subpath "/bin"))
+(allow file-read* file-write* (subpath "/Users/nineofour/Durio-desktop/.scratch/durio-macos-v1/prototypes/29-isolation-boundary/experiments/runs/file-gate-YbFxPs/workspace"))
+(allow file-read* file-write* (literal "/dev/null") (literal "/dev/fd") (regex #"^/dev/fd/[0-9]+$"))
+(deny file-read* file-write* (subpath "/Users/nineofour/Durio-desktop/.scratch/durio-macos-v1/prototypes/29-isolation-boundary/experiments/runs/file-gate-YbFxPs/denied"))

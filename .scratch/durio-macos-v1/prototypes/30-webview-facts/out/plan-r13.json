@@ -1,0 +1,6 @@
+{
+  "run": "r13-csp-strict-module",
+  "monaco": {
+    "strategy": "module"
+  }
+}

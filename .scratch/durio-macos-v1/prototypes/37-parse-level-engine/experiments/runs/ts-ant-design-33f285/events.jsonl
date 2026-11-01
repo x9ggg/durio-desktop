@@ -1,0 +1,14 @@
+{"type":"meta","t":1793518118868,"engine":"web-tree-sitter","sample":"/Users/nineofour/Durio-desktop/.scratch/durio-macos-v1/prototypes/37-parse-level-engine/samples/ant-design","node":"v26.8.2","pid":76947}
+{"type":"phase-start","t":1793518118868,"phase":"ts-init"}
+{"type":"phase-end","t":1793518118890,"phase":"ts-init","ms":16.910875000000004,"mem":{"rss":133005312,"heapUsed":13148440,"heapTotal":18677760,"external":23978509,"maxRSS":133005312}}
+{"type":"queries","t":1793518118991,"failed":{"typescript":[],"tsx":[],"javascript":[]}}
+{"type":"phase-start","t":1793518119027,"phase":"ts-parse"}
+{"type":"progress","t":1793518119315,"done":500,"total":3102,"mem":{"rss":159137792,"heapUsed":19940168,"heapTotal":29163520,"external":20707213,"maxRSS":159137792}}
+{"type":"progress","t":1793518119542,"done":1000,"total":3102,"mem":{"rss":164151296,"heapUsed":20325800,"heapTotal":34930688,"external":20707213,"maxRSS":164151296}}
+{"type":"progress","t":1793518119783,"done":1500,"total":3102,"mem":{"rss":166690816,"heapUsed":21259056,"heapTotal":36962304,"external":20707213,"maxRSS":166690816}}
+{"type":"progress","t":1793518120036,"done":2000,"total":3102,"mem":{"rss":168230912,"heapUsed":26583120,"heapTotal":36962304,"external":20707213,"maxRSS":168230912}}
+{"type":"progress","t":1793518120311,"done":2500,"total":3102,"mem":{"rss":173228032,"heapUsed":32012416,"heapTotal":41795584,"external":20707213,"maxRSS":173228032}}
+{"type":"progress","t":1793518120560,"done":3000,"total":3102,"mem":{"rss":179650560,"heapUsed":28923776,"heapTotal":47824896,"external":20707213,"maxRSS":179650560}}
+{"type":"phase-end","t":1793518120622,"phase":"ts-parse","ms":1589.5016249999999,"mem":{"rss":179208192,"heapUsed":14109872,"heapTotal":45416448,"external":20707213,"maxRSS":180011008}}
+{"type":"treesitter-result","t":1793518120622,"initMs":16.910875000000004,"parseMs":1589.5016249999999,"totals":{"files":3102,"bytes":8617070,"defs":19729,"imports":13149,"errorFiles":4,"noTree":0,"byLang":{"javascript":{"files":16,"bytes":29079,"defs":94,"imports":24,"errorFiles":0},"typescript":{"files":1068,"bytes":2342383,"defs":4230,"imports":3321,"errorFiles":0},"tsx":{"files":2018,"bytes":6245608,"defs":15405,"imports":9804,"errorFiles":4}},"errorFileList":[{"file":".dumi/pages/index/components/PreviewPane/Components.tsx","firstError":{"line":587,"text":"& mobile."}},{"file":"components/masonry/demo/basic.tsx","firstError":{"line":21,"text":"&auto=format"}},{"file":"components/slider/demo/mark.tsx","firstError":{"line":32,"text":"& step"}},{"file":"components/splitter/demo/debug.tsx","firstError":{"line":38,"text":"& max"}}]},"mem":{"rss":179208192,"heapUsed":14145992,"heapTotal":45416448,"external":20707213,"maxRSS":180011008}}
+{"type":"done","t":1793518120622,"totalMs":1606.4125,"mem":{"rss":179208192,"heapUsed":14152568,"heapTotal":45416448,"external":20707213,"maxRSS":180011008}}

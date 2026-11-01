@@ -1,0 +1,6 @@
+{
+  "run": "r2-classic",
+  "monaco": {
+    "strategy": "classic"
+  }
+}

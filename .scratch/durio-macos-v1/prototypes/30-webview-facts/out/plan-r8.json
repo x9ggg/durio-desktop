@@ -1,0 +1,13 @@
+{
+  "run": "r8-scope-allow",
+  "scopeProbe": [
+    "/Users/nineofour/durio-scope-test-30"
+  ],
+  "allowDirs": [
+    {
+      "path": "/Users/nineofour/durio-scope-test-30",
+      "recursive": true
+    }
+  ],
+  "persistedScope": true
+}

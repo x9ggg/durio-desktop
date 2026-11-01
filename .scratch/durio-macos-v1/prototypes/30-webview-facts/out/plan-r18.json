@@ -1,0 +1,6 @@
+{
+  "run": "r18-hitl-restart",
+  "scopeProbe": [
+    "/Users/nineofour/durio-scope-dialog-30"
+  ]
+}

@@ -1,0 +1,314 @@
+{
+ "meta": {
+  "runId": "ant-design-heap1536-747914",
+  "label": "ant-design-heap1536",
+  "date": "2026-11-01T07:29:58.327Z",
+  "script": "engine.mjs",
+  "heapMB": 1536,
+  "machine": {
+   "model": "MacBookPro18,1",
+   "cpu": "Apple M1 Pro",
+   "memGB": 32,
+   "macos": "27.2",
+   "build": "26B123"
+  },
+  "node": "v26.8.2",
+  "sample": {
+   "path": "/Users/nineofour/Durio-desktop/.scratch/durio-macos-v1/prototypes/37-parse-level-engine/samples/ant-design",
+   "sha": "0d9dc4690e4ace97d9402fca684d40eb98357e68",
+   "commitDate": "2026-11-01T09:34:54+08:00",
+   "remote": "https://github.com/ant-design/ant-design"
+  },
+  "command": [
+   "node",
+   "--max-old-space-size=1536",
+   "--expose-gc",
+   "engine.mjs",
+   "--sample",
+   "samples/ant-design",
+   "--mode",
+   "cold",
+   "--out",
+   "/Users/nineofour/Durio-desktop/.scratch/durio-macos-v1/prototypes/37-parse-level-engine/experiments/runs/ant-design-heap1536-747914"
+  ]
+ },
+ "exit": {
+  "code": null,
+  "signal": "SIGABRT"
+ },
+ "wallMs": 11772,
+ "peakRss": {
+  "sampled": 1830076416,
+  "maxRSS": 1830109184
+ },
+ "rssTimeline": [
+  [
+   255,
+   132333568
+  ],
+  [
+   506,
+   256262144
+  ],
+  [
+   760,
+   344948736
+  ],
+  [
+   1010,
+   430030848
+  ],
+  [
+   1262,
+   491438080
+  ],
+  [
+   1514,
+   562003968
+  ],
+  [
+   1766,
+   631341056
+  ],
+  [
+   2018,
+   717193216
+  ],
+  [
+   2268,
+   822362112
+  ],
+  [
+   2521,
+   958889984
+  ],
+  [
+   2772,
+   1041760256
+  ],
+  [
+   3024,
+   1096663040
+  ],
+  [
+   3276,
+   1172045824
+  ],
+  [
+   3528,
+   1259700224
+  ],
+  [
+   3780,
+   1266548736
+  ],
+  [
+   4030,
+   1303003136
+  ],
+  [
+   4283,
+   1337229312
+  ],
+  [
+   4534,
+   1472692224
+  ],
+  [
+   4788,
+   1659076608
+  ],
+  [
+   5038,
+   1725513728
+  ],
+  [
+   5291,
+   1782939648
+  ],
+  [
+   5542,
+   1723711488
+  ],
+  [
+   5795,
+   1781022720
+  ],
+  [
+   6047,
+   1818476544
+  ],
+  [
+   6298,
+   1761509376
+  ],
+  [
+   6555,
+   1798848512
+  ],
+  [
+   6802,
+   1761443840
+  ],
+  [
+   7054,
+   1789476864
+  ],
+  [
+   7306,
+   1830076416
+  ],
+  [
+   7559,
+   1794654208
+  ],
+  [
+   7811,
+   1824931840
+  ],
+  [
+   8062,
+   1802158080
+  ],
+  [
+   8317,
+   1794523136
+  ],
+  [
+   8567,
+   1820573696
+  ],
+  [
+   8819,
+   1802305536
+  ],
+  [
+   9084,
+   1822081024
+  ],
+  [
+   9323,
+   1811546112
+  ],
+  [
+   9622,
+   1804664832
+  ],
+  [
+   9826,
+   1818427392
+  ],
+  [
+   10089,
+   1819983872
+  ],
+  [
+   10330,
+   1815527424
+  ],
+  [
+   10585,
+   1814233088
+  ],
+  [
+   10846,
+   1819475968
+  ],
+  [
+   11092,
+   1817968640
+  ],
+  [
+   11359,
+   1819934720
+  ],
+  [
+   11627,
+   1823178752
+  ]
+ ],
+ "events": [
+  {
+   "type": "meta",
+   "t": 1793518198596,
+   "typescript": "6.0.3",
+   "node": "v26.8.2",
+   "sample": "/Users/nineofour/Durio-desktop/.scratch/durio-macos-v1/prototypes/37-parse-level-engine/samples/ant-design",
+   "configs": [],
+   "inferred": false,
+   "mode": [
+    "cold"
+   ],
+   "pid": 83261
+  },
+  {
+   "type": "projects",
+   "t": 1793518198647,
+   "count": 1,
+   "projects": [
+    {
+     "name": "tsconfig.json",
+     "kind": "configured",
+     "solution": false,
+     "rootFiles": 2863,
+     "references": 0,
+     "errors": 0
+    }
+   ]
+  },
+  {
+   "type": "phase-start",
+   "t": 1793518198650,
+   "phase": "program",
+   "project": "tsconfig.json"
+  },
+  {
+   "type": "phase-end",
+   "t": 1793518202018,
+   "phase": "program",
+   "ms": 3246.2054580000004,
+   "mem": {
+    "rss": 1260683264,
+    "heapUsed": 1015666872,
+    "heapTotal": 1086521344,
+    "external": 42277854,
+    "maxRSS": 1260683264
+   },
+   "project": "tsconfig.json"
+  },
+  {
+   "type": "phase-start",
+   "t": 1793518202021,
+   "phase": "extract",
+   "project": "tsconfig.json"
+  },
+  {
+   "type": "progress",
+   "t": 1793518204733,
+   "project": "tsconfig.json",
+   "done": 250,
+   "total": 2880,
+   "mem": {
+    "rss": 1771864064,
+    "heapUsed": 1532994776,
+    "heapTotal": 1570996224,
+    "external": 33133678,
+    "maxRSS": 1828175872
+   }
+  },
+  {
+   "type": "progress",
+   "t": 1793518206942,
+   "project": "tsconfig.json",
+   "done": 500,
+   "total": 2880,
+   "mem": {
+    "rss": 1817853952,
+    "heapUsed": 1596271560,
+    "heapTotal": 1615757312,
+    "external": 33133678,
+    "maxRSS": 1830109184
+   }
+  }
+ ]
+}

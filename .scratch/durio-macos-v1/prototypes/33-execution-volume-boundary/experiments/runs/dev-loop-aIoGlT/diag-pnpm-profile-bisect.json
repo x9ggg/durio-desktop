@@ -1,0 +1,72 @@
+[
+  {
+    "name": "allow-default",
+    "verdict": "OTHER_FAIL",
+    "status": 1,
+    "tail": "ur/Durio-desktop/.scratch/durio-macos-v1/prototypes/33-execution- volume-boundary/experiments/mnt/v2/runs/dev-loop-aIoGlT/exec/cache- bisect/pnpm/v12/metadata/https%3A+registry.npmjs.org/@types/react.jsonl\" ",
+    "denials": ""
+  },
+  {
+    "name": "base",
+    "verdict": "LOCK_EPERM",
+    "status": 1,
+    "tail": "Error: ERR_PNPM_STORE_DIR_OPEN_OPERATION_LOCK × installing dependencies ╰─▶ Failed to open the store operation lock at \"pnpm-store-operation-locks\": Operation not permitted (os error 1) ",
+    "denials": ""
+  },
+  {
+    "name": "base+debug-deny",
+    "verdict": "LOCK_EPERM",
+    "status": 1,
+    "tail": "Error: ERR_PNPM_STORE_DIR_OPEN_OPERATION_LOCK × installing dependencies ╰─▶ Failed to open the store operation lock at \"pnpm-store-operation-locks\": Operation not permitted (os error 1) ",
+    "denials": "2026-10-31 22:56:29.941 E  kernel[0:1c38b7] (Sandbox) 1 duplicate report for System Policy: UserEventAgent(617) deny(1) file-read-data /Users/nineofour/Library/Safari\n2026-10-31 22:56:29.941 E  kernel[0:1c38b7] (Sandbox) System Policy: UserEventAgent(617) deny(1) file-read-data /Users/nineofour/Library/HomeKit\n2026-10-31 22:56:29.942 E  kernel[0:1c38b7] (Sandbox) System Policy: UserEventAgent(617) deny(1) file-read-data /Users/nineofour/Library/HomeKit/homeeventsd\n2026-10-31 22:56:29.942 E  kernel[0:1c38b7] (Sandbox) System Policy: UserEventAgent(617) deny(1) file-read-data /Users/nineofour/Library/HomeKit\n2026-10-31 22:56:29.944 E  kernel[0:1c3a4b] (Sandbox) System Policy: UserEventAgent(617) deny(1) file-read-data /Users/nineofour/Library/HomeKit/homeeventsd\n2026-10-31 22:56:29.944 E  kernel[0:1c3a4b] (Sandbox) System Policy: UserEventAgent(617) deny(1) file-read-data /Users/nineofour/Library/HomeKit\n2026-10-31 22:56:29.947 E  kernel[0:1c3a4b] (Sandbox) 1 duplicate report for System Policy: UserEventAgent(617) deny(1) file-read-data /Users/nineofour/Library/HomeKit\n2026-10-31 22:56:29.947 E  kernel[0:1c3a4b] (Sandbox) System Policy: UserEventAgent(617) deny(1) file-read-data /Users/nineofour/Library/Safari\n2026-10-31 22:56:30.963 E  kernel[0:1c3a4b] (Sandbox) 1 duplicate report for System Policy: UserEventAgent(617) deny(1) file-read-data /Users/nineofour/Library/Safari\n2026-10-31 22:56:30.963 E  kernel[0:1c3a4b] (Sandbox) System Policy: UserEventAgent(617) deny(1) file-read-data /Users/nineofour/Library/HomeKit\n2026-10-31 22:56:30.964 E  kernel[0:1c3a4b] (Sandbox) System Policy: UserEventAgent(617) deny(1) file-read-data /Users/nineofour/Library/HomeKit/homeeventsd\n2026-10-31 22:56:30.964 E  kernel[0:1c3a4b] (Sandbox) System Policy: UserEventAgent(617) deny(1) file-read-data /Users/nineofour/Library/HomeKit"
+  },
+  {
+    "name": "base+write-tmp",
+    "verdict": "LOCK_EPERM",
+    "status": 1,
+    "tail": "r: ERR_PNPM_STORE_DIR_OPEN_OPERATION_LOCK × installing dependencies ╰─▶ Failed to open the store operation lock at \"/tmp/pnpm-store-operation- locks-501/all-stores.lock\": Operation not permitted (os error 1) ",
+    "denials": ""
+  },
+  {
+    "name": "base+read-all",
+    "verdict": "LOCK_EPERM",
+    "status": 1,
+    "tail": "Error: ERR_PNPM_STORE_DIR_OPEN_OPERATION_LOCK × installing dependencies ╰─▶ Failed to open the store operation lock at \"pnpm-store-operation-locks\": Operation not permitted (os error 1) ",
+    "denials": ""
+  },
+  {
+    "name": "base+write-all",
+    "verdict": "LOCK_EPERM",
+    "status": 1,
+    "tail": "r: ERR_PNPM_STORE_DIR_OPEN_OPERATION_LOCK × installing dependencies ╰─▶ Failed to open the store operation lock at \"/tmp/pnpm-store-operation- locks-501/all-stores.lock\": Operation not permitted (os error 1) ",
+    "denials": ""
+  },
+  {
+    "name": "base+sysctl-mach",
+    "verdict": "LOCK_EPERM",
+    "status": 1,
+    "tail": "Error: ERR_PNPM_STORE_DIR_OPEN_OPERATION_LOCK × installing dependencies ╰─▶ Failed to open the store operation lock at \"pnpm-store-operation-locks\": Operation not permitted (os error 1) ",
+    "denials": ""
+  },
+  {
+    "name": "base+process-info",
+    "verdict": "LOCK_EPERM",
+    "status": 1,
+    "tail": "Error: ERR_PNPM_STORE_DIR_OPEN_OPERATION_LOCK × installing dependencies ╰─▶ Failed to open the store operation lock at \"pnpm-store-operation-locks\": Operation not permitted (os error 1) ",
+    "denials": ""
+  },
+  {
+    "name": "base+file-link-clone",
+    "verdict": "LOCK_EPERM",
+    "status": 1,
+    "tail": "Error: ERR_PNPM_STORE_DIR_OPEN_OPERATION_LOCK × installing dependencies ╰─▶ Failed to open the store operation lock at \"pnpm-store-operation-locks\": Operation not permitted (os error 1) ",
+    "denials": ""
+  },
+  {
+    "name": "base+network-all",
+    "verdict": "LOCK_EPERM",
+    "status": 1,
+    "tail": "Error: ERR_PNPM_STORE_DIR_OPEN_OPERATION_LOCK × installing dependencies ╰─▶ Failed to open the store operation lock at \"pnpm-store-operation-locks\": Operation not permitted (os error 1) ",
+    "denials": ""
+  }
+]
