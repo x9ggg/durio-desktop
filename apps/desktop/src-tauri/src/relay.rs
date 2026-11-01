@@ -3,11 +3,13 @@
 //! 每个 Run 一个本机端点 `http://127.0.0.1:<port>/runs/<run-id>/v1` 与一次性 token。中继校验 token 后：
 //! 1. 把 Provider 发来的请求（脱敏后）先存入 Blob 库，再在核心库登记 ModelRequest／Attempt；
 //! 2. 以宿主持有的上游凭证替换认证头，把原始请求转发给上游；
-//! 3. 把上游响应原样流给 Provider，同时按收到顺序与时间记录 SSE 事件；
+//! 3. 把上游响应流给 Provider：响应头与正文里的上游凭证在进入 Gateway 前替换（跨传输块也覆盖），
+//!    其余字节不变；同时按收到顺序与时间记录 SSE 事件；
 //! 4. 响应结束后先存响应记录 Blob，再写 Attempt 的结束事实与 usage。
 //!
 //! 任何一步记录失败：该 Run 的端点立即关闭（之后的请求不再发往上游），并发出 [`RelayEvent::TraceGap`]。
-//! 上游凭证只在这里使用，不交给 UI 或 Gateway。
+//! 上游凭证只在这里使用，不交给 UI 或 Gateway。记录（路径与查询串、头、事件名与数据、正文）另按
+//! 上游凭证与本 Run token 脱敏。
 
 use std::collections::HashMap;
 use std::convert::Infallible;
@@ -21,7 +23,7 @@ use futures_util::StreamExt;
 use http_body_util::combinators::BoxBody;
 use http_body_util::{BodyExt, Full, Limited, StreamBody};
 use hyper::body::{Frame, Incoming};
-use hyper::header::{AUTHORIZATION, CONTENT_TYPE, HeaderMap};
+use hyper::header::{AUTHORIZATION, CONTENT_TYPE, HeaderMap, HeaderValue};
 use hyper::{Request, Response, StatusCode};
 use hyper_util::rt::TokioIo;
 use tokio::net::TcpListener;
@@ -91,6 +93,7 @@ struct Shared {
     /// 仍开放的 Run 与其 token。
     grants: Mutex<HashMap<String, String>>,
     client: reqwest::Client,
+    /// 只含上游凭证：用于流向 Gateway 的响应（Gateway 本就持有本 Run token）。
     redactor: Redactor,
 }
 
@@ -167,6 +170,7 @@ impl Shared {
         let token = match self.authorize(&run_id, req.headers()) {
             Ok(token) => token,
             Err(reason) => {
+                let run_id = self.redactor.redact(&run_id);
                 eprintln!("[durio] relay 拒绝 Run {run_id} 的请求：{reason}");
                 return error_response(StatusCode::UNAUTHORIZED, "durio relay: Run token 无效");
             }
@@ -184,7 +188,7 @@ impl Shared {
         let redactor = self.redactor.with(&token);
         let record = RequestRecord {
             method: parts.method.to_string(),
-            path: path.clone(),
+            path: redactor.redact(&path),
             headers: recorded_headers(&parts.headers, &redactor),
             body: redactor.redact(&String::from_utf8_lossy(&body)),
         };
@@ -289,6 +293,8 @@ impl Shared {
         let mut builder = Response::builder().status(status.as_u16());
         for (name, value) in upstream.headers() {
             if !HOP_HEADERS.contains(&name.as_str()) {
+                let value = HeaderValue::from_bytes(&self.redactor.redact_bytes(value.as_bytes()))
+                    .expect("替换标记是可见 ASCII，头值仍合法");
                 builder = builder.header(name, value);
             }
         }
@@ -316,22 +322,28 @@ impl Shared {
             .and_then(|v| v.to_str().ok())
             .is_some_and(|v| v.starts_with("text/event-stream"));
         let mut recorder = Recorder::new(sse, attempt.redactor.clone());
+        let mut outgoing = self.redactor.stream();
+        // Provider 收到的字节＝记录收到的字节：上游凭证已替换。Provider 已断开时继续读完上游，记录不因此缺失。
+        let relay = async |bytes: Vec<u8>, recorder: &mut Recorder| {
+            if !bytes.is_empty() {
+                recorder.push(&bytes, now_millis());
+                let _ = tx.send(Ok(Frame::data(Bytes::from(bytes)))).await;
+            }
+        };
         let mut chunks = upstream.bytes_stream();
         let mut transport_error = None;
         while let Some(chunk) = chunks.next().await {
             match chunk {
-                Ok(bytes) => {
-                    recorder.push(&bytes, now_millis());
-                    // Provider 已断开时继续读完上游，记录不因此缺失。
-                    let _ = tx.send(Ok(Frame::data(bytes))).await;
-                }
+                Ok(bytes) => relay(outgoing.push(&bytes), &mut recorder).await,
                 Err(e) => {
-                    let detail = attempt.redactor.redact(&e.to_string());
-                    let _ = tx.send(Err(std::io::Error::other(detail.clone()))).await;
-                    transport_error = Some(detail);
+                    transport_error = Some(attempt.redactor.redact(&e.to_string()));
                     break;
                 }
             }
+        }
+        relay(outgoing.finish(), &mut recorder).await;
+        if let Some(detail) = &transport_error {
+            let _ = tx.send(Err(std::io::Error::other(detail.clone()))).await;
         }
         drop(tx);
         let record = recorder.finish(status, headers, transport_error);
@@ -474,12 +486,14 @@ impl Recorder {
         self.pending.extend(bytes.iter().filter(|&&b| b != b'\r'));
         while let Some(end) = self.pending.windows(2).position(|w| w == b"\n\n") {
             let block: Vec<u8> = self.pending.drain(..end + 2).collect();
-            if let Some((event, data)) = parse_sse_block(&String::from_utf8_lossy(&block)) {
+            // 整块脱敏：事件名、数据及其他字段一并覆盖。
+            let block = self.redactor.redact(&String::from_utf8_lossy(&block));
+            if let Some((event, data)) = parse_sse_block(&block) {
                 self.events.push(StreamEvent {
                     seq: self.events.len() as u64 + 1,
                     received_at,
                     event,
-                    data: self.redactor.redact(&data),
+                    data,
                 });
             }
         }

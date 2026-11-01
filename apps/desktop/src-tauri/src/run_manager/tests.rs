@@ -22,11 +22,15 @@ struct Fx {
     store: Arc<Mutex<CoreStore>>,
     workspace_id: String,
     events: Arc<Mutex<Vec<UiEvent>>>,
+    /// Gateway 发来的原始帧（宿主脱敏之前），即 Gateway 实际持有的内容。
+    frames: Arc<Mutex<Vec<String>>>,
 }
 
 #[derive(Clone, Copy)]
 enum Model {
     Fake,
+    /// 服务名称与上游地址里都含有凭证值。
+    CredentialInMetadata,
     Unconfigured,
 }
 
@@ -45,21 +49,45 @@ async fn fx_with(model: Model, launch: impl FnOnce(Arc<AppDataArea>) -> GatewayL
     let events = Arc::new(Mutex::new(Vec::new()));
     let sink = events.clone();
     let model = match model {
-        Model::Fake => Ok(Some(ModelService::new(
+        Model::Fake => ModelService::new(
             "fake-upstream (test)",
             &upstream.base_url(),
             "fake-model",
             "DURIO_FAKE_UPSTREAM_KEY",
             SYNTHETIC_UPSTREAM_KEY.into(),
-        ))),
+        )
+        .map(Some),
+        Model::CredentialInMetadata => ModelService::new(
+            &format!("fake {SYNTHETIC_UPSTREAM_KEY}"),
+            &format!(
+                "http://127.0.0.1:{}/k/{SYNTHETIC_UPSTREAM_KEY}/v1",
+                upstream.port
+            ),
+            "fake-model",
+            "DURIO_FAKE_UPSTREAM_KEY",
+            SYNTHETIC_UPSTREAM_KEY.into(),
+        )
+        .map(Some),
         Model::Unconfigured => Ok(None),
     };
+    let frames = Arc::new(Mutex::new(Vec::new()));
+    let (frames_tx, frames_rx) = mpsc::unbounded_channel();
+    let mut from_gateway = gateway.take_frames().unwrap();
+    let tap = frames.clone();
+    tokio::spawn(async move {
+        while let Some(frame) = from_gateway.recv().await {
+            tap.lock().unwrap().push(format!("{frame:?}"));
+            if frames_tx.send(frame).is_err() {
+                return;
+            }
+        }
+    });
     let manager = RunManager::start(RunDeps {
         store: store.clone(),
         blobs: Arc::new(BlobStore::new(area)),
         model,
         gateway: gateway.link(),
-        frames: gateway.take_frames().unwrap(),
+        frames: frames_rx,
         notify: Box::new(move |event| sink.lock().unwrap().push(event)),
     })
     .await
@@ -82,6 +110,7 @@ async fn fx_with(model: Model, launch: impl FnOnce(Arc<AppDataArea>) -> GatewayL
         store,
         workspace_id,
         events,
+        frames,
     }
 }
 
@@ -223,6 +252,62 @@ async fn an_input_runs_real_pi_through_the_relay_and_its_trace_reads_back_from_t
     let files = all_file_bytes(&fx.data);
     assert!(files.iter().any(|(p, _)| p.ends_with("gateway.log")));
     for (path, bytes) in files {
+        assert!(
+            !contains(&bytes, SYNTHETIC_UPSTREAM_KEY),
+            "key leaked into {}",
+            path.display()
+        );
+    }
+}
+
+#[tokio::test]
+async fn the_gateway_never_receives_the_upstream_credential_and_shown_metadata_is_redacted() {
+    let mut fx = fx_with(Model::CredentialInMetadata, GatewayLaunch::development).await;
+    let shown = fx.manager.readiness().model_service.unwrap();
+    assert!(
+        !format!("{shown:?}").contains(SYNTHETIC_UPSTREAM_KEY),
+        "{shown:?}"
+    );
+    assert_eq!(shown.label, format!("fake {REDACTED}"));
+    assert!(shown.base_url.ends_with(&format!("/k/{REDACTED}/v1")));
+
+    let echoed = fx.start("durio-fake:echo-key-stream");
+    let refused = fx.start("durio-fake:echo-key");
+    let echoed = fx.finished(&echoed.id).await;
+    let refused = fx.finished(&refused.id).await;
+
+    assert_eq!(echoed.run.status, RunStatus::Completed);
+    assert_eq!(
+        echoed.run.output.as_deref(),
+        Some(&*format!("echo Bearer {REDACTED}"))
+    );
+    assert!(matches!(refused.run.status, RunStatus::Failed { .. }));
+    let captured = fx.upstream.captured().await;
+    assert_eq!(captured.len(), 2);
+    for request in &captured {
+        assert_eq!(request["authOk"], true, "the host credential is injected");
+        assert_eq!(
+            request["url"],
+            format!("/k/{SYNTHETIC_UPSTREAM_KEY}/v1/responses"),
+            "sent to the configured address, not the redacted one"
+        );
+    }
+    let frames = fx.frames.lock().unwrap().join("\n");
+    assert!(frames.contains("RunFinished"), "{frames}");
+    assert!(
+        !frames.contains(SYNTHETIC_UPSTREAM_KEY),
+        "the Gateway received the credential: {frames}"
+    );
+    assert!(
+        frames.contains(&format!("echo Bearer {REDACTED}")),
+        "Pi got the redacted reply from the relay: {frames}"
+    );
+    let ui = serde_json::to_string(&(fx.manager.runs().unwrap(), &echoed, &refused)).unwrap();
+    assert!(!ui.contains(SYNTHETIC_UPSTREAM_KEY), "{ui}");
+    assert!(echoed.binding.upstream_base_url.contains(REDACTED));
+
+    fx.stop_gateway().await;
+    for (path, bytes) in all_file_bytes(&fx.data) {
         assert!(
             !contains(&bytes, SYNTHETIC_UPSTREAM_KEY),
             "key leaked into {}",

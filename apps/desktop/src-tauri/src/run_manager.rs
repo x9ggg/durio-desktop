@@ -103,7 +103,7 @@ impl RunManager {
                 let relay = Relay::start(RelayDeps {
                     store: deps.store.clone(),
                     blobs: deps.blobs.clone(),
-                    upstream_base_url: service.view.base_url.clone(),
+                    upstream_base_url: service.base_url().to_owned(),
                     upstream_credential: service.credential().to_owned(),
                     events: relay_tx,
                 })
@@ -194,7 +194,7 @@ impl RunManager {
             workspace_root: accepted.workspace_root.clone(),
             input: input.to_owned(),
             model: RunModel {
-                id: model.view.model_id.clone(),
+                id: model.model_id().to_owned(),
                 api: model.view.protocol.clone(),
                 base_url: endpoint,
                 relay_token: self.token_for_gateway(token),

@@ -24,33 +24,81 @@ impl Redactor {
     }
 
     pub fn redact(&self, text: &str) -> String {
-        self.secrets
-            .iter()
-            .fold(text.to_owned(), |acc, secret| acc.replace(secret, REDACTED))
+        // 按字节替换 UTF-8 秘密不会切断字符（UTF-8 自同步），结果仍是合法 UTF-8。
+        String::from_utf8(self.redact_bytes(text.as_bytes())).expect("替换不切断 UTF-8 字符")
+    }
+
+    pub fn redact_bytes(&self, bytes: &[u8]) -> Vec<u8> {
+        self.secrets.iter().fold(bytes.to_vec(), |acc, secret| {
+            replace(&acc, secret.as_bytes())
+        })
     }
 
     /// 正在增长的文本（如流式输出）可安全展示的部分：脱敏后保留末尾可能是某个秘密前缀的字符，
     /// 等后续内容到达再展示。`finished` 时全部展示。
     pub fn redact_streaming(&self, text: &str, finished: bool) -> String {
-        let redacted = self.redact(text);
-        if finished {
-            return redacted;
+        let mut redacted = self.redact(text);
+        if !finished {
+            // 暂扣的部分以秘密开头的字节开始，落在字符边界上。
+            redacted.truncate(redacted.len() - self.holdback(redacted.as_bytes()));
         }
-        let holdback = self
-            .secrets
+        redacted
+    }
+
+    /// 分块到达的字节流的脱敏器：跨块的秘密也会被替换。
+    pub fn stream(&self) -> StreamRedactor {
+        StreamRedactor {
+            redactor: self.clone(),
+            pending: Vec::new(),
+        }
+    }
+
+    /// `bytes` 末尾与某个秘密开头重合的最长长度（不含完整秘密：完整的已被替换）。
+    fn holdback(&self, bytes: &[u8]) -> usize {
+        self.secrets
             .iter()
-            .filter_map(|secret| longest_suffix_prefix(&redacted, secret))
+            .filter_map(|secret| {
+                let secret = secret.as_bytes();
+                (1..secret.len().min(bytes.len() + 1))
+                    .rev()
+                    .find(|&n| bytes.ends_with(&secret[..n]))
+            })
             .max()
-            .unwrap_or(0);
-        redacted[..redacted.len() - holdback].to_owned()
+            .unwrap_or(0)
     }
 }
 
-/// `text` 末尾与 `secret` 开头重合的最长长度（字节，落在字符边界上）。
-fn longest_suffix_prefix(text: &str, secret: &str) -> Option<usize> {
-    (1..secret.len().min(text.len() + 1))
-        .rev()
-        .find(|&n| secret.is_char_boundary(n) && text.ends_with(&secret[..n]))
+/// 逐块脱敏：每块输出已脱敏的部分，末尾可能是秘密前缀的字节暂扣到下一块；`finish` 交出剩余部分。
+/// 暂扣的内容已经过替换，再次替换不改变它（标记本身不含秘密），所以拼接后与整体脱敏一致。
+pub struct StreamRedactor {
+    redactor: Redactor,
+    pending: Vec<u8>,
+}
+
+impl StreamRedactor {
+    pub fn push(&mut self, chunk: &[u8]) -> Vec<u8> {
+        self.pending.extend_from_slice(chunk);
+        let mut redacted = self.redactor.redact_bytes(&self.pending);
+        self.pending = redacted.split_off(redacted.len() - self.redactor.holdback(&redacted));
+        redacted
+    }
+
+    pub fn finish(self) -> Vec<u8> {
+        self.pending
+    }
+}
+
+/// 把 `bytes` 中所有 `secret` 换成 [`REDACTED`]。
+fn replace(bytes: &[u8], secret: &[u8]) -> Vec<u8> {
+    let mut out = Vec::with_capacity(bytes.len());
+    let mut rest = bytes;
+    while let Some(at) = rest.windows(secret.len()).position(|w| w == secret) {
+        out.extend_from_slice(&rest[..at]);
+        out.extend_from_slice(REDACTED.as_bytes());
+        rest = &rest[at + secret.len()..];
+    }
+    out.extend_from_slice(rest);
+    out
 }
 
 #[cfg(test)]
@@ -87,5 +135,28 @@ mod tests {
         }
         assert_eq!(shown.last().unwrap(), "reply [REDACTED] done");
         assert!(shown.iter().any(|t| t == "reply "));
+    }
+
+    #[test]
+    fn a_byte_stream_cut_anywhere_never_lets_a_secret_or_its_prefix_through() {
+        let redactor = Redactor::new(["SECRET-VALUE".to_owned()]);
+        let full = "é SECRET-VALUE ü SECRET-VALUE".as_bytes();
+        for cut in 0..=full.len() {
+            let mut stream = redactor.stream();
+            let first = stream.push(&full[..cut]);
+            let second = stream.push(&full[cut..]);
+            let rest = stream.finish();
+
+            assert!(!first.contains(&b'S'), "cut {cut}: {first:?}");
+            assert_eq!(
+                [first, second, rest].concat(),
+                "é [REDACTED] ü [REDACTED]".as_bytes(),
+                "cut {cut}: non-secret bytes, split characters included, pass unchanged"
+            );
+        }
+        assert_eq!(
+            redactor.redact_bytes(b"x SECRET-VALUE y"),
+            b"x [REDACTED] y".to_vec()
+        );
     }
 }

@@ -4,21 +4,26 @@ import { startFakeModel } from './fake-model.mjs';
 
 const KEY = 'synthetic-upstream-key';
 
-async function post(port, body, key = KEY) {
-  const response = await fetch(`http://127.0.0.1:${port}/v1/responses`, {
+async function post(port, body, key = KEY, path = '/v1/responses') {
+  const response = await fetch(`http://127.0.0.1:${port}${path}`, {
     method: 'POST',
     headers: { authorization: `Bearer ${key}`, 'content-type': 'application/json' },
     body: JSON.stringify(body),
   });
   // 逐块读取：断流时保留断开前已收到的内容。
   let text = '';
+  const chunks = [];
   const decoder = new TextDecoder();
   try {
-    for await (const chunk of response.body) text += decoder.decode(chunk, { stream: true });
+    for await (const chunk of response.body) {
+      const piece = decoder.decode(chunk, { stream: true });
+      chunks.push(piece);
+      text += piece;
+    }
   } catch (e) {
     text += `\nREAD_ERROR ${e.cause?.code ?? e}`;
   }
-  return { status: response.status, text };
+  return { status: response.status, headers: response.headers, text, chunks };
 }
 
 function sseEvents(text) {
@@ -197,6 +202,59 @@ test('the default stream is a fixed, well-formed Responses event sequence', asyn
         response: { ...base, status: 'completed', output: [message], usage: fake.usage },
       },
     ]);
+  } finally {
+    await fake.close();
+  }
+});
+
+test('echo scenarios put the received credential in a header, an event name and across transport chunks', async () => {
+  const fake = await startFakeModel({ upstreamKey: KEY });
+  try {
+    const echo = await post(fake.port, ask('durio-fake:echo-key'));
+    assert.equal(echo.headers.get('x-synthetic-echo'), `Bearer ${KEY}`);
+
+    const stream = await post(fake.port, ask('durio-fake:echo-key-stream'));
+    assert.equal(stream.status, 200);
+    assert.equal(stream.headers.get('x-synthetic-echo'), `Bearer ${KEY}`);
+    assert.match(stream.text, new RegExp(`event: synthetic\\.echo Bearer ${KEY}\n`));
+    assert.ok(
+      stream.chunks.some((c) => c.endsWith(KEY.slice(0, 8))),
+      `the credential is split across chunks: ${JSON.stringify(stream.chunks)}`,
+    );
+    const events = sseEvents(stream.text);
+    assert.equal(events.find((e) => e.type === 'response.output_text.delta').delta, `echo Bearer ${KEY}`);
+    assert.equal(events.at(-1).type, 'response.completed');
+    assert.equal(events.at(-1).response.output[0].content[0].text, `echo Bearer ${KEY}`);
+  } finally {
+    await fake.close();
+  }
+});
+
+test('stream endings without a terminal event: an empty stream and a half frame both end normally', async () => {
+  const fake = await startFakeModel({ upstreamKey: KEY });
+  try {
+    const empty = await post(fake.port, ask('durio-fake:sse-empty'));
+    assert.equal(empty.status, 200);
+    assert.equal(empty.headers.get('content-type'), 'text/event-stream');
+    assert.equal(empty.text, ': keep-alive\n\n', 'only a comment, then a normal end');
+
+    const half = await post(fake.port, ask('durio-fake:sse-half'));
+    assert.equal(half.status, 200);
+    assert.doesNotMatch(half.text, /READ_ERROR/, 'the connection ends normally');
+    assert.match(half.text, /response\.output_text\.delta/);
+    assert.doesNotMatch(half.text, /response\.completed/);
+    assert.ok(half.text.endsWith('"delta":"TRUNC'), 'the last frame is cut in half');
+  } finally {
+    await fake.close();
+  }
+});
+
+test('a query string does not change the route', async () => {
+  const fake = await startFakeModel({ upstreamKey: KEY });
+  try {
+    const reply = await post(fake.port, ask('hello'), KEY, '/v1/responses?probe=1');
+    assert.equal(reply.status, 200);
+    assert.equal(fake.state.requests[0].url, '/v1/responses?probe=1');
   } finally {
     await fake.close();
   }

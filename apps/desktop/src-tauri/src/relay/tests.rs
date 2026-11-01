@@ -22,6 +22,12 @@ struct Fx {
     workspace_id: String,
 }
 
+struct Reply {
+    status: u16,
+    headers: Vec<(String, String)>,
+    body: String,
+}
+
 async fn fx() -> Fx {
     let data = tempfile::tempdir().unwrap();
     let project = tempfile::tempdir().unwrap();
@@ -86,13 +92,26 @@ impl Fx {
 
     /// 以 Provider 的身份向本 Run 端点发一次 Responses 请求，返回状态与收到的全部字节（断流时为已收到部分）。
     async fn ask(&self, run_id: &str, token: &str, text: &str) -> (u16, String) {
+        let reply = self.exchange(run_id, token, "/responses", text, true).await;
+        (reply.status, reply.body)
+    }
+
+    /// Provider 收到的完整回复：状态、头与全部字节。
+    async fn exchange(
+        &self,
+        run_id: &str,
+        token: &str,
+        path: &str,
+        text: &str,
+        stream: bool,
+    ) -> Reply {
         let body = serde_json::json!({
             "model": "fake-model",
-            "stream": true,
+            "stream": stream,
             "input": [{ "role": "user", "content": text }],
         });
         let response = reqwest::Client::new()
-            .post(format!("{}/responses", self.relay.endpoint(run_id)))
+            .post(format!("{}{path}", self.relay.endpoint(run_id)))
             .bearer_auth(token)
             .header("x-client-request-id", "provider-request-1")
             .header(CONTENT_TYPE, "application/json")
@@ -101,12 +120,26 @@ impl Fx {
             .await
             .unwrap();
         let status = response.status().as_u16();
+        let headers = response
+            .headers()
+            .iter()
+            .map(|(k, v)| {
+                (
+                    k.to_string(),
+                    String::from_utf8_lossy(v.as_bytes()).into_owned(),
+                )
+            })
+            .collect();
         let mut received = Vec::new();
         let mut stream = response.bytes_stream();
         while let Some(Ok(chunk)) = stream.next().await as Option<reqwest::Result<Bytes>> {
             received.extend_from_slice(&chunk);
         }
-        (status, String::from_utf8_lossy(&received).into_owned())
+        Reply {
+            status,
+            headers,
+            body: String::from_utf8_lossy(&received).into_owned(),
+        }
     }
 
     fn attempts(&self, run_id: &str) -> Vec<AttemptView> {
@@ -338,6 +371,71 @@ async fn upstream_faults_are_recorded_as_what_actually_happened() {
 }
 
 #[tokio::test]
+async fn the_upstream_credential_never_reaches_the_provider_in_headers_bodies_or_split_chunks() {
+    let mut fx = fx().await;
+    let token = fx.run("run-1");
+
+    let error = fx
+        .exchange("run-1", &token, "/responses", "durio-fake:echo-key", true)
+        .await;
+    let stream = fx
+        .exchange(
+            "run-1",
+            &token,
+            "/responses",
+            "durio-fake:echo-key-stream",
+            true,
+        )
+        .await;
+    let attempts = fx.settled("run-1").await;
+
+    let captured = fx.upstream.captured().await;
+    assert!(
+        captured.iter().all(|c| c["authOk"] == true),
+        "the upstream still gets the host credential"
+    );
+    for reply in [&error, &stream] {
+        let seen = format!("{:?} {}", reply.headers, reply.body);
+        assert!(!seen.contains(SYNTHETIC_UPSTREAM_KEY), "{seen}");
+        assert!(
+            reply
+                .headers
+                .contains(&("x-synthetic-echo".into(), format!("Bearer {REDACTED}"))),
+            "{:?}",
+            reply.headers
+        );
+    }
+    assert_eq!(error.status, 400);
+    assert!(
+        error
+            .body
+            .contains(&format!("rejected credential Bearer {REDACTED}")),
+        "{}",
+        error.body
+    );
+    assert_eq!(stream.status, 200);
+    assert!(
+        stream
+            .body
+            .contains(&format!("event: synthetic.echo Bearer {REDACTED}\n")),
+        "{}",
+        stream.body
+    );
+    assert!(
+        stream
+            .body
+            .contains(&format!(r#""delta":"echo Bearer {REDACTED}""#)),
+        "the secret split across chunks is replaced in place: {}",
+        stream.body
+    );
+    assert!(stream.body.contains("event: response.completed\n") && stream.body.ends_with("\n\n"));
+    assert_eq!(
+        attempts.iter().map(|a| a.state).collect::<Vec<_>>(),
+        vec![AttemptState::HttpError, AttemptState::Completed]
+    );
+}
+
+#[tokio::test]
 async fn known_secrets_never_reach_the_core_store_blobs_or_error_summaries() {
     let mut fx = fx().await;
     let token = fx.run("run-1");
@@ -350,15 +448,38 @@ async fn known_secrets_never_reach_the_core_store_blobs_or_error_summaries() {
     )
     .await;
     fx.ask("run-1", &token, &format!("ok {token}")).await;
+    // 上游把凭证放进事件名与跨块的回复文本；请求的查询串带着两种秘密。
+    fx.ask("run-1", &token, "durio-fake:echo-key-stream").await;
+    let query = format!("/responses?probe={SYNTHETIC_UPSTREAM_KEY}&run={token}");
+    fx.exchange("run-1", &token, &query, "hi", true).await;
     let attempts = fx.settled("run-1").await;
 
+    let captured = fx.upstream.captured().await;
     assert!(
-        fx.upstream.captured().await[0]["body"]
+        captured[0]["body"]
             .as_str()
             .unwrap()
             .contains(SYNTHETIC_UPSTREAM_KEY)
     );
+    assert_eq!(
+        captured[3]["url"],
+        format!("/v1{query}"),
+        "the request is sent as the provider made it"
+    );
     assert!(attempts[0].error.as_deref().unwrap().contains(REDACTED));
+    let (_, echoed) = fx.records(&attempts[2].id);
+    assert!(
+        echoed
+            .unwrap()
+            .events
+            .iter()
+            .any(|e| e.event.as_deref() == Some(&*format!("synthetic.echo Bearer {REDACTED}"))),
+        "event names are redacted, not dropped"
+    );
+    let shown_path = format!("/responses?probe={REDACTED}&run={REDACTED}");
+    assert_eq!(attempts[3].path, shown_path);
+    assert_eq!(fx.records(&attempts[3].id).0.path, shown_path);
+
     let mut files = all_file_bytes(&fx.data.join("blobs"));
     files.extend(all_file_bytes(&fx.data).into_iter().filter(|(p, _)| {
         p.file_name()

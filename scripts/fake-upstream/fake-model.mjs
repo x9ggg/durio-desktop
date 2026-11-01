@@ -6,18 +6,31 @@
 //   http-error   HTTP 500，JSON 错误体
 //   no-usage     正常完成，但任何事件都不带 usage
 //   stream-cut   发出文本增量后直接断开连接，没有 completed
-//   echo-key     HTTP 400，错误体回显收到的 Authorization（用于验证错误路径的脱敏）
+//   echo-key     HTTP 400，错误体与 `x-synthetic-echo` 头回显收到的 Authorization（用于验证错误路径的脱敏）
+//   echo-key-stream  SSE 正常完成，但头、一个事件名与回复文本都回显收到的 Authorization；
+//                回复文本的那一帧在凭证中间分两次写出，跨传输块（用于验证流式路径的脱敏）
+//   sse-empty    SSE 头之后只有一条注释，随即正常结束（首帧前 EOF）
+//   sse-half     发出文本增量后写出半个事件帧，随即正常结束（不是断开连接）
 import http from 'node:http';
 
-export const SCENARIOS = ['http-error', 'no-usage', 'stream-cut', 'echo-key'];
+export const SCENARIOS = [
+  'http-error',
+  'no-usage',
+  'stream-cut',
+  'echo-key-stream',
+  'echo-key',
+  'sse-empty',
+  'sse-half',
+];
 
-const message = {
+const messageWith = (text) => ({
   type: 'message',
   id: 'msg_synthetic_1',
   status: 'completed',
   role: 'assistant',
-  content: [{ type: 'output_text', text: 'SYNTHETIC_MODEL_REPLY', annotations: [] }],
-};
+  content: [{ type: 'output_text', text, annotations: [] }],
+});
+const message = messageWith('SYNTHETIC_MODEL_REPLY');
 const usage = {
   input_tokens: 5,
   input_tokens_details: { cached_tokens: 0 },
@@ -30,7 +43,7 @@ const partialUsage = { input_tokens: 5, output_tokens: 1, total_tokens: 6 };
 /** 不返回正常回复的请求：认证失败、未知路由与 HTTP 错误场景。返回 [状态码, 错误体]。 */
 function refusal(req, scenario, authOk) {
   if (!authOk) return [401, { error: { message: 'synthetic upstream: bad key' } }];
-  if (!(req.method === 'POST' && /\/responses$/.test(req.url))) {
+  if (!(req.method === 'POST' && new URL(req.url, 'http://fake').pathname.endsWith('/responses'))) {
     return [404, { error: { message: `synthetic upstream: no route ${req.method} ${req.url}` } }];
   }
   if (scenario === 'http-error')
@@ -41,9 +54,9 @@ function refusal(req, scenario, authOk) {
   return undefined;
 }
 
-function completedResponse(scenario) {
+function completedResponse(scenario, output = message) {
   const final = scenario === 'no-usage' ? {} : { usage };
-  return { id: 'resp_synthetic', object: 'response', created_at: 0, status: 'completed', output: [message], ...final };
+  return { id: 'resp_synthetic', object: 'response', created_at: 0, status: 'completed', output: [output], ...final };
 }
 
 function wantsStream(body) {
@@ -54,10 +67,39 @@ function wantsStream(body) {
   }
 }
 
-function streamReply(res, scenario) {
+const frame = (type, data) => `event: ${type}\ndata: ${JSON.stringify({ type, ...data })}\n\n`;
+
+/** 回显凭证的完整流：头、事件名、回复文本（该帧在凭证中间分两次写出）。 */
+function echoStream(res, authorization) {
+  res.writeHead(200, { 'content-type': 'text/event-stream', 'x-synthetic-echo': authorization });
+  const reply = messageWith(`echo ${authorization}`);
+  const inProgress = { id: 'resp_synthetic', object: 'response', created_at: 0, status: 'in_progress', output: [] };
+  res.write(frame('response.created', { response: inProgress }));
+  res.write(`event: synthetic.echo ${authorization}\ndata: {"type":"synthetic.echo"}\n\n`);
+  res.write(
+    frame('response.output_item.added', { output_index: 0, item: { ...reply, status: 'in_progress', content: [] } }),
+  );
+  const delta = frame('response.output_text.delta', {
+    item_id: reply.id,
+    output_index: 0,
+    content_index: 0,
+    delta: reply.content[0].text,
+  });
+  const cut = delta.indexOf(authorization) + 'Bearer '.length + 8;
+  res.write(delta.slice(0, cut));
+  setTimeout(() => {
+    res.write(delta.slice(cut));
+    res.write(frame('response.output_item.done', { output_index: 0, item: reply }));
+    res.write(frame('response.completed', { response: completedResponse('echo-key-stream', reply) }));
+    res.end();
+  }, 30);
+}
+
+function streamReply(res, scenario, authorization) {
+  if (scenario === 'echo-key-stream') return echoStream(res, authorization);
   res.writeHead(200, { 'content-type': 'text/event-stream', 'cache-control': 'no-cache' });
-  const ev = (type, data, flushed) =>
-    res.write(`event: ${type}\ndata: ${JSON.stringify({ type, ...data })}\n\n`, flushed);
+  if (scenario === 'sse-empty') return res.end(': keep-alive\n\n');
+  const ev = (type, data, flushed) => res.write(frame(type, data), flushed);
   const inProgress = { id: 'resp_synthetic', object: 'response', created_at: 0, status: 'in_progress', output: [] };
   ev('response.created', { response: inProgress });
   ev('response.in_progress', {
@@ -68,6 +110,7 @@ function streamReply(res, scenario) {
   // 断流：等已发出的事件真正写出后再断开连接，对端能收到断开前的事件。
   if (scenario === 'stream-cut') return ev('response.output_text.delta', delta, () => res.socket.destroy());
   ev('response.output_text.delta', delta);
+  if (scenario === 'sse-half') return res.end('event: response.output_text.delta\ndata: {"delta":"TRUNC');
   ev('response.output_item.done', { output_index: 0, item: message });
   ev('response.completed', { response: completedResponse(scenario) });
   return res.end();
@@ -75,8 +118,8 @@ function streamReply(res, scenario) {
 
 export function startFakeModel({ upstreamKey }) {
   const state = { requests: [] };
-  const json = (res, status, value) => {
-    res.writeHead(status, { 'content-type': 'application/json' });
+  const json = (res, status, value, headers = {}) => {
+    res.writeHead(status, { 'content-type': 'application/json', ...headers });
     res.end(JSON.stringify(value));
   };
   const server = http.createServer((req, res) => {
@@ -101,9 +144,9 @@ export function startFakeModel({ upstreamKey }) {
         from: req.socket.remotePort,
       });
       const refused = refusal(req, scenario, authOk);
-      if (refused) return json(res, ...refused);
+      if (refused) return json(res, ...refused, { 'x-synthetic-echo': req.headers.authorization });
       if (!wantsStream(body)) return json(res, 200, completedResponse(scenario));
-      return streamReply(res, scenario);
+      return streamReply(res, scenario, req.headers.authorization);
     });
   });
   return new Promise((resolve) =>
