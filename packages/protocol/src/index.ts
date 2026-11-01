@@ -181,7 +181,11 @@ export type AttemptView = { id: string, attemptNo: number, method: string,
 /**
  * 上游请求路径（相对上游 base URL）。
  */
-path: string, state: AttemptState, recordedAt: number, sentAt: number | null, httpStatus: number | null, endedAt: number | null, usage: Usage, 
+path: string, state: AttemptState, recordedAt: number, sentAt: number | null, httpStatus: number | null, endedAt: number | null, 
+/**
+ * 服务商返回的 usage；None 表示服务商未返回（不是 0）。
+ */
+usage: ReportedUsage | null, 
 /**
  * 错误摘要（已脱敏）；完整错误体在响应记录里。
  */
@@ -191,20 +195,20 @@ error: string | null,
  */
 hasResponseRecord: boolean, };
 
-export type AttemptState = "inFlight" | "completed" | "httpError" | "streamInterrupted" | "upstreamUnreachable";
+export type AttemptState = "inFlight" | "completed" | "upstreamFailed" | "httpError" | "streamInterrupted" | "upstreamUnreachable";
 
 /**
- * 服务商返回的 usage。字段为 None 表示服务商未返回，不是 0。
+ * 服务商返回的 usage：原值与来源一并保留。单个字段为 None 表示服务商未返回该字段，不是 0。
  */
-export type Usage = { 
+export type ReportedUsage = { 
 /**
- * 服务商原始 usage JSON（已脱敏）；未返回时为 None。
+ * 服务商原始 usage JSON（已脱敏）。
  */
-raw: string | null, 
+raw: string, 
 /**
- * 取值来源，例如 `response.completed`（最终事件）。
+ * 取值来源，例如 `response.completed`（终止事件）或 `response body`（非流式响应）。
  */
-source: string | null, inputTokens: number | null, cachedInputTokens: number | null, outputTokens: number | null, reasoningTokens: number | null, totalTokens: number | null, };
+source: string, inputTokens: number | null, cachedInputTokens: number | null, outputTokens: number | null, reasoningTokens: number | null, totalTokens: number | null, };
 
 /**
  * 一次 Attempt 的原始记录，从 Blob 库读取。

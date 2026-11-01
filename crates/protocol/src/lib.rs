@@ -62,7 +62,7 @@ pub fn typescript() -> String {
         decl::<app::ModelRequestView>(&cfg),
         decl::<app::AttemptView>(&cfg),
         decl::<app::AttemptState>(&cfg),
-        decl::<app::Usage>(&cfg),
+        decl::<app::ReportedUsage>(&cfg),
         decl::<app::AttemptRecords>(&cfg),
         decl::<app::RequestRecord>(&cfg),
         decl::<app::ResponseRecord>(&cfg),

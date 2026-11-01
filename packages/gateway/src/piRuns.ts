@@ -118,7 +118,7 @@ export function outcomeOf(
   return { kind: 'completed', text: session.getLastAssistantText() ?? streamed };
 }
 
-/** 每个 Run 一个 Pi 会话；`abortRun` 停止对应会话。 */
+/** 每个 Run 一个 Pi AgentSession；`abortRun` 停止对应的 AgentSession。 */
 export function createPiRuns(options: { home: string }) {
   const sessions = new Map<string, AgentSession>();
   const pending = new Set<Promise<void>>();

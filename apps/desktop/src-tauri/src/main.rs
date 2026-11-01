@@ -6,6 +6,7 @@ mod model_service;
 mod redact;
 mod relay;
 mod run_manager;
+mod shared;
 mod store;
 #[cfg(test)]
 mod test_support;

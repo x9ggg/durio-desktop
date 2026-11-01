@@ -3,10 +3,10 @@ import { test } from 'node:test';
 import type {
   AttemptRecords,
   AttemptView,
+  ReportedUsage,
   RunDetail,
   RunReadiness,
   RunSummary,
-  Usage,
   Workspace,
 } from '@durio/protocol';
 import {
@@ -39,15 +39,16 @@ const run = (over: Partial<RunSummary> = {}): RunSummary => ({
   ...over,
 });
 
-const noUsage: Usage = {
-  raw: null,
-  source: null,
+const reportedUsage = (over: Partial<ReportedUsage>): ReportedUsage => ({
+  raw: '{}',
+  source: 'response.completed',
   inputTokens: null,
   cachedInputTokens: null,
   outputTokens: null,
   reasoningTokens: null,
   totalTokens: null,
-};
+  ...over,
+});
 
 const attempt = (over: Partial<AttemptView> = {}): AttemptView => ({
   id: 'a1',
@@ -59,7 +60,7 @@ const attempt = (over: Partial<AttemptView> = {}): AttemptView => ({
   sentAt: 1,
   httpStatus: 200,
   endedAt: 2,
-  usage: noUsage,
+  usage: null,
   error: null,
   hasResponseRecord: true,
   ...over,
@@ -79,12 +80,13 @@ test('run status names the stage and detail that the host recorded', () => {
 });
 
 test('usage shows missing fields as not returned, never as zero', () => {
-  const missing = usageRows(noUsage);
+  const missing = usageRows(null);
   assert.equal(missing.source, '服务商未返回 usage');
   assert.ok(missing.rows.every(([, value]) => value === '未返回'));
 
-  const reported = usageRows({ ...noUsage, source: 'response.completed', inputTokens: 5, outputTokens: 0 });
-  assert.equal(reported.source, '来源：response.completed（最终事件）');
+  const reported = usageRows(reportedUsage({ inputTokens: 5, outputTokens: 0 }));
+  assert.equal(reported.source, '来源：response.completed');
+  assert.equal(usageRows(reportedUsage({ source: 'response body' })).source, '来源：response body');
   assert.deepEqual(reported.rows.slice(0, 3), [
     ['输入', '5'],
     ['其中缓存', '未返回'],
@@ -104,6 +106,7 @@ test('attempt labels carry the HTTP status and failure', () => {
   assert.equal(attemptLabel(attempt({ state: 'httpError', httpStatus: 500 })), 'HTTP 错误 · HTTP 500');
   assert.equal(attemptLabel(attempt({ state: 'streamInterrupted' })), '响应流中断 · HTTP 200');
   assert.equal(attemptLabel(attempt({ state: 'upstreamUnreachable', httpStatus: null })), '无法连接上游');
+  assert.equal(attemptLabel(attempt({ state: 'upstreamFailed' })), '上游以失败或未完成结束 · HTTP 200');
 });
 
 test('output: live text while running, the stored output once the run has ended', () => {
@@ -196,6 +199,11 @@ test('saved records render as the request payload and ordered response events', 
   const text = recordsText(records, 100);
   assert.equal(text.request, '{\n  "a": 1\n}');
   assert.equal(text.response, 'HTTP 200 · 传输错误：reset\n#1 +5ms response.created {}\n#2 +12ms  x\ntail');
+  const unsent = recordsText(records, null);
+  assert.equal(
+    unsent.response,
+    'HTTP 200 · 传输错误：reset · 发送时间未记录，以下为接收时刻（UTC 毫秒）\n#1 @105 response.created {}\n#2 @112  x\ntail',
+  );
   const missing = recordsText({ request: null, response: null }, null);
   assert.deepEqual(missing, { request: '请求记录缺失', response: '响应记录缺失' });
 });

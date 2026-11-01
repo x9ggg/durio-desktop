@@ -2,12 +2,12 @@
 //! 票 43 建 Project／Workspace；票 44 加 Run 领域链与模型调用记录（见 [`runs`]）。
 
 use std::path::{Path, PathBuf};
-use std::sync::Arc;
-use std::time::{SystemTime, UNIX_EPOCH};
+use std::sync::{Arc, Mutex, MutexGuard};
 
 use durio_protocol::app::Workspace;
 
 use crate::data_area::AppDataArea;
+use crate::shared::now_millis;
 
 use rusqlite::{Connection, OptionalExtension, params};
 
@@ -117,6 +117,38 @@ const MIGRATIONS: &[&str] = &["
         error TEXT,
         UNIQUE (model_request_id, attempt_no)
     ) STRICT;
+", "
+    -- 票 44：上游以 failed／incomplete 终止的 Attempt 不记为完成；usage 原值、来源与各字段成对出现。
+    -- SQLite 不能修改 CHECK，按官方步骤重建表并保留已有记录（attempt 不被其他表引用）。
+    CREATE TABLE attempt_v3 (
+        id TEXT PRIMARY KEY,
+        model_request_id TEXT NOT NULL REFERENCES model_request(id),
+        attempt_no INTEGER NOT NULL,
+        method TEXT NOT NULL,
+        path TEXT NOT NULL,
+        state TEXT NOT NULL CHECK (state IN ('inFlight', 'completed', 'upstreamFailed', 'httpError', 'streamInterrupted', 'upstreamUnreachable')),
+        request_blob TEXT NOT NULL REFERENCES blob(id),
+        response_blob TEXT REFERENCES blob(id),
+        recorded_at INTEGER NOT NULL,
+        sent_at INTEGER,
+        http_status INTEGER,
+        ended_at INTEGER,
+        usage_raw TEXT,
+        usage_source TEXT,
+        input_tokens INTEGER,
+        cached_input_tokens INTEGER,
+        output_tokens INTEGER,
+        reasoning_tokens INTEGER,
+        total_tokens INTEGER,
+        error TEXT,
+        UNIQUE (model_request_id, attempt_no),
+        CHECK ((usage_raw IS NULL) = (usage_source IS NULL)),
+        CHECK (usage_raw IS NOT NULL OR coalesce(input_tokens, cached_input_tokens, output_tokens,
+            reasoning_tokens, total_tokens) IS NULL)
+    ) STRICT;
+    INSERT INTO attempt_v3 SELECT * FROM attempt;
+    DROP TABLE attempt;
+    ALTER TABLE attempt_v3 RENAME TO attempt;
 "];
 
 /// 已校验的 Workspace 根目录：存在的目录，规范化后的 UTF-8 绝对路径。
@@ -217,6 +249,13 @@ impl CoreStore {
         self.conn.execute_batch(sql).unwrap();
     }
 
+    /// 取得多处共享的核心库连接；持锁者曾 panic 时不再使用（可能停在写到一半的状态）。
+    pub fn lock(shared: &Mutex<Self>) -> Result<MutexGuard<'_, Self>, String> {
+        shared
+            .lock()
+            .map_err(|_| "核心库连接不可用（锁已损坏）".to_owned())
+    }
+
     /// 全部已登记 Workspace，最近登记的在前。
     pub fn workspaces(&self) -> rusqlite::Result<Vec<Workspace>> {
         self.conn
@@ -243,13 +282,6 @@ fn workspace_row(row: &rusqlite::Row<'_>) -> rusqlite::Result<Workspace> {
         root_path: row.get(2)?,
         registered_at: row.get(3)?,
     })
-}
-
-fn now_millis() -> i64 {
-    let elapsed = SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .unwrap_or_default();
-    i64::try_from(elapsed.as_millis()).unwrap_or(i64::MAX)
 }
 
 #[cfg(test)]
@@ -382,6 +414,54 @@ mod tests {
         assert_eq!(
             (kept[0].id.as_str(), kept[0].root_path.as_str()),
             ("w", root.to_str().unwrap())
+        );
+    }
+
+    #[test]
+    fn upgrading_a_version_2_core_store_keeps_its_runs_and_attempts() {
+        let data = tempfile::tempdir().unwrap();
+        {
+            let conn = Connection::open(data.path().join("core.db")).unwrap();
+            conn.execute_batch(MIGRATIONS[0]).unwrap();
+            conn.execute_batch(MIGRATIONS[1]).unwrap();
+            conn.pragma_update(None, "user_version", 2).unwrap();
+            conn.execute_batch(
+                "INSERT INTO project VALUES ('p', 1);
+                 INSERT INTO workspace VALUES ('w', 'p', '/ws', 1);
+                 INSERT INTO session VALUES ('s', 'p', 1);
+                 INSERT INTO task VALUES ('t', 'p', 'w', 's', 1);
+                 INSERT INTO turn VALUES ('u', 's', 'hi', 1);
+                 INSERT INTO agent_instance VALUES ('a', 't', 'pi-sdk', 1);
+                 INSERT INTO run (id, task_id, turn_id, agent_instance_id, project_id, workspace_id, workspace_root,
+                   agent_provider, sdk_package, sdk_version, adapter_version, model_service, model_id, protocol,
+                   upstream_base_url, relay_endpoint, status, output, accepted_at, ended_at)
+                   VALUES ('r', 't', 'u', 'a', 'p', 'w', '/ws', 'pi-sdk', 'pkg', '1.4.0', '0.1.0', 'svc', 'm',
+                   'openai-responses', 'http://x/v1', 'http://y/runs/r/v1', 'completed', 'reply', 1, 2);
+                 INSERT INTO blob VALUES ('b', 2, 'application/json', 1);
+                 INSERT INTO model_request VALUES ('q', 'r', 1, 'agent', 1);
+                 INSERT INTO attempt (id, model_request_id, attempt_no, method, path, state, request_blob,
+                   recorded_at, usage_raw, usage_source, input_tokens, output_tokens, total_tokens)
+                   VALUES ('at', 'q', 1, 'POST', '/responses', 'completed', 'b', 1, '{}', 'response.completed', 5, 3, 8);",
+            )
+            .unwrap();
+        }
+
+        let store = open(data.path());
+
+        let detail = store.run_detail("r").unwrap().unwrap();
+        assert_eq!(detail.run.output.as_deref(), Some("reply"));
+        let usage = detail.model_requests[0].attempts[0].usage.clone().unwrap();
+        assert_eq!(
+            (usage.input_tokens, usage.output_tokens, usage.total_tokens),
+            (Some(5), Some(3), Some(8))
+        );
+        let orphan_tokens = store.conn.execute(
+            "UPDATE attempt SET usage_raw = NULL, usage_source = NULL WHERE id = 'at'",
+            [],
+        );
+        assert!(
+            orphan_tokens.is_err(),
+            "token counts cannot outlive the reported usage"
         );
     }
 

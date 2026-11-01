@@ -23,6 +23,7 @@ use tokio::sync::{mpsc, oneshot, watch};
 use tokio::task::JoinHandle;
 
 use crate::data_area::AppDataArea;
+use crate::shared::now_millis;
 
 pub struct GatewayLaunch {
     /// 控制 socket 与日志所在的应用数据区；Gateway 存活期间一直持有它的独占权。
@@ -546,13 +547,6 @@ async fn open_log(path: &Path) -> std::io::Result<tokio::fs::File> {
         .append(true)
         .open(path)
         .await
-}
-
-fn now_millis() -> u128 {
-    std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .unwrap_or_default()
-        .as_millis()
 }
 
 #[cfg(test)]

@@ -233,7 +233,8 @@ pub struct AttemptView {
     pub http_status: Option<u16>,
     #[ts(type = "number | null")]
     pub ended_at: Option<i64>,
-    pub usage: Usage,
+    /// 服务商返回的 usage；None 表示服务商未返回（不是 0）。
+    pub usage: Option<ReportedUsage>,
     /// 错误摘要（已脱敏）；完整错误体在响应记录里。
     pub error: Option<String>,
     /// 是否已保存响应记录（请求记录总在 Attempt 登记前保存）。
@@ -245,8 +246,10 @@ pub struct AttemptView {
 pub enum AttemptState {
     /// 请求记录已保存，尚未得到结果。
     InFlight,
-    /// 流以终止事件（或完整 JSON 响应）结束。
+    /// 流以 `response.completed`（或完整 JSON 响应）结束。
     Completed,
+    /// 上游以 `response.failed`／`response.incomplete` 结束：协议上已终止，但不是成功完成。
+    UpstreamFailed,
     /// 上游返回 HTTP 错误。
     HttpError,
     /// 响应在终止事件之前中断。
@@ -255,14 +258,14 @@ pub enum AttemptState {
     UpstreamUnreachable,
 }
 
-/// 服务商返回的 usage。字段为 None 表示服务商未返回，不是 0。
+/// 服务商返回的 usage：原值与来源一并保留。单个字段为 None 表示服务商未返回该字段，不是 0。
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
-pub struct Usage {
-    /// 服务商原始 usage JSON（已脱敏）；未返回时为 None。
-    pub raw: Option<String>,
-    /// 取值来源，例如 `response.completed`（最终事件）。
-    pub source: Option<String>,
+pub struct ReportedUsage {
+    /// 服务商原始 usage JSON（已脱敏）。
+    pub raw: String,
+    /// 取值来源，例如 `response.completed`（终止事件）或 `response body`（非流式响应）。
+    pub source: String,
     #[ts(type = "number | null")]
     pub input_tokens: Option<i64>,
     #[ts(type = "number | null")]

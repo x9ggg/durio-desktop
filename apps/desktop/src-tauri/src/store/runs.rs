@@ -4,13 +4,14 @@
 //! 每次经中继的模型调用登记一条 ModelRequest 与它的 Attempt；Attempt 只能引用已落盘的 Blob。
 
 use durio_protocol::app::{
-    AttemptState, AttemptView, ModelRequestView, ProviderBinding, RunDetail, RunFailureStage,
-    RunStatus, RunSummary, Usage,
+    AttemptState, AttemptView, ModelRequestView, ProviderBinding, ReportedUsage, RunDetail,
+    RunFailureStage, RunStatus, RunSummary,
 };
 use rusqlite::{OptionalExtension, params};
 
-use super::{CoreStore, now_millis};
+use super::CoreStore;
 use crate::blob_store::BlobRef;
+use crate::shared::now_millis;
 
 /// 待接受的一次输入。`run_id` 由调用方铸造，因为中继端点（Binding 的一部分）包含它。
 pub struct NewRun<'a> {
@@ -31,7 +32,8 @@ pub struct AttemptIds {
 pub struct AttemptEnd<'a> {
     pub state: AttemptState,
     pub http_status: Option<u16>,
-    pub usage: &'a Usage,
+    /// 服务商返回的 usage；None 表示未返回。
+    pub usage: Option<&'a ReportedUsage>,
     pub error: Option<&'a str>,
     /// 响应记录；保存失败或没有可保存内容时为 None。
     pub response: Option<&'a BlobRef>,
@@ -163,6 +165,7 @@ impl CoreStore {
             insert_blob(&tx, response, now)?;
         }
         let u = end.usage;
+        let field = |f: fn(&ReportedUsage) -> Option<i64>| u.and_then(f);
         tx.execute(
             "UPDATE attempt SET state = ?2, http_status = ?3, ended_at = ?4, response_blob = ?5, error = ?6,
                 usage_raw = ?7, usage_source = ?8, input_tokens = ?9, cached_input_tokens = ?10,
@@ -175,13 +178,13 @@ impl CoreStore {
                 now,
                 end.response.map(BlobRef::id),
                 end.error,
-                u.raw,
-                u.source,
-                u.input_tokens,
-                u.cached_input_tokens,
-                u.output_tokens,
-                u.reasoning_tokens,
-                u.total_tokens
+                u.map(|u| &u.raw),
+                u.map(|u| &u.source),
+                field(|u| u.input_tokens),
+                field(|u| u.cached_input_tokens),
+                field(|u| u.output_tokens),
+                field(|u| u.reasoning_tokens),
+                field(|u| u.total_tokens)
             ],
         )?;
         tx.commit()
@@ -240,7 +243,7 @@ fn run_summary(conn: &rusqlite::Connection, run_id: &str) -> rusqlite::Result<Ru
 }
 
 fn summary_row(r: &rusqlite::Row<'_>) -> rusqlite::Result<RunSummary> {
-    let (id, workspace_id, workspace_root, input) = run_identity(r)?;
+    let (id, workspace_id, workspace_root, input) = leading_text_columns(r)?;
     Ok(RunSummary {
         id,
         workspace_id,
@@ -260,8 +263,10 @@ fn run_status(r: &rusqlite::Row<'_>) -> rusqlite::Result<RunStatus> {
     parse_status(r.get(4)?, r.get(5)?, r.get(6)?)
 }
 
-/// 前 4 列的文本（Run 摘要与 Binding 查询共用）。
-fn run_identity(r: &rusqlite::Row<'_>) -> rusqlite::Result<(String, String, String, String)> {
+/// 查询结果的前 4 列（均为文本）；Run 摘要与 Binding 查询都以 4 个文本列开头。
+fn leading_text_columns(
+    r: &rusqlite::Row<'_>,
+) -> rusqlite::Result<(String, String, String, String)> {
     Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?))
 }
 
@@ -295,17 +300,20 @@ fn attempt_timing(r: &rusqlite::Row<'_>) -> rusqlite::Result<Timing> {
     Ok((r.get(5)?, r.get(6)?, r.get(7)?, r.get(8)?))
 }
 
-/// [`ATTEMPT_SELECT`] 的第 9–15 列。
-fn usage_columns(r: &rusqlite::Row<'_>) -> rusqlite::Result<Usage> {
-    Ok(Usage {
-        raw: r.get(9)?,
-        source: r.get(10)?,
+/// [`ATTEMPT_SELECT`] 的第 9–15 列；没有原值即服务商未返回 usage（schema 保证各字段随之为空）。
+fn usage_columns(r: &rusqlite::Row<'_>) -> rusqlite::Result<Option<ReportedUsage>> {
+    let (Some(raw), Some(source)) = (r.get(9)?, r.get(10)?) else {
+        return Ok(None);
+    };
+    Ok(Some(ReportedUsage {
+        raw,
+        source,
         input_tokens: r.get(11)?,
         cached_input_tokens: r.get(12)?,
         output_tokens: r.get(13)?,
         reasoning_tokens: r.get(14)?,
         total_tokens: r.get(15)?,
-    })
+    }))
 }
 
 fn store_error(e: rusqlite::Error) -> AcceptError {
@@ -378,7 +386,7 @@ fn binding(conn: &rusqlite::Connection, run_id: &str) -> rusqlite::Result<Provid
 }
 
 fn binding_row(r: &rusqlite::Row<'_>) -> rusqlite::Result<ProviderBinding> {
-    let (agent_provider, sdk_package, sdk_version, adapter_version) = run_identity(r)?;
+    let (agent_provider, sdk_package, sdk_version, adapter_version) = leading_text_columns(r)?;
     Ok(ProviderBinding {
         agent_provider,
         sdk_package,
@@ -532,18 +540,6 @@ mod tests {
             .unwrap()
     }
 
-    fn no_usage() -> Usage {
-        Usage {
-            raw: None,
-            source: None,
-            input_tokens: None,
-            cached_input_tokens: None,
-            output_tokens: None,
-            reasoning_tokens: None,
-            total_tokens: None,
-        }
-    }
-
     #[test]
     fn an_accepted_input_is_one_run_linked_to_its_own_session_task_turn_and_agent_instance() {
         let mut fx = fx();
@@ -665,9 +661,9 @@ mod tests {
             .store
             .begin_attempt("run-1", "POST", "/responses", &blob)
             .unwrap();
-        let reported = Usage {
-            raw: Some(r#"{"input_tokens":5,"output_tokens":3,"total_tokens":8}"#.into()),
-            source: Some("response.completed".into()),
+        let reported = ReportedUsage {
+            raw: r#"{"input_tokens":5,"output_tokens":3,"total_tokens":8}"#.into(),
+            source: "response.completed".into(),
             input_tokens: Some(5),
             cached_input_tokens: Some(0),
             output_tokens: Some(3),
@@ -682,7 +678,7 @@ mod tests {
                 &AttemptEnd {
                     state: AttemptState::Completed,
                     http_status: Some(200),
-                    usage: &reported,
+                    usage: Some(&reported),
                     error: None,
                     response: Some(&response),
                 },
@@ -694,7 +690,7 @@ mod tests {
                 &AttemptEnd {
                     state: AttemptState::StreamInterrupted,
                     http_status: Some(200),
-                    usage: &no_usage(),
+                    usage: None,
                     error: Some("stream ended before a terminal event"),
                     response: None,
                 },
@@ -706,10 +702,10 @@ mod tests {
             &detail.model_requests[0].attempts[0],
             &detail.model_requests[1].attempts[0],
         ];
-        assert_eq!(one.usage, reported);
+        assert_eq!(one.usage, Some(reported));
         assert_eq!(one.state, AttemptState::Completed);
         assert!(one.sent_at.is_some() && one.ended_at.is_some() && one.has_response_record);
-        assert_eq!(two.usage, no_usage());
+        assert_eq!(two.usage, None);
         assert_eq!(two.state, AttemptState::StreamInterrupted);
         assert_eq!(two.sent_at, None, "never marked as sent");
         assert_eq!(

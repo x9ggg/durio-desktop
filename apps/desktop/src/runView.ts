@@ -3,12 +3,13 @@ import type {
   AttemptRecords,
   AttemptState,
   AttemptView,
+  ReportedUsage,
   RunDetail,
   RunFailureStage,
   RunReadiness,
   RunStatus,
   RunSummary,
-  Usage,
+  StreamEvent,
   Workspace,
 } from '@durio/protocol';
 
@@ -38,17 +39,17 @@ export function describeRun(status: RunStatus): { tone: Tone; label: string; det
 
 const NOT_RETURNED = '未返回';
 
-/** usage 各字段；服务商未返回的字段显示「未返回」，不显示为 0。 */
-export function usageRows(usage: Usage): { source: string; rows: [string, string][] } {
-  const value = (n: number | null) => (n === null ? NOT_RETURNED : String(n));
+/** usage 各字段；服务商未返回 usage 或某个字段时显示「未返回」，不显示为 0。 */
+export function usageRows(usage: ReportedUsage | null): { source: string; rows: [string, string][] } {
+  const value = (n: number | null | undefined) => (n === null || n === undefined ? NOT_RETURNED : String(n));
   return {
-    source: usage.source === null ? '服务商未返回 usage' : `来源：${usage.source}（最终事件）`,
+    source: usage ? `来源：${usage.source}` : '服务商未返回 usage',
     rows: [
-      ['输入', value(usage.inputTokens)],
-      ['其中缓存', value(usage.cachedInputTokens)],
-      ['输出', value(usage.outputTokens)],
-      ['其中推理', value(usage.reasoningTokens)],
-      ['合计', value(usage.totalTokens)],
+      ['输入', value(usage?.inputTokens)],
+      ['其中缓存', value(usage?.cachedInputTokens)],
+      ['输出', value(usage?.outputTokens)],
+      ['其中推理', value(usage?.reasoningTokens)],
+      ['合计', value(usage?.totalTokens)],
     ],
   };
 }
@@ -64,6 +65,7 @@ export function traceState(run: RunSummary, attempts: AttemptView[]): string {
 const ATTEMPT: Record<AttemptState, string> = {
   inFlight: '进行中',
   completed: '完成',
+  upstreamFailed: '上游以失败或未完成结束',
   httpError: 'HTTP 错误',
   streamInterrupted: '响应流中断',
   upstreamUnreachable: '无法连接上游',
@@ -133,17 +135,28 @@ export function traceFor(detail: RunDetail | null | undefined, runId: string | u
   return detail && detail.run.id === runId ? detail : undefined;
 }
 
-/** 已保存的请求与响应记录的文本；事件时间相对发送时间。 */
+/** 已保存的请求与响应记录的文本；有发送时间时事件时间相对发送时间，否则显示接收时刻。 */
 export function recordsText(records: AttemptRecords, sentAt: number | null): { request: string; response: string } {
   const { request, response } = records;
   return {
     request: request ? prettyBody(request.body) : '请求记录缺失',
-    response: response ? responseText(response, sentAt ?? 0) : '响应记录缺失',
+    response: response ? responseText(response, sentAt) : '响应记录缺失',
   };
 }
 
-function responseText(response: NonNullable<AttemptRecords['response']>, start: number): string {
+function responseText(response: NonNullable<AttemptRecords['response']>, sentAt: number | null): string {
+  const events = response.events.map((e) => eventLine(e, sentAt));
+  return [responseHead(response, sentAt), ...events, response.body ?? ''].join('\n');
+}
+
+function responseHead(response: NonNullable<AttemptRecords['response']>, sentAt: number | null): string {
   const transport = response.transportError ? ` · 传输错误：${response.transportError}` : '';
-  const events = response.events.map((e) => `#${e.seq} +${e.receivedAt - start}ms ${e.event ?? ''} ${e.data}`);
-  return [`HTTP ${response.status ?? '—'}${transport}`, ...events, response.body ?? ''].join('\n');
+  const clock = sentAt === null ? ' · 发送时间未记录，以下为接收时刻（UTC 毫秒）' : '';
+  return `HTTP ${response.status ?? '—'}${transport}${clock}`;
+}
+
+/** 一个响应事件：序号、时间（相对发送时间，或缺发送时间时的接收时刻）、事件名与数据。 */
+function eventLine(e: StreamEvent, sentAt: number | null): string {
+  const time = sentAt === null ? `@${e.receivedAt}` : `+${e.receivedAt - sentAt}ms`;
+  return `#${e.seq} ${time} ${e.event ?? ''} ${e.data}`;
 }

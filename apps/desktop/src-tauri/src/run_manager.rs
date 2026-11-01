@@ -14,7 +14,7 @@ use durio_protocol::app::{
     RunStatus, RunSummary,
 };
 use durio_protocol::control::{
-    GatewayFrame, HostFrame, PI_SDK_PROVIDER, ProviderStage, RunModel, RunOutcome,
+    AgentProvider, GatewayFrame, HostFrame, PI_SDK_PROVIDER, ProviderStage, RunModel, RunOutcome,
 };
 use tokio::sync::{mpsc, watch};
 
@@ -23,6 +23,7 @@ use crate::gateway::GatewayLink;
 use crate::model_service::{ENV_BASE_URL, ENV_CREDENTIAL_VAR, ENV_MODEL_ID, ModelService};
 use crate::redact::Redactor;
 use crate::relay::{Relay, RelayDeps, RelayEvent};
+use crate::shared::unpoisoned;
 use crate::store::{AcceptError, CoreStore, NewRun};
 
 /// 交给 UI 的通知；UI 收到 `RunChanged` 后经宿主查询重新读取持久记录。
@@ -55,8 +56,8 @@ pub struct RunDeps {
 pub struct RunManager {
     store: Arc<Mutex<CoreStore>>,
     blobs: Arc<BlobStore>,
-    model: Result<Option<ModelService>, String>,
-    relay: Option<Relay>,
+    /// 模型服务配置：配置了服务才有为它开的中继，二者同生同灭。
+    model: Result<Option<ModelPath>, String>,
     gateway: GatewayLink,
     /// 上游凭证等宿主已知秘密。
     redactor: Redactor,
@@ -68,6 +69,19 @@ pub struct RunManager {
     tamper_relay_token: std::sync::atomic::AtomicBool,
 }
 
+/// 已配置的模型服务与宿主为它开的中继。
+struct ModelPath {
+    service: ModelService,
+    relay: Relay,
+}
+
+/// 一次派发所需的全部前提：中继、模型服务与 Gateway 声明的 Pi Provider。
+struct Route<'a> {
+    relay: &'a Relay,
+    service: &'a ModelService,
+    provider: &'a AgentProvider,
+}
+
 /// 执行中的 Run：累计输出与含本 Run token 的脱敏器。
 struct LiveRun {
     output: String,
@@ -77,27 +91,33 @@ struct LiveRun {
 impl RunManager {
     pub async fn start(deps: RunDeps) -> std::io::Result<Arc<Self>> {
         let (relay_tx, relay_events) = mpsc::unbounded_channel();
-        let configured = deps.model.as_ref().ok().and_then(Option::as_ref);
-        let relay = match configured {
-            Some(model) => Some(
-                Relay::start(RelayDeps {
+        let redactor = Redactor::new(
+            deps.model
+                .as_ref()
+                .ok()
+                .and_then(Option::as_ref)
+                .map(|m| m.credential().to_owned()),
+        );
+        let model = match deps.model {
+            Ok(Some(service)) => {
+                let relay = Relay::start(RelayDeps {
                     store: deps.store.clone(),
                     blobs: deps.blobs.clone(),
-                    upstream_base_url: model.view.base_url.clone(),
-                    upstream_credential: model.credential().to_owned(),
+                    upstream_base_url: service.view.base_url.clone(),
+                    upstream_credential: service.credential().to_owned(),
                     events: relay_tx,
                 })
-                .await?,
-            ),
-            None => None,
+                .await?;
+                Ok(Some(ModelPath { service, relay }))
+            }
+            Ok(None) => Ok(None),
+            Err(e) => Err(e),
         };
-        let redactor = Redactor::new(configured.map(|m| m.credential().to_owned()));
         let status = deps.gateway.status();
         let manager = Arc::new(Self {
             store: deps.store,
             blobs: deps.blobs,
-            model: deps.model,
-            relay,
+            model,
             gateway: deps.gateway,
             redactor,
             live: Mutex::new(HashMap::new()),
@@ -113,13 +133,13 @@ impl RunManager {
     pub fn readiness(&self) -> RunReadiness {
         let status = self.gateway.status().borrow().status.clone();
         RunReadiness {
-            blocked: blocked_reason(&self.model, &status),
+            blocked: route(&self.model, &status).err(),
             model_service: self
                 .model
                 .as_ref()
                 .ok()
                 .and_then(Option::as_ref)
-                .map(|m| m.view.clone()),
+                .map(|m| m.service.view.clone()),
         }
     }
 
@@ -130,14 +150,11 @@ impl RunManager {
             return Err("输入为空".into());
         }
         let status = self.gateway.status().borrow().status.clone();
-        if let Some(reason) = blocked_reason(&self.model, &status) {
-            return Err(reason);
-        }
-        let (Some(relay), Ok(Some(model)), Some(provider)) =
-            (&self.relay, &self.model, pi_provider(&status))
-        else {
-            unreachable!("blocked_reason 已确认模型服务、中继与 Pi Provider 都在");
-        };
+        let Route {
+            relay,
+            service: model,
+            provider,
+        } = route(&self.model, &status)?;
         let run_id = uuid::Uuid::now_v7().to_string();
         let endpoint = relay.endpoint(&run_id);
         let binding = ProviderBinding {
@@ -164,7 +181,7 @@ impl RunManager {
                 AcceptError::Store(detail) => format!("登记 Run 失败：{detail}"),
             })?;
         let token = relay.open_run(&run_id);
-        self.lock(&self.live).insert(
+        unpoisoned(&self.live).insert(
             run_id.clone(),
             LiveRun {
                 output: String::new(),
@@ -221,14 +238,28 @@ impl RunManager {
             .map_err(|e| format!("读取模型调用失败：{e}"))?
             .ok_or("模型调用不存在")?;
         Ok(AttemptRecords {
-            request: self.read_record(&request),
-            response: response.as_deref().and_then(|id| self.read_record(id)),
+            request: self.read_record(&request, "请求记录")?,
+            response: match response {
+                Some(id) => self.read_record(&id, "响应记录")?,
+                None => None,
+            },
         })
     }
 
-    fn read_record<T: serde::de::DeserializeOwned>(&self, blob_id: &str) -> Option<T> {
-        let bytes = self.blobs.get(blob_id).ok()?;
-        serde_json::from_slice(&bytes).ok()
+    /// 读取一条已保存的记录。Blob 不存在为 None（内容缺失）；读取或解析失败如实报告，不当作缺失。
+    fn read_record<T: serde::de::DeserializeOwned>(
+        &self,
+        blob_id: &str,
+        what: &str,
+    ) -> Result<Option<T>, String> {
+        let bytes = match self.blobs.get(blob_id) {
+            Ok(bytes) => bytes,
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(None),
+            Err(e) => return Err(format!("{what}读取失败：{e}")),
+        };
+        serde_json::from_slice(&bytes)
+            .map(Some)
+            .map_err(|e| format!("{what}无法解析（Blob {blob_id}）：{e}"))
     }
 
     async fn drive(
@@ -271,7 +302,7 @@ impl RunManager {
 
     fn on_output(&self, run_id: &str, delta: &str) {
         let text = {
-            let mut live = self.lock(&self.live);
+            let mut live = unpoisoned(&self.live);
             let Some(run) = live.get_mut(run_id) else {
                 return;
             };
@@ -287,18 +318,8 @@ impl RunManager {
     fn on_relay_event(&self, event: RelayEvent) {
         match event {
             RelayEvent::Recorded { run_id } => self.changed(&run_id),
-            RelayEvent::TraceGap { run_id, detail } => {
-                self.lock(&self.gaps).insert(run_id.clone(), detail.clone());
-                // 中继已关闭端点；再请 Provider 停止，不继续无记录运行。
-                let abort = HostFrame::AbortRun {
-                    run_id: run_id.clone(),
-                    reason: format!("Trace 无法继续可靠记录：{detail}"),
-                };
-                if let Err(e) = self.gateway.send(abort) {
-                    eprintln!("[durio] 无法请 Gateway 停止 Run {run_id}：{e}");
-                }
-                self.changed(&run_id);
-            }
+            // 中继已关闭端点并尽量记下了缺口。
+            RelayEvent::TraceGap { run_id, detail } => self.stop_for_gap(&run_id, &detail),
         }
     }
 
@@ -313,19 +334,37 @@ impl RunManager {
                 .fail_unfinished_runs(RunFailureStage::Gateway, &detail)
                 .map_err(|e| e.to_string())
         });
-        for run_id in failed.unwrap_or_else(|e| {
-            eprintln!("[durio] 无法记录 Gateway 断开对 Run 的影响：{e}");
-            Vec::new()
-        }) {
+        let failed = failed.unwrap_or_else(|e| {
+            // 写不进核心库：执行中的 Run 以缺口显示，不冒充仍在运行。
+            let live: Vec<String> = unpoisoned(&self.live).keys().cloned().collect();
+            let detail = format!("无法记录 Gateway 断开对 Run 的影响：{e}");
+            live.iter()
+                .for_each(|run_id| self.stop_for_gap(run_id, &detail));
+            live
+        });
+        for run_id in failed {
             self.forget(&run_id);
             self.changed(&run_id);
         }
     }
 
+    /// Trace 或 Run 状态无法可靠记录：记下缺口、关闭中继端点、请 Provider 停止该 Run，不继续无记录运行。
+    fn stop_for_gap(&self, run_id: &str, detail: &str) {
+        unpoisoned(&self.gaps).insert(run_id.to_owned(), detail.to_owned());
+        self.close_endpoint(run_id);
+        let abort = HostFrame::AbortRun {
+            run_id: run_id.to_owned(),
+            reason: format!("Trace 无法继续可靠记录：{detail}"),
+        };
+        if let Err(e) = self.gateway.send(abort) {
+            eprintln!("[durio] 无法请 Gateway 停止 Run {run_id}：{e}");
+        }
+        self.changed(run_id);
+    }
+
     /// 记录 Run 的结束状态（输出脱敏），关闭其中继端点。
     fn end_run(&self, run_id: &str, status: &RunStatus, output: Option<&str>) {
-        let redactor = self
-            .lock(&self.live)
+        let redactor = unpoisoned(&self.live)
             .get(run_id)
             .map(|run| run.redactor.clone())
             .unwrap_or_else(|| self.redactor.clone());
@@ -338,10 +377,14 @@ impl RunManager {
     }
 
     fn forget(&self, run_id: &str) {
-        if let Some(relay) = &self.relay {
-            relay.close_run(run_id);
+        self.close_endpoint(run_id);
+        unpoisoned(&self.live).remove(run_id);
+    }
+
+    fn close_endpoint(&self, run_id: &str) {
+        if let Ok(Some(path)) = &self.model {
+            path.relay.close_run(run_id);
         }
-        self.lock(&self.live).remove(run_id);
     }
 
     fn write(&self, run_id: &str, op: impl FnOnce(&mut CoreStore) -> rusqlite::Result<()>) {
@@ -349,12 +392,17 @@ impl RunManager {
             .store()
             .and_then(|mut store| op(&mut store).map_err(|e| e.to_string()));
         if let Err(e) = result {
-            eprintln!("[durio] Run {run_id} 的状态写入核心库失败：{e}");
+            let detail = format!("Run 状态写入核心库失败：{e}");
+            eprintln!("[durio] Run {run_id} {detail}");
+            if let Ok(mut store) = self.store() {
+                let _ = store.record_trace_gap(run_id, &detail);
+            }
+            self.stop_for_gap(run_id, &detail);
         }
     }
 
     fn is_live(&self, run_id: &str) -> bool {
-        self.lock(&self.live).contains_key(run_id)
+        unpoisoned(&self.live).contains_key(run_id)
     }
 
     fn summary(&self, run_id: &str) -> Result<RunSummary, String> {
@@ -365,7 +413,7 @@ impl RunManager {
 
     fn with_gap(&self, mut run: RunSummary) -> RunSummary {
         if run.trace_gap.is_none()
-            && let Some(gap) = self.lock(&self.gaps).get(&run.id)
+            && let Some(gap) = unpoisoned(&self.gaps).get(&run.id)
         {
             run.trace_gap = Some(format!("{gap}（缺口本身未能写入核心库）"));
         }
@@ -379,13 +427,7 @@ impl RunManager {
     }
 
     fn store(&self) -> Result<MutexGuard<'_, CoreStore>, String> {
-        self.store
-            .lock()
-            .map_err(|_| "核心库连接不可用（锁已损坏）".to_owned())
-    }
-
-    fn lock<'a, T>(&self, mutex: &'a Mutex<T>) -> MutexGuard<'a, T> {
-        mutex.lock().unwrap_or_else(|poison| poison.into_inner())
+        CoreStore::lock(&self.store)
     }
 
     #[cfg(not(test))]
@@ -407,36 +449,33 @@ impl RunManager {
     }
 }
 
-/// 不能派发 Run 的原因（纯函数）；None 表示可以派发。
-fn blocked_reason(
-    model: &Result<Option<ModelService>, String>,
-    status: &GatewayStatus,
-) -> Option<String> {
-    match model {
-        Err(e) => return Some(format!("模型服务配置无效：{e}")),
+/// 派发前提的唯一判定：缺任何一项都返回不能派发的原因。
+fn route<'a>(
+    model: &'a Result<Option<ModelPath>, String>,
+    status: &'a GatewayStatus,
+) -> Result<Route<'a>, String> {
+    let path = match model {
+        Err(e) => return Err(format!("模型服务配置无效：{e}")),
         Ok(None) => {
-            return Some(format!(
+            return Err(format!(
                 "未配置模型服务（设置 {ENV_BASE_URL}、{ENV_MODEL_ID}、{ENV_CREDENTIAL_VAR}）"
             ));
         }
-        Ok(Some(_)) => {}
-    }
-    if !matches!(status, GatewayStatus::Connected { .. }) {
-        return Some("Gateway 未连接".into());
-    }
-    pi_provider(status)
-        .is_none()
-        .then(|| "Gateway 未声明 Pi SDK Provider".into())
-}
-
-fn pi_provider(status: &GatewayStatus) -> Option<&durio_protocol::control::AgentProvider> {
-    match status {
-        GatewayStatus::Connected { capabilities, .. } => capabilities
-            .agent_providers
-            .iter()
-            .find(|p| p.id == PI_SDK_PROVIDER),
-        _ => None,
-    }
+        Ok(Some(path)) => path,
+    };
+    let GatewayStatus::Connected { capabilities, .. } = status else {
+        return Err("Gateway 未连接".into());
+    };
+    let provider = capabilities
+        .agent_providers
+        .iter()
+        .find(|p| p.id == PI_SDK_PROVIDER)
+        .ok_or("Gateway 未声明 Pi SDK Provider")?;
+    Ok(Route {
+        relay: &path.relay,
+        service: &path.service,
+        provider,
+    })
 }
 
 /// Provider 报告的结果 → Run 状态与输出（纯函数）。

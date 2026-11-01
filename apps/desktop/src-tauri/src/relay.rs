@@ -14,7 +14,9 @@ use std::convert::Infallible;
 use std::sync::{Arc, Mutex};
 
 use bytes::Bytes;
-use durio_protocol::app::{AttemptState, RequestRecord, ResponseRecord, StreamEvent, Usage};
+use durio_protocol::app::{
+    AttemptState, ReportedUsage, RequestRecord, ResponseRecord, StreamEvent,
+};
 use futures_util::StreamExt;
 use http_body_util::combinators::BoxBody;
 use http_body_util::{BodyExt, Full, Limited, StreamBody};
@@ -28,6 +30,7 @@ use tokio::task::JoinHandle;
 
 use crate::blob_store::BlobStore;
 use crate::redact::{REDACTED, Redactor};
+use crate::shared::{now_millis, unpoisoned};
 use crate::store::{AttemptEnd, CoreStore};
 
 /// 单个请求正文上限（票 11 默认值：单 Turn ≤ 100 MB 附件；这里只有文本请求）。
@@ -154,9 +157,7 @@ async fn accept_loop(listener: TcpListener, shared: Arc<Shared>) {
 
 impl Shared {
     fn grants(&self) -> std::sync::MutexGuard<'_, HashMap<String, String>> {
-        self.grants
-            .lock()
-            .unwrap_or_else(|poison| poison.into_inner())
+        unpoisoned(&self.grants)
     }
 
     async fn handle(self: Arc<Self>, req: Request<Incoming>) -> Response<Body> {
@@ -345,7 +346,7 @@ impl Shared {
         let end = AttemptEnd {
             state,
             http_status: record.status,
-            usage: &usage,
+            usage: usage.as_ref(),
             error: error.as_deref(),
             response: saved.as_ref().ok(),
         };
@@ -383,10 +384,7 @@ impl Shared {
     }
 
     fn store(&self) -> Result<std::sync::MutexGuard<'_, CoreStore>, String> {
-        self.deps
-            .store
-            .lock()
-            .map_err(|_| "核心库连接不可用（锁已损坏）".to_owned())
+        CoreStore::lock(&self.deps.store)
     }
 
     fn notify(&self, event: RelayEvent) {
@@ -522,10 +520,13 @@ fn parse_sse_block(block: &str) -> Option<(Option<String>, String)> {
 }
 
 /// 由响应记录判定 Attempt 的结束状态、usage 与错误摘要（纯函数）。
-fn classify(record: &ResponseRecord, redactor: &Redactor) -> (AttemptState, Usage, Option<String>) {
+fn classify(
+    record: &ResponseRecord,
+    redactor: &Redactor,
+) -> (AttemptState, Option<ReportedUsage>, Option<String>) {
     let Some(status) = record.status else {
         let error = record.transport_error.clone();
-        return (AttemptState::UpstreamUnreachable, missing_usage(), error);
+        return (AttemptState::UpstreamUnreachable, None, error);
     };
     if status >= 400 {
         let excerpt: String = record
@@ -536,7 +537,7 @@ fn classify(record: &ResponseRecord, redactor: &Redactor) -> (AttemptState, Usag
             .take(ERROR_EXCERPT_CHARS)
             .collect();
         let error = Some(format!("HTTP {status}：{excerpt}"));
-        return (AttemptState::HttpError, missing_usage(), error);
+        return (AttemptState::HttpError, None, error);
     }
     if record.events.is_empty() && record.transport_error.is_none() {
         // 非流式的完整 JSON 响应。
@@ -558,21 +559,20 @@ fn classify(record: &ResponseRecord, redactor: &Redactor) -> (AttemptState, Usag
 fn classify_stream(
     record: &ResponseRecord,
     redactor: &Redactor,
-) -> (AttemptState, Usage, Option<String>) {
+) -> (AttemptState, Option<ReportedUsage>, Option<String>) {
     let Some((kind, data)) = terminal_event(&record.events) else {
         let error = match &record.transport_error {
             Some(e) => format!("响应流中断：{e}"),
             None => "响应流在终止事件之前结束".to_owned(),
         };
-        return (
-            AttemptState::StreamInterrupted,
-            missing_usage(),
-            Some(error),
-        );
+        return (AttemptState::StreamInterrupted, None, Some(error));
     };
-    let error = (kind != "response.completed").then(|| format!("上游以 {kind} 结束"));
     let usage = usage_from(data["response"].get("usage"), &kind, redactor);
-    (AttemptState::Completed, usage, error)
+    if kind == "response.completed" {
+        return (AttemptState::Completed, usage, None);
+    }
+    let error = Some(format!("上游以 {kind} 结束"));
+    (AttemptState::UpstreamFailed, usage, error)
 }
 
 fn terminal_event(events: &[StreamEvent]) -> Option<(String, serde_json::Value)> {
@@ -588,44 +588,27 @@ fn terminal_event(events: &[StreamEvent]) -> Option<(String, serde_json::Value)>
     })
 }
 
-/// 服务商 usage 原值与各字段；未返回的字段为 None。只取最终事件的一份，不累加中间快照。
-fn usage_from(usage: Option<&serde_json::Value>, source: &str, redactor: &Redactor) -> Usage {
-    let Some(usage) = usage.filter(|u| u.is_object()) else {
-        return missing_usage();
-    };
+/// 服务商 usage 原值与各字段；未返回时为 None。只取最终事件的一份，不累加中间快照。
+fn usage_from(
+    usage: Option<&serde_json::Value>,
+    source: &str,
+    redactor: &Redactor,
+) -> Option<ReportedUsage> {
+    let usage = usage.filter(|u| u.is_object())?;
     let field = |path: &[&str]| {
         path.iter()
             .try_fold(usage, |value, key| value.get(key))
             .and_then(serde_json::Value::as_i64)
     };
-    Usage {
-        raw: Some(redactor.redact(&usage.to_string())),
-        source: Some(source.to_owned()),
+    Some(ReportedUsage {
+        raw: redactor.redact(&usage.to_string()),
+        source: source.to_owned(),
         input_tokens: field(&["input_tokens"]),
         cached_input_tokens: field(&["input_tokens_details", "cached_tokens"]),
         output_tokens: field(&["output_tokens"]),
         reasoning_tokens: field(&["output_tokens_details", "reasoning_tokens"]),
         total_tokens: field(&["total_tokens"]),
-    }
-}
-
-fn missing_usage() -> Usage {
-    Usage {
-        raw: None,
-        source: None,
-        input_tokens: None,
-        cached_input_tokens: None,
-        output_tokens: None,
-        reasoning_tokens: None,
-        total_tokens: None,
-    }
-}
-
-fn now_millis() -> i64 {
-    let elapsed = std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .unwrap_or_default();
-    i64::try_from(elapsed.as_millis()).unwrap_or(i64::MAX)
+    })
 }
 
 #[cfg(test)]

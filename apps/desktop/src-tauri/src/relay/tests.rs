@@ -259,18 +259,15 @@ async fn a_relayed_request_reaches_the_upstream_with_the_host_credential_and_is_
         "the provider got exactly the recorded events"
     );
 
-    assert_eq!(attempt.usage.source.as_deref(), Some("response.completed"));
+    let usage = attempt.usage.clone().unwrap();
+    assert_eq!(usage.source, "response.completed");
     assert_eq!(
-        (
-            attempt.usage.input_tokens,
-            attempt.usage.output_tokens,
-            attempt.usage.total_tokens
-        ),
+        (usage.input_tokens, usage.output_tokens, usage.total_tokens),
         (Some(5), Some(3), Some(8)),
         "final usage, not added to the in-progress snapshot"
     );
-    assert_eq!(attempt.usage.cached_input_tokens, Some(0));
-    assert_eq!(attempt.usage.reasoning_tokens, Some(0));
+    assert_eq!(usage.cached_input_tokens, Some(0));
+    assert_eq!(usage.reasoning_tokens, Some(0));
     assert!(fx.trace_gaps().is_empty());
 }
 
@@ -301,9 +298,11 @@ async fn upstream_faults_are_recorded_as_what_actually_happened() {
         ]
     );
     for attempt in &attempts {
-        assert_eq!(attempt.usage.raw, None, "{:?}", attempt.state);
-        assert_eq!(attempt.usage.input_tokens, None, "missing is not zero");
-        assert_eq!(attempt.usage.total_tokens, None);
+        assert_eq!(
+            attempt.usage, None,
+            "missing is not zero: {:?}",
+            attempt.state
+        );
     }
     let (_, http_record) = fx.records(&attempts[0].id);
     assert!(
@@ -547,12 +546,13 @@ fn classification_covers_whole_json_bodies_failed_streams_and_unreachable_upstre
         &redactor,
     );
     assert_eq!((state, error), (AttemptState::Completed, None));
+    let usage = usage.unwrap();
     assert_eq!(
         (usage.input_tokens, usage.output_tokens, usage.total_tokens),
         (Some(2), None, Some(3))
     );
-    assert_eq!(usage.source.as_deref(), Some("response body"));
-    assert!(usage.raw.unwrap().contains(REDACTED));
+    assert_eq!(usage.source, "response body");
+    assert!(usage.raw.contains(REDACTED));
 
     // 事件名缺省时按 data.type 判定；response.failed 是终止，但不是成功。
     let (state, usage, error) = classify(
@@ -563,9 +563,13 @@ fn classification_covers_whole_json_bodies_failed_streams_and_unreachable_upstre
         ),
         &redactor,
     );
-    assert_eq!(state, AttemptState::Completed);
+    assert_eq!(
+        state,
+        AttemptState::UpstreamFailed,
+        "a failed terminal event is not success"
+    );
     assert_eq!(error.as_deref(), Some("上游以 response.failed 结束"));
-    assert_eq!(usage.source, None);
+    assert_eq!(usage, None);
 
     let (state, _, error) = classify(&record(None, &[], None), &redactor);
     assert_eq!(

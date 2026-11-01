@@ -169,12 +169,9 @@ async fn an_input_runs_real_pi_through_the_relay_and_its_trace_reads_back_from_t
     };
     assert_eq!(detail.model_requests[0].seq, 1);
     assert_eq!(attempt.state, AttemptState::Completed);
+    let usage = attempt.usage.clone().unwrap();
     assert_eq!(
-        (
-            attempt.usage.input_tokens,
-            attempt.usage.output_tokens,
-            attempt.usage.total_tokens
-        ),
+        (usage.input_tokens, usage.output_tokens, usage.total_tokens),
         (Some(5), Some(3), Some(8))
     );
 
@@ -319,16 +316,7 @@ async fn upstream_faults_through_real_pi_keep_what_was_received_and_never_claim_
 
     assert_eq!(no_usage.run.status, RunStatus::Completed);
     for attempt in [http_attempt, cut_attempt, &Fx::attempts(&no_usage)[0]] {
-        assert_eq!(attempt.usage.raw, None);
-        assert_eq!(
-            (
-                attempt.usage.input_tokens,
-                attempt.usage.output_tokens,
-                attempt.usage.total_tokens
-            ),
-            (None, None, None),
-            "missing usage is not zero"
-        );
+        assert_eq!(attempt.usage, None, "missing usage is not zero");
     }
     fx.shutdown().await;
 }
@@ -614,4 +602,82 @@ fn ui_events_map_to_their_tauri_event_names_and_payloads() {
             serde_json::json!({ "runId": "r", "text": "t" })
         )
     );
+}
+
+#[tokio::test]
+async fn when_the_host_cannot_record_run_status_it_shows_the_gap_and_stops_the_run() {
+    let probe_dir = tempfile::tempdir().unwrap();
+    let probe = probe_dir.path().join("probe");
+    // 假 Gateway 记下宿主发来的 abortRun。
+    let fx = fx_with(Model::Fake, |area| {
+        fake_gateway(
+            area,
+            r#"[{ id: 'pi-sdk', sdkPackage: 'fake', sdkVersion: '0', adapterVersion: '0' }]"#,
+            &format!(
+                r#"s.on('data', (d) => {{ for (const line of String(d).split('\n').filter(Boolean)) {{
+                     const f = JSON.parse(line);
+                     if (f.type === 'startRun') s.write(JSON.stringify({{ type: 'runStarted', runId: f.runId }}) + '\n');
+                     if (f.type === 'abortRun') require('node:fs').writeFileSync({probe:?}, f.reason);
+                   }} }});"#
+            ),
+        )
+    })
+    .await;
+    fx.store.lock().unwrap().inject_failure_for_test(
+        "CREATE TRIGGER fail_status BEFORE UPDATE OF status ON run
+         BEGIN SELECT RAISE(ABORT, 'injected status failure'); END",
+    );
+
+    let run = fx.start("hello");
+    let mut shown = None;
+    for _ in 0..400 {
+        let current = fx.manager.run_detail(&run.id).unwrap().unwrap().run;
+        if current.trace_gap.is_some() && probe.exists() {
+            shown = Some(current);
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(25)).await;
+    }
+    let shown = shown.expect("the gap is shown and the gateway was told to stop");
+
+    assert!(shown.trace_gap.unwrap().contains("injected status failure"));
+    assert!(
+        std::fs::read_to_string(&probe)
+            .unwrap()
+            .contains("injected status failure")
+    );
+    assert_eq!(
+        shown.status,
+        RunStatus::Accepted,
+        "the unwritable status is not papered over"
+    );
+    fx.shutdown().await;
+}
+
+#[tokio::test]
+async fn a_missing_record_reads_as_missing_but_a_damaged_one_is_reported() {
+    let fx = fx().await;
+    let run = fx.start("hello");
+    let detail = fx.finished(&run.id).await;
+    let attempt = &Fx::attempts(&detail)[0];
+    let (request, response) = fx
+        .store
+        .lock()
+        .unwrap()
+        .attempt_blobs(&attempt.id)
+        .unwrap()
+        .unwrap();
+    let blob = |id: &str| fx.data.join("blobs").join(&id[..2]).join(id);
+
+    std::fs::remove_file(blob(&response.unwrap())).unwrap();
+    let missing = fx.manager.attempt_records(&attempt.id).unwrap();
+    assert!(missing.request.is_some() && missing.response.is_none());
+
+    std::fs::write(blob(&request), "not json").unwrap();
+    let damaged = fx.manager.attempt_records(&attempt.id);
+    assert!(
+        damaged.is_err_and(|e| e.contains("请求记录")),
+        "damage is not shown as missing"
+    );
+    fx.shutdown().await;
 }
