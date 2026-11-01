@@ -41,6 +41,15 @@ impl AppDataArea {
         self.root.join("run")
     }
 
+    pub fn blob_dir(&self) -> PathBuf {
+        self.root.join("blobs")
+    }
+
+    /// Gateway 进程的 HOME（Provider 私有区，票 19）：不让 Provider 读写用户真实 home 下的配置。
+    pub fn gateway_home(&self) -> PathBuf {
+        self.root.join("providers").join("gateway-home")
+    }
+
     pub fn gateway_log(&self) -> PathBuf {
         self.root.join("logs").join("gateway.log")
     }

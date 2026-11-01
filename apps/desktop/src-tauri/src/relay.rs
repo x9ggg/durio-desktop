@@ -1,0 +1,623 @@
+//! 宿主内模型中继（票 15、票 25、票 40 Q10：Trace 唯一采集点）。
+//!
+//! 每个 Run 一个本机端点 `http://127.0.0.1:<port>/runs/<run-id>/v1` 与一次性 token。中继校验 token 后：
+//! 1. 把 Provider 发来的请求（脱敏后）先存入 Blob 库，再在核心库登记 ModelRequest／Attempt；
+//! 2. 以宿主持有的上游凭证替换认证头，把原始请求转发给上游；
+//! 3. 把上游响应原样流给 Provider，同时按收到顺序与时间记录 SSE 事件；
+//! 4. 响应结束后先存响应记录 Blob，再写 Attempt 的结束事实与 usage。
+//!
+//! 任何一步记录失败：该 Run 的端点立即关闭（之后的请求不再发往上游），并发出 [`RelayEvent::TraceGap`]。
+//! 上游凭证只在这里使用，不交给 UI 或 Gateway。
+
+use std::collections::HashMap;
+use std::convert::Infallible;
+use std::sync::{Arc, Mutex};
+
+use bytes::Bytes;
+use durio_protocol::app::{AttemptState, RequestRecord, ResponseRecord, StreamEvent, Usage};
+use futures_util::StreamExt;
+use http_body_util::combinators::BoxBody;
+use http_body_util::{BodyExt, Full, Limited, StreamBody};
+use hyper::body::{Frame, Incoming};
+use hyper::header::{AUTHORIZATION, CONTENT_TYPE, HeaderMap};
+use hyper::{Request, Response, StatusCode};
+use hyper_util::rt::TokioIo;
+use tokio::net::TcpListener;
+use tokio::sync::mpsc;
+use tokio::task::JoinHandle;
+
+use crate::blob_store::BlobStore;
+use crate::redact::{REDACTED, Redactor};
+use crate::store::{AttemptEnd, CoreStore};
+
+/// 单个请求正文上限（票 11 默认值：单 Turn ≤ 100 MB 附件；这里只有文本请求）。
+const MAX_REQUEST_BYTES: usize = 32 * 1024 * 1024;
+/// 错误摘要的长度上限；完整错误体在响应记录里。
+const ERROR_EXCERPT_CHARS: usize = 500;
+/// Responses API 中表示一次响应已结束的事件。
+const TERMINAL_EVENTS: [&str; 3] = [
+    "response.completed",
+    "response.incomplete",
+    "response.failed",
+];
+/// 认证材料或连接控制头：记录时只保留名字，转发时不透传。
+const CREDENTIAL_HEADERS: [&str; 5] = [
+    "authorization",
+    "proxy-authorization",
+    "cookie",
+    "x-api-key",
+    "api-key",
+];
+const HOP_HEADERS: [&str; 10] = [
+    "host",
+    "connection",
+    "keep-alive",
+    "transfer-encoding",
+    "te",
+    "trailer",
+    "upgrade",
+    "content-length",
+    "accept-encoding",
+    "content-encoding",
+];
+
+pub struct RelayDeps {
+    pub store: Arc<Mutex<CoreStore>>,
+    pub blobs: Arc<BlobStore>,
+    pub upstream_base_url: String,
+    pub upstream_credential: String,
+    pub events: mpsc::UnboundedSender<RelayEvent>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum RelayEvent {
+    /// 该 Run 的模型调用记录有变化。
+    Recorded { run_id: String },
+    /// 该 Run 的 Trace 无法继续可靠记录；中继已关闭它的端点。
+    TraceGap { run_id: String, detail: String },
+}
+
+pub struct Relay {
+    port: u16,
+    shared: Arc<Shared>,
+    accept: JoinHandle<()>,
+}
+
+struct Shared {
+    deps: RelayDeps,
+    /// 仍开放的 Run 与其 token。
+    grants: Mutex<HashMap<String, String>>,
+    client: reqwest::Client,
+    redactor: Redactor,
+}
+
+type Body = BoxBody<Bytes, std::io::Error>;
+
+impl Relay {
+    pub async fn start(deps: RelayDeps) -> std::io::Result<Self> {
+        let listener = TcpListener::bind(("127.0.0.1", 0)).await?;
+        let port = listener.local_addr()?.port();
+        let shared = Arc::new(Shared {
+            redactor: Redactor::new([deps.upstream_credential.clone()]),
+            deps,
+            grants: Mutex::new(HashMap::new()),
+            client: reqwest::Client::new(),
+        });
+        let accept = tokio::spawn(accept_loop(listener, shared.clone()));
+        Ok(Self {
+            port,
+            shared,
+            accept,
+        })
+    }
+
+    /// Provider 使用的 base URL；不含 token。
+    pub fn endpoint(&self, run_id: &str) -> String {
+        format!("http://127.0.0.1:{}/runs/{run_id}/v1", self.port)
+    }
+
+    /// 为 Run 开放端点并返回其 token。
+    pub fn open_run(&self, run_id: &str) -> String {
+        let token = crate::gateway::mint_token();
+        self.shared
+            .grants()
+            .insert(run_id.to_owned(), token.clone());
+        token
+    }
+
+    /// 关闭 Run 的端点；之后的请求一律拒绝，不发往上游。
+    pub fn close_run(&self, run_id: &str) {
+        self.shared.grants().remove(run_id);
+    }
+}
+
+impl Drop for Relay {
+    fn drop(&mut self) {
+        self.accept.abort();
+    }
+}
+
+async fn accept_loop(listener: TcpListener, shared: Arc<Shared>) {
+    while let Ok((stream, _)) = listener.accept().await {
+        let shared = shared.clone();
+        tokio::spawn(async move {
+            let service = hyper::service::service_fn(move |req| {
+                let shared = shared.clone();
+                async move { Ok::<_, Infallible>(shared.handle(req).await) }
+            });
+            let _ = hyper::server::conn::http1::Builder::new()
+                .serve_connection(TokioIo::new(stream), service)
+                .await;
+        });
+    }
+}
+
+impl Shared {
+    fn grants(&self) -> std::sync::MutexGuard<'_, HashMap<String, String>> {
+        self.grants
+            .lock()
+            .unwrap_or_else(|poison| poison.into_inner())
+    }
+
+    async fn handle(self: Arc<Self>, req: Request<Incoming>) -> Response<Body> {
+        let Some((run_id, path)) = route(req.uri()) else {
+            return error_response(StatusCode::NOT_FOUND, "durio relay: 未知端点");
+        };
+        let token = match self.authorize(&run_id, req.headers()) {
+            Ok(token) => token,
+            Err(reason) => {
+                eprintln!("[durio] relay 拒绝 Run {run_id} 的请求：{reason}");
+                return error_response(StatusCode::UNAUTHORIZED, "durio relay: Run token 无效");
+            }
+        };
+        let (parts, body) = req.into_parts();
+        let body = match Limited::new(body, MAX_REQUEST_BYTES).collect().await {
+            Ok(collected) => collected.to_bytes(),
+            Err(e) => {
+                return error_response(
+                    StatusCode::BAD_REQUEST,
+                    &format!("durio relay: 读取请求失败：{e}"),
+                );
+            }
+        };
+        let redactor = self.redactor.with(&token);
+        let record = RequestRecord {
+            method: parts.method.to_string(),
+            path: path.clone(),
+            headers: recorded_headers(&parts.headers, &redactor),
+            body: redactor.redact(&String::from_utf8_lossy(&body)),
+        };
+        let attempt_id = match self.begin(&run_id, &record) {
+            Ok(id) => id,
+            Err(detail) => {
+                self.trace_gap(&run_id, detail);
+                return error_response(
+                    StatusCode::SERVICE_UNAVAILABLE,
+                    "durio relay: Trace 记录失败，请求未发送",
+                );
+            }
+        };
+        let attempt = Attempt {
+            run_id,
+            id: attempt_id,
+            redactor,
+        };
+        self.forward(attempt, &parts.headers, &path, body).await
+    }
+
+    fn authorize(&self, run_id: &str, headers: &HeaderMap) -> Result<String, &'static str> {
+        let grants = self.grants();
+        let token = grants.get(run_id).ok_or("未知或已结束的 Run")?;
+        let presented = headers
+            .get(AUTHORIZATION)
+            .and_then(|v| v.to_str().ok())
+            .and_then(|v| v.strip_prefix("Bearer "))
+            .ok_or("缺少 Bearer token")?;
+        if constant_time_eq(presented.as_bytes(), token.as_bytes()) {
+            Ok(token.clone())
+        } else {
+            Err("token 与该 Run 不符")
+        }
+    }
+
+    /// 先存请求记录，再登记 ModelRequest／Attempt 并标记为发送中。失败时不得发往上游。
+    fn begin(&self, run_id: &str, record: &RequestRecord) -> Result<String, String> {
+        let json = serde_json::to_vec(record).expect("请求记录可序列化");
+        let blob = self
+            .deps
+            .blobs
+            .put(&json, "application/json")
+            .map_err(|e| format!("请求记录保存失败：{e}"))?;
+        let mut store = self.store()?;
+        let ids = store
+            .begin_attempt(run_id, &record.method, &record.path, &blob)
+            .map_err(|e| format!("模型调用登记失败：{e}"))?;
+        store
+            .mark_attempt_sent(&ids.attempt_id)
+            .map_err(|e| format!("模型调用发送状态写入失败：{e}"))?;
+        drop(store);
+        self.notify(RelayEvent::Recorded {
+            run_id: run_id.to_owned(),
+        });
+        Ok(ids.attempt_id)
+    }
+
+    async fn forward(
+        self: Arc<Self>,
+        attempt: Attempt,
+        headers: &HeaderMap,
+        path: &str,
+        body: Bytes,
+    ) -> Response<Body> {
+        let url = format!(
+            "{}{path}",
+            self.deps.upstream_base_url.trim_end_matches('/')
+        );
+        let mut request = self
+            .client
+            .post(url)
+            .bearer_auth(&self.deps.upstream_credential);
+        for (name, value) in headers {
+            if !is_credential(name.as_str()) && !HOP_HEADERS.contains(&name.as_str()) {
+                request = request.header(name, value);
+            }
+        }
+        match request.body(body).send().await {
+            Ok(upstream) => self.stream_back(attempt, upstream),
+            Err(e) => {
+                let record = ResponseRecord {
+                    status: None,
+                    headers: Vec::new(),
+                    events: Vec::new(),
+                    body: None,
+                    transport_error: Some(attempt.redactor.redact(&e.to_string())),
+                };
+                self.finish(&attempt, record);
+                error_response(StatusCode::BAD_GATEWAY, "durio relay: 无法连接上游")
+            }
+        }
+    }
+
+    /// 把上游响应流给 Provider，同时在后台记录；记录在流结束后落盘。
+    fn stream_back(
+        self: Arc<Self>,
+        attempt: Attempt,
+        upstream: reqwest::Response,
+    ) -> Response<Body> {
+        let status = upstream.status();
+        let mut builder = Response::builder().status(status.as_u16());
+        for (name, value) in upstream.headers() {
+            if !HOP_HEADERS.contains(&name.as_str()) {
+                builder = builder.header(name, value);
+            }
+        }
+        let (tx, rx) = mpsc::channel::<Result<Frame<Bytes>, std::io::Error>>(64);
+        tokio::spawn(self.pump(attempt, upstream, tx));
+        let frames = futures_util::stream::unfold(rx, |mut rx| async move {
+            rx.recv().await.map(|item| (item, rx))
+        });
+        builder
+            .body(BoxBody::new(StreamBody::new(frames)))
+            .expect("响应头来自上游，合法")
+    }
+
+    async fn pump(
+        self: Arc<Self>,
+        attempt: Attempt,
+        upstream: reqwest::Response,
+        tx: mpsc::Sender<Result<Frame<Bytes>, std::io::Error>>,
+    ) {
+        let headers = recorded_headers(upstream.headers(), &attempt.redactor);
+        let status = upstream.status().as_u16();
+        let sse = upstream
+            .headers()
+            .get(CONTENT_TYPE)
+            .and_then(|v| v.to_str().ok())
+            .is_some_and(|v| v.starts_with("text/event-stream"));
+        let mut recorder = Recorder::new(sse, attempt.redactor.clone());
+        let mut chunks = upstream.bytes_stream();
+        let mut transport_error = None;
+        while let Some(chunk) = chunks.next().await {
+            match chunk {
+                Ok(bytes) => {
+                    recorder.push(&bytes, now_millis());
+                    // Provider 已断开时继续读完上游，记录不因此缺失。
+                    let _ = tx.send(Ok(Frame::data(bytes))).await;
+                }
+                Err(e) => {
+                    let detail = attempt.redactor.redact(&e.to_string());
+                    let _ = tx.send(Err(std::io::Error::other(detail.clone()))).await;
+                    transport_error = Some(detail);
+                    break;
+                }
+            }
+        }
+        drop(tx);
+        let record = recorder.finish(status, headers, transport_error);
+        self.finish(&attempt, record);
+    }
+
+    /// 先存响应记录，再写 Attempt 的结束事实。任一步失败都记为 Trace 缺口。
+    fn finish(&self, attempt: &Attempt, record: ResponseRecord) {
+        let (state, usage, error) = classify(&record, &attempt.redactor);
+        let json = serde_json::to_vec(&record).expect("响应记录可序列化");
+        let saved = self.deps.blobs.put(&json, "application/json");
+        let end = AttemptEnd {
+            state,
+            http_status: record.status,
+            usage: &usage,
+            error: error.as_deref(),
+            response: saved.as_ref().ok(),
+        };
+        let written = self.store().and_then(|mut store| {
+            store
+                .finish_attempt(&attempt.id, &end)
+                .map_err(|e| format!("模型调用结束记录写入失败：{e}"))
+        });
+        self.notify(RelayEvent::Recorded {
+            run_id: attempt.run_id.clone(),
+        });
+        let failure = match (saved, written) {
+            (Err(e), _) => Some(format!("响应记录保存失败：{e}")),
+            (Ok(_), Err(detail)) => Some(detail),
+            (Ok(_), Ok(())) => None,
+        };
+        if let Some(detail) = failure {
+            self.trace_gap(&attempt.run_id, detail);
+        }
+    }
+
+    /// 关闭该 Run 的端点、尽量记下缺口，并通知宿主停止依赖它的动作。
+    fn trace_gap(&self, run_id: &str, detail: String) {
+        self.grants().remove(run_id);
+        eprintln!("[durio] Run {run_id} Trace 缺口：{detail}");
+        if let Ok(mut store) = self.store()
+            && let Err(e) = store.record_trace_gap(run_id, &detail)
+        {
+            eprintln!("[durio] Run {run_id} 的 Trace 缺口也无法写入核心库：{e}");
+        }
+        self.notify(RelayEvent::TraceGap {
+            run_id: run_id.to_owned(),
+            detail,
+        });
+    }
+
+    fn store(&self) -> Result<std::sync::MutexGuard<'_, CoreStore>, String> {
+        self.deps
+            .store
+            .lock()
+            .map_err(|_| "核心库连接不可用（锁已损坏）".to_owned())
+    }
+
+    fn notify(&self, event: RelayEvent) {
+        let _ = self.deps.events.send(event);
+    }
+}
+
+/// 进行中的一次 Attempt。
+struct Attempt {
+    run_id: String,
+    id: String,
+    /// 含本 Run token 与上游凭证的脱敏器。
+    redactor: Redactor,
+}
+
+/// `/runs/<run-id>/v1<rest>` → (run-id, rest＋查询串)。
+fn route(uri: &hyper::Uri) -> Option<(String, String)> {
+    let rest = uri.path().strip_prefix("/runs/")?;
+    let (run_id, rest) = rest.split_once('/')?;
+    let rest = rest.strip_prefix("v1")?;
+    if run_id.is_empty() || !(rest.is_empty() || rest.starts_with('/')) {
+        return None;
+    }
+    let query = uri.query().map(|q| format!("?{q}")).unwrap_or_default();
+    Some((run_id.to_owned(), format!("{rest}{query}")))
+}
+
+fn is_credential(name: &str) -> bool {
+    CREDENTIAL_HEADERS.contains(&name)
+}
+
+/// 记录用的头：认证类只留名字，其余值按已知秘密脱敏。
+fn recorded_headers(headers: &HeaderMap, redactor: &Redactor) -> Vec<(String, String)> {
+    headers
+        .iter()
+        .map(|(name, value)| {
+            let value = if is_credential(name.as_str()) {
+                REDACTED.to_owned()
+            } else {
+                redactor.redact(&String::from_utf8_lossy(value.as_bytes()))
+            };
+            (name.as_str().to_owned(), value)
+        })
+        .collect()
+}
+
+fn constant_time_eq(a: &[u8], b: &[u8]) -> bool {
+    a.len() == b.len() && a.iter().zip(b).fold(0u8, |acc, (x, y)| acc | (x ^ y)) == 0
+}
+
+fn error_response(status: StatusCode, message: &str) -> Response<Body> {
+    let body = serde_json::json!({ "error": { "type": "durio_relay", "message": message } });
+    Response::builder()
+        .status(status)
+        .header(CONTENT_TYPE, "application/json")
+        .body(BoxBody::new(
+            Full::new(Bytes::from(body.to_string())).map_err(|never| match never {}),
+        ))
+        .expect("固定的响应头合法")
+}
+
+/// 按收到顺序记录响应：SSE 逐事件（带接收时间），其他内容按原文。
+struct Recorder {
+    sse: bool,
+    pending: Vec<u8>,
+    events: Vec<StreamEvent>,
+    body: Vec<u8>,
+    redactor: Redactor,
+}
+
+impl Recorder {
+    fn new(sse: bool, redactor: Redactor) -> Self {
+        Self {
+            sse,
+            pending: Vec::new(),
+            events: Vec::new(),
+            body: Vec::new(),
+            redactor,
+        }
+    }
+
+    fn push(&mut self, bytes: &[u8], received_at: i64) {
+        if !self.sse {
+            return self.body.extend_from_slice(bytes);
+        }
+        // SSE 的行尾可以是 CRLF；事件内容不含有意义的 CR。
+        self.pending.extend(bytes.iter().filter(|&&b| b != b'\r'));
+        while let Some(end) = self.pending.windows(2).position(|w| w == b"\n\n") {
+            let block: Vec<u8> = self.pending.drain(..end + 2).collect();
+            if let Some((event, data)) = parse_sse_block(&String::from_utf8_lossy(&block)) {
+                self.events.push(StreamEvent {
+                    seq: self.events.len() as u64 + 1,
+                    received_at,
+                    event,
+                    data: self.redactor.redact(&data),
+                });
+            }
+        }
+    }
+
+    /// 未能成帧的剩余字节（流中断时）按原文放进 `body`。
+    fn finish(
+        mut self,
+        status: u16,
+        headers: Vec<(String, String)>,
+        transport_error: Option<String>,
+    ) -> ResponseRecord {
+        self.body.append(&mut self.pending);
+        let body = (!self.body.is_empty())
+            .then(|| self.redactor.redact(&String::from_utf8_lossy(&self.body)));
+        ResponseRecord {
+            status: Some(status),
+            headers,
+            events: self.events,
+            body,
+            transport_error,
+        }
+    }
+}
+
+/// 一个 SSE 事件块 → (event 名, data)；没有 data 的块（注释、空块）忽略。
+fn parse_sse_block(block: &str) -> Option<(Option<String>, String)> {
+    let mut event = None;
+    let mut data: Vec<&str> = Vec::new();
+    for line in block.lines() {
+        if let Some(value) = line.strip_prefix("event:") {
+            event = Some(value.trim_start().to_owned());
+        } else if let Some(value) = line.strip_prefix("data:") {
+            data.push(value.strip_prefix(' ').unwrap_or(value));
+        }
+    }
+    (!data.is_empty()).then(|| (event, data.join("\n")))
+}
+
+/// 由响应记录判定 Attempt 的结束状态、usage 与错误摘要（纯函数）。
+fn classify(record: &ResponseRecord, redactor: &Redactor) -> (AttemptState, Usage, Option<String>) {
+    let Some(status) = record.status else {
+        return (
+            AttemptState::UpstreamUnreachable,
+            missing_usage(),
+            record.transport_error.clone(),
+        );
+    };
+    if status >= 400 {
+        let body = record.body.as_deref().unwrap_or("");
+        let excerpt: String = body.chars().take(ERROR_EXCERPT_CHARS).collect();
+        return (
+            AttemptState::HttpError,
+            missing_usage(),
+            Some(format!("HTTP {status}：{excerpt}")),
+        );
+    }
+    if record.events.is_empty() && record.transport_error.is_none() {
+        // 非流式的完整 JSON 响应。
+        let value: Option<serde_json::Value> = record
+            .body
+            .as_deref()
+            .and_then(|b| serde_json::from_str(b).ok());
+        let usage = usage_from(
+            value.as_ref().and_then(|v| v.get("usage")),
+            "response body",
+            redactor,
+        );
+        return (AttemptState::Completed, usage, None);
+    }
+    let terminal = record.events.iter().rev().find_map(|e| {
+        let data: serde_json::Value = serde_json::from_str(&e.data).ok()?;
+        let kind = e
+            .event
+            .clone()
+            .or_else(|| data["type"].as_str().map(str::to_owned))?;
+        TERMINAL_EVENTS
+            .contains(&kind.as_str())
+            .then_some((kind, data))
+    });
+    match terminal {
+        Some((kind, data)) => {
+            let error = (kind != "response.completed").then(|| format!("上游以 {kind} 结束"));
+            let usage = usage_from(data["response"].get("usage"), &kind, redactor);
+            (AttemptState::Completed, usage, error)
+        }
+        None => (
+            AttemptState::StreamInterrupted,
+            missing_usage(),
+            Some(match &record.transport_error {
+                Some(e) => format!("响应流中断：{e}"),
+                None => "响应流在终止事件之前结束".to_owned(),
+            }),
+        ),
+    }
+}
+
+/// 服务商 usage 原值与各字段；未返回的字段为 None。只取最终事件的一份，不累加中间快照。
+fn usage_from(usage: Option<&serde_json::Value>, source: &str, redactor: &Redactor) -> Usage {
+    let Some(usage) = usage.filter(|u| u.is_object()) else {
+        return missing_usage();
+    };
+    let field = |path: &[&str]| {
+        path.iter()
+            .try_fold(usage, |value, key| value.get(key))
+            .and_then(serde_json::Value::as_i64)
+    };
+    Usage {
+        raw: Some(redactor.redact(&usage.to_string())),
+        source: Some(source.to_owned()),
+        input_tokens: field(&["input_tokens"]),
+        cached_input_tokens: field(&["input_tokens_details", "cached_tokens"]),
+        output_tokens: field(&["output_tokens"]),
+        reasoning_tokens: field(&["output_tokens_details", "reasoning_tokens"]),
+        total_tokens: field(&["total_tokens"]),
+    }
+}
+
+fn missing_usage() -> Usage {
+    Usage {
+        raw: None,
+        source: None,
+        input_tokens: None,
+        cached_input_tokens: None,
+        output_tokens: None,
+        reasoning_tokens: None,
+        total_tokens: None,
+    }
+}
+
+fn now_millis() -> i64 {
+    let elapsed = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .unwrap_or_default();
+    i64::try_from(elapsed.as_millis()).unwrap_or(i64::MAX)
+}
+
+#[cfg(test)]
+mod tests;

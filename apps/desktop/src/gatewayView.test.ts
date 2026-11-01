@@ -1,9 +1,15 @@
 import { strict as assert } from 'node:assert';
 import { test } from 'node:test';
-import type { GatewayFailure, GatewayStatus } from '@durio/protocol';
+import type { AgentProvider, GatewayFailure, GatewayStatus } from '@durio/protocol';
 import { viewGateway } from './gatewayView.ts';
 
-const connected = (agentProviders: string[]): GatewayStatus => ({
+const pi: AgentProvider = {
+  id: 'pi-sdk',
+  sdkPackage: '@earendil-works/pi-coding-agent',
+  sdkVersion: '1.4.0',
+  adapterVersion: '0.1.0',
+};
+const connected = (agentProviders: AgentProvider[]): GatewayStatus => ({
   state: 'connected',
   gatewayInstanceId: 'i-1',
   pid: 42,
@@ -13,18 +19,21 @@ const connected = (agentProviders: string[]): GatewayStatus => ({
 });
 const failed = (failure: GatewayFailure): GatewayStatus => ({ state: 'failed', failure });
 
-test('no gateway status offers Run dispatch, including a successful connection', () => {
+test('the gateway panel never claims Run dispatch by itself; it names what the gateway declared', () => {
   const statuses: GatewayStatus[] = [
     { state: 'starting' },
-    connected([]),
-    connected(['pi-sdk']),
     failed({ kind: 'rejected', reason: { kind: 'authFailed' } }),
     { state: 'disconnected', detail: '控制通道已关闭' },
   ];
   for (const status of statuses) {
-    assert.match(viewGateway(status).agent, /^不可派发 Run：/, status.state);
+    assert.equal(viewGateway(status).agent, '不可派发 Run：Gateway 未连接', status.state);
   }
-  assert.match(viewGateway(connected([])).agent, /未声明任何 Agent Provider/);
+  assert.match(viewGateway(connected([])).agent, /^不可派发 Run：Gateway 未声明任何 Agent Provider/);
+  const declared = viewGateway(connected([pi])).agent;
+  assert.match(declared, /pi-sdk/);
+  assert.match(declared, /@earendil-works\/pi-coding-agent 1\.4\.0/);
+  assert.match(declared, /adapter 0\.1\.0/);
+  assert.doesNotMatch(declared, /^可派发/);
 });
 
 test('a connection shows what the host observed about the gateway process', () => {

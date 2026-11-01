@@ -5,3 +5,6 @@ packages:
 allowBuilds:
   esbuild: true
   '@tailwindcss/oxide': true
+  # Pi SDK 的传递依赖；Gateway 只用 OpenAI Responses，不需要其安装脚本。
+  '@google/genai': false
+  protobufjs: false

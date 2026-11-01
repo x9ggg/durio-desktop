@@ -2,6 +2,7 @@
 //!
 //! 一次拉起＝一个控制 socket、一个一次性 token、一次 accept。握手结果、之后的断开都由这里观测，
 //! 经 `watch` 通道发布；本模块是 [`GatewayStatusUpdate`] 的唯一写入者。
+//! 握手成功后，宿主经 [`GatewayLink`] 发帧，Gateway 的帧经 [`Gateway::take_frames`] 交给宿主。
 
 use std::ffi::OsString;
 use std::path::{Path, PathBuf};
@@ -18,7 +19,7 @@ use durio_protocol::control::{
 use tokio::io::{AsyncBufReadExt, AsyncReadExt, AsyncWriteExt, BufReader};
 use tokio::net::{UnixListener, UnixStream};
 use tokio::process::{Child, ChildStderr, ChildStdout};
-use tokio::sync::{oneshot, watch};
+use tokio::sync::{mpsc, oneshot, watch};
 use tokio::task::JoinHandle;
 
 use crate::data_area::AppDataArea;
@@ -49,8 +50,33 @@ impl GatewayLaunch {
 
 pub struct Gateway {
     status: watch::Receiver<GatewayStatusUpdate>,
+    outgoing: mpsc::UnboundedSender<HostFrame>,
+    frames: std::sync::Mutex<Option<mpsc::UnboundedReceiver<GatewayFrame>>>,
     shutdown: oneshot::Sender<()>,
     task: JoinHandle<()>,
+}
+
+/// 向已连接的 Gateway 发帧的句柄。
+#[derive(Clone)]
+pub struct GatewayLink {
+    outgoing: mpsc::UnboundedSender<HostFrame>,
+    status: watch::Receiver<GatewayStatusUpdate>,
+}
+
+impl GatewayLink {
+    /// 只在宿主观测到已连接时发送；否则返回原因。
+    pub fn send(&self, frame: HostFrame) -> Result<(), String> {
+        if !matches!(self.status.borrow().status, GatewayStatus::Connected { .. }) {
+            return Err("Gateway 未连接".into());
+        }
+        self.outgoing
+            .send(frame)
+            .map_err(|_| "Gateway 控制通道已关闭".into())
+    }
+
+    pub fn status(&self) -> watch::Receiver<GatewayStatusUpdate> {
+        self.status.clone()
+    }
 }
 
 impl Gateway {
@@ -61,9 +87,17 @@ impl Gateway {
             status: GatewayStatus::Starting,
         });
         let (shutdown, shutdown_rx) = oneshot::channel();
-        let task = tokio::spawn(supervise(launch, status_tx, shutdown_rx));
+        let (outgoing, outgoing_rx) = mpsc::unbounded_channel();
+        let (frames_tx, frames) = mpsc::unbounded_channel();
+        let channel = Channel {
+            outgoing: outgoing_rx,
+            frames: frames_tx,
+        };
+        let task = tokio::spawn(supervise(launch, status_tx, shutdown_rx, channel));
         Self {
             status,
+            outgoing,
+            frames: std::sync::Mutex::new(Some(frames)),
             shutdown,
             task,
         }
@@ -73,6 +107,18 @@ impl Gateway {
         self.status.clone()
     }
 
+    pub fn link(&self) -> GatewayLink {
+        GatewayLink {
+            outgoing: self.outgoing.clone(),
+            status: self.status.clone(),
+        }
+    }
+
+    /// Gateway 发给宿主的帧（握手之后）；只能取一次。
+    pub fn take_frames(&self) -> Option<mpsc::UnboundedReceiver<GatewayFrame>> {
+        self.frames.lock().ok()?.take()
+    }
+
     /// 收束本次拉起的 Gateway 进程组；返回时进程组已收束（或已强制终止）、stdio 日志已写完。
     pub async fn shutdown(self) {
         let _ = self.shutdown.send(());
@@ -80,10 +126,17 @@ impl Gateway {
     }
 }
 
+/// 握手后控制通道的两个方向。
+struct Channel {
+    outgoing: mpsc::UnboundedReceiver<HostFrame>,
+    frames: mpsc::UnboundedSender<GatewayFrame>,
+}
+
 async fn supervise(
     launch: GatewayLaunch,
     status: watch::Sender<GatewayStatusUpdate>,
     mut shutdown: oneshot::Receiver<()>,
+    mut channel: Channel,
 ) {
     let publish = |next: GatewayStatus| {
         eprintln!("[durio] gateway status: {next:?}");
@@ -143,7 +196,7 @@ async fn supervise(
 
     if let Some(connection) = connection {
         tokio::select! {
-            _ = drain_until_closed(connection) => publish(GatewayStatus::Disconnected { detail: "控制通道已关闭".into() }),
+            detail = serve_channel(connection, &mut channel) => publish(GatewayStatus::Disconnected { detail }),
             exit = child.wait() => publish(GatewayStatus::Disconnected { detail: format!("Gateway 进程已退出（{}）", describe_exit(&platform, exit)) }),
             _ = &mut shutdown => {}
         }
@@ -161,9 +214,14 @@ fn spawn(
     socket_path: &Path,
     peer: &ExpectedPeer,
 ) -> std::io::Result<(Child, u32, JoinHandle<()>)> {
+    // Gateway 不继承宿主环境：宿主环境里可能有模型凭证或其他秘密（票 25 凭证流向）。
+    let home = launch.area.gateway_home();
+    platform.create_private_dir(&home)?;
     let mut command = tokio::process::Command::new(&launch.program);
     command
         .args(&launch.args)
+        .env_clear()
+        .env("HOME", home)
         .env(ENV_SOCKET, socket_path)
         .env(ENV_TOKEN, &peer.token)
         .env(ENV_INSTANCE, &peer.instance_id)
@@ -225,7 +283,7 @@ struct ExpectedPeer {
     instance_id: String,
 }
 
-fn mint_token() -> String {
+pub(crate) fn mint_token() -> String {
     let mut bytes = [0u8; 32];
     getrandom::fill(&mut bytes).expect("系统随机源可用");
     bytes.iter().map(|b| format!("{b:02x}")).collect()
@@ -312,7 +370,12 @@ fn check_hello(line: &str, peer: &ExpectedPeer) -> Result<(String, Capabilities)
         node_version,
         capabilities,
         ..
-    } = serde_json::from_value(value).map_err(malformed_hello)?;
+    } = serde_json::from_value(value).map_err(malformed_hello)?
+    else {
+        return Err(RejectReason::MalformedHello {
+            detail: "首帧不是 Hello".into(),
+        });
+    };
     if token != peer.token || gateway_instance_id != peer.instance_id {
         return Err(RejectReason::AuthFailed);
     }
@@ -326,24 +389,50 @@ fn check_hello(line: &str, peer: &ExpectedPeer) -> Result<(String, Capabilities)
     Ok((node_version, capabilities))
 }
 
-/// serde 的错误信息会回显输入值（其中可能有控制 token），这里只保留错误类别与位置。
 fn malformed_hello(error: serde_json::Error) -> RejectReason {
-    use serde_json::error::Category;
-    let kind = match error.classify() {
-        Category::Io => "读取失败",
-        Category::Syntax => "不是合法 JSON",
-        Category::Data => "不是有效的 Hello（字段缺失、类型不符或类型未知）",
-        Category::Eof => "内容不完整",
-    };
     RejectReason::MalformedHello {
-        detail: format!("首帧{kind}，第 {} 列", error.column()),
+        detail: format!("首帧{}", describe_serde_error(&error, "Hello")),
     }
 }
 
-/// 本票之后 Gateway 不再发帧；读到 EOF 或出错即视为通道关闭。
-async fn drain_until_closed(connection: Connection) {
-    let mut lines = connection.lines();
-    while let Ok(Some(_)) = lines.next_line().await {}
+/// serde 的错误信息会回显输入值（其中可能有 token 或秘密），这里只保留错误类别与位置。
+fn describe_serde_error(error: &serde_json::Error, expected: &str) -> String {
+    use serde_json::error::Category;
+    let kind = match error.classify() {
+        Category::Io => "读取失败".to_owned(),
+        Category::Syntax => "不是合法 JSON".to_owned(),
+        Category::Data => format!("不是有效的 {expected}（字段缺失、类型不符或类型未知）"),
+        Category::Eof => "内容不完整".to_owned(),
+    };
+    format!("{kind}，第 {} 列", error.column())
+}
+
+/// 握手后的控制通道：把宿主的帧写给 Gateway，把 Gateway 的帧交给宿主。返回通道结束的原因。
+/// Gateway 发来不合协议的帧（包括再次发 Hello）时关闭通道。
+async fn serve_channel(connection: Connection, channel: &mut Channel) -> String {
+    let (read, mut write) = tokio::io::split(connection);
+    let mut lines = BufReader::new(read).lines();
+    loop {
+        tokio::select! {
+            line = lines.next_line() => {
+                let Ok(Some(line)) = line else {
+                    return "控制通道已关闭".into();
+                };
+                match serde_json::from_str::<GatewayFrame>(&line) {
+                    Ok(GatewayFrame::Hello { .. }) => return "Gateway 发来不合协议的帧：握手后再次发送 Hello".into(),
+                    Ok(frame) => { let _ = channel.frames.send(frame); }
+                    Err(e) => return format!("Gateway 发来不合协议的帧：{}", describe_serde_error(&e, "Gateway 帧")),
+                }
+            }
+            Some(frame) = channel.outgoing.recv() => {
+                let mut line = serde_json::to_vec(&frame).expect("协议帧可序列化");
+                line.push(b'\n');
+                if let Err(e) = write.write_all(&line).await {
+                    return format!("向 Gateway 写入失败：{e}");
+                }
+            }
+        }
+    }
 }
 
 /// 进程组实际是怎样收束的。
@@ -571,7 +660,7 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn real_gateway_connects_on_pinned_node_and_declares_no_agent_provider() {
+    async fn real_gateway_connects_on_pinned_node_and_declares_the_pi_sdk_it_loaded() {
         let fx = fixture();
         let gateway = Gateway::start(fx.launch());
         let mut status = gateway.status();
@@ -589,7 +678,17 @@ mod tests {
 
         assert_eq!(protocol_version, PROTOCOL_VERSION);
         assert_eq!(node_version, pinned_node_version());
-        assert!(capabilities.agent_providers.is_empty());
+        let [pi] = capabilities.agent_providers.as_slice() else {
+            panic!("{capabilities:?}");
+        };
+        assert_eq!(
+            (
+                pi.id.as_str(),
+                pi.sdk_package.as_str(),
+                pi.sdk_version.as_str()
+            ),
+            ("pi-sdk", "@earendil-works/pi-coding-agent", "1.4.0")
+        );
 
         gateway.shutdown().await;
         assert!(
@@ -876,6 +975,142 @@ mod tests {
                 );
             }
         }
+    }
+
+    #[tokio::test]
+    async fn the_gateway_inherits_no_host_environment() {
+        let fx = fixture();
+        let env_file = fx.app_data.join("env.json");
+        let script = format!(
+            "require('node:fs').writeFileSync({env_file:?}, JSON.stringify(Object.keys(process.env).sort())); hello({{}})"
+        );
+        let gateway = Gateway::start(fx.fake(&script));
+        let mut status = gateway.status();
+        next_status(&mut status, starting).await;
+        gateway.shutdown().await;
+
+        let keys: Vec<String> =
+            serde_json::from_str(&std::fs::read_to_string(&env_file).unwrap()).unwrap();
+        // macOS 在进程启动时自行补上文本编码变量，不来自宿主环境。
+        let keys: Vec<String> = keys
+            .into_iter()
+            .filter(|k| k != "__CF_USER_TEXT_ENCODING")
+            .collect();
+        assert_eq!(
+            keys,
+            vec![ENV_SOCKET, ENV_TOKEN, ENV_INSTANCE, "HOME"]
+                .into_iter()
+                .map(String::from)
+                .collect::<std::collections::BTreeSet<_>>()
+                .into_iter()
+                .collect::<Vec<_>>()
+        );
+        assert!(
+            std::env::vars().count() > keys.len(),
+            "the test process itself has more variables"
+        );
+    }
+
+    #[tokio::test]
+    async fn after_the_handshake_host_frames_reach_the_gateway_and_its_frames_reach_the_host() {
+        let fx = fixture();
+        // 假 Gateway：收到 startRun 后回报 runStarted，再回一条输出。
+        let script = r"const s = hello({}); let buf = '';
+            s.on('data', (d) => {
+              buf += d;
+              for (const line of buf.split('\n').slice(0, -1)) {
+                const f = JSON.parse(line);
+                if (f.type === 'startRun') {
+                  s.write(JSON.stringify({ type: 'runStarted', runId: f.runId }) + '\n');
+                  s.write(JSON.stringify({ type: 'runOutput', runId: f.runId, delta: f.input }) + '\n');
+                }
+              }
+              buf = buf.slice(buf.lastIndexOf('\n') + 1);
+            });
+            setInterval(() => {}, 1000)";
+        let gateway = Gateway::start(fx.fake(script));
+        let mut frames = gateway.take_frames().unwrap();
+        let mut status = gateway.status();
+        assert!(matches!(
+            next_status(&mut status, starting).await,
+            GatewayStatus::Connected { .. }
+        ));
+
+        gateway
+            .link()
+            .send(HostFrame::StartRun {
+                run_id: "run-1".into(),
+                provider: "pi-sdk".into(),
+                workspace_root: "/tmp".into(),
+                input: "hello".into(),
+                model: durio_protocol::control::RunModel {
+                    id: "m".into(),
+                    api: "openai-responses".into(),
+                    base_url: "http://127.0.0.1:1/runs/run-1/v1".into(),
+                    relay_token: "t".into(),
+                },
+            })
+            .unwrap();
+        let first = tokio::time::timeout(Duration::from_secs(5), frames.recv())
+            .await
+            .unwrap();
+        let second = tokio::time::timeout(Duration::from_secs(5), frames.recv())
+            .await
+            .unwrap();
+        gateway.shutdown().await;
+
+        assert_eq!(
+            first,
+            Some(GatewayFrame::RunStarted {
+                run_id: "run-1".into()
+            })
+        );
+        assert_eq!(
+            second,
+            Some(GatewayFrame::RunOutput {
+                run_id: "run-1".into(),
+                delta: "hello".into()
+            })
+        );
+    }
+
+    #[tokio::test]
+    async fn a_frame_that_breaks_the_protocol_after_the_handshake_disconnects_the_gateway() {
+        let fx = fixture();
+        let gateway = Gateway::start(fx.fake(
+            r#"const s = hello({}); setTimeout(() => s.write('{"type":"bogus"}\n'), 200); setInterval(() => {}, 1000)"#,
+        ));
+        let mut status = gateway.status();
+        assert!(matches!(
+            next_status(&mut status, starting).await,
+            GatewayStatus::Connected { .. }
+        ));
+
+        let after = next_status(&mut status, connected).await;
+        gateway.shutdown().await;
+
+        assert!(
+            matches!(&after, GatewayStatus::Disconnected { detail } if detail.contains("不合协议")),
+            "{after:?}"
+        );
+    }
+
+    #[tokio::test]
+    async fn frames_cannot_be_sent_once_the_gateway_is_gone() {
+        let fx = fixture();
+        let gateway = Gateway::start(fx.fake("process.exit(3)"));
+        let link = gateway.link();
+        let mut status = gateway.status();
+        next_status(&mut status, starting).await;
+        gateway.shutdown().await;
+
+        assert!(
+            link.send(HostFrame::AbortRun {
+                run_id: "r".into(),
+                reason: "x".into()
+            })
+            .is_err()
+        );
     }
 
     #[tokio::test]

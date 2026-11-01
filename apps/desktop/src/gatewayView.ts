@@ -1,4 +1,4 @@
-import type { GatewayFailure, GatewayStatus, RejectReason } from '@durio/protocol';
+import type { AgentProvider, GatewayFailure, GatewayStatus, RejectReason } from '@durio/protocol';
 
 export type GatewayView = {
   tone: 'ok' | 'err' | 'active';
@@ -6,7 +6,7 @@ export type GatewayView = {
   detail: string;
   /** 宿主观测到的进程事实，只在已连接时有。 */
   facts: [string, string][];
-  /** Agent 执行是否可用。本票没有任何可派发 Run 的状态，连接成功也不例外。 */
+  /** Gateway 声明的 Agent Provider。能否派发 Run 由宿主综合模型服务配置判定（见 Run 面板），这里不宣称可派发。 */
   agent: string;
 };
 
@@ -48,10 +48,10 @@ export function viewGateway(status: GatewayStatus): GatewayView {
   }
 }
 
-function describeProviders(providers: string[]): string {
-  return providers.length === 0
-    ? '不可派发 Run：Gateway 未声明任何 Agent Provider（Pi 执行尚未接入）'
-    : `不可派发 Run：Run 派发尚未实现（Gateway 声明：${providers.join('、')}）`;
+function describeProviders(providers: AgentProvider[]): string {
+  if (providers.length === 0) return '不可派发 Run：Gateway 未声明任何 Agent Provider';
+  const declared = providers.map((p) => `${p.id}（${p.sdkPackage} ${p.sdkVersion}，adapter ${p.adapterVersion}）`);
+  return `已声明 ${declared.join('、')}；能否派发见 Run 面板`;
 }
 
 function describeFailure(failure: GatewayFailure): string {

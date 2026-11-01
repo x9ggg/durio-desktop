@@ -1,0 +1,148 @@
+//! 内容寻址 Blob 库（票 19 Q3–Q7、Q15，ADR 0001）：原始请求／响应等大对象按 SHA-256 存一份，
+//! 临时文件＋fsync＋rename 原子落盘。核心库只能引用已落盘的 Blob：[`BlobRef`] 只能由 [`BlobStore::put`] 产生。
+
+use std::io::Write;
+use std::path::PathBuf;
+use std::sync::Arc;
+
+use sha2::{Digest, Sha256};
+
+use crate::data_area::AppDataArea;
+
+/// 已原子落盘的 Blob。没有公开构造函数：持有它即证明内容已在 Blob 库里。
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct BlobRef {
+    id: String,
+    byte_len: usize,
+    media_type: &'static str,
+}
+
+impl BlobRef {
+    /// SHA-256 十六进制。
+    pub fn id(&self) -> &str {
+        &self.id
+    }
+    pub fn byte_len(&self) -> usize {
+        self.byte_len
+    }
+    pub fn media_type(&self) -> &'static str {
+        self.media_type
+    }
+}
+
+pub struct BlobStore {
+    dir: PathBuf,
+    _area: Arc<AppDataArea>,
+}
+
+impl BlobStore {
+    pub fn new(area: Arc<AppDataArea>) -> Self {
+        Self {
+            dir: area.blob_dir(),
+            _area: area,
+        }
+    }
+
+    /// 写入内容并返回其引用；同内容已存在时不重写。
+    pub fn put(&self, bytes: &[u8], media_type: &'static str) -> std::io::Result<BlobRef> {
+        let id = hex(&Sha256::digest(bytes));
+        let path = self.path(&id);
+        if !path.exists() {
+            let parent = path.parent().expect("Blob 路径有上级目录");
+            std::fs::create_dir_all(parent)?;
+            let mut tmp = tempfile::NamedTempFile::new_in(parent)?;
+            tmp.write_all(bytes)?;
+            tmp.as_file().sync_all()?;
+            tmp.persist(&path).map_err(|e| e.error)?;
+        }
+        Ok(BlobRef {
+            id,
+            byte_len: bytes.len(),
+            media_type,
+        })
+    }
+
+    pub fn get(&self, id: &str) -> std::io::Result<Vec<u8>> {
+        if id.len() != 64 || !id.bytes().all(|b| b.is_ascii_hexdigit()) {
+            return Err(std::io::Error::new(
+                std::io::ErrorKind::InvalidInput,
+                "不是 Blob 标识",
+            ));
+        }
+        std::fs::read(self.path(id))
+    }
+
+    fn path(&self, id: &str) -> PathBuf {
+        self.dir.join(&id[..2]).join(id)
+    }
+}
+
+fn hex(bytes: &[u8]) -> String {
+    bytes.iter().map(|b| format!("{b:02x}")).collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn store() -> (tempfile::TempDir, BlobStore) {
+        let data = tempfile::tempdir().unwrap();
+        let area = Arc::new(AppDataArea::acquire(data.path()).unwrap());
+        (data, BlobStore::new(area))
+    }
+
+    #[test]
+    fn identical_content_is_stored_once_under_its_sha256() {
+        let (data, blobs) = store();
+
+        let first = blobs.put(b"payload", "application/json").unwrap();
+        let again = blobs.put(b"payload", "application/json").unwrap();
+
+        assert_eq!(first, again);
+        assert_eq!(
+            first.id(),
+            "239f59ed55e737c77147cf55ad0c1b030b6d7ee748a7426952f9b852d5a935e5"
+        );
+        assert_eq!(blobs.get(first.id()).unwrap(), b"payload");
+        let files: Vec<_> = walk(&data.path().join("blobs"));
+        assert_eq!(files.len(), 1, "{files:?}");
+    }
+
+    #[test]
+    fn a_failed_write_leaves_no_blob_and_reports_the_error() {
+        let (data, blobs) = store();
+        let dir = data.path().join("blobs");
+        std::fs::create_dir_all(&dir).unwrap();
+        set_mode(&dir, 0o500);
+
+        let result = blobs.put(b"payload", "application/json");
+        set_mode(&dir, 0o700);
+
+        assert!(result.is_err());
+        assert!(walk(&dir).is_empty());
+    }
+
+    #[test]
+    fn only_blob_identifiers_are_read() {
+        let (_data, blobs) = store();
+        assert!(blobs.get("../../core.db").is_err());
+    }
+
+    fn set_mode(path: &std::path::Path, mode: u32) {
+        use std::os::unix::fs::PermissionsExt;
+        std::fs::set_permissions(path, std::fs::Permissions::from_mode(mode)).unwrap();
+    }
+
+    fn walk(dir: &std::path::Path) -> Vec<PathBuf> {
+        let mut out = Vec::new();
+        for entry in std::fs::read_dir(dir).into_iter().flatten().flatten() {
+            let path = entry.path();
+            if path.is_dir() {
+                out.extend(walk(&path));
+            } else {
+                out.push(path);
+            }
+        }
+        out
+    }
+}

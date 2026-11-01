@@ -7,7 +7,7 @@ pub mod app;
 pub mod control;
 
 /// 控制通道协议版本；握手要求双方精确相等（票 21 启动序列 ④）。
-pub const PROTOCOL_VERSION: u32 = 1;
+pub const PROTOCOL_VERSION: u32 = 2;
 
 /// 生成 `packages/protocol/src/index.ts` 的全部内容：常量与类型声明，单文件、无相互 import。
 pub fn typescript() -> String {
@@ -28,6 +28,9 @@ pub fn typescript() -> String {
             "EVENT_GATEWAY_STATUS",
             format!("{:?}", app::EVENT_GATEWAY_STATUS),
         ),
+        ("EVENT_RUN_CHANGED", format!("{:?}", app::EVENT_RUN_CHANGED)),
+        ("EVENT_RUN_OUTPUT", format!("{:?}", app::EVENT_RUN_OUTPUT)),
+        ("PI_SDK_PROVIDER", format!("{:?}", control::PI_SDK_PROVIDER)),
     ];
     let mut out =
         String::from("// 由 crates/protocol 生成，勿手改；更新请运行 `pnpm protocol:gen`。\n\n");
@@ -37,12 +40,33 @@ pub fn typescript() -> String {
     for d in [
         decl::<control::GatewayFrame>(&cfg),
         decl::<control::Capabilities>(&cfg),
+        decl::<control::AgentProvider>(&cfg),
+        decl::<control::RunOutcome>(&cfg),
+        decl::<control::ProviderStage>(&cfg),
         decl::<control::HostFrame>(&cfg),
+        decl::<control::RunModel>(&cfg),
         decl::<control::RejectReason>(&cfg),
         decl::<app::GatewayStatusUpdate>(&cfg),
         decl::<app::GatewayStatus>(&cfg),
         decl::<app::GatewayFailure>(&cfg),
         decl::<app::Workspace>(&cfg),
+        decl::<app::RunChanged>(&cfg),
+        decl::<app::RunOutputUpdate>(&cfg),
+        decl::<app::RunReadiness>(&cfg),
+        decl::<app::ModelServiceView>(&cfg),
+        decl::<app::RunSummary>(&cfg),
+        decl::<app::RunStatus>(&cfg),
+        decl::<app::RunFailureStage>(&cfg),
+        decl::<app::RunDetail>(&cfg),
+        decl::<app::ProviderBinding>(&cfg),
+        decl::<app::ModelRequestView>(&cfg),
+        decl::<app::AttemptView>(&cfg),
+        decl::<app::AttemptState>(&cfg),
+        decl::<app::Usage>(&cfg),
+        decl::<app::AttemptRecords>(&cfg),
+        decl::<app::RequestRecord>(&cfg),
+        decl::<app::ResponseRecord>(&cfg),
+        decl::<app::StreamEvent>(&cfg),
     ] {
         out.push('\n');
         out.push_str(&d);

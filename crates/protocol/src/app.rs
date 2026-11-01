@@ -83,3 +83,239 @@ pub struct Workspace {
     #[ts(type = "number")]
     pub registered_at: i64,
 }
+
+/// Tauri 事件名：某个 Run 的持久记录有变化，载荷为 [`RunChanged`]；UI 收到后经宿主查询重新读取。
+pub const EVENT_RUN_CHANGED: &str = "run-changed";
+/// Tauri 事件名：运行中的 Provider 输出，载荷为 [`RunOutputUpdate`]。
+pub const EVENT_RUN_OUTPUT: &str = "run-output";
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct RunChanged {
+    pub run_id: String,
+}
+
+/// 运行中的输出（已脱敏的累计文本）。Run 结束后以核心库里的输出为准。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct RunOutputUpdate {
+    pub run_id: String,
+    pub text: String,
+}
+
+/// 能否提交一次输入，以及不能的原因。由宿主依据实际观测与配置判定。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct RunReadiness {
+    /// 可派发时为 None；否则为不能派发的原因。
+    pub blocked: Option<String>,
+    /// 宿主当前的模型服务配置（不含凭证）。
+    pub model_service: Option<ModelServiceView>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct ModelServiceView {
+    /// 配置给出的服务名称，例如 `fake-upstream (test)`。
+    pub label: String,
+    pub model_id: String,
+    pub protocol: String,
+    /// 上游地址（不含凭证）。
+    pub base_url: String,
+    /// 凭证来源描述，例如「环境变量 DURIO_FAKE_UPSTREAM_KEY」；不含值。
+    pub credential_source: String,
+}
+
+/// 从核心库读回的 Run。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct RunSummary {
+    pub id: String,
+    pub workspace_id: String,
+    pub workspace_root: String,
+    /// 本次已接受的用户输入（Turn）。
+    pub input: String,
+    pub status: RunStatus,
+    /// Provider 输出（已脱敏）；执行中为 None。
+    pub output: Option<String>,
+    /// Trace 无法继续可靠记录时的原因；None 表示未发现记录缺口。
+    pub trace_gap: Option<String>,
+    #[ts(type = "number")]
+    pub accepted_at: i64,
+    #[ts(type = "number | null")]
+    pub ended_at: Option<i64>,
+    #[ts(type = "number")]
+    pub model_request_count: i64,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(
+    tag = "state",
+    rename_all = "camelCase",
+    rename_all_fields = "camelCase"
+)]
+pub enum RunStatus {
+    /// 已在核心库登记，尚未收到 Provider 开始执行。
+    Accepted,
+    Running,
+    Completed,
+    Failed {
+        stage: RunFailureStage,
+        detail: String,
+    },
+    Aborted {
+        detail: String,
+    },
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub enum RunFailureStage {
+    /// 无法把 Run 交给 Gateway。
+    Dispatch,
+    /// Gateway 在 Run 结束前断开。
+    Gateway,
+    /// Provider adapter 失败。
+    Adapter,
+    /// Provider 报告模型调用失败。
+    Model,
+}
+
+/// Run 的详情：Provider Binding 与逐次模型调用，全部从核心库读取。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct RunDetail {
+    pub run: RunSummary,
+    pub binding: ProviderBinding,
+    pub model_requests: Vec<ModelRequestView>,
+}
+
+/// Run 接受时固定的 Provider Binding 与模型路径。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct ProviderBinding {
+    pub agent_provider: String,
+    pub sdk_package: String,
+    pub sdk_version: String,
+    pub adapter_version: String,
+    pub model_service: String,
+    pub model_id: String,
+    pub protocol: String,
+    pub upstream_base_url: String,
+    /// Provider 实际使用的中继端点（不含 token）。
+    pub relay_endpoint: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct ModelRequestView {
+    pub id: String,
+    /// 本 Run 内第几次模型调用，从 1 开始。
+    #[ts(type = "number")]
+    pub seq: i64,
+    pub attempts: Vec<AttemptView>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct AttemptView {
+    pub id: String,
+    #[ts(type = "number")]
+    pub attempt_no: i64,
+    pub method: String,
+    /// 上游请求路径（相对上游 base URL）。
+    pub path: String,
+    pub state: AttemptState,
+    #[ts(type = "number")]
+    pub recorded_at: i64,
+    #[ts(type = "number | null")]
+    pub sent_at: Option<i64>,
+    pub http_status: Option<u16>,
+    #[ts(type = "number | null")]
+    pub ended_at: Option<i64>,
+    pub usage: Usage,
+    /// 错误摘要（已脱敏）；完整错误体在响应记录里。
+    pub error: Option<String>,
+    /// 是否已保存响应记录（请求记录总在 Attempt 登记前保存）。
+    pub has_response_record: bool,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub enum AttemptState {
+    /// 请求记录已保存，尚未得到结果。
+    InFlight,
+    /// 流以终止事件（或完整 JSON 响应）结束。
+    Completed,
+    /// 上游返回 HTTP 错误。
+    HttpError,
+    /// 响应在终止事件之前中断。
+    StreamInterrupted,
+    /// 无法连接上游。
+    UpstreamUnreachable,
+}
+
+/// 服务商返回的 usage。字段为 None 表示服务商未返回，不是 0。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct Usage {
+    /// 服务商原始 usage JSON（已脱敏）；未返回时为 None。
+    pub raw: Option<String>,
+    /// 取值来源，例如 `response.completed`（最终事件）。
+    pub source: Option<String>,
+    #[ts(type = "number | null")]
+    pub input_tokens: Option<i64>,
+    #[ts(type = "number | null")]
+    pub cached_input_tokens: Option<i64>,
+    #[ts(type = "number | null")]
+    pub output_tokens: Option<i64>,
+    #[ts(type = "number | null")]
+    pub reasoning_tokens: Option<i64>,
+    #[ts(type = "number | null")]
+    pub total_tokens: Option<i64>,
+}
+
+/// 一次 Attempt 的原始记录，从 Blob 库读取。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct AttemptRecords {
+    pub request: Option<RequestRecord>,
+    pub response: Option<ResponseRecord>,
+}
+
+/// Provider 发给中继的应用协议请求（已脱敏）。中继转发时只替换认证头。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct RequestRecord {
+    pub method: String,
+    pub path: String,
+    pub headers: Vec<(String, String)>,
+    /// 请求正文原文（UTF-8；已知秘密已替换为 `[REDACTED]`）。
+    pub body: String,
+}
+
+/// 上游的应用协议响应（已脱敏）。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct ResponseRecord {
+    pub status: Option<u16>,
+    pub headers: Vec<(String, String)>,
+    /// SSE 事件，按收到的顺序。
+    pub events: Vec<StreamEvent>,
+    /// 非 SSE 响应的正文（例如 JSON 错误体）。
+    pub body: Option<String>,
+    /// 传输层错误描述（连接失败、流中断）。
+    pub transport_error: Option<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct StreamEvent {
+    #[ts(type = "number")]
+    pub seq: u64,
+    /// 中继收到该事件的 UTC 毫秒。
+    #[ts(type = "number")]
+    pub received_at: i64,
+    pub event: Option<String>,
+    pub data: String,
+}

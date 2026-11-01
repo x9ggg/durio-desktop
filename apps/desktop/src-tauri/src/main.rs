@@ -1,22 +1,28 @@
+mod blob_store;
 mod data_area;
 mod gateway;
+mod host;
+mod model_service;
+mod redact;
+mod relay;
+mod run_manager;
 mod store;
+#[cfg(test)]
+mod test_support;
 
-use std::sync::{Arc, Mutex};
+use std::sync::Arc;
 
 use data_area::AppDataArea;
-use durio_protocol::app::{EVENT_GATEWAY_STATUS, GatewayStatusUpdate, Workspace};
-use gateway::{Gateway, GatewayLaunch};
-use store::CoreStore;
+use durio_protocol::app::{
+    AttemptRecords, EVENT_GATEWAY_STATUS, EVENT_RUN_CHANGED, EVENT_RUN_OUTPUT, GatewayStatusUpdate,
+    RunDetail, RunReadiness, RunSummary, Workspace,
+};
+use gateway::GatewayLaunch;
+use host::Host;
+use model_service::ModelService;
+use run_manager::UiEvent;
 use tauri::{AppHandle, Emitter, Manager, RunEvent, State};
 use tokio::sync::watch;
-
-struct Host {
-    store: Mutex<CoreStore>,
-    gateway_status: watch::Receiver<GatewayStatusUpdate>,
-    /// 本实例拉起的 Gateway；退出时取出并收束。
-    gateway: Mutex<Option<Gateway>>,
-}
 
 #[tauri::command]
 fn gateway_status(host: State<'_, Host>) -> GatewayStatusUpdate {
@@ -39,7 +45,36 @@ fn list_workspaces(host: State<'_, Host>) -> Result<Vec<Workspace>, String> {
         .map_err(|e| format!("读取 Workspace 失败：{e}"))
 }
 
-/// 启动：先取得应用数据区独占权，再打开核心库、拉起 Gateway，并把宿主观测到的状态转发给 UI。
+#[tauri::command]
+fn run_readiness(host: State<'_, Host>) -> RunReadiness {
+    host.runs.readiness()
+}
+
+#[tauri::command]
+fn start_run(
+    host: State<'_, Host>,
+    workspace_id: String,
+    input: String,
+) -> Result<RunSummary, String> {
+    host.runs.start_run(&workspace_id, &input)
+}
+
+#[tauri::command]
+fn list_runs(host: State<'_, Host>) -> Result<Vec<RunSummary>, String> {
+    host.runs.runs()
+}
+
+#[tauri::command]
+fn run_detail(host: State<'_, Host>, run_id: String) -> Result<Option<RunDetail>, String> {
+    host.runs.run_detail(&run_id)
+}
+
+#[tauri::command]
+fn attempt_records(host: State<'_, Host>, attempt_id: String) -> Result<AttemptRecords, String> {
+    host.runs.attempt_records(&attempt_id)
+}
+
+/// 启动：先取得应用数据区独占权，再启动宿主各部分，并把宿主观测到的状态转发给 UI。
 fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
     let area = match AppDataArea::acquire(&app.path().app_data_dir()?) {
         Ok(area) => Arc::new(area),
@@ -50,16 +85,26 @@ fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
             std::process::exit(1);
         }
     };
-    let store = CoreStore::open(area.clone())?;
-    let gateway =
-        tauri::async_runtime::block_on(async { Gateway::start(GatewayLaunch::development(area)) });
-    tauri::async_runtime::spawn(forward_status(gateway.status(), app.handle().clone()));
-    app.manage(Host {
-        store: Mutex::new(store),
-        gateway_status: gateway.status(),
-        gateway: Mutex::new(Some(gateway)),
-    });
+    let handle = app.handle().clone();
+    let host = tauri::async_runtime::block_on(Host::start(
+        area,
+        GatewayLaunch::development,
+        ModelService::from_env(|name| std::env::var(name).ok()),
+        Box::new(move |event| emit_ui(&handle, event)),
+    ))?;
+    tauri::async_runtime::spawn(forward_status(
+        host.gateway_status.clone(),
+        app.handle().clone(),
+    ));
+    app.manage(host);
     Ok(())
+}
+
+fn emit_ui(app: &AppHandle, event: UiEvent) {
+    let _ = match event {
+        UiEvent::RunChanged(payload) => app.emit(EVENT_RUN_CHANGED, payload),
+        UiEvent::RunOutput(payload) => app.emit(EVENT_RUN_OUTPUT, payload),
+    };
 }
 
 async fn forward_status(mut status: watch::Receiver<GatewayStatusUpdate>, app: AppHandle) {
@@ -94,7 +139,12 @@ fn main() {
         .invoke_handler(tauri::generate_handler![
             gateway_status,
             register_workspace,
-            list_workspaces
+            list_workspaces,
+            run_readiness,
+            start_run,
+            list_runs,
+            run_detail,
+            attempt_records
         ])
         .build(tauri::generate_context!())
         .expect("durio 启动失败")

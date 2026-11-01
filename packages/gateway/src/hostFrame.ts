@@ -16,6 +16,8 @@ const rejectReasonValid = {
   malformedHello: (r: Fields) => typeof r.detail === 'string',
 } satisfies Record<RejectReason['kind'], (reason: Fields) => boolean>;
 
+const allStrings = (f: Fields, keys: string[]) => keys.every((k) => typeof f[k] === 'string');
+
 /** 每种 HostFrame 的校验；返回 undefined 表示通过，否则返回原因。 */
 const frameProblem = {
   welcome: (f: Fields, instanceId: string) => {
@@ -30,10 +32,26 @@ const frameProblem = {
     if (!isFields(reason) || !isKey(rejectReasonValid, reason.kind)) return '拒绝原因的类型未知';
     return rejectReasonValid[reason.kind](reason) ? undefined : '拒绝原因缺少字段';
   },
+  startRun: (f: Fields) => {
+    if (!allStrings(f, ['runId', 'provider', 'workspaceRoot', 'input'])) return 'startRun 缺少字段';
+    const model = f.model;
+    return isFields(model) && allStrings(model, ['id', 'api', 'baseUrl', 'relayToken'])
+      ? undefined
+      : 'startRun 的模型路径缺少字段';
+  },
+  abortRun: (f: Fields) => (allStrings(f, ['runId', 'reason']) ? undefined : 'abortRun 缺少字段'),
 } satisfies Record<HostFrame['type'], (frame: Fields, instanceId: string) => string | undefined>;
 
-/** 解析宿主发来的一行控制帧，并核对协议版本与实例关联。 */
-export function parseHostFrame(line: string, instanceId: string): ParsedHostFrame {
+/** 控制通道所处阶段允许的帧：握手只回 welcome／rejected，之后只有 Run 命令。 */
+const allowedIn = {
+  handshake: ['welcome', 'rejected'],
+  connected: ['startRun', 'abortRun'],
+} satisfies Record<string, HostFrame['type'][]>;
+
+export type ChannelPhase = keyof typeof allowedIn;
+
+/** 解析宿主发来的一行控制帧，核对它在当前阶段是否允许，以及协议版本与实例关联。 */
+export function parseHostFrame(line: string, instanceId: string, phase: ChannelPhase): ParsedHostFrame {
   let value: unknown;
   try {
     value = JSON.parse(line);
@@ -41,6 +59,8 @@ export function parseHostFrame(line: string, instanceId: string): ParsedHostFram
     return { ok: false, error: '控制帧不是合法 JSON' };
   }
   if (!isFields(value) || !isKey(frameProblem, value.type)) return { ok: false, error: '控制帧类型未知' };
+  if (!(allowedIn[phase] as string[]).includes(value.type))
+    return { ok: false, error: `${phase} 阶段不应收到 ${value.type}` };
   const problem = frameProblem[value.type](value, instanceId);
   // 通过上面的逐字段校验后，形状与生成的 HostFrame 一致。
   return problem ? { ok: false, error: problem } : { ok: true, frame: value as HostFrame };

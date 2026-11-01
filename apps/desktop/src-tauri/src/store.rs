@@ -1,4 +1,5 @@
-//! 核心库（票 19、ADR 0001）：只由宿主进程打开，WAL＋synchronous=FULL。本票只建 Project／Workspace。
+//! 核心库（票 19、ADR 0001）：只由宿主进程打开，WAL＋synchronous=FULL。
+//! 票 43 建 Project／Workspace；票 44 加 Run 领域链与模型调用记录（见 [`runs`]）。
 
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -9,6 +10,9 @@ use durio_protocol::app::Workspace;
 use crate::data_area::AppDataArea;
 
 use rusqlite::{Connection, OptionalExtension, params};
+
+mod runs;
+pub use runs::{AcceptError, AttemptEnd, NewRun};
 
 /// 按顺序执行的 schema 迁移；`PRAGMA user_version` 记录已执行到第几条。
 const MIGRATIONS: &[&str] = &["
@@ -21,6 +25,97 @@ const MIGRATIONS: &[&str] = &["
         project_id TEXT NOT NULL REFERENCES project(id),
         root_path TEXT NOT NULL UNIQUE,
         registered_at INTEGER NOT NULL
+    ) STRICT;
+", "
+    -- 票 44：一次已接受输入的领域链（票 03）与经中继的模型调用记录（票 11）。
+    CREATE TABLE session (
+        id TEXT PRIMARY KEY,
+        project_id TEXT NOT NULL REFERENCES project(id),
+        created_at INTEGER NOT NULL
+    ) STRICT;
+    CREATE TABLE task (
+        id TEXT PRIMARY KEY,
+        project_id TEXT NOT NULL REFERENCES project(id),
+        workspace_id TEXT NOT NULL REFERENCES workspace(id),
+        session_id TEXT NOT NULL REFERENCES session(id),
+        created_at INTEGER NOT NULL
+    ) STRICT;
+    CREATE TABLE turn (
+        id TEXT PRIMARY KEY,
+        session_id TEXT NOT NULL REFERENCES session(id),
+        input TEXT NOT NULL,
+        accepted_at INTEGER NOT NULL
+    ) STRICT;
+    CREATE TABLE agent_instance (
+        id TEXT PRIMARY KEY,
+        task_id TEXT NOT NULL REFERENCES task(id),
+        agent_provider TEXT NOT NULL,
+        created_at INTEGER NOT NULL
+    ) STRICT;
+    CREATE TABLE run (
+        id TEXT PRIMARY KEY,
+        task_id TEXT NOT NULL REFERENCES task(id),
+        turn_id TEXT NOT NULL REFERENCES turn(id),
+        agent_instance_id TEXT NOT NULL REFERENCES agent_instance(id),
+        project_id TEXT NOT NULL REFERENCES project(id),
+        workspace_id TEXT NOT NULL REFERENCES workspace(id),
+        workspace_root TEXT NOT NULL,
+        agent_provider TEXT NOT NULL,
+        sdk_package TEXT NOT NULL,
+        sdk_version TEXT NOT NULL,
+        adapter_version TEXT NOT NULL,
+        model_service TEXT NOT NULL,
+        model_id TEXT NOT NULL,
+        protocol TEXT NOT NULL,
+        upstream_base_url TEXT NOT NULL,
+        relay_endpoint TEXT NOT NULL,
+        status TEXT NOT NULL CHECK (status IN ('accepted', 'running', 'completed', 'failed', 'aborted')),
+        failure_stage TEXT CHECK (failure_stage IN ('dispatch', 'gateway', 'adapter', 'model')),
+        status_detail TEXT,
+        output TEXT,
+        trace_gap TEXT,
+        accepted_at INTEGER NOT NULL,
+        ended_at INTEGER,
+        CHECK ((status = 'failed') = (failure_stage IS NOT NULL)),
+        CHECK ((status IN ('failed', 'aborted')) = (status_detail IS NOT NULL)),
+        CHECK ((status IN ('completed', 'failed', 'aborted')) = (ended_at IS NOT NULL))
+    ) STRICT;
+    CREATE TABLE blob (
+        id TEXT PRIMARY KEY,
+        byte_len INTEGER NOT NULL,
+        media_type TEXT NOT NULL,
+        created_at INTEGER NOT NULL
+    ) STRICT;
+    CREATE TABLE model_request (
+        id TEXT PRIMARY KEY,
+        run_id TEXT NOT NULL REFERENCES run(id),
+        seq INTEGER NOT NULL,
+        purpose TEXT NOT NULL,
+        created_at INTEGER NOT NULL,
+        UNIQUE (run_id, seq)
+    ) STRICT;
+    CREATE TABLE attempt (
+        id TEXT PRIMARY KEY,
+        model_request_id TEXT NOT NULL REFERENCES model_request(id),
+        attempt_no INTEGER NOT NULL,
+        method TEXT NOT NULL,
+        path TEXT NOT NULL,
+        state TEXT NOT NULL CHECK (state IN ('inFlight', 'completed', 'httpError', 'streamInterrupted', 'upstreamUnreachable')),
+        request_blob TEXT NOT NULL REFERENCES blob(id),
+        response_blob TEXT REFERENCES blob(id),
+        recorded_at INTEGER NOT NULL,
+        sent_at INTEGER,
+        http_status INTEGER,
+        ended_at INTEGER,
+        usage_raw TEXT,
+        usage_source TEXT,
+        input_tokens INTEGER,
+        cached_input_tokens INTEGER,
+        output_tokens INTEGER,
+        reasoning_tokens INTEGER,
+        total_tokens INTEGER,
+        error TEXT,
+        UNIQUE (model_request_id, attempt_no)
     ) STRICT;
 "];
 
@@ -114,6 +209,12 @@ impl CoreStore {
         )?;
         tx.commit()?;
         Ok(workspace)
+    }
+
+    /// 测试用的持久化故障注入接缝：在核心库上执行给定 SQL（例如让某类写入失败的触发器）。
+    #[cfg(test)]
+    pub fn inject_failure_for_test(&self, sql: &str) {
+        self.conn.execute_batch(sql).unwrap();
     }
 
     /// 全部已登记 Workspace，最近登记的在前。
@@ -247,6 +348,41 @@ mod tests {
         );
 
         assert!(orphan.is_err());
+    }
+
+    #[test]
+    fn upgrading_a_ticket_43_core_store_keeps_its_registered_workspace() {
+        let data = tempfile::tempdir().unwrap();
+        let project = tempfile::tempdir().unwrap();
+        let root = project.path().canonicalize().unwrap();
+        {
+            // 票 43 交付的核心库：只执行过第 1 条迁移，已登记一个 Workspace。
+            let conn = Connection::open(data.path().join("core.db")).unwrap();
+            conn.execute_batch(MIGRATIONS[0]).unwrap();
+            conn.pragma_update(None, "user_version", 1).unwrap();
+            conn.execute("INSERT INTO project (id, created_at) VALUES ('p', 1)", [])
+                .unwrap();
+            conn.execute(
+                "INSERT INTO workspace (id, project_id, root_path, registered_at) VALUES ('w', 'p', ?1, 1)",
+                [root.to_str().unwrap()],
+            )
+            .unwrap();
+        }
+
+        let store = open(data.path());
+
+        let version: usize = store
+            .conn
+            .pragma_query_value(None, "user_version", |r| r.get(0))
+            .unwrap();
+        assert_eq!(version, MIGRATIONS.len());
+        assert!(MIGRATIONS.len() > 1);
+        let kept = store.workspaces().unwrap();
+        assert_eq!(kept.len(), 1);
+        assert_eq!(
+            (kept[0].id.as_str(), kept[0].root_path.as_str()),
+            ("w", root.to_str().unwrap())
+        );
     }
 
     #[test]

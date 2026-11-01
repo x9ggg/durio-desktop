@@ -7,6 +7,7 @@ import {
   PROTOCOL_VERSION,
   type Capabilities,
   type GatewayFrame,
+  type HostFrame,
   type RejectReason,
 } from '@durio/protocol';
 import { parseHostFrame } from './hostFrame.ts';
@@ -20,6 +21,17 @@ export type ControlOutcome =
   /** 宿主发来的帧不符合协议；Gateway 不把它当作连接成功，关闭通道。 */
   | { kind: 'protocolError'; detail: string };
 
+/** 握手后宿主发来的 Run 命令。 */
+export type RunCommand = Extract<HostFrame, { type: 'startRun' | 'abortRun' }>;
+/** Gateway 在握手后发给宿主的帧。 */
+export type GatewayEvent = Exclude<GatewayFrame, { type: 'hello' }>;
+export type SendEvent = (event: GatewayEvent) => void;
+
+export type ChannelHandlers = {
+  onWelcome?: () => void;
+  onCommand?: (command: RunCommand, send: SendEvent) => void;
+};
+
 export function readControlConfig(env: NodeJS.ProcessEnv): ControlConfig {
   const [socketPath, token, instanceId] = [env[ENV_SOCKET], env[ENV_TOKEN], env[ENV_INSTANCE]];
   if (!socketPath || !token || !instanceId) {
@@ -30,14 +42,14 @@ export function readControlConfig(env: NodeJS.ProcessEnv): ControlConfig {
 }
 
 /**
- * 连接宿主、发送 Hello，并在连接期间保持运行。
+ * 连接宿主、发送 Hello，并在连接期间保持运行；握手后把宿主的 Run 命令交给 `onCommand`。
  * 被拒绝时返回原因；收到不合协议的帧返回 protocolError；宿主关闭连接（含宿主退出）时返回 hostGone。
  * 连接本身失败时 reject。
  */
 export function runControlChannel(
   config: ControlConfig,
   capabilities: Capabilities,
-  onWelcome: () => void,
+  handlers: ChannelHandlers,
 ): Promise<ControlOutcome> {
   return new Promise((resolve, reject) => {
     const socket = connect(config.socketPath);
@@ -46,6 +58,9 @@ export function runControlChannel(
     const end = (outcome: ControlOutcome) => {
       ending = outcome;
       socket.destroy();
+    };
+    const send: SendEvent = (event) => {
+      if (!ending && !socket.destroyed) socket.write(`${JSON.stringify(event)}\n`);
     };
 
     socket.once('connect', () => {
@@ -64,12 +79,15 @@ export function runControlChannel(
 
     createInterface({ input: socket }).on('line', (line) => {
       if (ending) return;
-      if (welcomed) return end({ kind: 'protocolError', detail: '握手后收到协议未定义的帧' });
-      const parsed = parseHostFrame(line, config.instanceId);
+      const parsed = parseHostFrame(line, config.instanceId, welcomed ? 'connected' : 'handshake');
       if (!parsed.ok) return end({ kind: 'protocolError', detail: parsed.error });
-      if (parsed.frame.type === 'rejected') return end({ kind: 'rejected', reason: parsed.frame.reason });
-      welcomed = true;
-      onWelcome();
+      const frame = parsed.frame;
+      if (frame.type === 'rejected') return end({ kind: 'rejected', reason: frame.reason });
+      if (frame.type === 'welcome') {
+        welcomed = true;
+        return handlers.onWelcome?.();
+      }
+      handlers.onCommand?.(frame, send);
     });
   });
 }

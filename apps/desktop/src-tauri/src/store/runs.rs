@@ -1,0 +1,765 @@
+//! Run 与 Trace 记录（票 03 身份层次、票 11 记录单位、票 19 写入顺序）。
+//!
+//! 一次已接受的输入在一个事务里登记 Session／Task／Turn／AgentInstance／Run；事务提交即 Accepted。
+//! 每次经中继的模型调用登记一条 ModelRequest 与它的 Attempt；Attempt 只能引用已落盘的 Blob。
+
+use durio_protocol::app::{
+    AttemptState, AttemptView, ModelRequestView, ProviderBinding, RunDetail, RunFailureStage,
+    RunStatus, RunSummary, Usage,
+};
+use rusqlite::{OptionalExtension, params};
+
+use super::{CoreStore, now_millis};
+use crate::blob_store::BlobRef;
+
+/// 待接受的一次输入。`run_id` 由调用方铸造，因为中继端点（Binding 的一部分）包含它。
+pub struct NewRun<'a> {
+    pub run_id: &'a str,
+    pub workspace_id: &'a str,
+    pub input: &'a str,
+    pub binding: &'a ProviderBinding,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct AttemptIds {
+    pub model_request_id: String,
+    pub attempt_id: String,
+    pub seq: i64,
+}
+
+/// 一次 Attempt 的结束事实。
+pub struct AttemptEnd<'a> {
+    pub state: AttemptState,
+    pub http_status: Option<u16>,
+    pub usage: &'a Usage,
+    pub error: Option<&'a str>,
+    /// 响应记录；保存失败或没有可保存内容时为 None。
+    pub response: Option<&'a BlobRef>,
+}
+
+#[derive(Debug, PartialEq, Eq)]
+pub enum AcceptError {
+    UnknownWorkspace,
+    Store(String),
+}
+
+impl CoreStore {
+    /// 在一个事务里登记本次输入的 Session／Task／Turn／AgentInstance／Run；提交返回即 Accepted。
+    pub fn accept_run(&mut self, new: NewRun<'_>) -> Result<RunSummary, AcceptError> {
+        let store = |e: rusqlite::Error| AcceptError::Store(e.to_string());
+        let tx = self.conn.transaction().map_err(store)?;
+        let (project_id, root): (String, String) = tx
+            .query_row(
+                "SELECT project_id, root_path FROM workspace WHERE id = ?1",
+                [new.workspace_id],
+                |r| Ok((r.get(0)?, r.get(1)?)),
+            )
+            .optional()
+            .map_err(store)?
+            .ok_or(AcceptError::UnknownWorkspace)?;
+        let id = || uuid::Uuid::now_v7().to_string();
+        let (session, task, turn, agent) = (id(), id(), id(), id());
+        let now = now_millis();
+        let b = new.binding;
+        tx.execute(
+            "INSERT INTO session (id, project_id, created_at) VALUES (?1, ?2, ?3)",
+            params![session, project_id, now],
+        )
+        .map_err(store)?;
+        tx.execute(
+            "INSERT INTO task (id, project_id, workspace_id, session_id, created_at) VALUES (?1, ?2, ?3, ?4, ?5)",
+            params![task, project_id, new.workspace_id, session, now],
+        )
+        .map_err(store)?;
+        tx.execute(
+            "INSERT INTO turn (id, session_id, input, accepted_at) VALUES (?1, ?2, ?3, ?4)",
+            params![turn, session, new.input, now],
+        )
+        .map_err(store)?;
+        tx.execute(
+            "INSERT INTO agent_instance (id, task_id, agent_provider, created_at) VALUES (?1, ?2, ?3, ?4)",
+            params![agent, task, b.agent_provider, now],
+        )
+        .map_err(store)?;
+        tx.execute(
+            "INSERT INTO run (id, task_id, turn_id, agent_instance_id, project_id, workspace_id, workspace_root,
+                agent_provider, sdk_package, sdk_version, adapter_version, model_service, model_id, protocol,
+                upstream_base_url, relay_endpoint, status, accepted_at)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, 'accepted', ?17)",
+            params![
+                new.run_id, task, turn, agent, project_id, new.workspace_id, root,
+                b.agent_provider, b.sdk_package, b.sdk_version, b.adapter_version, b.model_service,
+                b.model_id, b.protocol, b.upstream_base_url, b.relay_endpoint, now
+            ],
+        )
+        .map_err(store)?;
+        let summary = run_summary(&tx, new.run_id).map_err(store)?;
+        tx.commit().map_err(store)?;
+        Ok(summary)
+    }
+
+    /// Provider 开始执行；只从 Accepted 前进。
+    pub fn mark_run_running(&mut self, run_id: &str) -> rusqlite::Result<()> {
+        self.conn.execute(
+            "UPDATE run SET status = 'running' WHERE id = ?1 AND status = 'accepted'",
+            [run_id],
+        )?;
+        Ok(())
+    }
+
+    /// 记录 Run 的结束状态；已结束的 Run 保持第一次记录的结果。
+    pub fn finish_run(
+        &mut self,
+        run_id: &str,
+        status: &RunStatus,
+        output: Option<&str>,
+    ) -> rusqlite::Result<()> {
+        let (state, stage, detail) = status_columns(status);
+        self.conn.execute(
+            "UPDATE run SET status = ?2, failure_stage = ?3, status_detail = ?4, output = ?5, ended_at = ?6
+             WHERE id = ?1 AND status IN ('accepted', 'running')",
+            params![run_id, state, stage, detail, output, now_millis()],
+        )?;
+        Ok(())
+    }
+
+    /// 记录 Trace 缺口；保留第一次发现的原因。
+    pub fn record_trace_gap(&mut self, run_id: &str, detail: &str) -> rusqlite::Result<()> {
+        self.conn.execute(
+            "UPDATE run SET trace_gap = ?2 WHERE id = ?1 AND trace_gap IS NULL",
+            params![run_id, detail],
+        )?;
+        Ok(())
+    }
+
+    /// 把尚未结束的 Run 一并记为失败，返回受影响的 Run。
+    pub fn fail_unfinished_runs(
+        &mut self,
+        stage: RunFailureStage,
+        detail: &str,
+    ) -> rusqlite::Result<Vec<String>> {
+        let tx = self.conn.transaction()?;
+        let ids: Vec<String> = tx
+            .prepare("SELECT id FROM run WHERE status IN ('accepted', 'running')")?
+            .query_map([], |r| r.get(0))?
+            .collect::<rusqlite::Result<_>>()?;
+        tx.execute(
+            "UPDATE run SET status = 'failed', failure_stage = ?1, status_detail = ?2, ended_at = ?3
+             WHERE status IN ('accepted', 'running')",
+            params![enum_text(&stage), detail, now_millis()],
+        )?;
+        tx.commit()?;
+        Ok(ids)
+    }
+
+    /// 登记一次模型调用及其第一次 Attempt。请求记录必须已落盘（[`BlobRef`]）。
+    pub fn begin_attempt(
+        &mut self,
+        run_id: &str,
+        method: &str,
+        path: &str,
+        request: &BlobRef,
+    ) -> rusqlite::Result<AttemptIds> {
+        let tx = self.conn.transaction()?;
+        let now = now_millis();
+        insert_blob(&tx, request, now)?;
+        let seq: i64 = tx.query_row(
+            "SELECT coalesce(max(seq), 0) + 1 FROM model_request WHERE run_id = ?1",
+            [run_id],
+            |r| r.get(0),
+        )?;
+        let ids = AttemptIds {
+            model_request_id: uuid::Uuid::now_v7().to_string(),
+            attempt_id: uuid::Uuid::now_v7().to_string(),
+            seq,
+        };
+        tx.execute(
+            "INSERT INTO model_request (id, run_id, seq, purpose, created_at) VALUES (?1, ?2, ?3, 'agent', ?4)",
+            params![ids.model_request_id, run_id, seq, now],
+        )?;
+        tx.execute(
+            "INSERT INTO attempt (id, model_request_id, attempt_no, method, path, state, request_blob, recorded_at)
+             VALUES (?1, ?2, 1, ?3, ?4, 'inFlight', ?5, ?6)",
+            params![ids.attempt_id, ids.model_request_id, method, path, request.id(), now],
+        )?;
+        tx.commit()?;
+        Ok(ids)
+    }
+
+    /// 中继已开始向上游发送该 Attempt。
+    pub fn mark_attempt_sent(&mut self, attempt_id: &str) -> rusqlite::Result<()> {
+        self.conn.execute(
+            "UPDATE attempt SET sent_at = ?2 WHERE id = ?1",
+            params![attempt_id, now_millis()],
+        )?;
+        Ok(())
+    }
+
+    /// 记录 Attempt 的结束事实；只对进行中的 Attempt 生效。
+    pub fn finish_attempt(
+        &mut self,
+        attempt_id: &str,
+        end: &AttemptEnd<'_>,
+    ) -> rusqlite::Result<()> {
+        let tx = self.conn.transaction()?;
+        let now = now_millis();
+        if let Some(response) = end.response {
+            insert_blob(&tx, response, now)?;
+        }
+        let u = end.usage;
+        tx.execute(
+            "UPDATE attempt SET state = ?2, http_status = ?3, ended_at = ?4, response_blob = ?5, error = ?6,
+                usage_raw = ?7, usage_source = ?8, input_tokens = ?9, cached_input_tokens = ?10,
+                output_tokens = ?11, reasoning_tokens = ?12, total_tokens = ?13
+             WHERE id = ?1 AND state = 'inFlight'",
+            params![
+                attempt_id,
+                enum_text(&end.state),
+                end.http_status,
+                now,
+                end.response.map(BlobRef::id),
+                end.error,
+                u.raw,
+                u.source,
+                u.input_tokens,
+                u.cached_input_tokens,
+                u.output_tokens,
+                u.reasoning_tokens,
+                u.total_tokens
+            ],
+        )?;
+        tx.commit()
+    }
+
+    /// 全部 Run，最近接受的在前。
+    pub fn runs(&self) -> rusqlite::Result<Vec<RunSummary>> {
+        self.conn
+            .prepare(&format!("{SUMMARY_SELECT} ORDER BY r.rowid DESC"))?
+            .query_map([], summary_row)?
+            .collect()
+    }
+
+    pub fn run_detail(&self, run_id: &str) -> rusqlite::Result<Option<RunDetail>> {
+        let Some(run) = run_summary(&self.conn, run_id).optional()? else {
+            return Ok(None);
+        };
+        let binding = self.conn.query_row(
+            "SELECT agent_provider, sdk_package, sdk_version, adapter_version, model_service, model_id,
+                protocol, upstream_base_url, relay_endpoint FROM run WHERE id = ?1",
+            [run_id],
+            |r| {
+                Ok(ProviderBinding {
+                    agent_provider: r.get(0)?,
+                    sdk_package: r.get(1)?,
+                    sdk_version: r.get(2)?,
+                    adapter_version: r.get(3)?,
+                    model_service: r.get(4)?,
+                    model_id: r.get(5)?,
+                    protocol: r.get(6)?,
+                    upstream_base_url: r.get(7)?,
+                    relay_endpoint: r.get(8)?,
+                })
+            },
+        )?;
+        let mut model_requests: Vec<ModelRequestView> = self
+            .conn
+            .prepare("SELECT id, seq FROM model_request WHERE run_id = ?1 ORDER BY seq")?
+            .query_map([run_id], |r| {
+                Ok(ModelRequestView {
+                    id: r.get(0)?,
+                    seq: r.get(1)?,
+                    attempts: Vec::new(),
+                })
+            })?
+            .collect::<rusqlite::Result<_>>()?;
+        let mut attempts = self.conn.prepare(&format!(
+            "{ATTEMPT_SELECT} WHERE model_request_id = ?1 ORDER BY attempt_no"
+        ))?;
+        for request in &mut model_requests {
+            request.attempts = attempts
+                .query_map([&request.id], attempt_row)?
+                .collect::<rusqlite::Result<_>>()?;
+        }
+        Ok(Some(RunDetail {
+            run,
+            binding,
+            model_requests,
+        }))
+    }
+
+    /// Attempt 的请求与响应 Blob 标识。
+    pub fn attempt_blobs(
+        &self,
+        attempt_id: &str,
+    ) -> rusqlite::Result<Option<(String, Option<String>)>> {
+        self.conn
+            .query_row(
+                "SELECT request_blob, response_blob FROM attempt WHERE id = ?1",
+                [attempt_id],
+                |r| Ok((r.get(0)?, r.get(1)?)),
+            )
+            .optional()
+    }
+}
+
+const SUMMARY_SELECT: &str =
+    "SELECT r.id, r.workspace_id, r.workspace_root, t.input, r.status, r.failure_stage,
+    r.status_detail, r.output, r.trace_gap, r.accepted_at, r.ended_at,
+    (SELECT count(*) FROM model_request m WHERE m.run_id = r.id)
+    FROM run r JOIN turn t ON t.id = r.turn_id";
+
+const ATTEMPT_SELECT: &str = "SELECT id, attempt_no, method, path, state, recorded_at, sent_at, http_status,
+    ended_at, usage_raw, usage_source, input_tokens, cached_input_tokens, output_tokens, reasoning_tokens,
+    total_tokens, error, response_blob IS NOT NULL FROM attempt";
+
+fn run_summary(conn: &rusqlite::Connection, run_id: &str) -> rusqlite::Result<RunSummary> {
+    conn.query_row(
+        &format!("{SUMMARY_SELECT} WHERE r.id = ?1"),
+        [run_id],
+        summary_row,
+    )
+}
+
+fn summary_row(r: &rusqlite::Row<'_>) -> rusqlite::Result<RunSummary> {
+    Ok(RunSummary {
+        id: r.get(0)?,
+        workspace_id: r.get(1)?,
+        workspace_root: r.get(2)?,
+        input: r.get(3)?,
+        status: parse_status(r.get(4)?, r.get(5)?, r.get(6)?)?,
+        output: r.get(7)?,
+        trace_gap: r.get(8)?,
+        accepted_at: r.get(9)?,
+        ended_at: r.get(10)?,
+        model_request_count: r.get(11)?,
+    })
+}
+
+fn attempt_row(r: &rusqlite::Row<'_>) -> rusqlite::Result<AttemptView> {
+    Ok(AttemptView {
+        id: r.get(0)?,
+        attempt_no: r.get(1)?,
+        method: r.get(2)?,
+        path: r.get(3)?,
+        state: parse_enum(&r.get::<_, String>(4)?)?,
+        recorded_at: r.get(5)?,
+        sent_at: r.get(6)?,
+        http_status: r.get(7)?,
+        ended_at: r.get(8)?,
+        usage: Usage {
+            raw: r.get(9)?,
+            source: r.get(10)?,
+            input_tokens: r.get(11)?,
+            cached_input_tokens: r.get(12)?,
+            output_tokens: r.get(13)?,
+            reasoning_tokens: r.get(14)?,
+            total_tokens: r.get(15)?,
+        },
+        error: r.get(16)?,
+        has_response_record: r.get(17)?,
+    })
+}
+
+fn insert_blob(tx: &rusqlite::Transaction<'_>, blob: &BlobRef, now: i64) -> rusqlite::Result<()> {
+    tx.execute(
+        "INSERT OR IGNORE INTO blob (id, byte_len, media_type, created_at) VALUES (?1, ?2, ?3, ?4)",
+        params![blob.id(), blob.byte_len(), blob.media_type(), now],
+    )?;
+    Ok(())
+}
+
+/// Run 状态与列的对应：状态、失败阶段、说明。
+fn status_columns(status: &RunStatus) -> (&'static str, Option<String>, Option<&str>) {
+    match status {
+        RunStatus::Accepted => ("accepted", None, None),
+        RunStatus::Running => ("running", None, None),
+        RunStatus::Completed => ("completed", None, None),
+        RunStatus::Failed { stage, detail } => ("failed", Some(enum_text(stage)), Some(detail)),
+        RunStatus::Aborted { detail } => ("aborted", None, Some(detail)),
+    }
+}
+
+fn parse_status(
+    state: String,
+    stage: Option<String>,
+    detail: Option<String>,
+) -> rusqlite::Result<RunStatus> {
+    // schema 的 CHECK 保证失败阶段与说明按状态成对出现。
+    Ok(match (state.as_str(), stage, detail) {
+        ("accepted", ..) => RunStatus::Accepted,
+        ("running", ..) => RunStatus::Running,
+        ("completed", ..) => RunStatus::Completed,
+        ("failed", Some(stage), Some(detail)) => RunStatus::Failed {
+            stage: parse_enum(&stage)?,
+            detail,
+        },
+        ("aborted", _, Some(detail)) => RunStatus::Aborted { detail },
+        _ => {
+            return Err(rusqlite::Error::InvalidColumnName(format!(
+                "run.status={state}"
+            )));
+        }
+    })
+}
+
+/// 列里的枚举文本与协议的 serde 名称一致（camelCase）。
+fn enum_text<T: serde::Serialize>(value: &T) -> String {
+    match serde_json::to_value(value) {
+        Ok(serde_json::Value::String(text)) => text,
+        other => unreachable!("单元枚举序列化为字符串：{other:?}"),
+    }
+}
+
+fn parse_enum<T: serde::de::DeserializeOwned>(text: &str) -> rusqlite::Result<T> {
+    serde_json::from_value(serde_json::Value::String(text.to_owned())).map_err(|e| {
+        rusqlite::Error::FromSqlConversionFailure(0, rusqlite::types::Type::Text, Box::new(e))
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use std::path::Path;
+    use std::sync::Arc;
+
+    use super::*;
+    use crate::blob_store::BlobStore;
+    use crate::data_area::AppDataArea;
+
+    struct Fx {
+        _data: tempfile::TempDir,
+        _project: tempfile::TempDir,
+        store: CoreStore,
+        blobs: BlobStore,
+        workspace_id: String,
+    }
+
+    fn fx() -> Fx {
+        let data = tempfile::tempdir().unwrap();
+        let project = tempfile::tempdir().unwrap();
+        let area = Arc::new(AppDataArea::acquire(data.path()).unwrap());
+        let mut store = CoreStore::open(area.clone()).unwrap();
+        let workspace_id = store
+            .register_workspace(project.path().to_str().unwrap())
+            .unwrap()
+            .id;
+        Fx {
+            _data: data,
+            _project: project,
+            store,
+            blobs: BlobStore::new(area),
+            workspace_id,
+        }
+    }
+
+    fn binding(run_id: &str) -> ProviderBinding {
+        ProviderBinding {
+            agent_provider: "pi-sdk".into(),
+            sdk_package: "@earendil-works/pi-coding-agent".into(),
+            sdk_version: "1.4.0".into(),
+            adapter_version: "0.1.0".into(),
+            model_service: "fake-upstream (test)".into(),
+            model_id: "fake-model".into(),
+            protocol: "openai-responses".into(),
+            upstream_base_url: "http://127.0.0.1:1/v1".into(),
+            relay_endpoint: format!("http://127.0.0.1:2/runs/{run_id}/v1"),
+        }
+    }
+
+    fn accept(fx: &mut Fx, run_id: &str) -> RunSummary {
+        let workspace_id = fx.workspace_id.clone();
+        fx.store
+            .accept_run(NewRun {
+                run_id,
+                workspace_id: &workspace_id,
+                input: "say hi",
+                binding: &binding(run_id),
+            })
+            .unwrap()
+    }
+
+    fn no_usage() -> Usage {
+        Usage {
+            raw: None,
+            source: None,
+            input_tokens: None,
+            cached_input_tokens: None,
+            output_tokens: None,
+            reasoning_tokens: None,
+            total_tokens: None,
+        }
+    }
+
+    #[test]
+    fn an_accepted_input_is_one_run_linked_to_its_own_session_task_turn_and_agent_instance() {
+        let mut fx = fx();
+
+        let run = accept(&mut fx, "run-1");
+
+        assert_eq!(run.status, RunStatus::Accepted);
+        assert_eq!(run.input, "say hi");
+        assert_eq!(run.workspace_id, fx.workspace_id);
+        let ids: (String, String, String, String, String) = fx
+            .store
+            .conn
+            .query_row(
+                "SELECT r.task_id, r.turn_id, r.agent_instance_id, t.session_id, a.agent_provider
+                 FROM run r JOIN task t ON t.id = r.task_id JOIN agent_instance a ON a.id = r.agent_instance_id
+                 JOIN turn u ON u.id = r.turn_id AND u.session_id = t.session_id
+                 WHERE r.id = 'run-1'",
+                [],
+                |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?, r.get(4)?)),
+            )
+            .unwrap();
+        let (task, turn, agent, session, provider) = ids;
+        let distinct: std::collections::HashSet<&str> =
+            [task.as_str(), &turn, &agent, &session, "run-1"]
+                .into_iter()
+                .collect();
+        assert_eq!(distinct.len(), 5);
+        assert_eq!(provider, "pi-sdk");
+        let detail = fx.store.run_detail("run-1").unwrap().unwrap();
+        assert_eq!(detail.binding, binding("run-1"));
+        assert_eq!(fx.store.runs().unwrap(), vec![run]);
+    }
+
+    #[test]
+    fn an_input_for_an_unknown_workspace_is_not_accepted_and_leaves_nothing_behind() {
+        let mut fx = fx();
+
+        let result = fx.store.accept_run(NewRun {
+            run_id: "run-x",
+            workspace_id: "missing",
+            input: "hi",
+            binding: &binding("run-x"),
+        });
+
+        assert_eq!(result, Err(AcceptError::UnknownWorkspace));
+        let rows: i64 = fx
+            .store
+            .conn
+            .query_row(
+                "SELECT (SELECT count(*) FROM session) + (SELECT count(*) FROM run)",
+                [],
+                |r| r.get(0),
+            )
+            .unwrap();
+        assert_eq!(rows, 0);
+    }
+
+    #[test]
+    fn model_requests_are_numbered_per_run_and_each_has_its_own_attempt() {
+        let mut fx = fx();
+        accept(&mut fx, "run-1");
+        accept(&mut fx, "run-2");
+        let blob = fx.blobs.put(b"{}", "application/json").unwrap();
+
+        let a = fx
+            .store
+            .begin_attempt("run-1", "POST", "/responses", &blob)
+            .unwrap();
+        let b = fx
+            .store
+            .begin_attempt("run-1", "POST", "/responses", &blob)
+            .unwrap();
+        let c = fx
+            .store
+            .begin_attempt("run-2", "POST", "/responses", &blob)
+            .unwrap();
+
+        assert_eq!((a.seq, b.seq, c.seq), (1, 2, 1));
+        assert_ne!(a.model_request_id, a.attempt_id);
+        assert_ne!(a.model_request_id, b.model_request_id);
+        let detail = fx.store.run_detail("run-1").unwrap().unwrap();
+        assert_eq!(detail.run.model_request_count, 2);
+        let attempts: Vec<_> = detail
+            .model_requests
+            .iter()
+            .map(|r| {
+                (
+                    r.seq,
+                    r.attempts.len(),
+                    r.attempts[0].attempt_no,
+                    r.attempts[0].state,
+                )
+            })
+            .collect();
+        assert_eq!(
+            attempts,
+            vec![
+                (1, 1, 1, AttemptState::InFlight),
+                (2, 1, 1, AttemptState::InFlight)
+            ]
+        );
+        assert_eq!(
+            fx.store.attempt_blobs(&a.attempt_id).unwrap(),
+            Some((blob.id().to_owned(), None))
+        );
+    }
+
+    #[test]
+    fn a_finished_attempt_keeps_missing_usage_as_missing_and_reported_usage_as_reported() {
+        let mut fx = fx();
+        accept(&mut fx, "run-1");
+        let blob = fx.blobs.put(b"req", "application/json").unwrap();
+        let response = fx.blobs.put(b"resp", "application/json").unwrap();
+        let first = fx
+            .store
+            .begin_attempt("run-1", "POST", "/responses", &blob)
+            .unwrap();
+        let second = fx
+            .store
+            .begin_attempt("run-1", "POST", "/responses", &blob)
+            .unwrap();
+        let reported = Usage {
+            raw: Some(r#"{"input_tokens":5,"output_tokens":3,"total_tokens":8}"#.into()),
+            source: Some("response.completed".into()),
+            input_tokens: Some(5),
+            cached_input_tokens: Some(0),
+            output_tokens: Some(3),
+            reasoning_tokens: None,
+            total_tokens: Some(8),
+        };
+
+        fx.store.mark_attempt_sent(&first.attempt_id).unwrap();
+        fx.store
+            .finish_attempt(
+                &first.attempt_id,
+                &AttemptEnd {
+                    state: AttemptState::Completed,
+                    http_status: Some(200),
+                    usage: &reported,
+                    error: None,
+                    response: Some(&response),
+                },
+            )
+            .unwrap();
+        fx.store
+            .finish_attempt(
+                &second.attempt_id,
+                &AttemptEnd {
+                    state: AttemptState::StreamInterrupted,
+                    http_status: Some(200),
+                    usage: &no_usage(),
+                    error: Some("stream ended before a terminal event"),
+                    response: None,
+                },
+            )
+            .unwrap();
+
+        let detail = fx.store.run_detail("run-1").unwrap().unwrap();
+        let [one, two] = [
+            &detail.model_requests[0].attempts[0],
+            &detail.model_requests[1].attempts[0],
+        ];
+        assert_eq!(one.usage, reported);
+        assert_eq!(one.state, AttemptState::Completed);
+        assert!(one.sent_at.is_some() && one.ended_at.is_some() && one.has_response_record);
+        assert_eq!(two.usage, no_usage());
+        assert_eq!(two.state, AttemptState::StreamInterrupted);
+        assert_eq!(two.sent_at, None, "never marked as sent");
+        assert_eq!(
+            two.error.as_deref(),
+            Some("stream ended before a terminal event")
+        );
+        assert!(!two.has_response_record);
+    }
+
+    #[test]
+    fn the_first_terminal_status_and_the_first_trace_gap_are_kept() {
+        let mut fx = fx();
+        accept(&mut fx, "run-1");
+
+        fx.store.mark_run_running("run-1").unwrap();
+        fx.store
+            .record_trace_gap("run-1", "blob write failed")
+            .unwrap();
+        fx.store.record_trace_gap("run-1", "later gap").unwrap();
+        fx.store
+            .finish_run(
+                "run-1",
+                &RunStatus::Aborted {
+                    detail: "trace".into(),
+                },
+                Some("partial"),
+            )
+            .unwrap();
+        fx.store
+            .finish_run("run-1", &RunStatus::Completed, Some("late"))
+            .unwrap();
+        fx.store.mark_run_running("run-1").unwrap();
+
+        let run = &fx.store.runs().unwrap()[0];
+        assert_eq!(
+            run.status,
+            RunStatus::Aborted {
+                detail: "trace".into()
+            }
+        );
+        assert_eq!(run.output.as_deref(), Some("partial"));
+        assert_eq!(run.trace_gap.as_deref(), Some("blob write failed"));
+        assert!(run.ended_at.is_some());
+    }
+
+    #[test]
+    fn unfinished_runs_fail_together_when_the_gateway_goes_away() {
+        let mut fx = fx();
+        accept(&mut fx, "run-1");
+        accept(&mut fx, "run-2");
+        accept(&mut fx, "run-3");
+        fx.store.mark_run_running("run-2").unwrap();
+        fx.store
+            .finish_run("run-3", &RunStatus::Completed, Some("ok"))
+            .unwrap();
+
+        let mut failed = fx
+            .store
+            .fail_unfinished_runs(RunFailureStage::Gateway, "控制通道已关闭")
+            .unwrap();
+        failed.sort();
+
+        assert_eq!(failed, vec!["run-1", "run-2"]);
+        let statuses: Vec<_> = fx
+            .store
+            .runs()
+            .unwrap()
+            .into_iter()
+            .map(|r| (r.id, r.status))
+            .collect();
+        let gateway = RunStatus::Failed {
+            stage: RunFailureStage::Gateway,
+            detail: "控制通道已关闭".into(),
+        };
+        assert!(statuses.contains(&("run-1".into(), gateway.clone())));
+        assert!(statuses.contains(&("run-2".into(), gateway)));
+        assert!(statuses.contains(&("run-3".into(), RunStatus::Completed)));
+    }
+
+    #[test]
+    fn a_run_record_survives_reopening_the_core_store() {
+        let data = tempfile::tempdir().unwrap();
+        let project = tempfile::tempdir().unwrap();
+        let area = Arc::new(AppDataArea::acquire(data.path()).unwrap());
+        let accepted = {
+            let mut store = CoreStore::open(area.clone()).unwrap();
+            let ws = store
+                .register_workspace(project.path().to_str().unwrap())
+                .unwrap();
+            store
+                .accept_run(NewRun {
+                    run_id: "run-1",
+                    workspace_id: &ws.id,
+                    input: "hi",
+                    binding: &binding("run-1"),
+                })
+                .unwrap()
+        };
+
+        let reopened = CoreStore::open(area).unwrap().runs().unwrap();
+
+        assert_eq!(reopened, vec![accepted]);
+        assert_eq!(
+            Path::new(&reopened[0].workspace_root),
+            project.path().canonicalize().unwrap()
+        );
+    }
+}

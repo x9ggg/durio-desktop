@@ -1,23 +1,78 @@
 // 由 crates/protocol 生成，勿手改；更新请运行 `pnpm protocol:gen`。
 
-export const PROTOCOL_VERSION = 1;
+export const PROTOCOL_VERSION = 2;
 export const ENV_SOCKET = "DURIO_CONTROL_SOCKET";
 export const ENV_TOKEN = "DURIO_CONTROL_TOKEN";
 export const ENV_INSTANCE = "DURIO_GATEWAY_INSTANCE";
 export const EVENT_GATEWAY_STATUS = "gateway-status";
+export const EVENT_RUN_CHANGED = "run-changed";
+export const EVENT_RUN_OUTPUT = "run-output";
+export const PI_SDK_PROVIDER = "pi-sdk";
 
 export type GatewayFrame = { "type": "hello", protocolVersion: number, gatewayInstanceId: string, token: string, 
 /**
  * Gateway 实际运行的 Node 版本（`process.version`），用于核对是否为钉住的随包 Node。
  */
-nodeVersion: string, capabilities: Capabilities, };
+nodeVersion: string, capabilities: Capabilities, } | { "type": "runStarted", runId: string, } | { "type": "runOutput", runId: string, delta: string, } | { "type": "runFinished", runId: string, outcome: RunOutcome, };
 
 /**
  * Gateway 当前实际具备的能力。没有接入的 Agent Provider 不出现在列表里。
  */
-export type Capabilities = { agentProviders: Array<string>, };
+export type Capabilities = { agentProviders: Array<AgentProvider>, };
 
-export type HostFrame = { "type": "welcome", protocolVersion: number, gatewayInstanceId: string, } | { "type": "rejected", reason: RejectReason, };
+/**
+ * Gateway 内实际加载的一个 Agent Provider adapter 及其运行版本。
+ */
+export type AgentProvider = { 
+/**
+ * Provider 身份，例如 [`PI_SDK_PROVIDER`]。
+ */
+id: string, 
+/**
+ * 实际加载的 SDK 包名与版本（运行时读取，不是声明值）。
+ */
+sdkPackage: string, sdkVersion: string, 
+/**
+ * durio adapter（Gateway 包）版本。
+ */
+adapterVersion: string, };
+
+/**
+ * Gateway 报告的执行结果。`partial_text` 是失败或中止前已产生的输出。
+ */
+export type RunOutcome = { "kind": "completed", text: string, } | { "kind": "failed", stage: ProviderStage, detail: string, partialText: string, } | { "kind": "aborted", partialText: string, };
+
+/**
+ * Provider 侧失败发生的阶段。
+ */
+export type ProviderStage = "adapter" | "model";
+
+export type HostFrame = { "type": "welcome", protocolVersion: number, gatewayInstanceId: string, } | { "type": "rejected", reason: RejectReason, } | { "type": "startRun", runId: string, provider: string, 
+/**
+ * 本 Run 的 Workspace 根目录（宿主规范化后的绝对路径）。
+ */
+workspaceRoot: string, input: string, model: RunModel, } | { "type": "abortRun", runId: string, reason: string, };
+
+/**
+ * Provider 访问模型的方式：只经宿主的每 Run 中继端点。真实上游凭证不在这里。
+ */
+export type RunModel = { 
+/**
+ * 模型服务中的模型标识。
+ */
+id: string, 
+/**
+ * 协议，当前只有 `openai-responses`。
+ */
+api: string, 
+/**
+ * 宿主中继为本 Run 开的端点，如 `http://127.0.0.1:<port>/runs/<run-id>/v1`。
+ */
+baseUrl: string, 
+/**
+ * 本 Run 的中继 token；只对该端点有效，Run 结束即失效。
+ */
+relayToken: string, };
 
 /**
  * 宿主拒绝 Gateway 握手的原因。
@@ -46,3 +101,144 @@ rootPath: string,
  * UTC 毫秒。
  */
 registeredAt: number, };
+
+export type RunChanged = { runId: string, };
+
+/**
+ * 运行中的输出（已脱敏的累计文本）。Run 结束后以核心库里的输出为准。
+ */
+export type RunOutputUpdate = { runId: string, text: string, };
+
+/**
+ * 能否提交一次输入，以及不能的原因。由宿主依据实际观测与配置判定。
+ */
+export type RunReadiness = { 
+/**
+ * 可派发时为 None；否则为不能派发的原因。
+ */
+blocked: string | null, 
+/**
+ * 宿主当前的模型服务配置（不含凭证）。
+ */
+modelService: ModelServiceView | null, };
+
+export type ModelServiceView = { 
+/**
+ * 配置给出的服务名称，例如 `fake-upstream (test)`。
+ */
+label: string, modelId: string, protocol: string, 
+/**
+ * 上游地址（不含凭证）。
+ */
+baseUrl: string, 
+/**
+ * 凭证来源描述，例如「环境变量 DURIO_FAKE_UPSTREAM_KEY」；不含值。
+ */
+credentialSource: string, };
+
+/**
+ * 从核心库读回的 Run。
+ */
+export type RunSummary = { id: string, workspaceId: string, workspaceRoot: string, 
+/**
+ * 本次已接受的用户输入（Turn）。
+ */
+input: string, status: RunStatus, 
+/**
+ * Provider 输出（已脱敏）；执行中为 None。
+ */
+output: string | null, 
+/**
+ * Trace 无法继续可靠记录时的原因；None 表示未发现记录缺口。
+ */
+traceGap: string | null, acceptedAt: number, endedAt: number | null, modelRequestCount: number, };
+
+export type RunStatus = { "state": "accepted" } | { "state": "running" } | { "state": "completed" } | { "state": "failed", stage: RunFailureStage, detail: string, } | { "state": "aborted", detail: string, };
+
+export type RunFailureStage = "dispatch" | "gateway" | "adapter" | "model";
+
+/**
+ * Run 的详情：Provider Binding 与逐次模型调用，全部从核心库读取。
+ */
+export type RunDetail = { run: RunSummary, binding: ProviderBinding, modelRequests: Array<ModelRequestView>, };
+
+/**
+ * Run 接受时固定的 Provider Binding 与模型路径。
+ */
+export type ProviderBinding = { agentProvider: string, sdkPackage: string, sdkVersion: string, adapterVersion: string, modelService: string, modelId: string, protocol: string, upstreamBaseUrl: string, 
+/**
+ * Provider 实际使用的中继端点（不含 token）。
+ */
+relayEndpoint: string, };
+
+export type ModelRequestView = { id: string, 
+/**
+ * 本 Run 内第几次模型调用，从 1 开始。
+ */
+seq: number, attempts: Array<AttemptView>, };
+
+export type AttemptView = { id: string, attemptNo: number, method: string, 
+/**
+ * 上游请求路径（相对上游 base URL）。
+ */
+path: string, state: AttemptState, recordedAt: number, sentAt: number | null, httpStatus: number | null, endedAt: number | null, usage: Usage, 
+/**
+ * 错误摘要（已脱敏）；完整错误体在响应记录里。
+ */
+error: string | null, 
+/**
+ * 是否已保存响应记录（请求记录总在 Attempt 登记前保存）。
+ */
+hasResponseRecord: boolean, };
+
+export type AttemptState = "inFlight" | "completed" | "httpError" | "streamInterrupted" | "upstreamUnreachable";
+
+/**
+ * 服务商返回的 usage。字段为 None 表示服务商未返回，不是 0。
+ */
+export type Usage = { 
+/**
+ * 服务商原始 usage JSON（已脱敏）；未返回时为 None。
+ */
+raw: string | null, 
+/**
+ * 取值来源，例如 `response.completed`（最终事件）。
+ */
+source: string | null, inputTokens: number | null, cachedInputTokens: number | null, outputTokens: number | null, reasoningTokens: number | null, totalTokens: number | null, };
+
+/**
+ * 一次 Attempt 的原始记录，从 Blob 库读取。
+ */
+export type AttemptRecords = { request: RequestRecord | null, response: ResponseRecord | null, };
+
+/**
+ * Provider 发给中继的应用协议请求（已脱敏）。中继转发时只替换认证头。
+ */
+export type RequestRecord = { method: string, path: string, headers: Array<[string, string]>, 
+/**
+ * 请求正文原文（UTF-8；已知秘密已替换为 `[REDACTED]`）。
+ */
+body: string, };
+
+/**
+ * 上游的应用协议响应（已脱敏）。
+ */
+export type ResponseRecord = { status: number | null, headers: Array<[string, string]>, 
+/**
+ * SSE 事件，按收到的顺序。
+ */
+events: Array<StreamEvent>, 
+/**
+ * 非 SSE 响应的正文（例如 JSON 错误体）。
+ */
+body: string | null, 
+/**
+ * 传输层错误描述（连接失败、流中断）。
+ */
+transportError: string | null, };
+
+export type StreamEvent = { seq: number, 
+/**
+ * 中继收到该事件的 UTC 毫秒。
+ */
+receivedAt: number, event: string | null, data: string, };

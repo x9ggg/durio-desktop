@@ -41,7 +41,7 @@ test('sends the host-issued identity and stays connected until the host goes awa
     setTimeout(() => socket.end(), 50);
   });
 
-  const outcome = await runControlChannel(config, { agentProviders: [] }, () => (welcomed = true));
+  const outcome = await runControlChannel(config, { agentProviders: [] }, { onWelcome: () => (welcomed = true) });
 
   assert.deepEqual(hello, {
     type: 'hello',
@@ -59,7 +59,7 @@ test('reports the rejection reason and does not treat it as connected', async ()
   let welcomed = false;
   const config = await fakeHost((_, socket) => send(socket, { type: 'rejected', reason: { kind: 'authFailed' } }));
 
-  const outcome = await runControlChannel(config, { agentProviders: [] }, () => (welcomed = true));
+  const outcome = await runControlChannel(config, { agentProviders: [] }, { onWelcome: () => (welcomed = true) });
 
   assert.deepEqual(outcome, { kind: 'rejected', reason: { kind: 'authFailed' } });
   assert.equal(welcomed, false);
@@ -70,6 +70,14 @@ test('control config names every missing variable', () => {
 });
 
 const welcome = { type: 'welcome', protocolVersion: PROTOCOL_VERSION, gatewayInstanceId: 'instance-from-host' };
+const startRun: HostFrame = {
+  type: 'startRun',
+  runId: 'run-1',
+  provider: 'pi-sdk',
+  workspaceRoot: '/tmp',
+  input: 'hello',
+  model: { id: 'fake-model', api: 'openai-responses', baseUrl: 'http://127.0.0.1:1/runs/run-1/v1', relayToken: 't' },
+};
 
 test('host frames that break the protocol end the channel with an explicit error, never as connected', async () => {
   const cases: [string, string][] = [
@@ -85,6 +93,7 @@ test('host frames that break the protocol end the channel with an explicit error
     ['JSON that is not a frame', '42'],
     ['rejection with unknown reason', JSON.stringify({ type: 'rejected', reason: { kind: 'meteor' } })],
     ['rejection reason missing fields', JSON.stringify({ type: 'rejected', reason: { kind: 'malformedHello' } })],
+    ['a run command before the handshake', JSON.stringify(startRun)],
   ];
   for (const [name, line] of cases) {
     let welcomed = false;
@@ -93,21 +102,68 @@ test('host frames that break the protocol end the channel with an explicit error
       setTimeout(() => socket.end(), 200);
     });
 
-    const outcome = await runControlChannel(config, { agentProviders: [] }, () => (welcomed = true));
+    const outcome = await runControlChannel(config, { agentProviders: [] }, { onWelcome: () => (welcomed = true) });
 
     assert.equal(outcome.kind, 'protocolError', name);
     assert.equal(welcomed, false, name);
   }
 });
 
-test('a frame after the handshake is a protocol error, not silently ignored', async () => {
+test('a second welcome after the handshake is a protocol error, not silently ignored', async () => {
   const config = await fakeHost((_, socket) => {
     sendRaw(socket, JSON.stringify(welcome));
     sendRaw(socket, JSON.stringify(welcome));
     setTimeout(() => socket.end(), 200);
   });
 
-  const outcome = await runControlChannel(config, { agentProviders: [] }, () => {});
+  const outcome = await runControlChannel(config, { agentProviders: [] }, {});
 
   assert.equal(outcome.kind, 'protocolError');
+});
+
+test('after the handshake run commands reach the handler and its events reach the host', async () => {
+  const received: unknown[] = [];
+  const config = await fakeHost((_, socket) => {
+    createInterface({ input: socket }).on('line', (line) => received.push(JSON.parse(line)));
+    sendRaw(socket, JSON.stringify(welcome));
+    sendRaw(socket, JSON.stringify(startRun));
+    sendRaw(socket, JSON.stringify({ type: 'abortRun', runId: 'run-1', reason: 'trace gap' }));
+    setTimeout(() => socket.end(), 200);
+  });
+  const commands: HostFrame[] = [];
+
+  const outcome = await runControlChannel(
+    config,
+    { agentProviders: [] },
+    {
+      onCommand: (command, send) => {
+        commands.push(command);
+        if (command.type === 'startRun') send({ type: 'runStarted', runId: command.runId });
+      },
+    },
+  );
+
+  assert.deepEqual(outcome, { kind: 'hostGone', afterWelcome: true });
+  assert.deepEqual(commands, [startRun, { type: 'abortRun', runId: 'run-1', reason: 'trace gap' }]);
+  assert.deepEqual(received, [{ type: 'runStarted', runId: 'run-1' }]);
+});
+
+test('run commands missing fields are protocol errors', async () => {
+  for (const bad of [
+    { ...startRun, model: { ...startRun.model, relayToken: undefined } },
+    { ...startRun, input: 7 },
+    { type: 'abortRun', runId: 'run-1' },
+  ]) {
+    const config = await fakeHost((_, socket) => {
+      sendRaw(socket, JSON.stringify(welcome));
+      sendRaw(socket, JSON.stringify(bad));
+      setTimeout(() => socket.end(), 200);
+    });
+    let handled = false;
+
+    const outcome = await runControlChannel(config, { agentProviders: [] }, { onCommand: () => (handled = true) });
+
+    assert.equal(outcome.kind, 'protocolError', JSON.stringify(bad));
+    assert.equal(handled, false);
+  }
 });

@@ -1,0 +1,594 @@
+//! 端到端：宿主 RunManager → 真实 Gateway（钉住的 Node）内的真实 Pi SDK 1.4.0 → 宿主中继 → 假上游进程。
+//! 不使用模拟的 Pi 事件；只用合成凭证。
+
+use std::path::PathBuf;
+use std::time::Duration;
+
+use durio_protocol::app::{AttemptState, AttemptView};
+
+use super::*;
+use crate::data_area::AppDataArea;
+use crate::gateway::{Gateway, GatewayLaunch};
+use crate::redact::REDACTED;
+use crate::test_support::{FakeUpstream, SYNTHETIC_UPSTREAM_KEY, all_file_bytes, contains};
+
+struct Fx {
+    _data: tempfile::TempDir,
+    _project: tempfile::TempDir,
+    data: PathBuf,
+    upstream: FakeUpstream,
+    gateway: Option<Gateway>,
+    manager: Arc<RunManager>,
+    store: Arc<Mutex<CoreStore>>,
+    workspace_id: String,
+    events: Arc<Mutex<Vec<UiEvent>>>,
+}
+
+#[derive(Clone, Copy)]
+enum Model {
+    Fake,
+    Unconfigured,
+}
+
+async fn fx_with(model: Model, launch: impl FnOnce(Arc<AppDataArea>) -> GatewayLaunch) -> Fx {
+    let data = tempfile::tempdir().unwrap();
+    let project = tempfile::tempdir().unwrap();
+    let area = Arc::new(AppDataArea::acquire(data.path()).unwrap());
+    let mut store = CoreStore::open(area.clone()).unwrap();
+    let workspace_id = store
+        .register_workspace(project.path().to_str().unwrap())
+        .unwrap()
+        .id;
+    let store = Arc::new(Mutex::new(store));
+    let upstream = FakeUpstream::start().await;
+    let gateway = Gateway::start(launch(area.clone()));
+    let events = Arc::new(Mutex::new(Vec::new()));
+    let sink = events.clone();
+    let model = match model {
+        Model::Fake => Ok(Some(ModelService::new(
+            "fake-upstream (test)",
+            &upstream.base_url(),
+            "fake-model",
+            "DURIO_FAKE_UPSTREAM_KEY",
+            SYNTHETIC_UPSTREAM_KEY.into(),
+        ))),
+        Model::Unconfigured => Ok(None),
+    };
+    let manager = RunManager::start(RunDeps {
+        store: store.clone(),
+        blobs: Arc::new(BlobStore::new(area)),
+        model,
+        gateway: gateway.link(),
+        frames: gateway.take_frames().unwrap(),
+        notify: Box::new(move |event| sink.lock().unwrap().push(event)),
+    })
+    .await
+    .unwrap();
+    let mut status = gateway.status();
+    tokio::time::timeout(
+        Duration::from_secs(20),
+        status.wait_for(|u| !matches!(u.status, GatewayStatus::Starting)),
+    )
+    .await
+    .expect("gateway settles")
+    .unwrap();
+    Fx {
+        data: data.path().to_path_buf(),
+        _data: data,
+        _project: project,
+        upstream,
+        gateway: Some(gateway),
+        manager,
+        store,
+        workspace_id,
+        events,
+    }
+}
+
+async fn fx() -> Fx {
+    fx_with(Model::Fake, GatewayLaunch::development).await
+}
+
+impl Fx {
+    fn start(&self, input: &str) -> RunSummary {
+        self.manager.start_run(&self.workspace_id, input).unwrap()
+    }
+
+    /// 等 Run 结束（含中继在响应结束后的落盘）。
+    async fn finished(&self, run_id: &str) -> RunDetail {
+        for _ in 0..600 {
+            let detail = self.manager.run_detail(run_id).unwrap().unwrap();
+            let ended = !matches!(detail.run.status, RunStatus::Accepted | RunStatus::Running);
+            let recorded = detail
+                .model_requests
+                .iter()
+                .flat_map(|r| &r.attempts)
+                .all(|a| a.state != AttemptState::InFlight);
+            if ended && recorded {
+                return detail;
+            }
+            tokio::time::sleep(Duration::from_millis(25)).await;
+        }
+        panic!("run did not finish: {:?}", self.manager.run_detail(run_id));
+    }
+
+    fn attempts(detail: &RunDetail) -> Vec<AttemptView> {
+        detail
+            .model_requests
+            .iter()
+            .flat_map(|r| r.attempts.clone())
+            .collect()
+    }
+
+    async fn stop_gateway(&mut self) {
+        if let Some(gateway) = self.gateway.take() {
+            gateway.shutdown().await;
+        }
+    }
+
+    async fn shutdown(mut self) {
+        self.stop_gateway().await;
+    }
+}
+
+#[tokio::test]
+async fn an_input_runs_real_pi_through_the_relay_and_its_trace_reads_back_from_the_store() {
+    let fx = fx().await;
+    assert_eq!(fx.manager.readiness().blocked, None);
+
+    let accepted = fx.start("say hello to durio");
+    // Accepted 返回时 Run 已在核心库中。
+    assert_eq!(fx.store.lock().unwrap().runs().unwrap()[0].id, accepted.id);
+    assert!(matches!(
+        accepted.status,
+        RunStatus::Accepted | RunStatus::Running
+    ));
+    let detail = fx.finished(&accepted.id).await;
+
+    assert_eq!(detail.run.status, RunStatus::Completed);
+    assert_eq!(detail.run.output.as_deref(), Some("SYNTHETIC_MODEL_REPLY"));
+    assert_eq!(detail.run.input, "say hello to durio");
+    assert_eq!(detail.run.trace_gap, None);
+    assert_eq!(detail.binding.agent_provider, "pi-sdk");
+    assert_eq!(
+        detail.binding.sdk_package,
+        "@earendil-works/pi-coding-agent"
+    );
+    assert_eq!(detail.binding.sdk_version, "1.4.0");
+    assert!(
+        detail
+            .binding
+            .relay_endpoint
+            .ends_with(&format!("/runs/{}/v1", accepted.id))
+    );
+    assert_eq!(detail.binding.upstream_base_url, fx.upstream.base_url());
+
+    let attempts = Fx::attempts(&detail);
+    let [attempt] = attempts.as_slice() else {
+        panic!("one model request with one attempt: {attempts:?}")
+    };
+    assert_eq!(detail.model_requests[0].seq, 1);
+    assert_eq!(attempt.state, AttemptState::Completed);
+    assert_eq!(
+        (
+            attempt.usage.input_tokens,
+            attempt.usage.output_tokens,
+            attempt.usage.total_tokens
+        ),
+        (Some(5), Some(3), Some(8))
+    );
+
+    let captured = fx.upstream.captured().await;
+    assert_eq!(
+        captured.len(),
+        1,
+        "Pi sent exactly one request, via the relay"
+    );
+    assert_eq!(captured[0]["url"], "/v1/responses");
+    assert_eq!(
+        captured[0]["headers"]["authorization"],
+        format!("Bearer {SYNTHETIC_UPSTREAM_KEY}")
+    );
+    let records = fx.manager.attempt_records(&attempt.id).unwrap();
+    let request = records.request.unwrap();
+    assert_eq!(
+        request.body,
+        captured[0]["body"].as_str().unwrap(),
+        "stored payload = upstream payload"
+    );
+    assert!(request.body.contains("say hello to durio"));
+    assert!(
+        request
+            .headers
+            .contains(&("authorization".into(), REDACTED.into()))
+    );
+    let response = records.response.unwrap();
+    assert_eq!(
+        response.events.last().unwrap().event.as_deref(),
+        Some("response.completed")
+    );
+
+    let events = fx.events.lock().unwrap().clone();
+    assert!(events.contains(&UiEvent::RunChanged(RunChanged {
+        run_id: accepted.id.clone()
+    })));
+    assert!(events.contains(&UiEvent::RunOutput(RunOutputUpdate {
+        run_id: accepted.id.clone(),
+        text: "SYNTHETIC_MODEL_REPLY".into()
+    })));
+
+    // 已知秘密不在核心库、Blob、日志或交给 UI 的数据里。
+    let ui =
+        serde_json::to_string(&(fx.manager.runs().unwrap(), &detail, &request, &response)).unwrap();
+    assert!(!ui.contains(SYNTHETIC_UPSTREAM_KEY));
+    let mut fx = fx;
+    fx.stop_gateway().await; // 日志写完；数据目录仍保留
+    let files = all_file_bytes(&fx.data);
+    assert!(files.iter().any(|(p, _)| p.ends_with("gateway.log")));
+    for (path, bytes) in files {
+        assert!(
+            !contains(&bytes, SYNTHETIC_UPSTREAM_KEY),
+            "key leaked into {}",
+            path.display()
+        );
+    }
+}
+
+#[tokio::test]
+async fn a_relay_token_that_does_not_match_never_reaches_the_upstream() {
+    let fx = fx().await;
+    fx.manager
+        .tamper_relay_token
+        .store(true, std::sync::atomic::Ordering::SeqCst);
+
+    let run = fx.start("hello");
+    let detail = fx.finished(&run.id).await;
+
+    assert!(
+        matches!(&detail.run.status, RunStatus::Failed { stage: RunFailureStage::Model, detail } if detail.contains("401")),
+        "{:?}",
+        detail.run.status
+    );
+    assert!(fx.upstream.captured().await.is_empty());
+    assert_eq!(
+        detail.run.model_request_count, 0,
+        "a refused request is not a model request"
+    );
+    fx.shutdown().await;
+}
+
+#[tokio::test]
+async fn upstream_faults_through_real_pi_keep_what_was_received_and_never_claim_success() {
+    let fx = fx().await;
+
+    let http = fx.start("durio-fake:http-error");
+    let cut = fx.start("durio-fake:stream-cut");
+    let no_usage = fx.start("durio-fake:no-usage");
+    let http = fx.finished(&http.id).await;
+    let cut = fx.finished(&cut.id).await;
+    let no_usage = fx.finished(&no_usage.id).await;
+
+    assert!(matches!(
+        http.run.status,
+        RunStatus::Failed {
+            stage: RunFailureStage::Model,
+            ..
+        }
+    ));
+    let http_attempt = &Fx::attempts(&http)[0];
+    assert_eq!(
+        (http_attempt.state, http_attempt.http_status),
+        (AttemptState::HttpError, Some(500))
+    );
+    let http_body = fx
+        .manager
+        .attempt_records(&http_attempt.id)
+        .unwrap()
+        .response
+        .unwrap()
+        .body
+        .unwrap();
+    assert!(http_body.contains("synthetic upstream failure"));
+
+    assert!(matches!(
+        cut.run.status,
+        RunStatus::Failed {
+            stage: RunFailureStage::Model,
+            ..
+        }
+    ));
+    assert_eq!(
+        cut.run.output.as_deref(),
+        Some("SYNTHETIC_MODEL_REPLY"),
+        "partial output is kept"
+    );
+    let cut_attempt = &Fx::attempts(&cut)[0];
+    assert_eq!(cut_attempt.state, AttemptState::StreamInterrupted);
+    let cut_events = fx
+        .manager
+        .attempt_records(&cut_attempt.id)
+        .unwrap()
+        .response
+        .unwrap()
+        .events;
+    assert!(
+        cut_events
+            .iter()
+            .any(|e| e.event.as_deref() == Some("response.output_text.delta"))
+    );
+
+    assert_eq!(no_usage.run.status, RunStatus::Completed);
+    for attempt in [http_attempt, cut_attempt, &Fx::attempts(&no_usage)[0]] {
+        assert_eq!(attempt.usage.raw, None);
+        assert_eq!(
+            (
+                attempt.usage.input_tokens,
+                attempt.usage.output_tokens,
+                attempt.usage.total_tokens
+            ),
+            (None, None, None),
+            "missing usage is not zero"
+        );
+    }
+    fx.shutdown().await;
+}
+
+#[tokio::test]
+async fn when_the_trace_cannot_be_recorded_the_run_stops_and_shows_the_gap() {
+    use std::os::unix::fs::PermissionsExt;
+    let fx = fx().await;
+
+    // 请求阶段：Blob 库不可写 → 请求不发往上游。
+    let blobs = fx.data.join("blobs");
+    std::fs::create_dir_all(&blobs).unwrap();
+    std::fs::set_permissions(&blobs, std::fs::Permissions::from_mode(0o500)).unwrap();
+    let before_send = fx.start("hello");
+    let before_send = fx.finished(&before_send.id).await;
+    std::fs::set_permissions(&blobs, std::fs::Permissions::from_mode(0o700)).unwrap();
+
+    assert!(
+        fx.upstream.captured().await.is_empty(),
+        "nothing was sent without a record"
+    );
+    assert!(
+        before_send
+            .run
+            .trace_gap
+            .as_deref()
+            .unwrap()
+            .contains("请求记录保存失败")
+    );
+    assert!(!matches!(before_send.run.status, RunStatus::Completed));
+
+    // 响应阶段：核心库拒绝写入 Attempt 的结束事实。
+    fx.store.lock().unwrap().inject_failure_for_test(
+        "CREATE TRIGGER fail_finish BEFORE UPDATE OF state ON attempt
+         BEGIN SELECT RAISE(ABORT, 'injected write failure'); END",
+    );
+    let after_send = fx.start("hello again");
+    let mut gap = None;
+    for _ in 0..400 {
+        let run = fx.manager.run_detail(&after_send.id).unwrap().unwrap().run;
+        if run.trace_gap.is_some()
+            && !matches!(run.status, RunStatus::Accepted | RunStatus::Running)
+        {
+            gap = Some(run);
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(25)).await;
+    }
+    let run = gap.expect("the response-phase gap is shown");
+
+    assert!(
+        run.trace_gap
+            .as_deref()
+            .unwrap()
+            .contains("injected write failure")
+    );
+    assert_eq!(fx.upstream.captured().await.len(), 1);
+    fx.shutdown().await;
+}
+
+#[tokio::test]
+async fn without_a_model_service_or_a_pi_capable_gateway_no_run_is_accepted() {
+    let unconfigured = fx_with(Model::Unconfigured, GatewayLaunch::development).await;
+    let blocked = unconfigured.manager.readiness().blocked.unwrap();
+    assert!(blocked.contains("未配置模型服务"), "{blocked}");
+    assert!(
+        unconfigured
+            .manager
+            .start_run(&unconfigured.workspace_id, "hi")
+            .is_err()
+    );
+    assert!(unconfigured.manager.runs().unwrap().is_empty());
+    unconfigured.shutdown().await;
+
+    let no_pi = fx_with(Model::Fake, |area| fake_gateway(area, "[]", "")).await;
+    assert_eq!(
+        no_pi.manager.readiness().blocked.as_deref(),
+        Some("Gateway 未声明 Pi SDK Provider")
+    );
+    assert!(no_pi.manager.start_run(&no_pi.workspace_id, "hi").is_err());
+    assert!(no_pi.manager.runs().unwrap().is_empty());
+    no_pi.shutdown().await;
+}
+
+#[tokio::test]
+async fn a_gateway_that_goes_away_mid_run_fails_the_run_at_the_gateway_stage() {
+    let fx = fx_with(Model::Fake, |area| {
+        fake_gateway(
+            area,
+            r#"[{ id: 'pi-sdk', sdkPackage: 'fake', sdkVersion: '0', adapterVersion: '0' }]"#,
+            r#"s.on('data', (d) => { const f = JSON.parse(String(d).split('\n')[0]);
+                 if (f.type === 'startRun') { s.write(JSON.stringify({ type: 'runStarted', runId: f.runId }) + '\n');
+                   setTimeout(() => process.exit(0), 200); } });"#,
+        )
+    })
+    .await;
+
+    let run = fx.start("hello");
+    let detail = fx.finished(&run.id).await;
+
+    assert!(
+        matches!(
+            &detail.run.status,
+            RunStatus::Failed {
+                stage: RunFailureStage::Gateway,
+                ..
+            }
+        ),
+        "{:?}",
+        detail.run.status
+    );
+    fx.shutdown().await;
+}
+
+/// 按协议握手的假 Gateway：声明给定能力，`on_connected` 在握手后运行（可用变量 `s`）。
+fn fake_gateway(area: Arc<AppDataArea>, providers: &str, on_connected: &str) -> GatewayLaunch {
+    use durio_protocol::PROTOCOL_VERSION;
+    use durio_protocol::control::{ENV_INSTANCE, ENV_SOCKET, ENV_TOKEN};
+    let script = format!(
+        "const net = require('node:net'); const env = process.env;
+         const s = net.connect(env.{ENV_SOCKET}, () => s.write(JSON.stringify({{
+           type: 'hello', protocolVersion: {PROTOCOL_VERSION}, gatewayInstanceId: env.{ENV_INSTANCE},
+           token: env.{ENV_TOKEN}, nodeVersion: process.version, capabilities: {{ agentProviders: {providers} }},
+         }}) + '\\n'));
+         s.once('data', () => {{ {on_connected} }});
+         setInterval(() => {{}}, 1000);"
+    );
+    GatewayLaunch {
+        args: vec!["-e".into(), script.into()],
+        ..GatewayLaunch::development(area)
+    }
+}
+
+/// 假 Gateway：声明 Pi Provider；收到 startRun 后用宿主给的中继端点与 token 发一次请求，
+/// 把状态码写到 `probe`，再按 `then` 继续（可用变量 `f`＝startRun、`status`）。
+fn probing_gateway(area: Arc<AppDataArea>, probe: &std::path::Path, then: &str) -> GatewayLaunch {
+    let on_connected = format!(
+        r#"s.on('data', async (d) => {{
+             for (const line of String(d).split('\n').filter(Boolean)) {{
+               const f = JSON.parse(line);
+               if (f.type === 'abortRun') s.write(JSON.stringify({{ type: 'runFinished', runId: f.runId, outcome: {{ kind: 'aborted', partialText: '' }} }}) + '\n');
+               if (f.type !== 'startRun') continue;
+               s.write(JSON.stringify({{ type: 'runStarted', runId: f.runId }}) + '\n');
+               const ask = () => fetch(f.model.baseUrl + '/responses', {{ method: 'POST',
+                 headers: {{ authorization: 'Bearer ' + f.model.relayToken, 'content-type': 'application/json' }},
+                 body: JSON.stringify({{ model: f.model.id, stream: true, input: 'probe' }}) }}).then(async (r) => {{ await r.text(); return r.status; }});
+               const status = await ask();
+               require('node:fs').appendFileSync({probe:?}, status + '\n');
+               {then}
+             }}
+           }});"#
+    );
+    fake_gateway(
+        area,
+        r#"[{ id: 'pi-sdk', sdkPackage: 'fake', sdkVersion: '0', adapterVersion: '0' }]"#,
+        &on_connected,
+    )
+}
+
+#[tokio::test]
+async fn a_trace_gap_asks_the_gateway_to_stop_the_run() {
+    use std::os::unix::fs::PermissionsExt;
+    let probe_dir = tempfile::tempdir().unwrap();
+    let probe = probe_dir.path().join("probe");
+    let fx = fx_with(Model::Fake, |area| probing_gateway(area, &probe, "")).await;
+    let blobs = fx.data.join("blobs");
+    std::fs::create_dir_all(&blobs).unwrap();
+    std::fs::set_permissions(&blobs, std::fs::Permissions::from_mode(0o500)).unwrap();
+
+    let run = fx.start("hello");
+    let detail = fx.finished(&run.id).await;
+    std::fs::set_permissions(&blobs, std::fs::Permissions::from_mode(0o700)).unwrap();
+
+    assert_eq!(std::fs::read_to_string(&probe).unwrap(), "503\n");
+    assert!(
+        matches!(detail.run.status, RunStatus::Aborted { .. }),
+        "the provider was told to stop: {:?}",
+        detail.run.status
+    );
+    assert!(detail.run.trace_gap.is_some());
+    fx.shutdown().await;
+}
+
+#[tokio::test]
+async fn once_a_run_has_ended_its_relay_token_no_longer_works() {
+    let probe_dir = tempfile::tempdir().unwrap();
+    let probe = probe_dir.path().join("probe");
+    let fx = fx_with(Model::Fake, |area| {
+        probing_gateway(
+            area,
+            &probe,
+            &format!(
+                r#"s.write(JSON.stringify({{ type: 'runFinished', runId: f.runId, outcome: {{ kind: 'completed', text: 'done' }} }}) + '\n');
+                   setTimeout(async () => require('node:fs').appendFileSync({probe:?}, (await ask()) + '\n'), 300);"#
+            ),
+        )
+    })
+    .await;
+
+    let run = fx.start("hello");
+    fx.finished(&run.id).await;
+    let mut seen = String::new();
+    for _ in 0..200 {
+        seen = std::fs::read_to_string(&probe).unwrap_or_default();
+        if seen.lines().count() == 2 {
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(25)).await;
+    }
+
+    assert_eq!(
+        seen, "200\n401\n",
+        "valid during the run, refused after it ended"
+    );
+    assert_eq!(fx.upstream.captured().await.len(), 1);
+    fx.shutdown().await;
+}
+
+#[tokio::test]
+async fn provider_output_and_failure_details_are_redacted_before_storage_and_the_ui() {
+    // 假 Gateway 把本 Run 的中继 token 混进流式输出与最终文本。
+    let probe_dir = tempfile::tempdir().unwrap();
+    let probe = probe_dir.path().join("probe");
+    let fx = fx_with(Model::Fake, |area| {
+        probing_gateway(
+            area,
+            &probe,
+            &format!(
+                r#"require('node:fs').writeFileSync({probe:?}, f.model.relayToken);
+                   s.write(JSON.stringify({{ type: 'runOutput', runId: f.runId, delta: 'leak ' + f.model.relayToken.slice(0, 10) }}) + '\n');
+                   s.write(JSON.stringify({{ type: 'runOutput', runId: f.runId, delta: f.model.relayToken.slice(10) + ' end' }}) + '\n');
+                   s.write(JSON.stringify({{ type: 'runFinished', runId: f.runId, outcome: {{ kind: 'completed', text: 'leak ' + f.model.relayToken }} }}) + '\n');"#
+            ),
+        )
+    })
+    .await;
+
+    let run = fx.start("hello");
+    let detail = fx.finished(&run.id).await;
+    let token = std::fs::read_to_string(&probe).unwrap();
+
+    assert_eq!(detail.run.output.as_deref(), Some("leak [REDACTED]"));
+    let shown = format!("{:?}", fx.events.lock().unwrap());
+    assert!(
+        !shown.contains(&token) && !shown.contains(&token[..10]),
+        "{shown}"
+    );
+    assert!(shown.contains("leak [REDACTED] end"));
+    fx.shutdown().await;
+
+    // 真实 Pi：上游错误体回显凭证，Pi 把它带进失败说明。
+    let real = self::fx().await;
+    let run = real.start("durio-fake:echo-key");
+    let detail = real.finished(&run.id).await;
+    let RunStatus::Failed { detail: why, .. } = &detail.run.status else {
+        panic!("{:?}", detail.run.status)
+    };
+    assert!(
+        why.contains(REDACTED) && !why.contains(SYNTHETIC_UPSTREAM_KEY),
+        "{why}"
+    );
+    real.shutdown().await;
+}
