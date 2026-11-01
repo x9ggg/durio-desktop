@@ -9,14 +9,14 @@ Parent: 42
 Stage: P0
 GitHub: none
 GitHub last known: not-created
-Sync: pending
-Updated: 2026-11-01
+Sync: pending（创建时保留对票 43 的依赖；该前置已在本地完成）
+Updated: 2026-11-02（票 43 带缺口关闭，前置已满足）
 
 父规格：[42：P0 骨架](42-p0-skeleton.md)。本票沿用其技术栈、领域术语、ADR 与 P0 范围；编号为本地编号。
 
 **What to build:** 用户在 durio 中发送一句话，由 Gateway 内的真实 Pi SDK 经宿主模型中继访问测试假上游，看到回复，并能点开已保存的请求原文、响应流和 usage。成功、错误和记录缺口都以实际事实显示，尽早验证 Pi SDK 改写 base URL 的核心接缝。
 
-**Blocked by:** [43：桌面启动与 Gateway 连接](43-desktop-gateway-connection.md)。依赖已可用的桌面、Workspace 记录、Gateway 控制通道和宿主核心库。
+**Blocked by:** [43：桌面启动与 Gateway 连接](43-desktop-gateway-connection.md)。该票于 2026-11-02 经用户明确接受限定 CRAP 缺口后本地关闭，**前置已满足，本票可开始**；保留依赖边用于追溯。依赖已可用的桌面、Workspace 记录、Gateway 控制通道和宿主核心库。票 43 的 CRAP 接受不扩展到本票；若修改其列明函数，结合真实行为补测试或重构。
 
 ## Acceptance criteria
 
@@ -36,3 +36,4 @@ Updated: 2026-11-01
 ## Comments
 
 - 2026-11-01：用户确认四票拆分后通过 `to-tickets` 发布。规格就绪，须先完成票 43；未认领、未实施，GitHub 待同步。
+- 2026-11-02：票 43 已按用户明确的限定接受本地关闭，本票前置已满足。保持 `ready-for-agent`、未认领、未实施；未删除依赖边或启动实现。

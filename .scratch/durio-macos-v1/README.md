@@ -1,6 +1,6 @@
 # durio macOS 初版本地进度跟踪
 
-更新时间：2026-11-01。GitHub 暂不可用期间，以这里的 Markdown 继续规划；恢复访问后按同步清单合并回原仓库。本地已有基线 commit `8f35b97`（收口前）与收口后的后续 commit，均未推送。
+更新时间：2026-11-02。GitHub 暂不可用期间，以这里的 Markdown 继续规划；恢复访问后按同步清单合并回原仓库。本地已有基线 commit `8f35b97`（收口前）与收口后的后续 commit，均未推送。
 
 **当前进度：40 张决策子票，39 张已解决或关闭，1 张开放（票 41，待用户显式启动）。** 2026-11-01 用户以[初版范围与验收收口（对照原始需求）](issues/40-scope-and-acceptance-consolidation.md) 对照原始需求收口：无障碍验收删除、预算缩为 5 个观察值、证据只分自动／手动、支持矩阵 3 维、只做 Tier A、Evals 无统计门槛、新增 P0 骨架、隔离收口为 Seatbelt 单层＋模型中继、LangGraph 恢复为 P3 多 Agent 编排层；票 25／23／21／32 等改写为现行结论，`docs/acceptance/`、ADR、GLOSSARY 同步；实现起点见 `docs/handoff/implementation-start.md`。完成决策或研究不表示产品已实现或通过验收。
 
@@ -8,11 +8,11 @@
 - [GitHub 待同步清单](SYNC.md)
 - [导入来源与状态说明](IMPORT.md)
 
-**实现进度：1 张父规格票 [P0 骨架（42）](issues/42-p0-skeleton.md)＋4 张实现子票（43–46），均为 `ready-for-agent`，未认领、未实施。** 子票依赖链为 43 → 44 → 45 → 46，当前实现前沿为票 43。父票保持原文与状态，实施按子票推进；实现票分诊与上方决策票状态分别维护。
+**实现进度：1 张父规格票 [P0 骨架（42）](issues/42-p0-skeleton.md)＋4 张实现子票（43–46）。票 43 已经用户明确接受限定 CRAP 缺口后本地关闭（带缺口交付）；[收尾材料](deliveries/43-desktop-gateway/README.md)已归档，指标仍未达标。P0 规格与拆票已本地提交为 `fbe3a2c5`，票 43 实现为 `19266db1`，验收记录单独提交；均未推送。票 44 前置已满足；44–46 均未认领、未实施。** 依赖链保留为 43 → 44 → 45 → 46，当前实现前沿为票 44。父票保持原文与状态；票 43 的 `State: closed` 与保留的分诊角色分开记录。
 
 ## 下一步可处理
 
-- 实现票：[43：桌面启动与 Gateway 连接](issues/43-desktop-gateway-connection.md)（`ready-for-agent`，无阻塞）；之后按下表推进。父规格票 42 用作范围依据，不另行重复实施。
+- 实现票：[44：发送一句话，收到 Pi 回复并查看 Trace](issues/44-pi-reply-and-trace.md)（`ready-for-agent`，前置已满足，可开始）；票 43 已带缺口关闭，限定接受见其 Closeout record。父规格票 42 用作范围依据，不另行重复实施。
 - 开放票：[Git 操作面：状态、Diff、Commit、Branch、冲突检测与辅助解决的产品行为](issues/41-git-operations-surface.md)（grilling，P2，不超过 10 问），前沿、未认领，待用户显式启动。
 - 地图 Destination 已达成；实现从 P0 骨架开始，按 `docs/handoff/implementation-start.md` 交接。
 - P3 开始前：LangGraph 编排层的最小图原型票（票 40 Q15）届时新开。
@@ -23,8 +23,8 @@
 
 | 实现票 | Blocked by | 当前进度 | GitHub 同步 |
 | --- | --- | --- | --- |
-| [43：桌面启动与 Gateway 连接](issues/43-desktop-gateway-connection.md) | none | ready-for-agent；可立即开始 | 待创建，父票 42 |
-| [44：发送一句话，收到 Pi 回复并查看 Trace](issues/44-pi-reply-and-trace.md) | 43 | ready-for-agent；等待前置 | 待创建，父票 42 |
+| [43：桌面启动与 Gateway 连接](issues/43-desktop-gateway-connection.md) | none | closed；用户接受本票限定 CRAP 缺口，指标仍未达标；实现已本地提交 `19266db1` | 待创建、发布接受记录并关闭，父票 42 |
+| [44：发送一句话，收到 Pi 回复并查看 Trace](issues/44-pi-reply-and-trace.md) | 43（已完成） | ready-for-agent；前置已满足，可开始 | 待创建，父票 42 |
 | [45：Pi 执行宿主命令并根据结果继续回复](issues/45-host-shell-tool-roundtrip.md) | 44 | ready-for-agent；等待前置 | 待创建，父票 42 |
 | [46：接通 OpenDesign，完成 P0 真实闭环](issues/46-opendesign-p0-acceptance.md) | 45 | ready-for-agent；等待前置 | 待创建，父票 42 |
 

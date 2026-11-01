@@ -1,0 +1,51 @@
+{
+  "date": "2026-11-02",
+  "ticket": 43,
+  "branch": "codex/p0-43-desktop-gateway",
+  "base_head": "e7c47be505afe9a695e81131d74e13e5b4bf5ac0",
+  "review_findings": "all previously reported code defects closed; no new substantive findings in round 3",
+  "known_gap": "Listed legacy Tauri glue and React components still have CRAP >= 10; accepted for ticket 43 only, not marked as meeting the metric",
+  "ticket_closure": "closed locally; accepted-with-gaps by explicit user decision on 2026-11-02",
+  "git_actions": "Local-only commits authorized by user on 2026-11-02; planning, implementation and delivery records separated; no push, merge, release or GitHub writes",
+  "artifacts": [
+    {
+      "file": "review-round-3.md",
+      "source": "/private/tmp/durio43-review3-6h8_jehp/REPORT.md",
+      "sha256": "03be33dd387ec37e45faf4c8d88ef7207177714d47934d269b08153244807a78",
+      "bytes": 3531
+    },
+    {
+      "file": "reviewed-candidate.json",
+      "source": "/private/tmp/durio43-review3-6h8_jehp/manifest.json",
+      "sha256": "b26632d9f6518431dc8605b3245b5dbc950ec06faa1d6df95a5a0ccef0f433ee",
+      "bytes": 25486
+    },
+    {
+      "file": "screenshots/r3-01-connected.png",
+      "source": "/private/tmp/claude-501/-Users-nineofour-Durio-desktop/2a161cd5-4b46-404e-a157-64ed07d9711d/scratchpad/r3-01-connected.png",
+      "sha256": "32324a239f847d0bce3f1232598ec9b52ce95f7601e1cb00a2d23d0d58392460",
+      "bytes": 257016
+    },
+    {
+      "file": "screenshots/r3-02-relaunch-connected.png",
+      "source": "/private/tmp/claude-501/-Users-nineofour-Durio-desktop/2a161cd5-4b46-404e-a157-64ed07d9711d/scratchpad/r3-02-relaunch-connected.png",
+      "sha256": "657046ce5dbb27f90a2a77d925bd5d0ce8cc7234e2482309a4eb1a33aacdbe9e",
+      "bytes": 257364
+    }
+  ],
+  "acceptance": {
+    "date": "2026-11-02",
+    "scope": "ticket 43 only; setup, forward_status, on_run_event, WorkspacePanel, GatewayPanel",
+    "metric_status": "unmet",
+    "future_changes": "When modifying these functions, add behavior-based tests or refactor as appropriate",
+    "global_ub_mode_changed": false,
+    "user_statement": "票 43 接受这几处已列明的 CRAP 缺口；以后修改这些函数时，再结合真实行为补测试或重构。这只适用于本票，不修改全局 ub-mode，也不把指标记录成已达标。"
+  },
+  "planning_commit": "fbe3a2c5560024684fda7f27410eb515a12a8dae",
+  "implementation_commit": "19266db1895a80bd84f6ecdbd19886f25614f071",
+  "commit_validation": {
+    "product_files_match_reviewed_candidate": 53,
+    "reused_checks": "pnpm check 51 tests and existing manual evidence; no code changed for commit",
+    "whitespace_check": "4 existing trailing-space lines in generated packages/protocol/src/index.ts; all other product files passed"
+  }
+}

@@ -22,8 +22,8 @@
 | 内容来源 | 远端操作 | 完成条件 |
 | --- | --- | --- |
 | [P0 骨架：Tauri＋Pi SDK＋模型中继、宿主命令与可查 Trace](issues/42-p0-skeleton.md) | 创建实现票，发布完整规格（Problem Statement 至 Further Notes），添加 `ready-for-agent` 标签，保持 OPEN、无负责人、无 blocked-by，父票为地图；记录真实 GitHub 编号与 URL | 正文、标签、OPEN、映射与关系回读确认；不得把规格就绪当作实现完成而关闭 |
-| [43：桌面启动与 Gateway 连接](issues/43-desktop-gateway-connection.md) | 票 42 有真实映射后创建其子票；发布交付内容、验收条件与范围，添加 `ready-for-agent`，保持 OPEN、无负责人、无 blocked-by，记录真实编号与 URL | 正文、标签、OPEN、父子关系及映射回读确认 |
-| [44：发送一句话，收到 Pi 回复并查看 Trace](issues/44-pi-reply-and-trace.md) | 票 43 有真实映射后创建；父票 42、原生 blocked-by 43，添加 `ready-for-agent`，保持 OPEN、无负责人，发布完整实现票正文并记录映射 | 正文、标签、OPEN、父子与阻塞关系及映射回读确认 |
+| [43：桌面启动与 Gateway 连接](issues/43-desktop-gateway-connection.md) | 票 42 有真实映射后创建其子票；发布交付内容、验收条件与范围，保留实现分诊标签、无负责人、无 blocked-by，记录真实编号与 URL；发布实施、修复、最终评审和 Closeout record 中用户明确的限定 CRAP 接受，再以 completed 关闭。指标未达标、仅本票接受须原样保留；未推送资产只给本地指针 | 正文、父子关系、接受评论 URL、CLOSED／COMPLETED 与映射回读确认；不得改写为 CRAP 已通过 |
+| [44：发送一句话，收到 Pi 回复并查看 Trace](issues/44-pi-reply-and-trace.md) | 票 43 有真实映射后创建；父票 42、原生 blocked-by 43，保留依赖边，待票 43 关闭后确认前置已满足；添加 `ready-for-agent`，保持 OPEN、无负责人，发布完整正文并记录映射 | 正文、标签、OPEN、父子与依赖关系、前置已满足及映射回读确认 |
 | [45：Pi 执行宿主命令并根据结果继续回复](issues/45-host-shell-tool-roundtrip.md) | 票 44 有真实映射后创建；父票 42、原生 blocked-by 44，添加 `ready-for-agent`，保持 OPEN、无负责人，发布完整实现票正文并记录映射 | 正文、标签、OPEN、父子与阻塞关系及映射回读确认 |
 | [46：接通 OpenDesign，完成 P0 真实闭环](issues/46-opendesign-p0-acceptance.md) | 票 45 有真实映射后创建；父票 42、原生 blocked-by 45，添加 `ready-for-agent`，保持 OPEN、无负责人，发布完整实现票正文并记录映射 | 正文、标签、OPEN、父子与阻塞关系及映射回读确认 |
 | [macOS 初版的首个可验证闭环、能力分期与完整 Core 验收如何确定？](issues/02-scope-and-stages.md) | 保留原分期决议，追加模型服务范围修订引用 | 明确本地模型不纳入初版、OpenDesign／Responses 使用路径；保留 CLOSED |
@@ -235,3 +235,33 @@
 ## P0 子票发布（2026-11-01，票 43–46）
 
 用户调用 `to-tickets` 并回复「合适，确认」，批准四个纵向切片及串行阻塞边。已创建本地票 43／44／45／46，均为 `Type: task`、`Parent: 42`、`Status: ready-for-agent`、`Assignee: none`、`GitHub: none`、`Sync: pending`；阻塞分别为 none／43／44／45。总览已登记 1 张父规格与 4 张子票，下一本地编号为 47，当前实现前沿为票 43；父票 42 与地图正文、P0 验收清单保持不变。恢复 GitHub 后按上方逐票动作创建、建立关系并回读。本次仅发布本地任务，未开始产品实现或运行模型，未提交／推送／写入 GitHub。
+
+## 票 43 本地实施（2026-11-01）
+
+用户调用 `implement`＋`ub-mode` 实施票 43。新建分支 `codex/p0-43-desktop-gateway`（自 `main` `e7c47be5`），落地 Tauri 宿主、核心库 Project／Workspace、TS Gateway、控制通道握手、协议类型生成、平台接缝 ①② 与 `pnpm check` 检查入口；六项验收在本机 `tauri dev` 实测通过，证据与上游差异记在票 43 Delivery record。票 43 保持 `ready-for-agent` 与开放，Assignee 记本地会话；父票 42、地图、P0 阶段清单未改；票 44–46 未开始。上方「当前待办」票 43 行已补实施评论要求。代码与本地记录均未提交、未推送、未写 GitHub。
+
+## 票 43 评审修复（2026-11-02）
+
+用户要求按独立评审记录（`/private/tmp/durio43-review-k25bc18s/REPORT.md`，8 项）修复。修复内容为：应用数据区独占锁、UI 状态按序号合并、整组收束判定、解析错误不回显 token、spawn 失败时清理 socket、Gateway 收帧校验、平台操作收回接缝、日志单写入者。修复后 `pnpm check` 通过（49 个测试），Tauri 实机完成启动、第二实例拒绝、退出与再次启动检查。逐项证据、工具结果与剩余缺口记在票 43 的 Review fixes。上方「当前待办」票 43 行已补发布 Review fixes。票 43 保持开放，父票 42 未改，票 44–46 未开始；代码与本地记录均未提交、未推送、未写 GitHub。
+
+## 票 43 第二轮复审修复（2026-11-02）
+
+用户要求按第二轮复审记录（`/private/tmp/durio43-review2-_g9qmmdk/REPORT.md`）修复剩余 3 项：进程组探测的 EPERM 不再算作已收束（新增「未确认」收束结果）；认证通过、但元数据含控制 token 的 Hello 被拒绝；收帧验证器先校验类型，不再因转换未知对象而抛异常。修复后 `pnpm check` 通过（51 个测试），Tauri 实机完成启动、状态显示、⌘Q 退出与再次启动检查。逐项证据、工具结果、对上一轮变异等价表述的更正和剩余缺口记在票 43 的 Review fixes round 2。上方「当前待办」票 43 行已补发布该节。票 43 保持开放，父票 42 未改，票 44–46 未开始；代码与本地记录均未提交、未推送、未写 GitHub。
+
+## 票 43 第三轮评审与本地收尾（2026-11-02）
+
+第三轮独立 Standards／Spec 评审确认剩余 3 项闭合，新增实质发现均为 0。用户随后要求「进行收尾」；已将最终评审报告、候选清单、两张实机截图及校验值归档于 [票 43 交付目录](deliveries/43-desktop-gateway/README.md)，在票 43 追加 Closeout record 并更新总览。复用最终 51 项测试及已有实机证据，产品源码不变，不为收尾重跑检查。
+
+CRAP 指标仍未满足且尚未取得明确的带缺口接受；票 43 保持开放，票 44 阻塞关系保留，不改父票 42、P0 清单或全局 tracker 规则。上方逐票同步动作已反映该边界。本次未暂存、提交、推送、合并或写 GitHub。
+
+## 票 43 限定接受并本地关闭（2026-11-02）
+
+用户明确接受票 43 已列明的五个函数的 CRAP 缺口，并要求以后修改这些函数时结合真实行为补测试或重构；接受只适用于本票，不修改全局 `ub-mode`，指标仍记未达标。本票已记 `State: closed`、`Resolution: accepted-with-gaps`，清除当前负责人，`Status` 保留实现分诊角色；详细原文与范围只在票 43 Closeout record 维护。
+
+票 44 的前置已满足，仍保留对票 43 的依赖边，未认领、未实施；实现前沿更新为 44。交付目录说明及回执已更新，原始评审报告、候选清单和截图不改写。父票 42、票 45／46、P0 清单、全局 tracker 与 `ub-mode` 均不变。恢复远端后按上表发布接受记录并关闭票 43，回读后才标已同步；本次未写 GitHub、未暂存、提交、推送或合并。
+
+## 本地提交（2026-11-02）
+
+用户明确授权在当前分支按任务分别做本地 Git 提交，仍禁止 push、merge、发布和写 GitHub。已保存规划与拆票提交 `fbe3a2c5560024684fda7f27410eb515a12a8dae`、票 43 实现提交 `19266db1895a80bd84f6ecdbd19886f25614f071`；票 43 的实施、验收、限定接受、交付资产及票 44 前置已满足的记录随后单独提交。早期日志中的“未提交”保留为发生时的事实；当前以本节及逐票提交引用为准。
+
+提交前核对 53 个产品文件与第三轮评审候选完全一致，复用已通过的 51 项测试及实机证据。自动生成的协议类型保留 4 处既有行尾空格，已在实现提交说明记录；其余产品文件空白检查通过。未开始票 44，无远端操作，`Sync` 仍为 pending；本地 commit 不等于 GitHub 已同步。
