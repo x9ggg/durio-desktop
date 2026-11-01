@@ -81,13 +81,27 @@ export function runControlChannel(
       if (ending) return;
       const parsed = parseHostFrame(line, config.instanceId, welcomed ? 'connected' : 'handshake');
       if (!parsed.ok) return end({ kind: 'protocolError', detail: parsed.error });
-      const frame = parsed.frame;
-      if (frame.type === 'rejected') return end({ kind: 'rejected', reason: frame.reason });
-      if (frame.type === 'welcome') {
-        welcomed = true;
-        return handlers.onWelcome?.();
-      }
-      handlers.onCommand?.(frame, send);
+      const outcome = dispatch(parsed.frame, handlers, send);
+      if (outcome === 'welcomed') welcomed = true;
+      else if (outcome) end(outcome);
     });
   });
+}
+
+/** 把一帧已校验的宿主帧交给对应的处理者；返回握手结果或需要结束通道的结论。 */
+function dispatch(
+  frame: HostFrame,
+  handlers: ChannelHandlers,
+  send: SendEvent,
+): 'welcomed' | ControlOutcome | undefined {
+  switch (frame.type) {
+    case 'rejected':
+      return { kind: 'rejected', reason: frame.reason };
+    case 'welcome':
+      handlers.onWelcome?.();
+      return 'welcomed';
+    default:
+      handlers.onCommand?.(frame, send);
+      return undefined;
+  }
 }

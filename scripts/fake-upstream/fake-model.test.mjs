@@ -122,3 +122,82 @@ test('the observation endpoint returns captured requests without capturing itsel
     await fake.close();
   }
 });
+
+test('a non-streaming request gets the whole JSON response, and unknown routes are 404', async () => {
+  const fake = await startFakeModel({ upstreamKey: KEY });
+  try {
+    const whole = await post(fake.port, { model: 'fake', input: 'hi' });
+    assert.equal(whole.status, 200);
+    assert.deepEqual(JSON.parse(whole.text).usage, fake.usage);
+    const missing = await fetch(`http://127.0.0.1:${fake.port}/v1/models`, {
+      headers: { authorization: `Bearer ${KEY}` },
+    });
+    assert.equal(missing.status, 404);
+  } finally {
+    await fake.close();
+  }
+});
+
+test('only POST /responses is answered, and a body that is not JSON gets the whole response', async () => {
+  const fake = await startFakeModel({ upstreamKey: KEY });
+  try {
+    const get = await fetch(`http://127.0.0.1:${fake.port}/v1/responses`, {
+      headers: { authorization: `Bearer ${KEY}` },
+    });
+    assert.equal(get.status, 404);
+    const raw = await fetch(`http://127.0.0.1:${fake.port}/v1/responses`, {
+      method: 'POST',
+      headers: { authorization: `Bearer ${KEY}` },
+      body: 'not json "stream":true',
+    });
+    assert.equal(raw.headers.get('content-type'), 'application/json');
+  } finally {
+    await fake.close();
+  }
+});
+
+test('the default stream is a fixed, well-formed Responses event sequence', async () => {
+  const fake = await startFakeModel({ upstreamKey: KEY });
+  try {
+    const events = sseEvents((await post(fake.port, ask('hello'))).text);
+    const message = {
+      type: 'message',
+      id: 'msg_synthetic_1',
+      status: 'completed',
+      role: 'assistant',
+      content: [{ type: 'output_text', text: 'SYNTHETIC_MODEL_REPLY', annotations: [] }],
+    };
+    const base = { id: 'resp_synthetic', object: 'response', created_at: 0 };
+    assert.deepEqual(events, [
+      { type: 'response.created', response: { ...base, status: 'in_progress', output: [] } },
+      {
+        type: 'response.in_progress',
+        response: {
+          ...base,
+          status: 'in_progress',
+          output: [],
+          usage: { input_tokens: 5, output_tokens: 1, total_tokens: 6 },
+        },
+      },
+      {
+        type: 'response.output_item.added',
+        output_index: 0,
+        item: { ...message, status: 'in_progress', content: [] },
+      },
+      {
+        type: 'response.output_text.delta',
+        item_id: 'msg_synthetic_1',
+        output_index: 0,
+        content_index: 0,
+        delta: 'SYNTHETIC_MODEL_REPLY',
+      },
+      { type: 'response.output_item.done', output_index: 0, item: message },
+      {
+        type: 'response.completed',
+        response: { ...base, status: 'completed', output: [message], usage: fake.usage },
+      },
+    ]);
+  } finally {
+    await fake.close();
+  }
+});

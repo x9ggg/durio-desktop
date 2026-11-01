@@ -1,7 +1,29 @@
 import { strict as assert } from 'node:assert';
 import { test } from 'node:test';
-import type { AttemptView, RunSummary, Usage } from '@durio/protocol';
-import { attemptLabel, describeRun, latestOnly, prettyBody, runOutput, traceState, usageRows } from './runView.ts';
+import type {
+  AttemptRecords,
+  AttemptView,
+  RunDetail,
+  RunReadiness,
+  RunSummary,
+  Usage,
+  Workspace,
+} from '@durio/protocol';
+import {
+  attemptLabel,
+  canSend,
+  describeRun,
+  latestOnly,
+  prettyBody,
+  readinessLine,
+  recordsText,
+  runOutput,
+  runRow,
+  targetWorkspace,
+  traceFor,
+  traceState,
+  usageRows,
+} from './runView.ts';
 
 const run = (over: Partial<RunSummary> = {}): RunSummary => ({
   id: 'r1',
@@ -111,4 +133,77 @@ test('only the latest of overlapping reads is applied', async () => {
   releaseFirst('old');
   await first;
   assert.deepEqual(applied, ['new']);
+});
+
+const ws: Workspace = { id: 'w1', projectId: 'p1', rootPath: '/ws', registeredAt: 1 };
+const ready: RunReadiness = {
+  blocked: null,
+  modelService: {
+    label: 'fake-upstream (test)',
+    modelId: 'fake-model',
+    protocol: 'openai-responses',
+    baseUrl: 'http://127.0.0.1:1/v1',
+    credentialSource: '环境变量 K',
+  },
+};
+
+test('the composer sends only with input, a workspace and a host that can dispatch', () => {
+  assert.equal(canSend('hi', ready, [ws]), true);
+  assert.equal(canSend('  ', ready, [ws]), false);
+  assert.equal(canSend('hi', undefined, [ws]), false);
+  assert.equal(canSend('hi', { ...ready, blocked: 'Gateway 未连接' }, [ws]), false);
+  assert.equal(canSend('hi', ready, []), false);
+  assert.equal(targetWorkspace('', [ws]), 'w1');
+  assert.equal(targetWorkspace('w2', [ws]), 'w2');
+  assert.equal(targetWorkspace('', []), undefined);
+});
+
+test('the readiness line states why dispatch is blocked, or which model path is used', () => {
+  assert.equal(readinessLine(undefined), '正在读取宿主状态…');
+  assert.equal(readinessLine({ blocked: 'Gateway 未连接', modelService: null }), '不可派发 Run：Gateway 未连接');
+  const line = readinessLine(ready);
+  assert.match(line, /^可派发 · Pi SDK 经宿主中继 · fake-upstream \(test\) · fake-model · openai-responses/);
+  assert.match(line, /凭证：环境变量 K/);
+});
+
+test('a run row shows status, output and any trace gap', () => {
+  const row = runRow(run({ traceGap: 'blob 写入失败' }), undefined, true);
+  assert.deepEqual(
+    [row.label, row.dot, row.output, row.note, row.selected],
+    ['已完成', 'bg-ok', 'reply', 'Trace 记录缺口：blob 写入失败', true],
+  );
+  assert.equal(runRow(run(), undefined, false).note, '');
+  assert.equal(
+    runRow(run({ status: { state: 'failed', stage: 'model', detail: 'HTTP 500' } }), '', false).note,
+    'HTTP 500',
+  );
+});
+
+test('saved records render as the request payload and ordered response events', () => {
+  const records: AttemptRecords = {
+    request: { method: 'POST', path: '/responses', headers: [], body: '{"a":1}' },
+    response: {
+      status: 200,
+      headers: [],
+      events: [
+        { seq: 1, receivedAt: 105, event: 'response.created', data: '{}' },
+        { seq: 2, receivedAt: 112, event: null, data: 'x' },
+      ],
+      body: 'tail',
+      transportError: 'reset',
+    },
+  };
+  const text = recordsText(records, 100);
+  assert.equal(text.request, '{\n  "a": 1\n}');
+  assert.equal(text.response, 'HTTP 200 · 传输错误：reset\n#1 +5ms response.created {}\n#2 +12ms  x\ntail');
+  const missing = recordsText({ request: null, response: null }, null);
+  assert.deepEqual(missing, { request: '请求记录缺失', response: '响应记录缺失' });
+});
+
+test('trace details are shown only for the selected run', () => {
+  const detail = { run: run({ id: 'r1' }), binding: {}, modelRequests: [] } as unknown as RunDetail;
+  assert.equal(traceFor(detail, 'r1'), detail);
+  assert.equal(traceFor(detail, 'r2'), undefined);
+  assert.equal(traceFor(null, 'r1'), undefined);
+  assert.equal(traceFor(undefined, undefined), undefined);
 });

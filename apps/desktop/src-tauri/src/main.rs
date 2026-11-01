@@ -10,14 +10,10 @@ mod store;
 #[cfg(test)]
 mod test_support;
 
-use std::sync::Arc;
-
-use data_area::AppDataArea;
 use durio_protocol::app::{
-    AttemptRecords, EVENT_GATEWAY_STATUS, EVENT_RUN_CHANGED, EVENT_RUN_OUTPUT, GatewayStatusUpdate,
-    RunDetail, RunReadiness, RunSummary, Workspace,
+    AttemptRecords, EVENT_GATEWAY_STATUS, GatewayStatusUpdate, RunDetail, RunReadiness, RunSummary,
+    Workspace,
 };
-use gateway::GatewayLaunch;
 use host::Host;
 use model_service::ModelService;
 use run_manager::UiEvent;
@@ -74,21 +70,11 @@ fn attempt_records(host: State<'_, Host>, attempt_id: String) -> Result<AttemptR
     host.runs.attempt_records(&attempt_id)
 }
 
-/// 启动：先取得应用数据区独占权，再启动宿主各部分，并把宿主观测到的状态转发给 UI。
+/// 启动：取得应用数据区独占权并启动宿主各部分，把宿主观测到的状态与 Run 事件转发给 UI。
 fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
-    let area = match AppDataArea::acquire(&app.path().app_data_dir()?) {
-        Ok(area) => Arc::new(area),
-        // 例如另一个实例已占用应用数据区：本实例尚未打开核心库或拉起 Gateway，直接退出。
-        // Tauri 会把 setup 返回的错误变成 panic（abort），所以不经错误返回。
-        Err(e) => {
-            eprintln!("[durio] {e}；本实例退出");
-            std::process::exit(1);
-        }
-    };
     let handle = app.handle().clone();
-    let host = tauri::async_runtime::block_on(Host::start(
-        area,
-        GatewayLaunch::development,
+    let host = tauri::async_runtime::block_on(Host::launch(
+        app.path().app_data_dir().map_err(|e| e.to_string()),
         ModelService::from_env(|name| std::env::var(name).ok()),
         Box::new(move |event| emit_ui(&handle, event)),
     ))?;
@@ -101,10 +87,8 @@ fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
 }
 
 fn emit_ui(app: &AppHandle, event: UiEvent) {
-    let _ = match event {
-        UiEvent::RunChanged(payload) => app.emit(EVENT_RUN_CHANGED, payload),
-        UiEvent::RunOutput(payload) => app.emit(EVENT_RUN_OUTPUT, payload),
-    };
+    let (name, payload) = event.into_event();
+    let _ = app.emit(name, payload);
 }
 
 async fn forward_status(mut status: watch::Receiver<GatewayStatusUpdate>, app: AppHandle) {

@@ -1,5 +1,16 @@
 // Run 与 Trace 的展示规则（纯函数）。数据全部来自宿主查询；这里不补造任何宿主没有记录的事实。
-import type { AttemptState, AttemptView, RunFailureStage, RunStatus, RunSummary, Usage } from '@durio/protocol';
+import type {
+  AttemptRecords,
+  AttemptState,
+  AttemptView,
+  RunDetail,
+  RunFailureStage,
+  RunReadiness,
+  RunStatus,
+  RunSummary,
+  Usage,
+  Workspace,
+} from '@durio/protocol';
 
 export type Tone = 'ok' | 'err' | 'active';
 
@@ -85,4 +96,54 @@ export function latestOnly<T>() {
     const value = await read();
     if (mine === latest) apply(value);
   };
+}
+
+export function canSend(input: string, readiness: RunReadiness | undefined, workspaces: Workspace[]): boolean {
+  return input.trim() !== '' && readiness?.blocked === null && workspaces.length > 0;
+}
+
+/** 未明确选择时用列表第一个 Workspace。 */
+export function targetWorkspace(selected: string, workspaces: Workspace[]): string | undefined {
+  return selected || workspaces[0]?.id;
+}
+
+export function readinessLine(readiness: RunReadiness | undefined): string {
+  if (!readiness) return '正在读取宿主状态…';
+  if (readiness.blocked !== null) return `不可派发 Run：${readiness.blocked}`;
+  const s = readiness.modelService;
+  return `可派发 · Pi SDK 经宿主中继 · ${s?.label} · ${s?.modelId} · ${s?.protocol}（凭证：${s?.credentialSource}）`;
+}
+
+const DOT: Record<Tone, string> = { ok: 'bg-ok', err: 'bg-err', active: 'bg-active' };
+
+export function runRow(run: RunSummary, live: string | undefined, selected: boolean) {
+  const status = describeRun(run.status);
+  const gap = run.traceGap === null ? '' : `Trace 记录缺口：${run.traceGap}`;
+  return {
+    label: status.label,
+    dot: DOT[status.tone],
+    output: runOutput(run, live),
+    note: [status.detail, gap].filter(Boolean).join(' · '),
+    selected,
+  };
+}
+
+/** 只展示与当前选中 Run 对应的详情；切换 Run 后旧详情不再显示。 */
+export function traceFor(detail: RunDetail | null | undefined, runId: string | undefined): RunDetail | undefined {
+  return detail && detail.run.id === runId ? detail : undefined;
+}
+
+/** 已保存的请求与响应记录的文本；事件时间相对发送时间。 */
+export function recordsText(records: AttemptRecords, sentAt: number | null): { request: string; response: string } {
+  const { request, response } = records;
+  return {
+    request: request ? prettyBody(request.body) : '请求记录缺失',
+    response: response ? responseText(response, sentAt ?? 0) : '响应记录缺失',
+  };
+}
+
+function responseText(response: NonNullable<AttemptRecords['response']>, start: number): string {
+  const transport = response.transportError ? ` · 传输错误：${response.transportError}` : '';
+  const events = response.events.map((e) => `#${e.seq} +${e.receivedAt - start}ms ${e.event ?? ''} ${e.data}`);
+  return [`HTTP ${response.status ?? '—'}${transport}`, ...events, response.body ?? ''].join('\n');
 }

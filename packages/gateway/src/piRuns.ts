@@ -103,7 +103,10 @@ async function createSession(command: StartRun, home: string): Promise<AgentSess
 }
 
 /** Pi 结束后的实际结果：依据最后一条 assistant 消息的 stopReason。 */
-function outcomeOf(session: AgentSession, streamed: string): RunOutcome {
+export function outcomeOf(
+  session: Pick<AgentSession, 'messages' | 'getLastAssistantText'>,
+  streamed: string,
+): RunOutcome {
   const last = session.messages.at(-1);
   if (last?.role !== 'assistant') {
     return { kind: 'failed', stage: 'adapter', detail: 'Pi 未产生 assistant 消息', partialText: streamed };

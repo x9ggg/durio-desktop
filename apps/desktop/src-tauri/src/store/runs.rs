@@ -46,55 +46,11 @@ pub enum AcceptError {
 impl CoreStore {
     /// 在一个事务里登记本次输入的 Session／Task／Turn／AgentInstance／Run；提交返回即 Accepted。
     pub fn accept_run(&mut self, new: NewRun<'_>) -> Result<RunSummary, AcceptError> {
-        let store = |e: rusqlite::Error| AcceptError::Store(e.to_string());
-        let tx = self.conn.transaction().map_err(store)?;
-        let (project_id, root): (String, String) = tx
-            .query_row(
-                "SELECT project_id, root_path FROM workspace WHERE id = ?1",
-                [new.workspace_id],
-                |r| Ok((r.get(0)?, r.get(1)?)),
-            )
-            .optional()
-            .map_err(store)?
-            .ok_or(AcceptError::UnknownWorkspace)?;
-        let id = || uuid::Uuid::now_v7().to_string();
-        let (session, task, turn, agent) = (id(), id(), id(), id());
-        let now = now_millis();
-        let b = new.binding;
-        tx.execute(
-            "INSERT INTO session (id, project_id, created_at) VALUES (?1, ?2, ?3)",
-            params![session, project_id, now],
-        )
-        .map_err(store)?;
-        tx.execute(
-            "INSERT INTO task (id, project_id, workspace_id, session_id, created_at) VALUES (?1, ?2, ?3, ?4, ?5)",
-            params![task, project_id, new.workspace_id, session, now],
-        )
-        .map_err(store)?;
-        tx.execute(
-            "INSERT INTO turn (id, session_id, input, accepted_at) VALUES (?1, ?2, ?3, ?4)",
-            params![turn, session, new.input, now],
-        )
-        .map_err(store)?;
-        tx.execute(
-            "INSERT INTO agent_instance (id, task_id, agent_provider, created_at) VALUES (?1, ?2, ?3, ?4)",
-            params![agent, task, b.agent_provider, now],
-        )
-        .map_err(store)?;
-        tx.execute(
-            "INSERT INTO run (id, task_id, turn_id, agent_instance_id, project_id, workspace_id, workspace_root,
-                agent_provider, sdk_package, sdk_version, adapter_version, model_service, model_id, protocol,
-                upstream_base_url, relay_endpoint, status, accepted_at)
-             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, 'accepted', ?17)",
-            params![
-                new.run_id, task, turn, agent, project_id, new.workspace_id, root,
-                b.agent_provider, b.sdk_package, b.sdk_version, b.adapter_version, b.model_service,
-                b.model_id, b.protocol, b.upstream_base_url, b.relay_endpoint, now
-            ],
-        )
-        .map_err(store)?;
-        let summary = run_summary(&tx, new.run_id).map_err(store)?;
-        tx.commit().map_err(store)?;
+        let tx = self.conn.transaction().map_err(store_error)?;
+        let (project_id, root) = workspace_target(&tx, new.workspace_id)?;
+        insert_run_chain(&tx, &new, &project_id, &root).map_err(store_error)?;
+        let summary = run_summary(&tx, new.run_id).map_err(store_error)?;
+        tx.commit().map_err(store_error)?;
         Ok(summary)
     }
 
@@ -243,47 +199,10 @@ impl CoreStore {
         let Some(run) = run_summary(&self.conn, run_id).optional()? else {
             return Ok(None);
         };
-        let binding = self.conn.query_row(
-            "SELECT agent_provider, sdk_package, sdk_version, adapter_version, model_service, model_id,
-                protocol, upstream_base_url, relay_endpoint FROM run WHERE id = ?1",
-            [run_id],
-            |r| {
-                Ok(ProviderBinding {
-                    agent_provider: r.get(0)?,
-                    sdk_package: r.get(1)?,
-                    sdk_version: r.get(2)?,
-                    adapter_version: r.get(3)?,
-                    model_service: r.get(4)?,
-                    model_id: r.get(5)?,
-                    protocol: r.get(6)?,
-                    upstream_base_url: r.get(7)?,
-                    relay_endpoint: r.get(8)?,
-                })
-            },
-        )?;
-        let mut model_requests: Vec<ModelRequestView> = self
-            .conn
-            .prepare("SELECT id, seq FROM model_request WHERE run_id = ?1 ORDER BY seq")?
-            .query_map([run_id], |r| {
-                Ok(ModelRequestView {
-                    id: r.get(0)?,
-                    seq: r.get(1)?,
-                    attempts: Vec::new(),
-                })
-            })?
-            .collect::<rusqlite::Result<_>>()?;
-        let mut attempts = self.conn.prepare(&format!(
-            "{ATTEMPT_SELECT} WHERE model_request_id = ?1 ORDER BY attempt_no"
-        ))?;
-        for request in &mut model_requests {
-            request.attempts = attempts
-                .query_map([&request.id], attempt_row)?
-                .collect::<rusqlite::Result<_>>()?;
-        }
         Ok(Some(RunDetail {
             run,
-            binding,
-            model_requests,
+            binding: binding(&self.conn, run_id)?,
+            model_requests: model_requests(&self.conn, run_id)?,
         }))
     }
 
@@ -321,12 +240,13 @@ fn run_summary(conn: &rusqlite::Connection, run_id: &str) -> rusqlite::Result<Ru
 }
 
 fn summary_row(r: &rusqlite::Row<'_>) -> rusqlite::Result<RunSummary> {
+    let (id, workspace_id, workspace_root, input) = run_identity(r)?;
     Ok(RunSummary {
-        id: r.get(0)?,
-        workspace_id: r.get(1)?,
-        workspace_root: r.get(2)?,
-        input: r.get(3)?,
-        status: parse_status(r.get(4)?, r.get(5)?, r.get(6)?)?,
+        id,
+        workspace_id,
+        workspace_root,
+        input,
+        status: run_status(r)?,
         output: r.get(7)?,
         trace_gap: r.get(8)?,
         accepted_at: r.get(9)?,
@@ -335,29 +255,164 @@ fn summary_row(r: &rusqlite::Row<'_>) -> rusqlite::Result<RunSummary> {
     })
 }
 
+/// [`SUMMARY_SELECT`] 的第 4–6 列：状态、失败阶段、说明。
+fn run_status(r: &rusqlite::Row<'_>) -> rusqlite::Result<RunStatus> {
+    parse_status(r.get(4)?, r.get(5)?, r.get(6)?)
+}
+
+/// 前 4 列的文本（Run 摘要与 Binding 查询共用）。
+fn run_identity(r: &rusqlite::Row<'_>) -> rusqlite::Result<(String, String, String, String)> {
+    Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?))
+}
+
 fn attempt_row(r: &rusqlite::Row<'_>) -> rusqlite::Result<AttemptView> {
+    let (id, attempt_no, method, path) = attempt_identity(r)?;
+    let (recorded_at, sent_at, http_status, ended_at) = attempt_timing(r)?;
     Ok(AttemptView {
-        id: r.get(0)?,
-        attempt_no: r.get(1)?,
-        method: r.get(2)?,
-        path: r.get(3)?,
+        id,
+        attempt_no,
+        method,
+        path,
         state: parse_enum(&r.get::<_, String>(4)?)?,
-        recorded_at: r.get(5)?,
-        sent_at: r.get(6)?,
-        http_status: r.get(7)?,
-        ended_at: r.get(8)?,
-        usage: Usage {
-            raw: r.get(9)?,
-            source: r.get(10)?,
-            input_tokens: r.get(11)?,
-            cached_input_tokens: r.get(12)?,
-            output_tokens: r.get(13)?,
-            reasoning_tokens: r.get(14)?,
-            total_tokens: r.get(15)?,
-        },
+        recorded_at,
+        sent_at,
+        http_status,
+        ended_at,
+        usage: usage_columns(r)?,
         error: r.get(16)?,
         has_response_record: r.get(17)?,
     })
+}
+
+/// [`ATTEMPT_SELECT`] 的第 0–3 列。
+fn attempt_identity(r: &rusqlite::Row<'_>) -> rusqlite::Result<(String, i64, String, String)> {
+    Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?))
+}
+
+/// [`ATTEMPT_SELECT`] 的第 5–8 列。
+type Timing = (i64, Option<i64>, Option<u16>, Option<i64>);
+fn attempt_timing(r: &rusqlite::Row<'_>) -> rusqlite::Result<Timing> {
+    Ok((r.get(5)?, r.get(6)?, r.get(7)?, r.get(8)?))
+}
+
+/// [`ATTEMPT_SELECT`] 的第 9–15 列。
+fn usage_columns(r: &rusqlite::Row<'_>) -> rusqlite::Result<Usage> {
+    Ok(Usage {
+        raw: r.get(9)?,
+        source: r.get(10)?,
+        input_tokens: r.get(11)?,
+        cached_input_tokens: r.get(12)?,
+        output_tokens: r.get(13)?,
+        reasoning_tokens: r.get(14)?,
+        total_tokens: r.get(15)?,
+    })
+}
+
+fn store_error(e: rusqlite::Error) -> AcceptError {
+    AcceptError::Store(e.to_string())
+}
+
+/// 输入所指 Workspace 的 Project 与根目录。
+fn workspace_target(
+    tx: &rusqlite::Transaction<'_>,
+    workspace_id: &str,
+) -> Result<(String, String), AcceptError> {
+    tx.query_row(
+        "SELECT project_id, root_path FROM workspace WHERE id = ?1",
+        [workspace_id],
+        |r| Ok((r.get(0)?, r.get(1)?)),
+    )
+    .optional()
+    .map_err(store_error)?
+    .ok_or(AcceptError::UnknownWorkspace)
+}
+
+/// 本次输入的 Session／Task／Turn／AgentInstance／Run，各有独立身份。
+fn insert_run_chain(
+    tx: &rusqlite::Transaction<'_>,
+    new: &NewRun<'_>,
+    project_id: &str,
+    root: &str,
+) -> rusqlite::Result<()> {
+    let id = || uuid::Uuid::now_v7().to_string();
+    let (session, task, turn, agent) = (id(), id(), id(), id());
+    let now = now_millis();
+    let b = new.binding;
+    tx.execute(
+        "INSERT INTO session (id, project_id, created_at) VALUES (?1, ?2, ?3)",
+        params![session, project_id, now],
+    )?;
+    tx.execute(
+        "INSERT INTO task (id, project_id, workspace_id, session_id, created_at) VALUES (?1, ?2, ?3, ?4, ?5)",
+        params![task, project_id, new.workspace_id, session, now],
+    )?;
+    tx.execute(
+        "INSERT INTO turn (id, session_id, input, accepted_at) VALUES (?1, ?2, ?3, ?4)",
+        params![turn, session, new.input, now],
+    )?;
+    tx.execute(
+        "INSERT INTO agent_instance (id, task_id, agent_provider, created_at) VALUES (?1, ?2, ?3, ?4)",
+        params![agent, task, b.agent_provider, now],
+    )?;
+    tx.execute(
+        "INSERT INTO run (id, task_id, turn_id, agent_instance_id, project_id, workspace_id, workspace_root,
+            agent_provider, sdk_package, sdk_version, adapter_version, model_service, model_id, protocol,
+            upstream_base_url, relay_endpoint, status, accepted_at)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, 'accepted', ?17)",
+        params![
+            new.run_id, task, turn, agent, project_id, new.workspace_id, root,
+            b.agent_provider, b.sdk_package, b.sdk_version, b.adapter_version, b.model_service,
+            b.model_id, b.protocol, b.upstream_base_url, b.relay_endpoint, now
+        ],
+    )?;
+    Ok(())
+}
+
+fn binding(conn: &rusqlite::Connection, run_id: &str) -> rusqlite::Result<ProviderBinding> {
+    conn.query_row(
+        "SELECT agent_provider, sdk_package, sdk_version, adapter_version, model_service, model_id,
+            protocol, upstream_base_url, relay_endpoint FROM run WHERE id = ?1",
+        [run_id],
+        binding_row,
+    )
+}
+
+fn binding_row(r: &rusqlite::Row<'_>) -> rusqlite::Result<ProviderBinding> {
+    let (agent_provider, sdk_package, sdk_version, adapter_version) = run_identity(r)?;
+    Ok(ProviderBinding {
+        agent_provider,
+        sdk_package,
+        sdk_version,
+        adapter_version,
+        model_service: r.get(4)?,
+        model_id: r.get(5)?,
+        protocol: r.get(6)?,
+        upstream_base_url: r.get(7)?,
+        relay_endpoint: r.get(8)?,
+    })
+}
+
+/// 该 Run 的模型调用（按序号）及各自的 Attempt。
+fn model_requests(
+    conn: &rusqlite::Connection,
+    run_id: &str,
+) -> rusqlite::Result<Vec<ModelRequestView>> {
+    let mut attempts = conn.prepare(&format!(
+        "{ATTEMPT_SELECT} WHERE model_request_id = ?1 ORDER BY attempt_no"
+    ))?;
+    let requests: Vec<(String, i64)> = conn
+        .prepare("SELECT id, seq FROM model_request WHERE run_id = ?1 ORDER BY seq")?
+        .query_map([run_id], |r| Ok((r.get(0)?, r.get(1)?)))?
+        .collect::<rusqlite::Result<_>>()?;
+    requests
+        .into_iter()
+        .map(|(id, seq)| {
+            let attempts = attempts
+                .query_map([&id], attempt_row)?
+                .collect::<rusqlite::Result<_>>()?;
+            Ok(ModelRequestView { id, seq, attempts })
+        })
+        .collect()
 }
 
 fn insert_blob(tx: &rusqlite::Transaction<'_>, blob: &BlobRef, now: i64) -> rusqlite::Result<()> {

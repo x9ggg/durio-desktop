@@ -9,8 +9,9 @@ use std::collections::HashMap;
 use std::sync::{Arc, Mutex, MutexGuard};
 
 use durio_protocol::app::{
-    AttemptRecords, GatewayStatus, GatewayStatusUpdate, ProviderBinding, RunChanged, RunDetail,
-    RunFailureStage, RunOutputUpdate, RunReadiness, RunStatus, RunSummary,
+    AttemptRecords, EVENT_RUN_CHANGED, EVENT_RUN_OUTPUT, GatewayStatus, GatewayStatusUpdate,
+    ProviderBinding, RunChanged, RunDetail, RunFailureStage, RunOutputUpdate, RunReadiness,
+    RunStatus, RunSummary,
 };
 use durio_protocol::control::{
     GatewayFrame, HostFrame, PI_SDK_PROVIDER, ProviderStage, RunModel, RunOutcome,
@@ -29,6 +30,17 @@ use crate::store::{AcceptError, CoreStore, NewRun};
 pub enum UiEvent {
     RunChanged(RunChanged),
     RunOutput(RunOutputUpdate),
+}
+
+impl UiEvent {
+    /// Tauri 事件名与载荷。
+    pub fn into_event(self) -> (&'static str, serde_json::Value) {
+        let (name, payload) = match self {
+            UiEvent::RunChanged(p) => (EVENT_RUN_CHANGED, serde_json::to_value(p)),
+            UiEvent::RunOutput(p) => (EVENT_RUN_OUTPUT, serde_json::to_value(p)),
+        };
+        (name, payload.expect("协议载荷可序列化"))
+    }
 }
 
 pub struct RunDeps {
@@ -252,10 +264,8 @@ impl RunManager {
                 self.end_run(&run_id, &status, output.as_deref());
                 self.changed(&run_id);
             }
-            other => eprintln!(
-                "[durio] 忽略与执行中 Run 无关的 Gateway 帧：{}",
-                frame_kind(&other)
-            ),
+            // 帧内容可能含输出文本，只记录忽略这一事实。
+            _ => eprintln!("[durio] 忽略与执行中 Run 无关的 Gateway 帧"),
         }
     }
 
@@ -464,15 +474,6 @@ fn redact_status(status: &RunStatus, redactor: &Redactor) -> RunStatus {
             detail: redactor.redact(detail),
         },
         other => other.clone(),
-    }
-}
-
-fn frame_kind(frame: &GatewayFrame) -> &'static str {
-    match frame {
-        GatewayFrame::Hello { .. } => "hello",
-        GatewayFrame::RunStarted { .. } => "runStarted",
-        GatewayFrame::RunOutput { .. } => "runOutput",
-        GatewayFrame::RunFinished { .. } => "runFinished",
     }
 }
 

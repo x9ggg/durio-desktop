@@ -524,20 +524,19 @@ fn parse_sse_block(block: &str) -> Option<(Option<String>, String)> {
 /// 由响应记录判定 Attempt 的结束状态、usage 与错误摘要（纯函数）。
 fn classify(record: &ResponseRecord, redactor: &Redactor) -> (AttemptState, Usage, Option<String>) {
     let Some(status) = record.status else {
-        return (
-            AttemptState::UpstreamUnreachable,
-            missing_usage(),
-            record.transport_error.clone(),
-        );
+        let error = record.transport_error.clone();
+        return (AttemptState::UpstreamUnreachable, missing_usage(), error);
     };
     if status >= 400 {
-        let body = record.body.as_deref().unwrap_or("");
-        let excerpt: String = body.chars().take(ERROR_EXCERPT_CHARS).collect();
-        return (
-            AttemptState::HttpError,
-            missing_usage(),
-            Some(format!("HTTP {status}：{excerpt}")),
-        );
+        let excerpt: String = record
+            .body
+            .as_deref()
+            .unwrap_or("")
+            .chars()
+            .take(ERROR_EXCERPT_CHARS)
+            .collect();
+        let error = Some(format!("HTTP {status}：{excerpt}"));
+        return (AttemptState::HttpError, missing_usage(), error);
     }
     if record.events.is_empty() && record.transport_error.is_none() {
         // 非流式的完整 JSON 响应。
@@ -552,7 +551,32 @@ fn classify(record: &ResponseRecord, redactor: &Redactor) -> (AttemptState, Usag
         );
         return (AttemptState::Completed, usage, None);
     }
-    let terminal = record.events.iter().rev().find_map(|e| {
+    classify_stream(record, redactor)
+}
+
+/// SSE 响应：以最后一个终止事件为准；没有终止事件即为中断。
+fn classify_stream(
+    record: &ResponseRecord,
+    redactor: &Redactor,
+) -> (AttemptState, Usage, Option<String>) {
+    let Some((kind, data)) = terminal_event(&record.events) else {
+        let error = match &record.transport_error {
+            Some(e) => format!("响应流中断：{e}"),
+            None => "响应流在终止事件之前结束".to_owned(),
+        };
+        return (
+            AttemptState::StreamInterrupted,
+            missing_usage(),
+            Some(error),
+        );
+    };
+    let error = (kind != "response.completed").then(|| format!("上游以 {kind} 结束"));
+    let usage = usage_from(data["response"].get("usage"), &kind, redactor);
+    (AttemptState::Completed, usage, error)
+}
+
+fn terminal_event(events: &[StreamEvent]) -> Option<(String, serde_json::Value)> {
+    events.iter().rev().find_map(|e| {
         let data: serde_json::Value = serde_json::from_str(&e.data).ok()?;
         let kind = e
             .event
@@ -561,22 +585,7 @@ fn classify(record: &ResponseRecord, redactor: &Redactor) -> (AttemptState, Usag
         TERMINAL_EVENTS
             .contains(&kind.as_str())
             .then_some((kind, data))
-    });
-    match terminal {
-        Some((kind, data)) => {
-            let error = (kind != "response.completed").then(|| format!("上游以 {kind} 结束"));
-            let usage = usage_from(data["response"].get("usage"), &kind, redactor);
-            (AttemptState::Completed, usage, error)
-        }
-        None => (
-            AttemptState::StreamInterrupted,
-            missing_usage(),
-            Some(match &record.transport_error {
-                Some(e) => format!("响应流中断：{e}"),
-                None => "响应流在终止事件之前结束".to_owned(),
-            }),
-        ),
-    }
+    })
 }
 
 /// 服务商 usage 原值与各字段；未返回的字段为 None。只取最终事件的一份，不累加中间快照。

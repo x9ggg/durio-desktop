@@ -7,7 +7,7 @@ import { join } from 'node:path';
 import { afterEach, test } from 'node:test';
 import type { GatewayFrame, HostFrame } from '@durio/protocol';
 import { startFakeModel } from '../../../scripts/fake-upstream/fake-model.mjs';
-import { PI_SDK_PACKAGE, createPiRuns, piSdkProvider } from '../src/piRuns.ts';
+import { PI_SDK_PACKAGE, createPiRuns, outcomeOf, piSdkProvider } from '../src/piRuns.ts';
 
 const KEY = 'relay-token-standing-in-for-the-host';
 const dirs: string[] = [];
@@ -82,4 +82,34 @@ test('model failures are reported as failed at the model stage with what Pi saw'
   const cutLast = cut.frames.at(-1)!;
   assert.ok(cutLast.type === 'runFinished' && cutLast.outcome.kind === 'failed');
   assert.equal(cutLast.outcome.partialText, 'SYNTHETIC_MODEL_REPLY', 'output received before the cut is kept');
+});
+
+test('the outcome follows the last assistant message, keeping streamed text when Pi stops short', () => {
+  const session = (messages: unknown[], last?: string) =>
+    ({ messages, getLastAssistantText: () => last }) as unknown as Parameters<typeof outcomeOf>[0];
+
+  assert.deepEqual(outcomeOf(session([{ role: 'user' }]), 'x'), {
+    kind: 'failed',
+    stage: 'adapter',
+    detail: 'Pi 未产生 assistant 消息',
+    partialText: 'x',
+  });
+  assert.deepEqual(outcomeOf(session([{ role: 'assistant', stopReason: 'error' }]), ''), {
+    kind: 'failed',
+    stage: 'model',
+    detail: '模型调用失败',
+    partialText: '',
+  });
+  assert.deepEqual(outcomeOf(session([{ role: 'assistant', stopReason: 'aborted' }]), 'half'), {
+    kind: 'aborted',
+    partialText: 'half',
+  });
+  assert.deepEqual(outcomeOf(session([{ role: 'assistant', stopReason: 'stop' }], 'final'), 'streamed'), {
+    kind: 'completed',
+    text: 'final',
+  });
+  assert.deepEqual(outcomeOf(session([{ role: 'assistant', stopReason: 'length' }]), 'streamed'), {
+    kind: 'completed',
+    text: 'streamed',
+  });
 });

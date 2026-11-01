@@ -14,9 +14,18 @@ import {
   type RunSummary,
   type Workspace,
 } from '@durio/protocol';
-import { attemptLabel, describeRun, latestOnly, prettyBody, runOutput, traceState, usageRows } from './runView.ts';
-
-const toneColor = { ok: 'bg-ok', err: 'bg-err', active: 'bg-active' };
+import {
+  attemptLabel,
+  canSend,
+  latestOnly,
+  readinessLine,
+  recordsText,
+  runRow,
+  targetWorkspace,
+  traceFor,
+  traceState,
+  usageRows,
+} from './runView.ts';
 
 /** 宿主的 Run 列表、实时输出与派发条件；收到宿主事件后重新查询。 */
 function useHostRuns() {
@@ -58,15 +67,29 @@ export function RunsPanel() {
     <section className="rounded-xl border border-line bg-raised p-5">
       <h2 className="mb-3 text-[15px] font-semibold text-primary">发送一句话</h2>
       <Composer readiness={readiness} onStarted={setSelected} />
-      {error && <p className="mt-2 text-sm text-err">{error}</p>}
+      <ErrorLine error={error} />
       <ul className="mt-4 flex flex-col gap-2">
         {runs.map((run) => (
-          <RunRow key={run.id} run={run} live={live[run.id]} selected={run.id === selected} onSelect={setSelected} />
+          <RunRow key={run.id} row={runRow(run, live[run.id], run.id === selected)} run={run} onSelect={setSelected} />
         ))}
       </ul>
-      {selected && <RunTrace runId={selected} revision={revision} />}
+      <RunTrace runId={selected} revision={revision} />
     </section>
   );
+}
+
+function ErrorLine({ error }: { error?: string }) {
+  return error ? <p className="mt-2 text-sm text-err">{error}</p> : null;
+}
+
+/** 提交一次输入；成功返回新 Run 的身份，失败返回宿主给出的原因。 */
+async function submitRun(workspaceId: string | undefined, input: string): Promise<{ runId?: string; error?: string }> {
+  try {
+    const run = await invoke<RunSummary>('start_run', { workspaceId, input });
+    return { runId: run.id };
+  } catch (err) {
+    return { error: String(err) };
+  }
 }
 
 function Composer({ readiness, onStarted }: { readiness?: RunReadiness; onStarted: (runId: string) => void }) {
@@ -80,19 +103,17 @@ function Composer({ readiness, onStarted }: { readiness?: RunReadiness; onStarte
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
-    setError(undefined);
-    try {
-      const run = await invoke<RunSummary>('start_run', { workspaceId: workspaceId || workspaces[0]?.id, input });
+    const result = await submitRun(targetWorkspace(workspaceId, workspaces), input);
+    setError(result.error);
+    if (result.runId) {
       setInput('');
-      onStarted(run.id);
-    } catch (err) {
-      setError(String(err));
+      onStarted(result.runId);
     }
   };
 
   return (
     <form onSubmit={submit} className="flex flex-col gap-2">
-      <ModelLine readiness={readiness} />
+      <p className="rounded-md bg-subtle px-3 py-2 text-xs text-body">{readinessLine(readiness)}</p>
       <div className="flex gap-2">
         <select
           value={workspaceId}
@@ -114,61 +135,56 @@ function Composer({ readiness, onStarted }: { readiness?: RunReadiness; onStarte
         />
         <button
           type="submit"
-          disabled={!input.trim() || readiness?.blocked !== null || workspaces.length === 0}
+          disabled={!canSend(input, readiness, workspaces)}
           className="rounded-md bg-durio px-4 py-1.5 text-sm font-medium text-on-durio disabled:opacity-50"
         >
           发送
         </button>
       </div>
-      {error && <p className="text-sm text-err">{error}</p>}
+      <ErrorLine error={error} />
     </form>
   );
 }
 
-function ModelLine({ readiness }: { readiness?: RunReadiness }) {
-  const service = readiness?.modelService;
-  const model = service
-    ? `${service.label} · ${service.modelId} · ${service.protocol}（凭证：${service.credentialSource}）`
-    : '';
-  return (
-    <p className="rounded-md bg-subtle px-3 py-2 text-xs text-body">
-      {readiness?.blocked ? `不可派发 Run：${readiness.blocked}` : `可派发 · Pi SDK 经宿主中继 · ${model}`}
-    </p>
-  );
-}
-
-function RunRow(props: { run: RunSummary; live?: string; selected: boolean; onSelect: (id: string) => void }) {
-  const { run } = props;
-  const status = describeRun(run.status);
+function RunRow(props: { row: ReturnType<typeof runRow>; run: RunSummary; onSelect: (id: string) => void }) {
+  const { row, run } = props;
   return (
     <li
       onClick={() => props.onSelect(run.id)}
-      className={`cursor-pointer rounded-md px-3 py-2 ${props.selected ? 'bg-subtle ring-1 ring-brand' : 'bg-subtle'}`}
+      data-selected={row.selected}
+      className="cursor-pointer rounded-md bg-subtle px-3 py-2 data-[selected=true]:ring-1 data-[selected=true]:ring-brand"
     >
       <p className="flex items-start gap-2 text-sm">
-        <span className={`mt-1.5 size-2 shrink-0 rounded-full ${toneColor[status.tone]}`} />
-        <span className="shrink-0 font-medium text-primary">{status.label}</span>
+        <span className={`mt-1.5 size-2 shrink-0 rounded-full ${row.dot}`} />
+        <span className="shrink-0 font-medium text-primary">{row.label}</span>
         <span className="truncate text-muted">{run.input}</span>
       </p>
-      <p className="mt-1 whitespace-pre-wrap text-sm text-body">{runOutput(run, props.live)}</p>
-      <p className="mt-1 text-xs text-muted">
-        {status.detail} {run.traceGap && <span className="text-err">Trace {traceState(run, [])}</span>}
-      </p>
+      <p className="mt-1 whitespace-pre-wrap text-sm text-body">{row.output}</p>
+      <p className="mt-1 text-xs text-muted">{row.note}</p>
     </li>
   );
 }
 
 /** 选中 Run 的 Provider Binding 与逐次模型调用；Run 有变化时重新从宿主读取。 */
-function RunTrace({ runId, revision }: { runId: string; revision: number }) {
+function RunTrace({ runId, revision }: { runId?: string; revision: number }) {
   const [detail, setDetail] = useState<RunDetail | null>();
   const read = useMemo(() => latestOnly<RunDetail | null>(), []);
 
-  useEffect(
-    () => void read(() => invoke<RunDetail | null>('run_detail', { runId }), setDetail),
-    [runId, revision, read],
-  );
+  useEffect(() => void readDetail(runId, read, setDetail), [runId, revision, read]);
 
-  if (!detail) return <p className="mt-4 text-sm text-muted">正在读取 Run 记录…</p>;
+  const shown = traceFor(detail, runId);
+  return shown ? <TraceDetail detail={shown} /> : null;
+}
+
+function readDetail(
+  runId: string | undefined,
+  read: ReturnType<typeof latestOnly<RunDetail | null>>,
+  apply: (detail: RunDetail | null) => void,
+) {
+  if (runId) void read(() => invoke<RunDetail | null>('run_detail', { runId }), apply);
+}
+
+function TraceDetail({ detail }: { detail: RunDetail }) {
   const attempts = detail.modelRequests.flatMap((r) => r.attempts);
   const b = detail.binding;
   return (
@@ -219,37 +235,27 @@ function AttemptCard({ attempt }: { attempt: AttemptView }) {
       <p className="text-primary">
         Attempt {attempt.attemptNo} · {attempt.method} {attempt.path} · {attemptLabel(attempt)}
       </p>
-      {attempt.error && <p className="mt-1 text-err">{attempt.error}</p>}
+      <ErrorLine error={attempt.error ?? undefined} />
       <p className="mt-1 text-muted">usage · {usage.source}</p>
       <Facts facts={usage.rows} />
       <button type="button" onClick={() => void open()} className="mt-2 text-brand underline">
         查看已保存的请求原文与响应流
       </button>
-      {error && <p className="mt-1 text-err">{error}</p>}
-      {records && <RecordsView records={records} sentAt={attempt.sentAt} />}
+      <ErrorLine error={error} />
+      <RecordsView records={records} sentAt={attempt.sentAt} />
     </div>
   );
 }
 
-function RecordsView({ records, sentAt }: { records: AttemptRecords; sentAt: number | null }) {
-  const { request, response } = records;
-  const start = sentAt ?? 0;
+function RecordsView({ records, sentAt }: { records?: AttemptRecords; sentAt: number | null }) {
+  if (!records) return null;
+  const text = recordsText(records, sentAt);
   return (
     <div className="mt-2 flex flex-col gap-2">
       <p className="font-medium text-primary">请求（中继收到的应用协议 payload，已脱敏）</p>
-      <pre className="max-h-64 overflow-auto rounded bg-base p-2 font-mono text-[11px] text-body">
-        {request ? prettyBody(request.body) : '请求记录缺失'}
-      </pre>
+      <pre className="max-h-64 overflow-auto rounded bg-base p-2 font-mono text-[11px] text-body">{text.request}</pre>
       <p className="font-medium text-primary">响应（按收到顺序，相对发送时间）</p>
-      <pre className="max-h-64 overflow-auto rounded bg-base p-2 font-mono text-[11px] text-body">
-        {response
-          ? [
-              `HTTP ${response.status ?? '—'}${response.transportError ? ` · 传输错误：${response.transportError}` : ''}`,
-              ...response.events.map((e) => `#${e.seq} +${e.receivedAt - start}ms ${e.event ?? ''} ${e.data}`),
-              response.body ?? '',
-            ].join('\n')
-          : '响应记录缺失'}
-      </pre>
+      <pre className="max-h-64 overflow-auto rounded bg-base p-2 font-mono text-[11px] text-body">{text.response}</pre>
     </div>
   );
 }

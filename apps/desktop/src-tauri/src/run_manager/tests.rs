@@ -576,7 +576,8 @@ async fn provider_output_and_failure_details_are_redacted_before_storage_and_the
         !shown.contains(&token) && !shown.contains(&token[..10]),
         "{shown}"
     );
-    assert!(shown.contains("leak [REDACTED] end"));
+    // 流式文本会暂扣可能是秘密前缀的结尾字符（取决于随机 token 的首字符），这里只核对已确定的部分。
+    assert!(shown.contains("leak [REDACTED] "), "{shown}");
     fx.shutdown().await;
 
     // 真实 Pi：上游错误体回显凭证，Pi 把它带进失败说明。
@@ -591,4 +592,26 @@ async fn provider_output_and_failure_details_are_redacted_before_storage_and_the
         "{why}"
     );
     real.shutdown().await;
+}
+
+#[test]
+fn ui_events_map_to_their_tauri_event_names_and_payloads() {
+    let changed = UiEvent::RunChanged(RunChanged { run_id: "r".into() }).into_event();
+    let output = UiEvent::RunOutput(RunOutputUpdate {
+        run_id: "r".into(),
+        text: "t".into(),
+    })
+    .into_event();
+
+    assert_eq!(
+        changed,
+        ("run-changed", serde_json::json!({ "runId": "r" }))
+    );
+    assert_eq!(
+        output,
+        (
+            "run-output",
+            serde_json::json!({ "runId": "r", "text": "t" })
+        )
+    );
 }

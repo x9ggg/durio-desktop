@@ -514,3 +514,65 @@ fn a_crlf_stream_split_across_chunks_yields_whole_events() {
     );
     assert_eq!(record.body.as_deref(), Some("trailing"));
 }
+
+fn record(status: Option<u16>, events: &[(&str, &str)], body: Option<&str>) -> ResponseRecord {
+    ResponseRecord {
+        status,
+        headers: Vec::new(),
+        events: events
+            .iter()
+            .enumerate()
+            .map(|(i, (event, data))| StreamEvent {
+                seq: i as u64 + 1,
+                received_at: 0,
+                event: (!event.is_empty()).then(|| (*event).to_owned()),
+                data: (*data).to_owned(),
+            })
+            .collect(),
+        body: body.map(str::to_owned),
+        transport_error: (status.is_none()).then(|| "connection refused".to_owned()),
+    }
+}
+
+#[test]
+fn classification_covers_whole_json_bodies_failed_streams_and_unreachable_upstreams() {
+    let redactor = Redactor::new(["sk-x".to_owned()]);
+
+    let (state, usage, error) = classify(
+        &record(
+            Some(200),
+            &[],
+            Some(r#"{"usage":{"input_tokens":2,"total_tokens":3,"note":"sk-x"}}"#),
+        ),
+        &redactor,
+    );
+    assert_eq!((state, error), (AttemptState::Completed, None));
+    assert_eq!(
+        (usage.input_tokens, usage.output_tokens, usage.total_tokens),
+        (Some(2), None, Some(3))
+    );
+    assert_eq!(usage.source.as_deref(), Some("response body"));
+    assert!(usage.raw.unwrap().contains(REDACTED));
+
+    // 事件名缺省时按 data.type 判定；response.failed 是终止，但不是成功。
+    let (state, usage, error) = classify(
+        &record(
+            Some(200),
+            &[("", r#"{"type":"response.failed","response":{}}"#)],
+            None,
+        ),
+        &redactor,
+    );
+    assert_eq!(state, AttemptState::Completed);
+    assert_eq!(error.as_deref(), Some("上游以 response.failed 结束"));
+    assert_eq!(usage.source, None);
+
+    let (state, _, error) = classify(&record(None, &[], None), &redactor);
+    assert_eq!(
+        (state, error.as_deref()),
+        (
+            AttemptState::UpstreamUnreachable,
+            Some("connection refused")
+        )
+    );
+}
