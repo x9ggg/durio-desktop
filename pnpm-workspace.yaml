@@ -1,0 +1,7 @@
+packages:
+  - apps/desktop
+  - packages/*
+
+allowBuilds:
+  esbuild: true
+  '@tailwindcss/oxide': true

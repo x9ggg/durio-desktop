@@ -1,0 +1,51 @@
+//! durio 跨进程协议类型。Rust 是唯一定义处，TS 类型由 `gen-ts` 生成到 `packages/protocol`。
+//!
+//! - [`control`]：宿主与 Gateway 之间的控制通道（Unix socket 上的 NDJSON 帧）。
+//! - [`app`]：宿主经 Tauri 命令／事件交给 UI 的视图数据。
+
+pub mod app;
+pub mod control;
+
+/// 控制通道协议版本；握手要求双方精确相等（票 21 启动序列 ④）。
+pub const PROTOCOL_VERSION: u32 = 1;
+
+/// 生成 `packages/protocol/src/index.ts` 的全部内容：常量与类型声明，单文件、无相互 import。
+pub fn typescript() -> String {
+    use ts_rs::{Config, TS};
+
+    fn decl<T: TS>(cfg: &Config) -> String {
+        let docs = T::docs().unwrap_or_default();
+        format!("{docs}export {}\n", T::decl(cfg))
+    }
+
+    let cfg = Config::new();
+    let constants = [
+        ("PROTOCOL_VERSION", PROTOCOL_VERSION.to_string()),
+        ("ENV_SOCKET", format!("{:?}", control::ENV_SOCKET)),
+        ("ENV_TOKEN", format!("{:?}", control::ENV_TOKEN)),
+        ("ENV_INSTANCE", format!("{:?}", control::ENV_INSTANCE)),
+        (
+            "EVENT_GATEWAY_STATUS",
+            format!("{:?}", app::EVENT_GATEWAY_STATUS),
+        ),
+    ];
+    let mut out =
+        String::from("// 由 crates/protocol 生成，勿手改；更新请运行 `pnpm protocol:gen`。\n\n");
+    for (name, value) in constants {
+        out.push_str(&format!("export const {name} = {value};\n"));
+    }
+    for d in [
+        decl::<control::GatewayFrame>(&cfg),
+        decl::<control::Capabilities>(&cfg),
+        decl::<control::HostFrame>(&cfg),
+        decl::<control::RejectReason>(&cfg),
+        decl::<app::GatewayStatusUpdate>(&cfg),
+        decl::<app::GatewayStatus>(&cfg),
+        decl::<app::GatewayFailure>(&cfg),
+        decl::<app::Workspace>(&cfg),
+    ] {
+        out.push('\n');
+        out.push_str(&d);
+    }
+    out
+}

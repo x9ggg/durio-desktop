@@ -1,0 +1,55 @@
+import { PROTOCOL_VERSION, type HostFrame, type RejectReason } from '@durio/protocol';
+
+export type ParsedHostFrame = { ok: true; frame: HostFrame } | { ok: false; error: string };
+
+type Fields = Record<string, unknown>;
+
+/**
+ * 每种 RejectReason 的字段校验。`satisfies` 让键集合跟随 crates/protocol 生成的类型：
+ * Rust 侧增删变体后 `pnpm protocol:gen` 会使这里的类型检查失败，规则不会悄悄漂移。
+ */
+const rejectReasonValid = {
+  authFailed: () => true,
+  protocolIncompatible: (r: Fields) =>
+    typeof r.hostProtocolVersion === 'number' &&
+    (r.gatewayProtocolVersion === null || typeof r.gatewayProtocolVersion === 'number'),
+  malformedHello: (r: Fields) => typeof r.detail === 'string',
+} satisfies Record<RejectReason['kind'], (reason: Fields) => boolean>;
+
+/** 每种 HostFrame 的校验；返回 undefined 表示通过，否则返回原因。 */
+const frameProblem = {
+  welcome: (f: Fields, instanceId: string) => {
+    // 只把已确认是数字的值写进描述：转换未知对象可能抛异常。
+    if (typeof f.protocolVersion !== 'number') return 'welcome 缺少数字形式的协议版本';
+    if (f.protocolVersion !== PROTOCOL_VERSION) return `协议版本不兼容：${f.protocolVersion}`;
+    if (f.gatewayInstanceId !== instanceId) return 'welcome 的实例身份与本 Gateway 不符';
+    return undefined;
+  },
+  rejected: (f: Fields) => {
+    const reason = f.reason;
+    if (!isFields(reason) || !isKey(rejectReasonValid, reason.kind)) return '拒绝原因的类型未知';
+    return rejectReasonValid[reason.kind](reason) ? undefined : '拒绝原因缺少字段';
+  },
+} satisfies Record<HostFrame['type'], (frame: Fields, instanceId: string) => string | undefined>;
+
+/** 解析宿主发来的一行控制帧，并核对协议版本与实例关联。 */
+export function parseHostFrame(line: string, instanceId: string): ParsedHostFrame {
+  let value: unknown;
+  try {
+    value = JSON.parse(line);
+  } catch {
+    return { ok: false, error: '控制帧不是合法 JSON' };
+  }
+  if (!isFields(value) || !isKey(frameProblem, value.type)) return { ok: false, error: '控制帧类型未知' };
+  const problem = frameProblem[value.type](value, instanceId);
+  // 通过上面的逐字段校验后，形状与生成的 HostFrame 一致。
+  return problem ? { ok: false, error: problem } : { ok: true, frame: value as HostFrame };
+}
+
+function isFields(value: unknown): value is Fields {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function isKey<T extends object>(table: T, key: unknown): key is keyof T {
+  return typeof key === 'string' && Object.hasOwn(table, key);
+}

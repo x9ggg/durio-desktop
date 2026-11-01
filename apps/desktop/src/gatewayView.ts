@@ -1,0 +1,85 @@
+import type { GatewayFailure, GatewayStatus, RejectReason } from '@durio/protocol';
+
+export type GatewayView = {
+  tone: 'ok' | 'err' | 'active';
+  label: string;
+  detail: string;
+  /** 宿主观测到的进程事实，只在已连接时有。 */
+  facts: [string, string][];
+  /** Agent 执行是否可用。本票没有任何可派发 Run 的状态，连接成功也不例外。 */
+  agent: string;
+};
+
+const NOT_CONNECTED = '不可派发 Run：Gateway 未连接';
+
+export function viewGateway(status: GatewayStatus): GatewayView {
+  switch (status.state) {
+    case 'starting':
+      return {
+        tone: 'active',
+        label: '启动中',
+        detail: '宿主已拉起 Gateway，等待握手',
+        facts: [],
+        agent: NOT_CONNECTED,
+      };
+    case 'connected':
+      return {
+        tone: 'ok',
+        label: '已连接',
+        detail: '控制通道握手成功',
+        facts: [
+          ['实例', status.gatewayInstanceId],
+          ['进程', `pid ${status.pid}`],
+          ['Node', status.nodeVersion],
+          ['协议', `v${status.protocolVersion}`],
+        ],
+        agent: describeProviders(status.capabilities.agentProviders),
+      };
+    case 'failed':
+      return {
+        tone: 'err',
+        label: '连接失败',
+        detail: describeFailure(status.failure),
+        facts: [],
+        agent: NOT_CONNECTED,
+      };
+    case 'disconnected':
+      return { tone: 'err', label: '已断开', detail: status.detail, facts: [], agent: NOT_CONNECTED };
+  }
+}
+
+function describeProviders(providers: string[]): string {
+  return providers.length === 0
+    ? '不可派发 Run：Gateway 未声明任何 Agent Provider（Pi 执行尚未接入）'
+    : `不可派发 Run：Run 派发尚未实现（Gateway 声明：${providers.join('、')}）`;
+}
+
+function describeFailure(failure: GatewayFailure): string {
+  switch (failure.kind) {
+    case 'controlChannel':
+      return `控制通道无法建立：${failure.detail}`;
+    case 'runtimeMissing':
+      return `找不到钉住的 Node：${failure.path}（先运行 pnpm sidecars:fetch）`;
+    case 'spawnFailed':
+      return `Gateway 无法启动：${failure.detail}`;
+    case 'exitedBeforeHandshake':
+      return `Gateway 在握手前退出（${failure.exit}）`;
+    case 'handshakeTimeout':
+      return `Gateway ${failure.seconds} 秒内未完成握手`;
+    case 'rejected':
+      return describeRejection(failure.reason);
+  }
+}
+
+function describeRejection(reason: RejectReason): string {
+  switch (reason.kind) {
+    case 'authFailed':
+      return '认证失败：Gateway 出示的一次性 token 或实例身份与本次拉起不符';
+    case 'protocolIncompatible': {
+      const gateway = reason.gatewayProtocolVersion === null ? '未声明版本' : `v${reason.gatewayProtocolVersion}`;
+      return `协议不兼容：宿主 v${reason.hostProtocolVersion}，Gateway ${gateway}`;
+    }
+    case 'malformedHello':
+      return `握手首帧无法解析：${reason.detail}`;
+  }
+}

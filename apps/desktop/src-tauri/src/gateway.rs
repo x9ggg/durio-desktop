@@ -1,0 +1,1101 @@
+//! 宿主拉起并监督每应用实例一个的长驻 Gateway（票 21 启动序列 ④、控制通道）。
+//!
+//! 一次拉起＝一个控制 socket、一个一次性 token、一次 accept。握手结果、之后的断开都由这里观测，
+//! 经 `watch` 通道发布；本模块是 [`GatewayStatusUpdate`] 的唯一写入者。
+
+use std::ffi::OsString;
+use std::path::{Path, PathBuf};
+use std::process::Stdio;
+use std::sync::Arc;
+use std::time::Duration;
+
+use durio_platform::{ExitCause, GroupSignal, Platform};
+use durio_protocol::PROTOCOL_VERSION;
+use durio_protocol::app::{GatewayFailure, GatewayStatus, GatewayStatusUpdate};
+use durio_protocol::control::{
+    Capabilities, ENV_INSTANCE, ENV_SOCKET, ENV_TOKEN, GatewayFrame, HostFrame, RejectReason,
+};
+use tokio::io::{AsyncBufReadExt, AsyncReadExt, AsyncWriteExt, BufReader};
+use tokio::net::{UnixListener, UnixStream};
+use tokio::process::{Child, ChildStderr, ChildStdout};
+use tokio::sync::{oneshot, watch};
+use tokio::task::JoinHandle;
+
+use crate::data_area::AppDataArea;
+
+pub struct GatewayLaunch {
+    /// 控制 socket 与日志所在的应用数据区；Gateway 存活期间一直持有它的独占权。
+    pub area: Arc<AppDataArea>,
+    pub program: PathBuf,
+    pub args: Vec<OsString>,
+    pub handshake_timeout: Duration,
+}
+
+impl GatewayLaunch {
+    /// 开发拓扑（票 21）：`sidecars/` 里钉住的 Node 直接运行 Gateway 源码（Node 原生类型剥离）。
+    pub fn development(area: Arc<AppDataArea>) -> Self {
+        let desktop = Path::new(env!("CARGO_MANIFEST_DIR"))
+            .parent()
+            .expect("src-tauri 位于 apps/desktop 下");
+        let repo = desktop.join("../..");
+        Self {
+            area,
+            program: durio_platform::current().node_executable(&desktop.join("sidecars")),
+            args: vec![repo.join("packages/gateway/src/main.ts").into()],
+            handshake_timeout: Duration::from_secs(5),
+        }
+    }
+}
+
+pub struct Gateway {
+    status: watch::Receiver<GatewayStatusUpdate>,
+    shutdown: oneshot::Sender<()>,
+    task: JoinHandle<()>,
+}
+
+impl Gateway {
+    /// 在当前 Tokio 运行时上拉起 Gateway 并开始监督。
+    pub fn start(launch: GatewayLaunch) -> Self {
+        let (status_tx, status) = watch::channel(GatewayStatusUpdate {
+            revision: 0,
+            status: GatewayStatus::Starting,
+        });
+        let (shutdown, shutdown_rx) = oneshot::channel();
+        let task = tokio::spawn(supervise(launch, status_tx, shutdown_rx));
+        Self {
+            status,
+            shutdown,
+            task,
+        }
+    }
+
+    pub fn status(&self) -> watch::Receiver<GatewayStatusUpdate> {
+        self.status.clone()
+    }
+
+    /// 收束本次拉起的 Gateway 进程组；返回时进程组已收束（或已强制终止）、stdio 日志已写完。
+    pub async fn shutdown(self) {
+        let _ = self.shutdown.send(());
+        let _ = self.task.await;
+    }
+}
+
+async fn supervise(
+    launch: GatewayLaunch,
+    status: watch::Sender<GatewayStatusUpdate>,
+    mut shutdown: oneshot::Receiver<()>,
+) {
+    let publish = |next: GatewayStatus| {
+        eprintln!("[durio] gateway status: {next:?}");
+        status.send_modify(|update| {
+            update.revision += 1;
+            update.status = next;
+        });
+    };
+    let failed = |failure: GatewayFailure| GatewayStatus::Failed { failure };
+    let platform = durio_platform::current();
+
+    if !launch.program.is_file() {
+        return publish(failed(GatewayFailure::RuntimeMissing {
+            path: launch.program.display().to_string(),
+        }));
+    }
+    let socket = match ControlSocket::bind(&platform, &launch.area) {
+        Ok(socket) => socket,
+        Err(e) => {
+            return publish(failed(GatewayFailure::ControlChannel {
+                detail: e.to_string(),
+            }));
+        }
+    };
+
+    let peer = ExpectedPeer {
+        token: mint_token(),
+        instance_id: uuid::Uuid::now_v7().to_string(),
+    };
+    // 启动失败返回时 `socket` 被丢弃，socket 文件随之移除。
+    let (mut child, pid, log) = match spawn(&platform, &launch, &socket.path, &peer) {
+        Ok(spawned) => spawned,
+        Err(e) => {
+            return publish(failed(GatewayFailure::SpawnFailed {
+                detail: e.to_string(),
+            }));
+        }
+    };
+    let instance_id = peer.instance_id.clone();
+
+    let handshake =
+        tokio::time::timeout(launch.handshake_timeout, handshake(&socket.listener, peer));
+    let connection = tokio::select! {
+        result = handshake => {
+            let (next, connection) = handshake_outcome(result, launch.handshake_timeout, instance_id, pid);
+            publish(next);
+            connection
+        }
+        exit = child.wait() => {
+            publish(failed(GatewayFailure::ExitedBeforeHandshake { exit: describe_exit(&platform, exit) }));
+            None
+        }
+        _ = &mut shutdown => None,
+    };
+    // 一次拉起只接受一个对端：关闭监听并移除 socket 文件。
+    drop(socket);
+
+    if let Some(connection) = connection {
+        tokio::select! {
+            _ = drain_until_closed(connection) => publish(GatewayStatus::Disconnected { detail: "控制通道已关闭".into() }),
+            exit = child.wait() => publish(GatewayStatus::Disconnected { detail: format!("Gateway 进程已退出（{}）", describe_exit(&platform, exit)) }),
+            _ = &mut shutdown => {}
+        }
+    }
+
+    let collected = terminate(&platform, &mut child, pid).await;
+    eprintln!("[durio] gateway 进程组 {pid} 收束：{collected:?}");
+    let _ = tokio::time::timeout(Duration::from_secs(1), log).await;
+}
+
+/// 拉起 Gateway 进程组，并接上它的 stdio 日志写入者。
+fn spawn(
+    platform: &impl Platform,
+    launch: &GatewayLaunch,
+    socket_path: &Path,
+    peer: &ExpectedPeer,
+) -> std::io::Result<(Child, u32, JoinHandle<()>)> {
+    let mut command = tokio::process::Command::new(&launch.program);
+    command
+        .args(&launch.args)
+        .env(ENV_SOCKET, socket_path)
+        .env(ENV_TOKEN, &peer.token)
+        .env(ENV_INSTANCE, &peer.instance_id)
+        .stdin(Stdio::null())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped());
+    platform.own_process_group(&mut command);
+    let mut child = command.spawn()?;
+    let pid = child.id().expect("刚拉起的子进程有 pid");
+    let log = write_log(
+        child.stdout.take().expect("stdout 已设为 piped"),
+        child.stderr.take().expect("stderr 已设为 piped"),
+        pid,
+        launch.area.gateway_log(),
+        peer.token.clone(),
+    );
+    Ok((child, pid, log))
+}
+
+type HandshakeResult =
+    Result<Result<(Connection, String, Capabilities), RejectReason>, tokio::time::error::Elapsed>;
+
+/// 握手结果对应的宿主状态；成功时一并交出连接。
+fn handshake_outcome(
+    result: HandshakeResult,
+    timeout: Duration,
+    instance_id: String,
+    pid: u32,
+) -> (GatewayStatus, Option<Connection>) {
+    let failed = |failure| (GatewayStatus::Failed { failure }, None);
+    match result {
+        Ok(Ok((connection, node_version, capabilities))) => (
+            GatewayStatus::Connected {
+                gateway_instance_id: instance_id,
+                pid,
+                protocol_version: PROTOCOL_VERSION,
+                node_version,
+                capabilities,
+            },
+            Some(connection),
+        ),
+        Ok(Err(reason)) => failed(GatewayFailure::Rejected { reason }),
+        Err(_) => failed(GatewayFailure::HandshakeTimeout {
+            seconds: u32::try_from(timeout.as_secs()).unwrap_or(u32::MAX),
+        }),
+    }
+}
+
+/// 首帧上限；超过即视为畸形 Hello。
+const MAX_HELLO_BYTES: u64 = 64 * 1024;
+/// SIGTERM 后等待整组协作退出的宽限期。
+const TERMINATE_GRACE: Duration = Duration::from_secs(3);
+/// SIGKILL 后等待整组消失的上限。
+const KILL_WAIT: Duration = Duration::from_secs(2);
+
+/// 本次拉起铸造的对端身份。按值移入 [`handshake`]，用过即消耗。
+struct ExpectedPeer {
+    token: String,
+    instance_id: String,
+}
+
+fn mint_token() -> String {
+    let mut bytes = [0u8; 32];
+    getrandom::fill(&mut bytes).expect("系统随机源可用");
+    bytes.iter().map(|b| format!("{b:02x}")).collect()
+}
+
+/// 本次拉起独有的控制 socket。只能在持有应用数据区独占权时建立，所以路径上的旧文件只可能是
+/// 本数据区上次运行的残留；丢弃时移除 socket 文件。
+struct ControlSocket {
+    listener: UnixListener,
+    path: PathBuf,
+}
+
+impl ControlSocket {
+    fn bind(platform: &impl Platform, area: &AppDataArea) -> std::io::Result<Self> {
+        let run_dir = area.run_dir();
+        platform.create_private_dir(&run_dir)?;
+        let path = run_dir.join("gateway.sock");
+        match std::fs::remove_file(&path) {
+            Err(e) if e.kind() != std::io::ErrorKind::NotFound => return Err(e),
+            _ => {}
+        }
+        let listener = UnixListener::bind(&path)?;
+        Ok(Self { listener, path })
+    }
+}
+
+impl Drop for ControlSocket {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_file(&self.path);
+    }
+}
+
+type Connection = BufReader<UnixStream>;
+
+/// 接受唯一一个对端，读首帧并回复 Welcome 或 Rejected。
+async fn handshake(
+    listener: &UnixListener,
+    peer: ExpectedPeer,
+) -> Result<(Connection, String, Capabilities), RejectReason> {
+    let io_failure = |e: std::io::Error| RejectReason::MalformedHello {
+        detail: format!("读取首帧失败：{e}"),
+    };
+    let (stream, _) = listener.accept().await.map_err(io_failure)?;
+    let mut connection = BufReader::new(stream);
+    let mut line = String::new();
+    (&mut connection)
+        .take(MAX_HELLO_BYTES)
+        .read_line(&mut line)
+        .await
+        .map_err(io_failure)?;
+
+    let verdict = check_hello(&line, &peer);
+    let reply = match &verdict {
+        Ok(_) => HostFrame::Welcome {
+            protocol_version: PROTOCOL_VERSION,
+            gateway_instance_id: peer.instance_id,
+        },
+        Err(reason) => HostFrame::Rejected {
+            reason: reason.clone(),
+        },
+    };
+    let mut frame = serde_json::to_vec(&reply).expect("协议帧可序列化");
+    frame.push(b'\n');
+    // 对端已断开时回复失败不改变结论。
+    let _ = connection.get_mut().write_all(&frame).await;
+    verdict.map(|(node_version, capabilities)| (connection, node_version, capabilities))
+}
+
+/// 先比协议版本（不同版本的 Hello 形状可能不同），再解析并核对身份。
+fn check_hello(line: &str, peer: &ExpectedPeer) -> Result<(String, Capabilities), RejectReason> {
+    let value: serde_json::Value = serde_json::from_str(line).map_err(malformed_hello)?;
+    let version = value
+        .get("protocolVersion")
+        .and_then(serde_json::Value::as_u64);
+    if version != Some(u64::from(PROTOCOL_VERSION)) {
+        return Err(RejectReason::ProtocolIncompatible {
+            host_protocol_version: PROTOCOL_VERSION,
+            gateway_protocol_version: version.and_then(|v| u32::try_from(v).ok()),
+        });
+    }
+    let GatewayFrame::Hello {
+        gateway_instance_id,
+        token,
+        node_version,
+        capabilities,
+        ..
+    } = serde_json::from_value(value).map_err(malformed_hello)?;
+    if token != peer.token || gateway_instance_id != peer.instance_id {
+        return Err(RejectReason::AuthFailed);
+    }
+    // 元数据会进入宿主日志和 UI 状态；含 token 的元数据整帧拒绝，不脱敏改写 Gateway 的声明。
+    let metadata = serde_json::to_string(&(&node_version, &capabilities)).expect("可序列化");
+    if metadata.contains(&peer.token) {
+        return Err(RejectReason::MalformedHello {
+            detail: "首帧的 nodeVersion 或 capabilities 含控制 token".into(),
+        });
+    }
+    Ok((node_version, capabilities))
+}
+
+/// serde 的错误信息会回显输入值（其中可能有控制 token），这里只保留错误类别与位置。
+fn malformed_hello(error: serde_json::Error) -> RejectReason {
+    use serde_json::error::Category;
+    let kind = match error.classify() {
+        Category::Io => "读取失败",
+        Category::Syntax => "不是合法 JSON",
+        Category::Data => "不是有效的 Hello（字段缺失、类型不符或类型未知）",
+        Category::Eof => "内容不完整",
+    };
+    RejectReason::MalformedHello {
+        detail: format!("首帧{kind}，第 {} 列", error.column()),
+    }
+}
+
+/// 本票之后 Gateway 不再发帧；读到 EOF 或出错即视为通道关闭。
+async fn drain_until_closed(connection: Connection) {
+    let mut lines = connection.lines();
+    while let Ok(Some(_)) = lines.next_line().await {}
+}
+
+/// 进程组实际是怎样收束的。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Collected {
+    /// 宽限期内整组响应 SIGTERM 退出，未发 SIGKILL。
+    OnTerminate,
+    AfterKill,
+    /// SIGKILL 后仍有成员未消失。
+    Lingering,
+    /// 无法确认整组是否消失（探测被拒绝或失败），不能当作已收束。
+    Unconfirmed(std::io::ErrorKind),
+}
+
+/// 先请求整组协作退出；宽限期内整组未收束（不只看组长）再强制终止。
+/// 组一旦确认消失就不再发信号：组号此后可能被复用。
+async fn terminate(platform: &impl Platform, child: &mut Child, pid: u32) -> Collected {
+    let _ = platform.signal_process_group(pid, GroupSignal::Terminate);
+    if let Ok(false) = observe_group_within(platform, child, pid, TERMINATE_GRACE).await {
+        return Collected::OnTerminate;
+    }
+    let _ = platform.signal_process_group(pid, GroupSignal::Kill);
+    match observe_group_within(platform, child, pid, KILL_WAIT).await {
+        Ok(false) => Collected::AfterKill,
+        Ok(true) => Collected::Lingering,
+        Err(e) => Collected::Unconfirmed(e.kind()),
+    }
+}
+
+/// 回收组长后探测整组，直到确认组已消失（`Ok(false)`）或到期；到期时交出最后一次观测。
+/// 组消失前组号不会被复用，所以期间发信号不会波及其他进程。
+async fn observe_group_within(
+    platform: &impl Platform,
+    child: &mut Child,
+    pid: u32,
+    limit: Duration,
+) -> std::io::Result<bool> {
+    let deadline = tokio::time::Instant::now() + limit;
+    loop {
+        let leader_reaped = !matches!(child.try_wait(), Ok(None));
+        let observed = if leader_reaped {
+            platform.process_group_alive(pid)
+        } else {
+            Ok(true)
+        };
+        if matches!(observed, Ok(false)) || tokio::time::Instant::now() >= deadline {
+            return observed;
+        }
+        tokio::time::sleep(Duration::from_millis(25)).await;
+    }
+}
+
+fn describe_exit(
+    platform: &impl Platform,
+    exit: std::io::Result<std::process::ExitStatus>,
+) -> String {
+    match exit.map(|status| platform.exit_cause(status)) {
+        Ok(ExitCause::Code(code)) => format!("退出码 {code}"),
+        Ok(ExitCause::Signal(signal)) => format!("信号 {signal}"),
+        Err(e) => format!("无法取得退出状态：{e}"),
+    }
+}
+
+/// 日志文件的唯一写入者：同时读 stdout 与 stderr，逐行写成 JSON Lines；
+/// 宿主已知的控制 token 在落盘前替换掉。两路都 EOF 后结束。
+fn write_log(
+    stdout: ChildStdout,
+    stderr: ChildStderr,
+    pid: u32,
+    path: PathBuf,
+    token: String,
+) -> JoinHandle<()> {
+    tokio::spawn(async move {
+        let mut file = match open_log(&path).await {
+            Ok(file) => file,
+            Err(e) => return eprintln!("[durio] 无法打开 Gateway 日志 {}：{e}", path.display()),
+        };
+        let mut out = BufReader::new(stdout).lines();
+        let mut err = BufReader::new(stderr).lines();
+        let (mut out_open, mut err_open) = (true, true);
+        while out_open || err_open {
+            // `next_line` 可安全取消：未选中的一路不丢数据。
+            let (stream, line) = tokio::select! {
+                line = out.next_line(), if out_open => ("stdout", line),
+                line = err.next_line(), if err_open => ("stderr", line),
+            };
+            let Ok(Some(line)) = line else {
+                match stream {
+                    "stdout" => out_open = false,
+                    _ => err_open = false,
+                }
+                continue;
+            };
+            let record = serde_json::json!({
+                "ts": now_millis(),
+                "pid": pid,
+                "stream": stream,
+                "line": line.replace(&token, "[REDACTED]"),
+            });
+            let _ = file.write_all(format!("{record}\n").as_bytes()).await;
+        }
+    })
+}
+
+async fn open_log(path: &Path) -> std::io::Result<tokio::fs::File> {
+    if let Some(parent) = path.parent() {
+        tokio::fs::create_dir_all(parent).await?;
+    }
+    tokio::fs::OpenOptions::new()
+        .create(true)
+        .append(true)
+        .open(path)
+        .await
+}
+
+fn now_millis() -> u128 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .unwrap_or_default()
+        .as_millis()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    struct Fixture {
+        _data: tempfile::TempDir,
+        app_data: PathBuf,
+        area: Arc<AppDataArea>,
+    }
+
+    fn fixture() -> Fixture {
+        let data = tempfile::tempdir().unwrap();
+        let app_data = data.path().to_path_buf();
+        let area = Arc::new(AppDataArea::acquire(&app_data).unwrap());
+        Fixture {
+            _data: data,
+            app_data,
+            area,
+        }
+    }
+
+    impl Fixture {
+        /// 用钉住的 Node 运行一段假 Gateway 脚本；`hello(overrides)` 按协议发首帧。
+        fn fake(&self, script: &str) -> GatewayLaunch {
+            let prelude = format!(
+                "const net = require('node:net'); const env = process.env;
+                 function hello(overrides) {{
+                   const s = net.connect(env.{ENV_SOCKET}, () => s.write(JSON.stringify({{
+                     type: 'hello', protocolVersion: {PROTOCOL_VERSION},
+                     gatewayInstanceId: env.{ENV_INSTANCE}, token: env.{ENV_TOKEN},
+                     nodeVersion: process.version, capabilities: {{ agentProviders: [] }}, ...overrides,
+                   }}) + '\\n'));
+                   s.on('data', () => {{}});
+                   return s;
+                 }}"
+            );
+            GatewayLaunch {
+                args: vec!["-e".into(), format!("{prelude}\n{script}").into()],
+                ..self.launch()
+            }
+        }
+
+        fn launch(&self) -> GatewayLaunch {
+            GatewayLaunch::development(self.area.clone())
+        }
+
+        fn log(&self) -> String {
+            std::fs::read_to_string(self.app_data.join("logs/gateway.log")).unwrap_or_default()
+        }
+    }
+
+    /// 等到状态离开 `Starting`（或离开 `skip`）。
+    async fn next_status(
+        rx: &mut watch::Receiver<GatewayStatusUpdate>,
+        skip: fn(&GatewayStatus) -> bool,
+    ) -> GatewayStatus {
+        let settled =
+            tokio::time::timeout(Duration::from_secs(15), rx.wait_for(|u| !skip(&u.status)));
+        settled
+            .await
+            .expect("gateway status did not settle")
+            .unwrap()
+            .status
+            .clone()
+    }
+
+    fn starting(s: &GatewayStatus) -> bool {
+        matches!(s, GatewayStatus::Starting)
+    }
+
+    fn connected(s: &GatewayStatus) -> bool {
+        matches!(s, GatewayStatus::Starting | GatewayStatus::Connected { .. })
+    }
+
+    async fn gone_within(pid: u32, limit: Duration) -> bool {
+        let deadline = tokio::time::Instant::now() + limit;
+        while tokio::time::Instant::now() < deadline {
+            if !alive_probe(pid) {
+                return true;
+            }
+            tokio::time::sleep(Duration::from_millis(50)).await;
+        }
+        false
+    }
+
+    /// 不发信号地探测进程是否存在。
+    fn alive_probe(pid: u32) -> bool {
+        std::process::Command::new("kill")
+            .args(["-0", &pid.to_string()])
+            .status()
+            .unwrap()
+            .success()
+    }
+
+    fn pinned_node_version() -> String {
+        let sidecars = Path::new(env!("CARGO_MANIFEST_DIR")).join("../sidecars");
+        let node = durio_platform::current().node_executable(&sidecars);
+        let out = std::process::Command::new(&node)
+            .arg("--version")
+            .output()
+            .expect("pinned node; run `pnpm sidecars:fetch`");
+        String::from_utf8(out.stdout).unwrap().trim().to_owned()
+    }
+
+    #[tokio::test]
+    async fn real_gateway_connects_on_pinned_node_and_declares_no_agent_provider() {
+        let fx = fixture();
+        let gateway = Gateway::start(fx.launch());
+        let mut status = gateway.status();
+
+        let GatewayStatus::Connected {
+            pid,
+            protocol_version,
+            node_version,
+            capabilities,
+            gateway_instance_id,
+        } = next_status(&mut status, starting).await
+        else {
+            panic!("expected connected, got {:?}", status.borrow().status);
+        };
+
+        assert_eq!(protocol_version, PROTOCOL_VERSION);
+        assert_eq!(node_version, pinned_node_version());
+        assert!(capabilities.agent_providers.is_empty());
+
+        gateway.shutdown().await;
+        assert!(
+            !alive_probe(pid),
+            "gateway process group should be gone after shutdown"
+        );
+        assert!(
+            fx.log()
+                .contains(&format!("gateway {gateway_instance_id} connected")),
+            "log: {}",
+            fx.log()
+        );
+    }
+
+    #[tokio::test]
+    async fn control_socket_accepts_only_the_first_connection() {
+        let fx = fixture();
+        let gateway = Gateway::start(fx.launch());
+        let mut status = gateway.status();
+        assert!(matches!(
+            next_status(&mut status, starting).await,
+            GatewayStatus::Connected { .. }
+        ));
+
+        let second = tokio::net::UnixStream::connect(fx.app_data.join("run/gateway.sock")).await;
+
+        assert!(
+            second.is_err(),
+            "a second peer must not reach the control socket"
+        );
+        gateway.shutdown().await;
+    }
+
+    #[tokio::test]
+    async fn real_gateway_exits_when_the_host_disappears() {
+        let fx = fixture();
+        let gateway = Gateway::start(fx.launch());
+        let mut status = gateway.status();
+        let GatewayStatus::Connected { pid, .. } = next_status(&mut status, starting).await else {
+            panic!("expected connected");
+        };
+
+        gateway.task.abort(); // 宿主消失：控制通道 EOF，没有收束信号。
+
+        assert!(
+            gone_within(pid, Duration::from_secs(5)).await,
+            "gateway should exit on control channel EOF"
+        );
+    }
+
+    #[tokio::test]
+    async fn missing_runtime_is_reported_as_such() {
+        let fx = fixture();
+        let launch = GatewayLaunch {
+            program: fx.app_data.join("no-such/node"),
+            ..fx.launch()
+        };
+        let gateway = Gateway::start(launch);
+        let mut status = gateway.status();
+
+        assert!(matches!(
+            next_status(&mut status, starting).await,
+            GatewayStatus::Failed { failure: GatewayFailure::RuntimeMissing { path } } if path.ends_with("no-such/node")
+        ));
+        gateway.shutdown().await;
+    }
+
+    #[tokio::test]
+    async fn exit_before_handshake_is_reported_with_the_exit_status() {
+        let fx = fixture();
+        let gateway = Gateway::start(fx.fake("process.exit(7)"));
+        let mut status = gateway.status();
+
+        assert!(matches!(
+            next_status(&mut status, starting).await,
+            GatewayStatus::Failed { failure: GatewayFailure::ExitedBeforeHandshake { exit } } if exit.contains('7')
+        ));
+        gateway.shutdown().await;
+    }
+
+    #[tokio::test]
+    async fn wrong_token_is_rejected_as_auth_failure() {
+        let fx = fixture();
+        let gateway = Gateway::start(fx.fake("hello({ token: 'guessed' })"));
+        let mut status = gateway.status();
+
+        assert_eq!(
+            next_status(&mut status, starting).await,
+            GatewayStatus::Failed {
+                failure: GatewayFailure::Rejected {
+                    reason: RejectReason::AuthFailed
+                }
+            }
+        );
+        gateway.shutdown().await;
+    }
+
+    #[tokio::test]
+    async fn incompatible_protocol_version_is_rejected_with_both_versions() {
+        let fx = fixture();
+        let gateway = Gateway::start(fx.fake("hello({ protocolVersion: 999 })"));
+        let mut status = gateway.status();
+
+        assert_eq!(
+            next_status(&mut status, starting).await,
+            GatewayStatus::Failed {
+                failure: GatewayFailure::Rejected {
+                    reason: RejectReason::ProtocolIncompatible {
+                        host_protocol_version: PROTOCOL_VERSION,
+                        gateway_protocol_version: Some(999),
+                    },
+                },
+            }
+        );
+        gateway.shutdown().await;
+    }
+
+    #[tokio::test]
+    async fn silent_gateway_times_out_and_is_terminated() {
+        let fx = fixture();
+        let pid_file = fx.app_data.join("fake.pid");
+        let script = format!(
+            "require('node:fs').writeFileSync({pid_file:?}, String(process.pid)); setInterval(() => {{}}, 1000)"
+        );
+        let launch = GatewayLaunch {
+            handshake_timeout: Duration::from_millis(1500),
+            ..fx.fake(&script)
+        };
+        let gateway = Gateway::start(launch);
+        let mut status = gateway.status();
+
+        assert_eq!(
+            next_status(&mut status, starting).await,
+            GatewayStatus::Failed {
+                failure: GatewayFailure::HandshakeTimeout { seconds: 1 }
+            }
+        );
+        let pid: u32 = std::fs::read_to_string(&pid_file).unwrap().parse().unwrap();
+        assert!(
+            gone_within(pid, Duration::from_secs(5)).await,
+            "timed-out gateway should be terminated"
+        );
+        gateway.shutdown().await;
+    }
+
+    #[tokio::test]
+    async fn gateway_exit_after_connecting_is_observed_as_disconnected() {
+        let fx = fixture();
+        let gateway = Gateway::start(fx.fake("hello({}); setTimeout(() => process.exit(0), 300)"));
+        let mut status = gateway.status();
+
+        assert!(matches!(
+            next_status(&mut status, starting).await,
+            GatewayStatus::Connected { .. }
+        ));
+        assert!(matches!(
+            next_status(&mut status, connected).await,
+            GatewayStatus::Disconnected { .. }
+        ));
+        gateway.shutdown().await;
+    }
+
+    #[tokio::test]
+    async fn gateway_closing_the_channel_while_alive_is_disconnected_and_collected() {
+        let fx = fixture();
+        let pid_file = fx.app_data.join("fake.pid");
+        let script = format!(
+            "require('node:fs').writeFileSync({pid_file:?}, String(process.pid));
+             const s = hello({{}}); setTimeout(() => s.destroy(), 300); setInterval(() => {{}}, 1000)"
+        );
+        let gateway = Gateway::start(fx.fake(&script));
+        let mut status = gateway.status();
+
+        assert!(matches!(
+            next_status(&mut status, starting).await,
+            GatewayStatus::Connected { .. }
+        ));
+        assert_eq!(
+            next_status(&mut status, connected).await,
+            GatewayStatus::Disconnected {
+                detail: "控制通道已关闭".into()
+            }
+        );
+        let pid: u32 = std::fs::read_to_string(&pid_file).unwrap().parse().unwrap();
+        assert!(
+            gone_within(pid, Duration::from_secs(5)).await,
+            "a gateway without a channel should be collected"
+        );
+        gateway.shutdown().await;
+    }
+
+    #[tokio::test]
+    async fn control_token_is_redacted_from_gateway_logs() {
+        let fx = fixture();
+        let gateway = Gateway::start(fx.fake(&format!(
+            "console.error('token=' + env.{ENV_TOKEN}); process.exit(1)"
+        )));
+        let mut status = gateway.status();
+        next_status(&mut status, starting).await;
+        gateway.shutdown().await;
+
+        let log = fx.log();
+        assert!(log.contains("token=[REDACTED]"), "log: {log}");
+    }
+
+    /// 测试自建进程的兜底清理：无论断言结果如何都先调用。
+    fn kill_if_alive(pid: u32) {
+        let _ = std::process::Command::new("kill")
+            .args(["-9", &pid.to_string()])
+            .stderr(Stdio::null())
+            .status();
+    }
+
+    #[tokio::test]
+    async fn shutdown_collects_descendants_that_ignore_terminate_after_the_leader_exits() {
+        let fx = fixture();
+        let pid_file = fx.app_data.join("descendant.pid");
+        let descendant = format!(
+            "process.on('SIGTERM', () => {{}}); require('node:fs').writeFileSync({pid_file:?}, String(process.pid)); setInterval(() => {{}}, 1000)"
+        );
+        let script = format!(
+            "hello({{}}); require('node:child_process').spawn(process.execPath, ['-e', {}], {{ stdio: 'ignore' }}); setInterval(() => {{}}, 1000)",
+            serde_json::to_string(&descendant).unwrap()
+        );
+        let gateway = Gateway::start(fx.fake(&script));
+        let mut status = gateway.status();
+        assert!(matches!(
+            next_status(&mut status, starting).await,
+            GatewayStatus::Connected { .. }
+        ));
+        let ready = tokio::time::timeout(Duration::from_secs(5), async {
+            while std::fs::read_to_string(&pid_file).map_or(true, |s| s.is_empty()) {
+                tokio::time::sleep(Duration::from_millis(20)).await;
+            }
+        });
+        ready.await.expect("descendant should start");
+        let descendant: u32 = std::fs::read_to_string(&pid_file).unwrap().parse().unwrap();
+
+        gateway.shutdown().await;
+        let survived = alive_probe(descendant);
+        kill_if_alive(descendant);
+
+        assert!(!survived, "descendant {descendant} outlived shutdown");
+    }
+
+    #[tokio::test]
+    async fn hello_carrying_the_token_is_rejected_without_echoing_it() {
+        for overrides in [
+            // 解析失败的 Hello
+            "{ type: env.TOKEN_ECHO }",
+            "{ capabilities: env.TOKEN_ECHO }",
+            // 认证通过、形状合法，但元数据里带着 token
+            "{ nodeVersion: env.TOKEN_ECHO }",
+            "{ capabilities: { agentProviders: ['pi', 'x-' + env.TOKEN_ECHO] } }",
+        ] {
+            let fx = fixture();
+            let token_file = fx.app_data.join("token");
+            let script = format!(
+                "require('node:fs').writeFileSync({token_file:?}, env.{ENV_TOKEN}); env.TOKEN_ECHO = env.{ENV_TOKEN}; hello({overrides})"
+            );
+            let gateway = Gateway::start(fx.fake(&script));
+            let mut status = gateway.status();
+            let settled = next_status(&mut status, starting).await;
+            gateway.shutdown().await;
+            let token = std::fs::read_to_string(&token_file).unwrap();
+
+            assert!(
+                matches!(
+                    &settled,
+                    GatewayStatus::Failed {
+                        failure: GatewayFailure::Rejected {
+                            reason: RejectReason::MalformedHello { .. }
+                        }
+                    }
+                ),
+                "{overrides}: {settled:?}"
+            );
+            let host_log = format!("{settled:?}");
+            let ui_payload = serde_json::to_string(&settled).unwrap();
+            for exposed in [&host_log, &ui_payload, &fx.log()] {
+                assert!(
+                    !exposed.contains(&token),
+                    "{overrides}: token leaked into {exposed}"
+                );
+            }
+        }
+    }
+
+    #[tokio::test]
+    async fn spawn_failure_releases_the_control_socket_and_a_retry_connects() {
+        let fx = fixture();
+        let not_executable = fx.app_data.join("not-executable");
+        std::fs::write(&not_executable, "not a program").unwrap();
+        let gateway = Gateway::start(GatewayLaunch {
+            program: not_executable,
+            ..fx.launch()
+        });
+        let mut status = gateway.status();
+
+        assert!(matches!(
+            next_status(&mut status, starting).await,
+            GatewayStatus::Failed {
+                failure: GatewayFailure::SpawnFailed { .. }
+            }
+        ));
+        gateway.shutdown().await;
+        assert!(
+            !fx.app_data.join("run/gateway.sock").exists(),
+            "spawn failure left the socket behind"
+        );
+
+        let retry = Gateway::start(fx.launch());
+        let mut status = retry.status();
+        assert!(matches!(
+            next_status(&mut status, starting).await,
+            GatewayStatus::Connected { .. }
+        ));
+        retry.shutdown().await;
+    }
+
+    #[tokio::test]
+    async fn both_output_streams_reach_the_log_as_complete_records() {
+        let fx = fixture();
+        let script = "for (let i = 0; i < 300; i++) { \
+             require('node:fs').writeSync(1, `out-${i}-${'x'.repeat(200)}\\n`); \
+             require('node:fs').writeSync(2, `err-${i}-${'y'.repeat(200)}\\n`); \
+           } process.exit(0)";
+        let gateway = Gateway::start(fx.fake(script));
+        let mut status = gateway.status();
+        next_status(&mut status, starting).await;
+        gateway.shutdown().await;
+
+        let records: Vec<serde_json::Value> = fx
+            .log()
+            .lines()
+            .map(|l| serde_json::from_str(l).expect("every log line is one JSON record"))
+            .collect();
+        for (stream, prefix, pad) in [("stdout", "out", 'x'), ("stderr", "err", 'y')] {
+            let lines: Vec<String> = records
+                .iter()
+                .filter(|r| r["stream"] == stream)
+                .map(|r| r["line"].as_str().unwrap().to_owned())
+                .collect();
+            let expected: Vec<String> = (0..300)
+                .map(|i| format!("{prefix}-{i}-{}", pad.to_string().repeat(200)))
+                .collect();
+            assert_eq!(
+                lines, expected,
+                "{stream} records incomplete or out of order"
+            );
+        }
+    }
+
+    #[tokio::test]
+    async fn every_published_status_carries_a_newer_revision() {
+        let fx = fixture();
+        let gateway = Gateway::start(fx.fake("hello({}); setTimeout(() => process.exit(0), 300)"));
+        let mut rx = gateway.status();
+        let mut seen = vec![rx.borrow_and_update().clone()];
+        while !matches!(
+            seen.last().unwrap().status,
+            GatewayStatus::Disconnected { .. }
+        ) {
+            tokio::time::timeout(Duration::from_secs(15), rx.changed())
+                .await
+                .unwrap()
+                .unwrap();
+            seen.push(rx.borrow_and_update().clone());
+        }
+        gateway.shutdown().await;
+
+        let revisions: Vec<u64> = seen.iter().map(|u| u.revision).collect();
+        assert!(
+            revisions.windows(2).all(|w| w[0] < w[1]),
+            "revisions {revisions:?}"
+        );
+    }
+
+    #[tokio::test]
+    async fn a_gateway_that_exits_on_terminate_is_not_killed_and_shutdown_returns_promptly() {
+        let fx = fixture();
+        let marker = fx.app_data.join("cooperative-exit");
+        let script = format!(
+            "hello({{}}); process.on('SIGTERM', () => setTimeout(() => {{ require('node:fs').writeFileSync({marker:?}, 'done'); process.exit(0); }}, 200)); setInterval(() => {{}}, 1000)"
+        );
+        let gateway = Gateway::start(fx.fake(&script));
+        let mut status = gateway.status();
+        assert!(matches!(
+            next_status(&mut status, starting).await,
+            GatewayStatus::Connected { .. }
+        ));
+
+        let started = std::time::Instant::now();
+        gateway.shutdown().await;
+        let took = started.elapsed();
+
+        assert!(
+            marker.exists(),
+            "the gateway should finish its own SIGTERM handling"
+        );
+        assert!(
+            took < Duration::from_millis(1500),
+            "shutdown waited {took:?} after the group was gone"
+        );
+    }
+
+    #[tokio::test]
+    async fn the_log_writer_finishes_once_both_streams_close() {
+        let fx = fixture();
+        let mut child = tokio::process::Command::new("/bin/sh")
+            .args(["-c", "echo out-line; echo err-line >&2"])
+            .stdout(Stdio::piped())
+            .stderr(Stdio::piped())
+            .spawn()
+            .unwrap();
+        let writer = write_log(
+            child.stdout.take().unwrap(),
+            child.stderr.take().unwrap(),
+            child.id().unwrap(),
+            fx.area.gateway_log(),
+            "unused-token".into(),
+        );
+        child.wait().await.unwrap();
+
+        tokio::time::timeout(Duration::from_secs(2), writer)
+            .await
+            .expect("log writer should end after both streams close")
+            .unwrap();
+        let log = fx.log();
+        assert!(
+            log.contains("\"line\":\"out-line\"") && log.contains("\"line\":\"err-line\""),
+            "{log}"
+        );
+    }
+
+    #[tokio::test]
+    async fn terminate_kills_only_a_group_that_ignores_terminate() {
+        let platform = durio_platform::current();
+        let spawn = |script: &str| {
+            let mut command = tokio::process::Command::new("/bin/sh");
+            // 不继承测试进程的 stdio：测试若被外部工具强杀，残留的组不会占住其输出管道。
+            command
+                .args(["-c", script])
+                .stdin(Stdio::null())
+                .stdout(Stdio::null())
+                .stderr(Stdio::null());
+            platform.own_process_group(&mut command);
+            let child = command.spawn().unwrap();
+            let pid = child.id().unwrap();
+            (child, pid)
+        };
+        let (mut cooperative, cooperative_pid) = spawn("sleep 30 & wait");
+        let (mut stubborn, stubborn_pid) = spawn("trap '' TERM; while :; do sleep 1; done");
+        tokio::time::sleep(Duration::from_millis(200)).await; // 让 trap 先生效
+
+        let first = terminate(&platform, &mut cooperative, cooperative_pid).await;
+        let second = terminate(&platform, &mut stubborn, stubborn_pid).await;
+
+        assert_eq!(
+            (first, second),
+            (Collected::OnTerminate, Collected::AfterKill)
+        );
+    }
+
+    /// 信号照常送达、但组探测总被拒绝（如沙箱禁止发信号时的 EPERM）的平台。
+    struct ProbeDenied;
+
+    impl Platform for ProbeDenied {
+        fn node_executable(&self, sidecars: &Path) -> PathBuf {
+            durio_platform::current().node_executable(sidecars)
+        }
+        fn create_private_dir(&self, dir: &Path) -> std::io::Result<()> {
+            durio_platform::current().create_private_dir(dir)
+        }
+        fn own_process_group(&self, command: &mut tokio::process::Command) {
+            durio_platform::current().own_process_group(command);
+        }
+        fn signal_process_group(&self, leader: u32, signal: GroupSignal) -> std::io::Result<bool> {
+            durio_platform::current().signal_process_group(leader, signal)
+        }
+        fn process_group_alive(&self, _leader: u32) -> std::io::Result<bool> {
+            Err(std::io::ErrorKind::PermissionDenied.into())
+        }
+        fn exit_cause(&self, status: std::process::ExitStatus) -> ExitCause {
+            durio_platform::current().exit_cause(status)
+        }
+    }
+
+    #[tokio::test]
+    async fn a_group_that_cannot_be_probed_is_not_reported_as_collected() {
+        let mut command = tokio::process::Command::new("/bin/sh");
+        command
+            .args(["-c", "sleep 30 & wait"])
+            .stdin(Stdio::null())
+            .stdout(Stdio::null())
+            .stderr(Stdio::null());
+        ProbeDenied.own_process_group(&mut command);
+        let mut child = command.spawn().unwrap();
+        let pid = child.id().unwrap();
+
+        let collected = terminate(&ProbeDenied, &mut child, pid).await;
+        let _ = durio_platform::current().signal_process_group(pid, GroupSignal::Kill);
+
+        assert_eq!(
+            collected,
+            Collected::Unconfirmed(std::io::ErrorKind::PermissionDenied)
+        );
+    }
+}

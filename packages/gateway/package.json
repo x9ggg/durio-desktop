@@ -1,0 +1,17 @@
+{
+  "name": "@durio/gateway",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "durio TS Gateway：经控制通道连接宿主；开发模式由宿主用钉住的 Node 直接运行源码",
+  "scripts": {
+    "test": "../../apps/desktop/sidecars/node/bin/node --test 'test/**/*.test.ts'",
+    "typecheck": "tsc -p ."
+  },
+  "dependencies": {
+    "@durio/protocol": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/node": "^24"
+  }
+}
