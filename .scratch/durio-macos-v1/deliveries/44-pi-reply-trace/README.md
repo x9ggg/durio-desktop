@@ -12,3 +12,15 @@
 | [44-04-stream-cut-records.png](screenshots/44-04-stream-cut-records.png) | 同一 Attempt 的请求原文与中断前收到的 4 个事件、传输错误；无补造的 completed | `9167f385084cc41f9d3e24e8ff1a05d0c7e403f1d1e07b8d4c7a2edc6890993b` |
 
 01／02 摄于提交 `4b55374a`（组件重构前）；03／04 摄于 `f427e13a`（评审修复后）。截图不证明退出收束或无凭证泄露，相应证据见责任票。
+
+## 评审修复后的实机截图（2026-11-02，提交 `6a585f95`）
+
+本机 `tauri dev`，假上游＋合成凭证（服务名称里也放了凭证值，界面显示为 `[REDACTED]`）。最终候选 `78b8307e` 只改了媒体类型大小写、头名脱敏与判定合并，由自动测试覆盖，未重新截图。逐项说明见责任票 Review fixes。
+
+| 文件 | 内容（选中的 Run／Attempt） | SHA-256 |
+| --- | --- | --- |
+| [44-05-review-stream-cut-partial-usage.png](screenshots/44-05-review-stream-cut-partial-usage.png) | Run `01a198e5-cef5-72c8-8dda-eda87e3d4b01`（`stream-cut`）Attempt 1：响应流中断 · HTTP 200；usage「最终用量未知 · 已知部分值来自累计快照 response.in_progress」，5（部分）/未返回/1（部分）/未返回/6（部分） | `fbba1137f7c9aff5876231dd4767a728bb8f365ad8a96c177d74ca1b83f6adf8` |
+| [44-06-review-echo-stream-redacted-records.png](screenshots/44-06-review-echo-stream-redacted-records.png) | Run `01a198e6-b0b4-739d-bdcd-b58835c07d4a`（`echo-key-stream`）Attempt 1：完成，最终 usage 5/0/3/0/8；持久记录中事件 #2 名为 `synthetic.echo Bearer [REDACTED]` | `78c324a28ca8531faba3f0e23726feb1dda56a382d4925150ebbf67f310d7fd8` |
+| [44-07-review-sse-empty-interrupted.png](screenshots/44-07-review-sse-empty-interrupted.png) | Run `01a198e7-af93-71d0-9f79-d449cb25c784`（`sse-empty`）：失败 · 模型调用；Attempt 1 响应流中断 · HTTP 200，「响应流在终止事件之前结束」 | `a7332ac2d316d191413abc4223d3280e129b1f15d9296cb8b11bd2d7ec5f8402` |
+
+44-01～44-04 保留为原候选上的历史证据，不因本轮更正而改写。

@@ -3,16 +3,16 @@
 ID: 44
 Type: task
 Status: ready-for-agent
-State: open（实现与验证已本地提交，待用户验收）
-Assignee: Claude Code 本地会话（2026-11-02 实施）
+State: open（评审修复已本地提交，待独立复审；未经用户验收）
+Assignee: Claude Code 本地会话（2026-11-02 实施；同日另一会话接手评审修复）
 Blocked by: 43
 Parent: 42
 Stage: P0
 GitHub: none
 GitHub last known: not-created
-Implementation commits: 07ee12d8, f956947f, 8e73a485, 4b55374a, 95fcc019, f427e13a
-Sync: pending（创建时保留对票 43 的依赖；该前置已在本地完成；恢复后发布实施与验收记录）
-Updated: 2026-11-02（本地实施、评审修复、实机复验；待用户验收）
+Implementation commits: 07ee12d8, f956947f, 8e73a485, 4b55374a, 95fcc019, f427e13a；评审修复 c7126774, caeb94a0, ec8d8102, 6a585f95, 78b8307e
+Sync: pending（创建时保留对票 43 的依赖；该前置已在本地完成；恢复后发布实施、验收与评审修复记录）
+Updated: 2026-11-02（本地实施、评审修复、实机复验；独立评审 SP1–SP4／ST1–ST2 修复；待独立复审）
 
 父规格：[42：P0 骨架](42-p0-skeleton.md)。本票沿用其技术栈、领域术语、ADR 与 P0 范围；编号为本地编号。
 
@@ -32,6 +32,8 @@ Updated: 2026-11-02（本地实施、评审修复、实机复验；待用户验�
 - [x] 自动行为检查贯通真实 Pi SDK、Gateway、Rust 宿主、中继与假上游，覆盖上述成功、认证、脱敏、缺失和故障行为；手动确认窗口输入、回复和持久 Trace 详情。运行本票适用的格式、类型、编译及行为检查，代码遵守 `ub-mode`。
 
 勾选依据见 Delivery record 的逐项证据（2026-11-02，本机 `tauri dev` 与 `pnpm check`，均用假上游与合成凭证）。第 7 条不适用：Pi SDK 1.4.0 的 base URL 改写已经由宿主中继跑通，未启用 provider stream hooks 备选，票 11 覆盖清单无需补充。勾选不表示用户已验收、GitHub 已同步，也不表示 P0 真实服务门槛或票 45／46 完成。
+
+**更正（2026-11-02，评审修复会话追加；原勾选与上段原文保留）**：独立评审确认，在候选 `a45891f2`（及之前的 `f427e13a`）上第 5 条与第 6 条不成立——上游响应原样进入 Gateway、SSE 事件名／请求路径／配置元数据未脱敏（SP1、SP4、ST1、ST2），SSE 空流记为完成（SP2），中断后已报告的部分 usage 丢失并被称为未返回（SP3）。上述勾选的依据只适用于该候选上已覆盖的场景，不能证明第 5、6 条整体成立。修复及新证据见下方 Review fixes，适用于 `78b8307e`；在独立复审之前，第 5、6 条的勾选只表示已提交修复，不表示复审通过或用户已验收。
 
 ## Scope and handoff
 
@@ -89,8 +91,75 @@ Updated: 2026-11-02（本地实施、评审修复、实机复验；待用户验�
 - 宿主 HTTP 客户端未启用 TLS（`reqwest` 无 TLS 特性）；票 46 连接 HTTPS 的 OpenDesign 前需补。
 - P0 阶段清单的结果表未写入：模型中继等门槛要求真实 OpenDesign 调用与 shell 工具，由票 45／46 完成后统一记录。假上游通过不代表 P0 门槛通过。
 
+## Review fixes（2026-11-02，独立评审 SP1–SP4、ST1–ST2；本地提交、未推送）
+
+提交：`c7126774`（R1）→ `caeb94a0`（R2）→ `ec8d8102`（R3）→ `6a585f95`（补测试、修夹具竞态）→ `78b8307e`（代码评审处理）。最终候选 `78b8307e`。
+
+**交接与起点**：原执行 agent 因上下文窗口占满退出，由新的 Claude Code 本地会话按 `implement`＋`ub-mode` 接手。开始时核对：分支 `codex/p0-44-pi-reply-trace`，HEAD＝已评审候选 `a45891f2cded7e5a358cf97a5d2d9362c38a5849`，工作区干净、无 stash，没有未知工作；票 44 实现起点仍为 `7d64299e`。旧候选的结论没有直接套用到新代码，下文证据均在本轮提交上取得。
+
+**用户已接受的五项取舍**（2026-11-02 明确接受；不豁免下列缺陷，也不等于用户接受票 44 的最终交付）
+1. `DURIO_MODEL_*` 环境变量配置接受为 P0 最小接缝；配置元数据仍须脱敏。真实服务配置与验收属于票 46。
+2. `RunManager` 内 `#[cfg(test)]` 的错 token 接缝保留，用于真实 Pi 认证验收；生产构建不含。
+3. 协议名与错误类型字符串暂时保留，本轮不全面枚举化。
+4. 重试关闭时，一个 HTTP 请求对应一条 ModelRequest 与 Attempt 1 可以接受；启用重试前必须补逻辑调用关联。本轮不启用重试。
+5. 核心库连缺口也无法写入时，接受在当前进程内显示缺口并停止 Run；重启恢复留后续。
+
+Delivery record「需要用户确认的事项」1、2 由上述取舍答复；该节原文保留为当时的事实。
+
+**修复组与评审编号映射**
+
+| 修复组 | 评审编号 | 缺陷（触发条件） |
+| --- | --- | --- |
+| R1 已知秘密的完整边界 | SP1、SP4、ST1、ST2 | SP1：上游响应原样流给 Gateway，`echo-key` 把 Authorization 放进错误体时 Pi 先收到明文，宿主事后只脱敏失败说明。ST1：SSE 事件名原样保存，只有 data 脱敏。ST2：请求路径与查询串原样进入 Trace。SP4：模型服务名称、模型 ID、base URL 原样进入 UI、ProviderBinding 与核心库 |
+| R2 SSE 中断判定 | SP2 | 「无事件且无传输错误」被当作完整的非流式响应：HTTP 200 SSE 空流、只有注释或半帧后正常 EOF 都记为 Completed；任何 200 非 SSE 正文也算成功 |
+| R3 部分 usage | SP3 | 只取终止事件的 usage；`stream-cut` 已报告 `response.in_progress` 5/1/6，中断后 Attempt 无 usage，界面称「服务商未返回 usage」 |
+
+**R1 已知秘密的边界（SP1、SP4、ST1、ST2）**
+- 修复（`c7126774`，`78b8307e` 补头名与媒体类型）：脱敏器新增字节级替换与 `StreamRedactor`——末尾可能是秘密前缀的字节暂扣到下一块，跨传输块的凭证就地替换，其余字节（含被切开的 UTF-8 字符）不变；`redact`／`redact_streaming` 复用同一替换。中继把上游响应头值与正文先经「仅上游凭证」脱敏器再交给 Gateway（Gateway 仍持有本 Run token，认证不变）；名字含凭证的响应头不转发（头名放不下替换标记）。记录器收到的就是 Gateway 收到的字节，并按「凭证＋本 Run token」整块脱敏 SSE 块（事件名、data 及其他字段）；请求路径与查询串在请求记录和 Attempt 行中脱敏、转发时原样；记录的头名脱敏；拒绝请求的日志行里 run id 脱敏。模型服务把实际发送用的 base URL、模型 ID 与脱敏后的 `ModelServiceView`（就绪状态、ProviderBinding、核心库）分开；含凭证的模型 ID 在配置边界拒绝，因为模型 ID 会交给 Gateway（见「待用户裁定」）。
+- RED→GREEN：夹具新增 `echo-key-stream`（头值、头名、事件名、在凭证中间分两次写出的回复）先红后绿；脱敏器先用「逐块独立脱敏」探针跑出 RED（切开的字符被损坏、前缀外泄）；中继层 Provider 接收侧测试 RED 于响应头与错误体回显凭证、事件名明文落盘、（复审后）头名含凭证；真实 Pi 端到端测试截取 **Gateway 发来的原始帧（宿主脱敏之前）**，RED 于帧中含凭证；模型服务视图与模型 ID 拒绝 RED。修复后全部 GREEN，并核对：上游仍收到宿主凭证（`authOk`）、按配置的原始地址发送、正常 Pi 回复与请求记录逐字节对应不变。
+- 覆盖面：数据目录全文件扫描（核心库、WAL、Blob、`gateway.log`）、`run_detail`／`attempt_records`／`runs`／就绪状态的序列化结果、Gateway 原始帧均无合成凭证；上游不可达时 reqwest 错误带出的含凭证地址也已脱敏（`6a585f95` 补测试）。
+
+**R2 SSE 中断判定（SP2）**
+- 修复（`caeb94a0`，`78b8307e` 补大小写）：按实际响应类型分流——`text/event-stream`（大小写不敏感、忽略参数）只认终止事件；没有终止事件即为中断，保留已收事件与未成帧残余，不补造 final。非流式正文必须是完整的 Responses 结果：`status` 为 `completed` 才算完成，`failed`／`incomplete` 为上游失败，空、非 JSON、无 status 或截断为中断，正文中途的传输错误为「响应正文中断」。completed／failed／incomplete 的判定只在 `ending()` 一处。未新增 Attempt 状态，无需迁移。
+- RED→GREEN：`sse-empty`（仅注释后正常 EOF）RED 为 Completed；200 非流式空正文 RED 为 Completed。GREEN 覆盖首帧前 EOF、部分事件＋半帧后正常 EOF（事件与残余保留）、合法非流式完成、`incomplete`、截断／非 JSON／无 status 正文、`response.failed`、上游不可达。
+
+**R3 部分 usage（SP3）**
+- 修复（`ec8d8102`）：`AttemptView.usage` 改为 `AttemptUsage { finalReport, snapshot }`。最终报告（终止事件或完整正文）与累计快照是同一测量的不同版本，不相加；快照按收到顺序逐字段合并（后到覆盖先到，缺字段保留先前值），`raw` 保留每次报告的 `{source, usage}`。中断时快照保留为部分值、最终为空，状态不因 usage 改变。迁移 4 只 `ADD COLUMN` 快照列（原值／来源与计数成对 CHECK），已有行的 usage 列仍是最终报告、快照为空（不从 Blob 回填）。界面：字段优先显示最终值；最终报告缺该字段时显示快照值并标「（部分）」；都没有为「未返回」；零值显示 0；无最终报告时标题为「最终用量未知 · 已知部分值来自累计快照 …」。
+- RED→GREEN：先做保持行为不变的形状改动（快照恒为 None，80/80），再写回归：中继 ok／stream-cut 快照、逐字段合并单元、真实 Pi stream-cut、UI 三项与 `tsc` 均 RED，修复后 GREEN。存储往返与 v3→v4 升级是形状改动后补写的固定测试，首次即通过，如实标注。
+
+**质量工具与检查（本轮修改范围）**
+- `pnpm check`：在 `78b8307e` 上退出码 0——宿主 83、平台 7、协议 3、UI 21、Gateway 11、夹具 11，共 136 项（旧候选为 122 项）。`6a585f95` 上也跑过一次，同样通过。
+- crapper：本轮改动文件内非测试函数均 < 10（最高 `usageRows` 9、`attempt_row`／`model_requests` 9）；复审后改动的函数 ≤ 6。dryer（阈值 0.8）：无候选。
+- mutator（只针对本轮改动行）：`runView.ts` 8/8；夹具首轮 10/16，补严格事件序列断言后 16/16；Rust `relay` 4/4、`redact` 10/10、`store/runs` 15/15、`run_manager` 4/4、复审改动行 6/6；`model_service` 改动行无可变异点。`relay.rs:280` 的 `sse false→true` 实为等价变异（无状态码时先返回不可达），mutator 报「杀死」是负载下的偶发失败；据此查出并修复两个早已存在的测试夹具竞态（`6a585f95`）：假 Gateway 的 `s.once('data')` 会把与握手确认同块到达的 `startRun` 丢掉，以及中止早于探针写入。修复后 4 进程并发 × 3 轮全部通过。`store/runs.rs:512`（`parse_enum` 损坏枚举分支，本轮未改，CHECK 约束下不可达）仍未覆盖。
+- 未达标或未处理：票 43 的 `gateway::the_log_writer_finishes_once_both_streams_close` 在 4 进程并发负载下超出其 2 秒等待（单独运行与 `pnpm check` 中通过），本轮未改票 43 代码，压测时跳过该项。票 43 已接受的 CRAP 缺口本轮未触及。
+
+**实机（`tauri dev`，假上游＋合成凭证 `sk-synthetic-tauri-dev-key-44r`，服务名称里也放了该值）**：在 `6a585f95` 上运行；`78b8307e` 只改了媒体类型大小写、头名与判定合并，由自动测试（含真实 Pi）覆盖，未重新实机观察。
+- 启动时本机数据区由 v3 迁移到 v4（迁移前已备份到会话临时目录），票 44 早先的 2 个 Run 与 Attempt 保留。就绪行与 Trace 的模型服务显示 `fake-upstream (test) [REDACTED]`。
+- Run `01a198e5-cef5-72c8-8dda-eda87e3d4b01`（`stream-cut`）：失败 · 模型调用；Attempt 1 响应流中断、HTTP 200；usage「最终用量未知 · 已知部分值来自累计快照 response.in_progress」，输入 5（部分）、输出 1（部分）、合计 6（部分），缓存与推理「未返回」。截图 44-05。
+- Run `01a198e6-b0b4-739d-bdcd-b58835c07d4a`（`echo-key-stream`）：已完成，回复 `echo Bearer [REDACTED]`；最终 usage 5/0/3/0/8（零值显示 0）；持久记录中事件 #2 名为 `synthetic.echo Bearer [REDACTED]`，增量事件跨块于 +33ms 到达。截图 44-06。
+- Run `01a198e7-af93-71d0-9f79-d449cb25c784`（`sse-empty`）：失败 · 模型调用，Pi 报 stream ended before a terminal response event；Attempt 1 响应流中断、HTTP 200，「响应流在终止事件之前结束」，usage 未返回。截图 44-07。
+- 核心库查询与界面一致（stream-cut 快照 5/1/6、最终为空；echo 最终 5/3/8）；对整个数据区（核心库、WAL、Blob、日志）`grep` 合成凭证无匹配。⌘Q 后 Gateway 以 SIGTERM 收束，无残留进程与 socket。
+
+**代码评审（Standards／Spec 两路独立子代理，基线 `a45891f2`）**
+- 已处理（`78b8307e`）：SSE 媒体类型区分大小写（R2 之后它决定分类结果）；头名未脱敏；completed／failed／incomplete 判定写了两处；存储参数命名 `f`／`s`。
+- 判断项，未改（理由）：usage 五个计数的顺序在存储列、中继、界面各写一份——层次不同，各自对应列序、服务商字段路径与展示标签，合并会引入跨层耦合；`ReportedUsage.raw` 在最终报告里是对象、在快照里是数组——协议注释已写明，改成两种类型会扩大协议改动；`sse` 布尔参数；凭证变量名也过脱敏器——满足「配置元数据仍须脱敏」，代价可忽略；记录器对已去掉凭证的字节再次整块脱敏——为了同时去掉本 Run token。
+- 评审确认：上游凭证进入 Gateway 前的替换、记录字段覆盖、发送与展示分开、类型判定、快照不相加、迁移只追加列、测试覆盖面均符合要求。
+
+**待用户裁定（超出原始修复要求，单独列出）**
+- 含上游凭证值的模型 ID 在配置时拒绝（不可派发并说明原因，不显示值）。理由：模型 ID 必须原样交给 Gateway／Pi 才能发送，又不能把凭证交给 Gateway，二者不能同时满足。**推荐保留**；选择「不做」则恢复接受此类配置，但届时 Gateway 会收到凭证，需另定处理方式。
+
+**剩余限制**
+- 已知秘密按原文匹配；经过百分号编码等变换的凭证不承诺识别（票 08／11：未知内嵌秘密扫描不承诺零漏检）。
+- 迁移前已有 Attempt 的快照列为空，不从 Blob 回填。非流式的不完整正文在界面上也标为「响应流中断」，具体原因见错误摘要。
+- 真实服务配置与验收、TLS、重试、崩溃恢复仍不在本票；假上游通过不代表 P0 真实服务门槛通过。
+
+**TDD 历史偏差（保留）**：Delivery record 披露的 Blob 库、脱敏器、中继与 RunManager「先实现后补测试」仍然成立。本轮的 RED→GREEN 只适用于本轮新增行为，不改写那段历史；本轮补的变异检查也不是对当时测试先行的追认。
+
+**对旧验收结论的更正**：Delivery record 逐项表中第 5 行（脱敏与 usage 语义）与第 6 行（故障与记录失败）的「通过」，以及「七项验收通过」的说法，取自 2026-11-02 在 `f427e13a`／`a45891f2` 上的自动与实机证据，只对当时覆盖的场景成立；评审已证明 SP1–SP4、ST1–ST2 在该候选上存在。原日期、提交、截图 44-01～44-04 与原文保留不改。本节修复后的结论适用于 `78b8307e`，仍待独立复审；票 44 保持开放，不表示用户已验收，也不表示 P0 真实服务门槛或票 45／46 完成。
+
 ## Comments
 
 - 2026-11-01：用户确认四票拆分后通过 `to-tickets` 发布。规格就绪，须先完成票 43；未认领、未实施，GitHub 待同步。
 - 2026-11-02：票 43 已按用户明确的限定接受本地关闭，本票前置已满足。保持 `ready-for-agent`、未认领、未实施；未删除依赖边或启动实现。
 - 2026-11-02：Claude Code 本地会话按 `implement`＋`ub-mode` 实施，见 Delivery record。从 `7d64299e` 建分支 `codex/p0-44-pi-reply-trace`，本地提交 6 个代码提交与 1 个记录提交；未推送、合并、发布或写 GitHub。七项验收通过（第 7 项不适用），待用户验收；环境变量模型配置与 4 项披露待用户确认。父票 42 与票 43 记录未改。
+- 2026-11-02：原执行会话因上下文占满退出，另一 Claude Code 本地会话按 `implement`＋`ub-mode` 接手独立评审（SP1–SP4、ST1–ST2）修复，见 Review fixes。本地提交 `c7126774`、`caeb94a0`、`ec8d8102`、`6a585f95`、`78b8307e` 及记录提交；五项取舍按用户已接受记录。未推送、合并、发布或写 GitHub，未调用真实模型；票 44 保持开放，待独立复审，含凭证模型 ID 的拒绝待用户裁定。
