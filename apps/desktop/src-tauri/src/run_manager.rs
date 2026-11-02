@@ -132,6 +132,13 @@ struct ToolRequest {
     command: String,
 }
 
+/// 要记下的 ToolCall 结束事实：实际结局、完整输出与 Provider 是否请求过停止。
+struct ToolFact<'a> {
+    end: &'a ToolEnd,
+    output: Option<&'a str>,
+    stop_requested: bool,
+}
+
 /// 等待提出 ToolCall 的响应记录为何结束。
 enum Waited {
     /// ToolCall 已被取消或 Run 已停止：不执行，也不是记录缺口。
@@ -606,7 +613,12 @@ impl RunManager {
                 let end = ToolEnd::NotStarted {
                     detail: format!("执行监督器不可用，命令未执行：{e}"),
                 };
-                match self.record_tool_end(run_id, &tool_call_id, &end, None, &redactor) {
+                let fact = ToolFact {
+                    end: &end,
+                    output: None,
+                    stop_requested: false,
+                };
+                match self.record_tool_end(run_id, &tool_call_id, fact, &redactor) {
                     Ok(()) => tool_reply(end, None),
                     Err(gap) => gap,
                 }
@@ -738,22 +750,18 @@ impl RunManager {
             &ready.workspace_root,
         );
         let (end, output) = match dispatched {
-            Ok(outcome) => {
-                let outcome = outcome.await;
-                let cancelled = unpoisoned(&self.tools)
-                    .get(&key)
-                    .is_some_and(|tool| tool.cancelled);
-                tool_state(outcome, cancelled)
-            }
+            Ok(outcome) => tool_state(outcome.await),
             Err(why) => (ToolEnd::NotStarted { detail: why }, None),
         };
-        match self.record_tool_end(
-            &request.run_id,
-            &ready.tool_call_id,
-            &end,
-            output.as_deref(),
-            &ready.redactor,
-        ) {
+        let stop_requested = unpoisoned(&self.tools)
+            .get(&key)
+            .is_some_and(|tool| tool.cancelled);
+        let fact = ToolFact {
+            end: &end,
+            output: output.as_deref(),
+            stop_requested,
+        };
+        match self.record_tool_end(&request.run_id, &ready.tool_call_id, fact, &ready.redactor) {
             // 交给 Gateway 的输出与中继的响应一样，先替换宿主已知的上游凭证。
             Ok(()) => tool_reply(end, output.map(|o| self.redactor.redact(&o))),
             Err(gap) => gap,
@@ -766,11 +774,11 @@ impl RunManager {
         &self,
         run_id: &str,
         tool_call_id: &str,
-        state: &ToolEnd,
-        output: Option<&str>,
+        fact: ToolFact<'_>,
         redactor: &Redactor,
     ) -> Result<(), ToolExecResult> {
-        let saved = output
+        let saved = fact
+            .output
             .map(|o| {
                 self.blobs
                     .put(redactor.redact(o).as_bytes(), "text/plain; charset=utf-8")
@@ -779,8 +787,9 @@ impl RunManager {
             .transpose();
         let written = saved.and_then(|blob| {
             let end = ToolCallEnd {
-                state,
+                state: fact.end,
                 output: blob.as_ref(),
+                stop_requested: fact.stop_requested,
             };
             self.store()?
                 .finish_tool_call(tool_call_id, &end)
@@ -917,10 +926,9 @@ fn failed(detail: &str) -> ToolExecResult {
 }
 
 /// 监督器给出的结局 → ToolCall 的结束状态与完整输出（纯函数）。被信号终止时保留信号值，
-/// 退出码按 128＋信号值记录。
-fn tool_state(outcome: ExecOutcome, cancelled: bool) -> (ToolEnd, Option<String>) {
+/// 退出码按 128＋信号值记录。是否请求过停止不影响实际结局。
+fn tool_state(outcome: ExecOutcome) -> (ToolEnd, Option<String>) {
     match outcome {
-        ExecOutcome::Finished { output, .. } if cancelled => (ToolEnd::Cancelled, Some(output)),
         ExecOutcome::Finished { exit, output } => {
             let (exit_code, signal) = match exit {
                 ExecExit::Code { code } => (code, None),
@@ -948,7 +956,6 @@ fn tool_reply(end: ToolEnd, output: Option<String>) -> ToolExecResult {
     let output = output.unwrap_or_default();
     match end {
         ToolEnd::Exited { exit_code, .. } => ToolExecResult::Exited { exit_code, output },
-        ToolEnd::Cancelled => ToolExecResult::Cancelled { output },
         ToolEnd::NotStarted { detail } | ToolEnd::Unknown { detail } => {
             ToolExecResult::Failed { detail }
         }

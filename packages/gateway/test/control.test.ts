@@ -176,7 +176,6 @@ test('a tool result from the host is accepted only with its run, call and a comp
 
   for (const result of [
     { kind: 'exited', exitCode: 3, output: 'out\n' },
-    { kind: 'cancelled', output: '' },
     { kind: 'failed', detail: 'supervisor unavailable' },
   ]) {
     assert.deepEqual(parse(finished(result)), { ok: true, frame: JSON.parse(finished(result)) });
@@ -188,13 +187,13 @@ test('a tool result from the host is accepted only with its run, call and a comp
     [finished({ kind: 'succeeded', output: '' }), '工具结果的类型未知'],
     [finished({ kind: 'exited', exitCode: 1.5, output: '' }), '工具结果缺少字段'],
     [finished({ kind: 'exited', exitCode: 0 }), '工具结果缺少字段'],
-    [finished({ kind: 'cancelled' }), '工具结果缺少字段'],
+    [finished({ kind: 'cancelled', output: '' }), '工具结果的类型未知'],
     [finished({ kind: 'failed', detail: 1 }), '工具结果缺少字段'],
   ];
   for (const [line, error] of refused) {
     assert.deepEqual(parse(line), { ok: false, error }, line);
   }
-  assert.deepEqual(parseHostFrame(finished({ kind: 'cancelled', output: '' }), 'gateway-1', 'handshake'), {
+  assert.deepEqual(parseHostFrame(finished({ kind: 'exited', exitCode: 0, output: '' }), 'gateway-1', 'handshake'), {
     ok: false,
     error: 'handshake 阶段不应收到 toolExecFinished',
   });

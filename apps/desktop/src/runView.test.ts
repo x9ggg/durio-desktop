@@ -268,6 +268,7 @@ const tool = (over: Partial<ToolCallView> = {}): ToolCallView => ({
   proposedBy: 'q1',
   resultRequestId: 'q2',
   state: { state: 'exited', exitCode: 0, signal: null },
+  stopRequested: false,
   requestedAt: 1,
   endedAt: 2,
   outputBytes: 3,
@@ -320,10 +321,20 @@ test('a failed, unknown or unstarted command is never shown as a success', () =>
   assert.deepEqual([unstarted.tone, unstarted.label], ['err', 'ToolCall #1 · bash · 未执行']);
   assert.deepEqual(unstarted.facts[2], ['实际执行者', 'executionSupervisor（未启动）']);
   assert.equal(describeToolCall(tool({ state: { state: 'running' } }), requests).tone, 'active');
-  assert.equal(
-    describeToolCall(tool({ state: { state: 'cancelled' } }), requests).label,
-    'ToolCall #1 · bash · 已停止',
+});
+
+test('a stop request is shown next to how the command actually ended, never instead of it', () => {
+  const exited = (exitCode: number, signal: number | null) =>
+    describeToolCall(tool({ state: { state: 'exited', exitCode, signal }, stopRequested: true }), requests);
+  assert.deepEqual([exited(0, null).tone, exited(0, null).label], ['ok', 'ToolCall #1 · bash · 退出码 0 · 已请求停止']);
+  assert.equal(exited(5, null).label, 'ToolCall #1 · bash · 命令失败 · 退出码 5 · 已请求停止');
+  assert.equal(exited(137, 9).label, 'ToolCall #1 · bash · 命令失败 · 被信号 9 终止（退出码 137） · 已请求停止');
+  const unstarted = describeToolCall(
+    tool({ state: { state: 'notStarted', detail: 'Provider 已请求停止，命令未执行' }, stopRequested: true }),
+    requests,
   );
+  assert.equal(unstarted.label, 'ToolCall #1 · bash · 未执行 · 已请求停止');
+  assert.equal(describeToolCall(tool(), requests).label, 'ToolCall #1 · bash · 退出码 0');
 });
 
 test('a model request names the tool calls whose results it first carried', () => {

@@ -368,13 +368,14 @@ test('the failing and long-output scenarios each accept only their own kind of r
     const long = await post(fake.port, toolTurn('shell-long', '2999\n3000\n\n[Showing lines 1001-3000 of 3000.]'));
     const longUntruncated = await post(fake.port, toolTurn('shell-long', '3000'));
     const slow = await post(fake.port, toolTurn('shell-slow', 'anything'));
+    const gated = await post(fake.port, toolTurn('shell-gated', 'SYNTHETIC_EXITED'));
 
     const delta = (r) => sseEvents(r.text).find((e) => e.type === 'response.output_text.delta').delta;
     assert.equal(delta(failed), 'SYNTHETIC_TOOL_FAILURE_SEEN');
     assert.equal(delta(long), 'SYNTHETIC_LONG_OUTPUT_SEEN');
     assert.deepEqual(
-      [failedAsSuccess.status, longUntruncated.status, slow.status],
-      [400, 400, 400],
+      [failedAsSuccess.status, longUntruncated.status, slow.status, gated.status],
+      [400, 400, 400, 400],
       'a result that is not the expected one never gets the final reply',
     );
   } finally {

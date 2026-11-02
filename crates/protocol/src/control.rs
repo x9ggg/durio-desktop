@@ -146,10 +146,9 @@ pub enum HostFrame {
     rename_all_fields = "camelCase"
 )]
 pub enum ToolExecResult {
-    /// 命令已结束。`exit_code` 非 0 是命令失败；被信号终止时为 128＋信号值。`output` 是合并的 stdout／stderr。
+    /// 命令已结束（包括 Provider 请求停止之后）。`exit_code` 非 0 是命令失败；被信号终止时为 128＋信号值。
+    /// `output` 是合并的 stdout／stderr。
     Exited { exit_code: i32, output: String },
-    /// 应 Provider 的请求停止了命令。
-    Cancelled { output: String },
     /// 命令未执行，或已开始但结果未知（例如执行监督器断开）；`detail` 说明是哪一种。不会自动重试。
     Failed { detail: String },
 }

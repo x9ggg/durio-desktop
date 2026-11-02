@@ -202,13 +202,14 @@ test('a bash call that is already aborted is never sent to the host', async () =
   assert.deepEqual(h.sent, []);
 });
 
-test('aborting or timing out asks the host to stop the command and reports it the way Pi expects', async () => {
+test('aborting or timing out asks the host to stop the command and reports it the way Pi expects, whatever its exit', async () => {
   const aborted = shellHarness();
   const controller = new AbortController();
   const running = aborted.ops.exec('sleep 30', '/gateway/cwd', { onData: aborted.onData, signal: controller.signal });
   controller.abort();
   assert.deepEqual(aborted.sent.at(-1), { type: 'toolExecCancelled', runId: 'run-1', callId: 'call_9|fc_9' });
-  aborted.reply({ kind: 'cancelled', output: 'partial\n' });
+  // 宿主如实交回命令的结局（这里被信号 9 终止）；Pi 已请求停止，仍按它的约定报告中止。
+  aborted.reply({ kind: 'exited', exitCode: 137, output: 'partial\n' });
   await assert.rejects(running, /^Error: aborted$/);
   assert.deepEqual(aborted.output, ['partial\n'], 'what the command printed before it stopped reaches Pi');
   assert.equal(aborted.waiters.size, 0);
@@ -217,7 +218,7 @@ test('aborting or timing out asks the host to stop the command and reports it th
   const slow = timed.ops.exec('sleep 30', '/gateway/cwd', { onData: timed.onData, timeout: 0.01 });
   await new Promise((r) => setTimeout(r, 30));
   assert.equal(timed.sent.at(-1)?.type, 'toolExecCancelled');
-  timed.reply({ kind: 'cancelled', output: '' });
+  timed.reply({ kind: 'exited', exitCode: 0, output: '' });
   await assert.rejects(slow, /^Error: timeout:0.01$/);
 });
 
@@ -252,7 +253,7 @@ test('aborting a run mid-command asks the host to stop it and the run does not c
       runs.handle({ type: 'abortRun', runId: 'run-1', reason: 'trace gap' }, send);
     }
     if (frame.type === 'toolExecCancelled') {
-      const result: ToolExecResult = { kind: 'cancelled', output: 'partial\n' };
+      const result: ToolExecResult = { kind: 'exited', exitCode: 137, output: 'partial\n' };
       setImmediate(() => runs.handle({ type: 'toolExecFinished', runId: 'run-1', callId: frame.callId, result }, send));
     }
   };

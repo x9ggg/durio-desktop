@@ -32,7 +32,8 @@ pub enum RegisterError {
     Store(rusqlite::Error),
 }
 
-/// ToolCall 的结束状态（只有结束状态能写入；`running` 只在登记时出现）。
+/// ToolCall 的结束状态（只有结束状态能写入；`running` 只在登记时出现）。Provider 是否请求过停止
+/// 另记（[`ToolCallEnd::stop_requested`]），不改变这里的实际结局。
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum ToolEnd {
     /// 命令已结束；被信号终止时 `signal` 为信号值，`exit_code` 为 128＋信号值。
@@ -40,7 +41,6 @@ pub enum ToolEnd {
         exit_code: i32,
         signal: Option<i32>,
     },
-    Cancelled,
     NotStarted {
         detail: String,
     },
@@ -49,10 +49,12 @@ pub enum ToolEnd {
     },
 }
 
-/// 一次 ToolCall 的结束事实。`output` 必须在 Exited／Cancelled 时给出（schema 强制）。
+/// 一次 ToolCall 的结束事实。`output` 必须在 Exited 时给出（schema 强制）。
 pub struct ToolCallEnd<'a> {
     pub state: &'a ToolEnd,
     pub output: Option<&'a BlobRef>,
+    /// Provider 是否请求过停止（与实际结局无关）。
+    pub stop_requested: bool,
 }
 
 /// 首个携带 ToolCall 结果的模型调用：它的第一次 Attempt 与请求记录 Blob。
@@ -150,9 +152,18 @@ impl CoreStore {
         let (state, exit_code, signal, detail) = state_columns(end.state);
         let changed = tx.execute(
             "UPDATE tool_call SET state = ?2, exit_code = ?3, signal = ?4, detail = ?5, output_blob = ?6,
-                ended_at = ?7
+                ended_at = ?7, stop_requested = ?8
              WHERE id = ?1 AND state = 'running'",
-            params![tool_call_id, state, exit_code, signal, detail, end.output.map(BlobRef::id), now],
+            params![
+                tool_call_id,
+                state,
+                exit_code,
+                signal,
+                detail,
+                end.output.map(BlobRef::id),
+                now,
+                end.stop_requested
+            ],
         )?;
         if changed != 1 {
             return Err(rusqlite::Error::QueryReturnedNoRows);
@@ -197,7 +208,7 @@ pub(super) fn tool_calls(
     conn.prepare(
         "SELECT t.id, t.provider_call_id, t.model_call_id, t.tool, t.command, t.workspace_root,
             t.executor, t.proposed_by, t.seq, t.supervisor_pid, t.result_request_id, t.state,
-            t.exit_code, t.detail, t.requested_at, t.ended_at, b.byte_len, t.signal
+            t.exit_code, t.detail, t.requested_at, t.ended_at, b.byte_len, t.signal, t.stop_requested
          FROM tool_call t LEFT JOIN blob b ON b.id = t.output_blob
          WHERE t.run_id = ?1 ORDER BY t.seq",
     )?
@@ -223,6 +234,7 @@ fn tool_call_row(r: &rusqlite::Row<'_>) -> rusqlite::Result<ToolCallView> {
         proposed_by,
         result_request_id,
         state: state_column(r)?,
+        stop_requested: r.get(18)?,
         requested_at,
         ended_at,
         output_bytes,
@@ -309,7 +321,6 @@ type EndColumns<'a> = (&'static str, Option<i32>, Option<i32>, Option<&'a str>);
 fn state_columns(state: &ToolEnd) -> EndColumns<'_> {
     match state {
         ToolEnd::Exited { exit_code, signal } => ("exited", Some(*exit_code), *signal, None),
-        ToolEnd::Cancelled => ("cancelled", None, None, None),
         ToolEnd::NotStarted { detail } => ("notStarted", None, None, Some(detail)),
         ToolEnd::Unknown { detail } => ("unknown", None, None, Some(detail)),
     }
@@ -324,7 +335,6 @@ fn parse_state(
     Ok(match (state.as_str(), exit_code, detail) {
         ("running", ..) => ToolCallState::Running,
         ("exited", Some(exit_code), _) => ToolCallState::Exited { exit_code, signal },
-        ("cancelled", ..) => ToolCallState::Cancelled,
         ("notStarted", _, Some(detail)) => ToolCallState::NotStarted { detail },
         ("unknown", _, Some(detail)) => ToolCallState::Unknown { detail },
         _ => {

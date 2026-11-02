@@ -367,6 +367,8 @@ pub struct ToolCallView {
     /// 首次把结果交给模型的模型调用；尚未交给模型时为 None。
     pub result_request_id: Option<String>,
     pub state: ToolCallState,
+    /// Provider 是否请求过停止。与 `state` 的实际结局分开：请求停止后命令仍可能自然退出。
+    pub stop_requested: bool,
     #[ts(type = "number")]
     pub requested_at: i64,
     #[ts(type = "number | null")]
@@ -388,11 +390,9 @@ pub enum ToolCallState {
     /// 命令已结束；非 0 是命令失败，不因 Provider 之后的回复改记为成功。被信号终止时 `signal`
     /// 为信号值，`exit_code` 按 shell 惯例为 128＋信号值（交给 Provider 的也是这个值）。
     Exited { exit_code: i32, signal: Option<i32> },
-    /// 应 Provider 的请求停止。
-    Cancelled,
-    /// 命令未执行（例如执行监督器不可用）。
+    /// 命令未执行（例如执行监督器不可用、派发前已被取消或 Run 已停止）。
     NotStarted { detail: String },
-    /// 命令已交给执行监督器，但结果未知（例如监督器断开）；不会自动重新执行。
+    /// 命令已交给执行监督器，但结果未知（例如监督器断开，或迁移前未保存退出事实的记录）；不会自动重新执行。
     Unknown { detail: String },
 }
 

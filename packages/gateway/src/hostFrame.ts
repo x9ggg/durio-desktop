@@ -21,7 +21,6 @@ const allStrings = (f: Fields, keys: string[]) => keys.every((k) => typeof f[k] 
 /** 每种 ToolExecResult 的字段校验；键集合跟随生成的类型。 */
 const toolResultValid = {
   exited: (r: Fields) => Number.isInteger(r.exitCode) && typeof r.output === 'string',
-  cancelled: (r: Fields) => typeof r.output === 'string',
   failed: (r: Fields) => typeof r.detail === 'string',
 } satisfies Record<ToolExecResult['kind'], (result: Fields) => boolean>;
 

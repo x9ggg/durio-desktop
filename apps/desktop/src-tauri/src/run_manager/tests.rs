@@ -1262,6 +1262,7 @@ async fn a_cancel_while_the_supervisor_is_starting_is_kept_and_the_command_never
         "a cancelled call is not dispatched: {:?}",
         ended.state
     );
+    assert!(ended.stop_requested);
     assert!(
         !fx.workspace.join("durio-ran.log").exists(),
         "the command never ran"
@@ -1291,6 +1292,10 @@ async fn after_a_record_failure_a_call_still_preparing_is_never_dispatched() {
         panic!("not dispatched after the gap: {:?}", ended.state);
     };
     assert!(why.contains("synthetic record failure"), "{why}");
+    assert!(
+        !ended.stop_requested,
+        "the host stopped it on its own; the Provider's cancel never arrived"
+    );
     assert!(
         !fx.workspace.join("durio-ran.log").exists(),
         "the command never ran"
@@ -1355,6 +1360,7 @@ async fn a_supervisor_lost_mid_command_leaves_the_result_unknown_and_runs_nothin
         panic!("result unknown: {:?}", tool.state);
     };
     assert!(why.contains("不会自动重新执行"));
+    assert!(!tool.stop_requested);
     assert_eq!(fx.records(&tool_id).output, None, "no output is made up");
     assert_eq!(
         std::fs::read_to_string(fx.workspace.join("durio-ran.log")).unwrap(),
@@ -1424,13 +1430,78 @@ async fn when_the_host_stops_a_run_mid_command_pi_cancels_it_and_the_command_is_
     assert!(!matches!(detail.run.status, RunStatus::Completed));
     assert!(detail.run.trace_gap.unwrap().contains("synthetic stop"));
     let tool = fx.tool_ended(&run.id, &tool_id).await;
-    assert_eq!(tool.state, ToolCallState::Cancelled);
+    assert_eq!(
+        tool.state,
+        ToolCallState::Exited {
+            exit_code: 137,
+            signal: Some(9)
+        },
+        "the stop request does not replace what actually ended the command"
+    );
+    assert!(tool.stop_requested, "and the stop request is kept as well");
     assert_eq!(
         fx.records(&tool_id).output.as_deref(),
         Some(""),
         "what the command printed before it was stopped is kept"
     );
     assert_eq!(fx.upstream.captured().await.len(), 1);
+    fx.shutdown().await;
+}
+
+fn signal(pid: u32, signal: &str) {
+    std::process::Command::new("/bin/kill")
+        .args([signal, &pid.to_string()])
+        .status()
+        .unwrap();
+}
+
+/// 已退出、尚未被父进程回收（退出状态已定）。
+async fn zombie(pid: u32) -> bool {
+    for _ in 0..400 {
+        let stat = std::process::Command::new("/bin/ps")
+            .args(["-o", "stat=", "-p", &pid.to_string()])
+            .output()
+            .unwrap();
+        if String::from_utf8_lossy(&stat.stdout).contains('Z') {
+            return true;
+        }
+        tokio::time::sleep(Duration::from_millis(25)).await;
+    }
+    false
+}
+
+#[tokio::test]
+async fn a_cancel_that_loses_the_race_with_a_natural_exit_keeps_the_real_exit() {
+    let fx = fx().await;
+
+    let run = fx.start("durio-fake:shell-gated");
+    let (tool_id, supervisor, shell) = fx.slow_command_running(&run.id).await;
+    // 监督器暂停期间命令自然以 5 退出（退出状态已定），之后才收到取消。
+    signal(supervisor, "-STOP");
+    std::fs::write(fx.workspace.join("durio-go"), "").unwrap();
+    assert!(zombie(shell).await, "the command exited on its own");
+    let call_id = fx.tool_registered(&run.id).await.provider_call_id;
+    fx.manager.on_frame(GatewayFrame::ToolExecCancelled {
+        run_id: run.id.clone(),
+        call_id,
+    });
+    signal(supervisor, "-CONT");
+    let tool = fx.tool_ended(&run.id, &tool_id).await;
+
+    assert_eq!(
+        tool.state,
+        ToolCallState::Exited {
+            exit_code: 5,
+            signal: None
+        },
+        "a stop request does not erase the exit that happened"
+    );
+    assert!(tool.stop_requested);
+    assert_eq!(
+        fx.records(&tool_id).output.as_deref(),
+        Some("SYNTHETIC_EXITED\n")
+    );
+    fx.finished(&run.id).await;
     fx.shutdown().await;
 }
 
@@ -1465,14 +1536,14 @@ async fn when_the_gateway_dies_mid_command_the_command_and_supervisor_are_collec
 }
 
 #[test]
-fn a_command_killed_by_a_signal_is_a_failed_exit_and_only_a_requested_stop_is_cancelled() {
+fn a_command_killed_by_a_signal_is_a_failed_exit_with_its_signal_kept() {
     let killed = ExecOutcome::Finished {
         exit: ExecExit::Signal { signal: 9 },
         output: "partial\n".into(),
     };
 
     assert_eq!(
-        tool_state(killed.clone(), false),
+        tool_state(killed),
         (
             ToolEnd::Exited {
                 exit_code: 137,
@@ -1482,11 +1553,7 @@ fn a_command_killed_by_a_signal_is_a_failed_exit_and_only_a_requested_stop_is_ca
         ),
         "the shell convention Pi uses: 128 + signal, with the signal kept"
     );
-    assert_eq!(
-        tool_state(killed, true),
-        (ToolEnd::Cancelled, Some("partial\n".into()))
-    );
-    let (state, output) = tool_state(ExecOutcome::StartFailed("no such dir".into()), false);
+    let (state, output) = tool_state(ExecOutcome::StartFailed("no such dir".into()));
     assert_eq!(
         (state, output),
         (

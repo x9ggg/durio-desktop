@@ -108,13 +108,14 @@ function watchStop(signal: AbortSignal | undefined, timeout: number | undefined,
 }
 
 /**
- * 宿主的结果交给 Pi 的 bash 工具：输出经 `onData`，退出码作为返回值；停止与宿主失败按 Pi 的约定抛出
- * （`aborted`、`timeout:<秒>` 或宿主给出的原因）。
+ * 宿主的结果交给 Pi 的 bash 工具：输出经 `onData`，退出码作为返回值；宿主失败抛出宿主给出的原因。
+ * Pi 已请求停止时，不论命令实际如何结束（宿主另行记录），都按 Pi 自己的约定抛出 `aborted`／`timeout:<秒>`，
+ * 与 Pi 本地执行在中止后的行为一致。
  */
 function delivered(result: ToolExecResult, onData: (data: Buffer) => void, stopped: string | undefined) {
   if (result.kind === 'failed') throw new Error(result.detail);
   onData(Buffer.from(result.output));
-  if (result.kind === 'cancelled') throw new Error(stopped ?? 'aborted');
+  if (stopped) throw new Error(stopped);
   return { exitCode: result.exitCode };
 }
 

@@ -85,7 +85,7 @@ relayToken: string, };
 /**
  * 宿主执行一次 shell ToolCall 的结果。
  */
-export type ToolExecResult = { "kind": "exited", exitCode: number, output: string, } | { "kind": "cancelled", output: string, } | { "kind": "failed", detail: string, };
+export type ToolExecResult = { "kind": "exited", exitCode: number, output: string, } | { "kind": "failed", detail: string, };
 
 /**
  * 宿主拒绝 Gateway 握手的原因。
@@ -249,13 +249,17 @@ proposedBy: string,
 /**
  * 首次把结果交给模型的模型调用；尚未交给模型时为 None。
  */
-resultRequestId: string | null, state: ToolCallState, requestedAt: number, endedAt: number | null, 
+resultRequestId: string | null, state: ToolCallState, 
+/**
+ * Provider 是否请求过停止。与 `state` 的实际结局分开：请求停止后命令仍可能自然退出。
+ */
+stopRequested: boolean, requestedAt: number, endedAt: number | null, 
 /**
  * 完整输出的字节数（已保存时）。
  */
 outputBytes: number | null, };
 
-export type ToolCallState = { "state": "running" } | { "state": "exited", exitCode: number, signal: number | null, } | { "state": "cancelled" } | { "state": "notStarted", detail: string, } | { "state": "unknown", detail: string, };
+export type ToolCallState = { "state": "running" } | { "state": "exited", exitCode: number, signal: number | null, } | { "state": "notStarted", detail: string, } | { "state": "unknown", detail: string, };
 
 /**
  * 一次 ToolCall 的完整结果与实际交给模型的结果视图，分别读取。

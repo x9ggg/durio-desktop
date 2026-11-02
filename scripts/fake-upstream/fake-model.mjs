@@ -41,6 +41,12 @@ export const TOOL_SCENARIOS = {
     accepts: () => false,
     reply: 'SYNTHETIC_UNREACHABLE',
   },
+  // 运行到 Workspace 出现 durio-go 后以 5 退出：测试据此控制命令何时自然结束；任何结果都不被接受。
+  'shell-gated': {
+    command: 'echo $$ > durio-shell.pid; while [ ! -e durio-go ]; do sleep 0.02; done; echo SYNTHETIC_EXITED; exit 5',
+    accepts: () => false,
+    reply: 'SYNTHETIC_UNREACHABLE',
+  },
 };
 
 export const SCENARIOS = [

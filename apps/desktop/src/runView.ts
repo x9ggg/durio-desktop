@@ -179,15 +179,13 @@ function eventLine(e: StreamEvent, sentAt: number | null): string {
   return `#${e.seq} ${time} ${e.event ?? ''} ${e.data}`;
 }
 
-/** ToolCall 状态的展示：非 0 退出、结果未知与未执行都不显示为成功。 */
+/** ToolCall 状态的展示：非 0 退出、结果未知与未执行都不显示为成功。停止请求另行标注，不替代实际结局。 */
 function toolStatus(state: ToolCallState): { tone: Tone; label: string; detail: string } {
   switch (state.state) {
     case 'running':
       return { tone: 'active', label: '执行中', detail: '' };
     case 'exited':
       return exitStatus(state.exitCode, state.signal);
-    case 'cancelled':
-      return { tone: 'err', label: '已停止', detail: '' };
     case 'notStarted':
       return { tone: 'err', label: '未执行', detail: state.detail };
     case 'unknown':
@@ -221,7 +219,7 @@ export function describeToolCall(tool: ToolCallView, requests: ModelRequestView[
   ];
   return {
     tone: status.tone,
-    label: `ToolCall #${tool.seq} · ${tool.tool} · ${status.label}`,
+    label: `ToolCall #${tool.seq} · ${tool.tool} · ${status.label}${tool.stopRequested ? ' · 已请求停止' : ''}`,
     detail: status.detail,
     facts,
   };

@@ -208,6 +208,54 @@ const MIGRATIONS: &[&str] = &["
 ", "
     -- 票 45：被信号终止的命令另存信号值（exit_code 按 128＋信号值记录）。
     ALTER TABLE tool_call ADD COLUMN signal INTEGER CHECK (signal IS NULL OR state = 'exited');
+", "
+    -- 票 45 评审 R2：Provider 的停止请求与命令的实际结局分开记录。不再有 cancelled 状态；stop_requested
+    -- 只表示请求过停止，退出码／信号仍按实际记录。旧的 cancelled 行当时没有保存退出事实：改记 unknown
+    -- 并保留其输出与「请求过停止」，不补造退出码。按官方步骤重建表（没有其他表引用 tool_call）。
+    CREATE TABLE tool_call_v7 (
+        id TEXT PRIMARY KEY,
+        run_id TEXT NOT NULL REFERENCES run(id),
+        seq INTEGER NOT NULL,
+        provider_call_id TEXT NOT NULL,
+        model_call_id TEXT NOT NULL,
+        tool TEXT NOT NULL,
+        command TEXT NOT NULL,
+        workspace_root TEXT NOT NULL,
+        executor TEXT NOT NULL,
+        supervisor_pid INTEGER,
+        proposed_by TEXT NOT NULL REFERENCES model_request(id),
+        result_request_id TEXT REFERENCES model_request(id),
+        state TEXT NOT NULL CHECK (state IN ('running', 'exited', 'notStarted', 'unknown')),
+        exit_code INTEGER,
+        detail TEXT,
+        output_blob TEXT REFERENCES blob(id),
+        requested_at INTEGER NOT NULL,
+        ended_at INTEGER,
+        signal INTEGER CHECK (signal IS NULL OR state = 'exited'),
+        stop_requested INTEGER NOT NULL DEFAULT 0 CHECK (stop_requested IN (0, 1)),
+        UNIQUE (run_id, seq),
+        UNIQUE (run_id, provider_call_id),
+        UNIQUE (run_id, model_call_id),
+        FOREIGN KEY (run_id, model_call_id) REFERENCES tool_call_proposal(run_id, model_call_id),
+        CHECK ((state = 'exited') = (exit_code IS NOT NULL)),
+        CHECK ((state IN ('notStarted', 'unknown')) = (detail IS NOT NULL)),
+        CHECK ((state = 'running') = (ended_at IS NULL)),
+        CHECK (state <> 'exited' OR output_blob IS NOT NULL),
+        CHECK (state IN ('exited', 'unknown') OR output_blob IS NULL)
+    ) STRICT;
+    INSERT INTO tool_call_v7 (id, run_id, seq, provider_call_id, model_call_id, tool, command, workspace_root,
+        executor, supervisor_pid, proposed_by, result_request_id, state, exit_code, detail, output_blob,
+        requested_at, ended_at, signal, stop_requested)
+    SELECT id, run_id, seq, provider_call_id, model_call_id, tool, command, workspace_root,
+        executor, supervisor_pid, proposed_by, result_request_id,
+        CASE state WHEN 'cancelled' THEN 'unknown' ELSE state END, exit_code,
+        CASE state WHEN 'cancelled'
+            THEN '迁移前的记录：Provider 请求停止后命令已结束，退出码与信号当时未保存'
+            ELSE detail END,
+        output_blob, requested_at, ended_at, signal, state = 'cancelled'
+    FROM tool_call;
+    DROP TABLE tool_call;
+    ALTER TABLE tool_call_v7 RENAME TO tool_call;
 "];
 
 /// 已校验的 Workspace 根目录：存在的目录，规范化后的 UTF-8 绝对路径。
@@ -673,6 +721,7 @@ mod tests {
         let end = ToolCallEnd {
             state: &state,
             output: None,
+            stop_requested: false,
         };
         store.finish_tool_call(&id, &end).unwrap();
         assert!(
@@ -729,6 +778,7 @@ mod tests {
                 &ToolCallEnd {
                     state: &killed,
                     output: Some(&output),
+                    stop_requested: false,
                 },
             )
             .unwrap();
@@ -742,6 +792,59 @@ mod tests {
             }
         );
         assert_eq!(tool.output_bytes, Some(8));
+    }
+
+    /// 票 45 第 6 条迁移后的核心库：一个旧语义下记为 cancelled 的 ToolCall（退出事实未保存）
+    /// 与一个正常结束的 ToolCall。
+    fn version_6_store_with_tool_calls(data: &Path) {
+        let conn = Connection::open(data.join("core.db")).unwrap();
+        version_4_store(data);
+        for sql in &MIGRATIONS[4..6] {
+            conn.execute_batch(sql).unwrap();
+        }
+        conn.pragma_update(None, "user_version", 6).unwrap();
+        conn.execute_batch(
+            "INSERT INTO blob VALUES ('out', 8, 'text/plain; charset=utf-8', 3);
+             INSERT INTO tool_call_proposal VALUES ('r', 'call_1', 'q'), ('r', 'call_2', 'q');
+             INSERT INTO tool_call (id, run_id, seq, provider_call_id, model_call_id, tool, command,
+               workspace_root, executor, supervisor_pid, proposed_by, state, output_blob, requested_at, ended_at)
+               VALUES ('tc1', 'r', 1, 'call_1|fc', 'call_1', 'bash', 'sleep 30', '/ws',
+               'executionSupervisor', 7, 'q', 'cancelled', 'out', 3, 4);
+             INSERT INTO tool_call (id, run_id, seq, provider_call_id, model_call_id, tool, command,
+               workspace_root, executor, supervisor_pid, proposed_by, state, exit_code, signal, output_blob,
+               requested_at, ended_at)
+               VALUES ('tc2', 'r', 2, 'call_2|fc', 'call_2', 'bash', 'kill -9 $$', '/ws',
+               'executionSupervisor', 7, 'q', 'exited', 137, 9, 'out', 5, 6);",
+        )
+        .unwrap();
+    }
+
+    #[test]
+    fn upgrading_keeps_old_cancelled_tool_calls_without_making_up_their_exit() {
+        let data = tempfile::tempdir().unwrap();
+        version_6_store_with_tool_calls(data.path());
+
+        let tools = open(data.path())
+            .run_detail("r")
+            .unwrap()
+            .unwrap()
+            .tool_calls;
+
+        let [cancelled, exited] = &tools[..] else {
+            panic!("both tool calls are kept: {tools:?}");
+        };
+        let durio_protocol::app::ToolCallState::Unknown { detail } = &cancelled.state else {
+            panic!("the old record never kept the exit: {:?}", cancelled.state);
+        };
+        assert!(detail.contains("未保存"), "{detail}");
+        assert_eq!(cancelled.output_bytes, Some(8), "its saved output is kept");
+        assert_eq!(
+            exited.state,
+            durio_protocol::app::ToolCallState::Exited {
+                exit_code: 137,
+                signal: Some(9)
+            }
+        );
     }
 
     #[test]
