@@ -334,3 +334,35 @@
 - Spec (c)3：如实披露为测试局限。竞态两例只在旧代码上依赖计时（中继需在 1 s 内完成才判为「停止已完成」）；修复后中继必被派发锁挡住，不论快慢都只能走「派发在先」，因此 GREEN 不依赖计时。不依赖计时的 RED 来自「停止在先」两例：事件循环扣留中继事件、监督器握手由闸门控制，没有任何 sleep 判定先后；MR1、MR4 也由它们杀死。首轮假通过的原因是钩子卡住了负责 I/O 轮询的工作线程（中继根本没收到请求），不是机器慢；改用 `block_in_place` 后旧代码上 1.22 s 内四例均 RED。
 - Standards 1、2、5 与 relay.rs 的 Primitive Obsession：判断项，不改。`halted` 还读 `live`（RunManager 自有），整体搬进 `DispatchGate` 会把 `live` 一起卷入、改变锁序说明，不是最小改动；`locked` 的派发锁含义由类型名与文档注释说明；手写 HTTP 是因为调用点在同步上下文。
 - Standards 3、4：报告本身不视为问题。
+
+## 第十轮（外部独立复审，候选 `a63a33a3`，产品代码 `f96f4321`）
+
+日期：2026-11-02。固定范围 `7f23fa7e77914f5507ac277c39a65d767da14f0e → a63a33a3ad0b4908cb21fe990c6768749ee86e54`；代码候选 `f96f432198a774bdfd5d1cbf20cd773b82c0f0ef`。两个全新上下文 reviewer 分别独立读取同一份冻结材料，未继承实施者自评或另一 reviewer 的结论；与第九轮流程内评审区分。以下按报告原结论归档，路径改为仓库相对链接。
+
+### Standards
+
+当前硬违规 0，阻断问题 0。
+
+- [relay.rs:408](../../../../apps/desktop/src-tauri/src/relay.rs)：`halt` 在端点撤销、缺口持久化和事件发送之前同步执行；调用入口已释放核心库锁，缺口保存失败不会恢复派发资格。
+- [run_manager.rs:141、818](../../../../apps/desktop/src-tauri/src/run_manager.rs)：`DispatchGate::revoke_for_gap` 与 `dispatch` 共用 `tools` 锁，覆盖最终核对及实际 Exec 入队。未发现新增锁序反转、临界区内 await／Blob I/O、跨 Run 撤销或重复执行问题。
+- 新测试通过真实中继请求触发必要记录失败，使用已记录提议，分别验证停止在先、派发在先，以及缺口无法保存；检查 ToolCall 事实与 Workspace 副作用，符合 `ub-mode` 的根因修复和行为测试要求。原始证据显示四例 RED、候选宿主 127 项通过、MR1–MR5 均被杀死；本次未重跑检查。
+
+**可选判断 P3 — Mysterious Name**：[tests.rs:1656、1661](../../../../apps/desktop/src-tauri/src/run_manager/tests.rs) 的名称含 `never_lets_the_command_through`，但共用实现明确断言 `race.ran` 与 `Exited { exit_code: 0 }`，验证的是派发先取得边界后保留真实结果。名称可能误导后续读测试报告的人。闭合条件：改成表达「派发在先、结果保真」的名称；无需改变行为或新增测试。
+
+Standards 合计：硬违规 0；可选 smell 1（P3，命名）。
+
+### Spec
+
+固定候选未发现阻塞缺陷。
+
+- 规格遗漏／部分满足：0。对照[票 45 验收第 6 项](../../issues/45-host-shell-tool-roundtrip.md#acceptance-criteria)及约定 F1，中继同步撤销先于缺口持久化与通知，并与最终核对及 Exec 入队共享 `gate.tools`。缺口写入失败不会恢复派发资格；派发先行时保留真实结果。
+- 越界行为：0。改动限于同步撤销接线、状态归属及相关测试。
+- 实现错误：0。检查全部新增锁路径及 relay 失败调用点，未发现锁序反转、锁内 await／Blob I/O、跨 Run 撤销或重复执行回归。
+
+新增测试使用已记录的有效 proposal，再经真实 relay 请求触发同 Run 的另一记录失败；覆盖通知延迟、持久化成功／失败及两种获锁次序。[原始检查](checks/pnpm-check-f96f4321.txt)显示 `pnpm check exit=0`、宿主 127 项通过，相关取消、provenance、实际退出、Run／Gateway 终止及 R3 回归仍通过；手工变异能捕获撤销、接线和同步缺失。本次未重跑测试。
+
+### 汇总与后续收尾
+
+剩余 F1（SP-R01／ST-R01）闭合；Standards 0 硬违规／1 可选 P3，Spec 0 项，没有阻塞问题。收尾前回读 HEAD 仍为 `a63a33a3`、工作区干净，123 个冻结文件哈希全部匹配。已披露的短暂缺口文案误判、竞态两例旧代码 RED 的时限依赖与历史偏差保留；本次没有新的产品测试或实机观察。
+
+上述复审结论本身不代表用户验收或票据关闭。用户随后回复「进行收尾」，据此执行本地接受与关闭，范围见[票 45 Closeout record](../../issues/45-host-shell-tool-roundtrip.md#closeout-record2026-11-02本地接受与关闭)。可选 P3 本次保留，不改变已复审代码候选；票 46 未启动，未推送或写 GitHub。

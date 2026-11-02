@@ -10,13 +10,13 @@ Stage: P0
 GitHub: none
 GitHub last known: not-created
 Sync: pending
-Updated: 2026-11-01
+Updated: 2026-11-02（票 45 本地关闭，前置已满足；未认领、未实施）
 
 父规格：[42：P0 骨架](42-p0-skeleton.md)。本票沿用其技术栈、领域术语、ADR 与 P0 范围；编号为本地编号。
 
 **What to build:** 用户配置实际 OpenDesign Responses 服务、模型和宿主凭证引用后，在 durio 发一句话，看到 Pi 执行一条命令并继续回复，再点开该次运行的真实请求原文。交付实际服务接线和 P0 五行手动验收记录。
 
-**Blocked by:** [45：Pi 执行宿主命令并根据结果继续回复](45-host-shell-tool-roundtrip.md)。其前置已包含桌面、Pi、中继、持久化和失败处理；无须额外依赖 P2 Git 讨论或 GitHub 恢复。
+**Blocked by:** [45：Pi 执行宿主命令并根据结果继续回复](45-host-shell-tool-roundtrip.md)。票 45 于 2026-11-02 在最终独立复审通过后按用户收尾指示本地关闭，**前置已满足**；保留依赖边用于追溯。本票保持 `ready-for-agent`、`Assignee: none`，未实施、未配置服务或发起真实调用；前置完成不自动启动本票或授权真实模型请求。其传递前置已包含桌面、Pi、中继、持久化和失败处理；无须额外依赖 P2 Git 讨论或 GitHub 恢复。
 
 ## Acceptance criteria
 
@@ -35,3 +35,4 @@ Updated: 2026-11-01
 ## Comments
 
 - 2026-11-01：用户确认四票拆分后通过 `to-tickets` 发布。规格就绪，须先完成票 45；未认领、未实施、未配置服务或发起真实调用，GitHub 待同步。
+- 2026-11-02：票 45 已完成最终独立复审并按用户指示本地接受关闭，本票前置已满足；保留 `Blocked by: 45`，未认领、未实施、未配置服务或调用真实模型，GitHub 待同步。

@@ -1,0 +1,640 @@
+{
+  "root": "/Users/nineofour/Durio-desktop",
+  "base": "7f23fa7e77914f5507ac277c39a65d767da14f0e",
+  "head": "a63a33a3ad0b4908cb21fe990c6768749ee86e54",
+  "code": "f96f432198a774bdfd5d1cbf20cd773b82c0f0ef",
+  "changed_files": [
+    ".scratch/durio-macos-v1/README.md",
+    ".scratch/durio-macos-v1/SYNC.md",
+    ".scratch/durio-macos-v1/deliveries/45-host-shell-roundtrip/README.md",
+    ".scratch/durio-macos-v1/deliveries/45-host-shell-roundtrip/checks/crapper-relay-gap-f96f4321.txt",
+    ".scratch/durio-macos-v1/deliveries/45-host-shell-roundtrip/checks/dryer-relay-gap-f96f4321.txt",
+    ".scratch/durio-macos-v1/deliveries/45-host-shell-roundtrip/checks/mutator-relay-gap-f96f4321.txt",
+    ".scratch/durio-macos-v1/deliveries/45-host-shell-roundtrip/checks/pnpm-check-f96f4321.txt",
+    ".scratch/durio-macos-v1/deliveries/45-host-shell-roundtrip/checks/relay-gap-manual-mutants.txt",
+    ".scratch/durio-macos-v1/deliveries/45-host-shell-roundtrip/checks/relay-gap-red-ca39df83.txt",
+    ".scratch/durio-macos-v1/deliveries/45-host-shell-roundtrip/reviews.md",
+    ".scratch/durio-macos-v1/issues/45-host-shell-tool-roundtrip.md",
+    "apps/desktop/src-tauri/src/relay.rs",
+    "apps/desktop/src-tauri/src/relay/tests.rs",
+    "apps/desktop/src-tauri/src/run_manager.rs",
+    "apps/desktop/src-tauri/src/run_manager/tests.rs"
+  ],
+  "manifest": {
+    ".scratch/durio-macos-v1/README.md": {
+      "sha256": "8f64051ad8e904482bdab4e136a20a82d97b955a24b92652c821ec9e6035c70e",
+      "bytes": 13832,
+      "changed": true
+    },
+    ".scratch/durio-macos-v1/SYNC.md": {
+      "sha256": "f936d0c1bf02b848d96d5c9639497b85f47a973a62475946a36e36df73e68778",
+      "bytes": 66656,
+      "changed": true
+    },
+    ".scratch/durio-macos-v1/deliveries/45-host-shell-roundtrip/README.md": {
+      "sha256": "3a51278a6097a13c500d574c16e717946a79d2c19a76fc3114d0b30f3b31b9ec",
+      "bytes": 16514,
+      "changed": true
+    },
+    ".scratch/durio-macos-v1/deliveries/45-host-shell-roundtrip/checks/crapper-relay-gap-f96f4321.txt": {
+      "sha256": "b7927d66ea43bc95c398f8fccf5295b2754c3e780def353fc53614e8b478bb82",
+      "bytes": 22610,
+      "changed": true
+    },
+    ".scratch/durio-macos-v1/deliveries/45-host-shell-roundtrip/checks/dryer-relay-gap-f96f4321.txt": {
+      "sha256": "92eda19d3cd6054c31c01db744383338572c2c2595033f85525f67331ba08e29",
+      "bytes": 305,
+      "changed": true
+    },
+    ".scratch/durio-macos-v1/deliveries/45-host-shell-roundtrip/checks/mutator-relay-gap-f96f4321.txt": {
+      "sha256": "12b3ded12d6cff7e1cc124caad131c9eb5cae608dc000c3206c150227d5fcef5",
+      "bytes": 35605,
+      "changed": true
+    },
+    ".scratch/durio-macos-v1/deliveries/45-host-shell-roundtrip/checks/pnpm-check-f96f4321.txt": {
+      "sha256": "a297330b2c63cfb2c67266a99988156918ea0e20a28e9f8b8f52e89b6ddb86bf",
+      "bytes": 24215,
+      "changed": true
+    },
+    ".scratch/durio-macos-v1/deliveries/45-host-shell-roundtrip/checks/relay-gap-manual-mutants.txt": {
+      "sha256": "485d9849ebda4e4703f623fd018833595a668129088582e4931c4e348fd49a2a",
+      "bytes": 8450,
+      "changed": true
+    },
+    ".scratch/durio-macos-v1/deliveries/45-host-shell-roundtrip/checks/relay-gap-red-ca39df83.txt": {
+      "sha256": "be20d08f0035a6685215c0056295cae6b1cbb314bac52f6b45393b9cc96c9f53",
+      "bytes": 6400,
+      "changed": true
+    },
+    ".scratch/durio-macos-v1/deliveries/45-host-shell-roundtrip/reviews.md": {
+      "sha256": "c36cbc4f447f9ac3b0dff1b2e9c07172c7792a0a2742eabe07f824a603eedc1d",
+      "bytes": 42470,
+      "changed": true
+    },
+    ".scratch/durio-macos-v1/issues/03-domain-identities.md": {
+      "sha256": "26bacd0ae173dc86a2c2933a98ac6611dfa9e2146ecb0c1595da0c1d2a23e2d1",
+      "bytes": 14707,
+      "changed": false
+    },
+    ".scratch/durio-macos-v1/issues/07-agent-gateway.md": {
+      "sha256": "03c81a3f983756d62f989331e20e9dfbf4fa191e5c5a2011300fb5820200b03b",
+      "bytes": 19657,
+      "changed": false
+    },
+    ".scratch/durio-macos-v1/issues/08-security-boundaries.md": {
+      "sha256": "37f2048c182e0fcd741c2acff6ff8c44dd3138b7796cd48ef0da008393a2b9f8",
+      "bytes": 19453,
+      "changed": false
+    },
+    ".scratch/durio-macos-v1/issues/10-execution-lifecycle.md": {
+      "sha256": "e5671a2424c510a40a89d8bd9ab576eb32d202aaade16b41fdb903b706ca1b5c",
+      "bytes": 34402,
+      "changed": false
+    },
+    ".scratch/durio-macos-v1/issues/11-trace-and-usage.md": {
+      "sha256": "d9c30186bc68d380b47b15199a616a0ecb5ee9ee42bd085ce52b671418d97efe",
+      "bytes": 34296,
+      "changed": false
+    },
+    ".scratch/durio-macos-v1/issues/15-model-services.md": {
+      "sha256": "5307f557fd9fd7765ded13e254470da9268ad0d7a6134f1ba32333971b02fcc0",
+      "bytes": 38323,
+      "changed": false
+    },
+    ".scratch/durio-macos-v1/issues/19-storage.md": {
+      "sha256": "9f64b596f86ad1c3657861874d743ad0297bc43838ccb9d2bd131e7e27d444ad",
+      "bytes": 41408,
+      "changed": false
+    },
+    ".scratch/durio-macos-v1/issues/21-macos-deployment.md": {
+      "sha256": "851fcfa984782bcf92c4bb3478c72bcedf59b2b97d716288e197a52c5176f70c",
+      "bytes": 30250,
+      "changed": false
+    },
+    ".scratch/durio-macos-v1/issues/25-isolation-route.md": {
+      "sha256": "893271abccc6d43df3801a765c86e49501dc23118d7167ac35d578cc4ffbdf41",
+      "bytes": 27625,
+      "changed": false
+    },
+    ".scratch/durio-macos-v1/issues/42-p0-skeleton.md": {
+      "sha256": "3f1f33cc2ee5a2ca63819061c6acdff4963bbe8f5bdd3dabea576f5f029e2b53",
+      "bytes": 15341,
+      "changed": false
+    },
+    ".scratch/durio-macos-v1/issues/43-desktop-gateway-connection.md": {
+      "sha256": "c15cfb8b385115c9d21a101060ed38b93f78fc24d64333db86724157a3eea9ae",
+      "bytes": 31916,
+      "changed": false
+    },
+    ".scratch/durio-macos-v1/issues/44-pi-reply-and-trace.md": {
+      "sha256": "6148c1f937516bb9cd22dcd93d13037422bbcb1213c766848addbea4a61b00a6",
+      "bytes": 43244,
+      "changed": false
+    },
+    ".scratch/durio-macos-v1/issues/45-host-shell-tool-roundtrip.md": {
+      "sha256": "724af8306450064c5a18a6831448491ed5a68295452d5518bb0190d07e61184e",
+      "bytes": 62071,
+      "changed": true
+    },
+    ".scratch/durio-macos-v1/issues/46-opendesign-p0-acceptance.md": {
+      "sha256": "389309a6820e520f95b1c58523d7297b6266bac59e878bbf2afafe68a4f7d0fd",
+      "bytes": 3824,
+      "changed": false
+    },
+    "AGENTS.md": {
+      "sha256": "42e13aa0ecc35e766139ac88a0bb3ade2f9ee6f95f2822dad14f1d5ed955e4c3",
+      "bytes": 620,
+      "changed": false
+    },
+    "Cargo.lock": {
+      "sha256": "a0c44d7ed47980c7792c68b57a14f28e63e53d0b922a656a74dab743aedbe981",
+      "bytes": 108937,
+      "changed": false
+    },
+    "Cargo.toml": {
+      "sha256": "5676594850d39d97763d1cd1ec8016b687fda494806a24d2e451f96bdd76dcf7",
+      "bytes": 177,
+      "changed": false
+    },
+    "GLOSSARY.md": {
+      "sha256": "a697212276d807280365819b6b61bfd21021027bc94eb71e5efef743f64bc4a2",
+      "bytes": 28470,
+      "changed": false
+    },
+    "apps/desktop/index.html": {
+      "sha256": "239b2fba7afb7afdb85421bc0e9ba151be3b9ff77f849c74f5a6590bdea79b90",
+      "bytes": 295,
+      "changed": false
+    },
+    "apps/desktop/package.json": {
+      "sha256": "cca0776b0f84db5725244f92e1d3dcba951f7aaf4275be4ae7e3926d11688a3b",
+      "bytes": 686,
+      "changed": false
+    },
+    "apps/desktop/src-tauri/Cargo.toml": {
+      "sha256": "4f7e84d289372e9982afc46c968872280d147aadcf9fc906d3190c2d7b92cdcd",
+      "bytes": 1016,
+      "changed": false
+    },
+    "apps/desktop/src-tauri/build.rs": {
+      "sha256": "487059eaf8a947b80f20a9aacac038a5047b2ad69d2401b827376c67d6fe847f",
+      "bytes": 39,
+      "changed": false
+    },
+    "apps/desktop/src-tauri/capabilities/default.json": {
+      "sha256": "42077aaa0dc58dee4bbbde9f30fe3f32501e45a93140aadf304ceb9ef16334b5",
+      "bytes": 241,
+      "changed": false
+    },
+    "apps/desktop/src-tauri/icons/128x128.png": {
+      "sha256": "4f21e6def40e7570880520a428b2e75d126eb9fa34abbe86293b36a3f325d232",
+      "bytes": 299,
+      "changed": false
+    },
+    "apps/desktop/src-tauri/icons/128x128@2x.png": {
+      "sha256": "16db6d8f47b29389ccf7771bc6562c488ea3696018f01b33788d6d2b00a0c68c",
+      "bytes": 666,
+      "changed": false
+    },
+    "apps/desktop/src-tauri/icons/32x32.png": {
+      "sha256": "e72313c6d5b022942311a3ff6378223f2b17f5fd39f796f885b10044ada92767",
+      "bytes": 106,
+      "changed": false
+    },
+    "apps/desktop/src-tauri/icons/icon.icns": {
+      "sha256": "e960a71eefe30c34618e5dc5e3ce88b7f3bfcfdf4bf9f6bda7ef8f01c909f2d1",
+      "bytes": 12672,
+      "changed": false
+    },
+    "apps/desktop/src-tauri/icons/icon.png": {
+      "sha256": "663d491e6e62dcba9f49d637b9eb75a8825f99f600cfc308fd3c98f1fe08637a",
+      "bytes": 1817,
+      "changed": false
+    },
+    "apps/desktop/src-tauri/src/blob_store.rs": {
+      "sha256": "f5899e51051d948a47061145a8396003d6f95cdab77a2e700c5031e9161f65f8",
+      "bytes": 6351,
+      "changed": false
+    },
+    "apps/desktop/src-tauri/src/data_area.rs": {
+      "sha256": "dcab61a68ee9ac3938fc55f8c3fcb187014b5f3dad1ab283ad84b416db9dfa6e",
+      "bytes": 4217,
+      "changed": false
+    },
+    "apps/desktop/src-tauri/src/gateway.rs": {
+      "sha256": "4b948dc3bcfb6689182e3c45fdc00ebc5540e642de44c8a7157e0acade5a5d10",
+      "bytes": 57635,
+      "changed": false
+    },
+    "apps/desktop/src-tauri/src/host.rs": {
+      "sha256": "6fdc34e3d0aa3b387695a97e424ab6cedc86d47b0ab53fe8ffc5b4a38c5b5d83",
+      "bytes": 5446,
+      "changed": false
+    },
+    "apps/desktop/src-tauri/src/main.rs": {
+      "sha256": "f3a315a118c98ff287025693af91367cc95a39aa9bc81101c5f08cac4a28230a",
+      "bytes": 3862,
+      "changed": false
+    },
+    "apps/desktop/src-tauri/src/model_service.rs": {
+      "sha256": "16f2f3f57304b927e1c0387aebd5eee055897a710895c3331a03cf9612a9a738",
+      "bytes": 7887,
+      "changed": false
+    },
+    "apps/desktop/src-tauri/src/redact.rs": {
+      "sha256": "ab1b41c0ad2c9819bd90d67dab3951dde3c21d62bd062345479733f130f586f5",
+      "bytes": 6111,
+      "changed": false
+    },
+    "apps/desktop/src-tauri/src/relay.rs": {
+      "sha256": "b263377ccca8eaaf4125058fcf81d21c3838f1e966e3001577fe7eb2a8258109",
+      "bytes": 30621,
+      "changed": true
+    },
+    "apps/desktop/src-tauri/src/relay/tests.rs": {
+      "sha256": "0098975f767ae1b46e65146ed8cc10d5086fd915f09662efad0d7e2137f44cbc",
+      "bytes": 36169,
+      "changed": true
+    },
+    "apps/desktop/src-tauri/src/run_manager.rs": {
+      "sha256": "7c2150c4cb458a21a86382dce17822336bb3dc7d3612716cfbaaf70d8d8266c4",
+      "bytes": 49120,
+      "changed": true
+    },
+    "apps/desktop/src-tauri/src/run_manager/tests.rs": {
+      "sha256": "4f02f9fbda461ff7b1530135831718d74331183068244a2847f5811c6c04dcef",
+      "bytes": 83485,
+      "changed": true
+    },
+    "apps/desktop/src-tauri/src/shared.rs": {
+      "sha256": "e2621fa7188ecab31337687c23de1621cd11c85b306aa1c495e1db4228e6ba45",
+      "bytes": 893,
+      "changed": false
+    },
+    "apps/desktop/src-tauri/src/store.rs": {
+      "sha256": "d84af6f1ee2d9ae181180302972b6326295dfe15c4271a1943bce8a735996841",
+      "bytes": 36518,
+      "changed": false
+    },
+    "apps/desktop/src-tauri/src/store/runs.rs": {
+      "sha256": "4a872d01a5e27ca78192b4bbf51054f4a718a3f6c46d3bd976b3e311d2d396d8",
+      "bytes": 33022,
+      "changed": false
+    },
+    "apps/desktop/src-tauri/src/store/tools.rs": {
+      "sha256": "4b0eddc38a04b41abfb9d739e47b01e33127aab9acf84b2d531986a769cc08d9",
+      "bytes": 13566,
+      "changed": false
+    },
+    "apps/desktop/src-tauri/src/supervisor.rs": {
+      "sha256": "5b9cdc23e9fdaf4fa6f170b025bdd3db3adf816966bbb04f3161c3a391a33a12",
+      "bytes": 21446,
+      "changed": false
+    },
+    "apps/desktop/src-tauri/src/test_support.rs": {
+      "sha256": "f78c7b8d261696e535d4686ed0bb9d65334138d3ca6dd5279888ec16683490b7",
+      "bytes": 3901,
+      "changed": false
+    },
+    "apps/desktop/src-tauri/tauri.conf.json": {
+      "sha256": "8bd4e82b3074cd37ef3bdfa6acc4cf3b69f6b82c898239d8b1f063bb181cd843",
+      "bytes": 903,
+      "changed": false
+    },
+    "apps/desktop/src/App.tsx": {
+      "sha256": "c5bbc1c8fd9155a466575252b2ce7057f8dde0816c6fcf067a286705d26dc046",
+      "bytes": 5130,
+      "changed": false
+    },
+    "apps/desktop/src/RunsPanel.tsx": {
+      "sha256": "3e4b7a3f2f41202f8503d971057efb44239bbb1b87e0cbff9e33900cf63ee0ea",
+      "bytes": 12117,
+      "changed": false
+    },
+    "apps/desktop/src/gatewayStatusFeed.test.ts": {
+      "sha256": "b39bcc9792cb992aca484250fe106bbebd8dd83cc2c879ceaae37e18c466655d",
+      "bytes": 3517,
+      "changed": false
+    },
+    "apps/desktop/src/gatewayStatusFeed.ts": {
+      "sha256": "666fa47d12cd7d2a8f30365f48d46644c4ba3a5af3763366504f16d87da4d4f4",
+      "bytes": 1354,
+      "changed": false
+    },
+    "apps/desktop/src/gatewayView.test.ts": {
+      "sha256": "9bc73a40882c4c552447de99c740c8108b9f142e0b4213efc7f00b08910d624d",
+      "bytes": 3053,
+      "changed": false
+    },
+    "apps/desktop/src/gatewayView.ts": {
+      "sha256": "a46e39970b1c5d71e9dc99907b96dbbef460ed3ccea4a5bf6769f75e296f210b",
+      "bytes": 3131,
+      "changed": false
+    },
+    "apps/desktop/src/main.tsx": {
+      "sha256": "bc4f8d0cf9618181f0e8e72a2a1f0473673215bd332e248030ed4dd7be63e8b6",
+      "bytes": 240,
+      "changed": false
+    },
+    "apps/desktop/src/runView.test.ts": {
+      "sha256": "ac609b82e3138dfa7b0079383abc0e520b6d3f714c576628096c4d8e2f176e38",
+      "bytes": 14203,
+      "changed": false
+    },
+    "apps/desktop/src/runView.ts": {
+      "sha256": "d088906eb4db0b31211f1c5770e96f09831e69d4ee5f9d781c37e312314efd59",
+      "bytes": 10503,
+      "changed": false
+    },
+    "apps/desktop/src/styles.css": {
+      "sha256": "c7cd5f2f1395ba8aef63a098d2f1ef38685c1b6c9b8c135c5a6289c32bfd701c",
+      "bytes": 676,
+      "changed": false
+    },
+    "apps/desktop/src/tokens.css": {
+      "sha256": "99c059aa87c511c00126211509f897a0de13ce0e38247a662045d5fb33067426",
+      "bytes": 5117,
+      "changed": false
+    },
+    "apps/desktop/tsconfig.json": {
+      "sha256": "b3129c1d6863d87a9c4713ef17a988e444fdffb3f561298923e26da16d657292",
+      "bytes": 219,
+      "changed": false
+    },
+    "apps/desktop/vite.config.ts": {
+      "sha256": "221c04bf71a4e6367287f28ae180953254a1917a4f03e722aad5918846fbaafe",
+      "bytes": 311,
+      "changed": false
+    },
+    "crates/platform/Cargo.toml": {
+      "sha256": "c778b0cf97fa011f6f8c4a4bc71bad5acd07190341a6684094aedf96b3385616",
+      "bytes": 377,
+      "changed": false
+    },
+    "crates/platform/src/lib.rs": {
+      "sha256": "cd48aa969fd7eb6a2c476dc90b39783a8465b92c5c69f8600b9c4a7f17ec45eb",
+      "bytes": 1819,
+      "changed": false
+    },
+    "crates/platform/src/macos.rs": {
+      "sha256": "3683ecb02c9febe9c85dc1ca0e04e6fbc3da40747bc972b7eb6d69a9d71ecae6",
+      "bytes": 2467,
+      "changed": false
+    },
+    "crates/platform/tests/process_group.rs": {
+      "sha256": "589a2e48d98f56da7528e7d85128add82d649d8803623f2abb3c0defa1ca0c80",
+      "bytes": 5545,
+      "changed": false
+    },
+    "crates/protocol/Cargo.toml": {
+      "sha256": "147da1a5d7b2f4f526fc38c62cf6e19eaffc318b0955df47b7f5c219b4e5ed6f",
+      "bytes": 341,
+      "changed": false
+    },
+    "crates/protocol/src/app.rs": {
+      "sha256": "ab095f64810dedbba8d3bc0269f3ecee1bf2864bbf59669a9f505d8269a4e79b",
+      "bytes": 15547,
+      "changed": false
+    },
+    "crates/protocol/src/bin/gen-ts.rs": {
+      "sha256": "3d4972fef7cae8d382a1df2eb0e1b8e23ccf6bc1626b9cec33fb3c454bfd4548",
+      "bytes": 991,
+      "changed": false
+    },
+    "crates/protocol/src/control.rs": {
+      "sha256": "cf5edbbd3af5fbff07dbfa079fb8af28e7549d09d8585fac7d1ff35565ab25d9",
+      "bytes": 9530,
+      "changed": false
+    },
+    "crates/protocol/src/lib.rs": {
+      "sha256": "67da0ed054667385493dcd20bc63ef929185d8ebcc5164d310275d8041e1737e",
+      "bytes": 3722,
+      "changed": false
+    },
+    "crates/protocol/src/supervisor.rs": {
+      "sha256": "04d6bfb05bab8d23ac970ea3fe7b0bcc86ff0e25ef5376523c4a470b4120fb2e",
+      "bytes": 2284,
+      "changed": false
+    },
+    "crates/protocol/tests/gen_ts.rs": {
+      "sha256": "c66d9b30404da4257bcf9e1c0f93434f78e91ec77a2cb754401741b2c9933754",
+      "bytes": 1444,
+      "changed": false
+    },
+    "crates/supervisor/Cargo.toml": {
+      "sha256": "94699e5e62131f7fe1f5296e4054ff9114c421361d5b25b434378aacd8df53f0",
+      "bytes": 580,
+      "changed": false
+    },
+    "crates/supervisor/src/main.rs": {
+      "sha256": "cf57d1d6030d2054a0dc69406fe645e0de93a042381f91b7c80f1dc966b966f1",
+      "bytes": 9787,
+      "changed": false
+    },
+    "crates/supervisor/tests/supervisor.rs": {
+      "sha256": "641688663f7045de4692fe50dd9ca94799264a722d0d23ba3de110ef2be4cf5e",
+      "bytes": 9331,
+      "changed": false
+    },
+    "docs/acceptance/README.md": {
+      "sha256": "a25c87feeb3906d1c1da9b16c696945ceadf6f0f481cdf1f020462a881f741a3",
+      "bytes": 1234,
+      "changed": false
+    },
+    "docs/acceptance/budgets.md": {
+      "sha256": "d82575857ef148394e88164f7c06fcdd1dcd00a257dc4753bc3b2fa08cbe22ea",
+      "bytes": 1089,
+      "changed": false
+    },
+    "docs/acceptance/stages/p0.md": {
+      "sha256": "83b08f5993db1cabd9a21a5ba293e1f68fc5bda764f2457cbacbcfd41679d690",
+      "bytes": 1658,
+      "changed": false
+    },
+    "docs/acceptance/stages/p1.md": {
+      "sha256": "2841fa50af13fababe109fcf1e4d53b5d6b94f8c7056224e0f574428cad5ae08",
+      "bytes": 4846,
+      "changed": false
+    },
+    "docs/acceptance/stages/p2.md": {
+      "sha256": "e24240e5d5ecfcb3d3177fe90c8697fbc441489293981190101d818bd49a50e1",
+      "bytes": 4091,
+      "changed": false
+    },
+    "docs/acceptance/stages/p3.md": {
+      "sha256": "90540aa45d4ae6b0d63194f08f1d927cd65d8e166b4800c97bce80864ad36675",
+      "bytes": 2306,
+      "changed": false
+    },
+    "docs/acceptance/stages/p4.md": {
+      "sha256": "050fbd1305dd5adfc19d832d1f9e40c08a3f9c6fdc2af9be0be666aef2fd2454",
+      "bytes": 1034,
+      "changed": false
+    },
+    "docs/acceptance/support-matrix.md": {
+      "sha256": "6524836b625f8bf0180ffb1a8d8eed8d662083e63cfb8088ceb024d84b67a7b3",
+      "bytes": 2097,
+      "changed": false
+    },
+    "docs/adr/0001-single-core-store-and-blob-store.md": {
+      "sha256": "97d7ab95c98506bbeab772817a2b652b25e49ad27f67a2a4c61b66c2e80de253",
+      "bytes": 2630,
+      "changed": false
+    },
+    "docs/adr/0002-native-seatbelt-boundary-over-vm.md": {
+      "sha256": "a1e6793ef54341edfd6430bbf7cfb82fa4a9675aa0ac17cb4643e1b820aab595",
+      "bytes": 4440,
+      "changed": false
+    },
+    "docs/adr/0003-apple-silicon-only-bundled-runtime-developer-id.md": {
+      "sha256": "a65d3b82b909f624845138fc533eaac3e072ef70b30a7cb8b5d482b4253e82f6",
+      "bytes": 2875,
+      "changed": false
+    },
+    "docs/adr/0004-egress-dns-system-resolver-fail-closed.md": {
+      "sha256": "9704d45544176230687f901509766c352e59203b4a71bc54bb5795b6fdd961e4",
+      "bytes": 2415,
+      "changed": false
+    },
+    "docs/adr/0005-parse-level-engine-typescript6-language-service.md": {
+      "sha256": "f0517a811fb9bc0950a7fa5302894e25ea7e9b1309884b3f2fce698e5794dc90",
+      "bytes": 4368,
+      "changed": false
+    },
+    "docs/agents/domain.md": {
+      "sha256": "66bac87b9030c90b1f8ac99acad96e56b224accbfb3b30fbfa8539c55a0ebe7f",
+      "bytes": 551,
+      "changed": false
+    },
+    "docs/agents/issue-tracker.md": {
+      "sha256": "bf6c56cc5a978a6726ea0a4593acdeb814713d331a2852c24d4648946a71c904",
+      "bytes": 4029,
+      "changed": false
+    },
+    "docs/agents/research.md": {
+      "sha256": "997ab8ea801a8729077b5855ce8ed3c097e08f71f6167d90308425e02490a236",
+      "bytes": 1949,
+      "changed": false
+    },
+    "docs/agents/triage-labels.md": {
+      "sha256": "8c619b632ab70d08913ccefe866d5c7782cc239e29df189cb048cd8bb4544d9d",
+      "bytes": 419,
+      "changed": false
+    },
+    "docs/handoff/implementation-start.md": {
+      "sha256": "88d9c024b925ced3c739d592e8193769887a69a93324b4e5983deab1ffe9ebf2",
+      "bytes": 6024,
+      "changed": false
+    },
+    "package.json": {
+      "sha256": "074c50decec993e901d84b22bd312f105c464fad8ad0accd85468d5b3bf38fb4",
+      "bytes": 1005,
+      "changed": false
+    },
+    "packages/gateway/package.json": {
+      "sha256": "f41ee72b3ae520b4740352dcafd937d4d708e7fbbc31850db3cdcde6f41fe62c",
+      "bytes": 552,
+      "changed": false
+    },
+    "packages/gateway/src/control.ts": {
+      "sha256": "b530b68cccb8d55872771d76d404f2fc07fa36c72cba911d59113fcbc95bd477",
+      "bytes": 4018,
+      "changed": false
+    },
+    "packages/gateway/src/hostFrame.ts": {
+      "sha256": "e6db01fd5091d5ef50c294dd327b2ed926e47e739ccb62d379546471592920ca",
+      "bytes": 4526,
+      "changed": false
+    },
+    "packages/gateway/src/main.ts": {
+      "sha256": "d1267fac64c951486019c0227e3e4aa7db7d6336db87d0fe5eb77513ea250c95",
+      "bytes": 1517,
+      "changed": false
+    },
+    "packages/gateway/src/piRuns.ts": {
+      "sha256": "0c9ab3c99ea6b8c4698343a9d77be0a2d7fbee7d7310ee65284d6edfe6c63ed8",
+      "bytes": 13009,
+      "changed": false
+    },
+    "packages/gateway/src/toolOutput.ts": {
+      "sha256": "0ebfa0d0a4c757afef43ffc17697a4c9255284de097e84b5c6cc38e51311b054",
+      "bytes": 2897,
+      "changed": false
+    },
+    "packages/gateway/test/control.test.ts": {
+      "sha256": "13f7e79bde983cec8e2d75ca83647b7782916d9cffe849c6eec14d6d92c11357",
+      "bytes": 9365,
+      "changed": false
+    },
+    "packages/gateway/test/fakeOutputHost.ts": {
+      "sha256": "5780f080af71815db67972713c67dc6a976a5788e83ea290c7df065e19f1f85c",
+      "bytes": 2402,
+      "changed": false
+    },
+    "packages/gateway/test/piRuns.test.ts": {
+      "sha256": "494e5e4782c29fb1c1dbbd76c294efca6dbab1c6d32684afd45e73a5a4de1fce",
+      "bytes": 15051,
+      "changed": false
+    },
+    "packages/gateway/test/toolOutput.test.ts": {
+      "sha256": "33330f50a5f14d632ed9d9b65e2d11568bebd32af7078533aa792fd4e27234a0",
+      "bytes": 3707,
+      "changed": false
+    },
+    "packages/gateway/tsconfig.json": {
+      "sha256": "9c1a81abb3886702cbcc5d7bb0b8aa9416c389c498e5783aca8f7fd7a79def52",
+      "bytes": 156,
+      "changed": false
+    },
+    "packages/protocol/package.json": {
+      "sha256": "b89d8aa9f2df52a2d84216bb2777c4bdd989162d6136ad8e47daaab426cf1caa",
+      "bytes": 214,
+      "changed": false
+    },
+    "packages/protocol/src/index.ts": {
+      "sha256": "5831729b62240962d37d69557755d7f26f3072006bde1ef87c011494f374ec7c",
+      "bytes": 13746,
+      "changed": false
+    },
+    "pnpm-lock.yaml": {
+      "sha256": "21f9ec197d989d16c347ffbba7cfe2208fd3ca9e2ff8f582a9ef265738ab512b",
+      "bytes": 95205,
+      "changed": false
+    },
+    "pnpm-workspace.yaml": {
+      "sha256": "db3807a16fa35ffa727ad171bebf96fe13f57d01550d78809ace0aec9e4bbe93",
+      "bytes": 237,
+      "changed": false
+    },
+    "scripts/fake-upstream/fake-model.d.mts": {
+      "sha256": "a8c91b0fbd6bed880885aa0748a022a06f84beed8a2293a83471062336869ae7",
+      "bytes": 763,
+      "changed": false
+    },
+    "scripts/fake-upstream/fake-model.mjs": {
+      "sha256": "0df058ba7c694616138f092d48261a7d68262bd2475d1206b52616fd862010c0",
+      "bytes": 12152,
+      "changed": false
+    },
+    "scripts/fake-upstream/fake-model.test.mjs": {
+      "sha256": "2315d286a142cb8cd7200a8ccda2757753387603cc787d3f1300d13bed2e096e",
+      "bytes": 14852,
+      "changed": false
+    },
+    "scripts/fake-upstream/serve.mjs": {
+      "sha256": "a543abe533e70d109e959080c1b4b67cbbc5c2c78ceb07e6c660e0513646be3e",
+      "bytes": 751,
+      "changed": false
+    },
+    "scripts/fetch-sidecars.mjs": {
+      "sha256": "67791514e8a4b2b7827d8e9646162753b0d6b84c500f5219ef632fb5e28f0b21",
+      "bytes": 1995,
+      "changed": false
+    },
+    "tsconfig.base.json": {
+      "sha256": "a3c53003de82100bf0785609b4610ab5712a6d0f9ac98e358238ecb04c1d4505",
+      "bytes": 320,
+      "changed": false
+    }
+  }
+}

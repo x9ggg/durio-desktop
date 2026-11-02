@@ -2,6 +2,16 @@
 
 日期：2026-11-02。分支：`codex/p0-45-host-shell-roundtrip`（自 `5706fa78`，票 44 本地关闭后）。责任票：[45：Pi 执行宿主命令并根据结果继续回复](../../issues/45-host-shell-tool-roundtrip.md)。实现、证据与剩余问题以责任票 Delivery record 为准；本目录归档实机截图与工具原始输出。仅本地提交，未推送、未写 GitHub。只用假上游与合成凭证，没有调用真实模型；不构成 P0 真实服务验收。
 
+## 最终独立复审与本地收尾
+
+用户在最终独立复审通过后要求「进行收尾」，本地接受候选 `a63a33a3ad0b4908cb21fe990c6768749ee86e54`（产品代码 `f96f432198a774bdfd5d1cbf20cd773b82c0f0ef`）并关闭票 45。剩余 F1 闭合；Standards 0 硬违规／1 可选命名 P3，Spec 0 项，没有阻塞问题，见 [reviews.md 第十轮](reviews.md#第十轮外部独立复审候选-a63a33a3产品代码-f96f4321)。可选 P3、历史偏差和已披露限制保留，接受范围以[责任票 Closeout record](../../issues/45-host-shell-tool-roundtrip.md#closeout-record2026-11-02本地接受与关闭)为准。
+
+- [reviewed-candidate.json](reviewed-candidate.json)：最终外部独立复审的固定范围、完整 SHA 与 123 个文件的校验值，描述收尾修改前的已接受候选。
+- [artifact-receipt.json](artifact-receipt.json)：本目录原始输出、截图和本次收尾记录的来源与 SHA-256；不包含自身。
+- 复用 [pnpm-check-f96f4321.txt](checks/pnpm-check-f96f4321.txt)：退出码 0，207 项通过（宿主 127）。本次只改本地记录与归档，产品代码、测试、已有原始输出和截图保持原字节；未重跑产品测试或实机，旧截图仍对应下方注明的历史候选。
+
+票 46 前置已满足、未认领、未实施；父票 42 与 P0 阶段验收表不变。本地关闭不表示 GitHub 已同步或 P0 真实服务验收通过。
+
 ## 截图（本机 `tauri dev`，候选 `eba86ff6` 的产品代码，假上游＋合成凭证）
 
 开发数据区在启动时由 v4 迁移到 v5（迁移前已复制备份到会话临时目录，`core.db` SHA-256 `b2930e01…48c1d4`）；票 44 的 5 个 Run 保留。Workspace 为会话临时目录 `…/scratchpad/ws45`，内含合成标记文件 `durio-marker.txt`。
@@ -116,4 +126,4 @@
 
 ## 独立评审
 
-[reviews.md](reviews.md)（含第四、六、八轮外部评审结论与第五、七、九轮流程内 code-review；SHA-256 `5e6c53f82713c62ed93d15b59563d288570e7286d293b2238aed06e06bc0d3e3`，随后的记录修订会改变此值，以 git 为准）：三轮全新上下文子代理评审（候选 `ead9152a` 的 Standards／Spec、修复范围 `ead9152a..e92a57c2`、`ff6ff748`），报告原文与逐项处理。
+[reviews.md](reviews.md)（含第四、六、八、十轮外部评审结论与第五、七、九轮流程内 code-review；SHA-256 见 [artifact-receipt.json](artifact-receipt.json)）：保留前三轮全新上下文子代理评审（候选 `ead9152a`、修复范围 `ead9152a..e92a57c2`、`ff6ff748`）及后续报告和逐项处理；第十轮为本次接受候选的最终外部独立复审。
