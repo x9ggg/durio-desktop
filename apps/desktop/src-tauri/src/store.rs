@@ -578,6 +578,107 @@ mod tests {
         );
     }
 
+    /// 票 44 的 v4 核心库：一个已结束的 Run 与它的模型调用。
+    fn version_4_store(data: &Path) {
+        let conn = Connection::open(data.join("core.db")).unwrap();
+        for sql in &MIGRATIONS[..4] {
+            conn.execute_batch(sql).unwrap();
+        }
+        conn.pragma_update(None, "user_version", 4).unwrap();
+        conn.execute_batch(
+            "INSERT INTO project VALUES ('p', 1);
+             INSERT INTO workspace VALUES ('w', 'p', '/ws', 1);
+             INSERT INTO session VALUES ('s', 'p', 1);
+             INSERT INTO task VALUES ('t', 'p', 'w', 's', 1);
+             INSERT INTO turn VALUES ('u', 's', 'hi', 1);
+             INSERT INTO agent_instance VALUES ('a', 't', 'pi-sdk', 1);
+             INSERT INTO run (id, task_id, turn_id, agent_instance_id, project_id, workspace_id, workspace_root,
+               agent_provider, sdk_package, sdk_version, adapter_version, model_service, model_id, protocol,
+               upstream_base_url, relay_endpoint, status, output, accepted_at, ended_at)
+               VALUES ('r', 't', 'u', 'a', 'p', 'w', '/ws', 'pi-sdk', 'pkg', '1.4.0', '0.1.0', 'svc', 'm',
+               'openai-responses', 'http://x/v1', 'http://y/runs/r/v1', 'completed', 'reply', 1, 2);
+             INSERT INTO blob VALUES ('b', 2, 'application/json', 1);
+             INSERT INTO model_request VALUES ('q', 'r', 1, 'agent', 1);
+             INSERT INTO attempt (id, model_request_id, attempt_no, method, path, state, request_blob, recorded_at)
+               VALUES ('at', 'q', 1, 'POST', '/responses', 'completed', 'b', 1);",
+        )
+        .unwrap();
+    }
+
+    #[test]
+    fn upgrading_a_version_4_core_store_keeps_its_runs_and_they_have_no_tool_calls() {
+        let data = tempfile::tempdir().unwrap();
+        version_4_store(data.path());
+
+        let detail = open(data.path()).run_detail("r").unwrap().unwrap();
+
+        assert_eq!(detail.run.output.as_deref(), Some("reply"));
+        assert_eq!(detail.model_requests[0].attempts[0].id, "at");
+        assert_eq!(
+            detail.model_requests[0].source_tool_call_ids,
+            Vec::<String>::new()
+        );
+        assert_eq!(detail.tool_calls, vec![]);
+    }
+
+    #[test]
+    fn a_tool_call_needs_a_recorded_proposal_runs_once_per_call_id_and_ends_once() {
+        let data = tempfile::tempdir().unwrap();
+        version_4_store(data.path());
+        let mut store = open(data.path());
+        let new = |provider_call_id| NewToolCall {
+            run_id: "r",
+            provider_call_id,
+            model_call_id: "call_1",
+            tool: "bash",
+            command: "true",
+            workspace_root: "/ws",
+            executor: "executionSupervisor",
+            proposed_by: "q",
+        };
+
+        assert!(
+            matches!(
+                store.register_tool_call(&new("call_1|fc")),
+                Err(RegisterError::Store(_))
+            ),
+            "a call no recorded response proposed cannot be registered"
+        );
+        store
+            .conn
+            .execute(
+                "INSERT INTO tool_call_proposal VALUES ('r', 'call_1', 'q')",
+                [],
+            )
+            .unwrap();
+        let id = store.register_tool_call(&new("call_1|fc")).unwrap();
+        assert!(matches!(
+            store.register_tool_call(&new("call_1|fc")),
+            Err(RegisterError::Duplicate)
+        ));
+
+        let state = durio_protocol::app::ToolCallState::Unknown {
+            detail: "lost".into(),
+        };
+        let end = ToolCallEnd {
+            state: &state,
+            output: None,
+        };
+        store.finish_tool_call(&id, &end).unwrap();
+        assert!(
+            store.finish_tool_call(&id, &end).is_err(),
+            "an ended call ends once"
+        );
+        let no_output = store.conn.execute(
+            "UPDATE tool_call SET state = 'exited', exit_code = 0 WHERE id = ?1",
+            [&id],
+        );
+        assert!(
+            no_output.is_err(),
+            "an exited command must reference its full output"
+        );
+    }
+
     #[test]
     fn only_an_existing_absolute_directory_can_be_registered() {
         let dir = tempfile::tempdir().unwrap();

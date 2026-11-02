@@ -988,3 +988,69 @@ fn snapshots_merge_field_by_field_and_the_final_report_wins_without_being_added(
     assert_eq!(usage.final_report, None);
     assert_eq!(usage.snapshot.unwrap().output_tokens, Some(2));
 }
+
+// ---- 票 45：工具调用的来源与结果门控 ----
+
+#[tokio::test]
+async fn a_proposed_tool_call_is_recorded_and_its_result_is_not_forwarded_until_recorded() {
+    let mut fx = fx().await;
+    let token = fx.run("run-1");
+
+    let (status, _) = fx.ask("run-1", &token, "durio-fake:shell-ok").await;
+    assert_eq!(status, 200);
+    let first = loop {
+        if let Some(RelayEvent::Recorded { .. }) = fx.events.recv().await
+            && let Some(id) = fx
+                .store
+                .lock()
+                .unwrap()
+                .proposal("run-1", "call_synthetic_shell-ok")
+                .unwrap()
+        {
+            break id;
+        }
+    };
+    assert_eq!(first, fx.attempts_request_id("run-1", 0));
+
+    // 携带工具结果、但宿主没有记录该 ToolCall 结果的请求：不发往上游，按缺口关闭端点。
+    let body = serde_json::json!({
+        "model": "fake-model",
+        "stream": true,
+        "input": [
+            { "role": "user", "content": "durio-fake:shell-ok" },
+            { "type": "function_call_output", "call_id": "call_synthetic_shell-ok", "output": "DURIO_WORKSPACE_MARKER" },
+        ],
+    });
+    let refused = reqwest::Client::new()
+        .post(format!("{}/responses", fx.relay.endpoint("run-1")))
+        .bearer_auth(&token)
+        .header(CONTENT_TYPE, "application/json")
+        .body(body.to_string())
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(refused.status().as_u16(), 503);
+    assert_eq!(fx.upstream.captured().await.len(), 1, "never forwarded");
+    let gap = loop {
+        if let Some(RelayEvent::TraceGap { detail, .. }) = fx.events.recv().await {
+            break detail;
+        }
+    };
+    assert!(gap.contains("call_synthetic_shell-ok"));
+    let (after, _) = fx.ask("run-1", &token, "hello").await;
+    assert_eq!(after, 401, "the endpoint is closed");
+}
+
+impl Fx {
+    fn attempts_request_id(&self, run_id: &str, index: usize) -> String {
+        self.store
+            .lock()
+            .unwrap()
+            .run_detail(run_id)
+            .unwrap()
+            .unwrap()
+            .model_requests[index]
+            .id
+            .clone()
+    }
+}

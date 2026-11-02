@@ -969,3 +969,299 @@ async fn pi_runs_a_shell_command_once_in_the_workspace_through_the_host_and_repl
     );
     fx.shutdown().await;
 }
+
+#[tokio::test]
+async fn a_non_zero_exit_stays_a_failed_command_in_the_record_while_pi_explains_it() {
+    let fx = fx().await;
+
+    let run = fx.start("durio-fake:shell-fail");
+    let detail = fx.finished(&run.id).await;
+
+    // Pi 收到实际的失败结果后才继续回复（假上游只接受带退出码 3 的结果）；Run 完成不等于命令成功。
+    assert_eq!(detail.run.status, RunStatus::Completed);
+    assert_eq!(
+        detail.run.output.as_deref(),
+        Some("SYNTHETIC_TOOL_FAILURE_SEEN")
+    );
+    let [tool] = &detail.tool_calls[..] else {
+        panic!("exactly one ToolCall: {detail:?}");
+    };
+    assert_eq!(tool.state, ToolCallState::Exited { exit_code: 3 });
+    let records = fx.records(&tool.id);
+    assert_eq!(records.output.as_deref(), Some("SYNTHETIC_STDERR\n"));
+    assert!(
+        records
+            .model_view
+            .unwrap()
+            .output
+            .ends_with("Command exited with code 3")
+    );
+    fx.shutdown().await;
+}
+
+#[tokio::test]
+async fn output_beyond_pis_truncation_is_kept_whole_while_the_model_view_shows_what_pi_sent() {
+    let fx = fx().await;
+
+    let run = fx.start("durio-fake:shell-long");
+    let detail = fx.finished(&run.id).await;
+
+    assert_eq!(
+        detail.run.output.as_deref(),
+        Some("SYNTHETIC_LONG_OUTPUT_SEEN")
+    );
+    let tool = &detail.tool_calls[0];
+    let records = fx.records(&tool.id);
+    let expected: String = (1..=3000).map(|n| format!("{n}\n")).collect();
+    assert_eq!(records.output.as_deref(), Some(expected.as_str()));
+    let view = records.model_view.unwrap().output;
+    assert!(view.contains("[Showing lines 1001-3000 of 3000."));
+    assert!(
+        !view.starts_with("1\n"),
+        "the model view is Pi's truncated tail, not the full output"
+    );
+    fx.shutdown().await;
+}
+
+#[tokio::test]
+async fn when_the_tool_call_cannot_be_registered_the_command_never_runs_and_nothing_follows() {
+    let fx = fx().await;
+    fx.store.lock().unwrap().inject_failure_for_test(
+        "CREATE TRIGGER fail_register BEFORE INSERT ON tool_call
+         BEGIN SELECT RAISE(ABORT, 'injected tool registration failure'); END",
+    );
+
+    let run = fx.start("durio-fake:shell-ok");
+    let detail = fx.finished(&run.id).await;
+
+    assert!(
+        !fx.workspace.join("durio-ran.log").exists(),
+        "no command without a record"
+    );
+    assert_eq!(detail.tool_calls, vec![]);
+    assert!(
+        detail
+            .run
+            .trace_gap
+            .as_deref()
+            .unwrap()
+            .contains("injected tool registration failure")
+    );
+    assert!(!matches!(detail.run.status, RunStatus::Completed));
+    assert_eq!(
+        fx.upstream.captured().await.len(),
+        1,
+        "no follow-up model request was released"
+    );
+    fx.shutdown().await;
+}
+
+#[tokio::test]
+async fn when_the_tool_result_cannot_be_saved_it_is_not_released_to_pi_or_the_model() {
+    let fx = fx().await;
+    fx.store.lock().unwrap().inject_failure_for_test(
+        "CREATE TRIGGER fail_result BEFORE UPDATE OF state ON tool_call
+         BEGIN SELECT RAISE(ABORT, 'injected tool result failure'); END",
+    );
+
+    let run = fx.start("durio-fake:shell-ok");
+    let detail = fx.finished(&run.id).await;
+
+    assert_eq!(
+        std::fs::read_to_string(fx.workspace.join("durio-ran.log")).unwrap(),
+        "ran\n",
+        "the command ran once and is not run again"
+    );
+    let [tool] = &detail.tool_calls[..] else {
+        panic!("the registration is kept: {detail:?}");
+    };
+    assert_eq!(
+        tool.state,
+        ToolCallState::Running,
+        "the unrecorded result is not made up"
+    );
+    assert!(
+        detail
+            .run
+            .trace_gap
+            .as_deref()
+            .unwrap()
+            .contains("injected tool result failure")
+    );
+    assert!(!matches!(detail.run.status, RunStatus::Completed));
+    assert_eq!(
+        fx.upstream.captured().await.len(),
+        1,
+        "no follow-up model request was released"
+    );
+    fx.shutdown().await;
+}
+
+impl Fx {
+    /// 等 ToolCall 交给执行监督器，且命令已写下 shell 的 pid。返回 (Run 的 ToolCall, 监督器 pid, shell pid)。
+    async fn slow_command_running(&self, run_id: &str) -> (String, u32, u32) {
+        let pid_file = self.workspace.join("durio-shell.pid");
+        for _ in 0..400 {
+            let detail = self.manager.run_detail(run_id).unwrap().unwrap();
+            let started = detail
+                .tool_calls
+                .first()
+                .and_then(|t| t.supervisor_pid.map(|pid| (t.id.clone(), pid)));
+            let shell = std::fs::read_to_string(&pid_file)
+                .ok()
+                .and_then(|text| text.trim().parse().ok());
+            if let (Some((tool, supervisor)), Some(shell)) = (started, shell) {
+                return (tool, supervisor, shell);
+            }
+            tokio::time::sleep(Duration::from_millis(25)).await;
+        }
+        panic!("the slow command never started");
+    }
+}
+
+#[tokio::test]
+async fn without_a_supervisor_the_command_is_not_run_by_anyone_else() {
+    let fx = fx_supervised(
+        Model::Fake,
+        GatewayLaunch::development,
+        PathBuf::from("/nonexistent/durio-supervisor"),
+    )
+    .await;
+
+    let run = fx.start("durio-fake:shell-ok");
+    let detail = fx.finished(&run.id).await;
+
+    assert!(
+        !fx.workspace.join("durio-ran.log").exists(),
+        "no fallback execution"
+    );
+    let [tool] = &detail.tool_calls[..] else {
+        panic!("the refused call is recorded: {detail:?}");
+    };
+    let ToolCallState::NotStarted { detail: why } = &tool.state else {
+        panic!("not started: {:?}", tool.state);
+    };
+    assert!(why.contains("执行监督器不可用"));
+    assert_eq!(tool.supervisor_pid, None);
+    // Pi 收到的是失败，不是输出；假上游不接受它，Run 不会被记为完成。
+    let upstream = fx.upstream.captured().await;
+    let carried = upstream[1]["toolResult"]["output"].as_str().unwrap();
+    assert!(carried.contains("执行监督器不可用"));
+    assert!(!matches!(detail.run.status, RunStatus::Completed));
+    fx.shutdown().await;
+}
+
+#[tokio::test]
+async fn a_supervisor_lost_mid_command_leaves_the_result_unknown_and_runs_nothing_again() {
+    let fx = fx().await;
+
+    let run = fx.start("durio-fake:shell-slow");
+    let (tool_id, supervisor, shell) = fx.slow_command_running(&run.id).await;
+    std::process::Command::new("/bin/kill")
+        .args(["-9", &supervisor.to_string()])
+        .status()
+        .unwrap();
+    let detail = fx.finished(&run.id).await;
+
+    let tool = detail.tool_calls.iter().find(|t| t.id == tool_id).unwrap();
+    let ToolCallState::Unknown { detail: why } = &tool.state else {
+        panic!("result unknown: {:?}", tool.state);
+    };
+    assert!(why.contains("不会自动重新执行"));
+    assert_eq!(fx.records(&tool_id).output, None, "no output is made up");
+    assert_eq!(
+        std::fs::read_to_string(fx.workspace.join("durio-ran.log")).unwrap(),
+        "ran\n"
+    );
+    assert!(!matches!(detail.run.status, RunStatus::Completed));
+    // 监督器被强杀时它启动的命令会成为孤儿（P0 不做进程树崩溃恢复）；测试自行清理。
+    let _ = std::process::Command::new("/bin/kill")
+        .args(["-9", &shell.to_string()])
+        .status();
+    fx.shutdown().await;
+}
+
+impl Fx {
+    /// 等 ToolCall 离开 running。
+    async fn tool_ended(&self, run_id: &str, tool_id: &str) -> durio_protocol::app::ToolCallView {
+        for _ in 0..400 {
+            let detail = self.manager.run_detail(run_id).unwrap().unwrap();
+            let tool = detail
+                .tool_calls
+                .into_iter()
+                .find(|t| t.id == tool_id)
+                .unwrap();
+            if tool.state != ToolCallState::Running {
+                return tool;
+            }
+            tokio::time::sleep(Duration::from_millis(25)).await;
+        }
+        panic!("ToolCall {tool_id} never ended");
+    }
+
+    fn gateway_pid(&self) -> u32 {
+        match &self.gateway.as_ref().unwrap().status().borrow().status {
+            GatewayStatus::Connected { pid, .. } => *pid,
+            other => panic!("gateway not connected: {other:?}"),
+        }
+    }
+}
+
+#[tokio::test]
+async fn when_the_host_stops_a_run_mid_command_pi_cancels_it_and_the_command_is_stopped() {
+    let fx = fx().await;
+
+    let run = fx.start("durio-fake:shell-slow");
+    let (tool_id, supervisor, shell) = fx.slow_command_running(&run.id).await;
+    // 中继报告 Trace 缺口时宿主停止该 Run（与中继走同一入口）。
+    fx.manager.on_relay_event(RelayEvent::TraceGap {
+        run_id: run.id.clone(),
+        detail: "synthetic stop".into(),
+    });
+    let detail = fx.finished(&run.id).await;
+
+    assert!(gone(shell).await, "the running command was stopped");
+    assert!(gone(supervisor).await, "the supervisor was collected");
+    // Pi 把中止报告为失败（票 44 的结果映射）；这里只要求不被记为完成，并显示停止原因。
+    assert!(!matches!(detail.run.status, RunStatus::Completed));
+    assert!(detail.run.trace_gap.unwrap().contains("synthetic stop"));
+    let tool = fx.tool_ended(&run.id, &tool_id).await;
+    assert_eq!(tool.state, ToolCallState::Cancelled);
+    assert_eq!(
+        fx.records(&tool_id).output.as_deref(),
+        Some(""),
+        "what the command printed before it was stopped is kept"
+    );
+    assert_eq!(fx.upstream.captured().await.len(), 1);
+    fx.shutdown().await;
+}
+
+#[tokio::test]
+async fn when_the_gateway_dies_mid_command_the_command_and_supervisor_are_collected() {
+    let fx = fx().await;
+
+    let run = fx.start("durio-fake:shell-slow");
+    let (tool_id, supervisor, shell) = fx.slow_command_running(&run.id).await;
+    std::process::Command::new("/bin/kill")
+        .args(["-9", &fx.gateway_pid().to_string()])
+        .status()
+        .unwrap();
+    let detail = fx.finished(&run.id).await;
+
+    assert!(gone(shell).await, "the running command was stopped");
+    assert!(gone(supervisor).await, "the supervisor was collected");
+    assert!(matches!(
+        detail.run.status,
+        RunStatus::Failed {
+            stage: RunFailureStage::Gateway,
+            ..
+        }
+    ));
+    let tool = fx.tool_ended(&run.id, &tool_id).await;
+    assert!(
+        matches!(tool.state, ToolCallState::Unknown { .. }),
+        "an interrupted command is not recorded as exited: {:?}",
+        tool.state
+    );
+    fx.shutdown().await;
+}

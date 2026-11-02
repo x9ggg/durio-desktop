@@ -33,6 +33,8 @@ pub const EXEC_PATH: &str = "/usr/bin:/bin:/usr/sbin:/sbin";
 /// 监督器连接并完成握手的时限。
 const HANDSHAKE_TIMEOUT: Duration = Duration::from_secs(5);
 const MAX_HELLO_BYTES: u64 = 64 * 1024;
+/// 控制通道关闭后等待监督器自行终止命令并退出的时限。
+const SELF_EXIT_GRACE: Duration = Duration::from_secs(3);
 
 #[derive(Clone)]
 pub struct SupervisorLaunch {
@@ -388,7 +390,10 @@ async fn run_channel(
     for (_, reply) in waiting.drain() {
         let _ = reply.send(ExecOutcome::Lost(format!("{ended}；命令结果未知")));
     }
+    // 关闭控制通道：监督器读到 EOF 后先终止仍在运行的命令再退出。先等它自己退出，
+    // 到期仍在才收束其进程组——过早发信号会让它来不及终止命令。
     drop((lines, write));
+    let _ = tokio::time::timeout(SELF_EXIT_GRACE, child.wait()).await;
     let collected = terminate(&durio_platform::current(), &mut child, pid).await;
     eprintln!("[durio] 执行监督器进程组 {pid} 收束（{ended}）：{collected:?}");
 }
