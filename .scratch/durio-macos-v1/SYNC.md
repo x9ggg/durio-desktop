@@ -23,7 +23,7 @@
 | --- | --- | --- |
 | [P0 骨架：Tauri＋Pi SDK＋模型中继、宿主命令与可查 Trace](issues/42-p0-skeleton.md) | 创建实现票，发布完整规格（Problem Statement 至 Further Notes），添加 `ready-for-agent` 标签，保持 OPEN、无负责人、无 blocked-by，父票为地图；记录真实 GitHub 编号与 URL | 正文、标签、OPEN、映射与关系回读确认；不得把规格就绪当作实现完成而关闭 |
 | [43：桌面启动与 Gateway 连接](issues/43-desktop-gateway-connection.md) | 票 42 有真实映射后创建其子票；发布交付内容、验收条件与范围，保留实现分诊标签、无负责人、无 blocked-by，记录真实编号与 URL；发布实施、修复、最终评审和 Closeout record 中用户明确的限定 CRAP 接受，再以 completed 关闭。指标未达标、仅本票接受须原样保留；未推送资产只给本地指针 | 正文、父子关系、接受评论 URL、CLOSED／COMPLETED 与映射回读确认；不得改写为 CRAP 已通过 |
-| [44：发送一句话，收到 Pi 回复并查看 Trace](issues/44-pi-reply-and-trace.md) | 票 43 有真实映射后创建；父票 42、原生 blocked-by 43，保留依赖边，待票 43 关闭后确认前置已满足；添加 `ready-for-agent`，发布完整正文并记录映射；再发布 Delivery record（实施、逐项验收、质量工具、评审处理、待用户确认事项），随后发布验收段的更正说明与 Review fixes（五项已接受取舍、R1–R3 与 SP1–SP4／ST1–ST2 映射、证据、待裁定项）。复审与用户验收前保持 OPEN；未推送代码只给本地分支与提交指针 | 正文、标签、OPEN、父子与依赖关系、实施评论 URL 及映射回读确认；不得把假上游证据写成 P0 门槛通过 |
+| [44：发送一句话，收到 Pi 回复并查看 Trace](issues/44-pi-reply-and-trace.md) | 票 43 有真实映射后创建；父票 42、原生 blocked-by 43，保留依赖边，待票 43 关闭后确认前置已满足；添加 `ready-for-agent`，发布完整正文并记录映射；再发布 Delivery record（实施、逐项验收、质量工具、评审处理、待用户确认事项），随后发布验收段的更正说明与 Review fixes（五项已接受取舍、R1–R3 与 SP1–SP4／ST1–ST2 映射及其 SP4／ST1 勘误、证据、待裁定项及其裁定），再发布 Review fixes round 2（F1＝SP-R1／ST-R1、F2＝SP-R2 的修复、RED→GREEN、检查与限制）。复审与用户验收前保持 OPEN；未推送代码只给本地分支与提交指针 | 正文、标签、OPEN、父子与依赖关系、实施评论 URL 及映射回读确认；不得把假上游证据写成 P0 门槛通过 |
 | [45：Pi 执行宿主命令并根据结果继续回复](issues/45-host-shell-tool-roundtrip.md) | 票 44 有真实映射后创建；父票 42、原生 blocked-by 44，添加 `ready-for-agent`，保持 OPEN、无负责人，发布完整实现票正文并记录映射 | 正文、标签、OPEN、父子与阻塞关系及映射回读确认 |
 | [46：接通 OpenDesign，完成 P0 真实闭环](issues/46-opendesign-p0-acceptance.md) | 票 45 有真实映射后创建；父票 42、原生 blocked-by 45，添加 `ready-for-agent`，保持 OPEN、无负责人，发布完整实现票正文并记录映射 | 正文、标签、OPEN、父子与阻塞关系及映射回读确认 |
 | [macOS 初版的首个可验证闭环、能力分期与完整 Core 验收如何确定？](issues/02-scope-and-stages.md) | 保留原分期决议，追加模型服务范围修订引用 | 明确本地模型不纳入初版、OpenDesign／Responses 使用路径；保留 CLOSED |
@@ -277,3 +277,9 @@ CRAP 指标仍未满足且尚未取得明确的带缺口接受；票 43 保持�
 原执行会话因上下文占满退出，另一 Claude Code 本地会话按 `implement`＋`ub-mode` 接手独立评审修复。起点核对：分支 `codex/p0-44-pi-reply-trace`，HEAD＝已评审候选 `a45891f2`，工作区干净。本地提交 `c7126774`（R1：SP1、SP4、ST1、ST2）、`caeb94a0`（R2：SP2）、`ec8d8102`（R3：SP3）、`6a585f95`（补测试、修测试夹具竞态）、`78b8307e`（代码评审处理）及本记录提交。`pnpm check` 在 `78b8307e` 上通过（136 项）；`tauri dev` 在 `6a585f95` 上实机确认部分 usage、凭证回显脱敏与空流中断，截图 44-05～44-07 归档。只用假上游与合成凭证，未调用真实模型。
 
 用户已接受的五项取舍、对原验收结论的更正（第 5、6 条在原候选上不成立，原文与证据保留）及待用户裁定项（拒绝含凭证的模型 ID）记在票 44。票 44 保持 OPEN、待独立复审；父票 42、票 43、P0 阶段清单未改，票 45／46 未开始。上方逐票动作已补发布内容。未推送、合并、发布或写 GitHub。
+
+## 票 44 第二轮复审修复（2026-11-02）
+
+新的 Claude Code 本地会话按 `implement`＋`ub-mode` 接手第二轮独立复审修复。起点核对：分支 `codex/p0-44-pi-reply-trace`，HEAD＝已评审候选 `2b063736`，工作区干净。本地提交 `e93ef568`（F1＝SP-R1／ST-R1：含凭证模型 ID 的拒绝原因不再带出凭证）、`5683e530`（F2＝SP-R2：只有 2xx 加 Responses 结果对象才算完成）、`9725ddf1`（补足区分用例）及本记录提交。`pnpm check` 在 `9725ddf1` 上通过（137 项）。本轮没有界面布局改动，未重新实机截图；只用假上游与合成凭证，未调用真实模型。
+
+票 44 中 Review fixes 映射表的 SP4／ST1 对调已更正并留勘误；含凭证模型 ID 的拒绝按用户决定保留，已移出待裁定。票 44 保持 OPEN、待独立复审；父票 42、票 43、P0 阶段清单未改，票 45／46 未开始。上方逐票动作已补发布内容。未推送、合并、发布或写 GitHub。

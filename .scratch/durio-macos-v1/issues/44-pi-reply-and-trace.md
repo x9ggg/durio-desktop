@@ -3,16 +3,16 @@
 ID: 44
 Type: task
 Status: ready-for-agent
-State: open（评审修复已本地提交，待独立复审；未经用户验收）
-Assignee: Claude Code 本地会话（2026-11-02 实施；同日另一会话接手评审修复）
+State: open（第二轮复审修复 F1／F2 已本地提交，待独立复审；未经用户验收）
+Assignee: Claude Code 本地会话（2026-11-02 实施；同日另一会话接手评审修复；再由新会话接手第二轮复审修复）
 Blocked by: 43
 Parent: 42
 Stage: P0
 GitHub: none
 GitHub last known: not-created
-Implementation commits: 07ee12d8, f956947f, 8e73a485, 4b55374a, 95fcc019, f427e13a；评审修复 c7126774, caeb94a0, ec8d8102, 6a585f95, 78b8307e
+Implementation commits: 07ee12d8, f956947f, 8e73a485, 4b55374a, 95fcc019, f427e13a；评审修复 c7126774, caeb94a0, ec8d8102, 6a585f95, 78b8307e；第二轮复审修复 e93ef568, 5683e530, 9725ddf1
 Sync: pending（创建时保留对票 43 的依赖；该前置已在本地完成；恢复后发布实施、验收与评审修复记录）
-Updated: 2026-11-02（本地实施、评审修复、实机复验；独立评审 SP1–SP4／ST1–ST2 修复；待独立复审）
+Updated: 2026-11-02（本地实施、评审修复、实机复验；独立评审 SP1–SP4／ST1–ST2 修复；第二轮复审 SP-R1／ST-R1、SP-R2 修复；待独立复审）
 
 父规格：[42：P0 骨架](42-p0-skeleton.md)。本票沿用其技术栈、领域术语、ADR 与 P0 范围；编号为本地编号。
 
@@ -110,9 +110,11 @@ Delivery record「需要用户确认的事项」1、2 由上述取舍答复；�
 
 | 修复组 | 评审编号 | 缺陷（触发条件） |
 | --- | --- | --- |
-| R1 已知秘密的完整边界 | SP1、SP4、ST1、ST2 | SP1：上游响应原样流给 Gateway，`echo-key` 把 Authorization 放进错误体时 Pi 先收到明文，宿主事后只脱敏失败说明。ST1：SSE 事件名原样保存，只有 data 脱敏。ST2：请求路径与查询串原样进入 Trace。SP4：模型服务名称、模型 ID、base URL 原样进入 UI、ProviderBinding 与核心库 |
+| R1 已知秘密的完整边界 | SP1、SP4、ST1、ST2 | SP1：上游响应原样流给 Gateway，`echo-key` 把 Authorization 放进错误体时 Pi 先收到明文，宿主事后只脱敏失败说明。SP4：SSE 事件名原样保存，只有 data 脱敏。ST1：模型服务名称、模型 ID、base URL 原样进入 UI、ProviderBinding 与核心库。ST2：请求路径与查询串原样进入 Trace，SSE 事件名同样遗漏（与 SP4 部分重叠） |
 | R2 SSE 中断判定 | SP2 | 「无事件且无传输错误」被当作完整的非流式响应：HTTP 200 SSE 空流、只有注释或半帧后正常 EOF 都记为 Completed；任何 200 非 SSE 正文也算成功 |
 | R3 部分 usage | SP3 | 只取终止事件的 usage；`stream-cut` 已报告 `response.in_progress` 5/1/6，中断后 Attempt 无 usage，界面称「服务商未返回 usage」 |
+
+**勘误（2026-11-02，第二轮复审修复会话）**：本表 R1 行原把 SP4 与 ST1 的缺陷说明对调（原写「ST1：SSE 事件名…」「SP4：模型服务名称…」）。按原始评审编号，SP4 是 SSE event 字段绕过脱敏，ST1 是模型配置元数据绕过脱敏，ST2 是 Trace path／query 与 SSE event 遗漏（与 SP4 部分重叠），上表已按此更正。评审编号本身、修复内容与各提交证据不变；R1 修复覆盖这四项的结论不受影响。
 
 **R1 已知秘密的边界（SP1、SP4、ST1、ST2）**
 - 修复（`c7126774`，`78b8307e` 补头名与媒体类型）：脱敏器新增字节级替换与 `StreamRedactor`——末尾可能是秘密前缀的字节暂扣到下一块，跨传输块的凭证就地替换，其余字节（含被切开的 UTF-8 字符）不变；`redact`／`redact_streaming` 复用同一替换。中继把上游响应头值与正文先经「仅上游凭证」脱敏器再交给 Gateway（Gateway 仍持有本 Run token，认证不变）；名字含凭证的响应头不转发（头名放不下替换标记）。记录器收到的就是 Gateway 收到的字节，并按「凭证＋本 Run token」整块脱敏 SSE 块（事件名、data 及其他字段）；请求路径与查询串在请求记录和 Attempt 行中脱敏、转发时原样；记录的头名脱敏；拒绝请求的日志行里 run id 脱敏。模型服务把实际发送用的 base URL、模型 ID 与脱敏后的 `ModelServiceView`（就绪状态、ProviderBinding、核心库）分开；含凭证的模型 ID 在配置边界拒绝，因为模型 ID 会交给 Gateway（见「待用户裁定」）。
@@ -145,7 +147,7 @@ Delivery record「需要用户确认的事项」1、2 由上述取舍答复；�
 - 判断项，未改（理由）：usage 五个计数的顺序在存储列、中继、界面各写一份——层次不同，各自对应列序、服务商字段路径与展示标签，合并会引入跨层耦合；`ReportedUsage.raw` 在最终报告里是对象、在快照里是数组——协议注释已写明，改成两种类型会扩大协议改动；`sse` 布尔参数；凭证变量名也过脱敏器——满足「配置元数据仍须脱敏」，代价可忽略；记录器对已去掉凭证的字节再次整块脱敏——为了同时去掉本 Run token。
 - 评审确认：上游凭证进入 Gateway 前的替换、记录字段覆盖、发送与展示分开、类型判定、快照不相加、迁移只追加列、测试覆盖面均符合要求。
 
-**待用户裁定（超出原始修复要求，单独列出）**
+**待用户裁定（超出原始修复要求，单独列出）**——已裁定：用户决定保留拒绝，见下方 Review fixes round 2「决定」；本条移出待裁定清单，原文保留为当时的事实。
 - 含上游凭证值的模型 ID 在配置时拒绝（不可派发并说明原因，不显示值）。理由：模型 ID 必须原样交给 Gateway／Pi 才能发送，又不能把凭证交给 Gateway，二者不能同时满足。**推荐保留**；选择「不做」则恢复接受此类配置，但届时 Gateway 会收到凭证，需另定处理方式。
 
 **剩余限制**
@@ -157,9 +159,53 @@ Delivery record「需要用户确认的事项」1、2 由上述取舍答复；�
 
 **对旧验收结论的更正**：Delivery record 逐项表中第 5 行（脱敏与 usage 语义）与第 6 行（故障与记录失败）的「通过」，以及「七项验收通过」的说法，取自 2026-11-02 在 `f427e13a`／`a45891f2` 上的自动与实机证据，只对当时覆盖的场景成立；评审已证明 SP1–SP4、ST1–ST2 在该候选上存在。原日期、提交、截图 44-01～44-04 与原文保留不改。本节修复后的结论适用于 `78b8307e`，仍待独立复审；票 44 保持开放，不表示用户已验收，也不表示 P0 真实服务门槛或票 45／46 完成。
 
+## Review fixes round 2（2026-11-02，独立复审 SP-R1／ST-R1、SP-R2；本地提交、未推送）
+
+提交：`e93ef568`（F1）→ `5683e530`（F2）→ `9725ddf1`（补足 F2 判定的区分用例）。代码最终候选 `9725ddf1`；随后只有记录提交。
+
+**交接与起点**：新的 Claude Code 本地会话按 `implement`＋`ub-mode` 接手，不恢复原会话上下文。开始时核对：分支 `codex/p0-44-pi-reply-trace`，HEAD＝已评审候选 `2b06373699f9fee22ae0971888cc43e7e8690c49`，工作区干净，没有未知工作。只用假上游与合成凭证，未读取真实凭证，未调用真实模型。
+
+**修复与复审编号映射**
+
+| 修复 | 复审编号 | 优先级 | 来源 |
+| --- | --- | --- | --- |
+| F1 拒绝配置的原因泄露凭证 | SP-R1／ST-R1（同一缺陷，只修一份） | P2 | R1 的剩余问题 |
+| F2 非流式完成判定过宽 | SP-R2 | P2 | R2 的剩余问题 |
+
+**F1：拒绝原因不再带出凭证（`e93ef568`）**
+- 触发：合成配置 `DURIO_MODEL_BASE_URL=http://127.0.0.1:9/v1`、`DURIO_MODEL_CREDENTIAL_ENV=KEY_SYNTHETIC_SECRET`、`KEY_SYNTHETIC_SECRET=SYNTHETIC_SECRET`、`DURIO_MODEL_ID=model-SYNTHETIC_SECRET`。
+- 实际：配置被拒绝，但拒绝原因先于脱敏器创建就插入了凭证变量名，原文为「模型 ID 含有 KEY_SYNTHETIC_SECRET 的凭证值…」；该原因经 `RunManager::route` 进入 `readiness.blocked` 与 `start_run` 的错误，交给 UI。期望：仍然拒绝，返回 UI 的数据不含已解析凭证。
+- 修复：`ModelService::new` 先建脱敏器，拒绝原因与 `credential_source` 一样经它替换（沿用已有惯例：变量名照常显示，只有其中的凭证值换成 `[REDACTED]`）。拒绝策略、模型 ID 原样发送的约束都不变。
+- RED→GREEN：先写两条回归并观察 RED——`model_service` 单元（复审合成配置下的拒绝原因）以及 RunManager 端到端（真实 Gateway；`readiness()` 序列化结果与 `start_run` 错误），两者都失败于原因里带有 `SYNTHETIC_SECRET`，序列化结果为 `{"blocked":"模型服务配置无效：模型 ID 含有 KEY_SYNTHETIC_SECRET 的凭证值；…","modelService":null}`。修复后两条都 GREEN，并核对：仍不可派发（有原因，`start_run` 被拒），没有登记任何 Run，假上游收到 0 个请求。
+
+**F2：只有 2xx 加上 Responses 结果对象才算完成（`5683e530`、`9725ddf1`）**
+- 触发与实际：中继判定 HTTP 只排除了 ≥400，非流式正文只看 `status`。HTTP 200 `{"status":"completed"}`、HTTP 200 `{"object":"batch","status":"completed"}`、HTTP 302 `{"id":"resp_synthetic","object":"response","status":"completed","output":[]}` 都被记为 Completed。期望：成功完成同时要求成功的 HTTP 状态与 Responses 必要结构；其他对象与非成功状态不记为完成，保留收到的正文与实际状态。
+- 修复（最小验证，不引入 schema 框架）：非 2xx 一律按 `HttpError` 记录（含 3xx），正文摘录照常进入错误摘要；非流式正文必须是 `object` 为 `response`、带 `output` 数组的对象，才看其 `status`，否则仍是「响应正文不是完整的 Responses 结果」（`StreamInterrupted`）。SSE 分支的判定不变，只是同样先过 2xx 检查。协议注释同步写明 `Completed` 要求 2xx、`HttpError` 指非 2xx；生成的 TS 协议无变化。
+- RED→GREEN：在既有分类测试中加入三个反例。第一次运行 RED 于 `{"status":"completed"}` 被判 Completed（batch 反例在同一循环中）；先收紧正文结构，再运行 RED 于 302 被判 Completed（非流式与带 `response.completed` 事件的 SSE 两种）；改为要求 2xx 后 GREEN。同步修正两个把过简伪响应当作成功 Responses 结果的既有夹具（`completed` 与 `incomplete` 正文补上 `id`／`object`／`output`）。
+- 变异复核与补测（`9725ddf1`）：mutator 报告 `&& → ||`（`object` 与 `output` 二者择一）已杀死，手工施加该变异后中继 14 项仍全部通过，可见这是负载下的误报，实为存活。补两个完成正文：带 `output` 的其他协议对象、缺 `output` 的 response 对象。手工施加该变异后 RED 于 `{"object":"batch","status":"completed","output":[]}` 被判 Completed，撤销后 GREEN。这是在实现正确之后补的区分用例，不是行为上的先红后绿。
+- 保持不变（由中继 14 项与 `pnpm check` 覆盖）：正常非流式完成及其 usage、`failed`／`incomplete`、HTTP 500、不可达、SSE 空流／注释／半帧中断、部分 usage 快照与最终报告（R3）。
+
+**决定（用户已确定，本轮记录）**：含已解析上游凭证的模型 ID 继续在配置边界拒绝。模型 ID 必须原样交给 Gateway，不能为了接受这类配置而泄露凭证或暗中改写模型 ID；本轮只修拒绝原因。该项从 Review fixes「待用户裁定」移出，原文保留。用户已确定的其余取舍（`DURIO_MODEL_*` 接缝、`#[cfg(test)]` 错 token 接缝、协议名与错误类型字符串、关闭重试时一请求一 Attempt、缺口仅存于进程内）沿用，不再询问。
+
+**检查与证据适用范围**
+- `pnpm check`：在 `5683e530` 与 `9725ddf1` 上都是退出码 0——宿主 84、平台 7、协议 3、UI 21、Gateway 11、夹具 11，共 137 项（`78b8307e` 上为 136 项，新增的是 F1 的 RunManager 端到端测试）。`rustfmt`、`clippy -D warnings`、协议生成检查都包含在内。
+- crapper（`model_service.rs`、`relay.rs`）：改动函数 `classify_whole` 7、`classify` 3、`ModelService::new` 2，覆盖率均 100%，都 < 10。dryer（阈值 0.8，宿主与协议 Rust 源码）：无候选。
+- mutator（`relay.rs` 改动行 549、584，用中继测试判定）：3/3 杀死；其中 `&& → ||` 的杀死经手工复核是误报，补测后才真实杀死（见上）。另两个变异（去掉 `!`、`== → !=`）会使正常 200 完成用例失败，属于真实杀死。`model_service.rs` 改动行没有变异点；去掉拒绝原因的脱敏就是修复前的代码，F1 的 RED 已覆盖该情形。
+- 代码评审：implement 流程内做了一次本地 Standards／Spec 双轴审查（小改动，单次本地审查，**不是独立复审**）。没有发现缺陷。可选项：测试夹具直接写环境变量名字面量，没用 `ENV_*` 常量——为逐字复现复审配置而保留。
+- 复用的旧证据：`78b8307e` 上的 136 项与 `6a585f95` 上的三张实机截图（44-05～44-07）只证明当时的候选，不作为本轮修复的验证结果。
+- 未运行：`tauri dev` 实机与截图。本轮没有界面布局改动；F1 只改变拒绝路径的文字，既有截图没有覆盖该路径；F2 的非流式路径不会被真实 Pi 走到（transport 固定 SSE），SSE 2xx 的结论不变。因此既有实机结论不受影响，改由上述自动测试（含真实 Pi 端到端）覆盖。也没做 4 进程并发压测：本轮新增的分类测试是纯函数，RunManager 测试已在 `pnpm check` 中通过，没有新增依赖计时的断言。
+
+**剩余限制**
+- reqwest 默认跟随带 `Location` 的 3xx，此时以最终响应的状态为准；只有没被跟随的 3xx 会记为 `HttpError`。重定向策略不在本票。
+- 结构校验只到 `object`／`output`／`status` 这一最小层级，不做完整 Responses schema 校验；SSE 终止事件仍按事件类型判定（R2 已闭合的设计，本轮未改）。2xx 但正文不是 Responses 结果时（如 204），界面同样标为「响应流中断」，具体原因见错误摘要。
+- 上一节列出的剩余限制、TDD 历史偏差（Blob 库、脱敏器、中继与 RunManager 先实现后补测试）及上一轮「首次即通过」的披露仍然成立，本轮的 RED 只适用于 F1／F2。票 43 未改动的 CRAP 缺口与负载计时测试本轮未触及。
+
+本节结论适用于 `9725ddf1`，待独立复审。票 44 保持开放，不表示用户已验收，也不表示 P0 真实服务门槛或票 45／46 完成。
+
 ## Comments
 
 - 2026-11-01：用户确认四票拆分后通过 `to-tickets` 发布。规格就绪，须先完成票 43；未认领、未实施，GitHub 待同步。
 - 2026-11-02：票 43 已按用户明确的限定接受本地关闭，本票前置已满足。保持 `ready-for-agent`、未认领、未实施；未删除依赖边或启动实现。
 - 2026-11-02：Claude Code 本地会话按 `implement`＋`ub-mode` 实施，见 Delivery record。从 `7d64299e` 建分支 `codex/p0-44-pi-reply-trace`，本地提交 6 个代码提交与 1 个记录提交；未推送、合并、发布或写 GitHub。七项验收通过（第 7 项不适用），待用户验收；环境变量模型配置与 4 项披露待用户确认。父票 42 与票 43 记录未改。
 - 2026-11-02：原执行会话因上下文占满退出，另一 Claude Code 本地会话按 `implement`＋`ub-mode` 接手独立评审（SP1–SP4、ST1–ST2）修复，见 Review fixes。本地提交 `c7126774`、`caeb94a0`、`ec8d8102`、`6a585f95`、`78b8307e` 及记录提交；五项取舍按用户已接受记录。未推送、合并、发布或写 GitHub，未调用真实模型；票 44 保持开放，待独立复审，含凭证模型 ID 的拒绝待用户裁定。
+- 2026-11-02：新的 Claude Code 本地会话按 `implement`＋`ub-mode` 接手第二轮独立复审修复（F1＝SP-R1／ST-R1，F2＝SP-R2），见 Review fixes round 2。本地提交 `e93ef568`、`5683e530`、`9725ddf1` 及记录提交；更正了 Review fixes 映射表中 SP4／ST1 的对调；含凭证模型 ID 的拒绝已按用户决定保留，移出待裁定。未推送、合并、发布或写 GitHub，未调用真实模型；票 44 保持开放，待独立复审，票 45／46 未开始。

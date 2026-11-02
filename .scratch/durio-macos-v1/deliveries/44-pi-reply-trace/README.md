@@ -24,3 +24,7 @@
 | [44-07-review-sse-empty-interrupted.png](screenshots/44-07-review-sse-empty-interrupted.png) | Run `01a198e7-af93-71d0-9f79-d449cb25c784`（`sse-empty`）：失败 · 模型调用；Attempt 1 响应流中断 · HTTP 200，「响应流在终止事件之前结束」 | `a7332ac2d316d191413abc4223d3280e129b1f15d9296cb8b11bd2d7ec5f8402` |
 
 44-01～44-04 保留为原候选上的历史证据，不因本轮更正而改写。
+
+## 第二轮复审修复（2026-11-02，候选 `9725ddf1`）
+
+本轮（F1 拒绝原因脱敏、F2 完成判定）没有界面布局改动，也不影响上述截图中的结论，因此未新增截图；证据与理由见责任票 Review fixes round 2。
