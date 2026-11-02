@@ -139,6 +139,15 @@ pub enum StoreStartup {
         to: u32,
         detail: String,
     },
+    /// 核心库无法以可写方式打开：此前的完整性核对、版本判断与迁移前快照（需要时）都已完成，
+    /// 没有开始迁移，核心库仍是 `from` 版本。没有快照时，`from` 为 0 是新数据区，`from == to` 是无需迁移。
+    WriteOpenFailed {
+        integrity: IntegrityCheck,
+        from: u32,
+        to: u32,
+        detail: String,
+        snapshot: Option<PreMigrationSnapshot>,
+    },
     /// 迁移失败：整个升级已回滚，核心库仍是 `from` 版本。新数据区没有快照。
     MigrationFailed {
         integrity: IntegrityCheck,

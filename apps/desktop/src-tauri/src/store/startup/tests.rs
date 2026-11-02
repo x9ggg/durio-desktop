@@ -670,3 +670,134 @@ fn a_marker_update_cut_short_while_starting_keeps_the_abnormal_exit() {
 fn a_marker_update_cut_short_while_leaving_a_blocked_start_keeps_the_abnormal_exit() {
     assert_cut_short_marker_updates_keep_the_abnormal_exit("blocked-exit");
 }
+
+/// 上次异常退出、核心库停在 `version` 且只读（`backups/` 可写）时经宿主入口启动；返回启动报告。
+async fn start_on_a_read_only_store(
+    data: &Path,
+    version: usize,
+) -> durio_protocol::app::StartupReport {
+    use crate::gateway::GatewayLaunch;
+    use crate::host::{Host, Launched};
+    use crate::supervisor::SupervisorLaunch;
+    use std::os::unix::fs::PermissionsExt;
+    p0_store(data, version);
+    leave_without_a_clean_exit(data);
+    let db = data.join("core.db");
+    std::fs::set_permissions(&db, std::fs::Permissions::from_mode(0o400)).unwrap();
+
+    let launched = Host::start(
+        area(data),
+        GatewayLaunch::development,
+        SupervisorLaunch::development(data.join("cache/exec")),
+        Ok(None),
+        Box::new(|_| {}),
+    )
+    .await;
+    std::fs::set_permissions(&db, std::fs::Permissions::from_mode(0o600)).unwrap();
+
+    let Ok(Launched::Blocked(blocked)) = launched else {
+        panic!("a store that cannot be written must block the start");
+    };
+    assert!(
+        !data.join("run").exists() && !data.join("logs/gateway.log").exists(),
+        "neither the gateway nor the supervisors were started"
+    );
+    let logged = std::fs::read_to_string(data.join("logs/host.log")).unwrap();
+    let last: serde_json::Value = serde_json::from_str(logged.lines().last().unwrap()).unwrap();
+    assert_eq!(
+        serde_json::from_value::<durio_protocol::app::StartupReport>(last["startup"].clone())
+            .unwrap(),
+        blocked.report,
+        "the host log keeps the same report"
+    );
+    blocked.report.clone()
+}
+
+#[tokio::test]
+async fn an_old_store_that_cannot_be_written_keeps_the_check_and_the_snapshot_already_made() {
+    let data = tempfile::tempdir().unwrap();
+
+    let report = start_on_a_read_only_store(data.path(), 6).await;
+
+    assert!(matches!(
+        report.previous_exit,
+        PreviousExit::Abnormal { .. }
+    ));
+    let StoreStartup::WriteOpenFailed {
+        integrity,
+        from,
+        to,
+        detail,
+        snapshot: Some(snapshot),
+    } = &report.store
+    else {
+        panic!(
+            "the report must keep the check, version and snapshot already done: {:?}",
+            report.store
+        );
+    };
+    assert_eq!(
+        (integrity, *from, *to),
+        (&IntegrityCheck::Passed, 6, CURRENT)
+    );
+    assert!(detail.contains("readonly"), "{detail}");
+    let file = Path::new(&snapshot.path);
+    assert_eq!(file.parent().unwrap(), data.path().join("backups"));
+    assert_eq!(backups(data.path()).len(), 1);
+    assert_eq!(
+        (snapshot.sha256.clone(), snapshot.bytes),
+        (sha256(file), std::fs::metadata(file).unwrap().len())
+    );
+    let saved = read_only(file);
+    assert_eq!((snapshot.schema_version, user_version(&saved)), (6, 6));
+    assert_eq!(tool_call_state(&saved, "tc1"), "cancelled");
+    let kept = read_only(&data.path().join("core.db"));
+    assert_eq!(user_version(&kept), 6, "nothing was migrated");
+    assert_eq!(tool_call_state(&kept, "tc1"), "cancelled");
+}
+
+#[tokio::test]
+async fn a_current_store_that_cannot_be_written_keeps_the_check_and_needs_no_snapshot() {
+    let data = tempfile::tempdir().unwrap();
+
+    let report = start_on_a_read_only_store(data.path(), CURRENT as usize).await;
+
+    let StoreStartup::WriteOpenFailed {
+        integrity,
+        from,
+        to,
+        snapshot: None,
+        ..
+    } = &report.store
+    else {
+        panic!(
+            "the report must keep the check and version already done: {:?}",
+            report.store
+        );
+    };
+    assert_eq!(
+        (integrity, *from, *to),
+        (&IntegrityCheck::Passed, CURRENT, CURRENT)
+    );
+    assert_eq!(backups(data.path()), Vec::<String>::new());
+}
+
+#[test]
+fn a_file_that_is_not_a_database_is_unreadable_and_nothing_after_it_ran() {
+    let data = tempfile::tempdir().unwrap();
+    std::fs::write(
+        data.path().join("core.db"),
+        b"not a database, not even close",
+    )
+    .unwrap();
+    let before = file_digests(data.path());
+
+    let refused = CoreStore::open(area(data.path())).map(|(_, o)| o);
+
+    assert!(
+        matches!(&refused, Err(StoreStartup::Unreadable { detail }) if detail.contains("not a database")),
+        "{refused:?}"
+    );
+    assert_eq!(file_digests(data.path()), before, "nothing is written");
+    assert_eq!(backups(data.path()), Vec::<String>::new());
+}

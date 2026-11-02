@@ -148,3 +148,64 @@ test('a new data area whose first migration fails had nothing to protect', () =>
   ]);
   assert.match(detail(failed, '迁移前快照'), /新数据区/);
 });
+
+test('a store that cannot be opened for writing keeps the check and snapshot already done and says what failed', () => {
+  const failed = report(
+    {
+      state: 'writeOpenFailed',
+      integrity: 'passed',
+      from: 6,
+      to: 7,
+      detail: '无法以可写方式打开核心库 /data/core.db：attempt to write a readonly database',
+      snapshot,
+    },
+    '4242',
+  );
+
+  const view = viewStartup(failed);
+
+  assert.equal(view.blocked, true);
+  assert.deepEqual(states(failed), [
+    ['上次退出', 'warn'],
+    ['完整性核对', 'done'],
+    ['核心库版本', 'done'],
+    ['迁移前快照', 'done'],
+    ['迁移', 'failed'],
+    ['Gateway 与执行', 'notReached'],
+  ]);
+  assert.match(detail(failed, '核心库版本'), /v6.*v7/);
+  const saved = detail(failed, '迁移前快照');
+  for (const fact of [snapshot.path, '4096', snapshot.sha256, 'v6']) assert.ok(saved.includes(fact), saved);
+  assert.match(detail(failed, '迁移'), /可写.*readonly.*没有开始迁移/);
+});
+
+test('a current store or a new data area that cannot be opened for writing had no snapshot to make', () => {
+  const current = report({
+    state: 'writeOpenFailed',
+    integrity: 'passed',
+    from: 7,
+    to: 7,
+    detail: 'attempt to write a readonly database',
+    snapshot: null,
+  });
+  const fresh = report({
+    state: 'writeOpenFailed',
+    integrity: 'notRun',
+    from: 0,
+    to: 7,
+    detail: 'unable to open database file',
+    snapshot: null,
+  });
+
+  assert.match(detail(current, '核心库版本'), /已是 v7/);
+  assert.deepEqual(states(current).slice(3, 5), [
+    ['迁移前快照', 'skipped'],
+    ['迁移', 'failed'],
+  ]);
+  assert.match(detail(current, '迁移前快照'), /无需迁移/);
+  assert.deepEqual(states(fresh).slice(3, 5), [
+    ['迁移前快照', 'skipped'],
+    ['迁移', 'failed'],
+  ]);
+  assert.match(detail(fresh, '迁移前快照'), /新数据区/);
+});

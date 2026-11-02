@@ -1,0 +1,2 @@
+core-v1-01a19df6-8249-7507-8396-1aee063c989d.db (1,) [('ok',)] [('kept',)] ['item', 'sqlite_autoindex_item_1']
+core.db (1,) [('ok',)] [('kept',)] ['item', 'sqlite_autoindex_item_1']

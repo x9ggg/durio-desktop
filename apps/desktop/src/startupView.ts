@@ -96,6 +96,12 @@ function versionStep(store: StoreStartup): StartupStep {
     case 'snapshotFailed':
     case 'migrationFailed':
       return { label, state: 'done', detail: `v${store.from}，需要升级到 v${store.to}` };
+    case 'writeOpenFailed':
+      return {
+        label,
+        state: 'done',
+        detail: store.from === store.to ? `已是 v${store.to}` : `v${store.from}，需要升级到 v${store.to}`,
+      };
     case 'ready':
       return readySteps(store.schema).version;
   }
@@ -111,8 +117,10 @@ function snapshotStep(store: StoreStartup): StartupStep {
     case 'snapshotFailed':
       return { label, state: 'failed', detail: `${store.detail}；没有开始迁移` };
     case 'migrationFailed':
-      return store.snapshot
-        ? saved(store.snapshot)
+    case 'writeOpenFailed':
+      if (store.snapshot) return saved(store.snapshot);
+      return store.from === store.to
+        ? { label, state: 'skipped', detail: '无需迁移，不做快照' }
         : { label, state: 'skipped', detail: '新数据区，没有需要保护的数据' };
     case 'ready':
       return readySteps(store.schema).snapshot;
@@ -141,6 +149,8 @@ function migrationStep(store: StoreStartup): StartupStep {
         state: 'failed',
         detail: `升到 v${store.failedVersion} 的迁移失败：${store.detail}；整个升级已回滚，核心库仍为 v${store.from}`,
       };
+    case 'writeOpenFailed':
+      return { label, state: 'failed', detail: `${store.detail}；没有开始迁移` };
     case 'ready':
       return readySteps(store.schema).migration;
   }

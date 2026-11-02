@@ -51,9 +51,18 @@ pub(super) fn open(
     let created = existing.is_none();
     drop(existing);
 
-    let mut conn = open_writable(&path).map_err(|e| StoreStartup::Unreadable {
-        detail: format!("无法打开核心库 {}：{e}", path.display()),
-    })?;
+    let mut conn = match open_writable(&path) {
+        Ok(conn) => conn,
+        Err(e) => {
+            return Err(StoreStartup::WriteOpenFailed {
+                integrity,
+                from,
+                to: target,
+                detail: format!("无法以可写方式打开核心库 {}：{e}", path.display()),
+                snapshot,
+            });
+        }
+    };
     if let Err((failed_version, e)) = migrate(&mut conn, from, migrations) {
         return Err(StoreStartup::MigrationFailed {
             integrity,

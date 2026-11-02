@@ -1,0 +1,90 @@
+{
+  "schemaVersion": 1,
+  "root": "/Users/nineofour/Durio-desktop",
+  "git": {
+    "head": "4a412656f1454127fca9005aadade2b091d39fc9",
+    "branch": "codex/p1-48-upgrade-snapshot"
+  },
+  "node": "v26.8.2",
+  "omittedEnvironment": [
+    "NODE_TEST_CONTEXT"
+  ],
+  "startedAt": "2026-11-02T20:31:05.275Z",
+  "finishedAt": "2026-11-02T20:31:05.395Z",
+  "plan": {
+    "argv": [
+      "apps/desktop/sidecars/node/bin/node",
+      "--test",
+      "--test-reporter=tap",
+      "apps/desktop/src/startupView.test.ts"
+    ],
+    "parser": "tap",
+    "phase": "red",
+    "inputs": [
+      "apps/desktop/src",
+      "packages/protocol/src"
+    ],
+    "expectedTests": [
+      "a store that cannot be opened for writing keeps the check and snapshot already done and says what failed",
+      "a current store or a new data area that cannot be opened for writing had no snapshot to make"
+    ],
+    "timeoutMs": 60000,
+    "environment": "macOS arm64 27.2；固定 Node sidecar；合成启动报告"
+  },
+  "inputs": {
+    "apps/desktop/src/App.tsx": "ef49a409c6cf6ae60d72c0128f7a01dc2061e02d55de8a3bf785a5ba624a2913",
+    "apps/desktop/src/gatewayStatusFeed.test.ts": "b39bcc9792cb992aca484250fe106bbebd8dd83cc2c879ceaae37e18c466655d",
+    "apps/desktop/src/gatewayStatusFeed.ts": "666fa47d12cd7d2a8f30365f48d46644c4ba3a5af3763366504f16d87da4d4f4",
+    "apps/desktop/src/gatewayView.test.ts": "9bc73a40882c4c552447de99c740c8108b9f142e0b4213efc7f00b08910d624d",
+    "apps/desktop/src/gatewayView.ts": "a46e39970b1c5d71e9dc99907b96dbbef460ed3ccea4a5bf6769f75e296f210b",
+    "apps/desktop/src/main.tsx": "bc4f8d0cf9618181f0e8e72a2a1f0473673215bd332e248030ed4dd7be63e8b6",
+    "apps/desktop/src/RunsPanel.tsx": "3e4b7a3f2f41202f8503d971057efb44239bbb1b87e0cbff9e33900cf63ee0ea",
+    "apps/desktop/src/runView.test.ts": "ac609b82e3138dfa7b0079383abc0e520b6d3f714c576628096c4d8e2f176e38",
+    "apps/desktop/src/runView.ts": "d088906eb4db0b31211f1c5770e96f09831e69d4ee5f9d781c37e312314efd59",
+    "apps/desktop/src/startupView.test.ts": "1d15fc9f94c99fba4f4aeba97830fa0a1d38fba0a3f0c64ebcc96ae70de7faa3",
+    "apps/desktop/src/startupView.ts": "2e3b44043c847d048dc33b635a4e685d642a5563f388b24b0a2be896e6858829",
+    "apps/desktop/src/styles.css": "c7cd5f2f1395ba8aef63a098d2f1ef38685c1b6c9b8c135c5a6289c32bfd701c",
+    "apps/desktop/src/tokens.css": "99c059aa87c511c00126211509f897a0de13ce0e38247a662045d5fb33067426",
+    "packages/protocol/src/index.ts": "c816516c8400a91664d7f93006782e9b92a6138e3f850ac4be68be332f3db18f"
+  },
+  "inputsAfter": {
+    "apps/desktop/src/App.tsx": "ef49a409c6cf6ae60d72c0128f7a01dc2061e02d55de8a3bf785a5ba624a2913",
+    "apps/desktop/src/gatewayStatusFeed.test.ts": "b39bcc9792cb992aca484250fe106bbebd8dd83cc2c879ceaae37e18c466655d",
+    "apps/desktop/src/gatewayStatusFeed.ts": "666fa47d12cd7d2a8f30365f48d46644c4ba3a5af3763366504f16d87da4d4f4",
+    "apps/desktop/src/gatewayView.test.ts": "9bc73a40882c4c552447de99c740c8108b9f142e0b4213efc7f00b08910d624d",
+    "apps/desktop/src/gatewayView.ts": "a46e39970b1c5d71e9dc99907b96dbbef460ed3ccea4a5bf6769f75e296f210b",
+    "apps/desktop/src/main.tsx": "bc4f8d0cf9618181f0e8e72a2a1f0473673215bd332e248030ed4dd7be63e8b6",
+    "apps/desktop/src/RunsPanel.tsx": "3e4b7a3f2f41202f8503d971057efb44239bbb1b87e0cbff9e33900cf63ee0ea",
+    "apps/desktop/src/runView.test.ts": "ac609b82e3138dfa7b0079383abc0e520b6d3f714c576628096c4d8e2f176e38",
+    "apps/desktop/src/runView.ts": "d088906eb4db0b31211f1c5770e96f09831e69d4ee5f9d781c37e312314efd59",
+    "apps/desktop/src/startupView.test.ts": "1d15fc9f94c99fba4f4aeba97830fa0a1d38fba0a3f0c64ebcc96ae70de7faa3",
+    "apps/desktop/src/startupView.ts": "2e3b44043c847d048dc33b635a4e685d642a5563f388b24b0a2be896e6858829",
+    "apps/desktop/src/styles.css": "c7cd5f2f1395ba8aef63a098d2f1ef38685c1b6c9b8c135c5a6289c32bfd701c",
+    "apps/desktop/src/tokens.css": "99c059aa87c511c00126211509f897a0de13ce0e38247a662045d5fb33067426",
+    "packages/protocol/src/index.ts": "c816516c8400a91664d7f93006782e9b92a6138e3f850ac4be68be332f3db18f"
+  },
+  "snapshotError": null,
+  "process": {
+    "exitCode": 1,
+    "signal": null,
+    "timedOut": false,
+    "error": null
+  },
+  "verdict": "TEST_FAILED",
+  "tests": {
+    "an upgrade shows where it went and the snapshot that protects the old store": "passed",
+    "a fresh data area and an up-to-date store need no snapshot": "passed",
+    "a newer store is refused, nothing after it ran, and the diagnosis says nothing was written": "passed",
+    "a failed migration says which step failed, that it rolled back, and where the snapshot is": "passed",
+    "a snapshot failure stops before migrating": "passed",
+    "damage found after an abnormal exit is shown with its findings, and an unreadable store before any check": "passed",
+    "a new data area whose first migration fails had nothing to protect": "passed",
+    "a store that cannot be opened for writing keeps the check and snapshot already done and says what failed": "failed",
+    "a current store or a new data area that cannot be opened for writing had no snapshot to make": "failed"
+  },
+  "artifacts": {
+    "plan.json": "7e96d1b3f0528d39a75f28edf0d11834ec9468375d14616125776fd2ef54ebb6",
+    "stdout.txt": "8c067572f5f86e7c10645fbc7f8718938bb2a5a68dfab6f772e2fa47c6c596a2",
+    "stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  }
+}
