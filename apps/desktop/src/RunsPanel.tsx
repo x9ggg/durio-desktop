@@ -8,20 +8,27 @@ import {
   EVENT_RUN_OUTPUT,
   type AttemptRecords,
   type AttemptView,
+  type ModelRequestView,
   type RunDetail,
   type RunOutputUpdate,
   type RunReadiness,
   type RunSummary,
+  type ToolCallRecords,
+  type ToolCallView,
   type Workspace,
 } from '@durio/protocol';
 import {
   attemptLabel,
   canSend,
+  DOT,
+  describeToolCall,
   latestOnly,
   readinessLine,
   recordsText,
+  requestSources,
   runRow,
   targetWorkspace,
+  toolRecordsText,
   traceFor,
   traceState,
   usageRows,
@@ -198,14 +205,57 @@ function TraceDetail({ detail }: { detail: RunDetail }) {
           ['中继端点', b.relayEndpoint],
         ]}
       />
+      {detail.toolCalls.map((tool) => (
+        <ToolCallCard key={tool.id} tool={tool} requests={detail.modelRequests} />
+      ))}
       {detail.modelRequests.map((request) => (
         <div key={request.id} className="flex flex-col gap-2">
-          <p className="text-xs font-medium text-primary">模型调用 #{request.seq}</p>
+          <p className="text-xs font-medium text-primary">
+            模型调用 #{request.seq} <span className="text-muted">{requestSources(request, detail.toolCalls)}</span>
+          </p>
           {request.attempts.map((attempt) => (
             <AttemptCard key={attempt.id} attempt={attempt} />
           ))}
         </div>
       ))}
+    </div>
+  );
+}
+
+/** 一次 ToolCall：宿主记录的执行事实；完整输出与交给模型的结果视图从宿主分别读取。 */
+function ToolCallCard({ tool, requests }: { tool: ToolCallView; requests: ModelRequestView[] }) {
+  const [records, setRecords] = useState<ToolCallRecords>();
+  const [error, setError] = useState<string>();
+  const shown = describeToolCall(tool, requests);
+  const open = () =>
+    invoke<ToolCallRecords>('tool_call_records', { toolCallId: tool.id }).then(setRecords, (e) => setError(String(e)));
+
+  return (
+    <div className="rounded-md bg-subtle p-3 text-xs">
+      <p className="flex items-center gap-2 font-medium text-primary">
+        <span className={`size-2 rounded-full ${DOT[shown.tone]}`} />
+        {shown.label}
+      </p>
+      <ErrorLine error={shown.detail || undefined} />
+      <Facts facts={shown.facts} />
+      <button type="button" onClick={() => void open()} className="mt-2 text-brand underline">
+        查看完整输出与交给模型的结果
+      </button>
+      <ErrorLine error={error} />
+      {records && <ToolRecordsView text={toolRecordsText(records, requests)} />}
+    </div>
+  );
+}
+
+function ToolRecordsView({ text }: { text: ReturnType<typeof toolRecordsText> }) {
+  return (
+    <div className="mt-2 flex flex-col gap-2">
+      <p className="font-medium text-primary">完整输出（宿主记录，stdout／stderr 合并，已脱敏）</p>
+      <pre className="max-h-64 overflow-auto rounded bg-base p-2 font-mono text-[11px] text-body">{text.output}</pre>
+      <p className="font-medium text-primary">
+        模型实际收到的结果 {text.modelViewSource && `· ${text.modelViewSource}`}
+      </p>
+      <pre className="max-h-64 overflow-auto rounded bg-base p-2 font-mono text-[11px] text-body">{text.modelView}</pre>
     </div>
   );
 }

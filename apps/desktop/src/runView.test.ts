@@ -7,19 +7,23 @@ import type {
   RunDetail,
   RunReadiness,
   RunSummary,
+  ToolCallView,
   Workspace,
 } from '@durio/protocol';
 import {
   attemptLabel,
   canSend,
   describeRun,
+  describeToolCall,
   latestOnly,
   prettyBody,
   readinessLine,
   recordsText,
+  requestSources,
   runOutput,
   runRow,
   targetWorkspace,
+  toolRecordsText,
   traceFor,
   traceState,
   usageRows,
@@ -247,4 +251,92 @@ test('trace details are shown only for the selected run', () => {
   assert.equal(traceFor(detail, 'r2'), undefined);
   assert.equal(traceFor(null, 'r1'), undefined);
   assert.equal(traceFor(undefined, undefined), undefined);
+});
+
+// ---- 票 45：ToolCall ----
+
+const tool = (over: Partial<ToolCallView> = {}): ToolCallView => ({
+  id: 't1',
+  seq: 1,
+  providerCallId: 'call_1|fc_1',
+  modelCallId: 'call_1',
+  tool: 'bash',
+  command: 'echo hi',
+  workspaceRoot: '/ws',
+  executor: 'executionSupervisor',
+  supervisorPid: 4242,
+  proposedBy: 'q1',
+  resultRequestId: 'q2',
+  state: { state: 'exited', exitCode: 0 },
+  requestedAt: 1,
+  endedAt: 2,
+  outputBytes: 3,
+  ...over,
+});
+const requests = [
+  { id: 'q1', seq: 1, attempts: [], sourceToolCallIds: [] },
+  { id: 'q2', seq: 2, attempts: [], sourceToolCallIds: ['t1'] },
+];
+
+test('a tool call shows its command, executor, workspace and the requests it came from and went to', () => {
+  const shown = describeToolCall(tool(), requests);
+  assert.deepEqual(shown, {
+    tone: 'ok',
+    label: 'ToolCall #1 · bash · 退出码 0',
+    detail: '',
+    facts: [
+      ['命令', 'echo hi'],
+      ['Workspace', '/ws'],
+      ['实际执行者', 'executionSupervisor（pid 4242）'],
+      ['调用标识', 'call_1|fc_1 · 模型协议 call_1'],
+      ['来源', '模型调用 #1 的响应'],
+      ['结果交给模型', '模型调用 #2'],
+      ['完整输出', '3 字节'],
+    ],
+  });
+});
+
+test('a failed, unknown or unstarted command is never shown as a success', () => {
+  const failed = describeToolCall(tool({ state: { state: 'exited', exitCode: 3 } }), requests);
+  assert.deepEqual([failed.tone, failed.label], ['err', 'ToolCall #1 · bash · 命令失败 · 退出码 3']);
+  const unknown = describeToolCall(
+    tool({ state: { state: 'unknown', detail: '监督器断开' }, outputBytes: null, resultRequestId: null }),
+    requests,
+  );
+  assert.deepEqual(
+    [unknown.tone, unknown.label, unknown.detail],
+    ['err', 'ToolCall #1 · bash · 结果未知', '监督器断开'],
+  );
+  assert.deepEqual(unknown.facts.slice(-2), [
+    ['结果交给模型', '尚未交给模型'],
+    ['完整输出', '未保存'],
+  ]);
+  const unstarted = describeToolCall(
+    tool({ state: { state: 'notStarted', detail: '执行监督器不可用' }, supervisorPid: null }),
+    requests,
+  );
+  assert.deepEqual([unstarted.tone, unstarted.label], ['err', 'ToolCall #1 · bash · 未执行']);
+  assert.deepEqual(unstarted.facts[2], ['实际执行者', 'executionSupervisor（未启动）']);
+  assert.equal(describeToolCall(tool({ state: { state: 'running' } }), requests).tone, 'active');
+  assert.equal(
+    describeToolCall(tool({ state: { state: 'cancelled' } }), requests).label,
+    'ToolCall #1 · bash · 已停止',
+  );
+});
+
+test('a model request names the tool calls whose results it first carried', () => {
+  assert.equal(requestSources(requests[1]!, [tool()]), '来源 ToolCall #1');
+  assert.equal(requestSources(requests[0]!, [tool()]), '');
+});
+
+test('the full output and the model view are shown separately, with missing records said as missing', () => {
+  assert.deepEqual(
+    toolRecordsText({ output: 'a\nb\n', modelView: { modelRequestId: 'q2', attemptId: 'a2', output: 'b' } }, requests),
+    { output: 'a\nb\n', modelView: 'b', modelViewSource: '模型调用 #2（Attempt a2）请求原文中的工具结果' },
+  );
+  assert.deepEqual(toolRecordsText({ output: null, modelView: null }, requests), {
+    output: '完整输出未保存',
+    modelView: '尚未交给模型',
+    modelViewSource: '',
+  });
 });

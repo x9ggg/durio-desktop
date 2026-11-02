@@ -4,6 +4,7 @@ import type {
   AttemptState,
   AttemptUsage,
   AttemptView,
+  ModelRequestView,
   ReportedUsage,
   RunDetail,
   RunFailureStage,
@@ -11,6 +12,9 @@ import type {
   RunStatus,
   RunSummary,
   StreamEvent,
+  ToolCallRecords,
+  ToolCallState,
+  ToolCallView,
   Workspace,
 } from '@durio/protocol';
 
@@ -130,7 +134,7 @@ export function readinessLine(readiness: RunReadiness | undefined): string {
   return `可派发 · Pi SDK 经宿主中继 · ${s?.label} · ${s?.modelId} · ${s?.protocol}（凭证：${s?.credentialSource}）`;
 }
 
-const DOT: Record<Tone, string> = { ok: 'bg-ok', err: 'bg-err', active: 'bg-active' };
+export const DOT: Record<Tone, string> = { ok: 'bg-ok', err: 'bg-err', active: 'bg-active' };
 
 export function runRow(run: RunSummary, live: string | undefined, selected: boolean) {
   const status = describeRun(run.status);
@@ -173,4 +177,64 @@ function responseHead(response: NonNullable<AttemptRecords['response']>, sentAt:
 function eventLine(e: StreamEvent, sentAt: number | null): string {
   const time = sentAt === null ? `@${e.receivedAt}` : `+${e.receivedAt - sentAt}ms`;
   return `#${e.seq} ${time} ${e.event ?? ''} ${e.data}`;
+}
+
+/** ToolCall 状态的展示：非 0 退出、结果未知与未执行都不显示为成功。 */
+function toolStatus(state: ToolCallState): { tone: Tone; label: string; detail: string } {
+  switch (state.state) {
+    case 'running':
+      return { tone: 'active', label: '执行中', detail: '' };
+    case 'exited':
+      return state.exitCode === 0
+        ? { tone: 'ok', label: '退出码 0', detail: '' }
+        : { tone: 'err', label: `命令失败 · 退出码 ${state.exitCode}`, detail: '' };
+    case 'cancelled':
+      return { tone: 'err', label: '已停止', detail: '' };
+    case 'notStarted':
+      return { tone: 'err', label: '未执行', detail: state.detail };
+    case 'unknown':
+      return { tone: 'err', label: '结果未知', detail: state.detail };
+  }
+}
+
+const requestName = (requests: ModelRequestView[], id: string) =>
+  `模型调用 #${requests.find((r) => r.id === id)?.seq ?? '?'}`;
+
+/** 一次 ToolCall：状态、实际参数与执行者，以及提出它和接收其结果的模型调用。 */
+export function describeToolCall(tool: ToolCallView, requests: ModelRequestView[]) {
+  const status = toolStatus(tool.state);
+  const pid = tool.supervisorPid === null ? '未启动' : `pid ${tool.supervisorPid}`;
+  const facts: [string, string][] = [
+    ['命令', tool.command],
+    ['Workspace', tool.workspaceRoot],
+    ['实际执行者', `${tool.executor}（${pid}）`],
+    ['调用标识', `${tool.providerCallId} · 模型协议 ${tool.modelCallId}`],
+    ['来源', `${requestName(requests, tool.proposedBy)} 的响应`],
+    ['结果交给模型', tool.resultRequestId === null ? '尚未交给模型' : requestName(requests, tool.resultRequestId)],
+    ['完整输出', tool.outputBytes === null ? '未保存' : `${tool.outputBytes} 字节`],
+  ];
+  return {
+    tone: status.tone,
+    label: `ToolCall #${tool.seq} · ${tool.tool} · ${status.label}`,
+    detail: status.detail,
+    facts,
+  };
+}
+
+/** 模型调用首次携带了哪些 ToolCall 的结果。 */
+export function requestSources(request: ModelRequestView, tools: ToolCallView[]): string {
+  const seqs = tools.filter((t) => request.sourceToolCallIds.includes(t.id)).map((t) => `#${t.seq}`);
+  return seqs.length === 0 ? '' : `来源 ToolCall ${seqs.join('、')}`;
+}
+
+/** 完整输出与模型实际收到的结果视图，分别显示；缺失如实说明。 */
+export function toolRecordsText(records: ToolCallRecords, requests: ModelRequestView[]) {
+  const view = records.modelView;
+  return {
+    output: records.output ?? '完整输出未保存',
+    modelView: view?.output ?? '尚未交给模型',
+    modelViewSource: view
+      ? `${requestName(requests, view.modelRequestId)}（Attempt ${view.attemptId}）请求原文中的工具结果`
+      : '',
+  };
 }
