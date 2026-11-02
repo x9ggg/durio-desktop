@@ -33,6 +33,8 @@ struct Fx {
     events: Arc<Mutex<Vec<UiEvent>>>,
     /// Gateway 发来的原始帧（宿主脱敏之前），即 Gateway 实际持有的内容。
     frames: Arc<Mutex<Vec<String>>>,
+    /// 置位后 Gateway 的 ToolExecCancelled 不交给宿主（模拟 Gateway 迟迟不响应 abortRun）。
+    withhold_cancels: Arc<std::sync::atomic::AtomicBool>,
 }
 
 #[derive(Clone, Copy)]
@@ -109,9 +111,16 @@ async fn fx_supervised(
     let (frames_tx, frames_rx) = mpsc::unbounded_channel();
     let mut from_gateway = gateway.take_frames().unwrap();
     let tap = frames.clone();
+    let withhold_cancels = Arc::new(std::sync::atomic::AtomicBool::new(false));
+    let withheld = withhold_cancels.clone();
     tokio::spawn(async move {
         while let Some(frame) = from_gateway.recv().await {
             tap.lock().unwrap().push(format!("{frame:?}"));
+            if matches!(frame, GatewayFrame::ToolExecCancelled { .. })
+                && withheld.load(std::sync::atomic::Ordering::SeqCst)
+            {
+                continue;
+            }
             if frames_tx.send(frame).is_err() {
                 return;
             }
@@ -157,6 +166,7 @@ async fn fx_supervised(
         workspace_id,
         events,
         frames,
+        withhold_cancels,
     }
 }
 
@@ -1183,6 +1193,117 @@ impl Fx {
         }
         panic!("the slow command never started");
     }
+}
+
+/// 测试接缝：在打开闸门之前不启动真实执行监督器的程序，用来控制「等待监督器握手」这一步的时机。
+struct GatedSupervisor {
+    dir: tempfile::TempDir,
+}
+
+impl GatedSupervisor {
+    fn new() -> Self {
+        let dir = tempfile::tempdir().unwrap();
+        let program = dir.path().join("gated-supervisor");
+        let script = format!(
+            "#!/bin/sh\nwhile [ ! -e '{}' ]; do /bin/sleep 0.02; done\nexec '{}'\n",
+            dir.path().join("open").display(),
+            supervisor_program().display()
+        );
+        std::fs::write(&program, script).unwrap();
+        std::fs::set_permissions(
+            &program,
+            std::os::unix::fs::PermissionsExt::from_mode(0o700),
+        )
+        .unwrap();
+        Self { dir }
+    }
+
+    fn program(&self) -> PathBuf {
+        self.dir.path().join("gated-supervisor")
+    }
+
+    fn open(&self) {
+        std::fs::write(self.dir.path().join("open"), "").unwrap();
+    }
+}
+
+impl Fx {
+    /// 等 ToolCall 登记（此时宿主正在等执行监督器握手）。
+    async fn tool_registered(&self, run_id: &str) -> durio_protocol::app::ToolCallView {
+        for _ in 0..400 {
+            let detail = self.manager.run_detail(run_id).unwrap().unwrap();
+            if let Some(tool) = detail.tool_calls.into_iter().next() {
+                return tool;
+            }
+            tokio::time::sleep(Duration::from_millis(25)).await;
+        }
+        panic!("no ToolCall was registered");
+    }
+}
+
+#[tokio::test]
+async fn a_cancel_while_the_supervisor_is_starting_is_kept_and_the_command_never_runs() {
+    let gate = GatedSupervisor::new();
+    let fx = fx_supervised(Model::Fake, GatewayLaunch::development, gate.program()).await;
+
+    let run = fx.start("durio-fake:shell-ok");
+    let tool = fx.tool_registered(&run.id).await;
+    // Provider 在宿主等待监督器握手时取消（与 Gateway 的 ToolExecCancelled 走同一入口）。
+    fx.manager.on_frame(GatewayFrame::ToolExecCancelled {
+        run_id: run.id.clone(),
+        call_id: tool.provider_call_id.clone(),
+    });
+    gate.open();
+    let ended = fx.tool_ended(&run.id, &tool.id).await;
+    fx.finished(&run.id).await;
+
+    assert!(
+        matches!(ended.state, ToolCallState::NotStarted { .. }),
+        "a cancelled call is not dispatched: {:?}",
+        ended.state
+    );
+    assert!(
+        !fx.workspace.join("durio-ran.log").exists(),
+        "the command never ran"
+    );
+    fx.shutdown().await;
+}
+
+#[tokio::test]
+async fn after_a_record_failure_a_call_still_preparing_is_never_dispatched() {
+    let gate = GatedSupervisor::new();
+    let fx = fx_supervised(Model::Fake, GatewayLaunch::development, gate.program()).await;
+    fx.withhold_cancels
+        .store(true, std::sync::atomic::Ordering::SeqCst);
+
+    let run = fx.start("durio-fake:shell-ok");
+    let tool = fx.tool_registered(&run.id).await;
+    // 另一项必要记录失败：宿主停止该 Run。Gateway 的取消被扣留，宿主不能靠它。
+    fx.manager.on_relay_event(RelayEvent::TraceGap {
+        run_id: run.id.clone(),
+        detail: "synthetic record failure".into(),
+    });
+    gate.open();
+    let ended = fx.tool_ended(&run.id, &tool.id).await;
+    let detail = fx.finished(&run.id).await;
+
+    let ToolCallState::NotStarted { detail: why } = &ended.state else {
+        panic!("not dispatched after the gap: {:?}", ended.state);
+    };
+    assert!(why.contains("synthetic record failure"), "{why}");
+    assert!(
+        !fx.workspace.join("durio-ran.log").exists(),
+        "the command never ran"
+    );
+    assert!(
+        detail
+            .run
+            .trace_gap
+            .unwrap()
+            .contains("synthetic record failure")
+    );
+    assert_eq!(fx.upstream.captured().await.len(), 1, "nothing followed");
+    fx.shutdown().await;
 }
 
 #[tokio::test]

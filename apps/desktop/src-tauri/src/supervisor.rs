@@ -361,8 +361,14 @@ impl Supervisor {
         self.next_exec.fetch_add(1, Ordering::Relaxed)
     }
 
-    /// 在 `cwd` 执行一条命令，直到它结束或控制通道结束。
-    pub async fn exec(&self, exec_id: u64, command: &str, cwd: &str) -> ExecOutcome {
+    /// 在 `cwd` 执行一条命令。调用时即排入控制通道（之后的 [`Supervisor::kill`] 排在它后面）；
+    /// 返回的 future 等到命令结束或控制通道结束。
+    pub fn exec(
+        &self,
+        exec_id: u64,
+        command: &str,
+        cwd: &str,
+    ) -> impl Future<Output = ExecOutcome> + use<> {
         let (reply, outcome) = oneshot::channel();
         let op = Op::Exec {
             exec_id,
@@ -370,13 +376,16 @@ impl Supervisor {
             cwd: cwd.to_owned(),
             reply,
         };
-        if self.ops.send(op).is_err() {
-            return ExecOutcome::StartFailed(CHANNEL_ENDED.into());
+        let queued = self.ops.send(op).is_ok();
+        async move {
+            if !queued {
+                return ExecOutcome::StartFailed(CHANNEL_ENDED.into());
+            }
+            // 通道任务对每条交出的命令都会回复；回复端被丢弃只可能是任务异常结束，结果按未知处理。
+            outcome
+                .await
+                .unwrap_or_else(|_| ExecOutcome::Lost(CHANNEL_ENDED.into()))
         }
-        // 通道任务对每条交出的命令都会回复；回复端被丢弃只可能是任务异常结束，结果按未知处理。
-        outcome
-            .await
-            .unwrap_or_else(|_| ExecOutcome::Lost(CHANNEL_ENDED.into()))
     }
 
     /// 终止该命令的整个进程组。
