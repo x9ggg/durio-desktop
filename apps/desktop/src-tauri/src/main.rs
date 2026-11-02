@@ -72,7 +72,6 @@ fn attempt_records(host: State<'_, Host>, attempt_id: String) -> Result<AttemptR
     host.runs.attempt_records(&attempt_id)
 }
 
-/// 启动：取得应用数据区独占权并启动宿主各部分，把宿主观测到的状态与 Run 事件转发给 UI。
 #[tauri::command]
 fn tool_call_records(
     host: State<'_, Host>,
@@ -81,6 +80,7 @@ fn tool_call_records(
     host.runs.tool_call_records(&tool_call_id)
 }
 
+/// 启动：取得应用数据区独占权并启动宿主各部分，把宿主观测到的状态与 Run 事件转发给 UI。
 fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
     let handle = app.handle().clone();
     let host = tauri::async_runtime::block_on(Host::launch(
