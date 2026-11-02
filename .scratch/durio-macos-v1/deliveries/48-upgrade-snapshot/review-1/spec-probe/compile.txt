@@ -1,0 +1,40 @@
+warning: multiple methods are never used
+   --> /Users/nineofour/Durio-desktop/apps/desktop/src-tauri/src/data_area.rs:78:12
+    |
+ 21 | impl AppDataArea {
+    | ---------------- methods in this implementation
+...
+ 78 |     pub fn root(&self) -> &Path {
+    |            ^^^^
+...
+ 88 |     pub fn exit_cleanly(&self) {
+    |            ^^^^^^^^^^^^
+...
+ 93 |     pub fn exit_blocked(&self) {
+    |            ^^^^^^^^^^^^
+...
+101 |     fn leave_marker(&self, marker: &str) {
+    |        ^^^^^^^^^^^^
+...
+122 |     pub fn run_dir(&self) -> PathBuf {
+    |            ^^^^^^^
+...
+132 |     pub fn host_log(&self) -> PathBuf {
+    |            ^^^^^^^^
+...
+136 |     pub fn blob_dir(&self) -> PathBuf {
+    |            ^^^^^^^^
+...
+141 |     pub fn gateway_home(&self) -> PathBuf {
+    |            ^^^^^^^^^^^^
+...
+145 |     pub fn gateway_log(&self) -> PathBuf {
+    |            ^^^^^^^^^^^
+...
+150 |     pub fn supervisor_log(&self) -> PathBuf {
+    |            ^^^^^^^^^^^^^^
+    |
+    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: 1 warning emitted
+

@@ -1,0 +1,2 @@
+readonly_outcome=Err(Unreadable { detail: "无法打开核心库 /var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/durio48-standards-wkfh23n9/readonly/core.db：attempt to write a readonly database" })
+readonly_backups=["core-v1-01a19dd5-94d6-741e-be07-513d1ba77b61.db"]

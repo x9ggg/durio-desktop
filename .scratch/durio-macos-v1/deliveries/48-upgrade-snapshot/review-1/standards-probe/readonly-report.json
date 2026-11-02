@@ -1,0 +1,11 @@
+{
+  "dataArea": "/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/durio48-standards-wkfh23n9/readonly",
+  "previousExit": {
+    "kind": "abnormal",
+    "marker": "4242"
+  },
+  "store": {
+    "state": "unreadable",
+    "detail": "无法打开核心库 /var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/durio48-standards-wkfh23n9/readonly/core.db：attempt to write a readonly database"
+  }
+}
