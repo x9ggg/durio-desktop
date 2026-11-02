@@ -1,0 +1,101 @@
+# 核心库只读回读（sqlite3 -readonly），2026-11-03，Run 01a19d18-cd09-75fd-93a1-5868f2cf0cca；构建 HEAD b6547e285ce7d70ff4c9891dfedfc0d61eb50142
+## run
+               id: 01a19d18-cd09-75fd-93a1-5868f2cf0cca
+   workspace_root: /private/tmp/claude-501/-Users-nineofour-Durio-desktop/50a7ff46-dd40-4fbf-ae23-94272beeda59/scratchpad/ws46
+   agent_provider: pi-sdk
+      sdk_package: @earendil-works/pi-coding-agent
+      sdk_version: 1.4.0
+  adapter_version: 0.1.0
+    model_service: OpenDesign
+         model_id: deepseek-v4.1-flash
+         protocol: openai-responses
+upstream_base_url: https://amr-link.open-design.ai/v1
+   relay_endpoint: http://127.0.0.1:51672/runs/01a19d18-cd09-75fd-93a1-5868f2cf0cca/v1
+           status: completed
+    failure_stage: 
+    status_detail: 
+        trace_gap: 
+      accepted_at: 1793637010697
+         ended_at: 1793637016031
+           output: Command output:
+                   
+                   ```
+                   /private/tmp/claude-501/-Users-nineofour-Durio-desktop/50a7ff46-dd40-4fbf-ae23-94272beeda59/scratchpad/ws46
+                   DURIO_P0_MARKER_46
+                   ```
+                   
+                   Exit code: 0
+                   
+                   - `pwd` → `/private/tmp/claude-501/-Users-nineofour-Durio-desktop/50a7ff46-dd40-4fbf-ae23-94272beeda59/scratchpad/ws46`
+                   - `echo` → pr
+## model_request × attempt
+                seq: 1
+   model_request_id: 01a19d18-cd69-77d3-a183-3d64ab201acb
+            purpose: agent
+         attempt_id: 01a19d18-cd69-77d3-a183-3d65e74dcc0d
+         attempt_no: 1
+             method: POST
+               path: /responses
+              state: completed
+        http_status: 200
+       request_blob: b3b44eb51503245ef81e2d1e250c17769eedf030f1aa865a1b74028bb1759bb4
+      response_blob: 3ff591d43a65db3701f1d02a0e0366f6bf3292feb7b3b4be9a234d6f5d8de16c
+        recorded_at: 1793637010793
+            sent_at: 1793637010793
+           ended_at: 1793637013303
+       usage_source: response.completed
+          usage_raw: {"input_tokens":526,"input_tokens_details":{"cached_read_tokens":0,"cached_tokens":0,"cached_write_tokens":0},"output_tokens":60,"output_tokens_details":{"reasoning_tokens":10},"total_tokens":586}
+       input_tokens: 526
+cached_input_tokens: 0
+      output_tokens: 60
+   reasoning_tokens: 10
+       total_tokens: 586
+    snapshot_source: 
+              error: 
+
+                seq: 2
+   model_request_id: 01a19d18-dbc3-74cb-ad96-b4fd26b883e2
+            purpose: agent
+         attempt_id: 01a19d18-dbc3-74cb-ad96-b4fe57f4e46e
+         attempt_no: 1
+             method: POST
+               path: /responses
+              state: completed
+        http_status: 200
+       request_blob: bfb9c1d3774cef904b28f5d06a8daeeb92c7a2b90e54e8783269d4b8de1f6e8c
+      response_blob: a71e4e6918f4da848244a543467829c43da62682f464bda6f7a1a5aec99045cf
+        recorded_at: 1793637014467
+            sent_at: 1793637014467
+           ended_at: 1793637016065
+       usage_source: response.completed
+          usage_raw: {"input_tokens":669,"input_tokens_details":{"cached_read_tokens":512,"cached_tokens":512,"cached_write_tokens":0},"output_tokens":143,"output_tokens_details":{"reasoning_tokens":0},"total_tokens":812}
+       input_tokens: 669
+cached_input_tokens: 512
+      output_tokens: 143
+   reasoning_tokens: 0
+       total_tokens: 812
+    snapshot_source: 
+              error: 
+## tool_call × tool_call_proposal
+              seq: 1
+               id: 01a19d18-d738-747d-9da1-930b5bac62c1
+ provider_call_id: call_00_o9CyV9lWqXqtAHaWGm525269|fc_fe510839c76076fd0eca4acddcbfe6289205e11517d54770ff
+    model_call_id: call_00_o9CyV9lWqXqtAHaWGm525269
+             tool: bash
+          command: pwd; echo DURIO_P0_MARKER_46
+   workspace_root: /private/tmp/claude-501/-Users-nineofour-Durio-desktop/50a7ff46-dd40-4fbf-ae23-94272beeda59/scratchpad/ws46
+         executor: executionSupervisor
+   supervisor_pid: 60607
+      proposed_by: 01a19d18-cd69-77d3-a183-3d64ab201acb
+result_request_id: 01a19d18-dbc3-74cb-ad96-b4fd26b883e2
+            state: exited
+        exit_code: 0
+           signal: 
+   stop_requested: 0
+           detail: 
+      output_blob: 0f6d8642964d3ea7630b02eb42c197387578d53cdec3abb4d5dccdc9396d6fc7
+     requested_at: 1793637013304
+         ended_at: 1793637014452
+          run_id: 01a19d18-cd09-75fd-93a1-5868f2cf0cca
+   model_call_id: call_00_o9CyV9lWqXqtAHaWGm525269
+model_request_id: 01a19d18-cd69-77d3-a183-3d64ab201acb

@@ -327,3 +327,7 @@ Claude Code 本地会话按 `implement`＋`ub-mode` 接手已评审候选 `7f23f
 ## 票 46 本地认领（2026-11-02）
 
 用户调用 `implement`＋`ub-mode` 实施票 46，允许本地提交，禁止推送、合并、发布与写 GitHub。自 `11ceca2c` 新建分支 `codex/p0-46-opendesign-acceptance`，本地会话认领（`Assignee` 已记）。票 46 保持 `ready-for-agent`、`Blocked by: 45`、父票 42；父票 42 与 P0 阶段清单此时未改。上方逐票动作待补发布认领与实施记录。未推送、合并、发布或写 GitHub。
+
+## 票 46 本地实施与真实验收（2026-11-03）
+
+本地提交 `076de917`（中继启用 native-tls 以连接 https 上游；传输错误记录原因链；假上游可选 https 监听）及本记录提交。`pnpm check` 208 项通过。用户提供 env 文件并要求启动时 `source`（内容未读取），`tauri dev` 中完成一次真实 Run（`01a19d18-cd09-75fd-93a1-5868f2cf0cca`，OpenDesign · `deepseek-v4.1-flash`，经本机中继，含工具往返两次 ModelRequest）。`docs/acceptance/stages/p0.md` 结果表登记五行通过，`support-matrix.md` 更新对应两条。票 46 保持 `ready-for-agent`、开放，待独立复审与用户验收；父票 42 未改。上方逐票动作待补发布 Delivery record 与 P0 结果。未推送、合并、发布或写 GitHub。

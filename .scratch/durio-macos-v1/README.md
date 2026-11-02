@@ -1,6 +1,6 @@
 # durio macOS 初版本地进度跟踪
 
-更新时间：2026-11-02（票 45 最终独立复审与本地收尾后）。GitHub 暂不可用期间，以这里的 Markdown 继续规划；恢复访问后按同步清单合并回原仓库。本地已有基线 commit `8f35b97`（收口前）与收口后的后续 commit，均未推送。
+更新时间：2026-11-03（票 46 实现与真实桌面验收后，待独立复审）。GitHub 暂不可用期间，以这里的 Markdown 继续规划；恢复访问后按同步清单合并回原仓库。本地已有基线 commit `8f35b97`（收口前）与收口后的后续 commit，均未推送。
 
 **当前进度：40 张决策子票，39 张已解决或关闭，1 张开放（票 41，待用户显式启动）。** 2026-11-01 用户以[初版范围与验收收口（对照原始需求）](issues/40-scope-and-acceptance-consolidation.md) 对照原始需求收口：无障碍验收删除、预算缩为 5 个观察值、证据只分自动／手动、支持矩阵 3 维、只做 Tier A、Evals 无统计门槛、新增 P0 骨架、隔离收口为 Seatbelt 单层＋模型中继、LangGraph 恢复为 P3 多 Agent 编排层；票 25／23／21／32 等改写为现行结论，`docs/acceptance/`、ADR、GLOSSARY 同步；实现起点见 `docs/handoff/implementation-start.md`。完成决策或研究不表示产品已实现或通过验收。
 
@@ -8,11 +8,11 @@
 - [GitHub 待同步清单](SYNC.md)
 - [导入来源与状态说明](IMPORT.md)
 
-**实现进度：1 张父规格票 [P0 骨架（42）](issues/42-p0-skeleton.md)＋4 张实现子票（43–46）。票 43 已按用户限定接受本地关闭；票 44 的最终候选 `27e4a327` 经独立 Standards／Spec 复审均为 0 项当前发现，用户要求收尾后已本地接受并关闭，历史偏差和限制保留，见[收尾记录](issues/44-pi-reply-and-trace.md)与[交付材料](deliveries/44-pi-reply-trace/README.md)。规划、实现与收尾均仅本地提交，未推送。票 45 已由本地会话实施（代码候选 `ff6ff748`，三轮全新上下文独立评审已处理）；随后的第二轮独立评审在 `18ded536` 上发现 R1–R3（停止覆盖生命周期、取消抹掉退出事实、完整输出内联控制帧），已本地修复（代码候选 `8e5bc416`，`pnpm check` 195 项，`tauri dev` 复验；R3 读取接缝由用户裁定并补入票 21／25）；独立复审在 `04dafc1f` 上发现 F1（缺口／Run 结束与最终派发竞态）与 F2（握手失败丢失停止请求），已本地修复（代码候选 `ca39df83`，`pnpm check` 203 项）；第二次独立复审在 `7f23fa7e` 上判定剩余 F1（中继原生缺口与最终派发之间的窗口），已本地修复（代码候选 `f96f4321`，`pnpm check` 207 项）；最终候选 `a63a33a3` 经外部独立复审确认 F1 闭合（Standards 0 硬违规／1 可选 P3，Spec 0 项），用户要求收尾后已本地接受并关闭，见[票 45 收尾记录](issues/45-host-shell-tool-roundtrip.md#closeout-record2026-11-02本地接受与关闭)与[交付材料](deliveries/45-host-shell-roundtrip/README.md)；票 46 前置已满足、未认领、未实施。依赖链 43 → 44 → 45 → 46 保留；父票 42 与 P0 真实服务验收状态不变。**
+**实现进度：1 张父规格票 [P0 骨架（42）](issues/42-p0-skeleton.md)＋4 张实现子票（43–46）。票 43 已按用户限定接受本地关闭；票 44 的最终候选 `27e4a327` 经独立 Standards／Spec 复审均为 0 项当前发现，用户要求收尾后已本地接受并关闭，历史偏差和限制保留，见[收尾记录](issues/44-pi-reply-and-trace.md)与[交付材料](deliveries/44-pi-reply-trace/README.md)。规划、实现与收尾均仅本地提交，未推送。票 45 已由本地会话实施（代码候选 `ff6ff748`，三轮全新上下文独立评审已处理）；随后的第二轮独立评审在 `18ded536` 上发现 R1–R3（停止覆盖生命周期、取消抹掉退出事实、完整输出内联控制帧），已本地修复（代码候选 `8e5bc416`，`pnpm check` 195 项，`tauri dev` 复验；R3 读取接缝由用户裁定并补入票 21／25）；独立复审在 `04dafc1f` 上发现 F1（缺口／Run 结束与最终派发竞态）与 F2（握手失败丢失停止请求），已本地修复（代码候选 `ca39df83`，`pnpm check` 203 项）；第二次独立复审在 `7f23fa7e` 上判定剩余 F1（中继原生缺口与最终派发之间的窗口），已本地修复（代码候选 `f96f4321`，`pnpm check` 207 项）；最终候选 `a63a33a3` 经外部独立复审确认 F1 闭合（Standards 0 硬违规／1 可选 P3，Spec 0 项），用户要求收尾后已本地接受并关闭，见[票 45 收尾记录](issues/45-host-shell-tool-roundtrip.md#closeout-record2026-11-02本地接受与关闭)与[交付材料](deliveries/45-host-shell-roundtrip/README.md)；票 46 已由本地会话实施（产品代码候选 `076de917`：中继启用 TLS 以连接 https 上游、传输错误记录原因链；`pnpm check` 208 项），2026-11-03 以用户指定的 env 文件在 `tauri dev` 中完成一次真实 OpenDesign Responses Run，P0 五行登记为通过，待独立复审与用户验收，见[票 46 Delivery record](issues/46-opendesign-p0-acceptance.md)与[交付材料](deliveries/46-opendesign-p0-acceptance/README.md)。依赖链 43 → 44 → 45 → 46 保留；父票 42 不改。**
 
 ## 下一步可处理
 
-- 实现前沿：[46：接通 OpenDesign，完成 P0 真实闭环](issues/46-opendesign-p0-acceptance.md)（票 45 已本地接受关闭，前置已满足；本票未认领、未实施，实际服务、模型和凭证来源仍须按其授权要求落实）。票 45 的假上游证据不构成 P0 真实服务验收。父规格票 42 用作范围依据，不另行重复实施。
+- 待复审：[46：接通 OpenDesign，完成 P0 真实闭环](issues/46-opendesign-p0-acceptance.md)（已实施并完成真实桌面验收，P0 五行通过；待独立复审与用户验收）。父规格票 42 用作范围依据，不另行重复实施、不关闭。
 - 开放票：[Git 操作面：状态、Diff、Commit、Branch、冲突检测与辅助解决的产品行为](issues/41-git-operations-surface.md)（grilling，P2，不超过 10 问），前沿、未认领，待用户显式启动。
 - 地图 Destination 已达成；实现从 P0 骨架开始，按 `docs/handoff/implementation-start.md` 交接。
 - P3 开始前：LangGraph 编排层的最小图原型票（票 40 Q15）届时新开。
@@ -26,7 +26,7 @@
 | [43：桌面启动与 Gateway 连接](issues/43-desktop-gateway-connection.md) | none | closed；用户接受本票限定 CRAP 缺口，指标仍未达标；实现已本地提交 `19266db1` | 待创建、发布接受记录并关闭，父票 42 |
 | [44：发送一句话，收到 Pi 回复并查看 Trace](issues/44-pi-reply-and-trace.md) | 43（已完成） | closed／completed；接受候选 `27e4a327`，独立双轴复审无剩余阻塞；历史 TDD 偏差及已披露限制保留 | 待创建、发布实施／修复／最终复审／Closeout record 并关闭，父票 42 |
 | [45：Pi 执行宿主命令并根据结果继续回复](issues/45-host-shell-tool-roundtrip.md) | 44（已完成） | closed／completed；接受候选 `a63a33a3`（代码 `f96f4321`），独立双轴复审无阻塞；历史偏差、限制及可选 P3 保留 | 待创建、发布实施／修复／最终复审／Closeout record 并关闭，父票 42 |
-| [46：接通 OpenDesign，完成 P0 真实闭环](issues/46-opendesign-p0-acceptance.md) | 45（已完成） | ready-for-agent；2026-11-02 本地会话认领、实施中（分支 `codex/p0-46-opendesign-acceptance`），真实服务配置与调用授权待用户提供 | 待创建，父票 42 |
+| [46：接通 OpenDesign，完成 P0 真实闭环](issues/46-opendesign-p0-acceptance.md) | 45（已完成） | ready-for-agent；本地会话认领并实施（分支 `codex/p0-46-opendesign-acceptance`，产品代码 `076de917`）；2026-11-03 真实 OpenDesign Run 完成，P0 五行通过；待独立复审与用户验收 | 待创建，父票 42 |
 
 ## 全部决策票
 

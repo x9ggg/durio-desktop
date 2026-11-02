@@ -17,7 +17,7 @@
 | adapter（布局） | 入口 | 取值 | 证据 |
 | --- | --- | --- | --- |
 | Pi SDK（控制侧） | bash／read／write／edit／ls；替换的 grep／find | 已验证（原型） | 原型 33 组 4／5 |
-| Pi SDK | 模型调用经中继 | 未验证 | P0（票 40 Q7） |
+| Pi SDK | 模型调用经中继 | 已验证（P0，`tauri dev`） | 票 46：2026-11-03 真实 OpenDesign Responses 一次完整 Run（base URL 改写走本机中继），见 [P0 结果](stages/p0.md#结果) |
 | Codex App Server（边界内） | `command/exec`、`thread/shellCommand`、`turn/start` 及边界内布局与认证 | 已验证（原型） | 原型 33 组 4／5 |
 | Codex | 原生文件工具 | 未验证 | 实现期 |
 | Pi RPC（边界内） | 全部 | 未验证 | P3 |
@@ -30,7 +30,7 @@
 
 | 路径 | 取值 | 证据 |
 | --- | --- | --- |
-| OpenAI Responses × OpenDesign 订阅 × 控制侧 Pi SDK 经中继 | 未验证 | P0 |
+| OpenAI Responses × OpenDesign 订阅 × 控制侧 Pi SDK 经中继 | 已验证（P0，模型 `deepseek-v4.1-flash`，Pi SDK 1.4.0） | 票 46：2026-11-03 一次真实 Run，含工具往返的两次 ModelRequest，见 [P0 结果](stages/p0.md#结果)；其他模型、Codex 路径与非 P0 能力不随之通过 |
 | OpenAI Responses × OpenDesign 订阅 × 边界内 Codex 经中继 | 未验证 | 原型 33 组 5 验证了中继认证，真实服务未跑 |
 | 本地模型 | 不支持（初版范围外） | 票 15 |
 | 远端 embedding 服务 | 不支持（代码智能模块已移出） | 票 38 |
