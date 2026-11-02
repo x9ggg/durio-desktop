@@ -1,0 +1,39 @@
+# 61：Pi 完成真实编码工具循环
+
+ID: 61
+Type: task
+Status: ready-for-agent
+State: open
+Assignee: none
+Blocked by: 58, 59, 60
+Parent: 47
+Stage: P1
+GitHub: none
+GitHub last known: not-created
+Sync: pending（仅本地发布；恢复后按真实映射同步正文、父子及阻塞关系）
+Updated: 2026-11-03
+
+父规格：[47：P1 创建并运行](47-p1-create-and-run.md)。沿用其已确认范围、领域契约、验证规则与授权边界；编号为本地编号。
+
+**What to build:** 接通受管 read／write／edit／ls／grep／find 与 bash，所有工具经过授权、保护和结果记录。
+
+**Blocked by:** [58：暂停与明确继续](58-pause-and-resume.md)、[59：撤销授权与停止进程树](59-revoke-and-stop-tree.md)、[60：同一任务多轮对话与上下文快照](60-turn-context-snapshots.md)。
+
+## Acceptance criteria
+
+- [ ] 真实 Pi SDK 从任务输入发起编码循环：bash 继续委派，文件读写／编辑／列目录经 Operations 进入监督器边界，grep／find 使用已定替换工具。
+- [ ] 当期启用工具共享 Workspace 范围、有效授权、写入保护、来源与完整结果记录；Gateway 不执行项目程序、不自动下载工具。
+- [ ] 可在受保护的非 Git Workspace 创建并修改一个小项目，处理读取／编辑冲突、工具缺失、安装或命令非零退出，并让 Pi 收到正确关联的实际结果。
+- [ ] 暂停、停止、撤销、过时审批及必要记录失败作用于每条工具路径；迟到结果不重新执行，未知副作用不重试掩盖。
+- [ ] 每次模型发送经过现有中继并保留对应 Trace；默认扩展继续禁用，不引入其他 Provider。
+- [ ] 自动检查通过真实 Pi、宿主工具入口与假上游验证生成／修改／命令闭环及相关失败；真实 P1 固定样本由 76 汇总确认。
+
+## Scope and verification
+
+本票启用 P1 实际 Coding 工具路径，复用既有中继和核心事实库；不增加第二条执行通道。
+
+验证沿用[父规格的 Testing Decisions](47-p1-create-and-run.md#testing-decisions)与[18 行验收映射](47-p1-create-and-run.md#18-行验收映射)；本票通过只证明本切片，不自动宣告整个 P1 通过。领域依据：[票 7](07-agent-gateway.md)、[票 8](08-security-boundaries.md)、[票 9](09-file-git-recovery.md)、[票 10](10-execution-lifecycle.md)、[票 11](11-trace-and-usage.md)、[票 25](25-isolation-route.md)。以现行决议为准，原型与旧记录不覆盖父规格的收口顺序。
+
+## Comments
+
+- 2026-11-03：用户确认 29 张纵向切片后，本票作为 47 的子票在本地发布；标题、范围与直接依赖沿用已确认方案。未认领、未实施、未提交、未推送或写 GitHub，父票 47 保持不变。

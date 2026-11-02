@@ -2,7 +2,7 @@
 
 状态：待执行。当前没有后台同步或自动重试。**2026-11-01 收口（票 40）后的补充见文末「收口补充」；本地基线 commit `8f35b97`（收口前），收口改动在后续 commit。不启用备用 GitHub 账号，等原账号恢复。**目标仓库为 `nineofoursyrup/durio-desktop`；现有票已有 GitHub 映射，不重复创建。
 
-当前本地活动：P1 父规格 47 已本地提交；实现子票由随后独立提交保存。没有认领中的产品实现票，GitHub 仍待同步。
+当前本地活动：retro、P1 规格及子票按任务分别本地提交；P1 子票 48–76 全部未认领／未实施。票 48 将交给新 agent，当前会话不开始实现，GitHub 尚未同步。
 
 历史记录（2026-11-01，保留当时口径）：「第二轮交互原型」已于 2026-11-01 由用户裁定解决（七组场景），同步时发布 Answer 为 resolution 并关闭。任务票「向 Apple 申请 `com.apple.developer.endpoint-security.client` entitlement 并记录结果」曾于同日认领并备好 Submission kit，随后用户放弃 E′：票 34／36 关闭出范围、35 归档、路线票 25 第三次修订，见下表「E′ 出范围」行。README 计数为 37 已解决或关闭／1 未解决（进行中）。同日讨论票 38 关闭出范围：用户裁定 Codebase Intelligence 模块整体移出初版（Core 降为 13 个），票 02 追加范围修订，票 17／26／27／37／12／19／22／23 追加评论，ADR 0005 superseded，`docs/acceptance/` 与 GLOSSARY 同步修订；见下表「代码智能模块出范围」行。
 
@@ -343,12 +343,6 @@ Claude Code 本地会话按 `implement`＋`ub-mode` 接手已评审候选 `7f23f
 
 P0 四张子票均已本地接受关闭，父票 42 保持开放，P1 未启动。上方票 46 远端动作已更新，但本次未推送、合并、发布或写 GitHub；GitHub 状态仍为 not-created、Sync 为 pending，恢复后按清单发布并回读。
 
-## 环境优化本地提交（2026-11-03，retro 1–4）
-
-用户授权将 retro 优化、P1 规格和子票按任务分别做本地提交，禁止推送与写 GitHub，当前会话不实施票 48。本项只提交检查证据工具、真实中继并发测试夹具、Markdown 检查／本地 hook、紧凑状态入口与聊天摘要投影及其维护材料。P1 规格、实现子票由后续独立提交保存。
-
-检查与独立复核见[维护记录](../retro-2026-11-03/README.md)；用户级 retro 不在 Git 仓库，安装后的两份 Markdown 原字节和哈希快照纳入本次归档，详见[本地提交说明](../retro-2026-11-03/local-commit.md)。原有失败、旧候选、P0 证据和限制保留；本地提交不代表远端同步或 P1 实施。
-
 ## P1 实施规格发布（2026-11-03，票 47）
 
 用户调用 `to-spec`，要求基于 `ea2f5b476cbb3ca5d4707e85a0babd9bfc46528b`，依据票 02、票 40、实现交接与 P1 阶段清单，核对现有实现与 P1 的差距并发布本地规格。已创建 [47：P1 创建并运行](issues/47-p1-create-and-run.md)，标 `ready-for-agent`、State open、Assignee none、GitHub none、Sync pending；父票为地图、Blocked by 46（已完成），不以开放的 P0 父规格票 42 或 P2 Git 讨论票 41 增加前置。
@@ -357,6 +351,64 @@ P0 四张子票均已本地接受关闭，父票 42 保持开放，P1 未启动�
 
 README 增加 P1 入口、下一编号改为 48，并更正尾部遗留的票 46 活动认领说明；实现交接补 P1 规格链接及 P0 已验证事实。没有创建实现子票、开始产品实现、运行产品测试或真实模型、读取凭证、修改父票 42／已关闭 P0 票、修改 P1 阶段清单或作出新产品选择。本次只写本地规格与索引，未提交、未推送、未写 GitHub。
 
+## 环境维护与入口整理（2026-11-03，retro 1–4）
+
+用户授权优化检查证据、并发回归、文档检查与本地 hook、状态／聊天回读。README 当前状态压缩为事实与链接，票 43–46 的原始交付目录、评审及接受记录保持不变；P1 29 张子票仅为待确认草案，未发布、未实施。本轮不修改任何远端状态；后续同步索引时采用当前摘要，历史继续引用责任票与交付目录。此前普通 Prettier 命令忽略 Markdown 的问题由独立文档检查入口纠正，过去的 exit 0 不追认为实际检查过文件。
+
+## P1 子票 48–76 本地发布（2026-11-03）
+
+用户确认按 29 张票的方案发布本地子票并更新索引／SYNC，同时限定父票 47 不变、不开始实现、不推送或写 GitHub。本次已按下表一票一文件发布，全部为 `Type: task`、`Status: ready-for-agent`、`State: open`、`Assignee: none`、`Parent: 47`、`Stage: P1`、`GitHub: none`、`GitHub last known: not-created`、`Sync: pending`。没有认领、实施、验收、关闭或远端操作。
+
+恢复远端后依当次同步授权执行：先核对父票 47 的真实映射，再按编号顺序创建／复用各子票，发布完整正文与标签，保持 OPEN、无负责人，建立原生父子关系和下表直接 blocked-by 边；不补传递重复边。逐项回读正文、标签、状态、负责人、映射及关系后才标记同步，重试复用已创建映射。父票 47 的正文和开放状态不因子票发布被改写或关闭；本次本地文件保持原字节。
+
+| 本地子票                                                                         | 父票 | 直接 Blocked by                                                                                                         | 远端待办                     |
+| -------------------------------------------------------------------------------- | ---- | ----------------------------------------------------------------------------------------------------------------------- | ---------------------------- |
+| [48：升级数据前自动快照](issues/48-upgrade-snapshot.md)                          | 47   | none                                                                                                                    | 待创建／映射、正文与关系回读 |
+| [49：打开目录进入工作台](issues/49-open-workspace.md)                            | 47   | none                                                                                                                    | 待创建／映射、正文与关系回读 |
+| [50：打开、编辑并保存文件](issues/50-edit-and-save.md)                           | 47   | [49](issues/49-open-workspace.md)                                                                                       | 待创建／映射、正文与关系回读 |
+| [51：保护脏缓冲与外部修改](issues/51-buffer-and-external-changes.md)             | 47   | [48](issues/48-upgrade-snapshot.md)、[50](issues/50-edit-and-save.md)                                                   | 待创建／映射、正文与关系回读 |
+| [52：文件树操作与项目搜索](issues/52-file-tree-and-search.md)                    | 47   | [51](issues/51-buffer-and-external-changes.md)                                                                          | 待创建／映射、正文与关系回读 |
+| [53：建立写入前基线与 Change Batch](issues/53-change-batch-baseline.md)          | 47   | [48](issues/48-upgrade-snapshot.md)、[49](issues/49-open-workspace.md)                                                  | 待创建／映射、正文与关系回读 |
+| [54：登记项目工具链](issues/54-register-toolchain.md)                            | 47   | [48](issues/48-upgrade-snapshot.md)、[49](issues/49-open-workspace.md)                                                  | 待创建／映射、正文与关系回读 |
+| [55：在授权范围内隔离执行命令](issues/55-authorized-seatbelt-command.md)         | 47   | [53](issues/53-change-batch-baseline.md)、[54](issues/54-register-toolchain.md)                                         | 待创建／映射、正文与关系回读 |
+| [56：重复提交与重连不重复执行](issues/56-durable-command-replay.md)              | 47   | [55](issues/55-authorized-seatbelt-command.md)                                                                          | 待创建／映射、正文与关系回读 |
+| [57：处理越界审批与保存规则](issues/57-scoped-approvals.md)                      | 47   | [56](issues/56-durable-command-replay.md)                                                                               | 待创建／映射、正文与关系回读 |
+| [58：暂停与明确继续](issues/58-pause-and-resume.md)                              | 47   | [57](issues/57-scoped-approvals.md)                                                                                     | 待创建／映射、正文与关系回读 |
+| [59：撤销授权与停止进程树](issues/59-revoke-and-stop-tree.md)                    | 47   | [57](issues/57-scoped-approvals.md)                                                                                     | 待创建／映射、正文与关系回读 |
+| [60：同一任务多轮对话与上下文快照](issues/60-turn-context-snapshots.md)          | 47   | [52](issues/52-file-tree-and-search.md)、[56](issues/56-durable-command-replay.md)                                      | 待创建／映射、正文与关系回读 |
+| [61：Pi 完成真实编码工具循环](issues/61-pi-coding-tools.md)                      | 47   | [58](issues/58-pause-and-resume.md)、[59](issues/59-revoke-and-stop-tree.md)、[60](issues/60-turn-context-snapshots.md) | 待创建／映射、正文与关系回读 |
+| [62：按实际版本审阅与接受改动](issues/62-version-bound-review.md)                | 47   | [51](issues/51-buffer-and-external-changes.md)、[55](issues/55-authorized-seatbelt-command.md)                          | 待创建／映射、正文与关系回读 |
+| [63：按检查点拒绝与恢复改动](issues/63-checkpoint-restore.md)                    | 47   | [59](issues/59-revoke-and-stop-tree.md)、[62](issues/62-version-bound-review.md)                                        | 待创建／映射、正文与关系回读 |
+| [64：使用交互终端运行命令](issues/64-interactive-terminal.md)                    | 47   | [59](issues/59-revoke-and-stop-tree.md)                                                                                 | 待创建／映射、正文与关系回读 |
+| [65：启动开发服务器并打开浏览器](issues/65-development-server.md)                | 47   | [64](issues/64-interactive-terminal.md)                                                                                 | 待创建／映射、正文与关系回读 |
+| [66：将服务接管为 Background Job](issues/66-background-job-handoff.md)           | 47   | [65](issues/65-development-server.md)                                                                                   | 待创建／映射、正文与关系回读 |
+| [67：生成并执行 Verification Plan](issues/67-verification-plan.md)               | 47   | [61](issues/61-pi-coding-tools.md)                                                                                      | 待创建／映射、正文与关系回读 |
+| [68：判断完成、复用证据与有限修复](issues/68-verification-and-bounded-repair.md) | 47   | [63](issues/63-checkpoint-restore.md)、[67](issues/67-verification-plan.md)                                             | 待创建／映射、正文与关系回读 |
+| [69：持久配置模型服务与 Keychain 凭证](issues/69-model-settings-keychain.md)     | 47   | [48](issues/48-upgrade-snapshot.md)、[49](issues/49-open-workspace.md)                                                  | 待创建／映射、正文与关系回读 |
+| [70：配置变更、重试与发送边界生效](issues/70-model-send-policy.md)               | 47   | [59](issues/59-revoke-and-stop-tree.md)、[69](issues/69-model-settings-keychain.md)                                     | 待创建／映射、正文与关系回读 |
+| [71：重开后查询历史与完整 Trace](issues/71-history-and-trace.md)                 | 47   | [60](issues/60-turn-context-snapshots.md)、[70](issues/70-model-send-policy.md)                                         | 待创建／映射、正文与关系回读 |
+| [72：崩溃后核对活动并明确恢复](issues/72-crash-reconciliation.md)                | 47   | [66](issues/66-background-job-handoff.md)、[71](issues/71-history-and-trace.md)                                         | 待创建／映射、正文与关系回读 |
+| [73：关窗继续与协调退出](issues/73-window-and-quit.md)                           | 47   | [72](issues/72-crash-reconciliation.md)                                                                                 | 待创建／映射、正文与关系回读 |
+| [74：交付可双击的 Tier A 开发构建](issues/74-tier-a-development-build.md)        | 47   | [73](issues/73-window-and-quit.md)                                                                                      | 待创建／映射、正文与关系回读 |
+| [75：展示有来源的费用与结果率](issues/75-usage-cost-and-results.md)              | 47   | [68](issues/68-verification-and-bounded-repair.md)、[71](issues/71-history-and-trace.md)                                | 待创建／映射、正文与关系回读 |
+| [76：完成 P1 固定样本与阶段验收](issues/76-p1-stage-acceptance.md)               | 47   | [74](issues/74-tier-a-development-build.md)、[75](issues/75-usage-cost-and-results.md)                                  | 待创建／映射、正文与关系回读 |
+
+索引中的 18 行验收分配只对应既有 P1 清单，没有修改门槛或登记产品通过。当前结构性前沿为 48、49；下一本地编号为 77。父票 42、47、既有 P0 交付证据及本轮开始前的环境维护代码不在本次修改范围。
+
+## 环境优化本地提交（2026-11-03，retro 1–4）
+
+用户授权将 retro 优化、P1 规格和子票按任务分别做本地提交，禁止推送与写 GitHub，当前会话不实施票 48。本项只提交检查证据工具、真实中继并发测试夹具、Markdown 检查／本地 hook、紧凑状态入口与聊天摘要投影及其维护材料。P1 规格、实现子票由后续独立提交保存。
+
+检查与独立复核见[维护记录](../retro-2026-11-03/README.md)；用户级 retro 不在 Git 仓库，安装后的两份 Markdown 原字节和哈希快照纳入本次归档，详见[本地提交说明](../retro-2026-11-03/local-commit.md)。原有失败、旧候选、P0 证据和限制保留；本地提交不代表远端同步或 P1 实施。
+
 ## P1 规格的本地提交（2026-11-03）
 
 按用户本轮明确授权，将父规格票 47、实现交接和对应索引独立本地提交。父票 47 保持发布时原字节，未认领或开始实现；上一节“未提交”为规格发布时的历史状态。P1 子票由下一独立提交保存；不推送、不写 GitHub。
+
+## P1 子票的本地提交（2026-11-03）
+
+按用户明确授权，保存 48–76 的 29 张本地实现子票、直接依赖与索引／同步清单，和前两项任务分别提交：retro 为 `048e195aec3b747a836317fcc99e70f233717a41`，P1 父规格为 `faf6fbad626705f762e41afc2603ed242b125dcd`；本节随第三个子票提交保存，其 SHA 以 Git 历史和最终交接回读为准。父票 47 原字节不变，全部子票仍 ready-for-agent／open、无负责人、未实施。
+
+retro 代码提交的本地 pre-commit 已运行 `pnpm check`，232 项通过；规格和子票为纯文档提交，hook 检查实际暂存内容及格式配置。原始测试日志／review.diff 中的行尾空格及结尾空行按原字节保留；源码和受维护文档的差异检查通过，不清洗原始证据。较早“未提交”记录继续表示各阶段发生时的状态。
+
+当前会话仅准备票 48 的执行交接，不认领或开始实现；未推送、未写 GitHub，所有 Sync 保持 pending。本地提交与任务实现、独立复审、用户验收、关闭和远端同步分别记录。

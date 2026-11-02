@@ -1,0 +1,38 @@
+# 73：关窗继续与协调退出
+
+ID: 73
+Type: task
+Status: ready-for-agent
+State: open
+Assignee: none
+Blocked by: 72
+Parent: 47
+Stage: P1
+GitHub: none
+GitHub last known: not-created
+Sync: pending（仅本地发布；恢复后按真实映射同步正文、父子及阻塞关系）
+Updated: 2026-11-03
+
+父规格：[47：P1 创建并运行](47-p1-create-and-run.md)。沿用其已确认范围、领域契约、验证规则与授权边界；编号为本地编号。
+
+**What to build:** 重开窗口恢复真实视图；退出协调缓冲、Run、终端和后台作业，强退留下可核对记录。
+
+**Blocked by:** [72：崩溃后核对活动并明确恢复](72-crash-reconciliation.md)。
+
+## Acceptance criteria
+
+- [ ] 关闭窗口后应用继续维护活 Run、终端与 Background Job；重新打开只恢复视图，不重复启动活动或新建执行身份。
+- [ ] 退出前展示并处理未保存缓冲、活动执行和后台资源，用户取消退出时保留真实状态，不静默保存或丢弃内容。
+- [ ] 确认退出后协调收束并记录实际结果；仍未确定的资源明确保留未决，不把关窗、信号发送或控制连接结束当作已完全退出。
+- [ ] 强制退出留下异常与未决事实，下次启动交给恢复流程核对，不自动重放工具或作业。
+- [ ] 自动验证状态与控制路径，并在实际 macOS 窗口中确认关窗／重开／退出不同语义，覆盖有脏缓冲及后台服务的场景。
+
+## Scope and verification
+
+只完成既定单窗口应用生命周期，沿用现有任务／缓冲恢复服务。
+
+验证沿用[父规格的 Testing Decisions](47-p1-create-and-run.md#testing-decisions)与[18 行验收映射](47-p1-create-and-run.md#18-行验收映射)；本票通过只证明本切片，不自动宣告整个 P1 通过。领域依据：[票 21](21-macos-deployment.md)、[票 10](10-execution-lifecycle.md)、[票 22](22-project-workbench.md)、[票 20](20-workbench-prototype.md)。以现行决议为准，原型与旧记录不覆盖父规格的收口顺序。
+
+## Comments
+
+- 2026-11-03：用户确认 29 张纵向切片后，本票作为 47 的子票在本地发布；标题、范围与直接依赖沿用已确认方案。未认领、未实施、未提交、未推送或写 GitHub，父票 47 保持不变。

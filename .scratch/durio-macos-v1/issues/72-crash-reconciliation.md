@@ -1,0 +1,39 @@
+# 72：崩溃后核对活动并明确恢复
+
+ID: 72
+Type: task
+Status: ready-for-agent
+State: open
+Assignee: none
+Blocked by: 66, 71
+Parent: 47
+Stage: P1
+GitHub: none
+GitHub last known: not-created
+Sync: pending（仅本地发布；恢复后按真实映射同步正文、父子及阻塞关系）
+Updated: 2026-11-03
+
+父规格：[47：P1 创建并运行](47-p1-create-and-run.md)。沿用其已确认范围、领域契约、验证规则与授权边界；编号为本地编号。
+
+**What to build:** 核对已接受操作、进程、授权和未知效果；先落实停止意图，重建须用户明确继续，不自动重放副作用。
+
+**Blocked by:** [66：将服务接管为 Background Job](66-background-job-handoff.md)、[71：重开后查询历史与完整 Trace](71-history-and-trace.md)。
+
+## Acceptance criteria
+
+- [ ] Gateway 崩溃或断开时阻止新调度并收束可控活动，按既定退避规则重启控制服务；连接恢复不等于原执行已经恢复。
+- [ ] 应用／Provider 重启先恢复持久记录，再核对 Accepted 操作、实际进程、文件版本、授权、审批及未知副作用，缺段与无法核实的事实保持未决。
+- [ ] 已记录的停止、撤销与停用意图优先落实，旧审批失效，旧快照不能复活已撤权访问。
+- [ ] 只有能够核实同一活执行时才重连；需要重建则由用户明确继续并创建新 Run，不自动重放工具、恢复旧批准或启动服务器。
+- [ ] Background Job 与普通 Run 分别核对身份、占用和监督状态，PID 复用／孤儿／身份不明不会被误接管或误杀。
+- [ ] 自动＋实际强杀／重启验证已提交记录保留、未知效果展示、旧批准失效与明确恢复；产品进程崩溃证据不夸大为断电一致性。
+
+## Scope and verification
+
+只落实 P1 进程与执行恢复，不扩展跨主机、远程或完整备份产品。
+
+验证沿用[父规格的 Testing Decisions](47-p1-create-and-run.md#testing-decisions)与[18 行验收映射](47-p1-create-and-run.md#18-行验收映射)；本票通过只证明本切片，不自动宣告整个 P1 通过。领域依据：[票 10](10-execution-lifecycle.md)、[票 19](19-storage.md)、[票 21](21-macos-deployment.md)、[票 8](08-security-boundaries.md)、[票 7](07-agent-gateway.md)。以现行决议为准，原型与旧记录不覆盖父规格的收口顺序。
+
+## Comments
+
+- 2026-11-03：用户确认 29 张纵向切片后，本票作为 47 的子票在本地发布；标题、范围与直接依赖沿用已确认方案。未认领、未实施、未提交、未推送或写 GitHub，父票 47 保持不变。
