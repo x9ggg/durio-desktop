@@ -458,43 +458,20 @@ impl RunManager {
                 call_id,
                 model_call_id,
                 command,
-            } => {
-                let request = ToolRequest {
-                    run_id,
-                    call_id,
-                    model_call_id,
-                    command,
-                };
-                // 收到即登记生命周期（同步）：紧随其后的取消在准备阶段也能生效。
-                let key = (request.run_id.clone(), request.call_id.clone());
-                let fresh = match unpoisoned(&self.tools).entry(key) {
-                    std::collections::hash_map::Entry::Occupied(_) => false,
-                    std::collections::hash_map::Entry::Vacant(slot) => {
-                        slot.insert(ToolLife::default());
-                        true
-                    }
-                };
-                if fresh {
-                    tokio::spawn(self.clone().answer_tool(request));
-                } else {
-                    self.reply_tool(request, failed("同一 ToolCall 正在处理，不再执行"));
-                }
-            }
+            } => self.receive_tool(ToolRequest {
+                run_id,
+                call_id,
+                model_call_id,
+                command,
+            }),
             GatewayFrame::ToolExecCancelled { run_id, call_id } => {
                 self.cancel_tool(&run_id, &call_id);
             }
-            // Provider 没能取得完整结果：已中止，宿主按缺口停止该 Run，不继续依赖它的动作。
-            // Run 已因缺口停止时，读取被拒只是其后果，不另记。
             GatewayFrame::ToolOutputUnreadable {
                 run_id,
                 call_id,
                 detail,
-            } => {
-                if !unpoisoned(&self.gaps).contains_key(&run_id) {
-                    let detail = format!("工具结果没能完整交给 Provider（{call_id}）：{detail}");
-                    self.record_gap(&run_id, &detail);
-                }
-            }
+            } => self.on_unreadable_output(&run_id, &call_id, &detail),
             GatewayFrame::RunFinished { run_id, outcome } if self.is_live(&run_id) => {
                 let (status, output) = status_of(outcome);
                 self.end_run(&run_id, &status, output.as_deref());
@@ -502,6 +479,32 @@ impl RunManager {
             }
             // 帧内容可能含输出文本，只记录忽略这一事实。
             _ => eprintln!("[durio] 忽略与执行中 Run 无关的 Gateway 帧"),
+        }
+    }
+
+    /// 收到 ToolCall 请求即登记其生命周期（同步）：紧随其后的取消在准备阶段也能生效。
+    fn receive_tool(self: &Arc<Self>, request: ToolRequest) {
+        let key = (request.run_id.clone(), request.call_id.clone());
+        let fresh = match unpoisoned(&self.tools).entry(key) {
+            std::collections::hash_map::Entry::Occupied(_) => false,
+            std::collections::hash_map::Entry::Vacant(slot) => {
+                slot.insert(ToolLife::default());
+                true
+            }
+        };
+        if fresh {
+            tokio::spawn(self.clone().answer_tool(request));
+        } else {
+            self.reply_tool(request, failed("同一 ToolCall 正在处理，不再执行"));
+        }
+    }
+
+    /// Provider 没能取得完整结果：它已中止，宿主按缺口停止该 Run，不继续依赖它的动作。
+    /// Run 已因缺口停止时，读取被拒只是其后果，不另记。
+    fn on_unreadable_output(&self, run_id: &str, call_id: &str, detail: &str) {
+        if !unpoisoned(&self.gaps).contains_key(run_id) {
+            let detail = format!("工具结果没能完整交给 Provider（{call_id}）：{detail}");
+            self.record_gap(run_id, &detail);
         }
     }
 
@@ -659,20 +662,7 @@ impl RunManager {
             .get_or_init(|| async { self.supervisors.spawn(run_id).await.map(Arc::new) })
             .await
             .clone()
-            .map_err(|e| {
-                let end = ToolEnd::NotStarted {
-                    detail: format!("执行监督器不可用，命令未执行：{e}"),
-                };
-                let fact = ToolFact {
-                    end: &end,
-                    output: None,
-                    stop_requested: false,
-                };
-                match self.record_tool_end(run_id, &tool_call_id, fact, &redactor) {
-                    Ok(_) => tool_reply(end, None),
-                    Err(gap) => gap,
-                }
-            })?;
+            .map_err(|e| self.supervisor_unavailable(run_id, &tool_call_id, &redactor, &e))?;
         self.store()
             .and_then(|mut s| {
                 s.set_tool_call_supervisor(&tool_call_id, supervisor.pid())
@@ -687,34 +677,64 @@ impl RunManager {
         })
     }
 
+    /// 执行监督器不可用：记下命令未执行，回复 Provider。
+    fn supervisor_unavailable(
+        &self,
+        run_id: &str,
+        tool_call_id: &str,
+        redactor: &Redactor,
+        reason: &str,
+    ) -> ToolExecResult {
+        let end = ToolEnd::NotStarted {
+            detail: format!("执行监督器不可用，命令未执行：{reason}"),
+        };
+        let fact = ToolFact {
+            end: &end,
+            output: None,
+            stop_requested: false,
+        };
+        match self.record_tool_end(run_id, tool_call_id, fact, redactor) {
+            Ok(_) => tool_reply(end, None),
+            Err(gap) => gap,
+        }
+    }
+
     /// 等中继记下提出该调用的响应（Provider 可能先于中继落盘拿到响应）。返回提出它的 ModelRequest。
     /// 等待期间该 ToolCall 被取消或 Run 停止时不再等。
     async fn wait_for_proposal(&self, request: &ToolRequest) -> Result<String, Waited> {
-        let (run_id, model_call_id) = (&request.run_id, &request.model_call_id);
-        let key = (run_id.clone(), request.call_id.clone());
         let mut progress = self.progress.subscribe();
         let deadline = tokio::time::Instant::now() + PROPOSAL_WAIT;
         loop {
-            if let Some(why) = self.halted(&unpoisoned(&self.tools), &key) {
-                return Err(Waited::Halted(why));
-            }
-            let found = self
-                .store()
-                .and_then(|s| s.proposal(run_id, model_call_id).map_err(|e| e.to_string()));
-            match found {
-                Ok(Some(model_request_id)) => return Ok(model_request_id),
-                Ok(None) => {}
-                Err(e) => {
-                    let detail = format!("无法读取提出该工具调用的模型调用记录：{e}");
-                    return Err(Waited::Unrecorded(detail));
-                }
+            if let Some(settled) = self.proposal_or_halt(request) {
+                return settled;
             }
             if tokio::time::timeout_at(deadline, progress.changed())
                 .await
                 .is_err()
             {
+                let model_call_id = &request.model_call_id;
                 let detail = format!("提出工具调用 {model_call_id} 的模型响应没有记录");
                 return Err(Waited::Unrecorded(detail));
+            }
+        }
+    }
+
+    /// 等待的一次核对：已停止、已找到提出它的模型调用，或读取失败时有结论；否则还要等。
+    fn proposal_or_halt(&self, request: &ToolRequest) -> Option<Result<String, Waited>> {
+        let key = (request.run_id.clone(), request.call_id.clone());
+        if let Some(why) = self.halted(&unpoisoned(&self.tools), &key) {
+            return Some(Err(Waited::Halted(why)));
+        }
+        let found = self.store().and_then(|s| {
+            s.proposal(&request.run_id, &request.model_call_id)
+                .map_err(|e| e.to_string())
+        });
+        match found {
+            Ok(None) => None,
+            Ok(Some(model_request_id)) => Some(Ok(model_request_id)),
+            Err(e) => {
+                let detail = format!("无法读取提出该工具调用的模型调用记录：{e}");
+                Some(Err(Waited::Unrecorded(detail)))
             }
         }
     }

@@ -40,17 +40,22 @@ export function readToolOutput(source: ToolOutputSource, callId: string, ref: To
 function verified(received: Buffer, ref: ToolOutputRef): Buffer {
   const end = received.indexOf(0x0a);
   if (end < 0) throw new Error('读取连接在回复头之前结束');
+  checkHeader(received.subarray(0, end), ref);
+  const body = received.subarray(end + 1);
+  if (body.length !== ref.byteLen) throw new Error(`内容长度不符：收到 ${body.length} 字节，应为 ${ref.byteLen}`);
+  if (createHash('sha256').update(body).digest('hex') !== ref.blobId) throw new Error('内容哈希与 Blob 标识不符');
+  return body;
+}
+
+/** 回复头必须是宿主对这个引用的 ok；refused 带出宿主的原因。 */
+function checkHeader(line: Buffer, ref: ToolOutputRef) {
   let header: unknown;
   try {
-    header = JSON.parse(received.subarray(0, end).toString('utf8'));
+    header = JSON.parse(line.toString('utf8'));
   } catch {
     throw new Error('回复头不是合法 JSON');
   }
   const h = (typeof header === 'object' && header !== null ? header : {}) as Record<string, unknown>;
   if (h.kind === 'refused') throw new Error(`宿主拒绝读取：${String(h.detail)}`);
   if (h.kind !== 'ok' || h.blobId !== ref.blobId || h.byteLen !== ref.byteLen) throw new Error('回复头与引用不符');
-  const body = received.subarray(end + 1);
-  if (body.length !== ref.byteLen) throw new Error(`内容长度不符：收到 ${body.length} 字节，应为 ${ref.byteLen}`);
-  if (createHash('sha256').update(body).digest('hex') !== ref.blobId) throw new Error('内容哈希与 Blob 标识不符');
-  return body;
 }
