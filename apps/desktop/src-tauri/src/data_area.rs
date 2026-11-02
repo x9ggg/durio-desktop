@@ -41,18 +41,7 @@ impl AppDataArea {
             }
             Err(std::fs::TryLockError::Error(e)) => return Err(fail(e)),
         }
-        let marker = match std::fs::read_to_string(root.join(EXIT_MARKER)) {
-            Err(e) if e.kind() == std::io::ErrorKind::NotFound => String::new(),
-            read => read.map_err(fail)?,
-        };
-        let marker = marker.trim();
-        let previous_exit = if marker.is_empty() {
-            PreviousExit::Clean
-        } else {
-            PreviousExit::Abnormal {
-                marker: marker.to_owned(),
-            }
-        };
+        let previous_exit = read_previous_exit(&root.join(EXIT_MARKER)).map_err(fail)?;
         let area = Self {
             root: root.to_path_buf(),
             _lock: lock,
@@ -157,6 +146,22 @@ impl AppDataArea {
     pub fn supervisor_log(&self) -> PathBuf {
         self.root.join("logs").join("supervisor.log")
     }
+}
+
+/// 上一个持有者留下的退出标记：没有标记文件或内容为空即正常退出（或从未有人持有）。
+fn read_previous_exit(path: &Path) -> std::io::Result<PreviousExit> {
+    let marker = match std::fs::read_to_string(path) {
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(PreviousExit::Clean),
+        read => read?,
+    };
+    let marker = marker.trim();
+    Ok(if marker.is_empty() {
+        PreviousExit::Clean
+    } else {
+        PreviousExit::Abnormal {
+            marker: marker.to_owned(),
+        }
+    })
 }
 
 #[cfg(test)]

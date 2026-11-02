@@ -118,10 +118,7 @@ function snapshotStep(store: StoreStartup): StartupStep {
       return { label, state: 'failed', detail: `${store.detail}；没有开始迁移` };
     case 'migrationFailed':
     case 'writeOpenFailed':
-      if (store.snapshot) return saved(store.snapshot);
-      return store.from === store.to
-        ? { label, state: 'skipped', detail: '无需迁移，不做快照' }
-        : { label, state: 'skipped', detail: '新数据区，没有需要保护的数据' };
+      return store.snapshot ? saved(store.snapshot) : noSnapshot(store.from === store.to);
     case 'ready':
       return readySteps(store.schema).snapshot;
   }
@@ -133,6 +130,13 @@ function saved(snapshot: PreMigrationSnapshot): StartupStep {
     state: 'done',
     detail: `${snapshot.path}（v${snapshot.schemaVersion}，${snapshot.bytes} 字节，sha256 ${snapshot.sha256}）`,
   };
+}
+
+/** 没有快照的原因：已是本构建的版本无需迁移，或新数据区没有需要保护的数据。 */
+function noSnapshot(current: boolean): StartupStep {
+  return current
+    ? { label: '迁移前快照', state: 'skipped', detail: '无需迁移，不做快照' }
+    : { label: '迁移前快照', state: 'skipped', detail: '新数据区，没有需要保护的数据' };
 }
 
 function migrationStep(store: StoreStartup): StartupStep {
@@ -162,13 +166,13 @@ function readySteps(schema: SchemaChange): Record<'version' | 'snapshot' | 'migr
     case 'created':
       return {
         version: { label: '核心库版本', state: 'done', detail: `新数据区，建立 v${schema.version}` },
-        snapshot: { label: '迁移前快照', state: 'skipped', detail: '新数据区，没有需要保护的数据' },
+        snapshot: noSnapshot(false),
         migration: { label: '迁移', state: 'done', detail: `已建立 v${schema.version} 结构` },
       };
     case 'current':
       return {
         version: { label: '核心库版本', state: 'done', detail: `已是 v${schema.version}` },
-        snapshot: { label: '迁移前快照', state: 'skipped', detail: '无需迁移，不做快照' },
+        snapshot: noSnapshot(true),
         migration: { label: '迁移', state: 'skipped', detail: '无需迁移' },
       };
     case 'upgraded':
