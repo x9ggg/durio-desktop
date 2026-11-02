@@ -1935,6 +1935,32 @@ async fn when_a_refused_start_cannot_be_recorded_its_run_stops_and_nothing_follo
 }
 
 #[tokio::test]
+async fn when_a_gateway_loss_cannot_be_recorded_its_runs_show_the_gap_and_their_commands_are_collected()
+ {
+    let fx = fx().await;
+    // Gateway 的取消被扣留：命令只能由宿主自己收束。
+    fx.withhold_cancels
+        .store(true, std::sync::atomic::Ordering::SeqCst);
+    let run = fx.start("durio-fake:shell-slow");
+    let (_, supervisor, _) = fx.slow_command_running(&run.id).await;
+    fx.store.lock().unwrap().inject_failure_for_test(
+        "CREATE TRIGGER fail_run_status BEFORE UPDATE OF status ON run
+         BEGIN SELECT RAISE(ABORT, 'injected run status failure'); END",
+    );
+
+    fx.manager.on_gateway_status(&GatewayStatus::Disconnected {
+        detail: "synthetic disconnect".into(),
+    });
+
+    let shown = fx.manager.run_detail(&run.id).unwrap().unwrap().run;
+    let gap = shown.trace_gap.expect("the unrecorded loss shows as a gap");
+    assert!(gap.contains("无法记录 Gateway 断开对 Run 的影响"), "{gap}");
+    assert!(gap.contains("injected run status failure"), "{gap}");
+    assert!(gone(supervisor).await, "the run's supervisor is collected");
+    fx.shutdown().await;
+}
+
+#[tokio::test]
 async fn a_supervisor_lost_mid_command_leaves_the_result_unknown_and_runs_nothing_again() {
     let fx = fx().await;
 
