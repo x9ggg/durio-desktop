@@ -36,6 +36,19 @@ pub struct BlobStore {
     /// 测试接缝：内容含该片段的写入失败。
     #[cfg(test)]
     fail_containing: std::sync::Mutex<Option<Vec<u8>>>,
+    /// 测试接缝：读取故障。
+    #[cfg(test)]
+    get_fault: std::sync::Mutex<Option<GetFault>>,
+}
+
+/// 测试用的读取故障。
+#[cfg(test)]
+#[derive(Debug, Clone, Copy)]
+pub enum GetFault {
+    /// 读取失败。
+    Fail,
+    /// 读出的内容与其标识不符（末字节被改动）。
+    Corrupt,
 }
 
 impl BlobStore {
@@ -45,6 +58,8 @@ impl BlobStore {
             _area: area,
             #[cfg(test)]
             fail_containing: Default::default(),
+            #[cfg(test)]
+            get_fault: Default::default(),
         }
     }
 
@@ -81,7 +96,31 @@ impl BlobStore {
         })
     }
 
+    /// 测试用的故障注入接缝：此后的读取按 `fault` 出错（None 恢复正常）。
+    #[cfg(test)]
+    pub fn set_get_fault_for_test(&self, fault: Option<GetFault>) {
+        *self.get_fault.lock().unwrap() = fault;
+    }
+
     pub fn get(&self, id: &str) -> std::io::Result<Vec<u8>> {
+        #[cfg(test)]
+        match *self.get_fault.lock().unwrap() {
+            Some(GetFault::Fail) => {
+                return Err(std::io::Error::other("injected blob read failure"));
+            }
+            Some(GetFault::Corrupt) => {
+                let mut bytes = self.read(id)?;
+                if let Some(last) = bytes.last_mut() {
+                    *last ^= 1;
+                }
+                return Ok(bytes);
+            }
+            None => {}
+        }
+        self.read(id)
+    }
+
+    fn read(&self, id: &str) -> std::io::Result<Vec<u8>> {
         if id.len() != 64 || !id.bytes().all(|b| b.is_ascii_hexdigit()) {
             return Err(std::io::Error::new(
                 std::io::ErrorKind::InvalidInput,

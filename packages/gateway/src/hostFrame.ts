@@ -20,7 +20,11 @@ const allStrings = (f: Fields, keys: string[]) => keys.every((k) => typeof f[k] 
 
 /** 每种 ToolExecResult 的字段校验；键集合跟随生成的类型。 */
 const toolResultValid = {
-  exited: (r: Fields) => Number.isInteger(r.exitCode) && typeof r.output === 'string',
+  exited: (r: Fields) =>
+    Number.isInteger(r.exitCode) &&
+    isFields(r.output) &&
+    typeof r.output.blobId === 'string' &&
+    Number.isInteger(r.output.byteLen),
   failed: (r: Fields) => typeof r.detail === 'string',
 } satisfies Record<ToolExecResult['kind'], (result: Fields) => boolean>;
 
@@ -39,7 +43,7 @@ const frameProblem = {
     return rejectReasonValid[reason.kind](reason) ? undefined : '拒绝原因缺少字段';
   },
   startRun: (f: Fields) => {
-    if (!allStrings(f, ['runId', 'provider', 'workspaceRoot', 'input'])) return 'startRun 缺少字段';
+    if (!allStrings(f, ['runId', 'provider', 'workspaceRoot', 'input', 'toolOutputToken'])) return 'startRun 缺少字段';
     const model = f.model;
     return isFields(model) && allStrings(model, ['id', 'api', 'baseUrl', 'relayToken'])
       ? undefined

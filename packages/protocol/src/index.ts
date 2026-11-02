@@ -1,6 +1,6 @@
 // 由 crates/protocol 生成，勿手改；更新请运行 `pnpm protocol:gen`。
 
-export const PROTOCOL_VERSION = 3;
+export const PROTOCOL_VERSION = 4;
 export const ENV_SOCKET = "DURIO_CONTROL_SOCKET";
 export const ENV_TOKEN = "DURIO_CONTROL_TOKEN";
 export const ENV_INSTANCE = "DURIO_GATEWAY_INSTANCE";
@@ -21,7 +21,11 @@ callId: string,
 /**
  * 模型协议里的工具调用标识（Responses 的 `call_id`），模型请求以它关联工具结果。
  */
-modelCallId: string, command: string, } | { "type": "toolExecCancelled", runId: string, callId: string, };
+modelCallId: string, command: string, } | { "type": "toolExecCancelled", runId: string, callId: string, } | { "type": "readToolOutput", protocolVersion: number, gatewayInstanceId: string, runId: string, callId: string, blobId: string, 
+/**
+ * [`HostFrame::StartRun`] 下发的本 Run 读取 token。
+ */
+readToken: string, } | { "type": "toolOutputUnreadable", runId: string, callId: string, detail: string, };
 
 /**
  * Gateway 当前实际具备的能力。没有接入的 Agent Provider 不出现在列表里。
@@ -59,7 +63,12 @@ export type HostFrame = { "type": "welcome", protocolVersion: number, gatewayIns
 /**
  * 本 Run 的 Workspace 根目录（宿主规范化后的绝对路径）。
  */
-workspaceRoot: string, input: string, model: RunModel, } | { "type": "abortRun", runId: string, reason: string, } | { "type": "toolExecFinished", runId: string, callId: string, result: ToolExecResult, };
+workspaceRoot: string, input: string, model: RunModel, 
+/**
+ * 本 Run 读取工具输出的 token（[`GatewayFrame::ReadToolOutput`]）。只在宿主与 Gateway 的内存里；
+ * Run 结束、停止、出现记录缺口或 Gateway 断开即失效。
+ */
+toolOutputToken: string, } | { "type": "abortRun", runId: string, reason: string, } | { "type": "toolExecFinished", runId: string, callId: string, result: ToolExecResult, };
 
 /**
  * Provider 访问模型的方式：只经宿主的每 Run 中继端点。真实上游凭证不在这里。
@@ -85,7 +94,17 @@ relayToken: string, };
 /**
  * 宿主执行一次 shell ToolCall 的结果。
  */
-export type ToolExecResult = { "kind": "exited", exitCode: number, output: string, } | { "kind": "failed", detail: string, };
+export type ToolExecResult = { "kind": "exited", exitCode: number, output: ToolOutputRef, } | { "kind": "failed", detail: string, };
+
+/**
+ * 已保存的完整工具输出：Blob 标识（内容的 SHA-256 十六进制）与字节数。
+ */
+export type ToolOutputRef = { blobId: string, byteLen: number, };
+
+/**
+ * 宿主对读取短连接首帧的回复（一行）。`ok` 之后紧跟 `byte_len` 个原始字节，然后关闭连接。
+ */
+export type ToolOutputHeader = { "kind": "ok", blobId: string, byteLen: number, } | { "kind": "refused", detail: string, };
 
 /**
  * 宿主拒绝 Gateway 握手的原因。

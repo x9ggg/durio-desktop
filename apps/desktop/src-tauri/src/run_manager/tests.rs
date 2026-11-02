@@ -141,6 +141,7 @@ async fn fx_supervised(
         model,
         gateway: gateway.link(),
         frames: frames_rx,
+        tool_reads: gateway.take_tool_reads().unwrap(),
         notify: Box::new(move |event| sink.lock().unwrap().push(event)),
     })
     .await
@@ -1309,6 +1310,259 @@ async fn after_a_record_failure_a_call_still_preparing_is_never_dispatched() {
     );
     assert_eq!(fx.upstream.captured().await.len(), 1, "nothing followed");
     fx.shutdown().await;
+}
+
+impl Fx {
+    /// 以 Gateway 的身份在其 socket 上读取一次工具输出，返回回复头与之后的字节。
+    async fn read_output(
+        &self,
+        run_id: &str,
+        call_id: &str,
+        blob_id: &str,
+        token: &str,
+    ) -> (durio_protocol::control::ToolOutputHeader, Vec<u8>) {
+        use tokio::io::{AsyncReadExt, AsyncWriteExt};
+        let request = GatewayFrame::ReadToolOutput {
+            protocol_version: durio_protocol::PROTOCOL_VERSION,
+            gateway_instance_id: self.gateway_instance(),
+            run_id: run_id.into(),
+            call_id: call_id.into(),
+            blob_id: blob_id.into(),
+            read_token: token.into(),
+        };
+        let mut stream = tokio::net::UnixStream::connect(self.data.join("run/gateway.sock"))
+            .await
+            .unwrap();
+        stream
+            .write_all(&durio_protocol::frame_line(&request))
+            .await
+            .unwrap();
+        let mut received = Vec::new();
+        tokio::time::timeout(Duration::from_secs(5), stream.read_to_end(&mut received))
+            .await
+            .expect("the host answers and closes")
+            .unwrap();
+        let end = received.iter().position(|&b| b == b'\n').unwrap();
+        let bytes = received.split_off(end + 1);
+        (serde_json::from_slice(&received).unwrap(), bytes)
+    }
+
+    /// 在执行中的 Run 上另记一个已结束的 ToolCall（合成），返回 (Provider 调用标识, 输出 Blob)。
+    fn recorded_extra_call(&self, run_id: &str, output: &[u8]) -> (String, BlobRef) {
+        let blob = self
+            .manager
+            .blobs
+            .put(output, "text/plain; charset=utf-8")
+            .unwrap();
+        let mut store = self.store.lock().unwrap();
+        let proposer = store.run_detail(run_id).unwrap().unwrap().model_requests[0]
+            .id
+            .clone();
+        store.inject_failure_for_test(&format!(
+            "INSERT INTO tool_call_proposal VALUES ('{run_id}', 'call_extra', '{proposer}')"
+        ));
+        let id = store
+            .register_tool_call(&NewToolCall {
+                run_id,
+                provider_call_id: "call_extra|fc_extra",
+                model_call_id: "call_extra",
+                tool: SHELL_TOOL,
+                command: "true",
+                workspace_root: "/ws",
+                executor: EXECUTOR,
+                proposed_by: &proposer,
+            })
+            .unwrap();
+        let end = ToolCallEnd {
+            state: &ToolEnd::Exited {
+                exit_code: 0,
+                signal: None,
+            },
+            output: Some(&blob),
+            stop_requested: false,
+        };
+        store.finish_tool_call(&id, &end).unwrap();
+        ("call_extra|fc_extra".into(), blob)
+    }
+}
+
+#[tokio::test]
+async fn the_read_seam_hands_out_only_a_recorded_output_of_that_call_while_the_run_may_read() {
+    use durio_protocol::control::ToolOutputHeader;
+    let fx = fx().await;
+    let run = fx.start("durio-fake:shell-slow");
+    let (_, _, shell) = fx.slow_command_running(&run.id).await;
+    let running_call = fx.tool_registered(&run.id).await.provider_call_id;
+    let (call, blob) = fx.recorded_extra_call(&run.id, b"SYNTHETIC_FULL_OUTPUT\n");
+    let other = fx.manager.blobs.put(b"other", "text/plain").unwrap();
+    let token = fx.manager.live.lock().unwrap()[&run.id]
+        .tool_output_token
+        .clone();
+    let refused = |header: &ToolOutputHeader| matches!(header, ToolOutputHeader::Refused { .. });
+
+    let granted = fx.read_output(&run.id, &call, blob.id(), &token).await;
+    let denied = [
+        fx.read_output(&run.id, &call, blob.id(), "wrong-token")
+            .await,
+        fx.read_output("another-run", &call, blob.id(), &token)
+            .await,
+        fx.read_output(&run.id, &running_call, blob.id(), &token)
+            .await,
+        fx.read_output(&run.id, "no-such-call", blob.id(), &token)
+            .await,
+        fx.read_output(&run.id, &call, other.id(), &token).await,
+    ];
+
+    assert_eq!(
+        granted,
+        (
+            ToolOutputHeader::Ok {
+                blob_id: blob.id().into(),
+                byte_len: 22
+            },
+            b"SYNTHETIC_FULL_OUTPUT\n".to_vec()
+        )
+    );
+    for (header, bytes) in &denied {
+        assert!(refused(header), "{header:?}");
+        assert!(bytes.is_empty(), "a refusal carries no content");
+    }
+    let still = fx.manager.run_detail(&run.id).unwrap().unwrap().run;
+    assert_eq!(
+        still.status,
+        RunStatus::Running,
+        "refused reads do not stop the run"
+    );
+    assert_eq!(still.trace_gap, None);
+
+    // 归属都对、Blob 却不在了：结果交付不了，按缺口停止该 Run（控制连接上的取消照常送达）。
+    std::fs::remove_file(fx.data.join("blobs").join(&blob.id()[..2]).join(blob.id())).unwrap();
+    let (missing, _) = fx.read_output(&run.id, &call, blob.id(), &token).await;
+    let detail = fx.finished(&run.id).await;
+    let (revoked, _) = fx.read_output(&run.id, &call, other.id(), &token).await;
+
+    assert!(refused(&missing));
+    assert!(
+        detail.run.trace_gap.unwrap().contains("工具输出读取失败"),
+        "the run stops on an undeliverable result"
+    );
+    assert!(gone(shell).await, "the running command was stopped");
+    assert!(
+        refused(&revoked),
+        "the read token is void once the run stopped"
+    );
+    for (path, bytes) in all_file_bytes(&fx.data)
+        .into_iter()
+        .chain(all_file_bytes(fx.exec_area.path()))
+    {
+        assert!(
+            !contains(&bytes, &token),
+            "{} holds the read token",
+            path.display()
+        );
+    }
+    fx.shutdown().await;
+}
+
+#[tokio::test]
+async fn a_read_in_flight_is_cut_off_when_the_run_stops() {
+    use tokio::io::{AsyncReadExt, AsyncWriteExt};
+    let fx = fx().await;
+    let run = fx.start("durio-fake:shell-slow");
+    fx.slow_command_running(&run.id).await;
+    let big = vec![b'x'; 8 << 20];
+    let (call, blob) = fx.recorded_extra_call(&run.id, &big);
+    let token = fx.manager.live.lock().unwrap()[&run.id]
+        .tool_output_token
+        .clone();
+    let request = GatewayFrame::ReadToolOutput {
+        protocol_version: durio_protocol::PROTOCOL_VERSION,
+        gateway_instance_id: fx.gateway_instance(),
+        run_id: run.id.clone(),
+        call_id: call,
+        blob_id: blob.id().into(),
+        read_token: token,
+    };
+    let mut stream = tokio::net::UnixStream::connect(fx.data.join("run/gateway.sock"))
+        .await
+        .unwrap();
+    stream
+        .write_all(&durio_protocol::frame_line(&request))
+        .await
+        .unwrap();
+    // 读到回复头即停：宿主写满 socket 缓冲后停在交付途中。
+    let mut first = [0u8; 1];
+    stream.read_exact(&mut first).await.unwrap();
+
+    fx.manager.on_relay_event(RelayEvent::TraceGap {
+        run_id: run.id.clone(),
+        detail: "synthetic stop".into(),
+    });
+    let mut received = first.to_vec();
+    tokio::time::timeout(Duration::from_secs(5), stream.read_to_end(&mut received))
+        .await
+        .expect("the connection is closed")
+        .unwrap();
+
+    let body = received.len() - (received.iter().position(|&b| b == b'\n').unwrap() + 1);
+    assert!(body < big.len(), "delivery stopped part way ({body} bytes)");
+    fx.finished(&run.id).await;
+    fx.shutdown().await;
+}
+
+/// 命令已执行、结果已记录，但完整输出没能交给 Provider：不交出、不继续模型请求、不重新执行。
+async fn an_undeliverable_tool_output_stops_the_run(fault: crate::blob_store::GetFault) -> String {
+    let fx = fx().await;
+    fx.manager.blobs.set_get_fault_for_test(Some(fault));
+
+    let run = fx.start("durio-fake:shell-ok");
+    let detail = fx.finished(&run.id).await;
+    fx.manager.blobs.set_get_fault_for_test(None);
+
+    assert_eq!(
+        std::fs::read_to_string(fx.workspace.join("durio-ran.log")).unwrap(),
+        "ran\n",
+        "the command ran once and is not run again"
+    );
+    let [tool] = &detail.tool_calls[..] else {
+        panic!("one tool call: {detail:?}");
+    };
+    assert_eq!(
+        tool.state,
+        ToolCallState::Exited {
+            exit_code: 0,
+            signal: None
+        },
+        "what happened is still recorded"
+    );
+    assert!(
+        fx.records(&tool.id)
+            .output
+            .unwrap()
+            .contains("DURIO_WORKSPACE_MARKER"),
+        "the full output stays readable through the host's own query"
+    );
+    assert_eq!(
+        fx.upstream.captured().await.len(),
+        1,
+        "no follow-up model request was released"
+    );
+    assert!(!matches!(detail.run.status, RunStatus::Completed));
+    fx.shutdown().await;
+    detail.run.trace_gap.expect("the run shows why it stopped")
+}
+
+#[tokio::test]
+async fn when_the_host_cannot_read_back_the_saved_output_nothing_follows_the_command() {
+    let gap = an_undeliverable_tool_output_stops_the_run(crate::blob_store::GetFault::Fail).await;
+    assert!(gap.contains("injected blob read failure"), "{gap}");
+}
+
+#[tokio::test]
+async fn output_that_does_not_match_its_blob_is_never_given_to_pi() {
+    let gap =
+        an_undeliverable_tool_output_stops_the_run(crate::blob_store::GetFault::Corrupt).await;
+    assert!(gap.contains("哈希"), "{gap}");
 }
 
 #[tokio::test]

@@ -2,6 +2,10 @@
 //! 握手成功后，宿主发 [`HostFrame::StartRun`]／[`HostFrame::AbortRun`]，Gateway 回报该 Run 的执行事件。
 //! Provider 的 shell ToolCall 由宿主执行（Host Tool Execution）：Gateway 发 [`GatewayFrame::ToolExecRequested`]，
 //! 宿主以 [`HostFrame::ToolExecFinished`] 回复同一 `call_id`。
+//!
+//! 完整工具输出只以 Blob 引用出现在帧里（票 21：大对象不在帧内传内容）。Gateway 在同一 socket 地址上另开
+//! 短连接读取：首帧为 [`GatewayFrame::ReadToolOutput`]，宿主回一行 [`ToolOutputHeader`]，成功时随后是该 Blob
+//! 的原始字节，然后关闭连接。读取连接不占用控制连接，也不使用一次性握手 token。
 
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
@@ -46,6 +50,24 @@ pub enum GatewayFrame {
     },
     /// Provider 不再等待该 ToolCall（中止或超时）；宿主停止对应命令，仍以 ToolExecFinished 回复。
     ToolExecCancelled { run_id: String, call_id: String },
+    /// 读取短连接的首帧（不在控制连接上发送）：读取 ToolCall 已记录的完整输出。宿主核对读取 token 属于
+    /// 仍有效的该 Run、ToolCall 属于该 Run 且结果已记录、`blob_id` 正是它登记的输出，才交出字节。
+    ReadToolOutput {
+        protocol_version: u32,
+        gateway_instance_id: String,
+        run_id: String,
+        call_id: String,
+        blob_id: String,
+        /// [`HostFrame::StartRun`] 下发的本 Run 读取 token。
+        read_token: String,
+    },
+    /// Gateway 没能完整读取宿主交回的工具输出（被拒、提前结束、长度或哈希不符），没有交给 Provider，
+    /// 并已中止该 Run 的 Provider 会话。宿主按记录缺口停止该 Run。
+    ToolOutputUnreadable {
+        run_id: String,
+        call_id: String,
+        detail: String,
+    },
 }
 
 /// Gateway 当前实际具备的能力。没有接入的 Agent Provider 不出现在列表里。
@@ -124,13 +146,16 @@ pub enum HostFrame {
         workspace_root: String,
         input: String,
         model: RunModel,
+        /// 本 Run 读取工具输出的 token（[`GatewayFrame::ReadToolOutput`]）。只在宿主与 Gateway 的内存里；
+        /// Run 结束、停止、出现记录缺口或 Gateway 断开即失效。
+        tool_output_token: String,
     },
     /// 请 Provider 停止该 Run（例如 Trace 无法继续可靠记录）。
     AbortRun {
         run_id: String,
         reason: String,
     },
-    /// 宿主对 [`GatewayFrame::ToolExecRequested`] 的唯一回复；结果已先写入核心库。
+    /// 宿主对 [`GatewayFrame::ToolExecRequested`] 的唯一回复；结束事实与完整输出已先写入核心库与 Blob 库。
     ToolExecFinished {
         run_id: String,
         call_id: String,
@@ -147,10 +172,40 @@ pub enum HostFrame {
 )]
 pub enum ToolExecResult {
     /// 命令已结束（包括 Provider 请求停止之后）。`exit_code` 非 0 是命令失败；被信号终止时为 128＋信号值。
-    /// `output` 是合并的 stdout／stderr。
-    Exited { exit_code: i32, output: String },
+    /// `output` 引用已保存的完整输出（合并的 stdout／stderr，已脱敏）。
+    Exited {
+        exit_code: i32,
+        output: ToolOutputRef,
+    },
     /// 命令未执行，或已开始但结果未知（例如执行监督器断开）；`detail` 说明是哪一种。不会自动重试。
     Failed { detail: String },
+}
+
+/// 已保存的完整工具输出：Blob 标识（内容的 SHA-256 十六进制）与字节数。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct ToolOutputRef {
+    pub blob_id: String,
+    #[ts(type = "number")]
+    pub byte_len: u64,
+}
+
+/// 宿主对读取短连接首帧的回复（一行）。`ok` 之后紧跟 `byte_len` 个原始字节，然后关闭连接。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(
+    tag = "kind",
+    rename_all = "camelCase",
+    rename_all_fields = "camelCase"
+)]
+pub enum ToolOutputHeader {
+    Ok {
+        blob_id: String,
+        #[ts(type = "number")]
+        byte_len: u64,
+    },
+    Refused {
+        detail: String,
+    },
 }
 
 /// Provider 访问模型的方式：只经宿主的每 Run 中继端点。真实上游凭证不在这里。

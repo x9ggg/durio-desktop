@@ -65,6 +65,9 @@ impl Host {
         let frames = gateway
             .take_frames()
             .expect("刚拉起的 Gateway 尚未交出帧通道");
+        let tool_reads = gateway
+            .take_tool_reads()
+            .expect("刚拉起的 Gateway 尚未交出读取通道");
         let supervisors = SupervisorHub::start(area.clone(), supervisor)
             .map_err(|e| format!("无法建立执行监督器控制 socket：{e}"))?;
         let runs = RunManager::start(RunDeps {
@@ -74,6 +77,7 @@ impl Host {
             model,
             gateway: gateway.link(),
             frames,
+            tool_reads,
             notify,
         })
         .await

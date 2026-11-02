@@ -8,7 +8,10 @@ const capabilities: Capabilities = { agentProviders: [piSdkProvider()] };
 
 const config = readControlConfig(process.env);
 delete process.env[ENV_TOKEN]; // 不让后续子进程继承。
-const runs = createPiRuns({ home: process.env.HOME ?? process.cwd() });
+const runs = createPiRuns({
+  home: process.env.HOME ?? process.cwd(),
+  host: { socketPath: config.socketPath, instanceId: config.instanceId },
+});
 
 const outcome = await runControlChannel(config, capabilities, {
   onWelcome: () => console.log(`gateway ${config.instanceId} connected (node ${process.version})`),

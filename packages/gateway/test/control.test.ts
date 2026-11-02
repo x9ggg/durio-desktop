@@ -78,6 +78,7 @@ const startRun: HostFrame = {
   workspaceRoot: '/tmp',
   input: 'hello',
   model: { id: 'fake-model', api: 'openai-responses', baseUrl: 'http://127.0.0.1:1/runs/run-1/v1', relayToken: 't' },
+  toolOutputToken: 'r',
 };
 
 test('host frames that break the protocol end the channel with an explicit error, never as connected', async () => {
@@ -153,6 +154,7 @@ test('run commands missing fields are protocol errors', async () => {
   for (const bad of [
     { ...startRun, model: { ...startRun.model, relayToken: undefined } },
     { ...startRun, input: 7 },
+    { ...startRun, toolOutputToken: undefined },
     { type: 'abortRun', runId: 'run-1' },
   ]) {
     const config = await fakeHost((_, socket) => {
@@ -175,26 +177,42 @@ test('a tool result from the host is accepted only with its run, call and a comp
   const parse = (line: string) => parseHostFrame(line, 'gateway-1', 'connected');
 
   for (const result of [
-    { kind: 'exited', exitCode: 3, output: 'out\n' },
+    { kind: 'exited', exitCode: 3, output: { blobId: 'b'.repeat(64), byteLen: 4 } },
     { kind: 'failed', detail: 'supervisor unavailable' },
   ]) {
     assert.deepEqual(parse(finished(result)), { ok: true, frame: JSON.parse(finished(result)) });
   }
   const refused: [string, string][] = [
-    [finished({ kind: 'exited', exitCode: 0, output: '' }, { callId: 7 }), 'toolExecFinished 缺少字段'],
-    [finished({ kind: 'exited', exitCode: 0, output: '' }, { runId: undefined }), 'toolExecFinished 缺少字段'],
+    [
+      finished({ kind: 'exited', exitCode: 0, output: { blobId: 'b', byteLen: 0 } }, { callId: 7 }),
+      'toolExecFinished 缺少字段',
+    ],
+    [
+      finished({ kind: 'exited', exitCode: 0, output: { blobId: 'b', byteLen: 0 } }, { runId: undefined }),
+      'toolExecFinished 缺少字段',
+    ],
     [finished('exited'), '工具结果的类型未知'],
     [finished({ kind: 'succeeded', output: '' }), '工具结果的类型未知'],
-    [finished({ kind: 'exited', exitCode: 1.5, output: '' }), '工具结果缺少字段'],
+    [finished({ kind: 'exited', exitCode: 1.5, output: { blobId: 'b', byteLen: 0 } }), '工具结果缺少字段'],
     [finished({ kind: 'exited', exitCode: 0 }), '工具结果缺少字段'],
+    [finished({ kind: 'exited', exitCode: 0, output: 'inline output' }), '工具结果缺少字段'],
+    [finished({ kind: 'exited', exitCode: 0, output: { blobId: 7, byteLen: 0 } }), '工具结果缺少字段'],
+    [finished({ kind: 'exited', exitCode: 0, output: { blobId: 'b', byteLen: 0.5 } }), '工具结果缺少字段'],
     [finished({ kind: 'cancelled', output: '' }), '工具结果的类型未知'],
     [finished({ kind: 'failed', detail: 1 }), '工具结果缺少字段'],
   ];
   for (const [line, error] of refused) {
     assert.deepEqual(parse(line), { ok: false, error }, line);
   }
-  assert.deepEqual(parseHostFrame(finished({ kind: 'exited', exitCode: 0, output: '' }), 'gateway-1', 'handshake'), {
-    ok: false,
-    error: 'handshake 阶段不应收到 toolExecFinished',
-  });
+  assert.deepEqual(
+    parseHostFrame(
+      finished({ kind: 'exited', exitCode: 0, output: { blobId: 'b', byteLen: 0 } }),
+      'gateway-1',
+      'handshake',
+    ),
+    {
+      ok: false,
+      error: 'handshake 阶段不应收到 toolExecFinished',
+    },
+  );
 });

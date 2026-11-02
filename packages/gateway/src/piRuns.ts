@@ -3,6 +3,7 @@
 // 不加载用户既有的 Pi 扩展、技能、上下文文件或默认工具；关闭会额外发送模型请求的重试、压缩与缓存预热。
 // 唯一的工具是 `bash`，经 BashOperations 委派给宿主执行（票 45，Host Tool Execution）：Gateway 不自行运行命令，
 // 也不把 Pi 给的工作目录与 Gateway 环境交出去；宿主在本 Run 的 Workspace 内以自己构造的环境执行。
+// 宿主只交回完整输出的 Blob 引用；Gateway 经读取短连接取回并核对后才交给 Pi，取不回时报告宿主并中止本 Run。
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { InMemoryCredentialStore } from '@earendil-works/pi-ai';
@@ -25,8 +26,10 @@ import {
   type HostFrame,
   type RunOutcome,
   type ToolExecResult,
+  type ToolOutputRef,
 } from '@durio/protocol';
 import type { RunCommand, SendEvent } from './control.ts';
+import { readToolOutput } from './toolOutput.ts';
 
 export const PI_SDK_PACKAGE = '@earendil-works/pi-coding-agent';
 /** Pi 内部的 provider 名；只指向宿主中继，没有其他可回落的服务。 */
@@ -37,6 +40,11 @@ type StartRun = Extract<HostFrame, { type: 'startRun' }>;
 /** 等待宿主回复的 ToolCall，按 `runId` 与 Pi 的 toolCallId。 */
 type ToolWaiters = Map<string, (result: ToolExecResult) => void>;
 const waiterKey = (runId: string, callId: string) => `${runId}\n${callId}`;
+/** 取回宿主保存的完整输出；取不回时的处理（报告宿主并中止本 Run）。 */
+export type ToolOutputs = {
+  read: (callId: string, ref: ToolOutputRef) => Promise<Buffer>;
+  unreadable: (callId: string, detail: string) => void;
+};
 
 /** Gateway 实际加载的 Pi SDK 版本（Pi 运行时读自其 package.json）与 adapter 版本。 */
 export function piSdkProvider(): AgentProvider {
@@ -71,7 +79,13 @@ export function modelCallId(toolCallId: string): string {
  * 把一次 Pi bash 调用交给宿主执行：以 toolCallId 关联请求与回复；中止或超时请宿主停止命令。
  * 不使用 Pi 传入的 cwd 与 env（那是 Gateway 自身的环境）。
  */
-export function hostShell(runId: string, toolCallId: string, waiters: ToolWaiters, send: SendEvent): BashOperations {
+export function hostShell(
+  runId: string,
+  toolCallId: string,
+  waiters: ToolWaiters,
+  send: SendEvent,
+  outputs: ToolOutputs,
+): BashOperations {
   return {
     exec: (command, _cwd, { onData, signal, timeout }) =>
       new Promise((resolve, reject) => {
@@ -85,11 +99,7 @@ export function hostShell(runId: string, toolCallId: string, waiters: ToolWaiter
         waiters.set(key, (result) => {
           waiters.delete(key);
           unwatch();
-          try {
-            resolve(delivered(result, onData, stopped));
-          } catch (error) {
-            reject(error);
-          }
+          delivered(result, toolCallId, outputs, onData, () => stopped).then(resolve, reject);
         });
         send({ type: 'toolExecRequested', runId, callId: toolCallId, modelCallId: modelCallId(toolCallId), command });
       }),
@@ -108,15 +118,33 @@ function watchStop(signal: AbortSignal | undefined, timeout: number | undefined,
 }
 
 /**
- * 宿主的结果交给 Pi 的 bash 工具：输出经 `onData`，退出码作为返回值；宿主失败抛出宿主给出的原因。
+ * 宿主的结果交给 Pi 的 bash 工具：取回的完整输出经 `onData`，退出码作为返回值；宿主失败抛出宿主给出的原因。
  * Pi 已请求停止时，不论命令实际如何结束（宿主另行记录），都按 Pi 自己的约定抛出 `aborted`／`timeout:<秒>`，
  * 与 Pi 本地执行在中止后的行为一致。
  */
-function delivered(result: ToolExecResult, onData: (data: Buffer) => void, stopped: string | undefined) {
+async function delivered(
+  result: ToolExecResult,
+  callId: string,
+  outputs: ToolOutputs,
+  onData: (data: Buffer) => void,
+  stopped: () => string | undefined,
+) {
   if (result.kind === 'failed') throw new Error(result.detail);
-  onData(Buffer.from(result.output));
-  if (stopped) throw new Error(stopped);
+  onData(await fetched(callId, result.output, outputs));
+  const reason = stopped();
+  if (reason) throw new Error(reason);
   return { exitCode: result.exitCode };
+}
+
+/** 取回完整输出；取不回时报告宿主并中止本 Run，不把任何内容交给 Pi。 */
+async function fetched(callId: string, ref: ToolOutputRef, outputs: ToolOutputs) {
+  try {
+    return await outputs.read(callId, ref);
+  } catch (error) {
+    const detail = error instanceof Error ? error.message : String(error);
+    outputs.unreadable(callId, detail);
+    throw new Error(`工具输出没能完整取回：${detail}`);
+  }
 }
 
 /** Pi 的 bash 工具定义，每次调用以该调用的 toolCallId 交给宿主；不向命令暴露 Pi 会话环境变量。 */
@@ -213,16 +241,34 @@ export function outcomeOf(
   return { kind: 'completed', text: session.getLastAssistantText() ?? streamed };
 }
 
+/** 宿主控制 socket 的地址与本 Gateway 实例身份：读取工具输出的短连接也连到这里。 */
+type HostAddress = { socketPath: string; instanceId: string };
+
 /** 进行中的 Run 共享的状态：每个 Run 的 Pi 会话与等待宿主回复的 ToolCall。 */
-type PiRunsState = { home: string; sessions: Map<string, AgentSession>; waiters: ToolWaiters };
+type PiRunsState = {
+  home: string;
+  host: HostAddress;
+  sessions: Map<string, AgentSession>;
+  waiters: ToolWaiters;
+};
 
 /** 驱动一个 Run 直到 Pi 结束，并报告结果。 */
 async function runPi(state: PiRunsState, command: StartRun, send: SendEvent) {
   const { runId } = command;
   let streamed = '';
   let session: AgentSession | undefined;
+  const source = { ...state.host, runId, readToken: command.toolOutputToken };
+  const outputs: ToolOutputs = {
+    read: (callId, ref) => readToolOutput(source, callId, ref),
+    unreadable: (callId, detail) => {
+      send({ type: 'toolOutputUnreadable', runId, callId, detail });
+      void state.sessions.get(runId)?.abort();
+    },
+  };
   try {
-    session = await createSession(command, state.home, (callId) => hostShell(runId, callId, state.waiters, send));
+    session = await createSession(command, state.home, (callId) =>
+      hostShell(runId, callId, state.waiters, send, outputs),
+    );
     state.sessions.set(runId, session);
     session.subscribe((event) => {
       if (event.type !== 'message_update' || event.assistantMessageEvent.type !== 'text_delta') return;
@@ -246,8 +292,8 @@ async function runPi(state: PiRunsState, command: StartRun, send: SendEvent) {
 }
 
 /** 每个 Run 一个 Pi AgentSession；`abortRun` 停止对应的 AgentSession，`toolExecFinished` 交给等待中的 bash 调用。 */
-export function createPiRuns(options: { home: string }) {
-  const state: PiRunsState = { home: options.home, sessions: new Map(), waiters: new Map() };
+export function createPiRuns(options: { home: string; host: HostAddress }) {
+  const state: PiRunsState = { home: options.home, host: options.host, sessions: new Map(), waiters: new Map() };
   const pending = new Set<Promise<void>>();
 
   return {

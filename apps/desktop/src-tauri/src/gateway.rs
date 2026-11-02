@@ -1,8 +1,10 @@
 //! 宿主拉起并监督每应用实例一个的长驻 Gateway（票 21 启动序列 ④、控制通道）。
 //!
-//! 一次拉起＝一个控制 socket、一个一次性 token、一次 accept。握手结果、之后的断开都由这里观测，
+//! 一次拉起＝一个控制 socket、一个一次性 token、一个控制连接。握手结果、之后的断开都由这里观测，
 //! 经 `watch` 通道发布；本模块是 [`GatewayStatusUpdate`] 的唯一写入者。
 //! 握手成功后，宿主经 [`GatewayLink`] 发帧，Gateway 的帧经 [`Gateway::take_frames`] 交给宿主。
+//! 控制连接存续期间，同一 socket 只再接受工具输出的读取短连接（票 21 补充）：首帧必须是本实例的
+//! [`GatewayFrame::ReadToolOutput`]，经 [`Gateway::take_tool_reads`] 交给宿主核对与应答；再次握手一律拒绝。
 
 use std::ffi::OsString;
 use std::path::{Path, PathBuf};
@@ -11,11 +13,12 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use durio_platform::{ExitCause, GroupSignal, Platform};
-use durio_protocol::PROTOCOL_VERSION;
 use durio_protocol::app::{GatewayFailure, GatewayStatus, GatewayStatusUpdate};
 use durio_protocol::control::{
     Capabilities, ENV_INSTANCE, ENV_SOCKET, ENV_TOKEN, GatewayFrame, HostFrame, RejectReason,
+    ToolOutputHeader,
 };
+use durio_protocol::{PROTOCOL_VERSION, frame_line};
 use tokio::io::{AsyncBufReadExt, AsyncReadExt, AsyncWriteExt, BufReader};
 use tokio::net::{UnixListener, UnixStream};
 use tokio::process::{Child, ChildStderr, ChildStdout};
@@ -53,6 +56,7 @@ pub struct Gateway {
     status: watch::Receiver<GatewayStatusUpdate>,
     outgoing: mpsc::UnboundedSender<HostFrame>,
     frames: std::sync::Mutex<Option<mpsc::UnboundedReceiver<GatewayFrame>>>,
+    tool_reads: std::sync::Mutex<Option<mpsc::UnboundedReceiver<ToolOutputRead>>>,
     shutdown: oneshot::Sender<()>,
     task: JoinHandle<()>,
 }
@@ -90,15 +94,18 @@ impl Gateway {
         let (shutdown, shutdown_rx) = oneshot::channel();
         let (outgoing, outgoing_rx) = mpsc::unbounded_channel();
         let (frames_tx, frames) = mpsc::unbounded_channel();
+        let (reads_tx, tool_reads) = mpsc::unbounded_channel();
         let channel = Channel {
             outgoing: outgoing_rx,
             frames: frames_tx,
+            tool_reads: reads_tx,
         };
         let task = tokio::spawn(supervise(launch, status_tx, shutdown_rx, channel));
         Self {
             status,
             outgoing,
             frames: std::sync::Mutex::new(Some(frames)),
+            tool_reads: std::sync::Mutex::new(Some(tool_reads)),
             shutdown,
             task,
         }
@@ -120,6 +127,11 @@ impl Gateway {
         self.frames.lock().ok()?.take()
     }
 
+    /// Gateway 在控制连接存续期间打开的工具输出读取请求；只能取一次。
+    pub fn take_tool_reads(&self) -> Option<mpsc::UnboundedReceiver<ToolOutputRead>> {
+        self.tool_reads.lock().ok()?.take()
+    }
+
     /// 收束本次拉起的 Gateway 进程组；返回时进程组已收束（或已强制终止）、stdio 日志已写完。
     pub async fn shutdown(self) {
         let _ = self.shutdown.send(());
@@ -127,10 +139,21 @@ impl Gateway {
     }
 }
 
-/// 握手后控制通道的两个方向。
+/// 握手后控制通道的两个方向，以及同一 socket 上的读取请求。
 struct Channel {
     outgoing: mpsc::UnboundedReceiver<HostFrame>,
     frames: mpsc::UnboundedSender<GatewayFrame>,
+    tool_reads: mpsc::UnboundedSender<ToolOutputRead>,
+}
+
+/// Gateway 打开的一次工具输出读取（协议版本与实例身份已核对），连同该连接。宿主核对归属后以
+/// [`answer_tool_read`] 应答。
+pub struct ToolOutputRead {
+    pub run_id: String,
+    pub call_id: String,
+    pub blob_id: String,
+    pub read_token: String,
+    pub stream: UnixStream,
 }
 
 async fn supervise(
@@ -177,6 +200,7 @@ async fn supervise(
         }
     };
     let instance_id = peer.instance_id.clone();
+    let reader_instance = peer.instance_id.clone();
 
     let handshake =
         tokio::time::timeout(launch.handshake_timeout, handshake(&socket.listener, peer));
@@ -192,16 +216,22 @@ async fn supervise(
         }
         _ = &mut shutdown => None,
     };
-    // 一次拉起只接受一个对端：关闭监听并移除 socket 文件。
-    drop(socket);
 
     if let Some(connection) = connection {
+        let reads = serve_tool_reads(
+            &socket.listener,
+            &reader_instance,
+            channel.tool_reads.clone(),
+        );
         tokio::select! {
             detail = serve_channel(connection, &mut channel) => publish(GatewayStatus::Disconnected { detail }),
             exit = child.wait() => publish(GatewayStatus::Disconnected { detail: format!("Gateway 进程已退出（{}）", describe_exit(&platform, exit)) }),
             _ = &mut shutdown => {}
+            () = reads => {}
         }
     }
+    // 控制连接已结束（或从未建立）：不再接受任何连接，移除 socket 文件。
+    drop(socket);
 
     let collected = terminate(&platform, &mut child, pid).await;
     eprintln!("[durio] gateway 进程组 {pid} 收束：{collected:?}");
@@ -421,6 +451,7 @@ async fn serve_channel(connection: Connection, channel: &mut Channel) -> String 
                 };
                 match serde_json::from_str::<GatewayFrame>(&line) {
                     Ok(GatewayFrame::Hello { .. }) => return "Gateway 发来不合协议的帧：握手后再次发送 Hello".into(),
+                    Ok(GatewayFrame::ReadToolOutput { .. }) => return "Gateway 发来不合协议的帧：读取请求只能作为读取连接的首帧".into(),
                     Ok(frame) => { let _ = channel.frames.send(frame); }
                     Err(e) => return format!("Gateway 发来不合协议的帧：{}", describe_serde_error(&e, "Gateway 帧")),
                 }
@@ -434,6 +465,103 @@ async fn serve_channel(connection: Connection, channel: &mut Channel) -> String 
             }
         }
     }
+}
+
+/// 读取连接首帧的等待上限。
+const READ_OPEN_TIMEOUT: Duration = Duration::from_secs(5);
+
+/// 控制连接存续期间受理同一 socket 上的读取短连接；每条连接独立处理，不影响控制连接。
+/// 只在控制阶段结束时随之被丢弃（在途的首帧读取一并取消）。
+async fn serve_tool_reads(
+    listener: &UnixListener,
+    instance_id: &str,
+    reads: mpsc::UnboundedSender<ToolOutputRead>,
+) {
+    let mut opening = tokio::task::JoinSet::new();
+    loop {
+        tokio::select! {
+            accepted = listener.accept() => match accepted {
+                Ok((stream, _)) => {
+                    opening.spawn(open_tool_read(stream, instance_id.to_owned(), reads.clone()));
+                }
+                Err(e) => {
+                    eprintln!("[durio] 不再受理工具输出读取连接：{e}");
+                    return std::future::pending().await;
+                }
+            },
+            Some(_) = opening.join_next() => {}
+        }
+    }
+}
+
+/// 读首帧：本实例的 ReadToolOutput 交给宿主；再次握手按认证失败拒绝；其他首帧拒绝。
+async fn open_tool_read(
+    stream: UnixStream,
+    instance_id: String,
+    reads: mpsc::UnboundedSender<ToolOutputRead>,
+) {
+    let mut connection = BufReader::new(stream);
+    let mut line = String::new();
+    let mut limited = (&mut connection).take(MAX_HELLO_BYTES);
+    let first = tokio::time::timeout(READ_OPEN_TIMEOUT, limited.read_line(&mut line)).await;
+    if !matches!(first, Ok(Ok(_))) {
+        return;
+    }
+    let mut stream = connection.into_inner();
+    let refusal = match serde_json::from_str::<GatewayFrame>(&line) {
+        Ok(GatewayFrame::ReadToolOutput {
+            protocol_version,
+            gateway_instance_id,
+            run_id,
+            call_id,
+            blob_id,
+            read_token,
+        }) if protocol_version == PROTOCOL_VERSION && gateway_instance_id == instance_id => {
+            let read = ToolOutputRead {
+                run_id,
+                call_id,
+                blob_id,
+                read_token,
+                stream,
+            };
+            let Err(mpsc::error::SendError(read)) = reads.send(read) else {
+                return;
+            };
+            return answer_tool_read(read.stream, Err("宿主不再受理读取".into())).await;
+        }
+        Ok(GatewayFrame::Hello { .. }) => {
+            let rejected = HostFrame::Rejected {
+                reason: RejectReason::AuthFailed,
+            };
+            let _ = stream.write_all(&frame_line(&rejected)).await;
+            return;
+        }
+        _ => "首帧不是本 Gateway 实例的工具输出读取请求",
+    };
+    answer_tool_read(stream, Err(refusal.into())).await;
+}
+
+/// 应答一次读取：一行 [`ToolOutputHeader`]，成功时随后是 Blob 的全部字节，然后关闭写方向。
+pub(crate) async fn answer_tool_read(
+    mut stream: UnixStream,
+    answer: Result<(String, Vec<u8>), String>,
+) {
+    let header = match &answer {
+        Ok((blob_id, bytes)) => ToolOutputHeader::Ok {
+            blob_id: blob_id.clone(),
+            byte_len: bytes.len() as u64,
+        },
+        Err(detail) => ToolOutputHeader::Refused {
+            detail: detail.clone(),
+        },
+    };
+    if stream.write_all(&frame_line(&header)).await.is_err() {
+        return;
+    }
+    if let Ok((_, bytes)) = &answer {
+        let _ = stream.write_all(bytes).await;
+    }
+    let _ = stream.shutdown().await;
 }
 
 /// 进程组实际是怎样收束的。
@@ -697,23 +825,104 @@ mod tests {
         );
     }
 
+    /// 在 Gateway 的 socket 上另开一条连接，发一行首帧，读回首行回复与之后的全部字节。
+    async fn open_with(socket: &Path, first: serde_json::Value) -> (String, Vec<u8>) {
+        let mut stream = UnixStream::connect(socket).await.unwrap();
+        stream
+            .write_all(format!("{first}\n").as_bytes())
+            .await
+            .unwrap();
+        let mut received = Vec::new();
+        tokio::time::timeout(Duration::from_secs(5), stream.read_to_end(&mut received))
+            .await
+            .expect("the host answers and closes")
+            .unwrap();
+        let end = received
+            .iter()
+            .position(|&b| b == b'\n')
+            .expect("a header line");
+        let rest = received.split_off(end + 1);
+        (String::from_utf8(received).unwrap(), rest)
+    }
+
     #[tokio::test]
-    async fn control_socket_accepts_only_the_first_connection() {
+    async fn after_the_handshake_the_socket_only_opens_tool_output_reads_of_this_instance() {
         let fx = fixture();
         let gateway = Gateway::start(fx.launch());
+        let mut reads = gateway.take_tool_reads().unwrap();
         let mut status = gateway.status();
-        assert!(matches!(
-            next_status(&mut status, starting).await,
-            GatewayStatus::Connected { .. }
-        ));
+        let GatewayStatus::Connected {
+            gateway_instance_id,
+            ..
+        } = next_status(&mut status, starting).await
+        else {
+            panic!("connected");
+        };
+        let socket = fx.app_data.join("run/gateway.sock");
+        let read = |instance: &str| {
+            serde_json::json!({
+                "type": "readToolOutput", "protocolVersion": PROTOCOL_VERSION,
+                "gatewayInstanceId": instance, "runId": "run-1", "callId": "call_1|fc_1",
+                "blobId": "b", "readToken": "r",
+            })
+        };
 
-        let second = tokio::net::UnixStream::connect(fx.app_data.join("run/gateway.sock")).await;
+        let hello = serde_json::json!({
+            "type": "hello", "protocolVersion": PROTOCOL_VERSION, "gatewayInstanceId": gateway_instance_id,
+            "token": "guess", "nodeVersion": "v0", "capabilities": { "agentProviders": [] },
+        });
+        let (second_hello, _) = open_with(&socket, hello).await;
+        let (other_instance, _) = open_with(&socket, read("someone-else")).await;
+        let (garbage, _) = open_with(&socket, serde_json::json!({ "type": "nonsense" })).await;
+        let answered = tokio::spawn(async move {
+            let request = reads.recv().await.unwrap();
+            assert_eq!(
+                (
+                    request.run_id.as_str(),
+                    request.call_id.as_str(),
+                    request.blob_id.as_str(),
+                    request.read_token.as_str()
+                ),
+                ("run-1", "call_1|fc_1", "b", "r")
+            );
+            answer_tool_read(request.stream, Ok(("b".into(), b"BYTES".to_vec()))).await;
+        });
+        let (header, bytes) = open_with(&socket, read(&gateway_instance_id)).await;
+        answered.await.unwrap();
 
+        assert_eq!(
+            serde_json::from_str::<HostFrame>(&second_hello).unwrap(),
+            HostFrame::Rejected {
+                reason: RejectReason::AuthFailed
+            },
+            "a second control handshake is refused"
+        );
+        for refused in [&other_instance, &garbage] {
+            assert!(
+                matches!(
+                    serde_json::from_str(refused).unwrap(),
+                    ToolOutputHeader::Refused { .. }
+                ),
+                "{refused}"
+            );
+        }
+        assert_eq!(
+            serde_json::from_str::<ToolOutputHeader>(&header).unwrap(),
+            ToolOutputHeader::Ok {
+                blob_id: "b".into(),
+                byte_len: 5
+            }
+        );
+        assert_eq!(bytes, b"BYTES");
         assert!(
-            second.is_err(),
-            "a second peer must not reach the control socket"
+            matches!(status.borrow().status, GatewayStatus::Connected { .. }),
+            "the control connection is untouched"
         );
         gateway.shutdown().await;
+        assert!(
+            UnixStream::connect(&socket).await.is_err(),
+            "nothing is accepted once the control connection is gone"
+        );
     }
 
     #[tokio::test]
@@ -1043,6 +1252,7 @@ mod tests {
                     base_url: "http://127.0.0.1:1/runs/run-1/v1".into(),
                     relay_token: "t".into(),
                 },
+                tool_output_token: "r".into(),
             })
             .unwrap();
         let first = tokio::time::timeout(Duration::from_secs(5), frames.recv())

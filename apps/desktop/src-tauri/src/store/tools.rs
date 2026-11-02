@@ -171,6 +171,23 @@ impl CoreStore {
         tx.commit()
     }
 
+    /// 该 Run 中按 Provider 调用标识找到的 ToolCall 已记录的完整输出 Blob。没有这个 ToolCall 时为 None；
+    /// 内层 None 表示结果尚未记录或没有输出。
+    pub fn recorded_tool_output(
+        &self,
+        run_id: &str,
+        provider_call_id: &str,
+    ) -> rusqlite::Result<Option<Option<String>>> {
+        self.conn
+            .query_row(
+                "SELECT CASE WHEN state = 'running' THEN NULL ELSE output_blob END
+                 FROM tool_call WHERE run_id = ?1 AND provider_call_id = ?2",
+                [run_id, provider_call_id],
+                |r| r.get(0),
+            )
+            .optional()
+    }
+
     pub fn tool_call_blobs(&self, tool_call_id: &str) -> rusqlite::Result<Option<ToolCallBlobs>> {
         self.conn
             .query_row(

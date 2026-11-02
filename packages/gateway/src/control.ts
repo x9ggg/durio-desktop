@@ -23,8 +23,8 @@ export type ControlOutcome =
 
 /** 握手后宿主发来的 Run 命令（含宿主对 ToolCall 的回复）。 */
 export type RunCommand = Extract<HostFrame, { type: 'startRun' | 'abortRun' | 'toolExecFinished' }>;
-/** Gateway 在握手后发给宿主的帧。 */
-export type GatewayEvent = Exclude<GatewayFrame, { type: 'hello' }>;
+/** Gateway 在握手后经控制连接发给宿主的帧（hello 与 readToolOutput 只作连接首帧）。 */
+export type GatewayEvent = Exclude<GatewayFrame, { type: 'hello' | 'readToolOutput' }>;
 export type SendEvent = (event: GatewayEvent) => void;
 
 export type ChannelHandlers = {

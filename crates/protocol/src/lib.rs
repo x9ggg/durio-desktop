@@ -9,7 +9,7 @@ pub mod control;
 pub mod supervisor;
 
 /// 控制通道协议版本；握手要求双方精确相等（票 21 启动序列 ④）。
-pub const PROTOCOL_VERSION: u32 = 3;
+pub const PROTOCOL_VERSION: u32 = 4;
 
 /// 控制通道上一帧的线上形式：一行 JSON（NDJSON）。
 pub fn frame_line<T: serde::Serialize>(frame: &T) -> Vec<u8> {
@@ -55,6 +55,8 @@ pub fn typescript() -> String {
         decl::<control::HostFrame>(&cfg),
         decl::<control::RunModel>(&cfg),
         decl::<control::ToolExecResult>(&cfg),
+        decl::<control::ToolOutputRef>(&cfg),
+        decl::<control::ToolOutputHeader>(&cfg),
         decl::<control::RejectReason>(&cfg),
         decl::<app::GatewayStatusUpdate>(&cfg),
         decl::<app::GatewayStatus>(&cfg),

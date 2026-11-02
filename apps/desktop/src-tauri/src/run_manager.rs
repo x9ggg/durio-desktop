@@ -6,6 +6,8 @@
 //! - Gateway 断开时，尚未结束的 Run 一并记为失败。
 //! - shell ToolCall 由宿主执行（票 45，[`RunManager::execute_tool`]）：提出它的响应已记录、ToolCall 已登记后，
 //!   才交给本 Run 的执行监督器；结果先写入核心库再交还 Provider。Run 结束时收束它的执行监督器。
+//! - 交还 Provider 的只有完整输出的 Blob 引用；Gateway 凭本 Run 的读取 token 经读取短连接取回字节
+//!   （[`RunManager::on_tool_read`]）。Run 结束、停止或出现缺口即撤销读取资格并收束在途读取。
 //! - UI 读到的 Run、请求与响应全部来自核心库与 Blob 库。
 
 use std::collections::HashMap;
@@ -18,17 +20,17 @@ use durio_protocol::app::{
 };
 use durio_protocol::control::{
     AgentProvider, GatewayFrame, HostFrame, PI_SDK_PROVIDER, ProviderStage, RunModel, RunOutcome,
-    ToolExecResult,
+    ToolExecResult, ToolOutputRef,
 };
 use durio_protocol::supervisor::ExecExit;
 use tokio::sync::{OnceCell, mpsc, watch};
 
-use crate::blob_store::BlobStore;
-use crate::gateway::GatewayLink;
+use crate::blob_store::{BlobRef, BlobStore};
+use crate::gateway::{GatewayLink, ToolOutputRead, answer_tool_read, mint_token};
 use crate::model_service::{ENV_BASE_URL, ENV_CREDENTIAL_VAR, ENV_MODEL_ID, ModelService};
 use crate::redact::Redactor;
 use crate::relay::{Relay, RelayDeps, RelayEvent, tool_results};
-use crate::shared::unpoisoned;
+use crate::shared::{constant_time_eq, unpoisoned};
 use crate::store::{
     AcceptError, CoreStore, NewRun, NewToolCall, RegisterError, ResultRequest, ToolCallBlobs,
     ToolCallEnd, ToolEnd,
@@ -65,6 +67,8 @@ pub struct RunDeps {
     pub model: Result<Option<ModelService>, String>,
     pub gateway: GatewayLink,
     pub frames: mpsc::UnboundedReceiver<GatewayFrame>,
+    /// Gateway 打开的工具输出读取（[`crate::gateway::Gateway::take_tool_reads`]）。
+    pub tool_reads: mpsc::UnboundedReceiver<ToolOutputRead>,
     pub supervisors: SupervisorHub,
     pub notify: Box<dyn Fn(UiEvent) + Send + Sync>,
 }
@@ -103,12 +107,22 @@ struct Route<'a> {
     provider: &'a AgentProvider,
 }
 
-/// 执行中的 Run：累计输出、含本 Run token 的脱敏器、Workspace 与按需拉起的执行监督器。
+/// 执行中的 Run：累计输出、含本 Run token 的脱敏器、Workspace、按需拉起的执行监督器、
+/// 工具输出读取 token 与在途的读取。
 struct LiveRun {
     output: String,
     redactor: Redactor,
     workspace_root: String,
     supervisor: SupervisorSlot,
+    tool_output_token: String,
+    reads: Vec<tokio::task::AbortHandle>,
+}
+
+impl LiveRun {
+    /// 撤销读取资格时收束在途读取（连接随之关闭，Gateway 读不到完整内容）。
+    fn end_reads(&mut self) {
+        self.reads.drain(..).for_each(|read| read.abort());
+    }
 }
 
 type SupervisorSlot = Arc<OnceCell<Result<Arc<Supervisor>, String>>>;
@@ -137,6 +151,14 @@ struct ToolFact<'a> {
     end: &'a ToolEnd,
     output: Option<&'a str>,
     stop_requested: bool,
+}
+
+/// 拒绝一次工具输出读取的原因。
+enum ReadRefusal {
+    /// 不具备资格或请求的不是该 ToolCall 的输出：只拒绝。
+    Denied(String),
+    /// 资格与归属都对，但已记录的结果交付不了：按缺口停止 Run。
+    Undeliverable(String),
 }
 
 /// 等待提出 ToolCall 的响应记录为何结束。
@@ -196,7 +218,11 @@ impl RunManager {
             #[cfg(test)]
             tamper_relay_token: Default::default(),
         });
-        tokio::spawn(manager.clone().drive(deps.frames, relay_events, status));
+        tokio::spawn(
+            manager
+                .clone()
+                .drive(deps.frames, deps.tool_reads, relay_events, status),
+        );
         Ok(manager)
     }
 
@@ -256,13 +282,16 @@ impl RunManager {
                 AcceptError::Store(detail) => format!("登记 Run 失败：{detail}"),
             })?;
         let token = relay.open_run(&run_id);
+        let tool_output_token = mint_token();
         unpoisoned(&self.live).insert(
             run_id.clone(),
             LiveRun {
                 output: String::new(),
-                redactor: self.redactor.with(&token),
+                redactor: self.redactor.with(&token).with(&tool_output_token),
                 workspace_root: accepted.workspace_root.clone(),
                 supervisor: SupervisorSlot::default(),
+                tool_output_token: tool_output_token.clone(),
+                reads: Vec::new(),
             },
         );
         let frame = HostFrame::StartRun {
@@ -276,6 +305,7 @@ impl RunManager {
                 base_url: endpoint,
                 relay_token: self.token_for_gateway(token),
             },
+            tool_output_token,
         };
         if let Err(reason) = self.gateway.send(frame) {
             let failed = RunStatus::Failed {
@@ -396,12 +426,14 @@ impl RunManager {
     async fn drive(
         self: Arc<Self>,
         mut frames: mpsc::UnboundedReceiver<GatewayFrame>,
+        mut tool_reads: mpsc::UnboundedReceiver<ToolOutputRead>,
         mut relay_events: mpsc::UnboundedReceiver<RelayEvent>,
         mut status: watch::Receiver<GatewayStatusUpdate>,
     ) {
         loop {
             tokio::select! {
                 Some(frame) = frames.recv() => self.on_frame(frame),
+                Some(read) = tool_reads.recv() => self.on_tool_read(read),
                 Some(event) = relay_events.recv() => self.on_relay_event(event),
                 changed = status.changed() => {
                     if changed.is_err() {
@@ -450,6 +482,18 @@ impl RunManager {
             }
             GatewayFrame::ToolExecCancelled { run_id, call_id } => {
                 self.cancel_tool(&run_id, &call_id);
+            }
+            // Provider 没能取得完整结果：已中止，宿主按缺口停止该 Run，不继续依赖它的动作。
+            // Run 已因缺口停止时，读取被拒只是其后果，不另记。
+            GatewayFrame::ToolOutputUnreadable {
+                run_id,
+                call_id,
+                detail,
+            } => {
+                if !unpoisoned(&self.gaps).contains_key(&run_id) {
+                    let detail = format!("工具结果没能完整交给 Provider（{call_id}）：{detail}");
+                    self.record_gap(&run_id, &detail);
+                }
             }
             GatewayFrame::RunFinished { run_id, outcome } if self.is_live(&run_id) => {
                 let (status, output) = status_of(outcome);
@@ -515,6 +559,9 @@ impl RunManager {
     /// Trace 或 Run 状态无法可靠记录：记下缺口、关闭中继端点、请 Provider 停止该 Run，不继续无记录运行。
     fn stop_for_gap(&self, run_id: &str, detail: &str) {
         unpoisoned(&self.gaps).insert(run_id.to_owned(), detail.to_owned());
+        if let Some(run) = unpoisoned(&self.live).get_mut(run_id) {
+            run.end_reads();
+        }
         self.wake_tools();
         self.close_endpoint(run_id);
         let abort = HostFrame::AbortRun {
@@ -544,7 +591,10 @@ impl RunManager {
     /// Run 已结束：关闭中继端点，收束它的执行监督器（仍在运行的命令随之终止）。
     fn forget(&self, run_id: &str) {
         self.close_endpoint(run_id);
-        let run = unpoisoned(&self.live).remove(run_id);
+        let mut run = unpoisoned(&self.live).remove(run_id);
+        if let Some(run) = &mut run {
+            run.end_reads();
+        }
         self.wake_tools();
         if let Some(Ok(supervisor)) = run.as_ref().and_then(|r| r.supervisor.get()) {
             supervisor.close();
@@ -619,7 +669,7 @@ impl RunManager {
                     stop_requested: false,
                 };
                 match self.record_tool_end(run_id, &tool_call_id, fact, &redactor) {
-                    Ok(()) => tool_reply(end, None),
+                    Ok(_) => tool_reply(end, None),
                     Err(gap) => gap,
                 }
             })?;
@@ -762,21 +812,20 @@ impl RunManager {
             stop_requested,
         };
         match self.record_tool_end(&request.run_id, &ready.tool_call_id, fact, &ready.redactor) {
-            // 交给 Gateway 的输出与中继的响应一样，先替换宿主已知的上游凭证。
-            Ok(()) => tool_reply(end, output.map(|o| self.redactor.redact(&o))),
+            Ok(saved) => tool_reply(end, saved.as_ref()),
             Err(gap) => gap,
         }
     }
 
-    /// 记下 ToolCall 的结束事实：完整输出先存 Blob，再写核心库。失败按 Trace 缺口停止该 Run，
-    /// 返回给 Provider 的缺口回复（结果不交出）。
+    /// 记下 ToolCall 的结束事实：完整输出先存 Blob，再写核心库；返回已保存的输出。失败按 Trace 缺口
+    /// 停止该 Run，返回给 Provider 的缺口回复（结果不交出）。
     fn record_tool_end(
         &self,
         run_id: &str,
         tool_call_id: &str,
         fact: ToolFact<'_>,
         redactor: &Redactor,
-    ) -> Result<(), ToolExecResult> {
+    ) -> Result<Option<BlobRef>, ToolExecResult> {
         let saved = fact
             .output
             .map(|o| {
@@ -793,7 +842,8 @@ impl RunManager {
             };
             self.store()?
                 .finish_tool_call(tool_call_id, &end)
-                .map_err(|e| format!("ToolCall 结果写入失败：{e}"))
+                .map_err(|e| format!("ToolCall 结果写入失败：{e}"))?;
+            Ok(blob)
         });
         self.changed(run_id);
         written.map_err(|detail| self.refuse_for_gap(run_id, &detail))
@@ -815,11 +865,91 @@ impl RunManager {
 
     /// 必要记录失败：记下缺口、停止该 Run，回复 Provider 命令结果不会交出。
     fn refuse_for_gap(&self, run_id: &str, detail: &str) -> ToolExecResult {
+        self.record_gap(run_id, detail);
+        failed(&format!("{detail}；记录不可靠，Run 已停止"))
+    }
+
+    /// 尽量把缺口写入核心库，并停止该 Run。
+    fn record_gap(&self, run_id: &str, detail: &str) {
         if let Ok(mut store) = self.store() {
             let _ = store.record_trace_gap(run_id, detail);
         }
         self.stop_for_gap(run_id, detail);
-        failed(&format!("{detail}；记录不可靠，Run 已停止"))
+    }
+
+    /// Gateway 读取一次 ToolCall 的完整输出。读取 token 属于仍有效的该 Run、ToolCall 属于该 Run 且结果已记录、
+    /// 请求的 Blob 正是它登记的输出，才交出字节；不提供其他内容。核对通过、Blob 却读不出来时结果无法交付，
+    /// 按缺口停止该 Run。登记在途读取前在同一把锁内再核对一次资格：撤销之后不会再开始交付。
+    fn on_tool_read(&self, read: ToolOutputRead) {
+        let ToolOutputRead {
+            run_id,
+            call_id,
+            blob_id,
+            read_token,
+            stream,
+        } = read;
+        let checked = self
+            .read_allowed(&unpoisoned(&self.live), &run_id, &read_token)
+            .map_err(ReadRefusal::Denied)
+            .and_then(|()| self.recorded_output(&run_id, &call_id, &blob_id));
+        let answer = match checked {
+            Ok(bytes) => Ok((blob_id, bytes)),
+            Err(ReadRefusal::Denied(detail)) => Err(detail),
+            Err(ReadRefusal::Undeliverable(detail)) => {
+                self.record_gap(&run_id, &detail);
+                Err(detail)
+            }
+        };
+        let mut live = unpoisoned(&self.live);
+        let answer = answer.and_then(|found| {
+            self.read_allowed(&live, &run_id, &read_token)
+                .map(|()| found)
+        });
+        let reply = tokio::spawn(answer_tool_read(stream, answer));
+        if let Some(run) = live.get_mut(&run_id) {
+            run.reads.push(reply.abort_handle());
+        }
+    }
+
+    /// 读取资格：该 Run 仍在执行、没有记录缺口，且 token 是它的读取 token。
+    fn read_allowed(
+        &self,
+        live: &HashMap<String, LiveRun>,
+        run_id: &str,
+        token: &str,
+    ) -> Result<(), String> {
+        let valid = live.get(run_id).is_some_and(|run| {
+            constant_time_eq(run.tool_output_token.as_bytes(), token.as_bytes())
+        });
+        if !valid || unpoisoned(&self.gaps).contains_key(run_id) {
+            return Err("读取资格无效或已撤销".into());
+        }
+        Ok(())
+    }
+
+    /// 该 Run 的该 ToolCall 已记录的完整输出，且请求的正是它。
+    fn recorded_output(
+        &self,
+        run_id: &str,
+        call_id: &str,
+        blob_id: &str,
+    ) -> Result<Vec<u8>, ReadRefusal> {
+        let recorded = self
+            .store()
+            .and_then(|s| {
+                s.recorded_tool_output(run_id, call_id)
+                    .map_err(|e| e.to_string())
+            })
+            .map_err(|e| ReadRefusal::Undeliverable(format!("无法读取 ToolCall 记录：{e}")))?;
+        let denied = |detail: &str| Err(ReadRefusal::Denied(detail.into()));
+        match recorded {
+            None => denied("该 Run 没有这个 ToolCall"),
+            Some(None) => denied("该 ToolCall 的结果尚未记录"),
+            Some(Some(output)) if output != blob_id => denied("请求的 Blob 不是该 ToolCall 的输出"),
+            Some(Some(_)) => self.blobs.get(blob_id).map_err(|e| {
+                ReadRefusal::Undeliverable(format!("工具输出读取失败（Blob {blob_id}）：{e}"))
+            }),
+        }
     }
 
     fn close_endpoint(&self, run_id: &str) {
@@ -835,10 +965,7 @@ impl RunManager {
         if let Err(e) = result {
             let detail = format!("Run 状态写入核心库失败：{e}");
             eprintln!("[durio] Run {run_id} {detail}");
-            if let Ok(mut store) = self.store() {
-                let _ = store.record_trace_gap(run_id, &detail);
-            }
-            self.stop_for_gap(run_id, &detail);
+            self.record_gap(run_id, &detail);
         }
     }
 
@@ -951,11 +1078,19 @@ fn tool_state(outcome: ExecOutcome) -> (ToolEnd, Option<String>) {
     }
 }
 
-/// 已记录的 ToolCall 结束状态 → 交还 Provider 的结果（纯函数）。
-fn tool_reply(end: ToolEnd, output: Option<String>) -> ToolExecResult {
-    let output = output.unwrap_or_default();
+/// 已记录的 ToolCall 结束状态与已保存的完整输出 → 交还 Provider 的结果（纯函数）。只交出 Blob 引用。
+fn tool_reply(end: ToolEnd, output: Option<&BlobRef>) -> ToolExecResult {
     match end {
-        ToolEnd::Exited { exit_code, .. } => ToolExecResult::Exited { exit_code, output },
+        ToolEnd::Exited { exit_code, .. } => {
+            let output = output.expect("已结束的命令必有已保存的完整输出");
+            ToolExecResult::Exited {
+                exit_code,
+                output: ToolOutputRef {
+                    blob_id: output.id().to_owned(),
+                    byte_len: output.byte_len() as u64,
+                },
+            }
+        }
         ToolEnd::NotStarted { detail } | ToolEnd::Unknown { detail } => {
             ToolExecResult::Failed { detail }
         }
