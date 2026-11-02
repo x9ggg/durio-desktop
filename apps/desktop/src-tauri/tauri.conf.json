@@ -6,7 +6,7 @@
   "build": {
     "frontendDist": "../dist",
     "devUrl": "http://localhost:1420",
-    "beforeDevCommand": "pnpm dev",
+    "beforeDevCommand": "cargo build -q -p durio-supervisor && pnpm dev",
     "beforeBuildCommand": "pnpm build"
   },
   "app": {
