@@ -1,0 +1,97 @@
+# 候选 3c876d08；mutator crates/supervisor（--mutate-all）
++ (/Users/nineofour/Durio-desktop/crates/supervisor) cargo llvm-cov --lcov --output-path /Users/nineofour/Durio-desktop/target/coverage/rust/crates__supervisor/lcov.info
+info: cargo-llvm-cov currently setting cfg(coverage); you can opt-out it by passing --no-cfg-coverage
+   Compiling durio-supervisor v0.1.0 (/Users/nineofour/Durio-desktop/crates/supervisor)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.74s
+     Running unittests src/main.rs (/Users/nineofour/Durio-desktop/target/llvm-cov-target/debug/deps/durio_supervisor-cf2f49f0ddf19ff0)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/supervisor.rs (/Users/nineofour/Durio-desktop/target/llvm-cov-target/debug/deps/supervisor-2334212210fbcad0)
+
+running 6 tests
+[supervisor] Run run-1：宿主拒绝握手：token mismatch
+test a_command_that_cannot_start_is_reported_as_such ... ok
+test a_supervisor_rejected_by_the_host_exits_without_running_anything ... ok
+test a_command_runs_in_its_cwd_with_only_the_given_environment_and_reports_output_and_exit ... ok
+[supervisor] Run run-1 控制通道结束（宿主已关闭控制通道），已终止仍在运行的命令
+test kill_stops_the_whole_process_group_of_that_command ... ok
+test when_the_control_connection_ends_running_commands_stop_and_the_supervisor_exits ... ok
+test a_kill_that_arrives_with_its_exec_stops_the_command_before_it_starts ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.78s
+
+
+    Finished report saved to /Users/nineofour/Durio-desktop/target/coverage/rust/crates__supervisor/lcov.info
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/control.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_desktop.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_desktop/blob_store.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_desktop/blob_store/BlobRef.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_desktop/blob_store/BlobStore.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_desktop/data_area/AppDataArea.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_desktop/gateway.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_desktop/gateway/ControlSocket.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_desktop/gateway/Gateway.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_desktop/gateway/GatewayLaunch.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_desktop/gateway/GatewayLink.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_desktop/host/Host.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_desktop/model_service/ModelService.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_desktop/redact.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_desktop/redact/Redactor.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_desktop/redact/StreamRedactor.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_desktop/relay.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_desktop/relay/Recorder.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_desktop/relay/Relay.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_desktop/relay/Shared.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_desktop/run_manager.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_desktop/run_manager/LiveRun.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_desktop/run_manager/RunManager.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_desktop/run_manager/UiEvent.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_desktop/shared.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_desktop/store.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_desktop/store/CoreStore.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_desktop/store/WorkspaceRoot.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_desktop/store/runs.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_desktop/store/runs/BeginError.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_desktop/store/runs/CoreStore.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_desktop/store/tools.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_desktop/store/tools/CoreStore.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_desktop/supervisor.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_desktop/supervisor/Supervisor.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_desktop/supervisor/SupervisorHub.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_desktop/supervisor/SupervisorLaunch.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_platform/macos.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_platform/macos/MacOs.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_supervisor.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_supervisor/Exec.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_supervisor/Running.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/gatewayStatusFeed.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/gatewayView.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/gen-ts.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/hostFrame.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/piRuns.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/runView.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/scripts.fake-upstream.fake-model.edn
+KILLED    crates/supervisor/src/main.rs:42 0 -> 1
+KILLED    crates/supervisor/src/main.rs:47 false -> true
+KILLED    crates/supervisor/src/main.rs:57 true -> false
+KILLED    crates/supervisor/src/main.rs:80 true -> false
+Function     Namespace                  Killed  Survived  Uncovered  Sites   Score
+----------------------------------------------------------------------------------
+connect      durio_supervisor                0         0          0      0    n/a
+execute      durio_supervisor                0         0          0      0    n/a
+kill         durio_supervisor::Running       0         0          0      0    n/a
+kill_all     durio_supervisor::Running       0         0          0      0    n/a
+main         durio_supervisor                0         0          0      0    n/a
+next_command durio_supervisor                0         0          0      0    n/a
+run          durio_supervisor::Exec          0         0          0      0    n/a
+serve        durio_supervisor                0         0          0      0    n/a
+write_frame  durio_supervisor                0         0          0      0    n/a
+accept       durio_supervisor::Running       1         0          0      1 100.0%
+lock         durio_supervisor::Running       1         0          0      1 100.0%
+start        durio_supervisor::Running       1         0          0      1 100.0%
+stop         durio_supervisor                1         0          0      1 100.0%
+----------------------------------------------------------------------------------
+Total                                        4         0          0      4  100.0%

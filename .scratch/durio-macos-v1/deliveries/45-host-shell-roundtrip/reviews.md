@@ -148,3 +148,64 @@
 - 票 44 迁移 4 的注释属票 44 已接受的历史，本票不改。
 
 **评审结论（截至 `ff6ff748`）：** 三轮独立评审的发现均已处理或说明不采纳理由，最后一轮无新的硬缺陷。这是评审结论，不是用户验收。
+
+## 第四轮（外部独立评审，候选 `18ded536`）
+
+报告原文不在本仓库；以下是用户交接中的结论与合并映射（照录要点）。共四个不同问题，合并为三个修复组：R1（SP-01／ST-05：记录失败后准备中的工具仍可执行；ST-01：监督器丢失紧邻 Exec 的 Kill，单次隔离实证命令写出 EXECUTED、退出码 0）、R2（SP-02／ST-02：取消请求抹掉实际退出事实）、R3（ST-03：完整输出内联进 NDJSON 控制帧，违反票 21）；ST-04 为历史 TDD 流程偏差，保留披露、不伪造历史 RED。处理与证据见责任票 Review fixes（第二轮）。
+
+## 第五轮（implement 流程内的 code-review，候选 `2209d4ca`，范围 `18ded536...2209d4ca`）
+
+两个全新上下文子代理并行，只读；这是实现会话所在流程安排的评审，不替代用户安排的独立复审。规格依据：责任票、票 21／25 补充（当时为工作区未提交改动）、交接的 R1–R3 闭合要求与用户对 R3 的裁定（会话内整理为临时文件交给评审者）。
+
+### Standards 报告（原文）
+
+> 独立 Standards 评审（全新上下文）｜候选 2209d4ca｜范围 18ded536...2209d4ca
+>
+> 结论：没有硬违规。下面都是判断类问题，没有一项需要阻塞。
+>
+> **判断类（文档化标准）**
+> 1. `run_manager.rs` 的 `on_tool_read`：拿着 `live` 锁同步做 SQLite 查询，还把整个 Blob 读进内存。drive 循环和所有用到 `live` 的路径都会被它阻塞。锁顺序我核过，tools→gaps、tools→live、live→gaps，没有成环。
+> 2. `on_unreadable_output` 只看 `gaps`，没有像 `RunFinished` 那样先查 `is_live`。Gateway 帧是系统边界，Run 已经结束时仍会写缺口、发 AbortRun。对应 ub-mode「Boundary Discipline」。
+> 3. `store.rs` 第 7 条迁移的注释写「按官方步骤重建表」，但 `foreign_keys` 是开着的，也没有跑 `foreign_key_check`。实际上没有表引用 tool_call，原表也没有索引，迁移结果正确，只是注释说多了。
+> 4. `#[cfg(test)]` 接缝：`BlobStore` 的 put/get 故障注入都有测试用到，仓库里也有 `tamper_relay_token` 先例，可以接受。
+>
+> **基线坏味道（判断类）**
+> - Primitive Obsession／Data Clumps：`ToolKey=(String,String)` 在 5 处现拼；`exec: Option<(Arc<Supervisor>,u64)>`；`recorded_tool_output` 返回 `Option<Option<String>>`。
+> - Duplicated Code：`crates/supervisor/src/main.rs` 里 `start` 和 `execute` 各取了一次 `child.id().expect(...)`。
+> - 类型没复用：`toolOutput.ts` 的 `checkHeader` 手工解析回复头，没有用协议里已有的 `ToolOutputHeader` 类型。
+>
+> **越界检查**：`write()` 改为调用 `record_gap`，以及 `Supervisor::exec` 改成同步排入通道，两处都服务于本次修复，不算顺手改动。
+
+### Spec 报告（原文）
+
+> 独立 Spec 评审（全新上下文）｜候选 2209d4ca｜范围 18ded536...2209d4ca
+>
+> 结论：R1、R2、R3 的主干都已实现，没有发现阻断问题。有 1 项缺失、5 项低风险偏差。
+>
+> **(a) 缺失**
+> - 用户裁定第 6 条要求把读取接缝「作为接缝补充写入票 21；票 25 记录凭证与通道边界」。票 21、票 25 的补充目前只是工作区里的未提交改动，没有进入候选 2209d4ca。
+>
+> **(c) 实现可疑**
+> 1. 规格要求「拒绝读取或读取失败后的处理必须接入 R1 的停止规则」。`run_manager.rs:500` 的 `on_unreadable_output` 只看 `gaps`，不看 `is_live`。场景：Run 已经结束后，迟到的 `toolOutputUnreadable` 帧仍会走 `record_gap`，而 `store/runs.rs:102` 的 `record_trace_gap` 不过滤状态，结果是给已结束的 Run 补写一个缺口，还会发一个多余的 `AbortRun`。正常流程里 `RunFinished` 晚于工具结束，所以难以触发，属于防御缺口。
+> 2. 规格要求「每个会等待的准备步骤之后、实际派发之前，都必须受到一致的 Run／ToolCall 生命周期约束」。`wait_for_proposal` 结束后，`run_manager.rs:656` 的 `register_tool` 和 `:658` 拉起监督器的 `get_or_init` 都没有经过 `halted` 核对。场景：等待期间收到取消，或 Run 已结束、出现缺口，仍会登记一条 ToolCall，并为已死的 Run 拉起新的监督器进程（`forget` 时监督器槽位还是空的，进程要等准备任务结束、`Drop` 时才收掉）。命令本身仍会被 `dispatch`（`:755`）拦下，记为 NotStarted，没有执行。
+> 3. 裁定第 3 条要求「Gateway 核对 blobId、字节数及内容哈希」。`toolOutput.ts:40-60` 只把头行当 ok／refused 判断，头里的 `blobId`、`byteLen` 直接忽略；长度和哈希是拿 `ToolOutputRef` 核对的，安全性上等价，但头行里的「长度元数据」没有被使用。
+> 4. 用户裁定第 5 条要求验证「读取连接不影响控制握手和取消消息」。`on_tool_read`（`:899`、`:947`）在 `drive` 循环里持有 `live` 锁，同步查 SQLite 并整块读出 Blob。大输出时会推迟同一循环中取消帧（`ToolExecCancelled`）的处理。我没找到覆盖「读取进行中、取消照常生效」的回归测试。
+>
+> **(b) 范围蔓延**
+> - `receive_tool`（`:487`）对仍在处理中的同一 ToolCall 的重复请求「不执行也不回复」，规格没有要求，影响很小。
+>
+> **已核对无问题**
+> - 同批 Exec/Kill：收到 Exec 即登记 `Accepted`，Kill 置 `killed`，启动时在同一临界区内判断。
+> - 退出事实：`stop_requested` 与实际退出分开保存；迁移把旧 cancelled 记为 unknown 并加说明，不补造退出码。
+> - 提议只在响应记录已保存时登记。
+> - 读取 token 已加入脱敏器，不进监督器、不进命令环境，也不出现在日志里。
+> - 读取被撤销后会收束在途读取，并有测试。
+> - 读取失败后 Gateway 先上报宿主，再同步 abort Pi 会话；宿主随之关闭中继端点。
+
+### 处理（实现会话填写）
+
+- 修复（`8e5bc416`）：Standards 1／Spec c4——锁内只做资格与归属核对并登记交付，Blob 在交付任务里以阻塞线程读出，不再占用事件循环；读不出时先回复原因再按缺口停止。Standards 2／Spec c1——迟到的 `toolOutputUnreadable` 对已结束的 Run 不再写缺口、不再发 abort；新测试先 RED（已完成的 Run 被写入缺口）后 GREEN。Standards 3——迁移注释如实改写（SQL 不变）。手工变异 M15、M16 均被杀死。没有新增「慢读取期间取消照常生效」的专门回归：交付已不在事件循环上执行，构造慢读取需要再加计时型接缝，未做。
+- Spec a：票 21／25 的补充随本轮记录提交。
+- 说明不改：Spec c2——提议等待的最后一次核对（`proposal_or_halt`）与 `register_tool` 之间没有 await；拉起监督器是唯一的另一个等待，之后由唯一派发点核对；为并发停止的 Run 拉起的监督器在准备任务结束时随 `Drop` 收束，命令不会执行。再加核对点正是交接要求避免的「零散检查」。Spec c3——回复头只判 ok／refused 是 mutator 存活项促成的减法：内容已按引用核对长度与 SHA-256，头里的元数据比对不增加保证。Spec b——忽略重复请求修的是真实的结果误归属（旧行为会把给重复请求的 failed 当成原调用结果），手工变异 M14 证明。Standards 坏味道（`ToolKey` 元组、`Option<Option<_>>`、`child.id()` 取两次、TS 未复用 `ToolOutputHeader` 类型）属判断类，不在本轮改动。
+- 过程失误：处理评审后第一次 `pnpm check` 失败，原因是手工变异脚本还原源文件时保留了较早的修改时间，cargo 没有重编，测试二进制仍是变异体 M16；`touch` 后重跑通过（195 项）。失败的输出改名保留并加注（`checks/pnpm-check-8e5bc416-stale-mutant-build.txt`）。
+

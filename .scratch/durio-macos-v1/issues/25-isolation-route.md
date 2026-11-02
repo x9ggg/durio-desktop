@@ -9,7 +9,7 @@ Parent: 01
 GitHub: https://github.com/nineofoursyrup/durio-desktop/issues/25
 GitHub last known: unknown; creation-receipt-only
 Sync: pending
-Updated: 2026-11-01
+Updated: 2026-11-02（票 45 评审 R3：工具输出读取 token 与通道边界）
 
 地图：[durio macOS 初版：产品与架构规格决策地图](../map.md)。导入依据与状态含义见 [来源说明](../IMPORT.md)；同步动作见 [同步清单](../SYNC.md)。
 
@@ -130,6 +130,8 @@ durio 应用本身不启用 App Sandbox：宿主必须启动用户工具链并�
 
 **凭证流向：** 边界内进程能读到的文件与环境变量，项目脚本原则上也能读到，因此真实模型凭证不进入边界。Codex 用自定义 `model_providers` 的 `base_url` 指向中继、`env_key` 为每 Run 一次性 token，并在 durio 控制的 Codex 配置中把 `shell_environment_policy` 设为排除该 token（Codex 默认 `inherit=All` 且不过滤 KEY／SECRET／TOKEN）；`CODEX_HOME` 置于 Provider 私有目录且不含真实凭证；Pi RPC 同理。残余：token 若泄露给项目脚本，脚本可借该 Run 额度调用模型，直到 Run 结束 token 失效；初版接受。
 
+**工具输出读取 token 与通道（2026-11-02 补充，票 45 评审 R3 用户裁定）：** 控制侧 Provider 取回完整工具输出时，凭宿主在 `startRun` 下发的每 Run 读取 token，经 Gateway 控制 socket 同一地址上的读取短连接读取（细则见[票 21](21-macos-deployment.md) 控制通道「帧与载荷」的补充）。该 token 与中继 token、Gateway 一次性握手 token 互相独立，只在宿主与 Gateway 内存中，不交给执行监督器、命令或边界内进程，不落日志；只能读取该 Run 已记录 ToolCall 的已登记输出，Run 结束、停止、出现缺口或 Gateway 断开即失效。通道仍是 Unix socket，控制通道不用 loopback TCP 的决议不变；这不是 TCP 或大对象内联控制帧的例外。
+
 ### 宿主 Git 再执行
 
 - 宿主对项目仓库的全部读取（状态、diff、gitdir／commondir／alternates 解析、worktree 登记）使用不执行外部程序的库（git2 vendored，票 21），不在项目仓库上调用 `git` 可执行文件。
@@ -197,3 +199,4 @@ Background Job、Workspace 级 MCP 服务进程、边界内 Provider 树的有�
 - 2026-10-31：两轮 HITL（Q1–Q22）后本地解决；新建原型票 29，ADR 0002 建立，九个术语入 GLOSSARY。
 - 2026-11-01：原型 29 失败后重开；替代机制调查后第一次修订（Q1–Q8）并解决，新建票 33／34／35／36；票 39 触发第二次修订；票 34 触发第三次修订。各轮问题清单、推荐与裁定见 git 基线 `8f35b97` 中的本文件。
 - 2026-11-01：收口修订（票 40 Q8–Q10）：Answer 改写为现行决议，历史压缩为一节；ADR 0002、GLOSSARY、`docs/acceptance/`、票 08／21／23／33 同步。远端：发布为后续评论，保持 CLOSED。
+- 2026-11-02：票 45 评审 R3 用户裁定工具输出读取接缝；在「Provider 布局与凭证」补记读取 token 的流向与通道边界，细则引用票 21。远端：追加澄清评论，保持 CLOSED。

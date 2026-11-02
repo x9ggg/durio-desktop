@@ -9,7 +9,7 @@ Parent: 01
 GitHub: https://github.com/nineofoursyrup/durio-desktop/issues/21
 GitHub last known: open
 Sync: pending
-Updated: 2026-11-01
+Updated: 2026-11-02（票 45 评审 R3：补充 Gateway 读取 Blob 的接缝）
 
 地图：[durio macOS 初版：产品与架构规格决策地图](../map.md)。导入依据与状态含义见 [来源说明](../IMPORT.md)；同步动作见 [同步清单](../SYNC.md)。
 
@@ -116,6 +116,12 @@ Windows/Linux 在本地图只确定可替换的平台接口与未来兼容约束
 
 - **星形拓扑**：宿主在应用数据区 `run/`（0700）监听 Unix socket；Gateway 与每个监督器由宿主启动，经环境变量取得 socket 路径与一次性 token，连接后宿主以该 token 校验对端（票 40 Q10：不做 designated requirement 核验）。控制通道不用 loopback TCP（票 25）。
 - **帧与载荷**：NDJSON 帧承载票 07 的事件协议；大对象走 Blob 引用，不在帧内传内容。
+  - **Gateway 读取 Blob 的接缝（2026-11-02 补充，用户在票 45 评审 R3 中裁定）**：这是对 Unix socket 数据读取方式的补全，不是允许 loopback TCP 或大对象内联控制帧的例外。
+    - 连接：复用 Gateway 控制 socket 的同一地址；连接首帧区分控制握手（`hello`）与读取请求（`readToolOutput`）。读取是独立短连接，不占用长驻控制连接，也不消费 Gateway 的一次性握手 token；控制连接建立后再次握手一律拒绝，读取请求出现在控制连接上按协议错误处理。协议类型统一定义在 `crates/protocol`。
+    - 鉴权与归属：`startRun` 下发独立的每 Run 读取 token，只在宿主与 Gateway 内存中，不交给执行监督器或工具、不落日志。每次读取核对：token 属于仍有效的该 Run 与本 Gateway 实例；ToolCall 属于该 Run；结果已可靠落库；`blobId` 正是该 ToolCall 已登记的输出 Blob。不提供任意路径或任意 blobId 下载；有效期内可重复只读，读取不消耗 token。
+    - 返回与完整性：先返回一行状态及长度元数据（`ok{blobId, byteLen}` 或 `refused{detail}`），成功后发送该 Blob 已脱敏的原始字节再关闭连接。Gateway 核对 blobId、字节数与内容 SHA-256，完整读取成功后才交给 Provider；提前 EOF、长度／哈希不符、Blob 缺失或读取失败一律明确失败，不以内存副本兜底，不把部分内容当作结果。
+    - 生命周期：Run 结束、停止、出现 Trace 缺口或 Gateway 断开时撤销读取资格并收束在途读取。读取被拒或失败时接入依赖停止规则：Gateway 上报并中止该 Run 的 Provider 会话，宿主按记录缺口停止该 Run，不继续后续模型请求、不重新执行命令。历史 Trace 的宿主查询入口不依赖此短期 token。
+    - 实现与验证见[票 45](45-host-shell-tool-roundtrip.md) 的 Review fixes（第二轮）。
 - **stdio 归属**：所有子进程的 stdout／stderr 只作日志由宿主收集；边界内 Provider、工具与 PTY 的字节流由监督器持有，经宿主转发给 Gateway；不传 fd（Node 无接收任意 fd 的 API）、不开 TCP。
 - **孤儿语义**：宿主消失（socket EOF）时，Gateway 与监督器停止接受新命令，对进程树先协作后强制终止，然后退出；初版不保留孤儿等待重连，符合票 10「不引入退出后继续工作的常驻服务」。
 - **退出路径**（票 10 已决，部署落实）：关闭窗口应用继续留在 Dock；用户退出触发协调停止并显示仍在运行、停止中与未确认对象；不安装 LaunchAgent 或守护进程。
@@ -233,3 +239,4 @@ Rust workspace 与 pnpm workspace 都放仓库根。没有第二个消费者就�
 - 2026-10-31：三轮 HITL 后本地解决（用户修订 Q1 仅 arm64、Q2 只测 macOS 27，其余按推荐）；新票 30／31、ADR 0003。
 - 2026-11-01：票 30／31／32／33／37 与路线票三次修订的澄清评论见 git 基线 `8f35b97`；其中仍有效的事实已并入 Answer。
 - 2026-11-01：收口修订（[票 40](40-scope-and-acceptance-consolidation.md#answer)）：Answer 改写为现行决议。远端：追加澄清评论，保持 CLOSED。
+- 2026-11-02：用户在票 45 独立评审修复 R3 中裁定 Gateway 读取 Blob 的接缝（同一 Unix socket 地址上的读取短连接、每 Run 读取 token、头行＋原始字节、Gateway 核对长度与哈希），作为「帧与载荷」的补充写入 Answer；不是 TCP 或内联大对象的例外。远端：追加澄清评论，保持 CLOSED。

@@ -1,0 +1,13 @@
+# dryer 阈值 0.8，评审修复改动的源文件（与整个源树对比）
+Wrote /Users/nineofour/Durio-desktop/.metrics/dry.edn
+DUPLICATE score=1.00
+  apps/desktop/src-tauri/src/run_manager/tests.rs:1556-1559
+  apps/desktop/src-tauri/src/run_manager/tests.rs:1562-1566
+
+DUPLICATE score=0.92
+  apps/desktop/src-tauri/src/store/runs.rs:102-108
+  apps/desktop/src-tauri/src/store/tools.rs:129-139
+
+DUPLICATE score=0.91
+  apps/desktop/src-tauri/src/store/tools.rs:76-84
+  apps/desktop/src-tauri/src/store/tools.rs:176-189

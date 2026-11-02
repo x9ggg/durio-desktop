@@ -48,6 +48,41 @@
 
 `mutator` 的 KILLED 不全是真实杀死：负载或超时可能误报，可疑项以手工施加变异复核（结果在责任票）。
 
+## 第二轮独立评审修复（R1–R3，代码候选 `8e5bc416`；实机复验与流程内 code-review 在 `2209d4ca`）
+
+修复、映射与 RED→GREEN 见责任票 Review fixes（第二轮）。只用假上游与合成凭证，未调用真实模型；仅本地提交。
+
+### 实机复验（`tauri dev`，`2209d4ca`，假上游＋合成凭证）
+
+开发数据区由 v6 迁移到 v7（迁移前把 `core.db*` 复制到会话临时目录）；Gateway 协议 v4。
+
+| 文件 | 内容 | SHA-256 |
+| --- | --- | --- |
+| [45-07-rfix-long-output-blob-read.png](screenshots/45-07-rfix-long-output-blob-read.png) | Run `01a19c84-2650-766b-b3fa-01280b052098`（`durio-fake:shell-long`）：Trace、ToolCall #1（`01a19c84-26bc-7422-8713-414671f94af8`）· 退出码 0 · `seq 1 3000` · pid 23920 · 来源模型调用 #1 · 结果交给模型调用 #2 · 完整输出 13893 字节 | `b93c9ed9fd884625091a7ecdb9d09afd69c350f5959434f8ea6ceb510e4247bd` |
+| [45-08-rfix-full-output-and-model-view.png](screenshots/45-08-rfix-full-output-and-model-view.png) | 同一 ToolCall：完整输出（宿主记录，自 1 起）与模型实际收到的结果（模型调用 #2 Attempt `01a19c84-281e-7207-9857-9d422a82cf76` 请求原文，Pi 截断后的 1001 起）分开显示 | `05ac86114f71edf43c8bee7af76ad497580783da60adc639fd6686d3c78230cd` |
+
+同时确认：该 Run 结束后本 Run 临时目录已删除、无执行监督器进程；数据区与执行侧数据区无合成上游凭证；⌘Q 后 `run/` 为空、无宿主／Gateway／监督器进程。UI 没有停止入口，停止请求标注与读取失败路径由自动测试覆盖。
+
+### 工具原始输出
+
+| 文件 | 内容 | SHA-256 |
+| --- | --- | --- |
+| `pnpm-check-2209d4ca.txt` | 代码候选 `2209d4ca`；`pnpm check` 退出码 0，194 项 | `ceaf3522437ac5a787b83f4f5c1d1dad70ec8e3c87ec72a1c12a52971bb706e4` |
+| `crapper-r-fix-rust.txt` | 第二轮修复改动的 Rust 文件（拆分前，`on_frame`／`wait_for_proposal`／`prepare_tool` > 10） | `f2950d40eece40fa11d6960846cc00324efd9bd353f9f4564e1548bee1d23632` |
+| `crapper-r-fix-rust-split.txt` | 拆分后 `run_manager.rs` | `c6ada4636f391c1f966c09ee50b427c307d8452fc4eff1264d961f4efecc6742` |
+| `crapper-r-fix-rust-final.txt` | `3c876d08` 改写 `on_tool_read`／`receive_tool` 后复跑 | `d9224d9ffa5e313821b36add267585122961868f2b1ec795f141a26814fe3ce6` |
+| `crapper-r-fix-ts.txt` | 第二轮改动的 TS 文件（`verified` 11.0；`outcomeOf`／`createPiRuns` 的 0% 为工具误读，见责任票） | `baee69f641b1ac06967580fc369b71fa2bd6770cc0266d14abe0f266615c103a` |
+| `crapper-r-fix-ts-split.txt` | 拆分后 `toolOutput.ts` | `7f52823dc284d075fbc6fd4b1433c90f58e5c19b0014fe390c5d34a0a19259d5` |
+| `dryer-r-fix.txt` | 阈值 0.8；三项判为形状相似 | `9e54c990de47dd072997baf5dcc25315680820065a9051f7951cfc0a7e30d15a` |
+| `mutator-r-fix-rust-host.txt` | 宿主 crate 改动文件（since-last-run）：零存活 | `d5510af624e3639db22ee1da70c46f83ade8032c443ce4e5f20d02725aefd4ae` |
+| `mutator-r-fix-supervisor.txt` | 监督器 crate（--mutate-all）4/4 | `406585cfc1a8e8059815619e2cc441473a78ab943bfa7c5d5a36852cf368a84d` |
+| `mutator-r-fix-ts.txt` | `toolOutput.ts`（--mutate-all）、`piRuns.ts`、`runView.ts` | `3f6a7bc8b3662b2699d7e6c2b19a810e64a2c8f88021cd954b7847f73bc45262` |
+| `mutator-r-fix-ts-tooloutput-rerun.txt` | 简化回复头核对、补空头行用例后 `toolOutput.ts` 9/9 | `f224d5b39d0d74fbabb989bac5473b924108c4fe35ec0e53164ab3cc8c066657` |
+| `r-fix-manual-mutants.txt` | 16 个 Rust 手工变异（含 code-review 处理的 M15、M16）与 4 个 `hostFrame.ts` 手工变异，全部杀死 | `a6a542e8100fcae2ac050181d2212298bba6669081286571bdc5d83431df8f44` |
+| `pnpm-check-8e5bc416.txt` | 最终代码候选 `8e5bc416`；`pnpm check` 退出码 0，195 项 | `7f48d277addd0ac127a5d85e6cb5b13e828ba0a94ff0972cfbfa886ef779ee13` |
+| `pnpm-check-8e5bc416-stale-mutant-build.txt` | 作废：陈旧的变异体构建导致的失败运行（文件首行有说明），保留为过程记录 | `bc5242142f5bf40849206b41826461e90b1cb5021bfdbc956e1dbe1c57b3dfb3` |
+| `crapper-r-fix-rust-review.txt` | code-review 处理后复跑 `run_manager.rs`（`on_tool_read` 4.1、`deliver_output` 3.0） | `667b3e454ab67ef35d6fba8a6d739d9ad425d344debb0c29c204710427e8a88a` |
+
 ## 独立评审
 
-[reviews.md](reviews.md)（SHA-256 `5e6c53f82713c62ed93d15b59563d288570e7286d293b2238aed06e06bc0d3e3`，随后的记录修订会改变此值，以 git 为准）：三轮全新上下文子代理评审（候选 `ead9152a` 的 Standards／Spec、修复范围 `ead9152a..e92a57c2`、`ff6ff748`），报告原文与逐项处理。
+[reviews.md](reviews.md)（含第四轮外部评审结论与第五轮流程内 code-review；SHA-256 `5e6c53f82713c62ed93d15b59563d288570e7286d293b2238aed06e06bc0d3e3`，随后的记录修订会改变此值，以 git 为准）：三轮全新上下文子代理评审（候选 `ead9152a` 的 Standards／Spec、修复范围 `ead9152a..e92a57c2`、`ff6ff748`），报告原文与逐项处理。

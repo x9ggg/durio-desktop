@@ -3,16 +3,16 @@
 ID: 45
 Type: task
 Status: ready-for-agent
-State: open（实现、独立评审修复与验证已本地提交，待用户验收；未关闭）
+State: open（第二轮独立评审 R1–R3 已本地修复，待独立复审与用户验收；未关闭）
 Assignee: Claude Code 本地会话（2026-11-02 起实施，分支 codex/p0-45-host-shell-roundtrip，基线 5706fa78）
 Blocked by: 44
 Parent: 42
 Stage: P0
 GitHub: none
 GitHub last known: not-created
-Implementation commits: dc22a07d, 73767d45, db644ad1, 221020e8, c600f3c3, ee29ddce, 4d216602, 9c4c4748, eba86ff6, ead9152a；评审修复 26bf9ff1, 14d2adf3, e92a57c2, ff6ff748
+Implementation commits: dc22a07d, 73767d45, db644ad1, 221020e8, c600f3c3, ee29ddce, 4d216602, 9c4c4748, eba86ff6, ead9152a；评审修复 26bf9ff1, 14d2adf3, e92a57c2, ff6ff748；第二轮评审修复（R1–R3）a2303745, 3a7bc711, 0ca2da41, e5476967, e6bdd9ad, d0ab9a54, 3c876d08, 2209d4ca, 8e5bc416
 Sync: pending（实现与记录仅本地提交；恢复后创建远端票、发布 Delivery record 与评审记录，保持 OPEN 待用户验收）
-Updated: 2026-11-02（实现完成，三轮独立评审处理完毕，待用户验收）
+Updated: 2026-11-02（第二轮独立评审 R1–R3 修复完成，代码候选 8e5bc416，待独立复审与用户验收）
 
 父规格：[42：P0 骨架](42-p0-skeleton.md)。本票沿用其技术栈、领域术语、ADR 与 P0 范围；编号为本地编号。
 
@@ -30,7 +30,7 @@ Updated: 2026-11-02（实现完成，三轮独立评审处理完毕，待用户�
 - [x] 在包含工具的链上验证记录失败会阻止新的依赖动作：不能在必要记录失败后继续派发工具或发送后续模型请求；保留已知状态和缺口，不自动重执行未知副作用。
 - [x] 自动行为检查贯通 UI 所用宿主入口、真实 Gateway／Pi、中继、假上游与执行监督器，验证一次命令执行、工具结果关联、非零退出、环境无秘密和持久 Trace；手动演示“输入→命令输出→Pi 继续回复→逐次请求详情”。完成适用的格式、类型、编译和行为检查，代码遵守 `ub-mode`。
 
-勾选依据见 Delivery record 的逐项证据（2026-11-02，假上游＋合成凭证，代码候选 `ff6ff748`）。勾选不表示用户已验收、GitHub 已同步、P0 真实服务门槛通过或票 46 完成；独立评审结论见 Delivery record。
+勾选依据见 Delivery record 的逐项证据（2026-11-02，假上游＋合成凭证，代码候选 `ff6ff748`）。**更正（2026-11-02，第二轮独立评审）：** 条目 2（停止覆盖执行生命周期）、4（非零／停止后的实际退出、完整结果的交付方式）、6（记录失败阻止依赖动作）在 `ff6ff748`／`18ded536` 上不完全成立，反例见下方 Review fixes（第二轮）；原日期、提交与证据保留。修复后的依据在代码候选 `8e5bc416`，待独立复审。勾选不表示用户已验收、GitHub 已同步、P0 真实服务门槛通过或票 46 完成；独立评审结论见 Delivery record。
 
 ## Scope and handoff
 
@@ -127,9 +127,75 @@ Updated: 2026-11-02（实现完成，三轮独立评审处理完毕，待用户�
 - 监督器启动失败不留临时目录的测试只覆盖程序缺失；握手被拒、超时、握手前退出共用同一失败分支，未单独构造。
 - 共享替代 home（`exec/home`）不随 Run 删除（全 durio 共享缓存，票 25）。
 
+## Review fixes（第二轮，2026-11-02，独立评审 R1–R3；本地提交、未推送，待独立复审）
+
+实施者：Claude Code 本地会话（`implement`＋`ub-mode`），接手已评审候选 `18ded536`（工作区干净、HEAD 与交接一致、无漂移）。只用假上游与合成凭证，未读取真实凭证、未调用真实模型；未推送、合并、发布或写 GitHub；未开始票 46。代码候选 `8e5bc416`（`2209d4ca` 为流程内 code-review 的冻结候选），本记录另行提交。
+
+**对原验收结论的更正：** Delivery record 中「已实现」与三轮评审「无硬缺陷」只适用于当时的覆盖范围，不能覆盖本轮反例；原日期、提交与证据不改写。
+
+### 映射
+
+| 修复组 | 评审编号 | 层 | 提交 |
+| --- | --- | --- | --- |
+| R1 停止／取消覆盖完整执行生命周期 | ST-01 | 监督器 | `a2303745` |
+| | SP-01／ST-05 | 核心库（提议依据） | `3a7bc711` |
+| | SP-01／ST-05 | 宿主（生命周期与派发） | `0ca2da41`、`3c876d08`（重复请求、补测） |
+| R2 取消意图与实际退出分开 | SP-02／ST-02 | 核心库迁移 7、协议、宿主、Gateway、UI | `e5476967` |
+| R3 完整输出按 Blob 引用交付 | ST-03 | 协议 v4、宿主读取接缝、Gateway 读取客户端 | `e6bdd9ad`、`3c876d08`（单次核对）、`2209d4ca`（核对简化） |
+| ub-mode 收尾 | — | CRAP 拆分 | `d0ab9a54` |
+| 流程内 code-review 处理 | — | 交付移出事件循环、迟到上报、迁移注释 | `8e5bc416` |
+| ST-04 历史 TDD 偏差 | ST-04 | 流程 | 不返工；见下文披露 |
+
+### 逐项：触发、实际／期望、修复、RED→GREEN
+
+**ST-01（监督器丢失紧邻 Exec 的 Kill）。** 触发：同一次写入 Exec＋Kill。实际：Kill 时 PID 未登记，命令照常执行（评审探针写出 EXECUTED、退出码 0）。期望：Kill 生效。修复：收到 Exec 即登记执行身份（`Slot::Accepted`）；启动前已收到 Kill 则不启动（StartFailed「启动前已收到终止请求」），判定与登记组长在同一临界区；已启动的照旧终止整个进程组。RED（`18ded536`）：`a_kill_that_arrives_with_its_exec_stops_the_command_before_it_starts` 收到 Finished 而非 StartFailed；GREEN：监督器 6/6。属于单独定向的协议级验证，不冒充产品端到端。
+
+**SP-01／ST-05（记录失败或取消后准备中的工具仍可执行）。**
+- 入口 1：响应 Blob 保存失败时 `finish_attempt` 仍登记提议。修复：只在响应 Blob 已保存时登记提议（唯一写提议处）。RED：中继测试 `a_tool_call_proposed_by_a_response_that_could_not_be_saved_is_not_registered`（提议仍存在）；GREEN。端到端补测 `when_the_proposing_response_cannot_be_saved_the_call_is_neither_registered_nor_run`（不登记、不执行、Run 立即结束不等 10 s 提议时限，缺口显示真实原因），在实现后写、首跑通过，其有效性见手工变异 M2。
+- 入口 2：宿主准备阶段。修复：`toolExecRequested` 到达即同步登记 ToolCall 生命周期条目（任何阶段的取消都记下）；唯一判定 `halted`（已取消／Run 有缺口／Run 已结束）用于提议等待循环与唯一派发点；派发在同一把锁内核对并把 Exec 排入监督器通道，之后的 Kill 必排在其后；缺口、Run 结束与取消都会唤醒等待者。被拒的调用记为 notStarted 并写明原因。RED（`18ded536`）：`a_cancel_while_the_supervisor_is_starting_is_kept_and_the_command_never_runs`、`after_a_record_failure_a_call_still_preparing_is_never_dispatched`（门控监督器程序控制握手时机；后者扣留 Gateway 的取消帧，证明宿主不靠 abort 回应）均为 `Exited{0}`、命令已执行；GREEN。
+- 同批另修：进行中重复的 `toolExecRequested` 原来回复 `failed`，Gateway 按调用标识等待，会把它当成原调用的结果；改为忽略重复请求（`3c876d08`）。测试 `a_repeated_request_for_a_call_still_in_progress_neither_runs_nor_answers_for_it` 在实现后写，以手工变异 M11、M14（恢复原回复行为）验证。
+
+**SP-02／ST-02（取消抹掉实际退出）。** 触发：Provider 请求停止后，命令以 0、非零或信号结束。实际：记为无退出码的 cancelled。期望：停止请求与实际结局分开。修复：ToolCall 结局只有 exited／notStarted／unknown（及 running），另设正交的 `stop_requested`；第 7 条迁移重建 `tool_call`，旧 cancelled 行改为 unknown（说明「退出码与信号当时未保存」）、保留输出 Blob 与 `stop_requested=1`，不补造退出码；`ToolExecResult` 去掉 cancelled，宿主交回真实退出，Gateway 在 Pi 已请求停止时仍按 Pi 自己的约定抛出 `aborted`／`timeout:<秒>`；UI 在实际结局旁标注「已请求停止」。RED（`0ca2da41`）：`a_cancel_that_loses_the_race_with_a_natural_exit_keeps_the_real_exit`（新假上游场景 `shell-gated`；暂停监督器进程让命令以 5 退出成为僵尸后再取消、恢复，结果确定）与 `when_the_host_stops_a_run_mid_command…`（期望改为 `Exited{137, 信号 9}`）均得 Cancelled；迁移测试 `upgrading_keeps_old_cancelled_tool_calls_without_making_up_their_exit` 得 Cancelled；Gateway 停止后收到 exited 未拒绝；UI 无标注。GREEN。结果确实未知的情况沿用既有测试（监督器被杀、Gateway 被杀），并补断言 `stop_requested=false`。
+
+**ST-03（完整输出内联进控制帧）。** 按用户裁定的方案 1（细则写入票 21「帧与载荷」补充，凭证与通道边界写入票 25）：协议 v4，`Exited` 只带 `ToolOutputRef{blobId, byteLen}`；`startRun` 下发每 Run 读取 token；同一 socket 地址上的读取短连接首帧 `readToolOutput`，回复一行 `ToolOutputHeader`（ok 后跟原始字节，或 refused）。宿主只在 token 属于仍有效且无缺口的该 Run、ToolCall 属于该 Run 且结果已记录、Blob 正是其登记输出时交出字节；核对与在途读取登记在同一把锁内；Run 结束、停止、缺口、Gateway 断开即撤销并收束在途读取；已核对但 Blob 读不出时按缺口停止 Run。Gateway 核对长度与 SHA-256（回复头只需是 ok），任何失败都上报 `toolOutputUnreadable`、中止本 Run 的 Pi 会话、不给 Pi 任何内容；宿主据此按缺口停止（Run 已因缺口停止时只是后果，不另记，以免盖掉真实原因——该问题由既有停止测试在实现中发现）。
+- RED（`e5476967`）：`when_the_host_cannot_read_back_the_saved_output_nothing_follows_the_command`、`output_that_does_not_match_its_blob_is_never_given_to_pi`（BlobStore 读取故障接缝）上游各收到 2 个请求；Gateway 读取客户端测试（模块不存在）。GREEN。
+- 实现后写、首跑通过（钉住，以变异验证）：宿主读取接缝综合测试（错误 token、他 Run、未记录／不存在的 ToolCall、他人 Blob、Blob 缺失→缺口、停止后撤销、token 不落盘、取消照常送达）、在途读取在缺口／Run 结束时被切断、socket 测试（第二次握手被拒、他实例被拒、本实例读取请求交给宿主、控制连接不受影响）。
+
+### ST-04（历史 TDD 偏差，保留披露）
+
+Delivery record「关键反例与 RED→GREEN」所列：多项测试在实现后补写、首跑即通过；信号回读只有编译期 RED；mutator 在负载下误报 KILLED。这些历史不因本轮新测试而追认合规，也不表示用户已豁免。本轮同样存在的偏差如实列出：R3 的新接口测试多为编译期 RED（新 API 不存在），上述「实现后写」的测试首跑即绿，有效性由手工变异核验；`a_command_killed_by_a_signal_is_a_failed_exit_with_its_signal_kept` 只随签名改写。
+
+### ub-mode 工具结果（`checks/`）
+
+- crapper：首轮 `on_frame` 12.1、`wait_for_proposal` 11.7、`prepare_tool` 10.1、`verified` 11.0，拆分后改动函数全部 < 10（Rust 最高 8.1 `start_run`，新函数 `on_tool_read` 4.0；TS 最高 `checkHeader` 8.1）。TS 报告中 `outcomeOf`／`createPiRuns` 显示 0% 覆盖，与 lcov（调用 13／8 次）矛盾，判为工具误读。
+- dryer（0.8）：三项均判形状相似、不抽取——测试中两个薄包装已共用同一辅助函数（1.00）；`record_trace_gap`／`set_tool_call_supervisor`（0.92，沿用此前判断）；`proposal`／`recorded_tool_output`（0.91，不同表的单行查询）。
+- mutator（Rust 宿主，since-last-run，`--timeout-factor 3`）：零存活；唯一未覆盖 `store/runs.rs:558`（票 43／44 已记录）。工具对 `dispatch`、`on_tool_read`、`run_tool`、`proposal_or_halt`、`forget`、`end_reads` 等找不到变异点，另做 14 个手工变异（code-review 处理后再加 M15、M16）（`checks/r-fix-manual-mutants.txt`），全部被指定测试杀死；其中对工具报告的可疑 KILLED（`supervisor_unavailable` 的 `stop_requested`）复核时发现原先并无断言，补断言后才真正杀死。监督器 crate 4/4。TS：`toolOutput.ts` 9/9（存活项促成回复头核对的减法与空头行用例）；`hostFrame.ts` 校验表 4 个手工变异全部杀死；`piRuns.ts:265`（新回调的 `?.abort()`）在可达状态下等价；`piRuns.ts`／`runView.ts` 其余存活与「UNCOVERED」均在本轮未改动的旧行（且与 lcov 实测覆盖矛盾），未扩修。
+- 过程失误（如实记录）：做手工变异时一次用 `git checkout` 恢复 `run_manager.rs`，误还原了未提交改动；已从变异前备份恢复并全量复测（114/114）。另：变异脚本还原源文件时保留了较早的修改时间，导致之后一次 `pnpm check` 使用陈旧的变异体构建而失败，`touch` 后重跑通过；各变异体本身的结果不受影响（每个变异体都写入新内容、触发重编）。
+
+### 检查与实机
+
+- `pnpm check`（代码候选 `2209d4ca`）：退出码 0，共 194 项（宿主 114、Gateway 24、UI 26、假上游 14、监督器 6、其他 crate 10），含协议生成、格式、类型、clippy。原始输出 `checks/pnpm-check-2209d4ca.txt`。
+- `pnpm check`（最终代码候选 `8e5bc416`）：退出码 0，共 195 项（宿主 115）。原始输出 `checks/pnpm-check-8e5bc416.txt`。此前一次运行因陈旧的变异体构建失败（见下方「流程内 code-review」），输出改名保留。
+- `tauri dev`（`2209d4ca`）：开发数据区由 v6 迁移到 v7（迁移前已复制备份），旧 3 条 ToolCall 保留、`stop_requested=0`；Gateway 显示协议 v4。Run `01a19c84-2650-766b-b3fa-01280b052098`（`durio-fake:shell-long`）：ToolCall `01a19c84-26bc-7422-8713-414671f94af8`，退出码 0，完整输出 13893 字节经读取短连接取回，Pi 的后续请求被假上游接受；模型视图取自模型调用 #2 Attempt `01a19c84-281e-7207-9857-9d422a82cf76`（自 1001 行起的截断视图），#1 Attempt `01a19c84-26ad-7232-9053-863985fbdd20`。截图 45-07、45-08。Run 结束后本 Run 临时目录已删、无监督器进程；数据区与执行侧数据区无合成凭证；⌘Q 后 `run/` 为空、无残留进程。
+- 未实机：停止请求标注（UI 没有停止入口，由自动测试覆盖）、读取失败路径、监督器层 Exec／Kill 竞态（协议级测试）。
+
+### 流程内 code-review（候选 `2209d4ca`）
+
+implement 流程安排的两个全新上下文子代理（Standards、Spec）并行评审，报告原文与逐项处理见 [reviews.md](../deliveries/45-host-shell-roundtrip/reviews.md) 第五轮；这不替代用户安排的独立复审。Standards：无硬违规。Spec：R1–R3 主干已实现，1 项缺失（票 21／25 未提交，已随本记录提交）与 5 项低风险偏差。修复于 `8e5bc416`：Blob 读取移出持锁的事件循环（锁内只核对并登记交付）；迟到的 `toolOutputUnreadable` 对已结束的 Run 不再写缺口（先 RED 后 GREEN）；迁移注释改写；手工变异 M15、M16 杀死。其余（准备阶段不再增加核对点、回复头只判 ok、忽略重复请求、若干判断类坏味道）说明理由不改。没有新增「慢读取期间取消照常生效」的专门回归。
+
+### 剩余限制
+
+- 沿用 Delivery record 的已披露限制（批量展示、无 Seatbelt、监督器被强杀后的进程树崩溃恢复、既有 Run 停止映射）。
+- 读取的完整内容在宿主与 Gateway 内存中整体持有（无容量策略，按交接不新增预算）。
+- 宿主自身不校验读出 Blob 的哈希，由 Gateway 校验（票 19 的读时校验未在本票落实）。
+- 撤销与在途读取的并发由「同一把锁内核对并登记」保证，没有能确定性构造该竞态的测试；Blob 读取已移出事件循环，但没有「慢读取期间取消照常生效」的专门回归。
+- 准备阶段若 Run 恰在提议核对之后被并发停止，仍可能登记一条 ToolCall 并拉起监督器，命令由派发点拒绝（notStarted），监督器随准备任务结束收束。
+- 仅忽略「仍在处理中」的重复请求；已结束调用的重复请求仍由核心库唯一约束拒绝并回复 failed（与原行为一致）。
+
 ## Comments
 
 - 2026-11-01：用户确认四票拆分后通过 `to-tickets` 发布。规格就绪，须先完成票 44；未认领、未实施，GitHub 待同步。
 - 2026-11-02：票 44 已完成最终独立复审并按用户指示本地收尾关闭，前置已满足；本票保持 `ready-for-agent`、`Assignee: none`，未实施，`Blocked by: 44` 依赖边保留。
 - 2026-11-02：Claude Code 本地会话按用户交接认领并开始实施（分支 `codex/p0-45-host-shell-roundtrip`，基线 `5706fa78`）；票保持开放，完成后待独立复审与用户验收。
 - 2026-11-02：实现完成并本地提交（代码候选 `ff6ff748`），`pnpm check` 174 项通过，`tauri dev` 手动演示与复验完成；三轮全新上下文独立评审的发现已处理。票保持开放，待用户验收；未推送、未写 GitHub，未开始票 46。
+- 2026-11-02：第二轮独立评审（候选 `18ded536`）的 R1–R3 由 Claude Code 本地会话修复（代码候选 `2209d4ca`）；R3 读取接缝由用户裁定（方案 1），已写入票 21／25。票保持开放，待独立复审与用户验收；未推送、未写 GitHub，未开始票 46。
