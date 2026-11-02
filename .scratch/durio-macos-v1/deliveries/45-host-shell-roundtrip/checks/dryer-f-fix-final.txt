@@ -1,0 +1,5 @@
+# dryer 阈值 0.8，候选 ca39df83，本轮改动的两个文件（显式路径，含测试文件）
+Wrote /Users/nineofour/Durio-desktop/.metrics/dry.edn
+DUPLICATE score=1.00
+  apps/desktop/src-tauri/src/run_manager/tests.rs:1784-1787
+  apps/desktop/src-tauri/src/run_manager/tests.rs:1790-1794

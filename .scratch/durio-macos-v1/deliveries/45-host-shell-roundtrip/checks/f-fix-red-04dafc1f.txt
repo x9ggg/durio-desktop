@@ -1,0 +1,44 @@
+# F1／F2 RED：04dafc1f 的产品代码＋先写的四个测试与 cfg(test) 钩子（未提交状态，随后成为 20932834）
+$ cargo test -p durio-desktop -- run_manager::tests::a_gap_landing run_manager::tests::a_run_ending run_manager::tests::a_cancel_received_while run_manager::tests::a_supervisor_that_fails_its_handshake
+
+running 4 tests
+test run_manager::tests::a_supervisor_that_fails_its_handshake_without_a_cancel_records_no_stop_request ... ok
+test run_manager::tests::a_cancel_received_while_the_supervisor_fails_its_handshake_stays_on_the_call ... FAILED
+test run_manager::tests::a_run_ending_between_the_dispatch_check_and_the_enqueue_never_lets_the_command_through ... FAILED
+test run_manager::tests::a_gap_landing_between_the_dispatch_check_and_the_enqueue_never_lets_the_command_through ... FAILED
+
+failures:
+
+---- run_manager::tests::a_cancel_received_while_the_supervisor_fails_its_handshake_stays_on_the_call stdout ----
+[durio] gateway status: Connected { gateway_instance_id: "01a19ca4-7145-7575-af7e-6f4fab4821d6", pid: 47940, protocol_version: 4, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+[durio] gateway 进程组 47940 收束：OnTerminate
+
+thread 'run_manager::tests::a_cancel_received_while_the_supervisor_fails_its_handshake_stays_on_the_call' (6685644) panicked at apps/desktop/src-tauri/src/run_manager/tests.rs:1355:5:
+the Provider asked to stop this call before it was refused
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- run_manager::tests::a_run_ending_between_the_dispatch_check_and_the_enqueue_never_lets_the_command_through stdout ----
+[durio] gateway status: Connected { gateway_instance_id: "01a19ca4-7191-769b-8fc1-c058f46d0731", pid: 47947, protocol_version: 4, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+[durio] 执行监督器进程组 47951 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] relay 拒绝 Run 01a19ca4-737c-71f3-b405-e2d744f4f541 的请求：未知或已结束的 Run
+[durio] 忽略与执行中 Run 无关的 Gateway 帧
+
+thread 'run_manager::tests::a_run_ending_between_the_dispatch_check_and_the_enqueue_never_lets_the_command_through' (6685646) panicked at apps/desktop/src-tauri/src/run_manager/tests.rs:1412:9:
+the stop completed before the enqueue, yet the command went through: NotStarted { detail: "命令未能启动：Run 已结束，执行监督器已收束；命令未交给执行监督器" }, ran=false
+
+---- run_manager::tests::a_gap_landing_between_the_dispatch_check_and_the_enqueue_never_lets_the_command_through stdout ----
+[durio] gateway status: Connected { gateway_instance_id: "01a19ca4-7191-769b-8fc1-c05744ae5aa2", pid: 47946, protocol_version: 4, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+[durio] 执行监督器进程组 47952 收束（Run 已结束，执行监督器已收束）：OnTerminate
+
+thread 'run_manager::tests::a_gap_landing_between_the_dispatch_check_and_the_enqueue_never_lets_the_command_through' (6685645) panicked at apps/desktop/src-tauri/src/run_manager/tests.rs:1412:9:
+the stop completed before the enqueue, yet the command went through: Exited { exit_code: 0, signal: None }, ran=true
+
+
+failures:
+    run_manager::tests::a_cancel_received_while_the_supervisor_fails_its_handshake_stays_on_the_call
+    run_manager::tests::a_gap_landing_between_the_dispatch_check_and_the_enqueue_never_lets_the_command_through
+    run_manager::tests::a_run_ending_between_the_dispatch_check_and_the_enqueue_never_lets_the_command_through
+
+test result: FAILED. 1 passed; 3 failed; 0 ignored; 0 measured; 115 filtered out; finished in 1.19s
+
+error: test failed, to rerun pass `-p durio-desktop --bin durio-desktop`

@@ -209,3 +209,69 @@
 - 说明不改：Spec c2——提议等待的最后一次核对（`proposal_or_halt`）与 `register_tool` 之间没有 await；拉起监督器是唯一的另一个等待，之后由唯一派发点核对；为并发停止的 Run 拉起的监督器在准备任务结束时随 `Drop` 收束，命令不会执行。再加核对点正是交接要求避免的「零散检查」。Spec c3——回复头只判 ok／refused 是 mutator 存活项促成的减法：内容已按引用核对长度与 SHA-256，头里的元数据比对不增加保证。Spec b——忽略重复请求修的是真实的结果误归属（旧行为会把给重复请求的 failed 当成原调用结果），手工变异 M14 证明。Standards 坏味道（`ToolKey` 元组、`Option<Option<_>>`、`child.id()` 取两次、TS 未复用 `ToolOutputHeader` 类型）属判断类，不在本轮改动。
 - 过程失误：处理评审后第一次 `pnpm check` 失败，原因是手工变异脚本还原源文件时保留了较早的修改时间，cargo 没有重编，测试二进制仍是变异体 M16；`touch` 后重跑通过（195 项）。失败的输出改名保留并加注（`checks/pnpm-check-8e5bc416-stale-mutant-build.txt`）。
 
+
+## 第六轮（外部独立复审，候选 `04dafc1f`，产品代码 `8e5bc416`）
+
+报告原文不在本仓库；以下照录用户交接中的结论要点。两路独立评审发现同样两项缺陷：F1＝SP-R01／ST-R01（P1）：缺口停止与最终派发仍有竞态——`dispatch` 持 `tools` 锁，但 `halted` 对 `gaps`／`live` 分别短暂加锁读取，`stop_for_gap` 与 `forget` 不取 `tools`，核对无缺口后、`Supervisor::exec` 入队前可插入一次完整的停止，实际命令仍能入队。F2＝SP-R02／ST-R02（P2）：`supervisor_unavailable` 固定写 `stop_requested=false`，握手失败分支丢失已收到的取消意图。已闭合、本轮不重做：Exec 即登记、未保存响应不登记提议、退出码／信号保留与迁移、R3。处理与证据见责任票 Review fixes（第三轮）。
+
+## 第七轮（implement 流程内的 code-review，候选 `fc59c606`，范围 `04dafc1f...fc59c606`）
+
+两个全新上下文子代理并行、只读；这是实现会话所在流程安排的评审，不替代用户安排的独立复审。规格依据：责任票与交接中的 F1／F2 要求（会话内整理进评审提示）。
+
+### Standards 报告（原文）
+
+> 结论：没有硬违规。下面 7 条都是判断项（基线坏味道或测试写法），都不阻塞合并。
+>
+> **apps/desktop/src-tauri/src/run_manager.rs**
+>
+> 1. Duplicated Code / Primitive Obsession（判断项），位置在 prepare_tool 的 `map_err` 闭包，新增了 `let key = (run_id.clone(), request.call_id.clone())`。由请求拼 ToolKey 的同一写法现在共有 5 处：行 497、629、741、837，加上这次新增的一处。`ToolKey = (String, String)` 也让 `key.0` 隐式代表 run_id，本 diff 在 `record_tool_end(&key.0, …)` 又多用了一次。可以考虑让 ToolRequest 自己产出 key，或者给 ToolKey 改成带命名字段的类型。不过这是旧有形状，本轮只是延续。
+>
+> 2. supervisor_unavailable 的签名从 `run_id` 改成了 `key: &ToolKey`（判断项）。函数拿到 key 只为两件事：取 `stop_requested` 这一个布尔值，以及从 `.0` 拆出 run_id。签名表达的是「我需要 ToolCall 身份」，实际只用到一部分。可以接受，但它跟 run_tool 的写法不对称：run_tool 用 `request.run_id`，这里用 `key.0`。
+>
+> 3. Mysterious Name（判断项），指 `halt_dispatch`。这个函数并不停止派发，它做的是「持派发锁执行一次转换」。名字读起来像动作，实际是一个锁作用域。`while_dispatch_locked` 一类名字更贴近行为。文档注释把锁序写得很清楚，这一点不错。
+>
+> 4. `dispatch_checked` 是放进生产结构体的 `#[cfg(test)]` 接缝。仓库已有 `tamper_relay_token` 这个先例，ub-mode 的「If an honest test is impractical, do not write a bad one」也支持为确定性交错开接缝，所以不报。
+>
+> **apps/desktop/src-tauri/src/run_manager/tests.rs**
+>
+> 5. Test Behavior, Not Implementation（ub-mode SKILL.md，判断项），指 `a_stop_racing_the_dispatch` 和 `assert_one_side_won`。
+>    - 测试直接写私有字段 `fx.manager.dispatch_checked`，并依赖内部类型 `DispatchChecked`、`ToolKey`。
+>    - 断言按运行时观测到的 `stopped_first` 分两支走。修复后的代码永远只走 else 分支，而 else 分支只断言 `!refused`。
+>    - 每个用例因为 `recv_timeout(1s)` 固定多耗约 1 s。
+>    - 断言检查的是用户可见的 ToolCallState，这点符合原则。但条件式断言削弱了它对单一预期结局的约束。建议在 F1 修复成立的前提下直接断言「停止未先完成」（`!stopped_first`），用例会更直白。
+>
+> 6. Data Clumps（判断项），指 `a_stop_racing_the_dispatch` 返回的四元组 `(Fx, ToolCallView, bool, bool)`。两个裸 bool 只靠位置区分，而且 `stopped_first`、`ran` 总是一起传给 `assert_one_side_won`。
+>
+> 7. Mysterious Name / 标志参数（判断项）。
+>    - `GatedSupervisor::then(after_open)` 中的 `then` 容易和 `Option::then`、`Future::then` 混淆，`with_script_after_open` 之类的名字更清楚。
+>    - `supervisor_exits_before_handshake(cancel: bool)` 用布尔标志切换场景，可以接受。
+>
+> **文档化标准核对**
+> - One decision lives in one place：`stop_requested` 抽出来后由两处共用，符合；`halted` 仍是唯一的派发判定。
+> - 一次性逻辑不抽 helper：`halt_dispatch` 有 2 个调用点，`stop_requested` 也有 2 个，都不算一次性逻辑。
+> - 只放边界校验、不做多余改动：没发现越界改动或防御性兜底。
+> - GLOSSARY 术语：「缺口」「Run」「ToolCall」「执行监督器」都和术语表一致；「派发」术语表未收录，但这是既有用词，不报。
+
+### Spec 报告（原文）
+
+> 结论：F1、F2 主体已落实，没有阻塞项。有 1 个 P2 和 2 个 P3。新增 5 个测试我都跑过，全部通过。
+>
+> (a) 缺失或部分实现
+> - P2，Run 结束的生效点在核心库之后。规格要求「停止先生效时新命令不得入队」。但 `end_run` 先写 `finish_run`，`on_gateway_status` 先写 `fail_unfinished_runs`，之后才进 `forget→halt_dispatch` 移出 live。在这段窗口里 dispatch 仍能入队，结果是库里 Run 已结束，命令却还在派发，要等 `supervisor.close` 才收掉。gap 路径没有这个问题：缺口在锁内先插入。
+>
+> (b) 范围蔓延
+> - 没有。fc59c606 测的是「保住……记录失败路径」，在本轮范围内。
+>
+> (c) 可能有误
+> - 锁序：已核对，没有死锁。dispatch 和 halt_dispatch 都是 `tools→gaps/live`；`on_tool_read` 是 `live→gaps→store`，不取 tools。`stop_requested`、`cancel_tool` 只单独持 tools，`exec`/`kill` 只是非阻塞的通道 send，store guard 都在 `record_gap` 之前释放。锁内没有 await，也不读 Blob，R3 没有回归。
+> - P3，测试只真正覆盖了一个分支。规格要求「确认停止先完成时没有命令副作用」。修复后停止线程必定被 tools 锁挡住、等满 1s 超时，所以 `stopped_first` 恒为 false，跑到的只有「派发在先」分支，而且只断言「不是拒绝、运行过的不记成未启动」，没有断言真实结局。对旧代码它能确定性暴露竞态，这点成立。但如果停止线程因为别的原因卡住（比如需要 runtime），测试同样会走这条分支、空过。
+> - P3，钩子在 current_thread 上阻塞运行时线程最多 1s。停止路径（`stop_for_gap`、`end_run`）我核对过，不调用 `tokio::spawn`，不需要运行时，所以不影响结论。但这个依赖是隐式的。
+
+### 处理（实现会话填写）
+
+- 修复（`5b05e15d`）：Spec P2——边界改为先于记录：`end_run` 先在派发锁内移出 `live` 再写结束状态，Gateway 断开先在锁内取出全部执行中的 Run 再写失败，宿主自身 `record_gap` 先停止再写缺口（报告称 gap 路径没有此问题，但宿主自身的 `record_gap` 原先也是先写核心库，一并改）。竞态测试的「停止在先」改为「停止已完成，或用户可见的 Run 已显示缺口／结束」，并新增 `record_gap` 与 Gateway 断开两个变体；在 `fc59c606` 代码上三项 RED，修复后 GREEN；手工变异 MP1–MP3 杀死。
+- Spec P3（只走一个分支）：补断言「停止本身最终完成」（排除停止线程因其他原因卡住而空过），中继缺口变体另断言派发在先时记真实的 `Exited{0}`；「停止先生效 → 不入队」分支的证据是旧代码 RED、手工变异与既有门控测试，已在责任票写明。不按 Standards 5 改为直接断言 `!stopped_first`：那样会把「停止被锁挡住」这一实现方式写进测试，而「停止先完成、派发点拒绝」同样是正确结局。
+- Spec P3（钩子阻塞运行时）：停止路径全是同步调用，不需要运行时，已在责任票写明，不改。
+- 采纳的 Standards 判断项：3（改名 `with_dispatch_locked`）、6（返回 `Race` 结构）、7（改名 `with_script_after_open`）。不改：1、2（`ToolKey` 元组是既有形状，第五轮已记为判断项；`supervisor_unavailable` 只用 key 取停止请求与 Run 标识，接受不对称）、4（报告本身不报）、5 的其余部分（钩子是为确定性交错开的接缝，测试断言的是用户可见的 ToolCall 状态与 Workspace 标记；固定约 1 s 等待是确定性的代价）。
+- 另外补测：`on_gateway_status` 的写入失败分支（`ca39df83`），见责任票。
+- 评审之外由实施者发现、未修：中继自身检测到的缺口先写核心库、再通知宿主移动边界（责任票剩余限制，交独立复审／用户裁定）。

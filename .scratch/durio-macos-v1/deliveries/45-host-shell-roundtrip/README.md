@@ -83,6 +83,24 @@
 | `pnpm-check-8e5bc416-stale-mutant-build.txt` | 作废：陈旧的变异体构建导致的失败运行（文件首行有说明），保留为过程记录 | `bc5242142f5bf40849206b41826461e90b1cb5021bfdbc956e1dbe1c57b3dfb3` |
 | `crapper-r-fix-rust-review.txt` | code-review 处理后复跑 `run_manager.rs`（`on_tool_read` 4.1、`deliver_output` 3.0） | `667b3e454ab67ef35d6fba8a6d739d9ad425d344debb0c29c204710427e8a88a` |
 
+## 独立复审修复（F1／F2，代码候选 `ca39df83`；流程内 code-review 在 `fc59c606`）
+
+修复、映射与 RED→GREEN 见责任票 Review fixes（第三轮）。只用假上游与合成凭证，未调用真实模型；仅本地提交。本轮没有 `tauri dev` 复验、没有新截图：改动只在宿主内部的停止与派发顺序，UI、协议与核心库结构不变，交错只能靠测试接缝构造（理由见责任票）。
+
+| 文件 | 内容 | SHA-256 |
+| --- | --- | --- |
+| `f-fix-red-04dafc1f.txt` | F1／F2 的 RED：`04dafc1f` 产品代码＋先写的测试与钩子（中继缺口、`RunFinished`、握手前退出＋取消 FAILED；未取消的对照通过） | `11f3f4a6a672e74397bffd8915e1e4f9ef276cb3c83597e55d23b98d97fbcc90` |
+| `f-fix-red-p2-fc59c606.txt` | 流程内 code-review Spec P2 的 RED：`fc59c606` 产品代码＋扩展后的竞态测试（`RunFinished`、Gateway 断开、`record_gap` FAILED） | `23b5d6c83a74072c699ba8e2ca620243ddbcb9397c8e7154fcd21b6277c87fab` |
+| `pnpm-check-fc59c606.txt` | 流程内 code-review 的冻结候选；`pnpm check` 退出码 0，200 项 | `d6841237f65fab5513cc4bb770966a700fef899c789221dba866471a24cfa3a0` |
+| `pnpm-check-ca39df83.txt` | 最终代码候选；`pnpm check` 退出码 0，203 项（宿主 123） | `4d908eb04a8cb5b6ad2b854f0af8d96571dfe0a72661711272bb472f40d59087` |
+| `crapper-f-fix-rust.txt` | `20932834` 前（未提交改动）的 `run_manager.rs` | `73875c78e7344329f29f3c30eefcb213ac4ea7abd4d6622bc34a3f647ec40ecb` |
+| `crapper-f-fix-rust-review.txt` | `5b05e15d` 的 `run_manager.rs`（`on_gateway_status` 6.7 为当时最高的改动函数，其写入失败分支随后由 `ca39df83` 补测） | `f871da352779b88a45d4faacc9e1fff0f89ec36e642dc58e7bf2626a70a7727c` |
+| `dryer-f-fix.txt` | 阈值 0.8，`--changed`（`20932834` 前） | `de8adfa27832cee72d8797f7168a56e8ee644d33a47b2a4eb5678f8f5dfe07ee` |
+| `dryer-f-fix-final.txt` | 阈值 0.8，`ca39df83` 的两个改动文件；只有此前已判的一项 | `b9aea5d5314838184b0b3b6c56f22e14b27e1dc7c2b217edd160fdc15aa4ea05` |
+| `mutator-f-fix-rust-host.txt` | `20932834`，since-last-run：20/20 KILLED（`supervisor_unavailable` 一项经复核为误报，见手工变异 MF7） | `f4d88d26b539b0c4e81bf71f5e5d9c9610afdcf9c040ebec475fc9c4299bd028` |
+| `mutator-f-fix-rust-host-review.txt` | `5b05e15d`，since-last-run：20/20 KILLED | `f04918b8eccf93f060580b23ef7b519543f41f36da4f659e6b97b0874a573247` |
+| `f-fix-manual-mutants.txt` | 手工变异 MF1–MF7、MF1'、MF3'、MP1–MP5'，全部杀死；保留首轮 MF1–MF3 未运行任何测试的无效记录及 MP5 首次存活的记录 | `51a209d85e2feb94d8be0056ed0130550f0ff9cfb222187285ee6cae0e8a6b30` |
+
 ## 独立评审
 
-[reviews.md](reviews.md)（含第四轮外部评审结论与第五轮流程内 code-review；SHA-256 `5e6c53f82713c62ed93d15b59563d288570e7286d293b2238aed06e06bc0d3e3`，随后的记录修订会改变此值，以 git 为准）：三轮全新上下文子代理评审（候选 `ead9152a` 的 Standards／Spec、修复范围 `ead9152a..e92a57c2`、`ff6ff748`），报告原文与逐项处理。
+[reviews.md](reviews.md)（含第四、六轮外部评审结论与第五、七轮流程内 code-review；SHA-256 `5e6c53f82713c62ed93d15b59563d288570e7286d293b2238aed06e06bc0d3e3`，随后的记录修订会改变此值，以 git 为准）：三轮全新上下文子代理评审（候选 `ead9152a` 的 Standards／Spec、修复范围 `ead9152a..e92a57c2`、`ff6ff748`），报告原文与逐项处理。
