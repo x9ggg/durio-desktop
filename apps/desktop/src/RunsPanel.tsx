@@ -236,25 +236,25 @@ function ToolCallCard({ tool, requests }: { tool: ToolCallView; requests: ModelR
         <span className={`size-2 rounded-full ${DOT[shown.tone]}`} />
         {shown.label}
       </p>
-      <ErrorLine error={shown.detail || undefined} />
+      <ErrorLine error={shown.detail} />
       <Facts facts={shown.facts} />
       <button type="button" onClick={() => void open()} className="mt-2 text-brand underline">
         查看完整输出与交给模型的结果
       </button>
       <ErrorLine error={error} />
-      {records && <ToolRecordsView text={toolRecordsText(records, requests)} />}
+      <ToolRecordsView records={records} requests={requests} />
     </div>
   );
 }
 
-function ToolRecordsView({ text }: { text: ReturnType<typeof toolRecordsText> }) {
+function ToolRecordsView({ records, requests }: { records?: ToolCallRecords; requests: ModelRequestView[] }) {
+  if (!records) return null;
+  const text = toolRecordsText(records, requests);
   return (
     <div className="mt-2 flex flex-col gap-2">
       <p className="font-medium text-primary">完整输出（宿主记录，stdout／stderr 合并，已脱敏）</p>
       <pre className="max-h-64 overflow-auto rounded bg-base p-2 font-mono text-[11px] text-body">{text.output}</pre>
-      <p className="font-medium text-primary">
-        模型实际收到的结果 {text.modelViewSource && `· ${text.modelViewSource}`}
-      </p>
+      <p className="font-medium text-primary">{text.modelViewTitle}</p>
       <pre className="max-h-64 overflow-auto rounded bg-base p-2 font-mono text-[11px] text-body">{text.modelView}</pre>
     </div>
   );

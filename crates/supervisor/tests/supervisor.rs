@@ -14,6 +14,11 @@ use tokio::net::unix::{OwnedReadHalf, OwnedWriteHalf};
 use tokio::net::{UnixListener, UnixStream};
 
 const TOKEN: &str = "synthetic-supervisor-token";
+
+/// 覆盖率运行（cargo llvm-cov）时让监督器进程也写出覆盖数据；不影响命令环境（命令只拿 Exec 给的环境）。
+fn coverage_env() -> Option<(&'static str, std::ffi::OsString)> {
+    std::env::var_os("LLVM_PROFILE_FILE").map(|v| ("LLVM_PROFILE_FILE", v))
+}
 const CANARY: &str = "SYNTHETIC_SUPERVISOR_ENV_CANARY";
 
 struct Host {
@@ -36,6 +41,7 @@ async fn connected() -> Host {
         .env(ENV_SUPERVISOR_SOCKET, &socket)
         .env(ENV_SUPERVISOR_TOKEN, TOKEN)
         .env(ENV_SUPERVISOR_RUN, "run-1")
+        .envs(coverage_env())
         .env("SUPERVISOR_OWN_VAR", CANARY)
         .stdin(Stdio::null())
         .kill_on_drop(true)
@@ -225,6 +231,7 @@ async fn connected_rejected() -> (tempfile::TempDir, tokio::process::Child) {
         .env(ENV_SUPERVISOR_SOCKET, &socket)
         .env(ENV_SUPERVISOR_TOKEN, TOKEN)
         .env(ENV_SUPERVISOR_RUN, "run-1")
+        .envs(coverage_env())
         .kill_on_drop(true)
         .spawn()
         .unwrap();

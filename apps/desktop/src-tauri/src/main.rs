@@ -83,11 +83,9 @@ fn tool_call_records(
 
 fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
     let handle = app.handle().clone();
-    // 执行侧数据区（票 25）：`~/Library/Caches/<identifier>/exec/`，与应用数据区分离。
-    let exec_area = app.path().app_cache_dir()?.join("exec");
     let host = tauri::async_runtime::block_on(Host::launch(
         app.path().app_data_dir().map_err(|e| e.to_string()),
-        exec_area,
+        app.path().app_cache_dir().map_err(|e| e.to_string()),
         ModelService::from_env(|name| std::env::var(name).ok()),
         Box::new(move |event| emit_ui(&handle, event)),
     ))?;

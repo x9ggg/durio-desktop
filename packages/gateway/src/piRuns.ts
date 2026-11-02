@@ -78,26 +78,44 @@ export function hostShell(runId: string, toolCallId: string, waiters: ToolWaiter
         if (signal?.aborted) return reject(new Error('aborted'));
         const key = waiterKey(runId, toolCallId);
         let stopped: string | undefined;
-        const cancel = (reason: string) => {
+        const unwatch = watchStop(signal, timeout, (reason) => {
           stopped ??= reason;
           send({ type: 'toolExecCancelled', runId, callId: toolCallId });
-        };
-        const onAbort = () => cancel('aborted');
-        const timer =
-          timeout === undefined ? undefined : setTimeout(() => cancel(`timeout:${timeout}`), timeout * 1000);
-        signal?.addEventListener('abort', onAbort, { once: true });
+        });
         waiters.set(key, (result) => {
           waiters.delete(key);
-          clearTimeout(timer);
-          signal?.removeEventListener('abort', onAbort);
-          if (result.kind === 'failed') return reject(new Error(result.detail));
-          onData(Buffer.from(result.output));
-          if (result.kind === 'cancelled') return reject(new Error(stopped ?? 'aborted'));
-          resolve({ exitCode: result.exitCode });
+          unwatch();
+          try {
+            resolve(delivered(result, onData, stopped));
+          } catch (error) {
+            reject(error);
+          }
         });
         send({ type: 'toolExecRequested', runId, callId: toolCallId, modelCallId: modelCallId(toolCallId), command });
       }),
   };
+}
+
+/** 中止或到达 Pi 给的超时（秒）时调用 `stop`；返回取消监听的函数。 */
+function watchStop(signal: AbortSignal | undefined, timeout: number | undefined, stop: (reason: string) => void) {
+  const onAbort = () => stop('aborted');
+  const timer = timeout === undefined ? undefined : setTimeout(() => stop(`timeout:${timeout}`), timeout * 1000);
+  signal?.addEventListener('abort', onAbort, { once: true });
+  return () => {
+    clearTimeout(timer);
+    signal?.removeEventListener('abort', onAbort);
+  };
+}
+
+/**
+ * 宿主的结果交给 Pi 的 bash 工具：输出经 `onData`，退出码作为返回值；停止与宿主失败按 Pi 的约定抛出
+ * （`aborted`、`timeout:<秒>` 或宿主给出的原因）。
+ */
+function delivered(result: ToolExecResult, onData: (data: Buffer) => void, stopped: string | undefined) {
+  if (result.kind === 'failed') throw new Error(result.detail);
+  onData(Buffer.from(result.output));
+  if (result.kind === 'cancelled') throw new Error(stopped ?? 'aborted');
+  return { exitCode: result.exitCode };
 }
 
 /** Pi 的 bash 工具定义，每次调用以该调用的 toolCallId 交给宿主；不向命令暴露 Pi 会话环境变量。 */
@@ -194,52 +212,55 @@ export function outcomeOf(
   return { kind: 'completed', text: session.getLastAssistantText() ?? streamed };
 }
 
-/** 每个 Run 一个 Pi AgentSession；`abortRun` 停止对应的 AgentSession。 */
-export function createPiRuns(options: { home: string }) {
-  const sessions = new Map<string, AgentSession>();
-  const pending = new Set<Promise<void>>();
-  const waiters: ToolWaiters = new Map();
+/** 进行中的 Run 共享的状态：每个 Run 的 Pi 会话与等待宿主回复的 ToolCall。 */
+type PiRunsState = { home: string; sessions: Map<string, AgentSession>; waiters: ToolWaiters };
 
-  async function run(command: StartRun, send: SendEvent) {
-    const { runId } = command;
-    let streamed = '';
-    let session: AgentSession | undefined;
-    try {
-      session = await createSession(command, options.home, (callId) => hostShell(runId, callId, waiters, send));
-      sessions.set(runId, session);
-      session.subscribe((event) => {
-        if (event.type !== 'message_update' || event.assistantMessageEvent.type !== 'text_delta') return;
-        streamed += event.assistantMessageEvent.delta;
-        send({ type: 'runOutput', runId, delta: event.assistantMessageEvent.delta });
-      });
-      send({ type: 'runStarted', runId });
-      await session.prompt(command.input);
-      send({ type: 'runFinished', runId, outcome: outcomeOf(session, streamed) });
-    } catch (error) {
-      const detail = error instanceof Error ? error.message : String(error);
-      send({
-        type: 'runFinished',
-        runId,
-        outcome: { kind: 'failed', stage: 'adapter', detail, partialText: streamed },
-      });
-    } finally {
-      sessions.delete(runId);
-      session?.dispose();
-    }
+/** 驱动一个 Run 直到 Pi 结束，并报告结果。 */
+async function runPi(state: PiRunsState, command: StartRun, send: SendEvent) {
+  const { runId } = command;
+  let streamed = '';
+  let session: AgentSession | undefined;
+  try {
+    session = await createSession(command, state.home, (callId) => hostShell(runId, callId, state.waiters, send));
+    state.sessions.set(runId, session);
+    session.subscribe((event) => {
+      if (event.type !== 'message_update' || event.assistantMessageEvent.type !== 'text_delta') return;
+      streamed += event.assistantMessageEvent.delta;
+      send({ type: 'runOutput', runId, delta: event.assistantMessageEvent.delta });
+    });
+    send({ type: 'runStarted', runId });
+    await session.prompt(command.input);
+    send({ type: 'runFinished', runId, outcome: outcomeOf(session, streamed) });
+  } catch (error) {
+    const detail = error instanceof Error ? error.message : String(error);
+    send({
+      type: 'runFinished',
+      runId,
+      outcome: { kind: 'failed', stage: 'adapter', detail, partialText: streamed },
+    });
+  } finally {
+    state.sessions.delete(runId);
+    session?.dispose();
   }
+}
+
+/** 每个 Run 一个 Pi AgentSession；`abortRun` 停止对应的 AgentSession，`toolExecFinished` 交给等待中的 bash 调用。 */
+export function createPiRuns(options: { home: string }) {
+  const state: PiRunsState = { home: options.home, sessions: new Map(), waiters: new Map() };
+  const pending = new Set<Promise<void>>();
 
   return {
     handle(command: RunCommand, send: SendEvent) {
-      if (command.type === 'abortRun') {
-        void sessions.get(command.runId)?.abort();
-        return;
+      switch (command.type) {
+        case 'abortRun':
+          return void state.sessions.get(command.runId)?.abort();
+        case 'toolExecFinished':
+          return state.waiters.get(waiterKey(command.runId, command.callId))?.(command.result);
+        case 'startRun': {
+          const job = runPi(state, command, send).finally(() => pending.delete(job));
+          pending.add(job);
+        }
       }
-      if (command.type === 'toolExecFinished') {
-        waiters.get(waiterKey(command.runId, command.callId))?.(command.result);
-        return;
-      }
-      const job = run(command, send).finally(() => pending.delete(job));
-      pending.add(job);
     },
     /** 等待所有进行中的 Run 结束（测试与退出用）。 */
     idle: async () => {

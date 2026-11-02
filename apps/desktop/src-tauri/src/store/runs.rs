@@ -473,19 +473,27 @@ fn model_requests(
         .collect::<rusqlite::Result<_>>()?;
     requests
         .into_iter()
-        .map(|(id, seq)| {
-            let attempts = attempts
-                .query_map([&id], attempt_row)?
-                .collect::<rusqlite::Result<_>>()?;
-            let source_tool_call_ids = source_tool_calls(conn, &id)?;
-            Ok(ModelRequestView {
-                id,
-                seq,
-                attempts,
-                source_tool_call_ids,
-            })
-        })
+        .map(|(id, seq)| model_request(conn, &mut attempts, id, seq))
         .collect()
+}
+
+/// 一次模型调用：它的 Attempt 与它首次交给模型的 ToolCall 结果。
+fn model_request(
+    conn: &rusqlite::Connection,
+    attempts: &mut rusqlite::Statement<'_>,
+    id: String,
+    seq: i64,
+) -> rusqlite::Result<ModelRequestView> {
+    let attempts = attempts
+        .query_map([&id], attempt_row)?
+        .collect::<rusqlite::Result<_>>()?;
+    let source_tool_call_ids = source_tool_calls(conn, &id)?;
+    Ok(ModelRequestView {
+        id,
+        seq,
+        attempts,
+        source_tool_call_ids,
+    })
 }
 
 pub(super) fn insert_blob(

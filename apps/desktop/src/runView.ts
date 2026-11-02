@@ -233,8 +233,8 @@ export function toolRecordsText(records: ToolCallRecords, requests: ModelRequest
   return {
     output: records.output ?? '完整输出未保存',
     modelView: view?.output ?? '尚未交给模型',
-    modelViewSource: view
-      ? `${requestName(requests, view.modelRequestId)}（Attempt ${view.attemptId}）请求原文中的工具结果`
-      : '',
+    modelViewTitle: view
+      ? `模型实际收到的结果 · ${requestName(requests, view.modelRequestId)}（Attempt ${view.attemptId}）请求原文中的工具结果`
+      : '模型实际收到的结果',
   };
 }

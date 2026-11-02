@@ -118,18 +118,13 @@ async fn serve(mut lines: Commands, mut write: OwnedWriteHalf) -> String {
                 cwd,
                 env,
             }) => {
-                let (running, frames) = (running.clone(), frames.clone());
-                tokio::spawn(async move {
-                    let frame = match execute(exec_id, &command, &cwd, env, &running).await {
-                        Ok((exit, output)) => SupervisorFrame::Finished {
-                            exec_id,
-                            exit,
-                            output,
-                        },
-                        Err(detail) => SupervisorFrame::StartFailed { exec_id, detail },
-                    };
-                    let _ = frames.send(frame);
-                });
+                let exec = Exec {
+                    exec_id,
+                    command,
+                    cwd,
+                    env,
+                };
+                tokio::spawn(exec.run(running.clone(), frames.clone()));
             }
             Ok(SupervisorCommand::Kill { exec_id }) => running.kill(exec_id),
             Ok(_) => break "握手后收到了握手命令".to_owned(),
@@ -141,14 +136,38 @@ async fn serve(mut lines: Commands, mut write: OwnedWriteHalf) -> String {
     ended
 }
 
-/// 执行一条命令直到结束。命令未能启动时返回原因。
-async fn execute(
+/// 宿主要求执行的一条命令。
+struct Exec {
     exec_id: u64,
-    command: &str,
-    cwd: &str,
+    command: String,
+    cwd: String,
     env: Vec<(String, String)>,
-    running: &Running,
-) -> Result<(ExecExit, String), String> {
+}
+
+impl Exec {
+    /// 执行并回报结果帧。
+    async fn run(self, running: Running, frames: mpsc::UnboundedSender<SupervisorFrame>) {
+        let exec_id = self.exec_id;
+        let frame = match execute(self, &running).await {
+            Ok((exit, output)) => SupervisorFrame::Finished {
+                exec_id,
+                exit,
+                output,
+            },
+            Err(detail) => SupervisorFrame::StartFailed { exec_id, detail },
+        };
+        let _ = frames.send(frame);
+    }
+}
+
+/// 执行一条命令直到结束。命令未能启动时返回原因。
+async fn execute(exec: Exec, running: &Running) -> Result<(ExecExit, String), String> {
+    let Exec {
+        exec_id,
+        command,
+        cwd,
+        env,
+    } = exec;
     let platform = durio_platform::current();
     let (mut reader, writer) = std::io::pipe().map_err(|e| format!("无法建立输出管道：{e}"))?;
     let stdout = writer

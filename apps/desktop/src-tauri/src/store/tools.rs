@@ -167,32 +167,58 @@ pub(super) fn tool_calls(
     run_id: &str,
 ) -> rusqlite::Result<Vec<ToolCallView>> {
     conn.prepare(
-        "SELECT t.id, t.seq, t.provider_call_id, t.model_call_id, t.tool, t.command, t.workspace_root,
-            t.executor, t.supervisor_pid, t.proposed_by, t.result_request_id, t.state, t.exit_code,
-            t.detail, t.requested_at, t.ended_at, b.byte_len
+        "SELECT t.id, t.provider_call_id, t.model_call_id, t.tool, t.command, t.workspace_root,
+            t.executor, t.proposed_by, t.seq, t.supervisor_pid, t.result_request_id, t.state,
+            t.exit_code, t.detail, t.requested_at, t.ended_at, b.byte_len
          FROM tool_call t LEFT JOIN blob b ON b.id = t.output_blob
          WHERE t.run_id = ?1 ORDER BY t.seq",
     )?
-    .query_map([run_id], |r| {
-        Ok(ToolCallView {
-            id: r.get(0)?,
-            seq: r.get(1)?,
-            provider_call_id: r.get(2)?,
-            model_call_id: r.get(3)?,
-            tool: r.get(4)?,
-            command: r.get(5)?,
-            workspace_root: r.get(6)?,
-            executor: r.get(7)?,
-            supervisor_pid: r.get(8)?,
-            proposed_by: r.get(9)?,
-            result_request_id: r.get(10)?,
-            state: parse_state(r.get(11)?, r.get(12)?, r.get(13)?)?,
-            requested_at: r.get(14)?,
-            ended_at: r.get(15)?,
-            output_bytes: r.get(16)?,
-        })
-    })?
+    .query_map([run_id], tool_call_row)?
     .collect()
+}
+
+fn tool_call_row(r: &rusqlite::Row<'_>) -> rusqlite::Result<ToolCallView> {
+    let [id, provider_call_id, model_call_id, tool] = texts(r, 0)?;
+    let [command, workspace_root, executor, proposed_by] = texts(r, 4)?;
+    let (seq, supervisor_pid, result_request_id) = links(r)?;
+    let (requested_at, ended_at, output_bytes) = timing(r)?;
+    Ok(ToolCallView {
+        id,
+        seq,
+        provider_call_id,
+        model_call_id,
+        tool,
+        command,
+        workspace_root,
+        executor,
+        supervisor_pid,
+        proposed_by,
+        result_request_id,
+        state: state_column(r)?,
+        requested_at,
+        ended_at,
+        output_bytes,
+    })
+}
+
+/// 自第 `at` 列起的 4 个文本列。
+fn texts(r: &rusqlite::Row<'_>, at: usize) -> rusqlite::Result<[String; 4]> {
+    Ok([r.get(at)?, r.get(at + 1)?, r.get(at + 2)?, r.get(at + 3)?])
+}
+
+/// 第 8–10 列：序号、执行监督器进程、首个携带结果的模型调用。
+fn links(r: &rusqlite::Row<'_>) -> rusqlite::Result<(i64, Option<u32>, Option<String>)> {
+    Ok((r.get(8)?, r.get(9)?, r.get(10)?))
+}
+
+/// 第 11–13 列：状态、退出码、说明。
+fn state_column(r: &rusqlite::Row<'_>) -> rusqlite::Result<ToolCallState> {
+    parse_state(r.get(11)?, r.get(12)?, r.get(13)?)
+}
+
+/// 第 14–16 列：登记与结束时间、完整输出字节数。
+fn timing(r: &rusqlite::Row<'_>) -> rusqlite::Result<(i64, Option<i64>, Option<i64>)> {
+    Ok((r.get(14)?, r.get(15)?, r.get(16)?))
 }
 
 /// 本次请求首次交给模型的 ToolCall 结果。

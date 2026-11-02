@@ -322,28 +322,35 @@ impl RunManager {
             .tool_call_blobs(tool_call_id)
             .map_err(|e| format!("读取 ToolCall 失败：{e}"))?
             .ok_or("ToolCall 不存在")?;
-        let output = match output_blob {
-            Some(id) => self
-                .read_blob(&id, "工具输出")?
-                .map(|bytes| String::from_utf8_lossy(&bytes).into_owned()),
-            None => None,
-        };
-        let model_view = match result_request {
-            Some((model_request_id, attempt_id, blob)) => self
-                .read_record::<durio_protocol::app::RequestRecord>(&blob, "请求记录")?
-                .and_then(|request| {
-                    tool_results(&request.body)
-                        .into_iter()
-                        .find(|(call_id, _)| *call_id == model_call_id)
-                })
-                .map(|(_, output)| ModelViewRecord {
-                    model_request_id,
-                    attempt_id,
-                    output,
-                }),
-            None => None,
-        };
+        let output = output_blob
+            .map(|id| self.read_blob(&id, "工具输出"))
+            .transpose()?
+            .flatten()
+            .map(|bytes| String::from_utf8_lossy(&bytes).into_owned());
+        let model_view = result_request
+            .map(|request| self.model_view(&model_call_id, request))
+            .transpose()?
+            .flatten();
         Ok(ToolCallRecords { output, model_view })
+    }
+
+    /// 模型实际收到的工具结果：首个携带它的请求原文里，该调用的 `function_call_output`。
+    fn model_view(
+        &self,
+        model_call_id: &str,
+        (model_request_id, attempt_id, blob): (String, String, String),
+    ) -> Result<Option<ModelViewRecord>, String> {
+        let request = self.read_record::<durio_protocol::app::RequestRecord>(&blob, "请求记录")?;
+        let carried = request.and_then(|request| {
+            tool_results(&request.body)
+                .into_iter()
+                .find(|(call_id, _)| call_id == model_call_id)
+        });
+        Ok(carried.map(|(_, output)| ModelViewRecord {
+            model_request_id,
+            attempt_id,
+            output,
+        }))
     }
 
     fn read_blob(&self, blob_id: &str, what: &str) -> Result<Option<Vec<u8>>, String> {

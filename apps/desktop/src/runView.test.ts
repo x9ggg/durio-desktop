@@ -332,11 +332,15 @@ test('a model request names the tool calls whose results it first carried', () =
 test('the full output and the model view are shown separately, with missing records said as missing', () => {
   assert.deepEqual(
     toolRecordsText({ output: 'a\nb\n', modelView: { modelRequestId: 'q2', attemptId: 'a2', output: 'b' } }, requests),
-    { output: 'a\nb\n', modelView: 'b', modelViewSource: '模型调用 #2（Attempt a2）请求原文中的工具结果' },
+    {
+      output: 'a\nb\n',
+      modelView: 'b',
+      modelViewTitle: '模型实际收到的结果 · 模型调用 #2（Attempt a2）请求原文中的工具结果',
+    },
   );
   assert.deepEqual(toolRecordsText({ output: null, modelView: null }, requests), {
     output: '完整输出未保存',
     modelView: '尚未交给模型',
-    modelViewSource: '',
+    modelViewTitle: '模型实际收到的结果',
   });
 });

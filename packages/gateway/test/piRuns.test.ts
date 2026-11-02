@@ -7,7 +7,7 @@ import { join } from 'node:path';
 import { afterEach, test } from 'node:test';
 import type { GatewayFrame, HostFrame, ToolExecResult } from '@durio/protocol';
 import { startFakeModel } from '../../../scripts/fake-upstream/fake-model.mjs';
-import { PI_SDK_PACKAGE, createPiRuns, outcomeOf, piSdkProvider } from '../src/piRuns.ts';
+import { PI_SDK_PACKAGE, createPiRuns, hostShell, outcomeOf, piSdkProvider } from '../src/piRuns.ts';
 
 const KEY = 'relay-token-standing-in-for-the-host';
 const dirs: string[] = [];
@@ -177,4 +177,64 @@ test('a non-zero exit and a host failure both reach Pi as failed tool results', 
   });
   assert.match(refused.requests[1]!.toolResult!.output, /SYNTHETIC_HOST_REFUSAL/);
   assert.doesNotMatch(refused.requests[1]!.toolResult!.output, /DURIO_WORKSPACE_MARKER/);
+});
+
+/** hostShell 的替身宿主：记下发出的帧，按需回复。 */
+function shellHarness() {
+  const sent: GatewayFrame[] = [];
+  const waiters = new Map<string, (result: ToolExecResult) => void>();
+  const ops = hostShell('run-1', 'call_9|fc_9', waiters, (frame) => sent.push(frame));
+  const reply = (result: ToolExecResult) => waiters.get('run-1\ncall_9|fc_9')!(result);
+  const output: string[] = [];
+  const onData = (data: Buffer) => output.push(data.toString());
+  return { sent, waiters, ops, reply, output, onData };
+}
+
+test('a bash call that is already aborted is never sent to the host', async () => {
+  const h = shellHarness();
+  const controller = new AbortController();
+  controller.abort();
+
+  await assert.rejects(
+    h.ops.exec('true', '/gateway/cwd', { onData: h.onData, signal: controller.signal }),
+    /^Error: aborted$/,
+  );
+  assert.deepEqual(h.sent, []);
+});
+
+test('aborting or timing out asks the host to stop the command and reports it the way Pi expects', async () => {
+  const aborted = shellHarness();
+  const controller = new AbortController();
+  const running = aborted.ops.exec('sleep 30', '/gateway/cwd', { onData: aborted.onData, signal: controller.signal });
+  controller.abort();
+  assert.deepEqual(aborted.sent.at(-1), { type: 'toolExecCancelled', runId: 'run-1', callId: 'call_9|fc_9' });
+  aborted.reply({ kind: 'cancelled', output: 'partial\n' });
+  await assert.rejects(running, /^Error: aborted$/);
+  assert.deepEqual(aborted.output, ['partial\n'], 'what the command printed before it stopped reaches Pi');
+  assert.equal(aborted.waiters.size, 0);
+
+  const timed = shellHarness();
+  const slow = timed.ops.exec('sleep 30', '/gateway/cwd', { onData: timed.onData, timeout: 0.01 });
+  await new Promise((r) => setTimeout(r, 30));
+  assert.equal(timed.sent.at(-1)?.type, 'toolExecCancelled');
+  timed.reply({ kind: 'cancelled', output: '' });
+  await assert.rejects(slow, /^Error: timeout:0.01$/);
+});
+
+test('the host decides where and how the command runs: neither Pi cwd nor env is sent', async () => {
+  const h = shellHarness();
+  const done = h.ops.exec('echo hi', '/gateway/cwd', { onData: h.onData, env: { SECRET: 'gateway-env' }, timeout: 60 });
+  h.reply({ kind: 'exited', exitCode: 7, output: 'hi\n' });
+
+  assert.deepEqual(await done, { exitCode: 7 });
+  assert.deepEqual(h.sent, [
+    { type: 'toolExecRequested', runId: 'run-1', callId: 'call_9|fc_9', modelCallId: 'call_9', command: 'echo hi' },
+  ]);
+  assert.deepEqual(h.output, ['hi\n']);
+
+  const refused = shellHarness();
+  const failing = refused.ops.exec('echo hi', '/gateway/cwd', { onData: refused.onData });
+  refused.reply({ kind: 'failed', detail: 'supervisor unavailable' });
+  await assert.rejects(failing, /^Error: supervisor unavailable$/);
+  assert.deepEqual(refused.output, [], 'a failure carries no made-up output');
 });

@@ -28,7 +28,7 @@ impl Host {
     /// 打印原因后以退出码 1 退出（Tauri 会把 setup 返回的错误变成 abort，所以不经错误返回）。
     pub async fn launch(
         data_dir: Result<PathBuf, String>,
-        exec_area: PathBuf,
+        cache_dir: Result<PathBuf, String>,
         model: Result<Option<ModelService>, String>,
         notify: Box<dyn Fn(UiEvent) + Send + Sync>,
     ) -> Result<Self, String> {
@@ -38,6 +38,10 @@ impl Host {
                 eprintln!("[durio] {e}；本实例退出");
                 std::process::exit(1);
             });
+        // 执行侧数据区（票 25）：`~/Library/Caches/<identifier>/exec/`，与应用数据区分离。
+        let exec_area = cache_dir
+            .map(|dir| dir.join("exec"))
+            .map_err(|e| format!("无法确定执行侧数据区：{e}"))?;
         Self::start(
             Arc::new(area),
             GatewayLaunch::development,
@@ -88,12 +92,30 @@ mod tests {
     use super::*;
 
     #[tokio::test]
+    async fn without_an_execution_area_the_host_does_not_start() {
+        let data = tempfile::tempdir().unwrap();
+
+        let launched = Host::launch(
+            Ok(data.path().to_path_buf()),
+            Err("no cache directory".into()),
+            Ok(None),
+            Box::new(|_| {}),
+        )
+        .await;
+
+        let Err(reason) = launched else {
+            panic!("the host must not start without an execution area");
+        };
+        assert!(reason.contains("无法确定执行侧数据区：no cache directory"));
+    }
+
+    #[tokio::test]
     async fn a_launched_host_reports_the_missing_model_service_and_keeps_the_gateway() {
         let data = tempfile::tempdir().unwrap();
 
         let host = Host::launch(
             Ok(data.path().to_path_buf()),
-            data.path().join("exec"),
+            Ok(data.path().join("cache")),
             Ok(None),
             Box::new(|_| {}),
         )
