@@ -13,6 +13,7 @@ import type {
 import {
   attemptLabel,
   canSend,
+  composerTarget,
   describeRun,
   describeToolCall,
   latestOnly,
@@ -201,6 +202,13 @@ test('the composer sends only with input, an available current workspace and a h
   assert.equal(canSend('hi', ready, null), false);
   assert.equal(canSend('hi', ready, undefined), false);
   assert.equal(canSend('hi', ready, gone), false);
+});
+
+test('the composer sends to the current workspace and says where, or that no folder is open', () => {
+  assert.deepEqual(composerTarget(ws), { id: 'w1', line: '/ws' });
+  assert.deepEqual(composerTarget(gone), { id: 'w1', line: '/ws' });
+  assert.deepEqual(composerTarget(null), { id: undefined, line: '尚未打开文件夹' });
+  assert.deepEqual(composerTarget(undefined), { id: undefined, line: '尚未打开文件夹' });
 });
 
 test('the readiness line states why dispatch is blocked, or which model path is used', () => {

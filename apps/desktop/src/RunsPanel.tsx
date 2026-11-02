@@ -20,6 +20,7 @@ import {
 import {
   attemptLabel,
   canSend,
+  composerTarget,
   DOT,
   describeToolCall,
   latestOnly,
@@ -114,10 +115,11 @@ function Composer(props: {
   const { readiness, workspace } = props;
   const [input, setInput] = useState('');
   const [error, setError] = useState<string>();
+  const target = composerTarget(workspace);
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
-    const result = await submitRun(workspace?.workspace.id, input);
+    const result = await submitRun(target.id, input);
     setError(result.error);
     if (result.runId) {
       setInput('');
@@ -130,9 +132,7 @@ function Composer(props: {
   return (
     <form onSubmit={submit} className="flex flex-col gap-2">
       <p className="rounded-md bg-subtle px-3 py-2 text-xs text-body">{readinessLine(readiness)}</p>
-      <p className="font-mono text-xs break-all text-muted">
-        工作目录 · {workspace ? workspace.workspace.rootPath : '尚未打开文件夹'}
-      </p>
+      <p className="font-mono text-xs break-all text-muted">工作目录 · {target.line}</p>
       <div className="flex gap-2">
         <input
           value={input}

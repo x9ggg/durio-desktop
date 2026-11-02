@@ -13,7 +13,7 @@ import { followGatewayStatus } from './gatewayStatusFeed.ts';
 import { viewGateway, type GatewayView } from './gatewayView.ts';
 import { RunsPanel } from './RunsPanel.tsx';
 import { viewStartup, type StartupView, type StepState } from './startupView.ts';
-import { describeDirectory, followWorkbench, type WorkbenchState } from './workspaceView.ts';
+import { followWorkbench, workbenchPanel, type CurrentView, type WorkbenchState } from './workspaceView.ts';
 
 export function App() {
   const [startup, setStartup] = useState<StartupView>();
@@ -167,6 +167,7 @@ function Workbench() {
     return () => window.removeEventListener('focus', refresh);
   }, [bench]);
 
+  const panel = workbenchPanel(state, error);
   return (
     <>
       <Panel title="工作台">
@@ -174,43 +175,34 @@ function Workbench() {
           <button
             type="button"
             onClick={() => void bench.open()}
-            disabled={state.opening}
+            disabled={panel.button.disabled}
             className="shrink-0 rounded-md bg-durio px-4 py-1.5 text-sm font-medium text-on-durio disabled:opacity-50"
           >
-            {state.opening ? '正在选择…' : '打开文件夹…'}
+            {panel.button.label}
           </button>
-          {state.notice && (
-            <p className={`text-sm break-all ${state.notice.tone === 'err' ? 'text-err' : 'text-ok'}`}>
-              {state.notice.text}
-            </p>
-          )}
+          <p className={`text-sm break-all empty:hidden ${panel.notice.className}`}>{panel.notice.text}</p>
         </div>
-        {error && <p className="mt-2 text-sm text-err">{error}</p>}
-        <CurrentWorkspace current={state.current} />
+        <p className="mt-2 text-sm text-err empty:hidden">{panel.error}</p>
+        <CurrentWorkspace view={panel.current} />
       </Panel>
       <RunsPanel workspace={state.current} onRefused={() => void bench.refresh()} />
     </>
   );
 }
 
-function CurrentWorkspace({ current }: { current: WorkspaceView | null | undefined }) {
-  if (current === undefined) return <p className="mt-4 text-sm text-muted">正在读取当前 Workspace…</p>;
-  if (current === null) {
-    return <p className="mt-4 text-sm text-muted">尚未打开文件夹。选择一个项目文件夹开始，空文件夹也可以。</p>;
-  }
-  const directory = describeDirectory(current.directory);
-  const { workspace } = current;
+function CurrentWorkspace({ view }: { view: CurrentView }) {
+  if (!view.shown) return <p className="mt-4 text-sm text-muted">{view.message}</p>;
   return (
     <div className="mt-4 flex flex-col gap-2 rounded-md bg-subtle px-3 py-2">
-      <p className="font-mono text-sm break-all text-primary">{workspace.rootPath}</p>
-      <StatusLine tone={directory.tone} label={directory.label} detail={directory.detail} />
+      <p className="font-mono text-sm break-all text-primary">{view.root}</p>
+      <StatusLine tone={view.status.tone} label={view.status.label} detail={view.status.detail} />
       <dl className="grid grid-cols-[max-content_1fr] gap-x-4 gap-y-1 font-mono text-xs text-muted">
-        <dt>Workspace</dt>
-        <dd>{workspace.id}</dd>
-        <dt>Project</dt>
-        <dd>{workspace.projectId}</dd>
-        <dt>登记于</dt>
-        <dd>{new Date(workspace.registeredAt).toLocaleString('zh-CN')}</dd>
+        {view.facts.map(([term, value]) => (
+          <Fragment key={term}>
+            <dt>{term}</dt>
+            <dd>{value}</dd>
+          </Fragment>
+        ))}
       </dl>
     </div>
   );

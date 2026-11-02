@@ -13,10 +13,8 @@ mod supervisor;
 mod test_support;
 mod workspace;
 
-use std::path::{Path, PathBuf};
-use std::sync::Arc;
+use std::path::PathBuf;
 
-use durio_platform::Platform;
 use durio_protocol::app::{
     AttemptRecords, EVENT_GATEWAY_STATUS, GatewayStatusUpdate, OpenWorkspace, RunDetail,
     RunReadiness, RunSummary, StartupReport, ToolCallRecords, WorkspaceView,
@@ -25,8 +23,7 @@ use host::{BlockedStartup, Host, Launched};
 use model_service::ModelService;
 use run_manager::UiEvent;
 use tauri::{AppHandle, Emitter, Manager, RunEvent, State};
-use tokio::sync::watch;
-use workspace::{ProtectedDirs, Workbench};
+use tokio::sync::{oneshot, watch};
 
 /// 本次启动的数据区与核心库结果；启动被阻止时这是 UI 唯一可读的状态。
 #[tauri::command]
@@ -41,40 +38,38 @@ fn gateway_status(host: State<'_, Host>) -> GatewayStatusUpdate {
 
 /// 「打开文件夹」（票 49）：在主窗口上显示系统目录面板，选择交给宿主核对、登记并设为当前 Workspace。
 #[tauri::command]
-async fn open_workspace(
-    app: AppHandle,
-    workbench: State<'_, Arc<Workbench>>,
-) -> Result<OpenWorkspace, String> {
-    Ok(workbench.open(pick_folder(app)).await)
+async fn open_workspace(app: AppHandle, host: State<'_, Host>) -> Result<OpenWorkspace, String> {
+    Ok(host.workbench.open(pick_folder(app)).await)
 }
 
-/// 系统目录面板；`Ok(None)` 表示用户取消。面板只能在主线程上显示，选择结果在另一线程等待。
+/// 系统目录面板；`Ok(None)` 表示用户取消。面板只能在主线程上显示。
 async fn pick_folder(app: AppHandle) -> Result<Option<PathBuf>, String> {
-    let (chosen, choice) = tokio::sync::oneshot::channel();
-    let window = app.get_webview_window("main");
-    app.run_on_main_thread(move || {
-        let mut panel = rfd::AsyncFileDialog::new()
-            .set_title("打开文件夹")
-            .set_can_create_directories(true);
-        if let Some(window) = &window {
-            panel = panel.set_parent(window);
-        }
-        let picked = panel.pick_folder();
-        std::thread::spawn(move || {
-            let picked = tauri::async_runtime::block_on(picked);
-            let _ = chosen.send(picked.map(|folder| folder.path().to_path_buf()));
-        });
-    })
-    .map_err(|e| format!("无法显示系统面板：{e}"))?;
+    let (chosen, choice) = oneshot::channel();
+    let main = app.clone();
+    app.run_on_main_thread(move || show_folder_panel(&main, chosen))
+        .map_err(|e| format!("无法显示系统面板：{e}"))?;
     choice.await.map_err(|_| "系统面板没有交回结果".to_owned())
+}
+
+/// 在主线程上以主窗口为父窗口显示面板，在另一线程等用户选择后交回。
+fn show_folder_panel(app: &AppHandle, chosen: oneshot::Sender<Option<PathBuf>>) {
+    let mut panel = rfd::AsyncFileDialog::new()
+        .set_title("打开文件夹")
+        .set_can_create_directories(true);
+    if let Some(window) = app.get_webview_window("main") {
+        panel = panel.set_parent(&window);
+    }
+    let picked = panel.pick_folder();
+    std::thread::spawn(move || {
+        let picked = tauri::async_runtime::block_on(picked);
+        let _ = chosen.send(picked.map(|folder| folder.path().to_path_buf()));
+    });
 }
 
 /// 当前 Workspace 与宿主这次实际读取其目录的结果。
 #[tauri::command]
-async fn current_workspace(
-    workbench: State<'_, Arc<Workbench>>,
-) -> Result<Option<WorkspaceView>, String> {
-    let workbench = workbench.inner().clone();
+async fn current_workspace(host: State<'_, Host>) -> Result<Option<WorkspaceView>, String> {
+    let workbench = host.workbench.clone();
     tauri::async_runtime::spawn_blocking(move || workbench.current())
         .await
         .map_err(|e| e.to_string())?
@@ -133,11 +128,6 @@ fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
                 host.gateway_status.clone(),
                 app.handle().clone(),
             ));
-            let home = durio_platform::current()
-                .user_home()
-                .map_err(|e| format!("无法确定用户主目录：{e}"))?;
-            let protected = ProtectedDirs::new(&home, Path::new(&host.startup.data_area));
-            app.manage(Arc::new(Workbench::new(host.store.clone(), protected)));
             app.manage(host.startup.clone());
             app.manage(host);
         }

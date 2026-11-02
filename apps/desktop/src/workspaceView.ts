@@ -42,26 +42,26 @@ export function describeDirectory(state: DirectoryState): { tone: Tone; label: s
 
 const CHOOSE = '请选择具体的项目文件夹。';
 
+/** 不带参数的原因的固定说明。 */
+const FIXED_REASON: Record<Exclude<NotOpenedReason['kind'], 'directory' | 'store' | 'panelFailed'>, string> = {
+  rootVolume: `根卷不能作为工作目录，${CHOOSE}`,
+  homeDirectory: `用户主目录或它的上级不能作为工作目录，${CHOOSE}`,
+  systemDirectory: `macOS 系统目录不能作为工作目录，${CHOOSE}`,
+  controlData: `这里是（或包含）durio 的应用数据区或系统凭证库，不能作为工作目录，${CHOOSE}`,
+  invalidPath: '路径无效：不是绝对路径，或不是有效的 UTF-8。',
+  busy: '上一次打开文件夹还没有结束。',
+};
+
 function reasonText(reason: NotOpenedReason): string {
   switch (reason.kind) {
-    case 'rootVolume':
-      return `根卷不能作为工作目录，${CHOOSE}`;
-    case 'homeDirectory':
-      return `用户主目录或它的上级不能作为工作目录，${CHOOSE}`;
-    case 'systemDirectory':
-      return `macOS 系统目录不能作为工作目录，${CHOOSE}`;
-    case 'controlData':
-      return `这里是（或包含）durio 的应用数据区或系统凭证库，不能作为工作目录，${CHOOSE}`;
     case 'directory':
       return problemText(reason.problem);
-    case 'invalidPath':
-      return '路径无效：不是绝对路径，或不是有效的 UTF-8。';
     case 'store':
       return `核心库写入失败，没有登记或切换（${reason.detail}）。`;
     case 'panelFailed':
       return `系统面板未能打开（${reason.detail}）。`;
-    case 'busy':
-      return '上一次打开文件夹还没有结束。';
+    default:
+      return FIXED_REASON[reason.kind];
   }
 }
 
@@ -81,6 +81,52 @@ export function openNotice(outcome: OpenWorkspace): Notice | undefined {
       return { tone: 'err', text: `${prefix}${reasonText(outcome.reason)}` };
     }
   }
+}
+
+export type CurrentView =
+  | { shown: false; message: string }
+  | {
+      shown: true;
+      root: string;
+      status: { tone: Tone; label: string; detail: string };
+      facts: Array<[string, string]>;
+    };
+
+/** 当前 Workspace 一栏显示的内容。 */
+export function currentView(current: WorkspaceView | null | undefined): CurrentView {
+  if (current === undefined) return { shown: false, message: '正在读取当前 Workspace…' };
+  if (current === null) return { shown: false, message: '尚未打开文件夹。选择一个项目文件夹开始，空文件夹也可以。' };
+  const { workspace } = current;
+  return {
+    shown: true,
+    root: workspace.rootPath,
+    status: describeDirectory(current.directory),
+    facts: [
+      ['Workspace', workspace.id],
+      ['Project', workspace.projectId],
+      ['登记于', new Date(workspace.registeredAt).toLocaleString('zh-CN')],
+    ],
+  };
+}
+
+const NOTICE_COLOR: Record<Tone, string> = { ok: 'text-ok', err: 'text-err', active: 'text-active' };
+
+/** 工作台面板显示的内容；组件只按它渲染，空文本不占位。 */
+export function workbenchPanel(
+  state: WorkbenchState,
+  error: string | undefined,
+): {
+  button: { label: string; disabled: boolean };
+  notice: { text: string; className: string };
+  error: string;
+  current: CurrentView;
+} {
+  return {
+    button: { label: state.opening ? '正在选择…' : '打开文件夹…', disabled: state.opening },
+    notice: { text: state.notice?.text ?? '', className: NOTICE_COLOR[state.notice?.tone ?? 'ok'] },
+    error: error ?? '',
+    current: currentView(state.current),
+  };
 }
 
 /**

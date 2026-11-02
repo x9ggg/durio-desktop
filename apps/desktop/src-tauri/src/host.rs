@@ -4,6 +4,7 @@
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 
+use durio_platform::Platform;
 use durio_protocol::app::{GatewayStatusUpdate, StartupReport};
 use tokio::sync::watch;
 
@@ -14,6 +15,7 @@ use crate::model_service::ModelService;
 use crate::run_manager::{RunDeps, RunManager, UiEvent};
 use crate::store::CoreStore;
 use crate::supervisor::{SupervisorHub, SupervisorLaunch};
+use crate::workspace::{ProtectedDirs, Workbench};
 
 /// 启动结果：核心库就绪才有宿主；否则只有启动诊断，Gateway 与执行都未开始。
 pub enum Launched {
@@ -37,7 +39,8 @@ pub struct Host {
     /// 本次启动对数据区与核心库做了什么。
     pub startup: StartupReport,
     area: Arc<AppDataArea>,
-    pub store: Arc<Mutex<CoreStore>>,
+    /// 工作台的「打开文件夹」与当前 Workspace（票 49）；核心库经它与 Run 编排访问。
+    pub workbench: Arc<Workbench>,
     pub runs: Arc<RunManager>,
     pub gateway_status: watch::Receiver<GatewayStatusUpdate>,
     /// 本实例拉起的 Gateway；退出时取出并收束。
@@ -99,6 +102,12 @@ impl Host {
             }));
         };
         let store = Arc::new(Mutex::new(store));
+        // 禁区按账户记录中的主目录与本数据区核对（票 49），不受 HOME 环境变量影响。
+        let home = durio_platform::current()
+            .user_home()
+            .map_err(|e| format!("无法确定用户主目录：{e}"))?;
+        let protected = ProtectedDirs::new(&home, area.root());
+        let workbench = Arc::new(Workbench::new(store.clone(), protected));
         let gateway = Gateway::start(launch(area.clone()));
         let frames = gateway
             .take_frames()
@@ -109,7 +118,7 @@ impl Host {
         let supervisors = SupervisorHub::start(area.clone(), supervisor)
             .map_err(|e| format!("无法建立执行监督器控制 socket：{e}"))?;
         let runs = RunManager::start(RunDeps {
-            store: store.clone(),
+            store,
             blobs: Arc::new(BlobStore::new(area.clone())),
             supervisors,
             model,
@@ -123,7 +132,7 @@ impl Host {
         Ok(Launched::Ready(Self {
             startup,
             area,
-            store,
+            workbench,
             runs,
             gateway_status: gateway.status(),
             gateway: Mutex::new(Some(gateway)),
@@ -293,5 +302,38 @@ mod tests {
             !data.path().join("run/supervisor.sock").exists(),
             "no control socket is left behind after exit"
         );
+    }
+
+    #[tokio::test]
+    async fn the_host_workbench_refuses_its_own_data_area_and_the_account_home() {
+        use durio_protocol::app::{NotOpenedReason, OpenWorkspace};
+        let data = tempfile::tempdir().unwrap();
+        let Launched::Ready(host) = Host::launch(
+            Ok(data.path().to_path_buf()),
+            Ok(data.path().join("cache")),
+            Ok(None),
+            Box::new(|_| {}),
+        )
+        .await
+        .unwrap() else {
+            panic!("a fresh data area starts the host");
+        };
+        let reason = |outcome| match outcome {
+            OpenWorkspace::NotOpened { reason, .. } => reason,
+            other => panic!("expected a refusal: {other:?}"),
+        };
+        let home = durio_platform::current().user_home().unwrap();
+        let control_sockets = data.path().join("run");
+
+        let own_data = host
+            .workbench
+            .open(async { Ok(Some(control_sockets)) })
+            .await;
+        let account_home = host.workbench.open(async { Ok(Some(home)) }).await;
+
+        assert_eq!(reason(own_data), NotOpenedReason::ControlData);
+        assert_eq!(reason(account_home), NotOpenedReason::HomeDirectory);
+        assert_eq!(host.workbench.current().unwrap(), None);
+        host.shutdown().await;
     }
 }

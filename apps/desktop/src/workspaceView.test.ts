@@ -1,7 +1,14 @@
 import { strict as assert } from 'node:assert';
 import { test } from 'node:test';
 import type { DirectoryProblem, NotOpenedReason, OpenWorkspace, WorkspaceView } from '@durio/protocol';
-import { describeDirectory, followWorkbench, openNotice, type WorkbenchState } from './workspaceView.ts';
+import {
+  currentView,
+  describeDirectory,
+  followWorkbench,
+  openNotice,
+  workbenchPanel,
+  type WorkbenchState,
+} from './workspaceView.ts';
 
 const view = (id: string, rootPath: string, empty = true): WorkspaceView => ({
   workspace: { id, projectId: `p-${id}`, rootPath, registeredAt: 1 },
@@ -221,4 +228,43 @@ test('every reason a folder was not opened has its own message', () => {
   });
   assert.equal(new Set(texts).size, texts.length);
   assert.equal(openNotice({ outcome: 'cancelled' }), undefined);
+});
+
+test('the current-workspace area shows a loading line, an invitation, or the folder with its identity', () => {
+  assert.deepEqual(currentView(undefined), { shown: false, message: '正在读取当前 Workspace…' });
+  const none = currentView(null);
+  assert.equal(none.shown, false);
+  assert.match(none.shown ? '' : none.message, /尚未打开文件夹/);
+
+  const shown = currentView(view('w1', '/work/app', false));
+  assert.ok(shown.shown);
+  assert.equal(shown.root, '/work/app');
+  assert.deepEqual(shown.status, { tone: 'ok', label: '可用', detail: '文件夹非空' });
+  assert.deepEqual(shown.facts.slice(0, 2), [
+    ['Workspace', 'w1'],
+    ['Project', 'p-w1'],
+  ]);
+  assert.equal(shown.facts[2]?.[0], '登记于');
+  assert.equal(shown.facts[2]?.[1], new Date(1).toLocaleString('zh-CN'));
+});
+
+test('the workbench panel disables the button while opening and shows only the latest notice and error', () => {
+  const idle = workbenchPanel({ current: null, opening: false }, undefined);
+  assert.deepEqual(idle.button, { label: '打开文件夹…', disabled: false });
+  assert.deepEqual(idle.notice, { text: '', className: 'text-ok' });
+  assert.equal(idle.error, '');
+  assert.equal(idle.current.shown, false);
+
+  const busy = workbenchPanel({ current: a, opening: true }, '无法读取当前 Workspace：x');
+  assert.deepEqual(busy.button, { label: '正在选择…', disabled: true });
+  assert.equal(busy.error, '无法读取当前 Workspace：x');
+  assert.equal(busy.current.shown, true);
+
+  const refused = workbenchPanel(
+    { current: a, opening: false, notice: { tone: 'err', text: '没有打开：x' } },
+    undefined,
+  );
+  assert.deepEqual(refused.notice, { text: '没有打开：x', className: 'text-err' });
+  const done = workbenchPanel({ current: a, opening: false, notice: { tone: 'ok', text: '已打开' } }, undefined);
+  assert.deepEqual(done.notice, { text: '已打开', className: 'text-ok' });
 });

@@ -127,6 +127,11 @@ export function canSend(
   return input.trim() !== '' && readiness?.blocked === null && workspace?.directory.state === 'available';
 }
 
+/** 发送的目标：当前 Workspace 的身份与显示的路径。 */
+export function composerTarget(workspace: WorkspaceView | null | undefined): { id: string | undefined; line: string } {
+  return { id: workspace?.workspace.id, line: workspace?.workspace.rootPath ?? '尚未打开文件夹' };
+}
+
 export function readinessLine(readiness: RunReadiness | undefined): string {
   if (!readiness) return '正在读取宿主状态…';
   if (readiness.blocked !== null) return `不可派发 Run：${readiness.blocked}`;
