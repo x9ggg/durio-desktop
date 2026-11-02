@@ -3,14 +3,14 @@
 ID: 46
 Type: task
 Status: ready-for-agent
-Assignee: none
+Assignee: 本地 Claude Code 会话（2026-11-02 认领，分支 `codex/p0-46-opendesign-acceptance`）
 Blocked by: 45
 Parent: 42
 Stage: P0
 GitHub: none
 GitHub last known: not-created
-Sync: pending
-Updated: 2026-11-02（票 45 本地关闭，前置已满足；未认领、未实施）
+Sync: pending（本地认领与实施记录待发布）
+Updated: 2026-11-02（本地会话认领并开始实施）
 
 父规格：[42：P0 骨架](42-p0-skeleton.md)。本票沿用其技术栈、领域术语、ADR 与 P0 范围；编号为本地编号。
 
@@ -36,3 +36,4 @@ Updated: 2026-11-02（票 45 本地关闭，前置已满足；未认领、未实
 
 - 2026-11-01：用户确认四票拆分后通过 `to-tickets` 发布。规格就绪，须先完成票 45；未认领、未实施、未配置服务或发起真实调用，GitHub 待同步。
 - 2026-11-02：票 45 已完成最终独立复审并按用户指示本地接受关闭，本票前置已满足；保留 `Blocked by: 45`，未认领、未实施、未配置服务或调用真实模型，GitHub 待同步。
+- 2026-11-02：本地 Claude Code 会话按 `implement`＋`ub-mode` 认领并开始实施。起点 `11ceca2c`（票 45 收尾），自其新建分支 `codex/p0-46-opendesign-acceptance`；工作区干净、无同名分支。`Blocked by: 45` 与父票 42 关系保留；父票 42 不改。授权限本地提交，不推送、不写 GitHub；真实模型调用仍待用户提供实际 Base URL、model ID、凭证来源并授权。

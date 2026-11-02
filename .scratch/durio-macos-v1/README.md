@@ -26,7 +26,7 @@
 | [43：桌面启动与 Gateway 连接](issues/43-desktop-gateway-connection.md) | none | closed；用户接受本票限定 CRAP 缺口，指标仍未达标；实现已本地提交 `19266db1` | 待创建、发布接受记录并关闭，父票 42 |
 | [44：发送一句话，收到 Pi 回复并查看 Trace](issues/44-pi-reply-and-trace.md) | 43（已完成） | closed／completed；接受候选 `27e4a327`，独立双轴复审无剩余阻塞；历史 TDD 偏差及已披露限制保留 | 待创建、发布实施／修复／最终复审／Closeout record 并关闭，父票 42 |
 | [45：Pi 执行宿主命令并根据结果继续回复](issues/45-host-shell-tool-roundtrip.md) | 44（已完成） | closed／completed；接受候选 `a63a33a3`（代码 `f96f4321`），独立双轴复审无阻塞；历史偏差、限制及可选 P3 保留 | 待创建、发布实施／修复／最终复审／Closeout record 并关闭，父票 42 |
-| [46：接通 OpenDesign，完成 P0 真实闭环](issues/46-opendesign-p0-acceptance.md) | 45（已完成） | ready-for-agent；前置已满足，未认领、未实施 | 待创建，父票 42 |
+| [46：接通 OpenDesign，完成 P0 真实闭环](issues/46-opendesign-p0-acceptance.md) | 45（已完成） | ready-for-agent；2026-11-02 本地会话认领、实施中（分支 `codex/p0-46-opendesign-acceptance`），真实服务配置与调用授权待用户提供 | 待创建，父票 42 |
 
 ## 全部决策票
 
@@ -77,6 +77,6 @@
 
 后续技能先读地图，再修改对应票的状态、Question／Answer 和 Comments；新增决议同时更新地图索引与 SYNC.md。逐票元数据是状态来源，本表随票据更新。票的 Answer 只保留现行结论，历史靠 git（基线 `8f35b97`）。
 
-新票从本地编号 47 继续，一票一文件；记录 `GitHub: none`，同步时再记录真实远端编号。当前没有活动认领。
+新票从本地编号 47 继续，一票一文件；记录 `GitHub: none`，同步时再记录真实远端编号。当前活动认领：票 46（本地 Claude Code 会话，2026-11-02）。
 
 本地入口由仓库 [issue tracker 配置](../../docs/agents/issue-tracker.md)指定。研究报告在主工作树 `docs/research/`；原型资产在 `prototypes/`。

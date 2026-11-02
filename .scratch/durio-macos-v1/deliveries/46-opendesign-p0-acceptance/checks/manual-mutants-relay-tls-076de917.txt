@@ -1,0 +1,16 @@
+# 候选 076de917 手工变异（mutator 在 upstream_client／with_causes 上 0 个变异点）。每个变异后还原并 touch。
+## M1：测试构建不再额外信任测试 CA（删除 tls_certs_merge）
+ apps/desktop/src-tauri/src/relay.rs | 5 -----
+ 1 file changed, 5 deletions(-)
+test relay::tests::a_relayed_request_reaches_an_https_upstream_and_streams_back_completed ... FAILED
+thread 'relay::tests::a_relayed_request_reaches_an_https_upstream_and_streams_back_completed' (7031068) panicked at apps/desktop/src-tauri/src/relay/tests.rs:333:5:
+test result: FAILED. 16 passed; 1 failed; 0 ignored; 0 measured; 111 filtered out; finished in 0.73s
+## M2：原因链只取第一层（while → if）
+ apps/desktop/src-tauri/src/relay.rs | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+test relay::tests::an_unreachable_upstream_is_recorded_as_such_without_leaking_the_address_credential ... FAILED
+thread 'relay::tests::an_unreachable_upstream_is_recorded_as_such_without_leaking_the_address_credential' (7031614) panicked at apps/desktop/src-tauri/src/relay/tests.rs:655:5:
+the recorded error names the actual cause, not only the failed request: error sending request for url (http://127.0.0.1:64284/k/[REDACTED]/v1/responses)：client error (Connect)
+test result: FAILED. 16 passed; 1 failed; 0 ignored; 0 measured; 111 filtered out; finished in 0.82s
+## 还原后
+test result: ok. 17 passed; 0 failed; 0 ignored; 0 measured; 111 filtered out; finished in 0.74s
