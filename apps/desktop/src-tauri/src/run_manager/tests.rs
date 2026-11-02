@@ -869,6 +869,16 @@ fn alive(pid: u32) -> bool {
         .success()
 }
 
+async fn removed(path: &std::path::Path) -> bool {
+    for _ in 0..300 {
+        if !path.exists() {
+            return true;
+        }
+        tokio::time::sleep(Duration::from_millis(25)).await;
+    }
+    false
+}
+
 async fn gone(pid: u32) -> bool {
     for _ in 0..300 {
         if !alive(pid) {
@@ -942,11 +952,49 @@ async fn pi_runs_a_shell_command_once_in_the_workspace_through_the_host_and_repl
         .filter_map(|l| l.split_once('=').map(|(name, _)| name))
         .collect();
     names.sort_unstable();
-    assert_eq!(names, ["HOME", "PATH", "PWD", "SHLVL", "TMPDIR", "_"]);
+    assert_eq!(
+        names,
+        [
+            "HOME",
+            "PATH",
+            "PWD",
+            "SHLVL",
+            "TMPDIR",
+            "XDG_CACHE_HOME",
+            "XDG_CONFIG_HOME",
+            "XDG_DATA_HOME",
+            "XDG_STATE_HOME",
+            "_"
+        ]
+    );
     let home = fx.exec_area.path().join("home");
-    assert!(lines.contains(&format!("HOME={}", home.display()).as_str()));
-    assert!(lines.contains(&"PATH=/usr/bin:/bin:/usr/sbin:/sbin"));
-    assert!(!output.contains(SYNTHETIC_UPSTREAM_KEY));
+    for expected in [
+        format!("HOME={}", home.display()),
+        format!("XDG_CONFIG_HOME={}/.config", home.display()),
+        format!("XDG_CACHE_HOME={}/.cache", home.display()),
+        format!("XDG_DATA_HOME={}/.local/share", home.display()),
+        format!("XDG_STATE_HOME={}/.local/state", home.display()),
+        "PATH=/usr/bin:/bin:/usr/sbin:/sbin".to_owned(),
+    ] {
+        assert!(lines.contains(&expected.as_str()), "{expected} in {output}");
+    }
+    // Pi 把 Gateway 自身环境交给 BashOperations；这些不是秘密、不会被脱敏，出现在输出里就说明泄入了命令。
+    let gateway_home = fx.data.join("providers").join("gateway-home");
+    for canary in [
+        fx.gateway_instance(),
+        gateway_home.to_str().unwrap().to_owned(),
+        fx.data
+            .join("run")
+            .join("gateway.sock")
+            .to_str()
+            .unwrap()
+            .to_owned(),
+    ] {
+        assert!(
+            !output.contains(&canary),
+            "{canary} leaked into the command"
+        );
+    }
     assert_eq!(tool.output_bytes, Some(output.len() as i64));
 
     // 模型实际收到的结果视图取自第二次请求原文，与完整输出分开可查。
@@ -961,11 +1009,17 @@ async fn pi_runs_a_shell_command_once_in_the_workspace_through_the_host_and_repl
         "call_synthetic_shell-ok"
     );
 
-    // Run 结束后它的执行监督器已收束。
+    // Run 结束后它的执行监督器与本 Run 的临时目录都已收束。
     let pid = tool.supervisor_pid.expect("executed by a supervisor");
     assert!(
         gone(pid).await,
         "supervisor {pid} is collected after the run"
+    );
+    let tmp = fx.exec_area.path().join("tmp").join(&run.id);
+    assert!(
+        removed(&tmp).await,
+        "{} is removed after the run",
+        tmp.display()
     );
     fx.shutdown().await;
 }
@@ -1199,6 +1253,16 @@ impl Fx {
         panic!("ToolCall {tool_id} never ended");
     }
 
+    fn gateway_instance(&self) -> String {
+        match &self.gateway.as_ref().unwrap().status().borrow().status {
+            GatewayStatus::Connected {
+                gateway_instance_id,
+                ..
+            } => gateway_instance_id.clone(),
+            other => panic!("gateway not connected: {other:?}"),
+        }
+    }
+
     fn gateway_pid(&self) -> u32 {
         match &self.gateway.as_ref().unwrap().status().borrow().status {
             GatewayStatus::Connected { pid, .. } => *pid,
@@ -1222,6 +1286,7 @@ async fn when_the_host_stops_a_run_mid_command_pi_cancels_it_and_the_command_is_
 
     assert!(gone(shell).await, "the running command was stopped");
     assert!(gone(supervisor).await, "the supervisor was collected");
+    assert!(removed(&fx.exec_area.path().join("tmp").join(&run.id)).await);
     // Pi 把中止报告为失败（票 44 的结果映射）；这里只要求不被记为完成，并显示停止原因。
     assert!(!matches!(detail.run.status, RunStatus::Completed));
     assert!(detail.run.trace_gap.unwrap().contains("synthetic stop"));

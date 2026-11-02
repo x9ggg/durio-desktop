@@ -33,6 +33,8 @@ pub const EXEC_PATH: &str = "/usr/bin:/bin:/usr/sbin:/sbin";
 /// 监督器连接并完成握手的时限。
 const HANDSHAKE_TIMEOUT: Duration = Duration::from_secs(5);
 const MAX_HELLO_BYTES: u64 = 64 * 1024;
+const CHANNEL_ENDED: &str = "执行监督器控制通道已结束";
+const RUN_ENDED: &str = "Run 已结束，执行监督器已收束";
 /// 控制通道关闭后等待监督器自行终止命令并退出的时限。
 const SELF_EXIT_GRACE: Duration = Duration::from_secs(3);
 
@@ -178,7 +180,10 @@ impl SupervisorHub {
         };
         unpoisoned(&self.pending).remove(run_id);
         match connection {
-            Ok(connection) => Ok(Supervisor::serve(connection, child, pid, env)),
+            Ok(connection) => {
+                let tmp = run_tmp(&self.launch.exec_area, run_id);
+                Ok(Supervisor::serve(connection, child, pid, env, tmp))
+            }
             Err(detail) => {
                 terminate(&platform, &mut child, pid).await;
                 Err(detail)
@@ -187,18 +192,27 @@ impl SupervisorHub {
     }
 }
 
-/// 项目命令的环境：HOME 为执行侧数据区的替代 home（全 durio 共享），TMPDIR 为本 Run 的临时目录，
-/// PATH 为固定的系统路径。不含宿主、Gateway 或监督器自身的任何变量。
+/// 本 Run 的临时目录（执行侧数据区 `tmp/<run>`）；Run 结束、监督器收束后删除。
+fn run_tmp(exec_area: &Path, run_id: &str) -> PathBuf {
+    exec_area.join("tmp").join(run_id)
+}
+
+/// 项目命令的环境（票 25 HOME 替换）：HOME 与 XDG 目录在执行侧数据区的替代 home（全 durio 共享），
+/// TMPDIR 为本 Run 的临时目录，PATH 为固定的系统路径。不含宿主、Gateway 或监督器自身的任何变量。
 pub fn execution_env(exec_area: &Path, run_id: &str) -> std::io::Result<Vec<(String, String)>> {
     let platform = durio_platform::current();
     let home = exec_area.join("home");
-    let tmp = exec_area.join("tmp").join(run_id);
+    let tmp = run_tmp(exec_area, run_id);
     platform.create_private_dir(&home)?;
     platform.create_private_dir(&tmp)?;
-    let text = |p: &Path| p.to_string_lossy().into_owned();
+    let under_home = |sub: &str| home.join(sub).to_string_lossy().into_owned();
     Ok(vec![
-        ("HOME".into(), text(&home)),
-        ("TMPDIR".into(), format!("{}/", text(&tmp))),
+        ("HOME".into(), home.to_string_lossy().into_owned()),
+        ("XDG_CONFIG_HOME".into(), under_home(".config")),
+        ("XDG_CACHE_HOME".into(), under_home(".cache")),
+        ("XDG_DATA_HOME".into(), under_home(".local/share")),
+        ("XDG_STATE_HOME".into(), under_home(".local/state")),
+        ("TMPDIR".into(), format!("{}/", tmp.to_string_lossy())),
         ("PATH".into(), EXEC_PATH.into()),
     ])
 }
@@ -262,6 +276,40 @@ async fn send<W: AsyncWriteExt + Unpin>(
     write.write_all(&frame_line(command)).await
 }
 
+/// 把一条命令写给监督器；Exec 写出后才等待其结果，写失败时该命令记为未启动。
+async fn forward<W: AsyncWriteExt + Unpin>(
+    op: Op,
+    write: &mut W,
+    env: &[(String, String)],
+    waiting: &mut HashMap<u64, oneshot::Sender<ExecOutcome>>,
+) -> std::io::Result<()> {
+    let (exec_id, command, cwd, reply) = match op {
+        Op::Kill { exec_id } => return send(write, &SupervisorCommand::Kill { exec_id }).await,
+        Op::Exec {
+            exec_id,
+            command,
+            cwd,
+            reply,
+        } => (exec_id, command, cwd, reply),
+    };
+    let frame = SupervisorCommand::Exec {
+        exec_id,
+        command,
+        cwd,
+        env: env.to_vec(),
+    };
+    match send(write, &frame).await {
+        Ok(()) => {
+            waiting.insert(exec_id, reply);
+            Ok(())
+        }
+        Err(e) => {
+            let _ = reply.send(ExecOutcome::StartFailed(format!("{CHANNEL_ENDED}：{e}")));
+            Err(e)
+        }
+    }
+}
+
 enum Op {
     Exec {
         exec_id: u64,
@@ -288,10 +336,18 @@ impl Supervisor {
         child: tokio::process::Child,
         pid: u32,
         env: Vec<(String, String)>,
+        tmp: PathBuf,
     ) -> Self {
         let (ops, rx) = mpsc::unbounded_channel();
         let (close, closed) = oneshot::channel();
-        tokio::spawn(run_channel(connection, child, pid, env, rx, closed));
+        let channel = Channel {
+            connection,
+            child,
+            pid,
+            env,
+            tmp,
+        };
+        tokio::spawn(run_channel(channel, rx, closed));
         Self {
             pid,
             next_exec: AtomicU64::new(1),
@@ -319,11 +375,12 @@ impl Supervisor {
             reply,
         };
         if self.ops.send(op).is_err() {
-            return ExecOutcome::Lost("执行监督器控制通道已结束".into());
+            return ExecOutcome::StartFailed(CHANNEL_ENDED.into());
         }
+        // 通道任务对每条交出的命令都会回复；回复端被丢弃只可能是任务异常结束，结果按未知处理。
         outcome
             .await
-            .unwrap_or_else(|_| ExecOutcome::Lost("执行监督器控制通道已结束".into()))
+            .unwrap_or_else(|_| ExecOutcome::Lost(CHANNEL_ENDED.into()))
     }
 
     /// 终止该命令的整个进程组。
@@ -345,30 +402,37 @@ impl Drop for Supervisor {
     }
 }
 
-/// 一个监督器的控制通道：转发命令、按 `exec_id` 交付结果；结束时未完成的命令记为 Lost，再收束进程组。
-async fn run_channel(
+/// 一个监督器进程及其控制连接、命令环境与本 Run 的临时目录。
+struct Channel {
     connection: UnixStream,
-    mut child: tokio::process::Child,
+    child: tokio::process::Child,
     pid: u32,
     env: Vec<(String, String)>,
+    tmp: PathBuf,
+}
+
+/// 一个监督器的控制通道：转发命令、按 `exec_id` 交付结果；结束时未完成的命令记为 Lost，
+/// 收束进程组后删除本 Run 的临时目录。
+async fn run_channel(
+    channel: Channel,
     mut ops: mpsc::UnboundedReceiver<Op>,
     mut closed: oneshot::Receiver<()>,
 ) {
+    let Channel {
+        connection,
+        mut child,
+        pid,
+        env,
+        tmp,
+    } = channel;
     let (read, mut write) = connection.into_split();
     let mut lines = BufReader::new(read).lines();
     let mut waiting: HashMap<u64, oneshot::Sender<ExecOutcome>> = HashMap::new();
     let ended = loop {
         tokio::select! {
             op = ops.recv() => {
-                let Some(op) = op else { break "Run 已结束，执行监督器已收束".to_owned() };
-                let command = match op {
-                    Op::Exec { exec_id, command, cwd, reply } => {
-                        waiting.insert(exec_id, reply);
-                        SupervisorCommand::Exec { exec_id, command, cwd, env: env.clone() }
-                    }
-                    Op::Kill { exec_id } => SupervisorCommand::Kill { exec_id },
-                };
-                if let Err(e) = send(&mut write, &command).await {
+                let Some(op) = op else { break RUN_ENDED.to_owned() };
+                if let Err(e) = forward(op, &mut write, &env, &mut waiting).await {
                     break format!("向执行监督器写入失败：{e}");
                 }
             }
@@ -383,11 +447,20 @@ async fn run_channel(
                     let _ = reply.send(outcome);
                 }
             }
-            _ = &mut closed => break "Run 已结束，执行监督器已收束".to_owned(),
+            _ = &mut closed => break RUN_ENDED.to_owned(),
         }
     };
+    // 已交给监督器的命令结果未知；还在队列里的命令没有交出，记为未启动。
     for (_, reply) in waiting.drain() {
         let _ = reply.send(ExecOutcome::Lost(format!("{ended}；命令结果未知")));
+    }
+    ops.close();
+    while let Ok(op) = ops.try_recv() {
+        if let Op::Exec { reply, .. } = op {
+            let _ = reply.send(ExecOutcome::StartFailed(format!(
+                "{ended}；命令未交给执行监督器"
+            )));
+        }
     }
     // 关闭控制通道：监督器读到 EOF 后先终止仍在运行的命令再退出。先等它自己退出，
     // 到期仍在才收束其进程组——过早发信号会让它来不及终止命令。
@@ -395,6 +468,9 @@ async fn run_channel(
     let _ = tokio::time::timeout(SELF_EXIT_GRACE, child.wait()).await;
     let collected = terminate(&durio_platform::current(), &mut child, pid).await;
     eprintln!("[durio] 执行监督器进程组 {pid} 收束（{ended}）：{collected:?}");
+    if let Err(e) = std::fs::remove_dir_all(&tmp) {
+        eprintln!("[durio] 无法删除 Run 临时目录 {}：{e}", tmp.display());
+    }
 }
 
 #[cfg(test)]
@@ -428,5 +504,50 @@ mod tests {
         };
         assert_eq!(slow, finished(0, "SLOW\n"));
         assert_eq!(fast, finished(4, "FAST\n"));
+    }
+
+    #[tokio::test]
+    async fn a_command_after_the_supervisor_is_gone_is_reported_as_never_started() {
+        let data = tempfile::tempdir().unwrap();
+        let exec_area = tempfile::tempdir().unwrap();
+        let work = tempfile::tempdir().unwrap();
+        let area = Arc::new(AppDataArea::acquire(data.path()).unwrap());
+        let launch = SupervisorLaunch {
+            program: supervisor_program(),
+            exec_area: exec_area.path().to_path_buf(),
+        };
+        let hub = SupervisorHub::start(area, launch).unwrap();
+        let supervisor = hub.spawn("run-1").await.unwrap();
+        std::process::Command::new("/bin/kill")
+            .args(["-9", &supervisor.pid().to_string()])
+            .status()
+            .unwrap();
+        for _ in 0..200 {
+            let alive = std::process::Command::new("/bin/kill")
+                .args(["-0", &supervisor.pid().to_string()])
+                .stderr(Stdio::null())
+                .status()
+                .unwrap()
+                .success();
+            if !alive {
+                break;
+            }
+            tokio::time::sleep(Duration::from_millis(25)).await;
+        }
+
+        let id = supervisor.next_exec_id();
+        let outcome = supervisor
+            .exec(
+                id,
+                "echo SHOULD_NOT_RUN > ran.txt",
+                work.path().to_str().unwrap(),
+            )
+            .await;
+
+        assert!(
+            matches!(outcome, ExecOutcome::StartFailed(_)),
+            "the command was never handed over: {outcome:?}"
+        );
+        assert!(!work.path().join("ran.txt").exists());
     }
 }
