@@ -23,6 +23,7 @@ use durio_protocol::control::{
     ToolExecResult, ToolOutputRef,
 };
 use durio_protocol::supervisor::ExecExit;
+use tokio::net::UnixStream;
 use tokio::sync::{OnceCell, mpsc, watch};
 
 use crate::blob_store::{BlobRef, BlobStore};
@@ -157,7 +158,7 @@ struct ToolFact<'a> {
 enum ReadRefusal {
     /// 不具备资格或请求的不是该 ToolCall 的输出：只拒绝。
     Denied(String),
-    /// 资格与归属都对，但已记录的结果交付不了：按缺口停止 Run。
+    /// 无法核对已记录的结果（核心库读取失败）：按缺口停止 Run。
     Undeliverable(String),
 }
 
@@ -496,9 +497,9 @@ impl RunManager {
     }
 
     /// Provider 没能取得完整结果：它已中止，宿主按缺口停止该 Run，不继续依赖它的动作。
-    /// Run 已因缺口停止时，读取被拒只是其后果，不另记。
+    /// Run 已结束或已因缺口停止时，这只是其后果，不另记。
     fn on_unreadable_output(&self, run_id: &str, call_id: &str, detail: &str) {
-        if !unpoisoned(&self.gaps).contains_key(run_id) {
+        if self.is_live(run_id) && !unpoisoned(&self.gaps).contains_key(run_id) {
             let detail = format!("工具结果没能完整交给 Provider（{call_id}）：{detail}");
             self.record_gap(run_id, &detail);
         }
@@ -894,9 +895,9 @@ impl RunManager {
     }
 
     /// Gateway 读取一次 ToolCall 的完整输出。读取 token 属于仍有效的该 Run、ToolCall 属于该 Run 且结果已记录、
-    /// 请求的 Blob 正是它登记的输出，才交出字节；不提供其他内容。核对与登记在途读取在同一把锁内完成，
-    /// 撤销（Run 结束、停止、缺口）之后不会再开始交付。核对通过、Blob 却读不出来时结果无法交付，按缺口停止该 Run。
-    fn on_tool_read(&self, read: ToolOutputRead) {
+    /// 请求的 Blob 正是它登记的输出，才交出字节；不提供其他内容。核对与登记在途交付在同一把锁内完成，
+    /// 撤销（Run 结束、停止、缺口）之后不会再开始交付。Blob 的读出与写出都在交付任务里，不占用事件循环。
+    fn on_tool_read(self: &Arc<Self>, read: ToolOutputRead) {
         let ToolOutputRead {
             run_id,
             call_id,
@@ -908,10 +909,11 @@ impl RunManager {
         let checked = self
             .read_allowed(&live, &run_id, &read_token)
             .map_err(ReadRefusal::Denied)
-            .and_then(|()| self.recorded_output(&run_id, &call_id, &blob_id));
+            .and_then(|()| self.owns_output(&run_id, &call_id, &blob_id));
         let refusal = match checked {
-            Ok(bytes) => {
-                let reply = tokio::spawn(answer_tool_read(stream, Ok((blob_id, bytes))));
+            Ok(()) => {
+                let delivery = self.clone().deliver_output(run_id.clone(), blob_id, stream);
+                let reply = tokio::spawn(delivery);
                 let run = live
                     .get_mut(&run_id)
                     .expect("读取资格已核对该 Run 仍在执行");
@@ -925,6 +927,23 @@ impl RunManager {
             }
         };
         tokio::spawn(answer_tool_read(stream, Err(refusal)));
+    }
+
+    /// 交付已核对的输出：在阻塞线程上读出 Blob，再写给 Gateway。读不出来时结果无法交付：先回复拒绝原因，
+    /// 再按缺口停止该 Run（停止会收束本任务，所以先回复）。
+    async fn deliver_output(self: Arc<Self>, run_id: String, blob_id: String, stream: UnixStream) {
+        let (blobs, id) = (self.blobs.clone(), blob_id.clone());
+        let read = tokio::task::spawn_blocking(move || blobs.get(&id))
+            .await
+            .expect("读取 Blob 的阻塞任务不会 panic");
+        match read {
+            Ok(bytes) => answer_tool_read(stream, Ok((blob_id, bytes))).await,
+            Err(e) => {
+                let detail = format!("工具输出读取失败（Blob {blob_id}）：{e}");
+                answer_tool_read(stream, Err(detail.clone())).await;
+                self.record_gap(&run_id, &detail);
+            }
+        }
     }
 
     /// 读取资格：该 Run 仍在执行、没有记录缺口，且 token 是它的读取 token。
@@ -943,13 +962,8 @@ impl RunManager {
         Ok(())
     }
 
-    /// 该 Run 的该 ToolCall 已记录的完整输出，且请求的正是它。
-    fn recorded_output(
-        &self,
-        run_id: &str,
-        call_id: &str,
-        blob_id: &str,
-    ) -> Result<Vec<u8>, ReadRefusal> {
+    /// 请求的 Blob 正是该 Run 的该 ToolCall 已记录的完整输出。
+    fn owns_output(&self, run_id: &str, call_id: &str, blob_id: &str) -> Result<(), ReadRefusal> {
         let recorded = self
             .store()
             .and_then(|s| {
@@ -962,9 +976,7 @@ impl RunManager {
             None => denied("该 Run 没有这个 ToolCall"),
             Some(None) => denied("该 ToolCall 的结果尚未记录"),
             Some(Some(output)) if output != blob_id => denied("请求的 Blob 不是该 ToolCall 的输出"),
-            Some(Some(_)) => self.blobs.get(blob_id).map_err(|e| {
-                ReadRefusal::Undeliverable(format!("工具输出读取失败（Blob {blob_id}）：{e}"))
-            }),
+            Some(Some(_)) => Ok(()),
         }
     }
 

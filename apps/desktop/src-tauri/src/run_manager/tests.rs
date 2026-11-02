@@ -1644,6 +1644,27 @@ async fn a_repeated_request_for_a_call_still_in_progress_neither_runs_nor_answer
 }
 
 #[tokio::test]
+async fn an_unreadable_report_for_a_run_that_already_ended_changes_nothing() {
+    let fx = fx().await;
+    let run = fx.start("durio-fake:shell-ok");
+    fx.finished(&run.id).await;
+
+    fx.manager.on_frame(GatewayFrame::ToolOutputUnreadable {
+        run_id: run.id.clone(),
+        call_id: "call_synthetic_shell-ok|fc_synthetic_1".into(),
+        detail: "late report".into(),
+    });
+
+    let detail = fx.manager.run_detail(&run.id).unwrap().unwrap();
+    assert_eq!(detail.run.status, RunStatus::Completed);
+    assert_eq!(
+        detail.run.trace_gap, None,
+        "an ended run gets no gap from a late frame"
+    );
+    fx.shutdown().await;
+}
+
+#[tokio::test]
 async fn without_a_supervisor_the_command_is_not_run_by_anyone_else() {
     let fx = fx_supervised(
         Model::Fake,

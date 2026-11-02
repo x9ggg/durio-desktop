@@ -211,7 +211,8 @@ const MIGRATIONS: &[&str] = &["
 ", "
     -- 票 45 评审 R2：Provider 的停止请求与命令的实际结局分开记录。不再有 cancelled 状态；stop_requested
     -- 只表示请求过停止，退出码／信号仍按实际记录。旧的 cancelled 行当时没有保存退出事实：改记 unknown
-    -- 并保留其输出与「请求过停止」，不补造退出码。按官方步骤重建表（没有其他表引用 tool_call）。
+    -- 并保留其输出与「请求过停止」，不补造退出码。CHECK 不能修改，只能重建表：没有其他表引用 tool_call，
+    -- 原表也没有另建索引，所以直接建新表、复制、删旧表、改名。
     CREATE TABLE tool_call_v7 (
         id TEXT PRIMARY KEY,
         run_id TEXT NOT NULL REFERENCES run(id),
