@@ -152,6 +152,30 @@ async fn a_command_runs_in_its_cwd_with_only_the_given_environment_and_reports_o
 }
 
 #[tokio::test]
+async fn a_kill_that_arrives_with_its_exec_stops_the_command_before_it_starts() {
+    let mut host = connected().await;
+    let marker = host.work.join("marker.txt");
+    // 宿主在同一次写入里交出 Exec 与紧随其后的 Kill（评审 ST-01 的输入）。
+    let mut batch = Vec::new();
+    for command in [
+        host.exec(1, "sleep 0.15; printf 'EXECUTED\\n' > marker.txt"),
+        SupervisorCommand::Kill { exec_id: 1 },
+    ] {
+        batch.extend(serde_json::to_vec(&command).unwrap());
+        batch.push(b'\n');
+    }
+    host.write.write_all(&batch).await.unwrap();
+
+    let SupervisorFrame::StartFailed { exec_id, detail } = host.next().await else {
+        panic!("a killed command does not start");
+    };
+    assert_eq!(exec_id, 1);
+    assert!(detail.contains("终止"), "{detail}");
+    tokio::time::sleep(Duration::from_millis(400)).await;
+    assert!(!marker.exists(), "the command never ran");
+}
+
+#[tokio::test]
 async fn kill_stops_the_whole_process_group_of_that_command() {
     let mut host = connected().await;
     let exec = host.exec(2, "sleep 30 & echo $! > bg.pid; wait");

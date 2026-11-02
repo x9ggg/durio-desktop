@@ -5,7 +5,7 @@
 //! 所以控制 token 不会下传）；stdout 与 stderr 合并到同一管道，按写出顺序回报。
 //! 本进程的 stdout／stderr 只作日志，不承载控制协议。
 //!
-//! 资源收束：命令结束后终止其进程组里残留的成员；收到 Kill 时终止该命令的整个进程组；
+//! 资源收束：命令结束后终止其进程组里残留的成员；收到 Kill 时终止该命令的整个进程组（尚未启动的不再启动）；
 //! 控制通道结束（宿主退出或收束本 Run）时终止所有仍在运行的命令后退出。
 //! P0 不做 Seatbelt 边界、PTY、后台作业或进程树崩溃恢复。
 
@@ -25,24 +25,61 @@ use tokio::net::UnixStream;
 use tokio::net::unix::{OwnedReadHalf, OwnedWriteHalf};
 use tokio::sync::mpsc;
 
-/// 执行中命令的进程组组长，按 `exec_id`。
+/// 已收到的命令，按 `exec_id`：收到 Exec 即登记，命令进程组启动后记下组长。
 #[derive(Clone, Default)]
-struct Running(Arc<Mutex<HashMap<u64, u32>>>);
+struct Running(Arc<Mutex<HashMap<u64, Slot>>>);
+
+#[derive(Clone, Copy)]
+enum Slot {
+    /// 已收到、尚未启动；`killed`：启动前已收到 Kill，不再启动。
+    Accepted { killed: bool },
+    /// 已启动，进程组组长。
+    Started(u32),
+}
 
 impl Running {
-    fn lock(&self) -> MutexGuard<'_, HashMap<u64, u32>> {
+    fn lock(&self) -> MutexGuard<'_, HashMap<u64, Slot>> {
         self.0.lock().unwrap_or_else(|e| e.into_inner())
     }
 
+    fn accept(&self, exec_id: u64) {
+        self.lock()
+            .insert(exec_id, Slot::Accepted { killed: false });
+    }
+
+    /// 启动已收到的命令；启动前已收到 Kill 时不启动。判定与登记组长在同一临界区内，Kill 不会落空。
+    fn start(
+        &self,
+        exec_id: u64,
+        spawn: impl FnOnce() -> Result<tokio::process::Child, String>,
+    ) -> Result<tokio::process::Child, String> {
+        let mut running = self.lock();
+        if let Some(Slot::Accepted { killed: true }) = running.get(&exec_id) {
+            return Err("启动前已收到终止请求，命令未启动".into());
+        }
+        let child = spawn()?;
+        let leader = child.id().expect("刚拉起的子进程有 pid");
+        running.insert(exec_id, Slot::Started(leader));
+        Ok(child)
+    }
+
     fn kill(&self, exec_id: u64) {
-        if let Some(&leader) = self.lock().get(&exec_id) {
-            let _ = durio_platform::current().signal_process_group(leader, GroupSignal::Kill);
+        if let Some(slot) = self.lock().get_mut(&exec_id) {
+            stop(slot);
         }
     }
 
     fn kill_all(&self) {
-        for &leader in self.lock().values() {
-            let _ = durio_platform::current().signal_process_group(leader, GroupSignal::Kill);
+        self.lock().values_mut().for_each(stop);
+    }
+}
+
+/// 已启动的命令终止其整个进程组；尚未启动的不再启动。
+fn stop(slot: &mut Slot) {
+    match slot {
+        Slot::Accepted { killed } => *killed = true,
+        Slot::Started(leader) => {
+            let _ = durio_platform::current().signal_process_group(*leader, GroupSignal::Kill);
         }
     }
 }
@@ -118,6 +155,8 @@ async fn serve(mut lines: Commands, mut write: OwnedWriteHalf) -> String {
                 cwd,
                 env,
             }) => {
+                // 收到即登记：紧随其后的 Kill 在命令启动前也能生效。
+                running.accept(exec_id);
                 let exec = Exec {
                     exec_id,
                     command,
@@ -156,6 +195,7 @@ impl Exec {
             },
             Err(detail) => SupervisorFrame::StartFailed { exec_id, detail },
         };
+        running.lock().remove(&exec_id);
         let _ = frames.send(frame);
     }
 }
@@ -183,12 +223,13 @@ async fn execute(exec: Exec, running: &Running) -> Result<(ExecExit, String), St
         .stdout(stdout)
         .stderr(writer);
     platform.own_process_group(&mut cmd);
-    let spawned = cmd.spawn();
+    let spawned = running.start(exec_id, || {
+        cmd.spawn().map_err(|e| format!("无法启动命令：{e}"))
+    });
     // 本进程不再持有管道写端：命令及其子进程都结束后，读端才会读到 EOF。
     drop(cmd);
-    let mut child = spawned.map_err(|e| format!("无法启动命令：{e}"))?;
+    let mut child = spawned?;
     let leader = child.id().expect("刚拉起的子进程有 pid");
-    running.lock().insert(exec_id, leader);
     let read = tokio::task::spawn_blocking(move || {
         let mut bytes = Vec::new();
         let _ = reader.read_to_end(&mut bytes);
@@ -197,7 +238,6 @@ async fn execute(exec: Exec, running: &Running) -> Result<(ExecExit, String), St
     let status = child.wait().await;
     // 命令结束：收束进程组里残留的成员（P0 没有后台作业），它们持有的管道写端随之关闭。
     let _ = platform.signal_process_group(leader, GroupSignal::Kill);
-    running.lock().remove(&exec_id);
     let output = read.await.unwrap_or_default();
     let exit = match status.map(|s| platform.exit_cause(s)) {
         Ok(ExitCause::Code(code)) => ExecExit::Code { code },
