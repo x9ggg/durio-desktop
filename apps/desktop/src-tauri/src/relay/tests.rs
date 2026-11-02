@@ -835,6 +835,8 @@ fn classification_covers_whole_json_bodies_failed_streams_and_unreachable_upstre
         Some(r#"{"status":"completed""#),
         Some(r#"{"status":"completed"}"#),
         Some(r#"{"object":"batch","status":"completed"}"#),
+        Some(r#"{"object":"batch","status":"completed","output":[]}"#),
+        Some(r#"{"id":"resp","object":"response","status":"completed"}"#),
     ] {
         let (state, usage, error) = classify(&record(Some(200), &[], body), false, &redactor);
         assert_eq!(state, AttemptState::StreamInterrupted, "{body:?}");
