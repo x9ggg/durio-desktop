@@ -7,12 +7,12 @@
 | 项目         | 当前事实与入口                                                                                                                                                                                                                    |
 | ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | 产品阶段     | P0 子票 43–46 已本地接受关闭；[父规格 42](issues/42-p0-skeleton.md)保持开放                                                                                                                                                       |
-| 当前提交任务 | retro 1–4 环境优化；P1 规格与子票由后续独立提交保存，本次不实施 P1                                                                                                                                                                |
-| 规范与范围   | [票 40 现行收口](issues/40-scope-and-acceptance-consolidation.md#answer)、[决策地图](map.md)与责任票保持权威                                                                                                                      |
+| 当前提交任务 | [P1 创建并运行（47）](issues/47-p1-create-and-run.md)实施父规格本地提交；实现子票由下一独立提交保存，当前不开始实现                                                                                                               |
+| 规范与范围   | [票 40 现行收口](issues/40-scope-and-acceptance-consolidation.md#answer) → [P1 规格 47](issues/47-p1-create-and-run.md)；基线 ea2f5b47，沿用既有 18 行验收                                                                        |
 | 环境工具     | 测试／变异证据、真实入口并发夹具、Markdown 检查和本地 hook、有界聊天回读已完成；[本地提交说明](../retro-2026-11-03/local-commit.md)                                                                                               |
 | 检查与复核   | [维护记录](../retro-2026-11-03/README.md)保存 RED、GREEN、两路复核与适用限制；[测试约定](../../docs/agents/testing.md)给出日常入口                                                                                                |
 | 负责人       | 无认领中的产品实现票                                                                                                                                                                                                              |
-| 授权与下一步 | 本轮允许按任务本地提交；不推送、不写 GitHub；后续保存 P1 规格和子票，当前会话不开始实现                                                                                                                                           |
+| 授权与下一步 | 本轮允许按任务本地提交；随后保存已确认的 29 张 P1 子票，不推送、不写 GitHub，当前会话不开始实现                                                                                                                                   |
 | 原始证据     | [票 43](issues/43-desktop-gateway-connection.md)、[44 收尾](issues/44-pi-reply-and-trace.md)、[45 收尾](issues/45-host-shell-tool-roundtrip.md)、[46 收尾](issues/46-opendesign-p0-acceptance.md)；完整历史保留在责任票和交付目录 |
 | 同步         | [SYNC](SYNC.md)；本地完成不代表远端发布                                                                                                                                                                                           |
 
@@ -28,6 +28,12 @@
 | [44：发送一句话，收到 Pi 回复并查看 Trace](issues/44-pi-reply-and-trace.md)     | 43（已完成） | closed／completed；接受候选 `27e4a327`，独立双轴复审无剩余阻塞；历史 TDD 偏差及已披露限制保留                                    | 待创建、发布实施／修复／最终复审／Closeout record 并关闭，父票 42     |
 | [45：Pi 执行宿主命令并根据结果继续回复](issues/45-host-shell-tool-roundtrip.md) | 44（已完成） | closed／completed；接受候选 `a63a33a3`（代码 `f96f4321`），独立双轴复审无阻塞；历史偏差、限制及可选 P3 保留                      | 待创建、发布实施／修复／最终复审／Closeout record 并关闭，父票 42     |
 | [46：接通 OpenDesign，完成 P0 真实闭环](issues/46-opendesign-p0-acceptance.md)  | 45（已完成） | closed／completed；接受候选 `47b4ab38`（产品代码 `076de917`），P0 五行真实验收通过；两项非阻塞 P3 记录已修正，限制及证据缺口保留 | 待创建、发布实施／真实验收／独立复审／Closeout record 并关闭，父票 42 |
+
+## P1 实施规格
+
+父规格 [47：P1 创建并运行](issues/47-p1-create-and-run.md)已发布，`ready-for-agent`／`open`、无负责人，前置 46 已完成。本规格基于 `ea2f5b47`，区分 P0 已有能力与 P1 差距，沿用票 40 收口和既有 18 行验收。它不表示已开始 P1 实现或阶段验收通过。
+
+本提交只保存 P1 父规格与实现交接入口；已确认的 29 张实现子票由随后独立提交保存。父票 47 的原正文与内容身份保持，不因本地提交自动关闭或认领。
 
 ## 全部决策票
 
@@ -78,6 +84,6 @@
 
 后续技能先读地图，再修改对应票的状态、Question／Answer 和 Comments；新增决议同时更新地图索引与 SYNC.md。逐票元数据是状态来源，本表随票据更新。票的 Answer 只保留现行结论，历史靠 git（基线 `8f35b97`）。
 
-新票从本地编号 47 继续，一票一文件；当前没有认领中的实现票。P1 规格与子票按任务另行提交，本次环境维护不开始 P1 实施。
+新票从本地编号 48 继续；P1 子票在下一独立提交保存。当前无实现票被认领，不开始产品实现。
 
 本地入口由仓库 [issue tracker 配置](../../docs/agents/issue-tracker.md)指定。研究报告在主工作树 `docs/research/`；原型资产在 `prototypes/`。

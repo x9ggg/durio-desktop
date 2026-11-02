@@ -16,11 +16,13 @@ macOS 本机单用户的 AI Coding Agent 工作台。13 个 Core 模块的覆盖
 - 持久化：应用数据区单一核心库（rusqlite，WAL＋FULL）＋内容寻址 Blob 库；只有宿主打开核心库。见[票 19](../../.scratch/durio-macos-v1/issues/19-storage.md#answer)。
 - 构建与签名：只有 Tier A 开发构建（自签名「Durio Dev」、`.dev` identifier）；随包 Node／Codex 经 `bundle.macOS.files` 放 `Contents/Helpers/`。见票 21「签名」与[票 32](../../.scratch/durio-macos-v1/issues/32-bundled-binary-signing-pipeline.md#answer)。
 
-## 从哪开始：P0 骨架
+## 当前实现起点：P0 已完成，P1 规格已发布
 
-退出条件：你在 durio 里发一句话，Pi 跑了一条命令，你点开能看到那次请求的原文。清单在 [docs/acceptance/stages/p0.md](../acceptance/stages/p0.md)。不带 Seatbelt、签名、审阅 UI、检查点和预算。P0 同时回答一个未验证项：Pi SDK 能否改写 base URL 走中继（不能则改用 Pi SDK 的 provider stream hooks 采集，并在票 11 补覆盖清单）。
+退出条件：你在 durio 里发一句话，Pi 跑了一条命令，你点开能看到那次请求的原文。清单在 [docs/acceptance/stages/p0.md](../acceptance/stages/p0.md)。不带 Seatbelt、签名、审阅 UI、检查点和预算。该路径已在票 46 的真实 Run 中验证：Pi SDK 改写 base URL 经本机中继完成工具往返，未使用 hooks 备选；证据范围限当时模型、版本与开发模式。
 
 实现规格已发布为[本地票 42：P0 骨架](../../.scratch/durio-macos-v1/issues/42-p0-skeleton.md)（`ready-for-agent`），含原型 33 假上游的复用范围与真实调用验收要求。
+
+P0 子票 43–46 已本地接受关闭，父规格票 42 按约定保持开放。当前已提交起点为 `ea2f5b47`；[本地票 47：P1 创建并运行](../../.scratch/durio-macos-v1/issues/47-p1-create-and-run.md)已发布，汇总基线能力、P1 差距与既有 18 行验收映射，供后续拆票和实施。P1 产品尚未实现或验收；本次规格发布未开始实现。
 
 ## 之后的阶段
 
@@ -32,33 +34,33 @@ macOS 本机单用户的 AI Coding Agent 工作台。13 个 Core 模块的覆盖
 
 ## 每个契约在哪张票
 
-| 主题 | 票 |
-| --- | --- |
+| 主题                                                                                      | 票                             |
+| ----------------------------------------------------------------------------------------- | ------------------------------ |
 | 领域身份（Project／Workspace／Session／Task／Turn／Run／ModelRequest／Attempt／ToolCall） | 03；术语在根目录 `GLOSSARY.md` |
-| Gateway 命令与事件、准入、Provider 切换 | 07 |
-| 权限、授权生命周期、凭证脱敏、审计 | 08 |
-| 文件改动审阅、检查点与回退 | 09 |
-| 暂停／停止／恢复、终端、后台作业 | 10 |
-| Trace、用量、费用、导出与清除 | 11 |
-| Verification | 12 |
-| Evals | 13 |
-| 多 Agent 与 LangGraph 编排层 | 14（＋40 Q11） |
-| 模型服务配置、路由、重试 | 15 |
-| Skills／MCP／命令工具 | 16 |
-| 项目记忆 | 18 |
-| 持久化 | 19 |
-| 交互语言（两轮原型，`prototypes/20-*`、`28-*` 的 demo） | 20、28 |
-| 部署、启动序列、日志、诊断包、签名 | 21、32 |
-| 工作台（打开、编辑器、搜索、审阅入口） | 22 |
-| 验收契约 | 23、`docs/acceptance/` |
-| 隔离 | 25、ADR 0002 |
-| WebView 事实（Monaco worker、persisted-scope、TCC、FSEvents） | 30 |
+| Gateway 命令与事件、准入、Provider 切换                                                   | 07                             |
+| 权限、授权生命周期、凭证脱敏、审计                                                        | 08                             |
+| 文件改动审阅、检查点与回退                                                                | 09                             |
+| 暂停／停止／恢复、终端、后台作业                                                          | 10                             |
+| Trace、用量、费用、导出与清除                                                             | 11                             |
+| Verification                                                                              | 12                             |
+| Evals                                                                                     | 13                             |
+| 多 Agent 与 LangGraph 编排层                                                              | 14（＋40 Q11）                 |
+| 模型服务配置、路由、重试                                                                  | 15                             |
+| Skills／MCP／命令工具                                                                     | 16                             |
+| 项目记忆                                                                                  | 18                             |
+| 持久化                                                                                    | 19                             |
+| 交互语言（两轮原型，`prototypes/20-*`、`28-*` 的 demo）                                   | 20、28                         |
+| 部署、启动序列、日志、诊断包、签名                                                        | 21、32                         |
+| 工作台（打开、编辑器、搜索、审阅入口）                                                    | 22                             |
+| 验收契约                                                                                  | 23、`docs/acceptance/`         |
+| 隔离                                                                                      | 25、ADR 0002                   |
+| WebView 事实（Monaco worker、persisted-scope、TCC、FSEvents）                             | 30                             |
 
 各票末尾的「默认值」段是实现默认值（超时、容量、保留期），不是验收项。
 
 ## 已知待验证项
 
-- Pi SDK 模型调用经中继（P0）。
+- P0 的 Pi SDK 模型调用经中继已验证；P1 的真实项目闭环、受控文件工具、生命周期恢复与 Tier A 构建仍需按票 47／P1 清单实施验收。
 - Codex 原生文件工具、Pi RPC、终端会话、MCP stdio、命令工具在边界内的行为（实现期）。
 - Node 只带 `allow-jit` 时 Gateway 与 Pi RPC 是否可用；自签名下 `.node` 的 library validation（P1）。
 - LangGraph 编排层的派发、整合、中断恢复（P3 原型票）。
