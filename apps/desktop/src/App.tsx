@@ -28,24 +28,38 @@ export function App() {
 
   return (
     <div className="flex min-h-screen flex-col">
-      {import.meta.env.DEV && (
-        <div className="bg-durio px-4 py-1 text-center text-xs font-medium text-on-durio">
-          开发模式 · tauri dev 未签名运行，不代表开发构建的 Keychain／TCC 行为
-        </div>
-      )}
+      <DevelopmentBanner />
       <main className="mx-auto flex w-full max-w-3xl flex-col gap-6 p-8">
         <h1 className="text-2xl font-semibold text-primary">durio</h1>
-        {error && <p className="text-sm text-err">{error}</p>}
-        {startup && <StartupPanel view={startup} />}
-        {/* 核心库未就绪时宿主没有启动，依赖它的面板不显示（票 21 启动步骤 ②）。 */}
-        {startup && !startup.blocked && (
-          <>
-            <GatewayPanel />
-            <Workbench />
-          </>
-        )}
+        <p className="text-sm text-err empty:hidden">{error}</p>
+        {startup && <Started view={startup} />}
       </main>
     </div>
+  );
+}
+
+function DevelopmentBanner() {
+  if (!import.meta.env.DEV) return null;
+  return (
+    <div className="bg-durio px-4 py-1 text-center text-xs font-medium text-on-durio">
+      开发模式 · tauri dev 未签名运行，不代表开发构建的 Keychain／TCC 行为
+    </div>
+  );
+}
+
+/** 读到启动结果之后：启动诊断，以及宿主就绪时依赖它的面板。 */
+function Started({ view }: { view: StartupView }) {
+  return (
+    <>
+      <StartupPanel view={view} />
+      {/* 核心库未就绪时宿主没有启动，依赖它的面板不显示（票 21 启动步骤 ②）。 */}
+      {!view.blocked && (
+        <>
+          <GatewayPanel />
+          <Workbench />
+        </>
+      )}
+    </>
   );
 }
 
