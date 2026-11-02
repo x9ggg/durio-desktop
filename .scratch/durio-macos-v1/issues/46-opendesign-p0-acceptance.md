@@ -3,20 +3,24 @@
 ID: 46
 Type: task
 Status: ready-for-agent
-Assignee: 本地 Claude Code 会话（2026-11-02 认领，分支 `codex/p0-46-opendesign-acceptance`）
+State: closed
+Resolution: completed（本票范围内接受交付；已披露限制及最初 RED 原始输出未归档的事实保留）
+Assignee: none
 Blocked by: 45
 Parent: 42
 Stage: P0
 GitHub: none
 GitHub last known: not-created
-Sync: pending（本地认领、Delivery record 与 P0 结果待发布）
-Updated: 2026-11-03（实现与真实桌面验收完成，P0 五行通过；待独立复审与用户验收）
+Sync: pending（实现、验收与收尾均仅本地提交；恢复后发布 Delivery record、P0 结果、独立复审与 Closeout record，再以 completed 关闭并回读）
+Updated: 2026-11-03（独立复审通过，两个 P3 记录问题已修正；用户接受并本地关闭）
 
 父规格：[42：P0 骨架](42-p0-skeleton.md)。本票沿用其技术栈、领域术语、ADR 与 P0 范围；编号为本地编号。
 
+**本地已关闭。** 用户在收到候选 `47b4ab38de402aa04f60cc4537cc29ad7d339286`（产品代码 `076de9171cdb8e6b2ddc846b248a26f0079d59e5`）的独立复审结论后，同意修正两处非阻塞 P3 记录并要求「可以，帮我收尾吧」。据此在本票范围内接受交付并本地关闭。`Status` 保留分诊角色，`State` 表达生命周期；下方历轮「待复审／待验收」保留当时状态，最新结论见 Closeout record。父票 42 保持开放，GitHub 尚未创建；本次接受只覆盖所记录模型、Pi SDK 与 P0 真实闭环。
+
 **What to build:** 用户配置实际 OpenDesign Responses 服务、模型和宿主凭证引用后，在 durio 发一句话，看到 Pi 执行一条命令并继续回复，再点开该次运行的真实请求原文。交付实际服务接线和 P0 五行手动验收记录。
 
-**Blocked by:** [45：Pi 执行宿主命令并根据结果继续回复](45-host-shell-tool-roundtrip.md)。票 45 于 2026-11-02 在最终独立复审通过后按用户收尾指示本地关闭，**前置已满足**；保留依赖边用于追溯。本票保持 `ready-for-agent`、`Assignee: none`，未实施、未配置服务或发起真实调用；前置完成不自动启动本票或授权真实模型请求。其传递前置已包含桌面、Pi、中继、持久化和失败处理；无须额外依赖 P2 Git 讨论或 GitHub 恢复。
+**Blocked by:** [45：Pi 执行宿主命令并根据结果继续回复](45-host-shell-tool-roundtrip.md)。票 45 于 2026-11-02 在最终独立复审通过后按用户收尾指示本地关闭，**前置已满足**；保留依赖边用于追溯。本票已实施并完成 2026-11-03 的一次真实 OpenDesign 桌面 Run，独立复审后按用户指示本地接受关闭，负责人已清除；具体实现、验收与接受范围见 Delivery record 和 Closeout record。其传递前置已包含桌面、Pi、中继、持久化和失败处理；无须额外依赖 P2 Git 讨论或 GitHub 恢复。
 
 ## Acceptance criteria
 
@@ -87,9 +91,22 @@ P0 五行结果已登记于 [P0 阶段清单](../../../docs/acceptance/stages/p0
 - 截图的 `screenshot_out_file` 因目录未建立未写盘，归档 PNG 取自会话 tool-results 中同一次观察（见交付材料说明）。
 - GitHub 同步待远端恢复后按 SYNC 处理；父票 42 不改、不关闭。
 
+## Closeout record（2026-11-03，本地接受与关闭）
+
+**授权与候选**：用户在独立复审通过、确认两处非阻塞记录需要修正后回复「可以，帮我收尾吧」。接受绑定 `47b4ab38de402aa04f60cc4537cc29ad7d339286`；产品代码为 `076de9171cdb8e6b2ddc846b248a26f0079d59e5`，后续提交只涉及本地记录和证据。本次只修正文档、归档复审与接受记录，不修改产品代码、测试、依赖或既有原始输出／截图；沿用本地提交授权，未推送、合并、发布或写 GitHub。
+
+**独立复审与两处修正**：固定范围 `11ceca2c1cc418d057aae98271b30518b94fa7db → 47b4ab38de402aa04f60cc4537cc29ad7d339286`，两名全新上下文 reviewer 分别完成 Standards／Spec 只读复审，主审补充核对当前状态。Standards 0 项违规／0 项可选 smell；Spec 无实现缺陷，独立 reviewer 提出 1 项 P3 截图说明问题，主审补充 1 项 P3 当前状态问题。本次已把截图 46-01 的说明限定到实际可见的握手与既有 Workspace，为「可派发／模型配置」引用 46-03，并同步修正 P0 结果行；前置段落中的「未认领／未实施／未真实调用」已更新。两项 P3 经局部回读闭合，不需要产品代码修复或重新真实调用。报告见[独立复审归档](../deliveries/46-opendesign-p0-acceptance/reviews.md)。
+
+**验证与证据**：收尾前核对 134 个冻结文件与候选清单一致。复用已核对的 `076de917` 上 `pnpm check`：退出码 0，共 208 项通过（宿主 128、平台 7、协议 3、监督器 6、UI 26、Gateway 24、夹具 14）。复审已查看 8 张 PNG，Run、call_id、监督器 pid、两次请求、工具结果和 usage 与核心库回读一致。原始检查、截图和真实回读保持原字节；最初 RED 原始输出没有归档，无法独立核实 TDD 先后，保留此证据缺口，不补造、不由变异结果追认。收尾仅检查文档格式、差异、链接和归档一致性，未重跑产品测试、未启动应用或真实模型、未读取或 source env 文件。[候选清单](../deliveries/46-opendesign-p0-acceptance/reviewed-candidate.json)与[归档回执](../deliveries/46-opendesign-p0-acceptance/artifact-receipt.json)记录身份、来源和校验值。
+
+**真实验收与接受范围**：沿用 2026-11-03、`tauri dev` HEAD `b6547e28`（产品代码 `076de917`）的 Run `01a19d18-cd09-75fd-93a1-5868f2cf0cca`。服务为 OpenDesign Responses，model ID `deepseek-v4.1-flash`，Pi SDK 1.4.0，经本机中继完成一条宿主 shell 命令和两次模型请求；两次请求 HTTP 200／`response.completed`，usage 合计分别为 586／812。P0 五个门槛全部通过，现有证据支持本票接受；此次文档修正不改变结果、被测构建或截图身份。不延伸到其他模型、Provider、P1 或完整 macOS V1。
+
+**保留项与后续**：单模型、单次成功 Run 的覆盖范围、真实故障仅有假上游验证、既有上游无请求时限、开发启动链中 Vite／cargo 继承凭证环境、截图归档来源，以及前置票历史偏差均按原事实保留。本地状态为 `closed／completed`，清除负责人；父票 42 不修改、不关闭，P1 未启动。GitHub 仍为 `not-created`、`Sync: pending`，恢复后按同步清单发布并回读，不把本地关闭写成远端已关闭。
+
 ## Comments
 
 - 2026-11-01：用户确认四票拆分后通过 `to-tickets` 发布。规格就绪，须先完成票 45；未认领、未实施、未配置服务或发起真实调用，GitHub 待同步。
 - 2026-11-02：票 45 已完成最终独立复审并按用户指示本地接受关闭，本票前置已满足；保留 `Blocked by: 45`，未认领、未实施、未配置服务或调用真实模型，GitHub 待同步。
 - 2026-11-02：本地 Claude Code 会话按 `implement`＋`ub-mode` 认领并开始实施。起点 `11ceca2c`（票 45 收尾），自其新建分支 `codex/p0-46-opendesign-acceptance`；工作区干净、无同名分支。`Blocked by: 45` 与父票 42 关系保留；父票 42 不改。授权限本地提交，不推送、不写 GitHub；真实模型调用仍待用户提供实际 Base URL、model ID、凭证来源并授权。
 - 2026-11-03：完成实现（`076de917`）与真实桌面验收：一次 OpenDesign Responses 真实 Run 经本机中继完成工具往返，P0 五行登记为通过，详见 Delivery record。待独立复审与用户验收；未推送、未写 GitHub，父票 42 未改。
+- 2026-11-03：候选 `47b4ab38`（产品代码 `076de917`）独立复审无产品实现缺陷；Standards 0 项，Spec 两项非阻塞 P3 记录问题已在收尾修正。用户同意修正并要求收尾，本票本地接受并关闭、负责人清空；208 项通过与既有真实 Run 证据复用，最初 RED 未归档的事实及限制保留。父票 42 保持开放；未再次调用模型、未推送或写 GitHub。

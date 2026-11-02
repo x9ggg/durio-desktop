@@ -2,6 +2,16 @@
 
 日期：2026-11-02 至 2026-11-03。分支：`codex/p0-46-opendesign-acceptance`（自 `11ceca2c`，票 45 收尾后）。责任票：[46：接通 OpenDesign，完成 P0 真实闭环](../../issues/46-opendesign-p0-acceptance.md)。实现、验收逐项与剩余问题以责任票 Delivery record 为准；本目录归档工具原始输出、真实运行回读与截图。仅本地提交，未推送、未写 GitHub。本目录不含凭证值：真实凭证只经用户指定的 env 文件进入宿主进程环境，会话中未读出、未打印。
 
+## 最终独立复审与本地收尾
+
+用户在独立复审结论后同意修正两处非阻塞 P3 记录并要求收尾，本地接受候选 `47b4ab38de402aa04f60cc4537cc29ad7d339286`（产品代码 `076de9171cdb8e6b2ddc846b248a26f0079d59e5`），票 46 已关闭。Standards 0 项；Spec 无实现缺陷，两项记录问题已更正，见 [reviews.md](reviews.md)。接受范围、证据限制与历史状态以[责任票 Closeout record](../../issues/46-opendesign-p0-acceptance.md#closeout-record2026-11-03本地接受与关闭)为准。
+
+- [reviewed-candidate.json](reviewed-candidate.json)：本次独立复审的基线、完整 SHA 与 134 个文件校验值，描述收尾文档修改前的候选。
+- [artifact-receipt.json](artifact-receipt.json)：既有检查、真实回读、截图和本次记录的来源与 SHA-256；不包含自身。
+- 复用 `076de917` 的 208 项通过和下方真实 Run；未重跑产品测试、未重新调用真实服务、未读取 env。产品代码及全部原始证据保持不变，P0 结果只更正截图引用。
+
+父票 42 保持开放，P1 未启动，GitHub 仍待同步。P0 五行通过只覆盖本次模型、Pi SDK 与真实闭环。
+
 ## 真实运行（2026-11-03，`tauri dev`，HEAD `b6547e28`，产品代码 `076de917`）
 
 - 非秘密配置（来自应用展示与核心库 Provider Binding，非从 env 文件读取）：模型服务 `OpenDesign`、model ID `deepseek-v4.1-flash`、协议 `openai-responses`、上游 `https://amr-link.open-design.ai/v1`、凭证来源「环境变量 `OPENDESIGN_API_KEY`」；env 文件 `~/.config/durio-desktop/opendesign-p0.env`（权限 600，启动命令中 `source`，内容未读取）。
@@ -25,9 +35,9 @@
 
 | 文件 | 内容（选中的 Run／ToolCall／Attempt） | SHA-256 |
 | --- | --- | --- |
-| [46-01-gateway-ready.png](screenshots/46-01-gateway-ready.png) | Gateway 已连接、握手成功（pid 58852）；Run 面板「可派发 · OpenDesign · deepseek-v4.1-flash · openai-responses（凭证：环境变量 OPENDESIGN_API_KEY）」 | `131b49d87dd19891baa0cb0e6331db1c460147c18216752079822b0e0fa58b8a` |
+| [46-01-gateway-ready.png](screenshots/46-01-gateway-ready.png) | Gateway 已连接、握手成功（pid 58852），画面下方显示既有 Workspace；「可派发」及模型配置见 46-03 | `131b49d87dd19891baa0cb0e6331db1c460147c18216752079822b0e0fa58b8a` |
 | [46-02-workspace-ws46.png](screenshots/46-02-workspace-ws46.png) | 新登记的 ws46 | `1a5a8709c5601d1e049c48c3aa32e9a02cfdc73374ba8c86a2e757f4dbc0b9d2` |
-| [46-03-run-completed.png](screenshots/46-03-run-completed.png) | Run `01a19d18-cd09-…` 已完成，Pi 回复含 ws46 路径与 `DURIO_P0_MARKER_46` | `e6eaa2a6bb9c0c857b4908b0a6f79d64c8be3da2cffdfc025eaf6a0f10f87bfd` |
+| [46-03-run-completed.png](screenshots/46-03-run-completed.png) | Run 面板「可派发 · OpenDesign · deepseek-v4.1-flash · openai-responses（凭证：环境变量 OPENDESIGN_API_KEY）」；Run `01a19d18-cd09-…` 已完成，Pi 回复含 ws46 路径与 `DURIO_P0_MARKER_46` | `e6eaa2a6bb9c0c857b4908b0a6f79d64c8be3da2cffdfc025eaf6a0f10f87bfd` |
 | [46-04-trace-toolcall.png](screenshots/46-04-trace-toolcall.png) | 该 Run 的 Trace：Provider、模型服务、上游、中继端点；ToolCall #1 的命令、Workspace、执行者 pid 60607、调用标识、来源 #1、结果交给 #2 | `9bb4e41b59b6917d36e5bced55d5e41111c6f7cc9c610de9ac8c3cd8233cb9e0` |
 | [46-05-model-requests-usage.png](screenshots/46-05-model-requests-usage.png) | 模型调用 #1／#2（#2 来源 ToolCall #1）的 Attempt 状态与 usage | `948d992a022f5022fc2b752cebc50f6497a723b7cb573cc245b5e24ebb44df26` |
 | [46-06-tool-output-and-model-view.png](screenshots/46-06-tool-output-and-model-view.png) | ToolCall #1 完整输出与模型调用 #2（Attempt `01a19d18-dbc3-…`）请求原文中的工具结果分开显示 | `e216b00a6b69aab9abf65a33d66d61bd01eb5f4abaf6f462704d8c4c274f74e4` |
@@ -44,4 +54,4 @@
 | `mutator-relay-tls-076de917.txt` | `--lines` 限新增行；工具在两个新函数上 0 个变异点 |
 | `manual-mutants-relay-tls-076de917.txt` | 手工变异 M1（去掉测试 CA 信任）、M2（原因链只取一层）均被正确原因杀死，还原后 17 项通过 |
 
-本地记录不表示用户已验收或 GitHub 已同步；P0 五行通过只覆盖本 Run 的真实服务路径，不延伸到其他模型、Provider 或 P1。
+本票已按用户收尾指示在上述范围内本地接受；GitHub 尚未同步。P0 五行通过只覆盖本 Run 的真实服务路径，不延伸到其他模型、Provider 或 P1。

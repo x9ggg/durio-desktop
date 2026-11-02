@@ -1,0 +1,135 @@
+{
+  "date": "2026-11-03",
+  "accepted_candidate": "47b4ab38de402aa04f60cc4537cc29ad7d339286",
+  "review_base": "11ceca2c1cc418d057aae98271b30518b94fa7db",
+  "final_code_candidate": "076de9171cdb8e6b2ddc846b248a26f0079d59e5",
+  "real_run": {
+    "run_id": "01a19d18-cd09-75fd-93a1-5868f2cf0cca",
+    "recorded_build": "b6547e285ce7d70ff4c9891dfedfc0d61eb50142",
+    "product_code": "076de9171cdb8e6b2ddc846b248a26f0079d59e5",
+    "date": "2026-11-03"
+  },
+  "scope": "Local ticket46 acceptance and closeout with two P3 documentation corrections. No product-code/test/dependency changes, no new runtime or real-model verification, no env access or remote write. Original RED output not archived; no retroactive TDD claim. Source commit identifies archived bytes, not a new execution. Receipt excludes itself.",
+  "files": {
+    ".scratch/durio-macos-v1/README.md": {
+      "sha256": "3189e66b87ae385f034d40fef1b7e99a64b8c57b1cda870c374b037cfdf86fd5",
+      "bytes": 14803,
+      "source": "local-closeout"
+    },
+    ".scratch/durio-macos-v1/SYNC.md": {
+      "sha256": "35512975e0ee5add88c24a2134bd38aa30c187da7f418067532a8dc73764e48e",
+      "bytes": 70573,
+      "source": "local-closeout"
+    },
+    ".scratch/durio-macos-v1/deliveries/46-opendesign-p0-acceptance/README.md": {
+      "sha256": "d85dcef7f39a8682ca591cb9e07183a47e7f58ab432d1cdc6c55c7584260dcc3",
+      "bytes": 8491,
+      "source": "local-closeout"
+    },
+    ".scratch/durio-macos-v1/deliveries/46-opendesign-p0-acceptance/checks/crapper-relay-tls-076de917.txt": {
+      "sha256": "7b821797de0aaefdf23ed2e4696582845cd6a83ff99d383b4c7e59e6c9215531",
+      "bytes": 18864,
+      "source": "git:47b4ab38de402aa04f60cc4537cc29ad7d339286:.scratch/durio-macos-v1/deliveries/46-opendesign-p0-acceptance/checks/crapper-relay-tls-076de917.txt"
+    },
+    ".scratch/durio-macos-v1/deliveries/46-opendesign-p0-acceptance/checks/dryer-relay-tls-076de917.txt": {
+      "sha256": "d1dc5ff2e58a15822c35df9f69c70237b069b5e5dc43ad78148d14789c11f92e",
+      "bytes": 191,
+      "source": "git:47b4ab38de402aa04f60cc4537cc29ad7d339286:.scratch/durio-macos-v1/deliveries/46-opendesign-p0-acceptance/checks/dryer-relay-tls-076de917.txt"
+    },
+    ".scratch/durio-macos-v1/deliveries/46-opendesign-p0-acceptance/checks/manual-mutants-relay-tls-076de917.txt": {
+      "sha256": "1b015096495fa191524aeefa4ef9c565a1e00cbdac6d7133400e57ef4eb37e68",
+      "bytes": 1476,
+      "source": "git:47b4ab38de402aa04f60cc4537cc29ad7d339286:.scratch/durio-macos-v1/deliveries/46-opendesign-p0-acceptance/checks/manual-mutants-relay-tls-076de917.txt"
+    },
+    ".scratch/durio-macos-v1/deliveries/46-opendesign-p0-acceptance/checks/mutator-relay-tls-076de917.txt": {
+      "sha256": "ed8b26853f8665481581e22f8296e0b2ccbda07a9e91334796af6b5b4d1c3e95",
+      "bytes": 21523,
+      "source": "git:47b4ab38de402aa04f60cc4537cc29ad7d339286:.scratch/durio-macos-v1/deliveries/46-opendesign-p0-acceptance/checks/mutator-relay-tls-076de917.txt"
+    },
+    ".scratch/durio-macos-v1/deliveries/46-opendesign-p0-acceptance/checks/pnpm-check-076de917.txt": {
+      "sha256": "50013d60694f077bd427d5cecdbc08ab69ba0bf623b56d1341bcb37a34a448e5",
+      "bytes": 24213,
+      "source": "git:47b4ab38de402aa04f60cc4537cc29ad7d339286:.scratch/durio-macos-v1/deliveries/46-opendesign-p0-acceptance/checks/pnpm-check-076de917.txt"
+    },
+    ".scratch/durio-macos-v1/deliveries/46-opendesign-p0-acceptance/real-run/core-store-readback.txt": {
+      "sha256": "08e9dd29cf17299f9f8cc7408aba4951c3d48be92d3f89f4d14dd2346a47d749",
+      "bytes": 4495,
+      "source": "git:47b4ab38de402aa04f60cc4537cc29ad7d339286:.scratch/durio-macos-v1/deliveries/46-opendesign-p0-acceptance/real-run/core-store-readback.txt"
+    },
+    ".scratch/durio-macos-v1/deliveries/46-opendesign-p0-acceptance/real-run/credential-leak-counts.txt": {
+      "sha256": "84c0e6e37ac2d58a615ac810d2da6a5cbd9603efd7a4b0e2183900921f3fb891",
+      "bytes": 211,
+      "source": "git:47b4ab38de402aa04f60cc4537cc29ad7d339286:.scratch/durio-macos-v1/deliveries/46-opendesign-p0-acceptance/real-run/credential-leak-counts.txt"
+    },
+    ".scratch/durio-macos-v1/deliveries/46-opendesign-p0-acceptance/real-run/tauri-dev-46.log": {
+      "sha256": "a0c16b0d886a86df5210c0a02d353da8a8ebc211f700a9fe3ea72d5419b87293",
+      "bytes": 1599,
+      "source": "git:47b4ab38de402aa04f60cc4537cc29ad7d339286:.scratch/durio-macos-v1/deliveries/46-opendesign-p0-acceptance/real-run/tauri-dev-46.log"
+    },
+    ".scratch/durio-macos-v1/deliveries/46-opendesign-p0-acceptance/reviewed-candidate.json": {
+      "sha256": "5519428fdc24c2a36887c812cf61e3e7af026fbc44148fceab1d93f840699b7c",
+      "bytes": 27882,
+      "source": "local-closeout"
+    },
+    ".scratch/durio-macos-v1/deliveries/46-opendesign-p0-acceptance/reviews.md": {
+      "sha256": "f8464c8dc0b9755d7a79a20f537e2cb887b4a56620e5a6a88a162caa0824e58f",
+      "bytes": 4845,
+      "source": "local-closeout"
+    },
+    ".scratch/durio-macos-v1/deliveries/46-opendesign-p0-acceptance/screenshots/46-01-gateway-ready.png": {
+      "sha256": "131b49d87dd19891baa0cb0e6331db1c460147c18216752079822b0e0fa58b8a",
+      "bytes": 336219,
+      "source": "git:47b4ab38de402aa04f60cc4537cc29ad7d339286:.scratch/durio-macos-v1/deliveries/46-opendesign-p0-acceptance/screenshots/46-01-gateway-ready.png"
+    },
+    ".scratch/durio-macos-v1/deliveries/46-opendesign-p0-acceptance/screenshots/46-02-workspace-ws46.png": {
+      "sha256": "1a5a8709c5601d1e049c48c3aa32e9a02cfdc73374ba8c86a2e757f4dbc0b9d2",
+      "bytes": 396249,
+      "source": "git:47b4ab38de402aa04f60cc4537cc29ad7d339286:.scratch/durio-macos-v1/deliveries/46-opendesign-p0-acceptance/screenshots/46-02-workspace-ws46.png"
+    },
+    ".scratch/durio-macos-v1/deliveries/46-opendesign-p0-acceptance/screenshots/46-03-run-completed.png": {
+      "sha256": "e6eaa2a6bb9c0c857b4908b0a6f79d64c8be3da2cffdfc025eaf6a0f10f87bfd",
+      "bytes": 457638,
+      "source": "git:47b4ab38de402aa04f60cc4537cc29ad7d339286:.scratch/durio-macos-v1/deliveries/46-opendesign-p0-acceptance/screenshots/46-03-run-completed.png"
+    },
+    ".scratch/durio-macos-v1/deliveries/46-opendesign-p0-acceptance/screenshots/46-04-trace-toolcall.png": {
+      "sha256": "9bb4e41b59b6917d36e5bced55d5e41111c6f7cc9c610de9ac8c3cd8233cb9e0",
+      "bytes": 464866,
+      "source": "git:47b4ab38de402aa04f60cc4537cc29ad7d339286:.scratch/durio-macos-v1/deliveries/46-opendesign-p0-acceptance/screenshots/46-04-trace-toolcall.png"
+    },
+    ".scratch/durio-macos-v1/deliveries/46-opendesign-p0-acceptance/screenshots/46-05-model-requests-usage.png": {
+      "sha256": "948d992a022f5022fc2b752cebc50f6497a723b7cb573cc245b5e24ebb44df26",
+      "bytes": 397187,
+      "source": "git:47b4ab38de402aa04f60cc4537cc29ad7d339286:.scratch/durio-macos-v1/deliveries/46-opendesign-p0-acceptance/screenshots/46-05-model-requests-usage.png"
+    },
+    ".scratch/durio-macos-v1/deliveries/46-opendesign-p0-acceptance/screenshots/46-06-tool-output-and-model-view.png": {
+      "sha256": "e216b00a6b69aab9abf65a33d66d61bd01eb5f4abaf6f462704d8c4c274f74e4",
+      "bytes": 547301,
+      "source": "git:47b4ab38de402aa04f60cc4537cc29ad7d339286:.scratch/durio-macos-v1/deliveries/46-opendesign-p0-acceptance/screenshots/46-06-tool-output-and-model-view.png"
+    },
+    ".scratch/durio-macos-v1/deliveries/46-opendesign-p0-acceptance/screenshots/46-07-request2-function-call-output.png": {
+      "sha256": "c58e3d87a090472e111a3e7f6eaf2ff6d2796d05ff774cef6183633923cd2af4",
+      "bytes": 475823,
+      "source": "git:47b4ab38de402aa04f60cc4537cc29ad7d339286:.scratch/durio-macos-v1/deliveries/46-opendesign-p0-acceptance/screenshots/46-07-request2-function-call-output.png"
+    },
+    ".scratch/durio-macos-v1/deliveries/46-opendesign-p0-acceptance/screenshots/46-08-response2-stream-end.png": {
+      "sha256": "9d458c2ea37390c370a50efed7bf431672767e93b066c709833bee09e74fcb10",
+      "bytes": 789321,
+      "source": "git:47b4ab38de402aa04f60cc4537cc29ad7d339286:.scratch/durio-macos-v1/deliveries/46-opendesign-p0-acceptance/screenshots/46-08-response2-stream-end.png"
+    },
+    ".scratch/durio-macos-v1/issues/46-opendesign-p0-acceptance.md": {
+      "sha256": "24ebef39e08668b2cffe50fb049b7353c31d16f67fa7bdf432730c0c7b1ba42d",
+      "bytes": 17394,
+      "source": "local-closeout"
+    },
+    "docs/acceptance/stages/p0.md": {
+      "sha256": "21c4d721f7b8795ae1464706fd4d8c48a6baf412c691d510cbab809354fd16d1",
+      "bytes": 4565,
+      "source": "local-closeout"
+    },
+    "docs/acceptance/support-matrix.md": {
+      "sha256": "68a4dbd1cdbc72c442906ce0682573148744123e13682c154e2367ceeaa19dbd",
+      "bytes": 2469,
+      "source": "git:47b4ab38de402aa04f60cc4537cc29ad7d339286:docs/acceptance/support-matrix.md"
+    }
+  }
+}

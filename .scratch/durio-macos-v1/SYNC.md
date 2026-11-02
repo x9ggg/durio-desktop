@@ -25,7 +25,7 @@
 | [43：桌面启动与 Gateway 连接](issues/43-desktop-gateway-connection.md) | 票 42 有真实映射后创建其子票；发布交付内容、验收条件与范围，保留实现分诊标签、无负责人、无 blocked-by，记录真实编号与 URL；发布实施、修复、最终评审和 Closeout record 中用户明确的限定 CRAP 接受，再以 completed 关闭。指标未达标、仅本票接受须原样保留；未推送资产只给本地指针 | 正文、父子关系、接受评论 URL、CLOSED／COMPLETED 与映射回读确认；不得改写为 CRAP 已通过 |
 | [44：发送一句话，收到 Pi 回复并查看 Trace](issues/44-pi-reply-and-trace.md) | 票 43 有真实映射后创建；父票 42、原生 blocked-by 43，保留依赖边；保留实现分诊标签、无负责人。发布完整正文、Delivery record、验收更正、Review fixes 与其勘误／裁定、Review fixes round 2、最终独立复审及 Closeout record，再以 completed 关闭。保留历史 TDD 偏差、变异误报与已披露限制；未推送资产只给本地分支与提交指针 | 正文、父子与依赖关系、接受评论 URL、CLOSED／COMPLETED 与映射回读确认；不得把假上游证据写成 P0 门槛通过 |
 | [45：Pi 执行宿主命令并根据结果继续回复](issues/45-host-shell-tool-roundtrip.md) | 票 44 有真实映射后创建；父票 42、原生 blocked-by 44，保留依赖边并说明前置已满足；添加 `ready-for-agent`，发布完整实现票正文、Delivery record、各轮评审与 Review fixes、更正和最终外部独立复审、Closeout record；按用户已接受的本票范围以 completed 关闭、清除负责人；历史偏差、限制及可选 P3 保留，本地分支与提交只给指针（未推送） | 正文、标签、CLOSED/completed、负责人为空、父子与阻塞关系、评论 URL 及映射回读确认；本票接受不写成 P0 真实服务门槛通过 |
-| [46：接通 OpenDesign，完成 P0 真实闭环](issues/46-opendesign-p0-acceptance.md) | 票 45 有真实映射后创建；父票 42、原生 blocked-by 45，保留依赖边并说明前置已满足，添加 `ready-for-agent`，保持 OPEN、无负责人，发布完整实现票正文并记录映射 | 正文、标签、OPEN、父子与阻塞关系及映射回读确认 |
+| [46：接通 OpenDesign，完成 P0 真实闭环](issues/46-opendesign-p0-acceptance.md) | 票 45 有真实映射后创建；父票 42、原生 blocked-by 45，保留依赖边并说明前置已满足；添加 `ready-for-agent`，发布完整实现票正文、Delivery record、P0 五行真实验收、独立复审与两项记录修正、Closeout record；按用户接受范围以 completed 关闭并清除负责人，本地分支与提交只给指针（未推送） | 正文、标签、CLOSED/completed、负责人为空、父子与阻塞关系、评论 URL 及映射回读确认；父票 42 保持开放，结果不扩展至其他模型／Provider／P1 |
 | [macOS 初版的首个可验证闭环、能力分期与完整 Core 验收如何确定？](issues/02-scope-and-stages.md) | 保留原分期决议，追加模型服务范围修订引用 | 明确本地模型不纳入初版、OpenDesign／Responses 使用路径；保留 CLOSED |
 | [权限、隔离和敏感信息保护的可执行边界如何定义？](issues/08-security-boundaries.md) | 核对既有决议与关闭，并追加生命周期及初版本地模型范围澄清引用；追加路线第二次修订的验收场景拆分评论 | 不重复发旧决议，后续引用指向实际新评论 |
 | [文件编辑、Inline Diff、代码检查点与回滚如何保护用户改动？](issues/09-file-git-recovery.md) | 发布 Answer 与生命周期后续引用，关闭并回读；追加质量票 23 数值已定评论 | 用户决议完整，评论 URL 与 CLOSED 均确认 |
@@ -331,3 +331,11 @@ Claude Code 本地会话按 `implement`＋`ub-mode` 接手已评审候选 `7f23f
 ## 票 46 本地实施与真实验收（2026-11-03）
 
 本地提交 `076de917`（中继启用 native-tls 以连接 https 上游；传输错误记录原因链；假上游可选 https 监听）及本记录提交。`pnpm check` 208 项通过。用户提供 env 文件并要求启动时 `source`（内容未读取），`tauri dev` 中完成一次真实 Run（`01a19d18-cd09-75fd-93a1-5868f2cf0cca`，OpenDesign · `deepseek-v4.1-flash`，经本机中继，含工具往返两次 ModelRequest）。`docs/acceptance/stages/p0.md` 结果表登记五行通过，`support-matrix.md` 更新对应两条。票 46 保持 `ready-for-agent`、开放，待独立复审与用户验收；父票 42 未改。上方逐票动作待补发布 Delivery record 与 P0 结果。未推送、合并、发布或写 GitHub。
+
+## 票 46 最终独立复审、记录修正与本地收尾（2026-11-03）
+
+固定范围 `11ceca2c1cc418d057aae98271b30518b94fa7db → 47b4ab38de402aa04f60cc4537cc29ad7d339286` 的两路独立复审未发现产品实现缺陷；Standards 0 项，Spec 的截图说明 P3 与主审补充的当前状态 P3 已在收尾修正。用户同意修正并回复「可以，帮我收尾吧」，据此接受 `47b4ab38`（产品代码 `076de917`），票 46 本地记 closed／completed，清除负责人；详细接受范围只在责任票 Closeout record 维护。
+
+复审、134 文件候选清单与归档回执保存于 `deliveries/46-opendesign-p0-acceptance/`。复用已核对的 208 项通过和 2026-11-03 的真实 Run；本次只改文档与归档，P0 表只更正截图引用，产品代码、依赖、测试、原始检查、真实回读与截图均不变。最初 RED 输出未归档的证据缺口、开发环境继承凭证等已披露限制保留；未再次调用模型或读取 env。
+
+P0 四张子票均已本地接受关闭，父票 42 保持开放，P1 未启动。上方票 46 远端动作已更新，但本次未推送、合并、发布或写 GitHub；GitHub 状态仍为 not-created、Sync 为 pending，恢复后按清单发布并回读。
