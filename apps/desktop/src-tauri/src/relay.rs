@@ -110,7 +110,7 @@ impl Relay {
             redactor: Redactor::new([deps.upstream_credential.clone()]),
             deps,
             grants: Mutex::new(HashMap::new()),
-            client: reqwest::Client::new(),
+            client: upstream_client(),
         });
         let accept = tokio::spawn(accept_loop(listener, shared.clone()));
         Ok(Self {
@@ -144,6 +144,17 @@ impl Relay {
     pub fn token_for_test(&self, run_id: &str) -> Option<String> {
         self.shared.grants().get(run_id).cloned()
     }
+}
+
+/// 转发上游用的客户端：按系统信任库校验上游证书。测试构建另外信任测试 CA（假上游的 https 监听）。
+fn upstream_client() -> reqwest::Client {
+    let builder = reqwest::Client::builder();
+    #[cfg(test)]
+    let builder = builder.tls_certs_merge([reqwest::Certificate::from_pem(
+        crate::test_support::test_tls().ca_pem.as_bytes(),
+    )
+    .expect("测试 CA 是合法 PEM")]);
+    builder.build().expect("上游客户端配置固定，可构建")
 }
 
 impl Drop for Relay {
@@ -293,7 +304,7 @@ impl Shared {
                     headers: Vec::new(),
                     events: Vec::new(),
                     body: None,
-                    transport_error: Some(attempt.redactor.redact(&e.to_string())),
+                    transport_error: Some(attempt.redactor.redact(&with_causes(&e))),
                 };
                 self.finish(&attempt, record, false);
                 error_response(StatusCode::BAD_GATEWAY, "durio relay: 无法连接上游")
@@ -358,7 +369,7 @@ impl Shared {
             match chunk {
                 Ok(bytes) => relay(outgoing.push(&bytes), &mut recorder).await,
                 Err(e) => {
-                    transport_error = Some(attempt.redactor.redact(&e.to_string()));
+                    transport_error = Some(attempt.redactor.redact(&with_causes(&e)));
                     break;
                 }
             }
@@ -447,6 +458,18 @@ fn route(uri: &hyper::Uri) -> Option<(String, String)> {
     }
     let query = uri.query().map(|q| format!("?{q}")).unwrap_or_default();
     Some((run_id.to_owned(), format!("{rest}{query}")))
+}
+
+/// 传输错误连同其原因链（连接被拒、DNS、TLS 证书等）；reqwest 的顶层描述只说请求失败。
+fn with_causes(error: &dyn std::error::Error) -> String {
+    let mut text = error.to_string();
+    let mut cause = error.source();
+    while let Some(e) = cause {
+        text.push('：');
+        text.push_str(&e.to_string());
+        cause = e.source();
+    }
+    text
 }
 
 fn is_credential(name: &str) -> bool {

@@ -17,6 +17,7 @@
 // （call_id 为 `call_synthetic_<场景>`）；后续请求必须以同一 call_id 带回符合该场景预期的工具结果，
 // 才返回该场景的最终回复，否则 HTTP 400。每个请求捕获它带回的工具结果（`toolResult`）。
 import http from 'node:http';
+import https from 'node:https';
 
 /** shell 工具场景：提出的命令、可接受的工具结果、接受后的最终回复。命令只在临时 Workspace 内读写标记文件。 */
 export const TOOL_SCENARIOS = {
@@ -215,13 +216,14 @@ function textStream(res, scenario, text) {
   return res.end();
 }
 
-export function startFakeModel({ upstreamKey }) {
+/** `tls`（PEM 证书与私钥）给出时，另开一个 https 监听，与 http 监听共用同一处理与捕获状态。 */
+export function startFakeModel({ upstreamKey, tls }) {
   const state = { requests: [] };
   const json = (res, status, value, headers = {}) => {
     res.writeHead(status, { 'content-type': 'application/json', ...headers });
     res.end(JSON.stringify(value));
   };
-  const server = http.createServer((req, res) => {
+  const handle = (req, res) => {
     let body = '';
     req.on('data', (d) => {
       body += d;
@@ -250,15 +252,16 @@ export function startFakeModel({ upstreamKey }) {
       if (!wantsStream(body)) return json(res, 200, completedResponse(scenario));
       return streamReply(res, scenario, req.headers.authorization);
     });
-  });
-  return new Promise((resolve) =>
-    server.listen(0, '127.0.0.1', () =>
-      resolve({
-        port: server.address().port,
-        state,
-        usage,
-        close: () => new Promise((r) => server.close(() => r())),
-      }),
-    ),
+  };
+  const servers = [http.createServer(handle), ...(tls ? [https.createServer(tls, handle)] : [])];
+  const listening = servers.map(
+    (server) => new Promise((resolve) => server.listen(0, '127.0.0.1', () => resolve(server.address().port))),
   );
+  return Promise.all(listening).then(([port, tlsPort]) => ({
+    port,
+    ...(tlsPort && { tlsPort }),
+    state,
+    usage,
+    close: () => Promise.all(servers.map((server) => new Promise((r) => server.close(() => r())))).then(() => {}),
+  }));
 }

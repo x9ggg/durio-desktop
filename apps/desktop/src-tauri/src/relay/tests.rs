@@ -29,11 +29,11 @@ struct Reply {
 }
 
 async fn fx() -> Fx {
-    fx_upstream(None).await
+    fx_upstream(FakeUpstream::base_url).await
 }
 
-/// `upstream_base_url` 为 None 时指向假上游进程。
-async fn fx_upstream(upstream_base_url: Option<String>) -> Fx {
+/// 中继的上游地址由假上游进程决定（默认是它的 http 监听）。
+async fn fx_upstream(upstream_base_url: impl FnOnce(&FakeUpstream) -> String) -> Fx {
     let data = tempfile::tempdir().unwrap();
     let project = tempfile::tempdir().unwrap();
     let area = Arc::new(AppDataArea::acquire(data.path()).unwrap());
@@ -49,7 +49,7 @@ async fn fx_upstream(upstream_base_url: Option<String>) -> Fx {
     let relay = Relay::start(RelayDeps {
         store: store.clone(),
         blobs: blobs.clone(),
-        upstream_base_url: upstream_base_url.unwrap_or_else(|| upstream.base_url()),
+        upstream_base_url: upstream_base_url(&upstream),
         upstream_credential: SYNTHETIC_UPSTREAM_KEY.into(),
         events: tx,
         halt: Box::new(|_, _| {}),
@@ -318,6 +318,33 @@ async fn a_relayed_request_reaches_the_upstream_with_the_host_credential_and_is_
         ("response.in_progress", Some(5), Some(1), Some(6)),
         "the cumulative snapshot is kept beside the final report, not added to it"
     );
+    assert!(fx.trace_gaps().is_empty());
+}
+
+#[tokio::test]
+async fn a_relayed_request_reaches_an_https_upstream_and_streams_back_completed() {
+    // 实际模型服务走 https：中继须能以 TLS 连接上游（证书由测试 CA 签发）。
+    let mut fx = fx_upstream(FakeUpstream::https_base_url).await;
+    let token = fx.run("run-1");
+
+    let (status, received) = fx.ask("run-1", &token, "hello upstream").await;
+    let attempts = fx.settled("run-1").await;
+
+    assert_eq!(status, 200, "{received}");
+    let captured = fx.upstream.captured().await;
+    assert_eq!(captured.len(), 1);
+    assert_eq!(captured[0]["authOk"], true);
+    assert_eq!(captured[0]["url"], "/v1/responses");
+    let [attempt] = attempts.as_slice() else {
+        panic!("{attempts:?}")
+    };
+    assert_eq!(
+        attempt.state,
+        AttemptState::Completed,
+        "{:?}",
+        attempt.error
+    );
+    assert!(received.contains("event: response.completed"));
     assert!(fx.trace_gaps().is_empty());
 }
 
@@ -606,10 +633,8 @@ async fn an_unreachable_upstream_is_recorded_as_such_without_leaking_the_address
     let closed = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
     let port = closed.local_addr().unwrap().port();
     drop(closed);
-    let mut fx = fx_upstream(Some(format!(
-        "http://127.0.0.1:{port}/k/{SYNTHETIC_UPSTREAM_KEY}/v1"
-    )))
-    .await;
+    let mut fx =
+        fx_upstream(|_| format!("http://127.0.0.1:{port}/k/{SYNTHETIC_UPSTREAM_KEY}/v1")).await;
     let token = fx.run("run-1");
 
     let reply = fx.exchange("run-1", &token, "/responses", "hi", true).await;
@@ -626,6 +651,10 @@ async fn an_unreachable_upstream_is_recorded_as_such_without_leaking_the_address
     assert!(
         error.contains(REDACTED) && !error.contains(SYNTHETIC_UPSTREAM_KEY),
         "{error}"
+    );
+    assert!(
+        error.contains("Connection refused"),
+        "the recorded error names the actual cause, not only the failed request: {error}"
     );
     let (_, response) = fx.records(&attempt.id);
     let response = response.unwrap();

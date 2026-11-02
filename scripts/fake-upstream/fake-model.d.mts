@@ -16,8 +16,14 @@ export type CapturedRequest = {
   /** 请求带回的工具结果（function_call_output）。 */
   toolResult?: { callId: string; output: string };
 };
-export declare function startFakeModel(options: { upstreamKey: string }): Promise<{
+export declare function startFakeModel(options: {
+  upstreamKey: string;
+  /** PEM 证书与私钥：另开一个共用处理与捕获状态的 https 监听。 */
+  tls?: { cert: string; key: string };
+}): Promise<{
   port: number;
+  /** 给出 `tls` 时的 https 端口。 */
+  tlsPort?: number;
   state: { requests: CapturedRequest[] };
   usage: Record<string, unknown>;
   close: () => Promise<void>;

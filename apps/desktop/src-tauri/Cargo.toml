@@ -17,7 +17,8 @@ getrandom = "0.3"
 http-body-util = "0.1"
 hyper = { version = "1", features = ["http1", "server"] }
 hyper-util = { version = "0.1", features = ["tokio"] }
-reqwest = { version = "0.13", default-features = false, features = ["stream"] }
+# 上游走 https：native-tls 在 macOS 上用 Security.framework 与系统信任库。
+reqwest = { version = "0.13", default-features = false, features = ["native-tls", "stream"] }
 rusqlite = { version = "0.37", features = ["bundled"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
@@ -26,4 +27,7 @@ tempfile = "3"
 tauri = { version = "2", features = [] }
 tokio = { version = "1", features = ["fs", "io-util", "macros", "net", "process", "rt-multi-thread", "sync", "time"] }
 uuid = { version = "1", features = ["v7"] }
+
+[dev-dependencies]
+rcgen = "0.14"
 

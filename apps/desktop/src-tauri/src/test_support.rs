@@ -43,9 +43,45 @@ pub fn pinned_node() -> PathBuf {
     durio_platform::current().node_executable(&repo_root().join("apps/desktop/sidecars"))
 }
 
+/// 测试用 TLS 材料：一次生成的测试 CA 及其签发的 `localhost`／`127.0.0.1` 服务端证书（PEM）。
+/// 只有测试构建的中继客户端额外信任这个 CA（[`crate::relay`]）。
+pub struct TestTls {
+    pub ca_pem: String,
+    pub server_cert_pem: String,
+    pub server_key_pem: String,
+}
+
+pub fn test_tls() -> &'static TestTls {
+    static TLS: std::sync::OnceLock<TestTls> = std::sync::OnceLock::new();
+    TLS.get_or_init(|| {
+        use rcgen::{
+            BasicConstraints, CertificateParams, ExtendedKeyUsagePurpose, IsCa, Issuer, KeyPair,
+        };
+        let ca_key = KeyPair::generate().unwrap();
+        let mut ca = CertificateParams::new(Vec::<String>::new()).unwrap();
+        ca.is_ca = IsCa::Ca(BasicConstraints::Unconstrained);
+        ca.distinguished_name
+            .push(rcgen::DnType::CommonName, "durio test CA");
+        let ca_cert = ca.self_signed(&ca_key).unwrap();
+        let issuer = Issuer::new(ca, ca_key);
+        let server_key = KeyPair::generate().unwrap();
+        let mut server =
+            CertificateParams::new(vec!["localhost".to_owned(), "127.0.0.1".to_owned()]).unwrap();
+        server.extended_key_usages = vec![ExtendedKeyUsagePurpose::ServerAuth];
+        let server_cert = server.signed_by(&server_key, &issuer).unwrap();
+        TestTls {
+            ca_pem: ca_cert.pem(),
+            server_cert_pem: server_cert.pem(),
+            server_key_pem: server_key.serialize_pem(),
+        }
+    })
+}
+
 pub struct FakeUpstream {
     _child: tokio::process::Child,
     pub port: u16,
+    /// 同一假上游的 https 监听（共用处理与捕获状态），证书由 [`test_tls`] 的 CA 签发。
+    pub tls_port: u16,
 }
 
 impl FakeUpstream {
@@ -54,6 +90,8 @@ impl FakeUpstream {
             .arg(repo_root().join("scripts/fake-upstream/serve.mjs"))
             .env_clear()
             .env("DURIO_FAKE_UPSTREAM_KEY", SYNTHETIC_UPSTREAM_KEY)
+            .env("DURIO_FAKE_UPSTREAM_TLS_CERT", &test_tls().server_cert_pem)
+            .env("DURIO_FAKE_UPSTREAM_TLS_KEY", &test_tls().server_key_pem)
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
             .stderr(Stdio::null())
@@ -70,11 +108,16 @@ impl FakeUpstream {
         Self {
             _child: child,
             port: ready["port"].as_u64().unwrap() as u16,
+            tls_port: ready["tlsPort"].as_u64().unwrap() as u16,
         }
     }
 
     pub fn base_url(&self) -> String {
         format!("http://127.0.0.1:{}/v1", self.port)
+    }
+
+    pub fn https_base_url(&self) -> String {
+        format!("https://localhost:{}/v1", self.tls_port)
     }
 
     /// 假上游实际收到的请求（含完整正文与头）。
