@@ -3,18 +3,21 @@
 ID: 44
 Type: task
 Status: ready-for-agent
-State: open（第二轮复审修复 F1／F2 已本地提交，待独立复审；未经用户验收）
-Assignee: Claude Code 本地会话（2026-11-02 实施；同日另一会话接手评审修复；再由新会话接手第二轮复审修复）
+State: closed
+Resolution: completed（本票范围内接受交付；历史 TDD 偏差及已披露限制保留）
+Assignee: none
 Blocked by: 43
 Parent: 42
 Stage: P0
 GitHub: none
 GitHub last known: not-created
 Implementation commits: 07ee12d8, f956947f, 8e73a485, 4b55374a, 95fcc019, f427e13a；评审修复 c7126774, caeb94a0, ec8d8102, 6a585f95, 78b8307e；第二轮复审修复 e93ef568, 5683e530, 9725ddf1
-Sync: pending（创建时保留对票 43 的依赖；该前置已在本地完成；恢复后发布实施、验收与评审修复记录）
-Updated: 2026-11-02（本地实施、评审修复、实机复验；独立评审 SP1–SP4／ST1–ST2 修复；第二轮复审 SP-R1／ST-R1、SP-R2 修复；待独立复审）
+Sync: pending（实现与收尾均仅本地提交；恢复后发布实施、修复、最终独立复审与 Closeout record，再以 completed 关闭并回读）
+Updated: 2026-11-02（独立复审通过后，用户要求收尾；本地关闭）
 
 父规格：[42：P0 骨架](42-p0-skeleton.md)。本票沿用其技术栈、领域术语、ADR 与 P0 范围；编号为本地编号。
+
+**本地已关闭。** 用户在收到候选 `27e4a3271d5ef06230189bcea97c3fd9bb5b6f28` 的独立复审通过结论后要求「进行收尾」，据此在本票范围内接受交付并本地关闭。`Status` 保留分诊角色，`State` 表达生命周期；GitHub 尚未创建。历史 TDD 偏差与已披露限制不改写，详见 Closeout record；本票关闭不表示 P0 真实服务门槛通过。
 
 **What to build:** 用户在 durio 中发送一句话，由 Gateway 内的真实 Pi SDK 经宿主模型中继访问测试假上游，看到回复，并能点开已保存的请求原文、响应流和 usage。成功、错误和记录缺口都以实际事实显示，尽早验证 Pi SDK 改写 base URL 的核心接缝。
 
@@ -202,6 +205,20 @@ Delivery record「需要用户确认的事项」1、2 由上述取舍答复；�
 
 本节结论适用于 `9725ddf1`，待独立复审。票 44 保持开放，不表示用户已验收，也不表示 P0 真实服务门槛或票 45／46 完成。
 
+## Closeout record（2026-11-02，本地接受与关闭）
+
+**授权与候选**：用户在最终独立复审通过后回复「进行收尾」。接受绑定 `27e4a3271d5ef06230189bcea97c3fd9bb5b6f28`；产品代码最终提交为 `9725ddf1`，`27e4a327` 仅增加交付记录。本次收尾追加文档与证据归档提交，不修改产品代码、测试或既有截图；沿用允许本地提交、禁止推送／合并／发布／写 GitHub 的授权边界。
+
+**最终独立复审**：Standards 与 Spec 分别由两个全新上下文 reviewer 对固定范围 `2b06373699f9fee22ae0971888cc43e7e8690c49 → 27e4a3271d5ef06230189bcea97c3fd9bb5b6f28` 审阅，均为 0 项当前缺陷、0 项可选建议，无剩余阻塞。F1（SP-R1／ST-R1）拒绝原因脱敏、F2（SP-R2）HTTP 与最小 Responses 结构判定，以及 SP4／ST1 编号勘误均闭合。R3 沿用前轮已闭合结论；未受本轮改动影响。详见[最终复审归档](../deliveries/44-pi-reply-trace/review-final.md)。
+
+**验证与证据**：收尾前核对 103 个冻结文件与候选清单一致。复用并核对 `9725ddf1` 上 `pnpm check` 的原始输出：宿主 84、平台 7、协议 3、UI 21、Gateway 11、夹具 11，共 137 项通过；F1／F2 原始 RED 与质量工具输出按原字节归档。实机证据仍绑定原截图候选：44-01／02 为 `4b55374a`，44-03／04 为 `f427e13a`，44-05～07 为 `6a585f95`。本轮不重跑产品检查或实机，不用旧截图冒充最终 SHA 的新实机观察。[候选清单](../deliveries/44-pi-reply-trace/reviewed-candidate.json)与[归档回执](../deliveries/44-pi-reply-trace/artifact-receipt.json)记录身份、来源和校验值。
+
+归档检查：两份原始 `checks/pnpm-check.txt` 与 `checks/pnpm-check-final.txt` 自带末尾空行，完整暂存差异的 `git diff --check` 报告这两处 `new blank line at EOF`。为保持原始输出字节与哈希，不清理日志；只排除这两份原始输出后的暂存空白检查通过，其余文档与元数据没有空白错误。归档哈希、源日志逐字节一致性、新增本地链接和修改范围检查通过。
+
+**接受范围与保留项**：已接受的五项取舍及含凭证模型 ID 的拒绝策略继续适用。旧实现先于测试的 TDD 偏差、后补用例首次即通过、变异工具误报与后续补测，均保留原事实；本次关闭不追认历史过程为完全符合 `ub-mode`，不修改全局规范。自动跟随带 Location 的重定向、最小 Responses 结构校验、已披露的原文秘密匹配范围、旧数据不回填 usage 快照等限制继续保留。未进行真实模型调用；TLS、重试映射、崩溃恢复及 P0 真实服务验收仍按后续范围处理。
+
+**状态与后续**：本地记为 `State: closed`、`Resolution: completed`，清除当前负责人。票 45 的前置已满足，保留 `Blocked by: 44` 依赖边；票 45 未认领、未实施，票 46 仍等待票 45。父票 42 与 P0 阶段验收表不变。GitHub 仍为 `not-created`、`Sync: pending`；恢复后另按同步清单发布并回读，不把本地关闭写成远端已关闭。
+
 ## Comments
 
 - 2026-11-01：用户确认四票拆分后通过 `to-tickets` 发布。规格就绪，须先完成票 43；未认领、未实施，GitHub 待同步。
@@ -209,3 +226,4 @@ Delivery record「需要用户确认的事项」1、2 由上述取舍答复；�
 - 2026-11-02：Claude Code 本地会话按 `implement`＋`ub-mode` 实施，见 Delivery record。从 `7d64299e` 建分支 `codex/p0-44-pi-reply-trace`，本地提交 6 个代码提交与 1 个记录提交；未推送、合并、发布或写 GitHub。七项验收通过（第 7 项不适用），待用户验收；环境变量模型配置与 4 项披露待用户确认。父票 42 与票 43 记录未改。
 - 2026-11-02：原执行会话因上下文占满退出，另一 Claude Code 本地会话按 `implement`＋`ub-mode` 接手独立评审（SP1–SP4、ST1–ST2）修复，见 Review fixes。本地提交 `c7126774`、`caeb94a0`、`ec8d8102`、`6a585f95`、`78b8307e` 及记录提交；五项取舍按用户已接受记录。未推送、合并、发布或写 GitHub，未调用真实模型；票 44 保持开放，待独立复审，含凭证模型 ID 的拒绝待用户裁定。
 - 2026-11-02：新的 Claude Code 本地会话按 `implement`＋`ub-mode` 接手第二轮独立复审修复（F1＝SP-R1／ST-R1，F2＝SP-R2），见 Review fixes round 2。本地提交 `e93ef568`、`5683e530`、`9725ddf1` 及记录提交；更正了 Review fixes 映射表中 SP4／ST1 的对调；含凭证模型 ID 的拒绝已按用户决定保留，移出待裁定。未推送、合并、发布或写 GitHub，未调用真实模型；票 44 保持开放，待独立复审，票 45／46 未开始。
+- 2026-11-02：最终候选 `27e4a327` 的独立 Standards／Spec 复审均为 0 项当前发现，F1／F2 与编号勘误闭合。用户随后要求「进行收尾」，本地接受并关闭票 44，归档复审、候选与原始检查输出；历史偏差和限制保留。票 45 前置已满足但未启动；未推送、合并、发布或写 GitHub。

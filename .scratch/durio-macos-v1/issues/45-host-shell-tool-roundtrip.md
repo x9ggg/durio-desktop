@@ -9,14 +9,14 @@ Parent: 42
 Stage: P0
 GitHub: none
 GitHub last known: not-created
-Sync: pending
-Updated: 2026-11-01
+Sync: pending（票 44 已本地关闭，前置已满足；保留依赖边，未认领、未实施）
+Updated: 2026-11-02（票 44 收尾，前置已满足；未开始实现）
 
 父规格：[42：P0 骨架](42-p0-skeleton.md)。本票沿用其技术栈、领域术语、ADR 与 P0 范围；编号为本地编号。
 
 **What to build:** 用户发出执行命令的输入后，Pi 发起 shell ToolCall，由宿主执行链在指定 Workspace 中执行；用户看到真实命令输出，Pi 收到工具结果后继续回复，工具前后的每次模型请求都能在同一 Run 下追溯。
 
-**Blocked by:** [44：发送一句话，收到 Pi 回复并查看 Trace](44-pi-reply-and-trace.md)。依赖真实 Pi SDK 运行、中继、来源记录和持久 Trace 查询；不另加对其传递前置票 43 的重复阻塞边。
+**Blocked by:** [44：发送一句话，收到 Pi 回复并查看 Trace](44-pi-reply-and-trace.md)。票 44 于 2026-11-02 在最终独立复审通过后按用户收尾指示本地关闭，**前置已满足，本票可开始**；保留依赖边用于追溯。本票仍未认领、未实施。依赖真实 Pi SDK 运行、中继、来源记录和持久 Trace 查询；不另加对其传递前置票 43 的重复阻塞边。
 
 ## Acceptance criteria
 
@@ -35,3 +35,4 @@ Updated: 2026-11-01
 ## Comments
 
 - 2026-11-01：用户确认四票拆分后通过 `to-tickets` 发布。规格就绪，须先完成票 44；未认领、未实施，GitHub 待同步。
+- 2026-11-02：票 44 已完成最终独立复审并按用户指示本地收尾关闭，前置已满足；本票保持 `ready-for-agent`、`Assignee: none`，未实施，`Blocked by: 44` 依赖边保留。

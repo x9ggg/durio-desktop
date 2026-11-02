@@ -1,0 +1,29 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.15s
+     Running unittests src/main.rs (/Users/nineofour/Durio-desktop/target/debug/deps/durio_desktop-109bab65a7bf9940)
+
+running 2 tests
+test model_service::tests::a_model_id_carrying_the_credential_is_refused_because_the_gateway_would_receive_it ... FAILED
+test run_manager::tests::a_refused_model_id_keeps_runs_blocked_and_the_reason_shown_never_carries_the_credential ... FAILED
+
+failures:
+
+---- model_service::tests::a_model_id_carrying_the_credential_is_refused_because_the_gateway_would_receive_it stdout ----
+
+thread 'model_service::tests::a_model_id_carrying_the_credential_is_refused_because_the_gateway_would_receive_it' (5554939) panicked at apps/desktop/src-tauri/src/model_service.rs:204:9:
+模型 ID 含有 KEY_SYNTHETIC_SECRET 的凭证值；模型 ID 会交给 Gateway，不能携带凭证
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- run_manager::tests::a_refused_model_id_keeps_runs_blocked_and_the_reason_shown_never_carries_the_credential stdout ----
+[durio] gateway status: Connected { gateway_instance_id: "01a19b4f-87fc-7439-9f58-eaf5878b6353", pid: 20812, protocol_version: 2, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+
+thread 'run_manager::tests::a_refused_model_id_keeps_runs_blocked_and_the_reason_shown_never_carries_the_credential' (5554940) panicked at apps/desktop/src-tauri/src/run_manager/tests.rs:525:5:
+{"blocked":"模型服务配置无效：模型 ID 含有 KEY_SYNTHETIC_SECRET 的凭证值；模型 ID 会交给 Gateway，不能携带凭证","modelService":null}
+
+
+failures:
+    model_service::tests::a_model_id_carrying_the_credential_is_refused_because_the_gateway_would_receive_it
+    run_manager::tests::a_refused_model_id_keeps_runs_blocked_and_the_reason_shown_never_carries_the_credential
+
+test result: FAILED. 0 passed; 2 failed; 0 ignored; 0 measured; 82 filtered out; finished in 0.49s
+
+error: test failed, to rerun pass `--bin durio-desktop`

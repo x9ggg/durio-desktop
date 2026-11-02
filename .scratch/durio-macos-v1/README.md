@@ -8,11 +8,11 @@
 - [GitHub 待同步清单](SYNC.md)
 - [导入来源与状态说明](IMPORT.md)
 
-**实现进度：1 张父规格票 [P0 骨架（42）](issues/42-p0-skeleton.md)＋4 张实现子票（43–46）。票 43 已经用户明确接受限定 CRAP 缺口后本地关闭（带缺口交付）；[收尾材料](deliveries/43-desktop-gateway/README.md)已归档，指标仍未达标。P0 规格与拆票已本地提交为 `fbe3a2c5`，票 43 实现为 `19266db1`，验收记录单独提交；均未推送。票 44 已在分支 `codex/p0-44-pi-reply-trace` 本地实施并提交（`07ee12d8`…`f427e13a`）；独立评审发现 SP1–SP4、ST1–ST2，原「七项通过」中第 5、6 条在原候选上不成立，已追加更正。评审修复已本地提交（`c7126774`…`78b8307e`）；第二轮复审的 F1／F2 修复已本地提交（`e93ef568`…`9725ddf1`），待独立复审；[交付材料](deliveries/44-pi-reply-trace/README.md)已归档。45–46 未开始。** 依赖链保留为 43 → 44 → 45 → 46；票 44 经用户验收后前沿移至票 45。父票保持原文与状态；票 43 的 `State: closed` 与保留的分诊角色分开记录。
+**实现进度：1 张父规格票 [P0 骨架（42）](issues/42-p0-skeleton.md)＋4 张实现子票（43–46）。票 43 已按用户限定接受本地关闭；票 44 的最终候选 `27e4a327` 经独立 Standards／Spec 复审均为 0 项当前发现，用户要求收尾后已本地接受并关闭，历史偏差和限制保留，见[收尾记录](issues/44-pi-reply-and-trace.md)与[交付材料](deliveries/44-pi-reply-trace/README.md)。规划、实现与收尾均仅本地提交，未推送。当前实现前沿为票 45：前置已满足、未认领、未实施；票 46 仍等待票 45。依赖链 43 → 44 → 45 → 46 保留；父票 42 与 P0 真实服务验收状态不变。**
 
 ## 下一步可处理
 
-- 待独立复审：[44：发送一句话，收到 Pi 回复并查看 Trace](issues/44-pi-reply-and-trace.md)（评审修复见 Review fixes 与 Review fixes round 2；用户已接受的取舍已记录；含凭证模型 ID 的拒绝已按用户决定保留）。验收后可开始票 45。票 43 已带缺口关闭，限定接受见其 Closeout record。父规格票 42 用作范围依据，不另行重复实施。
+- 可开始：[45：Pi 执行宿主命令并根据结果继续回复](issues/45-host-shell-tool-roundtrip.md)（票 44 已本地接受并关闭；保留依赖边，未认领、未实施）。票 46 等待票 45；本次收尾未启动后续实现。父规格票 42 用作范围依据，不另行重复实施。
 - 开放票：[Git 操作面：状态、Diff、Commit、Branch、冲突检测与辅助解决的产品行为](issues/41-git-operations-surface.md)（grilling，P2，不超过 10 问），前沿、未认领，待用户显式启动。
 - 地图 Destination 已达成；实现从 P0 骨架开始，按 `docs/handoff/implementation-start.md` 交接。
 - P3 开始前：LangGraph 编排层的最小图原型票（票 40 Q15）届时新开。
@@ -24,8 +24,8 @@
 | 实现票 | Blocked by | 当前进度 | GitHub 同步 |
 | --- | --- | --- | --- |
 | [43：桌面启动与 Gateway 连接](issues/43-desktop-gateway-connection.md) | none | closed；用户接受本票限定 CRAP 缺口，指标仍未达标；实现已本地提交 `19266db1` | 待创建、发布接受记录并关闭，父票 42 |
-| [44：发送一句话，收到 Pi 回复并查看 Trace](issues/44-pi-reply-and-trace.md) | 43（已完成） | 已本地实施并提交（`07ee12d8`…`f427e13a`）；评审修复 `c7126774`…`78b8307e`；第二轮复审修复 `e93ef568`…`9725ddf1`，待独立复审，未经用户验收 | 待创建、发布实施记录，父票 42 |
-| [45：Pi 执行宿主命令并根据结果继续回复](issues/45-host-shell-tool-roundtrip.md) | 44 | ready-for-agent；等待前置 | 待创建，父票 42 |
+| [44：发送一句话，收到 Pi 回复并查看 Trace](issues/44-pi-reply-and-trace.md) | 43（已完成） | closed／completed；接受候选 `27e4a327`，独立双轴复审无剩余阻塞；历史 TDD 偏差及已披露限制保留 | 待创建、发布实施／修复／最终复审／Closeout record 并关闭，父票 42 |
+| [45：Pi 执行宿主命令并根据结果继续回复](issues/45-host-shell-tool-roundtrip.md) | 44（已完成） | ready-for-agent；前置已满足，未认领、未实施 | 待创建，父票 42 |
 | [46：接通 OpenDesign，完成 P0 真实闭环](issues/46-opendesign-p0-acceptance.md) | 45 | ready-for-agent；等待前置 | 待创建，父票 42 |
 
 ## 全部决策票
