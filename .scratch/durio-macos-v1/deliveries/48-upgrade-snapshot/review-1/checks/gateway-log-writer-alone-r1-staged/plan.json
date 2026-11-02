@@ -1,0 +1,27 @@
+{
+  "argv": [
+    "cargo",
+    "test",
+    "-p",
+    "durio-desktop",
+    "--",
+    "gateway::tests::the_log_writer_finishes_once_both_streams_close",
+    "--exact",
+    "--color",
+    "never"
+  ],
+  "parser": "cargo",
+  "phase": "green",
+  "inputs": [
+    "apps/desktop/src-tauri/src",
+    "apps/desktop/src-tauri/Cargo.toml",
+    "crates",
+    "Cargo.toml",
+    "Cargo.lock"
+  ],
+  "expectedTests": [
+    "gateway::tests::the_log_writer_finishes_once_both_streams_close"
+  ],
+  "timeoutMs": 300000,
+  "environment": "macOS arm64 27.2；单独运行 R1 提交前 hook 中失败的未改动测试"
+}

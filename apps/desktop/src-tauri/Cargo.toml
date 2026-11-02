@@ -29,5 +29,7 @@ tokio = { version = "1", features = ["fs", "io-util", "macros", "net", "process"
 uuid = { version = "1", features = ["v7"] }
 
 [dev-dependencies]
+# 测试用 setrlimit／signal 在指定时刻让文件写入失败或进程被强杀。
+libc = "0.2"
 rcgen = "0.14"
 

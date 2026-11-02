@@ -81,12 +81,12 @@ fn tool_call_state(conn: &Connection, id: &str) -> String {
     .unwrap()
 }
 
-/// 数据区里除锁文件外每个文件的内容摘要。
+/// 数据区里除锁文件与退出标记外每个文件的内容摘要。
 fn file_digests(data: &Path) -> BTreeMap<String, String> {
     let mut digests = BTreeMap::new();
     for entry in walk(data) {
         let name = entry.strip_prefix(data).unwrap().display().to_string();
-        if name != "durio.lock" {
+        if !["durio.lock", "exit.marker"].contains(&name.as_str()) {
             digests.insert(name, sha256(&entry));
         }
     }
@@ -374,28 +374,34 @@ fn leave_without_a_clean_exit(data: &Path) {
     drop(AppDataArea::reacquire(data).unwrap());
 }
 
-#[test]
-fn after_an_abnormal_exit_a_damaged_store_is_reported_and_left_as_it_is() {
-    let data = tempfile::tempdir().unwrap();
-    p0_store(data.path(), 7);
+/// 已是本构建版本的核心库，表与索引先建、数据后写，再把靠近文件末尾的数据页写坏：文件头、schema
+/// 与各表根页完好，不做完整性核对就会照常打开。
+fn damaged_store(data: &Path) {
+    p0_store(data, CURRENT as usize);
     {
-        let conn = Connection::open(data.path().join("core.db")).unwrap();
+        let conn = Connection::open(data.join("core.db")).unwrap();
         conn.execute_batch(
             "CREATE TABLE filler (x BLOB);
+             CREATE INDEX filler_x ON filler (x);
              WITH RECURSIVE c(n) AS (SELECT 1 UNION ALL SELECT n + 1 FROM c WHERE n < 400)
-             INSERT INTO filler SELECT randomblob(900) FROM c;
-             CREATE INDEX filler_x ON filler (x);",
+             INSERT INTO filler SELECT randomblob(900) FROM c;",
         )
         .unwrap();
     }
-    // 保留文件头与 schema 页，把中间的数据页写坏。
-    let db = data.path().join("core.db");
+    let db = data.join("core.db");
     let mut bytes = std::fs::read(&db).unwrap();
     let page = 4096;
-    for b in &mut bytes[20 * page..60 * page] {
+    let pages = bytes.len() / page;
+    for b in &mut bytes[(pages - 50) * page..(pages - 10) * page] {
         *b = 0xA5;
     }
     std::fs::write(&db, &bytes).unwrap();
+}
+
+#[test]
+fn after_an_abnormal_exit_a_damaged_store_is_reported_and_left_as_it_is() {
+    let data = tempfile::tempdir().unwrap();
+    damaged_store(data.path());
     leave_without_a_clean_exit(data.path());
     let before = file_digests(data.path());
 
@@ -536,4 +542,131 @@ fn a_host_killed_during_migration_reopens_the_original_version_and_keeps_the_fir
     assert_eq!(sha256(&first), first_digest, "the first snapshot is kept");
     assert_eq!(user_version(&read_only(&first)), 7);
     assert_eq!(store.run_detail("r").unwrap().unwrap().tool_calls.len(), 2);
+}
+
+const MARKER_DATA: &str = "DURIO_TEST_MARKER_DATA";
+const MARKER_STEP: &str = "DURIO_TEST_MARKER_STEP";
+const MARKER_CUT: &str = "DURIO_TEST_MARKER_CUT";
+
+/// 从此刻起，本进程任何让文件变大的写入都不会落下：`kill` 在写入那一刻强杀本进程，
+/// `fail` 让写入返回 EFBIG。截断、改名、删除不受影响。
+fn stop_file_growth(cut: &str) {
+    extern "C" fn kill_self(_: libc::c_int) {
+        unsafe { libc::kill(libc::getpid(), libc::SIGKILL) };
+    }
+    let handler = match cut {
+        "kill" => kill_self as extern "C" fn(libc::c_int) as libc::sighandler_t,
+        "fail" => libc::SIG_IGN,
+        other => panic!("unknown cut {other}"),
+    };
+    unsafe {
+        libc::signal(libc::SIGXFSZ, handler);
+        let mut limit: libc::rlimit = std::mem::zeroed();
+        assert_eq!(libc::getrlimit(libc::RLIMIT_FSIZE, &mut limit), 0);
+        limit.rlim_cur = 0;
+        assert_eq!(libc::setrlimit(libc::RLIMIT_FSIZE, &limit), 0);
+    }
+}
+
+/// 子进程：在一次退出标记更新的途中被打断。`start` 打断取得数据区时写入本进程的标记；
+/// `blocked-exit` 先经宿主入口得到被阻止的启动，再打断它退出时对标记的还原。
+#[test]
+#[ignore = "由 a_marker_update_cut_short_* 以子进程运行"]
+fn marker_update_child_process() {
+    use crate::gateway::GatewayLaunch;
+    use crate::host::{Host, Launched};
+    use crate::supervisor::SupervisorLaunch;
+    let dir = std::path::PathBuf::from(std::env::var(MARKER_DATA).expect("only run as a child"));
+    let cut = std::env::var(MARKER_CUT).unwrap();
+    match std::env::var(MARKER_STEP).unwrap().as_str() {
+        "start" => {
+            stop_file_growth(&cut);
+            let _ = AppDataArea::acquire(&dir);
+        }
+        "blocked-exit" => {
+            let runtime = tokio::runtime::Runtime::new().unwrap();
+            let launched = runtime
+                .block_on(Host::start(
+                    area(&dir),
+                    GatewayLaunch::development,
+                    SupervisorLaunch::development(dir.join("cache/exec")),
+                    Ok(None),
+                    Box::new(|_| {}),
+                ))
+                .unwrap();
+            let Launched::Blocked(blocked) = launched else {
+                panic!("the damaged store must block the start");
+            };
+            stop_file_growth(&cut);
+            blocked.shutdown();
+        }
+        other => panic!("unknown step {other}"),
+    }
+}
+
+/// 上次异常退出、核心库已损坏；`step` 的退出标记更新被 `cut` 打断后重开，返回重开时的报告。
+fn reopen_after_a_cut_short_marker_update(
+    step: &str,
+    cut: &str,
+) -> (PreviousExit, Result<StoreStartup, StoreStartup>) {
+    use std::os::unix::process::ExitStatusExt;
+    let data = tempfile::tempdir().unwrap();
+    damaged_store(data.path());
+    leave_without_a_clean_exit(data.path());
+
+    let child = std::process::Command::new(std::env::current_exe().unwrap())
+        .args([
+            "--exact",
+            "store::startup::tests::marker_update_child_process",
+            "--ignored",
+        ])
+        .env(MARKER_DATA, data.path())
+        .env(MARKER_STEP, step)
+        .env(MARKER_CUT, cut)
+        .stdin(std::process::Stdio::null())
+        .output()
+        .unwrap();
+    let cut_happened = match cut {
+        "kill" => child.status.signal() == Some(libc::SIGKILL),
+        _ => child.status.success(),
+    };
+    assert!(
+        cut_happened,
+        "{step}/{cut}: the child must reach the marker update: {:?}\n{}",
+        child.status,
+        String::from_utf8_lossy(&child.stdout)
+    );
+    let area = area(data.path());
+    let reopened = CoreStore::open(area.clone()).map(|(_, o)| o);
+    (area.previous_exit().clone(), reopened)
+}
+
+/// 两种打断都要重开后识别异常退出，并由完整性核对阻止损坏的核心库。
+fn assert_cut_short_marker_updates_keep_the_abnormal_exit(step: &str) {
+    let lost: Vec<String> = ["kill", "fail"]
+        .into_iter()
+        .filter_map(
+            |cut| match reopen_after_a_cut_short_marker_update(step, cut) {
+                (PreviousExit::Abnormal { .. }, Err(StoreStartup::Damaged { .. })) => None,
+                (previous, reopened) => Some(format!(
+                    "{step}/{cut}: reopened as {previous:?}, store {reopened:?}"
+                )),
+            },
+        )
+        .collect();
+    assert!(
+        lost.is_empty(),
+        "the abnormal exit is lost and the damaged store is not blocked:\n{}",
+        lost.join("\n")
+    );
+}
+
+#[test]
+fn a_marker_update_cut_short_while_starting_keeps_the_abnormal_exit() {
+    assert_cut_short_marker_updates_keep_the_abnormal_exit("start");
+}
+
+#[test]
+fn a_marker_update_cut_short_while_leaving_a_blocked_start_keeps_the_abnormal_exit() {
+    assert_cut_short_marker_updates_keep_the_abnormal_exit("blocked-exit");
 }

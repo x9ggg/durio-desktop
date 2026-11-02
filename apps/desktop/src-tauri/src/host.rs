@@ -284,14 +284,15 @@ mod tests {
         ));
         host.shutdown().await;
         assert!(host.gateway.lock().unwrap().is_none());
-        assert_eq!(
-            std::fs::read_to_string(data.path().join("durio.lock")).unwrap(),
-            "",
-            "an orderly exit leaves no abnormal-exit marker"
-        );
         assert!(
             !data.path().join("run/supervisor.sock").exists(),
             "no control socket is left behind after exit"
+        );
+        drop(host);
+        assert_eq!(
+            AppDataArea::reacquire(data.path()).unwrap().previous_exit(),
+            &PreviousExit::Clean,
+            "an orderly exit leaves no abnormal-exit marker"
         );
     }
 }
