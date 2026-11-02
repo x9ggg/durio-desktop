@@ -1,20 +1,31 @@
 // Pi SDK adapter（票 07、票 25）：Pi 的 Agent Loop 在 Gateway 进程内运行。
 // 模型只经宿主为本 Run 开的中继端点访问：Pi 的 Model.baseUrl 指向中继，凭证是本 Run 的中继 token。
 // 不加载用户既有的 Pi 扩展、技能、上下文文件或默认工具；关闭会额外发送模型请求的重试、压缩与缓存预热。
+// 唯一的工具是 `bash`，经 BashOperations 委派给宿主执行（票 45，Host Tool Execution）：Gateway 不自行运行命令，
+// 也不把 Pi 给的工作目录与 Gateway 环境交出去；宿主在本 Run 的 Workspace 内以自己构造的环境执行。
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { InMemoryCredentialStore } from '@earendil-works/pi-ai';
 import {
   createAgentSession,
+  createBashToolDefinition,
   createExtensionRuntime,
+  defineTool,
   ModelRuntime,
   SessionManager,
   SettingsManager,
   VERSION,
   type AgentSession,
+  type BashOperations,
   type ResourceLoader,
 } from '@earendil-works/pi-coding-agent';
-import { PI_SDK_PROVIDER, type AgentProvider, type HostFrame, type RunOutcome } from '@durio/protocol';
+import {
+  PI_SDK_PROVIDER,
+  type AgentProvider,
+  type HostFrame,
+  type RunOutcome,
+  type ToolExecResult,
+} from '@durio/protocol';
 import type { RunCommand, SendEvent } from './control.ts';
 
 export const PI_SDK_PACKAGE = '@earendil-works/pi-coding-agent';
@@ -23,6 +34,9 @@ const RELAY_PROVIDER = 'durio-relay';
 const SUPPORTED_API = 'openai-responses';
 
 type StartRun = Extract<HostFrame, { type: 'startRun' }>;
+/** 等待宿主回复的 ToolCall，按 `runId` 与 Pi 的 toolCallId。 */
+type ToolWaiters = Map<string, (result: ToolExecResult) => void>;
+const waiterKey = (runId: string, callId: string) => `${runId}\n${callId}`;
 
 /** Gateway 实际加载的 Pi SDK 版本（Pi 运行时读自其 package.json）与 adapter 版本。 */
 export function piSdkProvider(): AgentProvider {
@@ -40,7 +54,64 @@ const SETTINGS = {
   enableAnalytics: false,
 } as const;
 
-const SYSTEM_PROMPT = 'You are the durio coding agent. This run has no tools; answer in plain text.';
+const SYSTEM_PROMPT =
+  "You are the durio coding agent. You have one tool, `bash`: it runs a shell command in this run's workspace " +
+  'through the durio host and returns its combined output and exit code. Use it when the user asks you to run ' +
+  'a command; otherwise answer in plain text. A non-zero exit code means the command failed.';
+
+/**
+ * Responses 协议里的工具调用标识。Pi 1.4.0 的 toolCallId 是 `${call_id}|${item.id}`，把结果发回模型时
+ * 取第一段（pi-ai `api/openai-responses-shared.js`）；宿主用它把后续模型请求关联到 ToolCall。
+ */
+export function modelCallId(toolCallId: string): string {
+  return toolCallId.split('|')[0]!;
+}
+
+/**
+ * 把一次 Pi bash 调用交给宿主执行：以 toolCallId 关联请求与回复；中止或超时请宿主停止命令。
+ * 不使用 Pi 传入的 cwd 与 env（那是 Gateway 自身的环境）。
+ */
+export function hostShell(runId: string, toolCallId: string, waiters: ToolWaiters, send: SendEvent): BashOperations {
+  return {
+    exec: (command, _cwd, { onData, signal, timeout }) =>
+      new Promise((resolve, reject) => {
+        if (signal?.aborted) return reject(new Error('aborted'));
+        const key = waiterKey(runId, toolCallId);
+        let stopped: string | undefined;
+        const cancel = (reason: string) => {
+          stopped ??= reason;
+          send({ type: 'toolExecCancelled', runId, callId: toolCallId });
+        };
+        const onAbort = () => cancel('aborted');
+        const timer =
+          timeout === undefined ? undefined : setTimeout(() => cancel(`timeout:${timeout}`), timeout * 1000);
+        signal?.addEventListener('abort', onAbort, { once: true });
+        waiters.set(key, (result) => {
+          waiters.delete(key);
+          clearTimeout(timer);
+          signal?.removeEventListener('abort', onAbort);
+          if (result.kind === 'failed') return reject(new Error(result.detail));
+          onData(Buffer.from(result.output));
+          if (result.kind === 'cancelled') return reject(new Error(stopped ?? 'aborted'));
+          resolve({ exitCode: result.exitCode });
+        });
+        send({ type: 'toolExecRequested', runId, callId: toolCallId, modelCallId: modelCallId(toolCallId), command });
+      }),
+  };
+}
+
+/** Pi 的 bash 工具定义，每次调用以该调用的 toolCallId 交给宿主；不向命令暴露 Pi 会话环境变量。 */
+function hostBashTool(cwd: string, operationsFor: (toolCallId: string) => BashOperations) {
+  const shape = createBashToolDefinition(cwd, { exposeSessionEnvironment: false });
+  return defineTool({
+    ...shape,
+    execute: (toolCallId, params, signal, onUpdate, ctx) =>
+      createBashToolDefinition(cwd, {
+        operations: operationsFor(toolCallId),
+        exposeSessionEnvironment: false,
+      }).execute(toolCallId, params, signal, onUpdate, ctx),
+  });
+}
 
 /** 不加载任何用户或项目资源：没有扩展、技能、提示模板、AGENTS.md。 */
 function noResources(): ResourceLoader {
@@ -59,7 +130,11 @@ function noResources(): ResourceLoader {
   };
 }
 
-async function createSession(command: StartRun, home: string): Promise<AgentSession> {
+async function createSession(
+  command: StartRun,
+  home: string,
+  operationsFor: (toolCallId: string) => BashOperations,
+): Promise<AgentSession> {
   const { model: route, workspaceRoot: cwd } = command;
   if (route.api !== SUPPORTED_API) throw new Error(`不支持的模型协议：${route.api}`);
   const modelRuntime = await ModelRuntime.create({
@@ -95,7 +170,8 @@ async function createSession(command: StartRun, home: string): Promise<AgentSess
     modelRuntime,
     resourceLoader: noResources(),
     noTools: 'all',
-    tools: [],
+    tools: ['bash'],
+    customTools: [hostBashTool(cwd, operationsFor)],
     sessionManager: SessionManager.inMemory(cwd),
     settingsManager: SettingsManager.inMemory(SETTINGS),
   });
@@ -122,13 +198,14 @@ export function outcomeOf(
 export function createPiRuns(options: { home: string }) {
   const sessions = new Map<string, AgentSession>();
   const pending = new Set<Promise<void>>();
+  const waiters: ToolWaiters = new Map();
 
   async function run(command: StartRun, send: SendEvent) {
     const { runId } = command;
     let streamed = '';
     let session: AgentSession | undefined;
     try {
-      session = await createSession(command, options.home);
+      session = await createSession(command, options.home, (callId) => hostShell(runId, callId, waiters, send));
       sessions.set(runId, session);
       session.subscribe((event) => {
         if (event.type !== 'message_update' || event.assistantMessageEvent.type !== 'text_delta') return;
@@ -155,6 +232,10 @@ export function createPiRuns(options: { home: string }) {
     handle(command: RunCommand, send: SendEvent) {
       if (command.type === 'abortRun') {
         void sessions.get(command.runId)?.abort();
+        return;
+      }
+      if (command.type === 'toolExecFinished') {
+        waiters.get(waiterKey(command.runId, command.callId))?.(command.result);
         return;
       }
       const job = run(command, send).finally(() => pending.delete(job));

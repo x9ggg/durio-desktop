@@ -8,12 +8,13 @@ mod relay;
 mod run_manager;
 mod shared;
 mod store;
+mod supervisor;
 #[cfg(test)]
 mod test_support;
 
 use durio_protocol::app::{
     AttemptRecords, EVENT_GATEWAY_STATUS, GatewayStatusUpdate, RunDetail, RunReadiness, RunSummary,
-    Workspace,
+    ToolCallRecords, Workspace,
 };
 use host::Host;
 use model_service::ModelService;
@@ -72,10 +73,21 @@ fn attempt_records(host: State<'_, Host>, attempt_id: String) -> Result<AttemptR
 }
 
 /// 启动：取得应用数据区独占权并启动宿主各部分，把宿主观测到的状态与 Run 事件转发给 UI。
+#[tauri::command]
+fn tool_call_records(
+    host: State<'_, Host>,
+    tool_call_id: String,
+) -> Result<ToolCallRecords, String> {
+    host.runs.tool_call_records(&tool_call_id)
+}
+
 fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
     let handle = app.handle().clone();
+    // 执行侧数据区（票 25）：`~/Library/Caches/<identifier>/exec/`，与应用数据区分离。
+    let exec_area = app.path().app_cache_dir()?.join("exec");
     let host = tauri::async_runtime::block_on(Host::launch(
         app.path().app_data_dir().map_err(|e| e.to_string()),
+        exec_area,
         ModelService::from_env(|name| std::env::var(name).ok()),
         Box::new(move |event| emit_ui(&handle, event)),
     ))?;
@@ -129,7 +141,8 @@ fn main() {
             start_run,
             list_runs,
             run_detail,
-            attempt_records
+            attempt_records,
+            tool_call_records
         ])
         .build(tauri::generate_context!())
         .expect("durio 启动失败")

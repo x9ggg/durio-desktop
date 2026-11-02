@@ -5,7 +5,7 @@ import { mkdtempSync, readdirSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, test } from 'node:test';
-import type { GatewayFrame, HostFrame } from '@durio/protocol';
+import type { GatewayFrame, HostFrame, ToolExecResult } from '@durio/protocol';
 import { startFakeModel } from '../../../scripts/fake-upstream/fake-model.mjs';
 import { PI_SDK_PACKAGE, createPiRuns, outcomeOf, piSdkProvider } from '../src/piRuns.ts';
 
@@ -13,7 +13,10 @@ const KEY = 'relay-token-standing-in-for-the-host';
 const dirs: string[] = [];
 afterEach(() => dirs.splice(0).forEach((d) => rmSync(d, { recursive: true, force: true })));
 
-async function runOnce(input: string) {
+/** 宿主的替身：收到工具请求时以给定结果回复（不执行任何命令）。 */
+type HostReply = (frame: Extract<GatewayFrame, { type: 'toolExecRequested' }>) => ToolExecResult;
+
+async function runOnce(input: string, hostReply?: HostReply) {
   const fake = await startFakeModel({ upstreamKey: KEY });
   const home = mkdtempSync(join(tmpdir(), 'durio-pi-'));
   dirs.push(home);
@@ -27,7 +30,16 @@ async function runOnce(input: string) {
     input,
     model: { id: 'fake-model', api: 'openai-responses', baseUrl: `http://127.0.0.1:${fake.port}/v1`, relayToken: KEY },
   };
-  runs.handle(start, (frame) => frames.push(frame));
+  const send = (frame: GatewayFrame) => {
+    frames.push(frame);
+    if (frame.type === 'toolExecRequested' && hostReply) {
+      const result = hostReply(frame);
+      setImmediate(() =>
+        runs.handle({ type: 'toolExecFinished', runId: frame.runId, callId: frame.callId, result }, send),
+      );
+    }
+  };
+  runs.handle(start, send);
   await runs.idle();
   await fake.close();
   return { frames, requests: fake.state.requests, home };
@@ -60,7 +72,11 @@ test('a text run streams Pi output and finishes with the reply', async () => {
   const body = JSON.parse(request!.body);
   assert.equal(body.model, 'fake-model');
   assert.equal(body.stream, true);
-  assert.equal((body.tools ?? []).length, 0, 'no tools are declared to the model');
+  assert.deepEqual(
+    body.tools.map((t: { name: string }) => t.name),
+    ['bash'],
+    'only the host-delegated shell tool is declared; no default file tools',
+  );
   assert.match(request!.body, /hello pi/);
   assert.deepEqual(readdirSync(home), [], 'nothing written under the provider home');
 });
@@ -112,4 +128,53 @@ test('the outcome follows the last assistant message, keeping streamed text when
     kind: 'completed',
     text: 'streamed',
   });
+});
+
+test('a bash call is handed to the host by its tool call id and Pi continues from the host result', async () => {
+  const { frames, requests, home } = await runOnce('durio-fake:shell-ok', () => ({
+    kind: 'exited',
+    exitCode: 0,
+    output: 'DURIO_WORKSPACE_MARKER (from the host stand-in)\n',
+  }));
+
+  const asked = frames.filter((f) => f.type === 'toolExecRequested');
+  assert.deepEqual(asked, [
+    {
+      type: 'toolExecRequested',
+      runId: 'run-1',
+      callId: 'call_synthetic_shell-ok|fc_synthetic_1',
+      modelCallId: 'call_synthetic_shell-ok',
+      command: 'echo ran >> durio-ran.log; cat durio-marker.txt; pwd; env',
+    },
+  ]);
+  assert.deepEqual(readdirSync(home), [], 'the Gateway ran nothing itself');
+  assert.equal(requests.length, 2);
+  assert.equal(requests[1]!.toolResult?.callId, 'call_synthetic_shell-ok');
+  assert.match(requests[1]!.toolResult!.output, /from the host stand-in/);
+  assert.deepEqual(frames.at(-1), {
+    type: 'runFinished',
+    runId: 'run-1',
+    outcome: { kind: 'completed', text: 'SYNTHETIC_TOOL_REPLY' },
+  });
+});
+
+test('a non-zero exit and a host failure both reach Pi as failed tool results', async () => {
+  const exited = await runOnce('durio-fake:shell-fail', () => ({
+    kind: 'exited',
+    exitCode: 3,
+    output: 'SYNTHETIC_STDERR\n',
+  }));
+  const refused = await runOnce('durio-fake:shell-ok', () => ({
+    kind: 'failed',
+    detail: 'SYNTHETIC_HOST_REFUSAL: supervisor unavailable',
+  }));
+
+  assert.match(exited.requests[1]!.toolResult!.output, /SYNTHETIC_STDERR\n+Command exited with code 3/);
+  assert.deepEqual(exited.frames.at(-1), {
+    type: 'runFinished',
+    runId: 'run-1',
+    outcome: { kind: 'completed', text: 'SYNTHETIC_TOOL_FAILURE_SEEN' },
+  });
+  assert.match(refused.requests[1]!.toolResult!.output, /SYNTHETIC_HOST_REFUSAL/);
+  assert.doesNotMatch(refused.requests[1]!.toolResult!.output, /DURIO_WORKSPACE_MARKER/);
 });

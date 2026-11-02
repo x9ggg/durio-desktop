@@ -21,8 +21,8 @@ export type ControlOutcome =
   /** 宿主发来的帧不符合协议；Gateway 不把它当作连接成功，关闭通道。 */
   | { kind: 'protocolError'; detail: string };
 
-/** 握手后宿主发来的 Run 命令。 */
-export type RunCommand = Extract<HostFrame, { type: 'startRun' | 'abortRun' }>;
+/** 握手后宿主发来的 Run 命令（含宿主对 ToolCall 的回复）。 */
+export type RunCommand = Extract<HostFrame, { type: 'startRun' | 'abortRun' | 'toolExecFinished' }>;
 /** Gateway 在握手后发给宿主的帧。 */
 export type GatewayEvent = Exclude<GatewayFrame, { type: 'hello' }>;
 export type SendEvent = (event: GatewayEvent) => void;

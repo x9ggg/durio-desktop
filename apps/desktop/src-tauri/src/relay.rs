@@ -7,6 +7,9 @@
 //!    其余字节不变；同时按收到顺序与时间记录 SSE 事件；
 //! 4. 响应结束后先存响应记录 Blob，再写 Attempt 的结束事实与 usage。
 //!
+//! 票 45：保存响应时登记它提出的工具调用（Responses `function_call` 的 call_id）；登记请求时，请求携带的
+//! 每个工具结果（`function_call_output`）都必须对应本 Run 已记录结束的 ToolCall，否则请求不发往上游。
+//!
 //! 任何一步记录失败：该 Run 的端点立即关闭（之后的请求不再发往上游），并发出 [`RelayEvent::TraceGap`]。
 //! 上游凭证只在这里使用，不交给 UI 或 Gateway。记录（路径与查询串、头、事件名与数据、正文）另按
 //! 上游凭证与本 Run token 脱敏。
@@ -33,7 +36,7 @@ use tokio::task::JoinHandle;
 use crate::blob_store::BlobStore;
 use crate::redact::{REDACTED, Redactor};
 use crate::shared::{now_millis, unpoisoned};
-use crate::store::{AttemptEnd, CoreStore};
+use crate::store::{AttemptEnd, BeginError, CoreStore};
 
 /// 单个请求正文上限（票 11 默认值：单 Turn ≤ 100 MB 附件；这里只有文本请求）。
 const MAX_REQUEST_BYTES: usize = 32 * 1024 * 1024;
@@ -227,10 +230,19 @@ impl Shared {
             .blobs
             .put(&json, "application/json")
             .map_err(|e| format!("请求记录保存失败：{e}"))?;
+        let carried: Vec<String> = tool_results(&record.body)
+            .into_iter()
+            .map(|(call_id, _)| call_id)
+            .collect();
         let mut store = self.store()?;
         let ids = store
-            .begin_attempt(run_id, &record.method, &record.path, &blob)
-            .map_err(|e| format!("模型调用登记失败：{e}"))?;
+            .begin_attempt(run_id, &record.method, &record.path, &blob, &carried)
+            .map_err(|e| match e {
+                BeginError::UnrecordedToolResult(call_id) => {
+                    format!("请求携带的工具结果 {call_id} 没有已记录的 ToolCall 结果")
+                }
+                BeginError::Store(e) => format!("模型调用登记失败：{e}"),
+            })?;
         store
             .mark_attempt_sent(&ids.attempt_id)
             .map_err(|e| format!("模型调用发送状态写入失败：{e}"))?;
@@ -353,12 +365,14 @@ impl Shared {
         let (state, usage, error) = classify(&record, sse, &attempt.redactor);
         let json = serde_json::to_vec(&record).expect("响应记录可序列化");
         let saved = self.deps.blobs.put(&json, "application/json");
+        let proposed = proposed_calls(&record);
         let end = AttemptEnd {
             state,
             http_status: record.status,
             usage: &usage,
             error: error.as_deref(),
             response: saved.as_ref().ok(),
+            proposed_calls: &proposed,
         };
         let written = self.store().and_then(|mut store| {
             store
@@ -645,6 +659,49 @@ fn classify_stream(
     }
     let error = Some(format!("上游以 {} 结束", terminal.kind));
     (state, usage, error)
+}
+
+/// 请求正文（Responses）携带的工具结果：`function_call_output` 的 (call_id, output)，按出现顺序。
+/// 正文不是 JSON 或没有工具结果时为空。
+pub(crate) fn tool_results(body: &str) -> Vec<(String, String)> {
+    let Ok(value) = serde_json::from_str::<serde_json::Value>(body) else {
+        return Vec::new();
+    };
+    value["input"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter(|item| item["type"] == "function_call_output")
+        .filter_map(|item| {
+            let call_id = item["call_id"].as_str()?.to_owned();
+            let output = match &item["output"] {
+                serde_json::Value::String(text) => text.clone(),
+                other => other.to_string(),
+            };
+            Some((call_id, output))
+        })
+        .collect()
+}
+
+/// 响应提出的工具调用：Responses `function_call` 项的 call_id。事件流取 `response.output_item.done`
+/// 的项，非流式取正文的 `output`。
+fn proposed_calls(record: &ResponseRecord) -> Vec<String> {
+    let streamed = parsed(&record.events)
+        .into_iter()
+        .filter(|e| e.kind == "response.output_item.done")
+        .map(|e| e.data["item"].clone());
+    let whole = record
+        .body
+        .as_deref()
+        .and_then(|b| serde_json::from_str::<serde_json::Value>(b).ok())
+        .and_then(|v| v["output"].as_array().cloned())
+        .into_iter()
+        .flatten();
+    streamed
+        .chain(whole)
+        .filter(|item| item["type"] == "function_call")
+        .filter_map(|item| item["call_id"].as_str().map(str::to_owned))
+        .collect()
 }
 
 /// 数据可解析为 JSON 的事件：序号、类型（事件名，缺省时取 `data.type`）与数据。

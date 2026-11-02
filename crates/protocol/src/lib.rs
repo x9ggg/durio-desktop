@@ -2,12 +2,14 @@
 //!
 //! - [`control`]：宿主与 Gateway 之间的控制通道（Unix socket 上的 NDJSON 帧）。
 //! - [`app`]：宿主经 Tauri 命令／事件交给 UI 的视图数据。
+//! - [`supervisor`]：宿主与每 Run 执行监督器之间的控制通道（两端都是 Rust，不生成 TS）。
 
 pub mod app;
 pub mod control;
+pub mod supervisor;
 
 /// 控制通道协议版本；握手要求双方精确相等（票 21 启动序列 ④）。
-pub const PROTOCOL_VERSION: u32 = 2;
+pub const PROTOCOL_VERSION: u32 = 3;
 
 /// 生成 `packages/protocol/src/index.ts` 的全部内容：常量与类型声明，单文件、无相互 import。
 pub fn typescript() -> String {
@@ -45,6 +47,7 @@ pub fn typescript() -> String {
         decl::<control::ProviderStage>(&cfg),
         decl::<control::HostFrame>(&cfg),
         decl::<control::RunModel>(&cfg),
+        decl::<control::ToolExecResult>(&cfg),
         decl::<control::RejectReason>(&cfg),
         decl::<app::GatewayStatusUpdate>(&cfg),
         decl::<app::GatewayStatus>(&cfg),
@@ -62,6 +65,10 @@ pub fn typescript() -> String {
         decl::<app::ModelRequestView>(&cfg),
         decl::<app::AttemptView>(&cfg),
         decl::<app::AttemptState>(&cfg),
+        decl::<app::ToolCallView>(&cfg),
+        decl::<app::ToolCallState>(&cfg),
+        decl::<app::ToolCallRecords>(&cfg),
+        decl::<app::ModelViewRecord>(&cfg),
         decl::<app::AttemptUsage>(&cfg),
         decl::<app::ReportedUsage>(&cfg),
         decl::<app::AttemptRecords>(&cfg),

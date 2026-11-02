@@ -3,6 +3,8 @@
 //! - 一次输入只有在核心库事务提交后才算 Accepted；之后才开中继端点、把 Run 交给 Gateway。
 //! - 中继报告 Trace 缺口时向 Gateway 发 `abortRun`，中继已关闭该 Run 的端点：不继续无记录运行。
 //! - Gateway 断开时，尚未结束的 Run 一并记为失败。
+//! - shell ToolCall 由宿主执行（票 45，[`RunManager::execute_tool`]）：提出它的响应已记录、ToolCall 已登记后，
+//!   才交给本 Run 的执行监督器；结果先写入核心库再交还 Provider。Run 结束时收束它的执行监督器。
 //! - UI 读到的 Run、请求与响应全部来自核心库与 Blob 库。
 
 use std::collections::HashMap;
@@ -10,21 +12,32 @@ use std::sync::{Arc, Mutex, MutexGuard};
 
 use durio_protocol::app::{
     AttemptRecords, EVENT_RUN_CHANGED, EVENT_RUN_OUTPUT, GatewayStatus, GatewayStatusUpdate,
-    ProviderBinding, RunChanged, RunDetail, RunFailureStage, RunOutputUpdate, RunReadiness,
-    RunStatus, RunSummary,
+    ModelViewRecord, ProviderBinding, RunChanged, RunDetail, RunFailureStage, RunOutputUpdate,
+    RunReadiness, RunStatus, RunSummary, ToolCallRecords, ToolCallState,
 };
 use durio_protocol::control::{
     AgentProvider, GatewayFrame, HostFrame, PI_SDK_PROVIDER, ProviderStage, RunModel, RunOutcome,
+    ToolExecResult,
 };
-use tokio::sync::{mpsc, watch};
+use durio_protocol::supervisor::ExecExit;
+use tokio::sync::{OnceCell, mpsc, watch};
 
 use crate::blob_store::BlobStore;
 use crate::gateway::GatewayLink;
 use crate::model_service::{ENV_BASE_URL, ENV_CREDENTIAL_VAR, ENV_MODEL_ID, ModelService};
 use crate::redact::Redactor;
-use crate::relay::{Relay, RelayDeps, RelayEvent};
+use crate::relay::{Relay, RelayDeps, RelayEvent, tool_results};
 use crate::shared::unpoisoned;
-use crate::store::{AcceptError, CoreStore, NewRun};
+use crate::store::{
+    AcceptError, CoreStore, NewRun, NewToolCall, RegisterError, ToolCallBlobs, ToolCallEnd,
+};
+use crate::supervisor::{ExecOutcome, Supervisor, SupervisorHub};
+
+/// 等待中继记下提出该工具调用的响应的上限。
+const PROPOSAL_WAIT: std::time::Duration = std::time::Duration::from_secs(10);
+/// 本票唯一的工具：经宿主执行的 shell。
+const SHELL_TOOL: &str = "bash";
+const EXECUTOR: &str = "executionSupervisor";
 
 /// 交给 UI 的通知；UI 收到 `RunChanged` 后经宿主查询重新读取持久记录。
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -50,6 +63,7 @@ pub struct RunDeps {
     pub model: Result<Option<ModelService>, String>,
     pub gateway: GatewayLink,
     pub frames: mpsc::UnboundedReceiver<GatewayFrame>,
+    pub supervisors: SupervisorHub,
     pub notify: Box<dyn Fn(UiEvent) + Send + Sync>,
 }
 
@@ -64,6 +78,11 @@ pub struct RunManager {
     live: Mutex<HashMap<String, LiveRun>>,
     /// 中继报告、但可能未能写入核心库的 Trace 缺口。
     gaps: Mutex<HashMap<String, String>>,
+    supervisors: SupervisorHub,
+    /// 中继每记下一次模型调用记录就加一；等待提出工具调用的响应记录时用。
+    recorded: watch::Sender<u64>,
+    /// 交给执行监督器、尚未结束的命令，按 (Run, Provider 调用标识)。
+    execs: Mutex<HashMap<(String, String), InFlight>>,
     notify: Box<dyn Fn(UiEvent) + Send + Sync>,
     #[cfg(test)]
     tamper_relay_token: std::sync::atomic::AtomicBool,
@@ -82,10 +101,37 @@ struct Route<'a> {
     provider: &'a AgentProvider,
 }
 
-/// 执行中的 Run：累计输出与含本 Run token 的脱敏器。
+/// 执行中的 Run：累计输出、含本 Run token 的脱敏器、Workspace 与按需拉起的执行监督器。
 struct LiveRun {
     output: String,
     redactor: Redactor,
+    workspace_root: String,
+    supervisor: SupervisorSlot,
+}
+
+type SupervisorSlot = Arc<OnceCell<Result<Arc<Supervisor>, String>>>;
+
+/// 一次交给执行监督器的命令。
+struct InFlight {
+    supervisor: Arc<Supervisor>,
+    exec_id: u64,
+    cancelled: bool,
+}
+
+/// Provider 请宿主执行的一次 shell ToolCall。
+struct ToolRequest {
+    run_id: String,
+    call_id: String,
+    model_call_id: String,
+    command: String,
+}
+
+/// 已登记、可以执行的 ToolCall。
+struct ReadyTool {
+    tool_call_id: String,
+    workspace_root: String,
+    redactor: Redactor,
+    supervisor: Arc<Supervisor>,
 }
 
 impl RunManager {
@@ -122,6 +168,9 @@ impl RunManager {
             redactor,
             live: Mutex::new(HashMap::new()),
             gaps: Mutex::new(HashMap::new()),
+            supervisors: deps.supervisors,
+            recorded: watch::channel(0).0,
+            execs: Mutex::new(HashMap::new()),
             notify: deps.notify,
             #[cfg(test)]
             tamper_relay_token: Default::default(),
@@ -186,6 +235,8 @@ impl RunManager {
             LiveRun {
                 output: String::new(),
                 redactor: self.redactor.with(&token),
+                workspace_root: accepted.workspace_root.clone(),
+                supervisor: SupervisorSlot::default(),
             },
         );
         let frame = HostFrame::StartRun {
@@ -252,14 +303,55 @@ impl RunManager {
         blob_id: &str,
         what: &str,
     ) -> Result<Option<T>, String> {
-        let bytes = match self.blobs.get(blob_id) {
-            Ok(bytes) => bytes,
-            Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(None),
-            Err(e) => return Err(format!("{what}读取失败：{e}")),
+        let Some(bytes) = self.read_blob(blob_id, what)? else {
+            return Ok(None);
         };
         serde_json::from_slice(&bytes)
             .map(Some)
             .map_err(|e| format!("{what}无法解析（Blob {blob_id}）：{e}"))
+    }
+
+    /// ToolCall 的完整输出与模型实际收到的结果视图，分别从 Blob 库读取。
+    pub fn tool_call_records(&self, tool_call_id: &str) -> Result<ToolCallRecords, String> {
+        let ToolCallBlobs {
+            model_call_id,
+            output_blob,
+            result_request,
+        } = self
+            .store()?
+            .tool_call_blobs(tool_call_id)
+            .map_err(|e| format!("读取 ToolCall 失败：{e}"))?
+            .ok_or("ToolCall 不存在")?;
+        let output = match output_blob {
+            Some(id) => self
+                .read_blob(&id, "工具输出")?
+                .map(|bytes| String::from_utf8_lossy(&bytes).into_owned()),
+            None => None,
+        };
+        let model_view = match result_request {
+            Some((model_request_id, attempt_id, blob)) => self
+                .read_record::<durio_protocol::app::RequestRecord>(&blob, "请求记录")?
+                .and_then(|request| {
+                    tool_results(&request.body)
+                        .into_iter()
+                        .find(|(call_id, _)| *call_id == model_call_id)
+                })
+                .map(|(_, output)| ModelViewRecord {
+                    model_request_id,
+                    attempt_id,
+                    output,
+                }),
+            None => None,
+        };
+        Ok(ToolCallRecords { output, model_view })
+    }
+
+    fn read_blob(&self, blob_id: &str, what: &str) -> Result<Option<Vec<u8>>, String> {
+        match self.blobs.get(blob_id) {
+            Ok(bytes) => Ok(Some(bytes)),
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(None),
+            Err(e) => Err(format!("{what}读取失败：{e}")),
+        }
     }
 
     async fn drive(
@@ -283,13 +375,30 @@ impl RunManager {
         }
     }
 
-    fn on_frame(&self, frame: GatewayFrame) {
+    fn on_frame(self: &Arc<Self>, frame: GatewayFrame) {
         match frame {
             GatewayFrame::RunStarted { run_id } if self.is_live(&run_id) => {
                 self.write(&run_id, |store| store.mark_run_running(&run_id));
                 self.changed(&run_id);
             }
             GatewayFrame::RunOutput { run_id, delta } => self.on_output(&run_id, &delta),
+            GatewayFrame::ToolExecRequested {
+                run_id,
+                call_id,
+                model_call_id,
+                command,
+            } => {
+                let request = ToolRequest {
+                    run_id,
+                    call_id,
+                    model_call_id,
+                    command,
+                };
+                tokio::spawn(self.clone().answer_tool(request));
+            }
+            GatewayFrame::ToolExecCancelled { run_id, call_id } => {
+                self.cancel_tool(&run_id, &call_id);
+            }
             GatewayFrame::RunFinished { run_id, outcome } if self.is_live(&run_id) => {
                 let (status, output) = status_of(outcome);
                 self.end_run(&run_id, &status, output.as_deref());
@@ -317,7 +426,10 @@ impl RunManager {
 
     fn on_relay_event(&self, event: RelayEvent) {
         match event {
-            RelayEvent::Recorded { run_id } => self.changed(&run_id),
+            RelayEvent::Recorded { run_id } => {
+                self.recorded.send_modify(|n| *n += 1);
+                self.changed(&run_id);
+            }
             // 中继已关闭端点并尽量记下了缺口。
             RelayEvent::TraceGap { run_id, detail } => self.stop_for_gap(&run_id, &detail),
         }
@@ -376,9 +488,221 @@ impl RunManager {
         self.forget(run_id);
     }
 
+    /// Run 已结束：关闭中继端点，收束它的执行监督器（仍在运行的命令随之终止）。
     fn forget(&self, run_id: &str) {
         self.close_endpoint(run_id);
-        unpoisoned(&self.live).remove(run_id);
+        let run = unpoisoned(&self.live).remove(run_id);
+        if let Some(Ok(supervisor)) = run.as_ref().and_then(|r| r.supervisor.get()) {
+            supervisor.close();
+        }
+    }
+
+    /// 执行一次 ToolCall 并以唯一一帧回复 Gateway。
+    async fn answer_tool(self: Arc<Self>, request: ToolRequest) {
+        let result = self.execute_tool(&request).await;
+        self.changed(&request.run_id);
+        let reply = HostFrame::ToolExecFinished {
+            run_id: request.run_id,
+            call_id: request.call_id,
+            result,
+        };
+        if let Err(e) = self.gateway.send(reply) {
+            eprintln!("[durio] 无法把工具结果交还 Gateway：{e}");
+        }
+    }
+
+    /// 宿主执行一次 shell ToolCall：确认提出它的响应已记录、登记 ToolCall、交给本 Run 的执行监督器，
+    /// 结果先写入核心库再交还 Provider。必要记录失败按 Trace 缺口停止该 Run：不执行命令或不交出结果。
+    async fn execute_tool(&self, request: &ToolRequest) -> ToolExecResult {
+        match self.prepare_tool(request).await {
+            Ok(ready) => self.run_tool(request, ready).await,
+            Err(refused) => refused,
+        }
+    }
+
+    async fn prepare_tool(&self, request: &ToolRequest) -> Result<ReadyTool, ToolExecResult> {
+        let run_id = &request.run_id;
+        let (workspace_root, redactor, slot) = {
+            let live = unpoisoned(&self.live);
+            let run = live
+                .get(run_id)
+                .ok_or_else(|| failed("Run 不在执行中，命令未执行"))?;
+            (
+                run.workspace_root.clone(),
+                run.redactor.clone(),
+                run.supervisor.clone(),
+            )
+        };
+        let proposed_by = self
+            .wait_for_proposal(run_id, &request.model_call_id)
+            .await
+            .map_err(|detail| self.refuse_for_gap(run_id, &detail))?;
+        let tool_call_id = self.register_tool(request, &workspace_root, &redactor, &proposed_by)?;
+        let supervisor = slot
+            .get_or_init(|| async { self.supervisors.spawn(run_id).await.map(Arc::new) })
+            .await
+            .clone()
+            .map_err(|e| {
+                let state = ToolCallState::NotStarted {
+                    detail: format!("执行监督器不可用，命令未执行：{e}"),
+                };
+                // 未执行的命令记下后总以失败回复 Provider；记录失败时回复的是缺口。
+                self.finish_tool(run_id, &tool_call_id, &state, None, &redactor)
+                    .err()
+                    .unwrap_or_else(|| failed(&format!("执行监督器不可用，命令未执行：{e}")))
+            })?;
+        self.store()
+            .and_then(|mut s| {
+                s.set_tool_call_supervisor(&tool_call_id, supervisor.pid())
+                    .map_err(|e| e.to_string())
+            })
+            .map_err(|e| self.refuse_for_gap(run_id, &format!("ToolCall 执行者写入失败：{e}")))?;
+        Ok(ReadyTool {
+            tool_call_id,
+            workspace_root,
+            redactor,
+            supervisor,
+        })
+    }
+
+    /// 等中继记下提出该调用的响应（Provider 可能先于中继落盘拿到响应）。返回提出它的 ModelRequest。
+    async fn wait_for_proposal(&self, run_id: &str, model_call_id: &str) -> Result<String, String> {
+        let mut recorded = self.recorded.subscribe();
+        let deadline = tokio::time::Instant::now() + PROPOSAL_WAIT;
+        loop {
+            let found = self
+                .store()
+                .and_then(|s| s.proposal(run_id, model_call_id).map_err(|e| e.to_string()));
+            match found {
+                Ok(Some(model_request_id)) => return Ok(model_request_id),
+                Ok(None) => {}
+                Err(e) => return Err(format!("无法读取提出该工具调用的模型调用记录：{e}")),
+            }
+            if tokio::time::timeout_at(deadline, recorded.changed())
+                .await
+                .is_err()
+            {
+                return Err(format!("提出工具调用 {model_call_id} 的模型响应没有记录"));
+            }
+        }
+    }
+
+    fn register_tool(
+        &self,
+        request: &ToolRequest,
+        workspace_root: &str,
+        redactor: &Redactor,
+        proposed_by: &str,
+    ) -> Result<String, ToolExecResult> {
+        let command = redactor.redact(&request.command);
+        let new = NewToolCall {
+            run_id: &request.run_id,
+            provider_call_id: &request.call_id,
+            model_call_id: &request.model_call_id,
+            tool: SHELL_TOOL,
+            command: &command,
+            workspace_root,
+            executor: EXECUTOR,
+            proposed_by,
+        };
+        let registered = self
+            .store()
+            .map_err(|e| self.refuse_for_gap(&request.run_id, &format!("ToolCall 登记失败：{e}")))?
+            .register_tool_call(&new);
+        let refused = match registered {
+            Ok(id) => {
+                self.changed(&request.run_id);
+                return Ok(id);
+            }
+            Err(RegisterError::Duplicate) => failed("同一 ToolCall 已登记过，不再执行"),
+            Err(RegisterError::Store(e)) => {
+                self.refuse_for_gap(&request.run_id, &format!("ToolCall 登记失败：{e}"))
+            }
+        };
+        Err(refused)
+    }
+
+    async fn run_tool(&self, request: &ToolRequest, ready: ReadyTool) -> ToolExecResult {
+        let key = (request.run_id.clone(), request.call_id.clone());
+        let exec_id = ready.supervisor.next_exec_id();
+        unpoisoned(&self.execs).insert(
+            key.clone(),
+            InFlight {
+                supervisor: ready.supervisor.clone(),
+                exec_id,
+                cancelled: false,
+            },
+        );
+        let outcome = ready
+            .supervisor
+            .exec(exec_id, &request.command, &ready.workspace_root)
+            .await;
+        let cancelled = unpoisoned(&self.execs)
+            .remove(&key)
+            .is_some_and(|f| f.cancelled);
+        let (state, output) = tool_state(outcome, cancelled);
+        match self.finish_tool(
+            &request.run_id,
+            &ready.tool_call_id,
+            &state,
+            output.as_deref(),
+            &ready.redactor,
+        ) {
+            // 交给 Gateway 的输出与中继的响应一样，先替换宿主已知的上游凭证。
+            Err(refused) => refused,
+            Ok(()) => tool_reply(state, output.map(|o| self.redactor.redact(&o))),
+        }
+    }
+
+    /// 记下 ToolCall 的结束事实：完整输出先存 Blob，再写核心库。失败按 Trace 缺口停止该 Run，结果不交出。
+    /// 成功时返回 `Ok(())`；未执行的命令（`NotStarted`）也以 `Err` 交回 Provider 的回复。
+    fn finish_tool(
+        &self,
+        run_id: &str,
+        tool_call_id: &str,
+        state: &ToolCallState,
+        output: Option<&str>,
+        redactor: &Redactor,
+    ) -> Result<(), ToolExecResult> {
+        let saved = output
+            .map(|o| {
+                self.blobs
+                    .put(redactor.redact(o).as_bytes(), "text/plain; charset=utf-8")
+                    .map_err(|e| format!("工具输出保存失败：{e}"))
+            })
+            .transpose();
+        let written = saved.and_then(|blob| {
+            let end = ToolCallEnd {
+                state,
+                output: blob.as_ref(),
+            };
+            self.store()?
+                .finish_tool_call(tool_call_id, &end)
+                .map_err(|e| format!("ToolCall 结果写入失败：{e}"))
+        });
+        self.changed(run_id);
+        match (written, state) {
+            (Err(detail), _) => Err(self.refuse_for_gap(run_id, &detail)),
+            (Ok(()), ToolCallState::NotStarted { detail }) => Err(failed(detail)),
+            (Ok(()), _) => Ok(()),
+        }
+    }
+
+    fn cancel_tool(&self, run_id: &str, call_id: &str) {
+        let mut execs = unpoisoned(&self.execs);
+        if let Some(exec) = execs.get_mut(&(run_id.to_owned(), call_id.to_owned())) {
+            exec.cancelled = true;
+            exec.supervisor.kill(exec.exec_id);
+        }
+    }
+
+    /// 必要记录失败：记下缺口、停止该 Run，回复 Provider 命令结果不会交出。
+    fn refuse_for_gap(&self, run_id: &str, detail: &str) -> ToolExecResult {
+        if let Ok(mut store) = self.store() {
+            let _ = store.record_trace_gap(run_id, detail);
+        }
+        self.stop_for_gap(run_id, detail);
+        failed(&format!("{detail}；记录不可靠，Run 已停止"))
     }
 
     fn close_endpoint(&self, run_id: &str) {
@@ -476,6 +800,53 @@ fn route<'a>(
         service: &path.service,
         provider,
     })
+}
+
+fn failed(detail: &str) -> ToolExecResult {
+    ToolExecResult::Failed {
+        detail: detail.to_owned(),
+    }
+}
+
+/// 监督器给出的结局 → ToolCall 的结束状态与完整输出（纯函数）。被信号终止按 128＋信号值记为退出码。
+fn tool_state(outcome: ExecOutcome, cancelled: bool) -> (ToolCallState, Option<String>) {
+    match outcome {
+        ExecOutcome::Finished { output, .. } if cancelled => {
+            (ToolCallState::Cancelled, Some(output))
+        }
+        ExecOutcome::Finished { exit, output } => {
+            let exit_code = match exit {
+                ExecExit::Code { code } => code,
+                ExecExit::Signal { signal } => 128 + signal,
+            };
+            (ToolCallState::Exited { exit_code }, Some(output))
+        }
+        ExecOutcome::StartFailed(detail) => (
+            ToolCallState::NotStarted {
+                detail: format!("命令未能启动：{detail}"),
+            },
+            None,
+        ),
+        ExecOutcome::Lost(detail) => (
+            ToolCallState::Unknown {
+                detail: format!("{detail}；不会自动重新执行"),
+            },
+            None,
+        ),
+    }
+}
+
+/// 已记录的 ToolCall 结束状态 → 交还 Provider 的结果（纯函数）。
+fn tool_reply(state: ToolCallState, output: Option<String>) -> ToolExecResult {
+    let output = output.unwrap_or_default();
+    match state {
+        ToolCallState::Exited { exit_code } => ToolExecResult::Exited { exit_code, output },
+        ToolCallState::Cancelled => ToolExecResult::Cancelled { output },
+        ToolCallState::NotStarted { detail } | ToolCallState::Unknown { detail } => {
+            ToolExecResult::Failed { detail }
+        }
+        ToolCallState::Running => unreachable!("结束状态不会是 running"),
+    }
 }
 
 /// Provider 报告的结果 → Run 状态与输出（纯函数）。

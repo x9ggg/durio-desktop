@@ -181,13 +181,14 @@ pub enum RunFailureStage {
     Model,
 }
 
-/// Run 的详情：Provider Binding 与逐次模型调用，全部从核心库读取。
+/// Run 的详情：Provider Binding、逐次模型调用与 ToolCall，全部从核心库读取。
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 pub struct RunDetail {
     pub run: RunSummary,
     pub binding: ProviderBinding,
     pub model_requests: Vec<ModelRequestView>,
+    pub tool_calls: Vec<ToolCallView>,
 }
 
 /// Run 接受时固定的 Provider Binding 与模型路径。
@@ -214,6 +215,8 @@ pub struct ModelRequestView {
     #[ts(type = "number")]
     pub seq: i64,
     pub attempts: Vec<AttemptView>,
+    /// 本次请求首次把哪些 ToolCall 的结果交给模型（来源 ToolCall）；按请求原文里的工具调用标识关联。
+    pub source_tool_call_ids: Vec<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
@@ -337,4 +340,76 @@ pub struct StreamEvent {
     pub received_at: i64,
     pub event: Option<String>,
     pub data: String,
+}
+
+/// 一次 shell ToolCall（Host Tool Execution），从核心库读取。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct ToolCallView {
+    pub id: String,
+    /// 本 Run 内第几次 ToolCall，从 1 开始。
+    #[ts(type = "number")]
+    pub seq: i64,
+    /// Provider SDK 的工具调用标识。
+    pub provider_call_id: String,
+    /// 模型协议里的工具调用标识（Responses 的 `call_id`）。
+    pub model_call_id: String,
+    pub tool: String,
+    /// 实际参数：要执行的命令（已脱敏）。
+    pub command: String,
+    pub workspace_root: String,
+    /// 实际执行者，目前只有 `executionSupervisor`。
+    pub executor: String,
+    /// 执行该命令的执行监督器进程；未能启动监督器时为 None。
+    pub supervisor_pid: Option<u32>,
+    /// 提出该调用的模型调用（其响应记录里有这个 `model_call_id`）。
+    pub proposed_by: String,
+    /// 首次把结果交给模型的模型调用；尚未交给模型时为 None。
+    pub result_request_id: Option<String>,
+    pub state: ToolCallState,
+    #[ts(type = "number")]
+    pub requested_at: i64,
+    #[ts(type = "number | null")]
+    pub ended_at: Option<i64>,
+    /// 完整输出的字节数（已保存时）。
+    #[ts(type = "number | null")]
+    pub output_bytes: Option<i64>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(
+    tag = "state",
+    rename_all = "camelCase",
+    rename_all_fields = "camelCase"
+)]
+pub enum ToolCallState {
+    /// 已登记，命令执行中或等待执行监督器。
+    Running,
+    /// 命令已结束；非 0 是命令失败，不因 Provider 之后的回复改记为成功。
+    Exited { exit_code: i32 },
+    /// 应 Provider 的请求停止。
+    Cancelled,
+    /// 命令未执行（例如执行监督器不可用）。
+    NotStarted { detail: String },
+    /// 命令已交给执行监督器，但结果未知（例如监督器断开）；不会自动重新执行。
+    Unknown { detail: String },
+}
+
+/// 一次 ToolCall 的完整结果与实际交给模型的结果视图，分别读取。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct ToolCallRecords {
+    /// 完整输出（合并的 stdout／stderr，已脱敏），从 Blob 库读取；没有或缺失时为 None。
+    pub output: Option<String>,
+    /// 模型实际收到的结果：取自首次携带该结果的模型请求原文。
+    pub model_view: Option<ModelViewRecord>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct ModelViewRecord {
+    pub model_request_id: String,
+    pub attempt_id: String,
+    /// 请求原文里该调用的 `function_call_output.output`（Provider 可能已截断或附加状态）。
+    pub output: String,
 }

@@ -438,7 +438,7 @@ async fn serve_channel(connection: Connection, channel: &mut Channel) -> String 
 
 /// 进程组实际是怎样收束的。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum Collected {
+pub(crate) enum Collected {
     /// 宽限期内整组响应 SIGTERM 退出，未发 SIGKILL。
     OnTerminate,
     AfterKill,
@@ -450,7 +450,7 @@ enum Collected {
 
 /// 先请求整组协作退出；宽限期内整组未收束（不只看组长）再强制终止。
 /// 组一旦确认消失就不再发信号：组号此后可能被复用。
-async fn terminate(platform: &impl Platform, child: &mut Child, pid: u32) -> Collected {
+pub(crate) async fn terminate(platform: &impl Platform, child: &mut Child, pid: u32) -> Collected {
     let _ = platform.signal_process_group(pid, GroupSignal::Terminate);
     if let Ok(false) = observe_group_within(platform, child, pid, TERMINATE_GRACE).await {
         return Collected::OnTerminate;
@@ -499,7 +499,7 @@ fn describe_exit(
 
 /// 日志文件的唯一写入者：同时读 stdout 与 stderr，逐行写成 JSON Lines；
 /// 宿主已知的控制 token 在落盘前替换掉。两路都 EOF 后结束。
-fn write_log(
+pub(crate) fn write_log(
     stdout: ChildStdout,
     stderr: ChildStderr,
     pid: u32,
@@ -509,7 +509,7 @@ fn write_log(
     tokio::spawn(async move {
         let mut file = match open_log(&path).await {
             Ok(file) => file,
-            Err(e) => return eprintln!("[durio] 无法打开 Gateway 日志 {}：{e}", path.display()),
+            Err(e) => return eprintln!("[durio] 无法打开子进程日志 {}：{e}", path.display()),
         };
         let mut out = BufReader::new(stdout).lines();
         let mut err = BufReader::new(stderr).lines();

@@ -10,6 +10,7 @@ use durio_protocol::app::{
 use rusqlite::{OptionalExtension, params};
 
 use super::CoreStore;
+use super::tools::{link_tool_results, record_proposals, source_tool_calls, tool_calls};
 use crate::blob_store::BlobRef;
 use crate::shared::now_millis;
 
@@ -37,6 +38,22 @@ pub struct AttemptEnd<'a> {
     pub error: Option<&'a str>,
     /// 响应记录；保存失败或没有可保存内容时为 None。
     pub response: Option<&'a BlobRef>,
+    /// 该响应提出的工具调用（模型协议里的 call_id）。
+    pub proposed_calls: &'a [String],
+}
+
+/// 登记模型调用失败的原因。
+#[derive(Debug)]
+pub enum BeginError {
+    /// 请求携带的工具结果没有对应本 Run 已记录结束的 ToolCall：依赖它的请求不得发送。
+    UnrecordedToolResult(String),
+    Store(rusqlite::Error),
+}
+
+impl From<rusqlite::Error> for BeginError {
+    fn from(e: rusqlite::Error) -> Self {
+        BeginError::Store(e)
+    }
 }
 
 #[derive(Debug, PartialEq, Eq)]
@@ -110,14 +127,16 @@ impl CoreStore {
         Ok(ids)
     }
 
-    /// 登记一次模型调用及其第一次 Attempt。请求记录必须已落盘（[`BlobRef`]）。
+    /// 登记一次模型调用及其第一次 Attempt。请求记录必须已落盘（[`BlobRef`]）。`tool_results` 是请求携带的
+    /// 工具结果的调用标识：每个都须是本 Run 已记录结束的 ToolCall，否则整个登记不生效。
     pub fn begin_attempt(
         &mut self,
         run_id: &str,
         method: &str,
         path: &str,
         request: &BlobRef,
-    ) -> rusqlite::Result<AttemptIds> {
+        tool_results: &[String],
+    ) -> Result<AttemptIds, BeginError> {
         let tx = self.conn.transaction()?;
         let now = now_millis();
         insert_blob(&tx, request, now)?;
@@ -140,6 +159,10 @@ impl CoreStore {
              VALUES (?1, ?2, 1, ?3, ?4, 'inFlight', ?5, ?6)",
             params![ids.attempt_id, ids.model_request_id, method, path, request.id(), now],
         )?;
+        if let Some(call_id) = link_tool_results(&tx, run_id, &ids.model_request_id, tool_results)?
+        {
+            return Err(BeginError::UnrecordedToolResult(call_id));
+        }
         tx.commit()?;
         Ok(ids)
     }
@@ -199,6 +222,7 @@ impl CoreStore {
                 snap.2[4]
             ],
         )?;
+        record_proposals(&tx, attempt_id, end.proposed_calls)?;
         tx.commit()
     }
 
@@ -218,6 +242,7 @@ impl CoreStore {
             run,
             binding: binding(&self.conn, run_id)?,
             model_requests: model_requests(&self.conn, run_id)?,
+            tool_calls: tool_calls(&self.conn, run_id)?,
         }))
     }
 
@@ -452,12 +477,22 @@ fn model_requests(
             let attempts = attempts
                 .query_map([&id], attempt_row)?
                 .collect::<rusqlite::Result<_>>()?;
-            Ok(ModelRequestView { id, seq, attempts })
+            let source_tool_call_ids = source_tool_calls(conn, &id)?;
+            Ok(ModelRequestView {
+                id,
+                seq,
+                attempts,
+                source_tool_call_ids,
+            })
         })
         .collect()
 }
 
-fn insert_blob(tx: &rusqlite::Transaction<'_>, blob: &BlobRef, now: i64) -> rusqlite::Result<()> {
+pub(super) fn insert_blob(
+    tx: &rusqlite::Transaction<'_>,
+    blob: &BlobRef,
+    now: i64,
+) -> rusqlite::Result<()> {
     tx.execute(
         "INSERT OR IGNORE INTO blob (id, byte_len, media_type, created_at) VALUES (?1, ?2, ?3, ?4)",
         params![blob.id(), blob.byte_len(), blob.media_type(), now],
@@ -640,15 +675,15 @@ mod tests {
 
         let a = fx
             .store
-            .begin_attempt("run-1", "POST", "/responses", &blob)
+            .begin_attempt("run-1", "POST", "/responses", &blob, &[])
             .unwrap();
         let b = fx
             .store
-            .begin_attempt("run-1", "POST", "/responses", &blob)
+            .begin_attempt("run-1", "POST", "/responses", &blob, &[])
             .unwrap();
         let c = fx
             .store
-            .begin_attempt("run-2", "POST", "/responses", &blob)
+            .begin_attempt("run-2", "POST", "/responses", &blob, &[])
             .unwrap();
 
         assert_eq!((a.seq, b.seq, c.seq), (1, 2, 1));
@@ -689,11 +724,11 @@ mod tests {
         let response = fx.blobs.put(b"resp", "application/json").unwrap();
         let first = fx
             .store
-            .begin_attempt("run-1", "POST", "/responses", &blob)
+            .begin_attempt("run-1", "POST", "/responses", &blob, &[])
             .unwrap();
         let second = fx
             .store
-            .begin_attempt("run-1", "POST", "/responses", &blob)
+            .begin_attempt("run-1", "POST", "/responses", &blob, &[])
             .unwrap();
         let reported = ReportedUsage {
             raw: r#"{"input_tokens":5,"output_tokens":3,"total_tokens":8}"#.into(),
@@ -729,6 +764,7 @@ mod tests {
                     },
                     error: None,
                     response: Some(&response),
+                    proposed_calls: &[],
                 },
             )
             .unwrap();
@@ -744,6 +780,7 @@ mod tests {
                     },
                     error: Some("stream ended before a terminal event"),
                     response: None,
+                    proposed_calls: &[],
                 },
             )
             .unwrap();

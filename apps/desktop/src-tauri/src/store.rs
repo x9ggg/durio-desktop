@@ -1,5 +1,6 @@
 //! 核心库（票 19、ADR 0001）：只由宿主进程打开，WAL＋synchronous=FULL。
-//! 票 43 建 Project／Workspace；票 44 加 Run 领域链与模型调用记录（见 [`runs`]）。
+//! 票 43 建 Project／Workspace；票 44 加 Run 领域链与模型调用记录（见 [`runs`]）；
+//! 票 45 加 shell ToolCall 及其与模型调用的来源关联（见 [`tools`]）。
 
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, MutexGuard};
@@ -12,7 +13,9 @@ use crate::shared::now_millis;
 use rusqlite::{Connection, OptionalExtension, params};
 
 mod runs;
-pub use runs::{AcceptError, AttemptEnd, NewRun};
+mod tools;
+pub use runs::{AcceptError, AttemptEnd, BeginError, NewRun};
+pub use tools::{NewToolCall, RegisterError, ToolCallBlobs, ToolCallEnd};
 
 /// 按顺序执行的 schema 迁移；`PRAGMA user_version` 记录已执行到第几条。
 const MIGRATIONS: &[&str] = &["
@@ -164,6 +167,44 @@ const MIGRATIONS: &[&str] = &["
         CHECK (snapshot_raw IS NOT NULL OR snapshot_reasoning_tokens IS NULL);
     ALTER TABLE attempt ADD COLUMN snapshot_total_tokens INTEGER
         CHECK (snapshot_raw IS NOT NULL OR snapshot_total_tokens IS NULL);
+", "
+    -- 票 45：shell ToolCall（Host Tool Execution）。来源关联都按模型协议里的工具调用标识（call_id）：
+    -- 中继在保存响应时登记该响应提出的调用（tool_call_proposal）；ToolCall 只能由已登记的提议产生；
+    -- 首个携带其结果的模型请求记为 result_request_id。已结束的命令必有完整输出 Blob。
+    CREATE TABLE tool_call_proposal (
+        run_id TEXT NOT NULL REFERENCES run(id),
+        model_call_id TEXT NOT NULL,
+        model_request_id TEXT NOT NULL REFERENCES model_request(id),
+        PRIMARY KEY (run_id, model_call_id)
+    ) STRICT;
+    CREATE TABLE tool_call (
+        id TEXT PRIMARY KEY,
+        run_id TEXT NOT NULL REFERENCES run(id),
+        seq INTEGER NOT NULL,
+        provider_call_id TEXT NOT NULL,
+        model_call_id TEXT NOT NULL,
+        tool TEXT NOT NULL,
+        command TEXT NOT NULL,
+        workspace_root TEXT NOT NULL,
+        executor TEXT NOT NULL,
+        supervisor_pid INTEGER,
+        proposed_by TEXT NOT NULL REFERENCES model_request(id),
+        result_request_id TEXT REFERENCES model_request(id),
+        state TEXT NOT NULL CHECK (state IN ('running', 'exited', 'cancelled', 'notStarted', 'unknown')),
+        exit_code INTEGER,
+        detail TEXT,
+        output_blob TEXT REFERENCES blob(id),
+        requested_at INTEGER NOT NULL,
+        ended_at INTEGER,
+        UNIQUE (run_id, seq),
+        UNIQUE (run_id, provider_call_id),
+        UNIQUE (run_id, model_call_id),
+        FOREIGN KEY (run_id, model_call_id) REFERENCES tool_call_proposal(run_id, model_call_id),
+        CHECK ((state = 'exited') = (exit_code IS NOT NULL)),
+        CHECK ((state IN ('notStarted', 'unknown')) = (detail IS NOT NULL)),
+        CHECK ((state = 'running') = (ended_at IS NULL)),
+        CHECK ((state IN ('exited', 'cancelled')) = (output_blob IS NOT NULL))
+    ) STRICT;
 "];
 
 /// 已校验的 Workspace 根目录：存在的目录，规范化后的 UTF-8 绝对路径。

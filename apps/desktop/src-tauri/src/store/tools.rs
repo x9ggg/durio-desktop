@@ -1,0 +1,281 @@
+//! shell ToolCall 记录（票 03 来源关系、票 11 工具过程、票 19 写入顺序）。
+//!
+//! - 中继保存响应时登记它提出的工具调用（[`super::runs`] 的 `finish_attempt`）；ToolCall 只能登记已提出的调用，
+//!   `proposed_by` 即提出它的 ModelRequest。
+//! - 同一 Run 的同一 Provider 调用标识只登记一次：重复的请求被拒绝，命令不会执行第二次。
+//! - 结束事实只能写一次；已结束的命令必须引用已落盘的完整输出 Blob。
+
+use durio_protocol::app::{ToolCallState, ToolCallView};
+use rusqlite::{ErrorCode, OptionalExtension, params};
+
+use super::CoreStore;
+use super::runs::insert_blob;
+use crate::blob_store::BlobRef;
+use crate::shared::now_millis;
+
+/// 待登记的一次 ToolCall。
+pub struct NewToolCall<'a> {
+    pub run_id: &'a str,
+    pub provider_call_id: &'a str,
+    pub model_call_id: &'a str,
+    pub tool: &'a str,
+    pub command: &'a str,
+    pub workspace_root: &'a str,
+    pub executor: &'a str,
+    pub proposed_by: &'a str,
+}
+
+#[derive(Debug)]
+pub enum RegisterError {
+    /// 同一 Run 已登记过这个调用；不再执行。
+    Duplicate,
+    Store(rusqlite::Error),
+}
+
+/// 一次 ToolCall 的结束事实。`output` 必须在 Exited／Cancelled 时给出（schema 强制）。
+pub struct ToolCallEnd<'a> {
+    pub state: &'a ToolCallState,
+    pub output: Option<&'a BlobRef>,
+}
+
+/// 读取 ToolCall 原始记录所需的引用：完整输出 Blob，以及首个携带结果的请求的第一次 Attempt。
+pub struct ToolCallBlobs {
+    pub model_call_id: String,
+    pub output_blob: Option<String>,
+    /// (ModelRequest, Attempt, 请求记录 Blob)。
+    pub result_request: Option<(String, String, String)>,
+}
+
+impl CoreStore {
+    /// 提出该调用的 ModelRequest；中继尚未保存那次响应时为 None。
+    pub fn proposal(&self, run_id: &str, model_call_id: &str) -> rusqlite::Result<Option<String>> {
+        self.conn
+            .query_row(
+                "SELECT model_request_id FROM tool_call_proposal WHERE run_id = ?1 AND model_call_id = ?2",
+                [run_id, model_call_id],
+                |r| r.get(0),
+            )
+            .optional()
+    }
+
+    /// 执行前登记 ToolCall（状态 running）。返回其身份。
+    pub fn register_tool_call(&mut self, new: &NewToolCall<'_>) -> Result<String, RegisterError> {
+        let tx = self.conn.transaction().map_err(RegisterError::Store)?;
+        let seq: i64 = tx
+            .query_row(
+                "SELECT coalesce(max(seq), 0) + 1 FROM tool_call WHERE run_id = ?1",
+                [new.run_id],
+                |r| r.get(0),
+            )
+            .map_err(RegisterError::Store)?;
+        let id = uuid::Uuid::now_v7().to_string();
+        let inserted = tx.execute(
+            "INSERT INTO tool_call (id, run_id, seq, provider_call_id, model_call_id, tool, command,
+                workspace_root, executor, proposed_by, state, requested_at)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, 'running', ?11)",
+            params![
+                id,
+                new.run_id,
+                seq,
+                new.provider_call_id,
+                new.model_call_id,
+                new.tool,
+                new.command,
+                new.workspace_root,
+                new.executor,
+                new.proposed_by,
+                now_millis()
+            ],
+        );
+        match inserted {
+            Err(rusqlite::Error::SqliteFailure(e, _))
+                if e.code == ErrorCode::ConstraintViolation
+                    && e.extended_code == rusqlite::ffi::SQLITE_CONSTRAINT_UNIQUE =>
+            {
+                return Err(RegisterError::Duplicate);
+            }
+            other => other.map_err(RegisterError::Store)?,
+        };
+        tx.commit().map_err(RegisterError::Store)?;
+        Ok(id)
+    }
+
+    /// 记下执行该命令的执行监督器进程。
+    pub fn set_tool_call_supervisor(
+        &mut self,
+        tool_call_id: &str,
+        pid: u32,
+    ) -> rusqlite::Result<()> {
+        self.conn.execute(
+            "UPDATE tool_call SET supervisor_pid = ?2 WHERE id = ?1",
+            params![tool_call_id, pid],
+        )?;
+        Ok(())
+    }
+
+    /// 记录 ToolCall 的结束事实；只对执行中的 ToolCall 生效，未生效时报错（结果不得冒充已记录）。
+    pub fn finish_tool_call(
+        &mut self,
+        tool_call_id: &str,
+        end: &ToolCallEnd<'_>,
+    ) -> rusqlite::Result<()> {
+        let tx = self.conn.transaction()?;
+        let now = now_millis();
+        if let Some(output) = end.output {
+            insert_blob(&tx, output, now)?;
+        }
+        let (state, exit_code, detail) = state_columns(end.state);
+        let changed = tx.execute(
+            "UPDATE tool_call SET state = ?2, exit_code = ?3, detail = ?4, output_blob = ?5, ended_at = ?6
+             WHERE id = ?1 AND state = 'running'",
+            params![tool_call_id, state, exit_code, detail, end.output.map(BlobRef::id), now],
+        )?;
+        if changed != 1 {
+            return Err(rusqlite::Error::QueryReturnedNoRows);
+        }
+        tx.commit()
+    }
+
+    pub fn tool_call_blobs(&self, tool_call_id: &str) -> rusqlite::Result<Option<ToolCallBlobs>> {
+        self.conn
+            .query_row(
+                "SELECT t.model_call_id, t.output_blob, t.result_request_id, a.id, a.request_blob
+                 FROM tool_call t
+                 LEFT JOIN attempt a ON a.model_request_id = t.result_request_id AND a.attempt_no = 1
+                 WHERE t.id = ?1",
+                [tool_call_id],
+                |r| {
+                    let request: Option<String> = r.get(2)?;
+                    let attempt: Option<(String, String)> =
+                        r.get::<_, Option<String>>(3)?.zip(r.get::<_, Option<String>>(4)?);
+                    Ok(ToolCallBlobs {
+                        model_call_id: r.get(0)?,
+                        output_blob: r.get(1)?,
+                        result_request: request
+                            .zip(attempt)
+                            .map(|(request, (attempt, blob))| (request, attempt, blob)),
+                    })
+                },
+            )
+            .optional()
+    }
+}
+
+/// 该 Run 的 ToolCall，按序号。
+pub(super) fn tool_calls(
+    conn: &rusqlite::Connection,
+    run_id: &str,
+) -> rusqlite::Result<Vec<ToolCallView>> {
+    conn.prepare(
+        "SELECT t.id, t.seq, t.provider_call_id, t.model_call_id, t.tool, t.command, t.workspace_root,
+            t.executor, t.supervisor_pid, t.proposed_by, t.result_request_id, t.state, t.exit_code,
+            t.detail, t.requested_at, t.ended_at, b.byte_len
+         FROM tool_call t LEFT JOIN blob b ON b.id = t.output_blob
+         WHERE t.run_id = ?1 ORDER BY t.seq",
+    )?
+    .query_map([run_id], |r| {
+        Ok(ToolCallView {
+            id: r.get(0)?,
+            seq: r.get(1)?,
+            provider_call_id: r.get(2)?,
+            model_call_id: r.get(3)?,
+            tool: r.get(4)?,
+            command: r.get(5)?,
+            workspace_root: r.get(6)?,
+            executor: r.get(7)?,
+            supervisor_pid: r.get(8)?,
+            proposed_by: r.get(9)?,
+            result_request_id: r.get(10)?,
+            state: parse_state(r.get(11)?, r.get(12)?, r.get(13)?)?,
+            requested_at: r.get(14)?,
+            ended_at: r.get(15)?,
+            output_bytes: r.get(16)?,
+        })
+    })?
+    .collect()
+}
+
+/// 本次请求首次交给模型的 ToolCall 结果。
+pub(super) fn source_tool_calls(
+    conn: &rusqlite::Connection,
+    model_request_id: &str,
+) -> rusqlite::Result<Vec<String>> {
+    conn.prepare("SELECT id FROM tool_call WHERE result_request_id = ?1 ORDER BY seq")?
+        .query_map([model_request_id], |r| r.get(0))?
+        .collect()
+}
+
+/// 中继登记模型请求时：请求里每个工具结果都必须对应本 Run 已记录结束的 ToolCall；
+/// 首次携带的结果记下这次请求。返回未记录结果的调用标识（不得发送该请求）。
+pub(super) fn link_tool_results(
+    tx: &rusqlite::Transaction<'_>,
+    run_id: &str,
+    model_request_id: &str,
+    model_call_ids: &[String],
+) -> rusqlite::Result<Option<String>> {
+    for call_id in model_call_ids {
+        let recorded: Option<bool> = tx
+            .query_row(
+                "SELECT state <> 'running' FROM tool_call WHERE run_id = ?1 AND model_call_id = ?2",
+                [run_id, call_id],
+                |r| r.get(0),
+            )
+            .optional()?;
+        if recorded != Some(true) {
+            return Ok(Some(call_id.clone()));
+        }
+        tx.execute(
+            "UPDATE tool_call SET result_request_id = ?3
+             WHERE run_id = ?1 AND model_call_id = ?2 AND result_request_id IS NULL",
+            params![run_id, call_id, model_request_id],
+        )?;
+    }
+    Ok(None)
+}
+
+/// 中继保存响应时登记它提出的工具调用。
+pub(super) fn record_proposals(
+    tx: &rusqlite::Transaction<'_>,
+    attempt_id: &str,
+    model_call_ids: &[String],
+) -> rusqlite::Result<()> {
+    for call_id in model_call_ids {
+        tx.execute(
+            "INSERT OR IGNORE INTO tool_call_proposal (run_id, model_call_id, model_request_id)
+             SELECT m.run_id, ?2, m.id FROM attempt a JOIN model_request m ON m.id = a.model_request_id
+             WHERE a.id = ?1",
+            params![attempt_id, call_id],
+        )?;
+    }
+    Ok(())
+}
+
+fn state_columns(state: &ToolCallState) -> (&'static str, Option<i32>, Option<&str>) {
+    match state {
+        ToolCallState::Running => ("running", None, None),
+        ToolCallState::Exited { exit_code } => ("exited", Some(*exit_code), None),
+        ToolCallState::Cancelled => ("cancelled", None, None),
+        ToolCallState::NotStarted { detail } => ("notStarted", None, Some(detail)),
+        ToolCallState::Unknown { detail } => ("unknown", None, Some(detail)),
+    }
+}
+
+fn parse_state(
+    state: String,
+    exit_code: Option<i32>,
+    detail: Option<String>,
+) -> rusqlite::Result<ToolCallState> {
+    // schema 的 CHECK 保证退出码与说明按状态成对出现。
+    Ok(match (state.as_str(), exit_code, detail) {
+        ("running", ..) => ToolCallState::Running,
+        ("exited", Some(exit_code), _) => ToolCallState::Exited { exit_code },
+        ("cancelled", ..) => ToolCallState::Cancelled,
+        ("notStarted", _, Some(detail)) => ToolCallState::NotStarted { detail },
+        ("unknown", _, Some(detail)) => ToolCallState::Unknown { detail },
+        _ => {
+            return Err(rusqlite::Error::InvalidColumnName(format!(
+                "tool_call.state={state}"
+            )));
+        }
+    })
+}

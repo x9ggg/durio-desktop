@@ -13,6 +13,7 @@ use crate::gateway::{Gateway, GatewayLaunch};
 use crate::model_service::ModelService;
 use crate::run_manager::{RunDeps, RunManager, UiEvent};
 use crate::store::CoreStore;
+use crate::supervisor::{SupervisorHub, SupervisorLaunch};
 
 pub struct Host {
     pub store: Arc<Mutex<CoreStore>>,
@@ -27,6 +28,7 @@ impl Host {
     /// 打印原因后以退出码 1 退出（Tauri 会把 setup 返回的错误变成 abort，所以不经错误返回）。
     pub async fn launch(
         data_dir: Result<PathBuf, String>,
+        exec_area: PathBuf,
         model: Result<Option<ModelService>, String>,
         notify: Box<dyn Fn(UiEvent) + Send + Sync>,
     ) -> Result<Self, String> {
@@ -36,13 +38,21 @@ impl Host {
                 eprintln!("[durio] {e}；本实例退出");
                 std::process::exit(1);
             });
-        Self::start(Arc::new(area), GatewayLaunch::development, model, notify).await
+        Self::start(
+            Arc::new(area),
+            GatewayLaunch::development,
+            SupervisorLaunch::development(exec_area),
+            model,
+            notify,
+        )
+        .await
     }
 
     /// 在当前 Tokio 运行时上启动宿主的各部分。
     pub async fn start(
         area: Arc<AppDataArea>,
         launch: fn(Arc<AppDataArea>) -> GatewayLaunch,
+        supervisor: SupervisorLaunch,
         model: Result<Option<ModelService>, String>,
         notify: Box<dyn Fn(UiEvent) + Send + Sync>,
     ) -> Result<Self, String> {
@@ -51,9 +61,12 @@ impl Host {
         let frames = gateway
             .take_frames()
             .expect("刚拉起的 Gateway 尚未交出帧通道");
+        let supervisors = SupervisorHub::start(area.clone(), supervisor)
+            .map_err(|e| format!("无法建立执行监督器控制 socket：{e}"))?;
         let runs = RunManager::start(RunDeps {
             store: store.clone(),
             blobs: Arc::new(BlobStore::new(area)),
+            supervisors,
             model,
             gateway: gateway.link(),
             frames,
@@ -78,9 +91,14 @@ mod tests {
     async fn a_launched_host_reports_the_missing_model_service_and_keeps_the_gateway() {
         let data = tempfile::tempdir().unwrap();
 
-        let host = Host::launch(Ok(data.path().to_path_buf()), Ok(None), Box::new(|_| {}))
-            .await
-            .unwrap();
+        let host = Host::launch(
+            Ok(data.path().to_path_buf()),
+            data.path().join("exec"),
+            Ok(None),
+            Box::new(|_| {}),
+        )
+        .await
+        .unwrap();
 
         assert!(
             host.runs

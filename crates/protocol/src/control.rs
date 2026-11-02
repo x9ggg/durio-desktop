@@ -1,5 +1,7 @@
 //! 控制通道帧。每帧是一行 JSON；连接后 Gateway 先发 [`GatewayFrame::Hello`]，宿主回一帧 [`HostFrame`]。
 //! 握手成功后，宿主发 [`HostFrame::StartRun`]／[`HostFrame::AbortRun`]，Gateway 回报该 Run 的执行事件。
+//! Provider 的 shell ToolCall 由宿主执行（Host Tool Execution）：Gateway 发 [`GatewayFrame::ToolExecRequested`]，
+//! 宿主以 [`HostFrame::ToolExecFinished`] 回复同一 `call_id`。
 
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
@@ -32,6 +34,18 @@ pub enum GatewayFrame {
     RunOutput { run_id: String, delta: String },
     /// Provider 报告该 Run 的执行已结束；不代表 Trace 完整或 Task 验证通过。
     RunFinished { run_id: String, outcome: RunOutcome },
+    /// Provider 请宿主执行一次 shell ToolCall。宿主是唯一执行者，在本 Run 的 Workspace 内以宿主构造的环境
+    /// 执行；Gateway 不传工作目录与环境。同一 Run 的同一 `call_id` 只执行一次。
+    ToolExecRequested {
+        run_id: String,
+        /// Provider SDK 的工具调用标识（Pi 的 toolCallId），控制帧以它关联请求与结果。
+        call_id: String,
+        /// 模型协议里的工具调用标识（Responses 的 `call_id`），模型请求以它关联工具结果。
+        model_call_id: String,
+        command: String,
+    },
+    /// Provider 不再等待该 ToolCall（中止或超时）；宿主停止对应命令，仍以 ToolExecFinished 回复。
+    ToolExecCancelled { run_id: String, call_id: String },
 }
 
 /// Gateway 当前实际具备的能力。没有接入的 Agent Provider 不出现在列表里。
@@ -116,6 +130,28 @@ pub enum HostFrame {
         run_id: String,
         reason: String,
     },
+    /// 宿主对 [`GatewayFrame::ToolExecRequested`] 的唯一回复；结果已先写入核心库。
+    ToolExecFinished {
+        run_id: String,
+        call_id: String,
+        result: ToolExecResult,
+    },
+}
+
+/// 宿主执行一次 shell ToolCall 的结果。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(
+    tag = "kind",
+    rename_all = "camelCase",
+    rename_all_fields = "camelCase"
+)]
+pub enum ToolExecResult {
+    /// 命令已结束。`exit_code` 非 0 是命令失败；被信号终止时为 128＋信号值。`output` 是合并的 stdout／stderr。
+    Exited { exit_code: i32, output: String },
+    /// 应 Provider 的请求停止了命令。
+    Cancelled { output: String },
+    /// 命令未执行，或已开始但结果未知（例如执行监督器断开）；`detail` 说明是哪一种。不会自动重试。
+    Failed { detail: String },
 }
 
 /// Provider 访问模型的方式：只经宿主的每 Run 中继端点。真实上游凭证不在这里。

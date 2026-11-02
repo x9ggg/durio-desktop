@@ -4,18 +4,27 @@
 use std::path::PathBuf;
 use std::time::Duration;
 
-use durio_protocol::app::{AttemptState, AttemptUsage, AttemptView};
+use durio_protocol::app::{
+    AttemptState, AttemptUsage, AttemptView, ToolCallRecords, ToolCallState,
+};
 
 use super::*;
 use crate::data_area::AppDataArea;
 use crate::gateway::{Gateway, GatewayLaunch};
 use crate::redact::REDACTED;
-use crate::test_support::{FakeUpstream, SYNTHETIC_UPSTREAM_KEY, all_file_bytes, contains};
+use crate::supervisor::{SupervisorHub, SupervisorLaunch};
+use crate::test_support::{
+    FakeUpstream, SYNTHETIC_UPSTREAM_KEY, all_file_bytes, contains, supervisor_program,
+};
 
 struct Fx {
     _data: tempfile::TempDir,
+    /// 执行侧数据区（与应用数据区、Workspace 分离）。
+    exec_area: tempfile::TempDir,
     _project: tempfile::TempDir,
     data: PathBuf,
+    /// 本测试登记的临时 Workspace（含无破坏性的标记文件）。
+    workspace: PathBuf,
     upstream: FakeUpstream,
     gateway: Option<Gateway>,
     manager: Arc<RunManager>,
@@ -37,8 +46,22 @@ enum Model {
 }
 
 async fn fx_with(model: Model, launch: impl FnOnce(Arc<AppDataArea>) -> GatewayLaunch) -> Fx {
+    fx_supervised(model, launch, supervisor_program()).await
+}
+
+async fn fx_supervised(
+    model: Model,
+    launch: impl FnOnce(Arc<AppDataArea>) -> GatewayLaunch,
+    supervisor: PathBuf,
+) -> Fx {
     let data = tempfile::tempdir().unwrap();
+    let exec_area = tempfile::tempdir().unwrap();
     let project = tempfile::tempdir().unwrap();
+    std::fs::write(
+        project.path().join("durio-marker.txt"),
+        "DURIO_WORKSPACE_MARKER\n",
+    )
+    .unwrap();
     let area = Arc::new(AppDataArea::acquire(data.path()).unwrap());
     let mut store = CoreStore::open(area.clone()).unwrap();
     let workspace_id = store
@@ -94,9 +117,18 @@ async fn fx_with(model: Model, launch: impl FnOnce(Arc<AppDataArea>) -> GatewayL
             }
         }
     });
+    let supervisors = SupervisorHub::start(
+        area.clone(),
+        SupervisorLaunch {
+            program: supervisor,
+            exec_area: exec_area.path().to_path_buf(),
+        },
+    )
+    .unwrap();
     let manager = RunManager::start(RunDeps {
         store: store.clone(),
         blobs: Arc::new(BlobStore::new(area)),
+        supervisors,
         model,
         gateway: gateway.link(),
         frames: frames_rx,
@@ -114,7 +146,9 @@ async fn fx_with(model: Model, launch: impl FnOnce(Arc<AppDataArea>) -> GatewayL
     .unwrap();
     Fx {
         data: data.path().to_path_buf(),
+        workspace: project.path().canonicalize().unwrap(),
         _data: data,
+        exec_area,
         _project: project,
         upstream,
         gateway: Some(gateway),
@@ -820,6 +854,118 @@ async fn a_missing_record_reads_as_missing_but_a_damaged_one_is_reported() {
     assert!(
         damaged.is_err_and(|e| e.contains("请求记录")),
         "damage is not shown as missing"
+    );
+    fx.shutdown().await;
+}
+
+// ---- 票 45：shell 工具往返 ----
+
+fn alive(pid: u32) -> bool {
+    std::process::Command::new("/bin/kill")
+        .args(["-0", &pid.to_string()])
+        .stderr(std::process::Stdio::null())
+        .status()
+        .unwrap()
+        .success()
+}
+
+async fn gone(pid: u32) -> bool {
+    for _ in 0..300 {
+        if !alive(pid) {
+            return true;
+        }
+        tokio::time::sleep(Duration::from_millis(25)).await;
+    }
+    false
+}
+
+impl Fx {
+    fn records(&self, tool_call_id: &str) -> ToolCallRecords {
+        self.manager.tool_call_records(tool_call_id).unwrap()
+    }
+}
+
+#[tokio::test]
+async fn pi_runs_a_shell_command_once_in_the_workspace_through_the_host_and_replies_from_its_result()
+ {
+    let fx = fx().await;
+
+    let run = fx.start("durio-fake:shell-ok");
+    let detail = fx.finished(&run.id).await;
+
+    assert_eq!(detail.run.status, RunStatus::Completed);
+    assert_eq!(detail.run.output.as_deref(), Some("SYNTHETIC_TOOL_REPLY"));
+    assert_eq!(
+        std::fs::read_to_string(fx.workspace.join("durio-ran.log")).unwrap(),
+        "ran\n",
+        "the command ran exactly once, in the Workspace"
+    );
+
+    // 工具前后两次模型调用：同一 Run、各自的 ModelRequest／Attempt，按调用标识关联到 ToolCall。
+    let [before, after] = &detail.model_requests[..] else {
+        panic!("one request before and one after the tool: {detail:?}");
+    };
+    assert_ne!(before.attempts[0].id, after.attempts[0].id);
+    let [tool] = &detail.tool_calls[..] else {
+        panic!("exactly one ToolCall: {detail:?}");
+    };
+    assert_eq!(tool.state, ToolCallState::Exited { exit_code: 0 });
+    assert_eq!(
+        (tool.tool.as_str(), tool.executor.as_str()),
+        ("bash", "executionSupervisor")
+    );
+    assert_eq!(
+        tool.provider_call_id,
+        "call_synthetic_shell-ok|fc_synthetic_1"
+    );
+    assert_eq!(tool.model_call_id, "call_synthetic_shell-ok");
+    assert_eq!(
+        tool.command,
+        "echo ran >> durio-ran.log; cat durio-marker.txt; pwd; env"
+    );
+    assert_eq!(tool.workspace_root, fx.workspace.to_str().unwrap());
+    assert_eq!(tool.proposed_by, before.id);
+    assert_eq!(tool.result_request_id.as_deref(), Some(after.id.as_str()));
+    assert_eq!(before.source_tool_call_ids, Vec::<String>::new());
+    assert_eq!(after.source_tool_call_ids, vec![tool.id.clone()]);
+
+    // 完整输出：在 Workspace 中执行，环境只有宿主构造的几项，没有任何凭证、token 或 Gateway 变量。
+    let records = fx.records(&tool.id);
+    let output = records.output.unwrap();
+    let lines: Vec<&str> = output.lines().collect();
+    assert_eq!(
+        &lines[..2],
+        ["DURIO_WORKSPACE_MARKER", fx.workspace.to_str().unwrap()]
+    );
+    let mut names: Vec<&str> = lines[2..]
+        .iter()
+        .filter_map(|l| l.split_once('=').map(|(name, _)| name))
+        .collect();
+    names.sort_unstable();
+    assert_eq!(names, ["HOME", "PATH", "PWD", "SHLVL", "TMPDIR", "_"]);
+    let home = fx.exec_area.path().join("home");
+    assert!(lines.contains(&format!("HOME={}", home.display()).as_str()));
+    assert!(lines.contains(&"PATH=/usr/bin:/bin:/usr/sbin:/sbin"));
+    assert!(!output.contains(SYNTHETIC_UPSTREAM_KEY));
+    assert_eq!(tool.output_bytes, Some(output.len() as i64));
+
+    // 模型实际收到的结果视图取自第二次请求原文，与完整输出分开可查。
+    let view = records.model_view.unwrap();
+    assert_eq!(view.model_request_id, after.id);
+    assert_eq!(view.attempt_id, after.attempts[0].id);
+    assert!(view.output.contains("DURIO_WORKSPACE_MARKER"));
+    let upstream = fx.upstream.captured().await;
+    assert_eq!(upstream.len(), 2);
+    assert_eq!(
+        upstream[1]["toolResult"]["callId"],
+        "call_synthetic_shell-ok"
+    );
+
+    // Run 结束后它的执行监督器已收束。
+    let pid = tool.supervisor_pid.expect("executed by a supervisor");
+    assert!(
+        gone(pid).await,
+        "supervisor {pid} is collected after the run"
     );
     fx.shutdown().await;
 }

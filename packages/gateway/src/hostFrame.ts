@@ -1,4 +1,4 @@
-import { PROTOCOL_VERSION, type HostFrame, type RejectReason } from '@durio/protocol';
+import { PROTOCOL_VERSION, type HostFrame, type RejectReason, type ToolExecResult } from '@durio/protocol';
 
 export type ParsedHostFrame = { ok: true; frame: HostFrame } | { ok: false; error: string };
 
@@ -17,6 +17,13 @@ const rejectReasonValid = {
 } satisfies Record<RejectReason['kind'], (reason: Fields) => boolean>;
 
 const allStrings = (f: Fields, keys: string[]) => keys.every((k) => typeof f[k] === 'string');
+
+/** 每种 ToolExecResult 的字段校验；键集合跟随生成的类型。 */
+const toolResultValid = {
+  exited: (r: Fields) => Number.isInteger(r.exitCode) && typeof r.output === 'string',
+  cancelled: (r: Fields) => typeof r.output === 'string',
+  failed: (r: Fields) => typeof r.detail === 'string',
+} satisfies Record<ToolExecResult['kind'], (result: Fields) => boolean>;
 
 /** 每种 HostFrame 的校验；返回 undefined 表示通过，否则返回原因。 */
 const frameProblem = {
@@ -40,12 +47,18 @@ const frameProblem = {
       : 'startRun 的模型路径缺少字段';
   },
   abortRun: (f: Fields) => (allStrings(f, ['runId', 'reason']) ? undefined : 'abortRun 缺少字段'),
+  toolExecFinished: (f: Fields) => {
+    if (!allStrings(f, ['runId', 'callId'])) return 'toolExecFinished 缺少字段';
+    const result = f.result;
+    if (!isFields(result) || !isKey(toolResultValid, result.kind)) return '工具结果的类型未知';
+    return toolResultValid[result.kind](result) ? undefined : '工具结果缺少字段';
+  },
 } satisfies Record<HostFrame['type'], (frame: Fields, instanceId: string) => string | undefined>;
 
 /** 控制通道所处阶段允许的帧：握手只回 welcome／rejected，之后只有 Run 命令。 */
 const allowedIn = {
   handshake: ['welcome', 'rejected'],
-  connected: ['startRun', 'abortRun'],
+  connected: ['startRun', 'abortRun', 'toolExecFinished'],
 } satisfies Record<string, HostFrame['type'][]>;
 
 export type ChannelPhase = keyof typeof allowedIn;

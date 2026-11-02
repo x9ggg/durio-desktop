@@ -1,0 +1,394 @@
+//! 宿主拉起并管理每 Run 一个的执行监督器（票 21 星形拓扑、票 25；P0 不带 Seatbelt）。
+//!
+//! 宿主在应用数据区 `run/supervisor.sock` 监听；每次拉起铸造一次性 token，监督器连接后以 Hello 出示
+//! Run 身份与 token，核对一致才回 Welcome。stdio 只作日志（`logs/supervisor.log`）。
+//!
+//! 命令的环境由这里显式构造（[`execution_env`]）：HOME 与 TMPDIR 指向执行侧数据区、固定的系统 PATH；
+//! 监督器本身只拿到控制通道参数，不接收上游凭证或中继 token。监督器不可用或断开时如实报告，
+//! 不退回其他执行方式。[`Supervisor`] 丢弃或 [`Supervisor::close`] 时关闭控制通道并收束其进程组。
+
+use std::collections::HashMap;
+use std::path::{Path, PathBuf};
+use std::process::Stdio;
+use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::{Arc, Mutex};
+use std::time::Duration;
+
+use durio_platform::Platform;
+use durio_protocol::PROTOCOL_VERSION;
+use durio_protocol::supervisor::{
+    ENV_SUPERVISOR_RUN, ENV_SUPERVISOR_SOCKET, ENV_SUPERVISOR_TOKEN, ExecExit, SupervisorCommand,
+    SupervisorFrame,
+};
+use tokio::io::{AsyncBufReadExt, AsyncReadExt, AsyncWriteExt, BufReader};
+use tokio::net::{UnixListener, UnixStream};
+use tokio::sync::{mpsc, oneshot};
+
+use crate::data_area::AppDataArea;
+use crate::gateway::{mint_token, terminate, write_log};
+use crate::shared::unpoisoned;
+
+/// P0 项目命令的 PATH：只有系统路径（工具链资源登记是 P1／P2 的事，票 21、票 25）。
+pub const EXEC_PATH: &str = "/usr/bin:/bin:/usr/sbin:/sbin";
+/// 监督器连接并完成握手的时限。
+const HANDSHAKE_TIMEOUT: Duration = Duration::from_secs(5);
+const MAX_HELLO_BYTES: u64 = 64 * 1024;
+
+#[derive(Clone)]
+pub struct SupervisorLaunch {
+    /// 监督器可执行文件；开发模式是同一 Cargo 目标目录下的 debug 构建。
+    pub program: PathBuf,
+    /// 执行侧数据区：替代 home 与每 Run 临时目录，与应用数据区和 Workspace 分离（票 25）。
+    pub exec_area: PathBuf,
+}
+
+impl SupervisorLaunch {
+    /// 开发拓扑（票 21：监督器 debug 构建）：与宿主可执行文件同在 Cargo 目标目录下。
+    pub fn development(exec_area: PathBuf) -> Self {
+        let exe = std::env::current_exe().expect("宿主可执行文件路径可读");
+        let mut dir = exe.parent().expect("可执行文件有上级目录").to_path_buf();
+        // `cargo test` 的测试二进制在 `deps/` 下。
+        if dir.ends_with("deps") {
+            dir.pop();
+        }
+        Self {
+            program: dir.join("durio-supervisor"),
+            exec_area,
+        }
+    }
+}
+
+/// 一次命令的结局。
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum ExecOutcome {
+    Finished {
+        exit: ExecExit,
+        output: String,
+    },
+    /// 命令未能启动。
+    StartFailed(String),
+    /// 命令已交出，但控制通道在结果到达前结束：结果未知。
+    Lost(String),
+}
+
+/// 等待监督器握手的 Run：一次性 token 与交出连接的通道。
+struct Pending {
+    token: String,
+    connection: oneshot::Sender<UnixStream>,
+}
+
+pub struct SupervisorHub {
+    area: Arc<AppDataArea>,
+    launch: SupervisorLaunch,
+    socket_path: PathBuf,
+    pending: Arc<Mutex<HashMap<String, Pending>>>,
+    accept: tokio::task::JoinHandle<()>,
+}
+
+impl Drop for SupervisorHub {
+    fn drop(&mut self) {
+        self.accept.abort();
+        let _ = std::fs::remove_file(&self.socket_path);
+    }
+}
+
+impl SupervisorHub {
+    /// 在应用数据区 `run/` 下监听监督器的控制 socket。
+    pub fn start(area: Arc<AppDataArea>, launch: SupervisorLaunch) -> std::io::Result<Self> {
+        let platform = durio_platform::current();
+        let run_dir = area.run_dir();
+        platform.create_private_dir(&run_dir)?;
+        let socket_path = run_dir.join("supervisor.sock");
+        match std::fs::remove_file(&socket_path) {
+            Err(e) if e.kind() != std::io::ErrorKind::NotFound => return Err(e),
+            _ => {}
+        }
+        let listener = UnixListener::bind(&socket_path)?;
+        let pending: Arc<Mutex<HashMap<String, Pending>>> = Arc::default();
+        let accept = tokio::spawn(accept_loop(listener, pending.clone()));
+        Ok(Self {
+            area,
+            launch,
+            socket_path,
+            pending,
+            accept,
+        })
+    }
+
+    /// 为 Run 拉起执行监督器并等它完成握手。失败时返回原因（监督器不可用）。
+    pub async fn spawn(&self, run_id: &str) -> Result<Supervisor, String> {
+        let program = &self.launch.program;
+        if !program.is_file() {
+            return Err(format!("执行监督器不存在：{}", program.display()));
+        }
+        let env = execution_env(&self.launch.exec_area, run_id)
+            .map_err(|e| format!("无法准备执行侧数据区：{e}"))?;
+        let token = mint_token();
+        let (tx, rx) = oneshot::channel();
+        unpoisoned(&self.pending).insert(
+            run_id.to_owned(),
+            Pending {
+                token: token.clone(),
+                connection: tx,
+            },
+        );
+        let platform = durio_platform::current();
+        // 监督器不继承宿主环境：宿主环境里可能有模型凭证（票 25 凭证流向）。
+        let mut command = tokio::process::Command::new(program);
+        command
+            .env_clear()
+            .env(ENV_SUPERVISOR_SOCKET, &self.socket_path)
+            .env(ENV_SUPERVISOR_TOKEN, &token)
+            .env(ENV_SUPERVISOR_RUN, run_id)
+            .stdin(Stdio::null())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::piped());
+        platform.own_process_group(&mut command);
+        let spawned = command.spawn();
+        let mut child = match spawned {
+            Ok(child) => child,
+            Err(e) => {
+                unpoisoned(&self.pending).remove(run_id);
+                return Err(format!("无法启动执行监督器：{e}"));
+            }
+        };
+        let pid = child.id().expect("刚拉起的子进程有 pid");
+        write_log(
+            child.stdout.take().expect("stdout 已设为 piped"),
+            child.stderr.take().expect("stderr 已设为 piped"),
+            pid,
+            self.area.supervisor_log(),
+            token,
+        );
+        let handshake = tokio::time::timeout(HANDSHAKE_TIMEOUT, rx);
+        let connection = tokio::select! {
+            result = handshake => match result {
+                Ok(Ok(connection)) => Ok(connection),
+                Ok(Err(_)) => Err("执行监督器握手被拒绝".to_owned()),
+                Err(_) => Err(format!("执行监督器 {}s 内未完成握手", HANDSHAKE_TIMEOUT.as_secs())),
+            },
+            exit = child.wait() => Err(format!("执行监督器在握手前退出（{exit:?}）")),
+        };
+        unpoisoned(&self.pending).remove(run_id);
+        match connection {
+            Ok(connection) => Ok(Supervisor::serve(connection, child, pid, env)),
+            Err(detail) => {
+                terminate(&platform, &mut child, pid).await;
+                Err(detail)
+            }
+        }
+    }
+}
+
+/// 项目命令的环境：HOME 为执行侧数据区的替代 home（全 durio 共享），TMPDIR 为本 Run 的临时目录，
+/// PATH 为固定的系统路径。不含宿主、Gateway 或监督器自身的任何变量。
+pub fn execution_env(exec_area: &Path, run_id: &str) -> std::io::Result<Vec<(String, String)>> {
+    let platform = durio_platform::current();
+    let home = exec_area.join("home");
+    let tmp = exec_area.join("tmp").join(run_id);
+    platform.create_private_dir(&home)?;
+    platform.create_private_dir(&tmp)?;
+    let text = |p: &Path| p.to_string_lossy().into_owned();
+    Ok(vec![
+        ("HOME".into(), text(&home)),
+        ("TMPDIR".into(), format!("{}/", text(&tmp))),
+        ("PATH".into(), EXEC_PATH.into()),
+    ])
+}
+
+async fn accept_loop(listener: UnixListener, pending: Arc<Mutex<HashMap<String, Pending>>>) {
+    while let Ok((stream, _)) = listener.accept().await {
+        tokio::spawn(handshake(stream, pending.clone()));
+    }
+}
+
+/// 读首帧，核对协议版本、Run 身份与一次性 token；通过则回 Welcome 并把连接交给等待中的拉起者。
+async fn handshake(stream: UnixStream, pending: Arc<Mutex<HashMap<String, Pending>>>) {
+    let mut reader = BufReader::new(stream);
+    let mut line = String::new();
+    if (&mut reader)
+        .take(MAX_HELLO_BYTES)
+        .read_line(&mut line)
+        .await
+        .is_err()
+    {
+        return;
+    }
+    let mut stream = reader.into_inner();
+    let Ok(SupervisorFrame::Hello {
+        protocol_version,
+        run_id,
+        token,
+    }) = serde_json::from_str(&line)
+    else {
+        return reject(&mut stream, "首帧不是 Hello").await;
+    };
+    // 不论结果，这个 Run 的一次性 token 都已用掉。
+    let expected = unpoisoned(&pending).remove(&run_id);
+    let Some(expected) = expected else {
+        return reject(&mut stream, "没有等待握手的 Run").await;
+    };
+    if protocol_version != PROTOCOL_VERSION
+        || !constant_time_eq(token.as_bytes(), expected.token.as_bytes())
+    {
+        return reject(&mut stream, "协议版本或 token 不符").await;
+    }
+    if send(&mut stream, &SupervisorCommand::Welcome).await.is_ok() {
+        let _ = expected.connection.send(stream);
+    }
+}
+
+async fn reject(stream: &mut UnixStream, detail: &str) {
+    let _ = send(
+        stream,
+        &SupervisorCommand::Rejected {
+            detail: detail.to_owned(),
+        },
+    )
+    .await;
+}
+
+async fn send<W: AsyncWriteExt + Unpin>(
+    write: &mut W,
+    command: &SupervisorCommand,
+) -> std::io::Result<()> {
+    let mut line = serde_json::to_vec(command).expect("协议帧可序列化");
+    line.push(b'\n');
+    write.write_all(&line).await
+}
+
+fn constant_time_eq(a: &[u8], b: &[u8]) -> bool {
+    a.len() == b.len() && a.iter().zip(b).fold(0, |acc, (x, y)| acc | (x ^ y)) == 0
+}
+
+enum Op {
+    Exec {
+        exec_id: u64,
+        command: String,
+        cwd: String,
+        reply: oneshot::Sender<ExecOutcome>,
+    },
+    Kill {
+        exec_id: u64,
+    },
+}
+
+/// 一个 Run 的执行监督器。丢弃或 [`Supervisor::close`] 后控制通道关闭，未完成的命令结局为 Lost。
+pub struct Supervisor {
+    pid: u32,
+    next_exec: AtomicU64,
+    ops: mpsc::UnboundedSender<Op>,
+    close: Mutex<Option<oneshot::Sender<()>>>,
+}
+
+impl Supervisor {
+    fn serve(
+        connection: UnixStream,
+        child: tokio::process::Child,
+        pid: u32,
+        env: Vec<(String, String)>,
+    ) -> Self {
+        let (ops, rx) = mpsc::unbounded_channel();
+        let (close, closed) = oneshot::channel();
+        tokio::spawn(run_channel(connection, child, pid, env, rx, closed));
+        Self {
+            pid,
+            next_exec: AtomicU64::new(1),
+            ops,
+            close: Mutex::new(Some(close)),
+        }
+    }
+
+    pub fn pid(&self) -> u32 {
+        self.pid
+    }
+
+    /// 为下一条命令分配标识；以它执行与终止。
+    pub fn next_exec_id(&self) -> u64 {
+        self.next_exec.fetch_add(1, Ordering::Relaxed)
+    }
+
+    /// 在 `cwd` 执行一条命令，直到它结束或控制通道结束。
+    pub async fn exec(&self, exec_id: u64, command: &str, cwd: &str) -> ExecOutcome {
+        let (reply, outcome) = oneshot::channel();
+        let op = Op::Exec {
+            exec_id,
+            command: command.to_owned(),
+            cwd: cwd.to_owned(),
+            reply,
+        };
+        if self.ops.send(op).is_err() {
+            return ExecOutcome::Lost("执行监督器控制通道已结束".into());
+        }
+        outcome
+            .await
+            .unwrap_or_else(|_| ExecOutcome::Lost("执行监督器控制通道已结束".into()))
+    }
+
+    /// 终止该命令的整个进程组。
+    pub fn kill(&self, exec_id: u64) {
+        let _ = self.ops.send(Op::Kill { exec_id });
+    }
+
+    /// 关闭控制通道：监督器终止仍在运行的命令后退出，宿主随后收束其进程组。
+    pub fn close(&self) {
+        if let Some(close) = unpoisoned(&self.close).take() {
+            let _ = close.send(());
+        }
+    }
+}
+
+impl Drop for Supervisor {
+    fn drop(&mut self) {
+        self.close();
+    }
+}
+
+/// 一个监督器的控制通道：转发命令、按 `exec_id` 交付结果；结束时未完成的命令记为 Lost，再收束进程组。
+async fn run_channel(
+    connection: UnixStream,
+    mut child: tokio::process::Child,
+    pid: u32,
+    env: Vec<(String, String)>,
+    mut ops: mpsc::UnboundedReceiver<Op>,
+    mut closed: oneshot::Receiver<()>,
+) {
+    let (read, mut write) = connection.into_split();
+    let mut lines = BufReader::new(read).lines();
+    let mut waiting: HashMap<u64, oneshot::Sender<ExecOutcome>> = HashMap::new();
+    let ended = loop {
+        tokio::select! {
+            op = ops.recv() => {
+                let Some(op) = op else { break "Run 已结束，执行监督器已收束".to_owned() };
+                let command = match op {
+                    Op::Exec { exec_id, command, cwd, reply } => {
+                        waiting.insert(exec_id, reply);
+                        SupervisorCommand::Exec { exec_id, command, cwd, env: env.clone() }
+                    }
+                    Op::Kill { exec_id } => SupervisorCommand::Kill { exec_id },
+                };
+                if let Err(e) = send(&mut write, &command).await {
+                    break format!("向执行监督器写入失败：{e}");
+                }
+            }
+            line = lines.next_line() => {
+                let Ok(Some(line)) = line else { break "执行监督器控制通道已关闭".to_owned() };
+                let (exec_id, outcome) = match serde_json::from_str(&line) {
+                    Ok(SupervisorFrame::Finished { exec_id, exit, output }) => (exec_id, ExecOutcome::Finished { exit, output }),
+                    Ok(SupervisorFrame::StartFailed { exec_id, detail }) => (exec_id, ExecOutcome::StartFailed(detail)),
+                    _ => break "执行监督器发来不合协议的帧".to_owned(),
+                };
+                if let Some(reply) = waiting.remove(&exec_id) {
+                    let _ = reply.send(outcome);
+                }
+            }
+            _ = &mut closed => break "Run 已结束，执行监督器已收束".to_owned(),
+        }
+    };
+    for (_, reply) in waiting.drain() {
+        let _ = reply.send(ExecOutcome::Lost(format!("{ended}；命令结果未知")));
+    }
+    drop((lines, write));
+    let collected = terminate(&durio_platform::current(), &mut child, pid).await;
+    eprintln!("[durio] 执行监督器进程组 {pid} 收束（{ended}）：{collected:?}");
+}

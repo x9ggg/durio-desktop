@@ -1,0 +1,205 @@
+//! 执行监督器（票 21、票 25；P0 只做 shell 往返与普通资源收束）。
+//!
+//! 每 Run 一个，由宿主拉起：经环境变量取得控制 socket、一次性 token 与 Run 身份，连接后握手，
+//! 之后按宿主的命令执行 `/bin/bash -c`。命令的环境只有宿主给出的那一份（不继承本进程环境，
+//! 所以控制 token 不会下传）；stdout 与 stderr 合并到同一管道，按写出顺序回报。
+//! 本进程的 stdout／stderr 只作日志，不承载控制协议。
+//!
+//! 资源收束：命令结束后终止其进程组里残留的成员；收到 Kill 时终止该命令的整个进程组；
+//! 控制通道结束（宿主退出或收束本 Run）时终止所有仍在运行的命令后退出。
+//! P0 不做 Seatbelt 边界、PTY、后台作业或进程树崩溃恢复。
+
+use std::collections::HashMap;
+use std::io::Read;
+use std::process::{ExitCode, Stdio};
+use std::sync::{Arc, Mutex, MutexGuard};
+
+use durio_platform::{ExitCause, GroupSignal, Platform};
+use durio_protocol::PROTOCOL_VERSION;
+use durio_protocol::supervisor::{
+    ENV_SUPERVISOR_RUN, ENV_SUPERVISOR_SOCKET, ENV_SUPERVISOR_TOKEN, ExecExit, SupervisorCommand,
+    SupervisorFrame,
+};
+use tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader, Lines};
+use tokio::net::UnixStream;
+use tokio::net::unix::{OwnedReadHalf, OwnedWriteHalf};
+use tokio::sync::mpsc;
+
+/// 执行中命令的进程组组长，按 `exec_id`。
+#[derive(Clone, Default)]
+struct Running(Arc<Mutex<HashMap<u64, u32>>>);
+
+impl Running {
+    fn lock(&self) -> MutexGuard<'_, HashMap<u64, u32>> {
+        self.0.lock().unwrap_or_else(|e| e.into_inner())
+    }
+
+    fn kill(&self, exec_id: u64) {
+        if let Some(&leader) = self.lock().get(&exec_id) {
+            let _ = durio_platform::current().signal_process_group(leader, GroupSignal::Kill);
+        }
+    }
+
+    fn kill_all(&self) {
+        for &leader in self.lock().values() {
+            let _ = durio_platform::current().signal_process_group(leader, GroupSignal::Kill);
+        }
+    }
+}
+
+#[tokio::main(flavor = "current_thread")]
+async fn main() -> ExitCode {
+    let var = |name| std::env::var(name).ok();
+    let (Some(socket), Some(token), Some(run_id)) = (
+        var(ENV_SUPERVISOR_SOCKET),
+        var(ENV_SUPERVISOR_TOKEN),
+        var(ENV_SUPERVISOR_RUN),
+    ) else {
+        eprintln!("[supervisor] 缺少控制通道环境变量");
+        return ExitCode::from(2);
+    };
+    let (lines, write) = match connect(&socket, token, &run_id).await {
+        Ok(channel) => channel,
+        Err(detail) => {
+            eprintln!("[supervisor] Run {run_id}：{detail}");
+            return ExitCode::from(3);
+        }
+    };
+    let ended = serve(lines, write).await;
+    eprintln!("[supervisor] Run {run_id} 控制通道结束（{ended}），已终止仍在运行的命令");
+    ExitCode::SUCCESS
+}
+
+type Commands = Lines<BufReader<OwnedReadHalf>>;
+
+/// 连接宿主并握手；被拒绝或握手未完成时返回原因。
+async fn connect(
+    socket: &str,
+    token: String,
+    run_id: &str,
+) -> Result<(Commands, OwnedWriteHalf), String> {
+    let stream = UnixStream::connect(socket)
+        .await
+        .map_err(|e| format!("无法连接控制通道：{e}"))?;
+    let (read, mut write) = stream.into_split();
+    let mut lines = BufReader::new(read).lines();
+    let hello = SupervisorFrame::Hello {
+        protocol_version: PROTOCOL_VERSION,
+        run_id: run_id.to_owned(),
+        token,
+    };
+    write_frame(&mut write, &hello)
+        .await
+        .map_err(|e| format!("无法发送 Hello：{e}"))?;
+    match next_command(&mut lines).await {
+        Ok(SupervisorCommand::Welcome) => Ok((lines, write)),
+        Ok(SupervisorCommand::Rejected { detail }) => Err(format!("宿主拒绝握手：{detail}")),
+        Ok(_) => Err("握手阶段收到了其他命令".into()),
+        Err(detail) => Err(detail),
+    }
+}
+
+/// 握手后的命令循环；返回控制通道结束的原因。返回前终止所有仍在运行的命令。
+async fn serve(mut lines: Commands, mut write: OwnedWriteHalf) -> String {
+    let running = Running::default();
+    let (frames, mut outgoing) = mpsc::unbounded_channel::<SupervisorFrame>();
+    let writer = tokio::spawn(async move {
+        while let Some(frame) = outgoing.recv().await {
+            if write_frame(&mut write, &frame).await.is_err() {
+                return;
+            }
+        }
+    });
+    let ended = loop {
+        match next_command(&mut lines).await {
+            Ok(SupervisorCommand::Exec {
+                exec_id,
+                command,
+                cwd,
+                env,
+            }) => {
+                let (running, frames) = (running.clone(), frames.clone());
+                tokio::spawn(async move {
+                    let frame = match execute(exec_id, &command, &cwd, env, &running).await {
+                        Ok((exit, output)) => SupervisorFrame::Finished {
+                            exec_id,
+                            exit,
+                            output,
+                        },
+                        Err(detail) => SupervisorFrame::StartFailed { exec_id, detail },
+                    };
+                    let _ = frames.send(frame);
+                });
+            }
+            Ok(SupervisorCommand::Kill { exec_id }) => running.kill(exec_id),
+            Ok(_) => break "握手后收到了握手命令".to_owned(),
+            Err(detail) => break detail,
+        }
+    };
+    running.kill_all();
+    writer.abort();
+    ended
+}
+
+/// 执行一条命令直到结束。命令未能启动时返回原因。
+async fn execute(
+    exec_id: u64,
+    command: &str,
+    cwd: &str,
+    env: Vec<(String, String)>,
+    running: &Running,
+) -> Result<(ExecExit, String), String> {
+    let platform = durio_platform::current();
+    let (mut reader, writer) = std::io::pipe().map_err(|e| format!("无法建立输出管道：{e}"))?;
+    let stdout = writer
+        .try_clone()
+        .map_err(|e| format!("无法建立输出管道：{e}"))?;
+    let mut cmd = tokio::process::Command::new("/bin/bash");
+    cmd.arg("-c")
+        .arg(command)
+        .current_dir(cwd)
+        .env_clear()
+        .envs(env)
+        .stdin(Stdio::null())
+        .stdout(stdout)
+        .stderr(writer);
+    platform.own_process_group(&mut cmd);
+    let spawned = cmd.spawn();
+    // 本进程不再持有管道写端：命令及其子进程都结束后，读端才会读到 EOF。
+    drop(cmd);
+    let mut child = spawned.map_err(|e| format!("无法启动命令：{e}"))?;
+    let leader = child.id().expect("刚拉起的子进程有 pid");
+    running.lock().insert(exec_id, leader);
+    let read = tokio::task::spawn_blocking(move || {
+        let mut bytes = Vec::new();
+        let _ = reader.read_to_end(&mut bytes);
+        bytes
+    });
+    let status = child.wait().await;
+    // 命令结束：收束进程组里残留的成员（P0 没有后台作业），它们持有的管道写端随之关闭。
+    let _ = platform.signal_process_group(leader, GroupSignal::Kill);
+    running.lock().remove(&exec_id);
+    let output = read.await.unwrap_or_default();
+    let exit = match status.map(|s| platform.exit_cause(s)) {
+        Ok(ExitCause::Code(code)) => ExecExit::Code { code },
+        Ok(ExitCause::Signal(signal)) => ExecExit::Signal { signal },
+        Err(e) => return Err(format!("无法取得命令的退出状态：{e}")),
+    };
+    Ok((exit, String::from_utf8_lossy(&output).into_owned()))
+}
+
+async fn next_command(lines: &mut Commands) -> Result<SupervisorCommand, String> {
+    match lines.next_line().await {
+        Ok(Some(line)) => {
+            serde_json::from_str(&line).map_err(|e| format!("宿主发来不合协议的帧：{e}"))
+        }
+        Ok(None) => Err("宿主已关闭控制通道".into()),
+        Err(e) => Err(format!("读取控制通道失败：{e}")),
+    }
+}
+
+async fn write_frame(write: &mut OwnedWriteHalf, frame: &SupervisorFrame) -> std::io::Result<()> {
+    let mut line = serde_json::to_vec(frame).expect("协议帧可序列化");
+    line.push(b'\n');
+    write.write_all(&line).await
+}

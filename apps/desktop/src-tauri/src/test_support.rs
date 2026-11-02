@@ -12,6 +12,21 @@ pub fn repo_root() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("../../..")
 }
 
+/// 开发拓扑下的执行监督器 debug 构建；只构建一次（`cargo test -p durio-desktop` 不会顺带构建它）。
+pub fn supervisor_program() -> PathBuf {
+    static BUILT: std::sync::Once = std::sync::Once::new();
+    BUILT.call_once(|| {
+        let cargo = std::env::var("CARGO").unwrap_or_else(|_| "cargo".into());
+        let status = std::process::Command::new(cargo)
+            .args(["build", "-q", "-p", "durio-supervisor"])
+            .current_dir(repo_root())
+            .status()
+            .expect("cargo 可运行");
+        assert!(status.success(), "durio-supervisor 构建失败");
+    });
+    crate::supervisor::SupervisorLaunch::development(PathBuf::new()).program
+}
+
 pub fn pinned_node() -> PathBuf {
     durio_platform::current().node_executable(&repo_root().join("apps/desktop/sidecars"))
 }

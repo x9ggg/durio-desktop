@@ -1,6 +1,6 @@
 // 由 crates/protocol 生成，勿手改；更新请运行 `pnpm protocol:gen`。
 
-export const PROTOCOL_VERSION = 2;
+export const PROTOCOL_VERSION = 3;
 export const ENV_SOCKET = "DURIO_CONTROL_SOCKET";
 export const ENV_TOKEN = "DURIO_CONTROL_TOKEN";
 export const ENV_INSTANCE = "DURIO_GATEWAY_INSTANCE";
@@ -13,7 +13,15 @@ export type GatewayFrame = { "type": "hello", protocolVersion: number, gatewayIn
 /**
  * Gateway 实际运行的 Node 版本（`process.version`），用于核对是否为钉住的随包 Node。
  */
-nodeVersion: string, capabilities: Capabilities, } | { "type": "runStarted", runId: string, } | { "type": "runOutput", runId: string, delta: string, } | { "type": "runFinished", runId: string, outcome: RunOutcome, };
+nodeVersion: string, capabilities: Capabilities, } | { "type": "runStarted", runId: string, } | { "type": "runOutput", runId: string, delta: string, } | { "type": "runFinished", runId: string, outcome: RunOutcome, } | { "type": "toolExecRequested", runId: string, 
+/**
+ * Provider SDK 的工具调用标识（Pi 的 toolCallId），控制帧以它关联请求与结果。
+ */
+callId: string, 
+/**
+ * 模型协议里的工具调用标识（Responses 的 `call_id`），模型请求以它关联工具结果。
+ */
+modelCallId: string, command: string, } | { "type": "toolExecCancelled", runId: string, callId: string, };
 
 /**
  * Gateway 当前实际具备的能力。没有接入的 Agent Provider 不出现在列表里。
@@ -51,7 +59,7 @@ export type HostFrame = { "type": "welcome", protocolVersion: number, gatewayIns
 /**
  * 本 Run 的 Workspace 根目录（宿主规范化后的绝对路径）。
  */
-workspaceRoot: string, input: string, model: RunModel, } | { "type": "abortRun", runId: string, reason: string, };
+workspaceRoot: string, input: string, model: RunModel, } | { "type": "abortRun", runId: string, reason: string, } | { "type": "toolExecFinished", runId: string, callId: string, result: ToolExecResult, };
 
 /**
  * Provider 访问模型的方式：只经宿主的每 Run 中继端点。真实上游凭证不在这里。
@@ -73,6 +81,11 @@ baseUrl: string,
  * 本 Run 的中继 token；只对该端点有效，Run 结束即失效。
  */
 relayToken: string, };
+
+/**
+ * 宿主执行一次 shell ToolCall 的结果。
+ */
+export type ToolExecResult = { "kind": "exited", exitCode: number, output: string, } | { "kind": "cancelled", output: string, } | { "kind": "failed", detail: string, };
 
 /**
  * 宿主拒绝 Gateway 握手的原因。
@@ -158,9 +171,9 @@ export type RunStatus = { "state": "accepted" } | { "state": "running" } | { "st
 export type RunFailureStage = "dispatch" | "gateway" | "adapter" | "model";
 
 /**
- * Run 的详情：Provider Binding 与逐次模型调用，全部从核心库读取。
+ * Run 的详情：Provider Binding、逐次模型调用与 ToolCall，全部从核心库读取。
  */
-export type RunDetail = { run: RunSummary, binding: ProviderBinding, modelRequests: Array<ModelRequestView>, };
+export type RunDetail = { run: RunSummary, binding: ProviderBinding, modelRequests: Array<ModelRequestView>, toolCalls: Array<ToolCallView>, };
 
 /**
  * Run 接受时固定的 Provider Binding 与模型路径。
@@ -175,7 +188,11 @@ export type ModelRequestView = { id: string,
 /**
  * 本 Run 内第几次模型调用，从 1 开始。
  */
-seq: number, attempts: Array<AttemptView>, };
+seq: number, attempts: Array<AttemptView>, 
+/**
+ * 本次请求首次把哪些 ToolCall 的结果交给模型（来源 ToolCall）；按请求原文里的工具调用标识关联。
+ */
+sourceToolCallIds: Array<string>, };
 
 export type AttemptView = { id: string, attemptNo: number, method: string, 
 /**
@@ -196,6 +213,68 @@ error: string | null,
 hasResponseRecord: boolean, };
 
 export type AttemptState = "inFlight" | "completed" | "upstreamFailed" | "httpError" | "streamInterrupted" | "upstreamUnreachable";
+
+/**
+ * 一次 shell ToolCall（Host Tool Execution），从核心库读取。
+ */
+export type ToolCallView = { id: string, 
+/**
+ * 本 Run 内第几次 ToolCall，从 1 开始。
+ */
+seq: number, 
+/**
+ * Provider SDK 的工具调用标识。
+ */
+providerCallId: string, 
+/**
+ * 模型协议里的工具调用标识（Responses 的 `call_id`）。
+ */
+modelCallId: string, tool: string, 
+/**
+ * 实际参数：要执行的命令（已脱敏）。
+ */
+command: string, workspaceRoot: string, 
+/**
+ * 实际执行者，目前只有 `executionSupervisor`。
+ */
+executor: string, 
+/**
+ * 执行该命令的执行监督器进程；未能启动监督器时为 None。
+ */
+supervisorPid: number | null, 
+/**
+ * 提出该调用的模型调用（其响应记录里有这个 `model_call_id`）。
+ */
+proposedBy: string, 
+/**
+ * 首次把结果交给模型的模型调用；尚未交给模型时为 None。
+ */
+resultRequestId: string | null, state: ToolCallState, requestedAt: number, endedAt: number | null, 
+/**
+ * 完整输出的字节数（已保存时）。
+ */
+outputBytes: number | null, };
+
+export type ToolCallState = { "state": "running" } | { "state": "exited", exitCode: number, } | { "state": "cancelled" } | { "state": "notStarted", detail: string, } | { "state": "unknown", detail: string, };
+
+/**
+ * 一次 ToolCall 的完整结果与实际交给模型的结果视图，分别读取。
+ */
+export type ToolCallRecords = { 
+/**
+ * 完整输出（合并的 stdout／stderr，已脱敏），从 Blob 库读取；没有或缺失时为 None。
+ */
+output: string | null, 
+/**
+ * 模型实际收到的结果：取自首次携带该结果的模型请求原文。
+ */
+modelView: ModelViewRecord | null, };
+
+export type ModelViewRecord = { modelRequestId: string, attemptId: string, 
+/**
+ * 请求原文里该调用的 `function_call_output.output`（Provider 可能已截断或附加状态）。
+ */
+output: string, };
 
 /**
  * 一次 Attempt 收到的服务商 usage。两项都为 None 表示服务商没有返回任何 usage（不是 0）。

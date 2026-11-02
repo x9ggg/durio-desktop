@@ -53,6 +53,11 @@ impl AppDataArea {
     pub fn gateway_log(&self) -> PathBuf {
         self.root.join("logs").join("gateway.log")
     }
+
+    /// 各 Run 执行监督器 stdio 的日志（票 21：按进程分文件）。
+    pub fn supervisor_log(&self) -> PathBuf {
+        self.root.join("logs").join("supervisor.log")
+    }
 }
 
 #[cfg(test)]
