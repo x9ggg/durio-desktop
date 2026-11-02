@@ -40,19 +40,14 @@ pub(super) fn open(
             supported: target,
         });
     }
-    let snapshot = match &existing {
-        Some(existing) if from < target => Some(
-            save_snapshot(&existing.conn, &area.backups_dir(), from).map_err(|detail| {
-                StoreStartup::SnapshotFailed {
-                    integrity: integrity.clone(),
-                    from,
-                    to: target,
-                    detail,
-                }
-            })?,
-        ),
-        _ => None,
-    };
+    let snapshot = protect(existing.as_ref(), &area.backups_dir(), target).map_err(|detail| {
+        StoreStartup::SnapshotFailed {
+            integrity: integrity.clone(),
+            from,
+            to: target,
+            detail,
+        }
+    })?;
     let created = existing.is_none();
     drop(existing);
 
@@ -69,16 +64,35 @@ pub(super) fn open(
             snapshot,
         });
     }
-    let schema = match snapshot {
-        Some(snapshot) => SchemaChange::Upgraded {
-            from,
-            to: target,
-            snapshot,
-        },
-        None if created => SchemaChange::Created { version: target },
-        None => SchemaChange::Current { version: target },
-    };
+    let schema = schema_change(created, from, target, snapshot);
     Ok((conn, StoreStartup::Ready { integrity, schema }))
+}
+
+/// 既有库需要升级时先保存迁移前快照；新数据区与已是目标版本的库不需要。
+fn protect(
+    existing: Option<&Existing>,
+    dir: &Path,
+    target: u32,
+) -> Result<Option<PreMigrationSnapshot>, String> {
+    match existing {
+        Some(existing) if existing.version < target => {
+            save_snapshot(&existing.conn, dir, existing.version).map(Some)
+        }
+        _ => Ok(None),
+    }
+}
+
+fn schema_change(
+    created: bool,
+    from: u32,
+    to: u32,
+    snapshot: Option<PreMigrationSnapshot>,
+) -> SchemaChange {
+    match snapshot {
+        Some(snapshot) => SchemaChange::Upgraded { from, to, snapshot },
+        None if created => SchemaChange::Created { version: to },
+        None => SchemaChange::Current { version: to },
+    }
 }
 
 /// 新数据区（没有文件，或是空库）返回 None。只读打开，不会改动任何内容。

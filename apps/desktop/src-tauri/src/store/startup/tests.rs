@@ -60,8 +60,9 @@ fn p0_store(data: &Path, version: usize) {
     conn.pragma_update(None, "user_version", version).unwrap();
 }
 
+/// 本文件的测试反复模拟重启，见 [`AppDataArea::reacquire`]。
 fn area(data: &Path) -> Arc<AppDataArea> {
-    Arc::new(AppDataArea::acquire(data).unwrap())
+    Arc::new(AppDataArea::reacquire(data).unwrap())
 }
 
 fn read_only(path: &Path) -> Connection {
@@ -370,7 +371,7 @@ fn a_snapshot_that_cannot_be_saved_stops_the_upgrade_before_it_starts() {
 
 /// 让上一个持有者看起来没有正常退出：取得独占权后不经正常退出就释放。
 fn leave_without_a_clean_exit(data: &Path) {
-    drop(AppDataArea::acquire(data).unwrap());
+    drop(AppDataArea::reacquire(data).unwrap());
 }
 
 #[test]

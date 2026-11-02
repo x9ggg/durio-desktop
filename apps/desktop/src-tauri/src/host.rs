@@ -199,13 +199,16 @@ mod tests {
             let conn = rusqlite::Connection::open(data.path().join("core.db")).unwrap();
             conn.pragma_update(None, "user_version", 99).unwrap();
         }
-        let launch = || {
-            Host::launch(
-                Ok(data.path().to_path_buf()),
-                Ok(data.path().join("cache")),
+        // 第二次启动紧接在第一次释放数据区之后，见 AppDataArea::reacquire；Host::launch 取不到会退出进程。
+        let launch = || async {
+            Host::start(
+                Arc::new(AppDataArea::reacquire(data.path()).unwrap()),
+                GatewayLaunch::development,
+                SupervisorLaunch::development(data.path().join("cache/exec")),
                 Ok(None),
                 Box::new(|_| {}),
             )
+            .await
         };
 
         let mut reports = vec![];

@@ -59,6 +59,24 @@ impl AppDataArea {
         Ok(area)
     }
 
+    /// 测试里模拟「上一个持有者刚退出、下一个启动」：释放后立刻重新取得独占权。并发运行的其他测试
+    /// fork 子进程时，子进程在 exec 前会短暂持有本进程全部 fd 的副本，其中可能有刚释放的锁文件，
+    /// flock 要等这些副本都关闭才真正释放。只在这种「被占用」时有界重试；其他错误照常返回。
+    #[cfg(test)]
+    pub fn reacquire(root: &Path) -> Result<Self, String> {
+        let deadline = std::time::Instant::now() + std::time::Duration::from_secs(2);
+        loop {
+            match Self::acquire(root) {
+                Err(e)
+                    if e.contains("另一个 durio 实例") && std::time::Instant::now() < deadline =>
+                {
+                    std::thread::sleep(std::time::Duration::from_millis(5));
+                }
+                result => return result,
+            }
+        }
+    }
+
     pub fn root(&self) -> &Path {
         &self.root
     }
@@ -188,7 +206,7 @@ mod tests {
             "a new data area has no previous holder"
         );
 
-        let next = AppDataArea::acquire(dir.path()).unwrap();
+        let next = AppDataArea::reacquire(dir.path()).unwrap();
 
         assert_eq!(
             next.previous_exit(),
@@ -208,7 +226,7 @@ mod tests {
         drop(holder);
 
         assert_eq!(
-            AppDataArea::acquire(dir.path()).unwrap().previous_exit(),
+            AppDataArea::reacquire(dir.path()).unwrap().previous_exit(),
             &PreviousExit::Clean
         );
     }
@@ -225,7 +243,7 @@ mod tests {
         }
 
         assert_eq!(
-            AppDataArea::acquire(crashed.path())
+            AppDataArea::reacquire(crashed.path())
                 .unwrap()
                 .previous_exit(),
             &PreviousExit::Abnormal {
@@ -234,7 +252,9 @@ mod tests {
             "the first evidence is kept, not replaced by the blocked start"
         );
         assert_eq!(
-            AppDataArea::acquire(clean.path()).unwrap().previous_exit(),
+            AppDataArea::reacquire(clean.path())
+                .unwrap()
+                .previous_exit(),
             &PreviousExit::Clean
         );
     }
