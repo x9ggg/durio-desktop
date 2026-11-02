@@ -179,6 +179,11 @@ impl RunManager {
         Ok(manager)
     }
 
+    /// 应用退出：不再拉起执行监督器，移除其控制 socket。
+    pub fn close_supervisors(&self) {
+        self.supervisors.close();
+    }
+
     pub fn readiness(&self) -> RunReadiness {
         let status = self.gateway.status().borrow().status.clone();
         RunReadiness {

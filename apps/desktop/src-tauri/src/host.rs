@@ -87,6 +87,17 @@ impl Host {
     }
 }
 
+impl Host {
+    /// 应用退出：收束 Gateway，关闭执行监督器的控制 socket。
+    pub async fn shutdown(&self) {
+        let gateway = self.gateway.lock().ok().and_then(|mut g| g.take());
+        if let Some(gateway) = gateway {
+            gateway.shutdown().await;
+        }
+        self.runs.close_supervisors();
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -130,7 +141,12 @@ mod tests {
                 .contains("未配置模型服务")
         );
         assert!(data.path().join("core.db").exists());
-        let gateway = host.gateway.lock().unwrap().take().unwrap();
-        gateway.shutdown().await;
+        assert!(data.path().join("run/supervisor.sock").exists());
+        host.shutdown().await;
+        assert!(host.gateway.lock().unwrap().is_none());
+        assert!(
+            !data.path().join("run/supervisor.sock").exists(),
+            "no control socket is left behind after exit"
+        );
     }
 }

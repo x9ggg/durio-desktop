@@ -89,8 +89,7 @@ pub struct SupervisorHub {
 
 impl Drop for SupervisorHub {
     fn drop(&mut self) {
-        self.accept.abort();
-        let _ = std::fs::remove_file(&self.socket_path);
+        self.close();
     }
 }
 
@@ -115,6 +114,12 @@ impl SupervisorHub {
             pending,
             accept,
         })
+    }
+
+    /// 不再接受监督器连接并移除 socket 文件（应用退出时；已连接的监督器不受影响）。
+    pub fn close(&self) {
+        self.accept.abort();
+        let _ = std::fs::remove_file(&self.socket_path);
     }
 
     /// 为 Run 拉起执行监督器并等它完成握手。失败时返回原因（监督器不可用）。

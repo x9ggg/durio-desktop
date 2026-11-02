@@ -114,17 +114,8 @@ async fn forward_status(mut status: watch::Receiver<GatewayStatusUpdate>, app: A
 
 /// 正常退出时收束本实例拉起的 Gateway。
 fn on_run_event(app: &AppHandle, event: RunEvent) {
-    if !matches!(event, RunEvent::Exit) {
-        return;
-    }
-    let gateway = app
-        .state::<Host>()
-        .gateway
-        .lock()
-        .ok()
-        .and_then(|mut g| g.take());
-    if let Some(gateway) = gateway {
-        tauri::async_runtime::block_on(gateway.shutdown());
+    if matches!(event, RunEvent::Exit) {
+        tauri::async_runtime::block_on(app.state::<Host>().shutdown());
     }
 }
 
