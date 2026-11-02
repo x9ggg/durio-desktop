@@ -275,3 +275,62 @@
 - 采纳的 Standards 判断项：3（改名 `with_dispatch_locked`）、6（返回 `Race` 结构）、7（改名 `with_script_after_open`）。不改：1、2（`ToolKey` 元组是既有形状，第五轮已记为判断项；`supervisor_unavailable` 只用 key 取停止请求与 Run 标识，接受不对称）、4（报告本身不报）、5 的其余部分（钩子是为确定性交错开的接缝，测试断言的是用户可见的 ToolCall 状态与 Workspace 标记；固定约 1 s 等待是确定性的代价）。
 - 另外补测：`on_gateway_status` 的写入失败分支（`ca39df83`），见责任票。
 - 评审之外由实施者发现、未修：中继自身检测到的缺口先写核心库、再通知宿主移动边界（责任票剩余限制，交独立复审／用户裁定）。
+
+## 第八轮（外部独立复审，候选 `7f23fa7e`，产品代码 `ca39df83`，范围 `04dafc1f...7f23fa7e`）
+
+报告原文不在本仓库；以下照录用户交接中的结论要点。两路独立评审报告同一个剩余缺陷 F1＝SP-R01／ST-R01（P1）：中继原生 Trace Gap 尚未与最终工具派发共享同步停止边界。旧顺序为 `Relay::trace_gap` 关闭端点 → 尝试写缺口入核心库 → 经 channel 异步发 `TraceGap` → `RunManager` 消费后才 `stop_for_gap`（在 `tools` 锁内设内存 `gaps`）→ `dispatch` 只核对宿主的 `gaps`／`live`。反例：同一 Run 已有已记录的工具提议、命令已准备好，中继另一必要记录失败；缺口已落库、`TraceGap` 尚未被宿主消费的窗口里，`dispatch` 仍可能放行命令。违反票 45:30、票 11:149、票 19:44。结论来自静态核对，没有端到端复现；跨模块成本与此前已披露（第七轮「评审之外由实施者发现、未修」）均不构成豁免。F2 与此前已闭合项未重新成为待实现目标。处理与证据见责任票 Review fixes（第四轮）。
+
+## 第九轮（implement 流程内的 code-review，候选 `f96f4321`，范围 `7f23fa7e...f96f4321`）
+
+两个全新上下文子代理并行、只读；这是实现会话所在流程安排的评审，不替代用户安排的独立复审。规格依据：责任票、票 11:149、票 19:44 与交接中的 F1 要求（会话内整理进评审提示）。
+
+### Standards 报告（原文）
+
+> 结论：没有硬违规。下面 5 处是判断题，供参考，都不阻塞合并。
+>
+> **run_manager.rs**
+> 1. **Feature Envy 与 Message Chains（判断题）**：`DispatchGate` 只是个数据袋，自己只有 `locked`、`revoke_for_gap` 两个方法。RunManager 里大约 10 处直接取它的内部字段，例如 `unpoisoned(&self.gate.tools)`、`unpoisoned(&self.gate.gaps).get(&key.0)`，分布在 `receive_tool`、`halted`、`dispatch`、`cancel_tool`、`answer_tool`、`with_gap`、token 校验等函数里。真正的判定 `halted(&self, tools, key)` 仍在 RunManager 上，读的却全是 gate 的数据，只多读了 `is_live`。ub-mode 要求“One decision lives in one place”，这次已经满足：唯一判定点和锁序说明都没散开。所以不算违规，只是 gate 的封装偏浅。按“smallest edit”原则，这次不搬也说得通。
+> 2. **Mysterious Name（判断题）**：`with_dispatch_locked` 改名成了 `DispatchGate::locked`。在调用处，`self.gate.locked(|| ...)` 看不出拿的是派发锁，靠的是类型名和文档注释补上。
+> 3. **同一缺口生效两次（判断题，不是重复代码）**：中继检测到缺口时，先经 `halt` 调一次 `revoke_for_gap`，事件循环处理 `TraceGap` 时又在 `stop_for_gap` 里再调一次。两次都走同一个入口，插入是幂等的，`detail` 也相同。这符合 ub-mode 的“Make Operations Idempotent”，不算 Duplicated Code。注释（"中继检测到时已撤销派发资格…这里完成其余停止"）已经说明了这层关系。
+> 4. **cfg(test) 接缝**：`relay_events_held` 在生产事件循环里插了一段 `#[cfg(test)] wait_for`。这和之前已认可的 `dispatch_checked`、`tamper_relay_token` 同类，按先例接受。
+>
+> **relay.rs**
+> - `pub type Halt = Box<dyn Fn(&str, &str) + Send + Sync>`：两个 `&str` 分别表示 Run 和缺口详情，靠位置区分，算 Primitive Obsession（判断题）。不过这与现有 `ToolKey`、`RelayEvent::TraceGap { run_id, detail }` 的形状一致，属于既有写法，不建议这次改。
+> - `token_for_test` 是 cfg(test) 接缝，有先例，没问题。
+> - `trace_gap` 只在开头加了一行，模块文档和函数注释也同步改了，符合“只做要求的那件事”。
+>
+> **run_manager/tests.rs**
+> 5. **手写 HTTP（判断题）**：`a_relay_record_failure` 用 `std::net::TcpStream` 自己拼 HTTP/1.1 请求，再拆状态行，而 relay/tests.rs 已经在用 `reqwest`。CLAUDE.md 要求“优先复用已有抽象”。但这个函数要在 `spawn_blocking` 和同步的竞态钩子里调用，用不了异步的 reqwest，所以手写有合理理由。若 dev-dep 能开 `reqwest` 的 blocking 特性，可以换掉。
+> - `block_in_place` 按运行时类型分支，改的是已有测试设施，注释写明了原因，可以接受。
+> - 新测试检查的是可观察结局：`NotStarted` 的拒绝文案、命令文件不存在、上游请求数、显示出的缺口，没有断言内部状态，符合 ub-mode 的“Test Behavior Not Implementation”。
+>
+> **relay/tests.rs**
+> - `halt: Box::new(|_, _| {})` 是最小的空实现，没问题。
+>
+> **术语**：“Trace 缺口”和 GLOSSARY.md 的“采集缺口”说法一致。“派发资格”不在词汇表里，但这是实现层的叫法，不是领域术语，不算违规。
+
+### Spec 报告（原文）
+
+> 结论：F1 的核心要求已实现，锁序也没有问题，没发现阻断问题。有两处偏差，另有一处测试依赖计时。我跑了 6 个相关用例（4 个新加的中继变体，加上 `a_gap_landing…`、`a_gateway_loss…`），全部通过。
+>
+> **(a) 缺失或部分完成**
+> 1. 票 45 文档没有同步更新。`45-host-shell-tool-roundtrip.md:250` 仍写着「中继自身检测到的缺口仍先写入核心库……本轮未做」，但 f96f4321 正是在修这一条。原文要求「剩余限制与偏差」要如实，现在这一条与代码相反。
+>
+> **(b) 超出范围的改动**
+> - 只有测试接缝：`relay_events_held`、`token_for_test`，以及钩子在多线程运行时下改用 `block_in_place`，都属 `cfg(test)`。产品侧没有多出行为，`with_dispatch_locked` 改名为 `DispatchGate::locked` 是收编，不算扩张。
+>
+> **(c) 看似完成、实际可疑之处**
+> 1. 锁序成立。`trace_gap` 先调 `halt`，此时不持有 grants 或 store：`finish`/`begin` 里 store 守卫都在闭包里释放了。`revoke_for_gap` 的锁序是 `tools`→`gaps`，与 `dispatch` 的 `tools`→`gaps`/`live` 一致，而 `close_run`（取 grants）是在 `stop_for_gap` 拿完锁之后调用的。没有形成逆序锁。
+> 2. 缺口会短暂误报。要求是「缺口对外呈现之前派发资格应已撤销」，这一点做到了。但从 `halt` 到 `record_trace_gap` 写入之间，`with_gap` 会把内存里的缺口显示成「（缺口本身未能写入核心库）」，这是错误标注；另外 `halt` 不调 `changed`，所以 UI 要等事件到来才刷新。影响轻微，建议在报告里注明。
+> 3. 竞态测试依赖计时。要求是「同步门控安排交错，避免仅靠 sleep」。`a_relay_gap_racing_the_dispatch` 靠 `recv_timeout(1s)` 判断停止没能完成。在旧代码上，如果中继回复超过 1 s，就会出现 `completed=false` 且 `shown_stopped=false`，测试误判为「派发在先」而照样通过。实现者首轮的假通过正是这个原因（回复用了 1.019 s）。修复后的代码不受影响，但 RED 的效力取决于机器快慢。
+> 4. 两种顺序都覆盖到了。「停止在先」由 `a_relay_gap_while_the_call_prepares` 覆盖：扣留事件消费和 Gateway 取消，走真实的中继 HTTP 入口，断言 `NotStarted`、没有副作用、`stop_requested=false`、上游请求只有 1 次。「派发在先」由竞态用例固定断言 `Exited{0}`，没有被倒写成 `NotStarted`。缺口写不进核心库的路径两边都有。断言不会空过：手工变异 MR1–MR4 全部杀死，旧代码上 4 个用例都观察到了 RED。
+> 5. 反例的排除符合 handoff。`finish` 中 Blob 保存失败但 `finish_attempt` 成功时，会先发 `Recorded` 再调 `halt`，工具可能在这个窗口内派发。这属于 handoff 明确排除的「提出该工具调用的同一次响应未保存」，不算缺陷。
+
+### 处理（实现会话填写）
+
+- 不改代码，最终代码候选仍为 `f96f4321`。
+- Spec (a)1：记录项。票 45 第三轮「剩余限制与偏差」第一条原文保留，加更正标注指向第四轮；本轮记录随后提交。
+- Spec (c)2：如实披露为剩余限制，不改。宿主自身 `record_gap` 自 `5b05e15d` 起也是「先撤销、再写库」，同样有这一瞬间的「未能写入」标注；要区分「尚未写入」与「写入失败」，需要给内存缺口另加状态，超出本缺陷范围。`halt` 不通知 UI：随后的 `TraceGap` 事件会通知，正确性不依赖 UI 刷新。
+- Spec (c)3：如实披露为测试局限。竞态两例只在旧代码上依赖计时（中继需在 1 s 内完成才判为「停止已完成」）；修复后中继必被派发锁挡住，不论快慢都只能走「派发在先」，因此 GREEN 不依赖计时。不依赖计时的 RED 来自「停止在先」两例：事件循环扣留中继事件、监督器握手由闸门控制，没有任何 sleep 判定先后；MR1、MR4 也由它们杀死。首轮假通过的原因是钩子卡住了负责 I/O 轮询的工作线程（中继根本没收到请求），不是机器慢；改用 `block_in_place` 后旧代码上 1.22 s 内四例均 RED。
+- Standards 1、2、5 与 relay.rs 的 Primitive Obsession：判断项，不改。`halted` 还读 `live`（RunManager 自有），整体搬进 `DispatchGate` 会把 `live` 一起卷入、改变锁序说明，不是最小改动；`locked` 的派发锁含义由类型名与文档注释说明；手写 HTTP 是因为调用点在同步上下文。
+- Standards 3、4：报告本身不视为问题。

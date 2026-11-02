@@ -101,6 +101,19 @@
 | `mutator-f-fix-rust-host-review.txt` | `5b05e15d`，since-last-run：20/20 KILLED | `f04918b8eccf93f060580b23ef7b519543f41f36da4f659e6b97b0874a573247` |
 | `f-fix-manual-mutants.txt` | 手工变异 MF1–MF7、MF1'、MF3'、MP1–MP5'，全部杀死；保留首轮 MF1–MF3 未运行任何测试的无效记录及 MP5 首次存活的记录 | `51a209d85e2feb94d8be0056ed0130550f0ff9cfb222187285ee6cae0e8a6b30` |
 
+## 第二次独立复审修复（剩余 F1：中继原生缺口，代码候选 `f96f4321`；流程内 code-review 同一候选）
+
+修复、共享停止边界、锁序与 RED→GREEN 见责任票 Review fixes（第四轮）。只修中继原生缺口与最终派发之间的窗口；F2 与此前已闭合项未重做。只用假上游与合成凭证，未调用真实模型；仅本地提交。本轮没有 `tauri dev` 复验、没有新截图（理由见责任票）。
+
+| 文件 | 内容 | SHA-256 |
+| --- | --- | --- |
+| `relay-gap-red-ca39df83.txt` | RED：`ca39df83` 产品代码＋先写的四个测试与 `cfg(test)` 接缝，四例 FAILED；首部注明竞态两例首次假通过的无效运行（错误夹具） | `be20d08f0035a6685215c0056295cae6b1cbb314bac52f6b45393b9cc96c9f53` |
+| `pnpm-check-f96f4321.txt` | 最终代码候选；`pnpm check` 退出码 0，207 项（宿主 127） | `a297330b2c63cfb2c67266a99988156918ea0e20a28e9f8b8f52e89b6ddb86bf` |
+| `crapper-relay-gap-f96f4321.txt` | `run_manager.rs` 与 `relay.rs`；改动函数均 < 10 | `b7927d66ea43bc95c398f8fccf5295b2754c3e780def353fc53614e8b478bb82` |
+| `dryer-relay-gap-f96f4321.txt` | 阈值 0.8，本轮四个改动文件；只有此前已判的一项 | `92eda19d3cd6054c31c01db744383338572c2c2595033f85525f67331ba08e29` |
+| `mutator-relay-gap-f96f4321.txt` | since-last-run，`--timeout-factor 3`：51/51 KILLED（`progress` 初值一项经复核为误报、等价变异） | `12b3ded12d6cff7e1cc124caad131c9eb5cae608dc000c3206c150227d5fcef5` |
+| `relay-gap-manual-mutants.txt` | 手工变异 MR1–MR5 全部杀死；MV1 复核记录 | `485d9849ebda4e4703f623fd018833595a668129088582e4931c4e348fd49a2a` |
+
 ## 独立评审
 
-[reviews.md](reviews.md)（含第四、六轮外部评审结论与第五、七轮流程内 code-review；SHA-256 `5e6c53f82713c62ed93d15b59563d288570e7286d293b2238aed06e06bc0d3e3`，随后的记录修订会改变此值，以 git 为准）：三轮全新上下文子代理评审（候选 `ead9152a` 的 Standards／Spec、修复范围 `ead9152a..e92a57c2`、`ff6ff748`），报告原文与逐项处理。
+[reviews.md](reviews.md)（含第四、六、八轮外部评审结论与第五、七、九轮流程内 code-review；SHA-256 `5e6c53f82713c62ed93d15b59563d288570e7286d293b2238aed06e06bc0d3e3`，随后的记录修订会改变此值，以 git 为准）：三轮全新上下文子代理评审（候选 `ead9152a` 的 Standards／Spec、修复范围 `ead9152a..e92a57c2`、`ff6ff748`），报告原文与逐项处理。

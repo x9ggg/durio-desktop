@@ -24,7 +24,7 @@
 | [P0 骨架：Tauri＋Pi SDK＋模型中继、宿主命令与可查 Trace](issues/42-p0-skeleton.md) | 创建实现票，发布完整规格（Problem Statement 至 Further Notes），添加 `ready-for-agent` 标签，保持 OPEN、无负责人、无 blocked-by，父票为地图；记录真实 GitHub 编号与 URL | 正文、标签、OPEN、映射与关系回读确认；不得把规格就绪当作实现完成而关闭 |
 | [43：桌面启动与 Gateway 连接](issues/43-desktop-gateway-connection.md) | 票 42 有真实映射后创建其子票；发布交付内容、验收条件与范围，保留实现分诊标签、无负责人、无 blocked-by，记录真实编号与 URL；发布实施、修复、最终评审和 Closeout record 中用户明确的限定 CRAP 接受，再以 completed 关闭。指标未达标、仅本票接受须原样保留；未推送资产只给本地指针 | 正文、父子关系、接受评论 URL、CLOSED／COMPLETED 与映射回读确认；不得改写为 CRAP 已通过 |
 | [44：发送一句话，收到 Pi 回复并查看 Trace](issues/44-pi-reply-and-trace.md) | 票 43 有真实映射后创建；父票 42、原生 blocked-by 43，保留依赖边；保留实现分诊标签、无负责人。发布完整正文、Delivery record、验收更正、Review fixes 与其勘误／裁定、Review fixes round 2、最终独立复审及 Closeout record，再以 completed 关闭。保留历史 TDD 偏差、变异误报与已披露限制；未推送资产只给本地分支与提交指针 | 正文、父子与依赖关系、接受评论 URL、CLOSED／COMPLETED 与映射回读确认；不得把假上游证据写成 P0 门槛通过 |
-| [45：Pi 执行宿主命令并根据结果继续回复](issues/45-host-shell-tool-roundtrip.md) | 票 44 有真实映射后创建；父票 42、原生 blocked-by 44，保留依赖边并说明前置已满足；添加 `ready-for-agent`，保持 OPEN；发布完整实现票正文、Delivery record（含实现对应、证据、剩余限制）与三轮独立评审记录及处理，以及验收更正与 Review fixes（第二轮，R1–R3 映射、RED→GREEN、ST-04 历史偏差、检查与剩余限制）、再更正与 Review fixes（第三轮，F1／F2 映射、同步边界、RED→GREEN、流程内 code-review、剩余限制与 TDD 偏差）；本地分支与提交只给指针（未推送） | 正文、标签、OPEN、父子与阻塞关系、评论 URL 及映射回读确认；不得写成用户已验收或 P0 门槛通过 |
+| [45：Pi 执行宿主命令并根据结果继续回复](issues/45-host-shell-tool-roundtrip.md) | 票 44 有真实映射后创建；父票 42、原生 blocked-by 44，保留依赖边并说明前置已满足；添加 `ready-for-agent`，保持 OPEN；发布完整实现票正文、Delivery record（含实现对应、证据、剩余限制）与三轮独立评审记录及处理，以及验收更正与 Review fixes（第二轮，R1–R3 映射、RED→GREEN、ST-04 历史偏差、检查与剩余限制）、再更正与 Review fixes（第三轮，F1／F2 映射、同步边界、RED→GREEN、流程内 code-review、剩余限制与 TDD 偏差）、三更正与 Review fixes（第四轮，剩余 F1 中继原生缺口：共享停止边界、锁序、RED→GREEN、流程内 code-review、剩余限制）；本地分支与提交只给指针（未推送） | 正文、标签、OPEN、父子与阻塞关系、评论 URL 及映射回读确认；不得写成用户已验收或 P0 门槛通过 |
 | [46：接通 OpenDesign，完成 P0 真实闭环](issues/46-opendesign-p0-acceptance.md) | 票 45 有真实映射后创建；父票 42、原生 blocked-by 45，添加 `ready-for-agent`，保持 OPEN、无负责人，发布完整实现票正文并记录映射 | 正文、标签、OPEN、父子与阻塞关系及映射回读确认 |
 | [macOS 初版的首个可验证闭环、能力分期与完整 Core 验收如何确定？](issues/02-scope-and-stages.md) | 保留原分期决议，追加模型服务范围修订引用 | 明确本地模型不纳入初版、OpenDesign／Responses 使用路径；保留 CLOSED |
 | [权限、隔离和敏感信息保护的可执行边界如何定义？](issues/08-security-boundaries.md) | 核对既有决议与关闭，并追加生命周期及初版本地模型范围澄清引用；追加路线第二次修订的验收场景拆分评论 | 不重复发旧决议，后续引用指向实际新评论 |
@@ -307,5 +307,11 @@ Claude Code 本地会话按 `implement`＋`ub-mode` 接手已评审候选 `18ded
 ## 票 45 独立复审 F1／F2 修复（2026-11-02）
 
 Claude Code 本地会话按 `implement`＋`ub-mode` 接手已评审候选 `04dafc1f`（产品代码 `8e5bc416`；HEAD 一致、工作区干净、无漂移），修复 F1（SP-R01／ST-R01：Run 停止／结束与最终派发串行化，边界先于核心库记录）与 F2（SP-R02／ST-R02：握手失败保留已收到的停止请求）。本地提交 `20932834`、`fc59c606`（流程内 code-review 冻结候选）、`5b05e15d`（处理 Spec P2）、`ca39df83`（补测，最终代码候选）及本记录提交。`pnpm check` 203 项通过；流程内全新上下文 code-review（Standards／Spec）已处理；未做 `tauri dev` 复验（理由见票 45）。中继自身检测到的缺口仍先写核心库再移动派发边界，作为剩余限制交独立复审／用户裁定。只用假上游与合成凭证，未调用真实模型。
+
+票 45 保持 OPEN、待独立复审与用户验收；父票 42、票 43／44 与 P0 阶段清单未改，票 46 未开始。上方逐票动作已更新。未推送、合并、发布或写 GitHub。
+
+## 票 45 第二次独立复审剩余 F1 修复（2026-11-02）
+
+Claude Code 本地会话按 `implement`＋`ub-mode` 接手已评审候选 `7f23fa7e`（产品代码 `ca39df83`；HEAD 一致、工作区干净、无漂移），修复第二次独立复审判定的剩余 F1（SP-R01／ST-R01，P1）：中继自身检测到的缺口改为先同步撤销派发资格（宿主与中继共享 `DispatchGate`），再关端点、写缺口、发通知。本地提交 `f96f4321`（最终代码候选）及本记录提交。`pnpm check` 207 项通过；流程内全新上下文 code-review（Standards／Spec）无需改代码；未做 `tauri dev` 复验（理由见票 45）。F2 与此前已闭合项未重做。只用假上游与合成凭证，未调用真实模型。
 
 票 45 保持 OPEN、待独立复审与用户验收；父票 42、票 43／44 与 P0 阶段清单未改，票 46 未开始。上方逐票动作已更新。未推送、合并、发布或写 GitHub。

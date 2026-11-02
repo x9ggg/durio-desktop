@@ -3,16 +3,16 @@
 ID: 45
 Type: task
 Status: ready-for-agent
-State: open（第二轮独立评审 R1–R3 已本地修复；独立复审 F1／F2 已本地修复，待独立复审与用户验收；未关闭）
+State: open（第二轮独立评审 R1–R3 已本地修复；独立复审 F1／F2 已本地修复；第二次独立复审的剩余 F1（中继原生缺口窗口）已本地修复，待独立复审与用户验收；未关闭）
 Assignee: Claude Code 本地会话（2026-11-02 起实施，分支 codex/p0-45-host-shell-roundtrip，基线 5706fa78）
 Blocked by: 44
 Parent: 42
 Stage: P0
 GitHub: none
 GitHub last known: not-created
-Implementation commits: dc22a07d, 73767d45, db644ad1, 221020e8, c600f3c3, ee29ddce, 4d216602, 9c4c4748, eba86ff6, ead9152a；评审修复 26bf9ff1, 14d2adf3, e92a57c2, ff6ff748；第二轮评审修复（R1–R3）a2303745, 3a7bc711, 0ca2da41, e5476967, e6bdd9ad, d0ab9a54, 3c876d08, 2209d4ca, 8e5bc416；独立复审修复（F1／F2）20932834, fc59c606, 5b05e15d, ca39df83
+Implementation commits: dc22a07d, 73767d45, db644ad1, 221020e8, c600f3c3, ee29ddce, 4d216602, 9c4c4748, eba86ff6, ead9152a；评审修复 26bf9ff1, 14d2adf3, e92a57c2, ff6ff748；第二轮评审修复（R1–R3）a2303745, 3a7bc711, 0ca2da41, e5476967, e6bdd9ad, d0ab9a54, 3c876d08, 2209d4ca, 8e5bc416；独立复审修复（F1／F2）20932834, fc59c606, 5b05e15d, ca39df83；第二次独立复审修复（剩余 F1：中继原生缺口）f96f4321
 Sync: pending（实现与记录仅本地提交；恢复后创建远端票、发布 Delivery record 与评审记录，保持 OPEN 待用户验收）
-Updated: 2026-11-02（独立复审 F1／F2 修复完成，代码候选 ca39df83，待独立复审与用户验收）
+Updated: 2026-11-02（第二次独立复审的剩余 F1 修复完成，代码候选 f96f4321，待独立复审与用户验收）
 
 父规格：[42：P0 骨架](42-p0-skeleton.md)。本票沿用其技术栈、领域术语、ADR 与 P0 范围；编号为本地编号。
 
@@ -30,7 +30,7 @@ Updated: 2026-11-02（独立复审 F1／F2 修复完成，代码候选 ca39df83�
 - [x] 在包含工具的链上验证记录失败会阻止新的依赖动作：不能在必要记录失败后继续派发工具或发送后续模型请求；保留已知状态和缺口，不自动重执行未知副作用。
 - [x] 自动行为检查贯通 UI 所用宿主入口、真实 Gateway／Pi、中继、假上游与执行监督器，验证一次命令执行、工具结果关联、非零退出、环境无秘密和持久 Trace；手动演示“输入→命令输出→Pi 继续回复→逐次请求详情”。完成适用的格式、类型、编译和行为检查，代码遵守 `ub-mode`。
 
-勾选依据见 Delivery record 的逐项证据（2026-11-02，假上游＋合成凭证，代码候选 `ff6ff748`）。**更正（2026-11-02，第二轮独立评审）：** 条目 2（停止覆盖执行生命周期）、4（非零／停止后的实际退出、完整结果的交付方式）、6（记录失败阻止依赖动作）在 `ff6ff748`／`18ded536` 上不完全成立，反例见下方 Review fixes（第二轮）；原日期、提交与证据保留。修复后的依据在代码候选 `8e5bc416`，待独立复审。**再更正（2026-11-02，独立复审 F1／F2）：** 条目 6 与条目 2 的停止部分在 `8e5bc416` 上仍不完全成立（缺口／Run 结束与最终派发有竞态；握手失败时丢失停止请求），见下方 Review fixes（第三轮）；修复后的依据在代码候选 `ca39df83`，待独立复审。勾选不表示用户已验收、GitHub 已同步、P0 真实服务门槛通过或票 46 完成；独立评审结论见 Delivery record。
+勾选依据见 Delivery record 的逐项证据（2026-11-02，假上游＋合成凭证，代码候选 `ff6ff748`）。**更正（2026-11-02，第二轮独立评审）：** 条目 2（停止覆盖执行生命周期）、4（非零／停止后的实际退出、完整结果的交付方式）、6（记录失败阻止依赖动作）在 `ff6ff748`／`18ded536` 上不完全成立，反例见下方 Review fixes（第二轮）；原日期、提交与证据保留。修复后的依据在代码候选 `8e5bc416`，待独立复审。**再更正（2026-11-02，独立复审 F1／F2）：** 条目 6 与条目 2 的停止部分在 `8e5bc416` 上仍不完全成立（缺口／Run 结束与最终派发有竞态；握手失败时丢失停止请求），见下方 Review fixes（第三轮）；修复后的依据在代码候选 `ca39df83`，待独立复审。**三更正（2026-11-02，第二次独立复审剩余 F1）：** 条目 6 在 `ca39df83` 上对中继自身检测到的缺口仍不完全成立（缺口已落库、宿主尚未处理中继通知时，准备好的命令仍可入队），见下方 Review fixes（第四轮）；修复后的依据在代码候选 `f96f4321`，待独立复审。勾选不表示用户已验收、GitHub 已同步、P0 真实服务门槛通过或票 46 完成；独立评审结论见 Delivery record。
 
 ## Scope and handoff
 
@@ -247,10 +247,64 @@ implement 流程安排的两个全新上下文子代理（Standards、Spec）并
 
 ### 剩余限制与偏差
 
-- **中继自身检测到的缺口仍先写入核心库**：中继关闭端点、写缺口后才发 `TraceGap` 事件，宿主收到事件才移动派发边界。在这两步之间，Run 已显示缺口，而准备好的命令仍可能入队（按真实结局记录，之后由 AbortRun → 取消收束；端点已关，结果不会送到模型）。要在写入前移动边界，需要中继与宿主共享派发锁，跨模块改动，本轮未做，作为建议交独立复审／用户裁定（可选「不做」）。宿主自身记录的缺口、Run 结束和 Gateway 断开已是边界在先。
+- **〔更正，2026-11-02：此条已不成立，见 Review fixes（第四轮）；第二次独立复审将其判为 F1 剩余缺陷（P1），不是可接受限制。原文保留如下〕中继自身检测到的缺口仍先写入核心库**：中继关闭端点、写缺口后才发 `TraceGap` 事件，宿主收到事件才移动派发边界。在这两步之间，Run 已显示缺口，而准备好的命令仍可能入队（按真实结局记录，之后由 AbortRun → 取消收束；端点已关，结果不会送到模型）。要在写入前移动边界，需要中继与宿主共享派发锁，跨模块改动，本轮未做，作为建议交独立复审／用户裁定（可选「不做」）。宿主自身记录的缺口、Run 结束和 Gateway 断开已是边界在先。
 - 第二轮已披露的「准备阶段登记一条 ToolCall 或拉起监督器、命令由派发点拒绝」保持不变。
 - 沿用 Delivery record 与第二轮的其余限制（批量展示、无 Seatbelt、监督器被强杀后的进程树崩溃恢复、既有 Run 停止映射、读取内容整体在内存、宿主不校验读出 Blob 的哈希、没有慢读取取消专门回归）。
 - **TDD 偏差**：F1 四个竞态变体中的中继缺口与 `RunFinished` 两个、F2 的取消用例为先 RED；`record_gap` 与 Gateway 断开两个变体在 code-review 后才加，于 `fc59c606` 代码上 RED，在 `20932834` 修复之后补写，没有在原始代码上单独观察 RED。两条流程内补测为实现后写、首跑通过，有效性靠手工变异。历史偏差（ST-04 与 Delivery record 所列）保留，本轮不追认为先 RED，也不表示用户已豁免。
+
+## Review fixes（第四轮，2026-11-02，第二次独立复审剩余 F1：中继原生缺口；本地提交、未推送，待独立复审）
+
+实施者：Claude Code 本地会话（`implement`＋`ub-mode`），接手已评审候选 `7f23fa7e`（产品代码 `ca39df83`）。起点核对：HEAD＝`7f23fa7e`、分支一致、工作区干净，无漂移。只用假上游与合成凭证，未读取真实凭证、未调用真实模型；未推送、合并、发布或写 GitHub；未开始票 46。代码候选 `f96f4321`（流程内 code-review 无需改代码，冻结候选即最终代码候选），本记录另行提交。
+
+**范围：** 本轮只修中继原生缺口与最终派发之间的窗口（F1＝SP-R01／ST-R01，P1）。F2 与第三轮及更早已闭合的项目（宿主 `record_gap`、Run 结束、Gateway 断开的边界，握手失败保留停止请求，R1–R3）没有重新成为待实现目标，本轮未改其逻辑，只按影响范围回归。第三轮把这一窗口写成「剩余限制、交独立复审／用户裁定」，独立复审判定为缺陷，原文已加更正标注保留。
+
+### 触发、实际／期望
+
+- **原生触发路径**：同一 Run 已有已记录的工具提议，ToolCall 已登记、正等执行监督器握手；Provider（以本 Run 的中继 token）再发一次模型请求，中继 `handle → begin` 时核心库拒绝登记新的 ModelRequest（必要记录失败）→ `Shared::trace_gap`。
+- **旧顺序**：关闭端点 → 写缺口入核心库 → 经 channel 发 `TraceGap` → 宿主事件循环消费后 `stop_for_gap` 才在派发锁内写内存缺口。
+- **实际**（`ca39df83`）：缺口已落库、Run 已显示缺口，宿主尚未处理通知时，监督器握手完成，`dispatch` 的 `halted` 看不到缺口，命令入队并执行（`Exited{0}`）。**期望**：缺口对外呈现之前派发资格已撤销；准备中的命令不入队；派发在先的命令保留真实结局；缺口写不进核心库时内存停止照样生效。
+
+### 共享停止边界与修复
+
+- 派发锁（`tools`）与缺口表（`gaps`）收进 `DispatchGate`，由宿主与中继共享（`Arc`）。`DispatchGate::locked`（原 `RunManager::with_dispatch_locked`）是唯一的停止转换入口；`revoke_for_gap` 在派发锁内写入缺口，宿主自身的缺口（`stop_for_gap`）与中继检测到的缺口都经它生效。
+- `RelayDeps::halt`（类型 `Halt`）由宿主在 `RunManager::start` 里接到 `gate.revoke_for_gap`。`Shared::trace_gap` 的新顺序：**`halt`（撤销派发资格）→ 关闭端点 → 尽量写缺口入核心库 → 发 `TraceGap`**。事件只用于通知及后续处理（收束在途读取、唤醒等待者、`AbortRun`、通知 UI），不是停止生效点；`stop_for_gap` 再次 `revoke_for_gap` 是幂等的。
+- 与 `dispatch` 的「`halted` 核对＋`Supervisor::exec` 入队」互斥：`halt` 先取得边界 ⇒ 之后的核对必见缺口，命令不入队（派发点拒绝，NotStarted）；派发先取得边界 ⇒ `halt` 等到入队之后才生效，命令按真实结局记录，之后由 `TraceGap` → `AbortRun` → 取消收束，读取资格因缺口撤销，结果不会送到模型（端点已关）。
+- **完整锁序**：`tools`（派发锁）→ `live`／`gaps`；`live` → `gaps`／核心库（读取路径 `on_tool_read`，未改）。中继侧：`trace_gap` 调 `halt` 时不持有任何锁（`begin` 失败返回前核心库 guard 已释放，`finish` 的 guard 在闭包内释放，端点表 `grants` 在 `halt` 之后单独取），`halt` 只取 `tools` → `gaps`；端点表、核心库在 `halt` 返回后各自单独加锁。宿主持有 `live`、`gaps`、核心库或端点表时都不取 `tools`。派发锁内仍只有 HashMap 操作与非阻塞的通道 send，不 await、不读写 Blob。
+- 中继端点撤销、工具取消、Run 结束、Gateway 断开与缺口都改写同一组派发资格事实（`tools` 内的取消、`gaps`、`live`），由同一判定 `halted` 在同一把锁内核对。`halt` 只按 Run 标识撤销该 Run，不影响其他 Run。
+
+### RED→GREEN（`checks/relay-gap-red-ca39df83.txt`）
+
+四个用例都走中继的原生必要记录失败入口：测试以 `Relay::token_for_test` 取得本 Run 的 token，以 Provider 身份发 HTTP 请求，核心库触发器拒绝 `INSERT ON model_request`；`gap_saved=false` 时另一触发器拒绝写 `run.trace_gap`。提议由真实 Pi／中继记录，ToolCall 由宿主真实登记。
+
+- **顺序 1：中继停止在先**（`a_gap_the_relay_detects_while_a_call_prepares_stops_it_before_the_host_hears_of_it`、`a_relay_gap_that_cannot_be_saved_still_stops_a_preparing_call`）。门控监督器扣住握手；`cfg(test)` 接缝 `relay_events_held` 让事件循环停在下一个中继事件处（宿主不处理 `TraceGap`），Gateway 的取消也被扣留。中继回复 503（`gap_saved` 时 Run 已显示缺口）之后才打开闸门。断言：ToolCall 为派发点拒绝（NotStarted，原因含中继的真实缺口）、Workspace 无临时标记、`stop_requested=false`；放开事件后 Run 结束，没有后续模型请求，显示的缺口为中继原因（写不进核心库时带「缺口本身未能写入核心库」）。全程没有 sleep 判定先后。RED（`ca39df83` 产品代码）：两例都得 `Exited{0}`，命令已执行。
+- **顺序 2：派发在先**（`a_relay_gap_between_the_dispatch_check_and_the_enqueue_never_lets_the_command_through`、`an_unsaved_relay_gap_between_…`）。复用第三轮的派发点钩子（持派发锁时调用）：另一线程触发中继原生失败，最多等它 1 s，再看用户可见的 Run；多线程运行时下钩子以 `block_in_place` 等待。断言：停止先完成 ⇒ 必须是派发点拒绝且未运行；否则不是拒绝、运行过的不记为未启动，并固定断言派发在先时命令运行、记 `Exited{0}`；停止本身最终完成。RED：两例在停止完成之后命令仍运行（`Exited{0}`，`ran=true`）。
+- **无效运行（保留披露）**：竞态两例首次在旧代码上通过——钩子阻塞了正负责 I/O 轮询的 tokio 工作线程，钩子等待的 1 s 内中继根本没处理请求（探针：`completed=false shown=false`，回复在 1.019 s），属错误夹具，不算 RED。改为 `block_in_place` 后得到上述 RED。探针输出未单独存档，文件首部注明。
+- **GREEN**（`f96f4321`）：四例通过；修复后中继的 `halt` 必被派发锁挡住，竞态两例只走「派发在先」，不论快慢，因此 GREEN 不依赖计时。
+
+### ub-mode 工具结果（`checks/`）
+
+- crapper（`crapper-relay-gap-f96f4321.txt`）：改动函数 `trace_gap` 2.0、`locked` 1.0、`revoke_for_gap` 1.0、`stop_for_gap` 3.0、`end_run` 1.0、`drive` 2.0、`start`（宿主）5.0；最高为未改的 `start_run` 8.1；`wait_for_proposal` 7.0 与上轮相同、未改。
+- dryer（0.8，`dryer-relay-gap-f96f4321.txt`）：只有此前已判的一项（两个读取故障测试的薄包装）。
+- mutator（since-last-run，`--timeout-factor 3`，`run_manager.rs`＋`relay.rs`，`mutator-relay-gap-f96f4321.txt`）：51/51 KILLED、0 未覆盖。可疑项 `run_manager.rs:255` `progress` 初值 `channel(0) → channel(1)` 以全部宿主测试复核为存活（127/127），属负载下误报，且为等价变异（计数器只用于「有变化」通知），不补测。工具找不到调用顺序与锁作用域的变异点，另做手工变异 MR1（中继不调 `halt`）、MR2（`halt` 移到写缺口之后）、MR3（`revoke_for_gap` 不取派发锁）、MR4（宿主交给中继的 `halt` 为空）、MR5（`locked` 不取锁），全部被新用例杀死（`relay-gap-manual-mutants.txt`）。各变异施加前确认产品文件无未提交改动，以 `git checkout` 还原并 `touch`，确认 diff 为空；`pnpm check` 前再 `touch`。
+
+### 检查与回归
+
+- `pnpm check`（代码候选 `f96f4321`，`checks/pnpm-check-f96f4321.txt`）：退出码 0，207 项（宿主 127、Gateway 24、UI 26、假上游 14、监督器 6、其他 crate 10），含协议生成、格式、类型、clippy。修复前基线 `ca39df83` 为 203 项，只增加本轮四例。
+- 按影响范围回归（宿主全量测试内）：宿主 `record_gap`、Run 结束、Gateway 断开的四个竞态用例与「事件消费后互斥」的旧用例；F2 的握手失败＋取消（`stop_requested=true`）与对照（false）；取消后握手成功仍不执行；R3 的读取归属、在途读取撤销、读取失败停止与历史查询；提议依据、响应未保存不登记、重复请求、真实退出码／信号与结果关联——全部通过，逻辑未改。
+- 未运行：`tauri dev` 实机复验。本轮只改宿主与中继之间的停止顺序，UI、协议、核心库结构不变，交错只能靠测试接缝构造；正常往返由真实 Gateway／Pi 端到端测试覆盖。自动验证不冒充实机观察。
+
+### 流程内 code-review（候选 `f96f4321`）
+
+implement 流程安排的两个全新上下文子代理（Standards、Spec）并行、只读评审，原文与处理见 [reviews.md](../deliveries/45-host-shell-roundtrip/reviews.md) 第九轮；这不替代交回本聊天的独立复审。Standards：无硬违规，5 项判断类。Spec：无阻断；1 项记录未同步（本记录处理），2 项需披露（下列前两条）。不改代码。
+
+### 剩余限制与偏差
+
+- 从 `halt` 到缺口写入核心库之间的一瞬，查询会把内存缺口标成「缺口本身未能写入核心库」（尚未写入被显示为写入失败）；宿主自身 `record_gap` 自 `5b05e15d` 起也有同样窗口。`halt` 本身不通知 UI，由随后的 `TraceGap` 通知。不影响停止正确性。
+- 竞态两例在旧代码上能否 RED 依赖中继在 1 s 内完成（钩子只能用超时判断停止是否被挡住）；不依赖计时的 RED 由「停止在先」两例提供。每个竞态用例固定多等约 1 s。
+- 新增的 `cfg(test)` 接缝：`Relay::token_for_test`、事件循环的 `relay_events_held`、竞态钩子在多线程运行时下的 `block_in_place`；沿用 `dispatch_checked`、`tamper_relay_token` 先例。
+- 「提出该工具调用的同一次响应未保存」不在本轮反例内：提议登记门禁未改（响应 Blob 未保存不登记提议）。
+- 沿用第三轮与更早列出的其余限制。
+- **TDD**：本轮四例均在实现前写成并在 `ca39df83` 产品代码上观察到 RED（竞态两例经一次无效运行后修正夹具）；变异验证不追认为先 RED。历史偏差保留。
 
 ## Comments
 
@@ -260,3 +314,4 @@ implement 流程安排的两个全新上下文子代理（Standards、Spec）并
 - 2026-11-02：实现完成并本地提交（代码候选 `ff6ff748`），`pnpm check` 174 项通过，`tauri dev` 手动演示与复验完成；三轮全新上下文独立评审的发现已处理。票保持开放，待用户验收；未推送、未写 GitHub，未开始票 46。
 - 2026-11-02：第二轮独立评审（候选 `18ded536`）的 R1–R3 由 Claude Code 本地会话修复（代码候选 `2209d4ca`）；R3 读取接缝由用户裁定（方案 1），已写入票 21／25。票保持开放，待独立复审与用户验收；未推送、未写 GitHub，未开始票 46。
 - 2026-11-02：独立复审发现 F1（SP-R01／ST-R01）与 F2（SP-R02／ST-R02）由 Claude Code 本地会话修复（代码候选 `ca39df83`，`pnpm check` 203 项）；流程内 code-review 的 P2 已处理。票保持开放，待独立复审与用户验收；未推送、未写 GitHub，未开始票 46。
+- 2026-11-02：第二次独立复审（候选 `7f23fa7e`）判定剩余 F1（SP-R01／ST-R01：中继原生缺口与最终派发之间的窗口）由 Claude Code 本地会话修复（代码候选 `f96f4321`，`pnpm check` 207 项）；流程内 code-review 无需改代码。F2 与此前已闭合项未重做。票保持开放，待独立复审与用户验收；未推送、未写 GitHub，未开始票 46。
