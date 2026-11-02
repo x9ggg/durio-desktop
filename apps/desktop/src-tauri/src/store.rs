@@ -206,7 +206,7 @@ const MIGRATIONS: &[&str] = &["
         CHECK ((state IN ('exited', 'cancelled')) = (output_blob IS NOT NULL))
     ) STRICT;
 ", "
-    -- 票 45 评审：被信号终止的命令另存信号值（exit_code 按 128＋信号值记录）。
+    -- 票 45：被信号终止的命令另存信号值（exit_code 按 128＋信号值记录）。
     ALTER TABLE tool_call ADD COLUMN signal INTEGER CHECK (signal IS NULL OR state = 'exited');
 "];
 

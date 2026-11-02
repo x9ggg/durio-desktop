@@ -122,8 +122,6 @@ impl SupervisorHub {
     /// 为 Run 拉起执行监督器并等它完成握手。失败时返回原因（监督器不可用）。
     pub async fn spawn(&self, run_id: &str) -> Result<Supervisor, String> {
         let program = &self.launch.program;
-        let env = execution_env(&self.launch.exec_area, run_id)
-            .map_err(|e| format!("无法准备执行侧数据区：{e}"))?;
         let token = mint_token();
         let (tx, rx) = oneshot::channel();
         unpoisoned(&self.pending).insert(
@@ -171,8 +169,14 @@ impl SupervisorHub {
             exit = child.wait() => Err(format!("执行监督器在握手前退出（{exit:?}）")),
         };
         unpoisoned(&self.pending).remove(run_id);
-        match connection {
-            Ok(connection) => {
+        // 监督器连上之后才建本 Run 的临时目录：启动失败不留下目录。
+        let ready = connection.and_then(|connection| {
+            execution_env(&self.launch.exec_area, run_id)
+                .map(|env| (connection, env))
+                .map_err(|e| format!("无法准备执行侧数据区：{e}"))
+        });
+        match ready {
+            Ok((connection, env)) => {
                 let tmp = run_tmp(&self.launch.exec_area, run_id);
                 Ok(Supervisor::serve(connection, child, pid, env, tmp))
             }
@@ -496,6 +500,26 @@ mod tests {
         };
         assert_eq!(slow, finished(0, "SLOW\n"));
         assert_eq!(fast, finished(4, "FAST\n"));
+    }
+
+    #[tokio::test]
+    async fn a_supervisor_that_cannot_start_leaves_no_run_directory_behind() {
+        let data = tempfile::tempdir().unwrap();
+        let exec_area = tempfile::tempdir().unwrap();
+        let area = Arc::new(AppDataArea::acquire(data.path()).unwrap());
+        let launch = SupervisorLaunch {
+            program: exec_area.path().join("no-such-supervisor"),
+            exec_area: exec_area.path().to_path_buf(),
+        };
+        let hub = SupervisorHub::start(area, launch).unwrap();
+
+        let refused = hub.spawn("run-1").await;
+
+        let Err(reason) = refused else {
+            panic!("a missing supervisor cannot start");
+        };
+        assert!(reason.contains("no-such-supervisor"));
+        assert!(!exec_area.path().join("tmp").join("run-1").exists());
     }
 
     #[tokio::test]
