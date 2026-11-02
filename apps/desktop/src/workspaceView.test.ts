@@ -268,3 +268,16 @@ test('the workbench panel disables the button while opening and shows only the l
   const done = workbenchPanel({ current: a, opening: false, notice: { tone: 'ok', text: '已打开' } }, undefined);
   assert.deepEqual(done.notice, { text: '已打开', className: 'text-ok' });
 });
+
+test('a refusal names the chosen path, and where it really is only when that differs', () => {
+  const text = (selected: string | null, resolved: string | null) =>
+    openNotice({ outcome: 'notOpened', selected, resolved, reason: { kind: 'busy' } })?.text;
+
+  assert.equal(text(null, null), '没有打开：上一次打开文件夹还没有结束。');
+  assert.equal(text('/work/a', null), '没有打开 /work/a：上一次打开文件夹还没有结束。');
+  assert.equal(text('/work/a', '/work/a'), '没有打开 /work/a：上一次打开文件夹还没有结束。');
+  assert.equal(
+    text('/work/link', '/Users/me'),
+    '没有打开 /work/link，实际位置 /Users/me：上一次打开文件夹还没有结束。',
+  );
+});

@@ -76,7 +76,8 @@ export function openNotice(outcome: OpenWorkspace): Notice | undefined {
       return { tone: 'ok', text };
     }
     case 'notOpened': {
-      const where = [outcome.selected, outcome.resolved && `实际位置 ${outcome.resolved}`].filter(Boolean);
+      const moved = outcome.resolved !== null && outcome.resolved !== outcome.selected;
+      const where = [outcome.selected, moved && `实际位置 ${outcome.resolved}`].filter(Boolean);
       const prefix = where.length > 0 ? `没有打开 ${where.join('，')}：` : '没有打开：';
       return { tone: 'err', text: `${prefix}${reasonText(outcome.reason)}` };
     }
