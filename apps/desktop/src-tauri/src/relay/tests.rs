@@ -1041,6 +1041,34 @@ async fn a_proposed_tool_call_is_recorded_and_its_result_is_not_forwarded_until_
     assert_eq!(after, 401, "the endpoint is closed");
 }
 
+#[tokio::test]
+async fn a_tool_call_proposed_by_a_response_that_could_not_be_saved_is_not_registered() {
+    let mut fx = fx().await;
+    let token = fx.run("run-1");
+    // 只有响应记录含 function_call 事件；请求记录照常保存。
+    fx.blobs
+        .fail_puts_containing_for_test("call_synthetic_shell-ok");
+
+    let (status, _) = fx.ask("run-1", &token, "durio-fake:shell-ok").await;
+    let gap = loop {
+        if let Some(RelayEvent::TraceGap { detail, .. }) = fx.events.recv().await {
+            break detail;
+        }
+    };
+
+    assert_eq!(status, 200, "the response had already been relayed");
+    assert!(gap.contains("响应记录保存失败"), "{gap}");
+    assert_eq!(
+        fx.store
+            .lock()
+            .unwrap()
+            .proposal("run-1", "call_synthetic_shell-ok")
+            .unwrap(),
+        None,
+        "a proposal without its saved response is no basis for running the command"
+    );
+}
+
 impl Fx {
     fn attempts_request_id(&self, run_id: &str, index: usize) -> String {
         self.store

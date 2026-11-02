@@ -33,6 +33,9 @@ impl BlobRef {
 pub struct BlobStore {
     dir: PathBuf,
     _area: Arc<AppDataArea>,
+    /// 测试接缝：内容含该片段的写入失败。
+    #[cfg(test)]
+    fail_containing: std::sync::Mutex<Option<Vec<u8>>>,
 }
 
 impl BlobStore {
@@ -40,11 +43,27 @@ impl BlobStore {
         Self {
             dir: area.blob_dir(),
             _area: area,
+            #[cfg(test)]
+            fail_containing: Default::default(),
         }
+    }
+
+    /// 测试用的故障注入接缝：此后内容含 `fragment` 的写入失败（只让某一类记录保存失败）。
+    #[cfg(test)]
+    pub fn fail_puts_containing_for_test(&self, fragment: &str) {
+        *self.fail_containing.lock().unwrap() = Some(fragment.as_bytes().to_vec());
     }
 
     /// 写入内容并返回其引用；同内容已存在时不重写。
     pub fn put(&self, bytes: &[u8], media_type: &'static str) -> std::io::Result<BlobRef> {
+        #[cfg(test)]
+        if let Some(fragment) = &*self.fail_containing.lock().unwrap()
+            && bytes
+                .windows(fragment.len())
+                .any(|w| w == fragment.as_slice())
+        {
+            return Err(std::io::Error::other("injected blob write failure"));
+        }
         let id = hex(&Sha256::digest(bytes));
         let path = self.path(&id);
         if !path.exists() {

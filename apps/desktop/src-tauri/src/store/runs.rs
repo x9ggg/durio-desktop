@@ -38,7 +38,7 @@ pub struct AttemptEnd<'a> {
     pub error: Option<&'a str>,
     /// 响应记录；保存失败或没有可保存内容时为 None。
     pub response: Option<&'a BlobRef>,
-    /// 该响应提出的工具调用（模型协议里的 call_id）。
+    /// 该响应提出的工具调用（模型协议里的 call_id）。只有响应记录已保存时才登记为提议。
     pub proposed_calls: &'a [String],
 }
 
@@ -222,7 +222,10 @@ impl CoreStore {
                 snap.2[4]
             ],
         )?;
-        record_proposals(&tx, attempt_id, end.proposed_calls)?;
+        // 提议以已保存的响应记录为依据：响应没能保存时不登记，ToolCall 不能以它为依据执行。
+        if end.response.is_some() {
+            record_proposals(&tx, attempt_id, end.proposed_calls)?;
+        }
         tx.commit()
     }
 
