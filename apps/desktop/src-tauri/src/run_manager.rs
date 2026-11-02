@@ -1,8 +1,9 @@
 //! 宿主的 Run 编排：受理输入、派发给 Gateway、摄取执行事件与中继记录事件（票 07 Accepted 语义、票 11）。
 //!
 //! - 一次输入只有在核心库事务提交后才算 Accepted；之后才开中继端点、把 Run 交给 Gateway。
-//! - 中继报告 Trace 缺口时向 Gateway 发 `abortRun`，中继已关闭该 Run 的端点：不继续无记录运行。
-//!   宿主自身也不再派发该 Run 尚在准备中的 ToolCall（不依赖 Gateway 响应 abort）。
+//! - 中继检测到 Trace 缺口时先同步撤销该 Run 的派发资格（[`DispatchGate`]），再关端点、记缺口、通知宿主；
+//!   宿主收到通知后向 Gateway 发 `abortRun`：不继续无记录运行。准备中的 ToolCall 不再派发，
+//!   不依赖宿主何时处理通知，也不依赖 Gateway 响应 abort。
 //! - Gateway 断开时，尚未结束的 Run 一并记为失败。
 //! - shell ToolCall 由宿主执行（票 45，[`RunManager::execute_tool`]）：提出它的响应已记录、ToolCall 已登记后，
 //!   才交给本 Run 的执行监督器；结果先写入核心库再交还 Provider。Run 结束时收束它的执行监督器。
@@ -83,19 +84,20 @@ pub struct RunManager {
     /// 上游凭证等宿主已知秘密。
     redactor: Redactor,
     live: Mutex<HashMap<String, LiveRun>>,
-    /// 中继报告、但可能未能写入核心库的 Trace 缺口。
-    gaps: Mutex<HashMap<String, String>>,
+    /// 派发资格（与中继共用）。
+    gate: Arc<DispatchGate>,
     supervisors: SupervisorHub,
     /// 中继每记下一次模型调用记录、或有 Run／ToolCall 被停止时加一；准备中的 ToolCall 等它后重新核对。
     progress: watch::Sender<u64>,
-    /// 宿主收到、尚未回复的 ToolCall，按 (Run, Provider 调用标识)：从收到请求起就记得取消。
-    tools: Mutex<HashMap<ToolKey, ToolLife>>,
     notify: Box<dyn Fn(UiEvent) + Send + Sync>,
     #[cfg(test)]
     tamper_relay_token: std::sync::atomic::AtomicBool,
     /// 测试接缝：唯一派发点核对生命周期之后、命令入队之前调用（此时持有派发锁）。
     #[cfg(test)]
     dispatch_checked: std::sync::OnceLock<DispatchChecked>,
+    /// 测试接缝：置位期间事件循环在下一个中继事件处停住（模拟宿主迟迟没有处理中继的通知）。
+    #[cfg(test)]
+    relay_events_held: watch::Sender<bool>,
 }
 
 #[cfg(test)]
@@ -135,6 +137,32 @@ impl LiveRun {
 type SupervisorSlot = Arc<OnceCell<Result<Arc<Supervisor>, String>>>;
 
 type ToolKey = (String, String);
+
+/// 派发资格的共享事实，宿主与中继共用：ToolCall 生命周期与 Run 的缺口。`tools` 的锁即派发锁。
+#[derive(Default)]
+struct DispatchGate {
+    /// 宿主收到、尚未回复的 ToolCall，按 (Run, Provider 调用标识)：从收到请求起就记得取消。
+    tools: Mutex<HashMap<ToolKey, ToolLife>>,
+    /// 已因缺口停止的 Run（缺口可能未能写入核心库）。
+    gaps: Mutex<HashMap<String, String>>,
+}
+
+impl DispatchGate {
+    /// 让 Run 停止派发的转换（记下缺口、移出执行中的 Run）只在此锁内生效：持派发锁（`tools`）完成，
+    /// 与 [`RunManager::dispatch`] 的「核对＋入队」互斥。转换返回之后不会再有命令入队；在它之前入队的命令
+    /// 按真实结局记录。转换先于缺口或结束状态写入核心库，用户看到 Run 已停止时不会再有命令入队。
+    /// 锁序：`tools` → `live`／`gaps`（`live` → `gaps`／核心库另见读取路径）；持有 `live`、`gaps`、
+    /// 核心库或中继端点表时不取 `tools`，锁内不 await、不读写 Blob。
+    fn locked<T>(&self, transition: impl FnOnce() -> T) -> T {
+        let _dispatching = unpoisoned(&self.tools);
+        transition()
+    }
+
+    /// 记下缺口即撤销该 Run 的派发资格；宿主与中继检测到的缺口都经这里生效。
+    fn revoke_for_gap(&self, run_id: &str, detail: &str) {
+        self.locked(|| unpoisoned(&self.gaps).insert(run_id.to_owned(), detail.to_owned()));
+    }
+}
 
 /// 一次 ToolCall 从收到请求到回复 Provider 的生命周期。
 #[derive(Default)]
@@ -187,6 +215,7 @@ struct ReadyTool {
 impl RunManager {
     pub async fn start(deps: RunDeps) -> std::io::Result<Arc<Self>> {
         let (relay_tx, relay_events) = mpsc::unbounded_channel();
+        let gate = Arc::new(DispatchGate::default());
         let redactor = Redactor::new(
             deps.model
                 .as_ref()
@@ -202,6 +231,10 @@ impl RunManager {
                     upstream_base_url: service.base_url().to_owned(),
                     upstream_credential: service.credential().to_owned(),
                     events: relay_tx,
+                    halt: {
+                        let gate = gate.clone();
+                        Box::new(move |run_id, detail| gate.revoke_for_gap(run_id, detail))
+                    },
                 })
                 .await?;
                 Ok(Some(ModelPath { service, relay }))
@@ -217,15 +250,16 @@ impl RunManager {
             gateway: deps.gateway,
             redactor,
             live: Mutex::new(HashMap::new()),
-            gaps: Mutex::new(HashMap::new()),
+            gate,
             supervisors: deps.supervisors,
             progress: watch::channel(0).0,
-            tools: Mutex::new(HashMap::new()),
             notify: deps.notify,
             #[cfg(test)]
             tamper_relay_token: Default::default(),
             #[cfg(test)]
             dispatch_checked: Default::default(),
+            #[cfg(test)]
+            relay_events_held: watch::channel(false).0,
         });
         tokio::spawn(
             manager
@@ -443,7 +477,11 @@ impl RunManager {
             tokio::select! {
                 Some(frame) = frames.recv() => self.on_frame(frame),
                 Some(read) = tool_reads.recv() => self.on_tool_read(read),
-                Some(event) = relay_events.recv() => self.on_relay_event(event),
+                Some(event) = relay_events.recv() => {
+                    #[cfg(test)]
+                    let _ = self.relay_events_held.subscribe().wait_for(|held| !held).await;
+                    self.on_relay_event(event);
+                }
                 changed = status.changed() => {
                     if changed.is_err() {
                         return;
@@ -495,7 +533,7 @@ impl RunManager {
     /// 同一调用仍在处理时重复的请求不执行也不回复：Provider 按调用标识等待，回复只能有原来那一个。
     fn receive_tool(self: &Arc<Self>, request: ToolRequest) {
         let key = (request.run_id.clone(), request.call_id.clone());
-        let mut tools = unpoisoned(&self.tools);
+        let mut tools = unpoisoned(&self.gate.tools);
         let std::collections::hash_map::Entry::Vacant(slot) = tools.entry(key) else {
             return eprintln!("[durio] 忽略仍在处理中的同一 ToolCall 的重复请求");
         };
@@ -507,7 +545,7 @@ impl RunManager {
     /// Provider 没能取得完整结果：它已中止，宿主按缺口停止该 Run，不继续依赖它的动作。
     /// Run 已结束或已因缺口停止时，这只是其后果，不另记。
     fn on_unreadable_output(&self, run_id: &str, call_id: &str, detail: &str) {
-        if self.is_live(run_id) && !unpoisoned(&self.gaps).contains_key(run_id) {
+        if self.is_live(run_id) && !unpoisoned(&self.gate.gaps).contains_key(run_id) {
             let detail = format!("工具结果没能完整交给 Provider（{call_id}）：{detail}");
             self.record_gap(run_id, &detail);
         }
@@ -534,7 +572,7 @@ impl RunManager {
                 self.wake_tools();
                 self.changed(&run_id);
             }
-            // 中继已关闭端点并尽量记下了缺口。
+            // 中继检测到时已撤销派发资格、关闭端点并尽量记下了缺口；这里完成其余停止。
             RelayEvent::TraceGap { run_id, detail } => self.stop_for_gap(&run_id, &detail),
         }
     }
@@ -546,8 +584,9 @@ impl RunManager {
             GatewayStatus::Starting | GatewayStatus::Connected { .. } => return,
         };
         // Run 结束先生效（之后不会再有命令入队），再记入核心库，最后收束。
-        let ended: Vec<(String, LiveRun)> =
-            self.with_dispatch_locked(|| unpoisoned(&self.live).drain().collect());
+        let ended: Vec<(String, LiveRun)> = self
+            .gate
+            .locked(|| unpoisoned(&self.live).drain().collect());
         let failed = self.store().and_then(|mut store| {
             store
                 .fail_unfinished_runs(RunFailureStage::Gateway, &detail)
@@ -571,9 +610,7 @@ impl RunManager {
 
     /// Trace 或 Run 状态无法可靠记录：记下缺口、关闭中继端点、请 Provider 停止该 Run，不继续无记录运行。
     fn stop_for_gap(&self, run_id: &str, detail: &str) {
-        self.with_dispatch_locked(|| {
-            unpoisoned(&self.gaps).insert(run_id.to_owned(), detail.to_owned())
-        });
+        self.gate.revoke_for_gap(run_id, detail);
         if let Some(run) = unpoisoned(&self.live).get_mut(run_id) {
             run.end_reads();
         }
@@ -591,7 +628,7 @@ impl RunManager {
 
     /// 结束 Run：先移出执行中的 Run（之后不会再有命令入队），再记录结束状态（输出脱敏），最后收束。
     fn end_run(&self, run_id: &str, status: &RunStatus, output: Option<&str>) {
-        let run = self.with_dispatch_locked(|| unpoisoned(&self.live).remove(run_id));
+        let run = self.gate.locked(|| unpoisoned(&self.live).remove(run_id));
         let redactor = run
             .as_ref()
             .map_or_else(|| self.redactor.clone(), |run| run.redactor.clone());
@@ -615,16 +652,6 @@ impl RunManager {
         }
     }
 
-    /// 让 Run 停止派发的转换（记下缺口、移出执行中的 Run）只在此锁内生效：持派发锁（`tools`）完成，
-    /// 与 [`Self::dispatch`] 的「核对＋入队」互斥。转换返回之后不会再有命令入队；在它之前入队的命令
-    /// 按真实结局记录。转换先于缺口或结束状态写入核心库，用户看到 Run 已停止时不会再有命令入队。
-    /// 锁序：`tools` → `live`／`gaps`（`live` → `gaps`／核心库另见读取路径）；持有 `live`、`gaps`
-    /// 或核心库时不取 `tools`，锁内不 await、不读写 Blob。
-    fn with_dispatch_locked<T>(&self, transition: impl FnOnce() -> T) -> T {
-        let _dispatching = unpoisoned(&self.tools);
-        transition()
-    }
-
     /// 准备中的 ToolCall 重新核对生命周期与提议。
     fn wake_tools(&self) {
         self.progress.send_modify(|n| *n += 1);
@@ -633,7 +660,7 @@ impl RunManager {
     /// 执行一次 ToolCall 并以唯一一帧回复 Gateway。
     async fn answer_tool(self: Arc<Self>, request: ToolRequest) {
         let result = self.execute_tool(&request).await;
-        unpoisoned(&self.tools).remove(&(request.run_id.clone(), request.call_id.clone()));
+        unpoisoned(&self.gate.tools).remove(&(request.run_id.clone(), request.call_id.clone()));
         self.changed(&request.run_id);
         self.reply_tool(request, result);
     }
@@ -746,7 +773,7 @@ impl RunManager {
     /// 等待的一次核对：已停止、已找到提出它的模型调用，或读取失败时有结论；否则还要等。
     fn proposal_or_halt(&self, request: &ToolRequest) -> Option<Result<String, Waited>> {
         let key = (request.run_id.clone(), request.call_id.clone());
-        if let Some(why) = self.halted(&unpoisoned(&self.tools), &key) {
+        if let Some(why) = self.halted(&unpoisoned(&self.gate.tools), &key) {
             return Some(Err(Waited::Halted(why)));
         }
         let found = self.store().and_then(|s| {
@@ -765,12 +792,12 @@ impl RunManager {
 
     /// 准备中的 ToolCall 能否继续的唯一判定：Provider 没有取消、Run 没有记录缺口且仍在执行。
     /// 每个等待之后与派发时都以它核对；`tools` 是持有中的锁，取消、缺口与 Run 结束都在这把锁内生效
-    /// （[`Self::cancel_tool`]、[`Self::with_dispatch_locked`]），派发因此不会与它们互相错过。
+    /// （[`Self::cancel_tool`]、[`DispatchGate::locked`]），派发因此不会与它们互相错过。
     fn halted(&self, tools: &HashMap<ToolKey, ToolLife>, key: &ToolKey) -> Option<String> {
         if tools.get(key).is_none_or(|tool| tool.cancelled) {
             return Some("Provider 已请求停止，命令未执行".into());
         }
-        if let Some(gap) = unpoisoned(&self.gaps).get(&key.0) {
+        if let Some(gap) = unpoisoned(&self.gate.gaps).get(&key.0) {
             return Some(format!("Run 因记录缺口已停止（{gap}），命令未执行"));
         }
         if !self.is_live(&key.0) {
@@ -788,7 +815,7 @@ impl RunManager {
         command: &str,
         cwd: &str,
     ) -> Result<impl Future<Output = ExecOutcome> + use<>, String> {
-        let mut tools = unpoisoned(&self.tools);
+        let mut tools = unpoisoned(&self.gate.tools);
         if let Some(why) = self.halted(&tools, key) {
             return Err(why);
         }
@@ -897,14 +924,14 @@ impl RunManager {
 
     /// 该 ToolCall 是否收到过 Provider 的停止请求（取自其生命周期，与它的实际结局无关）。
     fn stop_requested(&self, key: &ToolKey) -> bool {
-        unpoisoned(&self.tools)
+        unpoisoned(&self.gate.tools)
             .get(key)
             .is_some_and(|tool| tool.cancelled)
     }
 
     /// Provider 取消 ToolCall：任何阶段都记下；已交给执行监督器的命令随即终止。
     fn cancel_tool(&self, run_id: &str, call_id: &str) {
-        let mut tools = unpoisoned(&self.tools);
+        let mut tools = unpoisoned(&self.gate.tools);
         let Some(tool) = tools.get_mut(&(run_id.to_owned(), call_id.to_owned())) else {
             return;
         };
@@ -993,7 +1020,7 @@ impl RunManager {
         let valid = live.get(run_id).is_some_and(|run| {
             constant_time_eq(run.tool_output_token.as_bytes(), token.as_bytes())
         });
-        if !valid || unpoisoned(&self.gaps).contains_key(run_id) {
+        if !valid || unpoisoned(&self.gate.gaps).contains_key(run_id) {
             return Err("读取资格无效或已撤销".into());
         }
         Ok(())
@@ -1046,7 +1073,7 @@ impl RunManager {
 
     fn with_gap(&self, mut run: RunSummary) -> RunSummary {
         if run.trace_gap.is_none()
-            && let Some(gap) = unpoisoned(&self.gaps).get(&run.id)
+            && let Some(gap) = unpoisoned(&self.gate.gaps).get(&run.id)
         {
             run.trace_gap = Some(format!("{gap}（缺口本身未能写入核心库）"));
         }

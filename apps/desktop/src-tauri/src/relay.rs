@@ -10,7 +10,8 @@
 //! 票 45：保存响应时登记它提出的工具调用（Responses `function_call` 的 call_id）；登记请求时，请求携带的
 //! 每个工具结果（`function_call_output`）都必须对应本 Run 已记录结束的 ToolCall，否则请求不发往上游。
 //!
-//! 任何一步记录失败：该 Run 的端点立即关闭（之后的请求不再发往上游），并发出 [`RelayEvent::TraceGap`]。
+//! 任何一步记录失败：先同步停止宿主依赖该 Run 记录的新动作（[`RelayDeps::halt`]），再关闭端点（之后的请求
+//! 不再发往上游）、尽量把缺口写入核心库，最后发出 [`RelayEvent::TraceGap`]。
 //! 上游凭证只在这里使用，不交给 UI 或 Gateway。记录（路径与查询串、头、事件名与数据、正文）另按
 //! 上游凭证与本 Run token 脱敏。
 
@@ -69,7 +70,12 @@ pub struct RelayDeps {
     pub upstream_base_url: String,
     pub upstream_credential: String,
     pub events: mpsc::UnboundedSender<RelayEvent>,
+    pub halt: Halt,
 }
+
+/// 检测到缺口时同步调用（Run, 缺口）：撤销宿主依赖该 Run 记录的新动作。先于缺口写入核心库与通知，
+/// 调用时不持有端点表或核心库的锁。
+pub type Halt = Box<dyn Fn(&str, &str) + Send + Sync>;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum RelayEvent {
@@ -131,6 +137,12 @@ impl Relay {
     /// 关闭 Run 的端点；之后的请求一律拒绝，不发往上游。
     pub fn close_run(&self, run_id: &str) {
         self.shared.grants().remove(run_id);
+    }
+
+    /// 测试接缝：Run 仍开放时的 token，让测试以该 Run 的 Provider 身份发请求。
+    #[cfg(test)]
+    pub fn token_for_test(&self, run_id: &str) -> Option<String> {
+        self.shared.grants().get(run_id).cloned()
     }
 }
 
@@ -392,8 +404,9 @@ impl Shared {
         }
     }
 
-    /// 关闭该 Run 的端点、尽量记下缺口，并通知宿主停止依赖它的动作。
+    /// 先停止宿主依赖该 Run 记录的新动作，再关闭端点、尽量记下缺口，最后通知宿主完成其余停止。
     fn trace_gap(&self, run_id: &str, detail: String) {
+        (self.deps.halt)(run_id, &detail);
         self.grants().remove(run_id);
         eprintln!("[durio] Run {run_id} Trace 缺口：{detail}");
         if let Ok(mut store) = self.store()

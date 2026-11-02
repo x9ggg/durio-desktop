@@ -1400,7 +1400,13 @@ async fn a_stop_racing_the_dispatch(
             done.store(true, SeqCst);
             let _ = tx.send(());
         });
-        let completed = finished.recv_timeout(Duration::from_secs(1)).is_ok();
+        let wait = || finished.recv_timeout(Duration::from_secs(1)).is_ok();
+        // 多线程运行时：先把本工作线程交还运行时再等，中继等其他任务（含 I/O 轮询）照常推进；
+        // 否则被阻塞的工作线程会连带停住 I/O，停止根本无从与派发交错。
+        let completed = match tokio::runtime::Handle::current().runtime_flavor() {
+            tokio::runtime::RuntimeFlavor::MultiThread => tokio::task::block_in_place(wait),
+            _ => wait(),
+        };
         let shown = manager.run_detail(&key.0).unwrap().unwrap().run;
         let shown_stopped = shown.trace_gap.is_some()
             || !matches!(shown.status, RunStatus::Accepted | RunStatus::Running);
@@ -1517,6 +1523,144 @@ async fn a_gateway_loss_between_the_dispatch_check_and_the_enqueue_never_lets_th
     .await;
     race.assert_one_side_won(ENDED_REFUSAL);
     fx.shutdown().await;
+}
+
+const RELAY_FAILURE: &str = "模型调用登记失败：injected relay record failure";
+
+/// 以该 Run 的 Provider 身份向中继再发一次模型请求，而核心库拒绝登记它：中继自身检测到必要记录失败
+/// （`gap_saved` 为 false 时缺口也写不进核心库）。阻塞到中继回复为止，返回状态码。
+fn a_relay_record_failure(manager: &RunManager, run_id: &str, gap_saved: bool) -> u16 {
+    use std::io::{Read, Write};
+    let Ok(Some(path)) = &manager.model else {
+        panic!("a model service is configured");
+    };
+    {
+        let store = manager.store.lock().unwrap();
+        store.inject_failure_for_test(
+            "CREATE TRIGGER fail_request BEFORE INSERT ON model_request
+             BEGIN SELECT RAISE(ABORT, 'injected relay record failure'); END",
+        );
+        if !gap_saved {
+            store.inject_failure_for_test(
+                "CREATE TRIGGER fail_gap BEFORE UPDATE OF trace_gap ON run
+                 BEGIN SELECT RAISE(ABORT, 'injected gap write failure'); END",
+            );
+        }
+    }
+    let token = path
+        .relay
+        .token_for_test(run_id)
+        .expect("the run's endpoint is open");
+    let endpoint = path.relay.endpoint(run_id);
+    let (host, base) = endpoint
+        .strip_prefix("http://")
+        .and_then(|rest| rest.split_once('/'))
+        .unwrap();
+    let body = r#"{"model":"fake-model","stream":true,"input":"another request of this run"}"#;
+    let mut stream = std::net::TcpStream::connect(host).unwrap();
+    write!(
+        stream,
+        "POST /{base}/responses HTTP/1.1\r\nHost: {host}\r\nAuthorization: Bearer {token}\r\n\
+         Content-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",
+        body.len()
+    )
+    .unwrap();
+    let mut reply = String::new();
+    stream.read_to_string(&mut reply).unwrap();
+    reply.split(' ').nth(1).unwrap().parse().unwrap()
+}
+
+/// 已有有效提议、ToolCall 已登记、正等执行监督器握手时，中继自身检测到必要记录失败。中继回复之后，
+/// 宿主还没处理中继的通知（事件循环停住），Gateway 的取消也被扣留：准备好的命令仍不得交出。
+/// 返回 Run 最终显示的缺口。
+async fn a_relay_gap_while_the_call_prepares(gap_saved: bool) -> String {
+    use std::sync::atomic::Ordering::SeqCst;
+    let gate = GatedSupervisor::new();
+    let fx = fx_supervised(Model::Fake, GatewayLaunch::development, gate.program()).await;
+    fx.withhold_cancels.store(true, SeqCst);
+
+    let run = fx.start("durio-fake:shell-ok");
+    // 登记即说明提出它的响应已记录。
+    let tool = fx.tool_registered(&run.id).await;
+    fx.manager.relay_events_held.send_replace(true);
+    let (manager, run_id) = (fx.manager.clone(), run.id.clone());
+    let status =
+        tokio::task::spawn_blocking(move || a_relay_record_failure(&manager, &run_id, gap_saved))
+            .await
+            .unwrap();
+    assert_eq!(
+        status, 503,
+        "the relay refused the request it could not record"
+    );
+    if gap_saved {
+        let shown = fx.manager.run_detail(&run.id).unwrap().unwrap().run;
+        assert!(shown.trace_gap.is_some(), "the gap is already shown");
+    }
+    gate.open();
+    let ended = fx.tool_ended(&run.id, &tool.id).await;
+
+    let refusal = format!("Run 因记录缺口已停止（{RELAY_FAILURE}），命令未执行");
+    assert_eq!(
+        ended.state,
+        ToolCallState::NotStarted { detail: refusal },
+        "refused at the dispatch point although the host never handled the relay's notice"
+    );
+    assert!(
+        !fx.workspace.join("durio-ran.log").exists(),
+        "the command never ran"
+    );
+    assert!(!ended.stop_requested, "the Provider's cancel never arrived");
+
+    fx.manager.relay_events_held.send_replace(false);
+    let detail = fx.finished(&run.id).await;
+    assert_eq!(fx.upstream.captured().await.len(), 1, "nothing followed");
+    fx.shutdown().await;
+    detail.run.trace_gap.expect("the run shows the gap")
+}
+
+#[tokio::test]
+async fn a_gap_the_relay_detects_while_a_call_prepares_stops_it_before_the_host_hears_of_it() {
+    let gap = a_relay_gap_while_the_call_prepares(true).await;
+    assert_eq!(gap, RELAY_FAILURE);
+}
+
+#[tokio::test]
+async fn a_relay_gap_that_cannot_be_saved_still_stops_a_preparing_call() {
+    let gap = a_relay_gap_while_the_call_prepares(false).await;
+    assert_eq!(gap, format!("{RELAY_FAILURE}（缺口本身未能写入核心库）"));
+}
+
+/// 中继另一线程检测到必要记录失败，与最终派发交错：停止只能在命令入队之前或之后整体生效。
+/// 中继的处理需要运行时，故用多线程运行时（派发接缝阻塞的只是其中一个工作线程）。
+async fn a_relay_gap_racing_the_dispatch(gap_saved: bool) {
+    let (fx, race) = a_stop_racing_the_dispatch(move |manager, run_id| {
+        assert_eq!(a_relay_record_failure(manager, run_id, gap_saved), 503);
+    })
+    .await;
+    race.assert_one_side_won(&format!(
+        "Run 因记录缺口已停止（{RELAY_FAILURE}），命令未执行"
+    ));
+    // 派发在先：命令照常运行，记录其真实退出，不倒写成未启动。
+    assert!(race.ran);
+    assert_eq!(
+        race.tool.state,
+        ToolCallState::Exited {
+            exit_code: 0,
+            signal: None
+        }
+    );
+    fx.shutdown().await;
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn a_relay_gap_between_the_dispatch_check_and_the_enqueue_never_lets_the_command_through() {
+    a_relay_gap_racing_the_dispatch(true).await;
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn an_unsaved_relay_gap_between_the_dispatch_check_and_the_enqueue_never_lets_the_command_through()
+ {
+    a_relay_gap_racing_the_dispatch(false).await;
 }
 
 impl Fx {

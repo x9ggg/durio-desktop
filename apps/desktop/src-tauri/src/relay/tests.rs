@@ -52,6 +52,7 @@ async fn fx_upstream(upstream_base_url: Option<String>) -> Fx {
         upstream_base_url: upstream_base_url.unwrap_or_else(|| upstream.base_url()),
         upstream_credential: SYNTHETIC_UPSTREAM_KEY.into(),
         events: tx,
+        halt: Box::new(|_, _| {}),
     })
     .await
     .unwrap();
