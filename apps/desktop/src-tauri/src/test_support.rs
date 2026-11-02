@@ -13,18 +13,25 @@ pub fn repo_root() -> PathBuf {
 }
 
 /// 开发拓扑下的执行监督器 debug 构建；只构建一次（`cargo test -p durio-desktop` 不会顺带构建它）。
+/// 构建到与测试二进制相同的目标目录（`cargo llvm-cov` 用的是另一个目标目录）。
 pub fn supervisor_program() -> PathBuf {
     static BUILT: std::sync::Once = std::sync::Once::new();
+    let program = crate::supervisor::SupervisorLaunch::development(PathBuf::new()).program;
     BUILT.call_once(|| {
+        let target_dir = program
+            .parent()
+            .and_then(Path::parent)
+            .expect("可执行文件在 <target>/<profile>/ 下");
         let cargo = std::env::var("CARGO").unwrap_or_else(|_| "cargo".into());
         let status = std::process::Command::new(cargo)
-            .args(["build", "-q", "-p", "durio-supervisor"])
+            .args(["build", "-q", "-p", "durio-supervisor", "--target-dir"])
+            .arg(target_dir)
             .current_dir(repo_root())
             .status()
             .expect("cargo 可运行");
         assert!(status.success(), "durio-supervisor 构建失败");
     });
-    crate::supervisor::SupervisorLaunch::development(PathBuf::new()).program
+    program
 }
 
 pub fn pinned_node() -> PathBuf {

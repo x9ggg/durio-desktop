@@ -11,6 +11,13 @@ pub mod supervisor;
 /// 控制通道协议版本；握手要求双方精确相等（票 21 启动序列 ④）。
 pub const PROTOCOL_VERSION: u32 = 3;
 
+/// 控制通道上一帧的线上形式：一行 JSON（NDJSON）。
+pub fn frame_line<T: serde::Serialize>(frame: &T) -> Vec<u8> {
+    let mut line = serde_json::to_vec(frame).expect("协议帧可序列化");
+    line.push(b'\n');
+    line
+}
+
 /// 生成 `packages/protocol/src/index.ts` 的全部内容：常量与类型声明，单文件、无相互 import。
 pub fn typescript() -> String {
     use ts_rs::{Config, TS};

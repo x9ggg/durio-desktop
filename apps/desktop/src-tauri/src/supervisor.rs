@@ -15,18 +15,18 @@ use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use durio_platform::Platform;
-use durio_protocol::PROTOCOL_VERSION;
 use durio_protocol::supervisor::{
     ENV_SUPERVISOR_RUN, ENV_SUPERVISOR_SOCKET, ENV_SUPERVISOR_TOKEN, ExecExit, SupervisorCommand,
     SupervisorFrame,
 };
+use durio_protocol::{PROTOCOL_VERSION, frame_line};
 use tokio::io::{AsyncBufReadExt, AsyncReadExt, AsyncWriteExt, BufReader};
 use tokio::net::{UnixListener, UnixStream};
 use tokio::sync::{mpsc, oneshot};
 
 use crate::data_area::AppDataArea;
 use crate::gateway::{mint_token, terminate, write_log};
-use crate::shared::unpoisoned;
+use crate::shared::{constant_time_eq, unpoisoned};
 
 /// P0 项目命令的 PATH：只有系统路径（工具链资源登记是 P1／P2 的事，票 21、票 25）。
 pub const EXEC_PATH: &str = "/usr/bin:/bin:/usr/sbin:/sbin";
@@ -254,13 +254,7 @@ async fn send<W: AsyncWriteExt + Unpin>(
     write: &mut W,
     command: &SupervisorCommand,
 ) -> std::io::Result<()> {
-    let mut line = serde_json::to_vec(command).expect("协议帧可序列化");
-    line.push(b'\n');
-    write.write_all(&line).await
-}
-
-fn constant_time_eq(a: &[u8], b: &[u8]) -> bool {
-    a.len() == b.len() && a.iter().zip(b).fold(0, |acc, (x, y)| acc | (x ^ y)) == 0
+    write.write_all(&frame_line(command)).await
 }
 
 enum Op {

@@ -15,11 +15,11 @@ use std::process::{ExitCode, Stdio};
 use std::sync::{Arc, Mutex, MutexGuard};
 
 use durio_platform::{ExitCause, GroupSignal, Platform};
-use durio_protocol::PROTOCOL_VERSION;
 use durio_protocol::supervisor::{
     ENV_SUPERVISOR_RUN, ENV_SUPERVISOR_SOCKET, ENV_SUPERVISOR_TOKEN, ExecExit, SupervisorCommand,
     SupervisorFrame,
 };
+use durio_protocol::{PROTOCOL_VERSION, frame_line};
 use tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader, Lines};
 use tokio::net::UnixStream;
 use tokio::net::unix::{OwnedReadHalf, OwnedWriteHalf};
@@ -199,7 +199,5 @@ async fn next_command(lines: &mut Commands) -> Result<SupervisorCommand, String>
 }
 
 async fn write_frame(write: &mut OwnedWriteHalf, frame: &SupervisorFrame) -> std::io::Result<()> {
-    let mut line = serde_json::to_vec(frame).expect("协议帧可序列化");
-    line.push(b'\n');
-    write.write_all(&line).await
+    write.write_all(&frame_line(frame)).await
 }

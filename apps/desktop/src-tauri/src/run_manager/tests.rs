@@ -893,7 +893,7 @@ async fn pi_runs_a_shell_command_once_in_the_workspace_through_the_host_and_repl
     let run = fx.start("durio-fake:shell-ok");
     let detail = fx.finished(&run.id).await;
 
-    assert_eq!(detail.run.status, RunStatus::Completed);
+    assert_eq!(detail.run.status, RunStatus::Completed, "{detail:?}");
     assert_eq!(detail.run.output.as_deref(), Some("SYNTHETIC_TOOL_REPLY"));
     assert_eq!(
         std::fs::read_to_string(fx.workspace.join("durio-ran.log")).unwrap(),
@@ -978,7 +978,7 @@ async fn a_non_zero_exit_stays_a_failed_command_in_the_record_while_pi_explains_
     let detail = fx.finished(&run.id).await;
 
     // Pi 收到实际的失败结果后才继续回复（假上游只接受带退出码 3 的结果）；Run 完成不等于命令成功。
-    assert_eq!(detail.run.status, RunStatus::Completed);
+    assert_eq!(detail.run.status, RunStatus::Completed, "{detail:?}");
     assert_eq!(
         detail.run.output.as_deref(),
         Some("SYNTHETIC_TOOL_FAILURE_SEEN")

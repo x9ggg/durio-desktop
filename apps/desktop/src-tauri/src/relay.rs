@@ -35,7 +35,7 @@ use tokio::task::JoinHandle;
 
 use crate::blob_store::BlobStore;
 use crate::redact::{REDACTED, Redactor};
-use crate::shared::{now_millis, unpoisoned};
+use crate::shared::{constant_time_eq, now_millis, unpoisoned};
 use crate::store::{AttemptEnd, BeginError, CoreStore};
 
 /// 单个请求正文上限（票 11 默认值：单 Turn ≤ 100 MB 附件；这里只有文本请求）。
@@ -453,10 +453,6 @@ fn recorded_headers(headers: &HeaderMap, redactor: &Redactor) -> Vec<(String, St
             (redactor.redact(name.as_str()), value)
         })
         .collect()
-}
-
-fn constant_time_eq(a: &[u8], b: &[u8]) -> bool {
-    a.len() == b.len() && a.iter().zip(b).fold(0u8, |acc, (x, y)| acc | (x ^ y)) == 0
 }
 
 fn error_response(status: StatusCode, message: &str) -> Response<Body> {
