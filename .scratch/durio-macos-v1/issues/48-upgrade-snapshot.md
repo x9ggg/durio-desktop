@@ -3,16 +3,16 @@
 ID: 48
 Type: task
 Status: ready-for-agent
-State: open（实现与验证已本地提交，待独立复审与用户验收；未关闭）
-Assignee: Claude Code 本地会话（2026-11-03 起实施，分支 codex/p1-48-upgrade-snapshot，基线 a2672fa7）
+State: open（实现与 review-1 修复已本地提交，待独立复审与用户验收；未关闭）
+Assignee: Claude Code 本地会话（2026-11-03 起实施，同日完成 review-1 修复；分支 codex/p1-48-upgrade-snapshot，基线 a2672fa7）
 Blocked by: none
 Parent: 47
 Stage: P1
 GitHub: none
 GitHub last known: not-created
-Implementation commits: 1f54500f（票外：证据工具误判修复）, 92cfd743, 15e0f6a4, 0ed428cc, 6b29e14c, 900f8f2b（最终代码候选）；记录另行提交
+Implementation commits: 1f54500f（票外：证据工具误判修复）, 92cfd743, 15e0f6a4, 0ed428cc, 6b29e14c, 900f8f2b（首轮代码候选）；review-1 修复 645bf36b（评审归档）, 4a412656, 8142ee9f, abdb7001, 3de03a83（当前代码候选）；记录另行提交
 Sync: pending（本地认领实施；恢复后按真实映射同步正文、父子及阻塞关系与实施记录）
-Updated: 2026-11-03（实现完成，待独立复审与用户验收）
+Updated: 2026-11-03（review-1 修复完成，待独立复审与用户验收）
 
 父规格：[47：P1 创建并运行](47-p1-create-and-run.md)。沿用其已确认范围、领域契约、验证规则与授权边界；编号为本地编号。
 
@@ -91,7 +91,37 @@ Updated: 2026-11-03（实现完成，待独立复审与用户验收）
 
 `1f54500f`：`check:evidence` 把 cargo 在测试失败时必然打印的 `error: test failed, …` 判为 `COMPILE_ERROR`，导致任何 cargo RED／变异都无法记为 `TEST_FAILED`（`048e195a` 引入）。最小修复排除该行与 `error: N targets failed`，并补测试（旧规则下 RED、修复后通过）。
 
+## Review fixes（2026-11-03，review-1；本地提交、未推送；待独立复审与用户验收）
+
+来源：独立复审报告（范围 `a2672fa7`→`4baa8241`，代码候选 `900f8f2b`），报告、固定候选与两组探针的文本输出原样归档在 [deliveries/48-upgrade-snapshot/review-1](../deliveries/48-upgrade-snapshot/README.md#review-1-修复材料)，`SOURCE-SHA256.txt` 记录源目录全部文件（含未复制的探针二进制与合成库）的哈希。起点 `4baa8241`，工作区干净、父票 47 哈希一致。实施者同上；只用临时数据区与合成数据，未读真实数据区、凭证或 Keychain，未调用模型；未推送、未写 GitHub。上方 Delivery record 保留为首轮历史，其中「写标记时先截断再写……未处理」一条已由 R1 取代。
+
+| 发现                                                         | 触发（修复前）                                                                                                                                                                                                                                                           | 修复                                                                                                                                                                                                                                                                      | 闭合证据                                                                                                                                                                                                                                                                                                                    |
+| ------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| R1 · STD-48-01 / SPEC48-01（P1）：标记更新窗口抹去异常退出   | 新测试在子进程里以 `RLIMIT_FSIZE=0` 让标记写入那一刻被强杀（SIGXFSZ→SIGKILL）或写入失败（EFBIG），覆盖「取得数据区」与「被阻止启动退出时还原」两处；旧代码四种组合重开均为 `Clean`，损坏库得到 `Ready { integrity: NotRun }`（`review-1/checks/r1-red-rust-4baa8241-5`） | `4a412656`：退出标记移到独立的 `exit.marker`，每次整体替换（写 `.partial`、fsync、改名、同步目录），打断后保留原内容；`durio.lock` 只加锁、从不改写或替换，各实例始终锁同一文件。正常退出、被阻止启动还原、取得数据区语义不变                                             | 同一测试四种组合重开为 `Abnormal`、核心库 `Damaged`；data_area／host／startup 21 项 GREEN（`r1-green-rust-worktree-on-4baa8241`），含正常退出、被阻止启动保留原异常依据（改为真实子进程持有者）、同进程／跨进程第二实例拒绝、强杀迁移重开。手工变异「标记原地截断重写」KILLED                                               |
+| R2 · STD-48-02 / SPEC48-02（P2）：可写打开失败丢弃已完成步骤 | 新测试经 `Host::start` 打开只读旧库（`backups/` 可写、上次异常退出）：旧代码报 `Unreadable`，快照实际已生成；TS 视图无此状态（`r2-red-rust-on-4a412656`、`r2-red-ts-on-4a412656`）                                                                                       | `8142ee9f`：新增 `StoreStartup::WriteOpenFailed { integrity, from, to, detail, snapshot }`，`protocol:gen` 生成 TS；面板保留核对、版本（或「已是 vN」）、快照（或为何无需快照），迁移步骤标为失败：可写打开失败、没有开始迁移。启动仍被阻止，不拉起 Gateway、监督器或中继 | Rust：报告、`host.log` 同一报告、快照路径／字节／SHA-256／`user_version`／旧记录与磁盘一致、原库未迁移、无 `run/` 与 `gateway.log`；已是本版本的只读库同样保留核对、无快照。TS 9 项。独立探针以同一源码生成真实报告并经 `viewStartup` 投影、只读回读快照（`review-1/r2-closure-probe`）。手工变异「丢快照」「丢核对」KILLED |
+| R3 · DOC-48-01（P3）：48-01 图注超出画面                     | 图注写有 Workspace `/ws` 与 Run `hi → reply`，原图只到 Workspace 标题上沿                                                                                                                                                                                                | 交付 README 图注限定为画面可见内容，追加勘误，指向自动测试 `upgrading_keeps_p0_identities…`（`green-rust-3-reacquire`、`pnpm-check-900f8f2b`）；原图、日志与哈希不变                                                                                                      | 原图 SHA-256 复核一致；未重拍、未把旧截图当作新候选证据                                                                                                                                                                                                                                                                     |
+
+**相邻分支核对（R2 同根因）：** `NewerSchema`、`SnapshotFailed`、`MigrationFailed` 已带各自进度；新数据区可写打开失败也归入 `WriteOpenFailed { from: 0 }`。`inspect` 中 `quick_check` 通过后再读版本失败仍会折叠为 `Unreadable`、丢掉「核对通过」：该分支需要刚通过全量页核对后立即出现读错误，无法诚实触发，未改。曾考虑先读版本再核对，但 R1 夹具显示数据页损坏会令 `sqlite_schema` 读取失败，那样会把损坏库误报为 `Unreadable`，因此放弃。新增 1 项钉住行为：非数据库文件为 `Unreadable`、不写入、无快照。
+
+**RED／GREEN 与无效运行：** `r1-red-rust-4baa8241` 为 `RUNNER_ERROR`（node 进程 PATH 无 cargo），`-2`／`-3` 是有效 RED 但损坏落在 schema 页、表现为 `Unreadable`，`-4` 只观察到 `kill`；均保留，`-5` 为最终 RED。R1 第一次提交的 hook 在未改动的 `gateway::tests::the_log_writer_finishes_once_both_streams_close` 失败（日志缺 `err-line`），完整输出未保存，只有终端尾部摘录 `hook-r1-first-attempt-excerpt.txt`；该用例单独运行 PASS，同一暂存树完整 `pnpm check` PASS，随后提交时 hook PASS。
+
+**ub-mode 工具（`review-1/checks/`）：**
+
+- crapper：`8142ee9f` 的 `acquire` 11.0、`snapshotStep` 10.0；`abdb7001` 拆出 `read_previous_exit`、`noSnapshot` 后 Rust／TS 最高均 9.0。`crapper-rust-8142ee9f.txt` 无效（worktree 缺 node sidecar，覆盖率以 101 退出、全按 0%），`-2` 为有效重跑（覆盖率只跑 data_area／host／store）。
+- dryer 0.8（`abdb7001`，含测试文件）：无候选。
+- mutator（隔离 worktree，`--no-coverage --mutate-all --timeout-factor 3`）：Rust 26/26 KILLED；`data_area.rs:63` 是测试专用 `reacquire` 截止时间的 `<→<=`，沿用首轮「等价」判断，本轮未复核。工具在 `write_marker` 与 `WriteOpenFailed` 分支没有变异点，另做 3 个手工变异，`compare` 均 KILLED。TS 7 杀 2 存活（`readySteps` 中 `noSnapshot` 参数互换），`3de03a83` 补原因断言后两项手工变异 KILLED。
+
+**检查：** 最终代码候选 `3de03a83` 的 `pnpm check` PASS（`review-1/checks/pnpm-check-3de03a83`）：Rust 165（宿主 149）、前端 35、Gateway 24、脚本 36，共 260；旧候选的 253 项不复用为本轮结论。每个代码提交的 hook 均 PASS（R1 首次除外，见上）。
+
+**剩余与未验证：**
+
+- 门控只覆盖「让文件变大的写入」时刻被强杀或失败；改名、目录同步本身被打断依赖 POSIX `rename` 的原子性，未单独注入。断电／OS 崩溃仍未覆盖。
+- 900f8f2b 开发构建写在 `durio.lock` 里的标记不再被读取（P0 从未写入该文件，未发布），这类开发数据区会被视为正常退出。
+- 修复后未重新实机运行桌面应用或截图；R2 的 UI 结论来自视图测试与投影探针。
+- 首轮已披露事项不变：首次 hook 失败无原始输出、两份中间度量输出被覆盖／删除、既有工具误报与无效运行，本轮复跑不追认。快照恢复入口、三份快照清理、完整五步启动与既有进程清理不在本轮。
+
 ## Comments
 
 - 2026-11-03：用户确认 29 张纵向切片后，本票作为 47 的子票在本地发布；标题、范围与直接依赖沿用已确认方案。未认领、未实施、未提交、未推送或写 GitHub，父票 47 保持不变。
 - 2026-11-03：Claude Code 本地会话认领并实施，实现与验证本地提交（最终代码候选 `900f8f2b`），交回独立复审与用户验收；未关闭本票，父票 47 未改，未推送、未写 GitHub。
+- 2026-11-03：Claude Code 本地会话按独立复审 review-1 修复 R1（标记更新窗口）、R2（可写打开失败丢失进度）、R3（48-01 图注），当前代码候选 `3de03a83`，交回独立复审；未关闭本票，父票 47 未改，未推送、未写 GitHub。

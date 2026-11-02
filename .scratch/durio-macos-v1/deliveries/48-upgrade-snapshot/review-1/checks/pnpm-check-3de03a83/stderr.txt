@@ -1,0 +1,69 @@
+$ pnpm protocol:check && pnpm format:check && pnpm docs:check && pnpm typecheck && pnpm lint:rust && pnpm test
+$ cargo run -q -p durio-protocol --bin gen-ts -- --check packages/protocol/src/index.ts
+$ cargo fmt --all --check && prettier --check .
+$ node scripts/agent-checks/documents.mjs
+$ pnpm -r typecheck
+$ cargo clippy --workspace --all-targets -- -D warnings
+   Compiling objc2-exception-helper v0.1.1
+   Compiling libsqlite3-sys v0.35.0
+   Compiling ring v0.17.14
+   Compiling objc2 v0.6.5
+    Checking block2 v0.6.2
+    Checking objc2-core-foundation v0.3.2
+    Checking dispatch2 v0.3.1
+    Checking objc2-foundation v0.3.2
+    Checking rcgen v0.14.10
+    Checking rusqlite v0.37.0
+    Checking objc2-quartz-core v0.3.2
+    Checking objc2-app-kit v0.3.2
+    Checking objc2-web-kit v0.3.2
+    Checking tao v0.37.2
+    Checking muda v0.20.0
+    Checking window-vibrancy v0.8.1
+    Checking tauri-runtime v2.12.2
+    Checking wry v0.57.1
+    Checking tauri-runtime-wry v2.12.3
+    Checking tauri v2.12.5
+    Checking durio-desktop v0.1.0 (/Users/nineofour/Durio-desktop/apps/desktop/src-tauri)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 11.32s
+$ pnpm -r test && pnpm test:fixtures && cargo test --workspace
+$ apps/desktop/sidecars/node/bin/node --test scripts/
+   Compiling objc2-exception-helper v0.1.1
+   Compiling ring v0.17.14
+   Compiling libsqlite3-sys v0.35.0
+   Compiling objc2 v0.6.5
+   Compiling rusqlite v0.37.0
+   Compiling rcgen v0.14.10
+   Compiling block2 v0.6.2
+   Compiling objc2-core-foundation v0.3.2
+   Compiling dispatch2 v0.3.1
+   Compiling objc2-foundation v0.3.2
+   Compiling objc2-quartz-core v0.3.2
+   Compiling objc2-app-kit v0.3.2
+   Compiling objc2-web-kit v0.3.2
+   Compiling tao v0.37.2
+   Compiling muda v0.20.0
+   Compiling window-vibrancy v0.8.1
+   Compiling tauri-runtime v2.12.2
+   Compiling wry v0.57.1
+   Compiling tauri-runtime-wry v2.12.3
+   Compiling tauri v2.12.5
+   Compiling durio-desktop v0.1.0 (/Users/nineofour/Durio-desktop/apps/desktop/src-tauri)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 13.72s
+     Running unittests src/main.rs (target/debug/deps/durio_desktop-3a1929765ed86b05)
+kill: 35288: No such process
+kill: 35292: No such process
+kill: 35295: No such process
+kill: 35298: No such process
+kill: 35297: No such process
+     Running unittests src/lib.rs (target/debug/deps/durio_platform-c9e7e811733286d4)
+     Running tests/process_group.rs (target/debug/deps/process_group-4ef44f097daf0b7c)
+     Running unittests src/lib.rs (target/debug/deps/durio_protocol-4bed0f474fe937d7)
+     Running unittests src/bin/gen-ts.rs (target/debug/deps/gen_ts-1dbf10f1787995ad)
+     Running tests/gen_ts.rs (target/debug/deps/gen_ts-b9f00687435c8352)
+     Running unittests src/main.rs (target/debug/deps/durio_supervisor-81e9cc6b6dc91e27)
+     Running tests/supervisor.rs (target/debug/deps/supervisor-5b420d7c0c77a5fc)
+[supervisor] Run run-1：宿主拒绝握手：token mismatch
+[supervisor] Run run-1 控制通道结束（宿主已关闭控制通道），已终止仍在运行的命令
+   Doc-tests durio_platform
+   Doc-tests durio_protocol

@@ -2,7 +2,7 @@
 
 状态：待执行。当前没有后台同步或自动重试。**2026-11-01 收口（票 40）后的补充见文末「收口补充」；本地基线 commit `8f35b97`（收口前），收口改动在后续 commit。不启用备用 GitHub 账号，等原账号恢复。**目标仓库为 `nineofoursyrup/durio-desktop`；现有票已有 GitHub 映射，不重复创建。
 
-当前本地活动：票 48 已由 Claude Code 本地会话认领并在 `codex/p1-48-upgrade-snapshot` 本地提交实现与记录（最终代码候选 `900f8f2b`），待独立复审与用户验收；49–76 未认领／未实施。GitHub 尚未同步。
+当前本地活动：票 48 已由 Claude Code 本地会话认领并在 `codex/p1-48-upgrade-snapshot` 本地提交实现、review-1 修复与记录（当前代码候选 `3de03a83`），待独立复审与用户验收；49–76 未认领／未实施。GitHub 尚未同步。
 
 历史记录（2026-11-01，保留当时口径）：「第二轮交互原型」已于 2026-11-01 由用户裁定解决（七组场景），同步时发布 Answer 为 resolution 并关闭。任务票「向 Apple 申请 `com.apple.developer.endpoint-security.client` entitlement 并记录结果」曾于同日认领并备好 Submission kit，随后用户放弃 E′：票 34／36 关闭出范围、35 归档、路线票 25 第三次修订，见下表「E′ 出范围」行。README 计数为 37 已解决或关闭／1 未解决（进行中）。同日讨论票 38 关闭出范围：用户裁定 Codebase Intelligence 模块整体移出初版（Core 降为 13 个），票 02 追加范围修订，票 17／26／27／37／12／19／22／23 追加评论，ADR 0005 superseded，`docs/acceptance/` 与 GLOSSARY 同步修订；见下表「代码智能模块出范围」行。
 
@@ -418,3 +418,9 @@ retro 代码提交的本地 pre-commit 已运行 `pnpm check`，232 项通过；
 用户调用 `implement`＋`ub-mode` 实施票 48，允许本地实现与提交，禁止推送、合并、发布与写 GitHub，完成后交回独立复审与用户验收、不关闭本票、不改父票 47。自 `a2672fa7` 新建分支 `codex/p1-48-upgrade-snapshot`，本地提交 `1f54500f`（票外：证据工具把 cargo 测试失败误判为编译错误的修复）、`92cfd743`、`15e0f6a4`、`0ed428cc`、`6b29e14c`、`900f8f2b` 及本记录提交。实现迁移前 `VACUUM INTO` 快照、单事务迁移、较新 schema 只读拒绝、异常退出标记与 `quick_check`、阻止启动与启动诊断面板；协议新增 `StartupReport` 等类型（控制通道协议版本不变）。`pnpm check` 253 项通过；隔离 `HOME` 下实机观察升级、强杀重开与较新 schema 阻止。只用临时数据区与合成记录，未触碰真实数据区、凭证或模型。逐项证据、质量工具、限制见[票 48 Delivery record](issues/48-upgrade-snapshot.md#delivery-record2026-11-03本地提交未推送待独立复审与用户验收)与[交付目录](deliveries/48-upgrade-snapshot/README.md)。
 
 恢复远端后：在创建／映射票 48 的基础上发布 Delivery record，保持 OPEN 与认领人，回读后标记同步。代码提交不随同步授权推送。
+
+## 票 48 review-1 修复（2026-11-03）
+
+用户调用 `implement`＋`ub-mode`，按独立复审 review-1 修复票 48 的两项产品缺陷与一项图注问题，允许本地实现与提交，禁止推送、合并、发布与写 GitHub，不关闭票 48、不改父票 47。自 `4baa8241` 本地提交 `645bf36b`（评审材料归档）、`4a412656`（R1：退出标记整体替换，锁文件不再改写）、`8142ee9f`（R2：`WriteOpenFailed` 保留已完成的核对、版本与快照）、`abdb7001`（CRAP 整理）、`3de03a83`（变异存活补断言）及本记录提交。最终代码候选的 `pnpm check` 260 项通过。逐项触发、修复、闭合证据与剩余问题见[票 48 Review fixes](issues/48-upgrade-snapshot.md)与[交付目录](deliveries/48-upgrade-snapshot/README.md#review-1-修复材料)。
+
+恢复远端后：随票 48 的 Delivery record 一并发布 Review fixes，保持 OPEN 与认领人，回读后标记同步。代码提交不随同步授权推送。
