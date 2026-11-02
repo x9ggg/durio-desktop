@@ -1,0 +1,13 @@
+   Compiling durio-desktop v0.1.0 (/private/tmp/claude-501/-Users-nineofour-Durio-desktop/877abd1d-8988-4fc8-b02e-bc589ebe558c/scratchpad/wt48r/apps/desktop/src-tauri)
+warning: unused variable: `partial`
+   --> apps/desktop/src-tauri/src/data_area.rs:106:13
+    |
+106 |         let partial = path.with_extension("marker.partial");
+    |             ^^^^^^^ help: if this is intentional, prefix it with an underscore: `_partial`
+    |
+    = note: `#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default
+
+warning: `durio-desktop` (bin "durio-desktop" test) generated 1 warning (run `cargo fix --bin "durio-desktop" -p durio-desktop --tests` to apply 1 suggestion)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 2.21s
+     Running unittests src/main.rs (target/debug/deps/durio_desktop-3a1929765ed86b05)
+error: test failed, to rerun pass `-p durio-desktop --bin durio-desktop`

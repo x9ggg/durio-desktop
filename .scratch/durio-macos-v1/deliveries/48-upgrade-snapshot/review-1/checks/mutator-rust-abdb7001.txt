@@ -1,0 +1,64 @@
+# 票 48 review-1 候选 abdb7001（隔离 worktree /private/tmp/claude-501/-Users-nineofour-Durio-desktop/877abd1d-8988-4fc8-b02e-bc589ebe558c/scratchpad/wt48r）；mutator --no-coverage --timeout-factor 3 --mutate-all；测试命令：cd apps/desktop/src-tauri && cargo test -q -- data_area:: host:: store::
+Wrote /private/tmp/claude-501/-Users-nineofour-Durio-desktop/877abd1d-8988-4fc8-b02e-bc589ebe558c/scratchpad/wt48r/.metrics/mutate/durio_desktop/data_area.edn
+Wrote /private/tmp/claude-501/-Users-nineofour-Durio-desktop/877abd1d-8988-4fc8-b02e-bc589ebe558c/scratchpad/wt48r/.metrics/mutate/durio_desktop/data_area/AppDataArea.edn
+Wrote /private/tmp/claude-501/-Users-nineofour-Durio-desktop/877abd1d-8988-4fc8-b02e-bc589ebe558c/scratchpad/wt48r/.metrics/mutate/durio_desktop/data_area.edn
+Wrote /private/tmp/claude-501/-Users-nineofour-Durio-desktop/877abd1d-8988-4fc8-b02e-bc589ebe558c/scratchpad/wt48r/.metrics/mutate/durio_desktop/data_area/AppDataArea.edn
+Wrote /private/tmp/claude-501/-Users-nineofour-Durio-desktop/877abd1d-8988-4fc8-b02e-bc589ebe558c/scratchpad/wt48r/.metrics/mutate/durio_desktop/store/startup.edn
+KILLED    apps/desktop/src-tauri/src/data_area.rs:30 true -> false
+KILLED    apps/desktop/src-tauri/src/data_area.rs:31 true -> false
+KILLED    apps/desktop/src-tauri/src/data_area.rs:60 + -> -
+KILLED    apps/desktop/src-tauri/src/data_area.rs:63 < -> <=
+KILLED    apps/desktop/src-tauri/src/data_area.rs:154 == -> !=
+KILLED    apps/desktop/src-tauri/src/store/startup.rs:32 0 -> 1
+KILLED    apps/desktop/src-tauri/src/store/startup.rs:35 > -> >=
+KILLED    apps/desktop/src-tauri/src/store/startup.rs:87 < -> <=
+KILLED    apps/desktop/src-tauri/src/store/startup.rs:109 delete !
+KILLED    apps/desktop/src-tauri/src/store/startup.rs:125 0 -> 1
+KILLED    apps/desktop/src-tauri/src/store/startup.rs:128 0 -> 1
+KILLED    apps/desktop/src-tauri/src/store/startup.rs:130 > -> >=
+KILLED    apps/desktop/src-tauri/src/store/startup.rs:130 0 -> 1
+KILLED    apps/desktop/src-tauri/src/store/startup.rs:130 || -> &&
+KILLED    apps/desktop/src-tauri/src/store/startup.rs:130 > -> >=
+KILLED    apps/desktop/src-tauri/src/store/startup.rs:130 0 -> 1
+KILLED    apps/desktop/src-tauri/src/store/startup.rs:140 == -> !=
+KILLED    apps/desktop/src-tauri/src/store/startup.rs:149 0 -> 1
+KILLED    apps/desktop/src-tauri/src/store/startup.rs:190 0 -> 1
+KILLED    apps/desktop/src-tauri/src/store/startup.rs:192 != -> ==
+KILLED    apps/desktop/src-tauri/src/store/startup.rs:205 true -> false
+KILLED    apps/desktop/src-tauri/src/store/startup.rs:217 == -> !=
+KILLED    apps/desktop/src-tauri/src/store/startup.rs:220 + -> -
+KILLED    apps/desktop/src-tauri/src/store/startup.rs:220 1 -> 0
+KILLED    apps/desktop/src-tauri/src/store/startup.rs:222 + -> -
+KILLED    apps/desktop/src-tauri/src/store/startup.rs:222 1 -> 0
+Function           Namespace                              Killed  Survived  Uncovered  Sites   Score
+----------------------------------------------------------------------------------------------------
+backups_dir        durio_desktop::data_area::AppDataArea       0         0          0      0    n/a
+blob_dir           durio_desktop::data_area::AppDataArea       0         0          0      0    n/a
+core_db            durio_desktop::data_area::AppDataArea       0         0          0      0    n/a
+exit_blocked       durio_desktop::data_area::AppDataArea       0         0          0      0    n/a
+exit_cleanly       durio_desktop::data_area::AppDataArea       0         0          0      0    n/a
+gateway_home       durio_desktop::data_area::AppDataArea       0         0          0      0    n/a
+gateway_log        durio_desktop::data_area::AppDataArea       0         0          0      0    n/a
+host_log           durio_desktop::data_area::AppDataArea       0         0          0      0    n/a
+leave_marker       durio_desktop::data_area::AppDataArea       0         0          0      0    n/a
+previous_exit      durio_desktop::data_area::AppDataArea       0         0          0      0    n/a
+root               durio_desktop::data_area::AppDataArea       0         0          0      0    n/a
+run_dir            durio_desktop::data_area::AppDataArea       0         0          0      0    n/a
+save_snapshot      durio_desktop::store::startup               0         0          0      0    n/a
+schema_change      durio_desktop::store::startup               0         0          0      0    n/a
+supervisor_log     durio_desktop::data_area::AppDataArea       0         0          0      0    n/a
+write_marker       durio_desktop::data_area::AppDataArea       0         0          0      0    n/a
+acquire            durio_desktop::data_area::AppDataArea       2         0          0      2 100.0%
+check_integrity    durio_desktop::store::startup               1         0          0      1 100.0%
+inspect            durio_desktop::store::startup               8         0          0      8 100.0%
+migrate            durio_desktop::store::startup               5         0          0      5 100.0%
+open               durio_desktop::store::startup               2         0          0      2 100.0%
+open_writable      durio_desktop::store::startup               1         0          0      1 100.0%
+protect            durio_desktop::store::startup               1         0          0      1 100.0%
+quick_check        durio_desktop::store::startup               1         0          0      1 100.0%
+reacquire          durio_desktop::data_area::AppDataArea       2         0          0      2 100.0%
+read_previous_exit durio_desktop::data_area                    1         0          0      1 100.0%
+verify_snapshot    durio_desktop::store::startup               2         0          0      2 100.0%
+----------------------------------------------------------------------------------------------------
+Total                                                         26         0          0     26  100.0%
+# exit=0

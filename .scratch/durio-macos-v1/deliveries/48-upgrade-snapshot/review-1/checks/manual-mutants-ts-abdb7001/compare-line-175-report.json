@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "verdict": "KILLED",
+  "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+  "baseline": {
+    "file": "/Users/nineofour/Durio-desktop/.scratch/durio-macos-v1/deliveries/48-upgrade-snapshot/review-1/checks/manual-mutants-ts-abdb7001/baseline/receipt.json",
+    "sha256": "39945bb881e7ee00c9ef13d3ad25cf91e73422af10b80483da998d43ce437880"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/Durio-desktop/.scratch/durio-macos-v1/deliveries/48-upgrade-snapshot/review-1/checks/manual-mutants-ts-abdb7001/line-175/receipt.json",
+    "sha256": "bf2050619316c50ab576ea0729d3e558aa76f9cd48a9d6f1bfbddae63ed43072"
+  },
+  "actualChanges": [
+    "apps/desktop/src/startupView.ts"
+  ],
+  "failureContains": [
+    "无需迁移"
+  ],
+  "killedBy": [
+    "a fresh data area and an up-to-date store need no snapshot"
+  ]
+}

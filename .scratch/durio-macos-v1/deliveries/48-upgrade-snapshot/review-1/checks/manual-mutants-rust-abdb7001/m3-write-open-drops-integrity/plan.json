@@ -1,0 +1,33 @@
+{
+  "argv": [
+    "cargo",
+    "test",
+    "-p",
+    "durio-desktop",
+    "--",
+    "store::startup::tests::a_marker_update_cut_short_while_starting_keeps_the_abnormal_exit",
+    "store::startup::tests::a_marker_update_cut_short_while_leaving_a_blocked_start_keeps_the_abnormal_exit",
+    "store::startup::tests::an_old_store_that_cannot_be_written_keeps_the_check_and_the_snapshot_already_made",
+    "store::startup::tests::a_current_store_that_cannot_be_written_keeps_the_check_and_needs_no_snapshot",
+    "--exact",
+    "--color",
+    "never"
+  ],
+  "parser": "cargo",
+  "phase": "mutant",
+  "inputs": [
+    "apps/desktop/src-tauri/src",
+    "apps/desktop/src-tauri/Cargo.toml",
+    "crates",
+    "Cargo.toml",
+    "Cargo.lock"
+  ],
+  "expectedTests": [
+    "store::startup::tests::a_marker_update_cut_short_while_starting_keeps_the_abnormal_exit",
+    "store::startup::tests::a_marker_update_cut_short_while_leaving_a_blocked_start_keeps_the_abnormal_exit",
+    "store::startup::tests::an_old_store_that_cannot_be_written_keeps_the_check_and_the_snapshot_already_made",
+    "store::startup::tests::a_current_store_that_cannot_be_written_keeps_the_check_and_needs_no_snapshot"
+  ],
+  "timeoutMs": 300000,
+  "environment": "macOS arm64 27.2；隔离 worktree（abdb7001）；临时数据区；无真实模型／凭证"
+}

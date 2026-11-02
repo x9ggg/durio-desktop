@@ -1,0 +1,21 @@
+
+running 4 tests
+test store::startup::tests::a_current_store_that_cannot_be_written_keeps_the_check_and_needs_no_snapshot ... ok
+test store::startup::tests::an_old_store_that_cannot_be_written_keeps_the_check_and_the_snapshot_already_made ... FAILED
+test store::startup::tests::a_marker_update_cut_short_while_starting_keeps_the_abnormal_exit ... ok
+test store::startup::tests::a_marker_update_cut_short_while_leaving_a_blocked_start_keeps_the_abnormal_exit ... ok
+
+failures:
+
+---- store::startup::tests::an_old_store_that_cannot_be_written_keeps_the_check_and_the_snapshot_already_made stdout ----
+
+thread 'store::startup::tests::an_old_store_that_cannot_be_written_keeps_the_check_and_the_snapshot_already_made' (7977478) panicked at apps/desktop/src-tauri/src/store/startup/tests.rs:734:9:
+the report must keep the check, version and snapshot already done: WriteOpenFailed { integrity: Passed, from: 6, to: 7, detail: "无法以可写方式打开核心库 /var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpeOrDtE/core.db：attempt to write a readonly database", snapshot: None }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    store::startup::tests::an_old_store_that_cannot_be_written_keeps_the_check_and_the_snapshot_already_made
+
+test result: FAILED. 3 passed; 1 failed; 0 ignored; 0 measured; 148 filtered out; finished in 0.29s
+

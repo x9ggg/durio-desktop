@@ -1,0 +1,67 @@
+# 票 48 review-1 候选 abdb7001（隔离 worktree）：startupView.ts
++ (/private/tmp/claude-501/-Users-nineofour-Durio-desktop/877abd1d-8988-4fc8-b02e-bc589ebe558c/scratchpad/wt48r/apps/desktop) npx --yes c8 --reporter=lcov --reports-dir /private/tmp/claude-501/-Users-nineofour-Durio-desktop/877abd1d-8988-4fc8-b02e-bc589ebe558c/scratchpad/wt48r/target/coverage/typescript/apps__desktop npm test
+
+> @durio/desktop@0.1.0 test
+> sidecars/node/bin/node --test 'src/**/*.test.ts'
+
+✔ a change before the subscription is registered still reaches the UI (2.563042ms)
+✔ a snapshot that answers late never rolls back a newer event (0.796708ms)
+✔ stopping before registration completes unsubscribes and delivers nothing more (0.477917ms)
+✔ a failed status query is reported instead of leaving the panel silent (0.46275ms)
+✔ the gateway panel never claims Run dispatch by itself; it names what the gateway declared (0.753542ms)
+✔ a connection shows what the host observed about the gateway process (0.443209ms)
+✔ each failure names its cause with the observed details (0.20725ms)
+✔ run status names the stage and detail that the host recorded (1.059542ms)
+✔ usage shows missing fields as not returned, never as zero (0.241625ms)
+✔ an interrupted attempt shows its partial usage and says the final usage is unknown (0.086167ms)
+✔ the final report wins field by field; a field it leaves out keeps the partial value, marked as such (0.084167ms)
+✔ trace state reports gaps and unfinished records instead of claiming completeness (0.210708ms)
+✔ attempt labels carry the HTTP status and failure (0.072667ms)
+✔ output: live text while running, the stored output once the run has ended (0.068917ms)
+✔ request bodies are shown as formatted JSON when they are JSON (0.105625ms)
+✔ only the latest of overlapping reads is applied (0.142958ms)
+✔ the composer sends only with input, a workspace and a host that can dispatch (0.094625ms)
+✔ the readiness line states why dispatch is blocked, or which model path is used (0.105875ms)
+✔ a run row shows status, output and any trace gap (0.092833ms)
+✔ saved records render as the request payload and ordered response events (0.140584ms)
+✔ trace details are shown only for the selected run (0.085541ms)
+✔ a tool call shows its command, executor, workspace and the requests it came from and went to (0.182292ms)
+✔ a failed, unknown or unstarted command is never shown as a success (0.107584ms)
+✔ a stop request is shown next to how the command actually ended, never instead of it (0.07325ms)
+✔ a model request names the tool calls whose results it first carried (0.067667ms)
+✔ the full output and the model view are shown separately, with missing records said as missing (0.063167ms)
+✔ an upgrade shows where it went and the snapshot that protects the old store (1.271916ms)
+✔ a fresh data area and an up-to-date store need no snapshot (0.151791ms)
+✔ a newer store is refused, nothing after it ran, and the diagnosis says nothing was written (0.153875ms)
+✔ a failed migration says which step failed, that it rolled back, and where the snapshot is (0.137875ms)
+✔ a snapshot failure stops before migrating (0.079083ms)
+✔ damage found after an abnormal exit is shown with its findings, and an unreadable store before any check (0.08975ms)
+✔ a new data area whose first migration fails had nothing to protect (0.082334ms)
+✔ a store that cannot be opened for writing keeps the check and snapshot already done and says what failed (0.1335ms)
+✔ a current store or a new data area that cannot be opened for writing had no snapshot to make (0.085584ms)
+ℹ tests 35
+ℹ suites 0
+ℹ pass 35
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 96.944625
+CRAP Report
+===========
+Languages: typescript
+
+Function                       Namespace                             CC    Cov%     CRAP
+----------------------------------------------------------------------------------------
+snapshotStep                   startupView                            9 100.0%      9.0
+versionStep                    startupView                            9 100.0%      9.0
+migrationStep                  startupView                            8 100.0%      8.0
+headline                       startupView                            6 100.0%      6.0
+integrityStep                  startupView                            4 100.0%      4.0
+readySteps                     startupView                            4 100.0%      4.0
+viewStartup                    startupView                            3 100.0%      3.0
+checked                        startupView                            2 100.0%      2.0
+noSnapshot                     startupView                            2 100.0%      2.0
+saved                          startupView                            1 100.0%      1.0
+Wrote /private/tmp/claude-501/-Users-nineofour-Durio-desktop/877abd1d-8988-4fc8-b02e-bc589ebe558c/scratchpad/wt48r/.metrics/crap.edn
+# exit=0

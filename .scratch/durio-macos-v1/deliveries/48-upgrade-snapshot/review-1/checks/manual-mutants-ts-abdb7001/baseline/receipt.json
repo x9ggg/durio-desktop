@@ -1,0 +1,68 @@
+{
+  "schemaVersion": 1,
+  "root": "/private/tmp/claude-501/-Users-nineofour-Durio-desktop/877abd1d-8988-4fc8-b02e-bc589ebe558c/scratchpad/wt48ts",
+  "git": {
+    "head": "abdb7001930af00b03638c743fbbb369c3aed7aa",
+    "branch": ""
+  },
+  "node": "v26.8.2",
+  "omittedEnvironment": [
+    "NODE_TEST_CONTEXT"
+  ],
+  "startedAt": "2026-11-02T20:41:12.759Z",
+  "finishedAt": "2026-11-02T20:41:13.520Z",
+  "plan": {
+    "argv": [
+      "apps/desktop/sidecars/node/bin/node",
+      "--test",
+      "--test-reporter=tap",
+      "apps/desktop/src/startupView.test.ts"
+    ],
+    "parser": "tap",
+    "phase": "green",
+    "inputs": [
+      "apps/desktop/src/startupView.ts",
+      "apps/desktop/src/startupView.test.ts",
+      "packages/protocol/src"
+    ],
+    "expectedTests": [
+      "a fresh data area and an up-to-date store need no snapshot"
+    ],
+    "timeoutMs": 60000,
+    "environment": "macOS arm64 27.2；隔离 worktree（abdb7001＋补强后的 startupView.test.ts）；固定 Node sidecar；合成启动报告"
+  },
+  "inputs": {
+    "apps/desktop/src/startupView.test.ts": "abd3de1a5e3cb7652e5f48c95323fc6be5e20139268d05ce1bce4fb38b708245",
+    "apps/desktop/src/startupView.ts": "b998b82392595a358e0e3d6e482d7d916966dd27684924019c9e945547bf5614",
+    "packages/protocol/src/index.ts": "c816516c8400a91664d7f93006782e9b92a6138e3f850ac4be68be332f3db18f"
+  },
+  "inputsAfter": {
+    "apps/desktop/src/startupView.test.ts": "abd3de1a5e3cb7652e5f48c95323fc6be5e20139268d05ce1bce4fb38b708245",
+    "apps/desktop/src/startupView.ts": "b998b82392595a358e0e3d6e482d7d916966dd27684924019c9e945547bf5614",
+    "packages/protocol/src/index.ts": "c816516c8400a91664d7f93006782e9b92a6138e3f850ac4be68be332f3db18f"
+  },
+  "snapshotError": null,
+  "process": {
+    "exitCode": 0,
+    "signal": null,
+    "timedOut": false,
+    "error": null
+  },
+  "verdict": "PASS",
+  "tests": {
+    "an upgrade shows where it went and the snapshot that protects the old store": "passed",
+    "a fresh data area and an up-to-date store need no snapshot": "passed",
+    "a newer store is refused, nothing after it ran, and the diagnosis says nothing was written": "passed",
+    "a failed migration says which step failed, that it rolled back, and where the snapshot is": "passed",
+    "a snapshot failure stops before migrating": "passed",
+    "damage found after an abnormal exit is shown with its findings, and an unreadable store before any check": "passed",
+    "a new data area whose first migration fails had nothing to protect": "passed",
+    "a store that cannot be opened for writing keeps the check and snapshot already done and says what failed": "passed",
+    "a current store or a new data area that cannot be opened for writing had no snapshot to make": "passed"
+  },
+  "artifacts": {
+    "plan.json": "02761b4cd8dd593275591a07fb673790198e4ad6a918b1f8a9716fc19c24e5b5",
+    "stdout.txt": "a8d2b97978e36d5e1be51b764f9688c54178437c8f136b3cd1d4f509a75a0301",
+    "stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  }
+}

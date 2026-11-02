@@ -1,0 +1,9 @@
+
+running 4 tests
+test store::startup::tests::a_current_store_that_cannot_be_written_keeps_the_check_and_needs_no_snapshot ... ok
+test store::startup::tests::an_old_store_that_cannot_be_written_keeps_the_check_and_the_snapshot_already_made ... ok
+test store::startup::tests::a_marker_update_cut_short_while_starting_keeps_the_abnormal_exit ... ok
+test store::startup::tests::a_marker_update_cut_short_while_leaving_a_blocked_start_keeps_the_abnormal_exit ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 148 filtered out; finished in 0.26s
+

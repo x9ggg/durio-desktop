@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "verdict": "KILLED",
+  "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+  "baseline": {
+    "file": "/Users/nineofour/Durio-desktop/.scratch/durio-macos-v1/deliveries/48-upgrade-snapshot/review-1/checks/manual-mutants-rust-abdb7001/baseline/receipt.json",
+    "sha256": "82a4f32a780de63708350a0fce88f2a9b89a40a99b74be61248bd1684dd36903"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/Durio-desktop/.scratch/durio-macos-v1/deliveries/48-upgrade-snapshot/review-1/checks/manual-mutants-rust-abdb7001/m3-write-open-drops-integrity/receipt.json",
+    "sha256": "28255378b87a94305707853b02c59aa259d052f4e984f12090fcc64af2f4ded6"
+  },
+  "actualChanges": [
+    "apps/desktop/src-tauri/src/store/startup.rs"
+  ],
+  "failureContains": [
+    "NotRun"
+  ],
+  "killedBy": [
+    "store::startup::tests::an_old_store_that_cannot_be_written_keeps_the_check_and_the_snapshot_already_made",
+    "store::startup::tests::a_current_store_that_cannot_be_written_keeps_the_check_and_needs_no_snapshot"
+  ]
+}

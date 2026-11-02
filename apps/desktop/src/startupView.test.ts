@@ -42,13 +42,14 @@ test('an upgrade shows where it went and the snapshot that protects the old stor
 });
 
 test('a fresh data area and an up-to-date store need no snapshot', () => {
-  for (const schema of [
-    { kind: 'created', version: 7 },
-    { kind: 'current', version: 7 },
+  for (const [schema, why] of [
+    [{ kind: 'created', version: 7 }, /新数据区/],
+    [{ kind: 'current', version: 7 }, /无需迁移/],
   ] as const) {
     const r = report({ state: 'ready', integrity: 'notRun', schema });
     assert.equal(viewStartup(r).blocked, false);
     assert.equal(states(r)[3]?.[1], 'skipped', schema.kind);
+    assert.match(detail(r, '迁移前快照'), why);
   }
 });
 
