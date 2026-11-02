@@ -132,7 +132,11 @@ function classify(plan, processResult, stdout, stderr) {
   const tests = observedTests(stdout, plan.parser);
   if (processResult.timedOut) return { verdict: 'TIMEOUT', tests };
   if (processResult.error || processResult.signal) return { verdict: 'RUNNER_ERROR', tests };
-  if (plan.parser === 'cargo' && /^error(?:\[E\d+\])?:|could not compile/m.test(stderr))
+  // cargo reports failing tests on stderr as `error: test failed, …` / `error: N targets failed:`; those ran.
+  if (
+    plan.parser === 'cargo' &&
+    /^error(?:\[E\d+\])?:(?! test failed,| \d+ targets? failed)|could not compile/m.test(stderr)
+  )
     return { verdict: 'COMPILE_ERROR', tests };
   if (plan.parser === 'command') return { verdict: processResult.exitCode === 0 ? 'PASS' : 'COMMAND_FAILED', tests };
   const expected = plan.expectedTests.map((name) => tests[name]);

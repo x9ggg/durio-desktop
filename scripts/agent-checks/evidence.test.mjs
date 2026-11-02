@@ -91,6 +91,16 @@ test('compiler errors, timeouts and launch errors retain distinct evidence', asy
     argv: [process.execPath, '-e', "process.stderr.write('error[E0308]: mismatched types\\n');process.exit(1)"],
   });
   assert.equal(compile.verdict, 'COMPILE_ERROR');
+  const failing = await run('failing', {
+    parser: 'cargo',
+    expectedTests: ['m::case'],
+    argv: [
+      process.execPath,
+      '-e',
+      "process.stdout.write('test m::case ... FAILED\\n');process.stderr.write('error: test failed, to rerun pass `-p x --bin x`\\n');process.exit(101)",
+    ],
+  });
+  assert.equal(failing.verdict, 'TEST_FAILED', 'cargo names failing tests on stderr after running them');
   assert.equal(await fs.readFile(path.join(root, 'compile', 'stderr.txt'), 'utf8'), 'error[E0308]: mismatched types\n');
   assert.equal(
     (await run('timeout', { timeoutMs: 50, argv: [process.execPath, '-e', 'setInterval(()=>{},1000)'] })).verdict,
