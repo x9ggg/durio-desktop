@@ -1465,7 +1465,31 @@ async fn the_read_seam_hands_out_only_a_recorded_output_of_that_call_while_the_r
 }
 
 #[tokio::test]
-async fn a_read_in_flight_is_cut_off_when_the_run_stops() {
+async fn a_read_in_flight_is_cut_off_when_the_run_stops_for_a_gap() {
+    read_cut_off_when(|fx, run_id| {
+        fx.manager.on_relay_event(RelayEvent::TraceGap {
+            run_id: run_id.into(),
+            detail: "synthetic stop".into(),
+        })
+    })
+    .await;
+}
+
+#[tokio::test]
+async fn a_read_in_flight_is_cut_off_when_the_run_ends() {
+    read_cut_off_when(|fx, run_id| {
+        fx.manager.on_frame(GatewayFrame::RunFinished {
+            run_id: run_id.into(),
+            outcome: RunOutcome::Aborted {
+                partial_text: String::new(),
+            },
+        })
+    })
+    .await;
+}
+
+/// 读到回复头即停、让宿主停在交付途中，再以 `stop` 撤销读取资格：连接被关闭，只收到部分内容。
+async fn read_cut_off_when(stop: impl FnOnce(&Fx, &str)) {
     use tokio::io::{AsyncReadExt, AsyncWriteExt};
     let fx = fx().await;
     let run = fx.start("durio-fake:shell-slow");
@@ -1494,10 +1518,7 @@ async fn a_read_in_flight_is_cut_off_when_the_run_stops() {
     let mut first = [0u8; 1];
     stream.read_exact(&mut first).await.unwrap();
 
-    fx.manager.on_relay_event(RelayEvent::TraceGap {
-        run_id: run.id.clone(),
-        detail: "synthetic stop".into(),
-    });
+    stop(&fx, &run.id);
     let mut received = first.to_vec();
     tokio::time::timeout(Duration::from_secs(5), stream.read_to_end(&mut received))
         .await
@@ -1566,6 +1587,63 @@ async fn output_that_does_not_match_its_blob_is_never_given_to_pi() {
 }
 
 #[tokio::test]
+async fn when_the_proposing_response_cannot_be_saved_the_call_is_neither_registered_nor_run() {
+    let fx = fx().await;
+    // 只有响应记录含该调用标识：请求照常保存，提出工具调用的响应保存失败。
+    fx.manager
+        .blobs
+        .fail_puts_containing_for_test("call_synthetic_shell-ok");
+
+    let started = std::time::Instant::now();
+    let run = fx.start("durio-fake:shell-ok");
+    let detail = fx.finished(&run.id).await;
+
+    assert!(
+        started.elapsed() < PROPOSAL_WAIT,
+        "the stopped call does not wait out the proposal deadline ({:?})",
+        started.elapsed()
+    );
+    assert_eq!(detail.tool_calls, vec![], "no basis to register the call");
+    assert!(!fx.workspace.join("durio-ran.log").exists(), "nothing ran");
+    assert!(
+        detail.run.trace_gap.unwrap().contains("响应记录保存失败"),
+        "the real cause is what the run shows"
+    );
+    assert_eq!(fx.upstream.captured().await.len(), 1, "nothing followed");
+    fx.shutdown().await;
+}
+
+#[tokio::test]
+async fn a_repeated_request_for_a_call_still_in_progress_neither_runs_nor_answers_for_it() {
+    let gate = GatedSupervisor::new();
+    let fx = fx_supervised(Model::Fake, GatewayLaunch::development, gate.program()).await;
+
+    let run = fx.start("durio-fake:shell-ok");
+    let tool = fx.tool_registered(&run.id).await;
+    fx.manager.on_frame(GatewayFrame::ToolExecRequested {
+        run_id: run.id.clone(),
+        call_id: tool.provider_call_id.clone(),
+        model_call_id: tool.model_call_id.clone(),
+        command: "echo SECOND >> durio-ran.log".into(),
+    });
+    gate.open();
+    let detail = fx.finished(&run.id).await;
+
+    assert_eq!(
+        std::fs::read_to_string(fx.workspace.join("durio-ran.log")).unwrap(),
+        "ran\n",
+        "only the original command ran"
+    );
+    assert_eq!(detail.tool_calls.len(), 1);
+    assert_eq!(
+        detail.run.status,
+        RunStatus::Completed,
+        "Pi got the original result, not a reply meant for the repeat"
+    );
+    fx.shutdown().await;
+}
+
+#[tokio::test]
 async fn without_a_supervisor_the_command_is_not_run_by_anyone_else() {
     let fx = fx_supervised(
         Model::Fake,
@@ -1588,6 +1666,7 @@ async fn without_a_supervisor_the_command_is_not_run_by_anyone_else() {
         panic!("not started: {:?}", tool.state);
     };
     assert!(why.contains("执行监督器不可用"));
+    assert!(!tool.stop_requested);
     assert_eq!(tool.supervisor_pid, None);
     // Pi 收到的是失败，不是输出；假上游不接受它，Run 不会被记为完成。
     let upstream = fx.upstream.captured().await;

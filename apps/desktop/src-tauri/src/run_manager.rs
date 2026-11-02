@@ -483,20 +483,16 @@ impl RunManager {
     }
 
     /// 收到 ToolCall 请求即登记其生命周期（同步）：紧随其后的取消在准备阶段也能生效。
+    /// 同一调用仍在处理时重复的请求不执行也不回复：Provider 按调用标识等待，回复只能有原来那一个。
     fn receive_tool(self: &Arc<Self>, request: ToolRequest) {
         let key = (request.run_id.clone(), request.call_id.clone());
-        let fresh = match unpoisoned(&self.tools).entry(key) {
-            std::collections::hash_map::Entry::Occupied(_) => false,
-            std::collections::hash_map::Entry::Vacant(slot) => {
-                slot.insert(ToolLife::default());
-                true
-            }
+        let mut tools = unpoisoned(&self.tools);
+        let std::collections::hash_map::Entry::Vacant(slot) = tools.entry(key) else {
+            return eprintln!("[durio] 忽略仍在处理中的同一 ToolCall 的重复请求");
         };
-        if fresh {
-            tokio::spawn(self.clone().answer_tool(request));
-        } else {
-            self.reply_tool(request, failed("同一 ToolCall 正在处理，不再执行"));
-        }
+        slot.insert(ToolLife::default());
+        drop(tools);
+        tokio::spawn(self.clone().answer_tool(request));
     }
 
     /// Provider 没能取得完整结果：它已中止，宿主按缺口停止该 Run，不继续依赖它的动作。
@@ -898,8 +894,8 @@ impl RunManager {
     }
 
     /// Gateway 读取一次 ToolCall 的完整输出。读取 token 属于仍有效的该 Run、ToolCall 属于该 Run 且结果已记录、
-    /// 请求的 Blob 正是它登记的输出，才交出字节；不提供其他内容。核对通过、Blob 却读不出来时结果无法交付，
-    /// 按缺口停止该 Run。登记在途读取前在同一把锁内再核对一次资格：撤销之后不会再开始交付。
+    /// 请求的 Blob 正是它登记的输出，才交出字节；不提供其他内容。核对与登记在途读取在同一把锁内完成，
+    /// 撤销（Run 结束、停止、缺口）之后不会再开始交付。核对通过、Blob 却读不出来时结果无法交付，按缺口停止该 Run。
     fn on_tool_read(&self, read: ToolOutputRead) {
         let ToolOutputRead {
             run_id,
@@ -908,27 +904,27 @@ impl RunManager {
             read_token,
             stream,
         } = read;
+        let mut live = unpoisoned(&self.live);
         let checked = self
-            .read_allowed(&unpoisoned(&self.live), &run_id, &read_token)
+            .read_allowed(&live, &run_id, &read_token)
             .map_err(ReadRefusal::Denied)
             .and_then(|()| self.recorded_output(&run_id, &call_id, &blob_id));
-        let answer = match checked {
-            Ok(bytes) => Ok((blob_id, bytes)),
-            Err(ReadRefusal::Denied(detail)) => Err(detail),
+        let refusal = match checked {
+            Ok(bytes) => {
+                let reply = tokio::spawn(answer_tool_read(stream, Ok((blob_id, bytes))));
+                let run = live
+                    .get_mut(&run_id)
+                    .expect("读取资格已核对该 Run 仍在执行");
+                return run.reads.push(reply.abort_handle());
+            }
+            Err(ReadRefusal::Denied(detail)) => detail,
             Err(ReadRefusal::Undeliverable(detail)) => {
+                drop(live);
                 self.record_gap(&run_id, &detail);
-                Err(detail)
+                detail
             }
         };
-        let mut live = unpoisoned(&self.live);
-        let answer = answer.and_then(|found| {
-            self.read_allowed(&live, &run_id, &read_token)
-                .map(|()| found)
-        });
-        let reply = tokio::spawn(answer_tool_read(stream, answer));
-        if let Some(run) = live.get_mut(&run_id) {
-            run.reads.push(reply.abort_handle());
-        }
+        tokio::spawn(answer_tool_read(stream, Err(refusal)));
     }
 
     /// 读取资格：该 Run 仍在执行、没有记录缺口，且 token 是它的读取 token。
