@@ -32,18 +32,41 @@ pub enum RegisterError {
     Store(rusqlite::Error),
 }
 
+/// ToolCall 的结束状态（只有结束状态能写入；`running` 只在登记时出现）。
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum ToolEnd {
+    /// 命令已结束；被信号终止时 `signal` 为信号值，`exit_code` 为 128＋信号值。
+    Exited {
+        exit_code: i32,
+        signal: Option<i32>,
+    },
+    Cancelled,
+    NotStarted {
+        detail: String,
+    },
+    Unknown {
+        detail: String,
+    },
+}
+
 /// 一次 ToolCall 的结束事实。`output` 必须在 Exited／Cancelled 时给出（schema 强制）。
 pub struct ToolCallEnd<'a> {
-    pub state: &'a ToolCallState,
+    pub state: &'a ToolEnd,
     pub output: Option<&'a BlobRef>,
+}
+
+/// 首个携带 ToolCall 结果的模型调用：它的第一次 Attempt 与请求记录 Blob。
+pub struct ResultRequest {
+    pub model_request_id: String,
+    pub attempt_id: String,
+    pub request_blob: String,
 }
 
 /// 读取 ToolCall 原始记录所需的引用：完整输出 Blob，以及首个携带结果的请求的第一次 Attempt。
 pub struct ToolCallBlobs {
     pub model_call_id: String,
     pub output_blob: Option<String>,
-    /// (ModelRequest, Attempt, 请求记录 Blob)。
-    pub result_request: Option<(String, String, String)>,
+    pub result_request: Option<ResultRequest>,
 }
 
 impl CoreStore {
@@ -124,11 +147,12 @@ impl CoreStore {
         if let Some(output) = end.output {
             insert_blob(&tx, output, now)?;
         }
-        let (state, exit_code, detail) = state_columns(end.state);
+        let (state, exit_code, signal, detail) = state_columns(end.state);
         let changed = tx.execute(
-            "UPDATE tool_call SET state = ?2, exit_code = ?3, detail = ?4, output_blob = ?5, ended_at = ?6
+            "UPDATE tool_call SET state = ?2, exit_code = ?3, signal = ?4, detail = ?5, output_blob = ?6,
+                ended_at = ?7
              WHERE id = ?1 AND state = 'running'",
-            params![tool_call_id, state, exit_code, detail, end.output.map(BlobRef::id), now],
+            params![tool_call_id, state, exit_code, signal, detail, end.output.map(BlobRef::id), now],
         )?;
         if changed != 1 {
             return Err(rusqlite::Error::QueryReturnedNoRows);
@@ -151,9 +175,13 @@ impl CoreStore {
                     Ok(ToolCallBlobs {
                         model_call_id: r.get(0)?,
                         output_blob: r.get(1)?,
-                        result_request: request
-                            .zip(attempt)
-                            .map(|(request, (attempt, blob))| (request, attempt, blob)),
+                        result_request: request.zip(attempt).map(
+                            |(model_request_id, (attempt_id, request_blob))| ResultRequest {
+                                model_request_id,
+                                attempt_id,
+                                request_blob,
+                            },
+                        ),
                     })
                 },
             )
@@ -169,7 +197,7 @@ pub(super) fn tool_calls(
     conn.prepare(
         "SELECT t.id, t.provider_call_id, t.model_call_id, t.tool, t.command, t.workspace_root,
             t.executor, t.proposed_by, t.seq, t.supervisor_pid, t.result_request_id, t.state,
-            t.exit_code, t.detail, t.requested_at, t.ended_at, b.byte_len
+            t.exit_code, t.detail, t.requested_at, t.ended_at, b.byte_len, t.signal
          FROM tool_call t LEFT JOIN blob b ON b.id = t.output_blob
          WHERE t.run_id = ?1 ORDER BY t.seq",
     )?
@@ -211,9 +239,9 @@ fn links(r: &rusqlite::Row<'_>) -> rusqlite::Result<(i64, Option<u32>, Option<St
     Ok((r.get(8)?, r.get(9)?, r.get(10)?))
 }
 
-/// 第 11–13 列：状态、退出码、说明。
+/// 第 11–13 列与第 17 列：状态、退出码、说明、信号。
 fn state_column(r: &rusqlite::Row<'_>) -> rusqlite::Result<ToolCallState> {
-    parse_state(r.get(11)?, r.get(12)?, r.get(13)?)
+    parse_state(r.get(11)?, (r.get(12)?, r.get(17)?), r.get(13)?)
 }
 
 /// 第 14–16 列：登记与结束时间、完整输出字节数。
@@ -276,25 +304,26 @@ pub(super) fn record_proposals(
     Ok(())
 }
 
-fn state_columns(state: &ToolCallState) -> (&'static str, Option<i32>, Option<&str>) {
+/// 结束状态写入核心库的列值：状态、退出码、信号、说明。
+type EndColumns<'a> = (&'static str, Option<i32>, Option<i32>, Option<&'a str>);
+fn state_columns(state: &ToolEnd) -> EndColumns<'_> {
     match state {
-        ToolCallState::Running => ("running", None, None),
-        ToolCallState::Exited { exit_code } => ("exited", Some(*exit_code), None),
-        ToolCallState::Cancelled => ("cancelled", None, None),
-        ToolCallState::NotStarted { detail } => ("notStarted", None, Some(detail)),
-        ToolCallState::Unknown { detail } => ("unknown", None, Some(detail)),
+        ToolEnd::Exited { exit_code, signal } => ("exited", Some(*exit_code), *signal, None),
+        ToolEnd::Cancelled => ("cancelled", None, None, None),
+        ToolEnd::NotStarted { detail } => ("notStarted", None, None, Some(detail)),
+        ToolEnd::Unknown { detail } => ("unknown", None, None, Some(detail)),
     }
 }
 
 fn parse_state(
     state: String,
-    exit_code: Option<i32>,
+    (exit_code, signal): (Option<i32>, Option<i32>),
     detail: Option<String>,
 ) -> rusqlite::Result<ToolCallState> {
-    // schema 的 CHECK 保证退出码与说明按状态成对出现。
+    // schema 的 CHECK 保证退出码、信号与说明按状态成对出现。
     Ok(match (state.as_str(), exit_code, detail) {
         ("running", ..) => ToolCallState::Running,
-        ("exited", Some(exit_code), _) => ToolCallState::Exited { exit_code },
+        ("exited", Some(exit_code), _) => ToolCallState::Exited { exit_code, signal },
         ("cancelled", ..) => ToolCallState::Cancelled,
         ("notStarted", _, Some(detail)) => ToolCallState::NotStarted { detail },
         ("unknown", _, Some(detail)) => ToolCallState::Unknown { detail },

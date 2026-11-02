@@ -50,13 +50,8 @@ impl SupervisorLaunch {
     /// 开发拓扑（票 21：监督器 debug 构建）：与宿主可执行文件同在 Cargo 目标目录下。
     pub fn development(exec_area: PathBuf) -> Self {
         let exe = std::env::current_exe().expect("宿主可执行文件路径可读");
-        let mut dir = exe.parent().expect("可执行文件有上级目录").to_path_buf();
-        // `cargo test` 的测试二进制在 `deps/` 下。
-        if dir.ends_with("deps") {
-            dir.pop();
-        }
         Self {
-            program: dir.join("durio-supervisor"),
+            program: exe.with_file_name("durio-supervisor"),
             exec_area,
         }
     }
@@ -127,9 +122,6 @@ impl SupervisorHub {
     /// 为 Run 拉起执行监督器并等它完成握手。失败时返回原因（监督器不可用）。
     pub async fn spawn(&self, run_id: &str) -> Result<Supervisor, String> {
         let program = &self.launch.program;
-        if !program.is_file() {
-            return Err(format!("执行监督器不存在：{}", program.display()));
-        }
         let env = execution_env(&self.launch.exec_area, run_id)
             .map_err(|e| format!("无法准备执行侧数据区：{e}"))?;
         let token = mint_token();
@@ -158,7 +150,7 @@ impl SupervisorHub {
             Ok(child) => child,
             Err(e) => {
                 unpoisoned(&self.pending).remove(run_id);
-                return Err(format!("无法启动执行监督器：{e}"));
+                return Err(format!("无法启动执行监督器 {}：{e}", program.display()));
             }
         };
         let pid = child.id().expect("刚拉起的子进程有 pid");

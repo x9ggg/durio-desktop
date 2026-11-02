@@ -13,7 +13,7 @@ use std::sync::{Arc, Mutex, MutexGuard};
 use durio_protocol::app::{
     AttemptRecords, EVENT_RUN_CHANGED, EVENT_RUN_OUTPUT, GatewayStatus, GatewayStatusUpdate,
     ModelViewRecord, ProviderBinding, RunChanged, RunDetail, RunFailureStage, RunOutputUpdate,
-    RunReadiness, RunStatus, RunSummary, ToolCallRecords, ToolCallState,
+    RunReadiness, RunStatus, RunSummary, ToolCallRecords,
 };
 use durio_protocol::control::{
     AgentProvider, GatewayFrame, HostFrame, PI_SDK_PROVIDER, ProviderStage, RunModel, RunOutcome,
@@ -29,7 +29,8 @@ use crate::redact::Redactor;
 use crate::relay::{Relay, RelayDeps, RelayEvent, tool_results};
 use crate::shared::unpoisoned;
 use crate::store::{
-    AcceptError, CoreStore, NewRun, NewToolCall, RegisterError, ToolCallBlobs, ToolCallEnd,
+    AcceptError, CoreStore, NewRun, NewToolCall, RegisterError, ResultRequest, ToolCallBlobs,
+    ToolCallEnd, ToolEnd,
 };
 use crate::supervisor::{ExecOutcome, Supervisor, SupervisorHub};
 
@@ -343,9 +344,15 @@ impl RunManager {
     fn model_view(
         &self,
         model_call_id: &str,
-        (model_request_id, attempt_id, blob): (String, String, String),
+        request: ResultRequest,
     ) -> Result<Option<ModelViewRecord>, String> {
-        let request = self.read_record::<durio_protocol::app::RequestRecord>(&blob, "请求记录")?;
+        let ResultRequest {
+            model_request_id,
+            attempt_id,
+            request_blob,
+        } = request;
+        let request =
+            self.read_record::<durio_protocol::app::RequestRecord>(&request_blob, "请求记录")?;
         let carried = request.and_then(|request| {
             tool_results(&request.body)
                 .into_iter()
@@ -555,13 +562,13 @@ impl RunManager {
             .await
             .clone()
             .map_err(|e| {
-                let state = ToolCallState::NotStarted {
+                let end = ToolEnd::NotStarted {
                     detail: format!("执行监督器不可用，命令未执行：{e}"),
                 };
-                // 未执行的命令记下后总以失败回复 Provider；记录失败时回复的是缺口。
-                self.finish_tool(run_id, &tool_call_id, &state, None, &redactor)
-                    .err()
-                    .unwrap_or_else(|| failed(&format!("执行监督器不可用，命令未执行：{e}")))
+                match self.record_tool_end(run_id, &tool_call_id, &end, None, &redactor) {
+                    Ok(()) => tool_reply(end, None),
+                    Err(gap) => gap,
+                }
             })?;
         self.store()
             .and_then(|mut s| {
@@ -652,27 +659,27 @@ impl RunManager {
         let cancelled = unpoisoned(&self.execs)
             .remove(&key)
             .is_some_and(|f| f.cancelled);
-        let (state, output) = tool_state(outcome, cancelled);
-        match self.finish_tool(
+        let (end, output) = tool_state(outcome, cancelled);
+        match self.record_tool_end(
             &request.run_id,
             &ready.tool_call_id,
-            &state,
+            &end,
             output.as_deref(),
             &ready.redactor,
         ) {
             // 交给 Gateway 的输出与中继的响应一样，先替换宿主已知的上游凭证。
-            Err(refused) => refused,
-            Ok(()) => tool_reply(state, output.map(|o| self.redactor.redact(&o))),
+            Ok(()) => tool_reply(end, output.map(|o| self.redactor.redact(&o))),
+            Err(gap) => gap,
         }
     }
 
-    /// 记下 ToolCall 的结束事实：完整输出先存 Blob，再写核心库。失败按 Trace 缺口停止该 Run，结果不交出。
-    /// 成功时返回 `Ok(())`；未执行的命令（`NotStarted`）也以 `Err` 交回 Provider 的回复。
-    fn finish_tool(
+    /// 记下 ToolCall 的结束事实：完整输出先存 Blob，再写核心库。失败按 Trace 缺口停止该 Run，
+    /// 返回给 Provider 的缺口回复（结果不交出）。
+    fn record_tool_end(
         &self,
         run_id: &str,
         tool_call_id: &str,
-        state: &ToolCallState,
+        state: &ToolEnd,
         output: Option<&str>,
         redactor: &Redactor,
     ) -> Result<(), ToolExecResult> {
@@ -693,11 +700,7 @@ impl RunManager {
                 .map_err(|e| format!("ToolCall 结果写入失败：{e}"))
         });
         self.changed(run_id);
-        match (written, state) {
-            (Err(detail), _) => Err(self.refuse_for_gap(run_id, &detail)),
-            (Ok(()), ToolCallState::NotStarted { detail }) => Err(failed(detail)),
-            (Ok(()), _) => Ok(()),
-        }
+        written.map_err(|detail| self.refuse_for_gap(run_id, &detail))
     }
 
     fn cancel_tool(&self, run_id: &str, call_id: &str) {
@@ -820,27 +823,26 @@ fn failed(detail: &str) -> ToolExecResult {
     }
 }
 
-/// 监督器给出的结局 → ToolCall 的结束状态与完整输出（纯函数）。被信号终止按 128＋信号值记为退出码。
-fn tool_state(outcome: ExecOutcome, cancelled: bool) -> (ToolCallState, Option<String>) {
+/// 监督器给出的结局 → ToolCall 的结束状态与完整输出（纯函数）。被信号终止时保留信号值，
+/// 退出码按 128＋信号值记录。
+fn tool_state(outcome: ExecOutcome, cancelled: bool) -> (ToolEnd, Option<String>) {
     match outcome {
-        ExecOutcome::Finished { output, .. } if cancelled => {
-            (ToolCallState::Cancelled, Some(output))
-        }
+        ExecOutcome::Finished { output, .. } if cancelled => (ToolEnd::Cancelled, Some(output)),
         ExecOutcome::Finished { exit, output } => {
-            let exit_code = match exit {
-                ExecExit::Code { code } => code,
-                ExecExit::Signal { signal } => 128 + signal,
+            let (exit_code, signal) = match exit {
+                ExecExit::Code { code } => (code, None),
+                ExecExit::Signal { signal } => (128 + signal, Some(signal)),
             };
-            (ToolCallState::Exited { exit_code }, Some(output))
+            (ToolEnd::Exited { exit_code, signal }, Some(output))
         }
         ExecOutcome::StartFailed(detail) => (
-            ToolCallState::NotStarted {
+            ToolEnd::NotStarted {
                 detail: format!("命令未能启动：{detail}"),
             },
             None,
         ),
         ExecOutcome::Lost(detail) => (
-            ToolCallState::Unknown {
+            ToolEnd::Unknown {
                 detail: format!("{detail}；不会自动重新执行"),
             },
             None,
@@ -849,15 +851,14 @@ fn tool_state(outcome: ExecOutcome, cancelled: bool) -> (ToolCallState, Option<S
 }
 
 /// 已记录的 ToolCall 结束状态 → 交还 Provider 的结果（纯函数）。
-fn tool_reply(state: ToolCallState, output: Option<String>) -> ToolExecResult {
+fn tool_reply(end: ToolEnd, output: Option<String>) -> ToolExecResult {
     let output = output.unwrap_or_default();
-    match state {
-        ToolCallState::Exited { exit_code } => ToolExecResult::Exited { exit_code, output },
-        ToolCallState::Cancelled => ToolExecResult::Cancelled { output },
-        ToolCallState::NotStarted { detail } | ToolCallState::Unknown { detail } => {
+    match end {
+        ToolEnd::Exited { exit_code, .. } => ToolExecResult::Exited { exit_code, output },
+        ToolEnd::Cancelled => ToolExecResult::Cancelled { output },
+        ToolEnd::NotStarted { detail } | ToolEnd::Unknown { detail } => {
             ToolExecResult::Failed { detail }
         }
-        ToolCallState::Running => unreachable!("结束状态不会是 running"),
     }
 }
 

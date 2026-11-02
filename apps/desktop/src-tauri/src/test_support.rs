@@ -16,12 +16,17 @@ pub fn repo_root() -> PathBuf {
 /// 构建到与测试二进制相同的目标目录（`cargo llvm-cov` 用的是另一个目标目录）。
 pub fn supervisor_program() -> PathBuf {
     static BUILT: std::sync::Once = std::sync::Once::new();
-    let program = crate::supervisor::SupervisorLaunch::development(PathBuf::new()).program;
+    // 测试二进制在 <target>/<profile>/deps/ 下；监督器在 <target>/<profile>/。
+    let exe = std::env::current_exe().expect("测试可执行文件路径可读");
+    let profile_dir = exe
+        .parent()
+        .and_then(Path::parent)
+        .expect("测试二进制在 <target>/<profile>/deps/ 下");
+    let program = profile_dir.join("durio-supervisor");
     BUILT.call_once(|| {
-        let target_dir = program
+        let target_dir = profile_dir
             .parent()
-            .and_then(Path::parent)
-            .expect("可执行文件在 <target>/<profile>/ 下");
+            .expect("<target>/<profile>/ 有上级目录");
         let cargo = std::env::var("CARGO").unwrap_or_else(|_| "cargo".into());
         let status = std::process::Command::new(cargo)
             .args(["build", "-q", "-p", "durio-supervisor", "--target-dir"])

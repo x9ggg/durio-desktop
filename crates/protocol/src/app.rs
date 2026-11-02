@@ -385,8 +385,9 @@ pub struct ToolCallView {
 pub enum ToolCallState {
     /// 已登记，命令执行中或等待执行监督器。
     Running,
-    /// 命令已结束；非 0 是命令失败，不因 Provider 之后的回复改记为成功。
-    Exited { exit_code: i32 },
+    /// 命令已结束；非 0 是命令失败，不因 Provider 之后的回复改记为成功。被信号终止时 `signal`
+    /// 为信号值，`exit_code` 按 shell 惯例为 128＋信号值（交给 Provider 的也是这个值）。
+    Exited { exit_code: i32, signal: Option<i32> },
     /// 应 Provider 的请求停止。
     Cancelled,
     /// 命令未执行（例如执行监督器不可用）。

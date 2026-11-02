@@ -267,7 +267,7 @@ const tool = (over: Partial<ToolCallView> = {}): ToolCallView => ({
   supervisorPid: 4242,
   proposedBy: 'q1',
   resultRequestId: 'q2',
-  state: { state: 'exited', exitCode: 0 },
+  state: { state: 'exited', exitCode: 0, signal: null },
   requestedAt: 1,
   endedAt: 2,
   outputBytes: 3,
@@ -297,8 +297,10 @@ test('a tool call shows its command, executor, workspace and the requests it cam
 });
 
 test('a failed, unknown or unstarted command is never shown as a success', () => {
-  const failed = describeToolCall(tool({ state: { state: 'exited', exitCode: 3 } }), requests);
+  const failed = describeToolCall(tool({ state: { state: 'exited', exitCode: 3, signal: null } }), requests);
   assert.deepEqual([failed.tone, failed.label], ['err', 'ToolCall #1 · bash · 命令失败 · 退出码 3']);
+  const killed = describeToolCall(tool({ state: { state: 'exited', exitCode: 137, signal: 9 } }), requests);
+  assert.deepEqual([killed.tone, killed.label], ['err', 'ToolCall #1 · bash · 命令失败 · 被信号 9 终止（退出码 137）']);
   const unknown = describeToolCall(
     tool({ state: { state: 'unknown', detail: '监督器断开' }, outputBytes: null, resultRequestId: null }),
     requests,

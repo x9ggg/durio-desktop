@@ -919,7 +919,13 @@ async fn pi_runs_a_shell_command_once_in_the_workspace_through_the_host_and_repl
     let [tool] = &detail.tool_calls[..] else {
         panic!("exactly one ToolCall: {detail:?}");
     };
-    assert_eq!(tool.state, ToolCallState::Exited { exit_code: 0 });
+    assert_eq!(
+        tool.state,
+        ToolCallState::Exited {
+            exit_code: 0,
+            signal: None
+        }
+    );
     assert_eq!(
         (tool.tool.as_str(), tool.executor.as_str()),
         ("bash", "executionSupervisor")
@@ -1040,7 +1046,13 @@ async fn a_non_zero_exit_stays_a_failed_command_in_the_record_while_pi_explains_
     let [tool] = &detail.tool_calls[..] else {
         panic!("exactly one ToolCall: {detail:?}");
     };
-    assert_eq!(tool.state, ToolCallState::Exited { exit_code: 3 });
+    assert_eq!(
+        tool.state,
+        ToolCallState::Exited {
+            exit_code: 3,
+            signal: None
+        }
+    );
     let records = fx.records(&tool.id);
     assert_eq!(records.output.as_deref(), Some("SYNTHETIC_STDERR\n"));
     assert!(
@@ -1341,20 +1353,23 @@ fn a_command_killed_by_a_signal_is_a_failed_exit_and_only_a_requested_stop_is_ca
     assert_eq!(
         tool_state(killed.clone(), false),
         (
-            ToolCallState::Exited { exit_code: 137 },
+            ToolEnd::Exited {
+                exit_code: 137,
+                signal: Some(9)
+            },
             Some("partial\n".into())
         ),
-        "the shell convention Pi uses: 128 + signal"
+        "the shell convention Pi uses: 128 + signal, with the signal kept"
     );
     assert_eq!(
         tool_state(killed, true),
-        (ToolCallState::Cancelled, Some("partial\n".into()))
+        (ToolEnd::Cancelled, Some("partial\n".into()))
     );
     let (state, output) = tool_state(ExecOutcome::StartFailed("no such dir".into()), false);
     assert_eq!(
         (state, output),
         (
-            ToolCallState::NotStarted {
+            ToolEnd::NotStarted {
                 detail: "命令未能启动：no such dir".into()
             },
             None

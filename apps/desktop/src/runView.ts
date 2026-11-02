@@ -185,9 +185,7 @@ function toolStatus(state: ToolCallState): { tone: Tone; label: string; detail: 
     case 'running':
       return { tone: 'active', label: '执行中', detail: '' };
     case 'exited':
-      return state.exitCode === 0
-        ? { tone: 'ok', label: '退出码 0', detail: '' }
-        : { tone: 'err', label: `命令失败 · 退出码 ${state.exitCode}`, detail: '' };
+      return exitStatus(state.exitCode, state.signal);
     case 'cancelled':
       return { tone: 'err', label: '已停止', detail: '' };
     case 'notStarted':
@@ -195,6 +193,14 @@ function toolStatus(state: ToolCallState): { tone: Tone; label: string; detail: 
     case 'unknown':
       return { tone: 'err', label: '结果未知', detail: state.detail };
   }
+}
+
+/** 命令退出：0 为成功；被信号终止时说明信号，否则给出退出码。 */
+function exitStatus(exitCode: number, signal: number | null): { tone: Tone; label: string; detail: string } {
+  if (signal !== null)
+    return { tone: 'err', label: `命令失败 · 被信号 ${signal} 终止（退出码 ${exitCode}）`, detail: '' };
+  if (exitCode === 0) return { tone: 'ok', label: '退出码 0', detail: '' };
+  return { tone: 'err', label: `命令失败 · 退出码 ${exitCode}`, detail: '' };
 }
 
 const requestName = (requests: ModelRequestView[], id: string) =>

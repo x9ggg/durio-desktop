@@ -255,7 +255,7 @@ resultRequestId: string | null, state: ToolCallState, requestedAt: number, ended
  */
 outputBytes: number | null, };
 
-export type ToolCallState = { "state": "running" } | { "state": "exited", exitCode: number, } | { "state": "cancelled" } | { "state": "notStarted", detail: string, } | { "state": "unknown", detail: string, };
+export type ToolCallState = { "state": "running" } | { "state": "exited", exitCode: number, signal: number | null, } | { "state": "cancelled" } | { "state": "notStarted", detail: string, } | { "state": "unknown", detail: string, };
 
 /**
  * 一次 ToolCall 的完整结果与实际交给模型的结果视图，分别读取。

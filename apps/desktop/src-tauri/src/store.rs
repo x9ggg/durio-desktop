@@ -15,7 +15,7 @@ use rusqlite::{Connection, OptionalExtension, params};
 mod runs;
 mod tools;
 pub use runs::{AcceptError, AttemptEnd, BeginError, NewRun};
-pub use tools::{NewToolCall, RegisterError, ToolCallBlobs, ToolCallEnd};
+pub use tools::{NewToolCall, RegisterError, ResultRequest, ToolCallBlobs, ToolCallEnd, ToolEnd};
 
 /// 按顺序执行的 schema 迁移；`PRAGMA user_version` 记录已执行到第几条。
 const MIGRATIONS: &[&str] = &["
@@ -205,6 +205,9 @@ const MIGRATIONS: &[&str] = &["
         CHECK ((state = 'running') = (ended_at IS NULL)),
         CHECK ((state IN ('exited', 'cancelled')) = (output_blob IS NOT NULL))
     ) STRICT;
+", "
+    -- 票 45 评审：被信号终止的命令另存信号值（exit_code 按 128＋信号值记录）。
+    ALTER TABLE tool_call ADD COLUMN signal INTEGER CHECK (signal IS NULL OR state = 'exited');
 "];
 
 /// 已校验的 Workspace 根目录：存在的目录，规范化后的 UTF-8 绝对路径。
@@ -657,9 +660,16 @@ mod tests {
             Err(RegisterError::Duplicate)
         ));
 
-        let state = durio_protocol::app::ToolCallState::Unknown {
+        let state = ToolEnd::Unknown {
             detail: "lost".into(),
         };
+        let signal_without_exit = store
+            .conn
+            .execute("UPDATE tool_call SET signal = 9 WHERE id = ?1", [&id]);
+        assert!(
+            signal_without_exit.is_err(),
+            "only an exited command carries a signal"
+        );
         let end = ToolCallEnd {
             state: &state,
             output: None,
@@ -677,6 +687,61 @@ mod tests {
             no_output.is_err(),
             "an exited command must reference its full output"
         );
+    }
+
+    #[test]
+    fn a_command_killed_by_a_signal_reads_back_with_its_signal_and_full_output_size() {
+        let data = tempfile::tempdir().unwrap();
+        version_4_store(data.path());
+        let area = Arc::new(AppDataArea::acquire(data.path()).unwrap());
+        let mut store = CoreStore::open(area.clone()).unwrap();
+        let blobs = crate::blob_store::BlobStore::new(area);
+        store
+            .conn
+            .execute(
+                "INSERT INTO tool_call_proposal VALUES ('r', 'call_1', 'q')",
+                [],
+            )
+            .unwrap();
+        let id = store
+            .register_tool_call(&NewToolCall {
+                run_id: "r",
+                provider_call_id: "call_1|fc",
+                model_call_id: "call_1",
+                tool: "bash",
+                command: "sleep 30",
+                workspace_root: "/ws",
+                executor: "executionSupervisor",
+                proposed_by: "q",
+            })
+            .unwrap();
+        let output = blobs
+            .put(b"partial\n", "text/plain; charset=utf-8")
+            .unwrap();
+
+        let killed = ToolEnd::Exited {
+            exit_code: 137,
+            signal: Some(9),
+        };
+        store
+            .finish_tool_call(
+                &id,
+                &ToolCallEnd {
+                    state: &killed,
+                    output: Some(&output),
+                },
+            )
+            .unwrap();
+
+        let tool = store.run_detail("r").unwrap().unwrap().tool_calls.remove(0);
+        assert_eq!(
+            tool.state,
+            durio_protocol::app::ToolCallState::Exited {
+                exit_code: 137,
+                signal: Some(9)
+            }
+        );
+        assert_eq!(tool.output_bytes, Some(8));
     }
 
     #[test]
