@@ -580,7 +580,7 @@ mod tests {
         let data = tempfile::tempdir().unwrap();
         let project = tempfile::tempdir().unwrap();
         let area = Arc::new(AppDataArea::acquire(data.path()).unwrap());
-        let mut store = CoreStore::open(area.clone()).unwrap();
+        let mut store = CoreStore::open(area.clone()).unwrap().0;
         let workspace_id = store
             .register_workspace(project.path().to_str().unwrap())
             .unwrap()
@@ -897,7 +897,7 @@ mod tests {
         let project = tempfile::tempdir().unwrap();
         let area = Arc::new(AppDataArea::acquire(data.path()).unwrap());
         let accepted = {
-            let mut store = CoreStore::open(area.clone()).unwrap();
+            let mut store = CoreStore::open(area.clone()).unwrap().0;
             let ws = store
                 .register_workspace(project.path().to_str().unwrap())
                 .unwrap();
@@ -911,7 +911,7 @@ mod tests {
                 .unwrap()
         };
 
-        let reopened = CoreStore::open(area).unwrap().runs().unwrap();
+        let reopened = CoreStore::open(area).unwrap().0.runs().unwrap();
 
         assert_eq!(reopened, vec![accepted]);
         assert_eq!(

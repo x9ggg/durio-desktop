@@ -1,12 +1,29 @@
 import { invoke } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
 import { Fragment, useEffect, useState, type FormEvent } from 'react';
-import { EVENT_GATEWAY_STATUS, type GatewayStatus, type GatewayStatusUpdate, type Workspace } from '@durio/protocol';
+import {
+  EVENT_GATEWAY_STATUS,
+  type GatewayStatus,
+  type GatewayStatusUpdate,
+  type StartupReport,
+  type Workspace,
+} from '@durio/protocol';
 import { followGatewayStatus } from './gatewayStatusFeed.ts';
 import { viewGateway, type GatewayView } from './gatewayView.ts';
 import { RunsPanel } from './RunsPanel.tsx';
+import { viewStartup, type StartupView, type StepState } from './startupView.ts';
 
 export function App() {
+  const [startup, setStartup] = useState<StartupView>();
+  const [error, setError] = useState<string>();
+
+  useEffect(() => {
+    invoke<StartupReport>('startup_report').then(
+      (report) => setStartup(viewStartup(report)),
+      (e: unknown) => setError(`无法读取启动结果：${String(e)}`),
+    );
+  }, []);
+
   return (
     <div className="flex min-h-screen flex-col">
       {import.meta.env.DEV && (
@@ -16,9 +33,16 @@ export function App() {
       )}
       <main className="mx-auto flex w-full max-w-3xl flex-col gap-6 p-8">
         <h1 className="text-2xl font-semibold text-primary">durio</h1>
-        <GatewayPanel />
-        <WorkspacePanel />
-        <RunsPanel />
+        {error && <p className="text-sm text-err">{error}</p>}
+        {startup && <StartupPanel view={startup} />}
+        {/* 核心库未就绪时宿主没有启动，依赖它的面板不显示（票 21 启动步骤 ②）。 */}
+        {startup && !startup.blocked && (
+          <>
+            <GatewayPanel />
+            <WorkspacePanel />
+            <RunsPanel />
+          </>
+        )}
       </main>
     </div>
   );
@@ -30,6 +54,31 @@ function Panel({ title, children }: { title: string; children: React.ReactNode }
       <h2 className="mb-3 text-[15px] font-semibold text-primary">{title}</h2>
       {children}
     </section>
+  );
+}
+
+const STEP_MARK: Record<StepState, { mark: string; color: string }> = {
+  done: { mark: '✓', color: 'text-ok' },
+  warn: { mark: '!', color: 'text-active' },
+  failed: { mark: '✕', color: 'text-err' },
+  skipped: { mark: '–', color: 'text-muted' },
+  notReached: { mark: '·', color: 'text-muted' },
+};
+
+function StartupPanel({ view }: { view: StartupView }) {
+  return (
+    <Panel title="启动">
+      <StatusLine tone={view.blocked ? 'err' : 'ok'} label={view.title} detail={view.summary} />
+      <ol className="mt-3 flex flex-col gap-1 text-sm">
+        {view.steps.map((step) => (
+          <li key={step.label} className="grid grid-cols-[1rem_7rem_1fr] gap-2">
+            <span className={STEP_MARK[step.state].color}>{STEP_MARK[step.state].mark}</span>
+            <span className="text-primary">{step.label}</span>
+            <span className="break-all text-muted">{step.detail}</span>
+          </li>
+        ))}
+      </ol>
+    </Panel>
   );
 }
 

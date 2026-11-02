@@ -84,6 +84,112 @@ pub struct Workspace {
     pub registered_at: i64,
 }
 
+/// 本次启动时宿主对应用数据区与核心库实际做了什么（票 21 启动步骤 ①②、票 19 Q11／Q13）。
+/// 核心库未就绪时宿主不拉起 Gateway，UI 只显示这份诊断。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct StartupReport {
+    /// 应用数据区目录。
+    pub data_area: String,
+    pub previous_exit: PreviousExit,
+    pub store: StoreStartup,
+}
+
+/// 上一个持有应用数据区的实例是否正常退出。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(
+    tag = "kind",
+    rename_all = "camelCase",
+    rename_all_fields = "camelCase"
+)]
+pub enum PreviousExit {
+    Clean,
+    /// 退出标记仍在：进程被强杀、崩溃，或启动未完成就结束。`marker` 是标记原文（通常为进程号）。
+    Abnormal {
+        marker: String,
+    },
+}
+
+/// 打开核心库的结果。除 `Ready` 外都表示启动被阻止，各变体只带已经实际完成的步骤。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(
+    tag = "state",
+    rename_all = "camelCase",
+    rename_all_fields = "camelCase"
+)]
+pub enum StoreStartup {
+    Ready {
+        integrity: IntegrityCheck,
+        schema: SchemaChange,
+    },
+    /// 核心库文件无法以 SQLite 打开或读取版本。
+    Unreadable { detail: String },
+    /// 完整性核对发现问题；核心库原样保留，不自动重建。
+    Damaged { findings: Vec<String> },
+    /// 核心库由较新的构建写过：拒绝打开，未写入。
+    NewerSchema {
+        integrity: IntegrityCheck,
+        found: u32,
+        supported: u32,
+    },
+    /// 迁移前快照未能完成：没有开始迁移。
+    SnapshotFailed {
+        integrity: IntegrityCheck,
+        from: u32,
+        to: u32,
+        detail: String,
+    },
+    /// 迁移失败：整个升级已回滚，核心库仍是 `from` 版本。新数据区没有快照。
+    MigrationFailed {
+        integrity: IntegrityCheck,
+        from: u32,
+        to: u32,
+        /// 失败的那条迁移把库升到的版本。
+        failed_version: u32,
+        detail: String,
+        snapshot: Option<PreMigrationSnapshot>,
+    },
+}
+
+/// 打开前的核心库完整性核对（`PRAGMA quick_check`）；上次未正常退出时执行。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub enum IntegrityCheck {
+    NotRun,
+    Passed,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(
+    tag = "kind",
+    rename_all = "camelCase",
+    rename_all_fields = "camelCase"
+)]
+pub enum SchemaChange {
+    /// 新数据区：建立了空的核心库。
+    Created { version: u32 },
+    /// 已是本构建的版本，无需迁移。
+    Current { version: u32 },
+    /// 先保存迁移前快照，再前向迁移。
+    Upgraded {
+        from: u32,
+        to: u32,
+        snapshot: PreMigrationSnapshot,
+    },
+}
+
+/// 一次迁移前快照（`VACUUM INTO`）及核对它所需的事实。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct PreMigrationSnapshot {
+    pub path: String,
+    /// 快照内的 schema 版本，等于迁移前核心库的版本。
+    pub schema_version: u32,
+    #[ts(type = "number")]
+    pub bytes: u64,
+    pub sha256: String,
+}
+
 /// Tauri 事件名：某个 Run 的持久记录有变化，载荷为 [`RunChanged`]；UI 收到后经宿主查询重新读取。
 pub const EVENT_RUN_CHANGED: &str = "run-changed";
 /// Tauri 事件名：运行中的 Provider 输出，载荷为 [`RunOutputUpdate`]。

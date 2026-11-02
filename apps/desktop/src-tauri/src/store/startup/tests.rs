@@ -1,0 +1,538 @@
+//! 启动打开核心库：新数据区、无需升级、迁移前快照与升级、较新 schema、快照或迁移失败、
+//! 异常退出后的完整性核对与损坏、迁移中被强杀后重开。全部使用临时数据区与合成的 P0 记录。
+
+use std::collections::BTreeMap;
+use std::path::Path;
+use std::sync::Arc;
+
+use durio_protocol::app::{
+    IntegrityCheck, PreMigrationSnapshot, PreviousExit, SchemaChange, StoreStartup, ToolCallState,
+};
+use rusqlite::{Connection, OpenFlags};
+use sha2::{Digest, Sha256};
+
+use crate::data_area::AppDataArea;
+use crate::store::{CoreStore, MIGRATIONS};
+
+const CURRENT: u32 = MIGRATIONS.len() as u32;
+
+/// P0 交付过的记录：完整身份链、一次模型调用、两个 ToolCall（旧语义下的 cancelled 与被信号终止）。
+/// 以第 6 条迁移后的结构写入。
+const P0_ROWS: &str = "
+    INSERT INTO project VALUES ('p', 1);
+    INSERT INTO workspace VALUES ('w', 'p', '/ws', 1);
+    INSERT INTO session VALUES ('s', 'p', 1);
+    INSERT INTO task VALUES ('t', 'p', 'w', 's', 1);
+    INSERT INTO turn VALUES ('u', 's', 'hi', 1);
+    INSERT INTO agent_instance VALUES ('a', 't', 'pi-sdk', 1);
+    INSERT INTO run (id, task_id, turn_id, agent_instance_id, project_id, workspace_id, workspace_root,
+      agent_provider, sdk_package, sdk_version, adapter_version, model_service, model_id, protocol,
+      upstream_base_url, relay_endpoint, status, output, accepted_at, ended_at)
+      VALUES ('r', 't', 'u', 'a', 'p', 'w', '/ws', 'pi-sdk', 'pkg', '1.4.0', '0.1.0', 'svc', 'm',
+      'openai-responses', 'http://x/v1', 'http://y/runs/r/v1', 'completed', 'reply', 1, 9);
+    INSERT INTO blob VALUES ('b', 2, 'application/json', 1), ('out', 8, 'text/plain; charset=utf-8', 3);
+    INSERT INTO model_request VALUES ('q', 'r', 1, 'agent', 1), ('q2', 'r', 2, 'agent', 7);
+    INSERT INTO attempt (id, model_request_id, attempt_no, method, path, state, request_blob,
+      recorded_at, usage_raw, usage_source, input_tokens, output_tokens, total_tokens)
+      VALUES ('at', 'q', 1, 'POST', '/responses', 'completed', 'b', 1, '{}', 'response.completed', 5, 3, 8);
+    INSERT INTO tool_call_proposal VALUES ('r', 'call_1', 'q'), ('r', 'call_2', 'q');
+    INSERT INTO tool_call (id, run_id, seq, provider_call_id, model_call_id, tool, command,
+      workspace_root, executor, supervisor_pid, proposed_by, state, output_blob, requested_at, ended_at)
+      VALUES ('tc1', 'r', 1, 'call_1|fc', 'call_1', 'bash', 'sleep 30', '/ws',
+      'executionSupervisor', 7, 'q', 'cancelled', 'out', 3, 4);
+    INSERT INTO tool_call (id, run_id, seq, provider_call_id, model_call_id, tool, command,
+      workspace_root, executor, supervisor_pid, proposed_by, result_request_id, state, exit_code, signal,
+      output_blob, requested_at, ended_at)
+      VALUES ('tc2', 'r', 2, 'call_2|fc', 'call_2', 'bash', 'kill -9 $$', '/ws',
+      'executionSupervisor', 7, 'q', 'q2', 'exited', 137, 9, 'out', 5, 6);
+";
+
+/// 由 P0 某个构建写下、停在 `version` 的核心库（6 或 7），沿用 SQLite 默认的回滚日志模式。
+fn p0_store(data: &Path, version: usize) {
+    let conn = Connection::open(data.join("core.db")).unwrap();
+    for sql in &MIGRATIONS[..6] {
+        conn.execute_batch(sql).unwrap();
+    }
+    conn.execute_batch(P0_ROWS).unwrap();
+    for sql in &MIGRATIONS[6..version] {
+        conn.execute_batch(sql).unwrap();
+    }
+    conn.pragma_update(None, "user_version", version).unwrap();
+}
+
+fn area(data: &Path) -> Arc<AppDataArea> {
+    Arc::new(AppDataArea::acquire(data).unwrap())
+}
+
+fn read_only(path: &Path) -> Connection {
+    Connection::open_with_flags(path, OpenFlags::SQLITE_OPEN_READ_ONLY).unwrap()
+}
+
+fn user_version(conn: &Connection) -> u32 {
+    conn.pragma_query_value(None, "user_version", |r| r.get(0))
+        .unwrap()
+}
+
+fn tool_call_state(conn: &Connection, id: &str) -> String {
+    conn.query_row("SELECT state FROM tool_call WHERE id = ?1", [id], |r| {
+        r.get(0)
+    })
+    .unwrap()
+}
+
+/// 数据区里除锁文件外每个文件的内容摘要。
+fn file_digests(data: &Path) -> BTreeMap<String, String> {
+    let mut digests = BTreeMap::new();
+    for entry in walk(data) {
+        let name = entry.strip_prefix(data).unwrap().display().to_string();
+        if name != "durio.lock" {
+            digests.insert(name, sha256(&entry));
+        }
+    }
+    digests
+}
+
+fn walk(dir: &Path) -> Vec<std::path::PathBuf> {
+    let mut files = vec![];
+    for entry in std::fs::read_dir(dir).unwrap() {
+        let path = entry.unwrap().path();
+        if path.is_dir() {
+            files.extend(walk(&path));
+        } else {
+            files.push(path);
+        }
+    }
+    files
+}
+
+fn sha256(path: &Path) -> String {
+    format!("{:x}", Sha256::digest(std::fs::read(path).unwrap()))
+}
+
+/// 迁移前快照目录里的文件名（排序）。
+fn backups(data: &Path) -> Vec<String> {
+    let Ok(entries) = std::fs::read_dir(data.join("backups")) else {
+        return vec![];
+    };
+    let mut names: Vec<String> = entries
+        .map(|e| e.unwrap().file_name().into_string().unwrap())
+        .collect();
+    names.sort();
+    names
+}
+
+fn upgraded_snapshot(outcome: &StoreStartup) -> &PreMigrationSnapshot {
+    match outcome {
+        StoreStartup::Ready {
+            schema: SchemaChange::Upgraded { snapshot, .. },
+            ..
+        } => snapshot,
+        other => panic!("expected an upgrade: {other:?}"),
+    }
+}
+
+#[test]
+fn a_fresh_data_area_gets_a_new_core_store_and_no_snapshot() {
+    let data = tempfile::tempdir().unwrap();
+
+    let (_, outcome) = CoreStore::open(area(data.path())).unwrap();
+
+    assert_eq!(
+        outcome,
+        StoreStartup::Ready {
+            integrity: IntegrityCheck::NotRun,
+            schema: SchemaChange::Created { version: CURRENT },
+        }
+    );
+    assert_eq!(backups(data.path()), Vec::<String>::new());
+}
+
+#[test]
+fn a_store_already_at_this_version_opens_without_a_snapshot() {
+    let data = tempfile::tempdir().unwrap();
+    let area = area(data.path());
+    drop(CoreStore::open(area.clone()).unwrap());
+
+    let (_, outcome) = CoreStore::open(area).unwrap();
+
+    assert_eq!(
+        outcome,
+        StoreStartup::Ready {
+            integrity: IntegrityCheck::NotRun,
+            schema: SchemaChange::Current { version: CURRENT },
+        }
+    );
+    assert_eq!(backups(data.path()), Vec::<String>::new());
+}
+
+#[test]
+fn upgrading_a_p0_store_first_saves_a_snapshot_that_can_be_checked() {
+    let data = tempfile::tempdir().unwrap();
+    p0_store(data.path(), 6);
+
+    let (_, outcome) = CoreStore::open(area(data.path())).unwrap();
+
+    let StoreStartup::Ready {
+        schema: SchemaChange::Upgraded { from, to, snapshot },
+        ..
+    } = &outcome
+    else {
+        panic!("a version 6 store is upgraded: {outcome:?}");
+    };
+    assert_eq!((*from, *to), (6, CURRENT));
+    let file = Path::new(&snapshot.path);
+    assert_eq!(file.parent().unwrap(), data.path().join("backups"));
+    assert_eq!(backups(data.path()).len(), 1, "only the finished snapshot");
+    assert_eq!(snapshot.sha256, sha256(file));
+    assert_eq!(snapshot.bytes, std::fs::metadata(file).unwrap().len());
+    let saved = read_only(file);
+    assert_eq!((snapshot.schema_version, user_version(&saved)), (6, 6));
+    let check: String = saved
+        .query_row("PRAGMA quick_check", [], |r| r.get(0))
+        .unwrap();
+    assert_eq!(check, "ok");
+    assert_eq!(
+        tool_call_state(&saved, "tc1"),
+        "cancelled",
+        "the snapshot holds the records as they were before migrating"
+    );
+}
+
+#[test]
+fn upgrading_keeps_p0_identities_and_relations_and_leaves_unknown_facts_missing() {
+    let data = tempfile::tempdir().unwrap();
+    p0_store(data.path(), 6);
+
+    let (store, _) = CoreStore::open(area(data.path())).unwrap();
+
+    let workspaces = store.workspaces().unwrap();
+    assert_eq!(
+        workspaces
+            .iter()
+            .map(|w| (w.id.as_str(), w.project_id.as_str(), w.root_path.as_str()))
+            .collect::<Vec<_>>(),
+        vec![("w", "p", "/ws")]
+    );
+    let detail = store.run_detail("r").unwrap().unwrap();
+    assert_eq!(
+        (
+            detail.run.workspace_id.as_str(),
+            detail.run.input.as_str(),
+            detail.run.output.as_deref()
+        ),
+        ("w", "hi", Some("reply"))
+    );
+    let requests: Vec<_> = detail
+        .model_requests
+        .iter()
+        .map(|q| (q.id.as_str(), q.source_tool_call_ids.clone()))
+        .collect();
+    assert_eq!(
+        requests,
+        vec![("q", vec![]), ("q2", vec!["tc2".to_owned()])],
+        "the tool result keeps feeding the request it fed before"
+    );
+    let usage = detail.model_requests[0].attempts[0]
+        .usage
+        .final_report
+        .clone()
+        .unwrap();
+    assert_eq!(
+        (usage.input_tokens, usage.output_tokens, usage.total_tokens),
+        (Some(5), Some(3), Some(8))
+    );
+    let [cancelled, killed] = &detail.tool_calls[..] else {
+        panic!("both tool calls are kept: {:?}", detail.tool_calls);
+    };
+    assert_eq!(
+        (
+            cancelled.id.as_str(),
+            cancelled.proposed_by.as_str(),
+            cancelled.output_bytes
+        ),
+        ("tc1", "q", Some(8))
+    );
+    assert!(
+        matches!(cancelled.state, ToolCallState::Unknown { .. }),
+        "an exit the old record never kept is not made up: {:?}",
+        cancelled.state
+    );
+    assert_eq!(
+        (killed.id.as_str(), killed.result_request_id.as_deref()),
+        ("tc2", Some("q2"))
+    );
+    assert_eq!(
+        killed.state,
+        ToolCallState::Exited {
+            exit_code: 137,
+            signal: Some(9)
+        }
+    );
+}
+
+#[test]
+fn a_store_written_by_a_newer_build_is_refused_without_being_written() {
+    let data = tempfile::tempdir().unwrap();
+    p0_store(data.path(), 7);
+    {
+        let newer = Connection::open(data.path().join("core.db")).unwrap();
+        newer
+            .execute_batch("CREATE TABLE later_fact (id TEXT PRIMARY KEY) STRICT;")
+            .unwrap();
+        newer
+            .pragma_update(None, "user_version", CURRENT + 1)
+            .unwrap();
+    }
+    let before = file_digests(data.path());
+
+    let refused = CoreStore::open(area(data.path()));
+
+    let Err(outcome) = refused else {
+        panic!("a newer schema must not be opened");
+    };
+    assert_eq!(
+        outcome,
+        StoreStartup::NewerSchema {
+            integrity: IntegrityCheck::NotRun,
+            found: CURRENT + 1,
+            supported: CURRENT,
+        }
+    );
+    assert_eq!(
+        file_digests(data.path()),
+        before,
+        "nothing in the data area changes"
+    );
+}
+
+#[test]
+fn a_failed_migration_rolls_the_whole_upgrade_back_and_keeps_the_snapshot() {
+    let data = tempfile::tempdir().unwrap();
+    p0_store(data.path(), 6);
+    let mut migrations = MIGRATIONS.to_vec();
+    migrations.push("CREATE TABLE p1_fact (id TEXT) STRICT; INSERT INTO missing VALUES (1);");
+
+    let failed = CoreStore::open_migrating(area(data.path()), &migrations);
+
+    let Err(StoreStartup::MigrationFailed {
+        integrity,
+        from,
+        to,
+        failed_version,
+        detail,
+        snapshot: Some(snapshot),
+    }) = failed.map(|(_, o)| o)
+    else {
+        panic!("the upgrade must fail with its snapshot");
+    };
+    assert_eq!(
+        (integrity, from, to, failed_version),
+        (IntegrityCheck::NotRun, 6, CURRENT + 1, CURRENT + 1)
+    );
+    assert!(detail.contains("missing"), "{detail}");
+    let kept = read_only(&data.path().join("core.db"));
+    assert_eq!(user_version(&kept), 6, "no step of the upgrade is kept");
+    assert_eq!(tool_call_state(&kept, "tc1"), "cancelled");
+    let saved = read_only(Path::new(&snapshot.path));
+    assert_eq!(
+        (user_version(&saved), sha256(Path::new(&snapshot.path))),
+        (6, snapshot.sha256)
+    );
+}
+
+#[test]
+fn a_snapshot_that_cannot_be_saved_stops_the_upgrade_before_it_starts() {
+    use std::os::unix::fs::PermissionsExt;
+    let data = tempfile::tempdir().unwrap();
+    p0_store(data.path(), 6);
+    let backups_dir = data.path().join("backups");
+    std::fs::create_dir(&backups_dir).unwrap();
+    std::fs::set_permissions(&backups_dir, std::fs::Permissions::from_mode(0o500)).unwrap();
+
+    let failed = CoreStore::open(area(data.path())).map(|(_, o)| o);
+    std::fs::set_permissions(&backups_dir, std::fs::Permissions::from_mode(0o700)).unwrap();
+
+    let Err(StoreStartup::SnapshotFailed {
+        integrity,
+        from,
+        to,
+        detail,
+    }) = failed
+    else {
+        panic!("the upgrade must stop at the snapshot: {failed:?}");
+    };
+    assert_eq!((integrity, from, to), (IntegrityCheck::NotRun, 6, CURRENT));
+    assert!(!detail.is_empty());
+    let kept = read_only(&data.path().join("core.db"));
+    assert_eq!(user_version(&kept), 6);
+    assert_eq!(tool_call_state(&kept, "tc1"), "cancelled");
+}
+
+/// 让上一个持有者看起来没有正常退出：取得独占权后不经正常退出就释放。
+fn leave_without_a_clean_exit(data: &Path) {
+    drop(AppDataArea::acquire(data).unwrap());
+}
+
+#[test]
+fn after_an_abnormal_exit_a_damaged_store_is_reported_and_left_as_it_is() {
+    let data = tempfile::tempdir().unwrap();
+    p0_store(data.path(), 7);
+    {
+        let conn = Connection::open(data.path().join("core.db")).unwrap();
+        conn.execute_batch(
+            "CREATE TABLE filler (x BLOB);
+             WITH RECURSIVE c(n) AS (SELECT 1 UNION ALL SELECT n + 1 FROM c WHERE n < 400)
+             INSERT INTO filler SELECT randomblob(900) FROM c;
+             CREATE INDEX filler_x ON filler (x);",
+        )
+        .unwrap();
+    }
+    // 保留文件头与 schema 页，把中间的数据页写坏。
+    let db = data.path().join("core.db");
+    let mut bytes = std::fs::read(&db).unwrap();
+    let page = 4096;
+    for b in &mut bytes[20 * page..60 * page] {
+        *b = 0xA5;
+    }
+    std::fs::write(&db, &bytes).unwrap();
+    leave_without_a_clean_exit(data.path());
+    let before = file_digests(data.path());
+
+    let first = CoreStore::open(area(data.path())).map(|(_, o)| o);
+    let second = CoreStore::open(area(data.path())).map(|(_, o)| o);
+
+    let Err(StoreStartup::Damaged { findings }) = &first else {
+        panic!("the integrity check must find the damage: {first:?}");
+    };
+    assert!(!findings.is_empty());
+    assert_eq!(second, first, "the damaged store is not rebuilt in between");
+    assert_eq!(
+        file_digests(data.path()),
+        before,
+        "the damaged store is kept"
+    );
+}
+
+#[test]
+fn after_an_abnormal_exit_an_intact_store_passes_the_check_and_keeps_later_writes() {
+    let data = tempfile::tempdir().unwrap();
+    let project = tempfile::tempdir().unwrap();
+    p0_store(data.path(), 6);
+    {
+        let (mut store, outcome) = CoreStore::open(area(data.path())).unwrap();
+        upgraded_snapshot(&outcome);
+        store
+            .register_workspace(project.path().to_str().unwrap())
+            .unwrap();
+    } // 没有正常退出
+
+    let area = area(data.path());
+    let (store, outcome) = CoreStore::open(area.clone()).unwrap();
+
+    assert!(matches!(
+        area.previous_exit(),
+        PreviousExit::Abnormal { .. }
+    ));
+    assert_eq!(
+        outcome,
+        StoreStartup::Ready {
+            integrity: IntegrityCheck::Passed,
+            schema: SchemaChange::Current { version: CURRENT },
+        }
+    );
+    assert_eq!(
+        store.workspaces().unwrap().len(),
+        2,
+        "recovery never rolls back to the snapshot"
+    );
+    assert_eq!(backups(data.path()).len(), 1, "no further snapshot");
+}
+
+const CHILD_DATA: &str = "DURIO_TEST_KILLED_MIGRATION_DATA";
+
+/// 写入大量数据、来不及提交的迁移：父测试在它写进 WAL 的过程中强杀进程。
+const SLOW_MIGRATION: &str = "
+    CREATE TABLE filler AS
+      WITH RECURSIVE c(n) AS (SELECT 1 UNION ALL SELECT n + 1 FROM c WHERE n < 200000000)
+      SELECT n, randomblob(64) AS pad FROM c;
+";
+
+#[test]
+#[ignore = "由 a_host_killed_during_migration_reopens_the_original_version_and_keeps_the_first_snapshot 以子进程运行"]
+fn migrating_child_process() {
+    let dir = std::env::var(CHILD_DATA).expect("only run as a child process");
+    let mut migrations = MIGRATIONS.to_vec();
+    migrations.push(SLOW_MIGRATION);
+    let outcome = CoreStore::open_migrating(area(Path::new(&dir)), &migrations).map(|(_, o)| o);
+    panic!("the migration ended before the parent killed this process: {outcome:?}");
+}
+
+#[test]
+fn a_host_killed_during_migration_reopens_the_original_version_and_keeps_the_first_snapshot() {
+    use std::process::{Command, Stdio};
+    use std::time::{Duration, Instant};
+    let data = tempfile::tempdir().unwrap();
+    p0_store(data.path(), 7);
+    let mut child = Command::new(std::env::current_exe().unwrap())
+        .args([
+            "--exact",
+            "store::startup::tests::migrating_child_process",
+            "--ignored",
+        ])
+        .env(CHILD_DATA, data.path())
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .spawn()
+        .unwrap();
+    let wal = data.path().join("core.db-wal");
+    let deadline = Instant::now() + Duration::from_secs(60);
+    // 迁移事务已在往 WAL 写入未提交的页。
+    while std::fs::metadata(&wal).map_or(0, |m| m.len()) < 4 << 20 {
+        assert!(
+            child.try_wait().unwrap().is_none(),
+            "the child ended before it was killed"
+        );
+        assert!(Instant::now() < deadline, "the migration never got going");
+        std::thread::sleep(Duration::from_millis(10));
+    }
+    child.kill().unwrap();
+    child.wait().unwrap();
+    let first_snapshots = backups(data.path());
+    assert_eq!(
+        first_snapshots.len(),
+        1,
+        "the snapshot came before migrating"
+    );
+    let first = data.path().join("backups").join(&first_snapshots[0]);
+    let first_digest = sha256(&first);
+
+    let mut migrations = MIGRATIONS.to_vec();
+    migrations.push("CREATE TABLE p1_fact (id TEXT PRIMARY KEY) STRICT;");
+    let area = area(data.path());
+    let (store, outcome) = CoreStore::open_migrating(area.clone(), &migrations).unwrap();
+
+    assert_eq!(
+        area.previous_exit(),
+        &PreviousExit::Abnormal {
+            marker: child.id().to_string()
+        }
+    );
+    let StoreStartup::Ready {
+        integrity: IntegrityCheck::Passed,
+        schema:
+            SchemaChange::Upgraded {
+                from: 7,
+                to,
+                snapshot,
+            },
+    } = &outcome
+    else {
+        panic!("the reopened store is still at version 7 and upgrades again: {outcome:?}");
+    };
+    assert_eq!(*to, CURRENT + 1);
+    assert_ne!(Path::new(&snapshot.path), first);
+    assert_eq!(sha256(&first), first_digest, "the first snapshot is kept");
+    assert_eq!(user_version(&read_only(&first)), 7);
+    assert_eq!(store.run_detail("r").unwrap().unwrap().tool_calls.len(), 2);
+}

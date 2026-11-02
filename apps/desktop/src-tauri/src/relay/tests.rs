@@ -37,7 +37,7 @@ async fn fx_upstream(upstream_base_url: impl FnOnce(&FakeUpstream) -> String) ->
     let data = tempfile::tempdir().unwrap();
     let project = tempfile::tempdir().unwrap();
     let area = Arc::new(AppDataArea::acquire(data.path()).unwrap());
-    let mut store = CoreStore::open(area.clone()).unwrap();
+    let mut store = CoreStore::open(area.clone()).unwrap().0;
     let workspace_id = store
         .register_workspace(project.path().to_str().unwrap())
         .unwrap()

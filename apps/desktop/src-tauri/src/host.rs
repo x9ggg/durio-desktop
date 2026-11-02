@@ -4,7 +4,7 @@
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 
-use durio_protocol::app::GatewayStatusUpdate;
+use durio_protocol::app::{GatewayStatusUpdate, StartupReport};
 use tokio::sync::watch;
 
 use crate::blob_store::BlobStore;
@@ -15,7 +15,28 @@ use crate::run_manager::{RunDeps, RunManager, UiEvent};
 use crate::store::CoreStore;
 use crate::supervisor::{SupervisorHub, SupervisorLaunch};
 
+/// 启动结果：核心库就绪才有宿主；否则只有启动诊断，Gateway 与执行都未开始。
+pub enum Launched {
+    Ready(Host),
+    Blocked(BlockedStartup),
+}
+
+/// 被阻止的启动：仍持有应用数据区，直到应用退出。
+pub struct BlockedStartup {
+    pub report: StartupReport,
+    area: Arc<AppDataArea>,
+}
+
+impl BlockedStartup {
+    pub fn shutdown(&self) {
+        self.area.exit_blocked();
+    }
+}
+
 pub struct Host {
+    /// 本次启动对数据区与核心库做了什么。
+    pub startup: StartupReport,
+    area: Arc<AppDataArea>,
     pub store: Arc<Mutex<CoreStore>>,
     pub runs: Arc<RunManager>,
     pub gateway_status: watch::Receiver<GatewayStatusUpdate>,
@@ -31,7 +52,7 @@ impl Host {
         cache_dir: Result<PathBuf, String>,
         model: Result<Option<ModelService>, String>,
         notify: Box<dyn Fn(UiEvent) + Send + Sync>,
-    ) -> Result<Self, String> {
+    ) -> Result<Launched, String> {
         let area = data_dir
             .and_then(|dir| AppDataArea::acquire(&dir))
             .unwrap_or_else(|e| {
@@ -59,8 +80,25 @@ impl Host {
         supervisor: SupervisorLaunch,
         model: Result<Option<ModelService>, String>,
         notify: Box<dyn Fn(UiEvent) + Send + Sync>,
-    ) -> Result<Self, String> {
-        let store = Arc::new(Mutex::new(CoreStore::open(area.clone())?));
+    ) -> Result<Launched, String> {
+        let opened = CoreStore::open(area.clone());
+        let startup = StartupReport {
+            data_area: area.root().display().to_string(),
+            previous_exit: area.previous_exit().clone(),
+            store: match &opened {
+                Ok((_, ready)) => ready.clone(),
+                Err(blocked) => blocked.clone(),
+            },
+        };
+        log_startup(&area, &startup);
+        let Ok((store, _)) = opened else {
+            // 核心库未就绪：不拉起 Gateway、监督器或中继（票 21 启动步骤 ② 阻止进入主界面）。
+            return Ok(Launched::Blocked(BlockedStartup {
+                report: startup,
+                area,
+            }));
+        };
+        let store = Arc::new(Mutex::new(store));
         let gateway = Gateway::start(launch(area.clone()));
         let frames = gateway
             .take_frames()
@@ -72,7 +110,7 @@ impl Host {
             .map_err(|e| format!("无法建立执行监督器控制 socket：{e}"))?;
         let runs = RunManager::start(RunDeps {
             store: store.clone(),
-            blobs: Arc::new(BlobStore::new(area)),
+            blobs: Arc::new(BlobStore::new(area.clone())),
             supervisors,
             model,
             gateway: gateway.link(),
@@ -82,12 +120,40 @@ impl Host {
         })
         .await
         .map_err(|e| format!("无法启动模型中继：{e}"))?;
-        Ok(Self {
+        Ok(Launched::Ready(Self {
+            startup,
+            area,
             store,
             runs,
             gateway_status: gateway.status(),
             gateway: Mutex::new(Some(gateway)),
-        })
+        }))
+    }
+}
+
+/// 每次启动的结果追加一行到宿主日志（票 21：JSON Lines），不改写之前的记录。
+/// 日志写不了不影响启动：同样内容已在启动诊断里，这里只报告。
+fn log_startup(area: &AppDataArea, startup: &StartupReport) {
+    let path = area.host_log();
+    let mut line = serde_json::json!({
+        "at": crate::shared::now_millis(),
+        "event": "startup",
+        "startup": startup,
+    })
+    .to_string();
+    line.push('\n');
+    let dir = path.parent().expect("宿主日志在数据区的 logs/ 下");
+    let appended = std::fs::create_dir_all(dir).and_then(|()| {
+        use std::io::Write;
+        let mut file = std::fs::File::options()
+            .create(true)
+            .append(true)
+            .open(&path)?;
+        file.write_all(line.as_bytes())?;
+        file.sync_all()
+    });
+    if let Err(e) = appended {
+        eprintln!("[durio] 无法写入宿主日志 {}：{e}", path.display());
     }
 }
 
@@ -99,12 +165,14 @@ impl Host {
             gateway.shutdown().await;
         }
         self.runs.close_supervisors();
+        self.area.exit_cleanly();
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use durio_protocol::app::{PreviousExit, SchemaChange, StoreStartup};
 
     #[tokio::test]
     async fn without_an_execution_area_the_host_does_not_start() {
@@ -118,24 +186,82 @@ mod tests {
         )
         .await;
 
-        let Err(reason) = launched else {
+        let Err(reason) = launched.map(|_| ()) else {
             panic!("the host must not start without an execution area");
         };
         assert!(reason.contains("无法确定执行侧数据区：no cache directory"));
     }
 
     #[tokio::test]
+    async fn a_store_from_a_newer_build_blocks_startup_before_anything_runs_and_says_why() {
+        let data = tempfile::tempdir().unwrap();
+        {
+            let conn = rusqlite::Connection::open(data.path().join("core.db")).unwrap();
+            conn.pragma_update(None, "user_version", 99).unwrap();
+        }
+        let launch = || {
+            Host::launch(
+                Ok(data.path().to_path_buf()),
+                Ok(data.path().join("cache")),
+                Ok(None),
+                Box::new(|_| {}),
+            )
+        };
+
+        let mut reports = vec![];
+        for _ in 0..2 {
+            let Launched::Blocked(blocked) = launch().await.unwrap() else {
+                panic!("the host must not start on a newer store");
+            };
+            reports.push(blocked.report.clone());
+            blocked.shutdown();
+        }
+
+        let [first, second] = &reports[..] else {
+            unreachable!()
+        };
+        assert_eq!(first.data_area, data.path().display().to_string());
+        assert_eq!(first.previous_exit, PreviousExit::Clean);
+        assert!(matches!(
+            first.store,
+            StoreStartup::NewerSchema { found: 99, .. }
+        ));
+        assert_eq!(
+            second, first,
+            "a blocked start does not leave an abnormal exit behind"
+        );
+        assert!(
+            !data.path().join("run").exists() && !data.path().join("logs/gateway.log").exists(),
+            "neither the gateway nor the supervisors were started"
+        );
+        let logged: Vec<StartupReport> = std::fs::read_to_string(data.path().join("logs/host.log"))
+            .unwrap()
+            .lines()
+            .map(|line| {
+                let entry: serde_json::Value = serde_json::from_str(line).unwrap();
+                serde_json::from_value(entry["startup"].clone()).unwrap()
+            })
+            .collect();
+        assert_eq!(
+            logged, reports,
+            "every start is appended; the first is kept"
+        );
+    }
+
+    #[tokio::test]
     async fn a_launched_host_reports_the_missing_model_service_and_keeps_the_gateway() {
         let data = tempfile::tempdir().unwrap();
 
-        let host = Host::launch(
+        let Launched::Ready(host) = Host::launch(
             Ok(data.path().to_path_buf()),
             Ok(data.path().join("cache")),
             Ok(None),
             Box::new(|_| {}),
         )
         .await
-        .unwrap();
+        .unwrap() else {
+            panic!("a fresh data area starts the host");
+        };
 
         assert!(
             host.runs
@@ -146,8 +272,20 @@ mod tests {
         );
         assert!(data.path().join("core.db").exists());
         assert!(data.path().join("run/supervisor.sock").exists());
+        assert!(matches!(
+            host.startup.store,
+            StoreStartup::Ready {
+                schema: SchemaChange::Created { .. },
+                ..
+            }
+        ));
         host.shutdown().await;
         assert!(host.gateway.lock().unwrap().is_none());
+        assert_eq!(
+            std::fs::read_to_string(data.path().join("durio.lock")).unwrap(),
+            "",
+            "an orderly exit leaves no abnormal-exit marker"
+        );
         assert!(
             !data.path().join("run/supervisor.sock").exists(),
             "no control socket is left behind after exit"

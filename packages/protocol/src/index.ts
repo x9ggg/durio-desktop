@@ -134,6 +134,46 @@ rootPath: string,
  */
 registeredAt: number, };
 
+/**
+ * 本次启动时宿主对应用数据区与核心库实际做了什么（票 21 启动步骤 ①②、票 19 Q11／Q13）。
+ * 核心库未就绪时宿主不拉起 Gateway，UI 只显示这份诊断。
+ */
+export type StartupReport = { 
+/**
+ * 应用数据区目录。
+ */
+dataArea: string, previousExit: PreviousExit, store: StoreStartup, };
+
+/**
+ * 上一个持有应用数据区的实例是否正常退出。
+ */
+export type PreviousExit = { "kind": "clean" } | { "kind": "abnormal", marker: string, };
+
+/**
+ * 打开核心库的结果。除 `Ready` 外都表示启动被阻止，各变体只带已经实际完成的步骤。
+ */
+export type StoreStartup = { "state": "ready", integrity: IntegrityCheck, schema: SchemaChange, } | { "state": "unreadable", detail: string, } | { "state": "damaged", findings: Array<string>, } | { "state": "newerSchema", integrity: IntegrityCheck, found: number, supported: number, } | { "state": "snapshotFailed", integrity: IntegrityCheck, from: number, to: number, detail: string, } | { "state": "migrationFailed", integrity: IntegrityCheck, from: number, to: number, 
+/**
+ * 失败的那条迁移把库升到的版本。
+ */
+failedVersion: number, detail: string, snapshot: PreMigrationSnapshot | null, };
+
+/**
+ * 打开前的核心库完整性核对（`PRAGMA quick_check`）；上次未正常退出时执行。
+ */
+export type IntegrityCheck = "notRun" | "passed";
+
+export type SchemaChange = { "kind": "created", version: number, } | { "kind": "current", version: number, } | { "kind": "upgraded", from: number, to: number, snapshot: PreMigrationSnapshot, };
+
+/**
+ * 一次迁移前快照（`VACUUM INTO`）及核对它所需的事实。
+ */
+export type PreMigrationSnapshot = { path: string, 
+/**
+ * 快照内的 schema 版本，等于迁移前核心库的版本。
+ */
+schemaVersion: number, bytes: number, sha256: string, };
+
 export type RunChanged = { runId: string, };
 
 /**

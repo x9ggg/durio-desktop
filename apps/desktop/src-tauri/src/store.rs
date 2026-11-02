@@ -5,7 +5,7 @@
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, MutexGuard};
 
-use durio_protocol::app::Workspace;
+use durio_protocol::app::{StoreStartup, Workspace};
 
 use crate::data_area::AppDataArea;
 use crate::shared::now_millis;
@@ -13,11 +13,12 @@ use crate::shared::now_millis;
 use rusqlite::{Connection, OptionalExtension, params};
 
 mod runs;
+mod startup;
 mod tools;
 pub use runs::{AcceptError, AttemptEnd, BeginError, NewRun};
 pub use tools::{NewToolCall, RegisterError, ResultRequest, ToolCallBlobs, ToolCallEnd, ToolEnd};
 
-/// 按顺序执行的 schema 迁移；`PRAGMA user_version` 记录已执行到第几条。
+/// 按顺序执行的 schema 迁移；`PRAGMA user_version` 记录已执行到第几条。启动时的执行方式见 [`startup`]。
 const MIGRATIONS: &[&str] = &["
     CREATE TABLE project (
         id TEXT PRIMARY KEY,
@@ -289,28 +290,18 @@ pub struct CoreStore {
 }
 
 impl CoreStore {
-    pub fn open(area: Arc<AppDataArea>) -> Result<Self, String> {
-        let path = area.core_db();
-        let fail = |e: rusqlite::Error| format!("无法打开核心库 {}：{e}", path.display());
-        let mut conn = Connection::open(&path).map_err(fail)?;
-        conn.pragma_update(None, "journal_mode", "WAL")
-            .map_err(fail)?;
-        conn.pragma_update(None, "synchronous", "FULL")
-            .map_err(fail)?;
-        conn.pragma_update(None, "foreign_keys", true)
-            .map_err(fail)?;
-        let version: usize = conn
-            .pragma_query_value(None, "user_version", |r| r.get(0))
-            .map_err(fail)?;
-        if version > MIGRATIONS.len() {
-            // 旧构建遇到新 schema：拒绝打开，不尝试降级（票 19 Q11）。
-            return Err(format!(
-                "核心库 schema 版本 {version} 高于本构建支持的 {}，拒绝打开",
-                MIGRATIONS.len()
-            ));
-        }
-        migrate(&mut conn, version).map_err(fail)?;
-        Ok(Self { conn, _area: area })
+    /// 打开核心库：新数据区建库；旧版本先保存迁移前快照再前向迁移；较新版本拒绝（票 19 Q11／Q13）。
+    /// 成功时附带的结果总是 [`StoreStartup::Ready`]；失败时核心库保持打开前的内容，启动应被阻止。
+    pub fn open(area: Arc<AppDataArea>) -> Result<(Self, StoreStartup), StoreStartup> {
+        Self::open_migrating(area, MIGRATIONS)
+    }
+
+    fn open_migrating(
+        area: Arc<AppDataArea>,
+        migrations: &[&str],
+    ) -> Result<(Self, StoreStartup), StoreStartup> {
+        let (conn, ready) = startup::open(&area, migrations)?;
+        Ok((Self { conn, _area: area }, ready))
     }
 
     /// 登记用户给出的目录为 Workspace，并为它建立 Project。同一目录（规范化后）再次登记返回原记录。
@@ -373,16 +364,6 @@ impl CoreStore {
     }
 }
 
-fn migrate(conn: &mut Connection, version: usize) -> rusqlite::Result<()> {
-    for (index, sql) in MIGRATIONS.iter().enumerate().skip(version) {
-        let tx = conn.transaction()?;
-        tx.execute_batch(sql)?;
-        tx.pragma_update(None, "user_version", index + 1)?;
-        tx.commit()?;
-    }
-    Ok(())
-}
-
 fn workspace_row(row: &rusqlite::Row<'_>) -> rusqlite::Result<Workspace> {
     Ok(Workspace {
         id: row.get(0)?,
@@ -398,7 +379,9 @@ mod tests {
 
     /// 取得数据区独占权并打开核心库。每个测试只取一次独占权；跨进程重启见 data_area 测试。
     fn open(dir: &Path) -> CoreStore {
-        CoreStore::open(Arc::new(AppDataArea::acquire(dir).unwrap())).unwrap()
+        CoreStore::open(Arc::new(AppDataArea::acquire(dir).unwrap()))
+            .unwrap()
+            .0
     }
 
     fn path(p: &Path) -> &str {
@@ -414,9 +397,10 @@ mod tests {
 
         let registered = CoreStore::open(area.clone())
             .unwrap()
+            .0
             .register_workspace(path(project_dir.path()))
             .unwrap(); // 第一个连接在此关闭
-        let reopened = CoreStore::open(area).unwrap().workspaces().unwrap();
+        let reopened = CoreStore::open(area).unwrap().0.workspaces().unwrap();
 
         assert_eq!(reopened, vec![registered.clone()]);
         assert_eq!(
@@ -744,7 +728,7 @@ mod tests {
         let data = tempfile::tempdir().unwrap();
         version_4_store(data.path());
         let area = Arc::new(AppDataArea::acquire(data.path()).unwrap());
-        let mut store = CoreStore::open(area.clone()).unwrap();
+        let mut store = CoreStore::open(area.clone()).unwrap().0;
         let blobs = crate::blob_store::BlobStore::new(area);
         store
             .conn

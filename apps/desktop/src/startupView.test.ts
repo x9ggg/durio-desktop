@@ -1,0 +1,132 @@
+import { strict as assert } from 'node:assert';
+import { test } from 'node:test';
+import type { PreMigrationSnapshot, StartupReport, StoreStartup } from '@durio/protocol';
+import { viewStartup, type StepState } from './startupView.ts';
+
+const snapshot: PreMigrationSnapshot = {
+  path: '/data/backups/core-v6-0190.db',
+  schemaVersion: 6,
+  bytes: 4096,
+  sha256: 'ab12cd34',
+};
+const report = (store: StoreStartup, marker?: string): StartupReport => ({
+  dataArea: '/data',
+  previousExit: marker === undefined ? { kind: 'clean' } : { kind: 'abnormal', marker },
+  store,
+});
+const states = (r: StartupReport): [string, StepState][] => viewStartup(r).steps.map((s) => [s.label, s.state]);
+const detail = (r: StartupReport, label: string) => viewStartup(r).steps.find((s) => s.label === label)?.detail ?? '';
+
+test('an upgrade shows where it went and the snapshot that protects the old store', () => {
+  const upgraded = report({
+    state: 'ready',
+    integrity: 'notRun',
+    schema: { kind: 'upgraded', from: 6, to: 7, snapshot },
+  });
+
+  const view = viewStartup(upgraded);
+
+  assert.equal(view.blocked, false);
+  assert.match(view.title, /已升级/);
+  assert.match(view.summary, /v6 → v7/);
+  assert.deepEqual(states(upgraded), [
+    ['上次退出', 'done'],
+    ['完整性核对', 'skipped'],
+    ['核心库版本', 'done'],
+    ['迁移前快照', 'done'],
+    ['迁移', 'done'],
+    ['Gateway 与执行', 'done'],
+  ]);
+  const saved = detail(upgraded, '迁移前快照');
+  for (const fact of [snapshot.path, '4096', snapshot.sha256, 'v6']) assert.ok(saved.includes(fact), saved);
+});
+
+test('a fresh data area and an up-to-date store need no snapshot', () => {
+  for (const schema of [
+    { kind: 'created', version: 7 },
+    { kind: 'current', version: 7 },
+  ] as const) {
+    const r = report({ state: 'ready', integrity: 'notRun', schema });
+    assert.equal(viewStartup(r).blocked, false);
+    assert.equal(states(r)[3]?.[1], 'skipped', schema.kind);
+  }
+});
+
+test('a newer store is refused, nothing after it ran, and the diagnosis says nothing was written', () => {
+  const refused = report({ state: 'newerSchema', integrity: 'notRun', found: 8, supported: 7 });
+
+  const view = viewStartup(refused);
+
+  assert.equal(view.blocked, true);
+  assert.match(view.title, /启动已阻止/);
+  assert.deepEqual(states(refused).slice(2), [
+    ['核心库版本', 'failed'],
+    ['迁移前快照', 'notReached'],
+    ['迁移', 'notReached'],
+    ['Gateway 与执行', 'notReached'],
+  ]);
+  assert.match(detail(refused, '核心库版本'), /v8.*v7.*未写入/);
+  assert.match(view.summary, /\/data\/core\.db/);
+  assert.match(view.summary, /\/data\/logs\/host\.log/);
+});
+
+test('a failed migration says which step failed, that it rolled back, and where the snapshot is', () => {
+  const failed = report(
+    {
+      state: 'migrationFailed',
+      integrity: 'passed',
+      from: 6,
+      to: 8,
+      failedVersion: 8,
+      detail: 'no such table: missing',
+      snapshot,
+    },
+    '4242',
+  );
+
+  const view = viewStartup(failed);
+
+  assert.equal(view.blocked, true);
+  assert.deepEqual(states(failed), [
+    ['上次退出', 'warn'],
+    ['完整性核对', 'done'],
+    ['核心库版本', 'done'],
+    ['迁移前快照', 'done'],
+    ['迁移', 'failed'],
+    ['Gateway 与执行', 'notReached'],
+  ]);
+  assert.match(detail(failed, '上次退出'), /4242/);
+  assert.match(detail(failed, '迁移'), /v8.*no such table: missing.*回滚.*v6/);
+  assert.ok(detail(failed, '迁移前快照').includes(snapshot.path));
+});
+
+test('a snapshot failure stops before migrating', () => {
+  const failed = report({ state: 'snapshotFailed', integrity: 'notRun', from: 6, to: 7, detail: 'disk full' });
+
+  assert.deepEqual(states(failed).slice(3), [
+    ['迁移前快照', 'failed'],
+    ['迁移', 'notReached'],
+    ['Gateway 与执行', 'notReached'],
+  ]);
+  assert.match(detail(failed, '迁移前快照'), /disk full/);
+});
+
+test('damage found after an abnormal exit is shown with its findings, and an unreadable store before any check', () => {
+  const damaged = report(
+    { state: 'damaged', findings: ['Tree 3 page 21: btreeInitPage() returns error code 11'] },
+    '77',
+  );
+  const unreadable = report({ state: 'unreadable', detail: 'file is not a database' });
+
+  assert.deepEqual(states(damaged).slice(1, 3), [
+    ['完整性核对', 'failed'],
+    ['核心库版本', 'notReached'],
+  ]);
+  assert.match(detail(damaged, '完整性核对'), /btreeInitPage/);
+  assert.match(viewStartup(damaged).summary, /不会自动重建/);
+  assert.deepEqual(states(unreadable).slice(1, 3), [
+    ['完整性核对', 'notReached'],
+    ['核心库版本', 'failed'],
+  ]);
+  assert.match(detail(unreadable, '核心库版本'), /file is not a database/);
+});

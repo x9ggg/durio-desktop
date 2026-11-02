@@ -1,36 +1,102 @@
 //! 应用数据区（票 19 Q1、票 21 启动序列 ①）：宿主先取得独占权，才能打开核心库或操作控制 socket。
+//!
+//! 锁文件同时是退出标记（票 21）：持有期间写着持有者的进程号，正常退出才清空。下一个持有者取得
+//! 独占权时若读到内容，说明上一个持有者没有正常退出（锁已释放，所以那个进程已不在）。
 
 use std::fs::File;
+use std::io::{Read, Seek, Write};
 use std::path::{Path, PathBuf};
+
+use durio_protocol::app::PreviousExit;
 
 const LOCK_FILE: &str = "durio.lock";
 
 /// 持有期间本进程独占应用数据区；进程退出（含崩溃）时由系统释放。
 pub struct AppDataArea {
     root: PathBuf,
-    _lock: File,
+    lock: File,
+    previous_exit: PreviousExit,
 }
 
 impl AppDataArea {
     pub fn acquire(root: &Path) -> Result<Self, String> {
         let fail = |e: std::io::Error| format!("无法使用应用数据区 {}：{e}", root.display());
         std::fs::create_dir_all(root).map_err(fail)?;
-        let lock = File::options()
+        let mut lock = File::options()
             .create(true)
-            .append(true)
+            .truncate(false)
+            .read(true)
+            .write(true)
             .open(root.join(LOCK_FILE))
             .map_err(fail)?;
         match lock.try_lock() {
-            Ok(()) => Ok(Self {
-                root: root.to_path_buf(),
-                _lock: lock,
-            }),
-            Err(std::fs::TryLockError::WouldBlock) => Err(format!(
-                "另一个 durio 实例正在使用应用数据区 {}",
-                root.display()
-            )),
-            Err(std::fs::TryLockError::Error(e)) => Err(fail(e)),
+            Ok(()) => {}
+            Err(std::fs::TryLockError::WouldBlock) => {
+                return Err(format!(
+                    "另一个 durio 实例正在使用应用数据区 {}",
+                    root.display()
+                ));
+            }
+            Err(std::fs::TryLockError::Error(e)) => return Err(fail(e)),
         }
+        let mut marker = String::new();
+        lock.read_to_string(&mut marker).map_err(fail)?;
+        let marker = marker.trim();
+        let previous_exit = if marker.is_empty() {
+            PreviousExit::Clean
+        } else {
+            PreviousExit::Abnormal {
+                marker: marker.to_owned(),
+            }
+        };
+        let area = Self {
+            root: root.to_path_buf(),
+            lock,
+            previous_exit,
+        };
+        area.write_marker(&std::process::id().to_string())
+            .map_err(fail)?;
+        Ok(area)
+    }
+
+    pub fn root(&self) -> &Path {
+        &self.root
+    }
+
+    /// 上一个持有者是否正常退出（取得独占权时读出）。
+    pub fn previous_exit(&self) -> &PreviousExit {
+        &self.previous_exit
+    }
+
+    /// 启动完成后的正常退出：清除退出标记。
+    pub fn exit_cleanly(&self) {
+        self.leave_marker("");
+    }
+
+    /// 启动被阻止后的退出：退出标记恢复为本实例取得独占权前的原样，原先的异常退出依据交给下次启动。
+    pub fn exit_blocked(&self) {
+        match &self.previous_exit {
+            PreviousExit::Clean => self.leave_marker(""),
+            PreviousExit::Abnormal { marker } => self.leave_marker(marker),
+        }
+    }
+
+    /// 退出时写不了标记只能报告：下次启动会把本次当作异常退出，多做一次完整性核对。
+    fn leave_marker(&self, marker: &str) {
+        if let Err(e) = self.write_marker(marker) {
+            eprintln!(
+                "[durio] 无法更新退出标记 {}：{e}",
+                self.root.join(LOCK_FILE).display()
+            );
+        }
+    }
+
+    fn write_marker(&self, marker: &str) -> std::io::Result<()> {
+        let mut lock = &self.lock;
+        lock.set_len(0)?;
+        lock.rewind()?;
+        lock.write_all(marker.as_bytes())?;
+        lock.sync_all()
     }
 
     pub fn core_db(&self) -> PathBuf {
@@ -39,6 +105,16 @@ impl AppDataArea {
 
     pub fn run_dir(&self) -> PathBuf {
         self.root.join("run")
+    }
+
+    /// 迁移前快照（票 19 Q11）。
+    pub fn backups_dir(&self) -> PathBuf {
+        self.root.join("backups")
+    }
+
+    /// 宿主日志（票 21：JSON Lines，按进程分文件）。
+    pub fn host_log(&self) -> PathBuf {
+        self.root.join("logs").join("host.log")
     }
 
     pub fn blob_dir(&self) -> PathBuf {
@@ -100,6 +176,66 @@ mod tests {
         assert!(
             AppDataArea::acquire(dir.path()).is_ok(),
             "released after the holder exited"
+        );
+    }
+
+    #[test]
+    fn a_holder_that_left_without_a_clean_exit_is_reported_by_the_next_one() {
+        let dir = tempfile::tempdir().unwrap();
+        assert_eq!(
+            AppDataArea::acquire(dir.path()).unwrap().previous_exit(),
+            &PreviousExit::Clean,
+            "a new data area has no previous holder"
+        );
+
+        let next = AppDataArea::acquire(dir.path()).unwrap();
+
+        assert_eq!(
+            next.previous_exit(),
+            &PreviousExit::Abnormal {
+                marker: std::process::id().to_string()
+            }
+        );
+    }
+
+    #[test]
+    fn a_clean_exit_is_not_reported_as_abnormal() {
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::write(dir.path().join(LOCK_FILE), "4242\n").unwrap(); // 更早的持有者被强杀
+
+        let holder = AppDataArea::acquire(dir.path()).unwrap();
+        holder.exit_cleanly();
+        drop(holder);
+
+        assert_eq!(
+            AppDataArea::acquire(dir.path()).unwrap().previous_exit(),
+            &PreviousExit::Clean
+        );
+    }
+
+    #[test]
+    fn a_blocked_start_hands_the_original_abnormal_exit_to_the_next_start() {
+        let crashed = tempfile::tempdir().unwrap();
+        std::fs::write(crashed.path().join(LOCK_FILE), "4242\n").unwrap();
+        let clean = tempfile::tempdir().unwrap();
+
+        for dir in [crashed.path(), clean.path()] {
+            let blocked = AppDataArea::acquire(dir).unwrap();
+            blocked.exit_blocked();
+        }
+
+        assert_eq!(
+            AppDataArea::acquire(crashed.path())
+                .unwrap()
+                .previous_exit(),
+            &PreviousExit::Abnormal {
+                marker: "4242".into()
+            },
+            "the first evidence is kept, not replaced by the blocked start"
+        );
+        assert_eq!(
+            AppDataArea::acquire(clean.path()).unwrap().previous_exit(),
+            &PreviousExit::Clean
         );
     }
 
