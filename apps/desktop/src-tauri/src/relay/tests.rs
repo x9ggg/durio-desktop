@@ -794,7 +794,7 @@ fn classification_covers_whole_json_bodies_failed_streams_and_unreachable_upstre
             Some(200),
             &[],
             Some(
-                r#"{"status":"completed","usage":{"input_tokens":2,"total_tokens":3,"note":"sk-x"}}"#,
+                r#"{"id":"resp","object":"response","status":"completed","output":[],"usage":{"input_tokens":2,"total_tokens":3,"note":"sk-x"}}"#,
             ),
         ),
         false,
@@ -827,12 +827,14 @@ fn classification_covers_whole_json_bodies_failed_streams_and_unreachable_upstre
     assert_eq!(error.as_deref(), Some("上游以 response.failed 结束"));
     assert_eq!(usage, AttemptUsage::default());
 
-    // 非流式 200：只有完整的 Responses 结果才算完成。
+    // 非流式 200：只有完整的 Responses 结果才算完成；只写着 completed 的对象或其他协议对象不算。
     for body in [
         None,
         Some("not json"),
         Some(r#"{"id":"resp","output":[]}"#),
         Some(r#"{"status":"completed""#),
+        Some(r#"{"status":"completed"}"#),
+        Some(r#"{"object":"batch","status":"completed"}"#),
     ] {
         let (state, usage, error) = classify(&record(Some(200), &[], body), false, &redactor);
         assert_eq!(state, AttemptState::StreamInterrupted, "{body:?}");
@@ -848,7 +850,9 @@ fn classification_covers_whole_json_bodies_failed_streams_and_unreachable_upstre
         &record(
             Some(200),
             &[],
-            Some(r#"{"status":"incomplete","usage":{"input_tokens":1}}"#),
+            Some(
+                r#"{"id":"resp","object":"response","status":"incomplete","output":[],"usage":{"input_tokens":1}}"#,
+            ),
         ),
         false,
         &redactor,
@@ -861,6 +865,23 @@ fn classification_covers_whole_json_bodies_failed_streams_and_unreachable_upstre
         )
     );
     assert_eq!(usage.final_report.unwrap().input_tokens, Some(1));
+
+    // 非成功的 HTTP 状态不是完成，无论正文或事件流写着什么；正文原样留作错误摘要。
+    let response =
+        r#"{"id":"resp_synthetic","object":"response","status":"completed","output":[]}"#;
+    let completed = (
+        "response.completed",
+        r#"{"response":{"status":"completed"}}"#,
+    );
+    for (sse, events, body) in [
+        (false, &[][..], Some(response)),
+        (true, &[completed][..], None),
+    ] {
+        let (state, usage, error) = classify(&record(Some(302), events, body), sse, &redactor);
+        assert_eq!(state, AttemptState::HttpError, "sse={sse}");
+        assert_eq!(usage, AttemptUsage::default());
+        assert_eq!(error, Some(format!("HTTP 302：{}", body.unwrap_or(""))));
+    }
 
     let mut cut = record(Some(200), &[], Some(r#"{"status":"comp"#));
     cut.transport_error = Some("connection reset".into());

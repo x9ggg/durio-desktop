@@ -545,7 +545,8 @@ fn classify(
             error,
         );
     };
-    if status >= 400 {
+    // 只有 2xx 才可能是完成；重定向等其他状态与 4xx／5xx 一样按 HTTP 错误记录。
+    if !(200..300).contains(&status) {
         let excerpt: String = record
             .body
             .as_deref()
@@ -563,7 +564,8 @@ fn classify(
     }
 }
 
-/// 非流式响应：正文须是完整的 Responses 结果，以其 `status` 为准；HTTP 200 或没有传输错误本身不算完成。
+/// 非流式响应：正文须是 Responses 结果对象（`object` 为 `response`、带 `output` 数组），以其 `status` 为准；
+/// 只写着 status 的对象、其他协议对象、HTTP 200 或没有传输错误本身都不算完成。
 fn classify_whole(
     record: &ResponseRecord,
     redactor: &Redactor,
@@ -578,7 +580,8 @@ fn classify_whole(
     let value: Option<serde_json::Value> = record
         .body
         .as_deref()
-        .and_then(|b| serde_json::from_str(b).ok());
+        .and_then(|b| serde_json::from_str(b).ok())
+        .filter(|v: &serde_json::Value| v["object"] == "response" && v["output"].is_array());
     let status = value.as_ref().and_then(|v| v["status"].as_str());
     let usage = || AttemptUsage {
         final_report: usage_from(

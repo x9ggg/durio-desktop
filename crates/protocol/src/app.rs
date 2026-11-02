@@ -246,11 +246,11 @@ pub struct AttemptView {
 pub enum AttemptState {
     /// 请求记录已保存，尚未得到结果。
     InFlight,
-    /// 事件流以 `response.completed` 结束，或非流式正文是 `status` 为 `completed` 的完整 Responses 结果。
+    /// HTTP 2xx，且事件流以 `response.completed` 结束，或非流式正文是 `status` 为 `completed` 的完整 Responses 结果。
     Completed,
     /// 上游以 `response.failed`／`response.incomplete` 结束：协议上已终止，但不是成功完成。
     UpstreamFailed,
-    /// 上游返回 HTTP 错误。
+    /// 上游返回非 2xx 的 HTTP 状态（含重定向）。
     HttpError,
     /// 响应在终止事件（事件流）或完整结果正文（非流式）之前结束，不论连接是否正常关闭。
     StreamInterrupted,
