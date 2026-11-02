@@ -130,3 +130,21 @@ test('damage found after an abnormal exit is shown with its findings, and an unr
   ]);
   assert.match(detail(unreadable, '核心库版本'), /file is not a database/);
 });
+
+test('a new data area whose first migration fails had nothing to protect', () => {
+  const failed = report({
+    state: 'migrationFailed',
+    integrity: 'notRun',
+    from: 0,
+    to: 7,
+    failedVersion: 3,
+    detail: 'disk I/O error',
+    snapshot: null,
+  });
+
+  assert.deepEqual(states(failed).slice(3, 5), [
+    ['迁移前快照', 'skipped'],
+    ['迁移', 'failed'],
+  ]);
+  assert.match(detail(failed, '迁移前快照'), /新数据区/);
+});

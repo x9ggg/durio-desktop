@@ -1,4 +1,4 @@
-import type { IntegrityCheck, PreMigrationSnapshot, StartupReport, StoreStartup } from '@durio/protocol';
+import type { IntegrityCheck, PreMigrationSnapshot, SchemaChange, StartupReport, StoreStartup } from '@durio/protocol';
 
 export type StepState = 'done' | 'warn' | 'failed' | 'skipped' | 'notReached';
 
@@ -97,14 +97,19 @@ function versionStep(store: StoreStartup): StartupStep {
     case 'migrationFailed':
       return { label, state: 'done', detail: `v${store.from}，需要升级到 v${store.to}` };
     case 'ready':
-      switch (store.schema.kind) {
-        case 'created':
-          return { label, state: 'done', detail: `新数据区，建立 v${store.schema.version}` };
-        case 'current':
-          return { label, state: 'done', detail: `已是 v${store.schema.version}` };
-        case 'upgraded':
-          return { label, state: 'done', detail: `v${store.schema.from}，需要升级到 v${store.schema.to}` };
-      }
+      return readyVersion(store.schema);
+  }
+}
+
+function readyVersion(schema: SchemaChange): StartupStep {
+  const label = '核心库版本';
+  switch (schema.kind) {
+    case 'created':
+      return { label, state: 'done', detail: `新数据区，建立 v${schema.version}` };
+    case 'current':
+      return { label, state: 'done', detail: `已是 v${schema.version}` };
+    case 'upgraded':
+      return { label, state: 'done', detail: `v${schema.from}，需要升级到 v${schema.to}` };
   }
 }
 
@@ -122,13 +127,17 @@ function snapshotStep(store: StoreStartup): StartupStep {
         ? saved(store.snapshot)
         : { label, state: 'skipped', detail: '新数据区，没有需要保护的数据' };
     case 'ready':
-      if (store.schema.kind === 'upgraded') return saved(store.schema.snapshot);
-      return {
-        label,
-        state: 'skipped',
-        detail: store.schema.kind === 'created' ? '新数据区，没有需要保护的数据' : '无需迁移，不做快照',
-      };
+      return readySnapshot(store.schema);
   }
+}
+
+function readySnapshot(schema: SchemaChange): StartupStep {
+  if (schema.kind === 'upgraded') return saved(schema.snapshot);
+  return {
+    label: '迁移前快照',
+    state: 'skipped',
+    detail: schema.kind === 'created' ? '新数据区，没有需要保护的数据' : '无需迁移，不做快照',
+  };
 }
 
 function saved(snapshot: PreMigrationSnapshot): StartupStep {
@@ -154,17 +163,18 @@ function migrationStep(store: StoreStartup): StartupStep {
         detail: `升到 v${store.failedVersion} 的迁移失败：${store.detail}；整个升级已回滚，核心库仍为 v${store.from}`,
       };
     case 'ready':
-      switch (store.schema.kind) {
-        case 'created':
-          return { label, state: 'done', detail: `已建立 v${store.schema.version} 结构` };
-        case 'current':
-          return { label, state: 'skipped', detail: '无需迁移' };
-        case 'upgraded':
-          return {
-            label,
-            state: 'done',
-            detail: `v${store.schema.from} → v${store.schema.to}，在一个事务内完成`,
-          };
-      }
+      return readyMigration(store.schema);
+  }
+}
+
+function readyMigration(schema: SchemaChange): StartupStep {
+  const label = '迁移';
+  switch (schema.kind) {
+    case 'created':
+      return { label, state: 'done', detail: `已建立 v${schema.version} 结构` };
+    case 'current':
+      return { label, state: 'skipped', detail: '无需迁移' };
+    case 'upgraded':
+      return { label, state: 'done', detail: `v${schema.from} → v${schema.to}，在一个事务内完成` };
   }
 }
