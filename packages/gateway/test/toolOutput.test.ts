@@ -71,14 +71,17 @@ test('anything short of the exact referenced bytes is a failure, never partial c
       /哈希/,
     ],
     [
-      'a header for another blob',
+      'another blob, whatever the header says',
       (_r, s) => {
         header(s, { kind: 'ok', ...refOf(Buffer.from('other')) });
         s.end(Buffer.from('other'));
       },
-      /回复头与引用不符/,
+      /长度不符/,
     ],
+    ['a header of an unknown kind', (_r, s) => void s.end('{"kind":"maybe"}\n'), /既不是 ok 也不是 refused/],
+    ['a header that is not an object', (_r, s) => void s.end('null\n'), /既不是 ok 也不是 refused/],
     ['no header at all', (_r, s) => void s.end(), /回复头之前/],
+    ['an empty header line', (_r, s) => void s.end('\n'), /回复头不是合法 JSON/],
     ['a header that is not JSON', (_r, s) => void s.end('not json\n'), /回复头/],
   ];
   for (const [name, answer, expected] of cases) {
