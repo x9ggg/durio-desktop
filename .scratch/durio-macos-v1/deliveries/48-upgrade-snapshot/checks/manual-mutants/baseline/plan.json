@@ -1,0 +1,32 @@
+{
+  "argv": [
+    "cargo",
+    "test",
+    "-p",
+    "durio-desktop",
+    "--",
+    "store::",
+    "data_area::",
+    "host::",
+    "--color",
+    "never"
+  ],
+  "parser": "cargo",
+  "phase": "green",
+  "inputs": [
+    "apps/desktop/src-tauri/src",
+    "crates",
+    "Cargo.toml",
+    "Cargo.lock"
+  ],
+  "expectedTests": [
+    "data_area::tests::a_holder_that_left_without_a_clean_exit_is_reported_by_the_next_one",
+    "data_area::tests::a_clean_exit_is_not_reported_as_abnormal",
+    "data_area::tests::a_blocked_start_hands_the_original_abnormal_exit_to_the_next_start",
+    "host::tests::a_store_from_a_newer_build_blocks_startup_before_anything_runs_and_says_why",
+    "store::startup::tests::after_an_abnormal_exit_a_damaged_store_is_reported_and_left_as_it_is",
+    "store::startup::tests::a_host_killed_during_migration_reopens_the_original_version_and_keeps_the_first_snapshot"
+  ],
+  "timeoutMs": 600000,
+  "environment": "隔离 worktree（候选 6b29e14c）；macOS arm64 27.2；临时数据区与合成 P0 记录"
+}

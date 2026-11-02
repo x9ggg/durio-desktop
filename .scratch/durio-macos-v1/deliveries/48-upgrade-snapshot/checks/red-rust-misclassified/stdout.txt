@@ -1,0 +1,106 @@
+
+running 12 tests
+test data_area::tests::a_holder_that_left_without_a_clean_exit_is_reported_by_the_next_one ... FAILED
+test data_area::tests::a_blocked_start_hands_the_original_abnormal_exit_to_the_next_start ... FAILED
+test host::tests::a_store_from_a_newer_build_blocks_startup_before_anything_runs_and_says_why ... FAILED
+test host::tests::a_launched_host_reports_the_missing_model_service_and_keeps_the_gateway ... FAILED
+test store::startup::tests::a_fresh_data_area_gets_a_new_core_store_and_no_snapshot ... FAILED
+test store::startup::tests::a_failed_migration_rolls_the_whole_upgrade_back_and_keeps_the_snapshot ... FAILED
+test store::startup::tests::upgrading_a_p0_store_first_saves_a_snapshot_that_can_be_checked ... FAILED
+test store::startup::tests::after_an_abnormal_exit_an_intact_store_passes_the_check_and_keeps_later_writes ... FAILED
+test store::startup::tests::a_snapshot_that_cannot_be_saved_stops_the_upgrade_before_it_starts ... FAILED
+test store::startup::tests::a_store_written_by_a_newer_build_is_refused_without_being_written ... FAILED
+test store::startup::tests::after_an_abnormal_exit_a_damaged_store_is_reported_and_left_as_it_is ... FAILED
+test store::startup::tests::a_host_killed_during_migration_reopens_the_original_version_and_keeps_the_first_snapshot ... FAILED
+
+failures:
+
+---- data_area::tests::a_holder_that_left_without_a_clean_exit_is_reported_by_the_next_one stdout ----
+
+thread 'data_area::tests::a_holder_that_left_without_a_clean_exit_is_reported_by_the_next_one' (7335006) panicked at apps/desktop/src-tauri/src/data_area.rs:146:9:
+assertion `left == right` failed
+  left: Clean
+ right: Abnormal { marker: "51482" }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- data_area::tests::a_blocked_start_hands_the_original_abnormal_exit_to_the_next_start stdout ----
+
+thread 'data_area::tests::a_blocked_start_hands_the_original_abnormal_exit_to_the_next_start' (7335005) panicked at apps/desktop/src-tauri/src/data_area.rs:180:9:
+assertion `left == right` failed: the first evidence is kept, not replaced by the blocked start
+  left: Clean
+ right: Abnormal { marker: "4242" }
+
+---- host::tests::a_store_from_a_newer_build_blocks_startup_before_anything_runs_and_says_why stdout ----
+
+thread 'host::tests::a_store_from_a_newer_build_blocks_startup_before_anything_runs_and_says_why' (7335008) panicked at apps/desktop/src-tauri/src/host.rs:177:61:
+called `Result::unwrap()` on an `Err` value: "NewerSchema { integrity: NotRun, found: 99, supported: 7 }"
+
+---- host::tests::a_launched_host_reports_the_missing_model_service_and_keeps_the_gateway stdout ----
+
+thread 'host::tests::a_launched_host_reports_the_missing_model_service_and_keeps_the_gateway' (7335007) panicked at apps/desktop/src-tauri/src/host.rs:233:9:
+assertion failed: matches!(host.startup.store, StoreStartup::Ready
+    { schema: SchemaChange::Created { .. }, .. })
+
+---- store::startup::tests::a_fresh_data_area_gets_a_new_core_store_and_no_snapshot stdout ----
+
+thread 'store::startup::tests::a_fresh_data_area_gets_a_new_core_store_and_no_snapshot' (7335010) panicked at apps/desktop/src-tauri/src/store/startup/tests.rs:140:5:
+assertion `left == right` failed
+  left: Ready { integrity: NotRun, schema: Current { version: 7 } }
+ right: Ready { integrity: NotRun, schema: Created { version: 7 } }
+
+---- store::startup::tests::a_failed_migration_rolls_the_whole_upgrade_back_and_keeps_the_snapshot stdout ----
+
+thread 'store::startup::tests::a_failed_migration_rolls_the_whole_upgrade_back_and_keeps_the_snapshot' (7335009) panicked at apps/desktop/src-tauri/src/store/startup/tests.rs:326:9:
+the upgrade must fail with its snapshot
+
+---- store::startup::tests::upgrading_a_p0_store_first_saves_a_snapshot_that_can_be_checked stdout ----
+
+thread 'store::startup::tests::upgrading_a_p0_store_first_saves_a_snapshot_that_can_be_checked' (7335016) panicked at apps/desktop/src-tauri/src/store/startup/tests.rs:180:9:
+a version 6 store is upgraded: Ready { integrity: NotRun, schema: Current { version: 7 } }
+
+---- store::startup::tests::after_an_abnormal_exit_an_intact_store_passes_the_check_and_keeps_later_writes stdout ----
+
+thread 'store::startup::tests::after_an_abnormal_exit_an_intact_store_passes_the_check_and_keeps_later_writes' (7335015) panicked at apps/desktop/src-tauri/src/store/startup/tests.rs:130:18:
+expected an upgrade: Ready { integrity: NotRun, schema: Current { version: 7 } }
+
+---- store::startup::tests::a_snapshot_that_cannot_be_saved_stops_the_upgrade_before_it_starts stdout ----
+
+thread 'store::startup::tests::a_snapshot_that_cannot_be_saved_stops_the_upgrade_before_it_starts' (7335012) panicked at apps/desktop/src-tauri/src/store/startup/tests.rs:359:9:
+the upgrade must stop at the snapshot: Ok(Ready { integrity: NotRun, schema: Current { version: 7 } })
+
+---- store::startup::tests::a_store_written_by_a_newer_build_is_refused_without_being_written stdout ----
+
+thread 'store::startup::tests::a_store_written_by_a_newer_build_is_refused_without_being_written' (7335013) panicked at apps/desktop/src-tauri/src/store/startup/tests.rs:301:5:
+assertion `left == right` failed: nothing in the data area changes
+  left: {"core.db": "4473242ae2ba6c2a36c3908a55c6eb72131b0b30bc34467261808de34eaa3d7c"}
+ right: {"core.db": "0d23c9cb6e45a1abd4a05027c6f248e7cb4d81fdf507d238f04d47001814979a"}
+
+---- store::startup::tests::after_an_abnormal_exit_a_damaged_store_is_reported_and_left_as_it_is stdout ----
+
+thread 'store::startup::tests::after_an_abnormal_exit_a_damaged_store_is_reported_and_left_as_it_is' (7335014) panicked at apps/desktop/src-tauri/src/store/startup/tests.rs:402:9:
+the integrity check must find the damage: Err(Unreadable { detail: "无法打开核心库 /var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpXPvGdn/core.db：database disk image is malformed" })
+
+---- store::startup::tests::a_host_killed_during_migration_reopens_the_original_version_and_keeps_the_first_snapshot stdout ----
+
+thread 'store::startup::tests::a_host_killed_during_migration_reopens_the_original_version_and_keeps_the_first_snapshot' (7335011) panicked at apps/desktop/src-tauri/src/store/startup/tests.rs:492:5:
+assertion `left == right` failed: the snapshot came before migrating
+  left: 0
+ right: 1
+
+
+failures:
+    data_area::tests::a_blocked_start_hands_the_original_abnormal_exit_to_the_next_start
+    data_area::tests::a_holder_that_left_without_a_clean_exit_is_reported_by_the_next_one
+    host::tests::a_launched_host_reports_the_missing_model_service_and_keeps_the_gateway
+    host::tests::a_store_from_a_newer_build_blocks_startup_before_anything_runs_and_says_why
+    store::startup::tests::a_failed_migration_rolls_the_whole_upgrade_back_and_keeps_the_snapshot
+    store::startup::tests::a_fresh_data_area_gets_a_new_core_store_and_no_snapshot
+    store::startup::tests::a_host_killed_during_migration_reopens_the_original_version_and_keeps_the_first_snapshot
+    store::startup::tests::a_snapshot_that_cannot_be_saved_stops_the_upgrade_before_it_starts
+    store::startup::tests::a_store_written_by_a_newer_build_is_refused_without_being_written
+    store::startup::tests::after_an_abnormal_exit_a_damaged_store_is_reported_and_left_as_it_is
+    store::startup::tests::after_an_abnormal_exit_an_intact_store_passes_the_check_and_keeps_later_writes
+    store::startup::tests::upgrading_a_p0_store_first_saves_a_snapshot_that_can_be_checked
+
+test result: FAILED. 0 passed; 12 failed; 0 ignored; 0 measured; 133 filtered out; finished in 0.23s
+

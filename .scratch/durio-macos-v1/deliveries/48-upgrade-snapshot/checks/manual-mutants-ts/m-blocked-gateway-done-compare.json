@@ -1,0 +1,1 @@
+{"baseline":".scratch/durio-macos-v1/deliveries/48-upgrade-snapshot/checks/manual-mutants-ts/baseline/receipt.json","mutant":".scratch/durio-macos-v1/deliveries/48-upgrade-snapshot/checks/manual-mutants-ts/m-blocked-gateway-done/receipt.json","changedInputs":["apps/desktop/src/startupView.ts"],"failureContains":["Expected values to be strictly deep-equal"]}

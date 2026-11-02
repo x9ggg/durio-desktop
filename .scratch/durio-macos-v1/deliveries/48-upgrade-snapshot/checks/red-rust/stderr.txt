@@ -1,0 +1,49 @@
+   Compiling objc2-exception-helper v0.1.1
+   Compiling libsqlite3-sys v0.35.0
+   Compiling ring v0.17.14
+   Compiling durio-protocol v0.1.0 (/Users/nineofour/Durio-desktop/crates/protocol)
+   Compiling objc2 v0.6.5
+   Compiling block2 v0.6.2
+   Compiling objc2-core-foundation v0.3.2
+   Compiling dispatch2 v0.3.1
+   Compiling objc2-foundation v0.3.2
+   Compiling rcgen v0.14.10
+   Compiling rusqlite v0.37.0
+   Compiling objc2-quartz-core v0.3.2
+   Compiling objc2-app-kit v0.3.2
+   Compiling objc2-web-kit v0.3.2
+   Compiling tao v0.37.2
+   Compiling muda v0.20.0
+   Compiling window-vibrancy v0.8.1
+   Compiling wry v0.57.1
+   Compiling tauri-runtime v2.12.2
+   Compiling tauri-runtime-wry v2.12.3
+   Compiling tauri v2.12.5
+   Compiling durio-desktop v0.1.0 (/Users/nineofour/Durio-desktop/apps/desktop/src-tauri)
+warning: methods `backups_dir` and `host_log` are never used
+  --> apps/desktop/src-tauri/src/data_area.rs:64:12
+   |
+17 | impl AppDataArea {
+   | ---------------- methods in this implementation
+...
+64 |     pub fn backups_dir(&self) -> PathBuf {
+   |            ^^^^^^^^^^^
+...
+69 |     pub fn host_log(&self) -> PathBuf {
+   |            ^^^^^^^^
+   |
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: variant `Blocked` is never constructed
+  --> apps/desktop/src-tauri/src/host.rs:21:5
+   |
+19 | pub enum Launched {
+   |          -------- variant in this enum
+20 |     Ready(Host),
+21 |     Blocked(BlockedStartup),
+   |     ^^^^^^^
+
+warning: `durio-desktop` (bin "durio-desktop" test) generated 2 warnings
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 17.28s
+     Running unittests src/main.rs (target/debug/deps/durio_desktop-70829538c0043e2d)
+error: test failed, to rerun pass `-p durio-desktop --bin durio-desktop`

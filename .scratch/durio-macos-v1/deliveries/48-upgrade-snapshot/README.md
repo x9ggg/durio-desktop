@@ -1,0 +1,43 @@
+# 票 48：本地交付材料
+
+日期：2026-11-03。分支：`codex/p1-48-upgrade-snapshot`（自 `a2672fa7`）。责任票：[48：升级数据前自动快照](../../issues/48-upgrade-snapshot.md)。实现、验收对应与剩余问题以责任票 Delivery record 为准；本目录归档计划、原始输出、实机截图与夹具脚本。仅本地提交，未推送、未写 GitHub；只用临时数据区与合成 P0 记录，没有读取或改动真实应用数据区、凭证或 Keychain，没有调用模型。
+
+## 目录
+
+| 路径 | 内容 |
+| --- | --- |
+| `plans/` | `check:evidence` 计划：RED／GREEN（Rust、TS）与 `pnpm check` |
+| `checks/red-rust` | Rust RED：12 项 `TEST_FAILED`，失败原因见责任票 |
+| `checks/red-rust-misclassified` | 同一 RED 首次保存时被证据工具误判为 `COMPILE_ERROR`（工具缺陷，修复为 `1f54500f`）；保留原样不覆盖 |
+| `checks/red-ts` | TS RED：6 项 `TEST_FAILED`（视图为空壳） |
+| `checks/green-rust`、`green-rust-2-refactor`、`green-rust-3-reacquire` | Rust GREEN（16 项），依次对应 `92cfd743` 前工作区、`15e0f6a4` 前工作区、`900f8f2b` 前工作区 |
+| `checks/green-ts`、`green-ts-2-refactor`、`green-ts-3-dry` | TS GREEN（6、7、7 项） |
+| `checks/pnpm-check-1` | `92cfd743` 提交前工作区的完整检查 |
+| `checks/pnpm-check-900f8f2b` | 最终代码候选的完整检查：PASS；Rust 160（宿主 144）、前端 33、Gateway 24、脚本 36 |
+| `checks/crapper-*`、`dryer-6b29e14c.txt` | crapper／dryer 原始输出（文件名为所测候选） |
+| `checks/mutator-rust-6b29e14c.txt`、`mutator-ts-900f8f2b.txt` | mutator 原始输出（隔离 worktree） |
+| `checks/manual-mutants/`、`manual-mutants-ts/` | 手工变异：基线、变异运行与 `compare` 报告 |
+| `desktop/make-fixture.py` | 桌面观察用的合成数据区生成脚本（从仓库源码取迁移与 `P0_ROWS`） |
+| `desktop/home48*-host.log` | 三个隔离数据区的 `logs/host.log` 原样副本 |
+| `screenshots/` | 实机截图 |
+
+`0ed428cc` 时 dryer 报出的重复（`readyVersion`／`readyMigration` 1.00）与该候选的 TS crapper 原始输出被一次标错候选的重跑覆盖，已删除标错的文件；发现内容记在提交 `6b29e14c` 的说明中。
+
+## 实机观察（debug 构建 `--features tauri/custom-protocol`，代码 `900f8f2b`）
+
+启动方式：`HOME=<隔离目录> target/debug/durio-desktop`，Tauri 的 `app_data_dir`／`app_cache_dir` 都落在该目录下。会话 scratchpad 路径太长，监督器 socket 超过 `SUN_LEN`（首次尝试 `home48a` 因此在升级完成后启动失败，见下），因此用 `/tmp/d48b`、`/tmp/d48c` 两个短符号链接指向 scratchpad 内的夹具，观察后已删除。vite dev server 被本机 auto mode 拒绝启动，改为先 `pnpm --filter @durio/desktop build`。没有配置模型服务（窗口显示「未配置模型服务」）。
+
+| 文件 | 场景与所见 | SHA-256 |
+| --- | --- | --- |
+| [48-01-upgraded-v6-to-v7.png](screenshots/48-01-upgraded-v6-to-v7.png) | v6 P0 夹具首次打开：「核心库已升级 v6 → v7」；快照 `backups/core-v6-01a19dc1-eabe-74cc-8a04-3c2eacdc6e8e.db`（v6，135168 字节，sha256 `2f493667…386f23`，与磁盘文件一致）；迁移「在一个事务内完成」；Gateway 已连接；P0 的 Workspace `/ws` 与 Run `hi → reply` 仍在 | `f512b9f780470a0549b810fa9caf04602e878abd3d8b7bfd7aa820b88c3631d8` |
+| [48-02-reopen-after-sigkill.png](screenshots/48-02-reopen-after-sigkill.png) | `kill -9` 宿主（pid 34906）后重开：「上次未正常退出（退出标记 34906）」「quick_check 通过」「已是 v7」「无需迁移，不做快照」；`backups/` 仍只有第一份快照 | `a4ba7c798f05e03473e4a49d9469d5f84b26607e0591e451ca5afdf34169ad3b` |
+| [48-03-newer-schema-blocked.png](screenshots/48-03-newer-schema-blocked.png) | `user_version = 99` 的夹具：只显示启动诊断（无 Gateway／Workspace／Run 面板）；「核心库为 v99，本构建只支持到 v7：拒绝打开，未写入」，后续步骤「前一步未完成，没有进行」「没有拉起 Gateway 与执行监督器」 | `5bdb3056fca72954e3d5e216ca1290c04f75cabee63fab6b924f641bf32d88a4` |
+
+同场回读：
+
+- `home48c`：⌘Q 后 `durio.lock` 为 0 字节、`run/` 为空；`host.log` 两行依次为 `clean／notRun／upgraded` 与 `abnormal 34906／passed／current`。核心库只读回读 `user_version = 7`，`tc1` 为 `unknown`、`stop_requested = 1`（旧 cancelled，退出码未补造），`tc2` 为 `exited`；快照只读回读 `user_version = 6`、`tc1` 仍为 `cancelled`。
+- `home48b`：启动前后 `core.db` 的 SHA-256 均为 `a8f2bd63…34fc945`，没有新建 `-wal`／`-shm`、`backups/` 或 `run/`；阻止期间宿主没有子进程；⌘Q 后 `durio.lock` 为 0 字节（`exit_blocked` 还原了启动前的「正常」）。
+- `home48a`（首次尝试）：升级与快照完成、`host.log` 记下 `upgraded`，随后监督器 socket 路径过长使 `setup` 失败、进程退出；退出标记保留该进程的 pid `34377`。这是环境路径长度问题，不是本票行为；它说明宿主在核心库就绪后的其他启动失败仍按原逻辑中止，标记会在下次启动时报告为异常退出。
+- 真实应用数据区 `~/Library/Application Support/app.durio.desktop.dev/` 只在观察前后比较了 `ls -laT` 元数据（未读内容），两次一致。
+
+截图只证明 UI 呈现；写入、回滚、强杀中途迁移与损坏处理的证据见自动测试。

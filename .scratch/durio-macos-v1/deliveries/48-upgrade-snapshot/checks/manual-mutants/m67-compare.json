@@ -1,0 +1,1 @@
+{"baseline": ".scratch/durio-macos-v1/deliveries/48-upgrade-snapshot/checks/manual-mutants/baseline/receipt.json", "mutant": ".scratch/durio-macos-v1/deliveries/48-upgrade-snapshot/checks/manual-mutants/m67-plus-minus/receipt.json", "changedInputs": ["apps/desktop/src-tauri/src/data_area.rs"], "failureContains": ["另一个 durio 实例正在使用应用数据区"]}

@@ -1,0 +1,163 @@
+TAP version 13
+# Subtest: an upgrade shows where it went and the snapshot that protects the old store
+ok 1 - an upgrade shows where it went and the snapshot that protects the old store
+  ---
+  duration_ms: 1.003041
+  type: 'test'
+  ...
+# Subtest: a fresh data area and an up-to-date store need no snapshot
+ok 2 - a fresh data area and an up-to-date store need no snapshot
+  ---
+  duration_ms: 0.111667
+  type: 'test'
+  ...
+# Subtest: a newer store is refused, nothing after it ran, and the diagnosis says nothing was written
+not ok 3 - a newer store is refused, nothing after it ran, and the diagnosis says nothing was written
+  ---
+  duration_ms: 0.82
+  type: 'test'
+  location: '/private/tmp/claude-501/-Users-nineofour-Durio-desktop/8585d200-6aa4-427e-99d0-2ae5a02814de/scratchpad/wt48/apps/desktop/src/startupView.test.ts:55:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    ... Skipped lines
+    
+      [
+        [
+          '核心库版本',
+          'failed'
+        ],
+    ...
+          '迁移',
+    +     'skipped'
+    -     'notReached'
+        ],
+        [
+          'Gateway 与执行',
+          'notReached'
+        ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0:
+      0: '核心库版本'
+      1: 'failed'
+    1:
+      0: '迁移前快照'
+      1: 'notReached'
+    2:
+      0: '迁移'
+      1: 'notReached'
+    3:
+      0: 'Gateway 与执行'
+      1: 'notReached'
+  actual:
+    0:
+      0: '核心库版本'
+      1: 'failed'
+    1:
+      0: '迁移前快照'
+      1: 'notReached'
+    2:
+      0: '迁移'
+      1: 'skipped'
+    3:
+      0: 'Gateway 与执行'
+      1: 'notReached'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///private/tmp/claude-501/-Users-nineofour-Durio-desktop/8585d200-6aa4-427e-99d0-2ae5a02814de/scratchpad/wt48/apps/desktop/src/startupView.test.ts:62:10)
+    Test.runInAsyncScope (node:async_hooks:226:14)
+    Test.run (node:internal/test_runner/test:1402:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+    Test.postRun (node:internal/test_runner/test:1542:19)
+    Test.run (node:internal/test_runner/test:1467:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+# Subtest: a failed migration says which step failed, that it rolled back, and where the snapshot is
+ok 4 - a failed migration says which step failed, that it rolled back, and where the snapshot is
+  ---
+  duration_ms: 0.154458
+  type: 'test'
+  ...
+# Subtest: a snapshot failure stops before migrating
+not ok 5 - a snapshot failure stops before migrating
+  ---
+  duration_ms: 0.183
+  type: 'test'
+  location: '/private/tmp/claude-501/-Users-nineofour-Durio-desktop/8585d200-6aa4-427e-99d0-2ae5a02814de/scratchpad/wt48/apps/desktop/src/startupView.test.ts:103:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      [
+        [
+          '迁移前快照',
+          'failed'
+        ],
+        [
+          '迁移',
+    +     'skipped'
+    -     'notReached'
+        ],
+        [
+          'Gateway 与执行',
+          'notReached'
+        ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0:
+      0: '迁移前快照'
+      1: 'failed'
+    1:
+      0: '迁移'
+      1: 'notReached'
+    2:
+      0: 'Gateway 与执行'
+      1: 'notReached'
+  actual:
+    0:
+      0: '迁移前快照'
+      1: 'failed'
+    1:
+      0: '迁移'
+      1: 'skipped'
+    2:
+      0: 'Gateway 与执行'
+      1: 'notReached'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///private/tmp/claude-501/-Users-nineofour-Durio-desktop/8585d200-6aa4-427e-99d0-2ae5a02814de/scratchpad/wt48/apps/desktop/src/startupView.test.ts:106:10)
+    Test.runInAsyncScope (node:async_hooks:226:14)
+    Test.run (node:internal/test_runner/test:1402:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+    Test.postRun (node:internal/test_runner/test:1542:19)
+    Test.run (node:internal/test_runner/test:1467:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+# Subtest: damage found after an abnormal exit is shown with its findings, and an unreadable store before any check
+ok 6 - damage found after an abnormal exit is shown with its findings, and an unreadable store before any check
+  ---
+  duration_ms: 0.1935
+  type: 'test'
+  ...
+# Subtest: a new data area whose first migration fails had nothing to protect
+ok 7 - a new data area whose first migration fails had nothing to protect
+  ---
+  duration_ms: 0.105625
+  type: 'test'
+  ...
+1..7
+# tests 7
+# suites 0
+# pass 5
+# fail 2
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 79.456709

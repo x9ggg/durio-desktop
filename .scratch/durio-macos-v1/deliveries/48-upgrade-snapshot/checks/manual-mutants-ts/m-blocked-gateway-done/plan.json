@@ -1,0 +1,25 @@
+{
+  "argv": [
+    "apps/desktop/sidecars/node/bin/node",
+    "--test",
+    "--test-reporter=tap",
+    "apps/desktop/src/startupView.test.ts"
+  ],
+  "parser": "tap",
+  "phase": "mutant",
+  "inputs": [
+    "apps/desktop/src",
+    "packages/protocol/src"
+  ],
+  "expectedTests": [
+    "an upgrade shows where it went and the snapshot that protects the old store",
+    "a fresh data area and an up-to-date store need no snapshot",
+    "a newer store is refused, nothing after it ran, and the diagnosis says nothing was written",
+    "a failed migration says which step failed, that it rolled back, and where the snapshot is",
+    "a snapshot failure stops before migrating",
+    "damage found after an abnormal exit is shown with its findings, and an unreadable store before any check",
+    "a new data area whose first migration fails had nothing to protect"
+  ],
+  "timeoutMs": 60000,
+  "environment": "隔离 worktree（候选 900f8f2b）；固定 Node sidecar；合成启动报告"
+}
