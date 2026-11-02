@@ -219,6 +219,17 @@ async fn the_home_folder_and_the_folders_above_it_are_refused() {
 }
 
 #[tokio::test]
+async fn a_refused_location_is_judged_by_its_path_without_being_read() {
+    let fx = fx();
+    set_mode(&fx.home, 0o000);
+
+    let outcome = fx.open(&fx.home).await;
+    set_mode(&fx.home, 0o755);
+
+    assert_eq!(not_opened(outcome).2, NotOpenedReason::HomeDirectory);
+}
+
+#[tokio::test]
 async fn the_account_home_of_this_user_is_refused() {
     let fx = fx();
     let home = durio_platform::current().user_home().unwrap();
