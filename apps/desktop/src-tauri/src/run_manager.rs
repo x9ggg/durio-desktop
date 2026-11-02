@@ -93,7 +93,13 @@ pub struct RunManager {
     notify: Box<dyn Fn(UiEvent) + Send + Sync>,
     #[cfg(test)]
     tamper_relay_token: std::sync::atomic::AtomicBool,
+    /// 测试接缝：唯一派发点核对生命周期之后、命令入队之前调用（此时持有派发锁）。
+    #[cfg(test)]
+    dispatch_checked: std::sync::OnceLock<DispatchChecked>,
 }
+
+#[cfg(test)]
+type DispatchChecked = Box<dyn Fn(&ToolKey) + Send + Sync>;
 
 /// 已配置的模型服务与宿主为它开的中继。
 struct ModelPath {
@@ -218,6 +224,8 @@ impl RunManager {
             notify: deps.notify,
             #[cfg(test)]
             tamper_relay_token: Default::default(),
+            #[cfg(test)]
+            dispatch_checked: Default::default(),
         });
         tokio::spawn(
             manager
@@ -558,7 +566,7 @@ impl RunManager {
 
     /// Trace 或 Run 状态无法可靠记录：记下缺口、关闭中继端点、请 Provider 停止该 Run，不继续无记录运行。
     fn stop_for_gap(&self, run_id: &str, detail: &str) {
-        unpoisoned(&self.gaps).insert(run_id.to_owned(), detail.to_owned());
+        self.halt_dispatch(|| unpoisoned(&self.gaps).insert(run_id.to_owned(), detail.to_owned()));
         if let Some(run) = unpoisoned(&self.live).get_mut(run_id) {
             run.end_reads();
         }
@@ -591,7 +599,7 @@ impl RunManager {
     /// Run 已结束：关闭中继端点，收束它的执行监督器（仍在运行的命令随之终止）。
     fn forget(&self, run_id: &str) {
         self.close_endpoint(run_id);
-        let mut run = unpoisoned(&self.live).remove(run_id);
+        let mut run = self.halt_dispatch(|| unpoisoned(&self.live).remove(run_id));
         if let Some(run) = &mut run {
             run.end_reads();
         }
@@ -599,6 +607,15 @@ impl RunManager {
         if let Some(Ok(supervisor)) = run.as_ref().and_then(|r| r.supervisor.get()) {
             supervisor.close();
         }
+    }
+
+    /// 让 Run 停止派发的转换（记下缺口、移出执行中的 Run）只经此生效：持派发锁（`tools`）完成，
+    /// 与 [`Self::dispatch`] 的「核对＋入队」互斥。转换返回之后不会再有命令入队；在它之前入队的命令
+    /// 按真实结局记录。锁序：`tools` → `live`／`gaps`（`live` → `gaps`／核心库另见读取路径）；
+    /// 持有 `live`、`gaps` 或核心库时不取 `tools`，锁内不 await、不读写 Blob。
+    fn halt_dispatch<T>(&self, transition: impl FnOnce() -> T) -> T {
+        let _dispatching = unpoisoned(&self.tools);
+        transition()
     }
 
     /// 准备中的 ToolCall 重新核对生命周期与提议。
@@ -659,7 +676,10 @@ impl RunManager {
             .get_or_init(|| async { self.supervisors.spawn(run_id).await.map(Arc::new) })
             .await
             .clone()
-            .map_err(|e| self.supervisor_unavailable(run_id, &tool_call_id, &redactor, &e))?;
+            .map_err(|e| {
+                let key = (run_id.clone(), request.call_id.clone());
+                self.supervisor_unavailable(&key, &tool_call_id, &redactor, &e)
+            })?;
         self.store()
             .and_then(|mut s| {
                 s.set_tool_call_supervisor(&tool_call_id, supervisor.pid())
@@ -677,7 +697,7 @@ impl RunManager {
     /// 执行监督器不可用：记下命令未执行，回复 Provider。
     fn supervisor_unavailable(
         &self,
-        run_id: &str,
+        key: &ToolKey,
         tool_call_id: &str,
         redactor: &Redactor,
         reason: &str,
@@ -688,9 +708,9 @@ impl RunManager {
         let fact = ToolFact {
             end: &end,
             output: None,
-            stop_requested: false,
+            stop_requested: self.stop_requested(key),
         };
-        match self.record_tool_end(run_id, tool_call_id, fact, redactor) {
+        match self.record_tool_end(&key.0, tool_call_id, fact, redactor) {
             Ok(_) => tool_reply(end, None),
             Err(gap) => gap,
         }
@@ -737,7 +757,8 @@ impl RunManager {
     }
 
     /// 准备中的 ToolCall 能否继续的唯一判定：Provider 没有取消、Run 没有记录缺口且仍在执行。
-    /// 每个等待之后与派发时都以它核对；`tools` 是持有中的锁，派发与取消因此不会互相错过。
+    /// 每个等待之后与派发时都以它核对；`tools` 是持有中的锁，取消、缺口与 Run 结束都在这把锁内生效
+    /// （[`Self::cancel_tool`]、[`Self::halt_dispatch`]），派发因此不会与它们互相错过。
     fn halted(&self, tools: &HashMap<ToolKey, ToolLife>, key: &ToolKey) -> Option<String> {
         if tools.get(key).is_none_or(|tool| tool.cancelled) {
             return Some("Provider 已请求停止，命令未执行".into());
@@ -763,6 +784,10 @@ impl RunManager {
         let mut tools = unpoisoned(&self.tools);
         if let Some(why) = self.halted(&tools, key) {
             return Err(why);
+        }
+        #[cfg(test)]
+        if let Some(checked) = self.dispatch_checked.get() {
+            checked(key);
         }
         let exec_id = supervisor.next_exec_id();
         let outcome = supervisor.exec(exec_id, command, cwd);
@@ -820,13 +845,10 @@ impl RunManager {
             Ok(outcome) => tool_state(outcome.await),
             Err(why) => (ToolEnd::NotStarted { detail: why }, None),
         };
-        let stop_requested = unpoisoned(&self.tools)
-            .get(&key)
-            .is_some_and(|tool| tool.cancelled);
         let fact = ToolFact {
             end: &end,
             output: output.as_deref(),
-            stop_requested,
+            stop_requested: self.stop_requested(&key),
         };
         match self.record_tool_end(&request.run_id, &ready.tool_call_id, fact, &ready.redactor) {
             Ok(saved) => tool_reply(end, saved.as_ref()),
@@ -864,6 +886,13 @@ impl RunManager {
         });
         self.changed(run_id);
         written.map_err(|detail| self.refuse_for_gap(run_id, &detail))
+    }
+
+    /// 该 ToolCall 是否收到过 Provider 的停止请求（取自其生命周期，与它的实际结局无关）。
+    fn stop_requested(&self, key: &ToolKey) -> bool {
+        unpoisoned(&self.tools)
+            .get(key)
+            .is_some_and(|tool| tool.cancelled)
     }
 
     /// Provider 取消 ToolCall：任何阶段都记下；已交给执行监督器的命令随即终止。

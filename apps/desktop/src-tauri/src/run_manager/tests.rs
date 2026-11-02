@@ -1203,12 +1203,20 @@ struct GatedSupervisor {
 
 impl GatedSupervisor {
     fn new() -> Self {
+        Self::then(&format!("exec '{}'", supervisor_program().display()))
+    }
+
+    /// 闸门打开后不握手、直接退出：「握手前退出」这一启动失败。
+    fn exiting() -> Self {
+        Self::then("exit 3")
+    }
+
+    fn then(after_open: &str) -> Self {
         let dir = tempfile::tempdir().unwrap();
         let program = dir.path().join("gated-supervisor");
         let script = format!(
-            "#!/bin/sh\nwhile [ ! -e '{}' ]; do /bin/sleep 0.02; done\nexec '{}'\n",
+            "#!/bin/sh\nwhile [ ! -e '{}' ]; do /bin/sleep 0.02; done\n{after_open}\n",
             dir.path().join("open").display(),
-            supervisor_program().display()
         );
         std::fs::write(&program, script).unwrap();
         std::fs::set_permissions(
@@ -1309,6 +1317,149 @@ async fn after_a_record_failure_a_call_still_preparing_is_never_dispatched() {
             .contains("synthetic record failure")
     );
     assert_eq!(fx.upstream.captured().await.len(), 1, "nothing followed");
+    fx.shutdown().await;
+}
+
+/// 等待监督器握手时（`cancel` 时先收到 Provider 的取消）监督器在握手前退出。返回结束的 ToolCall。
+async fn supervisor_exits_before_handshake(cancel: bool) -> durio_protocol::app::ToolCallView {
+    let gate = GatedSupervisor::exiting();
+    let fx = fx_supervised(Model::Fake, GatewayLaunch::development, gate.program()).await;
+
+    let run = fx.start("durio-fake:shell-ok");
+    let tool = fx.tool_registered(&run.id).await;
+    if cancel {
+        fx.manager.on_frame(GatewayFrame::ToolExecCancelled {
+            run_id: run.id.clone(),
+            call_id: tool.provider_call_id.clone(),
+        });
+    }
+    gate.open();
+    let ended = fx.tool_ended(&run.id, &tool.id).await;
+    fx.finished(&run.id).await;
+
+    let ToolCallState::NotStarted { detail: why } = &ended.state else {
+        panic!(
+            "no supervisor, so the command never started: {:?}",
+            ended.state
+        );
+    };
+    assert!(why.contains("执行监督器在握手前退出"), "{why}");
+    assert!(
+        !fx.workspace.join("durio-ran.log").exists(),
+        "the command never ran"
+    );
+    fx.shutdown().await;
+    ended
+}
+
+#[tokio::test]
+async fn a_cancel_received_while_the_supervisor_fails_its_handshake_stays_on_the_call() {
+    let ended = supervisor_exits_before_handshake(true).await;
+    assert!(
+        ended.stop_requested,
+        "the Provider asked to stop this call before it was refused"
+    );
+}
+
+#[tokio::test]
+async fn a_supervisor_that_fails_its_handshake_without_a_cancel_records_no_stop_request() {
+    let ended = supervisor_exits_before_handshake(false).await;
+    assert!(!ended.stop_requested);
+}
+
+/// 在唯一派发点核对生命周期之后、命令入队之前，于另一线程执行 `stop`，最多等它完成 1 s
+/// （停止若与派发互斥，就只能在命令交出之后完成）。Gateway 的取消被扣留：宿主不能靠 abort 回应撤回命令。
+/// 返回 (fx, 结束的 ToolCall, 停止是否先于入队完成, 命令是否运行过)。
+async fn a_stop_racing_the_dispatch(
+    stop: impl Fn(&Arc<RunManager>, &str) + Send + Sync + 'static,
+) -> (Fx, durio_protocol::app::ToolCallView, bool, bool) {
+    use std::sync::atomic::{AtomicBool, Ordering::SeqCst};
+    let fx = fx().await;
+    fx.withhold_cancels.store(true, SeqCst);
+    let stopped_first = Arc::new(AtomicBool::new(false));
+    let observed = stopped_first.clone();
+    let manager = Arc::downgrade(&fx.manager);
+    let stop = Arc::new(stop);
+    let checked: DispatchChecked = Box::new(move |key: &ToolKey| {
+        let (manager, run_id, stop) = (manager.upgrade().unwrap(), key.0.clone(), stop.clone());
+        let (done, finished) = std::sync::mpsc::channel();
+        std::thread::spawn(move || {
+            stop(&manager, &run_id);
+            let _ = done.send(());
+        });
+        observed.store(
+            finished.recv_timeout(Duration::from_secs(1)).is_ok(),
+            SeqCst,
+        );
+    });
+    assert!(fx.manager.dispatch_checked.set(checked).is_ok());
+
+    let run = fx.start("durio-fake:shell-ok");
+    let tool = fx.tool_registered(&run.id).await;
+    let ended = fx.tool_ended(&run.id, &tool.id).await;
+    fx.finished(&run.id).await;
+    let ran = fx.workspace.join("durio-ran.log").exists();
+    (fx, ended, stopped_first.load(SeqCst), ran)
+}
+
+/// 停止与最终派发只能有一个先发生：停止先完成，则命令没有交出、记为派发点的拒绝；派发在先，
+/// 记录保留真实结局，不倒写成派发点的拒绝，命令运行过也不记为未启动。
+fn assert_one_side_won(
+    tool: &durio_protocol::app::ToolCallView,
+    stopped_first: bool,
+    ran: bool,
+    refusal: &str,
+) {
+    let refused = tool.state
+        == ToolCallState::NotStarted {
+            detail: refusal.into(),
+        };
+    if stopped_first {
+        assert!(
+            refused && !ran,
+            "the stop completed before the enqueue, yet the command went through: {:?}, ran={ran}",
+            tool.state
+        );
+    } else {
+        assert!(!refused, "dispatched first: {:?}", tool.state);
+        assert!(
+            !(ran && matches!(tool.state, ToolCallState::NotStarted { .. })),
+            "a command that ran is not recorded as not started: {:?}",
+            tool.state
+        );
+    }
+}
+
+#[tokio::test]
+async fn a_gap_landing_between_the_dispatch_check_and_the_enqueue_never_lets_the_command_through() {
+    let (fx, tool, stopped_first, ran) = a_stop_racing_the_dispatch(|manager, run_id| {
+        manager.on_relay_event(RelayEvent::TraceGap {
+            run_id: run_id.into(),
+            detail: "synthetic record failure".into(),
+        });
+    })
+    .await;
+    assert_one_side_won(
+        &tool,
+        stopped_first,
+        ran,
+        "Run 因记录缺口已停止（synthetic record failure），命令未执行",
+    );
+    fx.shutdown().await;
+}
+
+#[tokio::test]
+async fn a_run_ending_between_the_dispatch_check_and_the_enqueue_never_lets_the_command_through() {
+    let (fx, tool, stopped_first, ran) = a_stop_racing_the_dispatch(|manager, run_id| {
+        manager.on_frame(GatewayFrame::RunFinished {
+            run_id: run_id.into(),
+            outcome: RunOutcome::Aborted {
+                partial_text: String::new(),
+            },
+        });
+    })
+    .await;
+    assert_one_side_won(&tool, stopped_first, ran, "Run 已结束，命令未执行");
     fx.shutdown().await;
 }
 
