@@ -32,12 +32,12 @@ impl ModelService {
         credential_var: &str,
         credential: String,
     ) -> Result<Self, String> {
-        if model_id.contains(&credential) {
-            return Err(format!(
-                "模型 ID 含有 {credential_var} 的凭证值；模型 ID 会交给 Gateway，不能携带凭证"
-            ));
-        }
         let redactor = Redactor::new([credential.clone()]);
+        if model_id.contains(&credential) {
+            return Err(redactor.redact(&format!(
+                "模型 ID 含有 {credential_var} 的凭证值；模型 ID 会交给 Gateway，不能携带凭证"
+            )));
+        }
         Ok(Self {
             view: ModelServiceView {
                 label: redactor.redact(label),
@@ -188,6 +188,21 @@ mod tests {
         };
         assert!(
             reason.contains("MY_KEY") && !reason.contains("sk-synthetic"),
+            "{reason}"
+        );
+
+        // 凭证变量名本身含凭证值时，拒绝原因同样不能带出该值。
+        let refused = ModelService::from_env(env(&[
+            (ENV_BASE_URL, "http://127.0.0.1:9/v1"),
+            (ENV_CREDENTIAL_VAR, "KEY_SYNTHETIC_SECRET"),
+            ("KEY_SYNTHETIC_SECRET", "SYNTHETIC_SECRET"),
+            (ENV_MODEL_ID, "model-SYNTHETIC_SECRET"),
+        ]));
+        let Err(reason) = refused else {
+            panic!("accepted a model id that carries the credential")
+        };
+        assert!(
+            reason.contains("模型 ID") && !reason.contains("SYNTHETIC_SECRET"),
             "{reason}"
         );
     }

@@ -31,6 +31,8 @@ enum Model {
     Fake,
     /// 服务名称与上游地址里都含有凭证值。
     CredentialInMetadata,
+    /// 复审 F1 的合成配置：凭证变量名与模型 ID 都含凭证值，配置被拒绝。
+    CredentialInModelId,
     Unconfigured,
 }
 
@@ -68,6 +70,16 @@ async fn fx_with(model: Model, launch: impl FnOnce(Arc<AppDataArea>) -> GatewayL
             SYNTHETIC_UPSTREAM_KEY.into(),
         )
         .map(Some),
+        Model::CredentialInModelId => ModelService::from_env(|name| {
+            let value = match name {
+                "DURIO_MODEL_BASE_URL" => "http://127.0.0.1:9/v1",
+                "DURIO_MODEL_CREDENTIAL_ENV" => "KEY_SYNTHETIC_SECRET",
+                "KEY_SYNTHETIC_SECRET" => "SYNTHETIC_SECRET",
+                "DURIO_MODEL_ID" => "model-SYNTHETIC_SECRET",
+                _ => return None,
+            };
+            Some(value.to_owned())
+        }),
         Model::Unconfigured => Ok(None),
     };
     let frames = Arc::new(Mutex::new(Vec::new()));
@@ -498,6 +510,23 @@ async fn without_a_model_service_or_a_pi_capable_gateway_no_run_is_accepted() {
     assert!(no_pi.manager.start_run(&no_pi.workspace_id, "hi").is_err());
     assert!(no_pi.manager.runs().unwrap().is_empty());
     no_pi.shutdown().await;
+}
+
+#[tokio::test]
+async fn a_refused_model_id_keeps_runs_blocked_and_the_reason_shown_never_carries_the_credential() {
+    let fx = fx_with(Model::CredentialInModelId, GatewayLaunch::development).await;
+
+    let readiness = fx.manager.readiness();
+    let blocked = readiness.blocked.clone().unwrap();
+    let shown = serde_json::to_string(&readiness).unwrap();
+    let refused = fx.manager.start_run(&fx.workspace_id, "hi").unwrap_err();
+
+    assert!(blocked.contains("模型 ID"), "{blocked}");
+    assert!(!shown.contains("SYNTHETIC_SECRET"), "{shown}");
+    assert!(!refused.contains("SYNTHETIC_SECRET"), "{refused}");
+    assert!(fx.manager.runs().unwrap().is_empty());
+    assert!(fx.upstream.captured().await.is_empty());
+    fx.shutdown().await;
 }
 
 #[tokio::test]
