@@ -1,0 +1,20 @@
+{
+  "argv": [
+    "apps/desktop/sidecars/node/bin/node",
+    "--test",
+    "--test-reporter=tap",
+    "scripts/agent-checks/evidence.test.mjs",
+    "scripts/agent-checks/documents.test.mjs"
+  ],
+  "parser": "tap",
+  "phase": "red",
+  "inputs": [
+    "scripts/agent-checks"
+  ],
+  "expectedTests": [
+    "a passing test cannot supply diagnostics for an unrelated failing target",
+    "unstaged formatting configuration cannot mask a malformed staged document"
+  ],
+  "timeoutMs": 30000,
+  "environment": "local pinned Node; temporary git repositories and synthetic tests only"
+}

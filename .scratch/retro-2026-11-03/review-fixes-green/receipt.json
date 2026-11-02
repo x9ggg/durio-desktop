@@ -1,0 +1,82 @@
+{
+  "schemaVersion": 1,
+  "root": "/Users/nineofour/Durio-desktop",
+  "git": {
+    "head": "ea2f5b476cbb3ca5d4707e85a0babd9bfc46528b",
+    "branch": "codex/p0-46-opendesign-acceptance"
+  },
+  "node": "v26.13.0",
+  "omittedEnvironment": [
+    "NODE_TEST_CONTEXT"
+  ],
+  "startedAt": "2026-11-02T18:05:56.197Z",
+  "finishedAt": "2026-11-02T18:05:58.009Z",
+  "plan": {
+    "argv": [
+      "apps/desktop/sidecars/node/bin/node",
+      "--test",
+      "--test-reporter=tap",
+      "scripts/agent-checks/evidence.test.mjs",
+      "scripts/agent-checks/documents.test.mjs"
+    ],
+    "parser": "tap",
+    "phase": "green",
+    "inputs": [
+      "scripts/agent-checks"
+    ],
+    "expectedTests": [
+      "a passing test cannot supply diagnostics for an unrelated failing target",
+      "unstaged formatting configuration cannot mask a malformed staged document"
+    ],
+    "timeoutMs": 30000,
+    "environment": "local pinned Node; temporary git repositories and synthetic tests only"
+  },
+  "inputs": {
+    "scripts/agent-checks/documents.mjs": "55b5c1662fa1c8484ab5088bf5016af1c59b0aea45a7806e57828b8558129689",
+    "scripts/agent-checks/documents.test.mjs": "9524717602beb88f3b917f99264bb1afa378ad8b93bba08e81381136e5f2a618",
+    "scripts/agent-checks/evidence.mjs": "98ae57221dfbb13926ae31c1990e219d7ebaa5a906b12c1722e7d7dad1ff23ee",
+    "scripts/agent-checks/evidence.test.mjs": "6182742410c8e49984a86c6789485ece7df26b73152c7a54861f53e193e36f15",
+    "scripts/agent-checks/pre-commit.mjs": "3f831d8a3558b1230a0ce462a928d12cf0ac42aa9d909b1c3b0cb00be3a3d798",
+    "scripts/agent-checks/thread-summary.mjs": "cae81fb41cc3a7b44048d9888794be305c5c6a184c9319f670ea3e4a0231c6f3",
+    "scripts/agent-checks/thread-summary.test.mjs": "fd9b65eba3360bece628fd353e7bcc376564cc1ff011e703d3b36d8bf8e8a486"
+  },
+  "inputsAfter": {
+    "scripts/agent-checks/documents.mjs": "55b5c1662fa1c8484ab5088bf5016af1c59b0aea45a7806e57828b8558129689",
+    "scripts/agent-checks/documents.test.mjs": "9524717602beb88f3b917f99264bb1afa378ad8b93bba08e81381136e5f2a618",
+    "scripts/agent-checks/evidence.mjs": "98ae57221dfbb13926ae31c1990e219d7ebaa5a906b12c1722e7d7dad1ff23ee",
+    "scripts/agent-checks/evidence.test.mjs": "6182742410c8e49984a86c6789485ece7df26b73152c7a54861f53e193e36f15",
+    "scripts/agent-checks/pre-commit.mjs": "3f831d8a3558b1230a0ce462a928d12cf0ac42aa9d909b1c3b0cb00be3a3d798",
+    "scripts/agent-checks/thread-summary.mjs": "cae81fb41cc3a7b44048d9888794be305c5c6a184c9319f670ea3e4a0231c6f3",
+    "scripts/agent-checks/thread-summary.test.mjs": "fd9b65eba3360bece628fd353e7bcc376564cc1ff011e703d3b36d8bf8e8a486"
+  },
+  "snapshotError": null,
+  "process": {
+    "exitCode": 0,
+    "signal": null,
+    "timedOut": false,
+    "error": null
+  },
+  "verdict": "PASS",
+  "tests": {
+    "maintained Markdown is checked even when the legacy ignore file excludes it": "passed",
+    "a formatted working copy cannot hide malformed staged Markdown": "passed",
+    "product changes run the existing check and partial staging cannot mask failures": "passed",
+    "no selected documents is an explicit skip, not a zero-file pass": "passed",
+    "hook installation preserves existing hook ownership": "passed",
+    "path aliases cannot format original archives or follow a document symlink": "passed",
+    "unstaged formatting configuration cannot mask a malformed staged document": "passed",
+    "a real failing mutant requires a passing baseline and the expected assertion": "passed",
+    "unmatched and skipped targets never count as a successful test run": "passed",
+    "compiler errors, timeouts and launch errors retain distinct evidence": "passed",
+    "argv remains literal and attempts cannot overwrite previous evidence": "passed",
+    "source changes during execution invalidate the receipt": "passed",
+    "an unmodified or surviving mutant is never reported killed": "passed",
+    "a passing test cannot supply diagnostics for an unrelated failing target": "passed",
+    "Rust comparison diagnostics come from the named failed test panic, not other output": "passed"
+  },
+  "artifacts": {
+    "plan.json": "68b231729b7905d2c49e5072cc7744cd5a3712605797c1dea70321b90730b84f",
+    "stdout.txt": "55079ecf542edeac7cbe845041eea92522af09d1fce35696d6be32d081a4a006",
+    "stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  }
+}

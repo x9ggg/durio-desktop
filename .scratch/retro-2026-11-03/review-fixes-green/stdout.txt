@@ -1,0 +1,100 @@
+TAP version 13
+# Subtest: maintained Markdown is checked even when the legacy ignore file excludes it
+ok 1 - maintained Markdown is checked even when the legacy ignore file excludes it
+  ---
+  duration_ms: 238.273125
+  type: 'test'
+  ...
+# Subtest: a formatted working copy cannot hide malformed staged Markdown
+ok 2 - a formatted working copy cannot hide malformed staged Markdown
+  ---
+  duration_ms: 249.780458
+  type: 'test'
+  ...
+# Subtest: product changes run the existing check and partial staging cannot mask failures
+ok 3 - product changes run the existing check and partial staging cannot mask failures
+  ---
+  duration_ms: 151.57475
+  type: 'test'
+  ...
+# Subtest: no selected documents is an explicit skip, not a zero-file pass
+ok 4 - no selected documents is an explicit skip, not a zero-file pass
+  ---
+  duration_ms: 62.676667
+  type: 'test'
+  ...
+# Subtest: hook installation preserves existing hook ownership
+ok 5 - hook installation preserves existing hook ownership
+  ---
+  duration_ms: 154.860125
+  type: 'test'
+  ...
+# Subtest: path aliases cannot format original archives or follow a document symlink
+ok 6 - path aliases cannot format original archives or follow a document symlink
+  ---
+  duration_ms: 23.101917
+  type: 'test'
+  ...
+# Subtest: unstaged formatting configuration cannot mask a malformed staged document
+ok 7 - unstaged formatting configuration cannot mask a malformed staged document
+  ---
+  duration_ms: 177.043
+  type: 'test'
+  ...
+# Subtest: a real failing mutant requires a passing baseline and the expected assertion
+ok 8 - a real failing mutant requires a passing baseline and the expected assertion
+  ---
+  duration_ms: 304.110708
+  type: 'test'
+  ...
+# Subtest: unmatched and skipped targets never count as a successful test run
+ok 9 - unmatched and skipped targets never count as a successful test run
+  ---
+  duration_ms: 288.515833
+  type: 'test'
+  ...
+# Subtest: compiler errors, timeouts and launch errors retain distinct evidence
+ok 10 - compiler errors, timeouts and launch errors retain distinct evidence
+  ---
+  duration_ms: 253.582333
+  type: 'test'
+  ...
+# Subtest: argv remains literal and attempts cannot overwrite previous evidence
+ok 11 - argv remains literal and attempts cannot overwrite previous evidence
+  ---
+  duration_ms: 114.680375
+  type: 'test'
+  ...
+# Subtest: source changes during execution invalidate the receipt
+ok 12 - source changes during execution invalidate the receipt
+  ---
+  duration_ms: 65.856666
+  type: 'test'
+  ...
+# Subtest: an unmodified or surviving mutant is never reported killed
+ok 13 - an unmodified or surviving mutant is never reported killed
+  ---
+  duration_ms: 417.408041
+  type: 'test'
+  ...
+# Subtest: a passing test cannot supply diagnostics for an unrelated failing target
+ok 14 - a passing test cannot supply diagnostics for an unrelated failing target
+  ---
+  duration_ms: 277.90125
+  type: 'test'
+  ...
+# Subtest: Rust comparison diagnostics come from the named failed test panic, not other output
+ok 15 - Rust comparison diagnostics come from the named failed test panic, not other output
+  ---
+  duration_ms: 0.364791
+  type: 'test'
+  ...
+1..15
+# tests 15
+# suites 0
+# pass 15
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1773.083333

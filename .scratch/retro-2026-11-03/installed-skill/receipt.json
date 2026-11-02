@@ -1,0 +1,13 @@
+{
+  "scope": "Installed user-level retro files are outside a Git repository; these are exact archival copies, not an automatic reinstall.",
+  "files": {
+    "SKILL.md": {
+      "source": "/Users/nineofour/.agents/skills/retro/SKILL.md",
+      "sha256": "d9c5c40b58d1ec57f82bab3544da0a90369cf610e106ffb9499da968e50512a0"
+    },
+    "references/thread-reading.md": {
+      "source": "/Users/nineofour/.agents/skills/retro/references/thread-reading.md",
+      "sha256": "491ab2686492b165b0cfea81853ea72a03b091ae6edef2ce4a70c166fe7fe9af"
+    }
+  }
+}

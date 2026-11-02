@@ -1,0 +1,6 @@
+{
+  "outcome": {
+    "rejected": "staged Markdown requires self-contained JSON formatting configuration (no imports or plugins)"
+  },
+  "indexUnchanged": true
+}

@@ -1,0 +1,44 @@
+✔ maintained Markdown is checked even when the legacy ignore file excludes it (258.280792ms)
+✔ a formatted working copy cannot hide malformed staged Markdown (265.169125ms)
+✔ product changes run the existing check and partial staging cannot mask failures (172.137167ms)
+✔ no selected documents is an explicit skip, not a zero-file pass (63.932167ms)
+✔ hook installation preserves existing hook ownership (168.291666ms)
+✔ path aliases cannot format original archives or follow a document symlink (23.886ms)
+✔ unstaged formatting configuration cannot mask a malformed staged document (203.259459ms)
+✔ executable formatting configuration cannot import unstaged code for a document commit (145.122042ms)
+✔ a JSON configuration cannot transitively load plugins for staged Markdown (118.014125ms)
+✔ a real failing mutant requires a passing baseline and the expected assertion (315.375917ms)
+✔ unmatched and skipped targets never count as a successful test run (304.612875ms)
+✔ compiler errors, timeouts and launch errors retain distinct evidence (275.680459ms)
+✔ argv remains literal and attempts cannot overwrite previous evidence (121.005417ms)
+✔ source changes during execution invalidate the receipt (63.157417ms)
+✔ an unmodified or surviving mutant is never reported killed (435.028833ms)
+✔ a passing test cannot supply diagnostics for an unrelated failing target (288.764458ms)
+✔ Rust comparison diagnostics come from the named failed test panic, not other output (0.336ms)
+✔ tool errors and malformed success payloads are bounded failures (1.241875ms)
+✔ only requests, final answers and the latest progress reach the compact view (0.475333ms)
+✔ the complete serialized result obeys the budget without corrupting cursors (6.445458ms)
+✔ the exported loader function is self-contained and uses the same projection (0.492584ms)
+✔ the CLI projects a tool response received on stdin (39.961542ms)
+✔ captures the full request body and headers it actually received (19.362208ms)
+✔ the default stream ends with response.completed whose usage is final, after a cumulative decoy (5.018416ms)
+✔ a wrong key is refused (2.399958ms)
+✔ scenario markers in the request select a controlled fault (6.70275ms)
+✔ the observation endpoint returns captured requests without capturing itself (2.749459ms)
+✔ a non-streaming request gets the whole JSON response, and unknown routes are 404 (2.185292ms)
+✔ only POST /responses is answered, and a body that is not JSON gets the whole response (2.408875ms)
+✔ the default stream is a fixed, well-formed Responses event sequence (1.500292ms)
+✔ echo scenarios put the received credential in a header, an event name and across transport chunks (33.241834ms)
+✔ stream endings without a terminal event: an empty stream and a half frame both end normally (2.310167ms)
+✔ a query string does not change the route (1.396625ms)
+✔ a shell scenario first proposes one bash call whose arguments and call id are in the stream (1.526208ms)
+✔ the final reply comes only after the matching call id carries the expected tool result (3.589875ms)
+✔ the failing and long-output scenarios each accept only their own kind of result (4.247917ms)
+ℹ tests 36
+ℹ suites 0
+ℹ pass 36
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1859.91275

@@ -1,0 +1,62 @@
+{
+  "schemaVersion": 1,
+  "root": "/Users/nineofour/Durio-desktop",
+  "git": {
+    "head": "ea2f5b476cbb3ca5d4707e85a0babd9bfc46528b",
+    "branch": "codex/p0-46-opendesign-acceptance"
+  },
+  "node": "v26.13.0",
+  "omittedEnvironment": [
+    "NODE_TEST_CONTEXT"
+  ],
+  "startedAt": "2026-11-02T17:43:59.269Z",
+  "finishedAt": "2026-11-02T17:44:00.802Z",
+  "plan": {
+    "argv": [
+      "apps/desktop/sidecars/node/bin/node",
+      "--test",
+      "--test-reporter=tap",
+      "scripts/agent-checks/evidence.test.mjs"
+    ],
+    "parser": "tap",
+    "phase": "green",
+    "inputs": [
+      "scripts/agent-checks"
+    ],
+    "expectedTests": [
+      "a real failing mutant requires a passing baseline and the expected assertion",
+      "an unmodified or surviving mutant is never reported killed"
+    ],
+    "timeoutMs": 30000,
+    "environment": "local pinned Node; synthetic test subprocesses only"
+  },
+  "inputs": {
+    "scripts/agent-checks/evidence.mjs": "0cc362b3c46b22f778832374b5b30b3b5171c14ef3db843090e4dceaddf42df4",
+    "scripts/agent-checks/evidence.test.mjs": "e1571d6342e63477e702f3c53c9f208940afc6abf1a82248dc860a988eb93d75"
+  },
+  "inputsAfter": {
+    "scripts/agent-checks/evidence.mjs": "0cc362b3c46b22f778832374b5b30b3b5171c14ef3db843090e4dceaddf42df4",
+    "scripts/agent-checks/evidence.test.mjs": "e1571d6342e63477e702f3c53c9f208940afc6abf1a82248dc860a988eb93d75"
+  },
+  "snapshotError": null,
+  "process": {
+    "exitCode": 0,
+    "signal": null,
+    "timedOut": false,
+    "error": null
+  },
+  "verdict": "PASS",
+  "tests": {
+    "a real failing mutant requires a passing baseline and the expected assertion": "passed",
+    "unmatched and skipped targets never count as a successful test run": "passed",
+    "compiler errors, timeouts and launch errors retain distinct evidence": "passed",
+    "argv remains literal and attempts cannot overwrite previous evidence": "passed",
+    "source changes during execution invalidate the receipt": "passed",
+    "an unmodified or surviving mutant is never reported killed": "passed"
+  },
+  "artifacts": {
+    "plan.json": "1165f7ce4071f7eac128dcf263a858b9e0a75dfcfa4bbc933280c0ef69413c0d",
+    "stdout.txt": "063dacf78dc7ec8fe3bbc0ee2f1fd7870c831a4706d75bdb2cc194f7f24eb95d",
+    "stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  }
+}

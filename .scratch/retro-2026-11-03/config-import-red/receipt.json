@@ -1,0 +1,73 @@
+{
+  "schemaVersion": 1,
+  "root": "/Users/nineofour/Durio-desktop",
+  "git": {
+    "head": "ea2f5b476cbb3ca5d4707e85a0babd9bfc46528b",
+    "branch": "codex/p0-46-opendesign-acceptance"
+  },
+  "node": "v26.13.0",
+  "omittedEnvironment": [
+    "NODE_TEST_CONTEXT"
+  ],
+  "startedAt": "2026-11-02T18:10:58.319Z",
+  "finishedAt": "2026-11-02T18:10:59.635Z",
+  "plan": {
+    "argv": [
+      "apps/desktop/sidecars/node/bin/node",
+      "--test",
+      "--test-reporter=tap",
+      "scripts/agent-checks/documents.test.mjs"
+    ],
+    "parser": "tap",
+    "phase": "red",
+    "inputs": [
+      "scripts/agent-checks"
+    ],
+    "expectedTests": [
+      "executable formatting configuration cannot import unstaged code for a document commit"
+    ],
+    "timeoutMs": 30000,
+    "environment": "local pinned Node; temporary Git fixtures only"
+  },
+  "inputs": {
+    "scripts/agent-checks/documents.mjs": "55b5c1662fa1c8484ab5088bf5016af1c59b0aea45a7806e57828b8558129689",
+    "scripts/agent-checks/documents.test.mjs": "3e1ce4c8e6c3ea56d609326992d86548a67be344898d8139e84a5d7528f794ee",
+    "scripts/agent-checks/evidence.mjs": "3da4f35199945037a001354684a1a18ad39bbcf58e65ffbff874c89007e782d6",
+    "scripts/agent-checks/evidence.test.mjs": "3ccabd6f3c1e97032bda7a5d476047cfa272f946cb0ff5203490d9ce58c8a4b6",
+    "scripts/agent-checks/pre-commit.mjs": "3f831d8a3558b1230a0ce462a928d12cf0ac42aa9d909b1c3b0cb00be3a3d798",
+    "scripts/agent-checks/thread-summary.mjs": "cae81fb41cc3a7b44048d9888794be305c5c6a184c9319f670ea3e4a0231c6f3",
+    "scripts/agent-checks/thread-summary.test.mjs": "fd9b65eba3360bece628fd353e7bcc376564cc1ff011e703d3b36d8bf8e8a486"
+  },
+  "inputsAfter": {
+    "scripts/agent-checks/documents.mjs": "55b5c1662fa1c8484ab5088bf5016af1c59b0aea45a7806e57828b8558129689",
+    "scripts/agent-checks/documents.test.mjs": "3e1ce4c8e6c3ea56d609326992d86548a67be344898d8139e84a5d7528f794ee",
+    "scripts/agent-checks/evidence.mjs": "3da4f35199945037a001354684a1a18ad39bbcf58e65ffbff874c89007e782d6",
+    "scripts/agent-checks/evidence.test.mjs": "3ccabd6f3c1e97032bda7a5d476047cfa272f946cb0ff5203490d9ce58c8a4b6",
+    "scripts/agent-checks/pre-commit.mjs": "3f831d8a3558b1230a0ce462a928d12cf0ac42aa9d909b1c3b0cb00be3a3d798",
+    "scripts/agent-checks/thread-summary.mjs": "cae81fb41cc3a7b44048d9888794be305c5c6a184c9319f670ea3e4a0231c6f3",
+    "scripts/agent-checks/thread-summary.test.mjs": "fd9b65eba3360bece628fd353e7bcc376564cc1ff011e703d3b36d8bf8e8a486"
+  },
+  "snapshotError": null,
+  "process": {
+    "exitCode": 1,
+    "signal": null,
+    "timedOut": false,
+    "error": null
+  },
+  "verdict": "TEST_FAILED",
+  "tests": {
+    "maintained Markdown is checked even when the legacy ignore file excludes it": "passed",
+    "a formatted working copy cannot hide malformed staged Markdown": "passed",
+    "product changes run the existing check and partial staging cannot mask failures": "passed",
+    "no selected documents is an explicit skip, not a zero-file pass": "passed",
+    "hook installation preserves existing hook ownership": "passed",
+    "path aliases cannot format original archives or follow a document symlink": "passed",
+    "unstaged formatting configuration cannot mask a malformed staged document": "passed",
+    "executable formatting configuration cannot import unstaged code for a document commit": "failed"
+  },
+  "artifacts": {
+    "plan.json": "4ee332c9a199c139dce510b615321481271caf4ac7353bb9649a00b1b11a8761",
+    "stdout.txt": "734f17e5c9202fc491155d8811f60c27cb117c0a25cecd07a74be595df64b4c3",
+    "stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  }
+}

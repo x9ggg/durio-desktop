@@ -1558,6 +1558,12 @@ fn a_relay_record_failure(manager: &RunManager, run_id: &str, gap_saved: bool) -
         .unwrap();
     let body = r#"{"model":"fake-model","stream":true,"input":"another request of this run"}"#;
     let mut stream = std::net::TcpStream::connect(host).unwrap();
+    stream
+        .set_read_timeout(Some(Duration::from_secs(10)))
+        .unwrap();
+    stream
+        .set_write_timeout(Some(Duration::from_secs(10)))
+        .unwrap();
     write!(
         stream,
         "POST /{base}/responses HTTP/1.1\r\nHost: {host}\r\nAuthorization: Bearer {token}\r\n\
@@ -1570,52 +1576,131 @@ fn a_relay_record_failure(manager: &RunManager, run_id: &str, gap_saved: bool) -
     reply.split(' ').nth(1).unwrap().parse().unwrap()
 }
 
-/// 已有有效提议、ToolCall 已登记、正等执行监督器握手时，中继自身检测到必要记录失败。中继回复之后，
-/// 宿主还没处理中继的通知（事件循环停住），Gateway 的取消也被扣留：准备好的命令仍不得交出。
-/// 返回 Run 最终显示的缺口。
-async fn a_relay_gap_while_the_call_prepares(gap_saved: bool) -> String {
-    use std::sync::atomic::Ordering::SeqCst;
-    let gate = GatedSupervisor::new();
-    let fx = fx_supervised(Model::Fake, GatewayLaunch::development, gate.program()).await;
-    fx.withhold_cancels.store(true, SeqCst);
+#[derive(Clone, Copy)]
+enum RelayGapOrder {
+    BeforeDispatch,
+    AfterDispatch,
+}
 
-    let run = fx.start("durio-fake:shell-ok");
-    // 登记即说明提出它的响应已记录。
-    let tool = fx.tool_registered(&run.id).await;
-    fx.manager.relay_events_held.send_replace(true);
-    let (manager, run_id) = (fx.manager.clone(), run.id.clone());
-    let status =
-        tokio::task::spawn_blocking(move || a_relay_record_failure(&manager, &run_id, gap_saved))
-            .await
-            .unwrap();
-    assert_eq!(
-        status, 503,
-        "the relay refused the request it could not record"
-    );
-    if gap_saved {
-        let shown = fx.manager.run_detail(&run.id).unwrap().unwrap().run;
-        assert!(shown.trace_gap.is_some(), "the gap is already shown");
+/// 同一真实入口、两种已证实的顺序：握手闸门证明命令尚未派发；命令写出的 PID 证明已派发。
+/// 通知和 Provider 取消始终扣留，避免后续补偿掩盖同步停止边界。轮询只等可观察条件，不用耗时判断顺序。
+struct RelayGapProbe {
+    fx: Fx,
+    gate: GatedSupervisor,
+    run_id: String,
+    tool_id: String,
+    order: RelayGapOrder,
+}
+
+impl RelayGapProbe {
+    async fn start(order: RelayGapOrder) -> Self {
+        use std::sync::atomic::Ordering::SeqCst;
+        let gate = GatedSupervisor::new();
+        let fx = fx_supervised(Model::Fake, GatewayLaunch::development, gate.program()).await;
+        fx.withhold_cancels.store(true, SeqCst);
+        let prompt = match order {
+            RelayGapOrder::BeforeDispatch => "durio-fake:shell-ok",
+            RelayGapOrder::AfterDispatch => "durio-fake:shell-gated",
+        };
+        let run = fx.start(prompt);
+        let tool = fx.tool_registered(&run.id).await;
+        fx.manager.relay_events_held.send_replace(true);
+        if matches!(order, RelayGapOrder::AfterDispatch) {
+            gate.open();
+            let (started, _, _) = fx.slow_command_running(&run.id).await;
+            assert_eq!(
+                started, tool.id,
+                "the observed process belongs to this call"
+            );
+        }
+        Self {
+            fx,
+            gate,
+            run_id: run.id,
+            tool_id: tool.id,
+            order,
+        }
     }
-    gate.open();
-    let ended = fx.tool_ended(&run.id, &tool.id).await;
 
-    let refusal = format!("Run 因记录缺口已停止（{RELAY_FAILURE}），命令未执行");
-    assert_eq!(
-        ended.state,
-        ToolCallState::NotStarted { detail: refusal },
-        "refused at the dispatch point although the host never handled the relay's notice"
-    );
-    assert!(
-        !fx.workspace.join("durio-ran.log").exists(),
-        "the command never ran"
-    );
-    assert!(!ended.stop_requested, "the Provider's cancel never arrived");
+    async fn fail_through_relay_and_finish(self, gap_saved: bool) -> String {
+        let (manager, run_id) = (self.fx.manager.clone(), self.run_id.clone());
+        let status = tokio::task::spawn_blocking(move || {
+            a_relay_record_failure(&manager, &run_id, gap_saved)
+        })
+        .await
+        .unwrap();
+        assert_eq!(status, 503, "the relay refused the unrecordable request");
+        if gap_saved {
+            assert!(
+                self.fx
+                    .manager
+                    .run_detail(&self.run_id)
+                    .unwrap()
+                    .unwrap()
+                    .run
+                    .trace_gap
+                    .is_some(),
+                "the gap is already shown"
+            );
+        }
+        match self.order {
+            RelayGapOrder::BeforeDispatch => self.gate.open(),
+            RelayGapOrder::AfterDispatch => {
+                std::fs::write(self.fx.workspace.join("durio-go"), "").unwrap()
+            }
+        }
+        let ended = self.fx.tool_ended(&self.run_id, &self.tool_id).await;
+        assert!(!ended.stop_requested, "the Provider's cancel never arrived");
+        match self.order {
+            RelayGapOrder::BeforeDispatch => {
+                assert_eq!(
+                    ended.state,
+                    ToolCallState::NotStarted {
+                        detail: format!("Run 因记录缺口已停止（{RELAY_FAILURE}），命令未执行")
+                    },
+                    "refused before dispatch although the host has not handled the relay notice"
+                );
+                assert!(
+                    !self.fx.workspace.join("durio-ran.log").exists(),
+                    "the command never ran"
+                );
+            }
+            RelayGapOrder::AfterDispatch => {
+                assert_eq!(
+                    ended.state,
+                    ToolCallState::Exited {
+                        exit_code: 5,
+                        signal: None
+                    },
+                    "a dispatched command retains its real exit, even after a relay gap"
+                );
+                assert!(
+                    self.fx
+                        .records(&self.tool_id)
+                        .output
+                        .unwrap()
+                        .contains("SYNTHETIC_EXITED")
+                );
+            }
+        }
+        self.fx.manager.relay_events_held.send_replace(false);
+        let detail = self.fx.finished(&self.run_id).await;
+        assert_eq!(
+            self.fx.upstream.captured().await.len(),
+            1,
+            "no follow-up model request"
+        );
+        assert!(!matches!(detail.run.status, RunStatus::Completed));
+        self.fx.shutdown().await;
+        detail.run.trace_gap.expect("the run shows the gap")
+    }
+}
 
-    fx.manager.relay_events_held.send_replace(false);
-    let detail = fx.finished(&run.id).await;
-    assert_eq!(fx.upstream.captured().await.len(), 1, "nothing followed");
-    fx.shutdown().await;
-    detail.run.trace_gap.expect("the run shows the gap")
+async fn a_relay_gap_while_the_call_prepares(gap_saved: bool) -> String {
+    RelayGapProbe::start(RelayGapOrder::BeforeDispatch)
+        .await
+        .fail_through_relay_and_finish(gap_saved)
+        .await
 }
 
 #[tokio::test]
@@ -1627,6 +1712,24 @@ async fn a_gap_the_relay_detects_while_a_call_prepares_stops_it_before_the_host_
 #[tokio::test]
 async fn a_relay_gap_that_cannot_be_saved_still_stops_a_preparing_call() {
     let gap = a_relay_gap_while_the_call_prepares(false).await;
+    assert_eq!(gap, format!("{RELAY_FAILURE}（缺口本身未能写入核心库）"));
+}
+
+#[tokio::test]
+async fn a_relay_gap_after_dispatch_preserves_the_real_exit_before_the_host_hears_of_it() {
+    let gap = RelayGapProbe::start(RelayGapOrder::AfterDispatch)
+        .await
+        .fail_through_relay_and_finish(true)
+        .await;
+    assert_eq!(gap, RELAY_FAILURE);
+}
+
+#[tokio::test]
+async fn an_unsaved_relay_gap_after_dispatch_still_preserves_the_real_exit() {
+    let gap = RelayGapProbe::start(RelayGapOrder::AfterDispatch)
+        .await
+        .fail_through_relay_and_finish(false)
+        .await;
     assert_eq!(gap, format!("{RELAY_FAILURE}（缺口本身未能写入核心库）"));
 }
 

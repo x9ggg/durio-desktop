@@ -1,0 +1,25 @@
+{
+  "head": "ea2f5b476cbb3ca5d4707e85a0babd9bfc46528b",
+  "files": {
+    "AGENTS.md": "cd481ac4859aea8ef1b6db8b8b31898c0ca60dab7770f554d7e8d0e283c8d718",
+    "package.json": "d41a84169dddd5843322fc85e1893de521bdc6dde6a2cf5fad2f91b696d5f3b6",
+    "apps/desktop/src-tauri/src/run_manager/tests.rs": "2e5345fca07d1729cdc584fb651bdc58f4a205670ee4d824df49f757f49f07ba",
+    "docs/agents/testing.md": "add22097dd1a83d2d37f86491e93f6ebc43cfbf085690f52a58ec42472a81ea0",
+    ".githooks/pre-commit": "8b504c663ac10df70420d2669e07a2b0dd2aca45f45b705e40d607fddead703d",
+    "scripts/agent-checks/documents.mjs": "55b5c1662fa1c8484ab5088bf5016af1c59b0aea45a7806e57828b8558129689",
+    "scripts/agent-checks/pre-commit.mjs": "3f831d8a3558b1230a0ce462a928d12cf0ac42aa9d909b1c3b0cb00be3a3d798",
+    "scripts/agent-checks/thread-summary.mjs": "cae81fb41cc3a7b44048d9888794be305c5c6a184c9319f670ea3e4a0231c6f3",
+    "scripts/agent-checks/evidence.mjs": "3da4f35199945037a001354684a1a18ad39bbcf58e65ffbff874c89007e782d6",
+    "scripts/agent-checks/thread-summary.test.mjs": "fd9b65eba3360bece628fd353e7bcc376564cc1ff011e703d3b36d8bf8e8a486",
+    "scripts/agent-checks/documents.test.mjs": "9524717602beb88f3b917f99264bb1afa378ad8b93bba08e81381136e5f2a618",
+    "scripts/agent-checks/evidence.test.mjs": "3ccabd6f3c1e97032bda7a5d476047cfa272f946cb0ff5203490d9ce58c8a4b6",
+    "/Users/nineofour/.agents/skills/retro/SKILL.md": "d9c5c40b58d1ec57f82bab3544da0a90369cf610e106ffb9499da968e50512a0",
+    "/Users/nineofour/.agents/skills/retro/references/thread-reading.md": "491ab2686492b165b0cfea81853ea72a03b091ae6edef2ce4a70c166fe7fe9af",
+    ".scratch/durio-macos-v1/README.md": "c51e5cdeafb96b0fbc6ef91d35af549baea0f8276e7ae2d0a5f4948e477f79de",
+    ".scratch/durio-macos-v1/SYNC.md": "1cc6f098d912495e45694ed552cf9663893e5bb65dfe8efff1524771d4cdecd2",
+    "docs/handoff/implementation-start.md": "48535dd034fc295fc5acd3f0ca1ef4b31452011ba50973fdfdf99acf6ef8d4f8",
+    ".scratch/durio-macos-v1/issues/47-p1-create-and-run.md": "30f281b1bbdc715968c1c439879cf7b6e97aa7ef0daae547941f8da3a758f564"
+  },
+  "preexisting_snapshot": "/Users/nineofour/Durio-desktop/.scratch/retro-2026-11-03/before/manifest.json",
+  "predecessor": "review-candidate.json"
+}

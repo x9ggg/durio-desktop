@@ -1,0 +1,1 @@
+$ apps/desktop/sidecars/node/bin/node --test scripts/

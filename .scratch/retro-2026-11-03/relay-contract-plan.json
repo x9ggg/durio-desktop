@@ -1,0 +1,34 @@
+{
+  "argv": [
+    "cargo",
+    "test",
+    "-p",
+    "durio-desktop",
+    "relay_",
+    "--",
+    "--nocapture",
+    "--color",
+    "never",
+    "--test-threads=1"
+  ],
+  "parser": "cargo",
+  "phase": "green",
+  "inputs": [
+    "apps/desktop/src-tauri/src",
+    "crates",
+    "packages/gateway/src",
+    "scripts/fake-upstream",
+    "Cargo.toml",
+    "Cargo.lock"
+  ],
+  "expectedTests": [
+    "run_manager::tests::a_gap_the_relay_detects_while_a_call_prepares_stops_it_before_the_host_hears_of_it",
+    "run_manager::tests::a_relay_gap_that_cannot_be_saved_still_stops_a_preparing_call",
+    "run_manager::tests::a_relay_gap_after_dispatch_preserves_the_real_exit_before_the_host_hears_of_it",
+    "run_manager::tests::an_unsaved_relay_gap_after_dispatch_still_preserves_the_real_exit",
+    "run_manager::tests::a_relay_gap_between_the_dispatch_check_and_the_enqueue_never_lets_the_command_through",
+    "run_manager::tests::an_unsaved_relay_gap_between_the_dispatch_check_and_the_enqueue_never_lets_the_command_through"
+  ],
+  "timeoutMs": 180000,
+  "environment": "macOS arm64; pinned Gateway Node and Pi; fake upstream and synthetic credential only"
+}

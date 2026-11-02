@@ -1,0 +1,40 @@
+   Compiling durio-desktop v0.1.0 (/Users/nineofour/Durio-desktop/apps/desktop/src-tauri)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 11.06s
+     Running unittests src/main.rs (target/debug/deps/durio_desktop-70829538c0043e2d)
+[durio] gateway status: Connected { gateway_instance_id: "01a19d5d-ea43-77d3-b9b2-fa617a1cc4d3", pid: 99576, protocol_version: 4, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+[durio] Run 01a19d5d-ed39-76df-a191-825c61cfce6f Trace 缺口：模型调用登记失败：injected relay record failure
+[durio] relay 拒绝 Run 01a19d5d-ed39-76df-a191-825c61cfce6f 的请求：未知或已结束的 Run
+[durio] 执行监督器进程组 99580 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway 进程组 99576 收束：OnTerminate
+[durio] gateway status: Connected { gateway_instance_id: "01a19d5d-f0f6-72ba-89a6-b985aeb4ff85", pid: 99583, protocol_version: 4, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+[durio] Run 01a19d5d-f2af-72d2-a80b-eee9d64a2876 Trace 缺口：模型调用登记失败：injected relay record failure
+[durio] 执行监督器进程组 99587 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway 进程组 99583 收束：OnTerminate
+[durio] gateway status: Connected { gateway_instance_id: "01a19d5d-f4f3-77de-8d5d-f55389865b76", pid: 99607, protocol_version: 4, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+[durio] Run 01a19d5d-f6aa-731d-89a6-5490e3bf990a Trace 缺口：模型调用登记失败：injected relay record failure
+[durio] 执行监督器进程组 99617 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway 进程组 99607 收束：OnTerminate
+[durio] gateway status: Connected { gateway_instance_id: "01a19d5d-fb7b-77fc-86ec-5f6e68ed87d7", pid: 99633, protocol_version: 4, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+[durio] Run 01a19d5d-fd30-7350-8fe1-3d3c0cf2851a Trace 缺口：模型调用登记失败：injected relay record failure
+[durio] Run 01a19d5d-fd30-7350-8fe1-3d3c0cf2851a 的 Trace 缺口也无法写入核心库：injected gap write failure
+[durio] relay 拒绝 Run 01a19d5d-fd30-7350-8fe1-3d3c0cf2851a 的请求：未知或已结束的 Run
+[durio] 执行监督器进程组 99639 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway 进程组 99633 收束：OnTerminate
+[durio] gateway status: Connected { gateway_instance_id: "01a19d5d-ff5b-7737-b4ba-f2e1d84bdab3", pid: 99641, protocol_version: 4, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+[durio] relay 拒绝 Run 01a19d5e-010d-75e8-86bf-0721ec79bdaa 的请求：token 与该 Run 不符
+[durio] gateway 进程组 99641 收束：OnTerminate
+[durio] gateway status: Connected { gateway_instance_id: "01a19d5e-01be-75b6-98ac-5aad29f31994", pid: 99646, protocol_version: 4, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+[durio] gateway 进程组 99646 收束：OnTerminate
+[durio] gateway status: Connected { gateway_instance_id: "01a19d5e-044e-7443-99c2-83343629fca9", pid: 99648, protocol_version: 4, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+[durio] Run 01a19d5e-05fe-767f-a7c8-2952c5a23c35 Trace 缺口：模型调用登记失败：injected relay record failure
+[durio] Run 01a19d5e-05fe-767f-a7c8-2952c5a23c35 的 Trace 缺口也无法写入核心库：injected gap write failure
+[durio] 执行监督器进程组 99652 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway 进程组 99648 收束：OnTerminate
+[durio] gateway status: Connected { gateway_instance_id: "01a19d5e-0848-7351-ac89-b7e15bd6b6d1", pid: 99656, protocol_version: 4, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+[durio] Run 01a19d5e-09f6-7145-b43f-01d64d0da17c Trace 缺口：模型调用登记失败：injected relay record failure
+[durio] Run 01a19d5e-09f6-7145-b43f-01d64d0da17c 的 Trace 缺口也无法写入核心库：injected gap write failure
+[durio] 执行监督器进程组 99660 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway 进程组 99656 收束：OnTerminate
+[durio] gateway status: Connected { gateway_instance_id: "01a19d5e-0ee2-7280-86f4-41007eef2179", pid: 99674, protocol_version: 4, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "fake", sdk_version: "0", adapter_version: "0" }] } }
+[durio] relay 拒绝 Run 01a19d5e-0f05-7153-bcd5-a39e523e6d36 的请求：未知或已结束的 Run
+[durio] gateway 进程组 99674 收束：OnTerminate

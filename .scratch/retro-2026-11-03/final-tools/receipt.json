@@ -1,0 +1,78 @@
+{
+  "schemaVersion": 1,
+  "root": "/Users/nineofour/Durio-desktop",
+  "git": {
+    "head": "ea2f5b476cbb3ca5d4707e85a0babd9bfc46528b",
+    "branch": "codex/p0-46-opendesign-acceptance"
+  },
+  "node": "v26.13.0",
+  "omittedEnvironment": [
+    "NODE_TEST_CONTEXT"
+  ],
+  "startedAt": "2026-11-02T18:12:18.077Z",
+  "finishedAt": "2026-11-02T18:12:20.064Z",
+  "plan": {
+    "argv": [
+      "pnpm",
+      "test:fixtures"
+    ],
+    "parser": "command",
+    "phase": "check",
+    "inputs": [
+      "scripts",
+      "package.json",
+      "pnpm-lock.yaml",
+      ".prettierrc.json"
+    ],
+    "timeoutMs": 60000,
+    "environment": "local pinned Node; synthetic fixtures and temporary git repositories only"
+  },
+  "inputs": {
+    ".prettierrc.json": "3fe5097c99332a687b34277b7e330b7cadd8de8bce1ce99281822f340adb4f3d",
+    "package.json": "d41a84169dddd5843322fc85e1893de521bdc6dde6a2cf5fad2f91b696d5f3b6",
+    "pnpm-lock.yaml": "21f9ec197d989d16c347ffbba7cfe2208fd3ca9e2ff8f582a9ef265738ab512b",
+    "scripts/agent-checks/documents.mjs": "356b3cf50895dd98506bb33cf57c16cbf92621eba5e0e6f18a4ba241f48bc8ac",
+    "scripts/agent-checks/documents.test.mjs": "9933b40d747aab3c2e6555579dbceda46541586038f7639051a7ebd3aca6c0f9",
+    "scripts/agent-checks/evidence.mjs": "3da4f35199945037a001354684a1a18ad39bbcf58e65ffbff874c89007e782d6",
+    "scripts/agent-checks/evidence.test.mjs": "3ccabd6f3c1e97032bda7a5d476047cfa272f946cb0ff5203490d9ce58c8a4b6",
+    "scripts/agent-checks/pre-commit.mjs": "3f831d8a3558b1230a0ce462a928d12cf0ac42aa9d909b1c3b0cb00be3a3d798",
+    "scripts/agent-checks/thread-summary.mjs": "cae81fb41cc3a7b44048d9888794be305c5c6a184c9319f670ea3e4a0231c6f3",
+    "scripts/agent-checks/thread-summary.test.mjs": "fd9b65eba3360bece628fd353e7bcc376564cc1ff011e703d3b36d8bf8e8a486",
+    "scripts/fake-upstream/fake-model.d.mts": "c905dc5613ed9c840e928d127d6f21698114e733eeb3be95d3912efa38ed18d7",
+    "scripts/fake-upstream/fake-model.mjs": "ba806e7e9ddef3b3cd0be10e73c2fde41d1816d9ee9b06573414bfdf6fb9f2b0",
+    "scripts/fake-upstream/fake-model.test.mjs": "2315d286a142cb8cd7200a8ccda2757753387603cc787d3f1300d13bed2e096e",
+    "scripts/fake-upstream/serve.mjs": "1d792fe2c297142a722902bc61827301f57463734e6ef103a74669550c834dc7",
+    "scripts/fetch-sidecars.mjs": "67791514e8a4b2b7827d8e9646162753b0d6b84c500f5219ef632fb5e28f0b21"
+  },
+  "inputsAfter": {
+    ".prettierrc.json": "3fe5097c99332a687b34277b7e330b7cadd8de8bce1ce99281822f340adb4f3d",
+    "package.json": "d41a84169dddd5843322fc85e1893de521bdc6dde6a2cf5fad2f91b696d5f3b6",
+    "pnpm-lock.yaml": "21f9ec197d989d16c347ffbba7cfe2208fd3ca9e2ff8f582a9ef265738ab512b",
+    "scripts/agent-checks/documents.mjs": "356b3cf50895dd98506bb33cf57c16cbf92621eba5e0e6f18a4ba241f48bc8ac",
+    "scripts/agent-checks/documents.test.mjs": "9933b40d747aab3c2e6555579dbceda46541586038f7639051a7ebd3aca6c0f9",
+    "scripts/agent-checks/evidence.mjs": "3da4f35199945037a001354684a1a18ad39bbcf58e65ffbff874c89007e782d6",
+    "scripts/agent-checks/evidence.test.mjs": "3ccabd6f3c1e97032bda7a5d476047cfa272f946cb0ff5203490d9ce58c8a4b6",
+    "scripts/agent-checks/pre-commit.mjs": "3f831d8a3558b1230a0ce462a928d12cf0ac42aa9d909b1c3b0cb00be3a3d798",
+    "scripts/agent-checks/thread-summary.mjs": "cae81fb41cc3a7b44048d9888794be305c5c6a184c9319f670ea3e4a0231c6f3",
+    "scripts/agent-checks/thread-summary.test.mjs": "fd9b65eba3360bece628fd353e7bcc376564cc1ff011e703d3b36d8bf8e8a486",
+    "scripts/fake-upstream/fake-model.d.mts": "c905dc5613ed9c840e928d127d6f21698114e733eeb3be95d3912efa38ed18d7",
+    "scripts/fake-upstream/fake-model.mjs": "ba806e7e9ddef3b3cd0be10e73c2fde41d1816d9ee9b06573414bfdf6fb9f2b0",
+    "scripts/fake-upstream/fake-model.test.mjs": "2315d286a142cb8cd7200a8ccda2757753387603cc787d3f1300d13bed2e096e",
+    "scripts/fake-upstream/serve.mjs": "1d792fe2c297142a722902bc61827301f57463734e6ef103a74669550c834dc7",
+    "scripts/fetch-sidecars.mjs": "67791514e8a4b2b7827d8e9646162753b0d6b84c500f5219ef632fb5e28f0b21"
+  },
+  "snapshotError": null,
+  "process": {
+    "exitCode": 0,
+    "signal": null,
+    "timedOut": false,
+    "error": null
+  },
+  "verdict": "PASS",
+  "tests": {},
+  "artifacts": {
+    "plan.json": "10ec787a7294c41351a31455d5c1a7b582fa7028005a2e33fe94cfd3c7709e8d",
+    "stdout.txt": "91a56b61e32e3843d3848e7648674e2b7d1b2e68f3cf347dd1f42bf6e99c11b1",
+    "stderr.txt": "ba5a3c4b36a3f75bdac778f8628fb2f9f0fbc607d054e05d24890a6be6ada790"
+  }
+}

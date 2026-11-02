@@ -13,8 +13,13 @@
     "typecheck": "pnpm -r typecheck",
     "lint:rust": "cargo clippy --workspace --all-targets -- -D warnings",
     "test": "pnpm -r test && pnpm test:fixtures && cargo test --workspace",
-    "check": "pnpm protocol:check && pnpm format:check && pnpm typecheck && pnpm lint:rust && pnpm test",
-    "test:fixtures": "apps/desktop/sidecars/node/bin/node --test scripts/"
+    "check": "pnpm protocol:check && pnpm format:check && pnpm docs:check && pnpm typecheck && pnpm lint:rust && pnpm test",
+    "test:fixtures": "apps/desktop/sidecars/node/bin/node --test scripts/",
+    "docs:check": "node scripts/agent-checks/documents.mjs",
+    "docs:format": "node scripts/agent-checks/documents.mjs --write",
+    "hooks:install": "node scripts/agent-checks/pre-commit.mjs --install",
+    "check:evidence": "node scripts/agent-checks/evidence.mjs",
+    "thread:summary": "node scripts/agent-checks/thread-summary.mjs"
   },
   "devDependencies": {
     "prettier": "^3",

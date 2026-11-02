@@ -1,0 +1,28 @@
+{
+  "argv": [
+    "pnpm",
+    "check"
+  ],
+  "parser": "command",
+  "phase": "check",
+  "inputs": [
+    "apps/desktop/src",
+    "apps/desktop/src-tauri/src",
+    "crates",
+    "packages/gateway/src",
+    "packages/gateway/test",
+    "packages/protocol",
+    "scripts",
+    ".githooks",
+    "Cargo.toml",
+    "Cargo.lock",
+    "package.json",
+    "pnpm-lock.yaml",
+    ".prettierignore",
+    ".prettierrc.json",
+    "docs/agents/testing.md",
+    "AGENTS.md"
+  ],
+  "timeoutMs": 300000,
+  "environment": "local macOS arm64; existing pinned dependencies; fake upstream only; no live model or credential access"
+}

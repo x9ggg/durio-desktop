@@ -1,0 +1,46 @@
+TAP version 13
+# Subtest: a real failing mutant requires a passing baseline and the expected assertion
+ok 1 - a real failing mutant requires a passing baseline and the expected assertion
+  ---
+  duration_ms: 304.744708
+  type: 'test'
+  ...
+# Subtest: unmatched and skipped targets never count as a successful test run
+ok 2 - unmatched and skipped targets never count as a successful test run
+  ---
+  duration_ms: 277.096458
+  type: 'test'
+  ...
+# Subtest: compiler errors, timeouts and launch errors retain distinct evidence
+ok 3 - compiler errors, timeouts and launch errors retain distinct evidence
+  ---
+  duration_ms: 253.773375
+  type: 'test'
+  ...
+# Subtest: argv remains literal and attempts cannot overwrite previous evidence
+ok 4 - argv remains literal and attempts cannot overwrite previous evidence
+  ---
+  duration_ms: 115.975166
+  type: 'test'
+  ...
+# Subtest: source changes during execution invalidate the receipt
+ok 5 - source changes during execution invalidate the receipt
+  ---
+  duration_ms: 63.122
+  type: 'test'
+  ...
+# Subtest: an unmodified or surviving mutant is never reported killed
+ok 6 - an unmodified or surviving mutant is never reported killed
+  ---
+  duration_ms: 425.456833
+  type: 'test'
+  ...
+1..6
+# tests 6
+# suites 0
+# pass 6
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1491.797166

@@ -1,0 +1,81 @@
+{
+  "schemaVersion": 1,
+  "root": "/Users/nineofour/Durio-desktop",
+  "git": {
+    "head": "ea2f5b476cbb3ca5d4707e85a0babd9bfc46528b",
+    "branch": "codex/p0-46-opendesign-acceptance"
+  },
+  "node": "v26.13.0",
+  "omittedEnvironment": [
+    "NODE_TEST_CONTEXT"
+  ],
+  "startedAt": "2026-11-02T18:04:31.743Z",
+  "finishedAt": "2026-11-02T18:04:33.596Z",
+  "plan": {
+    "argv": [
+      "apps/desktop/sidecars/node/bin/node",
+      "--test",
+      "--test-reporter=tap",
+      "scripts/agent-checks/evidence.test.mjs",
+      "scripts/agent-checks/documents.test.mjs"
+    ],
+    "parser": "tap",
+    "phase": "red",
+    "inputs": [
+      "scripts/agent-checks"
+    ],
+    "expectedTests": [
+      "a passing test cannot supply diagnostics for an unrelated failing target",
+      "unstaged formatting configuration cannot mask a malformed staged document"
+    ],
+    "timeoutMs": 30000,
+    "environment": "local pinned Node; temporary git repositories and synthetic tests only"
+  },
+  "inputs": {
+    "scripts/agent-checks/documents.mjs": "801d3d0b1bea44936f2573878f43046a5e3d140abb6308fb398e4b02df475745",
+    "scripts/agent-checks/documents.test.mjs": "8345476a2e720bc26e0ba15500cf94aa04272d25973167dabb3380f221dfc376",
+    "scripts/agent-checks/evidence.mjs": "61bbfd70aff5b7e5a76f80d5c82822b7d200e4c8397729d179c39a5c5b6436a7",
+    "scripts/agent-checks/evidence.test.mjs": "8bd6625d306147f28d62d19ed9102f53c06df22c44c9008b368805d182f96b6a",
+    "scripts/agent-checks/pre-commit.mjs": "3f831d8a3558b1230a0ce462a928d12cf0ac42aa9d909b1c3b0cb00be3a3d798",
+    "scripts/agent-checks/thread-summary.mjs": "cae81fb41cc3a7b44048d9888794be305c5c6a184c9319f670ea3e4a0231c6f3",
+    "scripts/agent-checks/thread-summary.test.mjs": "fd9b65eba3360bece628fd353e7bcc376564cc1ff011e703d3b36d8bf8e8a486"
+  },
+  "inputsAfter": {
+    "scripts/agent-checks/documents.mjs": "801d3d0b1bea44936f2573878f43046a5e3d140abb6308fb398e4b02df475745",
+    "scripts/agent-checks/documents.test.mjs": "8345476a2e720bc26e0ba15500cf94aa04272d25973167dabb3380f221dfc376",
+    "scripts/agent-checks/evidence.mjs": "61bbfd70aff5b7e5a76f80d5c82822b7d200e4c8397729d179c39a5c5b6436a7",
+    "scripts/agent-checks/evidence.test.mjs": "8bd6625d306147f28d62d19ed9102f53c06df22c44c9008b368805d182f96b6a",
+    "scripts/agent-checks/pre-commit.mjs": "3f831d8a3558b1230a0ce462a928d12cf0ac42aa9d909b1c3b0cb00be3a3d798",
+    "scripts/agent-checks/thread-summary.mjs": "cae81fb41cc3a7b44048d9888794be305c5c6a184c9319f670ea3e4a0231c6f3",
+    "scripts/agent-checks/thread-summary.test.mjs": "fd9b65eba3360bece628fd353e7bcc376564cc1ff011e703d3b36d8bf8e8a486"
+  },
+  "snapshotError": null,
+  "process": {
+    "exitCode": 1,
+    "signal": null,
+    "timedOut": false,
+    "error": null
+  },
+  "verdict": "TEST_FAILED",
+  "tests": {
+    "maintained Markdown is checked even when the legacy ignore file excludes it": "passed",
+    "a formatted working copy cannot hide malformed staged Markdown": "passed",
+    "product changes run the existing check and partial staging cannot mask failures": "passed",
+    "no selected documents is an explicit skip, not a zero-file pass": "passed",
+    "hook installation preserves existing hook ownership": "passed",
+    "path aliases cannot format original archives or follow a document symlink": "passed",
+    "unstaged formatting configuration cannot mask a malformed staged document": "failed",
+    "a real failing mutant requires a passing baseline and the expected assertion": "passed",
+    "unmatched and skipped targets never count as a successful test run": "passed",
+    "compiler errors, timeouts and launch errors retain distinct evidence": "passed",
+    "argv remains literal and attempts cannot overwrite previous evidence": "passed",
+    "source changes during execution invalidate the receipt": "passed",
+    "an unmodified or surviving mutant is never reported killed": "passed",
+    "a passing test cannot supply diagnostics for an unrelated failing target": "failed"
+  },
+  "artifacts": {
+    "plan.json": "2343fd8ceffbd05203676242de00ce5bd7ad5a098190e3e1b5ac1678bb4a4f84",
+    "stdout.txt": "00a184b8acd26a69bb8075d30653b20e45571c385e74398b28aa529f97be3845",
+    "stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  }
+}

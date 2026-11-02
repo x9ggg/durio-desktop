@@ -1,0 +1,671 @@
+diff --git a/AGENTS.md b/AGENTS.md
+index f882ec60..4e0d0e5a 100644
+--- a/AGENTS.md
++++ b/AGENTS.md
+@@ -15,3 +15,7 @@
+ ### Research and reference projects
+ 
+ 全项目需要参考实现或调研产品行为、架构及技术方案时，读取 `docs/agents/research.md`；适用于规划、开发、调试、评审和验收。
++
++### Checks and lifecycle regressions
++
++运行检查、保存 RED／变异证据或评审生命周期并发变更前，读取 `docs/agents/testing.md`，复用检查入口与真实入口夹具。
+diff --git a/apps/desktop/src-tauri/src/run_manager/tests.rs b/apps/desktop/src-tauri/src/run_manager/tests.rs
+index e1644518..3f4fb752 100644
+--- a/apps/desktop/src-tauri/src/run_manager/tests.rs
++++ b/apps/desktop/src-tauri/src/run_manager/tests.rs
+@@ -1558,6 +1558,12 @@ fn a_relay_record_failure(manager: &RunManager, run_id: &str, gap_saved: bool) -
+         .unwrap();
+     let body = r#"{"model":"fake-model","stream":true,"input":"another request of this run"}"#;
+     let mut stream = std::net::TcpStream::connect(host).unwrap();
++    stream
++        .set_read_timeout(Some(Duration::from_secs(10)))
++        .unwrap();
++    stream
++        .set_write_timeout(Some(Duration::from_secs(10)))
++        .unwrap();
+     write!(
+         stream,
+         "POST /{base}/responses HTTP/1.1\r\nHost: {host}\r\nAuthorization: Bearer {token}\r\n\
+@@ -1570,52 +1576,131 @@ fn a_relay_record_failure(manager: &RunManager, run_id: &str, gap_saved: bool) -
+     reply.split(' ').nth(1).unwrap().parse().unwrap()
+ }
+ 
+-/// 已有有效提议、ToolCall 已登记、正等执行监督器握手时，中继自身检测到必要记录失败。中继回复之后，
+-/// 宿主还没处理中继的通知（事件循环停住），Gateway 的取消也被扣留：准备好的命令仍不得交出。
+-/// 返回 Run 最终显示的缺口。
+-async fn a_relay_gap_while_the_call_prepares(gap_saved: bool) -> String {
+-    use std::sync::atomic::Ordering::SeqCst;
+-    let gate = GatedSupervisor::new();
+-    let fx = fx_supervised(Model::Fake, GatewayLaunch::development, gate.program()).await;
+-    fx.withhold_cancels.store(true, SeqCst);
+-
+-    let run = fx.start("durio-fake:shell-ok");
+-    // 登记即说明提出它的响应已记录。
+-    let tool = fx.tool_registered(&run.id).await;
+-    fx.manager.relay_events_held.send_replace(true);
+-    let (manager, run_id) = (fx.manager.clone(), run.id.clone());
+-    let status =
+-        tokio::task::spawn_blocking(move || a_relay_record_failure(&manager, &run_id, gap_saved))
+-            .await
+-            .unwrap();
+-    assert_eq!(
+-        status, 503,
+-        "the relay refused the request it could not record"
+-    );
+-    if gap_saved {
+-        let shown = fx.manager.run_detail(&run.id).unwrap().unwrap().run;
+-        assert!(shown.trace_gap.is_some(), "the gap is already shown");
++#[derive(Clone, Copy)]
++enum RelayGapOrder {
++    BeforeDispatch,
++    AfterDispatch,
++}
++
++/// 同一真实入口、两种已证实的顺序：握手闸门证明命令尚未派发；命令写出的 PID 证明已派发。
++/// 通知和 Provider 取消始终扣留，避免后续补偿掩盖同步停止边界。轮询只等可观察条件，不用耗时判断顺序。
++struct RelayGapProbe {
++    fx: Fx,
++    gate: GatedSupervisor,
++    run_id: String,
++    tool_id: String,
++    order: RelayGapOrder,
++}
++
++impl RelayGapProbe {
++    async fn start(order: RelayGapOrder) -> Self {
++        use std::sync::atomic::Ordering::SeqCst;
++        let gate = GatedSupervisor::new();
++        let fx = fx_supervised(Model::Fake, GatewayLaunch::development, gate.program()).await;
++        fx.withhold_cancels.store(true, SeqCst);
++        let prompt = match order {
++            RelayGapOrder::BeforeDispatch => "durio-fake:shell-ok",
++            RelayGapOrder::AfterDispatch => "durio-fake:shell-gated",
++        };
++        let run = fx.start(prompt);
++        let tool = fx.tool_registered(&run.id).await;
++        fx.manager.relay_events_held.send_replace(true);
++        if matches!(order, RelayGapOrder::AfterDispatch) {
++            gate.open();
++            let (started, _, _) = fx.slow_command_running(&run.id).await;
++            assert_eq!(
++                started, tool.id,
++                "the observed process belongs to this call"
++            );
++        }
++        Self {
++            fx,
++            gate,
++            run_id: run.id,
++            tool_id: tool.id,
++            order,
++        }
+     }
+-    gate.open();
+-    let ended = fx.tool_ended(&run.id, &tool.id).await;
+ 
+-    let refusal = format!("Run 因记录缺口已停止（{RELAY_FAILURE}），命令未执行");
+-    assert_eq!(
+-        ended.state,
+-        ToolCallState::NotStarted { detail: refusal },
+-        "refused at the dispatch point although the host never handled the relay's notice"
+-    );
+-    assert!(
+-        !fx.workspace.join("durio-ran.log").exists(),
+-        "the command never ran"
+-    );
+-    assert!(!ended.stop_requested, "the Provider's cancel never arrived");
++    async fn fail_through_relay_and_finish(self, gap_saved: bool) -> String {
++        let (manager, run_id) = (self.fx.manager.clone(), self.run_id.clone());
++        let status = tokio::task::spawn_blocking(move || {
++            a_relay_record_failure(&manager, &run_id, gap_saved)
++        })
++        .await
++        .unwrap();
++        assert_eq!(status, 503, "the relay refused the unrecordable request");
++        if gap_saved {
++            assert!(
++                self.fx
++                    .manager
++                    .run_detail(&self.run_id)
++                    .unwrap()
++                    .unwrap()
++                    .run
++                    .trace_gap
++                    .is_some(),
++                "the gap is already shown"
++            );
++        }
++        match self.order {
++            RelayGapOrder::BeforeDispatch => self.gate.open(),
++            RelayGapOrder::AfterDispatch => {
++                std::fs::write(self.fx.workspace.join("durio-go"), "").unwrap()
++            }
++        }
++        let ended = self.fx.tool_ended(&self.run_id, &self.tool_id).await;
++        assert!(!ended.stop_requested, "the Provider's cancel never arrived");
++        match self.order {
++            RelayGapOrder::BeforeDispatch => {
++                assert_eq!(
++                    ended.state,
++                    ToolCallState::NotStarted {
++                        detail: format!("Run 因记录缺口已停止（{RELAY_FAILURE}），命令未执行")
++                    },
++                    "refused before dispatch although the host has not handled the relay notice"
++                );
++                assert!(
++                    !self.fx.workspace.join("durio-ran.log").exists(),
++                    "the command never ran"
++                );
++            }
++            RelayGapOrder::AfterDispatch => {
++                assert_eq!(
++                    ended.state,
++                    ToolCallState::Exited {
++                        exit_code: 5,
++                        signal: None
++                    },
++                    "a dispatched command retains its real exit, even after a relay gap"
++                );
++                assert!(
++                    self.fx
++                        .records(&self.tool_id)
++                        .output
++                        .unwrap()
++                        .contains("SYNTHETIC_EXITED")
++                );
++            }
++        }
++        self.fx.manager.relay_events_held.send_replace(false);
++        let detail = self.fx.finished(&self.run_id).await;
++        assert_eq!(
++            self.fx.upstream.captured().await.len(),
++            1,
++            "no follow-up model request"
++        );
++        assert!(!matches!(detail.run.status, RunStatus::Completed));
++        self.fx.shutdown().await;
++        detail.run.trace_gap.expect("the run shows the gap")
++    }
++}
+ 
+-    fx.manager.relay_events_held.send_replace(false);
+-    let detail = fx.finished(&run.id).await;
+-    assert_eq!(fx.upstream.captured().await.len(), 1, "nothing followed");
+-    fx.shutdown().await;
+-    detail.run.trace_gap.expect("the run shows the gap")
++async fn a_relay_gap_while_the_call_prepares(gap_saved: bool) -> String {
++    RelayGapProbe::start(RelayGapOrder::BeforeDispatch)
++        .await
++        .fail_through_relay_and_finish(gap_saved)
++        .await
+ }
+ 
+ #[tokio::test]
+@@ -1630,6 +1715,24 @@ async fn a_relay_gap_that_cannot_be_saved_still_stops_a_preparing_call() {
+     assert_eq!(gap, format!("{RELAY_FAILURE}（缺口本身未能写入核心库）"));
+ }
+ 
++#[tokio::test]
++async fn a_relay_gap_after_dispatch_preserves_the_real_exit_before_the_host_hears_of_it() {
++    let gap = RelayGapProbe::start(RelayGapOrder::AfterDispatch)
++        .await
++        .fail_through_relay_and_finish(true)
++        .await;
++    assert_eq!(gap, RELAY_FAILURE);
++}
++
++#[tokio::test]
++async fn an_unsaved_relay_gap_after_dispatch_still_preserves_the_real_exit() {
++    let gap = RelayGapProbe::start(RelayGapOrder::AfterDispatch)
++        .await
++        .fail_through_relay_and_finish(false)
++        .await;
++    assert_eq!(gap, format!("{RELAY_FAILURE}（缺口本身未能写入核心库）"));
++}
++
+ /// 中继另一线程检测到必要记录失败，与最终派发交错：停止只能在命令入队之前或之后整体生效。
+ /// 中继的处理需要运行时，故用多线程运行时（派发接缝阻塞的只是其中一个工作线程）。
+ async fn a_relay_gap_racing_the_dispatch(gap_saved: bool) {
+diff --git a/package.json b/package.json
+index 74c40d4c..d05c2d35 100644
+--- a/package.json
++++ b/package.json
+@@ -13,8 +13,13 @@
+     "typecheck": "pnpm -r typecheck",
+     "lint:rust": "cargo clippy --workspace --all-targets -- -D warnings",
+     "test": "pnpm -r test && pnpm test:fixtures && cargo test --workspace",
+-    "check": "pnpm protocol:check && pnpm format:check && pnpm typecheck && pnpm lint:rust && pnpm test",
+-    "test:fixtures": "apps/desktop/sidecars/node/bin/node --test scripts/"
++    "check": "pnpm protocol:check && pnpm format:check && pnpm docs:check && pnpm typecheck && pnpm lint:rust && pnpm test",
++    "test:fixtures": "apps/desktop/sidecars/node/bin/node --test scripts/",
++    "docs:check": "node scripts/agent-checks/documents.mjs",
++    "docs:format": "node scripts/agent-checks/documents.mjs --write",
++    "hooks:install": "node scripts/agent-checks/pre-commit.mjs --install",
++    "check:evidence": "node scripts/agent-checks/evidence.mjs",
++    "thread:summary": "node scripts/agent-checks/thread-summary.mjs"
+   },
+   "devDependencies": {
+     "prettier": "^3",
+
+--- .scratch/retro-2026-11-03/before/.scratch/durio-macos-v1/README.md	2026-11-03 01:41:11
++++ .scratch/durio-macos-v1/README.md	2026-11-03 01:53:20
+@@ -1,85 +1,89 @@
+ # durio macOS 初版本地进度跟踪
+ 
+-更新时间：2026-11-03（P1 实施规格票 47 本地发布）。GitHub 暂不可用期间，以这里的 Markdown 继续规划；恢复访问后按同步清单合并回原仓库。本地已有基线 commit `8f35b97`（收口前）与收口后的后续 commit，均未推送。
++更新时间：2026-11-03。GitHub 尚未同步；本地编号不预占远端编号。
+ 
+-**当前进度：40 张决策子票，39 张已解决或关闭，1 张开放（票 41，待用户显式启动）。** 2026-11-01 用户以[初版范围与验收收口（对照原始需求）](issues/40-scope-and-acceptance-consolidation.md) 对照原始需求收口：无障碍验收删除、预算缩为 5 个观察值、证据只分自动／手动、支持矩阵 3 维、只做 Tier A、Evals 无统计门槛、新增 P0 骨架、隔离收口为 Seatbelt 单层＋模型中继、LangGraph 恢复为 P3 多 Agent 编排层；票 25／23／21／32 等改写为现行结论，`docs/acceptance/`、ADR、GLOSSARY 同步；实现起点见 `docs/handoff/implementation-start.md`。完成决策或研究不表示产品已实现或通过验收。
++## 当前状态
+ 
+-- [决策地图与已确认范围](map.md)
+-- [GitHub 待同步清单](SYNC.md)
+-- [导入来源与状态说明](IMPORT.md)
++| 项目           | 当前事实与入口                                                                                                                                                                                                                                                                                                                    |
++| -------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
++| 产品阶段       | P0 子票 43–46 已本地接受关闭；[父规格 42](issues/42-p0-skeleton.md)保持开放                                                                                                                                                                                                                                                       |
++| 下一项产品工作 | [P1 规格 47](issues/47-p1-create-and-run.md)已发布，`SPEC / WAITING`；29 张子票（拟 48–76）仅为聊天草案，待用户确认粒度与依赖                                                                                                                                                                                                     |
++| 规范与范围     | P1 基线 `ea2f5b47`；[票 40 现行收口](issues/40-scope-and-acceptance-consolidation.md#answer) → [责任票](map.md) → [P1 规格](issues/47-p1-create-and-run.md)；既有 18 行验收不变                                                                                                                                                   |
++| 工作区         | HEAD `ea2f5b47`；P1 规格／索引与本轮环境维护未提交。接续时重新核对 Git；摘要不替代实际候选                                                                                                                                                                                                                                        |
++| 本轮维护       | retro 第 1–4 项：证据封装、真实入口并发夹具、文档检查／本地 hook、状态与聊天回读；验证中                                                                                                                                                                                                                                          |
++| 负责人         | P1 无认领、无产品写入者；环境维护由当前 Codex 会话负责                                                                                                                                                                                                                                                                            |
++| 授权           | 本轮可修改上述环境工具与相关测试／文档；未授权提交、推送或写 GitHub。P1 子票尚未获发布确认                                                                                                                                                                                                                                        |
++| 下一步         | 环境维护验证并交付；之后由用户确认 P1 拆票草案，再一票一文件发布                                                                                                                                                                                                                                                                  |
++| 原始证据       | [票 43](issues/43-desktop-gateway-connection.md)、[44 收尾](issues/44-pi-reply-and-trace.md)、[45 收尾](issues/45-host-shell-tool-roundtrip.md#closeout-record2026-11-02本地接受与关闭)、[46 收尾](issues/46-opendesign-p0-acceptance.md#closeout-record2026-11-03本地接受与关闭)；各轮失败、评审、候选与限制仍在责任票／交付目录 |
++| 同步与历史     | [SYNC](SYNC.md)、[导入说明](IMPORT.md)、[决策地图](map.md)；本地完成不代表远端发布                                                                                                                                                                                                                                                |
+ 
+-**实现进度：2 张父规格票：[P0 骨架（42）](issues/42-p0-skeleton.md)与[P1 创建并运行（47）](issues/47-p1-create-and-run.md)；已发布实现子票 4 张（43–46）。票 43 已按用户限定接受本地关闭；票 44 的最终候选 `27e4a327` 经独立 Standards／Spec 复审均为 0 项当前发现，用户要求收尾后已本地接受并关闭，历史偏差和限制保留，见[收尾记录](issues/44-pi-reply-and-trace.md)与[交付材料](deliveries/44-pi-reply-trace/README.md)。P0 规格、实现与收尾均仅本地提交，未推送。票 45 已由本地会话实施（代码候选 `ff6ff748`，三轮全新上下文独立评审已处理）；随后的第二轮独立评审在 `18ded536` 上发现 R1–R3（停止覆盖生命周期、取消抹掉退出事实、完整输出内联控制帧），已本地修复（代码候选 `8e5bc416`，`pnpm check` 195 项，`tauri dev` 复验；R3 读取接缝由用户裁定并补入票 21／25）；独立复审在 `04dafc1f` 上发现 F1（缺口／Run 结束与最终派发竞态）与 F2（握手失败丢失停止请求），已本地修复（代码候选 `ca39df83`，`pnpm check` 203 项）；第二次独立复审在 `7f23fa7e` 上判定剩余 F1（中继原生缺口与最终派发之间的窗口），已本地修复（代码候选 `f96f4321`，`pnpm check` 207 项）；最终候选 `a63a33a3` 经外部独立复审确认 F1 闭合（Standards 0 硬违规／1 可选 P3，Spec 0 项），用户要求收尾后已本地接受并关闭，见[票 45 收尾记录](issues/45-host-shell-tool-roundtrip.md#closeout-record2026-11-02本地接受与关闭)与[交付材料](deliveries/45-host-shell-roundtrip/README.md)；票 46 已由本地会话实施（产品代码候选 `076de917`：中继启用 TLS 以连接 https 上游、传输错误记录原因链；`pnpm check` 208 项），2026-11-03 以用户指定的 env 文件在 `tauri dev` 中完成一次真实 OpenDesign Responses Run，P0 五行登记为通过；最终候选 `47b4ab38` 经独立复审无产品实现缺陷，两项 P3 记录问题已修正，用户要求收尾后已本地接受并关闭，见[票 46 Closeout record](issues/46-opendesign-p0-acceptance.md)与[交付材料](deliveries/46-opendesign-p0-acceptance/README.md)。依赖链 43 → 44 → 45 → 46 保留；父票 42 不改。**
++40 张决策子票中 39 张已解决或关闭；[票 41](issues/41-git-operations-surface.md)属于 P2，待用户显式启动。P3 的 LangGraph 最小图原型届时另开。P0 的一次真实 Run 接受范围见票 46，不扩展为 P1 或完整 V1 验收。
+ 
+-## 下一步可处理
++当前入口只维护阶段、身份、授权与下一步；完整历史按上表按需读取。检查与并发回归入口见[测试约定](../../docs/agents/testing.md)。
+ 
+-- [P1 创建并运行（47）](issues/47-p1-create-and-run.md)已基于 `ea2f5b47` 发布本地实施规格，`ready-for-agent`、前置 46 已满足、未认领；包含现有能力／差距和既有 18 行验收映射。下一步可按规格确认纵向拆票，本轮未创建实现子票、未开始 P1 产品实现、未提交。P0 子票 43–46 均已本地接受关闭，父规格票 42 保持开放、不重复实施。
+-- 开放票：[Git 操作面：状态、Diff、Commit、Branch、冲突检测与辅助解决的产品行为](issues/41-git-operations-surface.md)（grilling，P2，不超过 10 问），前沿、未认领，待用户显式启动。
+-- 地图 Destination 已达成，P0 骨架已完成本次真实闭环验证；后续范围按 `docs/handoff/implementation-start.md` 交接，不由本次收尾自动启动。
+-- P3 开始前：LangGraph 编排层的最小图原型票（票 40 Q15）届时新开。
+-
+ ## P0 实现子票
+ 
+ 父规格：[42：P0 骨架](issues/42-p0-skeleton.md)。用户于 2026-11-01 确认以下四个纵向切片；一票一文件，完成前置后再开始下一票。`ready-for-agent` 表示规格就绪，有未完成前置的票仍不可开始。
+ 
+-| 实现票 | Blocked by | 当前进度 | GitHub 同步 |
+-| --- | --- | --- | --- |
+-| [43：桌面启动与 Gateway 连接](issues/43-desktop-gateway-connection.md) | none | closed；用户接受本票限定 CRAP 缺口，指标仍未达标；实现已本地提交 `19266db1` | 待创建、发布接受记录并关闭，父票 42 |
+-| [44：发送一句话，收到 Pi 回复并查看 Trace](issues/44-pi-reply-and-trace.md) | 43（已完成） | closed／completed；接受候选 `27e4a327`，独立双轴复审无剩余阻塞；历史 TDD 偏差及已披露限制保留 | 待创建、发布实施／修复／最终复审／Closeout record 并关闭，父票 42 |
+-| [45：Pi 执行宿主命令并根据结果继续回复](issues/45-host-shell-tool-roundtrip.md) | 44（已完成） | closed／completed；接受候选 `a63a33a3`（代码 `f96f4321`），独立双轴复审无阻塞；历史偏差、限制及可选 P3 保留 | 待创建、发布实施／修复／最终复审／Closeout record 并关闭，父票 42 |
+-| [46：接通 OpenDesign，完成 P0 真实闭环](issues/46-opendesign-p0-acceptance.md) | 45（已完成） | closed／completed；接受候选 `47b4ab38`（产品代码 `076de917`），P0 五行真实验收通过；两项非阻塞 P3 记录已修正，限制及证据缺口保留 | 待创建、发布实施／真实验收／独立复审／Closeout record 并关闭，父票 42 |
++| 实现票                                                                          | Blocked by   | 当前进度                                                                                                                         | GitHub 同步                                                           |
++| ------------------------------------------------------------------------------- | ------------ | -------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
++| [43：桌面启动与 Gateway 连接](issues/43-desktop-gateway-connection.md)          | none         | closed；用户接受本票限定 CRAP 缺口，指标仍未达标；实现已本地提交 `19266db1`                                                      | 待创建、发布接受记录并关闭，父票 42                                   |
++| [44：发送一句话，收到 Pi 回复并查看 Trace](issues/44-pi-reply-and-trace.md)     | 43（已完成） | closed／completed；接受候选 `27e4a327`，独立双轴复审无剩余阻塞；历史 TDD 偏差及已披露限制保留                                    | 待创建、发布实施／修复／最终复审／Closeout record 并关闭，父票 42     |
++| [45：Pi 执行宿主命令并根据结果继续回复](issues/45-host-shell-tool-roundtrip.md) | 44（已完成） | closed／completed；接受候选 `a63a33a3`（代码 `f96f4321`），独立双轴复审无阻塞；历史偏差、限制及可选 P3 保留                      | 待创建、发布实施／修复／最终复审／Closeout record 并关闭，父票 42     |
++| [46：接通 OpenDesign，完成 P0 真实闭环](issues/46-opendesign-p0-acceptance.md)  | 45（已完成） | closed／completed；接受候选 `47b4ab38`（产品代码 `076de917`），P0 五行真实验收通过；两项非阻塞 P3 记录已修正，限制及证据缺口保留 | 待创建、发布实施／真实验收／独立复审／Closeout record 并关闭，父票 42 |
+ 
+ ## P1 实施规格
+ 
+-| 规格票 | 基线与前置 | 当前进度 | GitHub 同步 |
+-| --- | --- | --- | --- |
+-| [47：P1 创建并运行](issues/47-p1-create-and-run.md) | `ea2f5b47`；46（已完成） | ready-for-agent；本地规格已发布、未认领、未拆实现子票、未实施；复用 P0，沿用票 40 收口与 18 行 P1 清单 | 待创建并发布规格、标签及关系，保持 OPEN，父票为地图 |
++| 规格票                                              | 基线与前置               | 当前进度                                                                             | GitHub 同步                                         |
++| --------------------------------------------------- | ------------------------ | ------------------------------------------------------------------------------------ | --------------------------------------------------- |
++| [47：P1 创建并运行](issues/47-p1-create-and-run.md) | `ea2f5b47`；46（已完成） | ready-for-agent；本地规格已发布，29 张实现子票草案待确认；未认领、未发布子票、未实施 | 待创建并发布规格、标签及关系，保持 OPEN，父票为地图 |
+ 
+-本次仅发布 Markdown 规格与索引，未提交、未推送、未写 GitHub；没有 P1 产品验收结果。
++P1 当前只有规格与待确认的拆票草案；未提交、未推送、未写 GitHub，没有 P1 产品验收结果。环境维护不构成 P1 实施。
+ 
+ ## 全部决策票
+ 
+-| 决策票 | 类型 | 本地进度 | GitHub 同步 |
+-| --- | --- | --- | --- |
+-| [macOS 初版的首个可验证闭环、能力分期与完整 Core 验收如何确定？](issues/02-scope-and-stages.md) | 讨论 | 已解决（2026-11-01 收口修订） | 待追加澄清 |
+-| [Project、Workspace、Session、Task、Turn、Run 与 Request 的身份和归属是什么？](issues/03-domain-identities.md) | 讨论 | 已解决 | 保留历史基线 |
+-| [Pi SDK、Pi RPC 与 Codex App Server 实际暴露哪些执行和观测能力？](issues/04-provider-capabilities.md) | 研究 | 已解决 | 保留历史基线 |
+-| [LangGraph.js 的编排、持久化与恢复能保证什么？](issues/05-langgraph-runtime.md) | 研究 | 已解决 | 保留历史基线 |
+-| [Tauri 2 的 macOS 宿主、权限隔离与分发有哪些真实约束？](issues/06-desktop-host.md) | 研究 | 已解决 | 保留历史基线 |
+-| [可切换 Agent Provider、统一 Gateway 与事件协议如何划界？](issues/07-agent-gateway.md) | 讨论 | 已解决（收口修订 LangGraph 角色） | 待追加澄清 |
+-| [权限、隔离和敏感信息保护的可执行边界如何定义？](issues/08-security-boundaries.md) | 讨论 | 已解决（收口修订网络与别名） | 待回读并追加澄清 |
+-| [文件编辑、Inline Diff、代码检查点与回滚如何保护用户改动？](issues/09-file-git-recovery.md) | 讨论 | 已解决 | 待发布结论／关闭 |
+-| [会话、任务与终端进程的暂停、终止和崩溃恢复意味着什么？](issues/10-execution-lifecycle.md) | 讨论 | 已解决 | 待发布结论／关闭 |
+-| [完整请求可查与准确 Token／成本归属的契约是什么？](issues/11-trace-and-usage.md) | 讨论 | 已解决（采集点＝中继） | 待发布结论／关闭 |
+-| [项目 Verification 的执行对象、有效证据和完成判定是什么？](issues/12-verification.md) | 讨论 | 已解决 | 待发布结论／关闭 |
+-| [Evals 评估什么、怎样重现，并如何裁定有效结果？](issues/13-evals.md) | 讨论 | 已解决（收口：无统计门槛） | 待发布结论／关闭 |
+-| [多 Agent 的委派、隔离、结果整合与最终验收怎样成立？](issues/14-multi-agent.md) | 讨论 | 已解决（收口：LangGraph 编排层） | 待发布结论／关闭 |
+-| [模型服务配置、路由和能力差异如何对用户保持一致？](issues/15-model-services.md) | 讨论 | 已解决 | 待发布结论／关闭 |
+-| [Skills、MCP 与自定义工具的扩展契约和信任边界是什么？](issues/16-extensions.md) | 讨论 | 已解决 | 待发布结论／关闭 |
+-| [代码库智能的语言覆盖、索引一致性与检索质量如何验收？](issues/17-codebase-intelligence.md) | 讨论 | 已解决（模块已出范围，归档） | 待发布结论／关闭并追加出范围评论 |
+-| [项目长期记忆的来源、确认、冲突与失效规则是什么？](issues/18-project-memory.md) | 讨论 | 已解决 | 待发布结论／关闭 |
+-| [本地持久化的写入责任、恢复一致性与保留边界是什么？](issues/19-storage.md) | 讨论 | 已解决 | 待发布结论／关闭 |
+-| [durio 设计稿中的任务控制、改动接受与追踪查询能否形成一致交互？](issues/20-workbench-prototype.md) | 交互原型 | 已解决 | 待发布结论／关闭 |
+-| [macOS 初版的进程部署、安装更新与平台适配契约如何确定？](issues/21-macos-deployment.md) | 讨论 | 已解决（收口：只做 Tier A） | 待发布结论／关闭 |
+-| [项目打开、切换与基础编辑工作台应提供怎样的完整体验？](issues/22-project-workbench.md) | 讨论 | 已解决 | 待发布结论／关闭 |
+-| [各阶段的产品质量预算、支持矩阵与整体验收如何确定？](issues/23-quality-and-acceptance.md) | 讨论 | 已解决（收口重写） | 待发布结论／关闭 |
+-| [哪些 macOS 执行隔离机制能落实已选安全边界？](issues/24-isolation-research.md) | 研究 | 已解决 | 待发布结论／关闭 |
+-| [macOS 初版采用哪条执行隔离路线及支持矩阵？](issues/25-isolation-route.md) | 讨论 | 已解决（收口重写：Seatbelt 单层） | 待发布最新决议并关闭 |
+-| [远端 embedding 服务与接口候选能否满足代码外发、费用与 Trace 要求？](issues/26-embedding-service-research.md) | 研究 | 已解决（模块已出范围，归档） | 待创建远端票并关闭 |
+-| [TS／JS 符号级与解析级引擎及参考项目的代码导航做法有哪些第一方事实？](issues/27-ts-js-engine-research.md) | 研究 | 已解决（模块已出范围，归档） | 待创建远端票并关闭 |
+-| [第二轮交互原型：编辑器审阅、无障碍流程、扩展准入、记忆、持久化对话框、代码关系与 Evals 能否沿用同一交互语言？](issues/28-workbench-prototype-round-2.md) | 交互原型 | 已解决 | 待创建远端票并发布决议 |
+-| [原生 Seatbelt 执行边界、受控出口与模型中继能否在 macOS 上落实已选安全契约？](issues/29-isolation-boundary-prototype.md) | 可行性原型 | 已解决（失败结论；初版以已知残余处理） | 待创建远端票并关闭 |
+-| [Tauri WebView 平台事实验证：Monaco worker、持久 scope、TCC 拒绝与 FSEvents 网络卷在 Tauri 2 下的实际表现是什么？](issues/30-webview-platform-facts.md) | 任务 | 已解决 | 待创建远端票并发布结论 |
+-| [随包 Node／Codex 二进制的签名公证要求、Tauri 逐二进制 entitlements 与 updater 产物在 Gatekeeper 下的行为有哪些第一方事实？](issues/31-signing-and-bundled-binaries-research.md) | 研究 | 已解决（Tier B 事实归档） | 待创建远端票并发布结论 |
+-| [随包 Node／Codex 的逐二进制签名流水线如何落地，登录钥匙串方案是否维持？](issues/32-bundled-binary-signing-pipeline.md) | 讨论 | 已解决（收口：Tier A 交付规则） | 待创建远端票并关闭 |
+-| [执行卷上的原生 Seatbelt 边界、别名检测、受控出口与模型中继能否在 macOS 上落实已选安全契约？](issues/33-execution-volume-boundary-prototype.md) | 可行性原型 | 已解决（组 1、4–6 证据有效） | 待创建远端票并关闭 |
+-| [向 Apple 申请 `com.apple.developer.endpoint-security.client` entitlement 并记录结果](issues/34-endpoint-security-entitlement-request.md) | 任务 | 已关闭（出范围） | 待创建远端票并以出范围说明关闭 |
+-| [`es_new_descendants_client` 按 inode 授权文件访问、Developer ID 下受限 entitlement 的 provisioning，以及 deadline／缓存／崩溃语义有哪些第一方事实？](issues/35-descendants-client-research.md) | 研究 | 已解决（E′ 已出范围，归档） | 待创建远端票并关闭 |
+-| [E′：`es_new_descendants_client` 能否在执行监督器子树内按 inode 关闭别名访问并满足构建负载？](issues/36-descendants-client-prototype.md) | 可行性原型 | 已关闭（出范围） | 待创建远端票并以出范围说明关闭 |
+-| [解析级 TS／JS 引擎在中型真实项目上的资源占用能否满足质量票上限，并据此选型？](issues/37-parse-level-engine-resource-prototype.md) | 可行性原型 | 已解决（模块已出范围，归档） | 待创建远端票并关闭 |
+-| [远端 embedding 服务选哪家、以何种准入条件进入 P3 语义检索？](issues/38-embedding-service-selection.md) | 讨论 | 已关闭（出范围） | 待创建远端票并以出范围说明关闭 |
+-| [V2 执行卷镜像的备份、损坏恢复与迁移语义是什么？](issues/39-execution-volume-image-backup-and-recovery.md) | 讨论 | 已关闭（出范围） | 待创建远端票并关闭 |
+-| [初版范围与验收收口（对照原始需求）](issues/40-scope-and-acceptance-consolidation.md) | 讨论 | 已解决（2026-11-01，两轮 HITL） | 待创建远端票、发布结论并关闭 |
+-| [Git 操作面：状态、Diff、Commit、Branch、冲突检测与辅助解决的产品行为](issues/41-git-operations-surface.md) | 讨论 | 开放（前沿，未认领） | 待创建远端票 |
++| 决策票                                                                                                                                                                                          | 类型       | 本地进度                               | GitHub 同步                      |
++| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------- | -------------------------------------- | -------------------------------- |
++| [macOS 初版的首个可验证闭环、能力分期与完整 Core 验收如何确定？](issues/02-scope-and-stages.md)                                                                                                 | 讨论       | 已解决（2026-11-01 收口修订）          | 待追加澄清                       |
++| [Project、Workspace、Session、Task、Turn、Run 与 Request 的身份和归属是什么？](issues/03-domain-identities.md)                                                                                  | 讨论       | 已解决                                 | 保留历史基线                     |
++| [Pi SDK、Pi RPC 与 Codex App Server 实际暴露哪些执行和观测能力？](issues/04-provider-capabilities.md)                                                                                           | 研究       | 已解决                                 | 保留历史基线                     |
++| [LangGraph.js 的编排、持久化与恢复能保证什么？](issues/05-langgraph-runtime.md)                                                                                                                 | 研究       | 已解决                                 | 保留历史基线                     |
++| [Tauri 2 的 macOS 宿主、权限隔离与分发有哪些真实约束？](issues/06-desktop-host.md)                                                                                                              | 研究       | 已解决                                 | 保留历史基线                     |
++| [可切换 Agent Provider、统一 Gateway 与事件协议如何划界？](issues/07-agent-gateway.md)                                                                                                          | 讨论       | 已解决（收口修订 LangGraph 角色）      | 待追加澄清                       |
++| [权限、隔离和敏感信息保护的可执行边界如何定义？](issues/08-security-boundaries.md)                                                                                                              | 讨论       | 已解决（收口修订网络与别名）           | 待回读并追加澄清                 |
++| [文件编辑、Inline Diff、代码检查点与回滚如何保护用户改动？](issues/09-file-git-recovery.md)                                                                                                     | 讨论       | 已解决                                 | 待发布结论／关闭                 |
++| [会话、任务与终端进程的暂停、终止和崩溃恢复意味着什么？](issues/10-execution-lifecycle.md)                                                                                                      | 讨论       | 已解决                                 | 待发布结论／关闭                 |
++| [完整请求可查与准确 Token／成本归属的契约是什么？](issues/11-trace-and-usage.md)                                                                                                                | 讨论       | 已解决（采集点＝中继）                 | 待发布结论／关闭                 |
++| [项目 Verification 的执行对象、有效证据和完成判定是什么？](issues/12-verification.md)                                                                                                           | 讨论       | 已解决                                 | 待发布结论／关闭                 |
++| [Evals 评估什么、怎样重现，并如何裁定有效结果？](issues/13-evals.md)                                                                                                                            | 讨论       | 已解决（收口：无统计门槛）             | 待发布结论／关闭                 |
++| [多 Agent 的委派、隔离、结果整合与最终验收怎样成立？](issues/14-multi-agent.md)                                                                                                                 | 讨论       | 已解决（收口：LangGraph 编排层）       | 待发布结论／关闭                 |
++| [模型服务配置、路由和能力差异如何对用户保持一致？](issues/15-model-services.md)                                                                                                                 | 讨论       | 已解决                                 | 待发布结论／关闭                 |
++| [Skills、MCP 与自定义工具的扩展契约和信任边界是什么？](issues/16-extensions.md)                                                                                                                 | 讨论       | 已解决                                 | 待发布结论／关闭                 |
++| [代码库智能的语言覆盖、索引一致性与检索质量如何验收？](issues/17-codebase-intelligence.md)                                                                                                      | 讨论       | 已解决（模块已出范围，归档）           | 待发布结论／关闭并追加出范围评论 |
++| [项目长期记忆的来源、确认、冲突与失效规则是什么？](issues/18-project-memory.md)                                                                                                                 | 讨论       | 已解决                                 | 待发布结论／关闭                 |
++| [本地持久化的写入责任、恢复一致性与保留边界是什么？](issues/19-storage.md)                                                                                                                      | 讨论       | 已解决                                 | 待发布结论／关闭                 |
++| [durio 设计稿中的任务控制、改动接受与追踪查询能否形成一致交互？](issues/20-workbench-prototype.md)                                                                                              | 交互原型   | 已解决                                 | 待发布结论／关闭                 |
++| [macOS 初版的进程部署、安装更新与平台适配契约如何确定？](issues/21-macos-deployment.md)                                                                                                         | 讨论       | 已解决（收口：只做 Tier A）            | 待发布结论／关闭                 |
++| [项目打开、切换与基础编辑工作台应提供怎样的完整体验？](issues/22-project-workbench.md)                                                                                                          | 讨论       | 已解决                                 | 待发布结论／关闭                 |
++| [各阶段的产品质量预算、支持矩阵与整体验收如何确定？](issues/23-quality-and-acceptance.md)                                                                                                       | 讨论       | 已解决（收口重写）                     | 待发布结论／关闭                 |
++| [哪些 macOS 执行隔离机制能落实已选安全边界？](issues/24-isolation-research.md)                                                                                                                  | 研究       | 已解决                                 | 待发布结论／关闭                 |
++| [macOS 初版采用哪条执行隔离路线及支持矩阵？](issues/25-isolation-route.md)                                                                                                                      | 讨论       | 已解决（收口重写：Seatbelt 单层）      | 待发布最新决议并关闭             |
++| [远端 embedding 服务与接口候选能否满足代码外发、费用与 Trace 要求？](issues/26-embedding-service-research.md)                                                                                   | 研究       | 已解决（模块已出范围，归档）           | 待创建远端票并关闭               |
++| [TS／JS 符号级与解析级引擎及参考项目的代码导航做法有哪些第一方事实？](issues/27-ts-js-engine-research.md)                                                                                       | 研究       | 已解决（模块已出范围，归档）           | 待创建远端票并关闭               |
++| [第二轮交互原型：编辑器审阅、无障碍流程、扩展准入、记忆、持久化对话框、代码关系与 Evals 能否沿用同一交互语言？](issues/28-workbench-prototype-round-2.md)                                       | 交互原型   | 已解决                                 | 待创建远端票并发布决议           |
++| [原生 Seatbelt 执行边界、受控出口与模型中继能否在 macOS 上落实已选安全契约？](issues/29-isolation-boundary-prototype.md)                                                                        | 可行性原型 | 已解决（失败结论；初版以已知残余处理） | 待创建远端票并关闭               |
++| [Tauri WebView 平台事实验证：Monaco worker、持久 scope、TCC 拒绝与 FSEvents 网络卷在 Tauri 2 下的实际表现是什么？](issues/30-webview-platform-facts.md)                                         | 任务       | 已解决                                 | 待创建远端票并发布结论           |
++| [随包 Node／Codex 二进制的签名公证要求、Tauri 逐二进制 entitlements 与 updater 产物在 Gatekeeper 下的行为有哪些第一方事实？](issues/31-signing-and-bundled-binaries-research.md)                | 研究       | 已解决（Tier B 事实归档）              | 待创建远端票并发布结论           |
++| [随包 Node／Codex 的逐二进制签名流水线如何落地，登录钥匙串方案是否维持？](issues/32-bundled-binary-signing-pipeline.md)                                                                         | 讨论       | 已解决（收口：Tier A 交付规则）        | 待创建远端票并关闭               |
++| [执行卷上的原生 Seatbelt 边界、别名检测、受控出口与模型中继能否在 macOS 上落实已选安全契约？](issues/33-execution-volume-boundary-prototype.md)                                                 | 可行性原型 | 已解决（组 1、4–6 证据有效）           | 待创建远端票并关闭               |
++| [向 Apple 申请 `com.apple.developer.endpoint-security.client` entitlement 并记录结果](issues/34-endpoint-security-entitlement-request.md)                                                       | 任务       | 已关闭（出范围）                       | 待创建远端票并以出范围说明关闭   |
++| [`es_new_descendants_client` 按 inode 授权文件访问、Developer ID 下受限 entitlement 的 provisioning，以及 deadline／缓存／崩溃语义有哪些第一方事实？](issues/35-descendants-client-research.md) | 研究       | 已解决（E′ 已出范围，归档）            | 待创建远端票并关闭               |
++| [E′：`es_new_descendants_client` 能否在执行监督器子树内按 inode 关闭别名访问并满足构建负载？](issues/36-descendants-client-prototype.md)                                                        | 可行性原型 | 已关闭（出范围）                       | 待创建远端票并以出范围说明关闭   |
++| [解析级 TS／JS 引擎在中型真实项目上的资源占用能否满足质量票上限，并据此选型？](issues/37-parse-level-engine-resource-prototype.md)                                                              | 可行性原型 | 已解决（模块已出范围，归档）           | 待创建远端票并关闭               |
++| [远端 embedding 服务选哪家、以何种准入条件进入 P3 语义检索？](issues/38-embedding-service-selection.md)                                                                                         | 讨论       | 已关闭（出范围）                       | 待创建远端票并以出范围说明关闭   |
++| [V2 执行卷镜像的备份、损坏恢复与迁移语义是什么？](issues/39-execution-volume-image-backup-and-recovery.md)                                                                                      | 讨论       | 已关闭（出范围）                       | 待创建远端票并关闭               |
++| [初版范围与验收收口（对照原始需求）](issues/40-scope-and-acceptance-consolidation.md)                                                                                                           | 讨论       | 已解决（2026-11-01，两轮 HITL）        | 待创建远端票、发布结论并关闭     |
++| [Git 操作面：状态、Diff、Commit、Branch、冲突检测与辅助解决的产品行为](issues/41-git-operations-surface.md)                                                                                     | 讨论       | 开放（前沿，未认领）                   | 待创建远端票                     |
+ 
+ ## 使用方式
+ 
+
+--- .scratch/retro-2026-11-03/before/.scratch/durio-macos-v1/SYNC.md	2026-11-03 01:41:11
++++ .scratch/durio-macos-v1/SYNC.md	2026-11-03 01:53:20
+@@ -19,50 +19,50 @@
+ 
+ ## 当前待办
+ 
+-| 内容来源 | 远端操作 | 完成条件 |
+-| --- | --- | --- |
+-| [P0 骨架：Tauri＋Pi SDK＋模型中继、宿主命令与可查 Trace](issues/42-p0-skeleton.md) | 创建实现票，发布完整规格（Problem Statement 至 Further Notes），添加 `ready-for-agent` 标签，保持 OPEN、无负责人、无 blocked-by，父票为地图；记录真实 GitHub 编号与 URL | 正文、标签、OPEN、映射与关系回读确认；不得把规格就绪当作实现完成而关闭 |
+-| [43：桌面启动与 Gateway 连接](issues/43-desktop-gateway-connection.md) | 票 42 有真实映射后创建其子票；发布交付内容、验收条件与范围，保留实现分诊标签、无负责人、无 blocked-by，记录真实编号与 URL；发布实施、修复、最终评审和 Closeout record 中用户明确的限定 CRAP 接受，再以 completed 关闭。指标未达标、仅本票接受须原样保留；未推送资产只给本地指针 | 正文、父子关系、接受评论 URL、CLOSED／COMPLETED 与映射回读确认；不得改写为 CRAP 已通过 |
+-| [44：发送一句话，收到 Pi 回复并查看 Trace](issues/44-pi-reply-and-trace.md) | 票 43 有真实映射后创建；父票 42、原生 blocked-by 43，保留依赖边；保留实现分诊标签、无负责人。发布完整正文、Delivery record、验收更正、Review fixes 与其勘误／裁定、Review fixes round 2、最终独立复审及 Closeout record，再以 completed 关闭。保留历史 TDD 偏差、变异误报与已披露限制；未推送资产只给本地分支与提交指针 | 正文、父子与依赖关系、接受评论 URL、CLOSED／COMPLETED 与映射回读确认；不得把假上游证据写成 P0 门槛通过 |
+-| [45：Pi 执行宿主命令并根据结果继续回复](issues/45-host-shell-tool-roundtrip.md) | 票 44 有真实映射后创建；父票 42、原生 blocked-by 44，保留依赖边并说明前置已满足；添加 `ready-for-agent`，发布完整实现票正文、Delivery record、各轮评审与 Review fixes、更正和最终外部独立复审、Closeout record；按用户已接受的本票范围以 completed 关闭、清除负责人；历史偏差、限制及可选 P3 保留，本地分支与提交只给指针（未推送） | 正文、标签、CLOSED/completed、负责人为空、父子与阻塞关系、评论 URL 及映射回读确认；本票接受不写成 P0 真实服务门槛通过 |
+-| [46：接通 OpenDesign，完成 P0 真实闭环](issues/46-opendesign-p0-acceptance.md) | 票 45 有真实映射后创建；父票 42、原生 blocked-by 45，保留依赖边并说明前置已满足；添加 `ready-for-agent`，发布完整实现票正文、Delivery record、P0 五行真实验收、独立复审与两项记录修正、Closeout record；按用户接受范围以 completed 关闭并清除负责人，本地分支与提交只给指针（未推送） | 正文、标签、CLOSED/completed、负责人为空、父子与阻塞关系、评论 URL 及映射回读确认；父票 42 保持开放，结果不扩展至其他模型／Provider／P1 |
+-| [47：P1 创建并运行](issues/47-p1-create-and-run.md) | 创建本地实现父规格，发布 Problem Statement 至 Further Notes 及基线差距／18 行验收映射，添加 `ready-for-agent`，保持 OPEN、无负责人；父票为地图，原生 blocked-by 46（已完成）；记录真实 GitHub 编号与 URL | 正文、标签、OPEN、父子／依赖关系及映射回读确认；规格发布不当成 P1 已实现或验收通过 |
+-| [macOS 初版的首个可验证闭环、能力分期与完整 Core 验收如何确定？](issues/02-scope-and-stages.md) | 保留原分期决议，追加模型服务范围修订引用 | 明确本地模型不纳入初版、OpenDesign／Responses 使用路径；保留 CLOSED |
+-| [权限、隔离和敏感信息保护的可执行边界如何定义？](issues/08-security-boundaries.md) | 核对既有决议与关闭，并追加生命周期及初版本地模型范围澄清引用；追加路线第二次修订的验收场景拆分评论 | 不重复发旧决议，后续引用指向实际新评论 |
+-| [文件编辑、Inline Diff、代码检查点与回滚如何保护用户改动？](issues/09-file-git-recovery.md) | 发布 Answer 与生命周期后续引用，关闭并回读；追加质量票 23 数值已定评论 | 用户决议完整，评论 URL 与 CLOSED 均确认 |
+-| [会话、任务与终端进程的暂停、终止和崩溃恢复意味着什么？](issues/10-execution-lifecycle.md) | 合并输入／前置，发布 Answer、关闭并回读，追加工作台澄清评论；追加质量票 23 数值已定评论 | 决议、评论 URL、CLOSED 与关系均确认 |
+-| [完整请求可查与准确 Token／成本归属的契约是什么？](issues/11-trace-and-usage.md) | 合并输入／前置，发布 Answer、关闭并回读；追加质量票 23 数值已定评论 | 决议、评论 URL、CLOSED 与 blocked-by 均确认 |
+-| [macOS 初版的进程部署、安装更新与平台适配契约如何确定？](issues/21-macos-deployment.md) | 合并全部本地决议输入（含模型服务、隔离路线及当前范围）；发布 Answer（ADR 与研究链接改为本地 context pointer）、关闭并回读；票 30／31／32 创建后补齐其引用；追加研究票 31 核对结果澄清评论；追加原型票 33 实现交接事实评论；追加质量票 23 数值已定评论；追加路线第二次修订（五步启动、自检口径、拓扑回退、pnpm 锁目录、`file-link` 不变量）评论；追加票 32 签名流水线决议评论；追加 2026-11-02「帧与载荷」补充（Gateway 读取 Blob 的 Unix socket 短连接接缝，票 45 评审 R3 用户裁定）澄清评论 | 决议、评论 URL、CLOSED 与既有关系均确认 |
+-| [哪些 macOS 执行隔离机制能落实已选安全边界？](issues/24-isolation-research.md) | 发布 Answer、关闭并核对父子／依赖 | 评论 URL、CLOSED 和关系均回读成功 |
+-| [macOS 初版采用哪条执行隔离路线及支持矩阵？](issues/25-isolation-route.md) | 回读后合并历史候选决议及原型失败证据；发布重开理由与最新 Question／Answer 状态说明；保持或恢复 OPEN，不执行原待办的关闭；补齐原型／部署引用；追加 2026-11-01 认领、替代机制调查与待答问题 Q1–Q8 评论（研究文档为本地 context pointer）；发布 2026-11-01 修订决议为 resolution comment 并关闭；为 23 补齐对 33 的 blocked-by；为 08／13／14／19／21／22／23／28／29／32 追加澄清评论；追加研究票 35 结论澄清评论；追加原型票 33 结案澄清评论；追加质量票 23 数值已定评论；发布 2026-11-01 第二次修订（撤销执行卷）为后续评论，保持 CLOSED；为 08／13／14／19／21／22／23／28／33／34／36 追加第二次修订澄清评论；追加 2026-11-02 工具输出读取 token 与通道边界澄清评论（引用票 21） | 最新状态为 OPEN、历史与新失败证据均保留，关系回读成功 |
+-| 代码智能模块出范围（2026-11-01）：[远端 embedding 服务选哪家、以何种准入条件进入 P3 语义检索？](issues/38-embedding-service-selection.md) 及受影响票 | 创建票 38（父票为地图）后发布 Answer 的出范围说明并关闭；票 02 追加第二条范围修订评论；票 17／26／27／37 在结论评论之后追加「模块出范围、决议归档」评论；票 12／19／22／23 追加澄清评论；地图同步 Destination／Notes 修订与 Out of scope 新条目，Decisions-so-far 四条加归档注记 | 票 38 CLOSED 且出范围说明评论 URL 确认；各澄清评论 URL 回读；地图正文回读含 13 个 Core 与新 Out of scope 条目 |
+-| E′ 出范围（2026-11-01）：路线票 [macOS 初版采用哪条执行隔离路线及支持矩阵？](issues/25-isolation-route.md) 第三次修订及受影响票 | 路线票发布第三次修订为后续评论并保持 CLOSED；票 08／21／23／28／32 追加澄清评论；地图同步 Notes 修订、Decisions-so-far 两条注记、删除雾区两条 E′ 条目、Out of scope 新条目 | 评论 URL 回读；地图正文回读含第三次修订与新 Out of scope 条目 |
+-| [durio macOS 初版：产品与架构规格决策地图](map.md) | 补齐已解决索引和参考／Grok 调研约定，转换回远端工作流程说明 | 原决议保留，十项新增索引可跳转，Notes 反映最新用户授权 |
+-| [项目 Verification 的执行对象、有效证据和完成判定是什么？](issues/12-verification.md) | 合并输入，发布 Answer、关闭并回读，追加工作台澄清评论；追加质量票 23 数值已定评论 | 决议、评论 URL、CLOSED 与既有关系均确认 |
+-| [多 Agent 的委派、隔离、结果整合与最终验收怎样成立？](issues/14-multi-agent.md) | 合并输入，发布 Answer、关闭并回读；追加质量票 23 数值已定评论；追加路线第二次修订副本位置评论 | 决议、评论 URL、CLOSED 与既有关系均确认 |
+-| [代码库智能的语言覆盖、索引一致性与检索质量如何验收？](issues/17-codebase-intelligence.md) | 合并输入，发布 Answer、关闭并回读；研究票 26／27 创建后补齐其对本票的 blocked-by；追加工作台澄清评论；追加质量票 23 数值已定评论 | 决议、评论 URL、CLOSED 与关系均确认 |
+-| [远端 embedding 服务与接口候选能否满足代码外发、费用与 Trace 要求？](issues/26-embedding-service-research.md) | 创建远端票（父票为地图、blocked-by 17），记录真实编号与 URL；研究已在本地完成，创建后将 Answer 发布为结论评论并关闭 | 映射、关系回读成功；结论评论 URL 确认后才标已同步 |
+-| [TS／JS 符号级与解析级引擎及参考项目的代码导航做法有哪些第一方事实？](issues/27-ts-js-engine-research.md) | 创建远端票（父票为地图、blocked-by 17），记录真实编号与 URL；研究已在本地完成，创建后将 Answer 发布为结论评论并关闭 | 映射、关系回读成功；结论评论 URL 确认后才标已同步 |
+-| [本地持久化的写入责任、恢复一致性与保留边界是什么？](issues/19-storage.md) | 合并输入，发布 Answer、关闭并回读；同步时在正文引用首条 ADR 的路径；追加工作台澄清评论与部署票 `.noindex` 目录命名澄清评论；追加质量票 23 数值已定评论；追加路线第二次修订拓扑回退评论 | 决议、评论 URL、CLOSED 与既有关系均确认 |
+-| [durio 设计稿中的任务控制、改动接受与追踪查询能否形成一致交互？](issues/20-workbench-prototype.md) | 合并输入，发布 Answer（含原型 context pointer；私有 Artifact 链接是否写入由用户决定）、关闭并回读 | 决议、评论 URL、CLOSED 与既有关系均确认 |
+-| [第二轮交互原型：编辑器审阅、无障碍流程、扩展准入、记忆、持久化对话框、代码关系与 Evals 能否沿用同一交互语言？](issues/28-workbench-prototype-round-2.md) | 创建远端票（父票为地图、blocked-by 20），记录真实编号与 URL；合并隔离路线与部署输入；追加路线第二次修订（取消迁移引导与卷状态）评论；追加代码智能出范围与 E′ 出范围评论；发布 Answer 为 resolution comment（原型为本地 context pointer）并关闭 | 映射与关系回读成功；resolution 评论 URL 与 CLOSED 确认 |
+-| [原生 Seatbelt 执行边界、受控出口与模型中继能否在 macOS 上落实已选安全契约？](issues/29-isolation-boundary-prototype.md) | 创建远端票（父票为地图、无 blocked-by），记录真实编号与 URL；随后为质量票 23 补齐对它的 blocked-by；追加部署票澄清评论（x86_64 不适用）、研究票 31 候选核验点与文件门控失败记录；发布用户已接受的 Answer 为 resolution comment 并关闭；随后更新地图索引 | 映射、决议评论、CLOSED 与关系均回读确认 |
+-| [Tauri WebView 平台事实验证：Monaco worker、持久 scope、TCC 拒绝与 FSEvents 网络卷在 Tauri 2 下的实际表现是什么？](issues/30-webview-platform-facts.md) | 创建远端票（父票为地图、无 blocked-by），记录真实编号与 URL；创建后将 Answer 发布为结论评论（报告与数据链接改为本地 context pointer）并关闭；为票 21／22／23 追加对应澄清评论 | 映射、关系回读成功；结论评论 URL 确认后才标已同步 |
+-| [随包 Node／Codex 二进制的签名公证要求、Tauri 逐二进制 entitlements 与 updater 产物在 Gatekeeper 下的行为有哪些第一方事实？](issues/31-signing-and-bundled-binaries-research.md) | 创建远端票（父票为地图、无 blocked-by），记录真实编号与 URL；研究已在本地完成，创建后将 Answer 发布为结论评论并关闭 | 映射、关系回读成功；结论评论 URL 确认后才标已同步 |
+-| [执行卷上的原生 Seatbelt 边界、别名检测、受控出口与模型中继能否在 macOS 上落实已选安全契约？](issues/33-execution-volume-boundary-prototype.md) | 创建远端票（父票为地图、无 blocked-by），记录真实编号与 URL；随后为质量票 23 补齐对它的 blocked-by；同步认领与 V2 轮进展评论；发布用户裁定的 Answer 为 resolution comment 并关闭；随后更新地图索引；追加质量票 23 数值已定评论；追加路线第二次修订撤销 V2 入矩阵与 pnpm 12 条目的评论 | 映射、决议评论、CLOSED 与关系均回读确认 |
+-| [向 Apple 申请 `com.apple.developer.endpoint-security.client` entitlement 并记录结果](issues/34-endpoint-security-entitlement-request.md) | 创建远端票（父票为地图、无 blocked-by），记录真实编号与 URL；提交与结果评论按本地记录发布；追加研究票 35 的清单补充评论；同步认领（assignee nineofour）并将 Submission kit 发布为评论（不含 Team ID 与账号信息）；追加 E′ 角色变更评论；最后发布 Answer 的出范围说明并关闭（不同步认领） | 映射回读成功，CLOSED 与出范围评论 URL 确认 |
+-| [`es_new_descendants_client` 按 inode 授权文件访问、Developer ID 下受限 entitlement 的 provisioning，以及 deadline／缓存／崩溃语义有哪些第一方事实？](issues/35-descendants-client-research.md) | 创建远端票（父票为地图、无 blocked-by），记录真实编号与 URL；研究完成后将 Answer 发布为结论评论并关闭；追加 E′ 出范围归档评论 | 映射回读成功；结论评论 URL 确认后才标已同步 |
+-| [E′：`es_new_descendants_client` 能否在执行监督器子树内按 inode 关闭别名访问并满足构建负载？](issues/36-descendants-client-prototype.md) | 创建远端票（父票为地图、blocked-by 34、35），记录真实编号与 URL；追加研究票 35 的必纳事实评论；同步 Question 固定条件与判据改写及路线第二次修订评论；追加票 32 的 helper 交付方式评论；最后发布 Answer 的出范围说明并关闭 | 映射与关系回读成功，CLOSED 确认 |
+-| [解析级 TS／JS 引擎在中型真实项目上的资源占用能否满足质量票上限，并据此选型？](issues/37-parse-level-engine-resource-prototype.md) | 创建远端票（父票为地图、无 blocked-by），记录真实编号与 URL；同步认领与「待用户裁定」评论；发布 2026-11-01 Answer 为 resolution comment 并关闭 | 映射、决议评论 URL 与 CLOSED 均回读确认 |
+-| [远端 embedding 服务选哪家、以何种准入条件进入 P3 语义检索？](issues/38-embedding-service-selection.md) | 创建远端票（父票为地图、无 blocked-by），记录真实编号与 URL | 映射与关系回读确认 |
+-| [V2 执行卷镜像的备份、损坏恢复与迁移语义是什么？](issues/39-execution-volume-image-backup-and-recovery.md) | 创建远端票（父票为地图、无 blocked-by），记录真实编号与 URL；发布出范围结论（Answer）为评论并以 not planned 关闭 | 映射与关系回读确认 |
+-| [随包 Node／Codex 的逐二进制签名流水线如何落地，登录钥匙串方案是否维持？](issues/32-bundled-binary-signing-pipeline.md) | 创建远端票（父票为地图、无 blocked-by），记录真实编号与 URL；合并研究票 31 核对结果；追加研究票 35 的 provisioning 澄清评论；追加原型票 33 签名身份输入评论；追加质量票 23 数值已定评论；同步认领与待答评论；发布 2026-11-01 Answer 为 resolution comment 并关闭 | 映射与关系回读成功 |
+-| [项目打开、切换与基础编辑工作台应提供怎样的完整体验？](issues/22-project-workbench.md) | 合并输入，发布 Answer、关闭并回读；同步时将研究报告链接改为本地 context pointer；追加质量票 23 数值已定评论；追加路线第二次修订（取消卷核对与迁移引导、别名交互）评论 | 决议、评论 URL、CLOSED 与既有关系均确认 |
+-| [各阶段的产品质量预算、支持矩阵与整体验收如何确定？](issues/23-quality-and-acceptance.md) | 合并全部本地决议输入（含模型服务、隔离路线、部署及当前范围）；原型票 29 创建后补齐 blocked-by，并新增对重开路线票 25 的 blocked-by；追加研究票 31 验收输入与文件门控失败评论；合并原型票 33 决议输入（执行卷原型决议输入节）并追加前置解除评论；同步认领与四轮待答／裁定评论；发布 2026-11-01 Answer 为 resolution comment 并关闭；追加对票 37／38／39 的创建引用；追加路线第二次修订影响评论（矩阵③撤销、数值与阶段清单修订）；追加票 32 验收项评论 | 决议评论 URL、CLOSED 与关系均回读确认 |
+-| [Skills、MCP 与自定义工具的扩展契约和信任边界是什么？](issues/16-extensions.md) | 合并输入，发布 Answer、关闭并回读；追加质量票 23 数值已定评论 | 决议、评论 URL、CLOSED 与既有关系均确认 |
+-| [项目长期记忆的来源、确认、冲突与失效规则是什么？](issues/18-project-memory.md) | 合并输入，发布 Answer、关闭并回读；追加质量票 23 数值已定评论 | 决议、评论 URL、CLOSED 与既有关系均确认 |
+-| [Evals 评估什么、怎样重现，并如何裁定有效结果？](issues/13-evals.md) | 合并输入，发布 Answer、关闭并回读；追加质量票 23 数值已定评论；追加路线第二次修订副本位置评论 | 决议、评论 URL、CLOSED 与既有关系均确认 |
+-| [模型服务配置、路由和能力差异如何对用户保持一致？](issues/15-model-services.md) | 合并输入与范围修订，发布 Answer、关闭并回读；追加质量票 23 数值已定评论 | 决议、评论 URL、CLOSED 与既有关系均确认 |
++| 内容来源                                                                                                                                                                                        | 远端操作                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           | 完成条件                                                                                                                                |
++| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
++| [P0 骨架：Tauri＋Pi SDK＋模型中继、宿主命令与可查 Trace](issues/42-p0-skeleton.md)                                                                                                              | 创建实现票，发布完整规格（Problem Statement 至 Further Notes），添加 `ready-for-agent` 标签，保持 OPEN、无负责人、无 blocked-by，父票为地图；记录真实 GitHub 编号与 URL                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            | 正文、标签、OPEN、映射与关系回读确认；不得把规格就绪当作实现完成而关闭                                                                  |
++| [43：桌面启动与 Gateway 连接](issues/43-desktop-gateway-connection.md)                                                                                                                          | 票 42 有真实映射后创建其子票；发布交付内容、验收条件与范围，保留实现分诊标签、无负责人、无 blocked-by，记录真实编号与 URL；发布实施、修复、最终评审和 Closeout record 中用户明确的限定 CRAP 接受，再以 completed 关闭。指标未达标、仅本票接受须原样保留；未推送资产只给本地指针                                                                                                                                                                                                                                                                                                                                                                                                    | 正文、父子关系、接受评论 URL、CLOSED／COMPLETED 与映射回读确认；不得改写为 CRAP 已通过                                                  |
++| [44：发送一句话，收到 Pi 回复并查看 Trace](issues/44-pi-reply-and-trace.md)                                                                                                                     | 票 43 有真实映射后创建；父票 42、原生 blocked-by 43，保留依赖边；保留实现分诊标签、无负责人。发布完整正文、Delivery record、验收更正、Review fixes 与其勘误／裁定、Review fixes round 2、最终独立复审及 Closeout record，再以 completed 关闭。保留历史 TDD 偏差、变异误报与已披露限制；未推送资产只给本地分支与提交指针                                                                                                                                                                                                                                                                                                                                                            | 正文、父子与依赖关系、接受评论 URL、CLOSED／COMPLETED 与映射回读确认；不得把假上游证据写成 P0 门槛通过                                  |
++| [45：Pi 执行宿主命令并根据结果继续回复](issues/45-host-shell-tool-roundtrip.md)                                                                                                                 | 票 44 有真实映射后创建；父票 42、原生 blocked-by 44，保留依赖边并说明前置已满足；添加 `ready-for-agent`，发布完整实现票正文、Delivery record、各轮评审与 Review fixes、更正和最终外部独立复审、Closeout record；按用户已接受的本票范围以 completed 关闭、清除负责人；历史偏差、限制及可选 P3 保留，本地分支与提交只给指针（未推送）                                                                                                                                                                                                                                                                                                                                                | 正文、标签、CLOSED/completed、负责人为空、父子与阻塞关系、评论 URL 及映射回读确认；本票接受不写成 P0 真实服务门槛通过                   |
++| [46：接通 OpenDesign，完成 P0 真实闭环](issues/46-opendesign-p0-acceptance.md)                                                                                                                  | 票 45 有真实映射后创建；父票 42、原生 blocked-by 45，保留依赖边并说明前置已满足；添加 `ready-for-agent`，发布完整实现票正文、Delivery record、P0 五行真实验收、独立复审与两项记录修正、Closeout record；按用户接受范围以 completed 关闭并清除负责人，本地分支与提交只给指针（未推送）                                                                                                                                                                                                                                                                                                                                                                                              | 正文、标签、CLOSED/completed、负责人为空、父子与阻塞关系、评论 URL 及映射回读确认；父票 42 保持开放，结果不扩展至其他模型／Provider／P1 |
++| [47：P1 创建并运行](issues/47-p1-create-and-run.md)                                                                                                                                             | 创建本地实现父规格，发布 Problem Statement 至 Further Notes 及基线差距／18 行验收映射，添加 `ready-for-agent`，保持 OPEN、无负责人；父票为地图，原生 blocked-by 46（已完成）；记录真实 GitHub 编号与 URL                                                                                                                                                                                                                                                                                                                                                                                                                                                                           | 正文、标签、OPEN、父子／依赖关系及映射回读确认；规格发布不当成 P1 已实现或验收通过                                                      |
++| [macOS 初版的首个可验证闭环、能力分期与完整 Core 验收如何确定？](issues/02-scope-and-stages.md)                                                                                                 | 保留原分期决议，追加模型服务范围修订引用                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           | 明确本地模型不纳入初版、OpenDesign／Responses 使用路径；保留 CLOSED                                                                     |
++| [权限、隔离和敏感信息保护的可执行边界如何定义？](issues/08-security-boundaries.md)                                                                                                              | 核对既有决议与关闭，并追加生命周期及初版本地模型范围澄清引用；追加路线第二次修订的验收场景拆分评论                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 | 不重复发旧决议，后续引用指向实际新评论                                                                                                  |
++| [文件编辑、Inline Diff、代码检查点与回滚如何保护用户改动？](issues/09-file-git-recovery.md)                                                                                                     | 发布 Answer 与生命周期后续引用，关闭并回读；追加质量票 23 数值已定评论                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             | 用户决议完整，评论 URL 与 CLOSED 均确认                                                                                                 |
++| [会话、任务与终端进程的暂停、终止和崩溃恢复意味着什么？](issues/10-execution-lifecycle.md)                                                                                                      | 合并输入／前置，发布 Answer、关闭并回读，追加工作台澄清评论；追加质量票 23 数值已定评论                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            | 决议、评论 URL、CLOSED 与关系均确认                                                                                                     |
++| [完整请求可查与准确 Token／成本归属的契约是什么？](issues/11-trace-and-usage.md)                                                                                                                | 合并输入／前置，发布 Answer、关闭并回读；追加质量票 23 数值已定评论                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                | 决议、评论 URL、CLOSED 与 blocked-by 均确认                                                                                             |
++| [macOS 初版的进程部署、安装更新与平台适配契约如何确定？](issues/21-macos-deployment.md)                                                                                                         | 合并全部本地决议输入（含模型服务、隔离路线及当前范围）；发布 Answer（ADR 与研究链接改为本地 context pointer）、关闭并回读；票 30／31／32 创建后补齐其引用；追加研究票 31 核对结果澄清评论；追加原型票 33 实现交接事实评论；追加质量票 23 数值已定评论；追加路线第二次修订（五步启动、自检口径、拓扑回退、pnpm 锁目录、`file-link` 不变量）评论；追加票 32 签名流水线决议评论；追加 2026-11-02「帧与载荷」补充（Gateway 读取 Blob 的 Unix socket 短连接接缝，票 45 评审 R3 用户裁定）澄清评论                                                                                                                                                                                       | 决议、评论 URL、CLOSED 与既有关系均确认                                                                                                 |
++| [哪些 macOS 执行隔离机制能落实已选安全边界？](issues/24-isolation-research.md)                                                                                                                  | 发布 Answer、关闭并核对父子／依赖                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  | 评论 URL、CLOSED 和关系均回读成功                                                                                                       |
++| [macOS 初版采用哪条执行隔离路线及支持矩阵？](issues/25-isolation-route.md)                                                                                                                      | 回读后合并历史候选决议及原型失败证据；发布重开理由与最新 Question／Answer 状态说明；保持或恢复 OPEN，不执行原待办的关闭；补齐原型／部署引用；追加 2026-11-01 认领、替代机制调查与待答问题 Q1–Q8 评论（研究文档为本地 context pointer）；发布 2026-11-01 修订决议为 resolution comment 并关闭；为 23 补齐对 33 的 blocked-by；为 08／13／14／19／21／22／23／28／29／32 追加澄清评论；追加研究票 35 结论澄清评论；追加原型票 33 结案澄清评论；追加质量票 23 数值已定评论；发布 2026-11-01 第二次修订（撤销执行卷）为后续评论，保持 CLOSED；为 08／13／14／19／21／22／23／28／33／34／36 追加第二次修订澄清评论；追加 2026-11-02 工具输出读取 token 与通道边界澄清评论（引用票 21） | 最新状态为 OPEN、历史与新失败证据均保留，关系回读成功                                                                                   |
++| 代码智能模块出范围（2026-11-01）：[远端 embedding 服务选哪家、以何种准入条件进入 P3 语义检索？](issues/38-embedding-service-selection.md) 及受影响票                                            | 创建票 38（父票为地图）后发布 Answer 的出范围说明并关闭；票 02 追加第二条范围修订评论；票 17／26／27／37 在结论评论之后追加「模块出范围、决议归档」评论；票 12／19／22／23 追加澄清评论；地图同步 Destination／Notes 修订与 Out of scope 新条目，Decisions-so-far 四条加归档注记                                                                                                                                                                                                                                                                                                                                                                                                   | 票 38 CLOSED 且出范围说明评论 URL 确认；各澄清评论 URL 回读；地图正文回读含 13 个 Core 与新 Out of scope 条目                           |
++| E′ 出范围（2026-11-01）：路线票 [macOS 初版采用哪条执行隔离路线及支持矩阵？](issues/25-isolation-route.md) 第三次修订及受影响票                                                                 | 路线票发布第三次修订为后续评论并保持 CLOSED；票 08／21／23／28／32 追加澄清评论；地图同步 Notes 修订、Decisions-so-far 两条注记、删除雾区两条 E′ 条目、Out of scope 新条目                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         | 评论 URL 回读；地图正文回读含第三次修订与新 Out of scope 条目                                                                           |
++| [durio macOS 初版：产品与架构规格决策地图](map.md)                                                                                                                                              | 补齐已解决索引和参考／Grok 调研约定，转换回远端工作流程说明                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        | 原决议保留，十项新增索引可跳转，Notes 反映最新用户授权                                                                                  |
++| [项目 Verification 的执行对象、有效证据和完成判定是什么？](issues/12-verification.md)                                                                                                           | 合并输入，发布 Answer、关闭并回读，追加工作台澄清评论；追加质量票 23 数值已定评论                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  | 决议、评论 URL、CLOSED 与既有关系均确认                                                                                                 |
++| [多 Agent 的委派、隔离、结果整合与最终验收怎样成立？](issues/14-multi-agent.md)                                                                                                                 | 合并输入，发布 Answer、关闭并回读；追加质量票 23 数值已定评论；追加路线第二次修订副本位置评论                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      | 决议、评论 URL、CLOSED 与既有关系均确认                                                                                                 |
++| [代码库智能的语言覆盖、索引一致性与检索质量如何验收？](issues/17-codebase-intelligence.md)                                                                                                      | 合并输入，发布 Answer、关闭并回读；研究票 26／27 创建后补齐其对本票的 blocked-by；追加工作台澄清评论；追加质量票 23 数值已定评论                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   | 决议、评论 URL、CLOSED 与关系均确认                                                                                                     |
++| [远端 embedding 服务与接口候选能否满足代码外发、费用与 Trace 要求？](issues/26-embedding-service-research.md)                                                                                   | 创建远端票（父票为地图、blocked-by 17），记录真实编号与 URL；研究已在本地完成，创建后将 Answer 发布为结论评论并关闭                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                | 映射、关系回读成功；结论评论 URL 确认后才标已同步                                                                                       |
++| [TS／JS 符号级与解析级引擎及参考项目的代码导航做法有哪些第一方事实？](issues/27-ts-js-engine-research.md)                                                                                       | 创建远端票（父票为地图、blocked-by 17），记录真实编号与 URL；研究已在本地完成，创建后将 Answer 发布为结论评论并关闭                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                | 映射、关系回读成功；结论评论 URL 确认后才标已同步                                                                                       |
++| [本地持久化的写入责任、恢复一致性与保留边界是什么？](issues/19-storage.md)                                                                                                                      | 合并输入，发布 Answer、关闭并回读；同步时在正文引用首条 ADR 的路径；追加工作台澄清评论与部署票 `.noindex` 目录命名澄清评论；追加质量票 23 数值已定评论；追加路线第二次修订拓扑回退评论                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             | 决议、评论 URL、CLOSED 与既有关系均确认                                                                                                 |
++| [durio 设计稿中的任务控制、改动接受与追踪查询能否形成一致交互？](issues/20-workbench-prototype.md)                                                                                              | 合并输入，发布 Answer（含原型 context pointer；私有 Artifact 链接是否写入由用户决定）、关闭并回读                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  | 决议、评论 URL、CLOSED 与既有关系均确认                                                                                                 |
++| [第二轮交互原型：编辑器审阅、无障碍流程、扩展准入、记忆、持久化对话框、代码关系与 Evals 能否沿用同一交互语言？](issues/28-workbench-prototype-round-2.md)                                       | 创建远端票（父票为地图、blocked-by 20），记录真实编号与 URL；合并隔离路线与部署输入；追加路线第二次修订（取消迁移引导与卷状态）评论；追加代码智能出范围与 E′ 出范围评论；发布 Answer 为 resolution comment（原型为本地 context pointer）并关闭                                                                                                                                                                                                                                                                                                                                                                                                                                     | 映射与关系回读成功；resolution 评论 URL 与 CLOSED 确认                                                                                  |
++| [原生 Seatbelt 执行边界、受控出口与模型中继能否在 macOS 上落实已选安全契约？](issues/29-isolation-boundary-prototype.md)                                                                        | 创建远端票（父票为地图、无 blocked-by），记录真实编号与 URL；随后为质量票 23 补齐对它的 blocked-by；追加部署票澄清评论（x86_64 不适用）、研究票 31 候选核验点与文件门控失败记录；发布用户已接受的 Answer 为 resolution comment 并关闭；随后更新地图索引                                                                                                                                                                                                                                                                                                                                                                                                                            | 映射、决议评论、CLOSED 与关系均回读确认                                                                                                 |
++| [Tauri WebView 平台事实验证：Monaco worker、持久 scope、TCC 拒绝与 FSEvents 网络卷在 Tauri 2 下的实际表现是什么？](issues/30-webview-platform-facts.md)                                         | 创建远端票（父票为地图、无 blocked-by），记录真实编号与 URL；创建后将 Answer 发布为结论评论（报告与数据链接改为本地 context pointer）并关闭；为票 21／22／23 追加对应澄清评论                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      | 映射、关系回读成功；结论评论 URL 确认后才标已同步                                                                                       |
++| [随包 Node／Codex 二进制的签名公证要求、Tauri 逐二进制 entitlements 与 updater 产物在 Gatekeeper 下的行为有哪些第一方事实？](issues/31-signing-and-bundled-binaries-research.md)                | 创建远端票（父票为地图、无 blocked-by），记录真实编号与 URL；研究已在本地完成，创建后将 Answer 发布为结论评论并关闭                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                | 映射、关系回读成功；结论评论 URL 确认后才标已同步                                                                                       |
++| [执行卷上的原生 Seatbelt 边界、别名检测、受控出口与模型中继能否在 macOS 上落实已选安全契约？](issues/33-execution-volume-boundary-prototype.md)                                                 | 创建远端票（父票为地图、无 blocked-by），记录真实编号与 URL；随后为质量票 23 补齐对它的 blocked-by；同步认领与 V2 轮进展评论；发布用户裁定的 Answer 为 resolution comment 并关闭；随后更新地图索引；追加质量票 23 数值已定评论；追加路线第二次修订撤销 V2 入矩阵与 pnpm 12 条目的评论                                                                                                                                                                                                                                                                                                                                                                                              | 映射、决议评论、CLOSED 与关系均回读确认                                                                                                 |
++| [向 Apple 申请 `com.apple.developer.endpoint-security.client` entitlement 并记录结果](issues/34-endpoint-security-entitlement-request.md)                                                       | 创建远端票（父票为地图、无 blocked-by），记录真实编号与 URL；提交与结果评论按本地记录发布；追加研究票 35 的清单补充评论；同步认领（assignee nineofour）并将 Submission kit 发布为评论（不含 Team ID 与账号信息）；追加 E′ 角色变更评论；最后发布 Answer 的出范围说明并关闭（不同步认领）                                                                                                                                                                                                                                                                                                                                                                                           | 映射回读成功，CLOSED 与出范围评论 URL 确认                                                                                              |
++| [`es_new_descendants_client` 按 inode 授权文件访问、Developer ID 下受限 entitlement 的 provisioning，以及 deadline／缓存／崩溃语义有哪些第一方事实？](issues/35-descendants-client-research.md) | 创建远端票（父票为地图、无 blocked-by），记录真实编号与 URL；研究完成后将 Answer 发布为结论评论并关闭；追加 E′ 出范围归档评论                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      | 映射回读成功；结论评论 URL 确认后才标已同步                                                                                             |
++| [E′：`es_new_descendants_client` 能否在执行监督器子树内按 inode 关闭别名访问并满足构建负载？](issues/36-descendants-client-prototype.md)                                                        | 创建远端票（父票为地图、blocked-by 34、35），记录真实编号与 URL；追加研究票 35 的必纳事实评论；同步 Question 固定条件与判据改写及路线第二次修订评论；追加票 32 的 helper 交付方式评论；最后发布 Answer 的出范围说明并关闭                                                                                                                                                                                                                                                                                                                                                                                                                                                          | 映射与关系回读成功，CLOSED 确认                                                                                                         |
++| [解析级 TS／JS 引擎在中型真实项目上的资源占用能否满足质量票上限，并据此选型？](issues/37-parse-level-engine-resource-prototype.md)                                                              | 创建远端票（父票为地图、无 blocked-by），记录真实编号与 URL；同步认领与「待用户裁定」评论；发布 2026-11-01 Answer 为 resolution comment 并关闭                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     | 映射、决议评论 URL 与 CLOSED 均回读确认                                                                                                 |
++| [远端 embedding 服务选哪家、以何种准入条件进入 P3 语义检索？](issues/38-embedding-service-selection.md)                                                                                         | 创建远端票（父票为地图、无 blocked-by），记录真实编号与 URL                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        | 映射与关系回读确认                                                                                                                      |
++| [V2 执行卷镜像的备份、损坏恢复与迁移语义是什么？](issues/39-execution-volume-image-backup-and-recovery.md)                                                                                      | 创建远端票（父票为地图、无 blocked-by），记录真实编号与 URL；发布出范围结论（Answer）为评论并以 not planned 关闭                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   | 映射与关系回读确认                                                                                                                      |
++| [随包 Node／Codex 的逐二进制签名流水线如何落地，登录钥匙串方案是否维持？](issues/32-bundled-binary-signing-pipeline.md)                                                                         | 创建远端票（父票为地图、无 blocked-by），记录真实编号与 URL；合并研究票 31 核对结果；追加研究票 35 的 provisioning 澄清评论；追加原型票 33 签名身份输入评论；追加质量票 23 数值已定评论；同步认领与待答评论；发布 2026-11-01 Answer 为 resolution comment 并关闭                                                                                                                                                                                                                                                                                                                                                                                                                   | 映射与关系回读成功                                                                                                                      |
++| [项目打开、切换与基础编辑工作台应提供怎样的完整体验？](issues/22-project-workbench.md)                                                                                                          | 合并输入，发布 Answer、关闭并回读；同步时将研究报告链接改为本地 context pointer；追加质量票 23 数值已定评论；追加路线第二次修订（取消卷核对与迁移引导、别名交互）评论                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              | 决议、评论 URL、CLOSED 与既有关系均确认                                                                                                 |
++| [各阶段的产品质量预算、支持矩阵与整体验收如何确定？](issues/23-quality-and-acceptance.md)                                                                                                       | 合并全部本地决议输入（含模型服务、隔离路线、部署及当前范围）；原型票 29 创建后补齐 blocked-by，并新增对重开路线票 25 的 blocked-by；追加研究票 31 验收输入与文件门控失败评论；合并原型票 33 决议输入（执行卷原型决议输入节）并追加前置解除评论；同步认领与四轮待答／裁定评论；发布 2026-11-01 Answer 为 resolution comment 并关闭；追加对票 37／38／39 的创建引用；追加路线第二次修订影响评论（矩阵③撤销、数值与阶段清单修订）；追加票 32 验收项评论                                                                                                                                                                                                                               | 决议评论 URL、CLOSED 与关系均回读确认                                                                                                   |
++| [Skills、MCP 与自定义工具的扩展契约和信任边界是什么？](issues/16-extensions.md)                                                                                                                 | 合并输入，发布 Answer、关闭并回读；追加质量票 23 数值已定评论                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      | 决议、评论 URL、CLOSED 与既有关系均确认                                                                                                 |
++| [项目长期记忆的来源、确认、冲突与失效规则是什么？](issues/18-project-memory.md)                                                                                                                 | 合并输入，发布 Answer、关闭并回读；追加质量票 23 数值已定评论                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      | 决议、评论 URL、CLOSED 与既有关系均确认                                                                                                 |
++| [Evals 评估什么、怎样重现，并如何裁定有效结果？](issues/13-evals.md)                                                                                                                            | 合并输入，发布 Answer、关闭并回读；追加质量票 23 数值已定评论；追加路线第二次修订副本位置评论                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      | 决议、评论 URL、CLOSED 与既有关系均确认                                                                                                 |
++| [模型服务配置、路由和能力差异如何对用户保持一致？](issues/15-model-services.md)                                                                                                                 | 合并输入与范围修订，发布 Answer、关闭并回读；追加质量票 23 数值已定评论                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            | 决议、评论 URL、CLOSED 与既有关系均确认                                                                                                 |
+ 
+ ## 发布内容的转换
+ 
+@@ -348,3 +348,7 @@
+ 规格复用 P0 的 Pi／Gateway、HTTPS 中继、宿主 shell、持久 Trace、同步停止和检查资产；明确工作台、文件保护、权限／Seatbelt、终端与开发服务器、Verification、恢复及 Tier A 的差距，映射既有 18 行 P1 验收。采用票 40 当前收口，不恢复无障碍门槛、执行卷、受控出口、别名检测、Tier B 或额外性能验收。现有原型和 P0 证据按适用范围复用，不作为 P1 已通过。
+ 
+ README 增加 P1 入口、下一编号改为 48，并更正尾部遗留的票 46 活动认领说明；实现交接补 P1 规格链接及 P0 已验证事实。没有创建实现子票、开始产品实现、运行产品测试或真实模型、读取凭证、修改父票 42／已关闭 P0 票、修改 P1 阶段清单或作出新产品选择。本次只写本地规格与索引，未提交、未推送、未写 GitHub。
++
++## 环境维护与入口整理（2026-11-03，retro 1–4）
++
++用户授权优化检查证据、并发回归、文档检查与本地 hook、状态／聊天回读。README 当前状态压缩为事实与链接，票 43–46 的原始交付目录、评审及接受记录保持不变；P1 29 张子票仅为待确认草案，未发布、未实施。本轮不修改任何远端状态；后续同步索引时采用当前摘要，历史继续引用责任票与交付目录。此前普通 Prettier 命令忽略 Markdown 的问题由独立文档检查入口纠正，过去的 exit 0 不追认为实际检查过文件。
+
+--- .scratch/retro-2026-11-03/before/docs/handoff/implementation-start.md	2026-11-03 01:41:11
++++ docs/handoff/implementation-start.md	2026-11-03 01:53:20
+@@ -34,27 +34,27 @@
+ 
+ ## 每个契约在哪张票
+ 
+-| 主题 | 票 |
+-| --- | --- |
++| 主题                                                                                      | 票                             |
++| ----------------------------------------------------------------------------------------- | ------------------------------ |
+ | 领域身份（Project／Workspace／Session／Task／Turn／Run／ModelRequest／Attempt／ToolCall） | 03；术语在根目录 `GLOSSARY.md` |
+-| Gateway 命令与事件、准入、Provider 切换 | 07 |
+-| 权限、授权生命周期、凭证脱敏、审计 | 08 |
+-| 文件改动审阅、检查点与回退 | 09 |
+-| 暂停／停止／恢复、终端、后台作业 | 10 |
+-| Trace、用量、费用、导出与清除 | 11 |
+-| Verification | 12 |
+-| Evals | 13 |
+-| 多 Agent 与 LangGraph 编排层 | 14（＋40 Q11） |
+-| 模型服务配置、路由、重试 | 15 |
+-| Skills／MCP／命令工具 | 16 |
+-| 项目记忆 | 18 |
+-| 持久化 | 19 |
+-| 交互语言（两轮原型，`prototypes/20-*`、`28-*` 的 demo） | 20、28 |
+-| 部署、启动序列、日志、诊断包、签名 | 21、32 |
+-| 工作台（打开、编辑器、搜索、审阅入口） | 22 |
+-| 验收契约 | 23、`docs/acceptance/` |
+-| 隔离 | 25、ADR 0002 |
+-| WebView 事实（Monaco worker、persisted-scope、TCC、FSEvents） | 30 |
++| Gateway 命令与事件、准入、Provider 切换                                                   | 07                             |
++| 权限、授权生命周期、凭证脱敏、审计                                                        | 08                             |
++| 文件改动审阅、检查点与回退                                                                | 09                             |
++| 暂停／停止／恢复、终端、后台作业                                                          | 10                             |
++| Trace、用量、费用、导出与清除                                                             | 11                             |
++| Verification                                                                              | 12                             |
++| Evals                                                                                     | 13                             |
++| 多 Agent 与 LangGraph 编排层                                                              | 14（＋40 Q11）                 |
++| 模型服务配置、路由、重试                                                                  | 15                             |
++| Skills／MCP／命令工具                                                                     | 16                             |
++| 项目记忆                                                                                  | 18                             |
++| 持久化                                                                                    | 19                             |
++| 交互语言（两轮原型，`prototypes/20-*`、`28-*` 的 demo）                                   | 20、28                         |
++| 部署、启动序列、日志、诊断包、签名                                                        | 21、32                         |
++| 工作台（打开、编辑器、搜索、审阅入口）                                                    | 22                             |
++| 验收契约                                                                                  | 23、`docs/acceptance/`         |
++| 隔离                                                                                      | 25、ADR 0002                   |
++| WebView 事实（Monaco worker、persisted-scope、TCC、FSEvents）                             | 30                             |
+ 
+ 各票末尾的「默认值」段是实现默认值（超时、容量、保留期），不是验收项。
+ 
+
+--- .scratch/retro-2026-11-03/before/.scratch/durio-macos-v1/issues/47-p1-create-and-run.md	2026-11-03 01:41:11
++++ .scratch/durio-macos-v1/issues/47-p1-create-and-run.md	2026-11-03 01:53:20
+@@ -58,18 +58,18 @@
+ 
+ 以下结论来自基线源码、协议、依赖及 P0 交付记录的核对；“已有”只限列明范围。
+ 
+-| 能力 | 基线已有、应复用 | P1 需补齐 |
+-| --- | --- | --- |
+-| 工程与启动 | Rust／pnpm workspace、Tauri／React、固定 Node、宿主启动 Gateway、Unix socket 握手、数据区独占锁、协议类型生成 | 可双击的 Tier A 包、稳定签名、资源路径、二次启动聚焦、启动诊断与降级；当前开发启动不能代替打包验收 |
+-| Workspace | 规范化目录登记、Project／Workspace 持久记录与查询、窗口路径输入 | 系统选择与打开流程、主目录／系统目录拒绝、TCC／不可用目录状态、文件树与基础操作；从目录清单升级为实际工作台 |
+-| Session／Task／Run | 输入在事务中登记完整身份链、Run 与 Binding 持久查询 | 当前每次输入新建一条身份链，Pi 上下文仅内存；需落实同一目标的多 Turn、暂停继续／新 Run 重建、历史会话与真实恢复输入 |
+-| Gateway 与控制 | 精确版本握手、启动／中止帧、状态订阅序号、shell 调用去重 | 命令幂等键、事件持久序号／ack／重放、审批及暂停恢复协议、受约束的 Gateway 重启；现有 UI 状态 revision 不充当持久事件日志 |
+-| Agent 工具 | 真实 Pi loop、唯一 bash 委派、有效提议校验、完整结果 Blob 读取与撤销 | 安全的文件读写／编辑／列目录与 grep／find 接线、项目说明输入、实际 Coding 任务上下文；当前仅 bash、空资源加载器和演示提示不直接当完整 Runtime |
+-| 执行与停止 | 每 Run 监督器、受构造环境、命令真实退出／信号、调用级取消事实、缺口与最终派发共享边界、普通进程组收束 | Seatbelt、PTY／终端交互、流式进程输出、开发服务器接管、完整声明范围的后代核对、权限撤销及崩溃恢复；现有 shell 能写项目不代表已隔离 |
+-| 文件保护与编辑 | 当前没有产品级文件版本／缓冲／Change Batch／检查点服务，也没有 Monaco | 基线捕获、写入协调、版本绑定的审阅与恢复、外部变动与脏缓冲冲突、基础编辑与搜索 |
+-| 模型服务与 Trace | 显式环境引用、敏感配置拒绝、HTTPS 中继与安全错误链、请求／响应 Blob、partial／final／缺失 usage、工具前后来源关系 | 持久配置与 Keychain 接缝、修订与动态停用／轮换、参数来源、逻辑请求与重试尝试、附件／注入来源和迟到用量；当前硬编码 SDK 模型描述不作为完整能力或价格事实 |
+-| 存储与 Verification | 核心库 WAL＋FULL、前向迁移至 v7、内容寻址 Blob、持久 Run／Attempt／ToolCall 查询 | 新领域记录、迁移前自动快照、进程崩溃核对、审计与授权事实；Verification 计划／执行／适用性判断尚无产品实现 |
+-| 验证资产 | 208 项通过记录、一个模型的一次真实 P0 Run、原型 20／28 的交互模型、原型 30／33 的平台与执行实验 | P1 产品集成、Tier A 原生行为和固定项目完整闭环；原型与 P0 证据只能按仍适用部分复用 |
++| 能力                | 基线已有、应复用                                                                                                  | P1 需补齐                                                                                                                                               |
++| ------------------- | ----------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
++| 工程与启动          | Rust／pnpm workspace、Tauri／React、固定 Node、宿主启动 Gateway、Unix socket 握手、数据区独占锁、协议类型生成     | 可双击的 Tier A 包、稳定签名、资源路径、二次启动聚焦、启动诊断与降级；当前开发启动不能代替打包验收                                                      |
++| Workspace           | 规范化目录登记、Project／Workspace 持久记录与查询、窗口路径输入                                                   | 系统选择与打开流程、主目录／系统目录拒绝、TCC／不可用目录状态、文件树与基础操作；从目录清单升级为实际工作台                                             |
++| Session／Task／Run  | 输入在事务中登记完整身份链、Run 与 Binding 持久查询                                                               | 当前每次输入新建一条身份链，Pi 上下文仅内存；需落实同一目标的多 Turn、暂停继续／新 Run 重建、历史会话与真实恢复输入                                     |
++| Gateway 与控制      | 精确版本握手、启动／中止帧、状态订阅序号、shell 调用去重                                                          | 命令幂等键、事件持久序号／ack／重放、审批及暂停恢复协议、受约束的 Gateway 重启；现有 UI 状态 revision 不充当持久事件日志                                |
++| Agent 工具          | 真实 Pi loop、唯一 bash 委派、有效提议校验、完整结果 Blob 读取与撤销                                              | 安全的文件读写／编辑／列目录与 grep／find 接线、项目说明输入、实际 Coding 任务上下文；当前仅 bash、空资源加载器和演示提示不直接当完整 Runtime           |
++| 执行与停止          | 每 Run 监督器、受构造环境、命令真实退出／信号、调用级取消事实、缺口与最终派发共享边界、普通进程组收束             | Seatbelt、PTY／终端交互、流式进程输出、开发服务器接管、完整声明范围的后代核对、权限撤销及崩溃恢复；现有 shell 能写项目不代表已隔离                      |
++| 文件保护与编辑      | 当前没有产品级文件版本／缓冲／Change Batch／检查点服务，也没有 Monaco                                             | 基线捕获、写入协调、版本绑定的审阅与恢复、外部变动与脏缓冲冲突、基础编辑与搜索                                                                          |
++| 模型服务与 Trace    | 显式环境引用、敏感配置拒绝、HTTPS 中继与安全错误链、请求／响应 Blob、partial／final／缺失 usage、工具前后来源关系 | 持久配置与 Keychain 接缝、修订与动态停用／轮换、参数来源、逻辑请求与重试尝试、附件／注入来源和迟到用量；当前硬编码 SDK 模型描述不作为完整能力或价格事实 |
++| 存储与 Verification | 核心库 WAL＋FULL、前向迁移至 v7、内容寻址 Blob、持久 Run／Attempt／ToolCall 查询                                  | 新领域记录、迁移前自动快照、进程崩溃核对、审计与授权事实；Verification 计划／执行／适用性判断尚无产品实现                                               |
++| 验证资产            | 208 项通过记录、一个模型的一次真实 P0 Run、原型 20／28 的交互模型、原型 30／33 的平台与执行实验                   | P1 产品集成、Tier A 原生行为和固定项目完整闭环；原型与 P0 证据只能按仍适用部分复用                                                                      |
+ 
+ ### 1. 分期与模块责任
+ 
+@@ -181,26 +181,26 @@
+ 
+ 下列编号只用于对应既有阶段行，不增加新的门槛或用例配额。相近条件可由同一行为测试覆盖；故障、未知和控制竞态用合成输入、受控进程及确定性门控验证，不用反复真实模型调用制造故障。
+ 
+-| 对应 P1 行 | P1 必须证明的可观察行为与新增覆盖 | 证据 |
+-| --- | --- | --- |
+-| 跨模块 1：空目录到真实运行 | Tier A 中打开非 Git 空目录，真实 Pi 生成固定待办样本、安装、测试、构建、启动；外部浏览器添加／完成／删除、刷新保留数据；durio 内审阅／接受／恢复及请求查询成立 | 自动＋手动 |
+-| 跨模块 2：批准／拒绝／取消／过时审批 | 批准只影响匹配的活操作；拒绝、取消、参数变化、旧 Run 和迟到审批不执行；暂停中批准仍保持暂停，最终派发与撤销交错可证明 | 自动 |
+-| 跨模块 3：安装／工具／模型／网络故障 | 安装失败和工具缺失可诊断；4xx／5xx、鉴权、断流、断网保留首个失败、已知效果及缺口；不暗换模型／秘密或重放未知副作用 | 自动；断网手动 |
+-| 跨模块 4：开发服务器退出／端口占用 | 可区分启动、就绪、已退出、未确认；占用端口不接管无关进程；关闭视图不停止服务，显式停止针对已登记实例 | 自动 |
+-| 跨模块 5：历史／Trace／未知 | 重开应用可查询 Session、Run、工具与逐次请求；原文、附件版本、partial／final／缺失 usage 及历史来源保持；不把缺失显示为零 | 自动 |
+-| 跨模块 6：Gateway 崩溃／强杀重启 | 禁止新调度、核对已接受操作与实际进程；先落实停止／撤销意图，旧审批失效，用户明确继续后才重建；重放不重复执行 | 自动＋手动 |
+-| 责任 1：工作台 P1（票 22） | 打开／拒绝／TCC、文件树操作、Monaco 与文件类型、外部修改三类、监听丢事件、脏缓冲门控、快速打开／搜索／问题来源、上下文快照、退出恢复和外部／禁区文件符合当期子集 | 自动；系统对话框与 TCC 手动 |
+-| 责任 2：任务控制（票 20） | Notice／RunBar／列表对暂停两态、停止未决、过时审批、旧接受失效、整批暂缓、后台作业和关窗的显示，与宿主真实状态一致 | 自动 |
+-| 责任 3：非 Git 保护与回退（票 09） | 基线保留既有内容；接受绑定版本；同批一文件有后续改动则整批暂缓；部分恢复不冒充全部成功，归属不明和材料缺失可见，恢复后不继承旧验证 | 自动 |
+-| 责任 4：生命周期 P1（票 10） | 模型／文件／工具在途暂停与停止、迟到结果、后台 writer、孤儿及 PID 复用、撤销后进程树终止／未决；关窗与退出语义不同 | 自动；退出手动 |
+-| 责任 5：Trace 与用量 P1（票 11） | 所有实际启用模型入口经中继；逻辑请求与重试、迟到 usage、注入／附件版本一致；记录失败停止新依赖动作；脱敏与采集缺口分开 | 自动 |
+-| 责任 6：Verification P1（票 12） | 固定样本命令发现；exit 0 但需求未覆盖、预期零测试／skip、基础设施失败与相关输入变化均不会误判通过；有效证据复用和修复停点成立 | 自动 |
+-| 责任 7：单路径模型服务（票 15） | 配置冻结、凭证轮换与停用／撤权对新发送生效；参数规则透明；部分流／未知效果不重放，次数／deadline 不重置；参考价换算与结果率分母保留来源和未知 | 自动 |
+-| 责任 8：权限与安全（票 08） | 当期工具的范围内自动执行、越界审批、保存规则重验、拒绝／超时／迟到、撤销阻新；项目文本不扩权，秘密不进入项目进程、日志和 Trace | 自动 |
+-| 责任 9：Agent Gateway（票 07） | Accepted 在提交后；相同幂等请求返回原操作，异内容冲突；重复／乱序／重放不重复生效，记录 gap 不被快照补造 | 自动 |
+-| 责任 10：持久化 P1（票 19） | Accepted 后强杀进程记录仍在；事件去重、两段式缺段核对、前向迁移保留 P0 数据、必要写入失败阻新、凭证不持久明文 | 自动 |
+-| 责任 11：部署 Tier A（票 21） | 双击可用、五步启动与诊断、二次启动聚焦、关窗继续／退出协调、Gateway 故障恢复、独立开发数据区；稳定签名重建后 Keychain／TCC 不重弹 | 自动＋手动 |
+-| 责任 12：隔离（票 25） | 产品实际路径的 profile 拒绝禁区与 loopback、阳性对照可用；复用原型组 1／4／5／6 中适用于 Pi SDK／监督器的部分，去掉旧路线断言；启动失败不退回无边界 | 自动 |
++| 对应 P1 行                           | P1 必须证明的可观察行为与新增覆盖                                                                                                                                | 证据                        |
++| ------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------- |
++| 跨模块 1：空目录到真实运行           | Tier A 中打开非 Git 空目录，真实 Pi 生成固定待办样本、安装、测试、构建、启动；外部浏览器添加／完成／删除、刷新保留数据；durio 内审阅／接受／恢复及请求查询成立   | 自动＋手动                  |
++| 跨模块 2：批准／拒绝／取消／过时审批 | 批准只影响匹配的活操作；拒绝、取消、参数变化、旧 Run 和迟到审批不执行；暂停中批准仍保持暂停，最终派发与撤销交错可证明                                            | 自动                        |
++| 跨模块 3：安装／工具／模型／网络故障 | 安装失败和工具缺失可诊断；4xx／5xx、鉴权、断流、断网保留首个失败、已知效果及缺口；不暗换模型／秘密或重放未知副作用                                               | 自动；断网手动              |
++| 跨模块 4：开发服务器退出／端口占用   | 可区分启动、就绪、已退出、未确认；占用端口不接管无关进程；关闭视图不停止服务，显式停止针对已登记实例                                                             | 自动                        |
++| 跨模块 5：历史／Trace／未知          | 重开应用可查询 Session、Run、工具与逐次请求；原文、附件版本、partial／final／缺失 usage 及历史来源保持；不把缺失显示为零                                         | 自动                        |
++| 跨模块 6：Gateway 崩溃／强杀重启     | 禁止新调度、核对已接受操作与实际进程；先落实停止／撤销意图，旧审批失效，用户明确继续后才重建；重放不重复执行                                                     | 自动＋手动                  |
++| 责任 1：工作台 P1（票 22）           | 打开／拒绝／TCC、文件树操作、Monaco 与文件类型、外部修改三类、监听丢事件、脏缓冲门控、快速打开／搜索／问题来源、上下文快照、退出恢复和外部／禁区文件符合当期子集 | 自动；系统对话框与 TCC 手动 |
++| 责任 2：任务控制（票 20）            | Notice／RunBar／列表对暂停两态、停止未决、过时审批、旧接受失效、整批暂缓、后台作业和关窗的显示，与宿主真实状态一致                                               | 自动                        |
++| 责任 3：非 Git 保护与回退（票 09）   | 基线保留既有内容；接受绑定版本；同批一文件有后续改动则整批暂缓；部分恢复不冒充全部成功，归属不明和材料缺失可见，恢复后不继承旧验证                               | 自动                        |
++| 责任 4：生命周期 P1（票 10）         | 模型／文件／工具在途暂停与停止、迟到结果、后台 writer、孤儿及 PID 复用、撤销后进程树终止／未决；关窗与退出语义不同                                               | 自动；退出手动              |
++| 责任 5：Trace 与用量 P1（票 11）     | 所有实际启用模型入口经中继；逻辑请求与重试、迟到 usage、注入／附件版本一致；记录失败停止新依赖动作；脱敏与采集缺口分开                                           | 自动                        |
++| 责任 6：Verification P1（票 12）     | 固定样本命令发现；exit 0 但需求未覆盖、预期零测试／skip、基础设施失败与相关输入变化均不会误判通过；有效证据复用和修复停点成立                                    | 自动                        |
++| 责任 7：单路径模型服务（票 15）      | 配置冻结、凭证轮换与停用／撤权对新发送生效；参数规则透明；部分流／未知效果不重放，次数／deadline 不重置；参考价换算与结果率分母保留来源和未知                    | 自动                        |
++| 责任 8：权限与安全（票 08）          | 当期工具的范围内自动执行、越界审批、保存规则重验、拒绝／超时／迟到、撤销阻新；项目文本不扩权，秘密不进入项目进程、日志和 Trace                                   | 自动                        |
++| 责任 9：Agent Gateway（票 07）       | Accepted 在提交后；相同幂等请求返回原操作，异内容冲突；重复／乱序／重放不重复生效，记录 gap 不被快照补造                                                         | 自动                        |
++| 责任 10：持久化 P1（票 19）          | Accepted 后强杀进程记录仍在；事件去重、两段式缺段核对、前向迁移保留 P0 数据、必要写入失败阻新、凭证不持久明文                                                    | 自动                        |
++| 责任 11：部署 Tier A（票 21）        | 双击可用、五步启动与诊断、二次启动聚焦、关窗继续／退出协调、Gateway 故障恢复、独立开发数据区；稳定签名重建后 Keychain／TCC 不重弹                                | 自动＋手动                  |
++| 责任 12：隔离（票 25）               | 产品实际路径的 profile 拒绝禁区与 loopback、阳性对照可用；复用原型组 1／4／5／6 中适用于 Pi SDK／监督器的部分，去掉旧路线断言；启动失败不退回无边界              | 自动                        |
+ 
+ ### 工程检查与最终判定
+ 
+@@ -222,16 +222,16 @@
+ 
+ ### 实施来源与按需读取入口
+ 
+-| 用途 | 权威来源／可复用资产 |
+-| --- | --- |
+-| 范围、固定样本与收口 | [票 02](02-scope-and-stages.md#answer)、[票 40](40-scope-and-acceptance-consolidation.md#answer)、[P1 阶段清单](../../../docs/acceptance/stages/p1.md)、[验收规则](../../../docs/acceptance/README.md)、[实现交接](../../../docs/handoff/implementation-start.md) |
+-| 术语与架构 | [GLOSSARY](../../../GLOSSARY.md)、[ADR 0001](../../../docs/adr/0001-single-core-store-and-blob-store.md)、[ADR 0002](../../../docs/adr/0002-native-seatbelt-boundary-over-vm.md)、[ADR 0003](../../../docs/adr/0003-apple-silicon-only-bundled-runtime-developer-id.md) |
+-| 身份、控制、权限与边界 | [票 03](03-domain-identities.md#answer)、[票 07](07-agent-gateway.md#answer)、[票 08](08-security-boundaries.md#answer)、[票 10](10-execution-lifecycle.md#answer)、[票 25](25-isolation-route.md#answer) |
+-| 文件、编辑器与交互 | [票 09](09-file-git-recovery.md#answer)、[票 22](22-project-workbench.md#answer)、[票 20](20-workbench-prototype.md#answer)、[票 28](28-workbench-prototype-round-2.md#answer)；原型仅复用符合票 40 的表达与行为 |
+-| Trace、验证、模型与存储 | [票 11](11-trace-and-usage.md#answer)、[票 12](12-verification.md#answer)、[票 15](15-model-services.md#answer)、[票 19](19-storage.md#answer) |
+-| 部署与平台事实 | [票 21](21-macos-deployment.md#answer)、[票 30](30-webview-platform-facts.md#answer)、[票 32](32-bundled-binary-signing-pipeline.md#answer)、[票 33](33-execution-volume-boundary-prototype.md#answer)；旧公证／执行卷结论按票 40 排除 |
+-| 已接受 P0 与检查基线 | [票 43](43-desktop-gateway-connection.md)、[票 44](44-pi-reply-and-trace.md)、[票 45](45-host-shell-tool-roundtrip.md)、[票 46](46-opendesign-p0-acceptance.md)、[最终 208 项检查](../deliveries/46-opendesign-p0-acceptance/checks/pnpm-check-076de917.txt)、[P0 真实结果](../../../docs/acceptance/stages/p0.md#结果) |
+-| 当前实现核对入口 | [宿主命令](../../../apps/desktop/src-tauri/src/main.rs)、[Run 编排](../../../apps/desktop/src-tauri/src/run_manager.rs)、[核心库](../../../apps/desktop/src-tauri/src/store.rs)、[协议](../../../crates/protocol/src/control.rs)、[Pi adapter](../../../packages/gateway/src/piRuns.ts)、[监督器](../../../crates/supervisor/src/main.rs)、[平台接缝](../../../crates/platform/src/lib.rs)、[应用配置](../../../apps/desktop/src-tauri/tauri.conf.json)；这些入口用于定位基线，不作为未来目录拆分约束 |
++| 用途                    | 权威来源／可复用资产                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
++| ----------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
++| 范围、固定样本与收口    | [票 02](02-scope-and-stages.md#answer)、[票 40](40-scope-and-acceptance-consolidation.md#answer)、[P1 阶段清单](../../../docs/acceptance/stages/p1.md)、[验收规则](../../../docs/acceptance/README.md)、[实现交接](../../../docs/handoff/implementation-start.md)                                                                                                                                                                                                                                     |
++| 术语与架构              | [GLOSSARY](../../../GLOSSARY.md)、[ADR 0001](../../../docs/adr/0001-single-core-store-and-blob-store.md)、[ADR 0002](../../../docs/adr/0002-native-seatbelt-boundary-over-vm.md)、[ADR 0003](../../../docs/adr/0003-apple-silicon-only-bundled-runtime-developer-id.md)                                                                                                                                                                                                                               |
++| 身份、控制、权限与边界  | [票 03](03-domain-identities.md#answer)、[票 07](07-agent-gateway.md#answer)、[票 08](08-security-boundaries.md#answer)、[票 10](10-execution-lifecycle.md#answer)、[票 25](25-isolation-route.md#answer)                                                                                                                                                                                                                                                                                             |
++| 文件、编辑器与交互      | [票 09](09-file-git-recovery.md#answer)、[票 22](22-project-workbench.md#answer)、[票 20](20-workbench-prototype.md#answer)、[票 28](28-workbench-prototype-round-2.md#answer)；原型仅复用符合票 40 的表达与行为                                                                                                                                                                                                                                                                                      |
++| Trace、验证、模型与存储 | [票 11](11-trace-and-usage.md#answer)、[票 12](12-verification.md#answer)、[票 15](15-model-services.md#answer)、[票 19](19-storage.md#answer)                                                                                                                                                                                                                                                                                                                                                        |
++| 部署与平台事实          | [票 21](21-macos-deployment.md#answer)、[票 30](30-webview-platform-facts.md#answer)、[票 32](32-bundled-binary-signing-pipeline.md#answer)、[票 33](33-execution-volume-boundary-prototype.md#answer)；旧公证／执行卷结论按票 40 排除                                                                                                                                                                                                                                                                |
++| 已接受 P0 与检查基线    | [票 43](43-desktop-gateway-connection.md)、[票 44](44-pi-reply-and-trace.md)、[票 45](45-host-shell-tool-roundtrip.md)、[票 46](46-opendesign-p0-acceptance.md)、[最终 208 项检查](../deliveries/46-opendesign-p0-acceptance/checks/pnpm-check-076de917.txt)、[P0 真实结果](../../../docs/acceptance/stages/p0.md#结果)                                                                                                                                                                               |
++| 当前实现核对入口        | [宿主命令](../../../apps/desktop/src-tauri/src/main.rs)、[Run 编排](../../../apps/desktop/src-tauri/src/run_manager.rs)、[核心库](../../../apps/desktop/src-tauri/src/store.rs)、[协议](../../../crates/protocol/src/control.rs)、[Pi adapter](../../../packages/gateway/src/piRuns.ts)、[监督器](../../../crates/supervisor/src/main.rs)、[平台接缝](../../../crates/platform/src/lib.rs)、[应用配置](../../../apps/desktop/src-tauri/tauri.conf.json)；这些入口用于定位基线，不作为未来目录拆分约束 |
+ 
+ 本轮只核对当前实现并发布规格，没有发现必须重新裁定才能形成本规格的重要产品选型。实现期若具体 adapter 无法满足已定控制／观测／安全契约，或需要改变公开行为／范围，保留证据并回到对应决策处理；常规库用法与内部实现选择不新增审批门槛。
+ 

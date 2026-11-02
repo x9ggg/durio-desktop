@@ -1,0 +1,123 @@
+TAP version 13
+# Subtest: maintained Markdown is checked even when the legacy ignore file excludes it
+ok 1 - maintained Markdown is checked even when the legacy ignore file excludes it
+  ---
+  duration_ms: 187.772084
+  type: 'test'
+  ...
+# Subtest: a formatted working copy cannot hide malformed staged Markdown
+ok 2 - a formatted working copy cannot hide malformed staged Markdown
+  ---
+  duration_ms: 168.404125
+  type: 'test'
+  ...
+# Subtest: product changes run the existing check and partial staging cannot mask failures
+ok 3 - product changes run the existing check and partial staging cannot mask failures
+  ---
+  duration_ms: 152.262875
+  type: 'test'
+  ...
+# Subtest: no selected documents is an explicit skip, not a zero-file pass
+ok 4 - no selected documents is an explicit skip, not a zero-file pass
+  ---
+  duration_ms: 63.555208
+  type: 'test'
+  ...
+# Subtest: hook installation preserves existing hook ownership
+ok 5 - hook installation preserves existing hook ownership
+  ---
+  duration_ms: 151.761708
+  type: 'test'
+  ...
+# Subtest: path aliases cannot format original archives or follow a document symlink
+ok 6 - path aliases cannot format original archives or follow a document symlink
+  ---
+  duration_ms: 23.2035
+  type: 'test'
+  ...
+# Subtest: unstaged formatting configuration cannot mask a malformed staged document
+not ok 7 - unstaged formatting configuration cannot mask a malformed staged document
+  ---
+  duration_ms: 126.917917
+  type: 'test'
+  location: '/Users/nineofour/Durio-desktop/scripts/agent-checks/documents.test.mjs:142:1'
+  failureType: 'testCodeFailure'
+  error: 'Missing expected rejection.'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  operator: 'rejects'
+  stack: |-
+    async TestContext.<anonymous> (file:///Users/nineofour/Durio-desktop/scripts/agent-checks/documents.test.mjs:149:3)
+    async Test.run (node:internal/test_runner/test:1409:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+# Subtest: a real failing mutant requires a passing baseline and the expected assertion
+ok 8 - a real failing mutant requires a passing baseline and the expected assertion
+  ---
+  duration_ms: 313.825166
+  type: 'test'
+  ...
+# Subtest: unmatched and skipped targets never count as a successful test run
+ok 9 - unmatched and skipped targets never count as a successful test run
+  ---
+  duration_ms: 291.19
+  type: 'test'
+  ...
+# Subtest: compiler errors, timeouts and launch errors retain distinct evidence
+ok 10 - compiler errors, timeouts and launch errors retain distinct evidence
+  ---
+  duration_ms: 243.073958
+  type: 'test'
+  ...
+# Subtest: argv remains literal and attempts cannot overwrite previous evidence
+ok 11 - argv remains literal and attempts cannot overwrite previous evidence
+  ---
+  duration_ms: 127.724041
+  type: 'test'
+  ...
+# Subtest: source changes during execution invalidate the receipt
+ok 12 - source changes during execution invalidate the receipt
+  ---
+  duration_ms: 64.502833
+  type: 'test'
+  ...
+# Subtest: an unmodified or surviving mutant is never reported killed
+ok 13 - an unmodified or surviving mutant is never reported killed
+  ---
+  duration_ms: 434.032833
+  type: 'test'
+  ...
+# Subtest: a passing test cannot supply diagnostics for an unrelated failing target
+not ok 14 - a passing test cannot supply diagnostics for an unrelated failing target
+  ---
+  duration_ms: 283.375791
+  type: 'test'
+  location: '/Users/nineofour/Durio-desktop/scripts/agent-checks/evidence.test.mjs:149:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    only the failing target can supply its failure diagnostic
+    + actual - expected
+    
+    + 'KILLED'
+    - 'INVALID'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 'INVALID'
+  actual: 'KILLED'
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/nineofour/Durio-desktop/scripts/agent-checks/evidence.test.mjs:161:10)
+    async Test.run (node:internal/test_runner/test:1409:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+1..14
+# tests 14
+# suites 0
+# pass 12
+# fail 2
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1810.136625

@@ -1,0 +1,16 @@
+{
+  "argv": [
+    "pnpm",
+    "test:fixtures"
+  ],
+  "parser": "command",
+  "phase": "check",
+  "inputs": [
+    "scripts",
+    "package.json",
+    "pnpm-lock.yaml",
+    ".prettierrc.json"
+  ],
+  "timeoutMs": 60000,
+  "environment": "local pinned Node; synthetic fixtures and temporary git repositories only"
+}

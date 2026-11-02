@@ -1,0 +1,14 @@
+
+running 9 tests
+test run_manager::tests::a_gap_the_relay_detects_while_a_call_prepares_stops_it_before_the_host_hears_of_it ... ok
+test run_manager::tests::a_relay_gap_after_dispatch_preserves_the_real_exit_before_the_host_hears_of_it ... ok
+test run_manager::tests::a_relay_gap_between_the_dispatch_check_and_the_enqueue_never_lets_the_command_through ... ok
+test run_manager::tests::a_relay_gap_that_cannot_be_saved_still_stops_a_preparing_call ... ok
+test run_manager::tests::a_relay_token_that_does_not_match_never_reaches_the_upstream ... ok
+test run_manager::tests::an_input_runs_real_pi_through_the_relay_and_its_trace_reads_back_from_the_store ... ok
+test run_manager::tests::an_unsaved_relay_gap_after_dispatch_still_preserves_the_real_exit ... ok
+test run_manager::tests::an_unsaved_relay_gap_between_the_dispatch_check_and_the_enqueue_never_lets_the_command_through ... ok
+test run_manager::tests::once_a_run_has_ended_its_relay_token_no_longer_works ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 121 filtered out; finished in 10.36s
+

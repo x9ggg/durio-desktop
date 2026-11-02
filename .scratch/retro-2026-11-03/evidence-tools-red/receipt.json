@@ -1,0 +1,59 @@
+{
+  "schemaVersion": 1,
+  "root": "/Users/nineofour/Durio-desktop",
+  "git": {
+    "head": "ea2f5b476cbb3ca5d4707e85a0babd9bfc46528b",
+    "branch": "codex/p0-46-opendesign-acceptance"
+  },
+  "node": "v26.13.0",
+  "startedAt": "2026-11-02T17:43:34.911Z",
+  "finishedAt": "2026-11-02T17:43:36.063Z",
+  "plan": {
+    "argv": [
+      "apps/desktop/sidecars/node/bin/node",
+      "--test",
+      "--test-reporter=tap",
+      "scripts/agent-checks/evidence.test.mjs"
+    ],
+    "parser": "tap",
+    "phase": "red",
+    "inputs": [
+      "scripts/agent-checks"
+    ],
+    "expectedTests": [
+      "a real failing mutant requires a passing baseline and the expected assertion",
+      "an unmodified or surviving mutant is never reported killed"
+    ],
+    "timeoutMs": 30000,
+    "environment": "local pinned Node; synthetic test subprocesses only"
+  },
+  "inputs": {
+    "scripts/agent-checks/evidence.mjs": "08def5c677557776565d3032eb00f2e4d0a707a45ee5c34e6ac913b04c095db5",
+    "scripts/agent-checks/evidence.test.mjs": "e1571d6342e63477e702f3c53c9f208940afc6abf1a82248dc860a988eb93d75"
+  },
+  "inputsAfter": {
+    "scripts/agent-checks/evidence.mjs": "08def5c677557776565d3032eb00f2e4d0a707a45ee5c34e6ac913b04c095db5",
+    "scripts/agent-checks/evidence.test.mjs": "e1571d6342e63477e702f3c53c9f208940afc6abf1a82248dc860a988eb93d75"
+  },
+  "snapshotError": null,
+  "process": {
+    "exitCode": 1,
+    "signal": null,
+    "timedOut": false,
+    "error": null
+  },
+  "verdict": "TEST_FAILED",
+  "tests": {
+    "a real failing mutant requires a passing baseline and the expected assertion": "failed",
+    "unmatched and skipped targets never count as a successful test run": "passed",
+    "compiler errors, timeouts and launch errors retain distinct evidence": "passed",
+    "argv remains literal and attempts cannot overwrite previous evidence": "passed",
+    "source changes during execution invalidate the receipt": "passed",
+    "an unmodified or surviving mutant is never reported killed": "failed"
+  },
+  "artifacts": {
+    "plan.json": "910e03ca8882b7d0edaabd105c889ea58aa4387cfce7bc2f8ca0e6a0da000cda",
+    "stdout.txt": "21669ac5797f7599cfc1320190d0e702d9a278935d9baa2e32bfec3bc205624e",
+    "stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  }
+}

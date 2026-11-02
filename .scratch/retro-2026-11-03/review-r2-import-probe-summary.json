@@ -1,0 +1,18 @@
+{
+  "result": {
+    "status": "PASS",
+    "documents": {
+      "status": "PASS",
+      "checked": [
+        "README.md"
+      ],
+      "failed": [],
+      "excluded": []
+    },
+    "checks": "documents only"
+  },
+  "indexUnchanged": true,
+  "unstaged": "format-options.mjs",
+  "indexOptions": "export default {proseWrap:'always',printWidth:20};",
+  "workingOptions": "export default {proseWrap:'preserve',printWidth:20};\n"
+}

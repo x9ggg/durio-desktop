@@ -1,0 +1,69 @@
+TAP version 13
+# Subtest: maintained Markdown is checked even when the legacy ignore file excludes it
+ok 1 - maintained Markdown is checked even when the legacy ignore file excludes it
+  ---
+  duration_ms: 240.498625
+  type: 'test'
+  ...
+# Subtest: a formatted working copy cannot hide malformed staged Markdown
+ok 2 - a formatted working copy cannot hide malformed staged Markdown
+  ---
+  duration_ms: 252.642875
+  type: 'test'
+  ...
+# Subtest: product changes run the existing check and partial staging cannot mask failures
+ok 3 - product changes run the existing check and partial staging cannot mask failures
+  ---
+  duration_ms: 146.36025
+  type: 'test'
+  ...
+# Subtest: no selected documents is an explicit skip, not a zero-file pass
+ok 4 - no selected documents is an explicit skip, not a zero-file pass
+  ---
+  duration_ms: 62.360667
+  type: 'test'
+  ...
+# Subtest: hook installation preserves existing hook ownership
+ok 5 - hook installation preserves existing hook ownership
+  ---
+  duration_ms: 158.300458
+  type: 'test'
+  ...
+# Subtest: path aliases cannot format original archives or follow a document symlink
+ok 6 - path aliases cannot format original archives or follow a document symlink
+  ---
+  duration_ms: 24.539041
+  type: 'test'
+  ...
+# Subtest: unstaged formatting configuration cannot mask a malformed staged document
+ok 7 - unstaged formatting configuration cannot mask a malformed staged document
+  ---
+  duration_ms: 190.128
+  type: 'test'
+  ...
+# Subtest: executable formatting configuration cannot import unstaged code for a document commit
+not ok 8 - executable formatting configuration cannot import unstaged code for a document commit
+  ---
+  duration_ms: 129.357833
+  type: 'test'
+  location: '/Users/nineofour/Durio-desktop/scripts/agent-checks/documents.test.mjs:159:1'
+  failureType: 'testCodeFailure'
+  error: 'Missing expected rejection.'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  operator: 'rejects'
+  stack: |-
+    async TestContext.<anonymous> (file:///Users/nineofour/Durio-desktop/scripts/agent-checks/documents.test.mjs:167:3)
+    async Test.run (node:internal/test_runner/test:1409:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+1..8
+# tests 8
+# suites 0
+# pass 7
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1269.016375

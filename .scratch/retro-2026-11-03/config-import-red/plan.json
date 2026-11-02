@@ -1,0 +1,18 @@
+{
+  "argv": [
+    "apps/desktop/sidecars/node/bin/node",
+    "--test",
+    "--test-reporter=tap",
+    "scripts/agent-checks/documents.test.mjs"
+  ],
+  "parser": "tap",
+  "phase": "red",
+  "inputs": [
+    "scripts/agent-checks"
+  ],
+  "expectedTests": [
+    "executable formatting configuration cannot import unstaged code for a document commit"
+  ],
+  "timeoutMs": 30000,
+  "environment": "local pinned Node; temporary Git fixtures only"
+}
