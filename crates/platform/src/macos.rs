@@ -4,7 +4,7 @@ use std::os::unix::process::ExitStatusExt;
 use std::path::{Path, PathBuf};
 use std::process::ExitStatus;
 
-use crate::{ExitCause, GroupSignal, Platform};
+use crate::{AccessFailure, ExitCause, GroupSignal, Platform, SystemLocation};
 
 pub(crate) struct MacOs;
 
@@ -51,7 +51,89 @@ impl Platform for MacOs {
             (None, signal) => ExitCause::Signal(signal.unwrap_or_default()),
         }
     }
+
+    fn user_home(&self) -> io::Result<PathBuf> {
+        use std::ffi::{CStr, OsStr};
+        use std::os::unix::ffi::OsStrExt;
+        // SAFETY: passwd 结构由 getpwuid_r 填写，其中的字符串指针指向我们提供且仍存活的 buf。
+        unsafe {
+            let mut entry: libc::passwd = std::mem::zeroed();
+            let mut found: *mut libc::passwd = std::ptr::null_mut();
+            let mut buf = vec![0 as libc::c_char; 16 * 1024];
+            let rc = libc::getpwuid_r(
+                libc::getuid(),
+                &mut entry,
+                buf.as_mut_ptr(),
+                buf.len(),
+                &mut found,
+            );
+            if rc != 0 {
+                return Err(io::Error::from_raw_os_error(rc));
+            }
+            if found.is_null() || entry.pw_dir.is_null() {
+                return Err(io::Error::new(
+                    io::ErrorKind::NotFound,
+                    "账户记录中没有当前用户的主目录",
+                ));
+            }
+            let dir = CStr::from_ptr(entry.pw_dir).to_bytes();
+            Ok(PathBuf::from(OsStr::from_bytes(dir)))
+        }
+    }
+
+    fn credential_store(&self, home: &Path) -> PathBuf {
+        home.join("Library").join("Keychains")
+    }
+
+    fn system_location(&self, real: &Path) -> Option<SystemLocation> {
+        if ROOT_VOLUME.iter().any(|root| real == Path::new(root)) {
+            return Some(SystemLocation::RootVolume);
+        }
+        let in_system_tree = SYSTEM_TREES.iter().any(|tree| real.starts_with(tree))
+            && !real.starts_with("/usr/local");
+        let is_system_dir = SYSTEM_DIRS.iter().any(|dir| real == Path::new(dir));
+        (in_system_tree || is_system_dir).then_some(SystemLocation::SystemDirectory)
+    }
+
+    fn access_failure(&self, error: &io::Error) -> AccessFailure {
+        match error.raw_os_error() {
+            Some(libc::ENOENT | libc::ENOTDIR) => AccessFailure::Missing,
+            // 隐私与安全性（TCC）拒绝时，读取返回 EPERM（票 30 实测）。
+            Some(libc::EPERM) => AccessFailure::PolicyDenied,
+            Some(libc::EACCES) => AccessFailure::PermissionDenied,
+            _ => AccessFailure::Other,
+        }
+    }
 }
+
+/// 启动卷的根；`/System/Volumes/Data` 是数据卷的根，经 firmlink 与 `/` 下的用户数据是同一处。
+const ROOT_VOLUME: [&str; 2] = ["/", "/System/Volumes/Data"];
+
+/// 只属于系统的目录树：其中任何位置都不是项目目录（`/usr/local` 除外）。经数据卷路径
+/// （`/System/Volumes/Data/...`）指向的位置也落在 `/System` 下，同样拒绝，不能借它绕过主目录规则。
+const SYSTEM_TREES: [&str; 7] = [
+    "/System",
+    "/Library",
+    "/bin",
+    "/sbin",
+    "/usr",
+    "/dev",
+    "/private/etc",
+];
+
+/// 系统目录本身；其中的具体项目目录（如 `/Applications/MAMP/htdocs`、`/private/tmp/app`）仍可打开。
+const SYSTEM_DIRS: [&str; 10] = [
+    "/Applications",
+    "/Users",
+    "/Volumes",
+    "/private",
+    "/private/var",
+    "/private/tmp",
+    "/private/var/folders",
+    "/opt",
+    "/cores",
+    "/usr/local",
+];
 
 /// 成功返回 `Ok(None)`，系统调用失败返回 `Ok(Some(errno))`；pid 越界返回 `Err`。
 fn killpg(leader: u32, signal: libc::c_int) -> io::Result<Option<io::Error>> {

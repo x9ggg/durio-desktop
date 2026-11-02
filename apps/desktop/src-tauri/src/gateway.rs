@@ -1515,6 +1515,18 @@ mod tests {
         fn exit_cause(&self, status: std::process::ExitStatus) -> ExitCause {
             durio_platform::current().exit_cause(status)
         }
+        fn user_home(&self) -> std::io::Result<PathBuf> {
+            durio_platform::current().user_home()
+        }
+        fn credential_store(&self, home: &Path) -> PathBuf {
+            durio_platform::current().credential_store(home)
+        }
+        fn system_location(&self, real: &Path) -> Option<durio_platform::SystemLocation> {
+            durio_platform::current().system_location(real)
+        }
+        fn access_failure(&self, error: &std::io::Error) -> durio_platform::AccessFailure {
+            durio_platform::current().access_failure(error)
+        }
     }
 
     #[tokio::test]
