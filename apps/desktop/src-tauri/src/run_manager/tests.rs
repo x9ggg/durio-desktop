@@ -1265,3 +1265,34 @@ async fn when_the_gateway_dies_mid_command_the_command_and_supervisor_are_collec
     );
     fx.shutdown().await;
 }
+
+#[test]
+fn a_command_killed_by_a_signal_is_a_failed_exit_and_only_a_requested_stop_is_cancelled() {
+    let killed = ExecOutcome::Finished {
+        exit: ExecExit::Signal { signal: 9 },
+        output: "partial\n".into(),
+    };
+
+    assert_eq!(
+        tool_state(killed.clone(), false),
+        (
+            ToolCallState::Exited { exit_code: 137 },
+            Some("partial\n".into())
+        ),
+        "the shell convention Pi uses: 128 + signal"
+    );
+    assert_eq!(
+        tool_state(killed, true),
+        (ToolCallState::Cancelled, Some("partial\n".into()))
+    );
+    let (state, output) = tool_state(ExecOutcome::StartFailed("no such dir".into()), false);
+    assert_eq!(
+        (state, output),
+        (
+            ToolCallState::NotStarted {
+                detail: "命令未能启动：no such dir".into()
+            },
+            None
+        )
+    );
+}

@@ -93,7 +93,7 @@ function completedResponse(scenario, output = message) {
 /** 请求带回的工具结果（Responses 的 function_call_output）；没有则为 undefined。 */
 function toolResultOf(body) {
   try {
-    const item = (JSON.parse(body).input ?? []).find((i) => i?.type === 'function_call_output');
+    const item = (JSON.parse(body).input ?? []).find((i) => i.type === 'function_call_output');
     return item && { callId: item.call_id, output: String(item.output) };
   } catch {
     return undefined;

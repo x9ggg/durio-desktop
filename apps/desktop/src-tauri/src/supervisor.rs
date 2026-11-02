@@ -391,3 +391,37 @@ async fn run_channel(
     let collected = terminate(&durio_platform::current(), &mut child, pid).await;
     eprintln!("[durio] 执行监督器进程组 {pid} 收束（{ended}）：{collected:?}");
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::test_support::supervisor_program;
+
+    #[tokio::test]
+    async fn concurrent_commands_of_one_run_each_get_their_own_result() {
+        let data = tempfile::tempdir().unwrap();
+        let exec_area = tempfile::tempdir().unwrap();
+        let work = tempfile::tempdir().unwrap();
+        let area = Arc::new(AppDataArea::acquire(data.path()).unwrap());
+        let launch = SupervisorLaunch {
+            program: supervisor_program(),
+            exec_area: exec_area.path().to_path_buf(),
+        };
+        let hub = SupervisorHub::start(area, launch).unwrap();
+        let supervisor = hub.spawn("run-1").await.unwrap();
+        let cwd = work.path().to_str().unwrap();
+
+        let (slow, fast) = (supervisor.next_exec_id(), supervisor.next_exec_id());
+        let (slow, fast) = tokio::join!(
+            supervisor.exec(slow, "sleep 0.3; echo SLOW", cwd),
+            supervisor.exec(fast, "echo FAST; exit 4", cwd),
+        );
+
+        let finished = |code, output: &str| ExecOutcome::Finished {
+            exit: ExecExit::Code { code },
+            output: output.into(),
+        };
+        assert_eq!(slow, finished(0, "SLOW\n"));
+        assert_eq!(fast, finished(4, "FAST\n"));
+    }
+}

@@ -7,6 +7,7 @@ import { createInterface } from 'node:readline';
 import { afterEach, test } from 'node:test';
 import { PROTOCOL_VERSION, type GatewayFrame, type HostFrame } from '@durio/protocol';
 import { readControlConfig, runControlChannel, type ControlConfig } from '../src/control.ts';
+import { parseHostFrame } from '../src/hostFrame.ts';
 
 const dirs: string[] = [];
 afterEach(() => dirs.splice(0).forEach((d) => rmSync(d, { recursive: true, force: true })));
@@ -166,4 +167,35 @@ test('run commands missing fields are protocol errors', async () => {
     assert.equal(outcome.kind, 'protocolError', JSON.stringify(bad));
     assert.equal(handled, false);
   }
+});
+
+test('a tool result from the host is accepted only with its run, call and a complete result of a known kind', () => {
+  const finished = (result: unknown, extra: Record<string, unknown> = {}) =>
+    JSON.stringify({ type: 'toolExecFinished', runId: 'run-1', callId: 'call_1|fc_1', result, ...extra });
+  const parse = (line: string) => parseHostFrame(line, 'gateway-1', 'connected');
+
+  for (const result of [
+    { kind: 'exited', exitCode: 3, output: 'out\n' },
+    { kind: 'cancelled', output: '' },
+    { kind: 'failed', detail: 'supervisor unavailable' },
+  ]) {
+    assert.deepEqual(parse(finished(result)), { ok: true, frame: JSON.parse(finished(result)) });
+  }
+  const refused: [string, string][] = [
+    [finished({ kind: 'exited', exitCode: 0, output: '' }, { callId: 7 }), 'toolExecFinished 缺少字段'],
+    [finished({ kind: 'exited', exitCode: 0, output: '' }, { runId: undefined }), 'toolExecFinished 缺少字段'],
+    [finished('exited'), '工具结果的类型未知'],
+    [finished({ kind: 'succeeded', output: '' }), '工具结果的类型未知'],
+    [finished({ kind: 'exited', exitCode: 1.5, output: '' }), '工具结果缺少字段'],
+    [finished({ kind: 'exited', exitCode: 0 }), '工具结果缺少字段'],
+    [finished({ kind: 'cancelled' }), '工具结果缺少字段'],
+    [finished({ kind: 'failed', detail: 1 }), '工具结果缺少字段'],
+  ];
+  for (const [line, error] of refused) {
+    assert.deepEqual(parse(line), { ok: false, error }, line);
+  }
+  assert.deepEqual(parseHostFrame(finished({ kind: 'cancelled', output: '' }), 'gateway-1', 'handshake'), {
+    ok: false,
+    error: 'handshake 阶段不应收到 toolExecFinished',
+  });
 });

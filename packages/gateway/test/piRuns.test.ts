@@ -238,3 +238,48 @@ test('the host decides where and how the command runs: neither Pi cwd nor env is
   await assert.rejects(failing, /^Error: supervisor unavailable$/);
   assert.deepEqual(refused.output, [], 'a failure carries no made-up output');
 });
+
+test('aborting a run mid-command asks the host to stop it and the run does not complete', async () => {
+  const fake = await startFakeModel({ upstreamKey: KEY });
+  const home = mkdtempSync(join(tmpdir(), 'durio-pi-'));
+  dirs.push(home);
+  const frames: GatewayFrame[] = [];
+  const runs = createPiRuns({ home });
+  const send = (frame: GatewayFrame) => {
+    frames.push(frame);
+    if (frame.type === 'toolExecRequested') {
+      runs.handle({ type: 'abortRun', runId: 'unknown-run', reason: 'not this one' }, send);
+      runs.handle({ type: 'abortRun', runId: 'run-1', reason: 'trace gap' }, send);
+    }
+    if (frame.type === 'toolExecCancelled') {
+      const result: ToolExecResult = { kind: 'cancelled', output: 'partial\n' };
+      setImmediate(() => runs.handle({ type: 'toolExecFinished', runId: 'run-1', callId: frame.callId, result }, send));
+    }
+  };
+  runs.handle(
+    {
+      type: 'startRun',
+      runId: 'run-1',
+      provider: 'pi-sdk',
+      workspaceRoot: home,
+      input: 'durio-fake:shell-slow',
+      model: {
+        id: 'fake-model',
+        api: 'openai-responses',
+        baseUrl: `http://127.0.0.1:${fake.port}/v1`,
+        relayToken: KEY,
+      },
+    },
+    send,
+  );
+  await runs.idle();
+  await fake.close();
+
+  assert.deepEqual(
+    frames.filter((f) => f.type === 'toolExecCancelled'),
+    [{ type: 'toolExecCancelled', runId: 'run-1', callId: 'call_synthetic_shell-slow|fc_synthetic_1' }],
+  );
+  const last = frames.at(-1)!;
+  assert.ok(last.type === 'runFinished' && last.outcome.kind !== 'completed', JSON.stringify(last));
+  assert.equal(fake.state.requests.length, 1, 'nothing follows the stopped command');
+});

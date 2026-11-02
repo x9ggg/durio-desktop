@@ -322,6 +322,14 @@ test('a shell scenario first proposes one bash call whose arguments and call id 
     assert.equal(call.name, 'bash');
     assert.match(JSON.parse(call.arguments).command, /cat durio-marker\.txt/);
     assert.deepEqual(events[4].item, call);
+    // Pi 按 output_index 与 item_id 把各事件归到同一个工具调用。
+    assert.deepEqual(
+      events.slice(1, 5).map((e) => [e.output_index, e.item_id ?? e.item.id]),
+      Array(4).fill([0, 'fc_synthetic_1']),
+    );
+    assert.equal(events[2].delta, call.arguments);
+    assert.equal(events[3].arguments, call.arguments);
+    assert.deepEqual(events[1].item, { ...call, arguments: '', status: 'in_progress' });
     assert.deepEqual(events.at(-1).response.usage, fake.usage);
   } finally {
     await fake.close();
