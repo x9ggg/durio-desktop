@@ -15,7 +15,7 @@ import {
   type RunSummary,
   type ToolCallRecords,
   type ToolCallView,
-  type Workspace,
+  type WorkspaceView,
 } from '@durio/protocol';
 import {
   attemptLabel,
@@ -27,7 +27,6 @@ import {
   recordsText,
   requestSources,
   runRow,
-  targetWorkspace,
   toolRecordsText,
   traceFor,
   traceState,
@@ -66,14 +65,21 @@ function useHostRuns() {
   return { runs, live, readiness, revision, error };
 }
 
-export function RunsPanel() {
+/** `workspace` 是工作台的当前 Workspace；宿主拒绝受理时调用 `onRefused`，让工作台重新读取目录。 */
+export function RunsPanel({
+  workspace,
+  onRefused,
+}: {
+  workspace: WorkspaceView | null | undefined;
+  onRefused: () => void;
+}) {
   const { runs, live, readiness, revision, error } = useHostRuns();
   const [selected, setSelected] = useState<string>();
 
   return (
     <section className="rounded-xl border border-line bg-raised p-5">
       <h2 className="mb-3 text-[15px] font-semibold text-primary">发送一句话</h2>
-      <Composer readiness={readiness} onStarted={setSelected} />
+      <Composer readiness={readiness} workspace={workspace} onStarted={setSelected} onRefused={onRefused} />
       <ErrorLine error={error} />
       <ul className="mt-4 flex flex-col gap-2">
         {runs.map((run) => (
@@ -99,41 +105,35 @@ async function submitRun(workspaceId: string | undefined, input: string): Promis
   }
 }
 
-function Composer({ readiness, onStarted }: { readiness?: RunReadiness; onStarted: (runId: string) => void }) {
-  const [workspaces, setWorkspaces] = useState<Workspace[]>([]);
-  const [workspaceId, setWorkspaceId] = useState('');
+function Composer(props: {
+  readiness?: RunReadiness;
+  workspace: WorkspaceView | null | undefined;
+  onStarted: (runId: string) => void;
+  onRefused: () => void;
+}) {
+  const { readiness, workspace } = props;
   const [input, setInput] = useState('');
   const [error, setError] = useState<string>();
-  const loadWorkspaces = () => invoke<Workspace[]>('list_workspaces').then(setWorkspaces, (e) => setError(String(e)));
-
-  useEffect(() => void loadWorkspaces(), []);
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
-    const result = await submitRun(targetWorkspace(workspaceId, workspaces), input);
+    const result = await submitRun(workspace?.workspace.id, input);
     setError(result.error);
     if (result.runId) {
       setInput('');
-      onStarted(result.runId);
+      props.onStarted(result.runId);
+    } else {
+      props.onRefused();
     }
   };
 
   return (
     <form onSubmit={submit} className="flex flex-col gap-2">
       <p className="rounded-md bg-subtle px-3 py-2 text-xs text-body">{readinessLine(readiness)}</p>
+      <p className="font-mono text-xs break-all text-muted">
+        工作目录 · {workspace ? workspace.workspace.rootPath : '尚未打开文件夹'}
+      </p>
       <div className="flex gap-2">
-        <select
-          value={workspaceId}
-          onChange={(e) => setWorkspaceId(e.target.value)}
-          onFocus={() => void loadWorkspaces()}
-          className="max-w-64 rounded-md border border-line bg-base px-2 py-1.5 font-mono text-xs text-primary"
-        >
-          {workspaces.map((w) => (
-            <option key={w.id} value={w.id}>
-              {w.rootPath}
-            </option>
-          ))}
-        </select>
         <input
           value={input}
           onChange={(e) => setInput(e.target.value)}
@@ -142,7 +142,7 @@ function Composer({ readiness, onStarted }: { readiness?: RunReadiness; onStarte
         />
         <button
           type="submit"
-          disabled={!canSend(input, readiness, workspaces)}
+          disabled={!canSend(input, readiness, workspace)}
           className="rounded-md bg-durio px-4 py-1.5 text-sm font-medium text-on-durio disabled:opacity-50"
         >
           发送

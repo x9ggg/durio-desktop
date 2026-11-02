@@ -1,14 +1,14 @@
 //! 核心库（票 19、ADR 0001）：只由宿主进程打开，WAL＋synchronous=FULL。
 //! 票 43 建 Project／Workspace；票 44 加 Run 领域链与模型调用记录（见 [`runs`]）；
-//! 票 45 加 shell ToolCall 及其与模型调用的来源关联（见 [`tools`]）。
+//! 票 45 加 shell ToolCall 及其与模型调用的来源关联（见 [`tools`]）；票 49 加当前 Workspace。
 
-use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, MutexGuard};
 
 use durio_protocol::app::{StoreStartup, Workspace};
 
 use crate::data_area::AppDataArea;
 use crate::shared::now_millis;
+use crate::workspace::WorkspaceRoot;
 
 use rusqlite::{Connection, OptionalExtension, params};
 
@@ -258,30 +258,15 @@ const MIGRATIONS: &[&str] = &["
     FROM tool_call;
     DROP TABLE tool_call;
     ALTER TABLE tool_call_v7 RENAME TO tool_call;
+", "
+    -- 票 49：工作台当前打开的 Workspace，至多一行；打开文件夹时与登记在同一事务里写入。
+    -- 旧库没有「打开」的事实，升级后为空，不按登记时间猜造。
+    CREATE TABLE current_workspace (
+        id INTEGER PRIMARY KEY CHECK (id = 1),
+        workspace_id TEXT NOT NULL REFERENCES workspace(id),
+        opened_at INTEGER NOT NULL
+    ) STRICT;
 "];
-
-/// 已校验的 Workspace 根目录：存在的目录，规范化后的 UTF-8 绝对路径。
-struct WorkspaceRoot(String);
-
-impl WorkspaceRoot {
-    fn parse(input: &str) -> Result<Self, String> {
-        let path = Path::new(input);
-        if !path.is_absolute() {
-            return Err(format!("需要绝对路径：{input:?}"));
-        }
-        let canonical: PathBuf = path
-            .canonicalize()
-            .map_err(|e| format!("目录不存在或无法访问：{input}（{e}）"))?;
-        if !canonical.is_dir() {
-            return Err(format!("不是目录：{}", canonical.display()));
-        }
-        canonical
-            .into_os_string()
-            .into_string()
-            .map(Self)
-            .map_err(|p| format!("路径不是有效的 UTF-8：{}", p.display()))
-    }
-}
 
 pub struct CoreStore {
     conn: Connection,
@@ -304,48 +289,81 @@ impl CoreStore {
         Ok((Self { conn, _area: area }, ready))
     }
 
-    /// 登记用户给出的目录为 Workspace，并为它建立 Project。同一目录（规范化后）再次登记返回原记录。
-    pub fn register_workspace(&mut self, input: &str) -> Result<Workspace, String> {
-        let root = WorkspaceRoot::parse(input)?;
-        self.find_or_insert(&root)
-            .map_err(|e| format!("登记 Workspace 失败：{e}"))
-    }
-
-    fn find_or_insert(&mut self, root: &WorkspaceRoot) -> rusqlite::Result<Workspace> {
+    /// 「打开文件夹」的持久部分（票 49）：同一真实路径沿用已有记录，否则为它建立 Project 与
+    /// Workspace；再把它设为当前 Workspace。全部在一个事务里，失败时什么都不留下。返回记录与是否沿用。
+    pub fn open_workspace(&mut self, root: &WorkspaceRoot) -> rusqlite::Result<(Workspace, bool)> {
         let tx = self.conn.transaction()?;
-        if let Some(existing) = tx
+        let existing = tx
             .query_row(
                 "SELECT id, project_id, root_path, registered_at FROM workspace WHERE root_path = ?1",
-                [&root.0],
+                [root.path()],
                 workspace_row,
             )
-            .optional()?
-        {
-            return Ok(existing);
-        }
-        let now = now_millis();
-        let workspace = Workspace {
-            id: uuid::Uuid::now_v7().to_string(),
-            project_id: uuid::Uuid::now_v7().to_string(),
-            root_path: root.0.clone(),
-            registered_at: now,
+            .optional()?;
+        let reused = existing.is_some();
+        let workspace = match existing {
+            Some(found) => found,
+            None => insert_workspace(&tx, root.path())?,
         };
         tx.execute(
-            "INSERT INTO project (id, created_at) VALUES (?1, ?2)",
-            params![workspace.project_id, now],
-        )?;
-        tx.execute(
-            "INSERT INTO workspace (id, project_id, root_path, registered_at) VALUES (?1, ?2, ?3, ?4)",
-            params![workspace.id, workspace.project_id, workspace.root_path, now],
+            "INSERT INTO current_workspace (id, workspace_id, opened_at) VALUES (1, ?1, ?2)
+             ON CONFLICT (id) DO UPDATE SET workspace_id = excluded.workspace_id, opened_at = excluded.opened_at",
+            params![workspace.id, now_millis()],
         )?;
         tx.commit()?;
-        Ok(workspace)
+        Ok((workspace, reused))
+    }
+
+    /// 工作台当前打开的 Workspace；还没有打开过时为 None。
+    pub fn current_workspace(&self) -> rusqlite::Result<Option<Workspace>> {
+        self.conn
+            .query_row(
+                "SELECT w.id, w.project_id, w.root_path, w.registered_at
+                 FROM current_workspace c JOIN workspace w ON w.id = c.workspace_id",
+                [],
+                workspace_row,
+            )
+            .optional()
+    }
+
+    /// 某个 Workspace 登记的根目录；没有这个 Workspace 时为 None。
+    pub fn workspace_root(&self, workspace_id: &str) -> rusqlite::Result<Option<String>> {
+        self.conn
+            .query_row(
+                "SELECT root_path FROM workspace WHERE id = ?1",
+                [workspace_id],
+                |r| r.get(0),
+            )
+            .optional()
+    }
+
+    /// 测试用：经与「打开文件夹」相同的核对登记目录并设为当前 Workspace（禁区按本机用户的主目录与本数据区）。
+    #[cfg(test)]
+    pub fn register_workspace(&mut self, input: &str) -> Result<Workspace, String> {
+        use durio_platform::Platform;
+        let home = durio_platform::current()
+            .user_home()
+            .map_err(|e| e.to_string())?;
+        let protected = crate::workspace::ProtectedDirs::new(&home, self._area.root());
+        let root = crate::workspace::check(std::path::Path::new(input), &protected)
+            .map_err(|refused| format!("{refused:?}"))?;
+        self.open_workspace(&root)
+            .map(|(workspace, _)| workspace)
+            .map_err(|e| e.to_string())
     }
 
     /// 测试用的持久化故障注入接缝：在核心库上执行给定 SQL（例如让某类写入失败的触发器）。
     #[cfg(test)]
     pub fn inject_failure_for_test(&self, sql: &str) {
         self.conn.execute_batch(sql).unwrap();
+    }
+
+    /// 测试用：某张表现有的行数。
+    #[cfg(test)]
+    pub fn row_count_for_test(&self, table: &str) -> i64 {
+        self.conn
+            .query_row(&format!("SELECT count(*) FROM {table}"), [], |r| r.get(0))
+            .unwrap()
     }
 
     /// 取得多处共享的核心库连接；持锁者曾 panic 时不再使用（可能停在写到一半的状态）。
@@ -356,6 +374,7 @@ impl CoreStore {
     }
 
     /// 全部已登记 Workspace，最近登记的在前。
+    #[cfg(test)]
     pub fn workspaces(&self) -> rusqlite::Result<Vec<Workspace>> {
         self.conn
             .prepare("SELECT id, project_id, root_path, registered_at FROM workspace ORDER BY rowid DESC")?
@@ -373,8 +392,30 @@ fn workspace_row(row: &rusqlite::Row<'_>) -> rusqlite::Result<Workspace> {
     })
 }
 
+/// 为一个新目录建立 Project 与它的首个 Workspace。
+fn insert_workspace(tx: &rusqlite::Transaction<'_>, root: &str) -> rusqlite::Result<Workspace> {
+    let now = now_millis();
+    let workspace = Workspace {
+        id: uuid::Uuid::now_v7().to_string(),
+        project_id: uuid::Uuid::now_v7().to_string(),
+        root_path: root.to_owned(),
+        registered_at: now,
+    };
+    tx.execute(
+        "INSERT INTO project (id, created_at) VALUES (?1, ?2)",
+        params![workspace.project_id, now],
+    )?;
+    tx.execute(
+        "INSERT INTO workspace (id, project_id, root_path, registered_at) VALUES (?1, ?2, ?3, ?4)",
+        params![workspace.id, workspace.project_id, workspace.root_path, now],
+    )?;
+    Ok(workspace)
+}
+
 #[cfg(test)]
 mod tests {
+    use std::path::Path;
+
     use super::*;
 
     /// 取得数据区独占权并打开核心库。每个测试只取一次独占权；跨进程重启见 data_area 测试。
@@ -472,6 +513,53 @@ mod tests {
         );
 
         assert!(orphan.is_err());
+    }
+
+    #[test]
+    fn the_current_workspace_is_a_single_row_naming_a_registered_workspace() {
+        let data = tempfile::tempdir().unwrap();
+        let project = tempfile::tempdir().unwrap();
+        let mut store = open(data.path());
+        let registered = store.register_workspace(path(project.path())).unwrap();
+
+        let dangling = store.conn.execute(
+            "UPDATE current_workspace SET workspace_id = 'missing' WHERE id = 1",
+            [],
+        );
+        let second = store.conn.execute(
+            "INSERT INTO current_workspace (id, workspace_id, opened_at) VALUES (2, ?1, 0)",
+            [&registered.id],
+        );
+
+        assert!(dangling.is_err(), "it names a registered workspace");
+        assert!(second.is_err(), "there is at most one current workspace");
+        assert_eq!(store.current_workspace().unwrap(), Some(registered));
+    }
+
+    #[test]
+    fn upgrading_a_version_7_core_store_keeps_its_workspaces_and_makes_none_current() {
+        let data = tempfile::tempdir().unwrap();
+        {
+            let conn = Connection::open(data.path().join("core.db")).unwrap();
+            for sql in &MIGRATIONS[..7] {
+                conn.execute_batch(sql).unwrap();
+            }
+            conn.pragma_update(None, "user_version", 7).unwrap();
+            conn.execute_batch(
+                "INSERT INTO project VALUES ('p1', 1), ('p2', 2);
+                 INSERT INTO workspace VALUES ('w1', 'p1', '/ws1', 1), ('w2', 'p2', '/ws2', 2);",
+            )
+            .unwrap();
+        }
+
+        let store = open(data.path());
+
+        assert_eq!(store.workspaces().unwrap().len(), 2);
+        assert_eq!(
+            store.current_workspace().unwrap(),
+            None,
+            "the old store never recorded which folder was open"
+        );
     }
 
     #[test]

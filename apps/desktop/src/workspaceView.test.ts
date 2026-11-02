@@ -1,0 +1,224 @@
+import { strict as assert } from 'node:assert';
+import { test } from 'node:test';
+import type { DirectoryProblem, NotOpenedReason, OpenWorkspace, WorkspaceView } from '@durio/protocol';
+import { describeDirectory, followWorkbench, openNotice, type WorkbenchState } from './workspaceView.ts';
+
+const view = (id: string, rootPath: string, empty = true): WorkspaceView => ({
+  workspace: { id, projectId: `p-${id}`, rootPath, registeredAt: 1 },
+  directory: { state: 'available', empty },
+});
+const a = view('a', '/work/a');
+const b = view('b', '/work/b');
+
+/** 宿主替身：每次调用交出一个由测试决定何时、以什么结果完成的 Promise。 */
+function host() {
+  const reads: Array<(v: WorkspaceView | null) => void> = [];
+  const opens: Array<{ resolve: (o: OpenWorkspace) => void; reject: (e: unknown) => void }> = [];
+  const states: WorkbenchState[] = [];
+  const errors: unknown[] = [];
+  const bench = followWorkbench(
+    {
+      current: () => new Promise((resolve) => reads.push(resolve)),
+      open: () => new Promise((resolve, reject) => opens.push({ resolve, reject })),
+    },
+    (s) => states.push(s),
+    (e) => errors.push(e),
+  );
+  const last = () => states.at(-1);
+  /** 第 i 次读取当前 Workspace 以 v 完成；先确认宿主确实被读取过。 */
+  const read = (i: number, v: WorkspaceView | null) => {
+    assert.ok(reads[i], `the host was asked for the current workspace ${i + 1} time(s)`);
+    reads[i](v);
+  };
+  /** 第 i 次打开的结局；先确认确实请求了宿主打开。 */
+  const opened = (i: number) => {
+    assert.ok(opens[i], `the host was asked to open ${i + 1} time(s)`);
+    return opens[i];
+  };
+  return { bench, reads, opens, states, errors, last, read, opened };
+}
+
+const tick = () => new Promise((r) => setImmediate(r));
+
+test('an opened folder becomes the current workspace and the notice says whether it was registered before', async () => {
+  const h = host();
+  const loading = h.bench.refresh();
+  h.read(0, a);
+  await loading;
+  assert.equal(h.last()?.current, a);
+
+  const opening = h.bench.open();
+  assert.equal(h.last()?.opening, true);
+  h.opened(0).resolve({ outcome: 'opened', view: b, reused: false });
+  await opening;
+  assert.equal(h.last()?.current, b);
+  assert.equal(h.last()?.opening, false);
+  assert.equal(h.last()?.notice?.tone, 'ok');
+  assert.match(h.last()?.notice?.text ?? '', /\/work\/b/);
+  assert.match(h.last()?.notice?.text ?? '', /新登记/);
+
+  const again = h.bench.open();
+  h.opened(1).resolve({ outcome: 'opened', view: a, reused: true });
+  await again;
+  assert.equal(h.last()?.current, a);
+  assert.match(h.last()?.notice?.text ?? '', /已登记/);
+});
+
+test('cancelling keeps the current workspace and leaves no earlier success notice behind', async () => {
+  const h = host();
+  const first = h.bench.open();
+  h.opened(0).resolve({ outcome: 'opened', view: a, reused: false });
+  await first;
+  assert.ok(h.last()?.notice);
+
+  const cancelled = h.bench.open();
+  h.opened(1).resolve({ outcome: 'cancelled' });
+  await cancelled;
+
+  assert.equal(h.last()?.current, a);
+  assert.equal(h.last()?.notice, undefined);
+  assert.equal(h.last()?.opening, false);
+});
+
+test('a refusal keeps the current workspace and replaces the earlier success with the reason', async () => {
+  const h = host();
+  const first = h.bench.open();
+  h.opened(0).resolve({ outcome: 'opened', view: a, reused: false });
+  await first;
+
+  const refused = h.bench.open();
+  assert.equal(h.last()?.notice, undefined, 'the old success is gone while the panel is up');
+  h.opened(1).resolve({
+    outcome: 'notOpened',
+    selected: '/work/link',
+    resolved: '/Users/me',
+    reason: { kind: 'homeDirectory' },
+  });
+  await refused;
+
+  assert.equal(h.last()?.current, a);
+  const notice = h.last()?.notice;
+  assert.equal(notice?.tone, 'err');
+  assert.match(notice?.text ?? '', /主目录/);
+  assert.match(notice?.text ?? '', /\/work\/link/);
+  assert.match(notice?.text ?? '', /\/Users\/me/);
+  assert.doesNotMatch(notice?.text ?? '', /已打开/);
+});
+
+test('a read started before an open never replaces the folder that open just made current', async () => {
+  const h = host();
+  const stale = h.bench.refresh();
+  const opening = h.bench.open();
+  h.opened(0).resolve({ outcome: 'opened', view: b, reused: false });
+  await opening;
+
+  h.read(0, a);
+  await stale;
+
+  assert.equal(h.last()?.current, b);
+  assert.ok(h.states.every((s) => s.current !== a));
+});
+
+test('a second open is not started while one is in flight', async () => {
+  const h = host();
+  const first = h.bench.open();
+  const second = h.bench.open();
+  await tick();
+
+  assert.equal(h.opens.length, 1);
+  h.opened(0).resolve({ outcome: 'cancelled' });
+  await Promise.all([first, second]);
+});
+
+test('a host that cannot open is shown as an error and the current workspace stays', async () => {
+  const h = host();
+  const loading = h.bench.refresh();
+  h.read(0, a);
+  await loading;
+
+  const failed = h.bench.open();
+  h.opened(0).reject('ipc down');
+  await failed;
+
+  assert.equal(h.last()?.current, a);
+  assert.equal(h.last()?.notice?.tone, 'err');
+  assert.match(h.last()?.notice?.text ?? '', /ipc down/);
+  assert.equal(h.last()?.opening, false);
+});
+
+test('a failed read is reported and does not invent a current workspace', async () => {
+  const h = host();
+  const failing = followWorkbench(
+    { current: () => Promise.reject(new Error('locked')), open: () => Promise.reject(new Error('x')) },
+    (s) => h.states.push(s),
+    (e) => h.errors.push(e),
+  );
+  await failing.refresh();
+
+  assert.equal(h.errors.length, 1);
+  assert.ok(h.states.every((s) => s.current === undefined));
+});
+
+const unavailable = (problem: DirectoryProblem) => describeDirectory({ state: 'unavailable', problem });
+
+test('an available folder is shown with whether it is empty', () => {
+  assert.deepEqual(describeDirectory({ state: 'available', empty: true }), {
+    tone: 'ok',
+    label: '可用',
+    detail: '空文件夹',
+  });
+  assert.equal(describeDirectory({ state: 'available', empty: false }).detail, '文件夹非空');
+});
+
+test('an unavailable folder says why, keeps the OS error and states that new runs are blocked', () => {
+  const missing = unavailable({ kind: 'missing', detail: 'No such file or directory (os error 2)' });
+  assert.equal(missing.tone, 'err');
+  assert.equal(missing.label, '目录不可用');
+  assert.match(missing.detail, /移动|删除|未挂载/);
+  assert.match(missing.detail, /os error 2/);
+  assert.match(missing.detail, /新 Run 已阻止/);
+  assert.match(missing.detail, /历史/);
+
+  const moved = unavailable({ kind: 'moved', nowAt: '/elsewhere' });
+  assert.equal(moved.label, '目录不可用');
+  assert.match(moved.detail, /\/elsewhere/);
+
+  assert.match(unavailable({ kind: 'notADirectory' }).detail, /不是文件夹/);
+  assert.match(unavailable({ kind: 'unreadable', detail: 'Input/output error (os error 5)' }).detail, /os error 5/);
+});
+
+test('a macOS refusal points to the privacy settings while a file permission failure is not called one', () => {
+  const tcc = unavailable({ kind: 'osDenied', detail: 'Operation not permitted (os error 1)' });
+  assert.equal(tcc.label, '权限不足');
+  assert.match(tcc.detail, /macOS 未允许 durio 访问此文件夹/);
+  assert.match(tcc.detail, /os error 1/);
+  assert.match(tcc.detail, /隐私与安全性/);
+
+  const posix = unavailable({ kind: 'permissionDenied', detail: 'Permission denied (os error 13)' });
+  assert.equal(posix.label, '目录不可用');
+  assert.match(posix.detail, /os error 13/);
+  assert.doesNotMatch(posix.detail, /macOS 未允许|隐私与安全性/);
+});
+
+test('every reason a folder was not opened has its own message', () => {
+  const reasons: Array<[NotOpenedReason, RegExp]> = [
+    [{ kind: 'rootVolume' }, /根卷/],
+    [{ kind: 'homeDirectory' }, /主目录/],
+    [{ kind: 'systemDirectory' }, /系统目录/],
+    [{ kind: 'controlData' }, /应用数据区|凭证库/],
+    [{ kind: 'directory', problem: { kind: 'notADirectory' } }, /不是文件夹/],
+    [{ kind: 'directory', problem: { kind: 'osDenied', detail: 'e1' } }, /macOS 未允许.*e1/],
+    [{ kind: 'invalidPath' }, /路径无效/],
+    [{ kind: 'store', detail: 'disk I/O error' }, /核心库.*disk I\/O error/],
+    [{ kind: 'panelFailed', detail: 'no window' }, /系统面板.*no window/],
+    [{ kind: 'busy' }, /还没有结束/],
+  ];
+  const texts = reasons.map(([reason, expected]) => {
+    const notice = openNotice({ outcome: 'notOpened', selected: '/x', resolved: null, reason });
+    assert.equal(notice?.tone, 'err', reason.kind);
+    assert.match(notice?.text ?? '', expected, reason.kind);
+    return notice?.text;
+  });
+  assert.equal(new Set(texts).size, texts.length);
+  assert.equal(openNotice({ outcome: 'cancelled' }), undefined);
+});

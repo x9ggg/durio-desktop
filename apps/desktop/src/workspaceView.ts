@@ -1,0 +1,116 @@
+// 工作台「打开文件夹」的展示规则与读取顺序（票 49）。显示的事实全部来自宿主的结果。
+import type { DirectoryProblem, DirectoryState, NotOpenedReason, OpenWorkspace, WorkspaceView } from '@durio/protocol';
+import { latestOnly, type Tone } from './runView.ts';
+
+export type Notice = { tone: Tone; text: string };
+
+/** 工作台显示的状态：宿主读回的当前 Workspace（undefined 为尚未读到）、最近一次打开的结果、是否正在打开。 */
+export type WorkbenchState = { current: WorkspaceView | null | undefined; notice?: Notice; opening: boolean };
+
+export type WorkbenchHost = {
+  current: () => Promise<WorkspaceView | null>;
+  open: () => Promise<OpenWorkspace>;
+};
+
+const BLOCKED = '历史仍可查看，新 Run 已阻止。';
+
+/** 目录为什么不能使用；保留操作系统的原始错误。 */
+export function problemText(problem: DirectoryProblem): string {
+  switch (problem.kind) {
+    case 'missing':
+      return `目录不存在：可能已移动、删除，或所在卷未挂载（${problem.detail}）。`;
+    case 'notADirectory':
+      return '选中的不是文件夹，请选择它所在的文件夹。';
+    case 'moved':
+      return `登记的路径现在指向 ${problem.nowAt}，不再是原来的文件夹。`;
+    case 'osDenied':
+      return `macOS 未允许 durio 访问此文件夹（${problem.detail}）。如果它在桌面、文稿、下载、iCloud 云盘或外接／网络卷上，可在「系统设置 › 隐私与安全性 › 文件与文件夹」中允许 durio，或重新选择该文件夹。`;
+    case 'permissionDenied':
+      return `没有读取此文件夹的文件权限（${problem.detail}）。`;
+    case 'unreadable':
+      return `无法读取此文件夹（${problem.detail}）。`;
+  }
+}
+
+export function describeDirectory(state: DirectoryState): { tone: Tone; label: string; detail: string } {
+  if (state.state === 'available') {
+    return { tone: 'ok', label: '可用', detail: state.empty ? '空文件夹' : '文件夹非空' };
+  }
+  const label = state.problem.kind === 'osDenied' ? '权限不足' : '目录不可用';
+  return { tone: 'err', label, detail: `${problemText(state.problem)}${BLOCKED}` };
+}
+
+const CHOOSE = '请选择具体的项目文件夹。';
+
+function reasonText(reason: NotOpenedReason): string {
+  switch (reason.kind) {
+    case 'rootVolume':
+      return `根卷不能作为工作目录，${CHOOSE}`;
+    case 'homeDirectory':
+      return `用户主目录或它的上级不能作为工作目录，${CHOOSE}`;
+    case 'systemDirectory':
+      return `macOS 系统目录不能作为工作目录，${CHOOSE}`;
+    case 'controlData':
+      return `这里是（或包含）durio 的应用数据区或系统凭证库，不能作为工作目录，${CHOOSE}`;
+    case 'directory':
+      return problemText(reason.problem);
+    case 'invalidPath':
+      return '路径无效：不是绝对路径，或不是有效的 UTF-8。';
+    case 'store':
+      return `核心库写入失败，没有登记或切换（${reason.detail}）。`;
+    case 'panelFailed':
+      return `系统面板未能打开（${reason.detail}）。`;
+    case 'busy':
+      return '上一次打开文件夹还没有结束。';
+  }
+}
+
+/** 一次打开的结果提示；取消没有提示。 */
+export function openNotice(outcome: OpenWorkspace): Notice | undefined {
+  switch (outcome.outcome) {
+    case 'cancelled':
+      return undefined;
+    case 'opened': {
+      const root = outcome.view.workspace.rootPath;
+      const text = outcome.reused ? `已切换到已登记的文件夹 ${root}` : `已打开并新登记 ${root}`;
+      return { tone: 'ok', text };
+    }
+    case 'notOpened': {
+      const where = [outcome.selected, outcome.resolved && `实际位置 ${outcome.resolved}`].filter(Boolean);
+      const prefix = where.length > 0 ? `没有打开 ${where.join('，')}：` : '没有打开：';
+      return { tone: 'err', text: `${prefix}${reasonText(outcome.reason)}` };
+    }
+  }
+}
+
+/**
+ * 工作台的读取与打开。显示的当前 Workspace 只来自宿主：读回的结果，或打开成功时宿主交回的那一个；
+ * 重叠时只采用最后发起的那次，打开之前发起、迟到的读取不会覆盖打开的结果。
+ * 打开开始时清掉上一次的提示，取消不留提示，没有打开时只给原因、当前 Workspace 不变。
+ */
+export function followWorkbench(
+  host: WorkbenchHost,
+  render: (state: WorkbenchState) => void,
+  onError: (error: unknown) => void,
+): { refresh: () => Promise<void>; open: () => Promise<void> } {
+  let state: WorkbenchState = { current: undefined, opening: false };
+  const update = (change: Partial<WorkbenchState>) => {
+    state = { ...state, ...change };
+    render(state);
+  };
+  const show = latestOnly<WorkspaceView | null>();
+  const apply = (current: WorkspaceView | null) => update({ current });
+  const refresh = () => show(host.current, apply).catch(onError);
+  const open = async () => {
+    if (state.opening) return;
+    update({ opening: true, notice: undefined });
+    try {
+      const outcome = await host.open();
+      if (outcome.outcome === 'opened') await show(async () => outcome.view, apply);
+      update({ opening: false, notice: openNotice(outcome) });
+    } catch (error) {
+      update({ opening: false, notice: { tone: 'err', text: `无法打开文件夹：${String(error)}` } });
+    }
+  };
+  return { refresh, open };
+}

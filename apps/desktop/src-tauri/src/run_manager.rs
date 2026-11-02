@@ -15,9 +15,9 @@ use std::collections::HashMap;
 use std::sync::{Arc, Mutex, MutexGuard};
 
 use durio_protocol::app::{
-    AttemptRecords, EVENT_RUN_CHANGED, EVENT_RUN_OUTPUT, GatewayStatus, GatewayStatusUpdate,
-    ModelViewRecord, ProviderBinding, RunChanged, RunDetail, RunFailureStage, RunOutputUpdate,
-    RunReadiness, RunStatus, RunSummary, ToolCallRecords,
+    AttemptRecords, DirectoryState, EVENT_RUN_CHANGED, EVENT_RUN_OUTPUT, GatewayStatus,
+    GatewayStatusUpdate, ModelViewRecord, ProviderBinding, RunChanged, RunDetail, RunFailureStage,
+    RunOutputUpdate, RunReadiness, RunStatus, RunSummary, ToolCallRecords,
 };
 use durio_protocol::control::{
     AgentProvider, GatewayFrame, HostFrame, PI_SDK_PROVIDER, ProviderStage, RunModel, RunOutcome,
@@ -299,6 +299,7 @@ impl RunManager {
             service: model,
             provider,
         } = route(&self.model, &status)?;
+        self.workspace_usable(workspace_id)?;
         let run_id = uuid::Uuid::now_v7().to_string();
         let endpoint = relay.endpoint(&run_id);
         let binding = ProviderBinding {
@@ -359,6 +360,24 @@ impl RunManager {
         }
         self.changed(&run_id);
         self.summary(&run_id)
+    }
+
+    /// 目录不可用（票 22／49）的 Workspace 不开始新 Run：受理前由宿主读取目录，不依赖界面是否禁用发送。
+    /// Workspace 不存在时交给受理步骤报告。
+    fn workspace_usable(&self, workspace_id: &str) -> Result<(), String> {
+        let root = self
+            .store()?
+            .workspace_root(workspace_id)
+            .map_err(|e| format!("读取 Workspace 失败：{e}"))?;
+        let Some(root) = root else {
+            return Ok(());
+        };
+        match crate::workspace::directory_state(&root) {
+            DirectoryState::Available { .. } => Ok(()),
+            DirectoryState::Unavailable { problem } => {
+                Err(format!("目录不可用，未开始新 Run：{root}（{problem:?}）"))
+            }
+        }
     }
 
     pub fn runs(&self) -> Result<Vec<RunSummary>, String> {

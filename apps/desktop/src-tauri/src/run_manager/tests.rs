@@ -575,6 +575,34 @@ async fn a_refused_model_id_keeps_runs_blocked_and_the_reason_shown_never_carrie
 }
 
 #[tokio::test]
+async fn a_run_in_a_workspace_whose_folder_became_unavailable_is_refused_by_the_host() {
+    let fx = fx_with(Model::Fake, |area| {
+        fake_gateway(
+            area,
+            r#"[{ id: 'pi-sdk', sdkPackage: 'fake', sdkVersion: '0', adapterVersion: '0' }]"#,
+            "",
+        )
+    })
+    .await;
+    assert_eq!(
+        fx.manager.readiness().blocked,
+        None,
+        "the host is otherwise ready"
+    );
+
+    std::fs::remove_dir_all(&fx.workspace).unwrap();
+    let refused = fx.manager.start_run(&fx.workspace_id, "hello").unwrap_err();
+
+    assert!(refused.contains("目录不可用"), "{refused}");
+    assert!(
+        refused.contains(fx.workspace.to_str().unwrap()),
+        "{refused}"
+    );
+    assert!(fx.manager.runs().unwrap().is_empty(), "no run is accepted");
+    fx.shutdown().await;
+}
+
+#[tokio::test]
 async fn a_gateway_that_goes_away_mid_run_fails_the_run_at_the_gateway_stage() {
     let fx = fx_with(Model::Fake, |area| {
         fake_gateway(

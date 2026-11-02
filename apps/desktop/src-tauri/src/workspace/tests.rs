@@ -1,0 +1,577 @@
+//! 打开目录进入工作台：经 [`Workbench::open`] 走与系统面板相同的宿主流程（面板由可控的 future 代替），
+//! 在临时目录、合成主目录与临时应用数据区上核对登记、选择、拒绝与目录变化。
+
+use std::collections::BTreeMap;
+use std::os::unix::fs::PermissionsExt;
+use std::path::{Path, PathBuf};
+use std::sync::{Arc, Mutex};
+
+use durio_platform::Platform;
+use durio_protocol::app::{
+    DirectoryProblem, DirectoryState, NotOpenedReason, OpenWorkspace, ProviderBinding,
+    WorkspaceView,
+};
+
+use super::*;
+use crate::data_area::AppDataArea;
+use crate::store::{CoreStore, NewRun};
+
+struct Fx {
+    _base: tempfile::TempDir,
+    /// 合成的用户主目录（含凭证库目录）。
+    home: PathBuf,
+    area: Arc<AppDataArea>,
+    /// 测试项目目录的上级；与主目录、应用数据区互不包含。
+    projects: PathBuf,
+    store: Arc<Mutex<CoreStore>>,
+    workbench: Workbench,
+}
+
+fn fx() -> Fx {
+    let base = tempfile::tempdir().unwrap();
+    let root = base.path().canonicalize().unwrap();
+    let home = root.join("home");
+    std::fs::create_dir_all(home.join("Library").join("Keychains")).unwrap();
+    let data = root.join("apps").join("durio-data");
+    std::fs::create_dir_all(&data).unwrap();
+    let projects = root.join("projects");
+    std::fs::create_dir(&projects).unwrap();
+    let area = Arc::new(AppDataArea::acquire(&data).unwrap());
+    let store = Arc::new(Mutex::new(CoreStore::open(area.clone()).unwrap().0));
+    let workbench = Workbench::new(store.clone(), ProtectedDirs::new(&home, area.root()));
+    Fx {
+        _base: base,
+        home,
+        area,
+        projects,
+        store,
+        workbench,
+    }
+}
+
+impl Fx {
+    fn project(&self, name: &str) -> PathBuf {
+        let dir = self.projects.join(name);
+        std::fs::create_dir(&dir).unwrap();
+        dir
+    }
+
+    /// 系统面板选中 `path` 后的打开流程。
+    async fn open(&self, path: &Path) -> OpenWorkspace {
+        let path = path.to_path_buf();
+        self.workbench.open(async move { Ok(Some(path)) }).await
+    }
+
+    fn current(&self) -> Option<WorkspaceView> {
+        self.workbench.current().unwrap()
+    }
+
+    fn rows(&self, table: &str) -> i64 {
+        self.store.lock().unwrap().row_count_for_test(table)
+    }
+}
+
+fn opened(outcome: OpenWorkspace) -> (WorkspaceView, bool) {
+    match outcome {
+        OpenWorkspace::Opened { view, reused } => (view, reused),
+        other => panic!("expected the folder to open: {other:?}"),
+    }
+}
+
+/// 没有打开时的 (selected, resolved, reason)。
+fn not_opened(outcome: OpenWorkspace) -> (Option<String>, Option<String>, NotOpenedReason) {
+    match outcome {
+        OpenWorkspace::NotOpened {
+            selected,
+            resolved,
+            reason,
+        } => (selected, resolved, reason),
+        other => panic!("expected the folder not to open: {other:?}"),
+    }
+}
+
+fn shown(path: &Path) -> Option<String> {
+    Some(path.to_str().unwrap().to_owned())
+}
+
+fn problem(reason: NotOpenedReason) -> DirectoryProblem {
+    match reason {
+        NotOpenedReason::Directory { problem } => problem,
+        other => panic!("expected a directory problem: {other:?}"),
+    }
+}
+
+fn unavailable(view: &WorkspaceView) -> &DirectoryProblem {
+    match &view.directory {
+        DirectoryState::Unavailable { problem } => problem,
+        other => panic!("expected the folder to be unavailable: {other:?}"),
+    }
+}
+
+fn set_mode(path: &Path, mode: u32) {
+    std::fs::set_permissions(path, std::fs::Permissions::from_mode(mode)).unwrap();
+}
+
+#[tokio::test]
+async fn an_empty_folder_opens_as_the_current_workspace_at_its_real_path_and_shows_it_is_empty() {
+    let fx = fx();
+    let dir = fx.project("empty");
+
+    let (view, reused) = opened(fx.open(&dir).await);
+
+    assert!(!reused, "a new folder gets a new identity");
+    assert_eq!(view.workspace.root_path, dir.to_str().unwrap());
+    assert_eq!(view.directory, DirectoryState::Available { empty: true });
+    assert_eq!(
+        fx.current(),
+        Some(view.clone()),
+        "it is now the current workspace"
+    );
+    assert_eq!((fx.rows("project"), fx.rows("workspace")), (1, 1));
+    assert_ne!(view.workspace.id, view.workspace.project_id);
+}
+
+#[tokio::test]
+async fn a_folder_with_files_opens_and_shows_it_is_not_empty() {
+    let fx = fx();
+    let dir = fx.project("app");
+    std::fs::write(dir.join("package.json"), "{}\n").unwrap();
+
+    let (view, _) = opened(fx.open(&dir).await);
+
+    assert_eq!(view.directory, DirectoryState::Available { empty: false });
+    assert_eq!(fx.current().unwrap().directory, view.directory);
+}
+
+#[tokio::test]
+async fn reopening_the_same_folder_by_another_spelling_or_through_a_link_reuses_its_identity() {
+    let fx = fx();
+    let dir = fx.project("app");
+    std::fs::create_dir(dir.join("src")).unwrap();
+    let link = fx.projects.join("app-link");
+    std::os::unix::fs::symlink(&dir, &link).unwrap();
+    let (first, _) = opened(fx.open(&dir).await);
+
+    for again in [dir.join("src").join(".."), link] {
+        let (view, reused) = opened(fx.open(&again).await);
+
+        assert!(reused, "{again:?} is the same folder");
+        assert_eq!(view.workspace, first.workspace, "{again:?}");
+    }
+    assert_eq!((fx.rows("project"), fx.rows("workspace")), (1, 1));
+}
+
+#[tokio::test]
+async fn a_folder_chosen_through_a_link_is_registered_at_its_real_path() {
+    let fx = fx();
+    let real = fx.project("real");
+    let link = fx.projects.join("link");
+    std::os::unix::fs::symlink(&real, &link).unwrap();
+
+    let (view, _) = opened(fx.open(&link).await);
+    let (again, reused) = opened(fx.open(&real).await);
+
+    assert_eq!(view.workspace.root_path, real.to_str().unwrap());
+    assert!(reused);
+    assert_eq!(again.workspace.id, view.workspace.id);
+}
+
+#[tokio::test]
+async fn cancelling_the_panel_records_nothing_and_keeps_the_current_workspace() {
+    let fx = fx();
+    let (before, _) = opened(fx.open(&fx.project("a")).await);
+
+    let outcome = fx.workbench.open(async { Ok(None) }).await;
+
+    assert_eq!(outcome, OpenWorkspace::Cancelled);
+    assert_eq!(fx.current(), Some(before));
+    assert_eq!((fx.rows("project"), fx.rows("workspace")), (1, 1));
+}
+
+#[tokio::test]
+async fn a_chosen_file_is_refused_and_the_current_workspace_stays() {
+    let fx = fx();
+    let (before, _) = opened(fx.open(&fx.project("a")).await);
+    let file = fx.projects.join("notes.txt");
+    std::fs::write(&file, "x").unwrap();
+
+    let (selected, resolved, reason) = not_opened(fx.open(&file).await);
+
+    assert_eq!(problem(reason), DirectoryProblem::NotADirectory);
+    assert_eq!((selected, resolved), (shown(&file), shown(&file)));
+    assert_eq!(fx.current(), Some(before));
+    assert_eq!(fx.rows("workspace"), 1);
+}
+
+#[tokio::test]
+async fn the_home_folder_and_the_folders_above_it_are_refused() {
+    let fx = fx();
+    let above = fx.home.parent().unwrap().to_path_buf();
+
+    for refused in [fx.home.clone(), above] {
+        let (_, resolved, reason) = not_opened(fx.open(&refused).await);
+
+        assert_eq!(reason, NotOpenedReason::HomeDirectory, "{refused:?}");
+        assert_eq!(resolved, shown(&refused));
+    }
+    assert_eq!(fx.current(), None);
+    assert_eq!((fx.rows("project"), fx.rows("workspace")), (0, 0));
+}
+
+#[tokio::test]
+async fn the_account_home_of_this_user_is_refused() {
+    let fx = fx();
+    let home = durio_platform::current().user_home().unwrap();
+    let workbench = Workbench::new(fx.store.clone(), ProtectedDirs::new(&home, fx.area.root()));
+
+    let outcome = workbench.open(async move { Ok(Some(home)) }).await;
+
+    assert_eq!(not_opened(outcome).2, NotOpenedReason::HomeDirectory);
+    assert_eq!(fx.rows("workspace"), 0);
+}
+
+#[tokio::test]
+async fn the_root_volume_and_system_directories_are_refused() {
+    let fx = fx();
+
+    for (path, expected) in [
+        ("/", NotOpenedReason::RootVolume),
+        ("/System", NotOpenedReason::SystemDirectory),
+        ("/Library", NotOpenedReason::SystemDirectory),
+        ("/usr/bin", NotOpenedReason::SystemDirectory),
+        ("/tmp", NotOpenedReason::SystemDirectory),
+    ] {
+        let (_, _, reason) = not_opened(fx.open(Path::new(path)).await);
+
+        assert_eq!(reason, expected, "{path}");
+    }
+    assert_eq!(fx.rows("workspace"), 0);
+}
+
+#[tokio::test]
+async fn control_data_and_the_folders_that_contain_it_are_refused() {
+    let fx = fx();
+    let data = fx.area.root().to_path_buf();
+    let inside = data.join("blobs");
+    std::fs::create_dir_all(&inside).unwrap();
+    let keychains = fx.home.join("Library").join("Keychains");
+
+    for refused in [
+        data.clone(),
+        inside,
+        data.parent().unwrap().to_path_buf(),
+        keychains.clone(),
+        fx.home.join("Library"),
+    ] {
+        let (_, _, reason) = not_opened(fx.open(&refused).await);
+
+        assert_eq!(reason, NotOpenedReason::ControlData, "{refused:?}");
+    }
+    assert_eq!(fx.rows("workspace"), 0);
+}
+
+#[tokio::test]
+async fn an_unreadable_folder_is_refused_as_a_permission_failure_not_a_privacy_denial() {
+    let fx = fx();
+    let dir = fx.project("locked");
+    set_mode(&dir, 0o000);
+
+    let (_, resolved, reason) = not_opened(fx.open(&dir).await);
+    set_mode(&dir, 0o700);
+
+    assert!(
+        matches!(
+            problem(reason.clone()),
+            DirectoryProblem::PermissionDenied { .. }
+        ),
+        "{reason:?}"
+    );
+    assert_eq!(resolved, shown(&dir));
+    assert_eq!(fx.rows("workspace"), 0);
+}
+
+#[tokio::test]
+async fn a_link_does_not_get_around_a_refusal() {
+    let fx = fx();
+    let to_home = fx.projects.join("to-home");
+    std::os::unix::fs::symlink(&fx.home, &to_home).unwrap();
+    let locked = fx.project("locked");
+    let to_locked = fx.projects.join("to-locked");
+    std::os::unix::fs::symlink(&locked, &to_locked).unwrap();
+    set_mode(&locked, 0o000);
+
+    let home = not_opened(fx.open(&to_home).await);
+    let unreadable = not_opened(fx.open(&to_locked).await);
+    set_mode(&locked, 0o700);
+
+    assert_eq!(home.2, NotOpenedReason::HomeDirectory);
+    assert_eq!((home.0, home.1), (shown(&to_home), shown(&fx.home)));
+    assert!(
+        matches!(
+            problem(unreadable.2),
+            DirectoryProblem::PermissionDenied { .. }
+        ),
+        "the real folder is read, nothing else is tried"
+    );
+    assert_eq!(unreadable.1, shown(&locked));
+    assert_eq!(fx.rows("workspace"), 0);
+}
+
+#[tokio::test]
+async fn a_folder_removed_after_it_was_chosen_is_refused_as_missing() {
+    let fx = fx();
+    let (before, _) = opened(fx.open(&fx.project("a")).await);
+    let gone = fx.project("gone");
+
+    let outcome = fx
+        .workbench
+        .open(async move {
+            std::fs::remove_dir(&gone).unwrap();
+            Ok(Some(gone))
+        })
+        .await;
+
+    let (_, resolved, reason) = not_opened(outcome);
+    assert!(
+        matches!(problem(reason.clone()), DirectoryProblem::Missing { .. }),
+        "{reason:?}"
+    );
+    assert_eq!(resolved, None);
+    assert_eq!(fx.current(), Some(before));
+    assert_eq!(fx.rows("workspace"), 1);
+}
+
+#[tokio::test]
+async fn a_failed_save_leaves_no_project_or_workspace_behind_and_keeps_the_current_one() {
+    let fx = fx();
+    let a = fx.project("a");
+    opened(fx.open(&a).await);
+    let (before, _) = opened(fx.open(&fx.project("b")).await);
+    fx.store.lock().unwrap().inject_failure_for_test(
+        "CREATE TRIGGER no_current_insert BEFORE INSERT ON current_workspace
+           BEGIN SELECT RAISE(ABORT, 'injected current failure'); END;
+         CREATE TRIGGER no_current_update BEFORE UPDATE ON current_workspace
+           BEGIN SELECT RAISE(ABORT, 'injected current failure'); END;",
+    );
+    let c = fx.project("c");
+
+    for (path, kind) in [(a, "reopen"), (c, "new")] {
+        let (selected, resolved, reason) = not_opened(fx.open(&path).await);
+
+        let NotOpenedReason::Store { detail } = reason else {
+            panic!("{kind}: expected a store failure: {reason:?}");
+        };
+        assert!(
+            detail.contains("injected current failure"),
+            "{kind}: {detail}"
+        );
+        assert_eq!((selected, resolved), (shown(&path), shown(&path)), "{kind}");
+        assert_eq!(fx.current(), Some(before.clone()), "{kind}");
+        assert_eq!((fx.rows("project"), fx.rows("workspace")), (2, 2), "{kind}");
+    }
+}
+
+/// 目录树中每个条目的类型、大小、内容与修改时间，以及根目录自身的修改时间。
+fn tree(dir: &Path) -> BTreeMap<PathBuf, (bool, u64, Vec<u8>, std::time::SystemTime)> {
+    let mut entries = BTreeMap::new();
+    let mut pending = vec![dir.to_path_buf()];
+    while let Some(next) = pending.pop() {
+        let meta = std::fs::symlink_metadata(&next).unwrap();
+        let bytes = if meta.is_file() {
+            std::fs::read(&next).unwrap()
+        } else {
+            Vec::new()
+        };
+        if meta.is_dir() {
+            pending.extend(std::fs::read_dir(&next).unwrap().map(|e| e.unwrap().path()));
+        }
+        let key = next.strip_prefix(dir).unwrap().to_path_buf();
+        entries.insert(
+            key,
+            (meta.is_dir(), meta.len(), bytes, meta.modified().unwrap()),
+        );
+    }
+    entries
+}
+
+#[tokio::test]
+async fn opening_writes_nothing_into_the_folder_and_does_not_initialise_git() {
+    let fx = fx();
+    let dir = fx.project("app");
+    std::fs::create_dir(dir.join("src")).unwrap();
+    std::fs::write(dir.join("src").join("main.ts"), "console.log(1);\n").unwrap();
+    std::fs::write(dir.join("README.md"), "# app\n").unwrap();
+    let before = tree(&dir);
+
+    opened(fx.open(&dir).await);
+    opened(fx.open(&dir).await);
+    fx.current();
+
+    assert_eq!(tree(&dir), before);
+    assert!(!dir.join(".git").exists() && !dir.join(".durio").exists());
+}
+
+#[tokio::test]
+async fn a_second_open_while_the_panel_is_up_is_turned_away() {
+    let fx = fx();
+    let (a, b) = (fx.project("a"), fx.project("b"));
+    let (panel, choice) = tokio::sync::oneshot::channel::<Option<PathBuf>>();
+    let mut first = std::pin::pin!(fx.workbench.open(async move { Ok(choice.await.unwrap()) }));
+    assert!(
+        futures_util::poll!(first.as_mut()).is_pending(),
+        "the panel is up"
+    );
+
+    let second = fx.open(&b).await;
+    panel.send(Some(a.clone())).unwrap();
+    let (view, _) = opened(first.await);
+
+    assert_eq!(
+        second,
+        OpenWorkspace::NotOpened {
+            selected: None,
+            resolved: None,
+            reason: NotOpenedReason::Busy
+        }
+    );
+    assert_eq!(view.workspace.root_path, a.to_str().unwrap());
+    assert_eq!(fx.current(), Some(view));
+    assert_eq!(fx.rows("workspace"), 1);
+}
+
+#[tokio::test]
+async fn a_panel_that_fails_changes_nothing() {
+    let fx = fx();
+    let (before, _) = opened(fx.open(&fx.project("a")).await);
+
+    let outcome = fx
+        .workbench
+        .open(async { Err("no main thread".to_owned()) })
+        .await;
+
+    assert_eq!(
+        not_opened(outcome).2,
+        NotOpenedReason::PanelFailed {
+            detail: "no main thread".into()
+        }
+    );
+    assert_eq!(fx.current(), Some(before));
+}
+
+#[tokio::test]
+async fn the_current_workspace_and_its_identity_survive_a_restart() {
+    let fx = fx();
+    let dir = fx.project("a");
+    let (view, _) = opened(fx.open(&dir).await);
+    drop(fx.workbench);
+    drop(fx.store);
+
+    let reopened = Arc::new(Mutex::new(CoreStore::open(fx.area.clone()).unwrap().0));
+    let workbench = Workbench::new(reopened, ProtectedDirs::new(&fx.home, fx.area.root()));
+
+    assert_eq!(workbench.current().unwrap(), Some(view));
+}
+
+fn binding() -> ProviderBinding {
+    ProviderBinding {
+        agent_provider: "pi-sdk".into(),
+        sdk_package: "pkg".into(),
+        sdk_version: "0".into(),
+        adapter_version: "0".into(),
+        model_service: "svc".into(),
+        model_id: "m".into(),
+        protocol: "openai-responses".into(),
+        upstream_base_url: "http://127.0.0.1:9/v1".into(),
+        relay_endpoint: "http://127.0.0.1:9/runs/r/v1".into(),
+    }
+}
+
+#[tokio::test]
+async fn a_folder_that_disappears_shows_unavailable_and_its_history_stays() {
+    let fx = fx();
+    let dir = fx.project("a");
+    let (view, _) = opened(fx.open(&dir).await);
+    fx.store
+        .lock()
+        .unwrap()
+        .accept_run(NewRun {
+            run_id: "r1",
+            workspace_id: &view.workspace.id,
+            input: "hi",
+            binding: &binding(),
+        })
+        .unwrap();
+
+    std::fs::remove_dir(&dir).unwrap();
+    let now = fx.current().unwrap();
+
+    assert_eq!(now.workspace, view.workspace, "the identity stays");
+    assert!(
+        matches!(unavailable(&now), DirectoryProblem::Missing { .. }),
+        "{:?}",
+        now.directory
+    );
+    let runs = fx.store.lock().unwrap().runs().unwrap();
+    assert_eq!(runs.len(), 1);
+    assert_eq!(runs[0].workspace_root, view.workspace.root_path);
+}
+
+#[tokio::test]
+async fn a_folder_replaced_by_a_link_to_somewhere_else_shows_where_it_now_leads() {
+    let fx = fx();
+    let dir = fx.project("a");
+    let (view, _) = opened(fx.open(&dir).await);
+    let elsewhere = fx.project("elsewhere");
+
+    std::fs::remove_dir(&dir).unwrap();
+    std::os::unix::fs::symlink(&elsewhere, &dir).unwrap();
+
+    assert_eq!(
+        unavailable(&fx.current().unwrap()),
+        &DirectoryProblem::Moved {
+            now_at: elsewhere.to_str().unwrap().into()
+        }
+    );
+    assert_eq!(fx.current().unwrap().workspace, view.workspace);
+}
+
+#[tokio::test]
+async fn a_folder_that_becomes_unreadable_shows_the_permission_failure() {
+    let fx = fx();
+    let dir = fx.project("a");
+    opened(fx.open(&dir).await);
+
+    set_mode(&dir, 0o000);
+    let now = fx.current().unwrap();
+    set_mode(&dir, 0o700);
+
+    assert!(
+        matches!(unavailable(&now), DirectoryProblem::PermissionDenied { .. }),
+        "{:?}",
+        now.directory
+    );
+}
+
+#[test]
+fn a_registered_path_reads_as_its_directory_state() {
+    let dir = tempfile::tempdir().unwrap();
+    let root = dir.path().canonicalize().unwrap();
+    let file = root.join("f");
+    std::fs::write(&file, "x").unwrap();
+
+    assert_eq!(
+        directory_state(root.to_str().unwrap()),
+        DirectoryState::Available { empty: false }
+    );
+    assert_eq!(
+        directory_state(file.to_str().unwrap()),
+        DirectoryState::Unavailable {
+            problem: DirectoryProblem::NotADirectory
+        }
+    );
+    std::fs::remove_file(&file).unwrap();
+    assert_eq!(
+        directory_state(root.to_str().unwrap()),
+        DirectoryState::Available { empty: true }
+    );
+}

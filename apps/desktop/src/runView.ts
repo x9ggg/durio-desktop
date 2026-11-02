@@ -15,7 +15,7 @@ import type {
   ToolCallRecords,
   ToolCallState,
   ToolCallView,
-  Workspace,
+  WorkspaceView,
 } from '@durio/protocol';
 
 export type Tone = 'ok' | 'err' | 'active';
@@ -118,13 +118,13 @@ export function latestOnly<T>() {
   };
 }
 
-export function canSend(input: string, readiness: RunReadiness | undefined, workspaces: Workspace[]): boolean {
-  return input.trim() !== '' && readiness?.blocked === null && workspaces.length > 0;
-}
-
-/** 未明确选择时用列表第一个 Workspace。 */
-export function targetWorkspace(selected: string, workspaces: Workspace[]): string | undefined {
-  return selected || workspaces[0]?.id;
+/** 当前 Workspace 可用、宿主可派发且有输入时才可发送；宿主受理前仍会再次核对目录。 */
+export function canSend(
+  input: string,
+  readiness: RunReadiness | undefined,
+  workspace: WorkspaceView | null | undefined,
+): boolean {
+  return input.trim() !== '' && readiness?.blocked === null && workspace?.directory.state === 'available';
 }
 
 export function readinessLine(readiness: RunReadiness | undefined): string {
