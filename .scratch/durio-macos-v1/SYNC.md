@@ -24,7 +24,7 @@
 | [P0 骨架：Tauri＋Pi SDK＋模型中继、宿主命令与可查 Trace](issues/42-p0-skeleton.md) | 创建实现票，发布完整规格（Problem Statement 至 Further Notes），添加 `ready-for-agent` 标签，保持 OPEN、无负责人、无 blocked-by，父票为地图；记录真实 GitHub 编号与 URL | 正文、标签、OPEN、映射与关系回读确认；不得把规格就绪当作实现完成而关闭 |
 | [43：桌面启动与 Gateway 连接](issues/43-desktop-gateway-connection.md) | 票 42 有真实映射后创建其子票；发布交付内容、验收条件与范围，保留实现分诊标签、无负责人、无 blocked-by，记录真实编号与 URL；发布实施、修复、最终评审和 Closeout record 中用户明确的限定 CRAP 接受，再以 completed 关闭。指标未达标、仅本票接受须原样保留；未推送资产只给本地指针 | 正文、父子关系、接受评论 URL、CLOSED／COMPLETED 与映射回读确认；不得改写为 CRAP 已通过 |
 | [44：发送一句话，收到 Pi 回复并查看 Trace](issues/44-pi-reply-and-trace.md) | 票 43 有真实映射后创建；父票 42、原生 blocked-by 43，保留依赖边；保留实现分诊标签、无负责人。发布完整正文、Delivery record、验收更正、Review fixes 与其勘误／裁定、Review fixes round 2、最终独立复审及 Closeout record，再以 completed 关闭。保留历史 TDD 偏差、变异误报与已披露限制；未推送资产只给本地分支与提交指针 | 正文、父子与依赖关系、接受评论 URL、CLOSED／COMPLETED 与映射回读确认；不得把假上游证据写成 P0 门槛通过 |
-| [45：Pi 执行宿主命令并根据结果继续回复](issues/45-host-shell-tool-roundtrip.md) | 票 44 有真实映射后创建；父票 42、原生 blocked-by 44，保留依赖边并说明前置已满足；添加 `ready-for-agent`，保持 OPEN、无负责人、未实施，发布完整实现票正文并记录映射 | 正文、标签、OPEN、父子与阻塞关系及映射回读确认 |
+| [45：Pi 执行宿主命令并根据结果继续回复](issues/45-host-shell-tool-roundtrip.md) | 票 44 有真实映射后创建；父票 42、原生 blocked-by 44，保留依赖边并说明前置已满足；添加 `ready-for-agent`，保持 OPEN；发布完整实现票正文、Delivery record（含实现对应、证据、剩余限制）与三轮独立评审记录及处理；本地分支与提交只给指针（未推送） | 正文、标签、OPEN、父子与阻塞关系、评论 URL 及映射回读确认；不得写成用户已验收或 P0 门槛通过 |
 | [46：接通 OpenDesign，完成 P0 真实闭环](issues/46-opendesign-p0-acceptance.md) | 票 45 有真实映射后创建；父票 42、原生 blocked-by 45，添加 `ready-for-agent`，保持 OPEN、无负责人，发布完整实现票正文并记录映射 | 正文、标签、OPEN、父子与阻塞关系及映射回读确认 |
 | [macOS 初版的首个可验证闭环、能力分期与完整 Core 验收如何确定？](issues/02-scope-and-stages.md) | 保留原分期决议，追加模型服务范围修订引用 | 明确本地模型不纳入初版、OpenDesign／Responses 使用路径；保留 CLOSED |
 | [权限、隔离和敏感信息保护的可执行边界如何定义？](issues/08-security-boundaries.md) | 核对既有决议与关闭，并追加生命周期及初版本地模型范围澄清引用；追加路线第二次修订的验收场景拆分评论 | 不重复发旧决议，后续引用指向实际新评论 |
@@ -291,3 +291,9 @@ CRAP 指标仍未满足且尚未取得明确的带缺口接受；票 43 保持�
 最终复审汇总、103 文件候选清单及 F1／F2 原始 RED、最终 137 项检查和质量工具输出已按原字节归档至 `deliveries/44-pi-reply-trace/`，由 artifact-receipt.json 记录来源与哈希。旧截图、旧失败和 TDD 偏差不改写，不把变异工具原误报当作真实杀死，也不把旧截图升级为最终 SHA 的新实机观察。本次只改本地记录和归档，复用产品检查，产品代码与测试不变。
 
 票 45 前置已满足，仍保留 blocked-by 44，未认领、未实施；票 46 仍等待票 45。父票 42、票 43 和 P0 阶段清单不变。沿用本地提交授权，未推送、合并、发布、写 GitHub 或调用真实模型；GitHub 尚未创建票 44，Sync 仍为 pending。恢复远端后按上表发布并关闭，回读后才标已同步。
+
+## 票 45 本地实施（2026-11-02）
+
+用户调用 `implement`＋`ub-mode` 实施票 45，允许本地提交，禁止推送、合并、发布与写 GitHub。自 `5706fa78` 新建分支 `codex/p0-45-host-shell-roundtrip`，本地提交 `dc22a07d`、`73767d45`、`db644ad1`、`221020e8`、`c600f3c3`、`ee29ddce`、`4d216602`、`9c4c4748`、`eba86ff6`、`ead9152a`，评审修复 `26bf9ff1`、`14d2adf3`、`e92a57c2`、`ff6ff748`，及本记录提交。新增 `crates/supervisor`、核心库迁移 5／6、控制协议 v3；Pi SDK 1.4.0 的唯一工具 `bash` 经宿主与每 Run 执行监督器执行。`pnpm check` 174 项通过；`tauri dev` 演示（`eba86ff6`）与评审修复后复验（`e92a57c2`），本机开发数据区迁移前均已复制备份。三轮全新上下文独立评审的发现已处理或说明不采纳。只用假上游与合成凭证，未调用真实模型。
+
+票 45 保持 OPEN、待用户验收；父票 42、票 43／44 记录与 P0 阶段清单未改，票 46 未开始。上方逐票动作已更新。未推送、合并、发布或写 GitHub。

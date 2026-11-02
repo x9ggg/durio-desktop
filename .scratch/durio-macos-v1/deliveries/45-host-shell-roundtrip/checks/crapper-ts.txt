@@ -1,0 +1,231 @@
++ (/Users/nineofour/Durio-desktop) npx --yes c8 --reporter=lcov --reports-dir /Users/nineofour/Durio-desktop/target/coverage/typescript npm test
+
+> test
+> pnpm -r test && pnpm test:fixtures && cargo test --workspace
+
+Scope: 3 of 4 workspace projects
+packages/gateway test$ ../../apps/desktop/sidecars/node/bin/node --test 'test/**/*.test.ts'
+apps/desktop test$ sidecars/node/bin/node --test 'src/**/*.test.ts'
+apps/desktop test: ✔ a change before the subscription is registered still reaches the UI (2.687584ms)
+apps/desktop test: ✔ a snapshot that answers late never rolls back a newer event (1.230792ms)
+apps/desktop test: ✔ stopping before registration completes unsubscribes and delivers nothing more (0.4925ms)
+apps/desktop test: ✔ a failed status query is reported instead of leaving the panel silent (0.479084ms)
+apps/desktop test: ✔ the gateway panel never claims Run dispatch by itself; it names what the gateway declared (0.756583ms)
+apps/desktop test: ✔ a connection shows what the host observed about the gateway process (0.462334ms)
+apps/desktop test: ✔ each failure names its cause with the observed details (0.208042ms)
+apps/desktop test: ✔ run status names the stage and detail that the host recorded (1.022083ms)
+apps/desktop test: ✔ usage shows missing fields as not returned, never as zero (0.23ms)
+apps/desktop test: ✔ an interrupted attempt shows its partial usage and says the final usage is unknown (0.092ms)
+apps/desktop test: ✔ the final report wins field by field; a field it leaves out keeps the partial value, marked as such (0.081125ms)
+apps/desktop test: ✔ trace state reports gaps and unfinished records instead of claiming completeness (0.202792ms)
+apps/desktop test: ✔ attempt labels carry the HTTP status and failure (0.065125ms)
+apps/desktop test: ✔ output: live text while running, the stored output once the run has ended (0.068375ms)
+apps/desktop test: ✔ request bodies are shown as formatted JSON when they are JSON (0.104ms)
+apps/desktop test: ✔ only the latest of overlapping reads is applied (0.131834ms)
+apps/desktop test: ✔ the composer sends only with input, a workspace and a host that can dispatch (0.087834ms)
+apps/desktop test: ✔ the readiness line states why dispatch is blocked, or which model path is used (0.086417ms)
+apps/desktop test: ✔ a run row shows status, output and any trace gap (0.099334ms)
+apps/desktop test: ✔ saved records render as the request payload and ordered response events (0.142084ms)
+apps/desktop test: ✔ trace details are shown only for the selected run (0.060583ms)
+apps/desktop test: ✔ a tool call shows its command, executor, workspace and the requests it came from and went to (0.188458ms)
+apps/desktop test: ✔ a failed, unknown or unstarted command is never shown as a success (0.110333ms)
+apps/desktop test: ✔ a model request names the tool calls whose results it first carried (0.063833ms)
+apps/desktop test: ✔ the full output and the model view are shown separately, with missing records said as missing (0.075667ms)
+apps/desktop test: ℹ tests 25
+apps/desktop test: ℹ suites 0
+apps/desktop test: ℹ pass 25
+apps/desktop test: ℹ fail 0
+apps/desktop test: ℹ cancelled 0
+apps/desktop test: ℹ skipped 0
+apps/desktop test: ℹ todo 0
+apps/desktop test: ℹ duration_ms 98.99425
+apps/desktop test: Done
+packages/gateway test: ✔ sends the host-issued identity and stays connected until the host goes away (58.303792ms)
+packages/gateway test: ✔ reports the rejection reason and does not treat it as connected (1.147667ms)
+packages/gateway test: ✔ control config names every missing variable (0.335458ms)
+packages/gateway test: ✔ host frames that break the protocol end the channel with an explicit error, never as connected (5.346416ms)
+packages/gateway test: ✔ a second welcome after the handshake is a protocol error, not silently ignored (0.796875ms)
+packages/gateway test: ✔ after the handshake run commands reach the handler and its events reach the host (201.891375ms)
+packages/gateway test: ✔ run commands missing fields are protocol errors (2.732875ms)
+packages/gateway test: ✔ declares the Pi SDK version it actually loaded (0.959084ms)
+packages/gateway test: ✔ a text run streams Pi output and finishes with the reply (92.436667ms)
+packages/gateway test: ✔ model failures are reported as failed at the model stage with what Pi saw (24.002208ms)
+packages/gateway test: ✔ the outcome follows the last assistant message, keeping streamed text when Pi stops short (0.19675ms)
+packages/gateway test: ✔ a bash call is handed to the host by its tool call id and Pi continues from the host result (14.514167ms)
+packages/gateway test: ✔ a non-zero exit and a host failure both reach Pi as failed tool results (26.733541ms)
+packages/gateway test: ✔ a bash call that is already aborted is never sent to the host (0.399458ms)
+packages/gateway test: ✔ aborting or timing out asks the host to stop the command and reports it the way Pi expects (31.600667ms)
+packages/gateway test: ✔ the host decides where and how the command runs: neither Pi cwd nor env is sent (0.195042ms)
+packages/gateway test: ℹ tests 16
+packages/gateway test: ℹ suites 0
+packages/gateway test: ℹ pass 16
+packages/gateway test: ℹ fail 0
+packages/gateway test: ℹ cancelled 0
+packages/gateway test: ℹ skipped 0
+packages/gateway test: ℹ todo 0
+packages/gateway test: ℹ duration_ms 695.609708
+packages/gateway test: Done
+$ apps/desktop/sidecars/node/bin/node --test scripts/
+✔ captures the full request body and headers it actually received (21.521917ms)
+✔ the default stream ends with response.completed whose usage is final, after a cumulative decoy (4.566333ms)
+✔ a wrong key is refused (2.52375ms)
+✔ scenario markers in the request select a controlled fault (4.818375ms)
+✔ the observation endpoint returns captured requests without capturing itself (2.971667ms)
+✔ a non-streaming request gets the whole JSON response, and unknown routes are 404 (2.622875ms)
+✔ only POST /responses is answered, and a body that is not JSON gets the whole response (1.934708ms)
+✔ the default stream is a fixed, well-formed Responses event sequence (1.301291ms)
+✔ echo scenarios put the received credential in a header, an event name and across transport chunks (34.216667ms)
+✔ stream endings without a terminal event: an empty stream and a half frame both end normally (2.296709ms)
+✔ a query string does not change the route (1.265042ms)
+✔ a shell scenario first proposes one bash call whose arguments and call id are in the stream (1.999833ms)
+✔ the final reply comes only after the matching call id carries the expected tool result (3.530666ms)
+✔ the failing and long-output scenarios each accept only their own kind of result (3.671ms)
+ℹ tests 14
+ℹ suites 0
+ℹ pass 14
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 164.831333
+sh: cargo: command not found
+TypeScript coverage exited 127 in /Users/nineofour/Durio-desktop. TypeScript coverage will score 0%.
++ (/Users/nineofour/Durio-desktop/apps/desktop) npx --yes c8 --reporter=lcov --reports-dir /Users/nineofour/Durio-desktop/target/coverage/typescript/apps__desktop npm test
+
+> @durio/desktop@0.1.0 test
+> sidecars/node/bin/node --test 'src/**/*.test.ts'
+
+✔ a change before the subscription is registered still reaches the UI (2.416416ms)
+✔ a snapshot that answers late never rolls back a newer event (0.658708ms)
+✔ stopping before registration completes unsubscribes and delivers nothing more (0.346416ms)
+✔ a failed status query is reported instead of leaving the panel silent (0.349375ms)
+✔ the gateway panel never claims Run dispatch by itself; it names what the gateway declared (0.694ms)
+✔ a connection shows what the host observed about the gateway process (0.440583ms)
+✔ each failure names its cause with the observed details (0.2ms)
+✔ run status names the stage and detail that the host recorded (1.015334ms)
+✔ usage shows missing fields as not returned, never as zero (0.242583ms)
+✔ an interrupted attempt shows its partial usage and says the final usage is unknown (0.082916ms)
+✔ the final report wins field by field; a field it leaves out keeps the partial value, marked as such (0.079416ms)
+✔ trace state reports gaps and unfinished records instead of claiming completeness (0.202959ms)
+✔ attempt labels carry the HTTP status and failure (0.061542ms)
+✔ output: live text while running, the stored output once the run has ended (0.069791ms)
+✔ request bodies are shown as formatted JSON when they are JSON (0.097333ms)
+✔ only the latest of overlapping reads is applied (0.141917ms)
+✔ the composer sends only with input, a workspace and a host that can dispatch (0.090375ms)
+✔ the readiness line states why dispatch is blocked, or which model path is used (0.086666ms)
+✔ a run row shows status, output and any trace gap (0.098875ms)
+✔ saved records render as the request payload and ordered response events (0.130583ms)
+✔ trace details are shown only for the selected run (0.061083ms)
+✔ a tool call shows its command, executor, workspace and the requests it came from and went to (0.184292ms)
+✔ a failed, unknown or unstarted command is never shown as a success (0.104917ms)
+✔ a model request names the tool calls whose results it first carried (0.061708ms)
+✔ the full output and the model view are shown separately, with missing records said as missing (0.069625ms)
+ℹ tests 25
+ℹ suites 0
+ℹ pass 25
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 94.174834
++ (/Users/nineofour/Durio-desktop/packages/gateway) npx --yes c8 --reporter=lcov --reports-dir /Users/nineofour/Durio-desktop/target/coverage/typescript/packages__gateway npm test
+
+> @durio/gateway@0.1.0 test
+> ../../apps/desktop/sidecars/node/bin/node --test 'test/**/*.test.ts'
+
+✔ sends the host-issued identity and stays connected until the host goes away (58.823417ms)
+✔ reports the rejection reason and does not treat it as connected (1.377625ms)
+✔ control config names every missing variable (0.37675ms)
+✔ host frames that break the protocol end the channel with an explicit error, never as connected (5.365542ms)
+✔ a second welcome after the handshake is a protocol error, not silently ignored (1.12425ms)
+✔ after the handshake run commands reach the handler and its events reach the host (201.691625ms)
+✔ run commands missing fields are protocol errors (2.476166ms)
+✔ declares the Pi SDK version it actually loaded (0.913916ms)
+✔ a text run streams Pi output and finishes with the reply (88.8735ms)
+✔ model failures are reported as failed at the model stage with what Pi saw (25.532667ms)
+✔ the outcome follows the last assistant message, keeping streamed text when Pi stops short (0.186916ms)
+✔ a bash call is handed to the host by its tool call id and Pi continues from the host result (14.639583ms)
+✔ a non-zero exit and a host failure both reach Pi as failed tool results (27.9825ms)
+✔ a bash call that is already aborted is never sent to the host (0.408542ms)
+✔ aborting or timing out asks the host to stop the command and reports it the way Pi expects (32.865583ms)
+✔ the host decides where and how the command runs: neither Pi cwd nor env is sent (0.205958ms)
+ℹ tests 16
+ℹ suites 0
+ℹ pass 16
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 685.376125
+CRAP Report
+===========
+Languages: typescript
+
+Function                       Namespace                             CC    Cov%     CRAP
+----------------------------------------------------------------------------------------
+usageRows                      runView                                9 100.0%      9.0
+startFakeModel                 scripts.fake-upstream.fake-model       8 100.0%      8.0
+outcomeOf                      piRuns                                 7 100.0%      7.0
+readinessLine                  runView                                7 100.0%      7.0
+toolStatus                     runView                                7 100.0%      7.0
+createPiRuns                   piRuns                                 6  85.7%      6.1
+runPi                          piRuns                                 6  85.7%      6.1
+AttemptCard                    RunsPanel                              2   0.0%      6.0
+Composer                       RunsPanel                              2   0.0%      6.0
+ErrorLine                      RunsPanel                              2   0.0%      6.0
+RecordsView                    RunsPanel                              2   0.0%      6.0
+RunTrace                       RunsPanel                              2   0.0%      6.0
+ToolRecordsView                RunsPanel                              2   0.0%      6.0
+readDetail                     RunsPanel                              2   0.0%      6.0
+submitRun                      RunsPanel                              2   0.0%      6.0
+parseHostFrame                 hostFrame                              6 100.0%      6.0
+describeRun                    runView                                6 100.0%      6.0
+refusal                        scripts.fake-upstream.fake-model       6 100.0%      6.0
+createSession                  piRuns                                 3  33.3%      5.7
+runOutput                      runView                                5  80.0%      5.2
+toolResultOf                   scripts.fake-upstream.fake-model       5  80.0%      5.2
+responseHead                   runView                                4  60.0%      5.0
+toolRecordsText                runView                                5 100.0%      5.0
+textStream                     scripts.fake-upstream.fake-model       5 100.0%      5.0
+delivered                      piRuns                                 4  83.3%      4.1
+hostShell                      piRuns                                 4 100.0%      4.0
+watchStop                      piRuns                                 4 100.0%      4.0
+canSend                        runView                                4 100.0%      4.0
+describeToolCall               runView                                4 100.0%      4.0
+traceState                     runView                                4 100.0%      4.0
+toolTurn                       scripts.fake-upstream.fake-model       4 100.0%      4.0
+requestName                    runView                                3  66.7%      3.3
+isFields                       hostFrame                              3 100.0%      3.0
+eventLine                      runView                                3 100.0%      3.0
+recordsText                    runView                                3 100.0%      3.0
+targetWorkspace                runView                                3 100.0%      3.0
+traceFor                       runView                                3 100.0%      3.0
+responseText                   runView                                2  66.7%      2.1
+Facts                          RunsPanel                              1   0.0%      2.0
+RunRow                         RunsPanel                              1   0.0%      2.0
+RunsPanel                      RunsPanel                              1   0.0%      2.0
+ToolCallCard                   RunsPanel                              1   0.0%      2.0
+TraceDetail                    RunsPanel                              1   0.0%      2.0
+useHostRuns                    RunsPanel                              1   0.0%      2.0
+isKey                          hostFrame                              2 100.0%      2.0
+attemptLabel                   runView                                2 100.0%      2.0
+latestOnly                     runView                                2 100.0%      2.0
+prettyBody                     runView                                2 100.0%      2.0
+requestSources                 runView                                2 100.0%      2.0
+runRow                         runView                                2 100.0%      2.0
+completedResponse              scripts.fake-upstream.fake-model       2 100.0%      2.0
+streamReply                    scripts.fake-upstream.fake-model       2 100.0%      2.0
+wantsStream                    scripts.fake-upstream.fake-model       2 100.0%      2.0
+allStrings                     hostFrame                              1 100.0%      1.0
+hostBashTool                   piRuns                                 1 100.0%      1.0
+modelCallId                    piRuns                                 1 100.0%      1.0
+noResources                    piRuns                                 1 100.0%      1.0
+piSdkProvider                  piRuns                                 1 100.0%      1.0
+waiterKey                      piRuns                                 1 100.0%      1.0
+callIdOf                       scripts.fake-upstream.fake-model       1 100.0%      1.0
+echoStream                     scripts.fake-upstream.fake-model       1 100.0%      1.0
+frame                          scripts.fake-upstream.fake-model       1 100.0%      1.0
+functionCall                   scripts.fake-upstream.fake-model       1 100.0%      1.0
+messageWith                    scripts.fake-upstream.fake-model       1 100.0%      1.0
+proposeCall                    scripts.fake-upstream.fake-model       1 100.0%      1.0
+Wrote /Users/nineofour/Durio-desktop/.metrics/crap.edn

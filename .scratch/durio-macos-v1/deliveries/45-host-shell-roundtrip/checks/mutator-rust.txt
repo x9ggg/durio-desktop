@@ -1,0 +1,1317 @@
++ (/Users/nineofour/Durio-desktop/crates/supervisor) cargo llvm-cov --lcov --output-path /Users/nineofour/Durio-desktop/target/coverage/rust/crates__supervisor/lcov.info
+info: cargo-llvm-cov currently setting cfg(coverage); you can opt-out it by passing --no-cfg-coverage
+   Compiling durio-supervisor v0.1.0 (/Users/nineofour/Durio-desktop/crates/supervisor)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.69s
+     Running unittests src/main.rs (/Users/nineofour/Durio-desktop/target/llvm-cov-target/debug/deps/durio_supervisor-cf2f49f0ddf19ff0)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/supervisor.rs (/Users/nineofour/Durio-desktop/target/llvm-cov-target/debug/deps/supervisor-2334212210fbcad0)
+
+running 5 tests
+[supervisor] Run run-1：宿主拒绝握手：token mismatch
+test a_command_that_cannot_start_is_reported_as_such ... ok
+test a_supervisor_rejected_by_the_host_exits_without_running_anything ... ok
+test a_command_runs_in_its_cwd_with_only_the_given_environment_and_reports_output_and_exit ... ok
+[supervisor] Run run-1 控制通道结束（宿主已关闭控制通道），已终止仍在运行的命令
+test kill_stops_the_whole_process_group_of_that_command ... ok
+test when_the_control_connection_ends_running_commands_stop_and_the_supervisor_exits ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.41s
+
+
+    Finished report saved to /Users/nineofour/Durio-desktop/target/coverage/rust/crates__supervisor/lcov.info
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/control.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_desktop.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_desktop/blob_store.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_desktop/blob_store/BlobRef.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_desktop/blob_store/BlobStore.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_desktop/data_area/AppDataArea.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_desktop/gateway.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_desktop/gateway/ControlSocket.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_desktop/gateway/Gateway.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_desktop/gateway/GatewayLaunch.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_desktop/gateway/GatewayLink.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_desktop/host/Host.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_desktop/model_service/ModelService.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_desktop/redact.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_desktop/redact/Redactor.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_desktop/redact/StreamRedactor.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_desktop/relay.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_desktop/relay/Recorder.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_desktop/relay/Relay.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_desktop/relay/Shared.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_desktop/run_manager.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_desktop/run_manager/RunManager.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_desktop/run_manager/UiEvent.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_desktop/shared.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_desktop/store.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_desktop/store/CoreStore.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_desktop/store/WorkspaceRoot.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_desktop/store/runs.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_desktop/store/runs/CoreStore.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_platform/macos.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_platform/macos/MacOs.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_supervisor.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_supervisor/Exec.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_supervisor/Running.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/gatewayStatusFeed.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/gatewayView.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/gen-ts.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/hostFrame.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/piRuns.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/runView.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/scripts.fake-upstream.fake-model.edn
+KILLED    crates/supervisor/src/main.rs:34 0 -> 1
+Function     Namespace                  Killed  Survived  Uncovered  Sites   Score
+----------------------------------------------------------------------------------
+connect      durio_supervisor                0         0          0      0    n/a
+execute      durio_supervisor                0         0          0      0    n/a
+kill         durio_supervisor::Running       0         0          0      0    n/a
+kill_all     durio_supervisor::Running       0         0          0      0    n/a
+main         durio_supervisor                0         0          0      0    n/a
+next_command durio_supervisor                0         0          0      0    n/a
+run          durio_supervisor::Exec          0         0          0      0    n/a
+serve        durio_supervisor                0         0          0      0    n/a
+write_frame  durio_supervisor                0         0          0      0    n/a
+lock         durio_supervisor::Running       1         0          0      1 100.0%
+----------------------------------------------------------------------------------
+Total                                        1         0          0      1  100.0%
+=== apps/desktop/src-tauri/src/supervisor.rs
++ (/Users/nineofour/Durio-desktop/apps/desktop/src-tauri) cargo llvm-cov --lcov --output-path /Users/nineofour/Durio-desktop/target/coverage/rust/apps__desktop__src-tauri/lcov.info
+info: cargo-llvm-cov currently setting cfg(coverage); you can opt-out it by passing --no-cfg-coverage
+   Compiling durio-desktop v0.1.0 (/Users/nineofour/Durio-desktop/apps/desktop/src-tauri)
+   Compiling durio-protocol v0.1.0 (/Users/nineofour/Durio-desktop/crates/protocol)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 5.24s
+     Running unittests src/main.rs (/Users/nineofour/Durio-desktop/target/llvm-cov-target/debug/deps/durio_desktop-5659651354e8f4ef)
+
+running 97 tests
+test data_area::tests::a_second_holder_in_the_same_process_is_refused ... ok
+test blob_store::tests::only_blob_identifiers_are_read ... ok
+test blob_store::tests::a_failed_write_leaves_no_blob_and_reports_the_error ... ok
+test blob_store::tests::identical_content_is_stored_once_under_its_sha256 ... ok
+test data_area::tests::a_holder_in_another_process_is_refused ... ok
+test data_area::tests::the_area_is_available_again_once_the_holding_process_exits ... ok
+test gateway::tests::control_token_is_redacted_from_gateway_logs ... ok
+test gateway::tests::both_output_streams_reach_the_log_as_complete_records ... ok
+test gateway::tests::after_the_handshake_host_frames_reach_the_gateway_and_its_frames_reach_the_host ... ok
+test gateway::tests::exit_before_handshake_is_reported_with_the_exit_status ... ok
+test gateway::tests::frames_cannot_be_sent_once_the_gateway_is_gone ... ok
+test gateway::tests::missing_runtime_is_reported_as_such ... ok
+test gateway::tests::incompatible_protocol_version_is_rejected_with_both_versions ... ok
+test gateway::tests::a_gateway_that_exits_on_terminate_is_not_killed_and_shutdown_returns_promptly ... ok
+test gateway::tests::a_frame_that_breaks_the_protocol_after_the_handshake_disconnects_the_gateway ... ok
+test gateway::tests::hello_carrying_the_token_is_rejected_without_echoing_it ... ok
+test gateway::tests::every_published_status_carries_a_newer_revision ... ok
+test gateway::tests::gateway_exit_after_connecting_is_observed_as_disconnected ... ok
+kill: 94113: No such process
+test gateway::tests::gateway_closing_the_channel_while_alive_is_disconnected_and_collected ... ok
+test gateway::tests::the_log_writer_finishes_once_both_streams_close ... ok
+test gateway::tests::the_gateway_inherits_no_host_environment ... ok
+test host::tests::a_launched_host_reports_the_missing_model_service_and_keeps_the_gateway ... ok
+test host::tests::without_an_execution_area_the_host_does_not_start ... ok
+test model_service::tests::a_complete_configuration_resolves_the_credential_by_variable_name ... ok
+test model_service::tests::a_model_id_carrying_the_credential_is_refused_because_the_gateway_would_receive_it ... ok
+test model_service::tests::a_partial_configuration_or_missing_credential_is_reported ... ok
+test model_service::tests::nothing_set_means_not_configured ... ok
+test model_service::tests::shown_metadata_never_carries_the_credential_but_the_upstream_address_is_sent_as_configured ... ok
+test redact::tests::a_byte_stream_cut_anywhere_never_lets_a_secret_or_its_prefix_through ... ok
+test redact::tests::a_growing_text_never_shows_a_prefix_of_a_secret ... ok
+test redact::tests::empty_secrets_are_ignored_and_longer_secrets_win ... ok
+test redact::tests::every_occurrence_of_every_known_secret_is_replaced ... ok
+test relay::tests::a_crlf_stream_split_across_chunks_yields_whole_events ... ok
+test gateway::tests::wrong_token_is_rejected_as_auth_failure ... ok
+test gateway::tests::control_socket_accepts_only_the_first_connection ... ok
+test relay::tests::a_request_record_that_cannot_be_saved_is_never_sent_and_closes_the_run ... ok
+test relay::tests::a_proposed_tool_call_is_recorded_and_its_result_is_not_forwarded_until_recorded ... ok
+test relay::tests::a_relayed_request_reaches_the_upstream_with_the_host_credential_and_is_recorded_in_order ... ok
+kill: 94117: No such process
+test gateway::tests::real_gateway_connects_on_pinned_node_and_declares_the_pi_sdk_it_loaded ... ok
+test relay::tests::a_wrong_or_missing_token_is_refused_without_reaching_the_upstream ... ok
+test relay::tests::classification_covers_whole_json_bodies_failed_streams_and_unreachable_upstreams ... ok
+test relay::tests::a_response_that_cannot_be_recorded_leaves_a_gap_and_stops_further_requests ... ok
+test relay::tests::routes_only_accept_a_run_scoped_v1_path ... ok
+test relay::tests::snapshots_merge_field_by_field_and_the_final_report_wins_without_being_added ... ok
+test relay::tests::sse_blocks_keep_event_names_and_multi_line_data ... ok
+kill: 94119: No such process
+test gateway::tests::real_gateway_exits_when_the_host_disappears ... ok
+test relay::tests::an_unreachable_upstream_is_recorded_as_such_without_leaking_the_address_credential ... ok
+test relay::tests::a_stream_that_ends_cleanly_without_a_terminal_event_is_interrupted_not_completed ... ok
+test gateway::tests::spawn_failure_releases_the_control_socket_and_a_retry_connects ... ok
+test relay::tests::upstream_faults_are_recorded_as_what_actually_happened ... ok
+test relay::tests::the_upstream_credential_never_reaches_the_provider_in_headers_bodies_or_split_chunks ... ok
+test relay::tests::known_secrets_never_reach_the_core_store_blobs_or_error_summaries ... ok
+test run_manager::tests::a_gateway_that_goes_away_mid_run_fails_the_run_at_the_gateway_stage ... ok
+kill: 94125: No such process
+test gateway::tests::silent_gateway_times_out_and_is_terminated ... ok
+test run_manager::tests::a_trace_gap_asks_the_gateway_to_stop_the_run ... ok
+test run_manager::tests::a_refused_model_id_keeps_runs_blocked_and_the_reason_shown_never_carries_the_credential ... ok
+test run_manager::tests::a_relay_token_that_does_not_match_never_reaches_the_upstream ... ok
+test run_manager::tests::a_missing_record_reads_as_missing_but_a_damaged_one_is_reported ... ok
+test run_manager::tests::once_a_run_has_ended_its_relay_token_no_longer_works ... ok
+test run_manager::tests::a_non_zero_exit_stays_a_failed_command_in_the_record_while_pi_explains_it ... ok
+test run_manager::tests::ui_events_map_to_their_tauri_event_names_and_payloads ... ok
+test run_manager::tests::a_supervisor_lost_mid_command_leaves_the_result_unknown_and_runs_nothing_again ... ok
+test run_manager::tests::an_input_runs_real_pi_through_the_relay_and_its_trace_reads_back_from_the_store ... ok
+test run_manager::tests::when_the_host_cannot_record_run_status_it_shows_the_gap_and_stops_the_run ... ok
+test run_manager::tests::output_beyond_pis_truncation_is_kept_whole_while_the_model_view_shows_what_pi_sent ... ok
+test run_manager::tests::pi_runs_a_shell_command_once_in_the_workspace_through_the_host_and_replies_from_its_result ... ok
+test run_manager::tests::provider_output_and_failure_details_are_redacted_before_storage_and_the_ui ... ok
+test run_manager::tests::the_gateway_never_receives_the_upstream_credential_and_shown_metadata_is_redacted ... ok
+kill: 94126: No such process
+test gateway::tests::shutdown_collects_descendants_that_ignore_terminate_after_the_leader_exits ... ok
+test run_manager::tests::when_the_gateway_dies_mid_command_the_command_and_supervisor_are_collected ... ok
+test store::runs::tests::a_finished_attempt_keeps_missing_usage_as_missing_and_reported_usage_as_reported ... ok
+test run_manager::tests::upstream_faults_through_real_pi_keep_what_was_received_and_never_claim_success ... ok
+test store::runs::tests::a_run_record_survives_reopening_the_core_store ... ok
+test store::runs::tests::an_accepted_input_is_one_run_linked_to_its_own_session_task_turn_and_agent_instance ... ok
+test store::runs::tests::an_input_for_an_unknown_workspace_is_not_accepted_and_leaves_nothing_behind ... ok
+test store::runs::tests::model_requests_are_numbered_per_run_and_each_has_its_own_attempt ... ok
+test store::runs::tests::the_first_terminal_status_and_the_first_trace_gap_are_kept ... ok
+test store::runs::tests::unfinished_runs_fail_together_when_the_gateway_goes_away ... ok
+test store::tests::a_workspace_cannot_reference_a_missing_project ... ok
+test store::tests::core_store_uses_wal_with_full_sync ... ok
+test store::tests::different_directories_get_their_own_project ... ok
+test store::tests::a_tool_call_needs_a_recorded_proposal_runs_once_per_call_id_and_ends_once ... ok
+test store::tests::only_an_existing_absolute_directory_can_be_registered ... ok
+test store::tests::registered_workspace_reads_back_after_reopening_the_core_store ... ok
+test store::tests::upgrading_a_ticket_43_core_store_keeps_its_registered_workspace ... ok
+test store::tests::registering_the_same_directory_again_returns_the_original_workspace ... ok
+test run_manager::tests::when_the_tool_call_cannot_be_registered_the_command_never_runs_and_nothing_follows ... ok
+test store::tests::upgrading_a_version_2_core_store_keeps_its_runs_and_attempts ... ok
+test store::tests::upgrading_a_version_3_core_store_keeps_final_usage_and_adds_an_empty_snapshot ... ok
+test gateway::tests::terminate_kills_only_a_group_that_ignores_terminate ... ok
+test store::tests::upgrading_a_version_4_core_store_keeps_its_runs_and_they_have_no_tool_calls ... ok
+test run_manager::tests::when_the_host_stops_a_run_mid_command_pi_cancels_it_and_the_command_is_stopped ... ok
+test run_manager::tests::when_the_tool_result_cannot_be_saved_it_is_not_released_to_pi_or_the_model ... ok
+test run_manager::tests::when_the_trace_cannot_be_recorded_the_run_stops_and_shows_the_gap ... ok
+test run_manager::tests::without_a_model_service_or_a_pi_capable_gateway_no_run_is_accepted ... ok
+test run_manager::tests::without_a_supervisor_the_command_is_not_run_by_anyone_else ... ok
+test gateway::tests::a_group_that_cannot_be_probed_is_not_reported_as_collected ... ok
+
+test result: ok. 97 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.03s
+
+
+    Finished report saved to /Users/nineofour/Durio-desktop/target/coverage/rust/apps__desktop__src-tauri/lcov.info
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/control.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_desktop.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_desktop/blob_store.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_desktop/blob_store/BlobRef.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_desktop/blob_store/BlobStore.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_desktop/data_area/AppDataArea.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_desktop/gateway.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_desktop/gateway/ControlSocket.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_desktop/gateway/Gateway.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_desktop/gateway/GatewayLaunch.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_desktop/gateway/GatewayLink.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_desktop/host/Host.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_desktop/model_service/ModelService.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_desktop/redact.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_desktop/redact/Redactor.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_desktop/redact/StreamRedactor.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_desktop/relay.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_desktop/relay/Recorder.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_desktop/relay/Relay.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_desktop/relay/Shared.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_desktop/run_manager.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_desktop/run_manager/RunManager.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_desktop/run_manager/UiEvent.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_desktop/shared.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_desktop/store.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_desktop/store/CoreStore.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_desktop/store/WorkspaceRoot.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_desktop/store/runs.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_desktop/store/runs/CoreStore.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_desktop/supervisor.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_desktop/supervisor/Supervisor.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_desktop/supervisor/SupervisorHub.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_desktop/supervisor/SupervisorLaunch.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_platform/macos.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_platform/macos/MacOs.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_supervisor.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_supervisor/Exec.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_supervisor/Running.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/gatewayStatusFeed.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/gatewayView.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/gen-ts.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/hostFrame.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/piRuns.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/runView.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/scripts.fake-upstream.fake-model.edn
+KILLED    apps/desktop/src-tauri/src/supervisor.rs:105 != -> ==
+KILLED    apps/desktop/src-tauri/src/supervisor.rs:123 delete !
+KILLED    apps/desktop/src-tauri/src/supervisor.rs:233 != -> ==
+KILLED    apps/desktop/src-tauri/src/supervisor.rs:234 || -> &&
+KILLED    apps/desktop/src-tauri/src/supervisor.rs:234 delete !
+KILLED    apps/desktop/src-tauri/src/supervisor.rs:292 1 -> 0
+KILLED    apps/desktop/src-tauri/src/supervisor.rs:304 1 -> 0
+Function      Namespace                                    Killed  Survived  Uncovered  Sites   Score
+-----------------------------------------------------------------------------------------------------
+accept_loop   durio_desktop::supervisor                         0         0          0      0    n/a
+close         durio_desktop::supervisor::Supervisor             0         0          0      0    n/a
+development   durio_desktop::supervisor::SupervisorLaunch       0         0          0      0    n/a
+drop          durio_desktop::supervisor::SupervisorHub          0         0          0      0    n/a
+drop          durio_desktop::supervisor::Supervisor             0         0          0      0    n/a
+exec          durio_desktop::supervisor::Supervisor             0         0          0      0    n/a
+execution_env durio_desktop::supervisor                         0         0          0      0    n/a
+kill          durio_desktop::supervisor::Supervisor             0         0          0      0    n/a
+pid           durio_desktop::supervisor::Supervisor             0         0          0      0    n/a
+reject        durio_desktop::supervisor                         0         0          0      0    n/a
+run_channel   durio_desktop::supervisor                         0         0          0      0    n/a
+send          durio_desktop::supervisor                         0         0          0      0    n/a
+handshake     durio_desktop::supervisor                         3         0          0      3 100.0%
+next_exec_id  durio_desktop::supervisor::Supervisor             1         0          0      1 100.0%
+serve         durio_desktop::supervisor::Supervisor             1         0          0      1 100.0%
+spawn         durio_desktop::supervisor::SupervisorHub          1         0          0      1 100.0%
+start         durio_desktop::supervisor::SupervisorHub          1         0          0      1 100.0%
+-----------------------------------------------------------------------------------------------------
+Total                                                           7         0          0      7  100.0%
+=== apps/desktop/src-tauri/src/run_manager.rs
++ (/Users/nineofour/Durio-desktop/apps/desktop/src-tauri) cargo llvm-cov --lcov --output-path /Users/nineofour/Durio-desktop/target/coverage/rust/apps__desktop__src-tauri/lcov.info
+info: cargo-llvm-cov currently setting cfg(coverage); you can opt-out it by passing --no-cfg-coverage
+   Compiling durio-desktop v0.1.0 (/Users/nineofour/Durio-desktop/apps/desktop/src-tauri)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 6.05s
+     Running unittests src/main.rs (/Users/nineofour/Durio-desktop/target/llvm-cov-target/debug/deps/durio_desktop-5659651354e8f4ef)
+
+running 97 tests
+test data_area::tests::a_second_holder_in_the_same_process_is_refused ... ok
+test blob_store::tests::only_blob_identifiers_are_read ... ok
+test blob_store::tests::a_failed_write_leaves_no_blob_and_reports_the_error ... ok
+test blob_store::tests::identical_content_is_stored_once_under_its_sha256 ... ok
+test data_area::tests::a_holder_in_another_process_is_refused ... ok
+test data_area::tests::the_area_is_available_again_once_the_holding_process_exits ... ok
+test gateway::tests::control_token_is_redacted_from_gateway_logs ... ok
+test gateway::tests::both_output_streams_reach_the_log_as_complete_records ... ok
+test gateway::tests::after_the_handshake_host_frames_reach_the_gateway_and_its_frames_reach_the_host ... ok
+test gateway::tests::exit_before_handshake_is_reported_with_the_exit_status ... ok
+test gateway::tests::frames_cannot_be_sent_once_the_gateway_is_gone ... ok
+test gateway::tests::missing_runtime_is_reported_as_such ... ok
+test gateway::tests::incompatible_protocol_version_is_rejected_with_both_versions ... ok
+test gateway::tests::a_gateway_that_exits_on_terminate_is_not_killed_and_shutdown_returns_promptly ... ok
+test gateway::tests::a_frame_that_breaks_the_protocol_after_the_handshake_disconnects_the_gateway ... ok
+test gateway::tests::hello_carrying_the_token_is_rejected_without_echoing_it ... ok
+test gateway::tests::every_published_status_carries_a_newer_revision ... ok
+test gateway::tests::gateway_exit_after_connecting_is_observed_as_disconnected ... ok
+kill: 2064: No such process
+test gateway::tests::gateway_closing_the_channel_while_alive_is_disconnected_and_collected ... ok
+test gateway::tests::the_log_writer_finishes_once_both_streams_close ... ok
+test gateway::tests::the_gateway_inherits_no_host_environment ... ok
+test gateway::tests::control_socket_accepts_only_the_first_connection ... ok
+test host::tests::without_an_execution_area_the_host_does_not_start ... ok
+test model_service::tests::a_complete_configuration_resolves_the_credential_by_variable_name ... ok
+test model_service::tests::a_model_id_carrying_the_credential_is_refused_because_the_gateway_would_receive_it ... ok
+test model_service::tests::a_partial_configuration_or_missing_credential_is_reported ... ok
+test model_service::tests::nothing_set_means_not_configured ... ok
+test model_service::tests::shown_metadata_never_carries_the_credential_but_the_upstream_address_is_sent_as_configured ... ok
+test redact::tests::a_byte_stream_cut_anywhere_never_lets_a_secret_or_its_prefix_through ... ok
+test redact::tests::a_growing_text_never_shows_a_prefix_of_a_secret ... ok
+test redact::tests::empty_secrets_are_ignored_and_longer_secrets_win ... ok
+test redact::tests::every_occurrence_of_every_known_secret_is_replaced ... ok
+test relay::tests::a_crlf_stream_split_across_chunks_yields_whole_events ... ok
+test gateway::tests::wrong_token_is_rejected_as_auth_failure ... ok
+test host::tests::a_launched_host_reports_the_missing_model_service_and_keeps_the_gateway ... ok
+test relay::tests::a_request_record_that_cannot_be_saved_is_never_sent_and_closes_the_run ... ok
+test relay::tests::a_relayed_request_reaches_the_upstream_with_the_host_credential_and_is_recorded_in_order ... ok
+test relay::tests::a_proposed_tool_call_is_recorded_and_its_result_is_not_forwarded_until_recorded ... ok
+kill: 2073: No such process
+test gateway::tests::real_gateway_connects_on_pinned_node_and_declares_the_pi_sdk_it_loaded ... ok
+kill: 2075: No such process
+test relay::tests::a_wrong_or_missing_token_is_refused_without_reaching_the_upstream ... ok
+test relay::tests::classification_covers_whole_json_bodies_failed_streams_and_unreachable_upstreams ... ok
+test gateway::tests::real_gateway_exits_when_the_host_disappears ... ok
+test relay::tests::routes_only_accept_a_run_scoped_v1_path ... ok
+test relay::tests::snapshots_merge_field_by_field_and_the_final_report_wins_without_being_added ... ok
+test relay::tests::sse_blocks_keep_event_names_and_multi_line_data ... ok
+test relay::tests::a_response_that_cannot_be_recorded_leaves_a_gap_and_stops_further_requests ... ok
+test relay::tests::an_unreachable_upstream_is_recorded_as_such_without_leaking_the_address_credential ... ok
+test relay::tests::a_stream_that_ends_cleanly_without_a_terminal_event_is_interrupted_not_completed ... ok
+test relay::tests::upstream_faults_are_recorded_as_what_actually_happened ... ok
+test gateway::tests::spawn_failure_releases_the_control_socket_and_a_retry_connects ... ok
+test relay::tests::the_upstream_credential_never_reaches_the_provider_in_headers_bodies_or_split_chunks ... ok
+test relay::tests::known_secrets_never_reach_the_core_store_blobs_or_error_summaries ... ok
+test run_manager::tests::a_gateway_that_goes_away_mid_run_fails_the_run_at_the_gateway_stage ... ok
+test run_manager::tests::a_trace_gap_asks_the_gateway_to_stop_the_run ... ok
+test run_manager::tests::a_refused_model_id_keeps_runs_blocked_and_the_reason_shown_never_carries_the_credential ... ok
+test run_manager::tests::a_relay_token_that_does_not_match_never_reaches_the_upstream ... ok
+test run_manager::tests::a_missing_record_reads_as_missing_but_a_damaged_one_is_reported ... ok
+kill: 2079: No such process
+test gateway::tests::silent_gateway_times_out_and_is_terminated ... ok
+test run_manager::tests::a_non_zero_exit_stays_a_failed_command_in_the_record_while_pi_explains_it ... ok
+test run_manager::tests::a_supervisor_lost_mid_command_leaves_the_result_unknown_and_runs_nothing_again ... ok
+test run_manager::tests::ui_events_map_to_their_tauri_event_names_and_payloads ... ok
+test run_manager::tests::once_a_run_has_ended_its_relay_token_no_longer_works ... ok
+test run_manager::tests::an_input_runs_real_pi_through_the_relay_and_its_trace_reads_back_from_the_store ... ok
+test run_manager::tests::when_the_host_cannot_record_run_status_it_shows_the_gap_and_stops_the_run ... ok
+test run_manager::tests::pi_runs_a_shell_command_once_in_the_workspace_through_the_host_and_replies_from_its_result ... ok
+test run_manager::tests::output_beyond_pis_truncation_is_kept_whole_while_the_model_view_shows_what_pi_sent ... ok
+test run_manager::tests::the_gateway_never_receives_the_upstream_credential_and_shown_metadata_is_redacted ... ok
+test run_manager::tests::upstream_faults_through_real_pi_keep_what_was_received_and_never_claim_success ... ok
+test run_manager::tests::when_the_gateway_dies_mid_command_the_command_and_supervisor_are_collected ... ok
+test run_manager::tests::provider_output_and_failure_details_are_redacted_before_storage_and_the_ui ... ok
+test store::runs::tests::a_finished_attempt_keeps_missing_usage_as_missing_and_reported_usage_as_reported ... ok
+test store::runs::tests::a_run_record_survives_reopening_the_core_store ... ok
+test store::runs::tests::an_accepted_input_is_one_run_linked_to_its_own_session_task_turn_and_agent_instance ... ok
+test store::runs::tests::an_input_for_an_unknown_workspace_is_not_accepted_and_leaves_nothing_behind ... ok
+test store::runs::tests::model_requests_are_numbered_per_run_and_each_has_its_own_attempt ... ok
+test store::runs::tests::the_first_terminal_status_and_the_first_trace_gap_are_kept ... ok
+test store::runs::tests::unfinished_runs_fail_together_when_the_gateway_goes_away ... ok
+test store::tests::a_tool_call_needs_a_recorded_proposal_runs_once_per_call_id_and_ends_once ... ok
+test store::tests::a_workspace_cannot_reference_a_missing_project ... ok
+test store::tests::core_store_uses_wal_with_full_sync ... ok
+test store::tests::different_directories_get_their_own_project ... ok
+test store::tests::only_an_existing_absolute_directory_can_be_registered ... ok
+test store::tests::registered_workspace_reads_back_after_reopening_the_core_store ... ok
+test store::tests::registering_the_same_directory_again_returns_the_original_workspace ... ok
+test store::tests::upgrading_a_ticket_43_core_store_keeps_its_registered_workspace ... ok
+test store::tests::upgrading_a_version_2_core_store_keeps_its_runs_and_attempts ... ok
+test store::tests::upgrading_a_version_3_core_store_keeps_final_usage_and_adds_an_empty_snapshot ... ok
+test store::tests::upgrading_a_version_4_core_store_keeps_its_runs_and_they_have_no_tool_calls ... ok
+test run_manager::tests::when_the_host_stops_a_run_mid_command_pi_cancels_it_and_the_command_is_stopped ... ok
+test run_manager::tests::when_the_tool_call_cannot_be_registered_the_command_never_runs_and_nothing_follows ... ok
+test run_manager::tests::when_the_tool_result_cannot_be_saved_it_is_not_released_to_pi_or_the_model ... ok
+kill: 2082: No such process
+test gateway::tests::shutdown_collects_descendants_that_ignore_terminate_after_the_leader_exits ... ok
+test run_manager::tests::without_a_model_service_or_a_pi_capable_gateway_no_run_is_accepted ... ok
+test run_manager::tests::without_a_supervisor_the_command_is_not_run_by_anyone_else ... ok
+test run_manager::tests::when_the_trace_cannot_be_recorded_the_run_stops_and_shows_the_gap ... ok
+test gateway::tests::terminate_kills_only_a_group_that_ignores_terminate ... ok
+test gateway::tests::a_group_that_cannot_be_probed_is_not_reported_as_collected ... ok
+
+test result: ok. 97 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.04s
+
+
+    Finished report saved to /Users/nineofour/Durio-desktop/target/coverage/rust/apps__desktop__src-tauri/lcov.info
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/control.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_desktop.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_desktop/blob_store.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_desktop/blob_store/BlobRef.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_desktop/blob_store/BlobStore.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_desktop/data_area/AppDataArea.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_desktop/gateway.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_desktop/gateway/ControlSocket.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_desktop/gateway/Gateway.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_desktop/gateway/GatewayLaunch.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_desktop/gateway/GatewayLink.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_desktop/host/Host.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_desktop/model_service/ModelService.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_desktop/redact.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_desktop/redact/Redactor.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_desktop/redact/StreamRedactor.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_desktop/relay.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_desktop/relay/Recorder.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_desktop/relay/Relay.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_desktop/relay/Shared.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_desktop/run_manager.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_desktop/run_manager/RunManager.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_desktop/run_manager/UiEvent.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_desktop/shared.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_desktop/store.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_desktop/store/CoreStore.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_desktop/store/WorkspaceRoot.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_desktop/store/runs.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_desktop/store/runs/CoreStore.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_desktop/supervisor.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_desktop/supervisor/Supervisor.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_desktop/supervisor/SupervisorHub.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_desktop/supervisor/SupervisorLaunch.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_platform/macos.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_platform/macos/MacOs.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_supervisor.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_supervisor/Exec.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_supervisor/Running.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/gatewayStatusFeed.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/gatewayView.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/gen-ts.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/hostFrame.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/piRuns.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/runView.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/scripts.fake-upstream.fake-model.edn
+KILLED    apps/desktop/src-tauri/src/run_manager.rs:172 0 -> 1
+KILLED    apps/desktop/src-tauri/src/run_manager.rs:172 0 -> 1
+KILLED    apps/desktop/src-tauri/src/run_manager.rs:347 == -> !=
+KILLED    apps/desktop/src-tauri/src/run_manager.rs:359 == -> !=
+KILLED    apps/desktop/src-tauri/src/run_manager.rs:426 false -> true
+KILLED    apps/desktop/src-tauri/src/run_manager.rs:437 1 -> 0
+KILLED    apps/desktop/src-tauri/src/run_manager.rs:578 + -> -
+KILLED    apps/desktop/src-tauri/src/run_manager.rs:640 false -> true
+KILLED    apps/desktop/src-tauri/src/run_manager.rs:701 true -> false
+KILLED    apps/desktop/src-tauri/src/run_manager.rs:803 == -> !=
+SURVIVED  apps/desktop/src-tauri/src/run_manager.rs:827 + -> -
+KILLED    apps/desktop/src-tauri/src/run_manager.rs:861 delete !
+Function          Namespace                               Killed  Survived  Uncovered  Sites   Score
+----------------------------------------------------------------------------------------------------
+answer_tool       durio_desktop::run_manager::RunManager       0         0          0      0    n/a
+attempt_records   durio_desktop::run_manager::RunManager       0         0          0      0    n/a
+changed           durio_desktop::run_manager::RunManager       0         0          0      0    n/a
+close_endpoint    durio_desktop::run_manager::RunManager       0         0          0      0    n/a
+drive             durio_desktop::run_manager::RunManager       0         0          0      0    n/a
+end_run           durio_desktop::run_manager::RunManager       0         0          0      0    n/a
+execute_tool      durio_desktop::run_manager::RunManager       0         0          0      0    n/a
+failed            durio_desktop::run_manager                   0         0          0      0    n/a
+finish_tool       durio_desktop::run_manager::RunManager       0         0          0      0    n/a
+forget            durio_desktop::run_manager::RunManager       0         0          0      0    n/a
+into_event        durio_desktop::run_manager::UiEvent          0         0          0      0    n/a
+is_live           durio_desktop::run_manager::RunManager       0         0          0      0    n/a
+on_frame          durio_desktop::run_manager::RunManager       0         0          0      0    n/a
+on_gateway_status durio_desktop::run_manager::RunManager       0         0          0      0    n/a
+prepare_tool      durio_desktop::run_manager::RunManager       0         0          0      0    n/a
+read_record       durio_desktop::run_manager::RunManager       0         0          0      0    n/a
+readiness         durio_desktop::run_manager::RunManager       0         0          0      0    n/a
+redact_status     durio_desktop::run_manager                   0         0          0      0    n/a
+refuse_for_gap    durio_desktop::run_manager::RunManager       0         0          0      0    n/a
+register_tool     durio_desktop::run_manager::RunManager       0         0          0      0    n/a
+run_detail        durio_desktop::run_manager::RunManager       0         0          0      0    n/a
+runs              durio_desktop::run_manager::RunManager       0         0          0      0    n/a
+start_run         durio_desktop::run_manager::RunManager       0         0          0      0    n/a
+stop_for_gap      durio_desktop::run_manager::RunManager       0         0          0      0    n/a
+store             durio_desktop::run_manager::RunManager       0         0          0      0    n/a
+summary           durio_desktop::run_manager::RunManager       0         0          0      0    n/a
+token_for_gateway durio_desktop::run_manager::RunManager       0         0          0      0    n/a
+tool_call_records durio_desktop::run_manager::RunManager       0         0          0      0    n/a
+tool_reply        durio_desktop::run_manager                   0         0          0      0    n/a
+with_gap          durio_desktop::run_manager::RunManager       0         0          0      0    n/a
+write             durio_desktop::run_manager::RunManager       0         0          0      0    n/a
+tool_state        durio_desktop::run_manager                   0         1          0      1   0.0%
+cancel_tool       durio_desktop::run_manager::RunManager       1         0          0      1 100.0%
+model_view        durio_desktop::run_manager::RunManager       1         0          0      1 100.0%
+on_output         durio_desktop::run_manager::RunManager       1         0          0      1 100.0%
+on_relay_event    durio_desktop::run_manager::RunManager       1         0          0      1 100.0%
+read_blob         durio_desktop::run_manager::RunManager       1         0          0      1 100.0%
+route             durio_desktop::run_manager                   1         0          0      1 100.0%
+run_tool          durio_desktop::run_manager::RunManager       1         0          0      1 100.0%
+start             durio_desktop::run_manager::RunManager       2         0          0      2 100.0%
+status_of         durio_desktop::run_manager                   1         0          0      1 100.0%
+wait_for_proposal durio_desktop::run_manager::RunManager       1         0          0      1 100.0%
+----------------------------------------------------------------------------------------------------
+Total                                                         11         1          0     12   91.7%
+=== apps/desktop/src-tauri/src/store/tools.rs
++ (/Users/nineofour/Durio-desktop/apps/desktop/src-tauri) cargo llvm-cov --lcov --output-path /Users/nineofour/Durio-desktop/target/coverage/rust/apps__desktop__src-tauri/lcov.info
+info: cargo-llvm-cov currently setting cfg(coverage); you can opt-out it by passing --no-cfg-coverage
+   Compiling durio-desktop v0.1.0 (/Users/nineofour/Durio-desktop/apps/desktop/src-tauri)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 5.78s
+     Running unittests src/main.rs (/Users/nineofour/Durio-desktop/target/llvm-cov-target/debug/deps/durio_desktop-5659651354e8f4ef)
+
+running 97 tests
+test data_area::tests::a_second_holder_in_the_same_process_is_refused ... ok
+test blob_store::tests::only_blob_identifiers_are_read ... ok
+test blob_store::tests::a_failed_write_leaves_no_blob_and_reports_the_error ... ok
+test blob_store::tests::identical_content_is_stored_once_under_its_sha256 ... ok
+test data_area::tests::a_holder_in_another_process_is_refused ... ok
+test data_area::tests::the_area_is_available_again_once_the_holding_process_exits ... ok
+test gateway::tests::control_token_is_redacted_from_gateway_logs ... ok
+test gateway::tests::both_output_streams_reach_the_log_as_complete_records ... ok
+test gateway::tests::frames_cannot_be_sent_once_the_gateway_is_gone ... ok
+test gateway::tests::exit_before_handshake_is_reported_with_the_exit_status ... ok
+test gateway::tests::after_the_handshake_host_frames_reach_the_gateway_and_its_frames_reach_the_host ... ok
+test gateway::tests::missing_runtime_is_reported_as_such ... ok
+test gateway::tests::incompatible_protocol_version_is_rejected_with_both_versions ... ok
+test gateway::tests::a_gateway_that_exits_on_terminate_is_not_killed_and_shutdown_returns_promptly ... ok
+test gateway::tests::a_frame_that_breaks_the_protocol_after_the_handshake_disconnects_the_gateway ... ok
+test gateway::tests::hello_carrying_the_token_is_rejected_without_echoing_it ... ok
+test gateway::tests::every_published_status_carries_a_newer_revision ... ok
+test gateway::tests::gateway_exit_after_connecting_is_observed_as_disconnected ... ok
+kill: 12497: No such process
+test gateway::tests::gateway_closing_the_channel_while_alive_is_disconnected_and_collected ... ok
+test gateway::tests::the_log_writer_finishes_once_both_streams_close ... ok
+test gateway::tests::the_gateway_inherits_no_host_environment ... ok
+test gateway::tests::control_socket_accepts_only_the_first_connection ... ok
+test host::tests::without_an_execution_area_the_host_does_not_start ... ok
+test model_service::tests::a_complete_configuration_resolves_the_credential_by_variable_name ... ok
+test model_service::tests::a_model_id_carrying_the_credential_is_refused_because_the_gateway_would_receive_it ... ok
+test model_service::tests::a_partial_configuration_or_missing_credential_is_reported ... ok
+test model_service::tests::nothing_set_means_not_configured ... ok
+test model_service::tests::shown_metadata_never_carries_the_credential_but_the_upstream_address_is_sent_as_configured ... ok
+test redact::tests::a_byte_stream_cut_anywhere_never_lets_a_secret_or_its_prefix_through ... ok
+test redact::tests::a_growing_text_never_shows_a_prefix_of_a_secret ... ok
+test redact::tests::empty_secrets_are_ignored_and_longer_secrets_win ... ok
+test redact::tests::every_occurrence_of_every_known_secret_is_replaced ... ok
+test relay::tests::a_crlf_stream_split_across_chunks_yields_whole_events ... ok
+test host::tests::a_launched_host_reports_the_missing_model_service_and_keeps_the_gateway ... ok
+test gateway::tests::wrong_token_is_rejected_as_auth_failure ... ok
+test relay::tests::a_request_record_that_cannot_be_saved_is_never_sent_and_closes_the_run ... ok
+test relay::tests::a_relayed_request_reaches_the_upstream_with_the_host_credential_and_is_recorded_in_order ... ok
+test relay::tests::a_proposed_tool_call_is_recorded_and_its_result_is_not_forwarded_until_recorded ... ok
+kill: 12501: No such process
+test gateway::tests::real_gateway_connects_on_pinned_node_and_declares_the_pi_sdk_it_loaded ... ok
+test relay::tests::a_wrong_or_missing_token_is_refused_without_reaching_the_upstream ... ok
+test relay::tests::classification_covers_whole_json_bodies_failed_streams_and_unreachable_upstreams ... ok
+kill: 12502: No such process
+test gateway::tests::real_gateway_exits_when_the_host_disappears ... ok
+test relay::tests::routes_only_accept_a_run_scoped_v1_path ... ok
+test relay::tests::snapshots_merge_field_by_field_and_the_final_report_wins_without_being_added ... ok
+test relay::tests::sse_blocks_keep_event_names_and_multi_line_data ... ok
+test relay::tests::an_unreachable_upstream_is_recorded_as_such_without_leaking_the_address_credential ... ok
+test relay::tests::a_response_that_cannot_be_recorded_leaves_a_gap_and_stops_further_requests ... ok
+test relay::tests::a_stream_that_ends_cleanly_without_a_terminal_event_is_interrupted_not_completed ... ok
+test relay::tests::upstream_faults_are_recorded_as_what_actually_happened ... ok
+test relay::tests::the_upstream_credential_never_reaches_the_provider_in_headers_bodies_or_split_chunks ... ok
+test gateway::tests::spawn_failure_releases_the_control_socket_and_a_retry_connects ... ok
+test relay::tests::known_secrets_never_reach_the_core_store_blobs_or_error_summaries ... ok
+test run_manager::tests::a_gateway_that_goes_away_mid_run_fails_the_run_at_the_gateway_stage ... ok
+test run_manager::tests::a_trace_gap_asks_the_gateway_to_stop_the_run ... ok
+test run_manager::tests::a_refused_model_id_keeps_runs_blocked_and_the_reason_shown_never_carries_the_credential ... ok
+test run_manager::tests::a_missing_record_reads_as_missing_but_a_damaged_one_is_reported ... ok
+test run_manager::tests::a_relay_token_that_does_not_match_never_reaches_the_upstream ... ok
+kill: 12507: No such process
+test gateway::tests::silent_gateway_times_out_and_is_terminated ... ok
+test run_manager::tests::a_non_zero_exit_stays_a_failed_command_in_the_record_while_pi_explains_it ... ok
+test run_manager::tests::a_supervisor_lost_mid_command_leaves_the_result_unknown_and_runs_nothing_again ... ok
+test run_manager::tests::ui_events_map_to_their_tauri_event_names_and_payloads ... ok
+test run_manager::tests::once_a_run_has_ended_its_relay_token_no_longer_works ... ok
+test run_manager::tests::an_input_runs_real_pi_through_the_relay_and_its_trace_reads_back_from_the_store ... ok
+test run_manager::tests::when_the_host_cannot_record_run_status_it_shows_the_gap_and_stops_the_run ... ok
+test run_manager::tests::output_beyond_pis_truncation_is_kept_whole_while_the_model_view_shows_what_pi_sent ... ok
+test run_manager::tests::pi_runs_a_shell_command_once_in_the_workspace_through_the_host_and_replies_from_its_result ... ok
+test run_manager::tests::upstream_faults_through_real_pi_keep_what_was_received_and_never_claim_success ... ok
+test run_manager::tests::the_gateway_never_receives_the_upstream_credential_and_shown_metadata_is_redacted ... ok
+test run_manager::tests::provider_output_and_failure_details_are_redacted_before_storage_and_the_ui ... ok
+test run_manager::tests::when_the_gateway_dies_mid_command_the_command_and_supervisor_are_collected ... ok
+test store::runs::tests::a_finished_attempt_keeps_missing_usage_as_missing_and_reported_usage_as_reported ... ok
+test store::runs::tests::a_run_record_survives_reopening_the_core_store ... ok
+test store::runs::tests::an_accepted_input_is_one_run_linked_to_its_own_session_task_turn_and_agent_instance ... ok
+test store::runs::tests::an_input_for_an_unknown_workspace_is_not_accepted_and_leaves_nothing_behind ... ok
+test store::runs::tests::model_requests_are_numbered_per_run_and_each_has_its_own_attempt ... ok
+test store::runs::tests::the_first_terminal_status_and_the_first_trace_gap_are_kept ... ok
+test store::runs::tests::unfinished_runs_fail_together_when_the_gateway_goes_away ... ok
+test store::tests::a_tool_call_needs_a_recorded_proposal_runs_once_per_call_id_and_ends_once ... ok
+test store::tests::a_workspace_cannot_reference_a_missing_project ... ok
+test run_manager::tests::when_the_host_stops_a_run_mid_command_pi_cancels_it_and_the_command_is_stopped ... ok
+test store::tests::core_store_uses_wal_with_full_sync ... ok
+test store::tests::different_directories_get_their_own_project ... ok
+test store::tests::only_an_existing_absolute_directory_can_be_registered ... ok
+test store::tests::registering_the_same_directory_again_returns_the_original_workspace ... ok
+test store::tests::registered_workspace_reads_back_after_reopening_the_core_store ... ok
+test store::tests::upgrading_a_ticket_43_core_store_keeps_its_registered_workspace ... ok
+test store::tests::upgrading_a_version_2_core_store_keeps_its_runs_and_attempts ... ok
+test store::tests::upgrading_a_version_3_core_store_keeps_final_usage_and_adds_an_empty_snapshot ... ok
+test store::tests::upgrading_a_version_4_core_store_keeps_its_runs_and_they_have_no_tool_calls ... ok
+test run_manager::tests::when_the_tool_call_cannot_be_registered_the_command_never_runs_and_nothing_follows ... ok
+test run_manager::tests::when_the_tool_result_cannot_be_saved_it_is_not_released_to_pi_or_the_model ... ok
+kill: 12508: No such process
+test gateway::tests::shutdown_collects_descendants_that_ignore_terminate_after_the_leader_exits ... ok
+test run_manager::tests::without_a_model_service_or_a_pi_capable_gateway_no_run_is_accepted ... ok
+test run_manager::tests::when_the_trace_cannot_be_recorded_the_run_stops_and_shows_the_gap ... ok
+test run_manager::tests::without_a_supervisor_the_command_is_not_run_by_anyone_else ... ok
+test gateway::tests::terminate_kills_only_a_group_that_ignores_terminate ... ok
+test gateway::tests::a_group_that_cannot_be_probed_is_not_reported_as_collected ... ok
+
+test result: ok. 97 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.01s
+
+
+    Finished report saved to /Users/nineofour/Durio-desktop/target/coverage/rust/apps__desktop__src-tauri/lcov.info
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/control.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_desktop.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_desktop/blob_store.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_desktop/blob_store/BlobRef.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_desktop/blob_store/BlobStore.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_desktop/data_area/AppDataArea.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_desktop/gateway.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_desktop/gateway/ControlSocket.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_desktop/gateway/Gateway.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_desktop/gateway/GatewayLaunch.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_desktop/gateway/GatewayLink.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_desktop/host/Host.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_desktop/model_service/ModelService.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_desktop/redact.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_desktop/redact/Redactor.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_desktop/redact/StreamRedactor.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_desktop/relay.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_desktop/relay/Recorder.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_desktop/relay/Relay.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_desktop/relay/Shared.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_desktop/run_manager.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_desktop/run_manager/RunManager.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_desktop/run_manager/UiEvent.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_desktop/shared.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_desktop/store.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_desktop/store/CoreStore.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_desktop/store/WorkspaceRoot.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_desktop/store/runs.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_desktop/store/runs/CoreStore.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_desktop/store/tools.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_desktop/store/tools/CoreStore.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_desktop/supervisor.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_desktop/supervisor/Supervisor.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_desktop/supervisor/SupervisorHub.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_desktop/supervisor/SupervisorLaunch.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_platform/macos.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_platform/macos/MacOs.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_supervisor.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_supervisor/Exec.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_supervisor/Running.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/gatewayStatusFeed.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/gatewayView.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/gen-ts.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/hostFrame.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/piRuns.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/runView.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/scripts.fake-upstream.fake-model.edn
+KILLED    apps/desktop/src-tauri/src/store/tools.rs:56 0 -> 1
+KILLED    apps/desktop/src-tauri/src/store/tools.rs:68 0 -> 1
+KILLED    apps/desktop/src-tauri/src/store/tools.rs:92 == -> !=
+KILLED    apps/desktop/src-tauri/src/store/tools.rs:93 && -> ||
+KILLED    apps/desktop/src-tauri/src/store/tools.rs:93 == -> !=
+KILLED    apps/desktop/src-tauri/src/store/tools.rs:133 != -> ==
+KILLED    apps/desktop/src-tauri/src/store/tools.rs:133 1 -> 0
+KILLED    apps/desktop/src-tauri/src/store/tools.rs:152 0 -> 1
+KILLED    apps/desktop/src-tauri/src/store/tools.rs:153 1 -> 0
+KILLED    apps/desktop/src-tauri/src/store/tools.rs:181 0 -> 1
+KILLED    apps/desktop/src-tauri/src/store/tools.rs:206 + -> -
+KILLED    apps/desktop/src-tauri/src/store/tools.rs:206 1 -> 0
+KILLED    apps/desktop/src-tauri/src/store/tools.rs:206 + -> -
+KILLED    apps/desktop/src-tauri/src/store/tools.rs:206 + -> -
+KILLED    apps/desktop/src-tauri/src/store/tools.rs:230 0 -> 1
+KILLED    apps/desktop/src-tauri/src/store/tools.rs:247 0 -> 1
+KILLED    apps/desktop/src-tauri/src/store/tools.rs:250 != -> ==
+KILLED    apps/desktop/src-tauri/src/store/tools.rs:250 true -> false
+Function                 Namespace                               Killed  Survived  Uncovered  Sites   Score
+-----------------------------------------------------------------------------------------------------------
+links                    durio_desktop::store::tools                  0         0          0      0    n/a
+parse_state              durio_desktop::store::tools                  0         0          0      0    n/a
+record_proposals         durio_desktop::store::tools                  0         0          0      0    n/a
+set_tool_call_supervisor durio_desktop::store::tools::CoreStore       0         0          0      0    n/a
+state_column             durio_desktop::store::tools                  0         0          0      0    n/a
+state_columns            durio_desktop::store::tools                  0         0          0      0    n/a
+timing                   durio_desktop::store::tools                  0         0          0      0    n/a
+tool_calls               durio_desktop::store::tools                  0         0          0      0    n/a
+finish_tool_call         durio_desktop::store::tools::CoreStore       2         0          0      2 100.0%
+link_tool_results        durio_desktop::store::tools                  3         0          0      3 100.0%
+proposal                 durio_desktop::store::tools::CoreStore       1         0          0      1 100.0%
+register_tool_call       durio_desktop::store::tools::CoreStore       4         0          0      4 100.0%
+source_tool_calls        durio_desktop::store::tools                  1         0          0      1 100.0%
+texts                    durio_desktop::store::tools                  4         0          0      4 100.0%
+tool_call_blobs          durio_desktop::store::tools::CoreStore       2         0          0      2 100.0%
+tool_call_row            durio_desktop::store::tools                  1         0          0      1 100.0%
+-----------------------------------------------------------------------------------------------------------
+Total                                                                18         0          0     18  100.0%
+=== apps/desktop/src-tauri/src/relay.rs
++ (/Users/nineofour/Durio-desktop/apps/desktop/src-tauri) cargo llvm-cov --lcov --output-path /Users/nineofour/Durio-desktop/target/coverage/rust/apps__desktop__src-tauri/lcov.info
+info: cargo-llvm-cov currently setting cfg(coverage); you can opt-out it by passing --no-cfg-coverage
+   Compiling durio-desktop v0.1.0 (/Users/nineofour/Durio-desktop/apps/desktop/src-tauri)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 5.81s
+     Running unittests src/main.rs (/Users/nineofour/Durio-desktop/target/llvm-cov-target/debug/deps/durio_desktop-5659651354e8f4ef)
+
+running 97 tests
+test data_area::tests::a_second_holder_in_the_same_process_is_refused ... ok
+test blob_store::tests::only_blob_identifiers_are_read ... ok
+test blob_store::tests::a_failed_write_leaves_no_blob_and_reports_the_error ... ok
+test blob_store::tests::identical_content_is_stored_once_under_its_sha256 ... ok
+test data_area::tests::a_holder_in_another_process_is_refused ... ok
+test data_area::tests::the_area_is_available_again_once_the_holding_process_exits ... ok
+test gateway::tests::control_token_is_redacted_from_gateway_logs ... ok
+test gateway::tests::both_output_streams_reach_the_log_as_complete_records ... ok
+test gateway::tests::after_the_handshake_host_frames_reach_the_gateway_and_its_frames_reach_the_host ... ok
+test gateway::tests::frames_cannot_be_sent_once_the_gateway_is_gone ... ok
+test gateway::tests::exit_before_handshake_is_reported_with_the_exit_status ... ok
+test gateway::tests::missing_runtime_is_reported_as_such ... ok
+test gateway::tests::incompatible_protocol_version_is_rejected_with_both_versions ... ok
+test gateway::tests::a_gateway_that_exits_on_terminate_is_not_killed_and_shutdown_returns_promptly ... ok
+test gateway::tests::a_frame_that_breaks_the_protocol_after_the_handshake_disconnects_the_gateway ... ok
+test gateway::tests::hello_carrying_the_token_is_rejected_without_echoing_it ... ok
+test gateway::tests::every_published_status_carries_a_newer_revision ... ok
+test gateway::tests::gateway_exit_after_connecting_is_observed_as_disconnected ... ok
+kill: 23930: No such process
+test gateway::tests::gateway_closing_the_channel_while_alive_is_disconnected_and_collected ... ok
+test gateway::tests::the_log_writer_finishes_once_both_streams_close ... ok
+test gateway::tests::the_gateway_inherits_no_host_environment ... ok
+test host::tests::a_launched_host_reports_the_missing_model_service_and_keeps_the_gateway ... ok
+test host::tests::without_an_execution_area_the_host_does_not_start ... ok
+test model_service::tests::a_complete_configuration_resolves_the_credential_by_variable_name ... ok
+test model_service::tests::a_model_id_carrying_the_credential_is_refused_because_the_gateway_would_receive_it ... ok
+test model_service::tests::a_partial_configuration_or_missing_credential_is_reported ... ok
+test model_service::tests::nothing_set_means_not_configured ... ok
+test model_service::tests::shown_metadata_never_carries_the_credential_but_the_upstream_address_is_sent_as_configured ... ok
+test redact::tests::a_byte_stream_cut_anywhere_never_lets_a_secret_or_its_prefix_through ... ok
+test redact::tests::a_growing_text_never_shows_a_prefix_of_a_secret ... ok
+test redact::tests::empty_secrets_are_ignored_and_longer_secrets_win ... ok
+test redact::tests::every_occurrence_of_every_known_secret_is_replaced ... ok
+test relay::tests::a_crlf_stream_split_across_chunks_yields_whole_events ... ok
+test gateway::tests::wrong_token_is_rejected_as_auth_failure ... ok
+test relay::tests::a_relayed_request_reaches_the_upstream_with_the_host_credential_and_is_recorded_in_order ... ok
+test relay::tests::a_proposed_tool_call_is_recorded_and_its_result_is_not_forwarded_until_recorded ... ok
+test relay::tests::a_request_record_that_cannot_be_saved_is_never_sent_and_closes_the_run ... ok
+test relay::tests::a_response_that_cannot_be_recorded_leaves_a_gap_and_stops_further_requests ... ok
+test gateway::tests::control_socket_accepts_only_the_first_connection ... ok
+test relay::tests::a_wrong_or_missing_token_is_refused_without_reaching_the_upstream ... ok
+test relay::tests::classification_covers_whole_json_bodies_failed_streams_and_unreachable_upstreams ... ok
+kill: 23934: No such process
+test gateway::tests::real_gateway_connects_on_pinned_node_and_declares_the_pi_sdk_it_loaded ... ok
+test relay::tests::routes_only_accept_a_run_scoped_v1_path ... ok
+test relay::tests::snapshots_merge_field_by_field_and_the_final_report_wins_without_being_added ... ok
+test relay::tests::sse_blocks_keep_event_names_and_multi_line_data ... ok
+test relay::tests::a_stream_that_ends_cleanly_without_a_terminal_event_is_interrupted_not_completed ... ok
+kill: 23936: No such process
+test gateway::tests::real_gateway_exits_when_the_host_disappears ... ok
+test relay::tests::an_unreachable_upstream_is_recorded_as_such_without_leaking_the_address_credential ... ok
+test gateway::tests::spawn_failure_releases_the_control_socket_and_a_retry_connects ... ok
+test relay::tests::upstream_faults_are_recorded_as_what_actually_happened ... ok
+test relay::tests::the_upstream_credential_never_reaches_the_provider_in_headers_bodies_or_split_chunks ... ok
+test relay::tests::known_secrets_never_reach_the_core_store_blobs_or_error_summaries ... ok
+test run_manager::tests::a_gateway_that_goes_away_mid_run_fails_the_run_at_the_gateway_stage ... ok
+test run_manager::tests::a_trace_gap_asks_the_gateway_to_stop_the_run ... ok
+test run_manager::tests::a_refused_model_id_keeps_runs_blocked_and_the_reason_shown_never_carries_the_credential ... ok
+test run_manager::tests::a_relay_token_that_does_not_match_never_reaches_the_upstream ... ok
+test run_manager::tests::a_missing_record_reads_as_missing_but_a_damaged_one_is_reported ... ok
+kill: 23941: No such process
+test gateway::tests::silent_gateway_times_out_and_is_terminated ... ok
+test run_manager::tests::once_a_run_has_ended_its_relay_token_no_longer_works ... ok
+test run_manager::tests::an_input_runs_real_pi_through_the_relay_and_its_trace_reads_back_from_the_store ... ok
+test run_manager::tests::ui_events_map_to_their_tauri_event_names_and_payloads ... ok
+test run_manager::tests::a_non_zero_exit_stays_a_failed_command_in_the_record_while_pi_explains_it ... ok
+test run_manager::tests::a_supervisor_lost_mid_command_leaves_the_result_unknown_and_runs_nothing_again ... ok
+test run_manager::tests::when_the_host_cannot_record_run_status_it_shows_the_gap_and_stops_the_run ... ok
+test run_manager::tests::pi_runs_a_shell_command_once_in_the_workspace_through_the_host_and_replies_from_its_result ... ok
+test run_manager::tests::output_beyond_pis_truncation_is_kept_whole_while_the_model_view_shows_what_pi_sent ... ok
+test run_manager::tests::provider_output_and_failure_details_are_redacted_before_storage_and_the_ui ... ok
+test run_manager::tests::the_gateway_never_receives_the_upstream_credential_and_shown_metadata_is_redacted ... ok
+test run_manager::tests::when_the_gateway_dies_mid_command_the_command_and_supervisor_are_collected ... ok
+test run_manager::tests::upstream_faults_through_real_pi_keep_what_was_received_and_never_claim_success ... ok
+test store::runs::tests::a_finished_attempt_keeps_missing_usage_as_missing_and_reported_usage_as_reported ... ok
+test store::runs::tests::a_run_record_survives_reopening_the_core_store ... ok
+test store::runs::tests::an_accepted_input_is_one_run_linked_to_its_own_session_task_turn_and_agent_instance ... ok
+test store::runs::tests::an_input_for_an_unknown_workspace_is_not_accepted_and_leaves_nothing_behind ... ok
+test store::runs::tests::model_requests_are_numbered_per_run_and_each_has_its_own_attempt ... ok
+test store::runs::tests::the_first_terminal_status_and_the_first_trace_gap_are_kept ... ok
+test store::runs::tests::unfinished_runs_fail_together_when_the_gateway_goes_away ... ok
+test store::tests::a_tool_call_needs_a_recorded_proposal_runs_once_per_call_id_and_ends_once ... ok
+test store::tests::a_workspace_cannot_reference_a_missing_project ... ok
+test store::tests::core_store_uses_wal_with_full_sync ... ok
+test store::tests::different_directories_get_their_own_project ... ok
+test store::tests::only_an_existing_absolute_directory_can_be_registered ... ok
+test store::tests::registered_workspace_reads_back_after_reopening_the_core_store ... ok
+test store::tests::registering_the_same_directory_again_returns_the_original_workspace ... ok
+test store::tests::upgrading_a_ticket_43_core_store_keeps_its_registered_workspace ... ok
+test run_manager::tests::when_the_host_stops_a_run_mid_command_pi_cancels_it_and_the_command_is_stopped ... ok
+test store::tests::upgrading_a_version_2_core_store_keeps_its_runs_and_attempts ... ok
+test store::tests::upgrading_a_version_3_core_store_keeps_final_usage_and_adds_an_empty_snapshot ... ok
+test store::tests::upgrading_a_version_4_core_store_keeps_its_runs_and_they_have_no_tool_calls ... ok
+test run_manager::tests::when_the_tool_call_cannot_be_registered_the_command_never_runs_and_nothing_follows ... ok
+test run_manager::tests::when_the_tool_result_cannot_be_saved_it_is_not_released_to_pi_or_the_model ... ok
+kill: 23942: No such process
+test gateway::tests::shutdown_collects_descendants_that_ignore_terminate_after_the_leader_exits ... ok
+test run_manager::tests::when_the_trace_cannot_be_recorded_the_run_stops_and_shows_the_gap ... ok
+test gateway::tests::terminate_kills_only_a_group_that_ignores_terminate ... ok
+test run_manager::tests::without_a_model_service_or_a_pi_capable_gateway_no_run_is_accepted ... ok
+test run_manager::tests::without_a_supervisor_the_command_is_not_run_by_anyone_else ... ok
+test gateway::tests::a_group_that_cannot_be_probed_is_not_reported_as_collected ... ok
+
+test result: ok. 97 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.04s
+
+
+    Finished report saved to /Users/nineofour/Durio-desktop/target/coverage/rust/apps__desktop__src-tauri/lcov.info
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/control.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_desktop.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_desktop/blob_store.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_desktop/blob_store/BlobRef.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_desktop/blob_store/BlobStore.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_desktop/data_area/AppDataArea.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_desktop/gateway.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_desktop/gateway/ControlSocket.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_desktop/gateway/Gateway.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_desktop/gateway/GatewayLaunch.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_desktop/gateway/GatewayLink.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_desktop/host/Host.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_desktop/model_service/ModelService.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_desktop/redact.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_desktop/redact/Redactor.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_desktop/redact/StreamRedactor.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_desktop/relay.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_desktop/relay/Recorder.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_desktop/relay/Relay.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_desktop/relay/Shared.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_desktop/run_manager.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_desktop/run_manager/RunManager.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_desktop/run_manager/UiEvent.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_desktop/shared.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_desktop/store.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_desktop/store/CoreStore.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_desktop/store/WorkspaceRoot.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_desktop/store/runs.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_desktop/store/runs/CoreStore.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_desktop/store/tools.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_desktop/store/tools/CoreStore.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_desktop/supervisor.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_desktop/supervisor/Supervisor.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_desktop/supervisor/SupervisorHub.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_desktop/supervisor/SupervisorLaunch.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_platform/macos.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_platform/macos/MacOs.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_supervisor.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_supervisor/Exec.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_supervisor/Running.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/gatewayStatusFeed.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/gatewayView.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/gen-ts.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/hostFrame.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/piRuns.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/runView.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/scripts.fake-upstream.fake-model.edn
+KILLED    apps/desktop/src-tauri/src/relay.rs:101 0 -> 1
+KILLED    apps/desktop/src-tauri/src/relay.rs:272 delete !
+KILLED    apps/desktop/src-tauri/src/relay.rs:272 && -> ||
+KILLED    apps/desktop/src-tauri/src/relay.rs:272 delete !
+KILLED    apps/desktop/src-tauri/src/relay.rs:286 false -> true
+KILLED    apps/desktop/src-tauri/src/relay.rs:302 != -> ==
+KILLED    apps/desktop/src-tauri/src/relay.rs:303 delete !
+KILLED    apps/desktop/src-tauri/src/relay.rs:303 && -> ||
+KILLED    apps/desktop/src-tauri/src/relay.rs:303 delete !
+KILLED    apps/desktop/src-tauri/src/relay.rs:338 delete !
+KILLED    apps/desktop/src-tauri/src/relay.rs:432 || -> &&
+KILLED    apps/desktop/src-tauri/src/relay.rs:432 delete !
+KILLED    apps/desktop/src-tauri/src/relay.rs:432 || -> &&
+KILLED    apps/desktop/src-tauri/src/relay.rs:490 delete !
+KILLED    apps/desktop/src-tauri/src/relay.rs:494 != -> ==
+KILLED    apps/desktop/src-tauri/src/relay.rs:495 == -> !=
+KILLED    apps/desktop/src-tauri/src/relay.rs:496 + -> -
+KILLED    apps/desktop/src-tauri/src/relay.rs:501 + -> -
+KILLED    apps/desktop/src-tauri/src/relay.rs:501 1 -> 0
+KILLED    apps/desktop/src-tauri/src/relay.rs:518 delete !
+KILLED    apps/desktop/src-tauri/src/relay.rs:541 delete !
+KILLED    apps/desktop/src-tauri/src/relay.rs:559 delete !
+KILLED    apps/desktop/src-tauri/src/relay.rs:594 == -> !=
+KILLED    apps/desktop/src-tauri/src/relay.rs:594 && -> ||
+KILLED    apps/desktop/src-tauri/src/relay.rs:642 != -> ==
+KILLED    apps/desktop/src-tauri/src/relay.rs:653 == -> !=
+KILLED    apps/desktop/src-tauri/src/relay.rs:670 == -> !=
+KILLED    apps/desktop/src-tauri/src/relay.rs:687 == -> !=
+KILLED    apps/desktop/src-tauri/src/relay.rs:698 == -> !=
+Function         Namespace                       Killed  Survived  Uncovered  Sites   Score
+-------------------------------------------------------------------------------------------
+accept_loop      durio_desktop::relay                 0         0          0      0    n/a
+authorize        durio_desktop::relay::Shared         0         0          0      0    n/a
+begin            durio_desktop::relay::Shared         0         0          0      0    n/a
+close_run        durio_desktop::relay::Relay          0         0          0      0    n/a
+counts           durio_desktop::relay                 0         0          0      0    n/a
+drop             durio_desktop::relay::Relay          0         0          0      0    n/a
+ending           durio_desktop::relay                 0         0          0      0    n/a
+endpoint         durio_desktop::relay::Relay          0         0          0      0    n/a
+error_response   durio_desktop::relay                 0         0          0      0    n/a
+finish           durio_desktop::relay::Shared         0         0          0      0    n/a
+grants           durio_desktop::relay::Shared         0         0          0      0    n/a
+handle           durio_desktop::relay::Shared         0         0          0      0    n/a
+is_credential    durio_desktop::relay                 0         0          0      0    n/a
+new              durio_desktop::relay::Recorder       0         0          0      0    n/a
+notify           durio_desktop::relay::Shared         0         0          0      0    n/a
+open_run         durio_desktop::relay::Relay          0         0          0      0    n/a
+parsed           durio_desktop::relay                 0         0          0      0    n/a
+recorded_headers durio_desktop::relay                 0         0          0      0    n/a
+reported         durio_desktop::relay                 0         0          0      0    n/a
+snapshot         durio_desktop::relay                 0         0          0      0    n/a
+store            durio_desktop::relay::Shared         0         0          0      0    n/a
+trace_gap        durio_desktop::relay::Shared         0         0          0      0    n/a
+usage_from       durio_desktop::relay                 0         0          0      0    n/a
+classify         durio_desktop::relay                 1         0          0      1 100.0%
+classify_stream  durio_desktop::relay                 2         0          0      2 100.0%
+classify_whole   durio_desktop::relay                 2         0          0      2 100.0%
+finish           durio_desktop::relay::Recorder       1         0          0      1 100.0%
+forward          durio_desktop::relay::Shared         4         0          0      4 100.0%
+parse_sse_block  durio_desktop::relay                 1         0          0      1 100.0%
+proposed_calls   durio_desktop::relay                 2         0          0      2 100.0%
+pump             durio_desktop::relay::Shared         1         0          0      1 100.0%
+push             durio_desktop::relay::Recorder       6         0          0      6 100.0%
+route            durio_desktop::relay                 3         0          0      3 100.0%
+start            durio_desktop::relay::Relay          1         0          0      1 100.0%
+stream_back      durio_desktop::relay::Shared         4         0          0      4 100.0%
+tool_results     durio_desktop::relay                 1         0          0      1 100.0%
+-------------------------------------------------------------------------------------------
+Total                                                29         0          0     29  100.0%
+=== apps/desktop/src-tauri/src/host.rs
++ (/Users/nineofour/Durio-desktop/apps/desktop/src-tauri) cargo llvm-cov --lcov --output-path /Users/nineofour/Durio-desktop/target/coverage/rust/apps__desktop__src-tauri/lcov.info
+info: cargo-llvm-cov currently setting cfg(coverage); you can opt-out it by passing --no-cfg-coverage
+   Compiling durio-desktop v0.1.0 (/Users/nineofour/Durio-desktop/apps/desktop/src-tauri)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 5.80s
+     Running unittests src/main.rs (/Users/nineofour/Durio-desktop/target/llvm-cov-target/debug/deps/durio_desktop-5659651354e8f4ef)
+
+running 97 tests
+test data_area::tests::a_second_holder_in_the_same_process_is_refused ... ok
+test blob_store::tests::only_blob_identifiers_are_read ... ok
+test blob_store::tests::a_failed_write_leaves_no_blob_and_reports_the_error ... ok
+test blob_store::tests::identical_content_is_stored_once_under_its_sha256 ... ok
+test data_area::tests::a_holder_in_another_process_is_refused ... ok
+test data_area::tests::the_area_is_available_again_once_the_holding_process_exits ... ok
+test gateway::tests::control_token_is_redacted_from_gateway_logs ... ok
+test gateway::tests::both_output_streams_reach_the_log_as_complete_records ... ok
+test gateway::tests::after_the_handshake_host_frames_reach_the_gateway_and_its_frames_reach_the_host ... ok
+test gateway::tests::frames_cannot_be_sent_once_the_gateway_is_gone ... ok
+test gateway::tests::exit_before_handshake_is_reported_with_the_exit_status ... ok
+test gateway::tests::missing_runtime_is_reported_as_such ... ok
+test gateway::tests::incompatible_protocol_version_is_rejected_with_both_versions ... ok
+test gateway::tests::a_gateway_that_exits_on_terminate_is_not_killed_and_shutdown_returns_promptly ... ok
+test gateway::tests::a_frame_that_breaks_the_protocol_after_the_handshake_disconnects_the_gateway ... ok
+test gateway::tests::hello_carrying_the_token_is_rejected_without_echoing_it ... ok
+test gateway::tests::every_published_status_carries_a_newer_revision ... ok
+test gateway::tests::gateway_exit_after_connecting_is_observed_as_disconnected ... ok
+kill: 39022: No such process
+test gateway::tests::gateway_closing_the_channel_while_alive_is_disconnected_and_collected ... ok
+test gateway::tests::the_log_writer_finishes_once_both_streams_close ... ok
+test gateway::tests::the_gateway_inherits_no_host_environment ... ok
+test host::tests::a_launched_host_reports_the_missing_model_service_and_keeps_the_gateway ... ok
+test host::tests::without_an_execution_area_the_host_does_not_start ... ok
+test model_service::tests::a_complete_configuration_resolves_the_credential_by_variable_name ... ok
+test model_service::tests::a_model_id_carrying_the_credential_is_refused_because_the_gateway_would_receive_it ... ok
+test model_service::tests::a_partial_configuration_or_missing_credential_is_reported ... ok
+test model_service::tests::nothing_set_means_not_configured ... ok
+test model_service::tests::shown_metadata_never_carries_the_credential_but_the_upstream_address_is_sent_as_configured ... ok
+test redact::tests::a_byte_stream_cut_anywhere_never_lets_a_secret_or_its_prefix_through ... ok
+test redact::tests::a_growing_text_never_shows_a_prefix_of_a_secret ... ok
+test redact::tests::empty_secrets_are_ignored_and_longer_secrets_win ... ok
+test redact::tests::every_occurrence_of_every_known_secret_is_replaced ... ok
+test relay::tests::a_crlf_stream_split_across_chunks_yields_whole_events ... ok
+test gateway::tests::wrong_token_is_rejected_as_auth_failure ... ok
+test relay::tests::a_relayed_request_reaches_the_upstream_with_the_host_credential_and_is_recorded_in_order ... ok
+test relay::tests::a_proposed_tool_call_is_recorded_and_its_result_is_not_forwarded_until_recorded ... ok
+test relay::tests::a_request_record_that_cannot_be_saved_is_never_sent_and_closes_the_run ... ok
+test relay::tests::a_response_that_cannot_be_recorded_leaves_a_gap_and_stops_further_requests ... ok
+test relay::tests::a_wrong_or_missing_token_is_refused_without_reaching_the_upstream ... ok
+test relay::tests::a_stream_that_ends_cleanly_without_a_terminal_event_is_interrupted_not_completed ... ok
+test relay::tests::classification_covers_whole_json_bodies_failed_streams_and_unreachable_upstreams ... ok
+test gateway::tests::control_socket_accepts_only_the_first_connection ... ok
+test relay::tests::routes_only_accept_a_run_scoped_v1_path ... ok
+test relay::tests::snapshots_merge_field_by_field_and_the_final_report_wins_without_being_added ... ok
+test relay::tests::sse_blocks_keep_event_names_and_multi_line_data ... ok
+kill: 39030: No such process
+test gateway::tests::spawn_failure_releases_the_control_socket_and_a_retry_connects ... ok
+test gateway::tests::real_gateway_connects_on_pinned_node_and_declares_the_pi_sdk_it_loaded ... ok
+test relay::tests::an_unreachable_upstream_is_recorded_as_such_without_leaking_the_address_credential ... ok
+kill: 39032: No such process
+test gateway::tests::real_gateway_exits_when_the_host_disappears ... ok
+test relay::tests::the_upstream_credential_never_reaches_the_provider_in_headers_bodies_or_split_chunks ... ok
+test relay::tests::upstream_faults_are_recorded_as_what_actually_happened ... ok
+test relay::tests::known_secrets_never_reach_the_core_store_blobs_or_error_summaries ... ok
+test run_manager::tests::a_gateway_that_goes_away_mid_run_fails_the_run_at_the_gateway_stage ... ok
+test run_manager::tests::a_trace_gap_asks_the_gateway_to_stop_the_run ... ok
+test run_manager::tests::a_refused_model_id_keeps_runs_blocked_and_the_reason_shown_never_carries_the_credential ... ok
+test run_manager::tests::a_relay_token_that_does_not_match_never_reaches_the_upstream ... ok
+test run_manager::tests::a_missing_record_reads_as_missing_but_a_damaged_one_is_reported ... ok
+kill: 39045: No such process
+test gateway::tests::silent_gateway_times_out_and_is_terminated ... ok
+test run_manager::tests::a_supervisor_lost_mid_command_leaves_the_result_unknown_and_runs_nothing_again ... ok
+test run_manager::tests::once_a_run_has_ended_its_relay_token_no_longer_works ... ok
+test run_manager::tests::a_non_zero_exit_stays_a_failed_command_in_the_record_while_pi_explains_it ... ok
+test run_manager::tests::ui_events_map_to_their_tauri_event_names_and_payloads ... ok
+test run_manager::tests::an_input_runs_real_pi_through_the_relay_and_its_trace_reads_back_from_the_store ... ok
+test run_manager::tests::when_the_host_cannot_record_run_status_it_shows_the_gap_and_stops_the_run ... ok
+test run_manager::tests::output_beyond_pis_truncation_is_kept_whole_while_the_model_view_shows_what_pi_sent ... ok
+test run_manager::tests::pi_runs_a_shell_command_once_in_the_workspace_through_the_host_and_replies_from_its_result ... ok
+test run_manager::tests::provider_output_and_failure_details_are_redacted_before_storage_and_the_ui ... ok
+test run_manager::tests::when_the_gateway_dies_mid_command_the_command_and_supervisor_are_collected ... ok
+test run_manager::tests::the_gateway_never_receives_the_upstream_credential_and_shown_metadata_is_redacted ... ok
+test run_manager::tests::upstream_faults_through_real_pi_keep_what_was_received_and_never_claim_success ... ok
+test store::runs::tests::a_finished_attempt_keeps_missing_usage_as_missing_and_reported_usage_as_reported ... ok
+test store::runs::tests::a_run_record_survives_reopening_the_core_store ... ok
+test store::runs::tests::an_accepted_input_is_one_run_linked_to_its_own_session_task_turn_and_agent_instance ... ok
+test store::runs::tests::an_input_for_an_unknown_workspace_is_not_accepted_and_leaves_nothing_behind ... ok
+test store::runs::tests::model_requests_are_numbered_per_run_and_each_has_its_own_attempt ... ok
+test store::runs::tests::the_first_terminal_status_and_the_first_trace_gap_are_kept ... ok
+test store::runs::tests::unfinished_runs_fail_together_when_the_gateway_goes_away ... ok
+test store::tests::a_tool_call_needs_a_recorded_proposal_runs_once_per_call_id_and_ends_once ... ok
+test store::tests::a_workspace_cannot_reference_a_missing_project ... ok
+test store::tests::core_store_uses_wal_with_full_sync ... ok
+test store::tests::different_directories_get_their_own_project ... ok
+test store::tests::only_an_existing_absolute_directory_can_be_registered ... ok
+test store::tests::registered_workspace_reads_back_after_reopening_the_core_store ... ok
+test store::tests::registering_the_same_directory_again_returns_the_original_workspace ... ok
+test store::tests::upgrading_a_ticket_43_core_store_keeps_its_registered_workspace ... ok
+test store::tests::upgrading_a_version_2_core_store_keeps_its_runs_and_attempts ... ok
+test store::tests::upgrading_a_version_3_core_store_keeps_final_usage_and_adds_an_empty_snapshot ... ok
+test store::tests::upgrading_a_version_4_core_store_keeps_its_runs_and_they_have_no_tool_calls ... ok
+test run_manager::tests::when_the_host_stops_a_run_mid_command_pi_cancels_it_and_the_command_is_stopped ... ok
+test run_manager::tests::when_the_tool_call_cannot_be_registered_the_command_never_runs_and_nothing_follows ... ok
+test run_manager::tests::when_the_tool_result_cannot_be_saved_it_is_not_released_to_pi_or_the_model ... ok
+kill: 39046: No such process
+test gateway::tests::shutdown_collects_descendants_that_ignore_terminate_after_the_leader_exits ... ok
+test run_manager::tests::when_the_trace_cannot_be_recorded_the_run_stops_and_shows_the_gap ... ok
+test gateway::tests::terminate_kills_only_a_group_that_ignores_terminate ... ok
+test run_manager::tests::without_a_model_service_or_a_pi_capable_gateway_no_run_is_accepted ... ok
+test run_manager::tests::without_a_supervisor_the_command_is_not_run_by_anyone_else ... ok
+test gateway::tests::a_group_that_cannot_be_probed_is_not_reported_as_collected ... ok
+
+test result: ok. 97 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.02s
+
+
+    Finished report saved to /Users/nineofour/Durio-desktop/target/coverage/rust/apps__desktop__src-tauri/lcov.info
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/control.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_desktop.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_desktop/blob_store.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_desktop/blob_store/BlobRef.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_desktop/blob_store/BlobStore.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_desktop/data_area/AppDataArea.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_desktop/gateway.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_desktop/gateway/ControlSocket.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_desktop/gateway/Gateway.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_desktop/gateway/GatewayLaunch.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_desktop/gateway/GatewayLink.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_desktop/host/Host.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_desktop/model_service/ModelService.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_desktop/redact.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_desktop/redact/Redactor.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_desktop/redact/StreamRedactor.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_desktop/relay.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_desktop/relay/Recorder.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_desktop/relay/Relay.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_desktop/relay/Shared.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_desktop/run_manager.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_desktop/run_manager/RunManager.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_desktop/run_manager/UiEvent.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_desktop/shared.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_desktop/store.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_desktop/store/CoreStore.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_desktop/store/WorkspaceRoot.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_desktop/store/runs.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_desktop/store/runs/CoreStore.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_desktop/store/tools.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_desktop/store/tools/CoreStore.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_desktop/supervisor.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_desktop/supervisor/Supervisor.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_desktop/supervisor/SupervisorHub.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_desktop/supervisor/SupervisorLaunch.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_platform/macos.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_platform/macos/MacOs.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_supervisor.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_supervisor/Exec.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_supervisor/Running.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/gatewayStatusFeed.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/gatewayView.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/gen-ts.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/hostFrame.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/piRuns.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/runView.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/scripts.fake-upstream.fake-model.edn
+UNCOVERED apps/desktop/src-tauri/src/host.rs:39 1 -> 0
+Function Namespace                  Killed  Survived  Uncovered  Sites   Score
+------------------------------------------------------------------------------
+launch   durio_desktop::host::Host       0         0          1      1    n/a
+start    durio_desktop::host::Host       0         0          0      0    n/a
+------------------------------------------------------------------------------
+Total                                    0         0          1      1     n/a
+=== apps/desktop/src-tauri/src/store/runs.rs
++ (/Users/nineofour/Durio-desktop/apps/desktop/src-tauri) cargo llvm-cov --lcov --output-path /Users/nineofour/Durio-desktop/target/coverage/rust/apps__desktop__src-tauri/lcov.info
+info: cargo-llvm-cov currently setting cfg(coverage); you can opt-out it by passing --no-cfg-coverage
+   Compiling durio-desktop v0.1.0 (/Users/nineofour/Durio-desktop/apps/desktop/src-tauri)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 4.66s
+     Running unittests src/main.rs (/Users/nineofour/Durio-desktop/target/llvm-cov-target/debug/deps/durio_desktop-5659651354e8f4ef)
+
+running 97 tests
+test data_area::tests::a_second_holder_in_the_same_process_is_refused ... ok
+test blob_store::tests::only_blob_identifiers_are_read ... ok
+test blob_store::tests::a_failed_write_leaves_no_blob_and_reports_the_error ... ok
+test blob_store::tests::identical_content_is_stored_once_under_its_sha256 ... ok
+test data_area::tests::the_area_is_available_again_once_the_holding_process_exits ... ok
+test data_area::tests::a_holder_in_another_process_is_refused ... ok
+test gateway::tests::control_token_is_redacted_from_gateway_logs ... ok
+test gateway::tests::both_output_streams_reach_the_log_as_complete_records ... ok
+test gateway::tests::frames_cannot_be_sent_once_the_gateway_is_gone ... ok
+test gateway::tests::exit_before_handshake_is_reported_with_the_exit_status ... ok
+test gateway::tests::after_the_handshake_host_frames_reach_the_gateway_and_its_frames_reach_the_host ... ok
+test gateway::tests::missing_runtime_is_reported_as_such ... ok
+test gateway::tests::incompatible_protocol_version_is_rejected_with_both_versions ... ok
+test gateway::tests::a_gateway_that_exits_on_terminate_is_not_killed_and_shutdown_returns_promptly ... ok
+test gateway::tests::a_frame_that_breaks_the_protocol_after_the_handshake_disconnects_the_gateway ... ok
+test gateway::tests::hello_carrying_the_token_is_rejected_without_echoing_it ... ok
+test gateway::tests::every_published_status_carries_a_newer_revision ... ok
+test gateway::tests::gateway_exit_after_connecting_is_observed_as_disconnected ... ok
+kill: 39427: No such process
+test gateway::tests::gateway_closing_the_channel_while_alive_is_disconnected_and_collected ... ok
+test gateway::tests::the_log_writer_finishes_once_both_streams_close ... ok
+test gateway::tests::the_gateway_inherits_no_host_environment ... ok
+test host::tests::a_launched_host_reports_the_missing_model_service_and_keeps_the_gateway ... ok
+test host::tests::without_an_execution_area_the_host_does_not_start ... ok
+test model_service::tests::a_complete_configuration_resolves_the_credential_by_variable_name ... ok
+test model_service::tests::a_model_id_carrying_the_credential_is_refused_because_the_gateway_would_receive_it ... ok
+test model_service::tests::a_partial_configuration_or_missing_credential_is_reported ... ok
+test model_service::tests::nothing_set_means_not_configured ... ok
+test model_service::tests::shown_metadata_never_carries_the_credential_but_the_upstream_address_is_sent_as_configured ... ok
+test redact::tests::a_byte_stream_cut_anywhere_never_lets_a_secret_or_its_prefix_through ... ok
+test redact::tests::a_growing_text_never_shows_a_prefix_of_a_secret ... ok
+test redact::tests::empty_secrets_are_ignored_and_longer_secrets_win ... ok
+test redact::tests::every_occurrence_of_every_known_secret_is_replaced ... ok
+test relay::tests::a_crlf_stream_split_across_chunks_yields_whole_events ... ok
+test gateway::tests::control_socket_accepts_only_the_first_connection ... ok
+test gateway::tests::wrong_token_is_rejected_as_auth_failure ... ok
+test relay::tests::a_request_record_that_cannot_be_saved_is_never_sent_and_closes_the_run ... ok
+test relay::tests::a_relayed_request_reaches_the_upstream_with_the_host_credential_and_is_recorded_in_order ... ok
+test relay::tests::a_proposed_tool_call_is_recorded_and_its_result_is_not_forwarded_until_recorded ... ok
+kill: 39431: No such process
+test gateway::tests::real_gateway_connects_on_pinned_node_and_declares_the_pi_sdk_it_loaded ... ok
+test relay::tests::a_wrong_or_missing_token_is_refused_without_reaching_the_upstream ... ok
+test relay::tests::classification_covers_whole_json_bodies_failed_streams_and_unreachable_upstreams ... ok
+kill: 39433: No such process
+test gateway::tests::real_gateway_exits_when_the_host_disappears ... ok
+test relay::tests::routes_only_accept_a_run_scoped_v1_path ... ok
+test relay::tests::snapshots_merge_field_by_field_and_the_final_report_wins_without_being_added ... ok
+test relay::tests::sse_blocks_keep_event_names_and_multi_line_data ... ok
+test relay::tests::a_response_that_cannot_be_recorded_leaves_a_gap_and_stops_further_requests ... ok
+test relay::tests::an_unreachable_upstream_is_recorded_as_such_without_leaking_the_address_credential ... ok
+test relay::tests::a_stream_that_ends_cleanly_without_a_terminal_event_is_interrupted_not_completed ... ok
+test relay::tests::upstream_faults_are_recorded_as_what_actually_happened ... ok
+test gateway::tests::spawn_failure_releases_the_control_socket_and_a_retry_connects ... ok
+test relay::tests::the_upstream_credential_never_reaches_the_provider_in_headers_bodies_or_split_chunks ... ok
+test relay::tests::known_secrets_never_reach_the_core_store_blobs_or_error_summaries ... ok
+test run_manager::tests::a_gateway_that_goes_away_mid_run_fails_the_run_at_the_gateway_stage ... ok
+test run_manager::tests::a_trace_gap_asks_the_gateway_to_stop_the_run ... ok
+test run_manager::tests::a_refused_model_id_keeps_runs_blocked_and_the_reason_shown_never_carries_the_credential ... ok
+test run_manager::tests::a_missing_record_reads_as_missing_but_a_damaged_one_is_reported ... ok
+test run_manager::tests::a_relay_token_that_does_not_match_never_reaches_the_upstream ... ok
+kill: 39438: No such process
+test gateway::tests::silent_gateway_times_out_and_is_terminated ... ok
+test run_manager::tests::a_non_zero_exit_stays_a_failed_command_in_the_record_while_pi_explains_it ... ok
+test run_manager::tests::a_supervisor_lost_mid_command_leaves_the_result_unknown_and_runs_nothing_again ... ok
+test run_manager::tests::ui_events_map_to_their_tauri_event_names_and_payloads ... ok
+test run_manager::tests::once_a_run_has_ended_its_relay_token_no_longer_works ... ok
+test run_manager::tests::an_input_runs_real_pi_through_the_relay_and_its_trace_reads_back_from_the_store ... ok
+test run_manager::tests::when_the_host_cannot_record_run_status_it_shows_the_gap_and_stops_the_run ... ok
+test run_manager::tests::output_beyond_pis_truncation_is_kept_whole_while_the_model_view_shows_what_pi_sent ... ok
+test run_manager::tests::pi_runs_a_shell_command_once_in_the_workspace_through_the_host_and_replies_from_its_result ... ok
+test run_manager::tests::when_the_gateway_dies_mid_command_the_command_and_supervisor_are_collected ... ok
+test run_manager::tests::provider_output_and_failure_details_are_redacted_before_storage_and_the_ui ... ok
+test run_manager::tests::the_gateway_never_receives_the_upstream_credential_and_shown_metadata_is_redacted ... ok
+test run_manager::tests::upstream_faults_through_real_pi_keep_what_was_received_and_never_claim_success ... ok
+test store::runs::tests::a_finished_attempt_keeps_missing_usage_as_missing_and_reported_usage_as_reported ... ok
+test store::runs::tests::a_run_record_survives_reopening_the_core_store ... ok
+test store::runs::tests::an_accepted_input_is_one_run_linked_to_its_own_session_task_turn_and_agent_instance ... ok
+test store::runs::tests::an_input_for_an_unknown_workspace_is_not_accepted_and_leaves_nothing_behind ... ok
+test store::runs::tests::model_requests_are_numbered_per_run_and_each_has_its_own_attempt ... ok
+test store::runs::tests::the_first_terminal_status_and_the_first_trace_gap_are_kept ... ok
+test store::runs::tests::unfinished_runs_fail_together_when_the_gateway_goes_away ... ok
+test store::tests::a_tool_call_needs_a_recorded_proposal_runs_once_per_call_id_and_ends_once ... ok
+test store::tests::a_workspace_cannot_reference_a_missing_project ... ok
+test store::tests::core_store_uses_wal_with_full_sync ... ok
+test store::tests::different_directories_get_their_own_project ... ok
+test store::tests::only_an_existing_absolute_directory_can_be_registered ... ok
+test store::tests::registered_workspace_reads_back_after_reopening_the_core_store ... ok
+test store::tests::registering_the_same_directory_again_returns_the_original_workspace ... ok
+test store::tests::upgrading_a_ticket_43_core_store_keeps_its_registered_workspace ... ok
+test store::tests::upgrading_a_version_2_core_store_keeps_its_runs_and_attempts ... ok
+test store::tests::upgrading_a_version_3_core_store_keeps_final_usage_and_adds_an_empty_snapshot ... ok
+test run_manager::tests::when_the_host_stops_a_run_mid_command_pi_cancels_it_and_the_command_is_stopped ... ok
+test store::tests::upgrading_a_version_4_core_store_keeps_its_runs_and_they_have_no_tool_calls ... ok
+test run_manager::tests::when_the_tool_call_cannot_be_registered_the_command_never_runs_and_nothing_follows ... ok
+test run_manager::tests::when_the_tool_result_cannot_be_saved_it_is_not_released_to_pi_or_the_model ... ok
+kill: 39439: No such process
+test gateway::tests::shutdown_collects_descendants_that_ignore_terminate_after_the_leader_exits ... ok
+test run_manager::tests::when_the_trace_cannot_be_recorded_the_run_stops_and_shows_the_gap ... ok
+test run_manager::tests::without_a_supervisor_the_command_is_not_run_by_anyone_else ... ok
+test run_manager::tests::without_a_model_service_or_a_pi_capable_gateway_no_run_is_accepted ... ok
+test gateway::tests::terminate_kills_only_a_group_that_ignores_terminate ... ok
+test gateway::tests::a_group_that_cannot_be_probed_is_not_reported_as_collected ... ok
+
+test result: ok. 97 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.04s
+
+
+    Finished report saved to /Users/nineofour/Durio-desktop/target/coverage/rust/apps__desktop__src-tauri/lcov.info
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/control.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_desktop.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_desktop/blob_store.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_desktop/blob_store/BlobRef.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_desktop/blob_store/BlobStore.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_desktop/data_area/AppDataArea.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_desktop/gateway.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_desktop/gateway/ControlSocket.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_desktop/gateway/Gateway.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_desktop/gateway/GatewayLaunch.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_desktop/gateway/GatewayLink.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_desktop/host/Host.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_desktop/model_service/ModelService.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_desktop/redact.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_desktop/redact/Redactor.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_desktop/redact/StreamRedactor.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_desktop/relay.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_desktop/relay/Recorder.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_desktop/relay/Relay.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_desktop/relay/Shared.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_desktop/run_manager.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_desktop/run_manager/RunManager.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_desktop/run_manager/UiEvent.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_desktop/shared.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_desktop/store.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_desktop/store/CoreStore.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_desktop/store/WorkspaceRoot.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_desktop/store/runs.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_desktop/store/runs/BeginError.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_desktop/store/runs/CoreStore.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_desktop/store/tools.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_desktop/store/tools/CoreStore.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_desktop/supervisor.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_desktop/supervisor/Supervisor.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_desktop/supervisor/SupervisorHub.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_desktop/supervisor/SupervisorLaunch.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_platform/macos.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_platform/macos/MacOs.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_supervisor.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_supervisor/Exec.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/durio_supervisor/Running.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/gatewayStatusFeed.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/gatewayView.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/gen-ts.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/hostFrame.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/piRuns.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/runView.edn
+Wrote /Users/nineofour/Durio-desktop/.metrics/mutate/scripts.fake-upstream.fake-model.edn
+KILLED    apps/desktop/src-tauri/src/store/runs.rs:119 0 -> 1
+KILLED    apps/desktop/src-tauri/src/store/runs.rs:146 0 -> 1
+KILLED    apps/desktop/src-tauri/src/store/runs.rs:209 0 -> 1
+KILLED    apps/desktop/src-tauri/src/store/runs.rs:210 1 -> 0
+KILLED    apps/desktop/src-tauri/src/store/runs.rs:211 0 -> 1
+KILLED    apps/desktop/src-tauri/src/store/runs.rs:212 1 -> 0
+KILLED    apps/desktop/src-tauri/src/store/runs.rs:216 0 -> 1
+KILLED    apps/desktop/src-tauri/src/store/runs.rs:217 1 -> 0
+KILLED    apps/desktop/src-tauri/src/store/runs.rs:218 0 -> 1
+KILLED    apps/desktop/src-tauri/src/store/runs.rs:219 1 -> 0
+KILLED    apps/desktop/src-tauri/src/store/runs.rs:258 0 -> 1
+KILLED    apps/desktop/src-tauri/src/store/runs.rs:258 1 -> 0
+KILLED    apps/desktop/src-tauri/src/store/runs.rs:309 0 -> 1
+KILLED    apps/desktop/src-tauri/src/store/runs.rs:309 1 -> 0
+KILLED    apps/desktop/src-tauri/src/store/runs.rs:336 0 -> 1
+KILLED    apps/desktop/src-tauri/src/store/runs.rs:336 1 -> 0
+KILLED    apps/desktop/src-tauri/src/store/runs.rs:348 + -> -
+KILLED    apps/desktop/src-tauri/src/store/runs.rs:348 1 -> 0
+KILLED    apps/desktop/src-tauri/src/store/runs.rs:354 + -> -
+KILLED    apps/desktop/src-tauri/src/store/runs.rs:355 + -> -
+KILLED    apps/desktop/src-tauri/src/store/runs.rs:356 + -> -
+KILLED    apps/desktop/src-tauri/src/store/runs.rs:357 + -> -
+KILLED    apps/desktop/src-tauri/src/store/runs.rs:358 + -> -
+KILLED    apps/desktop/src-tauri/src/store/runs.rs:390 0 -> 1
+KILLED    apps/desktop/src-tauri/src/store/runs.rs:390 1 -> 0
+KILLED    apps/desktop/src-tauri/src/store/runs.rs:472 0 -> 1
+KILLED    apps/desktop/src-tauri/src/store/runs.rs:472 1 -> 0
+UNCOVERED apps/desktop/src-tauri/src/store/runs.rs:555 0 -> 1
+Function             Namespace                               Killed  Survived  Uncovered  Sites   Score
+-------------------------------------------------------------------------------------------------------
+accept_run           durio_desktop::store::runs::CoreStore        0         0          0      0    n/a
+attempt_row          durio_desktop::store::runs                   0         0          0      0    n/a
+attempt_timing       durio_desktop::store::runs                   0         0          0      0    n/a
+binding              durio_desktop::store::runs                   0         0          0      0    n/a
+binding_row          durio_desktop::store::runs                   0         0          0      0    n/a
+enum_text            durio_desktop::store::runs                   0         0          0      0    n/a
+finish_run           durio_desktop::store::runs::CoreStore        0         0          0      0    n/a
+from                 durio_desktop::store::runs::BeginError       0         0          0      0    n/a
+insert_blob          durio_desktop::store::runs                   0         0          0      0    n/a
+insert_run_chain     durio_desktop::store::runs                   0         0          0      0    n/a
+mark_attempt_sent    durio_desktop::store::runs::CoreStore        0         0          0      0    n/a
+mark_run_running     durio_desktop::store::runs::CoreStore        0         0          0      0    n/a
+model_request        durio_desktop::store::runs                   0         0          0      0    n/a
+parse_enum           durio_desktop::store::runs                   0         0          1      1    n/a
+parse_status         durio_desktop::store::runs                   0         0          0      0    n/a
+record_trace_gap     durio_desktop::store::runs::CoreStore        0         0          0      0    n/a
+run_detail           durio_desktop::store::runs::CoreStore        0         0          0      0    n/a
+run_status           durio_desktop::store::runs                   0         0          0      0    n/a
+run_summary          durio_desktop::store::runs                   0         0          0      0    n/a
+runs                 durio_desktop::store::runs::CoreStore        0         0          0      0    n/a
+status_columns       durio_desktop::store::runs                   0         0          0      0    n/a
+store_error          durio_desktop::store::runs                   0         0          0      0    n/a
+summary_row          durio_desktop::store::runs                   0         0          0      0    n/a
+usage_params         durio_desktop::store::runs                   0         0          0      0    n/a
+attempt_blobs        durio_desktop::store::runs::CoreStore        2         0          0      2 100.0%
+attempt_identity     durio_desktop::store::runs                   2         0          0      2 100.0%
+begin_attempt        durio_desktop::store::runs::CoreStore        1         0          0      1 100.0%
+fail_unfinished_runs durio_desktop::store::runs::CoreStore        1         0          0      1 100.0%
+finish_attempt       durio_desktop::store::runs::CoreStore        8         0          0      8 100.0%
+leading_text_columns durio_desktop::store::runs                   2         0          0      2 100.0%
+model_requests       durio_desktop::store::runs                   2         0          0      2 100.0%
+usage_columns        durio_desktop::store::runs                   7         0          0      7 100.0%
+workspace_target     durio_desktop::store::runs                   2         0          0      2 100.0%
+-------------------------------------------------------------------------------------------------------
+Total                                                            27         0          1     28  100.0%
+done
