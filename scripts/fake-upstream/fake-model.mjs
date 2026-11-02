@@ -12,9 +12,39 @@
 //                媒体类型写作 `Text/Event-Stream; charset=utf-8`（大小写不敏感）
 //   sse-empty    SSE 头之后只有一条注释，随即正常结束（首帧前 EOF）
 //   sse-half     发出文本增量后写出半个事件帧，随即正常结束（不是断开连接）
+//
+// 票 45 补充 shell 工具往返（见 TOOL_SCENARIOS）：请求里没有工具结果时，以 SSE 提出一次 `bash` 工具调用
+// （call_id 为 `call_synthetic_<场景>`）；后续请求必须以同一 call_id 带回符合该场景预期的工具结果，
+// 才返回该场景的最终回复，否则 HTTP 400。每个请求捕获它带回的工具结果（`toolResult`）。
 import http from 'node:http';
 
+/** shell 工具场景：提出的命令、可接受的工具结果、接受后的最终回复。命令只在临时 Workspace 内读写标记文件。 */
+export const TOOL_SCENARIOS = {
+  'shell-ok': {
+    command: 'echo ran >> durio-ran.log; cat durio-marker.txt; pwd; env',
+    accepts: (output) => output.includes('DURIO_WORKSPACE_MARKER'),
+    reply: 'SYNTHETIC_TOOL_REPLY',
+  },
+  'shell-fail': {
+    command: 'echo SYNTHETIC_STDERR >&2; exit 3',
+    accepts: (output) => output.includes('SYNTHETIC_STDERR') && /exited with code 3/.test(output),
+    reply: 'SYNTHETIC_TOOL_FAILURE_SEEN',
+  },
+  'shell-long': {
+    command: 'seq 1 3000',
+    accepts: (output) => output.includes('3000') && output.includes('Showing lines'),
+    reply: 'SYNTHETIC_LONG_OUTPUT_SEEN',
+  },
+  // 不会正常结束的命令：用于停止与监督器断开；任何结果都不被接受。
+  'shell-slow': {
+    command: 'echo ran >> durio-ran.log; echo $$ > durio-shell.pid; sleep 30',
+    accepts: () => false,
+    reply: 'SYNTHETIC_UNREACHABLE',
+  },
+};
+
 export const SCENARIOS = [
+  ...Object.keys(TOOL_SCENARIOS),
   'http-error',
   'no-usage',
   'stream-cut',
@@ -60,6 +90,58 @@ function completedResponse(scenario, output = message) {
   return { id: 'resp_synthetic', object: 'response', created_at: 0, status: 'completed', output: [output], ...final };
 }
 
+/** 请求带回的工具结果（Responses 的 function_call_output）；没有则为 undefined。 */
+function toolResultOf(body) {
+  try {
+    const item = (JSON.parse(body).input ?? []).find((i) => i?.type === 'function_call_output');
+    return item && { callId: item.call_id, output: String(item.output) };
+  } catch {
+    return undefined;
+  }
+}
+
+const callIdOf = (scenario) => `call_synthetic_${scenario}`;
+const functionCall = (scenario) => ({
+  type: 'function_call',
+  id: 'fc_synthetic_1',
+  call_id: callIdOf(scenario),
+  name: 'bash',
+  arguments: JSON.stringify({ command: TOOL_SCENARIOS[scenario].command }),
+  status: 'completed',
+});
+
+/** 首轮：以事件流提出一次 bash 调用。 */
+function proposeCall(res, scenario) {
+  const call = functionCall(scenario);
+  res.writeHead(200, { 'content-type': 'text/event-stream', 'cache-control': 'no-cache' });
+  const inProgress = { id: 'resp_synthetic', object: 'response', created_at: 0, status: 'in_progress', output: [] };
+  res.write(frame('response.created', { response: inProgress }));
+  res.write(
+    frame('response.output_item.added', { output_index: 0, item: { ...call, arguments: '', status: 'in_progress' } }),
+  );
+  res.write(
+    frame('response.function_call_arguments.delta', { item_id: call.id, output_index: 0, delta: call.arguments }),
+  );
+  res.write(
+    frame('response.function_call_arguments.done', { item_id: call.id, output_index: 0, arguments: call.arguments }),
+  );
+  res.write(frame('response.output_item.done', { output_index: 0, item: call }));
+  res.write(frame('response.completed', { response: completedResponse(scenario, call) }));
+  res.end();
+}
+
+/** 工具场景的请求：首轮提出调用；带回结果时核对 call_id 与内容，符合才给最终回复。返回 [状态码, 错误体] 表示拒绝。 */
+function toolTurn(res, scenario, result) {
+  const expected = TOOL_SCENARIOS[scenario];
+  if (!result) return proposeCall(res, scenario);
+  if (result.callId !== callIdOf(scenario) || !expected.accepts(result.output)) {
+    const message = `synthetic upstream: tool result missing or not matching ${callIdOf(scenario)}`;
+    res.writeHead(400, { 'content-type': 'application/json' });
+    return res.end(JSON.stringify({ error: { message } }));
+  }
+  return textStream(res, scenario, expected.reply);
+}
+
 function wantsStream(body) {
   try {
     return JSON.parse(body).stream === true;
@@ -103,6 +185,11 @@ function echoStream(res, authorization) {
 
 function streamReply(res, scenario, authorization) {
   if (scenario === 'echo-key-stream') return echoStream(res, authorization);
+  return textStream(res, scenario, 'SYNTHETIC_MODEL_REPLY');
+}
+
+function textStream(res, scenario, text) {
+  const reply = messageWith(text);
   res.writeHead(200, { 'content-type': 'text/event-stream', 'cache-control': 'no-cache' });
   if (scenario === 'sse-empty') return res.end(': keep-alive\n\n');
   const ev = (type, data, flushed) => res.write(frame(type, data), flushed);
@@ -111,14 +198,14 @@ function streamReply(res, scenario, authorization) {
   ev('response.in_progress', {
     response: scenario === 'no-usage' ? inProgress : { ...inProgress, usage: partialUsage },
   });
-  ev('response.output_item.added', { output_index: 0, item: { ...message, status: 'in_progress', content: [] } });
-  const delta = { item_id: message.id, output_index: 0, content_index: 0, delta: 'SYNTHETIC_MODEL_REPLY' };
+  ev('response.output_item.added', { output_index: 0, item: { ...reply, status: 'in_progress', content: [] } });
+  const delta = { item_id: reply.id, output_index: 0, content_index: 0, delta: text };
   // 断流：等已发出的事件真正写出后再断开连接，对端能收到断开前的事件。
   if (scenario === 'stream-cut') return ev('response.output_text.delta', delta, () => res.socket.destroy());
   ev('response.output_text.delta', delta);
   if (scenario === 'sse-half') return res.end('event: response.output_text.delta\ndata: {"delta":"TRUNC');
-  ev('response.output_item.done', { output_index: 0, item: message });
-  ev('response.completed', { response: completedResponse(scenario) });
+  ev('response.output_item.done', { output_index: 0, item: reply });
+  ev('response.completed', { response: completedResponse(scenario, reply) });
   return res.end();
 }
 
@@ -138,6 +225,7 @@ export function startFakeModel({ upstreamKey }) {
       if (req.method === 'GET' && req.url === '/__fake/requests') return json(res, 200, state.requests);
       const authOk = req.headers.authorization === `Bearer ${upstreamKey}`;
       const scenario = SCENARIOS.find((name) => body.includes(`durio-fake:${name}`)) ?? 'ok';
+      const toolResult = toolResultOf(body);
       state.requests.push({
         ts: new Date().toISOString(),
         method: req.method,
@@ -147,10 +235,12 @@ export function startFakeModel({ upstreamKey }) {
         body,
         bodyBytes: body.length,
         scenario,
+        ...(toolResult && { toolResult }),
         from: req.socket.remotePort,
       });
       const refused = refusal(req, scenario, authOk);
       if (refused) return json(res, ...refused, { 'x-synthetic-echo': req.headers.authorization });
+      if (Object.hasOwn(TOOL_SCENARIOS, scenario)) return toolTurn(res, scenario, toolResult);
       if (!wantsStream(body)) return json(res, 200, completedResponse(scenario));
       return streamReply(res, scenario, req.headers.authorization);
     });

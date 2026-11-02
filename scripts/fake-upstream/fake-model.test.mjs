@@ -287,3 +287,89 @@ test('a query string does not change the route', async () => {
     await fake.close();
   }
 });
+
+// 票 45：shell 工具往返。首轮提出工具调用；后续请求必须带回同一 call_id 的正确工具结果才给最终回复。
+const toolTurn = (scenario, output, callId = `call_synthetic_${scenario}`) => ({
+  model: 'fake',
+  stream: true,
+  input: [
+    { role: 'user', content: `durio-fake:${scenario}` },
+    { type: 'function_call', id: 'fc_synthetic_1', call_id: callId, name: 'bash', arguments: '{}' },
+    { type: 'function_call_output', call_id: callId, output },
+  ],
+});
+
+test('a shell scenario first proposes one bash call whose arguments and call id are in the stream', async () => {
+  const fake = await startFakeModel({ upstreamKey: KEY });
+  try {
+    const { status, text } = await post(fake.port, ask('please durio-fake:shell-ok'));
+    assert.equal(status, 200);
+    const events = sseEvents(text);
+    assert.deepEqual(
+      events.map((e) => e.type),
+      [
+        'response.created',
+        'response.output_item.added',
+        'response.function_call_arguments.delta',
+        'response.function_call_arguments.done',
+        'response.output_item.done',
+        'response.completed',
+      ],
+    );
+    const call = events.at(-1).response.output[0];
+    assert.equal(call.type, 'function_call');
+    assert.equal(call.call_id, 'call_synthetic_shell-ok');
+    assert.equal(call.name, 'bash');
+    assert.match(JSON.parse(call.arguments).command, /cat durio-marker\.txt/);
+    assert.deepEqual(events[4].item, call);
+    assert.deepEqual(events.at(-1).response.usage, fake.usage);
+  } finally {
+    await fake.close();
+  }
+});
+
+test('the final reply comes only after the matching call id carries the expected tool result', async () => {
+  const fake = await startFakeModel({ upstreamKey: KEY });
+  try {
+    const good = await post(fake.port, toolTurn('shell-ok', 'DURIO_WORKSPACE_MARKER\n/tmp/ws'));
+    assert.equal(good.status, 200);
+    const reply = sseEvents(good.text).find((e) => e.type === 'response.output_text.delta');
+    assert.equal(reply.delta, 'SYNTHETIC_TOOL_REPLY');
+
+    const wrongId = await post(fake.port, toolTurn('shell-ok', 'DURIO_WORKSPACE_MARKER', 'call_other'));
+    const wrongOutput = await post(fake.port, toolTurn('shell-ok', 'nothing useful'));
+    for (const refused of [wrongId, wrongOutput]) {
+      assert.equal(refused.status, 400);
+      assert.match(refused.text, /tool result/);
+    }
+    assert.deepEqual(
+      fake.state.requests.map((r) => r.toolResult?.callId ?? null),
+      ['call_synthetic_shell-ok', 'call_other', 'call_synthetic_shell-ok'],
+      'every follow-up records the call id it carried',
+    );
+  } finally {
+    await fake.close();
+  }
+});
+
+test('the failing and long-output scenarios each accept only their own kind of result', async () => {
+  const fake = await startFakeModel({ upstreamKey: KEY });
+  try {
+    const failed = await post(fake.port, toolTurn('shell-fail', 'SYNTHETIC_STDERR\n\nCommand exited with code 3'));
+    const failedAsSuccess = await post(fake.port, toolTurn('shell-fail', 'SYNTHETIC_STDERR'));
+    const long = await post(fake.port, toolTurn('shell-long', '2999\n3000\n\n[Showing lines 1001-3000 of 3000.]'));
+    const longUntruncated = await post(fake.port, toolTurn('shell-long', '3000'));
+    const slow = await post(fake.port, toolTurn('shell-slow', 'anything'));
+
+    const delta = (r) => sseEvents(r.text).find((e) => e.type === 'response.output_text.delta').delta;
+    assert.equal(delta(failed), 'SYNTHETIC_TOOL_FAILURE_SEEN');
+    assert.equal(delta(long), 'SYNTHETIC_LONG_OUTPUT_SEEN');
+    assert.deepEqual(
+      [failedAsSuccess.status, longUntruncated.status, slow.status],
+      [400, 400, 400],
+      'a result that is not the expected one never gets the final reply',
+    );
+  } finally {
+    await fake.close();
+  }
+});
