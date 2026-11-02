@@ -1849,6 +1849,36 @@ async fn without_a_supervisor_the_command_is_not_run_by_anyone_else() {
 }
 
 #[tokio::test]
+async fn when_a_refused_start_cannot_be_recorded_its_run_stops_and_nothing_follows() {
+    let fx = fx_supervised(
+        Model::Fake,
+        GatewayLaunch::development,
+        PathBuf::from("/nonexistent/durio-supervisor"),
+    )
+    .await;
+    fx.store.lock().unwrap().inject_failure_for_test(
+        "CREATE TRIGGER fail_result BEFORE UPDATE OF state ON tool_call
+         BEGIN SELECT RAISE(ABORT, 'injected tool result failure'); END",
+    );
+
+    let run = fx.start("durio-fake:shell-ok");
+    let detail = fx.finished(&run.id).await;
+
+    let [tool] = &detail.tool_calls[..] else {
+        panic!("the registration is kept: {detail:?}");
+    };
+    assert_eq!(tool.state, ToolCallState::Running, "no end is made up");
+    let gap = detail.run.trace_gap.expect("this run shows the gap");
+    assert!(gap.contains("injected tool result failure"), "{gap}");
+    assert_eq!(
+        fx.upstream.captured().await.len(),
+        1,
+        "the unrecorded refusal is not handed to Pi"
+    );
+    fx.shutdown().await;
+}
+
+#[tokio::test]
 async fn a_supervisor_lost_mid_command_leaves_the_result_unknown_and_runs_nothing_again() {
     let fx = fx().await;
 
