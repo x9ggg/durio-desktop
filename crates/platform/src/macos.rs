@@ -53,9 +53,8 @@ impl Platform for MacOs {
     }
 
     fn user_home(&self) -> io::Result<PathBuf> {
-        use std::ffi::{CStr, OsStr};
-        use std::os::unix::ffi::OsStrExt;
-        // SAFETY: passwd 结构由 getpwuid_r 填写，其中的字符串指针指向我们提供且仍存活的 buf。
+        // SAFETY: passwd 结构由 getpwuid_r 填写，其中的字符串指针指向我们提供且仍存活的 buf；
+        // 没有找到记录时 found 为空，不读取 entry。
         unsafe {
             let mut entry: libc::passwd = std::mem::zeroed();
             let mut found: *mut libc::passwd = std::ptr::null_mut();
@@ -70,14 +69,12 @@ impl Platform for MacOs {
             if rc != 0 {
                 return Err(io::Error::from_raw_os_error(rc));
             }
-            if found.is_null() || entry.pw_dir.is_null() {
-                return Err(io::Error::new(
-                    io::ErrorKind::NotFound,
-                    "账户记录中没有当前用户的主目录",
-                ));
-            }
-            let dir = CStr::from_ptr(entry.pw_dir).to_bytes();
-            Ok(PathBuf::from(OsStr::from_bytes(dir)))
+            let dir = if found.is_null() {
+                std::ptr::null()
+            } else {
+                entry.pw_dir
+            };
+            home_directory(dir)
         }
     }
 
@@ -104,6 +101,24 @@ impl Platform for MacOs {
             _ => AccessFailure::Other,
         }
     }
+}
+
+/// 账户记录里的主目录字段；记录不存在（指针为空）或没有该字段时是错误。
+///
+/// # Safety
+/// `dir` 为空，或指向仍然存活的 NUL 结尾字符串。
+unsafe fn home_directory(dir: *const libc::c_char) -> io::Result<PathBuf> {
+    use std::ffi::{CStr, OsStr};
+    use std::os::unix::ffi::OsStrExt;
+    if dir.is_null() {
+        return Err(io::Error::new(
+            io::ErrorKind::NotFound,
+            "账户记录中没有当前用户的主目录",
+        ));
+    }
+    // SAFETY: 调用方保证非空的 dir 指向存活的 NUL 结尾字符串。
+    let bytes = unsafe { CStr::from_ptr(dir) }.to_bytes();
+    Ok(PathBuf::from(OsStr::from_bytes(bytes)))
 }
 
 /// 启动卷的根；`/System/Volumes/Data` 是数据卷的根，经 firmlink 与 `/` 下的用户数据是同一处。
@@ -144,5 +159,20 @@ fn killpg(leader: u32, signal: libc::c_int) -> io::Result<Option<io::Error>> {
         Ok(None)
     } else {
         Ok(Some(io::Error::last_os_error()))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_missing_home_field_is_an_error_and_a_present_one_is_that_path() {
+        // SAFETY: 空指针与 NUL 结尾的字面量都满足 home_directory 的前提。
+        let missing = unsafe { home_directory(std::ptr::null()) };
+        let present = unsafe { home_directory(c"/Users/someone".as_ptr()) };
+
+        assert_eq!(missing.map_err(|e| e.kind()), Err(io::ErrorKind::NotFound));
+        assert_eq!(present.unwrap(), Path::new("/Users/someone"));
     }
 }
