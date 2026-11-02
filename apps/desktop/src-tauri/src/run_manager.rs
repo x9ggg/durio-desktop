@@ -545,6 +545,9 @@ impl RunManager {
             GatewayStatus::Failed { .. } => "Gateway 不可用".to_owned(),
             GatewayStatus::Starting | GatewayStatus::Connected { .. } => return,
         };
+        // Run 结束先生效（之后不会再有命令入队），再记入核心库，最后收束。
+        let ended: Vec<(String, LiveRun)> =
+            self.with_dispatch_locked(|| unpoisoned(&self.live).drain().collect());
         let failed = self.store().and_then(|mut store| {
             store
                 .fail_unfinished_runs(RunFailureStage::Gateway, &detail)
@@ -552,21 +555,25 @@ impl RunManager {
         });
         let failed = failed.unwrap_or_else(|e| {
             // 写不进核心库：执行中的 Run 以缺口显示，不冒充仍在运行。
-            let live: Vec<String> = unpoisoned(&self.live).keys().cloned().collect();
             let detail = format!("无法记录 Gateway 断开对 Run 的影响：{e}");
-            live.iter()
-                .for_each(|run_id| self.stop_for_gap(run_id, &detail));
-            live
+            ended
+                .iter()
+                .for_each(|(run_id, _)| self.stop_for_gap(run_id, &detail));
+            ended.iter().map(|(run_id, _)| run_id.clone()).collect()
         });
+        for (run_id, run) in ended {
+            self.release(&run_id, Some(run));
+        }
         for run_id in failed {
-            self.forget(&run_id);
             self.changed(&run_id);
         }
     }
 
     /// Trace 或 Run 状态无法可靠记录：记下缺口、关闭中继端点、请 Provider 停止该 Run，不继续无记录运行。
     fn stop_for_gap(&self, run_id: &str, detail: &str) {
-        self.halt_dispatch(|| unpoisoned(&self.gaps).insert(run_id.to_owned(), detail.to_owned()));
+        self.with_dispatch_locked(|| {
+            unpoisoned(&self.gaps).insert(run_id.to_owned(), detail.to_owned())
+        });
         if let Some(run) = unpoisoned(&self.live).get_mut(run_id) {
             run.end_reads();
         }
@@ -582,24 +589,23 @@ impl RunManager {
         self.changed(run_id);
     }
 
-    /// 记录 Run 的结束状态（输出脱敏），关闭其中继端点。
+    /// 结束 Run：先移出执行中的 Run（之后不会再有命令入队），再记录结束状态（输出脱敏），最后收束。
     fn end_run(&self, run_id: &str, status: &RunStatus, output: Option<&str>) {
-        let redactor = unpoisoned(&self.live)
-            .get(run_id)
-            .map(|run| run.redactor.clone())
-            .unwrap_or_else(|| self.redactor.clone());
+        let run = self.with_dispatch_locked(|| unpoisoned(&self.live).remove(run_id));
+        let redactor = run
+            .as_ref()
+            .map_or_else(|| self.redactor.clone(), |run| run.redactor.clone());
         let status = redact_status(status, &redactor);
         let output = output.map(|text| redactor.redact(text));
         self.write(run_id, |store| {
             store.finish_run(run_id, &status, output.as_deref())
         });
-        self.forget(run_id);
+        self.release(run_id, run);
     }
 
-    /// Run 已结束：关闭中继端点，收束它的执行监督器（仍在运行的命令随之终止）。
-    fn forget(&self, run_id: &str) {
+    /// 已移出的 Run：关闭中继端点，收束在途读取与执行监督器（仍在运行的命令随之终止）。
+    fn release(&self, run_id: &str, mut run: Option<LiveRun>) {
         self.close_endpoint(run_id);
-        let mut run = self.halt_dispatch(|| unpoisoned(&self.live).remove(run_id));
         if let Some(run) = &mut run {
             run.end_reads();
         }
@@ -609,11 +615,12 @@ impl RunManager {
         }
     }
 
-    /// 让 Run 停止派发的转换（记下缺口、移出执行中的 Run）只经此生效：持派发锁（`tools`）完成，
+    /// 让 Run 停止派发的转换（记下缺口、移出执行中的 Run）只在此锁内生效：持派发锁（`tools`）完成，
     /// 与 [`Self::dispatch`] 的「核对＋入队」互斥。转换返回之后不会再有命令入队；在它之前入队的命令
-    /// 按真实结局记录。锁序：`tools` → `live`／`gaps`（`live` → `gaps`／核心库另见读取路径）；
-    /// 持有 `live`、`gaps` 或核心库时不取 `tools`，锁内不 await、不读写 Blob。
-    fn halt_dispatch<T>(&self, transition: impl FnOnce() -> T) -> T {
+    /// 按真实结局记录。转换先于缺口或结束状态写入核心库，用户看到 Run 已停止时不会再有命令入队。
+    /// 锁序：`tools` → `live`／`gaps`（`live` → `gaps`／核心库另见读取路径）；持有 `live`、`gaps`
+    /// 或核心库时不取 `tools`，锁内不 await、不读写 Blob。
+    fn with_dispatch_locked<T>(&self, transition: impl FnOnce() -> T) -> T {
         let _dispatching = unpoisoned(&self.tools);
         transition()
     }
@@ -758,7 +765,7 @@ impl RunManager {
 
     /// 准备中的 ToolCall 能否继续的唯一判定：Provider 没有取消、Run 没有记录缺口且仍在执行。
     /// 每个等待之后与派发时都以它核对；`tools` 是持有中的锁，取消、缺口与 Run 结束都在这把锁内生效
-    /// （[`Self::cancel_tool`]、[`Self::halt_dispatch`]），派发因此不会与它们互相错过。
+    /// （[`Self::cancel_tool`]、[`Self::with_dispatch_locked`]），派发因此不会与它们互相错过。
     fn halted(&self, tools: &HashMap<ToolKey, ToolLife>, key: &ToolKey) -> Option<String> {
         if tools.get(key).is_none_or(|tool| tool.cancelled) {
             return Some("Provider 已请求停止，命令未执行".into());
@@ -915,12 +922,13 @@ impl RunManager {
         failed(&format!("{detail}；记录不可靠，Run 已停止"))
     }
 
-    /// 尽量把缺口写入核心库，并停止该 Run。
+    /// 停止该 Run（先生效，之后不会再有命令入队），再尽量把缺口写入核心库。
     fn record_gap(&self, run_id: &str, detail: &str) {
+        self.stop_for_gap(run_id, detail);
         if let Ok(mut store) = self.store() {
             let _ = store.record_trace_gap(run_id, detail);
         }
-        self.stop_for_gap(run_id, detail);
+        self.changed(run_id);
     }
 
     /// Gateway 读取一次 ToolCall 的完整输出。读取 token 属于仍有效的该 Run、ToolCall 属于该 Run 且结果已记录、

@@ -1203,15 +1203,15 @@ struct GatedSupervisor {
 
 impl GatedSupervisor {
     fn new() -> Self {
-        Self::then(&format!("exec '{}'", supervisor_program().display()))
+        Self::with_script_after_open(&format!("exec '{}'", supervisor_program().display()))
     }
 
     /// 闸门打开后不握手、直接退出：「握手前退出」这一启动失败。
     fn exiting() -> Self {
-        Self::then("exit 3")
+        Self::with_script_after_open("exit 3")
     }
 
-    fn then(after_open: &str) -> Self {
+    fn with_script_after_open(after_open: &str) -> Self {
         let dir = tempfile::tempdir().unwrap();
         let program = dir.path().join("gated-supervisor");
         let script = format!(
@@ -1367,90 +1367,133 @@ async fn a_supervisor_that_fails_its_handshake_without_a_cancel_records_no_stop_
     assert!(!ended.stop_requested);
 }
 
+/// 一次「停止 vs 最终派发」交错的可观察结果。
+struct Race {
+    tool: durio_protocol::app::ToolCallView,
+    /// 命令入队之前，停止已完成，或用户可见的 Run 已显示停止（缺口或已结束）。
+    stopped_first: bool,
+    /// 命令是否运行过（Workspace 中的临时标记）。
+    ran: bool,
+}
+
 /// 在唯一派发点核对生命周期之后、命令入队之前，于另一线程执行 `stop`，最多等它完成 1 s
-/// （停止若与派发互斥，就只能在命令交出之后完成）。Gateway 的取消被扣留：宿主不能靠 abort 回应撤回命令。
-/// 返回 (fx, 结束的 ToolCall, 停止是否先于入队完成, 命令是否运行过)。
+/// （停止若与派发互斥，就只能在命令交出之后完成）；随后看用户可见的 Run 是否已显示停止。
+/// Gateway 的取消被扣留：宿主不能靠 abort 回应撤回命令。停止最终必须完成。
 async fn a_stop_racing_the_dispatch(
     stop: impl Fn(&Arc<RunManager>, &str) + Send + Sync + 'static,
-) -> (Fx, durio_protocol::app::ToolCallView, bool, bool) {
+) -> (Fx, Race) {
     use std::sync::atomic::{AtomicBool, Ordering::SeqCst};
     let fx = fx().await;
     fx.withhold_cancels.store(true, SeqCst);
     let stopped_first = Arc::new(AtomicBool::new(false));
-    let observed = stopped_first.clone();
+    let stop_done = Arc::new(AtomicBool::new(false));
+    let (observed, done) = (stopped_first.clone(), stop_done.clone());
     let manager = Arc::downgrade(&fx.manager);
     let stop = Arc::new(stop);
     let checked: DispatchChecked = Box::new(move |key: &ToolKey| {
-        let (manager, run_id, stop) = (manager.upgrade().unwrap(), key.0.clone(), stop.clone());
-        let (done, finished) = std::sync::mpsc::channel();
+        let manager = manager.upgrade().unwrap();
+        let (stopper, run_id, stop, done) =
+            (manager.clone(), key.0.clone(), stop.clone(), done.clone());
+        let (tx, finished) = std::sync::mpsc::channel();
         std::thread::spawn(move || {
-            stop(&manager, &run_id);
-            let _ = done.send(());
+            stop(&stopper, &run_id);
+            done.store(true, SeqCst);
+            let _ = tx.send(());
         });
-        observed.store(
-            finished.recv_timeout(Duration::from_secs(1)).is_ok(),
-            SeqCst,
-        );
+        let completed = finished.recv_timeout(Duration::from_secs(1)).is_ok();
+        let shown = manager.run_detail(&key.0).unwrap().unwrap().run;
+        let shown_stopped = shown.trace_gap.is_some()
+            || !matches!(shown.status, RunStatus::Accepted | RunStatus::Running);
+        observed.store(completed || shown_stopped, SeqCst);
     });
     assert!(fx.manager.dispatch_checked.set(checked).is_ok());
 
     let run = fx.start("durio-fake:shell-ok");
     let tool = fx.tool_registered(&run.id).await;
-    let ended = fx.tool_ended(&run.id, &tool.id).await;
+    let tool = fx.tool_ended(&run.id, &tool.id).await;
     fx.finished(&run.id).await;
+    assert!(stop_done.load(SeqCst), "the stop itself went through");
     let ran = fx.workspace.join("durio-ran.log").exists();
-    (fx, ended, stopped_first.load(SeqCst), ran)
+    let stopped_first = stopped_first.load(SeqCst);
+    (
+        fx,
+        Race {
+            tool,
+            stopped_first,
+            ran,
+        },
+    )
 }
 
-/// 停止与最终派发只能有一个先发生：停止先完成，则命令没有交出、记为派发点的拒绝；派发在先，
-/// 记录保留真实结局，不倒写成派发点的拒绝，命令运行过也不记为未启动。
-fn assert_one_side_won(
-    tool: &durio_protocol::app::ToolCallView,
-    stopped_first: bool,
-    ran: bool,
-    refusal: &str,
-) {
-    let refused = tool.state
-        == ToolCallState::NotStarted {
-            detail: refusal.into(),
-        };
-    if stopped_first {
-        assert!(
-            refused && !ran,
-            "the stop completed before the enqueue, yet the command went through: {:?}, ran={ran}",
-            tool.state
-        );
-    } else {
-        assert!(!refused, "dispatched first: {:?}", tool.state);
-        assert!(
-            !(ran && matches!(tool.state, ToolCallState::NotStarted { .. })),
-            "a command that ran is not recorded as not started: {:?}",
-            tool.state
-        );
+impl Race {
+    /// 停止与最终派发只能有一个先发生：停止先生效，则命令没有交出、记为派发点的拒绝；派发在先，
+    /// 记录保留真实结局，不倒写成派发点的拒绝，命令运行过也不记为未启动。
+    fn assert_one_side_won(&self, refusal: &str) {
+        let Race {
+            tool,
+            stopped_first,
+            ran,
+        } = self;
+        let refused = tool.state
+            == ToolCallState::NotStarted {
+                detail: refusal.into(),
+            };
+        if *stopped_first {
+            assert!(
+                refused && !ran,
+                "the stop took effect before the enqueue, yet the command went through: {:?}, ran={ran}",
+                tool.state
+            );
+        } else {
+            assert!(!refused, "dispatched first: {:?}", tool.state);
+            assert!(
+                !(*ran && matches!(tool.state, ToolCallState::NotStarted { .. })),
+                "a command that ran is not recorded as not started: {:?}",
+                tool.state
+            );
+        }
     }
 }
 
+const GAP_REFUSAL: &str = "Run 因记录缺口已停止（synthetic record failure），命令未执行";
+const ENDED_REFUSAL: &str = "Run 已结束，命令未执行";
+
 #[tokio::test]
 async fn a_gap_landing_between_the_dispatch_check_and_the_enqueue_never_lets_the_command_through() {
-    let (fx, tool, stopped_first, ran) = a_stop_racing_the_dispatch(|manager, run_id| {
+    let (fx, race) = a_stop_racing_the_dispatch(|manager, run_id| {
         manager.on_relay_event(RelayEvent::TraceGap {
             run_id: run_id.into(),
             detail: "synthetic record failure".into(),
         });
     })
     .await;
-    assert_one_side_won(
-        &tool,
-        stopped_first,
-        ran,
-        "Run 因记录缺口已停止（synthetic record failure），命令未执行",
+    race.assert_one_side_won(GAP_REFUSAL);
+    // 扣留了取消：派发在先的命令照常运行，记录其真实退出。
+    assert!(race.ran);
+    assert_eq!(
+        race.tool.state,
+        ToolCallState::Exited {
+            exit_code: 0,
+            signal: None
+        }
     );
     fx.shutdown().await;
 }
 
 #[tokio::test]
+async fn a_host_record_failure_between_the_dispatch_check_and_the_enqueue_never_lets_the_command_through()
+ {
+    let (fx, race) = a_stop_racing_the_dispatch(|manager, run_id| {
+        manager.record_gap(run_id, "synthetic record failure");
+    })
+    .await;
+    race.assert_one_side_won(GAP_REFUSAL);
+    fx.shutdown().await;
+}
+
+#[tokio::test]
 async fn a_run_ending_between_the_dispatch_check_and_the_enqueue_never_lets_the_command_through() {
-    let (fx, tool, stopped_first, ran) = a_stop_racing_the_dispatch(|manager, run_id| {
+    let (fx, race) = a_stop_racing_the_dispatch(|manager, run_id| {
         manager.on_frame(GatewayFrame::RunFinished {
             run_id: run_id.into(),
             outcome: RunOutcome::Aborted {
@@ -1459,7 +1502,20 @@ async fn a_run_ending_between_the_dispatch_check_and_the_enqueue_never_lets_the_
         });
     })
     .await;
-    assert_one_side_won(&tool, stopped_first, ran, "Run 已结束，命令未执行");
+    race.assert_one_side_won(ENDED_REFUSAL);
+    fx.shutdown().await;
+}
+
+#[tokio::test]
+async fn a_gateway_loss_between_the_dispatch_check_and_the_enqueue_never_lets_the_command_through()
+{
+    let (fx, race) = a_stop_racing_the_dispatch(|manager, _| {
+        manager.on_gateway_status(&GatewayStatus::Disconnected {
+            detail: "synthetic disconnect".into(),
+        });
+    })
+    .await;
+    race.assert_one_side_won(ENDED_REFUSAL);
     fx.shutdown().await;
 }
 
