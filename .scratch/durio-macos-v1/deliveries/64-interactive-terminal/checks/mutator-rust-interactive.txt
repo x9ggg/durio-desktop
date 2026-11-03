@@ -1,0 +1,36 @@
+Wrote /private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/t64m/.metrics/mutate/durio_desktop/store/terminals.edn
+Wrote /private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/t64m/.metrics/mutate/durio_desktop/store/terminals/CoreStore.edn
+Wrote /private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/t64m/.metrics/mutate/durio_desktop/terminal.edn
+Wrote /private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/t64m/.metrics/mutate/durio_desktop/terminal/Follow.edn
+Wrote /private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/t64m/.metrics/mutate/durio_desktop/terminal/Output.edn
+Wrote /private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/t64m/.metrics/mutate/durio_desktop/terminal/Terminals.edn
+Wrote /private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/t64m/.metrics/mutate/durio_supervisor/interactive.edn
+Wrote /private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/t64m/.metrics/mutate/durio_supervisor/interactive/Interactives.edn
+Wrote /private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/t64m/.metrics/mutate/durio_supervisor/interactive/Spawn.edn
+Wrote /private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/t64m/.metrics/mutate/terminalView.edn
+Wrote /private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/t64m/.metrics/mutate/terminalView.OutputFeed.edn
+KILLED    crates/supervisor/src/interactive.rs:55 0 -> 1
+KILLED    crates/supervisor/src/interactive.rs:75 0 -> 1
+KILLED    crates/supervisor/src/interactive.rs:78 0 -> 1
+KILLED    crates/supervisor/src/interactive.rs:151 true -> false
+KILLED    crates/supervisor/src/interactive.rs:155 && -> ||
+KILLED    crates/supervisor/src/interactive.rs:155 delete !
+KILLED    crates/supervisor/src/interactive.rs:155 > -> >=
+KILLED    crates/supervisor/src/interactive.rs:155 0 -> 1
+KILLED    crates/supervisor/src/interactive.rs:258 0 -> 1
+KILLED    crates/supervisor/src/interactive.rs:259 1 -> 0
+KILLED    crates/supervisor/src/interactive.rs:287 delete !
+Function    Namespace                                    Killed  Survived  Uncovered  Sites   Score
+---------------------------------------------------------------------------------------------------
+drain       durio_supervisor::interactive                     0         0          0      0    n/a
+failed      durio_supervisor::interactive                     0         0          0      0    n/a
+pipes_io    durio_supervisor::interactive                     0         0          0      0    n/a
+prepare     durio_supervisor::interactive::Spawn              0         0          0      0    n/a
+run         durio_supervisor::interactive::Spawn              0         0          0      0    n/a
+terminal_io durio_supervisor::interactive                     0         0          0      0    n/a
+execute     durio_supervisor::interactive::Spawn              5         0          0      5 100.0%
+feed        durio_supervisor::interactive                     1         0          0      1 100.0%
+handle      durio_supervisor::interactive::Interactives       3         0          0      3 100.0%
+relay       durio_supervisor::interactive                     2         0          0      2 100.0%
+---------------------------------------------------------------------------------------------------
+Total                                                        11         0          0     11  100.0%

@@ -1,0 +1,312 @@
+TAP version 13
+# Subtest: each instance shows its real state, the exit or signal, and a stop request apart from the end
+not ok 1 - each instance shows its real state, the exit or signal, and a stop request apart from the end
+  ---
+  duration_ms: 1.381042
+  type: 'test'
+  location: '/Users/nineofour/.codex/worktrees/durio-p1-t64/Durio-desktop/apps/desktop/src/terminalView.test.ts:43:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      {
+    +   detail: '',
+    +   label: '',
+    +   tone: 'ok'
+    -   detail: '实例 #1 · 已交给执行监督器，命令进程尚未启动',
+    -   label: '启动中',
+    -   tone: 'active'
+      }
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    tone: 'active'
+    label: '启动中'
+    detail: '实例 #1 · 已交给执行监督器，命令进程尚未启动'
+  actual:
+    tone: 'ok'
+    label: ''
+    detail: ''
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-t64/Durio-desktop/apps/desktop/src/terminalView.test.ts:44:10)
+    Test.runInAsyncScope (node:async_hooks:226:14)
+    Test.run (node:internal/test_runner/test:1402:25)
+    Test.start (node:internal/test_runner/test:1262:17)
+    startSubtestAfterBootstrap (node:internal/test_runner/harness:387:17)
+  ...
+# Subtest: a wider grant after the start is shown as waiting for a restart only while the instance runs
+not ok 2 - a wider grant after the start is shown as waiting for a restart only while the instance runs
+  ---
+  duration_ms: 0.154125
+  type: 'test'
+  location: '/Users/nineofour/.codex/worktrees/durio-p1-t64/Durio-desktop/apps/desktop/src/terminalView.test.ts:92:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    
+    undefined !== ''
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: ''
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-t64/Durio-desktop/apps/desktop/src/terminalView.test.ts:93:10)
+    Test.runInAsyncScope (node:async_hooks:226:14)
+    Test.run (node:internal/test_runner/test:1402:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+    Test.postRun (node:internal/test_runner/test:1542:19)
+    Test.run (node:internal/test_runner/test:1467:12)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3)
+  ...
+# Subtest: input and stop go only to a running instance; a restart waits until the old group is collected
+not ok 3 - input and stop go only to a running instance; a restart waits until the old group is collected
+  ---
+  duration_ms: 0.173916
+  type: 'test'
+  location: '/Users/nineofour/.codex/worktrees/durio-p1-t64/Durio-desktop/apps/desktop/src/terminalView.test.ts:101:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      {
+    +   input: false,
+    +   restart: false,
+    +   stop: false
+    -   input: true,
+    -   restart: true,
+    -   stop: true
+      }
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    input: true
+    stop: true
+    restart: true
+  actual:
+    input: false
+    stop: false
+    restart: false
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-t64/Durio-desktop/apps/desktop/src/terminalView.test.ts:102:10)
+    Test.runInAsyncScope (node:async_hooks:226:14)
+    Test.run (node:internal/test_runner/test:1402:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+    Test.postRun (node:internal/test_runner/test:1542:19)
+    Test.run (node:internal/test_runner/test:1467:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+# Subtest: reopening reads back the kept output and then follows only newer chunks of the same instance
+not ok 4 - reopening reads back the kept output and then follows only newer chunks of the same instance
+  ---
+  duration_ms: 0.211166
+  type: 'test'
+  location: '/Users/nineofour/.codex/worktrees/durio-p1-t64/Durio-desktop/apps/desktop/src/terminalView.test.ts:133:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+    + []
+    - [
+    -   {
+    -     data: 'YQ==',
+    -     index: 0,
+    -     instanceId: 'i1',
+    -     stream: 'terminal'
+    -   },
+    -   {
+    -     data: 'Yg==',
+    -     index: 1,
+    -     instanceId: 'i1',
+    -     stream: 'terminal'
+    -   }
+    - ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0:
+      instanceId: 'i1'
+      index: 0
+      stream: 'terminal'
+      data: 'YQ=='
+    1:
+      instanceId: 'i1'
+      index: 1
+      stream: 'terminal'
+      data: 'Yg=='
+  actual:
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-t64/Durio-desktop/apps/desktop/src/terminalView.test.ts:135:10)
+    Test.runInAsyncScope (node:async_hooks:226:14)
+    Test.run (node:internal/test_runner/test:1402:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+    Test.postRun (node:internal/test_runner/test:1542:19)
+    Test.run (node:internal/test_runner/test:1467:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+# Subtest: terminal bytes are written as they are; stderr through pipes is marked, not merged into stdout
+not ok 5 - terminal bytes are written as they are; stderr through pipes is marked, not merged into stdout
+  ---
+  duration_ms: 0.277208
+  type: 'test'
+  location: '/Users/nineofour/.codex/worktrees/durio-p1-t64/Durio-desktop/apps/desktop/src/terminalView.test.ts:154:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+    + []
+    - [
+    -   27,
+    -   91,
+    -   49,
+    -   109,
+    -   98,
+    -   111,
+    -   108,
+    -   100,
+    -   13,
+    -   10
+    - ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: 27
+    1: 91
+    2: 49
+    3: 109
+    4: 98
+    5: 111
+    6: 108
+    7: 100
+    8: 13
+    9: 10
+  actual:
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-t64/Durio-desktop/apps/desktop/src/terminalView.test.ts:156:10)
+    Test.runInAsyncScope (node:async_hooks:226:14)
+    Test.run (node:internal/test_runner/test:1402:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+    Test.postRun (node:internal/test_runner/test:1542:19)
+    Test.run (node:internal/test_runner/test:1467:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+# Subtest: a refused answer becomes the notice; an accepted one clears it
+not ok 6 - a refused answer becomes the notice; an accepted one clears it
+  ---
+  duration_ms: 0.142666
+  type: 'test'
+  location: '/Users/nineofour/.codex/worktrees/durio-p1-t64/Durio-desktop/apps/desktop/src/terminalView.test.ts:164:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    + actual - expected
+    
+    + '?'
+    - '这个实例不是当前仍在运行的实例'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: '这个实例不是当前仍在运行的实例'
+  actual: '?'
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-t64/Durio-desktop/apps/desktop/src/terminalView.test.ts:166:10)
+    Test.runInAsyncScope (node:async_hooks:226:14)
+    Test.run (node:internal/test_runner/test:1402:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+    Test.postRun (node:internal/test_runner/test:1542:19)
+    Test.run (node:internal/test_runner/test:1467:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+# Subtest: closing the view only hides it; the process keeps running and the view can be reopened
+not ok 7 - closing the view only hides it; the process keeps running and the view can be reopened
+  ---
+  duration_ms: 0.178083
+  type: 'test'
+  location: '/Users/nineofour/.codex/worktrees/durio-p1-t64/Durio-desktop/apps/desktop/src/terminalView.test.ts:183:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    
+    undefined !== 's1'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 's1'
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-t64/Durio-desktop/apps/desktop/src/terminalView.test.ts:189:10)
+    async Test.run (node:internal/test_runner/test:1409:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+# Subtest: start, restart and stop go to the host and the list is read back from it
+not ok 8 - start, restart and stop go to the host and the list is read back from it
+  ---
+  duration_ms: 0.113916
+  type: 'test'
+  location: '/Users/nineofour/.codex/worktrees/durio-p1-t64/Durio-desktop/apps/desktop/src/terminalView.test.ts:198:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    a new terminal opens its view
+    
+    undefined !== 's1'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 's1'
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-t64/Durio-desktop/apps/desktop/src/terminalView.test.ts:203:10)
+    async Test.run (node:internal/test_runner/test:1409:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+# Subtest: a start or restart the host refuses is shown and nothing else changes
+not ok 9 - a start or restart the host refuses is shown and nothing else changes
+  ---
+  duration_ms: 0.150792
+  type: 'test'
+  location: '/Users/nineofour/.codex/worktrees/durio-p1-t64/Durio-desktop/apps/desktop/src/terminalView.test.ts:210:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+    + []
+    - [
+    -   '隔离自检未通过',
+    -   '旧实例的进程组收束未确认'
+    - ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: '隔离自检未通过'
+    1: '旧实例的进程组收束未确认'
+  actual:
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-t64/Durio-desktop/apps/desktop/src/terminalView.test.ts:219:10)
+    async Test.run (node:internal/test_runner/test:1409:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+1..9
+# tests 9
+# suites 0
+# pass 0
+# fail 9
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 78.87075
