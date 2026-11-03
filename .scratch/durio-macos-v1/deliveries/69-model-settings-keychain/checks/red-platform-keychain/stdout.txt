@@ -1,0 +1,39 @@
+
+running 4 tests
+test keychain::tests::a_keychain_that_cannot_be_used_is_unavailable_with_its_status_kept ... FAILED
+test keychain::tests::any_other_status_is_kept_as_an_unclassified_failure ... ok
+test keychain::tests::a_cancelled_or_refused_access_is_a_denial_with_its_status_kept ... FAILED
+test keychain::tests::a_missing_item_is_reported_as_missing ... FAILED
+
+failures:
+
+---- keychain::tests::a_keychain_that_cannot_be_used_is_unavailable_with_its_status_kept stdout ----
+
+thread 'keychain::tests::a_keychain_that_cannot_be_used_is_unavailable_with_its_status_kept' (10420620) panicked at crates/platform/src/keychain.rs:50:13:
+assertion `left == right` failed: -25291
+  left: Failed { code: -25291 }
+ right: Unavailable { code: -25291 }
+
+---- keychain::tests::a_cancelled_or_refused_access_is_a_denial_with_its_status_kept stdout ----
+
+thread 'keychain::tests::a_cancelled_or_refused_access_is_a_denial_with_its_status_kept' (10420619) panicked at crates/platform/src/keychain.rs:41:13:
+assertion `left == right` failed: -128
+  left: Failed { code: -128 }
+ right: Denied { code: -128 }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- keychain::tests::a_missing_item_is_reported_as_missing stdout ----
+
+thread 'keychain::tests::a_missing_item_is_reported_as_missing' (10420621) panicked at crates/platform/src/keychain.rs:34:9:
+assertion `left == right` failed
+  left: Failed { code: -25300 }
+ right: Missing
+
+
+failures:
+    keychain::tests::a_cancelled_or_refused_access_is_a_denial_with_its_status_kept
+    keychain::tests::a_keychain_that_cannot_be_used_is_unavailable_with_its_status_kept
+    keychain::tests::a_missing_item_is_reported_as_missing
+
+test result: FAILED. 1 passed; 3 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.00s
+

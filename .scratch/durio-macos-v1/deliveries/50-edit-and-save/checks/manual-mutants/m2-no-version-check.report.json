@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "verdict": "KILLED",
+  "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+  "baseline": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-t50/Durio-desktop/.scratch/durio-macos-v1/deliveries/50-edit-and-save/checks/manual-mutants/baseline/receipt.json",
+    "sha256": "bee76066376d9630462481629e439c13fb000b034b6984affedc6eccc960317e"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-t50/Durio-desktop/.scratch/durio-macos-v1/deliveries/50-edit-and-save/checks/manual-mutants/m2-no-version-check/receipt.json",
+    "sha256": "91926ec8795a23a8abd7ead1eb3a89f931ca5d93a532f7ef9394b66a5b5bdb7b"
+  },
+  "actualChanges": [
+    "apps/desktop/src-tauri/src/editor.rs"
+  ],
+  "failureContains": [
+    "Conflict"
+  ],
+  "killedBy": [
+    "editor::tests::a_save_based_on_a_version_the_disk_no_longer_holds_writes_nothing_until_the_user_overwrites_that_version"
+  ]
+}

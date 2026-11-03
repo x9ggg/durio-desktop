@@ -4,14 +4,14 @@ ID: 51
 Type: task
 Status: ready-for-agent
 State: open
-Assignee: none
+Assignee: Claude Code 本地会话（2026-11-03 起由 P1 剩余票协调者派发 implementer 子 agent；分支 codex/p1-51-buffer-and-external-changes，自集成分支 codex/p1-remaining 认领提交起）
 Blocked by: 48, 50
 Parent: 47
 Stage: P1
 GitHub: none
 GitHub last known: not-created
 Sync: pending（仅本地发布；恢复后按真实映射同步正文、父子及阻塞关系）
-Updated: 2026-11-03
+Updated: 2026-11-03（认领，开始实施）
 
 父规格：[47：P1 创建并运行](47-p1-create-and-run.md)。沿用其已确认范围、领域契约、验证规则与授权边界；编号为本地编号。
 
@@ -36,3 +36,5 @@ Updated: 2026-11-03
 ## Comments
 
 - 2026-11-03：用户确认 29 张纵向切片后，本票作为 47 的子票在本地发布；标题、范围与直接依赖沿用已确认方案。未认领、未实施、未提交、未推送或写 GitHub，父票 47 保持不变。
+- 2026-11-03：票 50 交接（协调者登记）：⌘Q／关窗不检查未保存缓冲、无缓冲草稿与重启恢复；外部修改监听、脏缓冲三选、另存为、外部删除后的重建；核对与写入间无 OS 文件锁，此间外部写入须由本票监听发现。
+- 2026-11-03：前置 48、50 均已关闭，认领实施；本票分支 `codex/p1-51-buffer-and-external-changes`。未推送、未写 GitHub。

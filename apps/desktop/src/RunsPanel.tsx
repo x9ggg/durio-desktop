@@ -227,6 +227,7 @@ function TraceDetail({ detail }: { detail: RunDetail }) {
           ['Provider', `${b.agentProvider} · ${b.sdkPackage} ${b.sdkVersion} · adapter ${b.adapterVersion}`],
           ['模型服务', `${b.modelService} · ${b.modelId} · ${b.protocol}`],
           ['上游', b.upstreamBaseUrl],
+          ['凭证来源', b.credentialSource ?? '缺失（此 Run 受理时未记录）'],
           ['中继端点', b.relayEndpoint],
         ]}
       />

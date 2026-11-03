@@ -342,6 +342,7 @@ impl RunManager {
             protocol: model.view.protocol.clone(),
             upstream_base_url: model.view.base_url.clone(),
             relay_endpoint: endpoint.clone(),
+            credential_source: Some(model.view.credential_source.clone()),
         };
         let accepted = self
             .store()?
@@ -1323,7 +1324,8 @@ fn route<'a>(
         Err(e) => return Err(format!("模型服务配置无效：{e}")),
         Ok(None) => {
             return Err(format!(
-                "未配置模型服务（设置 {ENV_BASE_URL}、{ENV_MODEL_ID}、{ENV_CREDENTIAL_VAR}）"
+                "未配置模型服务：在「模型服务」中保存设置后重启 durio（开发时也可设置 {ENV_BASE_URL}、\
+                 {ENV_MODEL_ID}、{ENV_CREDENTIAL_VAR}）"
             ));
         }
         Ok(Some(path)) => path,

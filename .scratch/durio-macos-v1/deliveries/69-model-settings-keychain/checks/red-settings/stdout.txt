@@ -1,0 +1,172 @@
+
+running 23 tests
+test model_service::tests::selection::keychain_failures_map_to_their_protocol_problem ... FAILED
+test model_service::tests::selection::the_development_seam_is_chosen_explicitly_and_the_keychain_is_not_read ... FAILED
+test model_service::tests::selection::without_the_development_seam_or_saved_settings_nothing_is_configured ... FAILED
+test model_service::tests::selection::saved_settings_that_carry_the_credential_are_refused_without_showing_it ... FAILED
+test model_service::tests::selection::a_credential_the_keychain_cannot_give_is_diagnosed_and_no_other_credential_is_tried ... FAILED
+test model_service::tests::selection::settings_that_cannot_be_read_leave_the_service_unusable ... FAILED
+test model_service::tests::selection::a_broken_development_seam_is_reported_and_the_saved_settings_are_not_used_instead ... FAILED
+test model_service::tests::selection::saved_settings_take_their_credential_from_the_keychain_by_its_reference ... FAILED
+test model_settings::tests::invalid_settings_are_refused_with_the_field_and_nothing_is_written ... FAILED
+test model_settings::tests::a_failed_keychain_write_saves_nothing ... FAILED
+test model_settings::tests::settings_that_carry_the_credential_are_refused_before_anything_is_written ... FAILED
+test model_settings::tests::settings_that_carry_the_credential_already_in_the_keychain_are_refused_too ... FAILED
+test model_settings::tests::a_failed_store_write_keeps_the_settings_and_says_the_credential_was_written ... FAILED
+test model_settings::tests::saving_puts_the_credential_in_the_keychain_and_only_its_reference_in_the_store ... FAILED
+test model_settings::tests::the_view_reports_a_reference_the_keychain_cannot_give ... FAILED
+test model_settings::tests::saving_without_a_credential_keeps_the_one_already_in_the_keychain ... FAILED
+test model_settings::tests::the_view_shows_the_selection_this_launch_made_next_to_a_later_revision ... FAILED
+test model_settings::tests::plain_http_is_accepted_only_for_a_loopback_address ... FAILED
+test model_settings::tests::before_anything_is_saved_the_view_says_so_and_shows_what_this_launch_uses ... FAILED
+test store::model_settings::tests::a_run_keeps_the_credential_source_it_was_accepted_with_when_the_settings_change ... FAILED
+test store::model_settings::tests::a_store_that_never_saved_settings_has_none ... FAILED
+test store::model_settings::tests::each_save_adds_a_revision_and_the_latest_reads_back_after_reopening ... FAILED
+test store::model_settings::tests::upgrading_a_store_from_before_model_settings_keeps_its_runs_without_a_credential_source ... FAILED
+
+failures:
+
+---- model_service::tests::selection::keychain_failures_map_to_their_protocol_problem stdout ----
+
+thread 'model_service::tests::selection::keychain_failures_map_to_their_protocol_problem' (10552223) panicked at apps/desktop/src-tauri/src/model_service.rs:60:5:
+not yet implemented: 票 69
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- model_service::tests::selection::the_development_seam_is_chosen_explicitly_and_the_keychain_is_not_read stdout ----
+
+thread 'model_service::tests::selection::the_development_seam_is_chosen_explicitly_and_the_keychain_is_not_read' (10552227) panicked at apps/desktop/src-tauri/src/model_service.rs:48:5:
+not yet implemented: 票 69
+
+---- model_service::tests::selection::without_the_development_seam_or_saved_settings_nothing_is_configured stdout ----
+
+thread 'model_service::tests::selection::without_the_development_seam_or_saved_settings_nothing_is_configured' (10552228) panicked at apps/desktop/src-tauri/src/model_service.rs:48:5:
+not yet implemented: 票 69
+
+---- model_service::tests::selection::saved_settings_that_carry_the_credential_are_refused_without_showing_it stdout ----
+
+thread 'model_service::tests::selection::saved_settings_that_carry_the_credential_are_refused_without_showing_it' (10552225) panicked at apps/desktop/src-tauri/src/model_service.rs:48:5:
+not yet implemented: 票 69
+
+---- model_service::tests::selection::a_credential_the_keychain_cannot_give_is_diagnosed_and_no_other_credential_is_tried stdout ----
+
+thread 'model_service::tests::selection::a_credential_the_keychain_cannot_give_is_diagnosed_and_no_other_credential_is_tried' (10552222) panicked at apps/desktop/src-tauri/src/model_service.rs:48:5:
+not yet implemented: 票 69
+
+---- model_service::tests::selection::settings_that_cannot_be_read_leave_the_service_unusable stdout ----
+
+thread 'model_service::tests::selection::settings_that_cannot_be_read_leave_the_service_unusable' (10552226) panicked at apps/desktop/src-tauri/src/model_service.rs:48:5:
+not yet implemented: 票 69
+
+---- model_service::tests::selection::a_broken_development_seam_is_reported_and_the_saved_settings_are_not_used_instead stdout ----
+
+thread 'model_service::tests::selection::a_broken_development_seam_is_reported_and_the_saved_settings_are_not_used_instead' (10552221) panicked at apps/desktop/src-tauri/src/model_service.rs:48:5:
+not yet implemented: 票 69
+
+---- model_service::tests::selection::saved_settings_take_their_credential_from_the_keychain_by_its_reference stdout ----
+
+thread 'model_service::tests::selection::saved_settings_take_their_credential_from_the_keychain_by_its_reference' (10552224) panicked at apps/desktop/src-tauri/src/model_service.rs:48:5:
+not yet implemented: 票 69
+
+---- model_settings::tests::invalid_settings_are_refused_with_the_field_and_nothing_is_written stdout ----
+
+thread 'model_settings::tests::invalid_settings_are_refused_with_the_field_and_nothing_is_written' (10552234) panicked at apps/desktop/src-tauri/src/model_settings.rs:44:9:
+not yet implemented: 票 69
+
+---- model_settings::tests::a_failed_keychain_write_saves_nothing stdout ----
+
+thread 'model_settings::tests::a_failed_keychain_write_saves_nothing' (10552229) panicked at apps/desktop/src-tauri/src/model_settings.rs:44:9:
+not yet implemented: 票 69
+
+---- model_settings::tests::settings_that_carry_the_credential_are_refused_before_anything_is_written stdout ----
+
+thread 'model_settings::tests::settings_that_carry_the_credential_are_refused_before_anything_is_written' (10552243) panicked at apps/desktop/src-tauri/src/model_settings.rs:44:9:
+not yet implemented: 票 69
+
+---- model_settings::tests::settings_that_carry_the_credential_already_in_the_keychain_are_refused_too stdout ----
+
+thread 'model_settings::tests::settings_that_carry_the_credential_already_in_the_keychain_are_refused_too' (10552240) panicked at apps/desktop/src-tauri/src/model_settings.rs:44:9:
+not yet implemented: 票 69
+
+---- model_settings::tests::a_failed_store_write_keeps_the_settings_and_says_the_credential_was_written stdout ----
+
+thread 'model_settings::tests::a_failed_store_write_keeps_the_settings_and_says_the_credential_was_written' (10552230) panicked at apps/desktop/src-tauri/src/model_settings.rs:44:9:
+not yet implemented: 票 69
+
+---- model_settings::tests::saving_puts_the_credential_in_the_keychain_and_only_its_reference_in_the_store stdout ----
+
+thread 'model_settings::tests::saving_puts_the_credential_in_the_keychain_and_only_its_reference_in_the_store' (10552236) panicked at apps/desktop/src-tauri/src/model_settings.rs:44:9:
+not yet implemented: 票 69
+
+---- model_settings::tests::the_view_reports_a_reference_the_keychain_cannot_give stdout ----
+
+thread 'model_settings::tests::the_view_reports_a_reference_the_keychain_cannot_give' (10552244) panicked at apps/desktop/src-tauri/src/model_settings.rs:44:9:
+not yet implemented: 票 69
+
+---- model_settings::tests::saving_without_a_credential_keeps_the_one_already_in_the_keychain stdout ----
+
+thread 'model_settings::tests::saving_without_a_credential_keeps_the_one_already_in_the_keychain' (10552239) panicked at apps/desktop/src-tauri/src/model_settings.rs:44:9:
+not yet implemented: 票 69
+
+---- model_settings::tests::the_view_shows_the_selection_this_launch_made_next_to_a_later_revision stdout ----
+
+thread 'model_settings::tests::the_view_shows_the_selection_this_launch_made_next_to_a_later_revision' (10552260) panicked at apps/desktop/src-tauri/src/model_settings.rs:44:9:
+not yet implemented: 票 69
+
+---- model_settings::tests::plain_http_is_accepted_only_for_a_loopback_address stdout ----
+
+thread 'model_settings::tests::plain_http_is_accepted_only_for_a_loopback_address' (10552235) panicked at apps/desktop/src-tauri/src/model_settings.rs:44:9:
+not yet implemented: 票 69
+
+---- model_settings::tests::before_anything_is_saved_the_view_says_so_and_shows_what_this_launch_uses stdout ----
+
+thread 'model_settings::tests::before_anything_is_saved_the_view_says_so_and_shows_what_this_launch_uses' (10552231) panicked at apps/desktop/src-tauri/src/model_settings.rs:38:9:
+not yet implemented: 票 69
+
+---- store::model_settings::tests::a_run_keeps_the_credential_source_it_was_accepted_with_when_the_settings_change stdout ----
+
+thread 'store::model_settings::tests::a_run_keeps_the_credential_source_it_was_accepted_with_when_the_settings_change' (10552267) panicked at apps/desktop/src-tauri/src/store/model_settings.rs:14:9:
+not yet implemented: 票 69
+
+---- store::model_settings::tests::a_store_that_never_saved_settings_has_none stdout ----
+
+thread 'store::model_settings::tests::a_store_that_never_saved_settings_has_none' (10552268) panicked at apps/desktop/src-tauri/src/store/model_settings.rs:19:9:
+not yet implemented: 票 69
+
+---- store::model_settings::tests::each_save_adds_a_revision_and_the_latest_reads_back_after_reopening stdout ----
+
+thread 'store::model_settings::tests::each_save_adds_a_revision_and_the_latest_reads_back_after_reopening' (10552272) panicked at apps/desktop/src-tauri/src/store/model_settings.rs:14:9:
+not yet implemented: 票 69
+
+---- store::model_settings::tests::upgrading_a_store_from_before_model_settings_keeps_its_runs_without_a_credential_source stdout ----
+
+thread 'store::model_settings::tests::upgrading_a_store_from_before_model_settings_keeps_its_runs_without_a_credential_source' (10552274) panicked at apps/desktop/src-tauri/src/store/model_settings.rs:19:9:
+not yet implemented: 票 69
+
+
+failures:
+    model_service::tests::selection::a_broken_development_seam_is_reported_and_the_saved_settings_are_not_used_instead
+    model_service::tests::selection::a_credential_the_keychain_cannot_give_is_diagnosed_and_no_other_credential_is_tried
+    model_service::tests::selection::keychain_failures_map_to_their_protocol_problem
+    model_service::tests::selection::saved_settings_take_their_credential_from_the_keychain_by_its_reference
+    model_service::tests::selection::saved_settings_that_carry_the_credential_are_refused_without_showing_it
+    model_service::tests::selection::settings_that_cannot_be_read_leave_the_service_unusable
+    model_service::tests::selection::the_development_seam_is_chosen_explicitly_and_the_keychain_is_not_read
+    model_service::tests::selection::without_the_development_seam_or_saved_settings_nothing_is_configured
+    model_settings::tests::a_failed_keychain_write_saves_nothing
+    model_settings::tests::a_failed_store_write_keeps_the_settings_and_says_the_credential_was_written
+    model_settings::tests::before_anything_is_saved_the_view_says_so_and_shows_what_this_launch_uses
+    model_settings::tests::invalid_settings_are_refused_with_the_field_and_nothing_is_written
+    model_settings::tests::plain_http_is_accepted_only_for_a_loopback_address
+    model_settings::tests::saving_puts_the_credential_in_the_keychain_and_only_its_reference_in_the_store
+    model_settings::tests::saving_without_a_credential_keeps_the_one_already_in_the_keychain
+    model_settings::tests::settings_that_carry_the_credential_already_in_the_keychain_are_refused_too
+    model_settings::tests::settings_that_carry_the_credential_are_refused_before_anything_is_written
+    model_settings::tests::the_view_reports_a_reference_the_keychain_cannot_give
+    model_settings::tests::the_view_shows_the_selection_this_launch_made_next_to_a_later_revision
+    store::model_settings::tests::a_run_keeps_the_credential_source_it_was_accepted_with_when_the_settings_change
+    store::model_settings::tests::a_store_that_never_saved_settings_has_none
+    store::model_settings::tests::each_save_adds_a_revision_and_the_latest_reads_back_after_reopening
+    store::model_settings::tests::upgrading_a_store_from_before_model_settings_keeps_its_runs_without_a_credential_source
+
+test result: FAILED. 0 passed; 23 failed; 0 ignored; 0 measured; 220 filtered out; finished in 0.39s
+

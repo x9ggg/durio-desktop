@@ -157,6 +157,89 @@ export type OpenWorkspace = { "outcome": "cancelled" } | { "outcome": "opened", 
 export type NotOpenedReason = { "kind": "rootVolume" } | { "kind": "homeDirectory" } | { "kind": "systemDirectory" } | { "kind": "controlData" } | { "kind": "directory", problem: DirectoryProblem, } | { "kind": "unidentifiableVolume", fileSystem: string, } | { "kind": "invalidPath" } | { "kind": "store", detail: string, } | { "kind": "panelFailed", detail: string, } | { "kind": "busy" };
 
 /**
+ * 编辑器打开一个文件的结果（票 50）。打开只读取，不写入。
+ */
+export type OpenFile = { "outcome": "opened", file: OpenedFile, } | { "outcome": "notOpened", path: string | null, reason: FileRefusal, };
+
+/**
+ * 编辑器里的一个文件：位置、打开时读到的磁盘版本与内容。
+ */
+export type OpenedFile = { 
+/**
+ * 打开的路径：相对路径按当前 Workspace 根目录拼成的绝对路径，其中的链接不解析。保存时按它重新解析。
+ */
+path: string, 
+/**
+ * 解析链接后的真实路径，即读取与保存的对象；与 `path` 不同表示经链接打开。
+ */
+target: string, 
+/**
+ * `target` 在当前 Workspace 内时相对根目录的路径；不在其中时为 None（「不在工作目录内」）。
+ */
+inWorkspace: string | null, 
+/**
+ * 打开时读到的磁盘版本；编辑缓冲以它为依据。
+ */
+version: FileVersion, content: FileContent, };
+
+/**
+ * 磁盘上一份文件内容：内容的 SHA-256（小写十六进制）与字节数。内容相同即同一版本。
+ */
+export type FileVersion = { sha256: string, size: number, };
+
+/**
+ * 文件内容按工作台规则（票 22「编辑器能力、缓冲与文件类型」）进入编辑器的方式。
+ */
+export type FileContent = { "kind": "text", text: string, encoding: TextEncoding | null, eol: LineEnding, mixedEol: boolean, readOnly: ReadOnly | null, } | { "kind": "image", mime: string, data: string, } | { "kind": "binary" };
+
+/**
+ * 能可靠解码的文本编码；保存时沿用，含原有的 BOM。
+ */
+export type TextEncoding = "utf8" | "utf8Bom" | "utf16LeBom" | "utf16BeBom";
+
+export type LineEnding = "lf" | "crlf";
+
+/**
+ * 文本为什么只读。
+ */
+export type ReadOnly = { "kind": "outsideWorkspace" } | { "kind": "undecodable" } | { "kind": "large", limit: LargeLimit, } | { "kind": "binary" };
+
+/**
+ * 超过的是哪一项上限（票 23 默认值：20 MB、300,000 行、单行 20,000 字符）。
+ */
+export type LargeLimit = "bytes" | "lines" | "lineLength";
+
+/**
+ * 文件为什么没有打开。
+ */
+export type FileRefusal = { "kind": "noWorkspace" } | { "kind": "workspaceUnavailable", problem: DirectoryProblem, } | { "kind": "invalidPath" } | { "kind": "controlData" } | { "kind": "notAFile" } | { "kind": "tooLarge", size: number, limit: number, } | { "kind": "unreadable", problem: FileProblem, };
+
+/**
+ * 读写文件失败的原因。`detail` 是操作系统给出的原始错误。
+ */
+export type FileProblem = { "kind": "missing", detail: string, } | { "kind": "osDenied", detail: string, } | { "kind": "permissionDenied", detail: string, } | { "kind": "other", detail: string, };
+
+/**
+ * 保存一个编辑缓冲（票 50）：按 `path` 重新解析，核对它仍指向 `target` 且磁盘内容仍是 `base` 版本后写入。
+ */
+export type SaveFile = { path: string, target: string, 
+/**
+ * 缓冲所依据的磁盘版本的 SHA-256。
+ */
+base: string, text: string, 
+/**
+ * 写入时使用的行尾；`text` 中的各种换行都换成它。编码与 BOM 沿用磁盘上的原文件。
+ */
+eol: LineEnding, };
+
+/**
+ * 一次保存的结果。只有 `Saved` 写入了完整内容；其余都保留编辑缓冲，不能当作已保存。
+ */
+export type SaveOutcome = { "outcome": "saved", version: FileVersion, } | { "outcome": "conflict", conflict: SaveConflict, } | { "outcome": "refused", reason: FileRefusal, } | { "outcome": "readOnly", reason: ReadOnly, } | { "outcome": "writeFailed", problem: FileProblem, disk: FileVersion | null, };
+
+export type SaveConflict = { "kind": "changed", current: FileVersion, } | { "kind": "deleted" } | { "kind": "retargeted", now: string, };
+
+/**
  * 本次启动时宿主对应用数据区与核心库实际做了什么（票 21 启动步骤 ①②、票 19 Q11／Q13）。
  * 核心库未就绪时宿主不拉起 Gateway，UI 只显示这份诊断。
  */
@@ -236,9 +319,91 @@ label: string, modelId: string, protocol: string,
  */
 baseUrl: string, 
 /**
- * 凭证来源描述，例如「环境变量 DURIO_FAKE_UPSTREAM_KEY」；不含值。
+ * 凭证来源描述，例如「环境变量 DURIO_FAKE_UPSTREAM_KEY」或「登录钥匙串 opendesign（设置修订 2）」；不含值。
  */
 credentialSource: string, };
+
+/**
+ * 单路径模型服务（OpenDesign Responses）的非秘密设置（票 15、票 69）。凭证只以命名引用出现。
+ */
+export type ModelSettings = { 
+/**
+ * 服务名称，例如 `OpenDesign`。
+ */
+label: string, 
+/**
+ * 上游地址：https；http 只用于本机回环地址。
+ */
+baseUrl: string, 
+/**
+ * 实际发送的 model ID。
+ */
+modelId: string, 
+/**
+ * 命名凭证引用：登录钥匙串中 generic password 的账户名（service 见 [`ModelSettingsView::keychain_service`]）。
+ */
+credentialName: string, };
+
+/**
+ * 核心库里的一个设置修订。每次保存追加一个修订，旧修订不改写。
+ */
+export type SavedModelSettings = { revision: number, 
+/**
+ * UTC 毫秒。
+ */
+savedAt: number, settings: ModelSettings, };
+
+/**
+ * 读写钥匙串中命名凭证失败的原因；`code` 是系统给出的原始 OSStatus。
+ */
+export type CredentialProblem = { "kind": "missing" } | { "kind": "denied", code: number, } | { "kind": "unavailable", code: number, } | { "kind": "failed", code: number, } | { "kind": "notText" };
+
+/**
+ * 已保存设置的命名凭证此刻在登录钥匙串中的状态；每次读取时核对，不保存。
+ */
+export type CredentialState = { "state": "notConfigured" } | { "state": "available" } | { "state": "problem", problem: CredentialProblem, };
+
+/**
+ * 本次启动实际选用模型服务的来源。
+ */
+export type ModelSource = { "kind": "environment" } | { "kind": "settings", revision: number | null, };
+
+/**
+ * 本次启动实际选用的模型服务。启动时解析一次；之后保存的修订在下次启动生效。
+ */
+export type ActiveModel = { "kind": "notConfigured" } | { "kind": "ready", source: ModelSource, service: ModelServiceView, } | { "kind": "unusable", source: ModelSource, reason: string, };
+
+/**
+ * 模型服务设置面板读到的全部事实。
+ */
+export type ModelSettingsView = { 
+/**
+ * 最新的设置修订；从未保存为空。
+ */
+saved: SavedModelSettings | null, 
+/**
+ * `saved` 的命名凭证此刻的状态。
+ */
+credential: CredentialState, active: ActiveModel, 
+/**
+ * 命名凭证在登录钥匙串中的 service 名（由应用 identifier 派生）。
+ */
+keychainService: string, };
+
+/**
+ * 设置中的一项。
+ */
+export type ModelSettingsField = "label" | "baseUrl" | "modelId" | "credentialName" | "credential";
+
+/**
+ * 一次保存的结果。
+ */
+export type SaveModelSettings = { "outcome": "saved", view: ModelSettingsView, } | { "outcome": "notSaved", reason: NotSavedReason, };
+
+/**
+ * 设置没有保存的原因。除 `Store` 外，核心库与钥匙串都没有变化。
+ */
+export type NotSavedReason = { "kind": "invalid", field: ModelSettingsField, detail: string, } | { "kind": "carriesCredential", field: ModelSettingsField, } | { "kind": "keychain", problem: CredentialProblem, } | { "kind": "store", detail: string, credentialWritten: boolean, };
 
 /**
  * 从核心库读回的 Run。
@@ -277,7 +442,11 @@ export type ProviderBinding = { agentProvider: string, sdkPackage: string, sdkVe
 /**
  * Provider 实际使用的中继端点（不含 token）。
  */
-relayEndpoint: string, };
+relayEndpoint: string, 
+/**
+ * 受理时实际使用的凭证来源描述（不含值）；早于票 69 的 Run 没有记录，为空（缺失）。
+ */
+credentialSource: string | null, };
 
 export type ModelRequestView = { id: string, 
 /**

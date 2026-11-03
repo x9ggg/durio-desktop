@@ -1,0 +1,5 @@
+# dryer --threshold 0.8，票 50 未提交工作区，本票改动与新增的 Rust／TS 文件（显式路径，含测试文件）
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-t50/Durio-desktop/.metrics/dry.edn
+DUPLICATE score=1.00
+  apps/desktop/src-tauri/src/editor.rs:264-272
+  apps/desktop/src-tauri/src/workspace.rs:193-201

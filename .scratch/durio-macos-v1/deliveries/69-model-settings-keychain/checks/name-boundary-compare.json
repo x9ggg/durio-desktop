@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "verdict": "INVALID",
+  "reason": "test command, scope, environment or baseline identity differs",
+  "baseline": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-t69/Durio-desktop/.scratch/durio-macos-v1/deliveries/69-model-settings-keychain/checks/name-boundary-baseline/receipt.json",
+    "sha256": "054169f4ae600bc33b9936c92b836deb8fd94bdab3ee7c74faf668f6b07f91d2"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-t69/Durio-desktop/.scratch/durio-macos-v1/deliveries/69-model-settings-keychain/checks/name-boundary-mutant/receipt.json",
+    "sha256": "2d5137f5478bb658d92c08d16262546b44270516936b98c42baa372f1380b513"
+  },
+  "actualChanges": [
+    "apps/desktop/src-tauri/src/model_settings.rs"
+  ],
+  "failureContains": [
+    "CredentialName"
+  ],
+  "killedBy": []
+}

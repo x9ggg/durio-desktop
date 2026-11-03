@@ -1,0 +1,12 @@
+--- /private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/editor.rs.orig	2026-11-03 19:56:59
++++ apps/desktop/src-tauri/src/editor.rs	2026-11-03 19:56:59
+@@ -81,8 +81,8 @@
+         as_text: bool,
+     ) -> Result<(String, Option<String>, Vec<u8>, FileContent), FileRefusal> {
+         let real = joined.canonicalize().map_err(|e| unreadable(&e))?;
+-        let target = self.allowed(&real)?;
+         let bytes = read_file(&real)?;
++        let target = self.allowed(&real)?;
+         let in_workspace = real
+             .strip_prefix(root)
+             .ok()

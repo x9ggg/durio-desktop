@@ -230,8 +230,8 @@ fn a_batch_needs_a_recorded_run() {
 }
 
 /// 上一版本的库没有批次与检查点：升级保留已有 Run，它们没有批次，不补造基线；升级后照常建立新批次。
-/// 上一版本的库由当前库去掉本迁移新增的表得到（本迁移只新增表）；其后票 55 的迁移只给 tool_call 加一列，
-/// 一并去掉。
+/// 上一版本的库由当前库去掉本迁移新增的表得到（本迁移只新增表）；其后票 69 的迁移（`model_settings` 表与
+/// `run.credential_source` 列）与票 55 的迁移（`tool_call.execution_grant` 列）一并去掉，升级时依次重做。
 #[test]
 fn upgrading_the_previous_core_store_keeps_its_runs_and_makes_up_no_baseline() {
     let previous = MIGRATIONS
@@ -243,6 +243,7 @@ fn upgrading_the_previous_core_store_keeps_its_runs_and_makes_up_no_baseline() {
     old.store.inject_failure_for_test(&format!(
         "DROP TABLE change_batch; DROP TABLE checkpoint_gap; DROP TABLE checkpoint_exclusion;
          DROP TABLE checkpoint_entry; DROP TABLE code_checkpoint;
+         DROP TABLE model_settings; ALTER TABLE run DROP COLUMN credential_source;
          ALTER TABLE tool_call DROP COLUMN execution_grant; PRAGMA user_version = {previous};"
     ));
     let Fx {

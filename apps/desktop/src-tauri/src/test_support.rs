@@ -171,3 +171,82 @@ pub fn contains(haystack: &[u8], needle: &str) -> bool {
         .windows(needle.len())
         .any(|w| w == needle.as_bytes())
 }
+
+/// ④ 凭证库接缝的测试替身：内存里的命名凭证，可预置读取失败与写入失败；记下每次读取。
+#[derive(Default)]
+pub struct FakeCredentials {
+    items: std::sync::Mutex<
+        std::collections::HashMap<
+            (String, String),
+            Result<String, durio_platform::CredentialFailure>,
+        >,
+    >,
+    write_failure: std::sync::Mutex<Option<durio_platform::CredentialFailure>>,
+    reads: std::sync::Mutex<Vec<(String, String)>>,
+}
+
+impl FakeCredentials {
+    /// 预置一项：读取时返回 `value`（秘密或失败原因）。
+    pub fn set(
+        &self,
+        service: &str,
+        account: &str,
+        value: Result<&str, durio_platform::CredentialFailure>,
+    ) {
+        self.items.lock().unwrap().insert(
+            (service.to_owned(), account.to_owned()),
+            value.map(str::to_owned),
+        );
+    }
+
+    /// 之后的写入都以 `failure` 失败。
+    pub fn fail_writes(&self, failure: durio_platform::CredentialFailure) {
+        *self.write_failure.lock().unwrap() = Some(failure);
+    }
+
+    /// 此刻存着的秘密。
+    pub fn stored(&self, service: &str, account: &str) -> Option<String> {
+        self.items
+            .lock()
+            .unwrap()
+            .get(&(service.to_owned(), account.to_owned()))
+            .and_then(|v| v.clone().ok())
+    }
+
+    /// 已经发生的读取（service、账户名）。
+    pub fn reads(&self) -> Vec<(String, String)> {
+        self.reads.lock().unwrap().clone()
+    }
+}
+
+impl durio_platform::CredentialStore for FakeCredentials {
+    fn read(
+        &self,
+        service: &str,
+        account: &str,
+    ) -> Result<String, durio_platform::CredentialFailure> {
+        self.reads
+            .lock()
+            .unwrap()
+            .push((service.to_owned(), account.to_owned()));
+        self.items
+            .lock()
+            .unwrap()
+            .get(&(service.to_owned(), account.to_owned()))
+            .cloned()
+            .unwrap_or(Err(durio_platform::CredentialFailure::Missing))
+    }
+
+    fn write(
+        &self,
+        service: &str,
+        account: &str,
+        secret: &str,
+    ) -> Result<(), durio_platform::CredentialFailure> {
+        if let Some(failure) = *self.write_failure.lock().unwrap() {
+            return Err(failure);
+        }
+        self.set(service, account, Ok(secret));
+        Ok(())
+    }
+}

@@ -1,0 +1,49 @@
+{
+  "argv": [
+    "apps/desktop/sidecars/node/bin/node",
+    "--test",
+    "--test-reporter=tap",
+    "apps/desktop/src/editorView.test.ts"
+  ],
+  "parser": "tap",
+  "phase": "green",
+  "inputs": [
+    "apps/desktop/src",
+    "packages/protocol/src"
+  ],
+  "expectedTests": [
+    "an opened file becomes the active tab with the content the host read",
+    "opening the same file again, even through another path, switches to its tab and keeps the buffer",
+    "a refused open leaves the tabs as they were and says why",
+    "an edit makes the tab unsaved, undoing back to the saved revision or line ending makes it clean again",
+    "a save sends the buffer with the version it is based on and then shows the disk version it wrote",
+    "a conflict keeps the buffer unsaved on its old version and offers overwriting that disk version or reloading",
+    "reloading replaces the buffer with what the disk holds now",
+    "write failures, refusals and host errors are never shown as saved",
+    "read-only and binary tabs are never sent to the host to save",
+    "closing an unsaved tab asks first: cancel keeps it, discard closes it, save closes it only once saved",
+    "a binary tab can be reopened as read-only text in place",
+    "no more than the tab limit are open; the next one is refused with a notice",
+    "the language comes from the file name, and only local language features are claimed",
+    "the status bar names the encoding, line ending, disk version and whether the buffer is saved",
+    "problems are labelled as local editor diagnostics without project type checking",
+    "the tab strip names each file, marks the active and the unsaved ones and labels the close button",
+    "the file header says where the file is, how it was reached, what can be done and what went wrong",
+    "the card for an image previews it and the card for other binary files offers read-only text",
+    "models are made for each new text tab or new content and released for closed or non-text tabs",
+    "the editor shows the active text tab, read-only when the host said so, and hides for other tabs",
+    "every refusal, file problem and read-only reason has its own message",
+    "a reload that cannot read the file, or finds the path now leads elsewhere, keeps the buffer and says why",
+    "the status bar says when a save is in flight and when binary content is shown as text",
+    "sizes switch units exactly at a kibibyte and a mebibyte",
+    "only a permission failure suggests checking permissions in Finder",
+    "dotfiles and languages without a display name are still recognised",
+    "before the model reports in, the status bar and header use the line ending the host read",
+    "opening is never left in progress, whatever the outcome",
+    "a save that is not possible reports false, and a successful one says it was saved",
+    "closing the active tab in the middle makes the next one active, closing another keeps the active one",
+    "overwriting is only possible after a conflict that named the disk version"
+  ],
+  "timeoutMs": 60000,
+  "environment": "macOS arm64 27.2；固定 Node sidecar；提交 B 前的前端最终内容（组件去分支、变异补测之后）"
+}
