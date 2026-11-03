@@ -19,3 +19,34 @@ pub fn collection_of(stopped: GroupStop) -> ProcessCollection {
         },
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn only_a_group_with_no_running_member_reads_as_collected() {
+        assert_eq!(
+            collection_of(GroupStop::Collected { forced: true }),
+            ProcessCollection::Collected { forced: true }
+        );
+        assert_eq!(
+            collection_of(GroupStop::Lingering(vec![7, 8])),
+            ProcessCollection::Pending {
+                running: vec![7, 8],
+                detail: "强制终止后仍有 2 个成员在运行".into(),
+            }
+        );
+        let unconfirmed = GroupStop::Unconfirmed {
+            kind: std::io::ErrorKind::PermissionDenied,
+            detail: "无法查看进程组成员".into(),
+        };
+        assert_eq!(
+            collection_of(unconfirmed),
+            ProcessCollection::Pending {
+                running: vec![],
+                detail: "无法查看进程组成员".into(),
+            }
+        );
+    }
+}

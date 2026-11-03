@@ -391,16 +391,15 @@ export function stopView(run: RunSummary): { canStop: boolean; note: string } {
   return { canStop: false, note };
 }
 
+const STOP_REPLY: Record<StopAnswer['kind'], string> = {
+  stopping: '已停止派发，正在收束在途工作',
+  repeated: '此前已请求停止',
+  ended: 'Run 已结束，没有可停止的执行',
+};
+
 /** 票 59：宿主对停止请求的处理结果。 */
 export function stopAnswerLine(answer: StopAnswer): { tone: Tone; text: string } {
-  switch (answer.kind) {
-    case 'stopping':
-      return { tone: 'ok', text: '已停止派发，正在收束在途工作' };
-    case 'repeated':
-      return { tone: 'ok', text: '此前已请求停止' };
-    case 'ended':
-      return { tone: 'ok', text: 'Run 已结束，没有可停止的执行' };
-  }
+  return { tone: 'ok', text: STOP_REPLY[answer.kind] };
 }
 
 /** 票 59：命令进程组的收束结果；未确认时说明 Workspace 写入占用保持。 */

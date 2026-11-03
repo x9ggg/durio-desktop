@@ -60,21 +60,44 @@ async fn stop_within(
     leader: Leader,
     plan: StopPlan,
 ) -> Result<GroupStop, GroupStop> {
-    if running_or_unconfirmed(platform, group)?.is_empty() {
+    if running_or_unconfirmed(platform, group)?.is_empty()
+        || cooperated(platform, group, leader, plan.grace).await?
+    {
         return Ok(GroupStop::Collected { forced: false });
     }
-    // 没有宽限期就是强制终止（例如命令已自行结束、残留的成员不再等待）。
-    if !plan.grace.is_zero() {
-        signal(platform, group, leader, GroupSignal::Terminate)?;
-        let grace_ends = tokio::time::Instant::now() + plan.grace;
-        while tokio::time::Instant::now() < grace_ends {
-            tokio::time::sleep(GRACE_POLL).await;
-            if running_or_unconfirmed(platform, group)?.is_empty() {
-                return Ok(GroupStop::Collected { forced: false });
-            }
+    forced(platform, group, leader, plan.kill_wait).await
+}
+
+/// 请整组协作退出，宽限期内组里没有运行中的成员即为 true。没有宽限期时不请求（例如命令已自行结束、残留的成员
+/// 不再等待），直接强制终止。
+async fn cooperated(
+    platform: &impl Platform,
+    group: u32,
+    leader: Leader,
+    grace: Duration,
+) -> Result<bool, GroupStop> {
+    if grace.is_zero() {
+        return Ok(false);
+    }
+    signal(platform, group, leader, GroupSignal::Terminate)?;
+    let grace_ends = tokio::time::Instant::now() + grace;
+    while tokio::time::Instant::now() < grace_ends {
+        tokio::time::sleep(GRACE_POLL).await;
+        if running_or_unconfirmed(platform, group)?.is_empty() {
+            return Ok(true);
         }
     }
-    let kill_ends = tokio::time::Instant::now() + plan.kill_wait;
+    Ok(false)
+}
+
+/// 反复强制终止，直到组里没有运行中的成员或 `kill_wait` 到期。
+async fn forced(
+    platform: &impl Platform,
+    group: u32,
+    leader: Leader,
+    kill_wait: Duration,
+) -> Result<GroupStop, GroupStop> {
+    let kill_ends = tokio::time::Instant::now() + kill_wait;
     loop {
         let running = running_or_unconfirmed(platform, group)?;
         if running.is_empty() {
@@ -156,10 +179,12 @@ mod tests {
     use super::*;
     use crate::{AccessFailure, ExitCause, Identified, RunningProcess, SystemLocation};
 
-    /// 组里一个成员永远在运行（例如无权终止它），或无法查看：只记录发出的信号。
+    /// 组里一个成员永远在运行（例如无权终止它），或无法查看：只记录发出的信号。`hidden` 次列出成员时它还不在
+    /// 列表里（父进程 fork 时躲过信号、列出之后才出现的子进程）。
     struct Stubborn {
         member: io::Result<Option<RunningProcess>>,
         signals: RefCell<Vec<GroupSignal>>,
+        hidden: std::cell::Cell<u32>,
     }
 
     impl Stubborn {
@@ -173,6 +198,7 @@ mod tests {
                     group: 42,
                 })),
                 signals: RefCell::default(),
+                hidden: std::cell::Cell::new(0),
             }
         }
     }
@@ -189,6 +215,10 @@ mod tests {
             }
         }
         fn process_group_members(&self, _group: u32) -> io::Result<Vec<u32>> {
+            if self.hidden.get() > 0 {
+                self.hidden.set(self.hidden.get() - 1);
+                return Ok(vec![]);
+            }
             Ok(vec![43])
         }
         fn node_executable(&self, _: &Path) -> PathBuf {
@@ -261,6 +291,24 @@ mod tests {
         assert!(
             signals.len() > 2 && signals[1..].iter().all(|s| *s == GroupSignal::Kill),
             "then kill again and again: {signals:?}"
+        );
+    }
+
+    /// 票 59：列表里还没有那个刚 fork 出来的子进程，但 killpg(0) 仍能送达：不能据空列表报告已收束。
+    #[tokio::test]
+    async fn an_empty_listing_while_the_group_still_answers_is_not_taken_as_collected() {
+        let platform = Stubborn {
+            hidden: std::cell::Cell::new(1),
+            ..Stubborn::running()
+        };
+
+        let stopped = stop_group(&platform, 42, Leader::Owned, BRIEF).await;
+
+        assert_eq!(stopped, GroupStop::Lingering(vec![43]));
+        assert_eq!(
+            platform.signals.borrow().first(),
+            Some(&GroupSignal::Terminate),
+            "the stop went on instead of ending at the empty listing"
         );
     }
 

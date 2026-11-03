@@ -6,7 +6,7 @@ import type {
   ApprovalDecision,
   ApprovalState,
   ApprovalView,
-  RunSummary,
+  RunStatus,
   ToolCallView,
   WorkspaceRules,
 } from '@durio/protocol';
@@ -162,8 +162,8 @@ export function rulesView(rules: WorkspaceRules | undefined): {
 }
 
 /** 票 59：仍生效的批准、所属 Run 仍在执行时才可撤销（临时批准只在本 Run 有效，Run 结束后没有可收窄的授权）。 */
-export function canRevoke(approval: ApprovalView, run: RunSummary): boolean {
-  const live = run.status.state === 'accepted' || run.status.state === 'running';
+export function canRevoke(approval: ApprovalView, run: RunStatus): boolean {
+  const live = run.state === 'accepted' || run.state === 'running';
   return live && approval.state.state === 'approved';
 }
 

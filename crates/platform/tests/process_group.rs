@@ -244,6 +244,25 @@ async fn a_running_process_is_known_by_its_start_and_group_and_an_exited_unreape
     );
 }
 
+#[tokio::test]
+async fn waiting_for_a_child_to_exit_does_not_reap_it() {
+    let (mut child, pid) = spawn_group("sleep 0.2");
+    let platform = durio_platform::current();
+
+    tokio::task::spawn_blocking(move || durio_platform::current().wait_child_exited(pid))
+        .await
+        .unwrap()
+        .unwrap();
+
+    assert!(platform.child_exited(pid).unwrap(), "it has exited");
+    assert_eq!(
+        platform.process_group_members(pid).unwrap(),
+        [pid],
+        "and is still there to be reaped"
+    );
+    child.wait().await.unwrap();
+}
+
 const QUICK: StopPlan = StopPlan {
     grace: Duration::from_secs(2),
     kill_wait: Duration::from_secs(3),

@@ -1,13 +1,6 @@
 import { strict as assert } from 'node:assert';
 import { test } from 'node:test';
-import type {
-  ApprovalAnswer,
-  ApprovalState,
-  ApprovalView,
-  RunSummary,
-  ToolCallView,
-  WorkspaceRules,
-} from '@durio/protocol';
+import type { ApprovalAnswer, ApprovalState, ApprovalView, ToolCallView, WorkspaceRules } from '@durio/protocol';
 import {
   accessFact,
   answerLine,
@@ -220,33 +213,14 @@ test('saved workspace rules show their version and whether each still applies', 
   });
 });
 
-const run = (over: Partial<RunSummary> = {}): RunSummary => ({
-  id: 'run-1',
-  workspaceId: 'w1',
-  workspaceRoot: '/ws',
-  input: 'hi',
-  status: { state: 'running' },
-  output: null,
-  traceGap: null,
-  acceptedAt: 1,
-  endedAt: null,
-  modelRequestCount: 1,
-  stopRequest: null,
-  unsettledProcesses: 0,
-  ...over,
-});
-
 test('票 59: only an approval in force, in a run that still runs, can be revoked, and the reply says what happened', () => {
   const approved = approval({ state: 'approved', decidedAt: 1, savedAsRule: false });
-  assert.equal(canRevoke(approved, run()), true);
-  assert.equal(canRevoke(approved, run({ status: { state: 'accepted' } })), true);
-  assert.equal(
-    canRevoke(approved, run({ status: { state: 'completed' }, endedAt: 2 })),
-    false,
-    'nothing left to narrow',
-  );
-  assert.equal(canRevoke(approval({ state: 'pending' }), run()), false, 'a waiting one is denied, not revoked');
-  assert.equal(canRevoke(approval({ state: 'revoked', decidedAt: 1, revokedAt: 2 }), run()), false);
+  const running = { state: 'running' } as const;
+  assert.equal(canRevoke(approved, running), true);
+  assert.equal(canRevoke(approved, { state: 'accepted' }), true);
+  assert.equal(canRevoke(approved, { state: 'completed' }), false, 'nothing left to narrow');
+  assert.equal(canRevoke(approval({ state: 'pending' }), running), false, 'a waiting one is denied, not revoked');
+  assert.equal(canRevoke(approval({ state: 'revoked', decidedAt: 1, revokedAt: 2 }), running), false);
 
   const revoked = approval({ state: 'revoked', decidedAt: 1, revokedAt: 2 });
   assert.deepEqual(revokeLine({ kind: 'applied', approval: revoked }), {

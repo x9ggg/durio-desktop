@@ -422,7 +422,7 @@ function ApprovalCard({ approval, tools, run }: { approval: ApprovalView; tools:
       <p className="mt-2 text-body">{shown.purpose}</p>
       <Facts facts={shown.facts} />
       <ApprovalActions open={shown.open} onAnswer={answer} />
-      {canRevoke(approval, run) ? (
+      {canRevoke(approval, run.status) ? (
         <button type="button" onClick={revoke} className="mt-2 rounded border border-line px-2 py-1 text-err">
           撤销批准（依赖它的在途命令会被停止）
         </button>
