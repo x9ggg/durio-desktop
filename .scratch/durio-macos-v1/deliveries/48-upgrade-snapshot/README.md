@@ -95,3 +95,9 @@ P0 的 Workspace `/ws` 与 Run `hi → reply` 升级后保持，依据是自动�
 | `review-3/standards-review/` | 独立 Standards 复审目录全部文件（`REPORT.md`、`candidate.json`、`source.diff`、`evidence-audit.json`、`final-state.json`）原样副本 |
 | `review-3/spec-review/` | 独立 Spec 复审目录全部文件（`REPORT.md`、`evidence-audit.json`）原样副本 |
 | `review-3/SOURCE-SHA256.txt` | 三个源目录路径及全部 15 个文件的 SHA-256；复制件逐字节一致，无缺失 |
+
+## 本地接受与关闭（2026-11-03）
+
+用户在候选 `c82c121b` 的收尾核对通过后要求「进行收尾」；票 48 已按本票范围本地接受关闭，代码仍为 `5824968c`。授权、五项验收依据与保留限制见责任票 [Closeout record](../../issues/48-upgrade-snapshot.md#closeout-record2026-11-03本地接受与关闭)。这不宣告 P1 整体通过，不代表 GitHub 已同步；父票 47 与票 49 不改、不合并。
+
+`closeout-review/REPORT.md`、`audit.json` 是 `176c206e → c82c121b` 纯记录提交的协调者核对原件副本；同目录 `SOURCE-SHA256.txt` 记录来源与摘要。核对时票仍 open 的表述保留为历史，本次用户接受与关闭另记于责任票。既有 review-1／review-2／review-3 材料、截图及日志原样保留；本轮不重新运行产品测试或原生观察。

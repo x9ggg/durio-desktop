@@ -2,7 +2,7 @@
 
 状态：待执行。当前没有后台同步或自动重试。**2026-11-01 收口（票 40）后的补充见文末「收口补充」；本地基线 commit `8f35b97`（收口前），收口改动在后续 commit。不启用备用 GitHub 账号，等原账号恢复。**目标仓库为 `nineofoursyrup/durio-desktop`；现有票已有 GitHub 映射，不重复创建。
 
-当前本地活动：票 48 已由 Claude Code 本地会话认领并在 `codex/p1-48-upgrade-snapshot` 本地提交实现、review-1 修复、review-2 残留修复、review-3 收尾与记录（当前代码候选 `5824968c`）；review-3 无剩余产品缺陷，用户已接受保留 `059becf6`，待整票用户验收；49–76 未认领／未实施。GitHub 尚未同步。
+当前本地活动：票 48 已按用户「进行收尾」指示本地接受并以 completed 关闭，负责人已清除；接受候选 `c82c121b`、产品代码 `5824968c`，完整记录见文末「票 48 本地接受与关闭」。票 49 的并行进展仍在独立 worktree，尚未合入本分支。GitHub 尚未同步，本地关闭不等于远端关闭。
 
 历史记录（2026-11-01，保留当时口径）：「第二轮交互原型」已于 2026-11-01 由用户裁定解决（七组场景），同步时发布 Answer 为 resolution 并关闭。任务票「向 Apple 申请 `com.apple.developer.endpoint-security.client` entitlement 并记录结果」曾于同日认领并备好 Submission kit，随后用户放弃 E′：票 34／36 关闭出范围、35 归档、路线票 25 第三次修订，见下表「E′ 出范围」行。README 计数为 37 已解决或关闭／1 未解决（进行中）。同日讨论票 38 关闭出范围：用户裁定 Codebase Intelligence 模块整体移出初版（Core 降为 13 个），票 02 追加范围修订，票 17／26／27／37／12／19／22／23 追加评论，ADR 0005 superseded，`docs/acceptance/` 与 GLOSSARY 同步修订；见下表「代码智能模块出范围」行。
 
@@ -436,3 +436,9 @@ retro 代码提交的本地 pre-commit 已运行 `pnpm check`，232 项通过；
 独立复审 review-3（范围 `b277a814`→`176c206e`）：Standards 0 项；Spec 确认 A／B 已闭合、无剩余产品缺陷，唯一 P3 为 `059becf6` 超出 review-2 限定范围。用户于 2026-11-03 明确接受保留 `059becf6`（只接受「无核心库文件＋异常退出」时的核对说明修正）；这是事后接受，不是整票验收，也不授权关闭、合并或发布。Claude Code 本地会话按 `implement`＋`ub-mode` 自 `176c206e` 只做记录与归档：review-3 材料原样复制到[交付目录 review-3](deliveries/48-upgrade-snapshot/README.md#review-3-材料)，结论与接受记录见[票 48 Review-3 收尾](issues/48-upgrade-snapshot.md#review-3-收尾2026-11-03)。代码候选仍为 `5824968c`，没有产品、测试、依赖或构建配置改动；复用该候选 `pnpm check` 267 项 PASS 与 review-3 报告，本轮只运行文档与差异检查。票 48 仍 open，父票 47 未改；未推送、合并或写 GitHub。
 
 恢复远端后：随票 48 既有记录一并发布 Review-3 收尾与用户接受记录，保持 OPEN 与认领人，回读后标记同步。代码提交不随同步授权推送。
+
+## 票 48 本地接受与关闭（2026-11-03）
+
+用户在 review-3 的 P3 范围接受已登记、`c82c121b` 纯记录提交核对通过后要求「进行收尾」。接受绑定 `c82c121b6ffccec787840fe3b8a22961dab0f89c`，产品代码仍为 `5824968c5779a53f463d4c25239fa986547067fc`。本地票 48 已设为 `closed／completed`、清除负责人；五项验收按既有证据映射接受，未验证项及历史缺口保留，不等于整个 P1 通过。详见[票 48 Closeout record](issues/48-upgrade-snapshot.md#closeout-record2026-11-03本地接受与关闭)及[收尾核对报告](deliveries/48-upgrade-snapshot/closeout-review/REPORT.md)。本轮只更新记录与归档，沿用本地提交授权；未推送、合并、发布或写 GitHub，父票 47 原字节不变，票 49 独立 worktree 不动。
+
+**后续同步以本节为票 48 的最新状态：** 前文要求保持 OPEN 的段落保留为当时历史。远端恢复并获同步授权后，创建票 48 的真实映射（当前仍为 `GitHub: none`），发布 Delivery record、review-1／review-2 修复、review-3 原评审、`059becf6` 事后范围接受和本次 Closeout record，再以 completed 关闭并回读。父票 47 保持开放；不以同步授权推送代码或合并票 49。

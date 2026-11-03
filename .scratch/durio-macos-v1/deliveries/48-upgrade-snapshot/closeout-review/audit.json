@@ -1,0 +1,27 @@
+{
+  "baseline": "176c206eaa069c4693a8cfa834433c14e400efad",
+  "head": "c82c121b6ffccec787840fe3b8a22961dab0f89c",
+  "status": "",
+  "archiveFilesChecked": 15,
+  "archiveErrors": [],
+  "directoryCounts": {
+    "review": {
+      "source": 8,
+      "archive": 8
+    },
+    "standards-review": {
+      "source": 5,
+      "archive": 5
+    },
+    "spec-review": {
+      "source": 2,
+      "archive": 2
+    }
+  },
+  "unexpectedChangedFiles": [],
+  "oldEvidenceChanges": "",
+  "productChangesSince5824968c": "",
+  "parent47Sha256": "30f281b1bbdc715968c1c439879cf7b6e97aa7ef0daae547941f8da3a758f564",
+  "maintainedDocsDiffCheck": "PASS",
+  "fullCommitDiffCheck": "exit 2: trailing whitespace only in two immutable archived source.diff copies; copies match their sources and were preserved"
+}
