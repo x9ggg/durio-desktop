@@ -1,0 +1,17 @@
+{
+  "date": "2026-11-03",
+  "source": "用户在当前对话的明确指令",
+  "statement": "接受整合候选 f97abc15，按已披露的边界完成票 49 的本地收尾和关闭。允许本地提交，不推送、不合并主线、不启动票 50。",
+  "acceptedCandidate": "f97abc15e5da99888b39c47c2acbd944107b7d06",
+  "codeCandidate": "495c27f0c1381e58febd4f5a1426d4178891d503",
+  "localState": "closed",
+  "resolution": "completed",
+  "assignee": "none",
+  "scope": "按已披露边界接受票49交付；未验证项保持未验证，不宣称P1整体通过",
+  "forbidden": [
+    "push",
+    "merge mainline",
+    "start ticket 50",
+    "write GitHub"
+  ]
+}

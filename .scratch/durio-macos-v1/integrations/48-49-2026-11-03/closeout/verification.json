@@ -1,0 +1,43 @@
+{
+  "acceptedCandidate": "f97abc15e5da99888b39c47c2acbd944107b7d06",
+  "codeCandidate": "495c27f0c1381e58febd4f5a1426d4178891d503",
+  "localState": "closed",
+  "resolution": "completed",
+  "assignee": "none",
+  "changedDocuments": [
+    ".scratch/durio-macos-v1/README.md",
+    ".scratch/durio-macos-v1/SYNC.md",
+    ".scratch/durio-macos-v1/issues/49-open-workspace.md",
+    ".scratch/durio-macos-v1/integrations/48-49-2026-11-03/README.md",
+    ".scratch/durio-macos-v1/integrations/48-49-2026-11-03/acceptance/README.md"
+  ],
+  "protectedHashes": {
+    "issues/47-p1-create-and-run.md": "30f281b1bbdc715968c1c439879cf7b6e97aa7ef0daae547941f8da3a758f564",
+    "issues/48-upgrade-snapshot.md": "6eb77e2ae50a11ab81904335bf4bf4d792e6c97c130fdf716d703cd712685de5",
+    "issues/50-edit-and-save.md": "4c123360e9d06ab6367e8424aeb3af4606c14aee0ea0f444516ead33636f7c69"
+  },
+  "sourceWorkspacesUnchanged": true,
+  "productAndOriginalEvidenceUnchanged": true,
+  "productChecksRerun": false,
+  "checks": {
+    "docs-check": {
+      "argv": [
+        "pnpm",
+        "docs:check"
+      ],
+      "exitCode": 0,
+      "stdout": "{\"status\":\"PASS\",\"checked\":[\".scratch/durio-macos-v1/README.md\",\".scratch/durio-macos-v1/SYNC.md\",\".scratch/durio-macos-v1/issues/49-open-workspace.md\"],\"failed\":[],\"excluded\":[\".scratch/durio-macos-v1/integrations/48-49-2026-11-03/README.md\",\".scratch/durio-macos-v1/integrations/48-49-2026-11-03/acceptance/README.md\"]}\n",
+      "stderr": "$ node scripts/agent-checks/documents.mjs\n"
+    },
+    "diff-check": {
+      "argv": [
+        "git",
+        "diff",
+        "--check"
+      ],
+      "exitCode": 0,
+      "stdout": "",
+      "stderr": ""
+    }
+  }
+}
