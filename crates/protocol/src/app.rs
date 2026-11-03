@@ -749,3 +749,215 @@ pub enum GapReason {
     /// 两者不能同时满足，所以不保存。
     SecretContent,
 }
+
+/// 项目工具链中的工具种类（票 54）：Node 与包管理器。随包 Node 只供 durio 自身使用，不在其中。
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub enum ToolKind {
+    Node,
+    Npm,
+    Pnpm,
+}
+
+/// 工具的实际文件所在的安装位置：已知的安装根，或只在登录 shell 的 PATH 上找到。
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub enum ToolSource {
+    LoginPath,
+    Homebrew,
+    Nvm,
+    Fnm,
+    Volta,
+    Mise,
+    Asdf,
+}
+
+/// 宿主读取文件系统得到的一个工具：发现时的候选，或已登记工具登记时的样子。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct ToolCandidate {
+    pub kind: ToolKind,
+    /// 命令路径：所在目录解析链接后的真实路径加命令名；命令本身可能是链接。
+    pub command: String,
+    /// 命令解析链接后的实际文件。
+    pub real_path: String,
+    /// 实际文件的身份：所在卷、卷内对象编号、大小与修改时间。用于核对是否仍是登记时的文件。
+    pub identity: String,
+    pub source: ToolSource,
+    /// 执行时需要只读访问的目录（真实路径）：安装目录，以及不在其中时命令所在的目录。
+    pub resources: Vec<ToolResource>,
+}
+
+/// 只读执行所需的一个目录及其身份（所在卷与卷内对象编号）。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct ToolResource {
+    pub path: String,
+    pub identity: String,
+}
+
+/// 一次工具链发现（不登记任何东西）。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct ToolchainDiscovery {
+    pub login_path: LoginPathProbe,
+    /// 可以登记的候选，按搜索顺序（登录 shell 的 PATH 在前，已知安装位置在后）。
+    pub candidates: Vec<ToolCandidate>,
+    /// 找到了但不能登记的命令。
+    pub unusable: Vec<UnusableTool>,
+    /// 没有任何可登记候选的种类：需要用户自行安装，durio 不代装。
+    pub missing: Vec<ToolKind>,
+}
+
+/// 登录 shell 报告的 PATH。探测失败时仍搜索已知安装位置。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(
+    tag = "outcome",
+    rename_all = "camelCase",
+    rename_all_fields = "camelCase"
+)]
+pub enum LoginPathProbe {
+    Read { shell: String, entries: Vec<String> },
+    Failed { shell: String, detail: String },
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct UnusableTool {
+    pub kind: ToolKind,
+    pub command: String,
+    pub problem: ToolProblem,
+}
+
+/// 工具为什么不能登记或不能使用。`detail` 是操作系统给出的原始错误。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(
+    tag = "kind",
+    rename_all = "camelCase",
+    rename_all_fields = "camelCase"
+)]
+pub enum ToolProblem {
+    /// 命令或它指向的文件不存在。
+    Missing { detail: String },
+    /// 不是可执行的普通文件。
+    NotExecutable,
+    /// 读取失败。
+    Unreadable { detail: String },
+    /// 所在卷给不出可靠的对象身份，之后无法确认仍是同一个文件。
+    UnidentifiableVolume { file_system: String },
+    /// 这是 durio 随包的 Node（`root` 为其安装目录）：只供 durio 自身使用，不作为项目工具链。
+    BundledRuntime { root: String },
+    /// 只读访问需要的目录 `path` 过宽：是根目录、用户主目录或其上级、临时目录或其上级，
+    /// 或与 durio 的应用数据区、系统凭证库互相包含。
+    BroadResource { path: String },
+    /// 登记的命令现在指向另一个文件 `now_at`（例如升级后链接改指新版本）。
+    Moved { now_at: String },
+    /// 登记的实际文件路径上现在是另一个文件。
+    Replaced,
+    /// 还是登记时的文件，但大小或修改时间已变。
+    Modified,
+    /// 登记的只读目录路径上现在是另一个目录。
+    ResourceReplaced { path: String },
+}
+
+/// 已登记的项目工具链与此刻的核对结果。`tools` 为空表示还没有登记。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct ToolchainView {
+    pub tools: Vec<RegisteredTool>,
+    pub command_line_tools: CommandLineTools,
+    /// 受限执行的依据：已登记且此刻每个工具都与登记时一致时才有。
+    pub execution: Option<ExecutionBasis>,
+}
+
+/// 受限执行（票 55）使用的工具链依据，交给项目命令环境与 Seatbelt profile 的构造者；这里不构造 profile。
+/// 不含整个用户主目录、整个临时目录或随包 Node。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct ExecutionBasis {
+    /// PATH，按查找顺序：登记的 Node 与包管理器所在目录、Command Line Tools 的实际二进制、系统路径。
+    pub path: Vec<String>,
+    /// 只读＋执行的目录（真实路径）：登记工具的只读目录与 Command Line Tools。
+    pub read_only: Vec<String>,
+    /// 执行侧数据区之外按字面路径读写的目录（含其下内容）：登记了 pnpm 时它的锁目录。
+    pub writable: Vec<String>,
+    /// 工具链需要的平台服务（mach-lookup）例外。
+    pub mach_services: Vec<String>,
+    /// 追加到项目命令环境的变量。
+    pub env: Vec<(String, String)>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct RegisteredTool {
+    /// 用户确认登记时的样子。
+    pub registered: ToolCandidate,
+    /// UTC 毫秒。
+    #[ts(type = "number")]
+    pub registered_at: i64,
+    /// 这次读取时按文件系统现状核对的结果；不保存，也不沿用之前的结果。只核对路径与身份，
+    /// 不运行工具：能否实际运行由首次受限执行确认。
+    pub check: ToolCheck,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(
+    tag = "state",
+    rename_all = "camelCase",
+    rename_all_fields = "camelCase"
+)]
+pub enum ToolCheck {
+    /// 命令、实际文件与只读目录都与登记时一致。
+    Matches,
+    Problem {
+        problem: ToolProblem,
+    },
+}
+
+/// Command Line Tools（票 25：边界内用其实际二进制，不用 `/usr/bin` 下的 xcrun shim）。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(
+    tag = "state",
+    rename_all = "camelCase",
+    rename_all_fields = "camelCase"
+)]
+pub enum CommandLineTools {
+    Present { root: String },
+    Missing { root: String },
+}
+
+/// 一次「确认登记」的结果。除 `Registered` 外，核心库中的登记没有变化。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(
+    tag = "outcome",
+    rename_all = "camelCase",
+    rename_all_fields = "camelCase"
+)]
+pub enum RegisterToolchain {
+    Registered { toolchain: ToolchainView },
+    NotRegistered { reason: NotRegisteredReason },
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(
+    tag = "kind",
+    rename_all = "camelCase",
+    rename_all_fields = "camelCase"
+)]
+pub enum NotRegisteredReason {
+    /// 所选不含 Node。
+    NoNode,
+    /// 所选不含包管理器（npm 或 pnpm）。
+    NoPackageManager,
+    /// 同一种工具（`tool`）选了不止一个。
+    DuplicateKind { tool: ToolKind },
+    /// 发现之后 `command` 已变化，与确认时看到的不同：需要重新发现并确认。
+    Changed { command: String },
+    /// `command` 现在不能登记。
+    Unusable {
+        command: String,
+        problem: ToolProblem,
+    },
+    /// 核心库写入失败：登记保持原样。
+    Store { detail: String },
+}

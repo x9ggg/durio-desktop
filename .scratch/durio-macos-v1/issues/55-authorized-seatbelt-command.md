@@ -37,3 +37,4 @@ Updated: 2026-11-03
 ## Comments
 
 - 2026-11-03：用户确认 29 张纵向切片后，本票作为 47 的子票在本地发布；标题、范围与直接依赖沿用已确认方案。未认领、未实施、未提交、未推送或写 GitHub，父票 47 保持不变。
+- 2026-11-03：票 54 交接（协调者登记）：执行依据经 `Toolchain::view()?.execution` 取得，`None` 时不得执行、原因见各 `tools[i].check`；本票须接入「工具链不可用时拒绝新 Run」（当前 P0 Run 仍走系统 PATH），并在 Seatbelt 内实测登记工具、trustd／FSEvents 例外与 pnpm 锁目录。详见[票 54 Delivery record](54-register-toolchain.md#并行与集成提示)。

@@ -12,6 +12,7 @@ import {
 import { followGatewayStatus } from './gatewayStatusFeed.ts';
 import { viewGateway, type GatewayView } from './gatewayView.ts';
 import { RunsPanel } from './RunsPanel.tsx';
+import { ToolchainPanel } from './ToolchainPanel.tsx';
 import { viewStartup, type StartupView, type StepState } from './startupView.ts';
 import { followWorkbench, workbenchPanel, type CurrentView, type WorkbenchState } from './workspaceView.ts';
 
@@ -56,6 +57,7 @@ function Started({ view }: { view: StartupView }) {
       {!view.blocked && (
         <>
           <GatewayPanel />
+          <ToolchainPanel />
           <Workbench />
         </>
       )}

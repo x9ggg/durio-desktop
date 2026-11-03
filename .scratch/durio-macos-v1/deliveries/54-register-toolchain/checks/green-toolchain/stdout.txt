@@ -1,0 +1,35 @@
+
+running 30 tests
+test store::tests::upgrading_a_ticket_43_core_store_keeps_its_registered_workspace ... ok
+test store::tests::upgrading_a_version_2_core_store_keeps_its_runs_and_attempts ... ok
+test store::tests::upgrading_a_version_3_core_store_keeps_final_usage_and_adds_an_empty_snapshot ... ok
+test store::tests::upgrading_a_version_4_core_store_keeps_its_runs_and_they_have_no_tool_calls ... ok
+test store::tests::upgrading_a_version_7_core_store_keeps_its_workspaces_and_makes_none_current ... ok
+test toolchain::tests::a_command_reached_through_a_linked_directory_is_listed_once_at_its_real_directory ... ok
+test toolchain::tests::a_confirmed_selection_is_saved_with_its_identity_and_reads_back_after_a_restart ... ok
+test store::tests::upgrading_a_store_from_before_the_toolchain_keeps_its_records_and_registers_nothing ... ok
+test toolchain::tests::a_candidate_that_changed_or_vanished_after_discovery_is_refused_and_nothing_changes ... ok
+test store::tests::upgrading_a_version_9_core_store_keeps_its_records_and_confirms_none_of_them ... ok
+test toolchain::tests::a_failed_save_keeps_the_previous_registration ... ok
+test toolchain::tests::command_line_tools_are_reported_present_or_missing ... ok
+test toolchain::tests::a_file_that_is_not_executable_or_a_dangling_link_is_reported_not_offered ... ok
+test toolchain::tests::a_login_shell_that_cannot_start_or_reports_no_path_is_a_diagnosed_failure ... ok
+test toolchain::tests::a_registered_install_directory_that_was_replaced_is_reported ... ok
+test toolchain::tests::a_registered_tool_that_disappears_shows_missing_although_it_matched_before ... ok
+test toolchain::tests::a_registered_command_that_now_leads_to_another_file_shows_where ... ok
+test toolchain::tests::a_tool_that_would_need_the_whole_home_or_a_temporary_root_is_not_offered ... ok
+test toolchain::tests::the_system_locations_guard_the_control_data_and_the_temporary_directories ... ok
+test toolchain::tests::a_selection_without_node_or_a_package_manager_or_with_two_of_a_kind_is_refused ... ok
+test toolchain::tests::a_tool_replaced_at_the_same_path_or_changed_in_place_is_reported ... ok
+test toolchain::tests::confirming_again_replaces_the_whole_registration ... ok
+test toolchain::tests::kinds_without_a_candidate_are_missing_and_nothing_is_installed ... ok
+test toolchain::tests::a_login_shell_that_hangs_is_cut_off_with_its_children_and_known_roots_are_still_searched ... ok
+test toolchain::tests::the_bundled_node_and_its_npm_are_never_offered_as_the_project_toolchain ... ok
+test toolchain::tests::discovery_lists_tools_on_the_login_path_and_in_known_install_roots_with_their_real_files ... ok
+test toolchain::tests::the_login_shell_is_asked_for_its_path_as_a_login_shell_without_the_host_environment ... ok
+test toolchain::tests::there_is_no_execution_basis_while_nothing_is_registered_or_a_tool_no_longer_matches ... ok
+test toolchain::tests::the_execution_basis_holds_only_the_registered_resources_command_line_tools_and_the_pnpm_lock ... ok
+test toolchain::tests::without_pnpm_or_command_line_tools_the_basis_grants_neither ... ok
+
+test result: ok. 30 passed; 0 failed; 0 ignored; 0 measured; 189 filtered out; finished in 1.19s
+

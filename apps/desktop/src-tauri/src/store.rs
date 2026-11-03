@@ -1,6 +1,7 @@
 //! 核心库（票 19、ADR 0001）：只由宿主进程打开，WAL＋synchronous=FULL。
 //! 票 43 建 Project／Workspace；票 44 加 Run 领域链与模型调用记录（见 [`runs`]）；
 //! 票 45 加 shell ToolCall 及其与模型调用的来源关联（见 [`tools`]）；票 49 加当前 Workspace；
+//! 票 54 加项目工具链登记（见 [`toolchain`]）；
 //! 票 53 加 Change Batch 与写入前基线（见 [`batches`]）。
 
 use std::sync::{Arc, Mutex, MutexGuard};
@@ -17,6 +18,7 @@ use rusqlite::{Connection, OptionalExtension, params};
 mod batches;
 mod runs;
 mod startup;
+mod toolchain;
 mod tools;
 pub use batches::{BaselineEntry, BaselineObject};
 pub use runs::{AcceptError, AttemptEnd, BeginError, NewRun};
@@ -306,6 +308,30 @@ const MIGRATIONS: &[&str] = &["
     ALTER TABLE workspace ADD COLUMN root_object INTEGER
         CHECK ((root_object IS NULL) = (root_volume IS NULL));
     CREATE UNIQUE INDEX workspace_root_object ON workspace (root_path, root_volume, root_object);
+", "
+    -- 票 54：用户确认登记的项目工具链（票 21、票 25），每种工具至多一个；确认时整体替换。保存命令路径、
+    -- 实际文件与其身份（卷 UUID＋卷内对象编号、大小、修改时间），以及只读执行所需的目录与其身份。
+    -- 没有「核对通过」之类的列：可用与否每次读取时按文件系统现状核对，旧结果不保存。
+    -- 旧库没有登记的事实，升级后为空，不按升级时的 PATH 猜造。
+    CREATE TABLE toolchain_tool (
+        kind TEXT PRIMARY KEY CHECK (kind IN ('node', 'npm', 'pnpm')),
+        command_path TEXT NOT NULL,
+        real_path TEXT NOT NULL,
+        source TEXT NOT NULL,
+        file_volume BLOB NOT NULL CHECK (length(file_volume) = 16),
+        file_object INTEGER NOT NULL,
+        file_size INTEGER NOT NULL,
+        file_modified_ns INTEGER NOT NULL,
+        registered_at INTEGER NOT NULL
+    ) STRICT;
+    CREATE TABLE toolchain_resource (
+        kind TEXT NOT NULL REFERENCES toolchain_tool(kind) ON DELETE CASCADE,
+        position INTEGER NOT NULL,
+        path TEXT NOT NULL,
+        dir_volume BLOB NOT NULL CHECK (length(dir_volume) = 16),
+        dir_object INTEGER NOT NULL,
+        PRIMARY KEY (kind, position)
+    ) STRICT;
 ", "
     -- 票 53：写入前基线与 Change Batch（票 09、票 19 Q3／Q10）。Run 取得 Workspace 写入归属后、首次受管写入前
     -- 登记批次（capturing），捕获完成后写入基线并改为 open（基线完整）或 blocked（不完整，不开始写入）；
@@ -762,6 +788,38 @@ mod tests {
             (kept[0].id.as_str(), kept[0].root_path.as_str()),
             ("w", root.to_str().unwrap())
         );
+    }
+
+    /// 票 54 之前的核心库没有工具链登记的事实：升级后既有记录不变，登记为空，不按此刻的 PATH 补造。
+    #[test]
+    fn upgrading_a_store_from_before_the_toolchain_keeps_its_records_and_registers_nothing() {
+        let data = tempfile::tempdir().unwrap();
+        // 第 11 条迁移是票 54 的工具链登记；其后还有票 53 的 Change Batch。
+        let before = 10;
+        {
+            let conn = Connection::open(data.path().join("core.db")).unwrap();
+            for sql in &MIGRATIONS[..before] {
+                conn.execute_batch(sql).unwrap();
+            }
+            conn.pragma_update(None, "user_version", before).unwrap();
+            conn.execute("INSERT INTO project VALUES ('p', 1)", [])
+                .unwrap();
+            conn.execute(
+                "INSERT INTO workspace (id, project_id, root_path, registered_at) VALUES ('w', 'p', '/ws', 1)",
+                [],
+            )
+            .unwrap();
+        }
+
+        let store = open(data.path());
+
+        assert_eq!(store.toolchain().unwrap(), vec![]);
+        let kept = store.workspaces().unwrap();
+        assert_eq!(
+            (kept.len(), kept[0].id.as_str(), kept[0].root_path.as_str()),
+            (1, "w", "/ws")
+        );
+        assert_eq!(store.row_count_for_test("toolchain_resource"), 0);
     }
 
     /// 版本 8 的记录没有目录身份：升级后不按此刻路径上的目录补造，也就不能确认那里仍是原目录。

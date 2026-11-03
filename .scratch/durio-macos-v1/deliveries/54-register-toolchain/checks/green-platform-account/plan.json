@@ -1,0 +1,27 @@
+{
+  "argv": [
+    "cargo",
+    "test",
+    "-p",
+    "durio-platform",
+    "--test",
+    "account",
+    "--",
+    "--color",
+    "never"
+  ],
+  "parser": "cargo",
+  "phase": "green",
+  "inputs": [
+    "crates/platform",
+    "Cargo.toml",
+    "Cargo.lock"
+  ],
+  "expectedTests": [
+    "the_login_shell_is_the_one_in_the_account_record",
+    "the_login_shell_ignores_the_shell_variable",
+    "the_user_id_is_the_one_id_reports"
+  ],
+  "timeoutMs": 300000,
+  "environment": "macOS 27.2 arm64；本机账户记录（dscl／id 为对照）；实现后"
+}

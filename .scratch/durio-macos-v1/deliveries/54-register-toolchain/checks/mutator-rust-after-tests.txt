@@ -1,0 +1,93 @@
+# 补测试（缺 pnpm 的 missing、身份中的 mtime 纳秒值）后在同一副本重跑 toolchain.rs（--lines 被 --mutate-all 覆盖，实际跑了全部位点）；随后 store/toolchain.rs 的首次重跑因 hang 用例 0.5 s 时限在负载下来不及写进程号而基线失败（无效运行，保留），见下一文件
+Wrote /private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/t54/wt/.metrics/mutate/durio_desktop/store/toolchain.edn
+Wrote /private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/t54/wt/.metrics/mutate/durio_desktop/store/toolchain/CoreStore.edn
+Wrote /private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/t54/wt/.metrics/mutate/durio_desktop/toolchain.edn
+Wrote /private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/t54/wt/.metrics/mutate/durio_desktop/toolchain/FileIdentity.edn
+Wrote /private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/t54/wt/.metrics/mutate/durio_desktop/toolchain/Inspected.edn
+Wrote /private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/t54/wt/.metrics/mutate/durio_desktop/toolchain/Locations.edn
+Wrote /private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/t54/wt/.metrics/mutate/durio_desktop/toolchain/Toolchain.edn
+Wrote /private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/t54/wt/.metrics/mutate/toolchainView.edn
+KILLED    apps/desktop/src-tauri/src/toolchain.rs:159 || -> &&
+KILLED    apps/desktop/src-tauri/src/toolchain.rs:160 || -> &&
+KILLED    apps/desktop/src-tauri/src/toolchain.rs:163 || -> &&
+KILLED    apps/desktop/src-tauri/src/toolchain.rs:171 == -> !=
+KILLED    apps/desktop/src-tauri/src/toolchain.rs:283 delete !
+KILLED    apps/desktop/src-tauri/src/toolchain.rs:283 || -> &&
+KILLED    apps/desktop/src-tauri/src/toolchain.rs:283 == -> !=
+KILLED    apps/desktop/src-tauri/src/toolchain.rs:283 0 -> 1
+KILLED    apps/desktop/src-tauri/src/toolchain.rs:305 * -> /
+KILLED    apps/desktop/src-tauri/src/toolchain.rs:305 + -> -
+KILLED    apps/desktop/src-tauri/src/toolchain.rs:340 != -> ==
+KILLED    apps/desktop/src-tauri/src/toolchain.rs:344 != -> ==
+KILLED    apps/desktop/src-tauri/src/toolchain.rs:346 != -> ==
+KILLED    apps/desktop/src-tauri/src/toolchain.rs:354 delete !
+KILLED    apps/desktop/src-tauri/src/toolchain.rs:390 true -> false
+KILLED    apps/desktop/src-tauri/src/toolchain.rs:433 || -> &&
+KILLED    apps/desktop/src-tauri/src/toolchain.rs:433 delete !
+KILLED    apps/desktop/src-tauri/src/toolchain.rs:477 delete !
+KILLED    apps/desktop/src-tauri/src/toolchain.rs:477 == -> !=
+KILLED    apps/desktop/src-tauri/src/toolchain.rs:512 delete !
+KILLED    apps/desktop/src-tauri/src/toolchain.rs:515 delete !
+KILLED    apps/desktop/src-tauri/src/toolchain.rs:518 delete !
+KILLED    apps/desktop/src-tauri/src/toolchain.rs:518 && -> ||
+KILLED    apps/desktop/src-tauri/src/toolchain.rs:518 delete !
+KILLED    apps/desktop/src-tauri/src/toolchain.rs:530 != -> ==
+KILLED    apps/desktop/src-tauri/src/toolchain.rs:555 delete !
+KILLED    apps/desktop/src-tauri/src/toolchain.rs:555 && -> ||
+KILLED    apps/desktop/src-tauri/src/toolchain.rs:555 == -> !=
+KILLED    apps/desktop/src-tauri/src/toolchain.rs:596 == -> !=
+KILLED    apps/desktop/src-tauri/src/toolchain.rs:612 delete !
+Function         Namespace                               Killed  Survived  Uncovered  Sites   Score
+---------------------------------------------------------------------------------------------------
+candidate        durio_desktop::toolchain::Inspected          0         0          0      0    n/a
+command_dir      durio_desktop::toolchain::Inspected          0         0          0      0    n/a
+identify         durio_desktop::toolchain                     0         0          0      0    n/a
+identify_dir     durio_desktop::toolchain                     0         0          0      0    n/a
+install_root     durio_desktop::toolchain::Locations          0         0          0      0    n/a
+known_bin_dirs   durio_desktop::toolchain::Locations          0         0          0      0    n/a
+known_roots      durio_desktop::toolchain::Locations          0         0          0      0    n/a
+new              durio_desktop::toolchain::Toolchain          0         0          0      0    n/a
+normalized       durio_desktop::toolchain                     0         0          0      0    n/a
+object_text      durio_desktop::toolchain                     0         0          0      0    n/a
+problem          durio_desktop::toolchain                     0         0          0      0    n/a
+register         durio_desktop::toolchain::Toolchain          0         0          0      0    n/a
+resources        durio_desktop::toolchain                     0         0          0      0    n/a
+save             durio_desktop::toolchain::Toolchain          0         0          0      0    n/a
+system           durio_desktop::toolchain::Locations          0         0          0      0    n/a
+text             durio_desktop::toolchain::FileIdentity       0         0          0      0    n/a
+basis            durio_desktop::toolchain::Toolchain          1         0          0      1 100.0%
+check            durio_desktop::toolchain                     4         0          0      4 100.0%
+confirm          durio_desktop::toolchain::Toolchain          6         0          0      6 100.0%
+discover         durio_desktop::toolchain::Toolchain          2         0          0      2 100.0%
+inspect          durio_desktop::toolchain                     6         0          0      6 100.0%
+prefix_of        durio_desktop::toolchain                     1         0          0      1 100.0%
+probe_login_path durio_desktop::toolchain                     1         0          0      1 100.0%
+push_new         durio_desktop::toolchain                     1         0          0      1 100.0%
+scan             durio_desktop::toolchain                     2         0          0      2 100.0%
+too_broad        durio_desktop::toolchain::Locations          3         0          0      3 100.0%
+view             durio_desktop::toolchain::Toolchain          3         0          0      3 100.0%
+---------------------------------------------------------------------------------------------------
+Total                                                        30         0          0     30  100.0%
+exit=0
+Baseline failed for apps/desktop/src-tauri/src/store/toolchain.rs: cargo test -p durio-desktop -- toolchain:: store::
+test toolchain::tests::the_login_shell_is_asked_for_its_path_as_a_login_shell_without_the_host_environment ... ok
+test toolchain::tests::the_execution_basis_holds_only_the_registered_resources_command_line_tools_and_the_pnpm_lock ... ok
+test toolchain::tests::there_is_no_execution_basis_while_nothing_is_registered_or_a_tool_no_longer_matches ... ok
+test toolchain::tests::without_pnpm_or_command_line_tools_the_basis_grants_neither ... ok
+
+failures:
+
+---- toolchain::tests::a_login_shell_that_hangs_is_cut_off_with_its_children_and_known_roots_are_still_searched stdout ----
+
+thread 'toolchain::tests::a_login_shell_that_hangs_is_cut_off_with_its_children_and_known_roots_are_still_searched' (10144401) panicked at apps/desktop/src-tauri/src/toolchain/tests.rs:538:10:
+called `Result::unwrap()` on an `Err` value: Os { code: 2, kind: NotFound, message: "No such file or directory" }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    toolchain::tests::a_login_shell_that_hangs_is_cut_off_with_its_children_and_known_roots_are_still_searched
+
+test result: FAILED. 71 passed; 1 failed; 2 ignored; 0 measured; 146 filtered out; finished in 4.05s
+
+error: test failed, to rerun pass `-p durio-desktop --bin durio-desktop`
+exit=2

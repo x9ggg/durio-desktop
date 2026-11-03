@@ -71,3 +71,4 @@ Updated: 2026-11-03（实施完成、本地提交；待协调者整合核对）
 
 - 2026-11-03：用户确认 29 张纵向切片后，本票作为 47 的子票在本地发布；标题、范围与直接依赖沿用已确认方案。未认领、未实施、未提交、未推送或写 GitHub，父票 47 保持不变。
 - 2026-11-03：P1 剩余票 50–76 授权下认领实施；集成分支 `codex/p1-remaining`（基线 `d8b8edea`），本票分支 `codex/p1-53-change-batch-baseline`。未推送、未写 GitHub，父票 47 不改。
+- 2026-11-03：合入集成分支 `codex/p1-remaining`（含票 54）。票 54 的工具链迁移已在集成分支，保持第 11 条原位原文；本票迁移移到其后，最终为 `MIGRATIONS` 第 12 条（升级后 `user_version` 为 12）。本票测试仍用 `MIGRATIONS.len()` 推导，不受影响；票 54 的升级用例 `upgrading_a_store_from_before_the_toolchain_keeps_its_records_and_registers_nothing` 原以 `MIGRATIONS.len() - 1` 表示「票 54 之前」，改为写死 `10`。协议冲突（`crates/protocol/src/app.rs`，两票都在文件末尾追加类型）按本票类型在前、票 54 类型在后合并，`pnpm protocol:gen` 无额外改动。合并 pre-commit 输出见 [checks/merge-1](../deliveries/53-change-batch-baseline/checks/merge-1/pre-commit.txt)。
