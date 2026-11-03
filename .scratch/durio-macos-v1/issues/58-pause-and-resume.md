@@ -3,15 +3,16 @@
 ID: 58
 Type: task
 Status: ready-for-agent
-State: open
-Assignee: Claude Code 本地会话（2026-11-04 起由 P1 剩余票协调者派发 implementer 子 agent；分支 codex/p1-58-pause-and-resume，自集成分支 codex/p1-remaining 认领提交起）
+State: closed
+Resolution: completed（协调者在集成分支核对通过后本地关闭；属本轮授权的技术交付，不代表 P1 用户验收）
+Assignee: none
 Blocked by: 57
 Parent: 47
 Stage: P1
 GitHub: none
 GitHub last known: not-created
 Sync: pending（仅本地发布；恢复后按真实映射同步正文、父子及阻塞关系）
-Updated: 2026-11-04（实施完成，待协调者整合核对）
+Updated: 2026-11-04（协调者整合核对通过，本地关闭）
 Implementation commits: 1debd1c2, 57f8de58；记录见本票 Delivery record 所在 docs 提交
 
 父规格：[47：P1 创建并运行](47-p1-create-and-run.md)。沿用其已确认范围、领域契约、验证规则与授权边界；编号为本地编号。
@@ -64,6 +65,14 @@ Implementation commits: 1debd1c2, 57f8de58；记录见本票 Delivery record 所
 
 TDD 偏差、首次失败（原生首击崩溃）与限制见 README「偏差、首次失败与限制」：模型调用不能中途暂停；暂停期间保持写入归属；停止 Run（59）须先结束暂停；重建入口（72）；部分情形只有自动证据。无待授权项。
 
+## Closeout record（2026-11-04，本地关闭）
+
+- 整合：合并 `2511273f`（无文本冲突，迁移最终第 20 条），集成分支快进至 `5ab1cf9b`。自本票基线以来集成分支只有纯文档提交 `d5fc37b8`，合并结果的代码树与本票最终代码提交 `57f8de58` 一致，沿用该提交 pre-commit `pnpm check` PASS；合并提交 hook 只做文档检查（`checks/merge-1/pre-commit.txt`），另跑 `cargo test -p durio-desktop store::` 78 通过、`protocol:check` 通过（首次未载入 cargo env exit 127，属无效运行）。前置 57 已关闭。
+- 协调者核对：验收 1、2、3、5 有宿主、存储与界面测试，手工变异 m1–m9 KILLED，mutator 全杀，原生观察 58-n01..n06。第 4 项：继续前核对 Run、资源与有效授权，不能继续原执行时答复 `needsRebuild`、不建新 Run、不交出结果，已证明；以新 Run 重建的入口由 [票 72](72-crash-reconciliation.md) 验收项承接（「需要重建则由用户明确继续并创建新 Run」），不属本票缺口。Provider 版本不单独比对：Gateway 断开即结束全部执行中 Run，活 Run 的绑定不会改变，协调者认可。模型在途、Gateway 消失、继续核对不通过只有自动证据，父规格相应行证据形式为自动，不另列缺口。
+- 交接：[票 59](59-revoke-and-stop-tree.md) 停止或撤销须先结束暂停，撤销判定加在 halted（已直接通知 59 实施者先并入集成分支）；[票 61](61-pi-coding-tools.md) 新工具走 `gate.tools` → `prepare_tool` → `run_tool` → `answer_tool` 即受暂停约束，新等待点用 `Parked` 标记；[票 72](72-crash-reconciliation.md) 重建入口与崩溃后 Run 仍显示「运行中」。
+- 保留：宿主 RED 只证明 API 不存在（扣住点效力由手工变异补证）、四类用例写在实现之后、RED 后删除不可观察判定等 TDD 偏差；原生首击 SIGABRT（同步命令里 `tokio::spawn`）的首次失败与修复；若干 INVALID 运行（诊断写错、编译错误、`spawn cargo EAGAIN`）；在途模型调用不能中途暂停、暂停期间保持写入归属等限制。原生观察为 ad-hoc debug 构建，不代表 Tier A。
+- 本次关闭不改父票 47，不代表 P1 阶段或 18 行验收通过；未推送、未写 GitHub。
+
 ## Comments
 
 - 2026-11-03：用户确认 29 张纵向切片后，本票作为 47 的子票在本地发布；标题、范围与直接依赖沿用已确认方案。未认领、未实施、未提交、未推送或写 GitHub，父票 47 保持不变。
@@ -71,3 +80,4 @@ TDD 偏差、首次失败（原生首击崩溃）与限制见 README「偏差、
 - 2026-11-04：前置 57 已关闭，认领实施；本票分支 `codex/p1-58-pause-and-resume`。未推送、未写 GitHub。
 - 2026-11-04：实施完成，提交 `1debd1c2`、`57f8de58`，交付记录见上；`State` 保持 open，待协调者整合核对。未推送、未写 GitHub。
 - 2026-11-04：整合登记（merger）：合并提交 `2511273` 并入集成分支 `d5fc37b8`（仅文档，无冲突）；本票迁移（`-- 票 58：`，`run_pause`／`run_pause_open`／`run_control`）最终为 `MIGRATIONS` 第 20 条（索引 19，`user_version` 20），位于末尾。
+- 2026-11-04：协调者整合核对通过，本地 closed／completed，清除认领；见 Closeout record。
