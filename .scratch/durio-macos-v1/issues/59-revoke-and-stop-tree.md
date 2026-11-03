@@ -83,3 +83,4 @@ README 限制里「停止后暂停记录保持到 Run 结束、界面仍显示�
 - 2026-11-04：协调者通知票 58 已整合；按通知把 `codex/p1-remaining`（`408f7630`）并入本票分支（合并 `c8280db7`，本票迁移为第 21 条），先写失败用例再实现停止／撤销与暂停的交叉（RED `red-pause-cross-2`）。
 - 2026-11-04：实施完成，代码提交 `a3c82d38`、`63d9c8a5`、`c8280db7`（合并）、`7164ee38`，记录与证据见 Delivery record；State 保持 open，待协调者整合核对。未推送、未写 GitHub。
 - 2026-11-04：按协调者核对意见修复「停止后界面仍显示暂停」：停止与暂停结束同一事务、同一派发锁（结束方式 `stopped`，迁移 21 重建 `run_pause`／`run_control`）；先写失败用例，见 Delivery record「更正」。未再并入集成分支，未推送。
+- 2026-11-04：merger 把 `codex/p1-remaining`（`7eddac4b`，含票 60）并入本票分支，合并 `4711f51a`；本票迁移移到票 60 之后，最终为第 22 条（`-- 票 59：`）；`PROTOCOL_VERSION` 保持 6（本票未改 Gateway 控制协议）。合并中改动、新增用例与检查输出见合并提交说明与 `deliveries/59-revoke-and-stop-tree/checks/merge-2/`。未推送、未写 GitHub。
