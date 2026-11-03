@@ -35,7 +35,7 @@ struct Fx {
     workspace_id: String,
     events: Arc<Mutex<Vec<UiEvent>>>,
     /// Gateway 发来的原始帧（宿主脱敏之前），即 Gateway 实际持有的内容。
-    frames: Arc<Mutex<Vec<String>>>,
+    frames: Arc<Mutex<Vec<GatewayFrame>>>,
     /// 置位后 Gateway 的 ToolExecCancelled 不交给宿主（模拟 Gateway 迟迟不响应 abortRun）。
     withhold_cancels: Arc<std::sync::atomic::AtomicBool>,
 }
@@ -142,12 +142,19 @@ async fn fx_supervised(
     let withhold_cancels = Arc::new(std::sync::atomic::AtomicBool::new(false));
     let withheld = withhold_cancels.clone();
     tokio::spawn(async move {
-        while let Some(frame) = from_gateway.recv().await {
-            tap.lock().unwrap().push(format!("{frame:?}"));
-            if matches!(frame, GatewayFrame::ToolExecCancelled { .. })
-                && withheld.load(std::sync::atomic::Ordering::SeqCst)
-            {
-                continue;
+        // 扣留的取消就像 Gateway 从没发出过：同一 Run 之后的事件序号随之前移，不留下序号缺口。
+        let mut withheld_so_far: HashMap<String, u64> = HashMap::new();
+        while let Some(mut frame) = from_gateway.recv().await {
+            tap.lock().unwrap().push(frame.clone());
+            if let GatewayFrame::RunEvent { run_id, seq, event } = &mut frame {
+                let shift = withheld_so_far.entry(run_id.clone()).or_default();
+                if matches!(event, RunEvent::ToolExecCancelled { .. })
+                    && withheld.load(std::sync::atomic::Ordering::SeqCst)
+                {
+                    *shift += 1;
+                    continue;
+                }
+                *seq -= *shift;
             }
             if frames_tx.send(frame).is_err() {
                 return;
@@ -204,6 +211,11 @@ async fn fx_supervised(
     }
 }
 
+/// 新的幂等键（界面每次提交铸造一个）。
+fn key() -> String {
+    uuid::Uuid::now_v7().to_string()
+}
+
 async fn fx() -> Fx {
     fx_with(Model::Fake, GatewayLaunch::development).await
 }
@@ -258,8 +270,15 @@ async fn registered_toolchain(
 }
 
 impl Fx {
+    /// 以新的幂等键提交一次输入，返回受理的 Run。
     fn start(&self, input: &str) -> RunSummary {
-        self.manager.start_run(&self.workspace_id, input).unwrap()
+        match self.manager.start_run(&self.workspace_id, input, &key()) {
+            Ok(RunAcceptance::Accepted {
+                run,
+                replayed: false,
+            }) => run,
+            other => panic!("a new submission is accepted as a new run: {other:?}"),
+        }
     }
 
     /// 等 Run 结束（含中继在响应结束后的落盘）。
@@ -286,6 +305,13 @@ impl Fx {
             .iter()
             .flat_map(|r| r.attempts.clone())
             .collect()
+    }
+
+    /// Gateway 发来的原始帧，逐行。
+    fn frames_text(&self) -> String {
+        let frames = self.frames.lock().unwrap();
+        let lines: Vec<String> = frames.iter().map(|f| format!("{f:?}")).collect();
+        lines.join("\n")
     }
 
     async fn stop_gateway(&mut self) {
@@ -431,8 +457,8 @@ async fn the_gateway_never_receives_the_upstream_credential_and_shown_metadata_i
             "sent to the configured address, not the redacted one"
         );
     }
-    let frames = fx.frames.lock().unwrap().join("\n");
-    assert!(frames.contains("RunFinished"), "{frames}");
+    let frames = fx.frames_text();
+    assert!(frames.contains("Finished"), "{frames}");
     assert!(
         !frames.contains(SYNTHETIC_UPSTREAM_KEY),
         "the Gateway received the credential: {frames}"
@@ -488,8 +514,8 @@ async fn a_credential_from_the_keychain_reaches_only_the_upstream_and_the_run_re
         captured[0]["authOk"], true,
         "the keychain credential is injected"
     );
-    let frames = fx.frames.lock().unwrap().join("\n");
-    assert!(frames.contains("RunFinished"), "{frames}");
+    let frames = fx.frames_text();
+    assert!(frames.contains("Finished"), "{frames}");
     assert!(
         !frames.contains(SYNTHETIC_UPSTREAM_KEY),
         "the Gateway received the credential: {frames}"
@@ -672,7 +698,7 @@ async fn without_a_model_service_or_a_pi_capable_gateway_no_run_is_accepted() {
     assert!(
         unconfigured
             .manager
-            .start_run(&unconfigured.workspace_id, "hi")
+            .start_run(&unconfigured.workspace_id, "hi", &key())
             .is_err()
     );
     assert!(unconfigured.manager.runs().unwrap().is_empty());
@@ -683,7 +709,12 @@ async fn without_a_model_service_or_a_pi_capable_gateway_no_run_is_accepted() {
         no_pi.manager.readiness().blocked.as_deref(),
         Some("Gateway 未声明 Pi SDK Provider")
     );
-    assert!(no_pi.manager.start_run(&no_pi.workspace_id, "hi").is_err());
+    assert!(
+        no_pi
+            .manager
+            .start_run(&no_pi.workspace_id, "hi", &key())
+            .is_err()
+    );
     assert!(no_pi.manager.runs().unwrap().is_empty());
     no_pi.shutdown().await;
 }
@@ -695,7 +726,10 @@ async fn a_refused_model_id_keeps_runs_blocked_and_the_reason_shown_never_carrie
     let readiness = fx.manager.readiness();
     let blocked = readiness.blocked.clone().unwrap();
     let shown = serde_json::to_string(&readiness).unwrap();
-    let refused = fx.manager.start_run(&fx.workspace_id, "hi").unwrap_err();
+    let refused = fx
+        .manager
+        .start_run(&fx.workspace_id, "hi", &key())
+        .unwrap_err();
 
     assert!(blocked.contains("模型 ID"), "{blocked}");
     assert!(!shown.contains("SYNTHETIC_SECRET"), "{shown}");
@@ -722,7 +756,10 @@ async fn a_run_in_a_workspace_whose_folder_became_unavailable_is_refused_by_the_
     );
 
     std::fs::remove_dir_all(&fx.workspace).unwrap();
-    let refused = fx.manager.start_run(&fx.workspace_id, "hello").unwrap_err();
+    let refused = fx
+        .manager
+        .start_run(&fx.workspace_id, "hello", &key())
+        .unwrap_err();
 
     assert!(refused.contains("目录不可用"), "{refused}");
     assert!(
@@ -765,7 +802,10 @@ async fn a_run_in_a_workspace_whose_folder_was_replaced_is_refused_by_the_host()
 
     std::fs::rename(&fx.workspace, moved_to.path().join("original")).unwrap();
     std::fs::create_dir(&fx.workspace).unwrap();
-    let refused = fx.manager.start_run(&fx.workspace_id, "hello").unwrap_err();
+    let refused = fx
+        .manager
+        .start_run(&fx.workspace_id, "hello", &key())
+        .unwrap_err();
 
     assert!(refused.contains("目录不可用"), "{refused}");
     assert!(fx.manager.runs().unwrap().is_empty(), "no run is accepted");
@@ -779,7 +819,7 @@ async fn a_gateway_that_goes_away_mid_run_fails_the_run_at_the_gateway_stage() {
             area,
             r#"[{ id: 'pi-sdk', sdkPackage: 'fake', sdkVersion: '0', adapterVersion: '0' }]"#,
             r#"s.on('data', (d) => { const f = JSON.parse(String(d).split('\n')[0]);
-                 if (f.type === 'startRun') { s.write(JSON.stringify({ type: 'runStarted', runId: f.runId }) + '\n');
+                 if (f.type === 'startRun') { ev(f.runId, { type: 'started' });
                    setTimeout(() => process.exit(0), 200); } });"#,
         )
     })
@@ -812,6 +852,10 @@ fn fake_gateway(area: Arc<AppDataArea>, providers: &str, on_connected: &str) -> 
            type: 'hello', protocolVersion: {PROTOCOL_VERSION}, gatewayInstanceId: env.{ENV_INSTANCE},
            token: env.{ENV_TOKEN}, nodeVersion: process.version, capabilities: {{ agentProviders: {providers} }},
          }}) + '\\n'));
+         // 每个 Run 一条事件流，序号从 1 起连续（与真实 Gateway 相同）。
+         const seqs = {{}};
+         const ev = (runId, event) => s.write(JSON.stringify({{
+           type: 'runEvent', runId, seq: (seqs[runId] = (seqs[runId] ?? 0) + 1), event }}) + '\\n');
          s.once('data', (first) => {{
            {on_connected}
            // 握手确认之后的帧可能与它同在一块到达：交给上面注册的处理器，不随首块丢弃。
@@ -833,9 +877,9 @@ fn probing_gateway(area: Arc<AppDataArea>, probe: &std::path::Path, then: &str) 
         r#"s.on('data', async (d) => {{
              for (const line of String(d).split('\n').filter(Boolean)) {{
                const f = JSON.parse(line);
-               if (f.type === 'abortRun') s.write(JSON.stringify({{ type: 'runFinished', runId: f.runId, outcome: {{ kind: 'aborted', partialText: '' }} }}) + '\n');
+               if (f.type === 'abortRun') ev(f.runId, {{ type: 'finished', outcome: {{ kind: 'aborted', partialText: '' }} }});
                if (f.type !== 'startRun') continue;
-               s.write(JSON.stringify({{ type: 'runStarted', runId: f.runId }}) + '\n');
+               ev(f.runId, {{ type: 'started' }});
                const ask = () => fetch(f.model.baseUrl + '/responses', {{ method: 'POST',
                  headers: {{ authorization: 'Bearer ' + f.model.relayToken, 'content-type': 'application/json' }},
                  body: JSON.stringify({{ model: f.model.id, stream: true, input: 'probe' }}) }}).then(async (r) => {{ await r.text(); return r.status; }});
@@ -894,7 +938,7 @@ async fn once_a_run_has_ended_its_relay_token_no_longer_works() {
             area,
             &probe,
             &format!(
-                r#"s.write(JSON.stringify({{ type: 'runFinished', runId: f.runId, outcome: {{ kind: 'completed', text: 'done' }} }}) + '\n');
+                r#"ev(f.runId, {{ type: 'finished', outcome: {{ kind: 'completed', text: 'done' }} }});
                    setTimeout(async () => require('node:fs').appendFileSync({probe:?}, (await ask()) + '\n'), 300);"#
             ),
         )
@@ -931,9 +975,9 @@ async fn provider_output_and_failure_details_are_redacted_before_storage_and_the
             &probe,
             &format!(
                 r#"require('node:fs').writeFileSync({probe:?}, f.model.relayToken);
-                   s.write(JSON.stringify({{ type: 'runOutput', runId: f.runId, delta: 'leak ' + f.model.relayToken.slice(0, 10) }}) + '\n');
-                   s.write(JSON.stringify({{ type: 'runOutput', runId: f.runId, delta: f.model.relayToken.slice(10) + ' end' }}) + '\n');
-                   s.write(JSON.stringify({{ type: 'runFinished', runId: f.runId, outcome: {{ kind: 'completed', text: 'leak ' + f.model.relayToken }} }}) + '\n');"#
+                   ev(f.runId, {{ type: 'output', delta: 'leak ' + f.model.relayToken.slice(0, 10) }});
+                   ev(f.runId, {{ type: 'output', delta: f.model.relayToken.slice(10) + ' end' }});
+                   ev(f.runId, {{ type: 'finished', outcome: {{ kind: 'completed', text: 'leak ' + f.model.relayToken }} }});"#
             ),
         )
     })
@@ -1001,7 +1045,7 @@ async fn when_the_host_cannot_record_run_status_it_shows_the_gap_and_stops_the_r
             &format!(
                 r#"s.on('data', (d) => {{ for (const line of String(d).split('\n').filter(Boolean)) {{
                      const f = JSON.parse(line);
-                     if (f.type === 'startRun') s.write(JSON.stringify({{ type: 'runStarted', runId: f.runId }}) + '\n');
+                     if (f.type === 'startRun') ev(f.runId, {{ type: 'started' }});
                      if (f.type === 'abortRun') require('node:fs').writeFileSync({probe:?}, f.reason);
                    }} }});"#
             ),
@@ -1471,10 +1515,12 @@ async fn a_cancel_while_the_supervisor_is_starting_is_kept_and_the_command_never
     let run = fx.start("durio-fake:shell-ok");
     let tool = fx.tool_registered(&run.id).await;
     // Provider 在宿主等待监督器握手时取消（与 Gateway 的 ToolExecCancelled 走同一入口）。
-    fx.manager.on_frame(GatewayFrame::ToolExecCancelled {
-        run_id: run.id.clone(),
-        call_id: tool.provider_call_id.clone(),
-    });
+    fx.manager.apply(
+        &run.id,
+        RunEvent::ToolExecCancelled {
+            call_id: tool.provider_call_id.clone(),
+        },
+    );
     gate.open();
     let ended = fx.tool_ended(&run.id, &tool.id).await;
     fx.finished(&run.id).await;
@@ -1541,10 +1587,7 @@ async fn supervisor_exits_before_handshake(cancel: bool) -> durio_protocol::app:
     let run = fx.start("durio-fake:shell-ok");
     let tool = fx.tool_registered(&run.id).await;
     if cancel {
-        fx.manager.on_frame(GatewayFrame::ToolExecCancelled {
-            run_id: run.id.clone(),
-            call_id: tool.provider_call_id.clone(),
-        });
+        fx.manager.cancel_tool(&run.id, &tool.provider_call_id);
     }
     gate.open();
     let ended = fx.tool_ended(&run.id, &tool.id).await;
@@ -1713,12 +1756,14 @@ async fn a_host_record_failure_between_the_dispatch_check_and_the_enqueue_never_
 #[tokio::test]
 async fn a_run_ending_between_the_dispatch_check_and_the_enqueue_never_lets_the_command_through() {
     let (fx, race) = a_stop_racing_the_dispatch(|manager, run_id| {
-        manager.on_frame(GatewayFrame::RunFinished {
-            run_id: run_id.into(),
-            outcome: RunOutcome::Aborted {
-                partial_text: String::new(),
+        manager.apply(
+            run_id,
+            RunEvent::Finished {
+                outcome: RunOutcome::Aborted {
+                    partial_text: String::new(),
+                },
             },
-        });
+        );
     })
     .await;
     race.assert_one_side_won(ENDED_REFUSAL);
@@ -2145,12 +2190,14 @@ async fn a_read_in_flight_is_cut_off_when_the_run_stops_for_a_gap() {
 #[tokio::test]
 async fn a_read_in_flight_is_cut_off_when_the_run_ends() {
     read_cut_off_when(|fx, run_id| {
-        fx.manager.on_frame(GatewayFrame::RunFinished {
-            run_id: run_id.into(),
-            outcome: RunOutcome::Aborted {
-                partial_text: String::new(),
+        fx.manager.apply(
+            run_id,
+            RunEvent::Finished {
+                outcome: RunOutcome::Aborted {
+                    partial_text: String::new(),
+                },
             },
-        })
+        )
     })
     .await;
 }
@@ -2287,12 +2334,14 @@ async fn a_repeated_request_for_a_call_still_in_progress_neither_runs_nor_answer
 
     let run = fx.start("durio-fake:shell-ok");
     let tool = fx.tool_registered(&run.id).await;
-    fx.manager.on_frame(GatewayFrame::ToolExecRequested {
-        run_id: run.id.clone(),
-        call_id: tool.provider_call_id.clone(),
-        model_call_id: tool.model_call_id.clone(),
-        command: "echo SECOND >> durio-ran.log".into(),
-    });
+    fx.manager.apply(
+        &run.id,
+        RunEvent::ToolExecRequested {
+            call_id: tool.provider_call_id.clone(),
+            model_call_id: tool.model_call_id.clone(),
+            command: "echo SECOND >> durio-ran.log".into(),
+        },
+    );
     gate.open();
     let detail = fx.finished(&run.id).await;
 
@@ -2316,11 +2365,13 @@ async fn an_unreadable_report_for_a_run_that_already_ended_changes_nothing() {
     let run = fx.start("durio-fake:shell-ok");
     fx.finished(&run.id).await;
 
-    fx.manager.on_frame(GatewayFrame::ToolOutputUnreadable {
-        run_id: run.id.clone(),
-        call_id: "call_synthetic_shell-ok|fc_synthetic_1".into(),
-        detail: "late report".into(),
-    });
+    fx.manager.apply(
+        &run.id,
+        RunEvent::ToolOutputUnreadable {
+            call_id: "call_synthetic_shell-ok|fc_synthetic_1".into(),
+            detail: "late report".into(),
+        },
+    );
 
     let detail = fx.manager.run_detail(&run.id).unwrap().unwrap();
     assert_eq!(detail.run.status, RunStatus::Completed);
@@ -2554,10 +2605,8 @@ async fn a_cancel_that_loses_the_race_with_a_natural_exit_keeps_the_real_exit() 
     std::fs::write(fx.workspace.join("durio-go"), "").unwrap();
     assert!(zombie(shell).await, "the command exited on its own");
     let call_id = fx.tool_registered(&run.id).await.provider_call_id;
-    fx.manager.on_frame(GatewayFrame::ToolExecCancelled {
-        run_id: run.id.clone(),
-        call_id,
-    });
+    fx.manager
+        .apply(&run.id, RunEvent::ToolExecCancelled { call_id });
     signal(supervisor, "-CONT");
     let tool = fx.tool_ended(&run.id, &tool_id).await;
 
@@ -2734,8 +2783,11 @@ async fn a_run_in_an_overlapping_workspace_waits_for_write_ownership_then_takes_
     assert!(fx.appears(&fx.workspace.join("durio-shell.pid")).await);
     let second = fx
         .manager
-        .start_run(&nested_id, "durio-fake:shell-ok")
+        .start_run(&nested_id, "durio-fake:shell-ok", &key())
         .unwrap();
+    let RunAcceptance::Accepted { run: second, .. } = second else {
+        panic!("accepted: {second:?}");
+    };
     let waiting = fx.tool_registered(&second.id).await;
     tokio::time::sleep(Duration::from_millis(500)).await;
 
@@ -2800,12 +2852,14 @@ async fn a_second_command_in_the_same_run_reuses_its_open_batch_instead_of_waiti
         ));
     }
 
-    fx.manager.on_frame(GatewayFrame::ToolExecRequested {
-        run_id: run.id.clone(),
-        call_id: "call_extra|fc_extra".into(),
-        model_call_id: "call_extra".into(),
-        command: "echo second > durio-second.log".into(),
-    });
+    fx.manager.apply(
+        &run.id,
+        RunEvent::ToolExecRequested {
+            call_id: "call_extra|fc_extra".into(),
+            model_call_id: "call_extra".into(),
+            command: "echo second > durio-second.log".into(),
+        },
+    );
 
     assert!(
         fx.appears(&fx.workspace.join("durio-second.log")).await,
@@ -3022,7 +3076,7 @@ async fn no_run_starts_while_the_toolchain_is_unregistered_or_no_longer_matches(
     let blocked = fx.manager.readiness().blocked.expect("blocked");
     let refused = fx
         .manager
-        .start_run(&fx.workspace_id, "durio-fake:shell-ok");
+        .start_run(&fx.workspace_id, "durio-fake:shell-ok", &key());
 
     assert!(blocked.contains("项目工具链"), "{blocked}");
     let Err(reason) = refused else {
@@ -3069,7 +3123,7 @@ async fn no_run_starts_after_a_failed_isolation_self_check_and_the_reason_stays_
     let readiness = fx.manager.readiness();
     let refused = fx
         .manager
-        .start_run(&fx.workspace_id, "durio-fake:shell-ok");
+        .start_run(&fx.workspace_id, "durio-fake:shell-ok", &key());
 
     let durio_protocol::app::IsolationCheck::Failed { detail } = &readiness.isolation else {
         panic!("the self-check fails: {readiness:?}");
@@ -3083,3 +3137,168 @@ async fn no_run_starts_after_a_failed_isolation_self_check_and_the_reason_stays_
     assert!(fx.manager.runs().unwrap().is_empty());
     fx.shutdown().await;
 }
+
+// ---- 票 62：按实际版本审阅与接受改动 ----
+
+impl Fx {
+    fn review(&self) -> crate::review::Review {
+        crate::review::Review::new(self.store.clone(), self.manager.blobs.clone())
+    }
+
+    /// 等 Workspace `workspace_id` 的每个可审阅批次都记下了结果（写入者收束之后）。
+    async fn settled(&self, workspace_id: &str) -> Vec<durio_protocol::app::BatchReview> {
+        let review = self.review();
+        for _ in 0..400 {
+            let batches = review.batches(workspace_id).unwrap();
+            if !batches.is_empty() && batches.iter().all(|b| b.result.is_some()) {
+                return batches;
+            }
+            tokio::time::sleep(Duration::from_millis(25)).await;
+        }
+        panic!(
+            "no batch result was recorded: {:?}",
+            review.batches(workspace_id)
+        );
+    }
+}
+
+#[tokio::test]
+async fn what_a_command_left_on_disk_becomes_its_batch_result_and_is_reviewed_by_version() {
+    use durio_protocol::app::{
+        AcceptChanges, AcceptOutcome, AcceptScope, ChangeKind, ChangeSource, DiskObject,
+        ReviewState, ShownFile,
+    };
+    let fx = fx().await;
+    std::fs::write(fx.workspace.join("edit.txt"), "v1\n").unwrap();
+    std::fs::write(fx.workspace.join("gone.txt"), "bye\n").unwrap();
+    std::fs::write(fx.workspace.join("old.txt"), "moved\n").unwrap();
+    std::fs::write(
+        fx.workspace.join("durio-probe.sh"),
+        "printf 'v2\\n' > edit.txt; rm gone.txt; mv old.txt new.txt; printf 'made\\n' > made.txt\n\
+         echo DURIO_PROBE_DONE\n",
+    )
+    .unwrap();
+
+    let run = fx.start("durio-fake:shell-probe");
+    let detail = fx.finished(&run.id).await;
+    assert_eq!(detail.run.status, RunStatus::Completed, "{detail:?}");
+    let [batch] = &fx.settled(&fx.workspace_id).await[..] else {
+        panic!("one batch");
+    };
+
+    assert_eq!(batch.run_id, run.id);
+    assert_eq!(batch.batch_id, detail.change_batches[0].id);
+    let changes: Vec<_> = batch
+        .files
+        .iter()
+        .map(|f| (f.path.as_str(), f.change.clone()))
+        .collect();
+    assert_eq!(
+        changes,
+        [
+            ("edit.txt", ChangeKind::Modified),
+            ("gone.txt", ChangeKind::Deleted),
+            ("made.txt", ChangeKind::Created),
+            (
+                "new.txt",
+                ChangeKind::Renamed {
+                    from: "old.txt".into()
+                }
+            ),
+        ]
+    );
+    let shown: Vec<_> = batch
+        .files
+        .iter()
+        .map(|f| {
+            let DiskObject::Read { version } = &f.current else {
+                panic!("{f:?}");
+            };
+            ShownFile {
+                path: f.path.clone(),
+                version: version.clone(),
+            }
+        })
+        .collect();
+    let review = fx.review();
+    let accepted = review
+        .accept(&AcceptChanges {
+            batch_id: batch.batch_id.clone(),
+            scope: AcceptScope::Batch,
+            files: shown,
+        })
+        .unwrap();
+    assert!(
+        matches!(accepted, AcceptOutcome::Accepted { .. }),
+        "{accepted:?}"
+    );
+
+    std::fs::write(fx.workspace.join("edit.txt"), "v3 from elsewhere\n").unwrap();
+    let after = &review.batches(&fx.workspace_id).unwrap()[0];
+    let edit = after.files.iter().find(|f| f.path == "edit.txt").unwrap();
+    assert!(
+        matches!(
+            edit.review,
+            ReviewState::Pending {
+                superseded: Some(_)
+            }
+        ),
+        "{edit:?}"
+    );
+    assert_eq!(edit.sources, [ChangeSource::AttributionUncertain]);
+    let made = after.files.iter().find(|f| f.path == "made.txt").unwrap();
+    assert!(
+        matches!(made.review, ReviewState::Accepted { .. }),
+        "{made:?}"
+    );
+    fx.shutdown().await;
+}
+
+#[tokio::test]
+async fn a_batch_result_is_recorded_before_the_next_overlapping_writer_takes_ownership() {
+    let fx = fx().await;
+    let nested = fx.workspace.join("packages/web");
+    std::fs::create_dir_all(&nested).unwrap();
+    std::fs::write(nested.join("durio-marker.txt"), "DURIO_WORKSPACE_MARKER\n").unwrap();
+    let nested_id = fx
+        .store
+        .lock()
+        .unwrap()
+        .register_workspace(nested.to_str().unwrap())
+        .unwrap()
+        .id;
+
+    let first = fx.start("durio-fake:shell-gated");
+    assert!(fx.appears(&fx.workspace.join("durio-shell.pid")).await);
+    let second = fx
+        .manager
+        .start_run(&nested_id, "durio-fake:shell-ok", &key())
+        .unwrap();
+    let RunAcceptance::Accepted { run: second, .. } = second else {
+        panic!("accepted: {second:?}");
+    };
+    fx.tool_registered(&second.id).await;
+    std::fs::write(fx.workspace.join("durio-go"), "").unwrap();
+    fx.finished(&first.id).await;
+    let second = fx.finished(&second.id).await;
+
+    let [earlier] = &fx.settled(&fx.workspace_id).await[..] else {
+        panic!("one batch in the parent Workspace");
+    };
+    let result = earlier.result.as_ref().unwrap();
+    let later = &second.change_batches[0];
+    assert!(
+        result.captured_at <= later.opened_at,
+        "the first batch's result ({}) was taken while it still held ownership, before {}",
+        result.captured_at,
+        later.opened_at
+    );
+    let created: Vec<_> = earlier.files.iter().map(|f| f.path.as_str()).collect();
+    assert!(
+        created.contains(&"durio-shell.pid") && !created.contains(&"packages/web/durio-ran.log"),
+        "the nested Run's write is not in the first batch: {created:?}"
+    );
+    fx.shutdown().await;
+}
+
+mod replay;

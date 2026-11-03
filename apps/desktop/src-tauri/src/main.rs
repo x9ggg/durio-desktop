@@ -11,6 +11,7 @@ mod model_settings;
 mod project_files;
 mod redact;
 mod relay;
+mod review;
 mod run_manager;
 mod shared;
 mod store;
@@ -24,12 +25,13 @@ mod write_lease;
 use std::path::PathBuf;
 
 use durio_protocol::app::{
-    AttemptRecords, BufferDraft, CheckFile, DiskState, EVENT_GATEWAY_STATUS, FileOperation,
-    FileOperationOutcome, GateChoice, GateDecision, GatewayStatusUpdate, ListDirectory, ListFiles,
-    ModelSettings, ModelSettingsView, OpenFile, OpenWorkspace, RecoveredDraft, RegisterToolchain,
-    RunDetail, RunReadiness, RunSummary, SaveAs, SaveAsOutcome, SaveFile, SaveModelSettings,
-    SaveOutcome, SearchOutcome, SearchQuery, StartupReport, ToolCallRecords, ToolCandidate,
-    ToolchainDiscovery, ToolchainView, WatchState, Workspace, WorkspaceView,
+    AcceptChanges, AcceptOutcome, AttemptRecords, BatchReview, BufferDraft, CheckFile, DiskState,
+    EVENT_GATEWAY_STATUS, FileDiff, FileOperation, FileOperationOutcome, GateChoice, GateDecision,
+    GatewayStatusUpdate, ListDirectory, ListFiles, ModelSettings, ModelSettingsView, OpenFile,
+    OpenWorkspace, RecoveredDraft, RegisterToolchain, RunAcceptance, RunDetail, RunReadiness,
+    RunSummary, SaveAs, SaveAsOutcome, SaveFile, SaveModelSettings, SaveOutcome, SearchOutcome,
+    SearchQuery, StartupReport, ToolCallRecords, ToolCandidate, ToolchainDiscovery, ToolchainView,
+    WatchState, Workspace, WorkspaceView,
 };
 use host::{BlockedStartup, Host, Launched};
 use model_service::ModelSources;
@@ -266,8 +268,9 @@ fn start_run(
     host: State<'_, Host>,
     workspace_id: String,
     input: String,
-) -> Result<RunSummary, String> {
-    host.runs.start_run(&workspace_id, &input)
+    idempotency_key: String,
+) -> Result<RunAcceptance, String> {
+    host.runs.start_run(&workspace_id, &input, &idempotency_key)
 }
 
 #[tauri::command]
@@ -283,6 +286,37 @@ fn run_detail(host: State<'_, Host>, run_id: String) -> Result<Option<RunDetail>
 #[tauri::command]
 fn attempt_records(host: State<'_, Host>, attempt_id: String) -> Result<AttemptRecords, String> {
     host.runs.attempt_records(&attempt_id)
+}
+
+/// 当前 Workspace 的可审阅 Change Batch 与各改动此刻的磁盘版本（票 62）。读文件系统，不在主线程上做。
+#[tauri::command]
+async fn review_batches(
+    host: State<'_, Host>,
+    workspace_id: String,
+) -> Result<Vec<BatchReview>, String> {
+    let review = host.review.clone();
+    off_main(move || review.batches(&workspace_id)).await?
+}
+
+/// 一个改动的 Inline Diff：批次基线对此刻的磁盘内容。
+#[tauri::command]
+async fn review_diff(
+    host: State<'_, Host>,
+    batch_id: String,
+    path: String,
+) -> Result<FileDiff, String> {
+    let review = host.review.clone();
+    off_main(move || review.diff(&batch_id, &path)).await?
+}
+
+/// 逐文件或整批接受展示中的版本；宿主先按此刻的磁盘核对。
+#[tauri::command]
+async fn accept_changes(
+    host: State<'_, Host>,
+    request: AcceptChanges,
+) -> Result<AcceptOutcome, String> {
+    let review = host.review.clone();
+    off_main(move || review.accept(&request)).await?
 }
 
 #[tauri::command]
@@ -391,7 +425,10 @@ fn main() {
             list_runs,
             run_detail,
             attempt_records,
-            tool_call_records
+            tool_call_records,
+            review_batches,
+            review_diff,
+            accept_changes
         ])
         .build(tauri::generate_context!())
         .expect("durio 启动失败")

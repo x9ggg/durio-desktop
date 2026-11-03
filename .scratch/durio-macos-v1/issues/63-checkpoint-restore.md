@@ -37,3 +37,4 @@ Updated: 2026-11-03
 
 - 2026-11-03：用户确认 29 张纵向切片后，本票作为 47 的子票在本地发布；标题、范围与直接依赖沿用已确认方案。未认领、未实施、未提交、未推送或写 GitHub，父票 47 保持不变。
 - 2026-11-03：票 51 交接（协调者登记）：恢复写入前须调用 `Buffers::before_overwrite(workspace, run, targets)`（`None` 无未保存缓冲；`Save`／`Discard` 用户已决定；`WriteFirst` 缓冲保留、写后由监听标出；错误时不写），并在原生 WebView 中观察该门控对话框——这是票 51 第 3 项在真实写入者上的落地证据。
+- 2026-11-03：票 62 交接（协调者登记）：批次结果是与基线同构的检查点，经 `CoreStore::review_batch`、`checkpoint_objects` 读取；`Review::batches` 给出每项改动的 baseline／result／current，`current ≠ result` 即有后续改动，可作整批暂缓依据；恢复写入走 `WriteCoordinator`，不删改 `change_acceptance` 记录，并记录恢复来源供 `review::sources` 标示（否则显示为「归属不确定」）。

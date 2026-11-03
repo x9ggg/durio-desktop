@@ -1,0 +1,27 @@
+{
+  "argv": [
+    "apps/desktop/sidecars/node/bin/node",
+    "--test",
+    "--test-reporter=tap",
+    "apps/desktop/src/reviewView.test.ts"
+  ],
+  "parser": "tap",
+  "phase": "green",
+  "inputs": [
+    "apps/desktop/src",
+    "packages/protocol/src"
+  ],
+  "expectedTests": [
+    "a settled batch lists each change with its versions, sources and review state",
+    "versions name the object: a file by its digest and size, a link by its target",
+    "a batch still held by its writer, or without a recorded result, offers nothing to accept",
+    "an acceptance whose version is no longer on disk shows the file pending again in red, with its source",
+    "an unconfirmed result or an unreadable file cannot be accepted",
+    "whole-batch acceptance sends every change at its current version, and is not offered when all are accepted",
+    "accept outcomes say what was recorded: acceptance is only a review decision, a stale view records nothing",
+    "the inline diff compares the batch baseline with the disk now; non-text sides compare versions only",
+    "the review never claims a Git HEAD or index"
+  ],
+  "timeoutMs": 120000,
+  "environment": "macOS 27.2 arm64；随包 Node；reviewView.ts 实现"
+}

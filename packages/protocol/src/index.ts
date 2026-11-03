@@ -1,6 +1,6 @@
 // 由 crates/protocol 生成，勿手改；更新请运行 `pnpm protocol:gen`。
 
-export const PROTOCOL_VERSION = 4;
+export const PROTOCOL_VERSION = 5;
 export const ENV_SOCKET = "DURIO_CONTROL_SOCKET";
 export const ENV_TOKEN = "DURIO_CONTROL_TOKEN";
 export const ENV_INSTANCE = "DURIO_GATEWAY_INSTANCE";
@@ -15,7 +15,16 @@ export type GatewayFrame = { "type": "hello", protocolVersion: number, gatewayIn
 /**
  * Gateway 实际运行的 Node 版本（`process.version`），用于核对是否为钉住的随包 Node。
  */
-nodeVersion: string, capabilities: Capabilities, } | { "type": "runStarted", runId: string, } | { "type": "runOutput", runId: string, delta: string, } | { "type": "runFinished", runId: string, outcome: RunOutcome, } | { "type": "toolExecRequested", runId: string, 
+nodeVersion: string, capabilities: Capabilities, } | { "type": "runEvent", runId: string, seq: number, event: RunEvent, } | { "type": "readToolOutput", protocolVersion: number, gatewayInstanceId: string, runId: string, callId: string, blobId: string, 
+/**
+ * [`HostFrame::StartRun`] 下发的本 Run 读取 token。
+ */
+readToken: string, };
+
+/**
+ * Run 事件流里的一条事件（[`GatewayFrame::RunEvent`]）。
+ */
+export type RunEvent = { "type": "started" } | { "type": "output", delta: string, } | { "type": "finished", outcome: RunOutcome, } | { "type": "toolExecRequested", 
 /**
  * Provider SDK 的工具调用标识（Pi 的 toolCallId），控制帧以它关联请求与结果。
  */
@@ -23,11 +32,7 @@ callId: string,
 /**
  * 模型协议里的工具调用标识（Responses 的 `call_id`），模型请求以它关联工具结果。
  */
-modelCallId: string, command: string, } | { "type": "toolExecCancelled", runId: string, callId: string, } | { "type": "readToolOutput", protocolVersion: number, gatewayInstanceId: string, runId: string, callId: string, blobId: string, 
-/**
- * [`HostFrame::StartRun`] 下发的本 Run 读取 token。
- */
-readToken: string, } | { "type": "toolOutputUnreadable", runId: string, callId: string, detail: string, };
+modelCallId: string, command: string, } | { "type": "toolExecCancelled", callId: string, } | { "type": "toolOutputUnreadable", callId: string, detail: string, };
 
 /**
  * Gateway 当前实际具备的能力。没有接入的 Agent Provider 不出现在列表里。
@@ -70,7 +75,7 @@ workspaceRoot: string, input: string, model: RunModel,
  * 本 Run 读取工具输出的 token（[`GatewayFrame::ReadToolOutput`]）。只在宿主与 Gateway 的内存里；
  * Run 结束、停止、出现记录缺口或 Gateway 断开即失效。
  */
-toolOutputToken: string, } | { "type": "abortRun", runId: string, reason: string, } | { "type": "toolExecFinished", runId: string, callId: string, result: ToolExecResult, };
+toolOutputToken: string, } | { "type": "abortRun", runId: string, reason: string, } | { "type": "toolExecFinished", runId: string, callId: string, result: ToolExecResult, } | { "type": "runEventsAcked", runId: string, seq: number, };
 
 /**
  * Provider 访问模型的方式：只经宿主的每 Run 中继端点。真实上游凭证不在这里。
@@ -566,6 +571,12 @@ export type SaveModelSettings = { "outcome": "saved", view: ModelSettingsView, }
 export type NotSavedReason = { "kind": "invalid", field: ModelSettingsField, detail: string, } | { "kind": "carriesCredential", field: ModelSettingsField, } | { "kind": "keychain", problem: CredentialProblem, } | { "kind": "store", detail: string, credentialWritten: boolean, };
 
 /**
+ * 宿主对一次提交的受理结果（票 07、票 19）。界面为每次提交铸造幂等键，没有收到受理结果时以同一键、同一内容
+ * 重试；宿主在核心库提交事务之后才返回受理。
+ */
+export type RunAcceptance = { "kind": "accepted", run: RunSummary, replayed: boolean, } | { "kind": "conflict", runId: string, };
+
+/**
  * 从核心库读回的 Run。
  */
 export type RunSummary = { id: string, workspaceId: string, workspaceRoot: string, 
@@ -574,7 +585,7 @@ export type RunSummary = { id: string, workspaceId: string, workspaceRoot: strin
  */
 input: string, status: RunStatus, 
 /**
- * Provider 输出（已脱敏）；执行中为 None。
+ * Provider 输出（已脱敏）。执行中为至今已记录的流式输出（没有时为 None），结束后为最终输出。
  */
 output: string | null, 
 /**
@@ -782,6 +793,116 @@ path: string, reason: GapReason, };
  * 范围内的一项为什么没能准确保护。
  */
 export type GapReason = { "kind": "unreadable", detail: string, } | { "kind": "changedDuringCapture" } | { "kind": "tooLarge", bytes: number, limit: number, } | { "kind": "specialFile", fileType: string, } | { "kind": "nonUtf8Name" } | { "kind": "secretContent" };
+
+/**
+ * 文件对象在某一时刻的版本（票 09、票 62）：审阅、接受与「是否已变化」都按它比较。文件按内容摘要与大小，
+ * 链接按目标原文；权限位与修改时间不在其中。
+ */
+export type ObjectVersion = { "kind": "file", sha256: string, size: number, } | { "kind": "directory" } | { "kind": "symlink", target: string, } | { "kind": "absent" };
+
+/**
+ * 此刻磁盘上的对象：读到的版本，或读不到（版本未知）。
+ */
+export type DiskObject = { "state": "read", version: ObjectVersion, } | { "state": "unreadable", detail: string, };
+
+/**
+ * 批次的一项改动：写入前基线与批次结果（写入者收束时捕获的磁盘）比较得出，不据文件事件或命令推测。
+ */
+export type ChangeKind = { "kind": "created" } | { "kind": "modified" } | { "kind": "deleted" } | { "kind": "renamed", from: string, } | { "kind": "unconfirmed", reason: GapReason, };
+
+/**
+ * 混合来源的标示。没有标示的改动是批次期间观察到的改动（不据此断言出自 Agent）。
+ */
+export type ChangeSource = "includesYourEdits" | "attributionUncertain";
+
+export type AcceptScope = "file" | "batch";
+
+/**
+ * 一次改动接受（Change Acceptance）：确认保留某个已落盘版本的审阅决定。不是命令受理、Run 结束、Verification
+ * 或写入事实。
+ */
+export type Acceptance = { version: ObjectVersion, scope: AcceptScope, acceptedAt: number, };
+
+export type ReviewState = { "state": "pending", superseded: Acceptance | null, } | { "state": "accepted", acceptance: Acceptance, };
+
+/**
+ * 审阅中的一个文件。
+ */
+export type ReviewFile = { 
+/**
+ * 相对 Workspace 根目录的路径（`/` 分隔）。
+ */
+path: string, change: ChangeKind, 
+/**
+ * 写入前基线中的版本（重命名时是 `from` 的版本）。
+ */
+baseline: ObjectVersion, 
+/**
+ * 写入者收束时的版本；没能确认时为 None。
+ */
+result: ObjectVersion | null, 
+/**
+ * 此刻磁盘上的版本：接受针对的就是它。
+ */
+current: DiskObject, sources: Array<ChangeSource>, review: ReviewState, };
+
+/**
+ * 写入者收束后记下的批次结果：一个与基线同一保护范围的代码检查点。
+ */
+export type BatchResult = { checkpointId: string, capturedAt: number, };
+
+/**
+ * 一个可审阅的 Change Batch（基线完整、已开始写入）。
+ */
+export type BatchReview = { batchId: string, runId: string, seq: number, state: ChangeBatchState, openedAt: number, 
+/**
+ * 写入前基线（代码检查点）的身份。
+ */
+baselineId: string, 
+/**
+ * Workspace 根目录（真实路径）。
+ */
+rootPath: string, 
+/**
+ * None：写入者仍持有写入归属，或结果没能记下；此时没有可审阅的改动。
+ */
+result: BatchResult | null, files: Array<ReviewFile>, };
+
+/**
+ * Inline Diff 的一侧。
+ */
+export type DiffSide = { "kind": "text", version: ObjectVersion, text: string, } | { "kind": "notText", version: ObjectVersion, reason: NotTextReason, } | { "kind": "unreadable", detail: string, };
+
+export type NotTextReason = "notAFile" | "binary" | "tooLarge";
+
+/**
+ * 批次中一个文件的 Inline Diff：写入前基线对此刻磁盘上的内容。不涉及 Git 的 HEAD 或 index。
+ */
+export type FileDiff = { batchId: string, path: string, 
+/**
+ * 基线一侧（重命名时是原路径的基线内容）。
+ */
+baseline: DiffSide, current: DiffSide, };
+
+/**
+ * 界面展示、用户据此接受的版本。
+ */
+export type ShownFile = { path: string, version: ObjectVersion, };
+
+/**
+ * 接受展示中的版本：逐文件（一个文件）或整批（批次的全部改动）。
+ */
+export type AcceptChanges = { batchId: string, scope: AcceptScope, files: Array<ShownFile>, };
+
+export type AcceptOutcome = { "outcome": "accepted", acceptedAt: number, } | { "outcome": "stale", files: Array<StaleFile>, } | { "outcome": "refused", reason: AcceptRefusal, };
+
+export type StaleFile = { path: string, 
+/**
+ * 请求中展示的版本；整批接受时没有展示的改动为 None。
+ */
+shown: ObjectVersion | null, now: DiskObject, };
+
+export type AcceptRefusal = { "kind": "unknownBatch" } | { "kind": "notSettled" } | { "kind": "notInBatch", path: string, } | { "kind": "unconfirmed", path: string, } | { "kind": "invalidRequest" };
 
 /**
  * 一次 ToolCall 的完整结果与实际交给模型的结果视图，分别读取。

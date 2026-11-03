@@ -17,6 +17,7 @@ use crate::gateway::{Gateway, GatewayLaunch};
 use crate::model_service::{ModelSources, select};
 use crate::model_settings::ModelConfig;
 use crate::project_files::ProjectFiles;
+use crate::review::Review;
 use crate::run_manager::{RunDeps, RunManager, UiEvent};
 use crate::store::CoreStore;
 use crate::supervisor::{SupervisorHub, SupervisorLaunch};
@@ -60,6 +61,8 @@ pub struct Host {
     /// 模型服务设置与本次启动实际选用的服务（票 69）。
     pub model: Arc<ModelConfig>,
     pub runs: Arc<RunManager>,
+    /// 按实际版本审阅与接受 Change Batch 的改动（票 62）。
+    pub review: Arc<Review>,
     pub gateway_status: watch::Receiver<GatewayStatusUpdate>,
     /// 本实例拉起的 Gateway；退出时取出并收束。
     pub gateway: Mutex<Option<Gateway>>,
@@ -152,9 +155,11 @@ impl Host {
             .map_err(|e| format!("无法建立执行监督器控制 socket：{e}"))?;
         // 启动时一次隔离自检（票 25）：未通过时照常进入工作台，只是不开始新 Run、不执行命令。
         supervisors.self_check().await;
+        let blobs = Arc::new(BlobStore::new(area.clone()));
+        let review = Arc::new(Review::new(store.clone(), blobs.clone()));
         let runs = RunManager::start(RunDeps {
             store,
-            blobs: Arc::new(BlobStore::new(area.clone())),
+            blobs,
             supervisors,
             toolchain: toolchain.clone(),
             model: selected.service,
@@ -178,6 +183,7 @@ impl Host {
             workbench,
             toolchain,
             model: model_config,
+            review,
             runs,
             gateway_status: gateway.status(),
             gateway: Mutex::new(Some(gateway)),

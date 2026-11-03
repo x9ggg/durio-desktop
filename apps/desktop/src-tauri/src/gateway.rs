@@ -1227,15 +1227,15 @@ mod tests {
     #[tokio::test]
     async fn after_the_handshake_host_frames_reach_the_gateway_and_its_frames_reach_the_host() {
         let fx = fixture();
-        // 假 Gateway：收到 startRun 后回报 runStarted，再回一条输出。
+        // 假 Gateway：收到 startRun 后回报开始，再回一条输出。
         let script = r"const s = hello({}); let buf = '';
             s.on('data', (d) => {
               buf += d;
               for (const line of buf.split('\n').slice(0, -1)) {
                 const f = JSON.parse(line);
                 if (f.type === 'startRun') {
-                  s.write(JSON.stringify({ type: 'runStarted', runId: f.runId }) + '\n');
-                  s.write(JSON.stringify({ type: 'runOutput', runId: f.runId, delta: f.input }) + '\n');
+                  s.write(JSON.stringify({ type: 'runEvent', runId: f.runId, seq: 1, event: { type: 'started' } }) + '\n');
+                  s.write(JSON.stringify({ type: 'runEvent', runId: f.runId, seq: 2, event: { type: 'output', delta: f.input } }) + '\n');
                 }
               }
               buf = buf.slice(buf.lastIndexOf('\n') + 1);
@@ -1275,15 +1275,20 @@ mod tests {
 
         assert_eq!(
             first,
-            Some(GatewayFrame::RunStarted {
-                run_id: "run-1".into()
+            Some(GatewayFrame::RunEvent {
+                run_id: "run-1".into(),
+                seq: 1,
+                event: durio_protocol::control::RunEvent::Started,
             })
         );
         assert_eq!(
             second,
-            Some(GatewayFrame::RunOutput {
+            Some(GatewayFrame::RunEvent {
                 run_id: "run-1".into(),
-                delta: "hello".into()
+                seq: 2,
+                event: durio_protocol::control::RunEvent::Output {
+                    delta: "hello".into()
+                },
             })
         );
     }

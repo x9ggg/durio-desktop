@@ -121,13 +121,6 @@ impl BlobStore {
     }
 
     /// 读出内容并核对它与标识（SHA-256）一致；不一致时报 `InvalidData`，不交出字节。
-    #[cfg_attr(
-        not(test),
-        expect(
-            dead_code,
-            reason = "票 62 审阅与票 63 恢复的读取入口；本票只在测试中回读"
-        )
-    )]
     pub fn get_verified(&self, id: &str) -> std::io::Result<Vec<u8>> {
         let bytes = self.get(id)?;
         if hex(&Sha256::digest(&bytes)) != id {

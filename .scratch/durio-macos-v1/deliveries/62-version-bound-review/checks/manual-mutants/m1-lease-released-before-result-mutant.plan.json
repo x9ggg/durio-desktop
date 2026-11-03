@@ -1,0 +1,26 @@
+{
+  "argv": [
+    "cargo",
+    "test",
+    "-p",
+    "durio-desktop",
+    "--",
+    "--color",
+    "never",
+    "--exact",
+    "run_manager::tests::a_batch_result_is_recorded_before_the_next_overlapping_writer_takes_ownership"
+  ],
+  "parser": "cargo",
+  "phase": "mutant",
+  "inputs": [
+    "apps/desktop/src-tauri/src",
+    "crates",
+    "packages/gateway/src",
+    "scripts/fake-upstream"
+  ],
+  "expectedTests": [
+    "run_manager::tests::a_batch_result_is_recorded_before_the_next_overlapping_writer_takes_ownership"
+  ],
+  "timeoutMs": 900000,
+  "environment": "macOS 27.2 arm64；票 62 隔离副本 wt62m；真实 Gateway＋Pi SDK＋假上游（run_manager 用例），合成凭证"
+}

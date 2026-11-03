@@ -13,6 +13,7 @@ import type {
   ReportedUsage,
   RunDetail,
   RunFailureStage,
+  RunAcceptance,
   RunReadiness,
   RunStatus,
   RunSummary,
@@ -99,10 +100,30 @@ export function attemptLabel(attempt: AttemptView): string {
   return `${ATTEMPT[attempt.state]}${status}`;
 }
 
-/** 运行中显示实时输出；结束后以宿主核心库里的输出为准。 */
+/**
+ * 运行中显示实时输出；界面重新打开后还没收到新的实时输出时，显示宿主已记录的流式输出。
+ * 结束后以宿主核心库里的输出为准。
+ */
 export function runOutput(run: RunSummary, live: string | undefined): string {
   const running = run.status.state === 'accepted' || run.status.state === 'running';
-  return running ? (live ?? '') : (run.output ?? '');
+  return (running ? live : undefined) ?? run.output ?? '';
+}
+
+/** 一次提交：输入与其幂等键。 */
+export type Submission = { input: string; key: string };
+
+/**
+ * 本次提交使用的幂等键（票 07）：没有收到宿主答复的同一输入沿用原键重试，宿主据此返回原 Run 而不再创建；
+ * 输入改变即是另一次提交，铸造新键。
+ */
+export function submission(pending: Submission | undefined, input: string, mint: () => string): Submission {
+  return pending?.input === input ? pending : { input, key: mint() };
+}
+
+/** 宿主对提交的答复 → 受理的 Run（重复提交返回原 Run），或同键异内容的冲突原因。 */
+export function acceptanceOutcome(reply: RunAcceptance): { runId?: string; error?: string } {
+  if (reply.kind === 'accepted') return { runId: reply.run.id };
+  return { error: `这次提交的幂等键已用于另一内容（Run ${reply.runId}），未受理` };
 }
 
 export function prettyBody(text: string): string {
@@ -291,7 +312,7 @@ const EXCLUSION: Record<ExclusionRule, string> = {
   dependencies: '依赖安装目录：不保护，恢复时不会还原，需由包管理器重新生成',
 };
 
-function gapText(reason: GapReason): string {
+export function gapText(reason: GapReason): string {
   switch (reason.kind) {
     case 'unreadable':
       return `读取失败：${reason.detail}`;

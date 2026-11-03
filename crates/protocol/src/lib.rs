@@ -9,7 +9,7 @@ pub mod control;
 pub mod supervisor;
 
 /// 控制通道协议版本；握手要求双方精确相等（票 21 启动序列 ④）。
-pub const PROTOCOL_VERSION: u32 = 4;
+pub const PROTOCOL_VERSION: u32 = 5;
 
 /// 控制通道上一帧的线上形式：一行 JSON（NDJSON）。
 pub fn frame_line<T: serde::Serialize>(frame: &T) -> Vec<u8> {
@@ -50,6 +50,7 @@ pub fn typescript() -> String {
     }
     for d in [
         decl::<control::GatewayFrame>(&cfg),
+        decl::<control::RunEvent>(&cfg),
         decl::<control::Capabilities>(&cfg),
         decl::<control::AgentProvider>(&cfg),
         decl::<control::RunOutcome>(&cfg),
@@ -131,6 +132,7 @@ pub fn typescript() -> String {
         decl::<app::ModelSettingsField>(&cfg),
         decl::<app::SaveModelSettings>(&cfg),
         decl::<app::NotSavedReason>(&cfg),
+        decl::<app::RunAcceptance>(&cfg),
         decl::<app::RunSummary>(&cfg),
         decl::<app::RunStatus>(&cfg),
         decl::<app::RunFailureStage>(&cfg),
@@ -149,6 +151,24 @@ pub fn typescript() -> String {
         decl::<app::ExclusionRule>(&cfg),
         decl::<app::ProtectionGap>(&cfg),
         decl::<app::GapReason>(&cfg),
+        decl::<app::ObjectVersion>(&cfg),
+        decl::<app::DiskObject>(&cfg),
+        decl::<app::ChangeKind>(&cfg),
+        decl::<app::ChangeSource>(&cfg),
+        decl::<app::AcceptScope>(&cfg),
+        decl::<app::Acceptance>(&cfg),
+        decl::<app::ReviewState>(&cfg),
+        decl::<app::ReviewFile>(&cfg),
+        decl::<app::BatchResult>(&cfg),
+        decl::<app::BatchReview>(&cfg),
+        decl::<app::DiffSide>(&cfg),
+        decl::<app::NotTextReason>(&cfg),
+        decl::<app::FileDiff>(&cfg),
+        decl::<app::ShownFile>(&cfg),
+        decl::<app::AcceptChanges>(&cfg),
+        decl::<app::AcceptOutcome>(&cfg),
+        decl::<app::StaleFile>(&cfg),
+        decl::<app::AcceptRefusal>(&cfg),
         decl::<app::ToolCallRecords>(&cfg),
         decl::<app::ModelViewRecord>(&cfg),
         decl::<app::ToolKind>(&cfg),

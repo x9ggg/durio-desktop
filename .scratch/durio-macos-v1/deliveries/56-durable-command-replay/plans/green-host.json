@@ -1,0 +1,36 @@
+{
+  "argv": [
+    "cargo",
+    "test",
+    "-p",
+    "durio-desktop",
+    "run_manager::tests::replay",
+    "--",
+    "--color",
+    "never"
+  ],
+  "parser": "cargo",
+  "phase": "green",
+  "inputs": [
+    "apps/desktop/src-tauri/src",
+    "crates",
+    "packages/gateway/src",
+    "scripts/fake-upstream",
+    "Cargo.toml",
+    "Cargo.lock",
+    "pnpm-lock.yaml"
+  ],
+  "expectedTests": [
+    "run_manager::tests::replay::a_repeated_submission_gets_its_original_run_back_and_its_command_runs_once",
+    "run_manager::tests::replay::gateway_events_replayed_mid_run_and_after_it_take_effect_once_and_never_run_a_command_again",
+    "run_manager::tests::replay::events_out_of_order_take_effect_in_order_repeats_take_effect_once_and_acks_follow_what_is_committed",
+    "run_manager::tests::replay::a_missing_event_stays_a_recorded_gap_and_nothing_is_made_up_for_it_from_the_final_snapshot",
+    "run_manager::tests::replay::a_changed_repeat_of_an_event_is_a_conflict_and_never_takes_effect",
+    "run_manager::tests::replay::a_reopened_view_reads_the_output_recorded_so_far",
+    "run_manager::tests::replay::when_an_event_cannot_be_recorded_no_command_or_model_request_depends_on_it",
+    "run_manager::tests::replay::after_an_event_cannot_be_recorded_the_running_command_still_ends_and_the_run_winds_down",
+    "run_manager::tests::replay::an_accepted_submission_survives_a_forced_exit_of_the_host"
+  ],
+  "timeoutMs": 600000,
+  "environment": "macOS 27.2 arm64；本机固定 Node/Pi；假上游与合成凭证；实现后"
+}

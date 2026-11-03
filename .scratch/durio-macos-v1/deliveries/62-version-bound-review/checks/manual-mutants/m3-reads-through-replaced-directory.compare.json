@@ -1,0 +1,10 @@
+{
+  "baseline": "/Users/nineofour/.codex/worktrees/durio-p1-t62/Durio-desktop/.scratch/durio-macos-v1/deliveries/62-version-bound-review/checks/manual-mutants/m3-reads-through-replaced-directory-baseline/receipt.json",
+  "mutant": "/Users/nineofour/.codex/worktrees/durio-p1-t62/Durio-desktop/.scratch/durio-macos-v1/deliveries/62-version-bound-review/checks/manual-mutants/m3-reads-through-replaced-directory-mutant/receipt.json",
+  "changedInputs": [
+    "apps/desktop/src-tauri/src/review.rs"
+  ],
+  "failureContains": [
+    "outside the Workspace"
+  ]
+}

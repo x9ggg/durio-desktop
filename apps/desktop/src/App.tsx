@@ -14,6 +14,7 @@ import { viewGateway, type GatewayView } from './gatewayView.ts';
 import { EditorPanel, useEditor } from './EditorPanel.tsx';
 import { FilesPanel, useFiles } from './FilesPanel.tsx';
 import { ModelServicePanel } from './ModelServicePanel.tsx';
+import { ReviewPanel } from './ReviewPanel.tsx';
 import { RunsPanel } from './RunsPanel.tsx';
 import { ToolchainPanel } from './ToolchainPanel.tsx';
 import { viewStartup, type StartupView, type StepState } from './startupView.ts';
@@ -210,6 +211,7 @@ function Workbench() {
       <FilesPanel files={files} editor={editor.editor} />
       <EditorPanel workspace={state.current} {...editor} />
       <RunsPanel workspace={state.current} buffers={editor} onRefused={() => void bench.refresh()} />
+      <ReviewPanel workspace={state.current} />
     </>
   );
 }

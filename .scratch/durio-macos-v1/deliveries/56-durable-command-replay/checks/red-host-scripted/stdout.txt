@@ -1,0 +1,121 @@
+
+running 10 tests
+test run_manager::tests::replay::accepted_then_killed_child_process ... ignored, 由 an_accepted_submission_survives_a_forced_exit_of_the_host 以子进程运行
+test run_manager::tests::replay::an_accepted_submission_survives_a_forced_exit_of_the_host ... FAILED
+test run_manager::tests::replay::a_changed_repeat_of_an_event_is_a_conflict_and_never_takes_effect ... FAILED
+test run_manager::tests::replay::a_missing_event_stays_a_recorded_gap_and_nothing_is_made_up_for_it_from_the_final_snapshot ... FAILED
+test run_manager::tests::replay::events_out_of_order_take_effect_in_order_repeats_take_effect_once_and_acks_follow_what_is_committed ... FAILED
+test run_manager::tests::replay::a_repeated_submission_gets_its_original_run_back_and_its_command_runs_once ... FAILED
+test run_manager::tests::replay::when_an_event_cannot_be_recorded_no_command_or_model_request_depends_on_it ... FAILED
+test run_manager::tests::replay::after_an_event_cannot_be_recorded_the_running_command_still_ends_and_the_run_winds_down ... FAILED
+test run_manager::tests::replay::gateway_events_replayed_mid_run_and_after_it_take_effect_once_and_never_run_a_command_again ... FAILED
+test run_manager::tests::replay::a_reopened_view_reads_the_output_recorded_so_far ... FAILED
+
+failures:
+
+---- run_manager::tests::replay::an_accepted_submission_survives_a_forced_exit_of_the_host stdout ----
+
+thread 'run_manager::tests::replay::an_accepted_submission_survives_a_forced_exit_of_the_host' (11386870) panicked at apps/desktop/src-tauri/src/run_manager/tests/replay.rs:466:5:
+assertion `left == right` failed: a retry after the restart finds the run it was received as
+  left: None
+ right: Some(Same("01a1a1a5-a20d-72bd-b877-0fca9a28beac"))
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- run_manager::tests::replay::a_changed_repeat_of_an_event_is_a_conflict_and_never_takes_effect stdout ----
+[durio] gateway status: Connected { gateway_instance_id: "01a1a1a5-a02a-756a-bee8-fc18026d7af0", pid: 65460, protocol_version: 5, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "fake", sdk_version: "0", adapter_version: "0" }] } }
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 65458 收束（Run 已结束，执行监督器已收束）：OnTerminate
+
+thread 'run_manager::tests::replay::a_changed_repeat_of_an_event_is_a_conflict_and_never_takes_effect' (11386865) panicked at apps/desktop/src-tauri/src/run_manager/tests/replay.rs:277:5:
+assertion `left == right` failed
+  left: Some("AX")
+ right: Some("A")
+
+---- run_manager::tests::replay::a_missing_event_stays_a_recorded_gap_and_nothing_is_made_up_for_it_from_the_final_snapshot stdout ----
+[durio] gateway status: Connected { gateway_instance_id: "01a1a1a5-a038-7207-aa77-a21c7d97d8a6", pid: 65473, protocol_version: 5, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "fake", sdk_version: "0", adapter_version: "0" }] } }
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 65472 收束（Run 已结束，执行监督器已收束）：OnTerminate
+
+thread 'run_manager::tests::replay::a_missing_event_stays_a_recorded_gap_and_nothing_is_made_up_for_it_from_the_final_snapshot' (11386866) panicked at apps/desktop/src-tauri/src/run_manager/tests/replay.rs:236:5:
+assertion `left == right` failed: event 3 is not made up
+  left: []
+ right: [1, 2, 4]
+
+---- run_manager::tests::replay::events_out_of_order_take_effect_in_order_repeats_take_effect_once_and_acks_follow_what_is_committed stdout ----
+[durio] gateway status: Connected { gateway_instance_id: "01a1a1a5-a030-712b-9ae4-6d3f5c7375d3", pid: 65468, protocol_version: 5, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "fake", sdk_version: "0", adapter_version: "0" }] } }
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 65467 收束（Run 已结束，执行监督器已收束）：OnTerminate
+
+thread 'run_manager::tests::replay::events_out_of_order_take_effect_in_order_repeats_take_effect_once_and_acks_follow_what_is_committed' (11386871) panicked at apps/desktop/src-tauri/src/run_manager/tests/replay.rs:196:5:
+assertion `left == right` failed
+  left: Some("BAA")
+ right: Some("AB")
+
+---- run_manager::tests::replay::a_repeated_submission_gets_its_original_run_back_and_its_command_runs_once stdout ----
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 65459 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway status: Connected { gateway_instance_id: "01a1a1a5-a02a-756a-bee8-fc19526fbdda", pid: 65461, protocol_version: 5, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+
+thread 'run_manager::tests::replay::a_repeated_submission_gets_its_original_run_back_and_its_command_runs_once' (11386868) panicked at apps/desktop/src-tauri/src/run_manager/tests/replay.rs:69:5:
+Accepted { run: RunSummary { id: "01a1a1a5-a289-7292-acb7-755ddd95defe", workspace_id: "01a1a1a5-9fe6-763b-b7e0-7c52dc5894c7", workspace_root: "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpmiV9YA", input: "durio-fake:shell-probe", status: Accepted, output: None, trace_gap: None, accepted_at: 1793713349257, ended_at: None, model_request_count: 0 }, replayed: false }
+
+---- run_manager::tests::replay::when_an_event_cannot_be_recorded_no_command_or_model_request_depends_on_it stdout ----
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 65466 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway status: Connected { gateway_instance_id: "01a1a1a5-a031-71dd-9e96-5bf0ae1e5995", pid: 65470, protocol_version: 5, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+[durio] 执行监督器进程组 65522 收束（Run 已结束，执行监督器已收束）：OnTerminate
+
+thread 'run_manager::tests::replay::when_an_event_cannot_be_recorded_no_command_or_model_request_depends_on_it' (11386873) panicked at apps/desktop/src-tauri/src/run_manager/tests/replay.rs:327:5:
+the command whose request was not recorded never ran
+
+---- run_manager::tests::replay::after_an_event_cannot_be_recorded_the_running_command_still_ends_and_the_run_winds_down stdout ----
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 65462 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway status: Connected { gateway_instance_id: "01a1a1a5-a02d-7629-b9b0-ad48ab98254c", pid: 65465, protocol_version: 5, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+[durio] 执行监督器进程组 65524 收束（Run 已结束，执行监督器已收束）：OnTerminate
+
+thread 'run_manager::tests::replay::after_an_event_cannot_be_recorded_the_running_command_still_ends_and_the_run_winds_down' (11386869) panicked at apps/desktop/src-tauri/src/run_manager/tests/replay.rs:385:5:
+None
+
+---- run_manager::tests::replay::gateway_events_replayed_mid_run_and_after_it_take_effect_once_and_never_run_a_command_again stdout ----
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 65469 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway status: Connected { gateway_instance_id: "01a1a1a5-a032-73dd-a2cd-b66aae6d1b3c", pid: 65471, protocol_version: 5, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+[durio] 忽略仍在处理中的同一 ToolCall 的重复请求
+[durio] 忽略仍在处理中的同一 ToolCall 的重复请求
+[durio] 执行监督器进程组 65525 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] 忽略与执行中 Run 无关的 Gateway 事件
+[durio] 忽略与执行中 Run 无关的 Gateway 事件
+[durio] 忽略与执行中 Run 无关的 Gateway 事件
+[durio] 忽略仍在处理中的同一 ToolCall 的重复请求
+[durio] 忽略与执行中 Run 无关的 Gateway 事件
+
+thread 'run_manager::tests::replay::gateway_events_replayed_mid_run_and_after_it_take_effect_once_and_never_run_a_command_again' (11386872) panicked at apps/desktop/src-tauri/src/run_manager/tests/replay.rs:123:5:
+assertion `left == right` failed: every event of the run is recorded once: RunEvents { events: [], gaps: [] }
+  left: 0
+ right: 4
+
+---- run_manager::tests::replay::a_reopened_view_reads_the_output_recorded_so_far stdout ----
+[durio] gateway status: Connected { gateway_instance_id: "01a1a1a5-a02d-7629-b9b0-ad4744e84bfb", pid: 65464, protocol_version: 5, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "fake", sdk_version: "0", adapter_version: "0" }] } }
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 65463 收束（Run 已结束，执行监督器已收束）：OnTerminate
+
+thread 'run_manager::tests::replay::a_reopened_view_reads_the_output_recorded_so_far' (11386867) panicked at apps/desktop/src-tauri/src/run_manager/tests/replay.rs:308:5:
+assertion `left == right` failed
+  left: None
+ right: Some("recorded so far")
+
+
+failures:
+    run_manager::tests::replay::a_changed_repeat_of_an_event_is_a_conflict_and_never_takes_effect
+    run_manager::tests::replay::a_missing_event_stays_a_recorded_gap_and_nothing_is_made_up_for_it_from_the_final_snapshot
+    run_manager::tests::replay::a_reopened_view_reads_the_output_recorded_so_far
+    run_manager::tests::replay::a_repeated_submission_gets_its_original_run_back_and_its_command_runs_once
+    run_manager::tests::replay::after_an_event_cannot_be_recorded_the_running_command_still_ends_and_the_run_winds_down
+    run_manager::tests::replay::an_accepted_submission_survives_a_forced_exit_of_the_host
+    run_manager::tests::replay::events_out_of_order_take_effect_in_order_repeats_take_effect_once_and_acks_follow_what_is_committed
+    run_manager::tests::replay::gateway_events_replayed_mid_run_and_after_it_take_effect_once_and_never_run_a_command_again
+    run_manager::tests::replay::when_an_event_cannot_be_recorded_no_command_or_model_request_depends_on_it
+
+test result: FAILED. 0 passed; 9 failed; 1 ignored; 0 measured; 352 filtered out; finished in 6.44s
+

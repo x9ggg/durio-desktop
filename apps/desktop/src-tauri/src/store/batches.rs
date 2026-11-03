@@ -7,7 +7,7 @@
 //! - 写入者收束时批次改为 `released`；先于基线落库收束的批次仍补记它已捕获的基线，但不再打开。
 
 use durio_protocol::app::{
-    BaselineView, ChangeBatchState, ChangeBatchView, GapReason, ProtectionExclusion, ProtectionGap,
+    BaselineView, ChangeBatchState, ChangeBatchView, ProtectionExclusion, ProtectionGap,
 };
 use rusqlite::{OptionalExtension, Transaction, params};
 
@@ -18,13 +18,6 @@ use crate::shared::now_millis;
 
 /// 从核心库读回的基线条目（62 审阅、63 恢复据此取内容与元数据）。
 #[derive(Debug, Clone, PartialEq, Eq)]
-#[cfg_attr(
-    not(test),
-    expect(
-        dead_code,
-        reason = "票 62 审阅与票 63 恢复的读取入口；本票只在测试中回读"
-    )
-)]
 pub struct BaselineEntry {
     pub mode: u32,
     pub modified_ns: i64,
@@ -32,13 +25,6 @@ pub struct BaselineEntry {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
-#[cfg_attr(
-    not(test),
-    expect(
-        dead_code,
-        reason = "票 62 审阅与票 63 恢复的读取入口；本票只在测试中回读"
-    )
-)]
 pub enum BaselineObject {
     /// 内容在 Blob 库，以 SHA-256 标识。
     File {
@@ -95,13 +81,6 @@ impl CoreStore {
     }
 
     /// 检查点中某一路径的记录；不在其中时为 None。
-    #[cfg_attr(
-        not(test),
-        expect(
-            dead_code,
-            reason = "票 62 审阅与票 63 恢复的读取入口；本票只在测试中回读"
-        )
-    )]
     pub fn baseline_entry(
         &self,
         checkpoint_id: &str,
@@ -128,7 +107,7 @@ impl CoreStore {
 }
 
 /// 检查点及其全部条目、排除与缺口。
-fn insert_checkpoint(
+pub(super) fn insert_checkpoint(
     tx: &Transaction<'_>,
     batch_id: &str,
     root_path: &str,
@@ -227,13 +206,6 @@ fn insert_scope(
     Ok(())
 }
 
-#[cfg_attr(
-    not(test),
-    expect(
-        dead_code,
-        reason = "票 62 审阅与票 63 恢复的读取入口；本票只在测试中回读"
-    )
-)]
 fn entry_row(r: &rusqlite::Row<'_>) -> rusqlite::Result<BaselineEntry> {
     Ok(BaselineEntry {
         mode: r.get(1)?,
@@ -242,7 +214,7 @@ fn entry_row(r: &rusqlite::Row<'_>) -> rusqlite::Result<BaselineEntry> {
     })
 }
 
-fn entry_object(r: &rusqlite::Row<'_>) -> rusqlite::Result<BaselineObject> {
+pub(super) fn entry_object(r: &rusqlite::Row<'_>) -> rusqlite::Result<BaselineObject> {
     let kind: String = r.get(0)?;
     Ok(match kind.as_str() {
         "file" => BaselineObject::File {
@@ -337,18 +309,22 @@ fn exclusions(
     .collect()
 }
 
-fn gaps(conn: &rusqlite::Connection, checkpoint_id: &str) -> rusqlite::Result<Vec<ProtectionGap>> {
+pub(super) fn gaps(
+    conn: &rusqlite::Connection,
+    checkpoint_id: &str,
+) -> rusqlite::Result<Vec<ProtectionGap>> {
     conn.prepare("SELECT path, reason FROM checkpoint_gap WHERE checkpoint_id = ?1 ORDER BY path")?
         .query_map([checkpoint_id], |r| {
             Ok(ProtectionGap {
                 path: r.get(0)?,
-                reason: parse_reason(&r.get::<_, String>(1)?)?,
+                reason: parse_json(&r.get::<_, String>(1)?)?,
             })
         })?
         .collect()
 }
 
-fn parse_reason(text: &str) -> rusqlite::Result<GapReason> {
+/// 以 JSON 存在第 1 列的值（缺口原因、接受的版本）。
+pub(super) fn parse_json<T: serde::de::DeserializeOwned>(text: &str) -> rusqlite::Result<T> {
     serde_json::from_str(text).map_err(|e| {
         rusqlite::Error::FromSqlConversionFailure(1, rusqlite::types::Type::Text, Box::new(e))
     })

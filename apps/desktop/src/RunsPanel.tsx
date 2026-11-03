@@ -1,7 +1,7 @@
 // 发送一句话、查看 Run 与其 Trace。展示的 Run、请求与响应全部经宿主命令从核心库／Blob 库读取。
 import { invoke } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
-import { Fragment, useEffect, useMemo, useState, type FormEvent } from 'react';
+import { Fragment, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import {
   EVENT_GATEWAY_STATUS,
   EVENT_RUN_CHANGED,
@@ -11,6 +11,7 @@ import {
   type ChangeBatchView,
   type ModelRequestView,
   type RunDetail,
+  type RunAcceptance,
   type RunOutputUpdate,
   type RunReadiness,
   type RunSummary,
@@ -21,6 +22,7 @@ import {
 import { sendGateView, type Editor, type EditorState } from './editorView.ts';
 import type { MonacoBinding } from './monacoBinding.ts';
 import {
+  acceptanceOutcome,
   attemptLabel,
   canSend,
   composerTarget,
@@ -33,10 +35,12 @@ import {
   recordsText,
   requestSources,
   runRow,
+  submission,
   toolRecordsText,
   traceFor,
   traceState,
   usageRows,
+  type Submission,
 } from './runView.ts';
 import { TOOLCHAIN_CHECKED } from './toolchainView.ts';
 
@@ -121,11 +125,13 @@ function ErrorLine({ error }: { error?: string }) {
   return error ? <p className="mt-2 text-sm text-err">{error}</p> : null;
 }
 
-/** 提交一次输入；成功返回新 Run 的身份，失败返回宿主给出的原因。 */
-async function submitRun(workspaceId: string | undefined, input: string): Promise<{ runId?: string; error?: string }> {
+/** 提交一次输入；成功返回受理的 Run（重复提交为原 Run），失败返回宿主给出的原因。 */
+async function submitRun(
+  workspaceId: string | undefined,
+  { input, key }: Submission,
+): Promise<{ runId?: string; error?: string }> {
   try {
-    const run = await invoke<RunSummary>('start_run', { workspaceId, input });
-    return { runId: run.id };
+    return acceptanceOutcome(await invoke<RunAcceptance>('start_run', { workspaceId, input, idempotencyKey: key }));
   } catch (err) {
     return { error: String(err) };
   }
@@ -153,12 +159,16 @@ function Composer(props: {
   const { readiness, workspace, buffers } = props;
   const [input, setInput] = useState('');
   const [error, setError] = useState<string>();
+  // 没有收到受理答复的提交：重试同一输入时沿用它的幂等键。
+  const pending = useRef<Submission>(undefined);
   const target = composerTarget(workspace);
 
   const send = async () => {
-    const result = await submitRun(target.id, input);
+    const attempt = (pending.current = submission(pending.current, input, () => crypto.randomUUID()));
+    const result = await submitRun(target.id, attempt);
     setError(result.error);
     if (result.runId) {
+      pending.current = undefined;
       setInput('');
       props.onStarted(result.runId);
     } else {
@@ -378,7 +388,7 @@ function ToolRecordsView({ records, requests }: { records?: ToolCallRecords; req
   );
 }
 
-function Facts({ facts }: { facts: [string, string][] }) {
+export function Facts({ facts }: { facts: [string, string][] }) {
   return (
     <dl className="grid grid-cols-[max-content_1fr] gap-x-4 gap-y-1 font-mono text-xs text-muted">
       {facts.map(([term, value]) => (
