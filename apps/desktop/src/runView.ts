@@ -4,6 +4,11 @@ import type {
   AttemptState,
   AttemptUsage,
   AttemptView,
+  BaselineView,
+  ChangeBatchState,
+  ChangeBatchView,
+  ExclusionRule,
+  GapReason,
   ModelRequestView,
   ReportedUsage,
   RunDetail,
@@ -245,5 +250,70 @@ export function toolRecordsText(records: ToolCallRecords, requests: ModelRequest
     modelViewTitle: view
       ? `模型实际收到的结果 · ${requestName(requests, view.modelRequestId)}（Attempt ${view.attemptId}）请求原文中的工具结果`
       : '模型实际收到的结果',
+  };
+}
+
+const BATCH: Record<ChangeBatchState, { tone: Tone; label: string }> = {
+  capturing: { tone: 'active', label: '正在建立写入前基线' },
+  open: { tone: 'ok', label: '基线完整，持有写入归属' },
+  blocked: { tone: 'err', label: '基线不完整，已阻止写入' },
+  released: { tone: 'ok', label: '写入者已收束，写入归属已释放' },
+};
+
+const EXCLUSION: Record<ExclusionRule, string> = {
+  gitMetadata: 'Git 元数据：不进检查点，代码回退不改动它',
+  dependencies: '依赖安装目录：不保护，恢复时不会还原，需由包管理器重新生成',
+};
+
+function gapText(reason: GapReason): string {
+  switch (reason.kind) {
+    case 'unreadable':
+      return `读取失败：${reason.detail}`;
+    case 'changedDuringCapture':
+      return '捕获期间被改动，无法确认版本';
+    case 'tooLarge':
+      return `超过单文件上限（${reason.bytes} / ${reason.limit} 字节），未保存`;
+    case 'specialFile':
+      return `不支持的特殊文件（${reason.fileType}）`;
+    case 'nonUtf8Name':
+      return '名称不是 UTF-8，无法准确记录';
+    case 'secretContent':
+      return '含宿主已知的秘密：原样保存会泄露，脱敏后又不是原版本，未保存';
+  }
+}
+
+/** 批次状态：写入者在基线落库前就收束的批次没有基线，不显示为正常收束。 */
+function batchStatus(batch: ChangeBatchView): { tone: Tone; label: string } {
+  if (batch.state === 'released' && batch.baseline === null) return { tone: 'err', label: '基线未建立，写入者已收束' };
+  return BATCH[batch.state];
+}
+
+function protectionState(base: BaselineView | null): string {
+  if (base === null) return '尚无基线，未开始写入';
+  return base.gaps.length === 0 ? '完整' : `不完整：${base.gaps.length} 项未能保护，未开始写入`;
+}
+
+/**
+ * Change Batch 的展示（票 53）：批次身份、基线版本与保护状态；保护范围列出按规则排除的路径及其不可恢复后果、
+ * 没能保护的路径及原因。没有基线时不显示任何保护范围。
+ */
+export function describeChangeBatch(batch: ChangeBatchView) {
+  const status = batchStatus(batch);
+  const base = batch.baseline;
+  const scope = base
+    ? `${base.rootPath} 下 ${base.files} 个文件、${base.directories} 个目录、${base.symlinks} 个链接，共 ${base.bytes} 字节；不按 ignore 规则排除`
+    : '—';
+  const facts: [string, string][] = [
+    ['批次', batch.id],
+    ['基线版本', base ? `${base.checkpointId} · 捕获于 ${new Date(base.capturedAt).toISOString()}` : '尚未建立'],
+    ['保护范围', scope],
+    ['保护状态', protectionState(base)],
+  ];
+  return {
+    tone: status.tone,
+    label: `Change Batch #${batch.seq} · ${status.label}`,
+    facts,
+    excluded: base ? base.exclusions.map((e) => `${e.path} — ${EXCLUSION[e.rule]}`) : [],
+    gaps: base ? base.gaps.map((g) => `${g.path} — ${gapText(g.reason)}`) : [],
   };
 }

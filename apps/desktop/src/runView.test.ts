@@ -3,6 +3,8 @@ import { test } from 'node:test';
 import type {
   AttemptRecords,
   AttemptView,
+  BaselineView,
+  ChangeBatchView,
   ReportedUsage,
   RunDetail,
   RunReadiness,
@@ -14,6 +16,7 @@ import {
   attemptLabel,
   canSend,
   composerTarget,
+  describeChangeBatch,
   describeRun,
   describeToolCall,
   latestOnly,
@@ -369,4 +372,109 @@ test('the full output and the model view are shown separately, with missing reco
     modelView: '尚未交给模型',
     modelViewTitle: '模型实际收到的结果',
   });
+});
+
+// 票 53：Change Batch 的身份、基线版本与保护状态。
+
+const baseline = (over: Partial<BaselineView> = {}): BaselineView => ({
+  checkpointId: 'cp-1',
+  rootPath: '/ws',
+  capturedAt: Date.UTC(2026, 10, 3, 8, 0, 0),
+  files: 3,
+  directories: 1,
+  symlinks: 0,
+  bytes: 120,
+  exclusions: [],
+  gaps: [],
+  ...over,
+});
+
+const batch = (over: Partial<ChangeBatchView> = {}): ChangeBatchView => ({
+  id: 'b-1',
+  seq: 1,
+  workspaceId: 'w1',
+  state: 'open',
+  openedAt: 1,
+  endedAt: null,
+  baseline: baseline(),
+  ...over,
+});
+
+test('a change batch shows its identity, baseline version and what is protected', () => {
+  const shown = describeChangeBatch(
+    batch({
+      baseline: baseline({
+        exclusions: [
+          { path: '.git', rule: 'gitMetadata' },
+          { path: 'node_modules', rule: 'dependencies' },
+        ],
+      }),
+    }),
+  );
+
+  assert.deepEqual(shown, {
+    tone: 'ok',
+    label: 'Change Batch #1 · 基线完整，持有写入归属',
+    facts: [
+      ['批次', 'b-1'],
+      ['基线版本', 'cp-1 · 捕获于 2026-11-03T08:00:00.000Z'],
+      ['保护范围', '/ws 下 3 个文件、1 个目录、0 个链接，共 120 字节；不按 ignore 规则排除'],
+      ['保护状态', '完整'],
+    ],
+    excluded: [
+      '.git — Git 元数据：不进检查点，代码回退不改动它',
+      'node_modules — 依赖安装目录：不保护，恢复时不会还原，需由包管理器重新生成',
+    ],
+    gaps: [],
+  });
+});
+
+test('an incomplete baseline is shown as blocked with every unprotected path and why', () => {
+  const shown = describeChangeBatch(
+    batch({
+      state: 'blocked',
+      endedAt: 2,
+      baseline: baseline({
+        gaps: [
+          { path: '.env', reason: { kind: 'secretContent' } },
+          { path: 'big.mov', reason: { kind: 'tooLarge', bytes: 60000000, limit: 50000000 } },
+          { path: 'pipe', reason: { kind: 'specialFile', fileType: 'fifo' } },
+          { path: 'locked', reason: { kind: 'unreadable', detail: 'Permission denied (os error 13)' } },
+          { path: 'src', reason: { kind: 'changedDuringCapture' } },
+          { path: 'odd', reason: { kind: 'nonUtf8Name' } },
+        ],
+      }),
+    }),
+  );
+
+  assert.equal(shown.tone, 'err');
+  assert.equal(shown.label, 'Change Batch #1 · 基线不完整，已阻止写入');
+  assert.deepEqual(shown.facts.at(-1), ['保护状态', '不完整：6 项未能保护，未开始写入']);
+  assert.deepEqual(shown.gaps, [
+    '.env — 含宿主已知的秘密：原样保存会泄露，脱敏后又不是原版本，未保存',
+    'big.mov — 超过单文件上限（60000000 / 50000000 字节），未保存',
+    'pipe — 不支持的特殊文件（fifo）',
+    'locked — 读取失败：Permission denied (os error 13)',
+    'src — 捕获期间被改动，无法确认版本',
+    'odd — 名称不是 UTF-8，无法准确记录',
+  ]);
+});
+
+test('a batch still capturing, or whose writer ended before its baseline was saved, claims no baseline', () => {
+  const capturing = describeChangeBatch(batch({ state: 'capturing', baseline: null }));
+  assert.equal(capturing.tone, 'active');
+  assert.equal(capturing.label, 'Change Batch #1 · 正在建立写入前基线');
+  assert.deepEqual(capturing.facts.slice(1), [
+    ['基线版本', '尚未建立'],
+    ['保护范围', '—'],
+    ['保护状态', '尚无基线，未开始写入'],
+  ]);
+
+  const unfinished = describeChangeBatch(batch({ state: 'released', endedAt: 3, baseline: null }));
+  assert.equal(unfinished.tone, 'err');
+  assert.equal(unfinished.label, 'Change Batch #1 · 基线未建立，写入者已收束');
+
+  const done = describeChangeBatch(batch({ state: 'released', endedAt: 3 }));
+  assert.equal(done.tone, 'ok');
+  assert.equal(done.label, 'Change Batch #1 · 写入者已收束，写入归属已释放');
 });
