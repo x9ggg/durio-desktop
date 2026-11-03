@@ -1,0 +1,11 @@
+--- /Users/nineofour/.codex/worktrees/durio-p1-t52/Durio-desktop/.scratch/durio-macos-v1/deliveries/52-file-tree-and-search/checks/manual-mutants/project_files.rs.orig	2026-11-03 22:03:18
++++ /private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/t52/mrs/apps/desktop/src-tauri/src/project_files.rs	2026-11-03 22:03:22
+@@ -211,7 +211,7 @@
+                 reason: FileRefusal::ControlData,
+             });
+         }
+-        if !real.starts_with(root) {
++        if false && !real.starts_with(root) {
+             return Err(FileOperationOutcome::OutsideWorkspace {
+                 path: at.display().to_string(),
+             });

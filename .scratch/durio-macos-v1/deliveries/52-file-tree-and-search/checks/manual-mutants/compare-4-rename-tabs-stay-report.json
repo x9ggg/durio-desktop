@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "verdict": "KILLED",
+  "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+  "baseline": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-t52/Durio-desktop/.scratch/durio-macos-v1/deliveries/52-file-tree-and-search/checks/manual-mutants/ts-baseline/receipt.json",
+    "sha256": "8aa84c78488a650b8b1fe90f05b0f35ce99791e14300c2743e33e5e37e384d64"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-t52/Durio-desktop/.scratch/durio-macos-v1/deliveries/52-file-tree-and-search/checks/manual-mutants/mutant-4-rename-tabs-stay/receipt.json",
+    "sha256": "50818e443a5923ba782e199eb0c8a059b78c50c81614dfe00122dc2bcd6ba649"
+  },
+  "actualChanges": [
+    "apps/desktop/src/fileTreeView.ts"
+  ],
+  "failureContains": [
+    "from: '/ws/dir'"
+  ],
+  "killedBy": [
+    "renaming sends the listed object, then open tabs and expanded folders follow the new name"
+  ]
+}

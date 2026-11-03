@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "verdict": "KILLED",
+  "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+  "baseline": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-t52/Durio-desktop/.scratch/durio-macos-v1/deliveries/52-file-tree-and-search/checks/manual-mutants/rust-baseline/receipt.json",
+    "sha256": "8514f8af7fb1d5afd100382be8952a949ae0c55c1c7e8cd5307a3b1609cfb8ec"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-t52/Durio-desktop/.scratch/durio-macos-v1/deliveries/52-file-tree-and-search/checks/manual-mutants/mutant-2b-act-without-intent/receipt.json",
+    "sha256": "a03bdf7f16ec36077bd7d993e336ea11db6a09a1b77f7b438a721cc3afd21357"
+  },
+  "actualChanges": [
+    "apps/desktop/src-tauri/src/project_files.rs"
+  ],
+  "failureContains": [
+    "Done { path: \"new.txt\""
+  ],
+  "killedBy": [
+    "project_files::tests::an_operation_whose_intent_cannot_be_recorded_changes_nothing"
+  ]
+}

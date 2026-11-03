@@ -1,0 +1,6 @@
+1|{"kind":"rename","path":"src","object":"16777230:196739520","name":"Source"}|{"outcome":"done","path":"Source","absolute":"/private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/t52/project/Source","previous":"/private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/t52/project/src"}
+2|{"kind":"rename","path":"notes.txt","object":"16777230:196739533","name":"README.md"}|{"outcome":"exists","path":"README.md"}
+3|{"kind":"delete","path":"Source","object":"16777230:196739520"}|{"outcome":"done","path":"Source","absolute":"/private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/t52/project/Source","previous":null}
+4|{"kind":"createFile","parent":"docs","name":"new-file.md"}|{"outcome":"done","path":"docs/new-file.md","absolute":"/private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/t52/project/docs/new-file.md","previous":null}
+--drafts
+/private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/t52/project/Source/app.ts|854eece338d8ccf1a4012cb28922187ca74eb42f1df87b83aa3b5e8c325120a8
