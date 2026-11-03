@@ -440,7 +440,8 @@ async fn a_resume_whose_checks_fail_keeps_the_run_paused_until_they_pass() {
     applied(fx.answer(&asked.id, approve()));
     let detail = fx.finished(&run.id).await;
     assert_eq!(detail.run.status, RunStatus::Completed);
-    assert_eq!(outside.written().as_deref(), Some("wrote\n"));
+    let tools = &detail.tool_calls;
+    assert_eq!(outside.written().as_deref(), Some("wrote\n"), "{tools:?}");
     fx.shutdown().await;
 }
 

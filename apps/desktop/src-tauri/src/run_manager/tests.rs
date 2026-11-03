@@ -911,6 +911,22 @@ fn a_fake_gateway_does_not_outlive_a_killed_test_process() {
     );
 }
 
+/// 以子进程运行夹具的用例不替换本进程正在使用的监督器二进制：子进程里再 `cargo build` 会删除并重新复制它，
+/// 本进程里同时启动监督器的用例会读到缺失或不完整的文件，命令因监督器不可用而不执行。
+#[test]
+fn a_child_test_process_leaves_the_supervisor_binary_of_its_parent_in_place() {
+    use std::os::unix::fs::MetadataExt;
+    let program = supervisor_program();
+    let before = std::fs::metadata(&program).unwrap().ino();
+
+    let _child = crate::test_support::KilledChild::run(
+        "run_manager::tests::fake_gateway_fixture_then_killed_test_process",
+    );
+
+    let after = std::fs::metadata(&program).unwrap().ino();
+    assert_eq!(after, before, "{} was replaced", program.display());
+}
+
 #[test]
 fn a_panicking_test_takes_its_fake_gateway_down_with_it() {
     let pid = std::sync::Mutex::new(None);
