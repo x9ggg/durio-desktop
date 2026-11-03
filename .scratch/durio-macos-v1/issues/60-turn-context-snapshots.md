@@ -3,15 +3,16 @@
 ID: 60
 Type: task
 Status: ready-for-agent
-State: open
-Assignee: Claude Code 本地会话（2026-11-04 起由 P1 剩余票协调者派发 implementer 子 agent；分支 codex/p1-60-turn-context-snapshots，自集成分支 codex/p1-remaining 认领提交起）
+State: closed
+Resolution: completed（协调者在集成分支核对通过后本地关闭；属本轮授权的技术交付，不代表 P1 用户验收）
+Assignee: none
 Blocked by: 52, 56
 Parent: 47
 Stage: P1
 GitHub: none
 GitHub last known: not-created
 Sync: pending（仅本地发布；恢复后按真实映射同步正文、父子及阻塞关系）
-Updated: 2026-11-04（实现与证据已本地提交，待协调者整合核对）
+Updated: 2026-11-04（协调者整合核对通过，本地关闭）
 
 父规格：[47：P1 创建并运行](47-p1-create-and-run.md)。沿用其已确认范围、领域契约、验证规则与授权边界；编号为本地编号。
 
@@ -97,6 +98,15 @@ Implementation commits: **COMMITS**
 - **问题**：未发现产品缺陷。旁注一处视觉问题：没有暂停历史的已完成 Run，Trace 顶部会渲染一个空的暂停卡底色块。
 - **未覆盖**：以下路径没有在原生界面构造：门控「另存为…」（需系统保存面板，属人工检查缺口）、选区版本过期、说明文件缺口、记录门控决定失败、Run 受理后上游失败的界面。机器负载很高（load average 41→98），观察中没有出现计时问题。
 
+## Closeout record（2026-11-04，本地关闭）
+
+- 整合：合并 `b07e85f3`（与 57、58 实质冲突，迁移最终第 21 条，协议 v6；合并修正 SUMMARY_SELECT 暂停列偏移与别名重名），集成分支快进至 `7767e7fd`，合并提交 pre-commit `pnpm check` PASS（`checks/merge-1/`）。前置 52、56 已关闭。
+- 协调者核对：本票原生观察的构建早于 `9e3b5ce7`，其后重构与合并影响原生结论，故在合并构建上补证（`7eddac4b`，`native-2/`）：原观察全部重现，Run 列表 Turn／暂停字段与核心库逐列一致，验收 ④ 的脏缓冲门控「全部保存」「只用磁盘版」「取消」三种决定绑定 Turn 已原生走通，附件缺失时不显示已发送。门控「另存为…」需系统保存面板，属已关闭票 51 的门控本身，协调者接受为人工检查项，不阻塞本票。选区版本过期、说明文件缺口、记录门控决定失败等只有自动证据。
+- 偶发失败：合并时票 58 暂停用例首轮失败一次；诊断（`deliveries/p1-fix-pause-flake/`，修复经 `0b2ea416` 并入，集成 `0ff9ffaf`）确认根因是测试支撑里子测试进程重建监督器、替换父进程正在启动的二进制，不是产品缺陷，与本票 off_main、Turn 上下文准备及列偏移修正无关。
+- 交接：[票 61](61-pi-coding-tools.md) 与 [票 71](71-history-and-trace.md) 的接口摘要见交付 README：历史只含此前各 Turn 交出的用户消息与 Run 回复，此前工具调用不进入后续 Run 上下文；快照读回缺失为 `null`、损坏报错。票 22 后续分期（说明文件开关、全局指令、规则文件、按需读取、token 估算）未做。
+- 保留：升级用例与若干补杀变异用例写在实现之后等 TDD 偏差；Rust mutator 首轮冷构建超时整轮无效、`end -= 0` 无限循环手工结束记 KILLED、lcov 目录缺失的无效 crapper、mutator 并行导致的 hook `spawnSync git EAGAIN` 失败；两条「Blob 库不可写」旧用例改为先保存用户消息（意图不变）；TS 两个 `??`→`||` 等价存活。原生观察为 ad-hoc debug 构建，不代表 Tier A。
+- 本次关闭不改父票 47，不代表 P1 阶段或 18 行验收通过；未推送、未写 GitHub。
+
 ## Comments
 
 - 2026-11-03：用户确认 29 张纵向切片后，本票作为 47 的子票在本地发布；标题、范围与直接依赖沿用已确认方案。未认领、未实施、未提交、未推送或写 GitHub，父票 47 保持不变。
@@ -106,3 +116,4 @@ Implementation commits: **COMMITS**
 - 2026-11-04：implementer 完成实现与证据，本地提交于分支 `codex/p1-60-turn-context-snapshots`，见 Delivery record；State 保持 open。未推送、未写 GitHub。
 - 2026-11-04：merger 整合：合并提交 `b07e85f3`（`codex/p1-remaining` `408f7630` 并入本票分支）；本票迁移排在票 57（第 19 条）、票 58（第 20 条）之后，最终为 `MIGRATIONS` 第 21 条；协议版本 `PROTOCOL_VERSION = 6`。冲突处理、调用方式调整与验证见合并提交信息与 `deliveries/60-turn-context-snapshots/checks/merge-1/`；首轮全包 `cargo test` 中 `pause::a_resume_whose_checks_fail_keeps_the_run_paused_until_they_pass` 失败 1 次（原始输出 `cargo-desktop-run-1-failed-first.txt`），其后 4 轮全包、单独 3 轮与 4 进程并发 16 轮均通过，未复现。未推送、未写 GitHub。
 - 2026-11-04：原生补证 implementer 在合并构建（`7767e7fd`）上复核原生观察，并补走验收 ④ 的门控决定与 Turn 绑定，记录见「原生补证（合并构建）」与 `deliveries/60-turn-context-snapshots/native-2/`；未改产品代码，State 保持 open。未推送、未写 GitHub。
+- 2026-11-04：协调者整合核对通过，本地 closed／completed，清除认领；见 Closeout record。

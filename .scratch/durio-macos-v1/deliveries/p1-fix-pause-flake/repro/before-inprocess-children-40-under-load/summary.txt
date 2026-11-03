@@ -1,0 +1,1 @@
+total=      40 pass=      40 target-symptom=       0 ran3=      40

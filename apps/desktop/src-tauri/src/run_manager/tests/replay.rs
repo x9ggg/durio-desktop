@@ -535,17 +535,13 @@ async fn accepted_then_killed_child_process() {
 async fn an_accepted_submission_survives_a_forced_exit_of_the_host() {
     let base = tempfile::tempdir().unwrap();
     let out = base.path().join("accepted");
-    let child = std::process::Command::new(std::env::current_exe().unwrap())
-        .args([
-            "--exact",
-            "run_manager::tests::replay::accepted_then_killed_child_process",
-            "--ignored",
-            "--nocapture",
-        ])
-        .env("DURIO_TEST_BASE", &out)
-        .stdin(std::process::Stdio::null())
-        .output()
-        .unwrap();
+    let child = crate::test_support::child_test(
+        "run_manager::tests::replay::accepted_then_killed_child_process",
+    )
+    .env("DURIO_TEST_BASE", &out)
+    .stdin(std::process::Stdio::null())
+    .output()
+    .unwrap();
     use std::os::unix::process::ExitStatusExt;
     assert_eq!(
         child.status.signal(),

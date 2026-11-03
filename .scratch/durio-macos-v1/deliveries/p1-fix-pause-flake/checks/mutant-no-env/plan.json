@@ -1,0 +1,29 @@
+{
+  "argv": [
+    "cargo",
+    "test",
+    "-p",
+    "durio-desktop",
+    "run_manager::tests::a_child_test_process_leaves_the_supervisor_binary_of_its_parent_in_place",
+    "--",
+    "--exact",
+    "--color",
+    "never"
+  ],
+  "parser": "cargo",
+  "phase": "mutant",
+  "inputs": [
+    "apps/desktop/src-tauri/src",
+    "crates",
+    "packages/gateway/src",
+    "scripts/fake-upstream",
+    "Cargo.toml",
+    "Cargo.lock",
+    "pnpm-lock.yaml"
+  ],
+  "expectedTests": [
+    "run_manager::tests::a_child_test_process_leaves_the_supervisor_binary_of_its_parent_in_place"
+  ],
+  "timeoutMs": 300000,
+  "environment": "macOS arm64；本机固定 Node/Pi；假上游与合成凭证；cargo test 设置 CARGO，子测试进程按 test_support 的 Once 真实执行 cargo build"
+}
