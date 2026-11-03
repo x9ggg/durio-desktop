@@ -517,3 +517,11 @@ review-3 固定范围 `065b043b → 386451bf`，代码 `70b35333`；R1–R3 闭�
 ## 票 51 关闭、票 54 重新打开、票 52 认领（2026-11-03）
 
 票 51 经合并 `caed4949` 进入集成分支（`8b8f8ab8`）后本地 closed／completed，交接登记于 60、61、63。协调者 TS CRAP 扫描发现票 54 组件超标，票 54 重新打开（原关闭记录保留），修复后再核对关闭。票 52 认领实施。仅本地记录，未推送、未写 GitHub。
+
+## Gateway 日志回归修复；票 53、55 补证与关闭；票 56 认领（2026-11-03）
+
+回归修复 `codex/p1-fix-gateway-log-flush`（`66ddaabb`）经合并 `c5c79693` 进入集成分支（`acad1ea9`），无对应票号，记录见 `deliveries/p1-fix-gateway-log-flush/`。票 53、55 的原生补证经合并 `37ff96cd` 并入后，两票本地 closed／completed、清除认领；55 的 pnpm 产品路径风险登记于 76。票 56 认领实施。仅本地记录，未推送、未写 GitHub。
+
+## 面板组件 CRAP 修复；票 54 再次关闭（2026-11-03）
+
+指标修复 `codex/p1-fix-panel-crap` 经合并 `a9e7a76a` 进入集成分支（`acd6ad9c`），记录见 `deliveries/p1-fix-panel-crap/`。协调者复扫后票 54 再次本地 closed／completed；重开与修复过程保留。票 69 的同类修复已在其中，69 仍待钥匙串授权。仅本地记录，未推送、未写 GitHub。

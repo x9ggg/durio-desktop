@@ -626,7 +626,7 @@ fn describe_exit(
 }
 
 /// 日志文件的唯一写入者：同时读 stdout 与 stderr，逐行写成 JSON Lines；
-/// 宿主已知的控制 token 在落盘前替换掉。两路都 EOF 后结束。
+/// 宿主已知的控制 token 在落盘前替换掉。两路都 EOF、已写的行全部落盘后结束。
 pub(crate) fn write_log(
     stdout: ChildStdout,
     stderr: ChildStderr,
@@ -663,6 +663,9 @@ pub(crate) fn write_log(
             });
             let _ = file.write_all(format!("{record}\n").as_bytes()).await;
         }
+        // tokio 的文件写入在阻塞线程池里完成，`write_all` 返回时最后一次写入可能还没落盘；
+        // 等它完成后才算结束，句柄完成即日志完整。
+        let _ = file.flush().await;
     })
 }
 
@@ -1462,6 +1465,61 @@ mod tests {
             log.contains("\"line\":\"out-line\"") && log.contains("\"line\":\"err-line\""),
             "{log}"
         );
+    }
+
+    #[test]
+    fn the_log_writer_ends_only_after_its_last_line_is_on_disk() {
+        // tokio 的文件写入在阻塞线程池里完成：只给一个阻塞线程并占住它，没等到的写入必然还没落盘。
+        let runtime = tokio::runtime::Builder::new_current_thread()
+            .max_blocking_threads(1)
+            .enable_all()
+            .build()
+            .unwrap();
+        runtime.block_on(async {
+            let fx = fixture();
+            let mut child = tokio::process::Command::new("/bin/sh")
+                .args(["-c", "read go; echo out-line"])
+                .stdin(Stdio::piped())
+                .stdout(Stdio::piped())
+                .stderr(Stdio::piped())
+                .spawn()
+                .unwrap();
+            let mut writer = write_log(
+                child.stdout.take().unwrap(),
+                child.stderr.take().unwrap(),
+                child.id().unwrap(),
+                fx.area.gateway_log(),
+                "unused-token".into(),
+            );
+            while !fx.area.gateway_log().exists() {
+                tokio::time::sleep(Duration::from_millis(5)).await;
+            }
+            // 日志文件已打开；之后的写入排在占住唯一阻塞线程的任务后面。
+            let (release, held) = std::sync::mpsc::channel::<()>();
+            let _blocker = tokio::task::spawn_blocking(move || held.recv());
+            let mut stdin = child.stdin.take().unwrap();
+            stdin.write_all(b"go\n").await.unwrap();
+            drop(stdin);
+            child.wait().await.unwrap();
+
+            // 写入者在阻塞线程被占住时就结束，说明它没等最后一行落盘；
+            // 否则它一直等着，放开阻塞线程后再看它结束时的文件。
+            let log = match tokio::time::timeout(Duration::from_millis(500), &mut writer).await {
+                Ok(ended) => {
+                    ended.unwrap();
+                    fx.log()
+                }
+                Err(_) => {
+                    drop(release);
+                    writer.await.unwrap();
+                    fx.log()
+                }
+            };
+            assert!(
+                log.contains("\"line\":\"out-line\""),
+                "the log writer ended before its last line reached the file: {log:?}"
+            );
+        });
     }
 
     #[tokio::test]

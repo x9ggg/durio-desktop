@@ -13,7 +13,7 @@ import type {
   ToolchainView,
 } from '@durio/protocol';
 import { latestOnly, type Tone } from './runView.ts';
-import type { Notice } from './workspaceView.ts';
+import { noticeView, type Notice } from './workspaceView.ts';
 
 export const TOOL_NAME: Record<ToolKind, string> = { node: 'Node', npm: 'npm', pnpm: 'pnpm' };
 
@@ -182,6 +182,26 @@ export function selectionProblem(picked: ToolCandidate[]): string | undefined {
   if (!picked.some((c) => c.kind === 'node')) return reasonText({ kind: 'noNode' });
   if (!picked.some((c) => c.kind !== 'node')) return reasonText({ kind: 'noPackageManager' });
   return undefined;
+}
+
+/** 工具链面板显示的内容；组件只按它渲染，空文本不占位。发现结果只在发现之后、登记成功之前出现。 */
+export function toolchainPanel(state: ToolchainState) {
+  return {
+    discover: { label: state.busy ? '请稍候…' : '发现工具链', disabled: state.busy },
+    notice: noticeView(state.notice),
+    discovery: state.discovery && discoveryView(state.discovery, state.selection, state.busy),
+  };
+}
+
+/** 一次发现：登录 shell 探测的说明，以及所选能否确认、还缺什么；宿主操作期间不能确认。 */
+function discoveryView(discovery: ToolchainDiscovery, selection: string[], busy: boolean) {
+  const missing = selectionProblem(chosen(discovery, selection));
+  return {
+    discovery,
+    selection,
+    probe: noticeView(loginPathText(discovery)),
+    confirm: { disabled: busy || missing !== undefined, problem: missing ?? '' },
+  };
 }
 
 export type ToolchainState = {

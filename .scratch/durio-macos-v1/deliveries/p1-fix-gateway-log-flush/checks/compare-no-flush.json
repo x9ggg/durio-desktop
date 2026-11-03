@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "verdict": "KILLED",
+  "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+  "baseline": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-fix-gateway-log/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-fix-gateway-log-flush/checks/green/receipt.json",
+    "sha256": "0b9d8725002f6f03ebd6877fdaa2eadf288eb8f1eac279ce54c9ca1c2990a8ac"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-fix-gateway-log/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-fix-gateway-log-flush/checks/mutant-no-flush/receipt.json",
+    "sha256": "cccf294d962b92d6339f8688814f8c6be6646fb748a6bc6d64f731227a202acf"
+  },
+  "actualChanges": [
+    "apps/desktop/src-tauri/src/gateway.rs"
+  ],
+  "failureContains": [
+    "the log writer ended before its last line reached the file"
+  ],
+  "killedBy": [
+    "gateway::tests::the_log_writer_ends_only_after_its_last_line_is_on_disk"
+  ]
+}

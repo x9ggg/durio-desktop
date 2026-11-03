@@ -1,0 +1,18 @@
+KILLED   apps/desktop/src/toolchainView.ts: "label: state.busy ? '请稍候…' : '发现工具链'" -> "label: !state.busy ? '请稍候…' : '发现工具链'"
+KILLED   apps/desktop/src/toolchainView.ts: "'发现工具链', disabled: state.busy }" -> "'发现工具链', disabled: false }"
+KILLED   apps/desktop/src/toolchainView.ts: '    discovery,\n    selection,\n' -> '    discovery: undefined,\n    selection,\n'
+KILLED   apps/desktop/src/toolchainView.ts: '    discovery,\n    selection,\n' -> '    discovery,\n    selection: [],\n'
+KILLED   apps/desktop/src/toolchainView.ts: 'probe: noticeView(loginPathText(discovery))' -> 'probe: noticeView(undefined)'
+KILLED   apps/desktop/src/toolchainView.ts: 'notice: noticeView(state.notice),\n    discovery:' -> 'notice: noticeView(undefined),\n    discovery:'
+KILLED   apps/desktop/src/modelServiceView.ts: "label: state.busy ? '请稍候…' : '保存设置'" -> "label: !state.busy ? '请稍候…' : '保存设置'"
+KILLED   apps/desktop/src/modelServiceView.ts: "'保存设置', disabled: state.busy }" -> "'保存设置', disabled: false }"
+KILLED   apps/desktop/src/modelServiceView.ts: 'draft: state.draft,' -> "draft: { ...state.draft, credential: '' },"
+KILLED   apps/desktop/src/modelServiceView.ts: 'keychainService: state.view.keychainService,' -> "keychainService: '',"
+KILLED   apps/desktop/src/modelServiceView.ts: 'notice: noticeView(state.notice),\n    },' -> 'notice: noticeView(undefined),\n    },'
+KILLED   apps/desktop/src/modelServiceView.ts: '    saved: view.saved\n' -> '    saved: !view.saved\n'
+KILLED   apps/desktop/src/modelServiceView.ts: '${view.saved.revision}（' -> '${view.saved.savedAt}（'
+KILLED   apps/desktop/src/modelServiceView.ts: 'active: activeLine(view.active),' -> "active: activeLine({ kind: 'notConfigured' }),"
+KILLED   apps/desktop/src/modelServiceView.ts: 'pending: pendingText(view),' -> 'pending: undefined,'
+KILLED   apps/desktop/src/modelServiceView.ts: 'credentialLine(view.credential,' -> "credentialLine({ state: 'available' },"
+KILLED   apps/desktop/src/workspaceView.ts: "className: NOTICE_COLOR[notice?.tone ?? 'ok']" -> "className: NOTICE_COLOR['ok']"
+KILLED   apps/desktop/src/workspaceView.ts: "className: NOTICE_COLOR[notice?.tone ?? 'ok']" -> "className: NOTICE_COLOR[notice?.tone ?? 'err']"
