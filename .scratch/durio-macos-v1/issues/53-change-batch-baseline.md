@@ -3,16 +3,17 @@
 ID: 53
 Type: task
 Status: ready-for-agent
-State: open
-Assignee: Claude Code 本地会话（2026-11-03 起由 P1 剩余票协调者派发 implementer 子 agent；分支 codex/p1-53-change-batch-baseline，自集成分支 codex/p1-remaining 认领提交起）
+State: closed
+Resolution: completed（协调者在集成分支核对通过后本地关闭；属本轮授权的技术交付，不代表 P1 用户验收）
+Assignee: none
 Blocked by: 48, 49
 Parent: 47
 Stage: P1
 GitHub: none
 GitHub last known: not-created
-Implementation commits: b5510963（宿主）, 196e7229（界面）, 6157146b（dryer 重复消除，最终代码）；记录另行提交
+Implementation commits: b5510963（宿主）, 196e7229（界面）, 6157146b（dryer 重复消除，最终代码）；记录 514bd3de；合并 8bf5359d、合并树检查记录 47d8c59f；原生补证 2dbeac93、fe45a00e（并入 37ff96cd）
 Sync: pending（仅本地发布；恢复后按真实映射同步正文、父子及阻塞关系）
-Updated: 2026-11-03（实施完成、本地提交；待协调者整合核对）
+Updated: 2026-11-03（整合与原生补证核对通过，本地 closed／completed，认领已清除）
 
 父规格：[47：P1 创建并运行](47-p1-create-and-run.md)。沿用其已确认范围、领域契约、验证规则与授权边界；编号为本地编号。
 
@@ -78,9 +79,17 @@ Updated: 2026-11-03（实施完成、本地提交；待协调者整合核对）
 - **核心库只读回读：** `change_batch` 依次为 `blocked`、`released`，都有基线；两个检查点各收录 `notes.md`、`durio-marker.txt`，`content_blob` 等于源文件 SHA-256；`checkpoint_gap` 只有 `.env`／`secretContent`（`core-db-readback.txt`）。
 - **结论：** 继续条件所列的原生观察已全部满足，验收项 3、5 中「原生 WebView 显示未实测／原生界面截图缺」的缺口关闭。批次 `open` 状态的卡片（「基线完整，持有写入归属」）只在 Run 进行中出现，本次未截到。另有一次无效尝试：首次键入的标记首字母成了大写，假上游未匹配到工具场景，那次 Run 没有 ToolCall 与批次，已在交付 README 说明。本补证没有发现缺陷，没有改代码。State 保持 open，由协调者核对后关闭。
 
+## Closeout record（2026-11-03，本地关闭）
+
+- 整合：合并 `8bf5359d`（迁移最终第 12 条），记录 `47d8c59f`；原生补证分支 `codex/p1-native-53-55` 经合并 `37ff96cd` 并入，合并树 pre-commit `pnpm check` PASS（`deliveries/p1-coordinator/native-53-55-merge/`）。
+- 协调者核对：验收 1、4、5 有宿主测试、手工变异与 RunManager 接入证据；验收 3、5 的可见部分已在原生 WebView 中观察（`.env` 阻止 → 删除后完整批次，核心库回读两批次、数据区无合成凭证，见上「补证」）；验收 2 的存储与回读由本票证明，项目脚本不能改写核心库／Blob 由[票 55](55-authorized-seatbelt-command.md)在产品路径 Seatbelt 下以 OS 级拒绝证明。
+- 保留：`baseline.rs`、`write_lease.rs`、`store/batches.rs` 测试与实现同时写成的 TDD 偏差，以 mutator 补证但不追认；Run 进行中「持有写入归属」状态未截图；只读 shell 命令也建批次、界面不显示排队原因、保护范围不可调整等剩余风险原样保留。原生观察为 ad-hoc debug 构建，不代表 Tier A。
+- 本次关闭不改父票 47，不代表 P1 阶段或 18 行验收通过；未推送、未写 GitHub。
+
 ## Comments
 
 - 2026-11-03：用户确认 29 张纵向切片后，本票作为 47 的子票在本地发布；标题、范围与直接依赖沿用已确认方案。未认领、未实施、未提交、未推送或写 GitHub，父票 47 保持不变。
 - 2026-11-03：P1 剩余票 50–76 授权下认领实施；集成分支 `codex/p1-remaining`（基线 `d8b8edea`），本票分支 `codex/p1-53-change-batch-baseline`。未推送、未写 GitHub，父票 47 不改。
 - 2026-11-03：合入集成分支 `codex/p1-remaining`（含票 54）。票 54 的工具链迁移已在集成分支，保持第 11 条原位原文；本票迁移移到其后，最终为 `MIGRATIONS` 第 12 条（升级后 `user_version` 为 12）。本票测试仍用 `MIGRATIONS.len()` 推导，不受影响；票 54 的升级用例 `upgrading_a_store_from_before_the_toolchain_keeps_its_records_and_registers_nothing` 原以 `MIGRATIONS.len() - 1` 表示「票 54 之前」，改为写死 `10`。协议冲突（`crates/protocol/src/app.rs`，两票都在文件末尾追加类型）按本票类型在前、票 54 类型在后合并，`pnpm protocol:gen` 无额外改动。合并 pre-commit 输出见 [checks/merge-1](../deliveries/53-change-batch-baseline/checks/merge-1/pre-commit.txt)。
 - 2026-11-03（协调者）：已整合入集成分支（合并 `8bf5359d`，记录 `47d8c59f`，迁移第 12 条）。核对结论：AC2 中项目脚本的 OS 级拦截按交接由[票 55](55-authorized-seatbelt-command.md)第 2 项证明；批次卡片的原生 WebView 观察仍是本票必需证据，本票保持 open，待以隔离数据区预置 Workspace 的方式补做（无需系统面板时不列为人工缺口）。
+- 2026-11-03：协调者整合与补证核对通过，本地 closed／completed，清除认领；见 Closeout record。

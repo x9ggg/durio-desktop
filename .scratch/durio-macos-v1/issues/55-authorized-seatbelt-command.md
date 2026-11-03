@@ -3,16 +3,17 @@
 ID: 55
 Type: task
 Status: ready-for-agent
-State: open
-Assignee: Claude Code 本地会话（2026-11-03 起由 P1 剩余票协调者派发 implementer 子 agent；分支 codex/p1-55-authorized-seatbelt-command，自集成分支 codex/p1-remaining 认领提交起）
+State: closed
+Resolution: completed（协调者在集成分支核对通过后本地关闭；属本轮授权的技术交付，不代表 P1 用户验收）
+Assignee: none
 Blocked by: 53, 54
 Parent: 47
 Stage: P1
 GitHub: none
 GitHub last known: not-created
 Sync: pending（仅本地发布；恢复后按真实映射同步正文、父子及阻塞关系）
-Updated: 2026-11-03（实施完成，待协调者整合核对；State 保持 open）
-Implementation commits: 14e5c6ea, f05d322b；记录与证据见文末 docs 提交
+Updated: 2026-11-03（整合与原生补证核对通过，本地 closed／completed，认领已清除）
+Implementation commits: 14e5c6ea, f05d322b；记录 71e721e7；合并 05e78313、合并树检查记录 1a4293df；原生补证 2dbeac93、fe45a00e（并入 37ff96cd）
 
 父规格：[47：P1 创建并运行](47-p1-create-and-run.md)。沿用其已确认范围、领域契约、验证规则与授权边界；编号为本地编号。
 
@@ -109,6 +110,14 @@ Implementation commits: 14e5c6ea, f05d322b；记录与证据见文末 docs 提�
 - **第 5 项真实依赖安装：** 协调者已判定属用户授予的依赖获取范围。合成 Workspace 的 `package.json` 只含 `is-number` `7.0.0`，未声明 `packageManager`。经产品路径执行：界面发送 → Pi 经宿主中继（假上游 `shell-probe` 场景）提出 `bash durio-probe.sh` → 写入前基线完整 → 监督器 → `sandbox-exec`。脚本内的 `npm install` 从 `https://registry.npmjs.org/` 取得 `is-number@7.0.0`（元数据 GET 200 用时 1267 ms、tarball GET 200 用时 253 ms，integrity 与 lock 一致）。ToolCall 退出码 0，总耗时约 2.5 s，`require` 校验通过，Run「已完成」。下载只落在 Workspace（`node_modules`、`package-lock.json`）与执行侧替代 home 的 `.npm`；用户 `~/.npm`、`~/.cache/node` 在安装期间不变，`/opt/homebrew` 无新文件（之后出现的 `~/.npm` 条目已核对为并行实施者的 `npx c8`，与本次无关）。停止条件未触发，输出中无 EPERM。完整输出、`tool_call` 行（含 `execution_grant`）与宿主侧核对见交付目录（`55-n06`、`55-n07`）。
 - **结论：** 验收 1 的「执行边界」原生观察缺口关闭；验收 5 的「真实依赖安装未执行（待授权）」改为已在产品路径中实测 npm。**仍未覆盖：** pnpm／corepack 闭环（corepack 首次下载 pnpm 到执行侧 `COREPACK_HOME`、真实 `pnpm install` 使用锁目录）。按「只针对一个合成 Workspace」的约束没有另建 pnpm Workspace；需要时另开一次，用声明 `packageManager: pnpm@<固定版本>` 的同类合成 Workspace 重复本流程。本补证没有发现缺陷，没有改代码。State 保持 open；关闭仍以票 53 关闭为前提。
 
+## Closeout record（2026-11-03，本地关闭）
+
+- 整合：合并 `05e78313`（迁移最终第 14 条），记录 `1a4293df`；原生补证经合并 `37ff96cd` 并入，合并树 pre-commit `pnpm check` PASS（`deliveries/p1-coordinator/native-53-55-merge/`）。前置 53 已同时关闭。
+- 协调者核对：验收 1–4、6 有监督器 crate 真实 Seatbelt、端到端探针、手工变异与原生观察证据；验收 5：自检、拒绝新 Run、禁区／loopback 与范围内命令已证明，「安装所需资源」以产品路径 Seatbelt 内真实 `npm install is-number@7.0.0`（registry.npmjs.org，exit 0，下载仅落 Workspace 与执行侧替代 home）及实施时 `manual-homebrew-in-boundary` 中 pnpm 锁目录、trustd／FSEvents 例外可用证明。
+- 协调者判断并登记风险（不改写验收项）：corepack 首次下载 pnpm 到执行侧 `COREPACK_HOME` 与经产品路径的 `pnpm install` 未单独实测；本机 Homebrew pnpm 为 corepack shim，固定样本若用 pnpm 将在[票 76](76-p1-stage-acceptance.md)经产品路径实测，已在 76 登记。
+- 保留：「进不了边界」用例未单独取 RED、一次无效 mutator 运行、`127.0.0.2` 等 loopback 别名残余、最小 gitconfig 未生成（边界内读不到用户全局配置）、自检不覆盖凭证类 mach 服务与其他 Workspace 两项等事实原样保留。原生观察为 ad-hoc debug 构建，不代表 Tier A。
+- 本次关闭不改父票 47，不代表 P1 阶段或 18 行验收通过；未推送、未写 GitHub。
+
 ## Comments
 
 - 2026-11-03：用户确认 29 张纵向切片后，本票作为 47 的子票在本地发布；标题、范围与直接依赖沿用已确认方案。未认领、未实施、未提交、未推送或写 GitHub，父票 47 保持不变。
@@ -116,3 +125,4 @@ Implementation commits: 14e5c6ea, f05d322b；记录与证据见文末 docs 提�
 - 2026-11-03：认领实施，本票分支 `codex/p1-55-authorized-seatbelt-command`。前置 54 已关闭；53 的代码已整合（集成 `47d8c59f`），但仍缺批次卡片的原生观察而保持 open——本票据已整合的 53 接口实施，**在 53 关闭前本票不得关闭**。未推送、未写 GitHub。
 - 2026-11-03：实施完成，代码提交 `14e5c6ea`、`f05d322b`，记录与证据见上 Delivery record；State 保持 open，待协调者整合核对（且票 53 关闭前本票不关闭）。未推送、未写 GitHub。
 - 2026-11-03：合入集成分支 `codex/p1-remaining`（含票 50、69），合并提交 `05e78313`。票 69 的模型设置迁移保持第 13 条原位原文；本票迁移移到其后，最终为 `MIGRATIONS` 第 14 条（升级后 `user_version` 为 14）。票 53 的升级用例 `store::batches::tests::upgrading_the_previous_core_store_keeps_its_runs_and_makes_up_no_baseline` 两票都改为按迁移注释定位，合并后保留 `-- 票 53：` 定位，并同时去掉票 69 的 `model_settings` 表、`run.credential_source` 列与本票的 `tool_call.execution_grant` 列，升级时依次重做第 12、13、14 条迁移；本票与票 69 自己的升级用例都不写死序号，不受影响。`host.rs` 中 `RunDeps` 同时保留本票 `toolchain` 与票 69 的 `selected.service`；本票启动自检用例改用 `ModelSources::unconfigured()`，以适配 `Host::start` 的新签名。`pnpm protocol:gen` 没有产生额外改动。合并 pre-commit `pnpm check` PASS（cargo desktop 306 通过／8 忽略，desktop 114、gateway 24、fixtures 36），见 [checks/merge-1](../deliveries/55-authorized-seatbelt-command/checks/merge-1/pre-commit.txt)。
+- 2026-11-03：协调者整合与补证核对通过，本地 closed／completed，清除认领；见 Closeout record。
