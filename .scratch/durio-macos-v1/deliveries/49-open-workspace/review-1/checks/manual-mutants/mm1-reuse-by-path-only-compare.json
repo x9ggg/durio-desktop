@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "verdict": "KILLED",
+  "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+  "baseline": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-49-open-workspace/Durio-desktop/.scratch/durio-macos-v1/deliveries/49-open-workspace/review-1/checks/manual-mutants/rust-baseline/receipt.json",
+    "sha256": "e1d87b7be411ea104a86050d79e44cbaa7e003b37b4c3df4ea6c3683b154ceb8"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-49-open-workspace/Durio-desktop/.scratch/durio-macos-v1/deliveries/49-open-workspace/review-1/checks/manual-mutants/mm1-reuse-by-path-only/receipt.json",
+    "sha256": "553c2904d81c55ae781ebbd58228279486b8342e97749b151925599ecdc6880d"
+  },
+  "actualChanges": [
+    "apps/desktop/src-tauri/src/store.rs"
+  ],
+  "failureContains": [
+    "!reused"
+  ],
+  "killedBy": [
+    "workspace::tests::a_different_folder_at_the_same_path_does_not_inherit_the_workspace"
+  ]
+}

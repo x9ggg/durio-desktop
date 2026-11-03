@@ -138,6 +138,20 @@ fn a_directory_keeps_its_identity_when_moved_and_a_new_one_at_the_same_path_has_
         original,
         "a new directory at the old path is another directory"
     );
+
+    // 从备份恢复等方式会保留原目录的创建时间：创建时间相同，也仍是另一个目录。
+    use std::os::macos::fs::FileTimesExt;
+    let born = std::fs::metadata(&moved).unwrap().created().unwrap();
+    std::fs::File::open(&path)
+        .unwrap()
+        .set_times(std::fs::FileTimes::new().set_created(born))
+        .unwrap();
+    assert_eq!(std::fs::metadata(&path).unwrap().created().unwrap(), born);
+    assert_ne!(
+        identity(&path),
+        original,
+        "same creation time, another directory"
+    );
 }
 
 #[test]

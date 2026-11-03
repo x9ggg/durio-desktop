@@ -1,0 +1,38 @@
+# 票 49 复审修复候选 4417b07c（隔离副本 /private/tmp/claude-501/-Users-nineofour-Durio-desktop/fb7477e6-8270-4114-9f1b-c227e31360c5/scratchpad/wt49r1）；mutator --no-coverage --timeout-factor 3；测试命令：cargo test -p durio-desktop -- workspace:: store:: host:: run_manager::tests::a_run_in_a_workspace；变异文件 workspace.rs 全部位点
+Wrote /private/tmp/claude-501/-Users-nineofour-Durio-desktop/fb7477e6-8270-4114-9f1b-c227e31360c5/scratchpad/wt49r1/.metrics/mutate/durio_desktop/workspace.edn
+Wrote /private/tmp/claude-501/-Users-nineofour-Durio-desktop/fb7477e6-8270-4114-9f1b-c227e31360c5/scratchpad/wt49r1/.metrics/mutate/durio_desktop/workspace/ProtectedDirs.edn
+Wrote /private/tmp/claude-501/-Users-nineofour-Durio-desktop/fb7477e6-8270-4114-9f1b-c227e31360c5/scratchpad/wt49r1/.metrics/mutate/durio_desktop/workspace/Refused.edn
+Wrote /private/tmp/claude-501/-Users-nineofour-Durio-desktop/fb7477e6-8270-4114-9f1b-c227e31360c5/scratchpad/wt49r1/.metrics/mutate/durio_desktop/workspace/Workbench.edn
+Wrote /private/tmp/claude-501/-Users-nineofour-Durio-desktop/fb7477e6-8270-4114-9f1b-c227e31360c5/scratchpad/wt49r1/.metrics/mutate/durio_desktop/workspace/WorkspaceRoot.edn
+KILLED    apps/desktop/src-tauri/src/workspace.rs:46 || -> &&
+KILLED    apps/desktop/src-tauri/src/workspace.rs:95 delete !
+KILLED    apps/desktop/src-tauri/src/workspace.rs:135 != -> ==
+KILLED    apps/desktop/src-tauri/src/workspace.rs:143 != -> ==
+KILLED    apps/desktop/src-tauri/src/workspace.rs:155 delete !
+KILLED    apps/desktop/src-tauri/src/workspace.rs:165 true -> false
+KILLED    apps/desktop/src-tauri/src/workspace.rs:166 false -> true
+Function         Namespace                                Killed  Survived  Uncovered  Sites   Score
+----------------------------------------------------------------------------------------------------
+at               durio_desktop::workspace::Refused             0         0          0      0    n/a
+current          durio_desktop::workspace::Workbench           0         0          0      0    n/a
+directory        durio_desktop::workspace                      0         0          0      0    n/a
+directory_state  durio_desktop::workspace                      0         0          0      0    n/a
+failure          durio_desktop::workspace                      0         0          0      0    n/a
+identity         durio_desktop::workspace::WorkspaceRoot       0         0          0      0    n/a
+new              durio_desktop::workspace::ProtectedDirs       0         0          0      0    n/a
+new              durio_desktop::workspace::Workbench           0         0          0      0    n/a
+not_opened       durio_desktop::workspace                      0         0          0      0    n/a
+open             durio_desktop::workspace::Workbench           0         0          0      0    n/a
+path             durio_desktop::workspace::WorkspaceRoot       0         0          0      0    n/a
+real_or_given    durio_desktop::workspace                      0         0          0      0    n/a
+registrations    durio_desktop::workspace::Workbench           0         0          0      0    n/a
+resolve          durio_desktop::workspace                      0         0          0      0    n/a
+save             durio_desktop::workspace::Workbench           0         0          0      0    n/a
+check            durio_desktop::workspace                      1         0          0      1 100.0%
+emptiness        durio_desktop::workspace                      2         0          0      2 100.0%
+identify         durio_desktop::workspace                      1         0          0      1 100.0%
+refusal          durio_desktop::workspace::ProtectedDirs       1         0          0      1 100.0%
+still_registered durio_desktop::workspace                      2         0          0      2 100.0%
+----------------------------------------------------------------------------------------------------
+Total                                                          7         0          0      7  100.0%
+# exit=0
