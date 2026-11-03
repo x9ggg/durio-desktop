@@ -14,6 +14,7 @@ use std::collections::HashMap;
 use std::io::Read;
 use std::process::ExitCode;
 use std::sync::{Arc, Mutex, MutexGuard};
+use std::time::Duration;
 
 use durio_platform::{ExitCause, GroupSignal, Platform};
 use durio_protocol::supervisor::{
@@ -149,6 +150,7 @@ async fn serve(mut lines: Commands, mut write: OwnedWriteHalf) -> String {
             }
         }
     });
+    let mut commands = tokio::task::JoinSet::new();
     let ended = loop {
         match next_command(&mut lines).await {
             Ok(SupervisorCommand::Exec {
@@ -167,7 +169,7 @@ async fn serve(mut lines: Commands, mut write: OwnedWriteHalf) -> String {
                     env,
                     grant,
                 };
-                tokio::spawn(exec.run(running.clone(), frames.clone()));
+                commands.spawn(exec.run(running.clone(), frames.clone()));
             }
             Ok(SupervisorCommand::Kill { exec_id }) => running.kill(exec_id),
             Ok(_) => break "握手后收到了握手命令".to_owned(),
@@ -175,6 +177,8 @@ async fn serve(mut lines: Commands, mut write: OwnedWriteHalf) -> String {
         }
     };
     running.kill_all();
+    // 等每条命令收束完自己的进程组再返回：任务若随运行时一起丢弃，组里漏网的成员就无人收束。
+    commands.join_all().await;
     writer.abort();
     ended
 }
@@ -232,8 +236,11 @@ async fn execute(exec: Exec, running: &Running) -> Result<(ExecExit, String), St
         bytes
     });
     let status = child.wait().await;
-    // 命令结束：收束进程组里残留的成员（没有后台作业），它们持有的管道写端随之关闭。
-    let _ = platform.signal_process_group(leader, GroupSignal::Kill);
+    // 命令结束：收束进程组里残留的成员（没有后台作业），它们持有的管道写端随之关闭。macOS 上一次 killpg
+    // 会漏掉与它同时正在 fork 出来的子进程，所以反复收束，直到组里不再有成员收到信号（组已消失或只剩僵尸）。
+    while let Ok(true) = platform.signal_process_group(leader, GroupSignal::Kill) {
+        tokio::time::sleep(Duration::from_millis(1)).await;
+    }
     let output = String::from_utf8_lossy(&read.await.unwrap_or_default()).into_owned();
     // 确认管道的写端只在进入边界前的那一刻由 bash 持有，它已退出，这里不会阻塞。
     if !entered.read_to_end(&mut Vec::new()).is_ok_and(|n| n > 0) {

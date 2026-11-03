@@ -4,6 +4,7 @@ use std::path::{Path, PathBuf};
 use std::process::Stdio;
 use std::time::Duration;
 
+use durio_platform::Platform;
 use durio_protocol::PROTOCOL_VERSION;
 use durio_protocol::supervisor::{
     ENV_SUPERVISOR_RUN, ENV_SUPERVISOR_SOCKET, ENV_SUPERVISOR_TOKEN, ExecExit, ExecutionGrant,
@@ -320,6 +321,47 @@ async fn when_the_control_connection_ends_running_commands_stop_and_the_supervis
         .unwrap();
     assert!(status.success());
     assert!(!alive(&shell), "the running command was stopped");
+}
+
+/// macOS 上一次 killpg 会漏掉与它同时正在 fork 出来的子进程：漏网的子进程留在组里、持有输出管道。
+/// 这里四个子 shell 不停派生持有管道的 `sleep 30`（随即自行终止它），控制通道结束时总有子进程正在创建。
+#[tokio::test]
+async fn when_the_control_connection_ends_children_forked_during_the_stop_are_stopped_too() {
+    let mut host = connected().await;
+    let exec = host.exec(
+        5,
+        "for i in 1 2 3 4; do (while :; do sleep 30 & kill $!; done) & done; echo $$ > shell.pid; wait",
+    );
+    host.send(exec).await;
+    let group: u32 = wait_for_file(&host.work.join("shell.pid"))
+        .await
+        .parse()
+        .unwrap();
+
+    let Host {
+        mut child,
+        write,
+        lines,
+        work: _work,
+        root: _root,
+        _dir,
+    } = host;
+    drop((write, lines));
+
+    let status = tokio::time::timeout(Duration::from_secs(10), child.wait())
+        .await
+        .expect("supervisor exits once every member of the command's group is gone")
+        .unwrap();
+    assert!(status.success());
+    // 只有 ESRCH 证明组已消失；被终止的成员短暂停留为僵尸时探测会得到 EPERM。
+    let platform = durio_platform::current();
+    for _ in 0..200 {
+        if let Ok(false) = platform.process_group_alive(group) {
+            return;
+        }
+        tokio::time::sleep(Duration::from_millis(25)).await;
+    }
+    panic!("a member of the command's group outlived the supervisor");
 }
 
 #[tokio::test]

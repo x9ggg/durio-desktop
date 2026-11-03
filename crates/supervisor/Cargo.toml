@@ -9,7 +9,7 @@ description = "每 Run 执行监督器：经宿主控制通道接收命令，在
 durio-platform = { path = "../platform" }
 durio-protocol = { path = "../protocol" }
 serde_json = "1"
-tokio = { version = "1", features = ["io-util", "macros", "net", "process", "rt", "sync"] }
+tokio = { version = "1", features = ["io-util", "macros", "net", "process", "rt", "sync", "time"] }
 
 [dev-dependencies]
 tempfile = "3"
