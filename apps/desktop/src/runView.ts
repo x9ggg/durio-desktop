@@ -19,6 +19,7 @@ import type {
   RunStatus,
   RunSummary,
   StreamEvent,
+  TurnSubmission,
   ToolCallRecords,
   ToolCallState,
   ToolCallView,
@@ -121,6 +122,15 @@ export type Submission = { content: TurnContent; key: string };
  */
 export function submission(pending: Submission | undefined, content: TurnContent, mint: () => string): Submission {
   return pending && JSON.stringify(pending.content) === JSON.stringify(content) ? pending : { content, key: mint() };
+}
+
+/** 交给宿主的一次提交：内容、幂等键与放行它的未保存门控决定（没有门控时为 null）。 */
+export function turnSubmission(
+  workspaceId: string | undefined,
+  { content, key }: Submission,
+  gateDecision: string | undefined,
+): TurnSubmission {
+  return { workspaceId: workspaceId ?? '', ...content, gateDecision: gateDecision ?? null, idempotencyKey: key };
 }
 
 /** 宿主对提交的答复 → 受理的 Run 与它推进的 Task（重复提交返回原 Run），或同键异内容的冲突原因。 */

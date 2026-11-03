@@ -24,10 +24,16 @@ use crate::store::{ContextOutcome, ContextRecord};
 
 /// 说明文件与项目事实各自的注入上限（票 23：说明文件注入 ≤ 32 KiB）。
 pub const INJECTION_LIMIT: usize = 32 * 1024;
-/// 单个文件的读取上限，也是单个附件的上限（票 11：附件单个 ≤ 32 MB）。
+/// 单个文件的读取上限，也是单个附件的上限（票 11：附件单个 ≤ 32 MB）。测试中缩小，只核对边界。
+#[cfg(not(test))]
 const READ_LIMIT: u64 = 32 * 1024 * 1024;
+#[cfg(test)]
+const READ_LIMIT: u64 = 64 * 1024;
 /// 一个 Turn 的附件合计上限（票 11：单 Turn ≤ 100 MB）。
+#[cfg(not(test))]
 const TURN_LIMIT: usize = 100 * 1024 * 1024;
+#[cfg(test)]
+const TURN_LIMIT: usize = 200 * 1024;
 
 const AGENTS: &str = "AGENTS.md";
 const CLAUDE: &str = "CLAUDE.md";
@@ -73,7 +79,8 @@ pub fn prepare(
         .collect::<Result<Vec<_>, _>>()?;
     let total: usize = attached
         .iter()
-        .map(|p| p.sent_text().map_or(0, str::len))
+        .filter_map(Pending::sent_text)
+        .map(str::len)
         .sum();
     if total > TURN_LIMIT {
         return Err(format!(
@@ -192,20 +199,22 @@ fn read_in(root: &Path, path: &str) -> Found {
     if !real.starts_with(root) {
         return Found::Problem("指向当前 Workspace 之外".into());
     }
-    match std::fs::metadata(&real) {
-        Ok(meta) if !meta.is_file() => Found::Problem("不是普通文件".into()),
-        Ok(meta) if meta.len() > READ_LIMIT => {
-            Found::Problem(format!("{} 字节，超过上限 {READ_LIMIT} 字节", meta.len()))
-        }
-        Ok(_) => match std::fs::read(&real) {
-            Ok(bytes) => {
-                let v = version(&bytes);
-                Found::Bytes(bytes, v)
-            }
-            Err(e) => Found::Problem(format!("无法读取：{e}")),
-        },
-        Err(e) => Found::Problem(format!("无法读取：{e}")),
+    read_file(&real).unwrap_or_else(Found::Problem)
+}
+
+/// 普通文件且不超过读取上限时读出全部内容与版本。
+fn read_file(real: &Path) -> Result<Found, String> {
+    let unreadable = |e: std::io::Error| format!("无法读取：{e}");
+    let meta = std::fs::metadata(real).map_err(unreadable)?;
+    if !meta.is_file() {
+        return Err("不是普通文件".into());
     }
+    if meta.len() > READ_LIMIT {
+        return Err(format!("{} 字节，超过上限 {READ_LIMIT} 字节", meta.len()));
+    }
+    let bytes = std::fs::read(real).map_err(unreadable)?;
+    let v = version(&bytes);
+    Ok(Found::Bytes(bytes, v))
 }
 
 /// 可以交给模型的文本：可靠解码，且不含宿主已知的秘密。

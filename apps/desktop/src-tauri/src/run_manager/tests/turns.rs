@@ -175,6 +175,21 @@ async fn follow_up_turns_keep_the_task_and_carry_instructions_history_and_frozen
             .as_deref(),
         Some("SYNTHETIC_AGENTS_RULE_V2\n")
     );
+
+    // 快照不在了读作缺失，被改动了如实报错：都不以别的字节冒充当时交出的内容。
+    let snapshot = |item: &durio_protocol::app::ContextItem| match &item.state {
+        ContextState::Sent { snapshot, .. } => fx.manager.blobs.path_for_test(snapshot),
+        other => panic!("{other:?}"),
+    };
+    std::fs::remove_file(snapshot(&first_notes)).unwrap();
+    assert_eq!(fx.content(&first.id, &first_notes), None);
+    let agents_v2 = Fx::context_item(&second_detail, "AGENTS.md");
+    std::fs::write(snapshot(&agents_v2), "TAMPERED").unwrap();
+    assert!(
+        fx.manager
+            .context_content(&second.id, agents_v2.ordinal)
+            .is_err()
+    );
     fx.shutdown().await;
 }
 
@@ -248,7 +263,11 @@ async fn the_same_key_replays_only_the_same_turn_with_the_same_attachments() {
     let fx = fx().await;
     fx.write("a.md", "A");
     fx.write("b.md", "B");
-    let submission = turn(&fx, None, "hi", vec![file("a.md")]);
+    // 幂等键长度的上限本身可以使用（界面铸造的是 UUID）。
+    let submission = TurnSubmission {
+        idempotency_key: "k".repeat(MAX_IDEMPOTENCY_KEY),
+        ..turn(&fx, None, "hi", vec![file("a.md")])
+    };
     let first = fx.accepted(&submission);
 
     let again = fx.manager.start_run(&submission).unwrap();
@@ -333,4 +352,25 @@ fn a_retry_is_the_same_submission_whatever_gate_decision_it_carries() {
         start_content(&first, "hi", &redactor),
         start_content(&continued, "hi", &redactor)
     );
+}
+
+/// 每种不受理都给出说得清楚的原因：哪个 Run 未结束、为什么要重新发送；核心库的失败如实转述。
+#[test]
+fn each_refused_acceptance_reads_as_its_own_reason() {
+    for (refused, expected) in [
+        (AcceptError::UnknownWorkspace, "Workspace 不存在"),
+        (AcceptError::KeyTaken, "幂等键"),
+        (AcceptError::UnknownTask, "任务不存在"),
+        (AcceptError::TaskElsewhere, "另一个 Workspace"),
+        (AcceptError::TaskBusy("r7".into()), "Run r7 尚未结束"),
+        (AcceptError::TaskMoved, "重新发送"),
+        (AcceptError::GateDecision, "门控"),
+        (
+            AcceptError::Store("disk full".into()),
+            "登记 Run 失败：disk full",
+        ),
+    ] {
+        let reason = refusal(refused);
+        assert!(reason.contains(expected), "{reason}");
+    }
 }

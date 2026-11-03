@@ -32,6 +32,7 @@ import {
   toolRecordsText,
   traceFor,
   traceState,
+  turnSubmission,
   usageRows,
 } from './runView.ts';
 
@@ -187,6 +188,17 @@ test('a submission keeps its idempotency key until the host has received it, and
     'k4',
     'other attachments are another input',
   );
+});
+
+test('a submission to the host carries its content, key and the gate decision that let it through', () => {
+  const content = { input: 'go', taskId: 't1', attachments: [{ kind: 'file' as const, path: 'a.md' }] };
+  assert.deepEqual(turnSubmission('w1', { content, key: 'k1' }, 'd1'), {
+    workspaceId: 'w1',
+    ...content,
+    gateDecision: 'd1',
+    idempotencyKey: 'k1',
+  });
+  assert.equal(turnSubmission('w1', { content, key: 'k1' }, undefined).gateDecision, null);
 });
 
 test('the host’s reply to a submission: the received run, the original run of a repeat, or a conflict', () => {

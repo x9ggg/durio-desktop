@@ -77,7 +77,11 @@ const startRun: Extract<HostFrame, { type: 'startRun' }> = {
   provider: 'pi-sdk',
   workspaceRoot: '/tmp',
   input: 'hello',
-  context: { instructions: [{ path: 'AGENTS.md', content: 'rules' }], projectFacts: null, history: [] },
+  context: {
+    instructions: [{ path: 'AGENTS.md', content: 'rules' }],
+    projectFacts: 'facts',
+    history: [{ prompt: 'earlier', reply: null }],
+  },
   model: { id: 'fake-model', api: 'openai-responses', baseUrl: 'http://127.0.0.1:1/runs/run-1/v1', relayToken: 't' },
   toolOutputToken: 'r',
 };
@@ -166,6 +170,7 @@ test('run commands missing fields are protocol errors', async () => {
     { ...startRun, context: { instructions: [{ path: 'AGENTS.md' }], projectFacts: null, history: [] } },
     { ...startRun, context: { instructions: [], projectFacts: 7, history: [] } },
     { ...startRun, context: { instructions: [], projectFacts: null, history: [{ prompt: 'p', reply: 7 }] } },
+    { ...startRun, context: { instructions: [], projectFacts: null, history: [{ prompt: 7, reply: null }] } },
     { ...startRun, context: { instructions: [], projectFacts: null, history: {} } },
     { type: 'abortRun', runId: 'run-1' },
     { type: 'runEventsAcked', runId: 'run-1' },

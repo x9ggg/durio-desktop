@@ -677,22 +677,11 @@ impl RunManager {
         turn: &TurnInput<'_>,
         receipt: &CommandReceipt<'_>,
     ) -> Result<Option<RunSummary>, String> {
-        let refused = match self.store()?.accept_run_once(new, turn, receipt) {
-            Ok(accepted) => return Ok(Some(accepted)),
-            Err(AcceptError::KeyTaken) => return Ok(None),
-            Err(AcceptError::UnknownWorkspace) => "Workspace 不存在".to_owned(),
-            Err(AcceptError::UnknownTask) => UNKNOWN_TASK.to_owned(),
-            Err(AcceptError::TaskElsewhere) => "要继续的任务属于另一个 Workspace".to_owned(),
-            Err(AcceptError::TaskBusy(run)) => {
-                format!("这个任务的 Run {run} 尚未结束，结束后再继续")
-            }
-            Err(AcceptError::TaskMoved) => "这个任务在准备期间有了新的输入，请重新发送".to_owned(),
-            Err(AcceptError::GateDecision) => {
-                "未保存门控的决定无效或已用于另一次发送，没有发送".to_owned()
-            }
-            Err(AcceptError::Store(detail)) => format!("登记 Run 失败：{detail}"),
-        };
-        Err(refused)
+        match self.store()?.accept_run_once(new, turn, receipt) {
+            Ok(accepted) => Ok(Some(accepted)),
+            Err(AcceptError::KeyTaken) => Ok(None),
+            Err(refused) => Err(refusal(refused)),
+        }
     }
 
     /// 继续 `task` 时它的身份与最后一个 Turn，以及此前各 Turn 交给 Provider 的用户消息与回复（票 60）。
@@ -1873,6 +1862,20 @@ fn route<'a>(
         service: &path.service,
         provider,
     })
+}
+
+/// 不受理一次输入的原因（给用户看）。
+fn refusal(refused: AcceptError) -> String {
+    match refused {
+        AcceptError::UnknownWorkspace => "Workspace 不存在".to_owned(),
+        AcceptError::KeyTaken => "幂等键已被占用".to_owned(),
+        AcceptError::UnknownTask => UNKNOWN_TASK.to_owned(),
+        AcceptError::TaskElsewhere => "要继续的任务属于另一个 Workspace".to_owned(),
+        AcceptError::TaskBusy(run) => format!("这个任务的 Run {run} 尚未结束，结束后再继续"),
+        AcceptError::TaskMoved => "这个任务在准备期间有了新的输入，请重新发送".to_owned(),
+        AcceptError::GateDecision => "未保存门控的决定无效或已用于另一次发送，没有发送".to_owned(),
+        AcceptError::Store(detail) => format!("登记 Run 失败：{detail}"),
+    }
 }
 
 fn failed(detail: &str) -> ToolExecResult {

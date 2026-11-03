@@ -39,6 +39,7 @@ import {
   runRow,
   submission,
   toolRecordsText,
+  turnSubmission,
   traceFor,
   traceState,
   usageRows,
@@ -49,7 +50,7 @@ import {
   attachmentLabel,
   composerTask,
   contentText,
-  selectionAttachment,
+  pickSelection,
   turnContextView,
   type ContextRow,
   type NextTurn,
@@ -152,18 +153,8 @@ function ErrorLine({ error }: { error?: string }) {
 }
 
 /** 提交一次输入；成功返回受理的 Run 与其 Task（重复提交为原 Run），失败返回宿主给出的原因。 */
-async function submitRun(
-  workspaceId: string | undefined,
-  { content, key }: Submission,
-  gateDecision: string | undefined,
-): Promise<{ runId?: string; taskId?: string; error?: string }> {
+async function submitRun(submission: TurnSubmission): Promise<{ runId?: string; taskId?: string; error?: string }> {
   try {
-    const submission: TurnSubmission = {
-      workspaceId: workspaceId ?? '',
-      ...content,
-      gateDecision: gateDecision ?? null,
-      idempotencyKey: key,
-    };
     return acceptanceOutcome(await invoke<RunAcceptance>('start_run', { submission }));
   } catch (err) {
     return { error: String(err) };
@@ -204,7 +195,7 @@ function Composer(props: {
   const send = async (decision: string | undefined) => {
     const content = { input, taskId: task.id, attachments: next.attachments };
     const attempt = (pending.current = submission(pending.current, content, () => crypto.randomUUID()));
-    const result = await submitRun(target.id, attempt, decision);
+    const result = await submitRun(turnSubmission(target.id, attempt, decision));
     setError(result.error);
     if (result.runId) {
       pending.current = undefined;
@@ -254,10 +245,9 @@ function Composer(props: {
 function NextTurnLine({ next, task, buffers }: { next: NextTurn; task: ComposerTask; buffers: Buffers }) {
   const [problem, setProblem] = useState<string>();
   const addSelection = () => {
-    const tab = buffers.state.tabs.find((t) => t.key === buffers.state.active);
-    const picked = tab ? selectionAttachment(tab, buffers.binding.selection()) : { problem: '没有打开的文件' };
+    const picked = pickSelection(buffers.state, buffers.binding.selection());
     setProblem(picked.problem);
-    if (picked.attachment) next.attach(picked.attachment);
+    next.attach(picked.attachment);
   };
   const button = 'rounded-md border border-line px-2 py-1 text-xs disabled:opacity-50';
   return (

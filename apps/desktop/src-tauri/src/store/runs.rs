@@ -105,20 +105,10 @@ impl CoreStore {
     ) -> Result<RunSummary, AcceptError> {
         let tx = self.conn.transaction().map_err(store_error)?;
         let (project_id, root) = workspace_target(&tx, new.workspace_id)?;
-        if let Some(receipt) = receipt
-            && !insert_receipt(&tx, receipt, new.run_id).map_err(store_error)?
-        {
-            return Err(AcceptError::KeyTaken);
+        if let Some(receipt) = receipt {
+            claim_key(&tx, receipt, new.run_id)?;
         }
-        let chain = match turn.task {
-            Some(continuation) => turns::continued_chain(
-                &tx,
-                continuation,
-                new.workspace_id,
-                &new.binding.agent_provider,
-            )?,
-            None => new_chain(&tx, &new, &project_id).map_err(store_error)?,
-        };
+        let chain = chain_for(&tx, &new, turn, &project_id)?;
         let turn_id = insert_turn_and_run(&tx, &new, &chain, turn, &project_id, &root)
             .map_err(store_error)?;
         turns::record_turn(&tx, &turn_id, new.workspace_id, turn)?;
@@ -464,6 +454,36 @@ fn workspace_target(
     .optional()
     .map_err(store_error)?
     .ok_or(AcceptError::UnknownWorkspace)
+}
+
+/// 写下这次命令的回执；幂等键已被占用时不受理。
+fn claim_key(
+    tx: &rusqlite::Transaction<'_>,
+    receipt: &CommandReceipt<'_>,
+    run_id: &str,
+) -> Result<(), AcceptError> {
+    match insert_receipt(tx, receipt, run_id).map_err(store_error)? {
+        true => Ok(()),
+        false => Err(AcceptError::KeyTaken),
+    }
+}
+
+/// 本次输入落到的 Session、Task 与 AgentInstance：继续的目标沿用已有的，新目标另建。
+fn chain_for(
+    tx: &rusqlite::Transaction<'_>,
+    new: &NewRun<'_>,
+    turn: &TurnInput<'_>,
+    project_id: &str,
+) -> Result<Chain, AcceptError> {
+    match turn.task {
+        Some(continuation) => turns::continued_chain(
+            tx,
+            continuation,
+            new.workspace_id,
+            &new.binding.agent_provider,
+        ),
+        None => new_chain(tx, new, project_id).map_err(store_error),
+    }
 }
 
 /// 新目标的 Session、Task 与 AgentInstance，各有独立身份。

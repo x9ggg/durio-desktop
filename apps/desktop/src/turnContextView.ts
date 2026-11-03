@@ -2,13 +2,13 @@
 // 读取并记录；这里只决定加入什么、怎样显示宿主记下的事实。
 import type { AttachmentRequest, ContextItem, RunSummary, TurnView } from '@durio/protocol';
 import type { Tone } from './runView.ts';
-import { isDirty, type Tab } from './editorView.ts';
+import { isDirty, type EditorState, type Tab } from './editorView.ts';
 import { selectedEntry, type TreeState } from './fileTreeView.ts';
 
 /** 下一 Turn 的附件及其操作（工作台持有，文件树、编辑器与发送框共用）。 */
 export type NextTurn = {
   attachments: AttachmentRequest[];
-  attach: (attachment: AttachmentRequest) => void;
+  attach: (attachment: AttachmentRequest | undefined) => void;
   remove: (index: number) => void;
   clear: () => void;
 };
@@ -18,9 +18,10 @@ export type Selection = { startLine: number; endLine: number; endColumn: number;
 
 const same = (a: AttachmentRequest, b: AttachmentRequest) => JSON.stringify(a) === JSON.stringify(b);
 
-/** 加入下一 Turn：按加入顺序；同一文件或同一选区只加一次。 */
-export function addAttachment(list: AttachmentRequest[], item: AttachmentRequest): AttachmentRequest[] {
-  return list.some((existing) => same(existing, item)) ? list : [...list, item];
+/** 加入下一 Turn：按加入顺序；同一文件或同一选区只加一次；没有可加入的（undefined）时不变。 */
+export function addAttachment(list: AttachmentRequest[], item: AttachmentRequest | undefined): AttachmentRequest[] {
+  if (item === undefined || list.some((existing) => same(existing, item))) return list;
+  return [...list, item];
 }
 
 export function removeAttachment(list: AttachmentRequest[], index: number): AttachmentRequest[] {
@@ -31,6 +32,32 @@ const linesText = (start: number, end: number) => (start === end ? `第 ${start}
 
 export function attachmentLabel(item: AttachmentRequest): string {
   return item.kind === 'file' ? item.path : `${item.path} ${linesText(item.startLine, item.endLine)}`;
+}
+
+/** Monaco 选区的最小形状（便于在没有 Monaco 的环境里测试）。 */
+export type EditorRange = { startLineNumber: number; endLineNumber: number; endColumn: number; isEmpty(): boolean };
+
+/** Monaco 的选区与选中的文本；没有选区或选区为空时为 undefined。 */
+export function selectionFrom<R extends EditorRange>(
+  range: R | null | undefined,
+  text: (range: R) => string,
+): Selection | undefined {
+  if (!range || range.isEmpty()) return undefined;
+  return {
+    startLine: range.startLineNumber,
+    endLine: range.endLineNumber,
+    endColumn: range.endColumn,
+    text: text(range),
+  };
+}
+
+/** 把当前标签的选区加入下一 Turn：没有打开的标签时说明。 */
+export function pickSelection(
+  state: Pick<EditorState, 'tabs' | 'active'>,
+  selection: Selection | undefined,
+): { attachment?: AttachmentRequest; problem?: string } {
+  const tab = state.tabs.find((t) => t.key === state.active);
+  return tab ? selectionAttachment(tab, selection) : { problem: '没有打开的文件' };
 }
 
 /** 文件树中选中的文件作为附件；没有选中或选中的不是文件时为 undefined。 */
@@ -51,7 +78,8 @@ export function selectionAttachment(
   if (path === null) return { problem: '不在当前 Workspace 内的文件不能加入下一 Turn' };
   if (isDirty(tab)) return { problem: '选区来自未保存的修改：保存后再加入，任务只读取磁盘上的版本' };
   if (!selection || selection.text === '') return { problem: '先在编辑器中选中一段文字' };
-  const atLineStart = selection.endColumn === 1 && selection.endLine > selection.startLine;
+  // 非空选区结束在第 1 列时一定跨到了下一行。
+  const atLineStart = selection.endColumn === 1;
   const endLine = atLineStart ? selection.endLine - 1 : selection.endLine;
   const text = atLineStart ? selection.text.replace(/\r?\n$/, '') : selection.text;
   return {
@@ -59,13 +87,12 @@ export function selectionAttachment(
   };
 }
 
-/** 发送框说明下一输入继续哪个任务（第几轮），或开始新目标。 */
+/** 发送框说明下一输入继续哪个任务（第几轮），或开始新目标。`runs` 按宿主列出的顺序：最近受理的在前。 */
 export function composerTask(runs: RunSummary[], taskId: string | null): { line: string; continuing: boolean } {
   const turns = runs.filter((r) => r.taskId === taskId);
-  if (taskId === null || turns.length === 0) return { line: '新任务：发送后开始新的 Session／Task', continuing: false };
-  const first = turns.reduce((a, b) => (a.turnSeq <= b.turnSeq ? a : b));
-  const next = Math.max(...turns.map((r) => r.turnSeq)) + 1;
-  return { line: `继续任务「${first.input}」· 这次是第 ${next} 轮`, continuing: true };
+  if (turns.length === 0) return { line: '新任务：发送后开始新的 Session／Task', continuing: false };
+  const [latest, first] = [turns[0]!, turns.at(-1)!];
+  return { line: `继续任务「${first.input}」· 这次是第 ${latest.turnSeq + 1} 轮`, continuing: true };
 }
 
 export type ContextRow = { ordinal: number; title: string; detail: string; tone: Tone; viewable: boolean };
@@ -82,10 +109,10 @@ const GATE: Partial<Record<NonNullable<TurnView['gateChoice']>, string>> = {
   diskOnly: '发送前未保存门控：只用磁盘版发送，未保存的修改没有包含在内',
 };
 
-function itemTitle(item: ContextItem): string {
-  const where = item.path === null ? '' : ` · ${item.path}`;
-  const lines = item.lines === null ? '' : ` ${linesText(item.lines.start, item.lines.end)}`;
-  return `${ROLE[item.role]}${where}${lines}`;
+/** 角色、路径与选区行范围，没有的部分略去。 */
+function itemTitle({ role, path, lines }: ContextItem): string {
+  const range = lines && linesText(lines.start, lines.end);
+  return [[ROLE[role], path].filter(Boolean).join(' · '), range].filter(Boolean).join(' ');
 }
 
 function itemState(item: ContextItem): { detail: string; tone: Tone } {

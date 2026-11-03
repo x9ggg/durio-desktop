@@ -225,7 +225,7 @@ function useNextTurn(workspaceId: string | undefined): NextTurn {
   useEffect(() => setAttachments([]), [workspaceId]);
   return {
     attachments,
-    attach: (attachment: AttachmentRequest) => setAttachments((list) => addAttachment(list, attachment)),
+    attach: (attachment: AttachmentRequest | undefined) => setAttachments((list) => addAttachment(list, attachment)),
     remove: (index: number) => setAttachments((list) => removeAttachment(list, index)),
     clear: () => setAttachments([]),
   };

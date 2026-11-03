@@ -9,7 +9,9 @@ import {
   composerTask,
   contentText,
   removeAttachment,
+  pickSelection,
   selectionAttachment,
+  selectionFrom,
   treeAttachment,
   turnContextView,
 } from './turnContextView.ts';
@@ -108,6 +110,7 @@ test('the composer says whether the next input continues a task or starts a new 
   assert.equal(continuing.continuing, true);
   assert.match(continuing.line, /build a todo app/);
   assert.match(continuing.line, /第 3 轮/);
+  assert.match(composerTask(runs, 't2').line, /「other goal」· 这次是第 2 轮/, 'a task with one turn so far');
   const fresh = composerTask(runs, null);
   assert.equal(fresh.continuing, false);
   assert.match(fresh.line, /新任务/);
@@ -204,4 +207,33 @@ test('the file selected in the tree can be added to the next turn; a folder or n
   assert.deepEqual(treeAttachment(state('a.md')), { kind: 'file', path: 'a.md' });
   assert.equal(treeAttachment(state('src')), undefined);
   assert.equal(treeAttachment(state()), undefined);
+});
+
+test('an editor selection reads its range and text; no range or an empty one is no selection', () => {
+  const range = (empty: boolean) => ({
+    startLineNumber: 2,
+    endLineNumber: 3,
+    endColumn: 4,
+    isEmpty: () => empty,
+  });
+  assert.deepEqual(
+    selectionFrom(range(false), () => 'b\nc'),
+    { startLine: 2, endLine: 3, endColumn: 4, text: 'b\nc' },
+  );
+  assert.equal(
+    selectionFrom(range(true), () => 'x'),
+    undefined,
+  );
+  assert.equal(
+    selectionFrom(null, () => 'x'),
+    undefined,
+  );
+});
+
+test('adding the editor selection uses the active tab, and without one says there is nothing to add', () => {
+  const state = { tabs: [tab()], active: '/ws/src/a.ts', opening: false };
+  const picked = pickSelection(state, { startLine: 1, endLine: 1, endColumn: 2, text: 'a' });
+  assert.equal(picked.attachment?.kind, 'selection');
+  assert.match(pickSelection({ ...state, active: undefined }, undefined).problem ?? '', /没有打开/);
+  assert.deepEqual(addAttachment([file('a.md')], undefined), [file('a.md')], 'nothing picked, nothing added');
 });

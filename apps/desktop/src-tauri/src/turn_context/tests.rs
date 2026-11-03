@@ -452,3 +452,94 @@ fn a_snapshot_that_cannot_be_saved_refuses_the_turn() {
 
     assert!(matches!(refused, Err(reason) if reason.contains("保存")));
 }
+
+/// 单个附件与一个 Turn 的附件合计都以上限为界：恰好到上限可以发送，多一个字节不受理。
+#[test]
+fn attachments_may_reach_the_limits_exactly_but_not_go_one_byte_over() {
+    let fx = fx();
+    let full = "a".repeat(READ_LIMIT as usize);
+    for name in ["a.txt", "b.txt", "c.txt"] {
+        fx.write(name, &full);
+    }
+    let rest = TURN_LIMIT - 3 * READ_LIMIT as usize;
+    fx.write("d.txt", "d".repeat(rest));
+    fx.write("over.txt", "e".repeat(rest + 1));
+    fx.write("big.txt", "f".repeat(READ_LIMIT as usize + 1));
+    let files = |last: &str| ["a.txt", "b.txt", "c.txt", last].map(file).to_vec();
+
+    assert!(
+        fx.prepare("go", &files("d.txt")).is_ok(),
+        "exactly at both limits"
+    );
+    assert!(
+        fx.prepare("go", &files("over.txt")).is_err(),
+        "one byte over the turn limit"
+    );
+    assert!(
+        fx.prepare("go", &[file("big.txt")]).is_err(),
+        "one byte over the file limit"
+    );
+}
+
+/// 恰好到注入上限的说明文件原样注入、不标截断。
+#[test]
+fn an_instruction_file_exactly_at_the_limit_is_injected_whole() {
+    let fx = fx();
+    let text = "r".repeat(INJECTION_LIMIT);
+    fx.write("AGENTS.md", &text);
+
+    let prepared = fx.ready(&[]);
+
+    assert_eq!(prepared.instructions[0].content, text);
+    assert!(matches!(
+        prepared.records[0].outcome,
+        ContextOutcome::Sent {
+            truncated: false,
+            ..
+        }
+    ));
+}
+
+/// 选区可以从第一行开始、到最后一行结束，也可以只有一行；首尾颠倒的范围不受理。附件不截断。
+#[test]
+fn a_selection_may_span_the_first_to_the_last_line_or_a_single_one_but_not_run_backwards() {
+    let fx = fx();
+    let source = "a\nb\nc\n";
+    fx.write("s.txt", source);
+    let base = source.as_bytes();
+
+    for (start, end, text) in [(1, 1, "a"), (3, 3, "c"), (1, 3, "a\nb\nc")] {
+        let prepared = fx
+            .prepare(
+                "go",
+                &[selection("s.txt", start, end, text, base), file("s.txt")],
+            )
+            .unwrap_or_else(|e| panic!("{start}-{end}: {e}"));
+        for record in prepared
+            .records
+            .iter()
+            .filter(|r| r.role == ContextRole::Attachment)
+        {
+            assert!(
+                matches!(
+                    record.outcome,
+                    ContextOutcome::Sent {
+                        truncated: false,
+                        ..
+                    }
+                ),
+                "{start}-{end}: {:?}",
+                record.outcome
+            );
+        }
+    }
+    assert!(
+        fx.prepare("go", &[selection("s.txt", 2, 1, "b", base)])
+            .is_err()
+    );
+    assert!(
+        fx.prepare("go", &[selection("s.txt", 0, 1, "a", base)])
+            .is_err(),
+        "lines start at 1"
+    );
+}

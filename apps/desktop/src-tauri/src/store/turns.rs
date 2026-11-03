@@ -104,6 +104,25 @@ pub(super) fn continued_chain(
     provider: &str,
 ) -> Result<Chain, AcceptError> {
     let task = continuation.task_id;
+    let session = task_session(tx, task, workspace_id)?;
+    can_take_next_turn(tx, continuation).map_err(|refused| match refused {
+        Refused::Store(e) => store_error(e),
+        Refused::Why(why) => why,
+    })?;
+    let agent = agent_for(tx, task, provider).map_err(store_error)?;
+    Ok(Chain {
+        session,
+        task: task.to_owned(),
+        agent,
+    })
+}
+
+/// Task 的 Session；Task 不存在或属于另一 Workspace 时不受理。
+fn task_session(
+    tx: &rusqlite::Transaction<'_>,
+    task: &str,
+    workspace_id: &str,
+) -> Result<String, AcceptError> {
     let (session, owner): (String, String) = tx
         .query_row(
             "SELECT session_id, workspace_id FROM task WHERE id = ?1",
@@ -116,16 +135,35 @@ pub(super) fn continued_chain(
     if owner != workspace_id {
         return Err(AcceptError::TaskElsewhere);
     }
+    Ok(session)
+}
+
+enum Refused {
+    Store(rusqlite::Error),
+    Why(AcceptError),
+}
+
+impl From<rusqlite::Error> for Refused {
+    fn from(e: rusqlite::Error) -> Self {
+        Refused::Store(e)
+    }
+}
+
+/// Task 没有未结束的 Run，且最后一个 Turn 仍是准备历史时读到的那个。
+fn can_take_next_turn(
+    tx: &rusqlite::Transaction<'_>,
+    continuation: Continuation<'_>,
+) -> Result<(), Refused> {
+    let task = continuation.task_id;
     let unfinished: Option<String> = tx
         .query_row(
             "SELECT id FROM run WHERE task_id = ?1 AND status IN ('accepted', 'running')",
             [task],
             |r| r.get(0),
         )
-        .optional()
-        .map_err(store_error)?;
+        .optional()?;
     if let Some(run) = unfinished {
-        return Err(AcceptError::TaskBusy(run));
+        return Err(Refused::Why(AcceptError::TaskBusy(run)));
     }
     let last: Option<String> = tx
         .query_row(
@@ -133,17 +171,11 @@ pub(super) fn continued_chain(
             [task],
             |r| r.get(0),
         )
-        .optional()
-        .map_err(store_error)?;
-    if last.as_deref() != Some(continuation.last_turn) {
-        return Err(AcceptError::TaskMoved);
+        .optional()?;
+    match last.as_deref() == Some(continuation.last_turn) {
+        true => Ok(()),
+        false => Err(Refused::Why(AcceptError::TaskMoved)),
     }
-    let agent = agent_for(tx, task, provider).map_err(store_error)?;
-    Ok(Chain {
-        session,
-        task: task.to_owned(),
-        agent,
-    })
 }
 
 /// Task 中该 Provider 的 AgentInstance；还没有时新建。
@@ -282,42 +314,49 @@ fn context_row(r: &rusqlite::Row<'_>) -> rusqlite::Result<ContextItem> {
         ordinal: r.get(0)?,
         role: parse_enum(&r.get::<_, String>(1)?)?,
         path: r.get(2)?,
-        lines: lines_columns(r)?,
-        version: version_columns(r)?,
+        lines: paired(r, 3, |start, end| LineRange { start, end })?,
+        version: paired(r, 5, |sha256, size| FileVersion { sha256, size })?,
         state: state_columns(r)?,
     })
 }
 
-/// 第 4–5 列：选区的行范围。
-fn lines_columns(r: &rusqlite::Row<'_>) -> rusqlite::Result<Option<LineRange>> {
-    let start: Option<u32> = r.get(3)?;
-    let end: Option<u32> = r.get(4)?;
-    Ok(start.zip(end).map(|(start, end)| LineRange { start, end }))
-}
-
-/// 第 6–7 列：读取时的磁盘版本。
-fn version_columns(r: &rusqlite::Row<'_>) -> rusqlite::Result<Option<FileVersion>> {
-    let sha256: Option<String> = r.get(5)?;
-    let size: Option<u64> = r.get(6)?;
-    Ok(sha256
-        .zip(size)
-        .map(|(sha256, size)| FileVersion { sha256, size }))
+/// 成对的两列（从第 `at` 列起）：都有值时组成一项，都为空时为 None（表的 CHECK 保证二者同为空或同有值）。
+fn paired<A: rusqlite::types::FromSql, B: rusqlite::types::FromSql, T>(
+    r: &rusqlite::Row<'_>,
+    at: usize,
+    make: impl FnOnce(A, B) -> T,
+) -> rusqlite::Result<Option<T>> {
+    let first: Option<A> = r.get(at)?;
+    let second: Option<B> = r.get(at + 1)?;
+    Ok(first.zip(second).map(|(a, b)| make(a, b)))
 }
 
 /// 第 8–12 列：状态与快照、截断、原因。
 fn state_columns(r: &rusqlite::Row<'_>) -> rusqlite::Result<ContextState> {
     let state: String = r.get(7)?;
-    let reason = || r.get::<_, String>(11);
-    Ok(match state.as_str() {
-        "sent" => ContextState::Sent {
-            snapshot: r.get(8)?,
-            bytes: r.get(9)?,
-            truncated: r.get(10)?,
-        },
-        "read" => ContextState::Read,
-        "notLoaded" => ContextState::NotLoaded { reason: reason()? },
-        "absent" => ContextState::Absent,
-        _ => ContextState::Missing { reason: reason()? },
+    match state.as_str() {
+        "sent" => sent_columns(r),
+        "read" => Ok(ContextState::Read),
+        "absent" => Ok(ContextState::Absent),
+        other => reason_columns(r, other),
+    }
+}
+
+/// 第 12 列：没有加载或读取失败的原因。
+fn reason_columns(r: &rusqlite::Row<'_>, state: &str) -> rusqlite::Result<ContextState> {
+    let reason = r.get(11)?;
+    Ok(match state {
+        "notLoaded" => ContextState::NotLoaded { reason },
+        _ => ContextState::Missing { reason },
+    })
+}
+
+/// 第 9–11 列：交给模型的快照、字节数与是否截断。
+fn sent_columns(r: &rusqlite::Row<'_>) -> rusqlite::Result<ContextState> {
+    Ok(ContextState::Sent {
+        snapshot: r.get(8)?,
+        bytes: r.get(9)?,
+        truncated: r.get(10)?,
     })
 }
 
