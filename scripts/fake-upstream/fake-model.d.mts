@@ -20,6 +20,8 @@ export declare function startFakeModel(options: {
   upstreamKey: string;
   /** PEM 证书与私钥：另开一个共用处理与捕获状态的 https 监听。 */
   tls?: { cert: string; key: string };
+  /** http 监听端口（默认 0 由系统分配）；被占用时拒绝，不换端口。 */
+  port?: number;
 }): Promise<{
   port: number;
   /** 给出 `tls` 时的 https 端口。 */

@@ -216,8 +216,34 @@ function textStream(res, scenario, text) {
   return res.end();
 }
 
-/** `tls`（PEM 证书与私钥）给出时，另开一个 https 监听，与 http 监听共用同一处理与捕获状态。 */
-export function startFakeModel({ upstreamKey, tls }) {
+/** 在 127.0.0.1 的 `port` 上监听，交回实际端口；端口被占用等错误时拒绝。 */
+function listen(server, port) {
+  return new Promise((resolve, reject) => {
+    server.once('error', reject);
+    server.listen(port, '127.0.0.1', () => resolve(server.address().port));
+  });
+}
+
+/**
+ * 以 `handle` 起 http 监听（`port`，不给时由系统分配；被占用时拒绝，不换端口），给出 `tls` 时另开 https
+ * 监听；交回实际端口与关闭方法。
+ */
+function serve(handle, tls, port) {
+  const servers = [http.createServer(handle), ...(tls ? [https.createServer(tls, handle)] : [])];
+  const [plain, ...secure] = servers;
+  const listening = [listen(plain, port), ...secure.map((server) => listen(server, 0))];
+  return Promise.all(listening).then(([httpPort, tlsPort]) => ({
+    port: httpPort,
+    ...(tlsPort && { tlsPort }),
+    close: () => Promise.all(servers.map((server) => new Promise((r) => server.close(() => r())))).then(() => {}),
+  }));
+}
+
+/**
+ * `tls`（PEM 证书与私钥）给出时，另开一个 https 监听，与 http 监听共用同一处理与捕获状态。
+ * `port` 指定 http 监听端口（不给时由系统分配）；端口被占用时拒绝，不换到别的端口。
+ */
+export function startFakeModel({ upstreamKey, tls, port }) {
   const state = { requests: [] };
   const json = (res, status, value, headers = {}) => {
     res.writeHead(status, { 'content-type': 'application/json', ...headers });
@@ -253,15 +279,5 @@ export function startFakeModel({ upstreamKey, tls }) {
       return streamReply(res, scenario, req.headers.authorization);
     });
   };
-  const servers = [http.createServer(handle), ...(tls ? [https.createServer(tls, handle)] : [])];
-  const listening = servers.map(
-    (server) => new Promise((resolve) => server.listen(0, '127.0.0.1', () => resolve(server.address().port))),
-  );
-  return Promise.all(listening).then(([port, tlsPort]) => ({
-    port,
-    ...(tlsPort && { tlsPort }),
-    state,
-    usage,
-    close: () => Promise.all(servers.map((server) => new Promise((r) => server.close(() => r())))).then(() => {}),
-  }));
+  return serve(handle, tls, port).then((listening) => ({ ...listening, state, usage }));
 }
