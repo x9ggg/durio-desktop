@@ -1,0 +1,15 @@
+{
+  "argv": ["cargo", "test", "-p", "durio-supervisor", "--no-fail-fast", "--", "--color", "never"],
+  "parser": "cargo",
+  "phase": "red",
+  "inputs": ["crates", "Cargo.toml", "Cargo.lock"],
+  "expectedTests": [
+    "a_stop_reaches_the_whole_process_group_of_that_command_and_asks_it_to_exit_first",
+    "a_started_command_reports_its_leader_and_start_before_its_result",
+    "a_command_that_exits_on_the_stop_within_the_grace_keeps_its_own_exit",
+    "a_background_writer_that_ignores_the_stop_is_killed_after_the_grace_while_the_leader_is_held",
+    "what_a_command_leaves_running_in_the_background_ends_with_it"
+  ],
+  "timeoutMs": 400000,
+  "environment": "macOS 27.2 arm64；真实监督器进程、sandbox-exec 与 bash 3.2，测试扮演宿主；实现前：监督器只按新协议形状编译——Stop 仍是一次 SIGKILL、不回报 Started、收束固定报告为未强制的已收束"
+}

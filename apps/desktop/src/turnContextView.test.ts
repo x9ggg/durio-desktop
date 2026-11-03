@@ -98,6 +98,8 @@ const run = (over: Partial<RunSummary>): RunSummary => ({
   endedAt: 2,
   modelRequestCount: 1,
   pause: null,
+  stopRequest: null,
+  unsettledProcesses: 0,
   ...over,
 });
 

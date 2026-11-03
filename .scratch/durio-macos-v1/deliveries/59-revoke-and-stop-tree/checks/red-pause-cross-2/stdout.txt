@@ -1,0 +1,43 @@
+
+running 3 tests
+test run_manager::tests::stop::stopping_a_run_paused_at_the_dispatch_point_answers_the_held_call_without_dispatching_it ... FAILED
+test run_manager::tests::stop::stopping_a_run_whose_finished_result_is_held_by_the_pause_hands_it_over_and_ends ... FAILED
+test run_manager::tests::stop::revoking_an_approval_given_while_paused_refuses_the_held_call_and_the_pause_stays ... FAILED
+
+failures:
+
+---- run_manager::tests::stop::stopping_a_run_paused_at_the_dispatch_point_answers_the_held_call_without_dispatching_it stdout ----
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 86986 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway status: Connected { gateway_instance_id: "01a1a2ce-4025-715b-a824-eb227b1779f6", pid: 86987, protocol_version: 5, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+[durio] 执行监督器进程组 87017 收束（Run 已结束，执行监督器已收束）：OnTerminate
+
+thread 'run_manager::tests::stop::stopping_a_run_paused_at_the_dispatch_point_answers_the_held_call_without_dispatching_it' (14986020) panicked at apps/desktop/src-tauri/src/run_manager/tests/stop.rs:615:9:
+the held reply reached the Provider, which ended the run itself: Provider 未在 1 秒内确认停止，宿主已结束该 Run
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- run_manager::tests::stop::stopping_a_run_whose_finished_result_is_held_by_the_pause_hands_it_over_and_ends stdout ----
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 86984 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway status: Connected { gateway_instance_id: "01a1a2ce-4025-715b-a824-eb23b90097ff", pid: 86988, protocol_version: 5, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+
+thread 'run_manager::tests::stop::stopping_a_run_whose_finished_result_is_held_by_the_pause_hands_it_over_and_ends' (14986021) panicked at apps/desktop/src-tauri/src/run_manager/tests/stop.rs:615:9:
+the held reply reached the Provider, which ended the run itself: Provider 未在 1 秒内确认停止，宿主已结束该 Run
+[durio] Change Batch 01a1a2ce-42cc-719b-bf80-9e954da7d2f4 的结果没有记下：批次结果内容保存失败：No such file or directory (os error 2)
+
+---- run_manager::tests::stop::revoking_an_approval_given_while_paused_refuses_the_held_call_and_the_pause_stays stdout ----
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 86985 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway status: Connected { gateway_instance_id: "01a1a2ce-4025-715b-a824-eb242cd7ab62", pid: 86989, protocol_version: 5, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+
+thread 'run_manager::tests::stop::revoking_an_approval_given_while_paused_refuses_the_held_call_and_the_pause_stays' (14986019) panicked at apps/desktop/src-tauri/src/run_manager/tests.rs:2599:9:
+ToolCall 01a1a2ce-42cc-719b-bf80-9e937ae2cbca never ended
+
+
+failures:
+    run_manager::tests::stop::revoking_an_approval_given_while_paused_refuses_the_held_call_and_the_pause_stays
+    run_manager::tests::stop::stopping_a_run_paused_at_the_dispatch_point_answers_the_held_call_without_dispatching_it
+    run_manager::tests::stop::stopping_a_run_whose_finished_result_is_held_by_the_pause_hands_it_over_and_ends
+
+test result: FAILED. 0 passed; 3 failed; 0 ignored; 0 measured; 469 filtered out; finished in 12.98s
+

@@ -6,6 +6,7 @@ import type {
   ApprovalDecision,
   ApprovalState,
   ApprovalView,
+  RunStatus,
   ToolCallView,
   WorkspaceRules,
 } from '@durio/protocol';
@@ -84,6 +85,8 @@ function endedText(state: Exclude<ApprovalState, { state: 'pending' } | { state:
       return '已超时 · 原操作未执行';
     case 'stale':
       return `这条审批已失效 · ${state.detail}`;
+    case 'revoked':
+      return '已撤销 · 之后的命令不再获得这些资源，依赖它的在途命令已要求停止';
   }
 }
 
@@ -140,20 +143,45 @@ export function restartNote(tool: ToolCallView, approvals: ApprovalView[]): stri
   return widened ? '本 Run 的授权在此命令启动后扩大：它仍按启动时的边界运行，新授权待重启生效' : '';
 }
 
-/** 该 Workspace 保存的规则：版本，以及每条此刻能否生效。 */
+/** 该 Workspace 保存的规则：版本，以及每条此刻能否生效；每行带规则身份，供删除（票 59）。 */
 export function rulesView(rules: WorkspaceRules | undefined): {
   title: string;
-  lines: { tone: Tone; text: string }[];
+  lines: (ToneText & { ruleId: number | null })[];
 } {
   if (!rules) return { title: 'Workspace 规则', lines: [] };
   const lines = rules.rules.map((rule) => {
     const base = `#${rule.id} ${ACTION[rule.action]} ${rule.path} · ${rule.purpose}`;
     return rule.problem === null
-      ? { tone: 'ok' as const, text: base }
-      : { tone: 'err' as const, text: `${base} · 未通过重验，不生效：${rule.problem}` };
+      ? { tone: 'ok' as const, text: base, ruleId: rule.id }
+      : { tone: 'err' as const, text: `${base} · 未通过重验，不生效：${rule.problem}`, ruleId: rule.id };
   });
   return {
     title: `Workspace 规则 · v${rules.version}`,
-    lines: lines.length === 0 ? [{ tone: 'ok', text: '没有保存的规则：越界访问逐 Run 批准' }] : lines,
+    lines: lines.length === 0 ? [{ tone: 'ok', text: '没有保存的规则：越界访问逐 Run 批准', ruleId: null }] : lines,
   };
+}
+
+/** 票 59：仍生效的批准、所属 Run 仍在执行时才可撤销（临时批准只在本 Run 有效，Run 结束后没有可收窄的授权）。 */
+export function canRevoke(approval: ApprovalView, run: RunStatus): boolean {
+  const live = run.state === 'accepted' || run.state === 'running';
+  return live && approval.state.state === 'approved';
+}
+
+/** 票 59：宿主对撤销的处理结果。 */
+export function revokeLine(answer: ApprovalAnswer): ToneText {
+  switch (answer.kind) {
+    case 'applied':
+      return { tone: 'ok', text: '已撤销：之后的命令不再获得这些资源，依赖它的在途命令已要求停止' };
+    case 'repeated':
+      return { tone: 'ok', text: '此前已撤销' };
+    case 'refused':
+      return { tone: 'err', text: `没有撤销：${unrevoked(answer.approval.state)}` };
+  }
+}
+
+/** 撤销没有生效时审批的实际状态：只有已批准、尚未撤销的才可撤销。 */
+function unrevoked(state: ApprovalState): string {
+  if (state.state === 'pending') return '审批仍在等待，尚未批准';
+  if (state.state === 'approved') return '批准仍有效';
+  return endedText(state);
 }

@@ -1713,7 +1713,13 @@ async fn supervisor_exits_before_handshake(cancel: bool) -> durio_protocol::app:
             ended.state
         );
     };
-    assert!(why.contains("执行监督器在握手前退出"), "{why}");
+    // 票 59：等握手期间收到的取消立即生效，不等握手失败；没有取消时如实报告握手前退出。
+    let expected = if cancel {
+        "Provider 已请求停止"
+    } else {
+        "执行监督器在握手前退出"
+    };
+    assert!(why.contains(expected), "{why}");
     assert!(
         !fx.workspace.join("durio-ran.log").exists(),
         "the command never ran"
@@ -2206,6 +2212,8 @@ impl Fx {
             },
             output: Some(&blob),
             stop_requested: false,
+            host_stop: None,
+            process: None,
         };
         store.finish_tool_call(&id, &end).unwrap();
         ("call_extra|fc_extra".into(), blob)
@@ -2670,13 +2678,19 @@ async fn when_the_host_stops_a_run_mid_command_pi_cancels_it_and_the_command_is_
     assert!(!matches!(detail.run.status, RunStatus::Completed));
     assert!(detail.run.trace_gap.unwrap().contains("synthetic stop"));
     let tool = fx.tool_ended(&run.id, &tool_id).await;
+    // 票 59：取消先请命令协作退出（SIGTERM），宽限期满才强制终止；sleep 与 shell 都响应了 SIGTERM。
     assert_eq!(
         tool.state,
         ToolCallState::Exited {
-            exit_code: 137,
-            signal: Some(9)
+            exit_code: 143,
+            signal: Some(15)
         },
         "the stop request does not replace what actually ended the command"
+    );
+    assert_eq!(
+        tool.collection,
+        Some(durio_protocol::supervisor::ProcessCollection::Collected { forced: false }),
+        "it ended within the grace; nothing had to be killed"
     );
     assert!(tool.stop_requested, "and the stop request is kept as well");
     assert_eq!(
@@ -2765,10 +2779,22 @@ async fn when_the_gateway_dies_mid_command_the_command_and_supervisor_are_collec
         }
     ));
     let tool = fx.tool_ended(&run.id, &tool_id).await;
+    // 票 59：Run 随 Gateway 断开结束时，宿主先请在途命令协作退出，等到它的真实结局再关闭监督器。
+    assert_eq!(
+        tool.state,
+        ToolCallState::Exited {
+            exit_code: 143,
+            signal: Some(15)
+        },
+        "the command's real end is kept, not guessed"
+    );
     assert!(
-        matches!(tool.state, ToolCallState::Unknown { .. }),
-        "an interrupted command is not recorded as exited: {:?}",
-        tool.state
+        tool.host_stop
+            .as_deref()
+            .unwrap_or_default()
+            .contains("Gateway"),
+        "why the host stopped it: {:?}",
+        tool.host_stop
     );
     fx.shutdown().await;
 }
@@ -2776,8 +2802,10 @@ async fn when_the_gateway_dies_mid_command_the_command_and_supervisor_are_collec
 #[test]
 fn a_command_killed_by_a_signal_is_a_failed_exit_with_its_signal_kept() {
     let killed = ExecOutcome::Finished {
-        exit: ExecExit::Signal { signal: 9 },
+        exit: Some(ExecExit::Signal { signal: 9 }),
         output: "partial\n".into(),
+        collection: durio_protocol::supervisor::ProcessCollection::Collected { forced: true },
+        process: None,
     };
 
     assert_eq!(
@@ -3422,4 +3450,5 @@ async fn a_batch_result_is_recorded_before_the_next_overlapping_writer_takes_own
 mod approvals;
 mod pause;
 mod replay;
+mod stop;
 mod turns;

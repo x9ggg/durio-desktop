@@ -1,0 +1,10 @@
+{
+  "baseline": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/manual-mutants/manual-base-2/receipt.json",
+  "mutant": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/manual-mutants/m7-release-stops-other-runs/receipt.json",
+  "changedInputs": [
+    "apps/desktop/src-tauri/src/run_manager.rs"
+  ],
+  "failureContains": [
+    "the other run's command was not touched"
+  ]
+}

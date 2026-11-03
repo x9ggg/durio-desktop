@@ -6,7 +6,7 @@
 //! - 结束事实只能写一次；已结束的命令必须引用已落盘的完整输出 Blob。
 
 use durio_protocol::app::{GrantedAccess, ToolCallState, ToolCallView};
-use durio_protocol::supervisor::ExecutionGrant;
+use durio_protocol::supervisor::{ExecutionGrant, ProcessCollection};
 use rusqlite::{ErrorCode, OptionalExtension, params};
 
 use super::CoreStore;
@@ -56,6 +56,10 @@ pub struct ToolCallEnd<'a> {
     pub output: Option<&'a BlobRef>,
     /// Provider 是否请求过停止（与实际结局无关）。
     pub stop_requested: bool,
+    /// 宿主为何要求停止它（票 59；与实际结局无关）。
+    pub host_stop: Option<&'a str>,
+    /// 命令进程组的组长与收束结果；命令没有交给监督器时为 None。
+    pub process: Option<(Option<u32>, &'a ProcessCollection)>,
 }
 
 /// 首个携带 ToolCall 结果的模型调用：它的第一次 Attempt 与请求记录 Blob。
@@ -158,7 +162,7 @@ impl CoreStore {
         let (state, exit_code, signal, detail) = state_columns(end.state);
         let changed = tx.execute(
             "UPDATE tool_call SET state = ?2, exit_code = ?3, signal = ?4, detail = ?5, output_blob = ?6,
-                ended_at = ?7, stop_requested = ?8
+                ended_at = ?7, stop_requested = ?8, host_stop = ?9, process_leader = ?10, collection = ?11
              WHERE id = ?1 AND state = 'running'",
             params![
                 tool_call_id,
@@ -168,13 +172,30 @@ impl CoreStore {
                 detail,
                 end.output.map(BlobRef::id),
                 now,
-                end.stop_requested
+                end.stop_requested,
+                end.host_stop,
+                end.process.and_then(|(leader, _)| leader),
+                end.process.map(|(_, collection)| collection_json(collection)),
             ],
         )?;
         if changed != 1 {
             return Err(rusqlite::Error::QueryReturnedNoRows);
         }
         tx.commit()
+    }
+
+    /// 收束未确认的 ToolCall 后来核对的结果（票 59）：只改写仍未确认的那一项。
+    pub fn settle_tool_collection(
+        &mut self,
+        tool_call_id: &str,
+        collection: &ProcessCollection,
+    ) -> rusqlite::Result<()> {
+        self.conn.execute(
+            "UPDATE tool_call SET collection = ?2
+             WHERE id = ?1 AND json_extract(collection, '$.state') = 'pending'",
+            params![tool_call_id, collection_json(collection)],
+        )?;
+        Ok(())
     }
 
     /// 该 Run 中按 Provider 调用标识找到的 ToolCall 已记录的完整输出 Blob。没有这个 ToolCall 时为 None；
@@ -223,6 +244,10 @@ impl CoreStore {
     }
 }
 
+fn collection_json(collection: &ProcessCollection) -> String {
+    serde_json::to_string(collection).expect("收束结果可序列化")
+}
+
 /// 该 Run 的 ToolCall，按序号。
 pub(super) fn tool_calls(
     conn: &rusqlite::Connection,
@@ -232,7 +257,7 @@ pub(super) fn tool_calls(
         "SELECT t.id, t.provider_call_id, t.model_call_id, t.tool, t.command, t.workspace_root,
             t.executor, t.proposed_by, t.seq, t.supervisor_pid, t.result_request_id, t.state,
             t.exit_code, t.detail, t.requested_at, t.ended_at, b.byte_len, t.signal, t.stop_requested,
-            t.execution_grant, t.access_sources
+            t.execution_grant, t.access_sources, t.host_stop, t.process_leader, t.collection
          FROM tool_call t LEFT JOIN blob b ON b.id = t.output_blob
          WHERE t.run_id = ?1 ORDER BY t.seq",
     )?
@@ -245,6 +270,7 @@ fn tool_call_row(r: &rusqlite::Row<'_>) -> rusqlite::Result<ToolCallView> {
     let [command, workspace_root, executor, proposed_by] = texts(r, 4)?;
     let (seq, supervisor_pid, result_request_id) = links(r)?;
     let (requested_at, ended_at, output_bytes) = timing(r)?;
+    let (stop_requested, host_stop, process_leader, collection) = stop_columns(r)?;
     Ok(ToolCallView {
         id,
         seq,
@@ -260,11 +286,21 @@ fn tool_call_row(r: &rusqlite::Row<'_>) -> rusqlite::Result<ToolCallView> {
         proposed_by,
         result_request_id,
         state: state_column(r)?,
-        stop_requested: r.get(18)?,
+        stop_requested,
+        host_stop,
+        process_leader,
+        collection,
         requested_at,
         ended_at,
         output_bytes,
     })
+}
+
+/// 第 18 列与第 21–23 列：Provider 是否请求过停止、宿主为何要求停止、进程组的组长与收束结果（票 59）。
+type StopColumns = (bool, Option<String>, Option<u32>, Option<ProcessCollection>);
+
+fn stop_columns(r: &rusqlite::Row<'_>) -> rusqlite::Result<StopColumns> {
+    Ok((r.get(18)?, r.get(21)?, r.get(22)?, json_column(r, 23)?))
 }
 
 /// 自第 `at` 列起的 4 个文本列。

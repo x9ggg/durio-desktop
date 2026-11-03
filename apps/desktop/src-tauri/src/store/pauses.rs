@@ -23,6 +23,8 @@ pub enum PauseEnd {
     RunEnded,
     /// 宿主重新启动：原执行已不在。
     HostRestarted,
+    /// 用户停止了该 Run（票 59）：与停止请求同一事务写入。
+    Stopped,
 }
 
 /// 一次暂停的归属与结束方式（尚未结束为 None）。
@@ -133,6 +135,20 @@ impl CoreStore {
             params![run_id, now_millis(), enum_text(&PauseEnd::RunEnded)],
         )?;
         Ok(())
+    }
+
+    /// 测试接缝：该 Run 各次暂停的结束方式（原文），按受理顺序；未结束为 None。
+    #[cfg(test)]
+    pub fn pause_ends_for_test(&self, run_id: &str) -> Vec<Option<String>> {
+        self.conn
+            .prepare(
+                "SELECT end_kind FROM run_pause WHERE run_id = ?1 ORDER BY requested_at, rowid",
+            )
+            .unwrap()
+            .query_map([run_id], |r| r.get(0))
+            .unwrap()
+            .collect::<rusqlite::Result<_>>()
+            .unwrap()
     }
 
     /// 宿主启动时：上次运行留下的未结束暂停一律结束（原执行已不在，不能从这里继续）。

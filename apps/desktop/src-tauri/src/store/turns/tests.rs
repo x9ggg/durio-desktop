@@ -440,7 +440,8 @@ fn a_send_gate_decision_is_bound_to_the_one_turn_it_let_through() {
 }
 
 /// 上一版本的库（去掉本迁移新增的表与列）里已有的 Run 升级后保留 Session／Task 身份，上下文读作未记录，
-/// 不补造；它的 Task 仍可继续，此前的 Turn 交出的就是输入本身。
+/// 不补造；它的 Task 仍可继续，此前的 Turn 交出的就是输入本身。其后票 59 的迁移新增的列一并去掉，升级时重做
+/// （它重建的 `run_pause`／`run_control` 原样保留，重做时再按原样重建）。
 #[test]
 fn upgrading_keeps_earlier_runs_as_tasks_with_unrecorded_context_that_can_still_be_continued() {
     let previous = crate::store::MIGRATIONS
@@ -451,7 +452,11 @@ fn upgrading_keeps_earlier_runs_as_tasks_with_unrecorded_context_that_can_still_
     let earlier = accept(&mut old, "old-run");
     completed(&mut old, "old-run", "OLD_REPLY");
     old.store.inject_failure_for_test(&format!(
-        "DROP TABLE turn_context; ALTER TABLE turn DROP COLUMN prompt_blob;
+        "ALTER TABLE run DROP COLUMN stop_requested_at; ALTER TABLE run DROP COLUMN stop_reason;
+         ALTER TABLE tool_call DROP COLUMN host_stop; ALTER TABLE tool_call DROP COLUMN process_leader;
+         ALTER TABLE tool_call DROP COLUMN collection; ALTER TABLE approval DROP COLUMN revoked_at;
+         ALTER TABLE workspace_rule DROP COLUMN removed_at;
+         DROP TABLE turn_context; ALTER TABLE turn DROP COLUMN prompt_blob;
          ALTER TABLE buffer_decision DROP COLUMN turn_id;
          PRAGMA user_version = {previous};"
     ));
@@ -488,4 +493,133 @@ fn upgrading_keeps_earlier_runs_as_tasks_with_unrecorded_context_that_can_still_
             reply: Some("OLD_REPLY".into()),
         }
     );
+}
+
+/// 票 59 与票 60 合并后，Run 摘要按序号读取的各组列（Turn 12–15、未结束的暂停 16–18、停止请求 19–20、收束未确认的
+/// ToolCall 数 21）各自读回原值：继续 Task 的第 2 个 Turn 先暂停后继续，再次暂停中被停止（结束方式 stopped），
+/// 另有一条收束未确认的 ToolCall。
+#[test]
+fn a_continued_run_reads_back_its_turn_pause_stop_and_unsettled_processes_from_their_own_columns() {
+    use durio_protocol::app::{RunPause, RunStopRequest};
+    use durio_protocol::supervisor::ProcessCollection;
+
+    let mut fx = fx();
+    let first = submit(&mut fx, "r1", "build a todo app", &TurnInput::default()).unwrap();
+    completed(&mut fx, "r1", "SYNTHETIC_REPLY_1");
+    let second = submit(&mut fx, "r2", "now add a delete button", &follow_up(&first)).unwrap();
+    fx.store.mark_run_running("r2").unwrap();
+    fx.store
+        .conn
+        .execute_batch(
+            "INSERT INTO model_request VALUES ('r2-q1', 'r2', 1, 'agent', 1);
+             INSERT INTO tool_call_proposal VALUES ('r2', 'call_1', 'r2-q1');",
+        )
+        .unwrap();
+    let tool = fx
+        .store
+        .register_tool_call(&crate::store::tools::NewToolCall {
+            run_id: "r2",
+            provider_call_id: "call_1|fc",
+            model_call_id: "call_1",
+            tool: "bash",
+            command: "sleep 100",
+            workspace_root: "/ws",
+            executor: "executionSupervisor",
+            proposed_by: "r2-q1",
+        })
+        .unwrap();
+    let pending = ProcessCollection::Pending {
+        running: vec![4242],
+        detail: "synthetic member still running".into(),
+    };
+    fx.store
+        .conn
+        .execute(
+            "UPDATE tool_call SET collection = ?2 WHERE id = ?1",
+            rusqlite::params![tool, serde_json::to_string(&pending).unwrap()],
+        )
+        .unwrap();
+    let pause = |fx: &mut Fx, key: &str| {
+        fx.store
+            .begin_pause(
+                "r2",
+                &CommandReceipt {
+                    scope: "pauseRun",
+                    key,
+                    content_sha256: key,
+                },
+            )
+            .unwrap()
+    };
+    let resumed = pause(&mut fx, "p1");
+    fx.store.mark_paused(&resumed).unwrap();
+    assert!(fx.store.resume_pause(&resumed).unwrap());
+    let open = pause(&mut fx, "p2");
+    fx.store.mark_paused(&open).unwrap();
+    let expected = RunSummary {
+        status: RunStatus::Running,
+        model_request_count: 1,
+        unsettled_processes: 1,
+        ..second.clone()
+    };
+
+    let paused = fx.store.run_detail("r2").unwrap().unwrap().run;
+    let Some(RunPause::Paused {
+        pause_id,
+        requested_at,
+        paused_at,
+    }) = paused.pause.as_deref().cloned()
+    else {
+        panic!("paused: {:?}", paused.pause);
+    };
+    assert_eq!(
+        (pause_id.as_str(), paused.stop_request.clone()),
+        (&*open, None)
+    );
+    assert!(second.accepted_at <= requested_at && requested_at <= paused_at);
+    assert_eq!(
+        RunSummary {
+            pause: None,
+            ..paused
+        },
+        expected
+    );
+    assert!(fx.store.request_run_stop("r2", "用户请求停止").unwrap());
+    let stopped = fx.store.run_detail("r2").unwrap().unwrap().run;
+    let stop = stopped
+        .stop_request
+        .clone()
+        .expect("the stop request is read back");
+    assert!(stop.requested_at >= paused_at);
+    assert_eq!(
+        stopped,
+        RunSummary {
+            stop_request: Some(RunStopRequest {
+                requested_at: stop.requested_at,
+                reason: "用户请求停止".into(),
+            }),
+            ..expected
+        }
+    );
+    let ends: Vec<(String, String)> = fx
+        .store
+        .conn
+        .prepare(
+            "SELECT id, end_kind FROM run_pause WHERE run_id = 'r2' ORDER BY requested_at, rowid",
+        )
+        .unwrap()
+        .query_map([], |r| Ok((r.get(0)?, r.get(1)?)))
+        .unwrap()
+        .collect::<rusqlite::Result<_>>()
+        .unwrap();
+    assert_eq!(
+        ends,
+        [
+            (resumed, "resumed".to_owned()),
+            (open, "stopped".to_owned())
+        ]
+    );
+    let listed = fx.store.runs().unwrap();
+    assert_eq!(listed.iter().find(|r| r.id == "r2"), Some(&stopped));
+    assert_eq!(listed.iter().find(|r| r.id == "r1").unwrap().turn_seq, 1);
 }

@@ -6,7 +6,7 @@
 
 use durio_protocol::app::{
     AttemptState, AttemptUsage, AttemptView, ModelRequestView, ProviderBinding, ReportedUsage,
-    RunDetail, RunFailureStage, RunStatus, RunSummary,
+    RunDetail, RunFailureStage, RunStatus, RunStopRequest, RunSummary,
 };
 use rusqlite::{OptionalExtension, params};
 
@@ -132,6 +132,27 @@ impl CoreStore {
             params![run_id, state, stage, detail, output, now_millis()],
         )?;
         Ok(())
+    }
+
+    /// 记下用户的停止请求（票 59）：只对尚未结束、尚未请求过停止的 Run 生效；它尚未结束的暂停同一事务里以 stopped
+    /// 结束。返回是否记下。
+    pub fn request_run_stop(&mut self, run_id: &str, reason: &str) -> rusqlite::Result<bool> {
+        let tx = self.conn.transaction()?;
+        let now = now_millis();
+        let changed = tx.execute(
+            "UPDATE run SET stop_requested_at = ?3, stop_reason = ?2
+             WHERE id = ?1 AND stop_requested_at IS NULL AND status IN ('accepted', 'running')",
+            params![run_id, reason, now],
+        )?;
+        // 停止结束暂停（票 58）：同一事务，不留下「已请求停止、暂停仍未结束」的记录。
+        if changed == 1 {
+            tx.execute(
+                "UPDATE run_pause SET ended_at = ?2, end_kind = ?3 WHERE run_id = ?1 AND ended_at IS NULL",
+                params![run_id, now, enum_text(&super::PauseEnd::Stopped)],
+            )?;
+        }
+        tx.commit()?;
+        Ok(changed == 1)
     }
 
     /// 记录 Trace 缺口；保留第一次发现的原因。
@@ -304,15 +325,17 @@ impl CoreStore {
     }
 }
 
-/// 第 13–16 列：Task、Session、Turn 与它在 Task 中的序号（每个 Turn 触发一个 Run，按受理顺序）；
-/// 第 17–19 列：未结束的暂停（票 58）。
+/// 列按 0 起计：第 12–15 列：Task、Session、Turn 与它在 Task 中的序号（每个 Turn 触发一个 Run，按受理顺序）；
+/// 第 16–18 列：未结束的暂停（票 58）；第 19–20 列：停止请求；第 21 列：收束未确认的 ToolCall 数（票 59）。
 const SUMMARY_SELECT: &str =
     "SELECT r.id, r.workspace_id, r.workspace_root, t.input, r.status, r.failure_stage,
     r.status_detail, r.output, r.trace_gap, r.accepted_at, r.ended_at,
     (SELECT count(*) FROM model_request m WHERE m.run_id = r.id),
     r.task_id, t.session_id, r.turn_id,
     (SELECT count(*) FROM run e WHERE e.task_id = r.task_id AND e.rowid <= r.rowid),
-    p.id, p.requested_at, p.paused_at
+    p.id, p.requested_at, p.paused_at, r.stop_requested_at, r.stop_reason,
+    (SELECT count(*) FROM tool_call c WHERE c.run_id = r.id
+        AND json_extract(c.collection, '$.state') = 'pending')
     FROM run r JOIN turn t ON t.id = r.turn_id
     LEFT JOIN run_pause p ON p.run_id = r.id AND p.ended_at IS NULL";
 
@@ -332,6 +355,7 @@ fn run_summary(conn: &rusqlite::Connection, run_id: &str) -> rusqlite::Result<Ru
 
 fn summary_row(r: &rusqlite::Row<'_>) -> rusqlite::Result<RunSummary> {
     let (id, workspace_id, workspace_root, input) = leading_text_columns(r)?;
+    let (output, trace_gap, accepted_at, ended_at, model_request_count) = record_columns(r)?;
     let (task_id, session_id, turn_id, turn_seq) = turn_columns(r)?;
     Ok(RunSummary {
         id,
@@ -343,18 +367,42 @@ fn summary_row(r: &rusqlite::Row<'_>) -> rusqlite::Result<RunSummary> {
         workspace_root,
         input,
         status: run_status(r)?,
-        output: r.get(7)?,
-        trace_gap: r.get(8)?,
-        accepted_at: r.get(9)?,
-        ended_at: r.get(10)?,
-        model_request_count: r.get(11)?,
+        output,
+        trace_gap,
+        accepted_at,
+        ended_at,
+        model_request_count,
         pause: super::pauses::pause_columns(r, 16)?,
+        stop_request: stop_request(r)?,
+        unsettled_processes: unsettled(r)?,
     })
 }
 
-/// [`SUMMARY_SELECT`] 的第 13–16 列。
+/// [`SUMMARY_SELECT`] 的第 7–11 列：输出、Trace 缺口、受理与结束时间、模型调用数。
+type RecordColumns = (Option<String>, Option<String>, i64, Option<i64>, i64);
+
+fn record_columns(r: &rusqlite::Row<'_>) -> rusqlite::Result<RecordColumns> {
+    Ok((r.get(7)?, r.get(8)?, r.get(9)?, r.get(10)?, r.get(11)?))
+}
+
+/// [`SUMMARY_SELECT`] 的第 12–15 列：Task、Session、Turn 与它在 Task 中的序号（票 60）。
 fn turn_columns(r: &rusqlite::Row<'_>) -> rusqlite::Result<(String, String, String, i64)> {
     Ok((r.get(12)?, r.get(13)?, r.get(14)?, r.get(15)?))
+}
+
+/// [`SUMMARY_SELECT`] 的第 21 列：进程收束未确认的 ToolCall 数（票 59）。
+fn unsettled(r: &rusqlite::Row<'_>) -> rusqlite::Result<i64> {
+    r.get(21)
+}
+
+/// [`SUMMARY_SELECT`] 的第 19–20 列：停止请求的时刻与原因（schema 上二者同时写入）。
+fn stop_request(r: &rusqlite::Row<'_>) -> rusqlite::Result<Option<RunStopRequest>> {
+    let at: Option<i64> = r.get(19)?;
+    let reason: Option<String> = r.get(20)?;
+    Ok(at.zip(reason).map(|(requested_at, reason)| RunStopRequest {
+        requested_at,
+        reason,
+    }))
 }
 
 /// [`SUMMARY_SELECT`] 的第 4–6 列：状态、失败阶段、说明。
@@ -983,6 +1031,38 @@ pub(super) mod tests {
         assert_eq!(run.output.as_deref(), Some("partial"));
         assert_eq!(run.trace_gap.as_deref(), Some("blob write failed"));
         assert!(run.ended_at.is_some());
+    }
+
+    /// 票 59：停止请求与 Run 的结局分开保存；第一次请求的时刻与原因保留，Run 结束后的请求不再记下。
+    #[test]
+    fn a_stop_request_is_kept_apart_from_how_the_run_ended_and_only_the_first_counts() {
+        let mut fx = fx();
+        accept(&mut fx, "run-1");
+        accept(&mut fx, "run-2");
+        fx.store.mark_run_running("run-1").unwrap();
+
+        let first = fx.store.request_run_stop("run-1", "用户请求停止").unwrap();
+        let again = fx.store.request_run_stop("run-1", "later").unwrap();
+        fx.store
+            .finish_run("run-2", &RunStatus::Completed, None)
+            .unwrap();
+        let ended = fx.store.request_run_stop("run-2", "too late").unwrap();
+
+        assert!(first && !again && !ended);
+        let run = fx.store.run_detail("run-1").unwrap().unwrap().run;
+        let stop = run.stop_request.expect("the request is kept");
+        assert_eq!(stop.reason, "用户请求停止");
+        assert!(stop.requested_at > 0);
+        assert_eq!(run.status, RunStatus::Running, "a request is not an end");
+        assert_eq!(
+            fx.store
+                .run_detail("run-2")
+                .unwrap()
+                .unwrap()
+                .run
+                .stop_request,
+            None
+        );
     }
 
     #[test]

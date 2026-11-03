@@ -1,0 +1,10 @@
+{
+  "baseline": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/manual-mutants/base/receipt.json",
+  "mutant": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/manual-mutants/m5-release-closes-at-once/receipt.json",
+  "changedInputs": [
+    "apps/desktop/src-tauri/src/run_manager.rs"
+  ],
+  "failureContains": [
+    "the command's real end is kept"
+  ]
+}

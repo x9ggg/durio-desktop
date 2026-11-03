@@ -6,9 +6,12 @@
 //! 命令的环境只有宿主给出的那一份（不继承本进程环境，所以控制 token 不会下传）；stdout 与 stderr 合并到
 //! 同一管道，按写出顺序回报。本进程的 stdout／stderr 只作日志，不承载控制协议。
 //!
-//! 资源收束：命令结束后终止其进程组里残留的成员；收到 Kill 时终止该命令的整个进程组（尚未启动的不再启动）；
-//! 控制通道结束（宿主退出或收束本 Run）时终止所有仍在运行的命令后退出。
-//! 不做 PTY、后台作业或进程树崩溃恢复：profile 不授予伪终端，命令结束时进程组里的残留一并终止。
+//! 资源收束（票 59）：命令的进程组是声明的收束范围。命令进程启动即回报组长与启动时刻；收到 Stop 时先请整组
+//! 协作退出，宽限期满仍有运行中的成员再反复强制终止（尚未启动的不再启动）；命令自行结束后，组里残留的成员
+//! 一并强制终止；控制通道结束（宿主退出或收束本 Run）时强制终止所有仍在运行的命令后退出。组长退出后先不回收，
+//! 直到组里已没有运行中的成员（或到期）：期间组号不会被复用，信号不会落到无关进程上。结果分开回报组长的实际退出
+//! 与收束结果，组长退出不当作整组已收束。
+//! 不做 PTY、后台作业或进程树崩溃恢复：profile 不授予伪终端，`setsid` 脱离进程组的进程不在收束范围内。
 
 use std::collections::HashMap;
 use std::io::Read;
@@ -16,28 +19,32 @@ use std::process::ExitCode;
 use std::sync::{Arc, Mutex, MutexGuard};
 use std::time::Duration;
 
-use durio_platform::{ExitCause, GroupSignal, Platform};
+use durio_platform::{ExitCause, GroupStop, Leader, Platform, StopPlan, stop_group};
 use durio_protocol::supervisor::{
     ENV_SUPERVISOR_RUN, ENV_SUPERVISOR_SOCKET, ENV_SUPERVISOR_TOKEN, ExecExit, ExecutionGrant,
-    SupervisorCommand, SupervisorFrame,
+    ProcessCollection, SupervisorCommand, SupervisorFrame,
 };
 use durio_protocol::{PROTOCOL_VERSION, frame_line};
-use durio_supervisor::seatbelt;
+use durio_supervisor::{collection_of, seatbelt};
 use tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader, Lines};
 use tokio::net::UnixStream;
 use tokio::net::unix::{OwnedReadHalf, OwnedWriteHalf};
-use tokio::sync::mpsc;
+use tokio::sync::{mpsc, oneshot};
 
-/// 已收到的命令，按 `exec_id`：收到 Exec 即登记，命令进程组启动后记下组长。
+/// 强制终止后等组里没有运行中成员的上限；到期仍有即回报未能确认收束。
+const KILL_WAIT: Duration = Duration::from_secs(2);
+/// 收束未能确认时，再等输出管道关闭的上限：仍有成员持有写端时只回报已读到的输出。
+const OUTPUT_DRAIN: Duration = Duration::from_millis(200);
+
+/// 已收到的命令，按 `exec_id`：收到 Exec 即登记，命令进程组启动后记下交付停止请求的通道。
 #[derive(Clone, Default)]
 struct Running(Arc<Mutex<HashMap<u64, Slot>>>);
 
-#[derive(Clone, Copy)]
 enum Slot {
-    /// 已收到、尚未启动；`killed`：启动前已收到 Kill，不再启动。
+    /// 已收到、尚未启动；`killed`：启动前已收到停止，不再启动。
     Accepted { killed: bool },
-    /// 已启动，进程组组长。
-    Started(u32),
+    /// 已启动；停止请求（宽限期）交给执行它的任务，只交一次。
+    Started(Option<oneshot::Sender<Duration>>),
 }
 
 impl Running {
@@ -50,39 +57,45 @@ impl Running {
             .insert(exec_id, Slot::Accepted { killed: false });
     }
 
-    /// 启动已收到的命令；启动前已收到 Kill 时不启动。判定与登记组长在同一临界区内，Kill 不会落空。
+    /// 启动已收到的命令；启动前已收到停止时不启动。判定与登记在同一临界区内，停止不会落空。
+    /// 返回子进程与交付停止请求的接收端。
     fn start(
         &self,
         exec_id: u64,
         spawn: impl FnOnce() -> Result<tokio::process::Child, String>,
-    ) -> Result<tokio::process::Child, String> {
+    ) -> Result<(tokio::process::Child, oneshot::Receiver<Duration>), String> {
         let mut running = self.lock();
         if let Some(Slot::Accepted { killed: true }) = running.get(&exec_id) {
             return Err("启动前已收到终止请求，命令未启动".into());
         }
         let child = spawn()?;
-        let leader = child.id().expect("刚拉起的子进程有 pid");
-        running.insert(exec_id, Slot::Started(leader));
-        Ok(child)
+        let (stop, stopped) = oneshot::channel();
+        running.insert(exec_id, Slot::Started(Some(stop)));
+        Ok((child, stopped))
     }
 
-    fn kill(&self, exec_id: u64) {
+    fn stop(&self, exec_id: u64, grace: Duration) {
         if let Some(slot) = self.lock().get_mut(&exec_id) {
-            stop(slot);
+            stop(slot, grace);
         }
     }
 
-    fn kill_all(&self) {
-        self.lock().values_mut().for_each(stop);
+    /// 控制通道结束：全部强制终止。
+    fn stop_all(&self) {
+        self.lock()
+            .values_mut()
+            .for_each(|slot| stop(slot, Duration::ZERO));
     }
 }
 
-/// 已启动的命令终止其整个进程组；尚未启动的不再启动。
-fn stop(slot: &mut Slot) {
+/// 已启动的命令把停止请求交给执行它的任务；尚未启动的不再启动。
+fn stop(slot: &mut Slot, grace: Duration) {
     match slot {
         Slot::Accepted { killed } => *killed = true,
-        Slot::Started(leader) => {
-            let _ = durio_platform::current().signal_process_group(*leader, GroupSignal::Kill);
+        Slot::Started(stop) => {
+            if let Some(stop) = stop.take() {
+                let _ = stop.send(grace);
+            }
         }
     }
 }
@@ -171,12 +184,14 @@ async fn serve(mut lines: Commands, mut write: OwnedWriteHalf) -> String {
                 };
                 commands.spawn(exec.run(running.clone(), frames.clone()));
             }
-            Ok(SupervisorCommand::Kill { exec_id }) => running.kill(exec_id),
+            Ok(SupervisorCommand::Stop { exec_id, grace_ms }) => {
+                running.stop(exec_id, Duration::from_millis(grace_ms));
+            }
             Ok(_) => break "握手后收到了握手命令".to_owned(),
             Err(detail) => break detail,
         }
     };
-    running.kill_all();
+    running.stop_all();
     // 等每条命令收束完自己的进程组再返回：任务若随运行时一起丢弃，组里漏网的成员就无人收束。
     commands.join_all().await;
     writer.abort();
@@ -196,11 +211,16 @@ impl Exec {
     /// 执行并回报结果帧。
     async fn run(self, running: Running, frames: mpsc::UnboundedSender<SupervisorFrame>) {
         let exec_id = self.exec_id;
-        let frame = match execute(self, &running).await {
-            Ok((exit, output)) => SupervisorFrame::Finished {
+        let frame = match execute(self, &running, &frames).await {
+            Ok(Executed {
+                exit,
+                output,
+                collection,
+            }) => SupervisorFrame::Finished {
                 exec_id,
                 exit,
                 output,
+                collection,
             },
             Err(detail) => SupervisorFrame::StartFailed { exec_id, detail },
         };
@@ -213,8 +233,19 @@ impl Exec {
 /// `/dev/null`，之后才是宿主给的命令。sandbox-exec 拒绝 profile 或启动不了 bash 时，确认管道里什么都没有。
 const ENTERED: &str = "printf . >&0; exec 0</dev/null\n";
 
-/// 在授权编译成的 Seatbelt profile 内执行一条命令直到结束。命令未能启动（含进不了边界）时返回原因。
-async fn execute(exec: Exec, running: &Running) -> Result<(ExecExit, String), String> {
+/// 一条已启动命令的结果：组长的实际退出（到期仍未退出时为 None）、合并输出与进程组的收束结果。
+struct Executed {
+    exit: Option<ExecExit>,
+    output: String,
+    collection: ProcessCollection,
+}
+
+/// 在授权编译成的 Seatbelt profile 内执行一条命令直到结束并收束其进程组。命令未能启动（含进不了边界）时返回原因。
+async fn execute(
+    exec: Exec,
+    running: &Running,
+    frames: &mpsc::UnboundedSender<SupervisorFrame>,
+) -> Result<Executed, String> {
     let platform = durio_platform::current();
     let exec_id = exec.exec_id;
     let Sandboxed {
@@ -228,30 +259,88 @@ async fn execute(exec: Exec, running: &Running) -> Result<(ExecExit, String), St
     });
     // 本进程不再持有管道写端：命令及其子进程都结束后，读端才会读到 EOF。
     drop(command);
-    let mut child = spawned?;
+    let (mut child, stopped) = spawned?;
     let leader = child.id().expect("刚拉起的子进程有 pid");
+    report_start(exec_id, leader, frames);
     let read = tokio::task::spawn_blocking(move || {
         let mut bytes = Vec::new();
         let _ = output.read_to_end(&mut bytes);
         bytes
     });
-    let status = child.wait().await;
-    // 命令结束：收束进程组里残留的成员（没有后台作业），它们持有的管道写端随之关闭。macOS 上一次 killpg
-    // 会漏掉与它同时正在 fork 出来的子进程，所以反复收束，直到组里不再有成员收到信号（组已消失或只剩僵尸）。
-    while let Ok(true) = platform.signal_process_group(leader, GroupSignal::Kill) {
-        tokio::time::sleep(Duration::from_millis(1)).await;
-    }
-    let output = String::from_utf8_lossy(&read.await.unwrap_or_default()).into_owned();
+    let collection = collect(leader, stopped).await;
+    // 组长已退出才回收（此前一直未回收，组号不会被复用）。
+    let status = match platform.child_exited(leader) {
+        Ok(true) => Some(child.wait().await),
+        _ => None,
+    };
+    let output = drained(read, &collection).await;
     // 确认管道的写端只在进入边界前的那一刻由 bash 持有，它已退出，这里不会阻塞。
-    if !entered.read_to_end(&mut Vec::new()).is_ok_and(|n| n > 0) {
+    if status.is_some() && !entered.read_to_end(&mut Vec::new()).is_ok_and(|n| n > 0) {
         return Err(format!("无法进入执行边界，命令未运行：{}", output.trim()));
     }
-    let exit = match status.map(|s| platform.exit_cause(s)) {
-        Ok(ExitCause::Code(code)) => ExecExit::Code { code },
-        Ok(ExitCause::Signal(signal)) => ExecExit::Signal { signal },
-        Err(e) => return Err(format!("无法取得命令的退出状态：{e}")),
+    Ok(Executed {
+        exit: exit_of(status)?,
+        output,
+        collection: collection_of(collection),
+    })
+}
+
+/// 合并输出：收束后管道已关闭，读到底；收束未能确认时仍可能有成员持有写端，只取限时内读到的。
+async fn drained(read: tokio::task::JoinHandle<Vec<u8>>, collection: &GroupStop) -> String {
+    let bytes = match collection {
+        GroupStop::Collected { .. } => read.await.unwrap_or_default(),
+        _ => tokio::time::timeout(OUTPUT_DRAIN, read)
+            .await
+            .ok()
+            .and_then(Result::ok)
+            .unwrap_or_default(),
     };
-    Ok((exit, output))
+    String::from_utf8_lossy(&bytes).into_owned()
+}
+
+/// 回报命令进程已启动：组长与它的启动时刻（读不到时为 None）。
+fn report_start(exec_id: u64, leader: u32, frames: &mpsc::UnboundedSender<SupervisorFrame>) {
+    let started_micros = durio_platform::current()
+        .running_process(leader)
+        .ok()
+        .flatten()
+        .map(|p| p.identity.started_micros);
+    let _ = frames.send(SupervisorFrame::Started {
+        exec_id,
+        leader,
+        started_micros,
+    });
+}
+
+/// 已回收的组长的退出；组长未退出（未回收）为 None。取不到退出状态时为原因。
+fn exit_of(
+    status: Option<std::io::Result<std::process::ExitStatus>>,
+) -> Result<Option<ExecExit>, String> {
+    let platform = durio_platform::current();
+    match status.map(|s| s.map(|s| platform.exit_cause(s))) {
+        None => Ok(None),
+        Some(Ok(ExitCause::Code(code))) => Ok(Some(ExecExit::Code { code })),
+        Some(Ok(ExitCause::Signal(signal))) => Ok(Some(ExecExit::Signal { signal })),
+        Some(Err(e)) => Err(format!("无法取得命令的退出状态：{e}")),
+    }
+}
+
+/// 等组长退出或收到停止请求，然后收束整个进程组；组长只观察、不回收。
+/// 停止：先协作、宽限期满再强制。自行结束：组里残留的成员强制终止（没有后台作业）。
+async fn collect(leader: u32, stopped: oneshot::Receiver<Duration>) -> GroupStop {
+    let platform = durio_platform::current();
+    let mut exit = tokio::task::spawn_blocking(move || {
+        let _ = durio_platform::current().wait_child_exited(leader);
+    });
+    let grace = tokio::select! {
+        _ = &mut exit => Duration::ZERO,
+        grace = stopped => grace.unwrap_or(Duration::ZERO),
+    };
+    let plan = StopPlan {
+        grace,
+        kill_wait: KILL_WAIT,
+    };
+    stop_group(&platform, leader, Leader::Owned, plan).await
 }
 
 /// 尚未启动的边界内命令，及其合并输出与进入边界确认的读端。

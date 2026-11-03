@@ -1,0 +1,31 @@
+{
+  "argv": [
+    "cargo",
+    "test",
+    "-p",
+    "durio-desktop",
+    "--",
+    "--color",
+    "never",
+    "store::",
+    "gateway::tests::terminate_keeps_killing",
+    "toolchain::tests::a_hung_login_shell"
+  ],
+  "parser": "cargo",
+  "phase": "green",
+  "inputs": [
+    "apps/desktop/src-tauri/src",
+    "crates",
+    "Cargo.toml",
+    "Cargo.lock"
+  ],
+  "expectedTests": [
+    "store::approvals::tests::a_revoked_approval_grants_nothing_any_more_and_revoking_again_changes_nothing",
+    "store::approvals::tests::removing_a_rule_hides_it_bumps_the_rule_version_and_keeps_its_history",
+    "store::runs::tests::a_stop_request_is_kept_apart_from_how_the_run_ended_and_only_the_first_counts",
+    "toolchain::tests::a_hung_login_shell_whose_children_keep_forking_leaves_nothing_behind",
+    "gateway::tests::terminate_keeps_killing_until_a_member_that_escaped_the_first_kill_is_gone"
+  ],
+  "timeoutMs": 600000,
+  "environment": "macOS 27.2 arm64；临时核心库、真实进程组与假平台；实现后"
+}

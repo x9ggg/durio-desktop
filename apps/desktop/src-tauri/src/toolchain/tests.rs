@@ -553,6 +553,55 @@ async fn a_login_shell_that_hangs_is_cut_off_with_its_children_and_known_roots_a
     }
 }
 
+/// 票 59：到期未报告 PATH 的登录 shell 若有子进程正在 fork，一次 SIGKILL 会漏掉正在创建的子进程；收束要发到组里
+/// 没有运行中的成员为止。漏网取决于真实的内核竞争（单次 SIGKILL 时本机约四分之一的轮次漏网），所以连做几轮。
+#[tokio::test]
+async fn a_hung_login_shell_whose_children_keep_forking_leaves_nothing_behind() {
+    let fx = fx();
+    let platform = durio_platform::current();
+    for round in 0..4 {
+        let pid_file = fx.root.join(format!("shell-{round}.pid"));
+        let shell = fx.login_shell(&format!(
+            "echo $$ > '{}'\ntrap '' TERM\nfor i in 1 2 3 4; do (while :; do sleep 30 & kill -9 $!; done) & done\nwait",
+            pid_file.display()
+        ));
+        let toolchain = Toolchain::new(
+            fx.store.clone(),
+            fx.locations_with(Ok(shell.clone()), Duration::from_millis(1500)),
+        );
+
+        let found = toolchain.discover().await;
+
+        assert!(matches!(found.login_path, LoginPathProbe::Failed { .. }));
+        let leader: u32 = std::fs::read_to_string(&pid_file)
+            .unwrap()
+            .trim()
+            .parse()
+            .unwrap();
+        let deadline = Instant::now() + Duration::from_secs(2);
+        let mut gone = false;
+        while Instant::now() < deadline {
+            if let Ok(false) = platform.process_group_alive(leader) {
+                gone = true;
+                break;
+            }
+            tokio::time::sleep(Duration::from_millis(25)).await;
+        }
+        // 测试自己收拾漏网的成员：反复强制终止，直到组消失。
+        while !gone
+            && platform
+                .signal_process_group(leader, durio_platform::GroupSignal::Kill)
+                .unwrap_or(false)
+        {
+            tokio::time::sleep(Duration::from_millis(1)).await;
+        }
+        assert!(
+            gone,
+            "round {round}: a child forked during the kill outlived the shell"
+        );
+    }
+}
+
 #[tokio::test]
 async fn a_login_shell_that_cannot_start_or_reports_no_path_is_a_diagnosed_failure() {
     let fx = fx();

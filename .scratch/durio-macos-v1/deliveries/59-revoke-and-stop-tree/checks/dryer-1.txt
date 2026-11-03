@@ -1,0 +1,12 @@
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-t59/Durio-desktop/.metrics/dry.edn
+DUPLICATE score=1.00
+  apps/desktop/src/approvalView.test.ts:223-237
+  apps/desktop/src/runView.test.ts:41-55
+
+DUPLICATE score=1.00
+  apps/desktop/src/approvalView.ts:99-108
+  apps/desktop/src/runView.ts:395-404
+
+DUPLICATE score=0.91
+  apps/desktop/src-tauri/src/store/tools.rs:81-89
+  apps/desktop/src-tauri/src/store/tools.rs:203-216

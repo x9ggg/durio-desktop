@@ -155,6 +155,7 @@ impl RunManager {
             Some(PauseEnd::Resumed) => RunControlOutcome::Repeated,
             Some(PauseEnd::RunEnded) => rebuild("Run 已结束"),
             Some(PauseEnd::HostRestarted) => rebuild("宿主已重新启动，原执行已不在"),
+            Some(PauseEnd::Stopped) => rebuild("Run 已被用户停止"),
             None => match self.resume_check(run_id) {
                 Err(refused) => refused,
                 Ok(()) => self.gate.locked(|| self.finish_resume(run_id, pause_id))?,
@@ -195,8 +196,13 @@ impl RunManager {
         Ok(RunControlOutcome::Applied)
     }
 
-    /// Run 不在执行中的原因（记录缺口、已结束）；仍在执行为 None。调用者持有派发锁时，结论与停止互不错过。
+    /// Run 不在执行中的原因（用户已停止〔票 59〕、记录缺口、已结束）；仍在执行为 None。调用者持有派发锁时，结论与
+    /// 停止互不错过。用户的停止先于缺口报告：停止请求本身记不下来时（缺口），命令仍是因停止而未执行。暂停判定也经
+    /// 这里，所以 Run 停止后暂停不再扣住任何东西。
     pub(super) fn not_running(&self, run_id: &str) -> Option<String> {
+        if let Some(why) = unpoisoned(&self.gate.stops).get(run_id) {
+            return Some(format!("Run 已停止（{why}）"));
+        }
         if let Some(gap) = unpoisoned(&self.gate.gaps).get(run_id) {
             return Some(format!("Run 因记录缺口已停止（{gap}）"));
         }

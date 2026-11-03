@@ -8,6 +8,10 @@
 //! 凭证或中继 token。启动时做一次隔离自检（[`SupervisorHub::self_check`]），通过之前不为任何 Run 拉起监督器。
 //! 监督器不可用、断开或进不了边界时如实报告，不退回其他执行方式。[`Supervisor`] 丢弃或
 //! [`Supervisor::close`] 时关闭控制通道并收束其进程组。
+//!
+//! 停止（票 59）：[`Supervisor::stop`] 请监督器先协作、宽限期满再强制终止该命令的进程组；结果分开带回组长的实际
+//! 退出与收束结果。控制通道在结果到达前结束时，宿主按监督器回报的组长身份自己核对它的进程组：组长仍是记录的
+//! 那个进程才发信号，否则只观察；核对不了即为收束未确认，不当作已停止。
 
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
@@ -16,11 +20,11 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
-use durio_platform::Platform;
+use durio_platform::{Leader, Platform, ProcessIdentity, StopPlan, stop_group};
 use durio_protocol::app::{ExecutionBasis, IsolationCheck};
 use durio_protocol::supervisor::{
     ENV_SUPERVISOR_RUN, ENV_SUPERVISOR_SOCKET, ENV_SUPERVISOR_TOKEN, ExecExit, ExecutionGrant,
-    SupervisorCommand, SupervisorFrame,
+    ProcessCollection, SupervisorCommand, SupervisorFrame,
 };
 use durio_protocol::{PROTOCOL_VERSION, frame_line};
 use tokio::io::{AsyncBufReadExt, AsyncReadExt, AsyncWriteExt, BufReader};
@@ -38,8 +42,15 @@ const HANDSHAKE_TIMEOUT: Duration = Duration::from_secs(5);
 const MAX_HELLO_BYTES: u64 = 64 * 1024;
 const CHANNEL_ENDED: &str = "执行监督器控制通道已结束";
 const RUN_ENDED: &str = "Run 已结束，执行监督器已收束";
-/// 控制通道关闭后等待监督器自行终止命令并退出的时限。
+/// 控制通道关闭后等待监督器自行终止命令并退出的时限（须长于监督器强制终止后的等待）。
 const SELF_EXIT_GRACE: Duration = Duration::from_secs(3);
+/// 停止命令的有效宽限：先请命令协作退出，期满仍有运行中的成员再强制终止（票 10、票 59 实现默认值）。
+#[cfg(not(test))]
+pub const STOP_GRACE: Duration = Duration::from_secs(3);
+#[cfg(test)]
+pub const STOP_GRACE: Duration = Duration::from_millis(500);
+/// 强制终止后等组里没有运行中成员的上限。
+pub const KILL_WAIT: Duration = Duration::from_secs(2);
 
 #[derive(Clone)]
 pub struct SupervisorLaunch {
@@ -63,14 +74,28 @@ impl SupervisorLaunch {
 /// 一次命令的结局。
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum ExecOutcome {
+    /// 命令已结束：组长的实际退出（收束到期仍未退出时为 None）、合并输出与其进程组的收束结果。
     Finished {
-        exit: ExecExit,
+        exit: Option<ExecExit>,
         output: String,
+        collection: ProcessCollection,
+        process: Option<ExecProcess>,
     },
     /// 命令未能启动。
     StartFailed(String),
-    /// 命令已交出，但控制通道在结果到达前结束：结果未知。
-    Lost(String),
+    /// 命令已交出，但控制通道在结果到达前结束：结果未知。`collection` 是宿主自己核对其进程组的结果。
+    Lost {
+        detail: String,
+        collection: ProcessCollection,
+        process: Option<ExecProcess>,
+    },
+}
+
+/// 命令进程：组长（其 pid 即进程组号）与它的启动时刻（读不到时为 None）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct ExecProcess {
+    pub leader: u32,
+    pub started_micros: Option<u64>,
 }
 
 /// 等待监督器握手的 Run：一次性 token 与交出连接的通道。
@@ -284,7 +309,9 @@ impl SupervisorHub {
             .env(ENV_SUPERVISOR_RUN, run_id)
             .stdin(Stdio::null())
             .stdout(Stdio::piped())
-            .stderr(Stdio::piped());
+            .stderr(Stdio::piped())
+            // 握手期间被放弃（Run 已停止）时，丢弃即终止还没连上的监督器。
+            .kill_on_drop(true);
         platform.own_process_group(&mut command);
         let spawned = command.spawn();
         let mut child = match spawned {
@@ -367,8 +394,9 @@ impl SelfCheck {
         let written = std::fs::read_to_string(self.workspace.join("written.txt")).ok();
         match &outcome {
             ExecOutcome::Finished {
-                exit: ExecExit::Code { code: 0 },
+                exit: Some(ExecExit::Code { code: 0 }),
                 output,
+                ..
             } if output.contains(CANARY_TEXT) && written.as_deref() == Some("written\n") => Ok(()),
             _ => Err(format!("边界内读写 Workspace 失败：{outcome:?}")),
         }
@@ -398,8 +426,8 @@ fn system_basis() -> ExecutionBasis {
 /// 阴性对照：命令须已运行且被拒绝（非零退出、输出里没有 canary）。
 fn refused(what: &str, outcome: ExecOutcome) -> Result<(), String> {
     match &outcome {
-        ExecOutcome::Finished { exit, output }
-            if *exit != (ExecExit::Code { code: 0 }) && !output.contains(CANARY_TEXT) =>
+        ExecOutcome::Finished { exit, output, .. }
+            if *exit != Some(ExecExit::Code { code: 0 }) && !output.contains(CANARY_TEXT) =>
         {
             Ok(())
         }
@@ -485,7 +513,10 @@ async fn forward<W: AsyncWriteExt + Unpin>(
     waiting: &mut HashMap<u64, oneshot::Sender<ExecOutcome>>,
 ) -> std::io::Result<()> {
     let (exec_id, command, cwd, authorized, reply) = match op {
-        Op::Kill { exec_id } => return send(write, &SupervisorCommand::Kill { exec_id }).await,
+        Op::Stop { exec_id, grace } => {
+            let grace_ms = grace.as_millis() as u64;
+            return send(write, &SupervisorCommand::Stop { exec_id, grace_ms }).await;
+        }
         Op::Exec {
             exec_id,
             command,
@@ -522,12 +553,14 @@ enum Op {
         authorized: Authorized,
         reply: oneshot::Sender<ExecOutcome>,
     },
-    Kill {
+    Stop {
         exec_id: u64,
+        grace: Duration,
     },
 }
 
-/// 一个 Run 的执行监督器。丢弃或 [`Supervisor::close`] 后控制通道关闭，未完成的命令结局为 Lost。
+/// 一个 Run 的执行监督器。丢弃或 [`Supervisor::close`] 后控制通道关闭，未完成的命令结局为 Lost（附宿主自己
+/// 核对其进程组的结果）。
 pub struct Supervisor {
     pid: u32,
     next_exec: AtomicU64,
@@ -585,16 +618,18 @@ impl Supervisor {
             if !queued {
                 return ExecOutcome::StartFailed(CHANNEL_ENDED.into());
             }
-            // 通道任务对每条交出的命令都会回复；回复端被丢弃只可能是任务异常结束，结果按未知处理。
-            outcome
-                .await
-                .unwrap_or_else(|_| ExecOutcome::Lost(CHANNEL_ENDED.into()))
+            // 通道任务对每条交出的命令都会回复；回复端被丢弃只可能是任务异常结束，结果与收束都未知。
+            outcome.await.unwrap_or_else(|_| ExecOutcome::Lost {
+                detail: CHANNEL_ENDED.into(),
+                collection: unidentified(),
+                process: None,
+            })
         }
     }
 
-    /// 终止该命令的整个进程组。
-    pub fn kill(&self, exec_id: u64) {
-        let _ = self.ops.send(Op::Kill { exec_id });
+    /// 停止该命令：先请其进程组协作退出，`grace` 期满仍有运行中的成员再强制终止；尚未启动的不再启动。
+    pub fn stop(&self, exec_id: u64, grace: Duration) {
+        let _ = self.ops.send(Op::Stop { exec_id, grace });
     }
 
     /// 关闭控制通道：监督器终止仍在运行的命令后退出，宿主随后收束其进程组。
@@ -619,8 +654,8 @@ struct Channel {
     tmp: PathBuf,
 }
 
-/// 一个监督器的控制通道：转发命令、按 `exec_id` 交付结果；结束时未完成的命令记为 Lost，
-/// 收束进程组后删除本 Run 的临时目录。
+/// 一个监督器的控制通道：转发命令、记下命令进程的身份、按 `exec_id` 交付结果；结束时收束监督器的进程组，
+/// 再核对未完成命令的进程组后记为 Lost；最后删除本 Run 的临时目录。
 async fn run_channel(
     channel: Channel,
     mut ops: mpsc::UnboundedReceiver<Op>,
@@ -635,6 +670,7 @@ async fn run_channel(
     let (read, mut write) = connection.into_split();
     let mut lines = BufReader::new(read).lines();
     let mut waiting: HashMap<u64, oneshot::Sender<ExecOutcome>> = HashMap::new();
+    let mut started: HashMap<u64, ExecProcess> = HashMap::new();
     let ended = loop {
         tokio::select! {
             op = ops.recv() => {
@@ -645,22 +681,17 @@ async fn run_channel(
             }
             line = lines.next_line() => {
                 let Ok(Some(line)) = line else { break "执行监督器控制通道已关闭".to_owned() };
-                let (exec_id, outcome) = match serde_json::from_str(&line) {
-                    Ok(SupervisorFrame::Finished { exec_id, exit, output }) => (exec_id, ExecOutcome::Finished { exit, output }),
-                    Ok(SupervisorFrame::StartFailed { exec_id, detail }) => (exec_id, ExecOutcome::StartFailed(detail)),
-                    _ => break "执行监督器发来不合协议的帧".to_owned(),
+                let Ok(frame) = serde_json::from_str(&line) else {
+                    break "执行监督器发来不合协议的帧".to_owned();
                 };
-                if let Some(reply) = waiting.remove(&exec_id) {
-                    let _ = reply.send(outcome);
+                if let Err(detail) = deliver(frame, &mut waiting, &mut started) {
+                    break detail;
                 }
             }
             _ = &mut closed => break RUN_ENDED.to_owned(),
         }
     };
-    // 已交给监督器的命令结果未知；还在队列里的命令没有交出，记为未启动。
-    for (_, reply) in waiting.drain() {
-        let _ = reply.send(ExecOutcome::Lost(format!("{ended}；命令结果未知")));
-    }
+    // 还在队列里的命令没有交出，记为未启动。
     ops.close();
     while let Ok(op) = ops.try_recv() {
         if let Op::Exec { reply, .. } = op {
@@ -675,8 +706,95 @@ async fn run_channel(
     let _ = tokio::time::timeout(SELF_EXIT_GRACE, child.wait()).await;
     let collected = terminate(&durio_platform::current(), &mut child, pid).await;
     eprintln!("[durio] 执行监督器进程组 {pid} 收束（{ended}）：{collected:?}");
+    // 已交给监督器的命令结果未知；监督器已不在，宿主自己核对它们的进程组。
+    for (exec_id, reply) in waiting.drain() {
+        let process = started.get(&exec_id).copied();
+        let lost = ExecOutcome::Lost {
+            detail: format!("{ended}；命令结果未知"),
+            collection: collect_orphan(process).await,
+            process,
+        };
+        let _ = reply.send(lost);
+    }
     if let Err(e) = std::fs::remove_dir_all(&tmp) {
         eprintln!("[durio] 无法删除 Run 临时目录 {}：{e}", tmp.display());
+    }
+}
+
+/// 交付监督器的一帧：记下命令进程的身份，或把结果交给等它的命令。帧不合协议时为原因。
+fn deliver(
+    frame: SupervisorFrame,
+    waiting: &mut HashMap<u64, oneshot::Sender<ExecOutcome>>,
+    started: &mut HashMap<u64, ExecProcess>,
+) -> Result<(), String> {
+    let (exec_id, outcome) = match frame {
+        SupervisorFrame::Started {
+            exec_id,
+            leader,
+            started_micros,
+        } => {
+            let process = ExecProcess {
+                leader,
+                started_micros,
+            };
+            started.insert(exec_id, process);
+            return Ok(());
+        }
+        SupervisorFrame::Finished {
+            exec_id,
+            exit,
+            output,
+            collection,
+        } => {
+            let process = started.remove(&exec_id);
+            let finished = ExecOutcome::Finished {
+                exit,
+                output,
+                collection,
+                process,
+            };
+            (exec_id, finished)
+        }
+        SupervisorFrame::StartFailed { exec_id, detail } => {
+            started.remove(&exec_id);
+            (exec_id, ExecOutcome::StartFailed(detail))
+        }
+        SupervisorFrame::Hello { .. } => return Err("执行监督器发来不合协议的帧".to_owned()),
+    };
+    if let Some(reply) = waiting.remove(&exec_id) {
+        let _ = reply.send(outcome);
+    }
+    Ok(())
+}
+
+/// 监督器不在之后收束一条命令的进程组：组长仍是回报的那个进程（pid 与启动时刻都相同）才发信号；
+/// 身份不明（没收到启动回报或读不到启动时刻）时不发信号，收束未确认。
+pub async fn collect_orphan(process: Option<ExecProcess>) -> ProcessCollection {
+    let Some(ExecProcess {
+        leader,
+        started_micros: Some(started_micros),
+    }) = process
+    else {
+        return unidentified();
+    };
+    let recorded = ProcessIdentity {
+        pid: leader,
+        started_micros,
+    };
+    let plan = StopPlan {
+        grace: STOP_GRACE,
+        kill_wait: KILL_WAIT,
+    };
+    let platform = durio_platform::current();
+    durio_supervisor::collection_of(
+        stop_group(&platform, leader, Leader::Recorded(recorded), plan).await,
+    )
+}
+
+fn unidentified() -> ProcessCollection {
+    ProcessCollection::Pending {
+        running: Vec::new(),
+        detail: "命令进程的身份不明，无法核对它的进程组".into(),
     }
 }
 
@@ -750,12 +868,26 @@ mod tests {
             supervisor.exec(fast, "echo FAST; exit 4", dirs.cwd(), &authorized),
         );
 
-        let finished = |code, output: &str| ExecOutcome::Finished {
-            exit: ExecExit::Code { code },
-            output: output.into(),
+        let result = |outcome| match outcome {
+            ExecOutcome::Finished {
+                exit,
+                output,
+                collection,
+                process,
+            } => (exit, output, collection, process.is_some()),
+            other => panic!("expected Finished: {other:?}"),
         };
-        assert_eq!(slow, finished(0, "SLOW\n"));
-        assert_eq!(fast, finished(4, "FAST\n"));
+        let finished = |code, output: &str| {
+            let collected = ProcessCollection::Collected { forced: false };
+            (
+                Some(ExecExit::Code { code }),
+                output.to_owned(),
+                collected,
+                true,
+            )
+        };
+        assert_eq!(result(slow), finished(0, "SLOW\n"));
+        assert_eq!(result(fast), finished(4, "FAST\n"));
     }
 
     #[tokio::test]
@@ -921,8 +1053,10 @@ mod tests {
             forbidden: dirs.data.path().to_path_buf(),
         };
         let finished = |code, output: &str| ExecOutcome::Finished {
-            exit: ExecExit::Code { code },
+            exit: Some(ExecExit::Code { code }),
             output: output.into(),
+            collection: ProcessCollection::Collected { forced: false },
+            process: None,
         };
         let canary = format!("{CANARY_TEXT}\n");
 

@@ -624,6 +624,45 @@ const MIGRATIONS: &[&str] = &["
         CHECK ((sha256 IS NULL) = (size IS NULL)),
         CHECK ((start_line IS NULL) = (end_line IS NULL))
     ) STRICT;
+", "
+    -- 票 59：停止请求、撤销授权与进程收束（票 10「暂停、停止与控制范围」、票 08）。Run 另记用户的停止请求（时刻与
+    -- 原因），与它的结局分开。ToolCall 另记宿主为何要求停止它（与 Provider 的停止请求、实际结局都分开）、命令
+    -- 进程组的组长，以及该组的收束结果（JSON：已收束／未确认）；未确认时依赖它的资源保持占用。批准可被撤销
+    -- （撤销时刻），撤销后不再授权任何命令；规则可被删除（删除时刻，记录保留），删除使规则集版本加一。
+    -- 旧库没有这些事实，升级后为空，不补造停止请求、收束结果或撤销。
+    -- 停止请求与它结束的暂停同一事务写入：暂停的结束方式加 stopped（票 58 的表按原样重建、记录原样搬过去；
+    -- 控制记录一并重建，使它引用新表）。
+    ALTER TABLE run ADD COLUMN stop_requested_at INTEGER;
+    CREATE TABLE run_pause_59 (
+        id TEXT PRIMARY KEY,
+        run_id TEXT NOT NULL REFERENCES run(id),
+        requested_at INTEGER NOT NULL,
+        paused_at INTEGER,
+        ended_at INTEGER,
+        end_kind TEXT CHECK (end_kind IN ('resumed', 'runEnded', 'hostRestarted', 'stopped')),
+        CHECK ((ended_at IS NULL) = (end_kind IS NULL))
+    ) STRICT;
+    INSERT INTO run_pause_59 SELECT id, run_id, requested_at, paused_at, ended_at, end_kind FROM run_pause;
+    CREATE TABLE run_control_59 (
+        id INTEGER PRIMARY KEY,
+        run_id TEXT NOT NULL REFERENCES run(id),
+        kind TEXT NOT NULL CHECK (kind IN ('pause', 'resume')),
+        pause_id TEXT REFERENCES run_pause_59(id),
+        requested_at INTEGER NOT NULL,
+        outcome TEXT NOT NULL
+    ) STRICT;
+    INSERT INTO run_control_59 SELECT id, run_id, kind, pause_id, requested_at, outcome FROM run_control;
+    DROP TABLE run_control;
+    DROP TABLE run_pause;
+    ALTER TABLE run_pause_59 RENAME TO run_pause;
+    ALTER TABLE run_control_59 RENAME TO run_control;
+    CREATE UNIQUE INDEX run_pause_open ON run_pause (run_id) WHERE ended_at IS NULL;
+    ALTER TABLE run ADD COLUMN stop_reason TEXT;
+    ALTER TABLE tool_call ADD COLUMN host_stop TEXT;
+    ALTER TABLE tool_call ADD COLUMN process_leader INTEGER;
+    ALTER TABLE tool_call ADD COLUMN collection TEXT;
+    ALTER TABLE approval ADD COLUMN revoked_at INTEGER;
+    ALTER TABLE workspace_rule ADD COLUMN removed_at INTEGER;
 "];
 
 pub struct CoreStore {
@@ -1417,6 +1456,8 @@ mod tests {
             state: &state,
             output: None,
             stop_requested: false,
+            host_stop: None,
+            process: None,
         };
         store.finish_tool_call(&id, &end).unwrap();
         assert!(
@@ -1474,6 +1515,8 @@ mod tests {
                     state: &killed,
                     output: Some(&output),
                     stop_requested: false,
+                    host_stop: None,
+                    process: None,
                 },
             )
             .unwrap();

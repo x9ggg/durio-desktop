@@ -2,8 +2,12 @@
 //!
 //! 宿主拉起监督器时经环境变量交付 socket 路径、一次性 token 与 Run 身份；监督器连接后先发
 //! [`SupervisorFrame::Hello`]，宿主回 [`SupervisorCommand::Welcome`] 或 [`SupervisorCommand::Rejected`]。
-//! 之后宿主发 [`SupervisorCommand::Exec`]／[`SupervisorCommand::Kill`]，监督器以同一 `exec_id` 回报结果。
-//! 控制通道结束时，监督器终止仍在运行的命令并退出。监督器不持有任何凭证。
+//! 之后宿主发 [`SupervisorCommand::Exec`]／[`SupervisorCommand::Stop`]，监督器以同一 `exec_id` 回报命令进程的
+//! 身份（[`SupervisorFrame::Started`]）与结果。控制通道结束时，监督器强制终止仍在运行的命令并退出。
+//! 监督器不持有任何凭证。
+//!
+//! 结果分开回报实际退出（组长的退出码或信号）与收束（[`ProcessCollection`]，票 59）：命令的进程组是声明的收束
+//! 范围，组长退出、发出信号都不等于组里已没有运行中的成员。
 //!
 //! 每条 Exec 带宿主为它下发的有效授权（[`ExecutionGrant`]，票 25、票 55）：监督器据此生成 Seatbelt profile，
 //! 只经 `/usr/bin/sandbox-exec` 启动命令；没有不带边界的执行方式。
@@ -28,11 +32,19 @@ pub enum SupervisorFrame {
         run_id: String,
         token: String,
     },
-    /// 命令已结束；`output` 是合并的 stdout／stderr（按写出顺序，UTF-8 有损解码）。
+    /// 命令进程已启动：组长（其 pid 即命令的进程组号）与它的启动时刻（微秒；读不到时为 None）。
+    Started {
+        exec_id: u64,
+        leader: u32,
+        started_micros: Option<u64>,
+    },
+    /// 命令已结束；`output` 是合并的 stdout／stderr（按写出顺序，UTF-8 有损解码）。`exit` 为组长的退出；
+    /// 收束到期组长仍未退出时为 None。`collection` 是其进程组的收束结果。
     Finished {
         exec_id: u64,
-        exit: ExecExit,
+        exit: Option<ExecExit>,
         output: String,
+        collection: ProcessCollection,
     },
     /// 命令未能启动。
     StartFailed { exec_id: u64, detail: String },
@@ -69,10 +81,25 @@ pub enum SupervisorCommand {
         env: Vec<(String, String)>,
         grant: ExecutionGrant,
     },
-    /// 终止该命令的整个进程组。
-    Kill {
+    /// 停止该命令：先请整个进程组协作退出，`grace_ms` 毫秒后仍有运行中的成员再强制终止；尚未启动的不再启动。
+    Stop {
         exec_id: u64,
+        grace_ms: u64,
     },
+}
+
+/// 命令进程组的收束结果（票 59）。只有组里已没有运行中的成员才算收束。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(
+    tag = "state",
+    rename_all = "camelCase",
+    rename_all_fields = "camelCase"
+)]
+pub enum ProcessCollection {
+    /// 组里已没有运行中的成员；`forced`：宽限期满后强制终止过。
+    Collected { forced: bool },
+    /// 无法确认已收束：仍有运行中的成员（`running`）、成员无法查看，或进程身份无法核对。依赖它的资源保持占用。
+    Pending { running: Vec<u32>, detail: String },
 }
 
 /// 宿主为一条命令下发的有效授权（票 25 文件与网络边界）：监督器据此生成 deny-default 的 Seatbelt profile。

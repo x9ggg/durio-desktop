@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "verdict": "SURVIVED",
+  "reason": "expected tests still passed",
+  "baseline": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-t59/Durio-desktop/.scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/manual-mutants/base/receipt.json",
+    "sha256": "7e5b6bc477426833d7ad96228bd00b2ddbc62c964749dc01257ae40e99e3903a"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-t59/Durio-desktop/.scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/manual-mutants/m4c-stop-keeps-pause/receipt.json",
+    "sha256": "281b017405f9d2445b31e79b24fd8d67ef0cd108ea3d463799b4560093768ef9"
+  },
+  "actualChanges": [
+    "apps/desktop/src-tauri/src/run_manager.rs"
+  ],
+  "failureContains": [
+    "the held reply reached the Provider"
+  ],
+  "killedBy": []
+}

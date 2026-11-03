@@ -1,0 +1,33 @@
+Wrote /private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/t59/wt/.metrics/mutate/approvalView.edn
+Wrote /private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/t59/wt/.metrics/mutate/durio_platform/group.edn
+Wrote /private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/t59/wt/.metrics/mutate/durio_supervisor.edn
+Wrote /private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/t59/wt/.metrics/mutate/durio_supervisor/Exec.edn
+Wrote /private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/t59/wt/.metrics/mutate/durio_supervisor/Running.edn
+Wrote /private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/t59/wt/.metrics/mutate/runView.edn
+KILLED    crates/supervisor/src/main.rs:273 true -> false
+KILLED    crates/supervisor/src/main.rs:278 && -> ||
+KILLED    crates/supervisor/src/main.rs:278 delete !
+KILLED    crates/supervisor/src/main.rs:278 > -> >=
+KILLED    crates/supervisor/src/main.rs:278 0 -> 1
+Function     Namespace                  Killed  Survived  Uncovered  Sites   Score
+----------------------------------------------------------------------------------
+accept       durio_supervisor::Running       0         0          0      1    n/a
+collect      durio_supervisor                0         0          0      0    n/a
+connect      durio_supervisor                0         0          0      0    n/a
+drained      durio_supervisor                0         0          0      0    n/a
+exit_of      durio_supervisor                0         0          0      0    n/a
+lock         durio_supervisor::Running       0         0          0      1    n/a
+main         durio_supervisor                0         0          0      0    n/a
+next_command durio_supervisor                0         0          0      0    n/a
+report_start durio_supervisor                0         0          0      0    n/a
+run          durio_supervisor::Exec          0         0          0      0    n/a
+sandboxed    durio_supervisor                0         0          0      0    n/a
+serve        durio_supervisor                0         0          0      0    n/a
+start        durio_supervisor::Running       0         0          0      1    n/a
+stop         durio_supervisor::Running       0         0          0      0    n/a
+stop         durio_supervisor                0         0          0      1    n/a
+stop_all     durio_supervisor::Running       0         0          0      0    n/a
+write_frame  durio_supervisor                0         0          0      0    n/a
+execute      durio_supervisor                5         0          0      5 100.0%
+----------------------------------------------------------------------------------
+Total                                        5         0          0      9  100.0%

@@ -15,15 +15,15 @@ impl Fx {
         self.manager.pause_run(run_id, key).unwrap()
     }
 
-    fn pause(&self, run_id: &str) -> RunControlAnswer {
+    pub(super) fn pause(&self, run_id: &str) -> RunControlAnswer {
         self.pause_with(run_id, &key())
     }
 
-    fn resume(&self, run_id: &str, pause_id: &str) -> RunControlAnswer {
+    pub(super) fn resume(&self, run_id: &str, pause_id: &str) -> RunControlAnswer {
         self.manager.resume_run(run_id, pause_id).unwrap()
     }
 
-    fn pause_now(&self, run_id: &str) -> Option<RunPause> {
+    pub(super) fn pause_now(&self, run_id: &str) -> Option<RunPause> {
         self.manager
             .run_detail(run_id)
             .unwrap()
@@ -34,7 +34,7 @@ impl Fx {
     }
 
     /// 等暂停到达可继续边界。
-    async fn until_paused(&self, run_id: &str) -> RunPause {
+    pub(super) async fn until_paused(&self, run_id: &str) -> RunPause {
         for _ in 0..400 {
             if let Some(paused @ RunPause::Paused { .. }) = self.pause_now(run_id) {
                 return paused;
@@ -75,7 +75,7 @@ impl Fx {
         self.manager.run_detail(run_id).unwrap().unwrap().controls
     }
 
-    async fn batch_open(&self, run_id: &str) {
+    pub(super) async fn batch_open(&self, run_id: &str) {
         for _ in 0..400 {
             let detail = self.manager.run_detail(run_id).unwrap().unwrap();
             if detail
@@ -96,7 +96,7 @@ impl Fx {
 }
 
 /// 暂停已受理：答复生效、Run 仍在执行（不是已结束），返回暂停的身份。
-fn pausing(answer: RunControlAnswer) -> String {
+pub(super) fn pausing(answer: RunControlAnswer) -> String {
     assert_eq!(answer.outcome, RunControlOutcome::Applied, "{answer:?}");
     assert_eq!(answer.run.status, RunStatus::Running);
     match answer.run.pause.as_deref() {

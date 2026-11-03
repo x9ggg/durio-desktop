@@ -79,6 +79,24 @@ Implementation commits: **COMMITS**
 - 协议 v6 与并行的票 57 可能都改 `PROTOCOL_VERSION`、`HostFrame`、`run_manager.rs`，合入时需对齐版本号。
 - 待授权项：无。
 
+## 原生补证（合并构建）
+
+2026-11-04，原生补证 implementer 子 agent 在 worktree `/Users/nineofour/.codex/worktrees/durio-p1-native-60/Durio-desktop`（分支 `codex/p1-native-60`，基线 `7767e7fd`，已含 57、58、60 合并）上完成本节，只补原生证据，不改产品代码。上一节「原生」证据（`native/`）用的是 `9e3b5ce7` 之前的构建，之后 `9e3b5ce7`／`cc5a1b06` 与 58 的合并改动了 `turnContextView.ts`、`store/runs.rs`（`SUMMARY_SELECT` 列偏移修正）和 RunsPanel，所以在合并后的构建上重验。证据与逐项观察见 [deliveries/60-turn-context-snapshots/native-2](../deliveries/60-turn-context-snapshots/native-2/README.md)。
+
+- **构建**：`desktop-check.sh build`（debug，`tauri/custom-protocol`），HEAD `7767e7fdbfe1d4bf841cfa22db9079091a98b532`。`durio-desktop` SHA-256 `8270d503dc8b10a772a6d196a7ecc034269d4e76a3736c34032e96663a41a4a6`，`durio-supervisor` SHA-256 `978f5ca9b29a5294b982ede80d5541cbe341c07b14314cdfb28d34288de0d718`。环境为隔离 HOME、假上游（端口 0）与合成凭证；未调用真实模型，未读写 Keychain，未改 TCC、证书或签名。
+- **复核原有观察（成立）**：同一 Task 连续 3 个 Turn，Session、Task、AgentInstance 不变，每次输入各有 Turn 与 Run。文件树「加入下一 Turn」和真实 Monaco 选区（`src/a.ts` 第 1–3 行）都保存了快照。退出后把磁盘改为新版本再重开，Trace「Turn 上下文」仍读回发送时的内容。`AGENTS.md` 优先，`CLAUDE.md` 记为未加载并写明原因。`AGENTS.md` 改为 V2 后，下一 Run 重读。
+- **合并后的 RunsPanel（成立）**：暂停中和已暂停时，暂停控件（暂停／继续、控制历史）与 Turn 上下文卡出现在同一 Trace 里。Run 列表的轮次、输入与暂停状态，与 `SUMMARY_SELECT` 同构查询的 `task_id`、`session_id`、`turn_id`、`turn_seq` 和未结束暂停逐列一致，没有错位。
+- **验收 ④ 门控绑定（原生已走到）**：在 Monaco 修改 `notes.md`（已加入下一 Turn）但不保存，然后提交，出现门控对话框。三种选择的结果：
+  - 「全部保存后发送」：快照是保存后的内容，`buffer_decision.turn_id` 绑定第 1 轮。
+  - 「只用磁盘版发送」：快照是磁盘版，未保存修改没有出现在任何上游请求里，`turn_id` 绑定第 2 轮；第 3 轮也是这个选择，同样绑定。
+  - 「取消」：没有 Run 和请求，输入与附件保留，`turn_id` 为空。
+
+  Turn 上下文卡会说明当次的门控决定。
+
+- **失败不显示已发送（附件缺失这一种）**：先把附件加入下一 Turn，再在磁盘上删除它，然后发送。界面显示「附件 extra.md 不存在」，没有 Run、请求和回执，放行它的门控决定也没有绑定。
+- **问题**：未发现产品缺陷。旁注一处视觉问题：没有暂停历史的已完成 Run，Trace 顶部会渲染一个空的暂停卡底色块。
+- **未覆盖**：以下路径没有在原生界面构造：门控「另存为…」（需系统保存面板，属人工检查缺口）、选区版本过期、说明文件缺口、记录门控决定失败、Run 受理后上游失败的界面。机器负载很高（load average 41→98），观察中没有出现计时问题。
+
 ## Comments
 
 - 2026-11-03：用户确认 29 张纵向切片后，本票作为 47 的子票在本地发布；标题、范围与直接依赖沿用已确认方案。未认领、未实施、未提交、未推送或写 GitHub，父票 47 保持不变。
@@ -87,3 +105,4 @@ Implementation commits: **COMMITS**
 - 2026-11-04：前置 52、56 已关闭，认领实施；本票分支 `codex/p1-60-turn-context-snapshots`。未推送、未写 GitHub。
 - 2026-11-04：implementer 完成实现与证据，本地提交于分支 `codex/p1-60-turn-context-snapshots`，见 Delivery record；State 保持 open。未推送、未写 GitHub。
 - 2026-11-04：merger 整合：合并提交 `b07e85f3`（`codex/p1-remaining` `408f7630` 并入本票分支）；本票迁移排在票 57（第 19 条）、票 58（第 20 条）之后，最终为 `MIGRATIONS` 第 21 条；协议版本 `PROTOCOL_VERSION = 6`。冲突处理、调用方式调整与验证见合并提交信息与 `deliveries/60-turn-context-snapshots/checks/merge-1/`；首轮全包 `cargo test` 中 `pause::a_resume_whose_checks_fail_keeps_the_run_paused_until_they_pass` 失败 1 次（原始输出 `cargo-desktop-run-1-failed-first.txt`），其后 4 轮全包、单独 3 轮与 4 进程并发 16 轮均通过，未复现。未推送、未写 GitHub。
+- 2026-11-04：原生补证 implementer 在合并构建（`7767e7fd`）上复核原生观察，并补走验收 ④ 的门控决定与 Turn 绑定，记录见「原生补证（合并构建）」与 `deliveries/60-turn-context-snapshots/native-2/`；未改产品代码，State 保持 open。未推送、未写 GitHub。

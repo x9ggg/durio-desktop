@@ -16,7 +16,11 @@ use std::process::Stdio;
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
-use durio_platform::{AccessFailure, DirectoryIdentity, GroupSignal, Identified, Platform};
+use tokio::io::AsyncReadExt;
+
+use durio_platform::{
+    AccessFailure, DirectoryIdentity, GroupStop, Identified, Leader, Platform, StopPlan, stop_group,
+};
 use durio_protocol::app::{
     CommandLineTools, ExecutionBasis, LoginPathProbe, NotRegisteredReason, RegisterToolchain,
     RegisteredTool, ToolCandidate, ToolCheck, ToolKind, ToolProblem, ToolResource, ToolSource,
@@ -357,6 +361,31 @@ fn check(registered: &Inspected, locations: &Locations) -> ToolCheck {
     problem.map_or(ToolCheck::Matches, |problem| ToolCheck::Problem { problem })
 }
 
+/// 读完登录 shell 的标准输出并等它退出。
+async fn report_of(
+    child: &mut tokio::process::Child,
+) -> std::io::Result<(Vec<u8>, std::process::ExitStatus)> {
+    let mut stdout = child.stdout.take().expect("stdout 已设为 piped");
+    let mut bytes = Vec::new();
+    stdout.read_to_end(&mut bytes).await?;
+    child.wait().await.map(|status| (bytes, status))
+}
+
+/// 到期未报告的登录 shell：收束它的整个进程组（票 59，[`stop_group`]），组里没有运行中的成员之后才回收它。
+/// 返回收束结果的说明。
+async fn cut_off(child: &mut tokio::process::Child, leader: u32) -> String {
+    let plan = StopPlan {
+        grace: Duration::ZERO,
+        kill_wait: crate::supervisor::KILL_WAIT,
+    };
+    let stopped = stop_group(&durio_platform::current(), leader, Leader::Owned, plan).await;
+    let _ = child.try_wait();
+    match stopped {
+        GroupStop::Collected { .. } => "已终止".to_owned(),
+        other => format!("已强制终止，但收束未能确认：{other:?}"),
+    }
+}
+
 /// 运行登录 shell（不继承宿主环境），取它报告的 PATH。到期未报告时终止它的整个进程组。
 async fn probe_login_path(shell: &LoginShell, home: &Path) -> LoginPathProbe {
     let program = match &shell.program {
@@ -389,23 +418,24 @@ async fn probe_login_path(shell: &LoginShell, home: &Path) -> LoginPathProbe {
         .stderr(Stdio::null())
         .kill_on_drop(true);
     platform.own_process_group(&mut command);
-    let child = match command.spawn() {
+    let mut child = match command.spawn() {
         Ok(child) => child,
         Err(e) => return failed(format!("无法启动登录 shell：{e}")),
     };
     let leader = child.id().expect("刚拉起的子进程有 pid");
-    let Ok(output) = tokio::time::timeout(shell.timeout, child.wait_with_output()).await else {
-        let _ = platform.signal_process_group(leader, GroupSignal::Kill);
+    let reported = tokio::time::timeout(shell.timeout, report_of(&mut child)).await;
+    let Ok(output) = reported else {
+        let collected = cut_off(&mut child, leader).await;
         return failed(format!(
-            "登录 shell {} s 内没有报告 PATH，已终止",
+            "登录 shell {} s 内没有报告 PATH，{collected}",
             shell.timeout.as_secs_f64()
         ));
     };
-    let output = match output {
+    let (output, status) = match output {
         Ok(output) => output,
         Err(e) => return failed(format!("读取登录 shell 输出失败：{e}")),
     };
-    let stdout = String::from_utf8_lossy(&output.stdout);
+    let stdout = String::from_utf8_lossy(&output);
     match stdout
         .lines()
         .rev()
@@ -419,7 +449,7 @@ async fn probe_login_path(shell: &LoginShell, home: &Path) -> LoginPathProbe {
                 .map(str::to_owned)
                 .collect(),
         },
-        None => failed(format!("登录 shell 没有报告 PATH（{}）", output.status)),
+        None => failed(format!("登录 shell 没有报告 PATH（{status}）")),
     }
 }
 

@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "verdict": "INVALID",
+  "reason": "mutant run is RUNNER_ERROR, not a test assertion failure",
+  "baseline": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-t59/Durio-desktop/.scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/manual-mutants/base/receipt.json",
+    "sha256": "7e5b6bc477426833d7ad96228bd00b2ddbc62c964749dc01257ae40e99e3903a"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-t59/Durio-desktop/.scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/manual-mutants/m4-stop-not-in-not-running/receipt.json",
+    "sha256": "e82aba45716c0df024acd87df8b62f91c738d2c9a524d89ce9e9d05f23b933d4"
+  },
+  "actualChanges": [
+    "apps/desktop/src-tauri/src/run_manager/pause.rs"
+  ],
+  "failureContains": [
+    "the held reply reached the Provider"
+  ],
+  "killedBy": []
+}

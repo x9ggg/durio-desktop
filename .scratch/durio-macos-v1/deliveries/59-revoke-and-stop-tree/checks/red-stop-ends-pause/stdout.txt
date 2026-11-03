@@ -1,0 +1,46 @@
+
+running 3 tests
+test store::pauses::tests::a_stop_request_ends_the_open_pause_in_the_same_transaction ... FAILED
+test run_manager::tests::stop::stopping_a_run_still_pausing_ends_its_pause_and_it_reads_as_stopping_then_stopped ... FAILED
+test run_manager::tests::stop::stopping_a_paused_run_ends_its_pause_and_it_reads_as_stopping_then_stopped ... FAILED
+
+failures:
+
+---- store::pauses::tests::a_stop_request_ends_the_open_pause_in_the_same_transaction stdout ----
+
+thread 'store::pauses::tests::a_stop_request_ends_the_open_pause_in_the_same_transaction' (15691586) panicked at apps/desktop/src-tauri/src/store/pauses/tests.rs:270:5:
+assertion `left == right` failed: a stopped run is no longer paused
+  left: Some(Pausing { pause_id: "01a1a2e6-88ff-7141-a4b1-7936107f98f0", requested_at: 1793734379775 })
+ right: None
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- run_manager::tests::stop::stopping_a_run_still_pausing_ends_its_pause_and_it_reads_as_stopping_then_stopped stdout ----
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 75941 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway status: Connected { gateway_instance_id: "01a1a2e6-899b-72ae-9d0a-20b04383fd19", pid: 75942, protocol_version: 5, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+[durio] 执行监督器进程组 75995 收束（Run 已结束，执行监督器已收束）：OnTerminate
+
+thread 'run_manager::tests::stop::stopping_a_run_still_pausing_ends_its_pause_and_it_reads_as_stopping_then_stopped' (15691585) panicked at apps/desktop/src-tauri/src/run_manager/tests/stop.rs:799:5:
+assertion `left == right` failed: the host no longer shows it paused: Some(Pausing { pause_id: "01a1a2e6-8c9d-77de-834b-87c860b5e123", requested_at: 1793734380701 })
+  left: Some(Pausing { pause_id: "01a1a2e6-8c9d-77de-834b-87c860b5e123", requested_at: 1793734380701 })
+ right: None
+
+---- run_manager::tests::stop::stopping_a_paused_run_ends_its_pause_and_it_reads_as_stopping_then_stopped stdout ----
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 75940 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway status: Connected { gateway_instance_id: "01a1a2e6-899b-72ae-9d0a-20b153782d8a", pid: 75943, protocol_version: 5, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+[durio] 执行监督器进程组 75996 收束（Run 已结束，执行监督器已收束）：OnTerminate
+
+thread 'run_manager::tests::stop::stopping_a_paused_run_ends_its_pause_and_it_reads_as_stopping_then_stopped' (15691584) panicked at apps/desktop/src-tauri/src/run_manager/tests/stop.rs:799:5:
+assertion `left == right` failed: the host no longer shows it paused: Some(Paused { pause_id: "01a1a2e6-8c9f-718d-b541-7f757f30eedf", requested_at: 1793734380703, paused_at: 1793734380720 })
+  left: Some(Paused { pause_id: "01a1a2e6-8c9f-718d-b541-7f757f30eedf", requested_at: 1793734380703, paused_at: 1793734380720 })
+ right: None
+
+
+failures:
+    run_manager::tests::stop::stopping_a_paused_run_ends_its_pause_and_it_reads_as_stopping_then_stopped
+    run_manager::tests::stop::stopping_a_run_still_pausing_ends_its_pause_and_it_reads_as_stopping_then_stopped
+    store::pauses::tests::a_stop_request_ends_the_open_pause_in_the_same_transaction
+
+test result: FAILED. 0 passed; 3 failed; 0 ignored; 0 measured; 473 filtered out; finished in 1.10s
+

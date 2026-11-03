@@ -9,6 +9,7 @@ import type {
   RunDetail,
   RunReadiness,
   RunSummary,
+  StopAnswer,
   ToolCallView,
   WorkspaceView,
 } from '@durio/protocol';
@@ -28,6 +29,8 @@ import {
   requestSources,
   runOutput,
   runRow,
+  stopAnswerLine,
+  stopView,
   submission,
   toolRecordsText,
   traceFor,
@@ -51,6 +54,8 @@ const run = (over: Partial<RunSummary> = {}): RunSummary => ({
   acceptedAt: 1,
   endedAt: 2,
   modelRequestCount: 1,
+  stopRequest: null,
+  unsettledProcesses: 0,
   pause: null,
   ...over,
 });
@@ -370,6 +375,9 @@ const tool = (over: Partial<ToolCallView> = {}): ToolCallView => ({
   resultRequestId: 'q2',
   state: { state: 'exited', exitCode: 0, signal: null },
   stopRequested: false,
+  hostStop: null,
+  processLeader: 4300,
+  collection: { state: 'collected', forced: false },
   requestedAt: 1,
   endedAt: 2,
   outputBytes: 3,
@@ -399,6 +407,8 @@ test('a tool call shows its command, executor, workspace and the requests it cam
       ['来源', '模型调用 #1 的响应'],
       ['结果交给模型', '模型调用 #2'],
       ['完整输出', '3 字节'],
+      ['宿主停止', '无'],
+      ['进程收束', '已收束 · 组长 pid 4300 的进程组里已没有运行中的成员'],
     ],
   });
 });
@@ -416,7 +426,7 @@ test('a failed, unknown or unstarted command is never shown as a success', () =>
     [unknown.tone, unknown.label, unknown.detail],
     ['err', 'ToolCall #1 · bash · 结果未知', '监督器断开'],
   );
-  assert.deepEqual(unknown.facts.slice(-2), [
+  assert.deepEqual(unknown.facts.slice(-4, -2), [
     ['结果交给模型', '尚未交给模型'],
     ['完整输出', '未保存'],
   ]);
@@ -447,6 +457,77 @@ test('a stop request is shown next to how the command actually ended, never inst
   );
   assert.equal(unstarted.label, 'ToolCall #1 · bash · 未执行 · 已请求停止');
   assert.equal(describeToolCall(tool(), requests).label, 'ToolCall #1 · bash · 退出码 0');
+});
+
+test('票 59: why the host stopped a command and how its process group was collected are shown beside its real end', () => {
+  const stopped = describeToolCall(
+    tool({
+      state: { state: 'exited', exitCode: 143, signal: 15 },
+      hostStop: '用户请求停止',
+      collection: { state: 'collected', forced: true },
+    }),
+    requests,
+  );
+  assert.equal(stopped.label, 'ToolCall #1 · bash · 命令失败 · 被信号 15 终止（退出码 143） · 宿主已要求停止');
+  assert.deepEqual(stopped.facts.slice(-2), [
+    ['宿主停止', '用户请求停止'],
+    ['进程收束', '已收束 · 宽限期满后强制终止过 · 组长 pid 4300 的进程组里已没有运行中的成员'],
+  ]);
+  const pending = describeToolCall(
+    tool({
+      state: { state: 'unknown', detail: '监督器断开' },
+      collection: { state: 'pending', running: [51, 52], detail: '组长 4300 已不是记录的那个进程，未再发信号' },
+    }),
+    requests,
+  );
+  assert.deepEqual(pending.facts.at(-1), [
+    '进程收束',
+    '未确认：组长 4300 已不是记录的那个进程，未再发信号 · 仍在运行 51、52 · Workspace 写入占用保持',
+  ]);
+  assert.equal(pending.tone, 'err');
+  const unidentified = describeToolCall(
+    tool({ processLeader: null, collection: { state: 'pending', running: [], detail: '身份不明' } }),
+    requests,
+  );
+  assert.deepEqual(unidentified.facts.at(-1), ['进程收束', '未确认：身份不明 · Workspace 写入占用保持']);
+  assert.equal(unidentified.tone, 'err', 'an exit 0 with an unconfirmed collection is not a clean success');
+  const unstarted = describeToolCall(
+    tool({ state: { state: 'notStarted', detail: 'x' }, processLeader: null, collection: null }),
+    requests,
+  );
+  assert.deepEqual(unstarted.facts.at(-1), ['进程收束', '—（命令没有启动）']);
+});
+
+test('票 59: a live run can be stopped once; stopping, ended-by-stop and unsettled collection read apart', () => {
+  const requested = { requestedAt: 5, reason: '用户请求停止' };
+  assert.deepEqual(stopView(run({ status: { state: 'running' }, endedAt: null })), { canStop: true, note: '' });
+  assert.deepEqual(stopView(run({ status: { state: 'accepted' }, endedAt: null })), { canStop: true, note: '' });
+  assert.deepEqual(stopView(run({ status: { state: 'running' }, endedAt: null, stopRequest: requested })), {
+    canStop: false,
+    note: '正在停止（用户请求停止）：不再派发新动作，正在收束在途工作',
+  });
+  assert.deepEqual(stopView(run({ status: { state: 'aborted', detail: 'x' }, stopRequest: requested })), {
+    canStop: false,
+    note: '已按请求停止（用户请求停止）',
+  });
+  assert.deepEqual(stopView(run({ stopRequest: requested, unsettledProcesses: 2 })), {
+    canStop: false,
+    note: '停止未决：2 个命令的进程收束未确认，Workspace 写入占用保持',
+  });
+  assert.equal(
+    stopView(run({ unsettledProcesses: 1 })).note,
+    '停止未决：1 个命令的进程收束未确认，Workspace 写入占用保持',
+    'one unconfirmed collection is enough',
+  );
+  assert.deepEqual(stopView(run()), { canStop: false, note: '' });
+  const row = runRow(run({ status: { state: 'running' }, endedAt: null, stopRequest: requested }), 'x', false);
+  assert.equal(row.note, '正在停止（用户请求停止）：不再派发新动作，正在收束在途工作');
+  assert.equal(row.canStop, false);
+
+  const answer = (kind: StopAnswer['kind']): StopAnswer => ({ kind, run: run() });
+  assert.deepEqual(stopAnswerLine(answer('stopping')), { tone: 'ok', text: '已停止派发，正在收束在途工作' });
+  assert.deepEqual(stopAnswerLine(answer('repeated')), { tone: 'ok', text: '此前已请求停止' });
+  assert.deepEqual(stopAnswerLine(answer('ended')), { tone: 'ok', text: 'Run 已结束，没有可停止的执行' });
 });
 
 test('a model request names the tool calls whose results it first carried', () => {

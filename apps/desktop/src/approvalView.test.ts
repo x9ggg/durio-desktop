@@ -1,7 +1,16 @@
 import { strict as assert } from 'node:assert';
 import { test } from 'node:test';
 import type { ApprovalAnswer, ApprovalState, ApprovalView, ToolCallView, WorkspaceRules } from '@durio/protocol';
-import { accessFact, answerLine, decision, describeApproval, restartNote, rulesView } from './approvalView.ts';
+import {
+  accessFact,
+  answerLine,
+  canRevoke,
+  decision,
+  describeApproval,
+  restartNote,
+  revokeLine,
+  rulesView,
+} from './approvalView.ts';
 
 const approval = (state: ApprovalState, over: Partial<ApprovalView> = {}): ApprovalView => ({
   id: 'ap-1',
@@ -33,6 +42,9 @@ const tool = (over: Partial<ToolCallView> = {}): ToolCallView => ({
   resultRequestId: null,
   state: { state: 'running' },
   stopRequested: false,
+  hostStop: null,
+  processLeader: null,
+  collection: null,
   requestedAt: 0,
   endedAt: null,
   outputBytes: null,
@@ -73,6 +85,12 @@ test('an answered, expired or stale approval shows its real state and can no lon
       undefined,
       'err',
       '这条审批已失效 · Run 已结束，命令未执行',
+    ],
+    [
+      { state: 'revoked', decidedAt: 1, revokedAt: 2 },
+      tool({ supervisorPid: 7 }),
+      'err',
+      '已撤销 · 之后的命令不再获得这些资源，依赖它的在途命令已要求停止',
     ],
     [{ state: 'approved', decidedAt: 1, savedAsRule: false }, tool(), 'active', '已批准 · 等待交出 · 只在本 Run 有效'],
     [
@@ -169,7 +187,7 @@ test('saved workspace rules show their version and whether each still applies', 
   assert.deepEqual(rulesView(undefined), { title: 'Workspace 规则', lines: [] });
   assert.deepEqual(rulesView({ version: 0, rules: [] }), {
     title: 'Workspace 规则 · v0',
-    lines: [{ tone: 'ok', text: '没有保存的规则：越界访问逐 Run 批准' }],
+    lines: [{ tone: 'ok', text: '没有保存的规则：越界访问逐 Run 批准', ruleId: null }],
   });
   const rules: WorkspaceRules = {
     version: 2,
@@ -189,8 +207,33 @@ test('saved workspace rules show their version and whether each still applies', 
   assert.deepEqual(rulesView(rules), {
     title: 'Workspace 规则 · v2',
     lines: [
-      { tone: 'ok', text: '#1 读写 /real/outside · p' },
-      { tone: 'err', text: '#2 只读＋执行 /real/old · q · 未通过重验，不生效：路径现在解析到 /x' },
+      { tone: 'ok', text: '#1 读写 /real/outside · p', ruleId: 1 },
+      { tone: 'err', text: '#2 只读＋执行 /real/old · q · 未通过重验，不生效：路径现在解析到 /x', ruleId: 2 },
     ],
+  });
+});
+
+test('票 59: only an approval in force, in a run that still runs, can be revoked, and the reply says what happened', () => {
+  const approved = approval({ state: 'approved', decidedAt: 1, savedAsRule: false });
+  const running = { state: 'running' } as const;
+  assert.equal(canRevoke(approved, running), true);
+  assert.equal(canRevoke(approved, { state: 'accepted' }), true);
+  assert.equal(canRevoke(approved, { state: 'completed' }), false, 'nothing left to narrow');
+  assert.equal(canRevoke(approval({ state: 'pending' }), running), false, 'a waiting one is denied, not revoked');
+  assert.equal(canRevoke(approval({ state: 'revoked', decidedAt: 1, revokedAt: 2 }), running), false);
+
+  const revoked = approval({ state: 'revoked', decidedAt: 1, revokedAt: 2 });
+  assert.deepEqual(revokeLine({ kind: 'applied', approval: revoked }), {
+    tone: 'ok',
+    text: '已撤销：之后的命令不再获得这些资源，依赖它的在途命令已要求停止',
+  });
+  assert.deepEqual(revokeLine({ kind: 'repeated', approval: revoked }), { tone: 'ok', text: '此前已撤销' });
+  assert.deepEqual(revokeLine({ kind: 'refused', approval: approval({ state: 'denied', decidedAt: 1 }) }), {
+    tone: 'err',
+    text: '没有撤销：已拒绝 · 原操作未执行',
+  });
+  assert.deepEqual(answerLine({ kind: 'refused', approval: revoked }), {
+    tone: 'err',
+    text: '答复未生效：已撤销 · 之后的命令不再获得这些资源，依赖它的在途命令已要求停止',
   });
 });
