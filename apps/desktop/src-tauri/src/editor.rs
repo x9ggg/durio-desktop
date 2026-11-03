@@ -12,9 +12,9 @@ use std::sync::Arc;
 use base64::Engine;
 use durio_platform::Platform;
 use durio_protocol::app::{
-    CheckFile, DirectoryState, DiskState, FileContent, FileProblem, FileRefusal, FileVersion,
-    LargeLimit, LineEnding, OpenFile, OpenedFile, ReadOnly, SaveAs, SaveAsOutcome, SaveConflict,
-    SaveFile, SaveOutcome, TextEncoding, WorkspaceView,
+    CheckFile, DiskState, FileContent, FileProblem, FileRefusal, FileVersion, LargeLimit,
+    LineEnding, OpenFile, OpenedFile, ReadOnly, SaveAs, SaveAsOutcome, SaveConflict, SaveFile,
+    SaveOutcome, TextEncoding,
 };
 use sha2::{Digest, Sha256};
 
@@ -23,7 +23,7 @@ use crate::store::{CoreStore, SaveKind};
 use crate::workspace::{Workbench, access_problem as problem};
 
 /// 超过即只读纯文本（票 23 默认值）。
-const EDIT_BYTES: u64 = 20 * 1024 * 1024;
+pub(crate) const EDIT_BYTES: u64 = 20 * 1024 * 1024;
 const EDIT_LINES: usize = 300_000;
 const EDIT_LINE_CHARS: usize = 20_000;
 /// 超过即不打开（票 23 默认值）。
@@ -346,14 +346,10 @@ impl Editor {
 
     /// 当前 Workspace 的根目录；没有当前 Workspace 或其目录此刻不可用时为拒绝原因。
     fn root(&self) -> Result<Result<PathBuf, FileRefusal>, String> {
-        Ok(match self.workbench.current()? {
-            None => Err(FileRefusal::NoWorkspace),
-            Some(WorkspaceView {
-                directory: DirectoryState::Unavailable { problem },
-                ..
-            }) => Err(FileRefusal::WorkspaceUnavailable { problem }),
-            Some(view) => Ok(PathBuf::from(view.workspace.root_path)),
-        })
+        Ok(self
+            .workbench
+            .usable()?
+            .map(|workspace| PathBuf::from(workspace.root_path)))
     }
 }
 
@@ -543,13 +539,14 @@ fn image(bytes: &[u8]) -> Option<&'static str> {
         .or(webp.then_some("image/webp"))
 }
 
-enum Decoded {
+/// 按编码规则解码的结果；全局搜索（票 52）按同一规则决定哪些文件是文本。
+pub(crate) enum Decoded {
     Text(TextEncoding, String),
     Binary,
     Undecodable,
 }
 
-fn decode(bytes: &[u8]) -> Decoded {
+pub(crate) fn decode(bytes: &[u8]) -> Decoded {
     let decoded = if let Some(rest) = bytes.strip_prefix(UTF8_BOM) {
         String::from_utf8(rest.to_vec())
             .ok()

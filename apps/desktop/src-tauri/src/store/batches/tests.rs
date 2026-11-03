@@ -246,7 +246,8 @@ fn upgrading_the_previous_core_store_keeps_its_runs_and_makes_up_no_baseline() {
          DROP TABLE checkpoint_entry; DROP TABLE code_checkpoint;
          DROP TABLE model_settings; ALTER TABLE run DROP COLUMN credential_source;
          ALTER TABLE tool_call DROP COLUMN execution_grant;
-         DROP TABLE file_save; DROP TABLE buffer_decision; DROP TABLE buffer_draft; PRAGMA user_version = {previous};"
+         DROP TABLE file_save; DROP TABLE buffer_decision; DROP TABLE buffer_draft;
+         DROP TABLE file_operation; PRAGMA user_version = {previous};"
     ));
     let Fx {
         _data: data,

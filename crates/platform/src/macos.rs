@@ -137,6 +137,34 @@ impl Platform for MacOs {
             Err(io::Error::other(format!("/usr/bin/open 以 {status} 结束")))
         }
     }
+
+    fn rename_exclusive(&self, from: &Path, to: &Path) -> io::Result<()> {
+        use std::os::unix::ffi::OsStrExt;
+        let from = std::ffi::CString::new(from.as_os_str().as_bytes())?;
+        let to = std::ffi::CString::new(to.as_os_str().as_bytes())?;
+        // SAFETY: 两个参数都是 NUL 结尾的字符串；RENAME_EXCL 让目标已存在时以 EEXIST 失败而不替换。
+        if unsafe { libc::renamex_np(from.as_ptr(), to.as_ptr(), libc::RENAME_EXCL) } == 0 {
+            Ok(())
+        } else {
+            Err(io::Error::last_os_error())
+        }
+    }
+
+    fn move_to_trash(&self, path: &Path) -> io::Result<()> {
+        let output = std::process::Command::new("/usr/bin/trash")
+            .arg(path)
+            .stdin(std::process::Stdio::null())
+            .output()?;
+        if output.status.success() {
+            return Ok(());
+        }
+        let stderr = String::from_utf8_lossy(&output.stderr);
+        Err(io::Error::other(format!(
+            "/usr/bin/trash 以 {} 结束：{}",
+            output.status,
+            stderr.trim()
+        )))
+    }
 }
 
 /// 对象编号由卷格式保证持久、且不会交给后来的另一个对象的卷格式（`statfs` 的 `f_fstypename`）。

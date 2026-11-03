@@ -19,6 +19,7 @@ use rusqlite::{Connection, OptionalExtension, params};
 
 mod batches;
 mod buffers;
+mod file_ops;
 mod model_settings;
 mod runs;
 mod startup;
@@ -455,6 +456,19 @@ const MIGRATIONS: &[&str] = &["
         CHECK ((kind = 'save') = (base_sha256 IS NOT NULL)),
         CHECK ((outcome IS NULL) = (ended_at IS NULL)),
         CHECK (written_sha256 IS NULL OR outcome IS NOT NULL)
+    ) STRICT;
+", "
+    -- 票 52：用户在文件树中的文件操作（新建文件／文件夹、重命名、移到废纸篓；票 22「用户文件操作」）。
+    -- 用户动作，不属于 Agent 改动批次。先登记意图（outcome 为空）再记录实际结果；结果没能记下时保持为空
+    -- （未知），不把意图当作已完成。操作与结果按协议的 JSON 原样保存。旧库没有这项事实，升级后为空。
+    CREATE TABLE file_operation (
+        id INTEGER PRIMARY KEY,
+        workspace_id TEXT NOT NULL REFERENCES workspace(id),
+        operation TEXT NOT NULL,
+        requested_at INTEGER NOT NULL,
+        outcome TEXT,
+        ended_at INTEGER,
+        CHECK ((outcome IS NULL) = (ended_at IS NULL))
     ) STRICT;
 "];
 
