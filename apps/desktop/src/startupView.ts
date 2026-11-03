@@ -43,6 +43,7 @@ export function viewStartup(report: StartupReport): StartupView {
   };
 }
 
+/** 失败（或未能进行）的那一步之后的各步。 */
 const NOT_REACHED = '前一步未完成，没有进行';
 
 function headline({ dataArea, store }: StartupReport): Pick<StartupView, 'title' | 'summary'> {
@@ -94,8 +95,6 @@ function versionStep(store: StoreStartup): StartupStep {
     case 'unreadable':
     case 'versionUnreadable':
       return { label, state: 'failed', detail: store.detail };
-    case 'damaged':
-      return { label, state: 'notReached', detail: NOT_REACHED };
     case 'newerSchema':
       return {
         label,
@@ -104,26 +103,22 @@ function versionStep(store: StoreStartup): StartupStep {
       };
     case 'snapshotFailed':
     case 'migrationFailed':
-      return { label, state: 'done', detail: `v${store.from}，需要升级到 v${store.to}` };
     case 'writeOpenFailed':
-      return {
-        label,
-        state: 'done',
-        detail: store.from === store.to ? `已是 v${store.to}` : `v${store.from}，需要升级到 v${store.to}`,
-      };
+      return { label, state: 'done', detail: knownVersion(store.from, store.to) };
     case 'ready':
       return readySteps(store.schema).version;
+    default:
+      return { label, state: 'notReached', detail: NOT_REACHED };
   }
+}
+
+function knownVersion(from: number, to: number): string {
+  return from === to ? `已是 v${to}` : `v${from}，需要升级到 v${to}`;
 }
 
 function snapshotStep(store: StoreStartup): StartupStep {
   const label = '迁移前快照';
   switch (store.state) {
-    case 'unreadable':
-    case 'versionUnreadable':
-    case 'damaged':
-    case 'newerSchema':
-      return { label, state: 'notReached', detail: NOT_REACHED };
     case 'snapshotFailed':
       return { label, state: 'failed', detail: `${store.detail}；没有开始迁移` };
     case 'migrationFailed':
@@ -131,6 +126,8 @@ function snapshotStep(store: StoreStartup): StartupStep {
       return store.snapshot ? saved(store.snapshot) : noSnapshot(store.from === store.to);
     case 'ready':
       return readySteps(store.schema).snapshot;
+    default:
+      return { label, state: 'notReached', detail: NOT_REACHED };
   }
 }
 
@@ -152,12 +149,6 @@ function noSnapshot(current: boolean): StartupStep {
 function migrationStep(store: StoreStartup): StartupStep {
   const label = '迁移';
   switch (store.state) {
-    case 'unreadable':
-    case 'versionUnreadable':
-    case 'damaged':
-    case 'newerSchema':
-    case 'snapshotFailed':
-      return { label, state: 'notReached', detail: NOT_REACHED };
     case 'migrationFailed':
       return {
         label,
@@ -168,6 +159,8 @@ function migrationStep(store: StoreStartup): StartupStep {
       return { label, state: 'failed', detail: `${store.detail}；没有开始迁移` };
     case 'ready':
       return readySteps(store.schema).migration;
+    default:
+      return { label, state: 'notReached', detail: NOT_REACHED };
   }
 }
 
