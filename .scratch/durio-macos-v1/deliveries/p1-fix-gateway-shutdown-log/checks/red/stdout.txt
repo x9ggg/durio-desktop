@@ -1,0 +1,20 @@
+
+running 1 test
+test gateway::tests::shutdown_returns_only_after_every_line_the_gateway_printed_is_in_the_log ... FAILED
+
+failures:
+
+---- gateway::tests::shutdown_returns_only_after_every_line_the_gateway_printed_is_in_the_log stdout ----
+[durio] gateway status: Failed { failure: ExitedBeforeHandshake { exit: "退出码 0" } }
+[durio] gateway 进程组 2064 收束：OnTerminate
+
+thread 'gateway::tests::shutdown_returns_only_after_every_line_the_gateway_printed_is_in_the_log' (12348620) panicked at apps/desktop/src-tauri/src/gateway.rs:1571:13:
+shutdown returned before the gateway's last line reached the log: ""
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    gateway::tests::shutdown_returns_only_after_every_line_the_gateway_printed_is_in_the_log
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 368 filtered out; finished in 1.21s
+

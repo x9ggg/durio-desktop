@@ -1,0 +1,5 @@
+# 票 56 隔离副本（自 5d02b49bce37ea4a89ca2eb722388d4ad482ee80）；dryer --threshold 0.8，本票改动文件
+Wrote /private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/t56/wt/.metrics/dry.edn
+DUPLICATE score=1.00
+  apps/desktop/src-tauri/src/store/events.rs:115-121
+  apps/desktop/src-tauri/src/store/runs.rs:131-137

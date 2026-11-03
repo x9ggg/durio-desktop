@@ -1,0 +1,110 @@
+{
+  "schemaVersion": 1,
+  "root": "/Users/nineofour/.codex/worktrees/durio-p1-t56/Durio-desktop",
+  "git": {
+    "head": "0faae82fdaa72b968bd25d0ab6ce24004264c53d",
+    "branch": "codex/p1-56-durable-command-replay"
+  },
+  "node": "v26.8.2",
+  "omittedEnvironment": [
+    "NODE_TEST_CONTEXT"
+  ],
+  "startedAt": "2026-11-03T13:39:24.067Z",
+  "finishedAt": "2026-11-03T13:39:25.282Z",
+  "plan": {
+    "argv": [
+      "apps/desktop/sidecars/node/bin/node",
+      "--test",
+      "--test-reporter=tap",
+      "packages/gateway/test/runEvents.test.ts",
+      "packages/gateway/test/piRuns.test.ts"
+    ],
+    "parser": "tap",
+    "phase": "red",
+    "inputs": [
+      "packages/gateway/src",
+      "packages/gateway/test",
+      "packages/protocol/src",
+      "scripts/fake-upstream"
+    ],
+    "expectedTests": [
+      "each run numbers its events from 1 in the order they are sent",
+      "too many unacknowledged events make the stream lag and the run is told to stop",
+      "an unacknowledged event older than the limit makes the stream lag",
+      "a run numbers its events 1, 2, 3… in the order the host receives them",
+      "while the host has not confirmed recorded events no new command is handed to it and the run is told to stop",
+      "a run the host stops acknowledging is aborted instead of asking for its command"
+    ],
+    "timeoutMs": 240000,
+    "environment": "macOS 27.2 arm64；固定 Node；runStream 为桩（序号恒为 0、确认不计、从不滞后），hostShell 尚无滞后检查（实现前）"
+  },
+  "inputs": {
+    "packages/gateway/src/control.ts": "1ece130762e3728a8729c015135cc6b4ffd639b9bd01ad35f0d6edf47cecb415",
+    "packages/gateway/src/hostFrame.ts": "345ba7258efec101790da6e72a291e140e5fde409f99b13ac5d567035b91a054",
+    "packages/gateway/src/main.ts": "d1267fac64c951486019c0227e3e4aa7db7d6336db87d0fe5eb77513ea250c95",
+    "packages/gateway/src/piRuns.ts": "fbcd4602f4e8867c1088e72cc07fadf9fbc9cd8b438a3fbf84a4c32bb97874fe",
+    "packages/gateway/src/runEvents.ts": "b1ff0d47a6f34688a18c205eb86c92e11536993d09ce1502b2ef19cba0454ea5",
+    "packages/gateway/src/toolOutput.ts": "0ebfa0d0a4c757afef43ffc17697a4c9255284de097e84b5c6cc38e51311b054",
+    "packages/gateway/test/control.test.ts": "d8b0daf18c4669ac6d2e0aad5a3d03863e1d55352907d4654b9b3e8dfed1083b",
+    "packages/gateway/test/fakeOutputHost.ts": "5780f080af71815db67972713c67dc6a976a5788e83ea290c7df065e19f1f85c",
+    "packages/gateway/test/piRuns.test.ts": "68bd606f009cd1b4ce64e25e35f3e920c76baf61a6ad584a34adb77f172effaf",
+    "packages/gateway/test/runEvents.test.ts": "ead6ec33980c07ea43ac85150bb24c604840d126b7254c84e9fc401503d83a27",
+    "packages/gateway/test/toolOutput.test.ts": "33330f50a5f14d632ed9d9b65e2d11568bebd32af7078533aa792fd4e27234a0",
+    "packages/protocol/src/index.ts": "b771934a5ccebf90df694011dc799d974f9deb5e29f5eb21e15306125d9ba5eb",
+    "scripts/fake-upstream/fake-model.d.mts": "c905dc5613ed9c840e928d127d6f21698114e733eeb3be95d3912efa38ed18d7",
+    "scripts/fake-upstream/fake-model.mjs": "be69e33146a9e3d8e283b5c3842da74518fa624250b759a140489667bc09debc",
+    "scripts/fake-upstream/fake-model.test.mjs": "b630d7928f0f24a7a6af6ea75859ae754a6cea1f4cc2a29d1472c17233f10923",
+    "scripts/fake-upstream/serve.mjs": "1d792fe2c297142a722902bc61827301f57463734e6ef103a74669550c834dc7"
+  },
+  "inputsAfter": {
+    "packages/gateway/src/control.ts": "1ece130762e3728a8729c015135cc6b4ffd639b9bd01ad35f0d6edf47cecb415",
+    "packages/gateway/src/hostFrame.ts": "345ba7258efec101790da6e72a291e140e5fde409f99b13ac5d567035b91a054",
+    "packages/gateway/src/main.ts": "d1267fac64c951486019c0227e3e4aa7db7d6336db87d0fe5eb77513ea250c95",
+    "packages/gateway/src/piRuns.ts": "fbcd4602f4e8867c1088e72cc07fadf9fbc9cd8b438a3fbf84a4c32bb97874fe",
+    "packages/gateway/src/runEvents.ts": "b1ff0d47a6f34688a18c205eb86c92e11536993d09ce1502b2ef19cba0454ea5",
+    "packages/gateway/src/toolOutput.ts": "0ebfa0d0a4c757afef43ffc17697a4c9255284de097e84b5c6cc38e51311b054",
+    "packages/gateway/test/control.test.ts": "d8b0daf18c4669ac6d2e0aad5a3d03863e1d55352907d4654b9b3e8dfed1083b",
+    "packages/gateway/test/fakeOutputHost.ts": "5780f080af71815db67972713c67dc6a976a5788e83ea290c7df065e19f1f85c",
+    "packages/gateway/test/piRuns.test.ts": "68bd606f009cd1b4ce64e25e35f3e920c76baf61a6ad584a34adb77f172effaf",
+    "packages/gateway/test/runEvents.test.ts": "ead6ec33980c07ea43ac85150bb24c604840d126b7254c84e9fc401503d83a27",
+    "packages/gateway/test/toolOutput.test.ts": "33330f50a5f14d632ed9d9b65e2d11568bebd32af7078533aa792fd4e27234a0",
+    "packages/protocol/src/index.ts": "b771934a5ccebf90df694011dc799d974f9deb5e29f5eb21e15306125d9ba5eb",
+    "scripts/fake-upstream/fake-model.d.mts": "c905dc5613ed9c840e928d127d6f21698114e733eeb3be95d3912efa38ed18d7",
+    "scripts/fake-upstream/fake-model.mjs": "be69e33146a9e3d8e283b5c3842da74518fa624250b759a140489667bc09debc",
+    "scripts/fake-upstream/fake-model.test.mjs": "b630d7928f0f24a7a6af6ea75859ae754a6cea1f4cc2a29d1472c17233f10923",
+    "scripts/fake-upstream/serve.mjs": "1d792fe2c297142a722902bc61827301f57463734e6ef103a74669550c834dc7"
+  },
+  "snapshotError": null,
+  "process": {
+    "exitCode": 1,
+    "signal": null,
+    "timedOut": false,
+    "error": null
+  },
+  "verdict": "TEST_FAILED",
+  "tests": {
+    "declares the Pi SDK version it actually loaded": "passed",
+    "a text run streams Pi output and finishes with the reply": "passed",
+    "model failures are reported as failed at the model stage with what Pi saw": "passed",
+    "the outcome follows the last assistant message, keeping streamed text when Pi stops short": "passed",
+    "a bash call is handed to the host by its tool call id and Pi continues from the host result": "passed",
+    "a non-zero exit and a host failure both reach Pi as failed tool results": "passed",
+    "a bash call that is already aborted is never sent to the host": "passed",
+    "aborting or timing out asks the host to stop the command and reports it the way Pi expects, whatever its exit": "passed",
+    "the host decides where and how the command runs: neither Pi cwd nor env is sent": "passed",
+    "an output that cannot be read back in full never reaches Pi and is reported to the host": "passed",
+    "when the host refuses the output read the run stops without another model request": "passed",
+    "aborting a run mid-command asks the host to stop it and the run does not complete": "passed",
+    "a run numbers its events 1, 2, 3… in the order the host receives them": "failed",
+    "while the host has not confirmed recorded events no new command is handed to it and the run is told to stop": "failed",
+    "a run the host stops acknowledging is aborted instead of asking for its command": "failed",
+    "each run numbers its events from 1 in the order they are sent": "failed",
+    "too many unacknowledged events make the stream lag and the run is told to stop": "failed",
+    "an unacknowledged event older than the limit makes the stream lag": "failed"
+  },
+  "artifacts": {
+    "plan.json": "c9129d5ff2cc0b408a80184be92eb0d4c731a91f11be5acfdf39e70b234d1497",
+    "stdout.txt": "f59319d55ce16941ff64e511c18a9679d95c040fd9681950570c3bc300676e1a",
+    "stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  }
+}

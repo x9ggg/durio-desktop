@@ -4,14 +4,14 @@ ID: 57
 Type: task
 Status: ready-for-agent
 State: open
-Assignee: none
+Assignee: Claude Code 本地会话（2026-11-03 起由 P1 剩余票协调者派发 implementer 子 agent；分支 codex/p1-57-scoped-approvals，自集成分支 codex/p1-remaining 认领提交起）
 Blocked by: 56
 Parent: 47
 Stage: P1
 GitHub: none
 GitHub last known: not-created
 Sync: pending（仅本地发布；恢复后按真实映射同步正文、父子及阻塞关系）
-Updated: 2026-11-03
+Updated: 2026-11-03（认领，开始实施）
 
 父规格：[47：P1 创建并运行](47-p1-create-and-run.md)。沿用其已确认范围、领域契约、验证规则与授权边界；编号为本地编号。
 
@@ -37,3 +37,4 @@ Updated: 2026-11-03
 ## Comments
 
 - 2026-11-03：用户确认 29 张纵向切片后，本票作为 47 的子票在本地发布；标题、范围与直接依赖沿用已确认方案。未认领、未实施、未提交、未推送或写 GitHub，父票 47 保持不变。
+- 2026-11-03：认领实施，本票分支 `codex/p1-57-scoped-approvals`。前置 56 的代码已整合（集成 `79747451`，迁移第 18 条），仍缺原生观察而保持 open——本票据已整合的 56 接口实施，**在 56 关闭前本票不得关闭**。未推送、未写 GitHub。

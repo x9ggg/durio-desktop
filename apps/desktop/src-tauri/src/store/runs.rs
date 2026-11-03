@@ -10,6 +10,7 @@ use durio_protocol::app::{
 use rusqlite::{OptionalExtension, params};
 
 use super::CoreStore;
+use super::events::{CommandReceipt, insert_receipt};
 use super::tools::{link_tool_results, record_proposals, source_tool_calls, tool_calls};
 use crate::blob_store::BlobRef;
 use crate::shared::now_millis;
@@ -59,14 +60,42 @@ impl From<rusqlite::Error> for BeginError {
 #[derive(Debug, PartialEq, Eq)]
 pub enum AcceptError {
     UnknownWorkspace,
+    /// 幂等键已被此前受理的命令占用（与之并发的同键提交）：调用方按回执重新核对。
+    KeyTaken,
     Store(String),
 }
 
 impl CoreStore {
     /// 在一个事务里登记本次输入的 Session／Task／Turn／AgentInstance／Run；提交返回即 Accepted。
+    /// 测试用：产品的受理都带回执（[`Self::accept_run_once`]）。
+    #[cfg(test)]
     pub fn accept_run(&mut self, new: NewRun<'_>) -> Result<RunSummary, AcceptError> {
+        self.accept(new, None)
+    }
+
+    /// 在一个事务里登记本次输入的 Session／Task／Turn／AgentInstance／Run，并写下这次命令的回执（票 07）：
+    /// 提交返回即 Accepted，回执与 Run 同时存在或同时不存在。幂等键已被占用时什么都不写
+    /// （[`AcceptError::KeyTaken`]）。
+    pub fn accept_run_once(
+        &mut self,
+        new: NewRun<'_>,
+        receipt: &CommandReceipt<'_>,
+    ) -> Result<RunSummary, AcceptError> {
+        self.accept(new, Some(receipt))
+    }
+
+    fn accept(
+        &mut self,
+        new: NewRun<'_>,
+        receipt: Option<&CommandReceipt<'_>>,
+    ) -> Result<RunSummary, AcceptError> {
         let tx = self.conn.transaction().map_err(store_error)?;
         let (project_id, root) = workspace_target(&tx, new.workspace_id)?;
+        if let Some(receipt) = receipt
+            && !insert_receipt(&tx, receipt, new.run_id).map_err(store_error)?
+        {
+            return Err(AcceptError::KeyTaken);
+        }
         insert_run_chain(&tx, &new, &project_id, &root).map_err(store_error)?;
         let summary = run_summary(&tx, new.run_id).map_err(store_error)?;
         tx.commit().map_err(store_error)?;
@@ -597,7 +626,7 @@ pub(super) mod tests {
         }
     }
 
-    fn binding(run_id: &str) -> ProviderBinding {
+    pub(in crate::store) fn binding(run_id: &str) -> ProviderBinding {
         ProviderBinding {
             agent_provider: "pi-sdk".into(),
             sdk_package: "@earendil-works/pi-coding-agent".into(),

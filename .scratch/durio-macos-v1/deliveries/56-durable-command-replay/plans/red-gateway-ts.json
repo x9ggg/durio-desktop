@@ -1,0 +1,16 @@
+{
+  "argv": ["apps/desktop/sidecars/node/bin/node", "--test", "--test-reporter=tap", "packages/gateway/test/runEvents.test.ts", "packages/gateway/test/piRuns.test.ts"],
+  "parser": "tap",
+  "phase": "red",
+  "inputs": ["packages/gateway/src", "packages/gateway/test", "packages/protocol/src", "scripts/fake-upstream"],
+  "expectedTests": [
+    "each run numbers its events from 1 in the order they are sent",
+    "too many unacknowledged events make the stream lag and the run is told to stop",
+    "an unacknowledged event older than the limit makes the stream lag",
+    "a run numbers its events 1, 2, 3… in the order the host receives them",
+    "while the host has not confirmed recorded events no new command is handed to it and the run is told to stop",
+    "a run the host stops acknowledging is aborted instead of asking for its command"
+  ],
+  "timeoutMs": 240000,
+  "environment": "macOS 27.2 arm64；固定 Node；runStream 为桩（序号恒为 0、确认不计、从不滞后），hostShell 尚无滞后检查（实现前）"
+}

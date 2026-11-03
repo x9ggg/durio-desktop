@@ -1,0 +1,26 @@
+{
+  "argv": [
+    "cargo",
+    "test",
+    "-p",
+    "durio-desktop",
+    "--",
+    "gateway::tests::shutdown_returns_only_after_every_line_the_gateway_printed_is_in_the_log",
+    "--exact",
+    "--color",
+    "never"
+  ],
+  "phase": "red",
+  "parser": "cargo",
+  "inputs": [
+    "apps/desktop/src-tauri/src",
+    "crates",
+    "Cargo.toml",
+    "Cargo.lock"
+  ],
+  "timeoutMs": 300000,
+  "environment": "macOS arm64 27.2；Rust stable；临时数据区，钉住的 Node 运行假 Gateway 脚本，无真实模型／凭证",
+  "expectedTests": [
+    "gateway::tests::shutdown_returns_only_after_every_line_the_gateway_printed_is_in_the_log"
+  ]
+}

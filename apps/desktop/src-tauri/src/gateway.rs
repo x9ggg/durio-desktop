@@ -132,7 +132,8 @@ impl Gateway {
         self.tool_reads.lock().ok()?.take()
     }
 
-    /// 收束本次拉起的 Gateway 进程组；返回时进程组已收束（或已强制终止）、stdio 日志已写完。
+    /// 收束本次拉起的 Gateway 进程组；返回时进程组已收束（或已强制终止）。确认整组消失时
+    /// stdio 日志也已写完；否则最多再等 1s。
     pub async fn shutdown(self) {
         let _ = self.shutdown.send(());
         let _ = self.task.await;
@@ -235,7 +236,13 @@ async fn supervise(
 
     let collected = terminate(&platform, &mut child, pid).await;
     eprintln!("[durio] gateway 进程组 {pid} 收束：{collected:?}");
-    let _ = tokio::time::timeout(Duration::from_secs(1), log).await;
+    // 整组已消失时没有成员占着 stdio 管道，日志写入者写完余下的行就会结束，等它写完（耗时只取决于
+    // 余下的数据量与负载）；组里可能还有成员时，管道可能一直不关，只等有限时间。
+    if matches!(collected, Collected::OnTerminate | Collected::AfterKill) {
+        let _ = log.await;
+    } else {
+        let _ = tokio::time::timeout(Duration::from_secs(1), log).await;
+    }
 }
 
 /// 拉起 Gateway 进程组，并接上它的 stdio 日志写入者。
@@ -1220,15 +1227,15 @@ mod tests {
     #[tokio::test]
     async fn after_the_handshake_host_frames_reach_the_gateway_and_its_frames_reach_the_host() {
         let fx = fixture();
-        // 假 Gateway：收到 startRun 后回报 runStarted，再回一条输出。
+        // 假 Gateway：收到 startRun 后回报开始，再回一条输出。
         let script = r"const s = hello({}); let buf = '';
             s.on('data', (d) => {
               buf += d;
               for (const line of buf.split('\n').slice(0, -1)) {
                 const f = JSON.parse(line);
                 if (f.type === 'startRun') {
-                  s.write(JSON.stringify({ type: 'runStarted', runId: f.runId }) + '\n');
-                  s.write(JSON.stringify({ type: 'runOutput', runId: f.runId, delta: f.input }) + '\n');
+                  s.write(JSON.stringify({ type: 'runEvent', runId: f.runId, seq: 1, event: { type: 'started' } }) + '\n');
+                  s.write(JSON.stringify({ type: 'runEvent', runId: f.runId, seq: 2, event: { type: 'output', delta: f.input } }) + '\n');
                 }
               }
               buf = buf.slice(buf.lastIndexOf('\n') + 1);
@@ -1268,15 +1275,20 @@ mod tests {
 
         assert_eq!(
             first,
-            Some(GatewayFrame::RunStarted {
-                run_id: "run-1".into()
+            Some(GatewayFrame::RunEvent {
+                run_id: "run-1".into(),
+                seq: 1,
+                event: durio_protocol::control::RunEvent::Started,
             })
         );
         assert_eq!(
             second,
-            Some(GatewayFrame::RunOutput {
+            Some(GatewayFrame::RunEvent {
                 run_id: "run-1".into(),
-                delta: "hello".into()
+                seq: 2,
+                event: durio_protocol::control::RunEvent::Output {
+                    delta: "hello".into()
+                },
             })
         );
     }
@@ -1518,6 +1530,59 @@ mod tests {
             assert!(
                 log.contains("\"line\":\"out-line\""),
                 "the log writer ended before its last line reached the file: {log:?}"
+            );
+        });
+    }
+
+    #[test]
+    fn shutdown_returns_only_after_every_line_the_gateway_printed_is_in_the_log() {
+        // 同上占住唯一的阻塞线程：Gateway 的最后一行写不进文件，日志写入者就结束不了。
+        let runtime = tokio::runtime::Builder::new_current_thread()
+            .max_blocking_threads(1)
+            .enable_all()
+            .build()
+            .unwrap();
+        runtime.block_on(async {
+            let fx = fixture();
+            let go = fx.app_data.join("go");
+            let script = format!(
+                "const fs = require('node:fs');
+                 const wait = setInterval(() => {{
+                   if (!fs.existsSync({go:?})) return;
+                   clearInterval(wait);
+                   fs.writeSync(1, 'last-line\\n');
+                   process.exit(0);
+                 }}, 5)"
+            );
+            let gateway = Gateway::start(fx.fake(&script));
+            while !fx.area.gateway_log().exists() {
+                tokio::time::sleep(Duration::from_millis(5)).await;
+            }
+            let (release, held) = std::sync::mpsc::channel::<()>();
+            let _blocker = tokio::task::spawn_blocking(move || held.recv());
+            std::fs::write(&go, "").unwrap();
+            let mut status = gateway.status();
+            assert!(matches!(
+                next_status(&mut status, starting).await,
+                GatewayStatus::Failed {
+                    failure: GatewayFailure::ExitedBeforeHandshake { .. }
+                }
+            ));
+
+            // 进程组已自行退出、收束立即完成。阻塞线程仍被占住时 shutdown 就返回，说明它没等日志写完；
+            // 否则它一直等着，放开阻塞线程后再看它返回时的文件。
+            let mut shutdown = std::pin::pin!(gateway.shutdown());
+            let log = match tokio::time::timeout(Duration::from_secs(3), &mut shutdown).await {
+                Ok(()) => fx.log(),
+                Err(_) => {
+                    drop(release);
+                    shutdown.await;
+                    fx.log()
+                }
+            };
+            assert!(
+                log.contains("\"line\":\"last-line\""),
+                "shutdown returned before the gateway's last line reached the log: {log:?}"
             );
         });
     }

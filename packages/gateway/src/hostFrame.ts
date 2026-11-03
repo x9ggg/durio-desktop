@@ -56,12 +56,16 @@ const frameProblem = {
     if (!isFields(result) || !isKey(toolResultValid, result.kind)) return '工具结果的类型未知';
     return toolResultValid[result.kind](result) ? undefined : '工具结果缺少字段';
   },
+  runEventsAcked: (f: Fields) =>
+    typeof f.runId === 'string' && Number.isSafeInteger(f.seq) && (f.seq as number) >= 0
+      ? undefined
+      : 'runEventsAcked 缺少字段',
 } satisfies Record<HostFrame['type'], (frame: Fields, instanceId: string) => string | undefined>;
 
 /** 控制通道所处阶段允许的帧：握手只回 welcome／rejected，之后只有 Run 命令。 */
 const allowedIn = {
   handshake: ['welcome', 'rejected'],
-  connected: ['startRun', 'abortRun', 'toolExecFinished'],
+  connected: ['startRun', 'abortRun', 'toolExecFinished', 'runEventsAcked'],
 } satisfies Record<string, HostFrame['type'][]>;
 
 export type ChannelPhase = keyof typeof allowedIn;

@@ -28,10 +28,10 @@ use durio_protocol::app::{
     AcceptChanges, AcceptOutcome, AttemptRecords, BatchReview, BufferDraft, CheckFile, DiskState,
     EVENT_GATEWAY_STATUS, FileDiff, FileOperation, FileOperationOutcome, GateChoice, GateDecision,
     GatewayStatusUpdate, ListDirectory, ListFiles, ModelSettings, ModelSettingsView, OpenFile,
-    OpenWorkspace, RecoveredDraft, RegisterToolchain, RunDetail, RunReadiness, RunSummary, SaveAs,
-    SaveAsOutcome, SaveFile, SaveModelSettings, SaveOutcome, SearchOutcome, SearchQuery,
-    StartupReport, ToolCallRecords, ToolCandidate, ToolchainDiscovery, ToolchainView, WatchState,
-    Workspace, WorkspaceView,
+    OpenWorkspace, RecoveredDraft, RegisterToolchain, RunAcceptance, RunDetail, RunReadiness,
+    RunSummary, SaveAs, SaveAsOutcome, SaveFile, SaveModelSettings, SaveOutcome, SearchOutcome,
+    SearchQuery, StartupReport, ToolCallRecords, ToolCandidate, ToolchainDiscovery, ToolchainView,
+    WatchState, Workspace, WorkspaceView,
 };
 use host::{BlockedStartup, Host, Launched};
 use model_service::ModelSources;
@@ -268,8 +268,9 @@ fn start_run(
     host: State<'_, Host>,
     workspace_id: String,
     input: String,
-) -> Result<RunSummary, String> {
-    host.runs.start_run(&workspace_id, &input)
+    idempotency_key: String,
+) -> Result<RunAcceptance, String> {
+    host.runs.start_run(&workspace_id, &input, &idempotency_key)
 }
 
 #[tauri::command]

@@ -1,0 +1,6 @@
+$ pnpm protocol:check && pnpm format:check && pnpm docs:check && pnpm typecheck && pnpm lint:rust && pnpm test
+$ cargo run -q -p durio-protocol --bin gen-ts -- --check packages/protocol/src/index.ts
+sh: cargo: command not found
+[ELIFECYCLE] Command failed with exit code 127.
+[ELIFECYCLE] Command failed with exit code 127.
+{"status":"FAIL","documents":{"status":"SKIP","checked":[],"failed":[],"excluded":[]},"checks":"pnpm check","exitCode":127}

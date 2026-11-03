@@ -5,9 +5,10 @@ import { mkdtempSync, readdirSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, test } from 'node:test';
-import type { GatewayFrame, HostFrame, ToolExecResult, ToolOutputRef } from '@durio/protocol';
+import type { GatewayFrame, HostFrame, RunEvent, ToolExecResult, ToolOutputRef } from '@durio/protocol';
 import { startFakeModel } from '../../../scripts/fake-upstream/fake-model.mjs';
 import { PI_SDK_PACKAGE, createPiRuns, hostShell, outcomeOf, piSdkProvider, type ToolOutputs } from '../src/piRuns.ts';
+import { runStream } from '../src/runEvents.ts';
 import { OUTPUT_TOKEN, refOf, startOutputHost } from './fakeOutputHost.ts';
 
 const KEY = 'relay-token-standing-in-for-the-host';
@@ -16,17 +17,23 @@ afterEach(() => dirs.splice(0).forEach((d) => rmSync(d, { recursive: true, force
 
 /** 宿主的替身：收到工具请求时以给定结果回复（不执行任何命令）；`put` 保存一段输出并返回其引用。 */
 type HostReply = (
-  frame: Extract<GatewayFrame, { type: 'toolExecRequested' }>,
+  request: Extract<RunEvent, { type: 'toolExecRequested' }>,
   put: (text: string) => ToolOutputRef,
 ) => ToolExecResult;
 
-async function runOnce(input: string, hostReply?: HostReply) {
+/** 帧里的 Run 事件，按到达顺序。 */
+const eventsOf = (frames: GatewayFrame[]) => frames.flatMap((f) => (f.type === 'runEvent' ? [f.event] : []));
+
+/** 宿主替身是否确认已记录的事件（真实宿主落库后确认）；`ackLimits` 缩短确认滞后的上限。 */
+type HostAcks = { acks: boolean; ackLimits?: { events: number; ms: number } };
+
+async function runOnce(input: string, hostReply?: HostReply, { acks, ackLimits }: HostAcks = { acks: true }) {
   const fake = await startFakeModel({ upstreamKey: KEY });
   const host = await startOutputHost();
   const home = mkdtempSync(join(tmpdir(), 'durio-pi-'));
   dirs.push(home);
   const frames: GatewayFrame[] = [];
-  const runs = createPiRuns({ home, host: { socketPath: host.socketPath, instanceId: 'gateway-1' } });
+  const runs = createPiRuns({ home, host: { socketPath: host.socketPath, instanceId: 'gateway-1' }, ackLimits });
   const start: HostFrame = {
     type: 'startRun',
     runId: 'run-1',
@@ -38,10 +45,13 @@ async function runOnce(input: string, hostReply?: HostReply) {
   };
   const send = (frame: GatewayFrame) => {
     frames.push(frame);
-    if (frame.type === 'toolExecRequested' && hostReply) {
-      const result = hostReply(frame, host.put);
+    if (frame.type !== 'runEvent') return;
+    if (acks) runs.handle({ type: 'runEventsAcked', runId: frame.runId, seq: frame.seq }, send);
+    const event = frame.event;
+    if (event.type === 'toolExecRequested' && hostReply) {
+      const result = hostReply(event, host.put);
       setImmediate(() =>
-        runs.handle({ type: 'toolExecFinished', runId: frame.runId, callId: frame.callId, result }, send),
+        runs.handle({ type: 'toolExecFinished', runId: frame.runId, callId: event.callId, result }, send),
       );
     }
   };
@@ -49,7 +59,7 @@ async function runOnce(input: string, hostReply?: HostReply) {
   await runs.idle();
   await fake.close();
   await host.close();
-  return { frames, requests: fake.state.requests, home, reads: host.requests };
+  return { frames, events: eventsOf(frames), requests: fake.state.requests, home, reads: host.requests };
 }
 
 type RunStart = Extract<HostFrame, { type: 'startRun' }>;
@@ -63,14 +73,13 @@ test('declares the Pi SDK version it actually loaded', () => {
 });
 
 test('a text run streams Pi output and finishes with the reply', async () => {
-  const { frames, requests, home } = await runOnce('hello pi');
+  const { events, requests, home } = await runOnce('hello pi');
 
-  assert.deepEqual(frames[0], { type: 'runStarted', runId: 'run-1' });
-  const output = frames.filter((f) => f.type === 'runOutput').map((f) => (f.type === 'runOutput' ? f.delta : ''));
+  assert.deepEqual(events[0], { type: 'started' });
+  const output = events.map((e) => (e.type === 'output' ? e.delta : ''));
   assert.equal(output.join(''), 'SYNTHETIC_MODEL_REPLY');
-  assert.deepEqual(frames.at(-1), {
-    type: 'runFinished',
-    runId: 'run-1',
+  assert.deepEqual(events.at(-1), {
+    type: 'finished',
     outcome: { kind: 'completed', text: 'SYNTHETIC_MODEL_REPLY' },
   });
 
@@ -94,18 +103,18 @@ test('model failures are reported as failed at the model stage with what Pi saw'
   const httpError = await runOnce('durio-fake:http-error');
   const cut = await runOnce('durio-fake:stream-cut');
 
-  for (const { frames, requests } of [httpError, cut]) {
-    const last = frames.at(-1)!;
-    assert.equal(last.type, 'runFinished');
-    assert.equal(last.type === 'runFinished' && last.outcome.kind, 'failed');
-    if (last.type === 'runFinished' && last.outcome.kind === 'failed') {
+  for (const { events, requests } of [httpError, cut]) {
+    const last = events.at(-1)!;
+    assert.equal(last.type, 'finished');
+    assert.equal(last.type === 'finished' && last.outcome.kind, 'failed');
+    if (last.type === 'finished' && last.outcome.kind === 'failed') {
       assert.equal(last.outcome.stage, 'model');
       assert.ok(last.outcome.detail.length > 0);
     }
     assert.equal(requests.length, 1, 'Pi does not retry on its own');
   }
-  const cutLast = cut.frames.at(-1)!;
-  assert.ok(cutLast.type === 'runFinished' && cutLast.outcome.kind === 'failed');
+  const cutLast = cut.events.at(-1)!;
+  assert.ok(cutLast.type === 'finished' && cutLast.outcome.kind === 'failed');
   assert.equal(cutLast.outcome.partialText, 'SYNTHETIC_MODEL_REPLY', 'output received before the cut is kept');
 });
 
@@ -140,17 +149,16 @@ test('the outcome follows the last assistant message, keeping streamed text when
 });
 
 test('a bash call is handed to the host by its tool call id and Pi continues from the host result', async () => {
-  const { frames, requests, home, reads } = await runOnce('durio-fake:shell-ok', (_frame, put) => ({
+  const { events, requests, home, reads } = await runOnce('durio-fake:shell-ok', (_request, put) => ({
     kind: 'exited',
     exitCode: 0,
     output: put('DURIO_WORKSPACE_MARKER (from the host stand-in)\n'),
   }));
 
-  const asked = frames.filter((f) => f.type === 'toolExecRequested');
+  const asked = events.filter((e) => e.type === 'toolExecRequested');
   assert.deepEqual(asked, [
     {
       type: 'toolExecRequested',
-      runId: 'run-1',
       callId: 'call_synthetic_shell-ok|fc_synthetic_1',
       modelCallId: 'call_synthetic_shell-ok',
       command: 'echo ran >> durio-ran.log; cat durio-marker.txt; pwd; env',
@@ -165,15 +173,14 @@ test('a bash call is handed to the host by its tool call id and Pi continues fro
   assert.equal(requests.length, 2);
   assert.equal(requests[1]!.toolResult?.callId, 'call_synthetic_shell-ok');
   assert.match(requests[1]!.toolResult!.output, /from the host stand-in/);
-  assert.deepEqual(frames.at(-1), {
-    type: 'runFinished',
-    runId: 'run-1',
+  assert.deepEqual(events.at(-1), {
+    type: 'finished',
     outcome: { kind: 'completed', text: 'SYNTHETIC_TOOL_REPLY' },
   });
 });
 
 test('a non-zero exit and a host failure both reach Pi as failed tool results', async () => {
-  const exited = await runOnce('durio-fake:shell-fail', (_frame, put) => ({
+  const exited = await runOnce('durio-fake:shell-fail', (_request, put) => ({
     kind: 'exited',
     exitCode: 3,
     output: put('SYNTHETIC_STDERR\n'),
@@ -184,18 +191,20 @@ test('a non-zero exit and a host failure both reach Pi as failed tool results', 
   }));
 
   assert.match(exited.requests[1]!.toolResult!.output, /SYNTHETIC_STDERR\n+Command exited with code 3/);
-  assert.deepEqual(exited.frames.at(-1), {
-    type: 'runFinished',
-    runId: 'run-1',
+  assert.deepEqual(exited.events.at(-1), {
+    type: 'finished',
     outcome: { kind: 'completed', text: 'SYNTHETIC_TOOL_FAILURE_SEEN' },
   });
   assert.match(refused.requests[1]!.toolResult!.output, /SYNTHETIC_HOST_REFUSAL/);
   assert.doesNotMatch(refused.requests[1]!.toolResult!.output, /DURIO_WORKSPACE_MARKER/);
 });
 
-/** hostShell 的替身宿主：记下发出的帧，按需回复；`put` 保存输出供取回，`failReads` 让取回失败。 */
-function shellHarness() {
-  const sent: GatewayFrame[] = [];
+/**
+ * hostShell 的替身宿主：记下发出的事件，按需回复；`put` 保存输出供取回，`failReads` 让取回失败。
+ * `unacked` 是宿主迟迟没有确认的事件数，超过 `limit` 即确认滞后。
+ */
+function shellHarness({ unacked = 0, limit = 1000 } = {}) {
+  const frames: GatewayFrame[] = [];
   const waiters = new Map<string, (result: ToolExecResult) => void>();
   const saved = new Map<string, Buffer>();
   const unreadable: [string, string][] = [];
@@ -207,7 +216,16 @@ function shellHarness() {
     },
     unreadable: (callId, detail) => unreadable.push([callId, detail]),
   };
-  const ops = hostShell('run-1', 'call_9|fc_9', waiters, (frame) => sent.push(frame), outputs);
+  let stops = 0;
+  const events = runStream(
+    'run-1',
+    (frame) => frames.push(frame),
+    () => stops++,
+    { events: limit, ms: 5000 },
+  );
+  for (let i = 0; i < unacked; i++) events.emit({ type: 'output', delta: `unacknowledged ${i}` });
+  const sent = frames.length;
+  const ops = hostShell('run-1', 'call_9|fc_9', waiters, events, outputs);
   const reply = (result: ToolExecResult) => waiters.get('run-1\ncall_9|fc_9')!(result);
   const output: string[] = [];
   const onData = (data: Buffer) => output.push(data.toString());
@@ -218,7 +236,20 @@ function shellHarness() {
     return ref;
   };
   const failReads = (detail: string) => (readFailure = detail);
-  return { sent, waiters, ops, reply, output, onData, put, unreadable, failReads };
+  return {
+    get sent() {
+      return eventsOf(frames.slice(sent));
+    },
+    stops: () => stops,
+    waiters,
+    ops,
+    reply,
+    output,
+    onData,
+    put,
+    unreadable,
+    failReads,
+  };
 }
 
 test('a bash call that is already aborted is never sent to the host', async () => {
@@ -238,7 +269,7 @@ test('aborting or timing out asks the host to stop the command and reports it th
   const controller = new AbortController();
   const running = aborted.ops.exec('sleep 30', '/gateway/cwd', { onData: aborted.onData, signal: controller.signal });
   controller.abort();
-  assert.deepEqual(aborted.sent.at(-1), { type: 'toolExecCancelled', runId: 'run-1', callId: 'call_9|fc_9' });
+  assert.deepEqual(aborted.sent.at(-1), { type: 'toolExecCancelled', callId: 'call_9|fc_9' });
   // 宿主如实交回命令的结局（这里被信号 9 终止）；Pi 已请求停止，仍按它的约定报告中止。
   aborted.reply({ kind: 'exited', exitCode: 137, output: aborted.put('partial\n') });
   await assert.rejects(running, /^Error: aborted$/);
@@ -260,7 +291,7 @@ test('the host decides where and how the command runs: neither Pi cwd nor env is
 
   assert.deepEqual(await done, { exitCode: 7 });
   assert.deepEqual(h.sent, [
-    { type: 'toolExecRequested', runId: 'run-1', callId: 'call_9|fc_9', modelCallId: 'call_9', command: 'echo hi' },
+    { type: 'toolExecRequested', callId: 'call_9|fc_9', modelCallId: 'call_9', command: 'echo hi' },
   ]);
   assert.deepEqual(h.output, ['hi\n']);
 
@@ -283,17 +314,17 @@ test('an output that cannot be read back in full never reaches Pi and is reporte
 });
 
 test('when the host refuses the output read the run stops without another model request', async () => {
-  const { frames, requests } = await runOnce('durio-fake:shell-ok', () => ({
+  const { events, requests } = await runOnce('durio-fake:shell-ok', () => ({
     kind: 'exited',
     exitCode: 0,
     output: refOf(Buffer.from('never saved by the host')),
   }));
 
-  const unreadable = frames.filter((f) => f.type === 'toolOutputUnreadable');
-  assert.equal(unreadable.length, 1, JSON.stringify(frames));
+  const unreadable = events.filter((e) => e.type === 'toolOutputUnreadable');
+  assert.equal(unreadable.length, 1, JSON.stringify(events));
   assert.match(JSON.stringify(unreadable[0]), /宿主拒绝读取/);
-  const last = frames.at(-1)!;
-  assert.ok(last.type === 'runFinished' && last.outcome.kind !== 'completed', JSON.stringify(last));
+  const last = events.at(-1)!;
+  assert.ok(last.type === 'finished' && last.outcome.kind !== 'completed', JSON.stringify(last));
   assert.equal(requests.length, 1, 'nothing follows an undelivered result');
 });
 
@@ -306,13 +337,15 @@ test('aborting a run mid-command asks the host to stop it and the run does not c
   const runs = createPiRuns({ home, host: { socketPath: host.socketPath, instanceId: 'gateway-1' } });
   const send = (frame: GatewayFrame) => {
     frames.push(frame);
-    if (frame.type === 'toolExecRequested') {
+    if (frame.type !== 'runEvent') return;
+    const event = frame.event;
+    if (event.type === 'toolExecRequested') {
       runs.handle({ type: 'abortRun', runId: 'unknown-run', reason: 'not this one' }, send);
       runs.handle({ type: 'abortRun', runId: 'run-1', reason: 'trace gap' }, send);
     }
-    if (frame.type === 'toolExecCancelled') {
+    if (event.type === 'toolExecCancelled') {
       const result: ToolExecResult = { kind: 'exited', exitCode: 137, output: host.put('partial\n') };
-      setImmediate(() => runs.handle({ type: 'toolExecFinished', runId: 'run-1', callId: frame.callId, result }, send));
+      setImmediate(() => runs.handle({ type: 'toolExecFinished', runId: 'run-1', callId: event.callId, result }, send));
     }
   };
   runs.handle(
@@ -336,11 +369,96 @@ test('aborting a run mid-command asks the host to stop it and the run does not c
   await fake.close();
   await host.close();
 
+  const events = eventsOf(frames);
   assert.deepEqual(
-    frames.filter((f) => f.type === 'toolExecCancelled'),
-    [{ type: 'toolExecCancelled', runId: 'run-1', callId: 'call_synthetic_shell-slow|fc_synthetic_1' }],
+    events.filter((e) => e.type === 'toolExecCancelled'),
+    [{ type: 'toolExecCancelled', callId: 'call_synthetic_shell-slow|fc_synthetic_1' }],
   );
-  const last = frames.at(-1)!;
-  assert.ok(last.type === 'runFinished' && last.outcome.kind !== 'completed', JSON.stringify(last));
+  const last = events.at(-1)!;
+  assert.ok(last.type === 'finished' && last.outcome.kind !== 'completed', JSON.stringify(last));
   assert.equal(fake.state.requests.length, 1, 'nothing follows the stopped command');
+});
+
+test('a run numbers its events 1, 2, 3… in the order the host receives them', async () => {
+  const { frames } = await runOnce('durio-fake:shell-ok', (_request, put) => ({
+    kind: 'exited',
+    exitCode: 0,
+    output: put('DURIO_WORKSPACE_MARKER\n'),
+  }));
+
+  const numbered = frames.map((f) => (f.type === 'runEvent' ? [f.runId, f.seq] : [f.type]));
+  assert.deepEqual(
+    numbered,
+    frames.map((_, i) => ['run-1', i + 1]),
+    'one stream per run, from 1, without a gap',
+  );
+});
+
+test('while the host has not confirmed recorded events no new command is handed to it and the run is told to stop', async () => {
+  const lagging = shellHarness({ unacked: 2, limit: 1 });
+  // 宿主替身从不回复：被交出的命令会一直等，以期限区分「被拒绝」与「仍在等宿主」。
+  const waited = new Promise<never>((_, reject) =>
+    setTimeout(() => reject(new Error('still waiting for the host')), 500),
+  );
+  await assert.rejects(
+    Promise.race([lagging.ops.exec('echo hi', '/gateway/cwd', { onData: lagging.onData }), waited]),
+    /^Error: 宿主没有及时确认已记录的事件/,
+  );
+  assert.deepEqual(lagging.sent, [], 'the command never reaches the host');
+  assert.ok(lagging.stops() > 0, 'the run is told to stop');
+
+  const onTime = shellHarness({ unacked: 1, limit: 1 });
+  const done = onTime.ops.exec('echo hi', '/gateway/cwd', { onData: onTime.onData });
+  assert.equal(onTime.sent.length, 1, 'within the limit the command is requested');
+  onTime.reply({ kind: 'exited', exitCode: 0, output: onTime.put('hi\n') });
+  assert.deepEqual(await done, { exitCode: 0 });
+});
+
+test('a run the host stops acknowledging is aborted instead of asking for its command', async () => {
+  const unconfirmed = await runOnce(
+    'durio-fake:shell-ok',
+    () => assert.fail('no command is asked for while the host lags'),
+    { acks: false, ackLimits: { events: 0, ms: 60_000 } },
+  );
+
+  assert.deepEqual(
+    unconfirmed.events.filter((e) => e.type === 'toolExecRequested'),
+    [],
+    'nothing depending on the unconfirmed events is handed to the host',
+  );
+  const last = unconfirmed.events.at(-1)!;
+  assert.ok(last.type === 'finished' && last.outcome.kind !== 'completed', JSON.stringify(last));
+  assert.equal(unconfirmed.requests.length, 1, 'no further model request either');
+});
+
+test('an acknowledgement for a run that has already ended or never ran here is ignored', () => {
+  const runs = createPiRuns({ home: tmpdir(), host: { socketPath: '/nonexistent', instanceId: 'gateway-1' } });
+  assert.doesNotThrow(() => runs.handle({ type: 'runEventsAcked', runId: 'ended-run', seq: 3 }, () => {}));
+});
+
+test('a run whose adapter fails while the host lags still reports its failure', async () => {
+  const home = mkdtempSync(join(tmpdir(), 'durio-pi-'));
+  dirs.push(home);
+  const frames: GatewayFrame[] = [];
+  const runs = createPiRuns({
+    home,
+    host: { socketPath: '/nonexistent', instanceId: 'gateway-1' },
+    ackLimits: { events: 0, ms: 60_000 },
+  });
+  runs.handle(
+    {
+      type: 'startRun',
+      runId: 'run-1',
+      provider: 'pi-sdk',
+      workspaceRoot: home,
+      input: 'hi',
+      model: { id: 'm', api: 'unsupported-api', baseUrl: 'http://127.0.0.1:1/v1', relayToken: KEY },
+      toolOutputToken: OUTPUT_TOKEN,
+    },
+    (frame) => frames.push(frame),
+  );
+  await runs.idle();
+
+  const last = eventsOf(frames).at(-1)!;
+  assert.ok(last.type === 'finished' && last.outcome.kind === 'failed', JSON.stringify(last));
 });
