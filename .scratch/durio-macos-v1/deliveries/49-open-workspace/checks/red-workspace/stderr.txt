@@ -1,0 +1,42 @@
+warning: fields `home` and `control` are never read
+  --> apps/desktop/src-tauri/src/workspace.rs:15:5
+   |
+14 | pub struct ProtectedDirs {
+   |            ------------- fields in this struct
+15 |     home: PathBuf,
+   |     ^^^^
+16 |     control: Vec<PathBuf>,
+   |     ^^^^^^^
+   |
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: struct `WorkspaceRoot` is never constructed
+  --> apps/desktop/src-tauri/src/workspace.rs:31:12
+   |
+31 | pub struct WorkspaceRoot {
+   |            ^^^^^^^^^^^^^
+
+warning: method `path` is never used
+  --> apps/desktop/src-tauri/src/workspace.rs:37:12
+   |
+36 | impl WorkspaceRoot {
+   | ------------------ method in this implementation
+37 |     pub fn path(&self) -> &str {
+   |            ^^^^
+
+warning: struct `Refused` is never constructed
+  --> apps/desktop/src-tauri/src/workspace.rs:44:12
+   |
+44 | pub struct Refused {
+   |            ^^^^^^^
+
+warning: function `check` is never used
+  --> apps/desktop/src-tauri/src/workspace.rs:50:8
+   |
+50 | pub fn check(_input: &Path, _protected: &ProtectedDirs) -> Result<WorkspaceRoot, Refused> {
+   |        ^^^^^
+
+warning: `durio-desktop` (bin "durio-desktop" test) generated 5 warnings
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.16s
+     Running unittests src/main.rs (target/debug/deps/durio_desktop-70829538c0043e2d)
+error: test failed, to rerun pass `-p durio-desktop --bin durio-desktop`

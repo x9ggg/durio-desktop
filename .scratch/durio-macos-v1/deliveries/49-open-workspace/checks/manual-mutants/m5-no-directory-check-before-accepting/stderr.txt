@@ -1,0 +1,25 @@
+   Compiling durio-desktop v0.1.0 (/private/tmp/claude-501/-Users-nineofour-Durio-desktop/0edf5f67-1e8e-49ff-a3c7-0731b213263b/scratchpad/wt49e/apps/desktop/src-tauri)
+warning: method `workspace_usable` is never used
+   --> apps/desktop/src-tauri/src/run_manager.rs:366:8
+    |
+215 | impl RunManager {
+    | --------------- method in this implementation
+...
+366 |     fn workspace_usable(&self, workspace_id: &str) -> Result<(), String> {
+    |        ^^^^^^^^^^^^^^^^
+    |
+    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: method `workspace_root` is never used
+   --> apps/desktop/src-tauri/src/store.rs:330:12
+    |
+277 | impl CoreStore {
+    | -------------- method in this implementation
+...
+330 |     pub fn workspace_root(&self, workspace_id: &str) -> rusqlite::Result<Option<String>> {
+    |            ^^^^^^^^^^^^^^
+
+warning: `durio-desktop` (bin "durio-desktop" test) generated 2 warnings
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 2.39s
+     Running unittests src/main.rs (target/debug/deps/durio_desktop-823a2546d506fbb8)
+error: test failed, to rerun pass `-p durio-desktop --bin durio-desktop`

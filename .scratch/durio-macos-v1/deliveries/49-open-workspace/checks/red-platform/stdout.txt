@@ -1,0 +1,74 @@
+
+running 9 tests
+test report_user_home_child ... ignored, 由 the_account_home_is_used_even_when_home_points_elsewhere 以子进程运行
+test concrete_project_directories_inside_shared_locations_are_not_system_locations ... ok
+test the_root_volume_and_the_data_volume_path_to_it_are_root_volumes ... FAILED
+test access_failures_are_told_apart_by_the_os_error ... FAILED
+test the_credential_store_is_the_keychains_folder_of_that_home ... FAILED
+test system_directories_and_the_trees_only_the_system_owns_are_refused ... FAILED
+test a_directory_that_is_gone_is_missing ... FAILED
+test a_directory_the_file_mode_forbids_is_a_permission_failure_not_a_policy_denial ... FAILED
+test the_account_home_is_used_even_when_home_points_elsewhere ... FAILED
+
+failures:
+
+---- the_root_volume_and_the_data_volume_path_to_it_are_root_volumes stdout ----
+
+thread 'the_root_volume_and_the_data_volume_path_to_it_are_root_volumes' (7827574) panicked at crates/platform/tests/workspace_roots.rs:15:9:
+assertion `left == right` failed: /
+  left: None
+ right: Some(RootVolume)
+
+---- access_failures_are_told_apart_by_the_os_error stdout ----
+
+thread 'access_failures_are_told_apart_by_the_os_error' (7827569) panicked at crates/platform/tests/workspace_roots.rs:84:9:
+assertion `left == right` failed: No such file or directory (os error 2)
+  left: Other
+ right: Missing
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- the_credential_store_is_the_keychains_folder_of_that_home stdout ----
+
+thread 'the_credential_store_is_the_keychains_folder_of_that_home' (7827573) panicked at crates/platform/tests/workspace_roots.rs:124:5:
+assertion `left == right` failed
+  left: "/Users/someone"
+ right: "/Users/someone/Library/Keychains"
+
+---- system_directories_and_the_trees_only_the_system_owns_are_refused stdout ----
+
+thread 'system_directories_and_the_trees_only_the_system_owns_are_refused' (7827571) panicked at crates/platform/tests/workspace_roots.rs:45:9:
+assertion `left == right` failed: /System
+  left: None
+ right: Some(SystemDirectory)
+
+---- a_directory_that_is_gone_is_missing stdout ----
+
+thread 'a_directory_that_is_gone_is_missing' (7827567) panicked at crates/platform/tests/workspace_roots.rs:116:5:
+assertion `left == right` failed
+  left: Other
+ right: Missing
+
+---- a_directory_the_file_mode_forbids_is_a_permission_failure_not_a_policy_denial stdout ----
+
+thread 'a_directory_the_file_mode_forbids_is_a_permission_failure_not_a_policy_denial' (7827568) panicked at crates/platform/tests/workspace_roots.rs:103:5:
+assertion `left == right` failed: Permission denied (os error 13)
+  left: Other
+ right: PermissionDenied
+
+---- the_account_home_is_used_even_when_home_points_elsewhere stdout ----
+
+thread 'the_account_home_is_used_even_when_home_points_elsewhere' (7827572) panicked at crates/platform/tests/workspace_roots.rs:172:5:
+child: exit status: 101
+
+
+failures:
+    a_directory_that_is_gone_is_missing
+    a_directory_the_file_mode_forbids_is_a_permission_failure_not_a_policy_denial
+    access_failures_are_told_apart_by_the_os_error
+    system_directories_and_the_trees_only_the_system_owns_are_refused
+    the_account_home_is_used_even_when_home_points_elsewhere
+    the_credential_store_is_the_keychains_folder_of_that_home
+    the_root_volume_and_the_data_volume_path_to_it_are_root_volumes
+
+test result: FAILED. 1 passed; 7 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.01s
+

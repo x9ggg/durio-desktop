@@ -1,0 +1,22 @@
+{
+  "argv": [
+    "apps/desktop/sidecars/node/bin/node",
+    "--test",
+    "--test-reporter=tap",
+    "apps/desktop/src/workspaceView.test.ts",
+    "apps/desktop/src/runView.test.ts"
+  ],
+  "parser": "tap",
+  "phase": "red",
+  "inputs": [
+    "apps/desktop/src",
+    "packages/protocol/src"
+  ],
+  "expectedTests": [
+    "the current-workspace area shows a loading line, an invitation, or the folder with its identity",
+    "the workbench panel disables the button while opening and shows only the latest notice and error",
+    "the composer sends to the current workspace and says where, or that no folder is open"
+  ],
+  "timeoutMs": 60000,
+  "environment": "macOS arm64 27.2；固定 Node sidecar v26.13.0；currentView／workbenchPanel／composerTarget 为桩（空内容）"
+}

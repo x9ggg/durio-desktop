@@ -1,0 +1,5 @@
+project|2
+workspace|01a1a01c-061f-70b5-9b5d-23bd6025f0f3|/private/tmp/claude-501/-Users-nineofour-Durio-desktop/0edf5f67-1e8e-49ff-a3c7-0731b213263b/scratchpad/native/projects/empty-app
+workspace|01a1a01d-b2c2-72db-8b49-1ac554efe64d|/private/tmp/claude-501/-Users-nineofour-Durio-desktop/0edf5f67-1e8e-49ff-a3c7-0731b213263b/scratchpad/native/projects/existing-app
+current|01a1a01d-b2c2-72db-8b49-1ac554efe64d
+run|0

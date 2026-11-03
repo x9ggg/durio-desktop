@@ -1,0 +1,167 @@
+
+running 22 tests
+test workspace::tests::a_failed_save_leaves_no_project_or_workspace_behind_and_keeps_the_current_one ... FAILED
+test workspace::tests::a_folder_that_becomes_unreadable_shows_the_permission_failure ... FAILED
+test workspace::tests::a_folder_with_files_opens_and_shows_it_is_not_empty ... FAILED
+test workspace::tests::a_registered_path_reads_as_its_directory_state ... FAILED
+test workspace::tests::a_panel_that_fails_changes_nothing ... FAILED
+test workspace::tests::a_link_does_not_get_around_a_refusal ... FAILED
+test workspace::tests::a_chosen_file_is_refused_and_the_current_workspace_stays ... FAILED
+test workspace::tests::a_folder_removed_after_it_was_chosen_is_refused_as_missing ... FAILED
+test workspace::tests::a_folder_that_disappears_shows_unavailable_and_its_history_stays ... FAILED
+test workspace::tests::a_folder_replaced_by_a_link_to_somewhere_else_shows_where_it_now_leads ... FAILED
+test workspace::tests::a_folder_chosen_through_a_link_is_registered_at_its_real_path ... FAILED
+test workspace::tests::an_empty_folder_opens_as_the_current_workspace_at_its_real_path_and_shows_it_is_empty ... FAILED
+test workspace::tests::a_second_open_while_the_panel_is_up_is_turned_away ... FAILED
+test workspace::tests::an_unreadable_folder_is_refused_as_a_permission_failure_not_a_privacy_denial ... FAILED
+test workspace::tests::control_data_and_the_folders_that_contain_it_are_refused ... FAILED
+test workspace::tests::the_current_workspace_and_its_identity_survive_a_restart ... FAILED
+test workspace::tests::cancelling_the_panel_records_nothing_and_keeps_the_current_workspace ... FAILED
+test workspace::tests::opening_writes_nothing_into_the_folder_and_does_not_initialise_git ... FAILED
+test workspace::tests::the_home_folder_and_the_folders_above_it_are_refused ... FAILED
+test workspace::tests::the_root_volume_and_system_directories_are_refused ... FAILED
+test workspace::tests::reopening_the_same_folder_by_another_spelling_or_through_a_link_reuses_its_identity ... FAILED
+test workspace::tests::the_account_home_of_this_user_is_refused ... FAILED
+
+failures:
+
+---- workspace::tests::a_failed_save_leaves_no_project_or_workspace_behind_and_keeps_the_current_one stdout ----
+
+thread 'workspace::tests::a_failed_save_leaves_no_project_or_workspace_behind_and_keeps_the_current_one' (7974664) panicked at apps/desktop/src-tauri/src/workspace/tests.rs:77:18:
+expected the folder to open: Cancelled
+
+---- workspace::tests::a_folder_that_becomes_unreadable_shows_the_permission_failure stdout ----
+
+thread 'workspace::tests::a_folder_that_becomes_unreadable_shows_the_permission_failure' (7974668) panicked at apps/desktop/src-tauri/src/workspace/tests.rs:77:18:
+expected the folder to open: Cancelled
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- workspace::tests::a_folder_with_files_opens_and_shows_it_is_not_empty stdout ----
+
+thread 'workspace::tests::a_folder_with_files_opens_and_shows_it_is_not_empty' (7974670) panicked at apps/desktop/src-tauri/src/workspace/tests.rs:77:18:
+expected the folder to open: Cancelled
+
+---- workspace::tests::a_registered_path_reads_as_its_directory_state stdout ----
+
+thread 'workspace::tests::a_registered_path_reads_as_its_directory_state' (7974673) panicked at apps/desktop/src-tauri/src/workspace/tests.rs:544:5:
+assertion `left == right` failed
+  left: Available { empty: false }
+ right: Unavailable { problem: NotADirectory }
+
+---- workspace::tests::a_panel_that_fails_changes_nothing stdout ----
+
+thread 'workspace::tests::a_panel_that_fails_changes_nothing' (7974672) panicked at apps/desktop/src-tauri/src/workspace/tests.rs:77:18:
+expected the folder to open: Cancelled
+
+---- workspace::tests::a_link_does_not_get_around_a_refusal stdout ----
+
+thread 'workspace::tests::a_link_does_not_get_around_a_refusal' (7974671) panicked at apps/desktop/src-tauri/src/workspace/tests.rs:89:18:
+expected the folder not to open: Cancelled
+
+---- workspace::tests::a_chosen_file_is_refused_and_the_current_workspace_stays stdout ----
+
+thread 'workspace::tests::a_chosen_file_is_refused_and_the_current_workspace_stays' (7974663) panicked at apps/desktop/src-tauri/src/workspace/tests.rs:77:18:
+expected the folder to open: Cancelled
+
+---- workspace::tests::a_folder_removed_after_it_was_chosen_is_refused_as_missing stdout ----
+
+thread 'workspace::tests::a_folder_removed_after_it_was_chosen_is_refused_as_missing' (7974666) panicked at apps/desktop/src-tauri/src/workspace/tests.rs:77:18:
+expected the folder to open: Cancelled
+
+---- workspace::tests::a_folder_that_disappears_shows_unavailable_and_its_history_stays stdout ----
+
+thread 'workspace::tests::a_folder_that_disappears_shows_unavailable_and_its_history_stays' (7974669) panicked at apps/desktop/src-tauri/src/workspace/tests.rs:77:18:
+expected the folder to open: Cancelled
+
+---- workspace::tests::a_folder_replaced_by_a_link_to_somewhere_else_shows_where_it_now_leads stdout ----
+
+thread 'workspace::tests::a_folder_replaced_by_a_link_to_somewhere_else_shows_where_it_now_leads' (7974667) panicked at apps/desktop/src-tauri/src/workspace/tests.rs:77:18:
+expected the folder to open: Cancelled
+
+---- workspace::tests::a_folder_chosen_through_a_link_is_registered_at_its_real_path stdout ----
+
+thread 'workspace::tests::a_folder_chosen_through_a_link_is_registered_at_its_real_path' (7974665) panicked at apps/desktop/src-tauri/src/workspace/tests.rs:77:18:
+expected the folder to open: Cancelled
+
+---- workspace::tests::an_empty_folder_opens_as_the_current_workspace_at_its_real_path_and_shows_it_is_empty stdout ----
+
+thread 'workspace::tests::an_empty_folder_opens_as_the_current_workspace_at_its_real_path_and_shows_it_is_empty' (7974675) panicked at apps/desktop/src-tauri/src/workspace/tests.rs:77:18:
+expected the folder to open: Cancelled
+
+---- workspace::tests::a_second_open_while_the_panel_is_up_is_turned_away stdout ----
+
+thread 'workspace::tests::a_second_open_while_the_panel_is_up_is_turned_away' (7974674) panicked at apps/desktop/src-tauri/src/workspace/tests.rs:404:5:
+the panel is up
+
+---- workspace::tests::an_unreadable_folder_is_refused_as_a_permission_failure_not_a_privacy_denial stdout ----
+
+thread 'workspace::tests::an_unreadable_folder_is_refused_as_a_permission_failure_not_a_privacy_denial' (7974676) panicked at apps/desktop/src-tauri/src/workspace/tests.rs:89:18:
+expected the folder not to open: Cancelled
+
+---- workspace::tests::control_data_and_the_folders_that_contain_it_are_refused stdout ----
+
+thread 'workspace::tests::control_data_and_the_folders_that_contain_it_are_refused' (7974678) panicked at apps/desktop/src-tauri/src/workspace/tests.rs:89:18:
+expected the folder not to open: Cancelled
+
+---- workspace::tests::the_current_workspace_and_its_identity_survive_a_restart stdout ----
+
+thread 'workspace::tests::the_current_workspace_and_its_identity_survive_a_restart' (7974682) panicked at apps/desktop/src-tauri/src/workspace/tests.rs:77:18:
+expected the folder to open: Cancelled
+
+---- workspace::tests::cancelling_the_panel_records_nothing_and_keeps_the_current_workspace stdout ----
+
+thread 'workspace::tests::cancelling_the_panel_records_nothing_and_keeps_the_current_workspace' (7974677) panicked at apps/desktop/src-tauri/src/workspace/tests.rs:77:18:
+expected the folder to open: Cancelled
+
+---- workspace::tests::opening_writes_nothing_into_the_folder_and_does_not_initialise_git stdout ----
+
+thread 'workspace::tests::opening_writes_nothing_into_the_folder_and_does_not_initialise_git' (7974679) panicked at apps/desktop/src-tauri/src/workspace/tests.rs:77:18:
+expected the folder to open: Cancelled
+
+---- workspace::tests::the_home_folder_and_the_folders_above_it_are_refused stdout ----
+
+thread 'workspace::tests::the_home_folder_and_the_folders_above_it_are_refused' (7974683) panicked at apps/desktop/src-tauri/src/workspace/tests.rs:89:18:
+expected the folder not to open: Cancelled
+
+---- workspace::tests::the_root_volume_and_system_directories_are_refused stdout ----
+
+thread 'workspace::tests::the_root_volume_and_system_directories_are_refused' (7974687) panicked at apps/desktop/src-tauri/src/workspace/tests.rs:89:18:
+expected the folder not to open: Cancelled
+
+---- workspace::tests::reopening_the_same_folder_by_another_spelling_or_through_a_link_reuses_its_identity stdout ----
+
+thread 'workspace::tests::reopening_the_same_folder_by_another_spelling_or_through_a_link_reuses_its_identity' (7974680) panicked at apps/desktop/src-tauri/src/workspace/tests.rs:77:18:
+expected the folder to open: Cancelled
+
+---- workspace::tests::the_account_home_of_this_user_is_refused stdout ----
+
+thread 'workspace::tests::the_account_home_of_this_user_is_refused' (7974681) panicked at apps/desktop/src-tauri/src/workspace/tests.rs:89:18:
+expected the folder not to open: Cancelled
+
+
+failures:
+    workspace::tests::a_chosen_file_is_refused_and_the_current_workspace_stays
+    workspace::tests::a_failed_save_leaves_no_project_or_workspace_behind_and_keeps_the_current_one
+    workspace::tests::a_folder_chosen_through_a_link_is_registered_at_its_real_path
+    workspace::tests::a_folder_removed_after_it_was_chosen_is_refused_as_missing
+    workspace::tests::a_folder_replaced_by_a_link_to_somewhere_else_shows_where_it_now_leads
+    workspace::tests::a_folder_that_becomes_unreadable_shows_the_permission_failure
+    workspace::tests::a_folder_that_disappears_shows_unavailable_and_its_history_stays
+    workspace::tests::a_folder_with_files_opens_and_shows_it_is_not_empty
+    workspace::tests::a_link_does_not_get_around_a_refusal
+    workspace::tests::a_panel_that_fails_changes_nothing
+    workspace::tests::a_registered_path_reads_as_its_directory_state
+    workspace::tests::a_second_open_while_the_panel_is_up_is_turned_away
+    workspace::tests::an_empty_folder_opens_as_the_current_workspace_at_its_real_path_and_shows_it_is_empty
+    workspace::tests::an_unreadable_folder_is_refused_as_a_permission_failure_not_a_privacy_denial
+    workspace::tests::cancelling_the_panel_records_nothing_and_keeps_the_current_workspace
+    workspace::tests::control_data_and_the_folders_that_contain_it_are_refused
+    workspace::tests::opening_writes_nothing_into_the_folder_and_does_not_initialise_git
+    workspace::tests::reopening_the_same_folder_by_another_spelling_or_through_a_link_reuses_its_identity
+    workspace::tests::the_account_home_of_this_user_is_refused
+    workspace::tests::the_current_workspace_and_its_identity_survive_a_restart
+    workspace::tests::the_home_folder_and_the_folders_above_it_are_refused
+    workspace::tests::the_root_volume_and_system_directories_are_refused
+
+test result: FAILED. 0 passed; 22 failed; 0 ignored; 0 measured; 145 filtered out; finished in 0.28s
+

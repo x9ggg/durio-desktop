@@ -1,0 +1,14 @@
+
+running 9 tests
+test report_user_home_child ... ignored, 由 the_account_home_is_used_even_when_home_points_elsewhere 以子进程运行
+test access_failures_are_told_apart_by_the_os_error ... ok
+test concrete_project_directories_inside_shared_locations_are_not_system_locations ... ok
+test system_directories_and_the_trees_only_the_system_owns_are_refused ... ok
+test the_root_volume_and_the_data_volume_path_to_it_are_root_volumes ... ok
+test the_credential_store_is_the_keychains_folder_of_that_home ... ok
+test a_directory_that_is_gone_is_missing ... ok
+test a_directory_the_file_mode_forbids_is_a_permission_failure_not_a_policy_denial ... ok
+test the_account_home_is_used_even_when_home_points_elsewhere ... ok
+
+test result: ok. 8 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.02s
+

@@ -1,0 +1,9 @@
+{
+  "argv": ["cargo", "test", "-p", "durio-desktop", "run_manager::tests::a_run_in_a_workspace_whose_folder_became_unavailable_is_refused_by_the_host", "--", "--exact", "--color", "never"],
+  "parser": "cargo",
+  "phase": "red",
+  "inputs": ["apps/desktop/src-tauri/src", "apps/desktop/src-tauri/Cargo.toml", "crates", "packages/gateway/src", "Cargo.toml", "Cargo.lock", "pnpm-lock.yaml"],
+  "expectedTests": ["run_manager::tests::a_run_in_a_workspace_whose_folder_became_unavailable_is_refused_by_the_host"],
+  "timeoutMs": 300000,
+  "environment": "macOS 27.2 arm64；本机 Rust 1.99.1；随包 Node v26.13.0 运行按协议握手的假 Gateway；合成凭证与假上游；start_run 尚未核对目录"
+}

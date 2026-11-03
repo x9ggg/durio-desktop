@@ -1,0 +1,19 @@
+
+running 1 test
+test run_manager::tests::a_run_in_a_workspace_whose_folder_became_unavailable_is_refused_by_the_host ... FAILED
+
+failures:
+
+---- run_manager::tests::a_run_in_a_workspace_whose_folder_became_unavailable_is_refused_by_the_host stdout ----
+[durio] gateway status: Connected { gateway_instance_id: "01a19e03-bc42-706a-a678-a0dcfe6b23a0", pid: 35192, protocol_version: 4, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "fake", sdk_version: "0", adapter_version: "0" }] } }
+
+thread 'run_manager::tests::a_run_in_a_workspace_whose_folder_became_unavailable_is_refused_by_the_host' (7991304) panicked at apps/desktop/src-tauri/src/run_manager/tests.rs:590:67:
+called `Result::unwrap_err()` on an `Ok` value: RunSummary { id: "01a19e03-bc65-7446-8b35-55d81c949f49", workspace_id: "01a19e03-bb54-7728-bc3e-4af95b2fc8e3", workspace_root: "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmprL52Rf", input: "hello", status: Accepted, output: None, trace_gap: None, accepted_at: 1793652407397, ended_at: None, model_request_count: 0 }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    run_manager::tests::a_run_in_a_workspace_whose_folder_became_unavailable_is_refused_by_the_host
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 167 filtered out; finished in 4.50s
+
