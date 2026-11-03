@@ -70,3 +70,4 @@ TDD 偏差、首次失败（原生首击崩溃）与限制见 README「偏差、
 - 2026-11-04：票 57 交接（协调者登记）：暂停等待放在 `await_decision` 返回 Ok 之后、`write_batch` 之前，不要并入 halted，否则审批会被记为过时。
 - 2026-11-04：前置 57 已关闭，认领实施；本票分支 `codex/p1-58-pause-and-resume`。未推送、未写 GitHub。
 - 2026-11-04：实施完成，提交 `1debd1c2`、`57f8de58`，交付记录见上；`State` 保持 open，待协调者整合核对。未推送、未写 GitHub。
+- 2026-11-04：整合登记（merger）：合并提交 `2511273` 并入集成分支 `d5fc37b8`（仅文档，无冲突）；本票迁移（`-- 票 58：`，`run_pause`／`run_pause_open`／`run_control`）最终为 `MIGRATIONS` 第 20 条（索引 19，`user_version` 20），位于末尾。
