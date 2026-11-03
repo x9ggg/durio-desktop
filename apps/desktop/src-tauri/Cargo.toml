@@ -31,8 +31,11 @@ tempfile = "3"
 tauri = { version = "2", features = [] }
 tokio = { version = "1", features = ["fs", "io-util", "macros", "net", "process", "rt-multi-thread", "sync", "time"] }
 uuid = { version = "1", features = ["v7"] }
+notify = "8.2.1"
 
 [dev-dependencies]
+# 暂停的测试时钟：证明宿主写入前的未保存门控不会超时替用户选择（票 51）。
+tokio = { version = "1", features = ["test-util"] }
 # 测试用 setrlimit／signal 在指定时刻让文件写入失败或进程被强杀。
 libc = "0.2"
 rcgen = "0.14"

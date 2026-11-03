@@ -283,6 +283,11 @@ impl Workbench {
         &self.protected
     }
 
+    /// 核心库；编辑器在其中登记保存的意图与结果（票 51）。
+    pub fn store(&self) -> &Arc<Mutex<CoreStore>> {
+        &self.store
+    }
+
     /// 全部已登记的 Workspace（票 49「基础历史登记仍能查询」），最近登记的在前。只读：
     /// 不读取目录、不要求它是当前项或有 Run，也不切换当前项。
     pub fn registrations(&self) -> Result<Vec<Workspace>, String> {

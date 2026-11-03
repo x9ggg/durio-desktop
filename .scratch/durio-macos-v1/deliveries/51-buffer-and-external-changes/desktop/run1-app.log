@@ -1,0 +1,1 @@
+[durio] gateway status: Connected { gateway_instance_id: "01a1a175-6b71-76b6-886b-42a6a9413d6b", pid: 84041, protocol_version: 4, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }

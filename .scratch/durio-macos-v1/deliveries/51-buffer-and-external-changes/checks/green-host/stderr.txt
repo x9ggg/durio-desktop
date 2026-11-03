@@ -1,0 +1,11 @@
+warning: unused import: `DecisionRow`
+  --> apps/desktop/src-tauri/src/store.rs:28:19
+   |
+28 | pub use buffers::{DecisionRow, SaveRow};
+   |                   ^^^^^^^^^^^
+   |
+   = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: `durio-desktop` (bin "durio-desktop" test) generated 1 warning (run `cargo fix --bin "durio-desktop" -p durio-desktop --tests` to apply 1 suggestion)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.23s
+     Running unittests src/main.rs (target/debug/deps/durio_desktop-5e69723998ea6c8d)

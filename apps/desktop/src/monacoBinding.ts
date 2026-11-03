@@ -33,12 +33,16 @@ const snapshotOf = (model: monaco.editor.ITextModel): Snapshot => ({
   revision: model.getAlternativeVersionId(),
 });
 
+/** 草稿保存的去抖时间。 */
+const DRAFT_DELAY = 400;
+
 /** 当前没有文本标签时编辑器显示的空内容。 */
 const NONE = { model: null };
 
 export class MonacoBinding {
   private readonly models = new Map<string, Model>();
   private readonly views = new Map<string, monaco.editor.ICodeEditorViewState | null>();
+  private readonly drafts = new Map<string, ReturnType<typeof setTimeout>>();
   private instance?: monaco.editor.IStandaloneCodeEditor;
   /** 当前显示的标签；没有为空串。 */
   private active = '';
@@ -82,6 +86,28 @@ export class MonacoBinding {
     void this.editor.overwrite(key, this.snapshot(key));
   }
 
+  /** 与磁盘版本并排比较（票 51）：左边是磁盘内容（只读），右边就是这个标签的缓冲，可以继续编辑。返回清理函数。 */
+  compare(container: HTMLElement, key: string, diskText: string): () => void {
+    const entry = this.models.get(key);
+    if (!entry) return () => {};
+    const original = monaco.editor.createModel(diskText, entry.model.getLanguageId());
+    const diff = monaco.editor.createDiffEditor(container, {
+      automaticLayout: true,
+      readOnly: false,
+      originalEditable: false,
+      renderSideBySide: true,
+      // 窄窗口下也保持左右并排，与「左：磁盘／右：缓冲」的说明一致。
+      useInlineViewWhenSpaceIsLimited: false,
+      minimap: { enabled: false },
+      fontSize: 13,
+    });
+    diff.setModel({ original, modified: entry.model });
+    return () => {
+      diff.dispose();
+      original.dispose();
+    };
+  }
+
   /** 切换行尾是一次可撤销的编辑，之后需要保存。 */
   switchEol(key: string, eol: LineEnding) {
     this.models.get(key)?.model.pushEOL(EOL[eol]);
@@ -95,9 +121,24 @@ export class MonacoBinding {
   private create(spec: ModelSpec) {
     const model = monaco.editor.createModel(spec.text, spec.language, monaco.Uri.file(spec.key));
     model.setEOL(EOL[spec.eol]);
-    const report = () => this.editor.edited(spec.key, model.getAlternativeVersionId(), eolOf(model));
+    const report = () => {
+      this.editor.edited(spec.key, model.getAlternativeVersionId(), eolOf(model));
+      this.scheduleDraft(spec.key);
+    };
     this.models.set(spec.key, { generation: spec.generation, model, listener: model.onDidChangeContent(report) });
     this.editor.loaded(spec.key, spec.generation, { revision: model.getAlternativeVersionId(), eol: eolOf(model) });
+  }
+
+  /** 编辑停下 DRAFT_DELAY 毫秒后把缓冲交给草稿（票 51）；之间的强制退出会丢掉这段时间的编辑。 */
+  private scheduleDraft(key: string) {
+    clearTimeout(this.drafts.get(key));
+    this.drafts.set(
+      key,
+      setTimeout(() => {
+        this.drafts.delete(key);
+        void this.editor.persist(key, this.snapshot(key));
+      }, DRAFT_DELAY),
+    );
   }
 
   /** 释放 `modelPlan` 列出的模型；它们都在这里登记过。 */

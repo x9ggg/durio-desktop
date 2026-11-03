@@ -1,0 +1,20 @@
+# 票 51 提交 5a57ba8f（git archive 隔离副本 /private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/t51/mrs）；mutator --no-coverage --timeout-factor 3；测试命令 cargo test -p durio-desktop -- buffers:: file_watch:: editor::；文件 apps/desktop/src-tauri/src/file_watch.rs
+Wrote /private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/t51/mrs/.metrics/mutate/durio_desktop/buffers.edn
+Wrote /private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/t51/mrs/.metrics/mutate/durio_desktop/buffers/Buffers.edn
+Wrote /private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/t51/mrs/.metrics/mutate/durio_desktop/buffers/Waiting.edn
+Wrote /private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/t51/mrs/.metrics/mutate/durio_desktop/file_watch.edn
+Wrote /private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/t51/mrs/.metrics/mutate/durio_desktop/file_watch/FileWatch.edn
+Wrote /private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/t51/mrs/.metrics/mutate/durio_desktop/store/buffers.edn
+Wrote /private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/t51/mrs/.metrics/mutate/durio_desktop/store/buffers/CoreStore.edn
+KILLED    apps/desktop/src-tauri/src/file_watch.rs:50 == -> !=
+KILLED    apps/desktop/src-tauri/src/file_watch.rs:50 && -> ||
+KILLED    apps/desktop/src-tauri/src/file_watch.rs:50 == -> !=
+KILLED    apps/desktop/src-tauri/src/file_watch.rs:107 == -> !=
+Function Namespace                             Killed  Survived  Uncovered  Sites   Score
+-----------------------------------------------------------------------------------------
+new      durio_desktop::file_watch::FileWatch       0         0          0      0    n/a
+start    durio_desktop::file_watch::FileWatch       0         0          0      0    n/a
+follow   durio_desktop::file_watch::FileWatch       3         0          0      3 100.0%
+signal   durio_desktop::file_watch                  1         0          0      1 100.0%
+-----------------------------------------------------------------------------------------
+Total                                               4         0          0      4  100.0%

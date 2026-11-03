@@ -66,6 +66,13 @@ function host() {
     {
       open: (path, asText) => new Promise((resolve) => opens.push({ path, asText, resolve })),
       save: (request) => new Promise((resolve, reject) => saves.push({ request, resolve, reject })),
+      check: async () => [],
+      saveAs: () => new Promise(() => {}),
+      putDraft: async () => {},
+      dropDraft: async () => {},
+      recover: async () => [],
+      recordDecision: async () => 'd',
+      answerGate: async () => {},
     },
     (s) => states.push(s),
   );
@@ -182,6 +189,7 @@ test('a save sends the buffer with the version it is based on and then shows the
     base: 'aaa',
     text: 'a\nb\n',
     eol: 'lf',
+    decision: null,
   });
   // 保存进行中又有编辑。
   h.editor.edited('/ws/a.ts', 3, 'lf');
@@ -447,8 +455,8 @@ test('the tab strip names each file, marks the active and the unsaved ones and l
   await h.load(file('/ws/b.py'));
   h.editor.edited('/ws/src/a.ts', 2, 'lf');
   assert.deepEqual(tabsView(h.last()), [
-    { key: '/ws/src/a.ts', name: 'a.ts', selected: false, dirty: true, closeLabel: '关闭 a.ts' },
-    { key: '/ws/b.py', name: 'b.py', selected: true, dirty: false, closeLabel: '关闭 b.py' },
+    { key: '/ws/src/a.ts', name: 'a.ts', selected: false, dirty: true, mark: '', closeLabel: '关闭 a.ts' },
+    { key: '/ws/b.py', name: 'b.py', selected: true, dirty: false, mark: '', closeLabel: '关闭 b.py' },
   ]);
 });
 

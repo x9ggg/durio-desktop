@@ -11,7 +11,7 @@ import {
 } from '@durio/protocol';
 import { followGatewayStatus } from './gatewayStatusFeed.ts';
 import { viewGateway, type GatewayView } from './gatewayView.ts';
-import { EditorPanel } from './EditorPanel.tsx';
+import { EditorPanel, useEditor } from './EditorPanel.tsx';
 import { ModelServicePanel } from './ModelServicePanel.tsx';
 import { RunsPanel } from './RunsPanel.tsx';
 import { ToolchainPanel } from './ToolchainPanel.tsx';
@@ -186,6 +186,7 @@ function Workbench() {
     return () => window.removeEventListener('focus', refresh);
   }, [bench]);
 
+  const editor = useEditor(state.current);
   const panel = workbenchPanel(state, error);
   return (
     <>
@@ -204,8 +205,8 @@ function Workbench() {
         <p className="mt-2 text-sm text-err empty:hidden">{panel.error}</p>
         <CurrentWorkspace view={panel.current} />
       </Panel>
-      <EditorPanel workspace={state.current} />
-      <RunsPanel workspace={state.current} onRefused={() => void bench.refresh()} />
+      <EditorPanel workspace={state.current} {...editor} />
+      <RunsPanel workspace={state.current} buffers={editor} onRefused={() => void bench.refresh()} />
     </>
   );
 }
