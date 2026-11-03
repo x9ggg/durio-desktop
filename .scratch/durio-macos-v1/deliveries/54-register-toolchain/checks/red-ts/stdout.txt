@@ -1,0 +1,463 @@
+TAP version 13
+# Subtest: a registered tool that matches is described by its path and identity, never as having run
+not ok 1 - a registered tool that matches is described by its path and identity, never as having run
+  ---
+  duration_ms: 1.126
+  type: 'test'
+  location: '/Users/nineofour/.codex/worktrees/durio-p1-t54/Durio-desktop/apps/desktop/src/toolchainView.test.ts:59:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    
+    '' !== '与登记一致'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: '与登记一致'
+  actual: ''
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-t54/Durio-desktop/apps/desktop/src/toolchainView.test.ts:63:10)
+    Test.runInAsyncScope (node:async_hooks:226:14)
+    Test.run (node:internal/test_runner/test:1402:25)
+    Test.start (node:internal/test_runner/test:1262:17)
+    startSubtestAfterBootstrap (node:internal/test_runner/harness:387:17)
+  ...
+# Subtest: a missing, changed or unusable tool is an error that says what happened
+not ok 2 - a missing, changed or unusable tool is an error that says what happened
+  ---
+  duration_ms: 1.380542
+  type: 'test'
+  location: '/Users/nineofour/.codex/worktrees/durio-p1-t54/Durio-desktop/apps/desktop/src/toolchainView.test.ts:68:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      [
+        [
+    +     'ok',
+    +     ''
+    -     'err',
+    -     '缺失'
+        ],
+        [
+    +     'ok',
+    +     ''
+    -     'err',
+    -     '已变化'
+        ],
+        [
+    +     'ok',
+    +     ''
+    -     'err',
+    -     '已变化'
+        ],
+        [
+    +     'ok',
+    +     ''
+    -     'err',
+    -     '不可用'
+        ]
+      ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0:
+      0: 'err'
+      1: '缺失'
+    1:
+      0: 'err'
+      1: '已变化'
+    2:
+      0: 'err'
+      1: '已变化'
+    3:
+      0: 'err'
+      1: '不可用'
+  actual:
+    0:
+      0: 'ok'
+      1: ''
+    1:
+      0: 'ok'
+      1: ''
+    2:
+      0: 'ok'
+      1: ''
+    3:
+      0: 'ok'
+      1: ''
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-t54/Durio-desktop/apps/desktop/src/toolchainView.test.ts:74:10)
+    Test.runInAsyncScope (node:async_hooks:226:14)
+    Test.run (node:internal/test_runner/test:1402:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+    Test.postRun (node:internal/test_runner/test:1542:19)
+    Test.run (node:internal/test_runner/test:1467:12)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3)
+  ...
+# Subtest: every problem has its own explanation and keeps the facts it carries
+not ok 3 - every problem has its own explanation and keeps the facts it carries
+  ---
+  duration_ms: 0.210542
+  type: 'test'
+  location: '/Users/nineofour/.codex/worktrees/durio-p1-t54/Durio-desktop/apps/desktop/src/toolchainView.test.ts:88:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    
+    1 !== 11
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 11
+  actual: 1
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-t54/Durio-desktop/apps/desktop/src/toolchainView.test.ts:105:10)
+    Test.runInAsyncScope (node:async_hooks:226:14)
+    Test.run (node:internal/test_runner/test:1402:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+    Test.postRun (node:internal/test_runner/test:1542:19)
+    Test.run (node:internal/test_runner/test:1467:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+# Subtest: the summary follows only this readback: an earlier match does not hide a missing tool
+not ok 4 - the summary follows only this readback: an earlier match does not hide a missing tool
+  ---
+  duration_ms: 0.278
+  type: 'test'
+  location: '/Users/nineofour/.codex/worktrees/durio-p1-t54/Durio-desktop/apps/desktop/src/toolchainView.test.ts:121:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      {
+    +   detail: '',
+    +   label: '',
+    +   tone: 'ok'
+    -   detail: '发现并确认 Node 与包管理器后，项目命令才有工具链。',
+    -   label: '尚未登记',
+    -   tone: 'active'
+      }
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    tone: 'active'
+    label: '尚未登记'
+    detail: '发现并确认 Node 与包管理器后，项目命令才有工具链。'
+  actual:
+    tone: 'ok'
+    label: ''
+    detail: ''
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-t54/Durio-desktop/apps/desktop/src/toolchainView.test.ts:131:10)
+    Test.runInAsyncScope (node:async_hooks:226:14)
+    Test.run (node:internal/test_runner/test:1402:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+    Test.postRun (node:internal/test_runner/test:1542:19)
+    Test.run (node:internal/test_runner/test:1467:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+# Subtest: the execution basis is shown as it will be used
+not ok 5 - the execution basis is shown as it will be used
+  ---
+  duration_ms: 0.148625
+  type: 'test'
+  location: '/Users/nineofour/.codex/worktrees/durio-p1-t54/Durio-desktop/apps/desktop/src/toolchainView.test.ts:142:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+    + []
+    - [
+    -   [
+    -     'PATH',
+    -     '/opt/homebrew/bin:/usr/bin'
+    -   ],
+    -   [
+    -     '只读执行',
+    -     '/opt/homebrew'
+    -   ],
+    -   [
+    -     '另可写',
+    -     '无'
+    -   ],
+    -   [
+    -     '平台服务',
+    -     'com.apple.trustd.agent'
+    -   ],
+    -   [
+    -     '环境',
+    -     'COREPACK_HOME=/exec/home/.cache/node/corepack'
+    -   ]
+    - ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0:
+      0: 'PATH'
+      1: '/opt/homebrew/bin:/usr/bin'
+    1:
+      0: '只读执行'
+      1: '/opt/homebrew'
+    2:
+      0: '另可写'
+      1: '无'
+    3:
+      0: '平台服务'
+      1: 'com.apple.trustd.agent'
+    4:
+      0: '环境'
+      1: 'COREPACK_HOME=/exec/home/.cache/node/corepack'
+  actual:
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-t54/Durio-desktop/apps/desktop/src/toolchainView.test.ts:143:10)
+    Test.runInAsyncScope (node:async_hooks:226:14)
+    Test.run (node:internal/test_runner/test:1402:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+    Test.postRun (node:internal/test_runner/test:1542:19)
+    Test.run (node:internal/test_runner/test:1467:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+# Subtest: a missing tool comes with install guidance and durio does not install it
+not ok 6 - a missing tool comes with install guidance and durio does not install it
+  ---
+  duration_ms: 0.1425
+  type: 'test'
+  location: '/Users/nineofour/.codex/worktrees/durio-p1-t54/Durio-desktop/apps/desktop/src/toolchainView.test.ts:153:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    The input did not match the regular expression /未找到/. Input:
+    
+    ''
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual: ''
+  operator: 'match'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-t54/Durio-desktop/apps/desktop/src/toolchainView.test.ts:155:12)
+    Test.runInAsyncScope (node:async_hooks:226:14)
+    Test.run (node:internal/test_runner/test:1402:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+    Test.postRun (node:internal/test_runner/test:1542:19)
+    Test.run (node:internal/test_runner/test:1467:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+# Subtest: the login shell probe is reported whether it worked or not
+not ok 7 - the login shell probe is reported whether it worked or not
+  ---
+  duration_ms: 0.124625
+  type: 'test'
+  location: '/Users/nineofour/.codex/worktrees/durio-p1-t54/Durio-desktop/apps/desktop/src/toolchainView.test.ts:161:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      {
+    +   text: '',
+    -   text: '登录 shell /bin/zsh 的 PATH 共 2 项，另搜索了已知安装位置。',
+        tone: 'ok'
+      }
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    tone: 'ok'
+    text: '登录 shell /bin/zsh 的 PATH 共 2 项，另搜索了已知安装位置。'
+  actual:
+    tone: 'ok'
+    text: ''
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-t54/Durio-desktop/apps/desktop/src/toolchainView.test.ts:171:10)
+    Test.runInAsyncScope (node:async_hooks:226:14)
+    Test.run (node:internal/test_runner/test:1402:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+    Test.postRun (node:internal/test_runner/test:1542:19)
+    Test.run (node:internal/test_runner/test:1467:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+# Subtest: each refusal of a selection says why
+not ok 8 - each refusal of a selection says why
+  ---
+  duration_ms: 0.075583
+  type: 'test'
+  location: '/Users/nineofour/.codex/worktrees/durio-p1-t54/Durio-desktop/apps/desktop/src/toolchainView.test.ts:182:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    
+    '' !== 'Node 只能选一个。'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 'Node 只能选一个。'
+  actual: ''
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-t54/Durio-desktop/apps/desktop/src/toolchainView.test.ts:183:10)
+    Test.runInAsyncScope (node:async_hooks:226:14)
+    Test.run (node:internal/test_runner/test:1402:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+    Test.postRun (node:internal/test_runner/test:1542:19)
+    Test.run (node:internal/test_runner/test:1467:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+# Subtest: only one tool of each kind can be chosen and choosing again unchooses it
+not ok 9 - only one tool of each kind can be chosen and choosing again unchooses it
+  ---
+  duration_ms: 0.186416
+  type: 'test'
+  location: '/Users/nineofour/.codex/worktrees/durio-p1-t54/Durio-desktop/apps/desktop/src/toolchainView.test.ts:214:1'
+  failureType: 'testCodeFailure'
+  error: 'discoveries[0] is not a function'
+  code: 'ERR_TEST_FAILURE'
+  name: 'TypeError'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-t54/Durio-desktop/apps/desktop/src/toolchainView.test.ts:217:17)
+    Test.runInAsyncScope (node:async_hooks:226:14)
+    Test.run (node:internal/test_runner/test:1402:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+    Test.postRun (node:internal/test_runner/test:1542:19)
+    Test.run (node:internal/test_runner/test:1467:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+# Subtest: an incomplete selection is refused without asking the host
+not ok 10 - an incomplete selection is refused without asking the host
+  ---
+  duration_ms: 0.131625
+  type: 'test'
+  location: '/Users/nineofour/.codex/worktrees/durio-p1-t54/Durio-desktop/apps/desktop/src/toolchainView.test.ts:231:1'
+  failureType: 'testCodeFailure'
+  error: 'discoveries[0] is not a function'
+  code: 'ERR_TEST_FAILURE'
+  name: 'TypeError'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-t54/Durio-desktop/apps/desktop/src/toolchainView.test.ts:234:17)
+    Test.runInAsyncScope (node:async_hooks:226:14)
+    Test.run (node:internal/test_runner/test:1402:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+    Test.postRun (node:internal/test_runner/test:1542:19)
+    Test.run (node:internal/test_runner/test:1467:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+# Subtest: a confirmed selection is sent in kind order and the host readback replaces the view
+not ok 11 - a confirmed selection is sent in kind order and the host readback replaces the view
+  ---
+  duration_ms: 0.132709
+  type: 'test'
+  location: '/Users/nineofour/.codex/worktrees/durio-p1-t54/Durio-desktop/apps/desktop/src/toolchainView.test.ts:248:1'
+  failureType: 'testCodeFailure'
+  error: 'reads[0] is not a function'
+  code: 'ERR_TEST_FAILURE'
+  name: 'TypeError'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-t54/Durio-desktop/apps/desktop/src/toolchainView.test.ts:251:11)
+    Test.runInAsyncScope (node:async_hooks:226:14)
+    Test.run (node:internal/test_runner/test:1402:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+    Test.postRun (node:internal/test_runner/test:1542:19)
+    Test.run (node:internal/test_runner/test:1467:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+# Subtest: a refused confirmation keeps the registration shown and the choices made
+not ok 12 - a refused confirmation keeps the registration shown and the choices made
+  ---
+  duration_ms: 0.102458
+  type: 'test'
+  location: '/Users/nineofour/.codex/worktrees/durio-p1-t54/Durio-desktop/apps/desktop/src/toolchainView.test.ts:279:1'
+  failureType: 'testCodeFailure'
+  error: 'reads[0] is not a function'
+  code: 'ERR_TEST_FAILURE'
+  name: 'TypeError'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-t54/Durio-desktop/apps/desktop/src/toolchainView.test.ts:286:11)
+    Test.runInAsyncScope (node:async_hooks:226:14)
+    Test.run (node:internal/test_runner/test:1402:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+    Test.postRun (node:internal/test_runner/test:1542:19)
+    Test.run (node:internal/test_runner/test:1467:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+# Subtest: a status read started before a confirmation never replaces what the host just registered
+not ok 13 - a status read started before a confirmation never replaces what the host just registered
+  ---
+  duration_ms: 0.109583
+  type: 'test'
+  location: '/Users/nineofour/.codex/worktrees/durio-p1-t54/Durio-desktop/apps/desktop/src/toolchainView.test.ts:304:1'
+  failureType: 'testCodeFailure'
+  error: 'discoveries[0] is not a function'
+  code: 'ERR_TEST_FAILURE'
+  name: 'TypeError'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-t54/Durio-desktop/apps/desktop/src/toolchainView.test.ts:308:17)
+    Test.runInAsyncScope (node:async_hooks:226:14)
+    Test.run (node:internal/test_runner/test:1402:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+    Test.postRun (node:internal/test_runner/test:1542:19)
+    Test.run (node:internal/test_runner/test:1467:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+# Subtest: a host failure while discovering is shown and the panel is usable again
+not ok 14 - a host failure while discovering is shown and the panel is usable again
+  ---
+  duration_ms: 0.097
+  type: 'test'
+  location: '/Users/nineofour/.codex/worktrees/durio-p1-t54/Durio-desktop/apps/desktop/src/toolchainView.test.ts:326:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    
+    0 !== 2
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 2
+  actual: 0
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-t54/Durio-desktop/apps/desktop/src/toolchainView.test.ts:345:10)
+    async Test.run (node:internal/test_runner/test:1409:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+# Subtest: a second discovery while one is running is not started
+not ok 15 - a second discovery while one is running is not started
+  ---
+  duration_ms: 0.063541
+  type: 'test'
+  location: '/Users/nineofour/.codex/worktrees/durio-p1-t54/Durio-desktop/apps/desktop/src/toolchainView.test.ts:350:1'
+  failureType: 'testCodeFailure'
+  error: 'discoveries[0] is not a function'
+  code: 'ERR_TEST_FAILURE'
+  name: 'TypeError'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-t54/Durio-desktop/apps/desktop/src/toolchainView.test.ts:354:17)
+    Test.runInAsyncScope (node:async_hooks:226:14)
+    Test.run (node:internal/test_runner/test:1402:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+    Test.postRun (node:internal/test_runner/test:1542:19)
+    Test.run (node:internal/test_runner/test:1467:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+1..15
+# tests 15
+# suites 0
+# pass 0
+# fail 15
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 90.591875

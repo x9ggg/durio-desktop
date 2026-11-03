@@ -1,6 +1,8 @@
 //! 核心库（票 19、ADR 0001）：只由宿主进程打开，WAL＋synchronous=FULL。
 //! 票 43 建 Project／Workspace；票 44 加 Run 领域链与模型调用记录（见 [`runs`]）；
-//! 票 45 加 shell ToolCall 及其与模型调用的来源关联（见 [`tools`]）；票 49 加当前 Workspace。
+//! 票 45 加 shell ToolCall 及其与模型调用的来源关联（见 [`tools`]）；票 49 加当前 Workspace；
+//! 票 54 加项目工具链登记（见 [`toolchain`]）；
+//! 票 53 加 Change Batch 与写入前基线（见 [`batches`]）。
 
 use std::sync::{Arc, Mutex, MutexGuard};
 
@@ -13,9 +15,12 @@ use crate::workspace::WorkspaceRoot;
 
 use rusqlite::{Connection, OptionalExtension, params};
 
+mod batches;
 mod runs;
 mod startup;
+mod toolchain;
 mod tools;
+pub use batches::{BaselineEntry, BaselineObject};
 pub use runs::{AcceptError, AttemptEnd, BeginError, NewRun};
 pub use tools::{NewToolCall, RegisterError, ResultRequest, ToolCallBlobs, ToolCallEnd, ToolEnd};
 
@@ -303,6 +308,82 @@ const MIGRATIONS: &[&str] = &["
     ALTER TABLE workspace ADD COLUMN root_object INTEGER
         CHECK ((root_object IS NULL) = (root_volume IS NULL));
     CREATE UNIQUE INDEX workspace_root_object ON workspace (root_path, root_volume, root_object);
+", "
+    -- 票 54：用户确认登记的项目工具链（票 21、票 25），每种工具至多一个；确认时整体替换。保存命令路径、
+    -- 实际文件与其身份（卷 UUID＋卷内对象编号、大小、修改时间），以及只读执行所需的目录与其身份。
+    -- 没有「核对通过」之类的列：可用与否每次读取时按文件系统现状核对，旧结果不保存。
+    -- 旧库没有登记的事实，升级后为空，不按升级时的 PATH 猜造。
+    CREATE TABLE toolchain_tool (
+        kind TEXT PRIMARY KEY CHECK (kind IN ('node', 'npm', 'pnpm')),
+        command_path TEXT NOT NULL,
+        real_path TEXT NOT NULL,
+        source TEXT NOT NULL,
+        file_volume BLOB NOT NULL CHECK (length(file_volume) = 16),
+        file_object INTEGER NOT NULL,
+        file_size INTEGER NOT NULL,
+        file_modified_ns INTEGER NOT NULL,
+        registered_at INTEGER NOT NULL
+    ) STRICT;
+    CREATE TABLE toolchain_resource (
+        kind TEXT NOT NULL REFERENCES toolchain_tool(kind) ON DELETE CASCADE,
+        position INTEGER NOT NULL,
+        path TEXT NOT NULL,
+        dir_volume BLOB NOT NULL CHECK (length(dir_volume) = 16),
+        dir_object INTEGER NOT NULL,
+        PRIMARY KEY (kind, position)
+    ) STRICT;
+", "
+    -- 票 53：写入前基线与 Change Batch（票 09、票 19 Q3／Q10）。Run 取得 Workspace 写入归属后、首次受管写入前
+    -- 登记批次（capturing），捕获完成后写入基线并改为 open（基线完整）或 blocked（不完整，不开始写入）；
+    -- 写入者收束时改为 released。基线是代码检查点：文件版本集合，内容按 SHA-256 引用 Blob 库，这里记路径、
+    -- 类型、权限位、修改时间与链接目标；保护范围的排除项与缺口一并记录。不使用影子 Git。
+    -- 旧库没有任何批次或检查点的事实，升级后为空，不为已有 Run 补造基线。
+    CREATE TABLE code_checkpoint (
+        id TEXT PRIMARY KEY,
+        workspace_id TEXT NOT NULL REFERENCES workspace(id),
+        root_path TEXT NOT NULL,
+        captured_at INTEGER NOT NULL
+    ) STRICT;
+    CREATE TABLE checkpoint_entry (
+        checkpoint_id TEXT NOT NULL REFERENCES code_checkpoint(id),
+        path TEXT NOT NULL,
+        kind TEXT NOT NULL CHECK (kind IN ('file', 'directory', 'symlink')),
+        mode INTEGER NOT NULL,
+        modified_ns INTEGER NOT NULL,
+        content_blob TEXT REFERENCES blob(id),
+        byte_len INTEGER,
+        link_target TEXT,
+        PRIMARY KEY (checkpoint_id, path),
+        CHECK ((kind = 'file') = (content_blob IS NOT NULL)),
+        CHECK ((kind = 'file') = (byte_len IS NOT NULL)),
+        CHECK ((kind = 'symlink') = (link_target IS NOT NULL))
+    ) STRICT;
+    CREATE TABLE checkpoint_exclusion (
+        checkpoint_id TEXT NOT NULL REFERENCES code_checkpoint(id),
+        path TEXT NOT NULL,
+        rule TEXT NOT NULL CHECK (rule IN ('gitMetadata', 'dependencies')),
+        PRIMARY KEY (checkpoint_id, path)
+    ) STRICT;
+    CREATE TABLE checkpoint_gap (
+        checkpoint_id TEXT NOT NULL REFERENCES code_checkpoint(id),
+        path TEXT NOT NULL,
+        reason TEXT NOT NULL,
+        PRIMARY KEY (checkpoint_id, path)
+    ) STRICT;
+    CREATE TABLE change_batch (
+        id TEXT PRIMARY KEY,
+        run_id TEXT NOT NULL REFERENCES run(id),
+        seq INTEGER NOT NULL,
+        workspace_id TEXT NOT NULL REFERENCES workspace(id),
+        state TEXT NOT NULL CHECK (state IN ('capturing', 'open', 'blocked', 'released')),
+        baseline_id TEXT UNIQUE REFERENCES code_checkpoint(id),
+        opened_at INTEGER NOT NULL,
+        ended_at INTEGER,
+        UNIQUE (run_id, seq),
+        CHECK ((state IN ('capturing', 'open')) = (ended_at IS NULL)),
+        CHECK (state <> 'capturing' OR baseline_id IS NULL),
+        CHECK (state NOT IN ('open', 'blocked') OR baseline_id IS NOT NULL)
+    ) STRICT;
 "];
 
 pub struct CoreStore {
@@ -709,6 +790,38 @@ mod tests {
         );
     }
 
+    /// 票 54 之前的核心库没有工具链登记的事实：升级后既有记录不变，登记为空，不按此刻的 PATH 补造。
+    #[test]
+    fn upgrading_a_store_from_before_the_toolchain_keeps_its_records_and_registers_nothing() {
+        let data = tempfile::tempdir().unwrap();
+        // 第 11 条迁移是票 54 的工具链登记；其后还有票 53 的 Change Batch。
+        let before = 10;
+        {
+            let conn = Connection::open(data.path().join("core.db")).unwrap();
+            for sql in &MIGRATIONS[..before] {
+                conn.execute_batch(sql).unwrap();
+            }
+            conn.pragma_update(None, "user_version", before).unwrap();
+            conn.execute("INSERT INTO project VALUES ('p', 1)", [])
+                .unwrap();
+            conn.execute(
+                "INSERT INTO workspace (id, project_id, root_path, registered_at) VALUES ('w', 'p', '/ws', 1)",
+                [],
+            )
+            .unwrap();
+        }
+
+        let store = open(data.path());
+
+        assert_eq!(store.toolchain().unwrap(), vec![]);
+        let kept = store.workspaces().unwrap();
+        assert_eq!(
+            (kept.len(), kept[0].id.as_str(), kept[0].root_path.as_str()),
+            (1, "w", "/ws")
+        );
+        assert_eq!(store.row_count_for_test("toolchain_resource"), 0);
+    }
+
     /// 版本 8 的记录没有目录身份：升级后不按此刻路径上的目录补造，也就不能确认那里仍是原目录。
     #[tokio::test]
     async fn a_workspace_recorded_without_its_directory_identity_is_not_taken_as_the_folder_now_there()
@@ -863,7 +976,7 @@ mod tests {
             .conn
             .pragma_query_value(None, "user_version", |r| r.get(0))
             .unwrap();
-        assert_eq!(version, 10);
+        assert_eq!(version, MIGRATIONS.len());
     }
 
     #[test]

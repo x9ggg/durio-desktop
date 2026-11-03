@@ -1,3 +1,4 @@
+mod baseline;
 mod blob_store;
 mod data_area;
 mod editor;
@@ -12,14 +13,16 @@ mod store;
 mod supervisor;
 #[cfg(test)]
 mod test_support;
+mod toolchain;
 mod workspace;
+mod write_lease;
 
 use std::path::PathBuf;
 
 use durio_protocol::app::{
-    AttemptRecords, EVENT_GATEWAY_STATUS, GatewayStatusUpdate, OpenFile, OpenWorkspace, RunDetail,
-    RunReadiness, RunSummary, SaveFile, SaveOutcome, StartupReport, ToolCallRecords, Workspace,
-    WorkspaceView,
+    AttemptRecords, EVENT_GATEWAY_STATUS, GatewayStatusUpdate, OpenFile, OpenWorkspace,
+    RegisterToolchain, RunDetail, RunReadiness, RunSummary, SaveFile, SaveOutcome, StartupReport,
+    ToolCallRecords, ToolCandidate, ToolchainDiscovery, ToolchainView, Workspace, WorkspaceView,
 };
 use host::{BlockedStartup, Host, Launched};
 use model_service::ModelService;
@@ -109,6 +112,34 @@ async fn show_file(host: State<'_, Host>, path: String, reveal: bool) -> Result<
     tauri::async_runtime::spawn_blocking(move || editor.show(&path, reveal))
         .await
         .map_err(|e| e.to_string())?
+}
+
+/// 已登记的项目工具链与这次按文件系统现状核对的结果（票 54）。
+#[tauri::command]
+async fn toolchain_status(host: State<'_, Host>) -> Result<ToolchainView, String> {
+    let toolchain = host.toolchain.clone();
+    tauri::async_runtime::spawn_blocking(move || toolchain.view())
+        .await
+        .map_err(|e| e.to_string())?
+}
+
+/// 一次工具链发现：登录 shell 的 PATH 与已知安装根；不登记任何东西。
+#[tauri::command]
+async fn discover_toolchain(host: State<'_, Host>) -> Result<ToolchainDiscovery, String> {
+    let toolchain = host.toolchain.clone();
+    Ok(toolchain.discover().await)
+}
+
+/// 用户确认登记所选的候选；宿主按此刻读到的重新核对后整体替换登记。
+#[tauri::command]
+async fn register_toolchain(
+    host: State<'_, Host>,
+    selection: Vec<ToolCandidate>,
+) -> Result<RegisterToolchain, String> {
+    let toolchain = host.toolchain.clone();
+    tauri::async_runtime::spawn_blocking(move || toolchain.register(&selection))
+        .await
+        .map_err(|e| e.to_string())
 }
 
 #[tauri::command]
@@ -218,6 +249,9 @@ fn main() {
             open_file,
             save_file,
             show_file,
+            toolchain_status,
+            discover_toolchain,
+            register_toolchain,
             run_readiness,
             start_run,
             list_runs,

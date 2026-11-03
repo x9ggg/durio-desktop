@@ -2495,3 +2495,302 @@ fn a_command_killed_by_a_signal_is_a_failed_exit_with_its_signal_kept() {
         )
     );
 }
+
+// ---- 票 53：写入前基线与 Change Batch ----
+
+impl Fx {
+    /// 基线中某一路径的文件内容（经核对内容标识读取）。
+    fn baseline_file(
+        &self,
+        batch: &durio_protocol::app::ChangeBatchView,
+        path: &str,
+    ) -> Option<Vec<u8>> {
+        let checkpoint = &batch
+            .baseline
+            .as_ref()
+            .expect("a recorded baseline")
+            .checkpoint_id;
+        crate::baseline::file_content(&self.store, &self.manager.blobs, checkpoint, path).unwrap()
+    }
+
+    /// 等某个文件出现在 Workspace 里（命令已写下它）。
+    async fn appears(&self, path: &std::path::Path) -> bool {
+        for _ in 0..400 {
+            if path.exists() {
+                return true;
+            }
+            tokio::time::sleep(Duration::from_millis(25)).await;
+        }
+        false
+    }
+}
+
+#[tokio::test]
+async fn the_first_command_runs_only_after_a_change_batch_holds_a_complete_baseline_of_what_was_there()
+ {
+    let fx = fx().await;
+    std::fs::write(fx.workspace.join("durio-ran.log"), "written by the user\n").unwrap();
+    std::fs::create_dir(fx.workspace.join("notes")).unwrap();
+    std::fs::write(fx.workspace.join("notes/todo.md"), "- keep me\n").unwrap();
+
+    let run = fx.start("durio-fake:shell-ok");
+    let detail = fx.finished(&run.id).await;
+
+    assert_eq!(detail.run.status, RunStatus::Completed, "{detail:?}");
+    assert_eq!(
+        std::fs::read_to_string(fx.workspace.join("durio-ran.log")).unwrap(),
+        "written by the user\nran\n",
+        "the command appended to what the user had"
+    );
+    let [batch] = &detail.change_batches[..] else {
+        panic!("one Change Batch for the Run's writes: {detail:?}");
+    };
+    assert_eq!(batch.seq, 1);
+    assert_eq!(batch.workspace_id, fx.workspace_id);
+    assert_eq!(
+        batch.state,
+        durio_protocol::app::ChangeBatchState::Released,
+        "the Run ended and gave up write ownership"
+    );
+    let baseline = batch.baseline.as_ref().unwrap();
+    assert_eq!(baseline.gaps, [], "a complete baseline");
+    assert_eq!(baseline.root_path, fx.workspace.to_str().unwrap());
+    assert_eq!((baseline.files, baseline.directories), (3, 1));
+    assert_eq!(
+        fx.baseline_file(batch, "durio-ran.log").as_deref(),
+        Some(&b"written by the user\n"[..]),
+        "captured before the command wrote"
+    );
+    assert_eq!(
+        fx.baseline_file(batch, "notes/todo.md").as_deref(),
+        Some(&b"- keep me\n"[..])
+    );
+    assert_eq!(
+        fx.baseline_file(batch, "durio-marker.txt").as_deref(),
+        Some(&b"DURIO_WORKSPACE_MARKER\n"[..])
+    );
+    fx.shutdown().await;
+}
+
+#[tokio::test]
+async fn a_run_in_an_overlapping_workspace_waits_for_write_ownership_then_takes_the_first_runs_result_as_its_baseline()
+ {
+    let fx = fx().await;
+    let nested = fx.workspace.join("packages/web");
+    std::fs::create_dir_all(&nested).unwrap();
+    std::fs::write(nested.join("durio-marker.txt"), "DURIO_WORKSPACE_MARKER\n").unwrap();
+    let nested_id = fx
+        .store
+        .lock()
+        .unwrap()
+        .register_workspace(nested.to_str().unwrap())
+        .unwrap()
+        .id;
+    assert_ne!(nested_id, fx.workspace_id, "a separate registration");
+
+    let first = fx.start("durio-fake:shell-gated");
+    assert!(fx.appears(&fx.workspace.join("durio-shell.pid")).await);
+    let second = fx
+        .manager
+        .start_run(&nested_id, "durio-fake:shell-ok")
+        .unwrap();
+    let waiting = fx.tool_registered(&second.id).await;
+    tokio::time::sleep(Duration::from_millis(500)).await;
+
+    let queued = fx.manager.run_detail(&second.id).unwrap().unwrap();
+    assert_eq!(queued.change_batches, [], "no batch before write ownership");
+    assert_eq!(queued.tool_calls[0].state, ToolCallState::Running);
+    assert_eq!(waiting.supervisor_pid, None);
+    assert!(
+        !nested.join("durio-ran.log").exists(),
+        "the nested Run's command waits while the parent's Run writes"
+    );
+
+    std::fs::write(fx.workspace.join("durio-go"), "").unwrap();
+    let first = fx.finished(&first.id).await;
+    let second = fx.finished(&second.id).await;
+
+    assert_eq!(second.run.status, RunStatus::Completed, "{second:?}");
+    assert_eq!(
+        std::fs::read_to_string(nested.join("durio-ran.log")).unwrap(),
+        "ran\n"
+    );
+    let [earlier] = &first.change_batches[..] else {
+        panic!("{first:?}");
+    };
+    let [later] = &second.change_batches[..] else {
+        panic!("{second:?}");
+    };
+    assert!(
+        later.opened_at >= earlier.ended_at.expect("released when the first Run ended"),
+        "ownership passed only after the first Run let go"
+    );
+    assert_eq!(
+        fx.baseline_file(earlier, "packages/web/durio-marker.txt")
+            .as_deref(),
+        Some(&b"DURIO_WORKSPACE_MARKER\n"[..])
+    );
+    assert_eq!(fx.baseline_file(earlier, "durio-shell.pid"), None);
+    assert_eq!(
+        later.baseline.as_ref().unwrap().root_path,
+        nested.to_str().unwrap()
+    );
+    assert_eq!(
+        fx.baseline_file(later, "durio-marker.txt").as_deref(),
+        Some(&b"DURIO_WORKSPACE_MARKER\n"[..])
+    );
+    fx.shutdown().await;
+}
+
+#[tokio::test]
+async fn a_second_command_in_the_same_run_reuses_its_open_batch_instead_of_waiting_for_itself() {
+    let fx = fx().await;
+    let run = fx.start("durio-fake:shell-gated");
+    assert!(fx.appears(&fx.workspace.join("durio-shell.pid")).await);
+    {
+        let store = fx.store.lock().unwrap();
+        let proposer = store.run_detail(&run.id).unwrap().unwrap().model_requests[0]
+            .id
+            .clone();
+        store.inject_failure_for_test(&format!(
+            "INSERT INTO tool_call_proposal VALUES ('{}', 'call_extra', '{proposer}')",
+            run.id
+        ));
+    }
+
+    fx.manager.on_frame(GatewayFrame::ToolExecRequested {
+        run_id: run.id.clone(),
+        call_id: "call_extra|fc_extra".into(),
+        model_call_id: "call_extra".into(),
+        command: "echo second > durio-second.log".into(),
+    });
+
+    assert!(
+        fx.appears(&fx.workspace.join("durio-second.log")).await,
+        "the second command ran under the Run's own write ownership"
+    );
+    let detail = fx.manager.run_detail(&run.id).unwrap().unwrap();
+    assert_eq!(detail.change_batches.len(), 1, "{detail:?}");
+    assert_eq!(
+        detail.change_batches[0].state,
+        durio_protocol::app::ChangeBatchState::Open
+    );
+    std::fs::write(fx.workspace.join("durio-go"), "").unwrap();
+    fx.finished(&run.id).await;
+    fx.shutdown().await;
+}
+
+#[tokio::test]
+async fn an_incomplete_baseline_blocks_the_batch_and_the_command_never_runs() {
+    let fx = fx().await;
+    std::fs::write(
+        fx.workspace.join(".env"),
+        format!("UPSTREAM_KEY={SYNTHETIC_UPSTREAM_KEY}\n"),
+    )
+    .unwrap();
+
+    let run = fx.start("durio-fake:shell-ok");
+    let detail = fx.finished(&run.id).await;
+
+    assert!(
+        !fx.workspace.join("durio-ran.log").exists(),
+        "nothing was written without a complete baseline"
+    );
+    let [tool] = &detail.tool_calls[..] else {
+        panic!("{detail:?}");
+    };
+    let ToolCallState::NotStarted { detail: why } = &tool.state else {
+        panic!("the command was not started: {tool:?}");
+    };
+    assert!(why.contains("基线不完整"), "{why}");
+    assert_eq!(tool.supervisor_pid, None);
+    let [batch] = &detail.change_batches[..] else {
+        panic!("{detail:?}");
+    };
+    assert_eq!(batch.state, durio_protocol::app::ChangeBatchState::Blocked);
+    assert_eq!(
+        batch.baseline.as_ref().unwrap().gaps,
+        [durio_protocol::app::ProtectionGap {
+            path: ".env".into(),
+            reason: durio_protocol::app::GapReason::SecretContent
+        }]
+    );
+    for (path, bytes) in all_file_bytes(&fx.data) {
+        assert!(
+            !contains(&bytes, SYNTHETIC_UPSTREAM_KEY),
+            "{} holds the credential",
+            path.display()
+        );
+    }
+    fx.shutdown().await;
+}
+
+/// 必要记录失败：批次或基线写不进核心库时，命令不执行，Run 按记录缺口停止。
+async fn a_change_batch_record_failure(table: &str) -> RunDetail {
+    let fx = fx().await;
+    fx.store.lock().unwrap().inject_failure_for_test(&format!(
+        "CREATE TRIGGER fail_batch BEFORE INSERT ON {table}
+         BEGIN SELECT RAISE(ABORT, 'injected change batch failure'); END;"
+    ));
+
+    let run = fx.start("durio-fake:shell-ok");
+    let detail = fx.finished(&run.id).await;
+
+    assert!(
+        !fx.workspace.join("durio-ran.log").exists(),
+        "nothing was written without a recorded baseline"
+    );
+    let gap = detail.run.trace_gap.clone().expect("the Run shows the gap");
+    assert!(gap.contains("injected change batch failure"), "{gap}");
+    assert_ne!(detail.run.status, RunStatus::Completed);
+    let [tool] = &detail.tool_calls[..] else {
+        panic!("{detail:?}");
+    };
+    assert_eq!(tool.supervisor_pid, None, "no supervisor ran it");
+    fx.shutdown().await;
+    detail
+}
+
+#[tokio::test]
+async fn when_the_change_batch_cannot_be_recorded_the_command_never_runs() {
+    let detail = a_change_batch_record_failure("change_batch").await;
+    assert_eq!(detail.change_batches, []);
+}
+
+#[tokio::test]
+async fn when_the_baseline_cannot_be_recorded_the_command_never_runs_and_the_batch_shows_no_baseline()
+ {
+    let detail = a_change_batch_record_failure("code_checkpoint").await;
+    let [batch] = &detail.change_batches[..] else {
+        panic!("{detail:?}");
+    };
+    assert_eq!(batch.baseline, None, "no baseline is claimed");
+}
+
+#[tokio::test]
+async fn a_queued_command_whose_call_is_cancelled_leaves_the_queue_and_never_runs() {
+    let fx = fx().await;
+    let first = fx.start("durio-fake:shell-gated");
+    assert!(fx.appears(&fx.workspace.join("durio-shell.pid")).await);
+    let second = fx.start("durio-fake:shell-ok");
+    let waiting = fx.tool_registered(&second.id).await;
+
+    fx.manager
+        .cancel_tool(&second.id, &waiting.provider_call_id);
+    let ended = fx.tool_ended(&second.id, &waiting.id).await;
+
+    let ToolCallState::NotStarted { detail } = &ended.state else {
+        panic!("cancelled while waiting for write ownership: {ended:?}");
+    };
+    assert!(detail.contains("Provider 已请求停止"), "{detail}");
+    assert!(ended.stop_requested);
+    std::fs::write(fx.workspace.join("durio-go"), "").unwrap();
+    fx.finished(&first.id).await;
+    let second = fx.finished(&second.id).await;
+    assert!(
+        !fx.workspace.join("durio-ran.log").exists(),
+        "the cancelled command never ran once ownership was free"
+    );
+    assert_eq!(second.change_batches, [], "it never held write ownership");
+    fx.shutdown().await;
+}

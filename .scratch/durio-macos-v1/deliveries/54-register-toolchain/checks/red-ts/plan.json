@@ -1,0 +1,33 @@
+{
+  "argv": [
+    "apps/desktop/sidecars/node/bin/node",
+    "--test",
+    "--test-reporter=tap",
+    "apps/desktop/src/toolchainView.test.ts"
+  ],
+  "parser": "tap",
+  "phase": "red",
+  "inputs": [
+    "apps/desktop/src",
+    "packages/protocol/src"
+  ],
+  "expectedTests": [
+    "a registered tool that matches is described by its path and identity, never as having run",
+    "a missing, changed or unusable tool is an error that says what happened",
+    "every problem has its own explanation and keeps the facts it carries",
+    "the summary follows only this readback: an earlier match does not hide a missing tool",
+    "the execution basis is shown as it will be used",
+    "a missing tool comes with install guidance and durio does not install it",
+    "the login shell probe is reported whether it worked or not",
+    "each refusal of a selection says why",
+    "only one tool of each kind can be chosen and choosing again unchooses it",
+    "an incomplete selection is refused without asking the host",
+    "a confirmed selection is sent in kind order and the host readback replaces the view",
+    "a refused confirmation keeps the registration shown and the choices made",
+    "a status read started before a confirmation never replaces what the host just registered",
+    "a host failure while discovering is shown and the panel is usable again",
+    "a second discovery while one is running is not started"
+  ],
+  "timeoutMs": 120000,
+  "environment": "macOS 27.2 arm64；随包固定 Node（sidecars）原生类型剥离；toolchainView.ts 为同导出的空桩"
+}

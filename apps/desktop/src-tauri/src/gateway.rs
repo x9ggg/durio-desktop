@@ -1518,6 +1518,12 @@ mod tests {
         fn user_home(&self) -> std::io::Result<PathBuf> {
             durio_platform::current().user_home()
         }
+        fn login_shell(&self) -> std::io::Result<PathBuf> {
+            durio_platform::current().login_shell()
+        }
+        fn user_id(&self) -> u32 {
+            durio_platform::current().user_id()
+        }
         fn credential_store(&self, home: &Path) -> PathBuf {
             durio_platform::current().credential_store(home)
         }

@@ -16,6 +16,7 @@ use crate::model_service::ModelService;
 use crate::run_manager::{RunDeps, RunManager, UiEvent};
 use crate::store::CoreStore;
 use crate::supervisor::{SupervisorHub, SupervisorLaunch};
+use crate::toolchain::{Locations, Toolchain};
 use crate::workspace::{ProtectedDirs, Workbench};
 
 /// 启动结果：核心库就绪才有宿主；否则只有启动诊断，Gateway 与执行都未开始。
@@ -44,6 +45,8 @@ pub struct Host {
     pub workbench: Arc<Workbench>,
     /// 打开、编辑并保存当前 Workspace 的文件（票 50）。
     pub editor: Arc<Editor>,
+    /// 项目工具链的发现、登记与核对（票 54）；随包 Node 不在其中。
+    pub toolchain: Arc<Toolchain>,
     pub runs: Arc<RunManager>,
     pub gateway_status: watch::Receiver<GatewayStatusUpdate>,
     /// 本实例拉起的 Gateway；退出时取出并收束。
@@ -111,7 +114,17 @@ impl Host {
             .map_err(|e| format!("无法确定用户主目录：{e}"))?;
         let protected = ProtectedDirs::new(&home, area.root());
         let workbench = Arc::new(Workbench::new(store.clone(), protected));
-        let gateway = Gateway::start(launch(area.clone()));
+        let gateway_launch = launch(area.clone());
+        let toolchain = Arc::new(Toolchain::new(
+            store.clone(),
+            Locations::system(
+                home,
+                area.root(),
+                gateway_launch.program.clone(),
+                crate::supervisor::substitute_home(&supervisor.exec_area),
+            ),
+        ));
+        let gateway = Gateway::start(gateway_launch);
         let frames = gateway
             .take_frames()
             .expect("刚拉起的 Gateway 尚未交出帧通道");
@@ -137,6 +150,7 @@ impl Host {
             area,
             editor: Arc::new(Editor::new(workbench.clone())),
             workbench,
+            toolchain,
             runs,
             gateway_status: gateway.status(),
             gateway: Mutex::new(Some(gateway)),

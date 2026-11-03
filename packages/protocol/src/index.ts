@@ -337,7 +337,11 @@ export type RunFailureStage = "dispatch" | "gateway" | "adapter" | "model";
 /**
  * Run 的详情：Provider Binding、逐次模型调用与 ToolCall，全部从核心库读取。
  */
-export type RunDetail = { run: RunSummary, binding: ProviderBinding, modelRequests: Array<ModelRequestView>, toolCalls: Array<ToolCallView>, };
+export type RunDetail = { run: RunSummary, binding: ProviderBinding, modelRequests: Array<ModelRequestView>, toolCalls: Array<ToolCallView>, 
+/**
+ * 本 Run 建立过的 Change Batch，按建立顺序。
+ */
+changeBatches: Array<ChangeBatchView>, };
 
 /**
  * Run 接受时固定的 Provider Binding 与模型路径。
@@ -426,6 +430,73 @@ outputBytes: number | null, };
 export type ToolCallState = { "state": "running" } | { "state": "exited", exitCode: number, signal: number | null, } | { "state": "notStarted", detail: string, } | { "state": "unknown", detail: string, };
 
 /**
+ * 一个 Change Batch（票 09、票 53）：Run 取得 Workspace 写入归属后、首次受管写入前建立，
+ * 基线是写入前的代码检查点。从核心库读取。
+ */
+export type ChangeBatchView = { id: string, 
+/**
+ * 本 Run 内第几个批次，从 1 开始。
+ */
+seq: number, workspaceId: string, state: ChangeBatchState, openedAt: number, 
+/**
+ * 不再持有写入归属的时间：基线不完整而阻止，或写入者已收束。
+ */
+endedAt: number | null, 
+/**
+ * 写入前基线；捕获尚未完成（或进程在捕获中退出）时为 None。
+ */
+baseline: BaselineView | null, };
+
+export type ChangeBatchState = "capturing" | "open" | "blocked" | "released";
+
+/**
+ * 写入前基线：一个代码检查点（文件版本集合）及其保护范围。不宣称所有文件是同一物理瞬间的原子快照。
+ */
+export type BaselineView = { 
+/**
+ * 基线版本：代码检查点的身份。
+ */
+checkpointId: string, 
+/**
+ * 捕获时的 Workspace 根目录（真实路径）。
+ */
+rootPath: string, capturedAt: number, files: number, directories: number, symlinks: number, 
+/**
+ * 已保护文件内容的总字节数。
+ */
+bytes: number, 
+/**
+ * 按规则排除在保护范围外、恢复时不会还原的路径。
+ */
+exclusions: Array<ProtectionExclusion>, 
+/**
+ * 范围内没能准确保护的路径；有任何一项，基线即不完整。
+ */
+gaps: Array<ProtectionGap>, };
+
+export type ProtectionExclusion = { 
+/**
+ * 相对 Workspace 根目录的路径（`/` 分隔）。
+ */
+path: string, rule: ExclusionRule, };
+
+/**
+ * 排除规则。只按这两条排除；ignore 规则不使内容被排除。
+ */
+export type ExclusionRule = "gitMetadata" | "dependencies";
+
+export type ProtectionGap = { 
+/**
+ * 相对 Workspace 根目录的路径（`/` 分隔；根目录为 `.`）；已知秘密已替换为 `[REDACTED]`。
+ */
+path: string, reason: GapReason, };
+
+/**
+ * 范围内的一项为什么没能准确保护。
+ */
+export type GapReason = { "kind": "unreadable", detail: string, } | { "kind": "changedDuringCapture" } | { "kind": "tooLarge", bytes: number, limit: number, } | { "kind": "specialFile", fileType: string, } | { "kind": "nonUtf8Name" } | { "kind": "secretContent" };
+
+/**
  * 一次 ToolCall 的完整结果与实际交给模型的结果视图，分别读取。
  */
 export type ToolCallRecords = { 
@@ -443,6 +514,135 @@ export type ModelViewRecord = { modelRequestId: string, attemptId: string,
  * 请求原文里该调用的 `function_call_output.output`（Provider 可能已截断或附加状态）。
  */
 output: string, };
+
+/**
+ * 项目工具链中的工具种类（票 54）：Node 与包管理器。随包 Node 只供 durio 自身使用，不在其中。
+ */
+export type ToolKind = "node" | "npm" | "pnpm";
+
+/**
+ * 工具的实际文件所在的安装位置：已知的安装根，或只在登录 shell 的 PATH 上找到。
+ */
+export type ToolSource = "loginPath" | "homebrew" | "nvm" | "fnm" | "volta" | "mise" | "asdf";
+
+/**
+ * 宿主读取文件系统得到的一个工具：发现时的候选，或已登记工具登记时的样子。
+ */
+export type ToolCandidate = { kind: ToolKind, 
+/**
+ * 命令路径：所在目录解析链接后的真实路径加命令名；命令本身可能是链接。
+ */
+command: string, 
+/**
+ * 命令解析链接后的实际文件。
+ */
+realPath: string, 
+/**
+ * 实际文件的身份：所在卷、卷内对象编号、大小与修改时间。用于核对是否仍是登记时的文件。
+ */
+identity: string, source: ToolSource, 
+/**
+ * 执行时需要只读访问的目录（真实路径）：安装目录，以及不在其中时命令所在的目录。
+ */
+resources: Array<ToolResource>, };
+
+/**
+ * 只读执行所需的一个目录及其身份（所在卷与卷内对象编号）。
+ */
+export type ToolResource = { path: string, identity: string, };
+
+/**
+ * 一次工具链发现（不登记任何东西）。
+ */
+export type ToolchainDiscovery = { loginPath: LoginPathProbe, 
+/**
+ * 可以登记的候选，按搜索顺序（登录 shell 的 PATH 在前，已知安装位置在后）。
+ */
+candidates: Array<ToolCandidate>, 
+/**
+ * 找到了但不能登记的命令。
+ */
+unusable: Array<UnusableTool>, 
+/**
+ * 没有任何可登记候选的种类：需要用户自行安装，durio 不代装。
+ */
+missing: Array<ToolKind>, };
+
+/**
+ * 登录 shell 报告的 PATH。探测失败时仍搜索已知安装位置。
+ */
+export type LoginPathProbe = { "outcome": "read", shell: string, entries: Array<string>, } | { "outcome": "failed", shell: string, detail: string, };
+
+export type UnusableTool = { kind: ToolKind, command: string, problem: ToolProblem, };
+
+/**
+ * 工具为什么不能登记或不能使用。`detail` 是操作系统给出的原始错误。
+ */
+export type ToolProblem = { "kind": "missing", detail: string, } | { "kind": "notExecutable" } | { "kind": "unreadable", detail: string, } | { "kind": "unidentifiableVolume", fileSystem: string, } | { "kind": "bundledRuntime", root: string, } | { "kind": "broadResource", path: string, } | { "kind": "moved", nowAt: string, } | { "kind": "replaced" } | { "kind": "modified" } | { "kind": "resourceReplaced", path: string, };
+
+/**
+ * 已登记的项目工具链与此刻的核对结果。`tools` 为空表示还没有登记。
+ */
+export type ToolchainView = { tools: Array<RegisteredTool>, commandLineTools: CommandLineTools, 
+/**
+ * 受限执行的依据：已登记且此刻每个工具都与登记时一致时才有。
+ */
+execution: ExecutionBasis | null, };
+
+/**
+ * 受限执行（票 55）使用的工具链依据，交给项目命令环境与 Seatbelt profile 的构造者；这里不构造 profile。
+ * 不含整个用户主目录、整个临时目录或随包 Node。
+ */
+export type ExecutionBasis = { 
+/**
+ * PATH，按查找顺序：登记的 Node 与包管理器所在目录、Command Line Tools 的实际二进制、系统路径。
+ */
+path: Array<string>, 
+/**
+ * 只读＋执行的目录（真实路径）：登记工具的只读目录与 Command Line Tools。
+ */
+readOnly: Array<string>, 
+/**
+ * 执行侧数据区之外按字面路径读写的目录（含其下内容）：登记了 pnpm 时它的锁目录。
+ */
+writable: Array<string>, 
+/**
+ * 工具链需要的平台服务（mach-lookup）例外。
+ */
+machServices: Array<string>, 
+/**
+ * 追加到项目命令环境的变量。
+ */
+env: Array<[string, string]>, };
+
+export type RegisteredTool = { 
+/**
+ * 用户确认登记时的样子。
+ */
+registered: ToolCandidate, 
+/**
+ * UTC 毫秒。
+ */
+registeredAt: number, 
+/**
+ * 这次读取时按文件系统现状核对的结果；不保存，也不沿用之前的结果。只核对路径与身份，
+ * 不运行工具：能否实际运行由首次受限执行确认。
+ */
+check: ToolCheck, };
+
+export type ToolCheck = { "state": "matches" } | { "state": "problem", problem: ToolProblem, };
+
+/**
+ * Command Line Tools（票 25：边界内用其实际二进制，不用 `/usr/bin` 下的 xcrun shim）。
+ */
+export type CommandLineTools = { "state": "present", root: string, } | { "state": "missing", root: string, };
+
+/**
+ * 一次「确认登记」的结果。除 `Registered` 外，核心库中的登记没有变化。
+ */
+export type RegisterToolchain = { "outcome": "registered", toolchain: ToolchainView, } | { "outcome": "notRegistered", reason: NotRegisteredReason, };
+
+export type NotRegisteredReason = { "kind": "noNode" } | { "kind": "noPackageManager" } | { "kind": "duplicateKind", tool: ToolKind, } | { "kind": "changed", command: string, } | { "kind": "unusable", command: string, problem: ToolProblem, } | { "kind": "store", detail: string, };
 
 /**
  * 一次 Attempt 收到的服务商 usage。两项都为 None 表示服务商没有返回任何 usage（不是 0）。

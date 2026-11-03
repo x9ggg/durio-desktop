@@ -246,6 +246,7 @@ impl CoreStore {
             binding: binding(&self.conn, run_id)?,
             model_requests: model_requests(&self.conn, run_id)?,
             tool_calls: tool_calls(&self.conn, run_id)?,
+            change_batches: super::batches::change_batches(&self.conn, run_id)?,
         }))
     }
 
@@ -546,21 +547,21 @@ fn parse_status(
 }
 
 /// 列里的枚举文本与协议的 serde 名称一致（camelCase）。
-fn enum_text<T: serde::Serialize>(value: &T) -> String {
+pub(super) fn enum_text<T: serde::Serialize>(value: &T) -> String {
     match serde_json::to_value(value) {
         Ok(serde_json::Value::String(text)) => text,
         other => unreachable!("单元枚举序列化为字符串：{other:?}"),
     }
 }
 
-fn parse_enum<T: serde::de::DeserializeOwned>(text: &str) -> rusqlite::Result<T> {
+pub(super) fn parse_enum<T: serde::de::DeserializeOwned>(text: &str) -> rusqlite::Result<T> {
     serde_json::from_value(serde_json::Value::String(text.to_owned())).map_err(|e| {
         rusqlite::Error::FromSqlConversionFailure(0, rusqlite::types::Type::Text, Box::new(e))
     })
 }
 
 #[cfg(test)]
-mod tests {
+pub(super) mod tests {
     use std::path::Path;
     use std::sync::Arc;
 
@@ -568,15 +569,16 @@ mod tests {
     use crate::blob_store::BlobStore;
     use crate::data_area::AppDataArea;
 
-    struct Fx {
-        _data: tempfile::TempDir,
-        _project: tempfile::TempDir,
-        store: CoreStore,
-        blobs: BlobStore,
-        workspace_id: String,
+    /// 一个已登记 Workspace 的核心库与 Blob 库（[`super::super::batches`] 的测试也用它）。
+    pub(in crate::store) struct Fx {
+        pub _data: tempfile::TempDir,
+        pub _project: tempfile::TempDir,
+        pub store: CoreStore,
+        pub blobs: BlobStore,
+        pub workspace_id: String,
     }
 
-    fn fx() -> Fx {
+    pub(in crate::store) fn fx() -> Fx {
         let data = tempfile::tempdir().unwrap();
         let project = tempfile::tempdir().unwrap();
         let area = Arc::new(AppDataArea::acquire(data.path()).unwrap());
@@ -608,7 +610,7 @@ mod tests {
         }
     }
 
-    fn accept(fx: &mut Fx, run_id: &str) -> RunSummary {
+    pub(in crate::store) fn accept(fx: &mut Fx, run_id: &str) -> RunSummary {
         let workspace_id = fx.workspace_id.clone();
         fx.store
             .accept_run(NewRun {

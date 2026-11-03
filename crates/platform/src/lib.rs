@@ -34,6 +34,12 @@ pub trait Platform {
     /// ① 当前用户在账户记录中的主目录；不受 `HOME` 环境变量影响。
     fn user_home(&self) -> io::Result<PathBuf>;
 
+    /// ① 当前用户在账户记录中的登录 shell；不受 `SHELL` 环境变量影响。
+    fn login_shell(&self) -> io::Result<PathBuf>;
+
+    /// ① 当前用户的数字 ID（工具按它命名的固定位置，如 pnpm 的锁目录）。
+    fn user_id(&self) -> u32;
+
     /// ③ 用户凭证库所在的目录。
     fn credential_store(&self, home: &Path) -> PathBuf;
 

@@ -1,0 +1,33 @@
+# 票 54 HEAD 5f823f3a；dryer --threshold 0.8，本票新增／改动的源文件（对照全仓同语言 form）
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-t54/Durio-desktop/.metrics/dry.edn
+DUPLICATE score=1.00
+  apps/desktop/src-tauri/src/run_manager/tests.rs:2098-2101
+  apps/desktop/src-tauri/src/run_manager/tests.rs:2104-2108
+
+DUPLICATE score=1.00
+  apps/desktop/src-tauri/src/toolchain/tests.rs:199-204
+  apps/desktop/src-tauri/src/toolchain/tests.rs:206-211
+
+DUPLICATE score=1.00
+  apps/desktop/src-tauri/src/toolchain/tests.rs:199-204
+  apps/desktop/src-tauri/src/workspace/tests.rs:97-102
+
+DUPLICATE score=1.00
+  apps/desktop/src-tauri/src/toolchain/tests.rs:206-211
+  apps/desktop/src-tauri/src/workspace/tests.rs:97-102
+
+DUPLICATE score=1.00
+  crates/platform/src/macos.rs:57-62
+  crates/platform/src/macos.rs:64-69
+
+DUPLICATE score=1.00
+  apps/desktop/src/toolchainView.ts:117-124
+  apps/desktop/src/toolchainView.ts:182-186
+
+DUPLICATE score=0.92
+  apps/desktop/src-tauri/src/store/runs.rs:102-108
+  apps/desktop/src-tauri/src/store/tools.rs:129-139
+
+DUPLICATE score=0.91
+  apps/desktop/src-tauri/src/store/tools.rs:76-84
+  apps/desktop/src-tauri/src/store/tools.rs:176-189
