@@ -143,7 +143,7 @@ pub enum DirectoryProblem {
 pub enum OpenWorkspace {
     /// 用户在系统面板中取消。
     Cancelled,
-    /// 已登记（`reused` 表示沿用同一真实路径的既有记录）并成为当前 Workspace。
+    /// 已登记（`reused` 表示沿用同一真实路径上同一个目录的既有记录）并成为当前 Workspace。
     Opened { view: WorkspaceView, reused: bool },
     /// 没有打开。`selected` 是系统面板给出的路径，`resolved` 是解析链接后的真实路径（能解析时）。
     NotOpened {
