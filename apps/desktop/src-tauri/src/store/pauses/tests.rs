@@ -108,6 +108,12 @@ fn a_run_has_at_most_one_open_pause_and_its_end_closes_it() {
         1,
         "nothing of the refused pause is kept"
     );
+    let taken = fx.store.begin_pause("r2", &receipt("k1", "r2"));
+    assert!(
+        taken.is_err(),
+        "a key already used names no other pause: {taken:?}"
+    );
+    assert_eq!(fx.store.open_pause("r2").unwrap(), None);
     let other = begin(&mut fx, "r2", "k3");
     assert_ne!(other, first, "another run pauses on its own");
 

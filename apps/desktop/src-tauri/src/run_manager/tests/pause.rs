@@ -118,17 +118,12 @@ fn outcomes(controls: &[RunControlView]) -> Vec<(RunControlKind, RunControlOutco
         .collect()
 }
 
-fn needs_rebuild(outcome: &RunControlOutcome) -> &str {
+/// 没有生效的控制的原因；`expected` 是期望的结果种类（`refused`：未生效，`needsRebuild`：原执行不能继续）。
+fn reason<'a>(outcome: &'a RunControlOutcome, expected: &str) -> &'a str {
     match outcome {
-        RunControlOutcome::NeedsRebuild { detail } => detail,
-        other => panic!("the original run cannot continue: {other:?}"),
-    }
-}
-
-fn refused_with(outcome: &RunControlOutcome) -> &str {
-    match outcome {
-        RunControlOutcome::Refused { detail } => detail,
-        other => panic!("the control is refused: {other:?}"),
+        RunControlOutcome::Refused { detail } if expected == "refused" => detail,
+        RunControlOutcome::NeedsRebuild { detail } if expected == "needsRebuild" => detail,
+        other => panic!("the control is {expected}: {other:?}"),
     }
 }
 
@@ -381,10 +376,10 @@ async fn a_resume_that_cannot_continue_the_original_run_asks_for_a_rebuild_and_s
     assert_eq!(ended.run.pause, None, "an ended run is no longer paused");
 
     let answer = fx.resume(&run.id, &pause);
-    let why = needs_rebuild(&answer.outcome);
+    let why = reason(&answer.outcome, "needsRebuild");
     assert!(why.contains("新 Run"), "{why}");
     let late = fx.pause(&run.id);
-    refused_with(&late.outcome);
+    reason(&late.outcome, "refused");
     let _ = fx.answer(&asked.id, approve());
     tokio::time::sleep(Duration::from_millis(300)).await;
 
@@ -424,7 +419,7 @@ async fn a_resume_whose_checks_fail_keeps_the_run_paused_until_they_pass() {
     let refused = fx.resume(&run.id, &pause);
     std::fs::rename(&aside, &node).unwrap();
 
-    let why = refused_with(&refused.outcome);
+    let why = reason(&refused.outcome, "refused");
     assert!(why.contains("项目工具链"), "{why}");
     assert!(matches!(
         refused.run.pause.as_deref(),
@@ -468,11 +463,11 @@ async fn a_gap_while_paused_stops_the_run_and_the_pause_can_only_be_rebuilt() {
     let late = fx.resume(&run.id, &pause);
 
     for answer in [&at_once, &late] {
-        let why = needs_rebuild(&answer.outcome);
+        let why = reason(&answer.outcome, "needsRebuild");
         assert!(why.contains("新 Run"), "{why}");
     }
     assert!(
-        needs_rebuild(&at_once.outcome).contains("记录缺口"),
+        reason(&at_once.outcome, "needsRebuild").contains("记录缺口"),
         "{at_once:?}"
     );
     assert!(
@@ -491,5 +486,50 @@ async fn a_gap_while_paused_stops_the_run_and_the_pause_can_only_be_rebuilt() {
     ));
     assert_eq!((outside.written(), outside.ran()), (None, false));
     assert_eq!(fx.runs_recorded(), 1);
+    fx.shutdown().await;
+}
+
+/// 正在暂停时就继续（用户改了主意）：暂停结束，从未到达已暂停；在途的模型调用收完后照常推进，命令只执行一次。
+#[tokio::test]
+async fn a_resume_while_still_pausing_lifts_the_pause_and_the_run_carries_on() {
+    let fx = fx().await;
+    let run = fx.start("durio-fake:model-held");
+    fx.model_streaming().await;
+    let pause = pausing(fx.pause(&run.id));
+
+    let resumed = fx.resume(&run.id, &pause);
+    assert_eq!(fx.upstream.release().await, 1);
+    let detail = fx.finished(&run.id).await;
+
+    assert_eq!(resumed.outcome, RunControlOutcome::Applied);
+    assert_eq!(resumed.run.pause, None);
+    assert_eq!(detail.run.status, RunStatus::Completed);
+    assert_eq!(
+        std::fs::read_to_string(fx.workspace.join("durio-ran.log")).unwrap(),
+        "ran\n"
+    );
+    fx.shutdown().await;
+}
+
+/// 界面的同步命令在主线程上调用（不在异步运行时里，原生核对时首次发现）：暂停照常受理并到达已暂停，宿主不崩溃。
+#[tokio::test(flavor = "multi_thread")]
+async fn a_pause_requested_from_outside_the_async_runtime_is_accepted_and_settles() {
+    let fx = fx().await;
+    let outside = fx.outside();
+    let run = fx.start_in(&outside, OUTSIDE_WRITE);
+    fx.approval_requested(&run.id, 1).await;
+
+    let (manager, run_id) = (fx.manager.clone(), run.id.clone());
+    let answer = std::thread::spawn(move || manager.pause_run(&run_id, &key()))
+        .join()
+        .expect("the pause does not panic outside the runtime")
+        .unwrap();
+    let pause = pausing(answer);
+    fx.until_paused(&run.id).await;
+
+    assert_eq!(
+        fx.resume(&run.id, &pause).outcome,
+        RunControlOutcome::Applied
+    );
     fx.shutdown().await;
 }

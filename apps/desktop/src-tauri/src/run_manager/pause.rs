@@ -91,10 +91,10 @@ impl RunManager {
         let (outcome, pause_id) = self.gate.locked(|| self.try_pause(run_id, &receipt))?;
         match (&outcome, &pause_id) {
             (RunControlOutcome::Applied, Some(pause_id)) => {
-                tokio::spawn(
-                    self.clone()
-                        .watch_pause(run_id.to_owned(), pause_id.clone()),
-                );
+                let watch = self
+                    .clone()
+                    .watch_pause(run_id.to_owned(), pause_id.clone());
+                self.runtime.spawn(watch);
             }
             _ => self.log_control(run_id, RunControlKind::Pause, pause_id.as_deref(), &outcome),
         }

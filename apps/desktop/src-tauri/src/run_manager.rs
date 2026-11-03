@@ -175,6 +175,8 @@ pub struct RunManager {
     /// 中继每记下一次模型调用记录、或有 Run／ToolCall 被停止时加一；准备中的 ToolCall 等它后重新核对。
     progress: watch::Sender<u64>,
     notify: Notify,
+    /// 宿主的异步运行时：界面的同步命令在主线程上调用，需要起任务时交给它（票 58）。
+    runtime: tokio::runtime::Handle,
     #[cfg(test)]
     tamper_relay_token: std::sync::atomic::AtomicBool,
     /// 测试接缝：唯一派发点核对生命周期之后、命令入队之前调用（此时持有派发锁）。
@@ -535,6 +537,7 @@ impl RunManager {
             writes: WriteCoordinator::new(),
             progress: watch::channel(0).0,
             notify: Arc::from(deps.notify),
+            runtime: tokio::runtime::Handle::current(),
             #[cfg(test)]
             tamper_relay_token: Default::default(),
             #[cfg(test)]
