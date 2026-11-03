@@ -62,3 +62,12 @@ crapper、dryer、mutator、GREEN 和修复后的压测都在“基线加未提�
 - 整组确认消失后不再设上限。如果以后 Gateway 派生出脱离进程组、又继承了其 stdout／stderr 的后代，`shutdown` 会一直等到这个后代退出。目前 Gateway 不派生任何子进程。
 - 执行监督器的日志在应用退出时可能缺尾部（见“同类关机路径检查”），本次未处理。
 - 修复前的 47/320 来自人为加大的负载；修复后的 0/320 只是佐证，行为结论以确定性测试和变异结果为准。
+
+## 合并记录
+
+### merge-1：并入 `codex/p1-remaining`（2026-11-03）
+
+- 合并提交 `fccb8ad9`：把集成分支 `e8c9fadc` 并入本分支（基线 `0841b7a3`；其间集成分支合入票 62（迁移第 17 条）、票 56（迁移第 18 条，协议 v5）及文档）。
+- 无文本冲突。`apps/desktop/src-tauri/src/gateway.rs` 自动合并：集成分支只把测试 `after_the_handshake_host_frames_reach_the_gateway_and_its_frames_reach_the_host` 改为 `RunEvent` 帧；本分支改动 `supervise` 结尾、`Gateway::shutdown` 文档并新增测试，两处不重叠。本分支不涉及迁移、协议、README／SYNC。
+- 定向检查：`cargo test -p durio-desktop gateway::` 26 passed，含 `shutdown_returns_only_after_every_line_the_gateway_printed_is_in_the_log` 与 `both_output_streams_reach_the_log_as_complete_records`。
+- pre-commit `pnpm check`：`checks/merge-1/pre-commit.txt`，`{"status":"PASS",…,"exitCode":0}`；desktop Rust 393 passed／10 ignored，上述两个测试均为 `ok`；supervisor 13 passed（含 `when_the_control_connection_ends_running_commands_stop_and_the_supervisor_exits`）；node 测试 219／32／36 全部通过。
