@@ -22,7 +22,7 @@ import {
   type WorkspaceRules,
   type WorkspaceView,
 } from '@durio/protocol';
-import { answerLine, decision, describeApproval, restartNote, rulesView } from './approvalView.ts';
+import { answerLine, decision, describeApproval, restartNote, rulesView, TEXT, type ToneText } from './approvalView.ts';
 import { sendGateView, type Editor, type EditorState } from './editorView.ts';
 import type { MonacoBinding } from './monacoBinding.ts';
 import {
@@ -369,12 +369,8 @@ function PathList({ title, lines }: { title: string; lines: string[] }) {
  */
 function ApprovalCard({ approval, tools }: { approval: ApprovalView; tools: ToolCallView[] }) {
   const shown = describeApproval(approval, tools);
-  const [reply, setReply] = useState<ReturnType<typeof answerLine>>();
-  const answer = (kind: 'approve' | 'deny', save: boolean) =>
-    invoke<ApprovalAnswer>('answer_approval', { approvalId: approval.id, decision: decision(kind, save) }).then(
-      (a) => setReply(answerLine(a)),
-      (e: unknown) => setReply({ tone: 'err', text: String(e) }),
-    );
+  const [reply, setReply] = useState<ToneText>({ tone: 'ok', text: '' });
+  const answer = (kind: 'approve' | 'deny', save: boolean) => void sendAnswer(approval.id, kind, save).then(setReply);
   return (
     <div className="rounded-md bg-subtle p-3 text-xs">
       <p className="flex items-center gap-2 font-medium text-primary">
@@ -385,8 +381,16 @@ function ApprovalCard({ approval, tools }: { approval: ApprovalView; tools: Tool
       <p className="mt-2 text-body">{shown.purpose}</p>
       <Facts facts={shown.facts} />
       <ApprovalActions open={shown.open} onAnswer={answer} />
-      <p className={`mt-1 empty:hidden ${reply?.tone === 'err' ? 'text-err' : 'text-muted'}`}>{reply?.text}</p>
+      <p className={`mt-1 empty:hidden ${TEXT[reply.tone]}`}>{reply.text}</p>
     </div>
+  );
+}
+
+/** 把答复交给宿主；返回宿主的处理结果或失败原因。 */
+function sendAnswer(approvalId: string, kind: 'approve' | 'deny', save: boolean): Promise<ToneText> {
+  return invoke<ApprovalAnswer>('answer_approval', { approvalId, decision: decision(kind, save) }).then(
+    answerLine,
+    (e: unknown) => ({ tone: 'err', text: String(e) }),
   );
 }
 
@@ -421,22 +425,24 @@ function ApprovalActions(props: { open: boolean; onAnswer: (kind: 'approve' | 'd
 /** 当前 Workspace 保存的权限规则与此刻的重验结果；Run 有变化时重新读取。 */
 function RulesList({ workspaceId, revision }: { workspaceId?: string; revision: number }) {
   const [rules, setRules] = useState<WorkspaceRules>();
-  useEffect(() => {
-    if (workspaceId) void invoke<WorkspaceRules>('workspace_rules', { workspaceId }).then(setRules, () => {});
-  }, [workspaceId, revision]);
+  useEffect(() => readRules(workspaceId, setRules), [workspaceId, revision]);
   const shown = rulesView(rules);
   return (
     <div className="mt-3 text-xs empty:hidden">
       <p className="font-medium text-primary">{shown.title}</p>
       <ul className="font-mono text-[11px] break-all">
         {shown.lines.map((line) => (
-          <li key={line.text} className={line.tone === 'err' ? 'text-err' : 'text-body'}>
+          <li key={line.text} className={TEXT[line.tone]}>
             {line.text}
           </li>
         ))}
       </ul>
     </div>
   );
+}
+
+function readRules(workspaceId: string | undefined, apply: (rules: WorkspaceRules) => void) {
+  if (workspaceId) void invoke<WorkspaceRules>('workspace_rules', { workspaceId }).then(apply, () => {});
 }
 
 /** 一次 ToolCall：宿主记录的执行事实；完整输出与交给模型的结果视图从宿主分别读取。 */

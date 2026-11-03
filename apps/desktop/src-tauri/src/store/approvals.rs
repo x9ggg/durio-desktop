@@ -116,17 +116,11 @@ impl CoreStore {
         let Some(before) = view(&tx, approval_id)? else {
             return Ok(None);
         };
-        let decided = match (&before.state, decision) {
-            (ApprovalState::Pending, _) => {
-                record_decision(&tx, &before, decision)?;
-                Decided::Applied
-            }
-            (
-                ApprovalState::Approved { saved_as_rule, .. },
-                ApprovalDecision::Approve { save_as_rule },
-            ) if saved_as_rule == save_as_rule => Decided::Repeated,
-            (ApprovalState::Denied { .. }, ApprovalDecision::Deny) => Decided::Repeated,
-            _ => Decided::Refused,
+        let decided = if before.state == ApprovalState::Pending {
+            record_decision(&tx, &before, decision)?;
+            Decided::Applied
+        } else {
+            repeated_or_refused(&before.state, decision)
         };
         let after = view(&tx, approval_id)?.expect("同一事务里刚读到的审批仍在");
         tx.commit()?;
@@ -192,27 +186,42 @@ impl CoreStore {
                 [workspace_id],
                 |r| r.get(0),
             )
-            .optional()?
-            .unwrap_or(0);
+            .optional()?;
         let rules = self
             .conn
             .prepare(
                 "SELECT id, path, action, purpose, approval_id, saved_at FROM workspace_rule
                  WHERE workspace_id = ?1 ORDER BY id",
             )?
-            .query_map([workspace_id], |r| {
-                Ok(SavedRule {
-                    id: r.get(0)?,
-                    path: r.get(1)?,
-                    action: action(r, 2)?,
-                    purpose: r.get(3)?,
-                    approval_id: r.get(4)?,
-                    saved_at: r.get(5)?,
-                })
-            })?
+            .query_map([workspace_id], rule_row)?
             .collect::<rusqlite::Result<_>>()?;
-        Ok((version, rules))
+        Ok((version.unwrap_or(0), rules))
     }
+}
+
+/// 已有结局的审批又收到答复：与结局相同的批准（含是否保存）或拒绝是重复，其余不生效。
+fn repeated_or_refused(state: &ApprovalState, decision: &ApprovalDecision) -> Decided {
+    match (state, decision) {
+        (
+            ApprovalState::Approved { saved_as_rule, .. },
+            ApprovalDecision::Approve { save_as_rule },
+        ) if saved_as_rule == save_as_rule => Decided::Repeated,
+        (ApprovalState::Denied { .. }, ApprovalDecision::Deny) => Decided::Repeated,
+        _ => Decided::Refused,
+    }
+}
+
+fn rule_row(r: &rusqlite::Row<'_>) -> rusqlite::Result<SavedRule> {
+    let (id, path, purpose, approval_id, saved_at) =
+        (r.get(0)?, r.get(1)?, r.get(3)?, r.get(4)?, r.get(5)?);
+    Ok(SavedRule {
+        id,
+        path,
+        action: action(r, 2)?,
+        purpose,
+        approval_id,
+        saved_at,
+    })
 }
 
 /// 待批的审批记下答复；批准且选择保存时，在同一事务里保存规则并使规则集版本加一。
@@ -286,12 +295,14 @@ fn view(conn: &rusqlite::Connection, approval_id: &str) -> rusqlite::Result<Opti
 }
 
 fn view_row(r: &rusqlite::Row<'_>) -> rusqlite::Result<ApprovalView> {
+    let [id, run_id, tool_call_id, command, purpose] = texts(r)?;
+    let [rule_version, requested_at, expires_at] = numbers(r)?;
     let resources: Vec<Resource> = from_json(r, 4)?;
     Ok(ApprovalView {
-        id: r.get(0)?,
-        run_id: r.get(1)?,
-        tool_call_id: r.get(2)?,
-        command: r.get(3)?,
+        id,
+        run_id,
+        tool_call_id,
+        command,
         resources: resources
             .into_iter()
             .map(|resource| ApprovalResource {
@@ -300,35 +311,50 @@ fn view_row(r: &rusqlite::Row<'_>) -> rusqlite::Result<ApprovalView> {
                 action: resource.action,
             })
             .collect(),
-        purpose: r.get(5)?,
-        rule_version: r.get(6)?,
-        requested_at: r.get(7)?,
-        expires_at: r.get(8)?,
+        purpose,
+        rule_version,
+        requested_at,
+        expires_at,
         state: state(r)?,
     })
 }
 
-/// 第 9–12 列：状态、是否保存为规则、过时原因、结束时间（schema 保证与状态成对）。
+/// 第 0–3 列与第 5 列：身份、Run、ToolCall、命令、用途。
+fn texts(r: &rusqlite::Row<'_>) -> rusqlite::Result<[String; 5]> {
+    Ok([r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?, r.get(5)?])
+}
+
+/// 第 6–8 列：规则版本、请求时间、期限。
+fn numbers(r: &rusqlite::Row<'_>) -> rusqlite::Result<[i64; 3]> {
+    Ok([r.get(6)?, r.get(7)?, r.get(8)?])
+}
+
+/// 第 9–12 列：状态、是否保存为规则、过时原因、结束时间。
 fn state(r: &rusqlite::Row<'_>) -> rusqlite::Result<ApprovalState> {
-    let ended_at: Option<i64> = r.get(12)?;
-    let at = || {
-        ended_at.ok_or(rusqlite::Error::InvalidColumnName(
-            "approval.ended_at".into(),
-        ))
-    };
-    Ok(match r.get::<_, String>(9)?.as_str() {
-        "pending" => ApprovalState::Pending,
-        "approved" => ApprovalState::Approved {
-            decided_at: at()?,
-            saved_as_rule: r.get(10)?,
+    let kind: String = r.get(9)?;
+    Ok(approval_state(&kind, r.get(10)?, r.get(11)?, r.get(12)?))
+}
+
+/// 状态列的含义（schema 保证结束时间只在 pending 之外出现、原因只随 stale 出现）。
+fn approval_state(
+    kind: &str,
+    saved_as_rule: bool,
+    detail: Option<String>,
+    ended_at: Option<i64>,
+) -> ApprovalState {
+    match (kind, ended_at) {
+        ("approved", Some(decided_at)) => ApprovalState::Approved {
+            decided_at,
+            saved_as_rule,
         },
-        "denied" => ApprovalState::Denied { decided_at: at()? },
-        "expired" => ApprovalState::Expired { ended_at: at()? },
-        _ => ApprovalState::Stale {
-            ended_at: at()?,
-            detail: r.get(11)?,
+        ("denied", Some(decided_at)) => ApprovalState::Denied { decided_at },
+        ("expired", Some(ended_at)) => ApprovalState::Expired { ended_at },
+        ("stale", Some(ended_at)) => ApprovalState::Stale {
+            ended_at,
+            detail: detail.unwrap_or_default(),
         },
-    })
+        _ => ApprovalState::Pending,
+    }
 }
 
 fn action_text(action: AccessAction) -> &'static str {

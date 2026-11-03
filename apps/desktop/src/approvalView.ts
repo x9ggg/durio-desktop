@@ -23,6 +23,10 @@ export type ApprovalShown = {
 
 const ACTION: Record<AccessAction, string> = { read: '只读＋执行', write: '读写' };
 
+/** 一行带语气的文字；`TEXT` 是各语气的文字颜色类。 */
+export type ToneText = { tone: Tone; text: string };
+export const TEXT: Record<Tone, string> = { ok: 'text-body', err: 'text-err', active: 'text-active' };
+
 /** 一次审批的展示：等待中可答复；其余按真实结局，批准还要看原操作是否已交出。 */
 export function describeApproval(approval: ApprovalView, tools: ToolCallView[]): ApprovalShown {
   const status = approvalStatus(
@@ -58,13 +62,14 @@ function approvalStatus(state: ApprovalState, tool: ToolCallView | undefined): {
   }
 }
 
-/** 已批准：原操作已交出即已生效；未执行如实说明原因；尚未交出为等待交出。 */
+/** 已批准：原操作已交出即已生效；未执行如实说明原因；尚未交出为等待交出；读不到原操作时不声称已生效。 */
 function approvedStatus(saved: boolean, tool: ToolCallView | undefined): { tone: Tone; label: string } {
   const scope = saved ? ' · 已保存为 Workspace 规则' : ' · 只在本 Run 有效';
-  if (tool?.state.state === 'notStarted') {
+  if (tool === undefined) return { tone: 'active', label: `已批准${scope}` };
+  if (tool.state.state === 'notStarted') {
     return { tone: 'err', label: `已批准 · 原操作未执行：${tool.state.detail}${scope}` };
   }
-  if (tool?.state.state === 'running' && tool.supervisorPid === null) {
+  if (tool.state.state === 'running' && tool.supervisorPid === null) {
     return { tone: 'active', label: `已批准 · 等待交出${scope}` };
   }
   return { tone: 'ok', label: `已批准 · 已生效${scope}` };

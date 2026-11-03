@@ -123,16 +123,19 @@ fn not_started(tool: &ToolCallView) -> &str {
 }
 
 fn applied(answer: ApprovalAnswer) -> ApprovalView {
-    match answer {
-        ApprovalAnswer::Applied { approval } => approval,
-        other => panic!("the answer applies: {other:?}"),
-    }
+    answered(answer, true)
 }
 
 fn refused(answer: ApprovalAnswer) -> ApprovalView {
-    match answer {
-        ApprovalAnswer::Refused { approval } => approval,
-        other => panic!("the answer does not apply: {other:?}"),
+    answered(answer, false)
+}
+
+/// 答复是否生效（Applied）或不生效（Refused），返回审批此刻的视图。
+fn answered(answer: ApprovalAnswer, applies: bool) -> ApprovalView {
+    match (answer, applies) {
+        (ApprovalAnswer::Applied { approval }, true)
+        | (ApprovalAnswer::Refused { approval }, false) => approval,
+        (other, _) => panic!("the answer applies: {applies}; got {other:?}"),
     }
 }
 

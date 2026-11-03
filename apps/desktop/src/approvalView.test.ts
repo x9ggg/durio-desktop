@@ -94,6 +94,8 @@ test('an answered, expired or stale approval shows its real state and can no lon
       '已批准 · 原操作未执行：声明的资源 ../outside 已变化 · 只在本 Run 有效',
     ],
   ];
+  const unread = describeApproval(approval({ state: 'approved', decidedAt: 1, savedAsRule: false }), []);
+  assert.deepEqual([unread.tone, unread.label], ['active', '已批准 · 只在本 Run 有效'], 'no claim without the record');
   for (const [state, call, tone, label] of cases) {
     const shown = describeApproval(approval(state), call ? [tool({ id: 'other' }), call] : []);
     assert.deepEqual([shown.tone, shown.label, shown.open], [tone, label, false], label);
@@ -120,6 +122,9 @@ test('an answer is sent as the decision the user chose, and the host reply says 
     tone: 'err',
     text: '答复未生效：已有不同的答复（已批准）',
   });
+  assert.equal(reply('refused', { state: 'denied', decidedAt: 1 }).text, '答复未生效：已有不同的答复（已拒绝）');
+  assert.equal(reply('refused', { state: 'expired', endedAt: 1 }).text, '答复未生效：已超时 · 原操作未执行');
+  assert.equal(reply('refused', { state: 'pending' }).text, '答复未生效：审批仍在等待');
 });
 
 test('a command shows the access granted beyond the default scope and where each came from', () => {
@@ -145,6 +150,12 @@ test('a running command whose run gained access after it started is marked as ne
   assert.equal(restartNote(running, [approved]), note);
   const ownApproval = { path: '/real/outside', action: 'write', source: { kind: 'approval', approvalId: 'ap-2' } };
   assert.equal(restartNote(tool({ ...running, access: [ownApproval as never] }), [approved]), '');
+  const otherApproval = { ...ownApproval, source: { kind: 'approval', approvalId: 'ap-1' } };
+  assert.equal(
+    restartNote(tool({ ...running, access: [otherApproval as never] }), [approved]),
+    note,
+    'an earlier approval in its boundary does not cover a later one',
+  );
   assert.equal(restartNote(running, [approval({ state: 'denied', decidedAt: 5 })]), '');
   assert.equal(restartNote(tool({ grant: null }), [approved]), '', 'not handed over yet: it will get the new grant');
   assert.equal(

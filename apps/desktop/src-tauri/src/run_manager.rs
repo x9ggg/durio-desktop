@@ -734,27 +734,33 @@ impl RunManager {
             .map_err(|e| format!("读取审批失败：{e}"))?
             .ok_or("审批不存在")?;
         let key = (target.run_id, target.provider_call_id);
-        let decided = {
-            let tools = unpoisoned(&self.gate.tools);
-            let halted = self.halted(&tools, &key);
-            let mut store = self.store()?;
-            if let Some(why) = &halted {
-                store
-                    .end_approval(approval_id, ApprovalEnd::Stale(why))
-                    .map_err(|e| format!("审批答复没能记下，未生效：{e}"))?;
-            }
-            store
-                .decide_approval(approval_id, decision)
-                .map_err(|e| format!("审批答复没能记下，未生效：{e}"))?
-                .ok_or("审批不存在")?
-        };
+        let decided = self
+            .decide_if_waiting(&key, approval_id, decision)
+            .map_err(|e| format!("审批答复没能记下，未生效：{e}"))?
+            .ok_or("审批不存在")?;
         self.wake_tools();
         self.changed(&key.0);
-        Ok(match decided {
-            (Decided::Applied, approval) => ApprovalAnswer::Applied { approval },
-            (Decided::Repeated, approval) => ApprovalAnswer::Repeated { approval },
-            (Decided::Refused, approval) => ApprovalAnswer::Refused { approval },
-        })
+        Ok(answer_of(decided))
+    }
+
+    /// 在派发锁内：原操作已停止时仍待批的审批先记为过时，再记下答复。
+    fn decide_if_waiting(
+        &self,
+        key: &ToolKey,
+        approval_id: &str,
+        decision: &ApprovalDecision,
+    ) -> Result<Option<(Decided, durio_protocol::app::ApprovalView)>, String> {
+        let tools = unpoisoned(&self.gate.tools);
+        let halted = self.halted(&tools, key);
+        let mut store = self.store()?;
+        if let Some(why) = &halted {
+            store
+                .end_approval(approval_id, ApprovalEnd::Stale(why))
+                .map_err(|e| e.to_string())?;
+        }
+        store
+            .decide_approval(approval_id, decision)
+            .map_err(|e| e.to_string())
     }
 
     /// 该 Workspace 保存的权限规则与此刻按实际资源重验的结果（票 57）。
@@ -1487,12 +1493,25 @@ impl RunManager {
         }
     }
 
-    /// 一次核对（在派发锁内）：原操作已停止时仍待批即记为过时；返回批准（继续）、其他结局（原因），仍待批为 None。
+    /// 一次核对：原操作已停止时仍待批即记为过时；返回批准（继续）、其他结局（原因），仍待批为 None。
     fn decision(
         &self,
         key: &ToolKey,
         approval_id: &str,
     ) -> Result<Option<Result<(), String>>, String> {
+        let (state, halted) = self.approval_now(key, approval_id)?;
+        if halted.is_some() {
+            self.changed(&key.0);
+        }
+        Ok(settled(state, halted))
+    }
+
+    /// 在派发锁内读取审批此刻的状态；原操作已停止时（返回其原因）仍待批的审批先记为过时。
+    fn approval_now(
+        &self,
+        key: &ToolKey,
+        approval_id: &str,
+    ) -> Result<(ApprovalState, Option<String>), String> {
         let tools = unpoisoned(&self.gate.tools);
         let halted = self.halted(&tools, key);
         let mut store = self.store()?;
@@ -1501,23 +1520,8 @@ impl RunManager {
             None => store
                 .approval(approval_id)
                 .map(|view| view.map_or(ApprovalState::Pending, |v| v.state)),
-        }
-        .map_err(|e| e.to_string())?;
-        drop(store);
-        drop(tools);
-        if halted.is_some() {
-            self.changed(&key.0);
-        }
-        Ok(match (state, halted) {
-            (_, Some(why)) => Some(Err(why)),
-            (ApprovalState::Pending, None) => None,
-            (ApprovalState::Approved { .. }, None) => Some(Ok(())),
-            (ApprovalState::Denied { .. }, None) => {
-                Some(Err("用户拒绝了越界访问，命令未执行".into()))
-            }
-            (ApprovalState::Expired { .. }, None) => Some(Err("审批超时，命令未执行".into())),
-            (ApprovalState::Stale { detail, .. }, None) => Some(Err(detail)),
-        })
+        };
+        Ok((state.map_err(|e| e.to_string())?, halted))
     }
 
     #[cfg(not(test))]
@@ -2029,6 +2033,29 @@ impl RunManager {
         } else {
             token
         }
+    }
+}
+
+/// 等待审批的一次核对的结论（纯函数）：原操作已停止时为其原因；批准为继续；拒绝、超时、过时为原因；仍待批为 None。
+fn settled(state: ApprovalState, halted: Option<String>) -> Option<Result<(), String>> {
+    if let Some(why) = halted {
+        return Some(Err(why));
+    }
+    match state {
+        ApprovalState::Pending => None,
+        ApprovalState::Approved { .. } => Some(Ok(())),
+        ApprovalState::Denied { .. } => Some(Err("用户拒绝了越界访问，命令未执行".into())),
+        ApprovalState::Expired { .. } => Some(Err("审批超时，命令未执行".into())),
+        ApprovalState::Stale { detail, .. } => Some(Err(detail)),
+    }
+}
+
+/// 答复的结论 → 交给界面的结果（纯函数）。
+fn answer_of((decided, approval): (Decided, durio_protocol::app::ApprovalView)) -> ApprovalAnswer {
+    match decided {
+        Decided::Applied => ApprovalAnswer::Applied { approval },
+        Decided::Repeated => ApprovalAnswer::Repeated { approval },
+        Decided::Refused => ApprovalAnswer::Refused { approval },
     }
 }
 
