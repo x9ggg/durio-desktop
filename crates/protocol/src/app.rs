@@ -979,6 +979,21 @@ pub enum NotSavedReason {
     },
 }
 
+/// 宿主对一次提交的受理结果（票 07、票 19）。界面为每次提交铸造幂等键，没有收到受理结果时以同一键、同一内容
+/// 重试；宿主在核心库提交事务之后才返回受理。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(
+    tag = "kind",
+    rename_all = "camelCase",
+    rename_all_fields = "camelCase"
+)]
+pub enum RunAcceptance {
+    /// 已受理。`replayed` 为真表示同一幂等键、同一内容此前已受理：返回原 Run 及其已知状态，不再创建或派发。
+    Accepted { run: RunSummary, replayed: bool },
+    /// 同一幂等键此前受理的是另一内容：不受理，指出原 Run。
+    Conflict { run_id: String },
+}
+
 /// 从核心库读回的 Run。
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
@@ -989,7 +1004,7 @@ pub struct RunSummary {
     /// 本次已接受的用户输入（Turn）。
     pub input: String,
     pub status: RunStatus,
-    /// Provider 输出（已脱敏）；执行中为 None。
+    /// Provider 输出（已脱敏）。执行中为至今已记录的流式输出（没有时为 None），结束后为最终输出。
     pub output: Option<String>,
     /// Trace 无法继续可靠记录时的原因；None 表示未发现记录缺口。
     pub trace_gap: Option<String>,

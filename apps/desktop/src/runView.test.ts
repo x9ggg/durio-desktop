@@ -13,6 +13,7 @@ import type {
   WorkspaceView,
 } from '@durio/protocol';
 import {
+  acceptanceOutcome,
   attemptLabel,
   canSend,
   composerTarget,
@@ -27,6 +28,7 @@ import {
   requestSources,
   runOutput,
   runRow,
+  submission,
   toolRecordsText,
   traceFor,
   traceState,
@@ -154,6 +156,31 @@ test('output: live text while running, the stored output once the run has ended'
   assert.equal(runOutput(run({ status: { state: 'running' }, output: null }), 'partial'), 'partial');
   assert.equal(runOutput(run({ output: 'stored' }), 'stale live text'), 'stored');
   assert.equal(runOutput(run({ status: { state: 'failed', stage: 'model', detail: 'x' }, output: null }), 'x'), '');
+});
+
+test('a reopened view shows the output the host recorded so far until live text arrives', () => {
+  const running = run({ status: { state: 'running' }, output: 'recorded so far' });
+  assert.equal(runOutput(running, undefined), 'recorded so far', 'nothing streamed since the view reopened');
+  assert.equal(runOutput(running, 'recorded so far and more'), 'recorded so far and more');
+  assert.equal(runOutput(run({ status: { state: 'accepted' }, output: null }), undefined), '');
+});
+
+test('a submission keeps its idempotency key until the host has received it, and a changed input gets a new one', () => {
+  let minted = 0;
+  const mint = () => `k${++minted}`;
+  const first = submission(undefined, 'build it', mint);
+  assert.deepEqual(first, { input: 'build it', key: 'k1' });
+  assert.equal(submission(first, 'build it', mint), first, 'a retry without a reply reuses the key');
+  assert.deepEqual(submission(first, 'build it again', mint), { input: 'build it again', key: 'k2' });
+});
+
+test('the host’s reply to a submission: the received run, the original run of a repeat, or a conflict', () => {
+  const accepted = run({ id: 'r9', status: { state: 'accepted' } });
+  assert.deepEqual(acceptanceOutcome({ kind: 'accepted', run: accepted, replayed: false }), { runId: 'r9' });
+  assert.deepEqual(acceptanceOutcome({ kind: 'accepted', run: accepted, replayed: true }), { runId: 'r9' });
+  const conflict = acceptanceOutcome({ kind: 'conflict', runId: 'r7' });
+  assert.equal(conflict.runId, undefined, 'nothing new was received');
+  assert.match(conflict.error ?? '', /r7/);
 });
 
 test('request bodies are shown as formatted JSON when they are JSON', () => {

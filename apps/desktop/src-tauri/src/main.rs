@@ -25,9 +25,9 @@ use std::path::PathBuf;
 use durio_protocol::app::{
     AttemptRecords, BufferDraft, CheckFile, DiskState, EVENT_GATEWAY_STATUS, GateChoice,
     GateDecision, GatewayStatusUpdate, ModelSettings, ModelSettingsView, OpenFile, OpenWorkspace,
-    RecoveredDraft, RegisterToolchain, RunDetail, RunReadiness, RunSummary, SaveAs, SaveAsOutcome,
-    SaveFile, SaveModelSettings, SaveOutcome, StartupReport, ToolCallRecords, ToolCandidate,
-    ToolchainDiscovery, ToolchainView, WatchState, Workspace, WorkspaceView,
+    RecoveredDraft, RegisterToolchain, RunAcceptance, RunDetail, RunReadiness, RunSummary, SaveAs,
+    SaveAsOutcome, SaveFile, SaveModelSettings, SaveOutcome, StartupReport, ToolCallRecords,
+    ToolCandidate, ToolchainDiscovery, ToolchainView, WatchState, Workspace, WorkspaceView,
 };
 use host::{BlockedStartup, Host, Launched};
 use model_service::ModelSources;
@@ -230,8 +230,9 @@ fn start_run(
     host: State<'_, Host>,
     workspace_id: String,
     input: String,
-) -> Result<RunSummary, String> {
-    host.runs.start_run(&workspace_id, &input)
+    idempotency_key: String,
+) -> Result<RunAcceptance, String> {
+    host.runs.start_run(&workspace_id, &input, &idempotency_key)
 }
 
 #[tauri::command]

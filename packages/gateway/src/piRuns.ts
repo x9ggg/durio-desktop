@@ -29,6 +29,7 @@ import {
   type ToolOutputRef,
 } from '@durio/protocol';
 import type { RunCommand, SendEvent } from './control.ts';
+import { ACK_LIMITS, runStream, type RunStream } from './runEvents.ts';
 import { readToolOutput } from './toolOutput.ts';
 
 export const PI_SDK_PACKAGE = '@earendil-works/pi-coding-agent';
@@ -75,33 +76,38 @@ export function modelCallId(toolCallId: string): string {
   return toolCallId.split('|')[0]!;
 }
 
+const ACK_LAG = '宿主没有及时确认已记录的事件，不再交出新命令';
+
 /**
- * 把一次 Pi bash 调用交给宿主执行：以 toolCallId 关联请求与回复；中止或超时请宿主停止命令。
+ * 把一次 Pi bash 调用交给宿主执行：以 toolCallId 关联请求与回复；中止或超时请宿主停止命令。宿主确认事件滞后时
+ * 不交出。
  * 不使用 Pi 传入的 cwd 与 env（那是 Gateway 自身的环境）。
  */
 export function hostShell(
   runId: string,
   toolCallId: string,
   waiters: ToolWaiters,
-  send: SendEvent,
+  events: RunStream,
   outputs: ToolOutputs,
 ): BashOperations {
   return {
     exec: (command, _cwd, { onData, signal, timeout }) =>
       new Promise((resolve, reject) => {
         if (signal?.aborted) return reject(new Error('aborted'));
+        // 宿主迟迟没有确认已记录的事件：不再交出依赖它们的新命令（本 Run 同时被告知停止）。
+        if (events.lagging()) return reject(new Error(ACK_LAG));
         const key = waiterKey(runId, toolCallId);
         let stopped: string | undefined;
         const unwatch = watchStop(signal, timeout, (reason) => {
           stopped ??= reason;
-          send({ type: 'toolExecCancelled', runId, callId: toolCallId });
+          events.emit({ type: 'toolExecCancelled', callId: toolCallId });
         });
         waiters.set(key, (result) => {
           waiters.delete(key);
           unwatch();
           delivered(result, toolCallId, outputs, onData, () => stopped).then(resolve, reject);
         });
-        send({ type: 'toolExecRequested', runId, callId: toolCallId, modelCallId: modelCallId(toolCallId), command });
+        events.emit({ type: 'toolExecRequested', callId: toolCallId, modelCallId: modelCallId(toolCallId), command });
       }),
   };
 }
@@ -244,11 +250,13 @@ export function outcomeOf(
 /** 宿主控制 socket 的地址与本 Gateway 实例身份：读取工具输出的短连接也连到这里。 */
 type HostAddress = { socketPath: string; instanceId: string };
 
-/** 进行中的 Run 共享的状态：每个 Run 的 Pi 会话与等待宿主回复的 ToolCall。 */
+/** 进行中的 Run 共享的状态：每个 Run 的 Pi 会话、事件流与等待宿主回复的 ToolCall。 */
 type PiRunsState = {
   home: string;
   host: HostAddress;
+  ackLimits: typeof ACK_LIMITS;
   sessions: Map<string, AgentSession>;
+  streams: Map<string, RunStream>;
   waiters: ToolWaiters;
 };
 
@@ -258,42 +266,52 @@ async function runPi(state: PiRunsState, command: StartRun, send: SendEvent) {
   let streamed = '';
   let session: AgentSession | undefined;
   const source = { ...state.host, runId, readToken: command.toolOutputToken };
+  const stop = () => void state.sessions.get(runId)?.abort();
+  const events = runStream(runId, send, stop, state.ackLimits);
+  state.streams.set(runId, events);
   const outputs: ToolOutputs = {
     read: (callId, ref) => readToolOutput(source, callId, ref),
     unreadable: (callId, detail) => {
-      send({ type: 'toolOutputUnreadable', runId, callId, detail });
-      void state.sessions.get(runId)?.abort();
+      events.emit({ type: 'toolOutputUnreadable', callId, detail });
+      stop();
     },
   };
   try {
     session = await createSession(command, state.home, (callId) =>
-      hostShell(runId, callId, state.waiters, send, outputs),
+      hostShell(runId, callId, state.waiters, events, outputs),
     );
     state.sessions.set(runId, session);
     session.subscribe((event) => {
       if (event.type !== 'message_update' || event.assistantMessageEvent.type !== 'text_delta') return;
       streamed += event.assistantMessageEvent.delta;
-      send({ type: 'runOutput', runId, delta: event.assistantMessageEvent.delta });
+      events.emit({ type: 'output', delta: event.assistantMessageEvent.delta });
     });
-    send({ type: 'runStarted', runId });
+    events.emit({ type: 'started' });
     await session.prompt(command.input);
-    send({ type: 'runFinished', runId, outcome: outcomeOf(session, streamed) });
+    events.emit({ type: 'finished', outcome: outcomeOf(session, streamed) });
   } catch (error) {
     const detail = error instanceof Error ? error.message : String(error);
-    send({
-      type: 'runFinished',
-      runId,
-      outcome: { kind: 'failed', stage: 'adapter', detail, partialText: streamed },
-    });
+    events.emit({ type: 'finished', outcome: { kind: 'failed', stage: 'adapter', detail, partialText: streamed } });
   } finally {
     state.sessions.delete(runId);
+    state.streams.delete(runId);
     session?.dispose();
   }
 }
 
-/** 每个 Run 一个 Pi AgentSession；`abortRun` 停止对应的 AgentSession，`toolExecFinished` 交给等待中的 bash 调用。 */
-export function createPiRuns(options: { home: string; host: HostAddress }) {
-  const state: PiRunsState = { home: options.home, host: options.host, sessions: new Map(), waiters: new Map() };
+/**
+ * 每个 Run 一个 Pi AgentSession；`abortRun` 停止对应的 AgentSession，`toolExecFinished` 交给等待中的 bash 调用，
+ * `runEventsAcked` 交给该 Run 的事件流。`ackLimits` 只供测试缩短确认滞后的上限。
+ */
+export function createPiRuns(options: { home: string; host: HostAddress; ackLimits?: typeof ACK_LIMITS }) {
+  const state: PiRunsState = {
+    home: options.home,
+    host: options.host,
+    ackLimits: options.ackLimits ?? ACK_LIMITS,
+    sessions: new Map(),
+    streams: new Map(),
+    waiters: new Map(),
+  };
   const pending = new Set<Promise<void>>();
 
   return {
@@ -303,6 +321,8 @@ export function createPiRuns(options: { home: string; host: HostAddress }) {
           return void state.sessions.get(command.runId)?.abort();
         case 'toolExecFinished':
           return state.waiters.get(waiterKey(command.runId, command.callId))?.(command.result);
+        case 'runEventsAcked':
+          return state.streams.get(command.runId)?.acked(command.seq);
         case 'startRun': {
           const job = runPi(state, command, send).finally(() => pending.delete(job));
           pending.add(job);

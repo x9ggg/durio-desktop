@@ -1,6 +1,6 @@
 // 由 crates/protocol 生成，勿手改；更新请运行 `pnpm protocol:gen`。
 
-export const PROTOCOL_VERSION = 4;
+export const PROTOCOL_VERSION = 5;
 export const ENV_SOCKET = "DURIO_CONTROL_SOCKET";
 export const ENV_TOKEN = "DURIO_CONTROL_TOKEN";
 export const ENV_INSTANCE = "DURIO_GATEWAY_INSTANCE";
@@ -15,7 +15,16 @@ export type GatewayFrame = { "type": "hello", protocolVersion: number, gatewayIn
 /**
  * Gateway 实际运行的 Node 版本（`process.version`），用于核对是否为钉住的随包 Node。
  */
-nodeVersion: string, capabilities: Capabilities, } | { "type": "runStarted", runId: string, } | { "type": "runOutput", runId: string, delta: string, } | { "type": "runFinished", runId: string, outcome: RunOutcome, } | { "type": "toolExecRequested", runId: string, 
+nodeVersion: string, capabilities: Capabilities, } | { "type": "runEvent", runId: string, seq: number, event: RunEvent, } | { "type": "readToolOutput", protocolVersion: number, gatewayInstanceId: string, runId: string, callId: string, blobId: string, 
+/**
+ * [`HostFrame::StartRun`] 下发的本 Run 读取 token。
+ */
+readToken: string, };
+
+/**
+ * Run 事件流里的一条事件（[`GatewayFrame::RunEvent`]）。
+ */
+export type RunEvent = { "type": "started" } | { "type": "output", delta: string, } | { "type": "finished", outcome: RunOutcome, } | { "type": "toolExecRequested", 
 /**
  * Provider SDK 的工具调用标识（Pi 的 toolCallId），控制帧以它关联请求与结果。
  */
@@ -23,11 +32,7 @@ callId: string,
 /**
  * 模型协议里的工具调用标识（Responses 的 `call_id`），模型请求以它关联工具结果。
  */
-modelCallId: string, command: string, } | { "type": "toolExecCancelled", runId: string, callId: string, } | { "type": "readToolOutput", protocolVersion: number, gatewayInstanceId: string, runId: string, callId: string, blobId: string, 
-/**
- * [`HostFrame::StartRun`] 下发的本 Run 读取 token。
- */
-readToken: string, } | { "type": "toolOutputUnreadable", runId: string, callId: string, detail: string, };
+modelCallId: string, command: string, } | { "type": "toolExecCancelled", callId: string, } | { "type": "toolOutputUnreadable", callId: string, detail: string, };
 
 /**
  * Gateway 当前实际具备的能力。没有接入的 Agent Provider 不出现在列表里。
@@ -70,7 +75,7 @@ workspaceRoot: string, input: string, model: RunModel,
  * 本 Run 读取工具输出的 token（[`GatewayFrame::ReadToolOutput`]）。只在宿主与 Gateway 的内存里；
  * Run 结束、停止、出现记录缺口或 Gateway 断开即失效。
  */
-toolOutputToken: string, } | { "type": "abortRun", runId: string, reason: string, } | { "type": "toolExecFinished", runId: string, callId: string, result: ToolExecResult, };
+toolOutputToken: string, } | { "type": "abortRun", runId: string, reason: string, } | { "type": "toolExecFinished", runId: string, callId: string, result: ToolExecResult, } | { "type": "runEventsAcked", runId: string, seq: number, };
 
 /**
  * Provider 访问模型的方式：只经宿主的每 Run 中继端点。真实上游凭证不在这里。
@@ -481,6 +486,12 @@ export type SaveModelSettings = { "outcome": "saved", view: ModelSettingsView, }
 export type NotSavedReason = { "kind": "invalid", field: ModelSettingsField, detail: string, } | { "kind": "carriesCredential", field: ModelSettingsField, } | { "kind": "keychain", problem: CredentialProblem, } | { "kind": "store", detail: string, credentialWritten: boolean, };
 
 /**
+ * 宿主对一次提交的受理结果（票 07、票 19）。界面为每次提交铸造幂等键，没有收到受理结果时以同一键、同一内容
+ * 重试；宿主在核心库提交事务之后才返回受理。
+ */
+export type RunAcceptance = { "kind": "accepted", run: RunSummary, replayed: boolean, } | { "kind": "conflict", runId: string, };
+
+/**
  * 从核心库读回的 Run。
  */
 export type RunSummary = { id: string, workspaceId: string, workspaceRoot: string, 
@@ -489,7 +500,7 @@ export type RunSummary = { id: string, workspaceId: string, workspaceRoot: strin
  */
 input: string, status: RunStatus, 
 /**
- * Provider 输出（已脱敏）；执行中为 None。
+ * Provider 输出（已脱敏）。执行中为至今已记录的流式输出（没有时为 None），结束后为最终输出。
  */
 output: string | null, 
 /**

@@ -4,7 +4,8 @@
 //! 票 54 加项目工具链登记（见 [`toolchain`]）；
 //! 票 53 加 Change Batch 与写入前基线（见 [`batches`]）；票 69 加模型服务设置修订（见 [`model_settings`]）；
 //! 票 55 在 ToolCall 上记下执行它的有效授权；
-//! 票 51 加缓冲草稿、未保存门控决定与用户保存结果（见 [`buffers`]）。
+//! 票 51 加缓冲草稿、未保存门控决定与用户保存结果（见 [`buffers`]）；
+//! 票 56 加命令受理回执与 Gateway 事件流（见 [`events`]）。
 
 use std::sync::{Arc, Mutex, MutexGuard};
 
@@ -19,6 +20,7 @@ use rusqlite::{Connection, OptionalExtension, params};
 
 mod batches;
 mod buffers;
+mod events;
 mod model_settings;
 mod runs;
 mod startup;
@@ -28,6 +30,9 @@ pub use batches::{BaselineEntry, BaselineObject};
 #[cfg(test)]
 pub use buffers::SaveRow;
 pub use buffers::{Occasion, SaveKind, StoredDraft};
+#[cfg(test)]
+pub use events::RunEvents;
+pub use events::{CommandReceipt, EventRecord, Receipted};
 pub use runs::{AcceptError, AttemptEnd, BeginError, NewRun};
 pub use tools::{NewToolCall, RegisterError, ResultRequest, ToolCallBlobs, ToolCallEnd, ToolEnd};
 
@@ -455,6 +460,35 @@ const MIGRATIONS: &[&str] = &["
         CHECK ((kind = 'save') = (base_sha256 IS NOT NULL)),
         CHECK ((outcome IS NULL) = (ended_at IS NULL)),
         CHECK (written_sha256 IS NULL OR outcome IS NOT NULL)
+    ) STRICT;
+", "
+    -- 票 56：命令受理与 Gateway 事件流（票 07「Accepted、幂等、流与错误语义」、票 19 Q9）。客户端提交的
+    -- 幂等键按作用范围唯一，与它受理的操作在同一事务里写入；内容只存摘要（已脱敏内容的 SHA-256），同键同内容
+    -- 返回原操作，同键异内容是冲突。Gateway 的每个 Run 一条事件流，按 (run_id, seq) 唯一，只存类型与摘要
+    -- （事实本身在各自的表里）；等不到的序号写显式缺口，不按快照补造。旧库没有这些记录，升级后为空。
+    CREATE TABLE command_receipt (
+        scope TEXT NOT NULL,
+        idempotency_key TEXT NOT NULL,
+        content_sha256 TEXT NOT NULL,
+        operation_id TEXT NOT NULL,
+        accepted_at INTEGER NOT NULL,
+        PRIMARY KEY (scope, idempotency_key)
+    ) STRICT;
+    CREATE TABLE run_event (
+        run_id TEXT NOT NULL REFERENCES run(id),
+        seq INTEGER NOT NULL CHECK (seq > 0),
+        kind TEXT NOT NULL,
+        digest TEXT NOT NULL,
+        received_at INTEGER NOT NULL,
+        PRIMARY KEY (run_id, seq)
+    ) STRICT;
+    CREATE TABLE run_event_gap (
+        run_id TEXT NOT NULL REFERENCES run(id),
+        from_seq INTEGER NOT NULL CHECK (from_seq > 0),
+        to_seq INTEGER NOT NULL CHECK (to_seq >= from_seq),
+        detail TEXT NOT NULL,
+        recorded_at INTEGER NOT NULL,
+        PRIMARY KEY (run_id, from_seq)
     ) STRICT;
 "];
 

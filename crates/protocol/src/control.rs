@@ -1,6 +1,8 @@
 //! 控制通道帧。每帧是一行 JSON；连接后 Gateway 先发 [`GatewayFrame::Hello`]，宿主回一帧 [`HostFrame`]。
-//! 握手成功后，宿主发 [`HostFrame::StartRun`]／[`HostFrame::AbortRun`]，Gateway 回报该 Run 的执行事件。
-//! Provider 的 shell ToolCall 由宿主执行（Host Tool Execution）：Gateway 发 [`GatewayFrame::ToolExecRequested`]，
+//! 握手成功后，宿主发 [`HostFrame::StartRun`]／[`HostFrame::AbortRun`]，Gateway 以 [`GatewayFrame::RunEvent`]
+//! 回报该 Run 的执行事件。每个 Run 一条事件流、按序号编号：宿主按 (Run, 序号) 持久去重，提交后以
+//! [`HostFrame::RunEventsAcked`] 确认该流已持久化的累计序号（票 07、票 19 Q9）。
+//! Provider 的 shell ToolCall 由宿主执行（Host Tool Execution）：Gateway 发 [`RunEvent::ToolExecRequested`]，
 //! 宿主以 [`HostFrame::ToolExecFinished`] 回复同一 `call_id`。
 //!
 //! 完整工具输出只以 Blob 引用出现在帧里（票 21：大对象不在帧内传内容）。Gateway 在同一 socket 地址上另开
@@ -32,24 +34,15 @@ pub enum GatewayFrame {
         node_version: String,
         capabilities: Capabilities,
     },
-    /// Provider 已为该 Run 建立执行并开始推进。
-    RunStarted { run_id: String },
-    /// Provider 产生的输出文本增量（Pi 的 assistant 文本），按产生顺序发送。
-    RunOutput { run_id: String, delta: String },
-    /// Provider 报告该 Run 的执行已结束；不代表 Trace 完整或 Task 验证通过。
-    RunFinished { run_id: String, outcome: RunOutcome },
-    /// Provider 请宿主执行一次 shell ToolCall。宿主是唯一执行者，在本 Run 的 Workspace 内以宿主构造的环境
-    /// 执行；Gateway 不传工作目录与环境。同一 Run 的同一 `call_id` 只执行一次。
-    ToolExecRequested {
+    /// 一个 Run 的一条执行事件。`seq` 是该 Run 事件流里的序号：从 1 开始，按发送顺序连续递增。
+    /// 宿主按 (Run, `seq`) 持久去重：重复（包括重连后的重放）不再生效，同一序号内容不同是冲突；
+    /// 先到的后续事件等缺失的序号补齐后按序生效，等不到的序号记为缺口，不按快照补造。
+    RunEvent {
         run_id: String,
-        /// Provider SDK 的工具调用标识（Pi 的 toolCallId），控制帧以它关联请求与结果。
-        call_id: String,
-        /// 模型协议里的工具调用标识（Responses 的 `call_id`），模型请求以它关联工具结果。
-        model_call_id: String,
-        command: String,
+        #[ts(type = "number")]
+        seq: u64,
+        event: RunEvent,
     },
-    /// Provider 不再等待该 ToolCall（中止或超时）；宿主停止对应命令，仍以 ToolExecFinished 回复。
-    ToolExecCancelled { run_id: String, call_id: String },
     /// 读取短连接的首帧（不在控制连接上发送）：读取 ToolCall 已记录的完整输出。宿主核对读取 token 属于
     /// 仍有效的该 Run、ToolCall 属于该 Run 且结果已记录、`blob_id` 正是它登记的输出，才交出字节。
     ReadToolOutput {
@@ -61,13 +54,50 @@ pub enum GatewayFrame {
         /// [`HostFrame::StartRun`] 下发的本 Run 读取 token。
         read_token: String,
     },
+}
+
+/// Run 事件流里的一条事件（[`GatewayFrame::RunEvent`]）。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(
+    tag = "type",
+    rename_all = "camelCase",
+    rename_all_fields = "camelCase"
+)]
+pub enum RunEvent {
+    /// Provider 已为该 Run 建立执行并开始推进。
+    Started,
+    /// Provider 产生的输出文本增量（Pi 的 assistant 文本），按产生顺序发送。
+    Output { delta: String },
+    /// Provider 报告该 Run 的执行已结束；不代表 Trace 完整或 Task 验证通过。
+    Finished { outcome: RunOutcome },
+    /// Provider 请宿主执行一次 shell ToolCall。宿主是唯一执行者，在本 Run 的 Workspace 内以宿主构造的环境
+    /// 执行；Gateway 不传工作目录与环境。同一 Run 的同一 `call_id` 只执行一次。
+    ToolExecRequested {
+        /// Provider SDK 的工具调用标识（Pi 的 toolCallId），控制帧以它关联请求与结果。
+        call_id: String,
+        /// 模型协议里的工具调用标识（Responses 的 `call_id`），模型请求以它关联工具结果。
+        model_call_id: String,
+        command: String,
+    },
+    /// Provider 不再等待该 ToolCall（中止或超时）；宿主停止对应命令，仍以 ToolExecFinished 回复。
+    ToolExecCancelled { call_id: String },
     /// Gateway 没能完整读取宿主交回的工具输出（被拒、提前结束、长度或哈希不符），没有交给 Provider，
     /// 并已中止该 Run 的 Provider 会话。宿主按记录缺口停止该 Run。
-    ToolOutputUnreadable {
-        run_id: String,
-        call_id: String,
-        detail: String,
-    },
+    ToolOutputUnreadable { call_id: String, detail: String },
+}
+
+impl RunEvent {
+    /// 事件类型名（与线上的 `type` 相同），用于持久记录。
+    pub fn kind(&self) -> &'static str {
+        match self {
+            RunEvent::Started => "started",
+            RunEvent::Output { .. } => "output",
+            RunEvent::Finished { .. } => "finished",
+            RunEvent::ToolExecRequested { .. } => "toolExecRequested",
+            RunEvent::ToolExecCancelled { .. } => "toolExecCancelled",
+            RunEvent::ToolOutputUnreadable { .. } => "toolOutputUnreadable",
+        }
+    }
 }
 
 /// Gateway 当前实际具备的能力。没有接入的 Agent Provider 不出现在列表里。
@@ -155,11 +185,19 @@ pub enum HostFrame {
         run_id: String,
         reason: String,
     },
-    /// 宿主对 [`GatewayFrame::ToolExecRequested`] 的唯一回复；结束事实与完整输出已先写入核心库与 Blob 库。
+    /// 宿主对 [`RunEvent::ToolExecRequested`] 的回复；结束事实与完整输出已先写入核心库与 Blob 库。
+    /// 重复收到同一请求（例如重连后的重放）时宿主按已记录的结局再回一次，不再执行。
     ToolExecFinished {
         run_id: String,
         call_id: String,
         result: ToolExecResult,
+    },
+    /// 该 Run 的事件流已在核心库提交到 `seq`（累计、连续）：此前的事件 Gateway 不必再保留。
+    /// 记录失败或出现缺口后宿主不再确认该流。
+    RunEventsAcked {
+        run_id: String,
+        #[ts(type = "number")]
+        seq: u64,
     },
 }
 

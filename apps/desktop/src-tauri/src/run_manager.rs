@@ -1,6 +1,9 @@
 //! 宿主的 Run 编排：受理输入、派发给 Gateway、摄取执行事件与中继记录事件（票 07 Accepted 语义、票 11）。
 //!
-//! - 一次输入只有在核心库事务提交后才算 Accepted；之后才开中继端点、把 Run 交给 Gateway。
+//! - 一次输入只有在核心库事务提交后才算 Accepted；之后才开中继端点、把 Run 交给 Gateway。提交带幂等键（票 56）：
+//!   回执与 Run 同一事务提交，同键同内容返回原 Run、不再派发，同键异内容是冲突。
+//! - Gateway 的执行事件按 (Run, 序号) 先记入核心库再按序生效，提交后确认累计序号（[`RunManager::ingest`]）：
+//!   重复与重放不再生效，乱序等缺失的序号补齐，等不到的记为显式缺口；记不下来按缺口停止 Run、允许收束。
 //! - 中继检测到 Trace 缺口时先同步撤销该 Run 的派发资格（[`DispatchGate`]），再关端点、记缺口、通知宿主；
 //!   宿主收到通知后向 Gateway 发 `abortRun`：不继续无记录运行。准备中的 ToolCall 不再派发，
 //!   不依赖宿主何时处理通知，也不依赖 Gateway 响应 abort。
@@ -20,12 +23,12 @@ use std::sync::{Arc, Mutex, MutexGuard};
 use durio_protocol::app::{
     AttemptRecords, DirectoryState, EVENT_RUN_CHANGED, EVENT_RUN_OUTPUT, ExecutionBasis,
     GatewayStatus, GatewayStatusUpdate, IsolationCheck, ModelViewRecord, ProviderBinding,
-    RunChanged, RunDetail, RunFailureStage, RunOutputUpdate, RunReadiness, RunStatus, RunSummary,
-    ToolCallRecords, ToolCheck,
+    RunAcceptance, RunChanged, RunDetail, RunFailureStage, RunOutputUpdate, RunReadiness,
+    RunStatus, RunSummary, ToolCallRecords, ToolCheck,
 };
 use durio_protocol::control::{
-    AgentProvider, GatewayFrame, HostFrame, PI_SDK_PROVIDER, ProviderStage, RunModel, RunOutcome,
-    ToolExecResult, ToolOutputRef,
+    AgentProvider, GatewayFrame, HostFrame, PI_SDK_PROVIDER, ProviderStage, RunEvent, RunModel,
+    RunOutcome, ToolExecResult, ToolOutputRef,
 };
 use durio_protocol::supervisor::ExecExit;
 use tokio::net::UnixStream;
@@ -39,8 +42,8 @@ use crate::redact::Redactor;
 use crate::relay::{Relay, RelayDeps, RelayEvent, tool_results};
 use crate::shared::{constant_time_eq, unpoisoned};
 use crate::store::{
-    AcceptError, CoreStore, NewRun, NewToolCall, RegisterError, ResultRequest, ToolCallBlobs,
-    ToolCallEnd, ToolEnd,
+    AcceptError, CommandReceipt, CoreStore, EventRecord, NewRun, NewToolCall, Receipted,
+    RegisterError, ResultRequest, ToolCallBlobs, ToolCallEnd, ToolEnd,
 };
 use crate::supervisor::{Authorized, ExecOutcome, Supervisor, SupervisorHub};
 use crate::toolchain::Toolchain;
@@ -51,6 +54,41 @@ const PROPOSAL_WAIT: std::time::Duration = std::time::Duration::from_secs(10);
 /// 本票唯一的工具：经宿主执行的 shell。
 const SHELL_TOOL: &str = "bash";
 const EXECUTOR: &str = "executionSupervisor";
+
+/// 提交一次输入的命令在回执里的作用范围（票 07：幂等键按作用范围唯一）。
+const START_RUN: &str = "startRun";
+/// 幂等键的长度上限（界面铸造的是 UUID）。
+const MAX_IDEMPOTENCY_KEY: usize = 128;
+/// 先到的后续事件等待缺失序号的时长（票 23 的确认滞后上限）；到期仍缺即记为缺口。
+#[cfg(not(test))]
+const REORDER_WAIT: std::time::Duration = std::time::Duration::from_secs(5);
+#[cfg(test)]
+const REORDER_WAIT: std::time::Duration = std::time::Duration::from_millis(500);
+
+/// 提交内容的摘要：Workspace 与（已脱敏的）输入。同键同摘要即同一次提交。
+fn start_content(workspace_id: &str, input: &str) -> String {
+    sha256_hex(&format!("{workspace_id}\n{input}"))
+}
+
+/// 事件内容的摘要：脱敏后的线上形式的 SHA-256。核心库只存它，不存内容（流式输出的片段可能含秘密的一部分）。
+fn event_digest(event: &RunEvent, redactor: &Redactor) -> String {
+    let wire = serde_json::to_string(event).expect("协议事件可序列化");
+    sha256_hex(&redactor.redact(&wire))
+}
+
+/// 一段序号（含两端）的写法。
+fn seq_range(from: u64, to: u64) -> String {
+    if from == to {
+        from.to_string()
+    } else {
+        format!("{from}–{to}")
+    }
+}
+
+fn sha256_hex(text: &str) -> String {
+    use sha2::{Digest, Sha256};
+    crate::blob_store::hex(&Sha256::digest(text))
+}
 
 /// 交给 UI 的通知；UI 收到 `RunChanged` 后经宿主查询重新读取持久记录。
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -158,6 +196,93 @@ struct LiveRun {
     supervisor: SupervisorSlot,
     tool_output_token: String,
     reads: Vec<tokio::task::AbortHandle>,
+    /// Gateway 事件流在宿主侧的位置。
+    events: EventStream,
+}
+
+/// 一个执行中 Run 的 Gateway 事件流在宿主侧的位置（票 07、票 19 Q9）：下一个应生效的序号、先到的后续事件，
+/// 以及是否仍可确认（确认只代表已提交且连续；记录失败、冲突或缺口之后不再确认）。
+struct EventStream {
+    next: u64,
+    held: std::collections::BTreeMap<u64, RunEvent>,
+    /// 正在等待的缺失序号（已为它计时）。
+    waiting: Option<u64>,
+    acks_stopped: bool,
+}
+
+impl EventStream {
+    fn new() -> Self {
+        Self {
+            next: 1,
+            held: Default::default(),
+            waiting: None,
+            acks_stopped: false,
+        }
+    }
+
+    /// 收到序号 `seq` 的事件（已记入核心库）：返回此刻按序可以生效的事件，以及需要开始计时等待的缺失序号。
+    /// 早于下一个应生效序号的事件（落在已记为缺口的范围内）迟到，不生效。
+    fn receive(&mut self, seq: u64, event: RunEvent) -> (Vec<RunEvent>, Option<u64>) {
+        if seq < self.next {
+            return (Vec::new(), None);
+        }
+        self.held.insert(seq, event);
+        let ready = self.release();
+        (ready, self.start_waiting())
+    }
+
+    /// 放弃等待 `missing`：跳到已到的下一个事件。返回跳过的最后一个序号、随之可以生效的事件与接着要等的序号；
+    /// 已补齐或已不在等它时为 None。
+    fn skip_missing(&mut self, missing: u64) -> Option<(u64, Vec<RunEvent>, Option<u64>)> {
+        if self.next != missing {
+            return None;
+        }
+        let first = *self.held.keys().next()?;
+        self.next = first;
+        self.waiting = None;
+        self.acks_stopped = true;
+        let ready = self.release();
+        Some((first - 1, ready, self.start_waiting()))
+    }
+
+    fn release(&mut self) -> Vec<RunEvent> {
+        let mut ready = Vec::new();
+        while let Some(event) = self.held.remove(&self.next) {
+            ready.push(event);
+            self.next += 1;
+        }
+        ready
+    }
+
+    /// 还有先到的事件、且还没为当前缺失的序号计时：开始等它。
+    fn start_waiting(&mut self) -> Option<u64> {
+        if self.held.is_empty() || self.waiting == Some(self.next) {
+            return None;
+        }
+        self.waiting = Some(self.next);
+        self.waiting
+    }
+
+    /// 仍缺的序号段（到最后一个已到的事件为止）。
+    fn missing(&self) -> Vec<(u64, u64)> {
+        let mut from = self.next;
+        let mut ranges = Vec::new();
+        for &seq in self.held.keys() {
+            if seq > from {
+                ranges.push((from, seq - 1));
+            }
+            from = seq + 1;
+        }
+        ranges
+    }
+
+    fn stop_acks(&mut self) {
+        self.acks_stopped = true;
+    }
+
+    fn acked(&self) -> Option<u64> {
+        (!self.acks_stopped && self.next > 1).then(|| self.next - 1)
+    }
 }
 
 impl LiveRun {
@@ -335,11 +460,55 @@ impl RunManager {
     }
 
     /// 受理一次输入。返回时 Run 已在核心库登记（Accepted）；派发失败也如实记在该 Run 上。
-    pub fn start_run(&self, workspace_id: &str, input: &str) -> Result<RunSummary, String> {
+    /// 同一幂等键、同一内容（Workspace 与输入）此前已受理时返回原 Run 及其已知状态，不再创建或派发；
+    /// 同一幂等键用于另一内容是冲突（票 07）。回执与 Run 在同一事务里提交。
+    pub fn start_run(
+        &self,
+        workspace_id: &str,
+        input: &str,
+        idempotency_key: &str,
+    ) -> Result<RunAcceptance, String> {
         let input = input.trim();
         if input.is_empty() {
             return Err("输入为空".into());
         }
+        if idempotency_key.is_empty() || idempotency_key.len() > MAX_IDEMPOTENCY_KEY {
+            return Err("提交缺少有效的幂等键".into());
+        }
+        let content = start_content(workspace_id, &self.redactor.redact(input));
+        let receipt = CommandReceipt {
+            scope: START_RUN,
+            key: idempotency_key,
+            content_sha256: &content,
+        };
+        match self.receipted(&receipt)? {
+            Some(earlier) => Ok(earlier),
+            None => self.accept_new(workspace_id, input, &receipt),
+        }
+    }
+
+    /// 此前以该回执受理的提交：同内容为原 Run（`replayed`），异内容为冲突；没有时为 None。
+    fn receipted(&self, receipt: &CommandReceipt<'_>) -> Result<Option<RunAcceptance>, String> {
+        let found = self
+            .store()?
+            .receipted(receipt)
+            .map_err(|e| format!("读取提交记录失败：{e}"))?;
+        Ok(match found {
+            None => None,
+            Some(Receipted::Same(run_id)) => Some(RunAcceptance::Accepted {
+                run: self.summary(&run_id)?,
+                replayed: true,
+            }),
+            Some(Receipted::Conflict(run_id)) => Some(RunAcceptance::Conflict { run_id }),
+        })
+    }
+
+    fn accept_new(
+        &self,
+        workspace_id: &str,
+        input: &str,
+        receipt: &CommandReceipt<'_>,
+    ) -> Result<RunAcceptance, String> {
         let status = self.gateway.status().borrow().status.clone();
         let (
             Route {
@@ -363,18 +532,23 @@ impl RunManager {
             relay_endpoint: endpoint.clone(),
             credential_source: Some(model.view.credential_source.clone()),
         };
-        let accepted = self
-            .store()?
-            .accept_run(NewRun {
-                run_id: &run_id,
-                workspace_id,
-                input: &self.redactor.redact(input),
-                binding: &binding,
-            })
-            .map_err(|e| match e {
-                AcceptError::UnknownWorkspace => "Workspace 不存在".to_owned(),
-                AcceptError::Store(detail) => format!("登记 Run 失败：{detail}"),
-            })?;
+        let new = NewRun {
+            run_id: &run_id,
+            workspace_id,
+            input: &self.redactor.redact(input),
+            binding: &binding,
+        };
+        let accepted = match self.store()?.accept_run_once(new, receipt) {
+            Ok(accepted) => accepted,
+            // 同一键的另一次提交刚刚先受理：按它的回执答复。
+            Err(AcceptError::KeyTaken) => {
+                return self
+                    .receipted(receipt)?
+                    .ok_or_else(|| "幂等键已被占用，但读不到原提交".to_owned());
+            }
+            Err(AcceptError::UnknownWorkspace) => return Err("Workspace 不存在".to_owned()),
+            Err(AcceptError::Store(detail)) => return Err(format!("登记 Run 失败：{detail}")),
+        };
         let token = relay.open_run(&run_id);
         let tool_output_token = mint_token();
         unpoisoned(&self.live).insert(
@@ -388,6 +562,7 @@ impl RunManager {
                 supervisor: SupervisorSlot::default(),
                 tool_output_token: tool_output_token.clone(),
                 reads: Vec::new(),
+                events: EventStream::new(),
             },
         );
         let frame = HostFrame::StartRun {
@@ -411,7 +586,10 @@ impl RunManager {
             self.end_run(&run_id, &failed, None);
         }
         self.changed(&run_id);
-        self.summary(&run_id)
+        Ok(RunAcceptance::Accepted {
+            run: self.summary(&run_id)?,
+            replayed: false,
+        })
     }
 
     /// 开始新 Run 的前提：派发路径、执行条件（隔离自检与项目工具链）与 Workspace 目录，缺一不受理。
@@ -580,37 +758,172 @@ impl RunManager {
 
     fn on_frame(self: &Arc<Self>, frame: GatewayFrame) {
         match frame {
-            GatewayFrame::RunStarted { run_id } if self.is_live(&run_id) => {
-                self.write(&run_id, |store| store.mark_run_running(&run_id));
-                self.changed(&run_id);
+            GatewayFrame::RunEvent { run_id, seq, event } => self.ingest(run_id, seq, event),
+            // 帧内容可能含输出文本，只记录忽略这一事实。
+            _ => eprintln!("[durio] 忽略与执行中 Run 无关的 Gateway 帧"),
+        }
+    }
+
+    /// 收到 Run 事件流里的一条事件（票 07、票 19 Q9）：先按 (Run, 序号) 记入核心库，再按序生效，提交后确认。
+    /// 重复（含重连后的重放）不再生效，只再确认一次；同一序号内容不同是冲突，不生效。没能记下的事件按缺口
+    /// 停止 Run（之后不再交出新命令或模型请求），但仍按序生效，让已有活动收束；该流此后不再确认。
+    fn ingest(self: &Arc<Self>, run_id: String, seq: u64, event: RunEvent) {
+        let digest = event_digest(&event, &self.redactor_for(&run_id));
+        let recorded = self.store().and_then(|mut store| {
+            store
+                .record_run_event(&run_id, seq, event.kind(), &digest)
+                .map_err(|e| e.to_string())
+        });
+        match recorded {
+            Ok(EventRecord::New) => {}
+            Ok(EventRecord::Repeated) => return self.ack(&run_id),
+            Ok(EventRecord::Conflicting) => {
+                let detail = format!("Gateway 事件序号 {seq} 与已记录的内容不同，未生效");
+                return self.event_fault(&run_id, &detail);
             }
-            GatewayFrame::RunOutput { run_id, delta } => self.on_output(&run_id, &delta),
-            GatewayFrame::ToolExecRequested {
-                run_id,
+            Err(e) => {
+                eprintln!("[durio] Run {run_id} 的 Gateway 事件没能写入核心库");
+                let detail = format!("Gateway 事件序号 {seq} 没能写入核心库：{e}");
+                self.event_fault(&run_id, &detail);
+            }
+        }
+        self.sequence(&run_id, seq, event);
+    }
+
+    /// 按序号生效：补齐的连续事件依次生效；先到的后续事件等缺失的序号，等不到即记为缺口
+    /// （[`Self::give_up_waiting`]）。Run 已结束或序号已记为缺口时迟到的事件只记录、不生效。
+    fn sequence(self: &Arc<Self>, run_id: &str, seq: u64, event: RunEvent) {
+        let (ready, waiting) = {
+            let mut live = unpoisoned(&self.live);
+            let Some(run) = live.get_mut(run_id) else {
+                return;
+            };
+            run.events.receive(seq, event)
+        };
+        if let Some(missing) = waiting {
+            self.wait_for_missing(run_id, missing);
+        }
+        let acked = self.acked(run_id);
+        for event in ready {
+            self.apply(run_id, event);
+        }
+        self.send_ack(run_id, acked);
+    }
+
+    /// 缺失的序号在 [`REORDER_WAIT`] 内没有到达就放弃等待。
+    fn wait_for_missing(self: &Arc<Self>, run_id: &str, missing: u64) {
+        let (manager, run_id) = (self.clone(), run_id.to_owned());
+        tokio::spawn(async move {
+            tokio::time::sleep(REORDER_WAIT).await;
+            manager.give_up_waiting(&run_id, missing);
+        });
+    }
+
+    /// 仍缺 `missing` 起的序号：把缺的一段写成显式缺口（不按快照补造），按缺口停止 Run，再让其后已到的事件
+    /// 按序生效（Run 的结束等仍要收束）。之后还缺时继续等。
+    fn give_up_waiting(self: &Arc<Self>, run_id: &str, missing: u64) {
+        let (to, ready, waiting) = {
+            let mut live = unpoisoned(&self.live);
+            let Some(run) = live.get_mut(run_id) else {
+                return;
+            };
+            let Some(skipped) = run.events.skip_missing(missing) else {
+                return;
+            };
+            skipped
+        };
+        let detail = format!("等不到 Gateway 事件序号 {}", seq_range(missing, to));
+        let saved = self.store().and_then(|mut store| {
+            store
+                .record_event_gap(run_id, missing, to, &detail)
+                .map_err(|e| e.to_string())
+        });
+        let detail = match saved {
+            Ok(()) => detail,
+            Err(e) => format!("{detail}（缺口本身没能写入核心库：{e}）"),
+        };
+        self.record_gap(run_id, &detail);
+        if let Some(next) = waiting {
+            self.wait_for_missing(run_id, next);
+        }
+        for event in ready {
+            self.apply(run_id, event);
+        }
+    }
+
+    /// 事件流出了问题（记录失败、同序号异内容）：该流不再确认，按缺口停止 Run。已结束的 Run 不受影响。
+    fn event_fault(&self, run_id: &str, detail: &str) {
+        let live = match unpoisoned(&self.live).get_mut(run_id) {
+            Some(run) => {
+                run.events.stop_acks();
+                true
+            }
+            None => false,
+        };
+        if live {
+            self.record_gap(run_id, detail);
+        }
+    }
+
+    /// 执行中的 Run 此刻可以确认的累计序号。
+    fn acked(&self, run_id: &str) -> Option<u64> {
+        unpoisoned(&self.live)
+            .get(run_id)
+            .and_then(|run| run.events.acked())
+    }
+
+    fn ack(&self, run_id: &str) {
+        self.send_ack(run_id, self.acked(run_id));
+    }
+
+    fn send_ack(&self, run_id: &str, acked: Option<u64>) {
+        let Some(seq) = acked else {
+            return;
+        };
+        let ack = HostFrame::RunEventsAcked {
+            run_id: run_id.to_owned(),
+            seq,
+        };
+        if let Err(e) = self.gateway.send(ack) {
+            eprintln!("[durio] 无法向 Gateway 确认 Run {run_id} 的事件：{e}");
+        }
+    }
+
+    /// 脱敏事件内容所用的脱敏器：执行中的 Run 用含其 token 的那个。
+    fn redactor_for(&self, run_id: &str) -> Redactor {
+        unpoisoned(&self.live)
+            .get(run_id)
+            .map_or_else(|| self.redactor.clone(), |run| run.redactor.clone())
+    }
+
+    /// 按序生效的一条事件。
+    fn apply(self: &Arc<Self>, run_id: &str, event: RunEvent) {
+        match event {
+            RunEvent::Started if self.is_live(run_id) => {
+                self.write(run_id, |store| store.mark_run_running(run_id));
+                self.changed(run_id);
+            }
+            RunEvent::Output { delta } => self.on_output(run_id, &delta),
+            RunEvent::ToolExecRequested {
                 call_id,
                 model_call_id,
                 command,
             } => self.receive_tool(ToolRequest {
-                run_id,
+                run_id: run_id.to_owned(),
                 call_id,
                 model_call_id,
                 command,
             }),
-            GatewayFrame::ToolExecCancelled { run_id, call_id } => {
-                self.cancel_tool(&run_id, &call_id);
+            RunEvent::ToolExecCancelled { call_id } => self.cancel_tool(run_id, &call_id),
+            RunEvent::ToolOutputUnreadable { call_id, detail } => {
+                self.on_unreadable_output(run_id, &call_id, &detail);
             }
-            GatewayFrame::ToolOutputUnreadable {
-                run_id,
-                call_id,
-                detail,
-            } => self.on_unreadable_output(&run_id, &call_id, &detail),
-            GatewayFrame::RunFinished { run_id, outcome } if self.is_live(&run_id) => {
+            RunEvent::Finished { outcome } if self.is_live(run_id) => {
                 let (status, output) = status_of(outcome);
-                self.end_run(&run_id, &status, output.as_deref());
-                self.changed(&run_id);
+                self.end_run(run_id, &status, output.as_deref());
+                self.changed(run_id);
             }
-            // 帧内容可能含输出文本，只记录忽略这一事实。
-            _ => eprintln!("[durio] 忽略与执行中 Run 无关的 Gateway 帧"),
+            _ => eprintln!("[durio] 忽略与执行中 Run 无关的 Gateway 事件"),
         }
     }
 
@@ -645,6 +958,8 @@ impl RunManager {
             run.output.push_str(delta);
             run.redactor.redact_streaming(&run.output, false)
         };
+        // 界面重新打开后据此恢复至今的输出；写不进核心库按缺口停止。
+        self.write(run_id, |store| store.record_streamed_output(run_id, &text));
         (self.notify)(UiEvent::RunOutput(RunOutputUpdate {
             run_id: run_id.to_owned(),
             text,
@@ -686,10 +1001,23 @@ impl RunManager {
             ended.iter().map(|(run_id, _)| run_id.clone()).collect()
         });
         for (run_id, run) in ended {
+            self.record_unfilled(&run_id, &run.events);
             self.release(&run_id, Some(run));
         }
         for run_id in failed {
             self.changed(&run_id);
+        }
+    }
+
+    /// 事件流随 Gateway 断开而结束时仍缺的序号写成显式缺口（尽量写入，不按快照补造）。
+    fn record_unfilled(&self, run_id: &str, events: &EventStream) {
+        let Ok(mut store) = self.store() else {
+            return;
+        };
+        for (from, to) in events.missing() {
+            let detail = format!("Gateway 断开时仍等不到事件序号 {}", seq_range(from, to));
+            let _ = store.record_event_gap(run_id, from, to, &detail);
+            let _ = store.record_trace_gap(run_id, &detail);
         }
     }
 
