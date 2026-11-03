@@ -603,6 +603,24 @@ async fn a_run_in_a_workspace_whose_folder_became_unavailable_is_refused_by_the_
 }
 
 #[tokio::test]
+async fn a_run_in_a_workspace_whose_folder_only_had_its_times_changed_is_accepted() {
+    let fx = fx().await;
+    // 与复审 R1 相同：只改时间（macOS 会随之回拨创建时间），仍是同一个目录。
+    let status = std::process::Command::new("/usr/bin/touch")
+        .args(["-t", "202001010000"])
+        .arg(&fx.workspace)
+        .status()
+        .unwrap();
+    assert!(status.success(), "touch: {status}");
+
+    let run = fx.start("hello");
+    fx.finished(&run.id).await;
+
+    assert_eq!(fx.manager.runs().unwrap().len(), 1);
+    fx.shutdown().await;
+}
+
+#[tokio::test]
 async fn a_run_in_a_workspace_whose_folder_was_replaced_is_refused_by_the_host() {
     let fx = fx_with(Model::Fake, |area| {
         fake_gateway(

@@ -24,9 +24,9 @@ export function problemText(problem: DirectoryProblem): string {
     case 'moved':
       return `登记的路径现在指向 ${problem.nowAt}，不再是原来的文件夹。`;
     case 'replaced':
-      return '登记的路径上现在是另一个文件夹，原来的文件夹已移走或删除；它不沿用这个 Workspace，重新打开会登记为新的 Workspace。';
+      return '登记的路径上现在是另一个文件夹（原来的文件夹已移走或删除，或这里挂载的是另一个卷）；它不沿用这个 Workspace，重新打开会登记为新的 Workspace。';
     case 'unverified':
-      return '这条记录来自较早的版本，登记时没有保存文件夹身份，无法确认这里仍是原来的文件夹；重新打开会登记为新的 Workspace。';
+      return '这条记录来自较早的版本，登记时没有保存足以确认文件夹的身份，无法确认这里仍是原来的文件夹；重新打开会登记为新的 Workspace。';
     case 'osDenied':
       return `macOS 未允许 durio 访问此文件夹（${problem.detail}）。如果它在桌面、文稿、下载、iCloud 云盘或外接／网络卷上，可在「系统设置 › 隐私与安全性 › 文件与文件夹」中允许 durio，或重新选择该文件夹。`;
     case 'permissionDenied':
@@ -47,7 +47,10 @@ export function describeDirectory(state: DirectoryState): { tone: Tone; label: s
 const CHOOSE = '请选择具体的项目文件夹。';
 
 /** 不带参数的原因的固定说明。 */
-const FIXED_REASON: Record<Exclude<NotOpenedReason['kind'], 'directory' | 'store' | 'panelFailed'>, string> = {
+const FIXED_REASON: Record<
+  Exclude<NotOpenedReason['kind'], 'directory' | 'unidentifiableVolume' | 'store' | 'panelFailed'>,
+  string
+> = {
   rootVolume: `根卷不能作为工作目录，${CHOOSE}`,
   homeDirectory: `用户主目录或它的上级不能作为工作目录，${CHOOSE}`,
   systemDirectory: `macOS 系统目录不能作为工作目录，${CHOOSE}`,
@@ -60,6 +63,8 @@ function reasonText(reason: NotOpenedReason): string {
   switch (reason.kind) {
     case 'directory':
       return problemText(reason.problem);
+    case 'unidentifiableVolume':
+      return `这个卷（${reason.fileSystem}）无法可靠识别其中的文件夹，之后不能确认打开的仍是同一个文件夹。请把项目放在 APFS 或 Mac OS 扩展格式的卷上。`;
     case 'store':
       return `核心库写入失败，没有登记或切换（${reason.detail}）。`;
     case 'panelFailed':

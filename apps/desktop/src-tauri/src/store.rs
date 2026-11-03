@@ -291,6 +291,18 @@ const MIGRATIONS: &[&str] = &["
     INSERT INTO workspace (rowid, id, project_id, root_path, registered_at)
         SELECT old_rowid, id, project_id, root_path, registered_at FROM workspace_v8;
     DROP TABLE workspace_v8;
+", "
+    -- 票 49 复审 R1／R2：迁移 9 的目录身份（对象编号＋创建时间）不含卷，同一挂载路径上换成另一个卷
+    -- 会被认成同一个目录；创建时间又会被只改时间的操作（touch -t）回拨，同一个目录被认成另一个。
+    -- 改为卷 UUID（16 字节）＋卷内对象编号，只在对象编号可靠的卷上记录（平台接缝）。
+    -- 迁移 9 的两列保留原值，作为当时记下的事实，不再用于匹配：它们没有卷，无法确认，这些记录与更早的
+    -- 记录一样为「无法确认」；不按升级时路径上的目录补造卷。只加列，不重建表：行、rowid（登记顺序）
+    -- 与 task、run、current_workspace 的引用都不动。
+    ALTER TABLE workspace ADD COLUMN root_volume BLOB
+        CHECK (root_volume IS NULL OR length(root_volume) = 16);
+    ALTER TABLE workspace ADD COLUMN root_object INTEGER
+        CHECK ((root_object IS NULL) = (root_volume IS NULL));
+    CREATE UNIQUE INDEX workspace_root_object ON workspace (root_path, root_volume, root_object);
 "];
 
 pub struct CoreStore {
@@ -319,12 +331,12 @@ impl CoreStore {
     /// 全部在一个事务里，失败时什么都不留下。返回记录与是否沿用。
     pub fn open_workspace(&mut self, root: &WorkspaceRoot) -> rusqlite::Result<(Workspace, bool)> {
         let tx = self.conn.transaction()?;
-        let (inode, born_ns) = identity_columns(root.identity());
+        let (volume, object) = identity_columns(root.identity());
         let existing = tx
             .query_row(
                 "SELECT id, project_id, root_path, registered_at FROM workspace
-                 WHERE root_path = ?1 AND root_inode = ?2 AND root_born_ns = ?3",
-                params![root.path(), inode, born_ns],
+                 WHERE root_path = ?1 AND root_volume = ?2 AND root_object = ?3",
+                params![root.path(), volume, object],
                 workspace_row,
             )
             .optional()?;
@@ -348,7 +360,7 @@ impl CoreStore {
     ) -> rusqlite::Result<Option<(Workspace, Option<DirectoryIdentity>)>> {
         self.conn
             .query_row(
-                "SELECT w.id, w.project_id, w.root_path, w.registered_at, w.root_inode, w.root_born_ns
+                "SELECT w.id, w.project_id, w.root_path, w.registered_at, w.root_volume, w.root_object
                  FROM current_workspace c JOIN workspace w ON w.id = c.workspace_id",
                 [],
                 |row| Ok((workspace_row(row)?, recorded_identity(row, 4)?)),
@@ -363,7 +375,7 @@ impl CoreStore {
     ) -> rusqlite::Result<Option<(String, Option<DirectoryIdentity>)>> {
         self.conn
             .query_row(
-                "SELECT root_path, root_inode, root_born_ns FROM workspace WHERE id = ?1",
+                "SELECT root_path, root_volume, root_object FROM workspace WHERE id = ?1",
                 [workspace_id],
                 |row| Ok((row.get(0)?, recorded_identity(row, 1)?)),
             )
@@ -424,9 +436,9 @@ fn workspace_row(row: &rusqlite::Row<'_>) -> rusqlite::Result<Workspace> {
     })
 }
 
-/// 目录身份在核心库中的两列。inode 按位存进 SQLite 的有符号整数，读回时原样还原。
-fn identity_columns(identity: DirectoryIdentity) -> (i64, i64) {
-    (identity.inode as i64, identity.born_ns)
+/// 目录身份在核心库中的两列。对象编号按位存进 SQLite 的有符号整数，读回时原样还原。
+fn identity_columns(identity: DirectoryIdentity) -> ([u8; 16], i64) {
+    (identity.volume, identity.object as i64)
 }
 
 /// 从第 `first` 列起读登记时的目录身份；旧记录两列都为 NULL。
@@ -434,13 +446,13 @@ fn recorded_identity(
     row: &rusqlite::Row<'_>,
     first: usize,
 ) -> rusqlite::Result<Option<DirectoryIdentity>> {
-    let inode: Option<i64> = row.get(first)?;
-    let born_ns: Option<i64> = row.get(first + 1)?;
-    Ok(inode
-        .zip(born_ns)
-        .map(|(inode, born_ns)| DirectoryIdentity {
-            inode: inode as u64,
-            born_ns,
+    let volume: Option<[u8; 16]> = row.get(first)?;
+    let object: Option<i64> = row.get(first + 1)?;
+    Ok(volume
+        .zip(object)
+        .map(|(volume, object)| DirectoryIdentity {
+            volume,
+            object: object as u64,
         }))
 }
 
@@ -456,21 +468,21 @@ fn insert_workspace(
         root_path: root.path().to_owned(),
         registered_at: now,
     };
-    let (inode, born_ns) = identity_columns(root.identity());
+    let (volume, object) = identity_columns(root.identity());
     tx.execute(
         "INSERT INTO project (id, created_at) VALUES (?1, ?2)",
         params![workspace.project_id, now],
     )?;
     tx.execute(
-        "INSERT INTO workspace (id, project_id, root_path, registered_at, root_inode, root_born_ns)
+        "INSERT INTO workspace (id, project_id, root_path, registered_at, root_volume, root_object)
          VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
         params![
             workspace.id,
             workspace.project_id,
             workspace.root_path,
             now,
-            inode,
-            born_ns
+            volume,
+            object
         ],
     )?;
     Ok(workspace)
@@ -751,6 +763,107 @@ mod tests {
         assert!(!reused, "an unrecorded identity is never matched");
         assert_ne!(view.workspace.id, "w");
         assert_eq!(store.lock().unwrap().row_count_for_test("workspace"), 2);
+    }
+
+    /// 版本 9 记下的是对象编号与创建时间，没有卷：哪怕与此刻路径上的目录一致，也无法确认是同一个卷上的
+    /// 同一个目录。升级只加列：原有两列、登记顺序、引用与当前项都保留，不补造卷。
+    #[tokio::test]
+    async fn upgrading_a_version_9_core_store_keeps_its_records_and_confirms_none_of_them() {
+        use durio_protocol::app::{DirectoryProblem, DirectoryState, OpenWorkspace};
+        use std::os::macos::fs::MetadataExt;
+        let data = tempfile::tempdir().unwrap();
+        let base = tempfile::tempdir().unwrap();
+        let base = base.path().canonicalize().unwrap();
+        let (home, project) = (base.join("home"), base.join("project"));
+        std::fs::create_dir(&home).unwrap();
+        std::fs::create_dir(&project).unwrap();
+        let seen = std::fs::metadata(&project).unwrap();
+        let v9 = (
+            seen.st_ino() as i64,
+            seen.st_birthtime() * 1_000_000_000 + seen.st_birthtime_nsec(),
+        );
+        {
+            let conn = Connection::open(data.path().join("core.db")).unwrap();
+            for sql in &MIGRATIONS[..9] {
+                conn.execute_batch(sql).unwrap();
+            }
+            conn.pragma_update(None, "user_version", 9).unwrap();
+            conn.execute_batch(
+                "INSERT INTO project VALUES ('p1', 1);
+                 INSERT INTO project VALUES ('p2', 2);
+                 INSERT INTO session VALUES ('s', 'p1', 3);",
+            )
+            .unwrap();
+            conn.execute(
+                "INSERT INTO workspace VALUES ('w1', 'p1', ?1, 1, ?2, ?3)",
+                rusqlite::params![project.to_str().unwrap(), v9.0, v9.1],
+            )
+            .unwrap();
+            conn.execute(
+                "INSERT INTO workspace VALUES ('w2', 'p2', '/gone', 2, NULL, NULL)",
+                [],
+            )
+            .unwrap();
+            conn.execute_batch(
+                "INSERT INTO task VALUES ('t', 'p1', 'w1', 's', 4);
+                 INSERT INTO current_workspace VALUES (1, 'w1', 5);",
+            )
+            .unwrap();
+        }
+        let area = Arc::new(AppDataArea::acquire(data.path()).unwrap());
+        let store = Arc::new(Mutex::new(CoreStore::open(area.clone()).unwrap().0));
+        let workbench = crate::workspace::Workbench::new(
+            store.clone(),
+            crate::workspace::ProtectedDirs::new(&home, area.root()),
+        );
+
+        let ids = |list: Vec<Workspace>| list.into_iter().map(|w| w.id).collect::<Vec<_>>();
+        assert_eq!(ids(workbench.registrations().unwrap()), ["w2", "w1"]);
+        let current = workbench.current().unwrap().unwrap();
+        assert_eq!(
+            current.workspace.id, "w1",
+            "the current record stays current"
+        );
+        assert_eq!(
+            current.directory,
+            DirectoryState::Unavailable {
+                problem: DirectoryProblem::Unverified
+            }
+        );
+        let chosen = project.clone();
+        let reopened = workbench.open(async move { Ok(Some(chosen)) }).await;
+        let OpenWorkspace::Opened { view, reused } = reopened else {
+            panic!("expected the folder to open: {reopened:?}");
+        };
+        assert!(!reused, "a record without its volume is never matched");
+        assert_ne!(view.workspace.id, "w1");
+
+        let store = store.lock().unwrap();
+        let kept: (i64, i64, Option<Vec<u8>>, Option<i64>) = store
+            .conn
+            .query_row(
+                "SELECT root_inode, root_born_ns, root_volume, root_object FROM workspace WHERE id = 'w1'",
+                [],
+                |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?)),
+            )
+            .unwrap();
+        assert_eq!(
+            kept,
+            (v9.0, v9.1, None, None),
+            "what version 9 saw is kept, nothing is made up"
+        );
+        let task: String = store
+            .conn
+            .query_row("SELECT workspace_id FROM task WHERE id = 't'", [], |r| {
+                r.get(0)
+            })
+            .unwrap();
+        assert_eq!(task, "w1");
+        let version: usize = store
+            .conn
+            .pragma_query_value(None, "user_version", |r| r.get(0))
+            .unwrap();
+        assert_eq!(version, 10);
     }
 
     #[test]

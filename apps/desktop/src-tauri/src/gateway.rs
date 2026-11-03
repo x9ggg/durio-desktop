@@ -1529,9 +1529,10 @@ mod tests {
         }
         fn directory_identity(
             &self,
+            dir: &Path,
             metadata: &std::fs::Metadata,
-        ) -> durio_platform::DirectoryIdentity {
-            durio_platform::current().directory_identity(metadata)
+        ) -> std::io::Result<durio_platform::Identified> {
+            durio_platform::current().directory_identity(dir, metadata)
         }
     }
 

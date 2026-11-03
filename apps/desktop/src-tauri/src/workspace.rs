@@ -7,7 +7,7 @@ use std::io;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 
-use durio_platform::{AccessFailure, DirectoryIdentity, Platform, SystemLocation};
+use durio_platform::{AccessFailure, DirectoryIdentity, Identified, Platform, SystemLocation};
 use durio_protocol::app::{
     DirectoryProblem, DirectoryState, NotOpenedReason, OpenWorkspace, Workspace, WorkspaceView,
 };
@@ -102,7 +102,15 @@ pub fn check(input: &Path, protected: &ProtectedDirs) -> Result<WorkspaceRoot, R
         return Err(Refused::at(Some(path), reason));
     }
     let refused = |problem| Refused::at(Some(path), directory(problem));
-    let identity = identify(&real).map_err(refused)?;
+    let identity = match identify(&real).map_err(refused)? {
+        Identified::Directory(identity) => identity,
+        Identified::Unidentifiable { file_system } => {
+            return Err(Refused::at(
+                Some(path),
+                NotOpenedReason::UnidentifiableVolume { file_system },
+            ));
+        }
+    };
     // 读取一次：读不了的目录在这里拒绝。是否为空以写库前最终确认时读到的为准。
     emptiness(&real).map_err(refused)?;
     Ok(WorkspaceRoot {
@@ -130,7 +138,8 @@ fn directory(problem: DirectoryProblem) -> NotOpenedReason {
 }
 
 /// 登记的根目录此刻是否仍是登记时的那个目录：路径仍解析到它自己（没有被换成指向别处的链接），
-/// 且那里的目录对象与登记时相同。没有登记身份时无法确认，不按此刻的目录补认。
+/// 且那里的目录对象（卷与卷内编号）与登记时相同；所在卷给不出可靠身份时也不是。没有登记身份时
+/// 无法确认，不按此刻的目录补认。
 fn still_registered(
     root: &str,
     recorded: Option<DirectoryIdentity>,
@@ -144,8 +153,8 @@ fn still_registered(
     let now = identify(&real)?;
     match recorded {
         None => Err(DirectoryProblem::Unverified),
-        Some(recorded) if recorded != now => Err(DirectoryProblem::Replaced),
-        Some(_) => Ok(()),
+        Some(recorded) if Identified::Directory(recorded) == now => Ok(()),
+        Some(_) => Err(DirectoryProblem::Replaced),
     }
 }
 
@@ -154,12 +163,14 @@ fn resolve(path: &Path) -> Result<PathBuf, DirectoryProblem> {
 }
 
 /// `real` 处的目录对象；不是目录时拒绝。
-fn identify(real: &Path) -> Result<DirectoryIdentity, DirectoryProblem> {
+fn identify(real: &Path) -> Result<Identified, DirectoryProblem> {
     let metadata = std::fs::metadata(real).map_err(|e| failure(&e))?;
     if !metadata.is_dir() {
         return Err(DirectoryProblem::NotADirectory);
     }
-    Ok(durio_platform::current().directory_identity(&metadata))
+    durio_platform::current()
+        .directory_identity(real, &metadata)
+        .map_err(|e| failure(&e))
 }
 
 /// 读取目录：是否没有任何条目。

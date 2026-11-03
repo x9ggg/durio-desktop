@@ -154,7 +154,7 @@ export type DirectoryProblem = { "kind": "missing", detail: string, } | { "kind"
  */
 export type OpenWorkspace = { "outcome": "cancelled" } | { "outcome": "opened", view: WorkspaceView, reused: boolean, } | { "outcome": "notOpened", selected: string | null, resolved: string | null, reason: NotOpenedReason, };
 
-export type NotOpenedReason = { "kind": "rootVolume" } | { "kind": "homeDirectory" } | { "kind": "systemDirectory" } | { "kind": "controlData" } | { "kind": "directory", problem: DirectoryProblem, } | { "kind": "invalidPath" } | { "kind": "store", detail: string, } | { "kind": "panelFailed", detail: string, } | { "kind": "busy" };
+export type NotOpenedReason = { "kind": "rootVolume" } | { "kind": "homeDirectory" } | { "kind": "systemDirectory" } | { "kind": "controlData" } | { "kind": "directory", problem: DirectoryProblem, } | { "kind": "unidentifiableVolume", fileSystem: string, } | { "kind": "invalidPath" } | { "kind": "store", detail: string, } | { "kind": "panelFailed", detail: string, } | { "kind": "busy" };
 
 /**
  * 本次启动时宿主对应用数据区与核心库实际做了什么（票 21 启动步骤 ①②、票 19 Q11／Q13）。

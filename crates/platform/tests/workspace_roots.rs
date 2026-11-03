@@ -119,14 +119,83 @@ fn a_directory_that_is_gone_is_missing() {
     );
 }
 
+/// `dir`（APFS 上的临时目录）处目录对象的身份。
+fn identity(dir: &Path) -> durio_platform::DirectoryIdentity {
+    let metadata = std::fs::metadata(dir).unwrap();
+    match durio_platform::current().directory_identity(dir, &metadata) {
+        Ok(durio_platform::Identified::Directory(identity)) => identity,
+        other => panic!("expected an identity: {other:?}"),
+    }
+}
+
+/// 以与本接缝无关的系统工具对照：`df` 给出挂载点，`diskutil` 给出该卷的 Volume UUID。
+fn volume_uuid_reported_by_diskutil(dir: &Path) -> String {
+    let df = std::process::Command::new("/bin/df")
+        .arg("-P")
+        .arg(dir)
+        .output()
+        .unwrap();
+    let df = String::from_utf8(df.stdout).unwrap();
+    let mount = df
+        .lines()
+        .nth(1)
+        .unwrap()
+        .split_whitespace()
+        .last()
+        .unwrap();
+    let info = std::process::Command::new("/usr/sbin/diskutil")
+        .args(["info", mount])
+        .output()
+        .unwrap();
+    let info = String::from_utf8(info.stdout).unwrap();
+    let line = info
+        .lines()
+        .find(|line| line.trim_start().starts_with("Volume UUID:"))
+        .unwrap_or_else(|| panic!("no Volume UUID for {mount}: {info}"));
+    line.split(':').nth(1).unwrap().trim().replace('-', "")
+}
+
+#[test]
+fn a_directory_is_identified_by_its_volume_and_its_object_number() {
+    use std::os::unix::fs::MetadataExt;
+    let dir = tempfile::tempdir().unwrap();
+
+    let found = identity(dir.path());
+
+    let volume: String = found.volume.iter().map(|b| format!("{b:02X}")).collect();
+    assert_eq!(volume, volume_uuid_reported_by_diskutil(dir.path()));
+    assert_eq!(found.object, std::fs::metadata(dir.path()).unwrap().ino());
+}
+
+#[test]
+fn a_directory_keeps_its_identity_when_only_its_times_change() {
+    let base = tempfile::tempdir().unwrap();
+    let path = base.path().join("project");
+    std::fs::create_dir(&path).unwrap();
+    let original = identity(&path);
+    let born = std::fs::metadata(&path).unwrap().created().unwrap();
+
+    let status = std::process::Command::new("/usr/bin/touch")
+        .args(["-t", "202001010000"])
+        .arg(&path)
+        .status()
+        .unwrap();
+    assert!(status.success(), "touch: {status}");
+
+    assert_ne!(
+        std::fs::metadata(&path).unwrap().created().unwrap(),
+        born,
+        "macOS moved its creation time"
+    );
+    assert_eq!(identity(&path), original);
+}
+
 #[test]
 fn a_directory_keeps_its_identity_when_moved_and_a_new_one_at_the_same_path_has_another() {
     let base = tempfile::tempdir().unwrap();
     let path = base.path().join("project");
     let moved = base.path().join("moved");
     std::fs::create_dir(&path).unwrap();
-    let identity =
-        |dir: &Path| durio_platform::current().directory_identity(&std::fs::metadata(dir).unwrap());
     let original = identity(&path);
 
     std::fs::rename(&path, &moved).unwrap();

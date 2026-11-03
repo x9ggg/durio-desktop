@@ -1,0 +1,28 @@
+
+running 2 tests
+test workspace::tests::a_folder_whose_times_were_changed_is_still_the_same_folder ... FAILED
+test run_manager::tests::a_run_in_a_workspace_whose_folder_only_had_its_times_changed_is_accepted ... FAILED
+
+failures:
+
+---- workspace::tests::a_folder_whose_times_were_changed_is_still_the_same_folder stdout ----
+
+thread 'workspace::tests::a_folder_whose_times_were_changed_is_still_the_same_folder' (9452390) panicked at apps/desktop/src-tauri/src/workspace/tests.rs:768:5:
+assertion `left == right` failed
+  left: Some(WorkspaceView { workspace: Workspace { id: "01a1a0a5-317a-76b1-a061-442e6011d182", project_id: "01a1a0a5-317a-76b1-a061-442f6690a609", root_path: "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpzmvSyh/projects/a", registered_at: 1793696543098 }, directory: Unavailable { problem: Replaced } })
+ right: Some(WorkspaceView { workspace: Workspace { id: "01a1a0a5-317a-76b1-a061-442e6011d182", project_id: "01a1a0a5-317a-76b1-a061-442f6690a609", root_path: "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpzmvSyh/projects/a", registered_at: 1793696543098 }, directory: Available { empty: true } })
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- run_manager::tests::a_run_in_a_workspace_whose_folder_only_had_its_times_changed_is_accepted stdout ----
+[durio] gateway status: Connected { gateway_instance_id: "01a1a0a5-3218-7655-ac9b-fdf9569b14d6", pid: 90376, protocol_version: 4, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+
+thread 'run_manager::tests::a_run_in_a_workspace_whose_folder_only_had_its_times_changed_is_accepted' (9452389) panicked at apps/desktop/src-tauri/src/run_manager/tests.rs:180:59:
+called `Result::unwrap()` on an `Err` value: "目录不可用，未开始新 Run：/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmp3NFkwI（Replaced）"
+
+
+failures:
+    run_manager::tests::a_run_in_a_workspace_whose_folder_only_had_its_times_changed_is_accepted
+    workspace::tests::a_folder_whose_times_were_changed_is_still_the_same_folder
+
+test result: FAILED. 0 passed; 2 failed; 0 ignored; 0 measured; 180 filtered out; finished in 0.63s
+

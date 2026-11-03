@@ -1,0 +1,32 @@
+{
+  "argv": [
+    "cargo",
+    "test",
+    "-p",
+    "durio-platform",
+    "--test",
+    "workspace_roots",
+    "--",
+    "a_directory_keeps_its_identity_when_only_its_times_change",
+    "--exact",
+    "--color",
+    "never"
+  ],
+  "parser": "cargo",
+  "phase": "red",
+  "inputs": [
+    "apps/desktop/src-tauri/src",
+    "apps/desktop/src-tauri/Cargo.toml",
+    "crates",
+    "packages/gateway/src",
+    "scripts/fake-upstream",
+    "Cargo.toml",
+    "Cargo.lock",
+    "pnpm-lock.yaml"
+  ],
+  "expectedTests": [
+    "a_directory_keeps_its_identity_when_only_its_times_change"
+  ],
+  "timeoutMs": 900000,
+  "environment": "macOS 27.2 arm64（APFS 数据卷）；本机 Rust；目录身份仍为 065b043b／ff1ca78e 的 inode＋创建时间（工作区只多 a6698771 的写库前确认），新测试未提交"
+}

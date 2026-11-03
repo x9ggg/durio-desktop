@@ -733,6 +733,199 @@ async fn a_different_folder_at_the_same_path_does_not_inherit_the_workspace() {
     );
 }
 
+/// 与复审 R1 相同的操作：只改目录的时间（macOS 会随之回拨创建时间），不删除、不移动、不复制。
+fn change_times_only(dir: &Path) {
+    let status = std::process::Command::new("/usr/bin/touch")
+        .args(["-t", "202001010000"])
+        .arg(dir)
+        .status()
+        .unwrap();
+    assert!(status.success(), "touch: {status}");
+}
+
+#[tokio::test]
+async fn a_folder_whose_times_were_changed_is_still_the_same_folder() {
+    use std::os::unix::fs::MetadataExt;
+    let fx = fx();
+    let dir = fx.project("a");
+    let (original, _) = opened(fx.open(&dir).await);
+    let held = std::fs::File::open(&dir).unwrap();
+    let before = held.metadata().unwrap();
+
+    change_times_only(&dir);
+
+    let after = held.metadata().unwrap();
+    assert_eq!(
+        (after.ino(), after.dev()),
+        (before.ino(), before.dev()),
+        "still the same directory object"
+    );
+    assert_ne!(
+        after.created().unwrap(),
+        before.created().unwrap(),
+        "macOS moved its creation time"
+    );
+    assert_eq!(fx.current(), Some(original.clone()));
+
+    drop(fx.workbench);
+    drop(fx.store);
+    let store = Arc::new(Mutex::new(CoreStore::open(fx.area.clone()).unwrap().0));
+    let workbench = Workbench::new(store, ProtectedDirs::new(&fx.home, fx.area.root()));
+    assert_eq!(
+        workbench.current().unwrap(),
+        Some(original.clone()),
+        "after a restart"
+    );
+    let chosen = dir.clone();
+    let (again, reused) = opened(workbench.open(async move { Ok(Some(chosen)) }).await);
+
+    assert!(reused);
+    assert_eq!(again, original);
+    assert_eq!(workbench.registrations().unwrap(), vec![original.workspace]);
+}
+
+/// 本测试自己建立并挂载的磁盘镜像；只卸载自己挂载的挂载点。
+struct Volume {
+    image: PathBuf,
+    mount: PathBuf,
+    attached: bool,
+}
+
+fn hdiutil(args: &[&std::ffi::OsStr]) {
+    let out = std::process::Command::new("/usr/bin/hdiutil")
+        .args(args)
+        .output()
+        .unwrap();
+    assert!(
+        out.status.success(),
+        "hdiutil {args:?}: {}",
+        String::from_utf8_lossy(&out.stderr)
+    );
+}
+
+impl Volume {
+    /// 在 `dir` 下建立 `file_system` 格式（hdiutil 的 `-fs` 名称）的镜像，之后挂载在 `mount`。
+    fn create(dir: &Path, name: &str, file_system: &str, mount: &Path) -> Self {
+        let image = dir.join(format!("{name}.dmg"));
+        hdiutil(&[
+            "create".as_ref(),
+            "-size".as_ref(),
+            "64m".as_ref(),
+            "-fs".as_ref(),
+            file_system.as_ref(),
+            "-volname".as_ref(),
+            name.as_ref(),
+            image.as_os_str(),
+        ]);
+        Self {
+            image,
+            mount: mount.to_path_buf(),
+            attached: false,
+        }
+    }
+
+    fn attach(&mut self) {
+        hdiutil(&[
+            "attach".as_ref(),
+            "-nobrowse".as_ref(),
+            "-owners".as_ref(),
+            "on".as_ref(),
+            "-mountpoint".as_ref(),
+            self.mount.as_os_str(),
+            self.image.as_os_str(),
+        ]);
+        self.attached = true;
+    }
+
+    fn detach(&mut self) {
+        hdiutil(&["detach".as_ref(), self.mount.as_os_str()]);
+        self.attached = false;
+    }
+}
+
+impl Drop for Volume {
+    fn drop(&mut self) {
+        if self.attached {
+            let _ = std::process::Command::new("/usr/bin/hdiutil")
+                .args(["detach".as_ref(), "-force".as_ref(), self.mount.as_os_str()])
+                .status();
+        }
+    }
+}
+
+#[tokio::test]
+#[ignore = "建立并挂载两个 APFS 磁盘镜像（hdiutil）；由 check:evidence 显式运行"]
+async fn another_volume_at_the_same_mount_path_does_not_inherit_the_workspace_and_the_same_volume_again_does()
+ {
+    let fx = fx();
+    let mount = fx.project("mnt");
+    let mut a = Volume::create(&fx.projects, "D49R2A", "APFS", &mount);
+    let mut b = Volume::create(&fx.projects, "D49R2B", "APFS", &mount);
+    // 两个卷根的对象编号都是 2；再把创建时间改到同一时刻，只看编号与创建时间就分不出两个卷。
+    b.attach();
+    change_times_only(&mount);
+    b.detach();
+    a.attach();
+    change_times_only(&mount);
+    let (on_a, _) = opened(fx.open(&mount).await);
+    a.detach();
+
+    b.attach();
+    let now = fx.current().unwrap();
+    assert_eq!(now.workspace, on_a.workspace, "the record is kept");
+    assert_eq!(unavailable(&now), &DirectoryProblem::Replaced);
+    let (on_b, reused) = opened(fx.open(&mount).await);
+    assert!(!reused);
+    assert_ne!(on_b.workspace.id, on_a.workspace.id);
+    assert_ne!(on_b.workspace.project_id, on_a.workspace.project_id);
+    b.detach();
+
+    a.attach();
+    assert_eq!(
+        unavailable(&fx.current().unwrap()),
+        &DirectoryProblem::Replaced
+    );
+    let (again, reused) = opened(fx.open(&mount).await);
+    a.detach();
+
+    assert!(reused, "the same volume mounted again is the same folder");
+    assert_eq!(again.workspace, on_a.workspace);
+    assert_eq!(
+        fx.workbench.registrations().unwrap(),
+        vec![on_b.workspace, on_a.workspace]
+    );
+}
+
+#[tokio::test]
+#[ignore = "建立并挂载 exFAT 与 FAT 磁盘镜像（hdiutil）；由 check:evidence 显式运行"]
+async fn a_folder_on_a_volume_without_stable_object_ids_is_not_opened() {
+    let fx = fx();
+    let (before, _) = opened(fx.open(&fx.project("kept")).await);
+    let mount = fx.project("mnt");
+
+    for (format, name, file_system) in [("ExFAT", "D49R2X", "exfat"), ("MS-DOS", "D49R2F", "msdos")]
+    {
+        let mut volume = Volume::create(&fx.projects, name, format, &mount);
+        volume.attach();
+        let inner = mount.join("project");
+        std::fs::create_dir(&inner).unwrap();
+        for dir in [&mount, &inner] {
+            let (selected, resolved, reason) = not_opened(fx.open(dir).await);
+            assert_eq!(
+                reason,
+                NotOpenedReason::UnidentifiableVolume {
+                    file_system: file_system.into()
+                }
+            );
+            assert_eq!((selected, resolved), (shown(dir), shown(dir)), "{format}");
+        }
+        volume.detach();
+    }
+
+    assert_eq!(fx.current(), Some(before), "the current workspace stays");
+    assert_eq!((fx.rows("project"), fx.rows("workspace")), (1, 1));
+}
+
 #[tokio::test]
 async fn a_folder_that_becomes_unreadable_shows_the_permission_failure() {
     let fx = fx();
@@ -756,7 +949,10 @@ fn a_registered_path_reads_as_its_directory_state() {
     let root = dir.path().canonicalize().unwrap();
     let file = root.join("f");
     std::fs::write(&file, "x").unwrap();
-    let recorded = Some(identify(&root).unwrap());
+    let Ok(Identified::Directory(identity)) = identify(&root) else {
+        panic!("the temporary directory has an identity");
+    };
+    let recorded = Some(identity);
 
     assert_eq!(
         directory_state(root.to_str().unwrap(), recorded),

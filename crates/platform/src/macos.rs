@@ -4,7 +4,9 @@ use std::os::unix::process::ExitStatusExt;
 use std::path::{Path, PathBuf};
 use std::process::ExitStatus;
 
-use crate::{AccessFailure, DirectoryIdentity, ExitCause, GroupSignal, Platform, SystemLocation};
+use crate::{
+    AccessFailure, DirectoryIdentity, ExitCause, GroupSignal, Identified, Platform, SystemLocation,
+};
 
 pub(crate) struct MacOs;
 
@@ -102,17 +104,113 @@ impl Platform for MacOs {
         }
     }
 
-    fn directory_identity(&self, metadata: &std::fs::Metadata) -> DirectoryIdentity {
+    fn directory_identity(
+        &self,
+        dir: &Path,
+        metadata: &std::fs::Metadata,
+    ) -> io::Result<Identified> {
         use std::os::macos::fs::MetadataExt;
-        // 不含设备号：外接卷每次挂载得到的设备号可能不同，同一个目录不能因此变成「另一个」。
-        DirectoryIdentity {
-            inode: metadata.st_ino(),
-            born_ns: metadata
-                .st_birthtime()
-                .saturating_mul(1_000_000_000)
-                .saturating_add(metadata.st_birthtime_nsec()),
+        // 设备号只用来确认三次读取落在同一个已挂载的卷上（同一时刻，已挂载的卷各有不同的设备号）；
+        // 它不进入身份。创建时间也不进入：只改时间（touch -t）就会把它回拨。
+        let dev = metadata.st_dev() as libc::dev_t;
+        let volume = statfs(dir)?;
+        // SAFETY: fsid_t 是只含 [i32; 2] 的 repr(C) 结构（libc 未公开字段）；第一个值是卷的设备号。
+        let [volume_dev, _] =
+            unsafe { std::mem::transmute::<libc::fsid_t, [i32; 2]>(volume.f_fsid) };
+        same_volume(volume_dev, dev)?;
+        let file_system = c_text(&volume.f_fstypename);
+        if !STABLE_OBJECT_IDS.contains(&file_system.as_str()) {
+            return Ok(Identified::Unidentifiable { file_system });
         }
+        let (root_dev, uuid) = volume_uuid(&volume.f_mntonname)?;
+        same_volume(root_dev, dev)?;
+        if uuid == [0; 16] {
+            return Ok(Identified::Unidentifiable { file_system });
+        }
+        Ok(Identified::Directory(DirectoryIdentity {
+            volume: uuid,
+            object: metadata.st_ino(),
+        }))
     }
+}
+
+/// 对象编号由卷格式保证持久、且不会交给后来的另一个对象的卷格式（`statfs` 的 `f_fstypename`）。
+/// APFS：编号取自卷超级块的 `apfs_next_obj_id`（「下一个将分配给文件系统对象的标识」，
+/// Apple File System Reference 2020-06-22）。HFS+：目录编号（CNID）按 `nextCatalogID` 递增分配，
+/// 只有 32 位编号用尽回绕后才会复用（TN1150）。exFAT、FAT 的编号由目录项位置合成，删除后在
+/// 同一位置新建会拿到同一个编号（票 49 review-2 实测 FAT），网络卷取决于服务器，都不在其中。
+const STABLE_OBJECT_IDS: [&str; 2] = ["apfs", "hfs"];
+
+fn statfs(path: &Path) -> io::Result<libc::statfs> {
+    use std::os::unix::ffi::OsStrExt;
+    let path = std::ffi::CString::new(path.as_os_str().as_bytes())?;
+    let mut out = std::mem::MaybeUninit::<libc::statfs>::uninit();
+    // SAFETY: path 是 NUL 结尾的字符串；返回 0 时 statfs 已写满 out。
+    if unsafe { libc::statfs(path.as_ptr(), out.as_mut_ptr()) } != 0 {
+        return Err(io::Error::last_os_error());
+    }
+    // SAFETY: 见上。
+    Ok(unsafe { out.assume_init() })
+}
+
+/// 两次读取得到的设备号不同：读取之间卷被卸载或换成了另一个。
+fn same_volume(seen: libc::dev_t, expected: libc::dev_t) -> io::Result<()> {
+    if seen == expected {
+        Ok(())
+    } else {
+        Err(io::Error::other("读取目录所在的卷时，卷发生了变化"))
+    }
+}
+
+/// 定长 C 字符数组中 NUL 之前的文本。
+fn c_text(chars: &[libc::c_char]) -> String {
+    let bytes: Vec<u8> = chars
+        .iter()
+        .take_while(|&&c| c != 0)
+        .map(|&c| c as u8)
+        .collect();
+    String::from_utf8_lossy(&bytes).into_owned()
+}
+
+/// `getattrlist` 按请求的属性依次写回：总长度、卷根的设备号（`ATTR_CMN_DEVID`）、卷 UUID。
+#[repr(C, packed(4))]
+struct VolumeAttributes {
+    length: u32,
+    dev: libc::dev_t,
+    uuid: [u8; 16],
+}
+
+/// `mount`（`statfs` 给出的挂载点，即卷根）处的设备号与卷 UUID。卷属性只能在卷根上读取。
+fn volume_uuid(mount: &[libc::c_char]) -> io::Result<(libc::dev_t, [u8; 16])> {
+    let mut request = libc::attrlist {
+        bitmapcount: libc::ATTR_BIT_MAP_COUNT,
+        reserved: 0,
+        commonattr: libc::ATTR_CMN_DEVID,
+        volattr: libc::ATTR_VOL_INFO | libc::ATTR_VOL_UUID,
+        dirattr: 0,
+        fileattr: 0,
+        forkattr: 0,
+    };
+    let mut out = VolumeAttributes {
+        length: 0,
+        dev: 0,
+        uuid: [0; 16],
+    };
+    // SAFETY: mount 是 statfs 填写的 NUL 结尾路径；out 的布局与所请求属性的返回格式一致
+    // （4 字节对齐依次排列），大小如实传入；没有 UUID 的卷不写这一段，保持全零。
+    let rc = unsafe {
+        libc::getattrlist(
+            mount.as_ptr(),
+            (&raw mut request).cast(),
+            (&raw mut out).cast(),
+            std::mem::size_of::<VolumeAttributes>(),
+            0,
+        )
+    };
+    if rc != 0 {
+        return Err(io::Error::last_os_error());
+    }
+    Ok((out.dev, out.uuid))
 }
 
 /// 账户记录里的主目录字段；记录不存在（指针为空）或没有该字段时是错误。

@@ -228,6 +228,7 @@ test('every reason a folder was not opened has its own message', () => {
     [{ kind: 'controlData' }, /应用数据区|凭证库/],
     [{ kind: 'directory', problem: { kind: 'notADirectory' } }, /不是文件夹/],
     [{ kind: 'directory', problem: { kind: 'osDenied', detail: 'e1' } }, /macOS 未允许.*e1/],
+    [{ kind: 'unidentifiableVolume', fileSystem: 'exfat' }, /exfat.*无法可靠识别.*APFS.*Mac OS 扩展/],
     [{ kind: 'invalidPath' }, /路径无效/],
     [{ kind: 'store', detail: 'disk I/O error' }, /核心库.*disk I\/O error/],
     [{ kind: 'panelFailed', detail: 'no window' }, /系统面板.*no window/],

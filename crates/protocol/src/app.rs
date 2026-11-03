@@ -120,10 +120,11 @@ pub enum DirectoryProblem {
     NotADirectory,
     /// 登记的路径现在解析到另一个位置（例如被换成指向别处的链接）。
     Moved { now_at: String },
-    /// 登记的路径上现在是另一个目录：原目录已移走或删除，同一路径上又有了新目录。
-    /// 不沿用原 Workspace 的身份与历史（票 22、票 03）。
+    /// 登记的路径上现在是另一个目录：原目录已移走或删除、同一路径上又有了新目录，或这个挂载路径上
+    /// 现在是另一个卷。不沿用原 Workspace 的身份与历史（票 22、票 03）。
     Replaced,
-    /// 登记时没有保存目录身份（较早版本的记录），无法确认此路径上仍是原来的目录。
+    /// 登记时没有保存可以确认目录的身份（较早版本的记录：没有身份，或只有对象编号与创建时间、
+    /// 没有卷），无法确认此路径上仍是原来的目录。
     Unverified,
     /// macOS 拒绝访问（EPERM）。隐私与安全性（TCC）未允许时就是这个结果，但仅凭错误码不能确认。
     OsDenied { detail: String },
@@ -170,6 +171,9 @@ pub enum NotOpenedReason {
     ControlData,
     /// 目录本身不能使用。
     Directory { problem: DirectoryProblem },
+    /// 目录所在卷的格式（`file_system`，如 `exfat`）不保证对象编号持久且不被新目录沿用：之后无法确认
+    /// 路径上仍是这个目录，不能作为 Workspace（票 49 review-2；初版只支持 APFS 与 Mac OS 扩展卷）。
+    UnidentifiableVolume { file_system: String },
     /// 给出的不是绝对路径，或不是有效的 UTF-8。
     InvalidPath,
     /// 核心库写入失败：没有留下 Project 或 Workspace。
