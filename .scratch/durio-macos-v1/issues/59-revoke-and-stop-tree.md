@@ -3,15 +3,16 @@
 ID: 59
 Type: task
 Status: ready-for-agent
-State: open
-Assignee: Claude Code 本地会话（2026-11-04 起由 P1 剩余票协调者派发 implementer 子 agent；分支 codex/p1-59-revoke-and-stop-tree，自集成分支 codex/p1-remaining 认领提交起）
+State: closed
+Resolution: completed（协调者在集成分支核对通过后本地关闭；属本轮授权的技术交付，不代表 P1 用户验收）
+Assignee: none
 Blocked by: 57
 Parent: 47
 Stage: P1
 GitHub: none
 GitHub last known: not-created
 Sync: pending（仅本地发布；恢复后按真实映射同步正文、父子及阻塞关系）
-Updated: 2026-11-04（实施完成，待协调者整合核对）
+Updated: 2026-11-04（协调者整合核对通过，本地关闭）
 Implementation commits: a3c82d38, 63d9c8a5, 7164ee38；合并 c8280db7（并入 codex/p1-remaining 408f7630，含票 58 交叉修复）；记录见最后一个 docs 提交
 
 父规格：[47：P1 创建并运行](47-p1-create-and-run.md)。沿用其已确认范围、领域契约、验证规则与授权边界；编号为本地编号。
@@ -74,6 +75,14 @@ Implementation commits: a3c82d38, 63d9c8a5, 7164ee38；合并 c8280db7（并入 
 
 README 限制里「停止后暂停记录保持到 Run 结束、界面仍显示暂停」判为确定缺陷（验收第 4 项、父规格责任 2、票 58 第 2 项），已在宿主侧修复：停止在派发锁内结束暂停，停止请求与暂停结束（新结束方式 `stopped`）同一事务写入；视图因此显示正在停止、收束后已按请求停止，对已停止的暂停继续答复需要重建。选宿主侧是为了只在 `stop_run` 一处决定、不留互相矛盾的持久记录；为此本票迁移按原样重建票 58 的 `run_pause`／`run_control`（加 `stopped`）。RED `checks/red-stop-ends-pause` → GREEN `checks/green-stop-ends-pause-2`；mutator 改动行 4/4 KILLED，手工变异 m9（停止不结束暂停记录）KILLED；改动函数 CRAP ≤ 9。详见 README「更正」。
 
+## Closeout record（2026-11-04，本地关闭）
+
+- 整合：本票分支先并入 `408f7630`（含 58，`c8280db7`），补 58×59 交叉用例；协调者核对后退回修复「停止后界面仍显示暂停」（`13d1c63b`：停止请求与以 `stopped` 结束暂停同一事务，RED `checks/red-stop-ends-pause` → GREEN `checks/green-stop-ends-pause-2`）；再经合并 `4711f51a` 并入含 60 的集成分支，快进至 `b3ee51c4`，迁移最终第 22 条（重建 58 的 `run_pause`／`run_control` 以加 `stopped`），协议版本保持 6。合并提交 pre-commit `pnpm check` PASS（`checks/merge-2/pre-commit.txt`）；合并新增 RunSummary 逐列读回与第 21→22 条升级保留暂停／控制记录两条用例，各以手工变异确认会失败。
+- 协调者核对：验收 1–5 与 58 交叉项均有宿主、平台、监督器与界面视图自动证据及手工变异；父规格「责任 2」「责任 4」「跨模块 2」证据形式为自动，未做原生观察不另列缺口。
+- 交接：[票 63](63-checkpoint-restore.md) 恢复前看 `unsettled_processes` 或 ToolCall collection 是否 Pending；[票 64](64-interactive-terminal.md) 交互进程停止复用 `Stop` 与 `stop_group`；[票 70](70-model-send-policy.md) 停用／撤权判定加在中继 `begin` 的端点锁内；[票 72](72-crash-reconciliation.md) 身份不明、永久占用 Workspace 的命令在重启后核对。
+- 保留：两处修复先于用例、fork 风暴用例 RED 后改 `kill -9`、暂停中撤销用例依赖 500 ms 间隔等 TDD 偏差；首次失败（中继在 Provider 断开时丢失已发请求记录、成员列表漏掉 fork 中的子进程）；两条既有用例期望随行为变化（取消 137/9→143/15、Gateway 断开记真实结局）；mutator 剩余存活判为等价（理由在 README）；**偏差**：删除 3 个 mutator 用法出错留下的空日志。合并时首次全量 `cargo test --workspace` 在负载约 128 下 durio-supervisor 2 个用例超时（`checks/merge-2/cargo-workspace-run-1.txt`），单独重跑 18/18、第 2 次全量全绿；覆盖率运行中 `when_the_host_cannot_record_run_status…` 在负载约 108 偶发失败一次（`crapper-rust-4-flaky-coverage-run.txt`）——两者交协调者的偶发失败诊断，若查出产品缺陷将追加事实并按需重开。限制：收束不覆盖 `setsid` 脱离进程组的进程。
+- 本次关闭不改父票 47，不代表 P1 阶段或 18 行验收通过；未推送、未写 GitHub。
+
 ## Comments
 
 - 2026-11-03：用户确认 29 张纵向切片后，本票作为 47 的子票在本地发布；标题、范围与直接依赖沿用已确认方案。未认领、未实施、未提交、未推送或写 GitHub，父票 47 保持不变。
@@ -84,3 +93,4 @@ README 限制里「停止后暂停记录保持到 Run 结束、界面仍显示�
 - 2026-11-04：实施完成，代码提交 `a3c82d38`、`63d9c8a5`、`c8280db7`（合并）、`7164ee38`，记录与证据见 Delivery record；State 保持 open，待协调者整合核对。未推送、未写 GitHub。
 - 2026-11-04：按协调者核对意见修复「停止后界面仍显示暂停」：停止与暂停结束同一事务、同一派发锁（结束方式 `stopped`，迁移 21 重建 `run_pause`／`run_control`）；先写失败用例，见 Delivery record「更正」。未再并入集成分支，未推送。
 - 2026-11-04：merger 把 `codex/p1-remaining`（`7eddac4b`，含票 60）并入本票分支，合并 `4711f51a`；本票迁移移到票 60 之后，最终为第 22 条（`-- 票 59：`）；`PROTOCOL_VERSION` 保持 6（本票未改 Gateway 控制协议）。合并中改动、新增用例与检查输出见合并提交说明与 `deliveries/59-revoke-and-stop-tree/checks/merge-2/`。未推送、未写 GitHub。
+- 2026-11-04：协调者整合核对通过，本地 closed／completed，清除认领；见 Closeout record。
