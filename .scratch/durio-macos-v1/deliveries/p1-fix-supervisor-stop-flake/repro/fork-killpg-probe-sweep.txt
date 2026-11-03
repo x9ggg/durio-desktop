@@ -1,0 +1,2 @@
+22:45  up 4 days,  3:41, 8 users, load averages: 11.02 37.80 48.17
+mode=sweep rounds=200 survived=0

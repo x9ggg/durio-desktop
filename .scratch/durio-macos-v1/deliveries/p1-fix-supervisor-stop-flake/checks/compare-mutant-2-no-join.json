@@ -1,0 +1,6 @@
+{
+  "baseline": ".scratch/durio-macos-v1/deliveries/p1-fix-supervisor-stop-flake/checks/green-2/receipt.json",
+  "mutant": ".scratch/durio-macos-v1/deliveries/p1-fix-supervisor-stop-flake/checks/mutant-2-no-join/receipt.json",
+  "changedInputs": ["crates/supervisor/src/main.rs"],
+  "failureContains": ["supervisor exits once every member of the command's group is gone"]
+}

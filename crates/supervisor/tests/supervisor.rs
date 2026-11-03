@@ -4,6 +4,7 @@ use std::path::{Path, PathBuf};
 use std::process::Stdio;
 use std::time::Duration;
 
+use durio_platform::Platform;
 use durio_protocol::PROTOCOL_VERSION;
 use durio_protocol::supervisor::{
     ENV_SUPERVISOR_RUN, ENV_SUPERVISOR_SOCKET, ENV_SUPERVISOR_TOKEN, ExecExit, ExecutionGrant,
@@ -142,6 +143,21 @@ impl Host {
     }
 
     /// 执行一条命令并等它结束，返回退出与输出。
+    /// 宿主离开：关闭控制连接，等监督器收束命令后退出。
+    async fn hang_up(self) -> std::process::ExitStatus {
+        let Host {
+            mut child,
+            write,
+            lines,
+            ..
+        } = self;
+        drop((write, lines));
+        tokio::time::timeout(Duration::from_secs(10), child.wait())
+            .await
+            .expect("supervisor exits once every member of the command's group is gone")
+            .unwrap()
+    }
+
     async fn run(&mut self, command: SupervisorCommand) -> (ExecExit, String) {
         self.send(command).await;
         let SupervisorFrame::Finished { exit, output, .. } = self.next().await else {
@@ -304,22 +320,56 @@ async fn when_the_control_connection_ends_running_commands_stop_and_the_supervis
     host.send(exec).await;
     let shell = wait_for_file(&host.work.join("shell.pid")).await;
 
-    let Host {
-        mut child,
-        write,
-        lines,
-        work: _work,
-        root: _root,
-        _dir,
-    } = host;
-    drop((write, lines));
-
-    let status = tokio::time::timeout(Duration::from_secs(10), child.wait())
-        .await
-        .expect("supervisor exits when the host goes away")
-        .unwrap();
-    assert!(status.success());
+    assert!(host.hang_up().await.success());
     assert!(!alive(&shell), "the running command was stopped");
+}
+
+/// macOS 上一次 killpg 会漏掉与它同时正在 fork 出来的子进程：漏网的子进程留在组里、持有输出管道。
+/// 这里四个子 shell 不停派生持有管道的 `sleep 30`（随即自行终止它），控制通道结束时总有子进程正在创建。
+#[tokio::test]
+async fn when_the_control_connection_ends_children_forked_during_the_stop_are_stopped_too() {
+    let mut host = connected().await;
+    let exec = host.exec(
+        5,
+        "for i in 1 2 3 4; do (while :; do sleep 30 & kill $!; done) & done; echo $$ > shell.pid; wait",
+    );
+    host.send(exec).await;
+    let group: u32 = wait_for_file(&host.work.join("shell.pid"))
+        .await
+        .parse()
+        .unwrap();
+
+    assert!(host.hang_up().await.success());
+    assert_group_gone(group).await;
+}
+
+/// 命令自行结束时，组里仍在不停 fork 的后台成员也要收束干净：收束时总有子进程正在创建，一次 killpg 不够。
+#[tokio::test]
+async fn a_command_that_ends_while_its_background_children_fork_leaves_nothing_behind() {
+    let mut host = connected().await;
+
+    let (exit, _) = host
+        .run(host.exec(
+            7,
+            "for i in 1 2 3 4; do (while :; do sleep 30 & kill $!; done) & done; echo $$ > shell.pid; sleep 0.1",
+        ))
+        .await;
+
+    assert_eq!(exit, ExecExit::Code { code: 0 });
+    let group = std::fs::read_to_string(host.work.join("shell.pid")).unwrap();
+    assert_group_gone(group.trim().parse().unwrap()).await;
+}
+
+/// 只有 ESRCH 证明组已消失；被终止的成员短暂停留为僵尸时探测会得到 EPERM。
+async fn assert_group_gone(group: u32) {
+    let platform = durio_platform::current();
+    for _ in 0..200 {
+        if let Ok(false) = platform.process_group_alive(group) {
+            return;
+        }
+        tokio::time::sleep(Duration::from_millis(25)).await;
+    }
+    panic!("a member of the command's group outlived it");
 }
 
 #[tokio::test]

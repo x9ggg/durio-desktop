@@ -1,0 +1,14 @@
++ LOAD=3 BIN=<llvm-cov 插桩构建> LLVM_PROFILE_FILE=<临时目录> .scratch/durio-macos-v1/deliveries/p1-fix-gateway-shutdown-log/scripts/stress-records-test.sh 40 8
+binary: /Users/nineofour/.codex/worktrees/durio-p1-fix-gateway-shutdown/Durio-desktop/target/llvm-cov-target/debug/deps/durio_desktop-9a6c1ab48096fe37
+source sha256: 18ee8a78b4f209cc9b4f2950d93d4786a4f3589899faca9ecdcc34b3b079502f  apps/desktop/src-tauri/src/gateway.rs
+workers: 8, runs per worker: 40, start: 2026-11-03T14:38:09Z
+background full-suite loops: 3
+worker 3: 0/40 failed
+worker 1: 0/40 failed
+worker 6: 0/40 failed
+worker 8: 0/40 failed
+worker 2: 0/40 failed
+worker 7: 0/40 failed
+worker 5: 0/40 failed
+worker 4: 0/40 failed
+end: 2026-11-03T14:40:02Z

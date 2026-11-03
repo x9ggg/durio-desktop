@@ -15,4 +15,5 @@
 | `checks/red-gateway-ts-2` → `green-gateway-ts`、`green-gateway-ts-2` | 加上「仍在等宿主」的期限后重取：6 项失败 → 通过；`-2` 含补杀变异的两例 |
 | `checks/red-ui-ts` → `green-ui-ts` | 前端纯函数：3 项失败 → 通过 |
 | `checks/pre-commit-*.txt` | 提交 pre-commit（`pnpm check`）原始输出；`-invalid-no-cargo` 是 shell 未载入 cargo 环境、检查没有跑起来的那次 |
+| `native-2/` | 补证（2026-11-03）：原生 WebView 中真实 `invoke` 提交、同键重放与冲突、WebView 重载与重启后的恢复、核心库回读；说明与哈希见其 README |
 | `checks/crapper-*.txt`、`dryer-*.txt`、`mutator-*.txt` | 质量工具原始输出（隔离副本上运行，见各文件首行）；`*-invalid-*` 为无效运行，原因见责任票 |

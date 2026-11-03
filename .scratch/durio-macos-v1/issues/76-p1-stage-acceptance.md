@@ -11,7 +11,7 @@ Stage: P1
 GitHub: none
 GitHub last known: not-created
 Sync: pending（仅本地发布；恢复后按真实映射同步正文、父子及阻塞关系）
-Updated: 2026-11-03
+Updated: 2026-11-04
 
 父规格：[47：P1 创建并运行](47-p1-create-and-run.md)。沿用其已确认范围、领域契约、验证规则与授权边界；编号为本地编号。
 
@@ -39,3 +39,4 @@ Updated: 2026-11-03
 
 - 2026-11-03：用户确认 29 张纵向切片后，本票作为 47 的子票在本地发布；标题、范围与直接依赖沿用已确认方案。未认领、未实施、未提交、未推送或写 GitHub，父票 47 保持不变。
 - 2026-11-03：票 55 登记风险（协调者）：经产品路径的 corepack 首次下载 pnpm 与 `pnpm install` 未在 55 单独实测（npm 已实测）；本机 Homebrew pnpm 为 corepack shim。固定样本若使用 pnpm，阶段验收须经产品路径实测该段。
+- 2026-11-04：方案起草 agent（分支 `codex/p1-76-plan`，基线 `7e7c46e2`）提交阶段验证方案草稿：[plan/README.md](../deliveries/76-p1-stage-acceptance/plan/README.md)，附空白[勾选表](../deliveries/76-p1-stage-acceptance/plan/checklist.md)与两份只读脚本草稿（绑定记录、证据哈希，未运行）。**尚待绑定**：Tier A 构建身份（提交、bundle、SHA-256、cdhash、「Durio Dev」）、随包 Node／Pi SDK 版本、OpenDesign Base URL／model ID／设置修订、Keychain 凭证引用名、项目工具链路径／版本（pnpm 不在绑定阶段运行）、非 Git 空 Workspace、开发数据区与备份、外部浏览器、子票 48–75 关闭状态。**未授权**（R1–R9 逐项待用户决定）：OpenDesign 真实调用（请求上限与截止待定）、真实凭证写入登录钥匙串（不同于 69 的合成 A／B）、签名身份只读核验、TCC 实测（默认不做，取 74 结果）、整机断网手动项、registry／corepack 下载、真实开发数据区写入、按 PID 强杀 Gateway、本机桌面与浏览器操作。待裁定 D1–D7 见方案第 8 节。未执行任何真实动作，未认领；State 保持 open，父票 47、README、SYNC 不改，未推送或写 GitHub。

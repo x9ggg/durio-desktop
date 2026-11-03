@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "verdict": "INVALID",
+  "reason": "expected diagnostics are absent from the failing target; Cargo comparisons require captured test output",
+  "baseline": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-fix-orphans/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-fix-orphan-gateways/checks/green-gateway-fixtures-2/receipt.json",
+    "sha256": "5a1b6c093604b11662fe9dd3d537c6f8526f5fd69c62fe17b75e18552d02ba16"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-fix-orphans/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-fix-orphan-gateways/checks/mutant-kill-fakes-noop/receipt.json",
+    "sha256": "61257ac9046da09eb6bde2bd2c65a9b546dd9f632632a10bd46dad5625dda4f3"
+  },
+  "actualChanges": [
+    "apps/desktop/src-tauri/src/test_support.rs"
+  ],
+  "failureContains": [
+    "fakes outlived the panic"
+  ],
+  "killedBy": []
+}

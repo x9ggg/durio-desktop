@@ -1,0 +1,82 @@
+{
+  "schemaVersion": 1,
+  "root": "/Users/nineofour/.codex/worktrees/durio-p1-fix-supervisor-stop/Durio-desktop",
+  "git": {
+    "head": "b6e23d09f8e786897ae4fe9523f9a94bd5b75fbc",
+    "branch": "codex/p1-fix-supervisor-stop-flake"
+  },
+  "node": "v26.8.2",
+  "omittedEnvironment": [
+    "NODE_TEST_CONTEXT"
+  ],
+  "startedAt": "2026-11-03T14:48:43.904Z",
+  "finishedAt": "2026-11-03T14:48:54.467Z",
+  "plan": {
+    "argv": [
+      "cargo",
+      "test",
+      "-p",
+      "durio-supervisor",
+      "--test",
+      "supervisor",
+      "--",
+      "--exact",
+      "when_the_control_connection_ends_children_forked_during_the_stop_are_stopped_too",
+      "--color",
+      "never"
+    ],
+    "parser": "cargo",
+    "phase": "red",
+    "inputs": [
+      "crates/supervisor",
+      "crates/platform/src",
+      "Cargo.toml",
+      "Cargo.lock"
+    ],
+    "expectedTests": [
+      "when_the_control_connection_ends_children_forked_during_the_stop_are_stopped_too"
+    ],
+    "timeoutMs": 300000,
+    "environment": "macOS arm64；真实 sandbox-exec 与 bash 3.2；合成 token 与临时目录；机器与其他 implementer 共享负载"
+  },
+  "inputs": {
+    "Cargo.lock": "15f524ad9e0e092838030c97406c882afa9284cd8f1006c63e9e94ec90c72540",
+    "Cargo.toml": "5676594850d39d97763d1cd1ec8016b687fda494806a24d2e451f96bdd76dcf7",
+    "crates/platform/src/keychain.rs": "5219be02f16a8b6611cf5d602f8a575e9542c1d6d8557fa64090c3d5a438a3e5",
+    "crates/platform/src/lib.rs": "25388873b2030cfd265a0c3077c0028638fc35e0e1977d44de2f5ae40f69f470",
+    "crates/platform/src/macos.rs": "91461981951459c0c1605df22bc18f83f9bd97b12c8a74c81a9ae720cddb0318",
+    "crates/supervisor/Cargo.toml": "94699e5e62131f7fe1f5296e4054ff9114c421361d5b25b434378aacd8df53f0",
+    "crates/supervisor/src/lib.rs": "0f484c9d412104290875cac84e6f0214acc1150d61df3f3d4e94cd516498a135",
+    "crates/supervisor/src/main.rs": "be694124fb30db783a2841bfde6ec62a861e0d055b20b5d1948e01f7fe320cc8",
+    "crates/supervisor/src/seatbelt.rs": "01ad23096507c5194f8da853471afc5a657e5c712887d958040f228da0e6e4d4",
+    "crates/supervisor/tests/supervisor.rs": "6ec25acfdf93bf4400a05855df2546c3da9bd90363fec7a25a040f58e07503fd"
+  },
+  "inputsAfter": {
+    "Cargo.lock": "15f524ad9e0e092838030c97406c882afa9284cd8f1006c63e9e94ec90c72540",
+    "Cargo.toml": "5676594850d39d97763d1cd1ec8016b687fda494806a24d2e451f96bdd76dcf7",
+    "crates/platform/src/keychain.rs": "5219be02f16a8b6611cf5d602f8a575e9542c1d6d8557fa64090c3d5a438a3e5",
+    "crates/platform/src/lib.rs": "25388873b2030cfd265a0c3077c0028638fc35e0e1977d44de2f5ae40f69f470",
+    "crates/platform/src/macos.rs": "91461981951459c0c1605df22bc18f83f9bd97b12c8a74c81a9ae720cddb0318",
+    "crates/supervisor/Cargo.toml": "94699e5e62131f7fe1f5296e4054ff9114c421361d5b25b434378aacd8df53f0",
+    "crates/supervisor/src/lib.rs": "0f484c9d412104290875cac84e6f0214acc1150d61df3f3d4e94cd516498a135",
+    "crates/supervisor/src/main.rs": "be694124fb30db783a2841bfde6ec62a861e0d055b20b5d1948e01f7fe320cc8",
+    "crates/supervisor/src/seatbelt.rs": "01ad23096507c5194f8da853471afc5a657e5c712887d958040f228da0e6e4d4",
+    "crates/supervisor/tests/supervisor.rs": "6ec25acfdf93bf4400a05855df2546c3da9bd90363fec7a25a040f58e07503fd"
+  },
+  "snapshotError": null,
+  "process": {
+    "exitCode": 101,
+    "signal": null,
+    "timedOut": false,
+    "error": null
+  },
+  "verdict": "TEST_FAILED",
+  "tests": {
+    "when_the_control_connection_ends_children_forked_during_the_stop_are_stopped_too": "failed"
+  },
+  "artifacts": {
+    "plan.json": "293176fa5a509ac7d5fd759930c7c367a75eddc8d7fc80c3a06a8ff036e56a0c",
+    "stdout.txt": "8d1779f014bbffda4889503ded29f4e81120312c263b6839be31eb2b7b229ddd",
+    "stderr.txt": "cb8e7b3c437925effd2b86ba25dbee234230894901c89a3182b0288ba592ae00"
+  }
+}

@@ -36,3 +36,4 @@ Updated: 2026-11-03
 ## Comments
 
 - 2026-11-03：用户确认 29 张纵向切片后，本票作为 47 的子票在本地发布；标题、范围与直接依赖沿用已确认方案。未认领、未实施、未提交、未推送或写 GitHub，父票 47 保持不变。
+- 2026-11-03：回归修复交接（协调者登记）：macOS 上单次 `killpg(SIGKILL)` 可能漏掉同一时刻正在 fork 的子进程（内核探针与现场见 `deliveries/p1-fix-supervisor-stop-flake/`）；执行监督器已改为重复 killpg 直至 ESRCH／仅剩僵尸，并在 kill_all 后等全部命令任务结束。`gateway.rs` 的 `terminate` 与 `toolchain.rs` 登录 shell 超时路径仍只发一次 kill（Gateway 漏掉时报 `Lingering`，不误报已收束），由本票的停止进程树统一处理。

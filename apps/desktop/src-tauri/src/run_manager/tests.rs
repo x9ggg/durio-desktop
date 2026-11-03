@@ -269,6 +269,12 @@ async fn registered_toolchain(
     Arc::new(toolchain)
 }
 
+impl Drop for Fx {
+    fn drop(&mut self) {
+        crate::test_support::kill_fakes(&self.data);
+    }
+}
+
 impl Fx {
     /// 以新的幂等键提交一次输入，返回受理的 Run。
     fn start(&self, input: &str) -> RunSummary {
@@ -842,16 +848,83 @@ async fn a_gateway_that_goes_away_mid_run_fails_the_run_at_the_gateway_stage() {
     fx.shutdown().await;
 }
 
+const FAKE_PI: &str =
+    r#"[{ id: 'pi-sdk', sdkPackage: 'fake', sdkVersion: '0', adapterVersion: '0' }]"#;
+
+fn connected_pid(fx: &Fx) -> u32 {
+    match &fx.gateway.as_ref().unwrap().status().borrow().status {
+        GatewayStatus::Connected { pid, .. } => *pid,
+        other => panic!("expected connected, got {other:?}"),
+    }
+}
+
+/// 子进程：带假 Gateway 的完整夹具就绪后以 SIGKILL 结束自己（mutator 超时强杀测试进程）。
+#[tokio::test]
+#[ignore = "由 a_fake_gateway_does_not_outlive_a_killed_test_process 以子进程运行"]
+async fn fake_gateway_fixture_then_killed_test_process() {
+    let fx = fx_with(Model::Fake, |area| fake_gateway(area, FAKE_PI, "")).await;
+    crate::test_support::report_and_die(
+        &[connected_pid(&fx)],
+        &[
+            &fx.data,
+            fx.exec_area.path(),
+            &fx.workspace,
+            fx.tools.path(),
+        ],
+    );
+}
+
+#[test]
+fn a_fake_gateway_does_not_outlive_a_killed_test_process() {
+    let child = crate::test_support::KilledChild::run(
+        "run_manager::tests::fake_gateway_fixture_then_killed_test_process",
+    );
+
+    assert_eq!(
+        child.survivors_after(Duration::from_secs(10)),
+        Vec::<u32>::new(),
+        "the fake gateway should exit once the test process is gone"
+    );
+}
+
+#[test]
+fn a_panicking_test_takes_its_fake_gateway_down_with_it() {
+    let pid = std::sync::Mutex::new(None);
+    let panicked = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+        let runtime = tokio::runtime::Builder::new_current_thread()
+            .enable_all()
+            .build()
+            .unwrap();
+        runtime.block_on(async {
+            let fx = fx_with(Model::Fake, |area| fake_gateway(area, FAKE_PI, "")).await;
+            *pid.lock().unwrap() = Some(connected_pid(&fx));
+            panic!("a failing assertion while the fake gateway runs");
+        })
+    }));
+    let pid = pid.into_inner().unwrap().expect("the fake connected");
+    // 少于假进程自己失去宿主后的宽限期：在这之内消失，只能是夹具结束了它。
+    let gone = crate::test_support::gone_within(pid, Duration::from_secs(2));
+    if !gone {
+        unsafe { libc::kill(pid as libc::pid_t, libc::SIGKILL) };
+    }
+
+    assert!(panicked.is_err());
+    assert!(gone, "fake gateway {pid} outlived the panic");
+}
+
 /// 按协议握手的假 Gateway：声明给定能力，`on_connected` 在握手后运行（可用变量 `s`）。
+/// 脚本带着 [`crate::test_support::fake_guard_js`]：失去宿主后自行退出，[`Fx`] 丢弃时被结束。
 fn fake_gateway(area: Arc<AppDataArea>, providers: &str, on_connected: &str) -> GatewayLaunch {
     use durio_protocol::PROTOCOL_VERSION;
     use durio_protocol::control::{ENV_INSTANCE, ENV_SOCKET, ENV_TOKEN};
+    let guard = crate::test_support::fake_guard_js(area.root());
     let script = format!(
-        "const net = require('node:net'); const env = process.env;
-         const s = net.connect(env.{ENV_SOCKET}, () => s.write(JSON.stringify({{
+        "{guard}
+         const net = require('node:net'); const env = process.env;
+         const s = fakeGuard(net.connect(env.{ENV_SOCKET}, () => s.write(JSON.stringify({{
            type: 'hello', protocolVersion: {PROTOCOL_VERSION}, gatewayInstanceId: env.{ENV_INSTANCE},
            token: env.{ENV_TOKEN}, nodeVersion: process.version, capabilities: {{ agentProviders: {providers} }},
-         }}) + '\\n'));
+         }}) + '\\n')));
          // 每个 Run 一条事件流，序号从 1 起连续（与真实 Gateway 相同）。
          const seqs = {{}};
          const ev = (runId, event) => s.write(JSON.stringify({{
