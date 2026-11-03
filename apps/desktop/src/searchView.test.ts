@@ -299,3 +299,61 @@ test('command-P opens quick open, and Escape closes it', async () => {
   b.quick.key('Escape');
   assert.equal(b.last().shown, false);
 });
+
+// —— 变异引出的边界（打分、排序与初始状态） ——
+
+test('the score adds word starts, runs and file-name hits, and falls back to the whole path', () => {
+  assert.deepEqual(fuzzyScore('ma', 'src/main.ts'), { score: 14, indices: [4, 5] });
+  assert.deepEqual(fuzzyScore('sm', 'src/main.ts'), { score: 10, indices: [0, 4] }, 'not all in the name: whole path');
+  assert.deepEqual(fuzzyScore('oo', 'foo'), { score: 11, indices: [1, 2] }, 'each character is found after the last');
+  assert.equal(fuzzyScore('b', 'a_b')?.score, 6, 'after _ is a word start');
+  assert.equal(fuzzyScore('b', 'ab')?.score, 3);
+  assert.equal(fuzzyScore('f', 'foo')?.score, 6, 'the first character is a word start');
+  assert.deepEqual(fuzzyScore('/m', 'src/main.ts'), { score: 12, indices: [3, 4] }, 'the slash is not in the name');
+});
+
+test('equal scores prefer the shorter file name, then the shorter path, then walk order', () => {
+  assert.deepEqual(
+    quickOpenMatches(['a/xyz-long.ts', 'b/xyz.ts'], 'xyz').map((m) => m.path),
+    ['b/xyz.ts', 'a/xyz-long.ts'],
+  );
+  assert.deepEqual(
+    quickOpenMatches(['xyz-long.ts', 'deep/dir/xyz.ts'], 'xyz').map((m) => m.path),
+    ['deep/dir/xyz.ts', 'xyz-long.ts'],
+    'the file name decides before the path',
+  );
+  assert.deepEqual(
+    quickOpenMatches(['deep/dir/x.ts', 'a/x.ts'], 'x').map((m) => m.path),
+    ['a/x.ts', 'deep/dir/x.ts'],
+  );
+  assert.deepEqual(
+    quickOpenMatches(['b/x.ts', 'a/x.ts'], 'x').map((m) => m.path),
+    ['b/x.ts', 'a/x.ts'],
+  );
+});
+
+test('quick open and search start closed and idle, and show loading or running only while the host works', async () => {
+  const quick = quickBench(async () => ({ outcome: 'listed', files: [], truncated: false, unreadable: [] }));
+  assert.deepEqual(quick.last(), {
+    shown: false,
+    loading: false,
+    query: '',
+    workspaceId: 'w1',
+    files: undefined,
+    error: undefined,
+    stale: undefined,
+  });
+  const states: QuickOpenState[] = [];
+  const watched = followQuickOpen(
+    { list: async () => ({ outcome: 'listed', files: [], truncated: false, unreadable: [] }) },
+    (s) => states.push(s),
+  );
+  assert.deepEqual(states[0], { shown: false, loading: false, query: '' });
+  await watched.show();
+  assert.deepEqual([states[1]!.shown, states[1]!.loading], [true, true]);
+  assert.equal(states.at(-1)!.loading, false);
+
+  const search = searchBench(async () => found);
+  assert.deepEqual(search.states[0], { running: false });
+  assert.deepEqual(search.last(), { running: false, workspaceId: 'w1' });
+});

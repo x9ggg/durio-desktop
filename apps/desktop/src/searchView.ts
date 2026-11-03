@@ -61,27 +61,24 @@ export function fuzzyScore(query: string, path: string): { score: number; indice
 
 const nameLength = (path: string) => path.length - path.lastIndexOf('/') - 1;
 
-/** 匹配的文件：分数高的在前，同分时文件名短的、路径短的、遍历在前的在前。空查询按遍历顺序。 */
+/** 匹配的文件：分数高的在前，同分时文件名短的、路径短的在前，再按遍历顺序。空查询按遍历顺序。 */
 export function quickOpenMatches(
   files: string[],
   query: string,
   limit = SHOWN,
 ): Array<{ path: string; indices: number[] }> {
   if (!query) return files.slice(0, limit).map((path) => ({ path, indices: [] }));
-  return files
-    .flatMap((path, order) => {
-      const match = fuzzyScore(query, path);
-      return match ? [{ path, order, ...match }] : [];
-    })
-    .sort(
-      (a, b) =>
-        b.score - a.score ||
-        nameLength(a.path) - nameLength(b.path) ||
-        a.path.length - b.path.length ||
-        a.order - b.order,
-    )
-    .slice(0, limit)
-    .map(({ path, indices }) => ({ path, indices }));
+  return (
+    files
+      .flatMap((path) => {
+        const match = fuzzyScore(query, path);
+        return match ? [{ path, ...match }] : [];
+      })
+      // 排序是稳定的：其余都相同时保持遍历顺序。
+      .sort((a, b) => b.score - a.score || nameLength(a.path) - nameLength(b.path) || a.path.length - b.path.length)
+      .slice(0, limit)
+      .map(({ path, indices }) => ({ path, indices }))
+  );
 }
 
 /** 快速打开：每次显示都让宿主重新遍历；之后的磁盘事件只标出清单可能已过期。 */

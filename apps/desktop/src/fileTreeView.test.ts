@@ -446,3 +446,46 @@ test('the panel shows a page only for a usable workspace, and follows only an av
   assert.deepEqual(workspaceTarget(view('unavailable')), { id: undefined, root: undefined });
   assert.deepEqual(workspaceTarget(null), { id: undefined, root: undefined });
 });
+
+// —— 变异引出的边界 ——
+
+test('confirming without a dialog and renaming a selection whose folder is not shown do nothing', async () => {
+  const b = await attached();
+  await b.tree.confirm('x');
+  b.tree.select('dir/x.ts');
+  b.tree.startRename();
+  assert.equal(b.last().dialog, undefined, 'dir is not expanded, so dir/x.ts is not a listed entry');
+  assert.deepEqual(b.calls.operations, []);
+});
+
+test('the tree is marked working while the host performs an operation, and only the selected row is selected', async () => {
+  const b = await attached();
+  let during: TreeState | undefined;
+  b.results.outcome = (op) => {
+    during = b.last();
+    return done(op);
+  };
+  b.tree.select('a.txt');
+  b.tree.startCreate('createFile');
+  await b.tree.submit('n.ts');
+  assert.equal(during?.working, true);
+  assert.equal(b.last().working, false);
+
+  b.tree.select('src');
+  assert.deepEqual(
+    b.rows().map((r) => [r.key, r.selected]),
+    [
+      ['dir', false],
+      ['src', true],
+      ['a.txt', false],
+    ],
+  );
+});
+
+test('one unnamed entry is reported too, and note rows are never selected', async () => {
+  const b = bench();
+  b.dirs.set('', listed('', [entry('a.txt')], 1, 1));
+  await b.tree.attach('w1', '/ws');
+  assert.deepEqual(b.shown(), ['a.txt', '! 1 项的名称不是 UTF-8，未显示']);
+  assert.equal(b.rows()[1]!.selected, false);
+});

@@ -19,6 +19,7 @@ import type {
   SaveOutcome,
 } from '@durio/protocol';
 import {
+  MAX_TABS,
   compareView,
   noticeView,
   externalView,
@@ -964,7 +965,7 @@ test('renaming in the tree moves open tabs to the new path and keeps unsaved buf
   b.files.set('/ws/lib/b.ts', file('/ws/lib/b.ts', v('bbb'), 'b\n'));
 
   await b.editor.moved({ from: '/ws/dir', to: '/ws/lib', fromPath: 'dir', toPath: 'lib' }, (key) =>
-    key === '/ws/dir/b.ts' ? snap('mine\n') : snap('a\n', 1),
+    key === '/ws/dir/b.ts' ? snap('mine\n') : snap('not the disk text', 1),
   );
 
   assert.deepEqual(
@@ -974,6 +975,11 @@ test('renaming in the tree moves open tabs to the new path and keeps unsaved buf
   assert.equal(b.last().active, '/ws/lib/b.ts', 'the active tab follows');
   const a = b.tab('/ws/lib/a.ts');
   assert.deepEqual([a.file.path, a.file.target, a.file.inWorkspace], ['/ws/lib/a.ts', '/ws/lib/a.ts', 'lib/a.ts']);
+  assert.equal(
+    a.file.content.kind === 'text' && a.file.content.text,
+    'a\n',
+    'a clean tab keeps the disk content, not whatever the model holds',
+  );
   b.editor.loaded('/ws/lib/a.ts', a.generation, { revision: 1, eol: 'lf' });
   assert.equal(isDirty(b.tab('/ws/lib/a.ts')), false);
   const moved = b.tab('/ws/lib/b.ts');
@@ -1041,4 +1047,18 @@ test('the editor reveals a navigation once, and only while its tab is shown', ()
   assert.equal(revealTarget(reveal, 4, '/ws/a.ts'), undefined, 'already revealed');
   assert.equal(revealTarget(reveal, 3, '/ws/b.ts'), undefined, 'another tab is shown');
   assert.equal(revealTarget(undefined, 0, '/ws/a.ts'), undefined);
+});
+
+test('navigation opens as text only when asked, and reveals nothing when the tab limit refuses the file', async () => {
+  const b = await attached();
+  b.files.set('a.ts', file('/ws/a.ts'));
+  await b.editor.navigate('a.ts', { line: 1, column: 1 });
+  assert.deepEqual(b.calls.asText, [false]);
+
+  for (let i = 1; i < MAX_TABS; i += 1) await b.load(file(`/ws/f${i}.ts`));
+  b.files.set('extra.ts', file('/ws/extra.ts'));
+  const before = b.last().reveal;
+  await b.editor.navigate('extra.ts', { line: 2, column: 1 });
+  assert.equal(b.last().reveal, before, 'no tab, nothing to reveal');
+  assert.match(b.last().notice!.text, /最多同时打开 50 个标签/);
 });
