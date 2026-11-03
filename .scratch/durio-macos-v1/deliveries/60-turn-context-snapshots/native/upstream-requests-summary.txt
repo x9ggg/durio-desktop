@@ -1,0 +1,17 @@
+假上游收到的请求数: 2
+== 请求 1  /v1/responses
+  system 含 'SYNTHETIC_AGENTS_RULE_V1': True
+  system 含 'SYNTHETIC_AGENTS_RULE_V2': False
+  system 含 'SYNTHETIC_CLAUDE_RULE': False
+  system 含 'Package manager: pnpm': True
+  system 含 'test: vitest run': True
+  user: [{"type": "input_text", "text": "<attachment path=\"notes.md\" version=\"sha256:88d2e9dfdea21b34fee14e7280d89120b8095cd4de6d8f96fac9b2b7816c8e99\">\nSYNTHETIC_NOTES_V1\n\n</attachment>\n\nfirst turn about notes"}]
+== 请求 2  /v1/responses
+  system 含 'SYNTHETIC_AGENTS_RULE_V1': False
+  system 含 'SYNTHETIC_AGENTS_RULE_V2': True
+  system 含 'SYNTHETIC_CLAUDE_RULE': False
+  system 含 'Package manager: pnpm': True
+  system 含 'test: vitest run': True
+  user: [{"type": "input_text", "text": "<attachment path=\"notes.md\" version=\"sha256:88d2e9dfdea21b34fee14e7280d89120b8095cd4de6d8f96fac9b2b7816c8e99\">\nSYNTHETIC_NOTES_V1\n\n</attachment>\n\nfirst turn about notes"}]
+  assistant: [{"type": "output_text", "text": "SYNTHETIC_MODEL_REPLY", "annotations": []}]
+  user: [{"type": "input_text", "text": "<attachment path=\"src/a.ts\" lines=\"1-3\" version=\"sha256:5640256bcbfd043459940da32f879b0a08a277d38728d2df5e2d17be9adc4020\">\nexport function add(a, b) {\n  return a + b;\n}\n</attachment>\n\nsecond turn explain the selection"}]

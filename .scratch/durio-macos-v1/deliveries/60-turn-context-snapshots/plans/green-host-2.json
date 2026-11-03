@@ -1,0 +1,29 @@
+{
+  "argv": [
+    "cargo",
+    "test",
+    "-p",
+    "durio-desktop",
+    "run_manager::tests::turns",
+    "--",
+    "--color",
+    "never"
+  ],
+  "parser": "cargo",
+  "phase": "green",
+  "inputs": [
+    "apps/desktop/src-tauri/src",
+    "crates",
+    "Cargo.toml",
+    "Cargo.lock"
+  ],
+  "expectedTests": [
+    "run_manager::tests::turns::a_retry_is_the_same_submission_whatever_gate_decision_it_carries",
+    "run_manager::tests::turns::follow_up_turns_keep_the_task_and_carry_instructions_history_and_frozen_attachments",
+    "run_manager::tests::turns::a_turn_whose_context_cannot_be_prepared_is_not_accepted_and_nothing_is_sent",
+    "run_manager::tests::turns::the_same_key_replays_only_the_same_turn_with_the_same_attachments",
+    "run_manager::tests::turns::instruction_text_reaches_the_model_but_does_not_widen_what_a_command_may_touch"
+  ],
+  "timeoutMs": 300000,
+  "environment": "macOS 27.2 arm64；固定 Node／Pi SDK 1.4.0；假上游；实现后：提交摘要不含门控决定"
+}

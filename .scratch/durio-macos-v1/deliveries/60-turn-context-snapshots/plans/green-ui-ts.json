@@ -1,0 +1,42 @@
+{
+  "argv": [
+    "apps/desktop/sidecars/node/bin/node",
+    "--test",
+    "--test-reporter=tap",
+    "apps/desktop/src/bufferView.test.ts",
+    "apps/desktop/src/editorView.test.ts",
+    "apps/desktop/src/fileTreeView.test.ts",
+    "apps/desktop/src/gatewayStatusFeed.test.ts",
+    "apps/desktop/src/gatewayView.test.ts",
+    "apps/desktop/src/modelServiceView.test.ts",
+    "apps/desktop/src/reviewView.test.ts",
+    "apps/desktop/src/runView.test.ts",
+    "apps/desktop/src/searchView.test.ts",
+    "apps/desktop/src/startupView.test.ts",
+    "apps/desktop/src/toolchainView.test.ts",
+    "apps/desktop/src/turnContextView.test.ts",
+    "apps/desktop/src/workspaceView.test.ts"
+  ],
+  "parser": "tap",
+  "phase": "green",
+  "inputs": [
+    "apps/desktop/src",
+    "packages/protocol/src"
+  ],
+  "expectedTests": [
+    "attachments keep the order they were added in and the same file or selection is added once",
+    "a selection in a saved buffer becomes an attachment bound to the disk version the buffer shows",
+    "a selection that the host could not match to a disk version is not added, with the reason",
+    "the composer says whether the next input continues a task or starts a new goal",
+    "each context record shows its source, version and whether its content reached the model",
+    "a turn accepted before context was recorded says so instead of showing an empty context",
+    "a snapshot that is gone reads as missing, not as empty content",
+    "a submission keeps its idempotency key until the host has received it, and changed content gets a new one",
+    "the gate decision that let a task through is handed to the send, and none without a gate",
+    "the host’s reply to a submission: the received run, the original run of a repeat, or a conflict",
+    "the file selected in the tree can be added to the next turn; a folder or nothing cannot",
+    "a task waiting at the gate is sent only after a choice that allows it"
+  ],
+  "timeoutMs": 120000,
+  "environment": "macOS 27.2 arm64；固定 Node；实现后：apps/desktop 全部前端测试"
+}
