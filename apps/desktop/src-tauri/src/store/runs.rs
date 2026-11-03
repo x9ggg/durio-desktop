@@ -127,13 +127,24 @@ impl CoreStore {
         Ok(())
     }
 
-    /// 记下用户的停止请求（票 59）：只对尚未结束、尚未请求过停止的 Run 生效。返回是否记下。
+    /// 记下用户的停止请求（票 59）：只对尚未结束、尚未请求过停止的 Run 生效；它尚未结束的暂停同一事务里以 stopped
+    /// 结束。返回是否记下。
     pub fn request_run_stop(&mut self, run_id: &str, reason: &str) -> rusqlite::Result<bool> {
-        let changed = self.conn.execute(
+        let tx = self.conn.transaction()?;
+        let now = now_millis();
+        let changed = tx.execute(
             "UPDATE run SET stop_requested_at = ?3, stop_reason = ?2
              WHERE id = ?1 AND stop_requested_at IS NULL AND status IN ('accepted', 'running')",
-            params![run_id, reason, now_millis()],
+            params![run_id, reason, now],
         )?;
+        // 停止结束暂停（票 58）：同一事务，不留下「已请求停止、暂停仍未结束」的记录。
+        if changed == 1 {
+            tx.execute(
+                "UPDATE run_pause SET ended_at = ?2, end_kind = ?3 WHERE run_id = ?1 AND ended_at IS NULL",
+                params![run_id, now, enum_text(&super::PauseEnd::Stopped)],
+            )?;
+        }
+        tx.commit()?;
         Ok(changed == 1)
     }
 

@@ -1,0 +1,35 @@
+{
+  "argv": [
+    "cargo",
+    "test",
+    "-p",
+    "durio-desktop",
+    "--",
+    "--color",
+    "never",
+    "--test-threads",
+    "3",
+    "store::pauses::tests::a_stop_request_ends_the_open_pause",
+    "run_manager::tests::stop::stopping_a_paused_run_ends",
+    "run_manager::tests::stop::stopping_a_run_still_pausing"
+  ],
+  "parser": "cargo",
+  "phase": "red",
+  "inputs": [
+    "apps/desktop/src-tauri/src",
+    "apps/desktop/src",
+    "crates",
+    "packages/gateway/src",
+    "scripts/fake-upstream",
+    "Cargo.toml",
+    "Cargo.lock",
+    "pnpm-lock.yaml"
+  ],
+  "expectedTests": [
+    "store::pauses::tests::a_stop_request_ends_the_open_pause_in_the_same_transaction",
+    "run_manager::tests::stop::stopping_a_paused_run_ends_its_pause_and_it_reads_as_stopping_then_stopped",
+    "run_manager::tests::stop::stopping_a_run_still_pausing_ends_its_pause_and_it_reads_as_stopping_then_stopped"
+  ],
+  "timeoutMs": 900000,
+  "environment": "macOS 27.2 arm64；临时核心库；真实 Pi／Gateway／监督器、假上游；界面 runRow 由钉住的 Node 对宿主给出的 RunSummary 运行。修复前：停止请求不结束暂停记录（暂停保持到 Run 结束，以 runEnded 结束），视图在停止期间仍显示暂停"
+}

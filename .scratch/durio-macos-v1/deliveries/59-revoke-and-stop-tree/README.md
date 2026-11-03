@@ -54,3 +54,11 @@
 - 修正的既有不稳定：`group_stays_alive_while_a_descendant_survives_the_reaped_leader` 在僵尸阶段 unwrap 了 EPERM。
 - 限制：收束范围是命令的进程组，`setsid` 脱离的进程不在范围内；身份不明（监督器丢失前没收到 Started）的命令永久保持占用，交票 72 崩溃核对；后来核对到已收束时 `forced` 按原未决原因推断（有仍在运行的成员即视为强制过）；停止之后暂停不再扣住任何东西（`pause_holds` 经 `not_running` 看到停止），但暂停记录在核心库里保持到 Run 结束（结束方式 runEnded），界面在这段时间仍显示暂停；没有原生界面观察（父规格责任 2／4 的证据形式为「自动」）。
 - 流程：测试与 mutator 结束后按 worktree 路径清理 PPID=1 的 `bin/node -e`（每次 0 个）；未使用宽泛 pkill；`probes/` 为本机内核行为探针（C）。
+
+## 更正（2026-11-04，协调者核对后）
+
+- 上文限制中「停止之后……暂停记录在核心库里保持到 Run 结束（结束方式 runEnded），界面在这段时间仍显示暂停」被协调者判为确定缺陷（验收第 4 项、父规格责任 2、票 58 第 2 项），不作为限制。已修复：停止在派发锁内结束暂停，停止请求与暂停结束（新结束方式 `stopped`）同一事务写入核心库（`store/runs.rs` `request_run_stop`；`RunManager::begin_stop`）。暂停、继续与停止都在派发锁内生效，所以没有「已请求停止、暂停仍未结束」的持久状态；停止请求写不进去时暂停也不结束（同一事务回滚）。对已停止的暂停继续，答复需要重建。
+- 选在宿主侧修，而不是视图侧让停止请求优先于暂停：视图侧会留下互相矛盾的持久记录（暂停仍未结束、停止已请求），每个读取者都得再做一次同样的取舍；宿主侧只在 `stop_run` 一处决定，视图照原样显示。代价：票 58 的 `run_pause.end_kind` CHECK 不能就地修改，本票迁移（第 21 条）按原样重建 `run_pause` 与引用它的 `run_control`（记录原样搬过去、加 `stopped`）。
+- 用例（先写，RED `checks/red-stop-ends-pause` → GREEN `checks/green-stop-ends-pause-2`；首次 GREEN `green-stop-ends-pause` 为 COMPILE_ERROR，原样保留）：`store::pauses::tests::a_stop_request_ends_the_open_pause_in_the_same_transaction`、`run_manager::tests::stop::stopping_a_paused_run_ends_its_pause…`、`…stopping_a_run_still_pausing_ends_its_pause…`。后两条以钉住的 Node 对宿主给出的 `RunSummary` 运行界面的 `runRow`（`test_support::node_run_row`）：停止生效时显示「正在停止」、不显示暂停，收束后「已按请求停止」。「已停止的暂停继续答复需要重建」一条断言写在 RED 之后（随新增的结束方式一起）。
+- 由此 7164ee38 删去的「stop_run 移除内存中的暂停」重新加回，但它现在是持久状态的内存镜像（与核心库同一锁内改变），不是第二套判定；`pause_holds` 仍经 `not_running` 看到停止。
+- 检查：`crapper-rust-4.txt`（改动函数 `stop_run` 8、`begin_stop` 2、`after_stop` 5、`request_run_stop` 6、`resume_outcome` 9；首次覆盖率运行 `crapper-rust-4-flaky-coverage-run.txt` 中既有用例 `when_the_host_cannot_record_run_status…` 在负载约 108 时失败——它在假 Gateway 刚建好探针文件、尚未写入时读取，与本次改动无关），mutator `mutator-rust-stop-pause-*.txt`（结论见票据），pre-commit `checks/pre-commit-stop-ends-pause.txt`。

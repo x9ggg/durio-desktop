@@ -246,3 +246,44 @@ fn a_damaged_control_record_is_reported_rather_than_read_as_some_outcome() {
 
     assert!(fx.store.run_detail("r1").is_err());
 }
+
+/// 票 59：停止请求与它所结束的暂停在同一事务里写入（结束方式 stopped）：两者不会出现「已请求停止、暂停仍未结束」
+/// 的持久状态；停止请求写不进去时暂停也不结束。
+#[test]
+fn a_stop_request_ends_the_open_pause_in_the_same_transaction() {
+    let mut fx = fx();
+    accept(&mut fx, "r1");
+    accept(&mut fx, "r2");
+    fx.store.mark_run_running("r1").unwrap();
+    fx.store.mark_run_running("r2").unwrap();
+    begin(&mut fx, "r1", "k1");
+    let kept = begin(&mut fx, "r2", "k2");
+
+    assert!(fx.store.request_run_stop("r1", "用户请求停止").unwrap());
+    fx.store.inject_failure_for_test(
+        "CREATE TRIGGER fail_stop BEFORE UPDATE OF stop_requested_at ON run
+         BEGIN SELECT RAISE(ABORT, 'injected stop record failure'); END",
+    );
+    let failed = fx.store.request_run_stop("r2", "用户请求停止");
+
+    let stopped = detail(&fx, "r1").run;
+    assert_eq!(stopped.pause, None, "a stopped run is no longer paused");
+    assert!(stopped.stop_request.is_some());
+    let end: String = fx
+        .store
+        .conn
+        .query_row(
+            "SELECT end_kind FROM run_pause WHERE run_id = 'r1'",
+            [],
+            |r| r.get(0),
+        )
+        .unwrap();
+    assert_eq!(end, "stopped");
+    assert!(failed.is_err());
+    let unstopped = detail(&fx, "r2").run;
+    assert_eq!(unstopped.stop_request, None);
+    assert!(
+        matches!(unstopped.pause.as_deref(), Some(p) if format!("{p:?}").contains(&kept)),
+        "nothing was written: the pause is still open"
+    );
+}

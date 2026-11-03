@@ -63,6 +63,28 @@ pub fn pinned_node() -> PathBuf {
     durio_platform::current().node_executable(&repo_root().join("apps/desktop/sidecars"))
 }
 
+/// 界面的 Run 行（`apps/desktop/src/runView.ts` 的 `runRow`）对宿主给出的这份 Run 显示什么：以钉住的 Node 运行界面
+/// 代码，返回「标签 · 说明」。用于核对宿主视图与界面显示一致（票 59）。
+pub fn node_run_row(run: &durio_protocol::app::RunSummary) -> String {
+    let view = repo_root().join("apps/desktop/src/runView.ts");
+    let script = format!(
+        "const {{ runRow }} = await import({view:?}); const run = JSON.parse(process.argv[1]); \
+         const row = runRow(run, undefined, false); console.log(`${{row.label}} · ${{row.note}}`);",
+        view = view.display().to_string()
+    );
+    let output = std::process::Command::new(pinned_node())
+        .args(["--input-type=module", "-e", &script])
+        .arg(serde_json::to_string(run).unwrap())
+        .output()
+        .expect("钉住的 Node 可运行");
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    String::from_utf8_lossy(&output.stdout).trim().to_owned()
+}
+
 /// 测试用 TLS 材料：一次生成的测试 CA 及其签发的 `localhost`／`127.0.0.1` 服务端证书（PEM）。
 /// 只有测试构建的中继客户端额外信任这个 CA（[`crate::relay`]）。
 pub struct TestTls {

@@ -155,6 +155,7 @@ impl RunManager {
             Some(PauseEnd::Resumed) => RunControlOutcome::Repeated,
             Some(PauseEnd::RunEnded) => rebuild("Run 已结束"),
             Some(PauseEnd::HostRestarted) => rebuild("宿主已重新启动，原执行已不在"),
+            Some(PauseEnd::Stopped) => rebuild("Run 已被用户停止"),
             None => match self.resume_check(run_id) {
                 Err(refused) => refused,
                 Ok(()) => self.gate.locked(|| self.finish_resume(run_id, pause_id))?,

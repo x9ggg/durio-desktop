@@ -70,6 +70,10 @@ Implementation commits: a3c82d38, 63d9c8a5, 7164ee38；合并 c8280db7（并入 
 - 未做原生界面观察（父规格责任 2／4 的证据形式为「自动」；需要时用 `deliveries/50-edit-and-save/scripts/desktop-check.sh` 在隔离数据区观察停止按钮、停止未决与撤销按钮）。无待授权项。
 - TDD 偏差、首次失败、既有测试期望的改变与限制见 README「偏差、首次失败与限制」；合并提交说明里「stop_run 也移除暂停」一句已由 `7164ee38` 删去（冗余机制）。
 
+### 更正（2026-11-04，协调者核对后）
+
+README 限制里「停止后暂停记录保持到 Run 结束、界面仍显示暂停」判为确定缺陷（验收第 4 项、父规格责任 2、票 58 第 2 项），已在宿主侧修复：停止在派发锁内结束暂停，停止请求与暂停结束（新结束方式 `stopped`）同一事务写入；视图因此显示正在停止、收束后已按请求停止，对已停止的暂停继续答复需要重建。选宿主侧是为了只在 `stop_run` 一处决定、不留互相矛盾的持久记录；为此本票迁移按原样重建票 58 的 `run_pause`／`run_control`（加 `stopped`）。RED `checks/red-stop-ends-pause` → GREEN `checks/green-stop-ends-pause-2`；mutator 改动行 4/4 KILLED，手工变异 m9（停止不结束暂停记录）KILLED；改动函数 CRAP ≤ 9。详见 README「更正」。
+
 ## Comments
 
 - 2026-11-03：用户确认 29 张纵向切片后，本票作为 47 的子票在本地发布；标题、范围与直接依赖沿用已确认方案。未认领、未实施、未提交、未推送或写 GitHub，父票 47 保持不变。
@@ -78,3 +82,4 @@ Implementation commits: a3c82d38, 63d9c8a5, 7164ee38；合并 c8280db7（并入 
 - 2026-11-04：前置 57 已关闭，认领实施；本票分支 `codex/p1-59-revoke-and-stop-tree`。未推送、未写 GitHub。
 - 2026-11-04：协调者通知票 58 已整合；按通知把 `codex/p1-remaining`（`408f7630`）并入本票分支（合并 `c8280db7`，本票迁移为第 21 条），先写失败用例再实现停止／撤销与暂停的交叉（RED `red-pause-cross-2`）。
 - 2026-11-04：实施完成，代码提交 `a3c82d38`、`63d9c8a5`、`c8280db7`（合并）、`7164ee38`，记录与证据见 Delivery record；State 保持 open，待协调者整合核对。未推送、未写 GitHub。
+- 2026-11-04：按协调者核对意见修复「停止后界面仍显示暂停」：停止与暂停结束同一事务、同一派发锁（结束方式 `stopped`，迁移 21 重建 `run_pause`／`run_control`）；先写失败用例，见 Delivery record「更正」。未再并入集成分支，未推送。

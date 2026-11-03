@@ -863,10 +863,10 @@ impl RunManager {
             .map_err(|e| e.to_string())
     }
 
-    /// 用户停止一个 Run（票 59）。停止在派发锁内生效：之后不再交出新命令，同一把锁内关闭中继端点，之后的模型请求
-    /// 不再发往上游；在途命令先协作、宽限期满再强制终止，准备中的命令与待批的审批不再交出。再请 Provider 停止，
-    /// 宽限期内它没有结束该 Run 时宿主自己结束。停止请求随后写入核心库；写不进去时停止照样有效，按缺口显示并报错，
-    /// 不返回已受理。重复的请求不再生效；已结束的 Run 没有可停止的执行。
+    /// 用户停止一个 Run（票 59）。停止在派发锁内生效：之后不再交出新命令，同一把锁内结束暂停、关闭中继端点（之后的
+    /// 模型请求不再发往上游）并记下停止请求；在途命令先协作、宽限期满再强制终止，准备中的命令与待批的审批不再交出。
+    /// 再请 Provider 停止，宽限期内它没有结束该 Run 时宿主自己结束。停止请求写不进去时停止照样有效，按缺口显示并
+    /// 报错，不返回已受理。重复的请求不再生效；已结束的 Run 没有可停止的执行。
     pub fn stop_run(self: &Arc<Self>, run_id: &str) -> Result<StopAnswer, String> {
         let stopped = {
             let mut tools = unpoisoned(&self.gate.tools);
@@ -876,29 +876,48 @@ impl RunManager {
                 .insert(run_id.to_owned(), USER_STOP.to_owned())
                 .is_some()
             {
-                Some(false)
+                Some(None)
             } else {
-                tools
-                    .iter_mut()
-                    .filter(|(key, _)| key.0 == run_id)
-                    .for_each(|(_, tool)| tool.stop(USER_STOP));
-                self.close_endpoint(run_id);
-                Some(true)
+                Some(Some(self.begin_stop(&mut tools, run_id)))
             }
         };
         match stopped {
             None => Ok(StopAnswer::Ended {
                 run: self.summary(run_id)?,
             }),
-            Some(false) => Ok(StopAnswer::Repeated {
+            Some(None) => Ok(StopAnswer::Repeated {
                 run: self.summary(run_id)?,
             }),
-            Some(true) => self.after_stop(run_id),
+            Some(Some(recorded)) => self.after_stop(run_id, recorded),
         }
     }
 
-    /// 停止生效之后：收束在途读取、唤醒准备中的命令、请 Provider 停止并为它的确认计时，再记下停止请求。
-    fn after_stop(self: &Arc<Self>, run_id: &str) -> Result<StopAnswer, String> {
+    /// 在派发锁内生效一次停止：停止在途命令、结束暂停（票 58）、关闭中继端点，并把停止请求与它结束的暂停记入核心库
+    /// （同一事务）。暂停、继续与停止都在这把锁内生效，所以不会有继续落在停止与它的记录之间。返回记录结果。
+    fn begin_stop(
+        &self,
+        tools: &mut HashMap<ToolKey, ToolLife>,
+        run_id: &str,
+    ) -> Result<(), String> {
+        tools
+            .iter_mut()
+            .filter(|(key, _)| key.0 == run_id)
+            .for_each(|(_, tool)| tool.stop(USER_STOP));
+        unpoisoned(&self.gate.pauses).remove(run_id);
+        self.close_endpoint(run_id);
+        let mut store = self.store()?;
+        store
+            .request_run_stop(run_id, USER_STOP)
+            .map(drop)
+            .map_err(|e| e.to_string())
+    }
+
+    /// 停止生效之后：收束在途读取、唤醒准备中的命令、请 Provider 停止并为它的确认计时；停止请求没能记下时按缺口显示。
+    fn after_stop(
+        self: &Arc<Self>,
+        run_id: &str,
+        recorded: Result<(), String>,
+    ) -> Result<StopAnswer, String> {
         if let Some(run) = unpoisoned(&self.live).get_mut(run_id) {
             run.end_reads();
         }
@@ -914,11 +933,6 @@ impl RunManager {
         self.runtime.spawn(async move {
             tokio::time::sleep(PROVIDER_STOP_GRACE).await;
             manager.end_unconfirmed_stop(&id);
-        });
-        let recorded = self.store().and_then(|mut store| {
-            store
-                .request_run_stop(run_id, USER_STOP)
-                .map_err(|e| e.to_string())
         });
         self.changed(run_id);
         if let Err(e) = recorded {

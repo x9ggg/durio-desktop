@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "verdict": "KILLED",
+  "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+  "baseline": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-t59/Durio-desktop/.scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/checks/green-stop-ends-pause-2/receipt.json",
+    "sha256": "df4f3b1accb04c72cdef66dbc36a90c2332378a291a6db99294632c33f7edd77"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-t59/Durio-desktop/.scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/manual-mutants/m9-stop-keeps-pause-record/receipt.json",
+    "sha256": "b598b49369fa9af58e5048115b7d2aa8df249ff7a3ae56089d2344ac4fb5a3ea"
+  },
+  "actualChanges": [
+    "apps/desktop/src-tauri/src/store/runs.rs"
+  ],
+  "failureContains": [
+    "a stopped run is no longer paused"
+  ],
+  "killedBy": [
+    "store::pauses::tests::a_stop_request_ends_the_open_pause_in_the_same_transaction"
+  ]
+}

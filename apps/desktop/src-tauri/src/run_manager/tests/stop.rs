@@ -770,3 +770,61 @@ async fn revoking_an_approval_given_while_paused_refuses_the_held_call_and_the_p
     );
     fx.shutdown().await;
 }
+
+impl Fx {
+    /// 该 Run 暂停记录的结束方式（按受理顺序）。
+    fn pause_ends(&self, run_id: &str) -> Vec<Option<String>> {
+        let store = self.store.lock().unwrap();
+        store.pause_ends_for_test(run_id)
+    }
+}
+
+/// 停止生效时暂停随之结束（结束方式 stopped），宿主给界面的视图先是正在停止、收束之后是已停止，不再显示暂停。
+async fn a_stop_ends_the_pause(paused: bool) {
+    let fx = fx().await;
+    fx.withhold_cancels();
+    let run = fx.start("durio-fake:shell-gated");
+    let (tool_id, _, _) = fx.slow_command_running(&run.id).await;
+    let pause = pausing(fx.pause(&run.id));
+    if paused {
+        std::fs::write(fx.workspace.join("durio-go"), "").unwrap();
+        fx.until_paused(&run.id).await;
+    }
+
+    let shown = stopping(fx.manager.stop_run(&run.id));
+    let row = crate::test_support::node_run_row(&shown);
+    fx.tool_ended(&run.id, &tool_id).await;
+    let detail = fx.finished(&run.id).await;
+
+    assert_eq!(
+        shown.pause, None,
+        "the host no longer shows it paused: {:?}",
+        shown.pause
+    );
+    assert!(shown.stop_request.is_some());
+    assert!(
+        row.contains("正在停止"),
+        "the run row says it is stopping: {row}"
+    );
+    assert!(!row.contains("暂停"), "and not that it is paused: {row}");
+    assert_eq!(detail.run.pause, None);
+    let ended = crate::test_support::node_run_row(&detail.run);
+    assert!(ended.contains("已按请求停止"), "{ended}");
+    assert_eq!(fx.pause_ends(&run.id), [Some("stopped".to_owned())]);
+    let late = fx.resume(&run.id, &pause).outcome;
+    assert!(
+        matches!(&late, durio_protocol::app::RunControlOutcome::NeedsRebuild { detail } if detail.contains("停止")),
+        "a stopped run cannot be resumed: {late:?}"
+    );
+    fx.shutdown().await;
+}
+
+#[tokio::test]
+async fn stopping_a_paused_run_ends_its_pause_and_it_reads_as_stopping_then_stopped() {
+    a_stop_ends_the_pause(true).await;
+}
+
+#[tokio::test]
+async fn stopping_a_run_still_pausing_ends_its_pause_and_it_reads_as_stopping_then_stopped() {
+    a_stop_ends_the_pause(false).await;
+}
