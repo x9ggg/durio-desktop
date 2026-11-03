@@ -2098,6 +2098,8 @@ pub enum ChangeSource {
     IncludesYourEdits,
     /// 批次结果之后内容又变了，没有记录说明是谁改的。
     AttributionUncertain,
+    /// 现在的内容是用户在 durio 中拒绝改动、恢复写入的（票 63）。
+    Restored,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
@@ -2177,6 +2179,8 @@ pub struct BatchReview {
     /// None：写入者仍持有写入归属，或结果没能记下；此时没有可审阅的改动。
     pub result: Option<BatchResult>,
     pub files: Vec<ReviewFile>,
+    /// 对这个批次的恢复，按请求先后（票 63）。
+    pub restores: Vec<RestoreRecord>,
 }
 
 /// Inline Diff 的一侧。
@@ -2289,6 +2293,154 @@ pub enum AcceptRefusal {
         path: String,
     },
     /// 请求里没有文件，或逐文件接受不止一个文件。
+    InvalidRequest,
+}
+
+/// 拒绝改动（票 63）：把批次中的改动恢复为写入前基线中的版本。拒绝就是恢复请求：先核实写入者已收束，再预检
+/// 每一项此刻的对象、版本、权限与恢复材料；只恢复选定的改动，不把 Workspace 整体回滚到某个目录快照。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct RestoreChanges {
+    pub batch_id: String,
+    /// 逐文件（`paths` 恰好一项）或整批（批次的全部改动，`paths` 为空）。
+    pub scope: AcceptScope,
+    pub paths: Vec<String>,
+    pub on_conflict: ConflictChoice,
+}
+
+/// 预检发现冲突时怎么办。
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub enum ConflictChoice {
+    /// 默认：任一项冲突即整批暂缓，什么都不写。
+    HoldBatch,
+    /// 用户明确选择：只恢复无冲突项，冲突项保持原样。
+    CleanOnly,
+}
+
+/// 一项改动不能安全恢复的原因。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(
+    tag = "kind",
+    rename_all = "camelCase",
+    rename_all_fields = "camelCase"
+)]
+pub enum RestoreConflict {
+    /// 批次结果之后这里又有了改动（或读不到）：恢复会覆盖它。
+    ChangedSince { now: DiskObject },
+    /// 要恢复到的路径（重命名的原路径）已被后来的对象占用。
+    Occupied { path: String, now: DiskObject },
+    /// 恢复材料（基线内容）缺失或与登记的内容标识不符。
+    MaterialMissing { detail: String },
+    /// 批次结果没能确认这一项，不知道恢复会覆盖什么。
+    Unconfirmed { reason: GapReason },
+    /// 上级目录不存在（也不在本次恢复中）。
+    ParentMissing { path: String },
+    /// 上级目录不可写。
+    NotWritable { path: String },
+    /// 要删除的新建目录里还有不在本次恢复中的内容。
+    DirectoryNotEmpty,
+}
+
+/// 一项改动的恢复结局（按实际磁盘核对）。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(
+    tag = "outcome",
+    rename_all = "camelCase",
+    rename_all_fields = "camelCase"
+)]
+pub enum RestoreItemOutcome {
+    /// 已恢复为基线版本。
+    Restored,
+    /// 没有写入：整批暂缓，或写入失败而磁盘仍是恢复前的版本。
+    Untouched { detail: String },
+    /// 冲突，没有写入。
+    Conflict { conflict: RestoreConflict },
+    /// 写入中失败，磁盘既不是恢复前也不是基线版本，或没能核对：需要重新审阅。
+    Unknown { detail: String },
+}
+
+/// 恢复中的一项改动。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct RestoreItem {
+    pub path: String,
+    pub change: ChangeKind,
+    /// 要恢复到的基线版本（重命名时是原路径上的版本，本路径恢复为不存在）。
+    pub target: ObjectVersion,
+    /// 恢复前依据：预检时此刻磁盘上的对象（内容在批次结果检查点中）。
+    pub before: DiskObject,
+    /// None：开始恢复后没有记下这一项的结局（例如进程中断），实际效果未知。
+    pub outcome: Option<RestoreItemOutcome>,
+}
+
+/// 一次恢复的整体状态，按各项结局得出；部分恢复不显示为整批成功。
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub enum RestoreState {
+    /// 有冲突，按默认整批暂缓：什么都没有写。
+    Held,
+    /// 每一项都已恢复。
+    Restored,
+    /// 只有部分项恢复（其余冲突、未动或未知）。
+    Partial,
+    /// 没有任何一项恢复。
+    NothingRestored,
+    /// 开始后没有记下结束：进程中断，没有结局的项效果未知。
+    Interrupted,
+}
+
+/// 一次恢复的记录。恢复不删除或改写批次、接受、Trace 等历史。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct RestoreRecord {
+    pub id: String,
+    pub batch_id: String,
+    pub scope: AcceptScope,
+    pub on_conflict: ConflictChoice,
+    /// 恢复前依据所在的检查点（批次结果）。
+    pub basis_checkpoint: String,
+    #[ts(type = "number")]
+    pub requested_at: i64,
+    #[ts(type = "number | null")]
+    pub ended_at: Option<i64>,
+    pub state: RestoreState,
+    pub items: Vec<RestoreItem>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(
+    tag = "outcome",
+    rename_all = "camelCase",
+    rename_all_fields = "camelCase"
+)]
+pub enum RestoreOutcome {
+    /// 已预检（并按选择执行）：逐项结局见记录。
+    Done { restore: RestoreRecord },
+    /// 没有开始：什么都没有写，也没有记录。
+    Refused { reason: RestoreRefusal },
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(
+    tag = "kind",
+    rename_all = "camelCase",
+    rename_all_fields = "camelCase"
+)]
+pub enum RestoreRefusal {
+    UnknownBatch,
+    /// 批次的写入者尚未收束（或结果没能记下）。
+    NotSettled,
+    /// 另一个受管写入者正持有这个 Workspace 的写入归属。
+    WriterActive,
+    /// 有命令的进程收束尚未确认，它仍持有写入归属（停止未决）。
+    StopPending {
+        run_id: String,
+    },
+    NotInBatch {
+        path: String,
+    },
+    /// 逐文件恢复不是一项，或整批恢复带了路径。
     InvalidRequest,
 }
 

@@ -1,5 +1,6 @@
 // 改动审阅（票 62）：当前 Workspace 的 Change Batch 按批次倒序列出改动，逐文件或整批接受「磁盘现在」的版本，
-// 查看批次基线对磁盘现在的 Inline Diff。展示的一切都经宿主读回；判断都在 reviewView 的纯函数里。
+// 查看批次基线对磁盘现在的 Inline Diff；逐文件或整批拒绝即按检查点恢复（票 63）。展示的一切都经宿主读回；
+// 判断都在 reviewView／restoreView 的纯函数里。
 import { invoke } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -10,6 +11,8 @@ import {
   type AcceptOutcome,
   type BatchReview,
   type FileDiff,
+  type RestoreChanges,
+  type RestoreOutcome,
   type WorkspaceView,
 } from '@durio/protocol';
 import { mountInlineDiff, NO_DIFF, type InlineDiff } from './reviewDiff.ts';
@@ -22,6 +25,14 @@ import {
   type DiffPane,
   type FileRow,
 } from './reviewView.ts';
+import {
+  NO_RESTORE,
+  restoreAll,
+  restoreFile,
+  restoreHistory,
+  restoreNotice,
+  type RestoreNotice,
+} from './restoreView.ts';
 import { Facts } from './RunsPanel.tsx';
 import { composerTarget, DOT, latestOnly } from './runView.ts';
 import { noticeView, type Notice } from './workspaceView.ts';
@@ -51,6 +62,7 @@ function useReviews(workspaceId: string | undefined, onError: (e: unknown) => vo
 export function ReviewPanel({ workspace }: { workspace: WorkspaceView | null | undefined }) {
   const [notice, setNotice] = useState<Notice>();
   const [diff, setDiff] = useState<DiffPane>();
+  const [restored, setRestored] = useState<RestoreNotice>(NO_RESTORE);
   const failed = useCallback((e: unknown) => setNotice({ tone: 'err', text: String(e) }), []);
   const { batches, refresh } = useReviews(composerTarget(workspace).id, failed);
   const open = (batch: BatchReview, path: string) =>
@@ -64,6 +76,17 @@ export function ReviewPanel({ workspace }: { workspace: WorkspaceView | null | u
       setDiff(undefined);
       refresh();
     }, failed);
+  const restore = (request: RestoreChanges) =>
+    void invoke<RestoreOutcome>('restore_changes', { request }).then((outcome) => {
+      setRestored(restoreNotice(outcome));
+      setNotice(undefined);
+      setDiff(undefined);
+      refresh();
+    }, failed);
+  const merge = (batchId: string, path: string) => {
+    const batch = batches.find((b) => b.batchId === batchId);
+    if (batch) open(batch, path);
+  };
   const shown = noticeView(notice);
 
   return (
@@ -73,14 +96,53 @@ export function ReviewPanel({ workspace }: { workspace: WorkspaceView | null | u
       <p role="status" className={`mt-2 text-sm break-all empty:hidden ${shown.className}`}>
         {shown.text}
       </p>
+      <RestoreNoticeView notice={restored} restore={restore} merge={merge} />
       <DiffView pane={diff} accept={accept} close={() => setDiff(undefined)} />
       <p className="mt-2 text-sm text-muted empty:hidden">{emptyLine(batches)}</p>
       <div className="mt-3 flex flex-col gap-3">
         {batches.map((batch) => (
-          <BatchCardView key={batch.batchId} batch={batch} open={open} accept={accept} />
+          <BatchCardView key={batch.batchId} batch={batch} open={open} accept={accept} restore={restore} />
         ))}
       </div>
     </section>
+  );
+}
+
+/** 恢复的真实结局：逐项列出；整批暂缓时可以明确选择只恢复无冲突项，或打开冲突文件的 Diff 手动合并。 */
+function RestoreNoticeView(props: {
+  notice: RestoreNotice;
+  restore: (request: RestoreChanges) => void;
+  merge: (batchId: string, path: string) => void;
+}) {
+  const { notice } = props;
+  return (
+    <div
+      role="status"
+      hidden={notice === NO_RESTORE}
+      className="mt-2 flex flex-col gap-1 rounded-md border border-line p-3 text-xs"
+    >
+      <p className={`text-sm ${REVIEW_COLOR[notice.tone]}`}>{notice.text}</p>
+      <ul className="font-mono break-all text-body">
+        {notice.items.map((line) => (
+          <li key={line}>{line}</li>
+        ))}
+      </ul>
+      <div className="flex flex-wrap gap-2 empty:hidden">
+        <button
+          type="button"
+          hidden={!notice.cleanOnly}
+          onClick={() => props.restore(notice.cleanOnly!)}
+          className={BUTTON}
+        >
+          只恢复无冲突项
+        </button>
+        {notice.merge.map((path) => (
+          <button key={path} type="button" onClick={() => props.merge(notice.batchId!, path)} className={BUTTON}>
+            打开 Diff 手动合并：{path}
+          </button>
+        ))}
+      </div>
+    </div>
   );
 }
 
@@ -88,8 +150,10 @@ function BatchCardView(props: {
   batch: BatchReview;
   open: (batch: BatchReview, path: string) => void;
   accept: (request: AcceptChanges) => void;
+  restore: (request: RestoreChanges) => void;
 }) {
   const card = batchCard(props.batch);
+  const rejectAll = restoreAll(props.batch);
   return (
     <div className="rounded-md bg-subtle p-3 text-xs">
       <div className="flex items-center gap-2">
@@ -104,11 +168,21 @@ function BatchCardView(props: {
         >
           整批接受
         </button>
+        <button type="button" disabled={!rejectAll} onClick={() => props.restore(rejectAll!)} className={BUTTON}>
+          整批拒绝（恢复）
+        </button>
       </div>
-      <Facts facts={card.facts} />
+      <Facts facts={[...card.facts, ...restoreHistory(props.batch)]} />
       <ul className="mt-2 flex flex-col gap-2">
         {card.files.map((row) => (
-          <FileRowView key={row.path} row={row} open={() => props.open(props.batch, row.path)} accept={props.accept} />
+          <FileRowView
+            key={row.path}
+            row={row}
+            open={() => props.open(props.batch, row.path)}
+            accept={props.accept}
+            reject={restoreFile(props.batch, row.path)}
+            restore={props.restore}
+          />
         ))}
       </ul>
     </div>
@@ -117,8 +191,14 @@ function BatchCardView(props: {
 
 const REVIEW_COLOR = { ok: 'text-ok', err: 'text-err', active: 'text-active' } as const;
 
-function FileRowView(props: { row: FileRow; open: () => void; accept: (request: AcceptChanges) => void }) {
-  const { row } = props;
+function FileRowView(props: {
+  row: FileRow;
+  open: () => void;
+  accept: (request: AcceptChanges) => void;
+  reject: RestoreChanges | undefined;
+  restore: (request: RestoreChanges) => void;
+}) {
+  const { row, reject } = props;
   return (
     <li className="rounded bg-base px-2 py-1.5">
       <p className="flex flex-wrap items-center gap-2">
@@ -135,6 +215,9 @@ function FileRowView(props: { row: FileRow; open: () => void; accept: (request: 
         </button>
         <button type="button" disabled={!row.accept} onClick={() => props.accept(row.accept!)} className={BUTTON}>
           接受此文件
+        </button>
+        <button type="button" disabled={!reject} onClick={() => props.restore(reject!)} className={BUTTON}>
+          拒绝此文件（恢复）
         </button>
       </p>
       <Facts facts={row.versions} />

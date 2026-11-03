@@ -1131,7 +1131,7 @@ export type ChangeKind = { "kind": "created" } | { "kind": "modified" } | { "kin
 /**
  * 混合来源的标示。没有标示的改动是批次期间观察到的改动（不据此断言出自 Agent）。
  */
-export type ChangeSource = "includesYourEdits" | "attributionUncertain";
+export type ChangeSource = "includesYourEdits" | "attributionUncertain" | "restored";
 
 export type AcceptScope = "file" | "batch";
 
@@ -1184,7 +1184,11 @@ rootPath: string,
 /**
  * None：写入者仍持有写入归属，或结果没能记下；此时没有可审阅的改动。
  */
-result: BatchResult | null, files: Array<ReviewFile>, };
+result: BatchResult | null, files: Array<ReviewFile>, 
+/**
+ * 对这个批次的恢复，按请求先后（票 63）。
+ */
+restores: Array<RestoreRecord>, };
 
 /**
  * Inline Diff 的一侧。
@@ -1221,6 +1225,66 @@ export type StaleFile = { path: string,
 shown: ObjectVersion | null, now: DiskObject, };
 
 export type AcceptRefusal = { "kind": "unknownBatch" } | { "kind": "notSettled" } | { "kind": "notInBatch", path: string, } | { "kind": "unconfirmed", path: string, } | { "kind": "invalidRequest" };
+
+/**
+ * 拒绝改动（票 63）：把批次中的改动恢复为写入前基线中的版本。拒绝就是恢复请求：先核实写入者已收束，再预检
+ * 每一项此刻的对象、版本、权限与恢复材料；只恢复选定的改动，不把 Workspace 整体回滚到某个目录快照。
+ */
+export type RestoreChanges = { batchId: string, 
+/**
+ * 逐文件（`paths` 恰好一项）或整批（批次的全部改动，`paths` 为空）。
+ */
+scope: AcceptScope, paths: Array<string>, onConflict: ConflictChoice, };
+
+/**
+ * 预检发现冲突时怎么办。
+ */
+export type ConflictChoice = "holdBatch" | "cleanOnly";
+
+/**
+ * 一项改动不能安全恢复的原因。
+ */
+export type RestoreConflict = { "kind": "changedSince", now: DiskObject, } | { "kind": "occupied", path: string, now: DiskObject, } | { "kind": "materialMissing", detail: string, } | { "kind": "unconfirmed", reason: GapReason, } | { "kind": "parentMissing", path: string, } | { "kind": "notWritable", path: string, } | { "kind": "directoryNotEmpty" };
+
+/**
+ * 一项改动的恢复结局（按实际磁盘核对）。
+ */
+export type RestoreItemOutcome = { "outcome": "restored" } | { "outcome": "untouched", detail: string, } | { "outcome": "conflict", conflict: RestoreConflict, } | { "outcome": "unknown", detail: string, };
+
+/**
+ * 恢复中的一项改动。
+ */
+export type RestoreItem = { path: string, change: ChangeKind, 
+/**
+ * 要恢复到的基线版本（重命名时是原路径上的版本，本路径恢复为不存在）。
+ */
+target: ObjectVersion, 
+/**
+ * 恢复前依据：预检时此刻磁盘上的对象（内容在批次结果检查点中）。
+ */
+before: DiskObject, 
+/**
+ * None：开始恢复后没有记下这一项的结局（例如进程中断），实际效果未知。
+ */
+outcome: RestoreItemOutcome | null, };
+
+/**
+ * 一次恢复的整体状态，按各项结局得出；部分恢复不显示为整批成功。
+ */
+export type RestoreState = "held" | "restored" | "partial" | "nothingRestored" | "interrupted";
+
+/**
+ * 一次恢复的记录。恢复不删除或改写批次、接受、Trace 等历史。
+ */
+export type RestoreRecord = { id: string, batchId: string, scope: AcceptScope, onConflict: ConflictChoice, 
+/**
+ * 恢复前依据所在的检查点（批次结果）。
+ */
+basisCheckpoint: string, requestedAt: number, endedAt: number | null, state: RestoreState, items: Array<RestoreItem>, };
+
+export type RestoreOutcome = { "outcome": "done", restore: RestoreRecord, } | { "outcome": "refused", reason: RestoreRefusal, };
+
+export type RestoreRefusal = { "kind": "unknownBatch" } | { "kind": "notSettled" } | { "kind": "writerActive" } | { "kind": "stopPending", runId: string, } | { "kind": "notInBatch", path: string, } | { "kind": "invalidRequest" };
 
 /**
  * 一次 ToolCall 的完整结果与实际交给模型的结果视图，分别读取。

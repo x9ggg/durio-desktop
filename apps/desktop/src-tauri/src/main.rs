@@ -12,6 +12,7 @@ mod model_settings;
 mod project_files;
 mod redact;
 mod relay;
+mod restore;
 mod review;
 mod run_manager;
 mod shared;
@@ -31,10 +32,10 @@ use durio_protocol::app::{
     BufferDraft, CheckFile, DiskState, EVENT_GATEWAY_STATUS, FileDiff, FileOperation,
     FileOperationOutcome, GateChoice, GateDecision, GatewayStatusUpdate, ListDirectory, ListFiles,
     ModelSettings, ModelSettingsView, OpenFile, OpenWorkspace, RecoveredDraft, RegisterToolchain,
-    RunAcceptance, RunControlAnswer, RunDetail, RunReadiness, RunSummary, SaveAs, SaveAsOutcome,
-    SaveFile, SaveModelSettings, SaveOutcome, SearchOutcome, SearchQuery, StartupReport,
-    StopAnswer, ToolCallRecords, ToolCandidate, ToolchainDiscovery, ToolchainView, TurnSubmission,
-    WatchState, Workspace, WorkspaceRules, WorkspaceView,
+    RestoreChanges, RestoreOutcome, RunAcceptance, RunControlAnswer, RunDetail, RunReadiness,
+    RunSummary, SaveAs, SaveAsOutcome, SaveFile, SaveModelSettings, SaveOutcome, SearchOutcome,
+    SearchQuery, StartupReport, StopAnswer, ToolCallRecords, ToolCandidate, ToolchainDiscovery,
+    ToolchainView, TurnSubmission, WatchState, Workspace, WorkspaceRules, WorkspaceView,
 };
 use host::{BlockedStartup, Host, Launched};
 use model_service::ModelSources;
@@ -371,6 +372,15 @@ async fn review_diff(
     off_main(move || review.diff(&batch_id, &path)).await?
 }
 
+/// 拒绝改动：逐文件或整批按检查点恢复（票 63）。宿主先核实写入者已收束并逐项预检；默认有冲突整批暂缓。
+#[tauri::command]
+async fn restore_changes(
+    host: State<'_, Host>,
+    request: RestoreChanges,
+) -> Result<RestoreOutcome, String> {
+    host.restore.restore(&request).await
+}
+
 /// 逐文件或整批接受展示中的版本；宿主先按此刻的磁盘核对。
 #[tauri::command]
 async fn accept_changes(
@@ -498,7 +508,8 @@ fn main() {
             tool_call_records,
             review_batches,
             review_diff,
-            accept_changes
+            accept_changes,
+            restore_changes
         ])
         .build(tauri::generate_context!())
         .expect("durio 启动失败")

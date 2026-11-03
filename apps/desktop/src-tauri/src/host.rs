@@ -17,6 +17,7 @@ use crate::gateway::{Gateway, GatewayLaunch};
 use crate::model_service::{ModelSources, select};
 use crate::model_settings::ModelConfig;
 use crate::project_files::ProjectFiles;
+use crate::restore::Restore;
 use crate::review::Review;
 use crate::run_manager::{RunDeps, RunManager, UiEvent};
 use crate::store::CoreStore;
@@ -63,6 +64,8 @@ pub struct Host {
     pub runs: Arc<RunManager>,
     /// 按实际版本审阅与接受 Change Batch 的改动（票 62）。
     pub review: Arc<Review>,
+    /// 拒绝改动：按检查点恢复（票 63），与 Run 共用写入归属。
+    pub restore: Arc<Restore>,
     pub gateway_status: watch::Receiver<GatewayStatusUpdate>,
     /// 本实例拉起的 Gateway；退出时取出并收束。
     pub gateway: Mutex<Option<Gateway>>,
@@ -157,6 +160,7 @@ impl Host {
         supervisors.self_check().await;
         let blobs = Arc::new(BlobStore::new(area.clone()));
         let review = Arc::new(Review::new(store.clone(), blobs.clone()));
+        let restore_parts = (store.clone(), blobs.clone(), buffers.clone());
         let runs = RunManager::start(RunDeps {
             store,
             blobs,
@@ -184,6 +188,12 @@ impl Host {
             toolchain,
             model: model_config,
             review,
+            restore: Arc::new(Restore::new(
+                restore_parts.0,
+                restore_parts.1,
+                restore_parts.2,
+                runs.writes(),
+            )),
             runs,
             gateway_status: gateway.status(),
             gateway: Mutex::new(Some(gateway)),
