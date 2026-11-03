@@ -161,6 +161,10 @@ test('reopening reads back the kept output and then follows only newer chunks of
     'the replay fills in what came before it',
   );
   assert.equal(late.dropped, 5);
+
+  const fresh = new OutputFeed('i1');
+  assert.deepEqual(fresh.replay({ instanceId: 'i1', chunks: [], droppedBytes: 0 }), []);
+  assert.equal(fresh.accept(chunk(0, 'first')), true, 'after an empty read-back the very first chunk is shown');
 });
 
 test('terminal bytes are written as they are; stderr through pipes is marked, not merged into stdout', () => {

@@ -637,6 +637,12 @@ async fn an_unconfirmed_collection_keeps_the_session_occupied_until_its_group_is
         }),
     });
 
+    // 核对是按间隔进行的：几个间隔之后组里仍有成员，收束仍未确认。
+    tokio::time::sleep(SETTLE_PROBE * 6).await;
+    assert!(matches!(
+        fx.view(&session).instance.collection,
+        Some(ProcessCollection::Pending { .. })
+    ));
     let refused = fx.terminals.restart(&session, None).await.unwrap_err();
     assert!(refused.contains("收束未确认"), "{refused}");
     assert_eq!(fx.view(&session).instance.instance_id, instance_id);
@@ -650,4 +656,35 @@ async fn an_unconfirmed_collection_keeps_the_session_occupied_until_its_group_is
     assert_eq!(settled.instance.instance_id, instance_id);
     let restarted = fx.terminals.restart(&session, None).await.unwrap();
     assert_eq!(restarted.instance.seq, first.instance.seq + 2);
+}
+
+#[test]
+fn kept_output_drops_the_oldest_chunks_beyond_the_limit_and_counts_their_bytes() {
+    let mut output = Output::default();
+    output.push("i1", OutputStream::Terminal, &vec![b'a'; OUTPUT_KEEP]);
+    assert_eq!(
+        (output.chunks.len(), output.dropped),
+        (1, 0),
+        "exactly at the limit nothing is dropped"
+    );
+
+    let chunk = output.push("i1", OutputStream::Stderr, b"b");
+    assert_eq!(chunk.index, 1);
+    assert_eq!(decode(&chunk.data), b"b");
+    assert_eq!(output.chunks.len(), 1);
+    assert_eq!(output.dropped, OUTPUT_KEEP as u64);
+    assert_eq!(output.kept, 1);
+}
+
+#[tokio::test]
+async fn an_instance_the_host_does_not_know_has_no_output_and_nothing_dropped() {
+    let fx = fx_checked(false).await;
+    assert_eq!(
+        fx.terminals.output("unknown"),
+        TerminalOutput {
+            instance_id: "unknown".into(),
+            chunks: vec![],
+            dropped_bytes: 0,
+        }
+    );
 }
