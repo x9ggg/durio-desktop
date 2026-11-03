@@ -71,3 +71,17 @@ P1 剩余票授权内的相关回归修复，无票号。分支 `codex/p1-fix-or
 - 夹具 drop 时结束进程组依赖登记的 pid。如果假进程在写下登记文件之前就失去宿主（启动最初的几毫秒），只能靠 ppid 检查，在 6 s 内退出。
 - 组长已退出并被回收后，组内其他成员由各自脚本的 guard 处理（子进程脚本同样带 guard）。不带 guard、由测试另行拉起的 Node 脚本不在本次范围内；`FakeUpstream` 本来就在 stdin 结束时退出，并设置了 `kill_on_drop`。
 - 其他 worktree 和 mutator 工作副本中已有的孤儿按要求没有处理，需由协调者或各自的 owner 清理。基线早于本修复的分支和副本，在合入前仍会产生孤儿。
+
+## 合并记录（merge-1）
+
+2026-11-04 在本 worktree 执行 `git merge --no-ff --no-commit codex/p1-remaining`（集成分支 tip `af1e6d7a`），合并提交 `3c0763ad`。基线 `dd590669` 之后，集成分支只合入了票 56 的原生补证与 docs（`.scratch` 记录、README、SYNC），本分支没有改动这些文件，所以没有冲突，也没有迁移和协议变化。
+
+| 检查 | 证据（`checks/merge-1/`） | 结果 |
+| --- | --- | --- |
+| `cargo test -p durio-desktop -- gateway:: run_manager::`（合并后的工作区） | `cargo-test-gateway-run_manager.txt` | 108 passed，0 failed，4 ignored |
+| 上述运行前／后（结束后等 8 s）孤儿计数 | `orphans-before-cargo-test.txt`／`orphans-after-cargo-test.txt` | 0 → 0 |
+| pre-commit（合并提交） | `pre-commit.txt` | PASS；暂存差异只有文档，hook 只做了文档检查 |
+| `pnpm check`（合并提交 `3c0763ad`，显式运行） | `pnpm-check.txt`；`pnpm-check-head.txt` | exit 0；durio-desktop 398 passed，13 ignored |
+| `pnpm check` 前／后孤儿计数 | `orphans-before-pnpm-check.txt`／`orphans-after-pnpm-check.txt` | 0 → 0 |
+
+计数脚本仍是 `orphan-counts/count.sh`。第一次调用 cargo 时把两个过滤器写在 `--` 之前，cargo 报参数错误、没有运行测试；那份输出已删除，表中是改正后重跑的结果。
