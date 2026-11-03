@@ -1,0 +1,15 @@
+# 核心库 /private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/t58/gui/home/Library/Application Support/app.durio.desktop.dev/core.db（app 运行中只读查询）
+## run_pause
+01a1a2b8-5e4a-77ac-8cbb-e1260ae511f2|01a1a2b7-dafc-7600-93da-7d4809660c29|1793731354186||1793731582899|hostRestarted
+01a1a2bc-a69a-7723-9542-879c27d9dcbd|01a1a2bc-7b17-7187-a5e1-7f535198704f|1793731634842|1793731634843|1793731738532|resumed
+01a1a2be-f74f-7307-8fea-7f1a09ea4334|01a1a2be-ca53-74f0-b818-c973ea4c95ab|1793731786575|1793731808409|1793731840973|resumed
+## run_control
+1|01a1a2b7-dafc-7600-93da-7d4809660c29|pause|01a1a2b8-5e4a-77ac-8cbb-e1260ae511f2|1793731354186|{"kind":"applied"}
+2|01a1a2bc-7b17-7187-a5e1-7f535198704f|pause|01a1a2bc-a69a-7723-9542-879c27d9dcbd|1793731634843|{"kind":"applied"}
+3|01a1a2bc-7b17-7187-a5e1-7f535198704f|resume|01a1a2bc-a69a-7723-9542-879c27d9dcbd|1793731738532|{"kind":"applied"}
+4|01a1a2be-ca53-74f0-b818-c973ea4c95ab|pause|01a1a2be-f74f-7307-8fea-7f1a09ea4334|1793731786576|{"kind":"applied"}
+5|01a1a2be-ca53-74f0-b818-c973ea4c95ab|resume|01a1a2be-f74f-7307-8fea-7f1a09ea4334|1793731840973|{"kind":"applied"}
+## run
+01a1a2b7-dafc-7600-93da-7d4809660c29|running|
+01a1a2bc-7b17-7187-a5e1-7f535198704f|completed|SYNTHETIC_OUTSIDE_SEEN
+01a1a2be-ca53-74f0-b818-c973ea4c95ab|completed|SYNTHETIC_PAUSE_RESUMED

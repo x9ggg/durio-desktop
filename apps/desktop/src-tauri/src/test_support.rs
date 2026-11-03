@@ -150,6 +150,20 @@ impl FakeUpstream {
             .map(|b| serde_json::from_slice(&b).unwrap())
             .unwrap()
     }
+
+    /// 放行此刻停住的响应流（`held` 场景，票 58），返回放行了几个。
+    pub async fn release(&self) -> u64 {
+        let reply = reqwest::Client::new()
+            .post(format!("http://127.0.0.1:{}/__fake/release", self.port))
+            .send()
+            .await
+            .unwrap()
+            .bytes()
+            .await
+            .unwrap();
+        let reply: serde_json::Value = serde_json::from_slice(&reply).unwrap();
+        reply["released"].as_u64().unwrap()
+    }
 }
 
 /// 目录下全部文件内容（递归）。

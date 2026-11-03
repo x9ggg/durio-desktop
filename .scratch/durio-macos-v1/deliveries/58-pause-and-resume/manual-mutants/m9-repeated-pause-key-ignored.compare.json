@@ -1,0 +1,10 @@
+{
+  "baseline": ".scratch/durio-macos-v1/deliveries/58-pause-and-resume/manual-mutants/baseline-host-3/receipt.json",
+  "mutant": ".scratch/durio-macos-v1/deliveries/58-pause-and-resume/manual-mutants/m9-repeated-pause-key-ignored/receipt.json",
+  "changedInputs": [
+    "apps/desktop/src-tauri/src/run_manager/pause.rs"
+  ],
+  "failureContains": [
+    "a late copy of the first pause does not pause again"
+  ]
+}

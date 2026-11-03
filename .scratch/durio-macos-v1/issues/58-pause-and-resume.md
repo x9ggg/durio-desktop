@@ -3,15 +3,17 @@
 ID: 58
 Type: task
 Status: ready-for-agent
-State: open
-Assignee: Claude Code 本地会话（2026-11-04 起由 P1 剩余票协调者派发 implementer 子 agent；分支 codex/p1-58-pause-and-resume，自集成分支 codex/p1-remaining 认领提交起）
+State: closed
+Resolution: completed（协调者在集成分支核对通过后本地关闭；属本轮授权的技术交付，不代表 P1 用户验收）
+Assignee: none
 Blocked by: 57
 Parent: 47
 Stage: P1
 GitHub: none
 GitHub last known: not-created
 Sync: pending（仅本地发布；恢复后按真实映射同步正文、父子及阻塞关系）
-Updated: 2026-11-04（认领，开始实施）
+Updated: 2026-11-04（协调者整合核对通过，本地关闭）
+Implementation commits: 1debd1c2, 57f8de58；记录见本票 Delivery record 所在 docs 提交
 
 父规格：[47：P1 创建并运行](47-p1-create-and-run.md)。沿用其已确认范围、领域契约、验证规则与授权边界；编号为本地编号。
 
@@ -33,8 +35,49 @@ Updated: 2026-11-04（认领，开始实施）
 
 验证沿用[父规格的 Testing Decisions](47-p1-create-and-run.md#testing-decisions)与[18 行验收映射](47-p1-create-and-run.md#18-行验收映射)；本票通过只证明本切片，不自动宣告整个 P1 通过。领域依据：[票 10](10-execution-lifecycle.md)、[票 20](20-workbench-prototype.md)、[票 8](08-security-boundaries.md)。以现行决议为准，原型与旧记录不覆盖父规格的收口顺序。
 
+## Delivery record（2026-11-04，本地提交、未推送；待协调者整合核对）
+
+实施者：Claude Code implementer 子 agent，worktree `/Users/nineofour/.codex/worktrees/durio-p1-t58/Durio-desktop`，分支 `codex/p1-58-pause-and-resume`，基线 `0cf5d3d3`。设计、迁移、协议、证据与限制详见[交付 README](../deliveries/58-pause-and-resume/README.md)。未调用真实模型，未读写 Keychain，未改 TCC、证书或签名；未推送、未写 GitHub；父票 47 未改。
+
+**提交：** `1debd1c2`（协议、迁移 1 条、宿主暂停／继续、界面、假上游场景与用例）、`57f8de58`（原生核对发现的主线程 panic 修复＋覆盖／变异驱动的补充用例）。
+
+### 验收逐项
+
+| 验收条目                                                                                                             | 结论                                      | 证据                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| -------------------------------------------------------------------------------------------------------------------- | ----------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1 请求暂停后立即阻止新步骤，先显示正在暂停；在途模型、工具或文件动作到达可继续边界后才显示已暂停                     | 已证明（自动＋原生）                      | `run_manager::tests::pause::a_pause_while_a_command_runs…`（在途命令＋文件写跑完、结果记下不交还、上游请求数不变）、`a_pause_while_the_model_streams…`（在途模型收完、提出的命令不交出）、`a_pause_landing_after_the_last_wait_but_before_dispatch…`（派发点扣住）；`checks/red-host`→`green-host-2`；手工变异 m1、m2、m3 KILLED；`native/58-n04`→`n05`→`n06`                                                                                                                                                        |
+| 2 执行阶段、等待原因、连接状态与控制请求分别表达，暂停不被误写为完成、进程挂起或已停止全部资源                       | 已证明（自动＋原生）                      | `RunSummary.status` 仍为 `running`，`pause` 两态单列，审批卡单列等待原因，`RunDetail.controls` 单列控制请求（各用例断言）；`pauseView` 用例断言文案不含完成／停止／挂起并注明 Run 尚未结束、进程未挂起、资源与授权保留；`store::pauses::tests` 6 项；`native/58-n01`、`n02`；连接状态沿用既有 Gateway 状态行                                                                                                                                                                                                         |
+| 3 暂停期间审批通过只更新授权结果，任务保持暂停，须明确继续；重复／迟到控制消息不导致重复派发                         | 已证明（自动＋原生）                      | `an_approval_given_while_paused_only_updates_the_approval…`（批准后仍已暂停、不开批次、不交出；继续后只执行一次；迟到继续与重复批准不再执行）；`a_pause_while_a_command_runs…`（同键／异键重复暂停为 repeated、重复继续为 repeated、Run 结束后迟到的首个暂停副本为 repeated）；m4、m9 KILLED；`native/58-n01`→`n02`→`n03`（`written.log`、`durio-ran.log` 各一行）                                                                                                                                                   |
+| 4 继续核对 Run、资源、版本与有效授权；不能继续原执行时明确转到重建流程，不暗中创建新 Run 或重放动作                  | 已证明（自动）；部分：重建入口本身属票 72 | `a_resume_that_cannot_continue_the_original_run…`（Gateway 消失→needsRebuild、Run 数不变、不交出）、`a_gap_while_paused…`、`host::tests::a_pause_left_open_when_the_app_last_stopped…`（`checks/red-restart`→`green-restart`）、`a_resume_whose_checks_fail…`（工具链不一致→refused、暂停保持；恢复后继续生效、继续不代替批准）；交出前照常重新形成并核对有效授权与声明资源（票 57 路径）；m5、m6、m7、m8 KILLED。Provider 版本不单独比对：Gateway 断开即结束全部执行中 Run，活 Run 的绑定不会改变（见 README 限制） |
+| 5 用实际模型／工具／文件路径的可控夹具验证在途暂停、等待审批时暂停、批准后仍暂停及继续后的下一步；界面与宿主事实一致 | 已证明（自动＋原生）                      | 假上游新场景 `pause-gated`（在途命令写文件）、`model-held`（模型响应停住待 `/__fake/release`），真实 Pi SDK 1.4.0 经中继与监督器；界面 `native/58-n01`–`n06` 与 `native/store-rows.txt`、假上游请求计数一致；`checks/red-ui`→`green-ui-2`、`mutator-ts-pauseView.txt` 11/11                                                                                                                                                                                                                                          |
+
+### 检查与指标
+
+两个代码提交的 pre-commit `pnpm check` 均 PASS（`checks/pre-commit-feature.txt`、`pre-commit-fix.txt`，最终 cargo desktop 438 通过／13 忽略）。crapper：本票 Rust 函数最高 9.0、TS（含 `RunsPanel.tsx` 组件）最高 5；dryer 仅剩形状相同而语义不同的两对；mutator：`pause.rs`＋`store/pauses.rs` 36/36、`run_manager.rs` 改动行 3/3、`pauseView.ts` 11/11；手工结构变异 m1–m9 KILLED。详见 README。
+
+### 迁移与协议（供整合）
+
+- 新增 **1 条迁移**（`-- 票 58：`）：`run_pause`、唯一部分索引 `run_pause_open`、`run_control`；升级用例已撤掉。
+- 协议新增 `app::RunPause`、`RunControlKind`、`RunControlOutcome`、`RunControlView`、`RunControlAnswer`；`RunSummary.pause`、`RunDetail.controls`；Tauri `pause_run`、`resume_run`。`control`（Gateway）协议未改。
+- 与并行票可能冲突：`run_manager.rs`（`dispatch`、`halted`→`not_running`、`prepare_tool`／`run_tool` 拆分、`answer_tool`、`release`、`start`、`DispatchGate.pauses`、`ToolLife.parked`、`RunManager.runtime`）、`store.rs` 迁移末尾、`store/runs.rs` 摘要查询、`crates/protocol/src/app.rs`、`main.rs` 命令表、`RunsPanel.tsx`、`fake-model.mjs`、`run_manager/tests/approvals.rs`（助手改为 `pub(super)`）。
+
+### 未覆盖、偏差与继续条件
+
+TDD 偏差、首次失败（原生首击崩溃）与限制见 README「偏差、首次失败与限制」：模型调用不能中途暂停；暂停期间保持写入归属；停止 Run（59）须先结束暂停；重建入口（72）；部分情形只有自动证据。无待授权项。
+
+## Closeout record（2026-11-04，本地关闭）
+
+- 整合：合并 `2511273f`（无文本冲突，迁移最终第 20 条），集成分支快进至 `5ab1cf9b`。自本票基线以来集成分支只有纯文档提交 `d5fc37b8`，合并结果的代码树与本票最终代码提交 `57f8de58` 一致，沿用该提交 pre-commit `pnpm check` PASS；合并提交 hook 只做文档检查（`checks/merge-1/pre-commit.txt`），另跑 `cargo test -p durio-desktop store::` 78 通过、`protocol:check` 通过（首次未载入 cargo env exit 127，属无效运行）。前置 57 已关闭。
+- 协调者核对：验收 1、2、3、5 有宿主、存储与界面测试，手工变异 m1–m9 KILLED，mutator 全杀，原生观察 58-n01..n06。第 4 项：继续前核对 Run、资源与有效授权，不能继续原执行时答复 `needsRebuild`、不建新 Run、不交出结果，已证明；以新 Run 重建的入口由 [票 72](72-crash-reconciliation.md) 验收项承接（「需要重建则由用户明确继续并创建新 Run」），不属本票缺口。Provider 版本不单独比对：Gateway 断开即结束全部执行中 Run，活 Run 的绑定不会改变，协调者认可。模型在途、Gateway 消失、继续核对不通过只有自动证据，父规格相应行证据形式为自动，不另列缺口。
+- 交接：[票 59](59-revoke-and-stop-tree.md) 停止或撤销须先结束暂停，撤销判定加在 halted（已直接通知 59 实施者先并入集成分支）；[票 61](61-pi-coding-tools.md) 新工具走 `gate.tools` → `prepare_tool` → `run_tool` → `answer_tool` 即受暂停约束，新等待点用 `Parked` 标记；[票 72](72-crash-reconciliation.md) 重建入口与崩溃后 Run 仍显示「运行中」。
+- 保留：宿主 RED 只证明 API 不存在（扣住点效力由手工变异补证）、四类用例写在实现之后、RED 后删除不可观察判定等 TDD 偏差；原生首击 SIGABRT（同步命令里 `tokio::spawn`）的首次失败与修复；若干 INVALID 运行（诊断写错、编译错误、`spawn cargo EAGAIN`）；在途模型调用不能中途暂停、暂停期间保持写入归属等限制。原生观察为 ad-hoc debug 构建，不代表 Tier A。
+- 本次关闭不改父票 47，不代表 P1 阶段或 18 行验收通过；未推送、未写 GitHub。
+
 ## Comments
 
 - 2026-11-03：用户确认 29 张纵向切片后，本票作为 47 的子票在本地发布；标题、范围与直接依赖沿用已确认方案。未认领、未实施、未提交、未推送或写 GitHub，父票 47 保持不变。
 - 2026-11-04：票 57 交接（协调者登记）：暂停等待放在 `await_decision` 返回 Ok 之后、`write_batch` 之前，不要并入 halted，否则审批会被记为过时。
 - 2026-11-04：前置 57 已关闭，认领实施；本票分支 `codex/p1-58-pause-and-resume`。未推送、未写 GitHub。
+- 2026-11-04：实施完成，提交 `1debd1c2`、`57f8de58`，交付记录见上；`State` 保持 open，待协调者整合核对。未推送、未写 GitHub。
+- 2026-11-04：整合登记（merger）：合并提交 `2511273` 并入集成分支 `d5fc37b8`（仅文档，无冲突）；本票迁移（`-- 票 58：`，`run_pause`／`run_pause_open`／`run_control`）最终为 `MIGRATIONS` 第 20 条（索引 19，`user_version` 20），位于末尾。
+- 2026-11-04：协调者整合核对通过，本地 closed／completed，清除认领；见 Closeout record。

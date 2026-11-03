@@ -25,6 +25,7 @@ import type {
   WorkspaceView,
 } from '@durio/protocol';
 import { accessFact } from './approvalView.ts';
+import { pauseLine } from './pauseView.ts';
 
 export type Tone = 'ok' | 'err' | 'active';
 
@@ -194,15 +195,16 @@ function boundaryFact(grant: ToolCallView['grant']): string {
 
 export const DOT: Record<Tone, string> = { ok: 'bg-ok', err: 'bg-err', active: 'bg-active' };
 
+/** Run 列表的一行：有未结束的暂停时显示暂停两态（票 58），否则显示执行状态。 */
 export function runRow(run: RunSummary, live: string | undefined, selected: boolean) {
-  const status = describeRun(run.status);
+  const shown = pauseLine(run) ?? describeRun(run.status);
   const gap = run.traceGap === null ? '' : `Trace 记录缺口：${run.traceGap}`;
   const stop = stopView(run);
   return {
-    label: status.label,
-    dot: DOT[status.tone],
+    label: shown.label,
+    dot: DOT[shown.tone],
     output: runOutput(run, live),
-    note: [status.detail, gap, stop.note].filter(Boolean).join(' · '),
+    note: [shown.detail, gap, stop.note].filter(Boolean).join(' · '),
     selected,
     canStop: stop.canStop,
   };

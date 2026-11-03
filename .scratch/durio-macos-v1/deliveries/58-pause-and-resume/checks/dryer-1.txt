@@ -1,0 +1,13 @@
+# 票 58 改动文件（含测试），阈值 0.8
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-t58/Durio-desktop/.metrics/dry.edn
+DUPLICATE score=1.00
+  apps/desktop/src-tauri/src/main.rs:222-225
+  apps/desktop/src-tauri/src/main.rs:247-250
+
+DUPLICATE score=1.00
+  apps/desktop/src-tauri/src/run_manager/tests/pause.rs:121-126
+  apps/desktop/src-tauri/src/run_manager/tests/pause.rs:128-133
+
+DUPLICATE score=1.00
+  apps/desktop/src-tauri/src/store/pauses.rs:94-101
+  apps/desktop/src-tauri/src/store/runs.rs:200-206

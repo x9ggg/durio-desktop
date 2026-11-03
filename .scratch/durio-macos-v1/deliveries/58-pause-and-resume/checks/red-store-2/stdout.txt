@@ -1,0 +1,53 @@
+
+running 6 tests
+test store::pauses::tests::a_run_has_at_most_one_open_pause_and_its_end_closes_it ... FAILED
+test store::pauses::tests::a_pause_reads_back_as_pausing_then_paused_and_is_gone_once_resumed ... FAILED
+test store::pauses::tests::a_model_call_is_in_flight_until_its_attempt_ends ... FAILED
+test store::pauses::tests::pauses_left_by_the_last_run_of_the_host_end_when_it_starts_again ... FAILED
+test store::pauses::tests::every_control_request_is_kept_in_order_with_its_outcome ... FAILED
+test store::pauses::tests::a_pause_that_cannot_be_fully_written_leaves_nothing_behind ... FAILED
+
+failures:
+
+---- store::pauses::tests::a_run_has_at_most_one_open_pause_and_its_end_closes_it stdout ----
+
+thread 'store::pauses::tests::a_run_has_at_most_one_open_pause_and_its_end_closes_it' (13601305) panicked at apps/desktop/src-tauri/src/store/pauses/tests.rs:25:57:
+called `Result::unwrap()` on an `Err` value: InvalidQuery
+
+---- store::pauses::tests::a_pause_reads_back_as_pausing_then_paused_and_is_gone_once_resumed stdout ----
+
+thread 'store::pauses::tests::a_pause_reads_back_as_pausing_then_paused_and_is_gone_once_resumed' (13601303) panicked at apps/desktop/src-tauri/src/store/pauses/tests.rs:25:57:
+called `Result::unwrap()` on an `Err` value: InvalidQuery
+
+---- store::pauses::tests::a_model_call_is_in_flight_until_its_attempt_ends stdout ----
+
+thread 'store::pauses::tests::a_model_call_is_in_flight_until_its_attempt_ends' (13601302) panicked at apps/desktop/src-tauri/src/store/pauses/tests.rs:217:45:
+called `Result::unwrap()` on an `Err` value: InvalidQuery
+
+---- store::pauses::tests::pauses_left_by_the_last_run_of_the_host_end_when_it_starts_again stdout ----
+
+thread 'store::pauses::tests::pauses_left_by_the_last_run_of_the_host_end_when_it_starts_again' (13601307) panicked at apps/desktop/src-tauri/src/store/pauses/tests.rs:25:57:
+called `Result::unwrap()` on an `Err` value: InvalidQuery
+
+---- store::pauses::tests::every_control_request_is_kept_in_order_with_its_outcome stdout ----
+
+thread 'store::pauses::tests::every_control_request_is_kept_in_order_with_its_outcome' (13601306) panicked at apps/desktop/src-tauri/src/store/pauses/tests.rs:25:57:
+called `Result::unwrap()` on an `Err` value: InvalidQuery
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- store::pauses::tests::a_pause_that_cannot_be_fully_written_leaves_nothing_behind stdout ----
+
+thread 'store::pauses::tests::a_pause_that_cannot_be_fully_written_leaves_nothing_behind' (13601304) panicked at apps/desktop/src-tauri/src/store/pauses/tests.rs:253:42:
+called `Result::unwrap()` on an `Err` value: InvalidQuery
+
+
+failures:
+    store::pauses::tests::a_model_call_is_in_flight_until_its_attempt_ends
+    store::pauses::tests::a_pause_reads_back_as_pausing_then_paused_and_is_gone_once_resumed
+    store::pauses::tests::a_pause_that_cannot_be_fully_written_leaves_nothing_behind
+    store::pauses::tests::a_run_has_at_most_one_open_pause_and_its_end_closes_it
+    store::pauses::tests::every_control_request_is_kept_in_order_with_its_outcome
+    store::pauses::tests::pauses_left_by_the_last_run_of_the_host_end_when_it_starts_again
+
+test result: FAILED. 0 passed; 6 failed; 0 ignored; 0 measured; 441 filtered out; finished in 0.19s
+

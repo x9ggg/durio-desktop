@@ -9,6 +9,7 @@ use durio_protocol::app::{
 use durio_protocol::supervisor::ProcessCollection;
 
 use super::approvals::Outside;
+use super::pause::pausing;
 use super::*;
 use crate::relay::SendSeam;
 
@@ -604,4 +605,123 @@ impl Fx {
             .into_iter()
             .find(|t| t.id == tool_id && t.state != ToolCallState::Running)
     }
+}
+
+// ---- 与暂停（票 58）交叉：已暂停的 Run 被停止或撤销 ----
+
+/// 暂停扣住的调用随停止得到答复：Provider 自己确认停止并结束该 Run，不用等宿主的宽限到期；暂停随之结束。
+fn ended_by_the_provider(detail: &RunDetail) {
+    if let RunStatus::Aborted { detail: why } = &detail.run.status {
+        assert!(
+            !why.contains("未在"),
+            "the held reply reached the Provider, which ended the run itself: {why}"
+        );
+    }
+    assert_eq!(detail.run.pause, None, "the pause ended with the stop");
+    assert_eq!(detail.run.stop_request.as_ref().unwrap().reason, USER_STOP);
+}
+
+#[tokio::test]
+async fn stopping_a_run_paused_at_the_dispatch_point_answers_the_held_call_without_dispatching_it()
+{
+    let gate = GatedSupervisor::new();
+    let fx = fx_supervised(Model::Fake, GatewayLaunch::development, gate.program()).await;
+    let run = fx.start("durio-fake:shell-ok");
+    let tool = fx.tool_registered(&run.id).await;
+    fx.batch_open(&run.id).await;
+    pausing(fx.pause(&run.id));
+    gate.open();
+    fx.until_paused(&run.id).await;
+
+    stopping(fx.manager.stop_run(&run.id));
+    let ended = fx.tool_ended(&run.id, &tool.id).await;
+    let detail = fx.finished(&run.id).await;
+
+    assert_eq!(
+        ended.state,
+        ToolCallState::NotStarted {
+            detail: STOP_REFUSAL.into()
+        }
+    );
+    assert!(
+        !fx.workspace.join("durio-ran.log").exists(),
+        "never dispatched"
+    );
+    assert_eq!(
+        fx.upstream.captured().await.len(),
+        1,
+        "no follow-up request"
+    );
+    ended_by_the_provider(&detail);
+    fx.shutdown().await;
+}
+
+#[tokio::test]
+async fn stopping_a_run_whose_finished_result_is_held_by_the_pause_hands_it_over_and_ends() {
+    let fx = fx().await;
+    let run = fx.start("durio-fake:shell-gated");
+    let (tool_id, _, _) = fx.slow_command_running(&run.id).await;
+    pausing(fx.pause(&run.id));
+    std::fs::write(fx.workspace.join("durio-go"), "").unwrap();
+    fx.until_paused(&run.id).await;
+
+    stopping(fx.manager.stop_run(&run.id));
+    let detail = fx.finished(&run.id).await;
+
+    let tool = detail.tool_calls.iter().find(|t| t.id == tool_id).unwrap();
+    assert_eq!(
+        tool.state,
+        ToolCallState::Exited {
+            exit_code: 5,
+            signal: None
+        },
+        "the result that finished while paused is kept"
+    );
+    ended_by_the_provider(&detail);
+    fx.shutdown().await;
+}
+
+#[tokio::test]
+async fn revoking_an_approval_given_while_paused_refuses_the_held_call_and_the_pause_stays() {
+    let fx = fx().await;
+    let outside = fx.outside();
+    let run = fx.start_in(&outside, "durio-fake:outside-write");
+    let asked = fx.approval_requested(&run.id, 1).await;
+    let pause = pausing(fx.pause(&run.id));
+    fx.until_paused(&run.id).await;
+    fx.manager
+        .answer_approval(
+            &asked.id,
+            &ApprovalDecision::Approve {
+                save_as_rule: false,
+            },
+        )
+        .unwrap();
+    // 让等审批的那一步先看到批准、转去等继续（没有可观察的事实区分这两处等待，只能留出时间；首轮 RED 里撤销
+    // 紧跟批准，等审批的那一步直接读到了已撤销）。
+    tokio::time::sleep(Duration::from_millis(500)).await;
+
+    fx.manager.revoke_approval(&asked.id).unwrap();
+    let tool = fx.tool_ended(&run.id, &fx.only_tool(&run.id).id).await;
+    let still_paused = fx.pause_now(&run.id);
+    fx.resume(&run.id, &pause);
+    let detail = fx.finished(&run.id).await;
+
+    let ToolCallState::NotStarted { detail: why } = &tool.state else {
+        panic!("refused while held: {:?}", tool.state);
+    };
+    assert!(why.contains("授权已撤销"), "{why}");
+    assert!(
+        matches!(
+            still_paused,
+            Some(durio_protocol::app::RunPause::Paused { .. })
+        ),
+        "revoking narrows the grant; the run stays paused: {still_paused:?}"
+    );
+    assert_eq!((outside.written(), outside.ran()), (None, false));
+    assert_eq!(
+        detail.run.output.as_deref(),
+        Some("SYNTHETIC_OUTSIDE_REFUSED")
+    );
+    fx.shutdown().await;
 }

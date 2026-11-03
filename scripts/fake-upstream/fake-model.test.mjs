@@ -385,3 +385,40 @@ test('the failing and long-output scenarios each accept only their own kind of r
     await fake.close();
   }
 });
+
+// 票 58：`held` 的场景在第一个事件之后停住，`/__fake/release` 放行此刻所有停住的响应流，之后照常提出调用。
+test('a held scenario stops its stream after the first event until it is released', async () => {
+  const fake = await startFakeModel({ upstreamKey: KEY });
+  try {
+    const reply = post(fake.port, ask('durio-fake:model-held'));
+    let settled = false;
+    void reply.then(() => (settled = true));
+    while (fake.state.requests.length === 0) await new Promise((r) => setTimeout(r, 10));
+    await new Promise((r) => setTimeout(r, 200));
+    assert.equal(settled, false, 'the stream is still open before the release');
+
+    const release = await fetch(`http://127.0.0.1:${fake.port}/__fake/release`, { method: 'POST' });
+    assert.deepEqual(await release.json(), { released: 1 });
+    const { status, text } = await reply;
+    assert.equal(status, 200);
+    const call = sseEvents(text).at(-1).response.output[0];
+    assert.equal(call.call_id, 'call_synthetic_model-held');
+    assert.match(JSON.parse(call.arguments).command, /durio-ran\.log/);
+    assert.equal(fake.state.requests.length, 1, 'the release itself is not a captured request');
+  } finally {
+    await fake.close();
+  }
+});
+
+test('the pause scenario accepts only the result of the command that wrote its file', async () => {
+  const fake = await startFakeModel({ upstreamKey: KEY });
+  try {
+    const done = await post(fake.port, toolTurn('pause-gated', 'SYNTHETIC_PAUSE_GATED_DONE\n'));
+    const cut = await post(fake.port, toolTurn('pause-gated', 'aborted'));
+    const delta = sseEvents(done.text).find((e) => e.type === 'response.output_text.delta').delta;
+    assert.equal(delta, 'SYNTHETIC_PAUSE_RESUMED');
+    assert.equal(cut.status, 400);
+  } finally {
+    await fake.close();
+  }
+});

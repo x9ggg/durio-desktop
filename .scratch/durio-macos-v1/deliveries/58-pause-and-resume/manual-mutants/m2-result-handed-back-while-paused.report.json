@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "verdict": "INVALID",
+  "reason": "expected diagnostics are absent from the failing target; Cargo comparisons require captured test output",
+  "baseline": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-t58/Durio-desktop/.scratch/durio-macos-v1/deliveries/58-pause-and-resume/manual-mutants/baseline-host-3/receipt.json",
+    "sha256": "43dc3563d63ac94472715804b5ba115f3de407ab139beb0dda87e14717edf73c"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-t58/Durio-desktop/.scratch/durio-macos-v1/deliveries/58-pause-and-resume/manual-mutants/m2-result-handed-back-while-paused/receipt.json",
+    "sha256": "ab41e6f96d1e8231d0396d79f6f5418aa070da86411cf150ee98681c702b0bd0"
+  },
+  "actualChanges": [
+    "apps/desktop/src-tauri/src/run_manager/pause.rs"
+  ],
+  "failureContains": [
+    "the recorded result is not handed back while paused"
+  ],
+  "killedBy": []
+}

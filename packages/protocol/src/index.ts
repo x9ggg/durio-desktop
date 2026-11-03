@@ -618,7 +618,11 @@ stopRequest: RunStopRequest | null,
 /**
  * 进程收束仍未确认的 ToolCall 数（票 59）：大于 0 时 Run 的停止未决，Workspace 写入占用保持。
  */
-unsettledProcesses: number, };
+unsettledProcesses: number, 
+/**
+ * 尚未结束的暂停（票 58）；没有时为 None。与结束状态、待批审批与控制请求分别表达。
+ */
+pause: RunPause | null, };
 
 /**
  * 用户对一个 Run 的停止请求：请求事实与它实际让哪些东西停下分开记录。
@@ -629,6 +633,36 @@ export type RunStopRequest = { requestedAt: number, reason: string, };
  * 宿主对一次停止请求的处理结果，附 Run 此刻的状态。
  */
 export type StopAnswer = { "kind": "stopping", run: RunSummary, } | { "kind": "repeated", run: RunSummary, } | { "kind": "ended", run: RunSummary, };
+
+/**
+ * Run 的暂停（票 58、票 10「暂停、停止与控制范围」）。暂停只是不再开启新步骤：命令进程没有被挂起，写入归属与
+ * 授权都还在，也不表示 Run 已结束或资源已停止。
+ */
+export type RunPause = { "state": "pausing", pauseId: string, requestedAt: number, } | { "state": "paused", pauseId: string, requestedAt: number, pausedAt: number, };
+
+/**
+ * 用户对 Run 的控制请求（票 58）。
+ */
+export type RunControlKind = "pause" | "resume";
+
+/**
+ * 宿主对一次控制请求的处理结果。
+ */
+export type RunControlOutcome = { "kind": "applied" } | { "kind": "repeated" } | { "kind": "refused", detail: string, } | { "kind": "needsRebuild", detail: string, };
+
+/**
+ * 一次已记录的控制请求与其结果。
+ */
+export type RunControlView = { kind: RunControlKind, 
+/**
+ * 作用的暂停；没有可作用的暂停时为 None。
+ */
+pauseId: string | null, requestedAt: number, outcome: RunControlOutcome, };
+
+/**
+ * 宿主对一次控制请求的答复：结果与 Run 此刻的状态。
+ */
+export type RunControlAnswer = { outcome: RunControlOutcome, run: RunSummary, };
 
 export type RunStatus = { "state": "accepted" } | { "state": "running" } | { "state": "completed" } | { "state": "failed", stage: RunFailureStage, detail: string, } | { "state": "aborted", detail: string, };
 
@@ -645,7 +679,11 @@ changeBatches: Array<ChangeBatchView>,
 /**
  * 本 Run 的越界审批（票 57），按请求顺序。
  */
-approvals: Array<ApprovalView>, };
+approvals: Array<ApprovalView>, 
+/**
+ * 本 Run 收到的暂停／继续请求及其结果（票 58），按请求顺序；重复与迟到的请求也在内。
+ */
+controls: Array<RunControlView>, };
 
 /**
  * Run 接受时固定的 Provider Binding 与模型路径。

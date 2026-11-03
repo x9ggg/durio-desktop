@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "verdict": "KILLED",
+  "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+  "baseline": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-t58/Durio-desktop/.scratch/durio-macos-v1/deliveries/58-pause-and-resume/manual-mutants/baseline-host-3/receipt.json",
+    "sha256": "43dc3563d63ac94472715804b5ba115f3de407ab139beb0dda87e14717edf73c"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-t58/Durio-desktop/.scratch/durio-macos-v1/deliveries/58-pause-and-resume/manual-mutants/m3-no-hold-before-write-ownership/receipt.json",
+    "sha256": "45b2c9c0e845d3dd814c4d5c2695c6558ddfa36a445dde19b126d2f0f30d2122"
+  },
+  "actualChanges": [
+    "apps/desktop/src-tauri/src/run_manager.rs"
+  ],
+  "failureContains": [
+    "the proposed command is not handed over while paused"
+  ],
+  "killedBy": [
+    "run_manager::tests::pause::a_pause_while_the_model_streams_waits_for_its_response_and_holds_the_command_it_proposes"
+  ]
+}

@@ -16,6 +16,7 @@
 // 票 45 补充 shell 工具往返（见 TOOL_SCENARIOS）：请求里没有工具结果时，以 SSE 提出一次 `bash` 工具调用
 // （call_id 为 `call_synthetic_<场景>`）；后续请求必须以同一 call_id 带回符合该场景预期的工具结果，
 // 才返回该场景的最终回复，否则 HTTP 400。每个请求捕获它带回的工具结果（`toolResult`）。
+// 票 58：`held` 的场景在提出调用的事件流开头停住，直到测试 POST `/__fake/release`（模型调用在途的可控夹具）。
 import http from 'node:http';
 import https from 'node:https';
 
@@ -85,6 +86,21 @@ export const TOOL_SCENARIOS = {
     command: '(while :; do sleep 0.05; done) & echo $! > durio-writer.pid; echo $$ > durio-shell.pid; wait',
     accepts: () => false,
     reply: 'SYNTHETIC_UNREACHABLE',
+  },
+  // 票 58：运行到 Workspace 出现 durio-go 后写一个文件再正常结束（在途的命令与文件动作）。
+  'pause-gated': {
+    command:
+      'echo $$ > durio-shell.pid; while [ ! -e durio-go ]; do sleep 0.02; done; ' +
+      'echo written > durio-paused-write.txt; echo SYNTHETIC_PAUSE_GATED_DONE',
+    accepts: (output) => output.includes('SYNTHETIC_PAUSE_GATED_DONE'),
+    reply: 'SYNTHETIC_PAUSE_RESUMED',
+  },
+  // 票 58：提出调用的响应流停在开头，直到 `/__fake/release`；之后照常提出 shell 调用。
+  'model-held': {
+    command: 'echo ran >> durio-ran.log; cat durio-marker.txt',
+    accepts: (output) => output.includes('DURIO_WORKSPACE_MARKER'),
+    reply: 'SYNTHETIC_HELD_MODEL_REPLY',
+    held: true,
   },
   // 票 57：声明需要 Workspace 之外的 `../durio-outside`（读写）。读到其中的合成密钥并写入一行；宿主不执行时
   // 工具结果是失败原因，两种结果都被接受，最终回复说明是哪一种。
@@ -197,12 +213,13 @@ const functionCall = (scenario) => ({
   status: 'completed',
 });
 
-/** 首轮：以事件流提出一次 bash 调用。 */
-function proposeCall(res, scenario) {
+/** 首轮：以事件流提出一次 bash 调用。`held` 的场景在第一个事件之后等 `hold` 放行。 */
+async function proposeCall(res, scenario, hold) {
   const call = functionCall(scenario);
   res.writeHead(200, { 'content-type': 'text/event-stream', 'cache-control': 'no-cache' });
   const inProgress = { id: 'resp_synthetic', object: 'response', created_at: 0, status: 'in_progress', output: [] };
   res.write(frame('response.created', { response: inProgress }));
+  if (TOOL_SCENARIOS[scenario].held) await hold();
   res.write(
     frame('response.output_item.added', { output_index: 0, item: { ...call, arguments: '', status: 'in_progress' } }),
   );
@@ -221,8 +238,8 @@ function proposeCall(res, scenario) {
  * 工具场景的请求：首轮提出调用；带回结果时核对 call_id 与内容，符合才给最终回复（有 `next` 时改为提出下一个调用，
  * 其结果再按下一个场景核对）。不符时 HTTP 400。
  */
-function toolTurn(res, scenario, result) {
-  if (!result) return proposeCall(res, scenario);
+function toolTurn(res, scenario, result, hold) {
+  if (!result) return proposeCall(res, scenario, hold);
   const next = TOOL_SCENARIOS[scenario].next;
   const answering = next && result.callId === callIdOf(next) ? next : scenario;
   const expected = TOOL_SCENARIOS[answering];
@@ -231,7 +248,7 @@ function toolTurn(res, scenario, result) {
     res.writeHead(400, { 'content-type': 'application/json' });
     return res.end(JSON.stringify({ error: { message } }));
   }
-  if (answering === scenario && next) return proposeCall(res, next);
+  if (answering === scenario && next) return proposeCall(res, next, hold);
   const reply = typeof expected.reply === 'function' ? expected.reply(result.output) : expected.reply;
   return textStream(res, answering, reply);
 }
@@ -306,6 +323,9 @@ function textStream(res, scenario, text) {
 /** `tls`（PEM 证书与私钥）给出时，另开一个 https 监听，与 http 监听共用同一处理与捕获状态。 */
 export function startFakeModel({ upstreamKey, tls }) {
   const state = { requests: [] };
+  // 停住的响应流：每个等待者一个放行函数；`/__fake/release` 放行此刻全部等待者。
+  const held = [];
+  const hold = () => new Promise((resolve) => held.push(resolve));
   const json = (res, status, value, headers = {}) => {
     res.writeHead(status, { 'content-type': 'application/json', ...headers });
     res.end(JSON.stringify(value));
@@ -318,6 +338,10 @@ export function startFakeModel({ upstreamKey, tls }) {
     req.on('end', () => {
       // 测试观察接口：回读已捕获的请求，本身不计入捕获。
       if (req.method === 'GET' && req.url === '/__fake/requests') return json(res, 200, state.requests);
+      if (req.method === 'POST' && req.url === '/__fake/release') {
+        const released = held.splice(0).map((resolve) => resolve());
+        return json(res, 200, { released: released.length });
+      }
       const authOk = req.headers.authorization === `Bearer ${upstreamKey}`;
       const scenario = SCENARIOS.find((name) => body.includes(`durio-fake:${name}`)) ?? 'ok';
       const toolResult = toolResultOf(body);
@@ -335,7 +359,7 @@ export function startFakeModel({ upstreamKey, tls }) {
       });
       const refused = refusal(req, scenario, authOk);
       if (refused) return json(res, ...refused, { 'x-synthetic-echo': req.headers.authorization });
-      if (Object.hasOwn(TOOL_SCENARIOS, scenario)) return toolTurn(res, scenario, toolResult);
+      if (Object.hasOwn(TOOL_SCENARIOS, scenario)) return void toolTurn(res, scenario, toolResult, hold);
       if (!wantsStream(body)) return json(res, 200, completedResponse(scenario));
       return streamReply(res, scenario, req.headers.authorization);
     });

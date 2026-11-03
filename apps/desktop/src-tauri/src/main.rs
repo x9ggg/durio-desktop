@@ -30,10 +30,10 @@ use durio_protocol::app::{
     BufferDraft, CheckFile, DiskState, EVENT_GATEWAY_STATUS, FileDiff, FileOperation,
     FileOperationOutcome, GateChoice, GateDecision, GatewayStatusUpdate, ListDirectory, ListFiles,
     ModelSettings, ModelSettingsView, OpenFile, OpenWorkspace, RecoveredDraft, RegisterToolchain,
-    RunAcceptance, RunDetail, RunReadiness, RunSummary, SaveAs, SaveAsOutcome, SaveFile,
-    SaveModelSettings, SaveOutcome, SearchOutcome, SearchQuery, StartupReport, StopAnswer,
-    ToolCallRecords, ToolCandidate, ToolchainDiscovery, ToolchainView, WatchState, Workspace,
-    WorkspaceRules, WorkspaceView,
+    RunAcceptance, RunControlAnswer, RunDetail, RunReadiness, RunSummary, SaveAs, SaveAsOutcome,
+    SaveFile, SaveModelSettings, SaveOutcome, SearchOutcome, SearchQuery, StartupReport,
+    StopAnswer, ToolCallRecords, ToolCandidate, ToolchainDiscovery, ToolchainView, WatchState,
+    Workspace, WorkspaceRules, WorkspaceView,
 };
 use host::{BlockedStartup, Host, Launched};
 use model_service::ModelSources;
@@ -295,6 +295,24 @@ fn answer_approval(
 }
 
 #[tauri::command]
+fn pause_run(
+    host: State<'_, Host>,
+    run_id: String,
+    idempotency_key: String,
+) -> Result<RunControlAnswer, String> {
+    host.runs.pause_run(&run_id, &idempotency_key)
+}
+
+#[tauri::command]
+fn resume_run(
+    host: State<'_, Host>,
+    run_id: String,
+    pause_id: String,
+) -> Result<RunControlAnswer, String> {
+    host.runs.resume_run(&run_id, &pause_id)
+}
+
+#[tauri::command]
 fn workspace_rules(host: State<'_, Host>, workspace_id: String) -> Result<WorkspaceRules, String> {
     host.runs.workspace_rules(&workspace_id)
 }
@@ -457,6 +475,8 @@ fn main() {
             list_runs,
             run_detail,
             answer_approval,
+            pause_run,
+            resume_run,
             workspace_rules,
             stop_run,
             revoke_approval,

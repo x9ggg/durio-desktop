@@ -10,7 +10,7 @@ use durio_protocol::control::AccessAction;
 
 use super::*;
 
-const OUTSIDE_WRITE: &str = "durio-fake:outside-write";
+pub(super) const OUTSIDE_WRITE: &str = "durio-fake:outside-write";
 const PURPOSE: &str = "Read the synthetic secret and append to the log next to the workspace.";
 
 /// 本票用例的 Workspace 与它之外的目录：`<fx.workspace>/ws` 登记为 Workspace，`<fx.workspace>/durio-outside`
@@ -18,7 +18,7 @@ const PURPOSE: &str = "Read the synthetic secret and append to the log next to t
 pub(super) struct Outside {
     pub(super) workspace_id: String,
     pub(super) workspace: PathBuf,
-    dir: PathBuf,
+    pub(super) dir: PathBuf,
 }
 
 impl Outside {
@@ -81,13 +81,13 @@ impl Fx {
         );
     }
 
-    fn answer(&self, approval_id: &str, decision: ApprovalDecision) -> ApprovalAnswer {
+    pub(super) fn answer(&self, approval_id: &str, decision: ApprovalDecision) -> ApprovalAnswer {
         self.manager
             .answer_approval(approval_id, &decision)
             .unwrap()
     }
 
-    fn approval(&self, run_id: &str, approval_id: &str) -> ApprovalView {
+    pub(super) fn approval(&self, run_id: &str, approval_id: &str) -> ApprovalView {
         let detail = self.manager.run_detail(run_id).unwrap().unwrap();
         detail
             .approvals
@@ -109,7 +109,7 @@ impl Fx {
     }
 }
 
-fn approve() -> ApprovalDecision {
+pub(super) fn approve() -> ApprovalDecision {
     ApprovalDecision::Approve {
         save_as_rule: false,
     }
@@ -122,7 +122,7 @@ fn not_started(tool: &ToolCallView) -> &str {
     }
 }
 
-fn applied(answer: ApprovalAnswer) -> ApprovalView {
+pub(super) fn applied(answer: ApprovalAnswer) -> ApprovalView {
     answered(answer, true)
 }
 
