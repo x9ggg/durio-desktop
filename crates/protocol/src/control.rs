@@ -277,3 +277,35 @@ pub enum RejectReason {
     /// 首帧不是可解析的 Hello。
     MalformedHello { detail: String },
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// 持久记录用的类型名与线上的 `type` 一致。
+    #[test]
+    fn each_run_event_kind_is_its_wire_type() {
+        let outcome = RunOutcome::Aborted {
+            partial_text: String::new(),
+        };
+        let call_id = || "c".to_owned();
+        for event in [
+            RunEvent::Started,
+            RunEvent::Output { delta: "d".into() },
+            RunEvent::Finished { outcome },
+            RunEvent::ToolExecRequested {
+                call_id: call_id(),
+                model_call_id: "m".into(),
+                command: "true".into(),
+            },
+            RunEvent::ToolExecCancelled { call_id: call_id() },
+            RunEvent::ToolOutputUnreadable {
+                call_id: call_id(),
+                detail: "x".into(),
+            },
+        ] {
+            let wire = serde_json::to_value(&event).unwrap();
+            assert_eq!(wire["type"], event.kind(), "{event:?}");
+        }
+    }
+}

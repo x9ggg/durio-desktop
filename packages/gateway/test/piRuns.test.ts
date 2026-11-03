@@ -430,3 +430,35 @@ test('a run the host stops acknowledging is aborted instead of asking for its co
   assert.ok(last.type === 'finished' && last.outcome.kind !== 'completed', JSON.stringify(last));
   assert.equal(unconfirmed.requests.length, 1, 'no further model request either');
 });
+
+test('an acknowledgement for a run that has already ended or never ran here is ignored', () => {
+  const runs = createPiRuns({ home: tmpdir(), host: { socketPath: '/nonexistent', instanceId: 'gateway-1' } });
+  assert.doesNotThrow(() => runs.handle({ type: 'runEventsAcked', runId: 'ended-run', seq: 3 }, () => {}));
+});
+
+test('a run whose adapter fails while the host lags still reports its failure', async () => {
+  const home = mkdtempSync(join(tmpdir(), 'durio-pi-'));
+  dirs.push(home);
+  const frames: GatewayFrame[] = [];
+  const runs = createPiRuns({
+    home,
+    host: { socketPath: '/nonexistent', instanceId: 'gateway-1' },
+    ackLimits: { events: 0, ms: 60_000 },
+  });
+  runs.handle(
+    {
+      type: 'startRun',
+      runId: 'run-1',
+      provider: 'pi-sdk',
+      workspaceRoot: home,
+      input: 'hi',
+      model: { id: 'm', api: 'unsupported-api', baseUrl: 'http://127.0.0.1:1/v1', relayToken: KEY },
+      toolOutputToken: OUTPUT_TOKEN,
+    },
+    (frame) => frames.push(frame),
+  );
+  await runs.idle();
+
+  const last = eventsOf(frames).at(-1)!;
+  assert.ok(last.type === 'finished' && last.outcome.kind === 'failed', JSON.stringify(last));
+});

@@ -205,8 +205,6 @@ struct LiveRun {
 struct EventStream {
     next: u64,
     held: std::collections::BTreeMap<u64, RunEvent>,
-    /// 正在等待的缺失序号（已为它计时）。
-    waiting: Option<u64>,
     acks_stopped: bool,
 }
 
@@ -215,12 +213,12 @@ impl EventStream {
         Self {
             next: 1,
             held: Default::default(),
-            waiting: None,
             acks_stopped: false,
         }
     }
 
-    /// 收到序号 `seq` 的事件（已记入核心库）：返回此刻按序可以生效的事件，以及需要开始计时等待的缺失序号。
+    /// 收到序号 `seq` 的事件（已记入核心库）：返回此刻按序可以生效的事件，以及仍要等待的缺失序号
+    /// （每个先到的事件都为它计时一次；先到期的那次生效，其余到期时已不在等它）。
     /// 早于下一个应生效序号的事件（落在已记为缺口的范围内）迟到，不生效。
     fn receive(&mut self, seq: u64, event: RunEvent) -> (Vec<RunEvent>, Option<u64>) {
         if seq < self.next {
@@ -228,7 +226,7 @@ impl EventStream {
         }
         self.held.insert(seq, event);
         let ready = self.release();
-        (ready, self.start_waiting())
+        (ready, self.waiting_for())
     }
 
     /// 放弃等待 `missing`：跳到已到的下一个事件。返回跳过的最后一个序号、随之可以生效的事件与接着要等的序号；
@@ -239,10 +237,9 @@ impl EventStream {
         }
         let first = *self.held.keys().next()?;
         self.next = first;
-        self.waiting = None;
         self.acks_stopped = true;
         let ready = self.release();
-        Some((first - 1, ready, self.start_waiting()))
+        Some((first - 1, ready, self.waiting_for()))
     }
 
     fn release(&mut self) -> Vec<RunEvent> {
@@ -254,13 +251,9 @@ impl EventStream {
         ready
     }
 
-    /// 还有先到的事件、且还没为当前缺失的序号计时：开始等它。
-    fn start_waiting(&mut self) -> Option<u64> {
-        if self.held.is_empty() || self.waiting == Some(self.next) {
-            return None;
-        }
-        self.waiting = Some(self.next);
-        self.waiting
+    /// 还有先到的事件时，缺的是下一个应生效的序号。
+    fn waiting_for(&self) -> Option<u64> {
+        (!self.held.is_empty()).then_some(self.next)
     }
 
     /// 仍缺的序号段（到最后一个已到的事件为止）。
@@ -538,16 +531,11 @@ impl RunManager {
             input: &self.redactor.redact(input),
             binding: &binding,
         };
-        let accepted = match self.store()?.accept_run_once(new, receipt) {
-            Ok(accepted) => accepted,
+        let Some(accepted) = self.accept_once(new, receipt)? else {
             // 同一键的另一次提交刚刚先受理：按它的回执答复。
-            Err(AcceptError::KeyTaken) => {
-                return self
-                    .receipted(receipt)?
-                    .ok_or_else(|| "幂等键已被占用，但读不到原提交".to_owned());
-            }
-            Err(AcceptError::UnknownWorkspace) => return Err("Workspace 不存在".to_owned()),
-            Err(AcceptError::Store(detail)) => return Err(format!("登记 Run 失败：{detail}")),
+            return self
+                .receipted(receipt)?
+                .ok_or_else(|| "幂等键已被占用，但读不到原提交".to_owned());
         };
         let token = relay.open_run(&run_id);
         let tool_output_token = mint_token();
@@ -590,6 +578,20 @@ impl RunManager {
             run: self.summary(&run_id)?,
             replayed: false,
         })
+    }
+
+    /// 提交受理事务（Run 与回执）。幂等键已被同键的另一次提交占用时为 None。
+    fn accept_once(
+        &self,
+        new: NewRun<'_>,
+        receipt: &CommandReceipt<'_>,
+    ) -> Result<Option<RunSummary>, String> {
+        match self.store()?.accept_run_once(new, receipt) {
+            Ok(accepted) => Ok(Some(accepted)),
+            Err(AcceptError::KeyTaken) => Ok(None),
+            Err(AcceptError::UnknownWorkspace) => Err("Workspace 不存在".to_owned()),
+            Err(AcceptError::Store(detail)) => Err(format!("登记 Run 失败：{detail}")),
+        }
     }
 
     /// 开始新 Run 的前提：派发路径、执行条件（隔离自检与项目工具链）与 Workspace 目录，缺一不受理。
@@ -987,6 +989,10 @@ impl RunManager {
         let ended: Vec<(String, LiveRun)> = self
             .gate
             .locked(|| unpoisoned(&self.live).drain().collect());
+        // 事件流随断开结束：仍缺的序号先记为缺口，Run 读作已结束时缺口已在。
+        for (run_id, run) in &ended {
+            self.record_unfilled(run_id, &run.events);
+        }
         let failed = self.store().and_then(|mut store| {
             store
                 .fail_unfinished_runs(RunFailureStage::Gateway, &detail)
@@ -1001,7 +1007,6 @@ impl RunManager {
             ended.iter().map(|(run_id, _)| run_id.clone()).collect()
         });
         for (run_id, run) in ended {
-            self.record_unfilled(&run_id, &run.events);
             self.release(&run_id, Some(run));
         }
         for run_id in failed {

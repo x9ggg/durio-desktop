@@ -104,6 +104,16 @@ async fn a_repeated_submission_gets_its_original_run_back_and_its_command_runs_o
         2,
         "one tool turn, sent once"
     );
+    assert!(
+        matches!(
+            fx.submit("hello", &"k".repeat(128)),
+            RunAcceptance::Accepted {
+                replayed: false,
+                ..
+            }
+        ),
+        "a key up to the limit is usable"
+    );
     fx.shutdown().await;
 }
 
@@ -133,6 +143,14 @@ async fn gateway_events_replayed_mid_run_and_after_it_take_effect_once_and_never
     for frame in all.iter().chain(all.iter().rev()) {
         fx.manager.on_frame(frame.clone());
     }
+    // 已结束的 Run 迟到的异内容事件：不生效，也不给它补记缺口。
+    fx.manager.on_frame(GatewayFrame::RunEvent {
+        run_id: run.id.clone(),
+        seq: 1,
+        event: RunEvent::Output {
+            delta: "changed".into(),
+        },
+    });
     tokio::time::sleep(Duration::from_millis(300)).await;
 
     assert_eq!(detail.run.status, RunStatus::Completed);
@@ -250,7 +268,8 @@ async fn a_missing_event_stays_a_recorded_gap_and_nothing_is_made_up_for_it_from
     let (fx, dir) = scripted(
         "raw(f.runId, 1, { type: 'started' });
          raw(f.runId, 2, { type: 'output', delta: 'A' });
-         raw(f.runId, 4, { type: 'finished', outcome: { kind: 'completed', text: 'ABC' } });",
+         raw(f.runId, 4, { type: 'output', delta: 'C' });
+         setTimeout(() => raw(f.runId, 5, { type: 'finished', outcome: { kind: 'completed', text: 'ABC' } }), 1000);",
     )
     .await;
     let run = fx.start("hello");
@@ -258,7 +277,7 @@ async fn a_missing_event_stays_a_recorded_gap_and_nothing_is_made_up_for_it_from
 
     let recorded = fx.recorded_events(&run.id);
     let seqs: Vec<u64> = recorded.events.iter().map(|(seq, _)| *seq).collect();
-    assert_eq!(seqs, [1, 2, 4], "event 3 is not made up");
+    assert_eq!(seqs, [1, 2, 4, 5], "event 3 is not made up");
     let [(3, 3, why)] = &recorded.gaps[..] else {
         panic!("the missing event is an explicit gap: {recorded:?}");
     };
@@ -272,7 +291,11 @@ async fn a_missing_event_stays_a_recorded_gap_and_nothing_is_made_up_for_it_from
         "the run shows the gap: {:?}",
         detail.run.trace_gap
     );
-    assert_eq!(fx.last_live_output(&run.id).as_deref(), Some("A"));
+    assert_eq!(
+        fx.last_live_output(&run.id).as_deref(),
+        Some("AC"),
+        "what arrived after the gap still takes effect"
+    );
     assert_eq!(
         detail.run.output.as_deref(),
         Some("ABC"),
@@ -282,21 +305,30 @@ async fn a_missing_event_stays_a_recorded_gap_and_nothing_is_made_up_for_it_from
         acks(&dir.path().join("host-frames"))
             .iter()
             .all(|seq| *seq <= 2),
-        "nothing past the gap is acked as committed"
+        "nothing past the gap is acked as committed, not even what arrives later"
     );
     fx.shutdown().await;
 }
 
 #[tokio::test]
 async fn events_still_missing_when_the_gateway_goes_away_stay_recorded_gaps() {
-    let (fx, _dir) = scripted(
-        "raw(f.runId, 1, { type: 'started' });
-         raw(f.runId, 3, { type: 'output', delta: 'C' });
-         raw(f.runId, 6, { type: 'output', delta: 'F' });
-         s.end(() => process.exit(0));",
-    )
-    .await;
+    // 假 Gateway 自己不发事件；事件与断开由测试依次交给宿主，不受转发与计时的交错影响。
+    let (fx, _dir) = scripted("").await;
     let run = fx.start("hello");
+    for (seq, event) in [
+        (1, RunEvent::Started),
+        (3, RunEvent::Output { delta: "C".into() }),
+        (6, RunEvent::Output { delta: "F".into() }),
+    ] {
+        fx.manager.on_frame(GatewayFrame::RunEvent {
+            run_id: run.id.clone(),
+            seq,
+            event,
+        });
+    }
+    fx.manager.on_gateway_status(&GatewayStatus::Disconnected {
+        detail: "synthetic disconnect".into(),
+    });
     let detail = fx.finished(&run.id).await;
 
     assert!(
@@ -332,7 +364,7 @@ async fn events_still_missing_when_the_gateway_goes_away_stay_recorded_gaps() {
 
 #[tokio::test]
 async fn a_changed_repeat_of_an_event_is_a_conflict_and_never_takes_effect() {
-    let (fx, _dir) = scripted(
+    let (fx, dir) = scripted(
         "raw(f.runId, 1, { type: 'started' });
          raw(f.runId, 2, { type: 'output', delta: 'A' });
          raw(f.runId, 2, { type: 'output', delta: 'X' });
@@ -351,6 +383,12 @@ async fn a_changed_repeat_of_an_event_is_a_conflict_and_never_takes_effect() {
             .is_some_and(|gap| gap.contains("内容不同")),
         "{:?}",
         detail.run.trace_gap
+    );
+    assert!(
+        acks(&dir.path().join("host-frames"))
+            .iter()
+            .all(|seq| *seq <= 2),
+        "the stream is no longer acked after the conflict"
     );
     fx.shutdown().await;
 }
@@ -483,8 +521,13 @@ async fn accepted_then_killed_child_process() {
         .chain(leftovers.iter().map(|p| p.display().to_string()))
         .collect();
     std::fs::write(&out, lines.join("\n")).unwrap();
+    // kill 返回时信号可能还没生效：不让测试返回（否则 Fx 的临时目录会在被杀之前开始删除）。
+    std::mem::forget(fx);
     unsafe {
         libc::kill(libc::getpid(), libc::SIGKILL);
+    }
+    loop {
+        std::thread::park();
     }
 }
 
@@ -536,4 +579,48 @@ async fn an_accepted_submission_survives_a_forced_exit_of_the_host() {
         Some(Receipted::Same(run_id)),
         "a retry after the restart finds the run it was received as"
     );
+}
+
+/// 事件流的位置：只按连续已提交的前缀确认，先到的事件等缺失的序号，仍缺的段按序列出。
+#[test]
+fn an_event_stream_acks_only_its_contiguous_prefix_and_lists_what_is_still_missing() {
+    let started = || RunEvent::Started;
+    let mut stream = EventStream::new();
+    assert_eq!(
+        stream.acked(),
+        None,
+        "nothing to ack before the first event"
+    );
+    assert_eq!(stream.receive(2, started()), (vec![], Some(1)));
+    assert_eq!(stream.acked(), None, "an event held back is not acked");
+    assert_eq!(
+        stream.receive(1, started()),
+        (vec![started(), started()], None)
+    );
+    assert_eq!(stream.acked(), Some(2));
+
+    for seq in [4, 5, 7] {
+        assert_eq!(stream.receive(seq, started()), (vec![], Some(3)));
+    }
+    assert_eq!(stream.missing(), [(3, 3), (6, 6)]);
+    assert_eq!(stream.skip_missing(4), None, "not waiting for 4");
+    assert_eq!(
+        stream.skip_missing(3),
+        Some((3, vec![started(), started()], Some(6)))
+    );
+    assert_eq!(
+        stream.acked(),
+        None,
+        "past a gap the stream is no longer acked"
+    );
+    assert_eq!(
+        stream.receive(2, started()),
+        (vec![], None),
+        "late: inside the gap"
+    );
+
+    let mut stopped = EventStream::new();
+    stopped.receive(1, started());
+    stopped.stop_acks();
+    assert_eq!(stopped.acked(), None);
 }

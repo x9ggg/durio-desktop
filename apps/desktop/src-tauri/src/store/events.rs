@@ -124,19 +124,28 @@ impl CoreStore {
     /// 恢复核对（票 72）再按需要接入。
     #[cfg(test)]
     pub fn run_events(&self, run_id: &str) -> rusqlite::Result<RunEvents> {
-        let events = self
-            .conn
-            .prepare("SELECT seq, kind FROM run_event WHERE run_id = ?1 ORDER BY seq")?
-            .query_map([run_id], |r| Ok((r.get(0)?, r.get(1)?)))?
-            .collect::<rusqlite::Result<_>>()?;
-        let gaps = self
-            .conn
-            .prepare(
+        Ok(RunEvents {
+            events: self.rows(
+                "SELECT seq, kind FROM run_event WHERE run_id = ?1 ORDER BY seq",
+                run_id,
+                |r| Ok((r.get(0)?, r.get(1)?)),
+            )?,
+            gaps: self.rows(
                 "SELECT from_seq, to_seq, detail FROM run_event_gap WHERE run_id = ?1 ORDER BY from_seq",
-            )?
-            .query_map([run_id], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)))?
-            .collect::<rusqlite::Result<_>>()?;
-        Ok(RunEvents { events, gaps })
+                run_id,
+                |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)),
+            )?,
+        })
+    }
+
+    #[cfg(test)]
+    fn rows<T>(
+        &self,
+        sql: &str,
+        run_id: &str,
+        row: impl FnMut(&rusqlite::Row<'_>) -> rusqlite::Result<T>,
+    ) -> rusqlite::Result<Vec<T>> {
+        self.conn.prepare(sql)?.query_map([run_id], row)?.collect()
     }
 }
 

@@ -303,11 +303,19 @@ async function runPi(state: PiRunsState, command: StartRun, send: SendEvent) {
  * 每个 Run 一个 Pi AgentSession；`abortRun` 停止对应的 AgentSession，`toolExecFinished` 交给等待中的 bash 调用，
  * `runEventsAcked` 交给该 Run 的事件流。`ackLimits` 只供测试缩短确认滞后的上限。
  */
-export function createPiRuns(options: { home: string; host: HostAddress; ackLimits?: typeof ACK_LIMITS }) {
+export function createPiRuns({
+  home,
+  host,
+  ackLimits = ACK_LIMITS,
+}: {
+  home: string;
+  host: HostAddress;
+  ackLimits?: typeof ACK_LIMITS;
+}) {
   const state: PiRunsState = {
-    home: options.home,
-    host: options.host,
-    ackLimits: options.ackLimits ?? ACK_LIMITS,
+    home,
+    host,
+    ackLimits,
     sessions: new Map(),
     streams: new Map(),
     waiters: new Map(),
