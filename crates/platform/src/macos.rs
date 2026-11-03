@@ -55,29 +55,22 @@ impl Platform for MacOs {
     }
 
     fn user_home(&self) -> io::Result<PathBuf> {
-        // SAFETY: passwd 结构由 getpwuid_r 填写，其中的字符串指针指向我们提供且仍存活的 buf；
-        // 没有找到记录时 found 为空，不读取 entry。
-        unsafe {
-            let mut entry: libc::passwd = std::mem::zeroed();
-            let mut found: *mut libc::passwd = std::ptr::null_mut();
-            let mut buf = vec![0 as libc::c_char; 16 * 1024];
-            let rc = libc::getpwuid_r(
-                libc::getuid(),
-                &mut entry,
-                buf.as_mut_ptr(),
-                buf.len(),
-                &mut found,
-            );
-            if rc != 0 {
-                return Err(io::Error::from_raw_os_error(rc));
-            }
-            let dir = if found.is_null() {
-                std::ptr::null()
-            } else {
-                entry.pw_dir
-            };
-            home_directory(dir)
-        }
+        // SAFETY: 字段指针指向账户记录缓冲区，读取时它仍然存活。
+        with_account(|entry| unsafe {
+            account_path(entry.map(|e| e.pw_dir.cast_const()), "主目录")
+        })
+    }
+
+    fn login_shell(&self) -> io::Result<PathBuf> {
+        // SAFETY: 同 user_home。
+        with_account(|entry| unsafe {
+            account_path(entry.map(|e| e.pw_shell.cast_const()), "登录 shell")
+        })
+    }
+
+    fn user_id(&self) -> u32 {
+        // SAFETY: getuid 总会成功，没有前提。
+        unsafe { libc::getuid() }
     }
 
     fn credential_store(&self, home: &Path) -> PathBuf {
@@ -213,21 +206,44 @@ fn volume_uuid(mount: &[libc::c_char]) -> io::Result<(libc::dev_t, [u8; 16])> {
     Ok((out.dev, out.uuid))
 }
 
-/// 账户记录里的主目录字段；记录不存在（指针为空）或没有该字段时是错误。
+/// 读取当前用户的账户记录（`getpwuid_r`）交给 `read`；没有记录时交给它 None。
+/// 记录中的字符串指针只在 `read` 执行期间有效。
+fn with_account<T>(read: impl FnOnce(Option<&libc::passwd>) -> io::Result<T>) -> io::Result<T> {
+    // SAFETY: passwd 结构由 getpwuid_r 填写，其中的字符串指针指向我们提供且仍存活的 buf；
+    // 没有找到记录时 found 为空，不读取 entry。
+    unsafe {
+        let mut entry: libc::passwd = std::mem::zeroed();
+        let mut found: *mut libc::passwd = std::ptr::null_mut();
+        let mut buf = vec![0 as libc::c_char; 16 * 1024];
+        let rc = libc::getpwuid_r(
+            libc::getuid(),
+            &mut entry,
+            buf.as_mut_ptr(),
+            buf.len(),
+            &mut found,
+        );
+        if rc != 0 {
+            return Err(io::Error::from_raw_os_error(rc));
+        }
+        read((!found.is_null()).then_some(&entry))
+    }
+}
+
+/// 账户记录里的路径字段（`what` 为字段名）；记录不存在（None）或没有该字段（空指针）时是错误。
 ///
 /// # Safety
-/// `dir` 为空，或指向仍然存活的 NUL 结尾字符串。
-unsafe fn home_directory(dir: *const libc::c_char) -> io::Result<PathBuf> {
+/// `field` 为 None、空指针，或指向仍然存活的 NUL 结尾字符串。
+unsafe fn account_path(field: Option<*const libc::c_char>, what: &str) -> io::Result<PathBuf> {
     use std::ffi::{CStr, OsStr};
     use std::os::unix::ffi::OsStrExt;
-    if dir.is_null() {
+    let Some(field) = field.filter(|field| !field.is_null()) else {
         return Err(io::Error::new(
             io::ErrorKind::NotFound,
-            "账户记录中没有当前用户的主目录",
+            format!("账户记录中没有当前用户的{what}"),
         ));
-    }
-    // SAFETY: 调用方保证非空的 dir 指向存活的 NUL 结尾字符串。
-    let bytes = unsafe { CStr::from_ptr(dir) }.to_bytes();
+    };
+    // SAFETY: 调用方保证非空的 field 指向存活的 NUL 结尾字符串。
+    let bytes = unsafe { CStr::from_ptr(field) }.to_bytes();
     Ok(PathBuf::from(OsStr::from_bytes(bytes)))
 }
 
@@ -277,12 +293,23 @@ mod tests {
     use super::*;
 
     #[test]
-    fn a_missing_home_field_is_an_error_and_a_present_one_is_that_path() {
-        // SAFETY: 空指针与 NUL 结尾的字面量都满足 home_directory 的前提。
-        let missing = unsafe { home_directory(std::ptr::null()) };
-        let present = unsafe { home_directory(c"/Users/someone".as_ptr()) };
+    fn a_missing_account_field_is_an_error_and_a_present_one_is_that_path() {
+        // SAFETY: None、空指针与 NUL 结尾的字面量都满足 account_path 的前提。
+        let no_record = unsafe { account_path(None, "主目录") };
+        let missing = unsafe { account_path(Some(std::ptr::null()), "登录 shell") };
+        let present = unsafe { account_path(Some(c"/Users/someone".as_ptr()), "主目录") };
 
-        assert_eq!(missing.map_err(|e| e.kind()), Err(io::ErrorKind::NotFound));
+        assert_eq!(
+            no_record.map_err(|e| e.to_string()),
+            Err("账户记录中没有当前用户的主目录".to_owned())
+        );
+        assert_eq!(
+            missing.map_err(|e| (e.kind(), e.to_string())),
+            Err((
+                io::ErrorKind::NotFound,
+                "账户记录中没有当前用户的登录 shell".to_owned()
+            ))
+        );
         assert_eq!(present.unwrap(), Path::new("/Users/someone"));
     }
 }

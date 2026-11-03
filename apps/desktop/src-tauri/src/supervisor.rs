@@ -193,11 +193,16 @@ fn run_tmp(exec_area: &Path, run_id: &str) -> PathBuf {
     exec_area.join("tmp").join(run_id)
 }
 
+/// 执行侧数据区里的替代 home（全 durio 共享）。
+pub fn substitute_home(exec_area: &Path) -> PathBuf {
+    exec_area.join("home")
+}
+
 /// 项目命令的环境（票 25 HOME 替换）：HOME 与 XDG 目录在执行侧数据区的替代 home（全 durio 共享），
 /// TMPDIR 为本 Run 的临时目录，PATH 为固定的系统路径。不含宿主、Gateway 或监督器自身的任何变量。
 pub fn execution_env(exec_area: &Path, run_id: &str) -> std::io::Result<Vec<(String, String)>> {
     let platform = durio_platform::current();
-    let home = exec_area.join("home");
+    let home = substitute_home(exec_area);
     let tmp = run_tmp(exec_area, run_id);
     platform.create_private_dir(&home)?;
     platform.create_private_dir(&tmp)?;
