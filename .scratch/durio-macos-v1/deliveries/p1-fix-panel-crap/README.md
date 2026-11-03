@@ -52,3 +52,12 @@
 - `desktop/seed-and-build.txt`、`desktop/app.log`（4 行，无凭证内容）。
 
 未读写真实 Keychain、未调用模型、未推送或写 GitHub。
+
+## 合并记录
+
+### merge-1（2026-11-03）
+
+- 把集成分支 `codex/p1-remaining`（`0faae82f`，含 Gateway 日志 flush 修复、票 53／55 原生补证及关闭 53／55、认领 56 的 docs 提交）以 `--no-ff` 并入本分支 `bf6209c5`，合并提交 `a9e7a76`。
+- 无文本冲突：自基线 `f5f9bd17` 起集成分支唯一的产品改动是 `apps/desktop/src-tauri/src/gateway.rs`，本分支未涉及；本修复不涉及迁移与协议。票 54／69 的评论追加与 README／SYNC 改动各自独立合入，README／SYNC 取集成分支原样。
+- 合并后定向检查：`pnpm -r typecheck` PASS；`apps/desktop` node 测试 157/157 通过；`cargo test -p durio-desktop gateway::` 25 passed。
+- 合并提交的 pre-commit `pnpm check`：`checks/merge-1/pre-commit.txt`，`{"status":"PASS",…,"exitCode":0}`（cargo desktop 339 通过／9 忽略，desktop 157、gateway 24、fixtures 36）。
