@@ -55,12 +55,11 @@ fn real_or_given(path: &Path) -> PathBuf {
     path.canonicalize().unwrap_or_else(|_| path.to_path_buf())
 }
 
-/// 核对通过的 Workspace 根目录：解析链接后的真实路径（UTF-8）、当时在那里的目录对象，以及是否为空。
+/// 核对通过的 Workspace 根目录：解析链接后的真实路径（UTF-8）与当时在那里的目录对象。
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct WorkspaceRoot {
     path: String,
     identity: DirectoryIdentity,
-    empty: bool,
 }
 
 impl WorkspaceRoot {
@@ -104,21 +103,26 @@ pub fn check(input: &Path, protected: &ProtectedDirs) -> Result<WorkspaceRoot, R
     }
     let refused = |problem| Refused::at(Some(path), directory(problem));
     let identity = identify(&real).map_err(refused)?;
-    let empty = emptiness(&real).map_err(refused)?;
+    // 读取一次：读不了的目录在这里拒绝。是否为空以写库前最终确认时读到的为准。
+    emptiness(&real).map_err(refused)?;
     Ok(WorkspaceRoot {
         path: path.to_owned(),
         identity,
-        empty,
     })
 }
 
-/// 已登记的根目录此刻能否使用：仍是登记时的那个目录（见 [`still_registered`]）且可读取。
+/// 已登记的根目录此刻能否使用（见 [`usable`]）。查询当前 Workspace、写库前的最终确认与受理 Run 都按它判断。
 /// `recorded` 是登记时保存的目录身份；较早版本的记录没有。
 pub fn directory_state(root: &str, recorded: Option<DirectoryIdentity>) -> DirectoryState {
-    match still_registered(root, recorded).and_then(|()| emptiness(Path::new(root))) {
+    match usable(root, recorded) {
         Ok(empty) => DirectoryState::Available { empty },
         Err(problem) => DirectoryState::Unavailable { problem },
     }
+}
+
+/// 根目录此刻仍是登记时的那个目录（见 [`still_registered`]）且可读取；返回此刻是否为空。
+fn usable(root: &str, recorded: Option<DirectoryIdentity>) -> Result<bool, DirectoryProblem> {
+    still_registered(root, recorded).and_then(|()| emptiness(Path::new(root)))
 }
 
 fn directory(problem: DirectoryProblem) -> NotOpenedReason {
@@ -225,10 +229,10 @@ impl Workbench {
             Err(refused) => return not_opened(Some(shown), refused),
         };
         match self.save(&root) {
-            Ok((workspace, reused)) => OpenWorkspace::Opened {
+            Ok((workspace, reused, empty)) => OpenWorkspace::Opened {
                 view: WorkspaceView {
                     workspace,
-                    directory: DirectoryState::Available { empty: root.empty },
+                    directory: DirectoryState::Available { empty },
                 },
                 reused,
             },
@@ -236,16 +240,18 @@ impl Workbench {
         }
     }
 
-    /// 登记核对过的目录并设为当前 Workspace。核对在另一线程完成，此后目录可能已被移走或替换：
-    /// 取得核心库后、写入前，按与查询相同的规则再确认路径上仍是核对过的那个目录，否则不写。
-    /// 这只保证到这次确认为止；文件系统与核心库没有共同的事务，提交之后的变化由下一次读取反映。
-    fn save(&self, root: &WorkspaceRoot) -> Result<(Workspace, bool), NotOpenedReason> {
+    /// 登记核对过的目录并设为当前 Workspace，返回记录、是否沿用与此刻是否为空。核对在另一线程完成，
+    /// 此后目录可能已被移走、替换或变得不可读：取得核心库后、写入前，按与查询相同的规则（[`usable`]）
+    /// 再确认并读取一次，否则不写；结果呈现这次读取到的状态。这只保证到这次确认为止：文件系统与核心库
+    /// 没有共同的事务，确认之后、提交之前及之后的变化由下一次读取反映。
+    fn save(&self, root: &WorkspaceRoot) -> Result<(Workspace, bool, bool), NotOpenedReason> {
         let failed = |detail| NotOpenedReason::Store { detail };
         let mut store = CoreStore::lock(&self.store).map_err(failed)?;
-        still_registered(root.path(), Some(root.identity)).map_err(directory)?;
-        store
+        let empty = usable(root.path(), Some(root.identity)).map_err(directory)?;
+        let (workspace, reused) = store
             .open_workspace(root)
-            .map_err(|e| failed(e.to_string()))
+            .map_err(|e| failed(e.to_string()))?;
+        Ok((workspace, reused, empty))
     }
 
     /// 全部已登记的 Workspace（票 49「基础历史登记仍能查询」），最近登记的在前。只读：

@@ -435,6 +435,50 @@ fn a_folder_moved_or_replaced_after_its_check_but_before_it_is_saved_is_not_open
     assert_eq!((fx.rows("project"), fx.rows("workspace")), (1, 1));
 }
 
+#[test]
+fn a_folder_made_unreadable_after_its_check_but_before_it_is_saved_is_not_opened() {
+    let fx = fx();
+    let (before, _) = opened(open_with_a_change_after_the_check(
+        &fx,
+        &fx.project("kept"),
+        || {},
+    ));
+    let locked = fx.project("locked");
+
+    let outcome = open_with_a_change_after_the_check(&fx, &locked, || {
+        set_mode(&locked, 0o000);
+        let denied = std::fs::read_dir(&locked).unwrap_err();
+        assert_eq!(denied.kind(), std::io::ErrorKind::PermissionDenied);
+    });
+    set_mode(&locked, 0o700);
+
+    let (_, resolved, reason) = not_opened(outcome);
+    assert!(
+        matches!(
+            problem(reason.clone()),
+            DirectoryProblem::PermissionDenied { .. }
+        ),
+        "{reason:?}"
+    );
+    assert_eq!(resolved, shown(&locked));
+    assert_eq!(fx.current(), Some(before), "the current workspace stays");
+    assert_eq!((fx.rows("project"), fx.rows("workspace")), (1, 1));
+}
+
+#[test]
+fn an_opened_folder_shows_what_it_held_when_it_was_saved_not_when_it_was_checked() {
+    let fx = fx();
+    let filled = fx.project("filled");
+
+    let outcome = open_with_a_change_after_the_check(&fx, &filled, || {
+        std::fs::write(filled.join("README.md"), "added after the check").unwrap();
+    });
+
+    let (view, _) = opened(outcome);
+    assert_eq!(view.directory, DirectoryState::Available { empty: false });
+    assert_eq!(fx.current(), Some(view));
+}
+
 #[tokio::test]
 async fn a_failed_save_leaves_no_project_or_workspace_behind_and_keeps_the_current_one() {
     let fx = fx();
