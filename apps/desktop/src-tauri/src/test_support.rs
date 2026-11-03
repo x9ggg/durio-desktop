@@ -250,3 +250,153 @@ impl durio_platform::CredentialStore for FakeCredentials {
         Ok(())
     }
 }
+
+/// 以子进程运行本测试二进制里的 `#[ignore]` 用例 `test`。它经 [`report_and_die`] 写下要观察的 pid
+/// 后以 SIGKILL 结束自己（模拟宿主崩溃，或 mutator 超时强杀测试进程）。
+pub struct KilledChild {
+    pub pids: Vec<u32>,
+    leftovers: Vec<PathBuf>,
+}
+
+impl KilledChild {
+    pub fn run(test: &str) -> Self {
+        let base = tempfile::tempdir().unwrap();
+        let report = base.path().join("report");
+        let stderr = base.path().join("stderr");
+        let status = std::process::Command::new(std::env::current_exe().unwrap())
+            .args(["--exact", test, "--ignored", "--nocapture"])
+            .env("DURIO_TEST_BASE", &report)
+            .stdin(Stdio::null())
+            .stdout(Stdio::null())
+            .stderr(std::fs::File::create(&stderr).unwrap())
+            .status()
+            .unwrap();
+        use std::os::unix::process::ExitStatusExt;
+        assert_eq!(
+            status.signal(),
+            Some(libc::SIGKILL),
+            "{test} should end by SIGKILL: {status:?}\n{}",
+            std::fs::read_to_string(&stderr).unwrap_or_default()
+        );
+        let written = std::fs::read_to_string(&report).unwrap();
+        let (pids, leftovers): (Vec<&str>, Vec<&str>) = written
+            .lines()
+            .partition(|line| line.parse::<u32>().is_ok());
+        Self {
+            pids: pids.iter().map(|p| p.parse().unwrap()).collect(),
+            leftovers: leftovers.iter().map(PathBuf::from).collect(),
+        }
+    }
+
+    /// 在 `limit` 内仍存活的 pid；返回前结束它们，不让失败的检查自己留下孤儿。
+    pub fn survivors_after(&self, limit: std::time::Duration) -> Vec<u32> {
+        let survivors: Vec<u32> = self
+            .pids
+            .iter()
+            .copied()
+            .filter(|&pid| !gone_within(pid, limit))
+            .collect();
+        for &pid in &survivors {
+            let pid = pid as libc::pid_t;
+            unsafe {
+                libc::kill(-pid, libc::SIGKILL);
+                libc::kill(pid, libc::SIGKILL);
+            }
+        }
+        survivors
+    }
+}
+
+impl Drop for KilledChild {
+    fn drop(&mut self) {
+        for dir in &self.leftovers {
+            let _ = std::fs::remove_dir_all(dir);
+        }
+    }
+}
+
+/// [`KilledChild`] 的子进程一侧：写下要观察的 pid 与留给父进程清理的目录，然后以 SIGKILL 结束本进程，
+/// 不运行任何析构或退出处理。
+pub fn report_and_die(pids: &[u32], leftovers: &[&Path]) -> ! {
+    let lines: Vec<String> = pids
+        .iter()
+        .map(u32::to_string)
+        .chain(leftovers.iter().map(|p| p.display().to_string()))
+        .collect();
+    std::fs::write(std::env::var("DURIO_TEST_BASE").unwrap(), lines.join("\n")).unwrap();
+    unsafe {
+        libc::kill(libc::getpid(), libc::SIGKILL);
+    }
+    loop {
+        std::thread::park();
+    }
+}
+
+/// `pid` 是否在 `limit` 内结束（不发信号地探测）。尚未被回收的僵尸也算结束：测试进程自己拉起的子进程
+/// 被杀后，要等 tokio 的孤儿回收才消失。
+pub fn gone_within(pid: u32, limit: std::time::Duration) -> bool {
+    let deadline = std::time::Instant::now() + limit;
+    loop {
+        let state = std::process::Command::new("/bin/ps")
+            .args(["-o", "stat=", "-p", &pid.to_string()])
+            .output()
+            .unwrap();
+        if !state.status.success() || state.stdout.starts_with(b"Z") {
+            return true;
+        }
+        if std::time::Instant::now() >= deadline {
+            return false;
+        }
+        std::thread::sleep(std::time::Duration::from_millis(50));
+    }
+}
+
+/// 假进程在数据区里登记 pid 的目录。
+const FAKE_REGISTRY: &str = "test-fakes";
+
+/// 测试用常驻 Node 脚本（假 Gateway 及其子进程）的开头：把自己的 pid 登记到 `area_root` 下，并在失去宿主后
+/// 自行退出——父进程变了（测试进程消失，被 launchd 收养），或经返回的 `fakeGuard(socket)` 登记的控制连接
+/// 关闭（`close` 跟在 `end`／`error` 之后，也包括自己关闭）。退出前再留宿主收束一个进程组最多需要的时间，
+/// 测试宿主自己收束它们的路径（SIGTERM 宽限、SIGKILL 收尾）因此不受影响。
+pub fn fake_guard_js(area_root: &Path) -> String {
+    let registry = area_root.join(FAKE_REGISTRY);
+    let grace = (crate::gateway::TERMINATE_GRACE + crate::gateway::KILL_WAIT).as_millis() + 1000;
+    format!(
+        "const fakeGuard = (() => {{
+           const fs = require('node:fs');
+           fs.mkdirSync({registry:?}, {{ recursive: true }});
+           fs.writeFileSync(require('node:path').join({registry:?}, String(process.pid)), '');
+           let leaving = false;
+           const leave = () => {{
+             if (!leaving) {{ leaving = true; setTimeout(() => process.exit(70), {grace}).unref(); }}
+           }};
+           const parent = process.ppid;
+           setInterval(() => {{ if (process.ppid !== parent) leave(); }}, 200).unref();
+           return (socket) => socket.on('close', leave);
+         }})();"
+    )
+}
+
+/// 夹具丢弃（含 panic 展开）时调用：结束 [`fake_guard_js`] 在 `area_root` 下登记、仍在运行的假进程及其进程组。
+/// 只认命令行里带着登记目录的进程：已退出的假进程的 pid 可能已被别的进程复用。
+pub fn kill_fakes(area_root: &Path) {
+    let registry = area_root.join(FAKE_REGISTRY);
+    for entry in std::fs::read_dir(&registry).into_iter().flatten().flatten() {
+        let Some(pid) = entry
+            .file_name()
+            .to_str()
+            .and_then(|n| n.parse::<libc::pid_t>().ok())
+        else {
+            continue;
+        };
+        let args = std::process::Command::new("/bin/ps")
+            .args(["-ww", "-o", "args=", "-p", &pid.to_string()])
+            .output();
+        if args.is_ok_and(|out| contains(&out.stdout, &registry.display().to_string())) {
+            unsafe {
+                libc::kill(-pid, libc::SIGKILL);
+                libc::kill(pid, libc::SIGKILL);
+            }
+        }
+    }
+}

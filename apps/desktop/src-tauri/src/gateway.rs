@@ -311,9 +311,9 @@ fn handshake_outcome(
 /// 首帧上限；超过即视为畸形 Hello。
 const MAX_HELLO_BYTES: u64 = 64 * 1024;
 /// SIGTERM 后等待整组协作退出的宽限期。
-const TERMINATE_GRACE: Duration = Duration::from_secs(3);
+pub(crate) const TERMINATE_GRACE: Duration = Duration::from_secs(3);
 /// SIGKILL 后等待整组消失的上限。
-const KILL_WAIT: Duration = Duration::from_secs(2);
+pub(crate) const KILL_WAIT: Duration = Duration::from_secs(2);
 
 /// 本次拉起铸造的对端身份。按值移入 [`handshake`]，用过即消耗。
 struct ExpectedPeer {
@@ -708,11 +708,20 @@ mod tests {
         }
     }
 
+    impl Drop for Fixture {
+        fn drop(&mut self) {
+            crate::test_support::kill_fakes(&self.app_data);
+        }
+    }
+
     impl Fixture {
         /// 用钉住的 Node 运行一段假 Gateway 脚本；`hello(overrides)` 按协议发首帧。
+        /// 脚本带着 [`Self::guard`]：失去宿主后自行退出，夹具丢弃时被结束。
         fn fake(&self, script: &str) -> GatewayLaunch {
+            let guard = self.guard();
             let prelude = format!(
-                "const net = require('node:net'); const env = process.env;
+                "{guard}
+                 const net = require('node:net'); const env = process.env;
                  function hello(overrides) {{
                    const s = net.connect(env.{ENV_SOCKET}, () => s.write(JSON.stringify({{
                      type: 'hello', protocolVersion: {PROTOCOL_VERSION},
@@ -720,13 +729,18 @@ mod tests {
                      nodeVersion: process.version, capabilities: {{ agentProviders: [] }}, ...overrides,
                    }}) + '\\n'));
                    s.on('data', () => {{}});
-                   return s;
+                   return fakeGuard(s);
                  }}"
             );
             GatewayLaunch {
                 args: vec!["-e".into(), format!("{prelude}\n{script}").into()],
                 ..self.launch()
             }
+        }
+
+        /// 假进程（含假 Gateway 拉起的子进程脚本）的开头，见 [`crate::test_support::fake_guard_js`]。
+        fn guard(&self) -> String {
+            crate::test_support::fake_guard_js(&self.app_data)
         }
 
         fn launch(&self) -> GatewayLaunch {
@@ -952,6 +966,145 @@ mod tests {
         );
     }
 
+    /// 子进程：拉起真实 Gateway，握手后以 SIGKILL 结束自己（宿主崩溃，没有任何收束）。
+    #[tokio::test]
+    #[ignore = "由 real_gateway_exits_when_its_host_process_is_killed 以子进程运行"]
+    async fn real_gateway_then_killed_host_process() {
+        let fx = fixture();
+        let gateway = Gateway::start(fx.launch());
+        let GatewayStatus::Connected { pid, .. } =
+            next_status(&mut gateway.status(), starting).await
+        else {
+            panic!("expected connected");
+        };
+        crate::test_support::report_and_die(&[pid], &[&fx.app_data]);
+    }
+
+    #[test]
+    fn real_gateway_exits_when_its_host_process_is_killed() {
+        let child = crate::test_support::KilledChild::run(
+            "gateway::tests::real_gateway_then_killed_host_process",
+        );
+
+        assert_eq!(
+            child.survivors_after(Duration::from_secs(5)),
+            Vec::<u32>::new(),
+            "the gateway should not outlive its host"
+        );
+    }
+
+    /// 子进程：拉起三种假 Gateway（已握手的、从不握手的、带着无视 SIGTERM 的子进程的），
+    /// 然后以 SIGKILL 结束自己（mutator 超时强杀测试进程）。
+    #[tokio::test]
+    #[ignore = "由 fake_gateways_do_not_outlive_a_killed_test_process 以子进程运行"]
+    async fn fake_gateways_then_killed_test_process() {
+        let (connected, silent, parent) = (fixture(), fixture(), fixture());
+        let gateway = Gateway::start(connected.fake("hello({}); setInterval(() => {}, 1000)"));
+        let GatewayStatus::Connected { pid, .. } =
+            next_status(&mut gateway.status(), starting).await
+        else {
+            panic!("expected connected");
+        };
+        let silent_pid = silent.app_data.join("fake.pid");
+        let _silent = Gateway::start(silent.fake(&format!(
+            "require('node:fs').writeFileSync({silent_pid:?}, String(process.pid)); setInterval(() => {{}}, 1000)"
+        )));
+        let descendant_pid = parent.app_data.join("descendant.pid");
+        let descendant = format!(
+            "{}\nprocess.on('SIGTERM', () => {{}}); require('node:fs').writeFileSync({descendant_pid:?}, String(process.pid)); setInterval(() => {{}}, 1000)",
+            parent.guard()
+        );
+        let with_child = Gateway::start(parent.fake(&format!(
+            "hello({{}}); require('node:child_process').spawn(process.execPath, ['-e', {}], {{ stdio: 'ignore' }}); setInterval(() => {{}}, 1000)",
+            serde_json::to_string(&descendant).unwrap()
+        )));
+        let GatewayStatus::Connected {
+            pid: parent_pid, ..
+        } = next_status(&mut with_child.status(), starting).await
+        else {
+            panic!("expected connected");
+        };
+        let pids = [
+            pid,
+            written_pid(&silent_pid).await,
+            parent_pid,
+            written_pid(&descendant_pid).await,
+        ];
+        crate::test_support::report_and_die(
+            &pids,
+            &[&connected.app_data, &silent.app_data, &parent.app_data],
+        );
+    }
+
+    #[test]
+    fn fake_gateways_do_not_outlive_a_killed_test_process() {
+        let child = crate::test_support::KilledChild::run(
+            "gateway::tests::fake_gateways_then_killed_test_process",
+        );
+
+        assert_eq!(
+            child.survivors_after(Duration::from_secs(10)),
+            Vec::<u32>::new(),
+            "fake gateways and their children should exit once the test process is gone"
+        );
+    }
+
+    #[test]
+    fn a_panicking_test_takes_its_fake_gateways_down_with_it() {
+        let pids = std::sync::Mutex::new(Vec::new());
+        let panicked = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+            let runtime = tokio::runtime::Builder::new_current_thread()
+                .enable_all()
+                .build()
+                .unwrap();
+            runtime.block_on(async {
+                let (connected, silent) = (fixture(), fixture());
+                let gateway =
+                    Gateway::start(connected.fake("hello({}); setInterval(() => {}, 1000)"));
+                if let GatewayStatus::Connected { pid, .. } =
+                    next_status(&mut gateway.status(), starting).await
+                {
+                    pids.lock().unwrap().push(pid);
+                }
+                let silent_pid = silent.app_data.join("fake.pid");
+                let _silent = Gateway::start(silent.fake(&format!(
+                    "require('node:fs').writeFileSync({silent_pid:?}, String(process.pid)); setInterval(() => {{}}, 1000)"
+                )));
+                let silent_pid = written_pid(&silent_pid).await;
+                pids.lock().unwrap().push(silent_pid);
+                panic!("a failing assertion while fake gateways run");
+            })
+        }));
+        let pids = pids.into_inner().unwrap();
+        // 少于假进程自己失去宿主后的宽限期：在这之内消失，只能是夹具结束了它们。
+        let survivors: Vec<u32> = pids
+            .iter()
+            .copied()
+            .filter(|&pid| !crate::test_support::gone_within(pid, Duration::from_secs(2)))
+            .collect();
+        survivors.iter().for_each(|&pid| kill_if_alive(pid));
+
+        assert!(panicked.is_err());
+        assert_eq!(pids.len(), 2, "both fakes started: {pids:?}");
+        assert_eq!(survivors, Vec::<u32>::new(), "fakes outlived the panic");
+    }
+
+    /// 等假进程把自己的 pid 写进 `file`。
+    async fn written_pid(file: &Path) -> u32 {
+        let ready = tokio::time::timeout(Duration::from_secs(5), async {
+            loop {
+                if let Some(pid) = std::fs::read_to_string(file)
+                    .ok()
+                    .and_then(|s| s.parse().ok())
+                {
+                    return pid;
+                }
+                tokio::time::sleep(Duration::from_millis(20)).await;
+            }
+        });
+        ready.await.expect("the fake writes its pid")
+    }
+
     #[tokio::test]
     async fn missing_runtime_is_reported_as_such() {
         let fx = fixture();
@@ -1120,7 +1273,8 @@ mod tests {
         let fx = fixture();
         let pid_file = fx.app_data.join("descendant.pid");
         let descendant = format!(
-            "process.on('SIGTERM', () => {{}}); require('node:fs').writeFileSync({pid_file:?}, String(process.pid)); setInterval(() => {{}}, 1000)"
+            "{}\nprocess.on('SIGTERM', () => {{}}); require('node:fs').writeFileSync({pid_file:?}, String(process.pid)); setInterval(() => {{}}, 1000)",
+            fx.guard()
         );
         let script = format!(
             "hello({{}}); require('node:child_process').spawn(process.execPath, ['-e', {}], {{ stdio: 'ignore' }}); setInterval(() => {{}}, 1000)",
