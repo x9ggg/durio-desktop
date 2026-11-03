@@ -672,6 +672,23 @@ test('a task waiting at the gate is sent only after a choice that allows it', as
   assert.deepEqual(direct, ['task'], 'without unsaved buffers it is sent at once');
 });
 
+test('the gate decision that let a task through is handed to the send, and none without a gate', async () => {
+  const b = await attached();
+  await b.load(file('/ws/a.ts'));
+  b.edit('/ws/a.ts');
+  const sent: (string | undefined)[] = [];
+
+  await b.editor.send(async (decision) => void sent.push(decision));
+  await b.editor.resolveSend('diskOnly', () => snap('mine\n'));
+  assert.deepEqual(sent, ['d1'], 'the recorded decision goes with the turn it let through');
+
+  const clean = await attached();
+  await clean.load(file('/ws/a.ts'));
+  const direct: (string | undefined)[] = [];
+  await clean.editor.send(async (decision) => void direct.push(decision));
+  assert.deepEqual(direct, [undefined]);
+});
+
 test('a workspace change restores its drafts and then follows the watch state, or says the watch failed', async () => {
   const b = bench();
   await b.editor.workspaceChanged('w1', async () => ({ state: 'watching', workspaceId: 'w1' }));

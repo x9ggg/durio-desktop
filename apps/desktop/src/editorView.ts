@@ -34,6 +34,8 @@ export const MAX_TABS = 50;
 /** 编辑缓冲此刻的内容：文本、行尾与模型修订号（撤销回到同一内容时修订号也回到原值）。 */
 export type Snapshot = { text: string; eol: LineEnding; revision: number };
 export type BufferMark = { revision: number; eol: LineEnding };
+/** 发送一个任务；`decision` 是放行它的未保存门控决定（没有未保存缓冲时为 undefined）。 */
+export type Send = (decision: string | undefined) => Promise<void>;
 export type SaveAction = 'overwrite' | 'reload';
 /** 最近一次没有成功的保存：说明、可选的操作，以及「覆盖」所依据的那个磁盘版本。 */
 export type SaveProblem = { tone: Tone; text: string; actions: SaveAction[]; overwriteBase?: string };
@@ -326,7 +328,7 @@ type Session = {
   state: EditorState;
   render: (state: EditorState) => void;
   /** 门控打开时等着发送的任务。 */
-  pendingSend?: () => Promise<void>;
+  pendingSend?: Send;
 };
 
 /** 用缓冲覆盖磁盘：依据是保存冲突时看到的磁盘版本，或外部修改时核对到的磁盘版本。 */
@@ -518,7 +520,7 @@ export function followEditor(host: EditorHost, render: (state: EditorState) => v
     workspaceChanged: (workspaceId: string | undefined, watch: () => Promise<WatchState>) =>
       workspaceChanged(s, workspaceId, watch),
     /** 发送任务：没有未保存缓冲时直接发送；否则等门控的选择，保存成功或只用磁盘版才发送。 */
-    send: (go: () => Promise<void>) => sendTask(s, go),
+    send: (go: Send) => sendTask(s, go),
     watchState: (state: WatchState) => update(s, { sync: syncOf(state) }),
     /** 文件监听的信号：变化的路径只是线索，按真实读取核对；重新同步时核对全部打开的标签。 */
     fileEvent: (event: FileWatchEvent) => fileEvent(s, event),
@@ -970,16 +972,16 @@ function moveTab(s: Session, tab: Tab, file: OpenedFile) {
   update(s, { tabs, active: replacement.key, savingAs: undefined, comparing });
 }
 
-async function sendTask(s: Session, go: () => Promise<void>) {
+async function sendTask(s: Session, go: Send) {
   s.pendingSend = go;
-  if (askSend(s)) await go();
+  if (askSend(s)) await go(undefined);
 }
 
-/** 门控的选择允许发送时发送等着的任务。 */
+/** 门控的选择允许发送时发送等着的任务，并把放行它的决定交给发送（票 60：受理时绑定到这个 Turn）。 */
 async function chooseSend(s: Session, choice: 'save' | 'diskOnly' | 'cancel', snapshot: (key: string) => Snapshot) {
-  const go = await resolveSend(s, choice, snapshot);
-  if (go) await s.pendingSend?.();
-  return go;
+  const decision = await resolveSend(s, choice, snapshot);
+  if (decision !== undefined) await s.pendingSend?.(decision);
+  return decision !== undefined;
 }
 
 function askSend(s: Session): boolean {
@@ -1000,27 +1002,28 @@ async function decide(s: Session, choice: GateChoice, tabs: Tab[]): Promise<stri
   }
 }
 
+/** 记下门控的选择并执行；允许发送时返回放行它的决定，否则为 undefined。 */
 async function resolveSend(
   s: Session,
   choice: 'save' | 'diskOnly' | 'cancel',
   snapshot: (key: string) => Snapshot,
-): Promise<boolean> {
+): Promise<string | undefined> {
   const tabs = unsavedTabs(s.state);
   const decision = await decide(s, choice, tabs);
-  if (decision === undefined) return false;
+  if (decision === undefined) return undefined;
   if (choice === 'cancel') {
     update(s, { sendGate: undefined });
-    return false;
+    return undefined;
   }
   if (choice === 'diskOnly') {
     tabs.forEach((t) => patch(s, t.key, { diskOnly: true }));
     update(s, { sendGate: undefined });
-    return true;
+    return decision;
   }
   const saved = await saveAll(s, tabs, snapshot, decision);
   const problem = '有文件没有保存，任务没有发送。原因见各文件；可以重试、另存为或只用磁盘版。';
   update(s, { sendGate: saved ? undefined : { problem } });
-  return saved;
+  return saved ? decision : undefined;
 }
 
 async function saveAll(s: Session, tabs: Tab[], snapshot: (key: string) => Snapshot, decision: string) {

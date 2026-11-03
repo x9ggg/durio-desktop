@@ -3,6 +3,7 @@ import { listen } from '@tauri-apps/api/event';
 import { Fragment, useEffect, useMemo, useState } from 'react';
 import {
   EVENT_GATEWAY_STATUS,
+  type AttachmentRequest,
   type GatewayStatus,
   type GatewayStatusUpdate,
   type OpenWorkspace,
@@ -17,6 +18,7 @@ import { ModelServicePanel } from './ModelServicePanel.tsx';
 import { ReviewPanel } from './ReviewPanel.tsx';
 import { RunsPanel } from './RunsPanel.tsx';
 import { ToolchainPanel } from './ToolchainPanel.tsx';
+import { addAttachment, removeAttachment, type NextTurn } from './turnContextView.ts';
 import { viewStartup, type StartupView, type StepState } from './startupView.ts';
 import { followWorkbench, workbenchPanel, type CurrentView, type WorkbenchState } from './workspaceView.ts';
 
@@ -190,6 +192,7 @@ function Workbench() {
 
   const editor = useEditor(state.current);
   const files = useFiles(state.current, editor.state, editor.editor, editor.binding);
+  const next = useNextTurn(state.current?.workspace.id);
   const panel = workbenchPanel(state, error);
   return (
     <>
@@ -208,12 +211,24 @@ function Workbench() {
         <p className="mt-2 text-sm text-err empty:hidden">{panel.error}</p>
         <CurrentWorkspace view={panel.current} />
       </Panel>
-      <FilesPanel files={files} editor={editor.editor} />
+      <FilesPanel files={files} editor={editor.editor} onAttach={next.attach} />
       <EditorPanel workspace={state.current} {...editor} />
-      <RunsPanel workspace={state.current} buffers={editor} onRefused={() => void bench.refresh()} />
+      <RunsPanel workspace={state.current} buffers={editor} next={next} onRefused={() => void bench.refresh()} />
       <ReviewPanel workspace={state.current} />
     </>
   );
+}
+
+/** 加入下一 Turn 的附件（票 60），随当前 Workspace 清空。 */
+function useNextTurn(workspaceId: string | undefined): NextTurn {
+  const [attachments, setAttachments] = useState<AttachmentRequest[]>([]);
+  useEffect(() => setAttachments([]), [workspaceId]);
+  return {
+    attachments,
+    attach: (attachment: AttachmentRequest) => setAttachments((list) => addAttachment(list, attachment)),
+    remove: (index: number) => setAttachments((list) => removeAttachment(list, index)),
+    clear: () => setAttachments([]),
+  };
 }
 
 function CurrentWorkspace({ view }: { view: CurrentView }) {

@@ -70,18 +70,17 @@ const REORDER_WAIT: std::time::Duration = std::time::Duration::from_secs(5);
 #[cfg(test)]
 const REORDER_WAIT: std::time::Duration = std::time::Duration::from_millis(500);
 
-/// 提交内容的摘要：Workspace、继续的 Task、输入、附件与门控决定（脱敏后）。同键同摘要即同一次提交。
+/// 提交内容的摘要：Workspace、继续的 Task、输入与附件（脱敏后）。同键同摘要即同一次提交。门控决定不在其中：
+/// 重试时门控可能不再出现或换了决定，仍是同一次提交；决定只在第一次受理时绑定到它放行的 Turn。
 fn start_content(submission: &TurnSubmission, input: &str, redactor: &Redactor) -> String {
     let TurnSubmission {
         workspace_id,
         task_id,
         attachments,
-        gate_decision,
         ..
     } = submission;
-    let content =
-        serde_json::to_string(&(workspace_id, task_id, input, attachments, gate_decision))
-            .expect("提交内容可序列化");
+    let content = serde_json::to_string(&(workspace_id, task_id, input, attachments))
+        .expect("提交内容可序列化");
     sha256_hex(&redactor.redact(&content))
 }
 

@@ -18,6 +18,7 @@ import {
   type ToolCallRecords,
   type ToolCallView,
   type TurnSubmission,
+  type TurnView,
   type WorkspaceView,
 } from '@durio/protocol';
 import { sendGateView, type Editor, type EditorState } from './editorView.ts';
@@ -44,6 +45,15 @@ import {
   type Submission,
 } from './runView.ts';
 import { TOOLCHAIN_CHECKED } from './toolchainView.ts';
+import {
+  attachmentLabel,
+  composerTask,
+  contentText,
+  selectionAttachment,
+  turnContextView,
+  type ContextRow,
+  type NextTurn,
+} from './turnContextView.ts';
 
 /** 宿主的 Run 列表、实时输出与派发条件；收到宿主事件后重新查询。 */
 function useHostRuns() {
@@ -92,14 +102,22 @@ type Buffers = { state: EditorState; editor: Editor; binding: MonacoBinding };
 export function RunsPanel({
   workspace,
   buffers,
+  next,
   onRefused,
 }: {
   workspace: WorkspaceView | null | undefined;
   buffers: Buffers;
+  next: NextTurn;
   onRefused: () => void;
 }) {
   const { runs, live, readiness, revision, error } = useHostRuns();
   const [selected, setSelected] = useState<string>();
+  // 下一输入继续的 Task（票 60）：选中或刚发送的 Run 所在的 Task；「新任务」清除。
+  const [task, setTask] = useState<string | null>(null);
+  const select = (runId: string, taskId: string | null) => {
+    setSelected(runId);
+    setTask(taskId);
+  };
 
   return (
     <section className="rounded-xl border border-line bg-raised p-5">
@@ -108,13 +126,20 @@ export function RunsPanel({
         readiness={readiness}
         workspace={workspace}
         buffers={buffers}
-        onStarted={setSelected}
+        next={next}
+        task={{ id: task, line: composerTask(runs, task), reset: () => setTask(null) }}
+        onStarted={select}
         onRefused={onRefused}
       />
       <ErrorLine error={error} />
       <ul className="mt-4 flex flex-col gap-2">
         {runs.map((run) => (
-          <RunRow key={run.id} row={runRow(run, live[run.id], run.id === selected)} run={run} onSelect={setSelected} />
+          <RunRow
+            key={run.id}
+            row={runRow(run, live[run.id], run.id === selected)}
+            run={run}
+            onSelect={() => select(run.id, run.taskId)}
+          />
         ))}
       </ul>
       <RunTrace runId={selected} revision={revision} />
@@ -126,18 +151,17 @@ function ErrorLine({ error }: { error?: string }) {
   return error ? <p className="mt-2 text-sm text-err">{error}</p> : null;
 }
 
-/** 提交一次输入；成功返回受理的 Run（重复提交为原 Run），失败返回宿主给出的原因。 */
+/** 提交一次输入；成功返回受理的 Run 与其 Task（重复提交为原 Run），失败返回宿主给出的原因。 */
 async function submitRun(
   workspaceId: string | undefined,
-  { input, key }: Submission,
-): Promise<{ runId?: string; error?: string }> {
+  { content, key }: Submission,
+  gateDecision: string | undefined,
+): Promise<{ runId?: string; taskId?: string; error?: string }> {
   try {
     const submission: TurnSubmission = {
       workspaceId: workspaceId ?? '',
-      taskId: null,
-      input,
-      attachments: [],
-      gateDecision: null,
+      ...content,
+      gateDecision: gateDecision ?? null,
       idempotencyKey: key,
     };
     return acceptanceOutcome(await invoke<RunAcceptance>('start_run', { submission }));
@@ -158,28 +182,35 @@ function IsolationLine({ readiness }: { readiness: RunReadiness | undefined }) {
   );
 }
 
+/** 发送框继续的 Task：身份、说明与「新任务」。 */
+type ComposerTask = { id: string | null; line: ReturnType<typeof composerTask>; reset: () => void };
+
 function Composer(props: {
   readiness?: RunReadiness;
   workspace: WorkspaceView | null | undefined;
   buffers: Buffers;
-  onStarted: (runId: string) => void;
+  next: NextTurn;
+  task: ComposerTask;
+  onStarted: (runId: string, taskId: string) => void;
   onRefused: () => void;
 }) {
-  const { readiness, workspace, buffers } = props;
+  const { readiness, workspace, buffers, next, task } = props;
   const [input, setInput] = useState('');
   const [error, setError] = useState<string>();
-  // 没有收到受理答复的提交：重试同一输入时沿用它的幂等键。
+  // 没有收到受理答复的提交：重试同一内容时沿用它的幂等键。
   const pending = useRef<Submission>(undefined);
   const target = composerTarget(workspace);
 
-  const send = async () => {
-    const attempt = (pending.current = submission(pending.current, input, () => crypto.randomUUID()));
-    const result = await submitRun(target.id, attempt);
+  const send = async (decision: string | undefined) => {
+    const content = { input, taskId: task.id, attachments: next.attachments };
+    const attempt = (pending.current = submission(pending.current, content, () => crypto.randomUUID()));
+    const result = await submitRun(target.id, attempt, decision);
     setError(result.error);
     if (result.runId) {
       pending.current = undefined;
       setInput('');
-      props.onStarted(result.runId);
+      next.clear();
+      props.onStarted(result.runId, result.taskId!);
     } else {
       props.onRefused();
     }
@@ -198,6 +229,7 @@ function Composer(props: {
       <p className="rounded-md bg-subtle px-3 py-2 text-xs text-body">{readinessLine(readiness)}</p>
       <IsolationLine readiness={readiness} />
       <p className="font-mono text-xs break-all text-muted">工作目录 · {target.line}</p>
+      <NextTurnLine next={next} task={task} buffers={buffers} />
       <div className="flex gap-2">
         <input
           value={input}
@@ -215,6 +247,42 @@ function Composer(props: {
       </div>
       <ErrorLine error={error} />
     </form>
+  );
+}
+
+/** 下一 Turn：继续哪个任务、加入的附件（可移除），以及把当前编辑器选区加入（票 60）。 */
+function NextTurnLine({ next, task, buffers }: { next: NextTurn; task: ComposerTask; buffers: Buffers }) {
+  const [problem, setProblem] = useState<string>();
+  const addSelection = () => {
+    const tab = buffers.state.tabs.find((t) => t.key === buffers.state.active);
+    const picked = tab ? selectionAttachment(tab, buffers.binding.selection()) : { problem: '没有打开的文件' };
+    setProblem(picked.problem);
+    if (picked.attachment) next.attach(picked.attachment);
+  };
+  const button = 'rounded-md border border-line px-2 py-1 text-xs disabled:opacity-50';
+  return (
+    <div className="flex flex-col gap-1 text-xs">
+      <p className="flex items-center gap-2 text-body">
+        <span className="break-all">{task.line.line}</span>
+        <button type="button" disabled={!task.line.continuing} onClick={task.reset} className={button}>
+          新任务
+        </button>
+        <button type="button" onClick={addSelection} className={button}>
+          加入编辑器选区
+        </button>
+      </p>
+      <ul aria-label="下一 Turn 的附件" className="flex flex-wrap gap-1 font-mono">
+        {next.attachments.map((attachment, index) => (
+          <li key={attachmentLabel(attachment)} className="flex items-center gap-1 rounded bg-subtle px-2 py-0.5">
+            <span className="break-all">{attachmentLabel(attachment)}</span>
+            <button type="button" aria-label="移除" onClick={() => next.remove(index)} className="text-muted">
+              ×
+            </button>
+          </li>
+        ))}
+      </ul>
+      <ErrorLine error={problem} />
+    </div>
   );
 }
 
@@ -256,17 +324,18 @@ function SendGate({ buffers, choose }: { buffers: Buffers; choose: (c: 'save' | 
   );
 }
 
-function RunRow(props: { row: ReturnType<typeof runRow>; run: RunSummary; onSelect: (id: string) => void }) {
+function RunRow(props: { row: ReturnType<typeof runRow>; run: RunSummary; onSelect: () => void }) {
   const { row, run } = props;
   return (
     <li
-      onClick={() => props.onSelect(run.id)}
+      onClick={props.onSelect}
       data-selected={row.selected}
       className="cursor-pointer rounded-md bg-subtle px-3 py-2 data-[selected=true]:ring-1 data-[selected=true]:ring-brand"
     >
       <p className="flex items-start gap-2 text-sm">
         <span className={`mt-1.5 size-2 shrink-0 rounded-full ${row.dot}`} />
         <span className="shrink-0 font-medium text-primary">{row.label}</span>
+        <span className="shrink-0 text-xs text-muted">第 {run.turnSeq} 轮</span>
         <span className="truncate text-muted">{run.input}</span>
       </p>
       <p className="mt-1 whitespace-pre-wrap text-sm text-body">{row.output}</p>
@@ -309,6 +378,7 @@ function TraceDetail({ detail }: { detail: RunDetail }) {
           ['中继端点', b.relayEndpoint],
         ]}
       />
+      <TurnContextCard runId={detail.run.id} turn={detail.turn} />
       {detail.changeBatches.map((batch) => (
         <ChangeBatchCard key={batch.id} batch={batch} />
       ))}
@@ -326,6 +396,60 @@ function TraceDetail({ detail }: { detail: RunDetail }) {
         </div>
       ))}
     </div>
+  );
+}
+
+/** 触发本 Run 的 Turn 的上下文记录：来源、版本与是否交给了模型；交出的内容从宿主读回（票 60）。 */
+function TurnContextCard({ runId, turn }: { runId: string; turn: TurnView }) {
+  const view = turnContextView(turn);
+  return (
+    <div className="rounded-md bg-subtle p-3 text-xs">
+      <p className="font-medium text-primary">Turn 上下文</p>
+      {view.notes.map((note) => (
+        <p key={note} className="text-muted">
+          {note}
+        </p>
+      ))}
+      <ul className="mt-1 flex flex-col gap-2">
+        {view.rows.map((row) => (
+          <ContextRowView key={row.ordinal} runId={runId} row={row} />
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+function ContextRowView({ runId, row }: { runId: string; row: ContextRow }) {
+  const [content, setContent] = useState<string>();
+  const [error, setError] = useState<string>();
+  const open = () =>
+    invoke<string | null>('turn_context_content', { runId, ordinal: row.ordinal }).then(
+      (text) => setContent(contentText(text)),
+      (e: unknown) => setError(String(e)),
+    );
+  return (
+    <li className="flex flex-col gap-1">
+      <p className="flex items-start gap-2">
+        <span className={`mt-1 size-2 shrink-0 rounded-full ${DOT[row.tone]}`} />
+        <span className="font-mono break-all text-primary">{row.title}</span>
+      </p>
+      <p className="break-all text-muted">{row.detail}</p>
+      <button
+        hidden={!row.viewable}
+        type="button"
+        onClick={() => void open()}
+        className="self-start text-brand underline"
+      >
+        查看交给模型的内容
+      </button>
+      <ErrorLine error={error} />
+      <pre
+        hidden={content === undefined}
+        className="max-h-64 overflow-auto rounded bg-base p-2 font-mono text-[11px] text-body"
+      >
+        {content}
+      </pre>
+    </li>
   );
 }
 

@@ -307,3 +307,30 @@ async fn instruction_text_reaches_the_model_but_does_not_widen_what_a_command_ma
     );
     fx.shutdown().await;
 }
+
+/// 重试时门控可能不再出现（第一次已保存）或换了一个决定：同一键、同一输入与附件仍是同一次提交，返回原 Run，
+/// 不因此冲突，也不另建 Run。决定只在第一次受理时绑定。
+#[test]
+fn a_retry_is_the_same_submission_whatever_gate_decision_it_carries() {
+    let redactor = Redactor::new([]);
+    let first = TurnSubmission {
+        gate_decision: Some("d1".into()),
+        ..new_turn("w1", "hi", "k1")
+    };
+    let retry = TurnSubmission {
+        gate_decision: None,
+        ..first.clone()
+    };
+    assert_eq!(
+        start_content(&first, "hi", &redactor),
+        start_content(&retry, "hi", &redactor)
+    );
+    let continued = TurnSubmission {
+        task_id: Some("t1".into()),
+        ..first.clone()
+    };
+    assert_ne!(
+        start_content(&first, "hi", &redactor),
+        start_content(&continued, "hi", &redactor)
+    );
+}
