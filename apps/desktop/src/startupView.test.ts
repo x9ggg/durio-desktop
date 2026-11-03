@@ -159,6 +159,27 @@ test('a version that cannot be read after the check passed keeps the check and f
   assert.match(view.summary, /保持打开前的内容/);
 });
 
+test('after an abnormal exit the check is never explained as skipped for a clean exit', () => {
+  // 异常退出时只有核心库文件不存在才不核对（新数据区）。
+  for (const store of [
+    { state: 'ready', integrity: 'notRun', schema: { kind: 'created', version: 7 } },
+    { state: 'writeOpenFailed', integrity: 'notRun', from: 0, to: 7, detail: 'unable to open', snapshot: null },
+  ] as const satisfies StoreStartup[]) {
+    const abnormal = report(store, '77');
+
+    assert.equal(states(abnormal)[1]?.[1], 'skipped', store.state);
+    assert.doesNotMatch(detail(abnormal, '完整性核对'), /正常退出/, store.state);
+    assert.match(detail(report(store), '完整性核对'), /上次正常退出，未执行/, store.state);
+  }
+  assert.match(
+    detail(
+      report({ state: 'ready', integrity: 'notRun', schema: { kind: 'created', version: 7 } }, '77'),
+      '完整性核对',
+    ),
+    /没有.*核心库/,
+  );
+});
+
 test('a new data area whose first migration fails had nothing to protect', () => {
   const failed = report({
     state: 'migrationFailed',

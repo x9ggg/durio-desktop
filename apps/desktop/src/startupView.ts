@@ -1,4 +1,11 @@
-import type { IntegrityCheck, PreMigrationSnapshot, SchemaChange, StartupReport, StoreStartup } from '@durio/protocol';
+import type {
+  IntegrityCheck,
+  PreMigrationSnapshot,
+  PreviousExit,
+  SchemaChange,
+  StartupReport,
+  StoreStartup,
+} from '@durio/protocol';
 
 export type StepState = 'done' | 'warn' | 'failed' | 'skipped' | 'notReached';
 
@@ -25,7 +32,7 @@ export function viewStartup(report: StartupReport): StartupView {
     ...headline(report),
     steps: [
       exit,
-      integrityStep(store),
+      integrityStep(report),
       versionStep(store),
       snapshotStep(store),
       migrationStep(store),
@@ -62,7 +69,7 @@ function headline({ dataArea, store }: StartupReport): Pick<StartupView, 'title'
   };
 }
 
-function integrityStep(store: StoreStartup): StartupStep {
+function integrityStep({ previousExit, store }: StartupReport): StartupStep {
   const label = '完整性核对';
   switch (store.state) {
     case 'unreadable':
@@ -70,14 +77,15 @@ function integrityStep(store: StoreStartup): StartupStep {
     case 'damaged':
       return { label, state: 'failed', detail: `quick_check 发现问题：${store.findings.join('；')}` };
     default:
-      return checked(store.integrity);
+      return checked(store.integrity, previousExit);
   }
 }
 
-function checked(integrity: IntegrityCheck): StartupStep {
-  return integrity === 'passed'
-    ? { label: '完整性核对', state: 'done', detail: 'quick_check 通过' }
-    : { label: '完整性核对', state: 'skipped', detail: '上次正常退出，未执行' };
+/** 异常退出后只有核心库文件还不存在（新数据区）时不核对。 */
+function checked(integrity: IntegrityCheck, previousExit: PreviousExit): StartupStep {
+  if (integrity === 'passed') return { label: '完整性核对', state: 'done', detail: 'quick_check 通过' };
+  const why = previousExit.kind === 'clean' ? '上次正常退出' : '新数据区，还没有可核对的核心库';
+  return { label: '完整性核对', state: 'skipped', detail: `${why}，未执行` };
 }
 
 function versionStep(store: StoreStartup): StartupStep {
