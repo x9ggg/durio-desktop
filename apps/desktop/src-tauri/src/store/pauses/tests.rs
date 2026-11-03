@@ -1,0 +1,242 @@
+//! 暂停与控制请求的持久记录：受理与回执同一事务、两态回读、只记一次的边界、结束方式、每 Run 至多一个未结束的暂停、
+//! 启动时结束、控制请求按序回读与写失败不留半截。
+
+use durio_protocol::app::{RunControlKind, RunControlOutcome, RunDetail, RunPause, RunStatus};
+
+use super::*;
+use crate::store::events::Receipted;
+use crate::store::runs::tests::{Fx, accept, fx};
+
+const SCOPE: &str = "pauseRun";
+
+fn receipt<'a>(key: &'a str, content: &'a str) -> CommandReceipt<'a> {
+    CommandReceipt {
+        scope: SCOPE,
+        key,
+        content_sha256: content,
+    }
+}
+
+fn detail(fx: &Fx, run_id: &str) -> RunDetail {
+    fx.store.run_detail(run_id).unwrap().unwrap()
+}
+
+fn begin(fx: &mut Fx, run_id: &str, key: &str) -> String {
+    fx.store.begin_pause(run_id, &receipt(key, run_id)).unwrap()
+}
+
+fn outcomes(fx: &Fx, run_id: &str) -> Vec<(RunControlKind, Option<String>, RunControlOutcome)> {
+    detail(fx, run_id)
+        .controls
+        .into_iter()
+        .map(|c| (c.kind, c.pause_id, c.outcome))
+        .collect()
+}
+
+#[test]
+fn a_pause_reads_back_as_pausing_then_paused_and_is_gone_once_resumed() {
+    let mut fx = fx();
+    accept(&mut fx, "r1");
+
+    let id = begin(&mut fx, "r1", "k1");
+    let Some(RunPause::Pausing {
+        pause_id,
+        requested_at,
+    }) = detail(&fx, "r1").run.pause.map(|p| *p)
+    else {
+        panic!("pausing: {:?}", detail(&fx, "r1").run.pause);
+    };
+    assert_eq!(pause_id, id);
+    assert_eq!(fx.store.open_pause("r1").unwrap().as_deref(), Some(&*id));
+    assert_eq!(
+        fx.store.receipted(&receipt("k1", "r1")).unwrap(),
+        Some(Receipted::Same(id.clone())),
+        "the pause is the operation its idempotency key names"
+    );
+
+    fx.store.mark_paused(&id).unwrap();
+    let Some(RunPause::Paused { paused_at, .. }) = detail(&fx, "r1").run.pause.map(|p| *p) else {
+        panic!("paused");
+    };
+    assert!(paused_at >= requested_at);
+    std::thread::sleep(std::time::Duration::from_millis(5));
+    fx.store.mark_paused(&id).unwrap();
+    assert!(
+        matches!(detail(&fx, "r1").run.pause.as_deref(), Some(RunPause::Paused { paused_at: again, .. }) if *again == paused_at),
+        "the boundary is recorded once"
+    );
+    assert_eq!(detail(&fx, "r1").run.status, RunStatus::Accepted);
+
+    assert!(fx.store.resume_pause(&id).unwrap());
+    assert_eq!(detail(&fx, "r1").run.pause, None);
+    assert_eq!(fx.store.open_pause("r1").unwrap(), None);
+    assert!(!fx.store.resume_pause(&id).unwrap(), "resumed only once");
+    assert_eq!(
+        fx.store.pause_record(&id).unwrap(),
+        Some(PauseRecord {
+            run_id: "r1".into(),
+            end: Some(PauseEnd::Resumed),
+        })
+    );
+    assert_eq!(
+        outcomes(&fx, "r1"),
+        [
+            (
+                RunControlKind::Pause,
+                Some(id.clone()),
+                RunControlOutcome::Applied
+            ),
+            (RunControlKind::Resume, Some(id), RunControlOutcome::Applied),
+        ]
+    );
+    assert_eq!(fx.store.pause_record("missing").unwrap(), None);
+}
+
+#[test]
+fn a_run_has_at_most_one_open_pause_and_its_end_closes_it() {
+    let mut fx = fx();
+    accept(&mut fx, "r1");
+    accept(&mut fx, "r2");
+    let first = begin(&mut fx, "r1", "k1");
+
+    let second = fx.store.begin_pause("r1", &receipt("k2", "r1"));
+
+    assert!(second.is_err(), "{second:?}");
+    assert_eq!(fx.store.receipted(&receipt("k2", "r1")).unwrap(), None);
+    assert_eq!(
+        outcomes(&fx, "r1").len(),
+        1,
+        "nothing of the refused pause is kept"
+    );
+    let other = begin(&mut fx, "r2", "k3");
+    assert_ne!(other, first, "another run pauses on its own");
+
+    fx.store
+        .finish_run("r1", &RunStatus::Completed, Some("done"))
+        .unwrap();
+    fx.store.end_open_pause("r1").unwrap();
+
+    assert_eq!(detail(&fx, "r1").run.pause, None);
+    assert_eq!(
+        fx.store.pause_record(&first).unwrap().unwrap().end,
+        Some(PauseEnd::RunEnded)
+    );
+    assert!(!fx.store.resume_pause(&first).unwrap());
+    fx.store.mark_paused(&first).unwrap();
+    assert_eq!(
+        detail(&fx, "r1").run.pause,
+        None,
+        "an ended pause stays ended"
+    );
+    assert!(matches!(
+        detail(&fx, "r2").run.pause.as_deref(),
+        Some(RunPause::Pausing { .. })
+    ));
+    let again = begin(&mut fx, "r1", "k4");
+    assert_ne!(again, first);
+}
+
+#[test]
+fn pauses_left_by_the_last_run_of_the_host_end_when_it_starts_again() {
+    let mut fx = fx();
+    accept(&mut fx, "r1");
+    let id = begin(&mut fx, "r1", "k1");
+    fx.store.mark_paused(&id).unwrap();
+
+    fx.store.end_pauses_left_by_last_run().unwrap();
+
+    assert_eq!(detail(&fx, "r1").run.pause, None);
+    assert_eq!(
+        fx.store.pause_record(&id).unwrap().unwrap().end,
+        Some(PauseEnd::HostRestarted)
+    );
+}
+
+#[test]
+fn every_control_request_is_kept_in_order_with_its_outcome() {
+    let mut fx = fx();
+    accept(&mut fx, "r1");
+    let id = begin(&mut fx, "r1", "k1");
+    let refused = RunControlOutcome::Refused {
+        detail: "项目工具链与登记不一致".into(),
+    };
+    let rebuild = RunControlOutcome::NeedsRebuild {
+        detail: "Run 已结束".into(),
+    };
+
+    for (kind, pause, outcome) in [
+        (
+            RunControlKind::Pause,
+            Some(&*id),
+            &RunControlOutcome::Repeated,
+        ),
+        (RunControlKind::Resume, Some(&*id), &refused),
+        (RunControlKind::Pause, None, &rebuild),
+    ] {
+        fx.store.record_control("r1", kind, pause, outcome).unwrap();
+    }
+
+    let controls = detail(&fx, "r1").controls;
+    assert_eq!(
+        controls
+            .iter()
+            .map(|c| (c.kind, c.pause_id.clone(), c.outcome.clone()))
+            .collect::<Vec<_>>(),
+        [
+            (
+                RunControlKind::Pause,
+                Some(id.clone()),
+                RunControlOutcome::Applied
+            ),
+            (
+                RunControlKind::Pause,
+                Some(id.clone()),
+                RunControlOutcome::Repeated
+            ),
+            (RunControlKind::Resume, Some(id), refused),
+            (RunControlKind::Pause, None, rebuild),
+        ]
+    );
+    assert!(
+        controls
+            .windows(2)
+            .all(|w| w[0].requested_at <= w[1].requested_at)
+    );
+    assert!(
+        detail(&fx, "r1").run.pause.is_some(),
+        "a refused resume ends nothing"
+    );
+}
+
+#[test]
+fn a_pause_that_cannot_be_fully_written_leaves_nothing_behind() {
+    let mut fx = fx();
+    accept(&mut fx, "r1");
+    fx.store.inject_failure_for_test(
+        "CREATE TRIGGER no_controls BEFORE INSERT ON run_control
+         BEGIN SELECT RAISE(ABORT, 'synthetic control write failure'); END;",
+    );
+
+    let failed = fx.store.begin_pause("r1", &receipt("k1", "r1"));
+
+    assert!(failed.is_err());
+    assert_eq!(fx.store.open_pause("r1").unwrap(), None);
+    assert_eq!(fx.store.receipted(&receipt("k1", "r1")).unwrap(), None);
+    assert_eq!(fx.store.row_count_for_test("run_pause"), 0);
+}
+
+#[test]
+fn a_damaged_control_record_is_reported_rather_than_read_as_some_outcome() {
+    let mut fx = fx();
+    accept(&mut fx, "r1");
+    fx.store
+        .conn
+        .execute(
+            "INSERT INTO run_control (run_id, kind, requested_at, outcome)
+             VALUES ('r1', 'resume', 1, '{\"kind\":\"approvedSomehow\"}')",
+            [],
+        )
+        .unwrap();
+
+    assert!(fx.store.run_detail("r1").is_err());
+}

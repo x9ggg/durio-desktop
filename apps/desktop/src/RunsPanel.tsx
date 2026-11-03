@@ -14,6 +14,8 @@ import {
   type ModelRequestView,
   type RunDetail,
   type RunAcceptance,
+  type RunControlAnswer,
+  type RunControlView,
   type RunOutputUpdate,
   type RunReadiness,
   type RunSummary,
@@ -46,6 +48,14 @@ import {
   usageRows,
   type Submission,
 } from './runView.ts';
+import {
+  controlAnswerLine,
+  controlButtons,
+  controlHistory,
+  controlRequest,
+  pauseLine,
+  type ControlButton,
+} from './pauseView.ts';
 import { TOOLCHAIN_CHECKED } from './toolchainView.ts';
 
 /** 宿主的 Run 列表、实时输出与派发条件；收到宿主事件后重新查询。 */
@@ -295,6 +305,7 @@ function TraceDetail({ detail }: { detail: RunDetail }) {
   const b = detail.binding;
   return (
     <div className="mt-4 flex flex-col gap-3 border-t border-line pt-4">
+      <RunControls run={detail.run} controls={detail.controls} />
       <h3 className="text-sm font-semibold text-primary">Trace · {traceState(detail.run, attempts)}</h3>
       <Facts
         facts={[
@@ -330,6 +341,60 @@ function TraceDetail({ detail }: { detail: RunDetail }) {
         </div>
       ))}
     </div>
+  );
+}
+
+/** 选中 Run 的暂停与继续（票 58）：宿主记录的暂停两态、可用的控制、本次答复与全部控制请求。 */
+function RunControls({ run, controls }: { run: RunSummary; controls: RunControlView[] }) {
+  const [reply, setReply] = useState<ToneText>({ tone: 'ok', text: '' });
+  const press = (button: ControlButton) => void sendControl(run.id, button).then(setReply);
+  return (
+    <div className="rounded-md bg-subtle p-3 text-xs">
+      <PauseState run={run} />
+      <div className="mt-2 flex gap-2 empty:hidden">
+        {controlButtons(run).map((button) => (
+          <button
+            key={button.kind}
+            type="button"
+            onClick={() => press(button)}
+            className="rounded border border-line px-2 py-1"
+          >
+            {button.label}
+          </button>
+        ))}
+      </div>
+      <p className={`mt-1 empty:hidden ${TEXT[reply.tone]}`}>{reply.text}</p>
+      <ul className="mt-1 text-[11px]">
+        {controlHistory(controls).map((line, i) => (
+          <li key={i} className={TEXT[line.tone]}>
+            {line.text}
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+/** 把控制请求交给宿主；返回宿主的处理结果或失败原因。 */
+function sendControl(runId: string, button: ControlButton): Promise<ToneText> {
+  const { command, args } = controlRequest(runId, button, () => crypto.randomUUID());
+  return invoke<RunControlAnswer>(command, args).then(
+    (answer) => controlAnswerLine(button.kind, answer),
+    (e: unknown) => ({ tone: 'err', text: String(e) }),
+  );
+}
+
+function PauseState({ run }: { run: RunSummary }) {
+  const line = pauseLine(run);
+  if (!line) return null;
+  return (
+    <>
+      <p className="flex items-center gap-2 font-medium text-primary">
+        <span className={`size-2 rounded-full ${DOT[line.tone]}`} />
+        {line.label}
+      </p>
+      <p className="mt-1 text-body">{line.detail}</p>
+    </>
   );
 }
 

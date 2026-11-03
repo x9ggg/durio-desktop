@@ -1247,6 +1247,80 @@ pub struct RunSummary {
     pub ended_at: Option<i64>,
     #[ts(type = "number")]
     pub model_request_count: i64,
+    /// 尚未结束的暂停（票 58）；没有时为 None。与结束状态、待批审批与控制请求分别表达。
+    pub pause: Option<Box<RunPause>>,
+}
+
+/// Run 的暂停（票 58、票 10「暂停、停止与控制范围」）。暂停只是不再开启新步骤：命令进程没有被挂起，写入归属与
+/// 授权都还在，也不表示 Run 已结束或资源已停止。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(
+    tag = "state",
+    rename_all = "camelCase",
+    rename_all_fields = "camelCase"
+)]
+pub enum RunPause {
+    /// 暂停已受理：宿主不再开启新步骤；在途的模型调用或命令尚未到达可继续边界。
+    Pausing {
+        pause_id: String,
+        #[ts(type = "number")]
+        requested_at: i64,
+    },
+    /// 已到达可继续边界：没有在途的模型调用或命令。待批的审批与已记录的结果都等用户明确继续。
+    Paused {
+        pause_id: String,
+        #[ts(type = "number")]
+        requested_at: i64,
+        #[ts(type = "number")]
+        paused_at: i64,
+    },
+}
+
+/// 用户对 Run 的控制请求（票 58）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub enum RunControlKind {
+    Pause,
+    Resume,
+}
+
+/// 宿主对一次控制请求的处理结果。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(
+    tag = "kind",
+    rename_all = "camelCase",
+    rename_all_fields = "camelCase"
+)]
+pub enum RunControlOutcome {
+    /// 已生效：暂停已受理并阻止新步骤；或继续前的核对通过，原 Run 继续推进。
+    Applied,
+    /// 同一请求此前已生效（同一幂等键的暂停、已有未结束的暂停、已继续过的暂停）：本次不再生效。
+    Repeated,
+    /// 未生效：Run 不在可暂停的执行中，或继续前的核对未通过（暂停保持）。
+    Refused { detail: String },
+    /// 原执行不能继续（Run 已结束、记录缺口、Gateway 或 Provider 版本已变）：须以新 Run 重建；宿主不会自动创建
+    /// 新 Run 或重放动作。
+    NeedsRebuild { detail: String },
+}
+
+/// 一次已记录的控制请求与其结果。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct RunControlView {
+    pub kind: RunControlKind,
+    /// 作用的暂停；没有可作用的暂停时为 None。
+    pub pause_id: Option<String>,
+    #[ts(type = "number")]
+    pub requested_at: i64,
+    pub outcome: RunControlOutcome,
+}
+
+/// 宿主对一次控制请求的答复：结果与 Run 此刻的状态。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct RunControlAnswer {
+    pub outcome: RunControlOutcome,
+    pub run: RunSummary,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
@@ -1294,6 +1368,8 @@ pub struct RunDetail {
     pub change_batches: Vec<ChangeBatchView>,
     /// 本 Run 的越界审批（票 57），按请求顺序。
     pub approvals: Vec<ApprovalView>,
+    /// 本 Run 收到的暂停／继续请求及其结果（票 58），按请求顺序；重复与迟到的请求也在内。
+    pub controls: Vec<RunControlView>,
 }
 
 /// Run 接受时固定的 Provider Binding 与模型路径。

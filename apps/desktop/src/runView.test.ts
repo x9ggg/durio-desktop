@@ -46,6 +46,7 @@ const run = (over: Partial<RunSummary> = {}): RunSummary => ({
   acceptedAt: 1,
   endedAt: 2,
   modelRequestCount: 1,
+  pause: null,
   ...over,
 });
 

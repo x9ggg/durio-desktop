@@ -10,29 +10,29 @@ use durio_protocol::control::AccessAction;
 
 use super::*;
 
-const OUTSIDE_WRITE: &str = "durio-fake:outside-write";
+pub(super) const OUTSIDE_WRITE: &str = "durio-fake:outside-write";
 const PURPOSE: &str = "Read the synthetic secret and append to the log next to the workspace.";
 
 /// 本票用例的 Workspace 与它之外的目录：`<fx.workspace>/ws` 登记为 Workspace，`<fx.workspace>/durio-outside`
 /// 在它之外（含合成密钥），场景以 `../durio-outside` 声明它。
-struct Outside {
-    workspace_id: String,
-    workspace: PathBuf,
-    dir: PathBuf,
+pub(super) struct Outside {
+    pub(super) workspace_id: String,
+    pub(super) workspace: PathBuf,
+    pub(super) dir: PathBuf,
 }
 
 impl Outside {
-    fn written(&self) -> Option<String> {
+    pub(super) fn written(&self) -> Option<String> {
         std::fs::read_to_string(self.dir.join("written.log")).ok()
     }
 
-    fn ran(&self) -> bool {
+    pub(super) fn ran(&self) -> bool {
         self.workspace.join("durio-ran.log").exists()
     }
 }
 
 impl Fx {
-    fn outside(&self) -> Outside {
+    pub(super) fn outside(&self) -> Outside {
         let workspace = self.workspace.join("ws");
         let dir = self.workspace.join("durio-outside");
         std::fs::create_dir_all(&workspace).unwrap();
@@ -52,7 +52,7 @@ impl Fx {
         }
     }
 
-    fn start_in(&self, outside: &Outside, input: &str) -> RunSummary {
+    pub(super) fn start_in(&self, outside: &Outside, input: &str) -> RunSummary {
         match self
             .manager
             .start_run(&outside.workspace_id, input, &key())
@@ -67,7 +67,7 @@ impl Fx {
     }
 
     /// 等该 Run 出现第 `n` 个审批（从 1 起）。
-    async fn approval_requested(&self, run_id: &str, n: usize) -> ApprovalView {
+    pub(super) async fn approval_requested(&self, run_id: &str, n: usize) -> ApprovalView {
         for _ in 0..800 {
             let detail = self.manager.run_detail(run_id).unwrap().unwrap();
             if let Some(approval) = detail.approvals.get(n - 1) {
@@ -81,13 +81,13 @@ impl Fx {
         );
     }
 
-    fn answer(&self, approval_id: &str, decision: ApprovalDecision) -> ApprovalAnswer {
+    pub(super) fn answer(&self, approval_id: &str, decision: ApprovalDecision) -> ApprovalAnswer {
         self.manager
             .answer_approval(approval_id, &decision)
             .unwrap()
     }
 
-    fn approval(&self, run_id: &str, approval_id: &str) -> ApprovalView {
+    pub(super) fn approval(&self, run_id: &str, approval_id: &str) -> ApprovalView {
         let detail = self.manager.run_detail(run_id).unwrap().unwrap();
         detail
             .approvals
@@ -96,7 +96,7 @@ impl Fx {
             .expect("the approval reads back")
     }
 
-    fn only_tool(&self, run_id: &str) -> ToolCallView {
+    pub(super) fn only_tool(&self, run_id: &str) -> ToolCallView {
         let detail = self.manager.run_detail(run_id).unwrap().unwrap();
         let [tool] = &detail.tool_calls[..] else {
             panic!("one tool call: {:?}", detail.tool_calls);
@@ -109,7 +109,7 @@ impl Fx {
     }
 }
 
-fn approve() -> ApprovalDecision {
+pub(super) fn approve() -> ApprovalDecision {
     ApprovalDecision::Approve {
         save_as_rule: false,
     }
@@ -122,7 +122,7 @@ fn not_started(tool: &ToolCallView) -> &str {
     }
 }
 
-fn applied(answer: ApprovalAnswer) -> ApprovalView {
+pub(super) fn applied(answer: ApprovalAnswer) -> ApprovalView {
     answered(answer, true)
 }
 
