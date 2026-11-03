@@ -1,0 +1,10 @@
+{
+  "baseline": "/Users/nineofour/.codex/worktrees/durio-p1-t50/Durio-desktop/.scratch/durio-macos-v1/deliveries/50-edit-and-save/checks/manual-mutants/baseline/receipt.json",
+  "mutant": "/Users/nineofour/.codex/worktrees/durio-p1-t50/Durio-desktop/.scratch/durio-macos-v1/deliveries/50-edit-and-save/checks/manual-mutants/m3-failed-write-not-reread/receipt.json",
+  "changedInputs": [
+    "apps/desktop/src-tauri/src/editor.rs"
+  ],
+  "failureContains": [
+    "the result names what the disk holds now"
+  ]
+}

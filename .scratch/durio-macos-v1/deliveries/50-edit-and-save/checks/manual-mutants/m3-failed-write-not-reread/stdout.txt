@@ -1,0 +1,53 @@
+
+running 26 tests
+test editor::tests::a_file_outside_the_workspace_opens_read_only_and_saving_it_is_refused ... ok
+test editor::tests::a_binary_file_gets_an_information_card_and_can_be_shown_as_read_only_text ... ok
+test editor::tests::a_file_over_the_opening_limit_is_refused_without_being_read ... ok
+test editor::tests::a_file_without_write_permission_fails_to_save_and_the_disk_keeps_its_version ... FAILED
+test editor::tests::a_file_that_cannot_be_decoded_reliably_opens_read_only_and_saving_it_is_refused ... ok
+test editor::tests::a_link_in_the_workspace_to_a_file_outside_it_opens_read_only_and_names_its_target ... ok
+test editor::tests::a_file_deleted_on_disk_is_a_conflict_and_is_not_recreated ... ok
+test editor::tests::a_folder_a_missing_path_or_an_empty_path_is_not_opened ... ok
+test editor::tests::a_file_that_cannot_be_read_back_for_the_version_check_is_refused_and_not_written ... ok
+test editor::tests::a_write_cut_short_is_reported_with_what_the_disk_holds_afterwards ... FAILED
+test editor::tests::a_save_aimed_at_control_data_is_refused_and_writes_nothing ... ok
+test editor::tests::a_link_that_now_points_at_another_file_is_a_conflict_and_neither_file_changes ... ok
+test editor::tests::a_path_that_became_a_folder_is_not_saved_over ... ok
+test editor::tests::save_cut_short_child_process ... ignored, 由 a_write_cut_short_is_reported_with_what_the_disk_holds_afterwards 以子进程运行
+test editor::tests::seed_a_current_workspace_for_a_desktop_check ... ignored, 实机核对前手动运行，见票 50 交付 README
+test editor::tests::an_image_is_previewed_from_its_bytes ... ok
+test editor::tests::a_save_based_on_a_version_the_disk_no_longer_holds_writes_nothing_until_the_user_overwrites_that_version ... ok
+test editor::tests::files_in_control_data_are_refused_without_being_read_even_through_a_link ... ok
+test editor::tests::a_text_file_in_the_workspace_opens_editable_with_its_content_and_disk_version ... ok
+test editor::tests::crlf_and_a_utf8_bom_are_kept_when_saving_and_the_line_ending_can_be_switched ... ok
+test editor::tests::files_of_a_workspace_whose_folder_became_unavailable_are_neither_opened_nor_saved ... ok
+test editor::tests::mixed_line_endings_are_reported_with_the_dominant_one ... ok
+test editor::tests::saving_writes_the_buffer_and_reports_the_disk_version_it_wrote ... ok
+test editor::tests::without_a_current_workspace_nothing_is_opened_or_saved ... ok
+test editor::tests::utf16_files_with_a_bom_open_as_text_and_are_saved_in_the_same_encoding ... ok
+test editor::tests::a_file_over_an_editing_limit_opens_as_read_only_plain_text_and_cannot_be_saved ... ok
+
+failures:
+
+---- editor::tests::a_file_without_write_permission_fails_to_save_and_the_disk_keeps_its_version stdout ----
+
+thread 'editor::tests::a_file_without_write_permission_fails_to_save_and_the_disk_keeps_its_version' (10559831) panicked at apps/desktop/src-tauri/src/editor/tests.rs:321:5:
+assertion `left == right` failed: the disk still holds the base version
+  left: None
+ right: Some(FileVersion { sha256: "f660a7996deacfbc7560e4240054a8ad82eb02fe25a95064257e07084bcacb85", size: 5 })
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- editor::tests::a_write_cut_short_is_reported_with_what_the_disk_holds_afterwards stdout ----
+
+thread 'editor::tests::a_write_cut_short_is_reported_with_what_the_disk_holds_afterwards' (10559856) panicked at apps/desktop/src-tauri/src/editor/tests.rs:828:5:
+assertion `left == right` failed: the result names what the disk holds now
+  left: None
+ right: Some(FileVersion { sha256: "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855", size: 0 })
+
+
+failures:
+    editor::tests::a_file_without_write_permission_fails_to_save_and_the_disk_keeps_its_version
+    editor::tests::a_write_cut_short_is_reported_with_what_the_disk_holds_afterwards
+
+test result: FAILED. 22 passed; 2 failed; 2 ignored; 0 measured; 195 filtered out; finished in 1.56s
+
