@@ -322,13 +322,14 @@ impl RunManager {
             return Err("输入为空".into());
         }
         let status = self.gateway.status().borrow().status.clone();
-        let Route {
-            relay,
-            service: model,
-            provider,
-        } = route(&self.model, &status)?;
-        self.execution_basis()?;
-        let identity = self.workspace_usable(workspace_id)?;
+        let (
+            Route {
+                relay,
+                service: model,
+                provider,
+            },
+            identity,
+        ) = self.admit(workspace_id, &status)?;
         let run_id = uuid::Uuid::now_v7().to_string();
         let endpoint = relay.endpoint(&run_id);
         let binding = ProviderBinding {
@@ -391,6 +392,17 @@ impl RunManager {
         }
         self.changed(&run_id);
         self.summary(&run_id)
+    }
+
+    /// 开始新 Run 的前提：派发路径、执行条件（隔离自检与项目工具链）与 Workspace 目录，缺一不受理。
+    fn admit<'a>(
+        &'a self,
+        workspace_id: &str,
+        status: &'a GatewayStatus,
+    ) -> Result<(Route<'a>, Option<durio_platform::DirectoryIdentity>), String> {
+        let route = route(&self.model, status)?;
+        self.execution_basis()?;
+        Ok((route, self.workspace_usable(workspace_id)?))
     }
 
     /// 目录不可用（票 22／49）的 Workspace 不开始新 Run：受理前由宿主读取目录，不依赖界面是否禁用发送。
@@ -763,25 +775,9 @@ impl RunManager {
         let tool_call_id = self.register_tool(request, &workspace_root, &redactor, &proposed_by)?;
         let write = self.write_batch(request, &tool_call_id, &redactor).await?;
         let key = (run_id.clone(), request.call_id.clone());
-        // 基线已就绪之后、交出命令之前，按现状确认隔离与工具链仍可用：授权以此刻的执行依据形成。
-        let basis = self.execution_basis().map_err(|why| {
-            self.not_started(&key, &tool_call_id, &redactor, format!("{why}，命令未执行"))
-        })?;
-        let supervisor = slot
-            .get_or_init(|| async { self.supervisors.spawn(run_id).await.map(Arc::new) })
-            .await
-            .clone()
-            .map_err(|e| {
-                let detail = format!("执行监督器不可用，命令未执行：{e}");
-                self.not_started(&key, &tool_call_id, &redactor, detail)
-            })?;
-        let authorized = self.supervisors.authorize(run_id, &workspace_root, &basis);
-        self.store()
-            .and_then(|mut s| {
-                s.set_tool_call_executor(&tool_call_id, supervisor.pid(), &authorized.grant)
-                    .map_err(|e| e.to_string())
-            })
-            .map_err(|e| self.refuse_for_gap(run_id, &format!("ToolCall 执行者写入失败：{e}")))?;
+        let (supervisor, authorized) = self
+            .authorize_tool(&key, &tool_call_id, &redactor, &workspace_root, slot)
+            .await?;
         Ok(ReadyTool {
             tool_call_id,
             workspace_root,
@@ -790,6 +786,39 @@ impl RunManager {
             authorized,
             _write: write,
         })
+    }
+
+    /// 基线已就绪之后、交出命令之前（票 55）：按现状确认隔离与工具链仍可用，取得本 Run 的执行监督器，以此刻的
+    /// 执行依据形成该命令的环境与授权，并与监督器一同记为该 ToolCall 的执行身份。不可用时命令不执行；
+    /// 执行身份记不下来是必要记录失败，按缺口停止 Run。
+    async fn authorize_tool(
+        &self,
+        key: &ToolKey,
+        tool_call_id: &str,
+        redactor: &Redactor,
+        workspace_root: &str,
+        slot: SupervisorSlot,
+    ) -> Result<(Arc<Supervisor>, Authorized), ToolExecResult> {
+        let run_id = &key.0;
+        let basis = self.execution_basis().map_err(|why| {
+            self.not_started(key, tool_call_id, redactor, format!("{why}，命令未执行"))
+        })?;
+        let supervisor = slot
+            .get_or_init(|| async { self.supervisors.spawn(run_id).await.map(Arc::new) })
+            .await
+            .clone()
+            .map_err(|e| {
+                let detail = format!("执行监督器不可用，命令未执行：{e}");
+                self.not_started(key, tool_call_id, redactor, detail)
+            })?;
+        let authorized = self.supervisors.authorize(run_id, workspace_root, &basis);
+        self.store()
+            .and_then(|mut s| {
+                s.set_tool_call_executor(tool_call_id, supervisor.pid(), &authorized.grant)
+                    .map_err(|e| e.to_string())
+            })
+            .map_err(|e| self.refuse_for_gap(run_id, &format!("ToolCall 执行者写入失败：{e}")))?;
+        Ok((supervisor, authorized))
     }
 
     /// 能否执行项目命令（票 55）：本次启动的隔离自检已通过，且登记的项目工具链此刻与登记一致。

@@ -2,7 +2,8 @@
 //!
 //! - 文件 deny-default：系统路径与授权的工具链资源只读＋执行，授权的读写根读写，禁区最后拒绝（Seatbelt 以最后
 //!   匹配的规则为准，所以禁区即使位于放行范围内也被拒绝）。用户主目录下除授予的路径外，连元数据也不可见。
-//! - 硬链接只能在读写根之间建立：源在读写根之外（工具链、系统路径）一律拒绝。
+//! - 硬链接只能在读写根之间建立：源在读写根之外（工具链、系统路径）或在禁区内都被拒绝
+//!   （Seatbelt 对 link 的源同样按写入判定，读写规则即可，不另设 `file-link`）。
 //! - 网络：放行 outbound，再拒绝 loopback（v4／v6）与全部 Unix socket，只留系统 DNS 解析所需的
 //!   mDNSResponder socket。不授予 listen／bind。
 //! - 只能看见、通知同一边界内的进程；不授予伪终端。
@@ -116,7 +117,7 @@ pub fn profile(grant: &ExecutionGrant) -> String {
         if rw.is_empty() {
             String::new()
         } else {
-            format!("(allow file-read* file-write* file-link {rw})")
+            format!("(allow file-read* file-write* {rw})")
         },
         format!("(allow file-ioctl {rw} (literal \"/dev/null\") (literal \"/dev/tty\"))"),
         format!(
@@ -129,7 +130,7 @@ pub fn profile(grant: &ExecutionGrant) -> String {
             "(allow network-outbound (remote unix-socket (path-literal {})))",
             quoted(DNS_SOCKET)
         ),
-        format!("(deny file-read* file-write* file-link {denied})"),
+        format!("(deny file-read* file-write* {denied})"),
     ]
     .join("\n")
 }
@@ -137,10 +138,10 @@ pub fn profile(grant: &ExecutionGrant) -> String {
 /// 路径的全部上级目录（不含自身）：解析授予路径时要能读到沿途目录的元数据。
 fn ancestors(path: &str) -> Vec<String> {
     std::path::Path::new(path)
-        .ancestors()
-        .skip(1)
+        .parent()
+        .into_iter()
+        .flat_map(std::path::Path::ancestors)
         .map(|p| p.display().to_string())
-        .filter(|p| !p.is_empty())
         .collect()
 }
 
@@ -205,7 +206,7 @@ mod tests {
             &format!("echo x > {}", target.display()),
         );
 
-        assert!(!ok, "{output}");
+        assert!(!ok, "the write went through: {output}");
         assert!(output.contains("Operation not permitted"), "{output}");
         assert!(!target.exists());
     }

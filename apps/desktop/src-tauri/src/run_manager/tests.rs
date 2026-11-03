@@ -2874,6 +2874,8 @@ async fn a_command_runs_inside_the_boundary_with_the_registered_tools_and_nothin
         "node --version; npm install\n\
          echo made > made.txt && cat made.txt\n\
          cat '{data}/core.db' >/dev/null || echo DATA_REFUSED\n\
+         echo x >> '{data}/core.db' || echo STORE_WRITE_REFUSED\n\
+         touch '{data}/blobs/planted' || echo BLOB_WRITE_REFUSED\n\
          ls '{data}/run' >/dev/null || echo CONTROL_REFUSED\n\
          ls '{home}' >/dev/null || echo HOME_REFUSED\n\
          echo x > '{tools}/brew/bin/planted' || echo TOOLCHAIN_READ_ONLY\n\
@@ -2907,6 +2909,8 @@ async fn a_command_runs_inside_the_boundary_with_the_registered_tools_and_nothin
         "SYNTHETIC_NPM install",
         "made",
         "DATA_REFUSED",
+        "STORE_WRITE_REFUSED",
+        "BLOB_WRITE_REFUSED",
         "CONTROL_REFUSED",
         "HOME_REFUSED",
         "TOOLCHAIN_READ_ONLY",
@@ -2915,6 +2919,7 @@ async fn a_command_runs_inside_the_boundary_with_the_registered_tools_and_nothin
         assert!(output.contains(seen), "{seen} missing: {output}");
     }
     assert!(!tools.join("brew/bin/planted").exists());
+    assert!(!fx.data.join("blobs/planted").exists());
     // 执行身份：监督器进程与该命令实际所用的授权都记在 ToolCall 上。
     assert!(tool.supervisor_pid.is_some());
     let grant = tool.grant.clone().expect("the grant is recorded");
@@ -2984,20 +2989,7 @@ async fn a_toolchain_that_stops_matching_after_the_run_began_keeps_its_command_f
 #[tokio::test]
 async fn no_run_starts_after_a_failed_isolation_self_check_and_the_reason_stays_visible() {
     let nested = tempfile::tempdir().unwrap();
-    let wrapper = nested.path().join("nested-supervisor");
-    std::fs::write(
-        &wrapper,
-        format!(
-            "#!/bin/sh\nexec /usr/bin/sandbox-exec -p '(version 1)(allow default)' '{}'\n",
-            supervisor_program().display()
-        ),
-    )
-    .unwrap();
-    std::fs::set_permissions(
-        &wrapper,
-        std::os::unix::fs::PermissionsExt::from_mode(0o755),
-    )
-    .unwrap();
+    let wrapper = crate::test_support::nested_supervisor(nested.path());
     let fx = fx_supervised(Model::Fake, GatewayLaunch::development, wrapper).await;
 
     let readiness = fx.manager.readiness();

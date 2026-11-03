@@ -211,18 +211,62 @@ const ENTERED: &str = "printf . >&0; exec 0</dev/null\n";
 
 /// 在授权编译成的 Seatbelt profile 内执行一条命令直到结束。命令未能启动（含进不了边界）时返回原因。
 async fn execute(exec: Exec, running: &Running) -> Result<(ExecExit, String), String> {
+    let platform = durio_platform::current();
+    let exec_id = exec.exec_id;
+    let Sandboxed {
+        mut command,
+        mut output,
+        mut entered,
+    } = sandboxed(exec)?;
+    platform.own_process_group(&mut command);
+    let spawned = running.start(exec_id, || {
+        command.spawn().map_err(|e| format!("无法启动命令：{e}"))
+    });
+    // 本进程不再持有管道写端：命令及其子进程都结束后，读端才会读到 EOF。
+    drop(command);
+    let mut child = spawned?;
+    let leader = child.id().expect("刚拉起的子进程有 pid");
+    let read = tokio::task::spawn_blocking(move || {
+        let mut bytes = Vec::new();
+        let _ = output.read_to_end(&mut bytes);
+        bytes
+    });
+    let status = child.wait().await;
+    // 命令结束：收束进程组里残留的成员（没有后台作业），它们持有的管道写端随之关闭。
+    let _ = platform.signal_process_group(leader, GroupSignal::Kill);
+    let output = String::from_utf8_lossy(&read.await.unwrap_or_default()).into_owned();
+    // 确认管道的写端只在进入边界前的那一刻由 bash 持有，它已退出，这里不会阻塞。
+    if !entered.read_to_end(&mut Vec::new()).is_ok_and(|n| n > 0) {
+        return Err(format!("无法进入执行边界，命令未运行：{}", output.trim()));
+    }
+    let exit = match status.map(|s| platform.exit_cause(s)) {
+        Ok(ExitCause::Code(code)) => ExecExit::Code { code },
+        Ok(ExitCause::Signal(signal)) => ExecExit::Signal { signal },
+        Err(e) => return Err(format!("无法取得命令的退出状态：{e}")),
+    };
+    Ok((exit, output))
+}
+
+/// 尚未启动的边界内命令，及其合并输出与进入边界确认的读端。
+struct Sandboxed {
+    command: tokio::process::Command,
+    output: std::io::PipeReader,
+    entered: std::io::PipeReader,
+}
+
+/// 以 sandbox-exec 与授权编译成的 profile 包起这条命令：环境只有宿主给的那一份，标准输入是确认管道的写端。
+fn sandboxed(exec: Exec) -> Result<Sandboxed, String> {
     let Exec {
-        exec_id,
         command,
         cwd,
         env,
         grant,
+        ..
     } = exec;
-    let platform = durio_platform::current();
     let pipe = |what| move |e| format!("无法建立{what}管道：{e}");
-    let (mut reader, writer) = std::io::pipe().map_err(pipe("输出"))?;
+    let (output, writer) = std::io::pipe().map_err(pipe("输出"))?;
     let stdout = writer.try_clone().map_err(pipe("输出"))?;
-    let (mut entered, confirm) = std::io::pipe().map_err(pipe("确认"))?;
+    let (entered, confirm) = std::io::pipe().map_err(pipe("确认"))?;
     let mut cmd = tokio::process::Command::new(seatbelt::SANDBOX_EXEC);
     cmd.arg("-p")
         .arg(seatbelt::profile(&grant))
@@ -234,33 +278,11 @@ async fn execute(exec: Exec, running: &Running) -> Result<(ExecExit, String), St
         .stdin(confirm)
         .stdout(stdout)
         .stderr(writer);
-    platform.own_process_group(&mut cmd);
-    let spawned = running.start(exec_id, || {
-        cmd.spawn().map_err(|e| format!("无法启动命令：{e}"))
-    });
-    // 本进程不再持有管道写端：命令及其子进程都结束后，读端才会读到 EOF。
-    drop(cmd);
-    let mut child = spawned?;
-    let leader = child.id().expect("刚拉起的子进程有 pid");
-    let read = tokio::task::spawn_blocking(move || {
-        let mut bytes = Vec::new();
-        let _ = reader.read_to_end(&mut bytes);
-        bytes
-    });
-    let status = child.wait().await;
-    // 命令结束：收束进程组里残留的成员（没有后台作业），它们持有的管道写端随之关闭。
-    let _ = platform.signal_process_group(leader, GroupSignal::Kill);
-    let output = String::from_utf8_lossy(&read.await.unwrap_or_default()).into_owned();
-    // 确认管道的写端只在进入边界前的那一刻由 bash 持有，它已退出，这里不会阻塞。
-    if entered.read(&mut [0u8]).unwrap_or(0) == 0 {
-        return Err(format!("无法进入执行边界，命令未运行：{}", output.trim()));
-    }
-    let exit = match status.map(|s| platform.exit_cause(s)) {
-        Ok(ExitCause::Code(code)) => ExecExit::Code { code },
-        Ok(ExitCause::Signal(signal)) => ExecExit::Signal { signal },
-        Err(e) => return Err(format!("无法取得命令的退出状态：{e}")),
-    };
-    Ok((exit, output))
+    Ok(Sandboxed {
+        command: cmd,
+        output,
+        entered,
+    })
 }
 
 async fn next_command(lines: &mut Commands) -> Result<SupervisorCommand, String> {

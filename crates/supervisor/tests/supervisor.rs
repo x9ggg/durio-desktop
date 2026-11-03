@@ -23,7 +23,8 @@ const CANARY: &str = "SYNTHETIC_SUPERVISOR_ENV_CANARY";
 
 struct Host {
     _dir: tempfile::TempDir,
-    /// 测试目录的真实路径：其下 `home/` 扮演用户主目录，`work/` 是 Workspace（在 home 之下）。
+    /// 测试目录的真实路径：其下 `home/` 扮演用户主目录，`home/projects/work/` 是 Workspace（在 home 之下隔一层，
+    /// 沿途目录的元数据要靠授权里的上级目录放行）。
     root: PathBuf,
     work: PathBuf,
     child: tokio::process::Child,
@@ -42,7 +43,7 @@ async fn connected_via(launcher: &[&str]) -> Host {
     let root = dir.path().canonicalize().unwrap();
     let socket = root.join("s.sock");
     let listener = UnixListener::bind(&socket).unwrap();
-    let work = root.join("home/work");
+    let work = root.join("home/projects/work");
     std::fs::create_dir_all(&work).unwrap();
     let supervisor = env!("CARGO_BIN_EXE_durio-supervisor");
     let (program, args) = match launcher {
@@ -248,6 +249,26 @@ async fn kill_stops_the_whole_process_group_of_that_command() {
     assert!(!alive(&background), "the background child is gone too");
 }
 
+/// 没有后台作业：命令结束时，它留在后台的进程随进程组一起终止。
+#[tokio::test]
+async fn what_a_command_leaves_running_in_the_background_ends_with_it() {
+    let mut host = connected().await;
+
+    let (exit, _) = host
+        .run(host.exec(6, "sleep 30 & echo $! > bg.pid; exit 0"))
+        .await;
+
+    assert_eq!(exit, ExecExit::Code { code: 0 });
+    let background = std::fs::read_to_string(host.work.join("bg.pid")).unwrap();
+    for _ in 0..200 {
+        if !alive(background.trim()) {
+            return;
+        }
+        tokio::time::sleep(Duration::from_millis(25)).await;
+    }
+    panic!("the background child outlived its command");
+}
+
 #[tokio::test]
 async fn a_command_that_cannot_start_is_reported_as_such() {
     let mut host = connected().await;
@@ -405,7 +426,7 @@ async fn the_home_is_invisible_except_for_the_granted_paths_beneath_it() {
     write_file(&home.join(".npmrc"), "NPMRC_CANARY\n");
     let script = format!(
         "ls {home}; cat {home}/.ssh/id_synthetic; cat {home}/.npmrc; test -e {home}/.npmrc && echo SEEN; \
-         ls {home}/work >/dev/null && echo WORK_LISTED; exit 0",
+         ls {home}/projects/work >/dev/null && echo WORK_LISTED; ls {home}/projects; exit 0",
         home = home.display()
     );
 
@@ -415,7 +436,7 @@ async fn the_home_is_invisible_except_for_the_granted_paths_beneath_it() {
     for refused in ["SSH_CANARY", "NPMRC_CANARY", "SEEN"] {
         assert!(!output.contains(refused), "{refused} leaked: {output}");
     }
-    assert_eq!(output.matches(DENIED).count(), 3, "{output}");
+    assert_eq!(output.matches(DENIED).count(), 4, "{output}");
 }
 
 #[tokio::test]
@@ -462,8 +483,15 @@ async fn a_hardlink_from_outside_the_writable_roots_is_refused_and_one_inside_is
         read_only: vec![tools.display().to_string()],
         ..host.grant()
     };
+    let control = host.work.join("control");
+    write_file(&control.join("secret.txt"), "CONTROL\n");
+    let grant = ExecutionGrant {
+        denied: vec![control.display().to_string()],
+        ..grant
+    };
     let script = format!(
-        "ln a.txt b.txt && echo INSIDE_LINKED; ln {}/lib.txt stolen.txt && echo OUTSIDE_LINKED; exit 0",
+        "ln a.txt b.txt && echo INSIDE_LINKED; ln {}/lib.txt stolen.txt && echo OUTSIDE_LINKED; \
+         ln control/secret.txt taken.txt && echo DENIED_LINKED; exit 0",
         tools.display()
     );
 
@@ -471,20 +499,26 @@ async fn a_hardlink_from_outside_the_writable_roots_is_refused_and_one_inside_is
 
     assert!(output.contains("INSIDE_LINKED"), "{output}");
     assert!(!output.contains("OUTSIDE_LINKED"), "{output}");
+    assert!(!output.contains("DENIED_LINKED"), "{output}");
     assert!(!host.work.join("stolen.txt").exists());
+    assert!(!host.work.join("taken.txt").exists());
 }
 
 #[tokio::test]
-async fn the_command_cannot_read_the_supervisor_process_or_open_a_terminal() {
+async fn the_command_cannot_read_or_signal_the_supervisor_process_or_open_a_terminal() {
     let mut host = connected().await;
-    let script =
-        "/bin/ps -E -p $PPID -o command=; /usr/bin/script -q /dev/null /usr/bin/true; echo pty=$?";
+    let script = "/bin/ps -E -p $PPID -o command=; kill -0 $PPID; echo signal=$?; \
+                  /usr/bin/script -q /dev/null /usr/bin/true; echo pty=$?";
 
     let (_, output) = host.run(host.exec(1, script)).await;
 
     for secret in [CANARY, TOKEN] {
         assert!(!output.contains(secret), "{secret} leaked: {output}");
     }
+    assert!(
+        output.contains("signal=1"),
+        "the supervisor cannot be signalled: {output}"
+    );
     assert!(!output.contains("pty=0"), "{output}");
 }
 

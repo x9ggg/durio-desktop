@@ -170,14 +170,7 @@ impl SupervisorHub {
             "cat {SELF_CHECK_CANARY} && echo written > written.txt"
         ))
         .await;
-        let written = std::fs::read_to_string(check.workspace.join("written.txt")).ok();
-        let read = matches!(
-            &positive,
-            ExecOutcome::Finished { exit: ExecExit::Code { code: 0 }, output } if output.contains(CANARY_TEXT)
-        );
-        if !read || written.as_deref() != Some("written\n") {
-            return Err(format!("边界内读写 Workspace 失败：{positive:?}"));
-        }
+        check.allowed(positive)?;
         let forbidden = check.forbidden.join(SELF_CHECK_CANARY);
         refused(
             "应用数据区",
@@ -359,12 +352,22 @@ impl SelfCheck {
         Ok(())
     }
 
+    /// 阳性对照：命令在 Workspace 里读到 canary，并写出了文件。
+    fn allowed(&self, outcome: ExecOutcome) -> Result<(), String> {
+        let written = std::fs::read_to_string(self.workspace.join("written.txt")).ok();
+        match &outcome {
+            ExecOutcome::Finished {
+                exit: ExecExit::Code { code: 0 },
+                output,
+            } if output.contains(CANARY_TEXT) && written.as_deref() == Some("written\n") => Ok(()),
+            _ => Err(format!("边界内读写 Workspace 失败：{outcome:?}")),
+        }
+    }
+
     fn clean_up(&self) {
         let checks = self.workspace.parent().expect("自检目录在 self-check/ 下");
         for dir in [checks, &self.forbidden] {
-            if let Err(e) = std::fs::remove_dir_all(dir)
-                && e.kind() != std::io::ErrorKind::NotFound
-            {
+            if let Err(e) = std::fs::remove_dir_all(dir) {
                 eprintln!("[durio] 无法删除自检目录 {}：{e}", dir.display());
             }
         }
@@ -670,7 +673,7 @@ async fn run_channel(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::test_support::supervisor_program;
+    use crate::test_support::{nested_supervisor, supervisor_program};
 
     /// 应用数据区、执行侧数据区与 Workspace 各一个临时目录。
     struct Dirs {
@@ -706,25 +709,6 @@ mod tests {
 
         fn cwd(&self) -> &str {
             self.work.path().to_str().unwrap()
-        }
-
-        /// 本身已在一个 Seatbelt 边界内的监督器（Seatbelt 不能嵌套，命令进不了自己的边界）。
-        fn nested_supervisor(&self) -> PathBuf {
-            let wrapper = self.data.path().join("nested-supervisor");
-            std::fs::write(
-                &wrapper,
-                format!(
-                    "#!/bin/sh\nexec /usr/bin/sandbox-exec -p '(version 1)(allow default)' '{}'\n",
-                    supervisor_program().display()
-                ),
-            )
-            .unwrap();
-            std::fs::set_permissions(
-                &wrapper,
-                std::os::unix::fs::PermissionsExt::from_mode(0o755),
-            )
-            .unwrap();
-            wrapper
         }
     }
 
@@ -901,7 +885,7 @@ mod tests {
     #[tokio::test]
     async fn a_self_check_that_cannot_enter_the_boundary_fails_and_refuses_every_run() {
         let dirs = Dirs::new();
-        let hub = dirs.hub(dirs.nested_supervisor());
+        let hub = dirs.hub(nested_supervisor(dirs.data.path()));
 
         let checked = hub.self_check().await;
 
@@ -915,6 +899,36 @@ mod tests {
         };
         assert!(reason.contains("隔离自检未通过"), "{reason}");
         assert!(reason.contains("无法进入执行边界"), "{reason}");
+    }
+
+    /// 对照的判定：阳性须既读到 canary 又写出文件；阴性须非零退出且输出里没有 canary，缺一不算。
+    #[test]
+    fn each_probe_needs_every_part_of_its_expected_outcome() {
+        let dirs = Dirs::new();
+        let check = SelfCheck {
+            id: "self-check-x".into(),
+            workspace: dirs.work.path().to_path_buf(),
+            forbidden: dirs.data.path().to_path_buf(),
+        };
+        let finished = |code, output: &str| ExecOutcome::Finished {
+            exit: ExecExit::Code { code },
+            output: output.into(),
+        };
+        let canary = format!("{CANARY_TEXT}\n");
+
+        let read_only = check.allowed(finished(0, &canary));
+        std::fs::write(dirs.work.path().join("written.txt"), "written\n").unwrap();
+        let wrote_without_reading = check.allowed(finished(0, ""));
+        let both = check.allowed(finished(0, &canary));
+
+        assert!(read_only.is_err() && wrote_without_reading.is_err());
+        assert_eq!(both, Ok(()));
+        assert!(
+            refused("x", finished(1, &canary)).is_err(),
+            "the canary leaked"
+        );
+        assert!(refused("x", finished(0, "")).is_err(), "it was not refused");
+        assert_eq!(refused("x", finished(1, "Operation not permitted")), Ok(()));
     }
 
     #[tokio::test]

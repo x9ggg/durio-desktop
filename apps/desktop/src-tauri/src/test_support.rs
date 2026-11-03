@@ -39,6 +39,26 @@ pub fn supervisor_program() -> PathBuf {
     program
 }
 
+/// 在 `dir` 下写一个先进入一层 Seatbelt 边界再启动真实监督器的程序：Seatbelt 不能嵌套，经它启动的
+/// 监督器里每条命令都进不了自己的边界。
+pub fn nested_supervisor(dir: &Path) -> PathBuf {
+    let wrapper = dir.join("nested-supervisor");
+    std::fs::write(
+        &wrapper,
+        format!(
+            "#!/bin/sh\nexec /usr/bin/sandbox-exec -p '(version 1)(allow default)' '{}'\n",
+            supervisor_program().display()
+        ),
+    )
+    .unwrap();
+    std::fs::set_permissions(
+        &wrapper,
+        std::os::unix::fs::PermissionsExt::from_mode(0o755),
+    )
+    .unwrap();
+    wrapper
+}
+
 pub fn pinned_node() -> PathBuf {
     durio_platform::current().node_executable(&repo_root().join("apps/desktop/sidecars"))
 }
