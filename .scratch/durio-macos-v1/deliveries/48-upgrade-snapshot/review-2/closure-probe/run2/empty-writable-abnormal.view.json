@@ -1,0 +1,37 @@
+{
+  "blocked": false,
+  "title": "已建立新的核心库",
+  "summary": "新数据区，核心库 v7",
+  "steps": [
+    {
+      "label": "上次退出",
+      "state": "warn",
+      "detail": "上次未正常退出（退出标记 79562）"
+    },
+    {
+      "label": "完整性核对",
+      "state": "done",
+      "detail": "quick_check 通过"
+    },
+    {
+      "label": "核心库版本",
+      "state": "done",
+      "detail": "新数据区，建立 v7"
+    },
+    {
+      "label": "迁移前快照",
+      "state": "skipped",
+      "detail": "新数据区，没有需要保护的数据"
+    },
+    {
+      "label": "迁移",
+      "state": "done",
+      "detail": "已建立 v7 结构"
+    },
+    {
+      "label": "Gateway 与执行",
+      "state": "done",
+      "detail": "核心库已就绪，继续启动"
+    }
+  ]
+}

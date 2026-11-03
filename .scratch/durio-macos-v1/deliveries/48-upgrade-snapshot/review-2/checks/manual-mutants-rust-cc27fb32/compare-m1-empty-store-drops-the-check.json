@@ -1,0 +1,10 @@
+{
+  "baseline": "/Users/nineofour/Durio-desktop/.scratch/durio-macos-v1/deliveries/48-upgrade-snapshot/review-2/checks/manual-mutants-rust-cc27fb32/baseline/receipt.json",
+  "mutant": "/Users/nineofour/Durio-desktop/.scratch/durio-macos-v1/deliveries/48-upgrade-snapshot/review-2/checks/manual-mutants-rust-cc27fb32/m1-empty-store-drops-the-check/receipt.json",
+  "changedInputs": [
+    "apps/desktop/src-tauri/src/store/startup.rs"
+  ],
+  "failureContains": [
+    "empty store, abnormal exit"
+  ]
+}

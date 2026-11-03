@@ -3,16 +3,16 @@
 ID: 48
 Type: task
 Status: ready-for-agent
-State: open（实现与 review-1 修复已本地提交，待独立复审与用户验收；未关闭）
-Assignee: Claude Code 本地会话（2026-11-03 起实施，同日完成 review-1 修复；分支 codex/p1-48-upgrade-snapshot，基线 a2672fa7）
+State: open（实现、review-1 修复与 review-2 残留修复已本地提交，待独立复审与用户验收；未关闭）
+Assignee: Claude Code 本地会话（2026-11-03 起实施，同日完成 review-1 修复与 review-2 残留修复；分支 codex/p1-48-upgrade-snapshot，基线 a2672fa7）
 Blocked by: none
 Parent: 47
 Stage: P1
 GitHub: none
 GitHub last known: not-created
-Implementation commits: 1f54500f（票外：证据工具误判修复）, 92cfd743, 15e0f6a4, 0ed428cc, 6b29e14c, 900f8f2b（首轮代码候选）；review-1 修复 645bf36b（评审归档）, 4a412656, 8142ee9f, abdb7001, 3de03a83（当前代码候选）；记录另行提交
+Implementation commits: 1f54500f（票外：证据工具误判修复）, 92cfd743, 15e0f6a4, 0ed428cc, 6b29e14c, 900f8f2b（首轮代码候选）；review-1 修复 645bf36b（评审归档）, 4a412656, 8142ee9f, abdb7001, 3de03a83（review-1 代码候选）；review-2 残留修复 731701fe（评审归档）, fdc0bbdc, 059becf6, cc27fb32, 5824968c（当前代码候选）；记录另行提交
 Sync: pending（本地认领实施；恢复后按真实映射同步正文、父子及阻塞关系与实施记录）
-Updated: 2026-11-03（review-1 修复完成，待独立复审与用户验收）
+Updated: 2026-11-03（review-2 残留修复完成，待独立复审与用户验收）
 
 父规格：[47：P1 创建并运行](47-p1-create-and-run.md)。沿用其已确认范围、领域契约、验证规则与授权边界；编号为本地编号。
 
@@ -103,6 +103,8 @@ Updated: 2026-11-03（review-1 修复完成，待独立复审与用户验收）
 
 **相邻分支核对（R2 同根因）：** `NewerSchema`、`SnapshotFailed`、`MigrationFailed` 已带各自进度；新数据区可写打开失败也归入 `WriteOpenFailed { from: 0 }`。`inspect` 中 `quick_check` 通过后再读版本失败仍会折叠为 `Unreadable`、丢掉「核对通过」：该分支需要刚通过全量页核对后立即出现读错误，无法诚实触发，未改。曾考虑先读版本再核对，但 R1 夹具显示数据页损坏会令 `sqlite_schema` 读取失败，那样会把损坏库误报为 `Unreadable`，因此放弃。新增 1 项钉住行为：非数据库文件为 `Unreadable`、不写入、无快照。
 
+> **勘误（2026-11-03，review-2；上段原文保留为 review-1 当时的判断）：** 「该分支需要刚通过全量页核对后立即出现读错误，无法诚实触发」不成立。这是 review-1 修复时实施者的推断，当时没有做触发实验。review-2 用确定性输入触发了它：`user_version` 按 `u32` 读取，文件头里的负版本（P0 v7 库仅翻转偏移 60 的 0x80 位得到 -2147483641，`quick_check` 仍为 `ok`；或 `PRAGMA user_version = -1`）在核对通过后产生转换错误，报告成为不带核对结果的 `Unreadable`，界面显示「无法读取核心库，未能核对」。同一根因的另一出口当时也未被列出：异常退出后打开已有空库，`quick_check` 实际通过，却被「新数据区」折叠为 `NotRun`，只读时界面同屏出现「上次未正常退出」与「上次正常退出，未执行」。「先读版本再核对」被放弃的理由仍然成立，review-2 修复也没有调换顺序。上段「非数据库文件为 `Unreadable`」的钉住行为已随修复改为在版本一步失败，见下方 [Review fixes（review-2）](#review-fixes2026-11-03review-2-残留本地提交未推送待独立复审与用户验收)。
+
 **RED／GREEN 与无效运行：** `r1-red-rust-4baa8241` 为 `RUNNER_ERROR`（node 进程 PATH 无 cargo），`-2`／`-3` 是有效 RED 但损坏落在 schema 页、表现为 `Unreadable`，`-4` 只观察到 `kill`；均保留，`-5` 为最终 RED。R1 第一次提交的 hook 在未改动的 `gateway::tests::the_log_writer_finishes_once_both_streams_close` 失败（日志缺 `err-line`），完整输出未保存，只有终端尾部摘录 `hook-r1-first-attempt-excerpt.txt`；该用例单独运行 PASS，同一暂存树完整 `pnpm check` PASS，随后提交时 hook PASS。
 
 **ub-mode 工具（`review-1/checks/`）：**
@@ -120,8 +122,48 @@ Updated: 2026-11-03（review-1 修复完成，待独立复审与用户验收）
 - 修复后未重新实机运行桌面应用或截图；R2 的 UI 结论来自视图测试与投影探针。
 - 首轮已披露事项不变：首次 hook 失败无原始输出、两份中间度量输出被覆盖／删除、既有工具误报与无效运行，本轮复跑不追认。快照恢复入口、三份快照清理、完整五步启动与既有进程清理不在本轮。
 
+## Review fixes（2026-11-03，review-2 残留；本地提交、未推送；待独立复审与用户验收）
+
+来源：独立复审 review-2（范围 `4baa8241`→`b277a814`，代码候选 `3de03a83`）。R1、R3 无残留；R2 相邻分支仍丢已完成的核对（SPEC48-R2-01／STD48-R2-01，P2，合并为一项）。汇总报告、两份独立报告、候选身份、审计与三组探针（源码、原始输出、合成库）原样复制在 [deliveries/48-upgrade-snapshot/review-2](../deliveries/48-upgrade-snapshot/README.md#review-2-残留修复材料)，`SOURCE-SHA256.txt` 列出源目录除 cargo `target/` 外的全部文件及未复制的探针可执行文件，复制件逐一核对一致。起点 `b277a814`，工作区干净、父票 47 哈希一致；未发现漂移。实施者：Claude Code 本地会话（`implement`＋`ub-mode`）；只用临时数据区与合成数据，未读真实数据区、凭证或 Keychain，未 source 服务 env，未调用模型；未推送、合并、发布或写 GitHub。上方 review-1 记录保留为历史，第 104 行判断的勘误见该段之后。
+
+**根因：** `inspect` 把「需要保护的既有库」与「实际做过的完整性核对」放在同一个 `Option<Existing>` 里，又让核对之后的所有读取错误共用不带核对结果的 `Unreadable`。两个出口因此都丢掉已经通过的 `quick_check`。
+
+| 分支               | 触发（修复前）                                                                                                                                                                                                                                                                                                                               | 修复                                                                                                                                                                                                                                                                                                                                                                | 闭合证据                                                                                                                                                                                                                                                                                                                                                                                   |
+| ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| A · 空库           | 已有空 SQLite 库（`user_version = 0`、无对象）＋上次异常退出：`quick_check` 实际通过，`then_some` 折叠为 `None`，`open` 重置为 `NotRun`。可写时 `Ready { NotRun, Created }`；核心库只读时 `WriteOpenFailed { integrity: NotRun, from: 0 }`，界面同屏「上次未正常退出」「上次正常退出，未执行」（`review-2/spec-probe/empty-readonly*.json`） | `fdc0bbdc`：`inspect` 返回 `(IntegrityCheck, Option<Existing>)`，`Existing` 只表示需要保护的旧数据，`open` 直接使用实际核对结果。新数据区无需快照、可写打开失败仍阻止启动的语义不变                                                                                                                                                                                 | 经 `CoreStore::open`：无文件／空库 × 正常／异常退出四种组合，只有「空库＋异常退出」为 `Passed`，均为 `Created`、无快照。经 `Host::start`：只读空库报 `WriteOpenFailed { Passed, 0, 7, snapshot: None }`，`host.log` 为同一报告，没有 `run/` 与 `gateway.log`，数据区除锁文件、退出标记与新追加的 `host.log` 外字节不变、无新增文件                                                         |
+| B · 版本读取／解释 | `quick_check` 通过后按 `u32` 读 `user_version`，负版本的转换错误进入 `Unreadable { detail }`：P0 v7 库翻转偏移 60 的 0x80 位得到 -2147483641，报告无核对结果，界面「无法读取核心库，未能核对」（`review-2/standards-probe/p0-*.json`、`review-2/review/version-read-probe/`）                                                                | `fdc0bbdc`：新增 `StoreStartup::VersionUnreadable { integrity, detail }`，表示已打开核心库、核对已有结果，但版本或对象计数读取／解释失败；版本未知，不强制转换、不截断、不默认成 0、不当新库。`Unreadable` 收窄为「无法以 SQLite 打开、没有任何核对」。异常退出后先核对、再读版本的顺序不变。`protocol:gen` 生成 TS；视图显示核对通过、版本一步失败、其后各步未进行 | 经 `Host::start`：翻转版本位的 P0 v7 库报 `VersionUnreadable { Passed, "…-2147483641…" }`，同一报告进 `host.log`，执行侧未拉起，数据区除锁文件、退出标记与新追加的 `host.log` 外字节不变、无新增文件，回读版本仍为 -2147483641、Workspace `/ws` 与 Run 输出 `reply` 仍在。经 `CoreStore::open`（正常退出）：非数据库文件与 `user_version = -1` 均为 `VersionUnreadable { NotRun }`、不写入 |
+
+**相邻改动（单独提交，可单独取舍）：** 回归「文件不存在＋异常退出」时发现同一矛盾的第三个出口：该组合下核对本就无从执行（`Ready { NotRun, Created }`，报告正确），但视图把所有 `NotRun` 都解释为「上次正常退出，未执行」。`059becf6` 只改视图：异常退出后的 `NotRun` 显示「新数据区，还没有可核对的核心库，未执行」。异常退出且文件存在时一定会核对（`Passed`／`Damaged`）或打开失败（`Unreadable`），因此该解释只在新数据区出现。此项超出 review-2 点名的两条分支，若复审认为不需要，可单独撤回该提交。
+
+**行为变化：** 正常退出时非数据库文件原为 `Unreadable`（review-1 钉住），现为 `VersionUnreadable { NotRun }`：正常退出时首次读取文件的就是版本一步，诊断仍含 `file is not a database`，界面完整性核对显示「上次正常退出，未执行」，比原先的「未能核对」更准确。打不开的文件（权限 000）仍为 `Unreadable`，新增钉住用例。异常退出后的非数据库文件与数据页损坏仍由 `quick_check` 报为 `Damaged`，诊断未降格。正常退出时 schema 页损坏原为 `Unreadable`，现同样归入版本一步（未单独测试）。
+
+**RED／GREEN（`review-2/checks/`）：**
+
+- Rust RED `r2b-red-rust-on-b277a814`：4 项均 `TEST_FAILED` 且原因符合预期：空库＋异常退出为 `NotRun`；只读空库为 `(NotRun, 0, 7, None)`；P0 版本位翻转为 `Unreadable { …-2147483641 out of range… }`；非数据库文件为 `Unreadable`。运行树为 `b277a814` 的 `startup.rs`／`startupView.ts` 原样，仅先加入未被产出的协议变体与新测试（数据形状先行），输入哈希见回执。
+- TS RED `r2b-red-ts-on-b277a814`：2 项 `TEST_FAILED`：旧视图没有 `versionUnreadable` 的步骤（`undefined`）；异常退出的新数据区显示「上次正常退出，未执行」。
+- GREEN `r2b-green-rust-worktree-on-b277a814`（data_area／host／store::startup 28 项）与 `r2b-green-ts-worktree-on-b277a814`（11 项），均在提交前工作区。之后只有 `cargo fmt`、表格测试改用局部 `use`（无行为变化）与 `cc27fb32` 的 CRAP 整理，由各提交 hook 的 `pnpm check` 与最终检查覆盖。
+- B 的宿主用例在 RED 后改过一处断言：原写 `tc1` 为 `cancelled`，但 v7 夹具已经过第 7 条迁移、本应为 `unknown`；RED 的失败点在它之前的 `let-else`（`Unreadable`），未被执行。改为按复审描述回读 Workspace `/ws` 与 Run 输出 `reply`。
+- 闭合探针 `review-2/closure-probe/`：仓库源码生成真实报告并经 `viewStartup` 投影（run2 绑定 `cc27fb32`，其后 `5824968c` 只加测试；run1 为提交前工作区，历史保留）。五个场景：只读空库、可写空库、无文件（均异常退出）、P0 版本位翻转（异常退出）、`user_version = -1`（正常退出）。被阻止的三个场景核心库前后 SHA-256 一致、数据区没有新增文件；视图不再出现「上次未正常退出」与「上次正常退出，未执行」同屏。
+
+**ub-mode 工具（`review-2/checks/`，隔离 worktree）：**
+
+- crapper：`crapper-rust-059becf6.txt` 无效（llvm-cov 输出目录不存在，报告未写出，全按 0%），保留；`-2` 为有效重跑（覆盖率只跑 data_area／host／store），`startup.rs` 最高 `inspect`、`save_snapshot` 9.0。TS 在 `059becf6` 时 `versionStep`、`snapshotStep` 为 10.0（新增 case 所致）；`cc27fb32` 让失败之后的各步走 `default`（`NOT_REACHED`）并抽出 `knownVersion`，最高 `versionStep` 9.0，行为不变。
+- dryer 0.8（`059becf6`，含测试文件与协议）：无候选。
+- mutator（`--no-coverage --mutate-all --timeout-factor 3`）：TS 10/10 KILLED（含 `previousExit.kind === 'clean'`）。Rust `startup.rs` 21 个点 19 KILLED、2 存活：`:136` `objects > 0 → > 1` 是本轮分出的「有无需要保护的旧数据」判定边界，`5824968c` 补用例「版本 0 但有对象的库先快照再迁移」，手工施加同一变异后 `compare` KILLED；`:223` 为 `92cfd743` 的事务开始失败时报告的版本号（`from + 1 → from`），本轮未改，开始事务失败无法诚实触发，记录未处理。
+- 手工变异（工具不变异返回值里的状态与核对字段）：Rust「空库丢核对」「版本失败退回 `Unreadable`」「版本失败丢核对」与上面的 `:136`，TS「版本失败后核对显示未进行」「版本一步落到 `default`」，`compare` 均 KILLED，基线与变异运行使用同一计划，源码运行后还原并核对哈希（`manual-mutants-*-cc27fb32/`）。
+
+**检查：** 最终代码候选 `5824968c` 的 `pnpm check` PASS（`review-2/checks/pnpm-check-5824968c`）：Rust 170（宿主 154）、前端 37、Gateway 24、脚本 36，共 267。较 `3de03a83` 的 260 项，宿主新增 6 项、移除 1 项（原非数据库文件用例并入版本一步的表格用例），净增 5；前端新增 2 项；260 项结果属旧候选，不复用为本轮结论。`fdc0bbdc`、`059becf6`、`cc27fb32`、`5824968c` 提交时 hook 的 `pnpm check` 均 PASS；文档 `pnpm docs:check` PASS。
+
+**剩余与未验证：**
+
+- 修复后未重新实机运行桌面应用或截图；UI 结论来自视图测试与闭合探针。
+- 「核对之后读取版本时发生瞬时 I/O 错误」仍无诚实触发方式；它与转换失败走同一出口，由负版本用例覆盖该出口，未单独注入。
+- 对象计数查询失败（`sqlite_schema` 不可读）在异常退出后通常先被 `quick_check` 报为 `Damaged`；正常退出时归入版本一步。两种情况都未单独测试。
+- review-1 及更早已披露的事项不变：改名／目录同步未单独注入、OS 崩溃与断电未覆盖、旧 `durio.lock` 标记不再读取、快照恢复入口与清理不在本票。
+
 ## Comments
 
 - 2026-11-03：用户确认 29 张纵向切片后，本票作为 47 的子票在本地发布；标题、范围与直接依赖沿用已确认方案。未认领、未实施、未提交、未推送或写 GitHub，父票 47 保持不变。
 - 2026-11-03：Claude Code 本地会话认领并实施，实现与验证本地提交（最终代码候选 `900f8f2b`），交回独立复审与用户验收；未关闭本票，父票 47 未改，未推送、未写 GitHub。
 - 2026-11-03：Claude Code 本地会话按独立复审 review-1 修复 R1（标记更新窗口）、R2（可写打开失败丢失进度）、R3（48-01 图注），当前代码候选 `3de03a83`，交回独立复审；未关闭本票，父票 47 未改，未推送、未写 GitHub。
+- 2026-11-03：Claude Code 本地会话按独立复审 review-2 修复 R2 相邻分支的进度丢失（空库、版本读取／解释失败），更正 review-1 第 104 行判断，另以单独提交修正异常退出新数据区的核对说明；当前代码候选 `5824968c`，交回独立复审。未关闭本票，父票 47 未改，未推送、未写 GitHub。

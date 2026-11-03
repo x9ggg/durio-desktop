@@ -1,0 +1,15 @@
+{
+  "dataArea": "/private/tmp/claude-501/-Users-nineofour-Durio-desktop/983ade9a-44f5-4f70-a239-4ffdacfdb6f9/scratchpad/closure-probe/run2/nofile-abnormal",
+  "previousExit": {
+    "kind": "abnormal",
+    "marker": "79562"
+  },
+  "store": {
+    "state": "ready",
+    "integrity": "notRun",
+    "schema": {
+      "kind": "created",
+      "version": 7
+    }
+  }
+}

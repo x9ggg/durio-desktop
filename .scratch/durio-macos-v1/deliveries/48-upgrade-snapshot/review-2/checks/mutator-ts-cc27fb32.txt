@@ -1,0 +1,28 @@
+# 票 48 review-2 残留修复候选 cc27fb32（隔离 worktree /private/tmp/claude-501/-Users-nineofour-Durio-desktop/983ade9a-44f5-4f70-a239-4ffdacfdb6f9/scratchpad/wt48r2）；mutator --no-coverage --mutate-all --timeout-factor 3；测试命令：apps/desktop/sidecars/node/bin/node --test apps/desktop/src/startupView.test.ts
+Wrote /private/tmp/claude-501/-Users-nineofour-Durio-desktop/983ade9a-44f5-4f70-a239-4ffdacfdb6f9/scratchpad/wt48r2/.metrics/mutate/startupView.edn
+KILLED    apps/desktop/src/startupView.ts:25 !== -> ===
+KILLED    apps/desktop/src/startupView.ts:27 === -> !==
+KILLED    apps/desktop/src/startupView.ts:50 === -> !==
+KILLED    apps/desktop/src/startupView.ts:64 === -> !==
+KILLED    apps/desktop/src/startupView.ts:87 === -> !==
+KILLED    apps/desktop/src/startupView.ts:88 === -> !==
+KILLED    apps/desktop/src/startupView.ts:116 === -> !==
+KILLED    apps/desktop/src/startupView.ts:126 === -> !==
+KILLED    apps/desktop/src/startupView.ts:173 false -> true
+KILLED    apps/desktop/src/startupView.ts:179 true -> false
+Function      Namespace    Killed  Survived  Uncovered  Sites   Score
+---------------------------------------------------------------------
+integrityStep startupView       0         0          0      0    n/a
+migrationStep startupView       0         0          0      0    n/a
+noSnapshot    startupView       0         0          0      0    n/a
+saved         startupView       0         0          0      0    n/a
+versionStep   startupView       0         0          0      0    n/a
+checked       startupView       2         0          0      2 100.0%
+headline      startupView       2         0          0      2 100.0%
+knownVersion  startupView       1         0          0      1 100.0%
+readySteps    startupView       2         0          0      2 100.0%
+snapshotStep  startupView       1         0          0      1 100.0%
+viewStartup   startupView       2         0          0      2 100.0%
+---------------------------------------------------------------------
+Total                          10         0          0     10  100.0%
+# exit=0

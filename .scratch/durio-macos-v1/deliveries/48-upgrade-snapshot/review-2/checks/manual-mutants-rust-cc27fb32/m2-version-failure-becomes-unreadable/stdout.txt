@@ -1,0 +1,29 @@
+
+running 6 tests
+test store::startup::tests::a_store_whose_version_cannot_be_read_or_understood_is_refused_at_that_step ... FAILED
+test store::startup::tests::an_empty_store_that_cannot_be_written_keeps_the_check_it_passed ... ok
+test store::startup::tests::a_store_at_version_0_that_holds_anything_is_protected_before_migrating ... ok
+test store::startup::tests::after_an_abnormal_exit_a_store_that_cannot_be_opened_is_unreadable_before_any_check ... ok
+test store::startup::tests::after_an_abnormal_exit_a_store_whose_version_cannot_be_read_keeps_the_passed_check ... FAILED
+test store::startup::tests::a_new_data_area_has_nothing_to_protect_and_reports_the_check_it_actually_ran ... ok
+
+failures:
+
+---- store::startup::tests::a_store_whose_version_cannot_be_read_or_understood_is_refused_at_that_step stdout ----
+
+thread 'store::startup::tests::a_store_whose_version_cannot_be_read_or_understood_is_refused_at_that_step' (9156357) panicked at apps/desktop/src-tauri/src/store/startup/tests.rs:968:13:
+not a database: Err(Unreadable { detail: "无法读取或解释核心库版本 /var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmphb0SKK/core.db：file is not a database" })
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- store::startup::tests::after_an_abnormal_exit_a_store_whose_version_cannot_be_read_keeps_the_passed_check stdout ----
+
+thread 'store::startup::tests::after_an_abnormal_exit_a_store_whose_version_cannot_be_read_keeps_the_passed_check' (9156359) panicked at apps/desktop/src-tauri/src/store/startup/tests.rs:917:9:
+the report must keep the passed check and say the version step failed: Unreadable { detail: "无法读取或解释核心库版本 /var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmp8kYBkP/core.db：Integer -2147483641 out of range at index 0" }
+
+
+failures:
+    store::startup::tests::a_store_whose_version_cannot_be_read_or_understood_is_refused_at_that_step
+    store::startup::tests::after_an_abnormal_exit_a_store_whose_version_cannot_be_read_keeps_the_passed_check
+
+test result: FAILED. 4 passed; 2 failed; 0 ignored; 0 measured; 151 filtered out; finished in 0.21s
+

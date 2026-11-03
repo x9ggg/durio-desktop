@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "verdict": "KILLED",
+  "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+  "baseline": {
+    "file": "/Users/nineofour/Durio-desktop/.scratch/durio-macos-v1/deliveries/48-upgrade-snapshot/review-2/checks/manual-mutants-rust-cc27fb32/baseline/receipt.json",
+    "sha256": "bb3449dc0bc24d193f50756d38d98070236165713380684ce0ac4b8001e30ec3"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/Durio-desktop/.scratch/durio-macos-v1/deliveries/48-upgrade-snapshot/review-2/checks/manual-mutants-rust-cc27fb32/m1-empty-store-drops-the-check/receipt.json",
+    "sha256": "8bbf9ea4af57a95e04835bc18b495c8cc60f6e08e662856f50446034ad0c341d"
+  },
+  "actualChanges": [
+    "apps/desktop/src-tauri/src/store/startup.rs"
+  ],
+  "failureContains": [
+    "empty store, abnormal exit"
+  ],
+  "killedBy": [
+    "store::startup::tests::a_new_data_area_has_nothing_to_protect_and_reports_the_check_it_actually_ran"
+  ]
+}

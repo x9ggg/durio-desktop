@@ -1,0 +1,10 @@
+{
+  "baseline": "/Users/nineofour/Durio-desktop/.scratch/durio-macos-v1/deliveries/48-upgrade-snapshot/review-2/checks/manual-mutants-ts-cc27fb32/baseline/receipt.json",
+  "mutant": "/Users/nineofour/Durio-desktop/.scratch/durio-macos-v1/deliveries/48-upgrade-snapshot/review-2/checks/manual-mutants-ts-cc27fb32/t1-integrity-not-reached-after-version-failure/receipt.json",
+  "changedInputs": [
+    "apps/desktop/src/startupView.ts"
+  ],
+  "failureContains": [
+    "strictly deep-equal"
+  ]
+}

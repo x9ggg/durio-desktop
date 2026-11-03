@@ -1,0 +1,20 @@
+{
+  "argv": [
+    "apps/desktop/sidecars/node/bin/node",
+    "--test",
+    "--test-reporter=tap",
+    "apps/desktop/src/startupView.test.ts"
+  ],
+  "parser": "tap",
+  "phase": "red",
+  "inputs": [
+    "apps/desktop/src",
+    "packages/protocol/src"
+  ],
+  "expectedTests": [
+    "a version that cannot be read after the check passed keeps the check and fails at the version step",
+    "after an abnormal exit the check is never explained as skipped for a clean exit"
+  ],
+  "timeoutMs": 60000,
+  "environment": "macOS arm64 27.2；固定 Node sidecar；startupView.ts 为 b277a814 原样，协议已含 versionUnreadable；报告形状取自真实启动结果"
+}

@@ -1,0 +1,33 @@
+{
+  "argv": [
+    "cargo",
+    "test",
+    "-p",
+    "durio-desktop",
+    "--",
+    "store::startup::tests::a_new_data_area_has_nothing_to_protect_and_reports_the_check_it_actually_ran",
+    "store::startup::tests::an_empty_store_that_cannot_be_written_keeps_the_check_it_passed",
+    "store::startup::tests::after_an_abnormal_exit_a_store_whose_version_cannot_be_read_keeps_the_passed_check",
+    "store::startup::tests::a_store_whose_version_cannot_be_read_or_understood_is_refused_at_that_step",
+    "--exact",
+    "--color",
+    "never"
+  ],
+  "parser": "cargo",
+  "phase": "red",
+  "inputs": [
+    "apps/desktop/src-tauri/src",
+    "apps/desktop/src-tauri/Cargo.toml",
+    "crates",
+    "Cargo.toml",
+    "Cargo.lock"
+  ],
+  "expectedTests": [
+    "store::startup::tests::a_new_data_area_has_nothing_to_protect_and_reports_the_check_it_actually_ran",
+    "store::startup::tests::an_empty_store_that_cannot_be_written_keeps_the_check_it_passed",
+    "store::startup::tests::after_an_abnormal_exit_a_store_whose_version_cannot_be_read_keeps_the_passed_check",
+    "store::startup::tests::a_store_whose_version_cannot_be_read_or_understood_is_refused_at_that_step"
+  ],
+  "timeoutMs": 300000,
+  "environment": "macOS arm64 27.2；Rust stable；b277a814 的 startup.rs／startupView.ts 未改，仅加协议变体 VersionUnreadable（未产出）与新测试；临时数据区、合成 P0 记录；无真实模型／凭证"
+}

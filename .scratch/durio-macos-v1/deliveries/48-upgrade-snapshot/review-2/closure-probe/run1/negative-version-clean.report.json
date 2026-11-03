@@ -1,0 +1,11 @@
+{
+  "dataArea": "/private/tmp/claude-501/-Users-nineofour-Durio-desktop/983ade9a-44f5-4f70-a239-4ffdacfdb6f9/scratchpad/closure-probe/run1/negative-version-clean",
+  "previousExit": {
+    "kind": "clean"
+  },
+  "store": {
+    "state": "versionUnreadable",
+    "integrity": "notRun",
+    "detail": "无法读取或解释核心库版本 /private/tmp/claude-501/-Users-nineofour-Durio-desktop/983ade9a-44f5-4f70-a239-4ffdacfdb6f9/scratchpad/closure-probe/run1/negative-version-clean/core.db：Integer -1 out of range at index 0"
+  }
+}

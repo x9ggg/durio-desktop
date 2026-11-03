@@ -1,0 +1,33 @@
+
+running 6 tests
+test store::startup::tests::an_empty_store_that_cannot_be_written_keeps_the_check_it_passed ... FAILED
+test store::startup::tests::a_store_whose_version_cannot_be_read_or_understood_is_refused_at_that_step ... ok
+test store::startup::tests::a_store_at_version_0_that_holds_anything_is_protected_before_migrating ... ok
+test store::startup::tests::after_an_abnormal_exit_a_store_that_cannot_be_opened_is_unreadable_before_any_check ... ok
+test store::startup::tests::after_an_abnormal_exit_a_store_whose_version_cannot_be_read_keeps_the_passed_check ... ok
+test store::startup::tests::a_new_data_area_has_nothing_to_protect_and_reports_the_check_it_actually_ran ... FAILED
+
+failures:
+
+---- store::startup::tests::an_empty_store_that_cannot_be_written_keeps_the_check_it_passed stdout ----
+
+thread 'store::startup::tests::an_empty_store_that_cannot_be_written_keeps_the_check_it_passed' (9155875) panicked at apps/desktop/src-tauri/src/store/startup/tests.rs:885:5:
+assertion `left == right` failed: the check passed and an empty store has nothing to protect
+  left: (NotRun, 0, 7, None)
+ right: (Passed, 0, 7, None)
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- store::startup::tests::a_new_data_area_has_nothing_to_protect_and_reports_the_check_it_actually_ran stdout ----
+
+thread 'store::startup::tests::a_new_data_area_has_nothing_to_protect_and_reports_the_check_it_actually_ran' (9155870) panicked at apps/desktop/src-tauri/src/store/startup/tests.rs:183:9:
+assertion `left == right` failed: empty store, abnormal exit
+  left: Ready { integrity: NotRun, schema: Created { version: 7 } }
+ right: Ready { integrity: Passed, schema: Created { version: 7 } }
+
+
+failures:
+    store::startup::tests::a_new_data_area_has_nothing_to_protect_and_reports_the_check_it_actually_ran
+    store::startup::tests::an_empty_store_that_cannot_be_written_keeps_the_check_it_passed
+
+test result: FAILED. 4 passed; 2 failed; 0 ignored; 0 measured; 151 filtered out; finished in 0.23s
+

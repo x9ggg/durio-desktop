@@ -67,3 +67,20 @@ P0 的 Workspace `/ws` 与 Run `hi → reply` 升级后保持，依据是自动�
 | `review-1/checks/manual-mutants-rust-abdb7001/`、`manual-mutants-ts-abdb7001/` | 手工变异的基线、变异运行与 `compare` 报告 |
 | `review-1/checks/pnpm-check-3de03a83` | 最终代码候选的完整检查：PASS，260 项 |
 
+
+## review-2 残留修复材料
+
+独立复审 review-2 的发现、修复与闭合证据见责任票 [Review fixes（review-2）](../../issues/48-upgrade-snapshot.md)。`review-2/` 下的文件名绑定实际所测候选；无效运行原样保留。上方 review-1 材料、截图与日志未改动。
+
+| 路径 | 内容 |
+| --- | --- |
+| `review-2/review/` | 汇总 `REPORT.md`、`standards-REPORT.md`、`spec-REPORT.md`、`candidate.json`、`source.diff`、`evidence-audit.json`、`archive-audit.json`、`final-state.json` 与协调者的 `version-read-probe/`（源码、输出、合成库）原样副本 |
+| `review-2/spec-probe/`、`standards-probe/` | 两组评审探针除 cargo `target/` 外的全部文件（源码、原始输出、合成库）原样副本 |
+| `review-2/SOURCE-SHA256.txt` | 上述源目录全部已复制文件及未复制的探针可执行文件的 SHA-256 |
+| `review-2/plans/` | 本轮 `check:evidence` 计划 |
+| `review-2/checks/r2b-red-*-on-b277a814` | RED：Rust 4 项、TS 2 项 `TEST_FAILED` |
+| `review-2/checks/r2b-green-*-worktree-on-b277a814` | GREEN：Rust 28 项（data_area／host／store::startup）、TS 11 项 |
+| `review-2/closure-probe/` | 闭合探针：源码、真实报告、`viewStartup` 投影、核心库前后哈希（run2 绑定 `cc27fb32`；run1 为提交前工作区） |
+| `review-2/checks/crapper-*`、`dryer-*`、`mutator-*` | 质量工具原始输出（文件名为所测候选）；`crapper-rust-059becf6.txt` 无效（llvm-cov 输出目录不存在，全按 0%），`-2` 为有效重跑 |
+| `review-2/checks/manual-mutants-*-cc27fb32/` | 手工变异的基线、变异运行与 `compare` 报告（Rust 4、TS 2，均 KILLED；Rust 基线含 `5824968c` 的新用例） |
+| `review-2/checks/pnpm-check-5824968c` | 最终代码候选的完整检查：PASS，267 项 |
