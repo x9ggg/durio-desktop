@@ -1,0 +1,60 @@
+TAP version 13
+# Subtest: the fake upstream listens on the port it is given
+not ok 1 - the fake upstream listens on the port it is given
+  ---
+  duration_ms: 48.020417
+  type: 'test'
+  location: '/Users/nineofour/.codex/worktrees/durio-p1-t69/Durio-desktop/scripts/fake-upstream/serve.test.mjs:43:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    
+    62961 !== 62960
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 62960
+  actual: 62961
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-t69/Durio-desktop/scripts/fake-upstream/serve.test.mjs:50:12)
+    process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    async Test.run (node:internal/test_runner/test:1409:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3)
+  ...
+# Subtest: an occupied port stops the fake upstream instead of moving it to another port
+not ok 2 - an occupied port stops the fake upstream instead of moving it to another port
+  ---
+  duration_ms: 47.396375
+  type: 'test'
+  location: '/Users/nineofour/.codex/worktrees/durio-p1-t69/Durio-desktop/scripts/fake-upstream/serve.test.mjs:56:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    served elsewhere: {"port":62965}
+    + actual - expected
+    
+    + {
+    +   port: 62965
+    + }
+    - undefined
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  actual:
+    port: 62965
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-t69/Durio-desktop/scripts/fake-upstream/serve.test.mjs:62:12)
+    process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    async Test.run (node:internal/test_runner/test:1409:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+1..2
+# tests 2
+# suites 0
+# pass 0
+# fail 2
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 141.990541

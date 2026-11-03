@@ -1,0 +1,11 @@
+# 手工逐个施加两个变异（同一隔离副本）：node --test scripts/fake-upstream/ 与 https 中继用例；每次后还原
+## 第 234 行：secure.map((server) => listen(server, 0)) -> secure.map((server) => listen(server, 1))
+ℹ pass 16
+ℹ fail 0
+thread 'relay::tests::a_relayed_request_reaches_an_https_upstream_and_streams_back_completed' (11104677) panicked at apps/desktop/src-tauri/src/test_support.rs:107:41:
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 300 filtered out; finished in 0.08s
+## 第 237 行：...(tlsPort && { tlsPort }) -> ...(tlsPort || { tlsPort })
+ℹ pass 16
+ℹ fail 0
+thread 'relay::tests::a_relayed_request_reaches_an_https_upstream_and_streams_back_completed' (11104764) panicked at apps/desktop/src-tauri/src/test_support.rs:111:49:
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 300 filtered out; finished in 0.07s

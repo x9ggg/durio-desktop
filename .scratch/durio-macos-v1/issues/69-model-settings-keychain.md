@@ -11,8 +11,8 @@ Stage: P1
 GitHub: none
 GitHub last known: not-created
 Sync: pending（仅本地发布；恢复后按真实映射同步正文、父子及阻塞关系）
-Updated: 2026-11-03（实施完成，待协调者整合核对；真实 Keychain 验收待授权）
-Implementation commits: e0708541, 5ddccae5, 2808c9c9；记录见本票最后一个 docs 提交
+Updated: 2026-11-03（真实 Keychain 验收的执行前准备完成：接缝显式指向登录钥匙串文件、脚本修正、对象已固定；验收本身仍待授权）
+Implementation commits: e0708541, 5ddccae5, 2808c9c9；执行前准备 4f038a86, 7d948865；记录见本票最后一个 docs 提交
 
 父规格：[47：P1 创建并运行](47-p1-create-and-run.md)。沿用其已确认范围、领域契约、验证规则与授权边界；编号为本地编号。
 
@@ -60,7 +60,7 @@ Implementation commits: e0708541, 5ddccae5, 2808c9c9；记录见本票最后一�
 | 2 凭证经登录钥匙串平台接缝由宿主解析并注入；界面可查询状态；日志与 Trace 不暴露明文；Gateway、监督器、项目进程不获得真实秘密 | 已证明（合成凭证库＋真实 Gateway／中继／假上游）   | `run_manager::tests::a_credential_from_the_keychain_reaches_only_the_upstream_and_the_run_records_its_source`（上游 `authOk`、回显为 `[REDACTED]`、Gateway 原始帧与数据区全部文件无该值）；凭证只交给中继（`RelayDeps.upstream_credential`），监督器与项目进程环境不变（沿用 P0 `the_gateway_never_receives_the_upstream_credential_…` 等）；`…saving_puts_the_credential_in_the_keychain…` 核心库字节扫描；`desktop/run1-core-db-readback.txt`、`run2-secret-scan.txt`                                                                                                                                                                                                                                                                                                                            |
 | 3 配置缺失、读取拒绝、Keychain 不可用或敏感配置被拒时可诊断，不回落                                                          | 已证明                                             | `model_service::tests::selection::a_credential_the_keychain_cannot_give_is_diagnosed_and_no_other_credential_is_tried`（另一引用名下有可用凭证也不取）、`…a_broken_development_seam_is_reported_and_the_saved_settings_are_not_used_instead`、`…saved_settings_that_carry_the_credential_are_refused_without_showing_it`、`…settings_that_cannot_be_read_leave_the_service_unusable`、`host::tests::a_launch_whose_keychain_credential_is_refused_blocks_runs_and_says_why`、`model_settings::tests::settings_that_carry_the_credential_*`、`…invalid_settings_are_refused_with_the_field_and_nothing_is_written`、`…a_failed_keychain_write_saves_nothing`、`…a_failed_store_write_keeps_the_settings_and_says_the_credential_was_written`；OSStatus 归类 `keychain::tests::*`；截图 69-02、69-03 |
 | 4 保留 P0 环境引用作为明确开发接缝，不替代设置与稳定 Keychain 验收；配置或引用变更不改写历史来源                             | 已证明                                             | `…the_development_seam_is_chosen_explicitly_and_the_keychain_is_not_read`、P0 `model_service::tests::*` 原样通过；界面标为「开发接缝」（69-04），设置修订在不设变量的启动中使用；`store::model_settings::tests::a_run_keeps_the_credential_source_it_was_accepted_with_when_the_settings_change`、`…upgrading_a_store_from_before_model_settings_keeps_its_runs_without_a_credential_source`、修订追加不改写（`each_save_adds_a_revision…`）                                                                                                                                                                                                                                                                                                                                                       |
-| 5 通过平台接缝与合成凭证验证保存、读取、缺失和拒绝；实际 Keychain 操作按授权进行；签名重建稳定性由 74 验证                   | 合成部分已证明；真实 Keychain **待授权**           | 上列用例；`crates/platform/tests/keychain.rs`（忽略的真实探测，须 `DURIO_KEYCHAIN_PROBE=authorized`）与 `deliveries/69-model-settings-keychain/keychain-acceptance/`（A 接缝探测脚本、B 产品路径计划，含对象、动作、影响、清理与停止条件）；未运行                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| 5 通过平台接缝与合成凭证验证保存、读取、缺失和拒绝；实际 Keychain 操作按授权进行；签名重建稳定性由 74 验证                   | 合成部分已证明；真实 Keychain **待授权**           | 上列用例；`crates/platform/tests/keychain.rs`（忽略的真实探测，须 `DURIO_KEYCHAIN_PROBE=authorized`）、`scripts/keychain-acceptance/`（A 接缝探测与 B 产品条目辅助脚本）与 `deliveries/69-model-settings-keychain/keychain-acceptance/README.md`（计划：对象、动作、影响、本轮创建标记、清理与停止条件）；未运行                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
 
 ### RED→GREEN、检查与指标
 
@@ -75,7 +75,7 @@ Implementation commits: e0708541, 5ddccae5, 2808c9c9；记录见本票最后一�
 
 ### 未覆盖、待授权与继续条件
 
-- **待授权（真实 Keychain）**：`keychain-acceptance/README.md` A（接缝探测：`app.durio.desktop.dev.keychain-probe-69`／`durio-probe`，合成值，自建自删）与 B（产品路径：`app.durio.desktop.dev.model-service`／`durio-acceptance-69`，合成值，保存→重开→可用→可选拒绝诊断→删除）。授权后执行并把结论补入本票；不涉及真实模型调用。
+- **待授权（真实 Keychain）**：`keychain-acceptance/README.md` A（接缝探测：`app.durio.desktop.dev.keychain-probe-69`／`durio-probe`，合成值，自建自删）与 B（产品路径：`app.durio.desktop.dev.model-service`／`durio-acceptance-69`，合成值，保存→重开→可用→本机假上游 `http://127.0.0.1:47069/v1` 闭环→删除；拒绝诊断不在本轮）。授权后执行并把结论补入本票；不涉及真实模型调用。执行前对象见下节。
 - 签名重建前后 Keychain 不重弹属票 74；本票未使用签名身份。
 - 保存的修订在下次启动生效；运行中切换配置、凭证轮换在下一次实际发送生效、停用／撤权、发送边界重验属票 70（见下）。
 - 「Keychain 不可用」只由合成状态码覆盖，不锁定用户的登录钥匙串。
@@ -87,9 +87,56 @@ Implementation commits: e0708541, 5ddccae5, 2808c9c9；记录见本票最后一�
 - `CoreStore::model_settings()`／`save_model_settings()` 为追加式修订，`revision` 可作 Binding 冻结的配置版本；`ProviderBinding.credential_source` 已记受理时的来源描述（文本，未结构化修订号）。
 - 新增共享协议类型：`ModelSettings`、`SavedModelSettings`、`CredentialProblem`、`CredentialState`、`ModelSource`、`ActiveModel`、`ModelSettingsView`、`ModelSettingsField`、`SaveModelSettings`、`NotSavedReason`；修改：`ProviderBinding` 增 `credential_source`。
 
+### 执行前固定对象（2026-11-03，真实钥匙串验收 A／B 的执行前准备；未执行任何真实钥匙串读写）
+
+本轮没有运行 `run-seam-probe.sh`、`product-item.sh`、被忽略的钥匙串测试，也没有在 app 中保存凭证。所有 `security` 分支都在假 `security` 上验证，没有对真实钥匙串运行任何查询。计划见 [keychain-acceptance/README.md](../deliveries/69-model-settings-keychain/keychain-acceptance/README.md)；固定对象的原始输出见同目录 `pinned-identities.txt`。
+
+**登录钥匙串目标核对**：改动前，`login_keychain()` 用 `security-framework` 的 `PasswordOptions` 发起查询，只含 class、service、account，没有指定钥匙串。因此读取与覆盖走默认搜索列表，新建落入用户的默认钥匙串。没有设 data protection 标志，所以不会落入 data protection keychain，但目标并不限定于登录钥匙串。提交 `4f038a86` 已改为自建查询字典：
+
+- 打开 `<passwd 主目录>/Library/Keychains/login.keychain-db`，主目录取自 passwd，不受 `HOME` 影响。
+- 读取与覆盖只设 `kSecMatchSearchList = [该文件]`。
+- 新建只设 `kSecUseKeychain = 该文件`。
+
+测试 `keychain::tests::{a_read_looks_only_in_the_login_keychain_file, an_existing_item_is_updated_only_in_the_login_keychain_file, a_new_item_is_added_to_the_login_keychain_file}` 核对完整的键集合与钥匙串引用，钥匙串引用指向临时目录中不存在的文件。旧查询下这 3 项 RED（`checks/red-login-target`），改后 GREEN（`green-login-target`、`-2`）。另有 `the_login_keychain_is_the_login_file_in_the_account_keychain_folder`、`only_success_is_ok_and_any_other_status_is_classified` 两项。被忽略的探测测试的改动：
+
+- 以独立的 `ItemSearchOptions.keychains([登录钥匙串])` 确认新项在该文件中。
+- 只有在「接缝读到 Missing、新建成功、独立确认」之后才会在失败时删除。
+- 断言与输出不打印值。
+
+**脚本修正**（提交 `7d948865`）：两个脚本从交付目录移到 `scripts/keychain-acceptance/`。
+
+- 只有「退出码 44＋stderr 恰为 `…The specified item could not be found in the keychain.`」算明确不存在。拒绝、不可用、解锁失败与未知错误都以退出码 6 停止，`security` 的 stdout、stderr 与退出码原样保存。
+- `security` 调用显式传入登录钥匙串路径，从不加 `-g`／`-w`。
+- A 先核对二进制 SHA-256 才运行；结束后查询，并 grep 合成值。
+- B 用本轮目录标记：`precheck-missing`（UTC 时间）、`created-confirmed`（条目在登录钥匙串文件中，且 `cdat` 不早于前置检查）、`cleanup-confirmed`。删除只在确认本轮新建后执行一次，不重试。
+
+合成测试 `scripts/keychain-acceptance/keychain-acceptance.test.mjs` 回放以下结果：44 明确不存在、-25293、-128、-25308、解锁失败、未知、「钥匙串不存在」也报 44、44 但没有 stderr。测试随 `pnpm test:fixtures` 运行；旧脚本下 42 项 RED，修正后 45 项 GREEN（`checks/red-keychain-scripts`、`green-keychain-scripts`）。RED 前只把 `/usr/bin/security` 改为可注入的 `DURIO_SECURITY`（默认不变）；同时用假 `HOME/.cargo/env` 与假 `cargo`，防止旧脚本运行真实探测。其中 B 的 `precheck`／`verify-created` 在旧脚本下以用法错误 64 失败，相当于未实现的桩，不是行为断言失败。
+
+**假上游固定端口**：`serve.mjs` 新增 `DURIO_FAKE_UPSTREAM_PORT`，端口被占用时以 `EADDRINUSE` 退出，不换端口。`scripts/fake-upstream/serve.test.mjs` 的 2 项先 RED，改后 GREEN（`checks/red-fake-port`、`green-fake-port`、`-2`）。B 的端口固定为 **47069**，地址只用 `http://127.0.0.1:47069/v1`；计划中已删去「或任意 https 地址」。
+
+**质量**：
+
+- crapper：`keychain.rs` 各函数 ≤ 6（`checks/crapper-kc-rust-2.txt`）。`read`、`write`、`copy_data`、`add_or_update`、`login_keychain`、`status` 只在真实钥匙串路径上运行，覆盖为 0，因此拆分到 CC 2。`fake-model.mjs` 的 `startFakeModel` 在 HEAD 已是 CRAP 10.0（`crapper-kc-js-baseline.txt`）；拆出 `serve`／`listen` 后降为 8.0（`crapper-kc-js-5.txt`）。
+- dryer ≥ 0.8：无候选（`dryer-kc.txt`）。dryer 不分析 shell，两个脚本中约 12 行的查询函数相似；按要求保持为两个独立脚本。
+- mutator 对 `keychain.rs` 报 3 个 KILLED，手工逐个施加后，只有 `status` 的 `== → !=` 真被杀死。`add_or_update` 的重复项分支和 `login_keychain` 取不到主目录时的状态码在合成测试中存活，属于误报（`mutator-kc-rust-manual.txt`）：前者由 A 的覆盖步骤在真实钥匙串上验证，后者需要 passwd 失败才能触发。`fake-model.mjs` 的 2 个位点经手工核对，确由 https 中继用例杀死（`mutator-kc-js-manual.txt`）。
+- pre-commit `pnpm check`：`4f038a86` PASS。此前一次尝试因后台 shell 未加载 cargo 而失败，提交未生成。`7d948865` PASS。此前一次尝试因临时移出再拷回后脚本丢了可执行位，fixtures 45 项失败，提交未生成。见 `checks/pre-commit-kc/`。两次均未遇到 gateway 偶发失败。
+
+| 对象                                                                    | 路径                                            | SHA-256                                                            | 签名（`codesign -dvvv`）                                                                                             |
+| ----------------------------------------------------------------------- | ----------------------------------------------- | ------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------- |
+| 构建与脚本所在提交                                                      | `7d948865ae1d61d55d8b181eabbfb698ad08206b`      | —                                                                  | —                                                                                                                    |
+| A 测试二进制（`cargo test -p durio-platform --test keychain --no-run`） | `target/debug/deps/keychain-643df1256a011389`   | `7f9d25d464e71f5473df5028a378acac7082fafa0aa4a5fcdf0723423ce0efec` | Identifier `keychain-643df1256a011389`；adhoc、linker-signed；CDHash `812c7dc557a7af09d78d043eb7f57a79561f6ccc`      |
+| B debug 宿主（`desktop-check.sh build`，custom-protocol）               | `target/debug/durio-desktop`                    | `c40afcd118eaaa6a9b0d39bbc7143ffd17a7311bf1b18e98b062dfaf2e6b0ec3` | Identifier `durio_desktop-ad7ceba97c41319f`；adhoc、linker-signed；CDHash `53c3c31dd70a1040824bcc3f256fb39bd3943c9c` |
+| B 监督器（辅助，不访问钥匙串）                                          | `target/debug/durio-supervisor`                 | `83ca43b3bfe03807d6468a40a827e91b8af11dce6ea09944bd1c05774b33e97e` | —                                                                                                                    |
+| 计划                                                                    | `.scratch/…/keychain-acceptance/README.md`      | `f47db8633ebbf2ec73bbbb3bcc89b64f0e5081203233b321d9e9df7cd664d4eb` | —                                                                                                                    |
+| A 脚本                                                                  | `scripts/keychain-acceptance/run-seam-probe.sh` | `d13ae0bbd5abae5897de2a8b6cdd0523cf9a842d771a1364497211ceaac60549` | —                                                                                                                    |
+| B 脚本                                                                  | `scripts/keychain-acceptance/product-item.sh`   | `2293c2d0bca6022021bb8e5747bbe9f02ca19f1421f068a671b4d369fdc94d44` | —                                                                                                                    |
+
+worktree：`/Users/nineofour/.codex/worktrees/durio-p1-t69/Durio-desktop`。记下本节的 docs 提交只改 `.scratch/`，所以执行时 `HEAD` 为该 docs 提交，其代码树与 `7d948865` 相同。任何重建（包括合并后 `pnpm check` 重编）都会覆盖上面两个二进制，SHA-256 或 CDHash 可能随之改变。不符时 A 脚本自动停止，B 按计划第 1 步停止；须重新固定并更新本节后才能执行。
+
 ## Comments
 
 - 2026-11-03：用户确认 29 张纵向切片后，本票作为 47 的子票在本地发布；标题、范围与直接依赖沿用已确认方案。未认领、未实施、未提交、未推送或写 GitHub，父票 47 保持不变。
 - 2026-11-03：P1 剩余票 50–76 授权下认领实施；集成分支 `codex/p1-remaining`，本票分支 `codex/p1-69-model-settings-keychain`。真实 Keychain 操作须另行授权，先交付代码、合成测试与验证计划。未推送、未写 GitHub，父票 47 不改。
 - 2026-11-03：实施完成（提交 e0708541、5ddccae5、2808c9c9），记录见 Delivery record；真实 Keychain 验收待授权，State 保持 open。未推送、未写 GitHub。
 - 2026-11-03：合入集成分支 `codex/p1-remaining`（含票 54、53、50），合并提交 `2924af5c`。票 53 的 Change Batch 迁移保持第 12 条原位原文；本票迁移移到其后，最终为 `MIGRATIONS` 第 13 条（升级后 `user_version` 为 13）。本票升级用例按迁移注释定位，不受影响；票 54 的升级用例已写死 `before = 10`，保持不变（上文「含义漂移」一条随之不再成立）。票 53 的 `store::batches::tests::upgrading_the_previous_core_store_keeps_its_runs_and_makes_up_no_baseline` 原以 `MIGRATIONS.len() - 1` 表示「票 53 之前」，合并后会对已有 `model_settings` 的库重跑本票迁移而失败；改为按「-- 票 53」定位，并一并去掉本票的表与列，升级时依次重做两条迁移。`main.rs` 中票 50 的 `open_file`／`save_file`／`show_file` 与本票 `off_main` 合并前的命令体相同，改用 `off_main`（行为不变）；协议导入与 `App.tsx` 面板导入取并集；`pnpm protocol:gen` 无额外改动。合并 pre-commit `pnpm check` PASS（cargo desktop 294 通过／7 忽略，desktop 113、gateway 24、fixtures 36），见 [checks/merge-1](../deliveries/69-model-settings-keychain/checks/merge-1/pre-commit.txt)；此前两次 hook 只因 `gateway::tests::the_log_writer_finishes_once_both_streams_close` 在高负载下失败（日志缺 `out-line`；与票 50 记录的同一偶发，`gateway.rs` 与集成分支相同），原样保留于同目录。
+- 2026-11-03：完成真实登录钥匙串验收的执行前准备（提交 4f038a86、7d948865）：接缝显式指向登录钥匙串文件，辅助脚本只认明确不存在，并加了本轮创建标记，假上游固定端口为 47069。对象已固定，见 Delivery record「执行前固定对象」。未执行任何真实钥匙串读写；State 保持 open。
