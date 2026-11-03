@@ -3,15 +3,17 @@
 ID: 62
 Type: task
 Status: ready-for-agent
-State: open
-Assignee: Claude Code 本地会话（2026-11-03 起由 P1 剩余票协调者派发 implementer 子 agent；分支 codex/p1-62-version-bound-review，自集成分支 codex/p1-remaining 认领提交起）
+State: closed
+Resolution: completed（协调者在集成分支核对通过后本地关闭；属本轮授权的技术交付，不代表 P1 用户验收）
+Assignee: none
 Blocked by: 51, 55
 Parent: 47
 Stage: P1
 GitHub: none
 GitHub last known: not-created
 Sync: pending（仅本地发布；恢复后按真实映射同步正文、父子及阻塞关系）
-Updated: 2026-11-03（实施完成，待协调者整合核对）
+Updated: 2026-11-03（整合核对通过，本地 closed／completed，认领已清除）
+Implementation commits: b03a0323（宿主）、6814626c（界面；最终代码）；记录 6c7b939a；合并 cfcb63f0、记录 e9e95edd（集成分支快进至此）
 
 父规格：[47：P1 创建并运行](47-p1-create-and-run.md)。沿用其已确认范围、领域契约、验证规则与授权边界；编号为本地编号。
 
@@ -66,6 +68,14 @@ Updated: 2026-11-03（实施完成，待协调者整合核对）
 - **首次失败：** 首个原生截图因截图目录不存在未写盘（cmux 静默），之后从会话 tool-results 归档；首次 Rust crapper 覆盖目录不存在（无效）。
 - **剩余风险与缺口：** shell 期间的外部写入无法与命令区分（无标示即「批次期间观察到的改动」）；「含你的修改」按保存路径与时间窗匹配，经链接路径保存匹配不到；权限位变化不算改动；结果没能记下的批次不可审阅、不补造（崩溃核对属 72）；打开的 Diff 是快照（从旧 Diff 接受由宿主判为过时）；只在 ad-hoc debug 构建观察，不代表 Tier A。无待授权事项。
 
+## Closeout record（2026-11-03，本地关闭）
+
+- 整合：合并 `cfcb63f0`（迁移最终第 17 条），集成分支快进至 `e9e95edd`；合并提交 pre-commit 第二次 `pnpm check` PASS，第一次因 supervisor 用例 `when_the_control_connection_ends_running_commands_stop_and_the_supervisor_exits` 负载下超时失败（`checks/merge-1/pre-commit-attempt1-fail.txt`，另行诊断）。
+- 协调者核对：五项验收均有宿主／端到端测试、手工变异与原生走查（15 张截图、核心库回读与磁盘 SHA-256 一致），证据路径存在；CRAP 已纳入组件（Rust 最高 9.0、TS 最高 6）。
+- 交接：检查点恢复与整批暂缓由[票 63](63-checkpoint-restore.md)使用 `CoreStore::review_batch`、`checkpoint_objects` 与 `Review::batches` 的 baseline／result／current 三版本；恢复写入走 `WriteCoordinator`、不删改接受记录、应记录来源以便 `review::sources` 标示。已在 63 登记。
+- 保留：shell 执行期间外部写入无法区分来源、经链接路径保存的「含你的修改」匹配不到、仅权限位变化不算改动、结果未记下的批次不可审阅（崩溃核对属 72）、Diff 为快照、m1 手工变异仅按时序概率性杀死、两次无效 crapper 覆盖运行与 hook 偶发失败等事实原样保留。原生走查为 ad-hoc debug 构建，不代表 Tier A。
+- 本次关闭不改父票 47，不代表 P1 阶段或 18 行验收通过；未推送、未写 GitHub。
+
 ## Comments
 
 - 2026-11-03：用户确认 29 张纵向切片后，本票作为 47 的子票在本地发布；标题、范围与直接依赖沿用已确认方案。未认领、未实施、未提交、未推送或写 GitHub，父票 47 保持不变。
@@ -73,3 +83,4 @@ Updated: 2026-11-03（实施完成，待协调者整合核对）
 - 2026-11-03：前置 51、55 已关闭，认领实施；本票分支 `codex/p1-62-version-bound-review`。未推送、未写 GitHub。
 - 2026-11-03：实施完成（`b03a0323`、`6814626c`），Delivery record 与交付目录已记录；State 保持 open，待协调者整合核对。未推送、未写 GitHub。
 - 2026-11-03：合入集成分支 `codex/p1-remaining`（`0841b7a3`，含票 52 文件树／用户文件操作／快速打开／项目搜索、协调者 CRAP 清理与文档），合并提交 `cfcb63f0`。`store.rs` 迁移冲突：集成分支票 52 的 `file_operation` 保持第 16 条原位原文，本票 `change_batch_result`／`change_acceptance` 迁移移到其后，为 `MIGRATIONS` 第 17 条（升级后 `user_version` 为 17）；`store::batches::tests` 升级用例自动合并为两边各自多撤的表（`change_acceptance`、`change_batch_result`；`file_operation`）都撤，第 12–17 条依次重做。`host.rs`（`ProjectFiles`、`Review` 两个导入）与 `main.rs`（协议导入取并集）的文本冲突按双方保留；`run_manager.rs`、`store/batches.rs`、协议、`App.tsx`、`RunsPanel.tsx`、`runView.ts` 无冲突自动合并；`pnpm protocol:gen` 无变化、`protocol:check` 通过。合并 pre-commit `pnpm check` 第一次因与本合并无关的 `durio-supervisor` 用例 `when_the_control_connection_ends_running_commands_stop_and_the_supervisor_exits` 在高负载（load ≈ 78）下超时失败（单独重跑 3 次均通过，见 [attempt1](../deliveries/62-version-bound-review/checks/merge-1/pre-commit-attempt1-fail.txt)），第二次 PASS（cargo desktop 377 通过／9 忽略，desktop 216、gateway 24、fixtures 36），见 [checks/merge-1](../deliveries/62-version-bound-review/checks/merge-1/pre-commit.txt)。
+- 2026-11-03：协调者整合核对通过，本地 closed／completed，清除认领；见 Closeout record。
