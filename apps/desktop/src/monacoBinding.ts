@@ -96,6 +96,8 @@ export class MonacoBinding {
       readOnly: false,
       originalEditable: false,
       renderSideBySide: true,
+      // 窄窗口下也保持左右并排，与「左：磁盘／右：缓冲」的说明一致。
+      useInlineViewWhenSpaceIsLimited: false,
       minimap: { enabled: false },
       fontSize: 13,
     });

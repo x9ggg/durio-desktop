@@ -550,6 +550,11 @@ export function externalView(tab: Tab): { text: string; actions: ExternalAction[
   }
 }
 
+/** 编辑器说明行：没有说明时为空文本。 */
+export function noticeView(notice: Notice | undefined): Notice {
+  return notice ?? { tone: 'ok', text: '' };
+}
+
 /** 监听状态行。 */
 export function syncView(sync: SyncState | undefined): { text: string; tone: Tone } {
   switch (sync?.kind) {

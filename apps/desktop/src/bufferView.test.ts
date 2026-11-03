@@ -19,6 +19,7 @@ import type {
 } from '@durio/protocol';
 import {
   compareView,
+  noticeView,
   externalView,
   followEditor,
   hostGateView,
@@ -58,6 +59,7 @@ function bench() {
   const files = new Map<string, OpenedFile>();
   const calls = {
     opens: [] as string[],
+    asText: [] as boolean[],
     checks: [] as CheckFile[][],
     saves: [] as SaveFile[],
     saveAs: [] as SaveAs[],
@@ -79,12 +81,14 @@ function bench() {
     recover: async (): Promise<RecoveredDraft[]> => [],
     decision: async (): Promise<string> => `d${calls.decisions.length}`,
     put: async () => {},
+    check: async (now: DiskState[]): Promise<DiskState[]> => now,
   };
   const states: EditorState[] = [];
   const editor = followEditor(
     {
-      open: async (path) => {
+      open: async (path, asText) => {
         calls.opens.push(path);
+        calls.asText.push(asText);
         const found = files.get(path);
         return found
           ? { outcome: 'opened', file: found }
@@ -100,7 +104,8 @@ function bench() {
       },
       check: async (requested) => {
         calls.checks.push(requested);
-        return requested.map((f) => disk.get(f.target) ?? present(files.get(f.target)!.version));
+        const now = requested.map((f) => disk.get(f.target) ?? present(files.get(f.target)!.version));
+        return results.check(now);
       },
       saveAs: async (request) => {
         calls.saveAs.push(request);
@@ -162,6 +167,8 @@ test('a clean tab changed on disk is read again quietly and says so briefly', as
   assert.equal(b.tab('/ws/a.ts').generation, 2, 'the model is rebuilt from the disk');
   assert.equal(isDirty(b.tab('/ws/a.ts')), false);
   assert.match(b.last().notice!.text, /已重新读取 a\.ts（外部修改）/);
+  assert.equal(noticeView(b.last().notice).tone, 'ok', 'a quiet reload is not shown as an error');
+  assert.deepEqual(noticeView(undefined), { tone: 'ok', text: '' });
 });
 
 test('a dirty tab changed on disk keeps the buffer and offers compare, replace or save as', async () => {
@@ -221,6 +228,7 @@ test('a file deleted on disk keeps its tab and content, and can be recreated or 
   });
   assert.equal(b.tab('/ws/a.ts').external, undefined);
   assert.deepEqual(b.tab('/ws/a.ts').base, v('new'));
+  assert.equal(b.tab('/ws/a.ts').generation, 2, 'the model is rebuilt from the recreated file');
 });
 
 test('a resync checks every open tab: no event is not proof that nothing changed', async () => {
@@ -271,8 +279,10 @@ test('a check answered while the tab is saving is not applied, and the tab is ch
   const pending = b.editor.save('/ws/a.ts', snap('mine\n'));
   b.disk.set('/ws/a.ts', present(v('mine')));
 
+  const before = b.calls.checks.length;
   await b.editor.fileEvent({ kind: 'changed', workspaceId: 'w1', paths: ['/ws/a.ts'] });
   assert.equal(b.tab('/ws/a.ts').external, undefined, 'our own write is not taken as an outside change');
+  assert.equal(b.calls.checks.length, before, 'a saving tab is not checked');
   const checked = b.calls.checks.length;
   finish({ outcome: 'saved', version: v('mine') });
   await pending;
@@ -295,6 +305,9 @@ test('compare reads the disk version for a side-by-side view; overwriting uses t
   assert.deepEqual(b.last().comparing, { key: '/ws/a.ts', disk: theirs });
   assert.equal(isDirty(b.tab('/ws/a.ts')), true, 'comparing keeps the buffer');
 
+  assert.deepEqual(b.calls.asText, [false, false], 'the disk version is read as it is, not forced to text');
+  assert.equal(b.last().opening, false);
+  b.disk.set('/ws/a.ts', present(v('saved:mine\n')));
   await b.editor.overwrite('/ws/a.ts', snap('mine\n'));
 
   assert.equal(b.calls.saves[0]!.base, 'bbb', 'the overwrite is based on the compared disk version');
@@ -563,6 +576,7 @@ test('a host write over an unsaved buffer waits for the user and never chooses o
   b.editor.gateEvent(asked());
 
   assert.deepEqual(hostGateView(b.last())!.files, ['a.ts']);
+  assert.equal(hostGateView(b.last())!.run, 'Run r1');
   assert.deepEqual(b.calls.answers, [], 'no answer without a choice');
   b.editor.gateEvent({ kind: 'asked', request: { id: 'g2', workspaceId: 'other', runId: null, files: [] } });
   assert.equal(b.last().hostGate!.request.id, 'g1', 'other workspaces are ignored');
@@ -607,7 +621,12 @@ test('discarding reloads the buffer from disk before answering; writing first ke
 
 test('a withdrawn host write closes its question', async () => {
   const b = await attached();
+  b.editor.gateEvent({ kind: 'withdrawn', id: 'nothing-open' });
+  await b.editor.resolveHostGate('save', () => snap('x'));
+  assert.deepEqual(b.calls.answers, [], 'nothing to answer without a question');
   b.editor.gateEvent(asked());
+  b.editor.gateEvent({ kind: 'withdrawn', id: 'another' });
+  assert.equal(b.last().hostGate!.request.id, 'g1', 'only its own withdrawal closes it');
 
   b.editor.gateEvent({ kind: 'withdrawn', id: 'g1' });
 
@@ -664,6 +683,7 @@ test('a workspace change restores its drafts and then follows the watch state, o
   await b.editor.workspaceChanged(undefined, async () => ({ state: 'notWatching' }));
   assert.deepEqual(b.last().sync, { kind: 'idle' });
   assert.equal(syncView(b.last().sync).text, '');
+  assert.equal(syncView(undefined).text, '');
 });
 
 test('save as from the send gate is recorded as that choice for that file', async () => {
@@ -746,5 +766,117 @@ test('compare and workspace keys give the components only what they render', () 
     directory: 'available',
   });
   assert.equal(recoveryView({ tabs: [], opening: false }).shown, false);
+  assert.equal(
+    recoveryView({ tabs: [], opening: false, recovery: { damaged: [{ target: '/ws/a', detail: 'x' }] } }).shown,
+    true,
+  );
+  const binary: EditorState = {
+    tabs: [],
+    opening: false,
+    comparing: { key: '/ws/a.bin', disk: { ...file('/ws/a.bin'), content: { kind: 'binary' } } },
+  };
+  assert.deepEqual(compareView(binary), { key: '/ws/a.bin', text: '' });
   assert.equal(recoveryView({ tabs: [], opening: false, recovery: { damaged: [], error: 'x' } }).shown, true);
+});
+
+test('a recovered tab that is saved forgets its draft; duplicate and excess drafts do not add tabs', async () => {
+  const b = bench();
+  const many = Array.from({ length: 52 }, (_, i) => draft(`/ws/f${i}.ts`, present(v('aaa'))));
+  b.results.recover = async () => [draft('/ws/f0.ts', present(v('aaa'))), ...many];
+  await b.editor.attach('w1');
+  assert.equal(b.last().tabs.length, 50, 'the tab limit holds for recovered tabs too');
+  assert.equal(b.last().active, '/ws/f0.ts');
+
+  await b.editor.save('/ws/f0.ts', snap('mine\n'));
+  assert.deepEqual(b.calls.drops, ['/ws/f0.ts']);
+  assert.equal(b.tab('/ws/f0.ts').recovered, undefined);
+});
+
+test('an event naming the link a tab was opened through checks that tab', async () => {
+  const b = await attached();
+  await b.load({ ...file('/ws/real.ts'), path: '/ws/link.ts' });
+
+  await b.editor.fileEvent({ kind: 'changed', workspaceId: 'w1', paths: ['/ws/link.ts'] });
+
+  assert.deepEqual(b.calls.checks.at(-1), [{ path: '/ws/link.ts', target: '/ws/real.ts' }]);
+});
+
+test('a check answer that arrives after the tab started saving or moved to a new base is not applied', async () => {
+  const b = await attached();
+  await b.load(file('/ws/a.ts'));
+  b.edit('/ws/a.ts');
+  let answer!: (states: DiskState[]) => void;
+  b.results.check = () => new Promise((resolve) => (answer = resolve));
+  const checking = b.editor.fileEvent({ kind: 'changed', workspaceId: 'w1', paths: ['/ws/a.ts'] });
+  b.results.check = async (now) => now;
+  b.disk.set('/ws/a.ts', present(v('saved:mine\n')));
+  await b.editor.save('/ws/a.ts', snap('mine\n'));
+  answer([present(v('stale'))]);
+  await checking;
+  assert.equal(b.tab('/ws/a.ts').external, undefined, 'the answer was about the old base');
+
+  b.editor.edited('/ws/a.ts', 3, 'lf');
+  assert.equal(isDirty(b.tab('/ws/a.ts')), true);
+  b.results.check = () => new Promise((resolve) => (answer = resolve));
+  const again = b.editor.fileEvent({ kind: 'changed', workspaceId: 'w1', paths: ['/ws/a.ts'] });
+  let finish!: (o: SaveOutcome) => void;
+  b.results.save = () => new Promise<SaveOutcome>((resolve) => (finish = resolve));
+  const saving = b.editor.save('/ws/a.ts', snap('more\n'));
+  answer([present(v('stale'))]);
+  await again;
+  assert.equal(b.tab('/ws/a.ts').external, undefined, 'a tab being saved is not marked from an old check');
+  b.results.check = async (now) => now;
+  b.disk.set('/ws/a.ts', present(v('done')));
+  finish({ outcome: 'saved', version: v('done') });
+  await saving;
+});
+
+test('drafts are only kept for editable tabs of the current workspace', async () => {
+  const before = bench();
+  await before.load(file('/ws/a.ts'));
+  before.edit('/ws/a.ts');
+  await before.editor.persist('/ws/a.ts', snap('mine\n'));
+  assert.deepEqual(before.calls.puts, [], 'no workspace yet');
+
+  const b = await attached();
+  await b.load({
+    ...file('/ws/ro.txt'),
+    content: { kind: 'text', text: 'x', encoding: null, eol: 'lf', mixedEol: false, readOnly: { kind: 'undecodable' } },
+  });
+  b.edit('/ws/ro.txt');
+  await b.editor.persist('/ws/ro.txt', snap('mine\n'));
+  assert.deepEqual(b.calls.puts, [], 'a read-only tab has no draft');
+
+  b.editor.startSaveAs('/ws/ro.txt');
+  await b.editor.saveAs('copy.txt', snap('x'));
+  assert.deepEqual(b.calls.saveAs, [], 'content without a reliable encoding is not saved as a new file');
+  await b.editor.recreate('/ws/missing.ts', snap('x'));
+  assert.deepEqual(b.calls.saveAs, []);
+});
+
+test('saving as the path of another open tab replaces that tab, and closes a comparison of the moved tab', async () => {
+  const b = await attached();
+  await b.load(file('/ws/a.ts'));
+  await b.load(file('/ws/b.ts'));
+  await b.load(file('/ws/c.ts'));
+  b.disk.set('/ws/b.ts', { state: 'deleted' });
+  await b.editor.fileEvent({ kind: 'changed', workspaceId: 'w1', paths: ['/ws/b.ts'] });
+  b.files.set('/ws/a.ts', file('/ws/a.ts', v('aaa'), 'a\n'));
+  await b.editor.compare('/ws/a.ts');
+
+  b.editor.startSaveAs('/ws/a.ts');
+  await b.editor.saveAs('b.ts', snap('a\n', 1));
+
+  assert.deepEqual(
+    b.last().tabs.map((t) => t.key),
+    ['/ws/b.ts', '/ws/c.ts'],
+  );
+  assert.equal(b.last().comparing, undefined);
+
+  await b.editor.compare('/ws/c.ts');
+  b.files.set('/ws/b.ts', file('/ws/b.ts', v('x')));
+  await b.editor.reload('/ws/b.ts');
+  assert.equal(b.last().comparing?.key, '/ws/c.ts', 'reloading another tab keeps the comparison');
+  await b.editor.reload('/ws/c.ts');
+  assert.equal(b.last().comparing, undefined, 'reloading the compared tab ends the comparison');
 });

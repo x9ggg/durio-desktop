@@ -25,6 +25,7 @@ import {
   headerView,
   hostGateView,
   nonTextView,
+  noticeView,
   problemsView,
   recoveryView,
   syncView,
@@ -288,10 +289,14 @@ function HostGateDialog({ state, editor, binding }: { state: EditorState; editor
   );
 }
 
+const TONE_COLOR = { ok: 'text-ok', active: 'text-active', err: 'text-err' };
+
+/** 一行说明；颜色按语气（票 51 的「已重新读取」「已重新同步」不是错误）。 */
 function Notice({ notice }: { notice: EditorState['notice'] }) {
+  const view = noticeView(notice);
   return (
-    <p role="status" className="text-sm break-all text-err empty:hidden">
-      {notice?.text}
+    <p role="status" className={`text-sm break-all empty:hidden ${TONE_COLOR[view.tone]}`}>
+      {view.text}
     </p>
   );
 }
