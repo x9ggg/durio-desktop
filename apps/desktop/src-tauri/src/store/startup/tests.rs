@@ -193,6 +193,25 @@ fn a_new_data_area_has_nothing_to_protect_and_reports_the_check_it_actually_ran(
 }
 
 #[test]
+fn a_store_at_version_0_that_holds_anything_is_protected_before_migrating() {
+    let data = tempfile::tempdir().unwrap();
+    Connection::open(data.path().join("core.db"))
+        .unwrap()
+        .execute_batch("CREATE TABLE kept (x TEXT); INSERT INTO kept VALUES ('old');")
+        .unwrap();
+
+    let (_, outcome) = CoreStore::open(area(data.path())).unwrap();
+
+    let snapshot = upgraded_snapshot(&outcome);
+    assert_eq!(snapshot.schema_version, 0);
+    assert_eq!(backups(data.path()).len(), 1);
+    let saved: String = read_only(Path::new(&snapshot.path))
+        .query_row("SELECT x FROM kept", [], |r| r.get(0))
+        .unwrap();
+    assert_eq!(saved, "old");
+}
+
+#[test]
 fn a_store_already_at_this_version_opens_without_a_snapshot() {
     let data = tempfile::tempdir().unwrap();
     let area = area(data.path());
