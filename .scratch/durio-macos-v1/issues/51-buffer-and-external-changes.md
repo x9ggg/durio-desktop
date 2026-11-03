@@ -3,16 +3,17 @@
 ID: 51
 Type: task
 Status: ready-for-agent
-State: open
-Assignee: Claude Code 本地会话（2026-11-03 起由 P1 剩余票协调者派发 implementer 子 agent；分支 codex/p1-51-buffer-and-external-changes，自集成分支 codex/p1-remaining 认领提交起）
+State: closed
+Resolution: completed（协调者在集成分支核对通过后本地关闭；属本轮授权的技术交付，不代表 P1 用户验收）
+Assignee: none
 Blocked by: 48, 50
 Parent: 47
 Stage: P1
 GitHub: none
 GitHub last known: not-created
 Sync: pending（仅本地发布；恢复后按真实映射同步正文、父子及阻塞关系）
-Implementation commits: 5a57ba8f（宿主＋协议＋界面：监听、核对、另存为、保存意图与结果记录、草稿与恢复、两种未保存门控）、d511238f（提示语气、并排比较、变异补测；最终代码）；记录另行提交
-Updated: 2026-11-03（实施完成，待协调者整合核对）
+Implementation commits: 5a57ba8f（宿主＋协议＋界面：监听、核对、另存为、保存意图与结果记录、草稿与恢复、两种未保存门控）、d511238f（提示语气、并排比较、变异补测；最终代码）；记录 ce2a19e1；合并 caed4949、合并树检查记录 8b8f8ab8（集成分支快进至此）
+Updated: 2026-11-03（整合核对通过，本地 closed／completed，认领已清除）
 
 父规格：[47：P1 创建并运行](47-p1-create-and-run.md)。沿用其已确认范围、领域契约、验证规则与授权边界；编号为本地编号。
 
@@ -73,6 +74,14 @@ RED／GREEN、crapper、dryer、mutator 与手工变异的结论见交付 README
 - **界面**：外部重载后 Monaco 沿用原滚动位置；全键盘与 VoiceOver 走查未做。
 - 未运行：Tier A 稳定签名构建（票 74）。无待授权事项。
 
+## Closeout record（2026-11-03，本地关闭）
+
+- 整合：合并提交 `caed4949`（迁移第 15 条；票 53 升级用例统一撤除第 12–15 条后重做），集成分支快进至 `8b8f8ab8`；合并提交 pre-commit `pnpm check` 一次 PASS，见 `deliveries/51-buffer-and-external-changes/checks/merge-1/pre-commit.txt`。
+- 协调者核对：验收 1、2、4、5 有宿主／控制器测试与实机观察（20 张截图、`kill -9` 后恢复与磁盘哈希核对）；第 3 项两种门控均在产品代码中执行——发送门控实机证明，宿主覆盖写入门控以宿主测试（暂停时钟 24 小时仍等待）、控制器测试与被杀手工变异证明。协调者 TS CRAP 扫描（`deliveries/p1-coordinator/metrics-sweep-1/`）中本票新函数均 < 10。
+- 交接而非缺口：当前构建尚无会调用 `Buffers::before_overwrite` 的宿主写入者；把受管 write／edit 与恢复写入接入该门控、并在原生 WebView 中观察门控对话框，登记为[票 61](61-pi-coding-tools.md)与[票 63](63-checkpoint-restore.md)的交接；发送门控与 Turn 的绑定交[票 60](60-turn-context-snapshots.md)；退出协调交票 73。
+- 保留：首个无效 RED（`checks/red-host`）、hook 失败、26 处 TS 等价变异、真实 FSEvents 丢事件仅合成证据、草稿 400 ms 窗口与容量／保留期未实现、Monaco 滚动位置等事实原样保留。原生观察为 ad-hoc debug 构建，不代表 Tier A。
+- 本次关闭不改父票 47，不代表 P1 阶段或 18 行验收通过；未推送、未写 GitHub。
+
 ## Comments
 
 - 2026-11-03：用户确认 29 张纵向切片后，本票作为 47 的子票在本地发布；标题、范围与直接依赖沿用已确认方案。未认领、未实施、未提交、未推送或写 GitHub，父票 47 保持不变。
@@ -80,3 +89,4 @@ RED／GREEN、crapper、dryer、mutator 与手工变异的结论见交付 README
 - 2026-11-03：前置 48、50 均已关闭，认领实施；本票分支 `codex/p1-51-buffer-and-external-changes`。未推送、未写 GitHub。
 - 2026-11-03：实施提交 `5a57ba8f`、`d511238f`（最终代码，hook `pnpm check` 通过）；记录见 Delivery record。State 保持 open，待协调者整合核对；未推送、未写 GitHub。
 - 2026-11-03：合入集成分支 `codex/p1-remaining`（含票 50、53、54、69、55），合并提交 `caed4949`。票 69（第 13 条）、票 55（第 14 条）的迁移保持原位原文；本票迁移移到其后，最终为 `MIGRATIONS` 第 15 条（升级后 `user_version` 为 15）。票 53 的升级用例 `store::batches::tests::upgrading_the_previous_core_store_keeps_its_runs_and_makes_up_no_baseline` 采用集成分支的写法（按「-- 票 53：」定位，显式撤掉其后各迁移的表与列），再加撤 `file_save`、`buffer_decision`、`buffer_draft`，升级时第 12–15 条依次重做；其余升级用例按序号前缀或迁移注释定位，不受影响。`main.rs` 协议导入取并集，本票的阻塞命令 `check_files`／`save_file_as`／`watch_workspace`／`recover_drafts` 改用集成分支的 `off_main`（行为不变）；`App.tsx` 同时保留 `useEditor` 与 `ModelServicePanel`；`Cargo.lock` 自动合并，只多出 notify 8.2.1 及其依赖，`--locked` 构建通过；`pnpm protocol:gen` 无额外改动。合并 pre-commit `pnpm check` 一次 PASS（cargo desktop 338 通过／9 忽略，desktop 152、gateway 24、fixtures 36），见 [checks/merge-1](../deliveries/51-buffer-and-external-changes/checks/merge-1/pre-commit.txt)。
+- 2026-11-03：协调者整合核对通过，本地 closed／completed，清除认领；见 Closeout record。
