@@ -1,0 +1,12 @@
+# 手工变异：mutator 第二轮报告为未覆盖的两处（llvm-cov 对结构体字面量字段行的映射），逐一施加后跑相关用例；还原后 touch
+cp: /private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/t56/wt/../rm.bak: No such file or directory
+sed: 1: "493 s/replayed: true/re ...": bad flag in substitute command: 'r'
+## line 493 s/replayed: true/replayed: false/ run_manager::tests::replay::a_repeated_submission 
+sed: 1: "493 s/replayed: true/re ...": bad flag in substitute command: 'r'
+test result: ok. 354 passed; 0 failed; 10 ignored; 0 measured; 0 filtered out; finished in 18.66s
+cp: /private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/t56/wt/../rm.bak: No such file or directory
+sed: 1: "579 s/replayed: false/r ...": bad flag in substitute command: 'r'
+## line 579 s/replayed: false/replayed: true/ run_manager::tests::replay::events_out_of_order 
+sed: 1: "579 s/replayed: false/r ...": bad flag in substitute command: 'r'
+test result: ok. 354 passed; 0 failed; 10 ignored; 0 measured; 0 filtered out; finished in 18.58s
+cp: /private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/t56/wt/../rm.bak: No such file or directory
