@@ -1,0 +1,7 @@
+
+running 2 tests
+test when_the_control_connection_ends_children_forked_during_the_stop_are_stopped_too ... ok
+test a_command_that_ends_while_its_background_children_fork_leaves_nothing_behind ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 13 filtered out; finished in 0.52s
+
