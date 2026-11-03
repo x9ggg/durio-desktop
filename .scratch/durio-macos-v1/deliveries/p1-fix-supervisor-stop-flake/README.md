@@ -53,3 +53,11 @@ P1 剩余票授权内的相关回归修复，无票号。分支 `codex/p1-fix-su
 
 - 组内成员若无法收到信号（权限拒绝的 EPERM，或处于不可中断状态），且一直持有管道，监督器仍会等待。这是修复前就有的限制，这次没有改变。`setsid` 脱离进程组的进程同样不在收束范围内（模块文档：不做进程树崩溃恢复）。
 - 同一内核行为也会影响其他只发一次 killpg 的调用方：`apps/desktop/src-tauri/src/gateway.rs` 的 `terminate` 用 `observe_group_within` 观察结果，漏网时会报 `Lingering`，不会误报已收束；`apps/desktop/src-tauri/src/toolchain.rs` 的登录 shell 超时路径只发一次 Kill。这两处不在本次范围内，没有改动，交协调者判断是否开票。
+
+## 合并记录
+
+### merge-1（2026-11-03）
+
+- 把集成分支 `codex/p1-remaining`（tip `43cbbeb1`：票 56／协议 v5、Gateway 关机日志修复与文档）以 `--no-ff` 并入本分支，合并提交 `70414580`。无文本冲突；`Cargo.lock` 双方都未改动，合并后也无变化。`crates/supervisor` 只有本分支改动，`crates/protocol` 只有集成分支改动。
+- 合并后 `cargo test -p durio-supervisor`：15/15 通过，含 `when_the_control_connection_ends_running_commands_stop_and_the_supervisor_exits` 与本分支两条新测试；`pnpm protocol:check` 通过。
+- pre-commit（`pnpm check`）：`checks/merge-1/pre-commit.txt`，PASS。
