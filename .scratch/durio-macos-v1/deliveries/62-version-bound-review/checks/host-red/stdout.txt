@@ -1,0 +1,150 @@
+
+running 18 tests
+test review::tests::a_view_older_than_the_disk_records_no_acceptance ... FAILED
+test review::tests::a_batch_keeps_its_first_result ... FAILED
+test review::tests::accepting_the_whole_batch_takes_every_change_at_its_shown_version_or_nothing ... FAILED
+test review::tests::accepting_a_file_binds_the_decision_to_the_version_shown ... FAILED
+test review::tests::a_save_during_the_batch_marks_its_result_as_including_your_edits ... FAILED
+test review::tests::a_result_that_could_not_be_captured_is_unconfirmed_and_cannot_be_accepted ... FAILED
+test review::tests::an_acceptance_that_cannot_be_recorded_is_an_error_not_an_acceptance ... FAILED
+test review::tests::a_save_after_acceptance_makes_the_file_pending_again_with_your_edits ... FAILED
+test review::tests::a_directory_replaced_by_a_link_is_not_read_through_the_link ... FAILED
+test review::tests::an_unexplained_change_after_acceptance_is_pending_with_uncertain_attribution ... FAILED
+test review::tests::a_settled_batch_shows_what_was_created_modified_deleted_and_renamed_against_its_baseline ... FAILED
+test review::tests::batches_of_other_workspaces_and_blocked_batches_are_not_listed ... FAILED
+test review::tests::files_moved_to_identical_contents_at_once_stay_deletions_and_creations ... FAILED
+test review::tests::only_the_batchs_own_changes_can_be_accepted ... FAILED
+test review::tests::the_inline_diff_compares_the_baseline_with_what_is_on_disk_now ... FAILED
+test review::tests::while_the_writer_holds_the_batch_there_is_nothing_to_accept ... FAILED
+test run_manager::tests::what_a_command_left_on_disk_becomes_its_batch_result_and_is_reviewed_by_version ... FAILED
+test run_manager::tests::a_batch_result_is_recorded_before_the_next_overlapping_writer_takes_ownership ... FAILED
+
+failures:
+
+---- review::tests::a_view_older_than_the_disk_records_no_acceptance stdout ----
+
+thread 'review::tests::a_view_older_than_the_disk_records_no_acceptance' (11395270) panicked at apps/desktop/src-tauri/src/review/tests.rs:150:13:
+one reviewable batch: []
+
+---- review::tests::a_batch_keeps_its_first_result stdout ----
+
+thread 'review::tests::a_batch_keeps_its_first_result' (11395264) panicked at apps/desktop/src-tauri/src/review/tests.rs:710:29:
+index out of bounds: the len is 0 but the index is 0
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- review::tests::accepting_the_whole_batch_takes_every_change_at_its_shown_version_or_nothing stdout ----
+
+thread 'review::tests::accepting_the_whole_batch_takes_every_change_at_its_shown_version_or_nothing' (11395272) panicked at apps/desktop/src-tauri/src/review/tests.rs:150:13:
+one reviewable batch: []
+
+---- review::tests::accepting_a_file_binds_the_decision_to_the_version_shown stdout ----
+
+thread 'review::tests::accepting_a_file_binds_the_decision_to_the_version_shown' (11395271) panicked at apps/desktop/src-tauri/src/review/tests.rs:150:13:
+one reviewable batch: []
+
+---- review::tests::a_save_during_the_batch_marks_its_result_as_including_your_edits stdout ----
+
+thread 'review::tests::a_save_during_the_batch_marks_its_result_as_including_your_edits' (11395268) panicked at apps/desktop/src-tauri/src/review/tests.rs:150:13:
+one reviewable batch: []
+
+---- review::tests::a_result_that_could_not_be_captured_is_unconfirmed_and_cannot_be_accepted stdout ----
+
+thread 'review::tests::a_result_that_could_not_be_captured_is_unconfirmed_and_cannot_be_accepted' (11395266) panicked at apps/desktop/src-tauri/src/review/tests.rs:150:13:
+one reviewable batch: []
+
+---- review::tests::an_acceptance_that_cannot_be_recorded_is_an_error_not_an_acceptance stdout ----
+
+thread 'review::tests::an_acceptance_that_cannot_be_recorded_is_an_error_not_an_acceptance' (11395273) panicked at apps/desktop/src-tauri/src/review/tests.rs:150:13:
+one reviewable batch: []
+
+---- review::tests::a_save_after_acceptance_makes_the_file_pending_again_with_your_edits stdout ----
+
+thread 'review::tests::a_save_after_acceptance_makes_the_file_pending_again_with_your_edits' (11395267) panicked at apps/desktop/src-tauri/src/review/tests.rs:150:13:
+one reviewable batch: []
+
+---- review::tests::a_directory_replaced_by_a_link_is_not_read_through_the_link stdout ----
+
+thread 'review::tests::a_directory_replaced_by_a_link_is_not_read_through_the_link' (11395265) panicked at apps/desktop/src-tauri/src/review/tests.rs:150:13:
+one reviewable batch: []
+
+---- review::tests::an_unexplained_change_after_acceptance_is_pending_with_uncertain_attribution stdout ----
+
+thread 'review::tests::an_unexplained_change_after_acceptance_is_pending_with_uncertain_attribution' (11395287) panicked at apps/desktop/src-tauri/src/review/tests.rs:150:13:
+one reviewable batch: []
+
+---- review::tests::a_settled_batch_shows_what_was_created_modified_deleted_and_renamed_against_its_baseline stdout ----
+
+thread 'review::tests::a_settled_batch_shows_what_was_created_modified_deleted_and_renamed_against_its_baseline' (11395269) panicked at apps/desktop/src-tauri/src/review/tests.rs:247:9:
+[]
+
+---- review::tests::batches_of_other_workspaces_and_blocked_batches_are_not_listed stdout ----
+
+thread 'review::tests::batches_of_other_workspaces_and_blocked_batches_are_not_listed' (11395289) panicked at apps/desktop/src-tauri/src/review/tests.rs:786:5:
+assertion `left == right` failed: a blocked batch never wrote anything
+  left: []
+ right: ["01a1a1a8-ac44-76a5-860e-2dad2109d49f"]
+
+---- review::tests::files_moved_to_identical_contents_at_once_stay_deletions_and_creations stdout ----
+
+thread 'review::tests::files_moved_to_identical_contents_at_once_stay_deletions_and_creations' (11395293) panicked at apps/desktop/src-tauri/src/review/tests.rs:150:13:
+one reviewable batch: []
+
+---- review::tests::only_the_batchs_own_changes_can_be_accepted stdout ----
+
+thread 'review::tests::only_the_batchs_own_changes_can_be_accepted' (11395294) panicked at apps/desktop/src-tauri/src/review/tests.rs:657:5:
+assertion `left == right` failed
+  left: Refused { reason: InvalidRequest }
+ right: Refused { reason: NotInBatch { path: "keep.txt" } }
+
+---- review::tests::the_inline_diff_compares_the_baseline_with_what_is_on_disk_now stdout ----
+
+thread 'review::tests::the_inline_diff_compares_the_baseline_with_what_is_on_disk_now' (11395295) panicked at apps/desktop/src-tauri/src/review/tests.rs:567:51:
+called `Result::unwrap()` on an `Err` value: "未实现"
+
+---- review::tests::while_the_writer_holds_the_batch_there_is_nothing_to_accept stdout ----
+
+thread 'review::tests::while_the_writer_holds_the_batch_there_is_nothing_to_accept' (11395297) panicked at apps/desktop/src-tauri/src/review/tests.rs:346:9:
+an open batch is listed: []
+
+---- run_manager::tests::what_a_command_left_on_disk_becomes_its_batch_result_and_is_reviewed_by_version stdout ----
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 67684 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway status: Connected { gateway_instance_id: "01a1a1a8-c60f-7183-9db0-6a478c74c8f9", pid: 67686, protocol_version: 4, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+[durio] 执行监督器进程组 67723 收束（Run 已结束，执行监督器已收束）：OnTerminate
+
+thread 'run_manager::tests::what_a_command_left_on_disk_becomes_its_batch_result_and_is_reviewed_by_version' (11395302) panicked at apps/desktop/src-tauri/src/run_manager/tests.rs:3104:9:
+no batch result was recorded: Ok([])
+
+---- run_manager::tests::a_batch_result_is_recorded_before_the_next_overlapping_writer_takes_ownership stdout ----
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 67683 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway status: Connected { gateway_instance_id: "01a1a1a8-c60f-7183-9db0-6a460f0c0ac8", pid: 67685, protocol_version: 4, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+[durio] 执行监督器进程组 67721 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] 执行监督器进程组 67730 收束（Run 已结束，执行监督器已收束）：OnTerminate
+
+thread 'run_manager::tests::a_batch_result_is_recorded_before_the_next_overlapping_writer_takes_ownership' (11395298) panicked at apps/desktop/src-tauri/src/run_manager/tests.rs:3104:9:
+no batch result was recorded: Ok([])
+
+
+failures:
+    review::tests::a_batch_keeps_its_first_result
+    review::tests::a_directory_replaced_by_a_link_is_not_read_through_the_link
+    review::tests::a_result_that_could_not_be_captured_is_unconfirmed_and_cannot_be_accepted
+    review::tests::a_save_after_acceptance_makes_the_file_pending_again_with_your_edits
+    review::tests::a_save_during_the_batch_marks_its_result_as_including_your_edits
+    review::tests::a_settled_batch_shows_what_was_created_modified_deleted_and_renamed_against_its_baseline
+    review::tests::a_view_older_than_the_disk_records_no_acceptance
+    review::tests::accepting_a_file_binds_the_decision_to_the_version_shown
+    review::tests::accepting_the_whole_batch_takes_every_change_at_its_shown_version_or_nothing
+    review::tests::an_acceptance_that_cannot_be_recorded_is_an_error_not_an_acceptance
+    review::tests::an_unexplained_change_after_acceptance_is_pending_with_uncertain_attribution
+    review::tests::batches_of_other_workspaces_and_blocked_batches_are_not_listed
+    review::tests::files_moved_to_identical_contents_at_once_stay_deletions_and_creations
+    review::tests::only_the_batchs_own_changes_can_be_accepted
+    review::tests::the_inline_diff_compares_the_baseline_with_what_is_on_disk_now
+    review::tests::while_the_writer_holds_the_batch_there_is_nothing_to_accept
+    run_manager::tests::a_batch_result_is_recorded_before_the_next_overlapping_writer_takes_ownership
+    run_manager::tests::what_a_command_left_on_disk_becomes_its_batch_result_and_is_reviewed_by_version
+
+test result: FAILED. 0 passed; 18 failed; 0 ignored; 0 measured; 348 filtered out; finished in 18.98s
+

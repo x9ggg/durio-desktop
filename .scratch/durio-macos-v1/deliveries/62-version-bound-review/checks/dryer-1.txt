@@ -1,0 +1,80 @@
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-t62/Durio-desktop/.metrics/dry.edn
+DUPLICATE score=1.00
+  apps/desktop/src-tauri/src/buffers/tests.rs:124-132
+  apps/desktop/src-tauri/src/editor/tests.rs:119-127
+
+DUPLICATE score=1.00
+  apps/desktop/src-tauri/src/buffers/tests.rs:134-139
+  apps/desktop/src-tauri/src/workspace/tests.rs:104-109
+
+DUPLICATE score=1.00
+  apps/desktop/src-tauri/src/editor/tests.rs:156-161
+  apps/desktop/src-tauri/src/workspace/tests.rs:97-102
+
+DUPLICATE score=1.00
+  apps/desktop/src-tauri/src/main.rs:184-187
+  apps/desktop/src-tauri/src/main.rs:209-212
+
+DUPLICATE score=1.00
+  apps/desktop/src-tauri/src/run_manager/tests.rs:2244-2247
+  apps/desktop/src-tauri/src/run_manager/tests.rs:2250-2254
+
+DUPLICATE score=1.00
+  apps/desktop/src-tauri/src/store/batches.rs:326-330
+  apps/desktop/src-tauri/src/store/review.rs:201-205
+
+DUPLICATE score=1.00
+  apps/desktop/src/ReviewPanel.tsx:193-204
+  apps/desktop/src/RunsPanel.tsx:381-392
+
+DUPLICATE score=1.00
+  apps/desktop/src/editorView.ts:121-132
+  apps/desktop/src/modelServiceView.ts:103-114
+
+DUPLICATE score=1.00
+  apps/desktop/src/editorView.ts:121-132
+  apps/desktop/src/reviewView.ts:40-51
+
+DUPLICATE score=1.00
+  apps/desktop/src/editorView.ts:121-132
+  apps/desktop/src/toolchainView.ts:67-78
+
+DUPLICATE score=1.00
+  apps/desktop/src/editorView.ts:134-153
+  apps/desktop/src/workspaceView.ts:18-37
+
+DUPLICATE score=1.00
+  apps/desktop/src/modelServiceView.ts:103-114
+  apps/desktop/src/reviewView.ts:40-51
+
+DUPLICATE score=1.00
+  apps/desktop/src/modelServiceView.ts:103-114
+  apps/desktop/src/toolchainView.ts:67-78
+
+DUPLICATE score=1.00
+  apps/desktop/src/reviewView.ts:40-51
+  apps/desktop/src/toolchainView.ts:67-78
+
+DUPLICATE score=1.00
+  apps/desktop/src/reviewView.ts:57-70
+  apps/desktop/src/reviewView.ts:149-162
+
+DUPLICATE score=1.00
+  apps/desktop/src/runView.ts:294-309
+  apps/desktop/src/toolchainView.ts:145-160
+
+DUPLICATE score=0.91
+  apps/desktop/src-tauri/src/store/tools.rs:77-85
+  apps/desktop/src-tauri/src/store/tools.rs:179-192
+
+DUPLICATE score=0.82
+  apps/desktop/src/modelServiceView.ts:36-49
+  apps/desktop/src/reviewView.ts:57-70
+
+DUPLICATE score=0.82
+  apps/desktop/src/modelServiceView.ts:36-49
+  apps/desktop/src/reviewView.ts:149-162
+
+DUPLICATE score=0.82
+  apps/desktop/src-tauri/src/editor/tests.rs:45-71
+  apps/desktop/src-tauri/src/workspace/tests.rs:30-50
