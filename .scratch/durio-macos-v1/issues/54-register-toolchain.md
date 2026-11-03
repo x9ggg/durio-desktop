@@ -3,16 +3,17 @@
 ID: 54
 Type: task
 Status: ready-for-agent
-State: open
-Assignee: Claude Code 本地会话（2026-11-03 起由 P1 剩余票协调者派发 implementer 子 agent；分支 codex/p1-54-register-toolchain，自集成分支 codex/p1-remaining 认领提交起）
+State: closed
+Resolution: completed（协调者在集成分支核对通过后本地关闭；属本轮授权的技术交付，不代表 P1 用户验收）
+Assignee: none
 Blocked by: 48, 49
 Parent: 47
 Stage: P1
 GitHub: none
 GitHub last known: not-created
 Sync: pending（仅本地发布；恢复后按真实映射同步正文、父子及阻塞关系）
-Updated: 2026-11-03（实施完成，本地提交待整合核对；State 保持 open）
-Implementation commits: be9c1279, 5f823f3a, fda4e8d0, 81edd161；记录另行提交
+Updated: 2026-11-03（整合核对通过，本地 closed／completed，认领已清除）
+Implementation commits: be9c1279, 5f823f3a, fda4e8d0, 81edd161；记录 3ad5c9fa；合并树检查记录 35a005ae（集成分支 codex/p1-remaining 快进至此）
 
 父规格：[47：P1 创建并运行](47-p1-create-and-run.md)。沿用其已确认范围、领域契约、验证规则与授权边界；编号为本地编号。
 
@@ -87,8 +88,17 @@ Implementation commits: be9c1279, 5f823f3a, fda4e8d0, 81edd161；记录另行提
 - 启动诊断面板未新增「⑤ 工具链核对」步骤（核对在工具链面板读取时进行），未改 `StartupReport`；降级模式拒绝新 Run 未接入（P0 Run 仍走系统 PATH）。是否需要由协调者判断。
 - 未覆盖分支见上「crapper」。无待授权项。
 
+## Closeout record（2026-11-03，本地关闭）
+
+- 整合：集成分支 `codex/p1-remaining` 由 `8b875156` 快进至 `35a005ae`（无冲突、无合并提交）；合并树（tree `6c0ea0a0`）`pnpm check` exit 0，见 `deliveries/54-register-toolchain/checks/merge-1/pnpm-check.txt`。
+- 协调者核对：五项验收均有上表所列测试与原生观察证据，证据路径逐一存在；不存在本票未决的必需条件。
+- 交接而非缺口：工具链不可用时拒绝新 Run、Seatbelt 内功能核对与平台服务例外实测 → [票 55](55-authorized-seatbelt-command.md)；启动诊断「工具链核对」步骤 → [票 74](74-tier-a-development-build.md) 的五步启动。已在两票 Comments 登记。
+- 保留：TDD 顺序偏差（实现先于 RED、以桩取 RED，12 项未单独取得 RED）、无效运行、等价变异与未覆盖分支按上文原样保留，不追认合规。原生观察为 ad-hoc debug 构建，不代表 Tier A。
+- 本次关闭不改父票 47，不代表 P1 阶段或 18 行验收通过；未推送、未写 GitHub。
+
 ## Comments
 
 - 2026-11-03：用户确认 29 张纵向切片后，本票作为 47 的子票在本地发布；标题、范围与直接依赖沿用已确认方案。未认领、未实施、未提交、未推送或写 GitHub，父票 47 保持不变。
 - 2026-11-03：P1 剩余票 50–76 授权下认领实施；集成分支 `codex/p1-remaining`（基线 `d8b8edea`），本票分支 `codex/p1-54-register-toolchain`。未推送、未写 GitHub，父票 47 不改。
 - 2026-11-03：实施完成，代码提交 `be9c1279`..`81edd161`，记录与证据见上 Delivery record；State 保持 open，待协调者整合核对。
+- 2026-11-03：协调者整合核对通过，本地 closed／completed，清除认领；见 Closeout record。
