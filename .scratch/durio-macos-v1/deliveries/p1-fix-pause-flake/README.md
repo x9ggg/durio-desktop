@@ -74,3 +74,5 @@ P1 剩余票授权内的相关回归修复，无票号。分支 `codex/p1-fix-pa
 - 另一个与本问题无关的偶发失败：`run_manager::tests::when_the_host_cannot_record_run_status_it_shows_the_gap_and_stops_the_run`，在 tests.rs:1171 断言 probe 文件内容。负载约 100 时，修复前对比中失败 4/12、负载进程 1/26，`before-full-3x12-*` 中也出现过。修复后的 12 轮中为 0。疑似测试只核对 `probe.exists()` 就去读，假 Gateway 的 `writeFileSync` 可能还没写完。本次没有调查，交协调者判断是否开票。同批负载下另有 `a_trace_gap_asks_the_gateway_to_stop_the_run`（200 对 503）、`a_repeated_request_for_a_call_still_in_progress…` 等各 1–2 次失败，都只在负载 100 以上出现，同样未调查。
 - 脚本在 `scripts/`：`rep.sh`、`full.sh`、`exp2.sh`、`exp3.sh`、`order.sh`、`ab.sh`、`firstexec.py`、`inode-watch.py`。脚本内写的是本次 scratchpad 路径。诊断用的临时探针（打印 ToolCall 与 `finished()` 返回时刻）没有提交。
 - 建议：**不需要重开票 58 或 60**。
+
+整合（merge-1）：合并提交 `0b2ea416` 把集成分支 `c93ac4d3`（含 59 的 `4711f51a` 与 60 原生补证）并入本分支，无文本冲突；59 没有新增以子进程运行测试的入口，无需再改走 `child_test`。合并树 `cargo test -p durio-desktop` 491 通过、13 忽略，`test_support` 相关 3 例通过；pre-commit（`pnpm check`）PASS，原始输出 `checks/merge-1/pre-commit.txt`。
