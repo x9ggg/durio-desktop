@@ -9,6 +9,9 @@
 //! 结果分开回报实际退出（组长的退出码或信号）与收束（[`ProcessCollection`]，票 59）：命令的进程组是声明的收束
 //! 范围，组长退出、发出信号都不等于组里已没有运行中的成员。
 //!
+//! 交互进程（票 64）用 [`SupervisorCommand::Spawn`] 启动，之后以同一 `exec_id` 交付输入、尺寸与停止；输出按读到的
+//! 顺序流式回报，不在结果里合并。
+//!
 //! 每条 Exec 带宿主为它下发的有效授权（[`ExecutionGrant`]，票 25、票 55）：监督器据此生成 Seatbelt profile，
 //! 只经 `/usr/bin/sandbox-exec` 启动命令；没有不带边界的执行方式。
 
@@ -48,9 +51,40 @@ pub enum SupervisorFrame {
     },
     /// 命令未能启动。
     StartFailed { exec_id: u64, detail: String },
+    /// 交互进程（[`SupervisorCommand::Spawn`]）写出的一段字节，按读到的顺序（票 64）。
+    Output {
+        exec_id: u64,
+        stream: OutputStream,
+        data: Vec<u8>,
+    },
+    /// 交互进程已结束：组长的实际退出（收束到期组长仍未退出时为 None）与其进程组的收束结果。输出已经由
+    /// [`SupervisorFrame::Output`] 全部交出（之后不再有）。
+    Exited {
+        exec_id: u64,
+        exit: Option<ExecExit>,
+        collection: ProcessCollection,
+    },
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+/// 交互进程输出的来源（票 64、票 10）：没有伪终端时 stdout 与 stderr 分开；有伪终端时只有一条终端字节流，
+/// 不能拆回两条。
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub enum OutputStream {
+    Stdout,
+    Stderr,
+    Terminal,
+}
+
+/// 伪终端尺寸（行、列）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct TermSize {
+    pub rows: u16,
+    pub cols: u16,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(
     tag = "kind",
     rename_all = "camelCase",
@@ -85,6 +119,28 @@ pub enum SupervisorCommand {
     Stop {
         exec_id: u64,
         grace_ms: u64,
+    },
+    /// 交互进程（票 64）：与 Exec 同一授权、Seatbelt 边界与进程组收束，但输入输出持续交换。`terminal` 有尺寸时
+    /// 在一个新的伪终端里运行（标准输入输出都是它，输出为一条终端字节流）；没有时标准输入、stdout、stderr
+    /// 是三条管道。输出以 [`SupervisorFrame::Output`] 流式回报，结束时回报 [`SupervisorFrame::Exited`]。
+    Spawn {
+        exec_id: u64,
+        command: String,
+        cwd: String,
+        env: Vec<(String, String)>,
+        grant: ExecutionGrant,
+        terminal: Option<TermSize>,
+    },
+    /// 写给该交互进程标准输入的字节；`close`：随后关闭标准输入（没有伪终端时即 EOF）。
+    Input {
+        exec_id: u64,
+        data: Vec<u8>,
+        close: bool,
+    },
+    /// 调整该交互进程伪终端的尺寸（没有伪终端时忽略）。
+    Resize {
+        exec_id: u64,
+        size: TermSize,
     },
 }
 

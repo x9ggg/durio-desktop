@@ -230,6 +230,20 @@ mod tests {
         fn own_process_group(&self, _: &mut tokio::process::Command) {
             unreachable!()
         }
+        fn own_session(&self, _: &mut tokio::process::Command, _: bool, _: std::os::fd::OwnedFd) {
+            unreachable!()
+        }
+        fn open_terminal(&self, _: u16, _: u16) -> std::io::Result<crate::Terminal> {
+            unreachable!()
+        }
+        fn resize_terminal(
+            &self,
+            _: std::os::fd::BorrowedFd<'_>,
+            _: u16,
+            _: u16,
+        ) -> std::io::Result<()> {
+            unreachable!()
+        }
         fn process_group_alive(&self, _: u32) -> io::Result<bool> {
             Ok(matches!(&self.member, Ok(Some(m)) if m.group == 42))
         }

@@ -21,6 +21,7 @@ use crate::review::Review;
 use crate::run_manager::{RunDeps, RunManager, UiEvent};
 use crate::store::CoreStore;
 use crate::supervisor::{SupervisorHub, SupervisorLaunch};
+use crate::terminal::{TerminalDeps, Terminals};
 use crate::toolchain::{Locations, Toolchain};
 use crate::workspace::{ProtectedDirs, Workbench};
 
@@ -61,6 +62,8 @@ pub struct Host {
     /// 模型服务设置与本次启动实际选用的服务（票 69）。
     pub model: Arc<ModelConfig>,
     pub runs: Arc<RunManager>,
+    /// 用户在工作台运行的终端（票 64）。
+    pub terminals: Arc<Terminals>,
     /// 按实际版本审阅与接受 Change Batch 的改动（票 62）。
     pub review: Arc<Review>,
     pub gateway_status: watch::Receiver<GatewayStatusUpdate>,
@@ -152,11 +155,19 @@ impl Host {
         let buffers = Buffers::new(store.clone(), notify.clone());
         let files = Arc::new(FileWatch::new(notify.clone()));
         let supervisors = SupervisorHub::start(area.clone(), supervisor)
+            .map(Arc::new)
             .map_err(|e| format!("无法建立执行监督器控制 socket：{e}"))?;
         // 启动时一次隔离自检（票 25）：未通过时照常进入工作台，只是不开始新 Run、不执行命令。
         supervisors.self_check().await;
         let blobs = Arc::new(BlobStore::new(area.clone()));
         let review = Arc::new(Review::new(store.clone(), blobs.clone()));
+        let terminals = Terminals::new(TerminalDeps {
+            store: store.clone(),
+            supervisors: supervisors.clone(),
+            toolchain: toolchain.clone(),
+            workbench: workbench.clone(),
+            notify: notify.clone(),
+        });
         let runs = RunManager::start(RunDeps {
             store,
             blobs,
@@ -185,6 +196,7 @@ impl Host {
             model: model_config,
             review,
             runs,
+            terminals,
             gateway_status: gateway.status(),
             gateway: Mutex::new(Some(gateway)),
         }))
@@ -225,6 +237,7 @@ impl Host {
             gateway.shutdown().await;
         }
         self.runs.close_supervisors();
+        self.terminals.close();
         self.area.exit_cleanly();
     }
 }

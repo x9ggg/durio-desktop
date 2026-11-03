@@ -6,7 +6,8 @@
 //!   （Seatbelt 对 link 的源同样按写入判定，读写规则即可，不另设 `file-link`）。
 //! - 网络：放行 outbound，再拒绝 loopback（v4／v6）与全部 Unix socket，只留系统 DNS 解析所需的
 //!   mDNSResponder socket。不授予 listen／bind。
-//! - 只能看见、通知同一边界内的进程；不授予伪终端。
+//! - 只能看见、通知同一边界内的进程；不授予打开伪终端。交互进程（票 64）只多一项：读写、ioctl 监督器为它开好的
+//!   那一个伪终端从设备，仍不能新开伪终端。
 
 use durio_protocol::supervisor::ExecutionGrant;
 
@@ -61,8 +62,8 @@ const SYSCTL_NAMES: [&str; 12] = [
 /// 系统 DNS 解析经过的 Unix socket（getaddrinfo 走 mDNSResponder）；其余 Unix socket 一律拒绝。
 const DNS_SOCKET: &str = "/private/var/run/mDNSResponder";
 
-/// 授权对应的 profile 文本。
-pub fn profile(grant: &ExecutionGrant) -> String {
+/// 授权对应的 profile 文本；`terminal` 是监督器为这条命令开好的伪终端从设备（没有时为 None）。
+pub fn profile(grant: &ExecutionGrant, terminal: Option<&str>) -> String {
     let rw = subpaths(&grant.read_write);
     let readable = SYSTEM_READ
         .iter()
@@ -124,6 +125,12 @@ pub fn profile(grant: &ExecutionGrant) -> String {
             "(allow file-read* file-write* {} (regex #\"^/dev/fd/[0-9]+$\"))",
             literals(&DEVICES)
         ),
+        terminal.map_or_else(String::new, |device| {
+            format!(
+                "(allow file-read* file-write* file-ioctl (literal {}))",
+                quoted(device)
+            )
+        }),
         "(allow network-outbound)".to_owned(),
         "(deny network-outbound (remote ip \"localhost:*\") (remote unix-socket))".to_owned(),
         format!(
@@ -174,7 +181,7 @@ mod tests {
     fn sandboxed(grant: &ExecutionGrant, script: &str) -> (bool, String) {
         let out = std::process::Command::new(SANDBOX_EXEC)
             .arg("-p")
-            .arg(profile(grant))
+            .arg(profile(grant, None))
             .args(["/bin/bash", "-c", &format!("exec 2>&1; {script}")])
             .env_clear()
             .output()

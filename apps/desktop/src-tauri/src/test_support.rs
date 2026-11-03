@@ -436,3 +436,53 @@ pub fn kill_fakes(area_root: &Path) {
         }
     }
 }
+
+/// 在 `root` 下合成 Homebrew 布局的 node 与 npm（只是打印标记的脚本），经与界面相同的发现、确认登记。
+pub async fn registered_toolchain(
+    root: &std::path::Path,
+    area: &crate::data_area::AppDataArea,
+    exec_area: &std::path::Path,
+    store: &std::sync::Arc<std::sync::Mutex<crate::store::CoreStore>>,
+) -> std::sync::Arc<crate::toolchain::Toolchain> {
+    let root = root.canonicalize().unwrap();
+    let brew = root.join("brew");
+    for (real, link, name) in [
+        ("Cellar/node/26.1.0/bin/node", "bin/node", "NODE"),
+        ("lib/node_modules/npm/bin/npm-cli.js", "bin/npm", "NPM"),
+    ] {
+        let file = brew.join(real);
+        std::fs::create_dir_all(file.parent().unwrap()).unwrap();
+        std::fs::write(&file, format!("#!/bin/sh\necho SYNTHETIC_{name} \"$@\"\n")).unwrap();
+        std::fs::set_permissions(&file, std::os::unix::fs::PermissionsExt::from_mode(0o755))
+            .unwrap();
+        std::fs::create_dir_all(brew.join("bin")).unwrap();
+        std::os::unix::fs::symlink(&file, brew.join(link)).unwrap();
+    }
+    use crate::toolchain::{Locations, LoginShell, Toolchain};
+    let toolchain = Toolchain::new(
+        store.clone(),
+        Locations {
+            home: root.join("home"),
+            homebrew: brew,
+            command_line_tools: root.join("CommandLineTools"),
+            bundled_node: root.join("bundled/bin/node"),
+            control: vec![area.root().to_path_buf()],
+            temp_roots: vec![],
+            exec_home: exec_area.join("home"),
+            login_shell: LoginShell {
+                program: Err("no login shell in tests".into()),
+                timeout: std::time::Duration::from_secs(1),
+            },
+        },
+    );
+    let found = toolchain.discover().await;
+    let registered = toolchain.register(&found.candidates);
+    assert!(
+        matches!(
+            registered,
+            durio_protocol::app::RegisterToolchain::Registered { .. }
+        ),
+        "{registered:?}"
+    );
+    std::sync::Arc::new(toolchain)
+}

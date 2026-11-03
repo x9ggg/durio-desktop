@@ -6,7 +6,7 @@ use std::process::ExitStatus;
 
 use crate::{
     AccessFailure, DirectoryIdentity, ExitCause, GroupSignal, Identified, Platform,
-    ProcessIdentity, RunningProcess, SystemLocation,
+    ProcessIdentity, RunningProcess, SystemLocation, Terminal,
 };
 
 pub(crate) struct MacOs;
@@ -23,6 +23,91 @@ impl Platform for MacOs {
 
     fn own_process_group(&self, command: &mut tokio::process::Command) {
         command.process_group(0);
+    }
+
+    fn own_session(
+        &self,
+        command: &mut tokio::process::Command,
+        controlling_terminal: bool,
+        pass: std::os::fd::OwnedFd,
+    ) {
+        use std::os::fd::AsRawFd;
+        let fd = pass.as_raw_fd();
+        // SAFETY: 闭包在 fork 之后、exec 之前运行，只调用异步信号安全的系统调用，不分配内存。
+        // `pass` 随闭包一起由 Command 持有，直到 spawn 之后 Command 被丢弃。
+        unsafe {
+            command.pre_exec(move || {
+                let _ = &pass;
+                if libc::setsid() < 0 {
+                    return Err(io::Error::last_os_error());
+                }
+                if controlling_terminal && libc::ioctl(1, libc::TIOCSCTTY as _, 0) < 0 {
+                    return Err(io::Error::last_os_error());
+                }
+                // dup2 到同一个号上不清除 close-on-exec，要另外清除。
+                let passed = if fd == PASSED_FD {
+                    libc::fcntl(fd, libc::F_SETFD, 0)
+                } else {
+                    libc::dup2(fd, PASSED_FD)
+                };
+                if passed < 0 {
+                    return Err(io::Error::last_os_error());
+                }
+                Ok(())
+            });
+        }
+    }
+
+    fn open_terminal(&self, rows: u16, cols: u16) -> io::Result<Terminal> {
+        use std::os::fd::{FromRawFd, OwnedFd};
+        let mut size = window_size(rows, cols);
+        let (mut controller, mut device) = (-1, -1);
+        let mut name = [0 as libc::c_char; 128];
+        // SAFETY: 出参都是有效的局部变量；`name` 足够 openpty 写入设备名（macOS 上不超过 128 字节）。
+        let opened = unsafe {
+            libc::openpty(
+                &mut controller,
+                &mut device,
+                name.as_mut_ptr(),
+                std::ptr::null_mut(),
+                &mut size,
+            )
+        };
+        if opened < 0 {
+            return Err(io::Error::last_os_error());
+        }
+        // SAFETY: openpty 成功时两个描述符都是刚打开、只归这里所有的。
+        let (controller, device) = unsafe {
+            (
+                OwnedFd::from_raw_fd(controller),
+                OwnedFd::from_raw_fd(device),
+            )
+        };
+        for fd in [&controller, &device] {
+            close_on_exec(fd)?;
+        }
+        // SAFETY: openpty 写入的是以 NUL 结尾的设备名。
+        let path = unsafe { std::ffi::CStr::from_ptr(name.as_ptr()) };
+        Ok(Terminal {
+            controller,
+            device,
+            path: PathBuf::from(path.to_string_lossy().into_owned()),
+        })
+    }
+
+    fn resize_terminal(
+        &self,
+        controller: std::os::fd::BorrowedFd<'_>,
+        rows: u16,
+        cols: u16,
+    ) -> io::Result<()> {
+        use std::os::fd::AsRawFd;
+        let size = window_size(rows, cols);
+        // SAFETY: 描述符在借用期间有效，`size` 是有效的 winsize。
+        if unsafe { libc::ioctl(controller.as_raw_fd(), libc::TIOCSWINSZ, &size) } < 0 {
+            return Err(io::Error::last_os_error());
+        }
+        Ok(())
     }
 
     fn signal_process_group(&self, leader: u32, signal: GroupSignal) -> io::Result<bool> {
@@ -276,6 +361,27 @@ fn c_text(chars: &[libc::c_char]) -> String {
         .map(|&c| c as u8)
         .collect();
     String::from_utf8_lossy(&bytes).into_owned()
+}
+
+/// [`Platform::own_session`] 交给子进程的描述符号。
+const PASSED_FD: i32 = 3;
+
+fn window_size(rows: u16, cols: u16) -> libc::winsize {
+    libc::winsize {
+        ws_row: rows,
+        ws_col: cols,
+        ws_xpixel: 0,
+        ws_ypixel: 0,
+    }
+}
+
+fn close_on_exec(fd: &std::os::fd::OwnedFd) -> io::Result<()> {
+    use std::os::fd::AsRawFd;
+    // SAFETY: 描述符有效。
+    if unsafe { libc::fcntl(fd.as_raw_fd(), libc::F_SETFD, libc::FD_CLOEXEC) } < 0 {
+        return Err(io::Error::last_os_error());
+    }
+    Ok(())
 }
 
 /// `getattrlist` 按请求的属性依次写回：总长度、卷根的设备号（`ATTR_CMN_DEVID`）、卷 UUID。

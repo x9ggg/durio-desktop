@@ -27,6 +27,27 @@ pub trait Platform {
     /// ② 让子进程成为独立进程组的组长，之后可以整组收束。
     fn own_process_group(&self, command: &mut tokio::process::Command);
 
+    /// ② 交互进程（票 64）：子进程开一个新会话（也就成为新进程组的组长，可以整组收束）；`controlling_terminal`
+    /// 时把它的标准输出（须已是伪终端的从设备）设为该会话的控制终端。`pass` 在子进程里成为文件描述符 3，
+    /// 其余描述符照常在 exec 时关闭。
+    fn own_session(
+        &self,
+        command: &mut tokio::process::Command,
+        controlling_terminal: bool,
+        pass: std::os::fd::OwnedFd,
+    );
+
+    /// ② 新开一个伪终端，初始尺寸 `rows`×`cols`。
+    fn open_terminal(&self, rows: u16, cols: u16) -> io::Result<Terminal>;
+
+    /// ② 调整伪终端尺寸（经主设备）；前台进程组随之收到 SIGWINCH。
+    fn resize_terminal(
+        &self,
+        controller: std::os::fd::BorrowedFd<'_>,
+        rows: u16,
+        cols: u16,
+    ) -> io::Result<()>;
+
     /// ② 向以 `leader` 为组长的进程组发信号。组已不存在时返回 `Ok(false)`。
     fn signal_process_group(&self, leader: u32, signal: GroupSignal) -> io::Result<bool>;
 
@@ -131,6 +152,14 @@ pub enum AccessFailure {
     PermissionDenied,
     /// 其他失败。
     Other,
+}
+
+/// ② 一个伪终端：主设备（宿主一侧读写）与从设备（交给进程作标准输入输出）及从设备的路径。
+#[derive(Debug)]
+pub struct Terminal {
+    pub controller: std::os::fd::OwnedFd,
+    pub device: std::os::fd::OwnedFd,
+    pub path: PathBuf,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

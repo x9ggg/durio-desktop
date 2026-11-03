@@ -734,3 +734,245 @@ async fn a_boundary_that_cannot_be_entered_is_reported_as_never_started() {
     assert!(detail.contains("sandbox"), "the reason is kept: {detail}");
     assert!(!host.work.join("ran.txt").exists());
 }
+
+// ---- 交互进程（票 64）----
+
+use durio_protocol::supervisor::{OutputStream, TermSize};
+
+/// 交互进程到目前为止的输出（按来源）与结局。
+#[derive(Default)]
+struct Streamed {
+    stdout: Vec<u8>,
+    stderr: Vec<u8>,
+    terminal: Vec<u8>,
+    /// 出现过的来源，按第一次出现的顺序。
+    streams: Vec<OutputStream>,
+}
+
+impl Streamed {
+    fn text(bytes: &[u8]) -> String {
+        String::from_utf8_lossy(bytes).into_owned()
+    }
+
+    fn push(&mut self, stream: OutputStream, data: Vec<u8>) {
+        if !self.streams.contains(&stream) {
+            self.streams.push(stream);
+        }
+        match stream {
+            OutputStream::Stdout => self.stdout.extend(data),
+            OutputStream::Stderr => self.stderr.extend(data),
+            OutputStream::Terminal => self.terminal.extend(data),
+        }
+    }
+}
+
+impl Host {
+    fn spawn(&self, exec_id: u64, command: &str, terminal: Option<TermSize>) -> SupervisorCommand {
+        let SupervisorCommand::Exec {
+            cwd, env, grant, ..
+        } = self.exec(exec_id, command)
+        else {
+            unreachable!()
+        };
+        SupervisorCommand::Spawn {
+            exec_id,
+            command: command.into(),
+            cwd,
+            env,
+            grant,
+            terminal,
+        }
+    }
+
+    /// 收该交互进程的输出，直到 `until` 对已收到的输出成立；进程先结束即失败。
+    async fn output_until(&mut self, streamed: &mut Streamed, until: impl Fn(&Streamed) -> bool) {
+        while !until(streamed) {
+            match self.next_frame().await {
+                SupervisorFrame::Output { stream, data, .. } => streamed.push(stream, data),
+                SupervisorFrame::Started { .. } => {}
+                other => panic!(
+                    "expected more output, got {other:?}; so far {:?} / {:?}",
+                    Streamed::text(&streamed.terminal),
+                    Streamed::text(&streamed.stdout)
+                ),
+            }
+        }
+    }
+
+    /// 收完输出直到交互进程结束；返回其退出与收束结果。
+    async fn exited(&mut self, streamed: &mut Streamed) -> (Option<ExecExit>, ProcessCollection) {
+        loop {
+            match self.next_frame().await {
+                SupervisorFrame::Output { stream, data, .. } => streamed.push(stream, data),
+                SupervisorFrame::Started { .. } => {}
+                SupervisorFrame::Exited {
+                    exit, collection, ..
+                } => return (exit, collection),
+                other => panic!("expected Exited, got {other:?}"),
+            }
+        }
+    }
+
+    async fn leader_of_next_start(&mut self) -> u32 {
+        match self.next_frame().await {
+            SupervisorFrame::Started { leader, .. } => leader,
+            other => panic!("expected Started, got {other:?}"),
+        }
+    }
+}
+
+const SIZE: TermSize = TermSize { rows: 24, cols: 80 };
+
+#[tokio::test]
+async fn a_terminal_process_gets_a_terminal_of_the_given_size_follows_a_resize_and_reads_input() {
+    let mut host = connected().await;
+    let script = "test -t 0 && test -t 1 && echo IS_A_TTY; stty size; read line; stty size; \
+                  echo \"GOT:$line\"";
+    host.send(host.spawn(1, script, Some(SIZE))).await;
+    let mut out = Streamed::default();
+
+    // 读之前的输出已经到达：输出是流式的，不等进程结束。
+    host.output_until(&mut out, |o| Streamed::text(&o.terminal).contains("24 80"))
+        .await;
+    host.send(SupervisorCommand::Resize {
+        exec_id: 1,
+        size: TermSize {
+            rows: 30,
+            cols: 100,
+        },
+    })
+    .await;
+    host.send(SupervisorCommand::Input {
+        exec_id: 1,
+        data: b"hello\r".to_vec(),
+        close: false,
+    })
+    .await;
+    let (exit, collection) = host.exited(&mut out).await;
+
+    let text = Streamed::text(&out.terminal);
+    assert!(text.contains("IS_A_TTY"), "{text}");
+    assert!(
+        text.contains("30 100"),
+        "the resize reached the terminal: {text}"
+    );
+    assert!(text.contains("GOT:hello"), "{text}");
+    assert_eq!(
+        out.streams,
+        vec![OutputStream::Terminal],
+        "one byte stream, not split"
+    );
+    assert_eq!(exit, Some(ExecExit::Code { code: 0 }));
+    assert_eq!(collection, ProcessCollection::Collected { forced: false });
+}
+
+#[tokio::test]
+async fn without_a_terminal_stdout_and_stderr_stay_apart_and_input_can_be_closed() {
+    let mut host = connected().await;
+    let script = "echo out; echo err >&2; cat; test -t 0 || echo NOT_A_TTY";
+    host.send(host.spawn(2, script, None)).await;
+    let mut out = Streamed::default();
+    host.output_until(&mut out, |o| !o.stdout.is_empty() && !o.stderr.is_empty())
+        .await;
+
+    host.send(SupervisorCommand::Input {
+        exec_id: 2,
+        data: b"typed\n".to_vec(),
+        close: true,
+    })
+    .await;
+    let (exit, _) = host.exited(&mut out).await;
+
+    assert_eq!(Streamed::text(&out.stdout), "out\ntyped\nNOT_A_TTY\n");
+    assert_eq!(Streamed::text(&out.stderr), "err\n");
+    assert!(out.terminal.is_empty());
+    assert_eq!(exit, Some(ExecExit::Code { code: 0 }));
+}
+
+#[tokio::test]
+async fn an_interactive_process_keeps_its_real_nonzero_exit_or_signal() {
+    let mut host = connected().await;
+    for (exec_id, terminal) in [(3, None), (4, Some(SIZE))] {
+        host.send(host.spawn(exec_id, "echo bye; exit 3", terminal))
+            .await;
+        let (exit, _) = host.exited(&mut Streamed::default()).await;
+        assert_eq!(exit, Some(ExecExit::Code { code: 3 }), "{terminal:?}");
+    }
+    for (exec_id, terminal) in [(5, None), (6, Some(SIZE))] {
+        host.send(host.spawn(exec_id, "kill -USR1 $$", terminal))
+            .await;
+        let (exit, _) = host.exited(&mut Streamed::default()).await;
+        assert_eq!(exit, Some(ExecExit::Signal { signal: 30 }), "{terminal:?}");
+    }
+}
+
+#[tokio::test]
+async fn a_stop_ends_an_interactive_process_and_its_whole_group() {
+    let mut host = connected().await;
+    let marker = host.work.join("child.pid");
+    let script = format!(
+        "sleep 60 & echo $! > {}; echo READY; wait",
+        marker.display()
+    );
+    host.send(host.spawn(7, &script, Some(SIZE))).await;
+    let leader = host.leader_of_next_start().await;
+    let mut out = Streamed::default();
+    host.output_until(&mut out, |o| Streamed::text(&o.terminal).contains("READY"))
+        .await;
+    let child = wait_for_file(&marker).await;
+
+    host.send(SupervisorCommand::Stop {
+        exec_id: 7,
+        grace_ms: 200,
+    })
+    .await;
+    let (exit, collection) = host.exited(&mut out).await;
+
+    assert_eq!(exit, Some(ExecExit::Signal { signal: 15 }));
+    assert!(
+        matches!(collection, ProcessCollection::Collected { .. }),
+        "{collection:?}"
+    );
+    assert!(!alive(&child), "the background child went with the group");
+    assert_group_gone(leader).await;
+}
+
+#[tokio::test]
+async fn an_interactive_process_runs_inside_the_same_boundary_and_cannot_open_another_terminal() {
+    let mut host = connected().await;
+    let outside = host.root.join("outside.txt");
+    let script = format!(
+        "env; echo x > {}; /usr/bin/script -q /dev/null /usr/bin/true; echo pty=$?",
+        outside.display()
+    );
+    host.send(host.spawn(8, &script, Some(SIZE))).await;
+    let mut out = Streamed::default();
+    host.exited(&mut out).await;
+
+    let text = Streamed::text(&out.terminal);
+    assert!(text.contains(DENIED), "{text}");
+    assert!(!outside.exists());
+    assert!(!text.contains("pty=0"), "{text}");
+    for secret in [CANARY, TOKEN] {
+        assert!(!text.contains(secret), "{secret} leaked: {text}");
+    }
+}
+
+#[tokio::test]
+async fn an_interactive_process_whose_boundary_cannot_be_entered_never_starts() {
+    let mut host =
+        connected_via(&["/usr/bin/sandbox-exec", "-p", "(version 1)(allow default)"]).await;
+    for (exec_id, terminal) in [(9, None), (10, Some(SIZE))] {
+        host.send(host.spawn(exec_id, "echo RAN > ran.txt", terminal))
+            .await;
+        let detail = loop {
+            match host.next_frame().await {
+                SupervisorFrame::StartFailed { detail, .. } => break detail,
+                SupervisorFrame::Output { .. } | SupervisorFrame::Started { .. } => {}
+                other => panic!("{other:?}"),
+            }
+        };
+        assert!(detail.contains("无法进入执行边界"), "{detail}");
+    }
+    assert!(!host.work.join("ran.txt").exists());
+}

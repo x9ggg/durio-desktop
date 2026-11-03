@@ -1,0 +1,581 @@
+//! 用户在工作台运行的终端（票 64；票 10「终端、Shell 与进程控制」、票 08、票 25）。
+//!
+//! - Terminal Session 是一条命令在当前 Workspace 的记录，与对话 Session、Run 分开；每次运行是一个进程实例，
+//!   重启先停止并收束旧实例，再建立新实例（新的身份与执行监督器）。
+//! - 每个实例由它自己的执行监督器在 Seatbelt 边界内运行，授权与 Run 的命令相同：默认范围（Workspace、执行侧数据区、
+//!   登记的工具链，[`SupervisorHub::authorize`]）＋该 Workspace 重验通过的规则；隔离自检未通过、工具链与登记不一致时
+//!   不启动。授权在启动时形成并记下：之后扩大的授权不进入运行中的实例，显示待重启
+//!   （`TerminalInstanceView::restart_pending`）；它依赖的规则被删除时实例随即停止。
+//! - 输入、尺寸与停止都指名实例：只交给当前仍在运行的那个实例，旧实例、已结束的实例一律拒绝。
+//! - 停止复用监督器的 Stop（先协作、宽限期满再强制、核对进程组成员）；停止请求先记下，实际结局与收束结果另记。
+//!   收束未确认时该会话保持占用（不能重启），宿主按间隔核对到组里已没有运行中的成员才记为已收束。
+//! - 输出在宿主内存中按实例保留（有上限，丢弃最早的段并记下字节数），逐段推给界面；关闭视图不影响进程，重新打开时
+//!   读回同一实例的输出。核心库不存输出。
+//! - Workspace 写入归属只协调 Agent 的写入者（票 09）：用户的终端与用户的编辑器一样不排队，也不建立 Change Batch。
+
+use std::collections::{HashMap, VecDeque};
+use std::sync::{Arc, Mutex, MutexGuard};
+use std::time::Duration;
+
+use base64::Engine;
+use durio_protocol::app::{AccessSource, GrantedAccess};
+use durio_protocol::supervisor::{ExecutionGrant, OutputStream, ProcessCollection, TermSize};
+use durio_protocol::terminal::{
+    StartTerminal, TerminalAnswer, TerminalChanged, TerminalChunk, TerminalMode, TerminalOutput,
+    TerminalView,
+};
+use tokio::sync::{mpsc, watch};
+
+use crate::approvals;
+use crate::buffers::Notify;
+use crate::run_manager::UiEvent;
+use crate::shared::unpoisoned;
+use crate::store::{CoreStore, NewInstance, NewSession, TerminalEnd, TerminalRecord};
+use crate::supervisor::{
+    Authorized, ExecOutcome, Interactive, KILL_WAIT, STOP_GRACE, Supervisor, SupervisorHub,
+};
+use crate::toolchain::Toolchain;
+use crate::workspace::Workbench;
+
+/// 宿主为何要求停止一个实例。
+pub const USER_STOP: &str = "用户请求停止";
+pub const RESTART: &str = "用户重启";
+pub const REVOKED: &str = "授权已撤销";
+/// 宿主启动时仍未记下结局的实例为何结局未知。
+const RESTARTED: &str = "宿主已重新启动，实例的结局未知";
+/// 每个实例保留的输出上限（字节）；超出时丢弃最早的段。
+const OUTPUT_KEEP: usize = 4 * 1024 * 1024;
+/// 重启时等旧实例收束：停止宽限、强制终止后的等待，再加这点余量。
+const RESTART_MARGIN: Duration = Duration::from_secs(1);
+/// 伪终端重启时界面没给尺寸就用这个。
+const DEFAULT_SIZE: TermSize = TermSize { rows: 24, cols: 80 };
+/// 收束未确认的进程组的核对间隔。
+#[cfg(not(test))]
+const SETTLE_PROBE: Duration = Duration::from_secs(1);
+#[cfg(test)]
+const SETTLE_PROBE: Duration = Duration::from_millis(50);
+
+pub struct TerminalDeps {
+    pub store: Arc<Mutex<CoreStore>>,
+    pub supervisors: Arc<SupervisorHub>,
+    /// 项目工具链：给出构造环境与授权的依据（与 Run 的命令相同）。
+    pub toolchain: Arc<Toolchain>,
+    /// 当前 Workspace：终端在它的根目录运行。
+    pub workbench: Arc<Workbench>,
+    pub notify: Notify,
+}
+
+type LiveTable = Arc<Mutex<HashMap<String, Live>>>;
+type Outputs = Arc<Mutex<HashMap<String, Output>>>;
+
+pub struct Terminals {
+    store: Arc<Mutex<CoreStore>>,
+    supervisors: Arc<SupervisorHub>,
+    pub(crate) toolchain: Arc<Toolchain>,
+    workbench: Arc<Workbench>,
+    notify: Notify,
+    /// 仍在运行的实例，按实例身份。
+    live: LiveTable,
+    /// 各实例保留的输出（实例结束后仍保留，供重新打开视图）。
+    outputs: Outputs,
+}
+
+/// 一个仍在运行的实例：它的执行监督器与命令标识、所属会话、授权依赖的规则，以及结束的信号。
+struct Live {
+    session_id: String,
+    supervisor: Arc<Supervisor>,
+    exec_id: u64,
+    pty: bool,
+    rules: Vec<i64>,
+    ended: watch::Receiver<bool>,
+}
+
+/// 一个实例保留的输出。
+#[derive(Default)]
+struct Output {
+    chunks: VecDeque<(TerminalChunk, usize)>,
+    next: u64,
+    kept: usize,
+    dropped: u64,
+}
+
+impl Output {
+    fn push(&mut self, instance_id: &str, stream: OutputStream, data: &[u8]) -> TerminalChunk {
+        let chunk = TerminalChunk {
+            instance_id: instance_id.to_owned(),
+            index: self.next,
+            stream,
+            data: base64::engine::general_purpose::STANDARD.encode(data),
+        };
+        self.next += 1;
+        self.kept += data.len();
+        self.chunks.push_back((chunk.clone(), data.len()));
+        while self.kept > OUTPUT_KEEP
+            && let Some((_, len)) = self.chunks.pop_front()
+        {
+            self.kept -= len;
+            self.dropped += len as u64;
+        }
+        chunk
+    }
+}
+
+/// 启动一个实例所需的、此刻形成的依据。
+struct Prepared {
+    workspace_id: String,
+    root: String,
+    authorized: Authorized,
+    access: Vec<GrantedAccess>,
+}
+
+impl Terminals {
+    /// 上次运行时仍未记下结局的实例记为丢失：它们的执行监督器已随宿主结束。
+    pub fn new(deps: TerminalDeps) -> Arc<Self> {
+        let ended = CoreStore::lock(&deps.store).and_then(|mut s| {
+            s.end_terminals_left_by_last_run(RESTARTED)
+                .map_err(|e| e.to_string())
+        });
+        if let Err(e) = ended {
+            eprintln!("[durio] 没能把上次未结束的终端实例记为丢失：{e}");
+        }
+        Arc::new(Self {
+            store: deps.store,
+            supervisors: deps.supervisors,
+            toolchain: deps.toolchain,
+            workbench: deps.workbench,
+            notify: deps.notify,
+            live: Arc::default(),
+            outputs: Arc::default(),
+        })
+    }
+
+    /// 在当前 Workspace 根目录启动一个新的终端会话。不能启动时返回原因，不留下记录。
+    pub async fn start(&self, request: &StartTerminal) -> Result<TerminalView, String> {
+        let session_id = uuid::Uuid::now_v7().to_string();
+        let instance_id = uuid::Uuid::now_v7().to_string();
+        let size = match request.mode {
+            TerminalMode::Pty { size } => Some(size),
+            TerminalMode::Pipes => None,
+        };
+        // 先拉起执行监督器：它建好本实例的临时目录之后，授权里的路径才是实际路径（之后核对待重启时一致）。
+        let supervisor = self.supervisors.spawn(&instance_id).await?;
+        let prepared = self.prepare(&instance_id)?;
+        let session = NewSession {
+            id: &session_id,
+            workspace_id: &prepared.workspace_id,
+            command: &request.command,
+            pty: size.is_some(),
+        };
+        let instance = new_instance(&instance_id, &session_id, &prepared);
+        self.store()?
+            .begin_terminal(&session, &instance)
+            .map_err(|e| format!("终端记录没能写下，未启动：{e}"))?;
+        let launch = Launch {
+            session_id: &session_id,
+            instance_id: &instance_id,
+            command: &request.command,
+            size,
+        };
+        self.launch(launch, prepared, supervisor);
+        self.view(&session_id)
+    }
+
+    /// 重启会话：停止仍在运行的实例并等它收束，再以同一命令启动新实例（`size` 为伪终端的尺寸）。
+    /// 旧实例收束未确认时不启动。
+    pub async fn restart(
+        &self,
+        session_id: &str,
+        size: Option<TermSize>,
+    ) -> Result<TerminalView, String> {
+        let record = self.record(session_id)?;
+        if let Some(mut ended) = self.stop_live(&record.view.instance.instance_id, RESTART)? {
+            let wait = STOP_GRACE + KILL_WAIT + RESTART_MARGIN;
+            let _ = tokio::time::timeout(wait, ended.wait_for(|e| *e)).await;
+        }
+        let previous = self.record(session_id)?.view.instance;
+        if previous.ended_at.is_none() {
+            return Err("旧实例尚未结束，未启动新实例".into());
+        }
+        if !matches!(
+            previous.collection,
+            Some(ProcessCollection::Collected { .. })
+        ) {
+            return Err("旧实例的进程组收束未确认，未启动新实例".into());
+        }
+        let instance_id = uuid::Uuid::now_v7().to_string();
+        // 先拉起执行监督器：它建好本实例的临时目录之后，授权里的路径才是实际路径（之后核对待重启时一致）。
+        let supervisor = self.supervisors.spawn(&instance_id).await?;
+        let prepared = self.prepare(&instance_id)?;
+        self.store()?
+            .add_terminal_instance(&new_instance(&instance_id, session_id, &prepared))
+            .map_err(|e| format!("终端记录没能写下，未启动：{e}"))?;
+        let launch = Launch {
+            session_id,
+            instance_id: &instance_id,
+            command: &record.view.command,
+            size: record.view.pty.then(|| size.unwrap_or(DEFAULT_SIZE)),
+        };
+        self.launch(launch, prepared, supervisor);
+        self.view(session_id)
+    }
+
+    /// 写给实例标准输入的文本；`close` 随后关闭它。
+    pub fn input(&self, instance_id: &str, data: &str, close: bool) -> TerminalAnswer {
+        self.with_live(instance_id, |live| {
+            live.supervisor
+                .input(live.exec_id, data.as_bytes().to_vec(), close);
+            Ok(())
+        })
+    }
+
+    /// 调整实例伪终端的尺寸。
+    pub fn resize(&self, instance_id: &str, size: TermSize) -> TerminalAnswer {
+        self.with_live(instance_id, |live| {
+            if !live.pty {
+                return Err("这个终端经管道运行，没有终端尺寸".into());
+            }
+            live.supervisor.resize(live.exec_id, size);
+            Ok(())
+        })
+    }
+
+    /// 用户停止实例：先记下停止请求，再请监督器先协作、宽限期满再强制终止它的进程组。
+    pub fn stop(&self, instance_id: &str) -> TerminalAnswer {
+        match self.stop_live(instance_id, USER_STOP) {
+            Ok(Some(_)) => TerminalAnswer::Accepted,
+            Ok(None) => not_running(),
+            Err(detail) => TerminalAnswer::Refused { detail },
+        }
+    }
+
+    /// 当前 Workspace 的全部终端会话及各自最近的实例；没有当前 Workspace 时为空。
+    pub fn list(&self) -> Result<Vec<TerminalView>, String> {
+        let Some(current) = self.workbench.current()? else {
+            return Ok(Vec::new());
+        };
+        let records = self
+            .store()?
+            .terminals(&current.workspace.id)
+            .map_err(|e| format!("读取终端记录失败：{e}"))?;
+        Ok(records.into_iter().map(|r| self.noted(r)).collect())
+    }
+
+    /// 宿主保留的该实例输出。
+    pub fn output(&self, instance_id: &str) -> TerminalOutput {
+        let outputs = unpoisoned(&self.outputs);
+        let output = outputs.get(instance_id);
+        TerminalOutput {
+            instance_id: instance_id.to_owned(),
+            chunks: output.map_or_else(Vec::new, |o| {
+                o.chunks.iter().map(|(chunk, _)| chunk.clone()).collect()
+            }),
+            dropped_bytes: output.map_or(0, |o| o.dropped),
+        }
+    }
+
+    /// 一条 Workspace 规则已删除：授权依赖它的运行中实例随即停止。
+    pub fn revoke_rule(&self, rule_id: i64) {
+        let dependent: Vec<String> = unpoisoned(&self.live)
+            .iter()
+            .filter(|(_, live)| live.rules.contains(&rule_id))
+            .map(|(id, _)| id.clone())
+            .collect();
+        for instance_id in dependent {
+            if let Err(e) = self.stop_live(&instance_id, REVOKED) {
+                eprintln!("[durio] 终端实例 {instance_id} 的撤销停止没能记下：{e}");
+            }
+        }
+    }
+
+    /// 应用退出：关闭全部实例的执行监督器（它们终止仍在运行的命令后退出）。
+    pub fn close(&self) {
+        unpoisoned(&self.live).clear();
+    }
+
+    #[cfg(test)]
+    pub fn supervisor_pid_for_test(&self, instance_id: &str) -> Option<u32> {
+        unpoisoned(&self.live)
+            .get(instance_id)
+            .map(|live| live.supervisor.pid())
+    }
+
+    /// 此刻的有效授权（与 Run 的命令相同的默认范围＋重验通过的 Workspace 规则）。当前 Workspace 不可用或
+    /// 工具链与登记不一致时为原因；隔离自检由拉起执行监督器时核对。
+    fn prepare(&self, instance_id: &str) -> Result<Prepared, String> {
+        let workspace = self
+            .workbench
+            .usable()?
+            .map_err(|refusal| format!("当前 Workspace 不可用（{refusal:?}），未启动"))?;
+        let basis = self
+            .toolchain
+            .view()?
+            .execution
+            .ok_or("项目工具链未登记或与登记不一致，未启动")?;
+        let mut authorized = self
+            .supervisors
+            .authorize(instance_id, &workspace.root_path, &basis);
+        let (version, rules) = self
+            .store()?
+            .workspace_rules(&workspace.id)
+            .map_err(|e| format!("读取 Workspace 规则失败：{e}"))?;
+        let denied = authorized.grant.denied.clone();
+        let access: Vec<GrantedAccess> = rules
+            .into_iter()
+            .filter(|rule| approvals::rule_problem(&rule.path, &denied).is_none())
+            .map(|rule| GrantedAccess {
+                path: rule.path,
+                action: rule.action,
+                source: AccessSource::Rule {
+                    rule_id: rule.id,
+                    rule_version: version,
+                },
+            })
+            .collect();
+        for extra in &access {
+            approvals::extend(&mut authorized.grant, &extra.path, extra.action);
+        }
+        Ok(Prepared {
+            workspace_id: workspace.id,
+            root: workspace.root_path,
+            authorized,
+            access,
+        })
+    }
+
+    /// 把已登记的实例交给它的执行监督器，并跟随它的事件直到结束。
+    fn launch(&self, launch: Launch<'_>, prepared: Prepared, supervisor: Supervisor) {
+        let supervisor = Arc::new(supervisor);
+        let exec_id = supervisor.next_exec_id();
+        let events = supervisor.spawn(
+            exec_id,
+            launch.command,
+            &prepared.root,
+            &prepared.authorized,
+            launch.size,
+        );
+        let (ended_tx, ended) = watch::channel(false);
+        let rules = prepared
+            .access
+            .iter()
+            .filter_map(|a| match a.source {
+                AccessSource::Rule { rule_id, .. } => Some(rule_id),
+                AccessSource::Approval { .. } => None,
+            })
+            .collect();
+        let instance_id = launch.instance_id.to_owned();
+        unpoisoned(&self.outputs).insert(instance_id.clone(), Output::default());
+        let live = Live {
+            session_id: launch.session_id.to_owned(),
+            supervisor,
+            exec_id,
+            pty: launch.size.is_some(),
+            rules,
+            ended,
+        };
+        unpoisoned(&self.live).insert(instance_id.clone(), live);
+        let follow = Follow {
+            store: self.store.clone(),
+            outputs: self.outputs.clone(),
+            notify: self.notify.clone(),
+            session_id: launch.session_id.to_owned(),
+            instance_id,
+        };
+        let table = self.live.clone();
+        tokio::spawn(async move {
+            let outcome = follow.events(events).await;
+            // 先不再接受输入（丢弃即关闭它的执行监督器），再记下结局。
+            unpoisoned(&table).remove(&follow.instance_id);
+            follow.end(outcome);
+            let _ = ended_tx.send(true);
+            follow.changed();
+        });
+    }
+
+    /// 只对仍在运行的实例执行 `act`；否则拒绝。
+    fn with_live(
+        &self,
+        instance_id: &str,
+        act: impl FnOnce(&Live) -> Result<(), String>,
+    ) -> TerminalAnswer {
+        let live = unpoisoned(&self.live);
+        match live.get(instance_id).map(act) {
+            Some(Ok(())) => TerminalAnswer::Accepted,
+            Some(Err(detail)) => TerminalAnswer::Refused { detail },
+            None => not_running(),
+        }
+    }
+
+    /// 停止一个仍在运行的实例：先记下停止请求（原因），再交给监督器。返回等它结束的信号；不在运行时为 None。
+    /// 停止请求写不进核心库时不生效。
+    fn stop_live(
+        &self,
+        instance_id: &str,
+        reason: &str,
+    ) -> Result<Option<watch::Receiver<bool>>, String> {
+        let live = unpoisoned(&self.live);
+        let Some(target) = live.get(instance_id) else {
+            return Ok(None);
+        };
+        self.store()?
+            .request_terminal_stop(instance_id, reason)
+            .map_err(|e| format!("停止请求没能记下，未生效：{e}"))?;
+        target.supervisor.stop(target.exec_id, STOP_GRACE);
+        let ended = target.ended.clone();
+        let session_id = target.session_id.clone();
+        drop(live);
+        (self.notify)(UiEvent::TerminalChanged(TerminalChanged { session_id }));
+        Ok(Some(ended))
+    }
+
+    fn record(&self, session_id: &str) -> Result<TerminalRecord, String> {
+        self.store()?
+            .terminal(session_id)
+            .map_err(|e| format!("读取终端记录失败：{e}"))?
+            .ok_or_else(|| "终端会话不存在".to_owned())
+    }
+
+    fn view(&self, session_id: &str) -> Result<TerminalView, String> {
+        Ok(self.noted(self.record(session_id)?))
+    }
+
+    /// 运行中的实例：此刻形成的授权比它启动时的大即待重启。此刻无法形成授权时不标记。
+    fn noted(&self, record: TerminalRecord) -> TerminalView {
+        let TerminalRecord { mut view, grant } = record;
+        let instance = &mut view.instance;
+        instance.restart_pending = instance.ended_at.is_none()
+            && self
+                .prepare(&instance.instance_id)
+                .is_ok_and(|now| widened(&grant, &now.authorized.grant));
+        view
+    }
+
+    fn store(&self) -> Result<MutexGuard<'_, CoreStore>, String> {
+        CoreStore::lock(&self.store)
+    }
+}
+
+/// 要交给执行监督器的实例。
+struct Launch<'a> {
+    session_id: &'a str,
+    instance_id: &'a str,
+    command: &'a str,
+    /// 伪终端尺寸；经管道运行时为 None。
+    size: Option<TermSize>,
+}
+
+fn not_running() -> TerminalAnswer {
+    TerminalAnswer::Refused {
+        detail: "这个实例不是当前仍在运行的实例，输入与控制不会交给它".into(),
+    }
+}
+
+fn new_instance<'a>(id: &'a str, session_id: &'a str, prepared: &'a Prepared) -> NewInstance<'a> {
+    NewInstance {
+        id,
+        session_id,
+        grant: &prepared.authorized.grant,
+        access: &prepared.access,
+    }
+}
+
+/// `now` 是否放行了 `then` 没有放行的路径或服务。
+fn widened(then: &ExecutionGrant, now: &ExecutionGrant) -> bool {
+    let missing = |now: &[String], then: &[String]| now.iter().any(|p| !then.contains(p));
+    missing(&now.read_write, &then.read_write)
+        || missing(&now.read_only, &then.read_only)
+        || missing(&now.mach_services, &then.mach_services)
+}
+
+/// 跟随一个实例的事件：记下组长、保留并推送输出、记下结局与收束结果。
+struct Follow {
+    store: Arc<Mutex<CoreStore>>,
+    outputs: Outputs,
+    notify: Notify,
+    session_id: String,
+    instance_id: String,
+}
+
+impl Follow {
+    /// 跟随到结局为止并返回它。执行监督器的通道对每个交出的交互进程都会交付结局（含控制通道结束时的 Lost）。
+    async fn events(&self, mut events: mpsc::UnboundedReceiver<Interactive>) -> ExecOutcome {
+        while let Some(event) = events.recv().await {
+            match event {
+                Interactive::Started(process) => {
+                    self.write(|s| s.set_terminal_leader(&self.instance_id, process.leader));
+                    self.changed();
+                }
+                Interactive::Output { stream, data } => {
+                    let chunk = unpoisoned(&self.outputs)
+                        .entry(self.instance_id.clone())
+                        .or_default()
+                        .push(&self.instance_id, stream, &data);
+                    (self.notify)(UiEvent::TerminalOutput(chunk));
+                }
+                Interactive::Ended(outcome) => return outcome,
+            }
+        }
+        unreachable!("执行监督器的通道在交付结局之前关闭")
+    }
+
+    fn end(&self, outcome: ExecOutcome) {
+        let (end, collection, process) = match outcome {
+            ExecOutcome::Finished {
+                exit,
+                collection,
+                process,
+                ..
+            } => (TerminalEnd::Exited(exit), Some(collection), process),
+            ExecOutcome::StartFailed(detail) => (TerminalEnd::StartFailed(detail), None, None),
+            ExecOutcome::Lost {
+                detail,
+                collection,
+                process,
+            } => (TerminalEnd::Lost(detail), Some(collection), process),
+        };
+        self.write(|s| s.end_terminal_instance(&self.instance_id, &end, collection.as_ref()));
+        if let (Some(ProcessCollection::Pending { running, .. }), Some(process)) =
+            (&collection, process)
+        {
+            self.settle(process.leader, !running.is_empty());
+        }
+    }
+
+    /// 收束未确认：按间隔核对进程组，直到组里已没有运行中的成员才记为已收束（身份不明时保持未确认）。
+    /// 只观察、不发信号：组号可能已被复用。
+    fn settle(&self, group: u32, forced: bool) {
+        let (store, notify) = (self.store.clone(), self.notify.clone());
+        let (instance_id, session_id) = (self.instance_id.clone(), self.session_id.clone());
+        tokio::spawn(async move {
+            let platform = durio_platform::current();
+            while !durio_platform::running_members(&platform, group).is_ok_and(|r| r.is_empty()) {
+                tokio::time::sleep(SETTLE_PROBE).await;
+            }
+            let settled = ProcessCollection::Collected { forced };
+            let recorded = CoreStore::lock(&store).and_then(|mut s| {
+                s.settle_terminal_collection(&instance_id, &settled)
+                    .map_err(|e| e.to_string())
+            });
+            if let Err(e) = recorded {
+                eprintln!("[durio] 终端实例 {instance_id} 的收束结果没能记下：{e}");
+            }
+            notify(UiEvent::TerminalChanged(TerminalChanged { session_id }));
+        });
+    }
+
+    fn write(&self, op: impl FnOnce(&mut CoreStore) -> rusqlite::Result<()>) {
+        let written =
+            CoreStore::lock(&self.store).and_then(|mut s| op(&mut s).map_err(|e| e.to_string()));
+        if let Err(e) = written {
+            eprintln!("[durio] 终端实例 {} 的记录没能写下：{e}", self.instance_id);
+        }
+    }
+
+    fn changed(&self) {
+        (self.notify)(UiEvent::TerminalChanged(TerminalChanged {
+            session_id: self.session_id.clone(),
+        }));
+    }
+}
+
+#[cfg(test)]
+mod tests;

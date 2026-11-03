@@ -1844,6 +1844,20 @@ mod tests {
         fn own_process_group(&self, _: &mut tokio::process::Command) {
             unreachable!()
         }
+        fn own_session(&self, _: &mut tokio::process::Command, _: bool, _: std::os::fd::OwnedFd) {
+            unreachable!()
+        }
+        fn open_terminal(&self, _: u16, _: u16) -> std::io::Result<durio_platform::Terminal> {
+            unreachable!()
+        }
+        fn resize_terminal(
+            &self,
+            _: std::os::fd::BorrowedFd<'_>,
+            _: u16,
+            _: u16,
+        ) -> std::io::Result<()> {
+            unreachable!()
+        }
         fn user_home(&self) -> std::io::Result<PathBuf> {
             unreachable!()
         }
@@ -1892,6 +1906,20 @@ mod tests {
         }
         fn own_process_group(&self, command: &mut tokio::process::Command) {
             durio_platform::current().own_process_group(command);
+        }
+        fn own_session(&self, _: &mut tokio::process::Command, _: bool, _: std::os::fd::OwnedFd) {
+            unreachable!()
+        }
+        fn open_terminal(&self, _: u16, _: u16) -> std::io::Result<durio_platform::Terminal> {
+            unreachable!()
+        }
+        fn resize_terminal(
+            &self,
+            _: std::os::fd::BorrowedFd<'_>,
+            _: u16,
+            _: u16,
+        ) -> std::io::Result<()> {
+            unreachable!()
         }
         fn signal_process_group(&self, leader: u32, signal: GroupSignal) -> std::io::Result<bool> {
             durio_platform::current().signal_process_group(leader, signal)

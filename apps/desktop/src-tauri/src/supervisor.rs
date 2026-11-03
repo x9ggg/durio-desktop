@@ -24,7 +24,7 @@ use durio_platform::{Leader, Platform, ProcessIdentity, StopPlan, stop_group};
 use durio_protocol::app::{ExecutionBasis, IsolationCheck};
 use durio_protocol::supervisor::{
     ENV_SUPERVISOR_RUN, ENV_SUPERVISOR_SOCKET, ENV_SUPERVISOR_TOKEN, ExecExit, ExecutionGrant,
-    ProcessCollection, SupervisorCommand, SupervisorFrame,
+    OutputStream, ProcessCollection, SupervisorCommand, SupervisorFrame, TermSize,
 };
 use durio_protocol::{PROTOCOL_VERSION, frame_line};
 use tokio::io::{AsyncBufReadExt, AsyncReadExt, AsyncWriteExt, BufReader};
@@ -89,6 +89,15 @@ pub enum ExecOutcome {
         collection: ProcessCollection,
         process: Option<ExecProcess>,
     },
+}
+
+/// 交互进程（票 64，[`Supervisor::spawn`]）依次发生的事：启动（组长身份）、按读到顺序的输出，最后是结局。
+/// 结局与一次性命令相同，只是 [`ExecOutcome::Finished`] 的 `output` 为空（输出已经逐段交出）。
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Interactive {
+    Started(ExecProcess),
+    Output { stream: OutputStream, data: Vec<u8> },
+    Ended(ExecOutcome),
 }
 
 /// 命令进程：组长（其 pid 即进程组号）与它的启动时刻（读不到时为 None）。
@@ -510,13 +519,15 @@ async fn send<W: AsyncWriteExt + Unpin>(
 async fn forward<W: AsyncWriteExt + Unpin>(
     op: Op,
     write: &mut W,
-    waiting: &mut HashMap<u64, oneshot::Sender<ExecOutcome>>,
+    waiting: &mut Waiting,
 ) -> std::io::Result<()> {
     let (exec_id, command, cwd, authorized, reply) = match op {
         Op::Stop { exec_id, grace } => {
             let grace_ms = grace.as_millis() as u64;
             return send(write, &SupervisorCommand::Stop { exec_id, grace_ms }).await;
         }
+        Op::Control(command) => return send(write, &command).await,
+        Op::Spawn(spawn) => return forward_spawn(spawn, write, &mut waiting.streams).await,
         Op::Exec {
             exec_id,
             command,
@@ -535,7 +546,7 @@ async fn forward<W: AsyncWriteExt + Unpin>(
     };
     match send(write, &frame).await {
         Ok(()) => {
-            waiting.insert(exec_id, reply);
+            waiting.results.insert(exec_id, reply);
             Ok(())
         }
         Err(e) => {
@@ -545,7 +556,61 @@ async fn forward<W: AsyncWriteExt + Unpin>(
     }
 }
 
+/// 把一个交互进程交给监督器；写出后才登记它的事件通道，写失败时它记为未启动。
+async fn forward_spawn<W: AsyncWriteExt + Unpin>(
+    spawn: SpawnOp,
+    write: &mut W,
+    streams: &mut HashMap<u64, mpsc::UnboundedSender<Interactive>>,
+) -> std::io::Result<()> {
+    let SpawnOp {
+        exec_id,
+        command,
+        cwd,
+        authorized: Authorized { env, grant },
+        terminal,
+        events,
+    } = spawn;
+    let frame = SupervisorCommand::Spawn {
+        exec_id,
+        command,
+        cwd,
+        env,
+        grant,
+        terminal,
+    };
+    match send(write, &frame).await {
+        Ok(()) => {
+            streams.insert(exec_id, events);
+            Ok(())
+        }
+        Err(e) => {
+            let failed = ExecOutcome::StartFailed(format!("{CHANNEL_ENDED}：{e}"));
+            let _ = events.send(Interactive::Ended(failed));
+            Err(e)
+        }
+    }
+}
+
+/// 等结果的命令（按 `exec_id`）：一次性命令等一个结果，交互进程收一串事件。
+#[derive(Default)]
+struct Waiting {
+    results: HashMap<u64, oneshot::Sender<ExecOutcome>>,
+    streams: HashMap<u64, mpsc::UnboundedSender<Interactive>>,
+}
+
+struct SpawnOp {
+    exec_id: u64,
+    command: String,
+    cwd: String,
+    authorized: Authorized,
+    terminal: Option<TermSize>,
+    events: mpsc::UnboundedSender<Interactive>,
+}
+
 enum Op {
+    Spawn(SpawnOp),
+    /// 交给交互进程的输入或尺寸（原样写给监督器）。
+    Control(SupervisorCommand),
     Exec {
         exec_id: u64,
         command: String,
@@ -627,6 +692,50 @@ impl Supervisor {
         }
     }
 
+    /// 以同样的环境与授权在 `cwd` 启动一个交互进程（票 64）：`terminal` 有尺寸时在新伪终端里运行。调用时即排入
+    /// 控制通道；返回的通道依次收到启动、输出与结局（控制通道结束时结局为 Lost，附宿主自己核对进程组的结果）。
+    pub fn spawn(
+        &self,
+        exec_id: u64,
+        command: &str,
+        cwd: &str,
+        authorized: &Authorized,
+        terminal: Option<TermSize>,
+    ) -> mpsc::UnboundedReceiver<Interactive> {
+        let (events, received) = mpsc::unbounded_channel();
+        let op = Op::Spawn(SpawnOp {
+            exec_id,
+            command: command.to_owned(),
+            cwd: cwd.to_owned(),
+            authorized: authorized.clone(),
+            terminal,
+            events: events.clone(),
+        });
+        if self.ops.send(op).is_err() {
+            let _ = events.send(Interactive::Ended(ExecOutcome::StartFailed(
+                CHANNEL_ENDED.into(),
+            )));
+        }
+        received
+    }
+
+    /// 写给交互进程标准输入的字节；`close` 随后关闭它。
+    pub fn input(&self, exec_id: u64, data: Vec<u8>, close: bool) {
+        let input = SupervisorCommand::Input {
+            exec_id,
+            data,
+            close,
+        };
+        let _ = self.ops.send(Op::Control(input));
+    }
+
+    /// 调整交互进程伪终端的尺寸。
+    pub fn resize(&self, exec_id: u64, size: TermSize) {
+        let _ = self
+            .ops
+            .send(Op::Control(SupervisorCommand::Resize { exec_id, size }));
+    }
+
     /// 停止该命令：先请其进程组协作退出，`grace` 期满仍有运行中的成员再强制终止；尚未启动的不再启动。
     pub fn stop(&self, exec_id: u64, grace: Duration) {
         let _ = self.ops.send(Op::Stop { exec_id, grace });
@@ -669,7 +778,7 @@ async fn run_channel(
     } = channel;
     let (read, mut write) = connection.into_split();
     let mut lines = BufReader::new(read).lines();
-    let mut waiting: HashMap<u64, oneshot::Sender<ExecOutcome>> = HashMap::new();
+    let mut waiting = Waiting::default();
     let mut started: HashMap<u64, ExecProcess> = HashMap::new();
     let ended = loop {
         tokio::select! {
@@ -694,10 +803,15 @@ async fn run_channel(
     // 还在队列里的命令没有交出，记为未启动。
     ops.close();
     while let Ok(op) = ops.try_recv() {
-        if let Op::Exec { reply, .. } = op {
-            let _ = reply.send(ExecOutcome::StartFailed(format!(
-                "{ended}；命令未交给执行监督器"
-            )));
+        let never = || ExecOutcome::StartFailed(format!("{ended}；命令未交给执行监督器"));
+        match op {
+            Op::Exec { reply, .. } => {
+                let _ = reply.send(never());
+            }
+            Op::Spawn(spawn) => {
+                let _ = spawn.events.send(Interactive::Ended(never()));
+            }
+            Op::Stop { .. } | Op::Control(_) => {}
         }
     }
     // 关闭控制通道：监督器读到 EOF 后先终止仍在运行的命令再退出。先等它自己退出，
@@ -707,14 +821,19 @@ async fn run_channel(
     let collected = terminate(&durio_platform::current(), &mut child, pid).await;
     eprintln!("[durio] 执行监督器进程组 {pid} 收束（{ended}）：{collected:?}");
     // 已交给监督器的命令结果未知；监督器已不在，宿主自己核对它们的进程组。
-    for (exec_id, reply) in waiting.drain() {
+    let lost = async |exec_id| {
         let process = started.get(&exec_id).copied();
-        let lost = ExecOutcome::Lost {
+        ExecOutcome::Lost {
             detail: format!("{ended}；命令结果未知"),
             collection: collect_orphan(process).await,
             process,
-        };
-        let _ = reply.send(lost);
+        }
+    };
+    for (exec_id, reply) in waiting.results.drain() {
+        let _ = reply.send(lost(exec_id).await);
+    }
+    for (exec_id, events) in waiting.streams.drain() {
+        let _ = events.send(Interactive::Ended(lost(exec_id).await));
     }
     if let Err(e) = std::fs::remove_dir_all(&tmp) {
         eprintln!("[durio] 无法删除 Run 临时目录 {}：{e}", tmp.display());
@@ -724,7 +843,7 @@ async fn run_channel(
 /// 交付监督器的一帧：记下命令进程的身份，或把结果交给等它的命令。帧不合协议时为原因。
 fn deliver(
     frame: SupervisorFrame,
-    waiting: &mut HashMap<u64, oneshot::Sender<ExecOutcome>>,
+    waiting: &mut Waiting,
     started: &mut HashMap<u64, ExecProcess>,
 ) -> Result<(), String> {
     let (exec_id, outcome) = match frame {
@@ -738,7 +857,34 @@ fn deliver(
                 started_micros,
             };
             started.insert(exec_id, process);
+            if let Some(events) = waiting.streams.get(&exec_id) {
+                let _ = events.send(Interactive::Started(process));
+            }
             return Ok(());
+        }
+        SupervisorFrame::Output {
+            exec_id,
+            stream,
+            data,
+        } => {
+            if let Some(events) = waiting.streams.get(&exec_id) {
+                let _ = events.send(Interactive::Output { stream, data });
+            }
+            return Ok(());
+        }
+        SupervisorFrame::Exited {
+            exec_id,
+            exit,
+            collection,
+        } => {
+            let process = started.remove(&exec_id);
+            let ended = ExecOutcome::Finished {
+                exit,
+                output: String::new(),
+                collection,
+                process,
+            };
+            (exec_id, ended)
         }
         SupervisorFrame::Finished {
             exec_id,
@@ -761,8 +907,10 @@ fn deliver(
         }
         SupervisorFrame::Hello { .. } => return Err("执行监督器发来不合协议的帧".to_owned()),
     };
-    if let Some(reply) = waiting.remove(&exec_id) {
+    if let Some(reply) = waiting.results.remove(&exec_id) {
         let _ = reply.send(outcome);
+    } else if let Some(events) = waiting.streams.remove(&exec_id) {
+        let _ = events.send(Interactive::Ended(outcome));
     }
     Ok(())
 }

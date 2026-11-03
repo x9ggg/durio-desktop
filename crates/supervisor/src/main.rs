@@ -11,7 +11,10 @@
 //! 一并强制终止；控制通道结束（宿主退出或收束本 Run）时强制终止所有仍在运行的命令后退出。组长退出后先不回收，
 //! 直到组里已没有运行中的成员（或到期）：期间组号不会被复用，信号不会落到无关进程上。结果分开回报组长的实际退出
 //! 与收束结果，组长退出不当作整组已收束。
-//! 不做 PTY、后台作业或进程树崩溃恢复：profile 不授予伪终端，`setsid` 脱离进程组的进程不在收束范围内。
+//! 交互进程（票 64，[`interactive`]）：同一授权、边界与收束，输入、尺寸与输出持续交换；只有它能用监督器为它开的
+//! 伪终端。不做后台作业或进程树崩溃恢复：一次性命令的 profile 不授予伪终端，`setsid` 脱离进程组的进程不在收束范围内。
+
+mod interactive;
 
 use std::collections::HashMap;
 use std::io::Read;
@@ -30,6 +33,8 @@ use tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader, Lines};
 use tokio::net::UnixStream;
 use tokio::net::unix::{OwnedReadHalf, OwnedWriteHalf};
 use tokio::sync::{mpsc, oneshot};
+
+use interactive::Control;
 
 /// 强制终止后等组里没有运行中成员的上限；到期仍有即回报未能确认收束。
 const KILL_WAIT: Duration = Duration::from_secs(2);
@@ -164,6 +169,8 @@ async fn serve(mut lines: Commands, mut write: OwnedWriteHalf) -> String {
         }
     });
     let mut commands = tokio::task::JoinSet::new();
+    // 交互进程的输入与尺寸通道，按 `exec_id`；进程已结束的在下一次交付失败时移除。
+    let mut interactive = HashMap::new();
     let ended = loop {
         match next_command(&mut lines).await {
             Ok(SupervisorCommand::Exec {
@@ -187,6 +194,35 @@ async fn serve(mut lines: Commands, mut write: OwnedWriteHalf) -> String {
             Ok(SupervisorCommand::Stop { exec_id, grace_ms }) => {
                 running.stop(exec_id, Duration::from_millis(grace_ms));
             }
+            Ok(SupervisorCommand::Spawn {
+                exec_id,
+                command,
+                cwd,
+                env,
+                grant,
+                terminal,
+            }) => {
+                running.accept(exec_id);
+                let (control, controls) = mpsc::unbounded_channel();
+                interactive.insert(exec_id, control);
+                let spawn = interactive::Spawn {
+                    exec_id,
+                    command,
+                    cwd,
+                    env,
+                    grant,
+                    terminal,
+                };
+                commands.spawn(spawn.run(running.clone(), frames.clone(), controls));
+            }
+            Ok(SupervisorCommand::Input {
+                exec_id,
+                data,
+                close,
+            }) => control(&mut interactive, exec_id, Control::Input { data, close }),
+            Ok(SupervisorCommand::Resize { exec_id, size }) => {
+                control(&mut interactive, exec_id, Control::Resize(size));
+            }
             Ok(_) => break "握手后收到了握手命令".to_owned(),
             Err(detail) => break detail,
         }
@@ -196,6 +232,19 @@ async fn serve(mut lines: Commands, mut write: OwnedWriteHalf) -> String {
     commands.join_all().await;
     writer.abort();
     ended
+}
+
+/// 把输入或尺寸交给仍在运行的交互进程；不认识或已结束的 `exec_id` 忽略（宿主负责把输入绑定到具体实例）。
+fn control(
+    interactive: &mut HashMap<u64, mpsc::UnboundedSender<Control>>,
+    exec_id: u64,
+    control: Control,
+) {
+    if let Some(sender) = interactive.get(&exec_id)
+        && sender.send(control).is_err()
+    {
+        interactive.remove(&exec_id);
+    }
 }
 
 /// 宿主要求执行的一条命令。
@@ -365,7 +414,7 @@ fn sandboxed(exec: Exec) -> Result<Sandboxed, String> {
     let (entered, confirm) = std::io::pipe().map_err(pipe("确认"))?;
     let mut cmd = tokio::process::Command::new(seatbelt::SANDBOX_EXEC);
     cmd.arg("-p")
-        .arg(seatbelt::profile(&grant))
+        .arg(seatbelt::profile(&grant, None))
         .args(["/bin/bash", "-c"])
         .arg(format!("{ENTERED}{command}"))
         .current_dir(cwd)
