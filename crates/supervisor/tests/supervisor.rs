@@ -353,7 +353,28 @@ async fn when_the_control_connection_ends_children_forked_during_the_stop_are_st
         .expect("supervisor exits once every member of the command's group is gone")
         .unwrap();
     assert!(status.success());
-    // 只有 ESRCH 证明组已消失；被终止的成员短暂停留为僵尸时探测会得到 EPERM。
+    assert_group_gone(group).await;
+}
+
+/// 命令自行结束时，组里仍在不停 fork 的后台成员也要收束干净：收束时总有子进程正在创建，一次 killpg 不够。
+#[tokio::test]
+async fn a_command_that_ends_while_its_background_children_fork_leaves_nothing_behind() {
+    let mut host = connected().await;
+
+    let (exit, _) = host
+        .run(host.exec(
+            7,
+            "for i in 1 2 3 4; do (while :; do sleep 30 & kill $!; done) & done; echo $$ > shell.pid; sleep 0.1",
+        ))
+        .await;
+
+    assert_eq!(exit, ExecExit::Code { code: 0 });
+    let group = std::fs::read_to_string(host.work.join("shell.pid")).unwrap();
+    assert_group_gone(group.trim().parse().unwrap()).await;
+}
+
+/// 只有 ESRCH 证明组已消失；被终止的成员短暂停留为僵尸时探测会得到 EPERM。
+async fn assert_group_gone(group: u32) {
     let platform = durio_platform::current();
     for _ in 0..200 {
         if let Ok(false) = platform.process_group_alive(group) {
@@ -361,7 +382,7 @@ async fn when_the_control_connection_ends_children_forked_during_the_stop_are_st
         }
         tokio::time::sleep(Duration::from_millis(25)).await;
     }
-    panic!("a member of the command's group outlived the supervisor");
+    panic!("a member of the command's group outlived it");
 }
 
 #[tokio::test]
