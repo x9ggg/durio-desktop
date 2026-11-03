@@ -283,6 +283,12 @@ async fn rejecting_a_whole_batch_restores_its_baseline_exactly_and_leaves_everyt
         edit.review
     );
     assert_eq!(
+        fx.r.file("new.txt").sources,
+        [ChangeSource::Restored],
+        "the rename's new path is gone because of the restore"
+    );
+    assert_eq!(record.batch_id, batch);
+    assert_eq!(
         fx.records(),
         [record],
         "the restore reads back as it was reported"
@@ -969,4 +975,35 @@ async fn seed_a_settled_batch_for_a_desktop_check() {
     println!("SEEDED batch {batch} run {run}");
     drop(store);
     area.exit_cleanly();
+}
+
+/// 写回的顺序：重命名的原路径在一个同批被删除的目录里时，先重建目录再写回原路径（按实际写入的路径排序，而不是
+/// 按改动的路径）。
+#[tokio::test]
+async fn a_rename_out_of_a_deleted_directory_is_restored_after_the_directory() {
+    let fx = fx().await;
+    let ws = fx.r.ws.clone();
+    fx.r.write("zdir/old.txt", "moved out\n");
+    let batch = fx.r.open_batch();
+    std::fs::rename(ws.join("zdir/old.txt"), ws.join("a-new.txt")).unwrap();
+    std::fs::remove_dir(ws.join("zdir")).unwrap();
+    fx.r.settle(&batch);
+    assert!(matches!(
+        fx.r.file("a-new.txt").change,
+        ChangeKind::Renamed { .. }
+    ));
+
+    let record = fx.whole(&batch, ConflictChoice::HoldBatch).await;
+
+    assert_eq!(
+        record.state,
+        RestoreState::Restored,
+        "{:?}",
+        outcomes(&record)
+    );
+    assert_eq!(
+        fx.bytes("zdir/old.txt").as_deref(),
+        Some(&b"moved out\n"[..])
+    );
+    assert!(!fx.exists("a-new.txt"));
 }
