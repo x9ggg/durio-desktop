@@ -85,12 +85,13 @@ impl CoreStore {
 
     /// 写入者已收束：Run 仍在捕获或已打开的批次释放写入归属。
     pub fn release_change_batches(&mut self, run_id: &str) -> rusqlite::Result<()> {
-        self.conn.execute(
-            "UPDATE change_batch SET state = 'released', ended_at = ?2
-             WHERE run_id = ?1 AND state IN ('capturing', 'open')",
-            params![run_id, now_millis()],
-        )?;
-        Ok(())
+        self.conn
+            .execute(
+                "UPDATE change_batch SET state = 'released', ended_at = ?2
+                 WHERE run_id = ?1 AND state IN ('capturing', 'open')",
+                params![run_id, now_millis()],
+            )
+            .map(drop)
     }
 
     /// 检查点中某一路径的记录；不在其中时为 None。
