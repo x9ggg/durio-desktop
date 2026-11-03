@@ -1,0 +1,244 @@
+
+running 33 tests
+test buffers::tests::an_unsaved_buffer_survives_a_forced_exit_and_comes_back_with_its_disk_version ... FAILED
+test buffers::tests::a_draft_follows_the_latest_edit_and_is_gone_once_the_buffer_is_saved_or_discarded ... FAILED
+test buffers::tests::a_recovered_draft_shows_a_newer_or_deleted_disk_and_never_overwrites_it ... FAILED
+test buffers::tests::a_host_write_that_stops_waiting_is_recorded_as_withdrawn_and_the_ui_is_told ... FAILED
+test buffers::tests::forced_exit_child_process ... ignored, 由 an_unsaved_buffer_survives_a_forced_exit_and_comes_back_with_its_disk_version 以子进程运行
+test buffers::tests::a_host_write_over_clean_files_proceeds_without_asking_or_recording ... ok
+test buffers::tests::a_host_write_over_an_unsaved_buffer_waits_for_the_user_without_a_timeout ... FAILED
+test buffers::tests::a_draft_that_cannot_be_saved_is_reported ... FAILED
+test buffers::tests::a_send_decision_is_recorded_apart_from_what_its_saves_actually_wrote ... FAILED
+test buffers::tests::a_send_decision_that_cannot_be_recorded_is_reported ... FAILED
+test buffers::tests::a_host_write_gate_that_cannot_be_recorded_does_not_let_the_write_proceed ... FAILED
+test buffers::tests::damaged_recovery_material_is_reported_and_its_content_is_not_restored ... FAILED
+test buffers::tests::drafts_of_another_workspace_are_neither_recovered_nor_gated_here ... ok
+test buffers::tests::recovery_material_that_cannot_be_read_is_an_explicit_failure_not_an_empty_list ... FAILED
+test editor::tests::a_check_aimed_at_control_data_is_refused_without_reading_it ... FAILED
+test file_watch::tests::a_change_to_the_workspace_root_itself_requires_a_full_resync ... FAILED
+test file_watch::tests::a_watch_that_cannot_be_set_up_is_reported_as_unavailable ... FAILED
+test file_watch::tests::changed_paths_are_passed_on_as_paths_to_check ... FAILED
+test file_watch::tests::dropped_events_require_a_full_resync ... FAILED
+test file_watch::tests::errors_and_events_without_paths_require_a_full_resync ... FAILED
+test file_watch::tests::following_the_same_workspace_again_does_not_restart_and_switching_restarts_with_a_resync ... FAILED
+test file_watch::tests::watching_starts_with_a_resync_and_then_reports_changed_paths_in_the_workspace ... FAILED
+test editor::tests::a_check_reports_what_the_disk_holds_now_and_never_writes ... FAILED
+test editor::tests::a_file_deleted_on_disk_can_be_recreated_from_the_buffer_by_saving_it_as_its_own_path ... FAILED
+test editor::tests::a_check_through_a_link_that_now_points_elsewhere_reports_the_new_target ... FAILED
+test editor::tests::a_save_whose_intent_cannot_be_recorded_writes_nothing ... FAILED
+test editor::tests::a_result_that_cannot_be_recorded_stays_unknown_and_the_write_is_still_reported ... FAILED
+test editor::tests::save_as_creates_a_new_file_in_the_workspace_with_the_buffer_encoding_and_line_endings ... FAILED
+test editor::tests::save_as_never_overwrites_and_never_leaves_the_workspace_or_enters_control_data ... FAILED
+test store::buffers::tests::a_host_write_decision_names_the_run_that_asked_and_is_decided_only_once ... FAILED
+test editor::tests::every_save_records_its_intent_and_then_what_actually_reached_the_disk ... FAILED
+test file_watch::tests::without_a_usable_workspace_nothing_is_watched ... ok
+test buffers::tests::answers_that_do_not_belong_to_a_host_write_are_refused_and_it_keeps_waiting ... FAILED
+
+failures:
+
+---- buffers::tests::an_unsaved_buffer_survives_a_forced_exit_and_comes_back_with_its_disk_version stdout ----
+
+thread 'buffers::tests::an_unsaved_buffer_survives_a_forced_exit_and_comes_back_with_its_disk_version' (10759525) panicked at apps/desktop/src-tauri/src/buffers/tests.rs:223:9:
+the unsaved buffer is still there
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- buffers::tests::a_draft_follows_the_latest_edit_and_is_gone_once_the_buffer_is_saved_or_discarded stdout ----
+
+thread 'buffers::tests::a_draft_follows_the_latest_edit_and_is_gone_once_the_buffer_is_saved_or_discarded' (10759516) panicked at apps/desktop/src-tauri/src/buffers/tests.rs:162:9:
+one draft per file
+
+---- buffers::tests::a_recovered_draft_shows_a_newer_or_deleted_disk_and_never_overwrites_it stdout ----
+
+thread 'buffers::tests::a_recovered_draft_shows_a_newer_or_deleted_disk_and_never_overwrites_it' (10759522) panicked at apps/desktop/src-tauri/src/buffers/tests.rs:258:5:
+assertion `left == right` failed
+  left: []
+ right: [Present { version: FileVersion { sha256: "ed9c86a61e05623abeb71f9eeda8780dab0e28a2f69bb54813f99a2ec4b3602f", size: 7 } }, Deleted]
+
+---- buffers::tests::a_host_write_that_stops_waiting_is_recorded_as_withdrawn_and_the_ui_is_told stdout ----
+
+thread 'buffers::tests::a_host_write_that_stops_waiting_is_recorded_as_withdrawn_and_the_ui_is_told' (10759521) panicked at apps/desktop/src-tauri/src/buffers/tests.rs:541:5:
+assertion failed: tokio::time::timeout(Duration::from_millis(50), waiting).await.is_err()
+
+---- buffers::tests::a_host_write_over_an_unsaved_buffer_waits_for_the_user_without_a_timeout stdout ----
+
+thread 'buffers::tests::a_host_write_over_an_unsaved_buffer_waits_for_the_user_without_a_timeout' (10759519) panicked at apps/desktop/src-tauri/src/buffers/tests.rs:454:5:
+the write is still waiting
+
+---- buffers::tests::a_draft_that_cannot_be_saved_is_reported stdout ----
+
+thread 'buffers::tests::a_draft_that_cannot_be_saved_is_reported' (10759517) panicked at apps/desktop/src-tauri/src/buffers/tests.rs:342:20:
+called `Result::unwrap_err()` on an `Ok` value: ()
+
+---- buffers::tests::a_send_decision_is_recorded_apart_from_what_its_saves_actually_wrote stdout ----
+
+thread 'buffers::tests::a_send_decision_is_recorded_apart_from_what_its_saves_actually_wrote' (10759523) panicked at apps/desktop/src-tauri/src/buffers/tests.rs:380:9:
+one decision
+
+---- buffers::tests::a_send_decision_that_cannot_be_recorded_is_reported stdout ----
+
+thread 'buffers::tests::a_send_decision_that_cannot_be_recorded_is_reported' (10759524) panicked at apps/desktop/src-tauri/src/buffers/tests.rs:412:14:
+called `Result::unwrap_err()` on an `Ok` value: ""
+
+---- buffers::tests::a_host_write_gate_that_cannot_be_recorded_does_not_let_the_write_proceed stdout ----
+
+thread 'buffers::tests::a_host_write_gate_that_cannot_be_recorded_does_not_let_the_write_proceed' (10759518) panicked at apps/desktop/src-tauri/src/buffers/tests.rs:579:5:
+Ok(None)
+
+---- buffers::tests::damaged_recovery_material_is_reported_and_its_content_is_not_restored stdout ----
+
+thread 'buffers::tests::damaged_recovery_material_is_reported_and_its_content_is_not_restored' (10759537) panicked at apps/desktop/src-tauri/src/buffers/tests.rs:307:5:
+assertion `left == right` failed
+  left: 0
+ right: 2
+
+---- buffers::tests::recovery_material_that_cannot_be_read_is_an_explicit_failure_not_an_empty_list stdout ----
+
+thread 'buffers::tests::recovery_material_that_cannot_be_read_is_an_explicit_failure_not_an_empty_list' (10759540) panicked at apps/desktop/src-tauri/src/buffers/tests.rs:327:5:
+Ok([])
+
+---- editor::tests::a_check_aimed_at_control_data_is_refused_without_reading_it stdout ----
+
+thread 'editor::tests::a_check_aimed_at_control_data_is_refused_without_reading_it' (10759542) panicked at apps/desktop/src-tauri/src/editor/tests.rs:877:5:
+assertion `left == right` failed
+  left: Deleted
+ right: Unreadable { reason: ControlData }
+
+---- file_watch::tests::a_change_to_the_workspace_root_itself_requires_a_full_resync stdout ----
+
+thread 'file_watch::tests::a_change_to_the_workspace_root_itself_requires_a_full_resync' (10759557) panicked at apps/desktop/src-tauri/src/file_watch/tests.rs:84:5:
+assertion `left == right` failed
+  left: Changed { workspace_id: "w1", paths: [] }
+ right: Resync { workspace_id: "w1", cause: RootChanged }
+
+---- file_watch::tests::a_watch_that_cannot_be_set_up_is_reported_as_unavailable stdout ----
+
+thread 'file_watch::tests::a_watch_that_cannot_be_set_up_is_reported_as_unavailable' (10759558) panicked at apps/desktop/src-tauri/src/file_watch/tests.rs:275:5:
+NotWatching
+
+---- file_watch::tests::changed_paths_are_passed_on_as_paths_to_check stdout ----
+
+thread 'file_watch::tests::changed_paths_are_passed_on_as_paths_to_check' (10759559) panicked at apps/desktop/src-tauri/src/file_watch/tests.rs:44:5:
+assertion `left == right` failed
+  left: Changed { workspace_id: "w1", paths: [] }
+ right: Changed { workspace_id: "w1", paths: ["/projects/ws/a.md", "/projects/ws/src"] }
+
+---- file_watch::tests::dropped_events_require_a_full_resync stdout ----
+
+thread 'file_watch::tests::dropped_events_require_a_full_resync' (10759560) panicked at apps/desktop/src-tauri/src/file_watch/tests.rs:59:5:
+assertion `left == right` failed
+  left: Changed { workspace_id: "w1", paths: [] }
+ right: Resync { workspace_id: "w1", cause: Dropped { detail: "rescan: kernel dropped" } }
+
+---- file_watch::tests::errors_and_events_without_paths_require_a_full_resync stdout ----
+
+thread 'file_watch::tests::errors_and_events_without_paths_require_a_full_resync' (10759561) panicked at apps/desktop/src-tauri/src/file_watch/tests.rs:97:5:
+Changed { workspace_id: "w1", paths: [] }
+
+---- file_watch::tests::following_the_same_workspace_again_does_not_restart_and_switching_restarts_with_a_resync stdout ----
+
+thread 'file_watch::tests::following_the_same_workspace_again_does_not_restart_and_switching_restarts_with_a_resync' (10759562) panicked at apps/desktop/src-tauri/src/file_watch/tests.rs:203:5:
+assertion `left == right` failed
+  left: NotWatching
+ right: Watching { workspace_id: "w2" }
+
+---- file_watch::tests::watching_starts_with_a_resync_and_then_reports_changed_paths_in_the_workspace stdout ----
+
+thread 'file_watch::tests::watching_starts_with_a_resync_and_then_reports_changed_paths_in_the_workspace' (10759563) panicked at apps/desktop/src-tauri/src/file_watch/tests.rs:171:5:
+assertion `left == right` failed
+  left: NotWatching
+ right: Watching { workspace_id: "w1" }
+
+---- editor::tests::a_check_reports_what_the_disk_holds_now_and_never_writes stdout ----
+
+thread 'editor::tests::a_check_reports_what_the_disk_holds_now_and_never_writes' (10759544) panicked at apps/desktop/src-tauri/src/editor/tests.rs:820:5:
+assertion `left == right` failed
+  left: Deleted
+ right: Present { version: FileVersion { sha256: "2c8b08da5ce60398e1f19af0e5dccc744df274b826abe585eaba68c525434806", size: 4 } }
+
+---- editor::tests::a_file_deleted_on_disk_can_be_recreated_from_the_buffer_by_saving_it_as_its_own_path stdout ----
+
+thread 'editor::tests::a_file_deleted_on_disk_can_be_recreated_from_the_buffer_by_saving_it_as_its_own_path' (10759546) panicked at apps/desktop/src-tauri/src/editor/tests.rs:972:5:
+assertion failed: matches!(fx.save_as(&file.path, "kept in the buffer\n", TextEncoding::Utf8,
+    LineEnding::Lf), SaveAsOutcome::Saved { .. })
+
+---- editor::tests::a_check_through_a_link_that_now_points_elsewhere_reports_the_new_target stdout ----
+
+thread 'editor::tests::a_check_through_a_link_that_now_points_elsewhere_reports_the_new_target' (10759545) panicked at apps/desktop/src-tauri/src/editor/tests.rs:864:5:
+assertion `left == right` failed
+  left: Deleted
+ right: Retargeted { now: "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpqmBzOc/projects/ws/b.txt" }
+
+---- editor::tests::a_save_whose_intent_cannot_be_recorded_writes_nothing stdout ----
+
+thread 'editor::tests::a_save_whose_intent_cannot_be_recorded_writes_nothing' (10759549) panicked at apps/desktop/src-tauri/src/editor/tests.rs:1017:5:
+assertion failed: matches!(fx.save(&file, "two\n", LineEnding::Lf), SaveOutcome::Refused
+    { reason: FileRefusal::NotRecorded { .. } })
+
+---- editor::tests::a_result_that_cannot_be_recorded_stays_unknown_and_the_write_is_still_reported stdout ----
+
+thread 'editor::tests::a_result_that_cannot_be_recorded_stays_unknown_and_the_write_is_still_reported' (10759548) panicked at apps/desktop/src-tauri/src/editor/tests.rs:1048:5:
+assertion `left == right` failed
+  left: 0
+ right: 1
+
+---- editor::tests::save_as_creates_a_new_file_in_the_workspace_with_the_buffer_encoding_and_line_endings stdout ----
+
+thread 'editor::tests::save_as_creates_a_new_file_in_the_workspace_with_the_buffer_encoding_and_line_endings' (10759554) panicked at apps/desktop/src-tauri/src/editor/tests.rs:900:9:
+a new file inside the workspace is created
+
+---- editor::tests::save_as_never_overwrites_and_never_leaves_the_workspace_or_enters_control_data stdout ----
+
+thread 'editor::tests::save_as_never_overwrites_and_never_leaves_the_workspace_or_enters_control_data' (10759556) panicked at apps/desktop/src-tauri/src/editor/tests.rs:917:5:
+assertion `left == right` failed
+  left: Refused { reason: InvalidPath }
+ right: Exists { path: "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmproyUV5/projects/ws/taken.txt" }
+
+---- store::buffers::tests::a_host_write_decision_names_the_run_that_asked_and_is_decided_only_once stdout ----
+
+thread 'store::buffers::tests::a_host_write_decision_names_the_run_that_asked_and_is_decided_only_once' (10759566) panicked at apps/desktop/src-tauri/src/store/buffers.rs:141:9:
+assertion failed: fx.store.decide(&id, GateChoice::WriteFirst).unwrap()
+
+---- editor::tests::every_save_records_its_intent_and_then_what_actually_reached_the_disk stdout ----
+
+thread 'editor::tests::every_save_records_its_intent_and_then_what_actually_reached_the_disk' (10759553) panicked at apps/desktop/src-tauri/src/editor/tests.rs:991:5:
+assertion failed: matches!(copy, SaveAsOutcome::Saved { .. })
+
+---- buffers::tests::answers_that_do_not_belong_to_a_host_write_are_refused_and_it_keeps_waiting stdout ----
+
+thread 'buffers::tests::answers_that_do_not_belong_to_a_host_write_are_refused_and_it_keeps_waiting' (10759530) panicked at apps/desktop/src-tauri/src/buffers/tests.rs:510:9:
+the UI was never asked
+
+
+failures:
+    buffers::tests::a_draft_follows_the_latest_edit_and_is_gone_once_the_buffer_is_saved_or_discarded
+    buffers::tests::a_draft_that_cannot_be_saved_is_reported
+    buffers::tests::a_host_write_gate_that_cannot_be_recorded_does_not_let_the_write_proceed
+    buffers::tests::a_host_write_over_an_unsaved_buffer_waits_for_the_user_without_a_timeout
+    buffers::tests::a_host_write_that_stops_waiting_is_recorded_as_withdrawn_and_the_ui_is_told
+    buffers::tests::a_recovered_draft_shows_a_newer_or_deleted_disk_and_never_overwrites_it
+    buffers::tests::a_send_decision_is_recorded_apart_from_what_its_saves_actually_wrote
+    buffers::tests::a_send_decision_that_cannot_be_recorded_is_reported
+    buffers::tests::an_unsaved_buffer_survives_a_forced_exit_and_comes_back_with_its_disk_version
+    buffers::tests::answers_that_do_not_belong_to_a_host_write_are_refused_and_it_keeps_waiting
+    buffers::tests::damaged_recovery_material_is_reported_and_its_content_is_not_restored
+    buffers::tests::recovery_material_that_cannot_be_read_is_an_explicit_failure_not_an_empty_list
+    editor::tests::a_check_aimed_at_control_data_is_refused_without_reading_it
+    editor::tests::a_check_reports_what_the_disk_holds_now_and_never_writes
+    editor::tests::a_check_through_a_link_that_now_points_elsewhere_reports_the_new_target
+    editor::tests::a_file_deleted_on_disk_can_be_recreated_from_the_buffer_by_saving_it_as_its_own_path
+    editor::tests::a_result_that_cannot_be_recorded_stays_unknown_and_the_write_is_still_reported
+    editor::tests::a_save_whose_intent_cannot_be_recorded_writes_nothing
+    editor::tests::every_save_records_its_intent_and_then_what_actually_reached_the_disk
+    editor::tests::save_as_creates_a_new_file_in_the_workspace_with_the_buffer_encoding_and_line_endings
+    editor::tests::save_as_never_overwrites_and_never_leaves_the_workspace_or_enters_control_data
+    file_watch::tests::a_change_to_the_workspace_root_itself_requires_a_full_resync
+    file_watch::tests::a_watch_that_cannot_be_set_up_is_reported_as_unavailable
+    file_watch::tests::changed_paths_are_passed_on_as_paths_to_check
+    file_watch::tests::dropped_events_require_a_full_resync
+    file_watch::tests::errors_and_events_without_paths_require_a_full_resync
+    file_watch::tests::following_the_same_workspace_again_does_not_restart_and_switching_restarts_with_a_resync
+    file_watch::tests::watching_starts_with_a_resync_and_then_reports_changed_paths_in_the_workspace
+    store::buffers::tests::a_host_write_decision_names_the_run_that_asked_and_is_decided_only_once
+
+test result: FAILED. 3 passed; 29 failed; 1 ignored; 0 measured; 274 filtered out; finished in 5.28s
+

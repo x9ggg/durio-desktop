@@ -7,6 +7,8 @@ export const ENV_INSTANCE = "DURIO_GATEWAY_INSTANCE";
 export const EVENT_GATEWAY_STATUS = "gateway-status";
 export const EVENT_RUN_CHANGED = "run-changed";
 export const EVENT_RUN_OUTPUT = "run-output";
+export const EVENT_FILE_WATCH = "file-watch";
+export const EVENT_BUFFER_GATE = "buffer-gate";
 export const PI_SDK_PROVIDER = "pi-sdk";
 
 export type GatewayFrame = { "type": "hello", protocolVersion: number, gatewayInstanceId: string, token: string, 
@@ -212,7 +214,7 @@ export type LargeLimit = "bytes" | "lines" | "lineLength";
 /**
  * 文件为什么没有打开。
  */
-export type FileRefusal = { "kind": "noWorkspace" } | { "kind": "workspaceUnavailable", problem: DirectoryProblem, } | { "kind": "invalidPath" } | { "kind": "controlData" } | { "kind": "notAFile" } | { "kind": "tooLarge", size: number, limit: number, } | { "kind": "unreadable", problem: FileProblem, };
+export type FileRefusal = { "kind": "noWorkspace" } | { "kind": "workspaceUnavailable", problem: DirectoryProblem, } | { "kind": "invalidPath" } | { "kind": "controlData" } | { "kind": "notAFile" } | { "kind": "tooLarge", size: number, limit: number, } | { "kind": "unreadable", problem: FileProblem, } | { "kind": "notRecorded", detail: string, };
 
 /**
  * 读写文件失败的原因。`detail` 是操作系统给出的原始错误。
@@ -230,7 +232,11 @@ base: string, text: string,
 /**
  * 写入时使用的行尾；`text` 中的各种换行都换成它。编码与 BOM 沿用磁盘上的原文件。
  */
-eol: LineEnding, };
+eol: LineEnding, 
+/**
+ * 要求这次保存的未保存门控决定（票 51）；用户直接保存时为 None。
+ */
+decision: string | null, };
 
 /**
  * 一次保存的结果。只有 `Saved` 写入了完整内容；其余都保留编辑缓冲，不能当作已保存。
@@ -238,6 +244,75 @@ eol: LineEnding, };
 export type SaveOutcome = { "outcome": "saved", version: FileVersion, } | { "outcome": "conflict", conflict: SaveConflict, } | { "outcome": "refused", reason: FileRefusal, } | { "outcome": "readOnly", reason: ReadOnly, } | { "outcome": "writeFailed", problem: FileProblem, disk: FileVersion | null, };
 
 export type SaveConflict = { "kind": "changed", current: FileVersion, } | { "kind": "deleted" } | { "kind": "retargeted", now: string, };
+
+/**
+ * 核对一个打开的文件此刻在磁盘上的状态（票 51）：按 `path` 重新解析，与打开时的 `target` 比较。
+ */
+export type CheckFile = { path: string, target: string, };
+
+/**
+ * 文件此刻在磁盘上的状态。只是这次读取看到的事实，不说明是谁、何时改的。
+ */
+export type DiskState = { "state": "present", version: FileVersion, } | { "state": "deleted" } | { "state": "retargeted", now: string, } | { "state": "unreadable", reason: FileRefusal, };
+
+/**
+ * 另存为（票 51）：把缓冲写成一个新文件。`path` 相对当前 Workspace 根目录或为绝对路径；目标必须在
+ * Workspace 内、尚不存在（不覆盖任何已有文件）。`decision` 是要求这次保存的未保存门控决定（若有）。
+ */
+export type SaveAs = { path: string, text: string, encoding: TextEncoding, eol: LineEnding, decision: string | null, };
+
+/**
+ * 另存为的结果。只有 `Saved` 新建并写入了文件。
+ */
+export type SaveAsOutcome = { "outcome": "saved", file: OpenedFile, } | { "outcome": "exists", path: string, } | { "outcome": "outsideWorkspace", path: string, } | { "outcome": "refused", reason: FileRefusal, } | { "outcome": "writeFailed", problem: FileProblem, };
+
+/**
+ * 文件监听交给 UI 的信号。事件只触发重新核对：不证明文件改了或没改，也不说明写入者（票 09、票 22）。
+ */
+export type FileWatchEvent = { "kind": "changed", workspaceId: string, paths: Array<string>, } | { "kind": "resync", workspaceId: string, cause: ResyncCause, };
+
+export type ResyncCause = { "kind": "started" } | { "kind": "dropped", detail: string, } | { "kind": "rootChanged" } | { "kind": "failed", detail: string, };
+
+/**
+ * 当前 Workspace 的监听状态。
+ */
+export type WatchState = { "state": "notWatching" } | { "state": "watching", workspaceId: string, } | { "state": "unavailable", workspaceId: string, detail: string, };
+
+/**
+ * 一个未保存缓冲的草稿（票 22「退出与崩溃」、票 51）：保存在应用数据区的核心库，供强制退出后恢复。
+ * `base` 是缓冲所依据的磁盘版本。
+ */
+export type BufferDraft = { workspaceId: string, path: string, target: string, base: FileVersion, encoding: TextEncoding, eol: LineEnding, text: string, };
+
+/**
+ * 启动后找到的一份草稿：恢复材料是否完好，以及此刻的磁盘状态。恢复不写磁盘。
+ */
+export type RecoveredDraft = { path: string, target: string, 
+/**
+ * 草稿最后一次保存的时间（毫秒）。
+ */
+savedAt: number, content: DraftContent, disk: DiskState, };
+
+export type DraftContent = { "state": "intact", file: OpenedFile, } | { "state": "damaged", detail: string, };
+
+/**
+ * 未保存门控的选择（票 09、票 22「双向同步」）。这只是决定，实际是否落盘见保存结果的记录。
+ */
+export type GateChoice = "save" | "saveAs" | "diskOnly" | "discard" | "writeFirst" | "cancel" | "withdrawn";
+
+/**
+ * 门控涉及的一个缓冲：真实路径与它所依据的磁盘版本。
+ */
+export type GateFile = { target: string, base: string, };
+
+/**
+ * UI 记录发送任务时的门控决定。
+ */
+export type GateDecision = { workspaceId: string, choice: GateChoice, files: Array<GateFile>, };
+
+export type BufferGateEvent = { "kind": "asked", request: BufferGateRequest, } | { "kind": "withdrawn", id: string, };
+
+export type BufferGateRequest = { id: string, workspaceId: string, runId: string | null, files: Array<GateFile>, };
 
 /**
  * 本次启动时宿主对应用数据区与核心库实际做了什么（票 21 启动步骤 ①②、票 19 Q11／Q13）。

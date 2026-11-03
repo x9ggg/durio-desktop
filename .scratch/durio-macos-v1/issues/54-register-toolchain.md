@@ -3,8 +3,7 @@
 ID: 54
 Type: task
 Status: ready-for-agent
-State: closed
-Resolution: completed（协调者在集成分支核对通过后本地关闭；属本轮授权的技术交付，不代表 P1 用户验收）
+State: open（2026-11-03 由协调者重新打开：关闭依据中的 TS CRAP 结论不成立，见 Comments）
 Assignee: none
 Blocked by: 48, 49
 Parent: 47
@@ -12,7 +11,7 @@ Stage: P1
 GitHub: none
 GitHub last known: not-created
 Sync: pending（仅本地发布；恢复后按真实映射同步正文、父子及阻塞关系）
-Updated: 2026-11-03（整合核对通过，本地 closed／completed，认领已清除）
+Updated: 2026-11-03（重新打开：组件 CRAP 超标，待修复）
 Implementation commits: be9c1279, 5f823f3a, fda4e8d0, 81edd161；记录 3ad5c9fa；合并树检查记录 35a005ae（集成分支 codex/p1-remaining 快进至此）
 
 父规格：[47：P1 创建并运行](47-p1-create-and-run.md)。沿用其已确认范围、领域契约、验证规则与授权边界；编号为本地编号。
@@ -102,3 +101,4 @@ Implementation commits: be9c1279, 5f823f3a, fda4e8d0, 81edd161；记录 3ad5c9fa
 - 2026-11-03：P1 剩余票 50–76 授权下认领实施；集成分支 `codex/p1-remaining`（基线 `d8b8edea`），本票分支 `codex/p1-54-register-toolchain`。未推送、未写 GitHub，父票 47 不改。
 - 2026-11-03：实施完成，代码提交 `be9c1279`..`81edd161`，记录与证据见上 Delivery record；State 保持 open，待协调者整合核对。
 - 2026-11-03：协调者整合核对通过，本地 closed／completed，清除认领；见 Closeout record。
+- 2026-11-03（协调者，重新打开）：票 55 与协调者扫描发现，本票 crapper TS 仅以 `toolchainView.test.ts` 覆盖测量 `toolchainView.ts`，未纳入组件；按全部前端测试的 c8 覆盖，`ToolchainPanel` CC 7／0% → CRAP 56、`Discovery` CC 3／0% → CRAP 12（`deliveries/p1-coordinator/metrics-sweep-1/crapper-ts.txt`）。Delivery record 中「TS 全部 < 10」与 Closeout record 的核对结论因此不成立。原关闭与证据历史保留；修复后重新核对再关闭。功能验收结论不受影响。

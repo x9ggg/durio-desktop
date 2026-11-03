@@ -3,7 +3,8 @@
 //! 票 45 加 shell ToolCall 及其与模型调用的来源关联（见 [`tools`]）；票 49 加当前 Workspace；
 //! 票 54 加项目工具链登记（见 [`toolchain`]）；
 //! 票 53 加 Change Batch 与写入前基线（见 [`batches`]）；票 69 加模型服务设置修订（见 [`model_settings`]）；
-//! 票 55 在 ToolCall 上记下执行它的有效授权。
+//! 票 55 在 ToolCall 上记下执行它的有效授权；
+//! 票 51 加缓冲草稿、未保存门控决定与用户保存结果（见 [`buffers`]）。
 
 use std::sync::{Arc, Mutex, MutexGuard};
 
@@ -17,12 +18,16 @@ use crate::workspace::WorkspaceRoot;
 use rusqlite::{Connection, OptionalExtension, params};
 
 mod batches;
+mod buffers;
 mod model_settings;
 mod runs;
 mod startup;
 mod toolchain;
 mod tools;
 pub use batches::{BaselineEntry, BaselineObject};
+#[cfg(test)]
+pub use buffers::SaveRow;
+pub use buffers::{Occasion, SaveKind, StoredDraft};
 pub use runs::{AcceptError, AttemptEnd, BeginError, NewRun};
 pub use tools::{NewToolCall, RegisterError, ResultRequest, ToolCallBlobs, ToolCallEnd, ToolEnd};
 
@@ -405,6 +410,52 @@ const MIGRATIONS: &[&str] = &["
     -- 监督器进程一同写入，作为该命令的执行身份；命令没有交给监督器时为空。旧库已有的 ToolCall 没有这项事实，
     -- 升级后为空，不按此刻的授权补造。
     ALTER TABLE tool_call ADD COLUMN execution_grant TEXT;
+", "
+    -- 票 51：未保存缓冲的草稿、未保存门控的决定与用户保存的实际结果（票 22「退出与崩溃」「双向同步」、
+    -- 票 09、票 19）。草稿在应用数据区（不在 Workspace），每个 Workspace 的每个真实路径至多一份，随编辑替换；
+    -- 内容另存 SHA-256，恢复时核对，不符即为损坏、不恢复。依据版本是缓冲打开时的磁盘版本，恢复时与此刻的
+    -- 磁盘比较，不自动写盘。门控决定与保存结果分开：决定只说明用户选了什么（宿主写入的门控在用户选择前
+    -- choice 为空）；保存先登记意图（outcome 为空）再记录实际结果，结果没能记下时保持为空（未知），
+    -- 不把决定或意图当作已落盘。旧库没有这些事实，升级后为空。
+    CREATE TABLE buffer_draft (
+        workspace_id TEXT NOT NULL REFERENCES workspace(id),
+        target TEXT NOT NULL,
+        path TEXT NOT NULL,
+        base_sha256 TEXT NOT NULL,
+        base_size INTEGER NOT NULL,
+        encoding TEXT NOT NULL,
+        eol TEXT NOT NULL,
+        content TEXT NOT NULL,
+        content_sha256 TEXT NOT NULL,
+        saved_at INTEGER NOT NULL,
+        PRIMARY KEY (workspace_id, target)
+    ) STRICT;
+    CREATE TABLE buffer_decision (
+        id TEXT PRIMARY KEY,
+        workspace_id TEXT NOT NULL REFERENCES workspace(id),
+        occasion TEXT NOT NULL CHECK (occasion IN ('sendTask', 'hostWrite')),
+        run_id TEXT REFERENCES run(id),
+        files TEXT NOT NULL,
+        choice TEXT CHECK (choice IN
+            ('save', 'saveAs', 'diskOnly', 'discard', 'writeFirst', 'cancel', 'withdrawn')),
+        asked_at INTEGER NOT NULL,
+        decided_at INTEGER,
+        CHECK ((choice IS NULL) = (decided_at IS NULL))
+    ) STRICT;
+    CREATE TABLE file_save (
+        id INTEGER PRIMARY KEY,
+        kind TEXT NOT NULL CHECK (kind IN ('save', 'saveAs')),
+        path TEXT NOT NULL,
+        base_sha256 TEXT,
+        decision_id TEXT REFERENCES buffer_decision(id),
+        requested_at INTEGER NOT NULL,
+        outcome TEXT,
+        written_sha256 TEXT,
+        ended_at INTEGER,
+        CHECK ((kind = 'save') = (base_sha256 IS NOT NULL)),
+        CHECK ((outcome IS NULL) = (ended_at IS NULL)),
+        CHECK (written_sha256 IS NULL OR outcome IS NOT NULL)
+    ) STRICT;
 "];
 
 pub struct CoreStore {
