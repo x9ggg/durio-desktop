@@ -540,8 +540,49 @@ async fn a_saved_rule_lets_later_runs_proceed_after_revalidation_and_a_redirecte
     let again = fx.approval_requested(&third.id, 1).await;
     assert_eq!(again.rule_version, 1);
     assert_eq!(again.resources[0].resolved, elsewhere.display().to_string());
-    fx.answer(&again.id, ApprovalDecision::Deny);
-    fx.finished(&third.id).await;
-    assert!(!elsewhere.join("written.log").exists());
+    // 批准这一次（不保存）：只按批准放行，未通过重验的规则不进入授权。
+    applied(fx.answer(&again.id, approve()));
+    let detail = fx.finished(&third.id).await;
+    assert_eq!(
+        detail.tool_calls[0].access,
+        [GrantedAccess {
+            path: elsewhere.display().to_string(),
+            action: AccessAction::Write,
+            source: AccessSource::Approval {
+                approval_id: again.id.clone()
+            },
+        }]
+    );
+    assert_eq!(
+        std::fs::read_to_string(elsewhere.join("written.log")).unwrap(),
+        "wrote\n"
+    );
+    fx.shutdown().await;
+}
+
+#[tokio::test]
+async fn a_cancel_landing_just_before_an_approval_turns_it_stale_instead_of_approved() {
+    let fx = fx().await;
+    let outside = fx.outside();
+    let run = fx.start_in(&outside, OUTSIDE_WRITE);
+    let asked = fx.approval_requested(&run.id, 1).await;
+    let tool = fx.only_tool(&run.id);
+
+    // 同一线程上紧接着到达：等待中的任务还没来得及处理取消，答复已经到了。
+    fx.manager.apply(
+        &run.id,
+        RunEvent::ToolExecCancelled {
+            call_id: tool.provider_call_id.clone(),
+        },
+    );
+    let late = refused(fx.answer(&asked.id, approve()));
+    fx.finished(&run.id).await;
+
+    assert!(
+        matches!(&late.state, ApprovalState::Stale { detail, .. } if detail.contains("Provider 已请求停止")),
+        "{late:?}"
+    );
+    not_started(&fx.only_tool(&run.id));
+    assert_eq!((outside.written(), outside.ran()), (None, false));
     fx.shutdown().await;
 }
