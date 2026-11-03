@@ -1,0 +1,7 @@
+
+running 2 tests
+test workspace::tests::a_folder_on_a_volume_without_stable_object_ids_is_not_opened ... ok
+test workspace::tests::another_volume_at_the_same_mount_path_does_not_inherit_the_workspace_and_the_same_volume_again_does ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 181 filtered out; finished in 5.05s
+

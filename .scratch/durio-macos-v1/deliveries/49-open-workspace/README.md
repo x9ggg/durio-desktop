@@ -25,6 +25,7 @@
 | `desktop/` | 实机启动记录、两个隔离数据区的 `logs/host.log` 原样副本与核心库只读回读 |
 | `screenshots/` | 实机截图 |
 | `review-1/` | 独立复审 F1–F4 的修复材料（2026-11-03）：`materials/` 原样归档的复审报告、候选身份与两位评审的探针（`SOURCES.sha256.txt` 记录来源并核对一致）；`plans/`、`checks/` 本轮 RED／GREEN、质量工具、手工变异、exFAT 探针与最终 `pnpm check`。见下方「Review-1 修复材料」 |
+| `review-2/` | review-2 R1–R3 的修复材料（2026-11-03）：`materials/` 原样归档的复审报告、候选身份、探针与跨卷实验（`SOURCES.sha256.txt`／`NOT-COPIED.sha256.txt`）；`plans/`、`checks/` 本轮 RED／GREEN、卷事实实验、质量工具、手工变异与最终 `pnpm check`。见下方「Review-2 修复材料」 |
 
 ## 实机观察
 
@@ -78,3 +79,26 @@
 | `checks/pnpm-check-84d2288e`、`pnpm-check-ff1ca78e` | 完整检查：两次均 PASS；`ff1ca78e` 是最终代码（与 `84d2288e` 只差协议注释） |
 
 本轮没有新的实机观察：未重新构建 bundle、未重开应用、未改动系统权限或 TCC；上方截图不作为本轮修复的证据。
+
+## Review-2 修复材料（2026-11-03）
+
+review-2（候选 `065b043b`，代码 `ff1ca78e`）提出 R1–R3（P2）。修复提交为 `2b5dbcb4`、`a6698771`、`70b35333`，最终代码候选 `70b35333`。发现、新目录身份方案、用户对弱身份卷的裁定、旧记录兼容与勘误，以[责任票 Review-2 fixes](../../issues/49-open-workspace.md#review-2-fixes2026-11-03本地提交未推送待复审)为准。上方目录与截图保持原样，分属 `1d6897fa` 与 review-1。
+
+| 路径（`review-2/`） | 内容 |
+| --- | --- |
+| `materials/coordinator/` | 协调者汇总 `REPORT.md`、`candidate.json`、`source.diff`、两份评审报告、证据核对、最终状态与 `cross-volume/` 跨卷实验（含其 `core.db`，不含镜像与 target） |
+| `materials/spec-probe/` | Spec 评审探针：`frozen/reviewprobe/src/main.rs`（R1 的 birthtime 探针）、`volume_probe.rs`、`birthtime-probe.stdout`／`stderr` 与审计 |
+| `materials/standards-probe/` | Standards 评审探针：`permissions_probe.rs`、`permissions-probe-2.stdout`／`stderr`（R3 复现）、首次编译失败的 `permissions-probe.*`（原样保留，不算复现） |
+| `materials/SOURCES.sha256.txt`、`NOT-COPIED.sha256.txt` | 复制文件的来源与哈希；只记哈希、未复制的文件及原因 |
+| `checks/volume-facts/` | 实现前的卷事实实验：只读探针源码、镜像矩阵脚本与日志（APFS、HFS+、exFAT 两份评审镜像副本、FAT32）、设备号核对、APFS 文档摘录；镜像只记哈希 |
+| `checks/red-r3-unreadable-before-save` | 零命中的无效运行（测试编辑尚未生效），`INCOMPLETE`，原样保留 |
+| `checks/red-r3-unreadable-before-save-2`、`green-r3-unreadable-before-save` | R3 RED（2 项）→ GREEN（69 项） |
+| `checks/red-r1-times-only`、`red-r1-platform-times-only` | R1 RED：宿主（current、Run 受理）与平台身份 |
+| `checks/red-r2-volumes`、`green-r2-volumes` | R2 RED → GREEN：真实 hdiutil 镜像（APFS×2、exFAT、FAT），`#[ignore]` 用例显式运行 |
+| `checks/red-ts-unidentifiable-volume`、`green-ts-unidentifiable-volume` | 新拒绝原因的界面说明 RED → GREEN |
+| `checks/green-r1-r2-identity`、`green-platform-identity` | 身份模型 GREEN：宿主 72 项、平台 11 项 |
+| `checks/crapper-70b35333.txt`、`dryer-70b35333.txt`、`mutator-*-70b35333.txt` | 质量工具原始输出（隔离副本，文件头写明参数） |
+| `checks/manual-mutants/` | 手工变异 mr1–mr8：基线、变异运行与 `compare` 报告；驱动与计划在 `plans/manual-mutants/` |
+| `checks/pnpm-check-*` | 最终完整检查 |
+
+本轮没有新的实机观察，没有重新构建 bundle、重开应用或改动系统权限、TCC。上方截图不作为本轮修复的证据。

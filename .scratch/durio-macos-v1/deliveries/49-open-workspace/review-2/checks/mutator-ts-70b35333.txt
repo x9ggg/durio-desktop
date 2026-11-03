@@ -1,0 +1,46 @@
+# 同上候选与隔离副本；mutator --no-coverage --timeout-factor 3；默认测试命令（apps/desktop 的 node --test）；变异文件 workspaceView.ts 全部位点
+Wrote /private/tmp/claude-501/-Users-nineofour-Durio-desktop/131b8f3e-892b-4120-9b9f-2e61a11ec9be/scratchpad/wt49r2/.metrics/mutate/durio_desktop/store.edn
+Wrote /private/tmp/claude-501/-Users-nineofour-Durio-desktop/131b8f3e-892b-4120-9b9f-2e61a11ec9be/scratchpad/wt49r2/.metrics/mutate/durio_desktop/store/CoreStore.edn
+Wrote /private/tmp/claude-501/-Users-nineofour-Durio-desktop/131b8f3e-892b-4120-9b9f-2e61a11ec9be/scratchpad/wt49r2/.metrics/mutate/durio_desktop/workspace.edn
+Wrote /private/tmp/claude-501/-Users-nineofour-Durio-desktop/131b8f3e-892b-4120-9b9f-2e61a11ec9be/scratchpad/wt49r2/.metrics/mutate/durio_desktop/workspace/ProtectedDirs.edn
+Wrote /private/tmp/claude-501/-Users-nineofour-Durio-desktop/131b8f3e-892b-4120-9b9f-2e61a11ec9be/scratchpad/wt49r2/.metrics/mutate/durio_desktop/workspace/Refused.edn
+Wrote /private/tmp/claude-501/-Users-nineofour-Durio-desktop/131b8f3e-892b-4120-9b9f-2e61a11ec9be/scratchpad/wt49r2/.metrics/mutate/durio_desktop/workspace/Workbench.edn
+Wrote /private/tmp/claude-501/-Users-nineofour-Durio-desktop/131b8f3e-892b-4120-9b9f-2e61a11ec9be/scratchpad/wt49r2/.metrics/mutate/durio_desktop/workspace/WorkspaceRoot.edn
+Wrote /private/tmp/claude-501/-Users-nineofour-Durio-desktop/131b8f3e-892b-4120-9b9f-2e61a11ec9be/scratchpad/wt49r2/.metrics/mutate/durio_platform/macos.edn
+Wrote /private/tmp/claude-501/-Users-nineofour-Durio-desktop/131b8f3e-892b-4120-9b9f-2e61a11ec9be/scratchpad/wt49r2/.metrics/mutate/durio_platform/macos/MacOs.edn
+Wrote /private/tmp/claude-501/-Users-nineofour-Durio-desktop/131b8f3e-892b-4120-9b9f-2e61a11ec9be/scratchpad/wt49r2/.metrics/mutate/workspaceView.edn
+KILLED    apps/desktop/src/workspaceView.ts:40 === -> !==
+KILLED    apps/desktop/src/workspaceView.ts:43 === -> !==
+KILLED    apps/desktop/src/workspaceView.ts:88 !== -> ===
+KILLED    apps/desktop/src/workspaceView.ts:88 && -> ||
+KILLED    apps/desktop/src/workspaceView.ts:88 !== -> ===
+KILLED    apps/desktop/src/workspaceView.ts:89 && -> ||
+KILLED    apps/desktop/src/workspaceView.ts:90 > -> >=
+KILLED    apps/desktop/src/workspaceView.ts:90 0 -> 1
+KILLED    apps/desktop/src/workspaceView.ts:107 === -> !==
+KILLED    apps/desktop/src/workspaceView.ts:107 false -> true
+KILLED    apps/desktop/src/workspaceView.ts:108 === -> !==
+KILLED    apps/desktop/src/workspaceView.ts:108 false -> true
+KILLED    apps/desktop/src/workspaceView.ts:111 true -> false
+KILLED    apps/desktop/src/workspaceView.ts:136 ?. -> .
+SURVIVED  apps/desktop/src/workspaceView.ts:136 ?? -> ||
+KILLED    apps/desktop/src/workspaceView.ts:136 ?. -> .
+SURVIVED  apps/desktop/src/workspaceView.ts:136 ?? -> ||
+SURVIVED  apps/desktop/src/workspaceView.ts:137 ?? -> ||
+KILLED    apps/desktop/src/workspaceView.ts:152 false -> true
+KILLED    apps/desktop/src/workspaceView.ts:162 true -> false
+KILLED    apps/desktop/src/workspaceView.ts:165 === -> !==
+KILLED    apps/desktop/src/workspaceView.ts:166 false -> true
+KILLED    apps/desktop/src/workspaceView.ts:168 false -> true
+Function          Namespace      Killed  Survived  Uncovered  Sites   Score
+---------------------------------------------------------------------------
+problemText       workspaceView       0         0          0      0    n/a
+reasonText        workspaceView       0         0          0      0    n/a
+workbenchPanel    workspaceView       2         3          0      5  40.0%
+currentView       workspaceView       5         0          0      5 100.0%
+describeDirectory workspaceView       2         0          0      2 100.0%
+followWorkbench   workspaceView       5         0          0      5 100.0%
+openNotice        workspaceView       6         0          0      6 100.0%
+---------------------------------------------------------------------------
+Total                                20         3          0     23   87.0%
+# exit=3

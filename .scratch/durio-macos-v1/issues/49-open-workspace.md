@@ -3,16 +3,16 @@
 ID: 49
 Type: task
 Status: ready-for-agent
-State: open（实现与 review-1 修复已本地提交，待复审与用户验收；未关闭）
+State: open（实现与 review-1、review-2 修复已本地提交，待复审与用户验收；未关闭）
 Assignee: Claude Code 本地会话（2026-11-03 起实施，分支 codex/p1-49-open-workspace，基线 4baa8241）
 Blocked by: none
 Parent: 47
 Stage: P1
 GitHub: none
 GitHub last known: not-created
-Implementation commits: 674af331, 02e14940, a69479f1, ee449c18, b253772b, 0b602a0b, 1d6897fa（首轮代码候选）；review-1 修复 882fde21, 942dc938, 4417b07c, 84d2288e, ff1ca78e（最终代码候选）；记录另行提交
+Implementation commits: 674af331, 02e14940, a69479f1, ee449c18, b253772b, 0b602a0b, 1d6897fa（首轮代码候选）；review-1 修复 882fde21, 942dc938, 4417b07c, 84d2288e, ff1ca78e；review-2 修复 a6698771, 70b35333（最终代码候选）；记录另行提交
 Sync: pending（本地认领实施；恢复后按真实映射同步正文、父子及阻塞关系与实施记录）
-Updated: 2026-11-03（review-1 的 F1–F4 已修复，待复审与用户验收）
+Updated: 2026-11-03（review-2 的 R1–R3 已修复，待复审与用户验收）
 
 父规格：[47：P1 创建并运行](47-p1-create-and-run.md)。沿用其已确认范围、领域契约、验证规则与授权边界；编号为本地编号。
 
@@ -138,8 +138,94 @@ Updated: 2026-11-03（review-1 的 F1–F4 已修复，待复审与用户验收�
 - 与票 48 整合时新增的共享改动：`store.rs`（迁移 9 重建 `workspace`，`MIGRATIONS` 共 9 条；`workspaces()` 恢复为生产方法；`current_workspace()`／`workspace_root()` 同时返回登记时的目录身份）、`crates/platform`（`Platform` 新增 `directory_identity`，任何实现或测试替身都要补上）、`crates/protocol`（`DirectoryProblem` 新增 `Replaced`／`Unverified`，整合后重新生成 TS）、`main.rs`（重新注册 `list_workspaces`）、`gateway.rs` 测试替身、`workspace.rs`、`run_manager.rs`／`run_manager/tests.rs`、`workspaceView.ts`。若票 48 新增了迁移，或有断言 schema 版本为 8 的测试，整合时须重排迁移编号并重算。此前的 merge-tree 结果不代表当前两票已集成通过。
 - 仍未覆盖：文件监听（票 51）；P0 时期禁区内的旧 Workspace 在受理 Run 时不复核禁区；`/System/Volumes/Data/…` 保守拒绝；TCC 只测了桌面文件夹与 ad-hoc debug 构建。均沿用上方记录，本轮未处理。
 
+## Review-2 fixes（2026-11-03，本地提交、未推送；待复审）
+
+协调者对 `edae5e18 → 065b043b`（代码 `ff1ca78e`）安排的 review-2 结论：3 项 P2（R1／R2／R3）；F2 只读登记查询、F4 文档修正已闭合，本轮不重做。另有旧记录的 AC2 兼容例外待用户明确接受（见下）。复审报告、候选身份、两位评审与协调者跨卷实验的探针源码和原始输出原样归档在 [review-2/materials](../deliveries/49-open-workspace/review-2/materials/)：`SOURCES.sha256.txt` 逐一记录来源路径，复制后已复核；`NOT-COPIED.sha256.txt` 列出只记哈希的文件，包括与 `ff1ca78e`／`065b043b` 逐字节相同的冻结副本、cargo target 缓存和两份 64 MiB exFAT 镜像。评审探针是复现依据，不是本轮实施期的 TDD RED。
+
+实施者：Claude Code 本地会话（`implement`＋`ub-mode`），同一 worktree 与分支，固定起点 `065b043b`。提交：`2b5dbcb4`（归档复审材料）、`a6698771`（R3）、`70b35333`（R1／R2）及本记录提交（质量工具、手工变异与最终检查的结果随记录提交）；最终代码候选 `70b35333`。只用合成目录、临时数据区和本轮自建或复制的磁盘镜像（挂到本轮独有的挂载点，均已卸载）；评审原镜像只复制，复制前后哈希一致，原件未挂载、未改动。未访问真实应用数据库、凭证或 Keychain，未 source 服务 env，未调用模型，未重置 TCC；未推送、合并、发布或写 GitHub。父票 47 原字节不变（SHA-256 `30f281b1…f564`）。本节不表示票 49 已通过复审或验收。
+
+**用户裁定（2026-11-03，本轮）。** 不提供持久对象编号的卷（exFAT、FAT 等；SMB／NFS 未测，按同类处理）上，目录身份无法可靠确认。这类卷上的目录在打开时拒绝（选项「拒绝打开（推荐）」）。这是产品支持范围的收窄：初版不支持 exFAT／FAT 外接盘和网络卷上的项目；APFS 与 Mac OS 扩展（HFS+）卷不受影响，包括外接卷的卷根。
+
+| 发现                                                 | 复审触发                                                                                                                                                                              | 根因                                                                                                  | 修复                                                                                                                                                                                                                                                                                 | 闭合证据（`review-2/checks/`）                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| ---------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| R1／P2：同一目录只改时间即被认成替换                 | `touch -t 202001010000 <A>`：持有的 fd 与路径的 inode、设备号都没变，macOS 回拨了创建时间；`current()` 返回 `Replaced`，重开得到 `reused=false` 并新建 Workspace／Project             | 身份含创建时间，而创建时间是可改的元数据                                                              | 身份改为「卷 UUID＋卷内对象编号」，不含创建时间；current、写库前确认与 Run 受理都经 `usable`／`still_registered` 判断                                                                                                                                                                | RED `red-r1-times-only`（宿主：只改时间后 current 为 `Replaced`；Run 受理以 `Replaced` 拒绝）、`red-r1-platform-times-only`（`born_ns` 被回拨）→ GREEN `green-r1-r2-identity`、`green-platform-identity`：只改时间后，当前项、重启读取与重开（`reused=true`，同一 Workspace）均为同一目录，Run 被受理并完成                                                                                                                                                                                    |
+| R2／P2：同一挂载路径换成另一个卷，仍沿用旧 Workspace | 两份 VolumeUUID 不同的 exFAT 镜像先后挂到同一路径，卷根都是 inode=5、born_ns=0；B 的 current 为 `Available`，`open(B)` 得到 `reused=true`                                             | 身份不含卷；设备号是挂载期的瞬态值，先后挂载的卷可能拿到同一个；exFAT／FAT 的对象编号由目录项位置合成 | 平台从卷根读卷 UUID（`getattrlist` `ATTR_VOL_UUID`），并核对三次读取的设备号一致，确认读到的是同一个已挂载的卷。只在 APFS／HFS+ 上给出身份，其他卷返回 `Unidentifiable`，打开时以 `UnidentifiableVolume { file_system }` 拒绝（用户裁定）。迁移 10 新增 `root_volume`／`root_object` | RED `red-r2-volumes`（真实 hdiutil 镜像：两个 APFS 卷根编号同为 2，再把创建时间改到同一时刻，B 显示 `Available`；exFAT 上的目录被打开）、`red-ts-unidentifiable-volume`（提示为 `undefined`）→ GREEN `green-r2-volumes`：B 显示 `Replaced`，重开 B 登记新的 Project／Workspace；重新挂载 A 后 `reused=true`，回到 A 原来的 Workspace；exFAT、FAT 的卷根与子目录都被拒绝，什么都不登记，当前项不变。`green-platform-identity` 用 `df`＋`diskutil` 对照卷 UUID；`green-ts-unidentifiable-volume` |
+| R3／P2：写库前目录已不可读，仍登记成功               | 真实 `Workbench::open` 核对完成后、写库前 `chmod 000`（`read_dir` 已是 EACCES，身份不变）：返回 `Opened`／`Available`，新增登记并切换当前项，紧接着 `current()` 为 `PermissionDenied` | 写库前只确认身份，没有重新读取；呈现的空／非空沿用核对时的结果                                        | `save` 在取得核心库后、写入前，按与查询相同的 `usable` 规则确认：仍是登记的那个目录且可读。失败则不写、不切换；成功时呈现这次读到的空／非空。`WorkspaceRoot` 不再携带过期的 `empty`                                                                                                  | RED `red-r3-unreadable-before-save-2`（不可读仍 `Opened`；核对后加入文件仍显示 `empty: true`）→ GREEN `green-r3-unreadable-before-save`（69 项）。沿用 F3 的确定性交错（占住唯一的阻塞线程，核对完成唤醒后、future 恢复前施加变化），移走、替换、不可读三种都回归：不新增 Project／Workspace，不切换原当前项。第一次 RED 运行 `red-r3-unreadable-before-save` 零命中（测试编辑尚未生效），`INCOMPLETE` 原样保留，不算 RED                                                                      |
+
+**目录身份方案（替代 Review-1 的「编号＋创建时间」）。**
+
+- **身份构成。** `DirectoryIdentity { volume, object }`，即卷 UUID（16 字节）加卷内对象编号（`st_ino`），只保存在应用数据区的核心库里；不向项目目录写任何文件，不 `git init`。
+- **读取顺序。** `stat` → `statfs`（`f_fsid` 的设备号须与 `stat` 相同）→ 对 `statfs` 给出的卷根调用 `getattrlist`，同时取 `ATTR_CMN_DEVID` 与 `ATTR_VOL_UUID`，设备号须仍相同。设备号只用来确认三次读取落在同一个已挂载的卷上，不进入身份。设备号不一致时报「卷发生了变化」，目录不可用，不当作同一目录。
+- **只在两种卷上给出身份。** 给出身份的卷格式只有 `apfs`、`hfs`，依据是格式文档写明的编号分配方式（`checks/volume-facts/`）：
+  - APFS：编号取自卷超级块的 `apfs_next_obj_id`，即「下一个将分配给文件系统对象的标识」（Apple File System Reference 2020-06-22）。
+  - HFS+：目录编号（CNID）按 `nextCatalogID` 递增分配，32 位用尽回绕后才复用（TN1150）。
+  - 其他格式，以及没有卷 UUID 的卷，都是 `Unidentifiable`。
+- **本机实测（本轮自有镜像）。** 所有卷都能读到卷 UUID。`touch -t` 在 APFS／HFS+ 上回拨创建时间，所有卷的编号都不变。删除后在同一路径新建：APFS、HFS+、exFAT 都得到新编号；FAT32 的编号（2）与创建时间（1 秒精度）都与原目录相同，旧方案在 FAT 上本来就无法区分。
+- **能保证的。** 同一目录改名、在卷内移动、只改时间等元数据、所在卷卸载后重新挂载（设备号可能改变），身份都不变。同一路径上换成新目录（新编号），或同一挂载路径上换成另一个卷（UUID 不同），都显示 `Replaced`、阻止新 Run；重开时登记新的 Project／Workspace，原记录与历史保留。
+- **失败方式与剩余风险（未处理）。**
+  - 逐字节复制的卷（`dd`、`asr`、复制磁盘镜像）与原卷共享 UUID 和对象编号：挂到同一路径时被认成同一目录。不向目录写标识就无法区分。
+  - HFS+ 在 CNID 回绕之后可能复用编号。
+  - APFS 文档描述了编号的分配方式，但不像事务号、文档号那样逐字写明「不得复用」；本方案依赖已文档化的分配方式。
+  - 三次读取之间若卷被卸载，又有另一个卷以同一设备号挂上（微秒级窗口），无法发现。
+  - 原目录移到别处后从新位置打开，会登记为新的 Workspace（重新定位仍属后续）。
+  - 身份要读取卷根的属性（`statfs` 给出的挂载点）。卷根不可访问时，目录显示为不可用、打开被拒绝。外接 APFS／HFS+ 卷在 TCC「可移动卷」保护下能否读取卷属性，本轮没有实机验证（票 74 的签名构建矩阵）。
+- **只能保守拒绝的情形。** 卷不提供身份时，打开即拒绝；已登记的记录在确认时若遇到这样的卷（例如原 APFS 卷的挂载点上换成了 exFAT 卷），按 `Replaced` 处理。
+
+**旧记录兼容。**
+
+- **版本 7／8 的记录。** 行为不变：没有身份，显示 `Unverified`、阻止新 Run，重开时登记新的 Workspace，原历史经 `list_workspaces` 只读可查。
+- **新增兼容影响：版本 9 的记录。** 这些记录保存了编号与创建时间，但没有卷，升级后同样为 `Unverified`。哪怕目录实际未变，重开也会登记新的 Workspace；原有两列原值保留，不按升级时路径上的目录补造卷。版本 9 只存在于本分支 review-1 代码建立的开发数据区，从未发布。
+- **待用户决定。** 「v7／v8（现在加上 v9）旧记录重开必建新 Workspace，目前没有接回入口」仍是 AC2 的兼容例外，尚未获用户明确接受。本轮保留这一已披露的行为，不把它写成用户已接受或 AC2 已全部通过，也没有为它扩建重新定位功能。
+
+**迁移 10。** 只用 `ALTER TABLE … ADD COLUMN` 新增 `root_volume BLOB`（为 NULL 或长度 16）和 `root_object INTEGER`（两列同为 NULL 或同时有值），并建唯一索引 `(root_path, root_volume, root_object)`；不重建表。行、rowid（登记顺序）以及 `task`／`run`／`current_workspace` 的引用都不变；迁移 1–9 不改写，不清库。迁移沿用启动器既有的单事务与失败整体回滚。新测试 `upgrading_a_version_9_core_store_keeps_its_records_and_confirms_none_of_them` 用合成的版本 9 库验证：登记顺序、当前项与 task 引用保留，原两列的值不变，新列为 NULL，记录显示 `Unverified`，重开不复用，schema 版本为 10。这项测试在迁移写好之后才补，没有 RED，由手工变异证明有效（见下）。版本 1、2、3、4、7、8 的既有升级测试仍然通过。
+
+**R3 的保证边界。** 最终确认在 `save` 里进行：持有核心库锁之后、执行 SQL 写入之前，确认路径仍解析到它自己、对象身份相同、目录可读（读取第一个条目），打开结果呈现的就是这次读取的结果。确认之后到提交，以及提交之后，目录的变化都由下一次读取反映。文件系统与 SQLite 没有共同事务，这不是文件监听（票 51）。这次读取在持有核心库锁的异步线程上执行。同一目录刚在阻塞线程里核对过；如果恰在这期间 TCC 被重置为「未决定」，这次读取理论上可能停在授权窗上。这一点未验证，记为剩余。
+
+**ub-mode 工具（隔离副本：`70b35333` 工作树的 APFS 克隆，无 `.git`／`target`；`review-2/checks/`）。**
+
+- **crapper**（`crapper-70b35333.txt`）：本轮新增或改动的函数均低于 10。最高是 `workspace::check` 9.6（CC 9；弱身份卷那一支只由 ignored 的镜像用例覆盖，不计入覆盖率），其次 `problemText` 9.0、`open_workspace` 与 `Workbench::open` 8.0、`directory_identity` 与 `still_registered` 7.0，新增的 `statfs`／`same_volume`／`volume_uuid` 不超过 3。
+- **dryer**（0.8，含测试文件，`dryer-70b35333.txt`）：唯一候选仍是票 45 时期 `run_manager/tests.rs` 两条调用同一辅助函数的单行测试（行号因本轮插入后移），不属本轮，未处理。
+- **mutator**（`--no-coverage --timeout-factor 3`，测试命令不含 ignored 镜像用例）：
+  - `workspace.rs` 7/7、`store.rs` 本轮行 2/2、平台 `macos.rs` 本轮行 18/18 KILLED。
+  - `workspaceView.ts` 20/23：3 个存活都在首轮 `a69479f1` 的 `workbenchPanel`（`?? ''`／`??` 改 `||`），首轮交付记录已判为等价变异，不属本轮。
+- **手工变异**（`checks/manual-mutants/`，驱动 `plans/manual-mutants/manual_mutants.py`，每次运行后从 worktree 还原、`touch` 并逐字节核对）：mutator 没有覆盖身份构成、可靠卷格式名单、迁移 SQL、复用查询与 Run 受理的身份传递，改用手工变异 mr1–mr8，均 `compare` KILLED，且由预期用例杀死：
+  - mr1 身份去掉卷：被 APFS 双卷镜像用例杀死。
+  - mr2 身份去掉对象编号：被同路径新目录用例杀死。
+  - mr3 任何卷格式都当作可靠：被 exFAT／FAT 镜像用例杀死。
+  - mr4 身份重新混入创建时间：被只改时间的宿主用例与 Run 用例杀死。
+  - mr5 写库前只确认身份：被不可读用例杀死。
+  - mr6 迁移 10 按版本 9 的编号补造新列：被版本 9 升级用例杀死。第一次比较声明的诊断写错，结果 `INVALID`，原样保留；`compare-2` 以实际失败的断言（`Replaced` 而非 `Unverified`）重新比较。
+  - mr7 重开仍按版本 9 的两列匹配：被版本 9 升级用例杀死。
+  - mr8 Run 受理不带登记的身份：被只改时间的 Run 用例杀死。
+- **未覆盖的变异。** 删掉「三次读取设备号一致」的核对、删掉「UUID 非零」的核对：这两种情形在测试中无法诚实触发（卷在读取间被换掉；APFS／HFS+ 卷没有 UUID）。mutator 把两处 `==` 改成 `!=` 的变异已被杀死，但「整条核对删掉」的变异会存活。
+- **既有统计。** review-1 的 mm8 存活与其他记录、本轮的无效运行都原样保留，未改写旧统计；不沿用票 43 的指标例外。
+
+**检查。** `pnpm check`（`checks/pnpm-check-70b35333`，最终代码 `70b35333`，工作区只有未提交的记录与证据）：PASS。宿主 180（另 3 项 ignored：原有子进程用例 1 项，本轮镜像用例 2 项），平台 1＋7＋11（另 1 项 ignored），协议 3、监督器 6、前端 49、Gateway 24、脚本 36，共 317 项通过。`ff1ca78e` 的 310 项结果中被本轮改动覆盖的路径，已由这次重跑取代。两项镜像用例不在 `pnpm check` 里，由 `green-r2-volumes` 与手工变异的 `volumes-baseline` 单独运行并通过。`a6698771`、`70b35333` 的 pre-commit hook 也都运行了 `pnpm check` 并通过（未另存档）。
+
+**勘误（Review-1 fixes 的以下判断保留原文，按 review-2 反例更正）。**
+
+- 「目录身份方案。身份为文件系统对象编号（`st_ino`）与创建时间……不含设备号……」：创建时间可以修改（R1），身份不含卷（R2）。目录身份不足以区分同一目录与另一目录，由上方新方案取代。
+- 同段「限制：exFAT 等创建时间精度较粗的卷上……无法区分」：低估了问题。exFAT 卷根的身份恒为编号 5、创建时间 0，不同卷之间就会冲突；FAT 上删除后新建，编号与创建时间完全相同。这类卷现在打开时就拒绝。
+- F3 行「闭合证据」与「保证只到这次确认为止」：那次确认只覆盖对象身份，没有覆盖可读性，所以 F3 没有全部闭合。由 R3 补足，保证边界见上。
+- mm8（身份去掉创建时间）SURVIVED 的说明「保留创建时间的依据是 exFAT 探针」：创建时间已不再进入身份。弱身份卷的风险改由拒绝打开处理；mm8 的存活记录原样保留。
+- Delivery record「外接卷根（`/Volumes/<名>`）允许登记」：现在只允许 APFS／HFS+ 卷。
+
+**原生面板／TCC。** 本轮没有新的原生 UI 或 TCC 观察，没有重新构建 bundle、重开应用或改动系统权限。新的「无法可靠识别」拒绝提示、`Replaced`／`Unverified` 的新文案，以及写库前的可读性确认，都只有自动测试证据。交付目录的 12 张截图仍只属于 `1d6897fa`。
+
+**整合注意（本轮新增）。**
+
+- 与票 48 整合时新增的共享改动：
+  - `store.rs`：迁移 10，`MIGRATIONS` 共 10 条，身份列改为 `root_volume`／`root_object`。
+  - `crates/platform`：`Platform::directory_identity(dir, metadata) -> io::Result<Identified>`，新增 `Identified`；`DirectoryIdentity` 改为 `{ volume, object }`。任何实现或测试替身都要相应修改。
+  - `crates/protocol`：`NotOpenedReason::UnidentifiableVolume { file_system }`，整合后重新生成 TS。
+  - `gateway.rs` 测试替身。
+  - `workspace.rs`／`workspace/tests.rs`：新增两项 `#[ignore]` 用例，经 `hdiutil` 建立并挂载磁盘镜像，由 `check:evidence` 显式运行，不在 `pnpm check` 内。
+  - `run_manager/tests.rs`、`workspaceView.ts`。
+- 若票 48 新增了迁移，整合时须重排编号；断言 schema 版本为 10 的测试要随之更新。
+
 ## Comments
 
 - 2026-11-03：用户确认 29 张纵向切片后，本票作为 47 的子票在本地发布；标题、范围与直接依赖沿用已确认方案。未认领、未实施、未提交、未推送或写 GitHub，父票 47 保持不变。
 - 2026-11-03：Claude Code 本地会话认领并在独立 worktree 实施（分支 `codex/p1-49-open-workspace`，起点 `4baa8241`），实现与验证本地提交（最终代码候选 `1d6897fa`），系统面板与 TCC 由用户配合实机确认；交回独立复审与用户验收，未关闭本票，父票 47 未改，未推送、未合并、未写 GitHub。
 - 2026-11-03：独立复审（候选 `edae5e18`）提出 F1–F3（P2）与 F4（P3）。同一会话按授权在原 worktree 修复并本地提交（`0d615c0d`、`882fde21`、`942dc938`、`4417b07c`、`84d2288e`、`ff1ca78e` 及记录提交，最终代码候选 `ff1ca78e`），详见 Review-1 fixes；交回复审，本票保持 open，父票 47 未改，未推送、未合并、未写 GitHub。
+- 2026-11-03：review-2（候选 `065b043b`，代码 `ff1ca78e`）提出 R1–R3（P2）。同一会话按授权在原 worktree 修复并本地提交（`2b5dbcb4`、`a6698771`、`70b35333` 及记录提交，最终代码候选 `70b35333`）。用户裁定：不提供持久对象编号的卷（exFAT、FAT 等）上的目录在打开时拒绝。旧记录（v7／v8，以及新增的 v9）重开必建新 Workspace 的 AC2 兼容例外仍待用户接受。详见 Review-2 fixes；交回复审，本票保持 open，父票 47 未改，未推送、未合并、未写 GitHub。
