@@ -77,3 +77,4 @@ Implementation commits: fa5887a9（宿主＋界面）、9b826429（补杀变异�
 - 2026-11-04：票 59 交接（协调者登记）：恢复前须看 `RunSummary.unsettled_processes` 或 ToolCall 的 `collection` 是否为 Pending——收束未确认的命令仍持有写入归属（`hold_until_settled`），不得在其上恢复。
 - 2026-11-04：前置已关闭，认领实施；本票分支 `codex/p1-63-checkpoint-restore`。未推送、未写 GitHub。
 - 2026-11-04：实施完成（`fa5887a9`、`9b826429`），Delivery record 与交付目录已记录；State 保持 open，待协调者整合核对。未推送、未写 GitHub。
+- 2026-11-04：整合（merger 登记）：合并提交 `b604df72`（`codex/p1-remaining` 52ed75eb 并入本票，无文本冲突）；最终迁移序号为第 23 条（`-- 票 63：` checkpoint_restore、restore_item），集成分支原有 22 条原位不动。验证：`cargo test -p durio-desktop` 505 通过／14 忽略、`pnpm -r typecheck`、`pnpm protocol:check`、desktop 前端 254/254，hook `pnpm check` 通过，见 `deliveries/63-checkpoint-restore/checks/merge-1/pre-commit.txt`。
