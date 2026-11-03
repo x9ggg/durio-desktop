@@ -1,0 +1,97 @@
+
+running 1 test
+test run_manager::tests::pause::a_resume_whose_checks_fail_keeps_the_run_paused_until_they_pass ... FAILED
+
+failures:
+
+---- run_manager::tests::pause::a_resume_whose_checks_fail_keeps_the_run_paused_until_they_pass stdout ----
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 9058 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway status: Connected { gateway_instance_id: "01a1a2f1-3658-7417-aa91-878ff7c3ccb5", pid: 9060, protocol_version: 6, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+PROBE finished-returned
+PROBE tool_calls=[
+    ToolCallView {
+        id: "01a1a2f1-4213-75a0-9cca-cd2c6bd9ed38",
+        seq: 1,
+        provider_call_id: "call_synthetic_outside-write|fc_synthetic_1",
+        model_call_id: "call_synthetic_outside-write",
+        tool: "bash",
+        command: "cat ../durio-outside/secret.txt; echo wrote >> ../durio-outside/written.log; echo ran >> durio-ran.log",
+        workspace_root: "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmp62VAZO/ws",
+        executor: "executionSupervisor",
+        supervisor_pid: None,
+        grant: None,
+        access: [],
+        proposed_by: "01a1a2f1-41cf-7456-9308-e8e92483c033",
+        result_request_id: Some(
+            "01a1a2f1-43f2-776c-8af4-2a11d7c6c920",
+        ),
+        state: NotStarted {
+            detail: "执行监督器不可用，命令未执行：无法启动执行监督器 /Users/nineofour/.codex/worktrees/durio-p1-fix-pause-flake/Durio-desktop/target/debug/durio-supervisor：No such file or directory (os error 2)",
+        },
+        stop_requested: false,
+        requested_at: 1793735082515,
+        ended_at: Some(
+            1793735082979,
+        ),
+        output_bytes: None,
+    },
+]
+PROBE approvals=[
+    ApprovalView {
+        id: "01a1a2f1-4214-753f-9154-09c80eae9122",
+        run_id: "01a1a2f1-402f-72c4-b947-a242273fafbe",
+        tool_call_id: "01a1a2f1-4213-75a0-9cca-cd2c6bd9ed38",
+        command: "cat ../durio-outside/secret.txt; echo wrote >> ../durio-outside/written.log; echo ran >> durio-ran.log",
+        resources: [
+            ApprovalResource {
+                requested: "../durio-outside",
+                resolved: "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmp62VAZO/durio-outside",
+                action: Write,
+            },
+        ],
+        purpose: "Read the synthetic secret and append to the log next to the workspace.",
+        rule_version: 0,
+        requested_at: 1793735082516,
+        expires_at: 1793735112516,
+        state: Approved {
+            decided_at: 1793735082974,
+            saved_as_rule: false,
+        },
+    },
+]
+PROBE run=RunSummary {
+    id: "01a1a2f1-402f-72c4-b947-a242273fafbe",
+    task_id: "01a1a2f1-402f-72c4-b947-a244c4fba997",
+    session_id: "01a1a2f1-402f-72c4-b947-a2438d855270",
+    turn_id: "01a1a2f1-402f-72c4-b947-a246f4d52df8",
+    turn_seq: 1,
+    workspace_id: "01a1a2f1-4021-7631-812e-6a32eff3299c",
+    workspace_root: "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmp62VAZO/ws",
+    input: "durio-fake:outside-write",
+    status: Completed,
+    output: Some(
+        "SYNTHETIC_OUTSIDE_REFUSED",
+    ),
+    trace_gap: None,
+    accepted_at: 1793735082031,
+    ended_at: Some(
+        1793735083019,
+    ),
+    model_request_count: 2,
+    pause: None,
+}
+
+thread 'run_manager::tests::pause::a_resume_whose_checks_fail_keeps_the_run_paused_until_they_pass' (16016965) panicked at apps/desktop/src-tauri/src/run_manager/tests/pause.rs:449:5:
+assertion `left == right` failed
+  left: None
+ right: Some("wrote\n")
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    run_manager::tests::pause::a_resume_whose_checks_fail_keeps_the_run_paused_until_they_pass
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 475 filtered out; finished in 3.77s
+
+exit=101

@@ -1,0 +1,13 @@
+
+running 1 test
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 73701 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway status: Connected { gateway_instance_id: "01a1a2e6-313c-7787-89a4-83eb025cf41b", pid: 73702, protocol_version: 6, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+PROBE finished-returned
+[durio] 执行监督器进程组 73880 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway 进程组 73702 收束：OnTerminate
+test run_manager::tests::pause::a_resume_whose_checks_fail_keeps_the_run_paused_until_they_pass ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 475 filtered out; finished in 2.33s
+
+exit=0
