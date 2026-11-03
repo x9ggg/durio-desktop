@@ -215,6 +215,50 @@ async fn a_user_stop_between_the_dispatch_check_and_the_enqueue_never_lets_the_c
     fx.shutdown().await;
 }
 
+/// Run 结束时只停止它自己的在途命令：另一个 Run 的命令照常运行、自然结束。
+#[tokio::test]
+async fn stopping_one_run_leaves_the_command_of_another_run_running() {
+    let fx = fx().await;
+    fx.withhold_cancels();
+    // 另一个不重叠的 Workspace：两个 Run 的命令同时运行，互不等写入归属。
+    let elsewhere = tempfile::tempdir().unwrap();
+    let other = fx
+        .store
+        .lock()
+        .unwrap()
+        .register_workspace(elsewhere.path().to_str().unwrap())
+        .unwrap()
+        .id;
+    let first = fx.start("durio-fake:shell-gated");
+    let (first_tool, _, shell) = fx.slow_command_running(&first.id).await;
+    let second = match fx
+        .manager
+        .start_run(&other, "durio-fake:shell-trapped", &key())
+    {
+        Ok(RunAcceptance::Accepted { run, .. }) => run,
+        other => panic!("accepted: {other:?}"),
+    };
+    pid_in(&elsewhere.path().canonicalize().unwrap(), "durio-shell.pid").await;
+
+    stopping(fx.manager.stop_run(&second.id));
+    fx.finished(&second.id).await;
+    let still_running = fx.run(&first.id).status == RunStatus::Running && alive(shell);
+    std::fs::write(fx.workspace.join("durio-go"), "").unwrap();
+    let tool = fx.tool_ended(&first.id, &first_tool).await;
+
+    assert!(still_running, "the other run's command was not touched");
+    assert_eq!(
+        tool.state,
+        ToolCallState::Exited {
+            exit_code: 5,
+            signal: None
+        }
+    );
+    assert_eq!(tool.host_stop, None);
+    fx.finished(&first.id).await;
+    fx.shutdown().await;
+}
+
 // ---- 停止与最终模型发送（中继的发送判定）----
 
 /// 在中继的 `seam` 处停止该 Run。返回结束的 Run 详情与上游收到的请求数。
@@ -582,10 +626,11 @@ async fn orphans_whose_leader_is_gone_are_left_alone_and_hold_the_workspace_unti
         !ran_while_held && still_waiting,
         "the workspace stayed held"
     );
-    assert!(matches!(
+    assert_eq!(
         settled.collection,
-        Some(ProcessCollection::Collected { .. })
-    ));
+        Some(ProcessCollection::Collected { forced: false }),
+        "found gone later; the host never signalled it"
+    );
     assert_eq!(
         done.tool_calls[0].state,
         ToolCallState::Exited {

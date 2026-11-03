@@ -261,17 +261,8 @@ async fn execute(
     drop(command);
     let (mut child, stopped) = spawned?;
     let leader = child.id().expect("刚拉起的子进程有 pid");
-    let started_micros = platform
-        .running_process(leader)
-        .ok()
-        .flatten()
-        .map(|p| p.identity.started_micros);
-    let _ = frames.send(SupervisorFrame::Started {
-        exec_id,
-        leader,
-        started_micros,
-    });
-    let mut read = tokio::task::spawn_blocking(move || {
+    report_start(exec_id, leader, frames);
+    let read = tokio::task::spawn_blocking(move || {
         let mut bytes = Vec::new();
         let _ = output.read_to_end(&mut bytes);
         bytes
@@ -282,30 +273,56 @@ async fn execute(
         Ok(true) => Some(child.wait().await),
         _ => None,
     };
-    let bytes = match &collection {
+    let output = drained(read, &collection).await;
+    // 确认管道的写端只在进入边界前的那一刻由 bash 持有，它已退出，这里不会阻塞。
+    if status.is_some() && !entered.read_to_end(&mut Vec::new()).is_ok_and(|n| n > 0) {
+        return Err(format!("无法进入执行边界，命令未运行：{}", output.trim()));
+    }
+    Ok(Executed {
+        exit: exit_of(status)?,
+        output,
+        collection: collection_of(collection),
+    })
+}
+
+/// 合并输出：收束后管道已关闭，读到底；收束未能确认时仍可能有成员持有写端，只取限时内读到的。
+async fn drained(read: tokio::task::JoinHandle<Vec<u8>>, collection: &GroupStop) -> String {
+    let bytes = match collection {
         GroupStop::Collected { .. } => read.await.unwrap_or_default(),
-        _ => tokio::time::timeout(OUTPUT_DRAIN, &mut read)
+        _ => tokio::time::timeout(OUTPUT_DRAIN, read)
             .await
             .ok()
             .and_then(Result::ok)
             .unwrap_or_default(),
     };
-    let output = String::from_utf8_lossy(&bytes).into_owned();
-    // 确认管道的写端只在进入边界前的那一刻由 bash 持有，它已退出，这里不会阻塞。
-    if status.is_some() && !entered.read_to_end(&mut Vec::new()).is_ok_and(|n| n > 0) {
-        return Err(format!("无法进入执行边界，命令未运行：{}", output.trim()));
+    String::from_utf8_lossy(&bytes).into_owned()
+}
+
+/// 回报命令进程已启动：组长与它的启动时刻（读不到时为 None）。
+fn report_start(exec_id: u64, leader: u32, frames: &mpsc::UnboundedSender<SupervisorFrame>) {
+    let started_micros = durio_platform::current()
+        .running_process(leader)
+        .ok()
+        .flatten()
+        .map(|p| p.identity.started_micros);
+    let _ = frames.send(SupervisorFrame::Started {
+        exec_id,
+        leader,
+        started_micros,
+    });
+}
+
+/// 已回收的组长的退出；组长未退出（未回收）为 None。取不到退出状态时为原因。
+fn exit_of(
+    status: Option<std::io::Result<std::process::ExitStatus>>,
+) -> Result<Option<ExecExit>, String> {
+    let platform = durio_platform::current();
+    match status.map(|s| s.map(|s| platform.exit_cause(s))) {
+        None => Ok(None),
+        Some(Ok(ExitCause::Code(code))) => Ok(Some(ExecExit::Code { code })),
+        Some(Ok(ExitCause::Signal(signal))) => Ok(Some(ExecExit::Signal { signal })),
+        Some(Err(e)) => Err(format!("无法取得命令的退出状态：{e}")),
     }
-    let exit = match status.map(|s| s.map(|s| platform.exit_cause(s))) {
-        None => None,
-        Some(Ok(ExitCause::Code(code))) => Some(ExecExit::Code { code }),
-        Some(Ok(ExitCause::Signal(signal))) => Some(ExecExit::Signal { signal }),
-        Some(Err(e)) => return Err(format!("无法取得命令的退出状态：{e}")),
-    };
-    Ok(Executed {
-        exit,
-        output,
-        collection: collection_of(collection),
-    })
 }
 
 /// 等组长退出或收到停止请求，然后收束整个进程组；组长只观察、不回收。

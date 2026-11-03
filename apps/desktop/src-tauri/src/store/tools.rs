@@ -270,6 +270,7 @@ fn tool_call_row(r: &rusqlite::Row<'_>) -> rusqlite::Result<ToolCallView> {
     let [command, workspace_root, executor, proposed_by] = texts(r, 4)?;
     let (seq, supervisor_pid, result_request_id) = links(r)?;
     let (requested_at, ended_at, output_bytes) = timing(r)?;
+    let (stop_requested, host_stop, process_leader, collection) = stop_columns(r)?;
     Ok(ToolCallView {
         id,
         seq,
@@ -285,14 +286,21 @@ fn tool_call_row(r: &rusqlite::Row<'_>) -> rusqlite::Result<ToolCallView> {
         proposed_by,
         result_request_id,
         state: state_column(r)?,
-        stop_requested: r.get(18)?,
-        host_stop: r.get(21)?,
-        process_leader: r.get(22)?,
-        collection: json_column(r, 23)?,
+        stop_requested,
+        host_stop,
+        process_leader,
+        collection,
         requested_at,
         ended_at,
         output_bytes,
     })
+}
+
+/// 第 18 列与第 21–23 列：Provider 是否请求过停止、宿主为何要求停止、进程组的组长与收束结果（票 59）。
+type StopColumns = (bool, Option<String>, Option<u32>, Option<ProcessCollection>);
+
+fn stop_columns(r: &rusqlite::Row<'_>) -> rusqlite::Result<StopColumns> {
+    Ok((r.get(18)?, r.get(21)?, r.get(22)?, json_column(r, 23)?))
 }
 
 /// 自第 `at` 列起的 4 个文本列。

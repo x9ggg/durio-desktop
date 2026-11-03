@@ -361,6 +361,31 @@ fn check(registered: &Inspected, locations: &Locations) -> ToolCheck {
     problem.map_or(ToolCheck::Matches, |problem| ToolCheck::Problem { problem })
 }
 
+/// 读完登录 shell 的标准输出并等它退出。
+async fn report_of(
+    child: &mut tokio::process::Child,
+) -> std::io::Result<(Vec<u8>, std::process::ExitStatus)> {
+    let mut stdout = child.stdout.take().expect("stdout 已设为 piped");
+    let mut bytes = Vec::new();
+    stdout.read_to_end(&mut bytes).await?;
+    child.wait().await.map(|status| (bytes, status))
+}
+
+/// 到期未报告的登录 shell：收束它的整个进程组（票 59，[`stop_group`]），组里没有运行中的成员之后才回收它。
+/// 返回收束结果的说明。
+async fn cut_off(child: &mut tokio::process::Child, leader: u32) -> String {
+    let plan = StopPlan {
+        grace: Duration::ZERO,
+        kill_wait: crate::supervisor::KILL_WAIT,
+    };
+    let stopped = stop_group(&durio_platform::current(), leader, Leader::Owned, plan).await;
+    let _ = child.try_wait();
+    match stopped {
+        GroupStop::Collected { .. } => "已终止".to_owned(),
+        other => format!("已强制终止，但收束未能确认：{other:?}"),
+    }
+}
+
 /// 运行登录 shell（不继承宿主环境），取它报告的 PATH。到期未报告时终止它的整个进程组。
 async fn probe_login_path(shell: &LoginShell, home: &Path) -> LoginPathProbe {
     let program = match &shell.program {
@@ -398,25 +423,9 @@ async fn probe_login_path(shell: &LoginShell, home: &Path) -> LoginPathProbe {
         Err(e) => return failed(format!("无法启动登录 shell：{e}")),
     };
     let leader = child.id().expect("刚拉起的子进程有 pid");
-    let mut stdout = child.stdout.take().expect("stdout 已设为 piped");
-    let reported = tokio::time::timeout(shell.timeout, async {
-        let mut bytes = Vec::new();
-        stdout.read_to_end(&mut bytes).await?;
-        child.wait().await.map(|status| (bytes, status))
-    })
-    .await;
+    let reported = tokio::time::timeout(shell.timeout, report_of(&mut child)).await;
     let Ok(output) = reported else {
-        // 到期未报告：收束它的整个进程组（票 59，[`stop_group`]），组里没有运行中的成员之后才回收它。
-        let plan = StopPlan {
-            grace: Duration::ZERO,
-            kill_wait: crate::supervisor::KILL_WAIT,
-        };
-        let stopped = stop_group(&platform, leader, Leader::Owned, plan).await;
-        let _ = child.try_wait();
-        let collected = match stopped {
-            GroupStop::Collected { .. } => "已终止".to_owned(),
-            other => format!("已强制终止，但收束未能确认：{other:?}"),
-        };
+        let collected = cut_off(&mut child, leader).await;
         return failed(format!(
             "登录 shell {} s 内没有报告 PATH，{collected}",
             shell.timeout.as_secs_f64()

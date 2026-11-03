@@ -332,21 +332,34 @@ fn run_summary(conn: &rusqlite::Connection, run_id: &str) -> rusqlite::Result<Ru
 
 fn summary_row(r: &rusqlite::Row<'_>) -> rusqlite::Result<RunSummary> {
     let (id, workspace_id, workspace_root, input) = leading_text_columns(r)?;
+    let (output, trace_gap, accepted_at, ended_at, model_request_count) = record_columns(r)?;
     Ok(RunSummary {
         id,
         workspace_id,
         workspace_root,
         input,
         status: run_status(r)?,
-        output: r.get(7)?,
-        trace_gap: r.get(8)?,
-        accepted_at: r.get(9)?,
-        ended_at: r.get(10)?,
-        model_request_count: r.get(11)?,
+        output,
+        trace_gap,
+        accepted_at,
+        ended_at,
+        model_request_count,
         pause: super::pauses::pause_columns(r, 12)?,
         stop_request: stop_request(r)?,
-        unsettled_processes: r.get(17)?,
+        unsettled_processes: unsettled(r)?,
     })
+}
+
+/// [`SUMMARY_SELECT`] 的第 7–11 列：输出、Trace 缺口、受理与结束时间、模型调用数。
+type RecordColumns = (Option<String>, Option<String>, i64, Option<i64>, i64);
+
+fn record_columns(r: &rusqlite::Row<'_>) -> rusqlite::Result<RecordColumns> {
+    Ok((r.get(7)?, r.get(8)?, r.get(9)?, r.get(10)?, r.get(11)?))
+}
+
+/// [`SUMMARY_SELECT`] 的第 17 列：进程收束未确认的 ToolCall 数（票 59）。
+fn unsettled(r: &rusqlite::Row<'_>) -> rusqlite::Result<i64> {
+    r.get(17)
 }
 
 /// [`SUMMARY_SELECT`] 的第 15–16 列：停止请求的时刻与原因（schema 上二者同时写入）。

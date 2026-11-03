@@ -486,6 +486,11 @@ test('票 59: a live run can be stopped once; stopping, ended-by-stop and unsett
     canStop: false,
     note: '停止未决：2 个命令的进程收束未确认，Workspace 写入占用保持',
   });
+  assert.equal(
+    stopView(run({ unsettledProcesses: 1 })).note,
+    '停止未决：1 个命令的进程收束未确认，Workspace 写入占用保持',
+    'one unconfirmed collection is enough',
+  );
   assert.deepEqual(stopView(run()), { canStop: false, note: '' });
   const row = runRow(run({ status: { state: 'running' }, endedAt: null, stopRequest: requested }), 'x', false);
   assert.equal(row.note, '正在停止（用户请求停止）：不再派发新动作，正在收束在途工作');

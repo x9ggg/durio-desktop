@@ -882,8 +882,6 @@ impl RunManager {
                     .iter_mut()
                     .filter(|(key, _)| key.0 == run_id)
                     .for_each(|(_, tool)| tool.stop(USER_STOP));
-                // 停止先结束暂停（票 58）：被扣住的调用与结果随即按停止答复，不再等继续。
-                unpoisoned(&self.gate.pauses).remove(run_id);
                 self.close_endpoint(run_id);
                 Some(true)
             }
