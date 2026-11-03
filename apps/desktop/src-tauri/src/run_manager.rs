@@ -369,10 +369,10 @@ impl RunManager {
             .store()?
             .workspace_root(workspace_id)
             .map_err(|e| format!("读取 Workspace 失败：{e}"))?;
-        let Some(root) = root else {
+        let Some((root, recorded)) = root else {
             return Ok(());
         };
-        match crate::workspace::directory_state(&root) {
+        match crate::workspace::directory_state(&root, recorded) {
             DirectoryState::Available { .. } => Ok(()),
             DirectoryState::Unavailable { problem } => {
                 Err(format!("目录不可用，未开始新 Run：{root}（{problem:?}）"))

@@ -120,6 +120,11 @@ pub enum DirectoryProblem {
     NotADirectory,
     /// 登记的路径现在解析到另一个位置（例如被换成指向别处的链接）。
     Moved { now_at: String },
+    /// 登记的路径上现在是另一个目录：原目录已移走或删除，同一路径上又有了新目录。
+    /// 不沿用原 Workspace 的身份与历史（票 22、票 03）。
+    Replaced,
+    /// 登记时没有保存目录身份（较早版本的记录），无法确认此路径上仍是原来的目录。
+    Unverified,
     /// macOS 拒绝访问（EPERM）。隐私与安全性（TCC）未允许时就是这个结果，但仅凭错误码不能确认。
     OsDenied { detail: String },
     /// 文件权限不允许读取（EACCES）；不是隐私与安全性的拒绝。

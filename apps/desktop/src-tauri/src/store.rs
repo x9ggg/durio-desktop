@@ -4,6 +4,7 @@
 
 use std::sync::{Arc, Mutex, MutexGuard};
 
+use durio_platform::DirectoryIdentity;
 use durio_protocol::app::{StoreStartup, Workspace};
 
 use crate::data_area::AppDataArea;
@@ -266,6 +267,30 @@ const MIGRATIONS: &[&str] = &["
         workspace_id TEXT NOT NULL REFERENCES workspace(id),
         opened_at INTEGER NOT NULL
     ) STRICT;
+", "
+    -- 票 49 复审 F1：只比较路径字符串分不清「同一个目录」与「原路径上新建的另一个目录」（票 22、票 03）。
+    -- 登记时另存目录对象的身份（平台接缝：inode 与创建时间）；同一路径可以先后登记不同目录，
+    -- 所以去掉 root_path 的 UNIQUE，改为同一路径上的同一目录只登记一次。
+    -- 旧记录当时没有保存身份，保留为 NULL（未知），不按升级时路径上的目录补造。
+    -- workspace 被 task、run、current_workspace 引用，而迁移在开启外键的事务里执行：先延迟外键检查，
+    -- 复制原表（保留 rowid，即登记顺序）、删除、按新结构重建并写回；提交时核对全部引用仍然成立。
+    PRAGMA defer_foreign_keys = ON;
+    CREATE TABLE workspace_v8 AS
+        SELECT rowid AS old_rowid, id, project_id, root_path, registered_at FROM workspace;
+    DROP TABLE workspace;
+    CREATE TABLE workspace (
+        id TEXT PRIMARY KEY,
+        project_id TEXT NOT NULL REFERENCES project(id),
+        root_path TEXT NOT NULL,
+        registered_at INTEGER NOT NULL,
+        root_inode INTEGER,
+        root_born_ns INTEGER,
+        CHECK ((root_inode IS NULL) = (root_born_ns IS NULL)),
+        UNIQUE (root_path, root_inode, root_born_ns)
+    ) STRICT;
+    INSERT INTO workspace (rowid, id, project_id, root_path, registered_at)
+        SELECT old_rowid, id, project_id, root_path, registered_at FROM workspace_v8;
+    DROP TABLE workspace_v8;
 "];
 
 pub struct CoreStore {
@@ -289,21 +314,24 @@ impl CoreStore {
         Ok((Self { conn, _area: area }, ready))
     }
 
-    /// 「打开文件夹」的持久部分（票 49）：同一真实路径沿用已有记录，否则为它建立 Project 与
-    /// Workspace；再把它设为当前 Workspace。全部在一个事务里，失败时什么都不留下。返回记录与是否沿用。
+    /// 「打开文件夹」的持久部分（票 49）：同一真实路径上的同一个目录沿用已有记录，否则为它建立
+    /// Project 与 Workspace；再把它设为当前 Workspace。没有保存目录身份的旧记录不与任何目录匹配。
+    /// 全部在一个事务里，失败时什么都不留下。返回记录与是否沿用。
     pub fn open_workspace(&mut self, root: &WorkspaceRoot) -> rusqlite::Result<(Workspace, bool)> {
         let tx = self.conn.transaction()?;
+        let (inode, born_ns) = identity_columns(root.identity());
         let existing = tx
             .query_row(
-                "SELECT id, project_id, root_path, registered_at FROM workspace WHERE root_path = ?1",
-                [root.path()],
+                "SELECT id, project_id, root_path, registered_at FROM workspace
+                 WHERE root_path = ?1 AND root_inode = ?2 AND root_born_ns = ?3",
+                params![root.path(), inode, born_ns],
                 workspace_row,
             )
             .optional()?;
         let reused = existing.is_some();
         let workspace = match existing {
             Some(found) => found,
-            None => insert_workspace(&tx, root.path())?,
+            None => insert_workspace(&tx, root)?,
         };
         tx.execute(
             "INSERT INTO current_workspace (id, workspace_id, opened_at) VALUES (1, ?1, ?2)
@@ -314,25 +342,30 @@ impl CoreStore {
         Ok((workspace, reused))
     }
 
-    /// 工作台当前打开的 Workspace；还没有打开过时为 None。
-    pub fn current_workspace(&self) -> rusqlite::Result<Option<Workspace>> {
+    /// 工作台当前打开的 Workspace 及其登记时的目录身份（旧记录为 None）；还没有打开过时为 None。
+    pub fn current_workspace(
+        &self,
+    ) -> rusqlite::Result<Option<(Workspace, Option<DirectoryIdentity>)>> {
         self.conn
             .query_row(
-                "SELECT w.id, w.project_id, w.root_path, w.registered_at
+                "SELECT w.id, w.project_id, w.root_path, w.registered_at, w.root_inode, w.root_born_ns
                  FROM current_workspace c JOIN workspace w ON w.id = c.workspace_id",
                 [],
-                workspace_row,
+                |row| Ok((workspace_row(row)?, recorded_identity(row, 4)?)),
             )
             .optional()
     }
 
-    /// 某个 Workspace 登记的根目录；没有这个 Workspace 时为 None。
-    pub fn workspace_root(&self, workspace_id: &str) -> rusqlite::Result<Option<String>> {
+    /// 某个 Workspace 登记的根目录与目录身份；没有这个 Workspace 时为 None。
+    pub fn workspace_root(
+        &self,
+        workspace_id: &str,
+    ) -> rusqlite::Result<Option<(String, Option<DirectoryIdentity>)>> {
         self.conn
             .query_row(
-                "SELECT root_path FROM workspace WHERE id = ?1",
+                "SELECT root_path, root_inode, root_born_ns FROM workspace WHERE id = ?1",
                 [workspace_id],
-                |r| r.get(0),
+                |row| Ok((row.get(0)?, recorded_identity(row, 1)?)),
             )
             .optional()
     }
@@ -392,22 +425,54 @@ fn workspace_row(row: &rusqlite::Row<'_>) -> rusqlite::Result<Workspace> {
     })
 }
 
-/// 为一个新目录建立 Project 与它的首个 Workspace。
-fn insert_workspace(tx: &rusqlite::Transaction<'_>, root: &str) -> rusqlite::Result<Workspace> {
+/// 目录身份在核心库中的两列。inode 按位存进 SQLite 的有符号整数，读回时原样还原。
+fn identity_columns(identity: DirectoryIdentity) -> (i64, i64) {
+    (identity.inode as i64, identity.born_ns)
+}
+
+/// 从第 `first` 列起读登记时的目录身份；旧记录两列都为 NULL。
+fn recorded_identity(
+    row: &rusqlite::Row<'_>,
+    first: usize,
+) -> rusqlite::Result<Option<DirectoryIdentity>> {
+    let inode: Option<i64> = row.get(first)?;
+    let born_ns: Option<i64> = row.get(first + 1)?;
+    Ok(inode
+        .zip(born_ns)
+        .map(|(inode, born_ns)| DirectoryIdentity {
+            inode: inode as u64,
+            born_ns,
+        }))
+}
+
+/// 为一个新目录建立 Project 与它的首个 Workspace，连同目录身份。
+fn insert_workspace(
+    tx: &rusqlite::Transaction<'_>,
+    root: &WorkspaceRoot,
+) -> rusqlite::Result<Workspace> {
     let now = now_millis();
     let workspace = Workspace {
         id: uuid::Uuid::now_v7().to_string(),
         project_id: uuid::Uuid::now_v7().to_string(),
-        root_path: root.to_owned(),
+        root_path: root.path().to_owned(),
         registered_at: now,
     };
+    let (inode, born_ns) = identity_columns(root.identity());
     tx.execute(
         "INSERT INTO project (id, created_at) VALUES (?1, ?2)",
         params![workspace.project_id, now],
     )?;
     tx.execute(
-        "INSERT INTO workspace (id, project_id, root_path, registered_at) VALUES (?1, ?2, ?3, ?4)",
-        params![workspace.id, workspace.project_id, workspace.root_path, now],
+        "INSERT INTO workspace (id, project_id, root_path, registered_at, root_inode, root_born_ns)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
+        params![
+            workspace.id,
+            workspace.project_id,
+            workspace.root_path,
+            now,
+            inode,
+            born_ns
+        ],
     )?;
     Ok(workspace)
 }
@@ -533,7 +598,13 @@ mod tests {
 
         assert!(dangling.is_err(), "it names a registered workspace");
         assert!(second.is_err(), "there is at most one current workspace");
-        assert_eq!(store.current_workspace().unwrap(), Some(registered));
+        assert_eq!(
+            store
+                .current_workspace()
+                .unwrap()
+                .map(|(current, _)| current),
+            Some(registered)
+        );
     }
 
     #[test]
@@ -595,6 +666,62 @@ mod tests {
             (kept[0].id.as_str(), kept[0].root_path.as_str()),
             ("w", root.to_str().unwrap())
         );
+    }
+
+    /// 版本 8 的记录没有目录身份：升级后不按此刻路径上的目录补造，也就不能确认那里仍是原目录。
+    #[tokio::test]
+    async fn a_workspace_recorded_without_its_directory_identity_is_not_taken_as_the_folder_now_there()
+     {
+        use durio_protocol::app::{DirectoryProblem, DirectoryState, OpenWorkspace};
+        let data = tempfile::tempdir().unwrap();
+        let base = tempfile::tempdir().unwrap();
+        let base = base.path().canonicalize().unwrap();
+        let (home, project) = (base.join("home"), base.join("project"));
+        std::fs::create_dir(&home).unwrap();
+        std::fs::create_dir(&project).unwrap();
+        {
+            let conn = Connection::open(data.path().join("core.db")).unwrap();
+            for sql in &MIGRATIONS[..8] {
+                conn.execute_batch(sql).unwrap();
+            }
+            conn.pragma_update(None, "user_version", 8).unwrap();
+            conn.execute("INSERT INTO project VALUES ('p', 1)", [])
+                .unwrap();
+            conn.execute(
+                "INSERT INTO workspace VALUES ('w', 'p', ?1, 1)",
+                [project.to_str().unwrap()],
+            )
+            .unwrap();
+            conn.execute("INSERT INTO current_workspace VALUES (1, 'w', 2)", [])
+                .unwrap();
+        }
+        let area = Arc::new(AppDataArea::acquire(data.path()).unwrap());
+        let store = Arc::new(Mutex::new(CoreStore::open(area.clone()).unwrap().0));
+        let workbench = crate::workspace::Workbench::new(
+            store.clone(),
+            crate::workspace::ProtectedDirs::new(&home, area.root()),
+        );
+
+        let current = workbench.current().unwrap().unwrap();
+        assert_eq!(
+            current.workspace.id, "w",
+            "the earlier record stays current"
+        );
+        assert_eq!(
+            current.directory,
+            DirectoryState::Unavailable {
+                problem: DirectoryProblem::Unverified
+            }
+        );
+
+        let chosen = project.clone();
+        let reopened = workbench.open(async move { Ok(Some(chosen)) }).await;
+        let OpenWorkspace::Opened { view, reused } = reopened else {
+            panic!("expected the folder to open: {reopened:?}");
+        };
+        assert!(!reused, "an unrecorded identity is never matched");
+        assert_ne!(view.workspace.id, "w");
+        assert_eq!(store.lock().unwrap().row_count_for_test("workspace"), 2);
     }
 
     #[test]

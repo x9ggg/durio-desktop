@@ -1527,6 +1527,12 @@ mod tests {
         fn access_failure(&self, error: &std::io::Error) -> durio_platform::AccessFailure {
             durio_platform::current().access_failure(error)
         }
+        fn directory_identity(
+            &self,
+            metadata: &std::fs::Metadata,
+        ) -> durio_platform::DirectoryIdentity {
+            durio_platform::current().directory_identity(metadata)
+        }
     }
 
     #[tokio::test]

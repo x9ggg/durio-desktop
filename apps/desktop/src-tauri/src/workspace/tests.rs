@@ -547,6 +547,61 @@ async fn a_folder_replaced_by_a_link_to_somewhere_else_shows_where_it_now_leads(
 }
 
 #[tokio::test]
+async fn a_different_folder_at_the_same_path_does_not_inherit_the_workspace() {
+    let fx = fx();
+    let dir = fx.project("a");
+    let (original, _) = opened(fx.open(&dir).await);
+    fx.store
+        .lock()
+        .unwrap()
+        .accept_run(NewRun {
+            run_id: "r1",
+            workspace_id: &original.workspace.id,
+            input: "hi",
+            binding: &binding(),
+        })
+        .unwrap();
+
+    std::fs::rename(&dir, fx.projects.join("a-moved")).unwrap();
+    std::fs::create_dir(&dir).unwrap();
+    let now = fx.current().unwrap();
+
+    assert_eq!(now.workspace, original.workspace, "the record is kept");
+    assert_eq!(unavailable(&now), &DirectoryProblem::Replaced);
+
+    drop(fx.workbench);
+    drop(fx.store);
+    let store = Arc::new(Mutex::new(CoreStore::open(fx.area.clone()).unwrap().0));
+    let workbench = Workbench::new(store.clone(), ProtectedDirs::new(&fx.home, fx.area.root()));
+    assert_eq!(
+        unavailable(&workbench.current().unwrap().unwrap()),
+        &DirectoryProblem::Replaced,
+        "what the directory was is kept across a restart"
+    );
+
+    let chosen = dir.clone();
+    let (replacement, reused) = opened(workbench.open(async move { Ok(Some(chosen)) }).await);
+
+    assert!(!reused);
+    assert_eq!(
+        replacement.workspace.root_path,
+        original.workspace.root_path
+    );
+    assert_ne!(replacement.workspace.id, original.workspace.id);
+    assert_ne!(
+        replacement.workspace.project_id,
+        original.workspace.project_id
+    );
+    assert_eq!(workbench.current().unwrap(), Some(replacement.clone()));
+    let runs = store.lock().unwrap().runs().unwrap();
+    assert_eq!(
+        runs.iter().map(|r| &r.workspace_id).collect::<Vec<_>>(),
+        vec![&original.workspace.id],
+        "the earlier history stays with the original workspace"
+    );
+}
+
+#[tokio::test]
 async fn a_folder_that_becomes_unreadable_shows_the_permission_failure() {
     let fx = fx();
     let dir = fx.project("a");
@@ -569,20 +624,21 @@ fn a_registered_path_reads_as_its_directory_state() {
     let root = dir.path().canonicalize().unwrap();
     let file = root.join("f");
     std::fs::write(&file, "x").unwrap();
+    let recorded = Some(identify(&root).unwrap());
 
     assert_eq!(
-        directory_state(root.to_str().unwrap()),
+        directory_state(root.to_str().unwrap(), recorded),
         DirectoryState::Available { empty: false }
     );
     assert_eq!(
-        directory_state(file.to_str().unwrap()),
+        directory_state(file.to_str().unwrap(), recorded),
         DirectoryState::Unavailable {
             problem: DirectoryProblem::NotADirectory
         }
     );
     std::fs::remove_file(&file).unwrap();
     assert_eq!(
-        directory_state(root.to_str().unwrap()),
+        directory_state(root.to_str().unwrap(), recorded),
         DirectoryState::Available { empty: true }
     );
 }

@@ -1,5 +1,5 @@
 //! 打开目录进入工作台（票 49、票 22「打开、身份与 Git 识别」）：宿主核对系统面板选中的目录，
-//! 登记（或沿用同一真实路径的记录）并设为当前 Workspace；查询当前 Workspace 时实际读取其目录。
+//! 登记（或沿用同一真实路径上同一个目录的记录）并设为当前 Workspace；查询当前 Workspace 时实际读取其目录。
 //! 核对只读，不向目录写入任何东西。
 
 use std::future::Future;
@@ -7,7 +7,7 @@ use std::io;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 
-use durio_platform::{AccessFailure, Platform, SystemLocation};
+use durio_platform::{AccessFailure, DirectoryIdentity, Platform, SystemLocation};
 use durio_protocol::app::{
     DirectoryProblem, DirectoryState, NotOpenedReason, OpenWorkspace, WorkspaceView,
 };
@@ -55,16 +55,21 @@ fn real_or_given(path: &Path) -> PathBuf {
     path.canonicalize().unwrap_or_else(|_| path.to_path_buf())
 }
 
-/// 核对通过的 Workspace 根目录：解析链接后的真实路径（UTF-8），以及当时是否为空。
+/// 核对通过的 Workspace 根目录：解析链接后的真实路径（UTF-8）、当时在那里的目录对象，以及是否为空。
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct WorkspaceRoot {
     path: String,
+    identity: DirectoryIdentity,
     empty: bool,
 }
 
 impl WorkspaceRoot {
     pub fn path(&self) -> &str {
         &self.path
+    }
+
+    pub fn identity(&self) -> DirectoryIdentity {
+        self.identity
     }
 }
 
@@ -97,24 +102,20 @@ pub fn check(input: &Path, protected: &ProtectedDirs) -> Result<WorkspaceRoot, R
     if let Some(reason) = protected.refusal(&real) {
         return Err(Refused::at(Some(path), reason));
     }
-    let empty = emptiness(&real).map_err(|problem| Refused::at(Some(path), directory(problem)))?;
+    let refused = |problem| Refused::at(Some(path), directory(problem));
+    let identity = identify(&real).map_err(refused)?;
+    let empty = emptiness(&real).map_err(refused)?;
     Ok(WorkspaceRoot {
         path: path.to_owned(),
+        identity,
         empty,
     })
 }
 
-/// 已登记的根目录此刻能否使用：仍解析到同一真实路径、是目录且可读取。
-pub fn directory_state(root: &str) -> DirectoryState {
-    let state = resolve(Path::new(root)).and_then(|real| {
-        if real != Path::new(root) {
-            return Err(DirectoryProblem::Moved {
-                now_at: real.display().to_string(),
-            });
-        }
-        emptiness(&real)
-    });
-    match state {
+/// 已登记的根目录此刻能否使用：仍是登记时的那个目录（见 [`still_registered`]）且可读取。
+/// `recorded` 是登记时保存的目录身份；较早版本的记录没有。
+pub fn directory_state(root: &str, recorded: Option<DirectoryIdentity>) -> DirectoryState {
+    match still_registered(root, recorded).and_then(|()| emptiness(Path::new(root))) {
         Ok(empty) => DirectoryState::Available { empty },
         Err(problem) => DirectoryState::Unavailable { problem },
     }
@@ -124,15 +125,41 @@ fn directory(problem: DirectoryProblem) -> NotOpenedReason {
     NotOpenedReason::Directory { problem }
 }
 
+/// 登记的根目录此刻是否仍是登记时的那个目录：路径仍解析到它自己（没有被换成指向别处的链接），
+/// 且那里的目录对象与登记时相同。没有登记身份时无法确认，不按此刻的目录补认。
+fn still_registered(
+    root: &str,
+    recorded: Option<DirectoryIdentity>,
+) -> Result<(), DirectoryProblem> {
+    let real = resolve(Path::new(root))?;
+    if real != Path::new(root) {
+        return Err(DirectoryProblem::Moved {
+            now_at: real.display().to_string(),
+        });
+    }
+    let now = identify(&real)?;
+    match recorded {
+        None => Err(DirectoryProblem::Unverified),
+        Some(recorded) if recorded != now => Err(DirectoryProblem::Replaced),
+        Some(_) => Ok(()),
+    }
+}
+
 fn resolve(path: &Path) -> Result<PathBuf, DirectoryProblem> {
     path.canonicalize().map_err(|e| failure(&e))
 }
 
-/// 读取目录：是否没有任何条目。
-fn emptiness(real: &Path) -> Result<bool, DirectoryProblem> {
-    if !std::fs::metadata(real).map_err(|e| failure(&e))?.is_dir() {
+/// `real` 处的目录对象；不是目录时拒绝。
+fn identify(real: &Path) -> Result<DirectoryIdentity, DirectoryProblem> {
+    let metadata = std::fs::metadata(real).map_err(|e| failure(&e))?;
+    if !metadata.is_dir() {
         return Err(DirectoryProblem::NotADirectory);
     }
+    Ok(durio_platform::current().directory_identity(&metadata))
+}
+
+/// 读取目录：是否没有任何条目。
+fn emptiness(real: &Path) -> Result<bool, DirectoryProblem> {
     let mut entries = std::fs::read_dir(real).map_err(|e| failure(&e))?;
     match entries.next() {
         None => Ok(true),
@@ -219,8 +246,8 @@ impl Workbench {
         let current = CoreStore::lock(&self.store)?
             .current_workspace()
             .map_err(|e| format!("读取当前 Workspace 失败：{e}"))?;
-        Ok(current.map(|workspace| WorkspaceView {
-            directory: directory_state(&workspace.root_path),
+        Ok(current.map(|(workspace, recorded)| WorkspaceView {
+            directory: directory_state(&workspace.root_path, recorded),
             workspace,
         }))
     }

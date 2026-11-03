@@ -194,6 +194,19 @@ test('an unavailable folder says why, keeps the OS error and states that new run
   assert.match(unavailable({ kind: 'unreadable', detail: 'Input/output error (os error 5)' }).detail, /os error 5/);
 });
 
+test('a different folder at the registered path, or a record without its folder identity, is not taken as the registered folder', () => {
+  const replaced = unavailable({ kind: 'replaced' });
+  assert.equal(replaced.label, '目录不可用');
+  assert.match(replaced.detail, /另一个文件夹/);
+  assert.match(replaced.detail, /新的 Workspace/);
+  assert.match(replaced.detail, /新 Run 已阻止/);
+
+  const unverified = unavailable({ kind: 'unverified' });
+  assert.equal(unverified.label, '目录不可用');
+  assert.match(unverified.detail, /无法确认/);
+  assert.match(unverified.detail, /新的 Workspace/);
+});
+
 test('a macOS refusal points to the privacy settings while a file permission failure is not called one', () => {
   const tcc = unavailable({ kind: 'osDenied', detail: 'Operation not permitted (os error 1)' });
   assert.equal(tcc.label, '权限不足');

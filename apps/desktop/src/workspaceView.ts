@@ -23,6 +23,10 @@ export function problemText(problem: DirectoryProblem): string {
       return '选中的不是文件夹，请选择它所在的文件夹。';
     case 'moved':
       return `登记的路径现在指向 ${problem.nowAt}，不再是原来的文件夹。`;
+    case 'replaced':
+      return '登记的路径上现在是另一个文件夹，原来的文件夹已移走或删除；它不沿用这个 Workspace，重新打开会登记为新的 Workspace。';
+    case 'unverified':
+      return '这条记录来自较早的版本，登记时没有保存文件夹身份，无法确认这里仍是原来的文件夹；重新打开会登记为新的 Workspace。';
     case 'osDenied':
       return `macOS 未允许 durio 访问此文件夹（${problem.detail}）。如果它在桌面、文稿、下载、iCloud 云盘或外接／网络卷上，可在「系统设置 › 隐私与安全性 › 文件与文件夹」中允许 durio，或重新选择该文件夹。`;
     case 'permissionDenied':

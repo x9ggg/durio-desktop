@@ -1,5 +1,5 @@
 //! 平台接缝（票 21「仓库与包边界」）。平台差异只允许出现在这里。已落地：① 路径与运行时定位、
-//! ② 进程监督、③ 文件授权中 Workspace 根目录的系统位置与访问失败归类（票 49）。其余接缝等到有调用方时再加。
+//! ② 进程监督、③ 文件授权中 Workspace 根目录的系统位置、访问失败归类与目录对象身份（票 49）。其余接缝等到有调用方时再加。
 
 #[cfg(not(target_os = "macos"))]
 compile_error!("durio 初版只支持 macOS");
@@ -42,6 +42,19 @@ pub trait Platform {
 
     /// ③ 访问目录的错误属于哪种原因。
     fn access_failure(&self, error: &io::Error) -> AccessFailure;
+
+    /// ③ `metadata` 所描述的目录对象的身份。
+    fn directory_identity(&self, metadata: &std::fs::Metadata) -> DirectoryIdentity;
+}
+
+/// 目录对象的身份：目录改名或移动后不变；路径上换成另一个目录（哪怕同名、同路径）时不同。
+/// 只比较路径字符串不能区分「同一个目录」与「原路径上新建的目录」（票 22、票 03）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct DirectoryIdentity {
+    /// 文件系统内的对象编号。
+    pub inode: u64,
+    /// 对象的创建时间（自 Unix 纪元起的纳秒）；与编号一起，避免对象删除后编号被复用时误认。
+    pub born_ns: i64,
 }
 
 /// 不能作为 Workspace 根目录的系统位置（票 22「用户主目录、根卷或系统目录」）。

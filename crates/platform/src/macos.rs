@@ -4,7 +4,7 @@ use std::os::unix::process::ExitStatusExt;
 use std::path::{Path, PathBuf};
 use std::process::ExitStatus;
 
-use crate::{AccessFailure, ExitCause, GroupSignal, Platform, SystemLocation};
+use crate::{AccessFailure, DirectoryIdentity, ExitCause, GroupSignal, Platform, SystemLocation};
 
 pub(crate) struct MacOs;
 
@@ -99,6 +99,18 @@ impl Platform for MacOs {
             Some(libc::EPERM) => AccessFailure::PolicyDenied,
             Some(libc::EACCES) => AccessFailure::PermissionDenied,
             _ => AccessFailure::Other,
+        }
+    }
+
+    fn directory_identity(&self, metadata: &std::fs::Metadata) -> DirectoryIdentity {
+        use std::os::macos::fs::MetadataExt;
+        // 不含设备号：外接卷每次挂载得到的设备号可能不同，同一个目录不能因此变成「另一个」。
+        DirectoryIdentity {
+            inode: metadata.st_ino(),
+            born_ns: metadata
+                .st_birthtime()
+                .saturating_mul(1_000_000_000)
+                .saturating_add(metadata.st_birthtime_nsec()),
         }
     }
 }

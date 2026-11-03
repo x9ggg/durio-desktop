@@ -1,0 +1,19 @@
+{
+  "argv": [
+    "apps/desktop/sidecars/node/bin/node",
+    "--test",
+    "--test-reporter=tap",
+    "apps/desktop/src/workspaceView.test.ts"
+  ],
+  "parser": "tap",
+  "phase": "green",
+  "inputs": [
+    "apps/desktop/src",
+    "packages/protocol/src"
+  ],
+  "expectedTests": [
+    "a different folder at the registered path, or a record without its folder identity, is not taken as the registered folder"
+  ],
+  "timeoutMs": 60000,
+  "environment": "macOS arm64 27.2；固定 Node sidecar；协议已重新生成含 replaced／unverified，problemText 给出两种说明"
+}

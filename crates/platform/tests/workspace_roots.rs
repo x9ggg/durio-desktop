@@ -120,6 +120,27 @@ fn a_directory_that_is_gone_is_missing() {
 }
 
 #[test]
+fn a_directory_keeps_its_identity_when_moved_and_a_new_one_at_the_same_path_has_another() {
+    let base = tempfile::tempdir().unwrap();
+    let path = base.path().join("project");
+    let moved = base.path().join("moved");
+    std::fs::create_dir(&path).unwrap();
+    let identity =
+        |dir: &Path| durio_platform::current().directory_identity(&std::fs::metadata(dir).unwrap());
+    let original = identity(&path);
+
+    std::fs::rename(&path, &moved).unwrap();
+    std::fs::create_dir(&path).unwrap();
+
+    assert_eq!(identity(&moved), original, "moving keeps the directory");
+    assert_ne!(
+        identity(&path),
+        original,
+        "a new directory at the old path is another directory"
+    );
+}
+
+#[test]
 fn the_credential_store_is_the_keychains_folder_of_that_home() {
     assert_eq!(
         durio_platform::current().credential_store(Path::new("/Users/someone")),
