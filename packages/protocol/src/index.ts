@@ -279,6 +279,91 @@ export type ResyncCause = { "kind": "started" } | { "kind": "dropped", detail: s
 export type WatchState = { "state": "notWatching" } | { "state": "watching", workspaceId: string, } | { "state": "unavailable", workspaceId: string, detail: string, };
 
 /**
+ * 文件树中一项本身的类型；链接不跟随（票 52）。
+ */
+export type EntryKind = "file" | "directory" | "link" | "other";
+
+/**
+ * 文件树中的一项（票 22「文件树」、票 52）。
+ */
+export type TreeEntry = { name: string, 
+/**
+ * 相对 Workspace 根目录的路径，`/` 分隔。
+ */
+path: string, kind: EntryKind, 
+/**
+ * 命中忽略规则或 durio 默认排除：淡色显示、默认折叠，仍可展开与操作。
+ */
+ignored: boolean, 
+/**
+ * 列出时路径上的对象（卷内编号）。重命名、删除前宿主按它核对路径上仍是同一个对象。
+ */
+object: string, };
+
+/**
+ * 列出 Workspace 中的一个目录（懒加载，每次只列一层）。
+ */
+export type ListDirectory = { "outcome": "listed", path: string, entries: Array<TreeEntry>, total: number, unnamed: number, } | { "outcome": "notListed", path: string, reason: FileRefusal, };
+
+/**
+ * 用户在文件树中的一次文件操作（票 22「用户文件操作」）。路径都相对当前 Workspace 根目录；
+ * `object` 是列出时看到的对象，宿主操作前核对。用户动作，不属于 Agent 改动批次。
+ */
+export type FileOperation = { "kind": "createFile", parent: string, name: string, } | { "kind": "createDirectory", parent: string, name: string, } | { "kind": "rename", path: string, object: string, name: string, } | { "kind": "delete", path: string, object: string, };
+
+/**
+ * 文件操作的实际结果。只有 `Done` 时磁盘有变化；其余都没有改动任何东西，`Failed` 以系统报告为准。
+ */
+export type FileOperationOutcome = { "outcome": "done", path: string, absolute: string, previous: string | null, } | { "outcome": "exists", path: string, } | { "outcome": "changed", path: string, } | { "outcome": "outsideWorkspace", path: string, } | { "outcome": "refused", reason: FileRefusal, } | { "outcome": "failed", problem: FileProblem, };
+
+/**
+ * 一个读不到的文件或目录。
+ */
+export type UnreadablePath = { path: string, problem: FileProblem, };
+
+/**
+ * 快速打开的文件清单：此刻遍历当前 Workspace 得到（不依赖索引），遵守忽略规则与默认排除。
+ */
+export type ListFiles = { "outcome": "listed", files: Array<string>, truncated: boolean, unreadable: Array<UnreadablePath>, } | { "outcome": "notListed", reason: FileRefusal, };
+
+/**
+ * 一次全局搜索（票 22「全局搜索」，不含替换）。`include`／`exclude` 是相对根目录的 glob。
+ */
+export type SearchQuery = { text: string, caseSensitive: boolean, wholeWord: boolean, regex: boolean, include: Array<string>, exclude: Array<string>, 
+/**
+ * 也搜索忽略规则与默认排除命中的文件（`.git` 仍不搜索）。
+ */
+includeIgnored: boolean, };
+
+export type SearchOutcome = { "outcome": "searched", files: Array<FileMatches>, stats: SearchStats, } | { "outcome": "invalidPattern", detail: string, } | { "outcome": "invalidGlob", glob: string, detail: string, } | { "outcome": "refused", reason: FileRefusal, };
+
+/**
+ * 一个文件中的匹配，`version` 是搜索时读到的磁盘版本：之后文件变了，位置可能不再准确。
+ */
+export type FileMatches = { path: string, version: FileVersion, matches: Array<TextMatch>, };
+
+/**
+ * 一处匹配：行、列从 1 开始，列与长度按 UTF-16 单元计（与编辑器一致）；`before`／`text`／`after`
+ * 是该行中匹配前后的上下文（过长时截短）。
+ */
+export type TextMatch = { line: number, column: number, length: number, before: string, text: string, after: string, };
+
+/**
+ * 搜索的范围与没有搜索的部分。`restricted` 是指向禁区的链接（只计数，不返回内容）；其余链接不跟随，
+ * 计入 `links`。
+ */
+export type SearchStats = { searched: number, matches: number, 
+/**
+ * 达到哪个上限后停止；结果不完整。
+ */
+limit: SearchLimit | null, binary: number, tooLarge: number, restricted: number, links: number, unreadable: Array<UnreadablePath>, };
+
+/**
+ * 搜索的上限（票 23）：10,000 处匹配、2,000 个文件、30 秒。
+ */
+export type SearchLimit = "matches" | "files" | "time";
+
+/**
  * 一个未保存缓冲的草稿（票 22「退出与崩溃」、票 51）：保存在应用数据区的核心库，供强制退出后恢复。
  * `base` 是缓冲所依据的磁盘版本。
  */

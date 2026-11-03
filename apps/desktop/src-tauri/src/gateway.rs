@@ -1601,6 +1601,12 @@ mod tests {
         fn open_externally(&self, path: &Path, reveal: bool) -> std::io::Result<()> {
             durio_platform::current().open_externally(path, reveal)
         }
+        fn rename_exclusive(&self, from: &Path, to: &Path) -> std::io::Result<()> {
+            durio_platform::current().rename_exclusive(from, to)
+        }
+        fn move_to_trash(&self, path: &Path) -> std::io::Result<()> {
+            durio_platform::current().move_to_trash(path)
+        }
     }
 
     #[tokio::test]

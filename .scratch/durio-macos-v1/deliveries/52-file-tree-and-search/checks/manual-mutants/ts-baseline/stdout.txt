@@ -1,0 +1,142 @@
+TAP version 13
+# Subtest: attaching lists the root, and folders are listed only when expanded
+ok 1 - attaching lists the root, and folders are listed only when expanded
+  ---
+  duration_ms: 1.343125
+  type: 'test'
+  ...
+# Subtest: ignored entries are marked and folders, ignored or not, start collapsed
+ok 2 - ignored entries are marked and folders, ignored or not, start collapsed
+  ---
+  duration_ms: 0.147042
+  type: 'test'
+  ...
+# Subtest: a folder that shows only part of its entries says how many there are, and unnamed entries are counted
+ok 3 - a folder that shows only part of its entries says how many there are, and unnamed entries are counted
+  ---
+  duration_ms: 0.126042
+  type: 'test'
+  ...
+# Subtest: a folder that cannot be listed says why in place
+ok 4 - a folder that cannot be listed says why in place
+  ---
+  duration_ms: 0.191375
+  type: 'test'
+  ...
+# Subtest: without a workspace nothing is listed
+ok 5 - without a workspace nothing is listed
+  ---
+  duration_ms: 0.092792
+  type: 'test'
+  ...
+# Subtest: activating a file opens it in the editor and activating a folder toggles it
+ok 6 - activating a file opens it in the editor and activating a folder toggles it
+  ---
+  duration_ms: 0.138916
+  type: 'test'
+  ...
+# Subtest: creating a file in the selected folder lists it again, then selects and opens the new file
+ok 7 - creating a file in the selected folder lists it again, then selects and opens the new file
+  ---
+  duration_ms: 0.376625
+  type: 'test'
+  ...
+# Subtest: creating at the root without a selection, and a new folder is expanded
+ok 8 - creating at the root without a selection, and a new folder is expanded
+  ---
+  duration_ms: 0.139167
+  type: 'test'
+  ...
+# Subtest: an existing name keeps the dialog open with the reason and nothing is claimed as done
+ok 9 - an existing name keeps the dialog open with the reason and nothing is claimed as done
+  ---
+  duration_ms: 0.164875
+  type: 'test'
+  ...
+# Subtest: renaming sends the listed object, then open tabs and expanded folders follow the new name
+ok 10 - renaming sends the listed object, then open tabs and expanded folders follow the new name
+  ---
+  duration_ms: 0.379208
+  type: 'test'
+  ...
+# Subtest: deleting asks first, naming unsaved tabs, then moves to the trash and checks the open tabs
+ok 11 - deleting asks first, naming unsaved tabs, then moves to the trash and checks the open tabs
+  ---
+  duration_ms: 0.351667
+  type: 'test'
+  ...
+# Subtest: a changed object, an outside target, a refusal or a failure is reported and the folder is listed again
+ok 12 - a changed object, an outside target, a refusal or a failure is reported and the folder is listed again
+  ---
+  duration_ms: 0.53425
+  type: 'test'
+  ...
+# Subtest: a host error is reported and not shown as done
+ok 13 - a host error is reported and not shown as done
+  ---
+  duration_ms: 0.128833
+  type: 'test'
+  ...
+# Subtest: cancel closes the dialog, and rename or delete without a selection does nothing
+ok 14 - cancel closes the dialog, and rename or delete without a selection does nothing
+  ---
+  duration_ms: 0.05625
+  type: 'test'
+  ...
+# Subtest: a file event lists again the shown folders it touches, and a resync lists every shown folder
+ok 15 - a file event lists again the shown folders it touches, and a resync lists every shown folder
+  ---
+  duration_ms: 0.15675
+  type: 'test'
+  ...
+# Subtest: switching workspaces starts the tree afresh
+ok 16 - switching workspaces starts the tree afresh
+  ---
+  duration_ms: 0.062375
+  type: 'test'
+  ...
+# Subtest: the dialog confirms by its kind, Escape cancels, and only entries respond to a click
+ok 17 - the dialog confirms by its kind, Escape cancels, and only entries respond to a click
+  ---
+  duration_ms: 0.187375
+  type: 'test'
+  ...
+# Subtest: rows carry what the component shows: marks, tones and expansion only for folders
+ok 18 - rows carry what the component shows: marks, tones and expansion only for folders
+  ---
+  duration_ms: 0.11275
+  type: 'test'
+  ...
+# Subtest: the panel shows a page only for a usable workspace, and follows only an available folder
+ok 19 - the panel shows a page only for a usable workspace, and follows only an available folder
+  ---
+  duration_ms: 0.124417
+  type: 'test'
+  ...
+# Subtest: confirming without a dialog and renaming a selection whose folder is not shown do nothing
+ok 20 - confirming without a dialog and renaming a selection whose folder is not shown do nothing
+  ---
+  duration_ms: 0.048125
+  type: 'test'
+  ...
+# Subtest: the tree is marked working while the host performs an operation, and only the selected row is selected
+ok 21 - the tree is marked working while the host performs an operation, and only the selected row is selected
+  ---
+  duration_ms: 0.081584
+  type: 'test'
+  ...
+# Subtest: one unnamed entry is reported too, and note rows are never selected
+ok 22 - one unnamed entry is reported too, and note rows are never selected
+  ---
+  duration_ms: 0.079917
+  type: 'test'
+  ...
+1..22
+# tests 22
+# suites 0
+# pass 22
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 104.4185

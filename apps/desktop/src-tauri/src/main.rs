@@ -8,6 +8,7 @@ mod gateway;
 mod host;
 mod model_service;
 mod model_settings;
+mod project_files;
 mod redact;
 mod relay;
 mod review;
@@ -25,9 +26,10 @@ use std::path::PathBuf;
 
 use durio_protocol::app::{
     AcceptChanges, AcceptOutcome, AttemptRecords, BatchReview, BufferDraft, CheckFile, DiskState,
-    EVENT_GATEWAY_STATUS, FileDiff, GateChoice, GateDecision, GatewayStatusUpdate, ModelSettings,
-    ModelSettingsView, OpenFile, OpenWorkspace, RecoveredDraft, RegisterToolchain, RunDetail,
-    RunReadiness, RunSummary, SaveAs, SaveAsOutcome, SaveFile, SaveModelSettings, SaveOutcome,
+    EVENT_GATEWAY_STATUS, FileDiff, FileOperation, FileOperationOutcome, GateChoice, GateDecision,
+    GatewayStatusUpdate, ListDirectory, ListFiles, ModelSettings, ModelSettingsView, OpenFile,
+    OpenWorkspace, RecoveredDraft, RegisterToolchain, RunDetail, RunReadiness, RunSummary, SaveAs,
+    SaveAsOutcome, SaveFile, SaveModelSettings, SaveOutcome, SearchOutcome, SearchQuery,
     StartupReport, ToolCallRecords, ToolCandidate, ToolchainDiscovery, ToolchainView, WatchState,
     Workspace, WorkspaceView,
 };
@@ -177,6 +179,40 @@ fn answer_buffer_gate(host: State<'_, Host>, id: String, choice: GateChoice) -> 
 async fn show_file(host: State<'_, Host>, path: String, reveal: bool) -> Result<(), String> {
     let editor = host.editor.clone();
     off_main(move || editor.show(&path, reveal)).await?
+}
+
+/// 文件树的一层（票 52）：相对当前 Workspace 根目录的目录，空串为根目录。
+#[tauri::command]
+async fn list_directory(host: State<'_, Host>, path: String) -> Result<ListDirectory, String> {
+    let project = host.project.clone();
+    off_main(move || project.list_directory(&path)).await?
+}
+
+/// 用户在文件树中的新建、重命名或删除（移到废纸篓）；不覆盖已有内容（票 52）。
+#[tauri::command]
+async fn perform_file_operation(
+    host: State<'_, Host>,
+    operation: FileOperation,
+) -> Result<FileOperationOutcome, String> {
+    let project = host.project.clone();
+    off_main(move || project.perform(&operation)).await?
+}
+
+/// 快速打开的文件清单：此刻遍历当前 Workspace（票 52）。
+#[tauri::command]
+async fn list_files(host: State<'_, Host>) -> Result<ListFiles, String> {
+    let project = host.project.clone();
+    off_main(move || project.list_files()).await?
+}
+
+/// 全局搜索当前 Workspace（票 52，不含替换）。
+#[tauri::command]
+async fn search_project(
+    host: State<'_, Host>,
+    query: SearchQuery,
+) -> Result<SearchOutcome, String> {
+    let project = host.project.clone();
+    off_main(move || project.search(&query)).await?
 }
 
 /// 已登记的项目工具链与这次按文件系统现状核对的结果（票 54）。
@@ -374,6 +410,10 @@ fn main() {
             recover_drafts,
             record_gate_decision,
             answer_buffer_gate,
+            list_directory,
+            perform_file_operation,
+            list_files,
+            search_project,
             toolchain_status,
             discover_toolchain,
             register_toolchain,

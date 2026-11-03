@@ -535,6 +535,239 @@ pub enum WatchState {
     },
 }
 
+/// 文件树中一项本身的类型；链接不跟随（票 52）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub enum EntryKind {
+    File,
+    Directory,
+    /// 符号链接本身：不展开，打开时按编辑器规则解析。
+    Link,
+    /// 套接字、管道、设备等。
+    Other,
+}
+
+/// 文件树中的一项（票 22「文件树」、票 52）。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct TreeEntry {
+    pub name: String,
+    /// 相对 Workspace 根目录的路径，`/` 分隔。
+    pub path: String,
+    pub kind: EntryKind,
+    /// 命中忽略规则或 durio 默认排除：淡色显示、默认折叠，仍可展开与操作。
+    pub ignored: bool,
+    /// 列出时路径上的对象（卷内编号）。重命名、删除前宿主按它核对路径上仍是同一个对象。
+    pub object: String,
+}
+
+/// 列出 Workspace 中的一个目录（懒加载，每次只列一层）。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(
+    tag = "outcome",
+    rename_all = "camelCase",
+    rename_all_fields = "camelCase"
+)]
+pub enum ListDirectory {
+    /// `entries` 目录在前、自然排序，至多 2,000 项（票 23）；`total` 是可列出的全部项数。
+    /// `.git` 不列出；名称不是 UTF-8 的项不能准确操作，只计入 `unnamed`。
+    Listed {
+        path: String,
+        entries: Vec<TreeEntry>,
+        #[ts(type = "number")]
+        total: u64,
+        #[ts(type = "number")]
+        unnamed: u64,
+    },
+    NotListed {
+        path: String,
+        reason: FileRefusal,
+    },
+}
+
+/// 用户在文件树中的一次文件操作（票 22「用户文件操作」）。路径都相对当前 Workspace 根目录；
+/// `object` 是列出时看到的对象，宿主操作前核对。用户动作，不属于 Agent 改动批次。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(
+    tag = "kind",
+    rename_all = "camelCase",
+    rename_all_fields = "camelCase"
+)]
+pub enum FileOperation {
+    /// 在 `parent`（空串为根目录）中新建空文件 `name`。
+    CreateFile {
+        parent: String,
+        name: String,
+    },
+    CreateDirectory {
+        parent: String,
+        name: String,
+    },
+    /// 同一目录内改名为 `name`。
+    Rename {
+        path: String,
+        object: String,
+        name: String,
+    },
+    /// 移到废纸篓（可在访达中恢复），不永久删除。
+    Delete {
+        path: String,
+        object: String,
+    },
+}
+
+/// 文件操作的实际结果。只有 `Done` 时磁盘有变化；其余都没有改动任何东西，`Failed` 以系统报告为准。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(
+    tag = "outcome",
+    rename_all = "camelCase",
+    rename_all_fields = "camelCase"
+)]
+pub enum FileOperationOutcome {
+    /// 完成。`path`／`absolute` 是新建或改名后的位置（删除时为原位置）；改名时 `previous` 是原来的绝对路径。
+    Done {
+        path: String,
+        absolute: String,
+        previous: Option<String>,
+    },
+    /// 目标已存在：没有覆盖。
+    Exists {
+        path: String,
+    },
+    /// 列出之后这个路径上的对象已不在或换成了别的：没有操作，请刷新后再试。
+    Changed {
+        path: String,
+    },
+    /// 目标不在当前 Workspace 内（经链接指向外部）：没有操作。
+    OutsideWorkspace {
+        path: String,
+    },
+    Refused {
+        reason: FileRefusal,
+    },
+    /// 系统操作失败。
+    Failed {
+        problem: FileProblem,
+    },
+}
+
+/// 一个读不到的文件或目录。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct UnreadablePath {
+    pub path: String,
+    pub problem: FileProblem,
+}
+
+/// 快速打开的文件清单：此刻遍历当前 Workspace 得到（不依赖索引），遵守忽略规则与默认排除。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(
+    tag = "outcome",
+    rename_all = "camelCase",
+    rename_all_fields = "camelCase"
+)]
+pub enum ListFiles {
+    /// `files` 相对根目录；超过上限时 `truncated`。`unreadable` 是遍历中读不到的项。
+    Listed {
+        files: Vec<String>,
+        truncated: bool,
+        unreadable: Vec<UnreadablePath>,
+    },
+    NotListed {
+        reason: FileRefusal,
+    },
+}
+
+/// 一次全局搜索（票 22「全局搜索」，不含替换）。`include`／`exclude` 是相对根目录的 glob。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct SearchQuery {
+    pub text: String,
+    pub case_sensitive: bool,
+    pub whole_word: bool,
+    pub regex: bool,
+    pub include: Vec<String>,
+    pub exclude: Vec<String>,
+    /// 也搜索忽略规则与默认排除命中的文件（`.git` 仍不搜索）。
+    pub include_ignored: bool,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(
+    tag = "outcome",
+    rename_all = "camelCase",
+    rename_all_fields = "camelCase"
+)]
+pub enum SearchOutcome {
+    Searched {
+        files: Vec<FileMatches>,
+        stats: SearchStats,
+    },
+    InvalidPattern {
+        detail: String,
+    },
+    InvalidGlob {
+        glob: String,
+        detail: String,
+    },
+    Refused {
+        reason: FileRefusal,
+    },
+}
+
+/// 一个文件中的匹配，`version` 是搜索时读到的磁盘版本：之后文件变了，位置可能不再准确。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct FileMatches {
+    pub path: String,
+    pub version: FileVersion,
+    pub matches: Vec<TextMatch>,
+}
+
+/// 一处匹配：行、列从 1 开始，列与长度按 UTF-16 单元计（与编辑器一致）；`before`／`text`／`after`
+/// 是该行中匹配前后的上下文（过长时截短）。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct TextMatch {
+    pub line: u32,
+    pub column: u32,
+    pub length: u32,
+    pub before: String,
+    pub text: String,
+    pub after: String,
+}
+
+/// 搜索的范围与没有搜索的部分。`restricted` 是指向禁区的链接（只计数，不返回内容）；其余链接不跟随，
+/// 计入 `links`。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct SearchStats {
+    #[ts(type = "number")]
+    pub searched: u64,
+    #[ts(type = "number")]
+    pub matches: u64,
+    /// 达到哪个上限后停止；结果不完整。
+    pub limit: Option<SearchLimit>,
+    #[ts(type = "number")]
+    pub binary: u64,
+    #[ts(type = "number")]
+    pub too_large: u64,
+    #[ts(type = "number")]
+    pub restricted: u64,
+    #[ts(type = "number")]
+    pub links: u64,
+    pub unreadable: Vec<UnreadablePath>,
+}
+
+/// 搜索的上限（票 23）：10,000 处匹配、2,000 个文件、30 秒。
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub enum SearchLimit {
+    Matches,
+    Files,
+    Time,
+}
+
 /// 一个未保存缓冲的草稿（票 22「退出与崩溃」、票 51）：保存在应用数据区的核心库，供强制退出后恢复。
 /// `base` 是缓冲所依据的磁盘版本。
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]

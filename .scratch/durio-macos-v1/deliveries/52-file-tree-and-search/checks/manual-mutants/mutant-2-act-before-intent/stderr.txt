@@ -1,0 +1,33 @@
+   Compiling durio-desktop v0.1.0 (/private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/t52/mrs/apps/desktop/src-tauri)
+error[E0382]: use of moved value: `act`
+   --> apps/desktop/src-tauri/src/project_files.rs:245:23
+    |
+227 |         act: impl FnOnce() -> FileOperationOutcome,
+    |         --- move occurs because `act` has type `impl FnOnce() -> FileOperationOutcome`, which does not implement the `Copy` trait
+...
+234 |         let early = act();
+    |                     ----- `act` moved due to this call
+...
+245 |         let outcome = act();
+    |                       ^^^ value used here after move
+    |
+note: `FnOnce` closures can only be called once
+   --> apps/desktop/src-tauri/src/project_files.rs:227:19
+    |
+227 |         act: impl FnOnce() -> FileOperationOutcome,
+    |                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ `impl FnOnce() -> FileOperationOutcome` is made to be an `FnOnce` closure here
+...
+234 |         let early = act();
+    |                     ----- this value implements `FnOnce`, which causes it to be moved when called
+
+warning: unused variable: `early`
+   --> apps/desktop/src-tauri/src/project_files.rs:234:13
+    |
+234 |         let early = act();
+    |             ^^^^^ help: if this is intentional, prefix it with an underscore: `_early`
+    |
+    = note: `#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default
+
+For more information about this error, try `rustc --explain E0382`.
+warning: `durio-desktop` (bin "durio-desktop" test) generated 1 warning
+error: could not compile `durio-desktop` (bin "durio-desktop" test) due to 1 previous error; 1 warning emitted

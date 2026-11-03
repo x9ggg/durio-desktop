@@ -1,0 +1,11 @@
+--- /Users/nineofour/.codex/worktrees/durio-p1-t52/Durio-desktop/.scratch/durio-macos-v1/deliveries/52-file-tree-and-search/checks/manual-mutants/fileTreeView.ts.orig	2026-11-03 22:04:09
++++ /private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/t52/mts/apps/desktop/src/fileTreeView.ts	2026-11-03 22:04:09
+@@ -221,7 +221,7 @@
+       listings,
+       notice: { tone: 'ok', text: `已将 ${from} 重命名为 ${done.path}` },
+     });
+-    await s.effects.moved({ from: done.previous ?? '', to: done.absolute, fromPath: from, toPath: done.path });
++    void done.previous;
+     for (const path of expanded.filter((p) => !listings[p])) await list(s, path);
+   },
+   delete: async (s, _op, done) => {

@@ -16,6 +16,7 @@ use crate::file_watch::FileWatch;
 use crate::gateway::{Gateway, GatewayLaunch};
 use crate::model_service::{ModelSources, select};
 use crate::model_settings::ModelConfig;
+use crate::project_files::ProjectFiles;
 use crate::review::Review;
 use crate::run_manager::{RunDeps, RunManager, UiEvent};
 use crate::store::CoreStore;
@@ -53,6 +54,8 @@ pub struct Host {
     pub buffers: Arc<Buffers>,
     /// 当前 Workspace 的文件监听（票 51）。
     pub files: Arc<FileWatch>,
+    /// 文件树、用户文件操作、快速打开与全局搜索（票 52）。
+    pub project: Arc<ProjectFiles>,
     /// 项目工具链的发现、登记与核对（票 54）；随包 Node 不在其中。
     pub toolchain: Arc<Toolchain>,
     /// 模型服务设置与本次启动实际选用的服务（票 69）。
@@ -171,6 +174,10 @@ impl Host {
             startup,
             area,
             editor: Arc::new(Editor::new(workbench.clone())),
+            project: Arc::new(ProjectFiles::new(
+                workbench.clone(),
+                Box::new(|path| durio_platform::current().move_to_trash(path)),
+            )),
             buffers,
             files,
             workbench,
