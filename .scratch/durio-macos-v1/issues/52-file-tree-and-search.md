@@ -3,16 +3,17 @@
 ID: 52
 Type: task
 Status: ready-for-agent
-State: open
-Assignee: Claude Code 本地会话（2026-11-03 起由 P1 剩余票协调者派发 implementer 子 agent；分支 codex/p1-52-file-tree-and-search，自集成分支 codex/p1-remaining 认领提交起）
+State: closed
+Resolution: completed（协调者在集成分支核对通过后本地关闭；属本轮授权的技术交付，不代表 P1 用户验收）
+Assignee: none
 Blocked by: 51
 Parent: 47
 Stage: P1
 GitHub: none
 GitHub last known: not-created
 Sync: pending（仅本地发布；恢复后按真实映射同步正文、父子及阻塞关系）
-Implementation commits: ce7e289b（宿主＋平台＋协议＋迁移）、c5ba33d2（界面与编辑器导航）、eb41a77c（变异补测；最终代码）
-Updated: 2026-11-03（实施完成，待协调者整合核对）
+Implementation commits: ce7e289b（宿主＋平台＋协议＋迁移）、c5ba33d2（界面与编辑器导航）、eb41a77c（变异补测；最终代码）；记录 9048c71b；合并 7e616a46、记录 e9307f59／25be35f7（集成分支快进至此）
+Updated: 2026-11-03（整合核对通过，本地 closed／completed，认领已清除）
 
 父规格：[47：P1 创建并运行](47-p1-create-and-run.md)。沿用其已确认范围、领域契约、验证规则与授权边界；编号为本地编号。
 
@@ -71,6 +72,14 @@ Updated: 2026-11-03（实施完成，待协调者整合核对）
 - **废纸篓**：成功路径只有实机；合成目录 `Source` 留在当前用户废纸篓中（可清倒），终端无法列出 `~/.Trash` 核对。「在访达中显示」「复制路径」未实机点按。
 - 原生观察为 ad-hoc debug 构建，不代表 Tier A（票 74）。无待授权事项。
 
+## Closeout record（2026-11-03，本地关闭）
+
+- 整合：合并 `7e616a46`（无文本冲突，迁移最终第 16 条），集成分支快进至 `25be35f7`；合并提交 pre-commit `pnpm check` 一次 PASS（`deliveries/52-file-tree-and-search/checks/merge-1/pre-commit.txt`）。
+- 协调者核对：五项验收均有宿主／平台／前端测试、手工变异与实机观察（18 张截图），证据路径存在；CRAP 测量已纳入组件（本票最高 9.6）。
+- 交接而非缺口：票 22 已定的「命中当前 Run 正在写入的文件时提示『durio 正在修改此文件』」需要逐文件写入事实，当前写入归属以整个 Workspace 为范围，逐文件事实随[票 61](61-pi-coding-tools.md)的受管 write／edit 出现，已在 61 登记。添加到上下文与编辑器选区对外接口交[票 60](60-turn-context-snapshots.md)。
+- 保留：右键菜单（以工具栏代替）、「搜索此文件夹」、拖放、多选、方向键导航未做；受限文件仅计指向应用数据区／凭证库的链接；忽略规则不读 Git 全局排除与上级 `.gitignore`；改名中的未保存标签撤销历史丢失；实机删除把合成目录 `Source` 移入用户真实废纸篓（已告知用户可清倒）；一次 dryer 0.82 误报、两处事后改正的测试期望与无效运行原样保留。原生观察为 ad-hoc debug 构建，不代表 Tier A。
+- 本次关闭不改父票 47，不代表 P1 阶段或 18 行验收通过；未推送、未写 GitHub。
+
 ## Comments
 
 - 2026-11-03：用户确认 29 张纵向切片后，本票作为 47 的子票在本地发布；标题、范围与直接依赖沿用已确认方案。未认领、未实施、未提交、未推送或写 GitHub，父票 47 保持不变。
@@ -78,3 +87,4 @@ Updated: 2026-11-03（实施完成，待协调者整合核对）
 - 2026-11-03：前置 51 已关闭，认领实施；本票分支 `codex/p1-52-file-tree-and-search`。未推送、未写 GitHub。
 - 2026-11-03：实施提交 `ce7e289b`、`c5ba33d2`、`eb41a77c`（最终代码，hook `pnpm check` 通过）；记录见 Delivery record。State 保持 open，待协调者整合核对；未推送、未写 GitHub。
 - 2026-11-03：合入集成分支 `codex/p1-remaining`（`357b892e`，含 Gateway 日志 flush 修复、面板 CRAP 修复、票 53／55 原生补证），合并提交 `7e616a46`，无文本冲突。集成分支自本票基线 `f5f9bd17` 起未新增迁移，本票 `file_operation` 迁移保持 `MIGRATIONS` 第 16 条（升级后 `user_version` 为 16）；`store::batches::tests` 升级用例多撤 `file_operation` 一张表的写法不变。`gateway.rs` 自动合并：集成分支的 `write_log` flush 与其测试，和本票测试替身 `ProbeDenied` 的 `rename_exclusive`／`move_to_trash` 并存；`workspaceView.ts`（`noticeView`）与两个面板只来自集成分支，本票 `App.tsx` 改动与之独立。`Cargo.lock` 相对集成分支只多出 `bstr`、`crossbeam-deque`、`crossbeam-epoch`、`globset`、`ignore`；`pnpm protocol:check` 通过。合并 pre-commit `pnpm check` 一次 PASS（cargo desktop 359 通过／9 忽略，desktop 206、gateway 24、fixtures 36），见 [checks/merge-1](../deliveries/52-file-tree-and-search/checks/merge-1/pre-commit.txt)。
+- 2026-11-03：协调者整合核对通过，本地 closed／completed，清除认领；见 Closeout record。
