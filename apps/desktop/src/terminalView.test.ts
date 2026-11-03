@@ -1,14 +1,26 @@
 import { strict as assert } from 'node:assert';
 import { test } from 'node:test';
-import type { TerminalAnswer, TerminalChunk, TerminalInstanceView, TerminalView } from '@durio/protocol';
+import type {
+  TermSize,
+  TerminalAnswer,
+  TerminalChunk,
+  TerminalInstanceView,
+  TerminalOutput,
+  TerminalView,
+} from '@durio/protocol';
 import {
   OutputFeed,
   RESTART_NOTE,
   answerNotice,
+  followScreen,
   followTerminals,
   rendered,
+  rowLabels,
+  screenCaption,
+  shownTerminal,
   terminalControls,
   terminalStatus,
+  type ScreenDeps,
   type TerminalDeps,
   type TerminalsState,
 } from './terminalView.ts';
@@ -230,4 +242,100 @@ test('a start or restart the host refuses is shown and nothing else changes', as
   await panel.restart('s1', undefined);
   assert.deepEqual(errors, ['隔离自检未通过', '旧实例的进程组收束未确认']);
   assert.deepEqual(d.calls, []);
+});
+
+test('a row says how the terminal runs and whether its view is open; the open view is the listed one', () => {
+  assert.deepEqual(rowLabels(terminal(), false), { mode: '伪终端', view: '打开视图' });
+  assert.deepEqual(rowLabels(terminal({}, false), true), { mode: '管道', view: '关闭视图' });
+  const state: TerminalsState = { terminals: [terminal()], open: 's1', notice: '' };
+  assert.equal(shownTerminal(state)?.sessionId, 's1');
+  assert.equal(shownTerminal({ ...state, open: 'gone' }), undefined);
+  assert.equal(screenCaption(terminal()), '实例 i1 · 伪终端字节流');
+  assert.equal(screenCaption(terminal({}, false)), '实例 i1 · stdout 与 stderr（红色）分开');
+});
+
+test('toggling a view opens it, toggling again only closes it', async () => {
+  const d = deps();
+  const states: TerminalsState[] = [];
+  const panel = followTerminals(
+    d,
+    (s) => states.push(s),
+    (e) => assert.fail(String(e)),
+  );
+  panel.toggle('s1');
+  assert.equal(states.at(-1)?.open, 's1');
+  panel.toggle('s1');
+  assert.equal(states.at(-1)?.open, undefined);
+  assert.deepEqual(d.calls, []);
+});
+
+function screenDeps(output: TerminalOutput) {
+  const written: string[] = [];
+  const sent: [string, boolean][] = [];
+  const notices: string[] = [];
+  const resized: TermSize[] = [];
+  const fitted: TermSize[] = [];
+  let onChunk: (chunk: TerminalChunk) => void = () => {};
+  let typed: (data: string) => void = () => {};
+  let unlistened = 0;
+  let disposed = 0;
+  const screen: ScreenDeps = {
+    write: (bytes) => written.push(Buffer.from(bytes).toString()),
+    listen: async (handler) => ((onChunk = handler), () => unlistened++),
+    output: async () => output,
+    onData: (handler) => ((typed = handler), { dispose: () => disposed++ }),
+    send: async (data, close) => (sent.push([data, close]), { kind: 'refused', detail: '不是当前实例' }),
+    resize: async (size) => (resized.push(size), { kind: 'accepted' }),
+    notice: (text) => notices.push(text),
+    fit: (size) => fitted.push(size),
+  };
+  return {
+    screen,
+    written,
+    sent,
+    notices,
+    resized,
+    fitted,
+    chunk: (c: TerminalChunk) => onChunk(c),
+    type: (data: string) => typed(data),
+    counts: () => ({ unlistened, disposed }),
+  };
+}
+
+const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
+
+test('a terminal view replays the kept output, follows newer chunks and sends typed input for its own instance', async () => {
+  const s = screenDeps({ instanceId: 'i1', chunks: [chunk(0, 'kept')], droppedBytes: 0 });
+  const view = followScreen('i1', true, s.screen);
+  await settle();
+  s.chunk(chunk(0, 'kept'));
+  s.chunk(chunk(1, 'new'));
+  s.type('x');
+  await settle();
+  assert.deepEqual(s.written, ['kept', 'new']);
+  assert.deepEqual(s.sent, [['x', false]]);
+  assert.deepEqual(s.notices, ['不是当前实例'], 'a refused input is shown');
+  view.resize({ rows: 30, cols: 100 });
+  await settle();
+  assert.deepEqual(s.resized, [{ rows: 30, cols: 100 }]);
+  assert.deepEqual(s.fitted, [{ rows: 30, cols: 100 }]);
+  assert.equal(view.lines, undefined, 'a PTY takes keystrokes, not lines');
+  view.dispose();
+  await settle();
+  assert.deepEqual(s.counts(), { unlistened: 1, disposed: 1 }, 'leaving the view only stops showing it');
+});
+
+test('a pipes view takes lines and an end of input but has no terminal size to change', async () => {
+  const s = screenDeps({ instanceId: 'i1', chunks: [], droppedBytes: 0 });
+  const view = followScreen('i1', false, s.screen);
+  view.lines?.line('hello');
+  view.lines?.endInput();
+  view.resize({ rows: 30, cols: 100 });
+  await settle();
+  assert.deepEqual(s.sent, [
+    ['hello\n', false],
+    ['', true],
+  ]);
+  assert.deepEqual(s.resized, []);
+  assert.deepEqual(s.fitted, [{ rows: 30, cols: 100 }], 'the view itself still changes size');
 });

@@ -864,6 +864,8 @@ async fn a_terminal_process_gets_a_terminal_of_the_given_size_follows_a_resize_a
     );
     assert_eq!(exit, Some(ExecExit::Code { code: 0 }));
     assert_eq!(collection, ProcessCollection::Collected { forced: false });
+    // 让监督器正常退出（覆盖率运行时它才写出覆盖数据）。
+    assert!(host.hang_up().await.success());
 }
 
 #[tokio::test]
@@ -887,6 +889,8 @@ async fn without_a_terminal_stdout_and_stderr_stay_apart_and_input_can_be_closed
     assert_eq!(Streamed::text(&out.stderr), "err\n");
     assert!(out.terminal.is_empty());
     assert_eq!(exit, Some(ExecExit::Code { code: 0 }));
+    // 让监督器正常退出（覆盖率运行时它才写出覆盖数据）。
+    assert!(host.hang_up().await.success());
 }
 
 #[tokio::test]
@@ -904,6 +908,8 @@ async fn an_interactive_process_keeps_its_real_nonzero_exit_or_signal() {
         let (exit, _) = host.exited(&mut Streamed::default()).await;
         assert_eq!(exit, Some(ExecExit::Signal { signal: 30 }), "{terminal:?}");
     }
+    // 让监督器正常退出（覆盖率运行时它才写出覆盖数据）。
+    assert!(host.hang_up().await.success());
 }
 
 #[tokio::test]
@@ -935,6 +941,8 @@ async fn a_stop_ends_an_interactive_process_and_its_whole_group() {
     );
     assert!(!alive(&child), "the background child went with the group");
     assert_group_gone(leader).await;
+    // 让监督器正常退出（覆盖率运行时它才写出覆盖数据）。
+    assert!(host.hang_up().await.success());
 }
 
 #[tokio::test]
@@ -956,6 +964,8 @@ async fn an_interactive_process_runs_inside_the_same_boundary_and_cannot_open_an
     for secret in [CANARY, TOKEN] {
         assert!(!text.contains(secret), "{secret} leaked: {text}");
     }
+    // 让监督器正常退出（覆盖率运行时它才写出覆盖数据）。
+    assert!(host.hang_up().await.success());
 }
 
 #[tokio::test]
@@ -975,4 +985,6 @@ async fn an_interactive_process_whose_boundary_cannot_be_entered_never_starts() 
         assert!(detail.contains("无法进入执行边界"), "{detail}");
     }
     assert!(!host.work.join("ran.txt").exists());
+    // 让监督器正常退出（覆盖率运行时它才写出覆盖数据）。
+    assert!(host.hang_up().await.success());
 }

@@ -229,21 +229,6 @@ fn parsed<T: serde::de::DeserializeOwned>(column: usize, text: &str) -> rusqlite
 
 fn record(row: &rusqlite::Row<'_>) -> rusqlite::Result<TerminalRecord> {
     let grant: String = row.get(7)?;
-    let access: String = row.get(8)?;
-    let collection: Option<String> = row.get(18)?;
-    let instance = TerminalInstanceView {
-        instance_id: row.get(5)?,
-        seq: row.get(6)?,
-        state: state(row)?,
-        started_at: row.get(9)?,
-        leader: row.get(10)?,
-        stop_requested_at: row.get(11)?,
-        stop_reason: row.get(12)?,
-        ended_at: row.get(13)?,
-        collection: collection.map(|c| parsed(18, &c)).transpose()?,
-        access: parsed(8, &access)?,
-        restart_pending: false,
-    };
     Ok(TerminalRecord {
         view: TerminalView {
             session_id: row.get(0)?,
@@ -251,30 +236,79 @@ fn record(row: &rusqlite::Row<'_>) -> rusqlite::Result<TerminalRecord> {
             command: row.get(2)?,
             pty: row.get(3)?,
             created_at: row.get(4)?,
-            instance,
+            instance: instance(row)?,
         },
         grant: parsed(7, &grant)?,
     })
 }
 
+fn instance(row: &rusqlite::Row<'_>) -> rusqlite::Result<TerminalInstanceView> {
+    let access: String = row.get(8)?;
+    let ended = ended(row)?;
+    Ok(TerminalInstanceView {
+        instance_id: row.get(5)?,
+        seq: row.get(6)?,
+        state: ended.state,
+        started_at: row.get(9)?,
+        leader: row.get(10)?,
+        stop_requested_at: ended.stop_requested_at,
+        stop_reason: ended.stop_reason,
+        ended_at: ended.ended_at,
+        collection: ended.collection,
+        access: parsed(8, &access)?,
+        restart_pending: false,
+    })
+}
+
+/// 实例的停止请求、结局与收束结果。
+struct Ended {
+    state: TerminalState,
+    stop_requested_at: Option<i64>,
+    stop_reason: Option<String>,
+    ended_at: Option<i64>,
+    collection: Option<ProcessCollection>,
+}
+
+fn ended(row: &rusqlite::Row<'_>) -> rusqlite::Result<Ended> {
+    let collection: Option<String> = row.get(18)?;
+    Ok(Ended {
+        state: state(row)?,
+        stop_requested_at: row.get(11)?,
+        stop_reason: row.get(12)?,
+        ended_at: row.get(13)?,
+        collection: collection.map(|c| parsed(18, &c)).transpose()?,
+    })
+}
+
 fn state(row: &rusqlite::Row<'_>) -> rusqlite::Result<TerminalState> {
     let end: Option<String> = row.get(14)?;
-    let detail = || row.get::<_, String>(17);
-    Ok(match end.as_deref() {
-        None if row.get::<_, Option<u32>>(10)?.is_some() => TerminalState::Running,
-        None => TerminalState::Starting,
-        Some("startFailed") => TerminalState::StartFailed { detail: detail()? },
-        Some("lost") => TerminalState::Lost { detail: detail()? },
-        Some(_) => {
-            let (code, signal): (Option<i32>, Option<i32>) = (row.get(15)?, row.get(16)?);
-            let exit = match (code, signal) {
-                (Some(code), _) => Some(ExecExit::Code { code }),
-                (None, Some(signal)) => Some(ExecExit::Signal { signal }),
-                (None, None) => None,
-            };
-            TerminalState::Exited { exit }
-        }
+    match end {
+        None if row.get::<_, Option<u32>>(10)?.is_some() => Ok(TerminalState::Running),
+        None => Ok(TerminalState::Starting),
+        Some(end) => end_state(&end, row),
+    }
+}
+
+fn end_state(end: &str, row: &rusqlite::Row<'_>) -> rusqlite::Result<TerminalState> {
+    Ok(match end {
+        "startFailed" => TerminalState::StartFailed {
+            detail: row.get(17)?,
+        },
+        "lost" => TerminalState::Lost {
+            detail: row.get(17)?,
+        },
+        _ => TerminalState::Exited {
+            exit: exit(row.get(15)?, row.get(16)?),
+        },
     })
+}
+
+fn exit(code: Option<i32>, signal: Option<i32>) -> Option<ExecExit> {
+    match (code, signal) {
+        (Some(code), _) => Some(ExecExit::Code { code }),
+        (None, Some(signal)) => Some(ExecExit::Signal { signal }),
+        (None, None) => None,
+    }
 }
 
 #[cfg(test)]

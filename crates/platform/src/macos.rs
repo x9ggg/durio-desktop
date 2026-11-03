@@ -38,22 +38,7 @@ impl Platform for MacOs {
         unsafe {
             command.pre_exec(move || {
                 let _ = &pass;
-                if libc::setsid() < 0 {
-                    return Err(io::Error::last_os_error());
-                }
-                if controlling_terminal && libc::ioctl(1, libc::TIOCSCTTY as _, 0) < 0 {
-                    return Err(io::Error::last_os_error());
-                }
-                // dup2 到同一个号上不清除 close-on-exec，要另外清除。
-                let passed = if fd == PASSED_FD {
-                    libc::fcntl(fd, libc::F_SETFD, 0)
-                } else {
-                    libc::dup2(fd, PASSED_FD)
-                };
-                if passed < 0 {
-                    return Err(io::Error::last_os_error());
-                }
-                Ok(())
+                enter_session(controlling_terminal, fd)
             });
         }
     }
@@ -73,9 +58,7 @@ impl Platform for MacOs {
                 &mut size,
             )
         };
-        if opened < 0 {
-            return Err(io::Error::last_os_error());
-        }
+        syscall(opened)?;
         // SAFETY: openpty 成功时两个描述符都是刚打开、只归这里所有的。
         let (controller, device) = unsafe {
             (
@@ -104,10 +87,7 @@ impl Platform for MacOs {
         use std::os::fd::AsRawFd;
         let size = window_size(rows, cols);
         // SAFETY: 描述符在借用期间有效，`size` 是有效的 winsize。
-        if unsafe { libc::ioctl(controller.as_raw_fd(), libc::TIOCSWINSZ, &size) } < 0 {
-            return Err(io::Error::last_os_error());
-        }
-        Ok(())
+        syscall(unsafe { libc::ioctl(controller.as_raw_fd(), libc::TIOCSWINSZ, &size) })
     }
 
     fn signal_process_group(&self, leader: u32, signal: GroupSignal) -> io::Result<bool> {
@@ -366,6 +346,35 @@ fn c_text(chars: &[libc::c_char]) -> String {
 /// [`Platform::own_session`] 交给子进程的描述符号。
 const PASSED_FD: i32 = 3;
 
+/// 子进程在 exec 之前：开新会话，需要时把标准输出（伪终端从设备）设为控制终端，把 `fd` 交到描述符 3。
+/// 只在 fork 出的子进程里运行，只调用异步信号安全的系统调用。
+///
+/// # Safety
+/// 只能在 fork 之后、exec 之前的子进程里调用。
+unsafe fn enter_session(controlling_terminal: bool, fd: i32) -> io::Result<()> {
+    // SAFETY: 见函数说明。
+    unsafe {
+        syscall(libc::setsid())?;
+        if controlling_terminal {
+            syscall(libc::ioctl(1, libc::TIOCSCTTY as _, 0))?;
+        }
+        // dup2 到同一个号上不清除 close-on-exec，要另外清除。
+        syscall(if fd == PASSED_FD {
+            libc::fcntl(fd, libc::F_SETFD, 0)
+        } else {
+            libc::dup2(fd, PASSED_FD)
+        })
+    }
+}
+
+/// 系统调用的返回值：负数为失败（原因在 errno）。
+fn syscall(result: i32) -> io::Result<()> {
+    if result < 0 {
+        return Err(io::Error::last_os_error());
+    }
+    Ok(())
+}
+
 fn window_size(rows: u16, cols: u16) -> libc::winsize {
     libc::winsize {
         ws_row: rows,
@@ -378,10 +387,7 @@ fn window_size(rows: u16, cols: u16) -> libc::winsize {
 fn close_on_exec(fd: &std::os::fd::OwnedFd) -> io::Result<()> {
     use std::os::fd::AsRawFd;
     // SAFETY: 描述符有效。
-    if unsafe { libc::fcntl(fd.as_raw_fd(), libc::F_SETFD, libc::FD_CLOEXEC) } < 0 {
-        return Err(io::Error::last_os_error());
-    }
-    Ok(())
+    syscall(unsafe { libc::fcntl(fd.as_raw_fd(), libc::F_SETFD, libc::FD_CLOEXEC) })
 }
 
 /// `getattrlist` 按请求的属性依次写回：总长度、卷根的设备号（`ATTR_CMN_DEVID`）、卷 UUID。

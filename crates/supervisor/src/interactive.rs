@@ -5,13 +5,15 @@
 //! stderr 是三条管道，两路输出分开回报。进入边界的确认改经描述符 3（标准输入要留给进程）。
 //! 结束时与一次性命令一样：等组长退出或停止请求，收束整个进程组，分开回报组长的实际退出与收束结果。
 
+use std::collections::HashMap;
 use std::fs::File;
 use std::io::{Read, Write};
 use std::os::fd::{AsFd, OwnedFd};
 
 use durio_platform::{GroupStop, Platform};
 use durio_protocol::supervisor::{
-    ExecExit, ExecutionGrant, OutputStream, ProcessCollection, SupervisorFrame, TermSize,
+    ExecExit, ExecutionGrant, OutputStream, ProcessCollection, SupervisorCommand, SupervisorFrame,
+    TermSize,
 };
 use durio_supervisor::{collection_of, seatbelt};
 use tokio::sync::mpsc;
@@ -24,18 +26,72 @@ const CHUNK: usize = 8 * 1024;
 /// 进入边界的确认：先在描述符 3（确认管道的写端）写一个字节再关闭它，之后才是宿主给的命令。
 const ENTERED: &str = "printf . >&3; exec 3>&-\n";
 
+/// 交互进程的输入与尺寸通道，按 `exec_id`；进程已结束的在下一次交付失败时移除。
+#[derive(Default)]
+pub struct Interactives(HashMap<u64, mpsc::UnboundedSender<Control>>);
+
+impl Interactives {
+    /// 宿主发来的 Spawn、Input 或 Resize。输入与尺寸只交给仍在运行的交互进程；不认识或已结束的 `exec_id` 忽略
+    /// （宿主负责把输入绑定到具体实例）。
+    pub fn handle(
+        &mut self,
+        command: SupervisorCommand,
+        running: &Running,
+        frames: &mpsc::UnboundedSender<SupervisorFrame>,
+        commands: &mut tokio::task::JoinSet<()>,
+    ) {
+        let (exec_id, control) = match command {
+            SupervisorCommand::Spawn {
+                exec_id,
+                command,
+                cwd,
+                env,
+                grant,
+                terminal,
+            } => {
+                // 收到即登记：紧随其后的停止在启动前也能生效。
+                running.accept(exec_id);
+                let (control, controls) = mpsc::unbounded_channel();
+                self.0.insert(exec_id, control);
+                let spawn = Spawn {
+                    exec_id,
+                    command,
+                    cwd,
+                    env,
+                    grant,
+                    terminal,
+                };
+                commands.spawn(spawn.run(running.clone(), frames.clone(), controls));
+                return;
+            }
+            SupervisorCommand::Input {
+                exec_id,
+                data,
+                close,
+            } => (exec_id, Control::Input { data, close }),
+            SupervisorCommand::Resize { exec_id, size } => (exec_id, Control::Resize(size)),
+            other => unreachable!("不是交互进程的命令：{other:?}"),
+        };
+        if let Some(sender) = self.0.get(&exec_id)
+            && sender.send(control).is_err()
+        {
+            self.0.remove(&exec_id);
+        }
+    }
+}
+
 /// 宿主要求启动的一个交互进程。
-pub struct Spawn {
-    pub exec_id: u64,
-    pub command: String,
-    pub cwd: String,
-    pub env: Vec<(String, String)>,
-    pub grant: ExecutionGrant,
-    pub terminal: Option<TermSize>,
+struct Spawn {
+    exec_id: u64,
+    command: String,
+    cwd: String,
+    env: Vec<(String, String)>,
+    grant: ExecutionGrant,
+    terminal: Option<TermSize>,
 }
 
 /// 交给运行中交互进程的输入与尺寸。
-pub enum Control {
+enum Control {
     Input { data: Vec<u8>, close: bool },
     Resize(TermSize),
 }
@@ -105,62 +161,79 @@ impl Spawn {
     /// 准备边界内的命令与它的输入输出：有伪终端时三者都是从设备；没有时是三条管道。
     fn prepare(self) -> Result<Prepared, String> {
         let platform = durio_platform::current();
-        let fail = |what: &str| {
-            let what = what.to_owned();
-            move |e: std::io::Error| format!("无法建立{what}：{e}")
-        };
-        let (entered, confirm) = std::io::pipe().map_err(fail("确认管道"))?;
+        let (entered, confirm) = std::io::pipe().map_err(failed("确认管道"))?;
         let mut command = tokio::process::Command::new(seatbelt::SANDBOX_EXEC);
-        let (outputs, input, controller, device) = match self.terminal {
-            Some(size) => {
-                let terminal = platform
-                    .open_terminal(size.rows, size.cols)
-                    .map_err(fail("伪终端"))?;
-                let clone = |fd: &OwnedFd| fd.try_clone().map_err(fail("伪终端"));
-                let device = &terminal.device;
-                command
-                    .stdin(clone(device)?)
-                    .stdout(clone(device)?)
-                    .stderr(clone(device)?);
-                let reader = File::from(clone(&terminal.controller)?);
-                let writer = File::from(clone(&terminal.controller)?);
-                let path = terminal.path.display().to_string();
-                (
-                    vec![(OutputStream::Terminal, reader)],
-                    Some(writer),
-                    Some(terminal.controller),
-                    Some(path),
-                )
-            }
-            None => {
-                let (stdin, input) = std::io::pipe().map_err(fail("输入管道"))?;
-                let (stdout, out) = std::io::pipe().map_err(fail("输出管道"))?;
-                let (stderr, err) = std::io::pipe().map_err(fail("输出管道"))?;
-                command.stdin(stdin).stdout(out).stderr(err);
-                let outputs = vec![
-                    (OutputStream::Stdout, File::from(OwnedFd::from(stdout))),
-                    (OutputStream::Stderr, File::from(OwnedFd::from(stderr))),
-                ];
-                (outputs, Some(File::from(OwnedFd::from(input))), None, None)
-            }
+        let io = match self.terminal {
+            Some(size) => terminal_io(&mut command, size)?,
+            None => pipes_io(&mut command)?,
         };
         command
             .arg("-p")
-            .arg(seatbelt::profile(&self.grant, device.as_deref()))
+            .arg(seatbelt::profile(&self.grant, io.device.as_deref()))
             .args(["/bin/bash", "-c"])
             .arg(format!("{ENTERED}{}", self.command))
             .current_dir(self.cwd)
             .env_clear()
             .envs(self.env);
-        platform.own_session(&mut command, device.is_some(), OwnedFd::from(confirm));
+        platform.own_session(&mut command, io.device.is_some(), OwnedFd::from(confirm));
         Ok(Prepared {
             command,
-            outputs,
-            input,
-            controller,
+            outputs: io.outputs,
+            input: io.input,
+            controller: io.controller,
             entered,
         })
     }
+}
+
+fn failed(what: &'static str) -> impl Fn(std::io::Error) -> String {
+    move |e| format!("无法建立{what}：{e}")
+}
+
+/// 交互进程一侧之外的各端：输出的读端、写标准输入的一端，伪终端时另有主设备与从设备路径。
+struct Io {
+    outputs: Vec<(OutputStream, File)>,
+    input: Option<File>,
+    controller: Option<OwnedFd>,
+    device: Option<String>,
+}
+
+/// 新开一个伪终端，从设备作命令的标准输入、输出与错误；输出只有一条终端字节流。
+fn terminal_io(command: &mut tokio::process::Command, size: TermSize) -> Result<Io, String> {
+    let terminal = durio_platform::current()
+        .open_terminal(size.rows, size.cols)
+        .map_err(failed("伪终端"))?;
+    let clone = |fd: &OwnedFd| fd.try_clone().map_err(failed("伪终端"));
+    let device = &terminal.device;
+    command
+        .stdin(clone(device)?)
+        .stdout(clone(device)?)
+        .stderr(clone(device)?);
+    let reader = File::from(clone(&terminal.controller)?);
+    let writer = File::from(clone(&terminal.controller)?);
+    Ok(Io {
+        outputs: vec![(OutputStream::Terminal, reader)],
+        input: Some(writer),
+        device: Some(terminal.path.display().to_string()),
+        controller: Some(terminal.controller),
+    })
+}
+
+/// 标准输入、stdout、stderr 各一条管道；两路输出分开读。
+fn pipes_io(command: &mut tokio::process::Command) -> Result<Io, String> {
+    let (stdin, input) = std::io::pipe().map_err(failed("输入管道"))?;
+    let (stdout, out) = std::io::pipe().map_err(failed("输出管道"))?;
+    let (stderr, err) = std::io::pipe().map_err(failed("输出管道"))?;
+    command.stdin(stdin).stdout(out).stderr(err);
+    Ok(Io {
+        outputs: vec![
+            (OutputStream::Stdout, File::from(OwnedFd::from(stdout))),
+            (OutputStream::Stderr, File::from(OwnedFd::from(stderr))),
+        ],
+        input: Some(File::from(OwnedFd::from(input))),
+        controller: None,
+        device: None,
+    })
 }
 
 /// 尚未启动的边界内交互进程及其各端。

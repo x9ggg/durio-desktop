@@ -34,8 +34,6 @@ use tokio::net::UnixStream;
 use tokio::net::unix::{OwnedReadHalf, OwnedWriteHalf};
 use tokio::sync::{mpsc, oneshot};
 
-use interactive::Control;
-
 /// 强制终止后等组里没有运行中成员的上限；到期仍有即回报未能确认收束。
 const KILL_WAIT: Duration = Duration::from_secs(2);
 /// 收束未能确认时，再等输出管道关闭的上限：仍有成员持有写端时只回报已读到的输出。
@@ -169,8 +167,7 @@ async fn serve(mut lines: Commands, mut write: OwnedWriteHalf) -> String {
         }
     });
     let mut commands = tokio::task::JoinSet::new();
-    // 交互进程的输入与尺寸通道，按 `exec_id`；进程已结束的在下一次交付失败时移除。
-    let mut interactive = HashMap::new();
+    let mut interactive = interactive::Interactives::default();
     let ended = loop {
         match next_command(&mut lines).await {
             Ok(SupervisorCommand::Exec {
@@ -194,35 +191,11 @@ async fn serve(mut lines: Commands, mut write: OwnedWriteHalf) -> String {
             Ok(SupervisorCommand::Stop { exec_id, grace_ms }) => {
                 running.stop(exec_id, Duration::from_millis(grace_ms));
             }
-            Ok(SupervisorCommand::Spawn {
-                exec_id,
-                command,
-                cwd,
-                env,
-                grant,
-                terminal,
-            }) => {
-                running.accept(exec_id);
-                let (control, controls) = mpsc::unbounded_channel();
-                interactive.insert(exec_id, control);
-                let spawn = interactive::Spawn {
-                    exec_id,
-                    command,
-                    cwd,
-                    env,
-                    grant,
-                    terminal,
-                };
-                commands.spawn(spawn.run(running.clone(), frames.clone(), controls));
-            }
-            Ok(SupervisorCommand::Input {
-                exec_id,
-                data,
-                close,
-            }) => control(&mut interactive, exec_id, Control::Input { data, close }),
-            Ok(SupervisorCommand::Resize { exec_id, size }) => {
-                control(&mut interactive, exec_id, Control::Resize(size));
-            }
+            Ok(
+                command @ (SupervisorCommand::Spawn { .. }
+                | SupervisorCommand::Input { .. }
+                | SupervisorCommand::Resize { .. }),
+            ) => interactive.handle(command, &running, &frames, &mut commands),
             Ok(_) => break "握手后收到了握手命令".to_owned(),
             Err(detail) => break detail,
         }
@@ -232,19 +205,6 @@ async fn serve(mut lines: Commands, mut write: OwnedWriteHalf) -> String {
     commands.join_all().await;
     writer.abort();
     ended
-}
-
-/// 把输入或尺寸交给仍在运行的交互进程；不认识或已结束的 `exec_id` 忽略（宿主负责把输入绑定到具体实例）。
-fn control(
-    interactive: &mut HashMap<u64, mpsc::UnboundedSender<Control>>,
-    exec_id: u64,
-    control: Control,
-) {
-    if let Some(sender) = interactive.get(&exec_id)
-        && sender.send(control).is_err()
-    {
-        interactive.remove(&exec_id);
-    }
 }
 
 /// 宿主要求执行的一条命令。

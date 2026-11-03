@@ -162,6 +162,66 @@ export function followTerminals(
       }),
     open: (sessionId: string) => set({ open: sessionId }),
     close: () => set({ open: undefined }),
+    toggle: (sessionId: string) => set({ open: state.open === sessionId ? undefined : sessionId }),
     notice: (text: string) => set({ notice: text }),
+  };
+}
+
+/** 一行的说明：运行方式与视图按钮。 */
+export function rowLabels(view: TerminalView, open: boolean) {
+  return { mode: view.pty ? '伪终端' : '管道', view: open ? '关闭视图' : '打开视图' };
+}
+
+/** 此刻打开视图的那个终端（已不在列表里时为 undefined）。 */
+export function shownTerminal(state: TerminalsState): TerminalView | undefined {
+  return state.terminals.find((t) => t.sessionId === state.open);
+}
+
+export function screenCaption(view: TerminalView): string {
+  const output = view.pty ? '伪终端字节流' : 'stdout 与 stderr（红色）分开';
+  return `实例 ${view.instance.instanceId} · ${output}`;
+}
+
+/** 终端视图接到的宿主与 xterm 接口（组件只负责创建 xterm 并交出这些）。 */
+export type ScreenDeps = {
+  write: (bytes: Uint8Array) => void;
+  listen: (onChunk: (chunk: TerminalChunk) => void) => Promise<() => void>;
+  output: () => Promise<TerminalOutput>;
+  onData: (onData: (data: string) => void) => { dispose: () => void };
+  send: (data: string, close: boolean) => Promise<TerminalAnswer>;
+  resize: (size: TermSize) => Promise<TerminalAnswer>;
+  notice: (text: string) => void;
+  /** 调整 xterm 自身的行列。 */
+  fit: (size: TermSize) => void;
+};
+
+/**
+ * 一个实例的视图：先订阅之后的输出再读回宿主保留的输出（两者按段号接续），键入的内容交给这个实例；
+ * 伪终端另可调整尺寸，管道方式按行发送或关闭输入。`dispose` 只是不再显示，不停止进程。
+ */
+export function followScreen(instanceId: string, pty: boolean, deps: ScreenDeps) {
+  const feed = new OutputFeed(instanceId);
+  const write = (chunk: TerminalChunk) => deps.write(rendered(chunk));
+  const unlisten = deps.listen((chunk) => feed.accept(chunk) && write(chunk));
+  // 订阅生效之后才读回：读回之后到达的段都不会漏掉，重复的由段号去掉。
+  void unlisten.then(() => deps.output()).then((output) => feed.replay(output).forEach(write));
+  const answered = (answer: Promise<TerminalAnswer>) =>
+    void answer.then(
+      (a) => deps.notice(answerNotice(a)),
+      (e: unknown) => deps.notice(String(e)),
+    );
+  const send = (data: string, close: boolean) => answered(deps.send(data, close));
+  const typed = deps.onData((data) => send(data, false));
+  return {
+    resize: (size: TermSize) => {
+      deps.fit(size);
+      if (pty) answered(deps.resize(size));
+    },
+    /** 管道方式才有：按行发送与关闭标准输入。伪终端的输入是键入本身。 */
+    lines: pty ? undefined : { line: (line: string) => send(`${line}\n`, false), endInput: () => send('', true) },
+    dispose: () => {
+      typed.dispose();
+      void unlisten.then((stop) => stop());
+    },
   };
 }

@@ -846,7 +846,7 @@ fn deliver(
     waiting: &mut Waiting,
     started: &mut HashMap<u64, ExecProcess>,
 ) -> Result<(), String> {
-    let (exec_id, outcome) = match frame {
+    match frame {
         SupervisorFrame::Started {
             exec_id,
             leader,
@@ -857,34 +857,41 @@ fn deliver(
                 started_micros,
             };
             started.insert(exec_id, process);
-            if let Some(events) = waiting.streams.get(&exec_id) {
-                let _ = events.send(Interactive::Started(process));
-            }
-            return Ok(());
+            waiting.event(exec_id, Interactive::Started(process));
         }
         SupervisorFrame::Output {
             exec_id,
             stream,
             data,
-        } => {
-            if let Some(events) = waiting.streams.get(&exec_id) {
-                let _ = events.send(Interactive::Output { stream, data });
-            }
-            return Ok(());
+        } => waiting.event(exec_id, Interactive::Output { stream, data }),
+        SupervisorFrame::Hello { .. } => return Err("执行监督器发来不合协议的帧".to_owned()),
+        result => {
+            let (exec_id, outcome) = outcome_of(result, started);
+            waiting.finish(exec_id, outcome);
         }
+    }
+    Ok(())
+}
+
+/// 结果帧 → 该命令的结局（交互进程的输出已逐段交出，结局里的输出为空）。
+fn outcome_of(
+    frame: SupervisorFrame,
+    started: &mut HashMap<u64, ExecProcess>,
+) -> (u64, ExecOutcome) {
+    let finished = |exit, output, collection, process| ExecOutcome::Finished {
+        exit,
+        output,
+        collection,
+        process,
+    };
+    match frame {
         SupervisorFrame::Exited {
             exec_id,
             exit,
             collection,
         } => {
             let process = started.remove(&exec_id);
-            let ended = ExecOutcome::Finished {
-                exit,
-                output: String::new(),
-                collection,
-                process,
-            };
-            (exec_id, ended)
+            (exec_id, finished(exit, String::new(), collection, process))
         }
         SupervisorFrame::Finished {
             exec_id,
@@ -893,26 +900,32 @@ fn deliver(
             collection,
         } => {
             let process = started.remove(&exec_id);
-            let finished = ExecOutcome::Finished {
-                exit,
-                output,
-                collection,
-                process,
-            };
-            (exec_id, finished)
+            (exec_id, finished(exit, output, collection, process))
         }
         SupervisorFrame::StartFailed { exec_id, detail } => {
             started.remove(&exec_id);
             (exec_id, ExecOutcome::StartFailed(detail))
         }
-        SupervisorFrame::Hello { .. } => return Err("执行监督器发来不合协议的帧".to_owned()),
-    };
-    if let Some(reply) = waiting.results.remove(&exec_id) {
-        let _ = reply.send(outcome);
-    } else if let Some(events) = waiting.streams.remove(&exec_id) {
-        let _ = events.send(Interactive::Ended(outcome));
+        other => unreachable!("不是结果帧：{other:?}"),
     }
-    Ok(())
+}
+
+impl Waiting {
+    /// 交互进程的一个事件（它的事件通道仍在时）。
+    fn event(&self, exec_id: u64, event: Interactive) {
+        if let Some(events) = self.streams.get(&exec_id) {
+            let _ = events.send(event);
+        }
+    }
+
+    /// 交付结局：一次性命令交给等它的一方，交互进程作为最后一个事件。
+    fn finish(&mut self, exec_id: u64, outcome: ExecOutcome) {
+        if let Some(reply) = self.results.remove(&exec_id) {
+            let _ = reply.send(outcome);
+        } else if let Some(events) = self.streams.remove(&exec_id) {
+            let _ = events.send(Interactive::Ended(outcome));
+        }
+    }
 }
 
 /// 监督器不在之后收束一条命令的进程组：组长仍是回报的那个进程（pid 与启动时刻都相同）才发信号；

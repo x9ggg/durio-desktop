@@ -19,10 +19,11 @@ import {
 } from '@durio/protocol';
 import { DOT } from './runView.ts';
 import {
-  OutputFeed,
-  answerNotice,
+  followScreen,
   followTerminals,
-  rendered,
+  rowLabels,
+  screenCaption,
+  shownTerminal,
   terminalControls,
   terminalStatus,
   type TerminalsState,
@@ -62,7 +63,6 @@ export function TerminalPanel({ workspace }: { workspace: WorkspaceView | null |
     return () => void changed.then((unlisten) => unlisten());
   }, [panel, workspace?.workspace.id]);
 
-  const shown = state.terminals.find((t) => t.sessionId === state.open);
   return (
     <section className="rounded-xl border border-line bg-raised p-5">
       <h2 className="mb-3 text-[15px] font-semibold text-primary">终端</h2>
@@ -75,13 +75,13 @@ export function TerminalPanel({ workspace }: { workspace: WorkspaceView | null |
             key={terminal.sessionId}
             terminal={terminal}
             open={terminal.sessionId === state.open}
-            onOpen={() => (terminal.sessionId === state.open ? panel.close() : panel.open(terminal.sessionId))}
+            onOpen={() => panel.toggle(terminal.sessionId)}
             onStop={() => void panel.stop(terminal.instance.instanceId)}
             onRestart={() => void panel.restart(terminal.sessionId, size)}
           />
         ))}
       </ul>
-      {shown && <TerminalScreen key={shown.instance.instanceId} terminal={shown} size={size} onNotice={panel.notice} />}
+      <OpenScreen terminal={shownTerminal(state)} size={size} onNotice={panel.notice} />
     </section>
   );
 }
@@ -150,12 +150,13 @@ function TerminalRow({
 }) {
   const status = terminalStatus(terminal);
   const controls = terminalControls(terminal);
+  const labels = rowLabels(terminal, open);
   return (
     <li className="rounded-md bg-subtle px-3 py-2 text-sm">
       <p className="flex items-start gap-2">
         <span className={`mt-1.5 size-2 shrink-0 rounded-full ${DOT[status.tone]}`} />
         <span className="font-mono break-all text-primary">{terminal.command}</span>
-        <span className="shrink-0 text-xs text-muted">{terminal.pty ? '伪终端' : '管道'}</span>
+        <span className="shrink-0 text-xs text-muted">{labels.mode}</span>
       </p>
       <p className="mt-1 text-xs text-muted">
         <span className="font-medium text-primary">{status.label}</span> · {status.detail}
@@ -163,7 +164,7 @@ function TerminalRow({
       <p className="mt-1 text-xs text-active empty:hidden">{status.note}</p>
       <div className="mt-2 flex gap-2">
         <button type="button" className={BUTTON} onClick={onOpen}>
-          {open ? '关闭视图' : '打开视图'}
+          {labels.view}
         </button>
         <button type="button" className={BUTTON} disabled={!controls.stop} onClick={onStop}>
           停止
@@ -176,7 +177,16 @@ function TerminalRow({
   );
 }
 
-/** 一个实例的终端视图：先读回宿主保留的输出，再接上之后的段；卸载只是不再显示。 */
+type ScreenView = ReturnType<typeof followScreen>;
+
+/** 打开着的那个终端的视图；没有打开的就不显示。每个实例一个视图（key 为实例身份）。 */
+function OpenScreen(props: { terminal: TerminalView | undefined; size: TermSize; onNotice: (text: string) => void }) {
+  const { terminal } = props;
+  if (!terminal) return null;
+  return <TerminalScreen key={terminal.instance.instanceId} {...props} terminal={terminal} />;
+}
+
+/** 一个实例的终端视图；卸载只是不再显示。 */
 function TerminalScreen({
   terminal,
   size,
@@ -187,47 +197,53 @@ function TerminalScreen({
   onNotice: (text: string) => void;
 }) {
   const host = useRef<HTMLDivElement>(null);
-  const screen = useRef<Terminal>(undefined);
-  const instanceId = terminal.instance.instanceId;
-  const send = (data: string, close: boolean) =>
-    void invoke<TerminalAnswer>('terminal_input', { instanceId, data, close }).then(
-      (answer) => onNotice(answerNotice(answer)),
-      (e: unknown) => onNotice(String(e)),
-    );
-  useEffect(() => {
-    const term = new Terminal({ rows: size.rows, cols: size.cols, disableStdin: !terminal.pty });
-    screen.current = term;
-    term.open(host.current!);
-    const feed = new OutputFeed(instanceId);
-    const write = (chunk: TerminalChunk) => term.write(rendered(chunk));
-    const live = listen<TerminalChunk>(EVENT_TERMINAL_OUTPUT, (event) => {
-      if (feed.accept(event.payload)) write(event.payload);
-    });
-    void invoke<TerminalOutput>('terminal_output', { instanceId }).then((output) => feed.replay(output).forEach(write));
-    const typed = term.onData((data) => send(data, false));
-    return () => {
-      typed.dispose();
-      void live.then((unlisten) => unlisten());
-      term.dispose();
-    };
-    // 每个实例一个视图（key 为实例身份）；尺寸另由下面的 effect 跟随。
-  }, [instanceId]);
-  useEffect(() => {
-    screen.current?.resize(size.cols, size.rows);
-    if (!terminal.pty) return;
-    void invoke<TerminalAnswer>('resize_terminal', { instanceId, size }).then((answer) =>
-      onNotice(answerNotice(answer)),
-    );
-  }, [size, instanceId, terminal.pty, onNotice]);
+  const view = useScreen(host, terminal, size, onNotice);
   return (
     <div className="mt-3 flex flex-col gap-2">
-      <p className="text-xs text-muted">
-        实例 {instanceId} · {terminal.pty ? '伪终端字节流' : 'stdout 与 stderr（红色）分开'}
-      </p>
+      <p className="text-xs text-muted">{screenCaption(terminal)}</p>
       <div ref={host} aria-label="终端输出" className="overflow-auto rounded-md bg-black p-1" />
-      {!terminal.pty && <LineInput onLine={(line) => send(`${line}\n`, false)} onClose={() => send('', true)} />}
+      <PipesInput lines={view?.lines} />
     </div>
   );
+}
+
+/** 在 `host` 里创建 xterm 并交给 followScreen 接线；尺寸变化时跟随。每个实例一个视图（key 为实例身份）。 */
+function useScreen(
+  host: React.RefObject<HTMLDivElement | null>,
+  terminal: TerminalView,
+  size: TermSize,
+  onNotice: (text: string) => void,
+): ScreenView | undefined {
+  const [view, setView] = useState<ScreenView>();
+  const instanceId = terminal.instance.instanceId;
+  useEffect(() => {
+    const term = new Terminal({ rows: size.rows, cols: size.cols, disableStdin: !terminal.pty });
+    term.open(host.current!);
+    const next = followScreen(instanceId, terminal.pty, {
+      write: (bytes) => term.write(bytes),
+      listen: (onChunk) => listen<TerminalChunk>(EVENT_TERMINAL_OUTPUT, (event) => onChunk(event.payload)),
+      output: () => invoke<TerminalOutput>('terminal_output', { instanceId }),
+      onData: (onData) => term.onData(onData),
+      send: (data, close) => invoke<TerminalAnswer>('terminal_input', { instanceId, data, close }),
+      resize: (next) => invoke<TerminalAnswer>('resize_terminal', { instanceId, size: next }),
+      notice: onNotice,
+      fit: (next) => term.resize(next.cols, next.rows),
+    });
+    setView(next);
+    return () => {
+      next.dispose();
+      term.dispose();
+    };
+  }, [instanceId]);
+  useEffect(() => {
+    view?.resize(size);
+  }, [view, size]);
+  return view;
+}
+
+function PipesInput({ lines }: { lines: ScreenView['lines'] }) {
+  if (!lines) return null;
+  return <LineInput onLine={lines.line} onClose={lines.endInput} />;
 }
 
 /** 管道方式的输入：按行发送，或关闭标准输入（EOF）。 */

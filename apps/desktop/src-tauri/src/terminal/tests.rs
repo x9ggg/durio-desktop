@@ -12,6 +12,7 @@ use durio_protocol::terminal::{
 
 use super::*;
 use crate::data_area::AppDataArea;
+use crate::store::NewInstance;
 use crate::supervisor::{SupervisorHub, SupervisorLaunch};
 use crate::test_support::{registered_toolchain, supervisor_program};
 use crate::workspace::{ProtectedDirs, Workbench};
@@ -582,4 +583,71 @@ async fn when_its_supervisor_disappears_the_instance_is_lost_and_its_group_is_co
         Some(ProcessCollection::Collected { .. })
     ));
     assert!(!alive(leader));
+}
+
+#[tokio::test]
+async fn an_unconfirmed_collection_keeps_the_session_occupied_until_its_group_is_seen_empty() {
+    let fx = fx().await;
+    let started = fx.start(pipes("exit 0")).await;
+    let session = started.session_id.clone();
+    let first = fx.ended(&session).await;
+    // 合成同一会话的下一个实例以「收束未确认」结束：组里还有测试自己拉起的一个进程。
+    let mut straggler = tokio::process::Command::new("/bin/sleep")
+        .arg("60")
+        .process_group(0)
+        .spawn()
+        .unwrap();
+    let group = straggler.id().unwrap();
+    let grant = fx
+        .store
+        .lock()
+        .unwrap()
+        .terminal(&session)
+        .unwrap()
+        .unwrap()
+        .grant;
+    let instance_id = "synthetic-unsettled";
+    fx.store
+        .lock()
+        .unwrap()
+        .add_terminal_instance(&NewInstance {
+            id: instance_id,
+            session_id: &session,
+            grant: &grant,
+            access: &[],
+        })
+        .unwrap();
+    let follow = Follow {
+        store: fx.store.clone(),
+        outputs: Arc::default(),
+        notify: Arc::new(|_| {}),
+        session_id: session.clone(),
+        instance_id: instance_id.into(),
+    };
+    follow.end(ExecOutcome::Finished {
+        exit: Some(ExecExit::Code { code: 0 }),
+        output: String::new(),
+        collection: ProcessCollection::Pending {
+            running: vec![group],
+            detail: "强制终止后仍有 1 个成员在运行".into(),
+        },
+        process: Some(crate::supervisor::ExecProcess {
+            leader: group,
+            started_micros: None,
+        }),
+    });
+
+    let refused = fx.terminals.restart(&session, None).await.unwrap_err();
+    assert!(refused.contains("收束未确认"), "{refused}");
+    assert_eq!(fx.view(&session).instance.instance_id, instance_id);
+
+    straggler.kill().await.unwrap();
+    let settled = fx
+        .until(&session, |v| {
+            v.instance.collection == Some(ProcessCollection::Collected { forced: true })
+        })
+        .await;
+    assert_eq!(settled.instance.instance_id, instance_id);
+    let restarted = fx.terminals.restart(&session, None).await.unwrap();
+    assert_eq!(restarted.instance.seq, first.instance.seq + 2);
 }

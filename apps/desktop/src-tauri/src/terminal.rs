@@ -152,32 +152,25 @@ impl Terminals {
     /// 在当前 Workspace 根目录启动一个新的终端会话。不能启动时返回原因，不留下记录。
     pub async fn start(&self, request: &StartTerminal) -> Result<TerminalView, String> {
         let session_id = uuid::Uuid::now_v7().to_string();
-        let instance_id = uuid::Uuid::now_v7().to_string();
         let size = match request.mode {
             TerminalMode::Pty { size } => Some(size),
             TerminalMode::Pipes => None,
         };
-        // 先拉起执行监督器：它建好本实例的临时目录之后，授权里的路径才是实际路径（之后核对待重启时一致）。
-        let supervisor = self.supervisors.spawn(&instance_id).await?;
-        let prepared = self.prepare(&instance_id)?;
-        let session = NewSession {
-            id: &session_id,
-            workspace_id: &prepared.workspace_id,
-            command: &request.command,
-            pty: size.is_some(),
-        };
-        let instance = new_instance(&instance_id, &session_id, &prepared);
-        self.store()?
-            .begin_terminal(&session, &instance)
-            .map_err(|e| format!("终端记录没能写下，未启动：{e}"))?;
         let launch = Launch {
             session_id: &session_id,
-            instance_id: &instance_id,
             command: &request.command,
             size,
         };
-        self.launch(launch, prepared, supervisor);
-        self.view(&session_id)
+        self.begin(launch, |store, prepared, instance| {
+            let session = NewSession {
+                id: &session_id,
+                workspace_id: &prepared.workspace_id,
+                command: &request.command,
+                pty: size.is_some(),
+            };
+            store.begin_terminal(&session, instance)
+        })
+        .await
     }
 
     /// 重启会话：停止仍在运行的实例并等它收束，再以同一命令启动新实例（`size` 为伪终端的尺寸）。
@@ -187,36 +180,51 @@ impl Terminals {
         session_id: &str,
         size: Option<TermSize>,
     ) -> Result<TerminalView, String> {
-        let record = self.record(session_id)?;
-        if let Some(mut ended) = self.stop_live(&record.view.instance.instance_id, RESTART)? {
+        let previous = self.settled(session_id).await?.view;
+        let launch = Launch {
+            session_id,
+            command: &previous.command,
+            size: previous.pty.then(|| size.unwrap_or(DEFAULT_SIZE)),
+        };
+        self.begin(launch, |store, _, instance| {
+            store.add_terminal_instance(instance)
+        })
+        .await
+    }
+
+    /// 停止会话里仍在运行的实例并等它结束；返回结束后、进程组已确认收束的记录，否则为原因。
+    async fn settled(&self, session_id: &str) -> Result<TerminalRecord, String> {
+        let running = self.record(session_id)?.view.instance.instance_id;
+        if let Some(mut ended) = self.stop_live(&running, RESTART)? {
             let wait = STOP_GRACE + KILL_WAIT + RESTART_MARGIN;
             let _ = tokio::time::timeout(wait, ended.wait_for(|e| *e)).await;
         }
-        let previous = self.record(session_id)?.view.instance;
-        if previous.ended_at.is_none() {
-            return Err("旧实例尚未结束，未启动新实例".into());
+        let latest = self.record(session_id)?;
+        let instance = &latest.view.instance;
+        match (instance.ended_at, &instance.collection) {
+            (None, _) => Err("旧实例尚未结束，未启动新实例".into()),
+            (Some(_), Some(ProcessCollection::Collected { .. })) => Ok(latest),
+            _ => Err("旧实例的进程组收束未确认，未启动新实例".into()),
         }
-        if !matches!(
-            previous.collection,
-            Some(ProcessCollection::Collected { .. })
-        ) {
-            return Err("旧实例的进程组收束未确认，未启动新实例".into());
-        }
+    }
+
+    /// 为会话建立一个新实例：拉起它的执行监督器、形成授权、经 `record` 写下记录，再交给监督器。
+    /// 任何一步失败都不启动，也不留下实例记录。
+    async fn begin(
+        &self,
+        launch: Launch<'_>,
+        record: impl FnOnce(&mut CoreStore, &Prepared, &NewInstance<'_>) -> rusqlite::Result<()>,
+    ) -> Result<TerminalView, String> {
         let instance_id = uuid::Uuid::now_v7().to_string();
         // 先拉起执行监督器：它建好本实例的临时目录之后，授权里的路径才是实际路径（之后核对待重启时一致）。
         let supervisor = self.supervisors.spawn(&instance_id).await?;
         let prepared = self.prepare(&instance_id)?;
-        self.store()?
-            .add_terminal_instance(&new_instance(&instance_id, session_id, &prepared))
+        let instance = new_instance(&instance_id, launch.session_id, &prepared);
+        record(&mut *self.store()?, &prepared, &instance)
             .map_err(|e| format!("终端记录没能写下，未启动：{e}"))?;
-        let launch = Launch {
-            session_id,
-            instance_id: &instance_id,
-            command: &record.view.command,
-            size: record.view.pty.then(|| size.unwrap_or(DEFAULT_SIZE)),
-        };
-        self.launch(launch, prepared, supervisor);
-        self.view(session_id)
+        let session_id = launch.session_id.to_owned();
+        self.launch(&instance_id, launch, prepared, supervisor);
+        self.view(&session_id)
     }
 
     /// 写给实例标准输入的文本；`close` 随后关闭它。
@@ -343,7 +351,13 @@ impl Terminals {
     }
 
     /// 把已登记的实例交给它的执行监督器，并跟随它的事件直到结束。
-    fn launch(&self, launch: Launch<'_>, prepared: Prepared, supervisor: Supervisor) {
+    fn launch(
+        &self,
+        instance_id: &str,
+        launch: Launch<'_>,
+        prepared: Prepared,
+        supervisor: Supervisor,
+    ) {
         let supervisor = Arc::new(supervisor);
         let exec_id = supervisor.next_exec_id();
         let events = supervisor.spawn(
@@ -362,7 +376,7 @@ impl Terminals {
                 AccessSource::Approval { .. } => None,
             })
             .collect();
-        let instance_id = launch.instance_id.to_owned();
+        let instance_id = instance_id.to_owned();
         unpoisoned(&self.outputs).insert(instance_id.clone(), Output::default());
         let live = Live {
             session_id: launch.session_id.to_owned(),
@@ -457,7 +471,6 @@ impl Terminals {
 /// 要交给执行监督器的实例。
 struct Launch<'a> {
     session_id: &'a str,
-    instance_id: &'a str,
     command: &'a str,
     /// 伪终端尺寸；经管道运行时为 None。
     size: Option<TermSize>,
