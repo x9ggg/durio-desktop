@@ -1,0 +1,2 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.06s
+     Running tests/account.rs (target/debug/deps/account-294dbad33019faca)

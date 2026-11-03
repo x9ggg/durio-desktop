@@ -1,0 +1,21 @@
+# 票 54 工作区（fda4e8d0 + 删除 chosen 排序、拆出 changeText）；覆盖命令为固定 Node 的 --experimental-test-coverage lcov，测试 toolchainView.test.ts
++ (/Users/nineofour/.codex/worktrees/durio-p1-t54/Durio-desktop) apps/desktop/sidecars/node/bin/node --test --experimental-test-coverage --test-reporter=lcov --test-reporter-destination=coverage/lcov.info apps/desktop/src/toolchainView.test.ts
+CRAP Report
+===========
+Languages: typescript
+
+Function                       Namespace                             CC    Cov%     CRAP
+----------------------------------------------------------------------------------------
+followToolchain                toolchainView                          9 100.0%      9.0
+problemText                    toolchainView                          8 100.0%      8.0
+reasonText                     toolchainView                          7 100.0%      7.0
+changeText                     toolchainView                          5 100.0%      5.0
+describeCheck                  toolchainView                          4 100.0%      4.0
+chosen                         toolchainView                          3 100.0%      3.0
+loginPathText                  toolchainView                          3 100.0%      3.0
+selectionProblem               toolchainView                          3 100.0%      3.0
+toolchainSummary               toolchainView                          3 100.0%      3.0
+commandLineToolsText           toolchainView                          2 100.0%      2.0
+executionFacts                 toolchainView                          2 100.0%      2.0
+candidateFacts                 toolchainView                          1 100.0%      1.0
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-t54/Durio-desktop/.metrics/crap.edn

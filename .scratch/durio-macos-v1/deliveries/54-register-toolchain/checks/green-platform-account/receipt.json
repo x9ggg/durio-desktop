@@ -1,0 +1,80 @@
+{
+  "schemaVersion": 1,
+  "root": "/Users/nineofour/.codex/worktrees/durio-p1-t54/Durio-desktop",
+  "git": {
+    "head": "8b875156c86ba4a8b1fc022470790335ce8e1158",
+    "branch": "codex/p1-54-register-toolchain"
+  },
+  "node": "v26.8.2",
+  "omittedEnvironment": [
+    "NODE_TEST_CONTEXT"
+  ],
+  "startedAt": "2026-11-03T11:02:01.624Z",
+  "finishedAt": "2026-11-03T11:02:01.734Z",
+  "plan": {
+    "argv": [
+      "cargo",
+      "test",
+      "-p",
+      "durio-platform",
+      "--test",
+      "account",
+      "--",
+      "--color",
+      "never"
+    ],
+    "parser": "cargo",
+    "phase": "green",
+    "inputs": [
+      "crates/platform",
+      "Cargo.toml",
+      "Cargo.lock"
+    ],
+    "expectedTests": [
+      "the_login_shell_is_the_one_in_the_account_record",
+      "the_login_shell_ignores_the_shell_variable",
+      "the_user_id_is_the_one_id_reports"
+    ],
+    "timeoutMs": 300000,
+    "environment": "macOS 27.2 arm64；本机账户记录（dscl／id 为对照）；实现后"
+  },
+  "inputs": {
+    "Cargo.lock": "2b9d4fd423635940d9d7dea95dc933d6d28646421049f696c1f80243d08032dd",
+    "Cargo.toml": "5676594850d39d97763d1cd1ec8016b687fda494806a24d2e451f96bdd76dcf7",
+    "crates/platform/Cargo.toml": "c778b0cf97fa011f6f8c4a4bc71bad5acd07190341a6684094aedf96b3385616",
+    "crates/platform/src/lib.rs": "df5e8d1ecd562e29c9436633103e9c93d1ee282dee6213f0f9b2afcbbc834a41",
+    "crates/platform/src/macos.rs": "2b08a4491e07410e16ccff2b308dae3b2df224e987a7147f0aec92543995d04e",
+    "crates/platform/tests/account.rs": "774ec00fc4a6c5a0148e68b81babc57477b47fc1ca072fe88df0966bc2f106f1",
+    "crates/platform/tests/process_group.rs": "589a2e48d98f56da7528e7d85128add82d649d8803623f2abb3c0defa1ca0c80",
+    "crates/platform/tests/workspace_roots.rs": "55992e975fbeee801909815d09b4002585c44c63be951f16c88fbecdea9bfeb8"
+  },
+  "inputsAfter": {
+    "Cargo.lock": "2b9d4fd423635940d9d7dea95dc933d6d28646421049f696c1f80243d08032dd",
+    "Cargo.toml": "5676594850d39d97763d1cd1ec8016b687fda494806a24d2e451f96bdd76dcf7",
+    "crates/platform/Cargo.toml": "c778b0cf97fa011f6f8c4a4bc71bad5acd07190341a6684094aedf96b3385616",
+    "crates/platform/src/lib.rs": "df5e8d1ecd562e29c9436633103e9c93d1ee282dee6213f0f9b2afcbbc834a41",
+    "crates/platform/src/macos.rs": "2b08a4491e07410e16ccff2b308dae3b2df224e987a7147f0aec92543995d04e",
+    "crates/platform/tests/account.rs": "774ec00fc4a6c5a0148e68b81babc57477b47fc1ca072fe88df0966bc2f106f1",
+    "crates/platform/tests/process_group.rs": "589a2e48d98f56da7528e7d85128add82d649d8803623f2abb3c0defa1ca0c80",
+    "crates/platform/tests/workspace_roots.rs": "55992e975fbeee801909815d09b4002585c44c63be951f16c88fbecdea9bfeb8"
+  },
+  "snapshotError": null,
+  "process": {
+    "exitCode": 0,
+    "signal": null,
+    "timedOut": false,
+    "error": null
+  },
+  "verdict": "PASS",
+  "tests": {
+    "report_login_shell_child": "skipped",
+    "the_user_id_is_the_one_id_reports": "passed",
+    "the_login_shell_is_the_one_in_the_account_record": "passed",
+    "the_login_shell_ignores_the_shell_variable": "passed"
+  },
+  "artifacts": {
+    "plan.json": "6a4fb2df469d689a6821665d55f9318e8ad3f3a31c75cddf4c64c58eca2deeeb",
+    "stdout.txt": "abc9fb07a21a81360c3d5eb836058bf49fdb1261b433149dbd77d87383f32577",
+    "stderr.txt": "64a36d0cf3429788f38c053083c087bd900aca758f1d650bb5f8ebc9fcb09082"
+  }
+}
