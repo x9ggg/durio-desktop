@@ -1,0 +1,15 @@
+
+running 10 tests
+test gateway::tests::a_panicking_test_takes_its_fake_gateways_down_with_it ... ok
+test gateway::tests::a_gateway_that_exits_on_terminate_is_not_killed_and_shutdown_returns_promptly ... ok
+test gateway::tests::gateway_closing_the_channel_while_alive_is_disconnected_and_collected ... ok
+test gateway::tests::real_gateway_exits_when_the_host_disappears ... ok
+test gateway::tests::real_gateway_exits_when_its_host_process_is_killed ... ok
+test run_manager::tests::a_panicking_test_takes_its_fake_gateway_down_with_it ... ok
+test gateway::tests::silent_gateway_times_out_and_is_terminated ... ok
+test gateway::tests::shutdown_collects_descendants_that_ignore_terminate_after_the_leader_exits ... ok
+test run_manager::tests::a_fake_gateway_does_not_outlive_a_killed_test_process ... ok
+test gateway::tests::fake_gateways_do_not_outlive_a_killed_test_process ... ok
+
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 401 filtered out; finished in 12.27s
+

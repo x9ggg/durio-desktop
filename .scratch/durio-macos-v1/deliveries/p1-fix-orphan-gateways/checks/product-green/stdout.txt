@@ -1,0 +1,7 @@
+
+running 2 tests
+test gateway::tests::real_gateway_exits_when_its_host_process_is_killed ... ok
+test gateway::tests::real_gateway_exits_when_the_host_disappears ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 406 filtered out; finished in 0.58s
+

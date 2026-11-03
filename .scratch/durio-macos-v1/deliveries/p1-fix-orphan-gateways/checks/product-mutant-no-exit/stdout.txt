@@ -1,0 +1,28 @@
+
+running 2 tests
+test gateway::tests::real_gateway_exits_when_its_host_process_is_killed ... FAILED
+test gateway::tests::real_gateway_exits_when_the_host_disappears ... FAILED
+
+failures:
+
+---- gateway::tests::real_gateway_exits_when_its_host_process_is_killed stdout ----
+
+thread 'gateway::tests::real_gateway_exits_when_its_host_process_is_killed' (12964923) panicked at apps/desktop/src-tauri/src/gateway.rs:974:9:
+assertion `left == right` failed: the gateway should not outlive its host
+  left: [32077]
+ right: []
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- gateway::tests::real_gateway_exits_when_the_host_disappears stdout ----
+[durio] gateway status: Connected { gateway_instance_id: "01a1a1f8-b66f-7282-b9f2-8ca260ff3c9d", pid: 32076, protocol_version: 5, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+
+thread 'gateway::tests::real_gateway_exits_when_the_host_disappears' (12964924) panicked at apps/desktop/src-tauri/src/gateway.rs:949:9:
+gateway should exit on control channel EOF
+
+
+failures:
+    gateway::tests::real_gateway_exits_when_its_host_process_is_killed
+    gateway::tests::real_gateway_exits_when_the_host_disappears
+
+test result: FAILED. 0 passed; 2 failed; 0 ignored; 0 measured; 406 filtered out; finished in 5.56s
+
