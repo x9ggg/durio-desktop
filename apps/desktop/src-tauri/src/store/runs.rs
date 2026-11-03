@@ -104,15 +104,7 @@ impl CoreStore {
         receipt: Option<&CommandReceipt<'_>>,
     ) -> Result<RunSummary, AcceptError> {
         let tx = self.conn.transaction().map_err(store_error)?;
-        let (project_id, root) = workspace_target(&tx, new.workspace_id)?;
-        if let Some(receipt) = receipt {
-            claim_key(&tx, receipt, new.run_id)?;
-        }
-        let chain = chain_for(&tx, &new, turn, &project_id)?;
-        let turn_id = insert_turn_and_run(&tx, &new, &chain, turn, &project_id, &root)
-            .map_err(store_error)?;
-        turns::record_turn(&tx, &turn_id, new.workspace_id, turn)?;
-        let summary = run_summary(&tx, new.run_id).map_err(store_error)?;
+        let summary = accept_in(&tx, &new, turn, receipt)?;
         tx.commit().map_err(store_error)?;
         Ok(summary)
     }
@@ -454,6 +446,24 @@ fn workspace_target(
     .optional()
     .map_err(store_error)?
     .ok_or(AcceptError::UnknownWorkspace)
+}
+
+/// 受理事务的内容：回执、身份链、Turn、Run 与上下文记录。
+fn accept_in(
+    tx: &rusqlite::Transaction<'_>,
+    new: &NewRun<'_>,
+    turn: &TurnInput<'_>,
+    receipt: Option<&CommandReceipt<'_>>,
+) -> Result<RunSummary, AcceptError> {
+    let (project_id, root) = workspace_target(tx, new.workspace_id)?;
+    if let Some(receipt) = receipt {
+        claim_key(tx, receipt, new.run_id)?;
+    }
+    let chain = chain_for(tx, new, turn, &project_id)?;
+    let turn_id =
+        insert_turn_and_run(tx, new, &chain, turn, &project_id, &root).map_err(store_error)?;
+    turns::record_turn(tx, &turn_id, new.workspace_id, turn)?;
+    run_summary(tx, new.run_id).map_err(store_error)
 }
 
 /// 写下这次命令的回执；幂等键已被占用时不受理。
