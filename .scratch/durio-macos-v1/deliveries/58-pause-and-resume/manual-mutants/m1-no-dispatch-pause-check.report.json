@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "verdict": "KILLED",
+  "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+  "baseline": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-t58/Durio-desktop/.scratch/durio-macos-v1/deliveries/58-pause-and-resume/manual-mutants/baseline-host/receipt.json",
+    "sha256": "e21c6a3b61204299fdef2eac6e9ffe4ec287852badcc874693f0e62c534eeb06"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-t58/Durio-desktop/.scratch/durio-macos-v1/deliveries/58-pause-and-resume/manual-mutants/m1-no-dispatch-pause-check/receipt.json",
+    "sha256": "fa5d2be4e6577f3703df33da5e4e504c80dcc3c211e93018c092fe26594261bb"
+  },
+  "actualChanges": [
+    "apps/desktop/src-tauri/src/run_manager.rs"
+  ],
+  "failureContains": [
+    "the dispatch point holds the command"
+  ],
+  "killedBy": [
+    "run_manager::tests::pause::a_pause_landing_after_the_last_wait_but_before_dispatch_keeps_the_command_back"
+  ]
+}

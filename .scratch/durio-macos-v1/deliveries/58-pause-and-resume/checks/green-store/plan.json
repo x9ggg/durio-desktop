@@ -1,0 +1,34 @@
+{
+  "argv": [
+    "cargo",
+    "test",
+    "-p",
+    "durio-desktop",
+    "--",
+    "store::pauses",
+    "store::batches::tests::upgrading",
+    "--color",
+    "never"
+  ],
+  "parser": "cargo",
+  "phase": "green",
+  "inputs": [
+    "apps/desktop/src-tauri/src",
+    "crates",
+    "packages/gateway/src",
+    "scripts/fake-upstream",
+    "Cargo.toml",
+    "Cargo.lock",
+    "pnpm-lock.yaml"
+  ],
+  "expectedTests": [
+    "store::pauses::tests::a_pause_reads_back_as_pausing_then_paused_and_is_gone_once_resumed",
+    "store::pauses::tests::a_run_has_at_most_one_open_pause_and_its_end_closes_it",
+    "store::pauses::tests::pauses_left_by_the_last_run_of_the_host_end_when_it_starts_again",
+    "store::pauses::tests::every_control_request_is_kept_in_order_with_its_outcome",
+    "store::pauses::tests::a_pause_that_cannot_be_fully_written_leaves_nothing_behind",
+    "store::batches::tests::upgrading_the_previous_core_store_keeps_its_runs_and_makes_up_no_baseline"
+  ],
+  "timeoutMs": 300000,
+  "environment": "macOS 27.2 arm64；本机固定 Node/Pi SDK 1.4.0；假上游（含票 58 的 pause-gated／model-held 场景）、合成凭证、临时数据区与合成 Workspace"
+}

@@ -1,0 +1,18 @@
+
+running 13 tests
+test store::pauses::tests::a_pause_that_cannot_be_fully_written_leaves_nothing_behind ... ok
+test store::pauses::tests::a_model_call_is_in_flight_until_its_attempt_ends ... ok
+test store::pauses::tests::a_pause_reads_back_as_pausing_then_paused_and_is_gone_once_resumed ... ok
+test host::tests::a_pause_left_open_when_the_app_last_stopped_ends_on_restart_and_asks_for_a_rebuild ... ok
+test store::pauses::tests::pauses_left_by_the_last_run_of_the_host_end_when_it_starts_again ... ok
+test store::pauses::tests::every_control_request_is_kept_in_order_with_its_outcome ... ok
+test store::pauses::tests::a_run_has_at_most_one_open_pause_and_its_end_closes_it ... ok
+test run_manager::tests::pause::a_resume_that_cannot_continue_the_original_run_asks_for_a_rebuild_and_starts_nothing ... ok
+test run_manager::tests::pause::a_pause_landing_after_the_last_wait_but_before_dispatch_keeps_the_command_back ... ok
+test run_manager::tests::pause::a_resume_whose_checks_fail_keeps_the_run_paused_until_they_pass ... ok
+test run_manager::tests::pause::a_pause_while_the_model_streams_waits_for_its_response_and_holds_the_command_it_proposes ... ok
+test run_manager::tests::pause::an_approval_given_while_paused_only_updates_the_approval_and_the_run_stays_paused ... ok
+test run_manager::tests::pause::a_pause_while_a_command_runs_waits_for_its_recorded_result_and_hands_nothing_back_until_resumed ... ok
+
+test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 435 filtered out; finished in 2.18s
+

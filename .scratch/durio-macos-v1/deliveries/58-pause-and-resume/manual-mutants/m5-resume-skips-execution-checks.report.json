@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "verdict": "KILLED",
+  "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+  "baseline": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-t58/Durio-desktop/.scratch/durio-macos-v1/deliveries/58-pause-and-resume/manual-mutants/baseline-host-3/receipt.json",
+    "sha256": "43dc3563d63ac94472715804b5ba115f3de407ab139beb0dda87e14717edf73c"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-t58/Durio-desktop/.scratch/durio-macos-v1/deliveries/58-pause-and-resume/manual-mutants/m5-resume-skips-execution-checks/receipt.json",
+    "sha256": "e77165f1fd5be704f169db39961a292bab236291855a5819440373dd709e69e3"
+  },
+  "actualChanges": [
+    "apps/desktop/src-tauri/src/run_manager/pause.rs"
+  ],
+  "failureContains": [
+    "the control is refused"
+  ],
+  "killedBy": [
+    "run_manager::tests::pause::a_resume_whose_checks_fail_keeps_the_run_paused_until_they_pass"
+  ]
+}

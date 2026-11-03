@@ -1,0 +1,28 @@
+{
+  "argv": [
+    "cargo",
+    "test",
+    "-p",
+    "durio-desktop",
+    "a_pause_requested_from_outside_the_async_runtime",
+    "--",
+    "--color",
+    "never"
+  ],
+  "parser": "cargo",
+  "phase": "green",
+  "inputs": [
+    "apps/desktop/src-tauri/src",
+    "crates",
+    "packages/gateway/src",
+    "scripts/fake-upstream",
+    "Cargo.toml",
+    "Cargo.lock",
+    "pnpm-lock.yaml"
+  ],
+  "expectedTests": [
+    "run_manager::tests::pause::a_pause_requested_from_outside_the_async_runtime_is_accepted_and_settles"
+  ],
+  "timeoutMs": 300000,
+  "environment": "macOS 27.2 arm64；本机固定 Node/Pi SDK 1.4.0；假上游、合成凭证；pause_run 在异步运行时之外的线程上调用（同 Tauri 同步命令）"
+}
