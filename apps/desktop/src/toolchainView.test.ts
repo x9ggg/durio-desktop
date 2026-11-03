@@ -104,7 +104,6 @@ test('every problem has its own explanation and keeps the facts it carries', () 
     { kind: 'moved', nowAt: '/new' },
     { kind: 'replaced' },
     { kind: 'modified' },
-    { kind: 'resourceMissing', path: '/gone', detail: 'D3' },
     { kind: 'resourceReplaced', path: '/swapped' },
   ];
 
@@ -116,9 +115,7 @@ test('every problem has its own explanation and keeps the facts it carries', () 
     ['D2', 2],
     ['exfat', 3],
     ['/new', 6],
-    ['/gone', 9],
-    ['D3', 9],
-    ['/swapped', 10],
+    ['/swapped', 9],
   ] as const) {
     assert.ok(texts[at]!.includes(fact), `${texts[at]} keeps ${fact}`);
   }

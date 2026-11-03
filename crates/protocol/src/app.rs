@@ -742,8 +742,6 @@ pub enum ToolProblem {
     Replaced,
     /// 还是登记时的文件，但大小或修改时间已变。
     Modified,
-    /// 登记的只读目录不存在或无法读取。
-    ResourceMissing { path: String, detail: String },
     /// 登记的只读目录路径上现在是另一个目录。
     ResourceReplaced { path: String },
 }

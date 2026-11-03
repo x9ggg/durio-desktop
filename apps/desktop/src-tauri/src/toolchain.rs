@@ -346,26 +346,15 @@ fn check(registered: &Inspected, locations: &Locations) -> ToolCheck {
     } else if found.file != registered.file {
         Some(ToolProblem::Modified)
     } else {
-        resource_problem(&registered.resources)
+        // 此刻的只读目录由上面的读取得出：实际文件未变时路径相同，只有身份可能不同。目录不存在时
+        // 上面的读取已经失败。
+        registered
+            .resources
+            .iter()
+            .find(|resource| !found.resources.contains(resource))
+            .map(|(path, _)| ToolProblem::ResourceReplaced { path: path.clone() })
     };
     problem.map_or(ToolCheck::Matches, |problem| ToolCheck::Problem { problem })
-}
-
-/// 登记的只读目录中第一个缺失或已被换掉的。
-fn resource_problem(resources: &[(String, DirectoryIdentity)]) -> Option<ToolProblem> {
-    resources
-        .iter()
-        .find_map(|(path, object)| match identify_dir(Path::new(path)) {
-            Ok(now) if now == *object => None,
-            Ok(_) => Some(ToolProblem::ResourceReplaced { path: path.clone() }),
-            Err(ToolProblem::Missing { detail } | ToolProblem::Unreadable { detail }) => {
-                Some(ToolProblem::ResourceMissing {
-                    path: path.clone(),
-                    detail,
-                })
-            }
-            Err(other) => Some(other),
-        })
 }
 
 /// 运行登录 shell（不继承宿主环境），取它报告的 PATH。到期未报告时终止它的整个进程组。

@@ -424,7 +424,7 @@ export type UnusableTool = { kind: ToolKind, command: string, problem: ToolProbl
 /**
  * 工具为什么不能登记或不能使用。`detail` 是操作系统给出的原始错误。
  */
-export type ToolProblem = { "kind": "missing", detail: string, } | { "kind": "notExecutable" } | { "kind": "unreadable", detail: string, } | { "kind": "unidentifiableVolume", fileSystem: string, } | { "kind": "bundledRuntime", root: string, } | { "kind": "broadResource", path: string, } | { "kind": "moved", nowAt: string, } | { "kind": "replaced" } | { "kind": "modified" } | { "kind": "resourceMissing", path: string, detail: string, } | { "kind": "resourceReplaced", path: string, };
+export type ToolProblem = { "kind": "missing", detail: string, } | { "kind": "notExecutable" } | { "kind": "unreadable", detail: string, } | { "kind": "unidentifiableVolume", fileSystem: string, } | { "kind": "bundledRuntime", root: string, } | { "kind": "broadResource", path: string, } | { "kind": "moved", nowAt: string, } | { "kind": "replaced" } | { "kind": "modified" } | { "kind": "resourceReplaced", path: string, };
 
 /**
  * 已登记的项目工具链与此刻的核对结果。`tools` 为空表示还没有登记。

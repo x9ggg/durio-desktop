@@ -55,17 +55,11 @@ impl Platform for MacOs {
     }
 
     fn user_home(&self) -> io::Result<PathBuf> {
-        // SAFETY: 字段指针指向账户记录缓冲区，读取时它仍然存活。
-        with_account(|entry| unsafe {
-            account_path(entry.map(|e| e.pw_dir.cast_const()), "主目录")
-        })
+        account_field(|entry| entry.pw_dir, "主目录")
     }
 
     fn login_shell(&self) -> io::Result<PathBuf> {
-        // SAFETY: 同 user_home。
-        with_account(|entry| unsafe {
-            account_path(entry.map(|e| e.pw_shell.cast_const()), "登录 shell")
-        })
+        account_field(|entry| entry.pw_shell, "登录 shell")
     }
 
     fn user_id(&self) -> u32 {
@@ -206,9 +200,8 @@ fn volume_uuid(mount: &[libc::c_char]) -> io::Result<(libc::dev_t, [u8; 16])> {
     Ok((out.dev, out.uuid))
 }
 
-/// 读取当前用户的账户记录（`getpwuid_r`）交给 `read`；没有记录时交给它 None。
-/// 记录中的字符串指针只在 `read` 执行期间有效。
-fn with_account<T>(read: impl FnOnce(Option<&libc::passwd>) -> io::Result<T>) -> io::Result<T> {
+/// 当前用户账户记录（`getpwuid_r`）里由 `pick` 取出的路径字段（`what` 为字段名）。
+fn account_field(pick: fn(&libc::passwd) -> *mut libc::c_char, what: &str) -> io::Result<PathBuf> {
     // SAFETY: passwd 结构由 getpwuid_r 填写，其中的字符串指针指向我们提供且仍存活的 buf；
     // 没有找到记录时 found 为空，不读取 entry。
     unsafe {
@@ -225,7 +218,9 @@ fn with_account<T>(read: impl FnOnce(Option<&libc::passwd>) -> io::Result<T>) ->
         if rc != 0 {
             return Err(io::Error::from_raw_os_error(rc));
         }
-        read((!found.is_null()).then_some(&entry))
+        let field = (!found.is_null()).then(|| pick(&entry).cast_const());
+        // 字段指针指向仍然存活的 buf。
+        account_path(field, what)
     }
 }
 

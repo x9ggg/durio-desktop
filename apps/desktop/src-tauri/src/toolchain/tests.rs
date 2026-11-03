@@ -183,7 +183,7 @@ impl Fx {
     async fn register(&self, kinds: &[ToolKind]) -> ToolchainView {
         let found = self.discover().await;
         let chosen: Vec<ToolCandidate> = kinds.iter().map(|kind| first(&found, *kind)).collect();
-        registered(self.toolchain().register(&chosen))
+        outcome(self.toolchain().register(&chosen)).unwrap()
     }
 }
 
@@ -196,17 +196,11 @@ fn first(found: &ToolchainDiscovery, kind: ToolKind) -> ToolCandidate {
         .clone()
 }
 
-fn registered(outcome: RegisterToolchain) -> ToolchainView {
+/// 确认登记的结果：登记后的视图，或没有登记的原因。
+fn outcome(outcome: RegisterToolchain) -> Result<ToolchainView, NotRegisteredReason> {
     match outcome {
-        RegisterToolchain::Registered { toolchain } => toolchain,
-        other => panic!("expected the selection to be registered: {other:?}"),
-    }
-}
-
-fn refused(outcome: RegisterToolchain) -> NotRegisteredReason {
-    match outcome {
-        RegisterToolchain::NotRegistered { reason } => reason,
-        other => panic!("expected the selection to be refused: {other:?}"),
+        RegisterToolchain::Registered { toolchain } => Ok(toolchain),
+        RegisterToolchain::NotRegistered { reason } => Err(reason),
     }
 }
 
@@ -585,7 +579,7 @@ async fn a_confirmed_selection_is_saved_with_its_identity_and_reads_back_after_a
     let found = fx.discover().await;
     let chosen = vec![first(&found, ToolKind::Node), first(&found, ToolKind::Pnpm)];
 
-    let view = registered(fx.toolchain().register(&chosen));
+    let view = outcome(fx.toolchain().register(&chosen)).unwrap();
 
     let shown: Vec<_> = view.tools.iter().map(|t| t.registered.clone()).collect();
     assert_eq!(shown, chosen);
@@ -631,7 +625,7 @@ async fn confirming_again_replaces_the_whole_registration() {
         .unwrap()
         .clone();
 
-    let view = registered(fx.toolchain().register(&[nvm_npm, nvm_node]));
+    let view = outcome(fx.toolchain().register(&[nvm_npm, nvm_node])).unwrap();
 
     let commands: Vec<_> = view
         .tools
@@ -667,10 +661,10 @@ async fn a_selection_without_node_or_a_package_manager_or_with_two_of_a_kind_is_
     let toolchain = fx.toolchain();
 
     let reasons = [
-        refused(toolchain.register(std::slice::from_ref(&npm))),
-        refused(toolchain.register(std::slice::from_ref(&brew_node))),
-        refused(toolchain.register(&[brew_node, npm, nvm_node])),
-        refused(toolchain.register(&[])),
+        outcome(toolchain.register(std::slice::from_ref(&npm))).unwrap_err(),
+        outcome(toolchain.register(std::slice::from_ref(&brew_node))).unwrap_err(),
+        outcome(toolchain.register(&[brew_node, npm, nvm_node])).unwrap_err(),
+        outcome(toolchain.register(&[])).unwrap_err(),
     ];
 
     assert_eq!(
@@ -708,11 +702,13 @@ async fn a_candidate_that_changed_or_vanished_after_discovery_is_refused_and_not
     forged.resources.clear();
 
     let toolchain = fx.toolchain();
-    let changed = refused(toolchain.register(&[node, npm.clone()]));
+    let changed = outcome(toolchain.register(&[node, npm.clone()])).unwrap_err();
     let forged =
-        refused(toolchain.register(&[first(&fx.discover().await, ToolKind::Node), forged]));
+        outcome(toolchain.register(&[first(&fx.discover().await, ToolKind::Node), forged]))
+            .unwrap_err();
     let vanished =
-        refused(toolchain.register(&[first(&fx.discover().await, ToolKind::Node), pnpm.clone()]));
+        outcome(toolchain.register(&[first(&fx.discover().await, ToolKind::Node), pnpm.clone()]))
+            .unwrap_err();
 
     assert_eq!(
         changed,
@@ -746,10 +742,11 @@ async fn a_failed_save_keeps_the_previous_registration() {
     );
     let found = fx.discover().await;
 
-    let reason = refused(
+    let reason = outcome(
         fx.toolchain()
             .register(&[first(&found, ToolKind::Node), first(&found, ToolKind::Pnpm)]),
-    );
+    )
+    .unwrap_err();
 
     assert!(matches!(
         reason,
@@ -780,6 +777,26 @@ async fn a_registered_tool_that_disappears_shows_missing_although_it_matched_bef
         after.tools[0].registered, before.tools[0].registered,
         "what was registered is kept as it was"
     );
+}
+
+#[tokio::test]
+async fn a_registered_tool_that_can_no_longer_be_read_is_reported_with_the_error() {
+    let mut fx = fx();
+    fx.install_homebrew();
+    fx.login_path = vec![fx.homebrew().join("bin")];
+    fx.register(&[ToolKind::Node, ToolKind::Npm]).await;
+    let cellar = fx.homebrew().join("Cellar");
+    std::fs::set_permissions(&cellar, std::fs::Permissions::from_mode(0o000)).unwrap();
+
+    let view = fx.view();
+
+    std::fs::set_permissions(&cellar, std::fs::Permissions::from_mode(0o755)).unwrap();
+    assert!(matches!(
+        &view.tools[0].check,
+        ToolCheck::Problem { problem: ToolProblem::Unreadable { detail } } if detail.contains("Permission denied")
+    ));
+    assert_eq!(view.tools[1].check, ToolCheck::Matches);
+    assert_eq!(view.execution, None);
 }
 
 #[tokio::test]
@@ -914,10 +931,11 @@ async fn the_execution_basis_holds_only_the_registered_resources_command_line_to
         .find(|c| c.source == ToolSource::Nvm && c.kind == ToolKind::Node)
         .unwrap()
         .clone();
-    registered(
+    outcome(
         fx.toolchain()
             .register(&[first(&found, ToolKind::Pnpm), nvm_node]),
-    );
+    )
+    .unwrap();
     let exec_home = fx.exec_home();
 
     let basis = fx.view().execution.unwrap();

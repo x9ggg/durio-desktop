@@ -62,8 +62,6 @@ export function problemText(problem: ToolProblem): string {
       return '登记的文件已被另一个文件替换，需要重新发现并确认。';
     case 'modified':
       return '登记的文件内容已改变（大小或修改时间不同），需要重新发现并确认。';
-    case 'resourceMissing':
-      return `只读目录 ${problem.path} 不存在或无法读取（${problem.detail}）。`;
     case 'resourceReplaced':
       return `只读目录 ${problem.path} 已被另一个目录替换，需要重新发现并确认。`;
   }
@@ -179,12 +177,6 @@ export function selectionProblem(picked: ToolCandidate[]): string | undefined {
   return undefined;
 }
 
-export function registerNotice(outcome: RegisterToolchain): Notice {
-  return outcome.outcome === 'registered'
-    ? { tone: 'ok', text: '已登记所选工具链。' }
-    : { tone: 'err', text: `没有登记：${reasonText(outcome.reason)}` };
-}
-
 export type ToolchainState = {
   /** 宿主读回的登记与核对；undefined 为尚未读到。 */
   view: ToolchainView | undefined;
@@ -252,7 +244,11 @@ export function followToolchain(
         await show(async () => outcome.toolchain, apply);
         update({ discovery: undefined, selection: [] });
       }
-      update({ notice: registerNotice(outcome) });
+      const notice: Notice =
+        outcome.outcome === 'registered'
+          ? { tone: 'ok', text: '已登记所选工具链。' }
+          : { tone: 'err', text: `没有登记：${reasonText(outcome.reason)}` };
+      update({ notice });
     }, '无法登记工具链');
   };
   return { refresh, discover, toggle, register };

@@ -1,7 +1,6 @@
 //! 项目工具链登记（票 54）：用户确认时整体替换；读回时按种类排列。
 
 use durio_platform::DirectoryIdentity;
-use durio_protocol::app::{ToolKind, ToolSource};
 use rusqlite::params;
 
 use super::CoreStore;
@@ -98,20 +97,23 @@ fn object(row: &rusqlite::Row<'_>, first: usize) -> rusqlite::Result<DirectoryId
     })
 }
 
+/// 从第 `first` 列起的实际文件身份：卷、对象编号、大小与修改时间。
+fn file_identity(row: &rusqlite::Row<'_>, first: usize) -> rusqlite::Result<FileIdentity> {
+    let size: i64 = row.get(first + 2)?;
+    Ok(FileIdentity {
+        object: object(row, first)?,
+        size: size as u64,
+        modified_ns: row.get(first + 3)?,
+    })
+}
+
 fn tool_row(row: &rusqlite::Row<'_>) -> rusqlite::Result<(Inspected, i64)> {
-    let kind: ToolKind = parse(0, row.get(0)?)?;
-    let source: ToolSource = parse(3, row.get(3)?)?;
-    let size: i64 = row.get(6)?;
     let tool = Inspected {
-        kind,
+        kind: parse(0, row.get(0)?)?,
         command: row.get(1)?,
         real_path: row.get(2)?,
-        source,
-        file: FileIdentity {
-            object: object(row, 4)?,
-            size: size as u64,
-            modified_ns: row.get(7)?,
-        },
+        source: parse(3, row.get(3)?)?,
+        file: file_identity(row, 4)?,
         resources: vec![],
     };
     Ok((tool, row.get(8)?))
