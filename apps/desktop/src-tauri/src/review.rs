@@ -147,21 +147,9 @@ impl Review {
 
     /// 接受展示中的版本（见模块说明）。`Err` 只表示核心库读写失败：此时没有记录接受。
     pub fn accept(&self, request: &AcceptChanges) -> Result<AcceptOutcome, String> {
-        let refused = |reason| Ok(AcceptOutcome::Refused { reason });
-        let single = request.scope == AcceptScope::File && request.files.len() != 1;
-        if request.files.is_empty() || single {
-            return refused(AcceptRefusal::InvalidRequest);
-        }
-        let Some(row) = self.batch(&request.batch_id)? else {
-            return refused(AcceptRefusal::UnknownBatch);
-        };
-        let Some(settled) = self.settled(&row)? else {
-            return refused(AcceptRefusal::NotSettled);
-        };
-        let root = Path::new(&row.root_path);
-        let stale = match stale_files(root, &settled, request) {
-            Ok(stale) => stale,
-            Err(reason) => return refused(reason),
+        let (row, stale) = match self.checked(request)? {
+            Ok(checked) => checked,
+            Err(reason) => return Ok(AcceptOutcome::Refused { reason }),
         };
         if !stale.is_empty() {
             return Ok(AcceptOutcome::Stale { files: stale });
@@ -176,6 +164,26 @@ impl Review {
             .record_acceptance(&row.id, request.scope, &files)
             .map_err(|e| format!("接受没能记下：{e}"))?;
         Ok(AcceptOutcome::Accepted { accepted_at })
+    }
+
+    /// 接受前的核对：请求形状、批次、写入者是否已收束，再按此刻的磁盘核对各文件（[`stale_files`]）。
+    /// 返回批次与展示版本已过时的文件，或拒绝原因。
+    fn checked(
+        &self,
+        request: &AcceptChanges,
+    ) -> Result<Result<(ReviewBatch, Vec<StaleFile>), AcceptRefusal>, String> {
+        let single = request.scope == AcceptScope::File && request.files.len() != 1;
+        if request.files.is_empty() || single {
+            return Ok(Err(AcceptRefusal::InvalidRequest));
+        }
+        let Some(row) = self.batch(&request.batch_id)? else {
+            return Ok(Err(AcceptRefusal::UnknownBatch));
+        };
+        let Some(settled) = self.settled(&row)? else {
+            return Ok(Err(AcceptRefusal::NotSettled));
+        };
+        let stale = stale_files(Path::new(&row.root_path), &settled, request);
+        Ok(stale.map(|stale| (row, stale)))
     }
 
     fn batch(&self, batch_id: &str) -> Result<Option<ReviewBatch>, String> {

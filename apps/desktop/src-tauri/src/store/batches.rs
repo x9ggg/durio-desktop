@@ -7,7 +7,7 @@
 //! - 写入者收束时批次改为 `released`；先于基线落库收束的批次仍补记它已捕获的基线，但不再打开。
 
 use durio_protocol::app::{
-    BaselineView, ChangeBatchState, ChangeBatchView, GapReason, ProtectionExclusion, ProtectionGap,
+    BaselineView, ChangeBatchState, ChangeBatchView, ProtectionExclusion, ProtectionGap,
 };
 use rusqlite::{OptionalExtension, Transaction, params};
 
@@ -317,13 +317,14 @@ pub(super) fn gaps(
         .query_map([checkpoint_id], |r| {
             Ok(ProtectionGap {
                 path: r.get(0)?,
-                reason: parse_reason(&r.get::<_, String>(1)?)?,
+                reason: parse_json(&r.get::<_, String>(1)?)?,
             })
         })?
         .collect()
 }
 
-fn parse_reason(text: &str) -> rusqlite::Result<GapReason> {
+/// 以 JSON 存在第 1 列的值（缺口原因、接受的版本）。
+pub(super) fn parse_json<T: serde::de::DeserializeOwned>(text: &str) -> rusqlite::Result<T> {
     serde_json::from_str(text).map_err(|e| {
         rusqlite::Error::FromSqlConversionFailure(1, rusqlite::types::Type::Text, Box::new(e))
     })

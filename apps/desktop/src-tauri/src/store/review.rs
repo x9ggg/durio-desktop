@@ -10,7 +10,7 @@ use durio_protocol::app::{
 use rusqlite::{OptionalExtension, params};
 
 use super::CoreStore;
-use super::batches::{BaselineObject, entry_object, gaps, insert_checkpoint};
+use super::batches::{BaselineObject, entry_object, gaps, insert_checkpoint, parse_json};
 use super::runs::{enum_text, parse_enum};
 use crate::baseline::Capture;
 use crate::shared::now_millis;
@@ -155,7 +155,7 @@ impl CoreStore {
             )?
             .query_map([batch_id], |r| {
                 let acceptance = Acceptance {
-                    version: parse_version(&r.get::<_, String>(1)?)?,
+                    version: parse_json(&r.get::<_, String>(1)?)?,
                     scope: parse_enum(&r.get::<_, String>(2)?)?,
                     accepted_at: r.get(3)?,
                 };
@@ -166,24 +166,34 @@ impl CoreStore {
 }
 
 fn review_batch(r: &rusqlite::Row<'_>) -> rusqlite::Result<ReviewBatch> {
-    let result = match r.get::<_, Option<String>>(7)? {
-        Some(checkpoint) => Some((checkpoint, r.get(8)?)),
-        None => None,
-    };
+    let (id, run_id, seq, state) = batch_identity(r)?;
     Ok(ReviewBatch {
-        id: r.get(0)?,
-        run_id: r.get(1)?,
-        seq: r.get(2)?,
-        state: parse_enum(&r.get::<_, String>(3)?)?,
+        id,
+        run_id,
+        seq,
+        state,
         opened_at: r.get(4)?,
         baseline_id: r.get(5)?,
         root_path: r.get(6)?,
-        result,
+        result: batch_result(r)?,
     })
 }
 
-fn parse_version(text: &str) -> rusqlite::Result<ObjectVersion> {
-    serde_json::from_str(text).map_err(|e| {
-        rusqlite::Error::FromSqlConversionFailure(1, rusqlite::types::Type::Text, Box::new(e))
-    })
+fn batch_identity(
+    r: &rusqlite::Row<'_>,
+) -> rusqlite::Result<(String, String, i64, ChangeBatchState)> {
+    Ok((
+        r.get(0)?,
+        r.get(1)?,
+        r.get(2)?,
+        parse_enum(&r.get::<_, String>(3)?)?,
+    ))
+}
+
+/// 结果检查点的身份与捕获时间；还没有结果时为 None。
+fn batch_result(r: &rusqlite::Row<'_>) -> rusqlite::Result<Option<(String, i64)>> {
+    match r.get::<_, Option<String>>(7)? {
+        Some(checkpoint) => Ok(Some((checkpoint, r.get(8)?))),
+        None => Ok(None),
+    }
 }

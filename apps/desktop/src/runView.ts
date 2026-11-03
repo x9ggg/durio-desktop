@@ -291,7 +291,7 @@ const EXCLUSION: Record<ExclusionRule, string> = {
   dependencies: '依赖安装目录：不保护，恢复时不会还原，需由包管理器重新生成',
 };
 
-function gapText(reason: GapReason): string {
+export function gapText(reason: GapReason): string {
   switch (reason.kind) {
     case 'unreadable':
       return `读取失败：${reason.detail}`;

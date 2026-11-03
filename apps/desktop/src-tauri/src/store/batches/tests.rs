@@ -3,7 +3,7 @@
 use std::path::PathBuf;
 use std::sync::Arc;
 
-use durio_protocol::app::{ExclusionRule, RunDetail, SchemaChange, StoreStartup};
+use durio_protocol::app::{ExclusionRule, GapReason, RunDetail, SchemaChange, StoreStartup};
 
 use super::*;
 use crate::baseline::capture;

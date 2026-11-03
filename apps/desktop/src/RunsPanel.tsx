@@ -378,7 +378,7 @@ function ToolRecordsView({ records, requests }: { records?: ToolCallRecords; req
   );
 }
 
-function Facts({ facts }: { facts: [string, string][] }) {
+export function Facts({ facts }: { facts: [string, string][] }) {
   return (
     <dl className="grid grid-cols-[max-content_1fr] gap-x-4 gap-y-1 font-mono text-xs text-muted">
       {facts.map(([term, value]) => (
