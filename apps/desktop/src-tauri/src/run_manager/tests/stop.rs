@@ -233,7 +233,7 @@ async fn stopping_one_run_leaves_the_command_of_another_run_running() {
     let (first_tool, _, shell) = fx.slow_command_running(&first.id).await;
     let second = match fx
         .manager
-        .start_run(&other, "durio-fake:shell-trapped", &key())
+        .start_run(&new_turn(&other, "durio-fake:shell-trapped", &key()))
     {
         Ok(RunAcceptance::Accepted { run, .. }) => run,
         other => panic!("accepted: {other:?}"),

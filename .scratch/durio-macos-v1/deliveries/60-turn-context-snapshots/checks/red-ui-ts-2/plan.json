@@ -1,0 +1,19 @@
+{
+  "argv": [
+    "apps/desktop/sidecars/node/bin/node",
+    "--test",
+    "--test-reporter=tap",
+    "apps/desktop/src/runView.test.ts"
+  ],
+  "parser": "tap",
+  "phase": "red",
+  "inputs": [
+    "apps/desktop/src",
+    "packages/protocol/src"
+  ],
+  "expectedTests": [
+    "the host’s reply to a submission: the received run, the original run of a repeat, or a conflict"
+  ],
+  "timeoutMs": 120000,
+  "environment": "macOS 27.2 arm64；固定 Node；实现前：受理答复只交出 Run 身份，不交出它推进的 Task（发送框无法据此继续任务）"
+}

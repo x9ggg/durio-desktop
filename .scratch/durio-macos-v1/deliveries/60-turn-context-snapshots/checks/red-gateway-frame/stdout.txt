@@ -1,0 +1,34 @@
+TAP version 13
+# Subtest: run commands missing fields are protocol errors
+not ok 1 - run commands missing fields are protocol errors
+  ---
+  duration_ms: 207.099
+  type: 'test'
+  location: '/Users/nineofour/.codex/worktrees/durio-p1-t60/Durio-desktop/packages/gateway/test/control.test.ts:160:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    {"type":"startRun","runId":"run-1","provider":"pi-sdk","workspaceRoot":"/tmp","input":"hello","model":{"id":"fake-model","api":"openai-responses","baseUrl":"http://127.0.0.1:1/runs/run-1/v1","relayToken":"t"},"toolOutputToken":"r"}
+    + actual - expected
+    
+    + 'hostGone'
+    - 'protocolError'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 'protocolError'
+  actual: 'hostGone'
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-t60/Durio-desktop/packages/gateway/test/control.test.ts:185:12)
+    async Test.run (node:internal/test_runner/test:1409:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3)
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 0
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 284.693584

@@ -55,7 +55,7 @@ impl Fx {
     pub(super) fn start_in(&self, outside: &Outside, input: &str) -> RunSummary {
         match self
             .manager
-            .start_run(&outside.workspace_id, input, &key())
+            .start_run(&new_turn(&outside.workspace_id, input, &key()))
             .unwrap()
         {
             RunAcceptance::Accepted {

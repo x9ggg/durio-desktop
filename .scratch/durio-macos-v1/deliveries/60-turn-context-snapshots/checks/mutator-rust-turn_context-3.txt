@@ -1,0 +1,68 @@
+# 第三轮；mutator 默认（重跑存活与改动函数）--no-coverage --max-workers 1 --timeout-factor 30 --lines <本票改动行>，worker 共用 CARGO_TARGET_DIR；测试命令：cargo test -q -p durio-desktop turn_context::
+Wrote /private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/t60/wt/.metrics/mutate/durio_desktop/run_manager.edn
+Wrote /private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/t60/wt/.metrics/mutate/durio_desktop/run_manager/DispatchGate.edn
+Wrote /private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/t60/wt/.metrics/mutate/durio_desktop/run_manager/EventStream.edn
+Wrote /private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/t60/wt/.metrics/mutate/durio_desktop/run_manager/HeldBatch.edn
+Wrote /private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/t60/wt/.metrics/mutate/durio_desktop/run_manager/LiveRun.edn
+Wrote /private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/t60/wt/.metrics/mutate/durio_desktop/run_manager/RunManager.edn
+Wrote /private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/t60/wt/.metrics/mutate/durio_desktop/run_manager/Settle.edn
+Wrote /private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/t60/wt/.metrics/mutate/durio_desktop/run_manager/UiEvent.edn
+Wrote /private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/t60/wt/.metrics/mutate/durio_desktop/store/runs.edn
+Wrote /private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/t60/wt/.metrics/mutate/durio_desktop/store/runs/BeginError.edn
+Wrote /private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/t60/wt/.metrics/mutate/durio_desktop/store/runs/CoreStore.edn
+Wrote /private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/t60/wt/.metrics/mutate/durio_desktop/store/turns.edn
+Wrote /private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/t60/wt/.metrics/mutate/durio_desktop/store/turns/CoreStore.edn
+Wrote /private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/t60/wt/.metrics/mutate/durio_desktop/store/turns/Refused.edn
+Wrote /private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/t60/wt/.metrics/mutate/durio_desktop/turn_context.edn
+Wrote /private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/t60/wt/.metrics/mutate/durio_desktop/turn_context/Pending.edn
+KILLED    apps/desktop/src-tauri/src/turn_context.rs:85 > -> >=
+KILLED    apps/desktop/src-tauri/src/turn_context.rs:196 == -> !=
+KILLED    apps/desktop/src-tauri/src/turn_context.rs:199 delete !
+KILLED    apps/desktop/src-tauri/src/turn_context.rs:209 delete !
+KILLED    apps/desktop/src-tauri/src/turn_context.rs:212 > -> >=
+KILLED    apps/desktop/src-tauri/src/turn_context.rs:225 != -> ==
+KILLED    apps/desktop/src-tauri/src/turn_context.rs:274 <= -> <
+KILLED    apps/desktop/src-tauri/src/turn_context.rs:275 false -> true
+KILLED    apps/desktop/src-tauri/src/turn_context.rs:278 delete !
+KILLED    apps/desktop/src-tauri/src/turn_context.rs:279 1 -> 0
+KILLED    apps/desktop/src-tauri/src/turn_context.rs:282 true -> false
+KILLED    apps/desktop/src-tauri/src/turn_context.rs:312 && -> ||
+KILLED    apps/desktop/src-tauri/src/turn_context.rs:317 != -> ==
+KILLED    apps/desktop/src-tauri/src/turn_context.rs:359 delete !
+KILLED    apps/desktop/src-tauri/src/turn_context.rs:407 false -> true
+KILLED    apps/desktop/src-tauri/src/turn_context.rs:445 != -> ==
+KILLED    apps/desktop/src-tauri/src/turn_context.rs:449 delete !
+KILLED    apps/desktop/src-tauri/src/turn_context.rs:457 false -> true
+KILLED    apps/desktop/src-tauri/src/turn_context.rs:469 == -> !=
+KILLED    apps/desktop/src-tauri/src/turn_context.rs:469 0 -> 1
+KILLED    apps/desktop/src-tauri/src/turn_context.rs:469 || -> &&
+KILLED    apps/desktop/src-tauri/src/turn_context.rs:469 > -> >=
+KILLED    apps/desktop/src-tauri/src/turn_context.rs:469 || -> &&
+KILLED    apps/desktop/src-tauri/src/turn_context.rs:469 > -> >=
+KILLED    apps/desktop/src-tauri/src/turn_context.rs:470 false -> true
+KILLED    apps/desktop/src-tauri/src/turn_context.rs:472 - -> +
+KILLED    apps/desktop/src-tauri/src/turn_context.rs:472 1 -> 0
+Function          Namespace                             Killed  Survived  Uncovered  Sites   Score
+--------------------------------------------------------------------------------------------------
+at                durio_desktop::turn_context::Pending       0         0          0      0    n/a
+compose           durio_desktop::turn_context                0         0          0      0    n/a
+existing          durio_desktop::turn_context                0         0          0      0    n/a
+instruction       durio_desktop::turn_context                0         0          0      0    n/a
+instruction_files durio_desktop::turn_context                0         0          0      0    n/a
+package_json      durio_desktop::turn_context                0         0          0      0    n/a
+package_manager   durio_desktop::turn_context                0         0          0      0    n/a
+save              durio_desktop::turn_context::Pending       0         0          0      0    n/a
+save              durio_desktop::turn_context                0         0          0      0    n/a
+sent_text         durio_desktop::turn_context::Pending       0         0          0      0    n/a
+attachment        durio_desktop::turn_context                1         0          0      1 100.0%
+covers            durio_desktop::turn_context                9         0          0      9 100.0%
+facts_text        durio_desktop::turn_context                1         0          0      1 100.0%
+prepare           durio_desktop::turn_context                1         0          0      1 100.0%
+project_manifests durio_desktop::turn_context                2         0          0      2 100.0%
+read_file         durio_desktop::turn_context                2         0          0      2 100.0%
+read_in           durio_desktop::turn_context                2         0          0      2 100.0%
+selection         durio_desktop::turn_context                3         0          0      3 100.0%
+text_of           durio_desktop::turn_context                1         0          0      1 100.0%
+truncated         durio_desktop::turn_context                5         0          0      5 100.0%
+--------------------------------------------------------------------------------------------------
+Total                                                       27         0          0     27  100.0%

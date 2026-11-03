@@ -1,0 +1,14 @@
+
+running 9 tests
+test run_manager::tests::pause::a_pause_requested_from_outside_the_async_runtime_is_accepted_and_settles ... ok
+test run_manager::tests::pause::a_gap_while_paused_stops_the_run_and_the_pause_can_only_be_rebuilt ... ok
+test run_manager::tests::pause::a_resume_while_still_pausing_lifts_the_pause_and_the_run_carries_on ... ok
+test run_manager::tests::pause::a_resume_that_cannot_continue_the_original_run_asks_for_a_rebuild_and_starts_nothing ... ok
+test run_manager::tests::pause::a_pause_landing_after_the_last_wait_but_before_dispatch_keeps_the_command_back ... ok
+test run_manager::tests::pause::a_resume_whose_checks_fail_keeps_the_run_paused_until_they_pass ... ok
+test run_manager::tests::pause::a_pause_while_the_model_streams_waits_for_its_response_and_holds_the_command_it_proposes ... ok
+test run_manager::tests::pause::an_approval_given_while_paused_only_updates_the_approval_and_the_run_stays_paused ... ok
+test run_manager::tests::pause::a_pause_while_a_command_runs_waits_for_its_recorded_result_and_hands_nothing_back_until_resumed ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 467 filtered out; finished in 7.29s
+

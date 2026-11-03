@@ -14,6 +14,7 @@ import {
   type Snapshot,
 } from './editorView.ts';
 import { monaco } from './monaco.ts';
+import { selectionFrom, type Selection } from './turnContextView.ts';
 
 type Model = { generation: number; model: monaco.editor.ITextModel; listener: monaco.IDisposable };
 
@@ -81,6 +82,12 @@ export class MonacoBinding {
   snapshot(key: string): Snapshot {
     const entry = this.models.get(key);
     return entry ? snapshotOf(entry.model) : EMPTY;
+  }
+
+  /** 当前标签的选区（票 60：加入下一 Turn）；没有显示文本或选区为空时为 undefined。 */
+  selection(): Selection | undefined {
+    const ed = this.instance!;
+    return selectionFrom(ed.getSelection(), (range) => ed.getModel()!.getValueInRange(range));
   }
 
   save(key: string) {

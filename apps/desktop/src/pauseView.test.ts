@@ -6,6 +6,10 @@ import { runRow } from './runView.ts';
 
 const run = (over: Partial<RunSummary> = {}): RunSummary => ({
   id: 'r1',
+  taskId: 't1',
+  sessionId: 's1',
+  turnId: 'u1',
+  turnSeq: 1,
   workspaceId: 'w1',
   workspaceRoot: '/ws',
   input: 'hi',

@@ -35,11 +35,16 @@ import {
   toolRecordsText,
   traceFor,
   traceState,
+  turnSubmission,
   usageRows,
 } from './runView.ts';
 
 const run = (over: Partial<RunSummary> = {}): RunSummary => ({
   id: 'r1',
+  taskId: 't1',
+  sessionId: 's1',
+  turnId: 'u1',
+  turnSeq: 1,
   workspaceId: 'w1',
   workspaceRoot: '/ws',
   input: 'hi',
@@ -171,19 +176,42 @@ test('a reopened view shows the output the host recorded so far until live text 
   assert.equal(runOutput(run({ status: { state: 'accepted' }, output: null }), undefined), '');
 });
 
-test('a submission keeps its idempotency key until the host has received it, and a changed input gets a new one', () => {
+test('a submission keeps its idempotency key until the host has received it, and changed content gets a new one', () => {
   let minted = 0;
   const mint = () => `k${++minted}`;
-  const first = submission(undefined, 'build it', mint);
-  assert.deepEqual(first, { input: 'build it', key: 'k1' });
-  assert.equal(submission(first, 'build it', mint), first, 'a retry without a reply reuses the key');
-  assert.deepEqual(submission(first, 'build it again', mint), { input: 'build it again', key: 'k2' });
+  const content = { input: 'build it', taskId: null, attachments: [] };
+  const first = submission(undefined, content, mint);
+  assert.deepEqual(first, { content, key: 'k1' });
+  assert.equal(
+    submission(first, { input: 'build it', taskId: null, attachments: [] }, mint),
+    first,
+    'a retry without a reply reuses the key',
+  );
+  assert.equal(submission(first, { ...content, input: 'build it again' }, mint).key, 'k2');
+  assert.equal(submission(first, { ...content, taskId: 't1' }, mint).key, 'k3', 'continuing a task is another input');
+  assert.equal(
+    submission(first, { ...content, attachments: [{ kind: 'file', path: 'a.md' }] }, mint).key,
+    'k4',
+    'other attachments are another input',
+  );
+});
+
+test('a submission to the host carries its content, key and the gate decision that let it through', () => {
+  const content = { input: 'go', taskId: 't1', attachments: [{ kind: 'file' as const, path: 'a.md' }] };
+  assert.deepEqual(turnSubmission('w1', { content, key: 'k1' }, 'd1'), {
+    workspaceId: 'w1',
+    ...content,
+    gateDecision: 'd1',
+    idempotencyKey: 'k1',
+  });
+  assert.equal(turnSubmission('w1', { content, key: 'k1' }, undefined).gateDecision, null);
 });
 
 test('the host’s reply to a submission: the received run, the original run of a repeat, or a conflict', () => {
   const accepted = run({ id: 'r9', status: { state: 'accepted' } });
-  assert.deepEqual(acceptanceOutcome({ kind: 'accepted', run: accepted, replayed: false }), { runId: 'r9' });
-  assert.deepEqual(acceptanceOutcome({ kind: 'accepted', run: accepted, replayed: true }), { runId: 'r9' });
+  const received = { runId: 'r9', taskId: 't1' };
+  assert.deepEqual(acceptanceOutcome({ kind: 'accepted', run: accepted, replayed: false }), received);
+  assert.deepEqual(acceptanceOutcome({ kind: 'accepted', run: accepted, replayed: true }), received);
   const conflict = acceptanceOutcome({ kind: 'conflict', runId: 'r7' });
   assert.equal(conflict.runId, undefined, 'nothing new was received');
   assert.match(conflict.error ?? '', /r7/);

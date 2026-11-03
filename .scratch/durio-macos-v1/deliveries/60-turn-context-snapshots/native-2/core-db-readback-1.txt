@@ -1,0 +1,48 @@
+# 核心库只读回读（应用运行中，第一次退出前；sqlite3 mode=ro）
+## 迁移版本
+21
+## run 摘要（与 store/runs.rs SUMMARY_SELECT 相同的连接与列：input、status、task、session、turn、turn_seq、未结束暂停）
+id|input|status|task_id|session_id|turn_id|turn_seq|open_pause|agent_instance_id|output
+01a1a2e0-75c5-73cb-b0b5-3643814208be|turn one save gate|completed|01a1a2e0-75c5-73cb-b0b5-3645d770a75c|01a1a2e0-75c5-73cb-b0b5-36446786ffce|01a1a2e0-75c5-73cb-b0b5-3647c730cf7c|1||01a1a2e0-75c5-73cb-b0b5-36462801bcb0|SYNTHETIC_MODEL_REPLY
+01a1a2e2-8efe-723d-821a-4acd7ba32322|turn two disk only gate|completed|01a1a2e0-75c5-73cb-b0b5-3645d770a75c|01a1a2e0-75c5-73cb-b0b5-36446786ffce|01a1a2e2-8efe-723d-821a-4acee43a6646|2||01a1a2e0-75c5-73cb-b0b5-36462801bcb0|SYNTHETIC_MODEL_REPLY
+01a1a2e4-80f3-763e-8773-0a52a56804a1|turn three durio-fake:pause-gated|completed|01a1a2e0-75c5-73cb-b0b5-3645d770a75c|01a1a2e0-75c5-73cb-b0b5-36446786ffce|01a1a2e4-80f4-74c7-9345-b2d50ea1b7a7|3||01a1a2e0-75c5-73cb-b0b5-36462801bcb0|SYNTHETIC_PAUSE_RESUMED
+## session／task／turn／agent_instance 行数
+sessions|tasks|turns|agent_instances|receipts
+1|1|3|1|4
+## run_pause
+id|run_id|requested_at|paused_at|ended_at|end_kind
+01a1a2e4-af34-7167-8071-609706c1694d|01a1a2e4-80f3-763e-8773-0a52a56804a1|1793734258484|1793734281861|1793734323637|resumed
+## buffer_decision（按登记顺序）
+id|occasion|choice|run_id|turn_id|files|asked_at|decided_at
+01a1a2e0-755e-761c-96ca-2b5553756bc1|sendTask|save||01a1a2e0-75c5-73cb-b0b5-3647c730cf7c|[{"target":"/private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/n60b/ws/notes.md","base":"017eefd60b99465418b9913ba8e7ac3de9fc57ca2891ca3933d94b23036eafb7"}]|1793733981534|1793733981534
+01a1a2e2-56c8-76c9-a826-77ebac80f3b5|sendTask|cancel|||[{"target":"/private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/n60b/ws/notes.md","base":"59ee6043cb7ca87f1577f47cffc3e5f9c5d727bd739d69eb8a6099034883b210"}]|1793734104776|1793734104776
+01a1a2e2-8eef-713a-a331-44b1ee23257e|sendTask|diskOnly||01a1a2e2-8efe-723d-821a-4acee43a6646|[{"target":"/private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/n60b/ws/notes.md","base":"59ee6043cb7ca87f1577f47cffc3e5f9c5d727bd739d69eb8a6099034883b210"}]|1793734119151|1793734119151
+01a1a2e3-96be-76a4-befa-3910dd1f43fe|sendTask|diskOnly|||[{"target":"/private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/n60b/ws/notes.md","base":"59ee6043cb7ca87f1577f47cffc3e5f9c5d727bd739d69eb8a6099034883b210"}]|1793734186686|1793734186686
+01a1a2e4-80e7-71d8-9601-76fce739b4d4|sendTask|diskOnly||01a1a2e4-80f4-74c7-9345-b2d50ea1b7a7|[{"target":"/private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/n60b/ws/notes.md","base":"59ee6043cb7ca87f1577f47cffc3e5f9c5d727bd739d69eb8a6099034883b210"}]|1793734246631|1793734246631
+## buffer_decision.turn_id → turn → run
+choice|turn_id|input|run_id
+save|01a1a2e0-75c5-73cb-b0b5-3647c730cf7c|turn one save gate|01a1a2e0-75c5-73cb-b0b5-3643814208be
+cancel|||
+diskOnly|01a1a2e2-8efe-723d-821a-4acee43a6646|turn two disk only gate|01a1a2e2-8efe-723d-821a-4acd7ba32322
+diskOnly|||
+diskOnly|01a1a2e4-80f4-74c7-9345-b2d50ea1b7a7|turn three durio-fake:pause-gated|01a1a2e4-80f3-763e-8773-0a52a56804a1
+## turn_context
+turn_id|ordinal|role|path|start_line|end_line|sha|size|state|blob|truncated|detail
+01a1a2e0-75c5-73cb-b0b5-3647c730cf7c|1|instructionFile|AGENTS.md|||15ff91ae|42|sent|15ff91ae|0|
+01a1a2e0-75c5-73cb-b0b5-3647c730cf7c|2|instructionFile|CLAUDE.md|||4f3c42f1|40|notLoaded|||Workspace 根目录已有 AGENTS.md，按优先级不加载
+01a1a2e0-75c5-73cb-b0b5-3647c730cf7c|3|projectManifest|package.json|||bca503c7|95|read|||
+01a1a2e0-75c5-73cb-b0b5-3647c730cf7c|4|projectManifest|pnpm-lock.yaml|||f0bcde46|23|read|||
+01a1a2e0-75c5-73cb-b0b5-3647c730cf7c|5|projectFacts||||||sent|7647f10d|0|
+01a1a2e0-75c5-73cb-b0b5-3647c730cf7c|6|attachment|notes.md|||59ee6043|46|sent|59ee6043|0|
+01a1a2e2-8efe-723d-821a-4acee43a6646|1|instructionFile|AGENTS.md|||15ff91ae|42|sent|15ff91ae|0|
+01a1a2e2-8efe-723d-821a-4acee43a6646|2|instructionFile|CLAUDE.md|||4f3c42f1|40|notLoaded|||Workspace 根目录已有 AGENTS.md，按优先级不加载
+01a1a2e2-8efe-723d-821a-4acee43a6646|3|projectManifest|package.json|||bca503c7|95|read|||
+01a1a2e2-8efe-723d-821a-4acee43a6646|4|projectManifest|pnpm-lock.yaml|||f0bcde46|23|read|||
+01a1a2e2-8efe-723d-821a-4acee43a6646|5|projectFacts||||||sent|7647f10d|0|
+01a1a2e2-8efe-723d-821a-4acee43a6646|6|attachment|notes.md|||59ee6043|46|sent|59ee6043|0|
+01a1a2e2-8efe-723d-821a-4acee43a6646|7|attachment|src/a.ts|1|3|72ed6ef0|77|sent|762c16d8|0|
+01a1a2e4-80f4-74c7-9345-b2d50ea1b7a7|1|instructionFile|AGENTS.md|||d8587dc3|42|sent|d8587dc3|0|
+01a1a2e4-80f4-74c7-9345-b2d50ea1b7a7|2|instructionFile|CLAUDE.md|||4f3c42f1|40|notLoaded|||Workspace 根目录已有 AGENTS.md，按优先级不加载
+01a1a2e4-80f4-74c7-9345-b2d50ea1b7a7|3|projectManifest|package.json|||bca503c7|95|read|||
+01a1a2e4-80f4-74c7-9345-b2d50ea1b7a7|4|projectManifest|pnpm-lock.yaml|||f0bcde46|23|read|||
+01a1a2e4-80f4-74c7-9345-b2d50ea1b7a7|5|projectFacts||||||sent|7647f10d|0|

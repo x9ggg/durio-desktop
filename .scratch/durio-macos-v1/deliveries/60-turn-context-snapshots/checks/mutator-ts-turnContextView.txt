@@ -1,0 +1,58 @@
+# 隔离副本；mutator --use-existing-coverage（c8 第二轮），测试命令只跑 turnContextView.test.ts
+Wrote /private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/t60/wt/.metrics/mutate/turnContextView.edn
+KILLED    apps/desktop/src/turnContextView.ts:19 === -> !==
+KILLED    apps/desktop/src/turnContextView.ts:23 === -> !==
+KILLED    apps/desktop/src/turnContextView.ts:23 || -> &&
+KILLED    apps/desktop/src/turnContextView.ts:28 !== -> ===
+KILLED    apps/desktop/src/turnContextView.ts:31 === -> !==
+KILLED    apps/desktop/src/turnContextView.ts:34 === -> !==
+KILLED    apps/desktop/src/turnContextView.ts:45 delete !
+KILLED    apps/desktop/src/turnContextView.ts:45 || -> &&
+KILLED    apps/desktop/src/turnContextView.ts:59 === -> !==
+KILLED    apps/desktop/src/turnContextView.ts:66 ?. -> .
+KILLED    apps/desktop/src/turnContextView.ts:66 === -> !==
+KILLED    apps/desktop/src/turnContextView.ts:78 === -> !==
+KILLED    apps/desktop/src/turnContextView.ts:80 delete !
+KILLED    apps/desktop/src/turnContextView.ts:80 || -> &&
+KILLED    apps/desktop/src/turnContextView.ts:80 === -> !==
+KILLED    apps/desktop/src/turnContextView.ts:81 === -> !==
+KILLED    apps/desktop/src/turnContextView.ts:81 1 -> 0
+KILLED    apps/desktop/src/turnContextView.ts:81 && -> ||
+SURVIVED  apps/desktop/src/turnContextView.ts:81 > -> >=
+KILLED    apps/desktop/src/turnContextView.ts:82 - -> +
+KILLED    apps/desktop/src/turnContextView.ts:82 1 -> 0
+KILLED    apps/desktop/src/turnContextView.ts:91 === -> !==
+KILLED    apps/desktop/src/turnContextView.ts:92 === -> !==
+SURVIVED  apps/desktop/src/turnContextView.ts:92 || -> &&
+KILLED    apps/desktop/src/turnContextView.ts:92 === -> !==
+SURVIVED  apps/desktop/src/turnContextView.ts:92 0 -> 1
+KILLED    apps/desktop/src/turnContextView.ts:92 false -> true
+SURVIVED  apps/desktop/src/turnContextView.ts:93 <= -> <
+KILLED    apps/desktop/src/turnContextView.ts:94 + -> -
+KILLED    apps/desktop/src/turnContextView.ts:94 1 -> 0
+KILLED    apps/desktop/src/turnContextView.ts:95 true -> false
+KILLED    apps/desktop/src/turnContextView.ts:114 && -> ||
+KILLED    apps/desktop/src/turnContextView.ts:120 === -> !==
+KILLED    apps/desktop/src/turnContextView.ts:120 0 -> 1
+KILLED    apps/desktop/src/turnContextView.ts:141 === -> !==
+KILLED    apps/desktop/src/turnContextView.ts:143 === -> !==
+KILLED    apps/desktop/src/turnContextView.ts:151 === -> !==
+KILLED    apps/desktop/src/turnContextView.ts:158 ?? -> ||
+Function            Namespace        Killed  Survived  Uncovered  Sites   Score
+-------------------------------------------------------------------------------
+composerTask        turnContextView       7         3          0     10  70.0%
+selectionAttachment turnContextView       9         1          0     10  90.0%
+addAttachment       turnContextView       2         0          0      2 100.0%
+attachmentLabel     turnContextView       1         0          0      1 100.0%
+contentText         turnContextView       1         0          0      1 100.0%
+itemState           turnContextView       2         0          0      2 100.0%
+itemTitle           turnContextView       1         0          0      1 100.0%
+linesText           turnContextView       1         0          0      1 100.0%
+pickSelection       turnContextView       1         0          0      1 100.0%
+removeAttachment    turnContextView       1         0          0      1 100.0%
+same                turnContextView       1         0          0      1 100.0%
+selectionFrom       turnContextView       2         0          0      2 100.0%
+treeAttachment      turnContextView       2         0          0      2 100.0%
+turnContextView     turnContextView       3         0          0      3 100.0%
+-------------------------------------------------------------------------------
+Total                                    34         4          0     38   89.5%

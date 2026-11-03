@@ -142,7 +142,7 @@ const join = (parent: string, name: string) => (parent ? `${parent}/${name}` : n
 const absolute = (state: TreeState, path: string) => (path ? `${state.root}/${path}` : (state.root ?? ''));
 
 /** 选中项所在的位置（列出时看到的项）。 */
-function selectedEntry(state: TreeState): TreeEntry | undefined {
+export function selectedEntry(state: TreeState): TreeEntry | undefined {
   const path = state.selected;
   if (path === undefined) return undefined;
   const listing = state.listings[parentOf(path)];

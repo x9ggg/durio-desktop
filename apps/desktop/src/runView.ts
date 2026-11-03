@@ -1,5 +1,6 @@
 // Run 与 Trace 的展示规则（纯函数）。数据全部来自宿主查询；这里不补造任何宿主没有记录的事实。
 import type {
+  AttachmentRequest,
   AttemptRecords,
   AttemptState,
   AttemptUsage,
@@ -19,6 +20,7 @@ import type {
   RunSummary,
   StopAnswer,
   StreamEvent,
+  TurnSubmission,
   ToolCallRecords,
   ToolCallState,
   ToolCallView,
@@ -112,20 +114,31 @@ export function runOutput(run: RunSummary, live: string | undefined): string {
   return (running ? live : undefined) ?? run.output ?? '';
 }
 
-/** 一次提交：输入与其幂等键。 */
-export type Submission = { input: string; key: string };
+/** 一次提交的内容：输入、继续的任务与附件（票 60）。 */
+export type TurnContent = { input: string; taskId: string | null; attachments: AttachmentRequest[] };
+/** 一次提交：内容与其幂等键。 */
+export type Submission = { content: TurnContent; key: string };
 
 /**
- * 本次提交使用的幂等键（票 07）：没有收到宿主答复的同一输入沿用原键重试，宿主据此返回原 Run 而不再创建；
- * 输入改变即是另一次提交，铸造新键。
+ * 本次提交使用的幂等键（票 07）：没有收到宿主答复的同一内容沿用原键重试，宿主据此返回原 Run 而不再创建；
+ * 输入、继续的任务或附件改变即是另一次提交，铸造新键。
  */
-export function submission(pending: Submission | undefined, input: string, mint: () => string): Submission {
-  return pending?.input === input ? pending : { input, key: mint() };
+export function submission(pending: Submission | undefined, content: TurnContent, mint: () => string): Submission {
+  return pending && JSON.stringify(pending.content) === JSON.stringify(content) ? pending : { content, key: mint() };
 }
 
-/** 宿主对提交的答复 → 受理的 Run（重复提交返回原 Run），或同键异内容的冲突原因。 */
-export function acceptanceOutcome(reply: RunAcceptance): { runId?: string; error?: string } {
-  if (reply.kind === 'accepted') return { runId: reply.run.id };
+/** 交给宿主的一次提交：内容、幂等键与放行它的未保存门控决定（没有门控时为 null）。 */
+export function turnSubmission(
+  workspaceId: string | undefined,
+  { content, key }: Submission,
+  gateDecision: string | undefined,
+): TurnSubmission {
+  return { workspaceId: workspaceId ?? '', ...content, gateDecision: gateDecision ?? null, idempotencyKey: key };
+}
+
+/** 宿主对提交的答复 → 受理的 Run 与它推进的 Task（重复提交返回原 Run），或同键异内容的冲突原因。 */
+export function acceptanceOutcome(reply: RunAcceptance): { runId?: string; taskId?: string; error?: string } {
+  if (reply.kind === 'accepted') return { runId: reply.run.id, taskId: reply.run.taskId };
   return { error: `这次提交的幂等键已用于另一内容（Run ${reply.runId}），未受理` };
 }
 

@@ -27,7 +27,15 @@ const eventsOf = (frames: GatewayFrame[]) => frames.flatMap((f) => (f.type === '
 /** 宿主替身是否确认已记录的事件（真实宿主落库后确认）；`ackLimits` 缩短确认滞后的上限。 */
 type HostAcks = { acks: boolean; ackLimits?: { events: number; ms: number } };
 
-async function runOnce(input: string, hostReply?: HostReply, { acks, ackLimits }: HostAcks = { acks: true }) {
+/** 宿主为本 Run 准备的上下文（票 60）；默认没有说明文件、项目事实与历史。 */
+const NO_CONTEXT: RunStart['context'] = { instructions: [], projectFacts: null, history: [] };
+
+async function runOnce(
+  input: string,
+  hostReply?: HostReply,
+  { acks, ackLimits }: HostAcks = { acks: true },
+  context: RunStart['context'] = NO_CONTEXT,
+) {
   const fake = await startFakeModel({ upstreamKey: KEY });
   const host = await startOutputHost();
   const home = mkdtempSync(join(tmpdir(), 'durio-pi-'));
@@ -40,6 +48,7 @@ async function runOnce(input: string, hostReply?: HostReply, { acks, ackLimits }
     provider: 'pi-sdk',
     workspaceRoot: home,
     input,
+    context,
     model: { id: 'fake-model', api: 'openai-responses', baseUrl: `http://127.0.0.1:${fake.port}/v1`, relayToken: KEY },
     toolOutputToken: OUTPUT_TOKEN,
   };
@@ -97,6 +106,43 @@ test('a text run streams Pi output and finishes with the reply', async () => {
   );
   assert.match(request!.body, /hello pi/);
   assert.deepEqual(readdirSync(home), [], 'nothing written under the provider home');
+});
+
+test('the host-prepared context reaches Pi: instruction files, project facts and the earlier turns of the task', async () => {
+  const context: RunStart['context'] = {
+    instructions: [{ path: 'AGENTS.md', content: 'SYNTHETIC_AGENTS_RULE: answer briefly' }],
+    projectFacts: 'SYNTHETIC_FACTS: package manager pnpm (pnpm-lock.yaml)',
+    history: [
+      { prompt: 'SYNTHETIC_TURN_1_PROMPT', reply: 'SYNTHETIC_TURN_1_REPLY' },
+      { prompt: 'SYNTHETIC_TURN_2_PROMPT', reply: null },
+    ],
+  };
+  const { events, requests, home } = await runOnce('SYNTHETIC_TURN_3_PROMPT', undefined, { acks: true }, context);
+
+  assert.deepEqual(events.at(-1), {
+    type: 'finished',
+    outcome: { kind: 'completed', text: 'SYNTHETIC_MODEL_REPLY' },
+  });
+  assert.equal(requests.length, 1, 'one model request for the turn: no summary, compaction or title request');
+  const body = JSON.parse(requests[0]!.body);
+  const system =
+    JSON.stringify(body.instructions ?? '') +
+    JSON.stringify(body.input.filter((i: { role?: string }) => i.role === 'system' || i.role === 'developer'));
+  assert.match(system, /<project_instructions path=\\"AGENTS.md\\">\\nSYNTHETIC_AGENTS_RULE: answer briefly/);
+  assert.match(system, /SYNTHETIC_FACTS: package manager pnpm/);
+  const turns = body.input
+    .filter((i: { role?: string }) => i.role === 'user' || i.role === 'assistant')
+    .map((i: { role: string; content: unknown }) => `${i.role}:${JSON.stringify(i.content)}`);
+  assert.equal(turns.length, 4, `earlier prompts and replies, then this prompt: ${turns.join(' | ')}`);
+  assert.match(turns[0]!, /^user:.*SYNTHETIC_TURN_1_PROMPT/);
+  assert.match(turns[1]!, /^assistant:.*SYNTHETIC_TURN_1_REPLY/);
+  assert.match(turns[2]!, /^user:.*SYNTHETIC_TURN_2_PROMPT/);
+  assert.match(turns[3]!, /^user:.*SYNTHETIC_TURN_3_PROMPT/);
+  assert.deepEqual(
+    readdirSync(home),
+    [],
+    'the earlier turns come from the host; nothing is kept under the provider home',
+  );
 });
 
 test('model failures are reported as failed at the model stage with what Pi saw', async () => {
@@ -389,6 +435,7 @@ test('aborting a run mid-command asks the host to stop it and the run does not c
       type: 'startRun',
       runId: 'run-1',
       provider: 'pi-sdk',
+      context: NO_CONTEXT,
       workspaceRoot: home,
       input: 'durio-fake:shell-slow',
       model: {
@@ -486,6 +533,7 @@ test('a run whose adapter fails while the host lags still reports its failure', 
       type: 'startRun',
       runId: 'run-1',
       provider: 'pi-sdk',
+      context: NO_CONTEXT,
       workspaceRoot: home,
       input: 'hi',
       model: { id: 'm', api: 'unsupported-api', baseUrl: 'http://127.0.0.1:1/v1', relayToken: KEY },

@@ -287,3 +287,168 @@ fn a_stop_request_ends_the_open_pause_in_the_same_transaction() {
         "nothing was written: the pause is still open"
     );
 }
+
+type PauseRow = (
+    String,
+    String,
+    i64,
+    Option<i64>,
+    Option<i64>,
+    Option<String>,
+);
+type ControlRow = (i64, String, String, Option<String>, i64, String);
+
+fn pause_and_control_rows(fx: &Fx) -> (Vec<PauseRow>, Vec<ControlRow>) {
+    let conn = &fx.store.conn;
+    let pauses = conn
+        .prepare("SELECT id, run_id, requested_at, paused_at, ended_at, end_kind FROM run_pause ORDER BY id")
+        .unwrap()
+        .query_map([], |r| {
+            Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?, r.get(4)?, r.get(5)?))
+        })
+        .unwrap()
+        .collect::<rusqlite::Result<_>>()
+        .unwrap();
+    let controls = conn
+        .prepare(
+            "SELECT id, run_id, kind, pause_id, requested_at, outcome FROM run_control ORDER BY id",
+        )
+        .unwrap()
+        .query_map([], |r| {
+            Ok((
+                r.get(0)?,
+                r.get(1)?,
+                r.get(2)?,
+                r.get(3)?,
+                r.get(4)?,
+                r.get(5)?,
+            ))
+        })
+        .unwrap()
+        .collect::<rusqlite::Result<_>>()
+        .unwrap();
+    (pauses, controls)
+}
+
+/// 上一版本（票 60 之后、票 59 之前）的库里已有的暂停与控制记录：升级重建 `run_pause`／`run_control` 时原样搬过去，
+/// 控制记录仍引用暂停，每个 Run 至多一个未结束的暂停照旧生效；升级后停止可以以 stopped 结束旧库留下的暂停。
+/// 上一版本的库由当前库撤掉票 59 的迁移得到：去掉它新增的列，并把两张表按票 58 的原结构重建。
+#[test]
+fn upgrading_keeps_pause_and_control_records_and_the_one_open_pause_per_run_rule() {
+    let previous = crate::store::MIGRATIONS
+        .iter()
+        .position(|sql| sql.contains("-- 票 59："))
+        .unwrap();
+    let mut old = fx();
+    accept(&mut old, "r1");
+    accept(&mut old, "r2");
+    old.store.mark_run_running("r1").unwrap();
+    let resumed = begin(&mut old, "r1", "k1");
+    old.store.mark_paused(&resumed).unwrap();
+    assert!(old.store.resume_pause(&resumed).unwrap());
+    let open = begin(&mut old, "r1", "k2");
+    old.store.mark_paused(&open).unwrap();
+    old.store
+        .finish_run("r2", &RunStatus::Completed, Some("done"))
+        .unwrap();
+    let ended = begin(&mut old, "r2", "k3");
+    old.store.end_open_pause("r2").unwrap();
+    old.store
+        .record_control(
+            "r2",
+            RunControlKind::Resume,
+            Some(&ended),
+            &RunControlOutcome::NeedsRebuild {
+                detail: "Run 已结束".into(),
+            },
+        )
+        .unwrap();
+    old.store.inject_failure_for_test(&format!(
+        "ALTER TABLE run DROP COLUMN stop_requested_at; ALTER TABLE run DROP COLUMN stop_reason;
+         ALTER TABLE tool_call DROP COLUMN host_stop; ALTER TABLE tool_call DROP COLUMN process_leader;
+         ALTER TABLE tool_call DROP COLUMN collection; ALTER TABLE approval DROP COLUMN revoked_at;
+         ALTER TABLE workspace_rule DROP COLUMN removed_at;
+         CREATE TABLE run_pause_58 (
+             id TEXT PRIMARY KEY,
+             run_id TEXT NOT NULL REFERENCES run(id),
+             requested_at INTEGER NOT NULL,
+             paused_at INTEGER,
+             ended_at INTEGER,
+             end_kind TEXT CHECK (end_kind IN ('resumed', 'runEnded', 'hostRestarted')),
+             CHECK ((ended_at IS NULL) = (end_kind IS NULL))
+         ) STRICT;
+         INSERT INTO run_pause_58 SELECT * FROM run_pause;
+         CREATE TABLE run_control_58 (
+             id INTEGER PRIMARY KEY,
+             run_id TEXT NOT NULL REFERENCES run(id),
+             kind TEXT NOT NULL CHECK (kind IN ('pause', 'resume')),
+             pause_id TEXT REFERENCES run_pause_58(id),
+             requested_at INTEGER NOT NULL,
+             outcome TEXT NOT NULL
+         ) STRICT;
+         INSERT INTO run_control_58 SELECT * FROM run_control;
+         DROP TABLE run_control; DROP TABLE run_pause;
+         ALTER TABLE run_pause_58 RENAME TO run_pause; ALTER TABLE run_control_58 RENAME TO run_control;
+         CREATE UNIQUE INDEX run_pause_open ON run_pause (run_id) WHERE ended_at IS NULL;
+         PRAGMA user_version = {previous};"
+    ));
+    let before = pause_and_control_rows(&old);
+    assert_eq!((before.0.len(), before.1.len()), (3, 5));
+    let Fx {
+        _data: data,
+        _project: project,
+        store,
+        blobs,
+        workspace_id,
+    } = old;
+    drop((store, blobs));
+    let area = std::sync::Arc::new(crate::data_area::AppDataArea::reacquire(data.path()).unwrap());
+    let (store, _) = CoreStore::open(area.clone()).unwrap();
+    let mut fx = Fx {
+        _data: data,
+        _project: project,
+        store,
+        blobs: crate::blob_store::BlobStore::new(area),
+        workspace_id,
+    };
+
+    assert_eq!(pause_and_control_rows(&fx), before);
+    let version: usize = fx
+        .store
+        .conn
+        .pragma_query_value(None, "user_version", |r| r.get(0))
+        .unwrap();
+    assert_eq!(version, crate::store::MIGRATIONS.len());
+    let references: Vec<String> = fx
+        .store
+        .conn
+        .prepare("SELECT \"table\" FROM pragma_foreign_key_list('run_control') ORDER BY \"table\"")
+        .unwrap()
+        .query_map([], |r| r.get(0))
+        .unwrap()
+        .collect::<rusqlite::Result<_>>()
+        .unwrap();
+    assert_eq!(references, ["run", "run_pause"]);
+    assert!(
+        fx.store.begin_pause("r1", &receipt("k4", "r1")).is_err(),
+        "the run still has its open pause"
+    );
+    assert_eq!(
+        pause_and_control_rows(&fx),
+        before,
+        "the refused pause left nothing"
+    );
+    assert!(fx.store.request_run_stop("r1", "用户请求停止").unwrap());
+    assert_eq!(detail(&fx, "r1").run.pause, None);
+    let end: String = fx
+        .store
+        .conn
+        .query_row(
+            "SELECT end_kind FROM run_pause WHERE id = ?1",
+            [&open],
+            |r| r.get(0),
+        )
+        .unwrap();
+    assert_eq!(end, "stopped");
+    begin(&mut fx, "r1", "k5");
+}

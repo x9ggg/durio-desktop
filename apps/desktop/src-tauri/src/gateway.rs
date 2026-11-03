@@ -1392,6 +1392,11 @@ mod tests {
                 provider: "pi-sdk".into(),
                 workspace_root: "/tmp".into(),
                 input: "hello".into(),
+                context: durio_protocol::control::RunContext {
+                    instructions: vec![],
+                    project_facts: None,
+                    history: vec![],
+                },
                 model: durio_protocol::control::RunModel {
                     id: "m".into(),
                     api: "openai-responses".into(),

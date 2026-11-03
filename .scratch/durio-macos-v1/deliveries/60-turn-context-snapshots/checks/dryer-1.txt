@@ -1,0 +1,9 @@
+# 票 60 隔离副本（CRAP 拆分后的工作区内容）；dryer --threshold 0.8，本票新增／改动的源文件
+Wrote /private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/t60/wt/.metrics/dry.edn
+DUPLICATE score=0.94
+  apps/desktop/src-tauri/src/store/turns.rs:292-296
+  apps/desktop/src-tauri/src/store/turns.rs:299-305
+
+DUPLICATE score=0.89
+  apps/desktop/src/runView.ts:100-103
+  apps/desktop/src/turnContextView.ts:112-116

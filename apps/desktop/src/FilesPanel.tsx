@@ -5,6 +5,7 @@ import { listen } from '@tauri-apps/api/event';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   EVENT_FILE_WATCH,
+  type AttachmentRequest,
   type FileOperation,
   type FileOperationOutcome,
   type FileWatchEvent,
@@ -28,6 +29,7 @@ import {
   type TreeState,
 } from './fileTreeView.ts';
 import type { MonacoBinding } from './monacoBinding.ts';
+import { treeAttachment } from './turnContextView.ts';
 import {
   followQuickOpen,
   followSearch,
@@ -122,7 +124,15 @@ function useQuickOpenKey(show: () => Promise<void>) {
   }, [show]);
 }
 
-export function FilesPanel({ files, editor }: { files: Files; editor: Editor }) {
+export function FilesPanel({
+  files,
+  editor,
+  onAttach,
+}: {
+  files: Files;
+  editor: Editor;
+  onAttach: (attachment: AttachmentRequest) => void;
+}) {
   const [page, setPage] = useState<'tree' | 'search'>('tree');
   const view = filesPanelView(files.tree, page);
   return (
@@ -144,7 +154,7 @@ export function FilesPanel({ files, editor }: { files: Files; editor: Editor }) 
         打开文件夹后显示其中的文件。
       </p>
       <div hidden={!view.tree}>
-        <FileTree state={files.tree} tree={files.control.tree} />
+        <FileTree state={files.tree} tree={files.control.tree} onAttach={onAttach} />
       </div>
       <div hidden={!view.search}>
         <SearchPanel state={files.search} files={files} editor={editor} />
@@ -180,10 +190,12 @@ function PageButton({
 
 // —— 文件树 ——
 
-function FileTree({ state, tree }: { state: TreeState; tree: Tree }) {
+type Attach = (attachment: AttachmentRequest) => void;
+
+function FileTree({ state, tree, onAttach }: { state: TreeState; tree: Tree; onAttach: Attach }) {
   return (
     <div className="flex flex-col gap-2">
-      <TreeToolbar state={state} tree={tree} />
+      <TreeToolbar state={state} tree={tree} onAttach={onAttach} />
       <p role="status" className="text-sm break-all text-ok empty:hidden">
         {noticeText(state)}
       </p>
@@ -199,9 +211,10 @@ function FileTree({ state, tree }: { state: TreeState; tree: Tree }) {
 
 const reveal = (path: string) => invoke<void>('show_file', { path, reveal: true });
 
-function TreeToolbar({ state, tree }: { state: TreeState; tree: Tree }) {
+function TreeToolbar({ state, tree, onAttach }: { state: TreeState; tree: Tree; onAttach: Attach }) {
   const selected = state.selected;
   const absolute = selected === undefined ? undefined : `${state.root}/${selected}`;
+  const attachment = treeAttachment(state);
   return (
     <div className="flex flex-wrap gap-2">
       <button type="button" onClick={() => tree.startCreate('createFile')} className={BUTTON}>
@@ -226,6 +239,9 @@ function TreeToolbar({ state, tree }: { state: TreeState; tree: Tree }) {
         className={BUTTON}
       >
         复制路径
+      </button>
+      <button type="button" disabled={!attachment} onClick={() => onAttach(attachment!)} className={BUTTON}>
+        加入下一 Turn
       </button>
     </div>
   );

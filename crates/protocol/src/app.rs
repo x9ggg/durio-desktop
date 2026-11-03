@@ -1212,6 +1212,42 @@ pub enum NotSavedReason {
     },
 }
 
+/// UI 提交的一次输入（票 07、票 60）。界面为每次提交铸造幂等键；没有收到受理结果时以同一键、同一内容重试。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct TurnSubmission {
+    pub workspace_id: String,
+    /// 继续的 Task（同一目标的下一 Turn）；None 表示新目标，建立新的 Session／Task。
+    pub task_id: Option<String>,
+    pub input: String,
+    /// 用户加入这一 Turn 的文件或选区，按加入顺序；发送时由宿主读取并保存内容快照。
+    pub attachments: Vec<AttachmentRequest>,
+    /// 发送前未保存门控的决定（票 51，[`GateDecision`] 登记后的身份）；没有未保存缓冲时为 None。
+    pub gate_decision: Option<String>,
+    pub idempotency_key: String,
+}
+
+/// 用户加入下一 Turn 的一项上下文（票 22「添加到上下文」）。路径相对当前 Workspace 根目录。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(
+    tag = "kind",
+    rename_all = "camelCase",
+    rename_all_fields = "camelCase"
+)]
+pub enum AttachmentRequest {
+    /// 整个文件：发送时读取的磁盘版本。
+    File { path: String },
+    /// 已保存文件中的一段选区（行号从 1 开始，含两端）。`text` 是用户选中的文本，`base` 是选区所在缓冲依据的
+    /// 磁盘版本（SHA-256）；发送时磁盘仍是该版本且包含这段文本，才作为附件。
+    Selection {
+        path: String,
+        start_line: u32,
+        end_line: u32,
+        text: String,
+        base: String,
+    },
+}
+
 /// 宿主对一次提交的受理结果（票 07、票 19）。界面为每次提交铸造幂等键，没有收到受理结果时以同一键、同一内容
 /// 重试；宿主在核心库提交事务之后才返回受理。
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
@@ -1222,7 +1258,7 @@ pub enum NotSavedReason {
 )]
 #[expect(
     clippy::large_enum_variant,
-    reason = "一次受理的答复，按值序列化给界面，不在热路径上搬动"
+    reason = "一次提交的答复，只构造一次即序列化交给 UI"
 )]
 pub enum RunAcceptance {
     /// 已受理。`replayed` 为真表示同一幂等键、同一内容此前已受理：返回原 Run 及其已知状态，不再创建或派发。
@@ -1236,6 +1272,13 @@ pub enum RunAcceptance {
 #[serde(rename_all = "camelCase")]
 pub struct RunSummary {
     pub id: String,
+    /// 本 Run 推进的 Task 与其 Session；同一目标的后续 Turn 沿用它们（票 03、票 60）。
+    pub task_id: String,
+    pub session_id: String,
+    /// 本 Run 由哪个 Turn 触发，以及它是该 Task 的第几个 Turn（从 1 开始，按受理顺序）。
+    pub turn_id: String,
+    #[ts(type = "number")]
+    pub turn_seq: i64,
     pub workspace_id: String,
     pub workspace_root: String,
     /// 本次已接受的用户输入（Turn）。
@@ -1400,10 +1443,85 @@ pub struct RunDetail {
     pub tool_calls: Vec<ToolCallView>,
     /// 本 Run 建立过的 Change Batch，按建立顺序。
     pub change_batches: Vec<ChangeBatchView>,
+    /// 触发本 Run 的 Turn 及其上下文记录。
+    pub turn: TurnView,
     /// 本 Run 的越界审批（票 57），按请求顺序。
     pub approvals: Vec<ApprovalView>,
     /// 本 Run 收到的暂停／继续请求及其结果（票 58），按请求顺序；重复与迟到的请求也在内。
     pub controls: Vec<RunControlView>,
+}
+
+/// 一个 Turn 的来源与上下文（票 60、票 11「用户输入与准备」）。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct TurnView {
+    pub id: String,
+    /// 发送前未保存门控的选择（票 51）；发送时没有未保存缓冲为 None。
+    pub gate_choice: Option<GateChoice>,
+    /// Run 开始时加载的说明文件、读取的项目清单与用户加入的附件，按准备顺序。None 表示该 Turn 受理时
+    /// 没有记录上下文（早于票 60 的 Run：只交出了输入本身）。
+    pub context: Option<Vec<ContextItem>>,
+}
+
+/// 一项上下文记录：从哪里来、依据的文件版本，以及实际交给模型的内容或没有交出的原因。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct ContextItem {
+    /// 在本 Turn 上下文中的序号，从 1 开始。
+    #[ts(type = "number")]
+    pub ordinal: i64,
+    pub role: ContextRole,
+    /// 相对 Workspace 根目录的路径；项目事实没有单一路径，为 None。
+    pub path: Option<String>,
+    /// 选区的行范围（含两端）；整个文件为 None。
+    pub lines: Option<LineRange>,
+    /// 读取时的磁盘版本；没有读到文件时为 None。
+    pub version: Option<FileVersion>,
+    pub state: ContextState,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub enum ContextRole {
+    /// Workspace 根说明文件（`AGENTS.md`，没有时为 `CLAUDE.md`）。
+    InstructionFile,
+    /// 为命令发现与包管理器选择读取的项目清单（`package.json`、锁文件），只读取、不执行。
+    ProjectManifest,
+    /// 宿主从项目清单得出、交给模型的项目事实。
+    ProjectFacts,
+    /// 用户加入这一 Turn 的文件或选区。
+    Attachment,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct LineRange {
+    pub start: u32,
+    pub end: u32,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(
+    tag = "state",
+    rename_all = "camelCase",
+    rename_all_fields = "camelCase"
+)]
+pub enum ContextState {
+    /// 交给了模型：`snapshot` 是实际交出内容的 Blob（之后文件怎么变都不改写它），`truncated` 表示按注入上限截断。
+    Sent {
+        snapshot: String,
+        #[ts(type = "number")]
+        bytes: i64,
+        truncated: bool,
+    },
+    /// 读取了（用于得出项目事实），内容本身没有交给模型。
+    Read,
+    /// 存在但按规则没有加载，例如已有 `AGENTS.md` 时的 `CLAUDE.md`。
+    NotLoaded { reason: String },
+    /// Workspace 根目录没有这个文件。
+    Absent,
+    /// 应当读取但没能读到：明确的上下文缺口。
+    Missing { reason: String },
 }
 
 /// Run 接受时固定的 Provider Binding 与模型路径。

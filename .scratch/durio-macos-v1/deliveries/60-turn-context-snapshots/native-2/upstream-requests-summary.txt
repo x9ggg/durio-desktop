@@ -1,0 +1,46 @@
+假上游收到的请求数: 4
+== 请求 1  /v1/responses  scenario=ok authOk=True
+  system 含 'SYNTHETIC_AGENTS_RULE_V1': True
+  system 含 'SYNTHETIC_AGENTS_RULE_V2': False
+  system 含 'SYNTHETIC_CLAUDE_RULE': False
+  system 含 'Package manager: pnpm': True
+  system 含 'test: vitest run': True
+  user: [{"type": "input_text", "text": "<attachment path=\"notes.md\" version=\"sha256:59ee6043cb7ca87f1577f47cffc3e5f9c5d727bd739d69eb8a6099034883b210\">\nSYNTHETIC_NOTES_DISK_V1 BUFFER_EDIT_SAVE_GATE\n\n</attachment>\n\nturn one save gate"}]
+== 请求 2  /v1/responses  scenario=ok authOk=True
+  system 含 'SYNTHETIC_AGENTS_RULE_V1': True
+  system 含 'SYNTHETIC_AGENTS_RULE_V2': False
+  system 含 'SYNTHETIC_CLAUDE_RULE': False
+  system 含 'Package manager: pnpm': True
+  system 含 'test: vitest run': True
+  user: [{"type": "input_text", "text": "<attachment path=\"notes.md\" version=\"sha256:59ee6043cb7ca87f1577f47cffc3e5f9c5d727bd739d69eb8a6099034883b210\">\nSYNTHETIC_NOTES_DISK_V1 BUFFER_EDIT_SAVE_GATE\n\n</attachment>\n\nturn one save gate"}]
+  assistant: [{"type": "output_text", "text": "SYNTHETIC_MODEL_REPLY", "annotations": []}]
+  user: [{"type": "input_text", "text": "<attachment path=\"notes.md\" version=\"sha256:59ee6043cb7ca87f1577f47cffc3e5f9c5d727bd739d69eb8a6099034883b210\">\nSYNTHETIC_NOTES_DISK_V1 BUFFER_EDIT_SAVE_GATE\n\n</attachment>\n\n<attachment path=\"src/a.ts\" lines=\"1-3\" version=\"sha256:72ed6ef02a7f7d2eb9bcbe2727b72b680860ef30c82b3bf8143e4f94ff285a37\">\nexport function add(a, b) {\n  return a + b;\n}\n</attachment>\n\nturn two disk only gate"}]
+== 请求 3  /v1/responses  scenario=pause-gated authOk=True
+  system 含 'SYNTHETIC_AGENTS_RULE_V1': False
+  system 含 'SYNTHETIC_AGENTS_RULE_V2': True
+  system 含 'SYNTHETIC_CLAUDE_RULE': False
+  system 含 'Package manager: pnpm': True
+  system 含 'test: vitest run': True
+  user: [{"type": "input_text", "text": "<attachment path=\"notes.md\" version=\"sha256:59ee6043cb7ca87f1577f47cffc3e5f9c5d727bd739d69eb8a6099034883b210\">\nSYNTHETIC_NOTES_DISK_V1 BUFFER_EDIT_SAVE_GATE\n\n</attachment>\n\nturn one save gate"}]
+  assistant: [{"type": "output_text", "text": "SYNTHETIC_MODEL_REPLY", "annotations": []}]
+  user: [{"type": "input_text", "text": "<attachment path=\"notes.md\" version=\"sha256:59ee6043cb7ca87f1577f47cffc3e5f9c5d727bd739d69eb8a6099034883b210\">\nSYNTHETIC_NOTES_DISK_V1 BUFFER_EDIT_SAVE_GATE\n\n</attachment>\n\n<attachment path=\"src/a.ts\" lines=\"1-3\" version=\"sha256:72ed6ef02a7f7d2eb9bcbe2727b72b680860ef30c82b3bf8143e4f94ff285a37\">\nexport function add(a, b) {\n  return a + b;\n}\n</attachment>\n\nturn two disk only gate"}]
+  assistant: [{"type": "output_text", "text": "SYNTHETIC_MODEL_REPLY", "annotations": []}]
+  user: [{"type": "input_text", "text": "turn three durio-fake:pause-gated"}]
+== 请求 4  /v1/responses  scenario=pause-gated authOk=True  toolResult
+  system 含 'SYNTHETIC_AGENTS_RULE_V1': False
+  system 含 'SYNTHETIC_AGENTS_RULE_V2': True
+  system 含 'SYNTHETIC_CLAUDE_RULE': False
+  system 含 'Package manager: pnpm': True
+  system 含 'test: vitest run': True
+  user: [{"type": "input_text", "text": "<attachment path=\"notes.md\" version=\"sha256:59ee6043cb7ca87f1577f47cffc3e5f9c5d727bd739d69eb8a6099034883b210\">\nSYNTHETIC_NOTES_DISK_V1 BUFFER_EDIT_SAVE_GATE\n\n</attachment>\n\nturn one save gate"}]
+  assistant: [{"type": "output_text", "text": "SYNTHETIC_MODEL_REPLY", "annotations": []}]
+  user: [{"type": "input_text", "text": "<attachment path=\"notes.md\" version=\"sha256:59ee6043cb7ca87f1577f47cffc3e5f9c5d727bd739d69eb8a6099034883b210\">\nSYNTHETIC_NOTES_DISK_V1 BUFFER_EDIT_SAVE_GATE\n\n</attachment>\n\n<attachment path=\"src/a.ts\" lines=\"1-3\" version=\"sha256:72ed6ef02a7f7d2eb9bcbe2727b72b680860ef30c82b3bf8143e4f94ff285a37\">\nexport function add(a, b) {\n  return a + b;\n}\n</attachment>\n\nturn two disk only gate"}]
+  assistant: [{"type": "output_text", "text": "SYNTHETIC_MODEL_REPLY", "annotations": []}]
+  user: [{"type": "input_text", "text": "turn three durio-fake:pause-gated"}]
+  function_call: {"type": "function_call", "call_id": "call_synthetic_pause-gated", "name": "bash"}
+  function_call_output: {"type": "function_call_output", "call_id": "call_synthetic_pause-gated", "output": "SYNTHETIC_PAUSE_GATED_DONE\n"}
+== 跨请求检查（请求正文子串）
+  'UNSAVED_DISKONLY_EDIT' 出现在请求: []
+  'SYNTHETIC_EXTRA_V1' 出现在请求: []
+  'turn with a missing attachment' 出现在请求: []
+  'turn two disk only gate' 出现在请求: [2, 3, 4]

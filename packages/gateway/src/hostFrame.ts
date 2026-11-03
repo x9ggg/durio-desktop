@@ -28,6 +28,20 @@ const toolResultValid = {
   failed: (r: Fields) => typeof r.detail === 'string',
 } satisfies Record<ToolExecResult['kind'], (result: Fields) => boolean>;
 
+const stringOrNull = (value: unknown) => value === null || typeof value === 'string';
+const listOf = (value: unknown, valid: (item: Fields) => boolean) =>
+  Array.isArray(value) && value.every((item) => isFields(item) && valid(item));
+
+/** 宿主为 Run 准备的上下文（票 60）：说明文件、项目事实与此前的 Turn。 */
+function contextValid(context: unknown): boolean {
+  return (
+    isFields(context) &&
+    listOf(context.instructions, (i) => allStrings(i, ['path', 'content'])) &&
+    stringOrNull(context.projectFacts) &&
+    listOf(context.history, (t) => typeof t.prompt === 'string' && stringOrNull(t.reply))
+  );
+}
+
 /** 每种 HostFrame 的校验；返回 undefined 表示通过，否则返回原因。 */
 const frameProblem = {
   welcome: (f: Fields, instanceId: string) => {
@@ -44,6 +58,7 @@ const frameProblem = {
   },
   startRun: (f: Fields) => {
     if (!allStrings(f, ['runId', 'provider', 'workspaceRoot', 'input', 'toolOutputToken'])) return 'startRun 缺少字段';
+    if (!contextValid(f.context)) return 'startRun 的上下文缺少字段';
     const model = f.model;
     return isFields(model) && allStrings(model, ['id', 'api', 'baseUrl', 'relayToken'])
       ? undefined

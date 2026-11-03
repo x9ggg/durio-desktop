@@ -1,0 +1,33 @@
+TAP version 13
+# Subtest: the host-prepared context reaches Pi: instruction files, project facts and the earlier turns of the task
+not ok 1 - the host-prepared context reaches Pi: instruction files, project facts and the earlier turns of the task
+  ---
+  duration_ms: 114.435
+  type: 'test'
+  location: '/Users/nineofour/.codex/worktrees/durio-p1-t60/Durio-desktop/packages/gateway/test/piRuns.test.ts:111:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    The input did not match the regular expression /<project_instructions path=\\"AGENTS.md\\">\\nSYNTHETIC_AGENTS_RULE: answer briefly/. Input:
+    
+    '""[{"role":"system","content":"You are the durio coding agent. You have one tool, `bash`: it runs a shell command in this run\'s workspace through the durio host and returns its combined output and exit code. Use it when the user asks you to run a command; otherwise answer in plain text. A non-zero exit code means the command failed.\\n\\n<cwd>\\n/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/durio-pi-ORR4cM\\n</cwd>"}]'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual: '""[{"role":"system","content":"You are the durio coding agent. You have one tool, `bash`: it runs a shell command in this run\'s workspace through the durio host and returns its combined output and exit code. Use it when the user asks you to run a command; otherwise answer in plain text. A non-zero exit code means the command failed.\\n\\n<cwd>\\n/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/durio-pi-ORR4cM\\n</cwd>"}]'
+  operator: 'match'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-t60/Durio-desktop/packages/gateway/test/piRuns.test.ts:129:10)
+    process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    async Test.run (node:internal/test_runner/test:1409:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3)
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 0
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 758.3985

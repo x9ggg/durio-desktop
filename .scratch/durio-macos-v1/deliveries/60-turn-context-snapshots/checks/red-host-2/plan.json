@@ -1,0 +1,25 @@
+{
+  "argv": [
+    "cargo",
+    "test",
+    "-p",
+    "durio-desktop",
+    "a_retry_is_the_same_submission_whatever_gate_decision_it_carries",
+    "--",
+    "--color",
+    "never"
+  ],
+  "parser": "cargo",
+  "phase": "red",
+  "inputs": [
+    "apps/desktop/src-tauri/src",
+    "crates",
+    "Cargo.toml",
+    "Cargo.lock"
+  ],
+  "expectedTests": [
+    "run_manager::tests::turns::a_retry_is_the_same_submission_whatever_gate_decision_it_carries"
+  ],
+  "timeoutMs": 300000,
+  "environment": "macOS 27.2 arm64；Rust stable；实现前：提交摘要包含门控决定，重试时决定不同即被判为同键异内容"
+}

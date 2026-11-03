@@ -1,0 +1,81 @@
+
+running 10 tests
+test turn_context::tests::an_instruction_file_over_the_limit_is_cut_at_a_character_boundary_and_marked_truncated ... FAILED
+test turn_context::tests::a_snapshot_that_cannot_be_saved_refuses_the_turn ... FAILED
+test turn_context::tests::without_agents_md_claude_md_is_loaded_and_without_either_both_are_recorded_absent ... FAILED
+test turn_context::tests::without_attachments_the_prompt_is_the_input_and_a_secret_in_it_is_saved_redacted ... ok
+test turn_context::tests::the_package_manager_comes_from_a_single_lockfile_and_several_leave_it_undetermined ... FAILED
+test turn_context::tests::manifests_name_the_package_manager_and_scripts_without_running_anything ... FAILED
+test turn_context::tests::attached_files_and_selections_are_snapshotted_with_their_version_and_later_edits_leave_the_snapshot ... FAILED
+test turn_context::tests::agents_md_is_loaded_and_a_claude_md_beside_it_is_recorded_as_not_loaded ... FAILED
+test turn_context::tests::an_instruction_file_that_cannot_be_read_as_it_is_stays_a_recorded_gap_and_is_not_replaced ... FAILED
+test turn_context::tests::an_attachment_that_cannot_be_sent_as_it_is_refuses_the_whole_turn ... FAILED
+
+failures:
+
+---- turn_context::tests::an_instruction_file_over_the_limit_is_cut_at_a_character_boundary_and_marked_truncated stdout ----
+
+thread 'turn_context::tests::an_instruction_file_over_the_limit_is_cut_at_a_character_boundary_and_marked_truncated' (13529425) panicked at apps/desktop/src-tauri/src/turn_context/tests.rs:154:42:
+index out of bounds: the len is 0 but the index is 0
+
+---- turn_context::tests::a_snapshot_that_cannot_be_saved_refuses_the_turn stdout ----
+
+thread 'turn_context::tests::a_snapshot_that_cannot_be_saved_refuses_the_turn' (13529422) panicked at apps/desktop/src-tauri/src/turn_context/tests.rs:398:5:
+assertion failed: matches!(refused, Err(reason) if reason.contains("保存"))
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- turn_context::tests::without_agents_md_claude_md_is_loaded_and_without_either_both_are_recorded_absent stdout ----
+
+thread 'turn_context::tests::without_agents_md_claude_md_is_loaded_and_without_either_both_are_recorded_absent' (13529430) panicked at apps/desktop/src-tauri/src/turn_context/tests.rs:118:5:
+assertion `left == right` failed
+  left: []
+ right: [InstructionText { path: "CLAUDE.md", content: "SYNTHETIC_CLAUDE_RULES" }]
+
+---- turn_context::tests::the_package_manager_comes_from_a_single_lockfile_and_several_leave_it_undetermined stdout ----
+
+thread 'turn_context::tests::the_package_manager_comes_from_a_single_lockfile_and_several_leave_it_undetermined' (13529429) panicked at apps/desktop/src-tauri/src/turn_context/tests.rs:258:46:
+called `Option::unwrap()` on a `None` value
+
+---- turn_context::tests::manifests_name_the_package_manager_and_scripts_without_running_anything stdout ----
+
+thread 'turn_context::tests::manifests_name_the_package_manager_and_scripts_without_running_anything' (13529428) panicked at apps/desktop/src-tauri/src/turn_context/tests.rs:226:48:
+called `Option::unwrap()` on a `None` value
+
+---- turn_context::tests::attached_files_and_selections_are_snapshotted_with_their_version_and_later_edits_leave_the_snapshot stdout ----
+
+thread 'turn_context::tests::attached_files_and_selections_are_snapshotted_with_their_version_and_later_edits_leave_the_snapshot' (13529427) panicked at apps/desktop/src-tauri/src/turn_context/tests.rs:320:5:
+assertion `left == right` failed
+  left: 0
+ right: 2
+
+---- turn_context::tests::agents_md_is_loaded_and_a_claude_md_beside_it_is_recorded_as_not_loaded stdout ----
+
+thread 'turn_context::tests::agents_md_is_loaded_and_a_claude_md_beside_it_is_recorded_as_not_loaded' (13529423) panicked at apps/desktop/src-tauri/src/turn_context/tests.rs:93:5:
+assertion `left == right` failed
+  left: []
+ right: [InstructionText { path: "AGENTS.md", content: "SYNTHETIC_AGENTS_RULES\n" }]
+
+---- turn_context::tests::an_instruction_file_that_cannot_be_read_as_it_is_stays_a_recorded_gap_and_is_not_replaced stdout ----
+
+thread 'turn_context::tests::an_instruction_file_that_cannot_be_read_as_it_is_stays_a_recorded_gap_and_is_not_replaced' (13529426) panicked at apps/desktop/src-tauri/src/turn_context/tests.rs:207:27:
+index out of bounds: the len is 0 but the index is 0
+
+---- turn_context::tests::an_attachment_that_cannot_be_sent_as_it_is_refuses_the_whole_turn stdout ----
+
+thread 'turn_context::tests::an_attachment_that_cannot_be_sent_as_it_is_refuses_the_whole_turn' (13529424) panicked at apps/desktop/src-tauri/src/turn_context/tests.rs:383:13:
+missing: accepted
+
+
+failures:
+    turn_context::tests::a_snapshot_that_cannot_be_saved_refuses_the_turn
+    turn_context::tests::agents_md_is_loaded_and_a_claude_md_beside_it_is_recorded_as_not_loaded
+    turn_context::tests::an_attachment_that_cannot_be_sent_as_it_is_refuses_the_whole_turn
+    turn_context::tests::an_instruction_file_over_the_limit_is_cut_at_a_character_boundary_and_marked_truncated
+    turn_context::tests::an_instruction_file_that_cannot_be_read_as_it_is_stays_a_recorded_gap_and_is_not_replaced
+    turn_context::tests::attached_files_and_selections_are_snapshotted_with_their_version_and_later_edits_leave_the_snapshot
+    turn_context::tests::manifests_name_the_package_manager_and_scripts_without_running_anything
+    turn_context::tests::the_package_manager_comes_from_a_single_lockfile_and_several_leave_it_undetermined
+    turn_context::tests::without_agents_md_claude_md_is_loaded_and_without_either_both_are_recorded_absent
+
+test result: FAILED. 1 passed; 9 failed; 0 ignored; 0 measured; 409 filtered out; finished in 0.14s
+

@@ -23,7 +23,7 @@ fn probe(fx: &Fx, gated: bool) -> PathBuf {
 impl Fx {
     fn submit(&self, input: &str, key: &str) -> RunAcceptance {
         self.manager
-            .start_run(&self.workspace_id, input, key)
+            .start_run(&new_turn(&self.workspace_id, input, key))
             .unwrap()
     }
 
@@ -87,7 +87,7 @@ async fn a_repeated_submission_gets_its_original_run_back_and_its_command_runs_o
     for bad in ["", &"k".repeat(129)] {
         assert!(
             fx.manager
-                .start_run(&fx.workspace_id, "durio-fake:shell-probe", bad)
+                .start_run(&new_turn(&fx.workspace_id, "durio-fake:shell-probe", bad))
                 .is_err(),
             "a submission needs a usable idempotency key"
         );
@@ -565,7 +565,15 @@ async fn an_accepted_submission_survives_a_forced_exit_of_the_host() {
     let receipt = store.receipted(&CommandReceipt {
         scope: START_RUN,
         key: "key-before-the-kill",
-        content_sha256: &start_content(&run.as_ref().unwrap().workspace_id, "hello"),
+        content_sha256: &start_content(
+            &new_turn(
+                &run.as_ref().unwrap().workspace_id,
+                "hello",
+                "key-before-the-kill",
+            ),
+            "hello",
+            &Redactor::new([]),
+        ),
     });
     drop(store);
     leftovers.iter().for_each(|dir| {
