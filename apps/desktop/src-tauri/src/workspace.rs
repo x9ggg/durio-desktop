@@ -309,6 +309,13 @@ impl Workbench {
         })
     }
 
+    /// 当前 Workspace 的根目录；没有当前 Workspace 或其目录此刻不可用时为拒绝原因。
+    pub fn root(&self) -> Result<Result<PathBuf, FileRefusal>, String> {
+        Ok(self
+            .usable()?
+            .map(|workspace| PathBuf::from(workspace.root_path)))
+    }
+
     /// 当前 Workspace，以及这次实际读取其目录的结果。
     pub fn current(&self) -> Result<Option<WorkspaceView>, String> {
         let current = CoreStore::lock(&self.store)?

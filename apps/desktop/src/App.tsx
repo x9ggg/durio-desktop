@@ -12,6 +12,7 @@ import {
 import { followGatewayStatus } from './gatewayStatusFeed.ts';
 import { viewGateway, type GatewayView } from './gatewayView.ts';
 import { EditorPanel, useEditor } from './EditorPanel.tsx';
+import { FilesPanel, useFiles } from './FilesPanel.tsx';
 import { ModelServicePanel } from './ModelServicePanel.tsx';
 import { RunsPanel } from './RunsPanel.tsx';
 import { ToolchainPanel } from './ToolchainPanel.tsx';
@@ -187,6 +188,7 @@ function Workbench() {
   }, [bench]);
 
   const editor = useEditor(state.current);
+  const files = useFiles(state.current, editor.state, editor.editor, editor.binding);
   const panel = workbenchPanel(state, error);
   return (
     <>
@@ -205,6 +207,7 @@ function Workbench() {
         <p className="mt-2 text-sm text-err empty:hidden">{panel.error}</p>
         <CurrentWorkspace view={panel.current} />
       </Panel>
+      <FilesPanel files={files} editor={editor.editor} />
       <EditorPanel workspace={state.current} {...editor} />
       <RunsPanel workspace={state.current} buffers={editor} onRefused={() => void bench.refresh()} />
     </>

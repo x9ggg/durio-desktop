@@ -21,6 +21,7 @@ use durio_protocol::app::{
 };
 use ignore::{DirEntry, WalkBuilder};
 
+use crate::editor::unreadable;
 use crate::store::CoreStore;
 use crate::workspace::{Workbench, access_problem};
 
@@ -64,15 +65,16 @@ impl ProjectFiles {
 
     /// 列出目录 `path`（相对根目录，空串为根目录）的一层。`Err` 只表示核心库读取失败。
     pub fn list_directory(&self, path: &str) -> Result<ListDirectory, String> {
-        let listed =
-            self.root()?
-                .and_then(|root| list(&root, path))
-                .map(|(entries, total, unnamed)| ListDirectory::Listed {
-                    path: path.to_owned(),
-                    entries,
-                    total,
-                    unnamed,
-                });
+        let listed = self
+            .workbench
+            .root()?
+            .and_then(|root| list(&root, path))
+            .map(|(entries, total, unnamed)| ListDirectory::Listed {
+                path: path.to_owned(),
+                entries,
+                total,
+                unnamed,
+            });
         Ok(listed.unwrap_or_else(|reason| ListDirectory::NotListed {
             path: path.to_owned(),
             reason,
@@ -86,7 +88,7 @@ impl ProjectFiles {
 
     /// 至多 `limit` 个文件的清单。
     pub fn list_files_up_to(&self, limit: usize) -> Result<ListFiles, String> {
-        Ok(match self.root()? {
+        Ok(match self.workbench.root()? {
             Ok(root) => files(&root, limit),
             Err(reason) => ListFiles::NotListed { reason },
         })
@@ -103,7 +105,7 @@ impl ProjectFiles {
         query: &SearchQuery,
         limits: Limits,
     ) -> Result<SearchOutcome, String> {
-        Ok(match self.root()? {
+        Ok(match self.workbench.root()? {
             Ok(root) => search::run(&root, query, limits, self.workbench.protected()),
             Err(reason) => SearchOutcome::Refused { reason },
         })
@@ -137,14 +139,25 @@ impl ProjectFiles {
                 Planned::CreateDirectory(self.place(root, parent, name)?)
             }
             FileOperation::Rename { path, object, name } => {
-                let from = self.existing(root, path, object)?;
-                let to = from.with_file_name(single_name(name)?);
-                Planned::Rename { from, to }
+                self.rename(root, path, object, name)?
             }
             FileOperation::Delete { path, object } => {
                 Planned::Delete(self.existing(root, path, object)?)
             }
         })
+    }
+
+    /// 同一目录内改名：原位置仍是列出时的对象，新名称有效。
+    fn rename(
+        &self,
+        root: &Path,
+        path: &str,
+        object: &str,
+        name: &str,
+    ) -> Result<Planned, FileOperationOutcome> {
+        let from = self.existing(root, path, object)?;
+        let to = from.with_file_name(single_name(name)?);
+        Ok(Planned::Rename { from, to })
     }
 
     /// 目录 `parent` 中名为 `name` 的新位置。
@@ -265,14 +278,6 @@ impl ProjectFiles {
             },
         }
     }
-
-    /// 当前 Workspace 的根目录；没有或不可用时为拒绝原因。
-    fn root(&self) -> Result<Result<PathBuf, FileRefusal>, String> {
-        Ok(self
-            .workbench
-            .usable()?
-            .map(|workspace| PathBuf::from(workspace.root_path)))
-    }
 }
 
 /// 核对通过、要执行的操作（都是真实路径）。
@@ -328,24 +333,9 @@ fn relative_to(root: &Path, path: &Path) -> String {
         .into_owned()
 }
 
-fn unreadable(error: &io::Error) -> FileRefusal {
-    FileRefusal::Unreadable {
-        problem: access_problem(error),
-    }
-}
-
 /// 列出 `root` 下的目录 `path` 的一层：目录在前、自然排序，至多 [`TREE_ENTRY_LIMIT`] 项。
 fn list(root: &Path, path: &str) -> Result<(Vec<TreeEntry>, u64, u64), FileRefusal> {
-    let rel = relative(path).ok_or(FileRefusal::InvalidPath)?;
-    let dir = root.join(rel);
-    let real = dir.canonicalize().map_err(|e| unreadable(&e))?;
-    if real != dir {
-        // 经链接到了别处：树不展开链接。
-        return Err(FileRefusal::InvalidPath);
-    }
-    if !real.is_dir() {
-        return Err(FileRefusal::NotAFile);
-    }
+    let (rel, real) = folder(root, path)?;
     let shown = visible(root, rel);
     let (mut entries, mut unnamed) = (Vec::new(), 0);
     for item in std::fs::read_dir(&real).map_err(|e| unreadable(&e))? {
@@ -371,6 +361,20 @@ fn list(root: &Path, path: &str) -> Result<(Vec<TreeEntry>, u64, u64), FileRefus
     let total = entries.len() as u64;
     entries.truncate(TREE_ENTRY_LIMIT);
     Ok((entries, total, unnamed))
+}
+
+/// 树能列出的目录：相对路径有效，路径上没有经链接到别处（树不展开链接），且是目录。
+fn folder<'a>(root: &Path, path: &'a str) -> Result<(&'a Path, PathBuf), FileRefusal> {
+    let rel = relative(path).ok_or(FileRefusal::InvalidPath)?;
+    let dir = root.join(rel);
+    let real = dir.canonicalize().map_err(|e| unreadable(&e))?;
+    if real != dir {
+        return Err(FileRefusal::InvalidPath);
+    }
+    if !real.is_dir() {
+        return Err(FileRefusal::NotAFile);
+    }
+    Ok((rel, real))
 }
 
 fn kind(file_type: &std::fs::FileType) -> EntryKind {

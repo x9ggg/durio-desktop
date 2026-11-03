@@ -9,6 +9,7 @@
   --color-primary: var(--fg-primary);
   --color-body: var(--fg-body);
   --color-muted: var(--fg-muted);
+  --color-faint: var(--fg-faint);
   --color-brand: var(--ac-brand);
   --color-active: var(--ac-active);
   --color-ok: var(--ac-ok);

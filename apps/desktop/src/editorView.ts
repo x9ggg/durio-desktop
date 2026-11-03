@@ -61,7 +61,16 @@ export type Tab = {
   diskOnly?: boolean;
   /** 已为这个缓冲保存过草稿。 */
   drafted?: boolean;
+  /** 票 52：文件在文件树中改名或移动，未保存的缓冲随标签带到新位置（模型重建）：直到保存或放弃前都是未保存。 */
+  carried?: boolean;
 };
+
+/** 票 52：导航到文件中的位置（行、列从 1 开始）；`version` 是结果所依据的磁盘版本（搜索时读到的）。 */
+export type Position = { line: number; column: number; version?: FileVersion };
+/** 编辑器要把光标移到哪里；`seq` 每次导航递增，同一位置再次导航也会执行。 */
+export type Reveal = { key: string; line: number; column: number; seq: number };
+/** 票 52：文件树中的一次改名：前后的绝对路径与相对 Workspace 根目录的路径。 */
+export type Move = { from: string; to: string; fromPath: string; toPath: string };
 
 export type External =
   | { kind: 'changed'; disk: FileVersion }
@@ -86,6 +95,7 @@ export type EditorState = {
   sendGate?: { problem?: string };
   hostGate?: { request: BufferGateRequest; problem?: string };
   recovery?: { damaged: Array<{ target: string; detail: string }>; error?: string };
+  reveal?: Reveal;
 };
 
 export type EditorHost = {
@@ -103,7 +113,7 @@ export type EditorHost = {
 export function isDirty(tab: Tab): boolean {
   const { saved, current } = tab;
   const edited = !!saved && !!current && (saved.revision !== current.revision || saved.eol !== current.eol);
-  return edited || !!tab.recovered;
+  return edited || !!tab.recovered || !!tab.carried;
 }
 
 function editable(tab: Tab): boolean {
@@ -330,7 +340,8 @@ function overwriteBase(tab: Tab | undefined): string | undefined {
   return tab?.problem?.overwriteBase ?? external;
 }
 
-function update(s: Session, change: Partial<EditorState>) {
+/** 控制器状态的唯一写入方式：合并变化并交给渲染（编辑器与文件树共用）。 */
+export function update<S>(s: { state: S; render: (state: S) => void }, change: Partial<S>) {
   s.state = { ...s.state, ...change };
   s.render(s.state);
 }
@@ -355,21 +366,29 @@ async function read(s: Session, path: string, asText: boolean): Promise<OpenedFi
   return undefined;
 }
 
-async function openFile(s: Session, path: string, asText: boolean) {
+/** 打开文件；成为当前标签时返回其键，没有打开时返回 undefined（原因已写入说明）。 */
+async function openFile(s: Session, path: string, asText: boolean): Promise<string | undefined> {
   update(s, { opening: true, notice: undefined });
   const file = await read(s, path, asText);
-  if (file) admit(s, file, asText);
+  return file && admit(s, file, asText) ? file.target : undefined;
 }
 
 /** 宿主读到的文件进入标签：已打开的只切换过去、不替换缓冲（二进制信息卡上的「以文本打开」除外）。 */
-function admit(s: Session, file: OpenedFile, asText: boolean) {
+function admit(s: Session, file: OpenedFile, asText: boolean): boolean {
   const existing = find(s, file.target);
   if (existing && asText && existing.file.content.kind === 'binary') {
     patch(s, file.target, fresh(file, existing.generation + 1));
   }
-  if (existing) return update(s, { opening: false, active: file.target });
-  if (s.state.tabs.length >= MAX_TABS) return fail(s, `最多同时打开 ${MAX_TABS} 个标签，请先关闭一些标签。`);
+  if (existing) {
+    update(s, { opening: false, active: file.target });
+    return true;
+  }
+  if (s.state.tabs.length >= MAX_TABS) {
+    fail(s, `最多同时打开 ${MAX_TABS} 个标签，请先关闭一些标签。`);
+    return false;
+  }
   update(s, { opening: false, tabs: [...s.state.tabs, { key: file.target, ...fresh(file, 1) }], active: file.target });
+  return true;
 }
 
 async function saveTab(
@@ -428,7 +447,7 @@ async function send(
 }
 
 /** 缓冲与磁盘重新一致后不再成立的标记。 */
-const CLEARED = { external: undefined, recovered: undefined, diskOnly: undefined } as const;
+const CLEARED = { external: undefined, recovered: undefined, diskOnly: undefined, carried: undefined } as const;
 
 function removeTab(s: Session, key: string) {
   void forget(s, key);
@@ -480,7 +499,7 @@ export function followEditor(host: EditorHost, render: (state: EditorState) => v
   const s: Session = { host, render, state: { tabs: [], opening: false } };
   const save = (key: string, snapshot: Snapshot, base?: string) => saveTab(s, key, snapshot, base);
   return {
-    open: (path: string, asText = false) => openFile(s, path, asText),
+    open: async (path: string, asText = false) => void (await openFile(s, path, asText)),
     /** 组件为某一代内容建好模型后报告其初始状态；这就是与依据版本相同的缓冲。 */
     loaded: (key: string, generation: number, mark: BufferMark) => loaded(s, key, generation, mark),
     edited: (key: string, revision: number, eol: LineEnding) =>
@@ -524,7 +543,112 @@ export function followEditor(host: EditorHost, render: (state: EditorState) => v
     gateEvent: (event: BufferGateEvent) => gateEvent(s, event),
     resolveHostGate: (choice: 'save' | 'discard' | 'writeFirst', snapshot: (key: string) => Snapshot) =>
       resolveHostGate(s, choice, snapshot),
+    /** 票 52：从文件树、快速打开或搜索结果打开文件，有位置时定位；已打开的标签先重新核对磁盘。 */
+    navigate: (path: string, at?: Position) => navigate(s, path, at),
+    /** 票 52：文件树中改名后，打开的标签跟到新位置，未保存的缓冲保留。 */
+    moved: (move: Move, snapshot: (key: string) => Snapshot) => moved(s, move, snapshot),
+    /** 票 52：文件树中删除（移到废纸篓）后，核对这个位置及其下打开的标签；内容保留在标签中。 */
+    removed: (absolute: string) => removed(s, absolute),
   };
+}
+
+// —— 票 52：文件树与搜索的导航、改名与删除 ——
+
+async function navigate(s: Session, path: string, at: Position | undefined) {
+  const before = new Set(s.state.tabs.map((t) => t.key));
+  const key = await openFile(s, path, false);
+  if (!key) return;
+  if (before.has(key)) await verify(s, [key]);
+  if (!at) return;
+  const seq = (s.state.reveal?.seq ?? 0) + 1;
+  const warning = drift(find(s, key), at);
+  update(s, { reveal: { key, line: at.line, column: at.column, seq }, ...(warning && { notice: warning }) });
+}
+
+/** 结果所依据的版本与标签此刻不同（磁盘已变或缓冲未保存）时的提醒。 */
+function drift(tab: Tab | undefined, at: Position): Notice | undefined {
+  if (!tab || !at.version) return undefined;
+  const name = shownName(tab);
+  if (isDirty(tab)) return { tone: 'active', text: `${name} 有未保存的修改，与搜索时的磁盘版本不同，位置可能不准确。` };
+  if (tab.base.sha256 === at.version.sha256) return undefined;
+  return {
+    tone: 'active',
+    text: `${name} 在搜索后已改变（搜索时版本 ${short(at.version)}，现在 ${short(tab.base)}），位置可能不准确。`,
+  };
+}
+
+/** 改名前的路径 `path` 在改名后的位置；不在改名范围内时为 undefined。 */
+function follow(path: string, from: string, to: string): string | undefined {
+  if (path === from) return to;
+  return path.startsWith(`${from}/`) ? `${to}${path.slice(from.length)}` : undefined;
+}
+
+async function moved(s: Session, move: Move, snapshot: (key: string) => Snapshot) {
+  const carried = s.state.tabs.flatMap((tab) => {
+    const key = follow(tab.key, move.from, move.to);
+    return key ? [{ before: tab, after: carry(tab, key, move, snapshot(tab.key)), buffer: snapshot(tab.key) }] : [];
+  });
+  const replaced = new Map(carried.map((c) => [c.before.key, c.after]));
+  const rekey = (key: string | undefined) => (key && replaced.get(key)?.key) ?? key;
+  const comparing = s.state.comparing && replaced.has(s.state.comparing.key) ? undefined : s.state.comparing;
+  update(s, {
+    tabs: s.state.tabs.map((t) => replaced.get(t.key) ?? t),
+    active: rekey(s.state.active),
+    closing: rekey(s.state.closing),
+    comparing,
+  });
+  for (const { before, after, buffer } of carried) await redraft(s, before, after.key, buffer);
+  await verify(
+    s,
+    carried.map((c) => c.after.key),
+  );
+}
+
+/** 标签换到新位置：模型按新名称重建；未保存的缓冲作为内容带过去，依据的磁盘版本不变。 */
+function carry(tab: Tab, key: string, move: Move, buffer: Snapshot): Tab {
+  const dirty = isDirty(tab);
+  const { content, inWorkspace, path } = tab.file;
+  const file: OpenedFile = {
+    ...tab.file,
+    path: follow(path, move.from, move.to) ?? path,
+    target: key,
+    inWorkspace: inWorkspace === null ? null : (follow(inWorkspace, move.fromPath, move.toPath) ?? inWorkspace),
+    content: dirty && content.kind === 'text' ? { ...content, text: buffer.text, eol: buffer.eol } : content,
+  };
+  const generation = tab.generation + 1;
+  return {
+    ...tab,
+    key,
+    file,
+    generation,
+    saved: undefined,
+    current: undefined,
+    carried: dirty || undefined,
+    drafted: false,
+  };
+}
+
+/** 草稿跟到新位置：删掉旧路径下的草稿，未保存的缓冲在新路径下再存一份。 */
+async function redraft(s: Session, before: Tab, key: string, buffer: Snapshot) {
+  const workspaceId = s.state.workspaceId;
+  if (before.drafted && workspaceId) {
+    await s.host.dropDraft(workspaceId, before.key).catch((error: unknown) => {
+      update(s, { notice: { tone: 'err', text: `没能删除 ${baseName(before.key)} 的旧草稿（${String(error)}）。` } });
+    });
+  }
+  await persist(s, key, buffer);
+}
+
+async function removed(s: Session, absolute: string) {
+  const keys = s.state.tabs.filter((t) => follow(t.key, absolute, absolute)).map((t) => t.key);
+  await verify(s, keys);
+}
+
+/** 这个位置及其下有未保存修改的标签名称（删除前的确认用）。 */
+export function unsavedUnder(state: EditorState, absolute: string): string[] {
+  return unsavedTabs(state)
+    .filter((t) => follow(t.key, absolute, absolute))
+    .map(shownName);
 }
 
 export type ExternalAction = 'compare' | 'replace' | 'saveAs' | 'recreate';
@@ -1044,4 +1168,9 @@ export function activeView(state: EditorState, languages: Language[]) {
     readOnly: mode?.readOnly ?? true,
     ariaLabel: tab ? `编辑器：${tab.key}` : '编辑器',
   };
+}
+
+/** 编辑器此刻要执行的导航：还没执行过（序号不同）且它的标签正在显示。 */
+export function revealTarget(reveal: Reveal | undefined, revealed: number, active: string): Reveal | undefined {
+  return reveal && reveal.seq !== revealed && reveal.key === active ? reveal : undefined;
 }

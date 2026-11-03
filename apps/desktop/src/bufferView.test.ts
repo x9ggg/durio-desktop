@@ -1,4 +1,5 @@
-// 票 51：外部修改／删除、监听缺口、脏缓冲三选、另存为、草稿与恢复、发送任务与宿主写入的未保存门控。
+// 票 51：外部修改／删除、监听缺口、脏缓冲三选、另存为、草稿与恢复、发送任务与宿主写入的未保存门控；
+// 票 52：从文件树、快速打开与搜索结果导航，文件树中改名与删除后标签跟随。
 // 宿主替身立即应答，磁盘状态与读取结果由测试设定；断言只看编辑器状态与发给宿主的请求。
 import { strict as assert } from 'node:assert';
 import { test } from 'node:test';
@@ -25,10 +26,12 @@ import {
   hostGateView,
   isDirty,
   recoveryView,
+  revealTarget,
   sendGateView,
   statusItems,
   syncView,
   tabsView,
+  unsavedUnder,
   workspaceKey,
   type EditorState,
   type Snapshot,
@@ -879,4 +882,163 @@ test('saving as the path of another open tab replaces that tab, and closes a com
   assert.equal(b.last().comparing?.key, '/ws/c.ts', 'reloading another tab keeps the comparison');
   await b.editor.reload('/ws/c.ts');
   assert.equal(b.last().comparing, undefined, 'reloading the compared tab ends the comparison');
+});
+
+// —— 票 52：导航、文件树中的改名与删除 ——
+
+test('navigating opens the file and moves the cursor to the position, again on each navigation', async () => {
+  const b = await attached();
+  b.files.set('src/a.ts', file('/ws/src/a.ts'));
+
+  await b.editor.navigate('src/a.ts', { line: 3, column: 5 });
+  assert.equal(b.last().active, '/ws/src/a.ts');
+  assert.deepEqual(b.last().reveal, { key: '/ws/src/a.ts', line: 3, column: 5, seq: 1 });
+
+  await b.editor.navigate('src/a.ts', { line: 3, column: 5 });
+  assert.equal(b.last().reveal?.seq, 2, 'the same place can be revealed again');
+  assert.equal(b.last().tabs.length, 1, 'one tab per real file');
+});
+
+test('navigating to an open tab checks the disk again first', async () => {
+  const b = await attached();
+  await b.load(file('/ws/a.ts'));
+  b.files.set('/ws/a.ts', file('/ws/a.ts', v('bbb'), 'theirs\n'));
+
+  await b.editor.navigate('/ws/a.ts', { line: 1, column: 1 });
+
+  assert.deepEqual(b.calls.checks.at(-1), [{ path: '/ws/a.ts', target: '/ws/a.ts' }]);
+  assert.deepEqual(b.tab('/ws/a.ts').base, v('bbb'), 'a clean tab changed on disk is read again before moving');
+  assert.equal(b.last().reveal?.key, '/ws/a.ts');
+});
+
+test('opening from the tree without a position checks an open tab again and leaves the cursor where it was', async () => {
+  const b = await attached();
+  await b.load(file('/ws/a.ts'));
+  b.edit('/ws/a.ts');
+  b.disk.set('/ws/a.ts', present(v('bbb')));
+
+  await b.editor.navigate('/ws/a.ts');
+
+  assert.deepEqual(b.calls.checks.at(-1), [{ path: '/ws/a.ts', target: '/ws/a.ts' }]);
+  assert.deepEqual(b.tab('/ws/a.ts').external, { kind: 'changed', disk: v('bbb') });
+  assert.equal(b.last().reveal, undefined);
+});
+
+test('a search result whose file changed since the search says the position may be off', async () => {
+  const b = await attached();
+  b.files.set('a.ts', file('/ws/a.ts', v('aaa')));
+  b.files.set('b.ts', file('/ws/b.ts', v('bbb')));
+  b.files.set('c.ts', file('/ws/c.ts', v('ccc')));
+
+  await b.editor.navigate('a.ts', { line: 1, column: 1, version: v('aaa') });
+  assert.equal(b.last().notice, undefined, 'a result from the version on disk needs no warning');
+
+  await b.editor.navigate('b.ts', { line: 2, column: 1, version: v('old') });
+  assert.equal(noticeView(b.last().notice).tone, 'active');
+  assert.match(b.last().notice!.text, /b\.ts 在搜索后已改变.*位置可能不准确/);
+
+  await b.load(file('/ws/c.ts', v('ccc')));
+  b.edit('/ws/c.ts');
+  await b.editor.navigate('c.ts', { line: 1, column: 1, version: v('ccc') });
+  assert.match(b.last().notice!.text, /c\.ts 有未保存的修改.*位置可能不准确/);
+});
+
+test('a file that cannot be opened is explained and nothing is revealed', async () => {
+  const b = await attached();
+
+  await b.editor.navigate('gone.ts', { line: 1, column: 1 });
+
+  assert.equal(b.last().reveal, undefined);
+  assert.match(b.last().notice!.text, /没有打开 gone\.ts/);
+});
+
+test('renaming in the tree moves open tabs to the new path and keeps unsaved buffers unsaved', async () => {
+  const b = await attached();
+  await b.load(file('/ws/dir/a.ts'));
+  await b.load(file('/ws/dir/b.ts', v('bbb'), 'b\n'));
+  await b.load(file('/ws/other.ts'));
+  b.edit('/ws/dir/b.ts');
+  await b.editor.persist('/ws/dir/b.ts', snap('mine\n'));
+  b.editor.activate('/ws/dir/b.ts');
+  b.files.set('/ws/lib/a.ts', file('/ws/lib/a.ts'));
+  b.files.set('/ws/lib/b.ts', file('/ws/lib/b.ts', v('bbb'), 'b\n'));
+
+  await b.editor.moved({ from: '/ws/dir', to: '/ws/lib', fromPath: 'dir', toPath: 'lib' }, (key) =>
+    key === '/ws/dir/b.ts' ? snap('mine\n') : snap('a\n', 1),
+  );
+
+  assert.deepEqual(
+    b.last().tabs.map((t) => t.key),
+    ['/ws/lib/a.ts', '/ws/lib/b.ts', '/ws/other.ts'],
+  );
+  assert.equal(b.last().active, '/ws/lib/b.ts', 'the active tab follows');
+  const a = b.tab('/ws/lib/a.ts');
+  assert.deepEqual([a.file.path, a.file.target, a.file.inWorkspace], ['/ws/lib/a.ts', '/ws/lib/a.ts', 'lib/a.ts']);
+  b.editor.loaded('/ws/lib/a.ts', a.generation, { revision: 1, eol: 'lf' });
+  assert.equal(isDirty(b.tab('/ws/lib/a.ts')), false);
+  const moved = b.tab('/ws/lib/b.ts');
+  assert.equal(moved.generation, 2, 'the model is rebuilt under the new name');
+  assert.equal(moved.file.content.kind === 'text' && moved.file.content.text, 'mine\n');
+  b.editor.loaded('/ws/lib/b.ts', moved.generation, { revision: 1, eol: 'lf' });
+  assert.equal(isDirty(b.tab('/ws/lib/b.ts')), true, 'the carried buffer is still unsaved');
+  assert.deepEqual(moved.base, v('bbb'), 'it stays based on the disk version it was opened from');
+  assert.deepEqual(b.calls.drops, ['/ws/dir/b.ts'], 'the draft under the old path is dropped');
+  assert.equal(b.calls.puts.at(-1)?.target, '/ws/lib/b.ts', 'and kept under the new one');
+  assert.deepEqual(
+    b.calls.checks.at(-1)?.map((c) => c.target),
+    ['/ws/lib/a.ts', '/ws/lib/b.ts'],
+    'moved tabs are checked against the disk',
+  );
+
+  await b.editor.save('/ws/lib/b.ts', snap('mine\n', 1));
+  assert.equal(isDirty(b.tab('/ws/lib/b.ts')), false, 'saving ends the carried state');
+});
+
+test('a rename elsewhere or of a sibling with a common prefix leaves tabs alone', async () => {
+  const b = await attached();
+  await b.load(file('/ws/dx/a.ts'));
+
+  await b.editor.moved({ from: '/ws/d', to: '/ws/e', fromPath: 'd', toPath: 'e' }, () => snap('a\n', 1));
+
+  assert.deepEqual(
+    b.last().tabs.map((t) => t.key),
+    ['/ws/dx/a.ts'],
+  );
+  assert.equal(b.tab('/ws/dx/a.ts').generation, 1);
+});
+
+test('deleting in the tree marks open tabs at or under it as deleted and keeps their content', async () => {
+  const b = await attached();
+  await b.load(file('/ws/dir/a.ts'));
+  await b.load(file('/ws/other.ts'));
+  b.edit('/ws/dir/a.ts');
+  b.disk.set('/ws/dir/a.ts', { state: 'deleted' });
+
+  await b.editor.removed('/ws/dir');
+
+  assert.deepEqual(b.calls.checks.at(-1), [{ path: '/ws/dir/a.ts', target: '/ws/dir/a.ts' }]);
+  assert.deepEqual(b.tab('/ws/dir/a.ts').external, { kind: 'deleted' });
+  assert.equal(isDirty(b.tab('/ws/dir/a.ts')), true);
+  assert.deepEqual(tabsView(b.last())[0]!.mark, '已在磁盘删除');
+});
+
+test('the tabs with unsaved changes at or under a path are named before deleting it', async () => {
+  const b = await attached();
+  await b.load(file('/ws/dir/a.ts'));
+  await b.load(file('/ws/dir/b.ts'));
+  await b.load(file('/ws/dirt.ts'));
+  b.edit('/ws/dir/a.ts');
+  b.edit('/ws/dirt.ts');
+
+  assert.deepEqual(unsavedUnder(b.last(), '/ws/dir'), ['dir/a.ts']);
+  assert.deepEqual(unsavedUnder(b.last(), '/ws/dirt.ts'), ['dirt.ts']);
+  assert.deepEqual(unsavedUnder(b.last(), '/ws/dir/b.ts'), []);
+});
+
+test('the editor reveals a navigation once, and only while its tab is shown', () => {
+  const reveal = { key: '/ws/a.ts', line: 3, column: 2, seq: 4 };
+  assert.deepEqual(revealTarget(reveal, 3, '/ws/a.ts'), reveal);
+  assert.equal(revealTarget(reveal, 4, '/ws/a.ts'), undefined, 'already revealed');
+  assert.equal(revealTarget(reveal, 3, '/ws/b.ts'), undefined, 'another tab is shown');
+  assert.equal(revealTarget(undefined, 0, '/ws/a.ts'), undefined);
 });
