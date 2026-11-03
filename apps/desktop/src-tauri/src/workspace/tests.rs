@@ -593,6 +593,11 @@ async fn a_different_folder_at_the_same_path_does_not_inherit_the_workspace() {
         original.workspace.project_id
     );
     assert_eq!(workbench.current().unwrap(), Some(replacement.clone()));
+    assert_eq!(
+        workbench.registrations().unwrap(),
+        vec![replacement.workspace.clone(), original.workspace.clone()],
+        "the original registration is still listed as it was"
+    );
     let runs = store.lock().unwrap().runs().unwrap();
     assert_eq!(
         runs.iter().map(|r| &r.workspace_id).collect::<Vec<_>>(),

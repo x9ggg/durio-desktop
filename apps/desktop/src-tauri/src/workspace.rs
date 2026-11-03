@@ -9,7 +9,7 @@ use std::sync::{Arc, Mutex};
 
 use durio_platform::{AccessFailure, DirectoryIdentity, Platform, SystemLocation};
 use durio_protocol::app::{
-    DirectoryProblem, DirectoryState, NotOpenedReason, OpenWorkspace, WorkspaceView,
+    DirectoryProblem, DirectoryState, NotOpenedReason, OpenWorkspace, Workspace, WorkspaceView,
 };
 
 use crate::store::CoreStore;
@@ -239,6 +239,14 @@ impl Workbench {
                 Refused::at(Some(root.path()), NotOpenedReason::Store { detail }),
             ),
         }
+    }
+
+    /// 全部已登记的 Workspace（票 49「基础历史登记仍能查询」），最近登记的在前。只读：
+    /// 不读取目录、不要求它是当前项或有 Run，也不切换当前项。
+    pub fn registrations(&self) -> Result<Vec<Workspace>, String> {
+        CoreStore::lock(&self.store)?
+            .workspaces()
+            .map_err(|e| format!("读取已登记的 Workspace 失败：{e}"))
     }
 
     /// 当前 Workspace，以及这次实际读取其目录的结果。

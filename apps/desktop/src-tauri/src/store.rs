@@ -407,7 +407,6 @@ impl CoreStore {
     }
 
     /// 全部已登记 Workspace，最近登记的在前。
-    #[cfg(test)]
     pub fn workspaces(&self) -> rusqlite::Result<Vec<Workspace>> {
         self.conn
             .prepare("SELECT id, project_id, root_path, registered_at FROM workspace ORDER BY rowid DESC")?
@@ -623,14 +622,44 @@ mod tests {
             .unwrap();
         }
 
-        let store = open(data.path());
-
-        assert_eq!(store.workspaces().unwrap().len(), 2);
-        assert_eq!(
-            store.current_workspace().unwrap(),
-            None,
-            "the old store never recorded which folder was open"
+        // 两个登记的目录都已不存在，也都没有 Run；经宿主「打开文件夹」所在的 Workbench 查询。
+        let home = tempfile::tempdir().unwrap();
+        let area = Arc::new(AppDataArea::acquire(data.path()).unwrap());
+        let store = Arc::new(Mutex::new(CoreStore::open(area.clone()).unwrap().0));
+        let workbench = crate::workspace::Workbench::new(
+            store.clone(),
+            crate::workspace::ProtectedDirs::new(home.path(), area.root()),
         );
+        let rows = || {
+            let store = store.lock().unwrap();
+            ["project", "workspace", "current_workspace", "run"]
+                .map(|t| store.row_count_for_test(t))
+        };
+        let before = rows();
+
+        let listed = workbench.registrations().unwrap();
+
+        let registered = |id: &str, project: &str, root: &str, at| Workspace {
+            id: id.into(),
+            project_id: project.into(),
+            root_path: root.into(),
+            registered_at: at,
+        };
+        assert_eq!(
+            listed,
+            vec![
+                registered("w2", "p2", "/ws2", 2),
+                registered("w1", "p1", "/ws1", 1)
+            ],
+            "the earlier registrations stay listed, most recent first"
+        );
+        assert_eq!(
+            workbench.current().unwrap(),
+            None,
+            "the old store never recorded which folder was open, and listing does not pick one"
+        );
+        assert_eq!(rows(), before, "listing changes nothing");
+        assert_eq!(before, [2, 2, 0, 0]);
     }
 
     #[test]

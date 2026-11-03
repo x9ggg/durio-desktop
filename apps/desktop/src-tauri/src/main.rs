@@ -17,7 +17,7 @@ use std::path::PathBuf;
 
 use durio_protocol::app::{
     AttemptRecords, EVENT_GATEWAY_STATUS, GatewayStatusUpdate, OpenWorkspace, RunDetail,
-    RunReadiness, RunSummary, StartupReport, ToolCallRecords, WorkspaceView,
+    RunReadiness, RunSummary, StartupReport, ToolCallRecords, Workspace, WorkspaceView,
 };
 use host::{BlockedStartup, Host, Launched};
 use model_service::ModelService;
@@ -64,6 +64,12 @@ fn show_folder_panel(app: &AppHandle, chosen: oneshot::Sender<Option<PathBuf>>) 
         let picked = tauri::async_runtime::block_on(picked);
         let _ = chosen.send(picked.map(|folder| folder.path().to_path_buf()));
     });
+}
+
+/// 全部已登记的 Workspace（只读；目录不必可用，也不必是当前项或有 Run）。
+#[tauri::command]
+fn list_workspaces(host: State<'_, Host>) -> Result<Vec<Workspace>, String> {
+    host.workbench.registrations()
 }
 
 /// 当前 Workspace 与宿主这次实际读取其目录的结果。
@@ -178,6 +184,7 @@ fn main() {
             gateway_status,
             open_workspace,
             current_workspace,
+            list_workspaces,
             run_readiness,
             start_run,
             list_runs,
