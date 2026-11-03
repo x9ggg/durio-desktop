@@ -1,0 +1,11 @@
+{
+  "dataArea": "/tmp/durio48-standards2-_s8ys_wn/negative-version",
+  "previousExit": {
+    "kind": "abnormal",
+    "marker": "12764"
+  },
+  "store": {
+    "state": "unreadable",
+    "detail": "无法读取核心库 /tmp/durio48-standards2-_s8ys_wn/negative-version/core.db：Integer -1 out of range at index 0"
+  }
+}

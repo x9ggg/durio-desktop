@@ -1,0 +1,18 @@
+{
+  "backups_exist": false,
+  "db_unchanged": true,
+  "quick_check": "ok",
+  "record": "kept",
+  "report": {
+    "dataArea": "/tmp/durio48-standards2-_s8ys_wn/negative-version",
+    "previousExit": {
+      "kind": "abnormal",
+      "marker": "12764"
+    },
+    "store": {
+      "detail": "无法读取核心库 /tmp/durio48-standards2-_s8ys_wn/negative-version/core.db：Integer -1 out of range at index 0",
+      "state": "unreadable"
+    }
+  },
+  "user_version": -1
+}

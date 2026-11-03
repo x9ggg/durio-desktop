@@ -1,0 +1,47 @@
+     Locking 65 packages to highest Rust 1.99.1 compatible versions
+   Compiling proc-macro2 v1.0.107
+   Compiling quote v1.0.47
+   Compiling unicode-ident v1.0.27
+   Compiling version_check v0.9.5
+   Compiling libc v0.2.191
+   Compiling shlex v2.0.1
+   Compiling find-msvc-tools v0.1.15
+   Compiling serde_core v1.0.229
+   Compiling typenum v1.20.1
+   Compiling vcpkg v0.2.15
+   Compiling pkg-config v0.3.34
+   Compiling cc v1.10.0
+   Compiling thiserror v2.0.21
+   Compiling generic-array v0.14.7
+   Compiling zmij v1.0.23
+   Compiling termcolor v1.4.1
+   Compiling foldhash v0.1.5
+   Compiling getrandom v0.4.3
+   Compiling serde v1.0.229
+   Compiling serde_json v1.0.154
+   Compiling cfg-if v1.0.5
+   Compiling hashbrown v0.15.5
+   Compiling memchr v2.8.3
+   Compiling crypto-common v0.1.7
+   Compiling block-buffer v0.10.4
+   Compiling itoa v1.0.18
+   Compiling syn v3.0.9
+   Compiling libsqlite3-sys v0.35.0
+   Compiling syn v2.0.119
+   Compiling digest v0.10.7
+   Compiling cpufeatures v0.2.17
+   Compiling hashlink v0.10.0
+   Compiling fallible-streaming-iterator v0.1.9
+   Compiling fallible-iterator v0.3.0
+   Compiling bitflags v2.13.2
+   Compiling smallvec v1.16.4
+   Compiling sha2 v0.10.9
+   Compiling uuid v1.29.0
+   Compiling thiserror-impl v2.0.21
+   Compiling serde_derive v1.0.229
+   Compiling ts-rs-macros v12.0.1
+   Compiling ts-rs v12.0.1
+   Compiling durio-protocol v0.1.0 (/private/tmp/durio48-standards2-_s8ys_wn/crates/protocol)
+   Compiling rusqlite v0.37.0
+   Compiling standards48probe v0.0.0 (/private/tmp/durio48-standards2-_s8ys_wn)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 7.88s

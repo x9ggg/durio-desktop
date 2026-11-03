@@ -1,0 +1,25 @@
+{
+  "head": "b277a814ada68a4d2e5febeb3f44b8165c5bb223",
+  "baseline": "4baa82412797321b0add237dc810fd04f10f364b",
+  "files": {
+    "startup.rs": "6500b5e68dd2f9b4192670e62f23fb97bed16f26b90bf6ee83fc43ac92293612",
+    "data_area.rs": "acca3b4eac000bbb1cda974e222049c263b462231ddd14650ceac6d2d40129b9",
+    "main.rs": "5b920ed3ac7f78b37b1fa5f61a499dc0c11e48af0da856e8b01eeffe6efa2c65"
+  },
+  "currentSourceHashes": {
+    "apps/desktop/src-tauri/src/data_area.rs": "acca3b4eac000bbb1cda974e222049c263b462231ddd14650ceac6d2d40129b9",
+    "apps/desktop/src-tauri/src/store/startup.rs": "6500b5e68dd2f9b4192670e62f23fb97bed16f26b90bf6ee83fc43ac92293612",
+    "apps/desktop/src/startupView.ts": "b998b82392595a358e0e3d6e482d7d916966dd27684924019c9e945547bf5614",
+    "crates/protocol/src/app.rs": "12e6e935a1e08151d25f92346f017ae9c63f69ebdfb7d4fbafffd0177e6c60e0",
+    "packages/protocol/src/index.ts": "c816516c8400a91664d7f93006782e9b92a6138e3f850ac4be68be332f3db18f"
+  },
+  "reusedCheck": {
+    "path": "/Users/nineofour/Durio-desktop/.scratch/durio-macos-v1/deliveries/48-upgrade-snapshot/review-1/checks/pnpm-check-3de03a83/receipt.json",
+    "inputCount": 76,
+    "inputsMatch": true,
+    "artifactsMatch": true,
+    "verdict": "PASS"
+  },
+  "finalGitStatus": "",
+  "finalHead": "b277a814ada68a4d2e5febeb3f44b8165c5bb223"
+}

@@ -1,0 +1,108 @@
+{
+  "receiptFields": {
+    "schemaVersion": 1,
+    "root": "/Users/nineofour/Durio-desktop",
+    "git": {
+      "head": "3de03a83a8a2dfaf042ef8a1b8a0533476be7e12",
+      "branch": "codex/p1-48-upgrade-snapshot"
+    },
+    "node": "v26.8.2",
+    "omittedEnvironment": [
+      "NODE_TEST_CONTEXT"
+    ],
+    "startedAt": "2026-11-02T20:46:17.866Z",
+    "finishedAt": "2026-11-02T20:47:01.847Z",
+    "plan": {
+      "argv": [
+        "pnpm",
+        "check"
+      ],
+      "parser": "command",
+      "phase": "check",
+      "inputs": [
+        "apps/desktop/src-tauri/src",
+        "apps/desktop/src",
+        "crates",
+        "packages",
+        "scripts",
+        "Cargo.toml",
+        "Cargo.lock",
+        "pnpm-lock.yaml",
+        "package.json",
+        "apps/desktop/src-tauri/Cargo.toml"
+      ],
+      "expectedTests": [],
+      "timeoutMs": 900000,
+      "environment": "macOS arm64 27.2；Rust stable；固定 Node／Pi sidecar；假上游与合成凭证；临时数据区"
+    },
+    "snapshotError": null,
+    "process": {
+      "exitCode": 0,
+      "signal": null,
+      "timedOut": false,
+      "error": null
+    },
+    "verdict": "PASS",
+    "artifacts": {
+      "plan.json": "5cfe2d6164643c73385b6b133fdce289fbe59410f0cf36e031acf8733e5d17a9",
+      "stdout.txt": "5ee7c457514df0fd788a193fab9ad82120a259f4796c9c4c352a28a5daf543ab",
+      "stderr.txt": "3f075b628ecd024c4d83cc95f09b3a207e47d9549ed85b80d231f89519382a7b"
+    }
+  },
+  "inputCount": 76,
+  "inputHashesEqual": true,
+  "auditErrors": [],
+  "preservedMedia": [
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/48-upgrade-snapshot/screenshots/48-02-reopen-after-sigkill.png",
+      "unchanged": true,
+      "sha256": "a4ba7c798f05e03473e4a49d9469d5f84b26607e0591e451ca5afdf34169ad3b"
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/48-upgrade-snapshot/screenshots/48-01-upgraded-v6-to-v7.png",
+      "unchanged": true,
+      "sha256": "f512b9f780470a0549b810fa9caf04602e878abd3d8b7bfd7aa820b88c3631d8"
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/48-upgrade-snapshot/screenshots/48-03-newer-schema-blocked.png",
+      "unchanged": true,
+      "sha256": "5bdb3056fca72954e3d5e216ca1290c04f75cabee63fab6b924f641bf32d88a4"
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/48-upgrade-snapshot/desktop/home48a-host.log",
+      "unchanged": true,
+      "sha256": "e33024e4c3e944952ac85501fbd697199f1d7817ab73f3671e85b1248e62f38d"
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/48-upgrade-snapshot/desktop/home48b-host.log",
+      "unchanged": true,
+      "sha256": "d20590c23867ad30fd2b63b67a2bb868053d48f13af7454dc666db1b65fc0f09"
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/48-upgrade-snapshot/desktop/home48c-host.log",
+      "unchanged": true,
+      "sha256": "eb4e9bd1c0a8da6c01e7a96b8c1e0408c3b99f076260f4989190d1d6a0744ae8"
+    }
+  ],
+  "testSummaryLines": [
+    "test result: ok. 149 passed; 0 failed; 3 ignored; 0 measured; 0 filtered out; finished in 8.07s",
+    "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+    "test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.71s",
+    "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+    "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+    "test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.29s",
+    "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+    "test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.41s",
+    "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+    "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s"
+  ],
+  "parent47Sha256": "30f281b1bbdc715968c1c439879cf7b6e97aa7ef0daae547941f8da3a758f564",
+  "confirmedPassingTests": {
+    "rust": 165,
+    "frontend": 35,
+    "gateway": 24,
+    "scripts": 36,
+    "total": 260
+  },
+  "auditAttemptNote": "First audit script used an incorrect receipt key inputsBefore and exited before writing an audit file. Corrected read-only audit uses inputs and inputsAfter."
+}

@@ -1,0 +1,16 @@
+{
+  "independentQuickCheck": "ok",
+  "report": {
+    "dataArea": "/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/durio48-review2-e4wytrrl/version-read-probe/data",
+    "previousExit": {
+      "kind": "abnormal",
+      "marker": "10737"
+    },
+    "store": {
+      "detail": "无法读取核心库 /var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/durio48-review2-e4wytrrl/version-read-probe/data/core.db：Integer -1 out of range at index 0",
+      "state": "unreadable"
+    }
+  },
+  "unchangedDb": true,
+  "userVersion": -1
+}

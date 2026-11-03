@@ -1,0 +1,37 @@
+{
+  "blocked": true,
+  "title": "启动已阻止",
+  "summary": "核心库保持打开前的内容，在 /tmp/durio48-spec2-qxha3yy5/empty-readonly/core.db；迁移前快照在 /tmp/durio48-spec2-qxha3yy5/empty-readonly/backups/；每次启动的结果追加在 /tmp/durio48-spec2-qxha3yy5/empty-readonly/logs/host.log",
+  "steps": [
+    {
+      "label": "上次退出",
+      "state": "warn",
+      "detail": "上次未正常退出（退出标记 11854）"
+    },
+    {
+      "label": "完整性核对",
+      "state": "skipped",
+      "detail": "上次正常退出，未执行"
+    },
+    {
+      "label": "核心库版本",
+      "state": "done",
+      "detail": "v0，需要升级到 v2"
+    },
+    {
+      "label": "迁移前快照",
+      "state": "skipped",
+      "detail": "新数据区，没有需要保护的数据"
+    },
+    {
+      "label": "迁移",
+      "state": "failed",
+      "detail": "无法以可写方式打开核心库 /tmp/durio48-spec2-qxha3yy5/empty-readonly/core.db：attempt to write a readonly database；没有开始迁移"
+    },
+    {
+      "label": "Gateway 与执行",
+      "state": "notReached",
+      "detail": "启动已阻止：没有拉起 Gateway 与执行监督器"
+    }
+  ]
+}

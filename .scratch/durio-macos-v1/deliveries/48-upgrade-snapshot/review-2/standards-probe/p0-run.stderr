@@ -1,0 +1,3 @@
+   Compiling standards48probe v0.0.0 (/private/tmp/durio48-standards2-_s8ys_wn)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.37s
+     Running `target/debug/p0_header`

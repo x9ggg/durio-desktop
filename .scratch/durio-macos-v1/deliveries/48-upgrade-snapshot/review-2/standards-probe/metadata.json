@@ -1,0 +1,20 @@
+{
+  "head": "b277a814ada68a4d2e5febeb3f44b8165c5bb223",
+  "sources": {
+    "apps/desktop/src-tauri/src/data_area.rs": "acca3b4eac000bbb1cda974e222049c263b462231ddd14650ceac6d2d40129b9",
+    "apps/desktop/src-tauri/src/store/startup.rs": "6500b5e68dd2f9b4192670e62f23fb97bed16f26b90bf6ee83fc43ac92293612",
+    "apps/desktop/src/startupView.ts": "b998b82392595a358e0e3d6e482d7d916966dd27684924019c9e945547bf5614",
+    "crates/protocol/Cargo.toml": "147da1a5d7b2f4f526fc38c62cf6e19eaffc318b0955df47b7f5c219b4e5ed6f",
+    "crates/protocol/src/app.rs": "12e6e935a1e08151d25f92346f017ae9c63f69ebdfb7d4fbafffd0177e6c60e0",
+    "crates/protocol/src/bin/gen-ts.rs": "3d4972fef7cae8d382a1df2eb0e1b8e23ccf6bc1626b9cec33fb3c454bfd4548",
+    "crates/protocol/src/control.rs": "cf5edbbd3af5fbff07dbfa079fb8af28e7549d09d8585fac7d1ff35565ab25d9",
+    "crates/protocol/src/lib.rs": "43d81b6012c0b2ccbe70b8f9abfdc12f1c030e81099e7f8f8a363eae8f789889",
+    "crates/protocol/src/supervisor.rs": "04d6bfb05bab8d23ac970ea3fe7b0bcc86ff0e25ef5376523c4a470b4120fb2e",
+    "crates/protocol/tests/gen_ts.rs": "c66d9b30404da4257bcf9e1c0f93434f78e91ec77a2cb754401741b2c9933754"
+  },
+  "scope": "Read-only frozen source; synthetic temporary database only; no source mutation",
+  "fixtureSources": {
+    "apps/desktop/src-tauri/src/store.rs": "9b3fe6e1960a6c9677a45b28fb2e44989c94f0e1f9c9e0789e35a12ff0d147c4",
+    "apps/desktop/src-tauri/src/store/startup/tests.rs": "6a01a883d1ea2805e1a71805230cf33d069bb056830fa8ef3e0fff9800868bf6"
+  }
+}

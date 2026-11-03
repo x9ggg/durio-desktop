@@ -1,0 +1,21 @@
+{
+  "coreUnchanged": true,
+  "mode": "empty-readonly",
+  "quickCheck": "ok",
+  "rawVersion": 0,
+  "report": {
+    "dataArea": "/tmp/durio48-spec2-qxha3yy5/empty-readonly",
+    "previousExit": {
+      "kind": "abnormal",
+      "marker": "11854"
+    },
+    "store": {
+      "detail": "无法以可写方式打开核心库 /tmp/durio48-spec2-qxha3yy5/empty-readonly/core.db：attempt to write a readonly database",
+      "from": 0,
+      "integrity": "notRun",
+      "snapshot": null,
+      "state": "writeOpenFailed",
+      "to": 2
+    }
+  }
+}

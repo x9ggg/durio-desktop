@@ -1,0 +1,98 @@
+//! durio 跨进程协议类型。Rust 是唯一定义处，TS 类型由 `gen-ts` 生成到 `packages/protocol`。
+//!
+//! - [`control`]：宿主与 Gateway 之间的控制通道（Unix socket 上的 NDJSON 帧）。
+//! - [`app`]：宿主经 Tauri 命令／事件交给 UI 的视图数据。
+//! - [`supervisor`]：宿主与每 Run 执行监督器之间的控制通道（两端都是 Rust，不生成 TS）。
+
+pub mod app;
+pub mod control;
+pub mod supervisor;
+
+/// 控制通道协议版本；握手要求双方精确相等（票 21 启动序列 ④）。
+pub const PROTOCOL_VERSION: u32 = 4;
+
+/// 控制通道上一帧的线上形式：一行 JSON（NDJSON）。
+pub fn frame_line<T: serde::Serialize>(frame: &T) -> Vec<u8> {
+    let mut line = serde_json::to_vec(frame).expect("协议帧可序列化");
+    line.push(b'\n');
+    line
+}
+
+/// 生成 `packages/protocol/src/index.ts` 的全部内容：常量与类型声明，单文件、无相互 import。
+pub fn typescript() -> String {
+    use ts_rs::{Config, TS};
+
+    fn decl<T: TS>(cfg: &Config) -> String {
+        let docs = T::docs().unwrap_or_default();
+        format!("{docs}export {}\n", T::decl(cfg))
+    }
+
+    let cfg = Config::new();
+    let constants = [
+        ("PROTOCOL_VERSION", PROTOCOL_VERSION.to_string()),
+        ("ENV_SOCKET", format!("{:?}", control::ENV_SOCKET)),
+        ("ENV_TOKEN", format!("{:?}", control::ENV_TOKEN)),
+        ("ENV_INSTANCE", format!("{:?}", control::ENV_INSTANCE)),
+        (
+            "EVENT_GATEWAY_STATUS",
+            format!("{:?}", app::EVENT_GATEWAY_STATUS),
+        ),
+        ("EVENT_RUN_CHANGED", format!("{:?}", app::EVENT_RUN_CHANGED)),
+        ("EVENT_RUN_OUTPUT", format!("{:?}", app::EVENT_RUN_OUTPUT)),
+        ("PI_SDK_PROVIDER", format!("{:?}", control::PI_SDK_PROVIDER)),
+    ];
+    let mut out =
+        String::from("// 由 crates/protocol 生成，勿手改；更新请运行 `pnpm protocol:gen`。\n\n");
+    for (name, value) in constants {
+        out.push_str(&format!("export const {name} = {value};\n"));
+    }
+    for d in [
+        decl::<control::GatewayFrame>(&cfg),
+        decl::<control::Capabilities>(&cfg),
+        decl::<control::AgentProvider>(&cfg),
+        decl::<control::RunOutcome>(&cfg),
+        decl::<control::ProviderStage>(&cfg),
+        decl::<control::HostFrame>(&cfg),
+        decl::<control::RunModel>(&cfg),
+        decl::<control::ToolExecResult>(&cfg),
+        decl::<control::ToolOutputRef>(&cfg),
+        decl::<control::ToolOutputHeader>(&cfg),
+        decl::<control::RejectReason>(&cfg),
+        decl::<app::GatewayStatusUpdate>(&cfg),
+        decl::<app::GatewayStatus>(&cfg),
+        decl::<app::GatewayFailure>(&cfg),
+        decl::<app::Workspace>(&cfg),
+        decl::<app::StartupReport>(&cfg),
+        decl::<app::PreviousExit>(&cfg),
+        decl::<app::StoreStartup>(&cfg),
+        decl::<app::IntegrityCheck>(&cfg),
+        decl::<app::SchemaChange>(&cfg),
+        decl::<app::PreMigrationSnapshot>(&cfg),
+        decl::<app::RunChanged>(&cfg),
+        decl::<app::RunOutputUpdate>(&cfg),
+        decl::<app::RunReadiness>(&cfg),
+        decl::<app::ModelServiceView>(&cfg),
+        decl::<app::RunSummary>(&cfg),
+        decl::<app::RunStatus>(&cfg),
+        decl::<app::RunFailureStage>(&cfg),
+        decl::<app::RunDetail>(&cfg),
+        decl::<app::ProviderBinding>(&cfg),
+        decl::<app::ModelRequestView>(&cfg),
+        decl::<app::AttemptView>(&cfg),
+        decl::<app::AttemptState>(&cfg),
+        decl::<app::ToolCallView>(&cfg),
+        decl::<app::ToolCallState>(&cfg),
+        decl::<app::ToolCallRecords>(&cfg),
+        decl::<app::ModelViewRecord>(&cfg),
+        decl::<app::AttemptUsage>(&cfg),
+        decl::<app::ReportedUsage>(&cfg),
+        decl::<app::AttemptRecords>(&cfg),
+        decl::<app::RequestRecord>(&cfg),
+        decl::<app::ResponseRecord>(&cfg),
+        decl::<app::StreamEvent>(&cfg),
+    ] {
+        out.push('\n');
+        out.push_str(&d);
+    }
+    out
+}
