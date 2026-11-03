@@ -1,3 +1,4 @@
+mod baseline;
 mod blob_store;
 mod data_area;
 mod gateway;
@@ -12,6 +13,7 @@ mod supervisor;
 #[cfg(test)]
 mod test_support;
 mod workspace;
+mod write_lease;
 
 use std::path::PathBuf;
 

@@ -254,7 +254,11 @@ export type RunFailureStage = "dispatch" | "gateway" | "adapter" | "model";
 /**
  * Run 的详情：Provider Binding、逐次模型调用与 ToolCall，全部从核心库读取。
  */
-export type RunDetail = { run: RunSummary, binding: ProviderBinding, modelRequests: Array<ModelRequestView>, toolCalls: Array<ToolCallView>, };
+export type RunDetail = { run: RunSummary, binding: ProviderBinding, modelRequests: Array<ModelRequestView>, toolCalls: Array<ToolCallView>, 
+/**
+ * 本 Run 建立过的 Change Batch，按建立顺序。
+ */
+changeBatches: Array<ChangeBatchView>, };
 
 /**
  * Run 接受时固定的 Provider Binding 与模型路径。
@@ -341,6 +345,73 @@ stopRequested: boolean, requestedAt: number, endedAt: number | null,
 outputBytes: number | null, };
 
 export type ToolCallState = { "state": "running" } | { "state": "exited", exitCode: number, signal: number | null, } | { "state": "notStarted", detail: string, } | { "state": "unknown", detail: string, };
+
+/**
+ * 一个 Change Batch（票 09、票 53）：Run 取得 Workspace 写入归属后、首次受管写入前建立，
+ * 基线是写入前的代码检查点。从核心库读取。
+ */
+export type ChangeBatchView = { id: string, 
+/**
+ * 本 Run 内第几个批次，从 1 开始。
+ */
+seq: number, workspaceId: string, state: ChangeBatchState, openedAt: number, 
+/**
+ * 不再持有写入归属的时间：基线不完整而阻止，或写入者已收束。
+ */
+endedAt: number | null, 
+/**
+ * 写入前基线；捕获尚未完成（或进程在捕获中退出）时为 None。
+ */
+baseline: BaselineView | null, };
+
+export type ChangeBatchState = "capturing" | "open" | "blocked" | "released";
+
+/**
+ * 写入前基线：一个代码检查点（文件版本集合）及其保护范围。不宣称所有文件是同一物理瞬间的原子快照。
+ */
+export type BaselineView = { 
+/**
+ * 基线版本：代码检查点的身份。
+ */
+checkpointId: string, 
+/**
+ * 捕获时的 Workspace 根目录（真实路径）。
+ */
+rootPath: string, capturedAt: number, files: number, directories: number, symlinks: number, 
+/**
+ * 已保护文件内容的总字节数。
+ */
+bytes: number, 
+/**
+ * 按规则排除在保护范围外、恢复时不会还原的路径。
+ */
+exclusions: Array<ProtectionExclusion>, 
+/**
+ * 范围内没能准确保护的路径；有任何一项，基线即不完整。
+ */
+gaps: Array<ProtectionGap>, };
+
+export type ProtectionExclusion = { 
+/**
+ * 相对 Workspace 根目录的路径（`/` 分隔）。
+ */
+path: string, rule: ExclusionRule, };
+
+/**
+ * 排除规则。只按这两条排除；ignore 规则不使内容被排除。
+ */
+export type ExclusionRule = "gitMetadata" | "dependencies";
+
+export type ProtectionGap = { 
+/**
+ * 相对 Workspace 根目录的路径（`/` 分隔；根目录为 `.`）；已知秘密已替换为 `[REDACTED]`。
+ */
+path: string, reason: GapReason, };
+
+/**
+ * 范围内的一项为什么没能准确保护。
+ */
+export type GapReason = { "kind": "unreadable", detail: string, } | { "kind": "changedDuringCapture" } | { "kind": "tooLarge", bytes: number, limit: number, } | { "kind": "specialFile", fileType: string, } | { "kind": "nonUtf8Name" } | { "kind": "secretContent" };
 
 /**
  * 一次 ToolCall 的完整结果与实际交给模型的结果视图，分别读取。

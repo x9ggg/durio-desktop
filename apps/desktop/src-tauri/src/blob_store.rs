@@ -120,6 +120,25 @@ impl BlobStore {
         self.read(id)
     }
 
+    /// 读出内容并核对它与标识（SHA-256）一致；不一致时报 `InvalidData`，不交出字节。
+    #[cfg_attr(
+        not(test),
+        expect(
+            dead_code,
+            reason = "票 62 审阅与票 63 恢复的读取入口；本票只在测试中回读"
+        )
+    )]
+    pub fn get_verified(&self, id: &str) -> std::io::Result<Vec<u8>> {
+        let bytes = self.get(id)?;
+        if hex(&Sha256::digest(&bytes)) != id {
+            return Err(std::io::Error::new(
+                std::io::ErrorKind::InvalidData,
+                "内容与标识不符",
+            ));
+        }
+        Ok(bytes)
+    }
+
     fn read(&self, id: &str) -> std::io::Result<Vec<u8>> {
         if id.len() != 64 || !id.bytes().all(|b| b.is_ascii_hexdigit()) {
             return Err(std::io::Error::new(
@@ -128,6 +147,12 @@ impl BlobStore {
             ));
         }
         std::fs::read(self.path(id))
+    }
+
+    /// 测试用：某个 Blob 的文件位置。
+    #[cfg(test)]
+    pub fn path_for_test(&self, id: &str) -> PathBuf {
+        self.path(id)
     }
 
     fn path(&self, id: &str) -> PathBuf {
