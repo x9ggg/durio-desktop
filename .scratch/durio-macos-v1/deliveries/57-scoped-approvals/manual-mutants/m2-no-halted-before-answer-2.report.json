@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "verdict": "KILLED",
+  "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+  "baseline": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-t57/Durio-desktop/.scratch/durio-macos-v1/deliveries/57-scoped-approvals/manual-mutants/baseline-host-2/receipt.json",
+    "sha256": "fda06be2ff6235c3048c8584684c1d546c844dad65ed8ef6022f18228d39fa54"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-t57/Durio-desktop/.scratch/durio-macos-v1/deliveries/57-scoped-approvals/manual-mutants/m2-no-halted-before-answer-2/receipt.json",
+    "sha256": "dc195d428e56bea80d89ea69d6427ca26897eebad691aff0e207443b0609a719"
+  },
+  "actualChanges": [
+    "apps/desktop/src-tauri/src/run_manager.rs"
+  ],
+  "failureContains": [
+    "got Applied"
+  ],
+  "killedBy": [
+    "run_manager::tests::approvals::a_cancel_landing_just_before_an_approval_turns_it_stale_instead_of_approved"
+  ]
+}

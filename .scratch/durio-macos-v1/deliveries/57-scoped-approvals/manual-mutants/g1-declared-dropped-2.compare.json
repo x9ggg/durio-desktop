@@ -1,0 +1,10 @@
+{
+  "baseline": ".scratch/durio-macos-v1/deliveries/57-scoped-approvals/manual-mutants/baseline-gateway-ts-2/receipt.json",
+  "mutant": ".scratch/durio-macos-v1/deliveries/57-scoped-approvals/manual-mutants/g1-declared-dropped-2/receipt.json",
+  "changedInputs": [
+    "packages/gateway/src/piRuns.ts"
+  ],
+  "failureContains": [
+    "purpose"
+  ]
+}

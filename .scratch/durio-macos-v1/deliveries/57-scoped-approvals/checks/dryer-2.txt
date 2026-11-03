@@ -1,0 +1,3 @@
+DUPLICATE score=0.91
+  apps/desktop/src-tauri/src/store/tools.rs:77-85
+  apps/desktop/src-tauri/src/store/tools.rs:182-195

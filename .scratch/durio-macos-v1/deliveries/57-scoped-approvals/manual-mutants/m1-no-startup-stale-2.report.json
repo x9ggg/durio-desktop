@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "verdict": "KILLED",
+  "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+  "baseline": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-t57/Durio-desktop/.scratch/durio-macos-v1/deliveries/57-scoped-approvals/manual-mutants/baseline-host-2/receipt.json",
+    "sha256": "fda06be2ff6235c3048c8584684c1d546c844dad65ed8ef6022f18228d39fa54"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-t57/Durio-desktop/.scratch/durio-macos-v1/deliveries/57-scoped-approvals/manual-mutants/m1-no-startup-stale-2/receipt.json",
+    "sha256": "31d4881edeeeedec27108f5437340a96403b73432dce8f69ae30021f5587684a"
+  },
+  "actualChanges": [
+    "apps/desktop/src-tauri/src/run_manager.rs"
+  ],
+  "failureContains": [
+    "state: Pending"
+  ],
+  "killedBy": [
+    "host::tests::an_approval_still_pending_when_the_app_last_stopped_is_stale_after_a_restart"
+  ]
+}

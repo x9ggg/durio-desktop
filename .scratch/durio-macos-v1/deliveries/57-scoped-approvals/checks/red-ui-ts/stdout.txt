@@ -1,0 +1,198 @@
+TAP version 13
+# Subtest: a waiting approval shows the actual resources, purpose, run, deadline and rule version, and can be answered
+not ok 1 - a waiting approval shows the actual resources, purpose, run, deadline and rule version, and can be answered
+  ---
+  duration_ms: 0.842167
+  type: 'test'
+  location: '/Users/nineofour/.codex/worktrees/durio-p1-t57/Durio-desktop/apps/desktop/src/approvalView.test.ts:44:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    
+    'ok' !== 'active'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 'active'
+  actual: 'ok'
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-t57/Durio-desktop/apps/desktop/src/approvalView.test.ts:47:10)
+    Test.runInAsyncScope (node:async_hooks:226:14)
+    Test.run (node:internal/test_runner/test:1402:25)
+    Test.start (node:internal/test_runner/test:1262:17)
+    startSubtestAfterBootstrap (node:internal/test_runner/harness:387:17)
+  ...
+# Subtest: an answered, expired or stale approval shows its real state and can no longer be answered
+not ok 2 - an answered, expired or stale approval shows its real state and can no longer be answered
+  ---
+  duration_ms: 0.583292
+  type: 'test'
+  location: '/Users/nineofour/.codex/worktrees/durio-p1-t57/Durio-desktop/apps/desktop/src/approvalView.test.ts:67:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    已拒绝 · 原操作未执行
+    + actual - expected
+    
+      [
+    +   'ok',
+    +   '',
+    -   'err',
+    -   '已拒绝 · 原操作未执行',
+        false
+      ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: 'err'
+    1: '已拒绝 · 原操作未执行'
+    2: false
+  actual:
+    0: 'ok'
+    1: ''
+    2: false
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-t57/Durio-desktop/apps/desktop/src/approvalView.test.ts:94:12)
+    Test.runInAsyncScope (node:async_hooks:226:14)
+    Test.run (node:internal/test_runner/test:1402:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+    Test.postRun (node:internal/test_runner/test:1542:19)
+    Test.run (node:internal/test_runner/test:1467:12)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3)
+  ...
+# Subtest: an answer is sent as the decision the user chose, and the host reply says whether it took effect
+not ok 3 - an answer is sent as the decision the user chose, and the host reply says whether it took effect
+  ---
+  duration_ms: 0.19275
+  type: 'test'
+  location: '/Users/nineofour/.codex/worktrees/durio-p1-t57/Durio-desktop/apps/desktop/src/approvalView.test.ts:98:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      {
+    +   kind: 'deny'
+    -   kind: 'approve',
+    -   saveAsRule: true
+      }
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    kind: 'approve'
+    saveAsRule: true
+  actual:
+    kind: 'deny'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-t57/Durio-desktop/apps/desktop/src/approvalView.test.ts:99:10)
+    Test.runInAsyncScope (node:async_hooks:226:14)
+    Test.run (node:internal/test_runner/test:1402:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+    Test.postRun (node:internal/test_runner/test:1542:19)
+    Test.run (node:internal/test_runner/test:1467:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+# Subtest: a command shows the access granted beyond the default scope and where each came from
+not ok 4 - a command shows the access granted beyond the default scope and where each came from
+  ---
+  duration_ms: 0.121459
+  type: 'test'
+  location: '/Users/nineofour/.codex/worktrees/durio-p1-t57/Durio-desktop/apps/desktop/src/approvalView.test.ts:120:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    + actual - expected
+    
+    + ''
+    - '无（只有 Workspace 与登记的工具链）'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: '无（只有 Workspace 与登记的工具链）'
+  actual: ''
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-t57/Durio-desktop/apps/desktop/src/approvalView.test.ts:121:10)
+    Test.runInAsyncScope (node:async_hooks:226:14)
+    Test.run (node:internal/test_runner/test:1402:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+    Test.postRun (node:internal/test_runner/test:1542:19)
+    Test.run (node:internal/test_runner/test:1467:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+# Subtest: a running command whose run gained access after it started is marked as needing a restart for it
+not ok 5 - a running command whose run gained access after it started is marked as needing a restart for it
+  ---
+  duration_ms: 0.11525
+  type: 'test'
+  location: '/Users/nineofour/.codex/worktrees/durio-p1-t57/Durio-desktop/apps/desktop/src/approvalView.test.ts:135:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    + actual - expected
+    
+    + ''
+    - '本 Run 的授权在此命令启动后扩大：它仍按启动时的边界运行，新授权待重启生效'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: '本 Run 的授权在此命令启动后扩大：它仍按启动时的边界运行，新授权待重启生效'
+  actual: ''
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-t57/Durio-desktop/apps/desktop/src/approvalView.test.ts:140:10)
+    Test.runInAsyncScope (node:async_hooks:226:14)
+    Test.run (node:internal/test_runner/test:1402:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+    Test.postRun (node:internal/test_runner/test:1542:19)
+    Test.run (node:internal/test_runner/test:1467:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+# Subtest: saved workspace rules show their version and whether each still applies
+not ok 6 - saved workspace rules show their version and whether each still applies
+  ---
+  duration_ms: 0.12875
+  type: 'test'
+  location: '/Users/nineofour/.codex/worktrees/durio-p1-t57/Durio-desktop/apps/desktop/src/approvalView.test.ts:152:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      {
+        lines: [],
+    +   title: ''
+    -   title: 'Workspace 规则'
+      }
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    title: 'Workspace 规则'
+    lines:
+  actual:
+    title: ''
+    lines:
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-t57/Durio-desktop/apps/desktop/src/approvalView.test.ts:153:10)
+    Test.runInAsyncScope (node:async_hooks:226:14)
+    Test.run (node:internal/test_runner/test:1402:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+    Test.postRun (node:internal/test_runner/test:1542:19)
+    Test.run (node:internal/test_runner/test:1467:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+1..6
+# tests 6
+# suites 0
+# pass 0
+# fail 6
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 75.676
