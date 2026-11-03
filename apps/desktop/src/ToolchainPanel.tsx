@@ -5,23 +5,20 @@ import type { RegisterToolchain, ToolCandidate, ToolchainDiscovery, ToolchainVie
 import { DOT, type Tone } from './runView.ts';
 import {
   candidateFacts,
-  chosen,
   commandLineToolsText,
   describeCheck,
   executionFacts,
   followToolchain,
   INSTALL_GUIDE,
-  loginPathText,
   problemText,
   PURPOSE,
-  selectionProblem,
   TOOL_NAME,
+  toolchainPanel,
   toolchainSummary,
   TOOLCHAIN_CHECKED,
   type ToolchainState,
 } from './toolchainView.ts';
-
-const TEXT: Record<Tone, string> = { ok: 'text-ok', err: 'text-err', active: 'text-active' };
+import { noticeView } from './workspaceView.ts';
 
 export function ToolchainPanel() {
   const [state, setState] = useState<ToolchainState>({ view: undefined, selection: [], busy: false });
@@ -52,6 +49,7 @@ export function ToolchainPanel() {
     return () => window.removeEventListener('focus', refresh);
   }, [panel]);
 
+  const shown = toolchainPanel(state);
   return (
     <section className="rounded-xl border border-line bg-raised p-5">
       <h2 className="mb-3 text-[15px] font-semibold text-primary">项目工具链</h2>
@@ -64,22 +62,14 @@ export function ToolchainPanel() {
         <button
           type="button"
           onClick={() => void panel.discover()}
-          disabled={state.busy}
+          disabled={shown.discover.disabled}
           className="shrink-0 rounded-md bg-durio px-4 py-1.5 text-sm font-medium text-on-durio disabled:opacity-50"
         >
-          {state.busy ? '请稍候…' : '发现工具链'}
+          {shown.discover.label}
         </button>
-        <p className={`text-sm break-all empty:hidden ${TEXT[state.notice?.tone ?? 'ok']}`}>{state.notice?.text}</p>
+        <p className={`text-sm break-all empty:hidden ${shown.notice.className}`}>{shown.notice.text}</p>
       </div>
-      {state.discovery && (
-        <Discovery
-          discovery={state.discovery}
-          selection={state.selection}
-          busy={state.busy}
-          onToggle={panel.toggle}
-          onConfirm={() => void panel.register()}
-        />
-      )}
+      <Discovery view={shown.discovery} onToggle={panel.toggle} onConfirm={() => void panel.register()} />
     </section>
   );
 }
@@ -108,7 +98,7 @@ function Facts({ facts }: { facts: Array<[string, string]> }) {
 }
 
 function Registered({ view }: { view: ToolchainView }) {
-  const clt = commandLineToolsText(view.commandLineTools);
+  const clt = noticeView(commandLineToolsText(view.commandLineTools));
   return (
     <div className="flex flex-col gap-3">
       <Line {...toolchainSummary(view)} />
@@ -127,7 +117,7 @@ function Registered({ view }: { view: ToolchainView }) {
           />
         </div>
       ))}
-      <p className={`text-sm ${TEXT[clt.tone]}`}>{clt.text}</p>
+      <p className={`text-sm ${clt.className}`}>{clt.text}</p>
       {view.execution && (
         <div className="flex flex-col gap-1">
           <p className="text-sm text-primary">受限执行将使用</p>
@@ -139,18 +129,15 @@ function Registered({ view }: { view: ToolchainView }) {
 }
 
 function Discovery(props: {
-  discovery: ToolchainDiscovery;
-  selection: string[];
-  busy: boolean;
+  view: ReturnType<typeof toolchainPanel>['discovery'];
   onToggle: (command: string) => void;
   onConfirm: () => void;
 }) {
-  const { discovery, selection, busy } = props;
-  const probe = loginPathText(discovery);
-  const missing = selectionProblem(chosen(discovery, selection));
+  if (!props.view) return null;
+  const { discovery, selection, probe, confirm } = props.view;
   return (
     <div className="mt-4 flex flex-col gap-3 border-t border-line pt-4">
-      <p className={`text-sm ${TEXT[probe.tone]}`}>{probe.text}</p>
+      <p className={`text-sm ${probe.className}`}>{probe.text}</p>
       {discovery.missing.map((kind) => (
         <p key={kind} className="text-sm text-active">
           {INSTALL_GUIDE[kind]}
@@ -166,27 +153,32 @@ function Discovery(props: {
           />
         ))}
       </ul>
-      {discovery.unusable.length > 0 && (
-        <ul className="flex flex-col gap-1 text-xs text-muted">
-          {discovery.unusable.map((tool) => (
-            <li key={tool.command} className="break-all">
-              不能登记 {TOOL_NAME[tool.kind]} {tool.command}：{problemText(tool.problem)}
-            </li>
-          ))}
-        </ul>
-      )}
+      <Unusable tools={discovery.unusable} />
       <div className="flex items-center gap-3">
         <button
           type="button"
           onClick={props.onConfirm}
-          disabled={busy || missing !== undefined}
+          disabled={confirm.disabled}
           className="shrink-0 rounded-md bg-durio px-4 py-1.5 text-sm font-medium text-on-durio disabled:opacity-50"
         >
           确认登记所选
         </button>
-        <p className="text-sm text-muted empty:hidden">{missing}</p>
+        <p className="text-sm text-muted empty:hidden">{confirm.problem}</p>
       </div>
     </div>
+  );
+}
+
+function Unusable({ tools }: { tools: ToolchainDiscovery['unusable'] }) {
+  if (tools.length === 0) return null;
+  return (
+    <ul className="flex flex-col gap-1 text-xs text-muted">
+      {tools.map((tool) => (
+        <li key={tool.command} className="break-all">
+          不能登记 {TOOL_NAME[tool.kind]} {tool.command}：{problemText(tool.problem)}
+        </li>
+      ))}
+    </ul>
   );
 }
 

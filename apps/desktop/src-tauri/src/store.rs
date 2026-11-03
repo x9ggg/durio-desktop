@@ -5,6 +5,7 @@
 //! 票 53 加 Change Batch 与写入前基线（见 [`batches`]）；票 69 加模型服务设置修订（见 [`model_settings`]）；
 //! 票 55 在 ToolCall 上记下执行它的有效授权；
 //! 票 51 加缓冲草稿、未保存门控决定与用户保存结果（见 [`buffers`]）；
+//! 票 62 加 Change Batch 的结果与改动接受（见 [`review`]）；
 //! 票 56 加命令受理回执与 Gateway 事件流（见 [`events`]）。
 
 use std::sync::{Arc, Mutex, MutexGuard};
@@ -21,7 +22,9 @@ use rusqlite::{Connection, OptionalExtension, params};
 mod batches;
 mod buffers;
 mod events;
+mod file_ops;
 mod model_settings;
+mod review;
 mod runs;
 mod startup;
 mod toolchain;
@@ -33,6 +36,7 @@ pub use buffers::{Occasion, SaveKind, StoredDraft};
 #[cfg(test)]
 pub use events::RunEvents;
 pub use events::{CommandReceipt, EventRecord, Receipted};
+pub use review::{ReviewBatch, WrittenSave};
 pub use runs::{AcceptError, AttemptEnd, BeginError, NewRun};
 pub use tools::{NewToolCall, RegisterError, ResultRequest, ToolCallBlobs, ToolCallEnd, ToolEnd};
 
@@ -460,6 +464,37 @@ const MIGRATIONS: &[&str] = &["
         CHECK ((kind = 'save') = (base_sha256 IS NOT NULL)),
         CHECK ((outcome IS NULL) = (ended_at IS NULL)),
         CHECK (written_sha256 IS NULL OR outcome IS NOT NULL)
+    ) STRICT;
+", "
+    -- 票 52：用户在文件树中的文件操作（新建文件／文件夹、重命名、移到废纸篓；票 22「用户文件操作」）。
+    -- 用户动作，不属于 Agent 改动批次。先登记意图（outcome 为空）再记录实际结果；结果没能记下时保持为空
+    -- （未知），不把意图当作已完成。操作与结果按协议的 JSON 原样保存。旧库没有这项事实，升级后为空。
+    CREATE TABLE file_operation (
+        id INTEGER PRIMARY KEY,
+        workspace_id TEXT NOT NULL REFERENCES workspace(id),
+        operation TEXT NOT NULL,
+        requested_at INTEGER NOT NULL,
+        outcome TEXT,
+        ended_at INTEGER,
+        CHECK ((outcome IS NULL) = (ended_at IS NULL))
+    ) STRICT;
+", "
+    -- 票 62：Change Batch 的结果与改动接受（票 09、票 20、票 22）。写入者收束（最后一个在途命令有结局）之后、
+    -- 释放写入归属之前，按与基线相同的保护范围再捕获一次 Workspace，作为批次的结果检查点；基线与结果比较即
+    -- 批次的创建、修改、删除与重命名。每个批次至多一个结果。改动接受是对某个已落盘版本（ObjectVersion 的 JSON）
+    -- 的审阅决定，只追加不改写：内容之后变了，旧接受保留为历史，但不作用于新内容。旧库没有这些事实，升级后为空，
+    -- 不为已有批次补造结果或接受。
+    CREATE TABLE change_batch_result (
+        batch_id TEXT PRIMARY KEY REFERENCES change_batch(id),
+        checkpoint_id TEXT NOT NULL UNIQUE REFERENCES code_checkpoint(id)
+    ) STRICT;
+    CREATE TABLE change_acceptance (
+        id INTEGER PRIMARY KEY,
+        batch_id TEXT NOT NULL REFERENCES change_batch(id),
+        path TEXT NOT NULL,
+        version TEXT NOT NULL,
+        scope TEXT NOT NULL CHECK (scope IN ('file', 'batch')),
+        accepted_at INTEGER NOT NULL
     ) STRICT;
 ", "
     -- 票 56：命令受理与 Gateway 事件流（票 07「Accepted、幂等、流与错误语义」、票 19 Q9）。客户端提交的

@@ -12,9 +12,9 @@ use std::sync::Arc;
 use base64::Engine;
 use durio_platform::Platform;
 use durio_protocol::app::{
-    CheckFile, DirectoryState, DiskState, FileContent, FileProblem, FileRefusal, FileVersion,
-    LargeLimit, LineEnding, OpenFile, OpenedFile, ReadOnly, SaveAs, SaveAsOutcome, SaveConflict,
-    SaveFile, SaveOutcome, TextEncoding, WorkspaceView,
+    CheckFile, DiskState, FileContent, FileProblem, FileRefusal, FileVersion, LargeLimit,
+    LineEnding, OpenFile, OpenedFile, ReadOnly, SaveAs, SaveAsOutcome, SaveConflict, SaveFile,
+    SaveOutcome, TextEncoding,
 };
 use sha2::{Digest, Sha256};
 
@@ -23,7 +23,7 @@ use crate::store::{CoreStore, SaveKind};
 use crate::workspace::{Workbench, access_problem as problem};
 
 /// 超过即只读纯文本（票 23 默认值）。
-const EDIT_BYTES: u64 = 20 * 1024 * 1024;
+pub(crate) const EDIT_BYTES: u64 = 20 * 1024 * 1024;
 const EDIT_LINES: usize = 300_000;
 const EDIT_LINE_CHARS: usize = 20_000;
 /// 超过即不打开（票 23 默认值）。
@@ -45,7 +45,7 @@ impl Editor {
     /// 打开 `path`：相对路径从当前 Workspace 根目录算起，绝对路径可以在 Workspace 之外（只读）。
     /// `as_text` 把二进制文件以只读文本显示（信息卡上的「仍以文本打开」）。`Err` 只表示核心库读取失败。
     pub fn open(&self, path: &str, as_text: bool) -> Result<OpenFile, String> {
-        let root = match self.root()? {
+        let root = match self.workbench.root()? {
             Ok(root) => root,
             Err(reason) => return Ok(OpenFile::NotOpened { path: None, reason }),
         };
@@ -106,7 +106,7 @@ impl Editor {
     /// 保存一个编辑缓冲（见模块说明）。只有返回 `Saved` 时写入了内容。写入前登记意图、之后记录实际结果
     /// （票 51）；登记失败时不写入。`Err` 只表示核心库读取失败。
     pub fn save(&self, request: &SaveFile) -> Result<SaveOutcome, String> {
-        let root = match self.root()? {
+        let root = match self.workbench.root()? {
             Ok(root) => root,
             Err(reason) => return Ok(SaveOutcome::Refused { reason }),
         };
@@ -242,7 +242,7 @@ impl Editor {
     /// 另存为（票 51）：在当前 Workspace 内新建 `request.path` 并写入缓冲，不覆盖已有文件。
     /// 写入前登记意图、写入后记录结果；登记失败时不写入。`Err` 只表示核心库读取失败。
     pub fn save_as(&self, request: &SaveAs) -> Result<SaveAsOutcome, String> {
-        let root = match self.root()? {
+        let root = match self.workbench.root()? {
             Ok(root) => root,
             Err(reason) => return Ok(SaveAsOutcome::Refused { reason }),
         };
@@ -343,18 +343,6 @@ impl Editor {
             .open_externally(&real, reveal)
             .map_err(|e| format!("无法交给系统打开 {}：{e}", real.display()))
     }
-
-    /// 当前 Workspace 的根目录；没有当前 Workspace 或其目录此刻不可用时为拒绝原因。
-    fn root(&self) -> Result<Result<PathBuf, FileRefusal>, String> {
-        Ok(match self.workbench.current()? {
-            None => Err(FileRefusal::NoWorkspace),
-            Some(WorkspaceView {
-                directory: DirectoryState::Unavailable { problem },
-                ..
-            }) => Err(FileRefusal::WorkspaceUnavailable { problem }),
-            Some(view) => Ok(PathBuf::from(view.workspace.root_path)),
-        })
-    }
 }
 
 /// 读取普通文件的全部内容；不是普通文件或超过打开上限时不读取。
@@ -441,7 +429,7 @@ pub(crate) fn version(bytes: &[u8]) -> FileVersion {
     }
 }
 
-fn unreadable(error: &io::Error) -> FileRefusal {
+pub(crate) fn unreadable(error: &io::Error) -> FileRefusal {
     FileRefusal::Unreadable {
         problem: problem(error),
     }
@@ -543,13 +531,14 @@ fn image(bytes: &[u8]) -> Option<&'static str> {
         .or(webp.then_some("image/webp"))
 }
 
-enum Decoded {
+/// 按编码规则解码的结果；全局搜索（票 52）按同一规则决定哪些文件是文本。
+pub(crate) enum Decoded {
     Text(TextEncoding, String),
     Binary,
     Undecodable,
 }
 
-fn decode(bytes: &[u8]) -> Decoded {
+pub(crate) fn decode(bytes: &[u8]) -> Decoded {
     let decoded = if let Some(rest) = bytes.strip_prefix(UTF8_BOM) {
         String::from_utf8(rest.to_vec())
             .ok()

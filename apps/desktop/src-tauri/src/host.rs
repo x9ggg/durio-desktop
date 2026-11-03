@@ -16,6 +16,8 @@ use crate::file_watch::FileWatch;
 use crate::gateway::{Gateway, GatewayLaunch};
 use crate::model_service::{ModelSources, select};
 use crate::model_settings::ModelConfig;
+use crate::project_files::ProjectFiles;
+use crate::review::Review;
 use crate::run_manager::{RunDeps, RunManager, UiEvent};
 use crate::store::CoreStore;
 use crate::supervisor::{SupervisorHub, SupervisorLaunch};
@@ -52,11 +54,15 @@ pub struct Host {
     pub buffers: Arc<Buffers>,
     /// 当前 Workspace 的文件监听（票 51）。
     pub files: Arc<FileWatch>,
+    /// 文件树、用户文件操作、快速打开与全局搜索（票 52）。
+    pub project: Arc<ProjectFiles>,
     /// 项目工具链的发现、登记与核对（票 54）；随包 Node 不在其中。
     pub toolchain: Arc<Toolchain>,
     /// 模型服务设置与本次启动实际选用的服务（票 69）。
     pub model: Arc<ModelConfig>,
     pub runs: Arc<RunManager>,
+    /// 按实际版本审阅与接受 Change Batch 的改动（票 62）。
+    pub review: Arc<Review>,
     pub gateway_status: watch::Receiver<GatewayStatusUpdate>,
     /// 本实例拉起的 Gateway；退出时取出并收束。
     pub gateway: Mutex<Option<Gateway>>,
@@ -149,9 +155,11 @@ impl Host {
             .map_err(|e| format!("无法建立执行监督器控制 socket：{e}"))?;
         // 启动时一次隔离自检（票 25）：未通过时照常进入工作台，只是不开始新 Run、不执行命令。
         supervisors.self_check().await;
+        let blobs = Arc::new(BlobStore::new(area.clone()));
+        let review = Arc::new(Review::new(store.clone(), blobs.clone()));
         let runs = RunManager::start(RunDeps {
             store,
-            blobs: Arc::new(BlobStore::new(area.clone())),
+            blobs,
             supervisors,
             toolchain: toolchain.clone(),
             model: selected.service,
@@ -166,11 +174,16 @@ impl Host {
             startup,
             area,
             editor: Arc::new(Editor::new(workbench.clone())),
+            project: Arc::new(ProjectFiles::new(
+                workbench.clone(),
+                Box::new(|path| durio_platform::current().move_to_trash(path)),
+            )),
             buffers,
             files,
             workbench,
             toolchain,
             model: model_config,
+            review,
             runs,
             gateway_status: gateway.status(),
             gateway: Mutex::new(Some(gateway)),

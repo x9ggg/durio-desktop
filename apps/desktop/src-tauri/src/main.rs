@@ -8,8 +8,10 @@ mod gateway;
 mod host;
 mod model_service;
 mod model_settings;
+mod project_files;
 mod redact;
 mod relay;
+mod review;
 mod run_manager;
 mod shared;
 mod store;
@@ -23,11 +25,13 @@ mod write_lease;
 use std::path::PathBuf;
 
 use durio_protocol::app::{
-    AttemptRecords, BufferDraft, CheckFile, DiskState, EVENT_GATEWAY_STATUS, GateChoice,
-    GateDecision, GatewayStatusUpdate, ModelSettings, ModelSettingsView, OpenFile, OpenWorkspace,
-    RecoveredDraft, RegisterToolchain, RunAcceptance, RunDetail, RunReadiness, RunSummary, SaveAs,
-    SaveAsOutcome, SaveFile, SaveModelSettings, SaveOutcome, StartupReport, ToolCallRecords,
-    ToolCandidate, ToolchainDiscovery, ToolchainView, WatchState, Workspace, WorkspaceView,
+    AcceptChanges, AcceptOutcome, AttemptRecords, BatchReview, BufferDraft, CheckFile, DiskState,
+    EVENT_GATEWAY_STATUS, FileDiff, FileOperation, FileOperationOutcome, GateChoice, GateDecision,
+    GatewayStatusUpdate, ListDirectory, ListFiles, ModelSettings, ModelSettingsView, OpenFile,
+    OpenWorkspace, RecoveredDraft, RegisterToolchain, RunAcceptance, RunDetail, RunReadiness,
+    RunSummary, SaveAs, SaveAsOutcome, SaveFile, SaveModelSettings, SaveOutcome, SearchOutcome,
+    SearchQuery, StartupReport, ToolCallRecords, ToolCandidate, ToolchainDiscovery, ToolchainView,
+    WatchState, Workspace, WorkspaceView,
 };
 use host::{BlockedStartup, Host, Launched};
 use model_service::ModelSources;
@@ -177,6 +181,40 @@ async fn show_file(host: State<'_, Host>, path: String, reveal: bool) -> Result<
     off_main(move || editor.show(&path, reveal)).await?
 }
 
+/// 文件树的一层（票 52）：相对当前 Workspace 根目录的目录，空串为根目录。
+#[tauri::command]
+async fn list_directory(host: State<'_, Host>, path: String) -> Result<ListDirectory, String> {
+    let project = host.project.clone();
+    off_main(move || project.list_directory(&path)).await?
+}
+
+/// 用户在文件树中的新建、重命名或删除（移到废纸篓）；不覆盖已有内容（票 52）。
+#[tauri::command]
+async fn perform_file_operation(
+    host: State<'_, Host>,
+    operation: FileOperation,
+) -> Result<FileOperationOutcome, String> {
+    let project = host.project.clone();
+    off_main(move || project.perform(&operation)).await?
+}
+
+/// 快速打开的文件清单：此刻遍历当前 Workspace（票 52）。
+#[tauri::command]
+async fn list_files(host: State<'_, Host>) -> Result<ListFiles, String> {
+    let project = host.project.clone();
+    off_main(move || project.list_files()).await?
+}
+
+/// 全局搜索当前 Workspace（票 52，不含替换）。
+#[tauri::command]
+async fn search_project(
+    host: State<'_, Host>,
+    query: SearchQuery,
+) -> Result<SearchOutcome, String> {
+    let project = host.project.clone();
+    off_main(move || project.search(&query)).await?
+}
+
 /// 已登记的项目工具链与这次按文件系统现状核对的结果（票 54）。
 #[tauri::command]
 async fn toolchain_status(host: State<'_, Host>) -> Result<ToolchainView, String> {
@@ -248,6 +286,37 @@ fn run_detail(host: State<'_, Host>, run_id: String) -> Result<Option<RunDetail>
 #[tauri::command]
 fn attempt_records(host: State<'_, Host>, attempt_id: String) -> Result<AttemptRecords, String> {
     host.runs.attempt_records(&attempt_id)
+}
+
+/// 当前 Workspace 的可审阅 Change Batch 与各改动此刻的磁盘版本（票 62）。读文件系统，不在主线程上做。
+#[tauri::command]
+async fn review_batches(
+    host: State<'_, Host>,
+    workspace_id: String,
+) -> Result<Vec<BatchReview>, String> {
+    let review = host.review.clone();
+    off_main(move || review.batches(&workspace_id)).await?
+}
+
+/// 一个改动的 Inline Diff：批次基线对此刻的磁盘内容。
+#[tauri::command]
+async fn review_diff(
+    host: State<'_, Host>,
+    batch_id: String,
+    path: String,
+) -> Result<FileDiff, String> {
+    let review = host.review.clone();
+    off_main(move || review.diff(&batch_id, &path)).await?
+}
+
+/// 逐文件或整批接受展示中的版本；宿主先按此刻的磁盘核对。
+#[tauri::command]
+async fn accept_changes(
+    host: State<'_, Host>,
+    request: AcceptChanges,
+) -> Result<AcceptOutcome, String> {
+    let review = host.review.clone();
+    off_main(move || review.accept(&request)).await?
 }
 
 #[tauri::command]
@@ -342,6 +411,10 @@ fn main() {
             recover_drafts,
             record_gate_decision,
             answer_buffer_gate,
+            list_directory,
+            perform_file_operation,
+            list_files,
+            search_project,
             toolchain_status,
             discover_toolchain,
             register_toolchain,
@@ -352,7 +425,10 @@ fn main() {
             list_runs,
             run_detail,
             attempt_records,
-            tool_call_records
+            tool_call_records,
+            review_batches,
+            review_diff,
+            accept_changes
         ])
         .build(tauri::generate_context!())
         .expect("durio 启动失败")

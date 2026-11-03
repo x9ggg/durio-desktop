@@ -1,0 +1,108 @@
+# 副本换入工作区的 searchView.ts（删去冗余的遍历顺序比较，排序本身稳定）与补测后的 searchView.test.ts；--mutate-all
+WARNING: 82 covered mutations selected in apps/desktop/src/searchView.ts.
+Wrote /private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/t52/mts/.metrics/mutate/fileTreeView.edn
+Wrote /private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/t52/mts/.metrics/mutate/searchView.edn
+KILLED    apps/desktop/src/searchView.ts:30 === -> !==
+KILLED    apps/desktop/src/searchView.ts:30 0 -> 1
+KILLED    apps/desktop/src/searchView.ts:30 || -> &&
+KILLED    apps/desktop/src/searchView.ts:30 - -> +
+KILLED    apps/desktop/src/searchView.ts:30 1 -> 0
+KILLED    apps/desktop/src/searchView.ts:39 < -> <=
+KILLED    apps/desktop/src/searchView.ts:39 0 -> 1
+KILLED    apps/desktop/src/searchView.ts:41 + -> -
+KILLED    apps/desktop/src/searchView.ts:41 1 -> 0
+KILLED    apps/desktop/src/searchView.ts:51 + -> -
+KILLED    apps/desktop/src/searchView.ts:51 1 -> 0
+SURVIVED  apps/desktop/src/searchView.ts:52 ?? -> ||
+KILLED    apps/desktop/src/searchView.ts:52 0 -> 1
+KILLED    apps/desktop/src/searchView.ts:53 delete !
+KILLED    apps/desktop/src/searchView.ts:56 + -> -
+KILLED    apps/desktop/src/searchView.ts:56 1 -> 0
+KILLED    apps/desktop/src/searchView.ts:56 + -> -
+SURVIVED  apps/desktop/src/searchView.ts:56 > -> >=
+KILLED    apps/desktop/src/searchView.ts:56 0 -> 1
+KILLED    apps/desktop/src/searchView.ts:56 && -> ||
+KILLED    apps/desktop/src/searchView.ts:56 - -> +
+KILLED    apps/desktop/src/searchView.ts:56 1 -> 0
+KILLED    apps/desktop/src/searchView.ts:56 === -> !==
+KILLED    apps/desktop/src/searchView.ts:56 - -> +
+KILLED    apps/desktop/src/searchView.ts:56 1 -> 0
+KILLED    apps/desktop/src/searchView.ts:56 0 -> 1
+KILLED    apps/desktop/src/searchView.ts:56 + -> -
+KILLED    apps/desktop/src/searchView.ts:56 0 -> 1
+KILLED    apps/desktop/src/searchView.ts:56 + -> -
+KILLED    apps/desktop/src/searchView.ts:56 >= -> >
+KILLED    apps/desktop/src/searchView.ts:56 0 -> 1
+KILLED    apps/desktop/src/searchView.ts:57 0 -> 1
+KILLED    apps/desktop/src/searchView.ts:62 - -> +
+SURVIVED  apps/desktop/src/searchView.ts:62 - -> +
+SURVIVED  apps/desktop/src/searchView.ts:62 1 -> 0
+KILLED    apps/desktop/src/searchView.ts:70 delete !
+KILLED    apps/desktop/src/searchView.ts:70 0 -> 1
+KILLED    apps/desktop/src/searchView.ts:78 - -> +
+KILLED    apps/desktop/src/searchView.ts:78 || -> &&
+KILLED    apps/desktop/src/searchView.ts:78 - -> +
+KILLED    apps/desktop/src/searchView.ts:78 || -> &&
+KILLED    apps/desktop/src/searchView.ts:78 - -> +
+KILLED    apps/desktop/src/searchView.ts:79 0 -> 1
+KILLED    apps/desktop/src/searchView.ts:86 false -> true
+KILLED    apps/desktop/src/searchView.ts:86 false -> true
+KILLED    apps/desktop/src/searchView.ts:95 false -> true
+KILLED    apps/desktop/src/searchView.ts:96 false -> true
+KILLED    apps/desktop/src/searchView.ts:104 true -> false
+KILLED    apps/desktop/src/searchView.ts:104 true -> false
+KILLED    apps/desktop/src/searchView.ts:105 false -> true
+KILLED    apps/desktop/src/searchView.ts:107 false -> true
+KILLED    apps/desktop/src/searchView.ts:110 === -> !==
+KILLED    apps/desktop/src/searchView.ts:110 false -> true
+KILLED    apps/desktop/src/searchView.ts:114 && -> ||
+KILLED    apps/desktop/src/searchView.ts:114 === -> !==
+KILLED    apps/desktop/src/searchView.ts:114 true -> false
+KILLED    apps/desktop/src/searchView.ts:122 === -> !==
+SURVIVED  apps/desktop/src/searchView.ts:137 ?? -> ||
+KILLED    apps/desktop/src/searchView.ts:139 + -> -
+KILLED    apps/desktop/src/searchView.ts:139 1 -> 0
+KILLED    apps/desktop/src/searchView.ts:140 0 -> 1
+SURVIVED  apps/desktop/src/searchView.ts:148 ?? -> ||
+KILLED    apps/desktop/src/searchView.ts:151 ?. -> .
+KILLED    apps/desktop/src/searchView.ts:195 false -> true
+KILLED    apps/desktop/src/searchView.ts:202 false -> true
+KILLED    apps/desktop/src/searchView.ts:204 delete !
+KILLED    apps/desktop/src/searchView.ts:205 true -> false
+KILLED    apps/desktop/src/searchView.ts:207 false -> true
+KILLED    apps/desktop/src/searchView.ts:209 false -> true
+KILLED    apps/desktop/src/searchView.ts:213 && -> ||
+KILLED    apps/desktop/src/searchView.ts:213 === -> !==
+SURVIVED  apps/desktop/src/searchView.ts:213 ?? -> ||
+KILLED    apps/desktop/src/searchView.ts:213 0 -> 1
+KILLED    apps/desktop/src/searchView.ts:213 + -> -
+KILLED    apps/desktop/src/searchView.ts:213 1 -> 0
+KILLED    apps/desktop/src/searchView.ts:255 > -> >=
+KILLED    apps/desktop/src/searchView.ts:255 0 -> 1
+KILLED    apps/desktop/src/searchView.ts:289 delete !
+KILLED    apps/desktop/src/searchView.ts:290 !== -> ===
+KILLED    apps/desktop/src/searchView.ts:292 delete !
+KILLED    apps/desktop/src/searchView.ts:301 && -> ||
+KILLED    apps/desktop/src/searchView.ts:301 === -> !==
+Function         Namespace   Killed  Survived  Uncovered  Sites   Score
+-----------------------------------------------------------------------
+globList         searchView       0         0          0      0    n/a
+groupOf          searchView       0         0          0      0    n/a
+outcomeProblem   searchView       0         0          0      0    n/a
+toQuery          searchView       0         0          0      0    n/a
+unreadableText   searchView       0         0          0      0    n/a
+nameLength       searchView       1         2          0      3  33.3%
+quickOpenStatus  searchView       1         1          0      2  50.0%
+quickOpenView    searchView       3         1          0      4  75.0%
+fuzzyScore       searchView      21         2          0     23  91.3%
+followSearch     searchView      11         1          0     12  91.7%
+followQuickOpen  searchView      13         0          0     13 100.0%
+isBoundary       searchView       5         0          0      5 100.0%
+isQuickOpenKey   searchView       2         0          0      2 100.0%
+listed           searchView       1         0          0      1 100.0%
+locate           searchView       4         0          0      4 100.0%
+quickOpenMatches searchView       8         0          0      8 100.0%
+searchView       searchView       3         0          0      3 100.0%
+summary          searchView       2         0          0      2 100.0%
+-----------------------------------------------------------------------
+Total                            75         7          0     82   91.5%

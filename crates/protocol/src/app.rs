@@ -535,6 +535,239 @@ pub enum WatchState {
     },
 }
 
+/// 文件树中一项本身的类型；链接不跟随（票 52）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub enum EntryKind {
+    File,
+    Directory,
+    /// 符号链接本身：不展开，打开时按编辑器规则解析。
+    Link,
+    /// 套接字、管道、设备等。
+    Other,
+}
+
+/// 文件树中的一项（票 22「文件树」、票 52）。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct TreeEntry {
+    pub name: String,
+    /// 相对 Workspace 根目录的路径，`/` 分隔。
+    pub path: String,
+    pub kind: EntryKind,
+    /// 命中忽略规则或 durio 默认排除：淡色显示、默认折叠，仍可展开与操作。
+    pub ignored: bool,
+    /// 列出时路径上的对象（卷内编号）。重命名、删除前宿主按它核对路径上仍是同一个对象。
+    pub object: String,
+}
+
+/// 列出 Workspace 中的一个目录（懒加载，每次只列一层）。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(
+    tag = "outcome",
+    rename_all = "camelCase",
+    rename_all_fields = "camelCase"
+)]
+pub enum ListDirectory {
+    /// `entries` 目录在前、自然排序，至多 2,000 项（票 23）；`total` 是可列出的全部项数。
+    /// `.git` 不列出；名称不是 UTF-8 的项不能准确操作，只计入 `unnamed`。
+    Listed {
+        path: String,
+        entries: Vec<TreeEntry>,
+        #[ts(type = "number")]
+        total: u64,
+        #[ts(type = "number")]
+        unnamed: u64,
+    },
+    NotListed {
+        path: String,
+        reason: FileRefusal,
+    },
+}
+
+/// 用户在文件树中的一次文件操作（票 22「用户文件操作」）。路径都相对当前 Workspace 根目录；
+/// `object` 是列出时看到的对象，宿主操作前核对。用户动作，不属于 Agent 改动批次。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(
+    tag = "kind",
+    rename_all = "camelCase",
+    rename_all_fields = "camelCase"
+)]
+pub enum FileOperation {
+    /// 在 `parent`（空串为根目录）中新建空文件 `name`。
+    CreateFile {
+        parent: String,
+        name: String,
+    },
+    CreateDirectory {
+        parent: String,
+        name: String,
+    },
+    /// 同一目录内改名为 `name`。
+    Rename {
+        path: String,
+        object: String,
+        name: String,
+    },
+    /// 移到废纸篓（可在访达中恢复），不永久删除。
+    Delete {
+        path: String,
+        object: String,
+    },
+}
+
+/// 文件操作的实际结果。只有 `Done` 时磁盘有变化；其余都没有改动任何东西，`Failed` 以系统报告为准。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(
+    tag = "outcome",
+    rename_all = "camelCase",
+    rename_all_fields = "camelCase"
+)]
+pub enum FileOperationOutcome {
+    /// 完成。`path`／`absolute` 是新建或改名后的位置（删除时为原位置）；改名时 `previous` 是原来的绝对路径。
+    Done {
+        path: String,
+        absolute: String,
+        previous: Option<String>,
+    },
+    /// 目标已存在：没有覆盖。
+    Exists {
+        path: String,
+    },
+    /// 列出之后这个路径上的对象已不在或换成了别的：没有操作，请刷新后再试。
+    Changed {
+        path: String,
+    },
+    /// 目标不在当前 Workspace 内（经链接指向外部）：没有操作。
+    OutsideWorkspace {
+        path: String,
+    },
+    Refused {
+        reason: FileRefusal,
+    },
+    /// 系统操作失败。
+    Failed {
+        problem: FileProblem,
+    },
+}
+
+/// 一个读不到的文件或目录。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct UnreadablePath {
+    pub path: String,
+    pub problem: FileProblem,
+}
+
+/// 快速打开的文件清单：此刻遍历当前 Workspace 得到（不依赖索引），遵守忽略规则与默认排除。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(
+    tag = "outcome",
+    rename_all = "camelCase",
+    rename_all_fields = "camelCase"
+)]
+pub enum ListFiles {
+    /// `files` 相对根目录；超过上限时 `truncated`。`unreadable` 是遍历中读不到的项。
+    Listed {
+        files: Vec<String>,
+        truncated: bool,
+        unreadable: Vec<UnreadablePath>,
+    },
+    NotListed {
+        reason: FileRefusal,
+    },
+}
+
+/// 一次全局搜索（票 22「全局搜索」，不含替换）。`include`／`exclude` 是相对根目录的 glob。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct SearchQuery {
+    pub text: String,
+    pub case_sensitive: bool,
+    pub whole_word: bool,
+    pub regex: bool,
+    pub include: Vec<String>,
+    pub exclude: Vec<String>,
+    /// 也搜索忽略规则与默认排除命中的文件（`.git` 仍不搜索）。
+    pub include_ignored: bool,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(
+    tag = "outcome",
+    rename_all = "camelCase",
+    rename_all_fields = "camelCase"
+)]
+pub enum SearchOutcome {
+    Searched {
+        files: Vec<FileMatches>,
+        stats: SearchStats,
+    },
+    InvalidPattern {
+        detail: String,
+    },
+    InvalidGlob {
+        glob: String,
+        detail: String,
+    },
+    Refused {
+        reason: FileRefusal,
+    },
+}
+
+/// 一个文件中的匹配，`version` 是搜索时读到的磁盘版本：之后文件变了，位置可能不再准确。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct FileMatches {
+    pub path: String,
+    pub version: FileVersion,
+    pub matches: Vec<TextMatch>,
+}
+
+/// 一处匹配：行、列从 1 开始，列与长度按 UTF-16 单元计（与编辑器一致）；`before`／`text`／`after`
+/// 是该行中匹配前后的上下文（过长时截短）。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct TextMatch {
+    pub line: u32,
+    pub column: u32,
+    pub length: u32,
+    pub before: String,
+    pub text: String,
+    pub after: String,
+}
+
+/// 搜索的范围与没有搜索的部分。`restricted` 是指向禁区的链接（只计数，不返回内容）；其余链接不跟随，
+/// 计入 `links`。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct SearchStats {
+    #[ts(type = "number")]
+    pub searched: u64,
+    #[ts(type = "number")]
+    pub matches: u64,
+    /// 达到哪个上限后停止；结果不完整。
+    pub limit: Option<SearchLimit>,
+    #[ts(type = "number")]
+    pub binary: u64,
+    #[ts(type = "number")]
+    pub too_large: u64,
+    #[ts(type = "number")]
+    pub restricted: u64,
+    #[ts(type = "number")]
+    pub links: u64,
+    pub unreadable: Vec<UnreadablePath>,
+}
+
+/// 搜索的上限（票 23）：10,000 处匹配、2,000 个文件、30 秒。
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub enum SearchLimit {
+    Matches,
+    Files,
+    Time,
+}
+
 /// 一个未保存缓冲的草稿（票 22「退出与崩溃」、票 51）：保存在应用数据区的核心库，供强制退出后恢复。
 /// `base` 是缓冲所依据的磁盘版本。
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
@@ -1399,6 +1632,263 @@ pub enum GapReason {
     /// 内容、路径或链接目标含宿主已知的秘密：原样保存会把秘密写入 Blob 库，脱敏后保存又不是原版本，
     /// 两者不能同时满足，所以不保存。
     SecretContent,
+}
+
+/// 文件对象在某一时刻的版本（票 09、票 62）：审阅、接受与「是否已变化」都按它比较。文件按内容摘要与大小，
+/// 链接按目标原文；权限位与修改时间不在其中。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(
+    tag = "kind",
+    rename_all = "camelCase",
+    rename_all_fields = "camelCase"
+)]
+pub enum ObjectVersion {
+    File {
+        sha256: String,
+        #[ts(type = "number")]
+        size: u64,
+    },
+    Directory,
+    Symlink {
+        target: String,
+    },
+    /// 该路径上没有对象。
+    Absent,
+}
+
+/// 此刻磁盘上的对象：读到的版本，或读不到（版本未知）。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(
+    tag = "state",
+    rename_all = "camelCase",
+    rename_all_fields = "camelCase"
+)]
+pub enum DiskObject {
+    Read { version: ObjectVersion },
+    Unreadable { detail: String },
+}
+
+/// 批次的一项改动：写入前基线与批次结果（写入者收束时捕获的磁盘）比较得出，不据文件事件或命令推测。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(
+    tag = "kind",
+    rename_all = "camelCase",
+    rename_all_fields = "camelCase"
+)]
+pub enum ChangeKind {
+    Created,
+    Modified,
+    Deleted,
+    /// 基线中的 `from` 已不在，内容完全相同的文件出现在本路径；只在一一对应时这样判断，否则分别记为删除与创建。
+    Renamed {
+        from: String,
+    },
+    /// 收束时没能确认这一项的结果版本（见原因），不能接受。
+    Unconfirmed {
+        reason: GapReason,
+    },
+}
+
+/// 混合来源的标示。没有标示的改动是批次期间观察到的改动（不据此断言出自 Agent）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub enum ChangeSource {
+    /// 批次期间或之后，用户在 durio 中保存过这个文件（宿主的保存记录）。
+    IncludesYourEdits,
+    /// 批次结果之后内容又变了，没有记录说明是谁改的。
+    AttributionUncertain,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub enum AcceptScope {
+    /// 逐文件接受。
+    File,
+    /// 整批接受。
+    Batch,
+}
+
+/// 一次改动接受（Change Acceptance）：确认保留某个已落盘版本的审阅决定。不是命令受理、Run 结束、Verification
+/// 或写入事实。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct Acceptance {
+    pub version: ObjectVersion,
+    pub scope: AcceptScope,
+    #[ts(type = "number")]
+    pub accepted_at: i64,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(
+    tag = "state",
+    rename_all = "camelCase",
+    rename_all_fields = "camelCase"
+)]
+pub enum ReviewState {
+    /// 待审阅。`superseded` 是对另一个版本的最近一次接受：内容已变，旧接受不作用于现在的内容。
+    Pending { superseded: Option<Acceptance> },
+    /// 此刻磁盘上的版本已被接受。
+    Accepted { acceptance: Acceptance },
+}
+
+/// 审阅中的一个文件。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct ReviewFile {
+    /// 相对 Workspace 根目录的路径（`/` 分隔）。
+    pub path: String,
+    pub change: ChangeKind,
+    /// 写入前基线中的版本（重命名时是 `from` 的版本）。
+    pub baseline: ObjectVersion,
+    /// 写入者收束时的版本；没能确认时为 None。
+    pub result: Option<ObjectVersion>,
+    /// 此刻磁盘上的版本：接受针对的就是它。
+    pub current: DiskObject,
+    pub sources: Vec<ChangeSource>,
+    pub review: ReviewState,
+}
+
+/// 写入者收束后记下的批次结果：一个与基线同一保护范围的代码检查点。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct BatchResult {
+    pub checkpoint_id: String,
+    #[ts(type = "number")]
+    pub captured_at: i64,
+}
+
+/// 一个可审阅的 Change Batch（基线完整、已开始写入）。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct BatchReview {
+    pub batch_id: String,
+    pub run_id: String,
+    #[ts(type = "number")]
+    pub seq: i64,
+    pub state: ChangeBatchState,
+    #[ts(type = "number")]
+    pub opened_at: i64,
+    /// 写入前基线（代码检查点）的身份。
+    pub baseline_id: String,
+    /// Workspace 根目录（真实路径）。
+    pub root_path: String,
+    /// None：写入者仍持有写入归属，或结果没能记下；此时没有可审阅的改动。
+    pub result: Option<BatchResult>,
+    pub files: Vec<ReviewFile>,
+}
+
+/// Inline Diff 的一侧。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(
+    tag = "kind",
+    rename_all = "camelCase",
+    rename_all_fields = "camelCase"
+)]
+pub enum DiffSide {
+    /// 文本内容及其版本；不存在的对象是空文本、版本为 `absent`。
+    Text {
+        version: ObjectVersion,
+        text: String,
+    },
+    /// 不按文本比较，只比较版本。
+    NotText {
+        version: ObjectVersion,
+        reason: NotTextReason,
+    },
+    Unreadable {
+        detail: String,
+    },
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub enum NotTextReason {
+    /// 目录或链接。
+    NotAFile,
+    /// 不是 UTF-8 文本（按完整文件审阅）。
+    Binary,
+    /// 超过 Inline Diff 的大小上限。
+    TooLarge,
+}
+
+/// 批次中一个文件的 Inline Diff：写入前基线对此刻磁盘上的内容。不涉及 Git 的 HEAD 或 index。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct FileDiff {
+    pub batch_id: String,
+    pub path: String,
+    /// 基线一侧（重命名时是原路径的基线内容）。
+    pub baseline: DiffSide,
+    pub current: DiffSide,
+}
+
+/// 界面展示、用户据此接受的版本。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct ShownFile {
+    pub path: String,
+    pub version: ObjectVersion,
+}
+
+/// 接受展示中的版本：逐文件（一个文件）或整批（批次的全部改动）。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct AcceptChanges {
+    pub batch_id: String,
+    pub scope: AcceptScope,
+    pub files: Vec<ShownFile>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(
+    tag = "outcome",
+    rename_all = "camelCase",
+    rename_all_fields = "camelCase"
+)]
+pub enum AcceptOutcome {
+    /// 已记录：每个文件绑定其展示的版本。
+    Accepted {
+        #[ts(type = "number")]
+        accepted_at: i64,
+    },
+    /// 展示的视图已过时（版本已变，或整批接受时漏了改动）：什么都没有记录，应刷新后重新审阅。
+    Stale {
+        files: Vec<StaleFile>,
+    },
+    Refused {
+        reason: AcceptRefusal,
+    },
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct StaleFile {
+    pub path: String,
+    /// 请求中展示的版本；整批接受时没有展示的改动为 None。
+    pub shown: Option<ObjectVersion>,
+    pub now: DiskObject,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(
+    tag = "kind",
+    rename_all = "camelCase",
+    rename_all_fields = "camelCase"
+)]
+pub enum AcceptRefusal {
+    UnknownBatch,
+    /// 写入者尚未收束（或结果没能记下）：还没有可审阅的已落盘版本。
+    NotSettled,
+    NotInBatch {
+        path: String,
+    },
+    /// 结果版本没能确认的改动不能接受。
+    Unconfirmed {
+        path: String,
+    },
+    /// 请求里没有文件，或逐文件接受不止一个文件。
+    InvalidRequest,
 }
 
 /// 项目工具链中的工具种类（票 54）：Node 与包管理器。随包 Node 只供 durio 自身使用，不在其中。

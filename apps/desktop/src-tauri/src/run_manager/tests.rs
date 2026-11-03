@@ -3138,4 +3138,167 @@ async fn no_run_starts_after_a_failed_isolation_self_check_and_the_reason_stays_
     fx.shutdown().await;
 }
 
+// ---- 票 62：按实际版本审阅与接受改动 ----
+
+impl Fx {
+    fn review(&self) -> crate::review::Review {
+        crate::review::Review::new(self.store.clone(), self.manager.blobs.clone())
+    }
+
+    /// 等 Workspace `workspace_id` 的每个可审阅批次都记下了结果（写入者收束之后）。
+    async fn settled(&self, workspace_id: &str) -> Vec<durio_protocol::app::BatchReview> {
+        let review = self.review();
+        for _ in 0..400 {
+            let batches = review.batches(workspace_id).unwrap();
+            if !batches.is_empty() && batches.iter().all(|b| b.result.is_some()) {
+                return batches;
+            }
+            tokio::time::sleep(Duration::from_millis(25)).await;
+        }
+        panic!(
+            "no batch result was recorded: {:?}",
+            review.batches(workspace_id)
+        );
+    }
+}
+
+#[tokio::test]
+async fn what_a_command_left_on_disk_becomes_its_batch_result_and_is_reviewed_by_version() {
+    use durio_protocol::app::{
+        AcceptChanges, AcceptOutcome, AcceptScope, ChangeKind, ChangeSource, DiskObject,
+        ReviewState, ShownFile,
+    };
+    let fx = fx().await;
+    std::fs::write(fx.workspace.join("edit.txt"), "v1\n").unwrap();
+    std::fs::write(fx.workspace.join("gone.txt"), "bye\n").unwrap();
+    std::fs::write(fx.workspace.join("old.txt"), "moved\n").unwrap();
+    std::fs::write(
+        fx.workspace.join("durio-probe.sh"),
+        "printf 'v2\\n' > edit.txt; rm gone.txt; mv old.txt new.txt; printf 'made\\n' > made.txt\n\
+         echo DURIO_PROBE_DONE\n",
+    )
+    .unwrap();
+
+    let run = fx.start("durio-fake:shell-probe");
+    let detail = fx.finished(&run.id).await;
+    assert_eq!(detail.run.status, RunStatus::Completed, "{detail:?}");
+    let [batch] = &fx.settled(&fx.workspace_id).await[..] else {
+        panic!("one batch");
+    };
+
+    assert_eq!(batch.run_id, run.id);
+    assert_eq!(batch.batch_id, detail.change_batches[0].id);
+    let changes: Vec<_> = batch
+        .files
+        .iter()
+        .map(|f| (f.path.as_str(), f.change.clone()))
+        .collect();
+    assert_eq!(
+        changes,
+        [
+            ("edit.txt", ChangeKind::Modified),
+            ("gone.txt", ChangeKind::Deleted),
+            ("made.txt", ChangeKind::Created),
+            (
+                "new.txt",
+                ChangeKind::Renamed {
+                    from: "old.txt".into()
+                }
+            ),
+        ]
+    );
+    let shown: Vec<_> = batch
+        .files
+        .iter()
+        .map(|f| {
+            let DiskObject::Read { version } = &f.current else {
+                panic!("{f:?}");
+            };
+            ShownFile {
+                path: f.path.clone(),
+                version: version.clone(),
+            }
+        })
+        .collect();
+    let review = fx.review();
+    let accepted = review
+        .accept(&AcceptChanges {
+            batch_id: batch.batch_id.clone(),
+            scope: AcceptScope::Batch,
+            files: shown,
+        })
+        .unwrap();
+    assert!(
+        matches!(accepted, AcceptOutcome::Accepted { .. }),
+        "{accepted:?}"
+    );
+
+    std::fs::write(fx.workspace.join("edit.txt"), "v3 from elsewhere\n").unwrap();
+    let after = &review.batches(&fx.workspace_id).unwrap()[0];
+    let edit = after.files.iter().find(|f| f.path == "edit.txt").unwrap();
+    assert!(
+        matches!(
+            edit.review,
+            ReviewState::Pending {
+                superseded: Some(_)
+            }
+        ),
+        "{edit:?}"
+    );
+    assert_eq!(edit.sources, [ChangeSource::AttributionUncertain]);
+    let made = after.files.iter().find(|f| f.path == "made.txt").unwrap();
+    assert!(
+        matches!(made.review, ReviewState::Accepted { .. }),
+        "{made:?}"
+    );
+    fx.shutdown().await;
+}
+
+#[tokio::test]
+async fn a_batch_result_is_recorded_before_the_next_overlapping_writer_takes_ownership() {
+    let fx = fx().await;
+    let nested = fx.workspace.join("packages/web");
+    std::fs::create_dir_all(&nested).unwrap();
+    std::fs::write(nested.join("durio-marker.txt"), "DURIO_WORKSPACE_MARKER\n").unwrap();
+    let nested_id = fx
+        .store
+        .lock()
+        .unwrap()
+        .register_workspace(nested.to_str().unwrap())
+        .unwrap()
+        .id;
+
+    let first = fx.start("durio-fake:shell-gated");
+    assert!(fx.appears(&fx.workspace.join("durio-shell.pid")).await);
+    let second = fx
+        .manager
+        .start_run(&nested_id, "durio-fake:shell-ok", &key())
+        .unwrap();
+    let RunAcceptance::Accepted { run: second, .. } = second else {
+        panic!("accepted: {second:?}");
+    };
+    fx.tool_registered(&second.id).await;
+    std::fs::write(fx.workspace.join("durio-go"), "").unwrap();
+    fx.finished(&first.id).await;
+    let second = fx.finished(&second.id).await;
+
+    let [earlier] = &fx.settled(&fx.workspace_id).await[..] else {
+        panic!("one batch in the parent Workspace");
+    };
+    let result = earlier.result.as_ref().unwrap();
+    let later = &second.change_batches[0];
+    assert!(
+        result.captured_at <= later.opened_at,
+        "the first batch's result ({}) was taken while it still held ownership, before {}",
+        result.captured_at,
+        later.opened_at
+    );
+    let created: Vec<_> = earlier.files.iter().map(|f| f.path.as_str()).collect();
+    assert!(
+        created.contains(&"durio-shell.pid") && !created.contains(&"packages/web/durio-ran.log"),
+        "the nested Run's write is not in the first batch: {created:?}"
+    );
+    fx.shutdown().await;
+}
+
 mod replay;

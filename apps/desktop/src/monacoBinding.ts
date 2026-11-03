@@ -4,11 +4,13 @@ import type { LineEnding } from '@durio/protocol';
 import {
   activeView,
   modelPlan,
+  revealTarget,
   type Editor,
   type EditorState,
   type Language,
   type Marker,
   type ModelSpec,
+  type Reveal,
   type Snapshot,
 } from './editorView.ts';
 import { monaco } from './monaco.ts';
@@ -47,6 +49,8 @@ export class MonacoBinding {
   /** 当前显示的标签；没有为空串。 */
   private active = '';
   private onMarkers: (markers: Marker[]) => void = () => {};
+  /** 最近一次执行的导航（票 52）。 */
+  private revealed = 0;
 
   constructor(private readonly editor: Editor) {}
 
@@ -70,6 +74,7 @@ export class MonacoBinding {
     plan.dispose.forEach((key) => this.release(key));
     plan.create.forEach((spec) => this.create(spec));
     this.show(activeView(state, languages()));
+    this.reveal(state.reveal);
   }
 
   /** 标签缓冲此刻的内容；没有模型时修订号为 -1，不会与任何已保存的修订号相同。 */
@@ -155,6 +160,18 @@ export class MonacoBinding {
     const model = this.modelOf(view.key);
     if (ed.getModel() !== model) this.swap(ed, view.key, model);
     ed.updateOptions({ readOnly: view.readOnly, ariaLabel: view.ariaLabel });
+  }
+
+  /** 把光标移到导航的位置（票 52）；每次导航只执行一次，且只在它的标签显示时。 */
+  private reveal(reveal: Reveal | undefined) {
+    const target = revealTarget(reveal, this.revealed, this.active);
+    if (!target) return;
+    this.revealed = target.seq;
+    const ed = this.instance!;
+    const position = { lineNumber: target.line, column: target.column };
+    ed.setPosition(position);
+    ed.revealPositionInCenter(position);
+    ed.focus();
   }
 
   private modelOf(key: string) {

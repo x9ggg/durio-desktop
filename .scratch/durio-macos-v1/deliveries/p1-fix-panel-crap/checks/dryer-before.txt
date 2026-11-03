@@ -1,0 +1,20 @@
+Wrote /private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/panel-crap-base/.metrics/dry.edn
+DUPLICATE score=1.00
+  apps/desktop/src/editorView.ts:121-132
+  apps/desktop/src/modelServiceView.ts:103-114
+
+DUPLICATE score=1.00
+  apps/desktop/src/editorView.ts:121-132
+  apps/desktop/src/toolchainView.ts:67-78
+
+DUPLICATE score=1.00
+  apps/desktop/src/editorView.ts:134-153
+  apps/desktop/src/workspaceView.ts:18-37
+
+DUPLICATE score=1.00
+  apps/desktop/src/modelServiceView.ts:103-114
+  apps/desktop/src/toolchainView.ts:67-78
+
+DUPLICATE score=1.00
+  apps/desktop/src/runView.ts:294-309
+  apps/desktop/src/toolchainView.ts:145-160

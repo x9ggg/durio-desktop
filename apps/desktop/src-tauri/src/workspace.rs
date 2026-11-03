@@ -9,8 +9,8 @@ use std::sync::{Arc, Mutex};
 
 use durio_platform::{AccessFailure, DirectoryIdentity, Identified, Platform, SystemLocation};
 use durio_protocol::app::{
-    DirectoryProblem, DirectoryState, FileProblem, NotOpenedReason, OpenWorkspace, Workspace,
-    WorkspaceView,
+    DirectoryProblem, DirectoryState, FileProblem, FileRefusal, NotOpenedReason, OpenWorkspace,
+    Workspace, WorkspaceView,
 };
 
 use crate::store::CoreStore;
@@ -294,6 +294,26 @@ impl Workbench {
         CoreStore::lock(&self.store)?
             .workspaces()
             .map_err(|e| format!("读取已登记的 Workspace 失败：{e}"))
+    }
+
+    /// 当前 Workspace，其目录此刻可用时；没有当前 Workspace 或目录不可用时为拒绝原因。编辑器与文件树
+    /// 都按它决定能否读写（票 50、票 52）。
+    pub fn usable(&self) -> Result<Result<Workspace, FileRefusal>, String> {
+        Ok(match self.current()? {
+            None => Err(FileRefusal::NoWorkspace),
+            Some(WorkspaceView {
+                directory: DirectoryState::Unavailable { problem },
+                ..
+            }) => Err(FileRefusal::WorkspaceUnavailable { problem }),
+            Some(view) => Ok(view.workspace),
+        })
+    }
+
+    /// 当前 Workspace 的根目录；没有当前 Workspace 或其目录此刻不可用时为拒绝原因。
+    pub fn root(&self) -> Result<Result<PathBuf, FileRefusal>, String> {
+        Ok(self
+            .usable()?
+            .map(|workspace| PathBuf::from(workspace.root_path)))
     }
 
     /// 当前 Workspace，以及这次实际读取其目录的结果。

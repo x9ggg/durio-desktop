@@ -1,0 +1,278 @@
+import { strict as assert } from 'node:assert';
+import { test } from 'node:test';
+import type { Acceptance, BatchReview, FileDiff, ObjectVersion, ReviewFile } from '@durio/protocol';
+import { acceptNotice, batchCard, diffPane, emptyLine, REVIEW_NOTE, versionText } from './reviewView.ts';
+
+const file = (sha: string, size = 3): ObjectVersion => ({ kind: 'file', sha256: sha.padEnd(64, '0'), size });
+const V1 = file('aaaa1111');
+const V2 = file('bbbb2222');
+const V3 = file('cccc3333');
+
+const reviewFile = (over: Partial<ReviewFile> = {}): ReviewFile => ({
+  path: 'src/app.ts',
+  change: { kind: 'modified' },
+  baseline: V1,
+  result: V2,
+  current: { state: 'read', version: V2 },
+  sources: [],
+  review: { state: 'pending', superseded: null },
+  ...over,
+});
+
+const batch = (over: Partial<BatchReview> = {}): BatchReview => ({
+  batchId: 'b1',
+  runId: 'r1',
+  seq: 2,
+  state: 'released',
+  openedAt: 1_000,
+  baselineId: 'cp-base',
+  rootPath: '/ws',
+  result: { checkpointId: 'cp-result', capturedAt: Date.UTC(2026, 10, 3, 8, 0, 0) },
+  files: [reviewFile()],
+  ...over,
+});
+
+const acceptance = (version: ObjectVersion, scope: Acceptance['scope'] = 'file'): Acceptance => ({
+  version,
+  scope,
+  acceptedAt: 5_000,
+});
+
+test('a settled batch lists each change with its versions, sources and review state', () => {
+  const card = batchCard(
+    batch({
+      files: [
+        reviewFile({ path: 'a.txt', change: { kind: 'created' }, baseline: { kind: 'absent' } }),
+        reviewFile({
+          path: 'b.txt',
+          change: { kind: 'deleted' },
+          result: { kind: 'absent' },
+          current: { state: 'read', version: { kind: 'absent' } },
+        }),
+        reviewFile({ path: 'c.txt', change: { kind: 'renamed', from: 'old.txt' }, baseline: V2 }),
+        reviewFile({ path: 'd.txt', sources: ['includesYourEdits'], current: { state: 'read', version: V3 } }),
+        reviewFile({
+          path: 'e.txt',
+          review: { state: 'accepted', acceptance: acceptance(V2) },
+        }),
+      ],
+    }),
+  );
+
+  assert.equal(card.title, 'Change Batch #2');
+  assert.deepEqual(card.status, { tone: 'active', label: '5 项改动 · 4 项待审阅' });
+  assert.deepEqual(card.facts[0], ['Run', 'r1']);
+  assert.deepEqual(card.facts[1], ['基线', 'cp-base']);
+  assert.deepEqual(card.facts[2], ['批次结果', 'cp-result · 捕获于 2026-11-03T08:00:00.000Z']);
+  assert.deepEqual(
+    card.files.map((f) => [f.path, f.change, f.sources, f.review.label]),
+    [
+      ['a.txt', '新建', [], '待审阅'],
+      ['b.txt', '删除', [], '待审阅'],
+      ['c.txt', '重命名（自 old.txt）', [], '待审阅'],
+      ['d.txt', '修改', ['含你的修改'], '待审阅'],
+      ['e.txt', '修改', [], `已接受 · ${V2.kind === 'file' ? V2.sha256.slice(0, 12) : ''}`],
+    ],
+  );
+  assert.deepEqual(card.files[3]!.versions, [
+    ['基线', versionText(V1)],
+    ['批次结果', versionText(V2)],
+    ['磁盘现在', versionText(V3)],
+  ]);
+  assert.deepEqual(card.files[3]!.accept, {
+    batchId: 'b1',
+    scope: 'file',
+    files: [{ path: 'd.txt', version: V3 }],
+  });
+  assert.equal(card.files[4]!.accept, undefined, 'an accepted version is not accepted again');
+  assert.equal(card.files[4]!.review.tone, 'ok');
+  assert.equal(card.files[0]!.review.tone, 'active');
+});
+
+test('versions name the object: a file by its digest and size, a link by its target', () => {
+  assert.equal(versionText(V1), `文件 · ${'aaaa1111'.padEnd(12, '0')} · 3 字节`);
+  assert.equal(versionText({ kind: 'directory' }), '目录');
+  assert.equal(versionText({ kind: 'symlink', target: '../lib' }), '链接 → ../lib');
+  assert.equal(versionText({ kind: 'absent' }), '不存在');
+  const deleted = reviewFile({
+    result: { kind: 'absent' },
+    current: { state: 'read', version: { kind: 'absent' } },
+    review: { state: 'accepted', acceptance: acceptance({ kind: 'absent' }) },
+  });
+  assert.equal(batchCard(batch({ files: [deleted] })).files[0]!.review.label, '已接受 · 不存在');
+});
+
+test('a batch still held by its writer, or without a recorded result, offers nothing to accept', () => {
+  const held = batchCard(batch({ state: 'open', result: null, files: [] }));
+  assert.equal(held.status.tone, 'active');
+  assert.match(held.status.label, /写入者.*持有写入归属/);
+  assert.equal(held.acceptAll, undefined);
+  assert.deepEqual(held.facts[2], ['批次结果', '尚未记录']);
+
+  const unrecorded = batchCard(batch({ result: null, files: [] }));
+  assert.match(unrecorded.status.label, /没有可审阅的改动/);
+  assert.equal(unrecorded.acceptAll, undefined);
+
+  const same = batchCard(batch({ files: [] }));
+  assert.deepEqual(same.status, { tone: 'ok', label: '批次结果与基线相同：没有改动' });
+});
+
+test('an acceptance whose version is no longer on disk shows the file pending again in red, with its source', () => {
+  const [row] = batchCard(
+    batch({
+      files: [
+        reviewFile({
+          current: { state: 'read', version: V3 },
+          sources: ['attributionUncertain'],
+          review: { state: 'pending', superseded: acceptance(V2) },
+        }),
+      ],
+    }),
+  ).files;
+
+  assert.equal(row!.review.tone, 'err');
+  assert.equal(row!.review.label, '待审阅 · 旧接受不作用于新内容，已刷新为待审阅');
+  assert.deepEqual(row!.sources, ['归属不确定']);
+  assert.deepEqual(row!.accept?.files, [{ path: 'src/app.ts', version: V3 }]);
+});
+
+test('an unconfirmed result or an unreadable file cannot be accepted', () => {
+  const card = batchCard(
+    batch({
+      files: [
+        reviewFile({ path: 'a', change: { kind: 'unconfirmed', reason: { kind: 'secretContent' } }, result: null }),
+        reviewFile({ path: 'b', current: { state: 'unreadable', detail: 'Permission denied' } }),
+      ],
+    }),
+  );
+
+  assert.match(card.files[0]!.change, /^结果未确认：含宿主已知的秘密/);
+  assert.equal(card.files[0]!.accept, undefined);
+  assert.deepEqual(card.files[1]!.versions[2], ['磁盘现在', '读不到：Permission denied']);
+  assert.equal(card.files[1]!.accept, undefined);
+  assert.equal(card.acceptAll, undefined, 'the whole batch needs every change acceptable');
+});
+
+test('whole-batch acceptance sends every change at its current version, and is not offered when all are accepted', () => {
+  const card = batchCard(
+    batch({
+      files: [
+        reviewFile({ path: 'a' }),
+        reviewFile({
+          path: 'b',
+          current: { state: 'read', version: V3 },
+          review: { state: 'accepted', acceptance: acceptance(V3) },
+        }),
+      ],
+    }),
+  );
+  assert.deepEqual(card.acceptAll, {
+    batchId: 'b1',
+    scope: 'batch',
+    files: [
+      { path: 'a', version: V2 },
+      { path: 'b', version: V3 },
+    ],
+  });
+
+  const done = batchCard(batch({ files: [reviewFile({ review: { state: 'accepted', acceptance: acceptance(V2) } })] }));
+  assert.equal(done.acceptAll, undefined);
+  assert.deepEqual(done.status, { tone: 'ok', label: '1 项改动 · 全部已接受' });
+});
+
+test('accept outcomes say what was recorded: acceptance is only a review decision, a stale view records nothing', () => {
+  const accepted = acceptNotice({ outcome: 'accepted', acceptedAt: 1 });
+  assert.equal(accepted.tone, 'ok');
+  assert.match(accepted.text, /没有写入任何文件/);
+  assert.match(accepted.text, /不代表 Run 已结束或验证已通过/);
+
+  const stale = acceptNotice({
+    outcome: 'stale',
+    files: [
+      { path: 'a.txt', shown: V2, now: { state: 'read', version: V3 } },
+      { path: 'b.txt', shown: null, now: { state: 'read', version: { kind: 'absent' } } },
+    ],
+  });
+  assert.equal(stale.tone, 'err');
+  assert.equal(
+    stale.text,
+    `展示的版本已过时，没有记录接受：a.txt（现在：${versionText(V3)}）；b.txt（不在所接受的视图中）。已刷新，请重新审阅。`,
+  );
+
+  const refusals = [
+    [{ kind: 'notSettled' }, '写入者尚未收束，还没有可接受的已落盘版本'],
+    [{ kind: 'unknownBatch' }, '批次不存在或不可审阅'],
+    [{ kind: 'notInBatch', path: 'x' }, 'x 不是本批次的改动'],
+    [{ kind: 'unconfirmed', path: 'x' }, 'x 的结果版本未确认，不能接受'],
+    [{ kind: 'invalidRequest' }, '接受请求无效'],
+  ] as const;
+  for (const [reason, text] of refusals) {
+    assert.deepEqual(acceptNotice({ outcome: 'refused', reason }), { tone: 'err', text });
+  }
+});
+
+test('the inline diff compares the batch baseline with the disk now; non-text sides compare versions only', () => {
+  const diff = (over: Partial<FileDiff>): FileDiff => ({
+    batchId: 'b1',
+    path: 'src/app.ts',
+    baseline: { kind: 'text', version: V1, text: 'one\n' },
+    current: { kind: 'text', version: V2, text: 'two\n' },
+    ...over,
+  });
+
+  const pane = diffPane(diff({}), 'cp-base');
+  assert.equal(pane.title, 'src/app.ts');
+  assert.equal(pane.compared, '批次基线（检查点 cp-base）→ 磁盘现在');
+  assert.deepEqual(pane.text, { original: 'one\n', modified: 'two\n' });
+  assert.deepEqual(pane.notes, [`基线 · ${versionText(V1)}`, `磁盘现在 · ${versionText(V2)}`]);
+  assert.deepEqual(pane.accept, { batchId: 'b1', scope: 'file', files: [{ path: 'src/app.ts', version: V2 }] });
+
+  const binary = diffPane(diff({ current: { kind: 'notText', version: V3, reason: 'binary' } }), 'cp-base');
+  assert.equal(binary.text, undefined, 'no text diff against a binary side');
+  assert.deepEqual(binary.notes, [
+    `基线 · ${versionText(V1)}`,
+    `磁盘现在 · ${versionText(V3)}（不是文本，按完整文件审阅）`,
+  ]);
+  assert.deepEqual(binary.accept?.files, [{ path: 'src/app.ts', version: V3 }]);
+
+  const large = diffPane(diff({ baseline: { kind: 'notText', version: V1, reason: 'tooLarge' } }), 'cp-base');
+  assert.equal(large.notes[0], `基线 · ${versionText(V1)}（超过 Inline Diff 上限，只比较版本）`);
+  const dir = diffPane(
+    diff({ current: { kind: 'notText', version: { kind: 'directory' }, reason: 'notAFile' } }),
+    'cp-base',
+  );
+  assert.equal(dir.notes[1], '磁盘现在 · 目录');
+
+  const unreadable = diffPane(diff({ current: { kind: 'unreadable', detail: 'EACCES' } }), 'cp-base');
+  assert.equal(unreadable.text, undefined);
+  assert.equal(unreadable.notes[1], '磁盘现在 · 读不到：EACCES');
+  assert.equal(unreadable.accept, undefined);
+});
+
+test('the review never claims a Git HEAD or index', () => {
+  const texts = [
+    REVIEW_NOTE,
+    JSON.stringify(batchCard(batch())),
+    JSON.stringify(
+      diffPane(
+        {
+          batchId: 'b1',
+          path: 'a',
+          baseline: { kind: 'text', version: V1, text: '' },
+          current: { kind: 'text', version: V2, text: '' },
+        },
+        'cp',
+      ),
+    ),
+  ].join('\n');
+  assert.doesNotMatch(texts, /HEAD|index|暂存区/i);
+  assert.match(REVIEW_NOTE, /审阅决定/);
+  assert.match(REVIEW_NOTE, /Run 结束/);
+  assert.match(REVIEW_NOTE, /验证/);
+  assert.match(REVIEW_NOTE, /已在磁盘上/);
+});
+
+test('a Workspace without reviewable batches says so; with batches nothing extra is shown', () => {
+  assert.equal(emptyLine([]), '当前 Workspace 还没有可审阅的 Change Batch。');
+  assert.equal(emptyLine([batch()]), '');
+});

@@ -3,7 +3,8 @@
 ID: 54
 Type: task
 Status: ready-for-agent
-State: open（2026-11-03 由协调者重新打开：关闭依据中的 TS CRAP 结论不成立，见 Comments）
+State: closed
+Resolution: completed（重新打开后修复组件 CRAP，协调者复核通过再次本地关闭；属本轮授权的技术交付，不代表 P1 用户验收）
 Assignee: none
 Blocked by: 48, 49
 Parent: 47
@@ -11,7 +12,7 @@ Stage: P1
 GitHub: none
 GitHub last known: not-created
 Sync: pending（仅本地发布；恢复后按真实映射同步正文、父子及阻塞关系）
-Updated: 2026-11-03（重新打开：组件 CRAP 超标，待修复）
+Updated: 2026-11-03（组件 CRAP 修复合入并复核，再次本地 closed／completed）
 Implementation commits: be9c1279, 5f823f3a, fda4e8d0, 81edd161；记录 3ad5c9fa；合并树检查记录 35a005ae（集成分支 codex/p1-remaining 快进至此）
 
 父规格：[47：P1 创建并运行](47-p1-create-and-run.md)。沿用其已确认范围、领域契约、验证规则与授权边界；编号为本地编号。
@@ -102,3 +103,5 @@ Implementation commits: be9c1279, 5f823f3a, fda4e8d0, 81edd161；记录 3ad5c9fa
 - 2026-11-03：实施完成，代码提交 `be9c1279`..`81edd161`，记录与证据见上 Delivery record；State 保持 open，待协调者整合核对。
 - 2026-11-03：协调者整合核对通过，本地 closed／completed，清除认领；见 Closeout record。
 - 2026-11-03（协调者，重新打开）：票 55 与协调者扫描发现，本票 crapper TS 仅以 `toolchainView.test.ts` 覆盖测量 `toolchainView.ts`，未纳入组件；按全部前端测试的 c8 覆盖，`ToolchainPanel` CC 7／0% → CRAP 56、`Discovery` CC 3／0% → CRAP 12（`deliveries/p1-coordinator/metrics-sweep-1/crapper-ts.txt`）。Delivery record 中「TS 全部 < 10」与 Closeout record 的核对结论因此不成立。原关闭与证据历史保留；修复后重新核对再关闭。功能验收结论不受影响。
+- 2026-11-03（CRAP 修复，分支 `codex/p1-fix-panel-crap`，基线 `f5f9bd17`）：提交 `f5f7d68b`。按全部前端测试的 c8 覆盖、组件纳入测量：`ToolchainPanel` CC 7／0% → 56 降为 CC 2 → 6，`Discovery` CC 3 → 12 降为 CC 2 → 6；判断移入 `toolchainView.toolchainPanel`／`discoveryView`（新增 2 个视图测试）与共用的 `workspaceView.noticeView`，不能登记列表移入 `Unusable`。改动文件全部函数 CRAP ≤ 9；dryer 前后一致；mutator 新增行仅余 `?? → ||` 等价变异，手工 18 个变异全部杀死（首轮 `selection` 透传存活，已补断言）。可见行为、文案与协议不变；原生冒烟截图 `pc-02`～`pc-04`。pre-commit `pnpm check` PASS。证据见 [deliveries/p1-fix-panel-crap](../deliveries/p1-fix-panel-crap/README.md)。State 保持 open，待协调者重新核对。
+- 2026-11-03（协调者，再次关闭）：指标修复分支 `codex/p1-fix-panel-crap`（`f5f7d68b`）经合并 `a9e7a76a` 进入集成分支（`acd6ad9c`，合并树 `pnpm check` PASS）；协调者按同一口径复扫（`deliveries/p1-coordinator/metrics-sweep-2/crapper-ts.txt`）：`ToolchainPanel` 6、`Discovery` 6，本票全部函数 < 10。原关闭、重新打开与修复记录均保留；本票再次 closed／completed。

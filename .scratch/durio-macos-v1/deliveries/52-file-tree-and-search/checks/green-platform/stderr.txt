@@ -1,0 +1,3 @@
+   Compiling durio-platform v0.1.0 (/Users/nineofour/.codex/worktrees/durio-p1-t52/Durio-desktop/crates/platform)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.37s
+     Running tests/file_operations.rs (target/debug/deps/file_operations-f275d8a5078e01cb)

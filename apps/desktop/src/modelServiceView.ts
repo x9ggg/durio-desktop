@@ -12,7 +12,7 @@ import type {
   SaveModelSettings,
 } from '@durio/protocol';
 import { latestOnly, type Tone } from './runView.ts';
-import type { Notice } from './workspaceView.ts';
+import { noticeView, type Notice } from './workspaceView.ts';
 
 type Line = { tone: Tone; label: string; detail: string };
 
@@ -123,6 +123,32 @@ export type ModelSettingsState = {
   busy: boolean;
   notice?: Notice;
 };
+
+/** 模型服务面板显示的内容；组件只按它渲染。读到设置之前只有读取提示，没有当前设置与表单。 */
+export function modelServicePanel(state: ModelSettingsState | undefined) {
+  if (!state?.view) return { current: undefined, form: undefined };
+  return {
+    current: currentView(state.view),
+    form: {
+      draft: state.draft,
+      keychainService: state.view.keychainService,
+      save: { label: state.busy ? '请稍候…' : '保存设置', disabled: state.busy },
+      notice: noticeView(state.notice),
+    },
+  };
+}
+
+/** 本次启动实际选用、已保存修订的命名凭证状态，以及修订何时生效。 */
+function currentView(view: ModelSettingsView) {
+  return {
+    active: activeLine(view.active),
+    saved: view.saved
+      ? `已保存设置修订 ${view.saved.revision}（${new Date(view.saved.savedAt).toLocaleString('zh-CN')}）的命名凭证`
+      : '已保存的设置',
+    credential: credentialLine(view.credential, view.saved?.settings.credentialName ?? ''),
+    pending: pendingText(view),
+  };
+}
 
 export type ModelSettingsHost = {
   read: () => Promise<ModelSettingsView>;

@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "verdict": "INVALID",
+  "reason": "expected diagnostics are absent from the failing target; Cargo comparisons require captured test output",
+  "baseline": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-t62/Durio-desktop/.scratch/durio-macos-v1/deliveries/62-version-bound-review/checks/manual-mutants/m1-lease-released-before-result-baseline/receipt.json",
+    "sha256": "9005443d396ee7ae651cf190430b50cf9ba29feaa969b76463b17009c1d7b304"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-t62/Durio-desktop/.scratch/durio-macos-v1/deliveries/62-version-bound-review/checks/manual-mutants/m1-lease-released-before-result-mutant/receipt.json",
+    "sha256": "34bd6d729d75b0f70b4022e81a1059cd90a8406337a050202d083e64f33a48ac"
+  },
+  "actualChanges": [
+    "apps/desktop/src-tauri/src/run_manager.rs"
+  ],
+  "failureContains": [
+    "while it still held ownership",
+    "not in the first batch"
+  ],
+  "killedBy": []
+}

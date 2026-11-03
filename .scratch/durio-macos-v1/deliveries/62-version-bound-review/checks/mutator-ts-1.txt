@@ -1,0 +1,52 @@
+# 票 62 隔离副本 /private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/wt62m（工作区快照，未提交 UI）；mutator --no-coverage，测试命令只跑 reviewView.test.ts
+Wrote /private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/wt62m/.metrics/mutate/reviewView.edn
+KILLED    apps/desktop/src/reviewView.ts:43 0 -> 1
+KILLED    apps/desktop/src/reviewView.ts:54 === -> !==
+KILLED    apps/desktop/src/reviewView.ts:78 === -> !==
+KILLED    apps/desktop/src/reviewView.ts:80 === -> !==
+KILLED    apps/desktop/src/reviewView.ts:80 0 -> 1
+KILLED    apps/desktop/src/reviewView.ts:89 === -> !==
+KILLED    apps/desktop/src/reviewView.ts:89 || -> &&
+KILLED    apps/desktop/src/reviewView.ts:89 !== -> ===
+KILLED    apps/desktop/src/reviewView.ts:95 === -> !==
+KILLED    apps/desktop/src/reviewView.ts:106 && -> ||
+KILLED    apps/desktop/src/reviewView.ts:113 === -> !==
+KILLED    apps/desktop/src/reviewView.ts:114 delete !
+KILLED    apps/desktop/src/reviewView.ts:114 || -> &&
+KILLED    apps/desktop/src/reviewView.ts:114 === -> !==
+KILLED    apps/desktop/src/reviewView.ts:120 delete !
+KILLED    apps/desktop/src/reviewView.ts:120 && -> ||
+KILLED    apps/desktop/src/reviewView.ts:120 === -> !==
+KILLED    apps/desktop/src/reviewView.ts:123 delete !
+KILLED    apps/desktop/src/reviewView.ts:125 === -> !==
+KILLED    apps/desktop/src/reviewView.ts:125 0 -> 1
+KILLED    apps/desktop/src/reviewView.ts:126 === -> !==
+KILLED    apps/desktop/src/reviewView.ts:127 === -> !==
+KILLED    apps/desktop/src/reviewView.ts:127 0 -> 1
+KILLED    apps/desktop/src/reviewView.ts:202 === -> !==
+KILLED    apps/desktop/src/reviewView.ts:203 === -> !==
+KILLED    apps/desktop/src/reviewView.ts:211 === -> !==
+KILLED    apps/desktop/src/reviewView.ts:211 && -> ||
+KILLED    apps/desktop/src/reviewView.ts:211 === -> !==
+KILLED    apps/desktop/src/reviewView.ts:220 === -> !==
+KILLED    apps/desktop/src/reviewView.ts:228 === -> !==
+KILLED    apps/desktop/src/reviewView.ts:228 0 -> 1
+Function     Namespace   Killed  Survived  Uncovered  Sites   Score
+-------------------------------------------------------------------
+acceptNotice reviewView       0         0          0      0    n/a
+batchCard    reviewView       0         0          0      0    n/a
+changeText   reviewView       0         0          0      0    n/a
+refusalText  reviewView       0         0          0      0    n/a
+staleText    reviewView       0         0          0      0    n/a
+acceptAll    reviewView       4         0          0      4 100.0%
+acceptable   reviewView       3         0          0      3 100.0%
+batchStatus  reviewView       9         0          0      9 100.0%
+diffPane     reviewView       4         0          0      4 100.0%
+diskText     reviewView       1         0          0      1 100.0%
+emptyLine    reviewView       2         0          0      2 100.0%
+fileRow      reviewView       2         0          0      2 100.0%
+reviewText   reviewView       3         0          0      3 100.0%
+sideNote     reviewView       2         0          0      2 100.0%
+versionText  reviewView       1         0          0      1 100.0%
+-------------------------------------------------------------------
+Total                        31         0          0     31  100.0%

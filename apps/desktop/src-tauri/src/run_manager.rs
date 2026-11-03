@@ -13,6 +13,7 @@
 //! - 首次受管写入前（票 53，[`RunManager::write_batch`]）：Run 取得 Workspace 写入归属（实际重叠的范围串行，
 //!   [`WriteCoordinator`]），登记 Change Batch 并捕获写入前基线；基线完整才执行命令。本 Run 之后的命令沿用该批次；
 //!   Run 结束时批次收束、写入归属释放。shell 命令可能写入 Workspace 的任何文件，所以每个 shell 命令都按受管写入处理。
+//! - 写入者收束（票 62，[`HeldBatch`]）：最后一个在途命令有结局之后，先捕获并记下批次结果，再释放写入归属。
 //! - 交还 Provider 的只有完整输出的 Blob 引用；Gateway 凭本 Run 的读取 token 经读取短连接取回字节
 //!   （[`RunManager::on_tool_read`]）。Run 结束、停止或出现缺口即撤销读取资格并收束在途读取。
 //! - UI 读到的 Run、请求与响应全部来自核心库与 Blob 库。
@@ -40,6 +41,7 @@ use crate::gateway::{GatewayLink, ToolOutputRead, answer_tool_read, mint_token};
 use crate::model_service::{ENV_BASE_URL, ENV_CREDENTIAL_VAR, ENV_MODEL_ID, ModelService};
 use crate::redact::Redactor;
 use crate::relay::{Relay, RelayDeps, RelayEvent, tool_results};
+use crate::review;
 use crate::shared::{constant_time_eq, unpoisoned};
 use crate::store::{
     AcceptError, CommandReceipt, CoreStore, EventRecord, NewRun, NewToolCall, Receipted,
@@ -158,7 +160,7 @@ pub struct RunManager {
     writes: Arc<WriteCoordinator>,
     /// 中继每记下一次模型调用记录、或有 Run／ToolCall 被停止时加一；准备中的 ToolCall 等它后重新核对。
     progress: watch::Sender<u64>,
-    notify: Box<dyn Fn(UiEvent) + Send + Sync>,
+    notify: Notify,
     #[cfg(test)]
     tamper_relay_token: std::sync::atomic::AtomicBool,
     /// 测试接缝：唯一派发点核对生命周期之后、命令入队之前调用（此时持有派发锁）。
@@ -289,7 +291,57 @@ type SupervisorSlot = Arc<OnceCell<Result<Arc<Supervisor>, String>>>;
 
 /// 本 Run 打开的 Change Batch 持有的写入归属；None 表示还没有可写入的批次。ToolCall 执行期间也持有它，
 /// Run 结束后归属在最后一个在途命令有结局时才释放。
-type WriteSlot = Arc<tokio::sync::Mutex<Option<WriteLease>>>;
+type WriteSlot = Arc<tokio::sync::Mutex<Option<HeldBatch>>>;
+
+type Notify = Arc<dyn Fn(UiEvent) + Send + Sync>;
+
+/// 本 Run 打开的、基线完整的批次持有的写入归属。最后一个持有者丢弃它（写入者收束：Run 已结束、在途命令都有了
+/// 结局）时，先捕获并记下批次结果（[`review::record_result`]），再释放写入归属：下一个重叠的写入者看到的是
+/// 结果之后的磁盘。结果记不下来只报告（批次显示为没有结果、不可审阅），不阻止释放。
+struct HeldBatch(Option<Settle>);
+
+struct Settle {
+    lease: WriteLease,
+    store: Arc<Mutex<CoreStore>>,
+    blobs: Arc<BlobStore>,
+    batch_id: String,
+    run_id: String,
+    root: std::path::PathBuf,
+    secrets: Redactor,
+    notify: Notify,
+}
+
+impl Settle {
+    fn record(self) {
+        let recorded = review::record_result(
+            &self.store,
+            &self.blobs,
+            &self.batch_id,
+            &self.root,
+            &self.secrets,
+        );
+        if let Err(e) = recorded {
+            eprintln!("[durio] Change Batch {} 的结果没有记下：{e}", self.batch_id);
+        }
+        drop(self.lease);
+        (self.notify)(UiEvent::RunChanged(RunChanged {
+            run_id: self.run_id,
+        }));
+    }
+}
+
+impl Drop for HeldBatch {
+    /// 捕获要读整个 Workspace：在运行时内放到阻塞线程池；运行时之外（应用退出时）就地完成。
+    fn drop(&mut self) {
+        let Some(settle) = self.0.take() else {
+            return;
+        };
+        match tokio::runtime::Handle::try_current() {
+            Ok(runtime) => drop(runtime.spawn_blocking(move || settle.record())),
+            Err(_) => settle.record(),
+        }
+    }
+}
 
 type ToolKey = (String, String);
 
@@ -414,7 +466,7 @@ impl RunManager {
             toolchain: deps.toolchain,
             writes: WriteCoordinator::new(),
             progress: watch::channel(0).0,
-            notify: deps.notify,
+            notify: Arc::from(deps.notify),
             #[cfg(test)]
             tamper_relay_token: Default::default(),
             #[cfg(test)]
@@ -1242,7 +1294,7 @@ impl RunManager {
         redactor: &Redactor,
         scope: &WriteScope,
         lease: WriteLease,
-    ) -> Result<WriteLease, ToolExecResult> {
+    ) -> Result<HeldBatch, ToolExecResult> {
         let run_id = &key.0;
         let unrecorded = |detail: String| {
             let _ = self.not_started(key, tool_call_id, redactor, format!("{detail}，命令未执行"));
@@ -1273,7 +1325,16 @@ impl RunManager {
             .map_err(|e| unrecorded(format!("写入前基线写入失败：{e}")))?;
         self.changed(run_id);
         if captured.complete() {
-            return Ok(lease);
+            return Ok(HeldBatch(Some(Settle {
+                lease,
+                store: self.store.clone(),
+                blobs: self.blobs.clone(),
+                batch_id: batch,
+                run_id: run_id.clone(),
+                root: scope.root().to_owned(),
+                secrets: redactor.clone(),
+                notify: self.notify.clone(),
+            })));
         }
         drop(lease);
         let gaps = captured.gaps.len();
