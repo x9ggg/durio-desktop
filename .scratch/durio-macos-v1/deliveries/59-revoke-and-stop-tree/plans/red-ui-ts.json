@@ -1,0 +1,17 @@
+{
+  "argv": ["apps/desktop/sidecars/node/bin/node", "--test", "--test-reporter=tap", "apps/desktop/src/runView.test.ts", "apps/desktop/src/approvalView.test.ts"],
+  "parser": "tap",
+  "phase": "red",
+  "inputs": ["apps/desktop/src", "packages/protocol/src"],
+  "expectedTests": [
+    "an answered, expired or stale approval shows its real state and can no longer be answered",
+    "saved workspace rules show their version and whether each still applies",
+    "票 59: only an approval in force, in a run that still runs, can be revoked, and the reply says what happened",
+    "a tool call shows its command, executor, workspace and the requests it came from and went to",
+    "a failed, unknown or unstarted command is never shown as a success",
+    "票 59: why the host stopped a command and how its process group was collected are shown beside its real end",
+    "票 59: a live run can be stopped once; stopping, ended-by-stop and unsettled collection read apart"
+  ],
+  "timeoutMs": 120000,
+  "environment": "随包 Node；纯展示函数；实现前：stopView／stopAnswerLine／canRevoke／revokeLine 为桩，ToolCall 不展示宿主停止与收束，已撤销状态与规则身份未展示"
+}

@@ -1,0 +1,16 @@
+   Compiling durio-desktop v0.1.0 (/Users/nineofour/.codex/worktrees/durio-p1-t59/Durio-desktop/apps/desktop/src-tauri)
+warning: variant `Closed` is never constructed
+   --> apps/desktop/src-tauri/src/relay.rs:126:5
+    |
+124 | enum Unsent {
+    |      ------ variant in this enum
+125 |     /// 最终发送判定时端点已关闭（Run 已停止或已结束）：不是记录缺口。
+126 |     Closed,
+    |     ^^^^^^
+    |
+    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: `durio-desktop` (bin "durio-desktop" test) generated 1 warning
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 5.37s
+     Running unittests src/main.rs (target/debug/deps/durio_desktop-90a560e97911c52e)
+error: test failed, to rerun pass `-p durio-desktop --bin durio-desktop`

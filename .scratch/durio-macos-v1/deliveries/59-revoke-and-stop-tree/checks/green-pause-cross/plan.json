@@ -1,0 +1,33 @@
+{
+  "argv": [
+    "cargo",
+    "test",
+    "-p",
+    "durio-desktop",
+    "--",
+    "--color",
+    "never",
+    "--test-threads",
+    "3",
+    "run_manager::tests::stop::stopping_a_run",
+    "run_manager::tests::stop::revoking_an_approval_given_while_paused"
+  ],
+  "parser": "cargo",
+  "phase": "green",
+  "inputs": [
+    "apps/desktop/src-tauri/src",
+    "crates",
+    "packages/gateway/src",
+    "scripts/fake-upstream",
+    "Cargo.toml",
+    "Cargo.lock",
+    "pnpm-lock.yaml"
+  ],
+  "expectedTests": [
+    "run_manager::tests::stop::stopping_a_run_paused_at_the_dispatch_point_answers_the_held_call_without_dispatching_it",
+    "run_manager::tests::stop::stopping_a_run_whose_finished_result_is_held_by_the_pause_hands_it_over_and_ends",
+    "run_manager::tests::stop::revoking_an_approval_given_while_paused_refuses_the_held_call_and_the_pause_stays"
+  ],
+  "timeoutMs": 900000,
+  "environment": "同上；交叉修复之后：停止经 not_running 生效（暂停不再扣住）并移除暂停，撤销把批准记为它所批准操作的来源"
+}

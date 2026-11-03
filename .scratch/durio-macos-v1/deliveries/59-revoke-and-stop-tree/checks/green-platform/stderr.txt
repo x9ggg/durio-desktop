@@ -1,0 +1,12 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.06s
+     Running unittests src/lib.rs (target/debug/deps/durio_platform-05bcf2c792262e9b)
+     Running tests/account.rs (target/debug/deps/account-3e2aa85492ce440b)
+     Running tests/file_operations.rs (target/debug/deps/file_operations-f275d8a5078e01cb)
+     Running tests/keychain.rs (target/debug/deps/keychain-85779ec80c696945)
+     Running tests/open_externally.rs (target/debug/deps/open_externally-a08af9d7e5961f81)
+     Running tests/process_group.rs (target/debug/deps/process_group-732435d9da9a0e5e)
+error: test failed, to rerun pass `-p durio-platform --test process_group`
+     Running tests/workspace_roots.rs (target/debug/deps/workspace_roots-020c3aa45548176c)
+   Doc-tests durio_platform
+error: 1 target failed:
+    `-p durio-platform --test process_group`

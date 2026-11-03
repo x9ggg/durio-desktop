@@ -1,0 +1,131 @@
+{
+  "schemaVersion": 1,
+  "root": "/Users/nineofour/.codex/worktrees/durio-p1-t59/Durio-desktop",
+  "git": {
+    "head": "0cf5d3d3771486152763bb4584b2320bfce338ad",
+    "branch": "codex/p1-59-revoke-and-stop-tree"
+  },
+  "node": "v26.8.2",
+  "omittedEnvironment": [
+    "NODE_TEST_CONTEXT"
+  ],
+  "startedAt": "2026-11-03T18:15:06.391Z",
+  "finishedAt": "2026-11-03T18:15:10.822Z",
+  "plan": {
+    "argv": [
+      "cargo",
+      "test",
+      "-p",
+      "durio-supervisor",
+      "--no-fail-fast",
+      "--",
+      "--color",
+      "never"
+    ],
+    "parser": "cargo",
+    "phase": "green",
+    "inputs": [
+      "crates",
+      "Cargo.toml",
+      "Cargo.lock"
+    ],
+    "expectedTests": [
+      "a_stop_reaches_the_whole_process_group_of_that_command_and_asks_it_to_exit_first",
+      "a_started_command_reports_its_leader_and_start_before_its_result",
+      "a_command_that_exits_on_the_stop_within_the_grace_keeps_its_own_exit",
+      "a_background_writer_that_ignores_the_stop_is_killed_after_the_grace_while_the_leader_is_held",
+      "what_a_command_leaves_running_in_the_background_ends_with_it"
+    ],
+    "timeoutMs": 400000,
+    "environment": "macOS 27.2 arm64；真实监督器进程、sandbox-exec 与 bash 3.2，测试扮演宿主；实现后"
+  },
+  "inputs": {
+    "Cargo.lock": "15f524ad9e0e092838030c97406c882afa9284cd8f1006c63e9e94ec90c72540",
+    "Cargo.toml": "5676594850d39d97763d1cd1ec8016b687fda494806a24d2e451f96bdd76dcf7",
+    "crates/platform/Cargo.toml": "81c80cc41857c6cac64870a482edc6e2b24cca0e9b0113a0a797135634daccdd",
+    "crates/platform/src/group.rs": "4450c023714191237cf9d9774c6d17a76a244d4439ed59a78f271bd18de595fd",
+    "crates/platform/src/keychain.rs": "5219be02f16a8b6611cf5d602f8a575e9542c1d6d8557fa64090c3d5a438a3e5",
+    "crates/platform/src/lib.rs": "d2cf1d48870fd48e748c81d4a19d953f894a90ade473ea07f987ff81cdec495c",
+    "crates/platform/src/macos.rs": "6d2aa2923b0472f7329a23be11d14dd045558f0cf6bd01476bd2dbedb6ddb72b",
+    "crates/platform/tests/account.rs": "774ec00fc4a6c5a0148e68b81babc57477b47fc1ca072fe88df0966bc2f106f1",
+    "crates/platform/tests/file_operations.rs": "c6c4df66bc78c5da701299e6db362b161c66176c63b4f30dac43d96284362d04",
+    "crates/platform/tests/keychain.rs": "2a164c2546dd59beb191b2dd10a4835e1f25d3561484b589b91ebe0d4418e985",
+    "crates/platform/tests/open_externally.rs": "97bf1e621ccf6843fe461c80e7a624b9dac20124b335e074289620c771e21fac",
+    "crates/platform/tests/process_group.rs": "af72e7db6a596ca7c984b3152abe1d39b8303a1f7459e47eed61f426d5c8e52e",
+    "crates/platform/tests/workspace_roots.rs": "55992e975fbeee801909815d09b4002585c44c63be951f16c88fbecdea9bfeb8",
+    "crates/protocol/Cargo.toml": "147da1a5d7b2f4f526fc38c62cf6e19eaffc318b0955df47b7f5c219b4e5ed6f",
+    "crates/protocol/src/app.rs": "1602fa40946273555e0699c761c0d0105969a0e88a6f2774b5c5c186791121d8",
+    "crates/protocol/src/bin/gen-ts.rs": "3d4972fef7cae8d382a1df2eb0e1b8e23ccf6bc1626b9cec33fb3c454bfd4548",
+    "crates/protocol/src/control.rs": "c20b5649eab8bf16fbb39930e6b0e007705a72047e6e66bbae0bd96d1491ffa2",
+    "crates/protocol/src/lib.rs": "995458b05b0f179b52004ef33b34b165b706a1f770217041dda92f36506459a2",
+    "crates/protocol/src/supervisor.rs": "42dbd1c437293891dff5ffbb66cacdcbf4aa50d8c4c141696efc4fed866b4222",
+    "crates/protocol/tests/gen_ts.rs": "c66d9b30404da4257bcf9e1c0f93434f78e91ec77a2cb754401741b2c9933754",
+    "crates/supervisor/Cargo.toml": "e3464b10b4a5922af784bbcc9458172fa974c4b4a58b122ad8b1b467505fd19f",
+    "crates/supervisor/src/lib.rs": "0f484c9d412104290875cac84e6f0214acc1150d61df3f3d4e94cd516498a135",
+    "crates/supervisor/src/main.rs": "d4baf4800923aad68a837cef137c82ebe1162cec874d64fe0ea36985853883fd",
+    "crates/supervisor/src/seatbelt.rs": "01ad23096507c5194f8da853471afc5a657e5c712887d958040f228da0e6e4d4",
+    "crates/supervisor/tests/supervisor.rs": "87ae87fc0f09ef993047d7a70d08bd9c050153c350688484ae4bd4a8ade2e356"
+  },
+  "inputsAfter": {
+    "Cargo.lock": "15f524ad9e0e092838030c97406c882afa9284cd8f1006c63e9e94ec90c72540",
+    "Cargo.toml": "5676594850d39d97763d1cd1ec8016b687fda494806a24d2e451f96bdd76dcf7",
+    "crates/platform/Cargo.toml": "81c80cc41857c6cac64870a482edc6e2b24cca0e9b0113a0a797135634daccdd",
+    "crates/platform/src/group.rs": "4450c023714191237cf9d9774c6d17a76a244d4439ed59a78f271bd18de595fd",
+    "crates/platform/src/keychain.rs": "5219be02f16a8b6611cf5d602f8a575e9542c1d6d8557fa64090c3d5a438a3e5",
+    "crates/platform/src/lib.rs": "d2cf1d48870fd48e748c81d4a19d953f894a90ade473ea07f987ff81cdec495c",
+    "crates/platform/src/macos.rs": "6d2aa2923b0472f7329a23be11d14dd045558f0cf6bd01476bd2dbedb6ddb72b",
+    "crates/platform/tests/account.rs": "774ec00fc4a6c5a0148e68b81babc57477b47fc1ca072fe88df0966bc2f106f1",
+    "crates/platform/tests/file_operations.rs": "c6c4df66bc78c5da701299e6db362b161c66176c63b4f30dac43d96284362d04",
+    "crates/platform/tests/keychain.rs": "2a164c2546dd59beb191b2dd10a4835e1f25d3561484b589b91ebe0d4418e985",
+    "crates/platform/tests/open_externally.rs": "97bf1e621ccf6843fe461c80e7a624b9dac20124b335e074289620c771e21fac",
+    "crates/platform/tests/process_group.rs": "af72e7db6a596ca7c984b3152abe1d39b8303a1f7459e47eed61f426d5c8e52e",
+    "crates/platform/tests/workspace_roots.rs": "55992e975fbeee801909815d09b4002585c44c63be951f16c88fbecdea9bfeb8",
+    "crates/protocol/Cargo.toml": "147da1a5d7b2f4f526fc38c62cf6e19eaffc318b0955df47b7f5c219b4e5ed6f",
+    "crates/protocol/src/app.rs": "1602fa40946273555e0699c761c0d0105969a0e88a6f2774b5c5c186791121d8",
+    "crates/protocol/src/bin/gen-ts.rs": "3d4972fef7cae8d382a1df2eb0e1b8e23ccf6bc1626b9cec33fb3c454bfd4548",
+    "crates/protocol/src/control.rs": "c20b5649eab8bf16fbb39930e6b0e007705a72047e6e66bbae0bd96d1491ffa2",
+    "crates/protocol/src/lib.rs": "995458b05b0f179b52004ef33b34b165b706a1f770217041dda92f36506459a2",
+    "crates/protocol/src/supervisor.rs": "42dbd1c437293891dff5ffbb66cacdcbf4aa50d8c4c141696efc4fed866b4222",
+    "crates/protocol/tests/gen_ts.rs": "c66d9b30404da4257bcf9e1c0f93434f78e91ec77a2cb754401741b2c9933754",
+    "crates/supervisor/Cargo.toml": "e3464b10b4a5922af784bbcc9458172fa974c4b4a58b122ad8b1b467505fd19f",
+    "crates/supervisor/src/lib.rs": "0f484c9d412104290875cac84e6f0214acc1150d61df3f3d4e94cd516498a135",
+    "crates/supervisor/src/main.rs": "d4baf4800923aad68a837cef137c82ebe1162cec874d64fe0ea36985853883fd",
+    "crates/supervisor/src/seatbelt.rs": "01ad23096507c5194f8da853471afc5a657e5c712887d958040f228da0e6e4d4",
+    "crates/supervisor/tests/supervisor.rs": "87ae87fc0f09ef993047d7a70d08bd9c050153c350688484ae4bd4a8ade2e356"
+  },
+  "snapshotError": null,
+  "process": {
+    "exitCode": 0,
+    "signal": null,
+    "timedOut": false,
+    "error": null
+  },
+  "verdict": "PASS",
+  "tests": {
+    "seatbelt::tests::a_grant_without_writable_roots_can_write_nowhere": "passed",
+    "seatbelt::tests::paths_with_quotes_and_backslashes_are_granted_as_written": "passed",
+    "a_command_that_cannot_start_is_reported_as_such": "passed",
+    "a_boundary_that_cannot_be_entered_is_reported_as_never_started": "passed",
+    "a_started_command_reports_its_leader_and_start_before_its_result": "passed",
+    "a_command_runs_in_its_cwd_with_only_the_given_environment_and_reports_output_and_exit": "passed",
+    "a_supervisor_rejected_by_the_host_exits_without_running_anything": "passed",
+    "a_command_that_exits_on_the_stop_within_the_grace_keeps_its_own_exit": "passed",
+    "a_hardlink_from_outside_the_writable_roots_is_refused_and_one_inside_is_not": "passed",
+    "a_stop_reaches_the_whole_process_group_of_that_command_and_asks_it_to_exit_first": "passed",
+    "the_command_cannot_read_or_signal_the_supervisor_process_or_open_a_terminal": "passed",
+    "loopback_and_unix_sockets_are_refused_but_the_command_runs_on": "passed",
+    "the_home_is_invisible_except_for_the_granted_paths_beneath_it": "passed",
+    "what_a_command_leaves_running_in_the_background_ends_with_it": "passed",
+    "when_the_control_connection_ends_children_forked_during_the_stop_are_stopped_too": "passed",
+    "when_the_control_connection_ends_running_commands_stop_and_the_supervisor_exits": "passed",
+    "a_command_that_ends_while_its_background_children_fork_leaves_nothing_behind": "passed",
+    "a_kill_that_arrives_with_its_exec_stops_the_command_before_it_starts": "passed",
+    "a_command_reads_and_writes_only_where_its_grant_allows": "passed",
+    "a_background_writer_that_ignores_the_stop_is_killed_after_the_grace_while_the_leader_is_held": "passed"
+  },
+  "artifacts": {
+    "plan.json": "3436bb4ec8715c6473a1aa405ca583fa12e10ea4592c13e90c30c175d28845da",
+    "stdout.txt": "77e4f78cafea05f7e9f437faad4080b222b78c3b9af9624df999a132bced60cd",
+    "stderr.txt": "2003039091f9e873df8d5702bbdfa3358c2ef2bdeb769ff641b95101418f80e9"
+  }
+}
