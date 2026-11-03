@@ -1,0 +1,297 @@
+//! 打开目录进入工作台（票 49、票 22「打开、身份与 Git 识别」）：宿主核对系统面板选中的目录，
+//! 登记（或沿用同一真实路径上同一个目录的记录）并设为当前 Workspace；查询当前 Workspace 时实际读取其目录。
+//! 核对只读，不向目录写入任何东西。
+
+use std::future::Future;
+use std::io;
+use std::path::{Path, PathBuf};
+use std::sync::{Arc, Mutex};
+
+use durio_platform::{AccessFailure, DirectoryIdentity, Identified, Platform, SystemLocation};
+use durio_protocol::app::{
+    DirectoryProblem, DirectoryState, NotOpenedReason, OpenWorkspace, Workspace, WorkspaceView,
+};
+
+use crate::store::CoreStore;
+
+/// 不能作为 Workspace 根目录、也不能被 Workspace 包含的位置：用户主目录与宿主控制数据。
+/// 都按解析链接后的真实路径保存，才能与被核对的真实路径比较。
+pub struct ProtectedDirs {
+    home: PathBuf,
+    control: Vec<PathBuf>,
+}
+
+impl ProtectedDirs {
+    /// `home` 是用户主目录；宿主控制数据是 `data_area`（应用数据区，票 19）与该主目录下的凭证库（票 08）。
+    pub fn new(home: &Path, data_area: &Path) -> Self {
+        let credentials = durio_platform::current().credential_store(home);
+        Self {
+            home: real_or_given(home),
+            control: vec![real_or_given(data_area), real_or_given(&credentials)],
+        }
+    }
+
+    /// `real` 落在哪种禁区；不在禁区时为 None。
+    fn refusal(&self, real: &Path) -> Option<NotOpenedReason> {
+        match durio_platform::current().system_location(real) {
+            Some(SystemLocation::RootVolume) => return Some(NotOpenedReason::RootVolume),
+            Some(SystemLocation::SystemDirectory) => {
+                return Some(NotOpenedReason::SystemDirectory);
+            }
+            None => {}
+        }
+        if self.home.starts_with(real) {
+            return Some(NotOpenedReason::HomeDirectory);
+        }
+        let overlaps = |dir: &PathBuf| dir.starts_with(real) || real.starts_with(dir);
+        self.control
+            .iter()
+            .any(overlaps)
+            .then_some(NotOpenedReason::ControlData)
+    }
+}
+
+fn real_or_given(path: &Path) -> PathBuf {
+    path.canonicalize().unwrap_or_else(|_| path.to_path_buf())
+}
+
+/// 核对通过的 Workspace 根目录：解析链接后的真实路径（UTF-8）与当时在那里的目录对象。
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct WorkspaceRoot {
+    path: String,
+    identity: DirectoryIdentity,
+}
+
+impl WorkspaceRoot {
+    pub fn path(&self) -> &str {
+        &self.path
+    }
+
+    pub fn identity(&self) -> DirectoryIdentity {
+        self.identity
+    }
+}
+
+/// 没有通过核对：原因，以及能解析时的真实路径。
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Refused {
+    pub resolved: Option<String>,
+    pub reason: NotOpenedReason,
+}
+
+impl Refused {
+    fn at(resolved: Option<&str>, reason: NotOpenedReason) -> Self {
+        Self {
+            resolved: resolved.map(str::to_owned),
+            reason,
+        }
+    }
+}
+
+/// 核对 `input` 能否作为 Workspace 根目录：解析链接得到真实路径，先按禁区规则判断（不读取禁区），
+/// 再读取目录本身。只读，不写入。
+pub fn check(input: &Path, protected: &ProtectedDirs) -> Result<WorkspaceRoot, Refused> {
+    if !input.is_absolute() {
+        return Err(Refused::at(None, NotOpenedReason::InvalidPath));
+    }
+    let real = resolve(input).map_err(|problem| Refused::at(None, directory(problem)))?;
+    let path = real
+        .to_str()
+        .ok_or_else(|| Refused::at(None, NotOpenedReason::InvalidPath))?;
+    if let Some(reason) = protected.refusal(&real) {
+        return Err(Refused::at(Some(path), reason));
+    }
+    let refused = |problem| Refused::at(Some(path), directory(problem));
+    let identity = match identify(&real).map_err(refused)? {
+        Identified::Directory(identity) => identity,
+        Identified::Unidentifiable { file_system } => {
+            return Err(Refused::at(
+                Some(path),
+                NotOpenedReason::UnidentifiableVolume { file_system },
+            ));
+        }
+    };
+    // 读取一次：读不了的目录在这里拒绝。是否为空以写库前最终确认时读到的为准。
+    emptiness(&real).map_err(refused)?;
+    Ok(WorkspaceRoot {
+        path: path.to_owned(),
+        identity,
+    })
+}
+
+/// 已登记的根目录此刻能否使用（见 [`usable`]）。查询当前 Workspace、写库前的最终确认与受理 Run 都按它判断。
+/// `recorded` 是登记时保存的目录身份；较早版本的记录没有。
+pub fn directory_state(root: &str, recorded: Option<DirectoryIdentity>) -> DirectoryState {
+    match usable(root, recorded) {
+        Ok(empty) => DirectoryState::Available { empty },
+        Err(problem) => DirectoryState::Unavailable { problem },
+    }
+}
+
+/// 根目录此刻仍是登记时的那个目录（见 [`still_registered`]）且可读取；返回此刻是否为空。
+fn usable(root: &str, recorded: Option<DirectoryIdentity>) -> Result<bool, DirectoryProblem> {
+    still_registered(root, recorded).and_then(|()| emptiness(Path::new(root)))
+}
+
+fn directory(problem: DirectoryProblem) -> NotOpenedReason {
+    NotOpenedReason::Directory { problem }
+}
+
+/// 登记的根目录此刻是否仍是登记时的那个目录：路径仍解析到它自己（没有被换成指向别处的链接），
+/// 且那里的目录对象（卷与卷内编号）与登记时相同；所在卷给不出可靠身份时也不是。没有登记身份时
+/// 无法确认，不按此刻的目录补认。
+fn still_registered(
+    root: &str,
+    recorded: Option<DirectoryIdentity>,
+) -> Result<(), DirectoryProblem> {
+    let real = resolve(Path::new(root))?;
+    if real != Path::new(root) {
+        return Err(DirectoryProblem::Moved {
+            now_at: real.display().to_string(),
+        });
+    }
+    let now = identify(&real)?;
+    match recorded {
+        None => Err(DirectoryProblem::Unverified),
+        Some(recorded) if Identified::Directory(recorded) == now => Ok(()),
+        Some(_) => Err(DirectoryProblem::Replaced),
+    }
+}
+
+fn resolve(path: &Path) -> Result<PathBuf, DirectoryProblem> {
+    path.canonicalize().map_err(|e| failure(&e))
+}
+
+/// `real` 处的目录对象；不是目录时拒绝。
+fn identify(real: &Path) -> Result<Identified, DirectoryProblem> {
+    let metadata = std::fs::metadata(real).map_err(|e| failure(&e))?;
+    if !metadata.is_dir() {
+        return Err(DirectoryProblem::NotADirectory);
+    }
+    durio_platform::current()
+        .directory_identity(real, &metadata)
+        .map_err(|e| failure(&e))
+}
+
+/// 读取目录：是否没有任何条目。
+fn emptiness(real: &Path) -> Result<bool, DirectoryProblem> {
+    let mut entries = std::fs::read_dir(real).map_err(|e| failure(&e))?;
+    match entries.next() {
+        None => Ok(true),
+        Some(Ok(_)) => Ok(false),
+        Some(Err(e)) => Err(failure(&e)),
+    }
+}
+
+fn failure(error: &io::Error) -> DirectoryProblem {
+    let detail = error.to_string();
+    match durio_platform::current().access_failure(error) {
+        AccessFailure::Missing => DirectoryProblem::Missing { detail },
+        AccessFailure::PolicyDenied => DirectoryProblem::OsDenied { detail },
+        AccessFailure::PermissionDenied => DirectoryProblem::PermissionDenied { detail },
+        AccessFailure::Other => DirectoryProblem::Unreadable { detail },
+    }
+}
+
+/// 工作台的「打开文件夹」与当前 Workspace。
+pub struct Workbench {
+    store: Arc<Mutex<CoreStore>>,
+    protected: Arc<ProtectedDirs>,
+    /// 同一时间只进行一次打开：系统面板未关闭时，再次请求直接返回 Busy。
+    opening: tokio::sync::Mutex<()>,
+}
+
+impl Workbench {
+    pub fn new(store: Arc<Mutex<CoreStore>>, protected: ProtectedDirs) -> Self {
+        Self {
+            store,
+            protected: Arc::new(protected),
+            opening: tokio::sync::Mutex::new(()),
+        }
+    }
+
+    /// 一次「打开文件夹」：等系统面板交回选择（`None` 为取消），核对后登记并设为当前 Workspace。
+    /// 只有返回 `Opened` 时核心库与当前 Workspace 才有变化。
+    pub async fn open(
+        &self,
+        panel: impl Future<Output = Result<Option<PathBuf>, String>>,
+    ) -> OpenWorkspace {
+        let Ok(_one_at_a_time) = self.opening.try_lock() else {
+            return not_opened(None, Refused::at(None, NotOpenedReason::Busy));
+        };
+        let selected = match panel.await {
+            Ok(Some(path)) => path,
+            Ok(None) => return OpenWorkspace::Cancelled,
+            Err(detail) => {
+                return not_opened(
+                    None,
+                    Refused::at(None, NotOpenedReason::PanelFailed { detail }),
+                );
+            }
+        };
+        let shown = selected.display().to_string();
+        // 读取目录可能停在系统的隐私授权提示上，不占用异步运行时的工作线程。
+        let protected = self.protected.clone();
+        let checked = tokio::task::spawn_blocking(move || check(&selected, &protected))
+            .await
+            .expect("核对目录的任务不会 panic");
+        let root = match checked {
+            Ok(root) => root,
+            Err(refused) => return not_opened(Some(shown), refused),
+        };
+        match self.save(&root) {
+            Ok((workspace, reused, empty)) => OpenWorkspace::Opened {
+                view: WorkspaceView {
+                    workspace,
+                    directory: DirectoryState::Available { empty },
+                },
+                reused,
+            },
+            Err(reason) => not_opened(Some(shown), Refused::at(Some(root.path()), reason)),
+        }
+    }
+
+    /// 登记核对过的目录并设为当前 Workspace，返回记录、是否沿用与此刻是否为空。核对在另一线程完成，
+    /// 此后目录可能已被移走、替换或变得不可读：取得核心库后、写入前，按与查询相同的规则（[`usable`]）
+    /// 再确认并读取一次，否则不写；结果呈现这次读取到的状态。这只保证到这次确认为止：文件系统与核心库
+    /// 没有共同的事务，确认之后、提交之前及之后的变化由下一次读取反映。
+    fn save(&self, root: &WorkspaceRoot) -> Result<(Workspace, bool, bool), NotOpenedReason> {
+        let failed = |detail| NotOpenedReason::Store { detail };
+        let mut store = CoreStore::lock(&self.store).map_err(failed)?;
+        let empty = usable(root.path(), Some(root.identity)).map_err(directory)?;
+        let (workspace, reused) = store
+            .open_workspace(root)
+            .map_err(|e| failed(e.to_string()))?;
+        Ok((workspace, reused, empty))
+    }
+
+    /// 全部已登记的 Workspace（票 49「基础历史登记仍能查询」），最近登记的在前。只读：
+    /// 不读取目录、不要求它是当前项或有 Run，也不切换当前项。
+    pub fn registrations(&self) -> Result<Vec<Workspace>, String> {
+        CoreStore::lock(&self.store)?
+            .workspaces()
+            .map_err(|e| format!("读取已登记的 Workspace 失败：{e}"))
+    }
+
+    /// 当前 Workspace，以及这次实际读取其目录的结果。
+    pub fn current(&self) -> Result<Option<WorkspaceView>, String> {
+        let current = CoreStore::lock(&self.store)?
+            .current_workspace()
+            .map_err(|e| format!("读取当前 Workspace 失败：{e}"))?;
+        Ok(current.map(|(workspace, recorded)| WorkspaceView {
+            directory: directory_state(&workspace.root_path, recorded),
+            workspace,
+        }))
+    }
+}
+
+fn not_opened(selected: Option<String>, refused: Refused) -> OpenWorkspace {
+    OpenWorkspace::NotOpened {
+        selected,
+        resolved: refused.resolved,
+        reason: refused.reason,
+    }
+}
+
+#[cfg(test)]
+mod tests;

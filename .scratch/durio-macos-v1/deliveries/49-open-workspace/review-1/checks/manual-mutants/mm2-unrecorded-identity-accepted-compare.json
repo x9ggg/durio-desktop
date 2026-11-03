@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "verdict": "KILLED",
+  "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+  "baseline": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-49-open-workspace/Durio-desktop/.scratch/durio-macos-v1/deliveries/49-open-workspace/review-1/checks/manual-mutants/rust-baseline/receipt.json",
+    "sha256": "e1d87b7be411ea104a86050d79e44cbaa7e003b37b4c3df4ea6c3683b154ceb8"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-49-open-workspace/Durio-desktop/.scratch/durio-macos-v1/deliveries/49-open-workspace/review-1/checks/manual-mutants/mm2-unrecorded-identity-accepted/receipt.json",
+    "sha256": "188e2072d24e4921bd8eaed8b9e611503a17bc41598924b44ca8b272a5827ddf"
+  },
+  "actualChanges": [
+    "apps/desktop/src-tauri/src/workspace.rs"
+  ],
+  "failureContains": [
+    "Unverified"
+  ],
+  "killedBy": [
+    "store::tests::a_workspace_recorded_without_its_directory_identity_is_not_taken_as_the_folder_now_there"
+  ]
+}

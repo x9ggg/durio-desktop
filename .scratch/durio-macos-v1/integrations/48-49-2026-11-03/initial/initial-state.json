@@ -1,0 +1,20 @@
+{
+  "sourceStates": [
+    {
+      "path": "/Users/nineofour/Durio-desktop",
+      "head": "1450807e15a7456135d067c8da3950bfccb99e9a",
+      "status": "",
+      "parent47Sha256": "30f281b1bbdc715968c1c439879cf7b6e97aa7ef0daae547941f8da3a758f564",
+      "ticket50Sha256": "4c123360e9d06ab6367e8424aeb3af4606c14aee0ea0f444516ead33636f7c69"
+    },
+    {
+      "path": "/Users/nineofour/.codex/worktrees/durio-p1-49-open-workspace/Durio-desktop",
+      "head": "6b505dc56f1689fc3a6f9d318eda68c649bc262a",
+      "status": "",
+      "parent47Sha256": "30f281b1bbdc715968c1c439879cf7b6e97aa7ef0daae547941f8da3a758f564",
+      "ticket50Sha256": "4c123360e9d06ab6367e8424aeb3af4606c14aee0ea0f444516ead33636f7c69"
+    }
+  ],
+  "integrationBranch": "codex/p1-48-49-integration",
+  "integrationWorktree": "/Users/nineofour/.codex/worktrees/durio-p1-48-49-integration/Durio-desktop"
+}

@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "verdict": "KILLED",
+  "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+  "baseline": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-49-open-workspace/Durio-desktop/.scratch/durio-macos-v1/deliveries/49-open-workspace/review-1/checks/manual-mutants/rust-baseline/receipt.json",
+    "sha256": "e1d87b7be411ea104a86050d79e44cbaa7e003b37b4c3df4ea6c3683b154ceb8"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-49-open-workspace/Durio-desktop/.scratch/durio-macos-v1/deliveries/49-open-workspace/review-1/checks/manual-mutants/mm3-no-check-before-save/receipt.json",
+    "sha256": "88286dc60353465ad7d9c497b2ee1514f5fd78fc6bf294cf845493428ab3b27c"
+  },
+  "actualChanges": [
+    "apps/desktop/src-tauri/src/workspace.rs"
+  ],
+  "failureContains": [
+    "expected the folder not to open"
+  ],
+  "killedBy": [
+    "workspace::tests::a_folder_moved_or_replaced_after_its_check_but_before_it_is_saved_is_not_opened"
+  ]
+}

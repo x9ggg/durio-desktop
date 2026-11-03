@@ -15,7 +15,7 @@ import type {
   ToolCallRecords,
   ToolCallState,
   ToolCallView,
-  Workspace,
+  WorkspaceView,
 } from '@durio/protocol';
 
 export type Tone = 'ok' | 'err' | 'active';
@@ -118,13 +118,18 @@ export function latestOnly<T>() {
   };
 }
 
-export function canSend(input: string, readiness: RunReadiness | undefined, workspaces: Workspace[]): boolean {
-  return input.trim() !== '' && readiness?.blocked === null && workspaces.length > 0;
+/** 当前 Workspace 可用、宿主可派发且有输入时才可发送；宿主受理前仍会再次核对目录。 */
+export function canSend(
+  input: string,
+  readiness: RunReadiness | undefined,
+  workspace: WorkspaceView | null | undefined,
+): boolean {
+  return input.trim() !== '' && readiness?.blocked === null && workspace?.directory.state === 'available';
 }
 
-/** 未明确选择时用列表第一个 Workspace。 */
-export function targetWorkspace(selected: string, workspaces: Workspace[]): string | undefined {
-  return selected || workspaces[0]?.id;
+/** 发送的目标：当前 Workspace 的身份与显示的路径。 */
+export function composerTarget(workspace: WorkspaceView | null | undefined): { id: string | undefined; line: string } {
+  return { id: workspace?.workspace.id, line: workspace?.workspace.rootPath ?? '尚未打开文件夹' };
 }
 
 export function readinessLine(readiness: RunReadiness | undefined): string {

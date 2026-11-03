@@ -1,0 +1,4 @@
+   Compiling durio-platform v0.1.0 (/private/tmp/claude-501/-Users-nineofour-Durio-desktop/fb7477e6-8270-4114-9f1b-c227e31360c5/scratchpad/wt49r1/crates/platform)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.32s
+     Running tests/workspace_roots.rs (target/debug/deps/workspace_roots-cacae9c8da318935)
+error: test failed, to rerun pass `-p durio-platform --test workspace_roots`

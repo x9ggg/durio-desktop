@@ -1,0 +1,28 @@
+{
+  "argv": [
+    "cargo",
+    "test",
+    "-p",
+    "durio-desktop",
+    "--",
+    "store::tests::upgrading_a_version_7_core_store_keeps_its_workspaces_and_makes_none_current",
+    "workspace::tests::a_different_folder_at_the_same_path_does_not_inherit_the_workspace",
+    "--color",
+    "never"
+  ],
+  "parser": "cargo",
+  "phase": "red",
+  "inputs": [
+    "apps/desktop/src-tauri/src",
+    "apps/desktop/src-tauri/Cargo.toml",
+    "crates",
+    "Cargo.toml",
+    "Cargo.lock"
+  ],
+  "expectedTests": [
+    "store::tests::upgrading_a_version_7_core_store_keeps_its_workspaces_and_makes_none_current",
+    "workspace::tests::a_different_folder_at_the_same_path_does_not_inherit_the_workspace"
+  ],
+  "timeoutMs": 600000,
+  "environment": "macOS 27.2 arm64；本机 Rust；Workbench::registrations 桩（总返回空列表），生产命令尚未注册；版本 7 合成核心库（目录不存在、无 Run、无当前项）与临时目录"
+}

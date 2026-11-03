@@ -1,0 +1,34 @@
+{
+  "argv": [
+    "cargo",
+    "test",
+    "-p",
+    "durio-desktop",
+    "store::startup::tests",
+    "--",
+    "--color",
+    "never"
+  ],
+  "parser": "cargo",
+  "phase": "red",
+  "inputs": [
+    "apps/desktop/src-tauri/src",
+    "apps/desktop/src-tauri/Cargo.toml",
+    "crates",
+    "packages/gateway/src",
+    "scripts/fake-upstream",
+    "Cargo.toml",
+    "Cargo.lock",
+    "pnpm-lock.yaml"
+  ],
+  "expectedTests": [
+    "store::startup::tests::a_current_store_that_cannot_be_written_keeps_the_check_and_needs_no_snapshot",
+    "store::startup::tests::a_marker_update_cut_short_while_leaving_a_blocked_start_keeps_the_abnormal_exit",
+    "store::startup::tests::a_marker_update_cut_short_while_starting_keeps_the_abnormal_exit",
+    "store::startup::tests::after_an_abnormal_exit_a_damaged_store_is_reported_and_left_as_it_is",
+    "store::startup::tests::after_an_abnormal_exit_a_store_that_cannot_be_opened_is_unreadable_before_any_check",
+    "store::startup::tests::after_an_abnormal_exit_a_store_whose_version_cannot_be_read_keeps_the_passed_check"
+  ],
+  "timeoutMs": 180000,
+  "environment": "macOS arm64; combined 48/49 merge index; unchanged fixture reproduces FOREIGN KEY constraint failed before six original startup behaviors; no product code mutation"
+}

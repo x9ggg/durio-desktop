@@ -1,0 +1,53 @@
+{
+  "argv": [
+    "apps/desktop/sidecars/node/bin/node",
+    "--test",
+    "--test-reporter=tap",
+    "apps/desktop/src/workspaceView.test.ts",
+    "apps/desktop/src/runView.test.ts"
+  ],
+  "parser": "tap",
+  "phase": "green",
+  "inputs": [
+    "apps/desktop/src",
+    "packages/protocol/src"
+  ],
+  "expectedTests": [
+    "an opened folder becomes the current workspace and the notice says whether it was registered before",
+    "cancelling keeps the current workspace and leaves no earlier success notice behind",
+    "a refusal keeps the current workspace and replaces the earlier success with the reason",
+    "a read started before an open never replaces the folder that open just made current",
+    "a second open is not started while one is in flight",
+    "a host that cannot open is shown as an error and the current workspace stays",
+    "a failed read is reported and does not invent a current workspace",
+    "an available folder is shown with whether it is empty",
+    "an unavailable folder says why, keeps the OS error and states that new runs are blocked",
+    "a macOS refusal points to the privacy settings while a file permission failure is not called one",
+    "every reason a folder was not opened has its own message",
+    "the current-workspace area shows a loading line, an invitation, or the folder with its identity",
+    "the workbench panel disables the button while opening and shows only the latest notice and error",
+    "a refusal names the chosen path, and where it really is only when that differs",
+    "run status names the stage and detail that the host recorded",
+    "usage shows missing fields as not returned, never as zero",
+    "an interrupted attempt shows its partial usage and says the final usage is unknown",
+    "the final report wins field by field; a field it leaves out keeps the partial value, marked as such",
+    "trace state reports gaps and unfinished records instead of claiming completeness",
+    "attempt labels carry the HTTP status and failure",
+    "output: live text while running, the stored output once the run has ended",
+    "request bodies are shown as formatted JSON when they are JSON",
+    "only the latest of overlapping reads is applied",
+    "the composer sends only with input, an available current workspace and a host that can dispatch",
+    "the composer sends to the current workspace and says where, or that no folder is open",
+    "the readiness line states why dispatch is blocked, or which model path is used",
+    "a run row shows status, output and any trace gap",
+    "saved records render as the request payload and ordered response events",
+    "trace details are shown only for the selected run",
+    "a tool call shows its command, executor, workspace and the requests it came from and went to",
+    "a failed, unknown or unstarted command is never shown as a success",
+    "a stop request is shown next to how the command actually ended, never instead of it",
+    "a model request names the tool calls whose results it first carried",
+    "the full output and the model view are shown separately, with missing records said as missing"
+  ],
+  "timeoutMs": 60000,
+  "environment": "macOS arm64 27.2；固定 Node sidecar v26.13.0；本票 worktree 最终代码 1d6897fa"
+}

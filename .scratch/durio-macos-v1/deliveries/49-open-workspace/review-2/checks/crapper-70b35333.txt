@@ -1,0 +1,659 @@
+# 票 49 review-2 修复候选 70b35333（worktree 的 APFS 克隆隔离副本 /private/tmp/claude-501/-Users-nineofour-Durio-desktop/131b8f3e-892b-4120-9b9f-2e61a11ec9be/scratchpad/wt49r2，去掉 .git／target）：本轮改动的产品文件（显式路径），覆盖率来自各包默认测试（不含 ignored 的镜像用例）
++ (/private/tmp/claude-501/-Users-nineofour-Durio-desktop/131b8f3e-892b-4120-9b9f-2e61a11ec9be/scratchpad/wt49r2/apps/desktop) npx --yes c8 --reporter=lcov --reports-dir /private/tmp/claude-501/-Users-nineofour-Durio-desktop/131b8f3e-892b-4120-9b9f-2e61a11ec9be/scratchpad/wt49r2/target/coverage/typescript/apps__desktop npm test
+
+> @durio/desktop@0.1.0 test
+> sidecars/node/bin/node --test 'src/**/*.test.ts'
+
+✔ a change before the subscription is registered still reaches the UI (2.749125ms)
+✔ a snapshot that answers late never rolls back a newer event (1.086333ms)
+✔ stopping before registration completes unsubscribes and delivers nothing more (0.948417ms)
+✔ a failed status query is reported instead of leaving the panel silent (0.486ms)
+✔ the gateway panel never claims Run dispatch by itself; it names what the gateway declared (0.784958ms)
+✔ a connection shows what the host observed about the gateway process (0.482375ms)
+✔ each failure names its cause with the observed details (0.196708ms)
+✔ run status names the stage and detail that the host recorded (1.028417ms)
+✔ usage shows missing fields as not returned, never as zero (0.2365ms)
+✔ an interrupted attempt shows its partial usage and says the final usage is unknown (0.0895ms)
+✔ the final report wins field by field; a field it leaves out keeps the partial value, marked as such (0.070042ms)
+✔ trace state reports gaps and unfinished records instead of claiming completeness (0.196417ms)
+✔ attempt labels carry the HTTP status and failure (0.070708ms)
+✔ output: live text while running, the stored output once the run has ended (0.078209ms)
+✔ request bodies are shown as formatted JSON when they are JSON (0.215583ms)
+✔ only the latest of overlapping reads is applied (0.122917ms)
+✔ the composer sends only with input, an available current workspace and a host that can dispatch (0.07925ms)
+✔ the composer sends to the current workspace and says where, or that no folder is open (0.067083ms)
+✔ the readiness line states why dispatch is blocked, or which model path is used (0.078042ms)
+✔ a run row shows status, output and any trace gap (0.102375ms)
+✔ saved records render as the request payload and ordered response events (0.166292ms)
+✔ trace details are shown only for the selected run (0.069292ms)
+✔ a tool call shows its command, executor, workspace and the requests it came from and went to (0.188209ms)
+✔ a failed, unknown or unstarted command is never shown as a success (0.121792ms)
+✔ a stop request is shown next to how the command actually ended, never instead of it (0.078916ms)
+✔ a model request names the tool calls whose results it first carried (0.064625ms)
+✔ the full output and the model view are shown separately, with missing records said as missing (0.080792ms)
+✔ an upgrade shows where it went and the snapshot that protects the old store (1.317125ms)
+✔ a fresh data area and an up-to-date store need no snapshot (0.11ms)
+✔ a newer store is refused, nothing after it ran, and the diagnosis says nothing was written (0.499583ms)
+✔ a failed migration says which step failed, that it rolled back, and where the snapshot is (0.352541ms)
+✔ a snapshot failure stops before migrating (0.214292ms)
+✔ damage found after an abnormal exit is shown with its findings, and an unreadable store before any check (0.157083ms)
+✔ a new data area whose first migration fails had nothing to protect (0.08825ms)
+✔ an opened folder becomes the current workspace and the notice says whether it was registered before (0.974208ms)
+✔ cancelling keeps the current workspace and leaves no earlier success notice behind (0.111375ms)
+✔ a refusal keeps the current workspace and replaces the earlier success with the reason (0.14825ms)
+✔ a read started before an open never replaces the folder that open just made current (0.088917ms)
+✔ a second open is not started while one is in flight (2.26575ms)
+✔ a host that cannot open is shown as an error and the current workspace stays (0.152167ms)
+✔ a failed read is reported and does not invent a current workspace (0.103209ms)
+✔ an available folder is shown with whether it is empty (0.477458ms)
+✔ an unavailable folder says why, keeps the OS error and states that new runs are blocked (0.216583ms)
+✔ a different folder at the registered path, or a record without its folder identity, is not taken as the registered folder (0.061708ms)
+✔ a macOS refusal points to the privacy settings while a file permission failure is not called one (0.090208ms)
+✔ every reason a folder was not opened has its own message (0.201916ms)
+✔ the current-workspace area shows a loading line, an invitation, or the folder with its identity (15.871333ms)
+✔ the workbench panel disables the button while opening and shows only the latest notice and error (0.19775ms)
+✔ a refusal names the chosen path, and where it really is only when that differs (0.084458ms)
+ℹ tests 49
+ℹ suites 0
+ℹ pass 49
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 122.881875
++ (/private/tmp/claude-501/-Users-nineofour-Durio-desktop/131b8f3e-892b-4120-9b9f-2e61a11ec9be/scratchpad/wt49r2/apps/desktop/src-tauri) cargo llvm-cov --lcov --output-path /private/tmp/claude-501/-Users-nineofour-Durio-desktop/131b8f3e-892b-4120-9b9f-2e61a11ec9be/scratchpad/wt49r2/target/coverage/rust/apps__desktop__src-tauri/lcov.info
+info: cargo-llvm-cov currently setting cfg(coverage); you can opt-out it by passing --no-cfg-coverage
+   Compiling proc-macro2 v1.0.107
+   Compiling quote v1.0.47
+   Compiling unicode-ident v1.0.27
+   Compiling libc v0.2.191
+   Compiling serde_core v1.0.229
+   Compiling cfg-if v1.0.5
+   Compiling itoa v1.0.18
+   Compiling shlex v2.0.1
+   Compiling find-msvc-tools v0.1.15
+   Compiling memchr v2.8.3
+   Compiling writeable v0.6.4
+   Compiling cc v1.10.0
+   Compiling litemap v0.8.3
+   Compiling utf_types v1.0.0
+   Compiling siphasher v1.0.4
+   Compiling icu_properties_data v2.4.0
+   Compiling utf8_iter v1.1.0
+   Compiling phf_shared v0.13.1
+   Compiling icu_normalizer_data v2.4.0
+   Compiling fastrand v2.5.0
+   Compiling phf_generator v0.13.1
+   Compiling stable_deref_trait v1.2.1
+   Compiling zmij v1.0.23
+   Compiling getrandom v0.4.3
+   Compiling bytes v1.12.1
+   Compiling smallvec v1.16.4
+   Compiling serde v1.0.229
+   Compiling thiserror v2.0.21
+   Compiling num-conv v0.2.2
+   Compiling time-core v0.1.9
+   Compiling syn v3.0.9
+   Compiling syn v2.0.119
+   Compiling http v1.5.0
+   Compiling deranged v0.5.9
+   Compiling objc2-encode v4.1.0
+   Compiling powerfmt v0.2.1
+   Compiling objc2-exception-helper v0.1.1
+   Compiling log v0.4.35
+   Compiling base64 v0.23.1
+   Compiling phf_codegen v0.13.1
+   Compiling ident_case v1.0.1
+   Compiling bitflags v2.13.2
+   Compiling winnow v1.0.4
+   Compiling strsim v0.11.1
+   Compiling typeid v1.0.3
+   Compiling serde_json v1.0.154
+   Compiling objc2 v0.6.5
+   Compiling toml_parser v1.1.5+spec-1.1.0
+   Compiling erased-serde v0.4.11
+   Compiling parking_lot_core v0.9.12
+   Compiling toml_writer v1.1.3+spec-1.1.0
+   Compiling aho-corasick v1.1.5
+   Compiling version_check v0.9.5
+   Compiling regex-syntax v0.8.11
+   Compiling web-time v1.1.0
+   Compiling scopeguard v1.2.0
+   Compiling new_debug_unreachable v1.0.6
+   Compiling fnv v1.0.7
+   Compiling lock_api v0.4.14
+   Compiling errno v0.3.14
+   Compiling string_cache_codegen v0.6.1
+   Compiling hashbrown v0.17.1
+   Compiling alloc-no-stdlib v3.0.0
+   Compiling precomputed-hash v0.1.1
+   Compiling equivalent v1.0.3
+   Compiling alloc-stdlib v0.3.0
+   Compiling parking_lot v0.12.5
+   Compiling web_atoms v0.2.6
+   Compiling semver v1.0.28
+   Compiling synstructure v0.14.0
+   Compiling darling_core v0.24.1
+   Compiling indexmap v2.14.2
+   Compiling quick-xml v0.42.0
+   Compiling pin-project-lite v0.2.17
+   Compiling anyhow v1.0.104
+   Compiling regex-automata v0.4.18
+   Compiling string_cache v0.9.0
+   Compiling brotli-decompressor v6.2.0
+   Compiling phf_macros v0.13.1
+   Compiling block2 v0.6.2
+   Compiling toml_datetime v1.1.2+spec-1.1.0
+   Compiling serde_spanned v1.1.2
+   Compiling zerofrom-derive v0.1.8
+   Compiling yoke-derive v0.8.4
+   Compiling zerovec-derive v0.11.7
+   Compiling serde_derive v1.0.229
+   Compiling displaydoc v0.2.7
+   Compiling thiserror-impl v2.0.21
+   Compiling phf v0.13.1
+   Compiling same-file v1.0.6
+   Compiling autocfg v1.5.1
+   Compiling regex v1.13.1
+   Compiling dunce v1.0.5
+   Compiling percent-encoding v2.3.2
+   Compiling dtoa v1.0.11
+   Compiling zerofrom v0.1.8
+   Compiling indexmap v1.9.3
+   Compiling dtoa-short v0.3.5
+   Compiling darling_macro v0.24.1
+   Compiling form_urlencoded v1.2.2
+   Compiling walkdir v2.5.0
+   Compiling brotli v9.1.1
+   Compiling toml v1.1.8+spec-1.1.0
+   Compiling cssparser-macros v0.7.1
+   Compiling darling v0.24.1
+   Compiling yoke v0.8.4
+   Compiling derive_more-impl v2.1.1
+   Compiling objc2-core-foundation v0.3.2
+   Compiling tendril v0.5.1
+   Compiling serde_with_macros v3.24.0
+   Compiling selectors v0.38.0
+   Compiling zerovec v0.11.9
+   Compiling zerotrie v0.2.5
+   Compiling uuid v1.29.0
+   Compiling camino v1.2.6
+   Compiling glob v0.3.4
+   Compiling core-foundation-sys v0.8.7
+   Compiling ctor v1.0.13
+   Compiling swift-rs v1.0.9
+   Compiling objc2-foundation v0.3.2
+   Compiling derive_more v2.1.1
+   Compiling markup5ever v0.39.0
+   Compiling cssparser v0.37.0
+   Compiling tinystr v0.8.5
+   Compiling potential_utf v0.1.6
+   Compiling icu_collections v2.4.0
+   Compiling icu_locale_core v2.4.0
+   Compiling tokio-macros v2.7.2
+   Compiling serde_derive_internals v0.29.1
+   Compiling signal-hook-registry v1.4.8
+   Compiling socket2 v0.6.5
+   Compiling mio v1.2.4
+   Compiling icu_provider v2.4.0
+   Compiling servo_arc v0.4.3
+   Compiling bit-vec v0.8.0
+   Compiling rustc-hash v2.1.3
+   Compiling simd-adler32 v0.3.10
+   Compiling icu_properties v2.4.0
+   Compiling icu_normalizer v2.4.0
+   Compiling hashbrown v0.12.3
+   Compiling futures-core v0.3.34
+   Compiling schemars v0.8.22
+   Compiling bit-set v0.8.0
+   Compiling schemars_derive v0.8.22
+   Compiling tokio v1.54.1
+   Compiling html5ever v0.39.0
+   Compiling core-foundation v0.10.1
+   Compiling cargo-platform v0.1.9
+   Compiling idna_adapter v1.2.2
+   Compiling jsonptr v0.7.1
+   Compiling cfb v0.14.0
+   Compiling idna v1.1.0
+   Compiling time v0.3.55
+   Compiling time-macros v0.2.32
+   Compiling url v2.5.8
+   Compiling tauri-utils v2.10.2
+   Compiling dyn-clone v1.0.20
+   Compiling crc32fast v1.5.3
+   Compiling base64 v0.21.7
+   Compiling foldhash v0.2.0
+   Compiling adler2 v2.0.1
+   Compiling option-ext v0.2.0
+   Compiling once_cell v1.21.4
+   Compiling dom_query v0.28.0
+   Compiling dirs-sys v0.5.0
+   Compiling urlpattern v0.6.0
+   Compiling objc2-quartz-core v0.3.2
+   Compiling plist v1.10.3
+   Compiling objc2-app-kit v0.3.2
+   Compiling serde-untagged v0.1.9
+   Compiling infer v0.22.0
+   Compiling json-patch v4.2.0
+   Compiling cargo_metadata v0.19.2
+   Compiling serde_with v3.24.0
+   Compiling generic-array v0.14.7
+   Compiling dirs v7.0.0
+   Compiling miniz_oxide v0.9.1
+   Compiling rustc_version v0.4.1
+   Compiling typenum v1.20.1
+   Compiling flate2 v1.1.10
+   Compiling embed-resource v3.0.12
+   Compiling miniz_oxide v0.8.9
+   Compiling fdeflate v0.3.7
+   Compiling raw-window-handle v0.6.2
+   Compiling crossbeam-utils v0.8.23
+   Compiling rustix v1.1.6
+   Compiling heck v0.5.0
+   Compiling tauri-winres v0.3.7
+   Compiling dpi v0.1.2
+   Compiling cargo_toml v1.0.1
+   Compiling futures-macro v0.3.34
+   Compiling cookie v0.18.2
+   Compiling http-body v1.1.0
+   Compiling futures-task v0.3.34
+   Compiling static_vcruntime v3.0.0
+   Compiling httparse v1.10.1
+   Compiling slab v0.4.12
+   Compiling futures-util v0.3.34
+   Compiling crypto-common v0.1.7
+   Compiling block-buffer v0.10.4
+   Compiling security-framework-sys v2.17.0
+   Compiling foreign-types-macros v0.2.4
+   Compiling native-tls v0.2.18
+   Compiling tower-service v0.3.3
+   Compiling foreign-types-shared v0.3.1
+   Compiling try-lock v0.2.5
+   Compiling want v0.3.2
+   Compiling foreign-types v0.5.0
+   Compiling tempfile v3.27.0
+   Compiling objc2-web-kit v0.3.2
+   Compiling security-framework v3.7.0
+   Compiling crossbeam-channel v0.5.17
+   Compiling digest v0.10.7
+   Compiling wry v0.57.1
+   Compiling png v0.18.1
+   Compiling tracing-core v0.1.36
+   Compiling core-graphics-types v0.2.0
+   Compiling dispatch2 v0.3.1
+   Compiling cpufeatures v0.2.17
+   Compiling vcpkg v0.2.15
+   Compiling byteorder v1.5.0
+   Compiling httpdate v1.0.3
+   Compiling pkg-config v0.3.34
+   Compiling atomic-waker v1.1.2
+   Compiling tauri-runtime v2.12.2
+   Compiling ico v0.6.0
+   Compiling sha2 v0.10.9
+   Compiling hyper v1.12.0
+   Compiling tracing v0.1.44
+   Compiling core-graphics v0.25.0
+   Compiling sync_wrapper v1.0.2
+   Compiling libsqlite3-sys v0.35.0
+   Compiling futures-channel v0.3.34
+   Compiling ring v0.17.14
+   Compiling muda v0.20.0
+   Compiling getrandom v0.3.4
+   Compiling termcolor v1.4.1
+   Compiling tauri-runtime-wry v2.12.3
+   Compiling zeroize v1.9.1
+   Compiling tower-layer v0.3.3
+   Compiling foldhash v0.1.5
+   Compiling ipnet v2.12.2
+   Compiling ts-rs-macros v12.0.1
+   Compiling rustls-pki-types v1.15.1
+   Compiling tower v0.5.3
+   Compiling hashbrown v0.15.5
+   Compiling hyper-util v0.1.21
+   Compiling tao v0.37.2
+   Compiling tokio-native-tls v0.3.1
+   Compiling http-body-util v0.1.5
+   Compiling keyboard-types v0.8.3
+   Compiling serialize-to-javascript-impl v0.1.2
+   Compiling getrandom v0.2.17
+   Compiling untrusted v0.9.0
+   Compiling tauri-build v2.7.4
+   Compiling tauri-codegen v2.7.4
+   Compiling futures-sink v0.3.34
+   Compiling rfd v0.17.2
+   Compiling tokio-util v0.7.20
+   Compiling serialize-to-javascript v0.1.2
+   Compiling hyper-tls v0.6.0
+   Compiling ts-rs v12.0.1
+   Compiling hashlink v0.10.0
+   Compiling tower-http v0.6.11
+   Compiling window-vibrancy v0.8.1
+   Compiling yasna v0.6.0
+   Compiling serde_repr v0.1.21
+   Compiling pem v4.0.0
+   Compiling fallible-iterator v0.3.0
+   Compiling mime v0.3.17
+   Compiling embed_plist v1.2.2
+   Compiling fallible-streaming-iterator v0.1.9
+   Compiling durio-protocol v0.1.0 (/private/tmp/claude-501/-Users-nineofour-Durio-desktop/131b8f3e-892b-4120-9b9f-2e61a11ec9be/scratchpad/wt49r2/crates/protocol)
+   Compiling reqwest v0.13.5
+   Compiling durio-platform v0.1.0 (/private/tmp/claude-501/-Users-nineofour-Durio-desktop/131b8f3e-892b-4120-9b9f-2e61a11ec9be/scratchpad/wt49r2/crates/platform)
+   Compiling rusqlite v0.37.0
+   Compiling rcgen v0.14.10
+   Compiling tauri v2.12.5
+   Compiling durio-desktop v0.1.0 (/private/tmp/claude-501/-Users-nineofour-Durio-desktop/131b8f3e-892b-4120-9b9f-2e61a11ec9be/scratchpad/wt49r2/apps/desktop/src-tauri)
+   Compiling tauri-macros v2.7.4
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 29.10s
+     Running unittests src/main.rs (/private/tmp/claude-501/-Users-nineofour-Durio-desktop/131b8f3e-892b-4120-9b9f-2e61a11ec9be/scratchpad/wt49r2/target/llvm-cov-target/debug/deps/durio_desktop-823a2546d506fbb8)
+
+running 183 tests
+test blob_store::tests::only_blob_identifiers_are_read ... ok
+test data_area::tests::a_second_holder_in_the_same_process_is_refused ... ok
+test data_area::tests::a_holder_that_left_without_a_clean_exit_is_reported_by_the_next_one ... ok
+test blob_store::tests::a_failed_write_leaves_no_blob_and_reports_the_error ... ok
+test data_area::tests::a_holder_in_another_process_is_refused ... ok
+test data_area::tests::a_clean_exit_is_not_reported_as_abnormal ... ok
+test data_area::tests::the_area_is_available_again_once_the_holding_process_exits ... ok
+test blob_store::tests::identical_content_is_stored_once_under_its_sha256 ... ok
+test data_area::tests::a_blocked_start_hands_the_original_abnormal_exit_to_the_next_start ... ok
+test gateway::tests::control_token_is_redacted_from_gateway_logs ... ok
+test gateway::tests::exit_before_handshake_is_reported_with_the_exit_status ... ok
+test gateway::tests::after_the_handshake_host_frames_reach_the_gateway_and_its_frames_reach_the_host ... ok
+test gateway::tests::frames_cannot_be_sent_once_the_gateway_is_gone ... ok
+test gateway::tests::both_output_streams_reach_the_log_as_complete_records ... ok
+test gateway::tests::missing_runtime_is_reported_as_such ... ok
+test gateway::tests::incompatible_protocol_version_is_rejected_with_both_versions ... ok
+test gateway::tests::a_frame_that_breaks_the_protocol_after_the_handshake_disconnects_the_gateway ... ok
+test gateway::tests::a_gateway_that_exits_on_terminate_is_not_killed_and_shutdown_returns_promptly ... ok
+test gateway::tests::every_published_status_carries_a_newer_revision ... ok
+test gateway::tests::hello_carrying_the_token_is_rejected_without_echoing_it ... ok
+test gateway::tests::gateway_exit_after_connecting_is_observed_as_disconnected ... ok
+kill: 2044: No such process
+test gateway::tests::gateway_closing_the_channel_while_alive_is_disconnected_and_collected ... ok
+test gateway::tests::the_log_writer_finishes_once_both_streams_close ... ok
+test gateway::tests::the_gateway_inherits_no_host_environment ... ok
+test host::tests::a_launched_host_reports_the_missing_model_service_and_keeps_the_gateway ... ok
+test gateway::tests::wrong_token_is_rejected_as_auth_failure ... ok
+test host::tests::a_store_from_a_newer_build_blocks_startup_before_anything_runs_and_says_why ... ok
+test host::tests::without_an_execution_area_the_host_does_not_start ... ok
+test model_service::tests::a_complete_configuration_resolves_the_credential_by_variable_name ... ok
+test model_service::tests::a_model_id_carrying_the_credential_is_refused_because_the_gateway_would_receive_it ... ok
+test model_service::tests::a_partial_configuration_or_missing_credential_is_reported ... ok
+test model_service::tests::nothing_set_means_not_configured ... ok
+test model_service::tests::shown_metadata_never_carries_the_credential_but_the_upstream_address_is_sent_as_configured ... ok
+test redact::tests::a_byte_stream_cut_anywhere_never_lets_a_secret_or_its_prefix_through ... ok
+test redact::tests::a_growing_text_never_shows_a_prefix_of_a_secret ... ok
+test redact::tests::empty_secrets_are_ignored_and_longer_secrets_win ... ok
+test redact::tests::every_occurrence_of_every_known_secret_is_replaced ... ok
+test relay::tests::a_crlf_stream_split_across_chunks_yields_whole_events ... ok
+test host::tests::the_host_workbench_refuses_its_own_data_area_and_the_account_home ... ok
+test relay::tests::a_proposed_tool_call_is_recorded_and_its_result_is_not_forwarded_until_recorded ... ok
+test relay::tests::a_relayed_request_reaches_an_https_upstream_and_streams_back_completed ... ok
+test relay::tests::a_relayed_request_reaches_the_upstream_with_the_host_credential_and_is_recorded_in_order ... ok
+test relay::tests::a_request_record_that_cannot_be_saved_is_never_sent_and_closes_the_run ... ok
+test gateway::tests::after_the_handshake_the_socket_only_opens_tool_output_reads_of_this_instance ... ok
+kill: 2048: No such process
+test gateway::tests::real_gateway_connects_on_pinned_node_and_declares_the_pi_sdk_it_loaded ... ok
+kill: 2050: No such process
+test gateway::tests::real_gateway_exits_when_the_host_disappears ... ok
+test relay::tests::a_response_that_cannot_be_recorded_leaves_a_gap_and_stops_further_requests ... ok
+test relay::tests::classification_covers_whole_json_bodies_failed_streams_and_unreachable_upstreams ... ok
+test relay::tests::a_tool_call_proposed_by_a_response_that_could_not_be_saved_is_not_registered ... ok
+test relay::tests::routes_only_accept_a_run_scoped_v1_path ... ok
+test relay::tests::snapshots_merge_field_by_field_and_the_final_report_wins_without_being_added ... ok
+test relay::tests::sse_blocks_keep_event_names_and_multi_line_data ... ok
+test gateway::tests::spawn_failure_releases_the_control_socket_and_a_retry_connects ... ok
+test relay::tests::a_wrong_or_missing_token_is_refused_without_reaching_the_upstream ... ok
+test relay::tests::an_unreachable_upstream_is_recorded_as_such_without_leaking_the_address_credential ... ok
+test relay::tests::a_stream_that_ends_cleanly_without_a_terminal_event_is_interrupted_not_completed ... ok
+test relay::tests::upstream_faults_are_recorded_as_what_actually_happened ... ok
+test run_manager::tests::a_command_killed_by_a_signal_is_a_failed_exit_with_its_signal_kept ... ok
+test relay::tests::the_upstream_credential_never_reaches_the_provider_in_headers_bodies_or_split_chunks ... ok
+test relay::tests::known_secrets_never_reach_the_core_store_blobs_or_error_summaries ... ok
+kill: 2055: No such process
+test gateway::tests::silent_gateway_times_out_and_is_terminated ... ok
+test run_manager::tests::a_cancel_received_while_the_supervisor_fails_its_handshake_stays_on_the_call ... ok
+kill: 2061: No such process
+test gateway::tests::shutdown_collects_descendants_that_ignore_terminate_after_the_leader_exits ... ok
+test gateway::tests::terminate_kills_only_a_group_that_ignores_terminate ... ok
+test gateway::tests::a_group_that_cannot_be_probed_is_not_reported_as_collected ... ok
+test run_manager::tests::a_gateway_that_goes_away_mid_run_fails_the_run_at_the_gateway_stage ... ok
+test run_manager::tests::a_missing_record_reads_as_missing_but_a_damaged_one_is_reported ... ok
+test run_manager::tests::a_non_zero_exit_stays_a_failed_command_in_the_record_while_pi_explains_it ... ok
+test run_manager::tests::a_gap_the_relay_detects_while_a_call_prepares_stops_it_before_the_host_hears_of_it ... ok
+test run_manager::tests::a_cancel_while_the_supervisor_is_starting_is_kept_and_the_command_never_runs ... ok
+test run_manager::tests::a_cancel_that_loses_the_race_with_a_natural_exit_keeps_the_real_exit ... ok
+test run_manager::tests::a_refused_model_id_keeps_runs_blocked_and_the_reason_shown_never_carries_the_credential ... ok
+test run_manager::tests::a_read_in_flight_is_cut_off_when_the_run_ends ... ok
+test run_manager::tests::a_read_in_flight_is_cut_off_when_the_run_stops_for_a_gap ... ok
+test run_manager::tests::a_run_in_a_workspace_whose_folder_became_unavailable_is_refused_by_the_host ... ok
+test run_manager::tests::a_relay_token_that_does_not_match_never_reaches_the_upstream ... ok
+test run_manager::tests::a_host_record_failure_between_the_dispatch_check_and_the_enqueue_never_lets_the_command_through ... ok
+test run_manager::tests::a_run_in_a_workspace_whose_folder_was_replaced_is_refused_by_the_host ... ok
+test run_manager::tests::a_gateway_loss_between_the_dispatch_check_and_the_enqueue_never_lets_the_command_through ... ok
+test run_manager::tests::a_gap_landing_between_the_dispatch_check_and_the_enqueue_never_lets_the_command_through ... ok
+test run_manager::tests::a_relay_gap_that_cannot_be_saved_still_stops_a_preparing_call ... ok
+test run_manager::tests::a_relay_gap_after_dispatch_preserves_the_real_exit_before_the_host_hears_of_it ... ok
+test run_manager::tests::a_trace_gap_asks_the_gateway_to_stop_the_run ... ok
+test run_manager::tests::a_run_in_a_workspace_whose_folder_only_had_its_times_changed_is_accepted ... ok
+test run_manager::tests::a_repeated_request_for_a_call_still_in_progress_neither_runs_nor_answers_for_it ... ok
+test run_manager::tests::a_relay_gap_between_the_dispatch_check_and_the_enqueue_never_lets_the_command_through ... ok
+test run_manager::tests::once_a_run_has_ended_its_relay_token_no_longer_works ... ok
+test run_manager::tests::a_supervisor_lost_mid_command_leaves_the_result_unknown_and_runs_nothing_again ... ok
+test run_manager::tests::an_input_runs_real_pi_through_the_relay_and_its_trace_reads_back_from_the_store ... ok
+test run_manager::tests::an_unreadable_report_for_a_run_that_already_ended_changes_nothing ... ok
+test run_manager::tests::a_run_ending_between_the_dispatch_check_and_the_enqueue_never_lets_the_command_through ... ok
+test run_manager::tests::output_beyond_pis_truncation_is_kept_whole_while_the_model_view_shows_what_pi_sent ... ok
+test run_manager::tests::ui_events_map_to_their_tauri_event_names_and_payloads ... ok
+test run_manager::tests::output_that_does_not_match_its_blob_is_never_given_to_pi ... ok
+test run_manager::tests::pi_runs_a_shell_command_once_in_the_workspace_through_the_host_and_replies_from_its_result ... ok
+test run_manager::tests::the_gateway_never_receives_the_upstream_credential_and_shown_metadata_is_redacted ... ok
+test run_manager::tests::a_supervisor_that_fails_its_handshake_without_a_cancel_records_no_stop_request ... ok
+test run_manager::tests::after_a_record_failure_a_call_still_preparing_is_never_dispatched ... ok
+test run_manager::tests::provider_output_and_failure_details_are_redacted_before_storage_and_the_ui ... ok
+test run_manager::tests::an_unsaved_relay_gap_after_dispatch_still_preserves_the_real_exit ... ok
+test run_manager::tests::the_read_seam_hands_out_only_a_recorded_output_of_that_call_while_the_run_may_read ... ok
+test run_manager::tests::when_the_host_cannot_record_run_status_it_shows_the_gap_and_stops_the_run ... ok
+test run_manager::tests::an_unsaved_relay_gap_between_the_dispatch_check_and_the_enqueue_never_lets_the_command_through ... ok
+test run_manager::tests::when_a_refused_start_cannot_be_recorded_its_run_stops_and_nothing_follows ... ok
+test run_manager::tests::upstream_faults_through_real_pi_keep_what_was_received_and_never_claim_success ... ok
+test run_manager::tests::when_a_gateway_loss_cannot_be_recorded_its_runs_show_the_gap_and_their_commands_are_collected ... ok
+test store::runs::tests::a_finished_attempt_keeps_missing_usage_as_missing_and_reported_usage_as_reported ... ok
+test store::runs::tests::a_run_record_survives_reopening_the_core_store ... ok
+test store::runs::tests::an_accepted_input_is_one_run_linked_to_its_own_session_task_turn_and_agent_instance ... ok
+test store::runs::tests::an_input_for_an_unknown_workspace_is_not_accepted_and_leaves_nothing_behind ... ok
+test store::runs::tests::model_requests_are_numbered_per_run_and_each_has_its_own_attempt ... ok
+test store::runs::tests::the_first_terminal_status_and_the_first_trace_gap_are_kept ... ok
+test store::runs::tests::unfinished_runs_fail_together_when_the_gateway_goes_away ... ok
+test store::startup::tests::a_failed_migration_rolls_the_whole_upgrade_back_and_keeps_the_snapshot ... ok
+test store::startup::tests::a_fresh_data_area_gets_a_new_core_store_and_no_snapshot ... ok
+test run_manager::tests::when_the_proposing_response_cannot_be_saved_the_call_is_neither_registered_nor_run ... ok
+test run_manager::tests::when_the_host_cannot_read_back_the_saved_output_nothing_follows_the_command ... ok
+test run_manager::tests::when_the_gateway_dies_mid_command_the_command_and_supervisor_are_collected ... ok
+test run_manager::tests::when_the_tool_call_cannot_be_registered_the_command_never_runs_and_nothing_follows ... ok
+test run_manager::tests::when_the_host_stops_a_run_mid_command_pi_cancels_it_and_the_command_is_stopped ... ok
+test store::startup::tests::a_store_already_at_this_version_opens_without_a_snapshot ... ok
+test store::startup::tests::migrating_child_process ... ignored, 由 a_host_killed_during_migration_reopens_the_original_version_and_keeps_the_first_snapshot 以子进程运行
+test store::startup::tests::a_snapshot_that_cannot_be_saved_stops_the_upgrade_before_it_starts ... ok
+test store::startup::tests::a_store_written_by_a_newer_build_is_refused_without_being_written ... ok
+test run_manager::tests::when_the_tool_result_cannot_be_saved_it_is_not_released_to_pi_or_the_model ... ok
+test store::startup::tests::after_an_abnormal_exit_an_intact_store_passes_the_check_and_keeps_later_writes ... ok
+test store::startup::tests::a_host_killed_during_migration_reopens_the_original_version_and_keeps_the_first_snapshot ... ok
+test run_manager::tests::when_the_trace_cannot_be_recorded_the_run_stops_and_shows_the_gap ... ok
+test store::tests::a_workspace_cannot_reference_a_missing_project ... ok
+test store::startup::tests::upgrading_a_p0_store_first_saves_a_snapshot_that_can_be_checked ... ok
+test store::startup::tests::after_an_abnormal_exit_a_damaged_store_is_reported_and_left_as_it_is ... ok
+test store::tests::core_store_uses_wal_with_full_sync ... ok
+test store::tests::different_directories_get_their_own_project ... ok
+test store::startup::tests::upgrading_keeps_p0_identities_and_relations_and_leaves_unknown_facts_missing ... ok
+test store::tests::only_an_existing_absolute_directory_can_be_registered ... ok
+test store::tests::registering_the_same_directory_again_returns_the_original_workspace ... ok
+test store::tests::registered_workspace_reads_back_after_reopening_the_core_store ... ok
+test store::tests::a_command_killed_by_a_signal_reads_back_with_its_signal_and_full_output_size ... ok
+test store::tests::a_tool_call_needs_a_recorded_proposal_runs_once_per_call_id_and_ends_once ... ok
+test store::tests::the_current_workspace_is_a_single_row_naming_a_registered_workspace ... ok
+test store::tests::upgrading_a_ticket_43_core_store_keeps_its_registered_workspace ... ok
+test store::tests::a_workspace_recorded_without_its_directory_identity_is_not_taken_as_the_folder_now_there ... ok
+test supervisor::tests::a_supervisor_that_cannot_start_leaves_no_run_directory_behind ... ok
+test supervisor::tests::a_command_after_the_supervisor_is_gone_is_reported_as_never_started ... ok
+test run_manager::tests::without_a_supervisor_the_command_is_not_run_by_anyone_else ... ok
+test store::tests::upgrading_a_version_2_core_store_keeps_its_runs_and_attempts ... ok
+test store::tests::upgrading_a_version_3_core_store_keeps_final_usage_and_adds_an_empty_snapshot ... ok
+test run_manager::tests::without_a_model_service_or_a_pi_capable_gateway_no_run_is_accepted ... ok
+test workspace::tests::a_chosen_file_is_refused_and_the_current_workspace_stays ... ok
+test workspace::tests::a_failed_save_leaves_no_project_or_workspace_behind_and_keeps_the_current_one ... ok
+test workspace::tests::a_folder_on_a_volume_without_stable_object_ids_is_not_opened ... ignored, 建立并挂载 exFAT 与 FAT 磁盘镜像（hdiutil）；由 check:evidence 显式运行
+test workspace::tests::a_different_folder_at_the_same_path_does_not_inherit_the_workspace ... ok
+test store::tests::upgrading_a_version_4_core_store_keeps_its_runs_and_they_have_no_tool_calls ... ok
+test workspace::tests::a_folder_chosen_through_a_link_is_registered_at_its_real_path ... ok
+test workspace::tests::a_folder_made_unreadable_after_its_check_but_before_it_is_saved_is_not_opened ... ok
+test workspace::tests::a_folder_removed_after_it_was_chosen_is_refused_as_missing ... ok
+test workspace::tests::a_folder_moved_or_replaced_after_its_check_but_before_it_is_saved_is_not_opened ... ok
+test store::tests::upgrading_a_version_7_core_store_keeps_its_workspaces_and_makes_none_current ... ok
+test store::tests::upgrading_keeps_old_cancelled_tool_calls_without_making_up_their_exit ... ok
+test store::tests::upgrading_a_version_9_core_store_keeps_its_records_and_confirms_none_of_them ... ok
+test workspace::tests::a_registered_path_reads_as_its_directory_state ... ok
+test workspace::tests::a_folder_replaced_by_a_link_to_somewhere_else_shows_where_it_now_leads ... ok
+test workspace::tests::a_folder_that_becomes_unreadable_shows_the_permission_failure ... ok
+test workspace::tests::a_folder_that_disappears_shows_unavailable_and_its_history_stays ... ok
+test workspace::tests::a_folder_with_files_opens_and_shows_it_is_not_empty ... ok
+test workspace::tests::another_volume_at_the_same_mount_path_does_not_inherit_the_workspace_and_the_same_volume_again_does ... ignored, 建立并挂载两个 APFS 磁盘镜像（hdiutil）；由 check:evidence 显式运行
+test workspace::tests::a_link_does_not_get_around_a_refusal ... ok
+test workspace::tests::a_panel_that_fails_changes_nothing ... ok
+test workspace::tests::a_refused_location_is_judged_by_its_path_without_being_read ... ok
+test workspace::tests::a_folder_whose_times_were_changed_is_still_the_same_folder ... ok
+test workspace::tests::a_second_open_while_the_panel_is_up_is_turned_away ... ok
+test workspace::tests::an_empty_folder_opens_as_the_current_workspace_at_its_real_path_and_shows_it_is_empty ... ok
+test workspace::tests::an_opened_folder_shows_what_it_held_when_it_was_saved_not_when_it_was_checked ... ok
+test workspace::tests::an_unreadable_folder_is_refused_as_a_permission_failure_not_a_privacy_denial ... ok
+test supervisor::tests::concurrent_commands_of_one_run_each_get_their_own_result ... ok
+test workspace::tests::cancelling_the_panel_records_nothing_and_keeps_the_current_workspace ... ok
+test workspace::tests::control_data_and_the_folders_that_contain_it_are_refused ... ok
+test workspace::tests::opening_writes_nothing_into_the_folder_and_does_not_initialise_git ... ok
+test workspace::tests::reopening_the_same_folder_by_another_spelling_or_through_a_link_reuses_its_identity ... ok
+test workspace::tests::the_account_home_of_this_user_is_refused ... ok
+test workspace::tests::the_home_folder_and_the_folders_above_it_are_refused ... ok
+test workspace::tests::the_root_volume_and_system_directories_are_refused ... ok
+test workspace::tests::the_current_workspace_and_its_identity_survive_a_restart ... ok
+
+test result: ok. 180 passed; 0 failed; 3 ignored; 0 measured; 0 filtered out; finished in 14.92s
+
+
+    Finished report saved to /private/tmp/claude-501/-Users-nineofour-Durio-desktop/131b8f3e-892b-4120-9b9f-2e61a11ec9be/scratchpad/wt49r2/target/coverage/rust/apps__desktop__src-tauri/lcov.info
++ (/private/tmp/claude-501/-Users-nineofour-Durio-desktop/131b8f3e-892b-4120-9b9f-2e61a11ec9be/scratchpad/wt49r2/crates/platform) cargo llvm-cov --lcov --output-path /private/tmp/claude-501/-Users-nineofour-Durio-desktop/131b8f3e-892b-4120-9b9f-2e61a11ec9be/scratchpad/wt49r2/target/coverage/rust/crates__platform/lcov.info
+info: cargo-llvm-cov currently setting cfg(coverage); you can opt-out it by passing --no-cfg-coverage
+   Compiling bitflags v2.13.2
+   Compiling once_cell v1.21.4
+   Compiling tokio v1.54.1
+   Compiling rustix v1.1.6
+   Compiling tempfile v3.27.0
+   Compiling durio-platform v0.1.0 (/private/tmp/claude-501/-Users-nineofour-Durio-desktop/131b8f3e-892b-4120-9b9f-2e61a11ec9be/scratchpad/wt49r2/crates/platform)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.51s
+     Running unittests src/lib.rs (/private/tmp/claude-501/-Users-nineofour-Durio-desktop/131b8f3e-892b-4120-9b9f-2e61a11ec9be/scratchpad/wt49r2/target/llvm-cov-target/debug/deps/durio_platform-2fb464d7b2572510)
+
+running 1 test
+test macos::tests::a_missing_home_field_is_an_error_and_a_present_one_is_that_path ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/process_group.rs (/private/tmp/claude-501/-Users-nineofour-Durio-desktop/131b8f3e-892b-4120-9b9f-2e61a11ec9be/scratchpad/wt49r2/target/llvm-cov-target/debug/deps/process_group-724e7241d20c7478)
+
+running 7 tests
+test a_group_the_caller_may_not_signal_is_not_reported_as_gone ... ok
+test private_dir_is_created_for_the_owner_only ... ok
+test terminate_reaches_the_leader_and_its_descendants ... ok
+test exit_cause_distinguishes_codes_from_signals ... ok
+test group_stays_alive_while_a_descendant_survives_the_reaped_leader ... ok
+test probing_a_group_does_not_disturb_it ... ok
+test kill_stops_a_group_that_ignores_terminate ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.71s
+
+     Running tests/workspace_roots.rs (/private/tmp/claude-501/-Users-nineofour-Durio-desktop/131b8f3e-892b-4120-9b9f-2e61a11ec9be/scratchpad/wt49r2/target/llvm-cov-target/debug/deps/workspace_roots-cacae9c8da318935)
+
+running 12 tests
+test report_user_home_child ... ignored, 由 the_account_home_is_used_even_when_home_points_elsewhere 以子进程运行
+test access_failures_are_told_apart_by_the_os_error ... ok
+test concrete_project_directories_inside_shared_locations_are_not_system_locations ... ok
+test the_root_volume_and_the_data_volume_path_to_it_are_root_volumes ... ok
+test system_directories_and_the_trees_only_the_system_owns_are_refused ... ok
+test the_credential_store_is_the_keychains_folder_of_that_home ... ok
+test a_directory_that_is_gone_is_missing ... ok
+test a_directory_the_file_mode_forbids_is_a_permission_failure_not_a_policy_denial ... ok
+test a_directory_keeps_its_identity_when_moved_and_a_new_one_at_the_same_path_has_another ... ok
+test a_directory_keeps_its_identity_when_only_its_times_change ... ok
+test the_account_home_is_used_even_when_home_points_elsewhere ... ok
+test a_directory_is_identified_by_its_volume_and_its_object_number ... ok
+
+test result: ok. 11 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.23s
+
+
+    Finished report saved to /private/tmp/claude-501/-Users-nineofour-Durio-desktop/131b8f3e-892b-4120-9b9f-2e61a11ec9be/scratchpad/wt49r2/target/coverage/rust/crates__platform/lcov.info
+CRAP Report
+===========
+Languages: rust, typescript
+
+Function                       Namespace                                 CC    Cov%     CRAP
+--------------------------------------------------------------------------------------------
+check                          durio_desktop::workspace                   9  80.0%      9.6
+problemText                    workspaceView                              9 100.0%      9.0
+open_workspace                 durio_desktop::store::CoreStore            8 100.0%      8.0
+open                           durio_desktop::workspace::Workbench        8 100.0%      8.0
+openNotice                     workspaceView                              8 100.0%      8.0
+signal_process_group           durio_platform::macos::MacOs               7  88.9%      7.1
+directory_identity             durio_platform::macos::MacOs               7  91.7%      7.0
+still_registered               durio_desktop::workspace                   7 100.0%      7.0
+workbenchPanel                 workspaceView                              7 100.0%      7.0
+refusal                        durio_desktop::workspace::ProtectedDirs    6 100.0%      6.0
+reasonText                     workspaceView                              6 100.0%      6.0
+failure                        durio_desktop::workspace                   5  75.0%      5.4
+emptiness                      durio_desktop::workspace                   5  85.7%      5.1
+workspace_row                  durio_desktop::store                       5 100.0%      5.0
+access_failure                 durio_platform::macos::MacOs               5 100.0%      5.0
+process_group_alive            durio_platform::macos::MacOs               5 100.0%      5.0
+save                           durio_desktop::workspace::Workbench        4 100.0%      4.0
+system_location                durio_platform::macos::MacOs               4 100.0%      4.0
+describeDirectory              workspaceView                              4 100.0%      4.0
+followWorkbench                workspaceView                              4 100.0%      4.0
+statfs                         durio_platform::macos                      3  87.5%      3.0
+user_home                      durio_platform::macos::MacOs               3  90.0%      3.0
+insert_workspace               durio_desktop::store                       3 100.0%      3.0
+recorded_identity              durio_desktop::store                       3 100.0%      3.0
+current_workspace              durio_desktop::store::CoreStore            3 100.0%      3.0
+register_workspace             durio_desktop::store::CoreStore            3 100.0%      3.0
+workspace_root                 durio_desktop::store::CoreStore            3 100.0%      3.0
+workspaces                     durio_desktop::store::CoreStore            3 100.0%      3.0
+directory_state                durio_desktop::workspace                   3 100.0%      3.0
+identify                       durio_desktop::workspace                   3 100.0%      3.0
+current                        durio_desktop::workspace::Workbench        3 100.0%      3.0
+killpg                         durio_platform::macos                      3 100.0%      3.0
+exit_cause                     durio_platform::macos::MacOs               3 100.0%      3.0
+currentView                    workspaceView                              3 100.0%      3.0
+same_volume                    durio_platform::macos                      2  80.0%      2.0
+volume_uuid                    durio_platform::macos                      2  96.2%      2.0
+open_migrating                 durio_desktop::store::CoreStore            2 100.0%      2.0
+registrations                  durio_desktop::workspace::Workbench        2 100.0%      2.0
+home_directory                 durio_platform::macos                      2 100.0%      2.0
+create_private_dir             durio_platform::macos::MacOs               2 100.0%      2.0
+node_executable                durio_platform::macos::MacOs               1   0.0%      2.0
+identity_columns               durio_desktop::store                       1 100.0%      1.0
+inject_failure_for_test        durio_desktop::store::CoreStore            1 100.0%      1.0
+lock                           durio_desktop::store::CoreStore            1 100.0%      1.0
+open                           durio_desktop::store::CoreStore            1 100.0%      1.0
+row_count_for_test             durio_desktop::store::CoreStore            1 100.0%      1.0
+directory                      durio_desktop::workspace                   1 100.0%      1.0
+not_opened                     durio_desktop::workspace                   1 100.0%      1.0
+real_or_given                  durio_desktop::workspace                   1 100.0%      1.0
+resolve                        durio_desktop::workspace                   1 100.0%      1.0
+usable                         durio_desktop::workspace                   1 100.0%      1.0
+new                            durio_desktop::workspace::ProtectedDirs    1 100.0%      1.0
+at                             durio_desktop::workspace::Refused          1 100.0%      1.0
+new                            durio_desktop::workspace::Workbench        1 100.0%      1.0
+identity                       durio_desktop::workspace::WorkspaceRoot    1 100.0%      1.0
+path                           durio_desktop::workspace::WorkspaceRoot    1 100.0%      1.0
+current                        durio_platform                             1 100.0%      1.0
+c_text                         durio_platform::macos                      1 100.0%      1.0
+credential_store               durio_platform::macos::MacOs               1 100.0%      1.0
+own_process_group              durio_platform::macos::MacOs               1 100.0%      1.0
+Wrote /private/tmp/claude-501/-Users-nineofour-Durio-desktop/131b8f3e-892b-4120-9b9f-2e61a11ec9be/scratchpad/wt49r2/.metrics/crap.edn
+# exit=0

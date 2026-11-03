@@ -1,0 +1,15 @@
+{
+  "argv": ["cargo", "test", "-p", "durio-desktop", "--",
+    "workspace::tests::a_folder_made_unreadable_after_its_check_but_before_it_is_saved_is_not_opened",
+    "workspace::tests::an_opened_folder_shows_what_it_held_when_it_was_saved_not_when_it_was_checked",
+    "--exact", "--color", "never"],
+  "parser": "cargo",
+  "phase": "red",
+  "inputs": ["apps/desktop/src-tauri/src", "apps/desktop/src-tauri/Cargo.toml", "crates", "Cargo.toml", "Cargo.lock"],
+  "expectedTests": [
+    "workspace::tests::a_folder_made_unreadable_after_its_check_but_before_it_is_saved_is_not_opened",
+    "workspace::tests::an_opened_folder_shows_what_it_held_when_it_was_saved_not_when_it_was_checked"
+  ],
+  "timeoutMs": 600000,
+  "environment": "macOS 27.2 arm64；本机 Rust（source ~/.cargo/env）；产品代码为 ff1ca78e（写库前只确认身份，沿用核对时的 empty）；current-thread 运行时、单个阻塞线程，真实 Workbench::open 与真实核对，核对完成唤醒后、写库前 chmod 000／写入文件"
+}

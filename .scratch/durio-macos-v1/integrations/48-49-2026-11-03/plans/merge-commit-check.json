@@ -1,0 +1,26 @@
+{
+  "argv": [
+    "git",
+    "commit",
+    "-F",
+    "/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/durio48-49-integration-ckh8urod/merge-message.txt"
+  ],
+  "parser": "command",
+  "phase": "check",
+  "inputs": [
+    "apps",
+    "crates",
+    "packages",
+    "scripts",
+    "Cargo.toml",
+    "Cargo.lock",
+    "package.json",
+    "pnpm-lock.yaml",
+    "pnpm-workspace.yaml",
+    "tsconfig.base.json",
+    ".prettierrc.json",
+    ".prettierignore"
+  ],
+  "timeoutMs": 1800000,
+  "environment": "macOS 27.2 arm64; isolated integration worktree; frozen pnpm offline install; cloned sidecars/target caches; project pre-commit hook runs pnpm check once; synthetic test data/fake upstream only"
+}

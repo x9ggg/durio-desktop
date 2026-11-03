@@ -1,0 +1,33 @@
+{
+  "argv": [
+    "cargo",
+    "test",
+    "-p",
+    "durio-desktop",
+    "--",
+    "workspace::tests::another_volume_at_the_same_mount_path_does_not_inherit_the_workspace_and_the_same_volume_again_does",
+    "workspace::tests::a_folder_on_a_volume_without_stable_object_ids_is_not_opened",
+    "--exact",
+    "--ignored",
+    "--color",
+    "never"
+  ],
+  "parser": "cargo",
+  "phase": "green",
+  "inputs": [
+    "apps/desktop/src-tauri/src",
+    "apps/desktop/src-tauri/Cargo.toml",
+    "crates",
+    "packages/gateway/src",
+    "scripts/fake-upstream",
+    "Cargo.toml",
+    "Cargo.lock",
+    "pnpm-lock.yaml"
+  ],
+  "expectedTests": [
+    "workspace::tests::another_volume_at_the_same_mount_path_does_not_inherit_the_workspace_and_the_same_volume_again_does",
+    "workspace::tests::a_folder_on_a_volume_without_stable_object_ids_is_not_opened"
+  ],
+  "timeoutMs": 1200000,
+  "environment": "macOS 27.2 arm64；隔离副本 wt49r2（候选 70b35333 的 APFS 克隆，无 .git／target）；手工变异由 manual_mutants.py 施加并在每次运行后按原件还原、touch"
+}

@@ -1,0 +1,32 @@
+[
+  {
+    "source": "/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/durio49-review3-spec-jd_9k1os/spec-review.md",
+    "copy": "/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/durio49-review3-imqy7s3h/spec-spec-review.md",
+    "sha256": "52ddbcaaa804c8dcc71519633e75a8f20e1949992e7d712c030f5e333bb67ef4",
+    "copyMatches": true
+  },
+  {
+    "source": "/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/durio49-review3-spec-jd_9k1os/identity.json",
+    "copy": "/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/durio49-review3-imqy7s3h/spec-identity.json",
+    "sha256": "f9bf6572560345b979b812acba11f8850683ddbe3a535267ff11c5174c4718d5",
+    "copyMatches": true
+  },
+  {
+    "source": "/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/durio49-review3-spec-jd_9k1os/evidence-audit-compact.json",
+    "copy": "/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/durio49-review3-imqy7s3h/spec-evidence-audit-compact.json",
+    "sha256": "3463a9b324bd5830d2f4f15e5fd495171e3744861f6b22fa110acee164a13e24",
+    "copyMatches": true
+  },
+  {
+    "source": "/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/durio49-review3-spec-jd_9k1os/evidence-audit.json",
+    "copy": "/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/durio49-review3-imqy7s3h/spec-evidence-audit.json",
+    "sha256": "251bad779742767362f90b4ebe4971ec49b87e74181e1a56848cd41e5480ad08",
+    "copyMatches": true
+  },
+  {
+    "source": "/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/durio49-review3-spec-jd_9k1os/final-audit.json",
+    "copy": "/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/durio49-review3-imqy7s3h/spec-final-audit.json",
+    "sha256": "062fd2cbe7dfac07ac9ab5c5a3cb7c69da1a9e6be66d4473ba1c0bbddbbd1038",
+    "copyMatches": true
+  }
+]

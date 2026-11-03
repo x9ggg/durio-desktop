@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "verdict": "INVALID",
+  "reason": "expected diagnostics are absent from the failing target; Cargo comparisons require captured test output",
+  "baseline": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-49-open-workspace/Durio-desktop/.scratch/durio-macos-v1/deliveries/49-open-workspace/review-2/checks/manual-mutants/host-baseline/receipt.json",
+    "sha256": "9eb2ba89eab4883c7558227f5f178d8a900e9032994717e44c53380e132c28a5"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-49-open-workspace/Durio-desktop/.scratch/durio-macos-v1/deliveries/49-open-workspace/review-2/checks/manual-mutants/mr6-migration-backfills-object/receipt.json",
+    "sha256": "448e1050738ac83278ae2c52e701820f94ad05c20f013a1ed0c09e02b2ae81c1"
+  },
+  "actualChanges": [
+    "apps/desktop/src-tauri/src/store.rs"
+  ],
+  "failureContains": [
+    "what version 9 saw is kept"
+  ],
+  "killedBy": []
+}

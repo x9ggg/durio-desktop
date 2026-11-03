@@ -1,0 +1,69 @@
+
+running 22 tests
+test store::startup::tests::a_fresh_data_area_gets_a_new_core_store_and_no_snapshot ... ok
+test store::startup::tests::a_store_whose_version_cannot_be_read_or_understood_is_refused_at_that_step ... ok
+test store::startup::tests::a_store_already_at_this_version_opens_without_a_snapshot ... ok
+test store::startup::tests::a_store_at_version_0_that_holds_anything_is_protected_before_migrating ... ok
+test store::startup::tests::a_snapshot_that_cannot_be_saved_stops_the_upgrade_before_it_starts ... ok
+test store::startup::tests::a_marker_update_cut_short_while_leaving_a_blocked_start_keeps_the_abnormal_exit ... FAILED
+test store::startup::tests::a_current_store_that_cannot_be_written_keeps_the_check_and_needs_no_snapshot ... FAILED
+test store::startup::tests::a_marker_update_cut_short_while_starting_keeps_the_abnormal_exit ... FAILED
+test store::startup::tests::an_empty_store_that_cannot_be_written_keeps_the_check_it_passed ... ok
+test store::startup::tests::marker_update_child_process ... ignored, 由 a_marker_update_cut_short_* 以子进程运行
+test store::startup::tests::migrating_child_process ... ignored, 由 a_host_killed_during_migration_reopens_the_original_version_and_keeps_the_first_snapshot 以子进程运行
+test store::startup::tests::a_failed_migration_rolls_the_whole_upgrade_back_and_keeps_the_snapshot ... ok
+test store::startup::tests::after_an_abnormal_exit_a_damaged_store_is_reported_and_left_as_it_is ... FAILED
+test store::startup::tests::after_an_abnormal_exit_a_store_that_cannot_be_opened_is_unreadable_before_any_check ... FAILED
+test store::startup::tests::a_new_data_area_has_nothing_to_protect_and_reports_the_check_it_actually_ran ... ok
+test store::startup::tests::a_store_written_by_a_newer_build_is_refused_without_being_written ... ok
+test store::startup::tests::after_an_abnormal_exit_a_store_whose_version_cannot_be_read_keeps_the_passed_check ... FAILED
+test store::startup::tests::an_old_store_that_cannot_be_written_keeps_the_check_and_the_snapshot_already_made ... ok
+test store::startup::tests::after_an_abnormal_exit_an_intact_store_passes_the_check_and_keeps_later_writes ... ok
+test store::startup::tests::upgrading_keeps_p0_identities_and_relations_and_leaves_unknown_facts_missing ... ok
+test store::startup::tests::upgrading_a_p0_store_first_saves_a_snapshot_that_can_be_checked ... ok
+test store::startup::tests::a_host_killed_during_migration_reopens_the_original_version_and_keeps_the_first_snapshot ... ok
+
+failures:
+
+---- store::startup::tests::a_marker_update_cut_short_while_leaving_a_blocked_start_keeps_the_abnormal_exit stdout ----
+
+thread 'store::startup::tests::a_marker_update_cut_short_while_leaving_a_blocked_start_keeps_the_abnormal_exit' (9691517) panicked at apps/desktop/src-tauri/src/store/startup/tests.rs:58:33:
+called `Result::unwrap()` on an `Err` value: SqliteFailure(Error { code: ConstraintViolation, extended_code: 787 }, Some("FOREIGN KEY constraint failed"))
+
+---- store::startup::tests::a_current_store_that_cannot_be_written_keeps_the_check_and_needs_no_snapshot stdout ----
+
+thread 'store::startup::tests::a_current_store_that_cannot_be_written_keeps_the_check_and_needs_no_snapshot' (9691513) panicked at apps/desktop/src-tauri/src/store/startup/tests.rs:58:33:
+called `Result::unwrap()` on an `Err` value: SqliteFailure(Error { code: ConstraintViolation, extended_code: 787 }, Some("FOREIGN KEY constraint failed"))
+
+---- store::startup::tests::a_marker_update_cut_short_while_starting_keeps_the_abnormal_exit stdout ----
+
+thread 'store::startup::tests::a_marker_update_cut_short_while_starting_keeps_the_abnormal_exit' (9691518) panicked at apps/desktop/src-tauri/src/store/startup/tests.rs:58:33:
+called `Result::unwrap()` on an `Err` value: SqliteFailure(Error { code: ConstraintViolation, extended_code: 787 }, Some("FOREIGN KEY constraint failed"))
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- store::startup::tests::after_an_abnormal_exit_a_damaged_store_is_reported_and_left_as_it_is stdout ----
+
+thread 'store::startup::tests::after_an_abnormal_exit_a_damaged_store_is_reported_and_left_as_it_is' (9691526) panicked at apps/desktop/src-tauri/src/store/startup/tests.rs:58:33:
+called `Result::unwrap()` on an `Err` value: SqliteFailure(Error { code: ConstraintViolation, extended_code: 787 }, Some("FOREIGN KEY constraint failed"))
+
+---- store::startup::tests::after_an_abnormal_exit_a_store_that_cannot_be_opened_is_unreadable_before_any_check stdout ----
+
+thread 'store::startup::tests::after_an_abnormal_exit_a_store_that_cannot_be_opened_is_unreadable_before_any_check' (9691527) panicked at apps/desktop/src-tauri/src/store/startup/tests.rs:58:33:
+called `Result::unwrap()` on an `Err` value: SqliteFailure(Error { code: ConstraintViolation, extended_code: 787 }, Some("FOREIGN KEY constraint failed"))
+
+---- store::startup::tests::after_an_abnormal_exit_a_store_whose_version_cannot_be_read_keeps_the_passed_check stdout ----
+
+thread 'store::startup::tests::after_an_abnormal_exit_a_store_whose_version_cannot_be_read_keeps_the_passed_check' (9691530) panicked at apps/desktop/src-tauri/src/store/startup/tests.rs:58:33:
+called `Result::unwrap()` on an `Err` value: SqliteFailure(Error { code: ConstraintViolation, extended_code: 787 }, Some("FOREIGN KEY constraint failed"))
+
+
+failures:
+    store::startup::tests::a_current_store_that_cannot_be_written_keeps_the_check_and_needs_no_snapshot
+    store::startup::tests::a_marker_update_cut_short_while_leaving_a_blocked_start_keeps_the_abnormal_exit
+    store::startup::tests::a_marker_update_cut_short_while_starting_keeps_the_abnormal_exit
+    store::startup::tests::after_an_abnormal_exit_a_damaged_store_is_reported_and_left_as_it_is
+    store::startup::tests::after_an_abnormal_exit_a_store_that_cannot_be_opened_is_unreadable_before_any_check
+    store::startup::tests::after_an_abnormal_exit_a_store_whose_version_cannot_be_read_keeps_the_passed_check
+
+test result: FAILED. 14 passed; 6 failed; 2 ignored; 0 measured; 173 filtered out; finished in 0.61s
+

@@ -11,16 +11,19 @@ mod store;
 mod supervisor;
 #[cfg(test)]
 mod test_support;
+mod workspace;
+
+use std::path::PathBuf;
 
 use durio_protocol::app::{
-    AttemptRecords, EVENT_GATEWAY_STATUS, GatewayStatusUpdate, RunDetail, RunReadiness, RunSummary,
-    StartupReport, ToolCallRecords, Workspace,
+    AttemptRecords, EVENT_GATEWAY_STATUS, GatewayStatusUpdate, OpenWorkspace, RunDetail,
+    RunReadiness, RunSummary, StartupReport, ToolCallRecords, Workspace, WorkspaceView,
 };
 use host::{BlockedStartup, Host, Launched};
 use model_service::ModelService;
 use run_manager::UiEvent;
 use tauri::{AppHandle, Emitter, Manager, RunEvent, State};
-use tokio::sync::watch;
+use tokio::sync::{oneshot, watch};
 
 /// 本次启动的数据区与核心库结果；启动被阻止时这是 UI 唯一可读的状态。
 #[tauri::command]
@@ -33,20 +36,49 @@ fn gateway_status(host: State<'_, Host>) -> GatewayStatusUpdate {
     host.gateway_status.borrow().clone()
 }
 
+/// 「打开文件夹」（票 49）：在主窗口上显示系统目录面板，选择交给宿主核对、登记并设为当前 Workspace。
 #[tauri::command]
-fn register_workspace(host: State<'_, Host>, path: String) -> Result<Workspace, String> {
-    host.store
-        .lock()
-        .map_err(|e| e.to_string())?
-        .register_workspace(&path)
+async fn open_workspace(app: AppHandle, host: State<'_, Host>) -> Result<OpenWorkspace, String> {
+    Ok(host.workbench.open(pick_folder(app)).await)
 }
 
+/// 系统目录面板；`Ok(None)` 表示用户取消。面板只能在主线程上显示。
+async fn pick_folder(app: AppHandle) -> Result<Option<PathBuf>, String> {
+    let (chosen, choice) = oneshot::channel();
+    let main = app.clone();
+    app.run_on_main_thread(move || show_folder_panel(&main, chosen))
+        .map_err(|e| format!("无法显示系统面板：{e}"))?;
+    choice.await.map_err(|_| "系统面板没有交回结果".to_owned())
+}
+
+/// 在主线程上以主窗口为父窗口显示面板，在另一线程等用户选择后交回。
+fn show_folder_panel(app: &AppHandle, chosen: oneshot::Sender<Option<PathBuf>>) {
+    let mut panel = rfd::AsyncFileDialog::new()
+        .set_title("打开文件夹")
+        .set_can_create_directories(true);
+    if let Some(window) = app.get_webview_window("main") {
+        panel = panel.set_parent(&window);
+    }
+    let picked = panel.pick_folder();
+    std::thread::spawn(move || {
+        let picked = tauri::async_runtime::block_on(picked);
+        let _ = chosen.send(picked.map(|folder| folder.path().to_path_buf()));
+    });
+}
+
+/// 全部已登记的 Workspace（只读；目录不必可用，也不必是当前项或有 Run）。
 #[tauri::command]
 fn list_workspaces(host: State<'_, Host>) -> Result<Vec<Workspace>, String> {
-    let store = host.store.lock().map_err(|e| e.to_string())?;
-    store
-        .workspaces()
-        .map_err(|e| format!("读取 Workspace 失败：{e}"))
+    host.workbench.registrations()
+}
+
+/// 当前 Workspace 与宿主这次实际读取其目录的结果。
+#[tauri::command]
+async fn current_workspace(host: State<'_, Host>) -> Result<Option<WorkspaceView>, String> {
+    let workbench = host.workbench.clone();
+    tauri::async_runtime::spawn_blocking(move || workbench.current())
+        .await
+        .map_err(|e| e.to_string())?
 }
 
 #[tauri::command]
@@ -150,7 +182,8 @@ fn main() {
         .invoke_handler(tauri::generate_handler![
             startup_report,
             gateway_status,
-            register_workspace,
+            open_workspace,
+            current_workspace,
             list_workspaces,
             run_readiness,
             start_run,

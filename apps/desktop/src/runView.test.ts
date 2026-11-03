@@ -8,11 +8,12 @@ import type {
   RunReadiness,
   RunSummary,
   ToolCallView,
-  Workspace,
+  WorkspaceView,
 } from '@durio/protocol';
 import {
   attemptLabel,
   canSend,
+  composerTarget,
   describeRun,
   describeToolCall,
   latestOnly,
@@ -22,7 +23,6 @@ import {
   requestSources,
   runOutput,
   runRow,
-  targetWorkspace,
   toolRecordsText,
   traceFor,
   traceState,
@@ -175,7 +175,14 @@ test('only the latest of overlapping reads is applied', async () => {
   assert.deepEqual(applied, ['new']);
 });
 
-const ws: Workspace = { id: 'w1', projectId: 'p1', rootPath: '/ws', registeredAt: 1 };
+const ws: WorkspaceView = {
+  workspace: { id: 'w1', projectId: 'p1', rootPath: '/ws', registeredAt: 1 },
+  directory: { state: 'available', empty: false },
+};
+const gone: WorkspaceView = {
+  ...ws,
+  directory: { state: 'unavailable', problem: { kind: 'missing', detail: 'No such file or directory (os error 2)' } },
+};
 const ready: RunReadiness = {
   blocked: null,
   modelService: {
@@ -187,15 +194,21 @@ const ready: RunReadiness = {
   },
 };
 
-test('the composer sends only with input, a workspace and a host that can dispatch', () => {
-  assert.equal(canSend('hi', ready, [ws]), true);
-  assert.equal(canSend('  ', ready, [ws]), false);
-  assert.equal(canSend('hi', undefined, [ws]), false);
-  assert.equal(canSend('hi', { ...ready, blocked: 'Gateway 未连接' }, [ws]), false);
-  assert.equal(canSend('hi', ready, []), false);
-  assert.equal(targetWorkspace('', [ws]), 'w1');
-  assert.equal(targetWorkspace('w2', [ws]), 'w2');
-  assert.equal(targetWorkspace('', []), undefined);
+test('the composer sends only with input, an available current workspace and a host that can dispatch', () => {
+  assert.equal(canSend('hi', ready, ws), true);
+  assert.equal(canSend('  ', ready, ws), false);
+  assert.equal(canSend('hi', undefined, ws), false);
+  assert.equal(canSend('hi', { ...ready, blocked: 'Gateway 未连接' }, ws), false);
+  assert.equal(canSend('hi', ready, null), false);
+  assert.equal(canSend('hi', ready, undefined), false);
+  assert.equal(canSend('hi', ready, gone), false);
+});
+
+test('the composer sends to the current workspace and says where, or that no folder is open', () => {
+  assert.deepEqual(composerTarget(ws), { id: 'w1', line: '/ws' });
+  assert.deepEqual(composerTarget(gone), { id: 'w1', line: '/ws' });
+  assert.deepEqual(composerTarget(null), { id: undefined, line: '尚未打开文件夹' });
+  assert.deepEqual(composerTarget(undefined), { id: undefined, line: '尚未打开文件夹' });
 });
 
 test('the readiness line states why dispatch is blocked, or which model path is used', () => {

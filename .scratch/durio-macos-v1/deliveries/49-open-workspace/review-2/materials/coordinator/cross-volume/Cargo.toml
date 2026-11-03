@@ -1,0 +1,7 @@
+[package]
+name="review49-volume-identity"
+version="0.0.0"
+edition="2024"
+[dependencies]
+durio-platform={path="/Users/nineofour/.codex/worktrees/durio-p1-49-open-workspace/Durio-desktop/crates/platform"}
+[workspace]

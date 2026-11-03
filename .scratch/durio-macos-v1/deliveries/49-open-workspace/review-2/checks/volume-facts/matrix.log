@@ -1,0 +1,446 @@
+=== exfat-A.dmg ===
+$ hdiutil attach -nobrowse -owners on -mountpoint /private/tmp/claude-501/-Users-nineofour-Durio-desktop/131b8f3e-892b-4120-9b9f-2e61a11ec9be/scratchpad/r2-volumes/mnt /private/tmp/claude-501/-Users-nineofour-Durio-desktop/131b8f3e-892b-4120-9b9f-2e61a11ec9be/scratchpad/r2-volumes/exfat-A.dmg
+hdiutil: WARNING: 'hdiutil attach -nobrowse -owners -mountpoint ...' is deprecated. Please use 'diskutil image attach --mountOptions nobrowse --mountOptions owners --mountPoint ...' instead.
+/dev/disk4          	FDisk_partition_scheme         	
+/dev/disk4s1        	Windows_NTFS                   	/private/tmp/claude-501/-Users-nineofour-Durio-desktop/131b8f3e-892b-4120-9b9f-2e61a11ec9be/scratchpad/r2-volumes/mnt
+exit=0
+$ diskutil info /private/tmp/claude-501/-Users-nineofour-Durio-desktop/131b8f3e-892b-4120-9b9f-2e61a11ec9be/scratchpad/r2-volumes/mnt
+   Device Identifier:         disk4s1
+   Device Node:               /dev/disk4s1
+   Whole:                     No
+   Part of Whole:             disk4
+
+   Volume Name:               D49ReviewA
+   Mounted:                   Yes
+   Mount Point:               /private/tmp/claude-501/-Users-nineofour-Durio-desktop/131b8f3e-892b-4120-9b9f-2e61a11ec9be/scratchpad/r2-volumes/mnt
+
+   Partition Type:            Windows_NTFS
+   File System Personality:   ExFAT
+   Type (Bundle):             exfat
+   Name (User Visible):       ExFAT
+
+   OS Can Be Installed:       No
+   Media Type:                通用
+   Protocol:                  Disk Image
+   SMART Status:              Not Supported
+   Volume UUID:               2CA11FCA-2227-3B2E-B91F-168D66430560
+   Partition Offset:          512 Bytes (1 512-Byte-Device-Blocks)
+
+   Disk Size:                 67.1 MB (67108352 Bytes) (exactly 131071 512-Byte-Units)
+   Device Block Size:         512 Bytes
+
+   Volume Total Space:        67.0 MB (66977792 Bytes) (exactly 130816 512-Byte-Units)
+   Volume Used Space:         28.7 KB (28672 Bytes) (exactly 56 512-Byte-Units) (0.0%)
+   Volume Free Space:         66.9 MB (66949120 Bytes) (exactly 130760 512-Byte-Units) (100.0%)
+   Allocation Block Size:     4096 Bytes
+
+   Media OS Use Only:         No
+   Media Read-Only:           No
+   Volume Read-Only:          No
+
+   Device Location:           External
+   Removable Media:           Removable
+   Media Removal:             Software-Activated
+
+   Solid State:               Info not available
+
+exit=0
+$ mkdir /private/tmp/claude-501/-Users-nineofour-Durio-desktop/131b8f3e-892b-4120-9b9f-2e61a11ec9be/scratchpad/r2-volumes/mnt/proj
+exit=0
+# 卷根与 proj：初始
+$ /private/tmp/claude-501/-Users-nineofour-Durio-desktop/131b8f3e-892b-4120-9b9f-2e61a11ec9be/scratchpad/tools/volprobe /private/tmp/claude-501/-Users-nineofour-Durio-desktop/131b8f3e-892b-4120-9b9f-2e61a11ec9be/scratchpad/r2-volumes/mnt /private/tmp/claude-501/-Users-nineofour-Durio-desktop/131b8f3e-892b-4120-9b9f-2e61a11ec9be/scratchpad/r2-volumes/mnt/proj
+{"path":"/private/tmp/claude-501/-Users-nineofour-Durio-desktop/131b8f3e-892b-4120-9b9f-2e61a11ec9be/scratchpad/r2-volumes/mnt","ino":5,"dev":16777237,"birth":0.000000000,"fstype":"exfat","mnt":"/private/tmp/claude-501/-Users-nineofour-Durio-desktop/131b8f3e-892b-4120-9b9f-2e61a11ec9be/scratchpad/r2-volumes/mnt","mount_same_dev":1,"vol_rc":0,"vol_errno":0,"vol_uuid":"2CA11FCA-2227-3B2E-B91F-168D66430560","persistent_ids_valid":1,"persistent_ids":0,"ids64":0}
+{"path":"/private/tmp/claude-501/-Users-nineofour-Durio-desktop/131b8f3e-892b-4120-9b9f-2e61a11ec9be/scratchpad/r2-volumes/mnt/proj","ino":6,"dev":16777237,"birth":1793695802.120000000,"fstype":"exfat","mnt":"/private/tmp/claude-501/-Users-nineofour-Durio-desktop/131b8f3e-892b-4120-9b9f-2e61a11ec9be/scratchpad/r2-volumes/mnt","mount_same_dev":1,"vol_rc":0,"vol_errno":0,"vol_uuid":"2CA11FCA-2227-3B2E-B91F-168D66430560","persistent_ids_valid":1,"persistent_ids":0,"ids64":0}
+exit=0
+# touch -t 202001010000 proj 后（编号与卷不应变）
+$ /usr/bin/touch -t 202001010000 /private/tmp/claude-501/-Users-nineofour-Durio-desktop/131b8f3e-892b-4120-9b9f-2e61a11ec9be/scratchpad/r2-volumes/mnt/proj
+exit=0
+$ /private/tmp/claude-501/-Users-nineofour-Durio-desktop/131b8f3e-892b-4120-9b9f-2e61a11ec9be/scratchpad/tools/volprobe /private/tmp/claude-501/-Users-nineofour-Durio-desktop/131b8f3e-892b-4120-9b9f-2e61a11ec9be/scratchpad/r2-volumes/mnt/proj
+{"path":"/private/tmp/claude-501/-Users-nineofour-Durio-desktop/131b8f3e-892b-4120-9b9f-2e61a11ec9be/scratchpad/r2-volumes/mnt/proj","ino":6,"dev":16777237,"birth":1793695802.120000000,"fstype":"exfat","mnt":"/private/tmp/claude-501/-Users-nineofour-Durio-desktop/131b8f3e-892b-4120-9b9f-2e61a11ec9be/scratchpad/r2-volumes/mnt","mount_same_dev":1,"vol_rc":0,"vol_errno":0,"vol_uuid":"2CA11FCA-2227-3B2E-B91F-168D66430560","persistent_ids_valid":1,"persistent_ids":0,"ids64":0}
+exit=0
+# 删除 proj 后在同路径新建
+$ rm -rf /private/tmp/claude-501/-Users-nineofour-Durio-desktop/131b8f3e-892b-4120-9b9f-2e61a11ec9be/scratchpad/r2-volumes/mnt/proj
+exit=0
+$ mkdir /private/tmp/claude-501/-Users-nineofour-Durio-desktop/131b8f3e-892b-4120-9b9f-2e61a11ec9be/scratchpad/r2-volumes/mnt/proj
+exit=0
+$ /private/tmp/claude-501/-Users-nineofour-Durio-desktop/131b8f3e-892b-4120-9b9f-2e61a11ec9be/scratchpad/tools/volprobe /private/tmp/claude-501/-Users-nineofour-Durio-desktop/131b8f3e-892b-4120-9b9f-2e61a11ec9be/scratchpad/r2-volumes/mnt/proj
+{"path":"/private/tmp/claude-501/-Users-nineofour-Durio-desktop/131b8f3e-892b-4120-9b9f-2e61a11ec9be/scratchpad/r2-volumes/mnt/proj","ino":10,"dev":16777237,"birth":1793695802.140000000,"fstype":"exfat","mnt":"/private/tmp/claude-501/-Users-nineofour-Durio-desktop/131b8f3e-892b-4120-9b9f-2e61a11ec9be/scratchpad/r2-volumes/mnt","mount_same_dev":1,"vol_rc":0,"vol_errno":0,"vol_uuid":"2CA11FCA-2227-3B2E-B91F-168D66430560","persistent_ids_valid":1,"persistent_ids":0,"ids64":0}
+exit=0
+$ hdiutil detach /private/tmp/claude-501/-Users-nineofour-Durio-desktop/131b8f3e-892b-4120-9b9f-2e61a11ec9be/scratchpad/r2-volumes/mnt
+hdiutil: WARNING: 'hdiutil detach ...' is deprecated. Please use 'diskutil eject ...' instead.
+"disk4" ejected.
+exit=0
+# 重挂后
+$ hdiutil attach -nobrowse -owners on -mountpoint /private/tmp/claude-501/-Users-nineofour-Durio-desktop/131b8f3e-892b-4120-9b9f-2e61a11ec9be/scratchpad/r2-volumes/mnt /private/tmp/claude-501/-Users-nineofour-Durio-desktop/131b8f3e-892b-4120-9b9f-2e61a11ec9be/scratchpad/r2-volumes/exfat-A.dmg
+hdiutil: WARNING: 'hdiutil attach -nobrowse -owners -mountpoint ...' is deprecated. Please use 'diskutil image attach --mountOptions nobrowse --mountOptions owners --mountPoint ...' instead.
+/dev/disk4          	FDisk_partition_scheme         	
+/dev/disk4s1        	Windows_NTFS                   	/private/tmp/claude-501/-Users-nineofour-Durio-desktop/131b8f3e-892b-4120-9b9f-2e61a11ec9be/scratchpad/r2-volumes/mnt
+exit=0
+$ /private/tmp/claude-501/-Users-nineofour-Durio-desktop/131b8f3e-892b-4120-9b9f-2e61a11ec9be/scratchpad/tools/volprobe /private/tmp/claude-501/-Users-nineofour-Durio-desktop/131b8f3e-892b-4120-9b9f-2e61a11ec9be/scratchpad/r2-volumes/mnt /private/tmp/claude-501/-Users-nineofour-Durio-desktop/131b8f3e-892b-4120-9b9f-2e61a11ec9be/scratchpad/r2-volumes/mnt/proj
+{"path":"/private/tmp/claude-501/-Users-nineofour-Durio-desktop/131b8f3e-892b-4120-9b9f-2e61a11ec9be/scratchpad/r2-volumes/mnt","ino":5,"dev":16777237,"birth":0.000000000,"fstype":"exfat","mnt":"/private/tmp/claude-501/-Users-nineofour-Durio-desktop/131b8f3e-892b-4120-9b9f-2e61a11ec9be/scratchpad/r2-volumes/mnt","mount_same_dev":1,"vol_rc":0,"vol_errno":0,"vol_uuid":"2CA11FCA-2227-3B2E-B91F-168D66430560","persistent_ids_valid":1,"persistent_ids":0,"ids64":0}
+{"path":"/private/tmp/claude-501/-Users-nineofour-Durio-desktop/131b8f3e-892b-4120-9b9f-2e61a11ec9be/scratchpad/r2-volumes/mnt/proj","ino":10,"dev":16777237,"birth":1793695802.140000000,"fstype":"exfat","mnt":"/private/tmp/claude-501/-Users-nineofour-Durio-desktop/131b8f3e-892b-4120-9b9f-2e61a11ec9be/scratchpad/r2-volumes/mnt","mount_same_dev":1,"vol_rc":0,"vol_errno":0,"vol_uuid":"2CA11FCA-2227-3B2E-B91F-168D66430560","persistent_ids_valid":1,"persistent_ids":0,"ids64":0}
+exit=0
+$ hdiutil detach /private/tmp/claude-501/-Users-nineofour-Durio-desktop/131b8f3e-892b-4120-9b9f-2e61a11ec9be/scratchpad/r2-volumes/mnt
+hdiutil: WARNING: 'hdiutil detach ...' is deprecated. Please use 'diskutil eject ...' instead.
+"disk4" ejected.
+exit=0
+=== exfat-B.dmg ===
+$ hdiutil attach -nobrowse -owners on -mountpoint /private/tmp/claude-501/-Users-nineofour-Durio-desktop/131b8f3e-892b-4120-9b9f-2e61a11ec9be/scratchpad/r2-volumes/mnt /private/tmp/claude-501/-Users-nineofour-Durio-desktop/131b8f3e-892b-4120-9b9f-2e61a11ec9be/scratchpad/r2-volumes/exfat-B.dmg
+hdiutil: WARNING: 'hdiutil attach -nobrowse -owners -mountpoint ...' is deprecated. Please use 'diskutil image attach --mountOptions nobrowse --mountOptions owners --mountPoint ...' instead.
+/dev/disk4          	FDisk_partition_scheme         	
+/dev/disk4s1        	Windows_NTFS                   	/private/tmp/claude-501/-Users-nineofour-Durio-desktop/131b8f3e-892b-4120-9b9f-2e61a11ec9be/scratchpad/r2-volumes/mnt
+exit=0
+$ diskutil info /private/tmp/claude-501/-Users-nineofour-Durio-desktop/131b8f3e-892b-4120-9b9f-2e61a11ec9be/scratchpad/r2-volumes/mnt
+   Device Identifier:         disk4s1
+   Device Node:               /dev/disk4s1
+   Whole:                     No
+   Part of Whole:             disk4
+
+   Volume Name:               D49ReviewB
+   Mounted:                   Yes
+   Mount Point:               /private/tmp/claude-501/-Users-nineofour-Durio-desktop/131b8f3e-892b-4120-9b9f-2e61a11ec9be/scratchpad/r2-volumes/mnt
+
+   Partition Type:            Windows_NTFS
+   File System Personality:   ExFAT
+   Type (Bundle):             exfat
+   Name (User Visible):       ExFAT
+
+   OS Can Be Installed:       No
+   Media Type:                通用
+   Protocol:                  Disk Image
+   SMART Status:              Not Supported
+   Volume UUID:               672B42E8-ECB9-30CB-BBEC-E7954D5DD277
+   Partition Offset:          512 Bytes (1 512-Byte-Device-Blocks)
+
+   Disk Size:                 67.1 MB (67108352 Bytes) (exactly 131071 512-Byte-Units)
+   Device Block Size:         512 Bytes
+
+   Volume Total Space:        67.0 MB (66977792 Bytes) (exactly 130816 512-Byte-Units)
+   Volume Used Space:         28.7 KB (28672 Bytes) (exactly 56 512-Byte-Units) (0.0%)
+   Volume Free Space:         66.9 MB (66949120 Bytes) (exactly 130760 512-Byte-Units) (100.0%)
+   Allocation Block Size:     4096 Bytes
+
+   Media OS Use Only:         No
+   Media Read-Only:           No
+   Volume Read-Only:          No
+
+   Device Location:           External
+   Removable Media:           Removable
+   Media Removal:             Software-Activated
+
+   Solid State:               Info not available
+
+exit=0
+$ mkdir /private/tmp/claude-501/-Users-nineofour-Durio-desktop/131b8f3e-892b-4120-9b9f-2e61a11ec9be/scratchpad/r2-volumes/mnt/proj
+exit=0
+# 卷根与 proj：初始
+$ /private/tmp/claude-501/-Users-nineofour-Durio-desktop/131b8f3e-892b-4120-9b9f-2e61a11ec9be/scratchpad/tools/volprobe /private/tmp/claude-501/-Users-nineofour-Durio-desktop/131b8f3e-892b-4120-9b9f-2e61a11ec9be/scratchpad/r2-volumes/mnt /private/tmp/claude-501/-Users-nineofour-Durio-desktop/131b8f3e-892b-4120-9b9f-2e61a11ec9be/scratchpad/r2-volumes/mnt/proj
+{"path":"/private/tmp/claude-501/-Users-nineofour-Durio-desktop/131b8f3e-892b-4120-9b9f-2e61a11ec9be/scratchpad/r2-volumes/mnt","ino":5,"dev":16777237,"birth":0.000000000,"fstype":"exfat","mnt":"/private/tmp/claude-501/-Users-nineofour-Durio-desktop/131b8f3e-892b-4120-9b9f-2e61a11ec9be/scratchpad/r2-volumes/mnt","mount_same_dev":1,"vol_rc":0,"vol_errno":0,"vol_uuid":"672B42E8-ECB9-30CB-BBEC-E7954D5DD277","persistent_ids_valid":1,"persistent_ids":0,"ids64":0}
+{"path":"/private/tmp/claude-501/-Users-nineofour-Durio-desktop/131b8f3e-892b-4120-9b9f-2e61a11ec9be/scratchpad/r2-volumes/mnt/proj","ino":6,"dev":16777237,"birth":1793695804.220000000,"fstype":"exfat","mnt":"/private/tmp/claude-501/-Users-nineofour-Durio-desktop/131b8f3e-892b-4120-9b9f-2e61a11ec9be/scratchpad/r2-volumes/mnt","mount_same_dev":1,"vol_rc":0,"vol_errno":0,"vol_uuid":"672B42E8-ECB9-30CB-BBEC-E7954D5DD277","persistent_ids_valid":1,"persistent_ids":0,"ids64":0}
+exit=0
+# touch -t 202001010000 proj 后（编号与卷不应变）
+$ /usr/bin/touch -t 202001010000 /private/tmp/claude-501/-Users-nineofour-Durio-desktop/131b8f3e-892b-4120-9b9f-2e61a11ec9be/scratchpad/r2-volumes/mnt/proj
+exit=0
+$ /private/tmp/claude-501/-Users-nineofour-Durio-desktop/131b8f3e-892b-4120-9b9f-2e61a11ec9be/scratchpad/tools/volprobe /private/tmp/claude-501/-Users-nineofour-Durio-desktop/131b8f3e-892b-4120-9b9f-2e61a11ec9be/scratchpad/r2-volumes/mnt/proj
+{"path":"/private/tmp/claude-501/-Users-nineofour-Durio-desktop/131b8f3e-892b-4120-9b9f-2e61a11ec9be/scratchpad/r2-volumes/mnt/proj","ino":6,"dev":16777237,"birth":1793695804.220000000,"fstype":"exfat","mnt":"/private/tmp/claude-501/-Users-nineofour-Durio-desktop/131b8f3e-892b-4120-9b9f-2e61a11ec9be/scratchpad/r2-volumes/mnt","mount_same_dev":1,"vol_rc":0,"vol_errno":0,"vol_uuid":"672B42E8-ECB9-30CB-BBEC-E7954D5DD277","persistent_ids_valid":1,"persistent_ids":0,"ids64":0}
+exit=0
+# 删除 proj 后在同路径新建
+$ rm -rf /private/tmp/claude-501/-Users-nineofour-Durio-desktop/131b8f3e-892b-4120-9b9f-2e61a11ec9be/scratchpad/r2-volumes/mnt/proj
+exit=0
+$ mkdir /private/tmp/claude-501/-Users-nineofour-Durio-desktop/131b8f3e-892b-4120-9b9f-2e61a11ec9be/scratchpad/r2-volumes/mnt/proj
+exit=0
+$ /private/tmp/claude-501/-Users-nineofour-Durio-desktop/131b8f3e-892b-4120-9b9f-2e61a11ec9be/scratchpad/tools/volprobe /private/tmp/claude-501/-Users-nineofour-Durio-desktop/131b8f3e-892b-4120-9b9f-2e61a11ec9be/scratchpad/r2-volumes/mnt/proj
+{"path":"/private/tmp/claude-501/-Users-nineofour-Durio-desktop/131b8f3e-892b-4120-9b9f-2e61a11ec9be/scratchpad/r2-volumes/mnt/proj","ino":10,"dev":16777237,"birth":1793695804.240000000,"fstype":"exfat","mnt":"/private/tmp/claude-501/-Users-nineofour-Durio-desktop/131b8f3e-892b-4120-9b9f-2e61a11ec9be/scratchpad/r2-volumes/mnt","mount_same_dev":1,"vol_rc":0,"vol_errno":0,"vol_uuid":"672B42E8-ECB9-30CB-BBEC-E7954D5DD277","persistent_ids_valid":1,"persistent_ids":0,"ids64":0}
+exit=0
+$ hdiutil detach /private/tmp/claude-501/-Users-nineofour-Durio-desktop/131b8f3e-892b-4120-9b9f-2e61a11ec9be/scratchpad/r2-volumes/mnt
+hdiutil: WARNING: 'hdiutil detach ...' is deprecated. Please use 'diskutil eject ...' instead.
+"disk4" ejected.
+exit=0
+# 重挂后
+$ hdiutil attach -nobrowse -owners on -mountpoint /private/tmp/claude-501/-Users-nineofour-Durio-desktop/131b8f3e-892b-4120-9b9f-2e61a11ec9be/scratchpad/r2-volumes/mnt /private/tmp/claude-501/-Users-nineofour-Durio-desktop/131b8f3e-892b-4120-9b9f-2e61a11ec9be/scratchpad/r2-volumes/exfat-B.dmg
+hdiutil: WARNING: 'hdiutil attach -nobrowse -owners -mountpoint ...' is deprecated. Please use 'diskutil image attach --mountOptions nobrowse --mountOptions owners --mountPoint ...' instead.
+/dev/disk4          	FDisk_partition_scheme         	
+/dev/disk4s1        	Windows_NTFS                   	/private/tmp/claude-501/-Users-nineofour-Durio-desktop/131b8f3e-892b-4120-9b9f-2e61a11ec9be/scratchpad/r2-volumes/mnt
+exit=0
+$ /private/tmp/claude-501/-Users-nineofour-Durio-desktop/131b8f3e-892b-4120-9b9f-2e61a11ec9be/scratchpad/tools/volprobe /private/tmp/claude-501/-Users-nineofour-Durio-desktop/131b8f3e-892b-4120-9b9f-2e61a11ec9be/scratchpad/r2-volumes/mnt /private/tmp/claude-501/-Users-nineofour-Durio-desktop/131b8f3e-892b-4120-9b9f-2e61a11ec9be/scratchpad/r2-volumes/mnt/proj
+{"path":"/private/tmp/claude-501/-Users-nineofour-Durio-desktop/131b8f3e-892b-4120-9b9f-2e61a11ec9be/scratchpad/r2-volumes/mnt","ino":5,"dev":16777237,"birth":0.000000000,"fstype":"exfat","mnt":"/private/tmp/claude-501/-Users-nineofour-Durio-desktop/131b8f3e-892b-4120-9b9f-2e61a11ec9be/scratchpad/r2-volumes/mnt","mount_same_dev":1,"vol_rc":0,"vol_errno":0,"vol_uuid":"672B42E8-ECB9-30CB-BBEC-E7954D5DD277","persistent_ids_valid":1,"persistent_ids":0,"ids64":0}
+{"path":"/private/tmp/claude-501/-Users-nineofour-Durio-desktop/131b8f3e-892b-4120-9b9f-2e61a11ec9be/scratchpad/r2-volumes/mnt/proj","ino":10,"dev":16777237,"birth":1793695804.240000000,"fstype":"exfat","mnt":"/private/tmp/claude-501/-Users-nineofour-Durio-desktop/131b8f3e-892b-4120-9b9f-2e61a11ec9be/scratchpad/r2-volumes/mnt","mount_same_dev":1,"vol_rc":0,"vol_errno":0,"vol_uuid":"672B42E8-ECB9-30CB-BBEC-E7954D5DD277","persistent_ids_valid":1,"persistent_ids":0,"ids64":0}
+exit=0
+$ hdiutil detach /private/tmp/claude-501/-Users-nineofour-Durio-desktop/131b8f3e-892b-4120-9b9f-2e61a11ec9be/scratchpad/r2-volumes/mnt
+hdiutil: WARNING: 'hdiutil detach ...' is deprecated. Please use 'diskutil eject ...' instead.
+"disk4" ejected.
+exit=0
+=== fat.dmg ===
+$ hdiutil attach -nobrowse -owners on -mountpoint /private/tmp/claude-501/-Users-nineofour-Durio-desktop/131b8f3e-892b-4120-9b9f-2e61a11ec9be/scratchpad/r2-volumes/mnt /private/tmp/claude-501/-Users-nineofour-Durio-desktop/131b8f3e-892b-4120-9b9f-2e61a11ec9be/scratchpad/r2-volumes/fat.dmg
+hdiutil: WARNING: 'hdiutil attach -nobrowse -owners -mountpoint ...' is deprecated. Please use 'diskutil image attach --mountOptions nobrowse --mountOptions owners --mountPoint ...' instead.
+/dev/disk4          	FDisk_partition_scheme         	
+/dev/disk4s1        	DOS_FAT_32                     	/private/tmp/claude-501/-Users-nineofour-Durio-desktop/131b8f3e-892b-4120-9b9f-2e61a11ec9be/scratchpad/r2-volumes/mnt
+exit=0
+$ diskutil info /private/tmp/claude-501/-Users-nineofour-Durio-desktop/131b8f3e-892b-4120-9b9f-2e61a11ec9be/scratchpad/r2-volumes/mnt
+   Device Identifier:         disk4s1
+   Device Node:               /dev/disk4s1
+   Whole:                     No
+   Part of Whole:             disk4
+
+   Volume Name:               D49R2FAT
+   Mounted:                   Yes
+   Mount Point:               /private/tmp/claude-501/-Users-nineofour-Durio-desktop/131b8f3e-892b-4120-9b9f-2e61a11ec9be/scratchpad/r2-volumes/mnt
+
+   Partition Type:            DOS_FAT_32
+   File System Personality:   MS-DOS FAT16
+   Type (Bundle):             msdos
+   Name (User Visible):       MS-DOS (FAT16)
+
+   OS Can Be Installed:       No
+   Media Type:                通用
+   Protocol:                  Disk Image
+   SMART Status:              Not Supported
+   Volume UUID:               303CF452-B3D5-3453-B6A4-095518A5D901
+   Partition Offset:          512 Bytes (1 512-Byte-Device-Blocks)
+
+   Disk Size:                 67.1 MB (67108352 Bytes) (exactly 131071 512-Byte-Units)
+   Device Block Size:         512 Bytes
+
+   Volume Total Space:        67.0 MB (66961408 Bytes) (exactly 130784 512-Byte-Units)
+   Volume Used Space:         2.0 KB (2048 Bytes) (exactly 4 512-Byte-Units) (0.0%)
+   Volume Free Space:         67.0 MB (66959360 Bytes) (exactly 130780 512-Byte-Units) (100.0%)
+   Allocation Block Size:     2048 Bytes
+
+   Media OS Use Only:         No
+   Media Read-Only:           No
+   Volume Read-Only:          No
+
+   Device Location:           External
+   Removable Media:           Removable
+   Media Removal:             Software-Activated
+
+   Solid State:               Info not available
+
+exit=0
+$ mkdir /private/tmp/claude-501/-Users-nineofour-Durio-desktop/131b8f3e-892b-4120-9b9f-2e61a11ec9be/scratchpad/r2-volumes/mnt/proj
+exit=0
+# 卷根与 proj：初始
+$ /private/tmp/claude-501/-Users-nineofour-Durio-desktop/131b8f3e-892b-4120-9b9f-2e61a11ec9be/scratchpad/tools/volprobe /private/tmp/claude-501/-Users-nineofour-Durio-desktop/131b8f3e-892b-4120-9b9f-2e61a11ec9be/scratchpad/r2-volumes/mnt /private/tmp/claude-501/-Users-nineofour-Durio-desktop/131b8f3e-892b-4120-9b9f-2e61a11ec9be/scratchpad/r2-volumes/mnt/proj
+{"path":"/private/tmp/claude-501/-Users-nineofour-Durio-desktop/131b8f3e-892b-4120-9b9f-2e61a11ec9be/scratchpad/r2-volumes/mnt","ino":1,"dev":16777237,"birth":0.000000000,"fstype":"msdos","mnt":"/private/tmp/claude-501/-Users-nineofour-Durio-desktop/131b8f3e-892b-4120-9b9f-2e61a11ec9be/scratchpad/r2-volumes/mnt","mount_same_dev":1,"vol_rc":0,"vol_errno":0,"vol_uuid":"303CF452-B3D5-3453-B6A4-095518A5D901","persistent_ids_valid":1,"persistent_ids":0,"ids64":0}
+{"path":"/private/tmp/claude-501/-Users-nineofour-Durio-desktop/131b8f3e-892b-4120-9b9f-2e61a11ec9be/scratchpad/r2-volumes/mnt/proj","ino":2,"dev":16777237,"birth":1793695806.000000000,"fstype":"msdos","mnt":"/private/tmp/claude-501/-Users-nineofour-Durio-desktop/131b8f3e-892b-4120-9b9f-2e61a11ec9be/scratchpad/r2-volumes/mnt","mount_same_dev":1,"vol_rc":0,"vol_errno":0,"vol_uuid":"303CF452-B3D5-3453-B6A4-095518A5D901","persistent_ids_valid":1,"persistent_ids":0,"ids64":0}
+exit=0
+# touch -t 202001010000 proj 后（编号与卷不应变）
+$ /usr/bin/touch -t 202001010000 /private/tmp/claude-501/-Users-nineofour-Durio-desktop/131b8f3e-892b-4120-9b9f-2e61a11ec9be/scratchpad/r2-volumes/mnt/proj
+exit=0
+$ /private/tmp/claude-501/-Users-nineofour-Durio-desktop/131b8f3e-892b-4120-9b9f-2e61a11ec9be/scratchpad/tools/volprobe /private/tmp/claude-501/-Users-nineofour-Durio-desktop/131b8f3e-892b-4120-9b9f-2e61a11ec9be/scratchpad/r2-volumes/mnt/proj
+{"path":"/private/tmp/claude-501/-Users-nineofour-Durio-desktop/131b8f3e-892b-4120-9b9f-2e61a11ec9be/scratchpad/r2-volumes/mnt/proj","ino":2,"dev":16777237,"birth":1793695806.000000000,"fstype":"msdos","mnt":"/private/tmp/claude-501/-Users-nineofour-Durio-desktop/131b8f3e-892b-4120-9b9f-2e61a11ec9be/scratchpad/r2-volumes/mnt","mount_same_dev":1,"vol_rc":0,"vol_errno":0,"vol_uuid":"303CF452-B3D5-3453-B6A4-095518A5D901","persistent_ids_valid":1,"persistent_ids":0,"ids64":0}
+exit=0
+# 删除 proj 后在同路径新建
+$ rm -rf /private/tmp/claude-501/-Users-nineofour-Durio-desktop/131b8f3e-892b-4120-9b9f-2e61a11ec9be/scratchpad/r2-volumes/mnt/proj
+exit=0
+$ mkdir /private/tmp/claude-501/-Users-nineofour-Durio-desktop/131b8f3e-892b-4120-9b9f-2e61a11ec9be/scratchpad/r2-volumes/mnt/proj
+exit=0
+$ /private/tmp/claude-501/-Users-nineofour-Durio-desktop/131b8f3e-892b-4120-9b9f-2e61a11ec9be/scratchpad/tools/volprobe /private/tmp/claude-501/-Users-nineofour-Durio-desktop/131b8f3e-892b-4120-9b9f-2e61a11ec9be/scratchpad/r2-volumes/mnt/proj
+{"path":"/private/tmp/claude-501/-Users-nineofour-Durio-desktop/131b8f3e-892b-4120-9b9f-2e61a11ec9be/scratchpad/r2-volumes/mnt/proj","ino":2,"dev":16777237,"birth":1793695806.000000000,"fstype":"msdos","mnt":"/private/tmp/claude-501/-Users-nineofour-Durio-desktop/131b8f3e-892b-4120-9b9f-2e61a11ec9be/scratchpad/r2-volumes/mnt","mount_same_dev":1,"vol_rc":0,"vol_errno":0,"vol_uuid":"303CF452-B3D5-3453-B6A4-095518A5D901","persistent_ids_valid":1,"persistent_ids":0,"ids64":0}
+exit=0
+$ hdiutil detach /private/tmp/claude-501/-Users-nineofour-Durio-desktop/131b8f3e-892b-4120-9b9f-2e61a11ec9be/scratchpad/r2-volumes/mnt
+hdiutil: WARNING: 'hdiutil detach ...' is deprecated. Please use 'diskutil eject ...' instead.
+"disk4" ejected.
+exit=0
+# 重挂后
+$ hdiutil attach -nobrowse -owners on -mountpoint /private/tmp/claude-501/-Users-nineofour-Durio-desktop/131b8f3e-892b-4120-9b9f-2e61a11ec9be/scratchpad/r2-volumes/mnt /private/tmp/claude-501/-Users-nineofour-Durio-desktop/131b8f3e-892b-4120-9b9f-2e61a11ec9be/scratchpad/r2-volumes/fat.dmg
+hdiutil: WARNING: 'hdiutil attach -nobrowse -owners -mountpoint ...' is deprecated. Please use 'diskutil image attach --mountOptions nobrowse --mountOptions owners --mountPoint ...' instead.
+/dev/disk4          	FDisk_partition_scheme         	
+/dev/disk4s1        	DOS_FAT_32                     	/private/tmp/claude-501/-Users-nineofour-Durio-desktop/131b8f3e-892b-4120-9b9f-2e61a11ec9be/scratchpad/r2-volumes/mnt
+exit=0
+$ /private/tmp/claude-501/-Users-nineofour-Durio-desktop/131b8f3e-892b-4120-9b9f-2e61a11ec9be/scratchpad/tools/volprobe /private/tmp/claude-501/-Users-nineofour-Durio-desktop/131b8f3e-892b-4120-9b9f-2e61a11ec9be/scratchpad/r2-volumes/mnt /private/tmp/claude-501/-Users-nineofour-Durio-desktop/131b8f3e-892b-4120-9b9f-2e61a11ec9be/scratchpad/r2-volumes/mnt/proj
+{"path":"/private/tmp/claude-501/-Users-nineofour-Durio-desktop/131b8f3e-892b-4120-9b9f-2e61a11ec9be/scratchpad/r2-volumes/mnt","ino":1,"dev":16777237,"birth":0.000000000,"fstype":"msdos","mnt":"/private/tmp/claude-501/-Users-nineofour-Durio-desktop/131b8f3e-892b-4120-9b9f-2e61a11ec9be/scratchpad/r2-volumes/mnt","mount_same_dev":1,"vol_rc":0,"vol_errno":0,"vol_uuid":"303CF452-B3D5-3453-B6A4-095518A5D901","persistent_ids_valid":1,"persistent_ids":0,"ids64":0}
+{"path":"/private/tmp/claude-501/-Users-nineofour-Durio-desktop/131b8f3e-892b-4120-9b9f-2e61a11ec9be/scratchpad/r2-volumes/mnt/proj","ino":2,"dev":16777237,"birth":1793695806.000000000,"fstype":"msdos","mnt":"/private/tmp/claude-501/-Users-nineofour-Durio-desktop/131b8f3e-892b-4120-9b9f-2e61a11ec9be/scratchpad/r2-volumes/mnt","mount_same_dev":1,"vol_rc":0,"vol_errno":0,"vol_uuid":"303CF452-B3D5-3453-B6A4-095518A5D901","persistent_ids_valid":1,"persistent_ids":0,"ids64":0}
+exit=0
+$ hdiutil detach /private/tmp/claude-501/-Users-nineofour-Durio-desktop/131b8f3e-892b-4120-9b9f-2e61a11ec9be/scratchpad/r2-volumes/mnt
+hdiutil: WARNING: 'hdiutil detach ...' is deprecated. Please use 'diskutil eject ...' instead.
+"disk4" ejected.
+exit=0
+=== hfs.dmg ===
+$ hdiutil attach -nobrowse -owners on -mountpoint /private/tmp/claude-501/-Users-nineofour-Durio-desktop/131b8f3e-892b-4120-9b9f-2e61a11ec9be/scratchpad/r2-volumes/mnt /private/tmp/claude-501/-Users-nineofour-Durio-desktop/131b8f3e-892b-4120-9b9f-2e61a11ec9be/scratchpad/r2-volumes/hfs.dmg
+hdiutil: WARNING: 'hdiutil attach -nobrowse -owners -mountpoint ...' is deprecated. Please use 'diskutil image attach --mountOptions nobrowse --mountOptions owners --mountPoint ...' instead.
+/dev/disk4          	GUID_partition_scheme          	
+/dev/disk4s1        	Apple_HFS                      	/private/tmp/claude-501/-Users-nineofour-Durio-desktop/131b8f3e-892b-4120-9b9f-2e61a11ec9be/scratchpad/r2-volumes/mnt
+exit=0
+$ diskutil info /private/tmp/claude-501/-Users-nineofour-Durio-desktop/131b8f3e-892b-4120-9b9f-2e61a11ec9be/scratchpad/r2-volumes/mnt
+   Device Identifier:         disk4s1
+   Device Node:               /dev/disk4s1
+   Whole:                     No
+   Part of Whole:             disk4
+
+   Volume Name:               D49R2HFS
+   Mounted:                   Yes
+   Mount Point:               /private/tmp/claude-501/-Users-nineofour-Durio-desktop/131b8f3e-892b-4120-9b9f-2e61a11ec9be/scratchpad/r2-volumes/mnt
+
+   Partition Type:            Apple_HFS
+   File System Personality:   Journaled HFS+
+   Type (Bundle):             hfs
+   Name (User Visible):       Mac OS Extended (Journaled)
+   Journal:                   Journal size 512 KB at offset 0x3000
+   Owners:                    Enabled
+
+   OS Can Be Installed:       No
+   Media Type:                通用
+   Protocol:                  Disk Image
+   SMART Status:              Not Supported
+   Volume UUID:               4974F0DF-B3F0-3F06-B103-C81DD684B880
+   Disk / Partition UUID:     543E0DC9-3E8B-401A-BB9C-2FA1D683EB8E
+   Partition Offset:          20480 Bytes (40 512-Byte-Device-Blocks)
+
+   Disk Size:                 67.1 MB (67067904 Bytes) (exactly 130992 512-Byte-Units)
+   Device Block Size:         512 Bytes
+
+   Volume Total Space:        67.1 MB (67067904 Bytes) (exactly 130992 512-Byte-Units)
+   Volume Used Space:         2.1 MB (2097152 Bytes) (exactly 4096 512-Byte-Units) (3.1%)
+   Volume Free Space:         65.0 MB (64970752 Bytes) (exactly 126896 512-Byte-Units) (96.9%)
+   Allocation Block Size:     4096 Bytes
+
+   Media OS Use Only:         No
+   Media Read-Only:           No
+   Volume Read-Only:          No
+
+   Device Location:           External
+   Removable Media:           Removable
+   Media Removal:             Software-Activated
+
+   Solid State:               Info not available
+
+exit=0
+$ mkdir /private/tmp/claude-501/-Users-nineofour-Durio-desktop/131b8f3e-892b-4120-9b9f-2e61a11ec9be/scratchpad/r2-volumes/mnt/proj
+exit=0
+# 卷根与 proj：初始
+$ /private/tmp/claude-501/-Users-nineofour-Durio-desktop/131b8f3e-892b-4120-9b9f-2e61a11ec9be/scratchpad/tools/volprobe /private/tmp/claude-501/-Users-nineofour-Durio-desktop/131b8f3e-892b-4120-9b9f-2e61a11ec9be/scratchpad/r2-volumes/mnt /private/tmp/claude-501/-Users-nineofour-Durio-desktop/131b8f3e-892b-4120-9b9f-2e61a11ec9be/scratchpad/r2-volumes/mnt/proj
+{"path":"/private/tmp/claude-501/-Users-nineofour-Durio-desktop/131b8f3e-892b-4120-9b9f-2e61a11ec9be/scratchpad/r2-volumes/mnt","ino":2,"dev":16777237,"birth":1793695783.000000000,"fstype":"hfs","mnt":"/private/tmp/claude-501/-Users-nineofour-Durio-desktop/131b8f3e-892b-4120-9b9f-2e61a11ec9be/scratchpad/r2-volumes/mnt","mount_same_dev":1,"vol_rc":0,"vol_errno":0,"vol_uuid":"4974F0DF-B3F0-3F06-B103-C81DD684B880","persistent_ids_valid":1,"persistent_ids":1,"ids64":0}
+{"path":"/private/tmp/claude-501/-Users-nineofour-Durio-desktop/131b8f3e-892b-4120-9b9f-2e61a11ec9be/scratchpad/r2-volumes/mnt/proj","ino":20,"dev":16777237,"birth":1793695808.000000000,"fstype":"hfs","mnt":"/private/tmp/claude-501/-Users-nineofour-Durio-desktop/131b8f3e-892b-4120-9b9f-2e61a11ec9be/scratchpad/r2-volumes/mnt","mount_same_dev":1,"vol_rc":0,"vol_errno":0,"vol_uuid":"4974F0DF-B3F0-3F06-B103-C81DD684B880","persistent_ids_valid":1,"persistent_ids":1,"ids64":0}
+exit=0
+# touch -t 202001010000 proj 后（编号与卷不应变）
+$ /usr/bin/touch -t 202001010000 /private/tmp/claude-501/-Users-nineofour-Durio-desktop/131b8f3e-892b-4120-9b9f-2e61a11ec9be/scratchpad/r2-volumes/mnt/proj
+exit=0
+$ /private/tmp/claude-501/-Users-nineofour-Durio-desktop/131b8f3e-892b-4120-9b9f-2e61a11ec9be/scratchpad/tools/volprobe /private/tmp/claude-501/-Users-nineofour-Durio-desktop/131b8f3e-892b-4120-9b9f-2e61a11ec9be/scratchpad/r2-volumes/mnt/proj
+{"path":"/private/tmp/claude-501/-Users-nineofour-Durio-desktop/131b8f3e-892b-4120-9b9f-2e61a11ec9be/scratchpad/r2-volumes/mnt/proj","ino":20,"dev":16777237,"birth":1577808000.000000000,"fstype":"hfs","mnt":"/private/tmp/claude-501/-Users-nineofour-Durio-desktop/131b8f3e-892b-4120-9b9f-2e61a11ec9be/scratchpad/r2-volumes/mnt","mount_same_dev":1,"vol_rc":0,"vol_errno":0,"vol_uuid":"4974F0DF-B3F0-3F06-B103-C81DD684B880","persistent_ids_valid":1,"persistent_ids":1,"ids64":0}
+exit=0
+# 删除 proj 后在同路径新建
+$ rm -rf /private/tmp/claude-501/-Users-nineofour-Durio-desktop/131b8f3e-892b-4120-9b9f-2e61a11ec9be/scratchpad/r2-volumes/mnt/proj
+exit=0
+$ mkdir /private/tmp/claude-501/-Users-nineofour-Durio-desktop/131b8f3e-892b-4120-9b9f-2e61a11ec9be/scratchpad/r2-volumes/mnt/proj
+exit=0
+$ /private/tmp/claude-501/-Users-nineofour-Durio-desktop/131b8f3e-892b-4120-9b9f-2e61a11ec9be/scratchpad/tools/volprobe /private/tmp/claude-501/-Users-nineofour-Durio-desktop/131b8f3e-892b-4120-9b9f-2e61a11ec9be/scratchpad/r2-volumes/mnt/proj
+{"path":"/private/tmp/claude-501/-Users-nineofour-Durio-desktop/131b8f3e-892b-4120-9b9f-2e61a11ec9be/scratchpad/r2-volumes/mnt/proj","ino":21,"dev":16777237,"birth":1793695808.000000000,"fstype":"hfs","mnt":"/private/tmp/claude-501/-Users-nineofour-Durio-desktop/131b8f3e-892b-4120-9b9f-2e61a11ec9be/scratchpad/r2-volumes/mnt","mount_same_dev":1,"vol_rc":0,"vol_errno":0,"vol_uuid":"4974F0DF-B3F0-3F06-B103-C81DD684B880","persistent_ids_valid":1,"persistent_ids":1,"ids64":0}
+exit=0
+$ hdiutil detach /private/tmp/claude-501/-Users-nineofour-Durio-desktop/131b8f3e-892b-4120-9b9f-2e61a11ec9be/scratchpad/r2-volumes/mnt
+hdiutil: WARNING: 'hdiutil detach ...' is deprecated. Please use 'diskutil eject ...' instead.
+"disk4" ejected.
+exit=0
+# 重挂后
+$ hdiutil attach -nobrowse -owners on -mountpoint /private/tmp/claude-501/-Users-nineofour-Durio-desktop/131b8f3e-892b-4120-9b9f-2e61a11ec9be/scratchpad/r2-volumes/mnt /private/tmp/claude-501/-Users-nineofour-Durio-desktop/131b8f3e-892b-4120-9b9f-2e61a11ec9be/scratchpad/r2-volumes/hfs.dmg
+hdiutil: WARNING: 'hdiutil attach -nobrowse -owners -mountpoint ...' is deprecated. Please use 'diskutil image attach --mountOptions nobrowse --mountOptions owners --mountPoint ...' instead.
+/dev/disk4          	GUID_partition_scheme          	
+/dev/disk4s1        	Apple_HFS                      	/private/tmp/claude-501/-Users-nineofour-Durio-desktop/131b8f3e-892b-4120-9b9f-2e61a11ec9be/scratchpad/r2-volumes/mnt
+exit=0
+$ /private/tmp/claude-501/-Users-nineofour-Durio-desktop/131b8f3e-892b-4120-9b9f-2e61a11ec9be/scratchpad/tools/volprobe /private/tmp/claude-501/-Users-nineofour-Durio-desktop/131b8f3e-892b-4120-9b9f-2e61a11ec9be/scratchpad/r2-volumes/mnt /private/tmp/claude-501/-Users-nineofour-Durio-desktop/131b8f3e-892b-4120-9b9f-2e61a11ec9be/scratchpad/r2-volumes/mnt/proj
+{"path":"/private/tmp/claude-501/-Users-nineofour-Durio-desktop/131b8f3e-892b-4120-9b9f-2e61a11ec9be/scratchpad/r2-volumes/mnt","ino":2,"dev":16777237,"birth":1793695783.000000000,"fstype":"hfs","mnt":"/private/tmp/claude-501/-Users-nineofour-Durio-desktop/131b8f3e-892b-4120-9b9f-2e61a11ec9be/scratchpad/r2-volumes/mnt","mount_same_dev":1,"vol_rc":0,"vol_errno":0,"vol_uuid":"4974F0DF-B3F0-3F06-B103-C81DD684B880","persistent_ids_valid":1,"persistent_ids":1,"ids64":0}
+{"path":"/private/tmp/claude-501/-Users-nineofour-Durio-desktop/131b8f3e-892b-4120-9b9f-2e61a11ec9be/scratchpad/r2-volumes/mnt/proj","ino":21,"dev":16777237,"birth":1793695808.000000000,"fstype":"hfs","mnt":"/private/tmp/claude-501/-Users-nineofour-Durio-desktop/131b8f3e-892b-4120-9b9f-2e61a11ec9be/scratchpad/r2-volumes/mnt","mount_same_dev":1,"vol_rc":0,"vol_errno":0,"vol_uuid":"4974F0DF-B3F0-3F06-B103-C81DD684B880","persistent_ids_valid":1,"persistent_ids":1,"ids64":0}
+exit=0
+$ hdiutil detach /private/tmp/claude-501/-Users-nineofour-Durio-desktop/131b8f3e-892b-4120-9b9f-2e61a11ec9be/scratchpad/r2-volumes/mnt
+hdiutil: WARNING: 'hdiutil detach ...' is deprecated. Please use 'diskutil eject ...' instead.
+"disk4" ejected.
+exit=0
+=== apfs.dmg ===
+$ hdiutil attach -nobrowse -owners on -mountpoint /private/tmp/claude-501/-Users-nineofour-Durio-desktop/131b8f3e-892b-4120-9b9f-2e61a11ec9be/scratchpad/r2-volumes/mnt /private/tmp/claude-501/-Users-nineofour-Durio-desktop/131b8f3e-892b-4120-9b9f-2e61a11ec9be/scratchpad/r2-volumes/apfs.dmg
+hdiutil: WARNING: 'hdiutil attach -nobrowse -owners -mountpoint ...' is deprecated. Please use 'diskutil image attach --mountOptions nobrowse --mountOptions owners --mountPoint ...' instead.
+/dev/disk4          	GUID_partition_scheme          	
+/dev/disk4s1        	Apple_APFS                     	
+/dev/disk5          	EF57347C-0000-11AA-AA11-0030654	
+/dev/disk5s1        	41504653-0000-11AA-AA11-0030654	/private/tmp/claude-501/-Users-nineofour-Durio-desktop/131b8f3e-892b-4120-9b9f-2e61a11ec9be/scratchpad/r2-volumes/mnt
+exit=0
+$ diskutil info /private/tmp/claude-501/-Users-nineofour-Durio-desktop/131b8f3e-892b-4120-9b9f-2e61a11ec9be/scratchpad/r2-volumes/mnt
+   Device Identifier:         disk5s1
+   Device Node:               /dev/disk5s1
+   Whole:                     No
+   Part of Whole:             disk5
+
+   Volume Name:               D49R2APFS
+   Mounted:                   Yes
+   Mount Point:               /private/tmp/claude-501/-Users-nineofour-Durio-desktop/131b8f3e-892b-4120-9b9f-2e61a11ec9be/scratchpad/r2-volumes/mnt
+
+   Partition Type:            41504653-0000-11AA-AA11-00306543ECAC
+   File System Personality:   APFS
+   Type (Bundle):             apfs
+   Name (User Visible):       APFS
+   Owners:                    Enabled
+
+   OS Can Be Installed:       Yes
+   Media Type:                通用
+   Protocol:                  Disk Image
+   SMART Status:              Not Supported
+   Volume UUID:               417A4FF9-F6DD-4E7D-B5FD-C2BE80F3C994
+   Disk / Partition UUID:     417A4FF9-F6DD-4E7D-B5FD-C2BE80F3C994
+
+   Disk Size:                 67.1 MB (67067904 Bytes) (exactly 130992 512-Byte-Units)
+   Device Block Size:         4096 Bytes
+
+   Volume Used Space:         20.5 KB (20480 Bytes) (exactly 40 512-Byte-Units)
+   Container Total Space:     67.1 MB (67067904 Bytes) (exactly 130992 512-Byte-Units)
+   Container Free Space:      66.2 MB (66248704 Bytes) (exactly 129392 512-Byte-Units)
+   Allocation Block Size:     4096 Bytes
+
+   Media OS Use Only:         No
+   Media Read-Only:           No
+   Volume Read-Only:          No
+
+   Device Location:           External
+   Removable Media:           Removable
+   Media Removal:             Software-Activated
+
+   Solid State:               Info not available
+
+   This disk is an APFS Volume.  APFS Information:
+   APFS Container:            disk5
+   APFS Physical Store:       disk4s1
+   Encrypted:                 No
+   FileVault:                 No
+   Sealed:                    No
+   Locked:                    No
+
+exit=0
+$ mkdir /private/tmp/claude-501/-Users-nineofour-Durio-desktop/131b8f3e-892b-4120-9b9f-2e61a11ec9be/scratchpad/r2-volumes/mnt/proj
+exit=0
+# 卷根与 proj：初始
+$ /private/tmp/claude-501/-Users-nineofour-Durio-desktop/131b8f3e-892b-4120-9b9f-2e61a11ec9be/scratchpad/tools/volprobe /private/tmp/claude-501/-Users-nineofour-Durio-desktop/131b8f3e-892b-4120-9b9f-2e61a11ec9be/scratchpad/r2-volumes/mnt /private/tmp/claude-501/-Users-nineofour-Durio-desktop/131b8f3e-892b-4120-9b9f-2e61a11ec9be/scratchpad/r2-volumes/mnt/proj
+{"path":"/private/tmp/claude-501/-Users-nineofour-Durio-desktop/131b8f3e-892b-4120-9b9f-2e61a11ec9be/scratchpad/r2-volumes/mnt","ino":2,"dev":16777239,"birth":1793695784.704597845,"fstype":"apfs","mnt":"/private/tmp/claude-501/-Users-nineofour-Durio-desktop/131b8f3e-892b-4120-9b9f-2e61a11ec9be/scratchpad/r2-volumes/mnt","mount_same_dev":1,"vol_rc":0,"vol_errno":0,"vol_uuid":"417A4FF9-F6DD-4E7D-B5FD-C2BE80F3C994","persistent_ids_valid":1,"persistent_ids":1,"ids64":1}
+{"path":"/private/tmp/claude-501/-Users-nineofour-Durio-desktop/131b8f3e-892b-4120-9b9f-2e61a11ec9be/scratchpad/r2-volumes/mnt/proj","ino":16,"dev":16777239,"birth":1793695809.451398710,"fstype":"apfs","mnt":"/private/tmp/claude-501/-Users-nineofour-Durio-desktop/131b8f3e-892b-4120-9b9f-2e61a11ec9be/scratchpad/r2-volumes/mnt","mount_same_dev":1,"vol_rc":0,"vol_errno":0,"vol_uuid":"417A4FF9-F6DD-4E7D-B5FD-C2BE80F3C994","persistent_ids_valid":1,"persistent_ids":1,"ids64":1}
+exit=0
+# touch -t 202001010000 proj 后（编号与卷不应变）
+$ /usr/bin/touch -t 202001010000 /private/tmp/claude-501/-Users-nineofour-Durio-desktop/131b8f3e-892b-4120-9b9f-2e61a11ec9be/scratchpad/r2-volumes/mnt/proj
+exit=0
+$ /private/tmp/claude-501/-Users-nineofour-Durio-desktop/131b8f3e-892b-4120-9b9f-2e61a11ec9be/scratchpad/tools/volprobe /private/tmp/claude-501/-Users-nineofour-Durio-desktop/131b8f3e-892b-4120-9b9f-2e61a11ec9be/scratchpad/r2-volumes/mnt/proj
+{"path":"/private/tmp/claude-501/-Users-nineofour-Durio-desktop/131b8f3e-892b-4120-9b9f-2e61a11ec9be/scratchpad/r2-volumes/mnt/proj","ino":16,"dev":16777239,"birth":1577808000.000000000,"fstype":"apfs","mnt":"/private/tmp/claude-501/-Users-nineofour-Durio-desktop/131b8f3e-892b-4120-9b9f-2e61a11ec9be/scratchpad/r2-volumes/mnt","mount_same_dev":1,"vol_rc":0,"vol_errno":0,"vol_uuid":"417A4FF9-F6DD-4E7D-B5FD-C2BE80F3C994","persistent_ids_valid":1,"persistent_ids":1,"ids64":1}
+exit=0
+# 删除 proj 后在同路径新建
+$ rm -rf /private/tmp/claude-501/-Users-nineofour-Durio-desktop/131b8f3e-892b-4120-9b9f-2e61a11ec9be/scratchpad/r2-volumes/mnt/proj
+exit=0
+$ mkdir /private/tmp/claude-501/-Users-nineofour-Durio-desktop/131b8f3e-892b-4120-9b9f-2e61a11ec9be/scratchpad/r2-volumes/mnt/proj
+exit=0
+$ /private/tmp/claude-501/-Users-nineofour-Durio-desktop/131b8f3e-892b-4120-9b9f-2e61a11ec9be/scratchpad/tools/volprobe /private/tmp/claude-501/-Users-nineofour-Durio-desktop/131b8f3e-892b-4120-9b9f-2e61a11ec9be/scratchpad/r2-volumes/mnt/proj
+{"path":"/private/tmp/claude-501/-Users-nineofour-Durio-desktop/131b8f3e-892b-4120-9b9f-2e61a11ec9be/scratchpad/r2-volumes/mnt/proj","ino":17,"dev":16777239,"birth":1793695809.469248334,"fstype":"apfs","mnt":"/private/tmp/claude-501/-Users-nineofour-Durio-desktop/131b8f3e-892b-4120-9b9f-2e61a11ec9be/scratchpad/r2-volumes/mnt","mount_same_dev":1,"vol_rc":0,"vol_errno":0,"vol_uuid":"417A4FF9-F6DD-4E7D-B5FD-C2BE80F3C994","persistent_ids_valid":1,"persistent_ids":1,"ids64":1}
+exit=0
+$ hdiutil detach /private/tmp/claude-501/-Users-nineofour-Durio-desktop/131b8f3e-892b-4120-9b9f-2e61a11ec9be/scratchpad/r2-volumes/mnt
+hdiutil: WARNING: 'hdiutil detach ...' is deprecated. Please use 'diskutil eject ...' instead.
+"disk4" ejected.
+exit=0
+# 重挂后
+$ hdiutil attach -nobrowse -owners on -mountpoint /private/tmp/claude-501/-Users-nineofour-Durio-desktop/131b8f3e-892b-4120-9b9f-2e61a11ec9be/scratchpad/r2-volumes/mnt /private/tmp/claude-501/-Users-nineofour-Durio-desktop/131b8f3e-892b-4120-9b9f-2e61a11ec9be/scratchpad/r2-volumes/apfs.dmg
+hdiutil: WARNING: 'hdiutil attach -nobrowse -owners -mountpoint ...' is deprecated. Please use 'diskutil image attach --mountOptions nobrowse --mountOptions owners --mountPoint ...' instead.
+/dev/disk4          	GUID_partition_scheme          	
+/dev/disk4s1        	Apple_APFS                     	
+/dev/disk5          	EF57347C-0000-11AA-AA11-0030654	
+/dev/disk5s1        	41504653-0000-11AA-AA11-0030654	/private/tmp/claude-501/-Users-nineofour-Durio-desktop/131b8f3e-892b-4120-9b9f-2e61a11ec9be/scratchpad/r2-volumes/mnt
+exit=0
+$ /private/tmp/claude-501/-Users-nineofour-Durio-desktop/131b8f3e-892b-4120-9b9f-2e61a11ec9be/scratchpad/tools/volprobe /private/tmp/claude-501/-Users-nineofour-Durio-desktop/131b8f3e-892b-4120-9b9f-2e61a11ec9be/scratchpad/r2-volumes/mnt /private/tmp/claude-501/-Users-nineofour-Durio-desktop/131b8f3e-892b-4120-9b9f-2e61a11ec9be/scratchpad/r2-volumes/mnt/proj
+{"path":"/private/tmp/claude-501/-Users-nineofour-Durio-desktop/131b8f3e-892b-4120-9b9f-2e61a11ec9be/scratchpad/r2-volumes/mnt","ino":2,"dev":16777239,"birth":1793695784.704597845,"fstype":"apfs","mnt":"/private/tmp/claude-501/-Users-nineofour-Durio-desktop/131b8f3e-892b-4120-9b9f-2e61a11ec9be/scratchpad/r2-volumes/mnt","mount_same_dev":1,"vol_rc":0,"vol_errno":0,"vol_uuid":"417A4FF9-F6DD-4E7D-B5FD-C2BE80F3C994","persistent_ids_valid":1,"persistent_ids":1,"ids64":1}
+{"path":"/private/tmp/claude-501/-Users-nineofour-Durio-desktop/131b8f3e-892b-4120-9b9f-2e61a11ec9be/scratchpad/r2-volumes/mnt/proj","ino":17,"dev":16777239,"birth":1793695809.469248334,"fstype":"apfs","mnt":"/private/tmp/claude-501/-Users-nineofour-Durio-desktop/131b8f3e-892b-4120-9b9f-2e61a11ec9be/scratchpad/r2-volumes/mnt","mount_same_dev":1,"vol_rc":0,"vol_errno":0,"vol_uuid":"417A4FF9-F6DD-4E7D-B5FD-C2BE80F3C994","persistent_ids_valid":1,"persistent_ids":1,"ids64":1}
+exit=0
+$ hdiutil detach /private/tmp/claude-501/-Users-nineofour-Durio-desktop/131b8f3e-892b-4120-9b9f-2e61a11ec9be/scratchpad/r2-volumes/mnt
+hdiutil: WARNING: 'hdiutil detach ...' is deprecated. Please use 'diskutil eject ...' instead.
+"disk4" ejected.
+exit=0

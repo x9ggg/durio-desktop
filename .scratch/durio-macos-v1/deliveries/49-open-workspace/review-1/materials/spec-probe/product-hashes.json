@@ -1,0 +1,22 @@
+{
+  "apps/desktop/src-tauri/src/workspace.rs": {
+    "candidate": "5642cb6f837ce8689ce4cfd81c01eb535298108ddfed05a54d14ff1b82163cc6",
+    "probe": "5642cb6f837ce8689ce4cfd81c01eb535298108ddfed05a54d14ff1b82163cc6",
+    "same": true
+  },
+  "apps/desktop/src-tauri/src/store.rs": {
+    "candidate": "4238c88f3d384da1ca3f2109e37c36c5bdfdb6bfad0484ff03396e5198404308",
+    "probe": "4238c88f3d384da1ca3f2109e37c36c5bdfdb6bfad0484ff03396e5198404308",
+    "same": true
+  },
+  "apps/desktop/src-tauri/src/run_manager.rs": {
+    "candidate": "668ae85115847326e8280225c480b7d4b1015ebc5a4e300cf6fc9afce1dc5466",
+    "probe": "668ae85115847326e8280225c480b7d4b1015ebc5a4e300cf6fc9afce1dc5466",
+    "same": true
+  },
+  "crates/platform/src/macos.rs": {
+    "candidate": "85f2975245ea33de634d56324bb9a4a0c23c07958c6baf6ea07c21ec8f0fa3d5",
+    "probe": "85f2975245ea33de634d56324bb9a4a0c23c07958c6baf6ea07c21ec8f0fa3d5",
+    "same": true
+  }
+}

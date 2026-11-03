@@ -47,17 +47,20 @@ const P0_ROWS: &str = "
       'executionSupervisor', 7, 'q', 'q2', 'exited', 137, 9, 'out', 5, 6);
 ";
 
-/// 由 P0 某个构建写下、停在 `version` 的核心库（6 或 7），沿用 SQLite 默认的回滚日志模式。
+/// 由 P0 记录构成、停在 `version`（6 至当前版本）的核心库，沿用 SQLite 默认的回滚日志模式。
 fn p0_store(data: &Path, version: usize) {
-    let conn = Connection::open(data.join("core.db")).unwrap();
+    let mut conn = Connection::open(data.join("core.db")).unwrap();
     for sql in &MIGRATIONS[..6] {
         conn.execute_batch(sql).unwrap();
     }
     conn.execute_batch(P0_ROWS).unwrap();
+    // 与真实升级一样在一个事务内执行后续迁移：迁移 9 重建 workspace 表，外键延迟到提交核对。
+    let tx = conn.transaction().unwrap();
     for sql in &MIGRATIONS[6..version] {
-        conn.execute_batch(sql).unwrap();
+        tx.execute_batch(sql).unwrap();
     }
-    conn.pragma_update(None, "user_version", version).unwrap();
+    tx.pragma_update(None, "user_version", version).unwrap();
+    tx.commit().unwrap();
 }
 
 /// 本文件的测试反复模拟重启，见 [`AppDataArea::reacquire`]。
@@ -895,13 +898,13 @@ async fn an_empty_store_that_cannot_be_written_keeps_the_check_it_passed() {
     );
 }
 
-/// 本构建写下的 P0 库，只把文件头里 `user_version`（偏移 60 起的大端 4 字节）的最高位翻转：页内容
-/// 完好、`quick_check` 通过，版本却成了负数。正常迁移不会写出这样的版本，这是损坏的版本字段。
+/// 本构建写下的 P0 库，只把文件头里 `user_version`（偏移 60 起的大端 4 字节）改成固定负数，
+/// 不随当前 schema 版本漂移。页内容完好、`quick_check` 通过；正常迁移不会写出这个损坏版本。
 fn store_with_a_corrupt_version_field(data: &Path) {
     p0_store(data, CURRENT as usize);
     let db = data.join("core.db");
     let mut bytes = std::fs::read(&db).unwrap();
-    bytes[60] |= 0x80;
+    bytes[60..64].copy_from_slice(&(-2147483641_i32).to_be_bytes());
     std::fs::write(&db, bytes).unwrap();
 }
 

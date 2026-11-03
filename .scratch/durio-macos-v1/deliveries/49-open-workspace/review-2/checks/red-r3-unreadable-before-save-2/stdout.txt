@@ -1,0 +1,27 @@
+
+running 2 tests
+test workspace::tests::an_opened_folder_shows_what_it_held_when_it_was_saved_not_when_it_was_checked ... FAILED
+test workspace::tests::a_folder_made_unreadable_after_its_check_but_before_it_is_saved_is_not_opened ... FAILED
+
+failures:
+
+---- workspace::tests::an_opened_folder_shows_what_it_held_when_it_was_saved_not_when_it_was_checked stdout ----
+
+thread 'workspace::tests::an_opened_folder_shows_what_it_held_when_it_was_saved_not_when_it_was_checked' (9434737) panicked at apps/desktop/src-tauri/src/workspace/tests.rs:478:5:
+assertion `left == right` failed
+  left: Available { empty: true }
+ right: Available { empty: false }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- workspace::tests::a_folder_made_unreadable_after_its_check_but_before_it_is_saved_is_not_opened stdout ----
+
+thread 'workspace::tests::a_folder_made_unreadable_after_its_check_but_before_it_is_saved_is_not_opened' (9434736) panicked at apps/desktop/src-tauri/src/workspace/tests.rs:89:18:
+expected the folder not to open: Opened { view: WorkspaceView { workspace: Workspace { id: "01a1a0a0-8136-77b5-81fc-901be2875e19", project_id: "01a1a0a0-8136-77b5-81fc-901cfa15e234", root_path: "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpnQlxJX/projects/locked", registered_at: 1793696235830 }, directory: Available { empty: true } }, reused: false }
+
+
+failures:
+    workspace::tests::a_folder_made_unreadable_after_its_check_but_before_it_is_saved_is_not_opened
+    workspace::tests::an_opened_folder_shows_what_it_held_when_it_was_saved_not_when_it_was_checked
+
+test result: FAILED. 0 passed; 2 failed; 0 ignored; 0 measured; 176 filtered out; finished in 0.06s
+

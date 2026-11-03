@@ -1,0 +1,24 @@
+{
+  "argv": [
+    "pnpm",
+    "check"
+  ],
+  "parser": "command",
+  "phase": "check",
+  "inputs": [
+    "apps",
+    "crates",
+    "packages",
+    "scripts",
+    "Cargo.toml",
+    "Cargo.lock",
+    "package.json",
+    "pnpm-lock.yaml",
+    "pnpm-workspace.yaml",
+    "tsconfig.base.json",
+    ".prettierrc.json",
+    ".prettierignore"
+  ],
+  "timeoutMs": 1800000,
+  "environment": "macOS 27.2 arm64；本机 Rust 1.99.1、Node v26.8.2（pnpm）、随包 Node v26.13.0；本票 worktree review-2 修复后的最终代码 70b35333（工作区仅有未提交的票 49 记录、交付 README、主题 README／SYNC 与 review-2 证据目录）；pnpm check 不运行两项 #[ignore] 镜像用例，它们由 green-r2-volumes 与手工变异基线单独运行"
+}

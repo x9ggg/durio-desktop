@@ -1,0 +1,29 @@
+{
+  "argv": [
+    "cargo",
+    "test",
+    "-p",
+    "durio-platform",
+    "--test",
+    "workspace_roots",
+    "--",
+    "a_directory_keeps_its_identity_when_moved_and_a_new_one_at_the_same_path_has_another",
+    "--exact",
+    "--color",
+    "never"
+  ],
+  "parser": "cargo",
+  "phase": "green",
+  "inputs": [
+    "crates/platform/src",
+    "crates/platform/tests",
+    "crates/platform/Cargo.toml",
+    "Cargo.toml",
+    "Cargo.lock"
+  ],
+  "expectedTests": [
+    "a_directory_keeps_its_identity_when_moved_and_a_new_one_at_the_same_path_has_another"
+  ],
+  "timeoutMs": 300000,
+  "environment": "macOS 27.2 arm64；本机 Rust 与固定 Node；候选 4417b07c 的 APFS 克隆隔离副本 wt49r1（无 .git／target；平台测试含本轮补充的同创建时间断言）；临时目录"
+}

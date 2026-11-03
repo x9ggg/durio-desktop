@@ -1,0 +1,7 @@
+
+running 2 tests
+test workspace::tests::a_different_folder_at_the_same_path_does_not_inherit_the_workspace ... ok
+test store::tests::upgrading_a_version_7_core_store_keeps_its_workspaces_and_makes_none_current ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 173 filtered out; finished in 0.09s
+

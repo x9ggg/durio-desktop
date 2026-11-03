@@ -1,0 +1,20 @@
+{
+  "candidate": "065b043b37c7e63af068e06289a5b0e5f1f55d1c",
+  "frozenProductionFileCount": 22,
+  "alteredProductionFiles": [],
+  "build1Exit": 101,
+  "build1Meaning": "harness compile error E0599 missing Platform trait import; not product behavior",
+  "build2Exit": 0,
+  "runtimeExecutedBySpecReviewer": false,
+  "imageOperationsBySpecReviewer": false,
+  "sha256": {
+    "frozen/reviewprobe/src/volume_probe.rs": "7b8036aad4f9d420b8d8e74d3ed63ef1985fdc45bd3a6ea54321f77df8eb9259",
+    "frozen/reviewprobe/Cargo.toml": "564479aff8baee5e9f54b8ec293e64cc8731fa8260119bb524ac4f231de293b2",
+    "frozen/target/debug/volume_probe": "ba832bc8a379381cf76fbedf551ec26902f4ef011e09e98c7c3d2744393f807e",
+    "volume-cli-build.stdout": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "volume-cli-build.stderr": "401b42b972a6f412a4f9ffb58a7f2a9c844d8d7f99107253226aa8ef478d36fc",
+    "volume-cli-build-2.stdout": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "volume-cli-build-2.stderr": "66bb645b97e58c28f8bfbbc1dcfba9197c1a043af4dd578f4d6e4d5463390db7",
+    "spec-review.md": "0f87e9cf3c320eae86030268e7de532c95579739bbead9cb892acef2b53165e4"
+  }
+}

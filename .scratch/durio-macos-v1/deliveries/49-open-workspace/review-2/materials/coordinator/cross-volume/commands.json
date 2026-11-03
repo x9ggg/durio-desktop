@@ -1,0 +1,164 @@
+[
+  {
+    "argv": [
+      "hdiutil",
+      "create",
+      "-size",
+      "64m",
+      "-fs",
+      "ExFAT",
+      "-volname",
+      "D49ReviewA",
+      "/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/durio49-review2-6dz5ybpa/cross-volume/volume-A.dmg"
+    ],
+    "label": "create-A",
+    "exitCode": 0
+  },
+  {
+    "argv": [
+      "hdiutil",
+      "attach",
+      "-noautoopen",
+      "-mountpoint",
+      "/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/durio49-review2-6dz5ybpa/cross-volume/mnt",
+      "-plist",
+      "/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/durio49-review2-6dz5ybpa/cross-volume/volume-A.dmg"
+    ],
+    "label": "attach-A",
+    "exitCode": 0
+  },
+  {
+    "argv": [
+      "diskutil",
+      "info",
+      "-plist",
+      "/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/durio49-review2-6dz5ybpa/cross-volume/mnt"
+    ],
+    "label": "info-A",
+    "exitCode": 0
+  },
+  {
+    "argv": [
+      "/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/durio49-review2-6dz5ybpa/cross-volume/target/debug/review49-volume-identity",
+      "/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/durio49-review2-6dz5ybpa/cross-volume/mnt"
+    ],
+    "label": "root-A",
+    "exitCode": 0
+  },
+  {
+    "argv": [
+      "/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/durio49-review2-6dz5ybpa/cross-volume/target/debug/review49-volume-identity",
+      "/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/durio49-review2-6dz5ybpa/cross-volume/mnt/project"
+    ],
+    "label": "project-before-A",
+    "exitCode": 0
+  },
+  {
+    "argv": [
+      "/usr/bin/touch",
+      "-t",
+      "202001010000",
+      "/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/durio49-review2-6dz5ybpa/cross-volume/mnt/project"
+    ],
+    "label": "touch-A",
+    "exitCode": 0
+  },
+  {
+    "argv": [
+      "/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/durio49-review2-6dz5ybpa/cross-volume/target/debug/review49-volume-identity",
+      "/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/durio49-review2-6dz5ybpa/cross-volume/mnt/project"
+    ],
+    "label": "project-after-A",
+    "exitCode": 0
+  },
+  {
+    "argv": [
+      "hdiutil",
+      "detach",
+      "/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/durio49-review2-6dz5ybpa/cross-volume/mnt"
+    ],
+    "label": "detach-A",
+    "exitCode": 0
+  },
+  {
+    "argv": [
+      "hdiutil",
+      "create",
+      "-size",
+      "64m",
+      "-fs",
+      "ExFAT",
+      "-volname",
+      "D49ReviewB",
+      "/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/durio49-review2-6dz5ybpa/cross-volume/volume-B.dmg"
+    ],
+    "label": "create-B",
+    "exitCode": 0
+  },
+  {
+    "argv": [
+      "hdiutil",
+      "attach",
+      "-noautoopen",
+      "-mountpoint",
+      "/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/durio49-review2-6dz5ybpa/cross-volume/mnt",
+      "-plist",
+      "/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/durio49-review2-6dz5ybpa/cross-volume/volume-B.dmg"
+    ],
+    "label": "attach-B",
+    "exitCode": 0
+  },
+  {
+    "argv": [
+      "diskutil",
+      "info",
+      "-plist",
+      "/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/durio49-review2-6dz5ybpa/cross-volume/mnt"
+    ],
+    "label": "info-B",
+    "exitCode": 0
+  },
+  {
+    "argv": [
+      "/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/durio49-review2-6dz5ybpa/cross-volume/target/debug/review49-volume-identity",
+      "/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/durio49-review2-6dz5ybpa/cross-volume/mnt"
+    ],
+    "label": "root-B",
+    "exitCode": 0
+  },
+  {
+    "argv": [
+      "/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/durio49-review2-6dz5ybpa/cross-volume/target/debug/review49-volume-identity",
+      "/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/durio49-review2-6dz5ybpa/cross-volume/mnt/project"
+    ],
+    "label": "project-before-B",
+    "exitCode": 0
+  },
+  {
+    "argv": [
+      "/usr/bin/touch",
+      "-t",
+      "202001010000",
+      "/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/durio49-review2-6dz5ybpa/cross-volume/mnt/project"
+    ],
+    "label": "touch-B",
+    "exitCode": 0
+  },
+  {
+    "argv": [
+      "/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/durio49-review2-6dz5ybpa/cross-volume/target/debug/review49-volume-identity",
+      "/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/durio49-review2-6dz5ybpa/cross-volume/mnt/project"
+    ],
+    "label": "project-after-B",
+    "exitCode": 0
+  },
+  {
+    "argv": [
+      "hdiutil",
+      "detach",
+      "/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/durio49-review2-6dz5ybpa/cross-volume/mnt"
+    ],
+    "label": "detach-B",
+    "exitCode": 0
+  }
+]

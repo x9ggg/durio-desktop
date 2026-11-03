@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "verdict": "KILLED",
+  "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+  "baseline": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-49-open-workspace/Durio-desktop/.scratch/durio-macos-v1/deliveries/49-open-workspace/review-1/checks/manual-mutants/platform-baseline/receipt.json",
+    "sha256": "04120ab51c67c867bcb3a808c37c5efc2579352f640ceaac22ad662e695d1027"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-49-open-workspace/Durio-desktop/.scratch/durio-macos-v1/deliveries/49-open-workspace/review-1/checks/manual-mutants/mm7-identity-without-inode/receipt.json",
+    "sha256": "cab7ccec4d395e35a510b5f7bb73f28fdf926b56166668a7f475ff42f6b4e0f0"
+  },
+  "actualChanges": [
+    "crates/platform/src/macos.rs"
+  ],
+  "failureContains": [
+    "same creation time, another directory"
+  ],
+  "killedBy": [
+    "a_directory_keeps_its_identity_when_moved_and_a_new_one_at_the_same_path_has_another"
+  ]
+}

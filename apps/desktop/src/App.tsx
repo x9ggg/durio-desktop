@@ -1,17 +1,19 @@
 import { invoke } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
-import { Fragment, useEffect, useState, type FormEvent } from 'react';
+import { Fragment, useEffect, useMemo, useState } from 'react';
 import {
   EVENT_GATEWAY_STATUS,
   type GatewayStatus,
   type GatewayStatusUpdate,
+  type OpenWorkspace,
   type StartupReport,
-  type Workspace,
+  type WorkspaceView,
 } from '@durio/protocol';
 import { followGatewayStatus } from './gatewayStatusFeed.ts';
 import { viewGateway, type GatewayView } from './gatewayView.ts';
 import { RunsPanel } from './RunsPanel.tsx';
 import { viewStartup, type StartupView, type StepState } from './startupView.ts';
+import { followWorkbench, workbenchPanel, type CurrentView, type WorkbenchState } from './workspaceView.ts';
 
 export function App() {
   const [startup, setStartup] = useState<StartupView>();
@@ -26,25 +28,38 @@ export function App() {
 
   return (
     <div className="flex min-h-screen flex-col">
-      {import.meta.env.DEV && (
-        <div className="bg-durio px-4 py-1 text-center text-xs font-medium text-on-durio">
-          开发模式 · tauri dev 未签名运行，不代表开发构建的 Keychain／TCC 行为
-        </div>
-      )}
+      <DevelopmentBanner />
       <main className="mx-auto flex w-full max-w-3xl flex-col gap-6 p-8">
         <h1 className="text-2xl font-semibold text-primary">durio</h1>
-        {error && <p className="text-sm text-err">{error}</p>}
-        {startup && <StartupPanel view={startup} />}
-        {/* 核心库未就绪时宿主没有启动，依赖它的面板不显示（票 21 启动步骤 ②）。 */}
-        {startup && !startup.blocked && (
-          <>
-            <GatewayPanel />
-            <WorkspacePanel />
-            <RunsPanel />
-          </>
-        )}
+        <p className="text-sm text-err empty:hidden">{error}</p>
+        {startup && <Started view={startup} />}
       </main>
     </div>
+  );
+}
+
+function DevelopmentBanner() {
+  if (!import.meta.env.DEV) return null;
+  return (
+    <div className="bg-durio px-4 py-1 text-center text-xs font-medium text-on-durio">
+      开发模式 · tauri dev 未签名运行，不代表开发构建的 Keychain／TCC 行为
+    </div>
+  );
+}
+
+/** 读到启动结果之后：启动诊断，以及宿主就绪时依赖它的面板。 */
+function Started({ view }: { view: StartupView }) {
+  return (
+    <>
+      <StartupPanel view={view} />
+      {/* 核心库未就绪时宿主没有启动，依赖它的面板不显示（票 21 启动步骤 ②）。 */}
+      {!view.blocked && (
+        <>
+          <GatewayPanel />
+          <Workbench />
+        </>
+      )}
+    </>
   );
 }
 
@@ -138,54 +153,71 @@ function StatusLine({ tone, label, detail }: Pick<GatewayView, 'tone' | 'label' 
   );
 }
 
-function WorkspacePanel() {
-  const [workspaces, setWorkspaces] = useState<Workspace[]>([]);
-  const [path, setPath] = useState('');
+/** 工作台：当前 Workspace（宿主读回）、「打开文件夹」，以及发往当前 Workspace 的 Run。 */
+function Workbench() {
+  const [state, setState] = useState<WorkbenchState>({ current: undefined, opening: false });
   const [error, setError] = useState<string>();
+  const bench = useMemo(
+    () =>
+      followWorkbench(
+        {
+          current: () => invoke<WorkspaceView | null>('current_workspace'),
+          open: () => invoke<OpenWorkspace>('open_workspace'),
+        },
+        (next) => {
+          setState(next);
+          setError(undefined);
+        },
+        (e) => setError(`无法读取当前 Workspace：${String(e)}`),
+      ),
+    [],
+  );
 
-  const reload = () => invoke<Workspace[]>('list_workspaces').then(setWorkspaces, (e: unknown) => setError(String(e)));
+  useEffect(() => {
+    void bench.refresh();
+    // 回到窗口时重新读取目录：在访达里移动或删除后，这里随即显示目录不可用。
+    const refresh = () => void bench.refresh();
+    window.addEventListener('focus', refresh);
+    return () => window.removeEventListener('focus', refresh);
+  }, [bench]);
 
-  useEffect(() => void reload(), []);
-
-  const register = async (e: FormEvent) => {
-    e.preventDefault();
-    setError(undefined);
-    try {
-      await invoke<Workspace>('register_workspace', { path });
-      setPath('');
-      await reload(); // 显示的是宿主从核心库读回的记录。
-    } catch (err) {
-      setError(String(err));
-    }
-  };
-
+  const panel = workbenchPanel(state, error);
   return (
-    <Panel title="Workspace">
-      <form onSubmit={register} className="flex gap-2">
-        <input
-          value={path}
-          onChange={(e) => setPath(e.target.value)}
-          placeholder="工作目录的绝对路径，例如 /Users/me/code/app"
-          className="flex-1 rounded-md border border-line bg-base px-3 py-1.5 font-mono text-sm text-primary outline-none focus:border-brand"
-        />
-        <button
-          type="submit"
-          disabled={!path}
-          className="rounded-md bg-durio px-4 py-1.5 text-sm font-medium text-on-durio disabled:opacity-50"
-        >
-          登记
-        </button>
-      </form>
-      {error && <p className="mt-2 text-sm text-err">{error}</p>}
-      <ul className="mt-4 flex flex-col gap-2">
-        {workspaces.length === 0 && <li className="text-sm text-muted">尚未登记 Workspace</li>}
-        {workspaces.map((w) => (
-          <li key={w.id} className="rounded-md bg-subtle px-3 py-2">
-            <p className="font-mono text-sm text-primary">{w.rootPath}</p>
-            <p className="text-xs text-muted">登记于 {new Date(w.registeredAt).toLocaleString('zh-CN')}</p>
-          </li>
+    <>
+      <Panel title="工作台">
+        <div className="flex items-center gap-3">
+          <button
+            type="button"
+            onClick={() => void bench.open()}
+            disabled={panel.button.disabled}
+            className="shrink-0 rounded-md bg-durio px-4 py-1.5 text-sm font-medium text-on-durio disabled:opacity-50"
+          >
+            {panel.button.label}
+          </button>
+          <p className={`text-sm break-all empty:hidden ${panel.notice.className}`}>{panel.notice.text}</p>
+        </div>
+        <p className="mt-2 text-sm text-err empty:hidden">{panel.error}</p>
+        <CurrentWorkspace view={panel.current} />
+      </Panel>
+      <RunsPanel workspace={state.current} onRefused={() => void bench.refresh()} />
+    </>
+  );
+}
+
+function CurrentWorkspace({ view }: { view: CurrentView }) {
+  if (!view.shown) return <p className="mt-4 text-sm text-muted">{view.message}</p>;
+  return (
+    <div className="mt-4 flex flex-col gap-2 rounded-md bg-subtle px-3 py-2">
+      <p className="font-mono text-sm break-all text-primary">{view.root}</p>
+      <StatusLine tone={view.status.tone} label={view.status.label} detail={view.status.detail} />
+      <dl className="grid grid-cols-[max-content_1fr] gap-x-4 gap-y-1 font-mono text-xs text-muted">
+        {view.facts.map(([term, value]) => (
+          <Fragment key={term}>
+            <dt>{term}</dt>
+            <dd>{value}</dd>
+          </Fragment>
         ))}
-      </ul>
-    </Panel>
+      </dl>
+    </div>
   );
 }

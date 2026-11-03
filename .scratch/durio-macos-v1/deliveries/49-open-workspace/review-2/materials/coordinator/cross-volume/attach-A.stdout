@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>system-entities</key>
+	<array>
+		<dict>
+			<key>content-hint</key>
+			<string>Windows_NTFS</string>
+			<key>dev-entry</key>
+			<string>/dev/disk4s1</string>
+			<key>mount-point</key>
+			<string>/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/durio49-review2-6dz5ybpa/cross-volume/mnt</string>
+			<key>potentially-mountable</key>
+			<true/>
+			<key>unmapped-content-hint</key>
+			<string>Windows_NTFS</string>
+			<key>volume-kind</key>
+			<string>exfat</string>
+		</dict>
+		<dict>
+			<key>content-hint</key>
+			<string>FDisk_partition_scheme</string>
+			<key>dev-entry</key>
+			<string>/dev/disk4</string>
+			<key>potentially-mountable</key>
+			<false/>
+			<key>unmapped-content-hint</key>
+			<string>FDisk_partition_scheme</string>
+		</dict>
+	</array>
+</dict>
+</plist>

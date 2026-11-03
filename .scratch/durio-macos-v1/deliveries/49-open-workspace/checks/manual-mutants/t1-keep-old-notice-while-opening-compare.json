@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "verdict": "KILLED",
+  "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+  "baseline": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-49-open-workspace/Durio-desktop/.scratch/durio-macos-v1/deliveries/49-open-workspace/checks/manual-mutants/ts-baseline/receipt.json",
+    "sha256": "a4e6ec2461b96559a83f15b0aa5bbb9dbb5addf3785940616e44ca04ba835758"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-49-open-workspace/Durio-desktop/.scratch/durio-macos-v1/deliveries/49-open-workspace/checks/manual-mutants/t1-keep-old-notice-while-opening/receipt.json",
+    "sha256": "b1e70b89c6570c04f45650b48f4ba7d2abe6ff2aae64b4eefe66c895e980fc67"
+  },
+  "actualChanges": [
+    "apps/desktop/src/workspaceView.ts"
+  ],
+  "failureContains": [
+    "the old success is gone while the panel is up"
+  ],
+  "killedBy": [
+    "a refusal keeps the current workspace and replaces the earlier success with the reason"
+  ]
+}

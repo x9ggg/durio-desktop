@@ -1,0 +1,10 @@
+Auto-merging .scratch/durio-macos-v1/README.md
+CONFLICT (content): Merge conflict in .scratch/durio-macos-v1/README.md
+Auto-merging .scratch/durio-macos-v1/SYNC.md
+CONFLICT (content): Merge conflict in .scratch/durio-macos-v1/SYNC.md
+Auto-merging Cargo.lock
+Auto-merging apps/desktop/src-tauri/Cargo.toml
+Auto-merging apps/desktop/src-tauri/src/host.rs
+Auto-merging crates/protocol/src/app.rs
+Auto-merging packages/protocol/src/index.ts
+Automatic merge failed; fix conflicts and then commit the result.

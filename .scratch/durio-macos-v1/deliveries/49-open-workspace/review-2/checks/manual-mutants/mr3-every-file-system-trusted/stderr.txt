@@ -1,0 +1,15 @@
+   Compiling durio-platform v0.1.0 (/private/tmp/claude-501/-Users-nineofour-Durio-desktop/131b8f3e-892b-4120-9b9f-2e61a11ec9be/scratchpad/wt49r2/crates/platform)
+warning: constant `STABLE_OBJECT_IDS` is never used
+   --> crates/platform/src/macos.rs:142:7
+    |
+142 | const STABLE_OBJECT_IDS: [&str; 2] = ["apfs", "hfs"];
+    |       ^^^^^^^^^^^^^^^^^
+    |
+    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: `durio-platform` (lib) generated 1 warning
+   Compiling durio-desktop v0.1.0 (/private/tmp/claude-501/-Users-nineofour-Durio-desktop/131b8f3e-892b-4120-9b9f-2e61a11ec9be/scratchpad/wt49r2/apps/desktop/src-tauri)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.73s
+     Running unittests src/main.rs (target/debug/deps/durio_desktop-823a2546d506fbb8)
+hdiutil: WARNING: 'hdiutil detach -force ...' is deprecated. Please use 'diskutil eject force ...' instead.
+error: test failed, to rerun pass `-p durio-desktop --bin durio-desktop`

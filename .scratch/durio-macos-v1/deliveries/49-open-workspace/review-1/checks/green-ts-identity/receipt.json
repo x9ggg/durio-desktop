@@ -1,0 +1,99 @@
+{
+  "schemaVersion": 1,
+  "root": "/Users/nineofour/.codex/worktrees/durio-p1-49-open-workspace/Durio-desktop",
+  "git": {
+    "head": "edae5e186b1699a669bb1f708f6d778b87317b44",
+    "branch": "codex/p1-49-open-workspace"
+  },
+  "node": "v26.8.2",
+  "omittedEnvironment": [
+    "NODE_TEST_CONTEXT"
+  ],
+  "startedAt": "2026-11-03T07:58:19.229Z",
+  "finishedAt": "2026-11-03T07:58:19.357Z",
+  "plan": {
+    "argv": [
+      "apps/desktop/sidecars/node/bin/node",
+      "--test",
+      "--test-reporter=tap",
+      "apps/desktop/src/workspaceView.test.ts"
+    ],
+    "parser": "tap",
+    "phase": "green",
+    "inputs": [
+      "apps/desktop/src",
+      "packages/protocol/src"
+    ],
+    "expectedTests": [
+      "a different folder at the registered path, or a record without its folder identity, is not taken as the registered folder"
+    ],
+    "timeoutMs": 60000,
+    "environment": "macOS arm64 27.2；固定 Node sidecar；协议已重新生成含 replaced／unverified，problemText 给出两种说明"
+  },
+  "inputs": {
+    "apps/desktop/src/App.tsx": "cd87f5bf99afdf875cf0c65760587d3a47a17ced13b9a4f49a9066f821811e8b",
+    "apps/desktop/src/gatewayStatusFeed.test.ts": "b39bcc9792cb992aca484250fe106bbebd8dd83cc2c879ceaae37e18c466655d",
+    "apps/desktop/src/gatewayStatusFeed.ts": "666fa47d12cd7d2a8f30365f48d46644c4ba3a5af3763366504f16d87da4d4f4",
+    "apps/desktop/src/gatewayView.test.ts": "9bc73a40882c4c552447de99c740c8108b9f142e0b4213efc7f00b08910d624d",
+    "apps/desktop/src/gatewayView.ts": "a46e39970b1c5d71e9dc99907b96dbbef460ed3ccea4a5bf6769f75e296f210b",
+    "apps/desktop/src/main.tsx": "bc4f8d0cf9618181f0e8e72a2a1f0473673215bd332e248030ed4dd7be63e8b6",
+    "apps/desktop/src/RunsPanel.tsx": "20028c4e049b54c53511b51ba50180ba07b2361ada31daa91b814614c443d8c3",
+    "apps/desktop/src/runView.test.ts": "7e37eae9c876d266a6e1388bbf0504e5a334e6923b7fd9285eb9bc959ebd7265",
+    "apps/desktop/src/runView.ts": "408f60d154007f6434bf45d96c3cae273b4685bd6477553ff6bc50b95009694e",
+    "apps/desktop/src/startupView.test.ts": "3700e5fc42914eac43c425fb60db5622b6e182a18c3204e828b0b411b1867811",
+    "apps/desktop/src/startupView.ts": "2e3b44043c847d048dc33b635a4e685d642a5563f388b24b0a2be896e6858829",
+    "apps/desktop/src/styles.css": "c7cd5f2f1395ba8aef63a098d2f1ef38685c1b6c9b8c135c5a6289c32bfd701c",
+    "apps/desktop/src/tokens.css": "99c059aa87c511c00126211509f897a0de13ce0e38247a662045d5fb33067426",
+    "apps/desktop/src/workspaceView.test.ts": "f1e00422bde09ed3ba518f8acf26c8851cc42a5bf46bbce733c2385563a4dbcd",
+    "apps/desktop/src/workspaceView.ts": "1259a9bd37efc1b7e482fdbecac2ff0f2fb5a1f52d02ae59db9bf242c62a1390",
+    "packages/protocol/src/index.ts": "21024a0060539808d96fecfcbcf592b7945f50cc69026436a92bd0e6aa190d2d"
+  },
+  "inputsAfter": {
+    "apps/desktop/src/App.tsx": "cd87f5bf99afdf875cf0c65760587d3a47a17ced13b9a4f49a9066f821811e8b",
+    "apps/desktop/src/gatewayStatusFeed.test.ts": "b39bcc9792cb992aca484250fe106bbebd8dd83cc2c879ceaae37e18c466655d",
+    "apps/desktop/src/gatewayStatusFeed.ts": "666fa47d12cd7d2a8f30365f48d46644c4ba3a5af3763366504f16d87da4d4f4",
+    "apps/desktop/src/gatewayView.test.ts": "9bc73a40882c4c552447de99c740c8108b9f142e0b4213efc7f00b08910d624d",
+    "apps/desktop/src/gatewayView.ts": "a46e39970b1c5d71e9dc99907b96dbbef460ed3ccea4a5bf6769f75e296f210b",
+    "apps/desktop/src/main.tsx": "bc4f8d0cf9618181f0e8e72a2a1f0473673215bd332e248030ed4dd7be63e8b6",
+    "apps/desktop/src/RunsPanel.tsx": "20028c4e049b54c53511b51ba50180ba07b2361ada31daa91b814614c443d8c3",
+    "apps/desktop/src/runView.test.ts": "7e37eae9c876d266a6e1388bbf0504e5a334e6923b7fd9285eb9bc959ebd7265",
+    "apps/desktop/src/runView.ts": "408f60d154007f6434bf45d96c3cae273b4685bd6477553ff6bc50b95009694e",
+    "apps/desktop/src/startupView.test.ts": "3700e5fc42914eac43c425fb60db5622b6e182a18c3204e828b0b411b1867811",
+    "apps/desktop/src/startupView.ts": "2e3b44043c847d048dc33b635a4e685d642a5563f388b24b0a2be896e6858829",
+    "apps/desktop/src/styles.css": "c7cd5f2f1395ba8aef63a098d2f1ef38685c1b6c9b8c135c5a6289c32bfd701c",
+    "apps/desktop/src/tokens.css": "99c059aa87c511c00126211509f897a0de13ce0e38247a662045d5fb33067426",
+    "apps/desktop/src/workspaceView.test.ts": "f1e00422bde09ed3ba518f8acf26c8851cc42a5bf46bbce733c2385563a4dbcd",
+    "apps/desktop/src/workspaceView.ts": "1259a9bd37efc1b7e482fdbecac2ff0f2fb5a1f52d02ae59db9bf242c62a1390",
+    "packages/protocol/src/index.ts": "21024a0060539808d96fecfcbcf592b7945f50cc69026436a92bd0e6aa190d2d"
+  },
+  "snapshotError": null,
+  "process": {
+    "exitCode": 0,
+    "signal": null,
+    "timedOut": false,
+    "error": null
+  },
+  "verdict": "PASS",
+  "tests": {
+    "an opened folder becomes the current workspace and the notice says whether it was registered before": "passed",
+    "cancelling keeps the current workspace and leaves no earlier success notice behind": "passed",
+    "a refusal keeps the current workspace and replaces the earlier success with the reason": "passed",
+    "a read started before an open never replaces the folder that open just made current": "passed",
+    "a second open is not started while one is in flight": "passed",
+    "a host that cannot open is shown as an error and the current workspace stays": "passed",
+    "a failed read is reported and does not invent a current workspace": "passed",
+    "an available folder is shown with whether it is empty": "passed",
+    "an unavailable folder says why, keeps the OS error and states that new runs are blocked": "passed",
+    "a different folder at the registered path, or a record without its folder identity, is not taken as the registered folder": "passed",
+    "a macOS refusal points to the privacy settings while a file permission failure is not called one": "passed",
+    "every reason a folder was not opened has its own message": "passed",
+    "the current-workspace area shows a loading line, an invitation, or the folder with its identity": "passed",
+    "the workbench panel disables the button while opening and shows only the latest notice and error": "passed",
+    "a refusal names the chosen path, and where it really is only when that differs": "passed"
+  },
+  "artifacts": {
+    "plan.json": "8a9b499e2e028c3d519896ab5a2e6ba753834db49eebf04a5ae419d69773d127",
+    "stdout.txt": "8cea2b059d88d5538402f2c43a9368c38703726685199501442033a1f79d0022",
+    "stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  }
+}

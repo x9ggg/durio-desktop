@@ -1,0 +1,50 @@
+{
+  "A": {
+    "root": {
+      "dev": 16777237,
+      "inode": 5,
+      "born_ns": 0
+    },
+    "projectBefore": {
+      "dev": 16777237,
+      "inode": 8,
+      "born_ns": 1793694608220000000
+    },
+    "projectAfter": {
+      "dev": 16777237,
+      "inode": 8,
+      "born_ns": 1793694608220000000
+    },
+    "volume": {
+      "VolumeName": "D49ReviewA",
+      "VolumeUUID": "2CA11FCA-2227-3B2E-B91F-168D66430560",
+      "DeviceIdentifier": "disk4s1",
+      "FilesystemType": "exfat",
+      "MountPoint": "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/durio49-review2-6dz5ybpa/cross-volume/mnt"
+    }
+  },
+  "B": {
+    "root": {
+      "dev": 16777237,
+      "inode": 5,
+      "born_ns": 0
+    },
+    "projectBefore": {
+      "dev": 16777237,
+      "inode": 8,
+      "born_ns": 1793694610590000000
+    },
+    "projectAfter": {
+      "dev": 16777237,
+      "inode": 8,
+      "born_ns": 1793694610590000000
+    },
+    "volume": {
+      "VolumeName": "D49ReviewB",
+      "VolumeUUID": "672B42E8-ECB9-30CB-BBEC-E7954D5DD277",
+      "DeviceIdentifier": "disk4s1",
+      "FilesystemType": "exfat",
+      "MountPoint": "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/durio49-review2-6dz5ybpa/cross-volume/mnt"
+    }
+  }
+}

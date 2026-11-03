@@ -1,0 +1,32 @@
+{
+  "argv": [
+    "cargo",
+    "test",
+    "-p",
+    "durio-platform",
+    "--test",
+    "workspace_roots",
+    "--",
+    "--color",
+    "never"
+  ],
+  "parser": "cargo",
+  "phase": "green",
+  "inputs": [
+    "apps/desktop/src-tauri/src",
+    "apps/desktop/src-tauri/Cargo.toml",
+    "crates",
+    "packages/gateway/src",
+    "scripts/fake-upstream",
+    "Cargo.toml",
+    "Cargo.lock",
+    "pnpm-lock.yaml"
+  ],
+  "expectedTests": [
+    "a_directory_keeps_its_identity_when_only_its_times_change",
+    "a_directory_is_identified_by_its_volume_and_its_object_number",
+    "a_directory_keeps_its_identity_when_moved_and_a_new_one_at_the_same_path_has_another"
+  ],
+  "timeoutMs": 900000,
+  "environment": "macOS 27.2 arm64（APFS 数据卷）；本机 Rust；目录身份改为卷 UUID＋对象编号（只在 APFS／HFS+ 上可确认，其他卷打开时拒绝），迁移 10 只加列；工作区未提交改动，基于 a6698771；卷 UUID 以 df＋diskutil 对照"
+}

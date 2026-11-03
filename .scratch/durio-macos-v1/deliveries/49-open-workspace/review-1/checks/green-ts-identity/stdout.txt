@@ -1,0 +1,100 @@
+TAP version 13
+# Subtest: an opened folder becomes the current workspace and the notice says whether it was registered before
+ok 1 - an opened folder becomes the current workspace and the notice says whether it was registered before
+  ---
+  duration_ms: 0.878792
+  type: 'test'
+  ...
+# Subtest: cancelling keeps the current workspace and leaves no earlier success notice behind
+ok 2 - cancelling keeps the current workspace and leaves no earlier success notice behind
+  ---
+  duration_ms: 0.099833
+  type: 'test'
+  ...
+# Subtest: a refusal keeps the current workspace and replaces the earlier success with the reason
+ok 3 - a refusal keeps the current workspace and replaces the earlier success with the reason
+  ---
+  duration_ms: 0.120541
+  type: 'test'
+  ...
+# Subtest: a read started before an open never replaces the folder that open just made current
+ok 4 - a read started before an open never replaces the folder that open just made current
+  ---
+  duration_ms: 0.10425
+  type: 'test'
+  ...
+# Subtest: a second open is not started while one is in flight
+ok 5 - a second open is not started while one is in flight
+  ---
+  duration_ms: 1.886375
+  type: 'test'
+  ...
+# Subtest: a host that cannot open is shown as an error and the current workspace stays
+ok 6 - a host that cannot open is shown as an error and the current workspace stays
+  ---
+  duration_ms: 0.128792
+  type: 'test'
+  ...
+# Subtest: a failed read is reported and does not invent a current workspace
+ok 7 - a failed read is reported and does not invent a current workspace
+  ---
+  duration_ms: 0.107708
+  type: 'test'
+  ...
+# Subtest: an available folder is shown with whether it is empty
+ok 8 - an available folder is shown with whether it is empty
+  ---
+  duration_ms: 0.338875
+  type: 'test'
+  ...
+# Subtest: an unavailable folder says why, keeps the OS error and states that new runs are blocked
+ok 9 - an unavailable folder says why, keeps the OS error and states that new runs are blocked
+  ---
+  duration_ms: 0.143458
+  type: 'test'
+  ...
+# Subtest: a different folder at the registered path, or a record without its folder identity, is not taken as the registered folder
+ok 10 - a different folder at the registered path, or a record without its folder identity, is not taken as the registered folder
+  ---
+  duration_ms: 0.107375
+  type: 'test'
+  ...
+# Subtest: a macOS refusal points to the privacy settings while a file permission failure is not called one
+ok 11 - a macOS refusal points to the privacy settings while a file permission failure is not called one
+  ---
+  duration_ms: 0.105125
+  type: 'test'
+  ...
+# Subtest: every reason a folder was not opened has its own message
+ok 12 - every reason a folder was not opened has its own message
+  ---
+  duration_ms: 0.237792
+  type: 'test'
+  ...
+# Subtest: the current-workspace area shows a loading line, an invitation, or the folder with its identity
+ok 13 - the current-workspace area shows a loading line, an invitation, or the folder with its identity
+  ---
+  duration_ms: 11.273333
+  type: 'test'
+  ...
+# Subtest: the workbench panel disables the button while opening and shows only the latest notice and error
+ok 14 - the workbench panel disables the button while opening and shows only the latest notice and error
+  ---
+  duration_ms: 0.152
+  type: 'test'
+  ...
+# Subtest: a refusal names the chosen path, and where it really is only when that differs
+ok 15 - a refusal names the chosen path, and where it really is only when that differs
+  ---
+  duration_ms: 0.099
+  type: 'test'
+  ...
+1..15
+# tests 15
+# suites 0
+# pass 15
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 90.552625

@@ -84,6 +84,106 @@ pub struct Workspace {
     pub registered_at: i64,
 }
 
+/// 工作台当前打开的 Workspace，以及宿主这次实际读取其根目录的结果（票 49）。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct WorkspaceView {
+    pub workspace: Workspace,
+    pub directory: DirectoryState,
+}
+
+/// 宿主读取 Workspace 根目录的结果。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(
+    tag = "state",
+    rename_all = "camelCase",
+    rename_all_fields = "camelCase"
+)]
+pub enum DirectoryState {
+    /// 可以读取；`empty` 表示根目录下没有任何条目。
+    Available { empty: bool },
+    /// 目录不可用：历史仍可查询，宿主拒绝在这里开始新 Run。
+    Unavailable { problem: DirectoryProblem },
+}
+
+/// 目录为什么不能使用。`detail` 是操作系统给出的原始错误，供诊断。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(
+    tag = "kind",
+    rename_all = "camelCase",
+    rename_all_fields = "camelCase"
+)]
+pub enum DirectoryProblem {
+    /// 路径不存在：目录已移动、删除，或所在卷未挂载。
+    Missing { detail: String },
+    /// 路径上不是目录（例如选中的是文件）。
+    NotADirectory,
+    /// 登记的路径现在解析到另一个位置（例如被换成指向别处的链接）。
+    Moved { now_at: String },
+    /// 登记的路径上现在是另一个目录：原目录已移走或删除、同一路径上又有了新目录，或这个挂载路径上
+    /// 现在是另一个卷。不沿用原 Workspace 的身份与历史（票 22、票 03）。
+    Replaced,
+    /// 登记时没有保存可以确认目录的身份（较早版本的记录：没有身份，或只有对象编号与创建时间、
+    /// 没有卷），无法确认此路径上仍是原来的目录。
+    Unverified,
+    /// macOS 拒绝访问（EPERM）。隐私与安全性（TCC）未允许时就是这个结果，但仅凭错误码不能确认。
+    OsDenied { detail: String },
+    /// 文件权限不允许读取（EACCES）；不是隐私与安全性的拒绝。
+    PermissionDenied { detail: String },
+    /// 其他读取失败。
+    Unreadable { detail: String },
+}
+
+/// 一次「打开文件夹」的结果（票 49）。除 `Opened` 外，核心库与当前 Workspace 都没有变化。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(
+    tag = "outcome",
+    rename_all = "camelCase",
+    rename_all_fields = "camelCase"
+)]
+pub enum OpenWorkspace {
+    /// 用户在系统面板中取消。
+    Cancelled,
+    /// 已登记（`reused` 表示沿用同一真实路径上同一个目录的既有记录）并成为当前 Workspace。
+    Opened { view: WorkspaceView, reused: bool },
+    /// 没有打开。`selected` 是系统面板给出的路径，`resolved` 是解析链接后的真实路径（能解析时）。
+    NotOpened {
+        selected: Option<String>,
+        resolved: Option<String>,
+        reason: NotOpenedReason,
+    },
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(
+    tag = "kind",
+    rename_all = "camelCase",
+    rename_all_fields = "camelCase"
+)]
+pub enum NotOpenedReason {
+    /// 根卷。
+    RootVolume,
+    /// 用户主目录或它的上级目录。
+    HomeDirectory,
+    /// macOS 系统目录。
+    SystemDirectory,
+    /// durio 应用数据区或凭证库，或包含它们的目录。
+    ControlData,
+    /// 目录本身不能使用。
+    Directory { problem: DirectoryProblem },
+    /// 目录所在卷的格式（`file_system`，如 `exfat`）不保证对象编号持久且不被新目录沿用：之后无法确认
+    /// 路径上仍是这个目录，不能作为 Workspace（票 49 review-2；初版只支持 APFS 与 Mac OS 扩展卷）。
+    UnidentifiableVolume { file_system: String },
+    /// 给出的不是绝对路径，或不是有效的 UTF-8。
+    InvalidPath,
+    /// 核心库写入失败：没有留下 Project 或 Workspace。
+    Store { detail: String },
+    /// 系统面板未能打开，或没有交回结果。
+    PanelFailed { detail: String },
+    /// 上一次「打开文件夹」还没有结束。
+    Busy,
+}
+
 /// 本次启动时宿主对应用数据区与核心库实际做了什么（票 21 启动步骤 ①②、票 19 Q11／Q13）。
 /// 核心库未就绪时宿主不拉起 Gateway，UI 只显示这份诊断。
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]

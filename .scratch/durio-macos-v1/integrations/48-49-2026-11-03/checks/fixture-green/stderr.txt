@@ -1,0 +1,4 @@
+   Compiling durio-desktop v0.1.0 (/Users/nineofour/.codex/worktrees/durio-p1-48-49-integration/Durio-desktop/apps/desktop/src-tauri)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 2.01s
+     Running unittests src/main.rs (target/debug/deps/durio_desktop-7233624a83167356)
+error: test failed, to rerun pass `-p durio-desktop --bin durio-desktop`

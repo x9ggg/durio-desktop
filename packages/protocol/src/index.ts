@@ -135,6 +135,28 @@ rootPath: string,
 registeredAt: number, };
 
 /**
+ * 工作台当前打开的 Workspace，以及宿主这次实际读取其根目录的结果（票 49）。
+ */
+export type WorkspaceView = { workspace: Workspace, directory: DirectoryState, };
+
+/**
+ * 宿主读取 Workspace 根目录的结果。
+ */
+export type DirectoryState = { "state": "available", empty: boolean, } | { "state": "unavailable", problem: DirectoryProblem, };
+
+/**
+ * 目录为什么不能使用。`detail` 是操作系统给出的原始错误，供诊断。
+ */
+export type DirectoryProblem = { "kind": "missing", detail: string, } | { "kind": "notADirectory" } | { "kind": "moved", nowAt: string, } | { "kind": "replaced" } | { "kind": "unverified" } | { "kind": "osDenied", detail: string, } | { "kind": "permissionDenied", detail: string, } | { "kind": "unreadable", detail: string, };
+
+/**
+ * 一次「打开文件夹」的结果（票 49）。除 `Opened` 外，核心库与当前 Workspace 都没有变化。
+ */
+export type OpenWorkspace = { "outcome": "cancelled" } | { "outcome": "opened", view: WorkspaceView, reused: boolean, } | { "outcome": "notOpened", selected: string | null, resolved: string | null, reason: NotOpenedReason, };
+
+export type NotOpenedReason = { "kind": "rootVolume" } | { "kind": "homeDirectory" } | { "kind": "systemDirectory" } | { "kind": "controlData" } | { "kind": "directory", problem: DirectoryProblem, } | { "kind": "unidentifiableVolume", fileSystem: string, } | { "kind": "invalidPath" } | { "kind": "store", detail: string, } | { "kind": "panelFailed", detail: string, } | { "kind": "busy" };
+
+/**
  * 本次启动时宿主对应用数据区与核心库实际做了什么（票 21 启动步骤 ①②、票 19 Q11／Q13）。
  * 核心库未就绪时宿主不拉起 Gateway，UI 只显示这份诊断。
  */

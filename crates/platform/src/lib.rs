@@ -1,5 +1,5 @@
-//! 平台接缝（票 21「仓库与包边界」）。平台差异只允许出现在这里；本票只落地两个接缝：
-//! ① 路径与运行时定位、② 进程监督。其余接缝等到有调用方时再加。
+//! 平台接缝（票 21「仓库与包边界」）。平台差异只允许出现在这里。已落地：① 路径与运行时定位、
+//! ② 进程监督、③ 文件授权中 Workspace 根目录的系统位置、访问失败归类与目录对象身份（票 49）。其余接缝等到有调用方时再加。
 
 #[cfg(not(target_os = "macos"))]
 compile_error!("durio 初版只支持 macOS");
@@ -30,6 +30,71 @@ pub trait Platform {
 
     /// ② 子进程如何结束。
     fn exit_cause(&self, status: ExitStatus) -> ExitCause;
+
+    /// ① 当前用户在账户记录中的主目录；不受 `HOME` 环境变量影响。
+    fn user_home(&self) -> io::Result<PathBuf>;
+
+    /// ③ 用户凭证库所在的目录。
+    fn credential_store(&self, home: &Path) -> PathBuf;
+
+    /// ③ `real`（已解析链接的绝对路径）是不是根卷或系统目录；这些位置不能作为 Workspace 根目录。
+    fn system_location(&self, real: &Path) -> Option<SystemLocation>;
+
+    /// ③ 访问目录的错误属于哪种原因。
+    fn access_failure(&self, error: &io::Error) -> AccessFailure;
+
+    /// ③ `dir`（已解析链接的绝对路径）上目录对象的身份；`metadata` 是刚从 `dir` 读到的元数据。
+    /// 所在卷给不出可靠身份时为 [`Identified::Unidentifiable`]。
+    fn directory_identity(
+        &self,
+        dir: &Path,
+        metadata: &std::fs::Metadata,
+    ) -> io::Result<Identified>;
+}
+
+/// 目录对象的身份：所在的卷与卷内的对象编号。目录改名、在卷内移动或只改时间等元数据时不变；
+/// 路径上换成另一个目录，或同一挂载路径上换成另一个卷时不同（票 22、票 03）。
+/// 只比较路径字符串不能区分「同一个目录」与「原路径上新建的目录」。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct DirectoryIdentity {
+    /// 卷的 UUID：格式化时确定，跨卸载与重新挂载不变。设备号不行：每次挂载可能不同，
+    /// 先后挂载的不同卷也可能拿到同一个。
+    pub volume: [u8; 16],
+    /// 卷内的对象编号。
+    pub object: u64,
+}
+
+/// 读取目录对象身份的结果。
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Identified {
+    Directory(DirectoryIdentity),
+    /// 所在卷的格式不保证对象编号持久、且不会在对象删除后交给同一路径上的新目录（exFAT、FAT、
+    /// 网络卷等），或卷没有 UUID：无法确认之后看到的是不是同一个目录。`file_system` 是卷格式名。
+    Unidentifiable {
+        file_system: String,
+    },
+}
+
+/// 不能作为 Workspace 根目录的系统位置（票 22「用户主目录、根卷或系统目录」）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SystemLocation {
+    /// 启动卷的根，含数据卷的另一条路径。
+    RootVolume,
+    /// 系统目录本身，或只属于系统的目录树中的位置。
+    SystemDirectory,
+}
+
+/// 访问目录失败的原因。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum AccessFailure {
+    /// 路径不存在：已移动、删除，或所在卷未挂载。
+    Missing,
+    /// 系统策略拒绝（macOS 为 EPERM：隐私与安全性未允许访问时就是这个结果，但仅凭它不能确认）。
+    PolicyDenied,
+    /// 文件权限不允许（EACCES），不是隐私与安全性的拒绝。
+    PermissionDenied,
+    /// 其他失败。
+    Other,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

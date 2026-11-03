@@ -1,0 +1,93 @@
+{
+  "schemaVersion": 1,
+  "root": "/Users/nineofour/.codex/worktrees/durio-p1-49-open-workspace/Durio-desktop",
+  "git": {
+    "head": "1d6897fae103cee075132102749bd54f12c26b38",
+    "branch": "codex/p1-49-open-workspace"
+  },
+  "node": "v26.8.2",
+  "omittedEnvironment": [
+    "NODE_TEST_CONTEXT"
+  ],
+  "startedAt": "2026-11-03T06:51:39.429Z",
+  "finishedAt": "2026-11-03T06:51:39.600Z",
+  "plan": {
+    "argv": [
+      "cargo",
+      "test",
+      "-p",
+      "durio-platform",
+      "--lib",
+      "--test",
+      "workspace_roots",
+      "--",
+      "--color",
+      "never"
+    ],
+    "parser": "cargo",
+    "phase": "green",
+    "inputs": [
+      "crates/platform/src",
+      "crates/platform/tests",
+      "crates/platform/Cargo.toml",
+      "Cargo.toml",
+      "Cargo.lock"
+    ],
+    "expectedTests": [
+      "the_root_volume_and_the_data_volume_path_to_it_are_root_volumes",
+      "system_directories_and_the_trees_only_the_system_owns_are_refused",
+      "access_failures_are_told_apart_by_the_os_error",
+      "a_directory_the_file_mode_forbids_is_a_permission_failure_not_a_policy_denial",
+      "a_directory_that_is_gone_is_missing",
+      "the_credential_store_is_the_keychains_folder_of_that_home",
+      "the_account_home_is_used_even_when_home_points_elsewhere",
+      "concrete_project_directories_inside_shared_locations_are_not_system_locations",
+      "macos::tests::a_missing_home_field_is_an_error_and_a_present_one_is_that_path"
+    ],
+    "timeoutMs": 300000,
+    "environment": "macOS 27.2 arm64；本机 Rust 1.99.1；本票 worktree 最终代码 1d6897fa"
+  },
+  "inputs": {
+    "Cargo.lock": "82ff7b32174be1fc2c8cd9853813c9cd859c2194238c6d2fdabd4d0bd13084c8",
+    "Cargo.toml": "5676594850d39d97763d1cd1ec8016b687fda494806a24d2e451f96bdd76dcf7",
+    "crates/platform/Cargo.toml": "c778b0cf97fa011f6f8c4a4bc71bad5acd07190341a6684094aedf96b3385616",
+    "crates/platform/src/lib.rs": "28bb5ec68f0affa2c13c3b028d0b22cb6c6792c2f116c9cc116bb2ad13cbff8d",
+    "crates/platform/src/macos.rs": "85f2975245ea33de634d56324bb9a4a0c23c07958c6baf6ea07c21ec8f0fa3d5",
+    "crates/platform/tests/process_group.rs": "589a2e48d98f56da7528e7d85128add82d649d8803623f2abb3c0defa1ca0c80",
+    "crates/platform/tests/workspace_roots.rs": "c9ea0f5d63b5cb643c99430fad6eae4ee6250a453bd72c8869715fb97514b683"
+  },
+  "inputsAfter": {
+    "Cargo.lock": "82ff7b32174be1fc2c8cd9853813c9cd859c2194238c6d2fdabd4d0bd13084c8",
+    "Cargo.toml": "5676594850d39d97763d1cd1ec8016b687fda494806a24d2e451f96bdd76dcf7",
+    "crates/platform/Cargo.toml": "c778b0cf97fa011f6f8c4a4bc71bad5acd07190341a6684094aedf96b3385616",
+    "crates/platform/src/lib.rs": "28bb5ec68f0affa2c13c3b028d0b22cb6c6792c2f116c9cc116bb2ad13cbff8d",
+    "crates/platform/src/macos.rs": "85f2975245ea33de634d56324bb9a4a0c23c07958c6baf6ea07c21ec8f0fa3d5",
+    "crates/platform/tests/process_group.rs": "589a2e48d98f56da7528e7d85128add82d649d8803623f2abb3c0defa1ca0c80",
+    "crates/platform/tests/workspace_roots.rs": "c9ea0f5d63b5cb643c99430fad6eae4ee6250a453bd72c8869715fb97514b683"
+  },
+  "snapshotError": null,
+  "process": {
+    "exitCode": 0,
+    "signal": null,
+    "timedOut": false,
+    "error": null
+  },
+  "verdict": "PASS",
+  "tests": {
+    "macos::tests::a_missing_home_field_is_an_error_and_a_present_one_is_that_path": "passed",
+    "report_user_home_child": "skipped",
+    "access_failures_are_told_apart_by_the_os_error": "passed",
+    "the_root_volume_and_the_data_volume_path_to_it_are_root_volumes": "passed",
+    "the_credential_store_is_the_keychains_folder_of_that_home": "passed",
+    "concrete_project_directories_inside_shared_locations_are_not_system_locations": "passed",
+    "system_directories_and_the_trees_only_the_system_owns_are_refused": "passed",
+    "a_directory_that_is_gone_is_missing": "passed",
+    "a_directory_the_file_mode_forbids_is_a_permission_failure_not_a_policy_denial": "passed",
+    "the_account_home_is_used_even_when_home_points_elsewhere": "passed"
+  },
+  "artifacts": {
+    "plan.json": "721d883264fa1d114dcb77d4abf86d4ff359d91ff0a094375237c73807ab9a3e",
+    "stdout.txt": "0de22893a481413787d082f2e7aba3bd06da5b42dfeb138d289b6e56c6483a39",
+    "stderr.txt": "31906a1f9849b76767bb0f7a7eb3c3f8bb319b9be9e4fc9713f70bc444182d15"
+  }
+}
