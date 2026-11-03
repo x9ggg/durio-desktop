@@ -1,6 +1,6 @@
 # 票 49：本地交付材料
 
-日期：2026-11-03。分支：`codex/p1-49-open-workspace`（自 `4baa8241`），worktree `/Users/nineofour/.codex/worktrees/durio-p1-49-open-workspace/Durio-desktop`。最终代码候选 `1d6897fa`。责任票：[49：打开目录进入工作台](../../issues/49-open-workspace.md)。实现、验收对应与剩余问题以责任票 Delivery record 为准；本目录归档计划、原始输出、实机截图与同场回读。
+日期：2026-11-03。分支：`codex/p1-49-open-workspace`（自 `4baa8241`），worktree `/Users/nineofour/.codex/worktrees/durio-p1-49-open-workspace/Durio-desktop`。首轮代码候选 `1d6897fa`；当前代码候选 `70b35333`，review-3 已完成，兼容接受与待验收状态见文末。责任票：[49：打开目录进入工作台](../../issues/49-open-workspace.md)。实现、验收对应与剩余问题以责任票 Delivery record 为准；本目录归档计划、原始输出、实机截图与同场回读。
 
 仅本地提交，未推送、未合并、未写 GitHub。只用临时应用数据区、合成项目目录与合成的不可达模型配置；没有读取或改动真实应用数据区内容（只比较过其目录的修改时间元数据）、凭证或 Keychain，没有 source 服务 env，没有调用模型。
 
@@ -102,3 +102,9 @@ review-2（候选 `065b043b`，代码 `ff1ca78e`）提出 R1–R3（P2）。修�
 | `checks/pnpm-check-*` | 最终完整检查 |
 
 本轮没有新的实机观察，没有重新构建 bundle、重开应用或改动系统权限、TCC。上方截图不作为本轮修复的证据。
+
+## Review-3 收尾材料（2026-11-03）
+
+独立复审范围 `065b043b → 386451bf`，产品代码 `70b35333`。R1–R3 闭合，无新增产品缺陷；Standards 的已披露 P3 测试顺序偏差非阻塞。用户后续明确接受 v7／v8／v9 的 AC2 兼容例外；旧报告保留待接受的历史结论，以新增记录表达后续决定。票 49 仍 open，待整票用户验收；详细范围、验证与限制见[责任票 Review-3 closeout](../../issues/49-open-workspace.md#review-3-closeout)。
+
+[review-3/README.md](review-3/README.md)索引 16 份原始评审、证据审计与接受材料；[SOURCE-SHA256.json](review-3/SOURCE-SHA256.json)记录逐字节归档核对。复用 317 项检查及 2 项显式镜像 GREEN，没有新的原生 UI／TCC 观察；原有截图、日志、失败与无效运行不变。

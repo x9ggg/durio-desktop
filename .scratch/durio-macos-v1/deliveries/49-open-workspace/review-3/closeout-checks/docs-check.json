@@ -1,0 +1,7 @@
+{
+  "argv": [
+    "pnpm",
+    "docs:check"
+  ],
+  "exitCode": 0
+}

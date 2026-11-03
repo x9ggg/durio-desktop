@@ -1,0 +1,20 @@
+[
+  {
+    "source": "/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/durio49-review3-standards-_0gqmhvi/REPORT.md",
+    "copy": "/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/durio49-review3-imqy7s3h/standards-REPORT.md",
+    "sha256": "0ff3824c7c08b09c5632c3cd10f46598cd9e274a300138bb6847d29731754966",
+    "copyMatches": true
+  },
+  {
+    "source": "/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/durio49-review3-standards-_0gqmhvi/evidence-audit.json",
+    "copy": "/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/durio49-review3-imqy7s3h/standards-evidence-audit.json",
+    "sha256": "348a8395bc4bfd47c3c03ecffb9bc9f47160db039a945d210508bf623214aa65",
+    "copyMatches": true
+  },
+  {
+    "source": "/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/durio49-review3-standards-_0gqmhvi/sdk-evidence.txt",
+    "copy": "/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/durio49-review3-imqy7s3h/standards-sdk-evidence.txt",
+    "sha256": "81ba179629439d8961e87762604cb8ad723073f1e11d958455524b5b1b058886",
+    "copyMatches": true
+  }
+]

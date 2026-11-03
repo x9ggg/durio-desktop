@@ -1,0 +1,98 @@
+[
+  {
+    "source": "/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/durio49-review3-imqy7s3h/REPORT.md",
+    "archive": "materials/REPORT.md",
+    "sha256": "eb09405f6587f5bf051b27e529399598653c34c189ee36d784d200c0dd74e2d4",
+    "bytes": 4228
+  },
+  {
+    "source": "/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/durio49-review3-imqy7s3h/candidate.json",
+    "archive": "materials/candidate.json",
+    "sha256": "52f64dcd52e643121809873fa9c69d746d4b8e1c4f05e015dc02cd4bec49d6e6",
+    "bytes": 365
+  },
+  {
+    "source": "/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/durio49-review3-imqy7s3h/coordinator-audit.json",
+    "archive": "materials/coordinator-audit.json",
+    "sha256": "50e39156fbbff989f44379f12b06a26d59837d48812065cded3a7aee9bbde390",
+    "bytes": 532
+  },
+  {
+    "source": "/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/durio49-review3-imqy7s3h/final-state.json",
+    "archive": "materials/final-state.json",
+    "sha256": "d927304b6eea3e02d442bd935a30bdda5dd78e65985960440d6512913c31eb0e",
+    "bytes": 247
+  },
+  {
+    "source": "/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/durio49-review3-imqy7s3h/source.diff",
+    "archive": "materials/source.diff",
+    "sha256": "90f409f886bc90082d6603b3ab9c58215cc38fd4a0ae1d2edd7e6b50eeec36f2",
+    "bytes": 47439
+  },
+  {
+    "source": "/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/durio49-review3-imqy7s3h/spec-evidence-audit-compact.json",
+    "archive": "materials/spec-evidence-audit-compact.json",
+    "sha256": "3463a9b324bd5830d2f4f15e5fd495171e3744861f6b22fa110acee164a13e24",
+    "bytes": 2686
+  },
+  {
+    "source": "/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/durio49-review3-imqy7s3h/spec-evidence-audit.json",
+    "archive": "materials/spec-evidence-audit.json",
+    "sha256": "251bad779742767362f90b4ebe4971ec49b87e74181e1a56848cd41e5480ad08",
+    "bytes": 61107
+  },
+  {
+    "source": "/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/durio49-review3-imqy7s3h/spec-final-audit.json",
+    "archive": "materials/spec-final-audit.json",
+    "sha256": "062fd2cbe7dfac07ac9ab5c5a3cb7c69da1a9e6be66d4473ba1c0bbddbbd1038",
+    "bytes": 236
+  },
+  {
+    "source": "/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/durio49-review3-imqy7s3h/spec-identity.json",
+    "archive": "materials/spec-identity.json",
+    "sha256": "f9bf6572560345b979b812acba11f8850683ddbe3a535267ff11c5174c4718d5",
+    "bytes": 127
+  },
+  {
+    "source": "/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/durio49-review3-imqy7s3h/spec-sources.json",
+    "archive": "materials/spec-sources.json",
+    "sha256": "777ee0911c90cbac0c141cccee53052e8aef7f157ac1a845fafd37bf9c459de5",
+    "bytes": 1716
+  },
+  {
+    "source": "/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/durio49-review3-imqy7s3h/spec-spec-review.md",
+    "archive": "materials/spec-spec-review.md",
+    "sha256": "52ddbcaaa804c8dcc71519633e75a8f20e1949992e7d712c030f5e333bb67ef4",
+    "bytes": 7878
+  },
+  {
+    "source": "/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/durio49-review3-imqy7s3h/standards-REPORT.md",
+    "archive": "materials/standards-REPORT.md",
+    "sha256": "0ff3824c7c08b09c5632c3cd10f46598cd9e274a300138bb6847d29731754966",
+    "bytes": 5169
+  },
+  {
+    "source": "/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/durio49-review3-imqy7s3h/standards-evidence-audit.json",
+    "archive": "materials/standards-evidence-audit.json",
+    "sha256": "348a8395bc4bfd47c3c03ecffb9bc9f47160db039a945d210508bf623214aa65",
+    "bytes": 14903
+  },
+  {
+    "source": "/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/durio49-review3-imqy7s3h/standards-sdk-evidence.txt",
+    "archive": "materials/standards-sdk-evidence.txt",
+    "sha256": "81ba179629439d8961e87762604cb8ad723073f1e11d958455524b5b1b058886",
+    "bytes": 2823
+  },
+  {
+    "source": "/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/durio49-review3-imqy7s3h/standards-sources.json",
+    "archive": "materials/standards-sources.json",
+    "sha256": "a84d982423bc5e14a69d5f6ed8f513a2bbae514343f9379a27422706e76bde31",
+    "bytes": 1042
+  },
+  {
+    "source": "/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/durio49-review3-imqy7s3h/user-compatibility-decision.json",
+    "archive": "materials/user-compatibility-decision.json",
+    "sha256": "87c229390748433df584c0f1c5220438f518ccb8c11c88ff66669955afc0a569",
+    "bytes": 599
+  }
+]

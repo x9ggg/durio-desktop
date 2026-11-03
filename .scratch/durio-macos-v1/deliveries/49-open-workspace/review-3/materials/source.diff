@@ -1,0 +1,1050 @@
+diff --git a/apps/desktop/src-tauri/src/gateway.rs b/apps/desktop/src-tauri/src/gateway.rs
+index 216cd664..31526d8b 100644
+--- a/apps/desktop/src-tauri/src/gateway.rs
++++ b/apps/desktop/src-tauri/src/gateway.rs
+@@ -1529,9 +1529,10 @@ mod tests {
+         }
+         fn directory_identity(
+             &self,
++            dir: &Path,
+             metadata: &std::fs::Metadata,
+-        ) -> durio_platform::DirectoryIdentity {
+-            durio_platform::current().directory_identity(metadata)
++        ) -> std::io::Result<durio_platform::Identified> {
++            durio_platform::current().directory_identity(dir, metadata)
+         }
+     }
+ 
+diff --git a/apps/desktop/src-tauri/src/run_manager/tests.rs b/apps/desktop/src-tauri/src/run_manager/tests.rs
+index 4c2fe179..a949b395 100644
+--- a/apps/desktop/src-tauri/src/run_manager/tests.rs
++++ b/apps/desktop/src-tauri/src/run_manager/tests.rs
+@@ -602,6 +602,24 @@ async fn a_run_in_a_workspace_whose_folder_became_unavailable_is_refused_by_the_
+     fx.shutdown().await;
+ }
+ 
++#[tokio::test]
++async fn a_run_in_a_workspace_whose_folder_only_had_its_times_changed_is_accepted() {
++    let fx = fx().await;
++    // 与复审 R1 相同：只改时间（macOS 会随之回拨创建时间），仍是同一个目录。
++    let status = std::process::Command::new("/usr/bin/touch")
++        .args(["-t", "202001010000"])
++        .arg(&fx.workspace)
++        .status()
++        .unwrap();
++    assert!(status.success(), "touch: {status}");
++
++    let run = fx.start("hello");
++    fx.finished(&run.id).await;
++
++    assert_eq!(fx.manager.runs().unwrap().len(), 1);
++    fx.shutdown().await;
++}
++
+ #[tokio::test]
+ async fn a_run_in_a_workspace_whose_folder_was_replaced_is_refused_by_the_host() {
+     let fx = fx_with(Model::Fake, |area| {
+diff --git a/apps/desktop/src-tauri/src/store.rs b/apps/desktop/src-tauri/src/store.rs
+index 69b1246b..5ad39163 100644
+--- a/apps/desktop/src-tauri/src/store.rs
++++ b/apps/desktop/src-tauri/src/store.rs
+@@ -291,6 +291,18 @@ const MIGRATIONS: &[&str] = &["
+     INSERT INTO workspace (rowid, id, project_id, root_path, registered_at)
+         SELECT old_rowid, id, project_id, root_path, registered_at FROM workspace_v8;
+     DROP TABLE workspace_v8;
++", "
++    -- 票 49 复审 R1／R2：迁移 9 的目录身份（对象编号＋创建时间）不含卷，同一挂载路径上换成另一个卷
++    -- 会被认成同一个目录；创建时间又会被只改时间的操作（touch -t）回拨，同一个目录被认成另一个。
++    -- 改为卷 UUID（16 字节）＋卷内对象编号，只在对象编号可靠的卷上记录（平台接缝）。
++    -- 迁移 9 的两列保留原值，作为当时记下的事实，不再用于匹配：它们没有卷，无法确认，这些记录与更早的
++    -- 记录一样为「无法确认」；不按升级时路径上的目录补造卷。只加列，不重建表：行、rowid（登记顺序）
++    -- 与 task、run、current_workspace 的引用都不动。
++    ALTER TABLE workspace ADD COLUMN root_volume BLOB
++        CHECK (root_volume IS NULL OR length(root_volume) = 16);
++    ALTER TABLE workspace ADD COLUMN root_object INTEGER
++        CHECK ((root_object IS NULL) = (root_volume IS NULL));
++    CREATE UNIQUE INDEX workspace_root_object ON workspace (root_path, root_volume, root_object);
+ "];
+ 
+ pub struct CoreStore {
+@@ -319,12 +331,12 @@ impl CoreStore {
+     /// 全部在一个事务里，失败时什么都不留下。返回记录与是否沿用。
+     pub fn open_workspace(&mut self, root: &WorkspaceRoot) -> rusqlite::Result<(Workspace, bool)> {
+         let tx = self.conn.transaction()?;
+-        let (inode, born_ns) = identity_columns(root.identity());
++        let (volume, object) = identity_columns(root.identity());
+         let existing = tx
+             .query_row(
+                 "SELECT id, project_id, root_path, registered_at FROM workspace
+-                 WHERE root_path = ?1 AND root_inode = ?2 AND root_born_ns = ?3",
+-                params![root.path(), inode, born_ns],
++                 WHERE root_path = ?1 AND root_volume = ?2 AND root_object = ?3",
++                params![root.path(), volume, object],
+                 workspace_row,
+             )
+             .optional()?;
+@@ -348,7 +360,7 @@ impl CoreStore {
+     ) -> rusqlite::Result<Option<(Workspace, Option<DirectoryIdentity>)>> {
+         self.conn
+             .query_row(
+-                "SELECT w.id, w.project_id, w.root_path, w.registered_at, w.root_inode, w.root_born_ns
++                "SELECT w.id, w.project_id, w.root_path, w.registered_at, w.root_volume, w.root_object
+                  FROM current_workspace c JOIN workspace w ON w.id = c.workspace_id",
+                 [],
+                 |row| Ok((workspace_row(row)?, recorded_identity(row, 4)?)),
+@@ -363,7 +375,7 @@ impl CoreStore {
+     ) -> rusqlite::Result<Option<(String, Option<DirectoryIdentity>)>> {
+         self.conn
+             .query_row(
+-                "SELECT root_path, root_inode, root_born_ns FROM workspace WHERE id = ?1",
++                "SELECT root_path, root_volume, root_object FROM workspace WHERE id = ?1",
+                 [workspace_id],
+                 |row| Ok((row.get(0)?, recorded_identity(row, 1)?)),
+             )
+@@ -424,9 +436,9 @@ fn workspace_row(row: &rusqlite::Row<'_>) -> rusqlite::Result<Workspace> {
+     })
+ }
+ 
+-/// 目录身份在核心库中的两列。inode 按位存进 SQLite 的有符号整数，读回时原样还原。
+-fn identity_columns(identity: DirectoryIdentity) -> (i64, i64) {
+-    (identity.inode as i64, identity.born_ns)
++/// 目录身份在核心库中的两列。对象编号按位存进 SQLite 的有符号整数，读回时原样还原。
++fn identity_columns(identity: DirectoryIdentity) -> ([u8; 16], i64) {
++    (identity.volume, identity.object as i64)
+ }
+ 
+ /// 从第 `first` 列起读登记时的目录身份；旧记录两列都为 NULL。
+@@ -434,13 +446,13 @@ fn recorded_identity(
+     row: &rusqlite::Row<'_>,
+     first: usize,
+ ) -> rusqlite::Result<Option<DirectoryIdentity>> {
+-    let inode: Option<i64> = row.get(first)?;
+-    let born_ns: Option<i64> = row.get(first + 1)?;
+-    Ok(inode
+-        .zip(born_ns)
+-        .map(|(inode, born_ns)| DirectoryIdentity {
+-            inode: inode as u64,
+-            born_ns,
++    let volume: Option<[u8; 16]> = row.get(first)?;
++    let object: Option<i64> = row.get(first + 1)?;
++    Ok(volume
++        .zip(object)
++        .map(|(volume, object)| DirectoryIdentity {
++            volume,
++            object: object as u64,
+         }))
+ }
+ 
+@@ -456,21 +468,21 @@ fn insert_workspace(
+         root_path: root.path().to_owned(),
+         registered_at: now,
+     };
+-    let (inode, born_ns) = identity_columns(root.identity());
++    let (volume, object) = identity_columns(root.identity());
+     tx.execute(
+         "INSERT INTO project (id, created_at) VALUES (?1, ?2)",
+         params![workspace.project_id, now],
+     )?;
+     tx.execute(
+-        "INSERT INTO workspace (id, project_id, root_path, registered_at, root_inode, root_born_ns)
++        "INSERT INTO workspace (id, project_id, root_path, registered_at, root_volume, root_object)
+          VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
+         params![
+             workspace.id,
+             workspace.project_id,
+             workspace.root_path,
+             now,
+-            inode,
+-            born_ns
++            volume,
++            object
+         ],
+     )?;
+     Ok(workspace)
+@@ -753,6 +765,107 @@ mod tests {
+         assert_eq!(store.lock().unwrap().row_count_for_test("workspace"), 2);
+     }
+ 
++    /// 版本 9 记下的是对象编号与创建时间，没有卷：哪怕与此刻路径上的目录一致，也无法确认是同一个卷上的
++    /// 同一个目录。升级只加列：原有两列、登记顺序、引用与当前项都保留，不补造卷。
++    #[tokio::test]
++    async fn upgrading_a_version_9_core_store_keeps_its_records_and_confirms_none_of_them() {
++        use durio_protocol::app::{DirectoryProblem, DirectoryState, OpenWorkspace};
++        use std::os::macos::fs::MetadataExt;
++        let data = tempfile::tempdir().unwrap();
++        let base = tempfile::tempdir().unwrap();
++        let base = base.path().canonicalize().unwrap();
++        let (home, project) = (base.join("home"), base.join("project"));
++        std::fs::create_dir(&home).unwrap();
++        std::fs::create_dir(&project).unwrap();
++        let seen = std::fs::metadata(&project).unwrap();
++        let v9 = (
++            seen.st_ino() as i64,
++            seen.st_birthtime() * 1_000_000_000 + seen.st_birthtime_nsec(),
++        );
++        {
++            let conn = Connection::open(data.path().join("core.db")).unwrap();
++            for sql in &MIGRATIONS[..9] {
++                conn.execute_batch(sql).unwrap();
++            }
++            conn.pragma_update(None, "user_version", 9).unwrap();
++            conn.execute_batch(
++                "INSERT INTO project VALUES ('p1', 1);
++                 INSERT INTO project VALUES ('p2', 2);
++                 INSERT INTO session VALUES ('s', 'p1', 3);",
++            )
++            .unwrap();
++            conn.execute(
++                "INSERT INTO workspace VALUES ('w1', 'p1', ?1, 1, ?2, ?3)",
++                rusqlite::params![project.to_str().unwrap(), v9.0, v9.1],
++            )
++            .unwrap();
++            conn.execute(
++                "INSERT INTO workspace VALUES ('w2', 'p2', '/gone', 2, NULL, NULL)",
++                [],
++            )
++            .unwrap();
++            conn.execute_batch(
++                "INSERT INTO task VALUES ('t', 'p1', 'w1', 's', 4);
++                 INSERT INTO current_workspace VALUES (1, 'w1', 5);",
++            )
++            .unwrap();
++        }
++        let area = Arc::new(AppDataArea::acquire(data.path()).unwrap());
++        let store = Arc::new(Mutex::new(CoreStore::open(area.clone()).unwrap().0));
++        let workbench = crate::workspace::Workbench::new(
++            store.clone(),
++            crate::workspace::ProtectedDirs::new(&home, area.root()),
++        );
++
++        let ids = |list: Vec<Workspace>| list.into_iter().map(|w| w.id).collect::<Vec<_>>();
++        assert_eq!(ids(workbench.registrations().unwrap()), ["w2", "w1"]);
++        let current = workbench.current().unwrap().unwrap();
++        assert_eq!(
++            current.workspace.id, "w1",
++            "the current record stays current"
++        );
++        assert_eq!(
++            current.directory,
++            DirectoryState::Unavailable {
++                problem: DirectoryProblem::Unverified
++            }
++        );
++        let chosen = project.clone();
++        let reopened = workbench.open(async move { Ok(Some(chosen)) }).await;
++        let OpenWorkspace::Opened { view, reused } = reopened else {
++            panic!("expected the folder to open: {reopened:?}");
++        };
++        assert!(!reused, "a record without its volume is never matched");
++        assert_ne!(view.workspace.id, "w1");
++
++        let store = store.lock().unwrap();
++        let kept: (i64, i64, Option<Vec<u8>>, Option<i64>) = store
++            .conn
++            .query_row(
++                "SELECT root_inode, root_born_ns, root_volume, root_object FROM workspace WHERE id = 'w1'",
++                [],
++                |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?)),
++            )
++            .unwrap();
++        assert_eq!(
++            kept,
++            (v9.0, v9.1, None, None),
++            "what version 9 saw is kept, nothing is made up"
++        );
++        let task: String = store
++            .conn
++            .query_row("SELECT workspace_id FROM task WHERE id = 't'", [], |r| {
++                r.get(0)
++            })
++            .unwrap();
++        assert_eq!(task, "w1");
++        let version: usize = store
++            .conn
++            .pragma_query_value(None, "user_version", |r| r.get(0))
++            .unwrap();
++        assert_eq!(version, 10);
++    }
++
+     #[test]
+     fn upgrading_a_version_2_core_store_keeps_its_runs_and_attempts() {
+         let data = tempfile::tempdir().unwrap();
+diff --git a/apps/desktop/src-tauri/src/workspace.rs b/apps/desktop/src-tauri/src/workspace.rs
+index c4dff445..e2d432af 100644
+--- a/apps/desktop/src-tauri/src/workspace.rs
++++ b/apps/desktop/src-tauri/src/workspace.rs
+@@ -7,7 +7,7 @@ use std::io;
+ use std::path::{Path, PathBuf};
+ use std::sync::{Arc, Mutex};
+ 
+-use durio_platform::{AccessFailure, DirectoryIdentity, Platform, SystemLocation};
++use durio_platform::{AccessFailure, DirectoryIdentity, Identified, Platform, SystemLocation};
+ use durio_protocol::app::{
+     DirectoryProblem, DirectoryState, NotOpenedReason, OpenWorkspace, Workspace, WorkspaceView,
+ };
+@@ -55,12 +55,11 @@ fn real_or_given(path: &Path) -> PathBuf {
+     path.canonicalize().unwrap_or_else(|_| path.to_path_buf())
+ }
+ 
+-/// 核对通过的 Workspace 根目录：解析链接后的真实路径（UTF-8）、当时在那里的目录对象，以及是否为空。
++/// 核对通过的 Workspace 根目录：解析链接后的真实路径（UTF-8）与当时在那里的目录对象。
+ #[derive(Debug, Clone, PartialEq, Eq)]
+ pub struct WorkspaceRoot {
+     path: String,
+     identity: DirectoryIdentity,
+-    empty: bool,
+ }
+ 
+ impl WorkspaceRoot {
+@@ -103,30 +102,44 @@ pub fn check(input: &Path, protected: &ProtectedDirs) -> Result<WorkspaceRoot, R
+         return Err(Refused::at(Some(path), reason));
+     }
+     let refused = |problem| Refused::at(Some(path), directory(problem));
+-    let identity = identify(&real).map_err(refused)?;
+-    let empty = emptiness(&real).map_err(refused)?;
++    let identity = match identify(&real).map_err(refused)? {
++        Identified::Directory(identity) => identity,
++        Identified::Unidentifiable { file_system } => {
++            return Err(Refused::at(
++                Some(path),
++                NotOpenedReason::UnidentifiableVolume { file_system },
++            ));
++        }
++    };
++    // 读取一次：读不了的目录在这里拒绝。是否为空以写库前最终确认时读到的为准。
++    emptiness(&real).map_err(refused)?;
+     Ok(WorkspaceRoot {
+         path: path.to_owned(),
+         identity,
+-        empty,
+     })
+ }
+ 
+-/// 已登记的根目录此刻能否使用：仍是登记时的那个目录（见 [`still_registered`]）且可读取。
++/// 已登记的根目录此刻能否使用（见 [`usable`]）。查询当前 Workspace、写库前的最终确认与受理 Run 都按它判断。
+ /// `recorded` 是登记时保存的目录身份；较早版本的记录没有。
+ pub fn directory_state(root: &str, recorded: Option<DirectoryIdentity>) -> DirectoryState {
+-    match still_registered(root, recorded).and_then(|()| emptiness(Path::new(root))) {
++    match usable(root, recorded) {
+         Ok(empty) => DirectoryState::Available { empty },
+         Err(problem) => DirectoryState::Unavailable { problem },
+     }
+ }
+ 
++/// 根目录此刻仍是登记时的那个目录（见 [`still_registered`]）且可读取；返回此刻是否为空。
++fn usable(root: &str, recorded: Option<DirectoryIdentity>) -> Result<bool, DirectoryProblem> {
++    still_registered(root, recorded).and_then(|()| emptiness(Path::new(root)))
++}
++
+ fn directory(problem: DirectoryProblem) -> NotOpenedReason {
+     NotOpenedReason::Directory { problem }
+ }
+ 
+ /// 登记的根目录此刻是否仍是登记时的那个目录：路径仍解析到它自己（没有被换成指向别处的链接），
+-/// 且那里的目录对象与登记时相同。没有登记身份时无法确认，不按此刻的目录补认。
++/// 且那里的目录对象（卷与卷内编号）与登记时相同；所在卷给不出可靠身份时也不是。没有登记身份时
++/// 无法确认，不按此刻的目录补认。
+ fn still_registered(
+     root: &str,
+     recorded: Option<DirectoryIdentity>,
+@@ -140,8 +153,8 @@ fn still_registered(
+     let now = identify(&real)?;
+     match recorded {
+         None => Err(DirectoryProblem::Unverified),
+-        Some(recorded) if recorded != now => Err(DirectoryProblem::Replaced),
+-        Some(_) => Ok(()),
++        Some(recorded) if Identified::Directory(recorded) == now => Ok(()),
++        Some(_) => Err(DirectoryProblem::Replaced),
+     }
+ }
+ 
+@@ -150,12 +163,14 @@ fn resolve(path: &Path) -> Result<PathBuf, DirectoryProblem> {
+ }
+ 
+ /// `real` 处的目录对象；不是目录时拒绝。
+-fn identify(real: &Path) -> Result<DirectoryIdentity, DirectoryProblem> {
++fn identify(real: &Path) -> Result<Identified, DirectoryProblem> {
+     let metadata = std::fs::metadata(real).map_err(|e| failure(&e))?;
+     if !metadata.is_dir() {
+         return Err(DirectoryProblem::NotADirectory);
+     }
+-    Ok(durio_platform::current().directory_identity(&metadata))
++    durio_platform::current()
++        .directory_identity(real, &metadata)
++        .map_err(|e| failure(&e))
+ }
+ 
+ /// 读取目录：是否没有任何条目。
+@@ -225,10 +240,10 @@ impl Workbench {
+             Err(refused) => return not_opened(Some(shown), refused),
+         };
+         match self.save(&root) {
+-            Ok((workspace, reused)) => OpenWorkspace::Opened {
++            Ok((workspace, reused, empty)) => OpenWorkspace::Opened {
+                 view: WorkspaceView {
+                     workspace,
+-                    directory: DirectoryState::Available { empty: root.empty },
++                    directory: DirectoryState::Available { empty },
+                 },
+                 reused,
+             },
+@@ -236,16 +251,18 @@ impl Workbench {
+         }
+     }
+ 
+-    /// 登记核对过的目录并设为当前 Workspace。核对在另一线程完成，此后目录可能已被移走或替换：
+-    /// 取得核心库后、写入前，按与查询相同的规则再确认路径上仍是核对过的那个目录，否则不写。
+-    /// 这只保证到这次确认为止；文件系统与核心库没有共同的事务，提交之后的变化由下一次读取反映。
+-    fn save(&self, root: &WorkspaceRoot) -> Result<(Workspace, bool), NotOpenedReason> {
++    /// 登记核对过的目录并设为当前 Workspace，返回记录、是否沿用与此刻是否为空。核对在另一线程完成，
++    /// 此后目录可能已被移走、替换或变得不可读：取得核心库后、写入前，按与查询相同的规则（[`usable`]）
++    /// 再确认并读取一次，否则不写；结果呈现这次读取到的状态。这只保证到这次确认为止：文件系统与核心库
++    /// 没有共同的事务，确认之后、提交之前及之后的变化由下一次读取反映。
++    fn save(&self, root: &WorkspaceRoot) -> Result<(Workspace, bool, bool), NotOpenedReason> {
+         let failed = |detail| NotOpenedReason::Store { detail };
+         let mut store = CoreStore::lock(&self.store).map_err(failed)?;
+-        still_registered(root.path(), Some(root.identity)).map_err(directory)?;
+-        store
++        let empty = usable(root.path(), Some(root.identity)).map_err(directory)?;
++        let (workspace, reused) = store
+             .open_workspace(root)
+-            .map_err(|e| failed(e.to_string()))
++            .map_err(|e| failed(e.to_string()))?;
++        Ok((workspace, reused, empty))
+     }
+ 
+     /// 全部已登记的 Workspace（票 49「基础历史登记仍能查询」），最近登记的在前。只读：
+diff --git a/apps/desktop/src-tauri/src/workspace/tests.rs b/apps/desktop/src-tauri/src/workspace/tests.rs
+index 47da3152..9808e603 100644
+--- a/apps/desktop/src-tauri/src/workspace/tests.rs
++++ b/apps/desktop/src-tauri/src/workspace/tests.rs
+@@ -435,6 +435,50 @@ fn a_folder_moved_or_replaced_after_its_check_but_before_it_is_saved_is_not_open
+     assert_eq!((fx.rows("project"), fx.rows("workspace")), (1, 1));
+ }
+ 
++#[test]
++fn a_folder_made_unreadable_after_its_check_but_before_it_is_saved_is_not_opened() {
++    let fx = fx();
++    let (before, _) = opened(open_with_a_change_after_the_check(
++        &fx,
++        &fx.project("kept"),
++        || {},
++    ));
++    let locked = fx.project("locked");
++
++    let outcome = open_with_a_change_after_the_check(&fx, &locked, || {
++        set_mode(&locked, 0o000);
++        let denied = std::fs::read_dir(&locked).unwrap_err();
++        assert_eq!(denied.kind(), std::io::ErrorKind::PermissionDenied);
++    });
++    set_mode(&locked, 0o700);
++
++    let (_, resolved, reason) = not_opened(outcome);
++    assert!(
++        matches!(
++            problem(reason.clone()),
++            DirectoryProblem::PermissionDenied { .. }
++        ),
++        "{reason:?}"
++    );
++    assert_eq!(resolved, shown(&locked));
++    assert_eq!(fx.current(), Some(before), "the current workspace stays");
++    assert_eq!((fx.rows("project"), fx.rows("workspace")), (1, 1));
++}
++
++#[test]
++fn an_opened_folder_shows_what_it_held_when_it_was_saved_not_when_it_was_checked() {
++    let fx = fx();
++    let filled = fx.project("filled");
++
++    let outcome = open_with_a_change_after_the_check(&fx, &filled, || {
++        std::fs::write(filled.join("README.md"), "added after the check").unwrap();
++    });
++
++    let (view, _) = opened(outcome);
++    assert_eq!(view.directory, DirectoryState::Available { empty: false });
++    assert_eq!(fx.current(), Some(view));
++}
++
+ #[tokio::test]
+ async fn a_failed_save_leaves_no_project_or_workspace_behind_and_keeps_the_current_one() {
+     let fx = fx();
+@@ -689,6 +733,199 @@ async fn a_different_folder_at_the_same_path_does_not_inherit_the_workspace() {
+     );
+ }
+ 
++/// 与复审 R1 相同的操作：只改目录的时间（macOS 会随之回拨创建时间），不删除、不移动、不复制。
++fn change_times_only(dir: &Path) {
++    let status = std::process::Command::new("/usr/bin/touch")
++        .args(["-t", "202001010000"])
++        .arg(dir)
++        .status()
++        .unwrap();
++    assert!(status.success(), "touch: {status}");
++}
++
++#[tokio::test]
++async fn a_folder_whose_times_were_changed_is_still_the_same_folder() {
++    use std::os::unix::fs::MetadataExt;
++    let fx = fx();
++    let dir = fx.project("a");
++    let (original, _) = opened(fx.open(&dir).await);
++    let held = std::fs::File::open(&dir).unwrap();
++    let before = held.metadata().unwrap();
++
++    change_times_only(&dir);
++
++    let after = held.metadata().unwrap();
++    assert_eq!(
++        (after.ino(), after.dev()),
++        (before.ino(), before.dev()),
++        "still the same directory object"
++    );
++    assert_ne!(
++        after.created().unwrap(),
++        before.created().unwrap(),
++        "macOS moved its creation time"
++    );
++    assert_eq!(fx.current(), Some(original.clone()));
++
++    drop(fx.workbench);
++    drop(fx.store);
++    let store = Arc::new(Mutex::new(CoreStore::open(fx.area.clone()).unwrap().0));
++    let workbench = Workbench::new(store, ProtectedDirs::new(&fx.home, fx.area.root()));
++    assert_eq!(
++        workbench.current().unwrap(),
++        Some(original.clone()),
++        "after a restart"
++    );
++    let chosen = dir.clone();
++    let (again, reused) = opened(workbench.open(async move { Ok(Some(chosen)) }).await);
++
++    assert!(reused);
++    assert_eq!(again, original);
++    assert_eq!(workbench.registrations().unwrap(), vec![original.workspace]);
++}
++
++/// 本测试自己建立并挂载的磁盘镜像；只卸载自己挂载的挂载点。
++struct Volume {
++    image: PathBuf,
++    mount: PathBuf,
++    attached: bool,
++}
++
++fn hdiutil(args: &[&std::ffi::OsStr]) {
++    let out = std::process::Command::new("/usr/bin/hdiutil")
++        .args(args)
++        .output()
++        .unwrap();
++    assert!(
++        out.status.success(),
++        "hdiutil {args:?}: {}",
++        String::from_utf8_lossy(&out.stderr)
++    );
++}
++
++impl Volume {
++    /// 在 `dir` 下建立 `file_system` 格式（hdiutil 的 `-fs` 名称）的镜像，之后挂载在 `mount`。
++    fn create(dir: &Path, name: &str, file_system: &str, mount: &Path) -> Self {
++        let image = dir.join(format!("{name}.dmg"));
++        hdiutil(&[
++            "create".as_ref(),
++            "-size".as_ref(),
++            "64m".as_ref(),
++            "-fs".as_ref(),
++            file_system.as_ref(),
++            "-volname".as_ref(),
++            name.as_ref(),
++            image.as_os_str(),
++        ]);
++        Self {
++            image,
++            mount: mount.to_path_buf(),
++            attached: false,
++        }
++    }
++
++    fn attach(&mut self) {
++        hdiutil(&[
++            "attach".as_ref(),
++            "-nobrowse".as_ref(),
++            "-owners".as_ref(),
++            "on".as_ref(),
++            "-mountpoint".as_ref(),
++            self.mount.as_os_str(),
++            self.image.as_os_str(),
++        ]);
++        self.attached = true;
++    }
++
++    fn detach(&mut self) {
++        hdiutil(&["detach".as_ref(), self.mount.as_os_str()]);
++        self.attached = false;
++    }
++}
++
++impl Drop for Volume {
++    fn drop(&mut self) {
++        if self.attached {
++            let _ = std::process::Command::new("/usr/bin/hdiutil")
++                .args(["detach".as_ref(), "-force".as_ref(), self.mount.as_os_str()])
++                .status();
++        }
++    }
++}
++
++#[tokio::test]
++#[ignore = "建立并挂载两个 APFS 磁盘镜像（hdiutil）；由 check:evidence 显式运行"]
++async fn another_volume_at_the_same_mount_path_does_not_inherit_the_workspace_and_the_same_volume_again_does()
++ {
++    let fx = fx();
++    let mount = fx.project("mnt");
++    let mut a = Volume::create(&fx.projects, "D49R2A", "APFS", &mount);
++    let mut b = Volume::create(&fx.projects, "D49R2B", "APFS", &mount);
++    // 两个卷根的对象编号都是 2；再把创建时间改到同一时刻，只看编号与创建时间就分不出两个卷。
++    b.attach();
++    change_times_only(&mount);
++    b.detach();
++    a.attach();
++    change_times_only(&mount);
++    let (on_a, _) = opened(fx.open(&mount).await);
++    a.detach();
++
++    b.attach();
++    let now = fx.current().unwrap();
++    assert_eq!(now.workspace, on_a.workspace, "the record is kept");
++    assert_eq!(unavailable(&now), &DirectoryProblem::Replaced);
++    let (on_b, reused) = opened(fx.open(&mount).await);
++    assert!(!reused);
++    assert_ne!(on_b.workspace.id, on_a.workspace.id);
++    assert_ne!(on_b.workspace.project_id, on_a.workspace.project_id);
++    b.detach();
++
++    a.attach();
++    assert_eq!(
++        unavailable(&fx.current().unwrap()),
++        &DirectoryProblem::Replaced
++    );
++    let (again, reused) = opened(fx.open(&mount).await);
++    a.detach();
++
++    assert!(reused, "the same volume mounted again is the same folder");
++    assert_eq!(again.workspace, on_a.workspace);
++    assert_eq!(
++        fx.workbench.registrations().unwrap(),
++        vec![on_b.workspace, on_a.workspace]
++    );
++}
++
++#[tokio::test]
++#[ignore = "建立并挂载 exFAT 与 FAT 磁盘镜像（hdiutil）；由 check:evidence 显式运行"]
++async fn a_folder_on_a_volume_without_stable_object_ids_is_not_opened() {
++    let fx = fx();
++    let (before, _) = opened(fx.open(&fx.project("kept")).await);
++    let mount = fx.project("mnt");
++
++    for (format, name, file_system) in [("ExFAT", "D49R2X", "exfat"), ("MS-DOS", "D49R2F", "msdos")]
++    {
++        let mut volume = Volume::create(&fx.projects, name, format, &mount);
++        volume.attach();
++        let inner = mount.join("project");
++        std::fs::create_dir(&inner).unwrap();
++        for dir in [&mount, &inner] {
++            let (selected, resolved, reason) = not_opened(fx.open(dir).await);
++            assert_eq!(
++                reason,
++                NotOpenedReason::UnidentifiableVolume {
++                    file_system: file_system.into()
++                }
++            );
++            assert_eq!((selected, resolved), (shown(dir), shown(dir)), "{format}");
++        }
++        volume.detach();
++    }
++
++    assert_eq!(fx.current(), Some(before), "the current workspace stays");
++    assert_eq!((fx.rows("project"), fx.rows("workspace")), (1, 1));
++}
++
+ #[tokio::test]
+ async fn a_folder_that_becomes_unreadable_shows_the_permission_failure() {
+     let fx = fx();
+@@ -712,7 +949,10 @@ fn a_registered_path_reads_as_its_directory_state() {
+     let root = dir.path().canonicalize().unwrap();
+     let file = root.join("f");
+     std::fs::write(&file, "x").unwrap();
+-    let recorded = Some(identify(&root).unwrap());
++    let Ok(Identified::Directory(identity)) = identify(&root) else {
++        panic!("the temporary directory has an identity");
++    };
++    let recorded = Some(identity);
+ 
+     assert_eq!(
+         directory_state(root.to_str().unwrap(), recorded),
+diff --git a/apps/desktop/src/workspaceView.test.ts b/apps/desktop/src/workspaceView.test.ts
+index e5f0a68f..f6e863cc 100644
+--- a/apps/desktop/src/workspaceView.test.ts
++++ b/apps/desktop/src/workspaceView.test.ts
+@@ -228,6 +228,7 @@ test('every reason a folder was not opened has its own message', () => {
+     [{ kind: 'controlData' }, /应用数据区|凭证库/],
+     [{ kind: 'directory', problem: { kind: 'notADirectory' } }, /不是文件夹/],
+     [{ kind: 'directory', problem: { kind: 'osDenied', detail: 'e1' } }, /macOS 未允许.*e1/],
++    [{ kind: 'unidentifiableVolume', fileSystem: 'exfat' }, /exfat.*无法可靠识别.*APFS.*Mac OS 扩展/],
+     [{ kind: 'invalidPath' }, /路径无效/],
+     [{ kind: 'store', detail: 'disk I/O error' }, /核心库.*disk I\/O error/],
+     [{ kind: 'panelFailed', detail: 'no window' }, /系统面板.*no window/],
+diff --git a/apps/desktop/src/workspaceView.ts b/apps/desktop/src/workspaceView.ts
+index 808d1af4..b7a78062 100644
+--- a/apps/desktop/src/workspaceView.ts
++++ b/apps/desktop/src/workspaceView.ts
+@@ -24,9 +24,9 @@ export function problemText(problem: DirectoryProblem): string {
+     case 'moved':
+       return `登记的路径现在指向 ${problem.nowAt}，不再是原来的文件夹。`;
+     case 'replaced':
+-      return '登记的路径上现在是另一个文件夹，原来的文件夹已移走或删除；它不沿用这个 Workspace，重新打开会登记为新的 Workspace。';
++      return '登记的路径上现在是另一个文件夹（原来的文件夹已移走或删除，或这里挂载的是另一个卷）；它不沿用这个 Workspace，重新打开会登记为新的 Workspace。';
+     case 'unverified':
+-      return '这条记录来自较早的版本，登记时没有保存文件夹身份，无法确认这里仍是原来的文件夹；重新打开会登记为新的 Workspace。';
++      return '这条记录来自较早的版本，登记时没有保存足以确认文件夹的身份，无法确认这里仍是原来的文件夹；重新打开会登记为新的 Workspace。';
+     case 'osDenied':
+       return `macOS 未允许 durio 访问此文件夹（${problem.detail}）。如果它在桌面、文稿、下载、iCloud 云盘或外接／网络卷上，可在「系统设置 › 隐私与安全性 › 文件与文件夹」中允许 durio，或重新选择该文件夹。`;
+     case 'permissionDenied':
+@@ -47,7 +47,10 @@ export function describeDirectory(state: DirectoryState): { tone: Tone; label: s
+ const CHOOSE = '请选择具体的项目文件夹。';
+ 
+ /** 不带参数的原因的固定说明。 */
+-const FIXED_REASON: Record<Exclude<NotOpenedReason['kind'], 'directory' | 'store' | 'panelFailed'>, string> = {
++const FIXED_REASON: Record<
++  Exclude<NotOpenedReason['kind'], 'directory' | 'unidentifiableVolume' | 'store' | 'panelFailed'>,
++  string
++> = {
+   rootVolume: `根卷不能作为工作目录，${CHOOSE}`,
+   homeDirectory: `用户主目录或它的上级不能作为工作目录，${CHOOSE}`,
+   systemDirectory: `macOS 系统目录不能作为工作目录，${CHOOSE}`,
+@@ -60,6 +63,8 @@ function reasonText(reason: NotOpenedReason): string {
+   switch (reason.kind) {
+     case 'directory':
+       return problemText(reason.problem);
++    case 'unidentifiableVolume':
++      return `这个卷（${reason.fileSystem}）无法可靠识别其中的文件夹，之后不能确认打开的仍是同一个文件夹。请把项目放在 APFS 或 Mac OS 扩展格式的卷上。`;
+     case 'store':
+       return `核心库写入失败，没有登记或切换（${reason.detail}）。`;
+     case 'panelFailed':
+diff --git a/crates/platform/src/lib.rs b/crates/platform/src/lib.rs
+index 758b8f51..ae261f77 100644
+--- a/crates/platform/src/lib.rs
++++ b/crates/platform/src/lib.rs
+@@ -43,18 +43,36 @@ pub trait Platform {
+     /// ③ 访问目录的错误属于哪种原因。
+     fn access_failure(&self, error: &io::Error) -> AccessFailure;
+ 
+-    /// ③ `metadata` 所描述的目录对象的身份。
+-    fn directory_identity(&self, metadata: &std::fs::Metadata) -> DirectoryIdentity;
++    /// ③ `dir`（已解析链接的绝对路径）上目录对象的身份；`metadata` 是刚从 `dir` 读到的元数据。
++    /// 所在卷给不出可靠身份时为 [`Identified::Unidentifiable`]。
++    fn directory_identity(
++        &self,
++        dir: &Path,
++        metadata: &std::fs::Metadata,
++    ) -> io::Result<Identified>;
+ }
+ 
+-/// 目录对象的身份：目录改名或移动后不变；路径上换成另一个目录（哪怕同名、同路径）时不同。
+-/// 只比较路径字符串不能区分「同一个目录」与「原路径上新建的目录」（票 22、票 03）。
++/// 目录对象的身份：所在的卷与卷内的对象编号。目录改名、在卷内移动或只改时间等元数据时不变；
++/// 路径上换成另一个目录，或同一挂载路径上换成另一个卷时不同（票 22、票 03）。
++/// 只比较路径字符串不能区分「同一个目录」与「原路径上新建的目录」。
+ #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+ pub struct DirectoryIdentity {
+-    /// 文件系统内的对象编号。
+-    pub inode: u64,
+-    /// 对象的创建时间（自 Unix 纪元起的纳秒）；与编号一起，避免对象删除后编号被复用时误认。
+-    pub born_ns: i64,
++    /// 卷的 UUID：格式化时确定，跨卸载与重新挂载不变。设备号不行：每次挂载可能不同，
++    /// 先后挂载的不同卷也可能拿到同一个。
++    pub volume: [u8; 16],
++    /// 卷内的对象编号。
++    pub object: u64,
++}
++
++/// 读取目录对象身份的结果。
++#[derive(Debug, Clone, PartialEq, Eq)]
++pub enum Identified {
++    Directory(DirectoryIdentity),
++    /// 所在卷的格式不保证对象编号持久、且不会在对象删除后交给同一路径上的新目录（exFAT、FAT、
++    /// 网络卷等），或卷没有 UUID：无法确认之后看到的是不是同一个目录。`file_system` 是卷格式名。
++    Unidentifiable {
++        file_system: String,
++    },
+ }
+ 
+ /// 不能作为 Workspace 根目录的系统位置（票 22「用户主目录、根卷或系统目录」）。
+diff --git a/crates/platform/src/macos.rs b/crates/platform/src/macos.rs
+index 632bbe04..c694493c 100644
+--- a/crates/platform/src/macos.rs
++++ b/crates/platform/src/macos.rs
+@@ -4,7 +4,9 @@ use std::os::unix::process::ExitStatusExt;
+ use std::path::{Path, PathBuf};
+ use std::process::ExitStatus;
+ 
+-use crate::{AccessFailure, DirectoryIdentity, ExitCause, GroupSignal, Platform, SystemLocation};
++use crate::{
++    AccessFailure, DirectoryIdentity, ExitCause, GroupSignal, Identified, Platform, SystemLocation,
++};
+ 
+ pub(crate) struct MacOs;
+ 
+@@ -102,17 +104,113 @@ impl Platform for MacOs {
+         }
+     }
+ 
+-    fn directory_identity(&self, metadata: &std::fs::Metadata) -> DirectoryIdentity {
++    fn directory_identity(
++        &self,
++        dir: &Path,
++        metadata: &std::fs::Metadata,
++    ) -> io::Result<Identified> {
+         use std::os::macos::fs::MetadataExt;
+-        // 不含设备号：外接卷每次挂载得到的设备号可能不同，同一个目录不能因此变成「另一个」。
+-        DirectoryIdentity {
+-            inode: metadata.st_ino(),
+-            born_ns: metadata
+-                .st_birthtime()
+-                .saturating_mul(1_000_000_000)
+-                .saturating_add(metadata.st_birthtime_nsec()),
++        // 设备号只用来确认三次读取落在同一个已挂载的卷上（同一时刻，已挂载的卷各有不同的设备号）；
++        // 它不进入身份。创建时间也不进入：只改时间（touch -t）就会把它回拨。
++        let dev = metadata.st_dev() as libc::dev_t;
++        let volume = statfs(dir)?;
++        // SAFETY: fsid_t 是只含 [i32; 2] 的 repr(C) 结构（libc 未公开字段）；第一个值是卷的设备号。
++        let [volume_dev, _] =
++            unsafe { std::mem::transmute::<libc::fsid_t, [i32; 2]>(volume.f_fsid) };
++        same_volume(volume_dev, dev)?;
++        let file_system = c_text(&volume.f_fstypename);
++        if !STABLE_OBJECT_IDS.contains(&file_system.as_str()) {
++            return Ok(Identified::Unidentifiable { file_system });
+         }
++        let (root_dev, uuid) = volume_uuid(&volume.f_mntonname)?;
++        same_volume(root_dev, dev)?;
++        if uuid == [0; 16] {
++            return Ok(Identified::Unidentifiable { file_system });
++        }
++        Ok(Identified::Directory(DirectoryIdentity {
++            volume: uuid,
++            object: metadata.st_ino(),
++        }))
++    }
++}
++
++/// 对象编号由卷格式保证持久、且不会交给后来的另一个对象的卷格式（`statfs` 的 `f_fstypename`）。
++/// APFS：编号取自卷超级块的 `apfs_next_obj_id`（「下一个将分配给文件系统对象的标识」，
++/// Apple File System Reference 2020-06-22）。HFS+：目录编号（CNID）按 `nextCatalogID` 递增分配，
++/// 只有 32 位编号用尽回绕后才会复用（TN1150）。exFAT、FAT 的编号由目录项位置合成，删除后在
++/// 同一位置新建会拿到同一个编号（票 49 review-2 实测 FAT），网络卷取决于服务器，都不在其中。
++const STABLE_OBJECT_IDS: [&str; 2] = ["apfs", "hfs"];
++
++fn statfs(path: &Path) -> io::Result<libc::statfs> {
++    use std::os::unix::ffi::OsStrExt;
++    let path = std::ffi::CString::new(path.as_os_str().as_bytes())?;
++    let mut out = std::mem::MaybeUninit::<libc::statfs>::uninit();
++    // SAFETY: path 是 NUL 结尾的字符串；返回 0 时 statfs 已写满 out。
++    if unsafe { libc::statfs(path.as_ptr(), out.as_mut_ptr()) } != 0 {
++        return Err(io::Error::last_os_error());
++    }
++    // SAFETY: 见上。
++    Ok(unsafe { out.assume_init() })
++}
++
++/// 两次读取得到的设备号不同：读取之间卷被卸载或换成了另一个。
++fn same_volume(seen: libc::dev_t, expected: libc::dev_t) -> io::Result<()> {
++    if seen == expected {
++        Ok(())
++    } else {
++        Err(io::Error::other("读取目录所在的卷时，卷发生了变化"))
++    }
++}
++
++/// 定长 C 字符数组中 NUL 之前的文本。
++fn c_text(chars: &[libc::c_char]) -> String {
++    let bytes: Vec<u8> = chars
++        .iter()
++        .take_while(|&&c| c != 0)
++        .map(|&c| c as u8)
++        .collect();
++    String::from_utf8_lossy(&bytes).into_owned()
++}
++
++/// `getattrlist` 按请求的属性依次写回：总长度、卷根的设备号（`ATTR_CMN_DEVID`）、卷 UUID。
++#[repr(C, packed(4))]
++struct VolumeAttributes {
++    length: u32,
++    dev: libc::dev_t,
++    uuid: [u8; 16],
++}
++
++/// `mount`（`statfs` 给出的挂载点，即卷根）处的设备号与卷 UUID。卷属性只能在卷根上读取。
++fn volume_uuid(mount: &[libc::c_char]) -> io::Result<(libc::dev_t, [u8; 16])> {
++    let mut request = libc::attrlist {
++        bitmapcount: libc::ATTR_BIT_MAP_COUNT,
++        reserved: 0,
++        commonattr: libc::ATTR_CMN_DEVID,
++        volattr: libc::ATTR_VOL_INFO | libc::ATTR_VOL_UUID,
++        dirattr: 0,
++        fileattr: 0,
++        forkattr: 0,
++    };
++    let mut out = VolumeAttributes {
++        length: 0,
++        dev: 0,
++        uuid: [0; 16],
++    };
++    // SAFETY: mount 是 statfs 填写的 NUL 结尾路径；out 的布局与所请求属性的返回格式一致
++    // （4 字节对齐依次排列），大小如实传入；没有 UUID 的卷不写这一段，保持全零。
++    let rc = unsafe {
++        libc::getattrlist(
++            mount.as_ptr(),
++            (&raw mut request).cast(),
++            (&raw mut out).cast(),
++            std::mem::size_of::<VolumeAttributes>(),
++            0,
++        )
++    };
++    if rc != 0 {
++        return Err(io::Error::last_os_error());
+     }
++    Ok((out.dev, out.uuid))
+ }
+ 
+ /// 账户记录里的主目录字段；记录不存在（指针为空）或没有该字段时是错误。
+diff --git a/crates/platform/tests/workspace_roots.rs b/crates/platform/tests/workspace_roots.rs
+index b2f00e91..32cf498e 100644
+--- a/crates/platform/tests/workspace_roots.rs
++++ b/crates/platform/tests/workspace_roots.rs
+@@ -119,14 +119,83 @@ fn a_directory_that_is_gone_is_missing() {
+     );
+ }
+ 
++/// `dir`（APFS 上的临时目录）处目录对象的身份。
++fn identity(dir: &Path) -> durio_platform::DirectoryIdentity {
++    let metadata = std::fs::metadata(dir).unwrap();
++    match durio_platform::current().directory_identity(dir, &metadata) {
++        Ok(durio_platform::Identified::Directory(identity)) => identity,
++        other => panic!("expected an identity: {other:?}"),
++    }
++}
++
++/// 以与本接缝无关的系统工具对照：`df` 给出挂载点，`diskutil` 给出该卷的 Volume UUID。
++fn volume_uuid_reported_by_diskutil(dir: &Path) -> String {
++    let df = std::process::Command::new("/bin/df")
++        .arg("-P")
++        .arg(dir)
++        .output()
++        .unwrap();
++    let df = String::from_utf8(df.stdout).unwrap();
++    let mount = df
++        .lines()
++        .nth(1)
++        .unwrap()
++        .split_whitespace()
++        .last()
++        .unwrap();
++    let info = std::process::Command::new("/usr/sbin/diskutil")
++        .args(["info", mount])
++        .output()
++        .unwrap();
++    let info = String::from_utf8(info.stdout).unwrap();
++    let line = info
++        .lines()
++        .find(|line| line.trim_start().starts_with("Volume UUID:"))
++        .unwrap_or_else(|| panic!("no Volume UUID for {mount}: {info}"));
++    line.split(':').nth(1).unwrap().trim().replace('-', "")
++}
++
++#[test]
++fn a_directory_is_identified_by_its_volume_and_its_object_number() {
++    use std::os::unix::fs::MetadataExt;
++    let dir = tempfile::tempdir().unwrap();
++
++    let found = identity(dir.path());
++
++    let volume: String = found.volume.iter().map(|b| format!("{b:02X}")).collect();
++    assert_eq!(volume, volume_uuid_reported_by_diskutil(dir.path()));
++    assert_eq!(found.object, std::fs::metadata(dir.path()).unwrap().ino());
++}
++
++#[test]
++fn a_directory_keeps_its_identity_when_only_its_times_change() {
++    let base = tempfile::tempdir().unwrap();
++    let path = base.path().join("project");
++    std::fs::create_dir(&path).unwrap();
++    let original = identity(&path);
++    let born = std::fs::metadata(&path).unwrap().created().unwrap();
++
++    let status = std::process::Command::new("/usr/bin/touch")
++        .args(["-t", "202001010000"])
++        .arg(&path)
++        .status()
++        .unwrap();
++    assert!(status.success(), "touch: {status}");
++
++    assert_ne!(
++        std::fs::metadata(&path).unwrap().created().unwrap(),
++        born,
++        "macOS moved its creation time"
++    );
++    assert_eq!(identity(&path), original);
++}
++
+ #[test]
+ fn a_directory_keeps_its_identity_when_moved_and_a_new_one_at_the_same_path_has_another() {
+     let base = tempfile::tempdir().unwrap();
+     let path = base.path().join("project");
+     let moved = base.path().join("moved");
+     std::fs::create_dir(&path).unwrap();
+-    let identity =
+-        |dir: &Path| durio_platform::current().directory_identity(&std::fs::metadata(dir).unwrap());
+     let original = identity(&path);
+ 
+     std::fs::rename(&path, &moved).unwrap();
+diff --git a/crates/protocol/src/app.rs b/crates/protocol/src/app.rs
+index 6c2829a0..8711c830 100644
+--- a/crates/protocol/src/app.rs
++++ b/crates/protocol/src/app.rs
+@@ -120,10 +120,11 @@ pub enum DirectoryProblem {
+     NotADirectory,
+     /// 登记的路径现在解析到另一个位置（例如被换成指向别处的链接）。
+     Moved { now_at: String },
+-    /// 登记的路径上现在是另一个目录：原目录已移走或删除，同一路径上又有了新目录。
+-    /// 不沿用原 Workspace 的身份与历史（票 22、票 03）。
++    /// 登记的路径上现在是另一个目录：原目录已移走或删除、同一路径上又有了新目录，或这个挂载路径上
++    /// 现在是另一个卷。不沿用原 Workspace 的身份与历史（票 22、票 03）。
+     Replaced,
+-    /// 登记时没有保存目录身份（较早版本的记录），无法确认此路径上仍是原来的目录。
++    /// 登记时没有保存可以确认目录的身份（较早版本的记录：没有身份，或只有对象编号与创建时间、
++    /// 没有卷），无法确认此路径上仍是原来的目录。
+     Unverified,
+     /// macOS 拒绝访问（EPERM）。隐私与安全性（TCC）未允许时就是这个结果，但仅凭错误码不能确认。
+     OsDenied { detail: String },
+@@ -170,6 +171,9 @@ pub enum NotOpenedReason {
+     ControlData,
+     /// 目录本身不能使用。
+     Directory { problem: DirectoryProblem },
++    /// 目录所在卷的格式（`file_system`，如 `exfat`）不保证对象编号持久且不被新目录沿用：之后无法确认
++    /// 路径上仍是这个目录，不能作为 Workspace（票 49 review-2；初版只支持 APFS 与 Mac OS 扩展卷）。
++    UnidentifiableVolume { file_system: String },
+     /// 给出的不是绝对路径，或不是有效的 UTF-8。
+     InvalidPath,
+     /// 核心库写入失败：没有留下 Project 或 Workspace。
+diff --git a/packages/protocol/src/index.ts b/packages/protocol/src/index.ts
+index 80cd4625..af6dc274 100644
+--- a/packages/protocol/src/index.ts
++++ b/packages/protocol/src/index.ts
+@@ -154,7 +154,7 @@ export type DirectoryProblem = { "kind": "missing", detail: string, } | { "kind"
+  */
+ export type OpenWorkspace = { "outcome": "cancelled" } | { "outcome": "opened", view: WorkspaceView, reused: boolean, } | { "outcome": "notOpened", selected: string | null, resolved: string | null, reason: NotOpenedReason, };
+ 
+-export type NotOpenedReason = { "kind": "rootVolume" } | { "kind": "homeDirectory" } | { "kind": "systemDirectory" } | { "kind": "controlData" } | { "kind": "directory", problem: DirectoryProblem, } | { "kind": "invalidPath" } | { "kind": "store", detail: string, } | { "kind": "panelFailed", detail: string, } | { "kind": "busy" };
++export type NotOpenedReason = { "kind": "rootVolume" } | { "kind": "homeDirectory" } | { "kind": "systemDirectory" } | { "kind": "controlData" } | { "kind": "directory", problem: DirectoryProblem, } | { "kind": "unidentifiableVolume", fileSystem: string, } | { "kind": "invalidPath" } | { "kind": "store", detail: string, } | { "kind": "panelFailed", detail: string, } | { "kind": "busy" };
+ 
+ /**
+  * 本次启动时宿主对应用数据区与核心库实际做了什么（票 21 启动步骤 ①②、票 19 Q11／Q13）。

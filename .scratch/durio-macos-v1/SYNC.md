@@ -2,7 +2,7 @@
 
 状态：待执行。当前没有后台同步或自动重试。**2026-11-01 收口（票 40）后的补充见文末「收口补充」；本地基线 commit `8f35b97`（收口前），收口改动在后续 commit。不启用备用 GitHub 账号，等原账号恢复。**目标仓库为 `nineofoursyrup/durio-desktop`；现有票已有 GitHub 映射，不重复创建。
 
-当前本地活动：票 48 已由 Claude Code 本地会话认领并在 `codex/p1-48-upgrade-snapshot` 本地提交实现与记录（最终代码候选 `900f8f2b`），待独立复审与用户验收；票 49 已由另一 Claude Code 本地会话认领并在 `codex/p1-49-open-workspace`（独立 worktree）本地提交实现与记录，独立复审的 F1–F4 与 review-2 的 R1–R3 已本地修复（最终代码候选 `70b35333`），待复审与用户验收；50–76 未认领／未实施。GitHub 尚未同步。
+当前本地活动：票 48 已由 Claude Code 本地会话认领并在 `codex/p1-48-upgrade-snapshot` 本地提交实现与记录（最终代码候选 `900f8f2b`），待独立复审与用户验收；票 49 已由另一 Claude Code 本地会话认领并在 `codex/p1-49-open-workspace`（独立 worktree）本地提交实现与记录，独立复审的 F1–F4 与 review-2 的 R1–R3 已本地修复（最终代码候选 `70b35333`），review-3 已完成、旧记录兼容例外已获用户接受，待整票用户验收；50–76 未认领／未实施。GitHub 尚未同步。
 
 历史记录（2026-11-01，保留当时口径）：「第二轮交互原型」已于 2026-11-01 由用户裁定解决（七组场景），同步时发布 Answer 为 resolution 并关闭。任务票「向 Apple 申请 `com.apple.developer.endpoint-security.client` entitlement 并记录结果」曾于同日认领并备好 Submission kit，随后用户放弃 E′：票 34／36 关闭出范围、35 归档、路线票 25 第三次修订，见下表「E′ 出范围」行。README 计数为 37 已解决或关闭／1 未解决（进行中）。同日讨论票 38 关闭出范围：用户裁定 Codebase Intelligence 模块整体移出初版（Core 降为 13 个），票 02 追加范围修订，票 17／26／27／37／12／19／22／23 追加评论，ADR 0005 superseded，`docs/acceptance/` 与 GLOSSARY 同步修订；见下表「代码智能模块出范围」行。
 
@@ -449,3 +449,9 @@ retro 代码提交的本地 pre-commit 已运行 `pnpm check`，232 项通过；
 用户裁定：不提供持久对象编号的卷（exFAT、FAT 等）上的目录，打开时拒绝。旧记录（v7／v8，以及新增的 v9）重开必建新 Workspace 的 AC2 兼容例外仍待用户接受。本轮没有新的实机观察。逐项证据、身份方案、剩余风险与整合注意见[票 49 Review-2 fixes](issues/49-open-workspace.md#review-2-fixes2026-11-03本地提交未推送待复审)。本节是票 49 分支上的记录，整合时须与票 48 分支对本文件的并发更新合并保留。
 
 恢复远端后：随票 49 的 Delivery record、Review-1 fixes 一并发布 Review-2 fixes，保持 OPEN 与认领人，回读后标记同步。代码提交不随同步授权推送。
+
+## 票 49 第三轮复审收尾（2026-11-03）
+
+review-3 固定范围 `065b043b → 386451bf`，代码 `70b35333`；R1–R3 闭合，无新增产品缺陷。用户后续明确接受 v7／v8／v9 旧记录的 AC2 兼容例外，保留当前实现，并要求直接收尾。Standards 保留已披露、非阻塞的 P3；详细裁定与边界只维护在[票 49 Review-3 closeout](issues/49-open-workspace.md#review-3-closeout)，[交付归档](deliveries/49-open-workspace/review-3/README.md)保留两路原报告与后续接受记录。
+
+恢复远端后追加发布本节对应的 Review-3 closeout，保留历史报告的待接受结论及后续明确接受的时间关系，保持 OPEN 与现有认领人；回读后再标记同步。本次仅本地记录提交，不推送代码、不合并、不发布、不写 GitHub，也不构成整票验收或父票 47 改动。本节属于票 49 分支，整合时保留票 48 分支的并行更新。
