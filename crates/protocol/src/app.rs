@@ -184,6 +184,234 @@ pub enum NotOpenedReason {
     Busy,
 }
 
+/// 编辑器打开一个文件的结果（票 50）。打开只读取，不写入。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(
+    tag = "outcome",
+    rename_all = "camelCase",
+    rename_all_fields = "camelCase"
+)]
+pub enum OpenFile {
+    Opened {
+        file: OpenedFile,
+    },
+    /// 没有打开。`path` 是按当前 Workspace 解析出的绝对路径（能解析时）。
+    NotOpened {
+        path: Option<String>,
+        reason: FileRefusal,
+    },
+}
+
+/// 编辑器里的一个文件：位置、打开时读到的磁盘版本与内容。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct OpenedFile {
+    /// 打开的路径：相对路径按当前 Workspace 根目录拼成的绝对路径，其中的链接不解析。保存时按它重新解析。
+    pub path: String,
+    /// 解析链接后的真实路径，即读取与保存的对象；与 `path` 不同表示经链接打开。
+    pub target: String,
+    /// `target` 在当前 Workspace 内时相对根目录的路径；不在其中时为 None（「不在工作目录内」）。
+    pub in_workspace: Option<String>,
+    /// 打开时读到的磁盘版本；编辑缓冲以它为依据。
+    pub version: FileVersion,
+    pub content: FileContent,
+}
+
+/// 磁盘上一份文件内容：内容的 SHA-256（小写十六进制）与字节数。内容相同即同一版本。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct FileVersion {
+    pub sha256: String,
+    #[ts(type = "number")]
+    pub size: u64,
+}
+
+/// 文件内容按工作台规则（票 22「编辑器能力、缓冲与文件类型」）进入编辑器的方式。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(
+    tag = "kind",
+    rename_all = "camelCase",
+    rename_all_fields = "camelCase"
+)]
+pub enum FileContent {
+    /// 文本。`read_only` 为 None 时可以编辑并保存；`encoding` 为 None 表示不能可靠解码，`text` 是有损替换后的内容。
+    /// `eol` 是保存时使用的行尾（原文件以哪种为主），`mixed_eol` 表示原文件混用多种行尾。
+    Text {
+        text: String,
+        encoding: Option<TextEncoding>,
+        eol: LineEnding,
+        mixed_eol: bool,
+        read_only: Option<ReadOnly>,
+    },
+    /// 图片：内嵌预览，不进入编辑器。`data` 是文件内容的 base64。
+    Image { mime: String, data: String },
+    /// 二进制：不进入编辑器，只显示信息卡。
+    Binary,
+}
+
+/// 能可靠解码的文本编码；保存时沿用，含原有的 BOM。
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub enum TextEncoding {
+    Utf8,
+    Utf8Bom,
+    Utf16LeBom,
+    Utf16BeBom,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub enum LineEnding {
+    Lf,
+    Crlf,
+}
+
+/// 文本为什么只读。
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(
+    tag = "kind",
+    rename_all = "camelCase",
+    rename_all_fields = "camelCase"
+)]
+pub enum ReadOnly {
+    /// 真实路径不在当前 Workspace 内（含经链接指向 Workspace 外）。
+    OutsideWorkspace,
+    /// 不能可靠解码。
+    Undecodable,
+    /// 超过可编辑的上限：以只读纯文本打开，不高亮、不补全。
+    Large { limit: LargeLimit },
+    /// 二进制内容按用户要求以文本显示。
+    Binary,
+}
+
+/// 超过的是哪一项上限（票 23 默认值：20 MB、300,000 行、单行 20,000 字符）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub enum LargeLimit {
+    Bytes,
+    Lines,
+    LineLength,
+}
+
+/// 文件为什么没有打开。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(
+    tag = "kind",
+    rename_all = "camelCase",
+    rename_all_fields = "camelCase"
+)]
+pub enum FileRefusal {
+    /// 还没有打开文件夹。
+    NoWorkspace,
+    /// 当前 Workspace 的目录此刻不可用。
+    WorkspaceUnavailable { problem: DirectoryProblem },
+    /// 路径为空、不是有效的 UTF-8，或保存时给出的不是绝对路径。
+    InvalidPath,
+    /// durio 应用数据区或系统凭证库中的文件：不读取，只提示（票 22、票 08 禁区）。
+    ControlData,
+    /// 不是普通文件（例如目录）。
+    NotAFile,
+    /// 超过可打开的上限（票 23 默认 100 MB）：不读取，请用外部应用打开。
+    TooLarge {
+        #[ts(type = "number")]
+        size: u64,
+        #[ts(type = "number")]
+        limit: u64,
+    },
+    /// 读取失败。
+    Unreadable { problem: FileProblem },
+}
+
+/// 读写文件失败的原因。`detail` 是操作系统给出的原始错误。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(
+    tag = "kind",
+    rename_all = "camelCase",
+    rename_all_fields = "camelCase"
+)]
+pub enum FileProblem {
+    /// 不存在：已移动、删除，或所在卷未挂载。
+    Missing {
+        detail: String,
+    },
+    /// macOS 拒绝访问（EPERM）；仅凭错误码不能确认是隐私与安全性的拒绝。
+    OsDenied {
+        detail: String,
+    },
+    /// 文件权限不允许（EACCES）。
+    PermissionDenied {
+        detail: String,
+    },
+    Other {
+        detail: String,
+    },
+}
+
+/// 读取目录时的访问失败就是目录问题；其他读写失败归为「无法读取」。
+impl From<FileProblem> for DirectoryProblem {
+    fn from(problem: FileProblem) -> Self {
+        match problem {
+            FileProblem::Missing { detail } => DirectoryProblem::Missing { detail },
+            FileProblem::OsDenied { detail } => DirectoryProblem::OsDenied { detail },
+            FileProblem::PermissionDenied { detail } => {
+                DirectoryProblem::PermissionDenied { detail }
+            }
+            FileProblem::Other { detail } => DirectoryProblem::Unreadable { detail },
+        }
+    }
+}
+
+/// 保存一个编辑缓冲（票 50）：按 `path` 重新解析，核对它仍指向 `target` 且磁盘内容仍是 `base` 版本后写入。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct SaveFile {
+    pub path: String,
+    pub target: String,
+    /// 缓冲所依据的磁盘版本的 SHA-256。
+    pub base: String,
+    pub text: String,
+    /// 写入时使用的行尾；`text` 中的各种换行都换成它。编码与 BOM 沿用磁盘上的原文件。
+    pub eol: LineEnding,
+}
+
+/// 一次保存的结果。只有 `Saved` 写入了完整内容；其余都保留编辑缓冲，不能当作已保存。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(
+    tag = "outcome",
+    rename_all = "camelCase",
+    rename_all_fields = "camelCase"
+)]
+pub enum SaveOutcome {
+    /// 已写入；`version` 是写入的磁盘版本。
+    Saved { version: FileVersion },
+    /// 磁盘已不是缓冲所依据的版本或对象：没有写入。
+    Conflict { conflict: SaveConflict },
+    /// 不能读取或不能写入这里：没有写入。磁盘上找不到文件时是 [`SaveConflict::Deleted`]，不在这里。
+    Refused { reason: FileRefusal },
+    /// 此刻的磁盘内容或位置只能只读打开：没有写入。
+    ReadOnly { reason: ReadOnly },
+    /// 写入失败。`disk` 是失败后重新读到的磁盘版本（读不到为 None）；与依据的版本不同表示可能已部分写入。
+    WriteFailed {
+        problem: FileProblem,
+        disk: Option<FileVersion>,
+    },
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(
+    tag = "kind",
+    rename_all = "camelCase",
+    rename_all_fields = "camelCase"
+)]
+pub enum SaveConflict {
+    /// 磁盘内容已改变；`current` 是此刻的磁盘版本。
+    Changed { current: FileVersion },
+    /// 文件已在磁盘上删除或移走。
+    Deleted,
+    /// 路径现在指向另一个文件 `now`。
+    Retargeted { now: String },
+}
+
 /// 本次启动时宿主对应用数据区与核心库实际做了什么（票 21 启动步骤 ①②、票 19 Q11／Q13）。
 /// 核心库未就绪时宿主不拉起 Gateway，UI 只显示这份诊断。
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
@@ -569,6 +797,8 @@ pub struct RunDetail {
     pub binding: ProviderBinding,
     pub model_requests: Vec<ModelRequestView>,
     pub tool_calls: Vec<ToolCallView>,
+    /// 本 Run 建立过的 Change Batch，按建立顺序。
+    pub change_batches: Vec<ChangeBatchView>,
 }
 
 /// Run 接受时固定的 Provider Binding 与模型路径。
@@ -795,6 +1025,118 @@ pub struct ModelViewRecord {
     pub attempt_id: String,
     /// 请求原文里该调用的 `function_call_output.output`（Provider 可能已截断或附加状态）。
     pub output: String,
+}
+
+/// 一个 Change Batch（票 09、票 53）：Run 取得 Workspace 写入归属后、首次受管写入前建立，
+/// 基线是写入前的代码检查点。从核心库读取。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct ChangeBatchView {
+    pub id: String,
+    /// 本 Run 内第几个批次，从 1 开始。
+    #[ts(type = "number")]
+    pub seq: i64,
+    pub workspace_id: String,
+    pub state: ChangeBatchState,
+    #[ts(type = "number")]
+    pub opened_at: i64,
+    /// 不再持有写入归属的时间：基线不完整而阻止，或写入者已收束。
+    #[ts(type = "number | null")]
+    pub ended_at: Option<i64>,
+    /// 写入前基线；捕获尚未完成（或进程在捕获中退出）时为 None。
+    pub baseline: Option<BaselineView>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub enum ChangeBatchState {
+    /// 已登记、持有写入归属，正在捕获基线；尚未写入。
+    Capturing,
+    /// 基线完整，持有写入归属：本批次的写入可以进行。
+    Open,
+    /// 基线不完整（见缺口）：没有开始写入，写入归属已释放。
+    Blocked,
+    /// 写入者已收束（Run 结束），写入归属已释放。
+    Released,
+}
+
+/// 写入前基线：一个代码检查点（文件版本集合）及其保护范围。不宣称所有文件是同一物理瞬间的原子快照。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct BaselineView {
+    /// 基线版本：代码检查点的身份。
+    pub checkpoint_id: String,
+    /// 捕获时的 Workspace 根目录（真实路径）。
+    pub root_path: String,
+    #[ts(type = "number")]
+    pub captured_at: i64,
+    #[ts(type = "number")]
+    pub files: i64,
+    #[ts(type = "number")]
+    pub directories: i64,
+    #[ts(type = "number")]
+    pub symlinks: i64,
+    /// 已保护文件内容的总字节数。
+    #[ts(type = "number")]
+    pub bytes: i64,
+    /// 按规则排除在保护范围外、恢复时不会还原的路径。
+    pub exclusions: Vec<ProtectionExclusion>,
+    /// 范围内没能准确保护的路径；有任何一项，基线即不完整。
+    pub gaps: Vec<ProtectionGap>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct ProtectionExclusion {
+    /// 相对 Workspace 根目录的路径（`/` 分隔）。
+    pub path: String,
+    pub rule: ExclusionRule,
+}
+
+/// 排除规则。只按这两条排除；ignore 规则不使内容被排除。
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub enum ExclusionRule {
+    /// `.git`：Git 元数据不进代码检查点，由 Git 操作另行处理；代码回退不改动它。
+    GitMetadata,
+    /// `node_modules`：依赖安装目录，可由包管理器重新生成；不保护，恢复时不会还原其中内容。
+    Dependencies,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct ProtectionGap {
+    /// 相对 Workspace 根目录的路径（`/` 分隔；根目录为 `.`）；已知秘密已替换为 `[REDACTED]`。
+    pub path: String,
+    pub reason: GapReason,
+}
+
+/// 范围内的一项为什么没能准确保护。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(
+    tag = "kind",
+    rename_all = "camelCase",
+    rename_all_fields = "camelCase"
+)]
+pub enum GapReason {
+    /// 读取失败；`detail` 是操作系统给出的原始错误。
+    Unreadable { detail: String },
+    /// 捕获期间被改动、替换、新增或删除：读到的内容不能确认是同一个版本。
+    ChangedDuringCapture,
+    /// 超过单文件上限，没有保存内容。
+    TooLarge {
+        #[ts(type = "number")]
+        bytes: u64,
+        #[ts(type = "number")]
+        limit: u64,
+    },
+    /// 不支持的特殊文件（socket、fifo、设备）。
+    SpecialFile { file_type: String },
+    /// 名称不是 UTF-8，无法准确记录路径。
+    NonUtf8Name,
+    /// 内容、路径或链接目标含宿主已知的秘密：原样保存会把秘密写入 Blob 库，脱敏后保存又不是原版本，
+    /// 两者不能同时满足，所以不保存。
+    SecretContent,
 }
 
 /// 项目工具链中的工具种类（票 54）：Node 与包管理器。随包 Node 只供 durio 自身使用，不在其中。

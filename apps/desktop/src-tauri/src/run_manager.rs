@@ -7,6 +7,9 @@
 //! - Gateway 断开时，尚未结束的 Run 一并记为失败。
 //! - shell ToolCall 由宿主执行（票 45，[`RunManager::execute_tool`]）：提出它的响应已记录、ToolCall 已登记后，
 //!   才交给本 Run 的执行监督器；结果先写入核心库再交还 Provider。Run 结束时收束它的执行监督器。
+//! - 首次受管写入前（票 53，[`RunManager::write_batch`]）：Run 取得 Workspace 写入归属（实际重叠的范围串行，
+//!   [`WriteCoordinator`]），登记 Change Batch 并捕获写入前基线；基线完整才执行命令。本 Run 之后的命令沿用该批次；
+//!   Run 结束时批次收束、写入归属释放。shell 命令可能写入 Workspace 的任何文件，所以每个 shell 命令都按受管写入处理。
 //! - 交还 Provider 的只有完整输出的 Blob 引用；Gateway 凭本 Run 的读取 token 经读取短连接取回字节
 //!   （[`RunManager::on_tool_read`]）。Run 结束、停止或出现缺口即撤销读取资格并收束在途读取。
 //! - UI 读到的 Run、请求与响应全部来自核心库与 Blob 库。
@@ -27,6 +30,7 @@ use durio_protocol::supervisor::ExecExit;
 use tokio::net::UnixStream;
 use tokio::sync::{OnceCell, mpsc, watch};
 
+use crate::baseline;
 use crate::blob_store::{BlobRef, BlobStore};
 use crate::gateway::{GatewayLink, ToolOutputRead, answer_tool_read, mint_token};
 use crate::model_service::{ENV_BASE_URL, ENV_CREDENTIAL_VAR, ENV_MODEL_ID, ModelService};
@@ -38,6 +42,7 @@ use crate::store::{
     ToolCallEnd, ToolEnd,
 };
 use crate::supervisor::{ExecOutcome, Supervisor, SupervisorHub};
+use crate::write_lease::{WriteCoordinator, WriteLease, WriteScope};
 
 /// 等待中继记下提出该工具调用的响应的上限。
 const PROPOSAL_WAIT: std::time::Duration = std::time::Duration::from_secs(10);
@@ -87,6 +92,8 @@ pub struct RunManager {
     /// 派发资格（与中继共用）。
     gate: Arc<DispatchGate>,
     supervisors: SupervisorHub,
+    /// Workspace 写入归属（票 53）。
+    writes: Arc<WriteCoordinator>,
     /// 中继每记下一次模型调用记录、或有 Run／ToolCall 被停止时加一；准备中的 ToolCall 等它后重新核对。
     progress: watch::Sender<u64>,
     notify: Box<dyn Fn(UiEvent) + Send + Sync>,
@@ -116,12 +123,14 @@ struct Route<'a> {
     provider: &'a AgentProvider,
 }
 
-/// 执行中的 Run：累计输出、含本 Run token 的脱敏器、Workspace、按需拉起的执行监督器、
-/// 工具输出读取 token 与在途的读取。
+/// 执行中的 Run：累计输出、含本 Run token 的脱敏器、Workspace 及其写入范围、本 Run 打开的 Change Batch
+/// 持有的写入归属、按需拉起的执行监督器、工具输出读取 token 与在途的读取。
 struct LiveRun {
     output: String,
     redactor: Redactor,
     workspace_root: String,
+    write_scope: WriteScope,
+    write: WriteSlot,
     supervisor: SupervisorSlot,
     tool_output_token: String,
     reads: Vec<tokio::task::AbortHandle>,
@@ -135,6 +144,10 @@ impl LiveRun {
 }
 
 type SupervisorSlot = Arc<OnceCell<Result<Arc<Supervisor>, String>>>;
+
+/// 本 Run 打开的 Change Batch 持有的写入归属；None 表示还没有可写入的批次。ToolCall 执行期间也持有它，
+/// Run 结束后归属在最后一个在途命令有结局时才释放。
+type WriteSlot = Arc<tokio::sync::Mutex<Option<WriteLease>>>;
 
 type ToolKey = (String, String);
 
@@ -210,6 +223,8 @@ struct ReadyTool {
     workspace_root: String,
     redactor: Redactor,
     supervisor: Arc<Supervisor>,
+    /// 命令执行期间持有本 Run 的写入归属。
+    _write: WriteSlot,
 }
 
 impl RunManager {
@@ -252,6 +267,7 @@ impl RunManager {
             live: Mutex::new(HashMap::new()),
             gate,
             supervisors: deps.supervisors,
+            writes: WriteCoordinator::new(),
             progress: watch::channel(0).0,
             notify: deps.notify,
             #[cfg(test)]
@@ -299,7 +315,7 @@ impl RunManager {
             service: model,
             provider,
         } = route(&self.model, &status)?;
-        self.workspace_usable(workspace_id)?;
+        let identity = self.workspace_usable(workspace_id)?;
         let run_id = uuid::Uuid::now_v7().to_string();
         let endpoint = relay.endpoint(&run_id);
         let binding = ProviderBinding {
@@ -334,6 +350,8 @@ impl RunManager {
                 output: String::new(),
                 redactor: self.redactor.with(&token).with(&tool_output_token),
                 workspace_root: accepted.workspace_root.clone(),
+                write_scope: WriteScope::new(&accepted.workspace_root, identity),
+                write: WriteSlot::default(),
                 supervisor: SupervisorSlot::default(),
                 tool_output_token: tool_output_token.clone(),
                 reads: Vec::new(),
@@ -364,17 +382,20 @@ impl RunManager {
     }
 
     /// 目录不可用（票 22／49）的 Workspace 不开始新 Run：受理前由宿主读取目录，不依赖界面是否禁用发送。
-    /// Workspace 不存在时交给受理步骤报告。
-    fn workspace_usable(&self, workspace_id: &str) -> Result<(), String> {
+    /// Workspace 不存在时交给受理步骤报告。返回登记时的目录身份（写入归属据此识别同一目录）。
+    fn workspace_usable(
+        &self,
+        workspace_id: &str,
+    ) -> Result<Option<durio_platform::DirectoryIdentity>, String> {
         let root = self
             .store()?
             .workspace_root(workspace_id)
             .map_err(|e| format!("读取 Workspace 失败：{e}"))?;
         let Some((root, recorded)) = root else {
-            return Ok(());
+            return Ok(None);
         };
         match crate::workspace::directory_state(&root, recorded) {
-            DirectoryState::Available { .. } => Ok(()),
+            DirectoryState::Available { .. } => Ok(recorded),
             DirectoryState::Unavailable { problem } => {
                 Err(format!("目录不可用，未开始新 Run：{root}（{problem:?}）"))
             }
@@ -660,7 +681,8 @@ impl RunManager {
         self.release(run_id, run);
     }
 
-    /// 已移出的 Run：关闭中继端点，收束在途读取与执行监督器（仍在运行的命令随之终止）。
+    /// 已移出的 Run：关闭中继端点，收束在途读取与执行监督器（仍在运行的命令随之终止），记下它的 Change Batch
+    /// 已收束；写入归属随 Run 释放（在途命令持有时，等它有结局）。
     fn release(&self, run_id: &str, mut run: Option<LiveRun>) {
         self.close_endpoint(run_id);
         if let Some(run) = &mut run {
@@ -670,6 +692,7 @@ impl RunManager {
         if let Some(Ok(supervisor)) = run.as_ref().and_then(|r| r.supervisor.get()) {
             supervisor.close();
         }
+        self.write(run_id, |store| store.release_change_batches(run_id));
     }
 
     /// 准备中的 ToolCall 重新核对生命周期与提议。
@@ -726,13 +749,15 @@ impl RunManager {
                 Waited::Unrecorded(detail) => self.refuse_for_gap(run_id, &detail),
             })?;
         let tool_call_id = self.register_tool(request, &workspace_root, &redactor, &proposed_by)?;
+        let write = self.write_batch(request, &tool_call_id, &redactor).await?;
         let supervisor = slot
             .get_or_init(|| async { self.supervisors.spawn(run_id).await.map(Arc::new) })
             .await
             .clone()
             .map_err(|e| {
                 let key = (run_id.clone(), request.call_id.clone());
-                self.supervisor_unavailable(&key, &tool_call_id, &redactor, &e)
+                let detail = format!("执行监督器不可用，命令未执行：{e}");
+                self.not_started(&key, &tool_call_id, &redactor, detail)
             })?;
         self.store()
             .and_then(|mut s| {
@@ -745,20 +770,112 @@ impl RunManager {
             workspace_root,
             redactor,
             supervisor,
+            _write: write,
         })
     }
 
-    /// 执行监督器不可用：记下命令未执行，回复 Provider。
-    fn supervisor_unavailable(
+    /// 首次受管写入前（票 53）：取得 Workspace 写入归属，登记 Change Batch 并捕获写入前基线；基线完整才允许
+    /// 写入。本 Run 已有打开的批次时沿用（不等自己）。排队期间 ToolCall 被取消或 Run 停止即退出队列，命令不执行。
+    async fn write_batch(
+        &self,
+        request: &ToolRequest,
+        tool_call_id: &str,
+        redactor: &Redactor,
+    ) -> Result<WriteSlot, ToolExecResult> {
+        let key = (request.run_id.clone(), request.call_id.clone());
+        let (slot, scope) = {
+            let live = unpoisoned(&self.live);
+            let run = live
+                .get(&request.run_id)
+                .ok_or_else(|| failed("Run 不在执行中，命令未执行"))?;
+            (run.write.clone(), run.write_scope.clone())
+        };
+        let mut held = slot.lock().await;
+        if held.is_none() {
+            let lease = tokio::select! {
+                lease = self.writes.acquire(scope.clone()) => lease,
+                why = self.until_halted(&key) => {
+                    return Err(self.not_started(&key, tool_call_id, redactor, why));
+                }
+            };
+            *held = Some(
+                self.open_batch(&key, tool_call_id, redactor, &scope, lease)
+                    .await?,
+            );
+        }
+        drop(held);
+        Ok(slot)
+    }
+
+    /// 持有写入归属后：两段式登记批次与基线（[`baseline::capture`]）。基线不完整时释放归属、命令不执行；
+    /// 批次或基线记不下来是必要记录失败，按缺口停止 Run。
+    async fn open_batch(
         &self,
         key: &ToolKey,
         tool_call_id: &str,
         redactor: &Redactor,
-        reason: &str,
-    ) -> ToolExecResult {
-        let end = ToolEnd::NotStarted {
-            detail: format!("执行监督器不可用，命令未执行：{reason}"),
+        scope: &WriteScope,
+        lease: WriteLease,
+    ) -> Result<WriteLease, ToolExecResult> {
+        let run_id = &key.0;
+        let unrecorded = |detail: String| {
+            let _ = self.not_started(key, tool_call_id, redactor, format!("{detail}，命令未执行"));
+            self.refuse_for_gap(run_id, &detail)
         };
+        let batch = self
+            .store()
+            .and_then(|mut s| s.begin_change_batch(run_id).map_err(|e| e.to_string()))
+            .map_err(|e| unrecorded(format!("Change Batch 登记失败：{e}")))?;
+        self.changed(run_id);
+        let (root, secrets, blobs) = (
+            scope.root().to_owned(),
+            redactor.clone(),
+            self.blobs.clone(),
+        );
+        let captured = tokio::task::spawn_blocking(move || {
+            baseline::capture(&root, &secrets, &blobs, &|_| {})
+        })
+        .await
+        .expect("捕获基线的任务不会 panic")
+        .map_err(|e| unrecorded(format!("写入前基线内容保存失败：{e}")))?;
+        let root = scope.root().to_string_lossy();
+        self.store()
+            .and_then(|mut s| {
+                s.record_baseline(&batch, &root, &captured)
+                    .map_err(|e| e.to_string())
+            })
+            .map_err(|e| unrecorded(format!("写入前基线写入失败：{e}")))?;
+        self.changed(run_id);
+        if captured.complete() {
+            return Ok(lease);
+        }
+        drop(lease);
+        let gaps = captured.gaps.len();
+        let detail = format!("写入前基线不完整（{gaps} 项未能保护），未开始写入，命令未执行");
+        Err(self.not_started(key, tool_call_id, redactor, detail))
+    }
+
+    /// 等到该 ToolCall 不能再继续（Provider 取消、Run 缺口或结束），返回原因。
+    async fn until_halted(&self, key: &ToolKey) -> String {
+        let mut progress = self.progress.subscribe();
+        loop {
+            if let Some(why) = self.halted(&unpoisoned(&self.gate.tools), key) {
+                return why;
+            }
+            // 发送端属于 self，不会关闭。
+            let _ = progress.changed().await;
+        }
+    }
+
+    /// 命令不执行：记下未执行及原因，回复 Provider。
+    fn not_started(
+        &self,
+        key: &ToolKey,
+        tool_call_id: &str,
+        redactor: &Redactor,
+        detail: String,
+    ) -> ToolExecResult {
+        let end = ToolEnd::NotStarted { detail };
         let fact = ToolFact {
             end: &end,
             output: None,

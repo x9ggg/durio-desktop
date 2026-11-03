@@ -1,0 +1,33 @@
+{
+  "argv": [
+    "apps/desktop/sidecars/node/bin/node",
+    "--test",
+    "--test-reporter=tap",
+    "apps/desktop/src/editorView.test.ts"
+  ],
+  "parser": "tap",
+  "phase": "red",
+  "inputs": [
+    "apps/desktop/src",
+    "packages/protocol/src"
+  ],
+  "expectedTests": [
+    "an opened file becomes the active tab with the content the host read",
+    "opening the same file again, even through another path, switches to its tab and keeps the buffer",
+    "a refused open leaves the tabs as they were and says why",
+    "an edit makes the tab unsaved, undoing back to the saved revision or line ending makes it clean again",
+    "a save sends the buffer with the version it is based on and then shows the disk version it wrote",
+    "a conflict keeps the buffer unsaved on its old version and offers overwriting that disk version or reloading",
+    "reloading replaces the buffer with what the disk holds now",
+    "write failures, refusals and host errors are never shown as saved",
+    "read-only and binary tabs are never sent to the host to save",
+    "closing an unsaved tab asks first: cancel keeps it, discard closes it, save closes it only once saved",
+    "a binary tab can be reopened as read-only text in place",
+    "no more than the tab limit are open; the next one is refused with a notice",
+    "the language comes from the file name, and only local language features are claimed",
+    "the status bar names the encoding, line ending, disk version and whether the buffer is saved",
+    "problems are labelled as local editor diagnostics without project type checking"
+  ],
+  "timeoutMs": 60000,
+  "environment": "macOS arm64 27.2；固定 Node sidecar；editorView 为桩（followEditor 只渲染空状态、不调用宿主；判定函数返回空值）；替身先断言宿主被调用"
+}

@@ -1,0 +1,10 @@
+{
+  "baseline": "/private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/manual-mutants/baseline/receipt.json",
+  "mutant": "/private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/manual-mutants/m1-never-open-a-batch/receipt.json",
+  "changedInputs": [
+    "apps/desktop/src-tauri/src/run_manager.rs"
+  ],
+  "failureContains": [
+    "one Change Batch for the Run's writes"
+  ]
+}

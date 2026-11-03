@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "verdict": "KILLED",
+  "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+  "baseline": {
+    "file": "/private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/manual-mutants/baseline/receipt.json",
+    "sha256": "b2c3c482313c1219e1e4378c0deda2c160601623c4b988d207bf14ccc053f389"
+  },
+  "mutant": {
+    "file": "/private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/manual-mutants/m2-reacquire-for-every-command/receipt.json",
+    "sha256": "eaaf3e6606f6ae5df743950b8226af09377d07a2d5593bba50415ca95b1d9ad5"
+  },
+  "actualChanges": [
+    "apps/desktop/src-tauri/src/run_manager.rs"
+  ],
+  "failureContains": [
+    "the second command ran under the Run's own write ownership"
+  ],
+  "killedBy": [
+    "run_manager::tests::a_second_command_in_the_same_run_reuses_its_open_batch_instead_of_waiting_for_itself"
+  ]
+}

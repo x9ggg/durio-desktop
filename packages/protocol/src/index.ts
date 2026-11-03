@@ -157,6 +157,89 @@ export type OpenWorkspace = { "outcome": "cancelled" } | { "outcome": "opened", 
 export type NotOpenedReason = { "kind": "rootVolume" } | { "kind": "homeDirectory" } | { "kind": "systemDirectory" } | { "kind": "controlData" } | { "kind": "directory", problem: DirectoryProblem, } | { "kind": "unidentifiableVolume", fileSystem: string, } | { "kind": "invalidPath" } | { "kind": "store", detail: string, } | { "kind": "panelFailed", detail: string, } | { "kind": "busy" };
 
 /**
+ * 编辑器打开一个文件的结果（票 50）。打开只读取，不写入。
+ */
+export type OpenFile = { "outcome": "opened", file: OpenedFile, } | { "outcome": "notOpened", path: string | null, reason: FileRefusal, };
+
+/**
+ * 编辑器里的一个文件：位置、打开时读到的磁盘版本与内容。
+ */
+export type OpenedFile = { 
+/**
+ * 打开的路径：相对路径按当前 Workspace 根目录拼成的绝对路径，其中的链接不解析。保存时按它重新解析。
+ */
+path: string, 
+/**
+ * 解析链接后的真实路径，即读取与保存的对象；与 `path` 不同表示经链接打开。
+ */
+target: string, 
+/**
+ * `target` 在当前 Workspace 内时相对根目录的路径；不在其中时为 None（「不在工作目录内」）。
+ */
+inWorkspace: string | null, 
+/**
+ * 打开时读到的磁盘版本；编辑缓冲以它为依据。
+ */
+version: FileVersion, content: FileContent, };
+
+/**
+ * 磁盘上一份文件内容：内容的 SHA-256（小写十六进制）与字节数。内容相同即同一版本。
+ */
+export type FileVersion = { sha256: string, size: number, };
+
+/**
+ * 文件内容按工作台规则（票 22「编辑器能力、缓冲与文件类型」）进入编辑器的方式。
+ */
+export type FileContent = { "kind": "text", text: string, encoding: TextEncoding | null, eol: LineEnding, mixedEol: boolean, readOnly: ReadOnly | null, } | { "kind": "image", mime: string, data: string, } | { "kind": "binary" };
+
+/**
+ * 能可靠解码的文本编码；保存时沿用，含原有的 BOM。
+ */
+export type TextEncoding = "utf8" | "utf8Bom" | "utf16LeBom" | "utf16BeBom";
+
+export type LineEnding = "lf" | "crlf";
+
+/**
+ * 文本为什么只读。
+ */
+export type ReadOnly = { "kind": "outsideWorkspace" } | { "kind": "undecodable" } | { "kind": "large", limit: LargeLimit, } | { "kind": "binary" };
+
+/**
+ * 超过的是哪一项上限（票 23 默认值：20 MB、300,000 行、单行 20,000 字符）。
+ */
+export type LargeLimit = "bytes" | "lines" | "lineLength";
+
+/**
+ * 文件为什么没有打开。
+ */
+export type FileRefusal = { "kind": "noWorkspace" } | { "kind": "workspaceUnavailable", problem: DirectoryProblem, } | { "kind": "invalidPath" } | { "kind": "controlData" } | { "kind": "notAFile" } | { "kind": "tooLarge", size: number, limit: number, } | { "kind": "unreadable", problem: FileProblem, };
+
+/**
+ * 读写文件失败的原因。`detail` 是操作系统给出的原始错误。
+ */
+export type FileProblem = { "kind": "missing", detail: string, } | { "kind": "osDenied", detail: string, } | { "kind": "permissionDenied", detail: string, } | { "kind": "other", detail: string, };
+
+/**
+ * 保存一个编辑缓冲（票 50）：按 `path` 重新解析，核对它仍指向 `target` 且磁盘内容仍是 `base` 版本后写入。
+ */
+export type SaveFile = { path: string, target: string, 
+/**
+ * 缓冲所依据的磁盘版本的 SHA-256。
+ */
+base: string, text: string, 
+/**
+ * 写入时使用的行尾；`text` 中的各种换行都换成它。编码与 BOM 沿用磁盘上的原文件。
+ */
+eol: LineEnding, };
+
+/**
+ * 一次保存的结果。只有 `Saved` 写入了完整内容；其余都保留编辑缓冲，不能当作已保存。
+ */
+export type SaveOutcome = { "outcome": "saved", version: FileVersion, } | { "outcome": "conflict", conflict: SaveConflict, } | { "outcome": "refused", reason: FileRefusal, } | { "outcome": "readOnly", reason: ReadOnly, } | { "outcome": "writeFailed", problem: FileProblem, disk: FileVersion | null, };
+
+export type SaveConflict = { "kind": "changed", current: FileVersion, } | { "kind": "deleted" } | { "kind": "retargeted", now: string, };
+
+/**
  * 本次启动时宿主对应用数据区与核心库实际做了什么（票 21 启动步骤 ①②、票 19 Q11／Q13）。
  * 核心库未就绪时宿主不拉起 Gateway，UI 只显示这份诊断。
  */
@@ -336,7 +419,11 @@ export type RunFailureStage = "dispatch" | "gateway" | "adapter" | "model";
 /**
  * Run 的详情：Provider Binding、逐次模型调用与 ToolCall，全部从核心库读取。
  */
-export type RunDetail = { run: RunSummary, binding: ProviderBinding, modelRequests: Array<ModelRequestView>, toolCalls: Array<ToolCallView>, };
+export type RunDetail = { run: RunSummary, binding: ProviderBinding, modelRequests: Array<ModelRequestView>, toolCalls: Array<ToolCallView>, 
+/**
+ * 本 Run 建立过的 Change Batch，按建立顺序。
+ */
+changeBatches: Array<ChangeBatchView>, };
 
 /**
  * Run 接受时固定的 Provider Binding 与模型路径。
@@ -427,6 +514,73 @@ stopRequested: boolean, requestedAt: number, endedAt: number | null,
 outputBytes: number | null, };
 
 export type ToolCallState = { "state": "running" } | { "state": "exited", exitCode: number, signal: number | null, } | { "state": "notStarted", detail: string, } | { "state": "unknown", detail: string, };
+
+/**
+ * 一个 Change Batch（票 09、票 53）：Run 取得 Workspace 写入归属后、首次受管写入前建立，
+ * 基线是写入前的代码检查点。从核心库读取。
+ */
+export type ChangeBatchView = { id: string, 
+/**
+ * 本 Run 内第几个批次，从 1 开始。
+ */
+seq: number, workspaceId: string, state: ChangeBatchState, openedAt: number, 
+/**
+ * 不再持有写入归属的时间：基线不完整而阻止，或写入者已收束。
+ */
+endedAt: number | null, 
+/**
+ * 写入前基线；捕获尚未完成（或进程在捕获中退出）时为 None。
+ */
+baseline: BaselineView | null, };
+
+export type ChangeBatchState = "capturing" | "open" | "blocked" | "released";
+
+/**
+ * 写入前基线：一个代码检查点（文件版本集合）及其保护范围。不宣称所有文件是同一物理瞬间的原子快照。
+ */
+export type BaselineView = { 
+/**
+ * 基线版本：代码检查点的身份。
+ */
+checkpointId: string, 
+/**
+ * 捕获时的 Workspace 根目录（真实路径）。
+ */
+rootPath: string, capturedAt: number, files: number, directories: number, symlinks: number, 
+/**
+ * 已保护文件内容的总字节数。
+ */
+bytes: number, 
+/**
+ * 按规则排除在保护范围外、恢复时不会还原的路径。
+ */
+exclusions: Array<ProtectionExclusion>, 
+/**
+ * 范围内没能准确保护的路径；有任何一项，基线即不完整。
+ */
+gaps: Array<ProtectionGap>, };
+
+export type ProtectionExclusion = { 
+/**
+ * 相对 Workspace 根目录的路径（`/` 分隔）。
+ */
+path: string, rule: ExclusionRule, };
+
+/**
+ * 排除规则。只按这两条排除；ignore 规则不使内容被排除。
+ */
+export type ExclusionRule = "gitMetadata" | "dependencies";
+
+export type ProtectionGap = { 
+/**
+ * 相对 Workspace 根目录的路径（`/` 分隔；根目录为 `.`）；已知秘密已替换为 `[REDACTED]`。
+ */
+path: string, reason: GapReason, };
+
+/**
+ * 范围内的一项为什么没能准确保护。
+ */
+export type GapReason = { "kind": "unreadable", detail: string, } | { "kind": "changedDuringCapture" } | { "kind": "tooLarge", bytes: number, limit: number, } | { "kind": "specialFile", fileType: string, } | { "kind": "nonUtf8Name" } | { "kind": "secretContent" };
 
 /**
  * 一次 ToolCall 的完整结果与实际交给模型的结果视图，分别读取。

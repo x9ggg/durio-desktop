@@ -8,6 +8,7 @@ import {
   EVENT_RUN_OUTPUT,
   type AttemptRecords,
   type AttemptView,
+  type ChangeBatchView,
   type ModelRequestView,
   type RunDetail,
   type RunOutputUpdate,
@@ -21,6 +22,7 @@ import {
   attemptLabel,
   canSend,
   composerTarget,
+  describeChangeBatch,
   DOT,
   describeToolCall,
   latestOnly,
@@ -206,6 +208,9 @@ function TraceDetail({ detail }: { detail: RunDetail }) {
           ['中继端点', b.relayEndpoint],
         ]}
       />
+      {detail.changeBatches.map((batch) => (
+        <ChangeBatchCard key={batch.id} batch={batch} />
+      ))}
       {detail.toolCalls.map((tool) => (
         <ToolCallCard key={tool.id} tool={tool} requests={detail.modelRequests} />
       ))}
@@ -219,6 +224,36 @@ function TraceDetail({ detail }: { detail: RunDetail }) {
           ))}
         </div>
       ))}
+    </div>
+  );
+}
+
+/** 一个 Change Batch：批次身份、写入前基线版本与保护状态，以及排除项与没能保护的路径（票 53）。 */
+function ChangeBatchCard({ batch }: { batch: ChangeBatchView }) {
+  const shown = describeChangeBatch(batch);
+  return (
+    <div className="rounded-md bg-subtle p-3 text-xs">
+      <p className="flex items-center gap-2 font-medium text-primary">
+        <span className={`size-2 rounded-full ${DOT[shown.tone]}`} />
+        {shown.label}
+      </p>
+      <Facts facts={shown.facts} />
+      <PathList title="按规则排除（不可恢复）" lines={shown.excluded} />
+      <PathList title="未能保护" lines={shown.gaps} />
+    </div>
+  );
+}
+
+function PathList({ title, lines }: { title: string; lines: string[] }) {
+  if (lines.length === 0) return null;
+  return (
+    <div className="mt-2">
+      <p className="font-medium text-primary">{title}</p>
+      <ul className="font-mono text-[11px] break-all text-body">
+        {lines.map((line) => (
+          <li key={line}>{line}</li>
+        ))}
+      </ul>
     </div>
   );
 }

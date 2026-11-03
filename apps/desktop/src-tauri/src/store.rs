@@ -1,7 +1,8 @@
 //! 核心库（票 19、ADR 0001）：只由宿主进程打开，WAL＋synchronous=FULL。
 //! 票 43 建 Project／Workspace；票 44 加 Run 领域链与模型调用记录（见 [`runs`]）；
 //! 票 45 加 shell ToolCall 及其与模型调用的来源关联（见 [`tools`]）；票 49 加当前 Workspace；
-//! 票 54 加项目工具链登记（见 [`toolchain`]）；票 69 加模型服务设置修订（见 [`model_settings`]）。
+//! 票 54 加项目工具链登记（见 [`toolchain`]）；
+//! 票 53 加 Change Batch 与写入前基线（见 [`batches`]）；票 69 加模型服务设置修订（见 [`model_settings`]）。
 
 use std::sync::{Arc, Mutex, MutexGuard};
 
@@ -14,11 +15,13 @@ use crate::workspace::WorkspaceRoot;
 
 use rusqlite::{Connection, OptionalExtension, params};
 
+mod batches;
 mod model_settings;
 mod runs;
 mod startup;
 mod toolchain;
 mod tools;
+pub use batches::{BaselineEntry, BaselineObject};
 pub use runs::{AcceptError, AttemptEnd, BeginError, NewRun};
 pub use tools::{NewToolCall, RegisterError, ResultRequest, ToolCallBlobs, ToolCallEnd, ToolEnd};
 
@@ -329,6 +332,58 @@ const MIGRATIONS: &[&str] = &["
         dir_volume BLOB NOT NULL CHECK (length(dir_volume) = 16),
         dir_object INTEGER NOT NULL,
         PRIMARY KEY (kind, position)
+    ) STRICT;
+", "
+    -- 票 53：写入前基线与 Change Batch（票 09、票 19 Q3／Q10）。Run 取得 Workspace 写入归属后、首次受管写入前
+    -- 登记批次（capturing），捕获完成后写入基线并改为 open（基线完整）或 blocked（不完整，不开始写入）；
+    -- 写入者收束时改为 released。基线是代码检查点：文件版本集合，内容按 SHA-256 引用 Blob 库，这里记路径、
+    -- 类型、权限位、修改时间与链接目标；保护范围的排除项与缺口一并记录。不使用影子 Git。
+    -- 旧库没有任何批次或检查点的事实，升级后为空，不为已有 Run 补造基线。
+    CREATE TABLE code_checkpoint (
+        id TEXT PRIMARY KEY,
+        workspace_id TEXT NOT NULL REFERENCES workspace(id),
+        root_path TEXT NOT NULL,
+        captured_at INTEGER NOT NULL
+    ) STRICT;
+    CREATE TABLE checkpoint_entry (
+        checkpoint_id TEXT NOT NULL REFERENCES code_checkpoint(id),
+        path TEXT NOT NULL,
+        kind TEXT NOT NULL CHECK (kind IN ('file', 'directory', 'symlink')),
+        mode INTEGER NOT NULL,
+        modified_ns INTEGER NOT NULL,
+        content_blob TEXT REFERENCES blob(id),
+        byte_len INTEGER,
+        link_target TEXT,
+        PRIMARY KEY (checkpoint_id, path),
+        CHECK ((kind = 'file') = (content_blob IS NOT NULL)),
+        CHECK ((kind = 'file') = (byte_len IS NOT NULL)),
+        CHECK ((kind = 'symlink') = (link_target IS NOT NULL))
+    ) STRICT;
+    CREATE TABLE checkpoint_exclusion (
+        checkpoint_id TEXT NOT NULL REFERENCES code_checkpoint(id),
+        path TEXT NOT NULL,
+        rule TEXT NOT NULL CHECK (rule IN ('gitMetadata', 'dependencies')),
+        PRIMARY KEY (checkpoint_id, path)
+    ) STRICT;
+    CREATE TABLE checkpoint_gap (
+        checkpoint_id TEXT NOT NULL REFERENCES code_checkpoint(id),
+        path TEXT NOT NULL,
+        reason TEXT NOT NULL,
+        PRIMARY KEY (checkpoint_id, path)
+    ) STRICT;
+    CREATE TABLE change_batch (
+        id TEXT PRIMARY KEY,
+        run_id TEXT NOT NULL REFERENCES run(id),
+        seq INTEGER NOT NULL,
+        workspace_id TEXT NOT NULL REFERENCES workspace(id),
+        state TEXT NOT NULL CHECK (state IN ('capturing', 'open', 'blocked', 'released')),
+        baseline_id TEXT UNIQUE REFERENCES code_checkpoint(id),
+        opened_at INTEGER NOT NULL,
+        ended_at INTEGER,
+        UNIQUE (run_id, seq),
+        CHECK ((state IN ('capturing', 'open')) = (ended_at IS NULL)),
+        CHECK (state <> 'capturing' OR baseline_id IS NULL),
+        CHECK (state NOT IN ('open', 'blocked') OR baseline_id IS NOT NULL)
     ) STRICT;
 ", "
     -- 票 69：单路径模型服务的非秘密设置（票 15）。每次保存追加一个修订，最新修订即当前设置，旧修订不改写。
@@ -754,7 +809,8 @@ mod tests {
     #[test]
     fn upgrading_a_store_from_before_the_toolchain_keeps_its_records_and_registers_nothing() {
         let data = tempfile::tempdir().unwrap();
-        let before = MIGRATIONS.len() - 1;
+        // 第 11 条迁移是票 54 的工具链登记；其后还有票 53 的 Change Batch。
+        let before = 10;
         {
             let conn = Connection::open(data.path().join("core.db")).unwrap();
             for sql in &MIGRATIONS[..before] {

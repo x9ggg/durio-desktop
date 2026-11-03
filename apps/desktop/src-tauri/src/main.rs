@@ -1,5 +1,7 @@
+mod baseline;
 mod blob_store;
 mod data_area;
+mod editor;
 mod gateway;
 mod host;
 mod model_service;
@@ -14,14 +16,15 @@ mod supervisor;
 mod test_support;
 mod toolchain;
 mod workspace;
+mod write_lease;
 
 use std::path::PathBuf;
 
 use durio_protocol::app::{
     AttemptRecords, EVENT_GATEWAY_STATUS, GatewayStatusUpdate, ModelSettings, ModelSettingsView,
-    OpenWorkspace, RegisterToolchain, RunDetail, RunReadiness, RunSummary, SaveModelSettings,
-    StartupReport, ToolCallRecords, ToolCandidate, ToolchainDiscovery, ToolchainView, Workspace,
-    WorkspaceView,
+    OpenFile, OpenWorkspace, RegisterToolchain, RunDetail, RunReadiness, RunSummary, SaveFile,
+    SaveModelSettings, SaveOutcome, StartupReport, ToolCallRecords, ToolCandidate,
+    ToolchainDiscovery, ToolchainView, Workspace, WorkspaceView,
 };
 use host::{BlockedStartup, Host, Launched};
 use model_service::ModelSources;
@@ -90,6 +93,28 @@ fn list_workspaces(host: State<'_, Host>) -> Result<Vec<Workspace>, String> {
 async fn current_workspace(host: State<'_, Host>) -> Result<Option<WorkspaceView>, String> {
     let workbench = host.workbench.clone();
     off_main(move || workbench.current()).await?
+}
+
+/// 编辑器打开文件（票 50）：相对路径从当前 Workspace 根目录算起。读取可能停在系统的隐私授权提示上，
+/// 放在阻塞线程池中。
+#[tauri::command]
+async fn open_file(host: State<'_, Host>, path: String, as_text: bool) -> Result<OpenFile, String> {
+    let editor = host.editor.clone();
+    off_main(move || editor.open(&path, as_text)).await?
+}
+
+/// 保存一个编辑缓冲：核对目标与所依据的磁盘版本后写入（票 50）。
+#[tauri::command]
+async fn save_file(host: State<'_, Host>, request: SaveFile) -> Result<SaveOutcome, String> {
+    let editor = host.editor.clone();
+    off_main(move || editor.save(&request)).await?
+}
+
+/// 二进制信息卡与只读提示中的「用默认应用打开」「在访达中显示」。
+#[tauri::command]
+async fn show_file(host: State<'_, Host>, path: String, reveal: bool) -> Result<(), String> {
+    let editor = host.editor.clone();
+    off_main(move || editor.show(&path, reveal)).await?
 }
 
 /// 已登记的项目工具链与这次按文件系统现状核对的结果（票 54）。
@@ -245,6 +270,9 @@ fn main() {
             open_workspace,
             current_workspace,
             list_workspaces,
+            open_file,
+            save_file,
+            show_file,
             toolchain_status,
             discover_toolchain,
             register_toolchain,

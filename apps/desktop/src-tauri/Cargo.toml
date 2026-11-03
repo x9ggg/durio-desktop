@@ -11,6 +11,8 @@ tauri-build = { version = "2", features = [] }
 [dependencies]
 durio-platform = { path = "../../../crates/platform" }
 durio-protocol = { path = "../../../crates/protocol" }
+# 编辑器内嵌预览图片时以 data URL 交给页面（票 50）。
+base64 = "0.23"
 bytes = "1"
 futures-util = "0.3"
 getrandom = "0.3"

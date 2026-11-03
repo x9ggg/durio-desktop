@@ -1,0 +1,9 @@
+# dryer 阈值 0.8，最终代码 196e7229（干净工作区），本票改动的 Rust／TS 文件（显式路径，含测试文件）。run_manager/tests.rs:2098-2108 的 1.00 是本票之前就有的两个用例（git blame 可见），不属本票改动。
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-t53/Durio-desktop/.metrics/dry.edn
+DUPLICATE score=1.00
+  apps/desktop/src-tauri/src/run_manager/tests.rs:2098-2101
+  apps/desktop/src-tauri/src/run_manager/tests.rs:2104-2108
+
+DUPLICATE score=1.00
+  apps/desktop/src-tauri/src/store/batches.rs:87-94
+  apps/desktop/src-tauri/src/store/runs.rs:171-177

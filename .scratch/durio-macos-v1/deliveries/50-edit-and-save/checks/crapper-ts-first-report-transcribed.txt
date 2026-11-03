@@ -1,0 +1,15 @@
+# 票 50 组件去分支前（未提交工作区）的 TS crapper 首次报告。原始输出文件在重跑前被误删，下表为同一会话中打印的报告原文转录，不是工具原始字节。
+MonacoView EditorPanel 34 0.0% 1190.0
+FileHeader EditorPanel 17 0.0% 306.0
+EditorPanel EditorPanel 12 0.0% 156.0
+CloseDialog EditorPanel 6 0.0% 42.0
+followEditor editorView 34 89.1% 35.5
+EolSwitch EditorPanel 5 0.0% 30.0
+fileProblemText editorView 5 8.3% 24.3
+NonText EditorPanel 4 0.0% 20.0
+Tabs EditorPanel 4 0.0% 20.0
+refusalText editorView 8 50.0% 16.0
+readOnlyText editorView 5 25.0% 15.5
+statusItems editorView 10 63.6% 14.8
+GatewayPanel App 3 0.0% 12.0（未改动，非本票）
+其余均 < 10

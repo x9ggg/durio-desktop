@@ -1,0 +1,117 @@
+{
+  "schemaVersion": 1,
+  "root": "/Users/nineofour/.codex/worktrees/durio-p1-t50/Durio-desktop",
+  "git": {
+    "head": "8b875156c86ba4a8b1fc022470790335ce8e1158",
+    "branch": "codex/p1-50-edit-and-save"
+  },
+  "node": "v26.8.2",
+  "omittedEnvironment": [
+    "NODE_TEST_CONTEXT"
+  ],
+  "startedAt": "2026-11-03T11:22:25.909Z",
+  "finishedAt": "2026-11-03T11:22:26.034Z",
+  "plan": {
+    "argv": [
+      "apps/desktop/sidecars/node/bin/node",
+      "--test",
+      "--test-reporter=tap",
+      "apps/desktop/src/editorView.test.ts"
+    ],
+    "parser": "tap",
+    "phase": "red",
+    "inputs": [
+      "apps/desktop/src",
+      "packages/protocol/src"
+    ],
+    "expectedTests": [
+      "the tab strip names each file, marks the active and the unsaved ones and labels the close button",
+      "the file header says where the file is, how it was reached, what can be done and what went wrong",
+      "the card for an image previews it and the card for other binary files offers read-only text",
+      "models are made for each new text tab or new content and released for closed or non-text tabs",
+      "the editor shows the active text tab, read-only when the host said so, and hides for other tabs"
+    ],
+    "timeoutMs": 60000,
+    "environment": "macOS arm64 27.2；固定 Node sidecar；crapper 引出的组件去分支：tabsView／headerView／nonTextView／modelPlan／activeView 为桩（返回空值），其余 editorView 为首个实现"
+  },
+  "inputs": {
+    "apps/desktop/src/App.tsx": "a39daa7355a8e4c4e59741f53350f9c1fd54a8f92659c8114838102d44dbd2a7",
+    "apps/desktop/src/EditorPanel.tsx": "76690f28d9f353dadbdb629a63e8b10aad7f5ce9c9da8cfc84a9fb5c6d590e12",
+    "apps/desktop/src/editorView.test.ts": "11ba739af0fe3432b2494527bb757e446059d3d89a028781ba9469d1c94d6a5e",
+    "apps/desktop/src/editorView.ts": "357f57556ddc8a633eec4c127464a4f1c4e22c59a7a5adccbd85adccee35a8e4",
+    "apps/desktop/src/gatewayStatusFeed.test.ts": "b39bcc9792cb992aca484250fe106bbebd8dd83cc2c879ceaae37e18c466655d",
+    "apps/desktop/src/gatewayStatusFeed.ts": "666fa47d12cd7d2a8f30365f48d46644c4ba3a5af3763366504f16d87da4d4f4",
+    "apps/desktop/src/gatewayView.test.ts": "9bc73a40882c4c552447de99c740c8108b9f142e0b4213efc7f00b08910d624d",
+    "apps/desktop/src/gatewayView.ts": "a46e39970b1c5d71e9dc99907b96dbbef460ed3ccea4a5bf6769f75e296f210b",
+    "apps/desktop/src/main.tsx": "bc4f8d0cf9618181f0e8e72a2a1f0473673215bd332e248030ed4dd7be63e8b6",
+    "apps/desktop/src/monaco.ts": "1efda1781c566f5689e572989054d8b08af6de4e9191647a13f0045e2312ab67",
+    "apps/desktop/src/RunsPanel.tsx": "20028c4e049b54c53511b51ba50180ba07b2361ada31daa91b814614c443d8c3",
+    "apps/desktop/src/runView.test.ts": "7e37eae9c876d266a6e1388bbf0504e5a334e6923b7fd9285eb9bc959ebd7265",
+    "apps/desktop/src/runView.ts": "408f60d154007f6434bf45d96c3cae273b4685bd6477553ff6bc50b95009694e",
+    "apps/desktop/src/startupView.test.ts": "bf65c98e7abe190511bf92272fc9c77eccb27aed504531a5b9a9572239b35e2a",
+    "apps/desktop/src/startupView.ts": "c95e203e9ebe370ec6fa2170421e329b534b4650780ba9dcc0403f21586f591d",
+    "apps/desktop/src/styles.css": "c7cd5f2f1395ba8aef63a098d2f1ef38685c1b6c9b8c135c5a6289c32bfd701c",
+    "apps/desktop/src/tokens.css": "99c059aa87c511c00126211509f897a0de13ce0e38247a662045d5fb33067426",
+    "apps/desktop/src/workspaceView.test.ts": "657b7ccad48eb14e27481dbd2117689b3c5e4c2959f922ddbdf3c091b12f32e4",
+    "apps/desktop/src/workspaceView.ts": "6f56f575ccc1ebb4be472bacf522bdcfe6900252edf34df2da4e8bc94efbc2ec",
+    "packages/protocol/src/index.ts": "dc86e4602ab05eda1cb98c1d2b9a6b3296a687c208a0776f8088a2ae107c1226"
+  },
+  "inputsAfter": {
+    "apps/desktop/src/App.tsx": "a39daa7355a8e4c4e59741f53350f9c1fd54a8f92659c8114838102d44dbd2a7",
+    "apps/desktop/src/EditorPanel.tsx": "76690f28d9f353dadbdb629a63e8b10aad7f5ce9c9da8cfc84a9fb5c6d590e12",
+    "apps/desktop/src/editorView.test.ts": "11ba739af0fe3432b2494527bb757e446059d3d89a028781ba9469d1c94d6a5e",
+    "apps/desktop/src/editorView.ts": "357f57556ddc8a633eec4c127464a4f1c4e22c59a7a5adccbd85adccee35a8e4",
+    "apps/desktop/src/gatewayStatusFeed.test.ts": "b39bcc9792cb992aca484250fe106bbebd8dd83cc2c879ceaae37e18c466655d",
+    "apps/desktop/src/gatewayStatusFeed.ts": "666fa47d12cd7d2a8f30365f48d46644c4ba3a5af3763366504f16d87da4d4f4",
+    "apps/desktop/src/gatewayView.test.ts": "9bc73a40882c4c552447de99c740c8108b9f142e0b4213efc7f00b08910d624d",
+    "apps/desktop/src/gatewayView.ts": "a46e39970b1c5d71e9dc99907b96dbbef460ed3ccea4a5bf6769f75e296f210b",
+    "apps/desktop/src/main.tsx": "bc4f8d0cf9618181f0e8e72a2a1f0473673215bd332e248030ed4dd7be63e8b6",
+    "apps/desktop/src/monaco.ts": "1efda1781c566f5689e572989054d8b08af6de4e9191647a13f0045e2312ab67",
+    "apps/desktop/src/RunsPanel.tsx": "20028c4e049b54c53511b51ba50180ba07b2361ada31daa91b814614c443d8c3",
+    "apps/desktop/src/runView.test.ts": "7e37eae9c876d266a6e1388bbf0504e5a334e6923b7fd9285eb9bc959ebd7265",
+    "apps/desktop/src/runView.ts": "408f60d154007f6434bf45d96c3cae273b4685bd6477553ff6bc50b95009694e",
+    "apps/desktop/src/startupView.test.ts": "bf65c98e7abe190511bf92272fc9c77eccb27aed504531a5b9a9572239b35e2a",
+    "apps/desktop/src/startupView.ts": "c95e203e9ebe370ec6fa2170421e329b534b4650780ba9dcc0403f21586f591d",
+    "apps/desktop/src/styles.css": "c7cd5f2f1395ba8aef63a098d2f1ef38685c1b6c9b8c135c5a6289c32bfd701c",
+    "apps/desktop/src/tokens.css": "99c059aa87c511c00126211509f897a0de13ce0e38247a662045d5fb33067426",
+    "apps/desktop/src/workspaceView.test.ts": "657b7ccad48eb14e27481dbd2117689b3c5e4c2959f922ddbdf3c091b12f32e4",
+    "apps/desktop/src/workspaceView.ts": "6f56f575ccc1ebb4be472bacf522bdcfe6900252edf34df2da4e8bc94efbc2ec",
+    "packages/protocol/src/index.ts": "dc86e4602ab05eda1cb98c1d2b9a6b3296a687c208a0776f8088a2ae107c1226"
+  },
+  "snapshotError": null,
+  "process": {
+    "exitCode": 1,
+    "signal": null,
+    "timedOut": false,
+    "error": null
+  },
+  "verdict": "TEST_FAILED",
+  "tests": {
+    "an opened file becomes the active tab with the content the host read": "passed",
+    "opening the same file again, even through another path, switches to its tab and keeps the buffer": "passed",
+    "a refused open leaves the tabs as they were and says why": "passed",
+    "an edit makes the tab unsaved, undoing back to the saved revision or line ending makes it clean again": "passed",
+    "a save sends the buffer with the version it is based on and then shows the disk version it wrote": "passed",
+    "a conflict keeps the buffer unsaved on its old version and offers overwriting that disk version or reloading": "passed",
+    "reloading replaces the buffer with what the disk holds now": "passed",
+    "write failures, refusals and host errors are never shown as saved": "passed",
+    "read-only and binary tabs are never sent to the host to save": "passed",
+    "closing an unsaved tab asks first: cancel keeps it, discard closes it, save closes it only once saved": "passed",
+    "a binary tab can be reopened as read-only text in place": "passed",
+    "no more than the tab limit are open; the next one is refused with a notice": "passed",
+    "the language comes from the file name, and only local language features are claimed": "passed",
+    "the status bar names the encoding, line ending, disk version and whether the buffer is saved": "passed",
+    "problems are labelled as local editor diagnostics without project type checking": "passed",
+    "the tab strip names each file, marks the active and the unsaved ones and labels the close button": "failed",
+    "the file header says where the file is, how it was reached, what can be done and what went wrong": "failed",
+    "the card for an image previews it and the card for other binary files offers read-only text": "failed",
+    "models are made for each new text tab or new content and released for closed or non-text tabs": "failed",
+    "the editor shows the active text tab, read-only when the host said so, and hides for other tabs": "failed",
+    "every refusal, file problem and read-only reason has its own message": "passed"
+  },
+  "artifacts": {
+    "plan.json": "fbdd389068e434a3f8cbdb1f9d821288abaafa1f42d73e1a8ea28fa79f5a9081",
+    "stdout.txt": "2a41e02fa8a44c4730aa4c5d53ef3fa8f5ee9bb3d3f513d91503e7cdc5d2c71e",
+    "stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  }
+}

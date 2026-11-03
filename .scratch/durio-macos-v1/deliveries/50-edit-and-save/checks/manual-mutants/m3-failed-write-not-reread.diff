@@ -1,0 +1,11 @@
+--- /private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/editor.rs.orig	2026-11-03 19:56:59
++++ apps/desktop/src-tauri/src/editor.rs	2026-11-03 19:57:08
+@@ -234,7 +234,7 @@
+         },
+         Err(e) => SaveOutcome::WriteFailed {
+             problem: problem(&e),
+-            disk: std::fs::read(real).ok().map(|bytes| version(&bytes)),
++            disk: None,
+         },
+     }
+ }

@@ -10,6 +10,7 @@ use tokio::sync::watch;
 
 use crate::blob_store::BlobStore;
 use crate::data_area::AppDataArea;
+use crate::editor::Editor;
 use crate::gateway::{Gateway, GatewayLaunch};
 use crate::model_service::{ModelSources, select};
 use crate::model_settings::ModelConfig;
@@ -43,6 +44,8 @@ pub struct Host {
     area: Arc<AppDataArea>,
     /// 工作台的「打开文件夹」与当前 Workspace（票 49）；核心库经它与 Run 编排访问。
     pub workbench: Arc<Workbench>,
+    /// 打开、编辑并保存当前 Workspace 的文件（票 50）。
+    pub editor: Arc<Editor>,
     /// 项目工具链的发现、登记与核对（票 54）；随包 Node 不在其中。
     pub toolchain: Arc<Toolchain>,
     /// 模型服务设置与本次启动实际选用的服务（票 69）。
@@ -150,6 +153,7 @@ impl Host {
         Ok(Launched::Ready(Self {
             startup,
             area,
+            editor: Arc::new(Editor::new(workbench.clone())),
             workbench,
             toolchain,
             model: model_config,
