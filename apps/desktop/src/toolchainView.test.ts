@@ -280,6 +280,22 @@ test('only one tool of each kind can be chosen and choosing again unchooses it',
   assert.deepEqual(last().selection, [nvmNode.command, pnpm.command]);
 });
 
+test('before any discovery nothing can be chosen and confirming only asks for a Node', async () => {
+  const { panel, registrations, last, tick } = fake();
+
+  panel.toggle(node.command);
+  await tick();
+  await panel.register();
+
+  assert.equal(registrations.length, 0);
+  assert.deepEqual(last(), {
+    view: undefined,
+    selection: [],
+    busy: false,
+    notice: { tone: 'err', text: '请选择一个 Node。' },
+  });
+});
+
 test('an incomplete selection is refused without asking the host', async () => {
   const { panel, discovered, registrations, last } = fake();
   const done = panel.discover();
@@ -297,7 +313,7 @@ test('an incomplete selection is refused without asking the host', async () => {
   assert.deepEqual(noManager, { tone: 'err', text: '请至少选择一个包管理器（npm 或 pnpm）。' });
 });
 
-test('a confirmed selection is sent in kind order and the host readback replaces the view', async () => {
+test('a confirmed selection is sent as discovered and the host readback replaces the view', async () => {
   const { panel, read, discovered, registrations, last } = fake();
   const refreshed = panel.refresh();
   read(0, registered([]));

@@ -291,6 +291,22 @@ async fn discovery_lists_tools_on_the_login_path_and_in_known_install_roots_with
     );
     assert!(found.unusable.is_empty(), "{:?}", found.unusable);
     assert!(found.missing.is_empty());
+    let real = brew.join("Cellar/node/26.1.0/bin/node");
+    let modified = std::fs::metadata(&real)
+        .unwrap()
+        .modified()
+        .unwrap()
+        .duration_since(std::time::UNIX_EPOCH)
+        .unwrap()
+        .as_nanos();
+    let size = std::fs::metadata(&real).unwrap().len();
+    assert!(
+        found.candidates[1]
+            .identity
+            .ends_with(&format!(" size={size} mtime={modified}")),
+        "the identity carries the file's size and modification time: {}",
+        found.candidates[1].identity
+    );
     assert_eq!(
         found.login_path,
         LoginPathProbe::Read {
@@ -495,7 +511,8 @@ async fn a_login_shell_that_hangs_is_cut_off_with_its_children_and_known_roots_a
     ));
     let toolchain = Toolchain::new(
         fx.store.clone(),
-        fx.locations_with(Ok(shell.clone()), Duration::from_millis(500)),
+        // 时限要让假 shell 在高负载下也来得及写出进程号（0.5 s 时在变异测试负载下曾来不及写）。
+        fx.locations_with(Ok(shell.clone()), Duration::from_millis(2500)),
     );
     let started = Instant::now();
 
@@ -506,12 +523,17 @@ async fn a_login_shell_that_hangs_is_cut_off_with_its_children_and_known_roots_a
         found.login_path,
         LoginPathProbe::Failed {
             shell: text(&shell),
-            detail: "登录 shell 0.5 s 内没有报告 PATH，已终止".into(),
+            detail: "登录 shell 2.5 s 内没有报告 PATH，已终止".into(),
         }
     );
     assert_eq!(
         first(&found, ToolKind::Node).command,
         text(&nvm.join("bin/node"))
+    );
+    assert_eq!(
+        found.missing,
+        vec![ToolKind::Pnpm],
+        "nvm brings Node and npm, nothing brings pnpm"
     );
     let leader: u32 = std::fs::read_to_string(&pid_file)
         .unwrap()

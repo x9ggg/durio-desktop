@@ -56,6 +56,16 @@ export function problemText(problem: ToolProblem): string {
       return `这是 durio 随包的 Node（${problem.root}），只供 durio 自身使用，不作为项目工具链。`;
     case 'broadResource':
       return `需要只读访问 ${problem.path}，范围过宽（根目录、用户主目录、临时目录或 durio 的数据），不能登记。`;
+    default:
+      return changeText(problem);
+  }
+}
+
+type Change = Extract<ToolProblem, { kind: 'moved' | 'replaced' | 'modified' | 'resourceReplaced' }>;
+
+/** 登记之后工具或其只读目录变了：都需要重新发现并确认。 */
+function changeText(problem: Change): string {
+  switch (problem.kind) {
     case 'moved':
       return `命令现在指向另一个文件 ${problem.nowAt}（例如升级后），需要重新发现并确认。`;
     case 'replaced':
@@ -162,12 +172,9 @@ export function loginPathText(discovery: ToolchainDiscovery): Notice {
   return { tone: 'err', text: `登录 shell${shell} 探测失败（${probe.detail}）；仍搜索了已知安装位置。` };
 }
 
-/** 所选候选（按命令路径）按种类排列；同一种只保留一个由 `toggle` 保证。 */
+/** 所选候选（按命令路径），按发现时的顺序；同一种只保留一个由 `toggle` 保证。 */
 export function chosen(discovery: ToolchainDiscovery | undefined, selection: string[]): ToolCandidate[] {
-  const order: ToolKind[] = ['node', 'npm', 'pnpm'];
-  return (discovery?.candidates ?? [])
-    .filter((c) => selection.includes(c.command))
-    .sort((a, b) => order.indexOf(a.kind) - order.indexOf(b.kind));
+  return (discovery?.candidates ?? []).filter((c) => selection.includes(c.command));
 }
 
 /** 所选还缺什么；可以确认时为 undefined。 */
