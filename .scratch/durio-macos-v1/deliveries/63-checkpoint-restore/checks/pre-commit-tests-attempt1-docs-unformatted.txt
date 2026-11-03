@@ -1,0 +1,10 @@
+$ pnpm protocol:check && pnpm format:check && pnpm docs:check && pnpm typecheck && pnpm lint:rust && pnpm test
+$ cargo run -q -p durio-protocol --bin gen-ts -- --check packages/protocol/src/index.ts
+$ cargo fmt --all --check && prettier --check .
+Checking formatting...
+All matched files use Prettier code style!
+$ node scripts/agent-checks/documents.mjs
+{"status":"FAIL","checked":[".scratch/durio-macos-v1/issues/63-checkpoint-restore.md"],"failed":[".scratch/durio-macos-v1/issues/63-checkpoint-restore.md"],"excluded":[".scratch/durio-macos-v1/deliveries/63-checkpoint-restore/README.md"]}
+[ELIFECYCLE] Command failed with exit code 1.
+[ELIFECYCLE] Command failed with exit code 1.
+{"status":"FAIL","documents":{"status":"SKIP","checked":[],"failed":[],"excluded":[]},"checks":"pnpm check","exitCode":1}

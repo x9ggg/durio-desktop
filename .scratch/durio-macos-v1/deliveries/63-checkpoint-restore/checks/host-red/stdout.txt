@@ -1,0 +1,95 @@
+
+running 13 tests
+test restore::tests::a_restore_does_not_start_while_any_writer_still_holds_the_workspace ... FAILED
+test restore::tests::a_later_object_at_the_same_name_is_neither_overwritten_nor_deleted ... FAILED
+test restore::tests::a_failure_part_way_reports_each_item_as_it_really_ended ... FAILED
+test restore::tests::an_unconfirmed_result_cannot_be_restored ... FAILED
+test restore::tests::one_later_change_holds_the_whole_batch_until_the_user_restores_only_the_clean_items ... FAILED
+test restore::tests::the_next_turn_after_a_restore_tells_the_provider_what_was_restored ... FAILED
+test restore::tests::a_restore_makes_earlier_acceptances_history_even_for_the_same_content ... FAILED
+test restore::tests::an_interrupted_restore_reads_back_as_interrupted_with_unknown_items ... ok
+test restore::tests::missing_restore_material_is_a_conflict_not_a_guess ... FAILED
+test restore::tests::rejecting_a_whole_batch_restores_its_baseline_exactly_and_leaves_everything_else ... FAILED
+test store::batches::tests::upgrading_the_previous_core_store_keeps_its_runs_and_makes_up_no_baseline ... ok
+test restore::tests::an_unsaved_buffer_on_a_target_is_asked_about_before_anything_is_written ... FAILED
+test run_manager::tests::turns::the_turn_after_a_restore_tells_the_provider_the_restored_paths_are_out_of_date ... FAILED
+
+failures:
+
+---- restore::tests::a_restore_does_not_start_while_any_writer_still_holds_the_workspace stdout ----
+
+thread 'restore::tests::a_restore_does_not_start_while_any_writer_still_holds_the_workspace' (18121415) panicked at apps/desktop/src-tauri/src/restore/tests.rs:401:5:
+assertion `left == right` failed
+  left: Refused { reason: InvalidRequest }
+ right: Refused { reason: NotSettled }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- restore::tests::a_later_object_at_the_same_name_is_neither_overwritten_nor_deleted stdout ----
+
+thread 'restore::tests::a_later_object_at_the_same_name_is_neither_overwritten_nor_deleted' (18121414) panicked at apps/desktop/src-tauri/src/restore/tests.rs:77:24:
+the restore was carried out: Refused { reason: InvalidRequest }
+
+---- restore::tests::a_failure_part_way_reports_each_item_as_it_really_ended stdout ----
+
+thread 'restore::tests::a_failure_part_way_reports_each_item_as_it_really_ended' (18121413) panicked at apps/desktop/src-tauri/src/restore/tests.rs:77:24:
+the restore was carried out: Refused { reason: InvalidRequest }
+
+---- restore::tests::an_unconfirmed_result_cannot_be_restored stdout ----
+
+thread 'restore::tests::an_unconfirmed_result_cannot_be_restored' (18121418) panicked at apps/desktop/src-tauri/src/restore/tests.rs:77:24:
+the restore was carried out: Refused { reason: InvalidRequest }
+
+---- restore::tests::one_later_change_holds_the_whole_batch_until_the_user_restores_only_the_clean_items stdout ----
+
+thread 'restore::tests::one_later_change_holds_the_whole_batch_until_the_user_restores_only_the_clean_items' (18121421) panicked at apps/desktop/src-tauri/src/restore/tests.rs:77:24:
+the restore was carried out: Refused { reason: InvalidRequest }
+
+---- restore::tests::the_next_turn_after_a_restore_tells_the_provider_what_was_restored stdout ----
+
+thread 'restore::tests::the_next_turn_after_a_restore_tells_the_provider_what_was_restored' (18121588) panicked at apps/desktop/src-tauri/src/restore/tests.rs:77:24:
+the restore was carried out: Refused { reason: InvalidRequest }
+
+---- restore::tests::a_restore_makes_earlier_acceptances_history_even_for_the_same_content stdout ----
+
+thread 'restore::tests::a_restore_makes_earlier_acceptances_history_even_for_the_same_content' (18121416) panicked at apps/desktop/src-tauri/src/restore/tests.rs:77:24:
+the restore was carried out: Refused { reason: InvalidRequest }
+
+---- restore::tests::missing_restore_material_is_a_conflict_not_a_guess stdout ----
+
+thread 'restore::tests::missing_restore_material_is_a_conflict_not_a_guess' (18121420) panicked at apps/desktop/src-tauri/src/restore/tests.rs:77:24:
+the restore was carried out: Refused { reason: InvalidRequest }
+
+---- restore::tests::rejecting_a_whole_batch_restores_its_baseline_exactly_and_leaves_everything_else stdout ----
+
+thread 'restore::tests::rejecting_a_whole_batch_restores_its_baseline_exactly_and_leaves_everything_else' (18121422) panicked at apps/desktop/src-tauri/src/restore/tests.rs:77:24:
+the restore was carried out: Refused { reason: InvalidRequest }
+
+---- restore::tests::an_unsaved_buffer_on_a_target_is_asked_about_before_anything_is_written stdout ----
+
+thread 'restore::tests::an_unsaved_buffer_on_a_target_is_asked_about_before_anything_is_written' (18121419) panicked at apps/desktop/src-tauri/src/restore/tests.rs:487:5:
+the UI was never asked
+
+---- run_manager::tests::turns::the_turn_after_a_restore_tells_the_provider_the_restored_paths_are_out_of_date stdout ----
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 39775 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway status: Connected { gateway_instance_id: "01a1a395-5d39-70a2-a7f6-1f47eb23ce84", pid: 39777, protocol_version: 6, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+
+thread 'run_manager::tests::turns::the_turn_after_a_restore_tells_the_provider_the_restored_paths_are_out_of_date' (18121701) panicked at apps/desktop/src-tauri/src/run_manager/tests/turns.rs:233:5:
+Refused { reason: InvalidRequest }
+
+
+failures:
+    restore::tests::a_failure_part_way_reports_each_item_as_it_really_ended
+    restore::tests::a_later_object_at_the_same_name_is_neither_overwritten_nor_deleted
+    restore::tests::a_restore_does_not_start_while_any_writer_still_holds_the_workspace
+    restore::tests::a_restore_makes_earlier_acceptances_history_even_for_the_same_content
+    restore::tests::an_unconfirmed_result_cannot_be_restored
+    restore::tests::an_unsaved_buffer_on_a_target_is_asked_about_before_anything_is_written
+    restore::tests::missing_restore_material_is_a_conflict_not_a_guess
+    restore::tests::one_later_change_holds_the_whole_batch_until_the_user_restores_only_the_clean_items
+    restore::tests::rejecting_a_whole_batch_restores_its_baseline_exactly_and_leaves_everything_else
+    restore::tests::the_next_turn_after_a_restore_tells_the_provider_what_was_restored
+    run_manager::tests::turns::the_turn_after_a_restore_tells_the_provider_the_restored_paths_are_out_of_date
+
+test result: FAILED. 2 passed; 11 failed; 0 ignored; 0 measured; 502 filtered out; finished in 40.18s
+
