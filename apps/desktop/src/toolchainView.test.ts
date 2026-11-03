@@ -18,6 +18,7 @@ import {
   loginPathText,
   problemText,
   reasonText,
+  toolchainPanel,
   toolchainSummary,
   type ToolchainState,
 } from './toolchainView.ts';
@@ -229,6 +230,54 @@ test('each refusal of a selection says why', () => {
     /\/x\/pnpm.*gone/,
   );
   assert.match(reasonText({ kind: 'store', detail: 'disk full' }), /登记保持原样.*disk full/);
+});
+
+test('the panel disables discovery while busy, shows only the latest notice, and no discovery before one', () => {
+  const idle = toolchainPanel({ view: undefined, selection: [], busy: false });
+  assert.deepEqual(idle.discover, { label: '发现工具链', disabled: false });
+  assert.deepEqual(idle.notice, { text: '', className: 'text-ok' });
+  assert.equal(idle.discovery, undefined);
+
+  const busy = toolchainPanel({
+    view: undefined,
+    selection: [],
+    busy: true,
+    notice: { tone: 'err', text: '无法发现工具链：x' },
+  });
+  assert.deepEqual(busy.discover, { label: '请稍候…', disabled: true });
+  assert.deepEqual(busy.notice, { text: '无法发现工具链：x', className: 'text-err' });
+  const done = toolchainPanel({ view: undefined, selection: [], busy: false, notice: { tone: 'ok', text: '已登记' } });
+  assert.deepEqual(done.notice, { text: '已登记', className: 'text-ok' });
+});
+
+test('a discovery can be confirmed only with a complete selection and while nothing else is running', () => {
+  const found = discovery([node, npm]);
+  const shown = (selection: string[], busy: boolean) =>
+    toolchainPanel({ view: undefined, discovery: found, selection, busy }).discovery;
+
+  const none = shown([], false);
+  assert.equal(none?.discovery, found);
+  assert.deepEqual(none?.selection, []);
+  assert.deepEqual(none?.probe, {
+    text: '登录 shell /bin/zsh 的 PATH 共 2 项，另搜索了已知安装位置。',
+    className: 'text-ok',
+  });
+  assert.deepEqual(none?.confirm, { disabled: true, problem: '请选择一个 Node。' });
+  assert.deepEqual(shown([node.command], false)?.selection, [node.command]);
+  assert.deepEqual(shown([node.command], false)?.confirm, {
+    disabled: true,
+    problem: reasonText({ kind: 'noPackageManager' }),
+  });
+  assert.deepEqual(shown([node.command, npm.command], false)?.confirm, { disabled: false, problem: '' });
+  assert.deepEqual(shown([node.command, npm.command], true)?.confirm, { disabled: true, problem: '' });
+
+  const failed = toolchainPanel({
+    view: undefined,
+    discovery: { ...found, loginPath: { outcome: 'failed', shell: '', detail: 'x' } },
+    selection: [],
+    busy: false,
+  });
+  assert.equal(failed.discovery?.probe.className, 'text-err');
 });
 
 // ---- 读取、发现与确认 ----
