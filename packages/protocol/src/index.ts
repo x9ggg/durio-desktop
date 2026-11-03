@@ -699,6 +699,116 @@ path: string, reason: GapReason, };
 export type GapReason = { "kind": "unreadable", detail: string, } | { "kind": "changedDuringCapture" } | { "kind": "tooLarge", bytes: number, limit: number, } | { "kind": "specialFile", fileType: string, } | { "kind": "nonUtf8Name" } | { "kind": "secretContent" };
 
 /**
+ * 文件对象在某一时刻的版本（票 09、票 62）：审阅、接受与「是否已变化」都按它比较。文件按内容摘要与大小，
+ * 链接按目标原文；权限位与修改时间不在其中。
+ */
+export type ObjectVersion = { "kind": "file", sha256: string, size: number, } | { "kind": "directory" } | { "kind": "symlink", target: string, } | { "kind": "absent" };
+
+/**
+ * 此刻磁盘上的对象：读到的版本，或读不到（版本未知）。
+ */
+export type DiskObject = { "state": "read", version: ObjectVersion, } | { "state": "unreadable", detail: string, };
+
+/**
+ * 批次的一项改动：写入前基线与批次结果（写入者收束时捕获的磁盘）比较得出，不据文件事件或命令推测。
+ */
+export type ChangeKind = { "kind": "created" } | { "kind": "modified" } | { "kind": "deleted" } | { "kind": "renamed", from: string, } | { "kind": "unconfirmed", reason: GapReason, };
+
+/**
+ * 混合来源的标示。没有标示的改动是批次期间观察到的改动（不据此断言出自 Agent）。
+ */
+export type ChangeSource = "includesYourEdits" | "attributionUncertain";
+
+export type AcceptScope = "file" | "batch";
+
+/**
+ * 一次改动接受（Change Acceptance）：确认保留某个已落盘版本的审阅决定。不是命令受理、Run 结束、Verification
+ * 或写入事实。
+ */
+export type Acceptance = { version: ObjectVersion, scope: AcceptScope, acceptedAt: number, };
+
+export type ReviewState = { "state": "pending", superseded: Acceptance | null, } | { "state": "accepted", acceptance: Acceptance, };
+
+/**
+ * 审阅中的一个文件。
+ */
+export type ReviewFile = { 
+/**
+ * 相对 Workspace 根目录的路径（`/` 分隔）。
+ */
+path: string, change: ChangeKind, 
+/**
+ * 写入前基线中的版本（重命名时是 `from` 的版本）。
+ */
+baseline: ObjectVersion, 
+/**
+ * 写入者收束时的版本；没能确认时为 None。
+ */
+result: ObjectVersion | null, 
+/**
+ * 此刻磁盘上的版本：接受针对的就是它。
+ */
+current: DiskObject, sources: Array<ChangeSource>, review: ReviewState, };
+
+/**
+ * 写入者收束后记下的批次结果：一个与基线同一保护范围的代码检查点。
+ */
+export type BatchResult = { checkpointId: string, capturedAt: number, };
+
+/**
+ * 一个可审阅的 Change Batch（基线完整、已开始写入）。
+ */
+export type BatchReview = { batchId: string, runId: string, seq: number, state: ChangeBatchState, openedAt: number, 
+/**
+ * 写入前基线（代码检查点）的身份。
+ */
+baselineId: string, 
+/**
+ * Workspace 根目录（真实路径）。
+ */
+rootPath: string, 
+/**
+ * None：写入者仍持有写入归属，或结果没能记下；此时没有可审阅的改动。
+ */
+result: BatchResult | null, files: Array<ReviewFile>, };
+
+/**
+ * Inline Diff 的一侧。
+ */
+export type DiffSide = { "kind": "text", version: ObjectVersion, text: string, } | { "kind": "notText", version: ObjectVersion, reason: NotTextReason, } | { "kind": "unreadable", detail: string, };
+
+export type NotTextReason = "notAFile" | "binary" | "tooLarge";
+
+/**
+ * 批次中一个文件的 Inline Diff：写入前基线对此刻磁盘上的内容。不涉及 Git 的 HEAD 或 index。
+ */
+export type FileDiff = { batchId: string, path: string, 
+/**
+ * 基线一侧（重命名时是原路径的基线内容）。
+ */
+baseline: DiffSide, current: DiffSide, };
+
+/**
+ * 界面展示、用户据此接受的版本。
+ */
+export type ShownFile = { path: string, version: ObjectVersion, };
+
+/**
+ * 接受展示中的版本：逐文件（一个文件）或整批（批次的全部改动）。
+ */
+export type AcceptChanges = { batchId: string, scope: AcceptScope, files: Array<ShownFile>, };
+
+export type AcceptOutcome = { "outcome": "accepted", acceptedAt: number, } | { "outcome": "stale", files: Array<StaleFile>, } | { "outcome": "refused", reason: AcceptRefusal, };
+
+export type StaleFile = { path: string, 
+/**
+ * 请求中展示的版本；整批接受时没有展示的改动为 None。
+ */
+shown: ObjectVersion | null, now: DiskObject, };
+
+export type AcceptRefusal = { "kind": "unknownBatch" } | { "kind": "notSettled" } | { "kind": "notInBatch", path: string, } | { "kind": "unconfirmed", path: string, } | { "kind": "invalidRequest" };
+
+/**
  * 一次 ToolCall 的完整结果与实际交给模型的结果视图，分别读取。
  */
 export type ToolCallRecords = { 

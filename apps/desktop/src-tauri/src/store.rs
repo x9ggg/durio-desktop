@@ -4,7 +4,8 @@
 //! 票 54 加项目工具链登记（见 [`toolchain`]）；
 //! 票 53 加 Change Batch 与写入前基线（见 [`batches`]）；票 69 加模型服务设置修订（见 [`model_settings`]）；
 //! 票 55 在 ToolCall 上记下执行它的有效授权；
-//! 票 51 加缓冲草稿、未保存门控决定与用户保存结果（见 [`buffers`]）。
+//! 票 51 加缓冲草稿、未保存门控决定与用户保存结果（见 [`buffers`]）；
+//! 票 62 加 Change Batch 的结果与改动接受（见 [`review`]）。
 
 use std::sync::{Arc, Mutex, MutexGuard};
 
@@ -20,6 +21,7 @@ use rusqlite::{Connection, OptionalExtension, params};
 mod batches;
 mod buffers;
 mod model_settings;
+mod review;
 mod runs;
 mod startup;
 mod toolchain;
@@ -28,6 +30,7 @@ pub use batches::{BaselineEntry, BaselineObject};
 #[cfg(test)]
 pub use buffers::SaveRow;
 pub use buffers::{Occasion, SaveKind, StoredDraft};
+pub use review::{ReviewBatch, WrittenSave};
 pub use runs::{AcceptError, AttemptEnd, BeginError, NewRun};
 pub use tools::{NewToolCall, RegisterError, ResultRequest, ToolCallBlobs, ToolCallEnd, ToolEnd};
 
@@ -455,6 +458,24 @@ const MIGRATIONS: &[&str] = &["
         CHECK ((kind = 'save') = (base_sha256 IS NOT NULL)),
         CHECK ((outcome IS NULL) = (ended_at IS NULL)),
         CHECK (written_sha256 IS NULL OR outcome IS NOT NULL)
+    ) STRICT;
+", "
+    -- 票 62：Change Batch 的结果与改动接受（票 09、票 20、票 22）。写入者收束（最后一个在途命令有结局）之后、
+    -- 释放写入归属之前，按与基线相同的保护范围再捕获一次 Workspace，作为批次的结果检查点；基线与结果比较即
+    -- 批次的创建、修改、删除与重命名。每个批次至多一个结果。改动接受是对某个已落盘版本（ObjectVersion 的 JSON）
+    -- 的审阅决定，只追加不改写：内容之后变了，旧接受保留为历史，但不作用于新内容。旧库没有这些事实，升级后为空，
+    -- 不为已有批次补造结果或接受。
+    CREATE TABLE change_batch_result (
+        batch_id TEXT PRIMARY KEY REFERENCES change_batch(id),
+        checkpoint_id TEXT NOT NULL UNIQUE REFERENCES code_checkpoint(id)
+    ) STRICT;
+    CREATE TABLE change_acceptance (
+        id INTEGER PRIMARY KEY,
+        batch_id TEXT NOT NULL REFERENCES change_batch(id),
+        path TEXT NOT NULL,
+        version TEXT NOT NULL,
+        scope TEXT NOT NULL CHECK (scope IN ('file', 'batch')),
+        accepted_at INTEGER NOT NULL
     ) STRICT;
 "];
 

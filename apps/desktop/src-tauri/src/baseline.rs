@@ -61,13 +61,6 @@ pub enum EntryKind {
 
 /// 基线中某一路径的文件内容（62 审阅、63 恢复的读取入口）。只交出与登记的内容标识一致的字节：内容缺失
 /// 或不符时报错，不以其他内容代替；路径不在基线中或不是文件时为 None。读 Blob 时不持核心库的锁。
-#[cfg_attr(
-    not(test),
-    expect(
-        dead_code,
-        reason = "票 62 审阅与票 63 恢复的读取入口；本票只在测试中回读"
-    )
-)]
 pub fn file_content(
     store: &Mutex<CoreStore>,
     blobs: &BlobStore,

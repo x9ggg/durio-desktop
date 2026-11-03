@@ -242,7 +242,8 @@ fn upgrading_the_previous_core_store_keeps_its_runs_and_makes_up_no_baseline() {
     let mut old = fx();
     accept(&mut old, "old-run");
     old.store.inject_failure_for_test(&format!(
-        "DROP TABLE change_batch; DROP TABLE checkpoint_gap; DROP TABLE checkpoint_exclusion;
+        "DROP TABLE change_acceptance; DROP TABLE change_batch_result;
+         DROP TABLE change_batch; DROP TABLE checkpoint_gap; DROP TABLE checkpoint_exclusion;
          DROP TABLE checkpoint_entry; DROP TABLE code_checkpoint;
          DROP TABLE model_settings; ALTER TABLE run DROP COLUMN credential_source;
          ALTER TABLE tool_call DROP COLUMN execution_grant;
