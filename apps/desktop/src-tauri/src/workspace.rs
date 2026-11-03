@@ -224,9 +224,7 @@ impl Workbench {
             Ok(root) => root,
             Err(refused) => return not_opened(Some(shown), refused),
         };
-        let saved = CoreStore::lock(&self.store)
-            .and_then(|mut store| store.open_workspace(&root).map_err(|e| e.to_string()));
-        match saved {
+        match self.save(&root) {
             Ok((workspace, reused)) => OpenWorkspace::Opened {
                 view: WorkspaceView {
                     workspace,
@@ -234,11 +232,20 @@ impl Workbench {
                 },
                 reused,
             },
-            Err(detail) => not_opened(
-                Some(shown),
-                Refused::at(Some(root.path()), NotOpenedReason::Store { detail }),
-            ),
+            Err(reason) => not_opened(Some(shown), Refused::at(Some(root.path()), reason)),
         }
+    }
+
+    /// 登记核对过的目录并设为当前 Workspace。核对在另一线程完成，此后目录可能已被移走或替换：
+    /// 取得核心库后、写入前，按与查询相同的规则再确认路径上仍是核对过的那个目录，否则不写。
+    /// 这只保证到这次确认为止；文件系统与核心库没有共同的事务，提交之后的变化由下一次读取反映。
+    fn save(&self, root: &WorkspaceRoot) -> Result<(Workspace, bool), NotOpenedReason> {
+        let failed = |detail| NotOpenedReason::Store { detail };
+        let mut store = CoreStore::lock(&self.store).map_err(failed)?;
+        still_registered(root.path(), Some(root.identity)).map_err(directory)?;
+        store
+            .open_workspace(root)
+            .map_err(|e| failed(e.to_string()))
     }
 
     /// 全部已登记的 Workspace（票 49「基础历史登记仍能查询」），最近登记的在前。只读：

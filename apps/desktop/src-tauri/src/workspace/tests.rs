@@ -352,6 +352,89 @@ async fn a_folder_removed_after_it_was_chosen_is_refused_as_missing() {
     assert_eq!(fx.rows("workspace"), 1);
 }
 
+/// 真实的 [`Workbench::open`]：它在阻塞线程池里的目录核对已经完成、还没回到写库之前，执行 `between`，
+/// 再让它继续。唯一的阻塞线程先被占住，所以第一次 poll 必定停在核对上；唤醒只来自核对完成。
+fn open_with_a_change_after_the_check(
+    fx: &Fx,
+    dir: &Path,
+    between: impl FnOnce(),
+) -> OpenWorkspace {
+    use std::sync::mpsc;
+    use std::task::{Context, Poll, Wake, Waker};
+    use std::time::Duration;
+    struct Notify(mpsc::Sender<()>);
+    impl Wake for Notify {
+        fn wake(self: Arc<Self>) {
+            let _ = self.0.send(());
+        }
+    }
+    let rt = tokio::runtime::Builder::new_current_thread()
+        .max_blocking_threads(1)
+        .build()
+        .unwrap();
+    let entered = rt.enter();
+    let (release, held) = mpsc::channel::<()>();
+    let (started, running) = mpsc::channel();
+    let blocker = rt.spawn_blocking(move || {
+        started.send(()).unwrap();
+        held.recv().unwrap();
+    });
+    running.recv_timeout(Duration::from_secs(10)).unwrap();
+    let chosen = dir.to_path_buf();
+    let mut opening = Box::pin(fx.workbench.open(async move { Ok(Some(chosen)) }));
+    let (notify, woken) = mpsc::channel();
+    let waker = Waker::from(Arc::new(Notify(notify)));
+    let mut context = Context::from_waker(&waker);
+
+    assert!(opening.as_mut().poll(&mut context).is_pending());
+    release.send(()).unwrap();
+    woken
+        .recv_timeout(Duration::from_secs(10))
+        .expect("the check finished");
+    between();
+    let Poll::Ready(outcome) = opening.as_mut().poll(&mut context) else {
+        panic!("the check had already finished");
+    };
+
+    drop(opening);
+    drop(entered);
+    rt.block_on(blocker).unwrap();
+    outcome
+}
+
+#[test]
+fn a_folder_moved_or_replaced_after_its_check_but_before_it_is_saved_is_not_opened() {
+    let fx = fx();
+    let (before, _) = opened(open_with_a_change_after_the_check(
+        &fx,
+        &fx.project("kept"),
+        || {},
+    ));
+    let moved = fx.project("moved");
+    let replaced = fx.project("replaced");
+
+    let gone = open_with_a_change_after_the_check(&fx, &moved, || {
+        std::fs::rename(&moved, fx.projects.join("moved-away")).unwrap();
+    });
+    let swapped = open_with_a_change_after_the_check(&fx, &replaced, || {
+        std::fs::rename(&replaced, fx.projects.join("replaced-away")).unwrap();
+        std::fs::create_dir(&replaced).unwrap();
+    });
+
+    let (_, resolved, reason) = not_opened(gone);
+    assert!(
+        matches!(problem(reason.clone()), DirectoryProblem::Missing { .. }),
+        "{reason:?}"
+    );
+    assert_eq!(resolved, shown(&moved));
+    assert!(!moved.exists());
+    let (_, resolved, reason) = not_opened(swapped);
+    assert_eq!(problem(reason), DirectoryProblem::Replaced);
+    assert_eq!(resolved, shown(&replaced));
+    assert_eq!(fx.current(), Some(before), "the current workspace stays");
+    assert_eq!((fx.rows("project"), fx.rows("workspace")), (1, 1));
+}
+
 #[tokio::test]
 async fn a_failed_save_leaves_no_project_or_workspace_behind_and_keeps_the_current_one() {
     let fx = fx();

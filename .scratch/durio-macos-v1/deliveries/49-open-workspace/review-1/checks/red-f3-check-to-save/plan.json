@@ -1,0 +1,27 @@
+{
+  "argv": [
+    "cargo",
+    "test",
+    "-p",
+    "durio-desktop",
+    "--",
+    "workspace::tests::a_folder_moved_or_replaced_after_its_check_but_before_it_is_saved_is_not_opened",
+    "--exact",
+    "--color",
+    "never"
+  ],
+  "parser": "cargo",
+  "phase": "red",
+  "inputs": [
+    "apps/desktop/src-tauri/src",
+    "apps/desktop/src-tauri/Cargo.toml",
+    "crates",
+    "Cargo.toml",
+    "Cargo.lock"
+  ],
+  "expectedTests": [
+    "workspace::tests::a_folder_moved_or_replaced_after_its_check_but_before_it_is_saved_is_not_opened"
+  ],
+  "timeoutMs": 600000,
+  "environment": "macOS 27.2 arm64；本机 Rust；Workbench::open 写库前不再确认目录（产品代码为 942dc938）；current-thread 运行时、单个阻塞线程，真实 open 与真实核对，核对完成唤醒后、写库前移走／替换合成目录"
+}
