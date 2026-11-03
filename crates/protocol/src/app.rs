@@ -4,7 +4,7 @@ use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
 use crate::control::{AccessAction, Capabilities, RejectReason};
-use crate::supervisor::ExecutionGrant;
+use crate::supervisor::{ExecutionGrant, ProcessCollection};
 
 /// Tauri 事件名：宿主观测到的 Gateway 状态变化，载荷为 [`GatewayStatusUpdate`]。
 pub const EVENT_GATEWAY_STATUS: &str = "gateway-status";
@@ -1220,6 +1220,10 @@ pub enum NotSavedReason {
     rename_all = "camelCase",
     rename_all_fields = "camelCase"
 )]
+#[expect(
+    clippy::large_enum_variant,
+    reason = "一次受理的答复，按值序列化给界面，不在热路径上搬动"
+)]
 pub enum RunAcceptance {
     /// 已受理。`replayed` 为真表示同一幂等键、同一内容此前已受理：返回原 Run 及其已知状态，不再创建或派发。
     Accepted { run: RunSummary, replayed: bool },
@@ -1247,6 +1251,36 @@ pub struct RunSummary {
     pub ended_at: Option<i64>,
     #[ts(type = "number")]
     pub model_request_count: i64,
+    /// 用户的停止请求（票 59）；没有时为 None。与 `status` 分开：请求之后 Run 仍可能在收束，结束原因以实际为准。
+    pub stop_request: Option<RunStopRequest>,
+    /// 进程收束仍未确认的 ToolCall 数（票 59）：大于 0 时 Run 的停止未决，Workspace 写入占用保持。
+    #[ts(type = "number")]
+    pub unsettled_processes: i64,
+}
+
+/// 用户对一个 Run 的停止请求：请求事实与它实际让哪些东西停下分开记录。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct RunStopRequest {
+    #[ts(type = "number")]
+    pub requested_at: i64,
+    pub reason: String,
+}
+
+/// 宿主对一次停止请求的处理结果，附 Run 此刻的状态。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(
+    tag = "kind",
+    rename_all = "camelCase",
+    rename_all_fields = "camelCase"
+)]
+pub enum StopAnswer {
+    /// 停止已生效：不再派发新动作，正在收束在途的工作。
+    Stopping { run: RunSummary },
+    /// 此前已请求过停止；本次不再生效。
+    Repeated { run: RunSummary },
+    /// Run 已结束，没有可停止的执行。
+    Ended { run: RunSummary },
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
@@ -1538,6 +1572,13 @@ pub enum ApprovalState {
         #[ts(type = "number")]
         ended_at: i64,
     },
+    /// 用户撤销了此前的批准（票 59）：之后的命令不再获得这些资源，依赖它的在途命令被停止。
+    Revoked {
+        #[ts(type = "number")]
+        decided_at: i64,
+        #[ts(type = "number")]
+        revoked_at: i64,
+    },
     /// 原操作已不在等待（Provider 取消、Run 结束或停止、宿主重启）：之后的答复不再生效。
     Stale {
         #[ts(type = "number")]
@@ -1635,6 +1676,13 @@ pub struct ToolCallView {
     pub state: ToolCallState,
     /// Provider 是否请求过停止。与 `state` 的实际结局分开：请求停止后命令仍可能自然退出。
     pub stop_requested: bool,
+    /// 宿主为何要求停止它（用户停止 Run、撤销授权、Run 结束或 Gateway 断开，票 59）；没有时为 None。
+    /// 同样与实际结局分开。
+    pub host_stop: Option<String>,
+    /// 命令进程组的组长（其 pid 即组号）；命令没有启动或身份不明时为 None。
+    pub process_leader: Option<u32>,
+    /// 命令进程组的收束结果；命令没有交给监督器时为 None。
+    pub collection: Option<ProcessCollection>,
     #[ts(type = "number")]
     pub requested_at: i64,
     #[ts(type = "number | null")]

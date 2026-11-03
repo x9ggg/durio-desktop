@@ -17,12 +17,23 @@ import {
   type RunOutputUpdate,
   type RunReadiness,
   type RunSummary,
+  type StopAnswer,
   type ToolCallRecords,
   type ToolCallView,
   type WorkspaceRules,
   type WorkspaceView,
 } from '@durio/protocol';
-import { answerLine, decision, describeApproval, restartNote, rulesView, TEXT, type ToneText } from './approvalView.ts';
+import {
+  answerLine,
+  canRevoke,
+  decision,
+  describeApproval,
+  restartNote,
+  revokeLine,
+  rulesView,
+  TEXT,
+  type ToneText,
+} from './approvalView.ts';
 import { sendGateView, type Editor, type EditorState } from './editorView.ts';
 import type { MonacoBinding } from './monacoBinding.ts';
 import {
@@ -39,6 +50,7 @@ import {
   recordsText,
   requestSources,
   runRow,
+  stopAnswerLine,
   submission,
   toolRecordsText,
   traceFor,
@@ -264,10 +276,35 @@ function RunRow(props: { row: ReturnType<typeof runRow>; run: RunSummary; onSele
         <span className={`mt-1.5 size-2 shrink-0 rounded-full ${row.dot}`} />
         <span className="shrink-0 font-medium text-primary">{row.label}</span>
         <span className="truncate text-muted">{run.input}</span>
+        <StopButton runId={run.id} canStop={row.canStop} />
       </p>
       <p className="mt-1 whitespace-pre-wrap text-sm text-body">{row.output}</p>
       <p className="mt-1 text-xs text-muted">{row.note}</p>
     </li>
+  );
+}
+
+/** 票 59：停止执行中的 Run；结果以宿主答复为准，Run 的实际状态随后从宿主重新读取。 */
+function StopButton({ runId, canStop }: { runId: string; canStop: boolean }) {
+  const [reply, setReply] = useState<ToneText>({ tone: 'ok', text: '' });
+  const stop = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    void invoke<StopAnswer>('stop_run', { runId })
+      .then(stopAnswerLine, (err: unknown) => ({
+        tone: 'err' as const,
+        text: String(err),
+      }))
+      .then(setReply);
+  };
+  return (
+    <span className="ml-auto flex shrink-0 items-center gap-2 text-xs">
+      <span className={`empty:hidden ${TEXT[reply.tone]}`}>{reply.text}</span>
+      {canStop ? (
+        <button type="button" onClick={stop} className="rounded border border-line px-2 py-0.5 text-err">
+          停止
+        </button>
+      ) : null}
+    </span>
   );
 }
 
@@ -306,7 +343,7 @@ function TraceDetail({ detail }: { detail: RunDetail }) {
         ]}
       />
       {detail.approvals.map((approval) => (
-        <ApprovalCard key={approval.id} approval={approval} tools={detail.toolCalls} />
+        <ApprovalCard key={approval.id} approval={approval} tools={detail.toolCalls} run={detail.run} />
       ))}
       {detail.changeBatches.map((batch) => (
         <ChangeBatchCard key={batch.id} batch={batch} />
@@ -367,10 +404,14 @@ function PathList({ title, lines }: { title: string; lines: string[] }) {
  * 一次越界审批（票 57）：实际资源、用途、Run、期限与规则版本；仍在等待时可批准或拒绝，批准时可显式选择保存为
  * Workspace 规则。答复由宿主核对它仍对应等待中的操作后才生效。
  */
-function ApprovalCard({ approval, tools }: { approval: ApprovalView; tools: ToolCallView[] }) {
+function ApprovalCard({ approval, tools, run }: { approval: ApprovalView; tools: ToolCallView[]; run: RunSummary }) {
   const shown = describeApproval(approval, tools);
   const [reply, setReply] = useState<ToneText>({ tone: 'ok', text: '' });
   const answer = (kind: 'approve' | 'deny', save: boolean) => void sendAnswer(approval.id, kind, save).then(setReply);
+  const revoke = () =>
+    void invoke<ApprovalAnswer>('revoke_approval', { approvalId: approval.id })
+      .then(revokeLine, (e: unknown) => ({ tone: 'err' as const, text: String(e) }))
+      .then(setReply);
   return (
     <div className="rounded-md bg-subtle p-3 text-xs">
       <p className="flex items-center gap-2 font-medium text-primary">
@@ -381,6 +422,11 @@ function ApprovalCard({ approval, tools }: { approval: ApprovalView; tools: Tool
       <p className="mt-2 text-body">{shown.purpose}</p>
       <Facts facts={shown.facts} />
       <ApprovalActions open={shown.open} onAnswer={answer} />
+      {canRevoke(approval, run) ? (
+        <button type="button" onClick={revoke} className="mt-2 rounded border border-line px-2 py-1 text-err">
+          撤销批准（依赖它的在途命令会被停止）
+        </button>
+      ) : null}
       <p className={`mt-1 empty:hidden ${TEXT[reply.tone]}`}>{reply.text}</p>
     </div>
   );
@@ -425,18 +471,34 @@ function ApprovalActions(props: { open: boolean; onAnswer: (kind: 'approve' | 'd
 /** 当前 Workspace 保存的权限规则与此刻的重验结果；Run 有变化时重新读取。 */
 function RulesList({ workspaceId, revision }: { workspaceId?: string; revision: number }) {
   const [rules, setRules] = useState<WorkspaceRules>();
+  const [error, setError] = useState<string>();
   useEffect(() => readRules(workspaceId, setRules), [workspaceId, revision]);
   const shown = rulesView(rules);
+  // 票 59：删除即收窄授权，宿主使规则集版本加一并停止依赖它的在途命令；列表以宿主答复为准。
+  const remove = (ruleId: number) =>
+    void invoke<WorkspaceRules>('remove_workspace_rule', { ruleId }).then(
+      (after) => {
+        setError(undefined);
+        setRules(after);
+      },
+      (e: unknown) => setError(String(e)),
+    );
   return (
     <div className="mt-3 text-xs empty:hidden">
       <p className="font-medium text-primary">{shown.title}</p>
       <ul className="font-mono text-[11px] break-all">
-        {shown.lines.map((line) => (
-          <li key={line.text} className={TEXT[line.tone]}>
-            {line.text}
+        {shown.lines.map(({ text, tone, ruleId }) => (
+          <li key={text} className={`flex items-center gap-2 ${TEXT[tone]}`}>
+            <span>{text}</span>
+            {ruleId === null ? null : (
+              <button type="button" onClick={() => remove(ruleId)} className="text-err underline">
+                删除
+              </button>
+            )}
           </li>
         ))}
       </ul>
+      <ErrorLine error={error} />
     </div>
   );
 }

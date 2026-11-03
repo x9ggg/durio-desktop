@@ -31,9 +31,9 @@ use durio_protocol::app::{
     FileOperationOutcome, GateChoice, GateDecision, GatewayStatusUpdate, ListDirectory, ListFiles,
     ModelSettings, ModelSettingsView, OpenFile, OpenWorkspace, RecoveredDraft, RegisterToolchain,
     RunAcceptance, RunDetail, RunReadiness, RunSummary, SaveAs, SaveAsOutcome, SaveFile,
-    SaveModelSettings, SaveOutcome, SearchOutcome, SearchQuery, StartupReport, ToolCallRecords,
-    ToolCandidate, ToolchainDiscovery, ToolchainView, WatchState, Workspace, WorkspaceRules,
-    WorkspaceView,
+    SaveModelSettings, SaveOutcome, SearchOutcome, SearchQuery, StartupReport, StopAnswer,
+    ToolCallRecords, ToolCandidate, ToolchainDiscovery, ToolchainView, WatchState, Workspace,
+    WorkspaceRules, WorkspaceView,
 };
 use host::{BlockedStartup, Host, Launched};
 use model_service::ModelSources;
@@ -299,6 +299,22 @@ fn workspace_rules(host: State<'_, Host>, workspace_id: String) -> Result<Worksp
     host.runs.workspace_rules(&workspace_id)
 }
 
+/// 票 59：用户停止 Run、撤销批准、删除 Workspace 规则。
+#[tauri::command]
+fn stop_run(host: State<'_, Host>, run_id: String) -> Result<StopAnswer, String> {
+    host.runs.stop_run(&run_id)
+}
+
+#[tauri::command]
+fn revoke_approval(host: State<'_, Host>, approval_id: String) -> Result<ApprovalAnswer, String> {
+    host.runs.revoke_approval(&approval_id)
+}
+
+#[tauri::command]
+fn remove_workspace_rule(host: State<'_, Host>, rule_id: i64) -> Result<WorkspaceRules, String> {
+    host.runs.remove_workspace_rule(rule_id)
+}
+
 #[tauri::command]
 fn attempt_records(host: State<'_, Host>, attempt_id: String) -> Result<AttemptRecords, String> {
     host.runs.attempt_records(&attempt_id)
@@ -442,6 +458,9 @@ fn main() {
             run_detail,
             answer_approval,
             workspace_rules,
+            stop_run,
+            revoke_approval,
+            remove_workspace_rule,
             attempt_records,
             tool_call_records,
             review_batches,

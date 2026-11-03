@@ -610,7 +610,25 @@ output: string | null,
 /**
  * Trace 无法继续可靠记录时的原因；None 表示未发现记录缺口。
  */
-traceGap: string | null, acceptedAt: number, endedAt: number | null, modelRequestCount: number, };
+traceGap: string | null, acceptedAt: number, endedAt: number | null, modelRequestCount: number, 
+/**
+ * 用户的停止请求（票 59）；没有时为 None。与 `status` 分开：请求之后 Run 仍可能在收束，结束原因以实际为准。
+ */
+stopRequest: RunStopRequest | null, 
+/**
+ * 进程收束仍未确认的 ToolCall 数（票 59）：大于 0 时 Run 的停止未决，Workspace 写入占用保持。
+ */
+unsettledProcesses: number, };
+
+/**
+ * 用户对一个 Run 的停止请求：请求事实与它实际让哪些东西停下分开记录。
+ */
+export type RunStopRequest = { requestedAt: number, reason: string, };
+
+/**
+ * 宿主对一次停止请求的处理结果，附 Run 此刻的状态。
+ */
+export type StopAnswer = { "kind": "stopping", run: RunSummary, } | { "kind": "repeated", run: RunSummary, } | { "kind": "ended", run: RunSummary, };
 
 export type RunStatus = { "state": "accepted" } | { "state": "running" } | { "state": "completed" } | { "state": "failed", stage: RunFailureStage, detail: string, } | { "state": "aborted", detail: string, };
 
@@ -719,7 +737,20 @@ resultRequestId: string | null, state: ToolCallState,
 /**
  * Provider 是否请求过停止。与 `state` 的实际结局分开：请求停止后命令仍可能自然退出。
  */
-stopRequested: boolean, requestedAt: number, endedAt: number | null, 
+stopRequested: boolean, 
+/**
+ * 宿主为何要求停止它（用户停止 Run、撤销授权、Run 结束或 Gateway 断开，票 59）；没有时为 None。
+ * 同样与实际结局分开。
+ */
+hostStop: string | null, 
+/**
+ * 命令进程组的组长（其 pid 即组号）；命令没有启动或身份不明时为 None。
+ */
+processLeader: number | null, 
+/**
+ * 命令进程组的收束结果；命令没有交给监督器时为 None。
+ */
+collection: ProcessCollection | null, requestedAt: number, endedAt: number | null, 
 /**
  * 完整输出的字节数（已保存时）。
  */
@@ -753,6 +784,11 @@ denied: Array<string>,
  * mach-lookup 例外（平台服务名）。
  */
 machServices: Array<string>, };
+
+/**
+ * 命令进程组的收束结果（票 59）。只有组里已没有运行中的成员才算收束。
+ */
+export type ProcessCollection = { "state": "collected", forced: boolean, } | { "state": "pending", running: Array<number>, detail: string, };
 
 /**
  * 命令授权中默认范围之外的一项资源及其来源（票 08「执行授权」、票 57）。
@@ -813,7 +849,7 @@ export type ApprovalState = { "state": "pending" } | { "state": "approved", deci
 /**
  * 用户同时显式选择了保存为 Workspace 规则。
  */
-savedAsRule: boolean, } | { "state": "denied", decidedAt: number, } | { "state": "expired", endedAt: number, } | { "state": "stale", endedAt: number, detail: string, };
+savedAsRule: boolean, } | { "state": "denied", decidedAt: number, } | { "state": "expired", endedAt: number, } | { "state": "revoked", decidedAt: number, revokedAt: number, } | { "state": "stale", endedAt: number, detail: string, };
 
 /**
  * 用户对一次审批的答复。

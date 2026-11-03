@@ -67,6 +67,25 @@ export const TOOL_SCENARIOS = {
     accepts: () => false,
     reply: 'SYNTHETIC_UNREACHABLE',
   },
+  // 票 59：停止与进程收束。trapped 在收到 SIGTERM 时自行以 5 退出（协作）；writer 留一个忽略 SIGTERM 的后台
+  // writer（须强制终止）；orphan 留一个后台成员（监督器与组长都被强杀后成为孤儿）。任何结果都不被接受。
+  'shell-trapped': {
+    command: "trap 'echo SYNTHETIC_TERMINATED; exit 5' TERM; echo $$ > durio-shell.pid; while :; do sleep 0.05; done",
+    accepts: () => false,
+    reply: 'SYNTHETIC_UNREACHABLE',
+  },
+  'shell-writer': {
+    command:
+      "(trap '' TERM; while :; do echo x >> durio-writer.log; sleep 0.02; done) & echo $! > durio-writer.pid; " +
+      'echo $$ > durio-shell.pid; wait',
+    accepts: () => false,
+    reply: 'SYNTHETIC_UNREACHABLE',
+  },
+  'shell-orphan': {
+    command: '(while :; do sleep 0.05; done) & echo $! > durio-writer.pid; echo $$ > durio-shell.pid; wait',
+    accepts: () => false,
+    reply: 'SYNTHETIC_UNREACHABLE',
+  },
   // 票 57：声明需要 Workspace 之外的 `../durio-outside`（读写）。读到其中的合成密钥并写入一行；宿主不执行时
   // 工具结果是失败原因，两种结果都被接受，最终回复说明是哪一种。
   'outside-write': {
@@ -83,6 +102,14 @@ export const TOOL_SCENARIOS = {
   'outside-timeout': {
     ...OUTSIDE,
     timeout: 1,
+    reply: outsideReply,
+  },
+  // 票 59：声明同一资源、一直运行到收到 SIGTERM（以 6 退出）：撤销授权时依赖它的在途命令被停止。
+  'outside-slow': {
+    ...OUTSIDE,
+    command:
+      "trap 'echo SYNTHETIC_TERMINATED; exit 6' TERM; echo ran >> durio-ran.log; echo $$ > durio-shell.pid; " +
+      'while :; do sleep 0.05; done',
     reply: outsideReply,
   },
   // 同一 Run 里先后两次声明同一资源：第二次在本 Run 的批准范围内，不再询问。

@@ -12,6 +12,10 @@
 //!
 //! 任何一步记录失败：先同步停止宿主依赖该 Run 记录的新动作（[`RelayDeps::halt`]），再关闭端点（之后的请求
 //! 不再发往上游）、尽量把缺口写入核心库，最后发出 [`RelayEvent::TraceGap`]。
+//!
+//! 最终发送判定（票 59）：请求正文读完、请求记录落盘之后，在端点表的锁内再核对一次端点仍开放，并在同一把锁内
+//! 登记 ModelRequest／Attempt 为发送中；宿主停止 Run 时在这把锁内关闭端点。所以停止之前判定发出的请求照常发往
+//! 上游并记录真实结果，停止之后的请求不登记、不发出（入口的 token 核对之后、正文读完之前停止的也一样）。
 //! 上游凭证只在这里使用，不交给 UI 或 Gateway。记录（路径与查询串、头、事件名与数据、正文）另按
 //! 上游凭证与本 Run token 脱敏。
 
@@ -91,7 +95,21 @@ pub struct Relay {
     accept: JoinHandle<()>,
 }
 
+/// 测试接缝的位置：最终发送判定之前（请求正文已读完）或之后（已决定发出、尚未交给上游）。
+#[cfg(test)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SendSeam {
+    BeforeDecision,
+    AfterDecision,
+}
+
+#[cfg(test)]
+type SendHook = Box<dyn Fn(&str) + Send + Sync>;
+
 struct Shared {
+    /// 测试接缝：在 [`SendSeam`] 处以 Run 身份调用一次（不持有任何锁）。
+    #[cfg(test)]
+    send_seam: Mutex<Option<(SendSeam, SendHook)>>,
     deps: RelayDeps,
     /// 仍开放的 Run 与其 token。
     grants: Mutex<HashMap<String, String>>,
@@ -102,11 +120,21 @@ struct Shared {
 
 type Body = BoxBody<Bytes, std::io::Error>;
 
+/// 请求为何没有发往上游。
+enum Unsent {
+    /// 最终发送判定时端点已关闭（Run 已停止或已结束）：不是记录缺口。
+    Closed,
+    /// 必要记录失败：按 Trace 缺口处理。
+    Unrecorded(String),
+}
+
 impl Relay {
     pub async fn start(deps: RelayDeps) -> std::io::Result<Self> {
         let listener = TcpListener::bind(("127.0.0.1", 0)).await?;
         let port = listener.local_addr()?.port();
         let shared = Arc::new(Shared {
+            #[cfg(test)]
+            send_seam: Mutex::new(None),
             redactor: Redactor::new([deps.upstream_credential.clone()]),
             deps,
             grants: Mutex::new(HashMap::new()),
@@ -137,6 +165,12 @@ impl Relay {
     /// 关闭 Run 的端点；之后的请求一律拒绝，不发往上游。
     pub fn close_run(&self, run_id: &str) {
         self.shared.grants().remove(run_id);
+    }
+
+    /// 测试接缝：在 `seam` 处调用一次 `hook`（之后清除）。
+    #[cfg(test)]
+    pub fn set_send_seam(&self, seam: SendSeam, hook: SendHook) {
+        *unpoisoned(&self.shared.send_seam) = Some((seam, hook));
     }
 
     /// 测试接缝：Run 仍开放时的 token，让测试以该 Run 的 Provider 身份发请求。
@@ -205,6 +239,8 @@ impl Shared {
                 );
             }
         };
+        #[cfg(test)]
+        self.seam(SendSeam::BeforeDecision, &run_id);
         let redactor = self.redactor.with(&token);
         let record = RequestRecord {
             method: parts.method.to_string(),
@@ -214,7 +250,13 @@ impl Shared {
         };
         let attempt_id = match self.begin(&run_id, &record) {
             Ok(id) => id,
-            Err(detail) => {
+            Err(Unsent::Closed) => {
+                return error_response(
+                    StatusCode::CONFLICT,
+                    "durio relay: Run 已停止或已结束，请求未发送",
+                );
+            }
+            Err(Unsent::Unrecorded(detail)) => {
                 self.trace_gap(&run_id, detail);
                 return error_response(
                     StatusCode::SERVICE_UNAVAILABLE,
@@ -222,12 +264,29 @@ impl Shared {
                 );
             }
         };
+        #[cfg(test)]
+        self.seam(SendSeam::AfterDecision, &run_id);
         let attempt = Attempt {
             run_id,
             id: attempt_id,
             redactor,
         };
-        self.forward(attempt, &parts.headers, &path, body).await
+        // 已判定发出：与上游的交换和记录放在独立任务里。Provider 中途断开（例如停止后中止）时这里的 future 随连接
+        // 被丢弃，已发出的请求仍记下它的真实结果（票 59）。
+        let exchange = tokio::spawn(self.forward(attempt, parts.headers, path, body));
+        exchange.await.unwrap_or_else(|_| {
+            error_response(StatusCode::BAD_GATEWAY, "durio relay: 转发任务异常结束")
+        })
+    }
+
+    #[cfg(test)]
+    fn seam(&self, at: SendSeam, run_id: &str) {
+        let mut seam = unpoisoned(&self.send_seam);
+        if seam.as_ref().is_some_and(|(s, _)| *s == at) {
+            let (_, hook) = seam.take().expect("刚核对过");
+            drop(seam);
+            hook(run_id);
+        }
     }
 
     fn authorize(&self, run_id: &str, headers: &HeaderMap) -> Result<String, &'static str> {
@@ -245,42 +304,61 @@ impl Shared {
         }
     }
 
-    /// 先存请求记录，再登记 ModelRequest／Attempt 并标记为发送中。失败时不得发往上游。
-    fn begin(&self, run_id: &str, record: &RequestRecord) -> Result<String, String> {
+    /// 先存请求记录，再做最终发送判定（端点仍开放）并在同一把锁内登记 ModelRequest／Attempt、标记为发送中。
+    /// 失败或端点已关闭时不得发往上游。
+    fn begin(&self, run_id: &str, record: &RequestRecord) -> Result<String, Unsent> {
         let json = serde_json::to_vec(record).expect("请求记录可序列化");
         let blob = self
             .deps
             .blobs
             .put(&json, "application/json")
-            .map_err(|e| format!("请求记录保存失败：{e}"))?;
+            .map_err(|e| Unsent::Unrecorded(format!("请求记录保存失败：{e}")))?;
         let carried: Vec<String> = tool_results(&record.body)
             .into_iter()
             .map(|(call_id, _)| call_id)
             .collect();
-        let mut store = self.store()?;
-        let ids = store
-            .begin_attempt(run_id, &record.method, &record.path, &blob, &carried)
-            .map_err(|e| match e {
-                BeginError::UnrecordedToolResult(call_id) => {
-                    format!("请求携带的工具结果 {call_id} 没有已记录的 ToolCall 结果")
-                }
-                BeginError::Store(e) => format!("模型调用登记失败：{e}"),
-            })?;
-        store
-            .mark_attempt_sent(&ids.attempt_id)
-            .map_err(|e| format!("模型调用发送状态写入失败：{e}"))?;
-        drop(store);
+        let open = self.grants();
+        if !open.contains_key(run_id) {
+            return Err(Unsent::Closed);
+        }
+        let ids = self.register(run_id, record, &blob, &carried)?;
+        drop(open);
         self.notify(RelayEvent::Recorded {
             run_id: run_id.to_owned(),
         });
+        Ok(ids)
+    }
+
+    /// 登记 ModelRequest／Attempt 并标记为发送中（调用方持有端点表的锁）。
+    fn register(
+        &self,
+        run_id: &str,
+        record: &RequestRecord,
+        blob: &crate::blob_store::BlobRef,
+        carried: &[String],
+    ) -> Result<String, Unsent> {
+        let mut store = self.store().map_err(Unsent::Unrecorded)?;
+        let ids = store
+            .begin_attempt(run_id, &record.method, &record.path, blob, carried)
+            .map_err(|e| {
+                Unsent::Unrecorded(match e {
+                    BeginError::UnrecordedToolResult(call_id) => {
+                        format!("请求携带的工具结果 {call_id} 没有已记录的 ToolCall 结果")
+                    }
+                    BeginError::Store(e) => format!("模型调用登记失败：{e}"),
+                })
+            })?;
+        store
+            .mark_attempt_sent(&ids.attempt_id)
+            .map_err(|e| Unsent::Unrecorded(format!("模型调用发送状态写入失败：{e}")))?;
         Ok(ids.attempt_id)
     }
 
     async fn forward(
         self: Arc<Self>,
         attempt: Attempt,
-        headers: &HeaderMap,
-        path: &str,
+        headers: HeaderMap,
+        path: String,
         body: Bytes,
     ) -> Response<Body> {
         let url = format!(
@@ -291,7 +369,7 @@ impl Shared {
             .client
             .post(url)
             .bearer_auth(&self.deps.upstream_credential);
-        for (name, value) in headers {
+        for (name, value) in &headers {
             if !is_credential(name.as_str()) && !HOP_HEADERS.contains(&name.as_str()) {
                 request = request.header(name, value);
             }

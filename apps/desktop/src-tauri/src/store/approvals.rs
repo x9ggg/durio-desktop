@@ -57,7 +57,8 @@ pub struct SavedRule {
 
 const VIEW_SELECT: &str =
     "SELECT a.id, a.run_id, a.tool_call_id, t.command, a.resources, a.purpose,
-        a.rule_version, a.requested_at, a.expires_at, a.state, a.saved_as_rule, a.detail, a.ended_at
+        a.rule_version, a.requested_at, a.expires_at, a.state, a.saved_as_rule, a.detail, a.ended_at,
+        a.revoked_at
      FROM approval a JOIN tool_call t ON t.id = a.tool_call_id";
 
 impl CoreStore {
@@ -146,6 +147,54 @@ impl CoreStore {
             .ok_or(rusqlite::Error::QueryReturnedNoRows)
     }
 
+    /// 撤销一次仍有效的批准（票 59）：只对已批准、尚未撤销的生效；已撤销为 Repeated，其余为 Refused。
+    /// 返回结论与审批此刻的视图；没有这次审批时为 None。
+    pub fn revoke_approval(
+        &mut self,
+        approval_id: &str,
+    ) -> rusqlite::Result<Option<(Decided, ApprovalView)>> {
+        let tx = self.conn.transaction()?;
+        let Some(before) = view(&tx, approval_id)? else {
+            return Ok(None);
+        };
+        let decided = match before.state {
+            ApprovalState::Approved { .. } => {
+                tx.execute(
+                    "UPDATE approval SET revoked_at = ?2 WHERE id = ?1 AND revoked_at IS NULL",
+                    params![approval_id, now_millis()],
+                )?;
+                Decided::Applied
+            }
+            ApprovalState::Revoked { .. } => Decided::Repeated,
+            _ => Decided::Refused,
+        };
+        let after = view(&tx, approval_id)?.expect("同一事务里刚读到的审批仍在");
+        tx.commit()?;
+        Ok(Some((decided, after)))
+    }
+
+    /// 删除一条仍生效的 Workspace 规则（票 59）：记下删除时刻（记录保留）并使规则集版本加一，同一事务。
+    /// 返回规则所属的 Workspace；没有这条规则或已删除时为 None。
+    pub fn remove_workspace_rule(&mut self, rule_id: i64) -> rusqlite::Result<Option<String>> {
+        let tx = self.conn.transaction()?;
+        let workspace_id: Option<String> = tx
+            .query_row(
+                "UPDATE workspace_rule SET removed_at = ?2 WHERE id = ?1 AND removed_at IS NULL
+                 RETURNING workspace_id",
+                params![rule_id, now_millis()],
+                |r| r.get(0),
+            )
+            .optional()?;
+        if let Some(workspace_id) = &workspace_id {
+            tx.execute(
+                "UPDATE workspace_rule_set SET version = version + 1 WHERE workspace_id = ?1",
+                [workspace_id],
+            )?;
+        }
+        tx.commit()?;
+        Ok(workspace_id)
+    }
+
     /// 宿主启动时：仍待批的审批一律过时。返回受影响的 Run。
     pub fn stale_pending_approvals(&mut self, detail: &str) -> rusqlite::Result<Vec<String>> {
         let tx = self.conn.transaction()?;
@@ -170,7 +219,8 @@ impl CoreStore {
     ) -> rusqlite::Result<Vec<(String, Vec<Resource>)>> {
         self.conn
             .prepare(
-                "SELECT id, resources FROM approval WHERE run_id = ?1 AND state = 'approved'
+                "SELECT id, resources FROM approval
+                 WHERE run_id = ?1 AND state = 'approved' AND revoked_at IS NULL
                  ORDER BY ended_at, rowid",
             )?
             .query_map([run_id], |r| Ok((r.get(0)?, from_json(r, 1)?)))?
@@ -191,7 +241,7 @@ impl CoreStore {
             .conn
             .prepare(
                 "SELECT id, path, action, purpose, approval_id, saved_at FROM workspace_rule
-                 WHERE workspace_id = ?1 ORDER BY id",
+                 WHERE workspace_id = ?1 AND removed_at IS NULL ORDER BY id",
             )?
             .query_map([workspace_id], rule_row)?
             .collect::<rusqlite::Result<_>>()?;
@@ -329,10 +379,22 @@ fn numbers(r: &rusqlite::Row<'_>) -> rusqlite::Result<[i64; 3]> {
     Ok([r.get(6)?, r.get(7)?, r.get(8)?])
 }
 
-/// 第 9–12 列：状态、是否保存为规则、过时原因、结束时间。
+/// 第 9–13 列：状态、是否保存为规则、过时原因、结束时间、撤销时间。
 fn state(r: &rusqlite::Row<'_>) -> rusqlite::Result<ApprovalState> {
     let kind: String = r.get(9)?;
-    Ok(approval_state(&kind, r.get(10)?, r.get(11)?, r.get(12)?))
+    let state = approval_state(&kind, r.get(10)?, r.get(11)?, r.get(12)?);
+    Ok(revoked(state, r.get(13)?))
+}
+
+/// 已批准且被撤销的审批读作已撤销（纯函数）。
+fn revoked(state: ApprovalState, revoked_at: Option<i64>) -> ApprovalState {
+    match (state, revoked_at) {
+        (ApprovalState::Approved { decided_at, .. }, Some(revoked_at)) => ApprovalState::Revoked {
+            decided_at,
+            revoked_at,
+        },
+        (state, _) => state,
+    }
 }
 
 /// 状态列的含义（schema 保证结束时间只在 pending 之外出现、原因只随 stale 出现）。

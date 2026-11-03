@@ -5,7 +5,8 @@ use std::path::{Path, PathBuf};
 use std::process::ExitStatus;
 
 use crate::{
-    AccessFailure, DirectoryIdentity, ExitCause, GroupSignal, Identified, Platform, SystemLocation,
+    AccessFailure, DirectoryIdentity, ExitCause, GroupSignal, Identified, Platform,
+    ProcessIdentity, RunningProcess, SystemLocation,
 };
 
 pub(crate) struct MacOs;
@@ -51,6 +52,78 @@ impl Platform for MacOs {
             (Some(code), _) => ExitCause::Code(code),
             // 已结束的子进程要么有退出码要么有终止信号。
             (None, signal) => ExitCause::Signal(signal.unwrap_or_default()),
+        }
+    }
+
+    fn running_process(&self, pid: u32) -> io::Result<Option<RunningProcess>> {
+        let pid_c =
+            libc::c_int::try_from(pid).map_err(|_| io::Error::from(io::ErrorKind::InvalidInput))?;
+        // SAFETY: proc_bsdinfo 是纯数据结构，全零是合法值。
+        let mut info: libc::proc_bsdinfo = unsafe { std::mem::zeroed() };
+        let size = std::mem::size_of::<libc::proc_bsdinfo>() as libc::c_int;
+        // SAFETY: 缓冲区是一个 proc_bsdinfo，大小如实给出。
+        let filled = unsafe {
+            libc::proc_pidinfo(
+                pid_c,
+                libc::PROC_PIDTBSDINFO,
+                0,
+                (&raw mut info).cast(),
+                size,
+            )
+        };
+        if filled == size {
+            return Ok(Some(RunningProcess {
+                identity: ProcessIdentity {
+                    pid,
+                    started_micros: info.pbi_start_tvsec * 1_000_000 + info.pbi_start_tvusec,
+                },
+                group: info.pbi_pgid,
+            }));
+        }
+        // 已退出（含尚未回收的僵尸）与不存在都是 ESRCH；其他（如 EPERM）不能当作已退出。
+        match io::Error::last_os_error() {
+            e if e.raw_os_error() == Some(libc::ESRCH) => Ok(None),
+            e => Err(e),
+        }
+    }
+
+    fn process_group_members(&self, group: u32) -> io::Result<Vec<u32>> {
+        let group =
+            u32::try_from(libc::pid_t::try_from(group).map_err(|_| io::ErrorKind::InvalidInput)?)
+                .expect("非负 pid_t 可放进 u32");
+        let mut capacity = 64;
+        loop {
+            let mut pids: Vec<libc::pid_t> = vec![0; capacity];
+            let bytes = (capacity * std::mem::size_of::<libc::pid_t>()) as libc::c_int;
+            // SAFETY: 缓冲区有 `bytes` 字节；proc_listpids 返回写入的字节数，失败为 -1。
+            let filled = unsafe {
+                libc::proc_listpids(PROC_PGRP_ONLY, group, pids.as_mut_ptr().cast(), bytes)
+            };
+            if filled < 0 {
+                return Err(io::Error::last_os_error());
+            }
+            if filled < bytes {
+                pids.truncate(filled as usize / std::mem::size_of::<libc::pid_t>());
+                return Ok(pids.into_iter().map(|pid| pid as u32).collect());
+            }
+            // 写满了：可能还有，放大后重新列出。
+            capacity *= 4;
+        }
+    }
+
+    fn child_exited(&self, pid: u32) -> io::Result<bool> {
+        let info = wait_unreaped(pid, libc::WNOHANG)?;
+        // 没有已退出的子进程时 si_pid 保持为 0。
+        // SAFETY: waitid 成功时 si_pid 已写入（或保持清零）。
+        Ok(unsafe { info.si_pid() } != 0)
+    }
+
+    fn wait_child_exited(&self, pid: u32) -> io::Result<()> {
+        loop {
+            match wait_unreaped(pid, 0) {
+                Err(e) if e.kind() == io::ErrorKind::Interrupted => continue,
+                other => return other.map(|_| ()),
+            }
         }
     }
 
@@ -316,6 +389,29 @@ const SYSTEM_DIRS: [&str; 10] = [
     "/cores",
     "/usr/local",
 ];
+
+/// waitid(P_PID) 只观察、不回收（WNOWAIT）子进程的退出；`flags` 可加 WNOHANG。
+fn wait_unreaped(pid: u32, flags: libc::c_int) -> io::Result<libc::siginfo_t> {
+    let id = libc::id_t::try_from(pid).map_err(|_| io::Error::from(io::ErrorKind::InvalidInput))?;
+    // SAFETY: siginfo_t 是纯数据结构，全零是合法值。
+    let mut info: libc::siginfo_t = unsafe { std::mem::zeroed() };
+    // SAFETY: info 是可写的 siginfo_t；WNOWAIT 不回收子进程。
+    let rc = unsafe {
+        libc::waitid(
+            libc::P_PID,
+            id,
+            &raw mut info,
+            libc::WEXITED | libc::WNOWAIT | flags,
+        )
+    };
+    if rc != 0 {
+        return Err(io::Error::last_os_error());
+    }
+    Ok(info)
+}
+
+/// libproc 的 `PROC_PGRP_ONLY`：按进程组列出进程（含尚未回收的已退出进程）。
+const PROC_PGRP_ONLY: u32 = 2;
 
 /// 成功返回 `Ok(None)`，系统调用失败返回 `Ok(Some(errno))`；pid 越界返回 `Err`。
 fn killpg(leader: u32, signal: libc::c_int) -> io::Result<Option<io::Error>> {

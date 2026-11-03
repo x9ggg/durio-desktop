@@ -9,7 +9,7 @@ description = "平台接缝：① 运行时定位、② 进程监督、③ 文�
 libc = "0.2"
 # ④ 凭证库：登录钥匙串的 SecItem 调用（与 native-tls 共用锁文件里的版本）。
 security-framework = "3"
-tokio = { version = "1", features = ["process"] }
+tokio = { version = "1", features = ["process", "time"] }
 
 [dev-dependencies]
 tokio = { version = "1", features = ["macros", "process", "rt", "time"] }

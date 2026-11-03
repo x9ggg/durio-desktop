@@ -565,6 +565,19 @@ const MIGRATIONS: &[&str] = &["
         saved_at INTEGER NOT NULL
     ) STRICT;
     ALTER TABLE tool_call ADD COLUMN access_sources TEXT;
+", "
+    -- 票 59：停止请求、撤销授权与进程收束（票 10「暂停、停止与控制范围」、票 08）。Run 另记用户的停止请求（时刻与
+    -- 原因），与它的结局分开。ToolCall 另记宿主为何要求停止它（与 Provider 的停止请求、实际结局都分开）、命令
+    -- 进程组的组长，以及该组的收束结果（JSON：已收束／未确认）；未确认时依赖它的资源保持占用。批准可被撤销
+    -- （撤销时刻），撤销后不再授权任何命令；规则可被删除（删除时刻，记录保留），删除使规则集版本加一。
+    -- 旧库没有这些事实，升级后为空，不补造停止请求、收束结果或撤销。
+    ALTER TABLE run ADD COLUMN stop_requested_at INTEGER;
+    ALTER TABLE run ADD COLUMN stop_reason TEXT;
+    ALTER TABLE tool_call ADD COLUMN host_stop TEXT;
+    ALTER TABLE tool_call ADD COLUMN process_leader INTEGER;
+    ALTER TABLE tool_call ADD COLUMN collection TEXT;
+    ALTER TABLE approval ADD COLUMN revoked_at INTEGER;
+    ALTER TABLE workspace_rule ADD COLUMN removed_at INTEGER;
 "];
 
 pub struct CoreStore {
@@ -1358,6 +1371,8 @@ mod tests {
             state: &state,
             output: None,
             stop_requested: false,
+            host_stop: None,
+            process: None,
         };
         store.finish_tool_call(&id, &end).unwrap();
         assert!(
@@ -1415,6 +1430,8 @@ mod tests {
                     state: &killed,
                     output: Some(&output),
                     stop_requested: false,
+                    host_stop: None,
+                    process: None,
                 },
             )
             .unwrap();

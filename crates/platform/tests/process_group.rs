@@ -96,7 +96,8 @@ async fn group_stays_alive_while_a_descendant_survives_the_reaped_leader() {
         "the background descendant keeps the group alive"
     );
     let deadline = tokio::time::Instant::now() + Duration::from_secs(5);
-    while platform.process_group_alive(pid).unwrap() {
+    // 被终止的成员短暂停留为僵尸时探测是 EPERM（票 59 复跑时在负载下遇到）：只有 ESRCH 证明组已消失。
+    while !matches!(platform.process_group_alive(pid), Ok(false)) {
         assert!(
             tokio::time::Instant::now() < deadline,
             "group should be gone after SIGKILL"
@@ -173,4 +174,148 @@ fn a_group_the_caller_may_not_signal_is_not_reported_as_gone() {
         !matches!(probe, Ok(false)),
         "a live group was reported as gone: {probe:?}"
     );
+}
+
+// ---- 票 59：进程身份、组成员与收束 ----
+
+use durio_platform::{GroupStop, Leader, ProcessIdentity, StopPlan, stop_group};
+
+fn now_micros() -> u64 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .unwrap()
+        .as_micros() as u64
+}
+
+/// 等子进程退出但不回收：之后它在组里是僵尸。
+async fn exited_unreaped(pid: u32) {
+    let platform = durio_platform::current();
+    for _ in 0..400 {
+        if platform.child_exited(pid).unwrap() {
+            return;
+        }
+        tokio::time::sleep(Duration::from_millis(10)).await;
+    }
+    panic!("the child never exited");
+}
+
+#[tokio::test]
+async fn a_running_process_is_known_by_its_start_and_group_and_an_exited_unreaped_one_keeps_its_place()
+ {
+    let before = now_micros();
+    let (mut child, pid) = spawn_group("sleep 30");
+    let platform = durio_platform::current();
+
+    let running = platform.running_process(pid).unwrap().expect("it runs");
+    let members = platform.process_group_members(pid).unwrap();
+    let exited_while_running = platform.child_exited(pid).unwrap();
+    platform
+        .signal_process_group(pid, GroupSignal::Kill)
+        .unwrap();
+    exited_unreaped(pid).await;
+
+    assert_eq!(running.identity.pid, pid);
+    assert_eq!(running.group, pid, "it leads its own group");
+    let started = running.identity.started_micros;
+    assert!(
+        (before.saturating_sub(1_000_000)..=now_micros()).contains(&started),
+        "started at {started}, spawned after {before}"
+    );
+    assert_eq!(members, [pid]);
+    assert!(!exited_while_running);
+    assert_eq!(
+        platform.running_process(pid).unwrap(),
+        None,
+        "an exited process no longer runs"
+    );
+    assert_eq!(
+        platform.process_group_members(pid).unwrap(),
+        [pid],
+        "until it is reaped its pid still holds the group"
+    );
+    assert!(
+        platform.child_exited(pid).unwrap(),
+        "observing does not reap"
+    );
+    child.wait().await.unwrap();
+    assert_eq!(
+        platform.process_group_members(pid).unwrap(),
+        Vec::<u32>::new()
+    );
+}
+
+const QUICK: StopPlan = StopPlan {
+    grace: Duration::from_secs(2),
+    kill_wait: Duration::from_secs(3),
+};
+
+#[tokio::test]
+async fn a_group_that_exits_on_terminate_within_the_grace_is_never_killed() {
+    let (mut child, pid) = spawn_group("sleep 30 & wait");
+    let platform = durio_platform::current();
+
+    let stopped = stop_group(&platform, pid, Leader::Owned, QUICK).await;
+
+    assert_eq!(stopped, GroupStop::Collected { forced: false });
+    let status = child.wait().await.unwrap();
+    assert_eq!(
+        platform.exit_cause(status),
+        durio_platform::ExitCause::Signal(15)
+    );
+}
+
+#[tokio::test]
+async fn members_that_ignore_terminate_are_killed_after_the_grace_until_none_runs() {
+    let (mut child, pid) = spawn_group(
+        // 后台的 sleep 也继承了忽略 SIGTERM：用 SIGKILL 结束它们，否则风暴会在宽限期里堆积成千上万个进程。
+        "trap '' TERM; for i in 1 2 3 4; do (while :; do sleep 30 & kill -9 $!; done) & done; wait",
+    );
+    let platform = durio_platform::current();
+    tokio::time::sleep(Duration::from_millis(200)).await; // 让 trap 与后台成员先就位
+    let started = tokio::time::Instant::now();
+
+    let stopped = stop_group(&platform, pid, Leader::Owned, QUICK).await;
+    assert_eq!(stopped, GroupStop::Collected { forced: true });
+    assert!(
+        started.elapsed() >= QUICK.grace,
+        "terminate first, kill only after the grace"
+    );
+    child.wait().await.unwrap();
+    // 收束只要求没有运行中的成员；被终止的成员可能还要片刻才由 launchd 回收（期间探测为 EPERM），之后组才消失
+    // （只有 ESRCH 证明）。
+    let mut gone = false;
+    for _ in 0..80 {
+        if let Ok(false) = platform.process_group_alive(pid) {
+            gone = true;
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(25)).await;
+    }
+    assert!(gone, "no member outlived the stop");
+}
+
+#[tokio::test]
+async fn a_recorded_leader_that_is_not_the_same_process_any_more_is_never_signalled() {
+    let (mut child, pid) = spawn_group("sleep 30");
+    let platform = durio_platform::current();
+    let actual = platform.running_process(pid).unwrap().unwrap().identity;
+    // 同一 pid、另一启动时刻：记录的是另一个进程（pid 已被复用）。
+    let recorded = ProcessIdentity {
+        started_micros: actual.started_micros + 1,
+        ..actual
+    };
+
+    let stopped = stop_group(&platform, pid, Leader::Recorded(recorded), QUICK).await;
+
+    assert!(
+        matches!(stopped, GroupStop::Unconfirmed { .. }),
+        "{stopped:?}"
+    );
+    assert!(
+        child.try_wait().unwrap().is_none(),
+        "the unrelated process was left alone"
+    );
+    let same = stop_group(&platform, pid, Leader::Recorded(actual), QUICK).await;
+    assert_eq!(same, GroupStop::Collected { forced: false });
+    child.wait().await.unwrap();
 }

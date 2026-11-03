@@ -9,10 +9,13 @@ use std::io;
 use std::path::{Path, PathBuf};
 use std::process::ExitStatus;
 
+mod group;
 #[cfg(target_os = "macos")]
 mod keychain;
 #[cfg(target_os = "macos")]
 mod macos;
+
+pub use group::{GroupStop, Leader, StopPlan, running_members, stop_group};
 
 pub trait Platform {
     /// ① 随包 Node 在 sidecar 目录（`scripts/fetch-sidecars.mjs` 的输出）中的可执行文件。
@@ -33,6 +36,19 @@ pub trait Platform {
 
     /// ② 子进程如何结束。
     fn exit_cause(&self, status: ExitStatus) -> ExitCause;
+
+    /// ② 仍在运行的进程的身份与所在进程组。已退出（含尚未回收的僵尸）或不存在时为 `Ok(None)`；
+    /// 无权查看等其他失败返回 `Err`，调用方不能把它当作已退出。
+    fn running_process(&self, pid: u32) -> io::Result<Option<RunningProcess>>;
+
+    /// ② 进程组此刻的成员 pid，含已退出、尚未回收的成员。组不存在时为空。
+    fn process_group_members(&self, group: u32) -> io::Result<Vec<u32>>;
+
+    /// ② 子进程 `pid` 是否已退出。只观察、不回收：回收之前它的 pid（也是它所在组的组号）不会被复用。
+    fn child_exited(&self, pid: u32) -> io::Result<bool>;
+
+    /// ② 阻塞到子进程 `pid` 退出为止；同样只观察、不回收。在阻塞线程上调用。
+    fn wait_child_exited(&self, pid: u32) -> io::Result<()>;
 
     /// ① 当前用户在账户记录中的主目录；不受 `HOME` 环境变量影响。
     fn user_home(&self) -> io::Result<PathBuf>;
@@ -123,6 +139,20 @@ pub enum GroupSignal {
     Terminate,
     /// 强制终止。
     Kill,
+}
+
+/// ② 一个进程实例：pid 会被复用，与启动时刻（微秒）一起才识别同一个进程。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct ProcessIdentity {
+    pub pid: u32,
+    pub started_micros: u64,
+}
+
+/// ② 一个仍在运行的进程：它的身份与此刻所在的进程组。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct RunningProcess {
+    pub identity: ProcessIdentity,
+    pub group: u32,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

@@ -17,6 +17,7 @@ import type {
   RunReadiness,
   RunStatus,
   RunSummary,
+  StopAnswer,
   StreamEvent,
   ToolCallRecords,
   ToolCallState,
@@ -196,12 +197,14 @@ export const DOT: Record<Tone, string> = { ok: 'bg-ok', err: 'bg-err', active: '
 export function runRow(run: RunSummary, live: string | undefined, selected: boolean) {
   const status = describeRun(run.status);
   const gap = run.traceGap === null ? '' : `Trace 记录缺口：${run.traceGap}`;
+  const stop = stopView(run);
   return {
     label: status.label,
     dot: DOT[status.tone],
     output: runOutput(run, live),
-    note: [status.detail, gap].filter(Boolean).join(' · '),
+    note: [status.detail, gap, stop.note].filter(Boolean).join(' · '),
     selected,
+    canStop: stop.canStop,
   };
 }
 
@@ -275,10 +278,13 @@ export function describeToolCall(tool: ToolCallView, requests: ModelRequestView[
     ['来源', `${requestName(requests, tool.proposedBy)} 的响应`],
     ['结果交给模型', tool.resultRequestId === null ? '尚未交给模型' : requestName(requests, tool.resultRequestId)],
     ['完整输出', tool.outputBytes === null ? '未保存' : `${tool.outputBytes} 字节`],
+    ['宿主停止', tool.hostStop ?? '无'],
+    ['进程收束', collectionFact(tool)],
   ];
+  const stops = `${tool.stopRequested ? ' · 已请求停止' : ''}${tool.hostStop === null ? '' : ' · 宿主已要求停止'}`;
   return {
-    tone: status.tone,
-    label: `ToolCall #${tool.seq} · ${tool.tool} · ${status.label}${tool.stopRequested ? ' · 已请求停止' : ''}`,
+    tone: tool.collection?.state === 'pending' ? 'err' : status.tone,
+    label: `ToolCall #${tool.seq} · ${tool.tool} · ${status.label}${stops}`,
     detail: status.detail,
     facts,
   };
@@ -365,4 +371,46 @@ export function describeChangeBatch(batch: ChangeBatchView) {
     excluded: base ? base.exclusions.map((e) => `${e.path} — ${EXCLUSION[e.rule]}`) : [],
     gaps: base ? base.gaps.map((g) => `${g.path} — ${gapText(g.reason)}`) : [],
   };
+}
+
+/**
+ * 票 59：Run 的停止控制。请求、生效与资源结果分开说：执行中且没有请求过停止才可停止；已请求而仍在执行为正在停止；
+ * 进程收束仍未确认时为停止未决（Workspace 写入占用保持），不因 Run 已结束就说已停止。
+ */
+export function stopView(run: RunSummary): { canStop: boolean; note: string } {
+  const live = run.status.state === 'accepted' || run.status.state === 'running';
+  const stop = run.stopRequest;
+  if (run.unsettledProcesses > 0) {
+    return {
+      canStop: false,
+      note: `停止未决：${run.unsettledProcesses} 个命令的进程收束未确认，Workspace 写入占用保持`,
+    };
+  }
+  if (stop === null) return { canStop: live, note: '' };
+  const note = live ? `正在停止（${stop.reason}）：不再派发新动作，正在收束在途工作` : `已按请求停止（${stop.reason}）`;
+  return { canStop: false, note };
+}
+
+/** 票 59：宿主对停止请求的处理结果。 */
+export function stopAnswerLine(answer: StopAnswer): { tone: Tone; text: string } {
+  switch (answer.kind) {
+    case 'stopping':
+      return { tone: 'ok', text: '已停止派发，正在收束在途工作' };
+    case 'repeated':
+      return { tone: 'ok', text: '此前已请求停止' };
+    case 'ended':
+      return { tone: 'ok', text: 'Run 已结束，没有可停止的执行' };
+  }
+}
+
+/** 票 59：命令进程组的收束结果；未确认时说明 Workspace 写入占用保持。 */
+function collectionFact(tool: ToolCallView): string {
+  const collection = tool.collection;
+  if (collection === null) return '—（命令没有启动）';
+  if (collection.state === 'pending') {
+    const running = collection.running.length === 0 ? '' : ` · 仍在运行 ${collection.running.join('、')}`;
+    return `未确认：${collection.detail}${running} · Workspace 写入占用保持`;
+  }
+  const forced = collection.forced ? ' · 宽限期满后强制终止过' : '';
+  return `已收束${forced} · 组长 pid ${tool.processLeader ?? '未知'} 的进程组里已没有运行中的成员`;
 }

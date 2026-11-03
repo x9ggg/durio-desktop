@@ -12,7 +12,7 @@ use std::process::Stdio;
 use std::sync::Arc;
 use std::time::Duration;
 
-use durio_platform::{ExitCause, GroupSignal, Platform};
+use durio_platform::{ExitCause, GroupStop, Leader, Platform, StopPlan, stop_group};
 use durio_protocol::app::{GatewayFailure, GatewayStatus, GatewayStatusUpdate};
 use durio_protocol::control::{
     Capabilities, ENV_INSTANCE, ENV_SOCKET, ENV_TOKEN, GatewayFrame, HostFrame, RejectReason,
@@ -583,41 +583,22 @@ pub(crate) enum Collected {
     Unconfirmed(std::io::ErrorKind),
 }
 
-/// 先请求整组协作退出；宽限期内整组未收束（不只看组长）再强制终止。
-/// 组一旦确认消失就不再发信号：组号此后可能被复用。
+/// 先请求整组协作退出；宽限期内整组未收束（不只看组长）再反复强制终止，直到组里没有运行中的成员或到期
+/// （票 59，[`stop_group`]）。组长是本进程的子进程：尚未回收时组号不会被复用；组长已自行退出并被回收时，
+/// 组号只在组里仍有成员时被占用，每次发信号前都先确认仍有运行中的成员。
 pub(crate) async fn terminate(platform: &impl Platform, child: &mut Child, pid: u32) -> Collected {
-    let _ = platform.signal_process_group(pid, GroupSignal::Terminate);
-    if let Ok(false) = observe_group_within(platform, child, pid, TERMINATE_GRACE).await {
-        return Collected::OnTerminate;
-    }
-    let _ = platform.signal_process_group(pid, GroupSignal::Kill);
-    match observe_group_within(platform, child, pid, KILL_WAIT).await {
-        Ok(false) => Collected::AfterKill,
-        Ok(true) => Collected::Lingering,
-        Err(e) => Collected::Unconfirmed(e.kind()),
-    }
-}
-
-/// 回收组长后探测整组，直到确认组已消失（`Ok(false)`）或到期；到期时交出最后一次观测。
-/// 组消失前组号不会被复用，所以期间发信号不会波及其他进程。
-async fn observe_group_within(
-    platform: &impl Platform,
-    child: &mut Child,
-    pid: u32,
-    limit: Duration,
-) -> std::io::Result<bool> {
-    let deadline = tokio::time::Instant::now() + limit;
-    loop {
-        let leader_reaped = !matches!(child.try_wait(), Ok(None));
-        let observed = if leader_reaped {
-            platform.process_group_alive(pid)
-        } else {
-            Ok(true)
-        };
-        if matches!(observed, Ok(false)) || tokio::time::Instant::now() >= deadline {
-            return observed;
-        }
-        tokio::time::sleep(Duration::from_millis(25)).await;
+    let plan = StopPlan {
+        grace: TERMINATE_GRACE,
+        kill_wait: KILL_WAIT,
+    };
+    let stopped = stop_group(platform, pid, Leader::Owned, plan).await;
+    // 收束之后才回收组长（仍在运行时不阻塞）。
+    let _ = child.try_wait();
+    match stopped {
+        GroupStop::Collected { forced: false } => Collected::OnTerminate,
+        GroupStop::Collected { forced: true } => Collected::AfterKill,
+        GroupStop::Lingering(_) => Collected::Lingering,
+        GroupStop::Unconfirmed { kind, .. } => Collected::Unconfirmed(kind),
     }
 }
 
@@ -690,6 +671,7 @@ async fn open_log(path: &Path) -> std::io::Result<tokio::fs::File> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use durio_platform::GroupSignal;
 
     struct Fixture {
         _data: tempfile::TempDir,
@@ -1770,6 +1752,129 @@ mod tests {
         );
     }
 
+    /// 票 59：macOS 上一次 killpg 会漏掉与它同时正在 fork 出来的子进程（见 deliveries/p1-fix-supervisor-stop-flake）。
+    /// 这里的平台让组里一个成员躲过第一次强制终止：收束要再发，直到组里没有运行中的成员才报告已收束。
+    #[tokio::test]
+    async fn terminate_keeps_killing_until_a_member_that_escaped_the_first_kill_is_gone() {
+        let mut command = tokio::process::Command::new("/bin/sh");
+        command
+            .args(["-c", "trap '' TERM; while :; do sleep 1; done"])
+            .stdin(Stdio::null())
+            .stdout(Stdio::null())
+            .stderr(Stdio::null());
+        durio_platform::current().own_process_group(&mut command);
+        let mut child = command.spawn().unwrap();
+        let pid = child.id().unwrap();
+        let platform = Escapee {
+            group: pid,
+            kills: Default::default(),
+        };
+
+        let collected = terminate(&platform, &mut child, pid).await;
+        let _ = durio_platform::current().signal_process_group(pid, GroupSignal::Kill);
+
+        assert_eq!(collected, Collected::AfterKill);
+        assert!(
+            *platform.kills.lock().unwrap() >= 2,
+            "killed again after the escape"
+        );
+    }
+
+    /// 组里只有一个（虚构的）成员：忽略 SIGTERM，躲过第一次 SIGKILL，第二次才消失。
+    struct Escapee {
+        group: u32,
+        kills: std::sync::Mutex<u32>,
+    }
+
+    impl Escapee {
+        fn running(&self) -> bool {
+            *self.kills.lock().unwrap() < 2
+        }
+    }
+
+    impl Platform for Escapee {
+        fn signal_process_group(&self, _leader: u32, signal: GroupSignal) -> std::io::Result<bool> {
+            if signal == GroupSignal::Kill {
+                *self.kills.lock().unwrap() += 1;
+            }
+            Ok(self.running())
+        }
+        fn process_group_alive(&self, _leader: u32) -> std::io::Result<bool> {
+            Ok(self.running())
+        }
+        fn process_group_members(&self, _group: u32) -> std::io::Result<Vec<u32>> {
+            Ok(if self.running() {
+                vec![1_000_001]
+            } else {
+                vec![]
+            })
+        }
+        fn running_process(
+            &self,
+            pid: u32,
+        ) -> std::io::Result<Option<durio_platform::RunningProcess>> {
+            Ok(self.running().then_some(durio_platform::RunningProcess {
+                identity: durio_platform::ProcessIdentity {
+                    pid,
+                    started_micros: 1,
+                },
+                group: self.group,
+            }))
+        }
+        fn exit_cause(&self, status: std::process::ExitStatus) -> ExitCause {
+            durio_platform::current().exit_cause(status)
+        }
+        fn child_exited(&self, _pid: u32) -> std::io::Result<bool> {
+            Ok(!self.running())
+        }
+        fn wait_child_exited(&self, _pid: u32) -> std::io::Result<()> {
+            unreachable!()
+        }
+        fn node_executable(&self, _: &Path) -> PathBuf {
+            unreachable!()
+        }
+        fn create_private_dir(&self, _: &Path) -> std::io::Result<()> {
+            unreachable!()
+        }
+        fn own_process_group(&self, _: &mut tokio::process::Command) {
+            unreachable!()
+        }
+        fn user_home(&self) -> std::io::Result<PathBuf> {
+            unreachable!()
+        }
+        fn login_shell(&self) -> std::io::Result<PathBuf> {
+            unreachable!()
+        }
+        fn user_id(&self) -> u32 {
+            unreachable!()
+        }
+        fn credential_store(&self, _: &Path) -> PathBuf {
+            unreachable!()
+        }
+        fn system_location(&self, _: &Path) -> Option<durio_platform::SystemLocation> {
+            unreachable!()
+        }
+        fn access_failure(&self, _: &std::io::Error) -> durio_platform::AccessFailure {
+            unreachable!()
+        }
+        fn directory_identity(
+            &self,
+            _: &Path,
+            _: &std::fs::Metadata,
+        ) -> std::io::Result<durio_platform::Identified> {
+            unreachable!()
+        }
+        fn open_externally(&self, _: &Path, _: bool) -> std::io::Result<()> {
+            unreachable!()
+        }
+        fn rename_exclusive(&self, _: &Path, _: &Path) -> std::io::Result<()> {
+            unreachable!()
+        }
+        fn move_to_trash(&self, _: &Path) -> std::io::Result<()> {
+            unreachable!()
+        }
+    }
+
     /// 信号照常送达、但组探测总被拒绝（如沙箱禁止发信号时的 EPERM）的平台。
     struct ProbeDenied;
 
@@ -1788,6 +1893,21 @@ mod tests {
         }
         fn process_group_alive(&self, _leader: u32) -> std::io::Result<bool> {
             Err(std::io::ErrorKind::PermissionDenied.into())
+        }
+        fn process_group_members(&self, _group: u32) -> std::io::Result<Vec<u32>> {
+            Err(std::io::ErrorKind::PermissionDenied.into())
+        }
+        fn running_process(
+            &self,
+            pid: u32,
+        ) -> std::io::Result<Option<durio_platform::RunningProcess>> {
+            durio_platform::current().running_process(pid)
+        }
+        fn child_exited(&self, pid: u32) -> std::io::Result<bool> {
+            durio_platform::current().child_exited(pid)
+        }
+        fn wait_child_exited(&self, pid: u32) -> std::io::Result<()> {
+            durio_platform::current().wait_child_exited(pid)
         }
         fn exit_cause(&self, status: std::process::ExitStatus) -> ExitCause {
             durio_platform::current().exit_cause(status)

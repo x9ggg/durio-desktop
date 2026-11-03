@@ -380,3 +380,107 @@ fn an_answer_that_cannot_be_written_changes_nothing() {
         (0, vec![])
     );
 }
+
+// ---- 票 59：撤销批准与删除规则 ----
+
+#[test]
+fn a_revoked_approval_grants_nothing_any_more_and_revoking_again_changes_nothing() {
+    let mut fx = fx();
+    accept(&mut fx, "r1");
+    let tool = call(&mut fx, "r1", 1);
+    let id = request(
+        &mut fx,
+        "r1",
+        &tool,
+        &[resource("outside", AccessAction::Write)],
+    );
+    fx.store.decide_approval(&id, &approve(false)).unwrap();
+    let pending_tool = call(&mut fx, "r1", 2);
+    let pending = request(
+        &mut fx,
+        "r1",
+        &pending_tool,
+        &[resource("x", AccessAction::Read)],
+    );
+
+    let revoked = fx.store.revoke_approval(&id).unwrap();
+    let again = fx.store.revoke_approval(&id).unwrap();
+    let not_approved = fx.store.revoke_approval(&pending).unwrap();
+
+    let (Decided::Applied, view) = revoked.expect("the approval exists") else {
+        panic!("an approved approval is revoked once");
+    };
+    let ApprovalState::Revoked {
+        decided_at,
+        revoked_at,
+    } = view.state
+    else {
+        panic!("revoked: {:?}", view.state);
+    };
+    assert!(decided_at > 0 && revoked_at >= decided_at);
+    assert!(matches!(again, Some((Decided::Repeated, _))));
+    assert!(
+        matches!(&not_approved, Some((Decided::Refused, v)) if v.state == ApprovalState::Pending),
+        "only an approval in force can be revoked: {not_approved:?}"
+    );
+    assert_eq!(
+        fx.store.approved_resources("r1").unwrap(),
+        [],
+        "the revoked approval grants nothing"
+    );
+    assert!(
+        matches!(
+            fx.store
+                .decide_approval(&id, &approve(false))
+                .unwrap()
+                .unwrap()
+                .0,
+            Decided::Refused
+        ),
+        "a late approval does not bring it back"
+    );
+    assert_eq!(fx.store.revoke_approval("no-such").unwrap(), None);
+}
+
+#[test]
+fn removing_a_rule_hides_it_bumps_the_rule_version_and_keeps_its_history() {
+    let mut fx = fx();
+    accept(&mut fx, "r1");
+    let tool = call(&mut fx, "r1", 1);
+    let id = request(
+        &mut fx,
+        "r1",
+        &tool,
+        &[
+            resource("outside", AccessAction::Write),
+            resource("cache", AccessAction::Read),
+        ],
+    );
+    fx.store.decide_approval(&id, &approve(true)).unwrap();
+    let (before, rules) = fx.store.workspace_rules(&fx.workspace_id).unwrap();
+    let (removed, kept) = (rules[0].id, rules[1].id);
+
+    let first = fx.store.remove_workspace_rule(removed).unwrap();
+    let again = fx.store.remove_workspace_rule(removed).unwrap();
+
+    assert_eq!(first.as_deref(), Some(fx.workspace_id.as_str()));
+    assert_eq!(again, None, "a removed rule is not removed twice");
+    let (after, rules) = fx.store.workspace_rules(&fx.workspace_id).unwrap();
+    assert_eq!(after, before + 1, "the rule set changed");
+    assert_eq!(
+        rules.iter().map(|r| r.id).collect::<Vec<_>>(),
+        [kept],
+        "the removed rule no longer applies"
+    );
+    let history: i64 = fx
+        .store
+        .conn
+        .query_row(
+            "SELECT count(*) FROM workspace_rule WHERE id = ?1 AND removed_at IS NOT NULL",
+            [removed],
+            |r| r.get(0),
+        )
+        .unwrap();
+    assert_eq!(history, 1, "the rule's history is kept");
+    assert_eq!(fx.store.remove_workspace_rule(9999).unwrap(), None);
+}

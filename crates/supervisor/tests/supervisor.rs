@@ -8,7 +8,7 @@ use durio_platform::Platform;
 use durio_protocol::PROTOCOL_VERSION;
 use durio_protocol::supervisor::{
     ENV_SUPERVISOR_RUN, ENV_SUPERVISOR_SOCKET, ENV_SUPERVISOR_TOKEN, ExecExit, ExecutionGrant,
-    SupervisorCommand, SupervisorFrame,
+    ProcessCollection, SupervisorCommand, SupervisorFrame,
 };
 use tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader, Lines};
 use tokio::net::unix::{OwnedReadHalf, OwnedWriteHalf};
@@ -78,7 +78,7 @@ async fn connected_via(launcher: &[&str]) -> Host {
         write,
     };
     assert_eq!(
-        host.next().await,
+        host.next_frame().await,
         SupervisorFrame::Hello {
             protocol_version: PROTOCOL_VERSION,
             run_id: "run-1".into(),
@@ -96,13 +96,23 @@ impl Host {
         self.write.write_all(&line).await.unwrap();
     }
 
-    async fn next(&mut self) -> SupervisorFrame {
+    async fn next_frame(&mut self) -> SupervisorFrame {
         let line = tokio::time::timeout(Duration::from_secs(20), self.lines.next_line())
             .await
             .expect("a frame in time")
             .unwrap()
             .expect("connection open");
         serde_json::from_str(&line).unwrap()
+    }
+
+    /// 下一个结果帧（跳过命令启动的身份帧）。
+    async fn next(&mut self) -> SupervisorFrame {
+        loop {
+            match self.next_frame().await {
+                SupervisorFrame::Started { .. } => {}
+                frame => return frame,
+            }
+        }
     }
 
     fn exec(&self, exec_id: u64, command: &str) -> SupervisorCommand {
@@ -159,11 +169,30 @@ impl Host {
     }
 
     async fn run(&mut self, command: SupervisorCommand) -> (ExecExit, String) {
+        let (exit, output, _) = self.run_collected(command).await;
+        (exit, output)
+    }
+
+    /// 同 [`Host::run`]，另返回收束结果。
+    async fn run_collected(
+        &mut self,
+        command: SupervisorCommand,
+    ) -> (ExecExit, String, ProcessCollection) {
         self.send(command).await;
-        let SupervisorFrame::Finished { exit, output, .. } = self.next().await else {
+        self.finished().await
+    }
+
+    async fn finished(&mut self) -> (ExecExit, String, ProcessCollection) {
+        let SupervisorFrame::Finished {
+            exit,
+            output,
+            collection,
+            ..
+        } = self.next().await
+        else {
             panic!("expected Finished");
         };
-        (exit, output)
+        (exit.expect("the leader exited"), output, collection)
     }
 }
 
@@ -205,11 +234,13 @@ async fn a_command_runs_in_its_cwd_with_only_the_given_environment_and_reports_o
         exec_id,
         exit,
         output,
+        collection,
     } = host.next().await
     else {
         panic!("expected Finished");
     };
-    assert_eq!((exec_id, exit), (1, ExecExit::Code { code: 7 }));
+    assert_eq!((exec_id, exit), (1, Some(ExecExit::Code { code: 7 })));
+    assert_eq!(collection, ProcessCollection::Collected { forced: false });
     let lines: Vec<&str> = output.lines().collect();
     assert_eq!(&lines[..3], ["out", "err", host.work.to_str().unwrap()]);
     let names: Vec<&str> = lines[3..]
@@ -233,7 +264,10 @@ async fn a_kill_that_arrives_with_its_exec_stops_the_command_before_it_starts() 
     let mut batch = Vec::new();
     for command in [
         host.exec(1, "sleep 0.15; printf 'EXECUTED\\n' > marker.txt"),
-        SupervisorCommand::Kill { exec_id: 1 },
+        SupervisorCommand::Stop {
+            exec_id: 1,
+            grace_ms: 2000,
+        },
     ] {
         batch.extend(serde_json::to_vec(&command).unwrap());
         batch.push(b'\n');
@@ -250,19 +284,127 @@ async fn a_kill_that_arrives_with_its_exec_stops_the_command_before_it_starts() 
 }
 
 #[tokio::test]
-async fn kill_stops_the_whole_process_group_of_that_command() {
+async fn a_stop_reaches_the_whole_process_group_of_that_command_and_asks_it_to_exit_first() {
     let mut host = connected().await;
     let exec = host.exec(2, "sleep 30 & echo $! > bg.pid; wait");
     host.send(exec).await;
     let background = wait_for_file(&host.work.join("bg.pid")).await;
 
-    host.send(SupervisorCommand::Kill { exec_id: 2 }).await;
+    host.send(SupervisorCommand::Stop {
+        exec_id: 2,
+        grace_ms: 2000,
+    })
+    .await;
 
-    let SupervisorFrame::Finished { exec_id, exit, .. } = host.next().await else {
-        panic!("expected Finished");
-    };
-    assert_eq!((exec_id, exit), (2, ExecExit::Signal { signal: 9 }));
+    let (exit, _, collection) = host.finished().await;
+    assert_eq!(
+        exit,
+        ExecExit::Signal { signal: 15 },
+        "terminated, not killed"
+    );
+    assert_eq!(collection, ProcessCollection::Collected { forced: false });
     assert!(!alive(&background), "the background child is gone too");
+}
+
+/// 票 59：命令进程启动即回报组长与启动时刻，宿主据此在控制通道断开后仍能核对它的进程组。
+#[tokio::test]
+async fn a_started_command_reports_its_leader_and_start_before_its_result() {
+    let mut host = connected().await;
+    host.send(host.exec(8, "echo $$ > shell.pid; exit 4")).await;
+
+    let SupervisorFrame::Started {
+        exec_id,
+        leader,
+        started_micros,
+    } = host.next_frame().await
+    else {
+        panic!("the start is reported first");
+    };
+    let (exit, _, collection) = host.finished().await;
+
+    assert_eq!(exec_id, 8);
+    let shell = std::fs::read_to_string(host.work.join("shell.pid")).unwrap();
+    assert_eq!(
+        leader.to_string(),
+        shell.trim(),
+        "the leader is the command's shell"
+    );
+    assert!(started_micros.is_some_and(|t| t > 0), "{started_micros:?}");
+    assert_eq!(exit, ExecExit::Code { code: 4 });
+    assert_eq!(collection, ProcessCollection::Collected { forced: false });
+}
+
+/// 票 59：协作退出——命令在宽限期内响应停止自行退出，保留它的真实退出与输出，不再强制终止。
+#[tokio::test]
+async fn a_command_that_exits_on_the_stop_within_the_grace_keeps_its_own_exit() {
+    let mut host = connected().await;
+    let exec = host.exec(
+        9,
+        "trap 'echo TERMINATED; exit 5' TERM; echo $$ > shell.pid; while :; do sleep 0.05; done",
+    );
+    host.send(exec).await;
+    wait_for_file(&host.work.join("shell.pid")).await;
+
+    host.send(SupervisorCommand::Stop {
+        exec_id: 9,
+        grace_ms: 5000,
+    })
+    .await;
+
+    let (exit, output, collection) = host.finished().await;
+    assert_eq!(exit, ExecExit::Code { code: 5 });
+    assert!(output.contains("TERMINATED"), "{output}");
+    assert_eq!(collection, ProcessCollection::Collected { forced: false });
+}
+
+/// 票 59：组长响应停止退出后，忽略 SIGTERM 的后台 writer 在宽限期满后被强制终止；在此之前组长保持未回收
+/// （僵尸），组号不会被复用，强制终止不会落到无关进程上。
+#[tokio::test]
+async fn a_background_writer_that_ignores_the_stop_is_killed_after_the_grace_while_the_leader_is_held()
+ {
+    let mut host = connected().await;
+    let exec = host.exec(
+        10,
+        "(trap '' TERM; while :; do echo x >> writer.log; sleep 0.02; done) & echo $! > writer.pid; \
+         echo $$ > shell.pid; wait",
+    );
+    host.send(exec).await;
+    let shell = wait_for_file(&host.work.join("shell.pid")).await;
+    let writer = wait_for_file(&host.work.join("writer.pid")).await;
+
+    host.send(SupervisorCommand::Stop {
+        exec_id: 10,
+        grace_ms: 1500,
+    })
+    .await;
+    tokio::time::sleep(Duration::from_millis(500)).await;
+    let leader_during_grace = process_state(&shell);
+    let writer_during_grace = alive(&writer);
+
+    let (exit, _, collection) = host.finished().await;
+    assert!(
+        leader_during_grace.contains('Z'),
+        "the leader exited on the stop but is not reaped yet: {leader_during_grace:?}"
+    );
+    assert!(writer_during_grace, "the writer ignored the stop");
+    assert_eq!(exit, ExecExit::Signal { signal: 15 });
+    assert_eq!(collection, ProcessCollection::Collected { forced: true });
+    assert!(!alive(&writer), "the writer was killed after the grace");
+    let written = std::fs::read_to_string(host.work.join("writer.log")).unwrap();
+    tokio::time::sleep(Duration::from_millis(200)).await;
+    assert_eq!(
+        std::fs::read_to_string(host.work.join("writer.log")).unwrap(),
+        written,
+        "nothing writes any more"
+    );
+}
+
+fn process_state(pid: &str) -> String {
+    let out = std::process::Command::new("/bin/ps")
+        .args(["-o", "stat=", "-p", pid])
+        .output()
+        .unwrap();
+    String::from_utf8_lossy(&out.stdout).trim().to_owned()
 }
 
 /// 没有后台作业：命令结束时，它留在后台的进程随进程组一起终止。
@@ -270,11 +412,16 @@ async fn kill_stops_the_whole_process_group_of_that_command() {
 async fn what_a_command_leaves_running_in_the_background_ends_with_it() {
     let mut host = connected().await;
 
-    let (exit, _) = host
-        .run(host.exec(6, "sleep 30 & echo $! > bg.pid; exit 0"))
+    let (exit, _, collection) = host
+        .run_collected(host.exec(6, "sleep 30 & echo $! > bg.pid; exit 0"))
         .await;
 
     assert_eq!(exit, ExecExit::Code { code: 0 });
+    assert_eq!(
+        collection,
+        ProcessCollection::Collected { forced: true },
+        "what was left behind was stopped by force"
+    );
     let background = std::fs::read_to_string(host.work.join("bg.pid")).unwrap();
     for _ in 0..200 {
         if !alive(background.trim()) {
