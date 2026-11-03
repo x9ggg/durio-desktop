@@ -67,6 +67,17 @@ Updated: 2026-11-03（实施完成、本地提交；待协调者整合核对）
 - **人工缺口：** Trace 详情中的 Change Batch 卡片未在原生 WebView 中实测——进入工作台需要系统「打开」面板选择目录，只能由用户手动操作。继续条件：用户用 `pnpm dev`（合成模型配置＋假上游）打开一个含 `.env`（写入合成凭证）与普通文件的目录，发送 `durio-fake:shell-ok`，在 Trace 详情核对批次 `blocked`、缺口 `.env`、ToolCall「未执行」；删去 `.env` 再发送一次，核对新批次完整、基线版本与保护范围。
 - **范围说明：** 当前唯一的 Agent 写入路径是宿主 shell ToolCall，所以每条 shell 命令都按受管写入处理（只读命令也会建批次）；文件工具（61）、Seatbelt（55）接入同一 `write_batch` 入口。排队原因尚未在界面显示（排队中的 ToolCall 显示为执行中、监督器未启动），等待原因呈现属于 RunBar／生命周期票。保护范围不可由用户调整，超限或特殊文件只能先在目录中处理后重试。Run 结束时以「执行监督器已请求关闭、在途命令已有结局」作为释放归属的条件，逃出进程组的后代是否停止由票 59 核对。WAL＋FULL 的耐久边界沿用票 19，不声称 OS 崩溃不丢。
 
+### 补证（2026-11-03）
+
+补齐「Trace 详情中 Change Batch 卡片的原生 WebView 观察」（协调者 Comments 中本票保持 open 的唯一原因）。补证者：Claude Code implementer 子 agent，worktree `/Users/nineofour/.codex/worktrees/durio-p1-native-53-55/Durio-desktop`，分支 `codex/p1-native-53-55`。证据与 SHA-256：[deliveries/53-change-batch-baseline/native-2](../deliveries/53-change-batch-baseline/native-2/README.md)。
+
+- **构建身份：** 提交 `1a4293df3ad01c9edbb40fa760fadb910434877d`（集成分支 tip，含 50、53、54、55、69），未改产品代码；`desktop-check.sh build` 的 `custom-protocol` debug 宿主，`durio-desktop` SHA-256 `9044446d5c4666d1812f1572856563a33b7f35207d00e70e9184765a3c992ed0`，`durio-supervisor` SHA-256 `8e95efef8ae837dab0ffd658a5255f262ce058736353e31ec02939c2875da89a`。
+- **环境：** 隔离 HOME；`desktop-check.sh seed` 经产品打开流程预置当前 Workspace（不经系统面板）；模型走 `DURIO_MODEL_*` 开发接缝＋本机假上游 `scripts/fake-upstream/serve.mjs` 与合成凭证，未调用真实模型、未读写 Keychain；发送前在界面中隔离自检通过，并经「发现工具链」只读发现、登记本机 Homebrew node／npm／pnpm（只写隔离数据区）。
+- **含 `.env` 时：** Workspace 为 `notes.md`、`durio-marker.txt` 与写有合成凭证的 `.env`。发送 `run durio-fake:shell-ok` 后卡片为「Change Batch #1 · 基线不完整，已阻止写入」，批次与基线版本（含捕获时间）可见，保护范围「2 个文件、0 个目录、0 个链接，共 67 字节；不按 ignore 规则排除」，保护状态「不完整：1 项未能保护，未开始写入」，未能保护「`.env` — 含宿主已知的秘密…未保存」；ToolCall「未执行」，执行者「未启动」，执行边界「未交给执行监督器」。Workspace 无 `durio-ran.log`、文件哈希不变；数据区与执行侧缓存不含合成凭证（截图 `53-n01`、`53-n02`）。
+- **删去 `.env` 再发送：** 新 Run 的新批次保护状态「完整」，显示批次身份、基线版本与捕获时间、同一保护范围；Run 结束后卡片为「写入者已收束，写入归属已释放」；ToolCall 退出码 0，经监督器（pid 9957）在 Seatbelt 边界内执行，Workspace 出现 `durio-ran.log`（截图 `53-n03`、`53-n04`）。
+- **核心库只读回读：** `change_batch` 依次为 `blocked`、`released`，都有基线；两个检查点各收录 `notes.md`、`durio-marker.txt`，`content_blob` 等于源文件 SHA-256；`checkpoint_gap` 只有 `.env`／`secretContent`（`core-db-readback.txt`）。
+- **结论：** 继续条件所列的原生观察已全部满足，验收项 3、5 中「原生 WebView 显示未实测／原生界面截图缺」的缺口关闭。批次 `open` 状态的卡片（「基线完整，持有写入归属」）只在 Run 进行中出现，本次未截到。另有一次无效尝试：首次键入的标记首字母成了大写，假上游未匹配到工具场景，那次 Run 没有 ToolCall 与批次，已在交付 README 说明。本补证没有发现缺陷，没有改代码。State 保持 open，由协调者核对后关闭。
+
 ## Comments
 
 - 2026-11-03：用户确认 29 张纵向切片后，本票作为 47 的子票在本地发布；标题、范围与直接依赖沿用已确认方案。未认领、未实施、未提交、未推送或写 GitHub，父票 47 保持不变。

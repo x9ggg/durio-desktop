@@ -100,6 +100,15 @@ Implementation commits: 14e5c6ea, f05d322b；记录与证据见文末 docs 提�
 - 自检不覆盖「凭证类 mach 服务被拒」与「其他 Workspace」两项；前者由 profile 只列白名单保证，后者由 deny-default 保证（不在授权里）。
 - 生成的最小 gitconfig（`GIT_CONFIG_GLOBAL`、`credential.helper` 置空等，票 25）未在本票实现；边界内 `git` 读不到用户全局配置（主目录不可见），按需授权留给后续。
 
+### 补证（2026-11-03）
+
+补齐「未覆盖、人工／待授权缺口」中的原生界面观察与真实依赖安装。补证者：Claude Code implementer 子 agent，worktree `/Users/nineofour/.codex/worktrees/durio-p1-native-53-55/Durio-desktop`，分支 `codex/p1-native-53-55`。证据与 SHA-256：[deliveries/55-authorized-seatbelt-command/native-2](../deliveries/55-authorized-seatbelt-command/native-2/README.md)。
+
+- **构建身份：** 提交 `1a4293df3ad01c9edbb40fa760fadb910434877d`（集成分支 tip），未改产品代码；`custom-protocol` debug 宿主 `durio-desktop` SHA-256 `9044446d5c4666d1812f1572856563a33b7f35207d00e70e9184765a3c992ed0`，`durio-supervisor` SHA-256 `8e95efef8ae837dab0ffd658a5255f262ce058736353e31ec02939c2875da89a`。隔离 HOME，`desktop-check.sh seed` 预置 Workspace，模型走开发接缝＋本机假上游与合成凭证；未调用真实模型、未读写 Keychain、未改 TCC／证书／签名。
+- **原生观察：** 启动日志 `隔离自检：Passed`。「发送一句话」面板先显示「不可派发 Run：项目工具链未登记（需要 Node 与包管理器）」，发送按钮禁用；其下为「隔离自检通过 · 命令只在 Seatbelt 边界内运行：Workspace 可读写，应用数据区、主目录与 loopback 被拒」（`55-n01`、`55-n02`）。经「发现工具链」只读发现并登记 Homebrew node 26.8.2／npm 11.19.1／pnpm 后，不重启即变为「可派发」，发送成功（`55-n03`、`55-n04`）。ToolCall「执行边界」一行显示「Seatbelt · 可写 Workspace、执行侧 home、本 Run tmp、pnpm 锁目录 · 只读执行 `/opt/homebrew`、CLT · 禁区 应用数据区、`~/Library/Keychains`」；未交出的 ToolCall 显示「未交给执行监督器」（`55-n05`，票 53 `53-n01`）。
+- **第 5 项真实依赖安装：** 协调者已判定属用户授予的依赖获取范围。合成 Workspace 的 `package.json` 只含 `is-number` `7.0.0`，未声明 `packageManager`。经产品路径执行：界面发送 → Pi 经宿主中继（假上游 `shell-probe` 场景）提出 `bash durio-probe.sh` → 写入前基线完整 → 监督器 → `sandbox-exec`。脚本内的 `npm install` 从 `https://registry.npmjs.org/` 取得 `is-number@7.0.0`（元数据 GET 200 用时 1267 ms、tarball GET 200 用时 253 ms，integrity 与 lock 一致）。ToolCall 退出码 0，总耗时约 2.5 s，`require` 校验通过，Run「已完成」。下载只落在 Workspace（`node_modules`、`package-lock.json`）与执行侧替代 home 的 `.npm`；用户 `~/.npm`、`~/.cache/node` 在安装期间不变，`/opt/homebrew` 无新文件（之后出现的 `~/.npm` 条目已核对为并行实施者的 `npx c8`，与本次无关）。停止条件未触发，输出中无 EPERM。完整输出、`tool_call` 行（含 `execution_grant`）与宿主侧核对见交付目录（`55-n06`、`55-n07`）。
+- **结论：** 验收 1 的「执行边界」原生观察缺口关闭；验收 5 的「真实依赖安装未执行（待授权）」改为已在产品路径中实测 npm。**仍未覆盖：** pnpm／corepack 闭环（corepack 首次下载 pnpm 到执行侧 `COREPACK_HOME`、真实 `pnpm install` 使用锁目录）。按「只针对一个合成 Workspace」的约束没有另建 pnpm Workspace；需要时另开一次，用声明 `packageManager: pnpm@<固定版本>` 的同类合成 Workspace 重复本流程。本补证没有发现缺陷，没有改代码。State 保持 open；关闭仍以票 53 关闭为前提。
+
 ## Comments
 
 - 2026-11-03：用户确认 29 张纵向切片后，本票作为 47 的子票在本地发布；标题、范围与直接依赖沿用已确认方案。未认领、未实施、未提交、未推送或写 GitHub，父票 47 保持不变。
