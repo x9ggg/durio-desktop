@@ -1,0 +1,38 @@
+{
+  "argv": [
+    "cargo",
+    "test",
+    "-p",
+    "durio-desktop",
+    "--",
+    "--exact",
+    "run_manager::tests::no_run_starts_while_the_toolchain_is_unregistered_or_no_longer_matches",
+    "run_manager::tests::a_toolchain_that_stops_matching_after_the_run_began_keeps_its_command_from_running",
+    "run_manager::tests::no_run_starts_after_a_failed_isolation_self_check_and_the_reason_stays_visible",
+    "run_manager::tests::a_command_runs_inside_the_boundary_with_the_registered_tools_and_nothing_else",
+    "supervisor::tests::a_command_is_authorized_for_its_workspace_and_the_registered_toolchain_only",
+    "supervisor::tests::no_run_gets_a_supervisor_before_the_self_check_has_passed",
+    "--color",
+    "never"
+  ],
+  "parser": "cargo",
+  "phase": "mutant",
+  "inputs": [
+    "apps/desktop/src-tauri/src",
+    "crates",
+    "packages/gateway/src",
+    "scripts/fake-upstream",
+    "Cargo.toml",
+    "Cargo.lock"
+  ],
+  "expectedTests": [
+    "run_manager::tests::no_run_starts_while_the_toolchain_is_unregistered_or_no_longer_matches",
+    "run_manager::tests::a_toolchain_that_stops_matching_after_the_run_began_keeps_its_command_from_running",
+    "run_manager::tests::no_run_starts_after_a_failed_isolation_self_check_and_the_reason_stays_visible",
+    "run_manager::tests::a_command_runs_inside_the_boundary_with_the_registered_tools_and_nothing_else",
+    "supervisor::tests::a_command_is_authorized_for_its_workspace_and_the_registered_toolchain_only",
+    "supervisor::tests::no_run_gets_a_supervisor_before_the_self_check_has_passed"
+  ],
+  "timeoutMs": 600000,
+  "environment": "macOS 27.2 arm64；隔离副本 scratchpad/t55/wt；宿主侧手工变异基线与变异体同一命令；固定 Node/Pi；假上游"
+}

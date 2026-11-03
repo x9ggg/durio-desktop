@@ -1,0 +1,27 @@
+
+running 6 tests
+test supervisor::tests::no_run_gets_a_supervisor_before_the_self_check_has_passed ... ok
+test supervisor::tests::a_command_is_authorized_for_its_workspace_and_the_registered_toolchain_only ... ok
+test run_manager::tests::no_run_starts_after_a_failed_isolation_self_check_and_the_reason_stays_visible ... ok
+test run_manager::tests::no_run_starts_while_the_toolchain_is_unregistered_or_no_longer_matches ... ok
+test run_manager::tests::a_toolchain_that_stops_matching_after_the_run_began_keeps_its_command_from_running ... ok
+test run_manager::tests::a_command_runs_inside_the_boundary_with_the_registered_tools_and_nothing_else ... FAILED
+
+failures:
+
+---- run_manager::tests::a_command_runs_inside_the_boundary_with_the_registered_tools_and_nothing_else stdout ----
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 60916 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway status: Connected { gateway_instance_id: "01a1a170-4532-7081-9da5-7421939d8487", pid: 60922, protocol_version: 4, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+[durio] 执行监督器进程组 60953 收束（Run 已结束，执行监督器已收束）：OnTerminate
+
+thread 'run_manager::tests::a_command_runs_inside_the_boundary_with_the_registered_tools_and_nothing_else' (10998076) panicked at apps/desktop/src-tauri/src/run_manager/tests.rs:2925:36:
+the grant is recorded
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    run_manager::tests::a_command_runs_inside_the_boundary_with_the_registered_tools_and_nothing_else
+
+test result: FAILED. 5 passed; 1 failed; 0 ignored; 0 measured; 255 filtered out; finished in 1.70s
+

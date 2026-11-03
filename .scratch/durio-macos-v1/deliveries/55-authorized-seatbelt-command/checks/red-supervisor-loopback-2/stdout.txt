@@ -1,0 +1,20 @@
+
+running 1 test
+test loopback_and_unix_sockets_are_refused_but_the_command_runs_on ... FAILED
+
+failures:
+
+---- loopback_and_unix_sockets_are_refused_but_the_command_runs_on stdout ----
+
+thread 'loopback_and_unix_sockets_are_refused_but_the_command_runs_on' (10657159) panicked at crates/supervisor/tests/supervisor.rs:420:5:
+UNIX_CONNECTED
+AFTER
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    loopback_and_unix_sockets_are_refused_but_the_command_runs_on
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 11 filtered out; finished in 0.46s
+

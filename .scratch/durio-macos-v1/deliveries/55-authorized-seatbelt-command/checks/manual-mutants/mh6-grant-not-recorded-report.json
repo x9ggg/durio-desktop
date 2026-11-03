@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "verdict": "KILLED",
+  "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+  "baseline": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-t55/Durio-desktop/.scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/checks/manual-mutants/baseline-host/receipt.json",
+    "sha256": "0e0df1afaad6b3993e55219cab84659c6bf2d3ed17d4a08b51372245db25a564"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-t55/Durio-desktop/.scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/checks/manual-mutants/mh6-grant-not-recorded/receipt.json",
+    "sha256": "811f54eec83d466830decc6ef8ac4a6f8eaf16d40dcd1a20c52c21628a04c60a"
+  },
+  "actualChanges": [
+    "apps/desktop/src-tauri/src/store/tools.rs"
+  ],
+  "failureContains": [
+    "the grant is recorded"
+  ],
+  "killedBy": [
+    "run_manager::tests::a_command_runs_inside_the_boundary_with_the_registered_tools_and_nothing_else"
+  ]
+}

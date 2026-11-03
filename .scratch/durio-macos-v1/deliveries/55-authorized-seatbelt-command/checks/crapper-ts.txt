@@ -1,0 +1,159 @@
+# 同一副本；TS 本票改动文件
++ (/private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/t55/wt/apps/desktop) npx --yes c8 --reporter=lcov --reports-dir /private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/t55/wt/target/coverage/typescript/apps__desktop npm test
+
+> @durio/desktop@0.1.0 test
+> sidecars/node/bin/node --test 'src/**/*.test.ts'
+
+✔ a change before the subscription is registered still reaches the UI (7.76425ms)
+✔ a snapshot that answers late never rolls back a newer event (1.181375ms)
+✔ stopping before registration completes unsubscribes and delivers nothing more (2.88175ms)
+✔ a failed status query is reported instead of leaving the panel silent (4.000625ms)
+✔ the gateway panel never claims Run dispatch by itself; it names what the gateway declared (0.799667ms)
+✔ a connection shows what the host observed about the gateway process (0.46475ms)
+✔ each failure names its cause with the observed details (0.205042ms)
+✔ run status names the stage and detail that the host recorded (1.145375ms)
+✔ usage shows missing fields as not returned, never as zero (0.251333ms)
+✔ an interrupted attempt shows its partial usage and says the final usage is unknown (0.075541ms)
+✔ the final report wins field by field; a field it leaves out keeps the partial value, marked as such (0.064042ms)
+✔ trace state reports gaps and unfinished records instead of claiming completeness (0.18325ms)
+✔ attempt labels carry the HTTP status and failure (0.074292ms)
+✔ output: live text while running, the stored output once the run has ended (0.071208ms)
+✔ request bodies are shown as formatted JSON when they are JSON (0.087833ms)
+✔ only the latest of overlapping reads is applied (0.121583ms)
+✔ the composer sends only with input, an available current workspace and a host that can dispatch (0.082875ms)
+✔ the composer sends to the current workspace and says where, or that no folder is open (0.066167ms)
+✔ the readiness line states why dispatch is blocked, or which model path is used (0.085833ms)
+✔ the isolation line says what the startup self-check found and what still works after a failure (0.08625ms)
+✔ a run row shows status, output and any trace gap (0.0875ms)
+✔ saved records render as the request payload and ordered response events (0.143167ms)
+✔ trace details are shown only for the selected run (0.058417ms)
+✔ a tool call shows its command, executor, workspace and the requests it came from and went to (0.242166ms)
+✔ a failed, unknown or unstarted command is never shown as a success (1.539541ms)
+✔ a stop request is shown next to how the command actually ended, never instead of it (0.150875ms)
+✔ a model request names the tool calls whose results it first carried (0.082458ms)
+✔ the full output and the model view are shown separately, with missing records said as missing (0.074291ms)
+✔ a change batch shows its identity, baseline version and what is protected (1.065334ms)
+✔ an incomplete baseline is shown as blocked with every unprotected path and why (0.171875ms)
+✔ a batch still capturing, or whose writer ended before its baseline was saved, claims no baseline (0.072041ms)
+✔ an upgrade shows where it went and the snapshot that protects the old store (2.189333ms)
+✔ a fresh data area and an up-to-date store need no snapshot (0.17975ms)
+✔ a newer store is refused, nothing after it ran, and the diagnosis says nothing was written (0.1495ms)
+✔ a failed migration says which step failed, that it rolled back, and where the snapshot is (0.142875ms)
+✔ a snapshot failure stops before migrating (0.070125ms)
+✔ damage found after an abnormal exit is shown with its findings, and an unreadable store before any check (0.099291ms)
+✔ a version that cannot be read after the check passed keeps the check and fails at the version step (0.096666ms)
+✔ after an abnormal exit the check is never explained as skipped for a clean exit (0.11525ms)
+✔ a new data area whose first migration fails had nothing to protect (0.066208ms)
+✔ a store that cannot be opened for writing keeps the check and snapshot already done and says what failed (0.106375ms)
+✔ a current store or a new data area that cannot be opened for writing had no snapshot to make (0.069875ms)
+✔ a registered tool that matches is described by its path and identity, never as having run (0.702417ms)
+✔ a missing, changed or unusable tool is an error that says what happened (0.530125ms)
+✔ every problem has its own explanation and keeps the facts it carries (0.178458ms)
+✔ the summary follows only this readback: an earlier match does not hide a missing tool (0.175833ms)
+✔ the execution basis is shown as it will be used (0.115083ms)
+✔ a tool is shown with its command, real file, source, read-only directories and identity (0.091375ms)
+✔ command line tools are named when present and come with guidance when missing (0.071417ms)
+✔ a missing tool comes with install guidance and durio does not install it (0.065791ms)
+✔ the login shell probe is reported whether it worked or not (0.11275ms)
+✔ each refusal of a selection says why (0.117208ms)
+✔ only one tool of each kind can be chosen and choosing again unchooses it (4.0695ms)
+✔ before any discovery nothing can be chosen and confirming only asks for a Node (0.486625ms)
+✔ an incomplete selection is refused without asking the host (0.182625ms)
+✔ a confirmed selection is sent as discovered and the host readback replaces the view (0.270958ms)
+✔ a refused confirmation keeps the registration shown and the choices made (0.147042ms)
+✔ a status read started before a confirmation never replaces what the host just registered (0.120334ms)
+✔ a host failure while discovering is shown and the panel is usable again (0.131875ms)
+✔ a second discovery while one is running is not started (0.067916ms)
+✔ an opened folder becomes the current workspace and the notice says whether it was registered before (1.025916ms)
+✔ cancelling keeps the current workspace and leaves no earlier success notice behind (0.116208ms)
+✔ a refusal keeps the current workspace and replaces the earlier success with the reason (0.165708ms)
+✔ a read started before an open never replaces the folder that open just made current (0.088833ms)
+✔ a second open is not started while one is in flight (2.239166ms)
+✔ a host that cannot open is shown as an error and the current workspace stays (0.125417ms)
+✔ a failed read is reported and does not invent a current workspace (0.099583ms)
+✔ an available folder is shown with whether it is empty (0.466959ms)
+✔ an unavailable folder says why, keeps the OS error and states that new runs are blocked (0.154875ms)
+✔ a different folder at the registered path, or a record without its folder identity, is not taken as the registered folder (0.059958ms)
+✔ a macOS refusal points to the privacy settings while a file permission failure is not called one (0.075875ms)
+✔ every reason a folder was not opened has its own message (0.214042ms)
+✔ the current-workspace area shows a loading line, an invitation, or the folder with its identity (15.215209ms)
+✔ the workbench panel disables the button while opening and shows only the latest notice and error (0.158167ms)
+✔ a refusal names the chosen path, and where it really is only when that differs (0.074917ms)
+ℹ tests 75
+ℹ suites 0
+ℹ pass 75
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 125.332833
+CRAP Report
+===========
+Languages: typescript
+
+Function                       Namespace                             CC    Cov%     CRAP
+----------------------------------------------------------------------------------------
+ToolchainPanel                 ToolchainPanel                         7   0.0%     56.0
+Discovery                      ToolchainPanel                         3   0.0%     12.0
+usageRows                      runView                                9 100.0%      9.0
+followToolchain                toolchainView                          9 100.0%      9.0
+problemText                    toolchainView                          8 100.0%      8.0
+gapText                        runView                                7 100.0%      7.0
+isolationLine                  runView                                7 100.0%      7.0
+readinessLine                  runView                                7 100.0%      7.0
+reasonText                     toolchainView                          7 100.0%      7.0
+AttemptCard                    RunsPanel                              2   0.0%      6.0
+Composer                       RunsPanel                              2   0.0%      6.0
+ErrorLine                      RunsPanel                              2   0.0%      6.0
+IsolationLine                  RunsPanel                              2   0.0%      6.0
+PathList                       RunsPanel                              2   0.0%      6.0
+RecordsView                    RunsPanel                              2   0.0%      6.0
+RunTrace                       RunsPanel                              2   0.0%      6.0
+ToolRecordsView                RunsPanel                              2   0.0%      6.0
+readDetail                     RunsPanel                              2   0.0%      6.0
+submitRun                      RunsPanel                              2   0.0%      6.0
+Registered                     ToolchainPanel                         2   0.0%      6.0
+describeRun                    runView                                6 100.0%      6.0
+runOutput                      runView                                5  80.0%      5.2
+responseHead                   runView                                4  60.0%      5.0
+canSend                        runView                                5 100.0%      5.0
+describeChangeBatch            runView                                5 100.0%      5.0
+describeToolCall               runView                                5 100.0%      5.0
+toolRecordsText                runView                                5 100.0%      5.0
+toolStatus                     runView                                5 100.0%      5.0
+changeText                     toolchainView                          5 100.0%      5.0
+composerTarget                 runView                                4 100.0%      4.0
+traceState                     runView                                4 100.0%      4.0
+describeCheck                  toolchainView                          4 100.0%      4.0
+requestName                    runView                                3  66.7%      3.3
+boundaryFact                   runView                                3  80.0%      3.1
+batchStatus                    runView                                3 100.0%      3.0
+eventLine                      runView                                3 100.0%      3.0
+exitStatus                     runView                                3 100.0%      3.0
+protectionState                runView                                3 100.0%      3.0
+recordsText                    runView                                3 100.0%      3.0
+traceFor                       runView                                3 100.0%      3.0
+chosen                         toolchainView                          3 100.0%      3.0
+loginPathText                  toolchainView                          3 100.0%      3.0
+selectionProblem               toolchainView                          3 100.0%      3.0
+toolchainSummary               toolchainView                          3 100.0%      3.0
+responseText                   runView                                2  66.7%      2.1
+ChangeBatchCard                RunsPanel                              1   0.0%      2.0
+Facts                          RunsPanel                              1   0.0%      2.0
+RunRow                         RunsPanel                              1   0.0%      2.0
+RunsPanel                      RunsPanel                              1   0.0%      2.0
+ToolCallCard                   RunsPanel                              1   0.0%      2.0
+TraceDetail                    RunsPanel                              1   0.0%      2.0
+useHostRuns                    RunsPanel                              1   0.0%      2.0
+Candidate                      ToolchainPanel                         1   0.0%      2.0
+Facts                          ToolchainPanel                         1   0.0%      2.0
+Line                           ToolchainPanel                         1   0.0%      2.0
+attemptLabel                   runView                                2 100.0%      2.0
+latestOnly                     runView                                2 100.0%      2.0
+prettyBody                     runView                                2 100.0%      2.0
+requestSources                 runView                                2 100.0%      2.0
+runRow                         runView                                2 100.0%      2.0
+commandLineToolsText           toolchainView                          2 100.0%      2.0
+executionFacts                 toolchainView                          2 100.0%      2.0
+candidateFacts                 toolchainView                          1 100.0%      1.0
+Wrote /private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/t55/wt/.metrics/crap.edn

@@ -1,0 +1,22 @@
+[
+ {
+  "id": "mh4b-no-forbidden-zones",
+  "file": "apps/desktop/src-tauri/src/supervisor.rs",
+  "old": "            denied: vec![real(self.area.root()), real(&credentials)],",
+  "new": "            denied: { let _ = &credentials; vec![] },",
+  "failureContains": [
+   "denied"
+  ],
+  "baseline": "baseline-host"
+ },
+ {
+  "id": "mh5b-spawn-before-self-check",
+  "file": "apps/desktop/src-tauri/src/supervisor.rs",
+  "old": "            IsolationCheck::Passed => self.launch_supervisor(run_id).await,",
+  "new": "            IsolationCheck::Passed | IsolationCheck::Pending => self.launch_supervisor(run_id).await,",
+  "failureContains": [
+   "nothing runs before the self-check"
+  ],
+  "baseline": "baseline-host"
+ }
+]

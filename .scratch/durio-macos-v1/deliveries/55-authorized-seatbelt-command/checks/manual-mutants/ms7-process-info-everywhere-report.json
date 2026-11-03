@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "verdict": "SURVIVED",
+  "reason": "expected tests still passed",
+  "baseline": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-t55/Durio-desktop/.scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/checks/manual-mutants/baseline/receipt.json",
+    "sha256": "f4515a29c1001647d9f9b2f58becf2cad7b6a7fa0600e253e2d6ad7bf16395a2"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-t55/Durio-desktop/.scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/checks/manual-mutants/ms7-process-info-everywhere/receipt.json",
+    "sha256": "beaa2a4cd3d47a7151ad1b08628953ef575e10a50befdbaf36f22a4127f279d9"
+  },
+  "actualChanges": [
+    "crates/supervisor/src/seatbelt.rs"
+  ],
+  "failureContains": [
+    "leaked"
+  ],
+  "killedBy": []
+}

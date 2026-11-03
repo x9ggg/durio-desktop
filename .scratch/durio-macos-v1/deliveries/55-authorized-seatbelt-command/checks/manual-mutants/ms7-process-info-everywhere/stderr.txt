@@ -1,0 +1,8 @@
+   Compiling durio-supervisor v0.1.0 (/private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/t55/wt/crates/supervisor)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.62s
+     Running unittests src/lib.rs (target/debug/deps/durio_supervisor-93794a30682a7185)
+     Running unittests src/main.rs (target/debug/deps/durio_supervisor-c636271943a0a323)
+     Running tests/supervisor.rs (target/debug/deps/supervisor-eea993c82c24bf58)
+[supervisor] Run run-1：宿主拒绝握手：token mismatch
+[supervisor] Run run-1 控制通道结束（宿主已关闭控制通道），已终止仍在运行的命令
+   Doc-tests durio_supervisor
