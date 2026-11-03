@@ -9,8 +9,10 @@ use durio_protocol::app::{GatewayStatusUpdate, StartupReport};
 use tokio::sync::watch;
 
 use crate::blob_store::BlobStore;
+use crate::buffers::{Buffers, Notify};
 use crate::data_area::AppDataArea;
 use crate::editor::Editor;
+use crate::file_watch::FileWatch;
 use crate::gateway::{Gateway, GatewayLaunch};
 use crate::model_service::ModelService;
 use crate::run_manager::{RunDeps, RunManager, UiEvent};
@@ -45,6 +47,10 @@ pub struct Host {
     pub workbench: Arc<Workbench>,
     /// 打开、编辑并保存当前 Workspace 的文件（票 50）。
     pub editor: Arc<Editor>,
+    /// 未保存缓冲的草稿与宿主写入前的门控（票 51）。
+    pub buffers: Arc<Buffers>,
+    /// 当前 Workspace 的文件监听（票 51）。
+    pub files: Arc<FileWatch>,
     /// 项目工具链的发现、登记与核对（票 54）；随包 Node 不在其中。
     pub toolchain: Arc<Toolchain>,
     pub runs: Arc<RunManager>,
@@ -131,6 +137,9 @@ impl Host {
         let tool_reads = gateway
             .take_tool_reads()
             .expect("刚拉起的 Gateway 尚未交出读取通道");
+        let notify: Notify = Arc::from(notify);
+        let buffers = Buffers::new(store.clone(), notify.clone());
+        let files = Arc::new(FileWatch::new(notify.clone()));
         let supervisors = SupervisorHub::start(area.clone(), supervisor)
             .map_err(|e| format!("无法建立执行监督器控制 socket：{e}"))?;
         let runs = RunManager::start(RunDeps {
@@ -141,7 +150,7 @@ impl Host {
             gateway: gateway.link(),
             frames,
             tool_reads,
-            notify,
+            notify: Box::new(move |event| notify(event)),
         })
         .await
         .map_err(|e| format!("无法启动模型中继：{e}"))?;
@@ -149,6 +158,8 @@ impl Host {
             startup,
             area,
             editor: Arc::new(Editor::new(workbench.clone())),
+            buffers,
+            files,
             workbench,
             toolchain,
             runs,

@@ -1,7 +1,9 @@
 mod baseline;
 mod blob_store;
+mod buffers;
 mod data_area;
 mod editor;
+mod file_watch;
 mod gateway;
 mod host;
 mod model_service;
@@ -20,9 +22,11 @@ mod write_lease;
 use std::path::PathBuf;
 
 use durio_protocol::app::{
-    AttemptRecords, EVENT_GATEWAY_STATUS, GatewayStatusUpdate, OpenFile, OpenWorkspace,
-    RegisterToolchain, RunDetail, RunReadiness, RunSummary, SaveFile, SaveOutcome, StartupReport,
-    ToolCallRecords, ToolCandidate, ToolchainDiscovery, ToolchainView, Workspace, WorkspaceView,
+    AttemptRecords, BufferDraft, CheckFile, DiskState, EVENT_GATEWAY_STATUS, GateChoice,
+    GateDecision, GatewayStatusUpdate, OpenFile, OpenWorkspace, RecoveredDraft, RegisterToolchain,
+    RunDetail, RunReadiness, RunSummary, SaveAs, SaveAsOutcome, SaveFile, SaveOutcome,
+    StartupReport, ToolCallRecords, ToolCandidate, ToolchainDiscovery, ToolchainView, WatchState,
+    Workspace, WorkspaceView,
 };
 use host::{BlockedStartup, Host, Launched};
 use model_service::ModelService;
@@ -103,6 +107,73 @@ async fn save_file(host: State<'_, Host>, request: SaveFile) -> Result<SaveOutco
     tauri::async_runtime::spawn_blocking(move || editor.save(&request))
         .await
         .map_err(|e| e.to_string())?
+}
+
+/// 核对打开的文件此刻在磁盘上的状态（票 51），顺序与请求相同。只读取。
+#[tauri::command]
+async fn check_files(
+    host: State<'_, Host>,
+    files: Vec<CheckFile>,
+) -> Result<Vec<DiskState>, String> {
+    let editor = host.editor.clone();
+    tauri::async_runtime::spawn_blocking(move || files.iter().map(|f| editor.check(f)).collect())
+        .await
+        .map_err(|e| e.to_string())
+}
+
+/// 另存为：在当前 Workspace 内新建文件，不覆盖已有文件（票 51）。
+#[tauri::command]
+async fn save_file_as(host: State<'_, Host>, request: SaveAs) -> Result<SaveAsOutcome, String> {
+    let editor = host.editor.clone();
+    tauri::async_runtime::spawn_blocking(move || editor.save_as(&request))
+        .await
+        .map_err(|e| e.to_string())?
+}
+
+/// 让文件监听跟随当前 Workspace（票 51）；换了 Workspace 或重新开始时宿主发出「重新同步」。
+#[tauri::command]
+async fn watch_workspace(host: State<'_, Host>) -> Result<WatchState, String> {
+    let (workbench, files) = (host.workbench.clone(), host.files.clone());
+    tauri::async_runtime::spawn_blocking(move || {
+        workbench.current().map(|view| files.follow(view.as_ref()))
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
+/// 保存（替换）一个未保存缓冲的草稿（票 51）。
+#[tauri::command]
+fn put_draft(host: State<'_, Host>, draft: BufferDraft) -> Result<(), String> {
+    host.buffers.put_draft(&draft)
+}
+
+#[tauri::command]
+fn drop_draft(host: State<'_, Host>, workspace_id: String, target: String) -> Result<(), String> {
+    host.buffers.drop_draft(&workspace_id, &target)
+}
+
+/// 启动后读回某个 Workspace 留下的草稿及此刻的磁盘状态（票 51）。只读，不写磁盘。
+#[tauri::command]
+async fn recover_drafts(
+    host: State<'_, Host>,
+    workspace_id: String,
+) -> Result<Vec<RecoveredDraft>, String> {
+    let (buffers, editor) = (host.buffers.clone(), host.editor.clone());
+    tauri::async_runtime::spawn_blocking(move || buffers.recover(&workspace_id, &editor))
+        .await
+        .map_err(|e| e.to_string())?
+}
+
+/// 记录发送任务时的未保存门控决定，返回决定身份（票 51）。
+#[tauri::command]
+fn record_gate_decision(host: State<'_, Host>, decision: GateDecision) -> Result<String, String> {
+    host.buffers.record_send(&decision)
+}
+
+/// 用户对宿主写入门控的选择（票 51）。
+#[tauri::command]
+fn answer_buffer_gate(host: State<'_, Host>, id: String, choice: GateChoice) -> Result<(), String> {
+    host.buffers.answer(&id, choice)
 }
 
 /// 二进制信息卡与只读提示中的「用默认应用打开」「在访达中显示」。
@@ -249,6 +320,14 @@ fn main() {
             open_file,
             save_file,
             show_file,
+            check_files,
+            save_file_as,
+            watch_workspace,
+            put_draft,
+            drop_draft,
+            recover_drafts,
+            record_gate_decision,
+            answer_buffer_gate,
             toolchain_status,
             discover_toolchain,
             register_toolchain,

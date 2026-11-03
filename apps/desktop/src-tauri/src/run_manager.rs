@@ -55,6 +55,17 @@ const EXECUTOR: &str = "executionSupervisor";
 pub enum UiEvent {
     RunChanged(RunChanged),
     RunOutput(RunOutputUpdate),
+    /// 文件监听的信号（票 51）。
+    FileWatch(durio_protocol::app::FileWatchEvent),
+    /// 宿主写入前的未保存门控（票 51）。
+    #[cfg_attr(
+        not(test),
+        expect(
+            dead_code,
+            reason = "宿主写入前的门控由票 61 受管写入与票 63 恢复调用；本票只在测试中调用"
+        )
+    )]
+    BufferGate(durio_protocol::app::BufferGateEvent),
 }
 
 impl UiEvent {
@@ -63,6 +74,14 @@ impl UiEvent {
         let (name, payload) = match self {
             UiEvent::RunChanged(p) => (EVENT_RUN_CHANGED, serde_json::to_value(p)),
             UiEvent::RunOutput(p) => (EVENT_RUN_OUTPUT, serde_json::to_value(p)),
+            UiEvent::FileWatch(p) => (
+                durio_protocol::app::EVENT_FILE_WATCH,
+                serde_json::to_value(p),
+            ),
+            UiEvent::BufferGate(p) => (
+                durio_protocol::app::EVENT_BUFFER_GATE,
+                serde_json::to_value(p),
+            ),
         };
         (name, payload.expect("协议载荷可序列化"))
     }

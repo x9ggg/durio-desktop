@@ -12,13 +12,14 @@ use std::sync::Arc;
 use base64::Engine;
 use durio_platform::Platform;
 use durio_protocol::app::{
-    DirectoryState, FileContent, FileProblem, FileRefusal, FileVersion, LargeLimit, LineEnding,
-    OpenFile, OpenedFile, ReadOnly, SaveConflict, SaveFile, SaveOutcome, TextEncoding,
-    WorkspaceView,
+    CheckFile, DirectoryState, DiskState, FileContent, FileProblem, FileRefusal, FileVersion,
+    LargeLimit, LineEnding, OpenFile, OpenedFile, ReadOnly, SaveAs, SaveAsOutcome, SaveConflict,
+    SaveFile, SaveOutcome, TextEncoding, WorkspaceView,
 };
 use sha2::{Digest, Sha256};
 
 use crate::blob_store::hex;
+use crate::store::{CoreStore, SaveKind};
 use crate::workspace::{Workbench, access_problem as problem};
 
 /// 超过即只读纯文本（票 23 默认值）。
@@ -102,12 +103,54 @@ impl Editor {
             .ok_or(FileRefusal::InvalidPath)
     }
 
-    /// 保存一个编辑缓冲（见模块说明）。只有返回 `Saved` 时写入了内容。`Err` 只表示核心库读取失败。
+    /// 保存一个编辑缓冲（见模块说明）。只有返回 `Saved` 时写入了内容。写入前登记意图、之后记录实际结果
+    /// （票 51）；登记失败时不写入。`Err` 只表示核心库读取失败。
     pub fn save(&self, request: &SaveFile) -> Result<SaveOutcome, String> {
-        Ok(match self.root()? {
-            Ok(root) => self.save_in(&root, request),
-            Err(reason) => SaveOutcome::Refused { reason },
-        })
+        let root = match self.root()? {
+            Ok(root) => root,
+            Err(reason) => return Ok(SaveOutcome::Refused { reason }),
+        };
+        let attempt = Attempt {
+            kind: SaveKind::Save,
+            path: &request.path,
+            base: Some(&request.base),
+            decision: request.decision.as_deref(),
+        };
+        Ok(self
+            .recorded(attempt, || {
+                let outcome = self.save_in(&root, request);
+                let written = match &outcome {
+                    SaveOutcome::Saved { version } => Some(version.sha256.clone()),
+                    _ => None,
+                };
+                (outcome, written)
+            })
+            .unwrap_or_else(|detail| SaveOutcome::Refused {
+                reason: FileRefusal::NotRecorded { detail },
+            }))
+    }
+
+    /// 登记一次保存的意图，执行 `act`，再记录它交回的结果与写入的版本。登记失败时不执行 `act`，返回原因。
+    /// 结果没能记下只报告：写入已经发生，交回真实结果；记录里这次保存保持「结果未知」。
+    fn recorded<T: serde::Serialize>(
+        &self,
+        attempt: Attempt<'_>,
+        act: impl FnOnce() -> (T, Option<String>),
+    ) -> Result<T, String> {
+        let store = self.workbench.store();
+        let id = CoreStore::lock(store)?
+            .begin_save(attempt.kind, attempt.path, attempt.base, attempt.decision)
+            .map_err(|e| format!("没能登记这次保存：{e}"))?;
+        let (outcome, written) = act();
+        let json = serde_json::to_string(&outcome).expect("保存结果可序列化");
+        let ended = CoreStore::lock(store).and_then(|mut s| {
+            s.end_save(id, &json, written.as_deref())
+                .map_err(|e| e.to_string())
+        });
+        if let Err(e) = ended {
+            eprintln!("[durio] 保存记录 {id} 的结果没有记下（结果未知）：{e}");
+        }
+        Ok(outcome)
     }
 
     fn save_in(&self, root: &Path, request: &SaveFile) -> SaveOutcome {
@@ -144,8 +187,13 @@ impl Editor {
 
     /// 按请求的路径重新解析：仍是打开时的那个文件、且不在控制数据中时返回真实路径。
     fn current_target(&self, request: &SaveFile) -> Result<PathBuf, SaveOutcome> {
+        self.resolve(&request.path, &request.target)
+    }
+
+    /// 按 `path` 重新解析，核对它仍指向 `target` 且不在控制数据中。
+    fn resolve(&self, path: &str, target: &str) -> Result<PathBuf, SaveOutcome> {
         let refused = |reason| SaveOutcome::Refused { reason };
-        let path = Path::new(&request.path);
+        let path = Path::new(path);
         if !path.is_absolute() {
             return Err(refused(FileRefusal::InvalidPath));
         }
@@ -158,10 +206,123 @@ impl Editor {
             reason => refused(reason),
         })?;
         let now = self.allowed(&real).map_err(refused)?;
-        if now != request.target {
+        if now != target {
             return Err(SaveOutcome::Conflict {
                 conflict: SaveConflict::Retargeted { now },
             });
+        }
+        Ok(real)
+    }
+
+    /// 打开的文件此刻在磁盘上的状态（票 51）：按 `path` 重新解析并读取，与打开时的 `target` 比较。
+    /// 只读取，不写入；不判断变化来自谁。
+    pub fn check(&self, file: &CheckFile) -> DiskState {
+        let read = self
+            .resolve(&file.path, &file.target)
+            .and_then(|real| read_file(&real).map_err(|reason| SaveOutcome::Refused { reason }));
+        match read {
+            Ok(bytes) => DiskState::Present {
+                version: version(&bytes),
+            },
+            Err(SaveOutcome::Conflict {
+                conflict: SaveConflict::Retargeted { now },
+            }) => DiskState::Retargeted { now },
+            Err(SaveOutcome::Refused {
+                reason:
+                    FileRefusal::Unreadable {
+                        problem: FileProblem::Missing { .. },
+                    },
+            })
+            | Err(SaveOutcome::Conflict { .. }) => DiskState::Deleted,
+            Err(SaveOutcome::Refused { reason }) => DiskState::Unreadable { reason },
+            Err(other) => unreachable!("重新解析只交回冲突或拒绝：{other:?}"),
+        }
+    }
+
+    /// 另存为（票 51）：在当前 Workspace 内新建 `request.path` 并写入缓冲，不覆盖已有文件。
+    /// 写入前登记意图、写入后记录结果；登记失败时不写入。`Err` 只表示核心库读取失败。
+    pub fn save_as(&self, request: &SaveAs) -> Result<SaveAsOutcome, String> {
+        let root = match self.root()? {
+            Ok(root) => root,
+            Err(reason) => return Ok(SaveAsOutcome::Refused { reason }),
+        };
+        let joined = root.join(&request.path);
+        let attempt = Attempt {
+            kind: SaveKind::SaveAs,
+            path: &joined.display().to_string(),
+            base: None,
+            decision: request.decision.as_deref(),
+        };
+        Ok(self
+            .recorded(attempt, || {
+                let outcome = self.create(&root, &joined, request);
+                let written = match &outcome {
+                    SaveAsOutcome::Saved { file } => Some(file.version.sha256.clone()),
+                    _ => None,
+                };
+                (outcome, written)
+            })
+            .unwrap_or_else(|detail| SaveAsOutcome::Refused {
+                reason: FileRefusal::NotRecorded { detail },
+            }))
+    }
+
+    /// 新建 `joined` 并写入，再按打开规则读回。
+    fn create(&self, root: &Path, joined: &Path, request: &SaveAs) -> SaveAsOutcome {
+        let real = match self.new_target(root, joined, request) {
+            Ok(real) => real,
+            Err(NoTarget::Refused(reason)) => return SaveAsOutcome::Refused { reason },
+            Err(NoTarget::Outside(path)) => return SaveAsOutcome::OutsideWorkspace { path },
+        };
+        let shown = real.display().to_string();
+        match write_new(&real, &encode(&request.text, request.encoding, request.eol)) {
+            Ok(()) => {}
+            Err(e) if e.kind() == io::ErrorKind::AlreadyExists => {
+                return SaveAsOutcome::Exists { path: shown };
+            }
+            Err(e) => {
+                return SaveAsOutcome::WriteFailed {
+                    problem: problem(&e),
+                };
+            }
+        }
+        match self.read_at(root, &real, false) {
+            Ok((target, in_workspace, bytes, content)) => SaveAsOutcome::Saved {
+                file: OpenedFile {
+                    path: shown,
+                    target,
+                    in_workspace,
+                    version: version(&bytes),
+                    content,
+                },
+            },
+            Err(reason) => SaveAsOutcome::Refused { reason },
+        }
+    }
+
+    /// 另存的目标：上级目录必须已存在；不在控制数据中，且在 Workspace 内。是否已存在由新建时判断。
+    fn new_target(
+        &self,
+        root: &Path,
+        joined: &Path,
+        request: &SaveAs,
+    ) -> Result<PathBuf, NoTarget> {
+        let refused = NoTarget::Refused;
+        let (Some(parent), Some(name)) = (joined.parent(), joined.file_name()) else {
+            return Err(refused(FileRefusal::InvalidPath));
+        };
+        if request.path.is_empty() {
+            return Err(refused(FileRefusal::InvalidPath));
+        }
+        let real = parent
+            .canonicalize()
+            .map_err(|e| refused(unreadable(&e)))?
+            .join(name);
+        if self.workbench.protected().holds(&real) {
+            return Err(refused(FileRefusal::ControlData));
+        }
+        if real.strip_prefix(root).is_err() {
+            return Err(NoTarget::Outside(real.display().to_string()));
         }
         Ok(real)
     }
@@ -249,7 +410,31 @@ fn write_in_place(real: &Path, bytes: &[u8]) -> io::Result<()> {
     file.sync_all()
 }
 
-fn version(bytes: &[u8]) -> FileVersion {
+/// 新建文件并写入全部内容后落盘；目标已存在时失败（`AlreadyExists`），不覆盖。
+fn write_new(real: &Path, bytes: &[u8]) -> io::Result<()> {
+    let mut file = std::fs::OpenOptions::new()
+        .write(true)
+        .create_new(true)
+        .open(real)?;
+    file.write_all(bytes)?;
+    file.sync_all()
+}
+
+/// 另存的目标不能用：拒绝的原因，或不在 Workspace 内的真实路径。
+enum NoTarget {
+    Refused(FileRefusal),
+    Outside(String),
+}
+
+/// 一次保存的登记内容。
+struct Attempt<'a> {
+    kind: SaveKind,
+    path: &'a str,
+    base: Option<&'a str>,
+    decision: Option<&'a str>,
+}
+
+pub(crate) fn version(bytes: &[u8]) -> FileVersion {
     FileVersion {
         sha256: hex(&Sha256::digest(bytes)),
         size: bytes.len() as u64,

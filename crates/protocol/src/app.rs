@@ -320,6 +320,8 @@ pub enum FileRefusal {
     },
     /// 读取失败。
     Unreadable { problem: FileProblem },
+    /// 写入前没能登记这次写入（票 51：必要记录失败时不写入）。
+    NotRecorded { detail: String },
 }
 
 /// 读写文件失败的原因。`detail` 是操作系统给出的原始错误。
@@ -372,6 +374,8 @@ pub struct SaveFile {
     pub text: String,
     /// 写入时使用的行尾；`text` 中的各种换行都换成它。编码与 BOM 沿用磁盘上的原文件。
     pub eol: LineEnding,
+    /// 要求这次保存的未保存门控决定（票 51）；用户直接保存时为 None。
+    pub decision: Option<String>,
 }
 
 /// 一次保存的结果。只有 `Saved` 写入了完整内容；其余都保留编辑缓冲，不能当作已保存。
@@ -410,6 +414,226 @@ pub enum SaveConflict {
     Deleted,
     /// 路径现在指向另一个文件 `now`。
     Retargeted { now: String },
+}
+
+/// 核对一个打开的文件此刻在磁盘上的状态（票 51）：按 `path` 重新解析，与打开时的 `target` 比较。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct CheckFile {
+    pub path: String,
+    pub target: String,
+}
+
+/// 文件此刻在磁盘上的状态。只是这次读取看到的事实，不说明是谁、何时改的。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(
+    tag = "state",
+    rename_all = "camelCase",
+    rename_all_fields = "camelCase"
+)]
+pub enum DiskState {
+    /// 仍是打开时的那个文件；`version` 是此刻内容的版本。
+    Present { version: FileVersion },
+    /// 已在磁盘上删除或移走。
+    Deleted,
+    /// 路径现在指向另一个文件 `now`。
+    Retargeted { now: String },
+    /// 此刻读不到（权限、禁区、不是普通文件、超过上限等）。
+    Unreadable { reason: FileRefusal },
+}
+
+/// 另存为（票 51）：把缓冲写成一个新文件。`path` 相对当前 Workspace 根目录或为绝对路径；目标必须在
+/// Workspace 内、尚不存在（不覆盖任何已有文件）。`decision` 是要求这次保存的未保存门控决定（若有）。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct SaveAs {
+    pub path: String,
+    pub text: String,
+    pub encoding: TextEncoding,
+    pub eol: LineEnding,
+    pub decision: Option<String>,
+}
+
+/// 另存为的结果。只有 `Saved` 新建并写入了文件。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(
+    tag = "outcome",
+    rename_all = "camelCase",
+    rename_all_fields = "camelCase"
+)]
+pub enum SaveAsOutcome {
+    /// 已新建并写入；`file` 是写入后按打开规则读回的文件。
+    Saved { file: OpenedFile },
+    /// 目标已存在：没有写入，也没有覆盖。
+    Exists { path: String },
+    /// 目标不在当前 Workspace 内：没有写入。
+    OutsideWorkspace { path: String },
+    /// 不能写到这里（禁区、上级目录不存在或不可读等）：没有写入。
+    Refused { reason: FileRefusal },
+    /// 写入失败；文件可能已新建但内容不完整。
+    WriteFailed { problem: FileProblem },
+}
+
+/// Tauri 事件名：当前 Workspace 的文件监听，载荷为 [`FileWatchEvent`]（票 51）。
+pub const EVENT_FILE_WATCH: &str = "file-watch";
+
+/// 文件监听交给 UI 的信号。事件只触发重新核对：不证明文件改了或没改，也不说明写入者（票 09、票 22）。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(
+    tag = "kind",
+    rename_all = "camelCase",
+    rename_all_fields = "camelCase"
+)]
+pub enum FileWatchEvent {
+    /// 这些绝对路径上（或其下）可能有变化。
+    Changed {
+        workspace_id: String,
+        paths: Vec<String>,
+    },
+    /// 事件可能已丢失或被合并，或监听刚（重新）开始：全部重新核对。
+    Resync {
+        workspace_id: String,
+        cause: ResyncCause,
+    },
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(
+    tag = "kind",
+    rename_all = "camelCase",
+    rename_all_fields = "camelCase"
+)]
+pub enum ResyncCause {
+    /// 监听刚开始或重新连接：此前的变化没有观测到。
+    Started,
+    /// 系统报告丢弃了事件，需要整目录重扫（FSEvents MustScanSubDirs）。
+    Dropped { detail: String },
+    /// Workspace 根目录本身被移动、改名或删除。
+    RootChanged,
+    /// 监听报错，或收到了说不出路径的事件。
+    Failed { detail: String },
+}
+
+/// 当前 Workspace 的监听状态。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(
+    tag = "state",
+    rename_all = "camelCase",
+    rename_all_fields = "camelCase"
+)]
+pub enum WatchState {
+    /// 没有当前 Workspace，或它的目录此刻不可用。
+    NotWatching,
+    Watching {
+        workspace_id: String,
+    },
+    /// 监听不能建立：外部修改只在保存与重新同步时发现。
+    Unavailable {
+        workspace_id: String,
+        detail: String,
+    },
+}
+
+/// 一个未保存缓冲的草稿（票 22「退出与崩溃」、票 51）：保存在应用数据区的核心库，供强制退出后恢复。
+/// `base` 是缓冲所依据的磁盘版本。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct BufferDraft {
+    pub workspace_id: String,
+    pub path: String,
+    pub target: String,
+    pub base: FileVersion,
+    pub encoding: TextEncoding,
+    pub eol: LineEnding,
+    pub text: String,
+}
+
+/// 启动后找到的一份草稿：恢复材料是否完好，以及此刻的磁盘状态。恢复不写磁盘。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct RecoveredDraft {
+    pub path: String,
+    pub target: String,
+    /// 草稿最后一次保存的时间（毫秒）。
+    #[ts(type = "number")]
+    pub saved_at: i64,
+    pub content: DraftContent,
+    pub disk: DiskState,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(
+    tag = "state",
+    rename_all = "camelCase",
+    rename_all_fields = "camelCase"
+)]
+pub enum DraftContent {
+    /// 材料完好：`file` 是按草稿内容与依据版本重建的编辑缓冲。
+    Intact { file: OpenedFile },
+    /// 材料损坏（内容与登记的摘要不符、编码或行尾不可识别）：不恢复内容。
+    Damaged { detail: String },
+}
+
+/// 未保存门控的选择（票 09、票 22「双向同步」）。这只是决定，实际是否落盘见保存结果的记录。
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub enum GateChoice {
+    /// 保存（发送任务：全部保存后发送；宿主写入：保存并继续）。
+    Save,
+    /// 另存为。
+    SaveAs,
+    /// 发送任务只用磁盘版本，缓冲保留。
+    DiskOnly,
+    /// 宿主写入：放弃我的修改并继续。
+    Discard,
+    /// 宿主写入：让 durio 先写，我的缓冲保留待合并。
+    WriteFirst,
+    /// 取消发送。
+    Cancel,
+    /// 宿主撤回了写入请求（例如 Run 已停止），用户没有作出选择。
+    Withdrawn,
+}
+
+/// 门控涉及的一个缓冲：真实路径与它所依据的磁盘版本。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct GateFile {
+    pub target: String,
+    pub base: String,
+}
+
+/// UI 记录发送任务时的门控决定。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct GateDecision {
+    pub workspace_id: String,
+    pub choice: GateChoice,
+    pub files: Vec<GateFile>,
+}
+
+/// Tauri 事件名：宿主写入前的未保存门控，载荷为 [`BufferGateEvent`]（票 51）。
+pub const EVENT_BUFFER_GATE: &str = "buffer-gate";
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(
+    tag = "kind",
+    rename_all = "camelCase",
+    rename_all_fields = "camelCase"
+)]
+pub enum BufferGateEvent {
+    /// 宿主要写入这些有未保存缓冲的文件，等待用户选择；不会超时。
+    Asked { request: BufferGateRequest },
+    /// 请求已撤回（写入方不再等待）。
+    Withdrawn { id: String },
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct BufferGateRequest {
+    pub id: String,
+    pub workspace_id: String,
+    pub run_id: Option<String>,
+    pub files: Vec<GateFile>,
 }
 
 /// 本次启动时宿主对应用数据区与核心库实际做了什么（票 21 启动步骤 ①②、票 19 Q11／Q13）。

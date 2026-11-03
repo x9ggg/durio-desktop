@@ -18,6 +18,8 @@ import {
   type ToolCallView,
   type WorkspaceView,
 } from '@durio/protocol';
+import { sendGateView, type Editor, type EditorState } from './editorView.ts';
+import type { MonacoBinding } from './monacoBinding.ts';
 import {
   attemptLabel,
   canSend,
@@ -69,11 +71,16 @@ function useHostRuns() {
 }
 
 /** `workspace` 是工作台的当前 Workspace；宿主拒绝受理时调用 `onRefused`，让工作台重新读取目录。 */
+/** 发送任务前的未保存门控所需的编辑器（票 51）。 */
+type Buffers = { state: EditorState; editor: Editor; binding: MonacoBinding };
+
 export function RunsPanel({
   workspace,
+  buffers,
   onRefused,
 }: {
   workspace: WorkspaceView | null | undefined;
+  buffers: Buffers;
   onRefused: () => void;
 }) {
   const { runs, live, readiness, revision, error } = useHostRuns();
@@ -82,7 +89,13 @@ export function RunsPanel({
   return (
     <section className="rounded-xl border border-line bg-raised p-5">
       <h2 className="mb-3 text-[15px] font-semibold text-primary">发送一句话</h2>
-      <Composer readiness={readiness} workspace={workspace} onStarted={setSelected} onRefused={onRefused} />
+      <Composer
+        readiness={readiness}
+        workspace={workspace}
+        buffers={buffers}
+        onStarted={setSelected}
+        onRefused={onRefused}
+      />
       <ErrorLine error={error} />
       <ul className="mt-4 flex flex-col gap-2">
         {runs.map((run) => (
@@ -111,16 +124,16 @@ async function submitRun(workspaceId: string | undefined, input: string): Promis
 function Composer(props: {
   readiness?: RunReadiness;
   workspace: WorkspaceView | null | undefined;
+  buffers: Buffers;
   onStarted: (runId: string) => void;
   onRefused: () => void;
 }) {
-  const { readiness, workspace } = props;
+  const { readiness, workspace, buffers } = props;
   const [input, setInput] = useState('');
   const [error, setError] = useState<string>();
   const target = composerTarget(workspace);
 
-  const submit = async (e: FormEvent) => {
-    e.preventDefault();
+  const send = async () => {
     const result = await submitRun(target.id, input);
     setError(result.error);
     if (result.runId) {
@@ -130,9 +143,17 @@ function Composer(props: {
       props.onRefused();
     }
   };
+  // 有未保存缓冲时先由用户选择（票 51）；没有选择就不发送。
+  const submit = (e: FormEvent) => {
+    e.preventDefault();
+    void buffers.editor.send(send);
+  };
+  const choose = (choice: 'save' | 'diskOnly' | 'cancel') =>
+    buffers.editor.resolveSend(choice, (key) => buffers.binding.snapshot(key));
 
   return (
     <form onSubmit={submit} className="flex flex-col gap-2">
+      <SendGate buffers={buffers} choose={(choice) => void choose(choice)} />
       <p className="rounded-md bg-subtle px-3 py-2 text-xs text-body">{readinessLine(readiness)}</p>
       <p className="font-mono text-xs break-all text-muted">工作目录 · {target.line}</p>
       <div className="flex gap-2">
@@ -152,6 +173,44 @@ function Composer(props: {
       </div>
       <ErrorLine error={error} />
     </form>
+  );
+}
+
+/** 发送任务时的未保存门控：未保存文件清单与三选（保存／另存／只用磁盘版），以及取消。 */
+function SendGate({ buffers, choose }: { buffers: Buffers; choose: (c: 'save' | 'diskOnly' | 'cancel') => void }) {
+  const view = sendGateView(buffers.state);
+  if (!view) return null;
+  const button = 'rounded-md border border-line px-2 py-1 text-xs';
+  return (
+    <div
+      role="alertdialog"
+      aria-label="未保存的文件"
+      className="flex flex-col gap-2 rounded-md bg-subtle px-3 py-2 text-sm"
+    >
+      <p className="text-primary">这些文件有未保存的修改。任务只会读到磁盘上的版本：</p>
+      <ul className="flex flex-col gap-1 font-mono text-xs">
+        {view.files.map((f) => (
+          <li key={f.key} className="flex items-center gap-2">
+            <span className="break-all">{f.name}</span>
+            <button type="button" onClick={() => void buffers.editor.gateSaveAs(f.key)} className={button}>
+              另存为…
+            </button>
+          </li>
+        ))}
+      </ul>
+      <p className="text-err empty:hidden">{view.problem}</p>
+      <div className="flex flex-wrap justify-end gap-2">
+        <button type="button" onClick={() => choose('cancel')} className={button}>
+          取消
+        </button>
+        <button type="button" onClick={() => choose('diskOnly')} className={button}>
+          只用磁盘版发送
+        </button>
+        <button type="button" onClick={() => choose('save')} className={button}>
+          全部保存后发送
+        </button>
+      </div>
+    </div>
   );
 }
 
