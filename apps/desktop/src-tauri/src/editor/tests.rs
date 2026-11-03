@@ -382,11 +382,18 @@ async fn mixed_line_endings_are_reported_with_the_dominant_one() {
     let fx = fx().await;
     fx.put("mixed.txt", b"a\r\nb\nc\r\n");
     fx.put("lone-cr.txt", b"a\nb\rc\n");
+    fx.put("even.txt", b"a\r\nb\n");
 
     let t = text(&fx.opened("mixed.txt"));
     assert_eq!((t.eol, t.mixed_eol), (LineEnding::Crlf, true));
     let t = text(&fx.opened("lone-cr.txt"));
     assert_eq!((t.eol, t.mixed_eol), (LineEnding::Lf, true));
+    let t = text(&fx.opened("even.txt"));
+    assert_eq!(
+        (t.eol, t.mixed_eol),
+        (LineEnding::Lf, true),
+        "one of each: mixed, and LF wins a tie"
+    );
 }
 
 #[tokio::test]
@@ -513,6 +520,7 @@ async fn a_file_over_an_editing_limit_opens_as_read_only_plain_text_and_cannot_b
     fx.put("many-lines.txt", "x\n".repeat(300_001).as_bytes());
     fx.put("long-line.txt", "y".repeat(20_001).as_bytes());
     fx.put("just-fits.txt", "z".repeat(20_000).as_bytes());
+    fx.put("lines-fit.txt", "x\n".repeat(300_000).as_bytes());
     let big = fx.ws.join("big.log");
     let mut bytes = "a".repeat(20 * 1024 * 1024).into_bytes();
     bytes.push(b'\n');
@@ -532,6 +540,7 @@ async fn a_file_over_an_editing_limit_opens_as_read_only_plain_text_and_cannot_b
         })
     );
     assert_eq!(text(&fx.opened("just-fits.txt")).read_only, None);
+    assert_eq!(text(&fx.opened("lines-fit.txt")).read_only, None);
     assert_eq!(
         text(&fx.opened("big.log")).read_only,
         Some(ReadOnly::Large {
