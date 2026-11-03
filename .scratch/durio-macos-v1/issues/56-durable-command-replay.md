@@ -3,15 +3,16 @@
 ID: 56
 Type: task
 Status: ready-for-agent
-State: open
-Assignee: Claude Code 本地会话（2026-11-03 起由 P1 剩余票协调者派发 implementer 子 agent；分支 codex/p1-56-durable-command-replay，自集成分支 codex/p1-remaining 认领提交起）
+State: closed
+Resolution: completed（协调者在集成分支核对通过后本地关闭；属本轮授权的技术交付，不代表 P1 用户验收）
+Assignee: none
 Blocked by: 55
 Parent: 47
 Stage: P1
 GitHub: none
 GitHub last known: not-created
 Sync: pending（仅本地发布；恢复后按真实映射同步正文、父子及阻塞关系）
-Updated: 2026-11-03（原生 WebView 补证完成，见 Delivery record「补证（2026-11-03）」；待协调者核对）
+Updated: 2026-11-04（整合与原生补证核对通过，本地 closed／completed，认领已清除）
 
 父规格：[47：P1 创建并运行](47-p1-create-and-run.md)。沿用其已确认范围、领域契约、验证规则与授权边界；编号为本地编号。
 
@@ -99,6 +100,15 @@ Implementation commits: `5d02b49b`（协议、迁移、宿主、Gateway、界面
 - **第 4 项（副作用一次与核心库回读）：已证明。** `durio-ran.log` 始终 1 行（重放未再执行命令）；`command_receipt` 3 行（冲突与重放都未写入）；`run_event` 三个 Run 分别为 1–4、1–3、1–3 连续序号；`run_event_gap` 0 行；`tool_call` 2 行（exited 0／exited 5）（`core-db-readback.txt`）。
 - **结论：** 协调者列出的第 2、5 项界面恢复缺口（真实 `invoke` 提交、重复提交选中原 Run、界面重载后显示已记录输出）已有原生 WebView 证据；未发现缺陷，未改代码。仍未覆盖：原生界面中的缺口显示（无注入手段，自动测试覆盖）；Gateway 进程级断线重连仍归票 72。State 保持 open，待协调者核对。
 
+## Closeout record（2026-11-04，本地关闭）
+
+- 整合：合并 `71ffd28f`（迁移最终第 18 条，协议 v5），记录 `92214eb1`／`79747451`；原生补证 `5e0557a9` 并入集成分支（`1bcb9c64`），合并树 pre-commit `pnpm check` PASS（`deliveries/p1-coordinator/native-56-merge/`）。
+- 协调者核对：五项验收均有自动测试（`run_manager::tests::replay::*`、`store::events::tests`、Gateway／前端测试，真实 Pi、中继与 Seatbelt，Workspace 副作用仅一次，Accepted 后 SIGKILL 记录仍在）；第 2、5 项的界面恢复已在原生 WebView 观察：真实 `invoke` 受理、同键异内容冲突、同键同内容重放选中原 Run、执行中 WebView 重载与重启后恢复，标记文件始终 1 行，核心库回执与事件序号回读一致（`deliveries/56-durable-command-replay/native-2/`）。
+- 证据构造说明：界面受理后不复用幂等键，「答复丢失后重试」以 Web Inspector 控制台固定 `crypto.randomUUID` 构造（替换与恢复见 `56-n04`），提交仍经 Composer 与真实 `invoke`，属客户端侧故障注入。
+- 交接：Gateway 进程级断线重连与退避重启、断开时先排空已收帧、强杀后 `running` 记录核对 → [票 72](72-crash-reconciliation.md)（已登记）。
+- 保留：原生界面中的缺口显示无法不改代码触发，仅自动测试覆盖；dryer 1.00 一组判为不同决定的误报；`runEventsAcked` 帧校验与若干补杀用例未取 RED 的 TDD 偏差；无效运行原样保留。原生观察为 ad-hoc debug 构建，不代表 Tier A。
+- 本次关闭不改父票 47，不代表 P1 阶段或 18 行验收通过；未推送、未写 GitHub。
+
 ## Comments
 
 - 2026-11-03：用户确认 29 张纵向切片后，本票作为 47 的子票在本地发布；标题、范围与直接依赖沿用已确认方案。未认领、未实施、未提交、未推送或写 GitHub，父票 47 保持不变。
@@ -106,3 +116,4 @@ Implementation commits: `5d02b49b`（协议、迁移、宿主、Gateway、界面
 - 2026-11-03：实施完成，代码提交 `5d02b49b`、`88b563b1`，记录与证据见上 Delivery record；State 保持 open，待协调者整合核对。未推送、未写 GitHub。
 - 2026-11-03：合入集成分支 `codex/p1-remaining`（`b6e23d09`，含面板 CRAP 修复、票 52、票 62 与文档），合并提交 `71ffd28f`。`store.rs` 迁移冲突：集成分支票 52 的 `file_operation`（第 16 条）、票 62 的 `change_batch_result`／`change_acceptance`（第 17 条）保持原位原文，本票 `command_receipt`／`run_event`／`run_event_gap` 迁移移到其后，为 `MIGRATIONS` 第 18 条（升级后 `user_version` 为 18）；模块、导出与文件头说明取并集。`store::batches::tests` 升级用例两边多撤的表（`file_operation`；`run_event_gap`、`run_event`、`command_receipt`）都撤，第 12–18 条依次重做。`main.rs` 协议导入取并集。`run_manager/tests.rs` 保留票 62 的审阅用例与本票 `mod replay`，票 62 的嵌套 Workspace 用例改为带幂等键提交并取出 `RunAcceptance::Accepted`（与本票已有的嵌套用例写法相同）。集成分支一侧没有发出或消费旧 Run 帧的代码，`run_manager.rs`、协议、Gateway、`RunsPanel.tsx`、`runView.ts` 自动合并；`pnpm protocol:gen` 无变化、`protocol:check` 通过。合并 pre-commit 第一次因 shell 未载入 cargo 未跑起来（`checks/merge-1/pre-commit-invalid-no-cargo.txt`），第二次 `pnpm check` PASS（cargo desktop 392 通过／10 忽略，desktop 219、gateway 32、fixtures 36），见 [checks/merge-1](../deliveries/56-durable-command-replay/checks/merge-1/pre-commit.txt)。
 - 2026-11-03（协调者）：已整合（合并 `71ffd28f`，迁移第 18 条）。核对结论：Gateway 进程级断线重连与退避重启属[票 72](72-crash-reconciliation.md)第 1 项，断开时先排空已收帧的建议一并交 72；dryer 1.00 一组（`record_streamed_output` 与 `record_trace_gap` 两条条件不同的 `UPDATE run`）为不同决定，协调者判定为误报保留。第 2、5 项的界面恢复（界面重载后显示已记录输出、重复提交选中原 Run、真实 `invoke` 提交）须原生 WebView 证据，本票保持 open 待补证。
+- 2026-11-04：协调者整合与补证核对通过，本地 closed／completed，清除认领；见 Closeout record。

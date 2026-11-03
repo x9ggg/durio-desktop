@@ -4,14 +4,14 @@ ID: 60
 Type: task
 Status: ready-for-agent
 State: open
-Assignee: none
+Assignee: Claude Code 本地会话（2026-11-04 起由 P1 剩余票协调者派发 implementer 子 agent；分支 codex/p1-60-turn-context-snapshots，自集成分支 codex/p1-remaining 认领提交起）
 Blocked by: 52, 56
 Parent: 47
 Stage: P1
 GitHub: none
 GitHub last known: not-created
 Sync: pending（仅本地发布；恢复后按真实映射同步正文、父子及阻塞关系）
-Updated: 2026-11-03
+Updated: 2026-11-04（认领，开始实施）
 
 父规格：[47：P1 创建并运行](47-p1-create-and-run.md)。沿用其已确认范围、领域契约、验证规则与授权边界；编号为本地编号。
 
@@ -38,3 +38,4 @@ Updated: 2026-11-03
 - 2026-11-03：用户确认 29 张纵向切片后，本票作为 47 的子票在本地发布；标题、范围与直接依赖沿用已确认方案。未认领、未实施、未提交、未推送或写 GitHub，父票 47 保持不变。
 - 2026-11-03：票 51 交接（协调者登记）：发送前未保存门控的决定在 Run 受理前登记、不带 Run 身份，与 Turn 的绑定由本票处理。
 - 2026-11-03：票 52 交接（协调者登记）：导航用 `editor.navigate(path, {line, column, version?})`；文件树选中项 `TreeState.selected`（相对路径），「添加到上下文」可放在树工具栏；编辑器选区尚未对外提供，需在 `MonacoBinding` 增加。
+- 2026-11-04：前置 52、56 已关闭，认领实施；本票分支 `codex/p1-60-turn-context-snapshots`。未推送、未写 GitHub。
