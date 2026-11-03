@@ -4,14 +4,14 @@ ID: 61
 Type: task
 Status: ready-for-agent
 State: open
-Assignee: none
+Assignee: Claude Code 本地会话（2026-11-04 起由 P1 剩余票协调者派发 implementer 子 agent；分支 codex/p1-61-pi-coding-tools，自集成分支 codex/p1-remaining 认领提交起）
 Blocked by: 58, 59, 60
 Parent: 47
 Stage: P1
 GitHub: none
 GitHub last known: not-created
 Sync: pending（仅本地发布；恢复后按真实映射同步正文、父子及阻塞关系）
-Updated: 2026-11-03
+Updated: 2026-11-04（认领实施）
 
 父规格：[47：P1 创建并运行](47-p1-create-and-run.md)。沿用其已确认范围、领域契约、验证规则与授权边界；编号为本地编号。
 
@@ -40,3 +40,5 @@ Updated: 2026-11-03
 - 2026-11-03：票 51 交接（协调者登记）：受管写入前须调用 `Buffers::before_overwrite(workspace, run, targets)`（`None` 无未保存缓冲；`Save`／`Discard` 用户已决定；`WriteFirst` 缓冲保留、写后由监听标出；错误时不写），并在原生 WebView 中观察该门控对话框——这是票 51 第 3 项在真实写入者上的落地证据。
 - 2026-11-03：票 52 交接（协调者登记）：受管 write／edit 提供逐文件写入事实后，文件树须显示 busy 点，用户对该文件的新建／改名／删除先提示「durio 正在修改此文件」（可等待或仍执行，执行后 Agent 下一步重新核对），见票 22 用户文件操作决议；用户文件操作记录在 `file_operation` 表。
 - 2026-11-04：票 58 交接（协调者登记）：新工具只要走 `gate.tools`，再经 `prepare_tool` → `run_tool` → `answer_tool`，即自动受暂停约束；新增的等待点用 `Parked` 标记（见 `run_manager/pause.rs`）。
+- 2026-11-04：票 60 交接（协调者登记）：Turn 上下文由宿主 `turn_context.rs` 准备，`HostFrame::StartRun.context`（`RunContext`、`InstructionText`、`PriorTurn`）交给 Pi；历史只含此前各 Turn 交出的用户消息与 Run 回复，此前工具调用不进入后续 Run 上下文；快照读回缺失为 `null`、损坏报错。接口摘要见 `deliveries/60-turn-context-snapshots/README.md`。 项目说明文本不扩权（AGENTS.md 扩权说法不改变 ToolCall 授权）。
+- 2026-11-04：前置 58、59、60 已关闭，认领实施；本票分支 `codex/p1-61-pi-coding-tools`。未推送、未写 GitHub。
