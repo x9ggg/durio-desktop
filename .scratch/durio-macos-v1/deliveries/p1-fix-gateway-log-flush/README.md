@@ -38,3 +38,12 @@ crapper、dryer、mutator 和压力测试都在“基线加未提交修复”的
 
 - 原偶发用例在修复前的 1000 次运行中只失败 29 次，所以 0/1000 只是佐证；行为结论以确定性测试和删除 flush 的变异结果为准。
 - 写入错误与 flush 错误仍不上报，保持修复前的行为；本次没有改变日志的错误处理。
+
+## 合并记录
+
+### merge-1（2026-11-03）
+
+- 把集成分支 `codex/p1-remaining`（`f5f9bd17`，含票 51 的迁移第 15 条、notify 依赖、编辑器／缓冲改动及 docs 提交）以 `--no-ff` 并入本分支 `d895231b`，合并提交 `c5c79693`。
+- 无文本冲突：自基线 `1a4293df` 起集成分支未改 `apps/desktop/src-tauri/src/gateway.rs`；本修复不涉及迁移与协议，`MIGRATIONS` 与协议生成物均取集成分支原样。合并带入的 README／SYNC 改动全部来自集成分支。
+- 合并后定向测试 `cargo test -p durio-desktop gateway::tests`：25 passed，含 `the_log_writer_ends_only_after_its_last_line_is_on_disk` 与 `the_log_writer_finishes_once_both_streams_close`。
+- 合并提交的 pre-commit `pnpm check`：`checks/merge-1/pre-commit.txt`，`{"status":"PASS",…,"exitCode":0}`，其中两条新／相关用例均为 `ok`。
