@@ -3,15 +3,16 @@
 ID: 63
 Type: task
 Status: ready-for-agent
-State: open
-Assignee: Claude Code 本地会话（2026-11-04 起由 P1 剩余票协调者派发 implementer 子 agent；分支 codex/p1-63-checkpoint-restore，自集成分支 codex/p1-remaining 认领提交起）
+State: closed
+Resolution: completed（协调者在集成分支核对通过后本地关闭；属本轮授权的技术交付，不代表 P1 用户验收）
+Assignee: none
 Blocked by: 59, 62
 Parent: 47
 Stage: P1
 GitHub: none
 GitHub last known: not-created
 Sync: pending（仅本地发布；恢复后按真实映射同步正文、父子及阻塞关系）
-Updated: 2026-11-04（实施完成，待协调者整合核对）
+Updated: 2026-11-04（协调者整合核对通过，本地关闭）
 Implementation commits: fa5887a9（宿主＋界面）、9b826429（补杀变异的用例，最终代码）；记录见其后的 docs 提交
 
 父规格：[47：P1 创建并运行](47-p1-create-and-run.md)。沿用其已确认范围、领域契约、验证规则与授权边界；编号为本地编号。
@@ -69,6 +70,14 @@ Implementation commits: fa5887a9（宿主＋界面）、9b826429（补杀变异�
 - **首次失败：** 首次全量测试中票 58、60 的升级夹具失败（`checks/rust-full-1-upgrade-fixtures-fail.txt`），已补撤表；hook 首次失败见上。
 - **剩余风险与缺口：** 见交付 README「未覆盖与缺口」（Verification 尚无实现、写入竞争窗口、门控期间持有写入归属、权限位不计入版本、合并为手工、原生走查批次由宿主批次 API 合成且只在 ad-hoc debug 构建）。无待授权事项。
 
+## Closeout record（2026-11-04，本地关闭）
+
+- 整合：合并 `b604df72`（无文本冲突，迁移最终第 23 条），集成分支快进至 `f63fdf2f`；合并提交 pre-commit `pnpm check` PASS（`checks/merge-1/pre-commit.txt`），`cargo test -p durio-desktop` 505 通过／14 忽略。前置 59、62 已关闭。
+- 协调者核对：验收 1、2、3、5 有宿主、存储、界面测试与原生观察（`63-01`..`63-05`、`native/core-db-readback.txt`）。第 4 项：恢复前的接受即使内容相同也不再生效、Provider 上下文由下一 Turn 重新判断（真实 Gateway＋Pi 对假上游）已证明；Verification 尚无实现，可继承状态不存在——「恢复生成的新版本也重新判断」由 [票 68](68-verification-and-bounded-repair.md) 验收项承接（已登记交接），不属本票缺口。原生走查的批次由 ignored 种子用例按宿主顺序合成，shell→批次路径由已关闭票 62 证明，协调者接受。
+- 交接落实：票 51 `Buffers::before_overwrite` 门控在原生 WebView 观察到（`63-03`，buffer_decision 记为 discard），即票 51 第 3 项在真实写入者上的落地证据之一；票 62 的批次读取与 `current≠result` 暂缓依据、`WriteCoordinator` 写入、恢复来源标示；票 59 的 collection Pending 检查。
+- 保留：存储层与骨架同写无单独 RED、Unknown 用例实现后补等 TDD 偏差；两次 hook 首次失败（负载下 `when_the_gateway_dies_mid_command…` 偶发、票据未格式化），原始输出在 `checks/`——前者交协调者偶发诊断；mutator 剩余 `review.rs:474` 判等价、`review.rs:184` 属票 62 既有代码。限制：逐项核对缩小但不消除写入竞争窗口、非跨文件事务；门控回答前 restore 持有写入归属；只改权限位不算冲突；「合并」为用户手动编辑。原生观察为 ad-hoc debug 构建，不代表 Tier A。
+- 本次关闭不改父票 47，不代表 P1 阶段或 18 行验收通过；未推送、未写 GitHub。
+
 ## Comments
 
 - 2026-11-03：用户确认 29 张纵向切片后，本票作为 47 的子票在本地发布；标题、范围与直接依赖沿用已确认方案。未认领、未实施、未提交、未推送或写 GitHub，父票 47 保持不变。
@@ -78,3 +87,4 @@ Implementation commits: fa5887a9（宿主＋界面）、9b826429（补杀变异�
 - 2026-11-04：前置已关闭，认领实施；本票分支 `codex/p1-63-checkpoint-restore`。未推送、未写 GitHub。
 - 2026-11-04：实施完成（`fa5887a9`、`9b826429`），Delivery record 与交付目录已记录；State 保持 open，待协调者整合核对。未推送、未写 GitHub。
 - 2026-11-04：整合（merger 登记）：合并提交 `b604df72`（`codex/p1-remaining` 52ed75eb 并入本票，无文本冲突）；最终迁移序号为第 23 条（`-- 票 63：` checkpoint_restore、restore_item），集成分支原有 22 条原位不动。验证：`cargo test -p durio-desktop` 505 通过／14 忽略、`pnpm -r typecheck`、`pnpm protocol:check`、desktop 前端 254/254，hook `pnpm check` 通过，见 `deliveries/63-checkpoint-restore/checks/merge-1/pre-commit.txt`。
+- 2026-11-04：协调者整合核对通过，本地 closed／completed，清除认领；见 Closeout record。
