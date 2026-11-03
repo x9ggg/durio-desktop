@@ -2,7 +2,15 @@
 export declare const SCENARIOS: readonly string[];
 export declare const TOOL_SCENARIOS: Record<
   string,
-  { command: string; accepts: (output: string) => boolean; reply: string }
+  {
+    command: string;
+    access?: { path: string; action: 'read' | 'write' }[];
+    purpose?: string;
+    timeout?: number;
+    next?: string;
+    accepts: (output: string) => boolean;
+    reply: string | ((output: string) => string);
+  }
 >;
 export type CapturedRequest = {
   ts: string;

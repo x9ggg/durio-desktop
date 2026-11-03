@@ -23,6 +23,7 @@ import type {
   ToolCallView,
   WorkspaceView,
 } from '@durio/protocol';
+import { accessFact } from './approvalView.ts';
 
 export type Tone = 'ok' | 'err' | 'active';
 
@@ -269,6 +270,7 @@ export function describeToolCall(tool: ToolCallView, requests: ModelRequestView[
     ['Workspace', tool.workspaceRoot],
     ['实际执行者', `${tool.executor}（${pid}）`],
     ['执行边界', boundaryFact(tool.grant)],
+    ['补充授权', accessFact(tool)],
     ['调用标识', `${tool.providerCallId} · 模型协议 ${tool.modelCallId}`],
     ['来源', `${requestName(requests, tool.proposedBy)} 的响应`],
     ['结果交给模型', tool.resultRequestId === null ? '尚未交给模型' : requestName(requests, tool.resultRequestId)],

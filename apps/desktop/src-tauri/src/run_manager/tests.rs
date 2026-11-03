@@ -2340,6 +2340,8 @@ async fn a_repeated_request_for_a_call_still_in_progress_neither_runs_nor_answer
             call_id: tool.provider_call_id.clone(),
             model_call_id: tool.model_call_id.clone(),
             command: "echo SECOND >> durio-ran.log".into(),
+            access: vec![],
+            purpose: String::new(),
         },
     );
     gate.open();
@@ -2858,6 +2860,8 @@ async fn a_second_command_in_the_same_run_reuses_its_open_batch_instead_of_waiti
             call_id: "call_extra|fc_extra".into(),
             model_call_id: "call_extra".into(),
             command: "echo second > durio-second.log".into(),
+            access: vec![],
+            purpose: String::new(),
         },
     );
 
@@ -3301,4 +3305,5 @@ async fn a_batch_result_is_recorded_before_the_next_overlapping_writer_takes_own
     fx.shutdown().await;
 }
 
+mod approvals;
 mod replay;

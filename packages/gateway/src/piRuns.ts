@@ -4,6 +4,8 @@
 // 唯一的工具是 `bash`，经 BashOperations 委派给宿主执行（票 45，Host Tool Execution）：Gateway 不自行运行命令，
 // 也不把 Pi 给的工作目录与 Gateway 环境交出去；宿主在本 Run 的 Workspace 内以自己构造的环境执行。
 // 宿主只交回完整输出的 Blob 引用；Gateway 经读取短连接取回并核对后才交给 Pi，取不回时报告宿主并中止本 Run。
+// 票 57：bash 多两个参数——命令需要的 Workspace 之外资源（`access`）与用途（`purpose`）。它们只是请求，原样交给宿主；
+// 是否执行由宿主按有效授权与用户的批准决定，Gateway 不做判断。
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { InMemoryCredentialStore } from '@earendil-works/pi-ai';
@@ -23,6 +25,7 @@ import {
 import {
   PI_SDK_PROVIDER,
   type AgentProvider,
+  type RequestedAccess,
   type HostFrame,
   type RunOutcome,
   type ToolExecResult,
@@ -66,7 +69,32 @@ const SETTINGS = {
 const SYSTEM_PROMPT =
   "You are the durio coding agent. You have one tool, `bash`: it runs a shell command in this run's workspace " +
   'through the durio host and returns its combined output and exit code. Use it when the user asks you to run ' +
-  'a command; otherwise answer in plain text. A non-zero exit code means the command failed.';
+  'a command; otherwise answer in plain text. A non-zero exit code means the command failed. Commands can only ' +
+  'reach the workspace and the registered toolchain; to use any other path, list it in `access` and say why in ' +
+  '`purpose`. The user decides; if access is refused the tool fails with the reason.';
+
+/** 命令声明的资源与用途；没有声明时为空。 */
+export type Declared = { access: RequestedAccess[]; purpose: string };
+const NOTHING_DECLARED: Declared = { access: [], purpose: '' };
+
+/** bash 参数里多出的两项（JSON Schema；Pi 按普通 JSON Schema 校验）。 */
+const DECLARED_PARAMETERS = {
+  access: {
+    type: 'array',
+    description:
+      'Paths outside the workspace and registered toolchain that the command needs, each with the action it needs. ' +
+      'Relative paths are resolved from the workspace. Only a request: the user approves or refuses it.',
+    items: {
+      type: 'object',
+      properties: {
+        path: { type: 'string' },
+        action: { type: 'string', enum: ['read', 'write'], description: 'read also allows executing' },
+      },
+      required: ['path', 'action'],
+    },
+  },
+  purpose: { type: 'string', description: 'Why the command needs the paths in `access`; shown to the user.' },
+};
 
 /**
  * Responses 协议里的工具调用标识。Pi 1.4.0 的 toolCallId 是 `${call_id}|${item.id}`，把结果发回模型时
@@ -89,6 +117,7 @@ export function hostShell(
   waiters: ToolWaiters,
   events: RunStream,
   outputs: ToolOutputs,
+  declared: Declared = NOTHING_DECLARED,
 ): BashOperations {
   return {
     exec: (command, _cwd, { onData, signal, timeout }) =>
@@ -107,7 +136,13 @@ export function hostShell(
           unwatch();
           delivered(result, toolCallId, outputs, onData, () => stopped).then(resolve, reject);
         });
-        events.emit({ type: 'toolExecRequested', callId: toolCallId, modelCallId: modelCallId(toolCallId), command });
+        events.emit({
+          type: 'toolExecRequested',
+          callId: toolCallId,
+          modelCallId: modelCallId(toolCallId),
+          command,
+          ...declared,
+        });
       }),
   };
 }
@@ -153,16 +188,26 @@ async function fetched(callId: string, ref: ToolOutputRef, outputs: ToolOutputs)
   }
 }
 
-/** Pi 的 bash 工具定义，每次调用以该调用的 toolCallId 交给宿主；不向命令暴露 Pi 会话环境变量。 */
-function hostBashTool(cwd: string, operationsFor: (toolCallId: string) => BashOperations) {
+/**
+ * Pi 的 bash 工具定义，每次调用以该调用的 toolCallId 与它声明的资源、用途交给宿主；不向命令暴露 Pi 会话环境变量。
+ * 参数在 Pi 的 bash 之上加 `access` 与 `purpose`。
+ */
+function hostBashTool(cwd: string, operationsFor: (toolCallId: string, declared: Declared) => BashOperations) {
   const shape = createBashToolDefinition(cwd, { exposeSessionEnvironment: false });
+  const parameters = {
+    ...shape.parameters,
+    properties: { ...shape.parameters.properties, ...DECLARED_PARAMETERS },
+  } as unknown as typeof shape.parameters;
   return defineTool({
     ...shape,
-    execute: (toolCallId, params, signal, onUpdate, ctx) =>
-      createBashToolDefinition(cwd, {
-        operations: operationsFor(toolCallId),
+    parameters,
+    execute: (toolCallId, params, signal, onUpdate, ctx) => {
+      const { access = [], purpose = '' } = params as Partial<Declared>;
+      return createBashToolDefinition(cwd, {
+        operations: operationsFor(toolCallId, { access, purpose }),
         exposeSessionEnvironment: false,
-      }).execute(toolCallId, params, signal, onUpdate, ctx),
+      }).execute(toolCallId, params, signal, onUpdate, ctx);
+    },
   });
 }
 
@@ -186,7 +231,7 @@ function noResources(): ResourceLoader {
 async function createSession(
   command: StartRun,
   home: string,
-  operationsFor: (toolCallId: string) => BashOperations,
+  operationsFor: (toolCallId: string, declared: Declared) => BashOperations,
 ): Promise<AgentSession> {
   const { model: route, workspaceRoot: cwd } = command;
   if (route.api !== SUPPORTED_API) throw new Error(`不支持的模型协议：${route.api}`);
@@ -277,8 +322,8 @@ async function runPi(state: PiRunsState, command: StartRun, send: SendEvent) {
     },
   };
   try {
-    session = await createSession(command, state.home, (callId) =>
-      hostShell(runId, callId, state.waiters, events, outputs),
+    session = await createSession(command, state.home, (callId, declared) =>
+      hostShell(runId, callId, state.waiters, events, outputs, declared),
     );
     state.sessions.set(runId, session);
     session.subscribe((event) => {

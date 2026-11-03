@@ -336,6 +336,7 @@ const tool = (over: Partial<ToolCallView> = {}): ToolCallView => ({
     denied: ['/Users/u/Library/Application Support/durio', '/Users/u/Library/Keychains'],
     machServices: ['com.apple.trustd.agent'],
   },
+  access: [],
   proposedBy: 'q1',
   resultRequestId: 'q2',
   state: { state: 'exited', exitCode: 0, signal: null },
@@ -364,6 +365,7 @@ test('a tool call shows its command, executor, workspace and the requests it cam
         '执行边界',
         'Seatbelt · 可写 /ws、/exec/home、/exec/tmp/r1 · 只读执行 /opt/homebrew · 禁区 /Users/u/Library/Application Support/durio、/Users/u/Library/Keychains',
       ],
+      ['补充授权', '无（只有 Workspace 与登记的工具链）'],
       ['调用标识', 'call_1|fc_1 · 模型协议 call_1'],
       ['来源', '模型调用 #1 的响应'],
       ['结果交给模型', '模型调用 #2'],
@@ -396,6 +398,11 @@ test('a failed, unknown or unstarted command is never shown as a success', () =>
   assert.deepEqual([unstarted.tone, unstarted.label], ['err', 'ToolCall #1 · bash · 未执行']);
   assert.deepEqual(unstarted.facts[2], ['实际执行者', 'executionSupervisor（未启动）']);
   assert.deepEqual(unstarted.facts[3], ['执行边界', '未交给执行监督器']);
+  const widened = describeToolCall(
+    tool({ access: [{ path: '/real/outside', action: 'write', source: { kind: 'approval', approvalId: 'ap-1' } }] }),
+    requests,
+  );
+  assert.deepEqual(widened.facts[4], ['补充授权', '读写 /real/outside（本 Run 的批准 ap-1）']);
   assert.equal(describeToolCall(tool({ state: { state: 'running' } }), requests).tone, 'active');
 });
 

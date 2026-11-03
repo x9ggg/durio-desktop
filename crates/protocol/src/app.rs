@@ -3,7 +3,7 @@
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
-use crate::control::{Capabilities, RejectReason};
+use crate::control::{AccessAction, Capabilities, RejectReason};
 use crate::supervisor::ExecutionGrant;
 
 /// Tauri 事件名：宿主观测到的 Gateway 状态变化，载荷为 [`GatewayStatusUpdate`]。
@@ -1292,6 +1292,8 @@ pub struct RunDetail {
     pub tool_calls: Vec<ToolCallView>,
     /// 本 Run 建立过的 Change Batch，按建立顺序。
     pub change_batches: Vec<ChangeBatchView>,
+    /// 本 Run 的越界审批（票 57），按请求顺序。
+    pub approvals: Vec<ApprovalView>,
 }
 
 /// Run 接受时固定的 Provider Binding 与模型路径。
@@ -1447,6 +1449,161 @@ pub struct StreamEvent {
     pub data: String,
 }
 
+/// 命令授权中默认范围之外的一项资源及其来源（票 08「执行授权」、票 57）。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct GrantedAccess {
+    /// 实际路径（已解析链接）。
+    pub path: String,
+    pub action: AccessAction,
+    pub source: AccessSource,
+}
+
+/// 补充授权的来源：本 Run 内的一次批准（临时，只在该 Run 有效），或该 Workspace 保存的规则（已重验）。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(
+    tag = "kind",
+    rename_all = "camelCase",
+    rename_all_fields = "camelCase"
+)]
+pub enum AccessSource {
+    Approval {
+        approval_id: String,
+    },
+    Rule {
+        #[ts(type = "number")]
+        rule_id: i64,
+        /// 使用时该 Workspace 规则集的版本。
+        #[ts(type = "number")]
+        rule_version: i64,
+    },
+}
+
+/// 一次越界审批（票 08、票 20、票 57）：绑定一个具体 ToolCall 的实际资源、动作、用途、Run、期限与规则版本。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct ApprovalView {
+    pub id: String,
+    pub run_id: String,
+    pub tool_call_id: String,
+    /// 待批的命令（已脱敏）。
+    pub command: String,
+    /// 超出有效授权、需要批准的资源。
+    pub resources: Vec<ApprovalResource>,
+    /// 模型给出的用途说明（已脱敏），只作展示，不构成授权。
+    pub purpose: String,
+    /// 请求时该 Workspace 规则集的版本。
+    #[ts(type = "number")]
+    pub rule_version: i64,
+    #[ts(type = "number")]
+    pub requested_at: i64,
+    /// 期限：到时没有答复即超时，原操作不执行。
+    #[ts(type = "number")]
+    pub expires_at: i64,
+    pub state: ApprovalState,
+}
+
+/// 待批的一项资源：命令声明的路径与宿主解析出的实际路径。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct ApprovalResource {
+    pub requested: String,
+    /// 实际路径（已解析链接）；批准作用于它，执行前再核对仍是同一对象。
+    pub resolved: String,
+    pub action: AccessAction,
+}
+
+/// 审批的真实状态。`approved` 只说明用户批准了；原操作是否执行看对应 ToolCall。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(
+    tag = "state",
+    rename_all = "camelCase",
+    rename_all_fields = "camelCase"
+)]
+pub enum ApprovalState {
+    /// 等待用户答复。
+    Pending,
+    Approved {
+        #[ts(type = "number")]
+        decided_at: i64,
+        /// 用户同时显式选择了保存为 Workspace 规则。
+        saved_as_rule: bool,
+    },
+    Denied {
+        #[ts(type = "number")]
+        decided_at: i64,
+    },
+    /// 期限内没有答复。
+    Expired {
+        #[ts(type = "number")]
+        ended_at: i64,
+    },
+    /// 原操作已不在等待（Provider 取消、Run 结束或停止、宿主重启）：之后的答复不再生效。
+    Stale {
+        #[ts(type = "number")]
+        ended_at: i64,
+        detail: String,
+    },
+}
+
+/// 用户对一次审批的答复。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(
+    tag = "kind",
+    rename_all = "camelCase",
+    rename_all_fields = "camelCase"
+)]
+pub enum ApprovalDecision {
+    /// 批准：只在本 Run 有效；`save_as_rule` 时同时保存为 Workspace 规则，之后的 Run 按实际资源重验后复用。
+    Approve {
+        save_as_rule: bool,
+    },
+    Deny,
+}
+
+/// 宿主对一次答复的处理结果，附审批此刻的状态。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(
+    tag = "kind",
+    rename_all = "camelCase",
+    rename_all_fields = "camelCase"
+)]
+pub enum ApprovalAnswer {
+    /// 本次答复已记录并生效。
+    Applied { approval: ApprovalView },
+    /// 同一答复此前已生效；本次不再生效（不重复执行）。
+    Repeated { approval: ApprovalView },
+    /// 审批已有其他结局（另一答复、超时或过时），本次答复不生效。
+    Refused { approval: ApprovalView },
+}
+
+/// 一个 Workspace 保存的权限规则（票 08 Workspace Permission Rule）与规则集版本。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct WorkspaceRules {
+    /// 规则集版本：每次保存加一；没有规则时为 0。
+    #[ts(type = "number")]
+    pub version: i64,
+    pub rules: Vec<WorkspaceRuleView>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct WorkspaceRuleView {
+    #[ts(type = "number")]
+    pub id: i64,
+    /// 保存时的实际路径。
+    pub path: String,
+    pub action: AccessAction,
+    pub purpose: String,
+    /// 来自哪次批准。
+    pub approval_id: String,
+    #[ts(type = "number")]
+    pub saved_at: i64,
+    /// 此刻按实际资源重验的结果：不通过时为原因（规则不生效）。
+    pub problem: Option<String>,
+}
+
 /// 一次 shell ToolCall（Host Tool Execution），从核心库读取。
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
@@ -1469,6 +1626,8 @@ pub struct ToolCallView {
     pub supervisor_pid: Option<u32>,
     /// 宿主为该命令下发的有效授权（Seatbelt profile 的依据）；命令未交给监督器时为 None。
     pub grant: Option<ExecutionGrant>,
+    /// 授权中默认范围之外的部分及其来源（本 Run 的批准或 Workspace 规则，票 57）；没有时为空。
+    pub access: Vec<GrantedAccess>,
     /// 提出该调用的模型调用（其响应记录里有这个 `model_call_id`）。
     pub proposed_by: String,
     /// 首次把结果交给模型的模型调用；尚未交给模型时为 None。

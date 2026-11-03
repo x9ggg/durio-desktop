@@ -221,7 +221,6 @@ impl SupervisorHub {
         .map(|(name, value)| (name.to_owned(), value))
         .into();
         env.extend(basis.env.iter().cloned());
-        let credentials = durio_platform::current().credential_store(&self.home);
         let grant = ExecutionGrant {
             read_write: [Path::new(workspace_root), &home, &tmp]
                 .map(real)
@@ -230,10 +229,21 @@ impl SupervisorHub {
                 .collect(),
             read_only: basis.read_only.clone(),
             home: real(&self.home),
-            denied: vec![real(self.area.root()), real(&credentials)],
+            denied: self.denied(),
             mach_services: basis.mach_services.clone(),
         };
         Authorized { env, grant }
+    }
+
+    /// 禁区（实际路径）：应用数据区（含控制 socket）与凭证库。即使授权放行也拒绝，也不能经审批开放（票 25、票 57）。
+    pub fn denied(&self) -> Vec<String> {
+        let credentials = durio_platform::current().credential_store(&self.home);
+        [self.area.root(), credentials.as_path()]
+            .map(|path| {
+                let real = std::fs::canonicalize(path).unwrap_or(path.to_path_buf());
+                real.display().to_string()
+            })
+            .into()
     }
 
     /// 不再接受监督器连接并移除 socket 文件（应用退出时；已连接的监督器不受影响）。

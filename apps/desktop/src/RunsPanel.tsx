@@ -6,6 +6,8 @@ import {
   EVENT_GATEWAY_STATUS,
   EVENT_RUN_CHANGED,
   EVENT_RUN_OUTPUT,
+  type ApprovalAnswer,
+  type ApprovalView,
   type AttemptRecords,
   type AttemptView,
   type ChangeBatchView,
@@ -17,8 +19,10 @@ import {
   type RunSummary,
   type ToolCallRecords,
   type ToolCallView,
+  type WorkspaceRules,
   type WorkspaceView,
 } from '@durio/protocol';
+import { answerLine, decision, describeApproval, restartNote, rulesView } from './approvalView.ts';
 import { sendGateView, type Editor, type EditorState } from './editorView.ts';
 import type { MonacoBinding } from './monacoBinding.ts';
 import {
@@ -111,6 +115,7 @@ export function RunsPanel({
         onRefused={onRefused}
       />
       <ErrorLine error={error} />
+      <RulesList workspaceId={workspace?.workspace.id} revision={revision} />
       <ul className="mt-4 flex flex-col gap-2">
         {runs.map((run) => (
           <RunRow key={run.id} row={runRow(run, live[run.id], run.id === selected)} run={run} onSelect={setSelected} />
@@ -300,11 +305,19 @@ function TraceDetail({ detail }: { detail: RunDetail }) {
           ['中继端点', b.relayEndpoint],
         ]}
       />
+      {detail.approvals.map((approval) => (
+        <ApprovalCard key={approval.id} approval={approval} tools={detail.toolCalls} />
+      ))}
       {detail.changeBatches.map((batch) => (
         <ChangeBatchCard key={batch.id} batch={batch} />
       ))}
       {detail.toolCalls.map((tool) => (
-        <ToolCallCard key={tool.id} tool={tool} requests={detail.modelRequests} />
+        <ToolCallCard
+          key={tool.id}
+          tool={tool}
+          requests={detail.modelRequests}
+          restart={restartNote(tool, detail.approvals)}
+        />
       ))}
       {detail.modelRequests.map((request) => (
         <div key={request.id} className="flex flex-col gap-2">
@@ -350,8 +363,92 @@ function PathList({ title, lines }: { title: string; lines: string[] }) {
   );
 }
 
+/**
+ * 一次越界审批（票 57）：实际资源、用途、Run、期限与规则版本；仍在等待时可批准或拒绝，批准时可显式选择保存为
+ * Workspace 规则。答复由宿主核对它仍对应等待中的操作后才生效。
+ */
+function ApprovalCard({ approval, tools }: { approval: ApprovalView; tools: ToolCallView[] }) {
+  const shown = describeApproval(approval, tools);
+  const [reply, setReply] = useState<ReturnType<typeof answerLine>>();
+  const answer = (kind: 'approve' | 'deny', save: boolean) =>
+    invoke<ApprovalAnswer>('answer_approval', { approvalId: approval.id, decision: decision(kind, save) }).then(
+      (a) => setReply(answerLine(a)),
+      (e: unknown) => setReply({ tone: 'err', text: String(e) }),
+    );
+  return (
+    <div className="rounded-md bg-subtle p-3 text-xs">
+      <p className="flex items-center gap-2 font-medium text-primary">
+        <span className={`size-2 rounded-full ${DOT[shown.tone]}`} />
+        {shown.label}
+      </p>
+      <PathList title="需要批准的资源（实际路径）" lines={shown.resources} />
+      <p className="mt-2 text-body">{shown.purpose}</p>
+      <Facts facts={shown.facts} />
+      <ApprovalActions open={shown.open} onAnswer={answer} />
+      <p className={`mt-1 empty:hidden ${reply?.tone === 'err' ? 'text-err' : 'text-muted'}`}>{reply?.text}</p>
+    </div>
+  );
+}
+
+/** 仍在等待的审批的答复入口；保存为 Workspace 规则需要显式勾选，默认不保存。 */
+function ApprovalActions(props: { open: boolean; onAnswer: (kind: 'approve' | 'deny', save: boolean) => void }) {
+  const [save, setSave] = useState(false);
+  if (!props.open) return null;
+  return (
+    <div className="mt-2 flex flex-wrap items-center gap-3">
+      <button
+        type="button"
+        onClick={() => props.onAnswer('approve', save)}
+        className="rounded bg-brand px-2 py-1 text-white"
+      >
+        批准
+      </button>
+      <button
+        type="button"
+        onClick={() => props.onAnswer('deny', save)}
+        className="rounded border border-line px-2 py-1"
+      >
+        拒绝
+      </button>
+      <label className="flex items-center gap-1 text-muted">
+        <input type="checkbox" checked={save} onChange={(e) => setSave(e.target.checked)} />
+        同时保存为 Workspace 规则（之后的 Run 按实际资源重验后复用）
+      </label>
+    </div>
+  );
+}
+
+/** 当前 Workspace 保存的权限规则与此刻的重验结果；Run 有变化时重新读取。 */
+function RulesList({ workspaceId, revision }: { workspaceId?: string; revision: number }) {
+  const [rules, setRules] = useState<WorkspaceRules>();
+  useEffect(() => {
+    if (workspaceId) void invoke<WorkspaceRules>('workspace_rules', { workspaceId }).then(setRules, () => {});
+  }, [workspaceId, revision]);
+  const shown = rulesView(rules);
+  return (
+    <div className="mt-3 text-xs empty:hidden">
+      <p className="font-medium text-primary">{shown.title}</p>
+      <ul className="font-mono text-[11px] break-all">
+        {shown.lines.map((line) => (
+          <li key={line.text} className={line.tone === 'err' ? 'text-err' : 'text-body'}>
+            {line.text}
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
 /** 一次 ToolCall：宿主记录的执行事实；完整输出与交给模型的结果视图从宿主分别读取。 */
-function ToolCallCard({ tool, requests }: { tool: ToolCallView; requests: ModelRequestView[] }) {
+function ToolCallCard({
+  tool,
+  requests,
+  restart,
+}: {
+  tool: ToolCallView;
+  requests: ModelRequestView[];
+  restart: string;
+}) {
   const [records, setRecords] = useState<ToolCallRecords>();
   const [error, setError] = useState<string>();
   const shown = describeToolCall(tool, requests);
@@ -365,6 +462,7 @@ function ToolCallCard({ tool, requests }: { tool: ToolCallView; requests: ModelR
         {shown.label}
       </p>
       <ErrorLine error={shown.detail} />
+      <p className="mt-1 text-active empty:hidden">{restart}</p>
       <Facts facts={shown.facts} />
       <button type="button" onClick={() => void open()} className="mt-2 text-brand underline">
         查看完整输出与交给模型的结果

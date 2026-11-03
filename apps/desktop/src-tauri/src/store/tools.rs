@@ -5,7 +5,7 @@
 //! - 同一 Run 的同一 Provider 调用标识只登记一次：重复的请求被拒绝，命令不会执行第二次。
 //! - 结束事实只能写一次；已结束的命令必须引用已落盘的完整输出 Blob。
 
-use durio_protocol::app::{ToolCallState, ToolCallView};
+use durio_protocol::app::{GrantedAccess, ToolCallState, ToolCallView};
 use durio_protocol::supervisor::ExecutionGrant;
 use rusqlite::{ErrorCode, OptionalExtension, params};
 
@@ -126,17 +126,20 @@ impl CoreStore {
         Ok(id)
     }
 
-    /// 记下执行该命令的执行监督器进程与宿主为它下发的有效授权（执行身份）。
+    /// 记下执行该命令的执行监督器进程、宿主为它下发的有效授权，以及授权中默认范围之外的部分及其来源（执行身份）。
     pub fn set_tool_call_executor(
         &mut self,
         tool_call_id: &str,
         pid: u32,
         grant: &ExecutionGrant,
+        access: &[GrantedAccess],
     ) -> rusqlite::Result<()> {
         let grant = serde_json::to_string(grant).expect("授权可序列化");
+        let access = serde_json::to_string(access).expect("补充授权可序列化");
         self.conn.execute(
-            "UPDATE tool_call SET supervisor_pid = ?2, execution_grant = ?3 WHERE id = ?1",
-            params![tool_call_id, pid, grant],
+            "UPDATE tool_call SET supervisor_pid = ?2, execution_grant = ?3, access_sources = ?4
+             WHERE id = ?1",
+            params![tool_call_id, pid, grant, access],
         )?;
         Ok(())
     }
@@ -229,7 +232,7 @@ pub(super) fn tool_calls(
         "SELECT t.id, t.provider_call_id, t.model_call_id, t.tool, t.command, t.workspace_root,
             t.executor, t.proposed_by, t.seq, t.supervisor_pid, t.result_request_id, t.state,
             t.exit_code, t.detail, t.requested_at, t.ended_at, b.byte_len, t.signal, t.stop_requested,
-            t.execution_grant
+            t.execution_grant, t.access_sources
          FROM tool_call t LEFT JOIN blob b ON b.id = t.output_blob
          WHERE t.run_id = ?1 ORDER BY t.seq",
     )?
@@ -252,7 +255,8 @@ fn tool_call_row(r: &rusqlite::Row<'_>) -> rusqlite::Result<ToolCallView> {
         workspace_root,
         executor,
         supervisor_pid,
-        grant: grant_column(r)?,
+        grant: json_column(r, 19)?,
+        access: json_column::<Vec<GrantedAccess>>(r, 20)?.unwrap_or_default(),
         proposed_by,
         result_request_id,
         state: state_column(r)?,
@@ -278,13 +282,16 @@ fn state_column(r: &rusqlite::Row<'_>) -> rusqlite::Result<ToolCallState> {
     parse_state(r.get(11)?, (r.get(12)?, r.get(17)?), r.get(13)?)
 }
 
-/// 第 19 列：执行该命令的有效授权（JSON）。
-fn grant_column(r: &rusqlite::Row<'_>) -> rusqlite::Result<Option<ExecutionGrant>> {
-    let Some(json) = r.get::<_, Option<String>>(19)? else {
+/// 第 19 列：执行该命令的有效授权；第 20 列：其中默认范围之外的部分及来源（均为 JSON，没有时为 None）。
+fn json_column<T: serde::de::DeserializeOwned>(
+    r: &rusqlite::Row<'_>,
+    at: usize,
+) -> rusqlite::Result<Option<T>> {
+    let Some(json) = r.get::<_, Option<String>>(at)? else {
         return Ok(None);
     };
     serde_json::from_str(&json).map(Some).map_err(|e| {
-        rusqlite::Error::FromSqlConversionFailure(19, rusqlite::types::Type::Text, Box::new(e))
+        rusqlite::Error::FromSqlConversionFailure(at, rusqlite::types::Type::Text, Box::new(e))
     })
 }
 

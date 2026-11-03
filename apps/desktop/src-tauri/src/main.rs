@@ -1,3 +1,4 @@
+mod approvals;
 mod baseline;
 mod blob_store;
 mod buffers;
@@ -25,13 +26,14 @@ mod write_lease;
 use std::path::PathBuf;
 
 use durio_protocol::app::{
-    AcceptChanges, AcceptOutcome, AttemptRecords, BatchReview, BufferDraft, CheckFile, DiskState,
-    EVENT_GATEWAY_STATUS, FileDiff, FileOperation, FileOperationOutcome, GateChoice, GateDecision,
-    GatewayStatusUpdate, ListDirectory, ListFiles, ModelSettings, ModelSettingsView, OpenFile,
-    OpenWorkspace, RecoveredDraft, RegisterToolchain, RunAcceptance, RunDetail, RunReadiness,
-    RunSummary, SaveAs, SaveAsOutcome, SaveFile, SaveModelSettings, SaveOutcome, SearchOutcome,
-    SearchQuery, StartupReport, ToolCallRecords, ToolCandidate, ToolchainDiscovery, ToolchainView,
-    WatchState, Workspace, WorkspaceView,
+    AcceptChanges, AcceptOutcome, ApprovalAnswer, ApprovalDecision, AttemptRecords, BatchReview,
+    BufferDraft, CheckFile, DiskState, EVENT_GATEWAY_STATUS, FileDiff, FileOperation,
+    FileOperationOutcome, GateChoice, GateDecision, GatewayStatusUpdate, ListDirectory, ListFiles,
+    ModelSettings, ModelSettingsView, OpenFile, OpenWorkspace, RecoveredDraft, RegisterToolchain,
+    RunAcceptance, RunDetail, RunReadiness, RunSummary, SaveAs, SaveAsOutcome, SaveFile,
+    SaveModelSettings, SaveOutcome, SearchOutcome, SearchQuery, StartupReport, ToolCallRecords,
+    ToolCandidate, ToolchainDiscovery, ToolchainView, WatchState, Workspace, WorkspaceRules,
+    WorkspaceView,
 };
 use host::{BlockedStartup, Host, Launched};
 use model_service::ModelSources;
@@ -284,6 +286,20 @@ fn run_detail(host: State<'_, Host>, run_id: String) -> Result<Option<RunDetail>
 }
 
 #[tauri::command]
+fn answer_approval(
+    host: State<'_, Host>,
+    approval_id: String,
+    decision: ApprovalDecision,
+) -> Result<ApprovalAnswer, String> {
+    host.runs.answer_approval(&approval_id, &decision)
+}
+
+#[tauri::command]
+fn workspace_rules(host: State<'_, Host>, workspace_id: String) -> Result<WorkspaceRules, String> {
+    host.runs.workspace_rules(&workspace_id)
+}
+
+#[tauri::command]
 fn attempt_records(host: State<'_, Host>, attempt_id: String) -> Result<AttemptRecords, String> {
     host.runs.attempt_records(&attempt_id)
 }
@@ -424,6 +440,8 @@ fn main() {
             start_run,
             list_runs,
             run_detail,
+            answer_approval,
+            workspace_rules,
             attempt_records,
             tool_call_records,
             review_batches,

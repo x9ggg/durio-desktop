@@ -1,0 +1,363 @@
+//! 越界审批与 Workspace 权限规则（票 08「执行授权与生命周期」、票 20「过时审批」、票 57）。
+//!
+//! - 审批绑定一个已登记的 ToolCall 与其超出有效授权的实际资源；状态只从 pending 转出一次：批准、拒绝、超时或过时。
+//!   转出是带条件的更新，同时到达的答复、超时与停止只有一个生效；之后的答复按已有结局答复，不改写它。
+//! - 同一答复重复到达不再生效（[`Decided::Repeated`]）；与已有结局不同的答复不生效（[`Decided::Refused`]）。
+//! - 规则只在用户批准时显式选择保存：与批准在同一事务里写入，规则集版本加一。
+//! - 宿主重启时仍待批的审批一律过时：原操作已不在等待，恢复后的待审状态不转成批准。
+
+use durio_protocol::app::{ApprovalDecision, ApprovalResource, ApprovalState, ApprovalView};
+use durio_protocol::control::AccessAction;
+use rusqlite::{OptionalExtension, Transaction, params};
+
+use super::CoreStore;
+use crate::approvals::Resource;
+use crate::shared::now_millis;
+
+/// 待登记的一次审批。
+pub struct NewApproval<'a> {
+    pub run_id: &'a str,
+    pub tool_call_id: &'a str,
+    pub resources: &'a [Resource],
+    pub purpose: &'a str,
+    pub expires_at: i64,
+}
+
+/// 审批对应的操作：所属 Run 与 Provider 调用标识（派发锁按它们核对生命周期）。
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ApprovalTarget {
+    pub run_id: String,
+    pub provider_call_id: String,
+}
+
+/// 一次答复的结论。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Decided {
+    Applied,
+    Repeated,
+    Refused,
+}
+
+/// 审批不经答复而结束的方式。
+pub enum ApprovalEnd<'a> {
+    Expired,
+    Stale(&'a str),
+}
+
+/// 一条保存的 Workspace 规则。
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SavedRule {
+    pub id: i64,
+    pub path: String,
+    pub action: AccessAction,
+    pub purpose: String,
+    pub approval_id: String,
+    pub saved_at: i64,
+}
+
+const VIEW_SELECT: &str =
+    "SELECT a.id, a.run_id, a.tool_call_id, t.command, a.resources, a.purpose,
+        a.rule_version, a.requested_at, a.expires_at, a.state, a.saved_as_rule, a.detail, a.ended_at
+     FROM approval a JOIN tool_call t ON t.id = a.tool_call_id";
+
+impl CoreStore {
+    /// 登记一次待批的审批，记下此刻该 Run 所属 Workspace 的规则集版本。返回审批身份。
+    pub fn request_approval(&mut self, new: &NewApproval<'_>) -> rusqlite::Result<String> {
+        let id = uuid::Uuid::now_v7().to_string();
+        self.conn.execute(
+            "INSERT INTO approval (id, run_id, tool_call_id, resources, purpose, rule_version, requested_at,
+                expires_at, state)
+             SELECT ?1, r.id, ?3, ?4, ?5, coalesce(s.version, 0), ?6, ?7, 'pending'
+             FROM run r LEFT JOIN workspace_rule_set s ON s.workspace_id = r.workspace_id
+             WHERE r.id = ?2",
+            params![
+                id,
+                new.run_id,
+                new.tool_call_id,
+                to_json(new.resources),
+                new.purpose,
+                now_millis(),
+                new.expires_at
+            ],
+        )?;
+        Ok(id)
+    }
+
+    /// 审批对应的操作；没有这次审批时为 None。
+    pub fn approval_target(&self, approval_id: &str) -> rusqlite::Result<Option<ApprovalTarget>> {
+        self.conn
+            .query_row(
+                "SELECT a.run_id, t.provider_call_id FROM approval a JOIN tool_call t ON t.id = a.tool_call_id
+                 WHERE a.id = ?1",
+                [approval_id],
+                |r| {
+                    Ok(ApprovalTarget {
+                        run_id: r.get(0)?,
+                        provider_call_id: r.get(1)?,
+                    })
+                },
+            )
+            .optional()
+    }
+
+    /// 审批此刻的视图。
+    pub fn approval(&self, approval_id: &str) -> rusqlite::Result<Option<ApprovalView>> {
+        view(&self.conn, approval_id)
+    }
+
+    /// 记下用户的答复：待批时生效（批准且选择保存时同一事务写入规则、规则集版本加一）；同一答复重复为 Repeated；
+    /// 其余为 Refused。返回结论与审批此刻的视图；没有这次审批时为 None。
+    pub fn decide_approval(
+        &mut self,
+        approval_id: &str,
+        decision: &ApprovalDecision,
+    ) -> rusqlite::Result<Option<(Decided, ApprovalView)>> {
+        let tx = self.conn.transaction()?;
+        let Some(before) = view(&tx, approval_id)? else {
+            return Ok(None);
+        };
+        let decided = match (&before.state, decision) {
+            (ApprovalState::Pending, _) => {
+                record_decision(&tx, &before, decision)?;
+                Decided::Applied
+            }
+            (
+                ApprovalState::Approved { saved_as_rule, .. },
+                ApprovalDecision::Approve { save_as_rule },
+            ) if saved_as_rule == save_as_rule => Decided::Repeated,
+            (ApprovalState::Denied { .. }, ApprovalDecision::Deny) => Decided::Repeated,
+            _ => Decided::Refused,
+        };
+        let after = view(&tx, approval_id)?.expect("同一事务里刚读到的审批仍在");
+        tx.commit()?;
+        Ok(Some((decided, after)))
+    }
+
+    /// 仍待批时以超时或过时结束；返回审批此刻的状态（已有结局时不改写）。
+    pub fn end_approval(
+        &mut self,
+        approval_id: &str,
+        end: ApprovalEnd<'_>,
+    ) -> rusqlite::Result<ApprovalState> {
+        let (state, detail) = match end {
+            ApprovalEnd::Expired => ("expired", None),
+            ApprovalEnd::Stale(detail) => ("stale", Some(detail)),
+        };
+        self.conn.execute(
+            "UPDATE approval SET state = ?2, detail = ?3, ended_at = ?4 WHERE id = ?1 AND state = 'pending'",
+            params![approval_id, state, detail, now_millis()],
+        )?;
+        view(&self.conn, approval_id)?
+            .map(|v| v.state)
+            .ok_or(rusqlite::Error::QueryReturnedNoRows)
+    }
+
+    /// 宿主启动时：仍待批的审批一律过时。返回受影响的 Run。
+    pub fn stale_pending_approvals(&mut self, detail: &str) -> rusqlite::Result<Vec<String>> {
+        let tx = self.conn.transaction()?;
+        let runs = tx
+            .prepare(
+                "SELECT DISTINCT run_id FROM approval WHERE state = 'pending' ORDER BY run_id",
+            )?
+            .query_map([], |r| r.get(0))?
+            .collect::<rusqlite::Result<Vec<String>>>()?;
+        tx.execute(
+            "UPDATE approval SET state = 'stale', detail = ?1, ended_at = ?2 WHERE state = 'pending'",
+            params![detail, now_millis()],
+        )?;
+        tx.commit()?;
+        Ok(runs)
+    }
+
+    /// 该 Run 批准过的资源，按批准。
+    pub fn approved_resources(
+        &self,
+        run_id: &str,
+    ) -> rusqlite::Result<Vec<(String, Vec<Resource>)>> {
+        self.conn
+            .prepare(
+                "SELECT id, resources FROM approval WHERE run_id = ?1 AND state = 'approved'
+                 ORDER BY ended_at, rowid",
+            )?
+            .query_map([run_id], |r| Ok((r.get(0)?, from_json(r, 1)?)))?
+            .collect()
+    }
+
+    /// 该 Workspace 的规则集版本与保存的规则（按保存顺序）。
+    pub fn workspace_rules(&self, workspace_id: &str) -> rusqlite::Result<(i64, Vec<SavedRule>)> {
+        let version = self
+            .conn
+            .query_row(
+                "SELECT version FROM workspace_rule_set WHERE workspace_id = ?1",
+                [workspace_id],
+                |r| r.get(0),
+            )
+            .optional()?
+            .unwrap_or(0);
+        let rules = self
+            .conn
+            .prepare(
+                "SELECT id, path, action, purpose, approval_id, saved_at FROM workspace_rule
+                 WHERE workspace_id = ?1 ORDER BY id",
+            )?
+            .query_map([workspace_id], |r| {
+                Ok(SavedRule {
+                    id: r.get(0)?,
+                    path: r.get(1)?,
+                    action: action(r, 2)?,
+                    purpose: r.get(3)?,
+                    approval_id: r.get(4)?,
+                    saved_at: r.get(5)?,
+                })
+            })?
+            .collect::<rusqlite::Result<_>>()?;
+        Ok((version, rules))
+    }
+}
+
+/// 待批的审批记下答复；批准且选择保存时，在同一事务里保存规则并使规则集版本加一。
+fn record_decision(
+    tx: &Transaction<'_>,
+    pending: &ApprovalView,
+    decision: &ApprovalDecision,
+) -> rusqlite::Result<()> {
+    let now = now_millis();
+    let (state, save) = match decision {
+        ApprovalDecision::Approve { save_as_rule } => ("approved", *save_as_rule),
+        ApprovalDecision::Deny => ("denied", false),
+    };
+    tx.execute(
+        "UPDATE approval SET state = ?2, saved_as_rule = ?3, ended_at = ?4 WHERE id = ?1 AND state = 'pending'",
+        params![pending.id, state, save, now],
+    )?;
+    if save {
+        save_rules(tx, pending, now)?;
+    }
+    Ok(())
+}
+
+fn save_rules(tx: &Transaction<'_>, approval: &ApprovalView, now: i64) -> rusqlite::Result<()> {
+    let workspace_id: String = tx.query_row(
+        "SELECT workspace_id FROM run WHERE id = ?1",
+        [&approval.run_id],
+        |r| r.get(0),
+    )?;
+    tx.execute(
+        "INSERT INTO workspace_rule_set (workspace_id, version) VALUES (?1, 1)
+         ON CONFLICT (workspace_id) DO UPDATE SET version = version + 1",
+        [&workspace_id],
+    )?;
+    for resource in &approval.resources {
+        tx.execute(
+            "INSERT INTO workspace_rule (workspace_id, path, action, purpose, approval_id, saved_at)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
+            params![
+                workspace_id,
+                resource.resolved,
+                action_text(resource.action),
+                approval.purpose,
+                approval.id,
+                now
+            ],
+        )?;
+    }
+    Ok(())
+}
+
+/// 该 Run 的审批，按请求顺序。
+pub(super) fn approvals(
+    conn: &rusqlite::Connection,
+    run_id: &str,
+) -> rusqlite::Result<Vec<ApprovalView>> {
+    conn.prepare(&format!(
+        "{VIEW_SELECT} WHERE a.run_id = ?1 ORDER BY a.requested_at, a.rowid"
+    ))?
+    .query_map([run_id], view_row)?
+    .collect()
+}
+
+fn view(conn: &rusqlite::Connection, approval_id: &str) -> rusqlite::Result<Option<ApprovalView>> {
+    conn.query_row(
+        &format!("{VIEW_SELECT} WHERE a.id = ?1"),
+        [approval_id],
+        view_row,
+    )
+    .optional()
+}
+
+fn view_row(r: &rusqlite::Row<'_>) -> rusqlite::Result<ApprovalView> {
+    let resources: Vec<Resource> = from_json(r, 4)?;
+    Ok(ApprovalView {
+        id: r.get(0)?,
+        run_id: r.get(1)?,
+        tool_call_id: r.get(2)?,
+        command: r.get(3)?,
+        resources: resources
+            .into_iter()
+            .map(|resource| ApprovalResource {
+                requested: resource.requested,
+                resolved: resource.resolved,
+                action: resource.action,
+            })
+            .collect(),
+        purpose: r.get(5)?,
+        rule_version: r.get(6)?,
+        requested_at: r.get(7)?,
+        expires_at: r.get(8)?,
+        state: state(r)?,
+    })
+}
+
+/// 第 9–12 列：状态、是否保存为规则、过时原因、结束时间（schema 保证与状态成对）。
+fn state(r: &rusqlite::Row<'_>) -> rusqlite::Result<ApprovalState> {
+    let ended_at: Option<i64> = r.get(12)?;
+    let at = || {
+        ended_at.ok_or(rusqlite::Error::InvalidColumnName(
+            "approval.ended_at".into(),
+        ))
+    };
+    Ok(match r.get::<_, String>(9)?.as_str() {
+        "pending" => ApprovalState::Pending,
+        "approved" => ApprovalState::Approved {
+            decided_at: at()?,
+            saved_as_rule: r.get(10)?,
+        },
+        "denied" => ApprovalState::Denied { decided_at: at()? },
+        "expired" => ApprovalState::Expired { ended_at: at()? },
+        _ => ApprovalState::Stale {
+            ended_at: at()?,
+            detail: r.get(11)?,
+        },
+    })
+}
+
+fn action_text(action: AccessAction) -> &'static str {
+    match action {
+        AccessAction::Read => "read",
+        AccessAction::Write => "write",
+    }
+}
+
+fn action(r: &rusqlite::Row<'_>, at: usize) -> rusqlite::Result<AccessAction> {
+    match r.get::<_, String>(at)?.as_str() {
+        "read" => Ok(AccessAction::Read),
+        _ => Ok(AccessAction::Write),
+    }
+}
+
+fn to_json(resources: &[Resource]) -> String {
+    serde_json::to_string(resources).expect("资源可序列化")
+}
+
+fn from_json<T: serde::de::DeserializeOwned>(
+    r: &rusqlite::Row<'_>,
+    at: usize,
+) -> rusqlite::Result<T> {
+    let text: String = r.get(at)?;
+    serde_json::from_str(&text).map_err(|e| {
+        rusqlite::Error::FromSqlConversionFailure(at, rusqlite::types::Type::Text, Box::new(e))
+    })
+}
+
+#[cfg(test)]
+mod tests;

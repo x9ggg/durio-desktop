@@ -523,4 +523,98 @@ mod tests {
         assert_eq!(host.runs.readiness().model_service, None);
         host.shutdown().await;
     }
+
+    /// 上次运行时仍待批的审批（票 57）：宿主重新启动后原操作已不在等待，审批过时，之后的批准不生效。
+    #[tokio::test]
+    async fn an_approval_still_pending_when_the_app_last_stopped_is_stale_after_a_restart() {
+        use durio_protocol::app::{ApprovalAnswer, ApprovalDecision, ApprovalState};
+        use durio_protocol::control::AccessAction;
+        let data = tempfile::tempdir().unwrap();
+        let project = tempfile::tempdir().unwrap();
+        let approval = {
+            let area = Arc::new(AppDataArea::acquire(data.path()).unwrap());
+            let (mut store, _) = CoreStore::open(area.clone()).unwrap();
+            let workspace = store
+                .register_workspace(project.path().to_str().unwrap())
+                .unwrap();
+            let binding = durio_protocol::app::ProviderBinding {
+                agent_provider: "pi-sdk".into(),
+                sdk_package: "pkg".into(),
+                sdk_version: "1".into(),
+                adapter_version: "1".into(),
+                model_service: "svc".into(),
+                model_id: "m".into(),
+                protocol: "openai-responses".into(),
+                upstream_base_url: "http://127.0.0.1:1/v1".into(),
+                relay_endpoint: "http://127.0.0.1:2/runs/r/v1".into(),
+                credential_source: None,
+            };
+            let new = crate::store::NewRun {
+                run_id: "r",
+                workspace_id: &workspace.id,
+                input: "hi",
+                binding: &binding,
+            };
+            store.accept_run(new).unwrap();
+            store.inject_failure_for_test(
+                "INSERT INTO model_request VALUES ('q', 'r', 1, 'agent', 1);
+                 INSERT INTO tool_call_proposal VALUES ('r', 'call_1', 'q');",
+            );
+            let tool = store
+                .register_tool_call(&crate::store::NewToolCall {
+                    run_id: "r",
+                    provider_call_id: "call_1|fc",
+                    model_call_id: "call_1",
+                    tool: "bash",
+                    command: "cat ../outside/x",
+                    workspace_root: project.path().to_str().unwrap(),
+                    executor: "executionSupervisor",
+                    proposed_by: "q",
+                })
+                .unwrap();
+            let resources = [crate::approvals::Resource {
+                requested: "../outside".into(),
+                resolved: "/real/outside".into(),
+                action: AccessAction::Read,
+                identity: "v:1".into(),
+            }];
+            let approval = store
+                .request_approval(&crate::store::NewApproval {
+                    run_id: "r",
+                    tool_call_id: &tool,
+                    resources: &resources,
+                    purpose: "p",
+                    expires_at: i64::MAX,
+                })
+                .unwrap();
+            drop(store);
+            area.exit_cleanly();
+            approval
+        };
+
+        let Launched::Ready(host) = Host::start(
+            Arc::new(AppDataArea::reacquire(data.path()).unwrap()),
+            GatewayLaunch::development,
+            SupervisorLaunch::development(data.path().join("cache/exec")),
+            ModelSources::unconfigured(),
+            Box::new(|_| {}),
+        )
+        .await
+        .unwrap() else {
+            panic!("a ready store starts the host");
+        };
+
+        let detail = host.runs.run_detail("r").unwrap().unwrap();
+        assert!(
+            matches!(&detail.approvals[0].state, ApprovalState::Stale { detail, .. } if detail.contains("重新启动")),
+            "{:?}",
+            detail.approvals
+        );
+        let late = host
+            .runs
+            .answer_approval(&approval, &ApprovalDecision::Approve { save_as_rule: true })
+            .unwrap();
+        assert!(matches!(late, ApprovalAnswer::Refused { .. }), "{late:?}");
+        host.shutdown().await;
+    }
 }

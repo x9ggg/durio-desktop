@@ -250,6 +250,8 @@ fn upgrading_the_previous_core_store_keeps_its_runs_and_makes_up_no_baseline() {
          DROP TABLE file_save; DROP TABLE buffer_decision; DROP TABLE buffer_draft;
          DROP TABLE file_operation;
          DROP TABLE run_event_gap; DROP TABLE run_event; DROP TABLE command_receipt;
+         DROP TABLE workspace_rule; DROP TABLE workspace_rule_set; DROP TABLE approval;
+         ALTER TABLE tool_call DROP COLUMN access_sources;
          PRAGMA user_version = {previous};"
     ));
     let Fx {

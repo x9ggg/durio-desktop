@@ -276,6 +276,7 @@ impl CoreStore {
             model_requests: model_requests(&self.conn, run_id)?,
             tool_calls: tool_calls(&self.conn, run_id)?,
             change_batches: super::batches::change_batches(&self.conn, run_id)?,
+            approvals: super::approvals::approvals(&self.conn, run_id)?,
         }))
     }
 

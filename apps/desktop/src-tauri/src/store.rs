@@ -6,7 +6,7 @@
 //! 票 55 在 ToolCall 上记下执行它的有效授权；
 //! 票 51 加缓冲草稿、未保存门控决定与用户保存结果（见 [`buffers`]）；
 //! 票 62 加 Change Batch 的结果与改动接受（见 [`review`]）；
-//! 票 56 加命令受理回执与 Gateway 事件流（见 [`events`]）。
+//! 票 56 加命令受理回执与 Gateway 事件流（见 [`events`]）；票 57 加越界审批与 Workspace 权限规则（见 [`approvals`]）。
 
 use std::sync::{Arc, Mutex, MutexGuard};
 
@@ -19,6 +19,7 @@ use crate::workspace::WorkspaceRoot;
 
 use rusqlite::{Connection, OptionalExtension, params};
 
+mod approvals;
 mod batches;
 mod buffers;
 mod events;
@@ -29,6 +30,7 @@ mod runs;
 mod startup;
 mod toolchain;
 mod tools;
+pub use approvals::{ApprovalEnd, Decided, NewApproval};
 pub use batches::{BaselineEntry, BaselineObject};
 #[cfg(test)]
 pub use buffers::SaveRow;
@@ -525,6 +527,44 @@ const MIGRATIONS: &[&str] = &["
         recorded_at INTEGER NOT NULL,
         PRIMARY KEY (run_id, from_seq)
     ) STRICT;
+", "
+    -- 票 57：越界审批与 Workspace 权限规则（票 08「执行授权与生命周期」、票 20「过时审批」）。审批绑定一个已登记的
+    -- ToolCall：超出有效授权的实际资源（JSON：声明的路径、实际路径、动作与对象身份）、模型给出的用途（已脱敏，
+    -- 不构成授权）、请求时该 Workspace 的规则集版本与期限。状态只从 pending 转出一次（批准、拒绝、超时或过时），
+    -- 之后的答复不改写它。规则只在用户批准时显式选择保存，每次保存使该 Workspace 的规则集版本加一；之后的 Run
+    -- 按实际资源重验后才复用。ToolCall 另记授权中默认范围之外的部分及其来源（JSON）。旧库没有这些事实，升级后
+    -- 为空，不补造审批、规则或来源。
+    CREATE TABLE approval (
+        id TEXT PRIMARY KEY,
+        run_id TEXT NOT NULL REFERENCES run(id),
+        tool_call_id TEXT NOT NULL UNIQUE REFERENCES tool_call(id),
+        resources TEXT NOT NULL,
+        purpose TEXT NOT NULL,
+        rule_version INTEGER NOT NULL CHECK (rule_version >= 0),
+        requested_at INTEGER NOT NULL,
+        expires_at INTEGER NOT NULL,
+        state TEXT NOT NULL CHECK (state IN ('pending', 'approved', 'denied', 'expired', 'stale')),
+        saved_as_rule INTEGER NOT NULL DEFAULT 0 CHECK (saved_as_rule IN (0, 1)),
+        detail TEXT,
+        ended_at INTEGER,
+        CHECK ((state = 'pending') = (ended_at IS NULL)),
+        CHECK (saved_as_rule = 0 OR state = 'approved'),
+        CHECK ((state = 'stale') = (detail IS NOT NULL))
+    ) STRICT;
+    CREATE TABLE workspace_rule_set (
+        workspace_id TEXT PRIMARY KEY REFERENCES workspace(id),
+        version INTEGER NOT NULL CHECK (version > 0)
+    ) STRICT;
+    CREATE TABLE workspace_rule (
+        id INTEGER PRIMARY KEY,
+        workspace_id TEXT NOT NULL REFERENCES workspace(id),
+        path TEXT NOT NULL,
+        action TEXT NOT NULL CHECK (action IN ('read', 'write')),
+        purpose TEXT NOT NULL,
+        approval_id TEXT NOT NULL REFERENCES approval(id),
+        saved_at INTEGER NOT NULL
+    ) STRICT;
+    ALTER TABLE tool_call ADD COLUMN access_sources TEXT;
 "];
 
 pub struct CoreStore {
