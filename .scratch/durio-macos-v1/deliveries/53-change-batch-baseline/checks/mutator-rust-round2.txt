@@ -1,0 +1,220 @@
+# 票 53 第二轮：副本同步到含 write_lease 去掉不可达分支、升级测试改用 reacquire 的工作区；mutator --reuse-coverage --timeout-factor 3 --max-workers 3；测试命令：cd apps/desktop/src-tauri && cargo test -- --skip the_log_writer_finishes_once_both_streams_close（第一轮 batches 基线因数据区锁偶发未释放失败、blob_store／run_manager 因参数拼接错误未运行，见 mutator-round1.txt）
+## mutator apps/desktop/src-tauri/src/write_lease.rs
+Wrote /private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/wt53/.metrics/mutate/durio_desktop/baseline.edn
+Wrote /private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/wt53/.metrics/mutate/durio_desktop/baseline/Capture.edn
+Wrote /private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/wt53/.metrics/mutate/durio_desktop/baseline/Walk.edn
+Wrote /private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/wt53/.metrics/mutate/durio_desktop/write_lease/Queue.edn
+Wrote /private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/wt53/.metrics/mutate/durio_desktop/write_lease/Ticket.edn
+Wrote /private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/wt53/.metrics/mutate/durio_desktop/write_lease/WriteCoordinator.edn
+Wrote /private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/wt53/.metrics/mutate/durio_desktop/write_lease/WriteLease.edn
+Wrote /private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/wt53/.metrics/mutate/durio_desktop/write_lease/WriteScope.edn
+Wrote /private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/wt53/.metrics/mutate/runView.edn
+KILLED    apps/desktop/src-tauri/src/write_lease.rs:39 || -> &&
+KILLED    apps/desktop/src-tauri/src/write_lease.rs:40 || -> &&
+KILLED    apps/desktop/src-tauri/src/write_lease.rs:40 && -> ||
+KILLED    apps/desktop/src-tauri/src/write_lease.rs:40 == -> !=
+UNCOVERED apps/desktop/src-tauri/src/write_lease.rs:57 delete !
+UNCOVERED apps/desktop/src-tauri/src/write_lease.rs:58 && -> ||
+KILLED    apps/desktop/src-tauri/src/write_lease.rs:73 0 -> 1
+KILLED    apps/desktop/src-tauri/src/write_lease.rs:94 1 -> 0
+KILLED    apps/desktop/src-tauri/src/write_lease.rs:104 delete !
+KILLED    apps/desktop/src-tauri/src/write_lease.rs:142 false -> true
+KILLED    apps/desktop/src-tauri/src/write_lease.rs:160 true -> false
+Function  Namespace                                     Killed  Survived  Uncovered  Sites   Score
+--------------------------------------------------------------------------------------------------
+acquire   durio_desktop::write_lease::WriteCoordinator       0         0          0      0    n/a
+fmt       durio_desktop::write_lease::WriteLease             0         0          0      0    n/a
+grantable durio_desktop::write_lease::Queue                  0         0          2      2    n/a
+leave     durio_desktop::write_lease::WriteCoordinator       0         0          0      0    n/a
+new       durio_desktop::write_lease::WriteScope             0         0          0      0    n/a
+root      durio_desktop::write_lease::WriteScope             0         0          0      0    n/a
+drop      durio_desktop::write_lease::Ticket                 1         0          0      1 100.0%
+drop      durio_desktop::write_lease::WriteLease             1         0          0      1 100.0%
+enqueue   durio_desktop::write_lease::WriteCoordinator       1         0          0      1 100.0%
+new       durio_desktop::write_lease::WriteCoordinator       1         0          0      1 100.0%
+overlaps  durio_desktop::write_lease::WriteScope             4         0          0      4 100.0%
+try_grant durio_desktop::write_lease::WriteCoordinator       1         0          0      1 100.0%
+--------------------------------------------------------------------------------------------------
+Total                                                        9         0          2     11  100.0%
+## exit 0
+## mutator apps/desktop/src-tauri/src/store/batches.rs
+Wrote /private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/wt53/.metrics/mutate/durio_desktop/baseline.edn
+Wrote /private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/wt53/.metrics/mutate/durio_desktop/baseline/Capture.edn
+Wrote /private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/wt53/.metrics/mutate/durio_desktop/baseline/Walk.edn
+Wrote /private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/wt53/.metrics/mutate/durio_desktop/store/batches.edn
+Wrote /private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/wt53/.metrics/mutate/durio_desktop/store/batches/CoreStore.edn
+Wrote /private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/wt53/.metrics/mutate/durio_desktop/write_lease/Queue.edn
+Wrote /private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/wt53/.metrics/mutate/durio_desktop/write_lease/Ticket.edn
+Wrote /private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/wt53/.metrics/mutate/durio_desktop/write_lease/WriteCoordinator.edn
+Wrote /private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/wt53/.metrics/mutate/durio_desktop/write_lease/WriteLease.edn
+Wrote /private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/wt53/.metrics/mutate/durio_desktop/write_lease/WriteScope.edn
+Wrote /private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/wt53/.metrics/mutate/runView.edn
+KILLED    apps/desktop/src-tauri/src/store/batches.rs:66 == -> !=
+KILLED    apps/desktop/src-tauri/src/store/batches.rs:66 0 -> 1
+KILLED    apps/desktop/src-tauri/src/store/batches.rs:124 0 -> 1
+KILLED    apps/desktop/src-tauri/src/store/batches.rs:169 != -> ==
+KILLED    apps/desktop/src-tauri/src/store/batches.rs:169 1 -> 0
+KILLED    apps/desktop/src-tauri/src/store/batches.rs:238 1 -> 0
+KILLED    apps/desktop/src-tauri/src/store/batches.rs:245 0 -> 1
+KILLED    apps/desktop/src-tauri/src/store/batches.rs:279 0 -> 1
+KILLED    apps/desktop/src-tauri/src/store/batches.rs:280 1 -> 0
+KILLED    apps/desktop/src-tauri/src/store/batches.rs:297 0 -> 1
+KILLED    apps/desktop/src-tauri/src/store/batches.rs:297 1 -> 0
+KILLED    apps/desktop/src-tauri/src/store/batches.rs:320 0 -> 1
+KILLED    apps/desktop/src-tauri/src/store/batches.rs:320 1 -> 0
+KILLED    apps/desktop/src-tauri/src/store/batches.rs:332 0 -> 1
+KILLED    apps/desktop/src-tauri/src/store/batches.rs:333 1 -> 0
+KILLED    apps/desktop/src-tauri/src/store/batches.rs:343 0 -> 1
+KILLED    apps/desktop/src-tauri/src/store/batches.rs:344 1 -> 0
+UNCOVERED apps/desktop/src-tauri/src/store/batches.rs:352 1 -> 0
+Function               Namespace                                 Killed  Survived  Uncovered  Sites   Score
+-----------------------------------------------------------------------------------------------------------
+baseline_entry         durio_desktop::store::batches::CoreStore       0         0          0      0    n/a
+change_batches         durio_desktop::store::batches                  0         0          0      0    n/a
+insert_checkpoint      durio_desktop::store::batches                  0         0          0      0    n/a
+insert_entry           durio_desktop::store::batches                  0         0          0      0    n/a
+insert_scope           durio_desktop::store::batches                  0         0          0      0    n/a
+parse_reason           durio_desktop::store::batches                  0         0          1      1    n/a
+record_baseline        durio_desktop::store::batches::CoreStore       0         0          0      0    n/a
+release_change_batches durio_desktop::store::batches::CoreStore       0         0          0      0    n/a
+baseline_paths         durio_desktop::store::batches::CoreStore       1         0          0      1 100.0%
+baseline_view          durio_desktop::store::batches                  2         0          0      2 100.0%
+batch_row              durio_desktop::store::batches                  2         0          0      2 100.0%
+begin_change_batch     durio_desktop::store::batches::CoreStore       2         0          0      2 100.0%
+counts_row             durio_desktop::store::batches                  2         0          0      2 100.0%
+entry_object           durio_desktop::store::batches                  1         0          0      1 100.0%
+entry_row              durio_desktop::store::batches                  1         0          0      1 100.0%
+exclusions             durio_desktop::store::batches                  2         0          0      2 100.0%
+gaps                   durio_desktop::store::batches                  2         0          0      2 100.0%
+settle_batch           durio_desktop::store::batches                  2         0          0      2 100.0%
+-----------------------------------------------------------------------------------------------------------
+Total                                                                17         0          1     18  100.0%
+## exit 0
+## mutator --lines 133 apps/desktop/src-tauri/src/blob_store.rs
+Wrote /private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/wt53/.metrics/mutate/durio_desktop/baseline.edn
+Wrote /private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/wt53/.metrics/mutate/durio_desktop/baseline/Capture.edn
+Wrote /private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/wt53/.metrics/mutate/durio_desktop/baseline/Walk.edn
+Wrote /private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/wt53/.metrics/mutate/durio_desktop/blob_store.edn
+Wrote /private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/wt53/.metrics/mutate/durio_desktop/blob_store/BlobRef.edn
+Wrote /private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/wt53/.metrics/mutate/durio_desktop/blob_store/BlobStore.edn
+Wrote /private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/wt53/.metrics/mutate/durio_desktop/store/batches.edn
+Wrote /private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/wt53/.metrics/mutate/durio_desktop/store/batches/CoreStore.edn
+Wrote /private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/wt53/.metrics/mutate/durio_desktop/write_lease/Queue.edn
+Wrote /private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/wt53/.metrics/mutate/durio_desktop/write_lease/Ticket.edn
+Wrote /private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/wt53/.metrics/mutate/durio_desktop/write_lease/WriteCoordinator.edn
+Wrote /private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/wt53/.metrics/mutate/durio_desktop/write_lease/WriteLease.edn
+Wrote /private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/wt53/.metrics/mutate/durio_desktop/write_lease/WriteScope.edn
+Wrote /private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/wt53/.metrics/mutate/runView.edn
+KILLED    apps/desktop/src-tauri/src/blob_store.rs:133 != -> ==
+Function                      Namespace                             Killed  Survived  Uncovered  Sites   Score
+--------------------------------------------------------------------------------------------------------------
+byte_len                      durio_desktop::blob_store::BlobRef         0         0          0      0    n/a
+fail_puts_containing_for_test durio_desktop::blob_store::BlobStore       0         0          0      0    n/a
+get                           durio_desktop::blob_store::BlobStore       0         0          0      1    n/a
+hex                           durio_desktop::blob_store                  0         0          0      0    n/a
+id                            durio_desktop::blob_store::BlobRef         0         0          0      0    n/a
+media_type                    durio_desktop::blob_store::BlobRef         0         0          0      0    n/a
+new                           durio_desktop::blob_store::BlobStore       0         0          0      0    n/a
+path                          durio_desktop::blob_store::BlobStore       0         0          0      0    n/a
+path_for_test                 durio_desktop::blob_store::BlobStore       0         0          0      0    n/a
+put                           durio_desktop::blob_store::BlobStore       0         0          0      2    n/a
+read                          durio_desktop::blob_store::BlobStore       0         0          0      3    n/a
+set_get_fault_for_test        durio_desktop::blob_store::BlobStore       0         0          0      0    n/a
+get_verified                  durio_desktop::blob_store::BlobStore       1         0          0      1 100.0%
+--------------------------------------------------------------------------------------------------------------
+Total                                                                    1         0          0      7  100.0%
+## exit 0
+## mutator --lines 819,883 apps/desktop/src-tauri/src/run_manager.rs
+Wrote /private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/wt53/.metrics/mutate/durio_desktop/baseline.edn
+Wrote /private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/wt53/.metrics/mutate/durio_desktop/baseline/Capture.edn
+Wrote /private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/wt53/.metrics/mutate/durio_desktop/baseline/Walk.edn
+Wrote /private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/wt53/.metrics/mutate/durio_desktop/blob_store.edn
+Wrote /private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/wt53/.metrics/mutate/durio_desktop/blob_store/BlobRef.edn
+Wrote /private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/wt53/.metrics/mutate/durio_desktop/blob_store/BlobStore.edn
+Wrote /private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/wt53/.metrics/mutate/durio_desktop/run_manager.edn
+Wrote /private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/wt53/.metrics/mutate/durio_desktop/run_manager/DispatchGate.edn
+Wrote /private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/wt53/.metrics/mutate/durio_desktop/run_manager/LiveRun.edn
+Wrote /private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/wt53/.metrics/mutate/durio_desktop/run_manager/RunManager.edn
+Wrote /private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/wt53/.metrics/mutate/durio_desktop/run_manager/UiEvent.edn
+Wrote /private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/wt53/.metrics/mutate/durio_desktop/store/batches.edn
+Wrote /private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/wt53/.metrics/mutate/durio_desktop/store/batches/CoreStore.edn
+Wrote /private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/wt53/.metrics/mutate/durio_desktop/write_lease/Queue.edn
+Wrote /private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/wt53/.metrics/mutate/durio_desktop/write_lease/Ticket.edn
+Wrote /private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/wt53/.metrics/mutate/durio_desktop/write_lease/WriteCoordinator.edn
+Wrote /private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/wt53/.metrics/mutate/durio_desktop/write_lease/WriteLease.edn
+Wrote /private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/wt53/.metrics/mutate/durio_desktop/write_lease/WriteScope.edn
+Wrote /private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/wt53/.metrics/mutate/runView.edn
+KILLED    apps/desktop/src-tauri/src/run_manager.rs:819 0 -> 1
+KILLED    apps/desktop/src-tauri/src/run_manager.rs:883 0 -> 1
+Function             Namespace                                 Killed  Survived  Uncovered  Sites   Score
+---------------------------------------------------------------------------------------------------------
+answer_tool          durio_desktop::run_manager::RunManager         0         0          0      0    n/a
+attempt_records      durio_desktop::run_manager::RunManager         0         0          0      0    n/a
+cancel_tool          durio_desktop::run_manager::RunManager         0         0          0      1    n/a
+changed              durio_desktop::run_manager::RunManager         0         0          0      0    n/a
+close_endpoint       durio_desktop::run_manager::RunManager         0         0          0      0    n/a
+close_supervisors    durio_desktop::run_manager::RunManager         0         0          0      0    n/a
+deliver_output       durio_desktop::run_manager::RunManager         0         0          0      0    n/a
+dispatch             durio_desktop::run_manager::RunManager         0         0          0      0    n/a
+drive                durio_desktop::run_manager::RunManager         0         0          0      0    n/a
+end_reads            durio_desktop::run_manager::LiveRun            0         0          0      0    n/a
+end_run              durio_desktop::run_manager::RunManager         0         0          0      0    n/a
+execute_tool         durio_desktop::run_manager::RunManager         0         0          0      0    n/a
+failed               durio_desktop::run_manager                     0         0          0      0    n/a
+halted               durio_desktop::run_manager::RunManager         0         0          0      3    n/a
+into_event           durio_desktop::run_manager::UiEvent            0         0          0      0    n/a
+is_live              durio_desktop::run_manager::RunManager         0         0          0      0    n/a
+locked               durio_desktop::run_manager::DispatchGate       0         0          0      0    n/a
+model_view           durio_desktop::run_manager::RunManager         0         0          0      1    n/a
+on_frame             durio_desktop::run_manager::RunManager         0         0          0      0    n/a
+on_gateway_status    durio_desktop::run_manager::RunManager         0         0          0      0    n/a
+on_output            durio_desktop::run_manager::RunManager         0         0          0      1    n/a
+on_relay_event       durio_desktop::run_manager::RunManager         0         0          0      0    n/a
+on_tool_read         durio_desktop::run_manager::RunManager         0         0          0      0    n/a
+on_unreadable_output durio_desktop::run_manager::RunManager         0         0          0      2    n/a
+owns_output          durio_desktop::run_manager::RunManager         0         0          0      1    n/a
+prepare_tool         durio_desktop::run_manager::RunManager         0         0          0      0    n/a
+proposal_or_halt     durio_desktop::run_manager::RunManager         0         0          0      0    n/a
+read_allowed         durio_desktop::run_manager::RunManager         0         0          0      2    n/a
+read_blob            durio_desktop::run_manager::RunManager         0         0          0      1    n/a
+read_record          durio_desktop::run_manager::RunManager         0         0          0      0    n/a
+readiness            durio_desktop::run_manager::RunManager         0         0          0      0    n/a
+receive_tool         durio_desktop::run_manager::RunManager         0         0          0      0    n/a
+record_gap           durio_desktop::run_manager::RunManager         0         0          0      0    n/a
+record_tool_end      durio_desktop::run_manager::RunManager         0         0          0      0    n/a
+redact_status        durio_desktop::run_manager                     0         0          0      0    n/a
+refuse_for_gap       durio_desktop::run_manager::RunManager         0         0          0      0    n/a
+register_tool        durio_desktop::run_manager::RunManager         0         0          0      0    n/a
+release              durio_desktop::run_manager::RunManager         0         0          0      0    n/a
+reply_tool           durio_desktop::run_manager::RunManager         0         0          0      0    n/a
+revoke_for_gap       durio_desktop::run_manager::DispatchGate       0         0          0      0    n/a
+route                durio_desktop::run_manager                     0         0          0      1    n/a
+run_detail           durio_desktop::run_manager::RunManager         0         0          0      0    n/a
+run_tool             durio_desktop::run_manager::RunManager         0         0          0      0    n/a
+runs                 durio_desktop::run_manager::RunManager         0         0          0      0    n/a
+start                durio_desktop::run_manager::RunManager         0         0          0      4    n/a
+start_run            durio_desktop::run_manager::RunManager         0         0          0      0    n/a
+status_of            durio_desktop::run_manager                     0         0          0      1    n/a
+stop_for_gap         durio_desktop::run_manager::RunManager         0         0          0      0    n/a
+stop_requested       durio_desktop::run_manager::RunManager         0         0          0      0    n/a
+store                durio_desktop::run_manager::RunManager         0         0          0      0    n/a
+summary              durio_desktop::run_manager::RunManager         0         0          0      0    n/a
+token_for_gateway    durio_desktop::run_manager::RunManager         0         0          0      0    n/a
+tool_call_records    durio_desktop::run_manager::RunManager         0         0          0      0    n/a
+tool_reply           durio_desktop::run_manager                     0         0          0      0    n/a
+tool_state           durio_desktop::run_manager                     0         0          0      1    n/a
+until_halted         durio_desktop::run_manager::RunManager         0         0          0      0    n/a
+wait_for_proposal    durio_desktop::run_manager::RunManager         0         0          0      1    n/a
+wake_tools           durio_desktop::run_manager::RunManager         0         0          0      1    n/a
+with_gap             durio_desktop::run_manager::RunManager         0         0          0      0    n/a
+workspace_usable     durio_desktop::run_manager::RunManager         0         0          0      0    n/a
+write                durio_desktop::run_manager::RunManager         0         0          0      0    n/a
+write_batch          durio_desktop::run_manager::RunManager         0         0          0      0    n/a
+not_started          durio_desktop::run_manager::RunManager         1         0          0      1 100.0%
+open_batch           durio_desktop::run_manager::RunManager         1         0          0      1 100.0%
+---------------------------------------------------------------------------------------------------------
+Total                                                               2         0          0     23  100.0%
+## exit 0
+ALLDONE
+
+# 注：write_lease.rs:57／58 标为 UNCOVERED 是沿用上一快照覆盖率导致的行号错位（该处已删去不可达分支，原 59／60 两个变异点在第一轮已 KILLED）；batches.rs:352（parse_reason 的错误列号）随后补测 an_unreadable_gap_record_is_an_error_not_a_complete_baseline 覆盖其错误路径，列号字面量本身不影响行为。

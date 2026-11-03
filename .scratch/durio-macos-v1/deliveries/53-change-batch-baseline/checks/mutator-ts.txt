@@ -1,0 +1,45 @@
+# 票 53 隔离副本 /private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/wt53；TS 新增函数所在行；测试命令为 runView 单测
+Wrote /private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/wt53/.metrics/mutate/runView.edn
+KILLED    apps/desktop/src/runView.ts:287 === -> !==
+KILLED    apps/desktop/src/runView.ts:287 && -> ||
+KILLED    apps/desktop/src/runView.ts:287 === -> !==
+KILLED    apps/desktop/src/runView.ts:292 === -> !==
+KILLED    apps/desktop/src/runView.ts:293 === -> !==
+KILLED    apps/desktop/src/runView.ts:293 0 -> 1
+KILLED    apps/desktop/src/runView.ts:316 ?. -> .
+SURVIVED  apps/desktop/src/runView.ts:316 ?? -> ||
+KILLED    apps/desktop/src/runView.ts:317 ?. -> .
+SURVIVED  apps/desktop/src/runView.ts:317 ?? -> ||
+Function            Namespace  Killed  Survived  Uncovered  Sites   Score
+-------------------------------------------------------------------------
+attemptLabel        runView         0         0          0      1    n/a
+canSend             runView         0         0          0      7    n/a
+composerTarget      runView         0         0          0      3    n/a
+describeRun         runView         0         0          0      0    n/a
+describeToolCall    runView         0         0          0      3    n/a
+eventLine           runView         0         0          0      3    n/a
+exitStatus          runView         0         0          0      3    n/a
+gapText             runView         0         0          0      0    n/a
+latestOnly          runView         0         0          0      2    n/a
+prettyBody          runView         0         0          0      0    n/a
+readinessLine       runView         0         0          0      6    n/a
+recordsText         runView         0         0          0      0    n/a
+requestName         runView         0         0          0      3    n/a
+requestSources      runView         0         0          0      2    n/a
+responseHead        runView         0         0          0      2    n/a
+responseText        runView         0         0          0      1    n/a
+runOutput           runView         0         0          0      5    n/a
+runRow              runView         0         0          0      1    n/a
+toolRecordsText     runView         0         0          0      3    n/a
+toolStatus          runView         0         0          0      0    n/a
+traceFor            runView         0         0          0      2    n/a
+traceState          runView         0         0          0      4    n/a
+usageRows           runView         0         0          0      8    n/a
+describeChangeBatch runView         2         2          0      4  50.0%
+batchStatus         runView         3         0          0      3 100.0%
+protectionState     runView         3         0          0      3 100.0%
+-------------------------------------------------------------------------
+Total                               8         2          0     69   80.0%
+exit 3
+
+# 之后：两处存活的 `?? -> ||` 是等价变异（数组恒为真值）；改为 `base ? base.x.map(...) : []` 后不再有该变异点，runView 单测 23 项通过。

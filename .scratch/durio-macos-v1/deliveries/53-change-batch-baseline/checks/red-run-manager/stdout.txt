@@ -1,0 +1,68 @@
+
+running 6 tests
+test run_manager::tests::a_second_command_in_the_same_run_reuses_its_open_batch_instead_of_waiting_for_itself ... FAILED
+test run_manager::tests::when_the_change_batch_cannot_be_recorded_the_command_never_runs ... FAILED
+test run_manager::tests::an_incomplete_baseline_blocks_the_batch_and_the_command_never_runs ... FAILED
+test run_manager::tests::when_the_baseline_cannot_be_recorded_the_command_never_runs_and_the_batch_shows_no_baseline ... FAILED
+test run_manager::tests::the_first_command_runs_only_after_a_change_batch_holds_a_complete_baseline_of_what_was_there ... FAILED
+test run_manager::tests::a_run_in_an_overlapping_workspace_waits_for_write_ownership_then_takes_the_first_runs_result_as_its_baseline ... FAILED
+
+failures:
+
+---- run_manager::tests::a_second_command_in_the_same_run_reuses_its_open_batch_instead_of_waiting_for_itself stdout ----
+[durio] gateway status: Connected { gateway_instance_id: "01a1a121-f74b-74bf-aa0c-c565ad74f871", pid: 11277, protocol_version: 4, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+
+thread 'run_manager::tests::a_second_command_in_the_same_run_reuses_its_open_batch_instead_of_waiting_for_itself' (9893811) panicked at apps/desktop/src-tauri/src/run_manager/tests.rs:2664:5:
+assertion `left == right` failed: RunDetail { run: RunSummary { id: "01a1a121-fb35-71ab-90b3-04a34c079600", workspace_id: "01a1a121-f64c-7336-82e3-a728127dbb76", workspace_root: "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpLYX93I", input: "durio-fake:shell-gated", status: Running, output: None, trace_gap: None, accepted_at: 1793704721205, ended_at: None, model_request_count: 1 }, binding: ProviderBinding { agent_provider: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0", model_service: "fake-upstream (test)", model_id: "fake-model", protocol: "openai-responses", upstream_base_url: "http://127.0.0.1:54185/v1", relay_endpoint: "http://127.0.0.1:54194/runs/01a1a121-fb35-71ab-90b3-04a34c079600/v1" }, model_requests: [ModelRequestView { id: "01a1a121-fbec-76c6-a4e7-a8c78192e35c", seq: 1, attempts: [AttemptView { id: "01a1a121-fbec-76c6-a4e7-a8c8761ee14f", attempt_no: 1, method: "POST", path: "/responses", state: Completed, recorded_at: 1793704721388, sent_at: Some(1793704721400), http_status: Some(200), ended_at: Some(1793704721420), usage: AttemptUsage { final_report: Some(ReportedUsage { raw: "{\"input_tokens\":5,\"input_tokens_details\":{\"cached_tokens\":0},\"output_tokens\":3,\"output_tokens_details\":{\"reasoning_tokens\":0},\"total_tokens\":8}", source: "response.completed", input_tokens: Some(5), cached_input_tokens: Some(0), output_tokens: Some(3), reasoning_tokens: Some(0), total_tokens: Some(8) }), snapshot: None }, error: None, has_response_record: true }], source_tool_call_ids: [] }], tool_calls: [ToolCallView { id: "01a1a121-fc10-7224-96dc-1fab7e0f6a4d", seq: 1, provider_call_id: "call_synthetic_shell-gated|fc_synthetic_1", model_call_id: "call_synthetic_shell-gated", tool: "bash", command: "echo $$ > durio-shell.pid; while [ ! -e durio-go ]; do sleep 0.02; done; echo SYNTHETIC_EXITED; exit 5", workspace_root: "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpLYX93I", executor: "executionSupervisor", supervisor_pid: Some(11290), proposed_by: "01a1a121-fbec-76c6-a4e7-a8c78192e35c", result_request_id: None, state: Running, stop_requested: false, requested_at: 1793704721424, ended_at: None, output_bytes: None }, ToolCallView { id: "01a1a121-fd76-74c6-b478-1b8563be94d5", seq: 2, provider_call_id: "call_extra|fc_extra", model_call_id: "call_extra", tool: "bash", command: "echo second > durio-second.log", workspace_root: "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpLYX93I", executor: "executionSupervisor", supervisor_pid: Some(11290), proposed_by: "01a1a121-fbec-76c6-a4e7-a8c78192e35c", result_request_id: None, state: Exited { exit_code: 0, signal: None }, stop_requested: false, requested_at: 1793704721782, ended_at: Some(1793704721806), output_bytes: Some(0) }], change_batches: [] }
+  left: 0
+ right: 1
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- run_manager::tests::when_the_change_batch_cannot_be_recorded_the_command_never_runs stdout ----
+[durio] gateway status: Connected { gateway_instance_id: "01a1a121-f74b-74bf-aa0c-c56265847bb1", pid: 11279, protocol_version: 4, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+[durio] 执行监督器进程组 11291 收束（Run 已结束，执行监督器已收束）：OnTerminate
+
+thread 'run_manager::tests::when_the_change_batch_cannot_be_recorded_the_command_never_runs' (9893815) panicked at apps/desktop/src-tauri/src/run_manager/tests.rs:2730:5:
+nothing was written without a recorded baseline
+
+---- run_manager::tests::an_incomplete_baseline_blocks_the_batch_and_the_command_never_runs stdout ----
+[durio] gateway status: Connected { gateway_instance_id: "01a1a121-f74b-74bf-aa0c-c561361eccf5", pid: 11278, protocol_version: 4, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+[durio] 执行监督器进程组 11289 收束（Run 已结束，执行监督器已收束）：OnTerminate
+
+thread 'run_manager::tests::an_incomplete_baseline_blocks_the_batch_and_the_command_never_runs' (9893812) panicked at apps/desktop/src-tauri/src/run_manager/tests.rs:2686:5:
+nothing was written without a complete baseline
+
+---- run_manager::tests::when_the_baseline_cannot_be_recorded_the_command_never_runs_and_the_batch_shows_no_baseline stdout ----
+[durio] gateway status: Connected { gateway_instance_id: "01a1a121-f74b-74bf-aa0c-c564a5bd3346", pid: 11282, protocol_version: 4, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+[durio] 执行监督器进程组 11287 收束（Run 已结束，执行监督器已收束）：OnTerminate
+
+thread 'run_manager::tests::when_the_baseline_cannot_be_recorded_the_command_never_runs_and_the_batch_shows_no_baseline' (9893814) panicked at apps/desktop/src-tauri/src/run_manager/tests.rs:2730:5:
+nothing was written without a recorded baseline
+
+---- run_manager::tests::the_first_command_runs_only_after_a_change_batch_holds_a_complete_baseline_of_what_was_there stdout ----
+[durio] gateway status: Connected { gateway_instance_id: "01a1a121-f74b-74bf-aa0c-c563a0afd0d9", pid: 11281, protocol_version: 4, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+[durio] 执行监督器进程组 11288 收束（Run 已结束，执行监督器已收束）：OnTerminate
+
+thread 'run_manager::tests::the_first_command_runs_only_after_a_change_batch_holds_a_complete_baseline_of_what_was_there' (9893813) panicked at apps/desktop/src-tauri/src/run_manager/tests.rs:2538:9:
+one Change Batch for the Run's writes: RunDetail { run: RunSummary { id: "01a1a121-fb33-7098-9b41-aa14af222b19", workspace_id: "01a1a121-f64c-7336-82e3-a723ee4b611f", workspace_root: "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmp2AM0sF", input: "durio-fake:shell-ok", status: Completed, output: Some("SYNTHETIC_TOOL_REPLY"), trace_gap: None, accepted_at: 1793704721203, ended_at: Some(1793704721837), model_request_count: 2 }, binding: ProviderBinding { agent_provider: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0", model_service: "fake-upstream (test)", model_id: "fake-model", protocol: "openai-responses", upstream_base_url: "http://127.0.0.1:54182/v1", relay_endpoint: "http://127.0.0.1:54193/runs/01a1a121-fb33-7098-9b41-aa14af222b19/v1" }, model_requests: [ModelRequestView { id: "01a1a121-fbf8-71e1-b47c-c3fb662c6a81", seq: 1, attempts: [AttemptView { id: "01a1a121-fbf8-71e1-b47c-c3fc178da6d0", attempt_no: 1, method: "POST", path: "/responses", state: Completed, recorded_at: 1793704721400, sent_at: Some(1793704721404), http_status: Some(200), ended_at: Some(1793704721417), usage: AttemptUsage { final_report: Some(ReportedUsage { raw: "{\"input_tokens\":5,\"input_tokens_details\":{\"cached_tokens\":0},\"output_tokens\":3,\"output_tokens_details\":{\"reasoning_tokens\":0},\"total_tokens\":8}", source: "response.completed", input_tokens: Some(5), cached_input_tokens: Some(0), output_tokens: Some(3), reasoning_tokens: Some(0), total_tokens: Some(8) }), snapshot: None }, error: None, has_response_record: true }], source_tool_call_ids: [] }, ModelRequestView { id: "01a1a121-fd9d-7548-9897-21e8b35de24d", seq: 2, attempts: [AttemptView { id: "01a1a121-fd9d-7548-9897-21e9964921b6", attempt_no: 1, method: "POST", path: "/responses", state: Completed, recorded_at: 1793704721821, sent_at: Some(1793704721821), http_status: Some(200), ended_at: Some(1793704721834), usage: AttemptUsage { final_report: Some(ReportedUsage { raw: "{\"input_tokens\":5,\"input_tokens_details\":{\"cached_tokens\":0},\"output_tokens\":3,\"output_tokens_details\":{\"reasoning_tokens\":0},\"total_tokens\":8}", source: "response.completed", input_tokens: Some(5), cached_input_tokens: Some(0), output_tokens: Some(3), reasoning_tokens: Some(0), total_tokens: Some(8) }), snapshot: Some(ReportedUsage { raw: "[{\"source\":\"response.in_progress\",\"usage\":{\"input_tokens\":5,\"output_tokens\":1,\"total_tokens\":6}}]", source: "response.in_progress", input_tokens: Some(5), cached_input_tokens: None, output_tokens: Some(1), reasoning_tokens: None, total_tokens: Some(6) }) }, error: None, has_response_record: true }], source_tool_call_ids: ["01a1a121-fc0e-7455-8ec3-07bcc41f99a8"] }], tool_calls: [ToolCallView { id: "01a1a121-fc0e-7455-8ec3-07bcc41f99a8", seq: 1, provider_call_id: "call_synthetic_shell-ok|fc_synthetic_1", model_call_id: "call_synthetic_shell-ok", tool: "bash", command: "echo ran >> durio-ran.log; cat durio-marker.txt; pwd; env", workspace_root: "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmp2AM0sF", executor: "executionSupervisor", supervisor_pid: Some(11288), proposed_by: "01a1a121-fbf8-71e1-b47c-c3fb662c6a81", result_request_id: Some("01a1a121-fd9d-7548-9897-21e8b35de24d"), state: Exited { exit_code: 0, signal: None }, stop_requested: false, requested_at: 1793704721422, ended_at: Some(1793704721791), output_bytes: Some(761) }], change_batches: [] }
+
+---- run_manager::tests::a_run_in_an_overlapping_workspace_waits_for_write_ownership_then_takes_the_first_runs_result_as_its_baseline stdout ----
+[durio] gateway status: Connected { gateway_instance_id: "01a1a121-f74b-74bf-aa0c-c5608a4d0a46", pid: 11280, protocol_version: 4, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+[durio] 执行监督器进程组 11324 收束（Run 已结束，执行监督器已收束）：OnTerminate
+
+thread 'run_manager::tests::a_run_in_an_overlapping_workspace_waits_for_write_ownership_then_takes_the_first_runs_result_as_its_baseline' (9893810) panicked at apps/desktop/src-tauri/src/run_manager/tests.rs:2594:5:
+assertion `left == right` failed
+  left: Exited { exit_code: 0, signal: None }
+ right: Running
+
+
+failures:
+    run_manager::tests::a_run_in_an_overlapping_workspace_waits_for_write_ownership_then_takes_the_first_runs_result_as_its_baseline
+    run_manager::tests::a_second_command_in_the_same_run_reuses_its_open_batch_instead_of_waiting_for_itself
+    run_manager::tests::an_incomplete_baseline_blocks_the_batch_and_the_command_never_runs
+    run_manager::tests::the_first_command_runs_only_after_a_change_batch_holds_a_complete_baseline_of_what_was_there
+    run_manager::tests::when_the_baseline_cannot_be_recorded_the_command_never_runs_and_the_batch_shows_no_baseline
+    run_manager::tests::when_the_change_batch_cannot_be_recorded_the_command_never_runs
+
+test result: FAILED. 0 passed; 6 failed; 0 ignored; 0 measured; 216 filtered out; finished in 6.14s
+
