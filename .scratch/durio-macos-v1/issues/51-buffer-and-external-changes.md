@@ -11,7 +11,8 @@ Stage: P1
 GitHub: none
 GitHub last known: not-created
 Sync: pending（仅本地发布；恢复后按真实映射同步正文、父子及阻塞关系）
-Updated: 2026-11-03（认领，开始实施）
+Implementation commits: 5a57ba8f（宿主＋协议＋界面：监听、核对、另存为、保存意图与结果记录、草稿与恢复、两种未保存门控）、d511238f（提示语气、并排比较、变异补测；最终代码）；记录另行提交
+Updated: 2026-11-03（实施完成，待协调者整合核对）
 
 父规格：[47：P1 创建并运行](47-p1-create-and-run.md)。沿用其已确认范围、领域契约、验证规则与授权边界；编号为本地编号。
 
@@ -33,8 +34,48 @@ Updated: 2026-11-03（认领，开始实施）
 
 验证沿用[父规格的 Testing Decisions](47-p1-create-and-run.md#testing-decisions)与[18 行验收映射](47-p1-create-and-run.md#18-行验收映射)；本票通过只证明本切片，不自动宣告整个 P1 通过。领域依据：[票 22](22-project-workbench.md)、[票 9](09-file-git-recovery.md)、[票 19](19-storage.md)。以现行决议为准，原型与旧记录不覆盖父规格的收口顺序。
 
+## Delivery record（2026-11-03，本地提交、未推送；待整合核对）
+
+实施者：Claude Code implementer 子 agent（`ub-mode`），worktree `/Users/nineofour/.codex/worktrees/durio-p1-t51/Durio-desktop`，分支 `codex/p1-51-buffer-and-external-changes`，基线 `a14d164f`。只用隔离 HOME、合成项目目录与临时数据区；未调用真实模型、未读写 Keychain／凭证、未调整 TCC／证书／签名；未推送、未写 GitHub。交付材料：[deliveries/51-buffer-and-external-changes](../deliveries/51-buffer-and-external-changes/README.md)。父票 47 未改。
+
+**提交：** `5a57ba8f`（hook `pnpm check` 第三次通过：第一次 clippy `result_large_err`，第二次无关的 `gateway::tests::the_log_writer_finishes_once_both_streams_close` 在负载 ~18 下失败，见 `checks/hook-commit-a-1..3.txt`）、`d511238f`（最终代码，hook 一次通过，`checks/hook-commit-b-1.txt`；输入为暂存树，工作区另有未跟踪的交付材料）。
+
+### 实现
+
+| 部分                 | 内容                                                                                                                                                                                                                                                                                                                                                                                                         |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 宿主 `file_watch.rs` | notify 8.2.1（crates.io，FSEvents 后端）递归监听当前 Workspace。信号只有「核对这些路径」与「全部重新同步」：系统丢事件（Rescan）、根目录变化、监听报错、说不出路径的事件、监听（重新）开始都要求重新同步。换 Workspace 先停旧监听；建立失败为「监听不可用」                                                                                                                                                  |
+| 宿主 `editor.rs`     | `check`：按路径重新解析并读取，给出此刻的版本／已删除／指向别处／读不到，只读；`save_as`：上级目录须已存在、目标须在 Workspace 内且不在禁区，`O_EXCL` 新建，不覆盖；保存与另存为先登记意图、写后记录实际结果，意图登记失败不写（`FileRefusal::NotRecorded`），结果记不下保持未知                                                                                                                             |
+| 宿主 `buffers.rs`    | 草稿存取与恢复（材料按摘要核对，损坏不恢复内容，读取失败为错误）；发送门控决定的登记；`before_overwrite`：目标有草稿时登记、通知 UI、无超时等待「保存并继续／放弃我的修改／让 durio 先写」，写入方放弃等待记为撤回并通知 UI，登记失败不放行                                                                                                                                                                  |
+| 核心库迁移           | 新增 1 条（`-- 票 51：`）：`buffer_draft`（每 Workspace 每真实路径一份，含依据版本、编码、行尾、内容与摘要）、`buffer_decision`（sendTask／hostWrite、选择、文件与依据、可选 Run）、`file_save`（意图与结果分开，结果可为空＝未知）                                                                                                                                                                          |
+| 协议                 | 新增 `CheckFile`、`DiskState`、`SaveAs`、`SaveAsOutcome`、`FileWatchEvent`、`ResyncCause`、`WatchState`、`BufferDraft`、`RecoveredDraft`、`DraftContent`、`GateChoice`、`GateFile`、`GateDecision`、`BufferGateEvent`、`BufferGateRequest` 与事件名 `EVENT_FILE_WATCH`、`EVENT_BUFFER_GATE`；修改 `SaveFile`（加 `decision`）、`FileRefusal`（加 `NotRecorded`）                                             |
+| Tauri 命令           | `check_files`、`save_file_as`、`watch_workspace`、`put_draft`、`drop_draft`、`recover_drafts`、`record_gate_decision`、`answer_buffer_gate`                                                                                                                                                                                                                                                                  |
+| 界面                 | 控制器（`editorView.ts`）：事件命中的标签按真实读取核对，干净缓冲静默重载，脏缓冲标出并三选（比较／用磁盘版本替换／另存为），删除保留内容并可原位重建或另存；重新同步时核对全部标签；保存中或依据已变的标签不采用旧核对，保存后再核对；草稿 400 ms 去抖；恢复标签为「未保存的恢复内容」；发送门控（全部保存／逐文件另存为／只用磁盘版／取消）与宿主写入门控对话。编辑器控制器提升到工作台，Composer 经它发送 |
+
+### 验收逐项
+
+| 验收条目                                                                                             | 结论                                                 | 证据                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| ---------------------------------------------------------------------------------------------------- | ---------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1 外部变化重新核对版本：干净缓冲重载，脏缓冲保留两边并可比较、替换或另存，外部删除后保留内容         | 已证明                                               | 宿主 `a_check_reports_what_the_disk_holds_now_and_never_writes`、`a_check_through_a_link…`、`a_check_aimed_at_control_data…`、`save_as_*`、`a_file_deleted_on_disk_can_be_recreated…`；前端 `a clean tab changed on disk…`、`a dirty tab changed on disk…`、`a file deleted on disk…`、`compare reads the disk version…`、`replacing with the disk version…`、`save as never overwrites…`、`save as moves the buffer…`；实机 51-02～08、51-17～19                               |
+| 2 事件丢失／合并／重连触发重扫与重新同步提示；不以无事件证明未变，不据事件猜写入者                   | 已证明（真实丢事件未实机触发）                       | `file_watch::tests` 四项事件映射＋三项真实 FSEvents（开始即重新同步、换 Workspace 重启并停旧监听、停止后无信号、建立失败为不可用）；前端 `a resync checks every open tab…`、`only tabs at or under the changed paths…`、`a check answered while the tab is saving…`、`a check answer that arrives after…`、提示文本「来源未知」；保存仍由宿主按版本核对（票 50 用例）。实机 51-01                                                                                               |
+| 3 发送任务与可协调的宿主覆盖写入分别执行门控；不自动保存、丢弃或超时代选                             | 部分：发送门控已实机证明；宿主写入门控只有自动化证据 | 宿主 `a_host_write_over_an_unsaved_buffer_waits_for_the_user_without_a_timeout`（暂停时钟推进 24 小时）、`answers_that_do_not_belong…`、`a_host_write_that_stops_waiting…`、`a_host_write_gate_that_cannot_be_recorded…`、`a_host_write_over_clean_files…`；手工变异②KILLED；前端发送门控 6 项与宿主门控 4 项；实机 51-09～11。当前构建没有可协调的宿主写入者，对话框未在 WebView 中出现（首个调用方为票 61／63）                                                               |
+| 4 强制退出后恢复缓冲及其依据版本；恢复不覆盖新磁盘内容；材料损坏或缺失明确显示                       | 已证明                                               | 宿主 `an_unsaved_buffer_survives_a_forced_exit…`（子进程以 SIGKILL 结束自己）、`a_recovered_draft_shows_a_newer_or_deleted_disk…`、`damaged_recovery_material…`、`recovery_material_that_cannot_be_read…`、`a_draft_that_cannot_be_saved_is_reported`；前端 `after a forced exit, drafts come back…`、`damaged or unreadable recovery material is shown…`；实机 `kill -9` 后 51-13～15，`desktop/run1-after-kill-records.txt` 与 `run2-after-recovery-disk.txt`（磁盘哈希不变） |
+| 5 自动覆盖外部修改／删除、门控、事件缺口，验证异常退出后的恢复与冲突；保存决定与实际落盘结果分别记录 | 已证明                                               | 上列用例；`every_save_records_its_intent_and_then_what_actually_reached_the_disk`、`a_save_whose_intent_cannot_be_recorded_writes_nothing`（手工变异①KILLED）、`a_result_that_cannot_be_recorded_stays_unknown…`、`a_send_decision_is_recorded_apart_from_what_its_saves_actually_wrote`、`store::buffers::tests::a_host_write_decision_names_the_run…`；实机核心库记录 `desktop/run3-after-quit-records.txt`                                                                   |
+
+RED／GREEN、crapper、dryer、mutator 与手工变异的结论见交付 README；`checks/red-host` 为无效运行（计划错误＋桩上挂起），有效 RED 为 `checks/red-host-2`、`checks/red-ts`。
+
+### 未覆盖与缺口
+
+- **宿主写入门控的实机对话**：等第一个可协调写入者（票 61 受管写入、票 63 恢复）接入后验证。接入方式：写入前 `host.buffers.before_overwrite(workspace_id, Some(run_id), &targets).await`，`Ok(None)` 无未保存缓冲；`Ok(Some(Save|Discard))` 时 UI 已保存或已重载；`Ok(Some(WriteFirst))` 缓冲保留，写后由监听标出；`Err` 不写。Run 进入「用户处理未保存缓冲」等待态由票 58／61 表达。
+- **真实 FSEvents 丢事件**：不可控触发，只有合成事件证据。Workspace 外的只读标签不在监听范围，只在重新同步与保存时核对。
+- **草稿**：去抖 400 ms 内的编辑在强制退出时会丢；草稿总量 200 MB／保留 30 天（票 23）未实施；⌘Q 正常退出不询问并保留草稿，下次启动恢复（退出协调属票 73）。
+- **门控与 Run 的关联**：发送门控的决定在 Run 受理前登记，不带 Run 身份；与 Turn／上下文快照的绑定属票 60。Provider 原生写入的「未协调写入」记录与混合来源标示属票 62；用户保存记录（`file_save`）可供 62 判断「含你的修改」。
+- **界面**：外部重载后 Monaco 沿用原滚动位置；全键盘与 VoiceOver 走查未做。
+- 未运行：Tier A 稳定签名构建（票 74）。无待授权事项。
+
 ## Comments
 
 - 2026-11-03：用户确认 29 张纵向切片后，本票作为 47 的子票在本地发布；标题、范围与直接依赖沿用已确认方案。未认领、未实施、未提交、未推送或写 GitHub，父票 47 保持不变。
 - 2026-11-03：票 50 交接（协调者登记）：⌘Q／关窗不检查未保存缓冲、无缓冲草稿与重启恢复；外部修改监听、脏缓冲三选、另存为、外部删除后的重建；核对与写入间无 OS 文件锁，此间外部写入须由本票监听发现。
 - 2026-11-03：前置 48、50 均已关闭，认领实施；本票分支 `codex/p1-51-buffer-and-external-changes`。未推送、未写 GitHub。
+- 2026-11-03：实施提交 `5a57ba8f`、`d511238f`（最终代码，hook `pnpm check` 通过）；记录见 Delivery record。State 保持 open，待协调者整合核对；未推送、未写 GitHub。
