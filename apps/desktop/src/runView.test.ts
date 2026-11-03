@@ -21,6 +21,7 @@ import {
   describeToolCall,
   latestOnly,
   prettyBody,
+  isolationLine,
   readinessLine,
   recordsText,
   requestSources,
@@ -188,6 +189,7 @@ const gone: WorkspaceView = {
 };
 const ready: RunReadiness = {
   blocked: null,
+  isolation: { state: 'passed' },
   modelService: {
     label: 'fake-upstream (test)',
     modelId: 'fake-model',
@@ -216,10 +218,29 @@ test('the composer sends to the current workspace and says where, or that no fol
 
 test('the readiness line states why dispatch is blocked, or which model path is used', () => {
   assert.equal(readinessLine(undefined), '正在读取宿主状态…');
-  assert.equal(readinessLine({ blocked: 'Gateway 未连接', modelService: null }), '不可派发 Run：Gateway 未连接');
+  assert.equal(
+    readinessLine({ blocked: 'Gateway 未连接', isolation: { state: 'passed' }, modelService: null }),
+    '不可派发 Run：Gateway 未连接',
+  );
   const line = readinessLine(ready);
   assert.match(line, /^可派发 · Pi SDK 经宿主中继 · fake-upstream \(test\) · fake-model · openai-responses/);
   assert.match(line, /凭证：环境变量 K/);
+});
+
+test('the isolation line says what the startup self-check found and what still works after a failure', () => {
+  assert.equal(isolationLine(undefined), null);
+  assert.deepEqual(isolationLine({ ...ready, isolation: { state: 'pending' } }), {
+    tone: 'active',
+    text: '隔离自检进行中',
+  });
+  assert.deepEqual(isolationLine(ready), {
+    tone: 'ok',
+    text: '隔离自检通过 · 命令只在 Seatbelt 边界内运行：Workspace 可读写，应用数据区、主目录与 loopback 被拒',
+  });
+  assert.deepEqual(isolationLine({ ...ready, isolation: { state: 'failed', detail: '无法进入执行边界' } }), {
+    tone: 'err',
+    text: '隔离自检未通过：无法进入执行边界 · 不开始新 Run；浏览、编辑与诊断照常',
+  });
 });
 
 test('a run row shows status, output and any trace gap', () => {
@@ -281,6 +302,13 @@ const tool = (over: Partial<ToolCallView> = {}): ToolCallView => ({
   workspaceRoot: '/ws',
   executor: 'executionSupervisor',
   supervisorPid: 4242,
+  grant: {
+    readWrite: ['/ws', '/exec/home', '/exec/tmp/r1'],
+    readOnly: ['/opt/homebrew'],
+    home: '/Users/u',
+    denied: ['/Users/u/Library/Application Support/durio', '/Users/u/Library/Keychains'],
+    machServices: ['com.apple.trustd.agent'],
+  },
   proposedBy: 'q1',
   resultRequestId: 'q2',
   state: { state: 'exited', exitCode: 0, signal: null },
@@ -305,6 +333,10 @@ test('a tool call shows its command, executor, workspace and the requests it cam
       ['命令', 'echo hi'],
       ['Workspace', '/ws'],
       ['实际执行者', 'executionSupervisor（pid 4242）'],
+      [
+        '执行边界',
+        'Seatbelt · 可写 /ws、/exec/home、/exec/tmp/r1 · 只读执行 /opt/homebrew · 禁区 /Users/u/Library/Application Support/durio、/Users/u/Library/Keychains',
+      ],
       ['调用标识', 'call_1|fc_1 · 模型协议 call_1'],
       ['来源', '模型调用 #1 的响应'],
       ['结果交给模型', '模型调用 #2'],
@@ -331,11 +363,12 @@ test('a failed, unknown or unstarted command is never shown as a success', () =>
     ['完整输出', '未保存'],
   ]);
   const unstarted = describeToolCall(
-    tool({ state: { state: 'notStarted', detail: '执行监督器不可用' }, supervisorPid: null }),
+    tool({ state: { state: 'notStarted', detail: '执行监督器不可用' }, supervisorPid: null, grant: null }),
     requests,
   );
   assert.deepEqual([unstarted.tone, unstarted.label], ['err', 'ToolCall #1 · bash · 未执行']);
   assert.deepEqual(unstarted.facts[2], ['实际执行者', 'executionSupervisor（未启动）']);
+  assert.deepEqual(unstarted.facts[3], ['执行边界', '未交给执行监督器']);
   assert.equal(describeToolCall(tool({ state: { state: 'running' } }), requests).tone, 'active');
 });
 

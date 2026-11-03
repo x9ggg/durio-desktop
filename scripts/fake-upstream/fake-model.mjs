@@ -42,6 +42,12 @@ export const TOOL_SCENARIOS = {
     accepts: () => false,
     reply: 'SYNTHETIC_UNREACHABLE',
   },
+  // 票 55：运行测试事先写进 Workspace 的探针脚本（边界内的阳性／阴性对照）；结果须以 DURIO_PROBE_DONE 结尾。
+  'shell-probe': {
+    command: 'bash durio-probe.sh',
+    accepts: (output) => output.includes('DURIO_PROBE_DONE'),
+    reply: 'SYNTHETIC_PROBE_SEEN',
+  },
   // 运行到 Workspace 出现 durio-go 后以 5 退出：测试据此控制命令何时自然结束；任何结果都不被接受。
   'shell-gated': {
     command: 'echo $$ > durio-shell.pid; while [ ! -e durio-go ]; do sleep 0.02; done; echo SYNTHETIC_EXITED; exit 5',

@@ -17,6 +17,7 @@ import {
   selectionProblem,
   TOOL_NAME,
   toolchainSummary,
+  TOOLCHAIN_CHECKED,
   type ToolchainState,
 } from './toolchainView.ts';
 
@@ -36,6 +37,7 @@ export function ToolchainPanel() {
         (next) => {
           setState(next);
           setError(undefined);
+          window.dispatchEvent(new Event(TOOLCHAIN_CHECKED));
         },
         (e) => setError(`无法读取工具链登记：${String(e)}`),
       ),

@@ -208,13 +208,23 @@ export type RunOutputUpdate = { runId: string, text: string, };
  */
 export type RunReadiness = { 
 /**
- * 可派发时为 None；否则为不能派发的原因。
+ * 可派发时为 None；否则为不能派发的原因（模型服务、Gateway、隔离自检或项目工具链）。
  */
 blocked: string | null, 
+/**
+ * 本次启动的隔离自检结果（票 25、票 55）；未通过时不开始新 Run，浏览、编辑与诊断照常。
+ */
+isolation: IsolationCheck, 
 /**
  * 宿主当前的模型服务配置（不含凭证）。
  */
 modelService: ModelServiceView | null, };
+
+/**
+ * 应用启动时的一次隔离自检：经真实的执行监督器与 Seatbelt profile 做阳性／阴性对照
+ * （Workspace canary 可读写；应用数据区 canary、主目录与 loopback 被拒）。每 Run 不复查。
+ */
+export type IsolationCheck = { "state": "pending" } | { "state": "passed" } | { "state": "failed", detail: string, };
 
 export type ModelServiceView = { 
 /**
@@ -328,6 +338,10 @@ executor: string,
  */
 supervisorPid: number | null, 
 /**
+ * 宿主为该命令下发的有效授权（Seatbelt profile 的依据）；命令未交给监督器时为 None。
+ */
+grant: ExecutionGrant | null, 
+/**
  * 提出该调用的模型调用（其响应记录里有这个 `model_call_id`）。
  */
 proposedBy: string, 
@@ -345,6 +359,33 @@ stopRequested: boolean, requestedAt: number, endedAt: number | null,
 outputBytes: number | null, };
 
 export type ToolCallState = { "state": "running" } | { "state": "exited", exitCode: number, signal: number | null, } | { "state": "notStarted", detail: string, } | { "state": "unknown", detail: string, };
+
+/**
+ * 宿主为一条命令下发的有效授权（票 25 文件与网络边界）：监督器据此生成 deny-default 的 Seatbelt profile。
+ * 只含路径与服务名，不含秘密；也作为该 ToolCall 的授权事实记入核心库。系统路径的只读执行、
+ * loopback 与 Unix socket 的拒绝由 profile 固定，不在授权里。
+ */
+export type ExecutionGrant = { 
+/**
+ * 读写（含其下内容）：Workspace 根、执行侧数据区的替代 home 与本 Run 临时目录、工具链要求的字面路径。
+ */
+readWrite: Array<string>, 
+/**
+ * 只读＋执行（含其下内容）：登记的工具链资源。
+ */
+readOnly: Array<string>, 
+/**
+ * 用户真实主目录：其下除授予的路径外一概不可见，元数据也不例外。
+ */
+home: string, 
+/**
+ * 禁区：即使位于上面的放行范围内也拒绝读写（应用数据区与其中的控制 socket、凭证库）。
+ */
+denied: Array<string>, 
+/**
+ * mach-lookup 例外（平台服务名）。
+ */
+machServices: Array<string>, };
 
 /**
  * 一个 Change Batch（票 09、票 53）：Run 取得 Workspace 写入归属后、首次受管写入前建立，

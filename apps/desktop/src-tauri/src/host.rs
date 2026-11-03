@@ -130,10 +130,13 @@ impl Host {
             .expect("刚拉起的 Gateway 尚未交出读取通道");
         let supervisors = SupervisorHub::start(area.clone(), supervisor)
             .map_err(|e| format!("无法建立执行监督器控制 socket：{e}"))?;
+        // 启动时一次隔离自检（票 25）：未通过时照常进入工作台，只是不开始新 Run、不执行命令。
+        supervisors.self_check().await;
         let runs = RunManager::start(RunDeps {
             store,
             blobs: Arc::new(BlobStore::new(area.clone())),
             supervisors,
+            toolchain: toolchain.clone(),
             model,
             gateway: gateway.link(),
             frames,
@@ -317,6 +320,45 @@ mod tests {
             &PreviousExit::Clean,
             "an orderly exit leaves no abnormal-exit marker"
         );
+    }
+
+    /// 启动时经真实监督器做一次隔离自检；结果随就绪状态给出，监督器不可用时如实失败而不是悬而未决。
+    #[tokio::test]
+    async fn the_host_checks_isolation_once_at_startup_through_its_supervisor() {
+        use durio_protocol::app::IsolationCheck;
+        let data = tempfile::tempdir().unwrap();
+        // 执行侧数据区与应用数据区分开（应用数据区是禁区）。
+        let cache = tempfile::tempdir().unwrap();
+        let start = |program: PathBuf| {
+            let data = data.path().to_path_buf();
+            let exec_area = cache.path().join("exec");
+            async move {
+                let launched = Host::start(
+                    Arc::new(AppDataArea::reacquire(&data).unwrap()),
+                    GatewayLaunch::development,
+                    SupervisorLaunch { program, exec_area },
+                    Ok(None),
+                    Box::new(|_| {}),
+                )
+                .await
+                .unwrap();
+                let Launched::Ready(host) = launched else {
+                    panic!("a fresh data area starts the host");
+                };
+                let isolation = host.runs.readiness().isolation;
+                host.shutdown().await;
+                isolation
+            }
+        };
+
+        let passed = start(crate::test_support::supervisor_program()).await;
+        let failed = start(data.path().join("no-such-supervisor")).await;
+
+        assert_eq!(passed, IsolationCheck::Passed);
+        let IsolationCheck::Failed { detail } = failed else {
+            panic!("a missing supervisor fails the startup self-check: {failed:?}");
+        };
+        assert!(detail.contains("no-such-supervisor"), "{detail}");
     }
 
     #[tokio::test]

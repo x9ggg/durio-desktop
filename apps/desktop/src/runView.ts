@@ -144,6 +144,31 @@ export function readinessLine(readiness: RunReadiness | undefined): string {
   return `可派发 · Pi SDK 经宿主中继 · ${s?.label} · ${s?.modelId} · ${s?.protocol}（凭证：${s?.credentialSource}）`;
 }
 
+/** 本次启动的隔离自检：未通过时说明原因，以及哪些功能照常。 */
+export function isolationLine(readiness: RunReadiness | undefined): { tone: Tone; text: string } | null {
+  const isolation = readiness?.isolation;
+  switch (isolation?.state) {
+    case undefined:
+      return null;
+    case 'pending':
+      return { tone: 'active', text: '隔离自检进行中' };
+    case 'passed':
+      return {
+        tone: 'ok',
+        text: '隔离自检通过 · 命令只在 Seatbelt 边界内运行：Workspace 可读写，应用数据区、主目录与 loopback 被拒',
+      };
+    case 'failed':
+      return { tone: 'err', text: `隔离自检未通过：${isolation.detail} · 不开始新 Run；浏览、编辑与诊断照常` };
+  }
+}
+
+/** ToolCall 实际所在的执行边界：宿主为它下发的授权。 */
+function boundaryFact(grant: ToolCallView['grant']): string {
+  if (grant === null) return '未交给执行监督器';
+  const list = (paths: string[]) => (paths.length === 0 ? '无' : paths.join('、'));
+  return `Seatbelt · 可写 ${list(grant.readWrite)} · 只读执行 ${list(grant.readOnly)} · 禁区 ${list(grant.denied)}`;
+}
+
 export const DOT: Record<Tone, string> = { ok: 'bg-ok', err: 'bg-err', active: 'bg-active' };
 
 export function runRow(run: RunSummary, live: string | undefined, selected: boolean) {
@@ -222,6 +247,7 @@ export function describeToolCall(tool: ToolCallView, requests: ModelRequestView[
     ['命令', tool.command],
     ['Workspace', tool.workspaceRoot],
     ['实际执行者', `${tool.executor}（${pid}）`],
+    ['执行边界', boundaryFact(tool.grant)],
     ['调用标识', `${tool.providerCallId} · 模型协议 ${tool.modelCallId}`],
     ['来源', `${requestName(requests, tool.proposedBy)} 的响应`],
     ['结果交给模型', tool.resultRequestId === null ? '尚未交给模型' : requestName(requests, tool.resultRequestId)],

@@ -2,7 +2,8 @@
 //! 票 43 建 Project／Workspace；票 44 加 Run 领域链与模型调用记录（见 [`runs`]）；
 //! 票 45 加 shell ToolCall 及其与模型调用的来源关联（见 [`tools`]）；票 49 加当前 Workspace；
 //! 票 54 加项目工具链登记（见 [`toolchain`]）；
-//! 票 53 加 Change Batch 与写入前基线（见 [`batches`]）。
+//! 票 53 加 Change Batch 与写入前基线（见 [`batches`]）；
+//! 票 55 在 ToolCall 上记下执行它的有效授权。
 
 use std::sync::{Arc, Mutex, MutexGuard};
 
@@ -384,6 +385,11 @@ const MIGRATIONS: &[&str] = &["
         CHECK (state <> 'capturing' OR baseline_id IS NULL),
         CHECK (state NOT IN ('open', 'blocked') OR baseline_id IS NOT NULL)
     ) STRICT;
+", "
+    -- 票 55：宿主为每条命令下发的有效授权（Seatbelt profile 的依据，票 25）以 JSON 记在 ToolCall 上，与执行
+    -- 监督器进程一同写入，作为该命令的执行身份；命令没有交给监督器时为空。旧库已有的 ToolCall 没有这项事实，
+    -- 升级后为空，不按此刻的授权补造。
+    ALTER TABLE tool_call ADD COLUMN execution_grant TEXT;
 "];
 
 pub struct CoreStore {
@@ -1272,6 +1278,23 @@ mod tests {
                'executionSupervisor', 7, 'q', 'exited', 137, 9, 'out', 5, 6);",
         )
         .unwrap();
+    }
+
+    /// 票 55 之前记下的 ToolCall 没有执行授权的事实：升级后为空，不按此刻的授权补造。
+    #[test]
+    fn tool_calls_from_before_execution_grants_read_back_without_one() {
+        let data = tempfile::tempdir().unwrap();
+        version_6_store_with_tool_calls(data.path());
+
+        let tools = open(data.path())
+            .run_detail("r")
+            .unwrap()
+            .unwrap()
+            .tool_calls;
+
+        assert_eq!(tools.len(), 2);
+        assert!(tools.iter().all(|tool| tool.grant.is_none()), "{tools:?}");
+        assert!(tools.iter().all(|tool| tool.supervisor_pid == Some(7)));
     }
 
     #[test]

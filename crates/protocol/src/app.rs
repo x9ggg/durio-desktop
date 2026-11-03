@@ -4,6 +4,7 @@ use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
 use crate::control::{Capabilities, RejectReason};
+use crate::supervisor::ExecutionGrant;
 
 /// Tauri 事件名：宿主观测到的 Gateway 状态变化，载荷为 [`GatewayStatusUpdate`]。
 pub const EVENT_GATEWAY_STATUS: &str = "gateway-status";
@@ -328,10 +329,30 @@ pub struct RunOutputUpdate {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 pub struct RunReadiness {
-    /// 可派发时为 None；否则为不能派发的原因。
+    /// 可派发时为 None；否则为不能派发的原因（模型服务、Gateway、隔离自检或项目工具链）。
     pub blocked: Option<String>,
+    /// 本次启动的隔离自检结果（票 25、票 55）；未通过时不开始新 Run，浏览、编辑与诊断照常。
+    pub isolation: IsolationCheck,
     /// 宿主当前的模型服务配置（不含凭证）。
     pub model_service: Option<ModelServiceView>,
+}
+
+/// 应用启动时的一次隔离自检：经真实的执行监督器与 Seatbelt profile 做阳性／阴性对照
+/// （Workspace canary 可读写；应用数据区 canary、主目录与 loopback 被拒）。每 Run 不复查。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(
+    tag = "state",
+    rename_all = "camelCase",
+    rename_all_fields = "camelCase"
+)]
+pub enum IsolationCheck {
+    /// 尚未完成。
+    Pending,
+    Passed,
+    /// 某项对照不符或边界不可用；`detail` 是第一处不符及其实际结果。
+    Failed {
+        detail: String,
+    },
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
@@ -585,6 +606,8 @@ pub struct ToolCallView {
     pub executor: String,
     /// 执行该命令的执行监督器进程；未能启动监督器时为 None。
     pub supervisor_pid: Option<u32>,
+    /// 宿主为该命令下发的有效授权（Seatbelt profile 的依据）；命令未交给监督器时为 None。
+    pub grant: Option<ExecutionGrant>,
     /// 提出该调用的模型调用（其响应记录里有这个 `model_call_id`）。
     pub proposed_by: String,
     /// 首次把结果交给模型的模型调用；尚未交给模型时为 None。
