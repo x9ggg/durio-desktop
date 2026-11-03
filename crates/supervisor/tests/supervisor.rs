@@ -143,6 +143,21 @@ impl Host {
     }
 
     /// 执行一条命令并等它结束，返回退出与输出。
+    /// 宿主离开：关闭控制连接，等监督器收束命令后退出。
+    async fn hang_up(self) -> std::process::ExitStatus {
+        let Host {
+            mut child,
+            write,
+            lines,
+            ..
+        } = self;
+        drop((write, lines));
+        tokio::time::timeout(Duration::from_secs(10), child.wait())
+            .await
+            .expect("supervisor exits once every member of the command's group is gone")
+            .unwrap()
+    }
+
     async fn run(&mut self, command: SupervisorCommand) -> (ExecExit, String) {
         self.send(command).await;
         let SupervisorFrame::Finished { exit, output, .. } = self.next().await else {
@@ -305,21 +320,7 @@ async fn when_the_control_connection_ends_running_commands_stop_and_the_supervis
     host.send(exec).await;
     let shell = wait_for_file(&host.work.join("shell.pid")).await;
 
-    let Host {
-        mut child,
-        write,
-        lines,
-        work: _work,
-        root: _root,
-        _dir,
-    } = host;
-    drop((write, lines));
-
-    let status = tokio::time::timeout(Duration::from_secs(10), child.wait())
-        .await
-        .expect("supervisor exits when the host goes away")
-        .unwrap();
-    assert!(status.success());
+    assert!(host.hang_up().await.success());
     assert!(!alive(&shell), "the running command was stopped");
 }
 
@@ -338,21 +339,7 @@ async fn when_the_control_connection_ends_children_forked_during_the_stop_are_st
         .parse()
         .unwrap();
 
-    let Host {
-        mut child,
-        write,
-        lines,
-        work: _work,
-        root: _root,
-        _dir,
-    } = host;
-    drop((write, lines));
-
-    let status = tokio::time::timeout(Duration::from_secs(10), child.wait())
-        .await
-        .expect("supervisor exits once every member of the command's group is gone")
-        .unwrap();
-    assert!(status.success());
+    assert!(host.hang_up().await.success());
     assert_group_gone(group).await;
 }
 
