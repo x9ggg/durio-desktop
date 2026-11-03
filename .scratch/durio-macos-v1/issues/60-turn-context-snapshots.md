@@ -86,3 +86,4 @@ Implementation commits: **COMMITS**
 - 2026-11-03：票 52 交接（协调者登记）：导航用 `editor.navigate(path, {line, column, version?})`；文件树选中项 `TreeState.selected`（相对路径），「添加到上下文」可放在树工具栏；编辑器选区尚未对外提供，需在 `MonacoBinding` 增加。
 - 2026-11-04：前置 52、56 已关闭，认领实施；本票分支 `codex/p1-60-turn-context-snapshots`。未推送、未写 GitHub。
 - 2026-11-04：implementer 完成实现与证据，本地提交于分支 `codex/p1-60-turn-context-snapshots`，见 Delivery record；State 保持 open。未推送、未写 GitHub。
+- 2026-11-04：merger 整合：合并提交 `b07e85f3`（`codex/p1-remaining` `408f7630` 并入本票分支）；本票迁移排在票 57（第 19 条）、票 58（第 20 条）之后，最终为 `MIGRATIONS` 第 21 条；协议版本 `PROTOCOL_VERSION = 6`。冲突处理、调用方式调整与验证见合并提交信息与 `deliveries/60-turn-context-snapshots/checks/merge-1/`；首轮全包 `cargo test` 中 `pause::a_resume_whose_checks_fail_keeps_the_run_paused_until_they_pass` 失败 1 次（原始输出 `cargo-desktop-run-1-failed-first.txt`），其后 4 轮全包、单独 3 轮与 4 进程并发 16 轮均通过，未复现。未推送、未写 GitHub。
