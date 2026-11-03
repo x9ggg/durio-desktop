@@ -6,8 +6,8 @@
 //!   （Seatbelt 对 link 的源同样按写入判定，读写规则即可，不另设 `file-link`）。
 //! - 网络：放行 outbound，再拒绝 loopback（v4／v6）与全部 Unix socket，只留系统 DNS 解析所需的
 //!   mDNSResponder socket。不授予 listen／bind。
-//! - 只能看见、通知同一边界内的进程；不授予打开伪终端。交互进程（票 64）只多一项：读写、ioctl 监督器为它开好的
-//!   那一个伪终端从设备，仍不能新开伪终端。
+//! - 只能看见、通知同一边界内的进程；不授予打开伪终端。交互进程（票 64）只多两项：读写、ioctl 监督器为它开好的
+//!   那一个伪终端从设备，以及列出 `/dev` 目录（ttyname 据此查设备名）；仍不能新开伪终端或读写其他设备。
 
 use durio_protocol::supervisor::ExecutionGrant;
 
@@ -125,9 +125,11 @@ pub fn profile(grant: &ExecutionGrant, terminal: Option<&str>) -> String {
             "(allow file-read* file-write* {} (regex #\"^/dev/fd/[0-9]+$\"))",
             literals(&DEVICES)
         ),
+        // 交互进程（票 64）：它自己的从设备可读写、ioctl；`/dev` 目录本身可列出——ttyname 按设备号在其中查名字
+        // （`tty`、gpg／ssh 的终端提示依赖它），只是目录项，不放行其他设备的读写。
         terminal.map_or_else(String::new, |device| {
             format!(
-                "(allow file-read* file-write* file-ioctl (literal {}))",
+                "(allow file-read* file-write* file-ioctl (literal {}))\n(allow file-read-data (literal \"/dev\"))",
                 quoted(device)
             )
         }),
@@ -200,6 +202,27 @@ mod tests {
             denied: vec![],
             mach_services: vec![],
         }
+    }
+
+    #[test]
+    fn only_a_terminal_profile_grants_its_own_device_and_the_dev_directory_listing() {
+        let granted = grant(std::path::Path::new("/Users/synthetic"), vec![]);
+        let with = profile(&granted, Some("/dev/ttys042"));
+        let without = profile(&granted, None);
+
+        assert!(
+            with.contains(r#"(allow file-read* file-write* file-ioctl (literal "/dev/ttys042"))"#),
+            "{with}"
+        );
+        assert!(
+            with.contains(r#"(allow file-read-data (literal "/dev"))"#),
+            "{with}"
+        );
+        assert!(!without.contains("/dev/ttys") && !without.contains(r#"(literal "/dev")"#));
+        assert!(
+            !with.contains(r#"(subpath "/dev")"#),
+            "no other device is opened up"
+        );
     }
 
     #[test]

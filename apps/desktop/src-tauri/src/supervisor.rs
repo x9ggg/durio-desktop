@@ -630,7 +630,7 @@ pub struct Supervisor {
     pid: u32,
     next_exec: AtomicU64,
     ops: mpsc::UnboundedSender<Op>,
-    close: Mutex<Option<oneshot::Sender<()>>>,
+    close: Mutex<Option<oneshot::Sender<String>>>,
 }
 
 impl Supervisor {
@@ -743,8 +743,13 @@ impl Supervisor {
 
     /// 关闭控制通道：监督器终止仍在运行的命令后退出，宿主随后收束其进程组。
     pub fn close(&self) {
+        self.close_for(RUN_ENDED);
+    }
+
+    /// 同 [`Supervisor::close`]，并说明为何关闭：未完成命令的结局（Lost）里写的就是它。
+    pub fn close_for(&self, why: &str) {
         if let Some(close) = unpoisoned(&self.close).take() {
-            let _ = close.send(());
+            let _ = close.send(why.to_owned());
         }
     }
 }
@@ -768,7 +773,7 @@ struct Channel {
 async fn run_channel(
     channel: Channel,
     mut ops: mpsc::UnboundedReceiver<Op>,
-    mut closed: oneshot::Receiver<()>,
+    mut closed: oneshot::Receiver<String>,
 ) {
     let Channel {
         connection,
@@ -797,7 +802,7 @@ async fn run_channel(
                     break detail;
                 }
             }
-            _ = &mut closed => break RUN_ENDED.to_owned(),
+            why = &mut closed => break why.unwrap_or_else(|_| RUN_ENDED.to_owned()),
         }
     };
     // 还在队列里的命令没有交出，记为未启动。

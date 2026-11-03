@@ -276,7 +276,7 @@ async fn execute(
         let _ = output.read_to_end(&mut bytes);
         bytes
     });
-    let collection = collect(leader, stopped).await;
+    let (collection, _) = collect(leader, stopped).await;
     // 组长已退出才回收（此前一直未回收，组号不会被复用）。
     let status = match platform.child_exited(leader) {
         Ok(true) => Some(child.wait().await),
@@ -336,7 +336,8 @@ fn exit_of(
 
 /// 等组长退出或收到停止请求，然后收束整个进程组；组长只观察、不回收。
 /// 停止：先协作、宽限期满再强制。自行结束：组里残留的成员强制终止（没有后台作业）。
-async fn collect(leader: u32, stopped: oneshot::Receiver<Duration>) -> GroupStop {
+/// 同时返回所用的宽限期（交互进程收束会话时沿用）。
+async fn collect(leader: u32, stopped: oneshot::Receiver<Duration>) -> (GroupStop, StopPlan) {
     let platform = durio_platform::current();
     let mut exit = tokio::task::spawn_blocking(move || {
         let _ = durio_platform::current().wait_child_exited(leader);
@@ -349,7 +350,10 @@ async fn collect(leader: u32, stopped: oneshot::Receiver<Duration>) -> GroupStop
         grace,
         kill_wait: KILL_WAIT,
     };
-    stop_group(&platform, leader, Leader::Owned, plan).await
+    (
+        stop_group(&platform, leader, Leader::Owned, plan).await,
+        plan,
+    )
 }
 
 /// 尚未启动的边界内命令，及其合并输出与进入边界确认的读端。

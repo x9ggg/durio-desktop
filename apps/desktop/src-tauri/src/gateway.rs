@@ -1847,6 +1847,12 @@ mod tests {
         fn own_session(&self, _: &mut tokio::process::Command, _: bool, _: std::os::fd::OwnedFd) {
             unreachable!()
         }
+        fn session_members(&self, _: u32) -> std::io::Result<Vec<u32>> {
+            unreachable!()
+        }
+        fn signal_process(&self, _: u32, _: GroupSignal) -> std::io::Result<bool> {
+            unreachable!()
+        }
         fn open_terminal(&self, _: u16, _: u16) -> std::io::Result<durio_platform::Terminal> {
             unreachable!()
         }
@@ -1908,6 +1914,12 @@ mod tests {
             durio_platform::current().own_process_group(command);
         }
         fn own_session(&self, _: &mut tokio::process::Command, _: bool, _: std::os::fd::OwnedFd) {
+            unreachable!()
+        }
+        fn session_members(&self, _: u32) -> std::io::Result<Vec<u32>> {
+            unreachable!()
+        }
+        fn signal_process(&self, _: u32, _: GroupSignal) -> std::io::Result<bool> {
             unreachable!()
         }
         fn open_terminal(&self, _: u16, _: u16) -> std::io::Result<durio_platform::Terminal> {

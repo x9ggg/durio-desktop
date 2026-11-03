@@ -15,7 +15,7 @@ mod keychain;
 #[cfg(target_os = "macos")]
 mod macos;
 
-pub use group::{GroupStop, Leader, StopPlan, running_members, stop_group};
+pub use group::{GroupStop, Leader, StopPlan, running_members, stop_group, stop_session};
 
 pub trait Platform {
     /// ① 随包 Node 在 sidecar 目录（`scripts/fetch-sidecars.mjs` 的输出）中的可执行文件。
@@ -64,6 +64,13 @@ pub trait Platform {
 
     /// ② 进程组此刻的成员 pid，含已退出、尚未回收的成员。组不存在时为空。
     fn process_group_members(&self, group: u32) -> io::Result<Vec<u32>>;
+
+    /// ② 会话 `session`（会话首进程的 pid）里此刻运行中的进程（已退出、尚未回收的不算）。会话不存在时为空。
+    /// 交互 shell 的作业控制会把作业放进各自的进程组，但它们仍在同一会话里（票 64）。
+    fn session_members(&self, session: u32) -> io::Result<Vec<u32>>;
+
+    /// ② 向单个进程发信号。进程已不存在时返回 `Ok(false)`。
+    fn signal_process(&self, pid: u32, signal: GroupSignal) -> io::Result<bool>;
 
     /// ② 子进程 `pid` 是否已退出。只观察、不回收：回收之前它的 pid（也是它所在组的组号）不会被复用。
     fn child_exited(&self, pid: u32) -> io::Result<bool>;

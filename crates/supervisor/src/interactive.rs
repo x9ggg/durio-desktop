@@ -145,7 +145,11 @@ impl Spawn {
             .map(|(stream, reader)| relay(exec_id, stream, reader, frames.clone()))
             .collect();
         let feeding = tokio::spawn(feed(controls, input, controller));
-        let collection = collect(leader, stopped).await;
+        let (group, plan) = collect(leader, stopped).await;
+        // 组长在 setsid 时开了新会话（会话号即组长 pid）：作业控制放进别的进程组的作业也在其中。组长尚未回收，
+        // 会话号不会被复用。
+        let session = durio_platform::stop_session(&platform, leader, plan).await;
+        let collection = durio_supervisor::combined(group, session);
         feeding.abort();
         let status = match platform.child_exited(leader) {
             Ok(true) => Some(child.wait().await),

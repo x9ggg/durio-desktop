@@ -156,23 +156,36 @@ impl Platform for MacOs {
         let group =
             u32::try_from(libc::pid_t::try_from(group).map_err(|_| io::ErrorKind::InvalidInput)?)
                 .expect("非负 pid_t 可放进 u32");
-        let mut capacity = 64;
-        loop {
-            let mut pids: Vec<libc::pid_t> = vec![0; capacity];
-            let bytes = (capacity * std::mem::size_of::<libc::pid_t>()) as libc::c_int;
-            // SAFETY: 缓冲区有 `bytes` 字节；proc_listpids 返回写入的字节数，失败为 -1。
-            let filled = unsafe {
-                libc::proc_listpids(PROC_PGRP_ONLY, group, pids.as_mut_ptr().cast(), bytes)
-            };
-            if filled < 0 {
-                return Err(io::Error::last_os_error());
+        list_pids(PROC_PGRP_ONLY, group)
+    }
+
+    fn session_members(&self, session: u32) -> io::Result<Vec<u32>> {
+        let session = libc::pid_t::try_from(session).map_err(|_| io::ErrorKind::InvalidInput)?;
+        let mut running = Vec::new();
+        for pid in list_pids(PROC_ALL_PIDS, 0)? {
+            // SAFETY: getsid 只读取内核状态；进程已不在时返回 -1。
+            if unsafe { libc::getsid(pid as libc::pid_t) } == session
+                && self.running_process(pid)?.is_some()
+            {
+                running.push(pid);
             }
-            if filled < bytes {
-                pids.truncate(filled as usize / std::mem::size_of::<libc::pid_t>());
-                return Ok(pids.into_iter().map(|pid| pid as u32).collect());
-            }
-            // 写满了：可能还有，放大后重新列出。
-            capacity *= 4;
+        }
+        Ok(running)
+    }
+
+    fn signal_process(&self, pid: u32, signal: GroupSignal) -> io::Result<bool> {
+        let pid = libc::pid_t::try_from(pid).map_err(|_| io::ErrorKind::InvalidInput)?;
+        let signal = match signal {
+            GroupSignal::Terminate => libc::SIGTERM,
+            GroupSignal::Kill => libc::SIGKILL,
+        };
+        // SAFETY: kill 只发信号。
+        if unsafe { libc::kill(pid, signal) } == 0 {
+            return Ok(true);
+        }
+        match io::Error::last_os_error() {
+            e if e.raw_os_error() == Some(libc::ESRCH) => Ok(false),
+            e => Err(e),
         }
     }
 
@@ -343,6 +356,26 @@ fn c_text(chars: &[libc::c_char]) -> String {
     String::from_utf8_lossy(&bytes).into_owned()
 }
 
+/// libproc 按 `kind`／`arg` 列出的进程（含尚未回收的已退出进程）。
+fn list_pids(kind: u32, arg: u32) -> io::Result<Vec<u32>> {
+    let mut capacity = 64;
+    loop {
+        let mut pids: Vec<libc::pid_t> = vec![0; capacity];
+        let bytes = (capacity * std::mem::size_of::<libc::pid_t>()) as libc::c_int;
+        // SAFETY: 缓冲区有 `bytes` 字节；proc_listpids 返回写入的字节数，失败为 -1。
+        let filled = unsafe { libc::proc_listpids(kind, arg, pids.as_mut_ptr().cast(), bytes) };
+        if filled < 0 {
+            return Err(io::Error::last_os_error());
+        }
+        if filled < bytes {
+            pids.truncate(filled as usize / std::mem::size_of::<libc::pid_t>());
+            return Ok(pids.into_iter().map(|pid| pid as u32).collect());
+        }
+        // 写满了：可能还有，放大后重新列出。
+        capacity *= 4;
+    }
+}
+
 /// [`Platform::own_session`] 交给子进程的描述符号。
 const PASSED_FD: i32 = 3;
 
@@ -352,18 +385,37 @@ const PASSED_FD: i32 = 3;
 /// # Safety
 /// 只能在 fork 之后、exec 之前的子进程里调用。
 unsafe fn enter_session(controlling_terminal: bool, fd: i32) -> io::Result<()> {
+    // SAFETY: 见函数说明；三步都只是系统调用。
+    unsafe {
+        syscall(libc::setsid())
+            .and_then(|()| syscall(take_terminal(controlling_terminal)))
+            .and_then(|()| syscall(pass_fd(fd)))
+    }
+}
+
+/// 需要时把标准输出（伪终端从设备）设为本会话的控制终端；不需要时什么都不做（返回 0）。
+///
+/// # Safety
+/// 只能在 fork 之后、exec 之前的子进程里调用。
+unsafe fn take_terminal(controlling_terminal: bool) -> i32 {
+    if !controlling_terminal {
+        return 0;
+    }
+    // SAFETY: 见函数说明。
+    unsafe { libc::ioctl(1, libc::TIOCSCTTY as _, 0) }
+}
+
+/// 把 `fd` 交到描述符 3：dup2 到同一个号上不清除 close-on-exec，要另外清除。
+///
+/// # Safety
+/// 只能在 fork 之后、exec 之前的子进程里调用。
+unsafe fn pass_fd(fd: i32) -> i32 {
     // SAFETY: 见函数说明。
     unsafe {
-        syscall(libc::setsid())?;
-        if controlling_terminal {
-            syscall(libc::ioctl(1, libc::TIOCSCTTY as _, 0))?;
+        if fd == PASSED_FD {
+            return libc::fcntl(fd, libc::F_SETFD, 0);
         }
-        // dup2 到同一个号上不清除 close-on-exec，要另外清除。
-        syscall(if fd == PASSED_FD {
-            libc::fcntl(fd, libc::F_SETFD, 0)
-        } else {
-            libc::dup2(fd, PASSED_FD)
-        })
+        libc::dup2(fd, PASSED_FD)
     }
 }
 
@@ -524,6 +576,8 @@ fn wait_unreaped(pid: u32, flags: libc::c_int) -> io::Result<libc::siginfo_t> {
 
 /// libproc 的 `PROC_PGRP_ONLY`：按进程组列出进程（含尚未回收的已退出进程）。
 const PROC_PGRP_ONLY: u32 = 2;
+/// libproc 的 `PROC_ALL_PIDS`：列出全部进程。
+const PROC_ALL_PIDS: u32 = 1;
 
 /// 成功返回 `Ok(None)`，系统调用失败返回 `Ok(Some(errno))`；pid 越界返回 `Err`。
 fn killpg(leader: u32, signal: libc::c_int) -> io::Result<Option<io::Error>> {

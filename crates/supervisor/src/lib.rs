@@ -20,9 +20,38 @@ pub fn collection_of(stopped: GroupStop) -> ProcessCollection {
     }
 }
 
+/// 组长进程组与其会话的收束合在一起：两者都已收束才算已收束（任一强制过即为强制）；否则以未收束的那一方为准。
+pub fn combined(group: GroupStop, session: GroupStop) -> GroupStop {
+    match (group, session) {
+        (GroupStop::Collected { forced: a }, GroupStop::Collected { forced: b }) => {
+            GroupStop::Collected { forced: a || b }
+        }
+        (GroupStop::Collected { .. }, unsettled) | (unsettled, _) => unsettled,
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_group_and_its_session_read_as_collected_only_when_both_are() {
+        let collected = |forced| GroupStop::Collected { forced };
+        assert_eq!(
+            combined(collected(false), collected(false)),
+            collected(false)
+        );
+        assert_eq!(combined(collected(false), collected(true)), collected(true));
+        assert_eq!(combined(collected(true), collected(false)), collected(true));
+        assert_eq!(
+            combined(collected(false), GroupStop::Lingering(vec![9])),
+            GroupStop::Lingering(vec![9])
+        );
+        assert_eq!(
+            combined(GroupStop::Lingering(vec![7]), collected(true)),
+            GroupStop::Lingering(vec![7])
+        );
+    }
 
     #[test]
     fn only_a_group_with_no_running_member_reads_as_collected() {

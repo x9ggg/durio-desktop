@@ -688,3 +688,95 @@ async fn an_instance_the_host_does_not_know_has_no_output_and_nothing_dropped() 
         }
     );
 }
+
+#[tokio::test]
+async fn an_instance_still_running_when_the_app_quits_is_lost_for_that_reason_not_a_run_ending() {
+    let fx = fx().await;
+    let started = fx.start(pty("sleep 60")).await;
+    let leader = fx
+        .running(&started.session_id)
+        .await
+        .instance
+        .leader
+        .unwrap();
+
+    fx.terminals.close();
+    let ended = fx.ended(&started.session_id).await;
+
+    let TerminalState::Lost { detail } = &ended.instance.state else {
+        panic!("{:?}", ended.instance.state);
+    };
+    assert!(detail.contains("应用退出"), "{detail}");
+    assert!(!detail.contains("Run"), "a terminal is not a Run: {detail}");
+    assert!(matches!(
+        ended.instance.collection,
+        Some(ProcessCollection::Collected { .. })
+    ));
+    assert!(!alive(leader));
+}
+
+#[tokio::test]
+async fn a_collection_reported_while_its_session_still_runs_is_recorded_as_unconfirmed() {
+    let fx = fx().await;
+    let started = fx.start(pipes("exit 0")).await;
+    let session = started.session_id.clone();
+    fx.ended(&session).await;
+    // 会话首进程是测试自己拉起、开了新会话的进程；它还在运行，回报却说已收束。
+    let (_keep, pass) = std::io::pipe().unwrap();
+    let mut command = tokio::process::Command::new("/bin/sleep");
+    command.arg("60");
+    durio_platform::current().own_session(&mut command, false, pass.into());
+    let mut straggler = command.spawn().unwrap();
+    let leader = straggler.id().unwrap();
+    let grant = fx
+        .store
+        .lock()
+        .unwrap()
+        .terminal(&session)
+        .unwrap()
+        .unwrap()
+        .grant;
+    let instance_id = "synthetic-session";
+    fx.store
+        .lock()
+        .unwrap()
+        .add_terminal_instance(&NewInstance {
+            id: instance_id,
+            session_id: &session,
+            grant: &grant,
+            access: &[],
+        })
+        .unwrap();
+    let follow = Follow {
+        store: fx.store.clone(),
+        outputs: Arc::default(),
+        notify: Arc::new(|_| {}),
+        session_id: session.clone(),
+        instance_id: instance_id.into(),
+    };
+    follow.end(ExecOutcome::Finished {
+        exit: Some(ExecExit::Code { code: 0 }),
+        output: String::new(),
+        collection: ProcessCollection::Collected { forced: false },
+        process: Some(crate::supervisor::ExecProcess {
+            leader,
+            started_micros: None,
+        }),
+    });
+
+    let recorded = fx.view(&session).instance.collection;
+    assert!(
+        matches!(&recorded, Some(ProcessCollection::Pending { running, .. }) if running.contains(&leader)),
+        "{recorded:?}"
+    );
+    assert!(fx.terminals.restart(&session, None).await.is_err());
+
+    straggler.kill().await.unwrap();
+    fx.until(&session, |v| {
+        matches!(
+            v.instance.collection,
+            Some(ProcessCollection::Collected { .. })
+        )
+    })
+    .await;
+}

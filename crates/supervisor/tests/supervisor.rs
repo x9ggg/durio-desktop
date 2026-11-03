@@ -988,3 +988,95 @@ async fn an_interactive_process_whose_boundary_cannot_be_entered_never_starts() 
     // 让监督器正常退出（覆盖率运行时它才写出覆盖数据）。
     assert!(host.hang_up().await.success());
 }
+
+#[tokio::test]
+async fn a_terminal_process_knows_its_terminal_name_and_can_use_dev_tty() {
+    let mut host = connected().await;
+    let script = "tty; echo TTY_RC=$?; exec 9<>/dev/tty && echo DEVTTY_OK";
+    host.send(host.spawn(12, script, Some(SIZE))).await;
+    let mut out = Streamed::default();
+    host.exited(&mut out).await;
+
+    let text = Streamed::text(&out.terminal);
+    assert!(
+        text.contains("/dev/ttys"),
+        "ttyname finds the assigned device: {text}"
+    );
+    assert!(text.contains("TTY_RC=0"), "{text}");
+    assert!(text.contains("DEVTTY_OK"), "{text}");
+    assert!(host.hang_up().await.success());
+}
+
+#[tokio::test]
+async fn a_terminal_process_can_read_and_set_its_terminal_attributes() {
+    let mut host = connected().await;
+    let script = "stty size 2>&1; echo SIZE_RC=$?; stty -echo 2>&1; echo SET_RC=$?";
+    host.send(host.spawn(13, script, Some(SIZE))).await;
+    let mut out = Streamed::default();
+    host.exited(&mut out).await;
+
+    let text = Streamed::text(&out.terminal);
+    assert!(text.contains("24 80"), "{text}");
+    assert!(
+        text.contains("SIZE_RC=0"),
+        "reading the size is an ioctl on the device: {text}"
+    );
+    assert!(text.contains("SET_RC=0"), "{text}");
+    assert!(host.hang_up().await.success());
+}
+
+#[tokio::test]
+async fn a_stop_also_ends_jobs_an_interactive_shell_put_in_their_own_process_groups() {
+    let mut host = connected().await;
+    let marker = host.work.join("job.pid");
+    host.send(host.spawn(14, "exec /bin/bash -i", Some(SIZE)))
+        .await;
+    let leader = host.leader_of_next_start().await;
+    let line = format!("sleep 600 & echo $! > {}\r", marker.display());
+    host.send(SupervisorCommand::Input {
+        exec_id: 14,
+        data: line.into_bytes(),
+        close: false,
+    })
+    .await;
+    let job = wait_for_file(&marker).await;
+    let group = process_group_of(&job);
+    assert_ne!(
+        group,
+        leader.to_string(),
+        "job control put the job in its own group"
+    );
+
+    host.send(SupervisorCommand::Stop {
+        exec_id: 14,
+        grace_ms: 200,
+    })
+    .await;
+    let mut out = Streamed::default();
+    let (_, collection) = host.exited(&mut out).await;
+
+    let still_running = alive(&job);
+    if still_running {
+        std::process::Command::new("/bin/kill")
+            .args(["-9", &job])
+            .status()
+            .unwrap();
+    }
+    assert!(
+        !still_running,
+        "the job outlived the stopped terminal: {collection:?}"
+    );
+    assert!(
+        matches!(collection, ProcessCollection::Collected { .. }),
+        "{collection:?}"
+    );
+    assert!(host.hang_up().await.success());
+}
+
+fn process_group_of(pid: &str) -> String {
+    let out = std::process::Command::new("/bin/ps")
+        .args(["-o", "pgid=", "-p", pid])
+        .output()
+        .unwrap();
+    String::from_utf8_lossy(&out.stdout).trim().to_owned()
+}

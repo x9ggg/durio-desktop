@@ -18,6 +18,7 @@ use std::sync::{Arc, Mutex, MutexGuard};
 use std::time::Duration;
 
 use base64::Engine;
+use durio_platform::Platform;
 use durio_protocol::app::{AccessSource, GrantedAccess};
 use durio_protocol::supervisor::{ExecutionGrant, OutputStream, ProcessCollection, TermSize};
 use durio_protocol::terminal::{
@@ -41,6 +42,8 @@ use crate::workspace::Workbench;
 pub const USER_STOP: &str = "用户请求停止";
 pub const RESTART: &str = "用户重启";
 pub const REVOKED: &str = "授权已撤销";
+/// 应用退出时仍在运行的实例为何结局未知（其执行监督器随之关闭）。
+const APP_QUIT: &str = "应用退出，终端实例的执行监督器已关闭";
 /// 宿主启动时仍未记下结局的实例为何结局未知。
 const RESTARTED: &str = "宿主已重新启动，实例的结局未知";
 /// 每个实例保留的输出上限（字节）；超出时丢弃最早的段。
@@ -295,9 +298,11 @@ impl Terminals {
         }
     }
 
-    /// 应用退出：关闭全部实例的执行监督器（它们终止仍在运行的命令后退出）。
+    /// 应用退出：关闭全部实例的执行监督器（它们终止仍在运行的命令后退出），仍在运行的实例以此为由记为丢失。
     pub fn close(&self) {
-        unpoisoned(&self.live).clear();
+        let mut live = unpoisoned(&self.live);
+        live.values().for_each(|l| l.supervisor.close_for(APP_QUIT));
+        live.clear();
     }
 
     #[cfg(test)]
@@ -499,6 +504,32 @@ fn widened(then: &ExecutionGrant, now: &ExecutionGrant) -> bool {
         || missing(&now.mach_services, &then.mach_services)
 }
 
+/// 回报为已收束，而组长开的会话里仍有运行中的进程（例如逃过收束的作业）时，不报告已收束（票 59、票 64）。
+fn with_session(collection: Option<ProcessCollection>, leader: u32) -> Option<ProcessCollection> {
+    let platform = durio_platform::current();
+    match collection {
+        Some(ProcessCollection::Collected { .. }) if !session_empty(&platform, leader) => {
+            Some(ProcessCollection::Pending {
+                running: platform.session_members(leader).unwrap_or_default(),
+                detail: "终端会话里仍有进程在运行".into(),
+            })
+        }
+        other => other,
+    }
+}
+
+/// 进程组与会话里都已没有运行中的成员（查看失败不算）。
+fn settled(platform: &impl Platform, group: u32) -> bool {
+    durio_platform::running_members(platform, group).is_ok_and(|r| r.is_empty())
+        && session_empty(platform, group)
+}
+
+fn session_empty(platform: &impl Platform, session: u32) -> bool {
+    platform
+        .session_members(session)
+        .is_ok_and(|r| r.is_empty())
+}
+
 /// 跟随一个实例的事件：记下组长、保留并推送输出、记下结局与收束结果。
 struct Follow {
     store: Arc<Mutex<CoreStore>>,
@@ -545,6 +576,7 @@ impl Follow {
                 process,
             } => (TerminalEnd::Lost(detail), Some(collection), process),
         };
+        let collection = process.map_or(collection.clone(), |p| with_session(collection, p.leader));
         self.write(|s| s.end_terminal_instance(&self.instance_id, &end, collection.as_ref()));
         if let (Some(ProcessCollection::Pending { running, .. }), Some(process)) =
             (&collection, process)
@@ -560,7 +592,7 @@ impl Follow {
         let (instance_id, session_id) = (self.instance_id.clone(), self.session_id.clone());
         tokio::spawn(async move {
             let platform = durio_platform::current();
-            while !durio_platform::running_members(&platform, group).is_ok_and(|r| r.is_empty()) {
+            while !settled(&platform, group) {
                 tokio::time::sleep(SETTLE_PROBE).await;
             }
             let settled = ProcessCollection::Collected { forced };
