@@ -1,0 +1,47 @@
+# 票 56 补证：核心库只读回读（第一次启动 ⌘Q 后，第二次启动前）
+# 读取方式：sqlite3 file:<数据区>/core.db?mode=ro；数据区为隔离 HOME 下 app.durio.desktop.dev
+
+## PRAGMA user_version
+18
+
+## command_receipt (scope|idempotency_key|content_sha256|operation_id|accepted_at)
+startRun|1af39559-9030-45e6-8c93-9920b99ddf85|141f0490b79f411588029cf5843206f0383df8b33917243845dc01a620a0599c|01a1a1ee-f7b0-7496-bf37-0ab0df32195c|1793718155184
+startRun|161fbce4-7c1d-4449-b051-72115b38be42|d664c69be249f9924975d2609e6e6cac5f59d672f8098c9bcf33b278c2bd8ab3|01a1a1f7-475f-72e5-aa5b-45bea2944ae7|1793718699871
+startRun|aabbbc9b-3783-47d2-9f04-8d672614b134|1ae38a58d91f77a0518f58d65cabec0011b2930f7abf8f8c05f67fe6a759b776|01a1a1ff-ae12-76c7-be06-852fc2ac2376|1793719250450
+
+## run (id|status|failure_stage|output|trace_gap|accepted_at|ended_at)
+01a1a1ee-f7b0-7496-bf37-0ab0df32195c|completed||SYNTHETIC_TOOL_REPLY||1793718155184|1793718155593
+01a1a1f7-475f-72e5-aa5b-45bea2944ae7|completed||SYNTHETIC_MODEL_REPLY||1793718699871|1793718699910
+01a1a1ff-ae12-76c7-be06-852fc2ac2376|failed|model|||1793719250450|1793719380592
+
+## run_event (run_id|seq|kind|digest|received_at)
+01a1a1ee-f7b0-7496-bf37-0ab0df32195c|1|started|6aebe4b1203131d58be4439c1edffc0380a496031e9e7f9b77131fb98d56d0fe|1793718155209
+01a1a1ee-f7b0-7496-bf37-0ab0df32195c|2|toolExecRequested|84e2e71e0a118f77267d9cb02c4c2d0793e256d365439c19f8a5c5669cc0dfec|1793718155480
+01a1a1ee-f7b0-7496-bf37-0ab0df32195c|3|output|d985dbfabab07a8f940398ff631801cea494e2a4673d3ebe9f2e000c5dfb28a2|1793718155586
+01a1a1ee-f7b0-7496-bf37-0ab0df32195c|4|finished|c82ea125dc40a30dc96a1b43fbdfac4bedc7f84e0093505a4257525eaba67f12|1793718155592
+01a1a1f7-475f-72e5-aa5b-45bea2944ae7|1|started|6aebe4b1203131d58be4439c1edffc0380a496031e9e7f9b77131fb98d56d0fe|1793718699882
+01a1a1f7-475f-72e5-aa5b-45bea2944ae7|2|output|ecb56901c94b6e41b7cab26181c2d7412baa38c50078f762a79039f0624089b5|1793718699902
+01a1a1f7-475f-72e5-aa5b-45bea2944ae7|3|finished|fd24cc7efca22a9bb39f72fdd8d55ea4999712ab9de73a33639c6d3fed4c9d99|1793718699909
+01a1a1ff-ae12-76c7-be06-852fc2ac2376|1|started|6aebe4b1203131d58be4439c1edffc0380a496031e9e7f9b77131fb98d56d0fe|1793719250458
+01a1a1ff-ae12-76c7-be06-852fc2ac2376|2|toolExecRequested|6fccddbcaececdc83980646deabc6ee7e2cf206fc264f44b257bbdb7fe2db4d4|1793719250488
+01a1a1ff-ae12-76c7-be06-852fc2ac2376|3|finished|32646160c2f0508ee8b98a5b6ae1a074e299b0d226634e0d9668c343113edb5e|1793719380592
+
+## run_event_gap
+0 rows
+
+## tool_call (id|run_id|seq|command|state|exit_code|supervisor_pid)
+01a1a1ee-f8d8-74d3-ab8d-6ac38e186107|01a1a1ee-f7b0-7496-bf37-0ab0df32195c|1|echo ran >> durio-ran.log; cat durio-marker.txt; pwd; env|exited|0|20610
+01a1a1ff-ae39-73fc-ba43-856624f71620|01a1a1ff-ae12-76c7-be06-852fc2ac2376|1|echo $$ > durio-shell.pid; while [ ! -e durio-go ]; do sleep 0.02; done; echo SYNTHETIC_EXITED; exit 5|exited|5|46989
+
+## Workspace 副作用标记 durio-ran.log（shell-ok 命令每执行一次追加一行 ran）
+行数: 1
+ran
+
+## Workspace 文件
+drwxr-xr-x@ 7 nineofour  wheel  224 Nov  3 23:23 .
+drwxr-xr-x@ 4 nineofour  wheel  128 Nov  3 22:58 ..
+-rw-r--r--@ 1 nineofour  wheel    0 Nov  3 23:23 durio-go
+-rw-r--r--@ 1 nineofour  wheel   37 Nov  3 22:58 durio-marker.txt
+-rw-r--r--@ 1 nineofour  wheel    4 Nov  3 23:02 durio-ran.log
+-rw-r--r--@ 1 nineofour  wheel    6 Nov  3 23:20 durio-shell.pid
+-rw-r--r--@ 1 nineofour  wheel    7 Nov  3 22:58 notes.md

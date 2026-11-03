@@ -11,7 +11,7 @@ Stage: P1
 GitHub: none
 GitHub last known: not-created
 Sync: pending（仅本地发布；恢复后按真实映射同步正文、父子及阻塞关系）
-Updated: 2026-11-03（实施完成，本地提交，待协调者整合核对）
+Updated: 2026-11-03（原生 WebView 补证完成，见 Delivery record「补证（2026-11-03）」；待协调者核对）
 
 父规格：[47：P1 创建并运行](47-p1-create-and-run.md)。沿用其已确认范围、领域契约、验证规则与授权边界；编号为本地编号。
 
@@ -86,6 +86,18 @@ Implementation commits: `5d02b49b`（协议、迁移、宿主、Gateway、界面
 - 操作身份：Run 身份由宿主铸造；回执 `command_receipt(scope, idempotency_key) → operation_id`，`scope` 目前只有 `startRun`。57（审批）若加新命令，沿用 `CommandReceipt`＋同事务写回执的做法，另起 `scope`。
 - 事件序号：`GatewayFrame::RunEvent { runId, seq, event }`，每 Run 一条流；宿主 `RunManager::ingest` 记录→按序生效→确认。新增 Gateway 事件只需给 `RunEvent` 加变体（并在 `RunEvent::kind` 与 `apply` 里处理）；宿主到 Gateway 的命令（审批答复等）目前没有序号。
 - 并行冲突提示：`crates/protocol/src/{control,app,lib}.rs`、`packages/protocol/src/index.ts`、`store.rs`（迁移末尾）、`store/batches/tests.rs`（升级用例撤表列表）、`run_manager.rs`、`run_manager/tests.rs`（假 Gateway 的 `ev` 助手、帧转发改存原帧）、`packages/gateway/src/piRuns.ts`、`apps/desktop/src/RunsPanel.tsx`／`runView.ts`。
+
+### 补证（2026-11-03）：原生 WebView 观察
+
+补证者：Claude Code implementer 子 agent，worktree `/Users/nineofour/.codex/worktrees/durio-p1-native-56/Durio-desktop`，分支 `codex/p1-native-56`。证据与逐步说明：[deliveries/56-durable-command-replay/native-2](../deliveries/56-durable-command-replay/native-2/README.md)（截图均附 SHA-256）。
+
+- **构建身份：** 提交 `43cbbeb1f7d881989cf6551f64243ed19f1b7417`（集成分支 tip，含本票合并 `71ffd28f`），未改产品代码；`desktop-check.sh build`（`custom-protocol` debug）。`target/debug/durio-desktop` SHA-256 `e36b2e27939f1041c4d54016da1b236125cfc19ff7d692c99945b1cc1387fefa`，`target/debug/durio-supervisor` SHA-256 `5ad53f3f7e3c06578283e2cb6e5362d06b7fb70a71fb2bf504c60c5378d10102`（观察后复核未变）。
+- **环境：** 隔离 HOME，`desktop-check.sh seed` 经产品打开流程预置 Workspace；隔离自检 Passed；界面登记 Homebrew node／npm；模型走 `DURIO_MODEL_*`＋`scripts/fake-upstream`＋合成凭证。未调用真实模型，未读写 Keychain，未改 TCC／证书／签名。IPC 经 debug 构建的 Web Inspector Network 面板观察（`ipc://localhost/start_run` 的请求与答复原文）。
+- **第 1 项（真实 `invoke` 提交）：已证明。** 界面发送 `run durio-fake:shell-ok`：答复 `accepted`、`replayed: false`，Run 状态为 `accepted`（登记事务已提交、尚未开始）；界面列出并选中该 Run，随后完成、ToolCall 退出码 0（`56-n01`、`56-n02`）。
+- **第 2 项（重复提交选中原 Run／异内容冲突）：已证明，构造方式见下。** 界面不会在受理后复用同一键（受理即清除待定键与输入），重复提交只出现在答复丢失后的重试；为走通该路径，只在 Inspector 控制台把 `crypto.randomUUID` 固定为第 1 步的键（`56-n04` 记录替换与恢复），提交仍经 `Composer` 与真实 `invoke`。同键异内容（`say hi`）：界面显示「这次提交的幂等键已用于另一内容（Run 01a1a1ee-…），未受理」，答复 `conflict`，无新 Run、无新回执（`56-n03`、`56-n08`）。先以新键受理第二个 Run 并选中，再以原键提交相同内容：答复 `accepted`、`replayed: true`，带原 Run 当前状态 `completed` 与输出；界面选中跳回原 Run，列表仍两条（`56-n05`、`56-n06`、`56-n07`、`56-n09`）。
+- **第 3 项（界面重载后恢复已记录事实）：已证明；缺口显示未在原生界面构造。** 命令执行中（`shell-gated`）以 `location.reload()` 重载 WebView：Run 列表、运行中 Run 的 Trace、Change Batch 与「执行中」的 ToolCall 均从宿主读回，放行后重载页面继续收到 Run 结束（`56-n10`–`56-n12`）。⌘Q 后以同一 HOME 重启：三条 Run 的已记录输出与 `shell-ok` 的完整 Trace／ToolCall 显示与退出前一致（`56-n13`、`56-n14`）。本次事件序号全部连续、无缺口，界面没有出现「记录缺口」；缺口只在 Gateway 乱序／重复异内容／断开缺段／事件写失败时产生，界面无法触发，由自动测试覆盖（见上文验收第 2、3 行）。
+- **第 4 项（副作用一次与核心库回读）：已证明。** `durio-ran.log` 始终 1 行（重放未再执行命令）；`command_receipt` 3 行（冲突与重放都未写入）；`run_event` 三个 Run 分别为 1–4、1–3、1–3 连续序号；`run_event_gap` 0 行；`tool_call` 2 行（exited 0／exited 5）（`core-db-readback.txt`）。
+- **结论：** 协调者列出的第 2、5 项界面恢复缺口（真实 `invoke` 提交、重复提交选中原 Run、界面重载后显示已记录输出）已有原生 WebView 证据；未发现缺陷，未改代码。仍未覆盖：原生界面中的缺口显示（无注入手段，自动测试覆盖）；Gateway 进程级断线重连仍归票 72。State 保持 open，待协调者核对。
 
 ## Comments
 
