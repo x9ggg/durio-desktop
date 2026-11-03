@@ -157,6 +157,89 @@ export type OpenWorkspace = { "outcome": "cancelled" } | { "outcome": "opened", 
 export type NotOpenedReason = { "kind": "rootVolume" } | { "kind": "homeDirectory" } | { "kind": "systemDirectory" } | { "kind": "controlData" } | { "kind": "directory", problem: DirectoryProblem, } | { "kind": "unidentifiableVolume", fileSystem: string, } | { "kind": "invalidPath" } | { "kind": "store", detail: string, } | { "kind": "panelFailed", detail: string, } | { "kind": "busy" };
 
 /**
+ * 编辑器打开一个文件的结果（票 50）。打开只读取，不写入。
+ */
+export type OpenFile = { "outcome": "opened", file: OpenedFile, } | { "outcome": "notOpened", path: string | null, reason: FileRefusal, };
+
+/**
+ * 编辑器里的一个文件：位置、打开时读到的磁盘版本与内容。
+ */
+export type OpenedFile = { 
+/**
+ * 打开的路径：相对路径按当前 Workspace 根目录拼成的绝对路径，其中的链接不解析。保存时按它重新解析。
+ */
+path: string, 
+/**
+ * 解析链接后的真实路径，即读取与保存的对象；与 `path` 不同表示经链接打开。
+ */
+target: string, 
+/**
+ * `target` 在当前 Workspace 内时相对根目录的路径；不在其中时为 None（「不在工作目录内」）。
+ */
+inWorkspace: string | null, 
+/**
+ * 打开时读到的磁盘版本；编辑缓冲以它为依据。
+ */
+version: FileVersion, content: FileContent, };
+
+/**
+ * 磁盘上一份文件内容：内容的 SHA-256（小写十六进制）与字节数。内容相同即同一版本。
+ */
+export type FileVersion = { sha256: string, size: number, };
+
+/**
+ * 文件内容按工作台规则（票 22「编辑器能力、缓冲与文件类型」）进入编辑器的方式。
+ */
+export type FileContent = { "kind": "text", text: string, encoding: TextEncoding | null, eol: LineEnding, mixedEol: boolean, readOnly: ReadOnly | null, } | { "kind": "image", mime: string, data: string, } | { "kind": "binary" };
+
+/**
+ * 能可靠解码的文本编码；保存时沿用，含原有的 BOM。
+ */
+export type TextEncoding = "utf8" | "utf8Bom" | "utf16LeBom" | "utf16BeBom";
+
+export type LineEnding = "lf" | "crlf";
+
+/**
+ * 文本为什么只读。
+ */
+export type ReadOnly = { "kind": "outsideWorkspace" } | { "kind": "undecodable" } | { "kind": "large", limit: LargeLimit, } | { "kind": "binary" };
+
+/**
+ * 超过的是哪一项上限（票 23 默认值：20 MB、300,000 行、单行 20,000 字符）。
+ */
+export type LargeLimit = "bytes" | "lines" | "lineLength";
+
+/**
+ * 文件为什么没有打开。
+ */
+export type FileRefusal = { "kind": "noWorkspace" } | { "kind": "workspaceUnavailable", problem: DirectoryProblem, } | { "kind": "invalidPath" } | { "kind": "controlData" } | { "kind": "notAFile" } | { "kind": "tooLarge", size: number, limit: number, } | { "kind": "unreadable", problem: FileProblem, };
+
+/**
+ * 读写文件失败的原因。`detail` 是操作系统给出的原始错误。
+ */
+export type FileProblem = { "kind": "missing", detail: string, } | { "kind": "osDenied", detail: string, } | { "kind": "permissionDenied", detail: string, } | { "kind": "other", detail: string, };
+
+/**
+ * 保存一个编辑缓冲（票 50）：按 `path` 重新解析，核对它仍指向 `target` 且磁盘内容仍是 `base` 版本后写入。
+ */
+export type SaveFile = { path: string, target: string, 
+/**
+ * 缓冲所依据的磁盘版本的 SHA-256。
+ */
+base: string, text: string, 
+/**
+ * 写入时使用的行尾；`text` 中的各种换行都换成它。编码与 BOM 沿用磁盘上的原文件。
+ */
+eol: LineEnding, };
+
+/**
+ * 一次保存的结果。只有 `Saved` 写入了完整内容；其余都保留编辑缓冲，不能当作已保存。
+ */
+export type SaveOutcome = { "outcome": "saved", version: FileVersion, } | { "outcome": "conflict", conflict: SaveConflict, } | { "outcome": "refused", reason: FileRefusal, } | { "outcome": "readOnly", reason: ReadOnly, } | { "outcome": "writeFailed", problem: FileProblem, disk: FileVersion | null, };
+
+export type SaveConflict = { "kind": "changed", current: FileVersion, } | { "kind": "deleted" } | { "kind": "retargeted", now: string, };
+
+/**
  * 本次启动时宿主对应用数据区与核心库实际做了什么（票 21 启动步骤 ①②、票 19 Q11／Q13）。
  * 核心库未就绪时宿主不拉起 Gateway，UI 只显示这份诊断。
  */

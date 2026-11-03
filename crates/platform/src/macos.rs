@@ -132,6 +132,24 @@ impl Platform for MacOs {
             object: metadata.st_ino(),
         }))
     }
+
+    fn open_externally(&self, path: &Path, reveal: bool) -> io::Result<()> {
+        let mut open = std::process::Command::new("/usr/bin/open");
+        if reveal {
+            open.arg("-R");
+        }
+        let status = open
+            .arg(path)
+            .stdin(std::process::Stdio::null())
+            .stdout(std::process::Stdio::null())
+            .stderr(std::process::Stdio::null())
+            .status()?;
+        if status.success() {
+            Ok(())
+        } else {
+            Err(io::Error::other(format!("/usr/bin/open 以 {status} 结束")))
+        }
+    }
 }
 
 /// 对象编号由卷格式保证持久、且不会交给后来的另一个对象的卷格式（`statfs` 的 `f_fstypename`）。

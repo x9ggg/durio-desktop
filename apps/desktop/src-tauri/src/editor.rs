@@ -1,0 +1,448 @@
+//! 打开、编辑并保存文件（票 50；票 22「编辑器能力、缓冲与文件类型」、票 09「编辑器缓冲与外部修改」）。
+//!
+//! 宿主按当前 Workspace 解析路径，先按禁区规则判断再读取，并按工作台规则决定文件以可编辑文本、只读文本、
+//! 图片预览还是二进制信息卡进入编辑器。保存由用户发起、以宿主身份执行：重新解析路径，核对它仍指向打开时的
+//! 文件、磁盘内容仍是缓冲所依据的版本、此刻的内容仍可编辑，然后原地写入。核对与写入之间没有文件锁，
+//! 此间的外部写入由外部修改的处理（票 51）发现。
+
+use std::io::{self, Write};
+use std::path::{Path, PathBuf};
+use std::sync::Arc;
+
+use base64::Engine;
+use durio_platform::Platform;
+use durio_protocol::app::{
+    DirectoryState, FileContent, FileProblem, FileRefusal, FileVersion, LargeLimit, LineEnding,
+    OpenFile, OpenedFile, ReadOnly, SaveConflict, SaveFile, SaveOutcome, TextEncoding,
+    WorkspaceView,
+};
+use sha2::{Digest, Sha256};
+
+use crate::blob_store::hex;
+use crate::workspace::{Workbench, access_problem as problem};
+
+/// 超过即只读纯文本（票 23 默认值）。
+const EDIT_BYTES: u64 = 20 * 1024 * 1024;
+const EDIT_LINES: usize = 300_000;
+const EDIT_LINE_CHARS: usize = 20_000;
+/// 超过即不打开（票 23 默认值）。
+const OPEN_BYTES: u64 = 100 * 1024 * 1024;
+
+const UTF8_BOM: &[u8] = b"\xEF\xBB\xBF";
+const UTF16_LE_BOM: &[u8] = b"\xFF\xFE";
+const UTF16_BE_BOM: &[u8] = b"\xFE\xFF";
+
+pub struct Editor {
+    workbench: Arc<Workbench>,
+}
+
+impl Editor {
+    pub fn new(workbench: Arc<Workbench>) -> Self {
+        Self { workbench }
+    }
+
+    /// 打开 `path`：相对路径从当前 Workspace 根目录算起，绝对路径可以在 Workspace 之外（只读）。
+    /// `as_text` 把二进制文件以只读文本显示（信息卡上的「仍以文本打开」）。`Err` 只表示核心库读取失败。
+    pub fn open(&self, path: &str, as_text: bool) -> Result<OpenFile, String> {
+        let root = match self.root()? {
+            Ok(root) => root,
+            Err(reason) => return Ok(OpenFile::NotOpened { path: None, reason }),
+        };
+        if path.is_empty() {
+            return Ok(OpenFile::NotOpened {
+                path: None,
+                reason: FileRefusal::InvalidPath,
+            });
+        }
+        let joined = root.join(path);
+        let shown = joined.display().to_string();
+        Ok(match self.read_at(&root, &joined, as_text) {
+            Ok((target, in_workspace, bytes, content)) => OpenFile::Opened {
+                file: OpenedFile {
+                    path: shown,
+                    target,
+                    in_workspace,
+                    version: version(&bytes),
+                    content,
+                },
+            },
+            Err(reason) => OpenFile::NotOpened {
+                path: Some(shown),
+                reason,
+            },
+        })
+    }
+
+    /// 解析、按禁区判断、读取并分类；返回真实路径、Workspace 内的相对路径、内容字节与分类结果。
+    fn read_at(
+        &self,
+        root: &Path,
+        joined: &Path,
+        as_text: bool,
+    ) -> Result<(String, Option<String>, Vec<u8>, FileContent), FileRefusal> {
+        let real = joined.canonicalize().map_err(|e| unreadable(&e))?;
+        let target = self.allowed(&real)?;
+        let bytes = read_file(&real)?;
+        let in_workspace = real
+            .strip_prefix(root)
+            .ok()
+            .and_then(Path::to_str)
+            .map(str::to_owned);
+        let content = classify(&bytes, as_text).into_content(in_workspace.is_some());
+        Ok((target, in_workspace, bytes, content))
+    }
+
+    /// 真实路径可以读取时返回它的文本形式：不在控制数据中，且是有效的 UTF-8。
+    fn allowed(&self, real: &Path) -> Result<String, FileRefusal> {
+        if self.workbench.protected().holds(real) {
+            return Err(FileRefusal::ControlData);
+        }
+        real.to_str()
+            .map(str::to_owned)
+            .ok_or(FileRefusal::InvalidPath)
+    }
+
+    /// 保存一个编辑缓冲（见模块说明）。只有返回 `Saved` 时写入了内容。`Err` 只表示核心库读取失败。
+    pub fn save(&self, request: &SaveFile) -> Result<SaveOutcome, String> {
+        Ok(match self.root()? {
+            Ok(root) => self.save_in(&root, request),
+            Err(reason) => SaveOutcome::Refused { reason },
+        })
+    }
+
+    fn save_in(&self, root: &Path, request: &SaveFile) -> SaveOutcome {
+        match self.verified(root, request) {
+            Ok((real, encoding)) => write(&real, &encode(&request.text, encoding, request.eol)),
+            Err(outcome) => outcome,
+        }
+    }
+
+    /// 写入前的核对：仍指向打开时的文件、在当前 Workspace 内、磁盘内容仍是缓冲依据的版本、此刻仍可编辑。
+    /// 通过时返回真实路径与原文件的编码；否则是不写入的结果。
+    fn verified(
+        &self,
+        root: &Path,
+        request: &SaveFile,
+    ) -> Result<(PathBuf, TextEncoding), SaveOutcome> {
+        let real = self.current_target(request)?;
+        if real.strip_prefix(root).is_err() {
+            return Err(SaveOutcome::ReadOnly {
+                reason: ReadOnly::OutsideWorkspace,
+            });
+        }
+        let bytes = read_file(&real).map_err(|reason| SaveOutcome::Refused { reason })?;
+        let current = version(&bytes);
+        if current.sha256 != request.base {
+            return Err(SaveOutcome::Conflict {
+                conflict: SaveConflict::Changed { current },
+            });
+        }
+        let encoding =
+            editable_encoding(&bytes).map_err(|reason| SaveOutcome::ReadOnly { reason })?;
+        Ok((real, encoding))
+    }
+
+    /// 按请求的路径重新解析：仍是打开时的那个文件、且不在控制数据中时返回真实路径。
+    fn current_target(&self, request: &SaveFile) -> Result<PathBuf, SaveOutcome> {
+        let refused = |reason| SaveOutcome::Refused { reason };
+        let path = Path::new(&request.path);
+        if !path.is_absolute() {
+            return Err(refused(FileRefusal::InvalidPath));
+        }
+        let real = path.canonicalize().map_err(|e| match unreadable(&e) {
+            FileRefusal::Unreadable {
+                problem: FileProblem::Missing { .. },
+            } => SaveOutcome::Conflict {
+                conflict: SaveConflict::Deleted,
+            },
+            reason => refused(reason),
+        })?;
+        let now = self.allowed(&real).map_err(refused)?;
+        if now != request.target {
+            return Err(SaveOutcome::Conflict {
+                conflict: SaveConflict::Retargeted { now },
+            });
+        }
+        Ok(real)
+    }
+
+    /// 让系统用默认应用打开 `path`，或在访达中显示它（`reveal`）。控制数据中的文件不打开也不显示。
+    pub fn show(&self, path: &str, reveal: bool) -> Result<(), String> {
+        let path = Path::new(path);
+        if !path.is_absolute() {
+            return Err(format!("不是绝对路径：{}", path.display()));
+        }
+        let real = path
+            .canonicalize()
+            .map_err(|e| format!("找不到 {}：{e}", path.display()))?;
+        if self.workbench.protected().holds(&real) {
+            return Err("durio 不打开、也不在访达中显示应用数据区或系统凭证库中的文件".to_owned());
+        }
+        durio_platform::current()
+            .open_externally(&real, reveal)
+            .map_err(|e| format!("无法交给系统打开 {}：{e}", real.display()))
+    }
+
+    /// 当前 Workspace 的根目录；没有当前 Workspace 或其目录此刻不可用时为拒绝原因。
+    fn root(&self) -> Result<Result<PathBuf, FileRefusal>, String> {
+        Ok(match self.workbench.current()? {
+            None => Err(FileRefusal::NoWorkspace),
+            Some(WorkspaceView {
+                directory: DirectoryState::Unavailable { problem },
+                ..
+            }) => Err(FileRefusal::WorkspaceUnavailable { problem }),
+            Some(view) => Ok(PathBuf::from(view.workspace.root_path)),
+        })
+    }
+}
+
+/// 读取普通文件的全部内容；不是普通文件或超过打开上限时不读取。
+fn read_file(real: &Path) -> Result<Vec<u8>, FileRefusal> {
+    let metadata = std::fs::metadata(real).map_err(|e| unreadable(&e))?;
+    if !metadata.is_file() {
+        return Err(FileRefusal::NotAFile);
+    }
+    if metadata.len() > OPEN_BYTES {
+        return Err(FileRefusal::TooLarge {
+            size: metadata.len(),
+            limit: OPEN_BYTES,
+        });
+    }
+    std::fs::read(real).map_err(|e| unreadable(&e))
+}
+
+/// 此刻的内容能否按原编码编辑；不能时是只读原因。
+fn editable_encoding(bytes: &[u8]) -> Result<TextEncoding, ReadOnly> {
+    match classify(bytes, false) {
+        Classified::Text {
+            access: Access::Editable(encoding),
+            ..
+        } => Ok(encoding),
+        Classified::Text {
+            access: Access::ReadOnly { reason, .. },
+            ..
+        } => Err(reason),
+        Classified::Image { .. } | Classified::Binary => Err(ReadOnly::Binary),
+    }
+}
+
+/// 写入并报告结果；失败时重新读取磁盘，交回此刻的版本。
+fn write(real: &Path, encoded: &[u8]) -> SaveOutcome {
+    match write_in_place(real, encoded) {
+        Ok(()) => SaveOutcome::Saved {
+            version: version(encoded),
+        },
+        Err(e) => SaveOutcome::WriteFailed {
+            problem: problem(&e),
+            disk: std::fs::read(real).ok().map(|bytes| version(&bytes)),
+        },
+    }
+}
+
+/// 原地写入：截断后写入全部内容并落盘。不改变文件对象、权限与链接；中途失败可能留下部分内容。
+fn write_in_place(real: &Path, bytes: &[u8]) -> io::Result<()> {
+    let mut file = std::fs::OpenOptions::new()
+        .write(true)
+        .truncate(true)
+        .open(real)?;
+    file.write_all(bytes)?;
+    file.sync_all()
+}
+
+fn version(bytes: &[u8]) -> FileVersion {
+    FileVersion {
+        sha256: hex(&Sha256::digest(bytes)),
+        size: bytes.len() as u64,
+    }
+}
+
+fn unreadable(error: &io::Error) -> FileRefusal {
+    FileRefusal::Unreadable {
+        problem: problem(error),
+    }
+}
+
+/// 文件内容按工作台规则的分类。
+#[derive(Debug)]
+enum Classified {
+    Image { mime: &'static str, data: String },
+    Binary,
+    Text { text: String, access: Access },
+}
+
+/// 文本能否编辑：可编辑的文本一定有可靠的编码。
+#[derive(Debug)]
+enum Access {
+    Editable(TextEncoding),
+    ReadOnly {
+        encoding: Option<TextEncoding>,
+        reason: ReadOnly,
+    },
+}
+
+impl Classified {
+    /// 交给编辑器的内容；不在当前 Workspace 内的可编辑文本改为只读。
+    fn into_content(self, in_workspace: bool) -> FileContent {
+        let (text, access) = match self {
+            Classified::Image { mime, data } => {
+                return FileContent::Image {
+                    mime: mime.to_owned(),
+                    data,
+                };
+            }
+            Classified::Binary => return FileContent::Binary,
+            Classified::Text { text, access } => (text, access),
+        };
+        let (encoding, read_only) = match access {
+            Access::Editable(encoding) if in_workspace => (Some(encoding), None),
+            Access::Editable(encoding) => (Some(encoding), Some(ReadOnly::OutsideWorkspace)),
+            Access::ReadOnly { encoding, reason } => (encoding, Some(reason)),
+        };
+        let (eol, mixed_eol) = line_endings(&text);
+        FileContent::Text {
+            text,
+            encoding,
+            eol,
+            mixed_eol,
+            read_only,
+        }
+    }
+}
+
+/// 分类：图片（不超过可编辑上限）→ 带 BOM 的文本 → 含 NUL 的二进制 → UTF-8 文本 → 不能可靠解码的文本。
+/// `as_text` 时不做图片预览，二进制以有损文本只读显示。
+fn classify(bytes: &[u8], as_text: bool) -> Classified {
+    if let Some(mime) = image(bytes).filter(|_| !as_text && bytes.len() as u64 <= EDIT_BYTES) {
+        return Classified::Image {
+            mime,
+            data: base64::engine::general_purpose::STANDARD.encode(bytes),
+        };
+    }
+    let read_only = |reason| Classified::Text {
+        text: String::from_utf8_lossy(bytes).into_owned(),
+        access: Access::ReadOnly {
+            encoding: None,
+            reason,
+        },
+    };
+    match decode(bytes) {
+        Decoded::Text(encoding, text) => {
+            let access = match large(bytes.len() as u64, &text) {
+                None => Access::Editable(encoding),
+                Some(limit) => Access::ReadOnly {
+                    encoding: Some(encoding),
+                    reason: ReadOnly::Large { limit },
+                },
+            };
+            Classified::Text { text, access }
+        }
+        Decoded::Binary if !as_text => Classified::Binary,
+        Decoded::Binary => read_only(ReadOnly::Binary),
+        Decoded::Undecodable => read_only(ReadOnly::Undecodable),
+    }
+}
+
+/// 按文件头识别可内嵌预览的图片格式。
+fn image(bytes: &[u8]) -> Option<&'static str> {
+    const SIGNATURES: [(&[u8], &str); 4] = [
+        (b"\x89PNG\r\n\x1a\n", "image/png"),
+        (b"\xFF\xD8\xFF", "image/jpeg"),
+        (b"GIF87a", "image/gif"),
+        (b"GIF89a", "image/gif"),
+    ];
+    let webp = bytes.len() >= 12 && bytes.starts_with(b"RIFF") && &bytes[8..12] == b"WEBP";
+    SIGNATURES
+        .iter()
+        .find(|(signature, _)| bytes.starts_with(signature))
+        .map(|(_, mime)| *mime)
+        .or(webp.then_some("image/webp"))
+}
+
+enum Decoded {
+    Text(TextEncoding, String),
+    Binary,
+    Undecodable,
+}
+
+fn decode(bytes: &[u8]) -> Decoded {
+    let decoded = if let Some(rest) = bytes.strip_prefix(UTF8_BOM) {
+        String::from_utf8(rest.to_vec())
+            .ok()
+            .map(|text| (TextEncoding::Utf8Bom, text))
+    } else if let Some(rest) = bytes.strip_prefix(UTF16_LE_BOM) {
+        from_utf16(rest, u16::from_le_bytes).map(|text| (TextEncoding::Utf16LeBom, text))
+    } else if let Some(rest) = bytes.strip_prefix(UTF16_BE_BOM) {
+        from_utf16(rest, u16::from_be_bytes).map(|text| (TextEncoding::Utf16BeBom, text))
+    } else if bytes.contains(&0) {
+        return Decoded::Binary;
+    } else {
+        std::str::from_utf8(bytes)
+            .ok()
+            .map(|text| (TextEncoding::Utf8, text.to_owned()))
+    };
+    decoded.map_or(Decoded::Undecodable, |(encoding, text)| {
+        Decoded::Text(encoding, text)
+    })
+}
+
+/// 严格解码 UTF-16：字节数为奇数或有不成对的代理项时失败。
+fn from_utf16(bytes: &[u8], unit: fn([u8; 2]) -> u16) -> Option<String> {
+    let (pairs, rest) = bytes.as_chunks::<2>();
+    if !rest.is_empty() {
+        return None;
+    }
+    char::decode_utf16(pairs.iter().map(|pair| unit(*pair)))
+        .collect::<Result<String, _>>()
+        .ok()
+}
+
+/// 超过哪一项可编辑上限；都不超过为 None。
+fn large(size: u64, text: &str) -> Option<LargeLimit> {
+    if size > EDIT_BYTES {
+        return Some(LargeLimit::Bytes);
+    }
+    if text.lines().count() > EDIT_LINES {
+        return Some(LargeLimit::Lines);
+    }
+    text.lines()
+        .any(|line| line.chars().count() > EDIT_LINE_CHARS)
+        .then_some(LargeLimit::LineLength)
+}
+
+/// 原文件以哪种行尾为主（CRLF 多于单独的 LF 时为 CRLF），以及是否混用（含单独的 CR）。
+fn line_endings(text: &str) -> (LineEnding, bool) {
+    let crlf = text.matches("\r\n").count();
+    let lf = text.matches('\n').count() - crlf;
+    let cr = text.matches('\r').count() - crlf;
+    let eol = if crlf > lf {
+        LineEnding::Crlf
+    } else {
+        LineEnding::Lf
+    };
+    (eol, cr > 0 || (crlf > 0 && lf > 0))
+}
+
+/// 写入的字节：各种换行统一为 `eol`，按原编码编码并带回原有的 BOM。
+fn encode(text: &str, encoding: TextEncoding, eol: LineEnding) -> Vec<u8> {
+    let unified = text.replace("\r\n", "\n").replace('\r', "\n");
+    let text = match eol {
+        LineEnding::Lf => unified,
+        LineEnding::Crlf => unified.replace('\n', "\r\n"),
+    };
+    match encoding {
+        TextEncoding::Utf8 => text.into_bytes(),
+        TextEncoding::Utf8Bom => [UTF8_BOM, text.as_bytes()].concat(),
+        TextEncoding::Utf16LeBom => utf16(UTF16_LE_BOM, &text, u16::to_le_bytes),
+        TextEncoding::Utf16BeBom => utf16(UTF16_BE_BOM, &text, u16::to_be_bytes),
+    }
+}
+
+fn utf16(bom: &[u8], text: &str, unit: fn(u16) -> [u8; 2]) -> Vec<u8> {
+    bom.iter()
+        .copied()
+        .chain(text.encode_utf16().flat_map(unit))
+        .collect()
+}
+
+#[cfg(test)]
+mod tests;

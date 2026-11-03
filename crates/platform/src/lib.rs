@@ -50,6 +50,10 @@ pub trait Platform {
         dir: &Path,
         metadata: &std::fs::Metadata,
     ) -> io::Result<Identified>;
+
+    /// ① 交给系统工具：用默认应用打开 `path`，或在访达（文件管理器）中显示它（`reveal`）。由用户发起，
+    /// 以用户身份执行，不经执行隔离（票 22「入口与外部应用」、票 50 二进制信息卡）。
+    fn open_externally(&self, path: &Path, reveal: bool) -> io::Result<()>;
 }
 
 /// 目录对象的身份：所在的卷与卷内的对象编号。目录改名、在卷内移动或只改时间等元数据时不变；

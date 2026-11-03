@@ -184,6 +184,234 @@ pub enum NotOpenedReason {
     Busy,
 }
 
+/// 编辑器打开一个文件的结果（票 50）。打开只读取，不写入。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(
+    tag = "outcome",
+    rename_all = "camelCase",
+    rename_all_fields = "camelCase"
+)]
+pub enum OpenFile {
+    Opened {
+        file: OpenedFile,
+    },
+    /// 没有打开。`path` 是按当前 Workspace 解析出的绝对路径（能解析时）。
+    NotOpened {
+        path: Option<String>,
+        reason: FileRefusal,
+    },
+}
+
+/// 编辑器里的一个文件：位置、打开时读到的磁盘版本与内容。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct OpenedFile {
+    /// 打开的路径：相对路径按当前 Workspace 根目录拼成的绝对路径，其中的链接不解析。保存时按它重新解析。
+    pub path: String,
+    /// 解析链接后的真实路径，即读取与保存的对象；与 `path` 不同表示经链接打开。
+    pub target: String,
+    /// `target` 在当前 Workspace 内时相对根目录的路径；不在其中时为 None（「不在工作目录内」）。
+    pub in_workspace: Option<String>,
+    /// 打开时读到的磁盘版本；编辑缓冲以它为依据。
+    pub version: FileVersion,
+    pub content: FileContent,
+}
+
+/// 磁盘上一份文件内容：内容的 SHA-256（小写十六进制）与字节数。内容相同即同一版本。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct FileVersion {
+    pub sha256: String,
+    #[ts(type = "number")]
+    pub size: u64,
+}
+
+/// 文件内容按工作台规则（票 22「编辑器能力、缓冲与文件类型」）进入编辑器的方式。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(
+    tag = "kind",
+    rename_all = "camelCase",
+    rename_all_fields = "camelCase"
+)]
+pub enum FileContent {
+    /// 文本。`read_only` 为 None 时可以编辑并保存；`encoding` 为 None 表示不能可靠解码，`text` 是有损替换后的内容。
+    /// `eol` 是保存时使用的行尾（原文件以哪种为主），`mixed_eol` 表示原文件混用多种行尾。
+    Text {
+        text: String,
+        encoding: Option<TextEncoding>,
+        eol: LineEnding,
+        mixed_eol: bool,
+        read_only: Option<ReadOnly>,
+    },
+    /// 图片：内嵌预览，不进入编辑器。`data` 是文件内容的 base64。
+    Image { mime: String, data: String },
+    /// 二进制：不进入编辑器，只显示信息卡。
+    Binary,
+}
+
+/// 能可靠解码的文本编码；保存时沿用，含原有的 BOM。
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub enum TextEncoding {
+    Utf8,
+    Utf8Bom,
+    Utf16LeBom,
+    Utf16BeBom,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub enum LineEnding {
+    Lf,
+    Crlf,
+}
+
+/// 文本为什么只读。
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(
+    tag = "kind",
+    rename_all = "camelCase",
+    rename_all_fields = "camelCase"
+)]
+pub enum ReadOnly {
+    /// 真实路径不在当前 Workspace 内（含经链接指向 Workspace 外）。
+    OutsideWorkspace,
+    /// 不能可靠解码。
+    Undecodable,
+    /// 超过可编辑的上限：以只读纯文本打开，不高亮、不补全。
+    Large { limit: LargeLimit },
+    /// 二进制内容按用户要求以文本显示。
+    Binary,
+}
+
+/// 超过的是哪一项上限（票 23 默认值：20 MB、300,000 行、单行 20,000 字符）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub enum LargeLimit {
+    Bytes,
+    Lines,
+    LineLength,
+}
+
+/// 文件为什么没有打开。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(
+    tag = "kind",
+    rename_all = "camelCase",
+    rename_all_fields = "camelCase"
+)]
+pub enum FileRefusal {
+    /// 还没有打开文件夹。
+    NoWorkspace,
+    /// 当前 Workspace 的目录此刻不可用。
+    WorkspaceUnavailable { problem: DirectoryProblem },
+    /// 路径为空、不是有效的 UTF-8，或保存时给出的不是绝对路径。
+    InvalidPath,
+    /// durio 应用数据区或系统凭证库中的文件：不读取，只提示（票 22、票 08 禁区）。
+    ControlData,
+    /// 不是普通文件（例如目录）。
+    NotAFile,
+    /// 超过可打开的上限（票 23 默认 100 MB）：不读取，请用外部应用打开。
+    TooLarge {
+        #[ts(type = "number")]
+        size: u64,
+        #[ts(type = "number")]
+        limit: u64,
+    },
+    /// 读取失败。
+    Unreadable { problem: FileProblem },
+}
+
+/// 读写文件失败的原因。`detail` 是操作系统给出的原始错误。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(
+    tag = "kind",
+    rename_all = "camelCase",
+    rename_all_fields = "camelCase"
+)]
+pub enum FileProblem {
+    /// 不存在：已移动、删除，或所在卷未挂载。
+    Missing {
+        detail: String,
+    },
+    /// macOS 拒绝访问（EPERM）；仅凭错误码不能确认是隐私与安全性的拒绝。
+    OsDenied {
+        detail: String,
+    },
+    /// 文件权限不允许（EACCES）。
+    PermissionDenied {
+        detail: String,
+    },
+    Other {
+        detail: String,
+    },
+}
+
+/// 读取目录时的访问失败就是目录问题；其他读写失败归为「无法读取」。
+impl From<FileProblem> for DirectoryProblem {
+    fn from(problem: FileProblem) -> Self {
+        match problem {
+            FileProblem::Missing { detail } => DirectoryProblem::Missing { detail },
+            FileProblem::OsDenied { detail } => DirectoryProblem::OsDenied { detail },
+            FileProblem::PermissionDenied { detail } => {
+                DirectoryProblem::PermissionDenied { detail }
+            }
+            FileProblem::Other { detail } => DirectoryProblem::Unreadable { detail },
+        }
+    }
+}
+
+/// 保存一个编辑缓冲（票 50）：按 `path` 重新解析，核对它仍指向 `target` 且磁盘内容仍是 `base` 版本后写入。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct SaveFile {
+    pub path: String,
+    pub target: String,
+    /// 缓冲所依据的磁盘版本的 SHA-256。
+    pub base: String,
+    pub text: String,
+    /// 写入时使用的行尾；`text` 中的各种换行都换成它。编码与 BOM 沿用磁盘上的原文件。
+    pub eol: LineEnding,
+}
+
+/// 一次保存的结果。只有 `Saved` 写入了完整内容；其余都保留编辑缓冲，不能当作已保存。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(
+    tag = "outcome",
+    rename_all = "camelCase",
+    rename_all_fields = "camelCase"
+)]
+pub enum SaveOutcome {
+    /// 已写入；`version` 是写入的磁盘版本。
+    Saved { version: FileVersion },
+    /// 磁盘已不是缓冲所依据的版本或对象：没有写入。
+    Conflict { conflict: SaveConflict },
+    /// 不能读取或不能写入这里：没有写入。磁盘上找不到文件时是 [`SaveConflict::Deleted`]，不在这里。
+    Refused { reason: FileRefusal },
+    /// 此刻的磁盘内容或位置只能只读打开：没有写入。
+    ReadOnly { reason: ReadOnly },
+    /// 写入失败。`disk` 是失败后重新读到的磁盘版本（读不到为 None）；与依据的版本不同表示可能已部分写入。
+    WriteFailed {
+        problem: FileProblem,
+        disk: Option<FileVersion>,
+    },
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(
+    tag = "kind",
+    rename_all = "camelCase",
+    rename_all_fields = "camelCase"
+)]
+pub enum SaveConflict {
+    /// 磁盘内容已改变；`current` 是此刻的磁盘版本。
+    Changed { current: FileVersion },
+    /// 文件已在磁盘上删除或移走。
+    Deleted,
+    /// 路径现在指向另一个文件 `now`。
+    Retargeted { now: String },
+}
+
 /// 本次启动时宿主对应用数据区与核心库实际做了什么（票 21 启动步骤 ①②、票 19 Q11／Q13）。
 /// 核心库未就绪时宿主不拉起 Gateway，UI 只显示这份诊断。
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]

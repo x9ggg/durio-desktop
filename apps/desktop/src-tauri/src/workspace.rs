@@ -9,7 +9,8 @@ use std::sync::{Arc, Mutex};
 
 use durio_platform::{AccessFailure, DirectoryIdentity, Identified, Platform, SystemLocation};
 use durio_protocol::app::{
-    DirectoryProblem, DirectoryState, NotOpenedReason, OpenWorkspace, Workspace, WorkspaceView,
+    DirectoryProblem, DirectoryState, FileProblem, NotOpenedReason, OpenWorkspace, Workspace,
+    WorkspaceView,
 };
 
 use crate::store::CoreStore;
@@ -48,6 +49,13 @@ impl ProtectedDirs {
             .iter()
             .any(overlaps)
             .then_some(NotOpenedReason::ControlData)
+    }
+}
+
+impl ProtectedDirs {
+    /// `real`（已解析链接的绝对路径）是否在宿主控制数据之中：编辑器不读取、不显示这里的文件（票 22、票 08）。
+    pub fn holds(&self, real: &Path) -> bool {
+        self.control.iter().any(|dir| real.starts_with(dir))
     }
 }
 
@@ -184,12 +192,17 @@ fn emptiness(real: &Path) -> Result<bool, DirectoryProblem> {
 }
 
 fn failure(error: &io::Error) -> DirectoryProblem {
+    access_problem(error).into()
+}
+
+/// 读写文件或目录失败的原因，保留操作系统的原始错误。
+pub fn access_problem(error: &io::Error) -> FileProblem {
     let detail = error.to_string();
     match durio_platform::current().access_failure(error) {
-        AccessFailure::Missing => DirectoryProblem::Missing { detail },
-        AccessFailure::PolicyDenied => DirectoryProblem::OsDenied { detail },
-        AccessFailure::PermissionDenied => DirectoryProblem::PermissionDenied { detail },
-        AccessFailure::Other => DirectoryProblem::Unreadable { detail },
+        AccessFailure::Missing => FileProblem::Missing { detail },
+        AccessFailure::PolicyDenied => FileProblem::OsDenied { detail },
+        AccessFailure::PermissionDenied => FileProblem::PermissionDenied { detail },
+        AccessFailure::Other => FileProblem::Other { detail },
     }
 }
 
@@ -263,6 +276,11 @@ impl Workbench {
             .open_workspace(root)
             .map_err(|e| failed(e.to_string()))?;
         Ok((workspace, reused, empty))
+    }
+
+    /// 禁区规则；编辑器按它拒绝控制数据中的文件。
+    pub fn protected(&self) -> &ProtectedDirs {
+        &self.protected
     }
 
     /// 全部已登记的 Workspace（票 49「基础历史登记仍能查询」），最近登记的在前。只读：

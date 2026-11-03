@@ -1,5 +1,6 @@
 mod blob_store;
 mod data_area;
+mod editor;
 mod gateway;
 mod host;
 mod model_service;
@@ -16,8 +17,9 @@ mod workspace;
 use std::path::PathBuf;
 
 use durio_protocol::app::{
-    AttemptRecords, EVENT_GATEWAY_STATUS, GatewayStatusUpdate, OpenWorkspace, RunDetail,
-    RunReadiness, RunSummary, StartupReport, ToolCallRecords, Workspace, WorkspaceView,
+    AttemptRecords, EVENT_GATEWAY_STATUS, GatewayStatusUpdate, OpenFile, OpenWorkspace, RunDetail,
+    RunReadiness, RunSummary, SaveFile, SaveOutcome, StartupReport, ToolCallRecords, Workspace,
+    WorkspaceView,
 };
 use host::{BlockedStartup, Host, Launched};
 use model_service::ModelService;
@@ -77,6 +79,34 @@ fn list_workspaces(host: State<'_, Host>) -> Result<Vec<Workspace>, String> {
 async fn current_workspace(host: State<'_, Host>) -> Result<Option<WorkspaceView>, String> {
     let workbench = host.workbench.clone();
     tauri::async_runtime::spawn_blocking(move || workbench.current())
+        .await
+        .map_err(|e| e.to_string())?
+}
+
+/// 编辑器打开文件（票 50）：相对路径从当前 Workspace 根目录算起。读取可能停在系统的隐私授权提示上，
+/// 放在阻塞线程池中。
+#[tauri::command]
+async fn open_file(host: State<'_, Host>, path: String, as_text: bool) -> Result<OpenFile, String> {
+    let editor = host.editor.clone();
+    tauri::async_runtime::spawn_blocking(move || editor.open(&path, as_text))
+        .await
+        .map_err(|e| e.to_string())?
+}
+
+/// 保存一个编辑缓冲：核对目标与所依据的磁盘版本后写入（票 50）。
+#[tauri::command]
+async fn save_file(host: State<'_, Host>, request: SaveFile) -> Result<SaveOutcome, String> {
+    let editor = host.editor.clone();
+    tauri::async_runtime::spawn_blocking(move || editor.save(&request))
+        .await
+        .map_err(|e| e.to_string())?
+}
+
+/// 二进制信息卡与只读提示中的「用默认应用打开」「在访达中显示」。
+#[tauri::command]
+async fn show_file(host: State<'_, Host>, path: String, reveal: bool) -> Result<(), String> {
+    let editor = host.editor.clone();
+    tauri::async_runtime::spawn_blocking(move || editor.show(&path, reveal))
         .await
         .map_err(|e| e.to_string())?
 }
@@ -185,6 +215,9 @@ fn main() {
             open_workspace,
             current_workspace,
             list_workspaces,
+            open_file,
+            save_file,
+            show_file,
             run_readiness,
             start_run,
             list_runs,

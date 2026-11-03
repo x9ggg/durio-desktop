@@ -1534,6 +1534,9 @@ mod tests {
         ) -> std::io::Result<durio_platform::Identified> {
             durio_platform::current().directory_identity(dir, metadata)
         }
+        fn open_externally(&self, path: &Path, reveal: bool) -> std::io::Result<()> {
+            durio_platform::current().open_externally(path, reveal)
+        }
     }
 
     #[tokio::test]

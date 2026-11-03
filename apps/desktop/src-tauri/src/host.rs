@@ -10,6 +10,7 @@ use tokio::sync::watch;
 
 use crate::blob_store::BlobStore;
 use crate::data_area::AppDataArea;
+use crate::editor::Editor;
 use crate::gateway::{Gateway, GatewayLaunch};
 use crate::model_service::ModelService;
 use crate::run_manager::{RunDeps, RunManager, UiEvent};
@@ -41,6 +42,8 @@ pub struct Host {
     area: Arc<AppDataArea>,
     /// 工作台的「打开文件夹」与当前 Workspace（票 49）；核心库经它与 Run 编排访问。
     pub workbench: Arc<Workbench>,
+    /// 打开、编辑并保存当前 Workspace 的文件（票 50）。
+    pub editor: Arc<Editor>,
     pub runs: Arc<RunManager>,
     pub gateway_status: watch::Receiver<GatewayStatusUpdate>,
     /// 本实例拉起的 Gateway；退出时取出并收束。
@@ -132,6 +135,7 @@ impl Host {
         Ok(Launched::Ready(Self {
             startup,
             area,
+            editor: Arc::new(Editor::new(workbench.clone())),
             workbench,
             runs,
             gateway_status: gateway.status(),
