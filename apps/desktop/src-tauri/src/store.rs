@@ -1,7 +1,7 @@
 //! 核心库（票 19、ADR 0001）：只由宿主进程打开，WAL＋synchronous=FULL。
 //! 票 43 建 Project／Workspace；票 44 加 Run 领域链与模型调用记录（见 [`runs`]）；
 //! 票 45 加 shell ToolCall 及其与模型调用的来源关联（见 [`tools`]）；票 49 加当前 Workspace；
-//! 票 54 加项目工具链登记（见 [`toolchain`]）。
+//! 票 54 加项目工具链登记（见 [`toolchain`]）；票 69 加模型服务设置修订（见 [`model_settings`]）。
 
 use std::sync::{Arc, Mutex, MutexGuard};
 
@@ -14,6 +14,7 @@ use crate::workspace::WorkspaceRoot;
 
 use rusqlite::{Connection, OptionalExtension, params};
 
+mod model_settings;
 mod runs;
 mod startup;
 mod toolchain;
@@ -329,6 +330,20 @@ const MIGRATIONS: &[&str] = &["
         dir_object INTEGER NOT NULL,
         PRIMARY KEY (kind, position)
     ) STRICT;
+", "
+    -- 票 69：单路径模型服务的非秘密设置（票 15）。每次保存追加一个修订，最新修订即当前设置，旧修订不改写。
+    -- 凭证只以命名引用（登录钥匙串 generic password 的账户名）出现，明文不入核心库。
+    -- Run 另记受理时实际使用的凭证来源描述；早于本迁移的 Run 没有这项事实，保持 NULL（缺失），
+    -- 不按升级时的设置补造。
+    CREATE TABLE model_settings (
+        revision INTEGER PRIMARY KEY AUTOINCREMENT,
+        label TEXT NOT NULL,
+        base_url TEXT NOT NULL,
+        model_id TEXT NOT NULL,
+        credential_name TEXT NOT NULL,
+        saved_at INTEGER NOT NULL
+    ) STRICT;
+    ALTER TABLE run ADD COLUMN credential_source TEXT;
 "];
 
 pub struct CoreStore {

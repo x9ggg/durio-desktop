@@ -427,12 +427,12 @@ fn insert_run_chain(
     tx.execute(
         "INSERT INTO run (id, task_id, turn_id, agent_instance_id, project_id, workspace_id, workspace_root,
             agent_provider, sdk_package, sdk_version, adapter_version, model_service, model_id, protocol,
-            upstream_base_url, relay_endpoint, status, accepted_at)
-         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, 'accepted', ?17)",
+            upstream_base_url, relay_endpoint, credential_source, status, accepted_at)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, 'accepted', ?18)",
         params![
             new.run_id, task, turn, agent, project_id, new.workspace_id, root,
             b.agent_provider, b.sdk_package, b.sdk_version, b.adapter_version, b.model_service,
-            b.model_id, b.protocol, b.upstream_base_url, b.relay_endpoint, now
+            b.model_id, b.protocol, b.upstream_base_url, b.relay_endpoint, b.credential_source, now
         ],
     )?;
     Ok(())
@@ -441,7 +441,7 @@ fn insert_run_chain(
 fn binding(conn: &rusqlite::Connection, run_id: &str) -> rusqlite::Result<ProviderBinding> {
     conn.query_row(
         "SELECT agent_provider, sdk_package, sdk_version, adapter_version, model_service, model_id,
-            protocol, upstream_base_url, relay_endpoint FROM run WHERE id = ?1",
+            protocol, upstream_base_url, relay_endpoint, credential_source FROM run WHERE id = ?1",
         [run_id],
         binding_row,
     )
@@ -459,6 +459,7 @@ fn binding_row(r: &rusqlite::Row<'_>) -> rusqlite::Result<ProviderBinding> {
         protocol: r.get(6)?,
         upstream_base_url: r.get(7)?,
         relay_endpoint: r.get(8)?,
+        credential_source: r.get(9)?,
     })
 }
 
@@ -605,6 +606,7 @@ mod tests {
             protocol: "openai-responses".into(),
             upstream_base_url: "http://127.0.0.1:1/v1".into(),
             relay_endpoint: format!("http://127.0.0.1:2/runs/{run_id}/v1"),
+            credential_source: Some("环境变量 DURIO_FAKE_UPSTREAM_KEY".into()),
         }
     }
 

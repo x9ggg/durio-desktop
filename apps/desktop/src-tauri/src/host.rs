@@ -11,7 +11,8 @@ use tokio::sync::watch;
 use crate::blob_store::BlobStore;
 use crate::data_area::AppDataArea;
 use crate::gateway::{Gateway, GatewayLaunch};
-use crate::model_service::ModelService;
+use crate::model_service::{ModelSources, select};
+use crate::model_settings::ModelConfig;
 use crate::run_manager::{RunDeps, RunManager, UiEvent};
 use crate::store::CoreStore;
 use crate::supervisor::{SupervisorHub, SupervisorLaunch};
@@ -44,6 +45,8 @@ pub struct Host {
     pub workbench: Arc<Workbench>,
     /// 项目工具链的发现、登记与核对（票 54）；随包 Node 不在其中。
     pub toolchain: Arc<Toolchain>,
+    /// 模型服务设置与本次启动实际选用的服务（票 69）。
+    pub model: Arc<ModelConfig>,
     pub runs: Arc<RunManager>,
     pub gateway_status: watch::Receiver<GatewayStatusUpdate>,
     /// 本实例拉起的 Gateway；退出时取出并收束。
@@ -56,7 +59,7 @@ impl Host {
     pub async fn launch(
         data_dir: Result<PathBuf, String>,
         cache_dir: Result<PathBuf, String>,
-        model: Result<Option<ModelService>, String>,
+        model: ModelSources,
         notify: Box<dyn Fn(UiEvent) + Send + Sync>,
     ) -> Result<Launched, String> {
         let area = data_dir
@@ -79,12 +82,12 @@ impl Host {
         .await
     }
 
-    /// 在当前 Tokio 运行时上启动宿主的各部分。
+    /// 在当前 Tokio 运行时上启动宿主的各部分。模型服务在核心库就绪后按已保存的设置（或开发接缝）选用一次。
     pub async fn start(
         area: Arc<AppDataArea>,
         launch: fn(Arc<AppDataArea>) -> GatewayLaunch,
         supervisor: SupervisorLaunch,
-        model: Result<Option<ModelService>, String>,
+        model: ModelSources,
         notify: Box<dyn Fn(UiEvent) + Send + Sync>,
     ) -> Result<Launched, String> {
         let opened = CoreStore::open(area.clone());
@@ -104,7 +107,9 @@ impl Host {
                 area,
             }));
         };
+        let selected = select(&model, store.model_settings().map_err(|e| e.to_string()));
         let store = Arc::new(Mutex::new(store));
+        let model_config = Arc::new(ModelConfig::new(store.clone(), &model, selected.active));
         // 禁区按账户记录中的主目录与本数据区核对（票 49），不受 HOME 环境变量影响。
         let home = durio_platform::current()
             .user_home()
@@ -134,7 +139,7 @@ impl Host {
             store,
             blobs: Arc::new(BlobStore::new(area.clone())),
             supervisors,
-            model,
+            model: selected.service,
             gateway: gateway.link(),
             frames,
             tool_reads,
@@ -147,6 +152,7 @@ impl Host {
             area,
             workbench,
             toolchain,
+            model: model_config,
             runs,
             gateway_status: gateway.status(),
             gateway: Mutex::new(Some(gateway)),
@@ -204,7 +210,7 @@ mod tests {
         let launched = Host::launch(
             Ok(data.path().to_path_buf()),
             Err("no cache directory".into()),
-            Ok(None),
+            ModelSources::unconfigured(),
             Box::new(|_| {}),
         )
         .await;
@@ -228,7 +234,7 @@ mod tests {
                 Arc::new(AppDataArea::reacquire(data.path()).unwrap()),
                 GatewayLaunch::development,
                 SupervisorLaunch::development(data.path().join("cache/exec")),
-                Ok(None),
+                ModelSources::unconfigured(),
                 Box::new(|_| {}),
             )
             .await
@@ -281,7 +287,7 @@ mod tests {
         let Launched::Ready(host) = Host::launch(
             Ok(data.path().to_path_buf()),
             Ok(data.path().join("cache")),
-            Ok(None),
+            ModelSources::unconfigured(),
             Box::new(|_| {}),
         )
         .await
@@ -326,7 +332,7 @@ mod tests {
         let Launched::Ready(host) = Host::launch(
             Ok(data.path().to_path_buf()),
             Ok(data.path().join("cache")),
-            Ok(None),
+            ModelSources::unconfigured(),
             Box::new(|_| {}),
         )
         .await
@@ -349,6 +355,102 @@ mod tests {
         assert_eq!(reason(own_data), NotOpenedReason::ControlData);
         assert_eq!(reason(account_home), NotOpenedReason::HomeDirectory);
         assert_eq!(host.workbench.current().unwrap(), None);
+        host.shutdown().await;
+    }
+
+    const KEYCHAIN_SERVICE: &str = "app.durio.desktop.test.model-service";
+    const SECRET: &str = "sk-synthetic-host-keychain-secret";
+
+    /// 上一次启动保存了设置并正常退出；本次启动用内存凭证库替身（预置 `credential`）经宿主入口启动。
+    async fn launch_after_saving(
+        data: &std::path::Path,
+        credential: Result<&str, durio_platform::CredentialFailure>,
+    ) -> Host {
+        {
+            let area = Arc::new(AppDataArea::acquire(data).unwrap());
+            let (mut store, _) = CoreStore::open(area.clone()).unwrap();
+            store
+                .save_model_settings(&durio_protocol::app::ModelSettings {
+                    label: "OpenDesign".into(),
+                    base_url: "https://api.example.test/v1".into(),
+                    model_id: "model-a".into(),
+                    credential_name: "opendesign".into(),
+                })
+                .unwrap();
+            drop(store);
+            area.exit_cleanly();
+        }
+        let credentials = Arc::new(crate::test_support::FakeCredentials::default());
+        credentials.set(KEYCHAIN_SERVICE, "opendesign", credential);
+        let sources = ModelSources {
+            environment: Box::new(|_| None),
+            credentials,
+            keychain_service: KEYCHAIN_SERVICE.into(),
+        };
+        let Launched::Ready(host) = Host::start(
+            Arc::new(AppDataArea::reacquire(data).unwrap()),
+            GatewayLaunch::development,
+            SupervisorLaunch::development(data.join("cache/exec")),
+            sources,
+            Box::new(|_| {}),
+        )
+        .await
+        .unwrap() else {
+            panic!("a ready store starts the host");
+        };
+        host
+    }
+
+    #[tokio::test]
+    async fn a_launch_uses_the_saved_settings_with_their_credential_from_the_keychain_seam() {
+        use durio_protocol::app::{ActiveModel, CredentialState, ModelSource};
+        let data = tempfile::tempdir().unwrap();
+
+        let host = launch_after_saving(data.path(), Ok(SECRET)).await;
+
+        let view = host.model.view().unwrap();
+        let ActiveModel::Ready { source, service } = &view.active else {
+            panic!("the saved settings are used: {:?}", view.active);
+        };
+        assert_eq!(source, &ModelSource::Settings { revision: Some(1) });
+        assert_eq!(
+            service.credential_source,
+            "登录钥匙串 opendesign（设置修订 1）"
+        );
+        assert_eq!(service.model_id, "model-a");
+        assert_eq!(view.credential, CredentialState::Available);
+        assert_eq!(host.runs.readiness().model_service.as_ref(), Some(service));
+        host.shutdown().await;
+        for (path, bytes) in crate::test_support::all_file_bytes(data.path()) {
+            assert!(
+                !crate::test_support::contains(&bytes, SECRET),
+                "credential in {}",
+                path.display()
+            );
+        }
+    }
+
+    #[tokio::test]
+    async fn a_launch_whose_keychain_credential_is_refused_blocks_runs_and_says_why() {
+        use durio_protocol::app::{ActiveModel, ModelSource};
+        let data = tempfile::tempdir().unwrap();
+
+        let host = launch_after_saving(
+            data.path(),
+            Err(durio_platform::CredentialFailure::Denied { code: -128 }),
+        )
+        .await;
+
+        let blocked = host.runs.readiness().blocked.unwrap();
+        assert!(blocked.contains("被拒绝（OSStatus -128）"), "{blocked}");
+        assert!(matches!(
+            host.model.view().unwrap().active,
+            ActiveModel::Unusable {
+                source: ModelSource::Settings { revision: Some(1) },
+                ..
+            }
+        ));
+        assert_eq!(host.runs.readiness().model_service, None);
         host.shutdown().await;
     }
 }

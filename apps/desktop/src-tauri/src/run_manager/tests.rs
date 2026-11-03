@@ -44,6 +44,8 @@ enum Model {
     CredentialInMetadata,
     /// 复审 F1 的合成配置：凭证变量名与模型 ID 都含凭证值，配置被拒绝。
     CredentialInModelId,
+    /// 已保存的设置（修订 1），凭证按命名引用从凭证库替身读取（票 69）。
+    Keychain,
     Unconfigured,
 }
 
@@ -105,6 +107,29 @@ async fn fx_supervised(
             };
             Some(value.to_owned())
         }),
+        Model::Keychain => {
+            let mut store = store.lock().unwrap();
+            let saved = store
+                .save_model_settings(&durio_protocol::app::ModelSettings {
+                    label: "OpenDesign (fake)".into(),
+                    base_url: upstream.base_url(),
+                    model_id: "fake-model".into(),
+                    credential_name: "fake-upstream".into(),
+                })
+                .unwrap();
+            let credentials = Arc::new(crate::test_support::FakeCredentials::default());
+            credentials.set(
+                KEYCHAIN_SERVICE,
+                "fake-upstream",
+                Ok(SYNTHETIC_UPSTREAM_KEY),
+            );
+            let sources = crate::model_service::ModelSources {
+                environment: Box::new(|_| None),
+                credentials,
+                keychain_service: KEYCHAIN_SERVICE.into(),
+            };
+            crate::model_service::select(&sources, Ok(Some(saved))).service
+        }
         Model::Unconfigured => Ok(None),
     };
     let frames = Arc::new(Mutex::new(Vec::new()));
@@ -363,6 +388,55 @@ async fn the_gateway_never_receives_the_upstream_credential_and_shown_metadata_i
     assert!(!ui.contains(SYNTHETIC_UPSTREAM_KEY), "{ui}");
     assert!(echoed.binding.upstream_base_url.contains(REDACTED));
 
+    fx.stop_gateway().await;
+    for (path, bytes) in all_file_bytes(&fx.data) {
+        assert!(
+            !contains(&bytes, SYNTHETIC_UPSTREAM_KEY),
+            "key leaked into {}",
+            path.display()
+        );
+    }
+}
+
+const KEYCHAIN_SERVICE: &str = "app.durio.desktop.test.model-service";
+
+/// 票 69：凭证按已保存设置的命名引用由宿主从凭证库读取，经中继注入；Gateway 与核心库都拿不到它，
+/// Run 记下受理时实际使用的凭证来源。
+#[tokio::test]
+async fn a_credential_from_the_keychain_reaches_only_the_upstream_and_the_run_records_its_source() {
+    let mut fx = fx_with(Model::Keychain, GatewayLaunch::development).await;
+    let source = "登录钥匙串 fake-upstream（设置修订 1）";
+    assert_eq!(
+        fx.manager
+            .readiness()
+            .model_service
+            .unwrap()
+            .credential_source,
+        source
+    );
+
+    let run = fx.start("durio-fake:echo-key-stream");
+    let detail = fx.finished(&run.id).await;
+
+    assert_eq!(detail.run.status, RunStatus::Completed, "{:?}", detail.run);
+    assert_eq!(
+        detail.run.output.as_deref(),
+        Some(&*format!("echo Bearer {REDACTED}")),
+        "the upstream saw the keychain credential; durio shows it redacted"
+    );
+    assert_eq!(detail.binding.credential_source.as_deref(), Some(source));
+    let captured = fx.upstream.captured().await;
+    assert_eq!(captured.len(), 1);
+    assert_eq!(
+        captured[0]["authOk"], true,
+        "the keychain credential is injected"
+    );
+    let frames = fx.frames.lock().unwrap().join("\n");
+    assert!(frames.contains("RunFinished"), "{frames}");
+    assert!(
+        !frames.contains(SYNTHETIC_UPSTREAM_KEY),
+        "the Gateway received the credential: {frames}"
+    );
     fx.stop_gateway().await;
     for (path, bytes) in all_file_bytes(&fx.data) {
         assert!(

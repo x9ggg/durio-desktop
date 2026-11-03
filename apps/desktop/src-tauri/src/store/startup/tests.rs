@@ -656,7 +656,7 @@ fn marker_update_child_process() {
                     area(&dir),
                     GatewayLaunch::development,
                     SupervisorLaunch::development(dir.join("cache/exec")),
-                    Ok(None),
+                    crate::model_service::ModelSources::unconfigured(),
                     Box::new(|_| {}),
                 ))
                 .unwrap();
@@ -749,7 +749,7 @@ async fn start_blocked(data: &Path) -> durio_protocol::app::StartupReport {
         area(data),
         GatewayLaunch::development,
         SupervisorLaunch::development(data.join("cache/exec")),
-        Ok(None),
+        crate::model_service::ModelSources::unconfigured(),
         Box::new(|_| {}),
     )
     .await;

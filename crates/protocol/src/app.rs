@@ -343,8 +343,167 @@ pub struct ModelServiceView {
     pub protocol: String,
     /// 上游地址（不含凭证）。
     pub base_url: String,
-    /// 凭证来源描述，例如「环境变量 DURIO_FAKE_UPSTREAM_KEY」；不含值。
+    /// 凭证来源描述，例如「环境变量 DURIO_FAKE_UPSTREAM_KEY」或「登录钥匙串 opendesign（设置修订 2）」；不含值。
     pub credential_source: String,
+}
+
+/// 单路径模型服务（OpenDesign Responses）的非秘密设置（票 15、票 69）。凭证只以命名引用出现。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct ModelSettings {
+    /// 服务名称，例如 `OpenDesign`。
+    pub label: String,
+    /// 上游地址：https；http 只用于本机回环地址。
+    pub base_url: String,
+    /// 实际发送的 model ID。
+    pub model_id: String,
+    /// 命名凭证引用：登录钥匙串中 generic password 的账户名（service 见 [`ModelSettingsView::keychain_service`]）。
+    pub credential_name: String,
+}
+
+/// 核心库里的一个设置修订。每次保存追加一个修订，旧修订不改写。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct SavedModelSettings {
+    #[ts(type = "number")]
+    pub revision: i64,
+    /// UTC 毫秒。
+    #[ts(type = "number")]
+    pub saved_at: i64,
+    pub settings: ModelSettings,
+}
+
+/// 读写钥匙串中命名凭证失败的原因；`code` 是系统给出的原始 OSStatus。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(
+    tag = "kind",
+    rename_all = "camelCase",
+    rename_all_fields = "camelCase"
+)]
+pub enum CredentialProblem {
+    /// 钥匙串中没有这一项。
+    Missing,
+    /// 访问被拒绝（取消授权对话框，或该项不允许 durio 访问）。
+    Denied { code: i32 },
+    /// 登录钥匙串不可用（不存在、只读、已锁定且不能解锁或系统服务不可用）。
+    Unavailable { code: i32 },
+    /// 其他失败。
+    Failed { code: i32 },
+    /// 存着的内容不是文本。
+    NotText,
+}
+
+/// 已保存设置的命名凭证此刻在登录钥匙串中的状态；每次读取时核对，不保存。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(
+    tag = "state",
+    rename_all = "camelCase",
+    rename_all_fields = "camelCase"
+)]
+pub enum CredentialState {
+    /// 没有已保存的设置，也就没有命名凭证。
+    NotConfigured,
+    /// 能读出凭证（值不交给界面）。
+    Available,
+    Problem {
+        problem: CredentialProblem,
+    },
+}
+
+/// 本次启动实际选用模型服务的来源。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(
+    tag = "kind",
+    rename_all = "camelCase",
+    rename_all_fields = "camelCase"
+)]
+pub enum ModelSource {
+    /// P0 的开发接缝：`DURIO_MODEL_*` 环境变量。设置了任何一项即选用它，不再看已保存的设置。
+    Environment,
+    /// 已保存的设置；读不到设置时 `revision` 为空。
+    Settings {
+        #[ts(type = "number | null")]
+        revision: Option<i64>,
+    },
+}
+
+/// 本次启动实际选用的模型服务。启动时解析一次；之后保存的修订在下次启动生效。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(
+    tag = "kind",
+    rename_all = "camelCase",
+    rename_all_fields = "camelCase"
+)]
+pub enum ActiveModel {
+    /// 没有开发接缝，也没有保存过设置。
+    NotConfigured,
+    Ready {
+        source: ModelSource,
+        service: ModelServiceView,
+    },
+    /// 选中的来源不能使用；不改用其他来源、凭证或服务。
+    Unusable { source: ModelSource, reason: String },
+}
+
+/// 模型服务设置面板读到的全部事实。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct ModelSettingsView {
+    /// 最新的设置修订；从未保存为空。
+    pub saved: Option<SavedModelSettings>,
+    /// `saved` 的命名凭证此刻的状态。
+    pub credential: CredentialState,
+    pub active: ActiveModel,
+    /// 命名凭证在登录钥匙串中的 service 名（由应用 identifier 派生）。
+    pub keychain_service: String,
+}
+
+/// 设置中的一项。
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub enum ModelSettingsField {
+    Label,
+    BaseUrl,
+    ModelId,
+    CredentialName,
+    /// 随设置一起提交、要写入钥匙串的凭证。
+    Credential,
+}
+
+/// 一次保存的结果。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(
+    tag = "outcome",
+    rename_all = "camelCase",
+    rename_all_fields = "camelCase"
+)]
+pub enum SaveModelSettings {
+    Saved { view: Box<ModelSettingsView> },
+    NotSaved { reason: NotSavedReason },
+}
+
+/// 设置没有保存的原因。除 `Store` 外，核心库与钥匙串都没有变化。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(
+    tag = "kind",
+    rename_all = "camelCase",
+    rename_all_fields = "camelCase"
+)]
+pub enum NotSavedReason {
+    /// `field` 不合格。
+    Invalid {
+        field: ModelSettingsField,
+        detail: String,
+    },
+    /// 非秘密设置里出现了凭证值（新提交的或钥匙串里已有的）：敏感配置不入核心库。
+    CarriesCredential { field: ModelSettingsField },
+    /// 写入钥匙串失败。
+    Keychain { problem: CredentialProblem },
+    /// 核心库写入失败：设置保持原样。`credential_written` 为真时钥匙串中的凭证已经写入。
+    Store {
+        detail: String,
+        credential_written: bool,
+    },
 }
 
 /// 从核心库读回的 Run。
@@ -426,6 +585,8 @@ pub struct ProviderBinding {
     pub upstream_base_url: String,
     /// Provider 实际使用的中继端点（不含 token）。
     pub relay_endpoint: String,
+    /// 受理时实际使用的凭证来源描述（不含值）；早于票 69 的 Run 没有记录，为空（缺失）。
+    pub credential_source: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]

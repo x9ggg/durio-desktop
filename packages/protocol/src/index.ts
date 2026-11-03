@@ -226,9 +226,91 @@ label: string, modelId: string, protocol: string,
  */
 baseUrl: string, 
 /**
- * 凭证来源描述，例如「环境变量 DURIO_FAKE_UPSTREAM_KEY」；不含值。
+ * 凭证来源描述，例如「环境变量 DURIO_FAKE_UPSTREAM_KEY」或「登录钥匙串 opendesign（设置修订 2）」；不含值。
  */
 credentialSource: string, };
+
+/**
+ * 单路径模型服务（OpenDesign Responses）的非秘密设置（票 15、票 69）。凭证只以命名引用出现。
+ */
+export type ModelSettings = { 
+/**
+ * 服务名称，例如 `OpenDesign`。
+ */
+label: string, 
+/**
+ * 上游地址：https；http 只用于本机回环地址。
+ */
+baseUrl: string, 
+/**
+ * 实际发送的 model ID。
+ */
+modelId: string, 
+/**
+ * 命名凭证引用：登录钥匙串中 generic password 的账户名（service 见 [`ModelSettingsView::keychain_service`]）。
+ */
+credentialName: string, };
+
+/**
+ * 核心库里的一个设置修订。每次保存追加一个修订，旧修订不改写。
+ */
+export type SavedModelSettings = { revision: number, 
+/**
+ * UTC 毫秒。
+ */
+savedAt: number, settings: ModelSettings, };
+
+/**
+ * 读写钥匙串中命名凭证失败的原因；`code` 是系统给出的原始 OSStatus。
+ */
+export type CredentialProblem = { "kind": "missing" } | { "kind": "denied", code: number, } | { "kind": "unavailable", code: number, } | { "kind": "failed", code: number, } | { "kind": "notText" };
+
+/**
+ * 已保存设置的命名凭证此刻在登录钥匙串中的状态；每次读取时核对，不保存。
+ */
+export type CredentialState = { "state": "notConfigured" } | { "state": "available" } | { "state": "problem", problem: CredentialProblem, };
+
+/**
+ * 本次启动实际选用模型服务的来源。
+ */
+export type ModelSource = { "kind": "environment" } | { "kind": "settings", revision: number | null, };
+
+/**
+ * 本次启动实际选用的模型服务。启动时解析一次；之后保存的修订在下次启动生效。
+ */
+export type ActiveModel = { "kind": "notConfigured" } | { "kind": "ready", source: ModelSource, service: ModelServiceView, } | { "kind": "unusable", source: ModelSource, reason: string, };
+
+/**
+ * 模型服务设置面板读到的全部事实。
+ */
+export type ModelSettingsView = { 
+/**
+ * 最新的设置修订；从未保存为空。
+ */
+saved: SavedModelSettings | null, 
+/**
+ * `saved` 的命名凭证此刻的状态。
+ */
+credential: CredentialState, active: ActiveModel, 
+/**
+ * 命名凭证在登录钥匙串中的 service 名（由应用 identifier 派生）。
+ */
+keychainService: string, };
+
+/**
+ * 设置中的一项。
+ */
+export type ModelSettingsField = "label" | "baseUrl" | "modelId" | "credentialName" | "credential";
+
+/**
+ * 一次保存的结果。
+ */
+export type SaveModelSettings = { "outcome": "saved", view: ModelSettingsView, } | { "outcome": "notSaved", reason: NotSavedReason, };
+
+/**
+ * 设置没有保存的原因。除 `Store` 外，核心库与钥匙串都没有变化。
+ */
+export type NotSavedReason = { "kind": "invalid", field: ModelSettingsField, detail: string, } | { "kind": "carriesCredential", field: ModelSettingsField, } | { "kind": "keychain", problem: CredentialProblem, } | { "kind": "store", detail: string, credentialWritten: boolean, };
 
 /**
  * 从核心库读回的 Run。
@@ -263,7 +345,11 @@ export type ProviderBinding = { agentProvider: string, sdkPackage: string, sdkVe
 /**
  * Provider 实际使用的中继端点（不含 token）。
  */
-relayEndpoint: string, };
+relayEndpoint: string, 
+/**
+ * 受理时实际使用的凭证来源描述（不含值）；早于票 69 的 Run 没有记录，为空（缺失）。
+ */
+credentialSource: string | null, };
 
 export type ModelRequestView = { id: string, 
 /**
