@@ -1,0 +1,42 @@
+[
+  {
+    "source": "/tmp/durio48-49-standards-pdozeqhf/REPORT.md",
+    "archive": "standards/REPORT.md",
+    "sha256": "32b262db49e3fd9a7353091ea606acab7461e44356b791d15428fef7d13444b6"
+  },
+  {
+    "source": "/tmp/durio48-49-standards-pdozeqhf/identity-audit.json",
+    "archive": "standards/identity-audit.json",
+    "sha256": "d5c63382c4fbc60fcb623ba02ee2029c8cdbe152a883db653150ae5289889d5a"
+  },
+  {
+    "source": "/tmp/durio48-49-standards-pdozeqhf/checks-audit.json",
+    "archive": "standards/checks-audit.json",
+    "sha256": "da475206faa4ceb297403a5eb39328f1eb5375a833a41bbc35338ab642c6e3b4"
+  },
+  {
+    "source": "/tmp/durio-48-49-spec-hg1c0jqc/REPORT.md",
+    "archive": "spec/REPORT.md",
+    "sha256": "6e17796039687f7141a413bc1f4c72e9054b352e7b193f263ae6cbd32121989e"
+  },
+  {
+    "source": "/tmp/durio-48-49-spec-hg1c0jqc/identity.json",
+    "archive": "spec/identity.json",
+    "sha256": "eaa3b4e0611576f24f810b57542c1ce5b38d8912391a38254e90e59ad495ff6f"
+  },
+  {
+    "source": "/tmp/durio-48-49-spec-hg1c0jqc/merge-audit.json",
+    "archive": "spec/merge-audit.json",
+    "sha256": "9c55a4ac4969d977875f061ec0062880009fa47b811514a800657789565174e2"
+  },
+  {
+    "source": "/tmp/durio-48-49-spec-hg1c0jqc/evidence-audit.json",
+    "archive": "spec/evidence-audit.json",
+    "sha256": "0d9834a22711a1d55b0947d331e78f209aa1c0d4588e1eca5f74125cb22f47c6"
+  },
+  {
+    "source": "/tmp/durio-48-49-spec-hg1c0jqc/history-preservation-audit.json",
+    "archive": "spec/history-preservation-audit.json",
+    "sha256": "2d25334432fb3ec5b2e503b3981f5946f0610c7d584a7d29451a664d4e8c0f57"
+  }
+]

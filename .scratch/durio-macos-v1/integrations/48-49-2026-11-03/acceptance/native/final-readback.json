@@ -1,0 +1,13 @@
+{
+  "schema": 10,
+  "counts": {
+    "project": 1,
+    "workspace": 1,
+    "run": 0,
+    "session": 0,
+    "task": 0
+  },
+  "exitMarker": "",
+  "remainingSockets": [],
+  "userDataAreaStillUncreated": true
+}

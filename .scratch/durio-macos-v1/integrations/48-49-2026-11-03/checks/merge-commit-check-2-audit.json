@@ -1,0 +1,14 @@
+{
+  "candidate": "495c27f0c1381e58febd4f5a1426d4178891d503",
+  "runnerVerdictPreserved": "SOURCE_CHANGED",
+  "reason": "The command was git commit. It intentionally changed HEAD from 1450807e to the merge commit after the pre-commit pnpm check passed. evidence.mjs also compares Git identity, so the receipt is not PASS.",
+  "commandExitCode": 0,
+  "preCommitHook": "PASS; pnpm check exitCode 0",
+  "inputCount": 98,
+  "inputsBeforeAfterAndCommittedCandidateMatch": true,
+  "rawArtifactsMatch": true,
+  "rustPassed": 218,
+  "nodePassed": 113,
+  "totalPassed": 331,
+  "claim": "Raw project check passed for exactly these committed inputs; supplemental audit, not a rewritten runner verdict."
+}

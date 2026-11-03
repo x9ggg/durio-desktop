@@ -1,0 +1,5 @@
+候选：495c27f0c1381e58febd4f5a1426d4178891d503
+空项目：/tmp/iyq17s8wm/empty-project
+普通项目：/tmp/iyq17s8wm/existing-project
+模型未配置；本次使用隔离数据区。退出应用用 Command-Q。
+启动日志：/tmp/iyq17s8wm/launch-20261103T102636.369447Z.log

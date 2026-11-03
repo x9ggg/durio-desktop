@@ -22,7 +22,7 @@
 4. 对组合候选及必要整合差异进行独立 Standards/Spec 核对，复用各票已闭合结论。
 5. 准备隔离数据区的桌面构建、启动入口、验收步骤与证据索引；不读取真实应用数据库、凭证或调用真实模型，不重置 TCC，不把准备工作写成用户验收完成。
 
-运行结果及验收包在完成后追加。本文件当前是计划，不宣称以上步骤已通过。
+上述为执行前计划；实际结果与限制见下方交付结果。
 
 ## 首次整合检查与夹具适配
 
@@ -31,3 +31,21 @@
 随后 `checks/fixture-red/` 在明确源码输入上复现同一 6 项失败，输入前后一致。仅修正测试夹具：将 P0 之后的迁移放进一个事务，与生产迁移的延迟外键检查边界一致，并保留原用例和断言；产品迁移逻辑未改。重试完整检查的输入改为明确的受 Git 跟踪源码／配置，排除自动生成的 Tauri schema。原失败与无效证据均保留。
 
 第一次夹具修复后的运行（`checks/fixture-green/`，19 passed／1 failed／2 ignored）进一步暴露原损坏版本夹具把“翻转当前版本最高位”与写死的 v7 负数断言混用；schema 到 10 后得到 -2147483638。现仅将损坏字段固定写成原用例断言的 -2147483641，保留全部行为断言，使输入不随 CURRENT 漂移。中间失败原样保留。
+
+## 交付结果
+
+整合代码提交：`495c27f0c1381e58febd4f5a1426d4178891d503`（双亲分别为 `1450807e`、`6b505dc5`）；后续提交仅记录、证据与验收启动器。唯一超出双方自动合并的源码变化是 `store/startup/tests.rs` 两处夹具适配；产品逻辑与迁移编号未另改。
+
+| 项目 | 实际结果与证据 |
+| --- | --- |
+| 夹具回归 | 6 项既有失败用例稳定 RED；中间 19 passed／1 failed 原样保留；最终相关启动套件 20 passed／2 ignored（`checks/fixture-green-2/`） |
+| 项目全量检查 | 提交 hook 的 `pnpm check` exit 0；Rust 218＋Node 113＝331 passed。`checks/merge-commit-check-2/receipt.json` 仍为 SOURCE_CHANGED，因为被包裹的 git commit 改变 HEAD；[补充审计](checks/merge-commit-check-2-audit.json)与两路独立审计证明 98 个输入前后／最终候选一致、原始产物哈希一致。保留工具原判，不改写为 PASS，也不因纯记录阶段重跑 |
+| 显式镜像 | 输入有 7 处变化，重新运行两个 ignored 用例，2 passed；`checks/volumes-green/receipt.json` 为 PASS |
+| 构建 | 监督器与 ad-hoc 验收 bundle 构建 PASS；补入同候选监督器并重签／verify，见 `acceptance/packaging.json` |
+| 独立复审 | [Standards](reviews/standards/REPORT.md) 0 项硬违规／缺陷／smell；[Spec](reviews/spec/REPORT.md) 0 项新增发现。8 份材料原字节归档，来源见 `reviews/SOURCE-SHA256.json` |
+| 原生冒烟 | 新库 v10、Gateway 连接、空目录打开、取消保留当前项、同目录重开复用、根卷拒绝、正常退出与重启保持身份；6 张截图及 AX 见 `acceptance/native/`。最终合成库 1 Project／1 Workspace、0 Run／Session／Task，退出标记清空、无剩余 socket |
+| 用户验收入口 | [启动验收.command](acceptance/启动验收.command)；[验收说明](acceptance/README.md)。独立用户数据区尚未建立核心库，与冒烟数据区分开。启动时核对来源和二进制哈希 |
+
+当前界面冒烟仅适用于本次 bundle 与 `acceptance/build-manifest.json` 的身份，不覆盖历史截图，也不替代用户接受。外接卷 TCC 属性读取、持锁授权窗响应性及稳定签名仍未验证；旧卷身份边界继续保留。本次为 repo 支持的开发验收包，不宣称票 74 或 P1 整体验收完成。
+
+票 48 保持已接受关闭；票 49 保持 open，完成后交用户验收；父票 47、票 50 与两个原工作区未改。不推送、不合并主线、不写 GitHub。

@@ -1,0 +1,13 @@
+{
+  "oldEvidence": "review-2/checks/green-r2-volumes",
+  "changedInputs": [
+    "apps/desktop/src-tauri/Cargo.toml",
+    "apps/desktop/src-tauri/src/data_area.rs",
+    "apps/desktop/src-tauri/src/host.rs",
+    "apps/desktop/src-tauri/src/store/startup.rs",
+    "apps/desktop/src-tauri/src/store/startup/tests.rs",
+    "Cargo.lock",
+    "crates/protocol/src/app.rs"
+  ],
+  "decision": "Reran two ignored cases explicitly; new receipt PASS"
+}

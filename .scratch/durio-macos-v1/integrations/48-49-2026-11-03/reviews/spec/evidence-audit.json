@@ -1,0 +1,158 @@
+{
+  "rustPassed": 218,
+  "nodePassed": 113,
+  "totalPassed": 331,
+  "hookSummary": {
+    "status": "PASS",
+    "documents": {
+      "status": "PASS",
+      "checked": [
+        ".scratch/durio-macos-v1/README.md",
+        ".scratch/durio-macos-v1/SYNC.md",
+        ".scratch/durio-macos-v1/issues/49-open-workspace.md"
+      ],
+      "failed": [],
+      "excluded": [
+        ".scratch/durio-macos-v1/deliveries/49-open-workspace/README.md",
+        ".scratch/durio-macos-v1/deliveries/49-open-workspace/review-1/materials/coordinator/REPORT.md",
+        ".scratch/durio-macos-v1/deliveries/49-open-workspace/review-1/materials/coordinator/spec-review.md",
+        ".scratch/durio-macos-v1/deliveries/49-open-workspace/review-1/materials/coordinator/standards-review.md",
+        ".scratch/durio-macos-v1/deliveries/49-open-workspace/review-1/materials/spec-probe/report.md",
+        ".scratch/durio-macos-v1/deliveries/49-open-workspace/review-1/materials/standards-probe/standards-review.md",
+        ".scratch/durio-macos-v1/deliveries/49-open-workspace/review-2/checks/volume-facts/README.md",
+        ".scratch/durio-macos-v1/deliveries/49-open-workspace/review-2/materials/coordinator/REPORT.md",
+        ".scratch/durio-macos-v1/deliveries/49-open-workspace/review-2/materials/coordinator/cross-volume/spec-supplement-volume-cli.md",
+        ".scratch/durio-macos-v1/deliveries/49-open-workspace/review-2/materials/coordinator/spec-review.md",
+        ".scratch/durio-macos-v1/deliveries/49-open-workspace/review-2/materials/coordinator/standards-review.md",
+        ".scratch/durio-macos-v1/deliveries/49-open-workspace/review-2/materials/spec-probe/spec-review.md",
+        ".scratch/durio-macos-v1/deliveries/49-open-workspace/review-2/materials/spec-probe/spec-supplement-volume-cli.md",
+        ".scratch/durio-macos-v1/deliveries/49-open-workspace/review-2/materials/standards-probe/REPORT.md",
+        ".scratch/durio-macos-v1/deliveries/49-open-workspace/review-3/README.md",
+        ".scratch/durio-macos-v1/deliveries/49-open-workspace/review-3/materials/REPORT.md",
+        ".scratch/durio-macos-v1/deliveries/49-open-workspace/review-3/materials/spec-spec-review.md",
+        ".scratch/durio-macos-v1/deliveries/49-open-workspace/review-3/materials/standards-REPORT.md",
+        ".scratch/durio-macos-v1/integrations/48-49-2026-11-03/README.md"
+      ]
+    },
+    "checks": "pnpm check",
+    "exitCode": 0
+  },
+  "candidate": "495c27f0c1381e58febd4f5a1426d4178891d503",
+  "rawReceiptVerdictPreserved": "SOURCE_CHANGED",
+  "auditType": "Independent supplemental applicability audit; no runner verdict rewrite",
+  "evidence": [
+    {
+      "name": "merge-commit-check",
+      "receiptSha256": "db58c885a4bb2e4c65061bb6989ea1418bf18f3f3afc3e75f7f602fede93063c",
+      "verdict": "SOURCE_CHANGED",
+      "process": {
+        "exitCode": 1,
+        "signal": null,
+        "timedOut": false,
+        "error": null
+      },
+      "beforeHead": "1450807e15a7456135d067c8da3950bfccb99e9a",
+      "inputCount": 97,
+      "beforeAfterSame": false,
+      "allArtifactsMatch": true,
+      "candidateInputMismatches": [
+        "apps/desktop/src-tauri/src/store/startup/tests.rs"
+      ],
+      "worktreeInputMismatches": [
+        "apps/desktop/src-tauri/src/store/startup/tests.rs"
+      ],
+      "testCounts": {}
+    },
+    {
+      "name": "fixture-red",
+      "receiptSha256": "3081633ed2b14f2d1f5dfa0a242a63a663f2ef33db8ee182efd898a0a140b452",
+      "verdict": "TEST_FAILED",
+      "process": {
+        "exitCode": 101,
+        "signal": null,
+        "timedOut": false,
+        "error": null
+      },
+      "beforeHead": "1450807e15a7456135d067c8da3950bfccb99e9a",
+      "inputCount": 49,
+      "beforeAfterSame": true,
+      "allArtifactsMatch": true,
+      "candidateInputMismatches": [
+        "apps/desktop/src-tauri/src/store/startup/tests.rs"
+      ],
+      "worktreeInputMismatches": [
+        "apps/desktop/src-tauri/src/store/startup/tests.rs"
+      ],
+      "testCounts": {
+        "passed": 14,
+        "failed": 6,
+        "skipped": 2
+      }
+    },
+    {
+      "name": "fixture-green",
+      "receiptSha256": "1968d8127451f27efffc06067d4bb3360fb6fef7e653b355e9f63babbb65b3ce",
+      "verdict": "TEST_FAILED",
+      "process": {
+        "exitCode": 101,
+        "signal": null,
+        "timedOut": false,
+        "error": null
+      },
+      "beforeHead": "1450807e15a7456135d067c8da3950bfccb99e9a",
+      "inputCount": 49,
+      "beforeAfterSame": true,
+      "allArtifactsMatch": true,
+      "candidateInputMismatches": [
+        "apps/desktop/src-tauri/src/store/startup/tests.rs"
+      ],
+      "worktreeInputMismatches": [
+        "apps/desktop/src-tauri/src/store/startup/tests.rs"
+      ],
+      "testCounts": {
+        "passed": 19,
+        "skipped": 2,
+        "failed": 1
+      }
+    },
+    {
+      "name": "fixture-green-2",
+      "receiptSha256": "98be070d37b6e311cf9e107fb41fa81ff48dd4337e46296df031a5f2026505cd",
+      "verdict": "PASS",
+      "process": {
+        "exitCode": 0,
+        "signal": null,
+        "timedOut": false,
+        "error": null
+      },
+      "beforeHead": "1450807e15a7456135d067c8da3950bfccb99e9a",
+      "inputCount": 49,
+      "beforeAfterSame": true,
+      "allArtifactsMatch": true,
+      "candidateInputMismatches": [],
+      "worktreeInputMismatches": [],
+      "testCounts": {
+        "passed": 20,
+        "skipped": 2
+      }
+    },
+    {
+      "name": "merge-commit-check-2",
+      "receiptSha256": "4ff977af572e84836622c82c41537833fa96120a90ef1a1084d63a21c93b4e99",
+      "verdict": "SOURCE_CHANGED",
+      "process": {
+        "exitCode": 0,
+        "signal": null,
+        "timedOut": false,
+        "error": null
+      },
+      "beforeHead": "1450807e15a7456135d067c8da3950bfccb99e9a",
+      "inputCount": 98,
+      "beforeAfterSame": true,
+      "allArtifactsMatch": true,
+      "candidateInputMismatches": [],
+      "worktreeInputMismatches": [],
+      "testCounts": {}
+    }
+  ]
+}

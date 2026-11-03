@@ -1,0 +1,1018 @@
+{
+  "candidate": "495c27f0c1381e58febd4f5a1426d4178891d503",
+  "recordedVerdict": "SOURCE_CHANGED",
+  "receiptUnmodified": true,
+  "sourceInputs": [
+    {
+      "path": ".githooks/pre-commit",
+      "before": "8b504c663ac10df70420d2669e07a2b0dd2aca45f45b705e40d607fddead703d",
+      "after": "8b504c663ac10df70420d2669e07a2b0dd2aca45f45b705e40d607fddead703d",
+      "committed": "8b504c663ac10df70420d2669e07a2b0dd2aca45f45b705e40d607fddead703d",
+      "current": "8b504c663ac10df70420d2669e07a2b0dd2aca45f45b705e40d607fddead703d",
+      "matches": true
+    },
+    {
+      "path": ".prettierignore",
+      "before": "e2c3088758c2ec7242e20267fc9e3ce23f633008dd3123eb0a372863b543da47",
+      "after": "e2c3088758c2ec7242e20267fc9e3ce23f633008dd3123eb0a372863b543da47",
+      "committed": "e2c3088758c2ec7242e20267fc9e3ce23f633008dd3123eb0a372863b543da47",
+      "current": "e2c3088758c2ec7242e20267fc9e3ce23f633008dd3123eb0a372863b543da47",
+      "matches": true
+    },
+    {
+      "path": ".prettierrc.json",
+      "before": "3fe5097c99332a687b34277b7e330b7cadd8de8bce1ce99281822f340adb4f3d",
+      "after": "3fe5097c99332a687b34277b7e330b7cadd8de8bce1ce99281822f340adb4f3d",
+      "committed": "3fe5097c99332a687b34277b7e330b7cadd8de8bce1ce99281822f340adb4f3d",
+      "current": "3fe5097c99332a687b34277b7e330b7cadd8de8bce1ce99281822f340adb4f3d",
+      "matches": true
+    },
+    {
+      "path": "apps/desktop/index.html",
+      "before": "239b2fba7afb7afdb85421bc0e9ba151be3b9ff77f849c74f5a6590bdea79b90",
+      "after": "239b2fba7afb7afdb85421bc0e9ba151be3b9ff77f849c74f5a6590bdea79b90",
+      "committed": "239b2fba7afb7afdb85421bc0e9ba151be3b9ff77f849c74f5a6590bdea79b90",
+      "current": "239b2fba7afb7afdb85421bc0e9ba151be3b9ff77f849c74f5a6590bdea79b90",
+      "matches": true
+    },
+    {
+      "path": "apps/desktop/package.json",
+      "before": "cca0776b0f84db5725244f92e1d3dcba951f7aaf4275be4ae7e3926d11688a3b",
+      "after": "cca0776b0f84db5725244f92e1d3dcba951f7aaf4275be4ae7e3926d11688a3b",
+      "committed": "cca0776b0f84db5725244f92e1d3dcba951f7aaf4275be4ae7e3926d11688a3b",
+      "current": "cca0776b0f84db5725244f92e1d3dcba951f7aaf4275be4ae7e3926d11688a3b",
+      "matches": true
+    },
+    {
+      "path": "apps/desktop/src-tauri/build.rs",
+      "before": "487059eaf8a947b80f20a9aacac038a5047b2ad69d2401b827376c67d6fe847f",
+      "after": "487059eaf8a947b80f20a9aacac038a5047b2ad69d2401b827376c67d6fe847f",
+      "committed": "487059eaf8a947b80f20a9aacac038a5047b2ad69d2401b827376c67d6fe847f",
+      "current": "487059eaf8a947b80f20a9aacac038a5047b2ad69d2401b827376c67d6fe847f",
+      "matches": true
+    },
+    {
+      "path": "apps/desktop/src-tauri/capabilities/default.json",
+      "before": "42077aaa0dc58dee4bbbde9f30fe3f32501e45a93140aadf304ceb9ef16334b5",
+      "after": "42077aaa0dc58dee4bbbde9f30fe3f32501e45a93140aadf304ceb9ef16334b5",
+      "committed": "42077aaa0dc58dee4bbbde9f30fe3f32501e45a93140aadf304ceb9ef16334b5",
+      "current": "42077aaa0dc58dee4bbbde9f30fe3f32501e45a93140aadf304ceb9ef16334b5",
+      "matches": true
+    },
+    {
+      "path": "apps/desktop/src-tauri/Cargo.toml",
+      "before": "e62c8cb75d69ca03cea12e206f5d571518112801fc258355de462d921460be55",
+      "after": "e62c8cb75d69ca03cea12e206f5d571518112801fc258355de462d921460be55",
+      "committed": "e62c8cb75d69ca03cea12e206f5d571518112801fc258355de462d921460be55",
+      "current": "e62c8cb75d69ca03cea12e206f5d571518112801fc258355de462d921460be55",
+      "matches": true
+    },
+    {
+      "path": "apps/desktop/src-tauri/icons/128x128.png",
+      "before": "4f21e6def40e7570880520a428b2e75d126eb9fa34abbe86293b36a3f325d232",
+      "after": "4f21e6def40e7570880520a428b2e75d126eb9fa34abbe86293b36a3f325d232",
+      "committed": "4f21e6def40e7570880520a428b2e75d126eb9fa34abbe86293b36a3f325d232",
+      "current": "4f21e6def40e7570880520a428b2e75d126eb9fa34abbe86293b36a3f325d232",
+      "matches": true
+    },
+    {
+      "path": "apps/desktop/src-tauri/icons/128x128@2x.png",
+      "before": "16db6d8f47b29389ccf7771bc6562c488ea3696018f01b33788d6d2b00a0c68c",
+      "after": "16db6d8f47b29389ccf7771bc6562c488ea3696018f01b33788d6d2b00a0c68c",
+      "committed": "16db6d8f47b29389ccf7771bc6562c488ea3696018f01b33788d6d2b00a0c68c",
+      "current": "16db6d8f47b29389ccf7771bc6562c488ea3696018f01b33788d6d2b00a0c68c",
+      "matches": true
+    },
+    {
+      "path": "apps/desktop/src-tauri/icons/32x32.png",
+      "before": "e72313c6d5b022942311a3ff6378223f2b17f5fd39f796f885b10044ada92767",
+      "after": "e72313c6d5b022942311a3ff6378223f2b17f5fd39f796f885b10044ada92767",
+      "committed": "e72313c6d5b022942311a3ff6378223f2b17f5fd39f796f885b10044ada92767",
+      "current": "e72313c6d5b022942311a3ff6378223f2b17f5fd39f796f885b10044ada92767",
+      "matches": true
+    },
+    {
+      "path": "apps/desktop/src-tauri/icons/icon.icns",
+      "before": "e960a71eefe30c34618e5dc5e3ce88b7f3bfcfdf4bf9f6bda7ef8f01c909f2d1",
+      "after": "e960a71eefe30c34618e5dc5e3ce88b7f3bfcfdf4bf9f6bda7ef8f01c909f2d1",
+      "committed": "e960a71eefe30c34618e5dc5e3ce88b7f3bfcfdf4bf9f6bda7ef8f01c909f2d1",
+      "current": "e960a71eefe30c34618e5dc5e3ce88b7f3bfcfdf4bf9f6bda7ef8f01c909f2d1",
+      "matches": true
+    },
+    {
+      "path": "apps/desktop/src-tauri/icons/icon.png",
+      "before": "663d491e6e62dcba9f49d637b9eb75a8825f99f600cfc308fd3c98f1fe08637a",
+      "after": "663d491e6e62dcba9f49d637b9eb75a8825f99f600cfc308fd3c98f1fe08637a",
+      "committed": "663d491e6e62dcba9f49d637b9eb75a8825f99f600cfc308fd3c98f1fe08637a",
+      "current": "663d491e6e62dcba9f49d637b9eb75a8825f99f600cfc308fd3c98f1fe08637a",
+      "matches": true
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/blob_store.rs",
+      "before": "f5899e51051d948a47061145a8396003d6f95cdab77a2e700c5031e9161f65f8",
+      "after": "f5899e51051d948a47061145a8396003d6f95cdab77a2e700c5031e9161f65f8",
+      "committed": "f5899e51051d948a47061145a8396003d6f95cdab77a2e700c5031e9161f65f8",
+      "current": "f5899e51051d948a47061145a8396003d6f95cdab77a2e700c5031e9161f65f8",
+      "matches": true
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/data_area.rs",
+      "before": "acca3b4eac000bbb1cda974e222049c263b462231ddd14650ceac6d2d40129b9",
+      "after": "acca3b4eac000bbb1cda974e222049c263b462231ddd14650ceac6d2d40129b9",
+      "committed": "acca3b4eac000bbb1cda974e222049c263b462231ddd14650ceac6d2d40129b9",
+      "current": "acca3b4eac000bbb1cda974e222049c263b462231ddd14650ceac6d2d40129b9",
+      "matches": true
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/gateway.rs",
+      "before": "fa1d46872495d4099e4c4cba1b741f4d9b4c6437db1ba5d760acb38b60eef1e3",
+      "after": "fa1d46872495d4099e4c4cba1b741f4d9b4c6437db1ba5d760acb38b60eef1e3",
+      "committed": "fa1d46872495d4099e4c4cba1b741f4d9b4c6437db1ba5d760acb38b60eef1e3",
+      "current": "fa1d46872495d4099e4c4cba1b741f4d9b4c6437db1ba5d760acb38b60eef1e3",
+      "matches": true
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/host.rs",
+      "before": "dc5ecb40343ad8844180d44e103545c502bba64c5e9322f1d0e854bf7bc17c2b",
+      "after": "dc5ecb40343ad8844180d44e103545c502bba64c5e9322f1d0e854bf7bc17c2b",
+      "committed": "dc5ecb40343ad8844180d44e103545c502bba64c5e9322f1d0e854bf7bc17c2b",
+      "current": "dc5ecb40343ad8844180d44e103545c502bba64c5e9322f1d0e854bf7bc17c2b",
+      "matches": true
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/main.rs",
+      "before": "6e18ff167ae4cb66e144087c948a77d6f768f19551d131a06b5c61db0d8884c0",
+      "after": "6e18ff167ae4cb66e144087c948a77d6f768f19551d131a06b5c61db0d8884c0",
+      "committed": "6e18ff167ae4cb66e144087c948a77d6f768f19551d131a06b5c61db0d8884c0",
+      "current": "6e18ff167ae4cb66e144087c948a77d6f768f19551d131a06b5c61db0d8884c0",
+      "matches": true
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/model_service.rs",
+      "before": "16f2f3f57304b927e1c0387aebd5eee055897a710895c3331a03cf9612a9a738",
+      "after": "16f2f3f57304b927e1c0387aebd5eee055897a710895c3331a03cf9612a9a738",
+      "committed": "16f2f3f57304b927e1c0387aebd5eee055897a710895c3331a03cf9612a9a738",
+      "current": "16f2f3f57304b927e1c0387aebd5eee055897a710895c3331a03cf9612a9a738",
+      "matches": true
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/redact.rs",
+      "before": "ab1b41c0ad2c9819bd90d67dab3951dde3c21d62bd062345479733f130f586f5",
+      "after": "ab1b41c0ad2c9819bd90d67dab3951dde3c21d62bd062345479733f130f586f5",
+      "committed": "ab1b41c0ad2c9819bd90d67dab3951dde3c21d62bd062345479733f130f586f5",
+      "current": "ab1b41c0ad2c9819bd90d67dab3951dde3c21d62bd062345479733f130f586f5",
+      "matches": true
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/relay.rs",
+      "before": "1d86311b10305a192384d153cd8eec21009390577a007b0eb2440666e3bf8643",
+      "after": "1d86311b10305a192384d153cd8eec21009390577a007b0eb2440666e3bf8643",
+      "committed": "1d86311b10305a192384d153cd8eec21009390577a007b0eb2440666e3bf8643",
+      "current": "1d86311b10305a192384d153cd8eec21009390577a007b0eb2440666e3bf8643",
+      "matches": true
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/relay/tests.rs",
+      "before": "c4bac2805786eeb5b5ff0eb5376a2cbda5e2ff47036d6b9dad310d44c08ed28a",
+      "after": "c4bac2805786eeb5b5ff0eb5376a2cbda5e2ff47036d6b9dad310d44c08ed28a",
+      "committed": "c4bac2805786eeb5b5ff0eb5376a2cbda5e2ff47036d6b9dad310d44c08ed28a",
+      "current": "c4bac2805786eeb5b5ff0eb5376a2cbda5e2ff47036d6b9dad310d44c08ed28a",
+      "matches": true
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/run_manager.rs",
+      "before": "6952543e7f8864a68ec25bb82daada5a48f45337fce5491a5e219275242a3480",
+      "after": "6952543e7f8864a68ec25bb82daada5a48f45337fce5491a5e219275242a3480",
+      "committed": "6952543e7f8864a68ec25bb82daada5a48f45337fce5491a5e219275242a3480",
+      "current": "6952543e7f8864a68ec25bb82daada5a48f45337fce5491a5e219275242a3480",
+      "matches": true
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/run_manager/tests.rs",
+      "before": "b07d631c420a289fd27fa46acd1f1c9b56d34d541c1d30c5e0386d73a11feea5",
+      "after": "b07d631c420a289fd27fa46acd1f1c9b56d34d541c1d30c5e0386d73a11feea5",
+      "committed": "b07d631c420a289fd27fa46acd1f1c9b56d34d541c1d30c5e0386d73a11feea5",
+      "current": "b07d631c420a289fd27fa46acd1f1c9b56d34d541c1d30c5e0386d73a11feea5",
+      "matches": true
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/shared.rs",
+      "before": "e2621fa7188ecab31337687c23de1621cd11c85b306aa1c495e1db4228e6ba45",
+      "after": "e2621fa7188ecab31337687c23de1621cd11c85b306aa1c495e1db4228e6ba45",
+      "committed": "e2621fa7188ecab31337687c23de1621cd11c85b306aa1c495e1db4228e6ba45",
+      "current": "e2621fa7188ecab31337687c23de1621cd11c85b306aa1c495e1db4228e6ba45",
+      "matches": true
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/store.rs",
+      "before": "98f4ffdc9bd11ea0002c0bf77a2da95b49cfceee4a828999dc7f0766326afa05",
+      "after": "98f4ffdc9bd11ea0002c0bf77a2da95b49cfceee4a828999dc7f0766326afa05",
+      "committed": "98f4ffdc9bd11ea0002c0bf77a2da95b49cfceee4a828999dc7f0766326afa05",
+      "current": "98f4ffdc9bd11ea0002c0bf77a2da95b49cfceee4a828999dc7f0766326afa05",
+      "matches": true
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/store/runs.rs",
+      "before": "f216b2f905ae88884f33a37c1e1002db0b1e3b1e64cf32c4e256d5d0fd15b8a8",
+      "after": "f216b2f905ae88884f33a37c1e1002db0b1e3b1e64cf32c4e256d5d0fd15b8a8",
+      "committed": "f216b2f905ae88884f33a37c1e1002db0b1e3b1e64cf32c4e256d5d0fd15b8a8",
+      "current": "f216b2f905ae88884f33a37c1e1002db0b1e3b1e64cf32c4e256d5d0fd15b8a8",
+      "matches": true
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/store/startup.rs",
+      "before": "76a74c99a0f67068a5f10b703f3ecb9ca5165476e8479753f2bc5cfd4bade130",
+      "after": "76a74c99a0f67068a5f10b703f3ecb9ca5165476e8479753f2bc5cfd4bade130",
+      "committed": "76a74c99a0f67068a5f10b703f3ecb9ca5165476e8479753f2bc5cfd4bade130",
+      "current": "76a74c99a0f67068a5f10b703f3ecb9ca5165476e8479753f2bc5cfd4bade130",
+      "matches": true
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/store/startup/tests.rs",
+      "before": "9a97a40140608c3248932c424f95ab001c23a972105ffc45b5d67cc49d759af2",
+      "after": "9a97a40140608c3248932c424f95ab001c23a972105ffc45b5d67cc49d759af2",
+      "committed": "9a97a40140608c3248932c424f95ab001c23a972105ffc45b5d67cc49d759af2",
+      "current": "9a97a40140608c3248932c424f95ab001c23a972105ffc45b5d67cc49d759af2",
+      "matches": true
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/store/tools.rs",
+      "before": "4b0eddc38a04b41abfb9d739e47b01e33127aab9acf84b2d531986a769cc08d9",
+      "after": "4b0eddc38a04b41abfb9d739e47b01e33127aab9acf84b2d531986a769cc08d9",
+      "committed": "4b0eddc38a04b41abfb9d739e47b01e33127aab9acf84b2d531986a769cc08d9",
+      "current": "4b0eddc38a04b41abfb9d739e47b01e33127aab9acf84b2d531986a769cc08d9",
+      "matches": true
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/supervisor.rs",
+      "before": "5b9cdc23e9fdaf4fa6f170b025bdd3db3adf816966bbb04f3161c3a391a33a12",
+      "after": "5b9cdc23e9fdaf4fa6f170b025bdd3db3adf816966bbb04f3161c3a391a33a12",
+      "committed": "5b9cdc23e9fdaf4fa6f170b025bdd3db3adf816966bbb04f3161c3a391a33a12",
+      "current": "5b9cdc23e9fdaf4fa6f170b025bdd3db3adf816966bbb04f3161c3a391a33a12",
+      "matches": true
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/test_support.rs",
+      "before": "dd6f7d5cc7acb7f1923ddc118bd4135b0355bb7d2887d928767e3e13dd4e2ec4",
+      "after": "dd6f7d5cc7acb7f1923ddc118bd4135b0355bb7d2887d928767e3e13dd4e2ec4",
+      "committed": "dd6f7d5cc7acb7f1923ddc118bd4135b0355bb7d2887d928767e3e13dd4e2ec4",
+      "current": "dd6f7d5cc7acb7f1923ddc118bd4135b0355bb7d2887d928767e3e13dd4e2ec4",
+      "matches": true
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/workspace.rs",
+      "before": "cc4e098ad0e161ea8977f89df9eb1e25357ddc75123445e0d7e8fbb127480703",
+      "after": "cc4e098ad0e161ea8977f89df9eb1e25357ddc75123445e0d7e8fbb127480703",
+      "committed": "cc4e098ad0e161ea8977f89df9eb1e25357ddc75123445e0d7e8fbb127480703",
+      "current": "cc4e098ad0e161ea8977f89df9eb1e25357ddc75123445e0d7e8fbb127480703",
+      "matches": true
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/workspace/tests.rs",
+      "before": "249e73ba3f653e0bb84c8777ef3468743374517738a5ea7651d75711e504e2ae",
+      "after": "249e73ba3f653e0bb84c8777ef3468743374517738a5ea7651d75711e504e2ae",
+      "committed": "249e73ba3f653e0bb84c8777ef3468743374517738a5ea7651d75711e504e2ae",
+      "current": "249e73ba3f653e0bb84c8777ef3468743374517738a5ea7651d75711e504e2ae",
+      "matches": true
+    },
+    {
+      "path": "apps/desktop/src-tauri/tauri.conf.json",
+      "before": "8bd4e82b3074cd37ef3bdfa6acc4cf3b69f6b82c898239d8b1f063bb181cd843",
+      "after": "8bd4e82b3074cd37ef3bdfa6acc4cf3b69f6b82c898239d8b1f063bb181cd843",
+      "committed": "8bd4e82b3074cd37ef3bdfa6acc4cf3b69f6b82c898239d8b1f063bb181cd843",
+      "current": "8bd4e82b3074cd37ef3bdfa6acc4cf3b69f6b82c898239d8b1f063bb181cd843",
+      "matches": true
+    },
+    {
+      "path": "apps/desktop/src/App.tsx",
+      "before": "cd87f5bf99afdf875cf0c65760587d3a47a17ced13b9a4f49a9066f821811e8b",
+      "after": "cd87f5bf99afdf875cf0c65760587d3a47a17ced13b9a4f49a9066f821811e8b",
+      "committed": "cd87f5bf99afdf875cf0c65760587d3a47a17ced13b9a4f49a9066f821811e8b",
+      "current": "cd87f5bf99afdf875cf0c65760587d3a47a17ced13b9a4f49a9066f821811e8b",
+      "matches": true
+    },
+    {
+      "path": "apps/desktop/src/gatewayStatusFeed.test.ts",
+      "before": "b39bcc9792cb992aca484250fe106bbebd8dd83cc2c879ceaae37e18c466655d",
+      "after": "b39bcc9792cb992aca484250fe106bbebd8dd83cc2c879ceaae37e18c466655d",
+      "committed": "b39bcc9792cb992aca484250fe106bbebd8dd83cc2c879ceaae37e18c466655d",
+      "current": "b39bcc9792cb992aca484250fe106bbebd8dd83cc2c879ceaae37e18c466655d",
+      "matches": true
+    },
+    {
+      "path": "apps/desktop/src/gatewayStatusFeed.ts",
+      "before": "666fa47d12cd7d2a8f30365f48d46644c4ba3a5af3763366504f16d87da4d4f4",
+      "after": "666fa47d12cd7d2a8f30365f48d46644c4ba3a5af3763366504f16d87da4d4f4",
+      "committed": "666fa47d12cd7d2a8f30365f48d46644c4ba3a5af3763366504f16d87da4d4f4",
+      "current": "666fa47d12cd7d2a8f30365f48d46644c4ba3a5af3763366504f16d87da4d4f4",
+      "matches": true
+    },
+    {
+      "path": "apps/desktop/src/gatewayView.test.ts",
+      "before": "9bc73a40882c4c552447de99c740c8108b9f142e0b4213efc7f00b08910d624d",
+      "after": "9bc73a40882c4c552447de99c740c8108b9f142e0b4213efc7f00b08910d624d",
+      "committed": "9bc73a40882c4c552447de99c740c8108b9f142e0b4213efc7f00b08910d624d",
+      "current": "9bc73a40882c4c552447de99c740c8108b9f142e0b4213efc7f00b08910d624d",
+      "matches": true
+    },
+    {
+      "path": "apps/desktop/src/gatewayView.ts",
+      "before": "a46e39970b1c5d71e9dc99907b96dbbef460ed3ccea4a5bf6769f75e296f210b",
+      "after": "a46e39970b1c5d71e9dc99907b96dbbef460ed3ccea4a5bf6769f75e296f210b",
+      "committed": "a46e39970b1c5d71e9dc99907b96dbbef460ed3ccea4a5bf6769f75e296f210b",
+      "current": "a46e39970b1c5d71e9dc99907b96dbbef460ed3ccea4a5bf6769f75e296f210b",
+      "matches": true
+    },
+    {
+      "path": "apps/desktop/src/main.tsx",
+      "before": "bc4f8d0cf9618181f0e8e72a2a1f0473673215bd332e248030ed4dd7be63e8b6",
+      "after": "bc4f8d0cf9618181f0e8e72a2a1f0473673215bd332e248030ed4dd7be63e8b6",
+      "committed": "bc4f8d0cf9618181f0e8e72a2a1f0473673215bd332e248030ed4dd7be63e8b6",
+      "current": "bc4f8d0cf9618181f0e8e72a2a1f0473673215bd332e248030ed4dd7be63e8b6",
+      "matches": true
+    },
+    {
+      "path": "apps/desktop/src/RunsPanel.tsx",
+      "before": "20028c4e049b54c53511b51ba50180ba07b2361ada31daa91b814614c443d8c3",
+      "after": "20028c4e049b54c53511b51ba50180ba07b2361ada31daa91b814614c443d8c3",
+      "committed": "20028c4e049b54c53511b51ba50180ba07b2361ada31daa91b814614c443d8c3",
+      "current": "20028c4e049b54c53511b51ba50180ba07b2361ada31daa91b814614c443d8c3",
+      "matches": true
+    },
+    {
+      "path": "apps/desktop/src/runView.test.ts",
+      "before": "7e37eae9c876d266a6e1388bbf0504e5a334e6923b7fd9285eb9bc959ebd7265",
+      "after": "7e37eae9c876d266a6e1388bbf0504e5a334e6923b7fd9285eb9bc959ebd7265",
+      "committed": "7e37eae9c876d266a6e1388bbf0504e5a334e6923b7fd9285eb9bc959ebd7265",
+      "current": "7e37eae9c876d266a6e1388bbf0504e5a334e6923b7fd9285eb9bc959ebd7265",
+      "matches": true
+    },
+    {
+      "path": "apps/desktop/src/runView.ts",
+      "before": "408f60d154007f6434bf45d96c3cae273b4685bd6477553ff6bc50b95009694e",
+      "after": "408f60d154007f6434bf45d96c3cae273b4685bd6477553ff6bc50b95009694e",
+      "committed": "408f60d154007f6434bf45d96c3cae273b4685bd6477553ff6bc50b95009694e",
+      "current": "408f60d154007f6434bf45d96c3cae273b4685bd6477553ff6bc50b95009694e",
+      "matches": true
+    },
+    {
+      "path": "apps/desktop/src/startupView.test.ts",
+      "before": "bf65c98e7abe190511bf92272fc9c77eccb27aed504531a5b9a9572239b35e2a",
+      "after": "bf65c98e7abe190511bf92272fc9c77eccb27aed504531a5b9a9572239b35e2a",
+      "committed": "bf65c98e7abe190511bf92272fc9c77eccb27aed504531a5b9a9572239b35e2a",
+      "current": "bf65c98e7abe190511bf92272fc9c77eccb27aed504531a5b9a9572239b35e2a",
+      "matches": true
+    },
+    {
+      "path": "apps/desktop/src/startupView.ts",
+      "before": "c95e203e9ebe370ec6fa2170421e329b534b4650780ba9dcc0403f21586f591d",
+      "after": "c95e203e9ebe370ec6fa2170421e329b534b4650780ba9dcc0403f21586f591d",
+      "committed": "c95e203e9ebe370ec6fa2170421e329b534b4650780ba9dcc0403f21586f591d",
+      "current": "c95e203e9ebe370ec6fa2170421e329b534b4650780ba9dcc0403f21586f591d",
+      "matches": true
+    },
+    {
+      "path": "apps/desktop/src/styles.css",
+      "before": "c7cd5f2f1395ba8aef63a098d2f1ef38685c1b6c9b8c135c5a6289c32bfd701c",
+      "after": "c7cd5f2f1395ba8aef63a098d2f1ef38685c1b6c9b8c135c5a6289c32bfd701c",
+      "committed": "c7cd5f2f1395ba8aef63a098d2f1ef38685c1b6c9b8c135c5a6289c32bfd701c",
+      "current": "c7cd5f2f1395ba8aef63a098d2f1ef38685c1b6c9b8c135c5a6289c32bfd701c",
+      "matches": true
+    },
+    {
+      "path": "apps/desktop/src/tokens.css",
+      "before": "99c059aa87c511c00126211509f897a0de13ce0e38247a662045d5fb33067426",
+      "after": "99c059aa87c511c00126211509f897a0de13ce0e38247a662045d5fb33067426",
+      "committed": "99c059aa87c511c00126211509f897a0de13ce0e38247a662045d5fb33067426",
+      "current": "99c059aa87c511c00126211509f897a0de13ce0e38247a662045d5fb33067426",
+      "matches": true
+    },
+    {
+      "path": "apps/desktop/src/workspaceView.test.ts",
+      "before": "657b7ccad48eb14e27481dbd2117689b3c5e4c2959f922ddbdf3c091b12f32e4",
+      "after": "657b7ccad48eb14e27481dbd2117689b3c5e4c2959f922ddbdf3c091b12f32e4",
+      "committed": "657b7ccad48eb14e27481dbd2117689b3c5e4c2959f922ddbdf3c091b12f32e4",
+      "current": "657b7ccad48eb14e27481dbd2117689b3c5e4c2959f922ddbdf3c091b12f32e4",
+      "matches": true
+    },
+    {
+      "path": "apps/desktop/src/workspaceView.ts",
+      "before": "6f56f575ccc1ebb4be472bacf522bdcfe6900252edf34df2da4e8bc94efbc2ec",
+      "after": "6f56f575ccc1ebb4be472bacf522bdcfe6900252edf34df2da4e8bc94efbc2ec",
+      "committed": "6f56f575ccc1ebb4be472bacf522bdcfe6900252edf34df2da4e8bc94efbc2ec",
+      "current": "6f56f575ccc1ebb4be472bacf522bdcfe6900252edf34df2da4e8bc94efbc2ec",
+      "matches": true
+    },
+    {
+      "path": "apps/desktop/tsconfig.json",
+      "before": "b3129c1d6863d87a9c4713ef17a988e444fdffb3f561298923e26da16d657292",
+      "after": "b3129c1d6863d87a9c4713ef17a988e444fdffb3f561298923e26da16d657292",
+      "committed": "b3129c1d6863d87a9c4713ef17a988e444fdffb3f561298923e26da16d657292",
+      "current": "b3129c1d6863d87a9c4713ef17a988e444fdffb3f561298923e26da16d657292",
+      "matches": true
+    },
+    {
+      "path": "apps/desktop/vite.config.ts",
+      "before": "221c04bf71a4e6367287f28ae180953254a1917a4f03e722aad5918846fbaafe",
+      "after": "221c04bf71a4e6367287f28ae180953254a1917a4f03e722aad5918846fbaafe",
+      "committed": "221c04bf71a4e6367287f28ae180953254a1917a4f03e722aad5918846fbaafe",
+      "current": "221c04bf71a4e6367287f28ae180953254a1917a4f03e722aad5918846fbaafe",
+      "matches": true
+    },
+    {
+      "path": "Cargo.lock",
+      "before": "2b9d4fd423635940d9d7dea95dc933d6d28646421049f696c1f80243d08032dd",
+      "after": "2b9d4fd423635940d9d7dea95dc933d6d28646421049f696c1f80243d08032dd",
+      "committed": "2b9d4fd423635940d9d7dea95dc933d6d28646421049f696c1f80243d08032dd",
+      "current": "2b9d4fd423635940d9d7dea95dc933d6d28646421049f696c1f80243d08032dd",
+      "matches": true
+    },
+    {
+      "path": "Cargo.toml",
+      "before": "5676594850d39d97763d1cd1ec8016b687fda494806a24d2e451f96bdd76dcf7",
+      "after": "5676594850d39d97763d1cd1ec8016b687fda494806a24d2e451f96bdd76dcf7",
+      "committed": "5676594850d39d97763d1cd1ec8016b687fda494806a24d2e451f96bdd76dcf7",
+      "current": "5676594850d39d97763d1cd1ec8016b687fda494806a24d2e451f96bdd76dcf7",
+      "matches": true
+    },
+    {
+      "path": "crates/platform/Cargo.toml",
+      "before": "c778b0cf97fa011f6f8c4a4bc71bad5acd07190341a6684094aedf96b3385616",
+      "after": "c778b0cf97fa011f6f8c4a4bc71bad5acd07190341a6684094aedf96b3385616",
+      "committed": "c778b0cf97fa011f6f8c4a4bc71bad5acd07190341a6684094aedf96b3385616",
+      "current": "c778b0cf97fa011f6f8c4a4bc71bad5acd07190341a6684094aedf96b3385616",
+      "matches": true
+    },
+    {
+      "path": "crates/platform/src/lib.rs",
+      "before": "a90b6d9e953d4a4f9b313434a2515ffa0865345a04e7178db8f86ef4895b2f83",
+      "after": "a90b6d9e953d4a4f9b313434a2515ffa0865345a04e7178db8f86ef4895b2f83",
+      "committed": "a90b6d9e953d4a4f9b313434a2515ffa0865345a04e7178db8f86ef4895b2f83",
+      "current": "a90b6d9e953d4a4f9b313434a2515ffa0865345a04e7178db8f86ef4895b2f83",
+      "matches": true
+    },
+    {
+      "path": "crates/platform/src/macos.rs",
+      "before": "d4796501e6677dec0b547a27376efca9cec28e18716597d4c152d17aa4d28117",
+      "after": "d4796501e6677dec0b547a27376efca9cec28e18716597d4c152d17aa4d28117",
+      "committed": "d4796501e6677dec0b547a27376efca9cec28e18716597d4c152d17aa4d28117",
+      "current": "d4796501e6677dec0b547a27376efca9cec28e18716597d4c152d17aa4d28117",
+      "matches": true
+    },
+    {
+      "path": "crates/platform/tests/process_group.rs",
+      "before": "589a2e48d98f56da7528e7d85128add82d649d8803623f2abb3c0defa1ca0c80",
+      "after": "589a2e48d98f56da7528e7d85128add82d649d8803623f2abb3c0defa1ca0c80",
+      "committed": "589a2e48d98f56da7528e7d85128add82d649d8803623f2abb3c0defa1ca0c80",
+      "current": "589a2e48d98f56da7528e7d85128add82d649d8803623f2abb3c0defa1ca0c80",
+      "matches": true
+    },
+    {
+      "path": "crates/platform/tests/workspace_roots.rs",
+      "before": "55992e975fbeee801909815d09b4002585c44c63be951f16c88fbecdea9bfeb8",
+      "after": "55992e975fbeee801909815d09b4002585c44c63be951f16c88fbecdea9bfeb8",
+      "committed": "55992e975fbeee801909815d09b4002585c44c63be951f16c88fbecdea9bfeb8",
+      "current": "55992e975fbeee801909815d09b4002585c44c63be951f16c88fbecdea9bfeb8",
+      "matches": true
+    },
+    {
+      "path": "crates/protocol/Cargo.toml",
+      "before": "147da1a5d7b2f4f526fc38c62cf6e19eaffc318b0955df47b7f5c219b4e5ed6f",
+      "after": "147da1a5d7b2f4f526fc38c62cf6e19eaffc318b0955df47b7f5c219b4e5ed6f",
+      "committed": "147da1a5d7b2f4f526fc38c62cf6e19eaffc318b0955df47b7f5c219b4e5ed6f",
+      "current": "147da1a5d7b2f4f526fc38c62cf6e19eaffc318b0955df47b7f5c219b4e5ed6f",
+      "matches": true
+    },
+    {
+      "path": "crates/protocol/src/app.rs",
+      "before": "9b2803b2dc8780d4ae732c2e64a1e22a1a9d84e72dae493267f4ebec9e10cf8b",
+      "after": "9b2803b2dc8780d4ae732c2e64a1e22a1a9d84e72dae493267f4ebec9e10cf8b",
+      "committed": "9b2803b2dc8780d4ae732c2e64a1e22a1a9d84e72dae493267f4ebec9e10cf8b",
+      "current": "9b2803b2dc8780d4ae732c2e64a1e22a1a9d84e72dae493267f4ebec9e10cf8b",
+      "matches": true
+    },
+    {
+      "path": "crates/protocol/src/bin/gen-ts.rs",
+      "before": "3d4972fef7cae8d382a1df2eb0e1b8e23ccf6bc1626b9cec33fb3c454bfd4548",
+      "after": "3d4972fef7cae8d382a1df2eb0e1b8e23ccf6bc1626b9cec33fb3c454bfd4548",
+      "committed": "3d4972fef7cae8d382a1df2eb0e1b8e23ccf6bc1626b9cec33fb3c454bfd4548",
+      "current": "3d4972fef7cae8d382a1df2eb0e1b8e23ccf6bc1626b9cec33fb3c454bfd4548",
+      "matches": true
+    },
+    {
+      "path": "crates/protocol/src/control.rs",
+      "before": "cf5edbbd3af5fbff07dbfa079fb8af28e7549d09d8585fac7d1ff35565ab25d9",
+      "after": "cf5edbbd3af5fbff07dbfa079fb8af28e7549d09d8585fac7d1ff35565ab25d9",
+      "committed": "cf5edbbd3af5fbff07dbfa079fb8af28e7549d09d8585fac7d1ff35565ab25d9",
+      "current": "cf5edbbd3af5fbff07dbfa079fb8af28e7549d09d8585fac7d1ff35565ab25d9",
+      "matches": true
+    },
+    {
+      "path": "crates/protocol/src/lib.rs",
+      "before": "f181fed3958e234ab0a917ae636189141b39063cf081502e2e1651fab0c8bda4",
+      "after": "f181fed3958e234ab0a917ae636189141b39063cf081502e2e1651fab0c8bda4",
+      "committed": "f181fed3958e234ab0a917ae636189141b39063cf081502e2e1651fab0c8bda4",
+      "current": "f181fed3958e234ab0a917ae636189141b39063cf081502e2e1651fab0c8bda4",
+      "matches": true
+    },
+    {
+      "path": "crates/protocol/src/supervisor.rs",
+      "before": "04d6bfb05bab8d23ac970ea3fe7b0bcc86ff0e25ef5376523c4a470b4120fb2e",
+      "after": "04d6bfb05bab8d23ac970ea3fe7b0bcc86ff0e25ef5376523c4a470b4120fb2e",
+      "committed": "04d6bfb05bab8d23ac970ea3fe7b0bcc86ff0e25ef5376523c4a470b4120fb2e",
+      "current": "04d6bfb05bab8d23ac970ea3fe7b0bcc86ff0e25ef5376523c4a470b4120fb2e",
+      "matches": true
+    },
+    {
+      "path": "crates/protocol/tests/gen_ts.rs",
+      "before": "c66d9b30404da4257bcf9e1c0f93434f78e91ec77a2cb754401741b2c9933754",
+      "after": "c66d9b30404da4257bcf9e1c0f93434f78e91ec77a2cb754401741b2c9933754",
+      "committed": "c66d9b30404da4257bcf9e1c0f93434f78e91ec77a2cb754401741b2c9933754",
+      "current": "c66d9b30404da4257bcf9e1c0f93434f78e91ec77a2cb754401741b2c9933754",
+      "matches": true
+    },
+    {
+      "path": "crates/supervisor/Cargo.toml",
+      "before": "94699e5e62131f7fe1f5296e4054ff9114c421361d5b25b434378aacd8df53f0",
+      "after": "94699e5e62131f7fe1f5296e4054ff9114c421361d5b25b434378aacd8df53f0",
+      "committed": "94699e5e62131f7fe1f5296e4054ff9114c421361d5b25b434378aacd8df53f0",
+      "current": "94699e5e62131f7fe1f5296e4054ff9114c421361d5b25b434378aacd8df53f0",
+      "matches": true
+    },
+    {
+      "path": "crates/supervisor/src/main.rs",
+      "before": "cf57d1d6030d2054a0dc69406fe645e0de93a042381f91b7c80f1dc966b966f1",
+      "after": "cf57d1d6030d2054a0dc69406fe645e0de93a042381f91b7c80f1dc966b966f1",
+      "committed": "cf57d1d6030d2054a0dc69406fe645e0de93a042381f91b7c80f1dc966b966f1",
+      "current": "cf57d1d6030d2054a0dc69406fe645e0de93a042381f91b7c80f1dc966b966f1",
+      "matches": true
+    },
+    {
+      "path": "crates/supervisor/tests/supervisor.rs",
+      "before": "641688663f7045de4692fe50dd9ca94799264a722d0d23ba3de110ef2be4cf5e",
+      "after": "641688663f7045de4692fe50dd9ca94799264a722d0d23ba3de110ef2be4cf5e",
+      "committed": "641688663f7045de4692fe50dd9ca94799264a722d0d23ba3de110ef2be4cf5e",
+      "current": "641688663f7045de4692fe50dd9ca94799264a722d0d23ba3de110ef2be4cf5e",
+      "matches": true
+    },
+    {
+      "path": "package.json",
+      "before": "d41a84169dddd5843322fc85e1893de521bdc6dde6a2cf5fad2f91b696d5f3b6",
+      "after": "d41a84169dddd5843322fc85e1893de521bdc6dde6a2cf5fad2f91b696d5f3b6",
+      "committed": "d41a84169dddd5843322fc85e1893de521bdc6dde6a2cf5fad2f91b696d5f3b6",
+      "current": "d41a84169dddd5843322fc85e1893de521bdc6dde6a2cf5fad2f91b696d5f3b6",
+      "matches": true
+    },
+    {
+      "path": "packages/gateway/package.json",
+      "before": "f41ee72b3ae520b4740352dcafd937d4d708e7fbbc31850db3cdcde6f41fe62c",
+      "after": "f41ee72b3ae520b4740352dcafd937d4d708e7fbbc31850db3cdcde6f41fe62c",
+      "committed": "f41ee72b3ae520b4740352dcafd937d4d708e7fbbc31850db3cdcde6f41fe62c",
+      "current": "f41ee72b3ae520b4740352dcafd937d4d708e7fbbc31850db3cdcde6f41fe62c",
+      "matches": true
+    },
+    {
+      "path": "packages/gateway/src/control.ts",
+      "before": "b530b68cccb8d55872771d76d404f2fc07fa36c72cba911d59113fcbc95bd477",
+      "after": "b530b68cccb8d55872771d76d404f2fc07fa36c72cba911d59113fcbc95bd477",
+      "committed": "b530b68cccb8d55872771d76d404f2fc07fa36c72cba911d59113fcbc95bd477",
+      "current": "b530b68cccb8d55872771d76d404f2fc07fa36c72cba911d59113fcbc95bd477",
+      "matches": true
+    },
+    {
+      "path": "packages/gateway/src/hostFrame.ts",
+      "before": "e6db01fd5091d5ef50c294dd327b2ed926e47e739ccb62d379546471592920ca",
+      "after": "e6db01fd5091d5ef50c294dd327b2ed926e47e739ccb62d379546471592920ca",
+      "committed": "e6db01fd5091d5ef50c294dd327b2ed926e47e739ccb62d379546471592920ca",
+      "current": "e6db01fd5091d5ef50c294dd327b2ed926e47e739ccb62d379546471592920ca",
+      "matches": true
+    },
+    {
+      "path": "packages/gateway/src/main.ts",
+      "before": "d1267fac64c951486019c0227e3e4aa7db7d6336db87d0fe5eb77513ea250c95",
+      "after": "d1267fac64c951486019c0227e3e4aa7db7d6336db87d0fe5eb77513ea250c95",
+      "committed": "d1267fac64c951486019c0227e3e4aa7db7d6336db87d0fe5eb77513ea250c95",
+      "current": "d1267fac64c951486019c0227e3e4aa7db7d6336db87d0fe5eb77513ea250c95",
+      "matches": true
+    },
+    {
+      "path": "packages/gateway/src/piRuns.ts",
+      "before": "0c9ab3c99ea6b8c4698343a9d77be0a2d7fbee7d7310ee65284d6edfe6c63ed8",
+      "after": "0c9ab3c99ea6b8c4698343a9d77be0a2d7fbee7d7310ee65284d6edfe6c63ed8",
+      "committed": "0c9ab3c99ea6b8c4698343a9d77be0a2d7fbee7d7310ee65284d6edfe6c63ed8",
+      "current": "0c9ab3c99ea6b8c4698343a9d77be0a2d7fbee7d7310ee65284d6edfe6c63ed8",
+      "matches": true
+    },
+    {
+      "path": "packages/gateway/src/toolOutput.ts",
+      "before": "0ebfa0d0a4c757afef43ffc17697a4c9255284de097e84b5c6cc38e51311b054",
+      "after": "0ebfa0d0a4c757afef43ffc17697a4c9255284de097e84b5c6cc38e51311b054",
+      "committed": "0ebfa0d0a4c757afef43ffc17697a4c9255284de097e84b5c6cc38e51311b054",
+      "current": "0ebfa0d0a4c757afef43ffc17697a4c9255284de097e84b5c6cc38e51311b054",
+      "matches": true
+    },
+    {
+      "path": "packages/gateway/test/control.test.ts",
+      "before": "13f7e79bde983cec8e2d75ca83647b7782916d9cffe849c6eec14d6d92c11357",
+      "after": "13f7e79bde983cec8e2d75ca83647b7782916d9cffe849c6eec14d6d92c11357",
+      "committed": "13f7e79bde983cec8e2d75ca83647b7782916d9cffe849c6eec14d6d92c11357",
+      "current": "13f7e79bde983cec8e2d75ca83647b7782916d9cffe849c6eec14d6d92c11357",
+      "matches": true
+    },
+    {
+      "path": "packages/gateway/test/fakeOutputHost.ts",
+      "before": "5780f080af71815db67972713c67dc6a976a5788e83ea290c7df065e19f1f85c",
+      "after": "5780f080af71815db67972713c67dc6a976a5788e83ea290c7df065e19f1f85c",
+      "committed": "5780f080af71815db67972713c67dc6a976a5788e83ea290c7df065e19f1f85c",
+      "current": "5780f080af71815db67972713c67dc6a976a5788e83ea290c7df065e19f1f85c",
+      "matches": true
+    },
+    {
+      "path": "packages/gateway/test/piRuns.test.ts",
+      "before": "494e5e4782c29fb1c1dbbd76c294efca6dbab1c6d32684afd45e73a5a4de1fce",
+      "after": "494e5e4782c29fb1c1dbbd76c294efca6dbab1c6d32684afd45e73a5a4de1fce",
+      "committed": "494e5e4782c29fb1c1dbbd76c294efca6dbab1c6d32684afd45e73a5a4de1fce",
+      "current": "494e5e4782c29fb1c1dbbd76c294efca6dbab1c6d32684afd45e73a5a4de1fce",
+      "matches": true
+    },
+    {
+      "path": "packages/gateway/test/toolOutput.test.ts",
+      "before": "33330f50a5f14d632ed9d9b65e2d11568bebd32af7078533aa792fd4e27234a0",
+      "after": "33330f50a5f14d632ed9d9b65e2d11568bebd32af7078533aa792fd4e27234a0",
+      "committed": "33330f50a5f14d632ed9d9b65e2d11568bebd32af7078533aa792fd4e27234a0",
+      "current": "33330f50a5f14d632ed9d9b65e2d11568bebd32af7078533aa792fd4e27234a0",
+      "matches": true
+    },
+    {
+      "path": "packages/gateway/tsconfig.json",
+      "before": "9c1a81abb3886702cbcc5d7bb0b8aa9416c389c498e5783aca8f7fd7a79def52",
+      "after": "9c1a81abb3886702cbcc5d7bb0b8aa9416c389c498e5783aca8f7fd7a79def52",
+      "committed": "9c1a81abb3886702cbcc5d7bb0b8aa9416c389c498e5783aca8f7fd7a79def52",
+      "current": "9c1a81abb3886702cbcc5d7bb0b8aa9416c389c498e5783aca8f7fd7a79def52",
+      "matches": true
+    },
+    {
+      "path": "packages/protocol/package.json",
+      "before": "b89d8aa9f2df52a2d84216bb2777c4bdd989162d6136ad8e47daaab426cf1caa",
+      "after": "b89d8aa9f2df52a2d84216bb2777c4bdd989162d6136ad8e47daaab426cf1caa",
+      "committed": "b89d8aa9f2df52a2d84216bb2777c4bdd989162d6136ad8e47daaab426cf1caa",
+      "current": "b89d8aa9f2df52a2d84216bb2777c4bdd989162d6136ad8e47daaab426cf1caa",
+      "matches": true
+    },
+    {
+      "path": "packages/protocol/src/index.ts",
+      "before": "df2f5273e88dce084b3b1121dcd250126568c23da05da3db9ccd4b28c0c3ff8b",
+      "after": "df2f5273e88dce084b3b1121dcd250126568c23da05da3db9ccd4b28c0c3ff8b",
+      "committed": "df2f5273e88dce084b3b1121dcd250126568c23da05da3db9ccd4b28c0c3ff8b",
+      "current": "df2f5273e88dce084b3b1121dcd250126568c23da05da3db9ccd4b28c0c3ff8b",
+      "matches": true
+    },
+    {
+      "path": "pnpm-lock.yaml",
+      "before": "21f9ec197d989d16c347ffbba7cfe2208fd3ca9e2ff8f582a9ef265738ab512b",
+      "after": "21f9ec197d989d16c347ffbba7cfe2208fd3ca9e2ff8f582a9ef265738ab512b",
+      "committed": "21f9ec197d989d16c347ffbba7cfe2208fd3ca9e2ff8f582a9ef265738ab512b",
+      "current": "21f9ec197d989d16c347ffbba7cfe2208fd3ca9e2ff8f582a9ef265738ab512b",
+      "matches": true
+    },
+    {
+      "path": "pnpm-workspace.yaml",
+      "before": "db3807a16fa35ffa727ad171bebf96fe13f57d01550d78809ace0aec9e4bbe93",
+      "after": "db3807a16fa35ffa727ad171bebf96fe13f57d01550d78809ace0aec9e4bbe93",
+      "committed": "db3807a16fa35ffa727ad171bebf96fe13f57d01550d78809ace0aec9e4bbe93",
+      "current": "db3807a16fa35ffa727ad171bebf96fe13f57d01550d78809ace0aec9e4bbe93",
+      "matches": true
+    },
+    {
+      "path": "scripts/agent-checks/documents.mjs",
+      "before": "356b3cf50895dd98506bb33cf57c16cbf92621eba5e0e6f18a4ba241f48bc8ac",
+      "after": "356b3cf50895dd98506bb33cf57c16cbf92621eba5e0e6f18a4ba241f48bc8ac",
+      "committed": "356b3cf50895dd98506bb33cf57c16cbf92621eba5e0e6f18a4ba241f48bc8ac",
+      "current": "356b3cf50895dd98506bb33cf57c16cbf92621eba5e0e6f18a4ba241f48bc8ac",
+      "matches": true
+    },
+    {
+      "path": "scripts/agent-checks/documents.test.mjs",
+      "before": "9933b40d747aab3c2e6555579dbceda46541586038f7639051a7ebd3aca6c0f9",
+      "after": "9933b40d747aab3c2e6555579dbceda46541586038f7639051a7ebd3aca6c0f9",
+      "committed": "9933b40d747aab3c2e6555579dbceda46541586038f7639051a7ebd3aca6c0f9",
+      "current": "9933b40d747aab3c2e6555579dbceda46541586038f7639051a7ebd3aca6c0f9",
+      "matches": true
+    },
+    {
+      "path": "scripts/agent-checks/evidence.mjs",
+      "before": "4afe582cb6364d6c48255ee193988e27420663a9246fad2d7b27bad5c1d71ff3",
+      "after": "4afe582cb6364d6c48255ee193988e27420663a9246fad2d7b27bad5c1d71ff3",
+      "committed": "4afe582cb6364d6c48255ee193988e27420663a9246fad2d7b27bad5c1d71ff3",
+      "current": "4afe582cb6364d6c48255ee193988e27420663a9246fad2d7b27bad5c1d71ff3",
+      "matches": true
+    },
+    {
+      "path": "scripts/agent-checks/evidence.test.mjs",
+      "before": "f64100b488a0d7db1797c60b53108a967fc5ce6caac98e9c0732d4d0e5f8372f",
+      "after": "f64100b488a0d7db1797c60b53108a967fc5ce6caac98e9c0732d4d0e5f8372f",
+      "committed": "f64100b488a0d7db1797c60b53108a967fc5ce6caac98e9c0732d4d0e5f8372f",
+      "current": "f64100b488a0d7db1797c60b53108a967fc5ce6caac98e9c0732d4d0e5f8372f",
+      "matches": true
+    },
+    {
+      "path": "scripts/agent-checks/pre-commit.mjs",
+      "before": "3f831d8a3558b1230a0ce462a928d12cf0ac42aa9d909b1c3b0cb00be3a3d798",
+      "after": "3f831d8a3558b1230a0ce462a928d12cf0ac42aa9d909b1c3b0cb00be3a3d798",
+      "committed": "3f831d8a3558b1230a0ce462a928d12cf0ac42aa9d909b1c3b0cb00be3a3d798",
+      "current": "3f831d8a3558b1230a0ce462a928d12cf0ac42aa9d909b1c3b0cb00be3a3d798",
+      "matches": true
+    },
+    {
+      "path": "scripts/agent-checks/thread-summary.mjs",
+      "before": "cae81fb41cc3a7b44048d9888794be305c5c6a184c9319f670ea3e4a0231c6f3",
+      "after": "cae81fb41cc3a7b44048d9888794be305c5c6a184c9319f670ea3e4a0231c6f3",
+      "committed": "cae81fb41cc3a7b44048d9888794be305c5c6a184c9319f670ea3e4a0231c6f3",
+      "current": "cae81fb41cc3a7b44048d9888794be305c5c6a184c9319f670ea3e4a0231c6f3",
+      "matches": true
+    },
+    {
+      "path": "scripts/agent-checks/thread-summary.test.mjs",
+      "before": "fd9b65eba3360bece628fd353e7bcc376564cc1ff011e703d3b36d8bf8e8a486",
+      "after": "fd9b65eba3360bece628fd353e7bcc376564cc1ff011e703d3b36d8bf8e8a486",
+      "committed": "fd9b65eba3360bece628fd353e7bcc376564cc1ff011e703d3b36d8bf8e8a486",
+      "current": "fd9b65eba3360bece628fd353e7bcc376564cc1ff011e703d3b36d8bf8e8a486",
+      "matches": true
+    },
+    {
+      "path": "scripts/fake-upstream/fake-model.d.mts",
+      "before": "c905dc5613ed9c840e928d127d6f21698114e733eeb3be95d3912efa38ed18d7",
+      "after": "c905dc5613ed9c840e928d127d6f21698114e733eeb3be95d3912efa38ed18d7",
+      "committed": "c905dc5613ed9c840e928d127d6f21698114e733eeb3be95d3912efa38ed18d7",
+      "current": "c905dc5613ed9c840e928d127d6f21698114e733eeb3be95d3912efa38ed18d7",
+      "matches": true
+    },
+    {
+      "path": "scripts/fake-upstream/fake-model.mjs",
+      "before": "ba806e7e9ddef3b3cd0be10e73c2fde41d1816d9ee9b06573414bfdf6fb9f2b0",
+      "after": "ba806e7e9ddef3b3cd0be10e73c2fde41d1816d9ee9b06573414bfdf6fb9f2b0",
+      "committed": "ba806e7e9ddef3b3cd0be10e73c2fde41d1816d9ee9b06573414bfdf6fb9f2b0",
+      "current": "ba806e7e9ddef3b3cd0be10e73c2fde41d1816d9ee9b06573414bfdf6fb9f2b0",
+      "matches": true
+    },
+    {
+      "path": "scripts/fake-upstream/fake-model.test.mjs",
+      "before": "2315d286a142cb8cd7200a8ccda2757753387603cc787d3f1300d13bed2e096e",
+      "after": "2315d286a142cb8cd7200a8ccda2757753387603cc787d3f1300d13bed2e096e",
+      "committed": "2315d286a142cb8cd7200a8ccda2757753387603cc787d3f1300d13bed2e096e",
+      "current": "2315d286a142cb8cd7200a8ccda2757753387603cc787d3f1300d13bed2e096e",
+      "matches": true
+    },
+    {
+      "path": "scripts/fake-upstream/serve.mjs",
+      "before": "1d792fe2c297142a722902bc61827301f57463734e6ef103a74669550c834dc7",
+      "after": "1d792fe2c297142a722902bc61827301f57463734e6ef103a74669550c834dc7",
+      "committed": "1d792fe2c297142a722902bc61827301f57463734e6ef103a74669550c834dc7",
+      "current": "1d792fe2c297142a722902bc61827301f57463734e6ef103a74669550c834dc7",
+      "matches": true
+    },
+    {
+      "path": "scripts/fetch-sidecars.mjs",
+      "before": "67791514e8a4b2b7827d8e9646162753b0d6b84c500f5219ef632fb5e28f0b21",
+      "after": "67791514e8a4b2b7827d8e9646162753b0d6b84c500f5219ef632fb5e28f0b21",
+      "committed": "67791514e8a4b2b7827d8e9646162753b0d6b84c500f5219ef632fb5e28f0b21",
+      "current": "67791514e8a4b2b7827d8e9646162753b0d6b84c500f5219ef632fb5e28f0b21",
+      "matches": true
+    },
+    {
+      "path": "tsconfig.base.json",
+      "before": "a3c53003de82100bf0785609b4610ab5712a6d0f9ac98e358238ecb04c1d4505",
+      "after": "a3c53003de82100bf0785609b4610ab5712a6d0f9ac98e358238ecb04c1d4505",
+      "committed": "a3c53003de82100bf0785609b4610ab5712a6d0f9ac98e358238ecb04c1d4505",
+      "current": "a3c53003de82100bf0785609b4610ab5712a6d0f9ac98e358238ecb04c1d4505",
+      "matches": true
+    }
+  ],
+  "all98InputsBeforeAfterCommitCurrentMatch": true,
+  "rawRuns": [
+    {
+      "name": "merge-commit-check",
+      "receiptSha256": "db58c885a4bb2e4c65061bb6989ea1418bf18f3f3afc3e75f7f602fede93063c",
+      "startedAt": "2026-11-03T10:15:35.291Z",
+      "finishedAt": "2026-11-03T10:16:38.932Z",
+      "git": {
+        "head": "1450807e15a7456135d067c8da3950bfccb99e9a",
+        "branch": "codex/p1-48-49-integration"
+      },
+      "process": {
+        "exitCode": 1,
+        "signal": null,
+        "timedOut": false,
+        "error": null
+      },
+      "verdict": "SOURCE_CHANGED",
+      "inputCount": 97,
+      "inputSnapshotEqual": false,
+      "tests": {},
+      "failedTests": [],
+      "artifacts": {
+        "plan.json": {
+          "recorded": "b505a98d8498ace8d825218f80d2bfec96c499c116fd4a6338bbc9287e7224a3",
+          "observed": "b505a98d8498ace8d825218f80d2bfec96c499c116fd4a6338bbc9287e7224a3",
+          "matches": true
+        },
+        "stdout.txt": {
+          "recorded": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "observed": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "matches": true
+        },
+        "stderr.txt": {
+          "recorded": "c68c18a8f27edb49ad23b575148d08ecf7f652e20d6d7d3f534e9895cb7df7de",
+          "observed": "c68c18a8f27edb49ad23b575148d08ecf7f652e20d6d7d3f534e9895cb7df7de",
+          "matches": true
+        }
+      }
+    },
+    {
+      "name": "fixture-red",
+      "receiptSha256": "3081633ed2b14f2d1f5dfa0a242a63a663f2ef33db8ee182efd898a0a140b452",
+      "startedAt": "2026-11-03T10:17:40.804Z",
+      "finishedAt": "2026-11-03T10:17:56.762Z",
+      "git": {
+        "head": "1450807e15a7456135d067c8da3950bfccb99e9a",
+        "branch": "codex/p1-48-49-integration"
+      },
+      "process": {
+        "exitCode": 101,
+        "signal": null,
+        "timedOut": false,
+        "error": null
+      },
+      "verdict": "TEST_FAILED",
+      "inputCount": 49,
+      "inputSnapshotEqual": true,
+      "tests": {
+        "skipped": 2,
+        "passed": 14,
+        "failed": 6
+      },
+      "failedTests": [
+        "store::startup::tests::a_marker_update_cut_short_while_leaving_a_blocked_start_keeps_the_abnormal_exit",
+        "store::startup::tests::a_current_store_that_cannot_be_written_keeps_the_check_and_needs_no_snapshot",
+        "store::startup::tests::a_marker_update_cut_short_while_starting_keeps_the_abnormal_exit",
+        "store::startup::tests::after_an_abnormal_exit_a_damaged_store_is_reported_and_left_as_it_is",
+        "store::startup::tests::after_an_abnormal_exit_a_store_that_cannot_be_opened_is_unreadable_before_any_check",
+        "store::startup::tests::after_an_abnormal_exit_a_store_whose_version_cannot_be_read_keeps_the_passed_check"
+      ],
+      "artifacts": {
+        "plan.json": {
+          "recorded": "54dd4e95715de04351b9b9202511206713e127c54c96a863802b1340c88e66c1",
+          "observed": "54dd4e95715de04351b9b9202511206713e127c54c96a863802b1340c88e66c1",
+          "matches": true
+        },
+        "stdout.txt": {
+          "recorded": "850280205fb26cde65746241ff8bb552a74553a08d8087e7eecac9ac8d31608c",
+          "observed": "850280205fb26cde65746241ff8bb552a74553a08d8087e7eecac9ac8d31608c",
+          "matches": true
+        },
+        "stderr.txt": {
+          "recorded": "e37a18ecaa0219d4c118bd618796c6e16f02f618dba1b3eef5563f6c81d8f947",
+          "observed": "e37a18ecaa0219d4c118bd618796c6e16f02f618dba1b3eef5563f6c81d8f947",
+          "matches": true
+        }
+      }
+    },
+    {
+      "name": "fixture-green",
+      "receiptSha256": "1968d8127451f27efffc06067d4bb3360fb6fef7e653b355e9f63babbb65b3ce",
+      "startedAt": "2026-11-03T10:18:12.304Z",
+      "finishedAt": "2026-11-03T10:18:15.825Z",
+      "git": {
+        "head": "1450807e15a7456135d067c8da3950bfccb99e9a",
+        "branch": "codex/p1-48-49-integration"
+      },
+      "process": {
+        "exitCode": 101,
+        "signal": null,
+        "timedOut": false,
+        "error": null
+      },
+      "verdict": "TEST_FAILED",
+      "inputCount": 49,
+      "inputSnapshotEqual": true,
+      "tests": {
+        "skipped": 2,
+        "passed": 19,
+        "failed": 1
+      },
+      "failedTests": [
+        "store::startup::tests::after_an_abnormal_exit_a_store_whose_version_cannot_be_read_keeps_the_passed_check"
+      ],
+      "artifacts": {
+        "plan.json": {
+          "recorded": "9db0cfe57a8f78fda5596873681cc3a0d8339291184b90abd1c62412b80b5543",
+          "observed": "9db0cfe57a8f78fda5596873681cc3a0d8339291184b90abd1c62412b80b5543",
+          "matches": true
+        },
+        "stdout.txt": {
+          "recorded": "f8db5a57bf439ec1b575afee0f34506c935eaba328b0416971f36a87d8d6d30b",
+          "observed": "f8db5a57bf439ec1b575afee0f34506c935eaba328b0416971f36a87d8d6d30b",
+          "matches": true
+        },
+        "stderr.txt": {
+          "recorded": "7272d0c163a467763c43de317af6478616b6782ac240bea24dcfdfa1eedbf9ea",
+          "observed": "7272d0c163a467763c43de317af6478616b6782ac240bea24dcfdfa1eedbf9ea",
+          "matches": true
+        }
+      }
+    },
+    {
+      "name": "fixture-green-2",
+      "receiptSha256": "98be070d37b6e311cf9e107fb41fa81ff48dd4337e46296df031a5f2026505cd",
+      "startedAt": "2026-11-03T10:19:29.882Z",
+      "finishedAt": "2026-11-03T10:19:33.409Z",
+      "git": {
+        "head": "1450807e15a7456135d067c8da3950bfccb99e9a",
+        "branch": "codex/p1-48-49-integration"
+      },
+      "process": {
+        "exitCode": 0,
+        "signal": null,
+        "timedOut": false,
+        "error": null
+      },
+      "verdict": "PASS",
+      "inputCount": 49,
+      "inputSnapshotEqual": true,
+      "tests": {
+        "skipped": 2,
+        "passed": 20
+      },
+      "failedTests": [],
+      "artifacts": {
+        "plan.json": {
+          "recorded": "77b4a98eb7e01222088c2e4688ba6f4f4051d86b0a240b4ac37bff054021cfd6",
+          "observed": "77b4a98eb7e01222088c2e4688ba6f4f4051d86b0a240b4ac37bff054021cfd6",
+          "matches": true
+        },
+        "stdout.txt": {
+          "recorded": "9601e6aa1db6fcfbf6a938f3b2d0d58666d9b23d0c5ef33605d6b2f00e9f2b0c",
+          "observed": "9601e6aa1db6fcfbf6a938f3b2d0d58666d9b23d0c5ef33605d6b2f00e9f2b0c",
+          "matches": true
+        },
+        "stderr.txt": {
+          "recorded": "765d9cc2b8b528b3718ca7aeabdfb98035fd1d55c4098fbd8a7b0446be8c4332",
+          "observed": "765d9cc2b8b528b3718ca7aeabdfb98035fd1d55c4098fbd8a7b0446be8c4332",
+          "matches": true
+        }
+      }
+    },
+    {
+      "name": "merge-commit-check-2",
+      "receiptSha256": "4ff977af572e84836622c82c41537833fa96120a90ef1a1084d63a21c93b4e99",
+      "startedAt": "2026-11-03T10:19:53.647Z",
+      "finishedAt": "2026-11-03T10:20:41.419Z",
+      "git": {
+        "head": "1450807e15a7456135d067c8da3950bfccb99e9a",
+        "branch": "codex/p1-48-49-integration"
+      },
+      "process": {
+        "exitCode": 0,
+        "signal": null,
+        "timedOut": false,
+        "error": null
+      },
+      "verdict": "SOURCE_CHANGED",
+      "inputCount": 98,
+      "inputSnapshotEqual": true,
+      "tests": {},
+      "failedTests": [],
+      "artifacts": {
+        "plan.json": {
+          "recorded": "7fa7d622f30216eac2fd02c85165a480774830894daa7d7d2468bdd6ba1c87fe",
+          "observed": "7fa7d622f30216eac2fd02c85165a480774830894daa7d7d2468bdd6ba1c87fe",
+          "matches": true
+        },
+        "stdout.txt": {
+          "recorded": "138e90424ab6f522663068c0b8bcc8d61e5ec3ff590759b6599cb7dca10f8204",
+          "observed": "138e90424ab6f522663068c0b8bcc8d61e5ec3ff590759b6599cb7dca10f8204",
+          "matches": true
+        },
+        "stderr.txt": {
+          "recorded": "5c6912e066cc0df68ae852c728c33b681f03f1cc81dabc1451c35fb7c0de90e3",
+          "observed": "5c6912e066cc0df68ae852c728c33b681f03f1cc81dabc1451c35fb7c0de90e3",
+          "matches": true
+        }
+      }
+    }
+  ],
+  "rawHookResult": {
+    "status": "PASS",
+    "checks": "pnpm check",
+    "exitCode": 0
+  },
+  "rawTestSummary": {
+    "rustPass": 218,
+    "rustFail": 0,
+    "rustIgnored": 6,
+    "nodePass": 113,
+    "nodeFail": 0,
+    "totalPass": 331
+  },
+  "scopeLimit": "SOURCE_CHANGED remains. Existing pnpm check results apply to fixed committed source inputs; this is independent static receipt/source audit, not a rerun or rewrite to PASS."
+}

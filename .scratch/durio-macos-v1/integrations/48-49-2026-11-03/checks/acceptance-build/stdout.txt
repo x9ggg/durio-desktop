@@ -1,0 +1,13 @@
+vite v7.3.7 building client environment for production...
+transforming...
+✓ 39 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                   0.39 kB │ gzip:  0.27 kB
+dist/assets/index--4p5saWK.css   14.50 kB │ gzip:  4.13 kB
+dist/assets/index-b4iah3uX.js   249.98 kB │ gzip: 79.02 kB
+✓ built in 507ms
+Signing with identity "-"
+Signing /Users/nineofour/.codex/worktrees/durio-p1-48-49-integration/Durio-desktop/target/debug/bundle/macos/durio 48-49 Acceptance.app/Contents/MacOS/durio-desktop
+Signing with identity "-"
+Signing /Users/nineofour/.codex/worktrees/durio-p1-48-49-integration/Durio-desktop/target/debug/bundle/macos/durio 48-49 Acceptance.app

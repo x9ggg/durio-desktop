@@ -1,0 +1,33 @@
+{
+  "argv": [
+    "cargo",
+    "test",
+    "-p",
+    "durio-desktop",
+    "--",
+    "workspace::tests::another_volume_at_the_same_mount_path_does_not_inherit_the_workspace_and_the_same_volume_again_does",
+    "workspace::tests::a_folder_on_a_volume_without_stable_object_ids_is_not_opened",
+    "--exact",
+    "--ignored",
+    "--color",
+    "never"
+  ],
+  "parser": "cargo",
+  "phase": "green",
+  "inputs": [
+    "apps/desktop/src-tauri/src",
+    "apps/desktop/src-tauri/Cargo.toml",
+    "crates",
+    "packages/gateway/src",
+    "scripts/fake-upstream",
+    "Cargo.toml",
+    "Cargo.lock",
+    "pnpm-lock.yaml"
+  ],
+  "expectedTests": [
+    "workspace::tests::another_volume_at_the_same_mount_path_does_not_inherit_the_workspace_and_the_same_volume_again_does",
+    "workspace::tests::a_folder_on_a_volume_without_stable_object_ids_is_not_opened"
+  ],
+  "timeoutMs": 900000,
+  "environment": "macOS 27.2 arm64; combined 48/49 sources; two ignored mirror regressions explicitly run; fixtures create and detach only their own APFS/exFAT/FAT images; no real disks modified"
+}

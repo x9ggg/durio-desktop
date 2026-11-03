@@ -3,8 +3,8 @@
 ID: 49
 Type: task
 Status: ready-for-agent
-State: open（review-3 独立复审完成，旧记录兼容例外已接受；待整票用户验收，未关闭）
-Assignee: Claude Code 本地会话（2026-11-03 起实施，分支 codex/p1-49-open-workspace，基线 4baa8241）
+State: open（48／49 本地整合与验收准备完成，旧记录兼容例外已接受；交用户整票验收，未关闭）
+Assignee: Codex（2026-11-03，本地整合与验收准备；原实施分支 codex/p1-49-open-workspace，当前 codex/p1-48-49-integration）
 Blocked by: none
 Parent: 47
 Stage: P1
@@ -12,7 +12,7 @@ GitHub: none
 GitHub last known: not-created
 Implementation commits: 674af331, 02e14940, a69479f1, ee449c18, b253772b, 0b602a0b, 1d6897fa（首轮代码候选）；review-1 修复 882fde21, 942dc938, 4417b07c, 84d2288e, ff1ca78e；review-2 修复 a6698771, 70b35333（最终代码候选）；记录另行提交
 Sync: pending（本地实施与复审收尾；恢复后按真实映射同步正文、关系、实施记录与兼容接受，保持 OPEN）
-Updated: 2026-11-03（review-3 收尾；v7／v8／v9 兼容例外已接受，待整票用户验收）
+Updated: 2026-11-03（整合候选 495c27f0 已验证并准备验收入口，待整票用户验收）
 
 父规格：[47：P1 创建并运行](47-p1-create-and-run.md)。沿用其已确认范围、领域契约、验证规则与授权边界；编号为本地编号。
 
@@ -239,6 +239,18 @@ Updated: 2026-11-03（review-3 收尾；v7／v8／v9 兼容例外已接受，待
 
 **状态与授权。** 本票保持 `State: open`，待整票用户验收；不修改父票 47（SHA-256 `30f281b1bbdc715968c1c439879cf7b6e97aa7ef0daae547941f8da3a758f564`）、票 48 或主工作区。只追加本地记录提交，不推送、不合并、不发布、不写 GitHub；整合仍须保留两张票的并行记录。
 
+## 48／49 integration acceptance preparation
+
+2026-11-03。用户明确要求用 implement 在独立 worktree 完成 48／49 本地整合、验证与本票验收准备；允许本地提交，不推送、不合并主线、不启动票 50，完成后交用户验收。
+
+整合分支 `codex/p1-48-49-integration`，工作区 `/Users/nineofour/.codex/worktrees/durio-p1-48-49-integration/Durio-desktop`，固定来源 `1450807e`（票 48 已接受关闭）与 `6b505dc5`（本票复审／兼容接受记录）。整合代码为 `495c27f0c1381e58febd4f5a1426d4178891d503`；仅 README/SYNC 发生文本冲突，双方历史完整保留。唯一额外源码变化是票 48 启动测试的事务与损坏版本夹具适配，原失败、RED、一次中间失败和最终 GREEN 全部保留，产品逻辑未额外修改。
+
+项目 hook 原始结果 331 项通过，2 项 ignored 镜像另行显式通过；完整检查 receipt 因 git commit 改变 HEAD 仍为 SOURCE_CHANGED，补充审计与独立 Standards／Spec 均核对 98 个输入和原始产物，确认适用于该组合候选。两轴均无新增发现；没有改写原 receipt 或重跑纯记录阶段产品检查。
+
+[整合记录及证据](../integrations/48-49-2026-11-03/README.md)包含构建、独立评审与本轮原生观察；[验收说明](../integrations/48-49-2026-11-03/acceptance/README.md)与[启动入口](../integrations/48-49-2026-11-03/acceptance/启动验收.command)已备好。原生冒烟观察空目录打开、取消、重开复用、根卷拒绝、正常退出与重启；6 张截图／AX 与合成库回读绑定当前 bundle。用户验收数据区与冒烟区独立，模型未配置，未调用模型、读真实应用库或凭证，也未重置 TCC。
+
+本票仍 open。v7／v8／v9 兼容接受沿用；TCC、克隆卷、编号复用、非共同事务及稳定签名边界不因此消除或接受。本轮只准备验收，不替用户完成整票接受；父票 47、票 50 与源工作区不变。
+
 ## Comments
 
 - 2026-11-03：用户确认 29 张纵向切片后，本票作为 47 的子票在本地发布；标题、范围与直接依赖沿用已确认方案。未认领、未实施、未提交、未推送或写 GitHub，父票 47 保持不变。
@@ -246,3 +258,4 @@ Updated: 2026-11-03（review-3 收尾；v7／v8／v9 兼容例外已接受，待
 - 2026-11-03：独立复审（候选 `edae5e18`）提出 F1–F3（P2）与 F4（P3）。同一会话按授权在原 worktree 修复并本地提交（`0d615c0d`、`882fde21`、`942dc938`、`4417b07c`、`84d2288e`、`ff1ca78e` 及记录提交，最终代码候选 `ff1ca78e`），详见 Review-1 fixes；交回复审，本票保持 open，父票 47 未改，未推送、未合并、未写 GitHub。
 - 2026-11-03：review-2（候选 `065b043b`，代码 `ff1ca78e`）提出 R1–R3（P2）。同一会话按授权在原 worktree 修复并本地提交（`2b5dbcb4`、`a6698771`、`70b35333` 及记录提交，最终代码候选 `70b35333`）。用户裁定：不提供持久对象编号的卷（exFAT、FAT 等）上的目录在打开时拒绝。旧记录（v7／v8，以及新增的 v9）重开必建新 Workspace 的 AC2 兼容例外仍待用户接受。详见 Review-2 fixes；交回复审，本票保持 open，父票 47 未改，未推送、未合并、未写 GitHub。
 - 2026-11-03：review-3 独立复审确认 R1–R3 闭合，无新增产品缺陷；用户明确接受 v7／v8／v9 的 AC2 兼容例外并要求直接收尾。已归档原始评审与接受记录、回写本票和索引；Standards 的非阻塞 P3 保留，产品代码仍为 `70b35333`，本票保持 open，待整票用户验收。
+- 2026-11-03：按明确授权在独立 worktree 整合票 48／49，代码候选 `495c27f0`；完成检查、独立双轴复审与验收入口准备，交用户验收。本票保持 open，未推送、未合并主线、未启动票 50。

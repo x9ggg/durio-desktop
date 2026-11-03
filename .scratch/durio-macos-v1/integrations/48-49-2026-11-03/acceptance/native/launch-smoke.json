@@ -1,0 +1,11 @@
+{
+  "pid": 64772,
+  "executable": "/Users/nineofour/.codex/worktrees/durio-p1-48-49-integration/Durio-desktop/target/debug/bundle/macos/durio 48-49 Acceptance.app/Contents/MacOS/durio-desktop",
+  "env": {
+    "HOME": "/tmp/iyq17s8wm/h",
+    "PATH": "/usr/bin:/bin:/usr/sbin:/sbin",
+    "TMPDIR": "/tmp/iyq17s8wm/tmp/",
+    "LANG": "en_US.UTF-8"
+  },
+  "root": "/tmp/iyq17s8wm"
+}

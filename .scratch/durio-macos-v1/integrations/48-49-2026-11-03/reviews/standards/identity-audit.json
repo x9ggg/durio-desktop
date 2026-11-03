@@ -1,0 +1,254 @@
+{
+  "checkedAt": "2026-11-03T10:24:16.275006+00:00",
+  "root": "/Users/nineofour/.codex/worktrees/durio-p1-48-49-integration/Durio-desktop",
+  "head": "495c27f0c1381e58febd4f5a1426d4178891d503",
+  "parents": [
+    "1450807e15a7456135d067c8da3950bfccb99e9a",
+    "6b505dc56f1689fc3a6f9d318eda68c649bc262a"
+  ],
+  "mergeBase": "4baa82412797321b0add237dc810fd04f10f364b",
+  "tree": "30354582b855d36af5e5558fc32b6aea9c1cff5c",
+  "trackedWorktreeDiff": [],
+  "sourceComposition": [
+    {
+      "path": "Cargo.lock",
+      "classification": "automatic_three_way",
+      "automaticMergeExit": 0,
+      "candidateSha256": "2b9d4fd423635940d9d7dea95dc933d6d28646421049f696c1f80243d08032dd",
+      "expectedSha256": "2b9d4fd423635940d9d7dea95dc933d6d28646421049f696c1f80243d08032dd",
+      "matches": true
+    },
+    {
+      "path": "apps/desktop/src-tauri/Cargo.toml",
+      "classification": "automatic_three_way",
+      "automaticMergeExit": 0,
+      "candidateSha256": "e62c8cb75d69ca03cea12e206f5d571518112801fc258355de462d921460be55",
+      "expectedSha256": "e62c8cb75d69ca03cea12e206f5d571518112801fc258355de462d921460be55",
+      "matches": true
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/data_area.rs",
+      "classification": "inherited_48",
+      "automaticMergeExit": null,
+      "candidateSha256": "acca3b4eac000bbb1cda974e222049c263b462231ddd14650ceac6d2d40129b9",
+      "expectedSha256": "acca3b4eac000bbb1cda974e222049c263b462231ddd14650ceac6d2d40129b9",
+      "matches": true
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/gateway.rs",
+      "classification": "inherited_49",
+      "automaticMergeExit": null,
+      "candidateSha256": "fa1d46872495d4099e4c4cba1b741f4d9b4c6437db1ba5d760acb38b60eef1e3",
+      "expectedSha256": "fa1d46872495d4099e4c4cba1b741f4d9b4c6437db1ba5d760acb38b60eef1e3",
+      "matches": true
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/host.rs",
+      "classification": "automatic_three_way",
+      "automaticMergeExit": 0,
+      "candidateSha256": "dc5ecb40343ad8844180d44e103545c502bba64c5e9322f1d0e854bf7bc17c2b",
+      "expectedSha256": "dc5ecb40343ad8844180d44e103545c502bba64c5e9322f1d0e854bf7bc17c2b",
+      "matches": true
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/main.rs",
+      "classification": "inherited_49",
+      "automaticMergeExit": null,
+      "candidateSha256": "6e18ff167ae4cb66e144087c948a77d6f768f19551d131a06b5c61db0d8884c0",
+      "expectedSha256": "6e18ff167ae4cb66e144087c948a77d6f768f19551d131a06b5c61db0d8884c0",
+      "matches": true
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/run_manager.rs",
+      "classification": "inherited_49",
+      "automaticMergeExit": null,
+      "candidateSha256": "6952543e7f8864a68ec25bb82daada5a48f45337fce5491a5e219275242a3480",
+      "expectedSha256": "6952543e7f8864a68ec25bb82daada5a48f45337fce5491a5e219275242a3480",
+      "matches": true
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/run_manager/tests.rs",
+      "classification": "inherited_49",
+      "automaticMergeExit": null,
+      "candidateSha256": "b07d631c420a289fd27fa46acd1f1c9b56d34d541c1d30c5e0386d73a11feea5",
+      "expectedSha256": "b07d631c420a289fd27fa46acd1f1c9b56d34d541c1d30c5e0386d73a11feea5",
+      "matches": true
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/store.rs",
+      "classification": "inherited_49",
+      "automaticMergeExit": null,
+      "candidateSha256": "98f4ffdc9bd11ea0002c0bf77a2da95b49cfceee4a828999dc7f0766326afa05",
+      "expectedSha256": "98f4ffdc9bd11ea0002c0bf77a2da95b49cfceee4a828999dc7f0766326afa05",
+      "matches": true
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/store/startup.rs",
+      "classification": "inherited_48",
+      "automaticMergeExit": null,
+      "candidateSha256": "76a74c99a0f67068a5f10b703f3ecb9ca5165476e8479753f2bc5cfd4bade130",
+      "expectedSha256": "76a74c99a0f67068a5f10b703f3ecb9ca5165476e8479753f2bc5cfd4bade130",
+      "matches": true
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/store/startup/tests.rs",
+      "classification": "inherited_48",
+      "automaticMergeExit": null,
+      "candidateSha256": "9a97a40140608c3248932c424f95ab001c23a972105ffc45b5d67cc49d759af2",
+      "expectedSha256": "036b8dde084eac638669804e5e862c5af90cdc9644d8b1df702dfac73d56dc2b",
+      "matches": false
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/workspace.rs",
+      "classification": "inherited_49",
+      "automaticMergeExit": null,
+      "candidateSha256": "cc4e098ad0e161ea8977f89df9eb1e25357ddc75123445e0d7e8fbb127480703",
+      "expectedSha256": "cc4e098ad0e161ea8977f89df9eb1e25357ddc75123445e0d7e8fbb127480703",
+      "matches": true
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/workspace/tests.rs",
+      "classification": "inherited_49",
+      "automaticMergeExit": null,
+      "candidateSha256": "249e73ba3f653e0bb84c8777ef3468743374517738a5ea7651d75711e504e2ae",
+      "expectedSha256": "249e73ba3f653e0bb84c8777ef3468743374517738a5ea7651d75711e504e2ae",
+      "matches": true
+    },
+    {
+      "path": "apps/desktop/src/App.tsx",
+      "classification": "inherited_49",
+      "automaticMergeExit": null,
+      "candidateSha256": "cd87f5bf99afdf875cf0c65760587d3a47a17ced13b9a4f49a9066f821811e8b",
+      "expectedSha256": "cd87f5bf99afdf875cf0c65760587d3a47a17ced13b9a4f49a9066f821811e8b",
+      "matches": true
+    },
+    {
+      "path": "apps/desktop/src/RunsPanel.tsx",
+      "classification": "inherited_49",
+      "automaticMergeExit": null,
+      "candidateSha256": "20028c4e049b54c53511b51ba50180ba07b2361ada31daa91b814614c443d8c3",
+      "expectedSha256": "20028c4e049b54c53511b51ba50180ba07b2361ada31daa91b814614c443d8c3",
+      "matches": true
+    },
+    {
+      "path": "apps/desktop/src/runView.test.ts",
+      "classification": "inherited_49",
+      "automaticMergeExit": null,
+      "candidateSha256": "7e37eae9c876d266a6e1388bbf0504e5a334e6923b7fd9285eb9bc959ebd7265",
+      "expectedSha256": "7e37eae9c876d266a6e1388bbf0504e5a334e6923b7fd9285eb9bc959ebd7265",
+      "matches": true
+    },
+    {
+      "path": "apps/desktop/src/runView.ts",
+      "classification": "inherited_49",
+      "automaticMergeExit": null,
+      "candidateSha256": "408f60d154007f6434bf45d96c3cae273b4685bd6477553ff6bc50b95009694e",
+      "expectedSha256": "408f60d154007f6434bf45d96c3cae273b4685bd6477553ff6bc50b95009694e",
+      "matches": true
+    },
+    {
+      "path": "apps/desktop/src/startupView.test.ts",
+      "classification": "inherited_48",
+      "automaticMergeExit": null,
+      "candidateSha256": "bf65c98e7abe190511bf92272fc9c77eccb27aed504531a5b9a9572239b35e2a",
+      "expectedSha256": "bf65c98e7abe190511bf92272fc9c77eccb27aed504531a5b9a9572239b35e2a",
+      "matches": true
+    },
+    {
+      "path": "apps/desktop/src/startupView.ts",
+      "classification": "inherited_48",
+      "automaticMergeExit": null,
+      "candidateSha256": "c95e203e9ebe370ec6fa2170421e329b534b4650780ba9dcc0403f21586f591d",
+      "expectedSha256": "c95e203e9ebe370ec6fa2170421e329b534b4650780ba9dcc0403f21586f591d",
+      "matches": true
+    },
+    {
+      "path": "apps/desktop/src/workspaceView.test.ts",
+      "classification": "inherited_49",
+      "automaticMergeExit": null,
+      "candidateSha256": "657b7ccad48eb14e27481dbd2117689b3c5e4c2959f922ddbdf3c091b12f32e4",
+      "expectedSha256": "657b7ccad48eb14e27481dbd2117689b3c5e4c2959f922ddbdf3c091b12f32e4",
+      "matches": true
+    },
+    {
+      "path": "apps/desktop/src/workspaceView.ts",
+      "classification": "inherited_49",
+      "automaticMergeExit": null,
+      "candidateSha256": "6f56f575ccc1ebb4be472bacf522bdcfe6900252edf34df2da4e8bc94efbc2ec",
+      "expectedSha256": "6f56f575ccc1ebb4be472bacf522bdcfe6900252edf34df2da4e8bc94efbc2ec",
+      "matches": true
+    },
+    {
+      "path": "crates/platform/src/lib.rs",
+      "classification": "inherited_49",
+      "automaticMergeExit": null,
+      "candidateSha256": "a90b6d9e953d4a4f9b313434a2515ffa0865345a04e7178db8f86ef4895b2f83",
+      "expectedSha256": "a90b6d9e953d4a4f9b313434a2515ffa0865345a04e7178db8f86ef4895b2f83",
+      "matches": true
+    },
+    {
+      "path": "crates/platform/src/macos.rs",
+      "classification": "inherited_49",
+      "automaticMergeExit": null,
+      "candidateSha256": "d4796501e6677dec0b547a27376efca9cec28e18716597d4c152d17aa4d28117",
+      "expectedSha256": "d4796501e6677dec0b547a27376efca9cec28e18716597d4c152d17aa4d28117",
+      "matches": true
+    },
+    {
+      "path": "crates/platform/tests/workspace_roots.rs",
+      "classification": "inherited_49",
+      "automaticMergeExit": null,
+      "candidateSha256": "55992e975fbeee801909815d09b4002585c44c63be951f16c88fbecdea9bfeb8",
+      "expectedSha256": "55992e975fbeee801909815d09b4002585c44c63be951f16c88fbecdea9bfeb8",
+      "matches": true
+    },
+    {
+      "path": "crates/protocol/src/app.rs",
+      "classification": "automatic_three_way",
+      "automaticMergeExit": 0,
+      "candidateSha256": "9b2803b2dc8780d4ae732c2e64a1e22a1a9d84e72dae493267f4ebec9e10cf8b",
+      "expectedSha256": "9b2803b2dc8780d4ae732c2e64a1e22a1a9d84e72dae493267f4ebec9e10cf8b",
+      "matches": true
+    },
+    {
+      "path": "crates/protocol/src/lib.rs",
+      "classification": "inherited_49",
+      "automaticMergeExit": null,
+      "candidateSha256": "f181fed3958e234ab0a917ae636189141b39063cf081502e2e1651fab0c8bda4",
+      "expectedSha256": "f181fed3958e234ab0a917ae636189141b39063cf081502e2e1651fab0c8bda4",
+      "matches": true
+    },
+    {
+      "path": "packages/protocol/src/index.ts",
+      "classification": "automatic_three_way",
+      "automaticMergeExit": 0,
+      "candidateSha256": "df2f5273e88dce084b3b1121dcd250126568c23da05da3db9ccd4b28c0c3ff8b",
+      "expectedSha256": "df2f5273e88dce084b3b1121dcd250126568c23da05da3db9ccd4b28c0c3ff8b",
+      "matches": true
+    }
+  ],
+  "archives": [
+    {
+      "ticket": "48",
+      "parent": "1450807e15a7456135d067c8da3950bfccb99e9a",
+      "files": 477,
+      "changed": []
+    },
+    {
+      "ticket": "49",
+      "parent": "6b505dc56f1689fc3a6f9d318eda68c649bc262a",
+      "files": 633,
+      "changed": []
+    }
+  ],
+  "parent47Sha256": {
+    "4baa82412797321b0add237dc810fd04f10f364b": "30f281b1bbdc715968c1c439879cf7b6e97aa7ef0daae547941f8da3a758f564",
+    "1450807e15a7456135d067c8da3950bfccb99e9a": "30f281b1bbdc715968c1c439879cf7b6e97aa7ef0daae547941f8da3a758f564",
+    "6b505dc56f1689fc3a6f9d318eda68c649bc262a": "30f281b1bbdc715968c1c439879cf7b6e97aa7ef0daae547941f8da3a758f564",
+    "495c27f0c1381e58febd4f5a1426d4178891d503": "30f281b1bbdc715968c1c439879cf7b6e97aa7ef0daae547941f8da3a758f564"
+  },
+  "reportScope": "Standards integration only; no source edits, tests, images or desktop execution",
+  "finalHead": "495c27f0c1381e58febd4f5a1426d4178891d503",
+  "finalTrackedDiff": [],
+  "finalCheckedAt": "2026-11-03T10:24:57.240890+00:00"
+}

@@ -1,0 +1,27 @@
+{
+  "dataArea": "/tmp/iyq17s8wm/h/Library/Application Support/app.durio.desktop.integration4849",
+  "schema": 10,
+  "workspace": [
+    [
+      "01a1a0f0-4efc-77ed-9c7d-b3c6a70bf7c3",
+      "01a1a0f0-4efc-77ed-9c7d-b3c72fc8fe29",
+      "/private/tmp/iyq17s8wm/empty-project",
+      "F0E8E7BE39E04898B759639DE23B9CB9",
+      194071916
+    ]
+  ],
+  "current": [
+    [
+      "01a1a0f0-4efc-77ed-9c7d-b3c6a70bf7c3"
+    ]
+  ],
+  "counts": {
+    "project": 1,
+    "workspace": 1,
+    "run": 0,
+    "session": 0,
+    "task": 0
+  },
+  "exitMarker": "",
+  "remainingSockets": []
+}

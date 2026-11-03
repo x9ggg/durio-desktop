@@ -1,0 +1,49 @@
+[
+  {
+    "argv": [
+      "cp",
+      "-c",
+      "/Users/nineofour/.codex/worktrees/durio-p1-48-49-integration/Durio-desktop/target/debug/durio-supervisor",
+      "/Users/nineofour/.codex/worktrees/durio-p1-48-49-integration/Durio-desktop/target/debug/bundle/macos/durio 48-49 Acceptance.app/Contents/MacOS/durio-supervisor"
+    ],
+    "exitCode": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  {
+    "argv": [
+      "codesign",
+      "--force",
+      "--sign",
+      "-",
+      "/Users/nineofour/.codex/worktrees/durio-p1-48-49-integration/Durio-desktop/target/debug/bundle/macos/durio 48-49 Acceptance.app/Contents/MacOS/durio-supervisor"
+    ],
+    "exitCode": 0,
+    "stdout": "",
+    "stderr": "/Users/nineofour/.codex/worktrees/durio-p1-48-49-integration/Durio-desktop/target/debug/bundle/macos/durio 48-49 Acceptance.app/Contents/MacOS/durio-supervisor: replacing existing signature\n"
+  },
+  {
+    "argv": [
+      "codesign",
+      "--force",
+      "--sign",
+      "-",
+      "/Users/nineofour/.codex/worktrees/durio-p1-48-49-integration/Durio-desktop/target/debug/bundle/macos/durio 48-49 Acceptance.app"
+    ],
+    "exitCode": 0,
+    "stdout": "",
+    "stderr": "/Users/nineofour/.codex/worktrees/durio-p1-48-49-integration/Durio-desktop/target/debug/bundle/macos/durio 48-49 Acceptance.app: replacing existing signature\n"
+  },
+  {
+    "argv": [
+      "codesign",
+      "--verify",
+      "--deep",
+      "--strict",
+      "/Users/nineofour/.codex/worktrees/durio-p1-48-49-integration/Durio-desktop/target/debug/bundle/macos/durio 48-49 Acceptance.app"
+    ],
+    "exitCode": 0,
+    "stdout": "",
+    "stderr": ""
+  }
+]

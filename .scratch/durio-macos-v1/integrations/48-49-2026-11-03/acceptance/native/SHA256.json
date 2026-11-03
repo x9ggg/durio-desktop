@@ -1,0 +1,102 @@
+[
+  {
+    "file": "01-startup.ax.txt",
+    "sha256": "135a59360e1b584dc74400f507d45f47bb3635da4b875c91e60cda6603c7fc83",
+    "bytes": 155
+  },
+  {
+    "file": "01-startup.png",
+    "sha256": "386ecb4156280864357f37c480331f3c59a2d45fdf70599132371f5983b4fd3c",
+    "bytes": 208366
+  },
+  {
+    "file": "02-empty-opened.ax.txt",
+    "sha256": "0361184b82fa98113e4ade1c9823792be33c768e194353af9ac14c037da1e9d2",
+    "bytes": 2498
+  },
+  {
+    "file": "02-empty-opened.png",
+    "sha256": "00d242b3e747fe43dcb1a67f8c320d7f8498f94fbb7ecc36b907c5f5606da5f7",
+    "bytes": 223958
+  },
+  {
+    "file": "03-cancel-keeps-current.ax.txt",
+    "sha256": "2981fd2c58aea421440ec4f2959d922d8d406e1bd781a342453af2f772ade219",
+    "bytes": 2250
+  },
+  {
+    "file": "03-cancel-keeps-current.png",
+    "sha256": "61b103a5896803718b78a81cd800563e13f69b3a3e97ee9e548d1a8d04dc0c17",
+    "bytes": 208953
+  },
+  {
+    "file": "04-reopen-reuses.ax.txt",
+    "sha256": "3bc48d1122c48f7132d20ec565ecf6697be2a76cae9c3b96177eb7b43e328896",
+    "bytes": 2321
+  },
+  {
+    "file": "04-reopen-reuses.png",
+    "sha256": "9cc3b69ff53372f9efc8f6c10eb32132bd5dda8fc95e7d087b21bf46fa3f2102",
+    "bytes": 226373
+  },
+  {
+    "file": "05-root-refused.ax.txt",
+    "sha256": "c5dfda7aabf5d953c72d9baaeda66b2a7754d489557b36ccb2669287f55cec7e",
+    "bytes": 2337
+  },
+  {
+    "file": "05-root-refused.png",
+    "sha256": "43037036401e6539d41821563df5ac3b26e28586ed39c623caa97dd2619f6c33",
+    "bytes": 227694
+  },
+  {
+    "file": "06-restart-workspace.ax.txt",
+    "sha256": "2b608c0bcd44eb179171168ce7e9afa0abf526570a3d227b4ed660043aa4451c",
+    "bytes": 2206
+  },
+  {
+    "file": "06-restart-workspace.png",
+    "sha256": "0c63e70ae4c8c64236ca47394758f7e459e1b0ea3fae1d74df840417e3970487",
+    "bytes": 236019
+  },
+  {
+    "file": "database-readback.json",
+    "sha256": "005178d02df2d3e3423123640dc42456019338709143cce5628ccc2e340512a8",
+    "bytes": 571
+  },
+  {
+    "file": "final-readback.json",
+    "sha256": "84211ea1499454071d511f4c69c7c55553e36814988520816144a8534c8fac03",
+    "bytes": 206
+  },
+  {
+    "file": "host.log",
+    "sha256": "10d68e94c117c0a5b089076a379ced0c36a5a8bdd9c2e2d9ffa22677e20b580b",
+    "bytes": 263
+  },
+  {
+    "file": "launch-smoke.json",
+    "sha256": "2be5c3978cbe55feb861db70e6a5b59343063bb6d3a5068db33bac1726cf0b03",
+    "bytes": 379
+  },
+  {
+    "file": "launch-smoke.stderr.txt",
+    "sha256": "ead4ee16899d978fa906de9a4b3ad77c3f186eea86a393e32a9ea788678b5589",
+    "bytes": 388
+  },
+  {
+    "file": "launch-smoke.stdout.txt",
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "bytes": 0
+  },
+  {
+    "file": "restart-launch.stderr.txt",
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "bytes": 0
+  },
+  {
+    "file": "restart-launch.stdout.txt",
+    "sha256": "e0287cb71418f461bb5356dd9e375fbcc5ad2ea68e43a94fe0d517aeac2b104c",
+    "bytes": 280
+  }
+]

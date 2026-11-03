@@ -1,0 +1,6 @@
+{
+  "firstAttempt": "scope assertion rejected Git quoted Chinese launcher pathname; no out-of-scope file or product change",
+  "resolution": "Read git diff --name-only -z; Git configuration unchanged",
+  "stagedFilesBeforeThisRecord": 62,
+  "scope": "only local theme records, acceptance launcher and evidence"
+}

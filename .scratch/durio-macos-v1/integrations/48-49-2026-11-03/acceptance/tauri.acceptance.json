@@ -1,0 +1,9 @@
+{
+  "productName": "durio 48-49 Acceptance",
+  "identifier": "app.durio.desktop.integration4849",
+  "bundle": {
+    "macOS": {
+      "signingIdentity": "-"
+    }
+  }
+}

@@ -1,0 +1,58 @@
+{
+  "codeCandidate": "495c27f0c1381e58febd4f5a1426d4178891d503",
+  "sourceWorkspaces": [
+    {
+      "path": "/Users/nineofour/Durio-desktop",
+      "head": "1450807e15a7456135d067c8da3950bfccb99e9a",
+      "status": ""
+    },
+    {
+      "path": "/Users/nineofour/.codex/worktrees/durio-p1-49-open-workspace/Durio-desktop",
+      "head": "6b505dc56f1689fc3a6f9d318eda68c649bc262a",
+      "status": ""
+    }
+  ],
+  "parent47Unchanged": true,
+  "ticket48ClosedRecordUnchanged": true,
+  "ticket50Unchanged": true,
+  "productUnchangedSinceReview": true,
+  "reviewArchiveHashesMatch": true,
+  "nativeEvidenceHashesMatch": true,
+  "localLinksExist": true,
+  "checks": {
+    "launcher-check": {
+      "argv": [
+        "/usr/bin/python3",
+        "/Users/nineofour/.codex/worktrees/durio-p1-48-49-integration/Durio-desktop/.scratch/durio-macos-v1/integrations/48-49-2026-11-03/acceptance/launch.py",
+        "--check"
+      ],
+      "exitCode": 0,
+      "stdout": "候选：495c27f0c1381e58febd4f5a1426d4178891d503\n空项目：/tmp/iwkgj9449/empty-project\n普通项目：/tmp/iwkgj9449/existing-project\n模型未配置；本次使用隔离数据区。退出应用用 Command-Q。\n",
+      "stderr": ""
+    },
+    "launcher-shell-syntax": {
+      "argv": [
+        "zsh",
+        "-n",
+        "/Users/nineofour/.codex/worktrees/durio-p1-48-49-integration/Durio-desktop/.scratch/durio-macos-v1/integrations/48-49-2026-11-03/acceptance/启动验收.command"
+      ],
+      "exitCode": 0,
+      "stdout": "",
+      "stderr": ""
+    },
+    "records-diff-check": {
+      "argv": [
+        "git",
+        "diff",
+        "--check",
+        "--",
+        ".scratch/durio-macos-v1/README.md",
+        ".scratch/durio-macos-v1/SYNC.md",
+        ".scratch/durio-macos-v1/issues/49-open-workspace.md"
+      ],
+      "exitCode": 0,
+      "stdout": "",
+      "stderr": ""
+    }
+  }
+}

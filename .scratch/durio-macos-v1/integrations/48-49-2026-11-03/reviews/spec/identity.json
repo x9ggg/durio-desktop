@@ -1,0 +1,13 @@
+{
+  "candidate": "495c27f0c1381e58febd4f5a1426d4178891d503",
+  "actualHead": "495c27f0c1381e58febd4f5a1426d4178891d503",
+  "actualParents": [
+    "1450807e15a7456135d067c8da3950bfccb99e9a",
+    "6b505dc56f1689fc3a6f9d318eda68c649bc262a"
+  ],
+  "base": "4baa82412797321b0add237dc810fd04f10f364b",
+  "trackedWorktreeDiff": [],
+  "stagedDiff": [],
+  "parent47Unchanged": true,
+  "parent47Sha256": "30f281b1bbdc715968c1c439879cf7b6e97aa7ef0daae547941f8da3a758f564"
+}
