@@ -78,6 +78,13 @@ pub enum RunEvent {
         /// 模型协议里的工具调用标识（Responses 的 `call_id`），模型请求以它关联工具结果。
         model_call_id: String,
         command: String,
+        /// 命令声明需要的、默认范围（Workspace 与登记的工具链）之外的资源（票 57）。只是请求：超出有效授权的
+        /// 部分由用户批准后才执行，Provider 不能据此获得授权。
+        #[serde(default)]
+        access: Vec<RequestedAccess>,
+        /// 模型给出的用途说明，只作展示，不构成授权。
+        #[serde(default)]
+        purpose: String,
     },
     /// Provider 不再等待该 ToolCall（中止或超时）；宿主停止对应命令，仍以 ToolExecFinished 回复。
     ToolExecCancelled { call_id: String },
@@ -98,6 +105,22 @@ impl RunEvent {
             RunEvent::ToolOutputUnreadable { .. } => "toolOutputUnreadable",
         }
     }
+}
+
+/// 命令声明需要的一项资源：路径（相对路径按本 Run 的 Workspace 根解析）与动作（票 08、票 57）。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct RequestedAccess {
+    pub path: String,
+    pub action: AccessAction,
+}
+
+/// 对一项资源的动作：`read` 为只读＋执行，`write` 为读写（含其下内容）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub enum AccessAction {
+    Read,
+    Write,
 }
 
 /// Gateway 当前实际具备的能力。没有接入的 Agent Provider 不出现在列表里。
@@ -332,6 +355,8 @@ mod tests {
                 call_id: call_id(),
                 model_call_id: "m".into(),
                 command: "true".into(),
+                access: vec![],
+                purpose: String::new(),
             },
             RunEvent::ToolExecCancelled { call_id: call_id() },
             RunEvent::ToolOutputUnreadable {

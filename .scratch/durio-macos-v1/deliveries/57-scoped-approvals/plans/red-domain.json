@@ -1,0 +1,32 @@
+{
+  "argv": [
+    "cargo",
+    "test",
+    "-p",
+    "durio-desktop",
+    "approvals::tests::",
+    "--",
+    "--color",
+    "never"
+  ],
+  "parser": "cargo",
+  "phase": "red",
+  "inputs": [
+    "apps/desktop/src-tauri/src",
+    "crates",
+    "packages/gateway/src",
+    "scripts/fake-upstream",
+    "Cargo.toml",
+    "Cargo.lock",
+    "pnpm-lock.yaml"
+  ],
+  "expectedTests": [
+    "approvals::tests::a_declared_path_resolves_from_the_workspace_to_its_real_location_and_object",
+    "approvals::tests::a_path_that_is_missing_or_overlaps_a_denied_zone_is_refused_without_an_approval",
+    "approvals::tests::an_object_replaced_or_a_path_redirected_after_resolution_is_no_longer_the_same",
+    "approvals::tests::write_is_covered_only_by_a_writable_root_and_read_by_either",
+    "approvals::tests::a_saved_rule_applies_only_while_its_path_still_resolves_to_itself_outside_denied_zones"
+  ],
+  "timeoutMs": 600000,
+  "environment": "macOS 27.2 arm64；本机固定 Node/Pi；假上游、合成凭证、临时数据区与合成 Workspace；resolve／still_same／covered／extend／rule_problem 为桩（实现前）"
+}

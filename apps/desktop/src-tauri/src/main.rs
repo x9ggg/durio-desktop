@@ -1,3 +1,4 @@
+mod approvals;
 mod baseline;
 mod blob_store;
 mod buffers;
@@ -26,13 +27,14 @@ mod write_lease;
 use std::path::PathBuf;
 
 use durio_protocol::app::{
-    AcceptChanges, AcceptOutcome, AttemptRecords, BatchReview, BufferDraft, CheckFile, DiskState,
-    EVENT_GATEWAY_STATUS, FileDiff, FileOperation, FileOperationOutcome, GateChoice, GateDecision,
-    GatewayStatusUpdate, ListDirectory, ListFiles, ModelSettings, ModelSettingsView, OpenFile,
-    OpenWorkspace, RecoveredDraft, RegisterToolchain, RunAcceptance, RunDetail, RunReadiness,
-    RunSummary, SaveAs, SaveAsOutcome, SaveFile, SaveModelSettings, SaveOutcome, SearchOutcome,
-    SearchQuery, StartupReport, ToolCallRecords, ToolCandidate, ToolchainDiscovery, ToolchainView,
-    TurnSubmission, WatchState, Workspace, WorkspaceView,
+    AcceptChanges, AcceptOutcome, ApprovalAnswer, ApprovalDecision, AttemptRecords, BatchReview,
+    BufferDraft, CheckFile, DiskState, EVENT_GATEWAY_STATUS, FileDiff, FileOperation,
+    FileOperationOutcome, GateChoice, GateDecision, GatewayStatusUpdate, ListDirectory, ListFiles,
+    ModelSettings, ModelSettingsView, OpenFile, OpenWorkspace, RecoveredDraft, RegisterToolchain,
+    RunAcceptance, RunControlAnswer, RunDetail, RunReadiness, RunSummary, SaveAs, SaveAsOutcome,
+    SaveFile, SaveModelSettings, SaveOutcome, SearchOutcome, SearchQuery, StartupReport,
+    ToolCallRecords, ToolCandidate, ToolchainDiscovery, ToolchainView, TurnSubmission, WatchState,
+    Workspace, WorkspaceRules, WorkspaceView,
 };
 use host::{BlockedStartup, Host, Launched};
 use model_service::ModelSources;
@@ -296,6 +298,38 @@ async fn turn_context_content(
 }
 
 #[tauri::command]
+fn answer_approval(
+    host: State<'_, Host>,
+    approval_id: String,
+    decision: ApprovalDecision,
+) -> Result<ApprovalAnswer, String> {
+    host.runs.answer_approval(&approval_id, &decision)
+}
+
+#[tauri::command]
+fn pause_run(
+    host: State<'_, Host>,
+    run_id: String,
+    idempotency_key: String,
+) -> Result<RunControlAnswer, String> {
+    host.runs.pause_run(&run_id, &idempotency_key)
+}
+
+#[tauri::command]
+fn resume_run(
+    host: State<'_, Host>,
+    run_id: String,
+    pause_id: String,
+) -> Result<RunControlAnswer, String> {
+    host.runs.resume_run(&run_id, &pause_id)
+}
+
+#[tauri::command]
+fn workspace_rules(host: State<'_, Host>, workspace_id: String) -> Result<WorkspaceRules, String> {
+    host.runs.workspace_rules(&workspace_id)
+}
+
+#[tauri::command]
 fn attempt_records(host: State<'_, Host>, attempt_id: String) -> Result<AttemptRecords, String> {
     host.runs.attempt_records(&attempt_id)
 }
@@ -436,6 +470,10 @@ fn main() {
             start_run,
             list_runs,
             run_detail,
+            answer_approval,
+            pause_run,
+            resume_run,
+            workspace_rules,
             attempt_records,
             turn_context_content,
             tool_call_records,

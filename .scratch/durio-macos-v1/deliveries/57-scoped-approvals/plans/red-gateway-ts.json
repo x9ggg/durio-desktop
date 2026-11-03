@@ -1,0 +1,21 @@
+{
+  "argv": [
+    "apps/desktop/sidecars/node/bin/node",
+    "--test",
+    "--test-reporter=tap",
+    "packages/gateway/test/piRuns.test.ts"
+  ],
+  "parser": "tap",
+  "phase": "red",
+  "inputs": [
+    "packages/gateway/src",
+    "packages/gateway/test",
+    "packages/protocol/src",
+    "scripts/fake-upstream"
+  ],
+  "expectedTests": [
+    "a bash call that declares resources outside the workspace hands them and its purpose to the host as a request"
+  ],
+  "timeoutMs": 240000,
+  "environment": "macOS 27.2 arm64；固定 Node；Pi 的 bash 工具没有 access／purpose 参数、toolExecRequested 不带它们（实现前）"
+}

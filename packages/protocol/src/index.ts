@@ -32,7 +32,26 @@ callId: string,
 /**
  * 模型协议里的工具调用标识（Responses 的 `call_id`），模型请求以它关联工具结果。
  */
-modelCallId: string, command: string, } | { "type": "toolExecCancelled", callId: string, } | { "type": "toolOutputUnreadable", callId: string, detail: string, };
+modelCallId: string, command: string, 
+/**
+ * 命令声明需要的、默认范围（Workspace 与登记的工具链）之外的资源（票 57）。只是请求：超出有效授权的
+ * 部分由用户批准后才执行，Provider 不能据此获得授权。
+ */
+access: Array<RequestedAccess>, 
+/**
+ * 模型给出的用途说明，只作展示，不构成授权。
+ */
+purpose: string, } | { "type": "toolExecCancelled", callId: string, } | { "type": "toolOutputUnreadable", callId: string, detail: string, };
+
+/**
+ * 命令声明需要的一项资源：路径（相对路径按本 Run 的 Workspace 根解析）与动作（票 08、票 57）。
+ */
+export type RequestedAccess = { path: string, action: AccessAction, };
+
+/**
+ * 对一项资源的动作：`read` 为只读＋执行，`write` 为读写（含其下内容）。
+ */
+export type AccessAction = "read" | "write";
 
 /**
  * Gateway 当前实际具备的能力。没有接入的 Agent Provider 不出现在列表里。
@@ -669,7 +688,41 @@ output: string | null,
 /**
  * Trace 无法继续可靠记录时的原因；None 表示未发现记录缺口。
  */
-traceGap: string | null, acceptedAt: number, endedAt: number | null, modelRequestCount: number, };
+traceGap: string | null, acceptedAt: number, endedAt: number | null, modelRequestCount: number, 
+/**
+ * 尚未结束的暂停（票 58）；没有时为 None。与结束状态、待批审批与控制请求分别表达。
+ */
+pause: RunPause | null, };
+
+/**
+ * Run 的暂停（票 58、票 10「暂停、停止与控制范围」）。暂停只是不再开启新步骤：命令进程没有被挂起，写入归属与
+ * 授权都还在，也不表示 Run 已结束或资源已停止。
+ */
+export type RunPause = { "state": "pausing", pauseId: string, requestedAt: number, } | { "state": "paused", pauseId: string, requestedAt: number, pausedAt: number, };
+
+/**
+ * 用户对 Run 的控制请求（票 58）。
+ */
+export type RunControlKind = "pause" | "resume";
+
+/**
+ * 宿主对一次控制请求的处理结果。
+ */
+export type RunControlOutcome = { "kind": "applied" } | { "kind": "repeated" } | { "kind": "refused", detail: string, } | { "kind": "needsRebuild", detail: string, };
+
+/**
+ * 一次已记录的控制请求与其结果。
+ */
+export type RunControlView = { kind: RunControlKind, 
+/**
+ * 作用的暂停；没有可作用的暂停时为 None。
+ */
+pauseId: string | null, requestedAt: number, outcome: RunControlOutcome, };
+
+/**
+ * 宿主对一次控制请求的答复：结果与 Run 此刻的状态。
+ */
+export type RunControlAnswer = { outcome: RunControlOutcome, run: RunSummary, };
 
 export type RunStatus = { "state": "accepted" } | { "state": "running" } | { "state": "completed" } | { "state": "failed", stage: RunFailureStage, detail: string, } | { "state": "aborted", detail: string, };
 
@@ -686,7 +739,15 @@ changeBatches: Array<ChangeBatchView>,
 /**
  * 触发本 Run 的 Turn 及其上下文记录。
  */
-turn: TurnView, };
+turn: TurnView, 
+/**
+ * 本 Run 的越界审批（票 57），按请求顺序。
+ */
+approvals: Array<ApprovalView>, 
+/**
+ * 本 Run 收到的暂停／继续请求及其结果（票 58），按请求顺序；重复与迟到的请求也在内。
+ */
+controls: Array<RunControlView>, };
 
 /**
  * 一个 Turn 的来源与上下文（票 60、票 11「用户输入与准备」）。
@@ -805,6 +866,10 @@ supervisorPid: number | null,
  */
 grant: ExecutionGrant | null, 
 /**
+ * 授权中默认范围之外的部分及其来源（本 Run 的批准或 Workspace 规则，票 57）；没有时为空。
+ */
+access: Array<GrantedAccess>, 
+/**
  * 提出该调用的模型调用（其响应记录里有这个 `model_call_id`）。
  */
 proposedBy: string, 
@@ -849,6 +914,100 @@ denied: Array<string>,
  * mach-lookup 例外（平台服务名）。
  */
 machServices: Array<string>, };
+
+/**
+ * 命令授权中默认范围之外的一项资源及其来源（票 08「执行授权」、票 57）。
+ */
+export type GrantedAccess = { 
+/**
+ * 实际路径（已解析链接）。
+ */
+path: string, action: AccessAction, source: AccessSource, };
+
+/**
+ * 补充授权的来源：本 Run 内的一次批准（临时，只在该 Run 有效），或该 Workspace 保存的规则（已重验）。
+ */
+export type AccessSource = { "kind": "approval", approvalId: string, } | { "kind": "rule", ruleId: number, 
+/**
+ * 使用时该 Workspace 规则集的版本。
+ */
+ruleVersion: number, };
+
+/**
+ * 一次越界审批（票 08、票 20、票 57）：绑定一个具体 ToolCall 的实际资源、动作、用途、Run、期限与规则版本。
+ */
+export type ApprovalView = { id: string, runId: string, toolCallId: string, 
+/**
+ * 待批的命令（已脱敏）。
+ */
+command: string, 
+/**
+ * 超出有效授权、需要批准的资源。
+ */
+resources: Array<ApprovalResource>, 
+/**
+ * 模型给出的用途说明（已脱敏），只作展示，不构成授权。
+ */
+purpose: string, 
+/**
+ * 请求时该 Workspace 规则集的版本。
+ */
+ruleVersion: number, requestedAt: number, 
+/**
+ * 期限：到时没有答复即超时，原操作不执行。
+ */
+expiresAt: number, state: ApprovalState, };
+
+/**
+ * 待批的一项资源：命令声明的路径与宿主解析出的实际路径。
+ */
+export type ApprovalResource = { requested: string, 
+/**
+ * 实际路径（已解析链接）；批准作用于它，执行前再核对仍是同一对象。
+ */
+resolved: string, action: AccessAction, };
+
+/**
+ * 审批的真实状态。`approved` 只说明用户批准了；原操作是否执行看对应 ToolCall。
+ */
+export type ApprovalState = { "state": "pending" } | { "state": "approved", decidedAt: number, 
+/**
+ * 用户同时显式选择了保存为 Workspace 规则。
+ */
+savedAsRule: boolean, } | { "state": "denied", decidedAt: number, } | { "state": "expired", endedAt: number, } | { "state": "stale", endedAt: number, detail: string, };
+
+/**
+ * 用户对一次审批的答复。
+ */
+export type ApprovalDecision = { "kind": "approve", saveAsRule: boolean, } | { "kind": "deny" };
+
+/**
+ * 宿主对一次答复的处理结果，附审批此刻的状态。
+ */
+export type ApprovalAnswer = { "kind": "applied", approval: ApprovalView, } | { "kind": "repeated", approval: ApprovalView, } | { "kind": "refused", approval: ApprovalView, };
+
+/**
+ * 一个 Workspace 保存的权限规则（票 08 Workspace Permission Rule）与规则集版本。
+ */
+export type WorkspaceRules = { 
+/**
+ * 规则集版本：每次保存加一；没有规则时为 0。
+ */
+version: number, rules: Array<WorkspaceRuleView>, };
+
+export type WorkspaceRuleView = { id: number, 
+/**
+ * 保存时的实际路径。
+ */
+path: string, action: AccessAction, purpose: string, 
+/**
+ * 来自哪次批准。
+ */
+approvalId: string, savedAt: number, 
+/**
+ * 此刻按实际资源重验的结果：不通过时为原因（规则不生效）。
+ */
+problem: string | null, };
 
 /**
  * 一个 Change Batch（票 09、票 53）：Run 取得 Workspace 写入归属后、首次受管写入前建立，

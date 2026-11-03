@@ -1,0 +1,10 @@
+{
+  "baseline": ".scratch/durio-macos-v1/deliveries/57-scoped-approvals/manual-mutants/baseline-host/receipt.json",
+  "mutant": ".scratch/durio-macos-v1/deliveries/57-scoped-approvals/manual-mutants/m1-no-startup-stale/receipt.json",
+  "changedInputs": [
+    "apps/desktop/src-tauri/src/run_manager.rs"
+  ],
+  "failureContains": [
+    "state: Pending"
+  ]
+}

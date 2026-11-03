@@ -3,15 +3,17 @@
 ID: 57
 Type: task
 Status: ready-for-agent
-State: open
-Assignee: Claude Code 本地会话（2026-11-03 起由 P1 剩余票协调者派发 implementer 子 agent；分支 codex/p1-57-scoped-approvals，自集成分支 codex/p1-remaining 认领提交起）
+State: closed
+Resolution: completed（协调者在集成分支核对通过后本地关闭；属本轮授权的技术交付，不代表 P1 用户验收）
+Assignee: none
 Blocked by: 56
 Parent: 47
 Stage: P1
 GitHub: none
 GitHub last known: not-created
 Sync: pending（仅本地发布；恢复后按真实映射同步正文、父子及阻塞关系）
-Updated: 2026-11-03（认领，开始实施）
+Updated: 2026-11-04（整合核对通过，本地 closed／completed，认领已清除）
+Implementation commits: e762715d, 11dc5e27, fe7e84e2；记录 d21e80f2；合并 0257d8e6、记录 3bbf1082（集成分支快进至此）
 
 父规格：[47：P1 创建并运行](47-p1-create-and-run.md)。沿用其已确认范围、领域契约、验证规则与授权边界；编号为本地编号。
 
@@ -34,7 +36,52 @@ Updated: 2026-11-03（认领，开始实施）
 
 验证沿用[父规格的 Testing Decisions](47-p1-create-and-run.md#testing-decisions)与[18 行验收映射](47-p1-create-and-run.md#18-行验收映射)；本票通过只证明本切片，不自动宣告整个 P1 通过。领域依据：[票 8](08-security-boundaries.md)、[票 20](20-workbench-prototype.md)、[票 25](25-isolation-route.md)。以现行决议为准，原型与旧记录不覆盖父规格的收口顺序。
 
+## Delivery record（2026-11-04，本地提交、未推送；待协调者整合核对）
+
+实施者：Claude Code implementer 子 agent，worktree `/Users/nineofour/.codex/worktrees/durio-p1-t57/Durio-desktop`，分支 `codex/p1-57-scoped-approvals`，基线 `e8c9fadc`。设计、迁移、协议改动、证据与限制详见[交付 README](../deliveries/57-scoped-approvals/README.md)。未调用真实模型，未读写 Keychain，未改 TCC、证书或签名；未推送、未写 GitHub；父票 47 未改。
+
+**提交：** `e762715d`（协议、迁移、宿主审批与授权、Gateway 声明参数、界面）、`11dc5e27`（CRAP 拆分、组件去分支、补杀变异）、`fe7e84e2`（取消抢在批准前、规则重验失败后不进授权两个用例）。
+
+### 验收逐项
+
+| 验收条目                                                                                                          | 结论                                         | 证据                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| ----------------------------------------------------------------------------------------------------------------- | -------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1 范围内按既定规则自动执行；越界请求显示实际资源、动作、用途、Run、期限与规则版本，只有匹配仍有效操作的批准才生效 | 已证明（自动＋原生）                         | 范围内：未声明或已覆盖的命令不发起审批（既有 Run 用例全部通过；`a_temporary_approval…`、`a_saved_rule…` 第二次 Run 无审批）；越界展示：`an_out_of_scope_command_waits…`、`approvalView` 用例、`native/57-n01`；只对等待中的操作生效：`a_cancel_landing_just_before_an_approval…`、`an_approval_whose_run_has_ended…`。`red-host`→`green-host`、`red-ui-ts`→`green-ui-ts`；手工变异 m2 KILLED                                                         |
+| 2 拒绝、取消、超时、参数或资源变化、旧 Run 与迟到批准不交出原操作；重复批准不重复执行                             | 已证明（自动；拒绝另有原生）                 | `a_denied_request…`、`an_approval_not_answered_in_time…`、`when_the_provider_stops_waiting…`、`a_resource_replaced_while_the_approval_waits…`、`a_changed_request_under_the_same_call…`、`an_approval_whose_run_has_ended…`、`host::tests::an_approval_still_pending_when_the_app_last_stopped…`；重复：`an_out_of_scope_command…` 的 Repeated／Refused 与副作用一行；存储层 `store::approvals::tests` 6 项；`native/57-n05`；手工变异 m1、m3 KILLED |
+| 3 临时补充授权只在当前 Run；保存为 Workspace 规则由用户显式选择，下次按实际资源与现行规则重验                     | 已证明（自动＋原生）                         | `a_temporary_approval_covers_the_rest_of_its_run_and_no_other_run`、`a_saved_rule_lets_later_runs_proceed_after_revalidation…`（规则来源与版本、重定向后不生效并重新询问、批准该次时不带规则来源）、`saving_a_rule_is_part_of_the_approval…`、`an_answer_that_cannot_be_written_changes_nothing`；`native/57-n02`、`57-n03`；手工变异 m4、m5 KILLED                                                                                                  |
+| 4 项目说明、模型文本和工具输出不能产生或扩大授权；界面区分等待、已拒绝、已过时和已生效                            | 已证明（自动；等待／已生效／已拒绝另有原生） | 授权只由 `answer_approval` 与保存的规则形成，Gateway 帧没有答复通道；`text_from_the_model_that_claims_approval_grants_nothing`、`native/57-n04`；状态：`approvalView` 两个状态用例、`native/57-n01`／`n02`／`n05`；Gateway 只转交声明（`green-gateway-ts`，手工变异 g1 KILLED）                                                                                                                                                                      |
+| 5 授权扩大只影响生效后新命令；现存长进程需要新权限时显示待重启                                                    | 部分：自动证明；待重启提示未做原生观察       | 授权每条命令交出前形成并记在 ToolCall 上（`access` 来源），之后的批准不改写已交出命令的记录；`restartNote` 用例（含较早批准不覆盖较晚批准）；当期没有 PTY／后台长进程，提示针对仍在运行的一次性命令                                                                                                                                                                                                                                                  |
+| 6 批准／拒绝／取消／超时、保存规则重验和最终派发前的状态交错；暂停与撤销由 58、59 接入同一边界                    | 已证明（自动）                               | 答复与停止在派发锁内串行：`a_cancel_landing_just_before_an_approval…`（取消先到→过时）、`a_cancel_landing_after_the_approval_but_before_dispatch…`（批准后、监督器握手前取消→未执行）；超时与答复的先后由带条件更新决定（`a_timeout_or_staleness_ends_only_a_pending_approval…`）；交出前再核对声明资源（m3）。接口见下                                                                                                                              |
+
+### 给 58／59 的接口
+
+- `RunManager::answer_approval(id, &ApprovalDecision) -> ApprovalAnswer`（`decide_if_waiting` 在派发锁 `gate.tools` 内先核对 `halted`）；等待在 `approve_access`→`await_decision`，每次核对经 `approval_now`（同一把锁），批准后接 `write_batch`→`authorize_tool`→`dispatch`。
+- 58（暂停）：暂停期间批准只更新审批记录；在 `await_decision` 返回 `Ok` 之后、`write_batch` 之前等继续即可，不要把暂停并入 `halted`（那会把审批记为过时）。
+- 59（撤销）：撤销批准／删除规则需新的审批或规则状态并让 `workspace_rule_set.version` 加一；`effective` 只取 `state = 'approved'` 的批准与重验通过的规则，派发锁内的 `halted` 是加撤销判定的唯一位置。
+- 存储：`request_approval`、`approval_target`、`decide_approval`、`end_approval(Expired|Stale)`、`stale_pending_approvals`、`approved_resources`、`workspace_rules`；`set_tool_call_executor` 多一个 `access` 参数。
+
+### 检查与指标
+
+三个代码提交的 pre-commit `pnpm check` 均 PASS（最终代码 `fe7e84e2`：`checks/pre-commit-tests.txt`）。crapper：本票函数 Rust 最高 9.0、TS（组件纳入）≤ 7；dryer 无本票新增重复；mutator 与手工变异全部 KILLED（详见 README）。
+
+### 未覆盖、偏差与继续条件
+
+- 原生：超时、过时与「待重启生效」未在原生窗口观察；需要时按 README 的步骤复现（设短期限需测试接缝，产品默认 10 分钟）。
+- TDD 偏差与首次失败、`pkill` 匹配范围过宽的流程失误：见 README「偏差、首次失败与限制」。
+- 本机端口例外交票 65，规则删除／撤销交票 59。无待授权项。
+
+## Closeout record（2026-11-04，本地关闭）
+
+- 整合：合并 `0257d8e6`（无文本冲突，迁移最终第 19 条），集成分支快进至 `3bbf1082`；合并提交 pre-commit `pnpm check` PASS（`checks/merge-1/pre-commit.txt`），`run_manager::` 前后孤儿数不变。前置 56 已关闭。
+- 协调者核对：验收 1–4、6 有真实 Pi 端到端宿主测试、存储与界面测试、手工变异与原生观察（57-n01..n05）；超时与过时两种界面状态只有自动证据——父规格 18 行中跨模块 2 与责任 2 的证据形式为「自动」，不另列缺口。第 5 项「授权扩大只影响新命令」已证明；「待重启生效」提示针对长生命周期进程，当期尚无此类进程，交接 [票 64](64-interactive-terminal.md)／[票 66](66-background-job-handoff.md)（已登记）。
+- 交接：58 的暂停等待放在 `await_decision` 返回 Ok 之后、`write_batch` 之前，不并入 halted；59 的撤销加在 `effective` 过滤与派发锁内的 halted，规则删除须令 `workspace_rule_set.version` 加一（已在 58、59 登记）。
+- 保留：宿主用例 RED 后改触发方式、重启与竞态用例写在实现之后（手工变异补证）等 TDD 偏差；首轮 INVALID 比较；对 `/` 禁区判断的首次失败；同时保存的批准在 access 中重复列出来源、写入不存在路径须声明上级目录、无法识别卷即拒绝等限制；**流程失误**：原生核对收尾时两次全机 `pkill -f`（假上游与 `tail -f /dev/null`），可能波及并行实施者，原样记录。原生观察为 ad-hoc debug 构建，不代表 Tier A。
+- 本次关闭不改父票 47，不代表 P1 阶段或 18 行验收通过；未推送、未写 GitHub。
+
 ## Comments
 
 - 2026-11-03：用户确认 29 张纵向切片后，本票作为 47 的子票在本地发布；标题、范围与直接依赖沿用已确认方案。未认领、未实施、未提交、未推送或写 GitHub，父票 47 保持不变。
 - 2026-11-03：认领实施，本票分支 `codex/p1-57-scoped-approvals`。前置 56 的代码已整合（集成 `79747451`，迁移第 18 条），仍缺原生观察而保持 open——本票据已整合的 56 接口实施，**在 56 关闭前本票不得关闭**。未推送、未写 GitHub。
+- 2026-11-04：实施完成，代码提交 `e762715d`、`11dc5e27`、`fe7e84e2`，记录与证据见上 Delivery record；State 保持 open，待协调者整合核对；本票仍在 56 关闭之后才能关闭。未推送、未写 GitHub。
+- 2026-11-04：merger 把集成分支 `codex/p1-remaining`（`7a543b1d`）并入本票分支，合并提交 `0257d8e6`，无文本冲突；本票迁移（`approval`、`workspace_rule_set`、`workspace_rule` 表与 `tool_call.access_sources` 列）最终为 `MIGRATIONS` 第 19 条。`protocol:check` 通过，`cargo test -p durio-desktop run_manager::` 91 通过，PPID=1 的 `bin/node -e` 前后均 32 个、无新增；pre-commit `pnpm check` PASS，见 [`checks/merge-1/`](../deliveries/57-scoped-approvals/checks/merge-1/pre-commit.txt)。未推送、未写 GitHub。
+- 2026-11-04：协调者整合核对通过，本地 closed／completed，清除认领；见 Closeout record。

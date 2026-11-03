@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "verdict": "KILLED",
+  "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+  "baseline": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-fix-orphans/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-fix-orphan-gateways/checks/product-green/receipt.json",
+    "sha256": "961e7ebfe01f64fdcf79dbf0ff0fc3703285c18849d240960839889a2eb62187"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-fix-orphans/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-fix-orphan-gateways/checks/product-mutant-no-exit/receipt.json",
+    "sha256": "e5d42856cb0ab4345525609d0c9ce2d4ef77131d2ead32bd40148b82358c82c8"
+  },
+  "actualChanges": [
+    "packages/gateway/src/main.ts"
+  ],
+  "failureContains": [
+    "the gateway should not outlive its host"
+  ],
+  "killedBy": [
+    "gateway::tests::real_gateway_exits_when_its_host_process_is_killed"
+  ]
+}

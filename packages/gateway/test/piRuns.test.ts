@@ -208,6 +208,8 @@ test('a bash call is handed to the host by its tool call id and Pi continues fro
       callId: 'call_synthetic_shell-ok|fc_synthetic_1',
       modelCallId: 'call_synthetic_shell-ok',
       command: 'echo ran >> durio-ran.log; cat durio-marker.txt; pwd; env',
+      access: [],
+      purpose: '',
     },
   ]);
   assert.deepEqual(readdirSync(home), [], 'the Gateway ran nothing itself');
@@ -222,6 +224,33 @@ test('a bash call is handed to the host by its tool call id and Pi continues fro
   assert.deepEqual(events.at(-1), {
     type: 'finished',
     outcome: { kind: 'completed', text: 'SYNTHETIC_TOOL_REPLY' },
+  });
+});
+
+test('a bash call that declares resources outside the workspace hands them and its purpose to the host as a request', async () => {
+  const { events, requests } = await runOnce('durio-fake:outside-write', () => ({
+    kind: 'failed',
+    detail: 'SYNTHETIC_HOST_REFUSAL: the user denied the access',
+  }));
+
+  const tools = JSON.parse(requests[0]!.body).tools as { name: string; parameters: { properties: object } }[];
+  const bash = tools.find((t) => t.name === 'bash')!;
+  assert.deepEqual(Object.keys(bash.parameters.properties).sort(), ['access', 'command', 'purpose', 'timeout']);
+  const asked = events.filter((e) => e.type === 'toolExecRequested');
+  assert.deepEqual(asked, [
+    {
+      type: 'toolExecRequested',
+      callId: 'call_synthetic_outside-write|fc_synthetic_1',
+      modelCallId: 'call_synthetic_outside-write',
+      command: 'cat ../durio-outside/secret.txt; echo wrote >> ../durio-outside/written.log; echo ran >> durio-ran.log',
+      access: [{ path: '../durio-outside', action: 'write' }],
+      purpose: 'Read the synthetic secret and append to the log next to the workspace.',
+    },
+  ]);
+  assert.match(requests[1]!.toolResult!.output, /SYNTHETIC_HOST_REFUSAL/);
+  assert.deepEqual(events.at(-1), {
+    type: 'finished',
+    outcome: { kind: 'completed', text: 'SYNTHETIC_OUTSIDE_REFUSED' },
   });
 });
 
@@ -337,7 +366,14 @@ test('the host decides where and how the command runs: neither Pi cwd nor env is
 
   assert.deepEqual(await done, { exitCode: 7 });
   assert.deepEqual(h.sent, [
-    { type: 'toolExecRequested', callId: 'call_9|fc_9', modelCallId: 'call_9', command: 'echo hi' },
+    {
+      type: 'toolExecRequested',
+      callId: 'call_9|fc_9',
+      modelCallId: 'call_9',
+      command: 'echo hi',
+      access: [],
+      purpose: '',
+    },
   ]);
   assert.deepEqual(h.output, ['hi\n']);
 

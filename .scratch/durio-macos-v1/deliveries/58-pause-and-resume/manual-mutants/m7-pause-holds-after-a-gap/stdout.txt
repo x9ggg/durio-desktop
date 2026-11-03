@@ -1,0 +1,33 @@
+
+running 13 tests
+test store::pauses::tests::a_pause_that_cannot_be_fully_written_leaves_nothing_behind ... ok
+test store::pauses::tests::a_pause_reads_back_as_pausing_then_paused_and_is_gone_once_resumed ... ok
+test store::pauses::tests::a_run_has_at_most_one_open_pause_and_its_end_closes_it ... ok
+test host::tests::a_pause_left_open_when_the_app_last_stopped_ends_on_restart_and_asks_for_a_rebuild ... ok
+test store::pauses::tests::every_control_request_is_kept_in_order_with_its_outcome ... ok
+test store::pauses::tests::pauses_left_by_the_last_run_of_the_host_end_when_it_starts_again ... ok
+test run_manager::tests::pause::a_resume_that_cannot_continue_the_original_run_asks_for_a_rebuild_and_starts_nothing ... ok
+test run_manager::tests::pause::a_pause_landing_after_the_last_wait_but_before_dispatch_keeps_the_command_back ... ok
+test run_manager::tests::pause::a_resume_whose_checks_fail_keeps_the_run_paused_until_they_pass ... ok
+test run_manager::tests::pause::an_approval_given_while_paused_only_updates_the_approval_and_the_run_stays_paused ... ok
+test run_manager::tests::pause::a_pause_while_the_model_streams_waits_for_its_response_and_holds_the_command_it_proposes ... ok
+test run_manager::tests::pause::a_pause_while_a_command_runs_waits_for_its_recorded_result_and_hands_nothing_back_until_resumed ... ok
+test run_manager::tests::pause::a_gap_while_paused_stops_the_run_and_the_pause_can_only_be_rebuilt ... FAILED
+
+failures:
+
+---- run_manager::tests::pause::a_gap_while_paused_stops_the_run_and_the_pause_can_only_be_rebuilt stdout ----
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 7179 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway status: Connected { gateway_instance_id: "01a1a2a8-c282-7444-9821-ed5cd38c5c04", pid: 7181, protocol_version: 5, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+
+thread 'run_manager::tests::pause::a_gap_while_paused_stops_the_run_and_the_pause_can_only_be_rebuilt' (14003163) panicked at apps/desktop/src-tauri/src/run_manager/tests.rs:305:9:
+run did not finish: Ok(Some(RunDetail { run: RunSummary { id: "01a1a2a8-c505-723e-9184-5e6d29c478f1", workspace_id: "01a1a2a8-c504-7731-9598-a9ed48309312", workspace_root: "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmp3wOQcW/ws", input: "durio-fake:outside-write", status: Running, output: None, trace_gap: Some("synthetic record failure（缺口本身未能写入核心库）"), accepted_at: 1793730331909, ended_at: None, model_request_count: 1, pause: Some(Paused { pause_id: "01a1a2a8-c5b4-7082-8fd2-6260220e9f8f", requested_at: 1793730332084, paused_at: 1793730332086 }) }, binding: ProviderBinding { agent_provider: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0", model_service: "fake-upstream (test)", model_id: "fake-model", protocol: "openai-responses", upstream_base_url: "http://127.0.0.1:49308/v1", relay_endpoint: "http://127.0.0.1:49323/runs/01a1a2a8-c505-723e-9184-5e6d29c478f1/v1", credential_source: Some("DURIO_FAKE_UPSTREAM_KEY") }, model_requests: [ModelRequestView { id: "01a1a2a8-c584-7056-b0f6-7e479541b697", seq: 1, attempts: [AttemptView { id: "01a1a2a8-c584-7056-b0f6-7e4854addb17", attempt_no: 1, method: "POST", path: "/responses", state: Completed, recorded_at: 1793730332036, sent_at: Some(1793730332036), http_status: Some(200), ended_at: Some(1793730332051), usage: AttemptUsage { final_report: Some(ReportedUsage { raw: "{\"input_tokens\":5,\"input_tokens_details\":{\"cached_tokens\":0},\"output_tokens\":3,\"output_tokens_details\":{\"reasoning_tokens\":0},\"total_tokens\":8}", source: "response.completed", input_tokens: Some(5), cached_input_tokens: Some(0), output_tokens: Some(3), reasoning_tokens: Some(0), total_tokens: Some(8) }), snapshot: None }, error: None, has_response_record: true }], source_tool_call_ids: [] }], tool_calls: [ToolCallView { id: "01a1a2a8-c59d-7659-b679-d394868df586", seq: 1, provider_call_id: "call_synthetic_outside-write|fc_synthetic_1", model_call_id: "call_synthetic_outside-write", tool: "bash", command: "cat ../durio-outside/secret.txt; echo wrote >> ../durio-outside/written.log; echo ran >> durio-ran.log", workspace_root: "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmp3wOQcW/ws", executor: "executionSupervisor", supervisor_pid: None, grant: None, access: [], proposed_by: "01a1a2a8-c584-7056-b0f6-7e479541b697", result_request_id: None, state: NotStarted { detail: "Run 因记录缺口已停止（synthetic record failure），命令未执行" }, stop_requested: false, requested_at: 1793730332061, ended_at: Some(1793730332115), output_bytes: None }], change_batches: [], approvals: [ApprovalView { id: "01a1a2a8-c59e-71e7-86cf-4adc75af7b87", run_id: "01a1a2a8-c505-723e-9184-5e6d29c478f1", tool_call_id: "01a1a2a8-c59d-7659-b679-d394868df586", command: "cat ../durio-outside/secret.txt; echo wrote >> ../durio-outside/written.log; echo ran >> durio-ran.log", resources: [ApprovalResource { requested: "../durio-outside", resolved: "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmp3wOQcW/durio-outside", action: Write }], purpose: "Read the synthetic secret and append to the log next to the workspace.", rule_version: 0, requested_at: 1793730332062, expires_at: 1793730362062, state: Stale { ended_at: 1793730332115, detail: "Run 因记录缺口已停止（synthetic record failure），命令未执行" } }], controls: [RunControlView { kind: Pause, pause_id: Some("01a1a2a8-c5b4-7082-8fd2-6260220e9f8f"), requested_at: 1793730332084, outcome: Applied }, RunControlView { kind: Resume, pause_id: Some("01a1a2a8-c5b4-7082-8fd2-6260220e9f8f"), requested_at: 1793730332114, outcome: NeedsRebuild { detail: "Run 因记录缺口已停止（synthetic record failure）：原执行不能继续，需要以新 Run 重建（宿主不会自动创建新 Run 或重放动作）" } }] }))
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    run_manager::tests::pause::a_gap_while_paused_stops_the_run_and_the_pause_can_only_be_rebuilt
+
+test result: FAILED. 12 passed; 1 failed; 0 ignored; 0 measured; 435 filtered out; finished in 18.58s
+

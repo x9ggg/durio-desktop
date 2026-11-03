@@ -284,6 +284,8 @@ impl CoreStore {
             tool_calls: tool_calls(&self.conn, run_id)?,
             change_batches: super::batches::change_batches(&self.conn, run_id)?,
             turn: turns::turn_view(&self.conn, run_id)?,
+            approvals: super::approvals::approvals(&self.conn, run_id)?,
+            controls: super::pauses::run_controls(&self.conn, run_id)?,
         }))
     }
 
@@ -302,14 +304,17 @@ impl CoreStore {
     }
 }
 
-/// 第 13–16 列：Task、Session、Turn 与它在 Task 中的序号（每个 Turn 触发一个 Run，按受理顺序）。
+/// 第 13–16 列：Task、Session、Turn 与它在 Task 中的序号（每个 Turn 触发一个 Run，按受理顺序）；
+/// 第 17–19 列：未结束的暂停（票 58）。
 const SUMMARY_SELECT: &str =
     "SELECT r.id, r.workspace_id, r.workspace_root, t.input, r.status, r.failure_stage,
     r.status_detail, r.output, r.trace_gap, r.accepted_at, r.ended_at,
     (SELECT count(*) FROM model_request m WHERE m.run_id = r.id),
     r.task_id, t.session_id, r.turn_id,
-    (SELECT count(*) FROM run p WHERE p.task_id = r.task_id AND p.rowid <= r.rowid)
-    FROM run r JOIN turn t ON t.id = r.turn_id";
+    (SELECT count(*) FROM run e WHERE e.task_id = r.task_id AND e.rowid <= r.rowid),
+    p.id, p.requested_at, p.paused_at
+    FROM run r JOIN turn t ON t.id = r.turn_id
+    LEFT JOIN run_pause p ON p.run_id = r.id AND p.ended_at IS NULL";
 
 const ATTEMPT_SELECT: &str = "SELECT id, attempt_no, method, path, state, recorded_at, sent_at, http_status,
     ended_at, usage_raw, usage_source, input_tokens, cached_input_tokens, output_tokens, reasoning_tokens,
@@ -343,6 +348,7 @@ fn summary_row(r: &rusqlite::Row<'_>) -> rusqlite::Result<RunSummary> {
         accepted_at: r.get(9)?,
         ended_at: r.get(10)?,
         model_request_count: r.get(11)?,
+        pause: super::pauses::pause_columns(r, 16)?,
     })
 }
 

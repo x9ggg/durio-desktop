@@ -1,0 +1,20 @@
+{
+  "argv": [
+    "apps/desktop/sidecars/node/bin/node",
+    "--test",
+    "--test-reporter=tap",
+    "apps/desktop/src/runView.test.ts"
+  ],
+  "parser": "tap",
+  "phase": "green",
+  "inputs": [
+    "apps/desktop/src",
+    "packages/protocol/src"
+  ],
+  "expectedTests": [
+    "a tool call shows its command, executor, workspace and the requests it came from and went to",
+    "a failed, unknown or unstarted command is never shown as a success"
+  ],
+  "timeoutMs": 120000,
+  "environment": "macOS 27.2 arm64；固定 Node；实现后"
+}

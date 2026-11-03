@@ -6,7 +6,8 @@
 //! 票 55 在 ToolCall 上记下执行它的有效授权；
 //! 票 51 加缓冲草稿、未保存门控决定与用户保存结果（见 [`buffers`]）；
 //! 票 62 加 Change Batch 的结果与改动接受（见 [`review`]）；
-//! 票 56 加命令受理回执与 Gateway 事件流（见 [`events`]）；
+//! 票 56 加命令受理回执与 Gateway 事件流（见 [`events`]）；票 57 加越界审批与 Workspace 权限规则（见 [`approvals`]）；
+//! 票 58 加 Run 的暂停与控制请求（见 [`pauses`]）；
 //! 票 60 加同一 Task 的多个 Turn 与每个 Turn 的上下文记录（见 [`turns`]）。
 
 use std::sync::{Arc, Mutex, MutexGuard};
@@ -20,17 +21,20 @@ use crate::workspace::WorkspaceRoot;
 
 use rusqlite::{Connection, OptionalExtension, params};
 
+mod approvals;
 mod batches;
 mod buffers;
 mod events;
 mod file_ops;
 mod model_settings;
+mod pauses;
 mod review;
 mod runs;
 mod startup;
 mod toolchain;
 mod tools;
 mod turns;
+pub use approvals::{ApprovalEnd, Decided, NewApproval};
 pub use batches::{BaselineEntry, BaselineObject};
 #[cfg(test)]
 pub use buffers::SaveRow;
@@ -38,6 +42,7 @@ pub use buffers::{Occasion, SaveKind, StoredDraft};
 #[cfg(test)]
 pub use events::RunEvents;
 pub use events::{CommandReceipt, EventRecord, Receipted};
+pub use pauses::PauseEnd;
 pub use review::{ReviewBatch, WrittenSave};
 pub use runs::{AcceptError, AttemptEnd, BeginError, NewRun};
 pub use tools::{NewToolCall, RegisterError, ResultRequest, ToolCallBlobs, ToolCallEnd, ToolEnd};
@@ -527,6 +532,67 @@ const MIGRATIONS: &[&str] = &["
         detail TEXT NOT NULL,
         recorded_at INTEGER NOT NULL,
         PRIMARY KEY (run_id, from_seq)
+    ) STRICT;
+", "
+    -- 票 57：越界审批与 Workspace 权限规则（票 08「执行授权与生命周期」、票 20「过时审批」）。审批绑定一个已登记的
+    -- ToolCall：超出有效授权的实际资源（JSON：声明的路径、实际路径、动作与对象身份）、模型给出的用途（已脱敏，
+    -- 不构成授权）、请求时该 Workspace 的规则集版本与期限。状态只从 pending 转出一次（批准、拒绝、超时或过时），
+    -- 之后的答复不改写它。规则只在用户批准时显式选择保存，每次保存使该 Workspace 的规则集版本加一；之后的 Run
+    -- 按实际资源重验后才复用。ToolCall 另记授权中默认范围之外的部分及其来源（JSON）。旧库没有这些事实，升级后
+    -- 为空，不补造审批、规则或来源。
+    CREATE TABLE approval (
+        id TEXT PRIMARY KEY,
+        run_id TEXT NOT NULL REFERENCES run(id),
+        tool_call_id TEXT NOT NULL UNIQUE REFERENCES tool_call(id),
+        resources TEXT NOT NULL,
+        purpose TEXT NOT NULL,
+        rule_version INTEGER NOT NULL CHECK (rule_version >= 0),
+        requested_at INTEGER NOT NULL,
+        expires_at INTEGER NOT NULL,
+        state TEXT NOT NULL CHECK (state IN ('pending', 'approved', 'denied', 'expired', 'stale')),
+        saved_as_rule INTEGER NOT NULL DEFAULT 0 CHECK (saved_as_rule IN (0, 1)),
+        detail TEXT,
+        ended_at INTEGER,
+        CHECK ((state = 'pending') = (ended_at IS NULL)),
+        CHECK (saved_as_rule = 0 OR state = 'approved'),
+        CHECK ((state = 'stale') = (detail IS NOT NULL))
+    ) STRICT;
+    CREATE TABLE workspace_rule_set (
+        workspace_id TEXT PRIMARY KEY REFERENCES workspace(id),
+        version INTEGER NOT NULL CHECK (version > 0)
+    ) STRICT;
+    CREATE TABLE workspace_rule (
+        id INTEGER PRIMARY KEY,
+        workspace_id TEXT NOT NULL REFERENCES workspace(id),
+        path TEXT NOT NULL,
+        action TEXT NOT NULL CHECK (action IN ('read', 'write')),
+        purpose TEXT NOT NULL,
+        approval_id TEXT NOT NULL REFERENCES approval(id),
+        saved_at INTEGER NOT NULL
+    ) STRICT;
+    ALTER TABLE tool_call ADD COLUMN access_sources TEXT;
+", "
+    -- 票 58：暂停与明确继续（票 10「暂停、停止与控制范围」「继续、重连、重建和重试」）。暂停记受理时间、到达可继续
+    -- 边界的时间与结束方式（用户继续、Run 结束、宿主重启）；每个 Run 同时至多一个未结束的暂停。暂停经幂等键受理
+    -- （command_receipt，作用范围 pauseRun），与回执同一事务写入。每次暂停／继续请求及其结果（JSON）另记一行，
+    -- 重复、迟到与未生效的请求也记下。旧库没有这些事实，升级后为空，不为已有 Run 补造暂停。
+    CREATE TABLE run_pause (
+        id TEXT PRIMARY KEY,
+        run_id TEXT NOT NULL REFERENCES run(id),
+        requested_at INTEGER NOT NULL,
+        paused_at INTEGER,
+        ended_at INTEGER,
+        end_kind TEXT CHECK (end_kind IN ('resumed', 'runEnded', 'hostRestarted')),
+        CHECK ((ended_at IS NULL) = (end_kind IS NULL))
+    ) STRICT;
+    CREATE UNIQUE INDEX run_pause_open ON run_pause (run_id) WHERE ended_at IS NULL;
+    CREATE TABLE run_control (
+        id INTEGER PRIMARY KEY,
+        run_id TEXT NOT NULL REFERENCES run(id),
+        kind TEXT NOT NULL CHECK (kind IN ('pause', 'resume')),
+        pause_id TEXT REFERENCES run_pause(id),
+        requested_at INTEGER NOT NULL,
+        outcome TEXT NOT NULL
     ) STRICT;
 ", "
     -- 票 60：同一 Task 的多个 Turn 与每个 Turn 的上下文（票 03、票 11「附件与外部引用」、票 22「说明文件」）。

@@ -6,12 +6,16 @@ import {
   EVENT_GATEWAY_STATUS,
   EVENT_RUN_CHANGED,
   EVENT_RUN_OUTPUT,
+  type ApprovalAnswer,
+  type ApprovalView,
   type AttemptRecords,
   type AttemptView,
   type ChangeBatchView,
   type ModelRequestView,
   type RunDetail,
   type RunAcceptance,
+  type RunControlAnswer,
+  type RunControlView,
   type RunOutputUpdate,
   type RunReadiness,
   type RunSummary,
@@ -19,8 +23,10 @@ import {
   type ToolCallView,
   type TurnSubmission,
   type TurnView,
+  type WorkspaceRules,
   type WorkspaceView,
 } from '@durio/protocol';
+import { answerLine, decision, describeApproval, restartNote, rulesView, TEXT, type ToneText } from './approvalView.ts';
 import { sendGateView, type Editor, type EditorState } from './editorView.ts';
 import type { MonacoBinding } from './monacoBinding.ts';
 import {
@@ -45,6 +51,14 @@ import {
   usageRows,
   type Submission,
 } from './runView.ts';
+import {
+  controlAnswerLine,
+  controlButtons,
+  controlHistory,
+  controlRequest,
+  pauseLine,
+  type ControlButton,
+} from './pauseView.ts';
 import { TOOLCHAIN_CHECKED } from './toolchainView.ts';
 import {
   attachmentLabel,
@@ -133,6 +147,7 @@ export function RunsPanel({
         onRefused={onRefused}
       />
       <ErrorLine error={error} />
+      <RulesList workspaceId={workspace?.workspace.id} revision={revision} />
       <ul className="mt-4 flex flex-col gap-2">
         {runs.map((run) => (
           <RunRow
@@ -358,6 +373,7 @@ function TraceDetail({ detail }: { detail: RunDetail }) {
   const b = detail.binding;
   return (
     <div className="mt-4 flex flex-col gap-3 border-t border-line pt-4">
+      <RunControls run={detail.run} controls={detail.controls} />
       <h3 className="text-sm font-semibold text-primary">Trace · {traceState(detail.run, attempts)}</h3>
       <Facts
         facts={[
@@ -369,11 +385,19 @@ function TraceDetail({ detail }: { detail: RunDetail }) {
         ]}
       />
       <TurnContextCard runId={detail.run.id} turn={detail.turn} />
+      {detail.approvals.map((approval) => (
+        <ApprovalCard key={approval.id} approval={approval} tools={detail.toolCalls} />
+      ))}
       {detail.changeBatches.map((batch) => (
         <ChangeBatchCard key={batch.id} batch={batch} />
       ))}
       {detail.toolCalls.map((tool) => (
-        <ToolCallCard key={tool.id} tool={tool} requests={detail.modelRequests} />
+        <ToolCallCard
+          key={tool.id}
+          tool={tool}
+          requests={detail.modelRequests}
+          restart={restartNote(tool, detail.approvals)}
+        />
       ))}
       {detail.modelRequests.map((request) => (
         <div key={request.id} className="flex flex-col gap-2">
@@ -443,6 +467,60 @@ function ContextRowView({ runId, row }: { runId: string; row: ContextRow }) {
   );
 }
 
+/** 选中 Run 的暂停与继续（票 58）：宿主记录的暂停两态、可用的控制、本次答复与全部控制请求。 */
+function RunControls({ run, controls }: { run: RunSummary; controls: RunControlView[] }) {
+  const [reply, setReply] = useState<ToneText>({ tone: 'ok', text: '' });
+  const press = (button: ControlButton) => void sendControl(run.id, button).then(setReply);
+  return (
+    <div className="rounded-md bg-subtle p-3 text-xs">
+      <PauseState run={run} />
+      <div className="mt-2 flex gap-2 empty:hidden">
+        {controlButtons(run).map((button) => (
+          <button
+            key={button.kind}
+            type="button"
+            onClick={() => press(button)}
+            className="rounded border border-line px-2 py-1"
+          >
+            {button.label}
+          </button>
+        ))}
+      </div>
+      <p className={`mt-1 empty:hidden ${TEXT[reply.tone]}`}>{reply.text}</p>
+      <ul className="mt-1 text-[11px]">
+        {controlHistory(controls).map((line, i) => (
+          <li key={i} className={TEXT[line.tone]}>
+            {line.text}
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+/** 把控制请求交给宿主；返回宿主的处理结果或失败原因。 */
+function sendControl(runId: string, button: ControlButton): Promise<ToneText> {
+  const { command, args } = controlRequest(runId, button, () => crypto.randomUUID());
+  return invoke<RunControlAnswer>(command, args).then(
+    (answer) => controlAnswerLine(button.kind, answer),
+    (e: unknown) => ({ tone: 'err', text: String(e) }),
+  );
+}
+
+function PauseState({ run }: { run: RunSummary }) {
+  const line = pauseLine(run);
+  if (!line) return null;
+  return (
+    <>
+      <p className="flex items-center gap-2 font-medium text-primary">
+        <span className={`size-2 rounded-full ${DOT[line.tone]}`} />
+        {line.label}
+      </p>
+      <p className="mt-1 text-body">{line.detail}</p>
+    </>
+  );
+}
+
 /** 一个 Change Batch：批次身份、写入前基线版本与保护状态，以及排除项与没能保护的路径（票 53）。 */
 function ChangeBatchCard({ batch }: { batch: ChangeBatchView }) {
   const shown = describeChangeBatch(batch);
@@ -473,8 +551,98 @@ function PathList({ title, lines }: { title: string; lines: string[] }) {
   );
 }
 
+/**
+ * 一次越界审批（票 57）：实际资源、用途、Run、期限与规则版本；仍在等待时可批准或拒绝，批准时可显式选择保存为
+ * Workspace 规则。答复由宿主核对它仍对应等待中的操作后才生效。
+ */
+function ApprovalCard({ approval, tools }: { approval: ApprovalView; tools: ToolCallView[] }) {
+  const shown = describeApproval(approval, tools);
+  const [reply, setReply] = useState<ToneText>({ tone: 'ok', text: '' });
+  const answer = (kind: 'approve' | 'deny', save: boolean) => void sendAnswer(approval.id, kind, save).then(setReply);
+  return (
+    <div className="rounded-md bg-subtle p-3 text-xs">
+      <p className="flex items-center gap-2 font-medium text-primary">
+        <span className={`size-2 rounded-full ${DOT[shown.tone]}`} />
+        {shown.label}
+      </p>
+      <PathList title="需要批准的资源（实际路径）" lines={shown.resources} />
+      <p className="mt-2 text-body">{shown.purpose}</p>
+      <Facts facts={shown.facts} />
+      <ApprovalActions open={shown.open} onAnswer={answer} />
+      <p className={`mt-1 empty:hidden ${TEXT[reply.tone]}`}>{reply.text}</p>
+    </div>
+  );
+}
+
+/** 把答复交给宿主；返回宿主的处理结果或失败原因。 */
+function sendAnswer(approvalId: string, kind: 'approve' | 'deny', save: boolean): Promise<ToneText> {
+  return invoke<ApprovalAnswer>('answer_approval', { approvalId, decision: decision(kind, save) }).then(
+    answerLine,
+    (e: unknown) => ({ tone: 'err', text: String(e) }),
+  );
+}
+
+/** 仍在等待的审批的答复入口；保存为 Workspace 规则需要显式勾选，默认不保存。 */
+function ApprovalActions(props: { open: boolean; onAnswer: (kind: 'approve' | 'deny', save: boolean) => void }) {
+  const [save, setSave] = useState(false);
+  if (!props.open) return null;
+  return (
+    <div className="mt-2 flex flex-wrap items-center gap-3">
+      <button
+        type="button"
+        onClick={() => props.onAnswer('approve', save)}
+        className="rounded bg-brand px-2 py-1 text-white"
+      >
+        批准
+      </button>
+      <button
+        type="button"
+        onClick={() => props.onAnswer('deny', save)}
+        className="rounded border border-line px-2 py-1"
+      >
+        拒绝
+      </button>
+      <label className="flex items-center gap-1 text-muted">
+        <input type="checkbox" checked={save} onChange={(e) => setSave(e.target.checked)} />
+        同时保存为 Workspace 规则（之后的 Run 按实际资源重验后复用）
+      </label>
+    </div>
+  );
+}
+
+/** 当前 Workspace 保存的权限规则与此刻的重验结果；Run 有变化时重新读取。 */
+function RulesList({ workspaceId, revision }: { workspaceId?: string; revision: number }) {
+  const [rules, setRules] = useState<WorkspaceRules>();
+  useEffect(() => readRules(workspaceId, setRules), [workspaceId, revision]);
+  const shown = rulesView(rules);
+  return (
+    <div className="mt-3 text-xs empty:hidden">
+      <p className="font-medium text-primary">{shown.title}</p>
+      <ul className="font-mono text-[11px] break-all">
+        {shown.lines.map((line) => (
+          <li key={line.text} className={TEXT[line.tone]}>
+            {line.text}
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+function readRules(workspaceId: string | undefined, apply: (rules: WorkspaceRules) => void) {
+  if (workspaceId) void invoke<WorkspaceRules>('workspace_rules', { workspaceId }).then(apply, () => {});
+}
+
 /** 一次 ToolCall：宿主记录的执行事实；完整输出与交给模型的结果视图从宿主分别读取。 */
-function ToolCallCard({ tool, requests }: { tool: ToolCallView; requests: ModelRequestView[] }) {
+function ToolCallCard({
+  tool,
+  requests,
+  restart,
+}: {
+  tool: ToolCallView;
+  requests: ModelRequestView[];
+  restart: string;
+}) {
   const [records, setRecords] = useState<ToolCallRecords>();
   const [error, setError] = useState<string>();
   const shown = describeToolCall(tool, requests);
@@ -488,6 +656,7 @@ function ToolCallCard({ tool, requests }: { tool: ToolCallView; requests: ModelR
         {shown.label}
       </p>
       <ErrorLine error={shown.detail} />
+      <p className="mt-1 text-active empty:hidden">{restart}</p>
       <Facts facts={shown.facts} />
       <button type="button" onClick={() => void open()} className="mt-2 text-brand underline">
         查看完整输出与交给模型的结果

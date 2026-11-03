@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "verdict": "INVALID",
+  "reason": "test command, scope, environment or baseline identity differs",
+  "baseline": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-t57/Durio-desktop/.scratch/durio-macos-v1/deliveries/57-scoped-approvals/manual-mutants/baseline-host/receipt.json",
+    "sha256": "5a3de4e3295534041c1db430149a46810cd2bac15f8b38e90797515c63f15095"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-t57/Durio-desktop/.scratch/durio-macos-v1/deliveries/57-scoped-approvals/manual-mutants/m3-no-declared-recheck/receipt.json",
+    "sha256": "f4072ae7835b89c330fc8e5cf1ac5f0244dd05fa789812a5c08e0adf61943e35"
+  },
+  "actualChanges": [
+    "apps/desktop/src-tauri/src/run_manager.rs"
+  ],
+  "failureContains": [
+    "the command was not handed over: Exited"
+  ],
+  "killedBy": []
+}

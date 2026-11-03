@@ -1,0 +1,24 @@
+{
+  "argv": [
+    "apps/desktop/sidecars/node/bin/node",
+    "--test",
+    "--test-reporter=tap",
+    "apps/desktop/src/approvalView.test.ts"
+  ],
+  "parser": "tap",
+  "phase": "red",
+  "inputs": [
+    "apps/desktop/src",
+    "packages/protocol/src"
+  ],
+  "expectedTests": [
+    "a waiting approval shows the actual resources, purpose, run, deadline and rule version, and can be answered",
+    "an answered, expired or stale approval shows its real state and can no longer be answered",
+    "an answer is sent as the decision the user chose, and the host reply says whether it took effect",
+    "a command shows the access granted beyond the default scope and where each came from",
+    "a running command whose run gained access after it started is marked as needing a restart for it",
+    "saved workspace rules show their version and whether each still applies"
+  ],
+  "timeoutMs": 120000,
+  "environment": "macOS 27.2 arm64；固定 Node；approvalView 各函数为桩（返回空值，实现前）"
+}

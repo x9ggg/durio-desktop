@@ -4,14 +4,14 @@ ID: 59
 Type: task
 Status: ready-for-agent
 State: open
-Assignee: none
+Assignee: Claude Code 本地会话（2026-11-04 起由 P1 剩余票协调者派发 implementer 子 agent；分支 codex/p1-59-revoke-and-stop-tree，自集成分支 codex/p1-remaining 认领提交起）
 Blocked by: 57
 Parent: 47
 Stage: P1
 GitHub: none
 GitHub last known: not-created
 Sync: pending（仅本地发布；恢复后按真实映射同步正文、父子及阻塞关系）
-Updated: 2026-11-03
+Updated: 2026-11-04（认领，开始实施）
 
 父规格：[47：P1 创建并运行](47-p1-create-and-run.md)。沿用其已确认范围、领域契约、验证规则与授权边界；编号为本地编号。
 
@@ -37,3 +37,5 @@ Updated: 2026-11-03
 
 - 2026-11-03：用户确认 29 张纵向切片后，本票作为 47 的子票在本地发布；标题、范围与直接依赖沿用已确认方案。未认领、未实施、未提交、未推送或写 GitHub，父票 47 保持不变。
 - 2026-11-03：回归修复交接（协调者登记）：macOS 上单次 `killpg(SIGKILL)` 可能漏掉同一时刻正在 fork 的子进程（内核探针与现场见 `deliveries/p1-fix-supervisor-stop-flake/`）；执行监督器已改为重复 killpg 直至 ESRCH／仅剩僵尸，并在 kill_all 后等全部命令任务结束。`gateway.rs` 的 `terminate` 与 `toolchain.rs` 登录 shell 超时路径仍只发一次 kill（Gateway 漏掉时报 `Lingering`，不误报已收束），由本票的停止进程树统一处理。
+- 2026-11-04：票 57 交接（协调者登记）：撤销加在 `effective` 的过滤和派发锁内的 halted；规则删除要让 `workspace_rule_set.version` 加一。
+- 2026-11-04：前置 57 已关闭，认领实施；本票分支 `codex/p1-59-revoke-and-stop-tree`。未推送、未写 GitHub。

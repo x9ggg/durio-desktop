@@ -1,0 +1,30 @@
+{
+  "argv": [
+    "cargo",
+    "test",
+    "-p",
+    "durio-desktop",
+    "--",
+    "gateway::tests::real_gateway_exits_when_its_host_process_is_killed",
+    "gateway::tests::real_gateway_exits_when_the_host_disappears",
+    "--exact",
+    "--color",
+    "never"
+  ],
+  "parser": "cargo",
+  "phase": "mutant",
+  "inputs": [
+    "apps/desktop/src-tauri/src",
+    "crates",
+    "packages/gateway/src",
+    "Cargo.toml",
+    "Cargo.lock",
+    "pnpm-lock.yaml"
+  ],
+  "expectedTests": [
+    "gateway::tests::real_gateway_exits_when_its_host_process_is_killed",
+    "gateway::tests::real_gateway_exits_when_the_host_disappears"
+  ],
+  "timeoutMs": 300000,
+  "environment": "macOS arm64；本机钉住的 Node v26.13.0（apps/desktop/sidecars）；真实 Gateway 源码与假 Gateway 脚本；无模型调用"
+}
