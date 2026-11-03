@@ -1,0 +1,119 @@
+{
+  "git": {
+    "head": "1d6897fae103cee075132102749bd54f12c26b38",
+    "branch": "codex/p1-49-open-workspace"
+  },
+  "verdict": "PASS",
+  "process": {
+    "exitCode": 0,
+    "signal": null,
+    "timedOut": false,
+    "error": null
+  },
+  "inputs": 101,
+  "inputHashesStable": true,
+  "errors": [],
+  "screenshots": [
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/49-open-workspace/screenshots/49-01-first-start-no-folder.png",
+      "sha256": "b67a394d9fd4f0972770aaf1c9231a039260d2f6c4d1fa99bcc5b26d7da97801",
+      "inReadme": true
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/49-open-workspace/screenshots/49-02-cancelled-nothing-changed.png",
+      "sha256": "da16287c61f10d9ffb6e8dd7f4422530732054a873bfcdf54d302020230fa675",
+      "inReadme": true
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/49-open-workspace/screenshots/49-03-opened-empty-folder.png",
+      "sha256": "3b01ad011f9e000c85bf125b2f882166b4be29e3cbc374c89844615c1a447a9f",
+      "inReadme": true
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/49-open-workspace/screenshots/49-04-opened-non-empty-folder.png",
+      "sha256": "1c1a60909eee16cafe8ee0e82b6d41df22fe96d2a25c4ea9bdde31d609ddd9e5",
+      "inReadme": true
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/49-open-workspace/screenshots/49-05-link-reuses-identity.png",
+      "sha256": "df985b2075055d8862cc05c8434daedd453e04ec2042ef41f06ba359eedcc21a",
+      "inReadme": true
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/49-open-workspace/screenshots/49-06-home-refused-current-kept.png",
+      "sha256": "226b888be0613f66ff671e25c4a947b1c1e8008f3c92ab2ce085ce1f3baeb501",
+      "inReadme": true
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/49-open-workspace/screenshots/49-07-posix-unreadable-refused.png",
+      "sha256": "649525dc8f5a362d4afa5533472c33d9808548e60b6f9b4cfac7cbc716dc78d6",
+      "inReadme": true
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/49-open-workspace/screenshots/49-08-restart-keeps-current-workspace.png",
+      "sha256": "e18b2fce97d3804940dc85208caada11cc74d7c329aca20918f21ad64a0df33e",
+      "inReadme": true
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/49-open-workspace/screenshots/49-09-moved-folder-run-refused-by-host.png",
+      "sha256": "d3a1539b8d3f517bd49ecc761e9698d28ca955916129edd2863d185a23a1ab99",
+      "inReadme": true
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/49-open-workspace/screenshots/49-10-bundle-a-desktop-folder-opened.png",
+      "sha256": "4ac0982fb4046200c41f3d069361c124eadcbe238b752ce06351e94a14d285bf",
+      "inReadme": true
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/49-open-workspace/screenshots/49-11-bundle-b-tcc-denied.png",
+      "sha256": "dd735a94a7d1044e0fe6a3504edef6e1b17a04f87f05531472eb35fc8a6b725b",
+      "inReadme": true
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/49-open-workspace/screenshots/49-12-bundle-b-reselected-after-denial.png",
+      "sha256": "ad7aaf5c1271501a8cb647792b61503efa2f6df35d09eaab0b59fe23d3048ec1",
+      "inReadme": true
+    }
+  ],
+  "testSummaries": [
+    "apps/desktop test: ℹ tests 48",
+    "apps/desktop test: ℹ pass 48",
+    "apps/desktop test: ℹ fail 0",
+    "packages/gateway test: ℹ tests 24",
+    "packages/gateway test: ℹ pass 24",
+    "packages/gateway test: ℹ fail 0",
+    "ℹ tests 36",
+    "ℹ pass 36",
+    "ℹ fail 0",
+    "test result: ok. 171 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 7.88s",
+    "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+    "test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.71s",
+    "test result: ok. 8 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.04s",
+    "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+    "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+    "test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.37s",
+    "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+    "test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.41s",
+    "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+    "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s"
+  ],
+  "untouched": {
+    ".scratch/durio-macos-v1/issues/47-p1-create-and-run.md": {
+      "unchanged": true,
+      "sha256": "30f281b1bbdc715968c1c439879cf7b6e97aa7ef0daae547941f8da3a758f564"
+    },
+    ".scratch/durio-macos-v1/issues/48-upgrade-snapshot.md": {
+      "unchanged": true,
+      "sha256": "8d9dae0df138ae279cc8696e2e68a32597f61c856693e154b436513d6d2bafe8"
+    }
+  },
+  "ticket48DeliveryDiff": "",
+  "totalPassed": 304,
+  "visualChecks": [
+    "49-03 opened empty folder",
+    "49-05 link reuses identity",
+    "49-09 moved folder host refusal",
+    "49-11 reported TCC denial state"
+  ],
+  "visualScope": "Read existing screenshots and paired delivery records; did not reopen native app or reproduce TCC in this review."
+}
