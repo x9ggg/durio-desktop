@@ -132,6 +132,33 @@ test('damage found after an abnormal exit is shown with its findings, and an unr
   assert.match(detail(unreadable, '核心库版本'), /file is not a database/);
 });
 
+test('a version that cannot be read after the check passed keeps the check and fails at the version step', () => {
+  // 形状取自真实启动结果：P0 库文件头 user_version 最高位被翻转，异常退出后经宿主入口打开。
+  const refused = report(
+    {
+      state: 'versionUnreadable',
+      integrity: 'passed',
+      detail: '无法读取或解释核心库版本 /data/core.db：Integer -2147483641 out of range at index 0',
+    },
+    '13382',
+  );
+
+  const view = viewStartup(refused);
+
+  assert.equal(view.blocked, true);
+  assert.deepEqual(states(refused), [
+    ['上次退出', 'warn'],
+    ['完整性核对', 'done'],
+    ['核心库版本', 'failed'],
+    ['迁移前快照', 'notReached'],
+    ['迁移', 'notReached'],
+    ['Gateway 与执行', 'notReached'],
+  ]);
+  assert.match(detail(refused, '完整性核对'), /quick_check 通过/);
+  assert.match(detail(refused, '核心库版本'), /-2147483641/);
+  assert.match(view.summary, /保持打开前的内容/);
+});
+
 test('a new data area whose first migration fails had nothing to protect', () => {
   const failed = report({
     state: 'migrationFailed',

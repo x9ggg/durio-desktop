@@ -122,8 +122,14 @@ pub enum StoreStartup {
         integrity: IntegrityCheck,
         schema: SchemaChange,
     },
-    /// 核心库文件无法以 SQLite 打开或读取版本。
+    /// 核心库文件无法以 SQLite 打开：没有进行任何核对。
     Unreadable { detail: String },
+    /// 已打开核心库，完整性核对已有结果（上次正常退出时为 `NotRun`），但无法读取或解释其 schema
+    /// 版本（读取失败，或 `user_version` 不是本构建能表示的版本）：版本未知，拒绝打开，未写入。
+    VersionUnreadable {
+        integrity: IntegrityCheck,
+        detail: String,
+    },
     /// 完整性核对发现问题；核心库原样保留，不自动重建。
     Damaged { findings: Vec<String> },
     /// 核心库由较新的构建写过：拒绝打开，未写入。

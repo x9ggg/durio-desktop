@@ -148,6 +148,50 @@ fn a_fresh_data_area_gets_a_new_core_store_and_no_snapshot() {
     assert_eq!(backups(data.path()), Vec::<String>::new());
 }
 
+/// 已有的空 SQLite 库：有文件头、`user_version = 0`、没有任何 schema 对象。
+fn empty_store(data: &Path) {
+    Connection::open(data.join("core.db"))
+        .unwrap()
+        .execute_batch("VACUUM")
+        .unwrap();
+}
+
+#[test]
+fn a_new_data_area_has_nothing_to_protect_and_reports_the_check_it_actually_ran() {
+    use IntegrityCheck::{NotRun, Passed};
+    let no_file: fn(&Path) = |_| {};
+    for (case, make, abnormal, integrity) in [
+        ("no file, clean exit", no_file, false, NotRun),
+        ("no file, abnormal exit", no_file, true, NotRun),
+        ("empty store, clean exit", empty_store, false, NotRun),
+        ("empty store, abnormal exit", empty_store, true, Passed),
+    ] {
+        let data = tempfile::tempdir().unwrap();
+        make(data.path());
+        if abnormal {
+            leave_without_a_clean_exit(data.path());
+        }
+        let area = area(data.path());
+
+        let (_, outcome) = CoreStore::open(area.clone()).unwrap();
+
+        assert_eq!(
+            matches!(area.previous_exit(), PreviousExit::Abnormal { .. }),
+            abnormal,
+            "{case}"
+        );
+        assert_eq!(
+            outcome,
+            StoreStartup::Ready {
+                integrity,
+                schema: SchemaChange::Created { version: CURRENT },
+            },
+            "{case}"
+        );
+        assert_eq!(backups(data.path()), Vec::<String>::new(), "{case}");
+    }
+}
+
 #[test]
 fn a_store_already_at_this_version_opens_without_a_snapshot() {
     let data = tempfile::tempdir().unwrap();
@@ -671,19 +715,13 @@ fn a_marker_update_cut_short_while_leaving_a_blocked_start_keeps_the_abnormal_ex
     assert_cut_short_marker_updates_keep_the_abnormal_exit("blocked-exit");
 }
 
-/// 上次异常退出、核心库停在 `version` 且只读（`backups/` 可写）时经宿主入口启动；返回启动报告。
-async fn start_on_a_read_only_store(
-    data: &Path,
-    version: usize,
-) -> durio_protocol::app::StartupReport {
+/// 上次异常退出后经宿主入口启动，核心库未就绪：核对启动被阻止、没有拉起执行侧、`host.log`
+/// 记下同一报告，返回该报告。
+async fn start_blocked(data: &Path) -> durio_protocol::app::StartupReport {
     use crate::gateway::GatewayLaunch;
     use crate::host::{Host, Launched};
     use crate::supervisor::SupervisorLaunch;
-    use std::os::unix::fs::PermissionsExt;
-    p0_store(data, version);
     leave_without_a_clean_exit(data);
-    let db = data.join("core.db");
-    std::fs::set_permissions(&db, std::fs::Permissions::from_mode(0o400)).unwrap();
 
     let launched = Host::start(
         area(data),
@@ -693,10 +731,9 @@ async fn start_on_a_read_only_store(
         Box::new(|_| {}),
     )
     .await;
-    std::fs::set_permissions(&db, std::fs::Permissions::from_mode(0o600)).unwrap();
 
     let Ok(Launched::Blocked(blocked)) = launched else {
-        panic!("a store that cannot be written must block the start");
+        panic!("a store that is not ready must block the start");
     };
     assert!(
         !data.join("run").exists() && !data.join("logs/gateway.log").exists(),
@@ -713,11 +750,29 @@ async fn start_on_a_read_only_store(
     blocked.report.clone()
 }
 
+/// 核心库只读（`backups/` 可写）时，按 [`start_blocked`] 启动。
+async fn start_on_a_read_only_store(data: &Path) -> durio_protocol::app::StartupReport {
+    use std::os::unix::fs::PermissionsExt;
+    let db = data.join("core.db");
+    std::fs::set_permissions(&db, std::fs::Permissions::from_mode(0o400)).unwrap();
+    let report = start_blocked(data).await;
+    std::fs::set_permissions(&db, std::fs::Permissions::from_mode(0o600)).unwrap();
+    report
+}
+
+/// 启动前后数据区里除锁文件、退出标记与新追加的 `logs/host.log` 外的每个文件。
+fn files_besides_the_host_log(data: &Path) -> BTreeMap<String, String> {
+    let mut digests = file_digests(data);
+    digests.remove("logs/host.log");
+    digests
+}
+
 #[tokio::test]
 async fn an_old_store_that_cannot_be_written_keeps_the_check_and_the_snapshot_already_made() {
     let data = tempfile::tempdir().unwrap();
+    p0_store(data.path(), 6);
 
-    let report = start_on_a_read_only_store(data.path(), 6).await;
+    let report = start_on_a_read_only_store(data.path()).await;
 
     assert!(matches!(
         report.previous_exit,
@@ -759,8 +814,9 @@ async fn an_old_store_that_cannot_be_written_keeps_the_check_and_the_snapshot_al
 #[tokio::test]
 async fn a_current_store_that_cannot_be_written_keeps_the_check_and_needs_no_snapshot() {
     let data = tempfile::tempdir().unwrap();
+    p0_store(data.path(), CURRENT as usize);
 
-    let report = start_on_a_read_only_store(data.path(), CURRENT as usize).await;
+    let report = start_on_a_read_only_store(data.path()).await;
 
     let StoreStartup::WriteOpenFailed {
         integrity,
@@ -782,22 +838,146 @@ async fn a_current_store_that_cannot_be_written_keeps_the_check_and_needs_no_sna
     assert_eq!(backups(data.path()), Vec::<String>::new());
 }
 
-#[test]
-fn a_file_that_is_not_a_database_is_unreadable_and_nothing_after_it_ran() {
+#[tokio::test]
+async fn an_empty_store_that_cannot_be_written_keeps_the_check_it_passed() {
     let data = tempfile::tempdir().unwrap();
-    std::fs::write(
-        data.path().join("core.db"),
-        b"not a database, not even close",
-    )
-    .unwrap();
+    empty_store(data.path());
     let before = file_digests(data.path());
 
+    let report = start_on_a_read_only_store(data.path()).await;
+
+    assert!(matches!(
+        report.previous_exit,
+        PreviousExit::Abnormal { .. }
+    ));
+    let StoreStartup::WriteOpenFailed {
+        integrity,
+        from,
+        to,
+        detail,
+        snapshot,
+    } = &report.store
+    else {
+        panic!(
+            "the report must keep the check already done: {:?}",
+            report.store
+        );
+    };
+    assert_eq!(
+        (integrity, *from, *to, snapshot),
+        (&IntegrityCheck::Passed, 0, CURRENT, &None),
+        "the check passed and an empty store has nothing to protect"
+    );
+    assert!(detail.contains("readonly"), "{detail}");
+    assert_eq!(
+        files_besides_the_host_log(data.path()),
+        before,
+        "nothing is written"
+    );
+}
+
+/// 本构建写下的 P0 库，只把文件头里 `user_version`（偏移 60 起的大端 4 字节）的最高位翻转：页内容
+/// 完好、`quick_check` 通过，版本却成了负数。正常迁移不会写出这样的版本，这是损坏的版本字段。
+fn store_with_a_corrupt_version_field(data: &Path) {
+    p0_store(data, CURRENT as usize);
+    let db = data.join("core.db");
+    let mut bytes = std::fs::read(&db).unwrap();
+    bytes[60] |= 0x80;
+    std::fs::write(&db, bytes).unwrap();
+}
+
+#[tokio::test]
+async fn after_an_abnormal_exit_a_store_whose_version_cannot_be_read_keeps_the_passed_check() {
+    let data = tempfile::tempdir().unwrap();
+    store_with_a_corrupt_version_field(data.path());
+    let before = file_digests(data.path());
+
+    let report = start_blocked(data.path()).await;
+
+    let StoreStartup::VersionUnreadable { integrity, detail } = &report.store else {
+        panic!(
+            "the report must keep the passed check and say the version step failed: {:?}",
+            report.store
+        );
+    };
+    assert_eq!(integrity, &IntegrityCheck::Passed);
+    assert!(detail.contains("-2147483641"), "{detail}");
+    assert_eq!(
+        files_besides_the_host_log(data.path()),
+        before,
+        "nothing is written, snapshotted or migrated"
+    );
+    let kept = read_only(&data.path().join("core.db"));
+    assert_eq!(
+        kept.pragma_query_value(None, "user_version", |r| r.get::<_, i64>(0))
+            .unwrap(),
+        -2147483641,
+        "the unknown version is left as it was"
+    );
+    let kept_facts: (String, String) = kept
+        .query_row(
+            "SELECT w.root_path, r.output FROM workspace w JOIN run r ON r.workspace_id = w.id",
+            [],
+            |r| Ok((r.get(0)?, r.get(1)?)),
+        )
+        .unwrap();
+    assert_eq!(kept_facts, ("/ws".into(), "reply".into()));
+}
+
+#[test]
+fn a_store_whose_version_cannot_be_read_or_understood_is_refused_at_that_step() {
+    let not_a_database: fn(&Path) = |data| {
+        std::fs::write(data.join("core.db"), b"not a database, not even close").unwrap();
+    };
+    let negative_version: fn(&Path) = |data| {
+        Connection::open(data.join("core.db"))
+            .unwrap()
+            .execute_batch("CREATE TABLE item (id TEXT); PRAGMA user_version = -1;")
+            .unwrap();
+    };
+    for (case, make, says) in [
+        ("not a database", not_a_database, "not a database"),
+        ("negative user_version", negative_version, "-1"),
+    ] {
+        let data = tempfile::tempdir().unwrap();
+        make(data.path());
+        let before = file_digests(data.path());
+
+        let refused = CoreStore::open(area(data.path())).map(|(_, o)| o);
+
+        let Err(StoreStartup::VersionUnreadable { integrity, detail }) = &refused else {
+            panic!("{case}: {refused:?}");
+        };
+        assert_eq!(
+            integrity,
+            &IntegrityCheck::NotRun,
+            "{case}: the last exit was clean"
+        );
+        assert!(detail.contains(says), "{case}: {detail}");
+        assert_eq!(
+            file_digests(data.path()),
+            before,
+            "{case}: nothing is written"
+        );
+    }
+}
+
+#[test]
+fn after_an_abnormal_exit_a_store_that_cannot_be_opened_is_unreadable_before_any_check() {
+    use std::os::unix::fs::PermissionsExt;
+    let data = tempfile::tempdir().unwrap();
+    p0_store(data.path(), CURRENT as usize);
+    leave_without_a_clean_exit(data.path());
+    let db = data.path().join("core.db");
+    std::fs::set_permissions(&db, std::fs::Permissions::from_mode(0o000)).unwrap();
+
     let refused = CoreStore::open(area(data.path())).map(|(_, o)| o);
+    std::fs::set_permissions(&db, std::fs::Permissions::from_mode(0o600)).unwrap();
 
     assert!(
-        matches!(&refused, Err(StoreStartup::Unreadable { detail }) if detail.contains("not a database")),
+        matches!(&refused, Err(StoreStartup::Unreadable { detail }) if detail.contains("unable to open")),
         "{refused:?}"
     );
-    assert_eq!(file_digests(data.path()), before, "nothing is written");
+    assert_eq!(user_version(&read_only(&db)), CURRENT, "nothing is written");
     assert_eq!(backups(data.path()), Vec::<String>::new());
 }

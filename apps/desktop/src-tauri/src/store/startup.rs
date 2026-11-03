@@ -14,11 +14,10 @@ use sha2::{Digest, Sha256};
 
 use crate::data_area::AppDataArea;
 
-/// 打开前读到的既有核心库（只读连接）。
+/// 打开前读到的、需要保护的既有核心库（只读连接）。
 struct Existing {
     conn: Connection,
     version: u32,
-    integrity: IntegrityCheck,
 }
 
 /// 成功时附带的结果总是 [`StoreStartup::Ready`]。
@@ -28,10 +27,8 @@ pub(super) fn open(
 ) -> Result<(Connection, StoreStartup), StoreStartup> {
     let path = area.core_db();
     let target = migrations.len() as u32;
-    let existing = inspect(&path, area.previous_exit())?;
-    let (from, integrity) = existing.as_ref().map_or((0, IntegrityCheck::NotRun), |e| {
-        (e.version, e.integrity.clone())
-    });
+    let (integrity, existing) = inspect(&path, area.previous_exit())?;
+    let from = existing.as_ref().map_or(0, |e| e.version);
     if from > target {
         // 旧构建遇到新 schema：拒绝打开，不尝试降级（票 19 Q11）。
         return Err(StoreStartup::NewerSchema {
@@ -104,16 +101,21 @@ fn schema_change(
     }
 }
 
-/// 新数据区（没有文件，或是空库）返回 None。只读打开，不会改动任何内容。
-fn inspect(path: &Path, previous: &PreviousExit) -> Result<Option<Existing>, StoreStartup> {
+/// 返回实际做过的完整性核对，以及需要保护的既有库；新数据区（没有文件，或是空库）没有既有库。
+/// 只读打开，不会改动任何内容。
+fn inspect(
+    path: &Path,
+    previous: &PreviousExit,
+) -> Result<(IntegrityCheck, Option<Existing>), StoreStartup> {
     if !path.exists() {
-        return Ok(None);
+        return Ok((IntegrityCheck::NotRun, None));
     }
-    let unreadable = |e: rusqlite::Error| StoreStartup::Unreadable {
-        detail: format!("无法读取核心库 {}：{e}", path.display()),
-    };
     let conn =
-        Connection::open_with_flags(path, OpenFlags::SQLITE_OPEN_READ_ONLY).map_err(unreadable)?;
+        Connection::open_with_flags(path, OpenFlags::SQLITE_OPEN_READ_ONLY).map_err(|e| {
+            StoreStartup::Unreadable {
+                detail: format!("无法打开核心库 {}：{e}", path.display()),
+            }
+        })?;
     let integrity = match previous {
         PreviousExit::Clean => IntegrityCheck::NotRun,
         PreviousExit::Abnormal { .. } => {
@@ -121,17 +123,18 @@ fn inspect(path: &Path, previous: &PreviousExit) -> Result<Option<Existing>, Sto
             IntegrityCheck::Passed
         }
     };
+    let unreadable_version = |e: rusqlite::Error| StoreStartup::VersionUnreadable {
+        integrity: integrity.clone(),
+        detail: format!("无法读取或解释核心库版本 {}：{e}", path.display()),
+    };
     let version: u32 = conn
         .pragma_query_value(None, "user_version", |r| r.get(0))
-        .map_err(unreadable)?;
+        .map_err(unreadable_version)?;
     let objects: u32 = conn
         .query_row("SELECT count(*) FROM sqlite_schema", [], |r| r.get(0))
-        .map_err(unreadable)?;
-    Ok((version > 0 || objects > 0).then_some(Existing {
-        conn,
-        version,
-        integrity,
-    }))
+        .map_err(unreadable_version)?;
+    let existing = (version > 0 || objects > 0).then_some(Existing { conn, version });
+    Ok((integrity, existing))
 }
 
 /// `PRAGMA quick_check`：只有唯一一行 `ok` 才算通过。

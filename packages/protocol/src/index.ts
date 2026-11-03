@@ -152,7 +152,7 @@ export type PreviousExit = { "kind": "clean" } | { "kind": "abnormal", marker: s
 /**
  * 打开核心库的结果。除 `Ready` 外都表示启动被阻止，各变体只带已经实际完成的步骤。
  */
-export type StoreStartup = { "state": "ready", integrity: IntegrityCheck, schema: SchemaChange, } | { "state": "unreadable", detail: string, } | { "state": "damaged", findings: Array<string>, } | { "state": "newerSchema", integrity: IntegrityCheck, found: number, supported: number, } | { "state": "snapshotFailed", integrity: IntegrityCheck, from: number, to: number, detail: string, } | { "state": "writeOpenFailed", integrity: IntegrityCheck, from: number, to: number, detail: string, snapshot: PreMigrationSnapshot | null, } | { "state": "migrationFailed", integrity: IntegrityCheck, from: number, to: number, 
+export type StoreStartup = { "state": "ready", integrity: IntegrityCheck, schema: SchemaChange, } | { "state": "unreadable", detail: string, } | { "state": "versionUnreadable", integrity: IntegrityCheck, detail: string, } | { "state": "damaged", findings: Array<string>, } | { "state": "newerSchema", integrity: IntegrityCheck, found: number, supported: number, } | { "state": "snapshotFailed", integrity: IntegrityCheck, from: number, to: number, detail: string, } | { "state": "writeOpenFailed", integrity: IntegrityCheck, from: number, to: number, detail: string, snapshot: PreMigrationSnapshot | null, } | { "state": "migrationFailed", integrity: IntegrityCheck, from: number, to: number, 
 /**
  * 失败的那条迁移把库升到的版本。
  */

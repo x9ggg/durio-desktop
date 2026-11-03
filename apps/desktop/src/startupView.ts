@@ -66,7 +66,7 @@ function integrityStep(store: StoreStartup): StartupStep {
   const label = '完整性核对';
   switch (store.state) {
     case 'unreadable':
-      return { label, state: 'notReached', detail: '无法读取核心库，未能核对' };
+      return { label, state: 'notReached', detail: '无法打开核心库，未能核对' };
     case 'damaged':
       return { label, state: 'failed', detail: `quick_check 发现问题：${store.findings.join('；')}` };
     default:
@@ -84,6 +84,7 @@ function versionStep(store: StoreStartup): StartupStep {
   const label = '核心库版本';
   switch (store.state) {
     case 'unreadable':
+    case 'versionUnreadable':
       return { label, state: 'failed', detail: store.detail };
     case 'damaged':
       return { label, state: 'notReached', detail: NOT_REACHED };
@@ -111,6 +112,7 @@ function snapshotStep(store: StoreStartup): StartupStep {
   const label = '迁移前快照';
   switch (store.state) {
     case 'unreadable':
+    case 'versionUnreadable':
     case 'damaged':
     case 'newerSchema':
       return { label, state: 'notReached', detail: NOT_REACHED };
@@ -143,6 +145,7 @@ function migrationStep(store: StoreStartup): StartupStep {
   const label = '迁移';
   switch (store.state) {
     case 'unreadable':
+    case 'versionUnreadable':
     case 'damaged':
     case 'newerSchema':
     case 'snapshotFailed':
