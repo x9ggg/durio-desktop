@@ -1,0 +1,19 @@
+
+running 2 tests
+test seatbelt::tests::a_grant_without_writable_roots_can_write_nowhere ... FAILED
+test seatbelt::tests::paths_with_quotes_and_backslashes_are_granted_as_written ... ok
+
+failures:
+
+---- seatbelt::tests::a_grant_without_writable_roots_can_write_nowhere stdout ----
+
+thread 'seatbelt::tests::a_grant_without_writable_roots_can_write_nowhere' (10903689) panicked at crates/supervisor/src/seatbelt.rs:205:9:
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    seatbelt::tests::a_grant_without_writable_roots_can_write_nowhere
+
+test result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+

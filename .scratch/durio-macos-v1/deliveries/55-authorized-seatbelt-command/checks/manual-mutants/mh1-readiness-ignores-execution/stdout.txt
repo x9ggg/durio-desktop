@@ -1,0 +1,33 @@
+
+running 6 tests
+test supervisor::tests::no_run_gets_a_supervisor_before_the_self_check_has_passed ... ok
+test supervisor::tests::a_command_is_authorized_for_its_workspace_and_the_registered_toolchain_only ... ok
+test run_manager::tests::no_run_starts_after_a_failed_isolation_self_check_and_the_reason_stays_visible ... FAILED
+test run_manager::tests::no_run_starts_while_the_toolchain_is_unregistered_or_no_longer_matches ... FAILED
+test run_manager::tests::a_toolchain_that_stops_matching_after_the_run_began_keeps_its_command_from_running ... ok
+test run_manager::tests::a_command_runs_inside_the_boundary_with_the_registered_tools_and_nothing_else ... ok
+
+failures:
+
+---- run_manager::tests::no_run_starts_after_a_failed_isolation_self_check_and_the_reason_stays_visible stdout ----
+[durio] gateway status: Connected { gateway_instance_id: "01a1a16f-dddf-7578-a717-b1f848adc355", pid: 58814, protocol_version: 4, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+[durio] 隔离自检：Failed { detail: "边界内读写 Workspace 失败：StartFailed(\"无法进入执行边界，命令未运行：sandbox-exec: sandbox_apply: Operation not permitted\")" }
+
+thread 'run_manager::tests::no_run_starts_after_a_failed_isolation_self_check_and_the_reason_stays_visible' (10989889) panicked at apps/desktop/src-tauri/src/run_manager/tests.rs:3004:37:
+blocked
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- run_manager::tests::no_run_starts_while_the_toolchain_is_unregistered_or_no_longer_matches stdout ----
+[durio] gateway status: Connected { gateway_instance_id: "01a1a16f-dddf-7578-a717-b1f92aed40b5", pid: 58815, protocol_version: 4, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+[durio] 隔离自检：Passed
+
+thread 'run_manager::tests::no_run_starts_while_the_toolchain_is_unregistered_or_no_longer_matches' (10989890) panicked at apps/desktop/src-tauri/src/run_manager/tests.rs:2948:50:
+blocked
+
+
+failures:
+    run_manager::tests::no_run_starts_after_a_failed_isolation_self_check_and_the_reason_stays_visible
+    run_manager::tests::no_run_starts_while_the_toolchain_is_unregistered_or_no_longer_matches
+
+test result: FAILED. 4 passed; 2 failed; 0 ignored; 0 measured; 255 filtered out; finished in 2.19s
+

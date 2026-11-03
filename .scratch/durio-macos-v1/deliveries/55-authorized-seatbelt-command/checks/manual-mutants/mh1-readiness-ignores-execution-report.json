@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "verdict": "KILLED",
+  "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+  "baseline": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-t55/Durio-desktop/.scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/checks/manual-mutants/baseline-host/receipt.json",
+    "sha256": "0e0df1afaad6b3993e55219cab84659c6bf2d3ed17d4a08b51372245db25a564"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-t55/Durio-desktop/.scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/checks/manual-mutants/mh1-readiness-ignores-execution/receipt.json",
+    "sha256": "25e2791b4887d882639f1ca5fccd11cf12587b74521bfc7530d3dbc43eceb29e"
+  },
+  "actualChanges": [
+    "apps/desktop/src-tauri/src/run_manager.rs"
+  ],
+  "failureContains": [
+    "blocked"
+  ],
+  "killedBy": [
+    "run_manager::tests::no_run_starts_while_the_toolchain_is_unregistered_or_no_longer_matches",
+    "run_manager::tests::no_run_starts_after_a_failed_isolation_self_check_and_the_reason_stays_visible"
+  ]
+}

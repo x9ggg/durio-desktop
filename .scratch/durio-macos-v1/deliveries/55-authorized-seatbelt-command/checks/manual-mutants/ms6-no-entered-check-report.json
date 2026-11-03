@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "verdict": "KILLED",
+  "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+  "baseline": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-t55/Durio-desktop/.scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/checks/manual-mutants/baseline/receipt.json",
+    "sha256": "f4515a29c1001647d9f9b2f58becf2cad7b6a7fa0600e253e2d6ad7bf16395a2"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-t55/Durio-desktop/.scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/checks/manual-mutants/ms6-no-entered-check/receipt.json",
+    "sha256": "30da3de0ad6481656b5f849ba5b8cbc2349510dc14701b5fbfb0453ffe55f472"
+  },
+  "actualChanges": [
+    "crates/supervisor/src/main.rs"
+  ],
+  "failureContains": [
+    "a command whose boundary cannot be entered never starts"
+  ],
+  "killedBy": [
+    "a_boundary_that_cannot_be_entered_is_reported_as_never_started"
+  ]
+}

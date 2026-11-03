@@ -260,3 +260,6 @@ export function followToolchain(
   };
   return { refresh, discover, toggle, register };
 }
+
+/** 工具链面板每次读到登记与核对结果时在 window 上发出的事件：Run 的派发条件依赖它，收到后重新读取。 */
+export const TOOLCHAIN_CHECKED = 'durio:toolchain-checked';

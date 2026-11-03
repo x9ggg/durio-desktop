@@ -1,0 +1,13 @@
+{
+  "argv": ["apps/desktop/sidecars/node/bin/node", "--test", "--test-reporter=tap", "apps/desktop/src/runView.test.ts"],
+  "parser": "tap",
+  "phase": "red",
+  "inputs": ["apps/desktop/src", "packages/protocol/src"],
+  "expectedTests": [
+    "the isolation line says what the startup self-check found and what still works after a failure",
+    "a tool call shows its command, executor, workspace and the requests it came from and went to",
+    "a failed, unknown or unstarted command is never shown as a success"
+  ],
+  "timeoutMs": 120000,
+  "environment": "macOS 27.2 arm64；固定 Node；isolationLine 为返回 null 的桩、ToolCall 尚无执行边界一行（实现前）"
+}

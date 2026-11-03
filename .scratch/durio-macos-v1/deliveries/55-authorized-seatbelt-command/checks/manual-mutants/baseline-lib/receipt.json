@@ -1,0 +1,78 @@
+{
+  "schemaVersion": 1,
+  "root": "/private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/t55/wt",
+  "git": {
+    "head": "30b36e197c442b1d1e522a260da94f3e57ae5480",
+    "branch": "main"
+  },
+  "node": "v26.8.2",
+  "omittedEnvironment": [
+    "NODE_TEST_CONTEXT"
+  ],
+  "startedAt": "2026-11-03T12:36:43.620Z",
+  "finishedAt": "2026-11-03T12:36:43.727Z",
+  "plan": {
+    "argv": [
+      "cargo",
+      "test",
+      "-p",
+      "durio-supervisor",
+      "--lib",
+      "--",
+      "--color",
+      "never"
+    ],
+    "parser": "cargo",
+    "phase": "green",
+    "inputs": [
+      "crates/supervisor/src",
+      "crates/supervisor/tests",
+      "crates/protocol/src"
+    ],
+    "expectedTests": [
+      "seatbelt::tests::a_grant_without_writable_roots_can_write_nowhere",
+      "seatbelt::tests::paths_with_quotes_and_backslashes_are_granted_as_written"
+    ],
+    "timeoutMs": 300000,
+    "environment": "macOS 27.2 arm64；隔离副本 scratchpad/t55/wt；手工变异基线与变异体同一命令；第二轮：去掉 file-link、加信号与禁区链接断言之后"
+  },
+  "inputs": {
+    "crates/protocol/src/app.rs": "91abe0ed3c180150b4698274c373ce97f6831c5d72d53866ec0d939a240336e9",
+    "crates/protocol/src/bin/gen-ts.rs": "3d4972fef7cae8d382a1df2eb0e1b8e23ccf6bc1626b9cec33fb3c454bfd4548",
+    "crates/protocol/src/control.rs": "cf5edbbd3af5fbff07dbfa079fb8af28e7549d09d8585fac7d1ff35565ab25d9",
+    "crates/protocol/src/lib.rs": "afb50bf6d668a32df1171cc691c48c98aa175bcfc998ec9438ded46754f57a13",
+    "crates/protocol/src/supervisor.rs": "07a477d1d3245ff4e7654e069124085d7e1cb5ed5fa77926a080f684af95126d",
+    "crates/supervisor/src/lib.rs": "0f484c9d412104290875cac84e6f0214acc1150d61df3f3d4e94cd516498a135",
+    "crates/supervisor/src/main.rs": "1f1cd8fce03d6fcfa10059bdbd55720d38d32d99335826c53091fbcb1fc72be5",
+    "crates/supervisor/src/seatbelt.rs": "b47cf4c3d660cf18c03fc9b39b7e8354acc5b58e93b85e2413a08c358467a2b2",
+    "crates/supervisor/tests/supervisor.rs": "5354530fd62f7a9282917d17e0ad6f70b8ddd21feb4f4098f2acf5dd110d3355"
+  },
+  "inputsAfter": {
+    "crates/protocol/src/app.rs": "91abe0ed3c180150b4698274c373ce97f6831c5d72d53866ec0d939a240336e9",
+    "crates/protocol/src/bin/gen-ts.rs": "3d4972fef7cae8d382a1df2eb0e1b8e23ccf6bc1626b9cec33fb3c454bfd4548",
+    "crates/protocol/src/control.rs": "cf5edbbd3af5fbff07dbfa079fb8af28e7549d09d8585fac7d1ff35565ab25d9",
+    "crates/protocol/src/lib.rs": "afb50bf6d668a32df1171cc691c48c98aa175bcfc998ec9438ded46754f57a13",
+    "crates/protocol/src/supervisor.rs": "07a477d1d3245ff4e7654e069124085d7e1cb5ed5fa77926a080f684af95126d",
+    "crates/supervisor/src/lib.rs": "0f484c9d412104290875cac84e6f0214acc1150d61df3f3d4e94cd516498a135",
+    "crates/supervisor/src/main.rs": "1f1cd8fce03d6fcfa10059bdbd55720d38d32d99335826c53091fbcb1fc72be5",
+    "crates/supervisor/src/seatbelt.rs": "b47cf4c3d660cf18c03fc9b39b7e8354acc5b58e93b85e2413a08c358467a2b2",
+    "crates/supervisor/tests/supervisor.rs": "5354530fd62f7a9282917d17e0ad6f70b8ddd21feb4f4098f2acf5dd110d3355"
+  },
+  "snapshotError": null,
+  "process": {
+    "exitCode": 0,
+    "signal": null,
+    "timedOut": false,
+    "error": null
+  },
+  "verdict": "PASS",
+  "tests": {
+    "seatbelt::tests::a_grant_without_writable_roots_can_write_nowhere": "passed",
+    "seatbelt::tests::paths_with_quotes_and_backslashes_are_granted_as_written": "passed"
+  },
+  "artifacts": {
+    "plan.json": "87955b4c26bddbcd024d3a8ad214d0fcf112b094dcd2213390bc7af24e99d2db",
+    "stdout.txt": "c82f70840f12f4d2fb680d6618cae8e750ac72755c9db4009dc17c825cd6f384",
+    "stderr.txt": "27c6a92d7f9160fa32df9e11a339314ed31701e602578ce50189b73ffde77a3c"
+  }
+}

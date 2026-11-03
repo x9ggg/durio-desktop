@@ -17,6 +17,7 @@ import {
   selectionProblem,
   TOOL_NAME,
   toolchainSummary,
+  TOOLCHAIN_CHECKED,
   type ToolchainState,
 } from './toolchainView.ts';
 
@@ -36,6 +37,7 @@ export function ToolchainPanel() {
         (next) => {
           setState(next);
           setError(undefined);
+          window.dispatchEvent(new Event(TOOLCHAIN_CHECKED));
         },
         (e) => setError(`无法读取工具链登记：${String(e)}`),
       ),
@@ -82,7 +84,7 @@ export function ToolchainPanel() {
   );
 }
 
-function Line({ tone, label, detail }: { tone: Tone; label: string; detail: string }) {
+export function Line({ tone, label, detail }: { tone: Tone; label: string; detail: string }) {
   return (
     <p className="flex items-start gap-2 text-sm">
       <span className={`mt-1.5 size-2 shrink-0 rounded-full ${DOT[tone]}`} />

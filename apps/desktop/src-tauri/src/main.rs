@@ -7,6 +7,7 @@ mod file_watch;
 mod gateway;
 mod host;
 mod model_service;
+mod model_settings;
 mod redact;
 mod relay;
 mod run_manager;
@@ -23,13 +24,13 @@ use std::path::PathBuf;
 
 use durio_protocol::app::{
     AttemptRecords, BufferDraft, CheckFile, DiskState, EVENT_GATEWAY_STATUS, GateChoice,
-    GateDecision, GatewayStatusUpdate, OpenFile, OpenWorkspace, RecoveredDraft, RegisterToolchain,
-    RunDetail, RunReadiness, RunSummary, SaveAs, SaveAsOutcome, SaveFile, SaveOutcome,
-    StartupReport, ToolCallRecords, ToolCandidate, ToolchainDiscovery, ToolchainView, WatchState,
-    Workspace, WorkspaceView,
+    GateDecision, GatewayStatusUpdate, ModelSettings, ModelSettingsView, OpenFile, OpenWorkspace,
+    RecoveredDraft, RegisterToolchain, RunDetail, RunReadiness, RunSummary, SaveAs, SaveAsOutcome,
+    SaveFile, SaveModelSettings, SaveOutcome, StartupReport, ToolCallRecords, ToolCandidate,
+    ToolchainDiscovery, ToolchainView, WatchState, Workspace, WorkspaceView,
 };
 use host::{BlockedStartup, Host, Launched};
-use model_service::ModelService;
+use model_service::ModelSources;
 use run_manager::UiEvent;
 use tauri::{AppHandle, Emitter, Manager, RunEvent, State};
 use tokio::sync::{oneshot, watch};
@@ -75,6 +76,15 @@ fn show_folder_panel(app: &AppHandle, chosen: oneshot::Sender<Option<PathBuf>>) 
     });
 }
 
+/// 在阻塞线程池上做会读写文件系统、核心库或钥匙串的工作，不占主线程。
+async fn off_main<T: Send + 'static>(
+    work: impl FnOnce() -> T + Send + 'static,
+) -> Result<T, String> {
+    tauri::async_runtime::spawn_blocking(work)
+        .await
+        .map_err(|e| e.to_string())
+}
+
 /// 全部已登记的 Workspace（只读；目录不必可用，也不必是当前项或有 Run）。
 #[tauri::command]
 fn list_workspaces(host: State<'_, Host>) -> Result<Vec<Workspace>, String> {
@@ -85,9 +95,7 @@ fn list_workspaces(host: State<'_, Host>) -> Result<Vec<Workspace>, String> {
 #[tauri::command]
 async fn current_workspace(host: State<'_, Host>) -> Result<Option<WorkspaceView>, String> {
     let workbench = host.workbench.clone();
-    tauri::async_runtime::spawn_blocking(move || workbench.current())
-        .await
-        .map_err(|e| e.to_string())?
+    off_main(move || workbench.current()).await?
 }
 
 /// 编辑器打开文件（票 50）：相对路径从当前 Workspace 根目录算起。读取可能停在系统的隐私授权提示上，
@@ -95,18 +103,14 @@ async fn current_workspace(host: State<'_, Host>) -> Result<Option<WorkspaceView
 #[tauri::command]
 async fn open_file(host: State<'_, Host>, path: String, as_text: bool) -> Result<OpenFile, String> {
     let editor = host.editor.clone();
-    tauri::async_runtime::spawn_blocking(move || editor.open(&path, as_text))
-        .await
-        .map_err(|e| e.to_string())?
+    off_main(move || editor.open(&path, as_text)).await?
 }
 
 /// 保存一个编辑缓冲：核对目标与所依据的磁盘版本后写入（票 50）。
 #[tauri::command]
 async fn save_file(host: State<'_, Host>, request: SaveFile) -> Result<SaveOutcome, String> {
     let editor = host.editor.clone();
-    tauri::async_runtime::spawn_blocking(move || editor.save(&request))
-        .await
-        .map_err(|e| e.to_string())?
+    off_main(move || editor.save(&request)).await?
 }
 
 /// 核对打开的文件此刻在磁盘上的状态（票 51），顺序与请求相同。只读取。
@@ -116,29 +120,21 @@ async fn check_files(
     files: Vec<CheckFile>,
 ) -> Result<Vec<DiskState>, String> {
     let editor = host.editor.clone();
-    tauri::async_runtime::spawn_blocking(move || files.iter().map(|f| editor.check(f)).collect())
-        .await
-        .map_err(|e| e.to_string())
+    off_main(move || files.iter().map(|f| editor.check(f)).collect()).await
 }
 
 /// 另存为：在当前 Workspace 内新建文件，不覆盖已有文件（票 51）。
 #[tauri::command]
 async fn save_file_as(host: State<'_, Host>, request: SaveAs) -> Result<SaveAsOutcome, String> {
     let editor = host.editor.clone();
-    tauri::async_runtime::spawn_blocking(move || editor.save_as(&request))
-        .await
-        .map_err(|e| e.to_string())?
+    off_main(move || editor.save_as(&request)).await?
 }
 
 /// 让文件监听跟随当前 Workspace（票 51）；换了 Workspace 或重新开始时宿主发出「重新同步」。
 #[tauri::command]
 async fn watch_workspace(host: State<'_, Host>) -> Result<WatchState, String> {
     let (workbench, files) = (host.workbench.clone(), host.files.clone());
-    tauri::async_runtime::spawn_blocking(move || {
-        workbench.current().map(|view| files.follow(view.as_ref()))
-    })
-    .await
-    .map_err(|e| e.to_string())?
+    off_main(move || workbench.current().map(|view| files.follow(view.as_ref()))).await?
 }
 
 /// 保存（替换）一个未保存缓冲的草稿（票 51）。
@@ -159,9 +155,7 @@ async fn recover_drafts(
     workspace_id: String,
 ) -> Result<Vec<RecoveredDraft>, String> {
     let (buffers, editor) = (host.buffers.clone(), host.editor.clone());
-    tauri::async_runtime::spawn_blocking(move || buffers.recover(&workspace_id, &editor))
-        .await
-        .map_err(|e| e.to_string())?
+    off_main(move || buffers.recover(&workspace_id, &editor)).await?
 }
 
 /// 记录发送任务时的未保存门控决定，返回决定身份（票 51）。
@@ -180,18 +174,14 @@ fn answer_buffer_gate(host: State<'_, Host>, id: String, choice: GateChoice) -> 
 #[tauri::command]
 async fn show_file(host: State<'_, Host>, path: String, reveal: bool) -> Result<(), String> {
     let editor = host.editor.clone();
-    tauri::async_runtime::spawn_blocking(move || editor.show(&path, reveal))
-        .await
-        .map_err(|e| e.to_string())?
+    off_main(move || editor.show(&path, reveal)).await?
 }
 
 /// 已登记的项目工具链与这次按文件系统现状核对的结果（票 54）。
 #[tauri::command]
 async fn toolchain_status(host: State<'_, Host>) -> Result<ToolchainView, String> {
     let toolchain = host.toolchain.clone();
-    tauri::async_runtime::spawn_blocking(move || toolchain.view())
-        .await
-        .map_err(|e| e.to_string())?
+    off_main(move || toolchain.view()).await?
 }
 
 /// 一次工具链发现：登录 shell 的 PATH 与已知安装根；不登记任何东西。
@@ -208,9 +198,26 @@ async fn register_toolchain(
     selection: Vec<ToolCandidate>,
 ) -> Result<RegisterToolchain, String> {
     let toolchain = host.toolchain.clone();
-    tauri::async_runtime::spawn_blocking(move || toolchain.register(&selection))
-        .await
-        .map_err(|e| e.to_string())
+    off_main(move || toolchain.register(&selection)).await
+}
+
+/// 模型服务设置（票 69）：最新修订、其命名凭证此刻在钥匙串中的状态与本次启动实际选用的服务。
+/// 读钥匙串可能等待系统授权对话框，不在主线程上做。
+#[tauri::command]
+async fn model_settings(host: State<'_, Host>) -> Result<ModelSettingsView, String> {
+    let model = host.model.clone();
+    off_main(move || model.view()).await?
+}
+
+/// 保存一个设置修订；`credential` 非空时由宿主写入登录钥匙串，之后不再交回界面。下次启动生效。
+#[tauri::command]
+async fn save_model_settings(
+    host: State<'_, Host>,
+    settings: ModelSettings,
+    credential: Option<String>,
+) -> Result<SaveModelSettings, String> {
+    let model = host.model.clone();
+    off_main(move || model.save(settings, credential)).await
 }
 
 #[tauri::command]
@@ -257,7 +264,13 @@ fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
     let launched = tauri::async_runtime::block_on(Host::launch(
         app.path().app_data_dir().map_err(|e| e.to_string()),
         app.path().app_cache_dir().map_err(|e| e.to_string()),
-        ModelService::from_env(|name| std::env::var(name).ok()),
+        ModelSources {
+            // P0 的开发接缝：只在显式设置 DURIO_MODEL_* 时选用；双击启动没有这些变量。
+            environment: Box::new(|name| std::env::var(name).ok()),
+            credentials: std::sync::Arc::new(durio_platform::login_keychain()),
+            // 票 21：登录钥匙串 generic password，service 名由应用 identifier 派生。
+            keychain_service: format!("{}.model-service", app.config().identifier),
+        },
         Box::new(move |event| emit_ui(&handle, event)),
     ))?;
     match launched {
@@ -331,6 +344,8 @@ fn main() {
             toolchain_status,
             discover_toolchain,
             register_toolchain,
+            model_settings,
+            save_model_settings,
             run_readiness,
             start_run,
             list_runs,

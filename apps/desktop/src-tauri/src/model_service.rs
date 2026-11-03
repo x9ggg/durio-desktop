@@ -1,7 +1,18 @@
-//! P0 的显式模型服务配置（票 15：环境变量引用，只保存变量名，值只由宿主解析）。
-//! 不做模型发现、路由或 fallback；缺少配置或凭证时明确报告，不暗换服务。
+//! 单路径模型服务（票 15）：本次启动选用哪个来源、解析出实际发送用的地址、模型与凭证。
+//!
+//! - 已保存的设置（票 69）：非秘密设置在核心库，凭证按命名引用经 ④ 凭证库接缝（登录钥匙串）由宿主读取。
+//! - P0 的开发接缝：`DURIO_MODEL_*` 环境变量，只保存变量名，值只由宿主解析。设置了任何一项即选用它。
+//!
+//! 不做模型发现、路由或 fallback；选中的来源缺配置、凭证读不到或含敏感值时明确报告，不改用别的来源、
+//! 凭证、账号或服务。
 
-use durio_protocol::app::ModelServiceView;
+use std::sync::Arc;
+
+use durio_platform::{CredentialFailure, CredentialStore};
+use durio_protocol::app::{
+    ActiveModel, CredentialProblem, ModelServiceView, ModelSettings, ModelSettingsField,
+    ModelSource, SavedModelSettings,
+};
 
 use crate::redact::Redactor;
 
@@ -11,6 +22,137 @@ pub const ENV_MODEL_ID: &str = "DURIO_MODEL_ID";
 pub const ENV_CREDENTIAL_VAR: &str = "DURIO_MODEL_CREDENTIAL_ENV";
 pub const ENV_LABEL: &str = "DURIO_MODEL_SERVICE";
 const PROTOCOL: &str = "openai-responses";
+
+/// 开发接缝：读取一个环境变量。
+pub type Environment = Box<dyn Fn(&str) -> Option<String> + Send + Sync>;
+
+/// 本次启动选用模型服务所需的来源。
+pub struct ModelSources {
+    pub environment: Environment,
+    /// ④ 凭证库接缝。
+    pub credentials: Arc<dyn CredentialStore>,
+    /// 命名凭证在钥匙串中的 service 名（由应用 identifier 派生）。
+    pub keychain_service: String,
+}
+
+#[cfg(test)]
+impl ModelSources {
+    /// 没有开发接缝、凭证库为空的来源。
+    pub fn unconfigured() -> Self {
+        Self {
+            environment: Box::new(|_| None),
+            credentials: Arc::new(crate::test_support::FakeCredentials::default()),
+            keychain_service: "app.durio.desktop.test.model-service".into(),
+        }
+    }
+}
+
+/// 选用的结果：给界面看的事实，以及交给 Run 编排的服务（`Ok(None)` 为未配置）。
+pub struct Selected {
+    pub active: ActiveModel,
+    pub service: Result<Option<ModelService>, String>,
+}
+
+/// 选用本次启动的模型服务：有开发接缝就只看它，否则看最新的设置修订。只读一次凭证；失败不改用其他来源。
+pub fn select(
+    sources: &ModelSources,
+    saved: Result<Option<SavedModelSettings>, String>,
+) -> Selected {
+    match ModelService::from_env(&sources.environment) {
+        Ok(Some(service)) => return chosen(ModelSource::Environment, Ok(service)),
+        Err(reason) => return chosen(ModelSource::Environment, Err(reason)),
+        Ok(None) => {}
+    }
+    match saved {
+        Ok(None) => Selected {
+            active: ActiveModel::NotConfigured,
+            service: Ok(None),
+        },
+        Ok(Some(saved)) => chosen(
+            ModelSource::Settings {
+                revision: Some(saved.revision),
+            },
+            ModelService::from_settings(&saved, sources),
+        ),
+        Err(e) => chosen(
+            ModelSource::Settings { revision: None },
+            Err(format!("无法读取已保存的模型服务设置：{e}")),
+        ),
+    }
+}
+
+fn chosen(source: ModelSource, service: Result<ModelService, String>) -> Selected {
+    match service {
+        Ok(service) => Selected {
+            active: ActiveModel::Ready {
+                source,
+                service: service.view.clone(),
+            },
+            service: Ok(Some(service)),
+        },
+        Err(reason) => Selected {
+            active: ActiveModel::Unusable {
+                source,
+                reason: reason.clone(),
+            },
+            service: Err(reason),
+        },
+    }
+}
+
+/// 设置里哪一项含有凭证值（非秘密设置不能带凭证）。
+pub fn carrying(settings: &ModelSettings, credential: &str) -> Option<ModelSettingsField> {
+    [
+        (ModelSettingsField::Label, &settings.label),
+        (ModelSettingsField::BaseUrl, &settings.base_url),
+        (ModelSettingsField::ModelId, &settings.model_id),
+        (
+            ModelSettingsField::CredentialName,
+            &settings.credential_name,
+        ),
+    ]
+    .into_iter()
+    .find(|(_, value)| value.contains(credential))
+    .map(|(field, _)| field)
+}
+
+/// 设置项在说明文字里的名称。
+pub fn field_name(field: ModelSettingsField) -> &'static str {
+    match field {
+        ModelSettingsField::Label => "服务名称",
+        ModelSettingsField::BaseUrl => "地址",
+        ModelSettingsField::ModelId => "model ID",
+        ModelSettingsField::CredentialName => "凭证引用名",
+        ModelSettingsField::Credential => "凭证",
+    }
+}
+
+/// 凭证库失败在协议里的样子。
+pub fn credential_problem(failure: CredentialFailure) -> CredentialProblem {
+    match failure {
+        CredentialFailure::Missing => CredentialProblem::Missing,
+        CredentialFailure::Denied { code } => CredentialProblem::Denied { code },
+        CredentialFailure::Unavailable { code } => CredentialProblem::Unavailable { code },
+        CredentialFailure::Failed { code } => CredentialProblem::Failed { code },
+        CredentialFailure::NotText => CredentialProblem::NotText,
+    }
+}
+
+/// 读不到命名凭证的说明。
+fn unreadable(failure: CredentialFailure, name: &str, service: &str) -> String {
+    let what = match failure {
+        CredentialFailure::Missing => format!("登录钥匙串中没有命名凭证「{name}」"),
+        CredentialFailure::Denied { code } => {
+            format!("读取登录钥匙串中的凭证「{name}」被拒绝（OSStatus {code}）")
+        }
+        CredentialFailure::Unavailable { code } => format!("登录钥匙串不可用（OSStatus {code}）"),
+        CredentialFailure::Failed { code } => {
+            format!("读取登录钥匙串中的凭证「{name}」失败（OSStatus {code}）")
+        }
+        CredentialFailure::NotText => format!("登录钥匙串中的凭证「{name}」不是文本"),
+    };
+    format!("{what}（service {service}）；不会改用其他凭证或服务")
+}
 
 /// 已解析的模型服务。凭证只在宿主内存中，经中继注入上游请求。
 ///
@@ -25,17 +167,18 @@ pub struct ModelService {
 
 impl ModelService {
     /// 模型 ID 会随 Run 交给 Gateway，含凭证值时拒绝（脱敏后的 ID 不能用来发送）。
+    /// `credential_source` 是凭证来源的描述（不含值），例如「环境变量 MY_KEY」。
     pub fn new(
         label: &str,
         base_url: &str,
         model_id: &str,
-        credential_var: &str,
+        credential_source: &str,
         credential: String,
     ) -> Result<Self, String> {
         let redactor = Redactor::new([credential.clone()]);
         if model_id.contains(&credential) {
             return Err(redactor.redact(&format!(
-                "模型 ID 含有 {credential_var} 的凭证值；模型 ID 会交给 Gateway，不能携带凭证"
+                "模型 ID 含有{credential_source}的凭证值；模型 ID 会交给 Gateway，不能携带凭证"
             )));
         }
         Ok(Self {
@@ -44,7 +187,7 @@ impl ModelService {
                 model_id: model_id.to_owned(),
                 protocol: PROTOCOL.to_owned(),
                 base_url: redactor.redact(base_url),
-                credential_source: redactor.redact(&format!("环境变量 {credential_var}")),
+                credential_source: redactor.redact(credential_source),
             },
             base_url: base_url.to_owned(),
             model_id: model_id.to_owned(),
@@ -64,6 +207,34 @@ impl ModelService {
     /// 实际发送的模型 ID。
     pub fn model_id(&self) -> &str {
         &self.model_id
+    }
+
+    /// 已保存的设置修订：按命名引用从钥匙串读取凭证。设置任何一项含有凭证值都拒绝：
+    /// 非秘密设置以明文存在核心库里，不能成为凭证的旁路。
+    fn from_settings(saved: &SavedModelSettings, sources: &ModelSources) -> Result<Self, String> {
+        let settings = &saved.settings;
+        let service = &sources.keychain_service;
+        let credential = sources
+            .credentials
+            .read(service, &settings.credential_name)
+            .map_err(|failure| unreadable(failure, &settings.credential_name, service))?;
+        if let Some(field) = carrying(settings, &credential) {
+            return Err(format!(
+                "设置修订 {} 的{}含有凭证值，已拒绝；凭证只能经命名引用保存在钥匙串中",
+                saved.revision,
+                field_name(field)
+            ));
+        }
+        Self::new(
+            &settings.label,
+            &settings.base_url,
+            &settings.model_id,
+            &format!(
+                "登录钥匙串 {}（设置修订 {}）",
+                settings.credential_name, saved.revision
+            ),
+            credential,
+        )
     }
 
     /// 从环境读取配置。三项都未设置为「未配置」（Ok(None)）；只设了一部分或凭证变量为空则报告原因。
@@ -90,7 +261,14 @@ impl ModelService {
         let credential = get(&credential_var)
             .ok_or_else(|| format!("凭证环境变量 {credential_var} 未设置或为空"))?;
         let label = get(ENV_LABEL).unwrap_or_else(|| base_url.clone());
-        Self::new(&label, &base_url, &model_id, &credential_var, credential).map(Some)
+        Self::new(
+            &label,
+            &base_url,
+            &model_id,
+            &format!("环境变量 {credential_var}"),
+            credential,
+        )
+        .map(Some)
     }
 }
 
@@ -205,5 +383,262 @@ mod tests {
             reason.contains("模型 ID") && !reason.contains("SYNTHETIC_SECRET"),
             "{reason}"
         );
+    }
+
+    mod selection {
+        use std::sync::Arc;
+
+        use durio_platform::CredentialFailure;
+        use durio_protocol::app::{
+            ActiveModel, CredentialProblem, ModelSettings, ModelSource, SavedModelSettings,
+        };
+
+        use super::super::*;
+        use crate::test_support::FakeCredentials;
+
+        const SERVICE: &str = "app.durio.desktop.test.model-service";
+        const SECRET: &str = "sk-synthetic-keychain-secret";
+
+        fn sources(
+            credentials: &Arc<FakeCredentials>,
+            env: &'static [(&'static str, &'static str)],
+        ) -> ModelSources {
+            ModelSources {
+                environment: Box::new(move |name| {
+                    env.iter()
+                        .find(|(k, _)| *k == name)
+                        .map(|(_, v)| (*v).to_owned())
+                }),
+                credentials: credentials.clone(),
+                keychain_service: SERVICE.into(),
+            }
+        }
+
+        fn saved(
+            revision: i64,
+            settings: ModelSettings,
+        ) -> Result<Option<SavedModelSettings>, String> {
+            Ok(Some(SavedModelSettings {
+                revision,
+                saved_at: 1,
+                settings,
+            }))
+        }
+
+        fn opendesign() -> ModelSettings {
+            ModelSettings {
+                label: "OpenDesign".into(),
+                base_url: "https://api.example.test/v1".into(),
+                model_id: "model-a".into(),
+                credential_name: "opendesign".into(),
+            }
+        }
+
+        fn keychain(account: &str, value: Result<&str, CredentialFailure>) -> Arc<FakeCredentials> {
+            let credentials = Arc::new(FakeCredentials::default());
+            credentials.set(SERVICE, account, value);
+            credentials
+        }
+
+        fn unusable(selected: &Selected) -> (&ModelSource, &str) {
+            match &selected.active {
+                ActiveModel::Unusable { source, reason } => (source, reason.as_str()),
+                other => panic!("expected an unusable selection: {other:?}"),
+            }
+        }
+
+        #[test]
+        fn without_the_development_seam_or_saved_settings_nothing_is_configured() {
+            let credentials = Arc::new(FakeCredentials::default());
+
+            let selected = select(&sources(&credentials, &[]), Ok(None));
+
+            assert_eq!(selected.active, ActiveModel::NotConfigured);
+            assert!(matches!(selected.service, Ok(None)));
+            assert!(credentials.reads().is_empty());
+        }
+
+        #[test]
+        fn saved_settings_take_their_credential_from_the_keychain_by_its_reference() {
+            let credentials = keychain("opendesign", Ok(SECRET));
+
+            let selected = select(&sources(&credentials, &[]), saved(3, opendesign()));
+
+            let service = selected.service.unwrap().unwrap();
+            assert_eq!(service.credential(), SECRET);
+            assert_eq!(service.base_url(), "https://api.example.test/v1");
+            assert_eq!(service.model_id(), "model-a");
+            assert_eq!(
+                service.view.credential_source,
+                "登录钥匙串 opendesign（设置修订 3）"
+            );
+            assert_eq!(
+                selected.active,
+                ActiveModel::Ready {
+                    source: ModelSource::Settings { revision: Some(3) },
+                    service: service.view.clone(),
+                }
+            );
+            assert_eq!(
+                credentials.reads(),
+                vec![(SERVICE.to_owned(), "opendesign".to_owned())]
+            );
+            assert!(!format!("{:?}", selected.active).contains(SECRET));
+        }
+
+        #[test]
+        fn the_development_seam_is_chosen_explicitly_and_the_keychain_is_not_read() {
+            let credentials = keychain("opendesign", Ok(SECRET));
+            const ENV: &[(&str, &str)] = &[
+                (ENV_BASE_URL, "http://127.0.0.1:9/v1"),
+                (ENV_MODEL_ID, "fake-model"),
+                (ENV_CREDENTIAL_VAR, "MY_KEY"),
+                ("MY_KEY", "sk-env-synthetic"),
+            ];
+
+            let selected = select(&sources(&credentials, ENV), saved(3, opendesign()));
+
+            let service = selected.service.unwrap().unwrap();
+            assert_eq!(service.credential(), "sk-env-synthetic");
+            assert!(matches!(
+                selected.active,
+                ActiveModel::Ready {
+                    source: ModelSource::Environment,
+                    ..
+                }
+            ));
+            assert!(
+                credentials.reads().is_empty(),
+                "the keychain is not consulted"
+            );
+        }
+
+        #[test]
+        fn a_broken_development_seam_is_reported_and_the_saved_settings_are_not_used_instead() {
+            let credentials = keychain("opendesign", Ok(SECRET));
+            const ENV: &[(&str, &str)] = &[(ENV_MODEL_ID, "fake-model")];
+
+            let selected = select(&sources(&credentials, ENV), saved(3, opendesign()));
+
+            let (source, reason) = unusable(&selected);
+            assert_eq!(source, &ModelSource::Environment);
+            assert!(reason.contains(ENV_BASE_URL), "{reason}");
+            assert!(selected.service.is_err());
+            assert!(credentials.reads().is_empty());
+        }
+
+        #[test]
+        fn a_credential_the_keychain_cannot_give_is_diagnosed_and_no_other_credential_is_tried() {
+            let cases = [
+                (CredentialFailure::Missing, "没有命名凭证「opendesign」"),
+                (
+                    CredentialFailure::Denied { code: -128 },
+                    "被拒绝（OSStatus -128）",
+                ),
+                (
+                    CredentialFailure::Unavailable { code: -25308 },
+                    "登录钥匙串不可用（OSStatus -25308）",
+                ),
+                (
+                    CredentialFailure::Failed { code: -50 },
+                    "失败（OSStatus -50）",
+                ),
+                (CredentialFailure::NotText, "不是文本"),
+            ];
+            for (failure, expected) in cases {
+                let credentials = keychain("opendesign", Err(failure));
+                // 另一个引用名下有可用的凭证：不能拿来顶替。
+                credentials.set(SERVICE, "other", Ok(SECRET));
+
+                let selected = select(&sources(&credentials, &[]), saved(4, opendesign()));
+
+                let (source, reason) = unusable(&selected);
+                assert_eq!(source, &ModelSource::Settings { revision: Some(4) });
+                assert!(reason.contains(expected), "{failure:?}: {reason}");
+                assert!(reason.contains(SERVICE), "{reason}");
+                assert_eq!(
+                    selected.service.as_ref().err().map(String::as_str),
+                    Some(reason)
+                );
+                assert_eq!(
+                    credentials.reads(),
+                    vec![(SERVICE.to_owned(), "opendesign".to_owned())],
+                    "{failure:?}"
+                );
+            }
+        }
+
+        #[test]
+        fn saved_settings_that_carry_the_credential_are_refused_without_showing_it() {
+            for (settings, field) in [
+                (
+                    ModelSettings {
+                        base_url: format!("https://x.test/{SECRET}/v1"),
+                        ..opendesign()
+                    },
+                    "地址",
+                ),
+                (
+                    ModelSettings {
+                        label: format!("svc {SECRET}"),
+                        ..opendesign()
+                    },
+                    "服务名称",
+                ),
+                (
+                    ModelSettings {
+                        model_id: format!("m-{SECRET}"),
+                        ..opendesign()
+                    },
+                    "model ID",
+                ),
+            ] {
+                let credentials = keychain("opendesign", Ok(SECRET));
+
+                let selected = select(&sources(&credentials, &[]), saved(5, settings));
+
+                let (_, reason) = unusable(&selected);
+                assert!(
+                    reason.contains(field) && reason.contains("修订 5"),
+                    "{reason}"
+                );
+                assert!(!reason.contains(SECRET), "{reason}");
+                assert!(selected.service.is_err());
+            }
+        }
+
+        #[test]
+        fn settings_that_cannot_be_read_leave_the_service_unusable() {
+            let credentials = Arc::new(FakeCredentials::default());
+
+            let selected = select(&sources(&credentials, &[]), Err("disk I/O error".into()));
+
+            let (source, reason) = unusable(&selected);
+            assert_eq!(source, &ModelSource::Settings { revision: None });
+            assert!(reason.contains("disk I/O error"), "{reason}");
+            assert!(credentials.reads().is_empty());
+        }
+
+        #[test]
+        fn keychain_failures_map_to_their_protocol_problem() {
+            for (failure, problem) in [
+                (CredentialFailure::Missing, CredentialProblem::Missing),
+                (
+                    CredentialFailure::Denied { code: -128 },
+                    CredentialProblem::Denied { code: -128 },
+                ),
+                (
+                    CredentialFailure::Unavailable { code: -25308 },
+                    CredentialProblem::Unavailable { code: -25308 },
+                ),
+                (
+                    CredentialFailure::Failed { code: -50 },
+                    CredentialProblem::Failed { code: -50 },
+                ),
+                (CredentialFailure::NotText, CredentialProblem::NotText),
+            ] {
+                assert_eq!(credential_problem(failure), problem);
+            }
+        }
     }
 }

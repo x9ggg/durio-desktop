@@ -230,25 +230,24 @@ fn a_batch_needs_a_recorded_run() {
 }
 
 /// 上一版本的库没有批次与检查点：升级保留已有 Run，它们没有批次，不补造基线；升级后照常建立新批次。
-/// 上一版本的库由当前库去掉本迁移及其后各迁移新增的表得到（这些迁移只新增表）；本迁移之后追加的迁移
-/// （例如票 51）在升级时随之重新执行，所以不按「本迁移是最后一条」写死序号。
+/// 上一版本的库由当前库去掉本迁移新增的表得到（本迁移只新增表）；其后票 69 的迁移（`model_settings` 表与
+/// `run.credential_source` 列）、票 55 的迁移（`tool_call.execution_grant` 列）与票 51 的迁移（`buffer_draft`、
+/// `buffer_decision`、`file_save` 表）一并去掉，升级时依次重做。
 #[test]
 fn upgrading_the_previous_core_store_keeps_its_runs_and_makes_up_no_baseline() {
     let previous = MIGRATIONS
         .iter()
-        .position(|m| m.contains("-- 票 53："))
-        .expect("票 53 的迁移");
+        .position(|sql| sql.contains("-- 票 53："))
+        .unwrap();
     let mut old = fx();
     accept(&mut old, "old-run");
-    let mut tables: Vec<&str> = MIGRATIONS[previous..]
-        .iter()
-        .flat_map(|m| m.split("CREATE TABLE ").skip(1))
-        .map(|rest| rest.split_whitespace().next().unwrap())
-        .collect();
-    tables.reverse();
-    let drops: String = tables.iter().map(|t| format!("DROP TABLE {t};")).collect();
-    old.store
-        .inject_failure_for_test(&format!("{drops} PRAGMA user_version = {previous};"));
+    old.store.inject_failure_for_test(&format!(
+        "DROP TABLE change_batch; DROP TABLE checkpoint_gap; DROP TABLE checkpoint_exclusion;
+         DROP TABLE checkpoint_entry; DROP TABLE code_checkpoint;
+         DROP TABLE model_settings; ALTER TABLE run DROP COLUMN credential_source;
+         ALTER TABLE tool_call DROP COLUMN execution_grant;
+         DROP TABLE file_save; DROP TABLE buffer_decision; DROP TABLE buffer_draft; PRAGMA user_version = {previous};"
+    ));
     let Fx {
         _data: data,
         _project: project,

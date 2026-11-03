@@ -1,0 +1,55 @@
+# 票 55 隔离副本 /private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/t55/wt（含 CRAP 拆分）；mutator --no-coverage --mutate-all --timeout-factor 3 --max-workers 2；supervisor.rs 本票函数所在行；测试命令 cargo test -p durio-desktop -- supervisor:: host::
+Wrote /private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/t55/wt/.metrics/mutate/durio_desktop/supervisor.edn
+Wrote /private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/t55/wt/.metrics/mutate/durio_desktop/supervisor/SelfCheck.edn
+Wrote /private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/t55/wt/.metrics/mutate/durio_desktop/supervisor/Supervisor.edn
+Wrote /private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/t55/wt/.metrics/mutate/durio_desktop/supervisor/SupervisorHub.edn
+Wrote /private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/t55/wt/.metrics/mutate/durio_desktop/supervisor/SupervisorLaunch.edn
+Wrote /private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/t55/wt/.metrics/mutate/durio_supervisor.edn
+Wrote /private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/t55/wt/.metrics/mutate/durio_supervisor/Exec.edn
+Wrote /private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/t55/wt/.metrics/mutate/durio_supervisor/Running.edn
+Wrote /private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/t55/wt/.metrics/mutate/durio_supervisor/seatbelt.edn
+KILLED    apps/desktop/src-tauri/src/supervisor.rs:184 true -> false
+KILLED    apps/desktop/src-tauri/src/supervisor.rs:360 0 -> 1
+SURVIVED  apps/desktop/src-tauri/src/supervisor.rs:362 && -> ||
+KILLED    apps/desktop/src-tauri/src/supervisor.rs:362 == -> !=
+SURVIVED  apps/desktop/src-tauri/src/supervisor.rs:371 != -> ==
+KILLED    apps/desktop/src-tauri/src/supervisor.rs:394 != -> ==
+KILLED    apps/desktop/src-tauri/src/supervisor.rs:394 0 -> 1
+SURVIVED  apps/desktop/src-tauri/src/supervisor.rs:394 && -> ||
+KILLED    apps/desktop/src-tauri/src/supervisor.rs:394 delete !
+Function          Namespace                                    Killed  Survived  Uncovered  Sites   Score
+---------------------------------------------------------------------------------------------------------
+accept_loop       durio_desktop::supervisor                         0         0          0      0    n/a
+authorize         durio_desktop::supervisor::SupervisorHub          0         0          0      0    n/a
+close             durio_desktop::supervisor::SupervisorHub          0         0          0      0    n/a
+close             durio_desktop::supervisor::Supervisor             0         0          0      0    n/a
+development       durio_desktop::supervisor::SupervisorLaunch       0         0          0      0    n/a
+drop              durio_desktop::supervisor::SupervisorHub          0         0          0      0    n/a
+drop              durio_desktop::supervisor::Supervisor             0         0          0      0    n/a
+exec              durio_desktop::supervisor::Supervisor             0         0          0      1    n/a
+forward           durio_desktop::supervisor                         0         0          0      0    n/a
+handshake         durio_desktop::supervisor                         0         0          0      3    n/a
+isolation         durio_desktop::supervisor::SupervisorHub          0         0          0      0    n/a
+kill              durio_desktop::supervisor::Supervisor             0         0          0      0    n/a
+launch_supervisor durio_desktop::supervisor::SupervisorHub          0         0          0      0    n/a
+next_exec_id      durio_desktop::supervisor::Supervisor             0         0          0      1    n/a
+pid               durio_desktop::supervisor::Supervisor             0         0          0      0    n/a
+prepare           durio_desktop::supervisor::SelfCheck              0         0          0      0    n/a
+prepare_run_dirs  durio_desktop::supervisor                         0         0          0      0    n/a
+reject            durio_desktop::supervisor                         0         0          0      0    n/a
+run_channel       durio_desktop::supervisor                         0         0          0      0    n/a
+run_tmp           durio_desktop::supervisor                         0         0          0      0    n/a
+self_check        durio_desktop::supervisor::SupervisorHub          0         0          0      0    n/a
+send              durio_desktop::supervisor                         0         0          0      0    n/a
+serve             durio_desktop::supervisor::Supervisor             0         0          0      1    n/a
+sh_quote          durio_desktop::supervisor                         0         0          0      0    n/a
+spawn             durio_desktop::supervisor::SupervisorHub          0         0          0      0    n/a
+start             durio_desktop::supervisor::SupervisorHub          0         0          0      1    n/a
+substitute_home   durio_desktop::supervisor                         0         0          0      0    n/a
+system_basis      durio_desktop::supervisor                         0         0          0      0    n/a
+clean_up          durio_desktop::supervisor::SelfCheck              0         1          0      1   0.0%
+allowed           durio_desktop::supervisor::SelfCheck              2         1          0      3  66.7%
+refused           durio_desktop::supervisor                         3         1          0      4  75.0%
+probe             durio_desktop::supervisor::SupervisorHub          1         0          0      1 100.0%
+---------------------------------------------------------------------------------------------------------
+Total                                                               6         3          0     16   66.7%

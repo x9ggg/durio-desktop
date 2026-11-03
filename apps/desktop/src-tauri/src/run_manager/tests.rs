@@ -16,12 +16,15 @@ use crate::supervisor::{SupervisorHub, SupervisorLaunch};
 use crate::test_support::{
     FakeUpstream, SYNTHETIC_UPSTREAM_KEY, all_file_bytes, contains, supervisor_program,
 };
+use crate::toolchain::{Locations, LoginShell};
 
 struct Fx {
     _data: tempfile::TempDir,
     /// 执行侧数据区（与应用数据区、Workspace 分离）。
     exec_area: tempfile::TempDir,
     _project: tempfile::TempDir,
+    /// 合成的项目工具链（Homebrew 布局的假 node／npm 脚本），已登记。
+    tools: tempfile::TempDir,
     data: PathBuf,
     /// 本测试登记的临时 Workspace（含无破坏性的标记文件）。
     workspace: PathBuf,
@@ -44,6 +47,8 @@ enum Model {
     CredentialInMetadata,
     /// 复审 F1 的合成配置：凭证变量名与模型 ID 都含凭证值，配置被拒绝。
     CredentialInModelId,
+    /// 已保存的设置（修订 1），凭证按命名引用从凭证库替身读取（票 69）。
+    Keychain,
     Unconfigured,
 }
 
@@ -105,6 +110,29 @@ async fn fx_supervised(
             };
             Some(value.to_owned())
         }),
+        Model::Keychain => {
+            let mut store = store.lock().unwrap();
+            let saved = store
+                .save_model_settings(&durio_protocol::app::ModelSettings {
+                    label: "OpenDesign (fake)".into(),
+                    base_url: upstream.base_url(),
+                    model_id: "fake-model".into(),
+                    credential_name: "fake-upstream".into(),
+                })
+                .unwrap();
+            let credentials = Arc::new(crate::test_support::FakeCredentials::default());
+            credentials.set(
+                KEYCHAIN_SERVICE,
+                "fake-upstream",
+                Ok(SYNTHETIC_UPSTREAM_KEY),
+            );
+            let sources = crate::model_service::ModelSources {
+                environment: Box::new(|_| None),
+                credentials,
+                keychain_service: KEYCHAIN_SERVICE.into(),
+            };
+            crate::model_service::select(&sources, Ok(Some(saved))).service
+        }
         Model::Unconfigured => Ok(None),
     };
     let frames = Arc::new(Mutex::new(Vec::new()));
@@ -134,10 +162,14 @@ async fn fx_supervised(
         },
     )
     .unwrap();
+    supervisors.self_check().await;
+    let tools = tempfile::tempdir().unwrap();
+    let toolchain = registered_toolchain(tools.path(), &area, exec_area.path(), &store).await;
     let manager = RunManager::start(RunDeps {
         store: store.clone(),
         blobs: Arc::new(BlobStore::new(area)),
         supervisors,
+        toolchain,
         model,
         gateway: gateway.link(),
         frames: frames_rx,
@@ -160,6 +192,7 @@ async fn fx_supervised(
         _data: data,
         exec_area,
         _project: project,
+        tools,
         upstream,
         gateway: Some(gateway),
         manager,
@@ -173,6 +206,55 @@ async fn fx_supervised(
 
 async fn fx() -> Fx {
     fx_with(Model::Fake, GatewayLaunch::development).await
+}
+
+/// 在 `root` 下合成 Homebrew 布局的 node 与 npm（只是打印标记的脚本），经与界面相同的发现、确认登记。
+async fn registered_toolchain(
+    root: &std::path::Path,
+    area: &AppDataArea,
+    exec_area: &std::path::Path,
+    store: &Arc<Mutex<CoreStore>>,
+) -> Arc<Toolchain> {
+    let root = root.canonicalize().unwrap();
+    let brew = root.join("brew");
+    for (real, link, name) in [
+        ("Cellar/node/26.1.0/bin/node", "bin/node", "NODE"),
+        ("lib/node_modules/npm/bin/npm-cli.js", "bin/npm", "NPM"),
+    ] {
+        let file = brew.join(real);
+        std::fs::create_dir_all(file.parent().unwrap()).unwrap();
+        std::fs::write(&file, format!("#!/bin/sh\necho SYNTHETIC_{name} \"$@\"\n")).unwrap();
+        std::fs::set_permissions(&file, std::os::unix::fs::PermissionsExt::from_mode(0o755))
+            .unwrap();
+        std::fs::create_dir_all(brew.join("bin")).unwrap();
+        std::os::unix::fs::symlink(&file, brew.join(link)).unwrap();
+    }
+    let toolchain = Toolchain::new(
+        store.clone(),
+        Locations {
+            home: root.join("home"),
+            homebrew: brew,
+            command_line_tools: root.join("CommandLineTools"),
+            bundled_node: root.join("bundled/bin/node"),
+            control: vec![area.root().to_path_buf()],
+            temp_roots: vec![],
+            exec_home: exec_area.join("home"),
+            login_shell: LoginShell {
+                program: Err("no login shell in tests".into()),
+                timeout: Duration::from_secs(1),
+            },
+        },
+    );
+    let found = toolchain.discover().await;
+    let registered = toolchain.register(&found.candidates);
+    assert!(
+        matches!(
+            registered,
+            durio_protocol::app::RegisterToolchain::Registered { .. }
+        ),
+        "{registered:?}"
+    );
+    Arc::new(toolchain)
 }
 
 impl Fx {
@@ -363,6 +445,55 @@ async fn the_gateway_never_receives_the_upstream_credential_and_shown_metadata_i
     assert!(!ui.contains(SYNTHETIC_UPSTREAM_KEY), "{ui}");
     assert!(echoed.binding.upstream_base_url.contains(REDACTED));
 
+    fx.stop_gateway().await;
+    for (path, bytes) in all_file_bytes(&fx.data) {
+        assert!(
+            !contains(&bytes, SYNTHETIC_UPSTREAM_KEY),
+            "key leaked into {}",
+            path.display()
+        );
+    }
+}
+
+const KEYCHAIN_SERVICE: &str = "app.durio.desktop.test.model-service";
+
+/// 票 69：凭证按已保存设置的命名引用由宿主从凭证库读取，经中继注入；Gateway 与核心库都拿不到它，
+/// Run 记下受理时实际使用的凭证来源。
+#[tokio::test]
+async fn a_credential_from_the_keychain_reaches_only_the_upstream_and_the_run_records_its_source() {
+    let mut fx = fx_with(Model::Keychain, GatewayLaunch::development).await;
+    let source = "登录钥匙串 fake-upstream（设置修订 1）";
+    assert_eq!(
+        fx.manager
+            .readiness()
+            .model_service
+            .unwrap()
+            .credential_source,
+        source
+    );
+
+    let run = fx.start("durio-fake:echo-key-stream");
+    let detail = fx.finished(&run.id).await;
+
+    assert_eq!(detail.run.status, RunStatus::Completed, "{:?}", detail.run);
+    assert_eq!(
+        detail.run.output.as_deref(),
+        Some(&*format!("echo Bearer {REDACTED}")),
+        "the upstream saw the keychain credential; durio shows it redacted"
+    );
+    assert_eq!(detail.binding.credential_source.as_deref(), Some(source));
+    let captured = fx.upstream.captured().await;
+    assert_eq!(captured.len(), 1);
+    assert_eq!(
+        captured[0]["authOk"], true,
+        "the keychain credential is injected"
+    );
+    let frames = fx.frames.lock().unwrap().join("\n");
+    assert!(frames.contains("RunFinished"), "{frames}");
+    assert!(
+        !frames.contains(SYNTHETIC_UPSTREAM_KEY),
+        "the Gateway received the credential: {frames}"
+    );
     fx.stop_gateway().await;
     for (path, bytes) in all_file_bytes(&fx.data) {
         assert!(
@@ -971,6 +1102,11 @@ impl Fx {
     fn records(&self, tool_call_id: &str) -> ToolCallRecords {
         self.manager.tool_call_records(tool_call_id).unwrap()
     }
+
+    /// 登记的合成工具链的命令目录。
+    fn tool_bin(&self) -> PathBuf {
+        self.tools.path().canonicalize().unwrap().join("brew/bin")
+    }
 }
 
 #[tokio::test]
@@ -1039,6 +1175,7 @@ async fn pi_runs_a_shell_command_once_in_the_workspace_through_the_host_and_repl
     assert_eq!(
         names,
         [
+            "COREPACK_HOME",
             "HOME",
             "PATH",
             "PWD",
@@ -1048,17 +1185,23 @@ async fn pi_runs_a_shell_command_once_in_the_workspace_through_the_host_and_repl
             "XDG_CONFIG_HOME",
             "XDG_DATA_HOME",
             "XDG_STATE_HOME",
+            "ZDOTDIR",
             "_"
         ]
     );
     let home = fx.exec_area.path().join("home");
     for expected in [
         format!("HOME={}", home.display()),
+        format!("ZDOTDIR={}", home.display()),
         format!("XDG_CONFIG_HOME={}/.config", home.display()),
         format!("XDG_CACHE_HOME={}/.cache", home.display()),
         format!("XDG_DATA_HOME={}/.local/share", home.display()),
         format!("XDG_STATE_HOME={}/.local/state", home.display()),
-        "PATH=/usr/bin:/bin:/usr/sbin:/sbin".to_owned(),
+        format!("COREPACK_HOME={}/.cache/node/corepack", home.display()),
+        format!(
+            "PATH={}:/usr/bin:/bin:/usr/sbin:/sbin",
+            fx.tool_bin().display()
+        ),
     ] {
         assert!(lines.contains(&expected.as_str()), "{expected} in {output}");
     }
@@ -1281,8 +1424,11 @@ impl GatedSupervisor {
     fn with_script_after_open(after_open: &str) -> Self {
         let dir = tempfile::tempdir().unwrap();
         let program = dir.path().join("gated-supervisor");
+        // 启动时的隔离自检不受闸门控制，直接交给真实监督器。
         let script = format!(
-            "#!/bin/sh\nwhile [ ! -e '{}' ]; do /bin/sleep 0.02; done\n{after_open}\n",
+            "#!/bin/sh\ncase \"$DURIO_SUPERVISOR_RUN\" in self-check-*) exec '{}';; esac\n\
+             while [ ! -e '{}' ]; do /bin/sleep 0.02; done\n{after_open}\n",
+            supervisor_program().display(),
             dir.path().join("open").display(),
         );
         std::fs::write(&program, script).unwrap();
@@ -2187,12 +2333,10 @@ async fn an_unreadable_report_for_a_run_that_already_ended_changes_nothing() {
 
 #[tokio::test]
 async fn without_a_supervisor_the_command_is_not_run_by_anyone_else() {
-    let fx = fx_supervised(
-        Model::Fake,
-        GatewayLaunch::development,
-        PathBuf::from("/nonexistent/durio-supervisor"),
-    )
-    .await;
+    // 启动自检通过之后，Run 的执行监督器在握手前退出（不可用）。
+    let gate = GatedSupervisor::exiting();
+    gate.open();
+    let fx = fx_supervised(Model::Fake, GatewayLaunch::development, gate.program()).await;
 
     let run = fx.start("durio-fake:shell-ok");
     let detail = fx.finished(&run.id).await;
@@ -2220,12 +2364,10 @@ async fn without_a_supervisor_the_command_is_not_run_by_anyone_else() {
 
 #[tokio::test]
 async fn when_a_refused_start_cannot_be_recorded_its_run_stops_and_nothing_follows() {
-    let fx = fx_supervised(
-        Model::Fake,
-        GatewayLaunch::development,
-        PathBuf::from("/nonexistent/durio-supervisor"),
-    )
-    .await;
+    // 启动自检通过之后，Run 的执行监督器在握手前退出（不可用）。
+    let gate = GatedSupervisor::exiting();
+    gate.open();
+    let fx = fx_supervised(Model::Fake, GatewayLaunch::development, gate.program()).await;
     fx.store.lock().unwrap().inject_failure_for_test(
         "CREATE TRIGGER fail_result BEFORE UPDATE OF state ON tool_call
          BEGIN SELECT RAISE(ABORT, 'injected tool result failure'); END",
@@ -2792,5 +2934,152 @@ async fn a_queued_command_whose_call_is_cancelled_leaves_the_queue_and_never_run
         "the cancelled command never ran once ownership was free"
     );
     assert_eq!(second.change_batches, [], "it never held write ownership");
+    fx.shutdown().await;
+}
+
+// —— 票 55：经监督器与 Seatbelt 在授权范围内执行；工具链与隔离自检是开始新 Run 和执行命令的前提。
+
+#[tokio::test]
+async fn a_command_runs_inside_the_boundary_with_the_registered_tools_and_nothing_else() {
+    let fx = fx().await;
+    let tools = fx.tools.path().canonicalize().unwrap();
+    let account_home = durio_platform::Platform::user_home(&durio_platform::current()).unwrap();
+    let probe = format!(
+        "node --version; npm install\n\
+         echo made > made.txt && cat made.txt\n\
+         cat '{data}/core.db' >/dev/null || echo DATA_REFUSED\n\
+         echo x >> '{data}/core.db' || echo STORE_WRITE_REFUSED\n\
+         touch '{data}/blobs/planted' || echo BLOB_WRITE_REFUSED\n\
+         ls '{data}/run' >/dev/null || echo CONTROL_REFUSED\n\
+         ls '{home}' >/dev/null || echo HOME_REFUSED\n\
+         echo x > '{tools}/brew/bin/planted' || echo TOOLCHAIN_READ_ONLY\n\
+         (exec 3<>/dev/tcp/127.0.0.1/{port}) || echo LOOPBACK_REFUSED\n\
+         echo DURIO_PROBE_DONE\n",
+        data = fx.data.display(),
+        home = account_home.display(),
+        tools = tools.display(),
+        port = fx.upstream.port,
+    );
+    std::fs::write(fx.workspace.join("durio-probe.sh"), probe).unwrap();
+
+    let run = fx.start("durio-fake:shell-probe");
+    let detail = fx.finished(&run.id).await;
+
+    assert_eq!(detail.run.status, RunStatus::Completed, "{detail:?}");
+    assert_eq!(detail.run.output.as_deref(), Some("SYNTHETIC_PROBE_SEEN"));
+    let [tool] = detail.tool_calls.as_slice() else {
+        panic!("one ToolCall: {:?}", detail.tool_calls);
+    };
+    assert_eq!(
+        tool.state,
+        ToolCallState::Exited {
+            exit_code: 0,
+            signal: None
+        }
+    );
+    let output = fx.records(&tool.id).output.unwrap();
+    for seen in [
+        "SYNTHETIC_NODE --version",
+        "SYNTHETIC_NPM install",
+        "made",
+        "DATA_REFUSED",
+        "STORE_WRITE_REFUSED",
+        "BLOB_WRITE_REFUSED",
+        "CONTROL_REFUSED",
+        "HOME_REFUSED",
+        "TOOLCHAIN_READ_ONLY",
+        "LOOPBACK_REFUSED",
+    ] {
+        assert!(output.contains(seen), "{seen} missing: {output}");
+    }
+    assert!(!tools.join("brew/bin/planted").exists());
+    assert!(!fx.data.join("blobs/planted").exists());
+    // 执行身份：监督器进程与该命令实际所用的授权都记在 ToolCall 上。
+    assert!(tool.supervisor_pid.is_some());
+    let grant = tool.grant.clone().expect("the grant is recorded");
+    assert_eq!(grant.read_write[0], fx.workspace.display().to_string());
+    assert_eq!(grant.read_only, [tools.join("brew").display().to_string()]);
+    assert!(
+        grant
+            .denied
+            .contains(&fx.data.canonicalize().unwrap().display().to_string())
+    );
+    fx.shutdown().await;
+}
+
+#[tokio::test]
+async fn no_run_starts_while_the_toolchain_is_unregistered_or_no_longer_matches() {
+    let fx = fx().await;
+    assert_eq!(fx.manager.readiness().blocked, None);
+    let node = fx
+        .tools
+        .path()
+        .canonicalize()
+        .unwrap()
+        .join("brew/Cellar/node/26.1.0/bin/node");
+    std::fs::remove_file(&node).unwrap();
+
+    let blocked = fx.manager.readiness().blocked.expect("blocked");
+    let refused = fx
+        .manager
+        .start_run(&fx.workspace_id, "durio-fake:shell-ok");
+
+    assert!(blocked.contains("项目工具链"), "{blocked}");
+    let Err(reason) = refused else {
+        panic!("no run starts without a usable toolchain");
+    };
+    assert_eq!(reason, blocked);
+    assert!(fx.store.lock().unwrap().runs().unwrap().is_empty());
+    fx.shutdown().await;
+}
+
+#[tokio::test]
+async fn a_toolchain_that_stops_matching_after_the_run_began_keeps_its_command_from_running() {
+    let fx = fx().await;
+    let node = fx
+        .tools
+        .path()
+        .canonicalize()
+        .unwrap()
+        .join("brew/Cellar/node/26.1.0/bin/node");
+
+    let run = fx.start("durio-fake:shell-ok");
+    // 在 Pi 提出命令之前（模型往返尚未完成）拿走登记的 node。
+    std::fs::remove_file(&node).unwrap();
+    let detail = fx.finished(&run.id).await;
+
+    let [tool] = detail.tool_calls.as_slice() else {
+        panic!("one ToolCall: {:?}", detail.tool_calls);
+    };
+    let ToolCallState::NotStarted { detail: why } = &tool.state else {
+        panic!("the command does not run: {tool:?}");
+    };
+    assert!(why.contains("项目工具链"), "{why}");
+    assert_eq!(tool.grant, None);
+    assert!(!fx.workspace.join("durio-ran.log").exists());
+    fx.shutdown().await;
+}
+
+#[tokio::test]
+async fn no_run_starts_after_a_failed_isolation_self_check_and_the_reason_stays_visible() {
+    let nested = tempfile::tempdir().unwrap();
+    let wrapper = crate::test_support::nested_supervisor(nested.path());
+    let fx = fx_supervised(Model::Fake, GatewayLaunch::development, wrapper).await;
+
+    let readiness = fx.manager.readiness();
+    let refused = fx
+        .manager
+        .start_run(&fx.workspace_id, "durio-fake:shell-ok");
+
+    let durio_protocol::app::IsolationCheck::Failed { detail } = &readiness.isolation else {
+        panic!("the self-check fails: {readiness:?}");
+    };
+    assert!(detail.contains("无法进入执行边界"), "{detail}");
+    let blocked = readiness.blocked.expect("blocked");
+    assert!(blocked.contains("隔离自检未通过"), "{blocked}");
+    assert_eq!(refused.err(), Some(blocked));
+    assert!(fx.store.lock().unwrap().runs().unwrap().is_empty());
+    // 其余读取照常：Workspace 与 Run 列表仍可查询。
+    assert!(fx.manager.runs().unwrap().is_empty());
     fx.shutdown().await;
 }

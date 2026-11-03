@@ -27,6 +27,7 @@ import {
   describeChangeBatch,
   DOT,
   describeToolCall,
+  isolationLine,
   latestOnly,
   readinessLine,
   recordsText,
@@ -37,6 +38,7 @@ import {
   traceState,
   usageRows,
 } from './runView.ts';
+import { TOOLCHAIN_CHECKED } from './toolchainView.ts';
 
 /** 宿主的 Run 列表、实时输出与派发条件；收到宿主事件后重新查询。 */
 function useHostRuns() {
@@ -60,11 +62,19 @@ function useHostRuns() {
       ),
       listen(EVENT_GATEWAY_STATUS, () => void ready()),
     ];
+    // 派发条件还取决于此刻的项目工具链：工具链面板核对之后、回到窗口时重新读取。
+    const reread = () => void ready();
+    window.addEventListener(TOOLCHAIN_CHECKED, reread);
+    window.addEventListener('focus', reread);
     Promise.all(subscriptions).then(() => {
       refresh();
       void ready();
     });
-    return () => subscriptions.forEach((s) => void s.then((unlisten) => unlisten()));
+    return () => {
+      subscriptions.forEach((s) => void s.then((unlisten) => unlisten()));
+      window.removeEventListener(TOOLCHAIN_CHECKED, reread);
+      window.removeEventListener('focus', reread);
+    };
   }, [readRuns]);
 
   return { runs, live, readiness, revision, error };
@@ -121,6 +131,18 @@ async function submitRun(workspaceId: string | undefined, input: string): Promis
   }
 }
 
+/** 本次启动的隔离自检结果。 */
+function IsolationLine({ readiness }: { readiness: RunReadiness | undefined }) {
+  const line = isolationLine(readiness);
+  if (!line) return null;
+  return (
+    <p className="flex items-start gap-2 text-xs text-body">
+      <span className={`mt-1 size-2 shrink-0 rounded-full ${DOT[line.tone]}`} />
+      <span className="break-all">{line.text}</span>
+    </p>
+  );
+}
+
 function Composer(props: {
   readiness?: RunReadiness;
   workspace: WorkspaceView | null | undefined;
@@ -155,6 +177,7 @@ function Composer(props: {
     <form onSubmit={submit} className="flex flex-col gap-2">
       <SendGate buffers={buffers} choose={(choice) => void choose(choice)} />
       <p className="rounded-md bg-subtle px-3 py-2 text-xs text-body">{readinessLine(readiness)}</p>
+      <IsolationLine readiness={readiness} />
       <p className="font-mono text-xs break-all text-muted">工作目录 · {target.line}</p>
       <div className="flex gap-2">
         <input
@@ -263,6 +286,7 @@ function TraceDetail({ detail }: { detail: RunDetail }) {
           ['Provider', `${b.agentProvider} · ${b.sdkPackage} ${b.sdkVersion} · adapter ${b.adapterVersion}`],
           ['模型服务', `${b.modelService} · ${b.modelId} · ${b.protocol}`],
           ['上游', b.upstreamBaseUrl],
+          ['凭证来源', b.credentialSource ?? '缺失（此 Run 受理时未记录）'],
           ['中继端点', b.relayEndpoint],
         ]}
       />

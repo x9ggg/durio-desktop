@@ -82,6 +82,7 @@ impl Fx {
             protocol: "openai-responses".into(),
             upstream_base_url: self.upstream.base_url(),
             relay_endpoint: self.relay.endpoint(run_id),
+            credential_source: None,
         };
         self.store
             .lock()

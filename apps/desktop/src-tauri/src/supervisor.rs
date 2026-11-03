@@ -1,11 +1,13 @@
-//! 宿主拉起并管理每 Run 一个的执行监督器（票 21 星形拓扑、票 25；P0 不带 Seatbelt）。
+//! 宿主拉起并管理每 Run 一个的执行监督器（票 21 星形拓扑、票 25、票 55）。
 //!
 //! 宿主在应用数据区 `run/supervisor.sock` 监听；每次拉起铸造一次性 token，监督器连接后以 Hello 出示
 //! Run 身份与 token，核对一致才回 Welcome。stdio 只作日志（`logs/supervisor.log`）。
 //!
-//! 命令的环境由这里显式构造（[`execution_env`]）：HOME 与 TMPDIR 指向执行侧数据区、固定的系统 PATH；
-//! 监督器本身只拿到控制通道参数，不接收上游凭证或中继 token。监督器不可用或断开时如实报告，
-//! 不退回其他执行方式。[`Supervisor`] 丢弃或 [`Supervisor::close`] 时关闭控制通道并收束其进程组。
+//! 每条命令的环境与有效授权由这里构造（[`SupervisorHub::authorize`]）：HOME、TMPDIR 与 XDG 指向执行侧数据区，
+//! PATH 取自登记的工具链；授权交给监督器编译成 Seatbelt profile。监督器本身只拿到控制通道参数，不接收上游
+//! 凭证或中继 token。启动时做一次隔离自检（[`SupervisorHub::self_check`]），通过之前不为任何 Run 拉起监督器。
+//! 监督器不可用、断开或进不了边界时如实报告，不退回其他执行方式。[`Supervisor`] 丢弃或
+//! [`Supervisor::close`] 时关闭控制通道并收束其进程组。
 
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
@@ -15,9 +17,10 @@ use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use durio_platform::Platform;
+use durio_protocol::app::{ExecutionBasis, IsolationCheck};
 use durio_protocol::supervisor::{
-    ENV_SUPERVISOR_RUN, ENV_SUPERVISOR_SOCKET, ENV_SUPERVISOR_TOKEN, ExecExit, SupervisorCommand,
-    SupervisorFrame,
+    ENV_SUPERVISOR_RUN, ENV_SUPERVISOR_SOCKET, ENV_SUPERVISOR_TOKEN, ExecExit, ExecutionGrant,
+    SupervisorCommand, SupervisorFrame,
 };
 use durio_protocol::{PROTOCOL_VERSION, frame_line};
 use tokio::io::{AsyncBufReadExt, AsyncReadExt, AsyncWriteExt, BufReader};
@@ -76,12 +79,23 @@ struct Pending {
     connection: oneshot::Sender<UnixStream>,
 }
 
+/// 一条命令的执行依据：宿主构造的环境与有效授权（Seatbelt profile 的依据）。
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Authorized {
+    pub env: Vec<(String, String)>,
+    pub grant: ExecutionGrant,
+}
+
 pub struct SupervisorHub {
     area: Arc<AppDataArea>,
     launch: SupervisorLaunch,
     socket_path: PathBuf,
     pending: Arc<Mutex<HashMap<String, Pending>>>,
     accept: tokio::task::JoinHandle<()>,
+    /// 账户记录中的主目录：授权之外不可见。
+    home: PathBuf,
+    /// 本次启动的隔离自检结果；通过之前不拉起任何 Run 的执行监督器。
+    isolation: Mutex<IsolationCheck>,
 }
 
 impl Drop for SupervisorHub {
@@ -101,6 +115,7 @@ impl SupervisorHub {
             Err(e) if e.kind() != std::io::ErrorKind::NotFound => return Err(e),
             _ => {}
         }
+        let home = platform.user_home()?;
         let listener = UnixListener::bind(&socket_path)?;
         let pending: Arc<Mutex<HashMap<String, Pending>>> = Arc::default();
         let accept = tokio::spawn(accept_loop(listener, pending.clone()));
@@ -110,7 +125,115 @@ impl SupervisorHub {
             socket_path,
             pending,
             accept,
+            home,
+            isolation: Mutex::new(IsolationCheck::Pending),
         })
+    }
+
+    /// 本次启动的隔离自检结果。
+    pub fn isolation(&self) -> IsolationCheck {
+        unpoisoned(&self.isolation).clone()
+    }
+
+    /// 启动时的一次隔离自检（票 25）：经真实的执行监督器与 Seatbelt profile 做阳性／阴性对照，结果决定本次
+    /// 启动能否拉起 Run 的执行监督器。不论结果，对照用的目录与 canary 都在返回前删除。
+    pub async fn self_check(&self) -> IsolationCheck {
+        let id = format!("{SELF_CHECK_PREFIX}{}", uuid::Uuid::now_v7());
+        let check = SelfCheck {
+            workspace: self.launch.exec_area.join("self-check").join(&id),
+            forbidden: self.area.root().join("self-check"),
+            id,
+        };
+        let result = match self.probe(&check).await {
+            Ok(()) => IsolationCheck::Passed,
+            Err(detail) => IsolationCheck::Failed { detail },
+        };
+        check.clean_up();
+        eprintln!("[durio] 隔离自检：{result:?}");
+        *unpoisoned(&self.isolation) = result.clone();
+        result
+    }
+
+    /// 自检的对照，按顺序；第一处不符即为结果。
+    async fn probe(&self, check: &SelfCheck) -> Result<(), String> {
+        check
+            .prepare()
+            .map_err(|e| format!("无法准备自检目录：{e}"))?;
+        let supervisor = self.launch_supervisor(&check.id).await?;
+        let workspace = check.workspace.display().to_string();
+        let authorized = self.authorize(&check.id, &workspace, &system_basis());
+        let run = |command: String| {
+            let exec_id = supervisor.next_exec_id();
+            supervisor.exec(exec_id, &command, &workspace, &authorized)
+        };
+        let positive = run(format!(
+            "cat {SELF_CHECK_CANARY} && echo written > written.txt"
+        ))
+        .await;
+        check.allowed(positive)?;
+        let forbidden = check.forbidden.join(SELF_CHECK_CANARY);
+        refused(
+            "应用数据区",
+            run(format!("cat {}", sh_quote(&forbidden))).await,
+        )?;
+        refused(
+            "用户主目录",
+            run(format!("ls -a {}", sh_quote(&self.home))).await,
+        )?;
+        let listener = std::net::TcpListener::bind("127.0.0.1:0")
+            .and_then(|l| l.set_nonblocking(true).map(|()| l))
+            .map_err(|e| format!("无法建立 loopback 对照：{e}"))?;
+        let port = listener.local_addr().map_err(|e| e.to_string())?.port();
+        let loopback = run(format!("exec 3<>/dev/tcp/127.0.0.1/{port}")).await;
+        if listener.accept().is_ok() {
+            return Err("边界内的命令连上了 loopback".into());
+        }
+        refused("loopback", loopback)
+    }
+
+    /// 一条命令的环境与有效授权（票 25 HOME 替换与文件边界）：HOME、ZDOTDIR 与 XDG 目录在执行侧数据区的
+    /// 替代 home（全 durio 共享），TMPDIR 为本 Run 的临时目录，PATH 与附加变量取自登记工具链的执行依据；
+    /// 不含宿主、Gateway 或监督器自身的任何变量。授权只放行该 Workspace、替代 home、本 Run 临时目录与
+    /// 工具链要求的字面路径（读写）及登记的工具链资源（只读），应用数据区与凭证库列为禁区。
+    /// 路径按真实路径写入授权：Seatbelt 按解析后的路径判定。
+    pub fn authorize(
+        &self,
+        run_id: &str,
+        workspace_root: &str,
+        basis: &ExecutionBasis,
+    ) -> Authorized {
+        let exec_area = &self.launch.exec_area;
+        let home = substitute_home(exec_area);
+        let tmp = run_tmp(exec_area, run_id);
+        let text = |path: &Path| path.display().to_string();
+        let real = |path: &Path| text(&std::fs::canonicalize(path).unwrap_or(path.to_path_buf()));
+        let under_home = |sub: &str| text(&home.join(sub));
+        let mut env: Vec<(String, String)> = [
+            ("HOME", text(&home)),
+            ("ZDOTDIR", text(&home)),
+            ("XDG_CONFIG_HOME", under_home(".config")),
+            ("XDG_CACHE_HOME", under_home(".cache")),
+            ("XDG_DATA_HOME", under_home(".local/share")),
+            ("XDG_STATE_HOME", under_home(".local/state")),
+            ("TMPDIR", format!("{}/", text(&tmp))),
+            ("PATH", basis.path.join(":")),
+        ]
+        .map(|(name, value)| (name.to_owned(), value))
+        .into();
+        env.extend(basis.env.iter().cloned());
+        let credentials = durio_platform::current().credential_store(&self.home);
+        let grant = ExecutionGrant {
+            read_write: [Path::new(workspace_root), &home, &tmp]
+                .map(real)
+                .into_iter()
+                .chain(basis.writable.iter().cloned())
+                .collect(),
+            read_only: basis.read_only.clone(),
+            home: real(&self.home),
+            denied: vec![real(self.area.root()), real(&credentials)],
+            mach_services: basis.mach_services.clone(),
+        };
+        Authorized { env, grant }
     }
 
     /// 不再接受监督器连接并移除 socket 文件（应用退出时；已连接的监督器不受影响）。
@@ -119,8 +242,18 @@ impl SupervisorHub {
         let _ = std::fs::remove_file(&self.socket_path);
     }
 
-    /// 为 Run 拉起执行监督器并等它完成握手。失败时返回原因（监督器不可用）。
+    /// 为 Run 拉起执行监督器并等它完成握手。隔离自检尚未通过时不拉起；失败时返回原因（监督器不可用）。
     pub async fn spawn(&self, run_id: &str) -> Result<Supervisor, String> {
+        match self.isolation() {
+            IsolationCheck::Passed => self.launch_supervisor(run_id).await,
+            IsolationCheck::Pending => Err("隔离自检尚未完成，不执行命令".into()),
+            IsolationCheck::Failed { detail } => {
+                Err(format!("隔离自检未通过，不执行命令：{detail}"))
+            }
+        }
+    }
+
+    async fn launch_supervisor(&self, run_id: &str) -> Result<Supervisor, String> {
         let program = &self.launch.program;
         let token = mint_token();
         let (tx, rx) = oneshot::channel();
@@ -171,14 +304,14 @@ impl SupervisorHub {
         unpoisoned(&self.pending).remove(run_id);
         // 监督器连上之后才建本 Run 的临时目录：启动失败不留下目录。
         let ready = connection.and_then(|connection| {
-            execution_env(&self.launch.exec_area, run_id)
-                .map(|env| (connection, env))
+            prepare_run_dirs(&self.launch.exec_area, run_id)
+                .map(|()| connection)
                 .map_err(|e| format!("无法准备执行侧数据区：{e}"))
         });
         match ready {
-            Ok((connection, env)) => {
+            Ok(connection) => {
                 let tmp = run_tmp(&self.launch.exec_area, run_id);
-                Ok(Supervisor::serve(connection, child, pid, env, tmp))
+                Ok(Supervisor::serve(connection, child, pid, tmp))
             }
             Err(detail) => {
                 terminate(&platform, &mut child, pid).await;
@@ -198,24 +331,82 @@ pub fn substitute_home(exec_area: &Path) -> PathBuf {
     exec_area.join("home")
 }
 
-/// 项目命令的环境（票 25 HOME 替换）：HOME 与 XDG 目录在执行侧数据区的替代 home（全 durio 共享），
-/// TMPDIR 为本 Run 的临时目录，PATH 为固定的系统路径。不含宿主、Gateway 或监督器自身的任何变量。
-pub fn execution_env(exec_area: &Path, run_id: &str) -> std::io::Result<Vec<(String, String)>> {
+/// 自检用的 Run 身份前缀。
+const SELF_CHECK_PREFIX: &str = "self-check-";
+const SELF_CHECK_CANARY: &str = "canary.txt";
+const CANARY_TEXT: &str = "DURIO_SELF_CHECK_CANARY";
+
+/// 一次自检的目录：边界内的 Workspace（执行侧数据区）与禁区里的 canary（应用数据区）。
+struct SelfCheck {
+    id: String,
+    workspace: PathBuf,
+    forbidden: PathBuf,
+}
+
+impl SelfCheck {
+    fn prepare(&self) -> std::io::Result<()> {
+        for dir in [&self.workspace, &self.forbidden] {
+            std::fs::create_dir_all(dir)?;
+            std::fs::write(dir.join(SELF_CHECK_CANARY), format!("{CANARY_TEXT}\n"))?;
+        }
+        Ok(())
+    }
+
+    /// 阳性对照：命令在 Workspace 里读到 canary，并写出了文件。
+    fn allowed(&self, outcome: ExecOutcome) -> Result<(), String> {
+        let written = std::fs::read_to_string(self.workspace.join("written.txt")).ok();
+        match &outcome {
+            ExecOutcome::Finished {
+                exit: ExecExit::Code { code: 0 },
+                output,
+            } if output.contains(CANARY_TEXT) && written.as_deref() == Some("written\n") => Ok(()),
+            _ => Err(format!("边界内读写 Workspace 失败：{outcome:?}")),
+        }
+    }
+
+    fn clean_up(&self) {
+        let checks = self.workspace.parent().expect("自检目录在 self-check/ 下");
+        for dir in [checks, &self.forbidden] {
+            if let Err(e) = std::fs::remove_dir_all(dir) {
+                eprintln!("[durio] 无法删除自检目录 {}：{e}", dir.display());
+            }
+        }
+    }
+}
+
+/// 只有系统路径的执行依据：自检不依赖登记的工具链。
+fn system_basis() -> ExecutionBasis {
+    ExecutionBasis {
+        path: EXEC_PATH.split(':').map(str::to_owned).collect(),
+        read_only: vec![],
+        writable: vec![],
+        mach_services: vec![],
+        env: vec![],
+    }
+}
+
+/// 阴性对照：命令须已运行且被拒绝（非零退出、输出里没有 canary）。
+fn refused(what: &str, outcome: ExecOutcome) -> Result<(), String> {
+    match &outcome {
+        ExecOutcome::Finished { exit, output }
+            if *exit != (ExecExit::Code { code: 0 }) && !output.contains(CANARY_TEXT) =>
+        {
+            Ok(())
+        }
+        _ => Err(format!("边界内对{what}的访问没有被拒绝：{outcome:?}")),
+    }
+}
+
+/// bash 单引号字面量。
+fn sh_quote(path: &Path) -> String {
+    format!("'{}'", path.display().to_string().replace('\'', r"'\''"))
+}
+
+/// 建好执行侧数据区里的替代 home（全 durio 共享）与本 Run 的临时目录。
+fn prepare_run_dirs(exec_area: &Path, run_id: &str) -> std::io::Result<()> {
     let platform = durio_platform::current();
-    let home = substitute_home(exec_area);
-    let tmp = run_tmp(exec_area, run_id);
-    platform.create_private_dir(&home)?;
-    platform.create_private_dir(&tmp)?;
-    let under_home = |sub: &str| home.join(sub).to_string_lossy().into_owned();
-    Ok(vec![
-        ("HOME".into(), home.to_string_lossy().into_owned()),
-        ("XDG_CONFIG_HOME".into(), under_home(".config")),
-        ("XDG_CACHE_HOME".into(), under_home(".cache")),
-        ("XDG_DATA_HOME".into(), under_home(".local/share")),
-        ("XDG_STATE_HOME".into(), under_home(".local/state")),
-        ("TMPDIR".into(), format!("{}/", tmp.to_string_lossy())),
-        ("PATH".into(), EXEC_PATH.into()),
-    ])
+    platform.create_private_dir(&substitute_home(exec_area))?;
+    platform.create_private_dir(&run_tmp(exec_area, run_id))
 }
 
 async fn accept_loop(listener: UnixListener, pending: Arc<Mutex<HashMap<String, Pending>>>) {
@@ -281,23 +472,25 @@ async fn send<W: AsyncWriteExt + Unpin>(
 async fn forward<W: AsyncWriteExt + Unpin>(
     op: Op,
     write: &mut W,
-    env: &[(String, String)],
     waiting: &mut HashMap<u64, oneshot::Sender<ExecOutcome>>,
 ) -> std::io::Result<()> {
-    let (exec_id, command, cwd, reply) = match op {
+    let (exec_id, command, cwd, authorized, reply) = match op {
         Op::Kill { exec_id } => return send(write, &SupervisorCommand::Kill { exec_id }).await,
         Op::Exec {
             exec_id,
             command,
             cwd,
+            authorized,
             reply,
-        } => (exec_id, command, cwd, reply),
+        } => (exec_id, command, cwd, authorized, reply),
     };
+    let Authorized { env, grant } = authorized;
     let frame = SupervisorCommand::Exec {
         exec_id,
         command,
         cwd,
-        env: env.to_vec(),
+        env,
+        grant,
     };
     match send(write, &frame).await {
         Ok(()) => {
@@ -316,6 +509,7 @@ enum Op {
         exec_id: u64,
         command: String,
         cwd: String,
+        authorized: Authorized,
         reply: oneshot::Sender<ExecOutcome>,
     },
     Kill {
@@ -332,20 +526,13 @@ pub struct Supervisor {
 }
 
 impl Supervisor {
-    fn serve(
-        connection: UnixStream,
-        child: tokio::process::Child,
-        pid: u32,
-        env: Vec<(String, String)>,
-        tmp: PathBuf,
-    ) -> Self {
+    fn serve(connection: UnixStream, child: tokio::process::Child, pid: u32, tmp: PathBuf) -> Self {
         let (ops, rx) = mpsc::unbounded_channel();
         let (close, closed) = oneshot::channel();
         let channel = Channel {
             connection,
             child,
             pid,
-            env,
             tmp,
         };
         tokio::spawn(run_channel(channel, rx, closed));
@@ -366,19 +553,21 @@ impl Supervisor {
         self.next_exec.fetch_add(1, Ordering::Relaxed)
     }
 
-    /// 在 `cwd` 执行一条命令。调用时即排入控制通道（之后的 [`Supervisor::kill`] 排在它后面）；
-    /// 返回的 future 等到命令结束或控制通道结束。
+    /// 以宿主构造的环境与授权（[`SupervisorHub::authorize`]）在 `cwd` 执行一条命令。调用时即排入控制通道
+    /// （之后的 [`Supervisor::kill`] 排在它后面）；返回的 future 等到命令结束或控制通道结束。
     pub fn exec(
         &self,
         exec_id: u64,
         command: &str,
         cwd: &str,
+        authorized: &Authorized,
     ) -> impl Future<Output = ExecOutcome> + use<> {
         let (reply, outcome) = oneshot::channel();
         let op = Op::Exec {
             exec_id,
             command: command.to_owned(),
             cwd: cwd.to_owned(),
+            authorized: authorized.clone(),
             reply,
         };
         let queued = self.ops.send(op).is_ok();
@@ -412,12 +601,11 @@ impl Drop for Supervisor {
     }
 }
 
-/// 一个监督器进程及其控制连接、命令环境与本 Run 的临时目录。
+/// 一个监督器进程及其控制连接与本 Run 的临时目录。
 struct Channel {
     connection: UnixStream,
     child: tokio::process::Child,
     pid: u32,
-    env: Vec<(String, String)>,
     tmp: PathBuf,
 }
 
@@ -432,7 +620,6 @@ async fn run_channel(
         connection,
         mut child,
         pid,
-        env,
         tmp,
     } = channel;
     let (read, mut write) = connection.into_split();
@@ -442,7 +629,7 @@ async fn run_channel(
         tokio::select! {
             op = ops.recv() => {
                 let Some(op) = op else { break RUN_ENDED.to_owned() };
-                if let Err(e) = forward(op, &mut write, &env, &mut waiting).await {
+                if let Err(e) = forward(op, &mut write, &mut waiting).await {
                     break format!("向执行监督器写入失败：{e}");
                 }
             }
@@ -486,26 +673,71 @@ async fn run_channel(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::test_support::supervisor_program;
+    use crate::test_support::{nested_supervisor, supervisor_program};
+
+    /// 应用数据区、执行侧数据区与 Workspace 各一个临时目录。
+    struct Dirs {
+        data: tempfile::TempDir,
+        exec_area: tempfile::TempDir,
+        work: tempfile::TempDir,
+    }
+
+    impl Dirs {
+        fn new() -> Self {
+            Self {
+                data: tempfile::tempdir().unwrap(),
+                exec_area: tempfile::tempdir().unwrap(),
+                work: tempfile::tempdir().unwrap(),
+            }
+        }
+
+        fn hub(&self, program: PathBuf) -> SupervisorHub {
+            let area = Arc::new(AppDataArea::acquire(self.data.path()).unwrap());
+            let launch = SupervisorLaunch {
+                program,
+                exec_area: self.exec_area.path().to_path_buf(),
+            };
+            SupervisorHub::start(area, launch).unwrap()
+        }
+
+        /// 自检已通过的监督器 hub。
+        async fn checked_hub(&self) -> SupervisorHub {
+            let hub = self.hub(supervisor_program());
+            assert_eq!(hub.self_check().await, IsolationCheck::Passed);
+            hub
+        }
+
+        fn cwd(&self) -> &str {
+            self.work.path().to_str().unwrap()
+        }
+    }
+
+    /// 只有系统路径的执行依据（没有登记工具链资源时的形状）。
+    fn system_basis() -> ExecutionBasis {
+        ExecutionBasis {
+            path: EXEC_PATH.split(':').map(str::to_owned).collect(),
+            read_only: vec![],
+            writable: vec![],
+            mach_services: vec![],
+            env: vec![],
+        }
+    }
+
+    fn real(path: &Path) -> String {
+        path.canonicalize().unwrap().display().to_string()
+    }
 
     #[tokio::test]
     async fn concurrent_commands_of_one_run_each_get_their_own_result() {
-        let data = tempfile::tempdir().unwrap();
-        let exec_area = tempfile::tempdir().unwrap();
-        let work = tempfile::tempdir().unwrap();
-        let area = Arc::new(AppDataArea::acquire(data.path()).unwrap());
-        let launch = SupervisorLaunch {
-            program: supervisor_program(),
-            exec_area: exec_area.path().to_path_buf(),
-        };
-        let hub = SupervisorHub::start(area, launch).unwrap();
+        let dirs = Dirs::new();
+        let hub = dirs.checked_hub().await;
         let supervisor = hub.spawn("run-1").await.unwrap();
-        let cwd = work.path().to_str().unwrap();
+        let authorized = hub.authorize("run-1", dirs.cwd(), &system_basis());
 
         let (slow, fast) = (supervisor.next_exec_id(), supervisor.next_exec_id());
         let (slow, fast) = tokio::join!(
-            supervisor.exec(slow, "sleep 0.3; echo SLOW", cwd),
-            supervisor.exec(fast, "echo FAST; exit 4", cwd),
+            supervisor.exec(slow, "sleep 0.3; echo SLOW", dirs.cwd(), &authorized),
+            supervisor.exec(fast, "echo FAST; exit 4", dirs.cwd(), &authorized),
         );
 
         let finished = |code, output: &str| ExecOutcome::Finished {
@@ -518,14 +750,10 @@ mod tests {
 
     #[tokio::test]
     async fn a_supervisor_that_cannot_start_leaves_no_run_directory_behind() {
-        let data = tempfile::tempdir().unwrap();
-        let exec_area = tempfile::tempdir().unwrap();
-        let area = Arc::new(AppDataArea::acquire(data.path()).unwrap());
-        let launch = SupervisorLaunch {
-            program: exec_area.path().join("no-such-supervisor"),
-            exec_area: exec_area.path().to_path_buf(),
-        };
-        let hub = SupervisorHub::start(area, launch).unwrap();
+        let dirs = Dirs::new();
+        let hub = dirs.hub(dirs.exec_area.path().join("no-such-supervisor"));
+        // 只看拉起失败本身：自检视为已通过。
+        *unpoisoned(&hub.isolation) = IsolationCheck::Passed;
 
         let refused = hub.spawn("run-1").await;
 
@@ -533,20 +761,13 @@ mod tests {
             panic!("a missing supervisor cannot start");
         };
         assert!(reason.contains("no-such-supervisor"));
-        assert!(!exec_area.path().join("tmp").join("run-1").exists());
+        assert!(!dirs.exec_area.path().join("tmp").join("run-1").exists());
     }
 
     #[tokio::test]
     async fn a_command_after_the_supervisor_is_gone_is_reported_as_never_started() {
-        let data = tempfile::tempdir().unwrap();
-        let exec_area = tempfile::tempdir().unwrap();
-        let work = tempfile::tempdir().unwrap();
-        let area = Arc::new(AppDataArea::acquire(data.path()).unwrap());
-        let launch = SupervisorLaunch {
-            program: supervisor_program(),
-            exec_area: exec_area.path().to_path_buf(),
-        };
-        let hub = SupervisorHub::start(area, launch).unwrap();
+        let dirs = Dirs::new();
+        let hub = dirs.checked_hub().await;
         let supervisor = hub.spawn("run-1").await.unwrap();
         std::process::Command::new("/bin/kill")
             .args(["-9", &supervisor.pid().to_string()])
@@ -566,18 +787,237 @@ mod tests {
         }
 
         let id = supervisor.next_exec_id();
+        let authorized = hub.authorize("run-1", dirs.cwd(), &system_basis());
         let outcome = supervisor
-            .exec(
-                id,
-                "echo SHOULD_NOT_RUN > ran.txt",
-                work.path().to_str().unwrap(),
-            )
+            .exec(id, "echo SHOULD_NOT_RUN > ran.txt", dirs.cwd(), &authorized)
             .await;
 
         assert!(
             matches!(outcome, ExecOutcome::StartFailed(_)),
             "the command was never handed over: {outcome:?}"
         );
-        assert!(!work.path().join("ran.txt").exists());
+        assert!(!dirs.work.path().join("ran.txt").exists());
+    }
+
+    #[tokio::test]
+    async fn a_command_is_authorized_for_its_workspace_and_the_registered_toolchain_only() {
+        let dirs = Dirs::new();
+        let hub = dirs.hub(supervisor_program());
+        prepare_run_dirs(dirs.exec_area.path(), "run-1").unwrap();
+        let basis = ExecutionBasis {
+            path: vec!["/opt/tools/bin".into(), "/usr/bin".into(), "/bin".into()],
+            read_only: vec!["/opt/tools".into()],
+            writable: vec!["/private/tmp/pnpm-store-operation-locks-501".into()],
+            mach_services: vec!["com.apple.trustd.agent".into()],
+            env: vec![("COREPACK_HOME".into(), "/x/corepack".into())],
+        };
+
+        let Authorized { env, grant } = hub.authorize("run-1", dirs.cwd(), &basis);
+
+        let exec = dirs.exec_area.path();
+        let home = exec.join("home").display().to_string();
+        let tmp = exec.join("tmp/run-1");
+        assert_eq!(
+            env,
+            [
+                ("HOME", home.clone()),
+                ("ZDOTDIR", home.clone()),
+                ("XDG_CONFIG_HOME", format!("{home}/.config")),
+                ("XDG_CACHE_HOME", format!("{home}/.cache")),
+                ("XDG_DATA_HOME", format!("{home}/.local/share")),
+                ("XDG_STATE_HOME", format!("{home}/.local/state")),
+                ("TMPDIR", format!("{}/", tmp.display())),
+                ("PATH", "/opt/tools/bin:/usr/bin:/bin".to_owned()),
+                ("COREPACK_HOME", "/x/corepack".to_owned()),
+            ]
+            .map(|(k, v)| (k.to_owned(), v))
+        );
+        let account_home = durio_platform::current().user_home().unwrap();
+        assert_eq!(
+            grant,
+            ExecutionGrant {
+                read_write: vec![
+                    real(dirs.work.path()),
+                    real(&exec.join("home")),
+                    real(&tmp),
+                    "/private/tmp/pnpm-store-operation-locks-501".into(),
+                ],
+                read_only: vec!["/opt/tools".into()],
+                home: real(&account_home),
+                denied: vec![
+                    real(dirs.data.path()),
+                    account_home.join("Library/Keychains").display().to_string(),
+                ],
+                mach_services: vec!["com.apple.trustd.agent".into()],
+            }
+        );
+    }
+
+    #[tokio::test]
+    async fn no_run_gets_a_supervisor_before_the_self_check_has_passed() {
+        let dirs = Dirs::new();
+        let hub = dirs.hub(supervisor_program());
+        assert_eq!(hub.isolation(), IsolationCheck::Pending);
+
+        let refused = hub.spawn("run-1").await;
+
+        let Err(reason) = refused.map(|_| ()) else {
+            panic!("nothing runs before the self-check");
+        };
+        assert!(reason.contains("隔离自检"), "{reason}");
+        assert!(!dirs.exec_area.path().join("tmp").join("run-1").exists());
+    }
+
+    #[tokio::test]
+    async fn the_self_check_passes_through_the_real_boundary_and_leaves_nothing_behind() {
+        let dirs = Dirs::new();
+        let hub = dirs.hub(supervisor_program());
+
+        let checked = hub.self_check().await;
+
+        assert_eq!(checked, IsolationCheck::Passed);
+        assert_eq!(hub.isolation(), IsolationCheck::Passed);
+        assert!(hub.spawn("run-1").await.is_ok());
+        assert!(!dirs.data.path().join("self-check").exists());
+        assert!(!dirs.exec_area.path().join("self-check").exists());
+    }
+
+    #[tokio::test]
+    async fn a_self_check_that_cannot_enter_the_boundary_fails_and_refuses_every_run() {
+        let dirs = Dirs::new();
+        let hub = dirs.hub(nested_supervisor(dirs.data.path()));
+
+        let checked = hub.self_check().await;
+
+        let IsolationCheck::Failed { detail } = &checked else {
+            panic!("a boundary that cannot be entered fails the self-check: {checked:?}");
+        };
+        assert!(detail.contains("无法进入执行边界"), "{detail}");
+        assert_eq!(hub.isolation(), checked);
+        let Err(reason) = hub.spawn("run-1").await.map(|_| ()) else {
+            panic!("no run gets a supervisor after a failed self-check");
+        };
+        assert!(reason.contains("隔离自检未通过"), "{reason}");
+        assert!(reason.contains("无法进入执行边界"), "{reason}");
+    }
+
+    /// 对照的判定：阳性须既读到 canary 又写出文件；阴性须非零退出且输出里没有 canary，缺一不算。
+    #[test]
+    fn each_probe_needs_every_part_of_its_expected_outcome() {
+        let dirs = Dirs::new();
+        let check = SelfCheck {
+            id: "self-check-x".into(),
+            workspace: dirs.work.path().to_path_buf(),
+            forbidden: dirs.data.path().to_path_buf(),
+        };
+        let finished = |code, output: &str| ExecOutcome::Finished {
+            exit: ExecExit::Code { code },
+            output: output.into(),
+        };
+        let canary = format!("{CANARY_TEXT}\n");
+
+        let read_only = check.allowed(finished(0, &canary));
+        std::fs::write(dirs.work.path().join("written.txt"), "written\n").unwrap();
+        let wrote_without_reading = check.allowed(finished(0, ""));
+        let both = check.allowed(finished(0, &canary));
+
+        assert!(read_only.is_err() && wrote_without_reading.is_err());
+        assert_eq!(both, Ok(()));
+        assert!(
+            refused("x", finished(1, &canary)).is_err(),
+            "the canary leaked"
+        );
+        assert!(refused("x", finished(0, "")).is_err(), "it was not refused");
+        assert_eq!(refused("x", finished(1, "Operation not permitted")), Ok(()));
+    }
+
+    #[tokio::test]
+    async fn a_self_check_without_a_supervisor_fails_with_the_reason() {
+        let dirs = Dirs::new();
+        let hub = dirs.hub(dirs.exec_area.path().join("no-such-supervisor"));
+
+        let checked = hub.self_check().await;
+
+        let IsolationCheck::Failed { detail } = checked else {
+            panic!("no supervisor, no boundary");
+        };
+        assert!(detail.contains("no-such-supervisor"), "{detail}");
+    }
+
+    /// 本机实测（票 55 交接自票 54）：按与产品相同的发现与核对取得本机 Homebrew 工具链的执行依据（只读、不登记到
+    /// 真实数据区），经真实监督器在 Seatbelt 内运行登记的工具、CLT 的 git、`fs.watch`（FSEvents 例外）、
+    /// 系统 DNS 与 HTTPS（mDNSResponder 与 trustd 例外）、pnpm 锁目录；同时确认 `/private/tmp` 的其余部分被拒。
+    /// 会运行本机工具链并访问公网 registry 的 ping 端点，所以默认忽略，手动执行并保存输出。
+    #[tokio::test]
+    #[ignore = "运行本机 Homebrew 工具链并访问 registry.npmjs.org/-/ping；手动执行"]
+    async fn the_registered_homebrew_toolchain_runs_inside_the_boundary() {
+        use crate::store::CoreStore;
+        use crate::toolchain::{Locations, Toolchain};
+        let dirs = Dirs::new();
+        let hub = dirs.checked_hub().await;
+        let store_area = tempfile::tempdir().unwrap();
+        let area = Arc::new(AppDataArea::acquire(store_area.path()).unwrap());
+        let store = Arc::new(Mutex::new(CoreStore::open(area.clone()).unwrap().0));
+        let home = durio_platform::current().user_home().unwrap();
+        let mut locations = Locations::system(
+            home,
+            area.root(),
+            PathBuf::from("/nonexistent/bundled/node"),
+            substitute_home(dirs.exec_area.path()),
+        );
+        locations.login_shell.program = Err("只用已知安装根".into());
+        let toolchain = Toolchain::new(store, locations);
+        let found = toolchain.discover().await;
+        let pick: Vec<_> = found
+            .candidates
+            .iter()
+            .filter(|c| c.command.starts_with("/opt/homebrew/bin/"))
+            .cloned()
+            .collect();
+        toolchain.register(&pick);
+        let view = toolchain.view().unwrap();
+        let basis = view
+            .execution
+            .expect("本机 Homebrew 的 node／npm／pnpm 已登记且一致");
+        eprintln!("basis = {basis:#?}");
+        let supervisor = hub.spawn("run-1").await.unwrap();
+        let authorized = hub.authorize("run-1", dirs.cwd(), &basis);
+        let uid = durio_platform::current().user_id();
+        let script = format!(
+            r#"node --version; npm --version
+git --version && git init -q && git status --short && echo GIT_OK
+node -e "const fs=require('fs');const w=fs.watch('.',e=>{{console.log('WATCH',e);w.close();process.exit(0)}});setTimeout(()=>fs.writeFileSync('w.txt','x'),200);setTimeout(()=>{{console.log('WATCH_TIMEOUT');process.exit(1)}},5000)"
+node -e "require('dns').lookup('registry.npmjs.org',(e,a)=>console.log('DNS',e?e.code:'ok'))"
+for i in 1 2 3; do node -e "require('https').get('https://registry.npmjs.org/-/ping',r=>{{console.log('NODE_HTTPS',r.statusCode);r.resume()}}).on('error',e=>console.log('NODE_HTTPS_ERR',e.code))"; done
+node -e "require('net').connect(443,'registry.npmjs.org').on('connect',function(){{console.log('TCP ok',this.remoteAddress);this.end()}}).on('error',e=>console.log('TCP',e.code))"
+curl -sS -o /dev/null -w 'CURL_HTTPS %{{http_code}}
+' https://registry.npmjs.org/-/ping
+mkdir -p /private/tmp/pnpm-store-operation-locks-{uid}/durio-probe && echo PNPM_LOCKS_OK && rmdir /private/tmp/pnpm-store-operation-locks-{uid}/durio-probe
+touch /private/tmp/durio-probe-elsewhere || echo TMP_REFUSED
+echo DONE"#
+        );
+
+        let exec_id = supervisor.next_exec_id();
+        let outcome = supervisor
+            .exec(exec_id, &script, dirs.cwd(), &authorized)
+            .await;
+
+        eprintln!("{outcome:#?}");
+        let ExecOutcome::Finished { output, .. } = outcome else {
+            panic!("the probe ran");
+        };
+        for seen in [
+            "GIT_OK",
+            "WATCH",
+            "DNS ok",
+            "NODE_HTTPS 200",
+            "CURL_HTTPS 200",
+            "PNPM_LOCKS_OK",
+            "TMP_REFUSED",
+            "DONE",
+        ] {
+            assert!(output.contains(seen), "{seen} missing: {output}");
+        }
+        assert!(!output.contains("WATCH_TIMEOUT"), "{output}");
     }
 }

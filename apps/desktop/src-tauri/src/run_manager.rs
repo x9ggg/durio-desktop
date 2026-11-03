@@ -18,9 +18,10 @@ use std::collections::HashMap;
 use std::sync::{Arc, Mutex, MutexGuard};
 
 use durio_protocol::app::{
-    AttemptRecords, DirectoryState, EVENT_RUN_CHANGED, EVENT_RUN_OUTPUT, GatewayStatus,
-    GatewayStatusUpdate, ModelViewRecord, ProviderBinding, RunChanged, RunDetail, RunFailureStage,
-    RunOutputUpdate, RunReadiness, RunStatus, RunSummary, ToolCallRecords,
+    AttemptRecords, DirectoryState, EVENT_RUN_CHANGED, EVENT_RUN_OUTPUT, ExecutionBasis,
+    GatewayStatus, GatewayStatusUpdate, IsolationCheck, ModelViewRecord, ProviderBinding,
+    RunChanged, RunDetail, RunFailureStage, RunOutputUpdate, RunReadiness, RunStatus, RunSummary,
+    ToolCallRecords, ToolCheck,
 };
 use durio_protocol::control::{
     AgentProvider, GatewayFrame, HostFrame, PI_SDK_PROVIDER, ProviderStage, RunModel, RunOutcome,
@@ -41,7 +42,8 @@ use crate::store::{
     AcceptError, CoreStore, NewRun, NewToolCall, RegisterError, ResultRequest, ToolCallBlobs,
     ToolCallEnd, ToolEnd,
 };
-use crate::supervisor::{ExecOutcome, Supervisor, SupervisorHub};
+use crate::supervisor::{Authorized, ExecOutcome, Supervisor, SupervisorHub};
+use crate::toolchain::Toolchain;
 use crate::write_lease::{WriteCoordinator, WriteLease, WriteScope};
 
 /// 等待中继记下提出该工具调用的响应的上限。
@@ -96,6 +98,8 @@ pub struct RunDeps {
     /// Gateway 打开的工具输出读取（[`crate::gateway::Gateway::take_tool_reads`]）。
     pub tool_reads: mpsc::UnboundedReceiver<ToolOutputRead>,
     pub supervisors: SupervisorHub,
+    /// 项目工具链（票 54）：每条命令执行前核对，给出构造环境与授权的依据。
+    pub toolchain: Arc<Toolchain>,
     pub notify: Box<dyn Fn(UiEvent) + Send + Sync>,
 }
 
@@ -111,6 +115,7 @@ pub struct RunManager {
     /// 派发资格（与中继共用）。
     gate: Arc<DispatchGate>,
     supervisors: SupervisorHub,
+    toolchain: Arc<Toolchain>,
     /// Workspace 写入归属（票 53）。
     writes: Arc<WriteCoordinator>,
     /// 中继每记下一次模型调用记录、或有 Run／ToolCall 被停止时加一；准备中的 ToolCall 等它后重新核对。
@@ -242,6 +247,8 @@ struct ReadyTool {
     workspace_root: String,
     redactor: Redactor,
     supervisor: Arc<Supervisor>,
+    /// 宿主为该命令构造的环境与有效授权。
+    authorized: Authorized,
     /// 命令执行期间持有本 Run 的写入归属。
     _write: WriteSlot,
 }
@@ -286,6 +293,7 @@ impl RunManager {
             live: Mutex::new(HashMap::new()),
             gate,
             supervisors: deps.supervisors,
+            toolchain: deps.toolchain,
             writes: WriteCoordinator::new(),
             progress: watch::channel(0).0,
             notify: deps.notify,
@@ -311,8 +319,12 @@ impl RunManager {
 
     pub fn readiness(&self) -> RunReadiness {
         let status = self.gateway.status().borrow().status.clone();
+        let blocked = route(&self.model, &status)
+            .err()
+            .or_else(|| self.execution_basis().err());
         RunReadiness {
-            blocked: route(&self.model, &status).err(),
+            blocked,
+            isolation: self.supervisors.isolation(),
             model_service: self
                 .model
                 .as_ref()
@@ -329,12 +341,14 @@ impl RunManager {
             return Err("输入为空".into());
         }
         let status = self.gateway.status().borrow().status.clone();
-        let Route {
-            relay,
-            service: model,
-            provider,
-        } = route(&self.model, &status)?;
-        let identity = self.workspace_usable(workspace_id)?;
+        let (
+            Route {
+                relay,
+                service: model,
+                provider,
+            },
+            identity,
+        ) = self.admit(workspace_id, &status)?;
         let run_id = uuid::Uuid::now_v7().to_string();
         let endpoint = relay.endpoint(&run_id);
         let binding = ProviderBinding {
@@ -347,6 +361,7 @@ impl RunManager {
             protocol: model.view.protocol.clone(),
             upstream_base_url: model.view.base_url.clone(),
             relay_endpoint: endpoint.clone(),
+            credential_source: Some(model.view.credential_source.clone()),
         };
         let accepted = self
             .store()?
@@ -397,6 +412,17 @@ impl RunManager {
         }
         self.changed(&run_id);
         self.summary(&run_id)
+    }
+
+    /// 开始新 Run 的前提：派发路径、执行条件（隔离自检与项目工具链）与 Workspace 目录，缺一不受理。
+    fn admit<'a>(
+        &'a self,
+        workspace_id: &str,
+        status: &'a GatewayStatus,
+    ) -> Result<(Route<'a>, Option<durio_platform::DirectoryIdentity>), String> {
+        let route = route(&self.model, status)?;
+        self.execution_basis()?;
+        Ok((route, self.workspace_usable(workspace_id)?))
     }
 
     /// 目录不可用（票 22／49）的 Workspace 不开始新 Run：受理前由宿主读取目录，不依赖界面是否禁用发送。
@@ -768,28 +794,77 @@ impl RunManager {
             })?;
         let tool_call_id = self.register_tool(request, &workspace_root, &redactor, &proposed_by)?;
         let write = self.write_batch(request, &tool_call_id, &redactor).await?;
-        let supervisor = slot
-            .get_or_init(|| async { self.supervisors.spawn(run_id).await.map(Arc::new) })
-            .await
-            .clone()
-            .map_err(|e| {
-                let key = (run_id.clone(), request.call_id.clone());
-                let detail = format!("执行监督器不可用，命令未执行：{e}");
-                self.not_started(&key, &tool_call_id, &redactor, detail)
-            })?;
-        self.store()
-            .and_then(|mut s| {
-                s.set_tool_call_supervisor(&tool_call_id, supervisor.pid())
-                    .map_err(|e| e.to_string())
-            })
-            .map_err(|e| self.refuse_for_gap(run_id, &format!("ToolCall 执行者写入失败：{e}")))?;
+        let key = (run_id.clone(), request.call_id.clone());
+        let (supervisor, authorized) = self
+            .authorize_tool(&key, &tool_call_id, &redactor, &workspace_root, slot)
+            .await?;
         Ok(ReadyTool {
             tool_call_id,
             workspace_root,
             redactor,
             supervisor,
+            authorized,
             _write: write,
         })
+    }
+
+    /// 基线已就绪之后、交出命令之前（票 55）：按现状确认隔离与工具链仍可用，取得本 Run 的执行监督器，以此刻的
+    /// 执行依据形成该命令的环境与授权，并与监督器一同记为该 ToolCall 的执行身份。不可用时命令不执行；
+    /// 执行身份记不下来是必要记录失败，按缺口停止 Run。
+    async fn authorize_tool(
+        &self,
+        key: &ToolKey,
+        tool_call_id: &str,
+        redactor: &Redactor,
+        workspace_root: &str,
+        slot: SupervisorSlot,
+    ) -> Result<(Arc<Supervisor>, Authorized), ToolExecResult> {
+        let run_id = &key.0;
+        let basis = self.execution_basis().map_err(|why| {
+            self.not_started(key, tool_call_id, redactor, format!("{why}，命令未执行"))
+        })?;
+        let supervisor = slot
+            .get_or_init(|| async { self.supervisors.spawn(run_id).await.map(Arc::new) })
+            .await
+            .clone()
+            .map_err(|e| {
+                let detail = format!("执行监督器不可用，命令未执行：{e}");
+                self.not_started(key, tool_call_id, redactor, detail)
+            })?;
+        let authorized = self.supervisors.authorize(run_id, workspace_root, &basis);
+        self.store()
+            .and_then(|mut s| {
+                s.set_tool_call_executor(tool_call_id, supervisor.pid(), &authorized.grant)
+                    .map_err(|e| e.to_string())
+            })
+            .map_err(|e| self.refuse_for_gap(run_id, &format!("ToolCall 执行者写入失败：{e}")))?;
+        Ok((supervisor, authorized))
+    }
+
+    /// 能否执行项目命令（票 55）：本次启动的隔离自检已通过，且登记的项目工具链此刻与登记一致。
+    /// 返回构造环境与授权的依据；否则为不开始新 Run／不交出命令的原因。读文件系统与核心库。
+    fn execution_basis(&self) -> Result<ExecutionBasis, String> {
+        match self.supervisors.isolation() {
+            IsolationCheck::Passed => {}
+            IsolationCheck::Pending => return Err("隔离自检尚未完成".into()),
+            IsolationCheck::Failed { detail } => {
+                return Err(format!("隔离自检未通过（{detail}）"));
+            }
+        }
+        let view = self.toolchain.view()?;
+        if let Some(basis) = view.execution {
+            return Ok(basis);
+        }
+        if view.tools.is_empty() {
+            return Err("项目工具链未登记（需要 Node 与包管理器）".into());
+        }
+        let problems: Vec<String> = view
+            .tools
+            .iter()
+            .filter(|tool| tool.check != ToolCheck::Matches)
+            .map(|tool| format!("{}：{:?}", tool.registered.command, tool.check))
+            .collect();
+        Err(format!("项目工具链与登记不一致（{}）", problems.join("；")))
     }
 
     /// 首次受管写入前（票 53）：取得 Workspace 写入归属，登记 Change Batch 并捕获写入前基线；基线完整才允许
@@ -966,10 +1041,10 @@ impl RunManager {
     fn dispatch(
         &self,
         key: &ToolKey,
-        supervisor: &Arc<Supervisor>,
+        ready: &ReadyTool,
         command: &str,
-        cwd: &str,
     ) -> Result<impl Future<Output = ExecOutcome> + use<>, String> {
+        let supervisor = &ready.supervisor;
         let mut tools = unpoisoned(&self.gate.tools);
         if let Some(why) = self.halted(&tools, key) {
             return Err(why);
@@ -979,7 +1054,7 @@ impl RunManager {
             checked(key);
         }
         let exec_id = supervisor.next_exec_id();
-        let outcome = supervisor.exec(exec_id, command, cwd);
+        let outcome = supervisor.exec(exec_id, command, &ready.workspace_root, &ready.authorized);
         tools
             .get_mut(key)
             .expect("halted 已核对该 ToolCall 仍在")
@@ -1024,12 +1099,7 @@ impl RunManager {
 
     async fn run_tool(&self, request: &ToolRequest, ready: ReadyTool) -> ToolExecResult {
         let key = (request.run_id.clone(), request.call_id.clone());
-        let dispatched = self.dispatch(
-            &key,
-            &ready.supervisor,
-            &request.command,
-            &ready.workspace_root,
-        );
+        let dispatched = self.dispatch(&key, &ready, &request.command);
         let (end, output) = match dispatched {
             Ok(outcome) => tool_state(outcome.await),
             Err(why) => (ToolEnd::NotStarted { detail: why }, None),
@@ -1273,7 +1343,8 @@ fn route<'a>(
         Err(e) => return Err(format!("模型服务配置无效：{e}")),
         Ok(None) => {
             return Err(format!(
-                "未配置模型服务（设置 {ENV_BASE_URL}、{ENV_MODEL_ID}、{ENV_CREDENTIAL_VAR}）"
+                "未配置模型服务：在「模型服务」中保存设置后重启 durio（开发时也可设置 {ENV_BASE_URL}、\
+                 {ENV_MODEL_ID}、{ENV_CREDENTIAL_VAR}）"
             ));
         }
         Ok(Some(path)) => path,

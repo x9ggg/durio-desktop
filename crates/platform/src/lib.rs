@@ -1,5 +1,6 @@
 //! 平台接缝（票 21「仓库与包边界」）。平台差异只允许出现在这里。已落地：① 路径与运行时定位、
-//! ② 进程监督、③ 文件授权中 Workspace 根目录的系统位置、访问失败归类与目录对象身份（票 49）。其余接缝等到有调用方时再加。
+//! ② 进程监督、③ 文件授权中 Workspace 根目录的系统位置、访问失败归类与目录对象身份（票 49）、
+//! ④ 凭证库（票 69：登录钥匙串 generic password）。其余接缝等到有调用方时再加。
 
 #[cfg(not(target_os = "macos"))]
 compile_error!("durio 初版只支持 macOS");
@@ -8,6 +9,8 @@ use std::io;
 use std::path::{Path, PathBuf};
 use std::process::ExitStatus;
 
+#[cfg(target_os = "macos")]
+mod keychain;
 #[cfg(target_os = "macos")]
 mod macos;
 
@@ -124,4 +127,35 @@ pub enum ExitCause {
 #[cfg(target_os = "macos")]
 pub fn current() -> impl Platform {
     macos::MacOs
+}
+
+/// ④ 凭证库：按服务名与账户名（命名凭证引用）读写一项秘密（票 15、票 21）。只由宿主进程使用；
+/// 秘密不经这里以外的路径落盘。
+pub trait CredentialStore: Send + Sync {
+    /// 读出秘密。
+    fn read(&self, service: &str, account: &str) -> Result<String, CredentialFailure>;
+
+    /// 新建或覆盖秘密。
+    fn write(&self, service: &str, account: &str, secret: &str) -> Result<(), CredentialFailure>;
+}
+
+/// 读写凭证失败的原因；`code` 是系统给出的原始状态码（macOS 为 OSStatus），留作诊断。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum CredentialFailure {
+    /// 凭证库里没有这一项。
+    Missing,
+    /// 访问被拒绝：用户取消授权对话框，或该项的访问控制不允许本应用。
+    Denied { code: i32 },
+    /// 凭证库不可用：不存在、只读、已锁定且不能弹出解锁，或系统服务不可用。
+    Unavailable { code: i32 },
+    /// 其他失败。
+    Failed { code: i32 },
+    /// 存着的内容不是 UTF-8 文本。
+    NotText,
+}
+
+/// 当前用户的登录钥匙串（file-based，generic password；票 21、票 32 决议）。
+#[cfg(target_os = "macos")]
+pub fn login_keychain() -> impl CredentialStore {
+    keychain::LoginKeychain
 }

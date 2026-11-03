@@ -14,7 +14,8 @@ use crate::data_area::AppDataArea;
 use crate::editor::Editor;
 use crate::file_watch::FileWatch;
 use crate::gateway::{Gateway, GatewayLaunch};
-use crate::model_service::ModelService;
+use crate::model_service::{ModelSources, select};
+use crate::model_settings::ModelConfig;
 use crate::run_manager::{RunDeps, RunManager, UiEvent};
 use crate::store::CoreStore;
 use crate::supervisor::{SupervisorHub, SupervisorLaunch};
@@ -53,6 +54,8 @@ pub struct Host {
     pub files: Arc<FileWatch>,
     /// 项目工具链的发现、登记与核对（票 54）；随包 Node 不在其中。
     pub toolchain: Arc<Toolchain>,
+    /// 模型服务设置与本次启动实际选用的服务（票 69）。
+    pub model: Arc<ModelConfig>,
     pub runs: Arc<RunManager>,
     pub gateway_status: watch::Receiver<GatewayStatusUpdate>,
     /// 本实例拉起的 Gateway；退出时取出并收束。
@@ -65,7 +68,7 @@ impl Host {
     pub async fn launch(
         data_dir: Result<PathBuf, String>,
         cache_dir: Result<PathBuf, String>,
-        model: Result<Option<ModelService>, String>,
+        model: ModelSources,
         notify: Box<dyn Fn(UiEvent) + Send + Sync>,
     ) -> Result<Launched, String> {
         let area = data_dir
@@ -88,12 +91,12 @@ impl Host {
         .await
     }
 
-    /// 在当前 Tokio 运行时上启动宿主的各部分。
+    /// 在当前 Tokio 运行时上启动宿主的各部分。模型服务在核心库就绪后按已保存的设置（或开发接缝）选用一次。
     pub async fn start(
         area: Arc<AppDataArea>,
         launch: fn(Arc<AppDataArea>) -> GatewayLaunch,
         supervisor: SupervisorLaunch,
-        model: Result<Option<ModelService>, String>,
+        model: ModelSources,
         notify: Box<dyn Fn(UiEvent) + Send + Sync>,
     ) -> Result<Launched, String> {
         let opened = CoreStore::open(area.clone());
@@ -113,7 +116,9 @@ impl Host {
                 area,
             }));
         };
+        let selected = select(&model, store.model_settings().map_err(|e| e.to_string()));
         let store = Arc::new(Mutex::new(store));
+        let model_config = Arc::new(ModelConfig::new(store.clone(), &model, selected.active));
         // 禁区按账户记录中的主目录与本数据区核对（票 49），不受 HOME 环境变量影响。
         let home = durio_platform::current()
             .user_home()
@@ -142,11 +147,14 @@ impl Host {
         let files = Arc::new(FileWatch::new(notify.clone()));
         let supervisors = SupervisorHub::start(area.clone(), supervisor)
             .map_err(|e| format!("无法建立执行监督器控制 socket：{e}"))?;
+        // 启动时一次隔离自检（票 25）：未通过时照常进入工作台，只是不开始新 Run、不执行命令。
+        supervisors.self_check().await;
         let runs = RunManager::start(RunDeps {
             store,
             blobs: Arc::new(BlobStore::new(area.clone())),
             supervisors,
-            model,
+            toolchain: toolchain.clone(),
+            model: selected.service,
             gateway: gateway.link(),
             frames,
             tool_reads,
@@ -162,6 +170,7 @@ impl Host {
             files,
             workbench,
             toolchain,
+            model: model_config,
             runs,
             gateway_status: gateway.status(),
             gateway: Mutex::new(Some(gateway)),
@@ -219,7 +228,7 @@ mod tests {
         let launched = Host::launch(
             Ok(data.path().to_path_buf()),
             Err("no cache directory".into()),
-            Ok(None),
+            ModelSources::unconfigured(),
             Box::new(|_| {}),
         )
         .await;
@@ -243,7 +252,7 @@ mod tests {
                 Arc::new(AppDataArea::reacquire(data.path()).unwrap()),
                 GatewayLaunch::development,
                 SupervisorLaunch::development(data.path().join("cache/exec")),
-                Ok(None),
+                ModelSources::unconfigured(),
                 Box::new(|_| {}),
             )
             .await
@@ -296,7 +305,7 @@ mod tests {
         let Launched::Ready(host) = Host::launch(
             Ok(data.path().to_path_buf()),
             Ok(data.path().join("cache")),
-            Ok(None),
+            ModelSources::unconfigured(),
             Box::new(|_| {}),
         )
         .await
@@ -334,6 +343,45 @@ mod tests {
         );
     }
 
+    /// 启动时经真实监督器做一次隔离自检；结果随就绪状态给出，监督器不可用时如实失败而不是悬而未决。
+    #[tokio::test]
+    async fn the_host_checks_isolation_once_at_startup_through_its_supervisor() {
+        use durio_protocol::app::IsolationCheck;
+        let data = tempfile::tempdir().unwrap();
+        // 执行侧数据区与应用数据区分开（应用数据区是禁区）。
+        let cache = tempfile::tempdir().unwrap();
+        let start = |program: PathBuf| {
+            let data = data.path().to_path_buf();
+            let exec_area = cache.path().join("exec");
+            async move {
+                let launched = Host::start(
+                    Arc::new(AppDataArea::reacquire(&data).unwrap()),
+                    GatewayLaunch::development,
+                    SupervisorLaunch { program, exec_area },
+                    ModelSources::unconfigured(),
+                    Box::new(|_| {}),
+                )
+                .await
+                .unwrap();
+                let Launched::Ready(host) = launched else {
+                    panic!("a fresh data area starts the host");
+                };
+                let isolation = host.runs.readiness().isolation;
+                host.shutdown().await;
+                isolation
+            }
+        };
+
+        let passed = start(crate::test_support::supervisor_program()).await;
+        let failed = start(data.path().join("no-such-supervisor")).await;
+
+        assert_eq!(passed, IsolationCheck::Passed);
+        let IsolationCheck::Failed { detail } = failed else {
+            panic!("a missing supervisor fails the startup self-check: {failed:?}");
+        };
+        assert!(detail.contains("no-such-supervisor"), "{detail}");
+    }
+
     #[tokio::test]
     async fn the_host_workbench_refuses_its_own_data_area_and_the_account_home() {
         use durio_protocol::app::{NotOpenedReason, OpenWorkspace};
@@ -341,7 +389,7 @@ mod tests {
         let Launched::Ready(host) = Host::launch(
             Ok(data.path().to_path_buf()),
             Ok(data.path().join("cache")),
-            Ok(None),
+            ModelSources::unconfigured(),
             Box::new(|_| {}),
         )
         .await
@@ -364,6 +412,102 @@ mod tests {
         assert_eq!(reason(own_data), NotOpenedReason::ControlData);
         assert_eq!(reason(account_home), NotOpenedReason::HomeDirectory);
         assert_eq!(host.workbench.current().unwrap(), None);
+        host.shutdown().await;
+    }
+
+    const KEYCHAIN_SERVICE: &str = "app.durio.desktop.test.model-service";
+    const SECRET: &str = "sk-synthetic-host-keychain-secret";
+
+    /// 上一次启动保存了设置并正常退出；本次启动用内存凭证库替身（预置 `credential`）经宿主入口启动。
+    async fn launch_after_saving(
+        data: &std::path::Path,
+        credential: Result<&str, durio_platform::CredentialFailure>,
+    ) -> Host {
+        {
+            let area = Arc::new(AppDataArea::acquire(data).unwrap());
+            let (mut store, _) = CoreStore::open(area.clone()).unwrap();
+            store
+                .save_model_settings(&durio_protocol::app::ModelSettings {
+                    label: "OpenDesign".into(),
+                    base_url: "https://api.example.test/v1".into(),
+                    model_id: "model-a".into(),
+                    credential_name: "opendesign".into(),
+                })
+                .unwrap();
+            drop(store);
+            area.exit_cleanly();
+        }
+        let credentials = Arc::new(crate::test_support::FakeCredentials::default());
+        credentials.set(KEYCHAIN_SERVICE, "opendesign", credential);
+        let sources = ModelSources {
+            environment: Box::new(|_| None),
+            credentials,
+            keychain_service: KEYCHAIN_SERVICE.into(),
+        };
+        let Launched::Ready(host) = Host::start(
+            Arc::new(AppDataArea::reacquire(data).unwrap()),
+            GatewayLaunch::development,
+            SupervisorLaunch::development(data.join("cache/exec")),
+            sources,
+            Box::new(|_| {}),
+        )
+        .await
+        .unwrap() else {
+            panic!("a ready store starts the host");
+        };
+        host
+    }
+
+    #[tokio::test]
+    async fn a_launch_uses_the_saved_settings_with_their_credential_from_the_keychain_seam() {
+        use durio_protocol::app::{ActiveModel, CredentialState, ModelSource};
+        let data = tempfile::tempdir().unwrap();
+
+        let host = launch_after_saving(data.path(), Ok(SECRET)).await;
+
+        let view = host.model.view().unwrap();
+        let ActiveModel::Ready { source, service } = &view.active else {
+            panic!("the saved settings are used: {:?}", view.active);
+        };
+        assert_eq!(source, &ModelSource::Settings { revision: Some(1) });
+        assert_eq!(
+            service.credential_source,
+            "登录钥匙串 opendesign（设置修订 1）"
+        );
+        assert_eq!(service.model_id, "model-a");
+        assert_eq!(view.credential, CredentialState::Available);
+        assert_eq!(host.runs.readiness().model_service.as_ref(), Some(service));
+        host.shutdown().await;
+        for (path, bytes) in crate::test_support::all_file_bytes(data.path()) {
+            assert!(
+                !crate::test_support::contains(&bytes, SECRET),
+                "credential in {}",
+                path.display()
+            );
+        }
+    }
+
+    #[tokio::test]
+    async fn a_launch_whose_keychain_credential_is_refused_blocks_runs_and_says_why() {
+        use durio_protocol::app::{ActiveModel, ModelSource};
+        let data = tempfile::tempdir().unwrap();
+
+        let host = launch_after_saving(
+            data.path(),
+            Err(durio_platform::CredentialFailure::Denied { code: -128 }),
+        )
+        .await;
+
+        let blocked = host.runs.readiness().blocked.unwrap();
+        assert!(blocked.contains("被拒绝（OSStatus -128）"), "{blocked}");
+        assert!(matches!(
+            host.model.view().unwrap().active,
+            ActiveModel::Unusable {
+                source: ModelSource::Settings { revision: Some(1) },
+                ..
+            }
+        ));
+        assert_eq!(host.runs.readiness().model_service, None);
         host.shutdown().await;
     }
 }

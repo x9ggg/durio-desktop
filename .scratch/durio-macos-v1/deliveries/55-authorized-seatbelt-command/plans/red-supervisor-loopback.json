@@ -1,0 +1,27 @@
+{
+  "argv": [
+    "cargo",
+    "test",
+    "-p",
+    "durio-supervisor",
+    "--test",
+    "supervisor",
+    "loopback_and_unix_sockets",
+    "--",
+    "--color",
+    "never"
+  ],
+  "parser": "cargo",
+  "phase": "red",
+  "inputs": [
+    "crates/supervisor",
+    "crates/protocol/src",
+    "crates/platform/src",
+    "Cargo.lock"
+  ],
+  "expectedTests": [
+    "loopback_and_unix_sockets_are_refused_but_the_command_runs_on"
+  ],
+  "timeoutMs": 300000,
+  "environment": "macOS 27.2 arm64；监督器忽略授权、无 Seatbelt（实现前）；合成目录与 canary；首轮该用例因无边界时 nc 一直连着未返回而以帧等待超时失败，改用 nc -z 后重取"
+}
