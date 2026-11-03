@@ -24,6 +24,7 @@
 | `checks/manual-mutants/` | 手工变异：未变异基线、11 个变异运行与 `compare` 报告 |
 | `desktop/` | 实机启动记录、两个隔离数据区的 `logs/host.log` 原样副本与核心库只读回读 |
 | `screenshots/` | 实机截图 |
+| `review-1/` | 独立复审 F1–F4 的修复材料（2026-11-03）：`materials/` 原样归档的复审报告、候选身份与两位评审的探针（`SOURCES.sha256.txt` 记录来源并核对一致）；`plans/`、`checks/` 本轮 RED／GREEN、质量工具、手工变异、exFAT 探针与最终 `pnpm check`。见下方「Review-1 修复材料」 |
 
 ## 实机观察
 
@@ -55,3 +56,25 @@
 - 桌面临时文件夹 `~/Desktop/durio-49-tcc-probe`（用户同意创建）在观察后以 `rmdir` 删除；未重置 TCC 数据库，系统设置里可能留有这两个临时 ad-hoc 身份的「文件与文件夹」记录。
 
 截图只证明界面呈现；拒绝规则、原子写入、单面板、迟到读取与宿主拒绝 Run 的依据见自动测试与变异记录。
+
+## Review-1 修复材料（2026-11-03）
+
+独立复审（候选 `edae5e18`，代码 `1d6897fa`）提出 F1–F3（P2）、F4（P3）。修复提交 `0d615c0d`、`882fde21`、`942dc938`、`4417b07c`、`84d2288e`、`ff1ca78e`，最终代码候选 `ff1ca78e`；发现、修复、目录身份方案与勘误以[责任票 Review-1 fixes](../../issues/49-open-workspace.md#review-1-fixes2026-11-03本地提交未推送待复审)为准。上方目录与截图保持原样，属 `1d6897fa`。
+
+| 路径（`review-1/`） | 内容 |
+| --- | --- |
+| `materials/coordinator/` | 协调者汇总 `REPORT.md`、`candidate.json`、`source.diff`、两份评审报告、证据核对与最终状态 |
+| `materials/standards-probe/` | Standards 评审的独立探针：`reviewprobe-main.rs`、`probe4.stdout`／`stderr`（同路径替换复现）、`probe-audit.json`；`probe`～`probe3` 是其归档／编译设置失败的原始输出，原样保留，不算行为复现 |
+| `materials/spec-probe/` | Spec 评审的探针：`workspace-tests-with-review-probes.rs`（候选测试文件末尾追加两项评审测试）、`identity-probe.log`、`check-save-probe.log`、`product-hashes.json` |
+| `checks/red-platform-identity` | `RUNNER_ERROR`：`cargo` 不在 PATH，未执行，不算 RED |
+| `checks/red-platform-identity-2`、`green-platform-identity` | 平台目录身份 RED（桩恒等）→ GREEN |
+| `checks/red-f1-identity`、`green-f1-identity` | F1 宿主 3 项 RED（同路径替换、无身份旧记录、Run 受理）→ GREEN |
+| `checks/red-ts-identity`、`green-ts-identity` | 「被替换」「无法确认」界面说明 RED → GREEN |
+| `checks/red-f2-registrations`、`green-f2-registrations` | F2 只读登记查询 RED（桩返回空）→ GREEN |
+| `checks/red-f3-check-to-save`、`green-f3-check-to-save` | F3 核对后、写库前移走／替换目录的确定性交错 RED → GREEN（含回归共 67 项） |
+| `checks/crapper-4417b07c.txt`、`dryer-4417b07c.txt`、`mutator-rust-*-4417b07c.txt` | 质量工具原始输出（隔离副本，文件头写明参数） |
+| `checks/manual-mutants/` | 手工变异 mm1–mm9：4 个未变异基线、9 个变异运行、`compare` 报告、驱动日志；mm8 SURVIVED 原样保留 |
+| `checks/probe-exfat-inode.txt` | 一次性 exFAT 磁盘镜像探针：编号跨重挂稳定；删除后新建的目录复用了被删目录的编号、创建时间不同。镜像已删除 |
+| `checks/pnpm-check-84d2288e`、`pnpm-check-ff1ca78e` | 完整检查：两次均 PASS；`ff1ca78e` 是最终代码（与 `84d2288e` 只差协议注释） |
+
+本轮没有新的实机观察：未重新构建 bundle、未重开应用、未改动系统权限或 TCC；上方截图不作为本轮修复的证据。

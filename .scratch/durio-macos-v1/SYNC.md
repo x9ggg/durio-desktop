@@ -2,7 +2,7 @@
 
 状态：待执行。当前没有后台同步或自动重试。**2026-11-01 收口（票 40）后的补充见文末「收口补充」；本地基线 commit `8f35b97`（收口前），收口改动在后续 commit。不启用备用 GitHub 账号，等原账号恢复。**目标仓库为 `nineofoursyrup/durio-desktop`；现有票已有 GitHub 映射，不重复创建。
 
-当前本地活动：票 48 已由 Claude Code 本地会话认领并在 `codex/p1-48-upgrade-snapshot` 本地提交实现与记录（最终代码候选 `900f8f2b`），待独立复审与用户验收；票 49 已由另一 Claude Code 本地会话认领并在 `codex/p1-49-open-workspace`（独立 worktree）本地提交实现与记录（最终代码候选 `1d6897fa`），待独立复审与用户验收；50–76 未认领／未实施。GitHub 尚未同步。
+当前本地活动：票 48 已由 Claude Code 本地会话认领并在 `codex/p1-48-upgrade-snapshot` 本地提交实现与记录（最终代码候选 `900f8f2b`），待独立复审与用户验收；票 49 已由另一 Claude Code 本地会话认领并在 `codex/p1-49-open-workspace`（独立 worktree）本地提交实现与记录，独立复审的 F1–F4 已本地修复（最终代码候选 `ff1ca78e`），待复审与用户验收；50–76 未认领／未实施。GitHub 尚未同步。
 
 历史记录（2026-11-01，保留当时口径）：「第二轮交互原型」已于 2026-11-01 由用户裁定解决（七组场景），同步时发布 Answer 为 resolution 并关闭。任务票「向 Apple 申请 `com.apple.developer.endpoint-security.client` entitlement 并记录结果」曾于同日认领并备好 Submission kit，随后用户放弃 E′：票 34／36 关闭出范围、35 归档、路线票 25 第三次修订，见下表「E′ 出范围」行。README 计数为 37 已解决或关闭／1 未解决（进行中）。同日讨论票 38 关闭出范围：用户裁定 Codebase Intelligence 模块整体移出初版（Core 降为 13 个），票 02 追加范围修订，票 17／26／27／37／12／19／22／23 追加评论，ADR 0005 superseded，`docs/acceptance/` 与 GLOSSARY 同步修订；见下表「代码智能模块出范围」行。
 
@@ -424,3 +424,9 @@ retro 代码提交的本地 pre-commit 已运行 `pnpm check`，232 项通过；
 用户调用 `implement`＋`ub-mode` 实施票 49，允许在独立 worktree 新建分支、本地实现与提交，禁止推送、合并、发布与写 GitHub；完成后交回独立复审与用户验收，不关闭本票、不改父票 47、不修改票 48 的实现与记录。自 `4baa8241` 新建分支 `codex/p1-49-open-workspace`（worktree `/Users/nineofour/.codex/worktrees/durio-p1-49-open-workspace/Durio-desktop`），本地提交 `674af331`、`02e14940`、`a69479f1`、`ee449c18`、`b253772b`、`0b602a0b`、`1d6897fa` 及本记录提交。实现系统目录面板打开流程、禁区与目录可用性核对、当前 Workspace（核心库迁移 8）、受理 Run 前的目录核对与工作台界面；协议新增 `WorkspaceView` 等类型（控制通道协议版本不变），新增依赖 `rfd`。`pnpm check` 通过（宿主 171、前端 48 等）；隔离 `HOME` 下实机确认面板选择与取消、重复打开、拒绝、重启后保留当前 Workspace、目录移走后宿主拒绝 Run，以及 TCC 拒绝与重新选择后的恢复（面板与授权窗由用户手动操作）。只用临时数据区、合成目录与不可达的合成模型配置，未触碰真实数据区内容、凭证或模型。逐项证据、质量工具、限制与整合注意见[票 49 Delivery record](issues/49-open-workspace.md#delivery-record2026-11-03本地提交未推送待独立复审与用户验收)。本节是票 49 分支上的记录，整合时须与票 48 分支对本文件的并发更新合并保留。
 
 恢复远端后：在创建／映射票 49 的基础上发布 Delivery record，保持 OPEN 与认领人，回读后标记同步。代码提交不随同步授权推送。
+
+## 票 49 复审修复（2026-11-03）
+
+协调者对票 49 候选 `edae5e18`（代码 `1d6897fa`）的独立复审提出 3 项 P2、1 项 P3：同路径新目录继承旧身份（F1）、基础历史登记失去生产查询入口（F2）、核对完成到写库之间目录失效仍登记为成功（F3）、主题 README 仍称 49 未认领（F4）。用户授权在原 worktree 修复并本地提交，禁止推送、合并、发布与写 GitHub，不关闭本票、不改父票 47、不动票 48。本地提交 `0d615c0d`（归档复审材料）、`882fde21`（F1：目录身份与迁移 9）、`942dc938`（F2：只读 `list_workspaces`）、`4417b07c`（F3：写库前再确认）、`84d2288e`（平台身份测试补充）、`ff1ca78e`（协议注释，最终代码候选）及本记录提交。最终 `pnpm check` 通过；本轮无新的实机观察。逐项证据、目录身份方案、旧记录处理、勘误与整合注意见[票 49 Review-1 fixes](issues/49-open-workspace.md#review-1-fixes2026-11-03本地提交未推送待复审)。本节是票 49 分支上的记录，整合时须与票 48 分支对本文件的并发更新合并保留。
+
+恢复远端后：随票 49 的 Delivery record 一并发布 Review-1 fixes，保持 OPEN 与认领人，回读后标记同步。代码提交不随同步授权推送。
