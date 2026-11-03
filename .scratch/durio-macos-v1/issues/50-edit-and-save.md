@@ -3,16 +3,17 @@
 ID: 50
 Type: task
 Status: ready-for-agent
-State: open
-Assignee: Claude Code 本地会话（2026-11-03 起由 P1 剩余票协调者派发 implementer 子 agent；分支 codex/p1-50-edit-and-save，自集成分支 codex/p1-remaining 认领提交起）
+State: closed
+Resolution: completed（协调者在集成分支核对通过后本地关闭；属本轮授权的技术交付，不代表 P1 用户验收）
+Assignee: none
 Blocked by: 49
 Parent: 47
 Stage: P1
 GitHub: none
 GitHub last known: not-created
 Sync: pending（仅本地发布；恢复后按真实映射同步正文、父子及阻塞关系）
-Implementation commits: 4c60415c（宿主：协议、打开分类、版本核对保存、平台接缝）、12f9979b（界面：Monaco 编辑器面板）、ae0ea6c4（变异引出的边界测试；最终代码）；记录另行提交
-Updated: 2026-11-03（实施完成，待整合核对；State 保持 open）
+Implementation commits: 4c60415c（宿主：协议、打开分类、版本核对保存、平台接缝）、12f9979b（界面：Monaco 编辑器面板）、ae0ea6c4（变异引出的边界测试；最终代码）；记录 fd4d9239；合并 1a3e8de7、合并树检查记录 1e5a75e0（集成分支快进至此）
+Updated: 2026-11-03（整合核对通过，本地 closed／completed，认领已清除）
 
 父规格：[47：P1 创建并运行](47-p1-create-and-run.md)。沿用其已确认范围、领域契约、验证规则与授权边界；编号为本地编号。
 
@@ -89,8 +90,18 @@ Updated: 2026-11-03（实施完成，待整合核对；State 保持 open）
 - 「用默认应用打开」未实机点按（会启动外部应用），失败路径由平台测试覆盖；「在访达中显示」已实机确认（50-13）。
 - 未运行：Tier A 稳定签名构建（票 74）。无待授权事项。
 
+## Closeout record（2026-11-03，本地关闭）
+
+- 整合：合并提交 `1a3e8de7`（冲突仅 `host.rs`、`main.rs` 文本，三票行为与测试保留），集成分支 `codex/p1-remaining` 快进至 `1e5a75e0`；合并提交的 pre-commit `pnpm check` PASS，见 `deliveries/50-edit-and-save/checks/merge-1/pre-commit.txt`。
+- 协调者核对：五项验收均有宿主／前端测试与实机观察（21 张截图，真实 WebView 中 Monaco 可编辑），证据路径逐一存在；无本票未决必需条件。
+- 交接而非缺口：外部修改／删除、脏缓冲门控、⌘Q 未保存检查与缓冲恢复 → [票 51](51-buffer-and-external-changes.md)；文件树与快速打开 → [票 52](52-file-tree-and-search.md)；用户保存与 Agent 写入的混合来源标示 → [票 62](62-version-bound-review.md)；退出协调 → 票 73。已在 51、52、62 登记。
+- 保留：「用默认应用打开」未实机点按、焦点环与无障碍走查（父规格 Out of Scope 不设无障碍门槛）、首份 TS crapper 原始输出误删后以转录替代、hook 中无关计时用例偶发失败等事实原样保留。原生观察为 ad-hoc debug 构建，不代表 Tier A。
+- 可复用：`deliveries/50-edit-and-save/scripts/desktop-check.sh`（`seed`／`build`／`launch`）经产品打开流程在隔离数据区预置当前 Workspace，原生验证无需系统面板。
+- 本次关闭不改父票 47，不代表 P1 阶段或 18 行验收通过；未推送、未写 GitHub。
+
 ## Comments
 
 - 2026-11-03：用户确认 29 张纵向切片后，本票作为 47 的子票在本地发布；标题、范围与直接依赖沿用已确认方案。未认领、未实施、未提交、未推送或写 GitHub，父票 47 保持不变。
 - 2026-11-03：P1 剩余票 50–76 授权下认领实施；集成分支 `codex/p1-remaining`（基线 `d8b8edea`），本票分支 `codex/p1-50-edit-and-save`。未推送、未写 GitHub，父票 47 不改。
 - 2026-11-03：实施提交 `4c60415c`、`12f9979b`、`ae0ea6c4`（最终代码，hook `pnpm check` 通过）；记录见 Delivery record。State 保持 open，待协调者整合核对；未推送、未写 GitHub。
+- 2026-11-03：协调者整合核对通过，本地 closed／completed，清除认领；见 Closeout record。
