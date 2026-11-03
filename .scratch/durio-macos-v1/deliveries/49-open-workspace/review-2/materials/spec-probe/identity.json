@@ -1,0 +1,15 @@
+{
+  "root": "/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/durio49-review2-spec-ap6874fa",
+  "head": "065b043b37c7e63af068e06289a5b0e5f1f55d1c",
+  "base": "edae5e186b1699a669bb1f708f6d778b87317b44",
+  "paths": [
+    ".scratch/durio-macos-v1/README.md",
+    ".scratch/durio-macos-v1/issues/49-open-workspace.md",
+    ".scratch/durio-macos-v1/issues/03-domain-identities.md",
+    ".scratch/durio-macos-v1/issues/22-project-workbench.md",
+    ".scratch/durio-macos-v1/issues/08-security-boundaries.md",
+    ".scratch/durio-macos-v1/issues/47-p1-create-and-run.md",
+    "docs/adr/0001-single-core-store-and-blob-store.md",
+    "docs/adr/0002-native-seatbelt-boundary-over-vm.md"
+  ]
+}

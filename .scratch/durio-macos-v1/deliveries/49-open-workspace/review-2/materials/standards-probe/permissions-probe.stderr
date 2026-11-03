@@ -1,0 +1,52 @@
+   Compiling reviewprobe v0.0.0 (/tmp/durio49-review2-standards-6__op3w_/frozen/reviewprobe)
+warning: unused imports: `AcceptError`, `AttemptEnd`, `BeginError`, and `NewRun`
+  --> reviewprobe/src/store.rs:19:16
+   |
+19 | pub use runs::{AcceptError, AttemptEnd, BeginError, NewRun};
+   |                ^^^^^^^^^^^  ^^^^^^^^^^  ^^^^^^^^^^  ^^^^^^
+   |
+   = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: unused imports: `NewToolCall`, `RegisterError`, `ResultRequest`, `ToolCallBlobs`, `ToolCallEnd`, and `ToolEnd`
+  --> reviewprobe/src/store.rs:20:17
+   |
+20 | pub use tools::{NewToolCall, RegisterError, ResultRequest, ToolCallBlobs, ToolCallEnd, ToolEnd};
+   |                 ^^^^^^^^^^^  ^^^^^^^^^^^^^  ^^^^^^^^^^^^^  ^^^^^^^^^^^^^  ^^^^^^^^^^^  ^^^^^^^
+
+error[E0599]: no method named `directory_identity` found for opaque type `impl Platform` in the current scope
+  --> reviewprobe/src/permissions_probe.rs:33:85
+   |
+33 | ... id_before=durio_platform::current().directory_identity(&std::fs::metadata(&selected).unwrap());
+   |                                         ^^^^^^^^^^^^^^^^^^ method not found in `impl Platform`
+   |
+  ::: crates/platform/src/lib.rs:47:8
+   |
+47 |     fn directory_identity(&self, metadata: &std::fs::Metadata) -> DirectoryIdentity;
+   |        ------------------ the method is available for `impl Platform` here
+   |
+   = help: items from traits can only be used if the trait is in scope
+help: trait `Platform` which provides `directory_identity` is implemented but not in scope; perhaps you want to import it
+   |
+ 2 + use durio_platform::Platform;
+   |
+
+error[E0599]: no method named `directory_identity` found for opaque type `impl Platform` in the current scope
+  --> reviewprobe/src/permissions_probe.rs:35:41
+   |
+35 |  let id_after=durio_platform::current().directory_identity(&std::fs::metadata(&selected).unwrap());let current=bench.current().unwra...
+   |                                         ^^^^^^^^^^^^^^^^^^ method not found in `impl Platform`
+   |
+  ::: crates/platform/src/lib.rs:47:8
+   |
+47 |     fn directory_identity(&self, metadata: &std::fs::Metadata) -> DirectoryIdentity;
+   |        ------------------ the method is available for `impl Platform` here
+   |
+   = help: items from traits can only be used if the trait is in scope
+help: trait `Platform` which provides `directory_identity` is implemented but not in scope; perhaps you want to import it
+   |
+ 2 + use durio_platform::Platform;
+   |
+
+For more information about this error, try `rustc --explain E0599`.
+warning: `reviewprobe` (bin "permissions_probe") generated 2 warnings
+error: could not compile `reviewprobe` (bin "permissions_probe") due to 2 previous errors; 2 warnings emitted

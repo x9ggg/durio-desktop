@@ -1,0 +1,82 @@
+{
+  "candidate": "065b043b37c7e63af068e06289a5b0e5f1f55d1c",
+  "currentAfter": {
+    "directory": {
+      "empty": false,
+      "state": "available"
+    },
+    "workspace": {
+      "id": "01a1a089-fcca-714a-996f-3a89301cfe52",
+      "projectId": "01a1a089-fcca-714a-996f-3a8a49d582ee",
+      "registeredAt": 1793694760138,
+      "rootPath": "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/durio49-review2-6dz5ybpa/cross-volume/mnt"
+    }
+  },
+  "currentBefore": {
+    "directory": {
+      "empty": false,
+      "state": "available"
+    },
+    "workspace": {
+      "id": "01a1a089-fcca-714a-996f-3a89301cfe52",
+      "projectId": "01a1a089-fcca-714a-996f-3a8a49d582ee",
+      "registeredAt": 1793694760138,
+      "rootPath": "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/durio49-review2-6dz5ybpa/cross-volume/mnt"
+    }
+  },
+  "data": "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/durio49-review2-6dz5ybpa/cross-volume/app-data",
+  "mountPath": "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/durio49-review2-6dz5ybpa/cross-volume/mnt",
+  "observedDevice": 16777237,
+  "observedDirectoryIdentity": {
+    "born_ns": 0,
+    "inode": 5
+  },
+  "opened": {
+    "outcome": "opened",
+    "reused": true,
+    "view": {
+      "directory": {
+        "empty": false,
+        "state": "available"
+      },
+      "workspace": {
+        "id": "01a1a089-fcca-714a-996f-3a89301cfe52",
+        "projectId": "01a1a089-fcca-714a-996f-3a8a49d582ee",
+        "registeredAt": 1793694760138,
+        "rootPath": "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/durio49-review2-6dz5ybpa/cross-volume/mnt"
+      }
+    }
+  },
+  "recordedBefore": {
+    "identity": {
+      "born_ns": 0,
+      "inode": 5
+    },
+    "root": "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/durio49-review2-6dz5ybpa/cross-volume/mnt"
+  },
+  "registrationsAfter": [
+    {
+      "id": "01a1a089-fcca-714a-996f-3a89301cfe52",
+      "projectId": "01a1a089-fcca-714a-996f-3a8a49d582ee",
+      "registeredAt": 1793694760138,
+      "rootPath": "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/durio49-review2-6dz5ybpa/cross-volume/mnt"
+    }
+  ],
+  "registrationsBefore": [
+    {
+      "id": "01a1a089-fcca-714a-996f-3a89301cfe52",
+      "projectId": "01a1a089-fcca-714a-996f-3a8a49d582ee",
+      "registeredAt": 1793694760138,
+      "rootPath": "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/durio49-review2-6dz5ybpa/cross-volume/mnt"
+    }
+  ],
+  "startup": {
+    "integrity": "notRun",
+    "schema": {
+      "kind": "current",
+      "version": 9
+    },
+    "state": "ready"
+  },
+  "syntheticHome": "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/durio49-review2-6dz5ybpa/cross-volume/synthetic-home"
+}

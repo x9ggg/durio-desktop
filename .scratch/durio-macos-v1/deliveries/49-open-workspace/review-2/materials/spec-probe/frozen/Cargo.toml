@@ -1,0 +1,6 @@
+[workspace]
+resolver = "3"
+members = ["crates/platform", "crates/protocol", "reviewprobe"]
+[workspace.package]
+edition = "2024"
+publish = false

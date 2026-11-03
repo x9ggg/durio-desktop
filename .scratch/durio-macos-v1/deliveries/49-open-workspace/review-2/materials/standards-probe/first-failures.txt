@@ -1,0 +1,1 @@
+Audit first attempt: git show failed for ignored generated schema acl-manifests.json; no checks run. Harness inventory attempted frozen/src/bin/volume_probe.rs; actual path is frozen/reviewprobe/src/volume_probe.rs; no checks run.

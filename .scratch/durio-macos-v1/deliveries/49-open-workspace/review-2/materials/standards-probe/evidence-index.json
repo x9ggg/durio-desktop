@@ -1,0 +1,22 @@
+{
+  "report": "REPORT.md",
+  "independentProbe": {
+    "source": "frozen/reviewprobe/src/permissions_probe.rs",
+    "candidateProductHashes": "product-hashes.json",
+    "firstCompileFailure": [
+      "permissions-probe.stdout",
+      "permissions-probe.stderr"
+    ],
+    "behaviorFailure": [
+      "permissions-probe-2.stdout",
+      "permissions-probe-2.stderr"
+    ],
+    "expected": "NotOpened; no new registration; previous current retained",
+    "observed": "Opened/Available; registration count 2; current switched then PermissionDenied",
+    "exitCode": 101,
+    "permissionRestoredBeforeAssertion": true
+  },
+  "checkAudit": "evidence-audit.json",
+  "coordinatorSupplement": "/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/durio49-review2-6dz5ybpa/cross-volume/workbench-results.json",
+  "memoryUsedOnlyForScopeGuard": "MEMORY.md:1-4; live candidate supersedes previous state"
+}

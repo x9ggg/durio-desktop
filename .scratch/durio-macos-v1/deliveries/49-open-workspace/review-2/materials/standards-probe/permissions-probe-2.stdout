@@ -1,0 +1,64 @@
+{
+  "before": {
+    "outcome": "opened",
+    "reused": false,
+    "view": {
+      "directory": {
+        "empty": true,
+        "state": "available"
+      },
+      "workspace": {
+        "id": "01a1a08e-b662-7701-9cbc-8a53f035f9c7",
+        "projectId": "01a1a08e-b662-7701-9cbc-8a54e346c618",
+        "registeredAt": 1793695069794,
+        "rootPath": "/private/tmp/.tmpTLnHCR/kept"
+      }
+    }
+  },
+  "current": {
+    "directory": {
+      "problem": {
+        "detail": "Permission denied (os error 13)",
+        "kind": "permissionDenied"
+      },
+      "state": "unavailable"
+    },
+    "workspace": {
+      "id": "01a1a08e-b663-7271-b964-ccc3c510aed3",
+      "projectId": "01a1a08e-b663-7271-b964-ccc43bd95ef5",
+      "registeredAt": 1793695069795,
+      "rootPath": "/private/tmp/.tmpTLnHCR/selected"
+    }
+  },
+  "identityUnchanged": true,
+  "opening": {
+    "outcome": "opened",
+    "reused": false,
+    "view": {
+      "directory": {
+        "empty": true,
+        "state": "available"
+      },
+      "workspace": {
+        "id": "01a1a08e-b663-7271-b964-ccc3c510aed3",
+        "projectId": "01a1a08e-b663-7271-b964-ccc43bd95ef5",
+        "registeredAt": 1793695069795,
+        "rootPath": "/private/tmp/.tmpTLnHCR/selected"
+      }
+    }
+  },
+  "registrations": [
+    {
+      "id": "01a1a08e-b663-7271-b964-ccc3c510aed3",
+      "projectId": "01a1a08e-b663-7271-b964-ccc43bd95ef5",
+      "registeredAt": 1793695069795,
+      "rootPath": "/private/tmp/.tmpTLnHCR/selected"
+    },
+    {
+      "id": "01a1a08e-b662-7701-9cbc-8a53f035f9c7",
+      "projectId": "01a1a08e-b662-7701-9cbc-8a54e346c618",
+      "registeredAt": 1793695069794,
+      "rootPath": "/private/tmp/.tmpTLnHCR/kept"
+    }
+  ]
+}
