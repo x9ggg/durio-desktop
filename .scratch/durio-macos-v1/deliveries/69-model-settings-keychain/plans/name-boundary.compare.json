@@ -1,0 +1,6 @@
+{
+  "baseline": ".scratch/durio-macos-v1/deliveries/69-model-settings-keychain/checks/name-boundary-baseline/receipt.json",
+  "mutant": ".scratch/durio-macos-v1/deliveries/69-model-settings-keychain/checks/name-boundary-mutant/receipt.json",
+  "changedInputs": ["apps/desktop/src-tauri/src/model_settings.rs"],
+  "failureContains": ["CredentialName"]
+}

@@ -1,0 +1,36 @@
+# 同一副本 --mutate-all 复跑；剩余 sourceName 的 ?? -> ||（修订号自 1 起，0 不出现）与保存成功后 saved?. -> .（Saved 必带修订）为等价变异
+Wrote /private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/t69/wt/.metrics/mutate/durio_desktop/model_settings.edn
+Wrote /private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/t69/wt/.metrics/mutate/durio_desktop/model_settings/ModelConfig.edn
+Wrote /private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/t69/wt/.metrics/mutate/durio_desktop/store/model_settings/CoreStore.edn
+Wrote /private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/t69/wt/.metrics/mutate/modelServiceView.edn
+KILLED    apps/desktop/src/modelServiceView.ts:64 === -> !==
+SURVIVED  apps/desktop/src/modelServiceView.ts:64 ?? -> ||
+KILLED    apps/desktop/src/modelServiceView.ts:75 === -> !==
+KILLED    apps/desktop/src/modelServiceView.ts:80 === -> !==
+KILLED    apps/desktop/src/modelServiceView.ts:92 ?. -> .
+KILLED    apps/desktop/src/modelServiceView.ts:93 === -> !==
+KILLED    apps/desktop/src/modelServiceView.ts:94 === -> !==
+KILLED    apps/desktop/src/modelServiceView.ts:95 ?. -> .
+KILLED    apps/desktop/src/modelServiceView.ts:95 === -> !==
+KILLED    apps/desktop/src/modelServiceView.ts:98 ?. -> .
+KILLED    apps/desktop/src/modelServiceView.ts:98 === -> !==
+KILLED    apps/desktop/src/modelServiceView.ts:154 false -> true
+KILLED    apps/desktop/src/modelServiceView.ts:166 true -> false
+KILLED    apps/desktop/src/modelServiceView.ts:168 === -> !==
+KILLED    apps/desktop/src/modelServiceView.ts:169 === -> !==
+SURVIVED  apps/desktop/src/modelServiceView.ts:174 ?. -> .
+KILLED    apps/desktop/src/modelServiceView.ts:175 false -> true
+KILLED    apps/desktop/src/modelServiceView.ts:177 false -> true
+KILLED    apps/desktop/src/modelServiceView.ts:180 false -> true
+Function            Namespace         Killed  Survived  Uncovered  Sites   Score
+--------------------------------------------------------------------------------
+credentialLine      modelServiceView       0         0          0      0    n/a
+draftOf             modelServiceView       0         0          0      0    n/a
+notSavedText        modelServiceView       0         0          0      0    n/a
+problemText         modelServiceView       0         0          0      0    n/a
+sourceName          modelServiceView       1         1          0      2  50.0%
+followModelSettings modelServiceView       7         1          0      8  87.5%
+activeLine          modelServiceView       2         0          0      2 100.0%
+pendingText         modelServiceView       7         0          0      7 100.0%
+--------------------------------------------------------------------------------
+Total                                     17         2          0     19   89.5%

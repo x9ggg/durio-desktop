@@ -1,0 +1,58 @@
+TAP version 13
+# Subtest: the credential line names the reference and keeps the keychain status code
+ok 1 - the credential line names the reference and keeps the keychain status code
+  ---
+  duration_ms: 0.7995
+  type: 'test'
+  ...
+# Subtest: the active line says which source this launch uses, and why it cannot be used
+ok 2 - the active line says which source this launch uses, and why it cannot be used
+  ---
+  duration_ms: 0.171333
+  type: 'test'
+  ...
+# Subtest: a saved revision that this launch does not use says when it takes effect
+ok 3 - a saved revision that this launch does not use says when it takes effect
+  ---
+  duration_ms: 0.138083
+  type: 'test'
+  ...
+# Subtest: each refusal says what to fix and never claims the keychain changed when it did not
+ok 4 - each refusal says what to fix and never claims the keychain changed when it did not
+  ---
+  duration_ms: 0.1335
+  type: 'test'
+  ...
+# Subtest: the form starts from the saved revision, or from defaults when nothing is saved
+ok 5 - the form starts from the saved revision, or from defaults when nothing is saved
+  ---
+  duration_ms: 0.257583
+  type: 'test'
+  ...
+# Subtest: saving sends the form, leaves an empty credential out, and clears the credential once saved
+ok 6 - saving sends the form, leaves an empty credential out, and clears the credential once saved
+  ---
+  duration_ms: 0.226125
+  type: 'test'
+  ...
+# Subtest: a refused save keeps the form and the shown settings and says why
+ok 7 - a refused save keeps the form and the shown settings and says why
+  ---
+  duration_ms: 1.942792
+  type: 'test'
+  ...
+# Subtest: a failing host call is reported and the panel can save again
+ok 8 - a failing host call is reported and the panel can save again
+  ---
+  duration_ms: 0.154209
+  type: 'test'
+  ...
+1..8
+# tests 8
+# suites 0
+# pass 8
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 77.891625

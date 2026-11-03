@@ -11,7 +11,8 @@ Stage: P1
 GitHub: none
 GitHub last known: not-created
 Sync: pending（仅本地发布；恢复后按真实映射同步正文、父子及阻塞关系）
-Updated: 2026-11-03（认领，开始实施）
+Updated: 2026-11-03（实施完成，待协调者整合核对；真实 Keychain 验收待授权）
+Implementation commits: e0708541, 5ddccae5, 2808c9c9；记录见本票最后一个 docs 提交
 
 父规格：[47：P1 创建并运行](47-p1-create-and-run.md)。沿用其已确认范围、领域契约、验证规则与授权边界；编号为本地编号。
 
@@ -33,7 +34,61 @@ Updated: 2026-11-03（认领，开始实施）
 
 验证沿用[父规格的 Testing Decisions](47-p1-create-and-run.md#testing-decisions)与[18 行验收映射](47-p1-create-and-run.md#18-行验收映射)；本票通过只证明本切片，不自动宣告整个 P1 通过。领域依据：[票 15](15-model-services.md)、[票 21](21-macos-deployment.md)、[票 8](08-security-boundaries.md)、[票 19](19-storage.md)。以现行决议为准，原型与旧记录不覆盖父规格的收口顺序。
 
+## Delivery record（2026-11-03，本地提交、未推送；待协调者整合核对）
+
+实施者：Claude Code implementer 子 agent，worktree `/Users/nineofour/.codex/worktrees/durio-p1-t69/Durio-desktop`，分支 `codex/p1-69-model-settings-keychain`，基线 `ba8749dd`。测试只用合成凭证、内存凭证库替身（`FakeCredentials`）、临时数据区、真实 Gateway 与假上游进程；原生观察用隔离 HOME 的数据区，且不经过任何钥匙串读写。**未读写真实 Keychain，未调用任何真实模型**，未推送或写 GitHub；父票 47 未改。交付材料：[deliveries/69-model-settings-keychain](../deliveries/69-model-settings-keychain/README.md)。
+
+**提交：** `e0708541`（④ 凭证库接缝）、`5ddccae5`（宿主：设置修订、启动选用、保存校验、Run 凭证来源、命令与协议）、`2808c9c9`（模型服务面板、Trace 凭证来源）。
+
+### 实现
+
+| 部分         | 内容                                                                                                                                                                                                                                                                                                                                                                                                             |
+| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| ④ 凭证库接缝 | `durio_platform::CredentialStore`（按 service／账户名 `read`／`write`）与 `CredentialFailure`（`Missing`／`Denied{code}`／`Unavailable{code}`／`Failed{code}`／`NotText`，保留 OSStatus）；`login_keychain()`：file-based 登录钥匙串 generic password（`security-framework`，锁文件中已有，经 native-tls 引入），不设 data protection keychain（票 32）                                                          |
+| 核心库       | 新增 **1 条迁移**（`-- 票 69：…`，`MIGRATIONS` 末尾）：`model_settings`（追加式修订：名称、地址、model ID、命名凭证引用、保存时间；无秘密列）与 `run.credential_source`（早于本迁移的 Run 为 NULL＝缺失，不补造）                                                                                                                                                                                                |
+| 启动选用     | `model_service::select`：设置了任一 `DURIO_MODEL_*` 即选开发接缝（P0 原逻辑，不读钥匙串）；否则取最新修订，按 service `<identifier>.model-service`（`app.durio.desktop.dev.model-service`）＋引用名经接缝读凭证。缺失／拒绝／不可用／非文本／设置含凭证值／设置读不到分别给出可诊断原因，`ActiveModel::Unusable`，Run 不可派发；不改用另一来源、引用名、账号或服务。启动时选用一次；保存的新修订**下次启动生效** |
+| 保存         | `model_settings::ModelConfig::save`：边界校验（名称非空；地址须 https，http 只限 localhost／127/8／::1，拒绝 userinfo；model ID 与凭证为单个记号；引用名 1–64 个 `[A-Za-z0-9._-]`）；新提交的凭证或钥匙串中该引用名下已有的凭证出现在任何非秘密字段即拒绝（`CarriesCredential`）；先写钥匙串再写核心库，钥匙串失败时什么都不变，核心库失败时报告 `credential_written`                                            |
+| 查看         | `ModelSettingsView`：最新修订、其命名凭证此刻的状态（读取核对，值不交回）、本次启动实际选用、钥匙串 service 名                                                                                                                                                                                                                                                                                                   |
+| Run          | `ProviderBinding.credential_source`：受理时实际使用的凭证来源描述（如「登录钥匙串 opendesign（设置修订 1）」）；设置变更不改写                                                                                                                                                                                                                                                                                   |
+| 命令与界面   | Tauri 命令 `model_settings`、`save_model_settings`（`off_main` 阻塞线程池，五个阻塞命令共用）；「模型服务」面板（Gateway 与工具链之间）：实际选用、命名凭证状态、待重启提示、表单（凭证为密码框，空值不提交、保存后清除）；Run Trace 显示凭证来源或「缺失」                                                                                                                                                      |
+
+### 验收逐项
+
+| 验收条目                                                                                                                     | 结论                                               | 证据                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| ---------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1 配置非秘密地址、model ID、必要参数／命名凭证引用；保存后重开可读取；显示实际选用配置及可用／缺失状态                       | 已证明（合成凭证库）；真实钥匙串下的原生读回待授权 | `store::model_settings::tests::each_save_adds_a_revision_and_the_latest_reads_back_after_reopening`、`host::tests::a_launch_uses_the_saved_settings_with_their_credential_from_the_keychain_seam`（上次启动保存、本次经宿主入口选用修订 1）、`model_settings::tests::saving_puts_the_credential_in_the_keychain_and_only_its_reference_in_the_store`、`…the_view_reports_a_reference_the_keychain_cannot_give`、`…the_view_shows_the_selection_this_launch_made_next_to_a_later_revision`；前端 `checks/green-ts` 8 项；截图 69-01、69-04。「必要参数」：本路径只有协议固定为 openai-responses，未新增采样参数；参数规则与来源属票 70                                                                                                                                                              |
+| 2 凭证经登录钥匙串平台接缝由宿主解析并注入；界面可查询状态；日志与 Trace 不暴露明文；Gateway、监督器、项目进程不获得真实秘密 | 已证明（合成凭证库＋真实 Gateway／中继／假上游）   | `run_manager::tests::a_credential_from_the_keychain_reaches_only_the_upstream_and_the_run_records_its_source`（上游 `authOk`、回显为 `[REDACTED]`、Gateway 原始帧与数据区全部文件无该值）；凭证只交给中继（`RelayDeps.upstream_credential`），监督器与项目进程环境不变（沿用 P0 `the_gateway_never_receives_the_upstream_credential_…` 等）；`…saving_puts_the_credential_in_the_keychain…` 核心库字节扫描；`desktop/run1-core-db-readback.txt`、`run2-secret-scan.txt`                                                                                                                                                                                                                                                                                                                            |
+| 3 配置缺失、读取拒绝、Keychain 不可用或敏感配置被拒时可诊断，不回落                                                          | 已证明                                             | `model_service::tests::selection::a_credential_the_keychain_cannot_give_is_diagnosed_and_no_other_credential_is_tried`（另一引用名下有可用凭证也不取）、`…a_broken_development_seam_is_reported_and_the_saved_settings_are_not_used_instead`、`…saved_settings_that_carry_the_credential_are_refused_without_showing_it`、`…settings_that_cannot_be_read_leave_the_service_unusable`、`host::tests::a_launch_whose_keychain_credential_is_refused_blocks_runs_and_says_why`、`model_settings::tests::settings_that_carry_the_credential_*`、`…invalid_settings_are_refused_with_the_field_and_nothing_is_written`、`…a_failed_keychain_write_saves_nothing`、`…a_failed_store_write_keeps_the_settings_and_says_the_credential_was_written`；OSStatus 归类 `keychain::tests::*`；截图 69-02、69-03 |
+| 4 保留 P0 环境引用作为明确开发接缝，不替代设置与稳定 Keychain 验收；配置或引用变更不改写历史来源                             | 已证明                                             | `…the_development_seam_is_chosen_explicitly_and_the_keychain_is_not_read`、P0 `model_service::tests::*` 原样通过；界面标为「开发接缝」（69-04），设置修订在不设变量的启动中使用；`store::model_settings::tests::a_run_keeps_the_credential_source_it_was_accepted_with_when_the_settings_change`、`…upgrading_a_store_from_before_model_settings_keeps_its_runs_without_a_credential_source`、修订追加不改写（`each_save_adds_a_revision…`）                                                                                                                                                                                                                                                                                                                                                       |
+| 5 通过平台接缝与合成凭证验证保存、读取、缺失和拒绝；实际 Keychain 操作按授权进行；签名重建稳定性由 74 验证                   | 合成部分已证明；真实 Keychain **待授权**           | 上列用例；`crates/platform/tests/keychain.rs`（忽略的真实探测，须 `DURIO_KEYCHAIN_PROBE=authorized`）与 `deliveries/69-model-settings-keychain/keychain-acceptance/`（A 接缝探测脚本、B 产品路径计划，含对象、动作、影响、清理与停止条件）；未运行                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+
+### RED→GREEN、检查与指标
+
+- 平台归类 3 项 RED（`checks/red-platform-keychain`，桩一律 `Failed`）→ `green-platform-keychain`。
+- 设置 23 项 RED（`checks/red-settings`，`select`／`carrying`／`credential_problem`、`ModelConfig::view`／`save`、核心库读写为 `todo!` 桩，失败原因为 `not yet implemented: 票 69`）→ `green-settings`。
+- 启动与 e2e 3 项 RED（`checks/red-launch`，断言失败：宿主仍按「未配置」接线、Binding 未记来源）→ `green-launch`。
+- 前端 8 项 RED（`checks/red-ts`，替身先断言宿主被调用，均为断言失败）→ `green-ts`。之后新增的拒绝后 `busy` 断言与引用名长度边界用例是杀变异，未另取 RED。
+- `pnpm check`：三个产品提交的 pre-commit 均 PASS（`checks/pre-commit-platform.txt`、`-host`、`-ui`；最终 cargo 277 通过／8 忽略，desktop 79、gateway 24、fixtures 36）。最终代码提交 `2808c9c9` 的 hook 即最终一次 `pnpm check`。
+- crapper：本票新增函数全部 < 10（`check_base_url` 10.0 → 拆出 `loopback` 后 7；`checks/crapper-rust-1.txt` → `-2.txt`；TS 最高 `pendingText` 8，`crapper-ts-2.txt`）。`LoginKeychain::read`／`write` 0% 覆盖（真实钥匙串未授权，CRAP 6／2）。
+- dryer ≥ 0.8：消除 `check_model_id`／`check_secret`（合为 `check_token`）、面板 `Line`（复用 `ToolchainPanel.Line`）、五个阻塞命令（`off_main`）。剩余：`main.rs` 两个三行命令体（各取不同宿主字段，无可再抽）、`notSavedText` 与票 54 `changeText` 的「switch 返回文本」结构相似（不同数据）、`store/runs.rs:102` 与 `tools.rs` 为既有代码（`dryer-3.txt`）。
+- mutator：Rust `model_settings.rs`、`store/model_settings.rs` 12 个位点全部报 KILLED；其中 190 行 `> → >=` 为误报（手工施加后测试仍过），补边界用例后 `checks/name-boundary-compare-2.json` KILLED（首次比较因环境说明不一致 INVALID，保留）。mutator 对 `model_service.rs`（match 分支）与 `keychain.rs` 无位点，这些分支由 RED 证据覆盖。TS 首轮 4 个存活（`mutator-ts-1.txt`）：补拒绝后 `busy` 断言、删去 `name ?? ''`；剩 2 个等价（修订号自 1 起 `?? → ||`；保存成功必带修订 `?. → .`，`mutator-ts-2.txt`）。
+
+### 未覆盖、待授权与继续条件
+
+- **待授权（真实 Keychain）**：`keychain-acceptance/README.md` A（接缝探测：`app.durio.desktop.dev.keychain-probe-69`／`durio-probe`，合成值，自建自删）与 B（产品路径：`app.durio.desktop.dev.model-service`／`durio-acceptance-69`，合成值，保存→重开→可用→可选拒绝诊断→删除）。授权后执行并把结论补入本票；不涉及真实模型调用。
+- 签名重建前后 Keychain 不重弹属票 74；本票未使用签名身份。
+- 保存的修订在下次启动生效；运行中切换配置、凭证轮换在下一次实际发送生效、停用／撤权、发送边界重验属票 70（见下）。
+- 「Keychain 不可用」只由合成状态码覆盖，不锁定用户的登录钥匙串。
+- 票 54 的 `store::tests::upgrading_a_store_from_before_the_toolchain_…` 用 `MIGRATIONS.len() - 1` 作「票 54 之前」，本票追加迁移后它实际从「票 69 之前」升级（仍通过、含义漂移）；未改他票用例，交协调者决定。
+
+### 给票 70 的接口
+
+- `model_service::select(&ModelSources, saved) -> Selected { active: ActiveModel, service: Result<Option<ModelService>, String> }`：目前启动时调用一次，`RunManager` 持有固定的 `ModelPath`（服务＋中继，中继持有凭证）。票 70 需把凭证读取移到发送边界（`ModelSources.credentials` 为 `Arc<dyn CredentialStore>`，可在中继里按 Binding 记录的引用名重读），并让新修订对后续 Run 生效。
+- `CoreStore::model_settings()`／`save_model_settings()` 为追加式修订，`revision` 可作 Binding 冻结的配置版本；`ProviderBinding.credential_source` 已记受理时的来源描述（文本，未结构化修订号）。
+- 新增共享协议类型：`ModelSettings`、`SavedModelSettings`、`CredentialProblem`、`CredentialState`、`ModelSource`、`ActiveModel`、`ModelSettingsView`、`ModelSettingsField`、`SaveModelSettings`、`NotSavedReason`；修改：`ProviderBinding` 增 `credential_source`。
+
 ## Comments
 
 - 2026-11-03：用户确认 29 张纵向切片后，本票作为 47 的子票在本地发布；标题、范围与直接依赖沿用已确认方案。未认领、未实施、未提交、未推送或写 GitHub，父票 47 保持不变。
 - 2026-11-03：P1 剩余票 50–76 授权下认领实施；集成分支 `codex/p1-remaining`，本票分支 `codex/p1-69-model-settings-keychain`。真实 Keychain 操作须另行授权，先交付代码、合成测试与验证计划。未推送、未写 GitHub，父票 47 不改。
+- 2026-11-03：实施完成（提交 e0708541、5ddccae5、2808c9c9），记录见 Delivery record；真实 Keychain 验收待授权，State 保持 open。未推送、未写 GitHub。
