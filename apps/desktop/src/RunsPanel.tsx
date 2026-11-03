@@ -17,6 +17,7 @@ import {
   type RunSummary,
   type ToolCallRecords,
   type ToolCallView,
+  type TurnSubmission,
   type WorkspaceView,
 } from '@durio/protocol';
 import { sendGateView, type Editor, type EditorState } from './editorView.ts';
@@ -131,7 +132,15 @@ async function submitRun(
   { input, key }: Submission,
 ): Promise<{ runId?: string; error?: string }> {
   try {
-    return acceptanceOutcome(await invoke<RunAcceptance>('start_run', { workspaceId, input, idempotencyKey: key }));
+    const submission: TurnSubmission = {
+      workspaceId: workspaceId ?? '',
+      taskId: null,
+      input,
+      attachments: [],
+      gateDecision: null,
+      idempotencyKey: key,
+    };
+    return acceptanceOutcome(await invoke<RunAcceptance>('start_run', { submission }));
   } catch (err) {
     return { error: String(err) };
   }

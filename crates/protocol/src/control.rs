@@ -174,7 +174,10 @@ pub enum HostFrame {
         provider: String,
         /// 本 Run 的 Workspace 根目录（宿主规范化后的绝对路径）。
         workspace_root: String,
+        /// 本 Turn 交给 Provider 的用户消息：用户输入及其附件快照，由宿主组成并已保存（票 60）。
         input: String,
+        /// 宿主为本 Run 准备的上下文（票 60）。
+        context: RunContext,
         model: RunModel,
         /// 本 Run 读取工具输出的 token（[`GatewayFrame::ReadToolOutput`]）。只在宿主与 Gateway 的内存里；
         /// Run 结束、停止、出现记录缺口或 Gateway 断开即失效。
@@ -199,6 +202,38 @@ pub enum HostFrame {
         #[ts(type = "number")]
         seq: u64,
     },
+}
+
+/// 宿主为一个 Run 准备的上下文（票 60、票 22「说明文件」）。全部内容由宿主读取并已记录；Gateway 只把它交给
+/// Provider，不自行读取项目文件，也不保存在 Provider 的数据目录里。这些文本只进入模型上下文，不改变任何授权。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct RunContext {
+    /// Run 开始时按优先级加载的 Workspace 根说明文件（已按注入上限截断）。
+    pub instructions: Vec<InstructionText>,
+    /// 宿主从项目清单读出的事实（包管理器、项目脚本），只读取、不执行；没有可用清单时为 None。
+    pub project_facts: Option<String>,
+    /// 同一 Task 此前的 Turn，按受理顺序：当时交给 Provider 的用户消息与该 Run 记录的回复。
+    pub history: Vec<PriorTurn>,
+}
+
+/// 一份交给 Provider 的说明文件内容。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct InstructionText {
+    /// 相对 Workspace 根目录的路径。
+    pub path: String,
+    pub content: String,
+}
+
+/// 同一 Task 中较早的一个 Turn。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct PriorTurn {
+    /// 当时交给 Provider 的用户消息。
+    pub prompt: String,
+    /// 该 Run 记录的回复（已脱敏）；没有回复时为 None。
+    pub reply: Option<String>,
 }
 
 /// 宿主执行一次 shell ToolCall 的结果。

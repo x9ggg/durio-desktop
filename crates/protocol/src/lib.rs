@@ -9,7 +9,7 @@ pub mod control;
 pub mod supervisor;
 
 /// 控制通道协议版本；握手要求双方精确相等（票 21 启动序列 ④）。
-pub const PROTOCOL_VERSION: u32 = 5;
+pub const PROTOCOL_VERSION: u32 = 6;
 
 /// 控制通道上一帧的线上形式：一行 JSON（NDJSON）。
 pub fn frame_line<T: serde::Serialize>(frame: &T) -> Vec<u8> {
@@ -56,6 +56,9 @@ pub fn typescript() -> String {
         decl::<control::RunOutcome>(&cfg),
         decl::<control::ProviderStage>(&cfg),
         decl::<control::HostFrame>(&cfg),
+        decl::<control::RunContext>(&cfg),
+        decl::<control::InstructionText>(&cfg),
+        decl::<control::PriorTurn>(&cfg),
         decl::<control::RunModel>(&cfg),
         decl::<control::ToolExecResult>(&cfg),
         decl::<control::ToolOutputRef>(&cfg),
@@ -132,11 +135,18 @@ pub fn typescript() -> String {
         decl::<app::ModelSettingsField>(&cfg),
         decl::<app::SaveModelSettings>(&cfg),
         decl::<app::NotSavedReason>(&cfg),
+        decl::<app::TurnSubmission>(&cfg),
+        decl::<app::AttachmentRequest>(&cfg),
         decl::<app::RunAcceptance>(&cfg),
         decl::<app::RunSummary>(&cfg),
         decl::<app::RunStatus>(&cfg),
         decl::<app::RunFailureStage>(&cfg),
         decl::<app::RunDetail>(&cfg),
+        decl::<app::TurnView>(&cfg),
+        decl::<app::ContextItem>(&cfg),
+        decl::<app::ContextRole>(&cfg),
+        decl::<app::LineRange>(&cfg),
+        decl::<app::ContextState>(&cfg),
         decl::<app::ProviderBinding>(&cfg),
         decl::<app::ModelRequestView>(&cfg),
         decl::<app::AttemptView>(&cfg),

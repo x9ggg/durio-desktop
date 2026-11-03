@@ -209,6 +209,7 @@ mod tests {
                     input: "say hi",
                     binding: &binding(run_id),
                 },
+                &crate::store::TurnInput::default(),
                 receipt,
             )
             .map(|run| run.id)

@@ -1,6 +1,7 @@
 //! Run 与 Trace 记录（票 03 身份层次、票 11 记录单位、票 19 写入顺序）。
 //!
-//! 一次已接受的输入在一个事务里登记 Session／Task／Turn／AgentInstance／Run；事务提交即 Accepted。
+//! 一次已接受的输入在一个事务里登记 Session／Task／Turn／AgentInstance／Run（继续的目标沿用 Session／Task，
+//! 见 [`super::turns`]）；事务提交即 Accepted。
 //! 每次经中继的模型调用登记一条 ModelRequest 与它的 Attempt；Attempt 只能引用已落盘的 Blob。
 
 use durio_protocol::app::{
@@ -12,6 +13,7 @@ use rusqlite::{OptionalExtension, params};
 use super::CoreStore;
 use super::events::{CommandReceipt, insert_receipt};
 use super::tools::{link_tool_results, record_proposals, source_tool_calls, tool_calls};
+use super::turns::{self, Chain, TurnInput};
 use crate::blob_store::BlobRef;
 use crate::shared::now_millis;
 
@@ -62,6 +64,16 @@ pub enum AcceptError {
     UnknownWorkspace,
     /// 幂等键已被此前受理的命令占用（与之并发的同键提交）：调用方按回执重新核对。
     KeyTaken,
+    /// 要继续的 Task 不存在。
+    UnknownTask,
+    /// 要继续的 Task 属于另一个 Workspace。
+    TaskElsewhere,
+    /// 要继续的 Task 仍有未结束的 Run。
+    TaskBusy(String),
+    /// 要继续的 Task 在准备上下文期间又有了新的 Turn：历史已不是最新。
+    TaskMoved,
+    /// 门控决定不是本 Workspace 放行发送的决定，或已用于另一个 Turn。
+    GateDecision,
     Store(String),
 }
 
@@ -70,23 +82,25 @@ impl CoreStore {
     /// 测试用：产品的受理都带回执（[`Self::accept_run_once`]）。
     #[cfg(test)]
     pub fn accept_run(&mut self, new: NewRun<'_>) -> Result<RunSummary, AcceptError> {
-        self.accept(new, None)
+        self.accept(new, &TurnInput::default(), None)
     }
 
-    /// 在一个事务里登记本次输入的 Session／Task／Turn／AgentInstance／Run，并写下这次命令的回执（票 07）：
-    /// 提交返回即 Accepted，回执与 Run 同时存在或同时不存在。幂等键已被占用时什么都不写
-    /// （[`AcceptError::KeyTaken`]）。
+    /// 在一个事务里登记本次输入的 Turn 与 Run（新目标另建 Session／Task／AgentInstance，继续的目标沿用它们，票 60）、
+    /// 该 Turn 的上下文记录，并写下这次命令的回执（票 07）：提交返回即 Accepted，回执、Turn 与 Run 同时存在或
+    /// 同时不存在。幂等键已被占用时什么都不写（[`AcceptError::KeyTaken`]）。
     pub fn accept_run_once(
         &mut self,
         new: NewRun<'_>,
+        turn: &TurnInput<'_>,
         receipt: &CommandReceipt<'_>,
     ) -> Result<RunSummary, AcceptError> {
-        self.accept(new, Some(receipt))
+        self.accept(new, turn, Some(receipt))
     }
 
     fn accept(
         &mut self,
         new: NewRun<'_>,
+        turn: &TurnInput<'_>,
         receipt: Option<&CommandReceipt<'_>>,
     ) -> Result<RunSummary, AcceptError> {
         let tx = self.conn.transaction().map_err(store_error)?;
@@ -96,7 +110,18 @@ impl CoreStore {
         {
             return Err(AcceptError::KeyTaken);
         }
-        insert_run_chain(&tx, &new, &project_id, &root).map_err(store_error)?;
+        let chain = match turn.task {
+            Some(continuation) => turns::continued_chain(
+                &tx,
+                continuation,
+                new.workspace_id,
+                &new.binding.agent_provider,
+            )?,
+            None => new_chain(&tx, &new, &project_id).map_err(store_error)?,
+        };
+        let turn_id = insert_turn_and_run(&tx, &new, &chain, turn, &project_id, &root)
+            .map_err(store_error)?;
+        turns::record_turn(&tx, &turn_id, new.workspace_id, turn)?;
         let summary = run_summary(&tx, new.run_id).map_err(store_error)?;
         tx.commit().map_err(store_error)?;
         Ok(summary)
@@ -276,6 +301,7 @@ impl CoreStore {
             model_requests: model_requests(&self.conn, run_id)?,
             tool_calls: tool_calls(&self.conn, run_id)?,
             change_batches: super::batches::change_batches(&self.conn, run_id)?,
+            turn: turns::turn_view(&self.conn, run_id)?,
         }))
     }
 
@@ -294,10 +320,13 @@ impl CoreStore {
     }
 }
 
+/// 第 13–16 列：Task、Session、Turn 与它在 Task 中的序号（每个 Turn 触发一个 Run，按受理顺序）。
 const SUMMARY_SELECT: &str =
     "SELECT r.id, r.workspace_id, r.workspace_root, t.input, r.status, r.failure_stage,
     r.status_detail, r.output, r.trace_gap, r.accepted_at, r.ended_at,
-    (SELECT count(*) FROM model_request m WHERE m.run_id = r.id)
+    (SELECT count(*) FROM model_request m WHERE m.run_id = r.id),
+    r.task_id, t.session_id, r.turn_id,
+    (SELECT count(*) FROM run p WHERE p.task_id = r.task_id AND p.rowid <= r.rowid)
     FROM run r JOIN turn t ON t.id = r.turn_id";
 
 const ATTEMPT_SELECT: &str = "SELECT id, attempt_no, method, path, state, recorded_at, sent_at, http_status,
@@ -316,8 +345,13 @@ fn run_summary(conn: &rusqlite::Connection, run_id: &str) -> rusqlite::Result<Ru
 
 fn summary_row(r: &rusqlite::Row<'_>) -> rusqlite::Result<RunSummary> {
     let (id, workspace_id, workspace_root, input) = leading_text_columns(r)?;
+    let (task_id, session_id, turn_id, turn_seq) = turn_columns(r)?;
     Ok(RunSummary {
         id,
+        task_id,
+        session_id,
+        turn_id,
+        turn_seq,
         workspace_id,
         workspace_root,
         input,
@@ -328,6 +362,11 @@ fn summary_row(r: &rusqlite::Row<'_>) -> rusqlite::Result<RunSummary> {
         ended_at: r.get(10)?,
         model_request_count: r.get(11)?,
     })
+}
+
+/// [`SUMMARY_SELECT`] 的第 13–16 列。
+fn turn_columns(r: &rusqlite::Row<'_>) -> rusqlite::Result<(String, String, String, i64)> {
+    Ok((r.get(12)?, r.get(13)?, r.get(14)?, r.get(15)?))
 }
 
 /// [`SUMMARY_SELECT`] 的第 4–6 列：状态、失败阶段、说明。
@@ -408,7 +447,7 @@ fn usage_params(usage: Option<&ReportedUsage>) -> UsageParams<'_> {
     (Some(&u.raw), Some(&u.source), counts)
 }
 
-fn store_error(e: rusqlite::Error) -> AcceptError {
+pub(super) fn store_error(e: rusqlite::Error) -> AcceptError {
     AcceptError::Store(e.to_string())
 }
 
@@ -427,32 +466,52 @@ fn workspace_target(
     .ok_or(AcceptError::UnknownWorkspace)
 }
 
-/// 本次输入的 Session／Task／Turn／AgentInstance／Run，各有独立身份。
-fn insert_run_chain(
+/// 新目标的 Session、Task 与 AgentInstance，各有独立身份。
+fn new_chain(
     tx: &rusqlite::Transaction<'_>,
     new: &NewRun<'_>,
     project_id: &str,
-    root: &str,
-) -> rusqlite::Result<()> {
+) -> rusqlite::Result<Chain> {
     let id = || uuid::Uuid::now_v7().to_string();
-    let (session, task, turn, agent) = (id(), id(), id(), id());
+    let chain = Chain {
+        session: id(),
+        task: id(),
+        agent: id(),
+    };
     let now = now_millis();
-    let b = new.binding;
     tx.execute(
         "INSERT INTO session (id, project_id, created_at) VALUES (?1, ?2, ?3)",
-        params![session, project_id, now],
+        params![chain.session, project_id, now],
     )?;
     tx.execute(
         "INSERT INTO task (id, project_id, workspace_id, session_id, created_at) VALUES (?1, ?2, ?3, ?4, ?5)",
-        params![task, project_id, new.workspace_id, session, now],
-    )?;
-    tx.execute(
-        "INSERT INTO turn (id, session_id, input, accepted_at) VALUES (?1, ?2, ?3, ?4)",
-        params![turn, session, new.input, now],
+        params![chain.task, project_id, new.workspace_id, chain.session, now],
     )?;
     tx.execute(
         "INSERT INTO agent_instance (id, task_id, agent_provider, created_at) VALUES (?1, ?2, ?3, ?4)",
-        params![agent, task, b.agent_provider, now],
+        params![chain.agent, chain.task, new.binding.agent_provider, now],
+    )?;
+    Ok(chain)
+}
+
+/// 本次输入的 Turn（及其交给 Provider 的用户消息）与 Run，返回 Turn 的身份。
+fn insert_turn_and_run(
+    tx: &rusqlite::Transaction<'_>,
+    new: &NewRun<'_>,
+    chain: &Chain,
+    turn: &TurnInput<'_>,
+    project_id: &str,
+    root: &str,
+) -> rusqlite::Result<String> {
+    let turn_id = uuid::Uuid::now_v7().to_string();
+    let now = now_millis();
+    let b = new.binding;
+    if let Some(prompt) = turn.prompt {
+        insert_blob(tx, prompt, now)?;
+    }
+    tx.execute(
+        "INSERT INTO turn (id, session_id, input, accepted_at, prompt_blob) VALUES (?1, ?2, ?3, ?4, ?5)",
+        params![turn_id, chain.session, new.input, now, turn.prompt.map(BlobRef::id)],
     )?;
     tx.execute(
         "INSERT INTO run (id, task_id, turn_id, agent_instance_id, project_id, workspace_id, workspace_root,
@@ -460,12 +519,12 @@ fn insert_run_chain(
             upstream_base_url, relay_endpoint, credential_source, status, accepted_at)
          VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, 'accepted', ?18)",
         params![
-            new.run_id, task, turn, agent, project_id, new.workspace_id, root,
+            new.run_id, chain.task, turn_id, chain.agent, project_id, new.workspace_id, root,
             b.agent_provider, b.sdk_package, b.sdk_version, b.adapter_version, b.model_service,
             b.model_id, b.protocol, b.upstream_base_url, b.relay_endpoint, b.credential_source, now
         ],
     )?;
-    Ok(())
+    Ok(turn_id)
 }
 
 fn binding(conn: &rusqlite::Connection, run_id: &str) -> rusqlite::Result<ProviderBinding> {

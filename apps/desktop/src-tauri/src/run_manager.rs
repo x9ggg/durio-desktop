@@ -22,14 +22,14 @@ use std::collections::HashMap;
 use std::sync::{Arc, Mutex, MutexGuard};
 
 use durio_protocol::app::{
-    AttemptRecords, DirectoryState, EVENT_RUN_CHANGED, EVENT_RUN_OUTPUT, ExecutionBasis,
-    GatewayStatus, GatewayStatusUpdate, IsolationCheck, ModelViewRecord, ProviderBinding,
-    RunAcceptance, RunChanged, RunDetail, RunFailureStage, RunOutputUpdate, RunReadiness,
-    RunStatus, RunSummary, ToolCallRecords, ToolCheck,
+    AttemptRecords, ContextState, DirectoryState, EVENT_RUN_CHANGED, EVENT_RUN_OUTPUT,
+    ExecutionBasis, GatewayStatus, GatewayStatusUpdate, IsolationCheck, ModelViewRecord,
+    ProviderBinding, RunAcceptance, RunChanged, RunDetail, RunFailureStage, RunOutputUpdate,
+    RunReadiness, RunStatus, RunSummary, ToolCallRecords, ToolCheck, TurnSubmission,
 };
 use durio_protocol::control::{
-    AgentProvider, GatewayFrame, HostFrame, PI_SDK_PROVIDER, ProviderStage, RunEvent, RunModel,
-    RunOutcome, ToolExecResult, ToolOutputRef,
+    AgentProvider, GatewayFrame, HostFrame, PI_SDK_PROVIDER, PriorTurn, ProviderStage, RunContext,
+    RunEvent, RunModel, RunOutcome, ToolExecResult, ToolOutputRef,
 };
 use durio_protocol::supervisor::ExecExit;
 use tokio::net::UnixStream;
@@ -44,11 +44,13 @@ use crate::relay::{Relay, RelayDeps, RelayEvent, tool_results};
 use crate::review;
 use crate::shared::{constant_time_eq, unpoisoned};
 use crate::store::{
-    AcceptError, CommandReceipt, CoreStore, EventRecord, NewRun, NewToolCall, Receipted,
-    RegisterError, ResultRequest, ToolCallBlobs, ToolCallEnd, ToolEnd,
+    AcceptError, CommandReceipt, Continuation, CoreStore, EventRecord, NewRun, NewToolCall,
+    PriorTurnRecord, Receipted, RegisterError, ResultRequest, ToolCallBlobs, ToolCallEnd, ToolEnd,
+    TurnInput,
 };
 use crate::supervisor::{Authorized, ExecOutcome, Supervisor, SupervisorHub};
 use crate::toolchain::Toolchain;
+use crate::turn_context;
 use crate::write_lease::{WriteCoordinator, WriteLease, WriteScope};
 
 /// 等待中继记下提出该工具调用的响应的上限。
@@ -57,6 +59,7 @@ const PROPOSAL_WAIT: std::time::Duration = std::time::Duration::from_secs(10);
 const SHELL_TOOL: &str = "bash";
 const EXECUTOR: &str = "executionSupervisor";
 
+const UNKNOWN_TASK: &str = "要继续的任务不存在";
 /// 提交一次输入的命令在回执里的作用范围（票 07：幂等键按作用范围唯一）。
 const START_RUN: &str = "startRun";
 /// 幂等键的长度上限（界面铸造的是 UUID）。
@@ -67,9 +70,19 @@ const REORDER_WAIT: std::time::Duration = std::time::Duration::from_secs(5);
 #[cfg(test)]
 const REORDER_WAIT: std::time::Duration = std::time::Duration::from_millis(500);
 
-/// 提交内容的摘要：Workspace 与（已脱敏的）输入。同键同摘要即同一次提交。
-fn start_content(workspace_id: &str, input: &str) -> String {
-    sha256_hex(&format!("{workspace_id}\n{input}"))
+/// 提交内容的摘要：Workspace、继续的 Task、输入、附件与门控决定（脱敏后）。同键同摘要即同一次提交。
+fn start_content(submission: &TurnSubmission, input: &str, redactor: &Redactor) -> String {
+    let TurnSubmission {
+        workspace_id,
+        task_id,
+        attachments,
+        gate_decision,
+        ..
+    } = submission;
+    let content =
+        serde_json::to_string(&(workspace_id, task_id, input, attachments, gate_decision))
+            .expect("提交内容可序列化");
+    sha256_hex(&redactor.redact(&content))
 }
 
 /// 事件内容的摘要：脱敏后的线上形式的 SHA-256。核心库只存它，不存内容（流式输出的片段可能含秘密的一部分）。
@@ -178,6 +191,12 @@ type DispatchChecked = Box<dyn Fn(&ToolKey) + Send + Sync>;
 struct ModelPath {
     service: ModelService,
     relay: Relay,
+}
+
+/// 继续的 Task：它的身份与准备历史时读到的最后一个 Turn（票 60）。
+struct Continued {
+    task_id: String,
+    last_turn: String,
 }
 
 /// 一次派发所需的全部前提：中继、模型服务与 Gateway 声明的 Pi Provider。
@@ -505,30 +524,27 @@ impl RunManager {
     }
 
     /// 受理一次输入。返回时 Run 已在核心库登记（Accepted）；派发失败也如实记在该 Run 上。
-    /// 同一幂等键、同一内容（Workspace 与输入）此前已受理时返回原 Run 及其已知状态，不再创建或派发；
-    /// 同一幂等键用于另一内容是冲突（票 07）。回执与 Run 在同一事务里提交。
-    pub fn start_run(
-        &self,
-        workspace_id: &str,
-        input: &str,
-        idempotency_key: &str,
-    ) -> Result<RunAcceptance, String> {
-        let input = input.trim();
+    /// 同一幂等键、同一内容（Workspace、Task、输入、附件与门控决定）此前已受理时返回原 Run 及其已知状态，
+    /// 不再创建、准备或派发；同一幂等键用于另一内容是冲突（票 07）。受理前准备 Turn 的上下文（票 60）：
+    /// 准备不成（附件不能按原样发送、历史或快照读写失败）时不受理，什么都不发送。
+    pub fn start_run(&self, submission: &TurnSubmission) -> Result<RunAcceptance, String> {
+        let input = submission.input.trim();
         if input.is_empty() {
             return Err("输入为空".into());
         }
-        if idempotency_key.is_empty() || idempotency_key.len() > MAX_IDEMPOTENCY_KEY {
+        let key = &submission.idempotency_key;
+        if key.is_empty() || key.len() > MAX_IDEMPOTENCY_KEY {
             return Err("提交缺少有效的幂等键".into());
         }
-        let content = start_content(workspace_id, &self.redactor.redact(input));
+        let content = start_content(submission, input, &self.redactor);
         let receipt = CommandReceipt {
             scope: START_RUN,
-            key: idempotency_key,
+            key,
             content_sha256: &content,
         };
         match self.receipted(&receipt)? {
             Some(earlier) => Ok(earlier),
-            None => self.accept_new(workspace_id, input, &receipt),
+            None => self.accept_new(submission, input, &receipt),
         }
     }
 
@@ -550,10 +566,11 @@ impl RunManager {
 
     fn accept_new(
         &self,
-        workspace_id: &str,
+        submission: &TurnSubmission,
         input: &str,
         receipt: &CommandReceipt<'_>,
     ) -> Result<RunAcceptance, String> {
+        let workspace_id = submission.workspace_id.as_str();
         let status = self.gateway.status().borrow().status.clone();
         let (
             Route {
@@ -561,8 +578,16 @@ impl RunManager {
                 service: model,
                 provider,
             },
-            identity,
+            (root, identity),
         ) = self.admit(workspace_id, &status)?;
+        let (continuation, history) = self.history(submission.task_id.as_deref())?;
+        let prepared = turn_context::prepare(
+            std::path::Path::new(&root),
+            input,
+            &submission.attachments,
+            &self.redactor,
+            &self.blobs,
+        )?;
         let run_id = uuid::Uuid::now_v7().to_string();
         let endpoint = relay.endpoint(&run_id);
         let binding = ProviderBinding {
@@ -583,7 +608,16 @@ impl RunManager {
             input: &self.redactor.redact(input),
             binding: &binding,
         };
-        let Some(accepted) = self.accept_once(new, receipt)? else {
+        let turn = TurnInput {
+            task: continuation.as_ref().map(|c| Continuation {
+                task_id: &c.task_id,
+                last_turn: &c.last_turn,
+            }),
+            prompt: Some(&prepared.prompt),
+            context: &prepared.records,
+            gate_decision: submission.gate_decision.as_deref(),
+        };
+        let Some(accepted) = self.accept_once(new, &turn, receipt)? else {
             // 同一键的另一次提交刚刚先受理：按它的回执答复。
             return self
                 .receipted(receipt)?
@@ -609,7 +643,12 @@ impl RunManager {
             run_id: run_id.clone(),
             provider: PI_SDK_PROVIDER.into(),
             workspace_root: accepted.workspace_root.clone(),
-            input: input.to_owned(),
+            input: prepared.prompt_text,
+            context: RunContext {
+                instructions: prepared.instructions,
+                project_facts: prepared.project_facts,
+                history,
+            },
             model: RunModel {
                 id: model.model_id().to_owned(),
                 api: model.view.protocol.clone(),
@@ -636,14 +675,68 @@ impl RunManager {
     fn accept_once(
         &self,
         new: NewRun<'_>,
+        turn: &TurnInput<'_>,
         receipt: &CommandReceipt<'_>,
     ) -> Result<Option<RunSummary>, String> {
-        match self.store()?.accept_run_once(new, receipt) {
-            Ok(accepted) => Ok(Some(accepted)),
-            Err(AcceptError::KeyTaken) => Ok(None),
-            Err(AcceptError::UnknownWorkspace) => Err("Workspace 不存在".to_owned()),
-            Err(AcceptError::Store(detail)) => Err(format!("登记 Run 失败：{detail}")),
-        }
+        let refused = match self.store()?.accept_run_once(new, turn, receipt) {
+            Ok(accepted) => return Ok(Some(accepted)),
+            Err(AcceptError::KeyTaken) => return Ok(None),
+            Err(AcceptError::UnknownWorkspace) => "Workspace 不存在".to_owned(),
+            Err(AcceptError::UnknownTask) => UNKNOWN_TASK.to_owned(),
+            Err(AcceptError::TaskElsewhere) => "要继续的任务属于另一个 Workspace".to_owned(),
+            Err(AcceptError::TaskBusy(run)) => {
+                format!("这个任务的 Run {run} 尚未结束，结束后再继续")
+            }
+            Err(AcceptError::TaskMoved) => "这个任务在准备期间有了新的输入，请重新发送".to_owned(),
+            Err(AcceptError::GateDecision) => {
+                "未保存门控的决定无效或已用于另一次发送，没有发送".to_owned()
+            }
+            Err(AcceptError::Store(detail)) => format!("登记 Run 失败：{detail}"),
+        };
+        Err(refused)
+    }
+
+    /// 继续 `task` 时它的身份与最后一个 Turn，以及此前各 Turn 交给 Provider 的用户消息与回复（票 60）。
+    /// 用户消息的记录缺失或损坏时不重建历史，不受理（不以输入或别的内容冒充当时发送的消息）。
+    fn history(&self, task: Option<&str>) -> Result<(Option<Continued>, Vec<PriorTurn>), String> {
+        let Some(task) = task else {
+            return Ok((None, Vec::new()));
+        };
+        let turns = self
+            .store()?
+            .task_turns(task)
+            .map_err(|e| format!("读取任务的历史失败：{e}"))?;
+        let last = turns.last().ok_or(UNKNOWN_TASK)?.turn_id.clone();
+        let history = turns
+            .into_iter()
+            .map(|turn| self.prior_turn(turn))
+            .collect::<Result<_, _>>()?;
+        let continued = Continued {
+            task_id: task.to_owned(),
+            last_turn: last,
+        };
+        Ok((Some(continued), history))
+    }
+
+    fn prior_turn(&self, turn: PriorTurnRecord) -> Result<PriorTurn, String> {
+        let prompt = match &turn.prompt_blob {
+            // 早于票 60 的 Turn 交出的就是输入本身。
+            None => turn.input,
+            Some(id) => self
+                .blobs
+                .get_verified(id)
+                .map(|bytes| String::from_utf8_lossy(&bytes).into_owned())
+                .map_err(|e| {
+                    format!(
+                        "无法重建此前的对话：Turn {} 交给模型的用户消息记录缺失或损坏（{e}），未开始新 Run",
+                        turn.turn_id
+                    )
+                })?,
+        };
+        Ok(PriorTurn {
+            prompt,
+            reply: turn.reply.filter(|reply| !reply.is_empty()),
+        })
     }
 
     /// 开始新 Run 的前提：派发路径、执行条件（隔离自检与项目工具链）与 Workspace 目录，缺一不受理。
@@ -651,27 +744,31 @@ impl RunManager {
         &'a self,
         workspace_id: &str,
         status: &'a GatewayStatus,
-    ) -> Result<(Route<'a>, Option<durio_platform::DirectoryIdentity>), String> {
+    ) -> Result<
+        (
+            Route<'a>,
+            (String, Option<durio_platform::DirectoryIdentity>),
+        ),
+        String,
+    > {
         let route = route(&self.model, status)?;
         self.execution_basis()?;
         Ok((route, self.workspace_usable(workspace_id)?))
     }
 
     /// 目录不可用（票 22／49）的 Workspace 不开始新 Run：受理前由宿主读取目录，不依赖界面是否禁用发送。
-    /// Workspace 不存在时交给受理步骤报告。返回登记时的目录身份（写入归属据此识别同一目录）。
+    /// 返回根目录（上下文从这里读取）与登记时的目录身份（写入归属据此识别同一目录）。
     fn workspace_usable(
         &self,
         workspace_id: &str,
-    ) -> Result<Option<durio_platform::DirectoryIdentity>, String> {
+    ) -> Result<(String, Option<durio_platform::DirectoryIdentity>), String> {
         let root = self
             .store()?
             .workspace_root(workspace_id)
             .map_err(|e| format!("读取 Workspace 失败：{e}"))?;
-        let Some((root, recorded)) = root else {
-            return Ok(None);
-        };
+        let (root, recorded) = root.ok_or("Workspace 不存在")?;
         match crate::workspace::directory_state(&root, recorded) {
-            DirectoryState::Available { .. } => Ok(recorded),
+            DirectoryState::Available { .. } => Ok((root, recorded)),
             DirectoryState::Unavailable { problem } => {
                 Err(format!("目录不可用，未开始新 Run：{root}（{problem:?}）"))
             }
@@ -695,6 +792,27 @@ impl RunManager {
             d.run = self.with_gap(d.run);
             d
         }))
+    }
+
+    /// Run 的 Turn 上下文中第 `ordinal` 项实际交给模型的内容（票 60）；快照缺失时为 None。
+    /// 只交出与记录的内容标识一致的字节：损坏如实报告，不当作缺失，也不以其他字节冒充。
+    pub fn context_content(&self, run_id: &str, ordinal: i64) -> Result<Option<String>, String> {
+        let detail = self.run_detail(run_id)?.ok_or("Run 不存在")?;
+        let item = detail
+            .turn
+            .context
+            .unwrap_or_default()
+            .into_iter()
+            .find(|item| item.ordinal == ordinal)
+            .ok_or("没有这项上下文记录")?;
+        let ContextState::Sent { snapshot, .. } = item.state else {
+            return Err("这项上下文没有交给模型的内容".into());
+        };
+        match self.blobs.get_verified(&snapshot) {
+            Ok(bytes) => Ok(Some(String::from_utf8_lossy(&bytes).into_owned())),
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(None),
+            Err(e) => Err(format!("上下文快照读取失败（Blob {snapshot}）：{e}")),
+        }
     }
 
     /// Attempt 的请求与响应原始记录，从 Blob 库读取；Blob 缺失时对应项为 None（内容缺失）。

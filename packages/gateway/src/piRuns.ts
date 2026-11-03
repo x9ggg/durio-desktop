@@ -1,6 +1,7 @@
 // Pi SDK adapter（票 07、票 25）：Pi 的 Agent Loop 在 Gateway 进程内运行。
 // 模型只经宿主为本 Run 开的中继端点访问：Pi 的 Model.baseUrl 指向中继，凭证是本 Run 的中继 token。
 // 不加载用户既有的 Pi 扩展、技能、上下文文件或默认工具；关闭会额外发送模型请求的重试、压缩与缓存预热。
+// 说明文件、项目事实与同一 Task 此前的 Turn 只来自宿主在 StartRun 中交来的上下文（票 60）。
 // 唯一的工具是 `bash`，经 BashOperations 委派给宿主执行（票 45，Host Tool Execution）：Gateway 不自行运行命令，
 // 也不把 Pi 给的工作目录与 Gateway 环境交出去；宿主在本 Run 的 Workspace 内以自己构造的环境执行。
 // 宿主只交回完整输出的 Blob 引用；Gateway 经读取短连接取回并核对后才交给 Pi，取不回时报告宿主并中止本 Run。
@@ -24,6 +25,8 @@ import {
   PI_SDK_PROVIDER,
   type AgentProvider,
   type HostFrame,
+  type PriorTurn,
+  type RunContext,
   type RunOutcome,
   type ToolExecResult,
   type ToolOutputRef,
@@ -166,17 +169,20 @@ function hostBashTool(cwd: string, operationsFor: (toolCallId: string) => BashOp
   });
 }
 
-/** 不加载任何用户或项目资源：没有扩展、技能、提示模板、AGENTS.md。 */
-function noResources(): ResourceLoader {
+/**
+ * Pi 不自行加载任何用户或项目资源：没有扩展、技能、提示模板。说明文件与项目事实只用宿主读好并记录的内容（票 60）。
+ */
+function hostResources({ instructions, projectFacts }: RunContext): ResourceLoader {
+  const agentsFiles = instructions.map(({ path, content }) => ({ path, content }));
   return {
     getExtensions: () => ({ extensions: [], errors: [], runtime: createExtensionRuntime() }),
     getSkills: () => ({ skills: [], diagnostics: [] }),
     getPrompts: () => ({ prompts: [], diagnostics: [] }),
     getThemes: () => ({ themes: [], diagnostics: [] }),
-    getAgentsFiles: () => ({ agentsFiles: [] }),
+    getAgentsFiles: () => ({ agentsFiles }),
     getSystemPrompt: () => SYSTEM_PROMPT,
     getSystemPromptSource: () => undefined,
-    getAppendSystemPrompt: () => [],
+    getAppendSystemPrompt: () => (projectFacts === null ? [] : [projectFacts]),
     getAppendSystemPromptSources: () => [],
     extendResources: () => {},
     reload: async () => {},
@@ -221,15 +227,48 @@ async function createSession(
     model,
     thinkingLevel: 'off',
     modelRuntime,
-    resourceLoader: noResources(),
+    resourceLoader: hostResources(command.context),
     noTools: 'all',
     tools: ['bash'],
     customTools: [hostBashTool(cwd, operationsFor)],
-    sessionManager: SessionManager.inMemory(cwd),
+    sessionManager: priorTurns(cwd, command.context.history, route.id),
     settingsManager: SettingsManager.inMemory(SETTINGS),
   });
   return session;
 }
+
+/**
+ * 同一 Task 此前的 Turn（宿主记录的用户消息与回复）作为本 Run 的 Pi 会话起点：只在内存里，不写 Provider 数据目录。
+ * 回复没有用量与响应身份，Pi 只把其文本交给模型。
+ */
+function priorTurns(cwd: string, history: PriorTurn[], modelId: string): SessionManager {
+  const session = SessionManager.inMemory(cwd);
+  const timestamp = Date.now();
+  for (const { prompt, reply } of history) {
+    session.appendMessage({ role: 'user', content: prompt, timestamp });
+    if (reply === null) continue;
+    session.appendMessage({
+      role: 'assistant',
+      content: [{ type: 'text', text: reply }],
+      api: SUPPORTED_API,
+      provider: RELAY_PROVIDER,
+      model: modelId,
+      usage: NO_USAGE,
+      stopReason: 'stop',
+      timestamp,
+    });
+  }
+  return session;
+}
+
+const NO_USAGE = {
+  input: 0,
+  output: 0,
+  cacheRead: 0,
+  cacheWrite: 0,
+  totalTokens: 0,
+  cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, total: 0 },
+};
 
 /** Pi 结束后的实际结果：依据最后一条 assistant 消息的 stopReason。 */
 export function outcomeOf(

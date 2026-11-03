@@ -19,6 +19,7 @@ mod supervisor;
 #[cfg(test)]
 mod test_support;
 mod toolchain;
+mod turn_context;
 mod workspace;
 mod write_lease;
 
@@ -31,7 +32,7 @@ use durio_protocol::app::{
     OpenWorkspace, RecoveredDraft, RegisterToolchain, RunAcceptance, RunDetail, RunReadiness,
     RunSummary, SaveAs, SaveAsOutcome, SaveFile, SaveModelSettings, SaveOutcome, SearchOutcome,
     SearchQuery, StartupReport, ToolCallRecords, ToolCandidate, ToolchainDiscovery, ToolchainView,
-    WatchState, Workspace, WorkspaceView,
+    TurnSubmission, WatchState, Workspace, WorkspaceView,
 };
 use host::{BlockedStartup, Host, Launched};
 use model_service::ModelSources;
@@ -263,14 +264,14 @@ fn run_readiness(host: State<'_, Host>) -> RunReadiness {
     host.runs.readiness()
 }
 
+/// 受理一次输入（票 07、票 60）。准备上下文要读 Workspace 文件，不在主线程上做。
 #[tauri::command]
-fn start_run(
+async fn start_run(
     host: State<'_, Host>,
-    workspace_id: String,
-    input: String,
-    idempotency_key: String,
+    submission: TurnSubmission,
 ) -> Result<RunAcceptance, String> {
-    host.runs.start_run(&workspace_id, &input, &idempotency_key)
+    let runs = host.runs.clone();
+    off_main(move || runs.start_run(&submission)).await?
 }
 
 #[tauri::command]
@@ -281,6 +282,17 @@ fn list_runs(host: State<'_, Host>) -> Result<Vec<RunSummary>, String> {
 #[tauri::command]
 fn run_detail(host: State<'_, Host>, run_id: String) -> Result<Option<RunDetail>, String> {
     host.runs.run_detail(&run_id)
+}
+
+/// Run 的 Turn 上下文中一项实际交给模型的内容（票 60）；快照缺失时为 None。
+#[tauri::command]
+async fn turn_context_content(
+    host: State<'_, Host>,
+    run_id: String,
+    ordinal: i64,
+) -> Result<Option<String>, String> {
+    let runs = host.runs.clone();
+    off_main(move || runs.context_content(&run_id, ordinal)).await?
 }
 
 #[tauri::command]
@@ -425,6 +437,7 @@ fn main() {
             list_runs,
             run_detail,
             attempt_records,
+            turn_context_content,
             tool_call_records,
             review_batches,
             review_diff,

@@ -211,6 +211,18 @@ async fn fx_supervised(
     }
 }
 
+/// 一次新目标的提交：没有附件、没有未保存门控的决定。
+fn new_turn(workspace_id: &str, input: &str, key: &str) -> TurnSubmission {
+    TurnSubmission {
+        workspace_id: workspace_id.to_owned(),
+        task_id: None,
+        input: input.to_owned(),
+        attachments: vec![],
+        gate_decision: None,
+        idempotency_key: key.to_owned(),
+    }
+}
+
 /// 新的幂等键（界面每次提交铸造一个）。
 fn key() -> String {
     uuid::Uuid::now_v7().to_string()
@@ -272,13 +284,24 @@ async fn registered_toolchain(
 impl Fx {
     /// 以新的幂等键提交一次输入，返回受理的 Run。
     fn start(&self, input: &str) -> RunSummary {
-        match self.manager.start_run(&self.workspace_id, input, &key()) {
+        match self
+            .manager
+            .start_run(&new_turn(&self.workspace_id, input, &key()))
+        {
             Ok(RunAcceptance::Accepted {
                 run,
                 replayed: false,
             }) => run,
             other => panic!("a new submission is accepted as a new run: {other:?}"),
         }
+    }
+
+    /// 先保存这次输入的用户消息（票 60：受理前必须落盘），之后 Blob 库变得不可写时，只有中继的记录写不进去。
+    fn keep_prompt(&self, input: &str) {
+        self.manager
+            .blobs
+            .put(input.as_bytes(), "text/plain; charset=utf-8")
+            .unwrap();
     }
 
     /// 等 Run 结束（含中继在响应结束后的落盘）。
@@ -642,6 +665,7 @@ async fn when_the_trace_cannot_be_recorded_the_run_stops_and_shows_the_gap() {
     // 请求阶段：Blob 库不可写 → 请求不发往上游。
     let blobs = fx.data.join("blobs");
     std::fs::create_dir_all(&blobs).unwrap();
+    fx.keep_prompt("hello");
     std::fs::set_permissions(&blobs, std::fs::Permissions::from_mode(0o500)).unwrap();
     let before_send = fx.start("hello");
     let before_send = fx.finished(&before_send.id).await;
@@ -698,7 +722,7 @@ async fn without_a_model_service_or_a_pi_capable_gateway_no_run_is_accepted() {
     assert!(
         unconfigured
             .manager
-            .start_run(&unconfigured.workspace_id, "hi", &key())
+            .start_run(&new_turn(&unconfigured.workspace_id, "hi", &key()))
             .is_err()
     );
     assert!(unconfigured.manager.runs().unwrap().is_empty());
@@ -712,7 +736,7 @@ async fn without_a_model_service_or_a_pi_capable_gateway_no_run_is_accepted() {
     assert!(
         no_pi
             .manager
-            .start_run(&no_pi.workspace_id, "hi", &key())
+            .start_run(&new_turn(&no_pi.workspace_id, "hi", &key()))
             .is_err()
     );
     assert!(no_pi.manager.runs().unwrap().is_empty());
@@ -728,7 +752,7 @@ async fn a_refused_model_id_keeps_runs_blocked_and_the_reason_shown_never_carrie
     let shown = serde_json::to_string(&readiness).unwrap();
     let refused = fx
         .manager
-        .start_run(&fx.workspace_id, "hi", &key())
+        .start_run(&new_turn(&fx.workspace_id, "hi", &key()))
         .unwrap_err();
 
     assert!(blocked.contains("模型 ID"), "{blocked}");
@@ -758,7 +782,7 @@ async fn a_run_in_a_workspace_whose_folder_became_unavailable_is_refused_by_the_
     std::fs::remove_dir_all(&fx.workspace).unwrap();
     let refused = fx
         .manager
-        .start_run(&fx.workspace_id, "hello", &key())
+        .start_run(&new_turn(&fx.workspace_id, "hello", &key()))
         .unwrap_err();
 
     assert!(refused.contains("目录不可用"), "{refused}");
@@ -804,7 +828,7 @@ async fn a_run_in_a_workspace_whose_folder_was_replaced_is_refused_by_the_host()
     std::fs::create_dir(&fx.workspace).unwrap();
     let refused = fx
         .manager
-        .start_run(&fx.workspace_id, "hello", &key())
+        .start_run(&new_turn(&fx.workspace_id, "hello", &key()))
         .unwrap_err();
 
     assert!(refused.contains("目录不可用"), "{refused}");
@@ -904,6 +928,7 @@ async fn a_trace_gap_asks_the_gateway_to_stop_the_run() {
     let fx = fx_with(Model::Fake, |area| probing_gateway(area, &probe, "")).await;
     let blobs = fx.data.join("blobs");
     std::fs::create_dir_all(&blobs).unwrap();
+    fx.keep_prompt("hello");
     std::fs::set_permissions(&blobs, std::fs::Permissions::from_mode(0o500)).unwrap();
 
     let run = fx.start("hello");
@@ -2783,7 +2808,7 @@ async fn a_run_in_an_overlapping_workspace_waits_for_write_ownership_then_takes_
     assert!(fx.appears(&fx.workspace.join("durio-shell.pid")).await);
     let second = fx
         .manager
-        .start_run(&nested_id, "durio-fake:shell-ok", &key())
+        .start_run(&new_turn(&nested_id, "durio-fake:shell-ok", &key()))
         .unwrap();
     let RunAcceptance::Accepted { run: second, .. } = second else {
         panic!("accepted: {second:?}");
@@ -3076,7 +3101,7 @@ async fn no_run_starts_while_the_toolchain_is_unregistered_or_no_longer_matches(
     let blocked = fx.manager.readiness().blocked.expect("blocked");
     let refused = fx
         .manager
-        .start_run(&fx.workspace_id, "durio-fake:shell-ok", &key());
+        .start_run(&new_turn(&fx.workspace_id, "durio-fake:shell-ok", &key()));
 
     assert!(blocked.contains("项目工具链"), "{blocked}");
     let Err(reason) = refused else {
@@ -3123,7 +3148,7 @@ async fn no_run_starts_after_a_failed_isolation_self_check_and_the_reason_stays_
     let readiness = fx.manager.readiness();
     let refused = fx
         .manager
-        .start_run(&fx.workspace_id, "durio-fake:shell-ok", &key());
+        .start_run(&new_turn(&fx.workspace_id, "durio-fake:shell-ok", &key()));
 
     let durio_protocol::app::IsolationCheck::Failed { detail } = &readiness.isolation else {
         panic!("the self-check fails: {readiness:?}");
@@ -3272,7 +3297,7 @@ async fn a_batch_result_is_recorded_before_the_next_overlapping_writer_takes_own
     assert!(fx.appears(&fx.workspace.join("durio-shell.pid")).await);
     let second = fx
         .manager
-        .start_run(&nested_id, "durio-fake:shell-ok", &key())
+        .start_run(&new_turn(&nested_id, "durio-fake:shell-ok", &key()))
         .unwrap();
     let RunAcceptance::Accepted { run: second, .. } = second else {
         panic!("accepted: {second:?}");
@@ -3302,3 +3327,4 @@ async fn a_batch_result_is_recorded_before_the_next_overlapping_writer_takes_own
 }
 
 mod replay;
+mod turns;

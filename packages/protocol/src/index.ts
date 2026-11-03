@@ -1,6 +1,6 @@
 // 由 crates/protocol 生成，勿手改；更新请运行 `pnpm protocol:gen`。
 
-export const PROTOCOL_VERSION = 5;
+export const PROTOCOL_VERSION = 6;
 export const ENV_SOCKET = "DURIO_CONTROL_SOCKET";
 export const ENV_TOKEN = "DURIO_CONTROL_TOKEN";
 export const ENV_INSTANCE = "DURIO_GATEWAY_INSTANCE";
@@ -70,12 +70,60 @@ export type HostFrame = { "type": "welcome", protocolVersion: number, gatewayIns
 /**
  * 本 Run 的 Workspace 根目录（宿主规范化后的绝对路径）。
  */
-workspaceRoot: string, input: string, model: RunModel, 
+workspaceRoot: string, 
+/**
+ * 本 Turn 交给 Provider 的用户消息：用户输入及其附件快照，由宿主组成并已保存（票 60）。
+ */
+input: string, 
+/**
+ * 宿主为本 Run 准备的上下文（票 60）。
+ */
+context: RunContext, model: RunModel, 
 /**
  * 本 Run 读取工具输出的 token（[`GatewayFrame::ReadToolOutput`]）。只在宿主与 Gateway 的内存里；
  * Run 结束、停止、出现记录缺口或 Gateway 断开即失效。
  */
 toolOutputToken: string, } | { "type": "abortRun", runId: string, reason: string, } | { "type": "toolExecFinished", runId: string, callId: string, result: ToolExecResult, } | { "type": "runEventsAcked", runId: string, seq: number, };
+
+/**
+ * 宿主为一个 Run 准备的上下文（票 60、票 22「说明文件」）。全部内容由宿主读取并已记录；Gateway 只把它交给
+ * Provider，不自行读取项目文件，也不保存在 Provider 的数据目录里。这些文本只进入模型上下文，不改变任何授权。
+ */
+export type RunContext = { 
+/**
+ * Run 开始时按优先级加载的 Workspace 根说明文件（已按注入上限截断）。
+ */
+instructions: Array<InstructionText>, 
+/**
+ * 宿主从项目清单读出的事实（包管理器、项目脚本），只读取、不执行；没有可用清单时为 None。
+ */
+projectFacts: string | null, 
+/**
+ * 同一 Task 此前的 Turn，按受理顺序：当时交给 Provider 的用户消息与该 Run 记录的回复。
+ */
+history: Array<PriorTurn>, };
+
+/**
+ * 一份交给 Provider 的说明文件内容。
+ */
+export type InstructionText = { 
+/**
+ * 相对 Workspace 根目录的路径。
+ */
+path: string, content: string, };
+
+/**
+ * 同一 Task 中较早的一个 Turn。
+ */
+export type PriorTurn = { 
+/**
+ * 当时交给 Provider 的用户消息。
+ */
+prompt: string, 
+/**
+ * 该 Run 记录的回复（已脱敏）；没有回复时为 None。
+ */
+reply: string | null, };
 
 /**
  * Provider 访问模型的方式：只经宿主的每 Run 中继端点。真实上游凭证不在这里。
@@ -571,6 +619,28 @@ export type SaveModelSettings = { "outcome": "saved", view: ModelSettingsView, }
 export type NotSavedReason = { "kind": "invalid", field: ModelSettingsField, detail: string, } | { "kind": "carriesCredential", field: ModelSettingsField, } | { "kind": "keychain", problem: CredentialProblem, } | { "kind": "store", detail: string, credentialWritten: boolean, };
 
 /**
+ * UI 提交的一次输入（票 07、票 60）。界面为每次提交铸造幂等键；没有收到受理结果时以同一键、同一内容重试。
+ */
+export type TurnSubmission = { workspaceId: string, 
+/**
+ * 继续的 Task（同一目标的下一 Turn）；None 表示新目标，建立新的 Session／Task。
+ */
+taskId: string | null, input: string, 
+/**
+ * 用户加入这一 Turn 的文件或选区，按加入顺序；发送时由宿主读取并保存内容快照。
+ */
+attachments: Array<AttachmentRequest>, 
+/**
+ * 发送前未保存门控的决定（票 51，[`GateDecision`] 登记后的身份）；没有未保存缓冲时为 None。
+ */
+gateDecision: string | null, idempotencyKey: string, };
+
+/**
+ * 用户加入下一 Turn 的一项上下文（票 22「添加到上下文」）。路径相对当前 Workspace 根目录。
+ */
+export type AttachmentRequest = { "kind": "file", path: string, } | { "kind": "selection", path: string, startLine: number, endLine: number, text: string, base: string, };
+
+/**
  * 宿主对一次提交的受理结果（票 07、票 19）。界面为每次提交铸造幂等键，没有收到受理结果时以同一键、同一内容
  * 重试；宿主在核心库提交事务之后才返回受理。
  */
@@ -579,7 +649,15 @@ export type RunAcceptance = { "kind": "accepted", run: RunSummary, replayed: boo
 /**
  * 从核心库读回的 Run。
  */
-export type RunSummary = { id: string, workspaceId: string, workspaceRoot: string, 
+export type RunSummary = { id: string, 
+/**
+ * 本 Run 推进的 Task 与其 Session；同一目标的后续 Turn 沿用它们（票 03、票 60）。
+ */
+taskId: string, sessionId: string, 
+/**
+ * 本 Run 由哪个 Turn 触发，以及它是该 Task 的第几个 Turn（从 1 开始，按受理顺序）。
+ */
+turnId: string, turnSeq: number, workspaceId: string, workspaceRoot: string, 
 /**
  * 本次已接受的用户输入（Turn）。
  */
@@ -604,7 +682,52 @@ export type RunDetail = { run: RunSummary, binding: ProviderBinding, modelReques
 /**
  * 本 Run 建立过的 Change Batch，按建立顺序。
  */
-changeBatches: Array<ChangeBatchView>, };
+changeBatches: Array<ChangeBatchView>, 
+/**
+ * 触发本 Run 的 Turn 及其上下文记录。
+ */
+turn: TurnView, };
+
+/**
+ * 一个 Turn 的来源与上下文（票 60、票 11「用户输入与准备」）。
+ */
+export type TurnView = { id: string, 
+/**
+ * 发送前未保存门控的选择（票 51）；发送时没有未保存缓冲为 None。
+ */
+gateChoice: GateChoice | null, 
+/**
+ * Run 开始时加载的说明文件、读取的项目清单与用户加入的附件，按准备顺序。None 表示该 Turn 受理时
+ * 没有记录上下文（早于票 60 的 Run：只交出了输入本身）。
+ */
+context: Array<ContextItem> | null, };
+
+/**
+ * 一项上下文记录：从哪里来、依据的文件版本，以及实际交给模型的内容或没有交出的原因。
+ */
+export type ContextItem = { 
+/**
+ * 在本 Turn 上下文中的序号，从 1 开始。
+ */
+ordinal: number, role: ContextRole, 
+/**
+ * 相对 Workspace 根目录的路径；项目事实没有单一路径，为 None。
+ */
+path: string | null, 
+/**
+ * 选区的行范围（含两端）；整个文件为 None。
+ */
+lines: LineRange | null, 
+/**
+ * 读取时的磁盘版本；没有读到文件时为 None。
+ */
+version: FileVersion | null, state: ContextState, };
+
+export type ContextRole = "instructionFile" | "projectManifest" | "projectFacts" | "attachment";
+
+export type LineRange = { start: number, end: number, };
+
+export type ContextState = { "state": "sent", snapshot: string, bytes: number, truncated: boolean, } | { "state": "read" } | { "state": "notLoaded", reason: string, } | { "state": "absent" } | { "state": "missing", reason: string, };
 
 /**
  * Run 接受时固定的 Provider Binding 与模型路径。

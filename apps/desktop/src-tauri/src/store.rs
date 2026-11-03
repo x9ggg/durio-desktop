@@ -6,7 +6,8 @@
 //! 票 55 在 ToolCall 上记下执行它的有效授权；
 //! 票 51 加缓冲草稿、未保存门控决定与用户保存结果（见 [`buffers`]）；
 //! 票 62 加 Change Batch 的结果与改动接受（见 [`review`]）；
-//! 票 56 加命令受理回执与 Gateway 事件流（见 [`events`]）。
+//! 票 56 加命令受理回执与 Gateway 事件流（见 [`events`]）；
+//! 票 60 加同一 Task 的多个 Turn 与每个 Turn 的上下文记录（见 [`turns`]）。
 
 use std::sync::{Arc, Mutex, MutexGuard};
 
@@ -29,6 +30,7 @@ mod runs;
 mod startup;
 mod toolchain;
 mod tools;
+mod turns;
 pub use batches::{BaselineEntry, BaselineObject};
 #[cfg(test)]
 pub use buffers::SaveRow;
@@ -39,6 +41,7 @@ pub use events::{CommandReceipt, EventRecord, Receipted};
 pub use review::{ReviewBatch, WrittenSave};
 pub use runs::{AcceptError, AttemptEnd, BeginError, NewRun};
 pub use tools::{NewToolCall, RegisterError, ResultRequest, ToolCallBlobs, ToolCallEnd, ToolEnd};
+pub use turns::{ContextOutcome, ContextRecord, Continuation, PriorTurnRecord, TurnInput};
 
 /// 按顺序执行的 schema 迁移；`PRAGMA user_version` 记录已执行到第几条。启动时的执行方式见 [`startup`]。
 const MIGRATIONS: &[&str] = &["
@@ -524,6 +527,36 @@ const MIGRATIONS: &[&str] = &["
         detail TEXT NOT NULL,
         recorded_at INTEGER NOT NULL,
         PRIMARY KEY (run_id, from_seq)
+    ) STRICT;
+", "
+    -- 票 60：同一 Task 的多个 Turn 与每个 Turn 的上下文（票 03、票 11「附件与外部引用」、票 22「说明文件」）。
+    -- turn.prompt_blob 是该 Turn 实际交给 Provider 的用户消息（用户输入及其附件快照），后续 Turn 据此重建历史；
+    -- 旧库的 Turn 交出的就是输入本身，升级后为空，不补造。turn_context 逐项记下 Run 开始时加载的说明文件、
+    -- 读取的项目清单、得出的项目事实与用户加入的附件：来源路径（选区另记行范围）、读取时的磁盘版本，以及交给
+    -- 模型的内容快照（Blob）或没有交出的原因（未加载、不存在、读取失败）。快照之后不随文件变化改写。
+    -- buffer_decision.turn_id 把发送前未保存门控的决定（票 51，受理前登记）绑定到它放行的 Turn，只绑定一次；
+    -- 旧决定没有可证明的 Turn，升级后为空。
+    ALTER TABLE turn ADD COLUMN prompt_blob TEXT REFERENCES blob(id);
+    ALTER TABLE buffer_decision ADD COLUMN turn_id TEXT REFERENCES turn(id);
+    CREATE TABLE turn_context (
+        turn_id TEXT NOT NULL REFERENCES turn(id),
+        ordinal INTEGER NOT NULL CHECK (ordinal > 0),
+        role TEXT NOT NULL CHECK (role IN ('instructionFile', 'projectManifest', 'projectFacts', 'attachment')),
+        path TEXT,
+        start_line INTEGER,
+        end_line INTEGER,
+        sha256 TEXT,
+        size INTEGER,
+        state TEXT NOT NULL CHECK (state IN ('sent', 'read', 'notLoaded', 'absent', 'missing')),
+        snapshot_blob TEXT REFERENCES blob(id),
+        truncated INTEGER,
+        detail TEXT,
+        PRIMARY KEY (turn_id, ordinal),
+        CHECK ((state = 'sent') = (snapshot_blob IS NOT NULL)),
+        CHECK ((state = 'sent') = (truncated IS NOT NULL)),
+        CHECK ((state IN ('notLoaded', 'missing')) = (detail IS NOT NULL)),
+        CHECK ((sha256 IS NULL) = (size IS NULL)),
+        CHECK ((start_line IS NULL) = (end_line IS NULL))
     ) STRICT;
 "];
 
