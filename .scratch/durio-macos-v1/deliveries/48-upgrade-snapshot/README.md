@@ -84,3 +84,14 @@ P0 的 Workspace `/ws` 与 Run `hi → reply` 升级后保持，依据是自动�
 | `review-2/checks/crapper-*`、`dryer-*`、`mutator-*` | 质量工具原始输出（文件名为所测候选）；`crapper-rust-059becf6.txt` 无效（llvm-cov 输出目录不存在，全按 0%），`-2` 为有效重跑 |
 | `review-2/checks/manual-mutants-*-cc27fb32/` | 手工变异的基线、变异运行与 `compare` 报告（Rust 4、TS 2，均 KILLED；Rust 基线含 `5824968c` 的新用例） |
 | `review-2/checks/pnpm-check-5824968c` | 最终代码候选的完整检查：PASS，267 项 |
+
+## review-3 材料
+
+独立复审 review-3（范围 `b277a814`→`176c206e`，代码候选 `5824968c`）的结论、用户对 `059becf6` 的范围接受与验收状态见责任票 [Review-3 收尾](../../issues/48-upgrade-snapshot.md#review-3-收尾2026-11-03)。本轮只归档，没有产品修复、新检查运行或实机观察；上方 review-1、review-2 材料、截图与日志未改动。评审报告中的 P3 原结论保持原样，用户接受只记录在责任票中。
+
+| 路径 | 内容 |
+| --- | --- |
+| `review-3/review/` | 协调者汇总 `REPORT.md`、`standards-REPORT.md`、`spec-REPORT.md`、`candidate.json`、`source.diff`、`evidence-audit.json`、`closure-audit.json`、`final-state.json` 原样副本 |
+| `review-3/standards-review/` | 独立 Standards 复审目录全部文件（`REPORT.md`、`candidate.json`、`source.diff`、`evidence-audit.json`、`final-state.json`）原样副本 |
+| `review-3/spec-review/` | 独立 Spec 复审目录全部文件（`REPORT.md`、`evidence-audit.json`）原样副本 |
+| `review-3/SOURCE-SHA256.txt` | 三个源目录路径及全部 15 个文件的 SHA-256；复制件逐字节一致，无缺失 |

@@ -1,0 +1,622 @@
+diff --git a/apps/desktop/src-tauri/src/store/startup.rs b/apps/desktop/src-tauri/src/store/startup.rs
+index 405bdc07..608b3f64 100644
+--- a/apps/desktop/src-tauri/src/store/startup.rs
++++ b/apps/desktop/src-tauri/src/store/startup.rs
+@@ -14,11 +14,10 @@ use sha2::{Digest, Sha256};
+ 
+ use crate::data_area::AppDataArea;
+ 
+-/// 打开前读到的既有核心库（只读连接）。
++/// 打开前读到的、需要保护的既有核心库（只读连接）。
+ struct Existing {
+     conn: Connection,
+     version: u32,
+-    integrity: IntegrityCheck,
+ }
+ 
+ /// 成功时附带的结果总是 [`StoreStartup::Ready`]。
+@@ -28,10 +27,8 @@ pub(super) fn open(
+ ) -> Result<(Connection, StoreStartup), StoreStartup> {
+     let path = area.core_db();
+     let target = migrations.len() as u32;
+-    let existing = inspect(&path, area.previous_exit())?;
+-    let (from, integrity) = existing.as_ref().map_or((0, IntegrityCheck::NotRun), |e| {
+-        (e.version, e.integrity.clone())
+-    });
++    let (integrity, existing) = inspect(&path, area.previous_exit())?;
++    let from = existing.as_ref().map_or(0, |e| e.version);
+     if from > target {
+         // 旧构建遇到新 schema：拒绝打开，不尝试降级（票 19 Q11）。
+         return Err(StoreStartup::NewerSchema {
+@@ -104,16 +101,21 @@ fn schema_change(
+     }
+ }
+ 
+-/// 新数据区（没有文件，或是空库）返回 None。只读打开，不会改动任何内容。
+-fn inspect(path: &Path, previous: &PreviousExit) -> Result<Option<Existing>, StoreStartup> {
++/// 返回实际做过的完整性核对，以及需要保护的既有库；新数据区（没有文件，或是空库）没有既有库。
++/// 只读打开，不会改动任何内容。
++fn inspect(
++    path: &Path,
++    previous: &PreviousExit,
++) -> Result<(IntegrityCheck, Option<Existing>), StoreStartup> {
+     if !path.exists() {
+-        return Ok(None);
++        return Ok((IntegrityCheck::NotRun, None));
+     }
+-    let unreadable = |e: rusqlite::Error| StoreStartup::Unreadable {
+-        detail: format!("无法读取核心库 {}：{e}", path.display()),
+-    };
+     let conn =
+-        Connection::open_with_flags(path, OpenFlags::SQLITE_OPEN_READ_ONLY).map_err(unreadable)?;
++        Connection::open_with_flags(path, OpenFlags::SQLITE_OPEN_READ_ONLY).map_err(|e| {
++            StoreStartup::Unreadable {
++                detail: format!("无法打开核心库 {}：{e}", path.display()),
++            }
++        })?;
+     let integrity = match previous {
+         PreviousExit::Clean => IntegrityCheck::NotRun,
+         PreviousExit::Abnormal { .. } => {
+@@ -121,17 +123,18 @@ fn inspect(path: &Path, previous: &PreviousExit) -> Result<Option<Existing>, Sto
+             IntegrityCheck::Passed
+         }
+     };
++    let unreadable_version = |e: rusqlite::Error| StoreStartup::VersionUnreadable {
++        integrity: integrity.clone(),
++        detail: format!("无法读取或解释核心库版本 {}：{e}", path.display()),
++    };
+     let version: u32 = conn
+         .pragma_query_value(None, "user_version", |r| r.get(0))
+-        .map_err(unreadable)?;
++        .map_err(unreadable_version)?;
+     let objects: u32 = conn
+         .query_row("SELECT count(*) FROM sqlite_schema", [], |r| r.get(0))
+-        .map_err(unreadable)?;
+-    Ok((version > 0 || objects > 0).then_some(Existing {
+-        conn,
+-        version,
+-        integrity,
+-    }))
++        .map_err(unreadable_version)?;
++    let existing = (version > 0 || objects > 0).then_some(Existing { conn, version });
++    Ok((integrity, existing))
+ }
+ 
+ /// `PRAGMA quick_check`：只有唯一一行 `ok` 才算通过。
+diff --git a/apps/desktop/src-tauri/src/store/startup/tests.rs b/apps/desktop/src-tauri/src/store/startup/tests.rs
+index 3f113722..78338083 100644
+--- a/apps/desktop/src-tauri/src/store/startup/tests.rs
++++ b/apps/desktop/src-tauri/src/store/startup/tests.rs
+@@ -148,6 +148,69 @@ fn a_fresh_data_area_gets_a_new_core_store_and_no_snapshot() {
+     assert_eq!(backups(data.path()), Vec::<String>::new());
+ }
+ 
++/// 已有的空 SQLite 库：有文件头、`user_version = 0`、没有任何 schema 对象。
++fn empty_store(data: &Path) {
++    Connection::open(data.join("core.db"))
++        .unwrap()
++        .execute_batch("VACUUM")
++        .unwrap();
++}
++
++#[test]
++fn a_new_data_area_has_nothing_to_protect_and_reports_the_check_it_actually_ran() {
++    use IntegrityCheck::{NotRun, Passed};
++    let no_file: fn(&Path) = |_| {};
++    for (case, make, abnormal, integrity) in [
++        ("no file, clean exit", no_file, false, NotRun),
++        ("no file, abnormal exit", no_file, true, NotRun),
++        ("empty store, clean exit", empty_store, false, NotRun),
++        ("empty store, abnormal exit", empty_store, true, Passed),
++    ] {
++        let data = tempfile::tempdir().unwrap();
++        make(data.path());
++        if abnormal {
++            leave_without_a_clean_exit(data.path());
++        }
++        let area = area(data.path());
++
++        let (_, outcome) = CoreStore::open(area.clone()).unwrap();
++
++        assert_eq!(
++            matches!(area.previous_exit(), PreviousExit::Abnormal { .. }),
++            abnormal,
++            "{case}"
++        );
++        assert_eq!(
++            outcome,
++            StoreStartup::Ready {
++                integrity,
++                schema: SchemaChange::Created { version: CURRENT },
++            },
++            "{case}"
++        );
++        assert_eq!(backups(data.path()), Vec::<String>::new(), "{case}");
++    }
++}
++
++#[test]
++fn a_store_at_version_0_that_holds_anything_is_protected_before_migrating() {
++    let data = tempfile::tempdir().unwrap();
++    Connection::open(data.path().join("core.db"))
++        .unwrap()
++        .execute_batch("CREATE TABLE kept (x TEXT); INSERT INTO kept VALUES ('old');")
++        .unwrap();
++
++    let (_, outcome) = CoreStore::open(area(data.path())).unwrap();
++
++    let snapshot = upgraded_snapshot(&outcome);
++    assert_eq!(snapshot.schema_version, 0);
++    assert_eq!(backups(data.path()).len(), 1);
++    let saved: String = read_only(Path::new(&snapshot.path))
++        .query_row("SELECT x FROM kept", [], |r| r.get(0))
++        .unwrap();
++    assert_eq!(saved, "old");
++}
++
+ #[test]
+ fn a_store_already_at_this_version_opens_without_a_snapshot() {
+     let data = tempfile::tempdir().unwrap();
+@@ -671,19 +734,13 @@ fn a_marker_update_cut_short_while_leaving_a_blocked_start_keeps_the_abnormal_ex
+     assert_cut_short_marker_updates_keep_the_abnormal_exit("blocked-exit");
+ }
+ 
+-/// 上次异常退出、核心库停在 `version` 且只读（`backups/` 可写）时经宿主入口启动；返回启动报告。
+-async fn start_on_a_read_only_store(
+-    data: &Path,
+-    version: usize,
+-) -> durio_protocol::app::StartupReport {
++/// 上次异常退出后经宿主入口启动，核心库未就绪：核对启动被阻止、没有拉起执行侧、`host.log`
++/// 记下同一报告，返回该报告。
++async fn start_blocked(data: &Path) -> durio_protocol::app::StartupReport {
+     use crate::gateway::GatewayLaunch;
+     use crate::host::{Host, Launched};
+     use crate::supervisor::SupervisorLaunch;
+-    use std::os::unix::fs::PermissionsExt;
+-    p0_store(data, version);
+     leave_without_a_clean_exit(data);
+-    let db = data.join("core.db");
+-    std::fs::set_permissions(&db, std::fs::Permissions::from_mode(0o400)).unwrap();
+ 
+     let launched = Host::start(
+         area(data),
+@@ -693,10 +750,9 @@ async fn start_on_a_read_only_store(
+         Box::new(|_| {}),
+     )
+     .await;
+-    std::fs::set_permissions(&db, std::fs::Permissions::from_mode(0o600)).unwrap();
+ 
+     let Ok(Launched::Blocked(blocked)) = launched else {
+-        panic!("a store that cannot be written must block the start");
++        panic!("a store that is not ready must block the start");
+     };
+     assert!(
+         !data.join("run").exists() && !data.join("logs/gateway.log").exists(),
+@@ -713,11 +769,29 @@ async fn start_on_a_read_only_store(
+     blocked.report.clone()
+ }
+ 
++/// 核心库只读（`backups/` 可写）时，按 [`start_blocked`] 启动。
++async fn start_on_a_read_only_store(data: &Path) -> durio_protocol::app::StartupReport {
++    use std::os::unix::fs::PermissionsExt;
++    let db = data.join("core.db");
++    std::fs::set_permissions(&db, std::fs::Permissions::from_mode(0o400)).unwrap();
++    let report = start_blocked(data).await;
++    std::fs::set_permissions(&db, std::fs::Permissions::from_mode(0o600)).unwrap();
++    report
++}
++
++/// 启动前后数据区里除锁文件、退出标记与新追加的 `logs/host.log` 外的每个文件。
++fn files_besides_the_host_log(data: &Path) -> BTreeMap<String, String> {
++    let mut digests = file_digests(data);
++    digests.remove("logs/host.log");
++    digests
++}
++
+ #[tokio::test]
+ async fn an_old_store_that_cannot_be_written_keeps_the_check_and_the_snapshot_already_made() {
+     let data = tempfile::tempdir().unwrap();
++    p0_store(data.path(), 6);
+ 
+-    let report = start_on_a_read_only_store(data.path(), 6).await;
++    let report = start_on_a_read_only_store(data.path()).await;
+ 
+     assert!(matches!(
+         report.previous_exit,
+@@ -759,8 +833,9 @@ async fn an_old_store_that_cannot_be_written_keeps_the_check_and_the_snapshot_al
+ #[tokio::test]
+ async fn a_current_store_that_cannot_be_written_keeps_the_check_and_needs_no_snapshot() {
+     let data = tempfile::tempdir().unwrap();
++    p0_store(data.path(), CURRENT as usize);
+ 
+-    let report = start_on_a_read_only_store(data.path(), CURRENT as usize).await;
++    let report = start_on_a_read_only_store(data.path()).await;
+ 
+     let StoreStartup::WriteOpenFailed {
+         integrity,
+@@ -782,22 +857,146 @@ async fn a_current_store_that_cannot_be_written_keeps_the_check_and_needs_no_sna
+     assert_eq!(backups(data.path()), Vec::<String>::new());
+ }
+ 
+-#[test]
+-fn a_file_that_is_not_a_database_is_unreadable_and_nothing_after_it_ran() {
++#[tokio::test]
++async fn an_empty_store_that_cannot_be_written_keeps_the_check_it_passed() {
+     let data = tempfile::tempdir().unwrap();
+-    std::fs::write(
+-        data.path().join("core.db"),
+-        b"not a database, not even close",
+-    )
+-    .unwrap();
++    empty_store(data.path());
++    let before = file_digests(data.path());
++
++    let report = start_on_a_read_only_store(data.path()).await;
++
++    assert!(matches!(
++        report.previous_exit,
++        PreviousExit::Abnormal { .. }
++    ));
++    let StoreStartup::WriteOpenFailed {
++        integrity,
++        from,
++        to,
++        detail,
++        snapshot,
++    } = &report.store
++    else {
++        panic!(
++            "the report must keep the check already done: {:?}",
++            report.store
++        );
++    };
++    assert_eq!(
++        (integrity, *from, *to, snapshot),
++        (&IntegrityCheck::Passed, 0, CURRENT, &None),
++        "the check passed and an empty store has nothing to protect"
++    );
++    assert!(detail.contains("readonly"), "{detail}");
++    assert_eq!(
++        files_besides_the_host_log(data.path()),
++        before,
++        "nothing is written"
++    );
++}
++
++/// 本构建写下的 P0 库，只把文件头里 `user_version`（偏移 60 起的大端 4 字节）的最高位翻转：页内容
++/// 完好、`quick_check` 通过，版本却成了负数。正常迁移不会写出这样的版本，这是损坏的版本字段。
++fn store_with_a_corrupt_version_field(data: &Path) {
++    p0_store(data, CURRENT as usize);
++    let db = data.join("core.db");
++    let mut bytes = std::fs::read(&db).unwrap();
++    bytes[60] |= 0x80;
++    std::fs::write(&db, bytes).unwrap();
++}
++
++#[tokio::test]
++async fn after_an_abnormal_exit_a_store_whose_version_cannot_be_read_keeps_the_passed_check() {
++    let data = tempfile::tempdir().unwrap();
++    store_with_a_corrupt_version_field(data.path());
+     let before = file_digests(data.path());
+ 
++    let report = start_blocked(data.path()).await;
++
++    let StoreStartup::VersionUnreadable { integrity, detail } = &report.store else {
++        panic!(
++            "the report must keep the passed check and say the version step failed: {:?}",
++            report.store
++        );
++    };
++    assert_eq!(integrity, &IntegrityCheck::Passed);
++    assert!(detail.contains("-2147483641"), "{detail}");
++    assert_eq!(
++        files_besides_the_host_log(data.path()),
++        before,
++        "nothing is written, snapshotted or migrated"
++    );
++    let kept = read_only(&data.path().join("core.db"));
++    assert_eq!(
++        kept.pragma_query_value(None, "user_version", |r| r.get::<_, i64>(0))
++            .unwrap(),
++        -2147483641,
++        "the unknown version is left as it was"
++    );
++    let kept_facts: (String, String) = kept
++        .query_row(
++            "SELECT w.root_path, r.output FROM workspace w JOIN run r ON r.workspace_id = w.id",
++            [],
++            |r| Ok((r.get(0)?, r.get(1)?)),
++        )
++        .unwrap();
++    assert_eq!(kept_facts, ("/ws".into(), "reply".into()));
++}
++
++#[test]
++fn a_store_whose_version_cannot_be_read_or_understood_is_refused_at_that_step() {
++    let not_a_database: fn(&Path) = |data| {
++        std::fs::write(data.join("core.db"), b"not a database, not even close").unwrap();
++    };
++    let negative_version: fn(&Path) = |data| {
++        Connection::open(data.join("core.db"))
++            .unwrap()
++            .execute_batch("CREATE TABLE item (id TEXT); PRAGMA user_version = -1;")
++            .unwrap();
++    };
++    for (case, make, says) in [
++        ("not a database", not_a_database, "not a database"),
++        ("negative user_version", negative_version, "-1"),
++    ] {
++        let data = tempfile::tempdir().unwrap();
++        make(data.path());
++        let before = file_digests(data.path());
++
++        let refused = CoreStore::open(area(data.path())).map(|(_, o)| o);
++
++        let Err(StoreStartup::VersionUnreadable { integrity, detail }) = &refused else {
++            panic!("{case}: {refused:?}");
++        };
++        assert_eq!(
++            integrity,
++            &IntegrityCheck::NotRun,
++            "{case}: the last exit was clean"
++        );
++        assert!(detail.contains(says), "{case}: {detail}");
++        assert_eq!(
++            file_digests(data.path()),
++            before,
++            "{case}: nothing is written"
++        );
++    }
++}
++
++#[test]
++fn after_an_abnormal_exit_a_store_that_cannot_be_opened_is_unreadable_before_any_check() {
++    use std::os::unix::fs::PermissionsExt;
++    let data = tempfile::tempdir().unwrap();
++    p0_store(data.path(), CURRENT as usize);
++    leave_without_a_clean_exit(data.path());
++    let db = data.path().join("core.db");
++    std::fs::set_permissions(&db, std::fs::Permissions::from_mode(0o000)).unwrap();
++
+     let refused = CoreStore::open(area(data.path())).map(|(_, o)| o);
++    std::fs::set_permissions(&db, std::fs::Permissions::from_mode(0o600)).unwrap();
+ 
+     assert!(
+-        matches!(&refused, Err(StoreStartup::Unreadable { detail }) if detail.contains("not a database")),
++        matches!(&refused, Err(StoreStartup::Unreadable { detail }) if detail.contains("unable to open")),
+         "{refused:?}"
+     );
+-    assert_eq!(file_digests(data.path()), before, "nothing is written");
++    assert_eq!(user_version(&read_only(&db)), CURRENT, "nothing is written");
+     assert_eq!(backups(data.path()), Vec::<String>::new());
+ }
+diff --git a/apps/desktop/src/startupView.test.ts b/apps/desktop/src/startupView.test.ts
+index 6f05cc1f..b8c9abca 100644
+--- a/apps/desktop/src/startupView.test.ts
++++ b/apps/desktop/src/startupView.test.ts
+@@ -132,6 +132,54 @@ test('damage found after an abnormal exit is shown with its findings, and an unr
+   assert.match(detail(unreadable, '核心库版本'), /file is not a database/);
+ });
+ 
++test('a version that cannot be read after the check passed keeps the check and fails at the version step', () => {
++  // 形状取自真实启动结果：P0 库文件头 user_version 最高位被翻转，异常退出后经宿主入口打开。
++  const refused = report(
++    {
++      state: 'versionUnreadable',
++      integrity: 'passed',
++      detail: '无法读取或解释核心库版本 /data/core.db：Integer -2147483641 out of range at index 0',
++    },
++    '13382',
++  );
++
++  const view = viewStartup(refused);
++
++  assert.equal(view.blocked, true);
++  assert.deepEqual(states(refused), [
++    ['上次退出', 'warn'],
++    ['完整性核对', 'done'],
++    ['核心库版本', 'failed'],
++    ['迁移前快照', 'notReached'],
++    ['迁移', 'notReached'],
++    ['Gateway 与执行', 'notReached'],
++  ]);
++  assert.match(detail(refused, '完整性核对'), /quick_check 通过/);
++  assert.match(detail(refused, '核心库版本'), /-2147483641/);
++  assert.match(view.summary, /保持打开前的内容/);
++});
++
++test('after an abnormal exit the check is never explained as skipped for a clean exit', () => {
++  // 异常退出时只有核心库文件不存在才不核对（新数据区）。
++  for (const store of [
++    { state: 'ready', integrity: 'notRun', schema: { kind: 'created', version: 7 } },
++    { state: 'writeOpenFailed', integrity: 'notRun', from: 0, to: 7, detail: 'unable to open', snapshot: null },
++  ] as const satisfies StoreStartup[]) {
++    const abnormal = report(store, '77');
++
++    assert.equal(states(abnormal)[1]?.[1], 'skipped', store.state);
++    assert.doesNotMatch(detail(abnormal, '完整性核对'), /正常退出/, store.state);
++    assert.match(detail(report(store), '完整性核对'), /上次正常退出，未执行/, store.state);
++  }
++  assert.match(
++    detail(
++      report({ state: 'ready', integrity: 'notRun', schema: { kind: 'created', version: 7 } }, '77'),
++      '完整性核对',
++    ),
++    /没有.*核心库/,
++  );
++});
++
+ test('a new data area whose first migration fails had nothing to protect', () => {
+   const failed = report({
+     state: 'migrationFailed',
+diff --git a/apps/desktop/src/startupView.ts b/apps/desktop/src/startupView.ts
+index b9b564b4..0557488e 100644
+--- a/apps/desktop/src/startupView.ts
++++ b/apps/desktop/src/startupView.ts
+@@ -1,4 +1,11 @@
+-import type { IntegrityCheck, PreMigrationSnapshot, SchemaChange, StartupReport, StoreStartup } from '@durio/protocol';
++import type {
++  IntegrityCheck,
++  PreMigrationSnapshot,
++  PreviousExit,
++  SchemaChange,
++  StartupReport,
++  StoreStartup,
++} from '@durio/protocol';
+ 
+ export type StepState = 'done' | 'warn' | 'failed' | 'skipped' | 'notReached';
+ 
+@@ -25,7 +32,7 @@ export function viewStartup(report: StartupReport): StartupView {
+     ...headline(report),
+     steps: [
+       exit,
+-      integrityStep(store),
++      integrityStep(report),
+       versionStep(store),
+       snapshotStep(store),
+       migrationStep(store),
+@@ -36,6 +43,7 @@ export function viewStartup(report: StartupReport): StartupView {
+   };
+ }
+ 
++/** 失败（或未能进行）的那一步之后的各步。 */
+ const NOT_REACHED = '前一步未完成，没有进行';
+ 
+ function headline({ dataArea, store }: StartupReport): Pick<StartupView, 'title' | 'summary'> {
+@@ -62,31 +70,31 @@ function headline({ dataArea, store }: StartupReport): Pick<StartupView, 'title'
+   };
+ }
+ 
+-function integrityStep(store: StoreStartup): StartupStep {
++function integrityStep({ previousExit, store }: StartupReport): StartupStep {
+   const label = '完整性核对';
+   switch (store.state) {
+     case 'unreadable':
+-      return { label, state: 'notReached', detail: '无法读取核心库，未能核对' };
++      return { label, state: 'notReached', detail: '无法打开核心库，未能核对' };
+     case 'damaged':
+       return { label, state: 'failed', detail: `quick_check 发现问题：${store.findings.join('；')}` };
+     default:
+-      return checked(store.integrity);
++      return checked(store.integrity, previousExit);
+   }
+ }
+ 
+-function checked(integrity: IntegrityCheck): StartupStep {
+-  return integrity === 'passed'
+-    ? { label: '完整性核对', state: 'done', detail: 'quick_check 通过' }
+-    : { label: '完整性核对', state: 'skipped', detail: '上次正常退出，未执行' };
++/** 异常退出后只有核心库文件还不存在（新数据区）时不核对。 */
++function checked(integrity: IntegrityCheck, previousExit: PreviousExit): StartupStep {
++  if (integrity === 'passed') return { label: '完整性核对', state: 'done', detail: 'quick_check 通过' };
++  const why = previousExit.kind === 'clean' ? '上次正常退出' : '新数据区，还没有可核对的核心库';
++  return { label: '完整性核对', state: 'skipped', detail: `${why}，未执行` };
+ }
+ 
+ function versionStep(store: StoreStartup): StartupStep {
+   const label = '核心库版本';
+   switch (store.state) {
+     case 'unreadable':
++    case 'versionUnreadable':
+       return { label, state: 'failed', detail: store.detail };
+-    case 'damaged':
+-      return { label, state: 'notReached', detail: NOT_REACHED };
+     case 'newerSchema':
+       return {
+         label,
+@@ -95,25 +103,22 @@ function versionStep(store: StoreStartup): StartupStep {
+       };
+     case 'snapshotFailed':
+     case 'migrationFailed':
+-      return { label, state: 'done', detail: `v${store.from}，需要升级到 v${store.to}` };
+     case 'writeOpenFailed':
+-      return {
+-        label,
+-        state: 'done',
+-        detail: store.from === store.to ? `已是 v${store.to}` : `v${store.from}，需要升级到 v${store.to}`,
+-      };
++      return { label, state: 'done', detail: knownVersion(store.from, store.to) };
+     case 'ready':
+       return readySteps(store.schema).version;
++    default:
++      return { label, state: 'notReached', detail: NOT_REACHED };
+   }
+ }
+ 
++function knownVersion(from: number, to: number): string {
++  return from === to ? `已是 v${to}` : `v${from}，需要升级到 v${to}`;
++}
++
+ function snapshotStep(store: StoreStartup): StartupStep {
+   const label = '迁移前快照';
+   switch (store.state) {
+-    case 'unreadable':
+-    case 'damaged':
+-    case 'newerSchema':
+-      return { label, state: 'notReached', detail: NOT_REACHED };
+     case 'snapshotFailed':
+       return { label, state: 'failed', detail: `${store.detail}；没有开始迁移` };
+     case 'migrationFailed':
+@@ -121,6 +126,8 @@ function snapshotStep(store: StoreStartup): StartupStep {
+       return store.snapshot ? saved(store.snapshot) : noSnapshot(store.from === store.to);
+     case 'ready':
+       return readySteps(store.schema).snapshot;
++    default:
++      return { label, state: 'notReached', detail: NOT_REACHED };
+   }
+ }
+ 
+@@ -142,11 +149,6 @@ function noSnapshot(current: boolean): StartupStep {
+ function migrationStep(store: StoreStartup): StartupStep {
+   const label = '迁移';
+   switch (store.state) {
+-    case 'unreadable':
+-    case 'damaged':
+-    case 'newerSchema':
+-    case 'snapshotFailed':
+-      return { label, state: 'notReached', detail: NOT_REACHED };
+     case 'migrationFailed':
+       return {
+         label,
+@@ -157,6 +159,8 @@ function migrationStep(store: StoreStartup): StartupStep {
+       return { label, state: 'failed', detail: `${store.detail}；没有开始迁移` };
+     case 'ready':
+       return readySteps(store.schema).migration;
++    default:
++      return { label, state: 'notReached', detail: NOT_REACHED };
+   }
+ }
+ 
+diff --git a/crates/protocol/src/app.rs b/crates/protocol/src/app.rs
+index b14cae42..0f4749ef 100644
+--- a/crates/protocol/src/app.rs
++++ b/crates/protocol/src/app.rs
+@@ -122,8 +122,14 @@ pub enum StoreStartup {
+         integrity: IntegrityCheck,
+         schema: SchemaChange,
+     },
+-    /// 核心库文件无法以 SQLite 打开或读取版本。
++    /// 核心库文件无法以 SQLite 打开：没有进行任何核对。
+     Unreadable { detail: String },
++    /// 已打开核心库，完整性核对已有结果（上次正常退出时为 `NotRun`），但无法读取或解释其 schema
++    /// 版本（读取失败，或 `user_version` 不是本构建能表示的版本）：版本未知，拒绝打开，未写入。
++    VersionUnreadable {
++        integrity: IntegrityCheck,
++        detail: String,
++    },
+     /// 完整性核对发现问题；核心库原样保留，不自动重建。
+     Damaged { findings: Vec<String> },
+     /// 核心库由较新的构建写过：拒绝打开，未写入。
+diff --git a/packages/protocol/src/index.ts b/packages/protocol/src/index.ts
+index fdeba96b..dbdee3e6 100644
+--- a/packages/protocol/src/index.ts
++++ b/packages/protocol/src/index.ts
+@@ -152,7 +152,7 @@ export type PreviousExit = { "kind": "clean" } | { "kind": "abnormal", marker: s
+ /**
+  * 打开核心库的结果。除 `Ready` 外都表示启动被阻止，各变体只带已经实际完成的步骤。
+  */
+-export type StoreStartup = { "state": "ready", integrity: IntegrityCheck, schema: SchemaChange, } | { "state": "unreadable", detail: string, } | { "state": "damaged", findings: Array<string>, } | { "state": "newerSchema", integrity: IntegrityCheck, found: number, supported: number, } | { "state": "snapshotFailed", integrity: IntegrityCheck, from: number, to: number, detail: string, } | { "state": "writeOpenFailed", integrity: IntegrityCheck, from: number, to: number, detail: string, snapshot: PreMigrationSnapshot | null, } | { "state": "migrationFailed", integrity: IntegrityCheck, from: number, to: number, 
++export type StoreStartup = { "state": "ready", integrity: IntegrityCheck, schema: SchemaChange, } | { "state": "unreadable", detail: string, } | { "state": "versionUnreadable", integrity: IntegrityCheck, detail: string, } | { "state": "damaged", findings: Array<string>, } | { "state": "newerSchema", integrity: IntegrityCheck, found: number, supported: number, } | { "state": "snapshotFailed", integrity: IntegrityCheck, from: number, to: number, detail: string, } | { "state": "writeOpenFailed", integrity: IntegrityCheck, from: number, to: number, detail: string, snapshot: PreMigrationSnapshot | null, } | { "state": "migrationFailed", integrity: IntegrityCheck, from: number, to: number, 
+ /**
+  * 失败的那条迁移把库升到的版本。
+  */

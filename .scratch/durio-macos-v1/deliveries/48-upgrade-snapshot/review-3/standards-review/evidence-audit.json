@@ -1,0 +1,258 @@
+{
+  "root": "/Users/nineofour/Durio-desktop",
+  "output": "/tmp/durio48-standards3-635zmqpp",
+  "head": "176c206eaa069c4693a8cfa834433c14e400efad",
+  "expectedHead": "176c206eaa069c4693a8cfa834433c14e400efad",
+  "status": "",
+  "sourceDiffMatch": true,
+  "sourceDiffSha256": "0a22ec3a6cf8748d6d215c9e71f618c0aa59eec7ed486d0f74b233682078c9cd",
+  "receiptGit": {
+    "head": "5824968c5779a53f463d4c25239fa986547067fc",
+    "branch": "codex/p1-48-upgrade-snapshot"
+  },
+  "receiptVerdict": "PASS",
+  "process": {
+    "exitCode": 0,
+    "signal": null,
+    "timedOut": false,
+    "error": null
+  },
+  "node": "v26.8.2",
+  "inputCount": 76,
+  "inputMismatches": [],
+  "inputBeforeAfterSame": true,
+  "artifactMismatches": [],
+  "allReceipts": [
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/48-upgrade-snapshot/review-2/checks/manual-mutants-rust-cc27fb32/baseline/receipt.json",
+      "verdict": "PASS",
+      "artifactMismatches": []
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/48-upgrade-snapshot/review-2/checks/manual-mutants-rust-cc27fb32/m0-version-0-store-with-one-object-treated-as-new/receipt.json",
+      "verdict": "TEST_FAILED",
+      "artifactMismatches": []
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/48-upgrade-snapshot/review-2/checks/manual-mutants-rust-cc27fb32/m1-empty-store-drops-the-check/receipt.json",
+      "verdict": "TEST_FAILED",
+      "artifactMismatches": []
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/48-upgrade-snapshot/review-2/checks/manual-mutants-rust-cc27fb32/m2-version-failure-becomes-unreadable/receipt.json",
+      "verdict": "TEST_FAILED",
+      "artifactMismatches": []
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/48-upgrade-snapshot/review-2/checks/manual-mutants-rust-cc27fb32/m3-version-failure-drops-the-check/receipt.json",
+      "verdict": "TEST_FAILED",
+      "artifactMismatches": []
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/48-upgrade-snapshot/review-2/checks/manual-mutants-ts-cc27fb32/baseline/receipt.json",
+      "verdict": "PASS",
+      "artifactMismatches": []
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/48-upgrade-snapshot/review-2/checks/manual-mutants-ts-cc27fb32/t1-integrity-not-reached-after-version-failure/receipt.json",
+      "verdict": "TEST_FAILED",
+      "artifactMismatches": []
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/48-upgrade-snapshot/review-2/checks/manual-mutants-ts-cc27fb32/t2-version-step-not-reached/receipt.json",
+      "verdict": "TEST_FAILED",
+      "artifactMismatches": []
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/48-upgrade-snapshot/review-2/checks/pnpm-check-5824968c/receipt.json",
+      "verdict": "PASS",
+      "artifactMismatches": []
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/48-upgrade-snapshot/review-2/checks/r2b-green-rust-worktree-on-b277a814/receipt.json",
+      "verdict": "PASS",
+      "artifactMismatches": []
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/48-upgrade-snapshot/review-2/checks/r2b-green-ts-worktree-on-b277a814/receipt.json",
+      "verdict": "PASS",
+      "artifactMismatches": []
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/48-upgrade-snapshot/review-2/checks/r2b-red-rust-on-b277a814/receipt.json",
+      "verdict": "TEST_FAILED",
+      "artifactMismatches": []
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/48-upgrade-snapshot/review-2/checks/r2b-red-ts-on-b277a814/receipt.json",
+      "verdict": "TEST_FAILED",
+      "artifactMismatches": []
+    }
+  ],
+  "codeToHeadChanges": [
+    ".scratch/durio-macos-v1/README.md",
+    ".scratch/durio-macos-v1/SYNC.md",
+    ".scratch/durio-macos-v1/deliveries/48-upgrade-snapshot/README.md",
+    ".scratch/durio-macos-v1/deliveries/48-upgrade-snapshot/review-2/checks/crapper-rust-059becf6-2.txt",
+    ".scratch/durio-macos-v1/deliveries/48-upgrade-snapshot/review-2/checks/crapper-rust-059becf6.txt",
+    ".scratch/durio-macos-v1/deliveries/48-upgrade-snapshot/review-2/checks/crapper-ts-059becf6.txt",
+    ".scratch/durio-macos-v1/deliveries/48-upgrade-snapshot/review-2/checks/crapper-ts-cc27fb32.txt",
+    ".scratch/durio-macos-v1/deliveries/48-upgrade-snapshot/review-2/checks/dryer-059becf6.txt",
+    ".scratch/durio-macos-v1/deliveries/48-upgrade-snapshot/review-2/checks/manual-mutants-rust-cc27fb32/baseline/plan.json",
+    ".scratch/durio-macos-v1/deliveries/48-upgrade-snapshot/review-2/checks/manual-mutants-rust-cc27fb32/baseline/receipt.json",
+    ".scratch/durio-macos-v1/deliveries/48-upgrade-snapshot/review-2/checks/manual-mutants-rust-cc27fb32/baseline/stderr.txt",
+    ".scratch/durio-macos-v1/deliveries/48-upgrade-snapshot/review-2/checks/manual-mutants-rust-cc27fb32/baseline/stdout.txt",
+    ".scratch/durio-macos-v1/deliveries/48-upgrade-snapshot/review-2/checks/manual-mutants-rust-cc27fb32/compare-m0-version-0-store-with-one-object-treated-as-new-report.json",
+    ".scratch/durio-macos-v1/deliveries/48-upgrade-snapshot/review-2/checks/manual-mutants-rust-cc27fb32/compare-m0-version-0-store-with-one-object-treated-as-new.json",
+    ".scratch/durio-macos-v1/deliveries/48-upgrade-snapshot/review-2/checks/manual-mutants-rust-cc27fb32/compare-m1-empty-store-drops-the-check-report.json",
+    ".scratch/durio-macos-v1/deliveries/48-upgrade-snapshot/review-2/checks/manual-mutants-rust-cc27fb32/compare-m1-empty-store-drops-the-check.json",
+    ".scratch/durio-macos-v1/deliveries/48-upgrade-snapshot/review-2/checks/manual-mutants-rust-cc27fb32/compare-m2-version-failure-becomes-unreadable-report.json",
+    ".scratch/durio-macos-v1/deliveries/48-upgrade-snapshot/review-2/checks/manual-mutants-rust-cc27fb32/compare-m2-version-failure-becomes-unreadable.json",
+    ".scratch/durio-macos-v1/deliveries/48-upgrade-snapshot/review-2/checks/manual-mutants-rust-cc27fb32/compare-m3-version-failure-drops-the-check-report.json",
+    ".scratch/durio-macos-v1/deliveries/48-upgrade-snapshot/review-2/checks/manual-mutants-rust-cc27fb32/compare-m3-version-failure-drops-the-check.json",
+    ".scratch/durio-macos-v1/deliveries/48-upgrade-snapshot/review-2/checks/manual-mutants-rust-cc27fb32/m0-version-0-store-with-one-object-treated-as-new/plan.json",
+    ".scratch/durio-macos-v1/deliveries/48-upgrade-snapshot/review-2/checks/manual-mutants-rust-cc27fb32/m0-version-0-store-with-one-object-treated-as-new/receipt.json",
+    ".scratch/durio-macos-v1/deliveries/48-upgrade-snapshot/review-2/checks/manual-mutants-rust-cc27fb32/m0-version-0-store-with-one-object-treated-as-new/stderr.txt",
+    ".scratch/durio-macos-v1/deliveries/48-upgrade-snapshot/review-2/checks/manual-mutants-rust-cc27fb32/m0-version-0-store-with-one-object-treated-as-new/stdout.txt",
+    ".scratch/durio-macos-v1/deliveries/48-upgrade-snapshot/review-2/checks/manual-mutants-rust-cc27fb32/m1-empty-store-drops-the-check/plan.json",
+    ".scratch/durio-macos-v1/deliveries/48-upgrade-snapshot/review-2/checks/manual-mutants-rust-cc27fb32/m1-empty-store-drops-the-check/receipt.json",
+    ".scratch/durio-macos-v1/deliveries/48-upgrade-snapshot/review-2/checks/manual-mutants-rust-cc27fb32/m1-empty-store-drops-the-check/stderr.txt",
+    ".scratch/durio-macos-v1/deliveries/48-upgrade-snapshot/review-2/checks/manual-mutants-rust-cc27fb32/m1-empty-store-drops-the-check/stdout.txt",
+    ".scratch/durio-macos-v1/deliveries/48-upgrade-snapshot/review-2/checks/manual-mutants-rust-cc27fb32/m2-version-failure-becomes-unreadable/plan.json",
+    ".scratch/durio-macos-v1/deliveries/48-upgrade-snapshot/review-2/checks/manual-mutants-rust-cc27fb32/m2-version-failure-becomes-unreadable/receipt.json",
+    ".scratch/durio-macos-v1/deliveries/48-upgrade-snapshot/review-2/checks/manual-mutants-rust-cc27fb32/m2-version-failure-becomes-unreadable/stderr.txt",
+    ".scratch/durio-macos-v1/deliveries/48-upgrade-snapshot/review-2/checks/manual-mutants-rust-cc27fb32/m2-version-failure-becomes-unreadable/stdout.txt",
+    ".scratch/durio-macos-v1/deliveries/48-upgrade-snapshot/review-2/checks/manual-mutants-rust-cc27fb32/m3-version-failure-drops-the-check/plan.json",
+    ".scratch/durio-macos-v1/deliveries/48-upgrade-snapshot/review-2/checks/manual-mutants-rust-cc27fb32/m3-version-failure-drops-the-check/receipt.json",
+    ".scratch/durio-macos-v1/deliveries/48-upgrade-snapshot/review-2/checks/manual-mutants-rust-cc27fb32/m3-version-failure-drops-the-check/stderr.txt",
+    ".scratch/durio-macos-v1/deliveries/48-upgrade-snapshot/review-2/checks/manual-mutants-rust-cc27fb32/m3-version-failure-drops-the-check/stdout.txt",
+    ".scratch/durio-macos-v1/deliveries/48-upgrade-snapshot/review-2/checks/manual-mutants-ts-cc27fb32/baseline/plan.json",
+    ".scratch/durio-macos-v1/deliveries/48-upgrade-snapshot/review-2/checks/manual-mutants-ts-cc27fb32/baseline/receipt.json",
+    ".scratch/durio-macos-v1/deliveries/48-upgrade-snapshot/review-2/checks/manual-mutants-ts-cc27fb32/baseline/stderr.txt",
+    ".scratch/durio-macos-v1/deliveries/48-upgrade-snapshot/review-2/checks/manual-mutants-ts-cc27fb32/baseline/stdout.txt",
+    ".scratch/durio-macos-v1/deliveries/48-upgrade-snapshot/review-2/checks/manual-mutants-ts-cc27fb32/compare-t1-integrity-not-reached-after-version-failure-report.json",
+    ".scratch/durio-macos-v1/deliveries/48-upgrade-snapshot/review-2/checks/manual-mutants-ts-cc27fb32/compare-t1-integrity-not-reached-after-version-failure.json",
+    ".scratch/durio-macos-v1/deliveries/48-upgrade-snapshot/review-2/checks/manual-mutants-ts-cc27fb32/compare-t2-version-step-not-reached-report.json",
+    ".scratch/durio-macos-v1/deliveries/48-upgrade-snapshot/review-2/checks/manual-mutants-ts-cc27fb32/compare-t2-version-step-not-reached.json",
+    ".scratch/durio-macos-v1/deliveries/48-upgrade-snapshot/review-2/checks/manual-mutants-ts-cc27fb32/t1-integrity-not-reached-after-version-failure/plan.json",
+    ".scratch/durio-macos-v1/deliveries/48-upgrade-snapshot/review-2/checks/manual-mutants-ts-cc27fb32/t1-integrity-not-reached-after-version-failure/receipt.json",
+    ".scratch/durio-macos-v1/deliveries/48-upgrade-snapshot/review-2/checks/manual-mutants-ts-cc27fb32/t1-integrity-not-reached-after-version-failure/stderr.txt",
+    ".scratch/durio-macos-v1/deliveries/48-upgrade-snapshot/review-2/checks/manual-mutants-ts-cc27fb32/t1-integrity-not-reached-after-version-failure/stdout.txt",
+    ".scratch/durio-macos-v1/deliveries/48-upgrade-snapshot/review-2/checks/manual-mutants-ts-cc27fb32/t2-version-step-not-reached/plan.json",
+    ".scratch/durio-macos-v1/deliveries/48-upgrade-snapshot/review-2/checks/manual-mutants-ts-cc27fb32/t2-version-step-not-reached/receipt.json",
+    ".scratch/durio-macos-v1/deliveries/48-upgrade-snapshot/review-2/checks/manual-mutants-ts-cc27fb32/t2-version-step-not-reached/stderr.txt",
+    ".scratch/durio-macos-v1/deliveries/48-upgrade-snapshot/review-2/checks/manual-mutants-ts-cc27fb32/t2-version-step-not-reached/stdout.txt",
+    ".scratch/durio-macos-v1/deliveries/48-upgrade-snapshot/review-2/checks/mutator-rust-cc27fb32.txt",
+    ".scratch/durio-macos-v1/deliveries/48-upgrade-snapshot/review-2/checks/mutator-ts-cc27fb32.txt",
+    ".scratch/durio-macos-v1/deliveries/48-upgrade-snapshot/review-2/checks/pnpm-check-5824968c/plan.json",
+    ".scratch/durio-macos-v1/deliveries/48-upgrade-snapshot/review-2/checks/pnpm-check-5824968c/receipt.json",
+    ".scratch/durio-macos-v1/deliveries/48-upgrade-snapshot/review-2/checks/pnpm-check-5824968c/stderr.txt",
+    ".scratch/durio-macos-v1/deliveries/48-upgrade-snapshot/review-2/checks/pnpm-check-5824968c/stdout.txt",
+    ".scratch/durio-macos-v1/deliveries/48-upgrade-snapshot/review-2/checks/r2b-green-rust-worktree-on-b277a814/plan.json",
+    ".scratch/durio-macos-v1/deliveries/48-upgrade-snapshot/review-2/checks/r2b-green-rust-worktree-on-b277a814/receipt.json",
+    ".scratch/durio-macos-v1/deliveries/48-upgrade-snapshot/review-2/checks/r2b-green-rust-worktree-on-b277a814/stderr.txt",
+    ".scratch/durio-macos-v1/deliveries/48-upgrade-snapshot/review-2/checks/r2b-green-rust-worktree-on-b277a814/stdout.txt",
+    ".scratch/durio-macos-v1/deliveries/48-upgrade-snapshot/review-2/checks/r2b-green-ts-worktree-on-b277a814/plan.json",
+    ".scratch/durio-macos-v1/deliveries/48-upgrade-snapshot/review-2/checks/r2b-green-ts-worktree-on-b277a814/receipt.json",
+    ".scratch/durio-macos-v1/deliveries/48-upgrade-snapshot/review-2/checks/r2b-green-ts-worktree-on-b277a814/stderr.txt",
+    ".scratch/durio-macos-v1/deliveries/48-upgrade-snapshot/review-2/checks/r2b-green-ts-worktree-on-b277a814/stdout.txt",
+    ".scratch/durio-macos-v1/deliveries/48-upgrade-snapshot/review-2/checks/r2b-red-rust-on-b277a814/plan.json",
+    ".scratch/durio-macos-v1/deliveries/48-upgrade-snapshot/review-2/checks/r2b-red-rust-on-b277a814/receipt.json",
+    ".scratch/durio-macos-v1/deliveries/48-upgrade-snapshot/review-2/checks/r2b-red-rust-on-b277a814/stderr.txt",
+    ".scratch/durio-macos-v1/deliveries/48-upgrade-snapshot/review-2/checks/r2b-red-rust-on-b277a814/stdout.txt",
+    ".scratch/durio-macos-v1/deliveries/48-upgrade-snapshot/review-2/checks/r2b-red-ts-on-b277a814/plan.json",
+    ".scratch/durio-macos-v1/deliveries/48-upgrade-snapshot/review-2/checks/r2b-red-ts-on-b277a814/receipt.json",
+    ".scratch/durio-macos-v1/deliveries/48-upgrade-snapshot/review-2/checks/r2b-red-ts-on-b277a814/stderr.txt",
+    ".scratch/durio-macos-v1/deliveries/48-upgrade-snapshot/review-2/checks/r2b-red-ts-on-b277a814/stdout.txt",
+    ".scratch/durio-macos-v1/deliveries/48-upgrade-snapshot/review-2/closure-probe/README.txt",
+    ".scratch/durio-macos-v1/deliveries/48-upgrade-snapshot/review-2/closure-probe/probe-Cargo.toml",
+    ".scratch/durio-macos-v1/deliveries/48-upgrade-snapshot/review-2/closure-probe/project.mjs",
+    ".scratch/durio-macos-v1/deliveries/48-upgrade-snapshot/review-2/closure-probe/project.stderr",
+    ".scratch/durio-macos-v1/deliveries/48-upgrade-snapshot/review-2/closure-probe/project.stdout",
+    ".scratch/durio-macos-v1/deliveries/48-upgrade-snapshot/review-2/closure-probe/project2.stderr",
+    ".scratch/durio-macos-v1/deliveries/48-upgrade-snapshot/review-2/closure-probe/project2.stdout",
+    ".scratch/durio-macos-v1/deliveries/48-upgrade-snapshot/review-2/closure-probe/run1.stderr",
+    ".scratch/durio-macos-v1/deliveries/48-upgrade-snapshot/review-2/closure-probe/run1.stdout",
+    ".scratch/durio-macos-v1/deliveries/48-upgrade-snapshot/review-2/closure-probe/run1/empty-readonly-abnormal.report.json",
+    ".scratch/durio-macos-v1/deliveries/48-upgrade-snapshot/review-2/closure-probe/run1/empty-readonly-abnormal.view.json",
+    ".scratch/durio-macos-v1/deliveries/48-upgrade-snapshot/review-2/closure-probe/run1/empty-writable-abnormal.report.json",
+    ".scratch/durio-macos-v1/deliveries/48-upgrade-snapshot/review-2/closure-probe/run1/empty-writable-abnormal.view.json",
+    ".scratch/durio-macos-v1/deliveries/48-upgrade-snapshot/review-2/closure-probe/run1/negative-version-clean.report.json",
+    ".scratch/durio-macos-v1/deliveries/48-upgrade-snapshot/review-2/closure-probe/run1/negative-version-clean.view.json",
+    ".scratch/durio-macos-v1/deliveries/48-upgrade-snapshot/review-2/closure-probe/run1/nofile-abnormal.report.json",
+    ".scratch/durio-macos-v1/deliveries/48-upgrade-snapshot/review-2/closure-probe/run1/nofile-abnormal.view.json",
+    ".scratch/durio-macos-v1/deliveries/48-upgrade-snapshot/review-2/closure-probe/run1/p0-header-high-bit-abnormal.report.json",
+    ".scratch/durio-macos-v1/deliveries/48-upgrade-snapshot/review-2/closure-probe/run1/p0-header-high-bit-abnormal.view.json",
+    ".scratch/durio-macos-v1/deliveries/48-upgrade-snapshot/review-2/closure-probe/run1/results.json",
+    ".scratch/durio-macos-v1/deliveries/48-upgrade-snapshot/review-2/closure-probe/run2.stderr",
+    ".scratch/durio-macos-v1/deliveries/48-upgrade-snapshot/review-2/closure-probe/run2.stdout",
+    ".scratch/durio-macos-v1/deliveries/48-upgrade-snapshot/review-2/closure-probe/run2/empty-readonly-abnormal.report.json",
+    ".scratch/durio-macos-v1/deliveries/48-upgrade-snapshot/review-2/closure-probe/run2/empty-readonly-abnormal.view.json",
+    ".scratch/durio-macos-v1/deliveries/48-upgrade-snapshot/review-2/closure-probe/run2/empty-writable-abnormal.report.json",
+    ".scratch/durio-macos-v1/deliveries/48-upgrade-snapshot/review-2/closure-probe/run2/empty-writable-abnormal.view.json",
+    ".scratch/durio-macos-v1/deliveries/48-upgrade-snapshot/review-2/closure-probe/run2/negative-version-clean.report.json",
+    ".scratch/durio-macos-v1/deliveries/48-upgrade-snapshot/review-2/closure-probe/run2/negative-version-clean.view.json",
+    ".scratch/durio-macos-v1/deliveries/48-upgrade-snapshot/review-2/closure-probe/run2/nofile-abnormal.report.json",
+    ".scratch/durio-macos-v1/deliveries/48-upgrade-snapshot/review-2/closure-probe/run2/nofile-abnormal.view.json",
+    ".scratch/durio-macos-v1/deliveries/48-upgrade-snapshot/review-2/closure-probe/run2/p0-header-high-bit-abnormal.report.json",
+    ".scratch/durio-macos-v1/deliveries/48-upgrade-snapshot/review-2/closure-probe/run2/p0-header-high-bit-abnormal.view.json",
+    ".scratch/durio-macos-v1/deliveries/48-upgrade-snapshot/review-2/closure-probe/run2/results.json",
+    ".scratch/durio-macos-v1/deliveries/48-upgrade-snapshot/review-2/closure-probe/source-hashes-run2.txt",
+    ".scratch/durio-macos-v1/deliveries/48-upgrade-snapshot/review-2/closure-probe/src/fixture.rs",
+    ".scratch/durio-macos-v1/deliveries/48-upgrade-snapshot/review-2/closure-probe/src/main.rs",
+    ".scratch/durio-macos-v1/deliveries/48-upgrade-snapshot/review-2/plans/pnpm-check.json",
+    ".scratch/durio-macos-v1/deliveries/48-upgrade-snapshot/review-2/plans/r2b-green-rust.json",
+    ".scratch/durio-macos-v1/deliveries/48-upgrade-snapshot/review-2/plans/r2b-green-ts.json",
+    ".scratch/durio-macos-v1/deliveries/48-upgrade-snapshot/review-2/plans/r2b-red-rust.json",
+    ".scratch/durio-macos-v1/deliveries/48-upgrade-snapshot/review-2/plans/r2b-red-ts.json",
+    ".scratch/durio-macos-v1/deliveries/48-upgrade-snapshot/review-2/plans/rust-mutant-phase.json",
+    ".scratch/durio-macos-v1/deliveries/48-upgrade-snapshot/review-2/plans/rust-mutant.json",
+    ".scratch/durio-macos-v1/deliveries/48-upgrade-snapshot/review-2/plans/ts-mutant-phase.json",
+    ".scratch/durio-macos-v1/deliveries/48-upgrade-snapshot/review-2/plans/ts-mutant.json",
+    ".scratch/durio-macos-v1/issues/48-upgrade-snapshot.md"
+  ],
+  "closureHashes": {
+    "apps/desktop/src-tauri/src/data_area.rs": {
+      "recorded": "acca3b4eac000bbb1cda974e222049c263b462231ddd14650ceac6d2d40129b9",
+      "current": "acca3b4eac000bbb1cda974e222049c263b462231ddd14650ceac6d2d40129b9",
+      "match": true
+    },
+    "apps/desktop/src-tauri/src/store/startup.rs": {
+      "recorded": "76a74c99a0f67068a5f10b703f3ecb9ca5165476e8479753f2bc5cfd4bade130",
+      "current": "76a74c99a0f67068a5f10b703f3ecb9ca5165476e8479753f2bc5cfd4bade130",
+      "match": true
+    },
+    "apps/desktop/src/startupView.ts": {
+      "recorded": "c95e203e9ebe370ec6fa2170421e329b534b4650780ba9dcc0403f21586f591d",
+      "current": "c95e203e9ebe370ec6fa2170421e329b534b4650780ba9dcc0403f21586f591d",
+      "match": true
+    },
+    "crates/protocol/src/app.rs": {
+      "recorded": "e8192ebdba47934c9d64f2c6e529b24cd8f8327aa9d000dd794835c3b7299b06",
+      "current": "e8192ebdba47934c9d64f2c6e529b24cd8f8327aa9d000dd794835c3b7299b06",
+      "match": true
+    },
+    "apps/desktop/src-tauri/src/store.rs": {
+      "recorded": "9b3fe6e1960a6c9677a45b28fb2e44989c94f0e1f9c9e0789e35a12ff0d147c4",
+      "current": "9b3fe6e1960a6c9677a45b28fb2e44989c94f0e1f9c9e0789e35a12ff0d147c4",
+      "match": true
+    },
+    "apps/desktop/src-tauri/src/store/startup/tests.rs": {
+      "recorded": "b7b0716d98d2ba20f8972bee52a1d9241dd719dc9caf0470cc7b3ef22a17ad06",
+      "current": "036b8dde084eac638669804e5e862c5af90cdc9644d8b1df702dfac73d56dc2b",
+      "match": false
+    }
+  },
+  "review1ChangedPaths": [],
+  "parent47Changed": false,
+  "observedPlatform": "macOS-27.2-arm64-arm-64bit-Mach-O",
+  "testCounts": {
+    "rustPassed": 170,
+    "nodePassed": [
+      37,
+      24,
+      36
+    ],
+    "rustIgnored": 3
+  }
+}

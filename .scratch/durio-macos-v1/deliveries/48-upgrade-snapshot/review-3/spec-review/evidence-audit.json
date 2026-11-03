@@ -1,0 +1,83 @@
+{
+  "base": "b277a814ada68a4d2e5febeb3f44b8165c5bb223",
+  "head": "176c206eaa069c4693a8cfa834433c14e400efad",
+  "code": "5824968c5779a53f463d4c25239fa986547067fc",
+  "observedHead": "176c206eaa069c4693a8cfa834433c14e400efad",
+  "status": "",
+  "scope": "review-2 repair diff and necessary adjacent behavior only",
+  "inputCount": 76,
+  "inputsMatch": true,
+  "inputsEqualBeforeAfter": true,
+  "artifacts": {
+    "plan.json": true,
+    "stdout.txt": true,
+    "stderr.txt": true
+  },
+  "receiptVerdict": "PASS",
+  "process": {
+    "exitCode": 0,
+    "signal": null,
+    "timedOut": false,
+    "error": null
+  },
+  "testTotals": {
+    "rustPassed": 170,
+    "rustIgnored": 3,
+    "frontendPassed": 37,
+    "gatewayPassed": 24,
+    "scriptsPassed": 36,
+    "totalPassed": 267
+  },
+  "parent47Unchanged": true,
+  "originalLine104Retained": true,
+  "codeHeadDiffOnlyArchiveAndTracker": true,
+  "closureSourceHashes": [
+    {
+      "path": "apps/desktop/src-tauri/src/data_area.rs",
+      "expected": "acca3b4eac000bbb1cda974e222049c263b462231ddd14650ceac6d2d40129b9",
+      "current": "acca3b4eac000bbb1cda974e222049c263b462231ddd14650ceac6d2d40129b9",
+      "matches": true
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/store/startup.rs",
+      "expected": "76a74c99a0f67068a5f10b703f3ecb9ca5165476e8479753f2bc5cfd4bade130",
+      "current": "76a74c99a0f67068a5f10b703f3ecb9ca5165476e8479753f2bc5cfd4bade130",
+      "matches": true
+    },
+    {
+      "path": "apps/desktop/src/startupView.ts",
+      "expected": "c95e203e9ebe370ec6fa2170421e329b534b4650780ba9dcc0403f21586f591d",
+      "current": "c95e203e9ebe370ec6fa2170421e329b534b4650780ba9dcc0403f21586f591d",
+      "matches": true
+    },
+    {
+      "path": "crates/protocol/src/app.rs",
+      "expected": "e8192ebdba47934c9d64f2c6e529b24cd8f8327aa9d000dd794835c3b7299b06",
+      "current": "e8192ebdba47934c9d64f2c6e529b24cd8f8327aa9d000dd794835c3b7299b06",
+      "matches": true
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/store.rs",
+      "expected": "9b3fe6e1960a6c9677a45b28fb2e44989c94f0e1f9c9e0789e35a12ff0d147c4",
+      "current": "9b3fe6e1960a6c9677a45b28fb2e44989c94f0e1f9c9e0789e35a12ff0d147c4",
+      "matches": true
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/store/startup/tests.rs",
+      "expected": "b7b0716d98d2ba20f8972bee52a1d9241dd719dc9caf0470cc7b3ef22a17ad06",
+      "current": "036b8dde084eac638669804e5e862c5af90cdc9644d8b1df702dfac73d56dc2b",
+      "matches": false
+    }
+  ],
+  "closureToFinalCodeChangedPaths": [
+    "apps/desktop/src-tauri/src/store/startup/tests.rs"
+  ],
+  "newChecksRun": false,
+  "reviewLimits": [
+    "no native desktop run or screenshot",
+    "no transient I/O injection",
+    "no independent sqlite_schema failure injection",
+    "no changes to repository or prior evidence",
+    "old Rust mutant at startup.rs:223 not rerun; outside repair scope"
+  ]
+}

@@ -1,0 +1,132 @@
+{
+  "sources": [
+    {
+      "path": "apps/desktop/src-tauri/src/data_area.rs",
+      "matchesRunCommit": true,
+      "matchesCurrent": true
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/store/startup.rs",
+      "matchesRunCommit": true,
+      "matchesCurrent": true
+    },
+    {
+      "path": "apps/desktop/src/startupView.ts",
+      "matchesRunCommit": true,
+      "matchesCurrent": true
+    },
+    {
+      "path": "crates/protocol/src/app.rs",
+      "matchesRunCommit": true,
+      "matchesCurrent": true
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/store.rs",
+      "matchesRunCommit": true,
+      "matchesCurrent": true
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/store/startup/tests.rs",
+      "matchesRunCommit": true,
+      "matchesCurrent": false
+    }
+  ],
+  "cases": [
+    {
+      "case": "empty-readonly-abnormal",
+      "state": "writeOpenFailed",
+      "integrity": "passed",
+      "blocked": true,
+      "dbUnchanged": true,
+      "steps": [
+        {
+          "label": "完整性核对",
+          "state": "done",
+          "detail": "quick_check 通过"
+        },
+        {
+          "label": "核心库版本",
+          "state": "done",
+          "detail": "v0，需要升级到 v7"
+        }
+      ]
+    },
+    {
+      "case": "empty-writable-abnormal",
+      "state": "ready",
+      "integrity": "passed",
+      "blocked": false,
+      "dbUnchanged": false,
+      "steps": [
+        {
+          "label": "完整性核对",
+          "state": "done",
+          "detail": "quick_check 通过"
+        },
+        {
+          "label": "核心库版本",
+          "state": "done",
+          "detail": "新数据区，建立 v7"
+        }
+      ]
+    },
+    {
+      "case": "negative-version-clean",
+      "state": "versionUnreadable",
+      "integrity": "notRun",
+      "blocked": true,
+      "dbUnchanged": true,
+      "steps": [
+        {
+          "label": "完整性核对",
+          "state": "skipped",
+          "detail": "上次正常退出，未执行"
+        },
+        {
+          "label": "核心库版本",
+          "state": "failed",
+          "detail": "无法读取或解释核心库版本 /private/tmp/claude-501/-Users-nineofour-Durio-desktop/983ade9a-44f5-4f70-a239-4ffdacfdb6f9/scratchpad/closure-probe/run2/negative-version-clean/core.db：Integer -1 out of range at index 0"
+        }
+      ]
+    },
+    {
+      "case": "nofile-abnormal",
+      "state": "ready",
+      "integrity": "notRun",
+      "blocked": false,
+      "dbUnchanged": false,
+      "steps": [
+        {
+          "label": "完整性核对",
+          "state": "skipped",
+          "detail": "新数据区，还没有可核对的核心库，未执行"
+        },
+        {
+          "label": "核心库版本",
+          "state": "done",
+          "detail": "新数据区，建立 v7"
+        }
+      ]
+    },
+    {
+      "case": "p0-header-high-bit-abnormal",
+      "state": "versionUnreadable",
+      "integrity": "passed",
+      "blocked": true,
+      "dbUnchanged": true,
+      "steps": [
+        {
+          "label": "完整性核对",
+          "state": "done",
+          "detail": "quick_check 通过"
+        },
+        {
+          "label": "核心库版本",
+          "state": "failed",
+          "detail": "无法读取或解释核心库版本 /private/tmp/claude-501/-Users-nineofour-Durio-desktop/983ade9a-44f5-4f70-a239-4ffdacfdb6f9/scratchpad/closure-probe/run2/p0-header-high-bit-abnormal/core.db：Integer -2147483641 out of range at index 0"
+        }
+      ]
+    }
+  ],
+  "testOnlyChangeAfterProbe": " apps/desktop/src-tauri/src/store/startup/tests.rs | 19 +++++++++++++++++++\n 1 file changed, 19 insertions(+)\n"
+}

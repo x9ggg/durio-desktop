@@ -1,0 +1,41 @@
+{
+  "git": {
+    "head": "5824968c5779a53f463d4c25239fa986547067fc",
+    "branch": "codex/p1-48-upgrade-snapshot"
+  },
+  "verdict": "PASS",
+  "process": {
+    "exitCode": 0,
+    "signal": null,
+    "timedOut": false,
+    "error": null
+  },
+  "inputs": 76,
+  "inputHashesStable": true,
+  "errors": [],
+  "testSummaries": [
+    "apps/desktop test: ℹ tests 37",
+    "apps/desktop test: ℹ pass 37",
+    "apps/desktop test: ℹ fail 0",
+    "packages/gateway test: ℹ tests 24",
+    "packages/gateway test: ℹ pass 24",
+    "packages/gateway test: ℹ fail 0",
+    "ℹ tests 36",
+    "ℹ pass 36",
+    "ℹ fail 0",
+    "test result: ok. 154 passed; 0 failed; 3 ignored; 0 measured; 0 filtered out; finished in 8.83s",
+    "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+    "test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.71s",
+    "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+    "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+    "test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.35s",
+    "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+    "test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.41s",
+    "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+    "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s"
+  ],
+  "oldEvidenceChangedFiles": "",
+  "receiptsChecked": 13,
+  "artifactErrors": [],
+  "parent47Sha256": "30f281b1bbdc715968c1c439879cf7b6e97aa7ef0daae547941f8da3a758f564"
+}
