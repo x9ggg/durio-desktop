@@ -74,3 +74,4 @@ Implementation commits: e762715d, 11dc5e27, fe7e84e2；记录为其后的 docs �
 - 2026-11-03：用户确认 29 张纵向切片后，本票作为 47 的子票在本地发布；标题、范围与直接依赖沿用已确认方案。未认领、未实施、未提交、未推送或写 GitHub，父票 47 保持不变。
 - 2026-11-03：认领实施，本票分支 `codex/p1-57-scoped-approvals`。前置 56 的代码已整合（集成 `79747451`，迁移第 18 条），仍缺原生观察而保持 open——本票据已整合的 56 接口实施，**在 56 关闭前本票不得关闭**。未推送、未写 GitHub。
 - 2026-11-04：实施完成，代码提交 `e762715d`、`11dc5e27`、`fe7e84e2`，记录与证据见上 Delivery record；State 保持 open，待协调者整合核对；本票仍在 56 关闭之后才能关闭。未推送、未写 GitHub。
+- 2026-11-04：merger 把集成分支 `codex/p1-remaining`（`7a543b1d`）并入本票分支，合并提交 `0257d8e6`，无文本冲突；本票迁移（`approval`、`workspace_rule_set`、`workspace_rule` 表与 `tool_call.access_sources` 列）最终为 `MIGRATIONS` 第 19 条。`protocol:check` 通过，`cargo test -p durio-desktop run_manager::` 91 通过，PPID=1 的 `bin/node -e` 前后均 32 个、无新增；pre-commit `pnpm check` PASS，见 [`checks/merge-1/`](../deliveries/57-scoped-approvals/checks/merge-1/pre-commit.txt)。未推送、未写 GitHub。
