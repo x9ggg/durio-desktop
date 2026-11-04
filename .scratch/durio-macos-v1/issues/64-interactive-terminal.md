@@ -3,15 +3,16 @@
 ID: 64
 Type: task
 Status: ready-for-agent
-State: open
-Assignee: Claude Code 本地会话（2026-11-04 起由 P1 剩余票协调者派发 implementer 子 agent；分支 codex/p1-64-interactive-terminal，自集成分支 codex/p1-remaining 认领提交起）
+State: closed
+Resolution: completed（协调者在集成分支核对通过后本地关闭；属本轮授权的技术交付，不代表 P1 用户验收）
+Assignee: none
 Blocked by: 59
 Parent: 47
 Stage: P1
 GitHub: none
 GitHub last known: not-created
 Sync: pending（仅本地发布；恢复后按真实映射同步正文、父子及阻塞关系）
-Updated: 2026-11-04（实施交付，待协调者整合核对）
+Updated: 2026-11-04（协调者整合核对通过，本地关闭）
 Implementation commits: c3f13c3e, ffa043b2, 1ae25c57；复审修复 6dfb1342, 8e93594d, 3753b9ce, 7096b130；记录见本票 Delivery record 与[交付 README](../deliveries/64-interactive-terminal/README.md)
 
 父规格：[47：P1 创建并运行](47-p1-create-and-run.md)。沿用其已确认范围、领域契约、验证规则与授权边界；编号为本地编号。
@@ -79,6 +80,14 @@ Implementation commits: c3f13c3e, ffa043b2, 1ae25c57；复审修复 6dfb1342, 8e
 - TDD 偏差：存储层实现先于其用例；收束占用用例为实现后补测（无 RED）。首次失败与已修缺陷（授权在临时目录建立前形成导致待重启误报）、伪终端内 `tty` 打印 `not a tty`、`bash -i` 作业控制组不在收束范围、退出时丢失原因文本沿用 `Run 已结束` 的问题见 README。
 - 已知偶发用例本次未出现；无待授权项。
 
+## Closeout record（2026-11-04，本地关闭）
+
+- 整合：协调者核对后退回五项（`bash -i` 作业控制进程组不在收束范围——确定缺陷；PTY 内 `tty` 失败诊断；`enter_session` CRAP 30；监督器／平台改动行未跑 mutator 与超时式手工变异；终端丢失原因文本），均在 `review-1/` 修复并给出 RED／GREEN 或原始输出（会话收束 `stop_session`＋宿主会话核对；Seatbelt 只放行交互进程读取 `/dev` 目录以使 ttyname 可用；拆分后各函数 CRAP ≤ 6；m1 改为断言失败）；复审另修两处竞态。经合并 `af3ef993` 并入集成分支，快进至 `4b6af8a0`，迁移最终第 24 条，`PROTOCOL_VERSION` 保持 6（只改监督器协议与 terminal 模块）。合并时为 clippy `large_enum_variant` 改为 `Launched::Ready(Box<Host>)`；交互收束经同一 `collect`，带负载修复的组长回收等待。合并提交 pre-commit `pnpm check` 第 2 次 PASS（第 1 次 clippy 失败与两次负载下全量失败输出均保留于 `checks/merge-1/`）。
+- 协调者核对：验收 ①③④⑤ 有监督器真实进程（sandbox-exec）、宿主与界面测试及原生观察（`screenshots/64-01`..`64-09`，xterm.js 6.0.0 在真实 WebView 可用，票 57「待重启生效」原生可见）；② 旧实例输入被拒、收束未确认时重启被拒、宿主重启后实例记为丢失只有自动证据。原生观察构建早于 `review-1` 修复；修复集中在监督器／平台进程边界（由真实 Seatbelt 进程用例证明）与一处原因文本，协调者判定不需重做原生观察。设计判断「用户终端不取 Agent 的 Workspace 写入归属、不建 Change Batch」协调者接受，依据票 09 第 46／172 行。
+- 交接：[票 65](65-development-server.md) 复用终端实例、监督器 `Spawn`／`Stop`／`stop_session` 与会话收束；[票 72](72-crash-reconciliation.md) 宿主重启后终端实例记为丢失的核对。
+- 保留：存储层先于用例、收束占用用例与「刚启动即停止」竞态修复 `3753b9ce` 用例事后补写（无 RED）等 TDD 偏差；首次宿主测试死锁未留证据目录；mutator 在 `terminal.rs` 两次崩溃改用手工变异 m2–m4、`macos.rs` 11 个等价存活（理由在 README）、`seatbelt.rs`／宿主 `supervisor.rs` 改动行无变异点。限制：再次 `setsid` 脱离会话的进程不在收束范围；系统键入会把引号换成弯引号（原生驱动现象，非产品）。原生观察为 ad-hoc debug 构建，不代表 Tier A。流程：本票 mutator 工作副本遗留 fork 风暴夹具（PGID 84318，PPID 1，忽略 TERM），持续约 1 h 抬高负载，由协调者按 PGID 结束。
+- 本次关闭不改父票 47，不代表 P1 阶段或 18 行验收通过；未推送、未写 GitHub。
+
 ## Comments
 
 - 2026-11-03：用户确认 29 张纵向切片后，本票作为 47 的子票在本地发布；标题、范围与直接依赖沿用已确认方案。未认领、未实施、未提交、未推送或写 GitHub，父票 47 保持不变。
@@ -88,3 +97,4 @@ Implementation commits: c3f13c3e, ffa043b2, 1ae25c57；复审修复 6dfb1342, 8e
 - 2026-11-04：implementer 交付：提交 `c3f13c3e`、`ffa043b2`、`1ae25c57`（本地，未推送）；新增迁移 1 条；协议与监督器协议新增类型见 Delivery record；State 保持 open，待协调者整合核对。
 - 2026-11-04：按协调者退回五项修复（会话收束、ttyname、`enter_session` 拆分、mutator／m1、退出原因），另修两处竞态；仍在本分支，未并入集成分支。
 - 2026-11-04：merger 整合：合并提交 `af3ef993`（`codex/p1-remaining` 5e74db47 并入本分支）；本票迁移移到票 63 之后，为第 24 条（`-- 票 64：`，`MIGRATIONS.len()` = 24），三个升级夹具同时撤掉 63 与 64 的表；监督器 `collect` 保留负载修复的组长可回收等待，交互路径经同一 `collect`；合并引入的 clippy `large_enum_variant` 改为 `Launched::Ready(Box<Host>)`；`PROTOCOL_VERSION` 保持 6；检查输出见 `deliveries/64-interactive-terminal/checks/merge-1/`。
+- 2026-11-04：协调者整合核对通过，本地 closed／completed，清除认领；见 Closeout record。
