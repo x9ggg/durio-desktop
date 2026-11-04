@@ -11,7 +11,7 @@ Stage: P1
 GitHub: none
 GitHub last known: not-created
 Sync: pending（仅本地发布；恢复后按真实映射同步正文、父子及阻塞关系）
-Updated: 2026-11-04（真实执行：A 通过；B 在第 2 步因脚本 locale 缺陷停止，已修复并重新固定对象，待下一次执行）
+Updated: 2026-11-05（B 第三轮通过并清理；Rust 变异结论待全轮复核，State 保持 open）
 Implementation commits: e0708541, 5ddccae5, 2808c9c9；执行前准备 4f038a86, 7d948865；记录见本票最后一个 docs 提交；真实执行后修复 5fa5da57
 
 父规格：[47：P1 创建并运行](47-p1-create-and-run.md)。沿用其已确认范围、领域契约、验证规则与授权边界；编号为本地编号。
@@ -178,6 +178,46 @@ worktree：`/Users/nineofour/.codex/worktrees/durio-p1-t69/Durio-desktop`。记�
 
 与 2026-11-03 的固定值相比，A 测试二进制与监督器未变；`durio-desktop` 的 SHA-256 与 CDHash 都已改变，B 脚本与计划的 SHA-256 也已改变。记下本节的提交只改 `.scratch/`，因此执行时的 `HEAD` 是该提交，其代码树与构建提交相同。之后任何重建都会覆盖上述二进制，包括 pre-commit 中的 `pnpm check` 与合并后的重编。若哈希不符，A 脚本会自动停止，B 按计划第 1 步停止；须再次重新固定后才能执行。
 
+### B 第二、三轮执行（2026-11-04／05，用户授权；协调者执行）
+
+三轮各用单独的 `runs/B-<UTC>` 目录，前一轮证据原样保留。第二、三轮的执行 HEAD 都是 `60a6a52b`，按 `pinned-identities-2.txt` 与计划 SHA-256 `40484bf0…2e451` 逐项核对，全部一致。
+
+**第二轮：在第 4 步停止，无副作用**。证据：`keychain-acceptance/runs/B-20261104T155620Z/`。
+
+- 第 1–3 步通过：precheck 退出 0（查询退出 44，明确不存在），seed 通过，宿主哈希未变。
+- 第 4 步，假上游输出就绪行 `{"port":47069}` 后，读到 stdin EOF 正常退出。原因是协调者把 stdin 接到了 `/dev/null`，属于操作失误，不是脚本或产品缺陷。按「进程退出即停止」处理，没有重试。
+- 没有 launch，没有发请求，没有建条目（只读复查为 44）。`/private/tmp/durio-t69-b` 保留。
+
+**第三轮：通过**。证据：`keychain-acceptance/runs/B-20261104T162431Z/`。BASE 为 `/private/tmp/durio-t69-b-3`，执行前确认不存在。
+
+- 第 1–7 步通过：
+  - precheck 退出 0，seed 退出 0。
+  - 假上游在独立 Terminal 前台运行，stdin 为 tty；确认就绪行后进程仍在。
+  - 保存后为设置修订 1，凭证「可用」（`05-saved.png`）。
+  - `verify-created` 退出 0，`created-confirmed` 为 `20261104162954`，不早于 `precheck-missing` 的 `20261104162431`。
+  - ⌘Q 后重开，读回修订 1 为本次实际选用，凭证「可用」，Run 面板「可派发」（`07-reopened.png`）。
+- 第 8 步首次发送：输入框输入的是小写的 `durio-fake:echo-key-stream`，Run 记录的消息却是 `Durio-fake:echo-key-stream`，首字母被改成大写。假上游收到 1 条请求，`authOk: true`，`scenario: ok`，没有命中 echo 场景。按规则停止，现场保留（`stopped.txt`、`08-sent.png`、`fake-upstream-requests.txt`）。
+- 第 8 步续发：用户另行授权在原现场续跑。经产品输入框发送 `Check durio-fake:echo-key-stream` 一次，发送前截图为 `08b-typed.png`。
+  - 新增的第 2 条请求：`/v1/responses`，`authOk: true`，`scenario: echo-key-stream`（`fake-upstream-requests-2.txt`）。
+  - 新 Run `01a1a7b6-ec1e-76b6-a70b-85c764616eca` 已完成，Attempt 1 返回 HTTP 200。界面输出 `echo Bearer [REDACTED]`，Trace「凭证来源」为「登录钥匙串 durio-acceptance-69（设置修订 1）」（`08b-sent-echo.png`）。
+  - 本轮模型请求累计 2 条，没有使用完整粘贴补发。
+- 第 9–13 步：
+  - durio 以 ⌘Q 退出，宿主与 Gateway 均已退出。假上游以 Ctrl-D 退出（`fake-upstream.exit.txt` 为 0），47069 端口无监听。GUI 锁已释放。
+  - `app.log` 已归档。
+  - 脱敏检查：对 `$BASE` 与 `$RUN` 执行 `grep -rlF`，退出码 1，无输出（`redaction.txt`、`redaction.exit.txt`）。
+  - 删除前只读复核条目属性（`predelete-attrs.txt`，不含值）：`cdat` 与 `mdat` 都是 `20261104162954Z`，与 `created-confirmed` 一致。
+  - `product-item.sh delete` 退出 0：delete 0，postcheck 44，生成 `cleanup-confirmed`。
+  - 删除 `/private/tmp/durio-t69-b-3` 并确认不存在。
+- 全程没有出现钥匙串授权或解锁对话框。经过记录见 `resumed.txt`。
+
+**首字母改写**：两次发送都由 cmux-cua 前台逐键输入。消息以 `durio-` 开头时首字母被改为大写；以 `Check ` 开头时原样保留。表现与 macOS「自动将单词首字母大写」作用于 WebView 文本框一致，但原因未查证。这不影响本票结论，作为可选项交最终评审：是否在 Run 输入框关闭自动大写。
+
+**结论更新**：
+
+- 验收第 1 条「真实钥匙串下的原生读回」由第三轮第 5–7 步证明。
+- 验收第 5 条的真实 Keychain 部分：A 证明接缝，B 第三轮证明产品路径（保存 → 重开 → 可用 → 假上游闭环 → 脱敏 → 删除）。拒绝诊断不在本轮。签名重建前后的稳定性属票 74。
+- 真实证据绑定构建提交 `9327dc6d`（执行 HEAD `60a6a52b`），不是集成分支的构建；集成分支后续改动由 `pnpm check` 中的合成用例覆盖。Tier A 签名身份下的真实凭证属票 74／76。
+
 ## Comments
 
 - 2026-11-03：用户确认 29 张纵向切片后，本票作为 47 的子票在本地发布；标题、范围与直接依赖沿用已确认方案。未认领、未实施、未提交、未推送或写 GitHub，父票 47 保持不变。
@@ -187,3 +227,4 @@ worktree：`/Users/nineofour/.codex/worktrees/durio-p1-t69/Durio-desktop`。记�
 - 2026-11-03：完成真实登录钥匙串验收的执行前准备（提交 4f038a86、7d948865）：接缝显式指向登录钥匙串文件，辅助脚本只认明确不存在，并加了本轮创建标记，假上游固定端口为 47069。对象已固定，见 Delivery record「执行前固定对象」。未执行任何真实钥匙串读写；State 保持 open。
 - 2026-11-04：协调者在用户授权下执行真实钥匙串验收。A 通过（`runs/A-20261104T115055Z`）。B 在第 2 步停止：`product-item.sh` 一行输出在 UTF-8 locale 下报 `unbound variable`，未产生副作用（`runs/B-20261104T115536Z`）。证据原样入库，记录见 Delivery record「真实执行」；State 保持 open。
 - 2026-11-04：`product-item.sh` 的 locale 缺陷先补 RED 回归测试再修复（`5fa5da57`），计划追加附记（`9327dc6d`），并在构建提交 `9327dc6d` 上重建、重新固定对象（`pinned-identities-2.txt`，Delivery record「重新固定的对象」）。B 的下一次执行使用新的 `runs/B-<UTC>` 目录。未执行任何真实钥匙串操作；State 保持 open。
+- 2026-11-05：协调者在用户授权下完成 B 第二轮（第 4 步因操作失误停止，无副作用）与第三轮（通过，含续发一条与清理），证据入库，见 Delivery record「B 第二、三轮执行」。本票 Rust mutator 结论按旧口径取得，等待全轮复核（`deliveries/p1-coordinator/mutator-sweep-1/`）后再决定关闭；State 保持 open。未推送、未写 GitHub。
