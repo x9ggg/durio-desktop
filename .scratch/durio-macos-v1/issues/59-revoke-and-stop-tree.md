@@ -3,15 +3,16 @@
 ID: 59
 Type: task
 Status: ready-for-agent
-State: open
-Assignee: Claude Code 本地会话（2026-11-04 起由 P1 剩余票协调者处理重开；修复分支 codex/p1-fix-load-flakes）
+State: closed
+Resolution: completed（协调者在集成分支核对通过后本地关闭；属本轮授权的技术交付，不代表 P1 用户验收）
+Assignee: none
 Blocked by: 57
 Parent: 47
 Stage: P1
 GitHub: none
 GitHub last known: not-created
 Sync: pending（仅本地发布；恢复后按真实映射同步正文、父子及阻塞关系）
-Updated: 2026-11-04（关闭后发现回归，重开）
+Updated: 2026-11-04（回归修复合入后再次关闭）
 Implementation commits: a3c82d38, 63d9c8a5, 7164ee38；合并 c8280db7（并入 codex/p1-remaining 408f7630，含票 58 交叉修复）；记录见最后一个 docs 提交
 
 父规格：[47：P1 创建并运行](47-p1-create-and-run.md)。沿用其已确认范围、领域契约、验证规则与授权边界；编号为本地编号。
@@ -95,3 +96,4 @@ README 限制里「停止后暂停记录保持到 Run 结束、界面仍显示�
 - 2026-11-04：协调者整合核对通过，本地 closed／completed，清除认领；见 Closeout record。
 - 2026-11-04：**重开**（协调者）：负载偶发诊断（`deliveries/p1-fix-load-flakes/`）确认本票 `a3c82d38` 引入产品缺陷——组长收到信号进入内核退出阶段时 `proc_pidinfo` 已查不到，但 `waitid` 尚未报告退出；监督器在此窗口判定组已收束、以不等待方式检查组长得 `exit None`，宿主记为 `Unknown {命令进程在收束期限内没有退出}`，即停止后真实退出被报成未知。修复 `85a3a812`（`collect` 在组已收束、组长尚未可回收时再等最多 `KILL_WAIT`），RED `checks/red-supervisor-leader-exit` → GREEN `checks/green-supervisor-leader-exit`，监督器测试负载下 4/20 → 0/40。同提交修两处本票测试缺陷（`a_background_writer…` 未等 trap 建立、`a_stop_reaches…` 未等后台进程消失）。原 Closeout record 与证据保留；修复并入集成分支后再核对关闭。
 - 2026-11-04：merger 把修复分支 `codex/p1-fix-load-flakes`（含 `85a3a812`）与集成分支 `6d8cfe2e` 合并为 `12428e66`，无冲突；合并树上 `cargo test --workspace` 与 `pnpm check` 都通过，证据见 `deliveries/p1-fix-load-flakes/checks/merge-1/`；集成分支已快进到修复分支。State 未改，等协调者核对。未推送、未写 GitHub。
+- 2026-11-04：协调者核对回归修复后**再次关闭**（closed／completed，清除认领）：`85a3a812` 经合并 `12428e66` 并入集成分支（`00ff0dfd`），合并树 `cargo test --workspace` 全部 0 失败（durio-supervisor 19 通过）、`pnpm check` PASS（`deliveries/p1-fix-load-flakes/checks/merge-1/`）。修复具备有效 RED／GREEN 与负载对比（4/20 → 0/40）；`gateway.rs` `terminate` 与 `toolchain.rs` `cut_off` 有同一窗口但不回报组长退出状态，未改。偏差：诊断 agent 以 `--amend --no-verify` 把 hook 输出补进自建未推送的记录提交（hook 已在修补前运行一次）。仍未定根因的偶发 `a_command_reads_and_writes_only_where_its_grant_allows` 与 `a_cancel_received_while_the_supervisor_fails_its_handshake_stays_on_the_call` 由协调者继续跟踪，若查出本票缺陷将再追加事实并重开。
