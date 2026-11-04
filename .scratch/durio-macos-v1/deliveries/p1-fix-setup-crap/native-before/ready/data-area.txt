@@ -1,0 +1,18 @@
+/private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/native/before-ready/home/Library/Application Support/app.durio.desktop.dev:
+core.db
+core.db-shm
+core.db-wal
+durio.lock
+exit.marker
+logs
+providers
+run
+
+/private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/native/before-ready/home/Library/Application Support/app.durio.desktop.dev/logs:
+gateway.log
+host.log
+supervisor.log
+exit.marker 字节数:        0（⌘Q 后；空表示 exit_cleanly）
+total 0
+drwx------@  2 nineofour  wheel   64 Nov  4 13:58 .
+drwxr-xr-x@ 10 nineofour  wheel  320 Nov  4 13:58 ..

@@ -1,0 +1,9 @@
+Scan: 5 mutation sites in apps/desktop/src-tauri/src/host.rs
+  apps/desktop/src-tauri/src/host.rs:115 1 -> 0 uncovered  [defn/launch]
+  apps/desktop/src-tauri/src/host.rs:229 0 -> 1  [defn/start]
+  apps/desktop/src-tauri/src/host.rs:230 1 -> 0  [defn/start]
+  apps/desktop/src-tauri/src/host.rs:257 true -> false  [defn-/log_startup]
+  apps/desktop/src-tauri/src/host.rs:258 true -> false  [defn-/log_startup]
+Scan: 2 mutation sites in apps/desktop/src-tauri/src/main.rs
+  apps/desktop/src-tauri/src/main.rs:80 true -> false uncovered  [defn-/show_folder_panel]
+  apps/desktop/src-tauri/src/main.rs:526 delete ! uncovered  [defn-/on_run_event]

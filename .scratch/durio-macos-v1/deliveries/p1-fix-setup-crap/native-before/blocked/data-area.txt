@@ -1,0 +1,17 @@
+/private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/native/before-blocked/home/Library/Application Support/app.durio.desktop.dev:
+core.db
+durio.lock
+exit.marker
+logs
+
+/private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/native/before-blocked/home/Library/Application Support/app.durio.desktop.dev/logs:
+host.log
+exit.marker 字节数:        5（⌘Q 后；previous_exit=Clean 时 exit_blocked 写空）
+total 16
+drwxr-xr-x@ 6 nineofour  wheel   192 Nov  4 14:09 .
+drwxr-xr-x@ 3 nineofour  wheel    96 Nov  4 13:51 ..
+-rw-r--r--@ 1 nineofour  wheel  4096 Nov  4 13:51 core.db
+-rw-r--r--@ 1 nineofour  wheel     0 Nov  4 14:09 durio.lock
+-rw-r--r--@ 1 nineofour  wheel     5 Nov  4 14:09 exit.marker
+drwxr-xr-x@ 3 nineofour  wheel    96 Nov  4 14:09 logs
+更正：上面的 exit.marker 5 字节是采集时应用仍在运行（⌘Q 因 cmux 会话失效未送达）留下的运行中标记，不是退出结果；随后应用由协调者按 PID 结束（非 ⌘Q），本目录不含阻止分支的正常退出证据。

@@ -1,0 +1,10 @@
+/private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/native/after-blocked-2/home/Library/Application Support/app.durio.desktop.dev:
+core.db
+durio.lock
+exit.marker
+logs
+
+/private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/native/after-blocked-2/home/Library/Application Support/app.durio.desktop.dev/logs:
+host.log
+exit.marker 字节数:        0（⌘Q 后；previous_exit=Clean 时 exit_blocked 写空）
+看门狗未触发（应用经 ⌘Q 自行退出）
