@@ -1,0 +1,7 @@
+file: apps/desktop/src-tauri/src/terminal.rs
+old:                 AccessSource::Approval { .. } => AccessSource::Job {
+                    job_id: job_id.to_owned(),
+                },
+                kept => kept.clone(),
+new:                 kept => kept.clone(),
+sha256 before: 8e0d951f8ed021b58bc7aefbb01a4dbab4de61b6428327cca2de3d408d82c6ac

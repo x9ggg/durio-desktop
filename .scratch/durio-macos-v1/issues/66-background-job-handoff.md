@@ -11,7 +11,8 @@ Stage: P1
 GitHub: none
 GitHub last known: not-created
 Sync: pending（仅本地发布；恢复后按真实映射同步正文、父子及阻塞关系）
-Updated: 2026-11-05（认领实施）
+Updated: 2026-11-05（implementer 交付，待协调者整合核对）
+Implementation commits: a8c11147, 44f9f942；记录见本票 Delivery record 与[交付 README](../deliveries/66-background-job-handoff/README.md)
 
 父规格：[47：P1 创建并运行](47-p1-create-and-run.md)。沿用其已确认范围、领域契约、验证规则与授权边界；编号为本地编号。
 
@@ -33,9 +34,63 @@ Updated: 2026-11-05（认领实施）
 
 验证沿用[父规格的 Testing Decisions](47-p1-create-and-run.md#testing-decisions)与[18 行验收映射](47-p1-create-and-run.md#18-行验收映射)；本票通过只证明本切片，不自动宣告整个 P1 通过。领域依据：[票 10](10-execution-lifecycle.md)、[票 8](08-security-boundaries.md)、[票 20](20-workbench-prototype.md)。以现行决议为准，原型与旧记录不覆盖父规格的收口顺序。
 
+## Delivery record（2026-11-05，本地提交、未推送；待协调者整合核对）
+
+实施者：Claude Code implementer 子 agent，worktree `/Users/nineofour/.codex/worktrees/durio-p1-t66/Durio-desktop`，分支 `codex/p1-66-background-job-handoff`，基线 `f6fe8e5c`。设计、证据目录与原生观察见[交付 README](../deliveries/66-background-job-handoff/README.md)，待 HITL 的问题见[`design-question.md`](../deliveries/66-background-job-handoff/design-question.md)。未调用真实模型，未读写 Keychain，未改 TCC、证书或签名；未推送、未写 GitHub；父票 47 未改。
+
+**提交：**
+
+- `a8c11147`：接管入口 `keep_service`、`background_job` 迁移、作业自己的授权与归属、Run 结束时停止请求记不下也照样停止、Run／作业实例的「待重启」按 Run 身份比较、协议与界面。pre-commit `pnpm check` PASS（`checks/pre-commit-1`）。
+- `44f9f942`：补测接管前提（杀死 mutator 存活的 `still_running` 两处 `&&→||`），并让作业行复用 `approvalView` 的来源文案（dryer 重复 1.00）。pre-commit PASS（`checks/pre-commit-2`）。
+
+**迁移：** 新增 1 条（集成分支之后的第 30 条，首行 `-- 票 66：`），即 `background_job` 表：`id`、`instance_id`（UNIQUE，引用 `terminal_instance`）、`source_run_id`（引用 `run`）、`execution_grant`、`access_sources`、`handed_over_at`。实例归属由 LEFT JOIN 读出，没有改动既有表。五个升级夹具（batches／pauses／turns／verification×2）撤掉表时一并撤掉 `background_job`。
+
+**协议与共享接口：**
+
+- `InstanceOwner::Job { jobId, sourceRunId, handedOverAt, access }`；
+- `AccessSource::Job { jobId }`；
+- 新 Tauri 命令 `keep_service`；
+- `PROTOCOL_VERSION` 未改（控制协议没有变化）。
+- 假上游新增场景 `kept-dev-server`（及其后续一步 `kept-dev-server-end`）。
+- 可能与并行票冲突的文件：`terminal.rs`、`run_manager.rs`（`source_key`、`keep_service`）、`store.rs` 迁移末尾、`store/terminals.rs`、`approvalView.ts`、`terminalView.ts`、`TerminalPanel.tsx`、`main.rs`、`scripts/fake-upstream/fake-model.mjs`。
+
+### 验收逐项
+
+| 验收条目                                                                                             | 结论                         | 证据                                                                                                                                                                                                                                                                                                                                                              |
+| ---------------------------------------------------------------------------------------------------- | ---------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| ① 在原临时授权到期前完成独立授权、持久记录与监督交接                                                 | 已证明（自动＋原生）         | `jobs::a_kept_server_becomes_a_background_job_with_its_own_grant_and_outlives_its_run`：作业授权与实例边界逐字相同、Run 批准改为作业授权、Run 结束后仍归属作业；`jobs::a_run_still_running_for_a_takeover_has_neither_a_stop_request_nor_a_gap`；`checks/red-jobs-2`→`green-jobs`；原生 `native/66-01`、`66-04`                                                   |
+| ② Run 结束后服务有独立身份、有效权限、资源占用和输出入口，不把 Run completed 当作已停止              | 已证明（自动＋原生）         | `jobs::a_server_kept_while_its_run_works_on_keeps_serving_after_the_run_completes`（真实 Pi 走到 Run Completed，作业仍在服务；补测，无 RED，由手工变异 `m66-claim-keeps-run-owner` 杀死）；首个用例（输出仍在、写入归属仍持有、列表可重新找到）；前端 `票 66: a server kept as a background job shows…`（`red-ui-jobs`→`green-ui-jobs-2`）；原生 `66-02`、`66-03` |
+| ③ 未接管或接管记录失败时按原 Run 收束，不遗留只靠旧临时授权存活的隐藏进程                            | 已证明（自动）               | `jobs::when_the_stop_of_a_runs_server_cannot_be_recorded_the_run_end_still_takes_it_down`（`red-run-end-unrecorded`→`green-run-end-unrecorded`）；`jobs::a_takeover_that_cannot_be_recorded_leaves_the_server_to_its_run_which_collects_it`（作业表与停止请求都写不下时，Run 结束仍收束）；未接管的情形沿用票 65 用例                                             |
+| ④ 作业停止或授权撤销按登记的实例与进程树核对；身份不明或收束不确定时保留未决；不误杀同端口的其他进程 | 已证明（自动；停止另有原生） | `jobs::stopping_a_job_or_removing_its_rule_collects_its_own_tree_and_spares_another_listener_on_the_port`（组里子进程一并结束，同端口 IPv6 上的无关监听者仍应答；删除规则后停止原因为「授权已撤销」）；`jobs::a_job_whose_tree_is_not_confirmed_gone_stays_pending_and_keeps_its_write_ownership`（孤儿不被误杀，未决期间写入归属一直持有）；原生 `66-05`         |
+| ⑤ 验证正常接管、授权到期／撤销、交接中失败、重复接管与停止；关闭视图后能重新找到作业                 | 已证明（重启核对由 72 接入） | 以上用例，加 `jobs::a_server_is_kept_once_and_only_while_its_run_still_runs`（重复接管返回同一作业、只登记一次；用户终端被拒；Run 结束后不能接管；Agent 的 `dev_server` 不能再停止作业）；前端 `票 66: only a running server…`、`票 66: keeping a server goes to the host…`；原生 `66-03`（关闭视图后仍在服务）                                                   |
+
+**票 57 交接（待重启生效）：** 已落实并观察。作业在授权扩大后显示待重启（首个用例中的 `read_rule` 断言）。为此修正了票 65 的一个缺陷：Run 实例的「待重启」原来总是 true（`red-jobs-3-restart-pending`，手工变异 `m66-grant-identity-instance` 被杀死）。作业不提供重启，原因见 design-question 附记。
+
+**票 64 约定与验收 ③ 的关系（判断）：** 「先记下再生效」用在用户停止上与票 10 第 137 行一致：不能返回不可靠的 Accepted。但用在 Run 结束上，与第 137 行（收束已有活动仍在可用路径上尝试）和本票验收 ③ 冲突，因此按 TDD 改为 Run 结束时照样停止并报告缺口。撤销路径没有改，列为 design-question Q3（超出本票验收原文，附「不做」选项）。
+
+### 检查与指标
+
+- 首次失败与无效运行：
+  - `red-jobs` 中接管记录用例失败在夹具上（表不存在），不是有效 RED；
+  - `green-ui-jobs` 是失败的第一次 GREEN（既有用例因新增 `keep` 字段失败）；
+  - `compare-m66-approvals-kept.json` 因诊断串选错判为 INVALID。
+  - 以上全部原样保留。
+- crapper：本票函数都低于 10（Rust 最高 7，TS 最高 `terminalControls` 9）。dryer：本票重复已消除，剩下的 `main.rs` 重复属既有代码。mutator 结果与口径见交付 README：存活 2 个，均已补测杀死；无效变异体 2 个；`terminal.rs` 改动行没有变异点，由 7 个手工变异覆盖，全部 KILLED。
+- 全量 `cargo test -p durio-desktop`：640 passed（`a8c11147`）。前端测试 292 passed。
+
+### 未覆盖、待 HITL 与继续条件
+
+- **待 HITL**（`design-question.md`）：
+  - Q1：用户何时能选择保留。真实 Pi 拿到就绪结果后 Run 很快结束，终端按钮的时间窗很难赶上。推荐给 `dev_server` 增加 `keep` 动作并走审批卡片。
+  - Q2：作业持有来源 Run 的写入归属，批次要到作业停止后才有结果。推荐维持现状。
+  - Q3：撤销路径上停止请求写不下时是否也照样停止（可选「不做」）。
+- 未实施：作业重启；「Background Job ≤ 10」预算；退出协调中的作业处理（票 73）；重启后核对（票 72）。
+- 原生未观察：接管记录失败、重复接管、撤销规则、收束未决（均有自动用例）。原生观察为 ad-hoc debug 构建，不代表 Tier A。
+
 ## Comments
 
 - 2026-11-03：用户确认 29 张纵向切片后，本票作为 47 的子票在本地发布；标题、范围与直接依赖沿用已确认方案。未认领、未实施、未提交、未推送或写 GitHub，父票 47 保持不变。
 - 2026-11-04：票 57 交接（协调者登记）：授权扩大只影响新命令；已在运行的长生命周期进程（交互终端、后台作业）在授权变化后须显示「待重启生效」，当期由本票在出现长进程时落实并观察。
 - 2026-11-05：票 65 交接（协调者登记）：65 不提供保留／接管入口，Run 结束一律按原 Run 收束；实例 `owner` 为 `Run`（`terminal_instance.run_id`，迁移第 29 条），接管时改为 `Job` 并建立 Job 自己的授权；`dev_server` 结果中的实例身份即接管对象；工作台对 Run 的实例拒绝重启；监听例外按端口走票 57 审批，可存为 Workspace 规则。核心库写不下停止请求时 Run 结束不停止服务（票 64「先记下再生效」）。
 - 2026-11-05：前置 65 已关闭，认领实施；本票分支 `codex/p1-66-background-job-handoff`。未推送、未写 GitHub。
+- 2026-11-05：implementer 交付：提交 `a8c11147`、`44f9f942`（本地，未推送）；新增迁移 1 条；协议改动与待 HITL 的三个问题见 Delivery record。State 保持 open，待协调者整合核对。

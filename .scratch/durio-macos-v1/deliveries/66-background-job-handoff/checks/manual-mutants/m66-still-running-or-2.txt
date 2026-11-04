@@ -1,0 +1,6 @@
+file: apps/desktop/src-tauri/src/run_manager.rs
+old: contains_key(run_id)
+            && !unpoisoned(&self.gate.gaps)
+new: contains_key(run_id)
+            || !unpoisoned(&self.gate.gaps)
+sha256 before: 2b187b6cea2cee36154dd01d2d6a92df6e0ab9bf28f4ec01032e32f17be06382

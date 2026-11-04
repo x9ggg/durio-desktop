@@ -1,0 +1,28 @@
+
+running 8 tests
+test run_manager::tests::jobs::a_run_still_running_for_a_takeover_has_neither_a_stop_request_nor_a_gap ... ok
+test run_manager::tests::jobs::a_takeover_that_cannot_be_recorded_leaves_the_server_to_its_run_which_collects_it ... ok
+test run_manager::tests::jobs::when_the_stop_of_a_runs_server_cannot_be_recorded_the_run_end_still_takes_it_down ... ok
+test run_manager::tests::jobs::a_server_kept_while_its_run_works_on_keeps_serving_after_the_run_completes ... ok
+test run_manager::tests::jobs::stopping_a_job_or_removing_its_rule_collects_its_own_tree_and_spares_another_listener_on_the_port ... ok
+test run_manager::tests::jobs::a_server_is_kept_once_and_only_while_its_run_still_runs ... ok
+test run_manager::tests::jobs::a_kept_server_becomes_a_background_job_with_its_own_grant_and_outlives_its_run ... FAILED
+test run_manager::tests::jobs::a_job_whose_tree_is_not_confirmed_gone_stays_pending_and_keeps_its_write_ownership ... ok
+
+failures:
+
+---- run_manager::tests::jobs::a_kept_server_becomes_a_background_job_with_its_own_grant_and_outlives_its_run stdout ----
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 86488 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway status: Connected { gateway_instance_id: "01a1a8a4-5025-72e1-8f30-ddcafef7b030", pid: 86492, protocol_version: 8, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+
+thread 'run_manager::tests::jobs::a_kept_server_becomes_a_background_job_with_its_own_grant_and_outlives_its_run' (77504655) panicked at apps/desktop/src-tauri/src/run_manager/tests/jobs.rs:249:5:
+assertion failed: !fx.instance(&instance_id).instance.restart_pending
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    run_manager::tests::jobs::a_kept_server_becomes_a_background_job_with_its_own_grant_and_outlives_its_run
+
+test result: FAILED. 7 passed; 1 failed; 0 ignored; 0 measured; 648 filtered out; finished in 2.55s
+
