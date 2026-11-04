@@ -1,0 +1,25 @@
+{
+  "argv": [
+    "cargo",
+    "test",
+    "-p",
+    "durio-desktop",
+    "terminal::tests::an_instance_still_running_when_the_app_quits",
+    "--",
+    "--color",
+    "never"
+  ],
+  "parser": "cargo",
+  "phase": "red",
+  "inputs": [
+    "apps/desktop/src-tauri/src",
+    "crates",
+    "Cargo.toml",
+    "Cargo.lock"
+  ],
+  "expectedTests": [
+    "terminal::tests::an_instance_still_running_when_the_app_quits_is_lost_for_that_reason_not_a_run_ending"
+  ],
+  "timeoutMs": 600000,
+  "environment": "macOS 27.2 arm64；真实监督器；退回第 5 项实现前（丢失原因沿用 Run 已结束）"
+}

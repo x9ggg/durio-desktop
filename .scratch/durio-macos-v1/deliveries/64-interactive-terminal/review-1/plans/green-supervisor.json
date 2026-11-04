@@ -1,0 +1,30 @@
+{
+  "argv": [
+    "cargo",
+    "test",
+    "-p",
+    "durio-supervisor",
+    "-p",
+    "durio-platform",
+    "--no-fail-fast",
+    "--",
+    "--color",
+    "never"
+  ],
+  "parser": "cargo",
+  "phase": "green",
+  "inputs": [
+    "crates",
+    "Cargo.toml",
+    "Cargo.lock"
+  ],
+  "expectedTests": [
+    "a_terminal_process_knows_its_terminal_name_and_can_use_dev_tty",
+    "a_stop_also_ends_jobs_an_interactive_shell_put_in_their_own_process_groups",
+    "seatbelt::tests::only_a_terminal_profile_grants_its_own_device_and_the_dev_directory_listing",
+    "a_terminal_process_can_read_and_set_its_terminal_attributes",
+    "tests::a_group_and_its_session_read_as_collected_only_when_both_are"
+  ],
+  "timeoutMs": 600000,
+  "environment": "macOS 27.2 arm64；修复后（会话收束 stop_session＋combined、宿主核对会话成员、profile 放行 /dev 目录列表、close_for 原因）"
+}

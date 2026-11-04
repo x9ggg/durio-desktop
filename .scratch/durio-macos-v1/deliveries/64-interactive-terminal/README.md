@@ -70,3 +70,21 @@
 - 观察：伪终端里 `tty` 打印 `not a tty`（`isatty`、`stty` 正常）——推测 `ttyname` 需要的设备名查询不在 profile 放行范围内，未改 profile。
 - `bash -i` 等自建作业控制进程组的命令，其作业不在实例进程组的收束范围内（与票 59 披露的 `setsid` 脱离残余同类）；本票只运行 `/bin/bash -c <命令>`（非交互，无作业控制）。
 - 退出时实例丢失的原因文本沿用监督器通道的 `Run 已结束，执行监督器已收束`，对终端不准确（文字问题，不影响结局与收束记录）。
+
+## 复审更正（2026-11-04，协调者退回五项；上文原句保留）
+
+材料在 `review-1/`：`plans/`、`checks/`（RED／GREEN、mutator、手工变异）、`tty-diagnosis.txt`、`crapper-rust.txt`、`pre-commit-*.txt`。修复提交 `6dfb1342`。
+
+1. 作业控制的作业（上文「限制」中的 `bash -i` 一条更正为缺陷）：RED `checks/red-supervisor` 中 `a_stop_also_ends_jobs_an_interactive_shell_put_in_their_own_process_groups` 失败——`sleep 600 &` 在自己的进程组里，停止实例后仍在运行，而回报为 `Collected { forced: true }`。修复：平台 `session_members`（全部进程中 `getsid` 等于会话号且仍在运行的）与 `signal_process`；`stop_session` 复用进程组收束的步骤（`stopped_within`／`cooperated`／`forced` 改为对「谁在运行、怎么发信号」泛化）；监督器在组长进程组之后以同一宽限收束会话，`combined` 合并两者；宿主收到已收束的回报时再核对会话，仍有运行中的进程即记为未确认、保持占用，直到组与会话都空。限制：再次 `setsid` 脱离会话的进程不在范围内。
+2. `tty`：见 `tty-diagnosis.txt`。`/dev/tty` 本来就可读写，失败的是 ttyname 列出 `/dev` 目录；交互进程的 profile 只多放行 `/dev` 目录本身的 `file-read-data`，一次性命令不变。上文「观察」一条更正为已修复。
+3. `enter_session`：拆成 `setsid().and_then(take_terminal).and_then(pass_fd)`，各步仍只调用异步信号安全的系统调用；`crapper-rust.txt` 中 `enter_session` 2、`take_terminal`／`pass_fd` 6，本票函数全部 < 10。上文「交协调者判断」一条撤回。
+4. mutator 与 m1：见本节补记。
+5. 退出原因：`Supervisor::close_for(reason)`；`Terminals::close` 记为「应用退出，终端实例的执行监督器已关闭」。RED `checks/red-host-quit-reason` → GREEN `checks/green-host-quit-reason`。上文「限制」最后一条更正为已修复。
+
+### 复审补记：mutator、m1 与修复中发现的两个问题
+
+- m1 直接断言：新用例 `a_terminal_process_can_read_and_set_its_terminal_attributes`；同一副本中去掉从设备 `file-ioctl` 后以断言失败（`stty: TIOCGETD: Operation not permitted`／`SIZE_RC=1`），`review-1/manual-mutants/m1-compare-report-4.json` 为 KILLED（`m1-compare-report-1..3` 是比较声明写错的无效比较，原样保留）。
+- mutator（`review-1/mutator-rust-*.txt`，副本 `scratchpad/t64m2`，按 `c93ac4d3`／`1ae25c57` 以来的改动行）：`seatbelt.rs` 改动行 0 个变异点（只有字符串）；宿主 `supervisor.rs` 改动行 0 个变异点（`deliver`／`forward_spawn` 等只有模式匹配，16 个站点都在未改代码上）；`group.rs` 1/1；`durio_supervisor` lib 1/1；`interactive.rs` 改动行 0 个；`macos.rs` 首轮 14/29，补断言（活进程 `signal_process` 为 `Ok(true)`、伪终端像素尺寸为 0）后重跑 `mutator-rust-macos-2.txt` 剩 11 个存活，均为等价：`openpty` 出参与名字缓冲的初值（49、50）、`PROC_ALL_PIDS` 忽略的参数（165）、`list_pids` 缓冲初值与字节换算（363、364，只影响扩容次数）与恰好填满时 `<`→`<=`（370，自票 49／59 的原逻辑搬来）、`take_terminal` 不需要终端时的返回值 0→1（402，只检查负数）与 `ioctl(1,…)`→`ioctl(0,…)`（405，伪终端方式下 0 和 1 是同一个从设备）。
+- `terminal.rs` 改动行：mutator 两次在超时处理处崩溃（`PermissionError: os.killpg`，`mutator-rust-terminal-2/3/4.txt`；见环境坑「mutator 超时崩溃」），改用手工变异（`review-1/manual-mutants/m2..m4`，结论见票内）。为此把会话用例加强为「组长已退出、作业留在别的进程组」，使只看进程组的核对必然误判。
+- 修复中发现并已修：① 关闭原因与句柄丢弃同时到达时可能取到 `Run 已结束`（`8e93594d`）；② 刚回报启动就停止时，bash 尚未写下进入边界的确认，旧实例被记为「无法进入执行边界」且没有收束结果，会话从此拒绝重启（`review-1/restart-race-diagnosis.txt` 连续 4/4 复现；`3753b9ce`：被停止时回报真实退出，未启动的实例不占用）。②的修复用例是事后补写的（无 RED）。
+- 提交：`6dfb1342`、`8e93594d`、`3753b9ce`、`7096b130`；pre-commit `pnpm check`：`review-1/pre-commit-4/5/6.txt` PASS，`pre-commit-7.txt` 为负载约 178 时的首次尝试（gateway／run_manager 握手超时，原样保留），`pre-commit-7b.txt` 重试 PASS。

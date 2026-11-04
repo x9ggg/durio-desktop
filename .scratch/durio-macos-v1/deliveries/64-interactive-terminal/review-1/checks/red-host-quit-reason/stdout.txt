@@ -1,0 +1,21 @@
+
+running 1 test
+test terminal::tests::an_instance_still_running_when_the_app_quits_is_lost_for_that_reason_not_a_run_ending ... FAILED
+
+failures:
+
+---- terminal::tests::an_instance_still_running_when_the_app_quits_is_lost_for_that_reason_not_a_run_ending stdout ----
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 39048 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] 执行监督器进程组 39078 收束（Run 已结束，执行监督器已收束）：OnTerminate
+
+thread 'terminal::tests::an_instance_still_running_when_the_app_quits_is_lost_for_that_reason_not_a_run_ending' (19999136) panicked at apps/desktop/src-tauri/src/terminal/tests.rs:704:5:
+Run 已结束，执行监督器已收束；命令结果未知
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    terminal::tests::an_instance_still_running_when_the_app_quits_is_lost_for_that_reason_not_a_run_ending
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 519 filtered out; finished in 1.23s
+

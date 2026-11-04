@@ -12,7 +12,7 @@ GitHub: none
 GitHub last known: not-created
 Sync: pending（仅本地发布；恢复后按真实映射同步正文、父子及阻塞关系）
 Updated: 2026-11-04（实施交付，待协调者整合核对）
-Implementation commits: c3f13c3e, ffa043b2, 1ae25c57；记录见本票 Delivery record 与[交付 README](../deliveries/64-interactive-terminal/README.md)
+Implementation commits: c3f13c3e, ffa043b2, 1ae25c57；复审修复 6dfb1342, 8e93594d, 3753b9ce, 7096b130；记录见本票 Delivery record 与[交付 README](../deliveries/64-interactive-terminal/README.md)
 
 父规格：[47：P1 创建并运行](47-p1-create-and-run.md)。沿用其已确认范围、领域契约、验证规则与授权边界；编号为本地编号。
 
@@ -43,6 +43,17 @@ Implementation commits: c3f13c3e, ffa043b2, 1ae25c57；记录见本票 Delivery 
 **迁移：** 新增 1 条（集成分支第 23 条，首行 `-- 票 64：`）：`terminal_session`、`terminal_instance`；`store/batches`、`store/pauses`、`store/turns` 三个升级用例撤掉这两张表。
 
 **协议：** 监督器协议 `SupervisorCommand::{Spawn, Input, Resize}`、`SupervisorFrame::{Output, Exited}`、`OutputStream`、`TermSize`；`ExecExit` 增加 TS 导出；新模块 `durio_protocol::terminal`（`TerminalChanged`、`TerminalMode`、`StartTerminal`、`TerminalView`、`TerminalInstanceView`、`TerminalState`、`TerminalChunk`、`TerminalOutput`、`TerminalAnswer`，事件 `terminal-changed`／`terminal-output`）。`PROTOCOL_VERSION` 未改。新依赖：`@xterm/xterm` 6.0.0（精确版本，锁文件 integrity 与票 30 原型一致，来自本机 pnpm store）。
+
+### 复审更正（2026-11-04，协调者核对 `5d48a900` 后退回五项；上文原句保留）
+
+- 写入归属的设计判断已由协调者接受，依据票 09 第 46 行（同一 Workspace 的 Agent 写入串行，用户和外部编辑器仍可能并发）与第 172 行（单写入规则约束 Run，冲突规则另定）。
+- 更正「`bash -i` 作业控制组不在收束范围」：这是缺陷而非限制。RED `review-1/checks/red-supervisor`（停止后作业仍在运行却回报 `Collected { forced: true }`）→ 修复 `6dfb1342`：监督器在组长进程组之后按同一宽限收束整个会话（`stop_session`，会话号即组长 pid，组长未回收前不会复用），宿主再核对会话里是否仍有运行中的进程、有则记为未确认并保持占用；GREEN `review-1/checks/green-supervisor`、`green-host-quit-reason`（含 `a_collection_reported_while_its_session_still_runs_is_recorded_as_unconfirmed`），平台 `crates/platform/tests/session.rs`。限制：再次 `setsid` 脱离该会话的进程不在范围内。
+- 更正「`tty` 显示 not a tty 未处理」：诊断（`review-1/tty-diagnosis.txt`）表明 `/dev/tty` 可读写、`isatty`／`stty` 正常，失败的是 ttyname 列出 `/dev` 目录被 Seatbelt 拒绝；交互进程的 profile 只多放行 `(allow file-read-data (literal "/dev"))`，不放行其他设备。RED→GREEN 同上（`a_terminal_process_knows_its_terminal_name_and_can_use_dev_tty`、`only_a_terminal_profile_grants_its_own_device_and_the_dev_directory_listing`）。
+- 更正「`enter_session` CRAP 30 交协调者判断」：拆为 `enter_session`（CC 1）＋`take_terminal`／`pass_fd`（CC 2，CRAP 6），仍只调用异步信号安全的系统调用；`review-1/crapper-rust.txt` 本票函数全部 < 10。
+- 更正「退出时丢失原因沿用 Run 已结束」：`Supervisor::close_for` 带原因，应用退出时为「应用退出，终端实例的执行监督器已关闭」；RED `review-1/checks/red-host-quit-reason` → GREEN。
+- mutator 补跑（宿主 `supervisor.rs`、`macos.rs`、`seatbelt.rs`、`group.rs` 改动行等）与 m1 直接断言：见 `review-1/` 与下方更正补记。
+- 复审补记（mutator 与 m1）：m1 有直接断言 `a_terminal_process_can_read_and_set_its_terminal_attributes`，变异以断言失败（`stty: TIOCGETD: Operation not permitted`），`review-1/manual-mutants/m1-compare-report-4.json` KILLED。mutator：`seatbelt.rs`、宿主 `supervisor.rs`、`interactive.rs` 改动行上没有变异点；`group.rs` 1/1、`durio_supervisor` lib 1/1；`macos.rs` 补断言后 11 个存活均为等价（逐项说明见 README）；`terminal.rs` 改动行 mutator 两次超时崩溃，改为手工变异 m2–m4（会话核对、`settled` 的 `&&`、核对循环取反），都以断言 KILLED（`review-1/manual-mutants/*-compare.json`）。
+- 复审中另发现并修复两处：关闭原因与句柄丢弃同时到达时取到 `Run 已结束`（`8e93594d`）；刚启动即停止时实例被误记为「无法进入执行边界」且无收束结果，会话从此拒绝重启（`review-1/restart-race-diagnosis.txt` 4/4 复现；`3753b9ce`，修复用例事后补写，无 RED）。会话用例加强为「组长已退出、作业在别的进程组」（`7096b130`）。
 
 ### 验收逐项
 
@@ -75,3 +86,4 @@ Implementation commits: c3f13c3e, ffa043b2, 1ae25c57；记录见本票 Delivery 
 - 2026-11-04：票 59 交接（协调者登记）：交互进程的停止复用监督器 `Stop{exec_id, grace_ms}` 与 `durio_platform::stop_group(.., Leader::{Owned|Recorded}, StopPlan)`（先协作、宽限后强制、核对进程组成员）；停止请求与实际退出分别保存，收束未确认时保持占用。票 58：暂停判定在 `run_manager/pause.rs` 的 `pause_holds`，派发顺序 halted → pause_holds → 接缝 → 入队。
 - 2026-11-04：前置已关闭，认领实施；本票分支 `codex/p1-64-interactive-terminal`。未推送、未写 GitHub。
 - 2026-11-04：implementer 交付：提交 `c3f13c3e`、`ffa043b2`、`1ae25c57`（本地，未推送）；新增迁移 1 条；协议与监督器协议新增类型见 Delivery record；State 保持 open，待协调者整合核对。
+- 2026-11-04：按协调者退回五项修复（会话收束、ttyname、`enter_session` 拆分、mutator／m1、退出原因），另修两处竞态；仍在本分支，未并入集成分支。

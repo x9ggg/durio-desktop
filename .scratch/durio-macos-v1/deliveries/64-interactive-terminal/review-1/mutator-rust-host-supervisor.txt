@@ -1,0 +1,62 @@
+Wrote /private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/t64m2/.metrics/mutate/durio_desktop/supervisor.edn
+Wrote /private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/t64m2/.metrics/mutate/durio_desktop/supervisor/SelfCheck.edn
+Wrote /private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/t64m2/.metrics/mutate/durio_desktop/supervisor/Supervisor.edn
+Wrote /private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/t64m2/.metrics/mutate/durio_desktop/supervisor/SupervisorHub.edn
+Wrote /private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/t64m2/.metrics/mutate/durio_desktop/supervisor/SupervisorLaunch.edn
+Wrote /private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/t64m2/.metrics/mutate/durio_desktop/supervisor/Waiting.edn
+Wrote /private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/t64m2/.metrics/mutate/durio_platform/group.edn
+Wrote /private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/t64m2/.metrics/mutate/durio_platform/macos.edn
+Wrote /private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/t64m2/.metrics/mutate/durio_platform/macos/MacOs.edn
+Wrote /private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/t64m2/.metrics/mutate/durio_supervisor.edn
+Wrote /private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/t64m2/.metrics/mutate/durio_supervisor/interactive.edn
+Wrote /private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/t64m2/.metrics/mutate/durio_supervisor/interactive/Interactives.edn
+Wrote /private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/t64m2/.metrics/mutate/durio_supervisor/interactive/Spawn.edn
+Wrote /private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/t64m2/.metrics/mutate/durio_supervisor/seatbelt.edn
+Function          Namespace                                    Killed  Survived  Uncovered  Sites   Score
+---------------------------------------------------------------------------------------------------------
+accept_loop       durio_desktop::supervisor                         0         0          0      0    n/a
+allowed           durio_desktop::supervisor::SelfCheck              0         0          0      3    n/a
+authorize         durio_desktop::supervisor::SupervisorHub          0         0          0      0    n/a
+clean_up          durio_desktop::supervisor::SelfCheck              0         0          0      0    n/a
+close             durio_desktop::supervisor::SupervisorHub          0         0          0      0    n/a
+close             durio_desktop::supervisor::Supervisor             0         0          0      0    n/a
+close_for         durio_desktop::supervisor::Supervisor             0         0          0      0    n/a
+collect_orphan    durio_desktop::supervisor                         0         0          0      0    n/a
+deliver           durio_desktop::supervisor                         0         0          0      0    n/a
+denied            durio_desktop::supervisor::SupervisorHub          0         0          0      0    n/a
+development       durio_desktop::supervisor::SupervisorLaunch       0         0          0      0    n/a
+drop              durio_desktop::supervisor::SupervisorHub          0         0          0      0    n/a
+drop              durio_desktop::supervisor::Supervisor             0         0          0      0    n/a
+event             durio_desktop::supervisor::Waiting                0         0          0      0    n/a
+exec              durio_desktop::supervisor::Supervisor             0         0          0      1    n/a
+finish            durio_desktop::supervisor::Waiting                0         0          0      0    n/a
+forward           durio_desktop::supervisor                         0         0          0      0    n/a
+forward_spawn     durio_desktop::supervisor                         0         0          0      0    n/a
+handshake         durio_desktop::supervisor                         0         0          0      3    n/a
+input             durio_desktop::supervisor::Supervisor             0         0          0      0    n/a
+isolation         durio_desktop::supervisor::SupervisorHub          0         0          0      0    n/a
+launch_supervisor durio_desktop::supervisor::SupervisorHub          0         0          0      1    n/a
+next_exec_id      durio_desktop::supervisor::Supervisor             0         0          0      1    n/a
+outcome_of        durio_desktop::supervisor                         0         0          0      0    n/a
+pid               durio_desktop::supervisor::Supervisor             0         0          0      0    n/a
+prepare           durio_desktop::supervisor::SelfCheck              0         0          0      0    n/a
+prepare_run_dirs  durio_desktop::supervisor                         0         0          0      0    n/a
+probe             durio_desktop::supervisor::SupervisorHub          0         0          0      1    n/a
+refused           durio_desktop::supervisor                         0         0          0      4    n/a
+reject            durio_desktop::supervisor                         0         0          0      0    n/a
+resize            durio_desktop::supervisor::Supervisor             0         0          0      0    n/a
+run_channel       durio_desktop::supervisor                         0         0          0      0    n/a
+run_tmp           durio_desktop::supervisor                         0         0          0      0    n/a
+self_check        durio_desktop::supervisor::SupervisorHub          0         0          0      0    n/a
+send              durio_desktop::supervisor                         0         0          0      0    n/a
+serve             durio_desktop::supervisor::Supervisor             0         0          0      1    n/a
+sh_quote          durio_desktop::supervisor                         0         0          0      0    n/a
+spawn             durio_desktop::supervisor::SupervisorHub          0         0          0      0    n/a
+spawn             durio_desktop::supervisor::Supervisor             0         0          0      0    n/a
+start             durio_desktop::supervisor::SupervisorHub          0         0          0      1    n/a
+stop              durio_desktop::supervisor::Supervisor             0         0          0      0    n/a
+substitute_home   durio_desktop::supervisor                         0         0          0      0    n/a
+system_basis      durio_desktop::supervisor                         0         0          0      0    n/a
+unidentified      durio_desktop::supervisor                         0         0          0      0    n/a
+---------------------------------------------------------------------------------------------------------
+Total                                                               0         0          0     16     n/a

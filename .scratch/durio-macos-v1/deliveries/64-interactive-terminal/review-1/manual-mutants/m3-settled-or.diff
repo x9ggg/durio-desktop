@@ -1,0 +1,4 @@
+526c526
+<         && session_empty(platform, group)
+---
+>         || session_empty(platform, group)

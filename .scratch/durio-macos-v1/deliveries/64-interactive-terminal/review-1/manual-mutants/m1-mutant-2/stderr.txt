@@ -1,0 +1,4 @@
+   Compiling durio-supervisor v0.1.0 (/private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/t64mm/crates/supervisor)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 3.40s
+     Running tests/supervisor.rs (target/debug/deps/supervisor-ac6428d5df39e1e4)
+error: test failed, to rerun pass `-p durio-supervisor --test supervisor`
