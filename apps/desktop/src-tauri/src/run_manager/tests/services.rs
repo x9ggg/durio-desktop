@@ -522,6 +522,47 @@ async fn a_port_held_by_another_process_or_a_server_that_exits_early_is_reported
     fx.shutdown().await;
 }
 
+/// 核对期限到达时服务仍没有监听：启动以未确认返回（实例身份与原因），服务继续运行、归属本 Run，Run 结束时收束。
+#[tokio::test]
+async fn a_server_not_listening_by_the_deadline_is_reported_unconfirmed_and_keeps_running_for_the_run()
+ {
+    let fx = fx().await;
+    let asking = Asking::new(&fx);
+    let port = free_port();
+    asking.rule_for(port);
+    let run = asking.live_run().await;
+    let silent = ServiceRequest::Start {
+        command: "exec /bin/sleep 30".into(),
+        port: std::num::NonZeroU16::new(port).unwrap(),
+        purpose: "serve".into(),
+    };
+
+    let tool = asking.ask(&run, silent).await;
+
+    assert!(
+        matches!(tool.state, ToolCallState::Exited { exit_code: 2, .. }),
+        "{tool:?}"
+    );
+    let said = asking.output(&tool).await;
+    let running = fx
+        .run_service(&asking.outside.workspace_id, &run.0, |v| {
+            v.instance.ended_at.is_none()
+        })
+        .await;
+    assert!(
+        said.contains("未确认就绪") && said.contains(&format!("没有在端口 {port} 上监听")),
+        "{said}"
+    );
+    assert!(said.contains(&running.instance.instance_id), "{said}");
+    assert!(matches!(running.instance.state, TerminalState::Running));
+    fx.manager.stop_run(&run.0).unwrap();
+    let stopped = fx
+        .run_service(&asking.outside.workspace_id, &run.0, collected)
+        .await;
+    assert!(stopped.instance.stop_reason.is_some(), "{stopped:?}");
+    fx.shutdown().await;
+}
+
 /// 监听例外只由 `dev_server` 的启动提出：shell 命令自己声明监听时不审批、不执行。
 #[tokio::test]
 async fn a_shell_command_that_declares_a_listen_exception_is_not_run() {
@@ -606,4 +647,44 @@ async fn when_the_gateway_is_lost_the_runs_server_is_taken_down_with_it() {
     );
     assert!(!serving(port));
     fx.shutdown().await;
+}
+
+/// 应用退出时 Run 仍在运行、它的开发服务器仍在服务：按 `Host::shutdown` 的顺序收束 Gateway、关闭执行监督器与
+/// 终端实例，然后丢弃运行时（应用随即退出）。服务按原 Run 收束，不成为孤儿（票 65：不遗留隐藏后台进程）。
+#[test]
+fn a_runs_dev_server_still_running_when_the_app_quits_is_collected_not_orphaned() {
+    let runtime = tokio::runtime::Runtime::new().unwrap();
+    let (leader, port, fx) = runtime.block_on(async {
+        let mut fx = fx().await;
+        let (leader, port) = {
+            let asking = Asking::new(&fx);
+            let port = free_port();
+            asking.rule_for(port);
+            let run = asking.live_run().await;
+            let started = asking.started(&run, port).await;
+            (started.instance.leader.expect("the server's leader"), port)
+        };
+        assert!(serving(port));
+        fx.stop_gateway().await;
+        fx.manager.close_supervisors();
+        fx.terminals.close().await;
+        (leader, port, fx)
+    });
+    drop(runtime);
+    let mut survived = true;
+    for _ in 0..120 {
+        if !alive(leader) {
+            survived = false;
+            break;
+        }
+        std::thread::sleep(Duration::from_millis(25));
+    }
+    let still_serving = serving(port);
+    // 仍在时由夹具按组长收回（`Fx` 的 `Drop`），不留孤儿。
+    drop(fx);
+    assert!(!survived, "the run's server {leader} outlived the host");
+    assert!(
+        !still_serving,
+        "something still serves {port} after the quit"
+    );
 }
