@@ -2,7 +2,6 @@
 // 输入、尺寸与停止都带上当前显示的实例身份，由宿主决定是否交给它。关闭视图只是不再显示，不停止进程。
 import type {
   AccessAction,
-  AccessSource,
   StartTerminal,
   TermSize,
   TerminalAnswer,
@@ -13,6 +12,7 @@ import type {
   TerminalView,
   ServiceView,
 } from '@durio/protocol';
+import { sourceText } from './approvalView.ts';
 import type { Tone } from './runView.ts';
 
 export const RESTART_NOTE = '授权在此实例启动后扩大：它仍按启动时的边界运行，新授权待重启生效';
@@ -117,7 +117,7 @@ export function jobStatus(view: TerminalView): JobStatus | undefined {
   const collected = view.instance.collection?.state === 'collected';
   const port = view.service ? `端口 ${view.service.port}、` : '';
   const held = collected ? '已收束，占用已释放' : `占用：${port}Workspace 写入归属（进程组收束确认后释放）`;
-  const grant = owner.access.map((a) => `${JOB_ACTION[a.action]} ${a.path}（${jobSource(a.source)}）`).join('；');
+  const grant = owner.access.map((a) => `${JOB_ACTION[a.action]} ${a.path}（${sourceText(a.source)}）`).join('；');
   return {
     label: `后台作业 ${owner.jobId}`,
     detail: [`接管自 Run ${owner.sourceRunId}，不随它结束`, `独立授权：${grant || '默认范围'}`, held].join(' · '),
@@ -129,17 +129,6 @@ const JOB_ACTION: Record<AccessAction, string> = {
   write: '读写',
   listen: '入站监听（仅此端口）',
 };
-
-function jobSource(source: AccessSource): string {
-  switch (source.kind) {
-    case 'job':
-      return '作业自己的授权';
-    case 'rule':
-      return `Workspace 规则 #${source.ruleId}，删除即停止`;
-    case 'approval':
-      return `批准 ${source.approvalId}`;
-  }
-}
 
 /** 运行表单的请求：填了端口即开发服务器（1–65535 的整数），否则是普通终端；端口不合法时返回说明，不交给宿主。 */
 export function startRequest(command: string, mode: TerminalMode, port: string): StartTerminal | string {

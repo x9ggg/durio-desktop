@@ -595,3 +595,31 @@ async fn started_on(
     let command = format!("exec /usr/bin/perl serve.pl 127.0.0.1 {port}");
     start_command(fx, asking, run, port, command).await
 }
+
+/// 接管的前提逐项成立才算来源 Run 仍在执行：在执行中、没有停止请求、没有缺口。停止请求与缺口在 Run 移出执行中
+/// 之前就已生效（派发锁内），这段时间里同样不能接管——Run 的临时授权已在收束。
+#[tokio::test]
+async fn a_run_still_running_for_a_takeover_has_neither_a_stop_request_nor_a_gap() {
+    let fx = fx().await;
+    let asking = Asking::new(&fx);
+    let run = asking.live_run().await;
+
+    assert_eq!(fx.manager.still_running(&run.0), Ok(()));
+    assert!(fx.manager.still_running("no-such-run").is_err());
+    let marked = |table: &Mutex<HashMap<String, String>>, on: bool| {
+        let mut table = table.lock().unwrap();
+        match on {
+            true => drop(table.insert(run.0.clone(), "synthetic".into())),
+            false => drop(table.remove(&run.0)),
+        }
+    };
+    marked(&fx.manager.gate.stops, true);
+    assert!(fx.manager.still_running(&run.0).is_err(), "a stop request");
+    marked(&fx.manager.gate.stops, false);
+    marked(&fx.manager.gate.gaps, true);
+    assert!(fx.manager.still_running(&run.0).is_err(), "a gap");
+    marked(&fx.manager.gate.gaps, false);
+    assert_eq!(fx.manager.still_running(&run.0), Ok(()));
+    fx.manager.stop_run(&run.0).unwrap();
+    fx.shutdown().await;
+}

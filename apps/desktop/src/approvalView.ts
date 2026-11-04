@@ -130,7 +130,8 @@ export function accessFact(tool: ToolCallView): string {
   return tool.access.map((a) => `${ACTION[a.action]} ${a.path}（${sourceText(a.source)}）`).join('；');
 }
 
-function sourceText(source: AccessSource): string {
+/** 补充授权的来源。 */
+export function sourceText(source: AccessSource): string {
   switch (source.kind) {
     case 'approval':
       return `本 Run 的批准 ${source.approvalId}`;

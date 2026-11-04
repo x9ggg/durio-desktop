@@ -501,8 +501,8 @@ test('票 66: a server kept as a background job shows its own identity, grant an
   assert.deepEqual(jobStatus(job()), {
     label: '后台作业 job-3',
     detail:
-      '接管自 Run run-7，不随它结束 · 独立授权：入站监听（仅此端口） localhost:5173（作业自己的授权）；' +
-      '只读＋执行 /data（Workspace 规则 #4，删除即停止） · 占用：端口 5173、Workspace 写入归属（进程组收束确认后释放）',
+      '接管自 Run run-7，不随它结束 · 独立授权：入站监听（仅此端口） localhost:5173（后台作业 job-3 的授权）；' +
+      '只读＋执行 /data（Workspace 规则 #4 · v2） · 占用：端口 5173、Workspace 写入归属（进程组收束确认后释放）',
   });
   assert.equal(
     serviceStatus(job())?.detail,
@@ -516,8 +516,8 @@ test('票 66: a server kept as a background job shows its own identity, grant an
   });
   assert.equal(
     jobStatus(collected)?.detail,
-    '接管自 Run run-7，不随它结束 · 独立授权：入站监听（仅此端口） localhost:5173（作业自己的授权）；' +
-      '只读＋执行 /data（Workspace 规则 #4，删除即停止） · 已收束，占用已释放',
+    '接管自 Run run-7，不随它结束 · 独立授权：入站监听（仅此端口） localhost:5173（后台作业 job-3 的授权）；' +
+      '只读＋执行 /data（Workspace 规则 #4 · v2） · 已收束，占用已释放',
   );
   const pending = job({
     endedAt: 5,
