@@ -1,0 +1,30 @@
+
+running 25 tests
+test terminal::tests::a_listener_beyond_the_exception_is_unconfirmed_at_once_and_a_missing_one_only_when_overdue ... ok
+test terminal::tests::a_port_held_by_another_process_refuses_the_start_and_leaves_that_process_serving ... ok
+test terminal::tests::a_pipes_terminal_keeps_stdout_and_stderr_apart_and_its_signal_and_takes_closed_input ... ok
+test terminal::tests::a_dev_server_still_running_when_the_app_quits_is_collected_not_orphaned ... ok
+test terminal::tests::a_pty_terminal_streams_its_output_takes_input_and_a_resize_and_keeps_its_real_exit ... ok
+test terminal::tests::a_server_listening_beyond_loopback_is_not_ready_and_says_so ... ok
+test terminal::tests::a_saved_rule_widens_only_new_terminals_marks_running_ones_restart_pending_and_its_removal_stops_them ... ok
+test terminal::tests::a_ready_server_whose_listener_goes_away_is_unconfirmed_at_once_and_never_starting_again ... ok
+test terminal::tests::a_server_that_cannot_listen_on_its_port_fails_before_it_is_ready ... ok
+test terminal::tests::a_stop_is_recorded_apart_from_the_real_end_and_takes_the_whole_group ... ok
+test terminal::tests::a_terminal_runs_under_the_same_grant_and_boundary_as_a_run_command ... ok
+test terminal::tests::a_collection_reported_while_its_session_still_runs_is_recorded_as_unconfirmed ... ok
+test terminal::tests::kept_output_drops_the_oldest_chunks_beyond_the_limit_and_counts_their_bytes ... ok
+test terminal::tests::the_service_state_follows_the_instances_real_end_before_any_check ... ok
+test terminal::tests::an_instance_the_host_does_not_know_has_no_output_and_nothing_dropped ... ok
+test terminal::tests::after_a_restart_input_resize_and_stop_for_the_old_instance_are_refused_and_never_reach_the_new_one ... ok
+test terminal::tests::an_instance_still_running_when_the_app_quits_is_lost_for_that_reason_not_a_run_ending ... ok
+test terminal::tests::an_instance_that_never_started_does_not_occupy_its_session ... ok
+test terminal::tests::before_the_isolation_check_has_passed_no_terminal_starts_and_nothing_is_recorded ... ok
+test terminal::tests::a_dev_server_is_ready_only_once_its_own_listener_answers_and_the_browser_opens_that_address ... ok
+test terminal::tests::when_its_supervisor_disappears_the_instance_is_lost_and_its_group_is_collected_by_the_host ... ok
+test terminal::tests::when_control_of_a_ready_server_is_lost_its_state_is_unconfirmed ... ok
+test terminal::tests::an_unconfirmed_collection_keeps_the_session_occupied_until_its_group_is_seen_empty ... ok
+test terminal::tests::leaving_the_view_does_not_end_the_process_and_coming_back_reads_the_same_instance_and_output ... ok
+test terminal::tests::a_listener_that_is_not_the_instances_own_never_makes_it_ready_and_a_stop_spares_it ... ok
+
+test result: ok. 25 passed; 0 failed; 0 ignored; 0 measured; 524 filtered out; finished in 1.83s
+

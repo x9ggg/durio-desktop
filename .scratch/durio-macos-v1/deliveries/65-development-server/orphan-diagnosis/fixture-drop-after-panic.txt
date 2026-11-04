@@ -1,0 +1,5 @@
+# 诊断：临时用例在服务运行中 panic（夹具 Drop 收回之后），结束后检查孤儿
+PROBE leader 48500
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 549 filtered out; finished in 0.41s
+# PPID 1 的 serve.pl：
+无

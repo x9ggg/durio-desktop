@@ -12,7 +12,7 @@ GitHub: none
 GitHub last known: not-created
 Sync: pending（仅本地发布；恢复后按真实映射同步正文、父子及阻塞关系）
 Updated: 2026-11-04（implementer 交付，待协调者整合核对）
-Implementation commits: 34c79249, ff107689, fe3a4c25, 42cb370d；记录见本票 Delivery record 与[交付 README](../deliveries/65-development-server/README.md)
+Implementation commits: 34c79249, ff107689, fe3a4c25, 42cb370d；核对修复 482671cc；记录见本票 Delivery record 与[交付 README](../deliveries/65-development-server/README.md)
 
 父规格：[47：P1 创建并运行](47-p1-create-and-run.md)。沿用其已确认范围、领域契约、验证规则与授权边界；编号为本地编号。
 
@@ -75,9 +75,16 @@ Implementation commits: 34c79249, ff107689, fe3a4c25, 42cb370d；记录见本票
 - 残留风险：用例在停止服务前失败时（RED、变异体），测试进程结束后合成服务 `serve.pl` 曾成为 PPID 1 的孤儿（6 个，已按 PID 结束，`checks/orphans-cleanup.txt`）；通过的运行无残留，原生 ⌘Q 无残留。监督器随测试进程消失而未收束会话的原因未查明，可能与票 64 的监督器关闭路径或票 72 有关，交协调者判断。
 - 无待授权项（真实浏览器打开为本次授权内的本机地址外部动作，未读取浏览器数据）。
 
+### 核对更正（2026-11-04，协调者核对意见三项；上文原句保留）
+
+- **验收 ③ 是确定缺口，不是限制。** 上文「设计判断」中「例外的归属是该实例」不被接受：依据 47 第 37／132 行与票 66 ①③，65 须提供 Agent 在 Run 内启动开发服务器的路径，例外绑定该 Run、随 Run 结束失效，未接管时按原 Run 收束。Agent 怎样登记服务，现行决议没有确定（票 10 只要求「明确注册为相应受管对象」），会改变 Pi 工具集或产品行为。按指示停在设计问题：三方案（新增宿主工具 `dev_server`／bash 上显式服务声明／Agent 提出、用户确认）及共用部分、对 61 与授权的影响、对 66 的接口见[交付目录 `design-question.md`](../deliveries/65-development-server/design-question.md)，待 HITL；本分支不含其实现。验收 ③ 维持「未证明（Run 绑定缺口）」。
+- **serve.pl 孤儿是产品退出路径缺陷，测试失败时的孤儿属于同一机制。** 宿主持有的监督器句柄是 `kill_on_drop(true)` 的 `Child`，在 `run_channel` 任务里；运行时一丢弃，监督器就被 SIGKILL，来不及收束交互会话。旧 `Terminals::close` 只发关闭原因、不等待，`Host::shutdown` 之后进程立即退出，因此应用退出时仍在运行的开发服务器会成为孤儿（`checks/red-host-quit`）。修复 `482671cc`：`close` 改为 async，等各实例记下结局（有上限）→ `checks/green-host-quit`；测试夹具 `Fx` 的 `Drop` 按组长收回仍未结束的实例（`orphan-diagnosis/fixture-drop-after-panic.txt`）。机制与对照见 `orphan-diagnosis/README.md`。上文「监督器…原因未查明」一句撤回。范围外观察：Run 一次性命令在应用退出时可能有同类竞态，交协调者判断。
+- **原生观察重做**：`fe3a4c25`、`482671cc` 之后的观察见下（`native-2/`）。
+
 ## Comments
 
 - 2026-11-03：用户确认 29 张纵向切片后，本票作为 47 的子票在本地发布；标题、范围与直接依赖沿用已确认方案。未认领、未实施、未提交、未推送或写 GitHub，父票 47 保持不变。
 - 2026-11-04：票 64 交接（协调者登记）：长期进程复用终端实例模型（`terminal_session`／`terminal_instance`、实例绑定的输入／尺寸／停止、旧实例拒绝）与监督器 `Spawn`／`Stop`／`stop_session`（组长进程组后收束整个会话，仍有成员则未确认并保持占用）；授权变化后已运行实例显示「待重启生效」（票 57）。用户终端不取 Agent 写入归属（票 09 第 46／172 行），由 Agent 启动的开发服务器是否持有写入归属须按票 10 第 78 行判断（`dev server` 名称不是只读证明）。
 - 2026-11-04：前置 64 已关闭，认领实施；本票分支 `codex/p1-65-development-server`。未推送、未写 GitHub。
 - 2026-11-04：implementer 交付：提交 `34c79249`、`ff107689`、`fe3a4c25`、`42cb370d`（本地，未推送）；新增迁移 1 条；协议改动见 Delivery record；State 保持 open，待协调者整合核对。
+- 2026-11-04：按协调者核对意见：Run 绑定路径停在设计问题（`design-question.md`，待 HITL）；修复应用退出时开发服务器成为孤儿（`482671cc`）；原生观察重做见 `native-2/`。

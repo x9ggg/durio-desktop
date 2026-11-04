@@ -1,0 +1,27 @@
+{
+  "argv": [
+    "cargo",
+    "test",
+    "-p",
+    "durio-desktop",
+    "--bin",
+    "durio-desktop",
+    "terminal::tests::",
+    "--",
+    "--color",
+    "never"
+  ],
+  "parser": "cargo",
+  "phase": "green",
+  "inputs": [
+    "apps/desktop/src-tauri/src",
+    "crates",
+    "Cargo.toml",
+    "Cargo.lock"
+  ],
+  "expectedTests": [
+    "terminal::tests::a_dev_server_still_running_when_the_app_quits_is_collected_not_orphaned"
+  ],
+  "timeoutMs": 900000,
+  "environment": "macOS arm64；真实执行监督器与 sandbox-exec；/usr/bin/perl 合成开发服务器；测试进程自身作无关监听者；无网络依赖"
+}
