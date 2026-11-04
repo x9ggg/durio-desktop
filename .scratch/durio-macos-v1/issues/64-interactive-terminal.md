@@ -87,3 +87,4 @@ Implementation commits: c3f13c3e, ffa043b2, 1ae25c57；复审修复 6dfb1342, 8e
 - 2026-11-04：前置已关闭，认领实施；本票分支 `codex/p1-64-interactive-terminal`。未推送、未写 GitHub。
 - 2026-11-04：implementer 交付：提交 `c3f13c3e`、`ffa043b2`、`1ae25c57`（本地，未推送）；新增迁移 1 条；协议与监督器协议新增类型见 Delivery record；State 保持 open，待协调者整合核对。
 - 2026-11-04：按协调者退回五项修复（会话收束、ttyname、`enter_session` 拆分、mutator／m1、退出原因），另修两处竞态；仍在本分支，未并入集成分支。
+- 2026-11-04：merger 整合：合并提交 `af3ef993`（`codex/p1-remaining` 5e74db47 并入本分支）；本票迁移移到票 63 之后，为第 24 条（`-- 票 64：`，`MIGRATIONS.len()` = 24），三个升级夹具同时撤掉 63 与 64 的表；监督器 `collect` 保留负载修复的组长可回收等待，交互路径经同一 `collect`；合并引入的 clippy `large_enum_variant` 改为 `Launched::Ready(Box<Host>)`；`PROTOCOL_VERSION` 保持 6；检查输出见 `deliveries/64-interactive-terminal/checks/merge-1/`。
