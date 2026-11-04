@@ -43,3 +43,4 @@ crapper 对 Rust 的计数：每个 `match` 分支 +1，每个 `?` +1，闭包�
 
 - `App::{startup, host, blocked}` 与 `setup` 仍是 0% 覆盖（Tauri 入口结构性不可单测），CRAP 分别为 2 和 6，都低于 10；它们的行为由上面的真实入口前后对照证明。
 - 收尾检查本 worktree 下 PPID 为 1 的进程（按 cwd 判断）：没有。系统临时目录下有几个 PPID 1 的 `bash -c` 夹具（PID 44929、62335、84685、86213、86235），启动时间在 03:20–08:11，早于本会话（13:38 起），不属于本 worktree，未结束，交协调者判断。
+- 2026-11-04 合入：把集成分支 `codex/p1-remaining`（`ffed8c55`，含票 67）并入本分支，合并提交 `b831d6c0`。只有 `main.rs` 相邻的 `use` 行冲突：保留票 67 的 `durio_protocol::verification` 导入和本分支的 `use host::{BlockedStartup, Host, Register}`；`host.rs` 自动合并（67 的 `verification` 字段与本分支的 `Register`／`Launched::register` 并存）；67 的两个命令注册保留。67 没有改动 `setup`，`setup` 仍为 CC 2。合并树 `cargo test -p durio-desktop` 589 通过／14 忽略，`pnpm -r typecheck` 通过；合并 pre-commit `pnpm check` PASS（desktop 277、gateway 43、fixtures 38），见 [checks/merge-1](checks/merge-1/pre-commit.txt)。集成分支随后快进到包含本行的记录提交。
