@@ -55,6 +55,7 @@ fn grant(read_write: &[&Path], read_only: &[&Path]) -> ExecutionGrant {
         home: "/nonexistent-home".into(),
         denied: vec![],
         mach_services: vec![],
+        listen: vec![],
     }
 }
 

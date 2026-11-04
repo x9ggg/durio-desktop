@@ -51,7 +51,7 @@ const tool = (over: Partial<ToolCallView> = {}): ToolCallView => ({
   ...over,
 });
 
-const grant = { readWrite: ['/ws'], readOnly: [], home: '/Users/u', denied: [], machServices: [] };
+const grant = { readWrite: ['/ws'], readOnly: [], home: '/Users/u', denied: [], machServices: [], listen: [] };
 
 test('a waiting approval shows the actual resources, purpose, run, deadline and rule version, and can be answered', () => {
   const shown = describeApproval(approval({ state: 'pending' }), [tool()]);

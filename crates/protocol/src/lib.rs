@@ -3,7 +3,7 @@
 //! - [`control`]：宿主与 Gateway 之间的控制通道（Unix socket 上的 NDJSON 帧）。
 //! - [`app`]：宿主经 Tauri 命令／事件交给 UI 的视图数据。
 //! - [`supervisor`]：宿主与每 Run 执行监督器之间的控制通道（两端都是 Rust；只有 UI 也用的少数类型生成 TS）。
-//! - [`terminal`]：宿主经 Tauri 命令／事件交给 UI 的终端视图与操作（票 64）。
+//! - [`terminal`]：宿主经 Tauri 命令／事件交给 UI 的终端视图与操作（票 64），含开发服务器的服务状态（票 65）。
 
 pub mod app;
 pub mod control;
@@ -181,6 +181,8 @@ pub fn typescript() -> String {
         decl::<terminal::TerminalMode>(&cfg),
         decl::<terminal::StartTerminal>(&cfg),
         decl::<terminal::TerminalView>(&cfg),
+        decl::<terminal::ServiceView>(&cfg),
+        decl::<terminal::ServiceState>(&cfg),
         decl::<terminal::TerminalInstanceView>(&cfg),
         decl::<terminal::TerminalState>(&cfg),
         decl::<terminal::TerminalChunk>(&cfg),

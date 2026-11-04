@@ -69,6 +69,10 @@ pub trait Platform {
     /// 交互 shell 的作业控制会把作业放进各自的进程组，但它们仍在同一会话里（票 64）。
     fn session_members(&self, session: u32) -> io::Result<Vec<u32>>;
 
+    /// ② 进程 `pid` 此刻处于监听状态的 TCP socket 的本地地址（票 65：开发服务器的监听是否属于受管实例）。
+    /// 进程已不存在时为空；无权查看等其他失败返回 `Err`。
+    fn listening_sockets(&self, pid: u32) -> io::Result<Vec<std::net::SocketAddr>>;
+
     /// ② 向单个进程发信号。进程已不存在时返回 `Ok(false)`。
     fn signal_process(&self, pid: u32, signal: GroupSignal) -> io::Result<bool>;
 

@@ -159,8 +159,8 @@ pub enum ProcessCollection {
 }
 
 /// 宿主为一条命令下发的有效授权（票 25 文件与网络边界）：监督器据此生成 deny-default 的 Seatbelt profile。
-/// 只含路径与服务名，不含秘密；也作为该 ToolCall 的授权事实记入核心库。系统路径的只读执行、
-/// loopback 与 Unix socket 的拒绝由 profile 固定，不在授权里。
+/// 只含路径、服务名与端口，不含秘密；也作为该 ToolCall 的授权事实记入核心库。系统路径的只读执行、
+/// loopback 与 Unix socket 的拒绝由 profile 固定，不在授权里；`listen` 是其中唯一的本机例外。
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 pub struct ExecutionGrant {
@@ -174,4 +174,8 @@ pub struct ExecutionGrant {
     pub denied: Vec<String>,
     /// mach-lookup 例外（平台服务名）。
     pub mach_services: Vec<String>,
+    /// 本机监听例外（票 25、票 65）：方向为入站，允许在这些 loopback 端口上 listen 并接受连接。只由宿主为
+    /// 开发服务器的实例写入，随实例的 profile 固定、随实例结束失效；没有时为空（旧记录读回也为空）。
+    #[serde(default)]
+    pub listen: Vec<u16>,
 }

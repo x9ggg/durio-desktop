@@ -1850,6 +1850,9 @@ mod tests {
         fn session_members(&self, _: u32) -> std::io::Result<Vec<u32>> {
             unreachable!()
         }
+        fn listening_sockets(&self, _: u32) -> std::io::Result<Vec<std::net::SocketAddr>> {
+            unreachable!()
+        }
         fn signal_process(&self, _: u32, _: GroupSignal) -> std::io::Result<bool> {
             unreachable!()
         }
@@ -1917,6 +1920,9 @@ mod tests {
             unreachable!()
         }
         fn session_members(&self, _: u32) -> std::io::Result<Vec<u32>> {
+            unreachable!()
+        }
+        fn listening_sockets(&self, _: u32) -> std::io::Result<Vec<std::net::SocketAddr>> {
             unreachable!()
         }
         fn signal_process(&self, _: u32, _: GroupSignal) -> std::io::Result<bool> {

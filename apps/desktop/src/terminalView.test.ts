@@ -1,6 +1,7 @@
 import { strict as assert } from 'node:assert';
 import { test } from 'node:test';
 import type {
+  ServiceState,
   TermSize,
   TerminalAnswer,
   TerminalChunk,
@@ -17,7 +18,9 @@ import {
   rendered,
   rowLabels,
   screenCaption,
+  serviceStatus,
   shownTerminal,
+  startRequest,
   terminalControls,
   terminalStatus,
   type ScreenDeps,
@@ -47,6 +50,7 @@ const terminal = (over: Partial<TerminalInstanceView> = {}, pty = true): Termina
   pty,
   createdAt: 0,
   instance: instance(over),
+  service: null,
 });
 
 const ended = (state: TerminalInstanceView['state'], over: Partial<TerminalInstanceView> = {}) =>
@@ -111,26 +115,29 @@ test('a wider grant after the start is shown as waiting for a restart only while
 });
 
 test('input and stop go only to a running instance; a restart waits until the old group is collected', () => {
-  assert.deepEqual(terminalControls(terminal()), { input: true, stop: true, restart: true });
+  assert.deepEqual(terminalControls(terminal()), { input: true, stop: true, restart: true, browser: false });
   assert.deepEqual(terminalControls(terminal({ stopRequestedAt: 3, stopReason: 'x' })), {
     input: true,
     stop: false,
     restart: false,
+    browser: false,
   });
   assert.deepEqual(terminalControls(ended({ state: 'exited', exit: { kind: 'code', code: 0 } })), {
     input: false,
     stop: false,
     restart: true,
+    browser: false,
   });
   const unsettled = ended(
     { state: 'exited', exit: { kind: 'code', code: 0 } },
     { collection: { state: 'pending', running: [], detail: 'x' } },
   );
-  assert.deepEqual(terminalControls(unsettled), { input: false, stop: false, restart: false });
+  assert.deepEqual(terminalControls(unsettled), { input: false, stop: false, restart: false, browser: false });
   assert.deepEqual(terminalControls(ended({ state: 'lost', detail: 'x' }, { collection: null })), {
     input: false,
     stop: false,
     restart: false,
+    browser: false,
   });
 });
 
@@ -192,6 +199,7 @@ function deps(over: Partial<TerminalDeps> = {}): TerminalDeps & { calls: string[
     start: async (request) => (calls.push(`start ${request.command}`), terminal()),
     restart: async (sessionId) => (calls.push(`restart ${sessionId}`), terminal({ instanceId: 'i2', seq: 2 })),
     stop: async (instanceId) => (calls.push(`stop ${instanceId}`), { kind: 'accepted' }),
+    openService: async (instanceId) => (calls.push(`open ${instanceId}`), { kind: 'accepted' }),
     ...over,
   };
 }
@@ -223,7 +231,7 @@ test('start, restart and stop go to the host and the list is read back from it',
     (s) => states.push(s),
     (e) => assert.fail(String(e)),
   );
-  await panel.start({ command: 'pnpm install', mode: { kind: 'pipes' } });
+  await panel.start({ command: 'pnpm install', mode: { kind: 'pipes' }, servicePort: null });
   assert.equal(states.at(-1)?.open, 's1', 'a new terminal opens its view');
   await panel.restart('s1', { rows: 24, cols: 80 });
   await panel.stop('i1');
@@ -242,7 +250,7 @@ test('a start or restart the host refuses is shown and nothing else changes', as
     () => {},
     (e) => errors.push(String(e)),
   );
-  await panel.start({ command: 'x', mode: { kind: 'pipes' } });
+  await panel.start({ command: 'x', mode: { kind: 'pipes' }, servicePort: null });
   await panel.restart('s1', undefined);
   assert.deepEqual(errors, ['隔离自检未通过', '旧实例的进程组收束未确认']);
   assert.deepEqual(d.calls, []);
@@ -342,4 +350,73 @@ test('a pipes view takes lines and an end of input but has no terminal size to c
   ]);
   assert.deepEqual(s.resized, []);
   assert.deepEqual(s.fitted, [{ rows: 30, cols: 100 }], 'the view itself still changes size');
+});
+
+const served = (state: ServiceState, readyAddress: string | null = null, over: Partial<TerminalInstanceView> = {}) => ({
+  ...terminal(over, false),
+  service: { port: 5173, readyAddress, state },
+});
+
+test('a dev server shows starting, ready, unconfirmed, exited and failed apart, with its port exception', () => {
+  const exception = '端口 5173 · 本机监听例外：入站，仅此端口，至本实例结束';
+  assert.equal(serviceStatus(terminal()), undefined, 'a plain terminal is no dev server');
+  assert.deepEqual(serviceStatus(served({ state: 'starting' })), {
+    tone: 'active',
+    label: '启动中',
+    detail: `${exception} · 尚未核对到本实例的监听与 HTTP 应答`,
+  });
+  assert.deepEqual(serviceStatus(served({ state: 'ready', url: 'http://127.0.0.1:5173/' }, '127.0.0.1:5173')), {
+    tone: 'ok',
+    label: '就绪',
+    detail: `${exception} · 本实例监听 127.0.0.1:5173 并已应答 HTTP · http://127.0.0.1:5173/`,
+  });
+  assert.deepEqual(serviceStatus(served({ state: 'unconfirmed', detail: '本实例的进程没有在端口 5173 上监听' })), {
+    tone: 'err',
+    label: '未确认',
+    detail: `${exception} · 本实例的进程没有在端口 5173 上监听`,
+  });
+  assert.deepEqual(serviceStatus(served({ state: 'exited' }, '127.0.0.1:5173')), {
+    tone: 'err',
+    label: '已退出',
+    detail: `${exception} · 曾在 127.0.0.1:5173 就绪，之后已退出`,
+  });
+  assert.deepEqual(serviceStatus(served({ state: 'failed', detail: '就绪之前已退出' })), {
+    tone: 'err',
+    label: '失败',
+    detail: `${exception} · 就绪之前已退出`,
+  });
+});
+
+test('only a running, ready dev server offers to open the browser', () => {
+  const ready: ServiceState = { state: 'ready', url: 'http://127.0.0.1:5173/' };
+  assert.equal(terminalControls(served(ready, '127.0.0.1:5173')).browser, true);
+  assert.equal(terminalControls(served({ state: 'starting' })).browser, false);
+  assert.equal(terminalControls(served({ state: 'unconfirmed', detail: 'x' })).browser, false);
+  assert.equal(
+    terminalControls(served(ready, '127.0.0.1:5173', { endedAt: 5, state: { state: 'exited', exit: null } })).browser,
+    false,
+    'an instance that has ended is not opened even if a stale view still says ready',
+  );
+});
+
+test('a port in the run form makes a dev server; a port outside 1–65535 is refused before the host', () => {
+  const pipes = { kind: 'pipes' } as const;
+  assert.deepEqual(startRequest('pnpm dev', pipes, ''), { command: 'pnpm dev', mode: pipes, servicePort: null });
+  assert.deepEqual(startRequest('pnpm dev', pipes, ' 5173 '), { command: 'pnpm dev', mode: pipes, servicePort: 5173 });
+  for (const bad of ['0', '65536', '51.5', 'abc', '-1']) {
+    assert.equal(startRequest('pnpm dev', pipes, bad), '端口须是 1–65535 的整数', bad);
+  }
+});
+
+test('opening the browser goes to the host for that instance; a refusal is shown', async () => {
+  const d = deps({ openService: async (id) => (d.calls.push(`open ${id}`), { kind: 'refused', detail: '未就绪' }) });
+  const states: TerminalsState[] = [];
+  const panel = followTerminals(
+    d,
+    (s) => states.push(s),
+    (e) => assert.fail(String(e)),
+  );
+  await panel.openService('i1');
+  assert.deepEqual(d.calls, ['open i1']);
+  assert.equal(states.at(-1)?.notice, '未就绪');
 });

@@ -9,7 +9,7 @@
 //! 票 56 加命令受理回执与 Gateway 事件流（见 [`events`]）；票 57 加越界审批与 Workspace 权限规则（见 [`approvals`]）；
 //! 票 58 加 Run 的暂停与控制请求（见 [`pauses`]）；
 //! 票 60 加同一 Task 的多个 Turn 与每个 Turn 的上下文记录（见 [`turns`]）；
-//! 票 64 加用户在工作台运行的终端会话与进程实例（见 [`terminals`]）。
+//! 票 64 加用户在工作台运行的终端会话与进程实例（见 [`terminals`]）；票 65 让终端会话可以是开发服务器。
 
 use std::sync::{Arc, Mutex, MutexGuard};
 
@@ -730,6 +730,13 @@ const MIGRATIONS: &[&str] = &["
         CHECK (exit_code IS NULL OR signal IS NULL),
         CHECK ((end_state IN ('startFailed', 'lost')) = (detail IS NOT NULL))
     ) STRICT;
+", "
+    -- 票 65：开发服务器（票 10 长期服务、票 25 本机例外）。终端会话可声明一个 loopback 端口（用户启动时指定）：
+    -- 该会话每个实例的 Seatbelt profile 只放行这一个端口的 listen 与入站，记在实例的有效授权里，随实例结束失效。
+    -- 实例记首次核对到就绪时的实际监听地址与时刻；启动中、未确认等核对过程不落库。旧库的终端都不是开发服务器。
+    ALTER TABLE terminal_session ADD COLUMN service_port INTEGER CHECK (service_port BETWEEN 1 AND 65535);
+    ALTER TABLE terminal_instance ADD COLUMN service_address TEXT;
+    ALTER TABLE terminal_instance ADD COLUMN service_ready_at INTEGER;
 "];
 
 pub struct CoreStore {

@@ -173,6 +173,19 @@ impl Platform for MacOs {
         Ok(running)
     }
 
+    fn listening_sockets(&self, pid: u32) -> io::Result<Vec<std::net::SocketAddr>> {
+        let pid = libc::c_int::try_from(pid).map_err(|_| io::ErrorKind::InvalidInput)?;
+        let mut listening = Vec::new();
+        for fd in list_fds(pid)? {
+            if fd.proc_fdtype == libc::PROX_FDTYPE_SOCKET as u32
+                && let Some(address) = listening_address(pid, fd.proc_fd)?
+            {
+                listening.push(address);
+            }
+        }
+        Ok(listening)
+    }
+
     fn signal_process(&self, pid: u32, signal: GroupSignal) -> io::Result<bool> {
         let pid = libc::pid_t::try_from(pid).map_err(|_| io::ErrorKind::InvalidInput)?;
         let signal = match signal {
@@ -374,6 +387,99 @@ fn list_pids(kind: u32, arg: u32) -> io::Result<Vec<u32>> {
         // 写满了：可能还有，放大后重新列出。
         capacity *= 4;
     }
+}
+
+/// 进程打开的描述符。进程已不存在时为空。
+fn list_fds(pid: libc::c_int) -> io::Result<Vec<libc::proc_fdinfo>> {
+    let mut capacity = 64;
+    loop {
+        // SAFETY: proc_fdinfo 是纯数据结构，全零是合法值。
+        let mut fds: Vec<libc::proc_fdinfo> = vec![unsafe { std::mem::zeroed() }; capacity];
+        let bytes = capacity as libc::c_int * libc::PROC_PIDLISTFD_SIZE;
+        // SAFETY: 先清 errno（失败时它才可信）；缓冲区有 `bytes` 字节，返回写入的字节数，失败为 0 并置 errno。
+        let filled = unsafe {
+            *libc::__error() = 0;
+            libc::proc_pidinfo(
+                pid,
+                libc::PROC_PIDLISTFDS,
+                0,
+                fds.as_mut_ptr().cast(),
+                bytes,
+            )
+        };
+        if filled <= 0 {
+            // 没有置 errno 的 0：没有描述符（如尚未回收的僵尸）。
+            return match io::Error::last_os_error() {
+                e if matches!(e.raw_os_error(), Some(0 | libc::ESRCH)) => Ok(Vec::new()),
+                e => Err(e),
+            };
+        }
+        if filled < bytes {
+            fds.truncate((filled / libc::PROC_PIDLISTFD_SIZE) as usize);
+            return Ok(fds);
+        }
+        // 写满了：可能还有，放大后重新列出。
+        capacity *= 4;
+    }
+}
+
+/// `struct socket_fdinfo`（<sys/proc_info.h>）的大小与用到的字段偏移。libc crate 没有这个结构；数值由 C 编译
+/// 取得（票 65 交付 `experiments/socket-fdinfo-offsets.*`），内核按大小如实填写，大小不符时不解读。
+mod socket_fdinfo {
+    pub const SIZE: usize = 792;
+    /// `psi.soi_kind`
+    pub const KIND: usize = 256;
+    /// `psi.soi_proto.pri_tcp.tcpsi_ini.insi_lport`：int，低 16 位是网络字节序的端口。
+    pub const LOCAL_PORT: usize = 268;
+    /// `insi_vflag`
+    pub const VFLAG: usize = 288;
+    /// `insi_laddr.ina_6`
+    pub const LOCAL_V6: usize = 312;
+    /// `insi_laddr.ina_46.i46a_addr4`
+    pub const LOCAL_V4: usize = 324;
+    /// `psi.soi_proto.pri_tcp.tcpsi_state`
+    pub const TCP_STATE: usize = 344;
+    pub const PROC_PIDFDSOCKETINFO: libc::c_int = 3;
+    pub const SOCKINFO_TCP: i32 = 2;
+    pub const TSI_S_LISTEN: i32 = 1;
+    pub const INI_IPV6: u8 = 2;
+}
+
+/// 描述符 `fd` 是处于监听状态的 TCP socket 时为它的本地地址。描述符或进程刚好不在了也算不是。
+fn listening_address(pid: libc::c_int, fd: i32) -> io::Result<Option<std::net::SocketAddr>> {
+    use socket_fdinfo::*;
+    let mut info = [0u8; SIZE];
+    // SAFETY: 缓冲区有 SIZE 字节，大小如实给出。
+    let filled = unsafe {
+        libc::proc_pidfdinfo(
+            pid,
+            fd,
+            PROC_PIDFDSOCKETINFO,
+            info.as_mut_ptr().cast(),
+            SIZE as libc::c_int,
+        )
+    };
+    if filled != SIZE as libc::c_int {
+        return match io::Error::last_os_error() {
+            e if matches!(e.raw_os_error(), Some(libc::ESRCH | libc::EBADF)) => Ok(None),
+            e => Err(e),
+        };
+    }
+    let int = |at: usize| i32::from_ne_bytes(info[at..at + 4].try_into().expect("4 字节"));
+    if int(KIND) != SOCKINFO_TCP || int(TCP_STATE) != TSI_S_LISTEN {
+        return Ok(None);
+    }
+    let port = u16::from_be(int(LOCAL_PORT) as u16);
+    let ip: std::net::IpAddr = if info[VFLAG] & INI_IPV6 != 0 {
+        <[u8; 16]>::try_from(&info[LOCAL_V6..LOCAL_V6 + 16])
+            .expect("16 字节")
+            .into()
+    } else {
+        <[u8; 4]>::try_from(&info[LOCAL_V4..LOCAL_V4 + 4])
+            .expect("4 字节")
+            .into()
+    };
+    Ok(Some((ip, port).into()))
 }
 
 /// [`Platform::own_session`] 交给子进程的描述符号。

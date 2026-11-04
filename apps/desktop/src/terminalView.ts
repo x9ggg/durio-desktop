@@ -1,4 +1,4 @@
-// 终端的展示与控制（票 64）：状态、可用操作、输出接续与界面控制器。全部来自宿主记录；界面不判断进程是否在运行，
+// 终端的展示与控制（票 64；开发服务器的服务状态与打开浏览器，票 65）：状态、可用操作、输出接续与界面控制器。全部来自宿主记录；界面不判断进程是否在运行，
 // 输入、尺寸与停止都带上当前显示的实例身份，由宿主决定是否交给它。关闭视图只是不再显示，不停止进程。
 import type {
   StartTerminal,
@@ -6,8 +6,10 @@ import type {
   TerminalAnswer,
   TerminalChunk,
   TerminalInstanceView,
+  TerminalMode,
   TerminalOutput,
   TerminalView,
+  ServiceView,
 } from '@durio/protocol';
 import type { Tone } from './runView.ts';
 
@@ -59,7 +61,49 @@ function unsettled(instance: TerminalInstanceView): string {
   return collection?.state === 'pending' ? `进程组收束未确认（${collection.detail}）：仍占用这个终端，不能重启` : '';
 }
 
-/** 可用操作：输入只对仍在运行的实例；停止只发一次；重启要等旧实例的进程组确认收束（运行中的由宿主先停止）。 */
+export type ServiceStatus = { tone: Tone; label: string; detail: string };
+
+/**
+ * 开发服务器（票 65）的服务状态：启动中、就绪、未确认、已退出与失败分开，附端口例外与实际监听地址；
+ * 普通终端为 undefined。状态由宿主核对得出，界面只呈现。
+ */
+export function serviceStatus(view: TerminalView): ServiceStatus | undefined {
+  const service = view.service;
+  if (!service) return undefined;
+  const [tone, label, detail] = serviceText(service);
+  const exception = `端口 ${service.port} · 本机监听例外：入站，仅此端口，至本实例结束`;
+  return { tone, label, detail: `${exception} · ${detail}` };
+}
+
+function serviceText(service: ServiceView): [Tone, string, string] {
+  const state = service.state;
+  switch (state.state) {
+    case 'starting':
+      return ['active', '启动中', '尚未核对到本实例的监听与 HTTP 应答'];
+    case 'ready':
+      return ['ok', '就绪', `本实例监听 ${service.readyAddress} 并已应答 HTTP · ${state.url}`];
+    case 'unconfirmed':
+      return ['err', '未确认', state.detail];
+    case 'exited':
+      return ['err', '已退出', `曾在 ${service.readyAddress} 就绪，之后已退出`];
+    case 'failed':
+      return ['err', '失败', state.detail];
+  }
+}
+
+/** 运行表单的请求：填了端口即开发服务器（1–65535 的整数），否则是普通终端；端口不合法时返回说明，不交给宿主。 */
+export function startRequest(command: string, mode: TerminalMode, port: string): StartTerminal | string {
+  const text = port.trim();
+  if (text === '') return { command, mode, servicePort: null };
+  const value = Number(text);
+  if (!Number.isInteger(value) || value < 1 || value > 65535) return '端口须是 1–65535 的整数';
+  return { command, mode, servicePort: value };
+}
+
+/**
+ * 可用操作：输入只对仍在运行的实例；停止只发一次；重启要等旧实例的进程组确认收束（运行中的由宿主先停止）；
+ * 打开浏览器只对仍在运行、已就绪的开发服务器。
+ */
 export function terminalControls(view: TerminalView) {
   const instance = view.instance;
   const live = instance.endedAt === null;
@@ -68,6 +112,8 @@ export function terminalControls(view: TerminalView) {
     input: live,
     stop: live && !stopping,
     restart: live ? !stopping : instance.collection?.state === 'collected',
+    /** 开发服务器仍在运行且就绪时，由宿主在外部浏览器打开它的实际地址。 */
+    browser: live && view.service?.state.state === 'ready',
   };
 }
 
@@ -126,6 +172,7 @@ export type TerminalDeps = {
   start: (request: StartTerminal) => Promise<TerminalView>;
   restart: (sessionId: string, size: TermSize | undefined) => Promise<TerminalView>;
   stop: (instanceId: string) => Promise<TerminalAnswer>;
+  openService: (instanceId: string) => Promise<TerminalAnswer>;
 };
 
 /** 终端面板的控制器：列表从宿主读回；打开／关闭视图只改显示。 */
@@ -160,6 +207,8 @@ export function followTerminals(
         set({ notice: answerNotice(await deps.stop(instanceId)) });
         await refresh();
       }),
+    openService: (instanceId: string) =>
+      guarded(async () => set({ notice: answerNotice(await deps.openService(instanceId)) })),
     open: (sessionId: string) => set({ open: sessionId }),
     close: () => set({ open: undefined }),
     toggle: (sessionId: string) => set({ open: state.open === sessionId ? undefined : sessionId }),

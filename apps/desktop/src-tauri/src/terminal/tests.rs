@@ -7,7 +7,8 @@ use durio_platform::Platform;
 use durio_protocol::app::IsolationCheck;
 use durio_protocol::supervisor::{ExecExit, OutputStream, ProcessCollection, TermSize};
 use durio_protocol::terminal::{
-    StartTerminal, TerminalAnswer, TerminalMode, TerminalOutput, TerminalState, TerminalView,
+    ServiceState, StartTerminal, TerminalAnswer, TerminalMode, TerminalOutput, TerminalState,
+    TerminalView,
 };
 
 use super::*;
@@ -32,6 +33,8 @@ struct Fx {
     hub: Arc<SupervisorHub>,
     terminals: Arc<Terminals>,
     events: Arc<Mutex<Vec<UiEvent>>>,
+    /// 宿主要求在外部浏览器打开的地址（测试不真的打开浏览器）。
+    opened: Arc<Mutex<Vec<String>>>,
 }
 
 async fn fx() -> Fx {
@@ -68,12 +71,18 @@ async fn fx_checked(self_check: bool) -> Fx {
     ));
     let events: Arc<Mutex<Vec<UiEvent>>> = Arc::default();
     let seen = events.clone();
+    let opened: Arc<Mutex<Vec<String>>> = Arc::default();
+    let browser = opened.clone();
     let terminals = Terminals::new(TerminalDeps {
         store: store.clone(),
         supervisors: hub.clone(),
         toolchain,
         workbench,
         notify: Arc::new(move |event| seen.lock().unwrap().push(event)),
+        open_url: Arc::new(move |url| {
+            browser.lock().unwrap().push(url.to_owned());
+            Ok(())
+        }),
     });
     Fx {
         _data: data,
@@ -87,6 +96,7 @@ async fn fx_checked(self_check: bool) -> Fx {
         hub,
         terminals,
         events,
+        opened,
     }
 }
 
@@ -94,6 +104,7 @@ fn pty(command: &str) -> StartTerminal {
     StartTerminal {
         command: command.into(),
         mode: TerminalMode::Pty { size: SIZE },
+        service_port: None,
     }
 }
 
@@ -101,6 +112,7 @@ fn pipes(command: &str) -> StartTerminal {
     StartTerminal {
         command: command.into(),
         mode: TerminalMode::Pipes,
+        service_port: None,
     }
 }
 
@@ -623,6 +635,7 @@ async fn an_unconfirmed_collection_keeps_the_session_occupied_until_its_group_is
         notify: Arc::new(|_| {}),
         session_id: session.clone(),
         instance_id: instance_id.into(),
+        service: None,
     };
     follow.end(ExecOutcome::Finished {
         exit: Some(ExecExit::Code { code: 0 }),
@@ -769,6 +782,7 @@ async fn a_collection_reported_while_its_session_still_runs_is_recorded_as_uncon
         notify: Arc::new(|_| {}),
         session_id: session.clone(),
         instance_id: instance_id.into(),
+        service: None,
     };
     follow.end(ExecOutcome::Finished {
         exit: Some(ExecExit::Code { code: 0 }),
@@ -835,6 +849,7 @@ async fn an_instance_that_never_started_does_not_occupy_its_session() {
         notify: Arc::new(|_| {}),
         session_id: session.clone(),
         instance_id: "synthetic-never-started".into(),
+        service: None,
     };
     follow.end(ExecOutcome::StartFailed(
         "无法进入执行边界，命令未运行".into(),
@@ -842,4 +857,400 @@ async fn an_instance_that_never_started_does_not_occupy_its_session() {
 
     let restarted = fx.terminals.restart(&session, None).await.unwrap();
     assert_eq!(restarted.instance.seq, 3);
+}
+
+// ---- 开发服务器（票 65） ----
+
+/// 合成的开发服务器：在 `$1:$2` 监听，对每个连接回一个 HTTP 应答；Workspace 里出现 `stop-serving` 后，下一个
+/// 连接应答完即正常退出。只用系统自带的 perl，不联网、不装依赖。
+const SERVE_PL: &str = r#"use IO::Socket::INET;
+my $s = IO::Socket::INET->new(LocalAddr => $ARGV[0], LocalPort => $ARGV[1], Listen => 5, ReuseAddr => 1)
+    or die "listen: $!\n";
+print "listening on $ARGV[0]:$ARGV[1]\n";
+STDOUT->flush;
+while (my $c = $s->accept) {
+    my $request = <$c>;
+    print $c "HTTP/1.0 200 OK\r\nContent-Length: 2\r\n\r\nok";
+    close $c;
+    exit 0 if -e "stop-serving";
+}
+"#;
+
+/// 此刻未被占用的 loopback 端口。
+fn free_port() -> u16 {
+    std::net::TcpListener::bind("127.0.0.1:0")
+        .unwrap()
+        .local_addr()
+        .unwrap()
+        .port()
+}
+
+fn service(command: &str, port: u16) -> StartTerminal {
+    StartTerminal {
+        service_port: std::num::NonZeroU16::new(port),
+        ..pipes(command)
+    }
+}
+
+/// 无关进程（测试自己）在 `port` 上监听并对连接回 HTTP 应答；返回它答过的连接数。线程随测试进程结束。
+fn unrelated_server(port: u16) -> Arc<std::sync::atomic::AtomicUsize> {
+    use std::io::Write;
+    let listener = std::net::TcpListener::bind(("127.0.0.1", port)).unwrap();
+    let answered: Arc<std::sync::atomic::AtomicUsize> = Arc::default();
+    let count = answered.clone();
+    std::thread::spawn(move || {
+        for mut stream in listener.incoming().flatten() {
+            let _ = stream.write_all(b"HTTP/1.0 200 OK\r\nContent-Length: 9\r\n\r\nunrelated");
+            count.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+        }
+    });
+    answered
+}
+
+/// 连上 `port` 并读回应答（无关服务仍在原样服务）。
+fn answer_from(port: u16) -> String {
+    use std::io::Read;
+    let mut stream = std::net::TcpStream::connect(("127.0.0.1", port)).unwrap();
+    stream
+        .set_read_timeout(Some(Duration::from_secs(5)))
+        .unwrap();
+    let mut text = String::new();
+    let _ = stream.read_to_string(&mut text);
+    text
+}
+
+impl Fx {
+    fn write_server(&self) {
+        std::fs::write(self.workspace.join("serve.pl"), SERVE_PL).unwrap();
+    }
+
+    fn service_state(&self, session_id: &str) -> ServiceState {
+        self.view(session_id).service.expect("a dev server").state
+    }
+
+    async fn until_service(
+        &self,
+        session_id: &str,
+        done: impl Fn(&ServiceState) -> bool,
+    ) -> TerminalView {
+        self.until(session_id, |v| {
+            v.service.as_ref().is_some_and(|s| done(&s.state))
+        })
+        .await
+    }
+}
+
+#[tokio::test]
+async fn a_dev_server_is_ready_only_once_its_own_listener_answers_and_the_browser_opens_that_address()
+ {
+    let fx = fx().await;
+    fx.write_server();
+    let port = free_port();
+    let url = format!("http://127.0.0.1:{port}/");
+
+    let started = fx
+        .start(service(
+            &format!("exec /usr/bin/perl serve.pl 127.0.0.1 {port}"),
+            port,
+        ))
+        .await;
+    let session = started.session_id.clone();
+    let instance = started.instance.instance_id.clone();
+    let ready = fx
+        .until_service(&session, |s| matches!(s, ServiceState::Ready { .. }))
+        .await;
+    let opened = fx.terminals.open_service(&instance);
+
+    let record = fx
+        .store
+        .lock()
+        .unwrap()
+        .terminal(&session)
+        .unwrap()
+        .unwrap();
+    assert_eq!(
+        record.grant.listen,
+        vec![port],
+        "the exception names only its port"
+    );
+    let shown = ready.service.unwrap();
+    assert_eq!(shown.port, port);
+    assert_eq!(shown.state, ServiceState::Ready { url: url.clone() });
+    assert_eq!(shown.ready_address, Some(format!("127.0.0.1:{port}")));
+    assert_eq!(opened, TerminalAnswer::Accepted);
+    assert_eq!(*fx.opened.lock().unwrap(), vec![url.clone()]);
+    fx.until_output(&instance, OutputStream::Stdout, "listening on")
+        .await;
+
+    // 就绪后自行退出：服务状态与实例的实际结局一致，记下的就绪地址仍在，浏览器不再为它打开。
+    std::fs::write(fx.workspace.join("stop-serving"), "").unwrap();
+    let ended = fx.ended(&session).await;
+    let after = fx.terminals.open_service(&instance);
+
+    assert_eq!(
+        ended.instance.state,
+        TerminalState::Exited {
+            exit: Some(ExecExit::Code { code: 0 })
+        }
+    );
+    let service = ended.service.unwrap();
+    assert_eq!(service.state, ServiceState::Exited);
+    assert_eq!(service.ready_address, Some(format!("127.0.0.1:{port}")));
+    assert!(matches!(after, TerminalAnswer::Refused { .. }), "{after:?}");
+    assert_eq!(fx.opened.lock().unwrap().len(), 1);
+}
+
+#[tokio::test]
+async fn a_port_held_by_another_process_refuses_the_start_and_leaves_that_process_serving() {
+    let fx = fx().await;
+    let port = free_port();
+    let answered = unrelated_server(port);
+
+    let refused = fx
+        .terminals
+        .start(&service("exec /bin/sleep 30", port))
+        .await;
+
+    let detail = refused.expect_err("an occupied port starts nothing");
+    assert!(
+        detail.contains(&port.to_string()) && detail.contains("占用"),
+        "{detail}"
+    );
+    assert!(
+        fx.terminals.list().unwrap().is_empty(),
+        "no session was recorded"
+    );
+    assert!(
+        answer_from(port).ends_with("unrelated"),
+        "the other process still serves"
+    );
+    assert!(answered.load(std::sync::atomic::Ordering::SeqCst) >= 1);
+}
+
+#[tokio::test]
+async fn a_listener_that_is_not_the_instances_own_never_makes_it_ready_and_a_stop_spares_it() {
+    let fx = fx().await;
+    let port = free_port();
+    let started = fx.start(service("exec /bin/sleep 30", port)).await;
+    let session = started.session_id.clone();
+    let instance = started.instance.instance_id.clone();
+    fx.running(&session).await;
+    // 实例启动之后，一个无关进程占住了这个端口并正常应答 HTTP。
+    let answered = unrelated_server(port);
+
+    let unconfirmed = fx
+        .until_service(&session, |s| matches!(s, ServiceState::Unconfirmed { .. }))
+        .await;
+    let opened = fx.terminals.open_service(&instance);
+    let stop = fx.terminals.stop(&instance);
+    let ended = fx.ended(&session).await;
+
+    let ServiceState::Unconfirmed { detail } = unconfirmed.service.unwrap().state else {
+        unreachable!()
+    };
+    assert!(detail.contains(&port.to_string()), "{detail}");
+    assert!(
+        answered.load(std::sync::atomic::Ordering::SeqCst) == 0,
+        "readiness never asked the unrelated server"
+    );
+    assert!(
+        matches!(opened, TerminalAnswer::Refused { .. }),
+        "{opened:?}"
+    );
+    assert!(fx.opened.lock().unwrap().is_empty());
+    assert_eq!(stop, TerminalAnswer::Accepted);
+    assert!(
+        matches!(ended.service.unwrap().state, ServiceState::Failed { .. }),
+        "stopped before it was ever ready"
+    );
+    assert!(
+        answer_from(port).ends_with("unrelated"),
+        "the stop spared the unrelated server"
+    );
+}
+
+#[tokio::test]
+async fn a_server_that_cannot_listen_on_its_port_fails_before_it_is_ready() {
+    let fx = fx().await;
+    fx.write_server();
+    let (port, other) = (free_port(), free_port());
+
+    // 服务改用了另一个端口：没有那个端口的例外，监听被边界拒绝，进程在就绪前退出。
+    let started = fx
+        .start(service(
+            &format!("exec /usr/bin/perl serve.pl 127.0.0.1 {other}"),
+            port,
+        ))
+        .await;
+    let ended = fx.ended(&started.session_id).await;
+
+    assert!(
+        matches!(ended.instance.state, TerminalState::Exited { exit: Some(ExecExit::Code { code }) } if code != 0),
+        "{:?}",
+        ended.instance.state
+    );
+    let service = ended.service.unwrap();
+    assert!(
+        matches!(service.state, ServiceState::Failed { .. }),
+        "{:?}",
+        service.state
+    );
+    assert_eq!(service.ready_address, None);
+    assert!(
+        fx.text(&started.instance.instance_id, OutputStream::Stderr)
+            .contains("listen: Operation not permitted"),
+        "{}",
+        fx.text(&started.instance.instance_id, OutputStream::Stderr)
+    );
+}
+
+#[tokio::test]
+async fn a_server_listening_beyond_loopback_is_not_ready_and_says_so() {
+    let fx = fx().await;
+    fx.write_server();
+    let port = free_port();
+
+    let started = fx
+        .start(service(
+            &format!("exec /usr/bin/perl serve.pl 0.0.0.0 {port}"),
+            port,
+        ))
+        .await;
+    let session = started.session_id.clone();
+    fx.until_output(
+        &started.instance.instance_id,
+        OutputStream::Stdout,
+        "listening on",
+    )
+    .await;
+    let unconfirmed = fx
+        .until_service(
+            &session,
+            |s| matches!(s, ServiceState::Unconfirmed { detail } if detail.contains("0.0.0.0")),
+        )
+        .await;
+    fx.terminals.stop(&started.instance.instance_id);
+    fx.ended(&session).await;
+
+    let ServiceState::Unconfirmed { detail } = unconfirmed.service.unwrap().state else {
+        unreachable!()
+    };
+    assert!(detail.contains(&format!("0.0.0.0:{port}")), "{detail}");
+    assert!(fx.opened.lock().unwrap().is_empty());
+}
+
+#[tokio::test]
+async fn when_control_of_a_ready_server_is_lost_its_state_is_unconfirmed() {
+    let fx = fx().await;
+    fx.write_server();
+    let port = free_port();
+    let started = fx
+        .start(service(
+            &format!("exec /usr/bin/perl serve.pl 127.0.0.1 {port}"),
+            port,
+        ))
+        .await;
+    let session = started.session_id.clone();
+    fx.until_service(&session, |s| matches!(s, ServiceState::Ready { .. }))
+        .await;
+    let supervisor = fx
+        .terminals
+        .supervisor_pid_for_test(&started.instance.instance_id)
+        .unwrap();
+
+    durio_platform::current()
+        .signal_process_group(supervisor, durio_platform::GroupSignal::Kill)
+        .unwrap();
+    let ended = fx.ended(&session).await;
+
+    assert!(matches!(ended.instance.state, TerminalState::Lost { .. }));
+    assert!(
+        matches!(fx.service_state(&session), ServiceState::Unconfirmed { .. }),
+        "{:?}",
+        fx.service_state(&session)
+    );
+}
+
+#[test]
+fn the_service_state_follows_the_instances_real_end_before_any_check() {
+    use super::service::{Check, state};
+    use durio_protocol::terminal::TerminalInstanceView;
+    let at = |s: TerminalState| TerminalInstanceView {
+        instance_id: "i".into(),
+        seq: 1,
+        state: s,
+        started_at: 0,
+        leader: None,
+        stop_requested_at: None,
+        stop_reason: None,
+        ended_at: None,
+        collection: None,
+        access: vec![],
+        restart_pending: false,
+    };
+    let ready = Check::Ready("[::1]:5173".parse().unwrap());
+    let unconfirmed = Check::Unconfirmed("没有应答".into());
+    let exited = TerminalState::Exited { exit: None };
+    let failed = |detail: &str| ServiceState::Failed {
+        detail: detail.into(),
+    };
+
+    assert_eq!(
+        state(&at(TerminalState::Starting), None, Some(&ready)),
+        ServiceState::Starting
+    );
+    assert_eq!(
+        state(&at(TerminalState::Running), None, None),
+        ServiceState::Starting
+    );
+    assert_eq!(
+        state(&at(TerminalState::Running), None, Some(&Check::Checking)),
+        ServiceState::Starting
+    );
+    assert_eq!(
+        state(&at(TerminalState::Running), None, Some(&ready)),
+        ServiceState::Ready {
+            url: "http://[::1]:5173/".into()
+        }
+    );
+    assert_eq!(
+        state(
+            &at(TerminalState::Running),
+            Some("[::1]:5173"),
+            Some(&unconfirmed)
+        ),
+        ServiceState::Unconfirmed {
+            detail: "没有应答".into()
+        }
+    );
+    assert_eq!(
+        state(&at(exited.clone()), Some("[::1]:5173"), Some(&ready)),
+        ServiceState::Exited
+    );
+    assert_eq!(
+        state(&at(exited), None, Some(&ready)),
+        failed("就绪之前已退出")
+    );
+    assert_eq!(
+        state(
+            &at(TerminalState::StartFailed {
+                detail: "无法进入执行边界".into()
+            }),
+            None,
+            None
+        ),
+        failed("无法进入执行边界")
+    );
+    assert_eq!(
+        state(
+            &at(TerminalState::Lost {
+                detail: "宿主已重新启动".into()
+            }),
+            Some("[::1]:5173"),
+            None
+        ),
+        ServiceState::Unconfirmed {
+            detail: "宿主已重新启动".into()
+        }
+    );
 }

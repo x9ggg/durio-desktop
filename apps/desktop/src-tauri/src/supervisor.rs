@@ -265,6 +265,7 @@ impl SupervisorHub {
             home: real(&self.home),
             denied: self.denied(),
             mach_services: basis.mach_services.clone(),
+            listen: vec![],
         };
         Authorized { env, grant }
     }
@@ -1160,6 +1161,7 @@ mod tests {
                     account_home.join("Library/Keychains").display().to_string(),
                 ],
                 mach_services: vec!["com.apple.trustd.agent".into()],
+                listen: vec![],
             }
         );
     }

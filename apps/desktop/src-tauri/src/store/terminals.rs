@@ -3,6 +3,7 @@
 //! - 会话与它的第一个实例同一事务写入；重启追加下一个序号的实例，旧实例的记录不改写。
 //! - 停止请求（时刻与原因）只记第一次；实际结局另记，也只记一次。两者互不覆盖。
 //! - 收束结果随结局记下；未确认的之后核对到已收束时才改写为已收束。
+//! - 开发服务器（票 65）：会话记声明的端口；实例只记首次就绪的实际监听地址，之后不改写。
 
 use durio_protocol::app::GrantedAccess;
 use durio_protocol::supervisor::{ExecExit, ExecutionGrant, ProcessCollection};
@@ -19,6 +20,8 @@ pub struct NewSession<'a> {
     pub workspace_id: &'a str,
     pub command: &'a str,
     pub pty: bool,
+    /// 开发服务器的端口；普通终端为 None。
+    pub service_port: Option<u16>,
 }
 
 /// 要登记的一个进程实例：启动时的有效授权及其中默认范围之外的部分。
@@ -37,17 +40,27 @@ pub enum TerminalEnd {
     Lost(String),
 }
 
-/// 一个会话、它最近的实例，以及该实例启动时的有效授权。
+/// 一个会话、它最近的实例，以及该实例启动时的有效授权；开发服务器另有记下的端口与就绪地址。
+/// `view.service` 由宿主据此与核对结果填写。
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct TerminalRecord {
     pub view: TerminalView,
     pub grant: ExecutionGrant,
+    pub service: Option<StoredService>,
+}
+
+/// 开发服务器记下的事实。
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct StoredService {
+    pub port: u16,
+    /// 最近实例首次就绪时的实际监听地址。
+    pub ready_address: Option<String>,
 }
 
 const SELECT: &str = "SELECT s.id, s.workspace_id, s.command, s.pty, s.created_at,
         i.id, i.seq, i.execution_grant, i.access_sources, i.started_at, i.process_leader,
         i.stop_requested_at, i.stop_reason, i.ended_at, i.end_state, i.exit_code, i.signal,
-        i.detail, i.collection
+        i.detail, i.collection, s.service_port, i.service_address
     FROM terminal_session s JOIN terminal_instance i ON i.session_id = s.id
     WHERE i.seq = (SELECT MAX(seq) FROM terminal_instance WHERE session_id = s.id)";
 
@@ -60,14 +73,15 @@ impl CoreStore {
     ) -> rusqlite::Result<()> {
         let tx = self.conn.transaction()?;
         tx.execute(
-            "INSERT INTO terminal_session (id, workspace_id, command, pty, created_at)
-             VALUES (?1, ?2, ?3, ?4, ?5)",
+            "INSERT INTO terminal_session (id, workspace_id, command, pty, created_at, service_port)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
             params![
                 session.id,
                 session.workspace_id,
                 session.command,
                 session.pty,
-                now_millis()
+                now_millis(),
+                session.service_port
             ],
         )?;
         insert_instance(&tx, instance)?;
@@ -84,6 +98,16 @@ impl CoreStore {
         self.conn.execute(
             "UPDATE terminal_instance SET process_leader = ?2 WHERE id = ?1",
             params![instance_id, leader],
+        )?;
+        Ok(())
+    }
+
+    /// 开发服务器的实例首次核对到就绪：记下实际监听地址与时刻；已记过的不改写。
+    pub fn set_service_ready(&mut self, instance_id: &str, address: &str) -> rusqlite::Result<()> {
+        self.conn.execute(
+            "UPDATE terminal_instance SET service_address = ?2, service_ready_at = ?3
+             WHERE id = ?1 AND service_address IS NULL",
+            params![instance_id, address, now_millis()],
         )?;
         Ok(())
     }
@@ -237,8 +261,18 @@ fn record(row: &rusqlite::Row<'_>) -> rusqlite::Result<TerminalRecord> {
             pty: row.get(3)?,
             created_at: row.get(4)?,
             instance: instance(row)?,
+            service: None,
         },
         grant: parsed(7, &grant)?,
+        service: row
+            .get::<_, Option<u16>>(19)?
+            .map(|port| -> rusqlite::Result<StoredService> {
+                Ok(StoredService {
+                    port,
+                    ready_address: row.get(20)?,
+                })
+            })
+            .transpose()?,
     })
 }
 

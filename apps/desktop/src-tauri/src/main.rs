@@ -390,6 +390,12 @@ fn stop_terminal(host: State<'_, Host>, instance_id: String) -> TerminalAnswer {
     host.terminals.stop(&instance_id)
 }
 
+/// 在外部浏览器打开开发服务器实例的实际地址（只对仍在运行且已就绪的实例，票 65）。
+#[tauri::command]
+fn open_service(host: State<'_, Host>, instance_id: String) -> TerminalAnswer {
+    host.terminals.open_service(&instance_id)
+}
+
 #[tauri::command]
 fn list_terminals(host: State<'_, Host>) -> Result<Vec<TerminalView>, String> {
     host.terminals.list()
@@ -562,6 +568,7 @@ fn main() {
             terminal_input,
             resize_terminal,
             stop_terminal,
+            open_service,
             list_terminals,
             terminal_output,
             attempt_records,

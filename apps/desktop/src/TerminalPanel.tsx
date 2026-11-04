@@ -1,4 +1,5 @@
 // 终端（票 64）：在当前 Workspace 运行安装／测试／构建等命令，显示流式输出与宿主记录的真实状态。
+// 填了端口的是开发服务器（票 65）：另显示宿主核对的服务状态，就绪后可由宿主在外部浏览器打开实际地址。
 // 输入、尺寸与停止带上当前显示的实例身份；关闭视图只是不再显示，进程继续运行，重新打开从宿主读回同一实例的输出。
 // 判断都在 terminalView.ts。
 import { invoke } from '@tauri-apps/api/core';
@@ -23,7 +24,9 @@ import {
   followTerminals,
   rowLabels,
   screenCaption,
+  serviceStatus,
   shownTerminal,
+  startRequest,
   terminalControls,
   terminalStatus,
   type TerminalsState,
@@ -48,6 +51,7 @@ export function TerminalPanel({ workspace }: { workspace: WorkspaceView | null |
           start: (request) => invoke<TerminalView>('start_terminal', { request }),
           restart: (sessionId, size) => invoke<TerminalView>('restart_terminal', { sessionId, size }),
           stop: (instanceId) => invoke<TerminalAnswer>('stop_terminal', { instanceId }),
+          openService: (instanceId) => invoke<TerminalAnswer>('open_service', { instanceId }),
         },
         (next) => {
           setState(next);
@@ -66,7 +70,12 @@ export function TerminalPanel({ workspace }: { workspace: WorkspaceView | null |
   return (
     <section className="rounded-xl border border-line bg-raised p-5">
       <h2 className="mb-3 text-[15px] font-semibold text-primary">终端</h2>
-      <StartForm size={size} onSize={setSize} onStart={(request) => void panel.start(request)} />
+      <StartForm
+        size={size}
+        onSize={setSize}
+        onStart={(request) => void panel.start(request)}
+        onInvalid={panel.notice}
+      />
       <p className="mt-2 text-sm text-err empty:hidden">{error}</p>
       <p className="mt-2 text-sm text-active empty:hidden">{state.notice}</p>
       <ul className="mt-3 flex flex-col gap-2">
@@ -78,6 +87,7 @@ export function TerminalPanel({ workspace }: { workspace: WorkspaceView | null |
             onOpen={() => panel.toggle(terminal.sessionId)}
             onStop={() => void panel.stop(terminal.instance.instanceId)}
             onRestart={() => void panel.restart(terminal.sessionId, size)}
+            onBrowser={() => void panel.openService(terminal.instance.instanceId)}
           />
         ))}
       </ul>
@@ -90,16 +100,21 @@ function StartForm({
   size,
   onSize,
   onStart,
+  onInvalid,
 }: {
   size: TermSize;
   onSize: (size: TermSize) => void;
   onStart: (request: StartTerminal) => void;
+  onInvalid: (text: string) => void;
 }) {
   const [command, setCommand] = useState('');
   const [pty, setPty] = useState(true);
+  const [port, setPort] = useState('');
   const submit = (event: React.FormEvent) => {
     event.preventDefault();
-    onStart({ command, mode: pty ? { kind: 'pty', size } : { kind: 'pipes' } });
+    const request = startRequest(command, pty ? { kind: 'pty', size } : { kind: 'pipes' }, port);
+    if (typeof request === 'string') onInvalid(request);
+    else onStart(request);
   };
   return (
     <form onSubmit={submit} className="flex flex-wrap items-center gap-2 text-sm">
@@ -109,6 +124,14 @@ function StartForm({
         onChange={(e) => setCommand(e.target.value)}
         placeholder="在 Workspace 根目录运行的命令，例如 pnpm install"
         className="min-w-64 flex-1 rounded-md border border-line bg-subtle px-2 py-1 font-mono"
+      />
+      <input
+        aria-label="开发服务器端口"
+        value={port}
+        onChange={(e) => setPort(e.target.value)}
+        placeholder="开发服务器端口（可选）"
+        inputMode="numeric"
+        className="w-40 rounded-md border border-line bg-subtle px-2 py-1 font-mono"
       />
       <label className="flex items-center gap-1 text-muted">
         <input type="checkbox" checked={pty} onChange={(e) => setPty(e.target.checked)} />
@@ -141,14 +164,17 @@ function TerminalRow({
   onOpen,
   onStop,
   onRestart,
+  onBrowser,
 }: {
   terminal: TerminalView;
   open: boolean;
   onOpen: () => void;
   onStop: () => void;
   onRestart: () => void;
+  onBrowser: () => void;
 }) {
   const status = terminalStatus(terminal);
+  const service = serviceStatus(terminal);
   const controls = terminalControls(terminal);
   const labels = rowLabels(terminal, open);
   return (
@@ -162,6 +188,14 @@ function TerminalRow({
         <span className="font-medium text-primary">{status.label}</span> · {status.detail}
       </p>
       <p className="mt-1 text-xs text-active empty:hidden">{status.note}</p>
+      {service && (
+        <p className="mt-1 flex items-start gap-2 text-xs text-muted" aria-label="开发服务器状态">
+          <span className={`mt-1 size-2 shrink-0 rounded-full ${DOT[service.tone]}`} />
+          <span>
+            <span className="font-medium text-primary">开发服务器{service.label}</span> · {service.detail}
+          </span>
+        </p>
+      )}
       <div className="mt-2 flex gap-2">
         <button type="button" className={BUTTON} onClick={onOpen}>
           {labels.view}
@@ -172,6 +206,11 @@ function TerminalRow({
         <button type="button" className={BUTTON} disabled={!controls.restart} onClick={onRestart}>
           重启
         </button>
+        {terminal.service && (
+          <button type="button" className={BUTTON} disabled={!controls.browser} onClick={onBrowser}>
+            在浏览器中打开
+          </button>
+        )}
       </div>
     </li>
   );

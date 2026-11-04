@@ -170,6 +170,9 @@ impl Host {
             toolchain: toolchain.clone(),
             workbench: workbench.clone(),
             notify: notify.clone(),
+            open_url: Arc::new(|url| {
+                durio_platform::current().open_externally(std::path::Path::new(url), false)
+            }),
         });
         let restore_parts = (store.clone(), blobs.clone(), buffers.clone());
         let runs = RunManager::start(RunDeps {

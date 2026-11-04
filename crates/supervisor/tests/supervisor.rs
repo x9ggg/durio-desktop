@@ -136,6 +136,7 @@ impl Host {
             home: self.root.join("home").display().to_string(),
             denied: vec![],
             mach_services: vec![],
+            listen: vec![],
         }
     }
 

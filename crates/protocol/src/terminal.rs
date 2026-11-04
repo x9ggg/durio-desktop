@@ -39,6 +39,9 @@ pub enum TerminalMode {
 pub struct StartTerminal {
     pub command: String,
     pub mode: TerminalMode,
+    /// 开发服务器（票 65）：用户为它指定的 loopback 端口。宿主只给每个实例这一个端口的本机监听例外（入站，至
+    /// 该实例结束），并核对就绪；端口已被其他进程占用时不启动。普通终端为 None。
+    pub service_port: Option<std::num::NonZeroU16>,
 }
 
 /// 一个 Terminal Session 与它最近的进程实例。
@@ -53,6 +56,39 @@ pub struct TerminalView {
     #[ts(type = "number")]
     pub created_at: i64,
     pub instance: TerminalInstanceView,
+    /// 开发服务器的端口与最近实例的服务状态；普通终端为 None。
+    pub service: Option<ServiceView>,
+}
+
+/// 开发服务器（票 65）：本机监听例外的端口、实例实际就绪时的监听地址，以及宿主核对出的服务状态。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct ServiceView {
+    pub port: u16,
+    /// 这个实例首次核对到就绪时的实际监听地址（如 `127.0.0.1:5173`）；从未就绪时为 None。实例结束后仍保留。
+    pub ready_address: Option<String>,
+    pub state: ServiceState,
+}
+
+/// 服务状态。就绪不凭端口上有人监听：监听要属于这个实例的进程、在 loopback 地址上，且宿主经该地址得到 HTTP
+/// 应答。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(
+    tag = "state",
+    rename_all = "camelCase",
+    rename_all_fields = "camelCase"
+)]
+pub enum ServiceState {
+    /// 实例在启动或运行，还在核对期限内、尚未核对到就绪。
+    Starting,
+    /// 就绪；`url` 是宿主在外部浏览器打开的实际地址。
+    Ready { url: String },
+    /// 运行中但核对期限已过仍未就绪、就绪后核对不再成立，或控制丢失、实际结局未知。
+    Unconfirmed { detail: String },
+    /// 就绪之后已退出（实际退出见实例状态）。
+    Exited,
+    /// 没有启动，或在就绪之前已退出。
+    Failed { detail: String },
 }
 
 /// 一次运行（进程实例）。停止请求与实际结局分开；收束未确认时它仍占着这个会话，不能重启。

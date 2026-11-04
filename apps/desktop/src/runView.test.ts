@@ -369,6 +369,7 @@ const tool = (over: Partial<ToolCallView> = {}): ToolCallView => ({
     home: '/Users/u',
     denied: ['/Users/u/Library/Application Support/durio', '/Users/u/Library/Keychains'],
     machServices: ['com.apple.trustd.agent'],
+    listen: [],
   },
   access: [],
   proposedBy: 'q1',

@@ -5,7 +5,7 @@
 //! - 硬链接只能在读写根之间建立：源在读写根之外（工具链、系统路径）或在禁区内都被拒绝
 //!   （Seatbelt 对 link 的源同样按写入判定，读写规则即可，不另设 `file-link`）。
 //! - 网络：放行 outbound，再拒绝 loopback（v4／v6）与全部 Unix socket，只留系统 DNS 解析所需的
-//!   mDNSResponder socket。不授予 listen／bind。
+//!   mDNSResponder socket。listen／bind 只在授权列出的端口上放行（开发服务器的本机监听例外，票 65）。
 //! - 只能看见、通知同一边界内的进程；不授予打开伪终端。交互进程（票 64）只多两项：读写、ioctl 监督器为它开好的
 //!   那一个伪终端从设备，以及列出 `/dev` 目录（ttyname 据此查设备名）；仍不能新开伪终端或读写其他设备。
 
@@ -139,9 +139,23 @@ pub fn profile(grant: &ExecutionGrant, terminal: Option<&str>) -> String {
             "(allow network-outbound (remote unix-socket (path-literal {})))",
             quoted(DNS_SOCKET)
         ),
+        listen(&grant.listen),
         format!("(deny file-read* file-write* {denied})"),
     ]
     .join("\n")
+}
+
+/// 本机监听例外（票 65）：只在授予的端口上 bind 与接受入站连接；向 loopback 的出站仍被拒绝。Seatbelt 的地址
+/// 只能写 `*` 或 `localhost`，而 `localhost` 并不排除通配地址（实测 `*:端口` 也放行），所以端口由 profile
+/// 强制，实际监听地址由宿主核对。
+fn listen(ports: &[u16]) -> String {
+    ports
+        .iter()
+        .map(|port| {
+            format!("(allow network-bind network-inbound (local tcp \"localhost:{port}\"))")
+        })
+        .collect::<Vec<_>>()
+        .join("\n")
 }
 
 /// 路径的全部上级目录（不含自身）：解析授予路径时要能读到沿途目录的元数据。
@@ -201,6 +215,7 @@ mod tests {
             home: home.display().to_string(),
             denied: vec![],
             mach_services: vec![],
+            listen: vec![],
         }
     }
 
@@ -223,6 +238,65 @@ mod tests {
             !with.contains(r#"(subpath "/dev")"#),
             "no other device is opened up"
         );
+    }
+
+    /// 此刻未被占用的 loopback 端口。
+    fn free_port() -> u16 {
+        let probe = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        probe.local_addr().unwrap().port()
+    }
+
+    /// 连上 `port` 并读回对方写出的全部内容（对方未监听时重试，最多约 5 秒）。
+    fn served(port: u16) -> String {
+        use std::io::Read;
+        for _ in 0..100 {
+            if let Ok(mut stream) = std::net::TcpStream::connect(("127.0.0.1", port)) {
+                stream
+                    .set_read_timeout(Some(std::time::Duration::from_secs(2)))
+                    .unwrap();
+                let mut answer = [0u8; 6];
+                let read = stream.read_exact(&mut answer).map(|()| answer.to_vec());
+                return String::from_utf8_lossy(&read.unwrap_or_default()).into_owned();
+            }
+            std::thread::sleep(std::time::Duration::from_millis(50));
+        }
+        String::new()
+    }
+
+    #[test]
+    fn a_listen_exception_lets_the_command_serve_its_granted_loopback_port_and_no_other() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path().canonicalize().unwrap();
+        let (granted_port, other) = (free_port(), free_port());
+        let answer = root.join("answer.txt");
+        std::fs::write(&answer, "SERVED").unwrap();
+        let mut granted = grant(&root.join("home"), vec![root.display().to_string()]);
+        granted.listen = vec![granted_port];
+
+        let (_, refused) = sandboxed(&granted, &format!("/usr/bin/nc -l 127.0.0.1 {other}"));
+        // `exec`：nc 就是这个子进程，测试结束时按 pid 收回，不留下孤儿。
+        let mut server = std::process::Command::new(SANDBOX_EXEC)
+            .arg("-p")
+            .arg(profile(&granted, None))
+            .args([
+                "/bin/bash",
+                "-c",
+                &format!(
+                    "exec /usr/bin/nc -l 127.0.0.1 {granted_port} < {}",
+                    answer.display()
+                ),
+            ])
+            .env_clear()
+            .stdout(std::process::Stdio::null())
+            .stderr(std::process::Stdio::null())
+            .spawn()
+            .unwrap();
+        let answer = served(granted_port);
+        server.kill().unwrap();
+        server.wait().unwrap();
+
+        assert_eq!(answer, "SERVED", "the granted port was not served");
+        assert!(refused.contains("Operation not permitted"), "{refused}");
     }
 
     #[test]

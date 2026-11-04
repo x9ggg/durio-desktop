@@ -923,8 +923,8 @@ export type ToolCallState = { "state": "running" } | { "state": "exited", exitCo
 
 /**
  * 宿主为一条命令下发的有效授权（票 25 文件与网络边界）：监督器据此生成 deny-default 的 Seatbelt profile。
- * 只含路径与服务名，不含秘密；也作为该 ToolCall 的授权事实记入核心库。系统路径的只读执行、
- * loopback 与 Unix socket 的拒绝由 profile 固定，不在授权里。
+ * 只含路径、服务名与端口，不含秘密；也作为该 ToolCall 的授权事实记入核心库。系统路径的只读执行、
+ * loopback 与 Unix socket 的拒绝由 profile 固定，不在授权里；`listen` 是其中唯一的本机例外。
  */
 export type ExecutionGrant = { 
 /**
@@ -946,7 +946,12 @@ denied: Array<string>,
 /**
  * mach-lookup 例外（平台服务名）。
  */
-machServices: Array<string>, };
+machServices: Array<string>, 
+/**
+ * 本机监听例外（票 25、票 65）：方向为入站，允许在这些 loopback 端口上 listen 并接受连接。只由宿主为
+ * 开发服务器的实例写入，随实例的 profile 固定、随实例结束失效；没有时为空（旧记录读回也为空）。
+ */
+listen: Array<number>, };
 
 /**
  * 命令进程组的收束结果（票 59）。只有组里已没有运行中的成员才算收束。
@@ -976,7 +981,12 @@ export type TerminalMode = { "kind": "pty", size: TermSize, } | { "kind": "pipes
 /**
  * 在当前 Workspace 根目录运行一条命令（`/bin/bash -c`）。
  */
-export type StartTerminal = { command: string, mode: TerminalMode, };
+export type StartTerminal = { command: string, mode: TerminalMode, 
+/**
+ * 开发服务器（票 65）：用户为它指定的 loopback 端口。宿主只给每个实例这一个端口的本机监听例外（入站，至
+ * 该实例结束），并核对就绪；端口已被其他进程占用时不启动。普通终端为 None。
+ */
+servicePort: number | null, };
 
 /**
  * 一个 Terminal Session 与它最近的进程实例。
@@ -985,7 +995,26 @@ export type TerminalView = { sessionId: string, workspaceId: string, command: st
 /**
  * 伪终端时为 true；管道时为 false。
  */
-pty: boolean, createdAt: number, instance: TerminalInstanceView, };
+pty: boolean, createdAt: number, instance: TerminalInstanceView, 
+/**
+ * 开发服务器的端口与最近实例的服务状态；普通终端为 None。
+ */
+service: ServiceView | null, };
+
+/**
+ * 开发服务器（票 65）：本机监听例外的端口、实例实际就绪时的监听地址，以及宿主核对出的服务状态。
+ */
+export type ServiceView = { port: number, 
+/**
+ * 这个实例首次核对到就绪时的实际监听地址（如 `127.0.0.1:5173`）；从未就绪时为 None。实例结束后仍保留。
+ */
+readyAddress: string | null, state: ServiceState, };
+
+/**
+ * 服务状态。就绪不凭端口上有人监听：监听要属于这个实例的进程、在 loopback 地址上，且宿主经该地址得到 HTTP
+ * 应答。
+ */
+export type ServiceState = { "state": "starting" } | { "state": "ready", url: string, } | { "state": "unconfirmed", detail: string, } | { "state": "exited" } | { "state": "failed", detail: string, };
 
 /**
  * 一次运行（进程实例）。停止请求与实际结局分开；收束未确认时它仍占着这个会话，不能重启。

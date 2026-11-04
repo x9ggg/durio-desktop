@@ -14,6 +14,7 @@ fn grant(path: &str) -> ExecutionGrant {
         home: "/Users/synthetic".into(),
         denied: vec![],
         mach_services: vec![],
+        listen: vec![],
     }
 }
 
@@ -26,6 +27,7 @@ fn begin(fx: &mut Fx, session: &str, instance: &str) {
                 workspace_id: &workspace_id,
                 command: "pnpm test",
                 pty: true,
+                service_port: None,
             },
             &NewInstance {
                 id: instance,
@@ -198,4 +200,52 @@ fn instances_left_without_an_end_by_the_last_run_are_recorded_as_lost_and_others
             exit: Some(ExecExit::Code { code: 0 })
         }
     );
+}
+
+#[test]
+fn a_dev_server_keeps_its_port_and_only_the_first_ready_address_of_each_instance() {
+    let mut fx = fx();
+    let workspace_id = fx.workspace_id.clone();
+    let granted = grant("/w");
+    let instance = |id: &'static str| NewInstance {
+        id,
+        session_id: "s1",
+        grant: &granted,
+        access: &[],
+    };
+    fx.store
+        .begin_terminal(
+            &NewSession {
+                id: "s1",
+                workspace_id: &workspace_id,
+                command: "pnpm dev",
+                pty: false,
+                service_port: Some(5173),
+            },
+            &instance("i1"),
+        )
+        .unwrap();
+    begin(&mut fx, "plain", "p1");
+
+    fx.store.set_service_ready("i1", "127.0.0.1:5173").unwrap();
+    fx.store.set_service_ready("i1", "[::1]:5173").unwrap();
+    let ready = latest(&fx, "s1").service;
+    fx.store.add_terminal_instance(&instance("i2")).unwrap();
+
+    assert_eq!(
+        ready,
+        Some(StoredService {
+            port: 5173,
+            ready_address: Some("127.0.0.1:5173".into())
+        })
+    );
+    assert_eq!(
+        latest(&fx, "s1").service,
+        Some(StoredService {
+            port: 5173,
+            ready_address: None
+        }),
+        "a restarted instance has not been ready yet"
+    );
+    assert_eq!(latest(&fx, "plain").service, None);
 }

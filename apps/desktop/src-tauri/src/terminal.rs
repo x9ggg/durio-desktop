@@ -22,8 +22,8 @@ use durio_platform::Platform;
 use durio_protocol::app::{AccessSource, GrantedAccess};
 use durio_protocol::supervisor::{ExecutionGrant, OutputStream, ProcessCollection, TermSize};
 use durio_protocol::terminal::{
-    StartTerminal, TerminalAnswer, TerminalChanged, TerminalChunk, TerminalMode, TerminalOutput,
-    TerminalState, TerminalView,
+    ServiceView, StartTerminal, TerminalAnswer, TerminalChanged, TerminalChunk, TerminalMode,
+    TerminalOutput, TerminalState, TerminalView,
 };
 use tokio::sync::{mpsc, watch};
 
@@ -37,6 +37,7 @@ use crate::supervisor::{
 };
 use crate::toolchain::Toolchain;
 use crate::workspace::Workbench;
+use service::{Check, Checks};
 
 /// 宿主为何要求停止一个实例。
 pub const USER_STOP: &str = "用户请求停止";
@@ -66,7 +67,11 @@ pub struct TerminalDeps {
     /// 当前 Workspace：终端在它的根目录运行。
     pub workbench: Arc<Workbench>,
     pub notify: Notify,
+    /// 宿主在外部浏览器打开开发服务器的地址（票 65）。
+    pub open_url: OpenUrl,
 }
+
+pub type OpenUrl = Arc<dyn Fn(&str) -> std::io::Result<()> + Send + Sync>;
 
 type LiveTable = Arc<Mutex<HashMap<String, Live>>>;
 type Outputs = Arc<Mutex<HashMap<String, Output>>>;
@@ -77,8 +82,11 @@ pub struct Terminals {
     pub(crate) toolchain: Arc<Toolchain>,
     workbench: Arc<Workbench>,
     notify: Notify,
+    open_url: OpenUrl,
     /// 仍在运行的实例，按实例身份。
     live: LiveTable,
+    /// 运行中的开发服务器实例此刻的就绪核对结论。
+    checks: Checks,
     /// 各实例保留的输出（实例结束后仍保留，供重新打开视图）。
     outputs: Outputs,
 }
@@ -147,14 +155,17 @@ impl Terminals {
             toolchain: deps.toolchain,
             workbench: deps.workbench,
             notify: deps.notify,
+            open_url: deps.open_url,
             live: Arc::default(),
             outputs: Arc::default(),
+            checks: Arc::default(),
         })
     }
 
     /// 在当前 Workspace 根目录启动一个新的终端会话。不能启动时返回原因，不留下记录。
     pub async fn start(&self, request: &StartTerminal) -> Result<TerminalView, String> {
         let session_id = uuid::Uuid::now_v7().to_string();
+        let service_port = request.service_port.map(std::num::NonZeroU16::get);
         let size = match request.mode {
             TerminalMode::Pty { size } => Some(size),
             TerminalMode::Pipes => None,
@@ -163,6 +174,7 @@ impl Terminals {
             session_id: &session_id,
             command: &request.command,
             size,
+            service_port,
         };
         self.begin(launch, |store, prepared, instance| {
             let session = NewSession {
@@ -170,6 +182,7 @@ impl Terminals {
                 workspace_id: &prepared.workspace_id,
                 command: &request.command,
                 pty: size.is_some(),
+                service_port,
             };
             store.begin_terminal(&session, instance)
         })
@@ -183,11 +196,12 @@ impl Terminals {
         session_id: &str,
         size: Option<TermSize>,
     ) -> Result<TerminalView, String> {
-        let previous = self.settled(session_id).await?.view;
+        let previous = self.settled(session_id).await?;
         let launch = Launch {
             session_id,
-            command: &previous.command,
-            size: previous.pty.then(|| size.unwrap_or(DEFAULT_SIZE)),
+            command: &previous.view.command,
+            size: previous.view.pty.then(|| size.unwrap_or(DEFAULT_SIZE)),
+            service_port: previous.service.map(|s| s.port),
         };
         self.begin(launch, |store, _, instance| {
             store.add_terminal_instance(instance)
@@ -221,9 +235,15 @@ impl Terminals {
         record: impl FnOnce(&mut CoreStore, &Prepared, &NewInstance<'_>) -> rusqlite::Result<()>,
     ) -> Result<TerminalView, String> {
         let instance_id = uuid::Uuid::now_v7().to_string();
+        if let Some(port) = launch.service_port
+            && service::port_taken(port).await
+        {
+            return Err(service::occupied(port));
+        }
         // 先拉起执行监督器：它建好本实例的临时目录之后，授权里的路径才是实际路径（之后核对待重启时一致）。
         let supervisor = self.supervisors.spawn(&instance_id).await?;
-        let prepared = self.prepare(&instance_id)?;
+        let mut prepared = self.prepare(&instance_id)?;
+        prepared.authorized.grant.listen = launch.service_port.into_iter().collect();
         let instance = new_instance(&instance_id, launch.session_id, &prepared);
         record(&mut *self.store()?, &prepared, &instance)
             .map_err(|e| format!("终端记录没能写下，未启动：{e}"))?;
@@ -258,6 +278,25 @@ impl Terminals {
             Ok(Some(_)) => TerminalAnswer::Accepted,
             Ok(None) => not_running(),
             Err(detail) => TerminalAnswer::Refused { detail },
+        }
+    }
+
+    /// 在外部浏览器打开开发服务器实例的实际地址：只对仍在运行、此刻核对为就绪的实例。
+    pub fn open_service(&self, instance_id: &str) -> TerminalAnswer {
+        let live = unpoisoned(&self.live).contains_key(instance_id);
+        let url = match unpoisoned(&self.checks).get(instance_id) {
+            Some(Check::Ready(address)) if live => service::url(*address),
+            _ => {
+                return TerminalAnswer::Refused {
+                    detail: "这个实例不是仍在运行且已就绪的开发服务器，不打开浏览器".into(),
+                };
+            }
+        };
+        match (self.open_url)(&url) {
+            Ok(()) => TerminalAnswer::Accepted,
+            Err(e) => TerminalAnswer::Refused {
+                detail: format!("没能打开浏览器：{e}"),
+            },
         }
     }
 
@@ -391,7 +430,7 @@ impl Terminals {
             exec_id,
             pty: launch.size.is_some(),
             rules,
-            ended,
+            ended: ended.clone(),
         };
         unpoisoned(&self.live).insert(instance_id.clone(), live);
         let follow = Follow {
@@ -400,6 +439,9 @@ impl Terminals {
             notify: self.notify.clone(),
             session_id: launch.session_id.to_owned(),
             instance_id,
+            service: launch
+                .service_port
+                .map(|port| (port, self.checks.clone(), ended.clone())),
         };
         let table = self.live.clone();
         tokio::spawn(async move {
@@ -461,7 +503,19 @@ impl Terminals {
 
     /// 运行中的实例：此刻形成的授权比它启动时的大即待重启。此刻无法形成授权时不标记。
     fn noted(&self, record: TerminalRecord) -> TerminalView {
-        let TerminalRecord { mut view, grant } = record;
+        let TerminalRecord {
+            mut view,
+            grant,
+            service,
+        } = record;
+        let checks = unpoisoned(&self.checks);
+        let check = checks.get(&view.instance.instance_id);
+        view.service = service.map(|s| ServiceView {
+            port: s.port,
+            state: service::state(&view.instance, s.ready_address.as_deref(), check),
+            ready_address: s.ready_address,
+        });
+        drop(checks);
         let instance = &mut view.instance;
         instance.restart_pending = instance.ended_at.is_none()
             && self
@@ -481,6 +535,8 @@ struct Launch<'a> {
     command: &'a str,
     /// 伪终端尺寸；经管道运行时为 None。
     size: Option<TermSize>,
+    /// 开发服务器的端口；普通终端为 None。
+    service_port: Option<u16>,
 }
 
 fn not_running() -> TerminalAnswer {
@@ -539,6 +595,8 @@ struct Follow {
     notify: Notify,
     session_id: String,
     instance_id: String,
+    /// 开发服务器：端口、就绪核对结论表与实例结束的信号。
+    service: Option<(u16, Checks, watch::Receiver<bool>)>,
 }
 
 impl Follow {
@@ -548,6 +606,7 @@ impl Follow {
             match event {
                 Interactive::Started(process) => {
                     self.write(|s| s.set_terminal_leader(&self.instance_id, process.leader));
+                    self.watch_service(process.leader);
                     self.changed();
                 }
                 Interactive::Output { stream, data } => {
@@ -561,6 +620,24 @@ impl Follow {
             }
         }
         unreachable!("执行监督器的通道在交付结局之前关闭")
+    }
+
+    /// 开发服务器的命令进程已启动：开始核对它的就绪。
+    fn watch_service(&self, leader: u32) {
+        let Some((port, checks, ended)) = self.service.clone() else {
+            return;
+        };
+        let watch = service::Watch {
+            store: self.store.clone(),
+            checks,
+            notify: self.notify.clone(),
+            session_id: self.session_id.clone(),
+            instance_id: self.instance_id.clone(),
+            port,
+            leader,
+            ended,
+        };
+        tokio::spawn(watch.run());
     }
 
     fn end(&self, outcome: ExecOutcome) {
@@ -624,5 +701,6 @@ impl Follow {
     }
 }
 
+mod service;
 #[cfg(test)]
 mod tests;
