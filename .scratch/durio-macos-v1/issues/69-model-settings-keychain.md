@@ -11,7 +11,7 @@ Stage: P1
 GitHub: none
 GitHub last known: not-created
 Sync: pending（仅本地发布；恢复后按真实映射同步正文、父子及阻塞关系）
-Updated: 2026-11-03（真实 Keychain 验收的执行前准备完成：接缝显式指向登录钥匙串文件、脚本修正、对象已固定；验收本身仍待授权）
+Updated: 2026-11-04（真实执行：A 通过；B 在第 2 步因脚本 locale 缺陷停止，已修复并重新固定对象，待下一次执行）
 Implementation commits: e0708541, 5ddccae5, 2808c9c9；执行前准备 4f038a86, 7d948865；记录见本票最后一个 docs 提交；真实执行后修复 5fa5da57
 
 父规格：[47：P1 创建并运行](47-p1-create-and-run.md)。沿用其已确认范围、领域契约、验证规则与授权边界；编号为本地编号。
@@ -162,6 +162,22 @@ worktree：`/Users/nineofour/.codex/worktrees/durio-p1-t69/Durio-desktop`。记�
 - **指标**：crapper、mutator 不分析 shell 脚本，测试文件也不在度量范围内，所以本次修复不适用；dryer 不需要。修复只给变量名加花括号，没有新增分支。
 - **计划附记**：`keychain-acceptance/README.md` 末尾追加「附记（2026-11-04）」。附记写明 A 已完成、B 的停止与修复，以及原固定值不再适用于 B，新值见 `pinned-identities-2.txt`。B 的下一次执行须使用新的 `runs/B-<UTC>` 目录，旧 B 目录原样保留、不复用。A、B 的步骤、对象与停止规则不变。
 
+### 重新固定的对象（2026-11-04；B 的下一次执行用；未执行任何真实钥匙串操作）
+
+修复后，在工作区干净的构建提交 `9327dc6da2d3ee28b8d7bec8274adbdeee405655` 上，按计划的构建方式重建：先执行 `desktop-check.sh build`（前端 build、`durio-supervisor`、`durio-desktop --features tauri/custom-protocol`），再执行 `cargo test -p durio-platform --test keychain --no-run`。两者均退出 0，日志见 `checks/pre-commit-kc/build-b-2.txt`。原始输出见 [keychain-acceptance/pinned-identities-2.txt](../deliveries/69-model-settings-keychain/keychain-acceptance/pinned-identities-2.txt)；`pinned-identities.txt` 与上文「执行前固定对象」保留不改，但不再适用于 B。
+
+| 对象                                                                    | 路径                                            | SHA-256                                                            | 签名（`codesign -dvvv`）                                                                                             |
+| ----------------------------------------------------------------------- | ----------------------------------------------- | ------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------- |
+| 构建提交                                                                | `9327dc6da2d3ee28b8d7bec8274adbdeee405655`      | —                                                                  | —                                                                                                                    |
+| A 测试二进制（`cargo test -p durio-platform --test keychain --no-run`） | `target/debug/deps/keychain-643df1256a011389`   | `7f9d25d464e71f5473df5028a378acac7082fafa0aa4a5fcdf0723423ce0efec` | Identifier `keychain-643df1256a011389`；adhoc、linker-signed；CDHash `812c7dc557a7af09d78d043eb7f57a79561f6ccc`      |
+| B debug 宿主（`desktop-check.sh build`，custom-protocol）               | `target/debug/durio-desktop`                    | `9f98e000d406ff618d47c385cc9fa3627ce28678893ef4dbbc64967e4ed314f6` | Identifier `durio_desktop-ad7ceba97c41319f`；adhoc、linker-signed；CDHash `2ae0802e362d53fe2d20c43c2af2d09826c3fba1` |
+| B 监督器（辅助，不访问钥匙串）                                          | `target/debug/durio-supervisor`                 | `83ca43b3bfe03807d6468a40a827e91b8af11dce6ea09944bd1c05774b33e97e` | CDHash `8cf87bd9c6f90af3911f848c1dd05aeceed2c877`                                                                    |
+| 计划（含附记）                                                          | `.scratch/…/keychain-acceptance/README.md`      | `40484bf09539639d1c6274591e425f72dc87aaa215f6caeaf153f5079aa2e451` | —                                                                                                                    |
+| A 脚本（未改）                                                          | `scripts/keychain-acceptance/run-seam-probe.sh` | `d13ae0bbd5abae5897de2a8b6cdd0523cf9a842d771a1364497211ceaac60549` | —                                                                                                                    |
+| B 脚本（`5fa5da57` 修复后）                                             | `scripts/keychain-acceptance/product-item.sh`   | `5c5fdfdfd13dfa00a9bf414680cf1acdfeedef7c62d623f1f4a0bda69e9fd68f` | —                                                                                                                    |
+
+与 2026-11-03 的固定值相比，A 测试二进制与监督器未变；`durio-desktop` 的 SHA-256 与 CDHash 都已改变，B 脚本与计划的 SHA-256 也已改变。记下本节的提交只改 `.scratch/`，因此执行时的 `HEAD` 是该提交，其代码树与构建提交相同。之后任何重建都会覆盖上述二进制，包括 pre-commit 中的 `pnpm check` 与合并后的重编。若哈希不符，A 脚本会自动停止，B 按计划第 1 步停止；须再次重新固定后才能执行。
+
 ## Comments
 
 - 2026-11-03：用户确认 29 张纵向切片后，本票作为 47 的子票在本地发布；标题、范围与直接依赖沿用已确认方案。未认领、未实施、未提交、未推送或写 GitHub，父票 47 保持不变。
@@ -170,3 +186,4 @@ worktree：`/Users/nineofour/.codex/worktrees/durio-p1-t69/Durio-desktop`。记�
 - 2026-11-03：合入集成分支 `codex/p1-remaining`（含票 54、53、50），合并提交 `2924af5c`。票 53 的 Change Batch 迁移保持第 12 条原位原文；本票迁移移到其后，最终为 `MIGRATIONS` 第 13 条（升级后 `user_version` 为 13）。本票升级用例按迁移注释定位，不受影响；票 54 的升级用例已写死 `before = 10`，保持不变（上文「含义漂移」一条随之不再成立）。票 53 的 `store::batches::tests::upgrading_the_previous_core_store_keeps_its_runs_and_makes_up_no_baseline` 原以 `MIGRATIONS.len() - 1` 表示「票 53 之前」，合并后会对已有 `model_settings` 的库重跑本票迁移而失败；改为按「-- 票 53」定位，并一并去掉本票的表与列，升级时依次重做两条迁移。`main.rs` 中票 50 的 `open_file`／`save_file`／`show_file` 与本票 `off_main` 合并前的命令体相同，改用 `off_main`（行为不变）；协议导入与 `App.tsx` 面板导入取并集；`pnpm protocol:gen` 无额外改动。合并 pre-commit `pnpm check` PASS（cargo desktop 294 通过／7 忽略，desktop 113、gateway 24、fixtures 36），见 [checks/merge-1](../deliveries/69-model-settings-keychain/checks/merge-1/pre-commit.txt)；此前两次 hook 只因 `gateway::tests::the_log_writer_finishes_once_both_streams_close` 在高负载下失败（日志缺 `out-line`；与票 50 记录的同一偶发，`gateway.rs` 与集成分支相同），原样保留于同目录。
 - 2026-11-03：完成真实登录钥匙串验收的执行前准备（提交 4f038a86、7d948865）：接缝显式指向登录钥匙串文件，辅助脚本只认明确不存在，并加了本轮创建标记，假上游固定端口为 47069。对象已固定，见 Delivery record「执行前固定对象」。未执行任何真实钥匙串读写；State 保持 open。
 - 2026-11-04：协调者在用户授权下执行真实钥匙串验收。A 通过（`runs/A-20261104T115055Z`）。B 在第 2 步停止：`product-item.sh` 一行输出在 UTF-8 locale 下报 `unbound variable`，未产生副作用（`runs/B-20261104T115536Z`）。证据原样入库，记录见 Delivery record「真实执行」；State 保持 open。
+- 2026-11-04：`product-item.sh` 的 locale 缺陷先补 RED 回归测试再修复（`5fa5da57`），计划追加附记（`9327dc6d`），并在构建提交 `9327dc6d` 上重建、重新固定对象（`pinned-identities-2.txt`，Delivery record「重新固定的对象」）。B 的下一次执行使用新的 `runs/B-<UTC>` 目录。未执行任何真实钥匙串操作；State 保持 open。
