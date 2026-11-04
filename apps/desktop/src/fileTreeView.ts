@@ -1,6 +1,15 @@
 // 文件树（票 52；票 22「文件树」「用户文件操作」）：懒加载列出、新建／重命名／删除与磁盘事件后的重新列出。
 // 列出与操作都由宿主执行并交回实际结果；这里只决定显示什么、操作完成后刷新哪里、标签怎样跟随。
-import type { FileOperationOutcome, FileWatchEvent, ListDirectory, TreeEntry, FileOperation } from '@durio/protocol';
+// 票 61：durio 正在修改的文件带 busy 标记（宿主的事实）；用户要新建、重命名或删除它（或含它的文件夹）时先提示，
+// 可以等待或仍执行，执行后 Agent 的下一步会重新核对。
+import type {
+  BusyFiles,
+  FileOperationOutcome,
+  FileWatchEvent,
+  ListDirectory,
+  TreeEntry,
+  FileOperation,
+} from '@durio/protocol';
 import { fileProblemText, refusalText, update, type Move } from './editorView.ts';
 import type { Tone } from './runView.ts';
 
@@ -9,10 +18,11 @@ export type Listing =
   | { kind: 'listed'; entries: TreeEntry[]; total: number; unnamed: number }
   | { kind: 'failed'; text: string };
 
+/** 对话：`busy` 是已提示过的、durio 正在修改的文件（再确认即仍执行）。 */
 export type TreeDialog =
-  | { kind: 'createFile' | 'createDirectory'; parent: string; problem?: string }
-  | { kind: 'rename'; entry: TreeEntry; problem?: string }
-  | { kind: 'delete'; entry: TreeEntry; unsaved: string[]; problem?: string };
+  | { kind: 'createFile' | 'createDirectory'; parent: string; problem?: string; busy?: string }
+  | { kind: 'rename'; entry: TreeEntry; problem?: string; busy?: string }
+  | { kind: 'delete'; entry: TreeEntry; unsaved: string[]; problem?: string; busy?: string };
 
 export type TreeState = {
   workspaceId?: string;
@@ -26,11 +36,15 @@ export type TreeState = {
   dialog?: TreeDialog;
   notice?: { tone: Tone; text: string };
   working: boolean;
+  /** durio 正在修改的文件（相对路径，票 61）。 */
+  busy: string[];
 };
 
 export type TreeHost = {
   list: (path: string) => Promise<ListDirectory>;
   perform: (operation: FileOperation) => Promise<FileOperationOutcome>;
+  /** 该 Workspace 里 durio 此刻正在修改的文件。 */
+  busy: (workspaceId: string) => Promise<BusyFiles>;
 };
 
 /** 文件树操作对编辑器的影响。 */
@@ -52,6 +66,8 @@ type RowView = {
   selected: boolean;
   /** 只有目录有展开状态。 */
   expanded: boolean | undefined;
+  /** durio 正在修改这个文件。 */
+  busy: boolean;
 };
 
 export type Row =
@@ -59,7 +75,7 @@ export type Row =
 
 type Session = { host: TreeHost; effects: TreeEffects; state: TreeState; render: (state: TreeState) => void };
 
-const EMPTY: TreeState = { listings: {}, expanded: [''], working: false };
+const EMPTY: TreeState = { listings: {}, expanded: [''], working: false, busy: [] };
 
 /**
  * 文件树：只列出展开的目录，每次展开重新列出。操作只在宿主报告 `done` 时更新标签与选择；其余结果保留对话
@@ -95,6 +111,10 @@ export function followTree(host: TreeHost, effects: TreeEffects, render: (state:
     key: (key: string) => {
       if (key === 'Escape') update(s, { dialog: undefined });
     },
+    /** durio 正在修改的文件有变化：只跟随当前 Workspace。 */
+    busyChanged: (event: BusyFiles) => {
+      if (event.workspaceId === s.state.workspaceId) update(s, { busy: event.paths });
+    },
     /** 点击一行：条目打开或展开，说明行没有动作。 */
     activateRow: async (row: Row) => {
       if (row.kind === 'entry') await activate(s, row.entry);
@@ -106,7 +126,10 @@ export type Tree = ReturnType<typeof followTree>;
 
 async function attach(s: Session, workspaceId: string | undefined, root: string | undefined) {
   update(s, { ...EMPTY, selected: undefined, dialog: undefined, notice: undefined, workspaceId, root });
-  if (workspaceId) await list(s, '');
+  if (!workspaceId) return;
+  await list(s, '');
+  const busy = await s.host.busy(workspaceId).catch(() => undefined);
+  if (busy && busy.workspaceId === s.state.workspaceId) update(s, { busy: busy.paths });
 }
 
 async function list(s: Session, path: string) {
@@ -164,9 +187,11 @@ function withSelected(s: Session, dialog: (entry: TreeEntry) => TreeDialog) {
 async function submit(s: Session, name: string) {
   const dialog = s.state.dialog;
   if (dialog?.kind === 'createFile' || dialog?.kind === 'createDirectory') {
+    if (warned(s, [join(dialog.parent, name)])) return;
     await operate(s, { kind: dialog.kind, parent: dialog.parent, name }, dialog.parent);
   } else if (dialog?.kind === 'rename') {
     const { path, object } = dialog.entry;
+    if (warned(s, [path, join(parentOf(path), name)])) return;
     await operate(s, { kind: 'rename', path, object, name }, parentOf(path));
   }
 }
@@ -175,7 +200,23 @@ async function confirmDelete(s: Session) {
   const dialog = s.state.dialog;
   if (dialog?.kind !== 'delete') return;
   const { path, object } = dialog.entry;
+  if (warned(s, [path])) return;
   await operate(s, { kind: 'delete', path, object }, parentOf(path));
+}
+
+/** durio 正在修改的、就是 `path` 或在它之下的第一个文件。 */
+const busyAt = (state: TreeState, path: string) =>
+  state.busy.find((busy) => busy === path || busy.startsWith(`${path}/`));
+
+/**
+ * 操作的对象里有 durio 正在修改的文件、且还没提示过它：在对话中提示并停下（返回 true）；已提示过再确认即仍执行。
+ */
+function warned(s: Session, paths: string[]): boolean {
+  const dialog = s.state.dialog!;
+  const busy = paths.map((path) => busyAt(s.state, path)).find((found) => found !== undefined);
+  if (busy === undefined || dialog.busy === busy) return false;
+  update(s, { dialog: { ...dialog, busy } });
+  return true;
 }
 
 /** 交给宿主执行；之后重新列出所在目录，完成时更新标签与选择，否则在对话中说明。 */
@@ -283,6 +324,7 @@ const note = (key: string, depth: number, text: string, tone: Tone): Row => ({
   tone,
   selected: false,
   expanded: undefined,
+  busy: false,
 });
 
 const MARK: Record<TreeEntry['kind'], string> = { directory: '▸', file: ' ', link: '↪', other: '·' };
@@ -302,6 +344,7 @@ function entryRow(state: TreeState, entry: TreeEntry, depth: number): Row {
     tone: entry.ignored ? 'faint' : 'primary',
     expanded,
     selected: state.selected === entry.path,
+    busy: state.busy.includes(entry.path),
   };
 }
 
@@ -351,6 +394,8 @@ export type DialogView = {
   title: string;
   text: string;
   confirm: string;
+  /** 取消按钮：提示过 durio 正在修改时是「等待」。 */
+  cancel: string;
   value: string;
   /** 删除是确认对话（alertdialog），没有名称输入。 */
   role: 'dialog' | 'alertdialog';
@@ -358,11 +403,26 @@ export type DialogView = {
   problem: string;
 };
 
-/** 对话的标题、说明、按钮与没有成功的原因。 */
+/** 对话的标题、说明、按钮与没有成功的原因；提示过 durio 正在修改时，确认即仍执行、取消即等待。 */
 export function dialogView(state: TreeState): DialogView | undefined {
+  const view = kindView(state);
+  const busy = state.dialog?.busy;
+  if (!view || busy === undefined) return view;
+  const text = `durio 正在修改此文件（${busy}）：可以等待它写完，或仍执行；执行后 Agent 的下一步会重新核对。`;
+  return { ...view, text: view.text ? `${text}${view.text}` : text, confirm: '仍执行', cancel: '等待' };
+}
+
+function kindView(state: TreeState): DialogView | undefined {
   const dialog = state.dialog;
   if (!dialog) return undefined;
-  const base = { text: '', value: '', role: 'dialog' as const, input: true, problem: dialog.problem ?? '' };
+  const base = {
+    text: '',
+    value: '',
+    cancel: '取消',
+    role: 'dialog' as const,
+    input: true,
+    problem: dialog.problem ?? '',
+  };
   switch (dialog.kind) {
     case 'createFile':
       return { ...base, title: `${WHERE(dialog.parent)}新建文件`, confirm: '新建' };

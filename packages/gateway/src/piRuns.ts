@@ -2,8 +2,10 @@
 // 模型只经宿主为本 Run 开的中继端点访问：Pi 的 Model.baseUrl 指向中继，凭证是本 Run 的中继 token。
 // 不加载用户既有的 Pi 扩展、技能、上下文文件或默认工具；关闭会额外发送模型请求的重试、压缩与缓存预热。
 // 说明文件、项目事实与同一 Task 此前的 Turn 只来自宿主在 StartRun 中交来的上下文（票 60）。
-// 唯一的工具是 `bash`，经 BashOperations 委派给宿主执行（票 45，Host Tool Execution）：Gateway 不自行运行命令，
+// `bash` 经 BashOperations 委派给宿主执行（票 45，Host Tool Execution）：Gateway 不自行运行命令，
 // 也不把 Pi 给的工作目录与 Gateway 环境交出去；宿主在本 Run 的 Workspace 内以自己构造的环境执行。
+// 票 61：read／write／edit／ls 的文件动作经 Operations、grep／find 整体换成宿主工具，同样交给宿主（[`hostFileTools`]）；
+// 只启用这七个工具，Gateway 不执行项目程序、不下载工具。
 // 宿主只交回完整输出的 Blob 引用；Gateway 经读取短连接取回并核对后才交给 Pi，取不回时报告宿主并中止本 Run。
 // 票 57：bash 多两个参数——命令需要的 Workspace 之外资源（`access`）与用途（`purpose`）。它们只是请求，原样交给宿主；
 // 是否执行由宿主按有效授权与用户的批准决定，Gateway 不做判断。
@@ -30,11 +32,21 @@ import {
   type HostFrame,
   type PriorTurn,
   type RunContext,
+  type RunEvent,
   type RunOutcome,
   type ToolExecResult,
-  type ToolOutputRef,
 } from '@durio/protocol';
 import type { RunCommand, SendEvent } from './control.ts';
+import { hostFileTools } from './fileTools.ts';
+import {
+  askHost,
+  fetched,
+  modelCallId,
+  waiterKey,
+  type HostLink,
+  type ToolOutputs,
+  type ToolWaiters,
+} from './hostCall.ts';
 import { ACK_LIMITS, runStream, type RunStream } from './runEvents.ts';
 import { readToolOutput } from './toolOutput.ts';
 
@@ -44,14 +56,8 @@ const RELAY_PROVIDER = 'durio-relay';
 const SUPPORTED_API = 'openai-responses';
 
 type StartRun = Extract<HostFrame, { type: 'startRun' }>;
-/** 等待宿主回复的 ToolCall，按 `runId` 与 Pi 的 toolCallId。 */
-type ToolWaiters = Map<string, (result: ToolExecResult) => void>;
-const waiterKey = (runId: string, callId: string) => `${runId}\n${callId}`;
-/** 取回宿主保存的完整输出；取不回时的处理（报告宿主并中止本 Run）。 */
-export type ToolOutputs = {
-  read: (callId: string, ref: ToolOutputRef) => Promise<Buffer>;
-  unreadable: (callId: string, detail: string) => void;
-};
+export type { ToolOutputs } from './hostCall.ts';
+export { modelCallId } from './hostCall.ts';
 
 /** Gateway 实际加载的 Pi SDK 版本（Pi 运行时读自其 package.json）与 adapter 版本。 */
 export function piSdkProvider(): AgentProvider {
@@ -69,12 +75,17 @@ const SETTINGS = {
   enableAnalytics: false,
 } as const;
 
+/** 本 Run 启用的工具：都经宿主执行。 */
+const HOST_TOOLS = ['bash', 'read', 'write', 'edit', 'ls', 'grep', 'find'] as const;
+
 const SYSTEM_PROMPT =
-  "You are the durio coding agent. You have one tool, `bash`: it runs a shell command in this run's workspace " +
-  'through the durio host and returns its combined output and exit code. Use it when the user asks you to run ' +
-  'a command; otherwise answer in plain text. A non-zero exit code means the command failed. Commands can only ' +
-  'reach the workspace and the registered toolchain; to use any other path, list it in `access` and say why in ' +
-  '`purpose`. The user decides; if access is refused the tool fails with the reason.';
+  "You are the durio coding agent working in this run's workspace. Your tools run through the durio host: " +
+  '`read`, `write`, `edit` and `ls` work on files, `grep` and `find` search them, and `bash` runs a shell command ' +
+  'and returns its combined output and exit code. A non-zero exit code means the command failed. Use the file ' +
+  'tools to create and change files, and `bash` to install, test, build or run. Everything can only reach the ' +
+  'workspace and the registered toolchain; a file tool given a path outside the workspace asks the user first, ' +
+  'and a command that needs another path must list it in `access` and say why in `purpose`. The user decides; ' +
+  'if access is refused the tool fails with the reason. Answer in plain text when no tool is needed.';
 
 /** 命令声明的资源与用途；没有声明时为空。 */
 export type Declared = { access: RequestedAccess[]; purpose: string };
@@ -100,16 +111,6 @@ const DECLARED_PARAMETERS = {
 };
 
 /**
- * Responses 协议里的工具调用标识。Pi 1.4.0 的 toolCallId 是 `${call_id}|${item.id}`，把结果发回模型时
- * 取第一段（pi-ai `api/openai-responses-shared.js`）；宿主用它把后续模型请求关联到 ToolCall。
- */
-export function modelCallId(toolCallId: string): string {
-  return toolCallId.split('|')[0]!;
-}
-
-const ACK_LAG = '宿主没有及时确认已记录的事件，不再交出新命令';
-
-/**
  * 把一次 Pi bash 调用交给宿主执行：以 toolCallId 关联请求与回复；中止或超时请宿主停止命令。宿主确认事件滞后时
  * 不交出。
  * 不使用 Pi 传入的 cwd 与 env（那是 Gateway 自身的环境）。
@@ -122,42 +123,19 @@ export function hostShell(
   outputs: ToolOutputs,
   declared: Declared = NOTHING_DECLARED,
 ): BashOperations {
+  const link = { runId, waiters, events, outputs };
   return {
-    exec: (command, _cwd, { onData, signal, timeout }) =>
-      new Promise((resolve, reject) => {
-        if (signal?.aborted) return reject(new Error('aborted'));
-        // 宿主迟迟没有确认已记录的事件：不再交出依赖它们的新命令（本 Run 同时被告知停止）。
-        if (events.lagging()) return reject(new Error(ACK_LAG));
-        const key = waiterKey(runId, toolCallId);
-        let stopped: string | undefined;
-        const unwatch = watchStop(signal, timeout, (reason) => {
-          stopped ??= reason;
-          events.emit({ type: 'toolExecCancelled', callId: toolCallId });
-        });
-        waiters.set(key, (result) => {
-          waiters.delete(key);
-          unwatch();
-          delivered(result, toolCallId, outputs, onData, () => stopped).then(resolve, reject);
-        });
-        events.emit({
-          type: 'toolExecRequested',
-          callId: toolCallId,
-          modelCallId: modelCallId(toolCallId),
-          command,
-          ...declared,
-        });
-      }),
-  };
-}
-
-/** 中止或到达 Pi 给的超时（秒）时调用 `stop`；返回取消监听的函数。 */
-function watchStop(signal: AbortSignal | undefined, timeout: number | undefined, stop: (reason: string) => void) {
-  const onAbort = () => stop('aborted');
-  const timer = timeout === undefined ? undefined : setTimeout(() => stop(`timeout:${timeout}`), timeout * 1000);
-  signal?.addEventListener('abort', onAbort, { once: true });
-  return () => {
-    clearTimeout(timer);
-    signal?.removeEventListener('abort', onAbort);
+    exec: async (command, _cwd, { onData, signal, timeout }) => {
+      const request: RunEvent = {
+        type: 'toolExecRequested',
+        callId: toolCallId,
+        modelCallId: modelCallId(toolCallId),
+        command,
+        ...declared,
+      };
+      const { result, stopped } = await askHost(link, toolCallId, request, { signal, timeout });
+      return delivered(result, toolCallId, outputs, onData, stopped);
+    },
   };
 }
 
@@ -171,24 +149,12 @@ async function delivered(
   callId: string,
   outputs: ToolOutputs,
   onData: (data: Buffer) => void,
-  stopped: () => string | undefined,
+  stopped: string | undefined,
 ) {
   if (result.kind === 'failed') throw new Error(result.detail);
   onData(await fetched(callId, result.output, outputs));
-  const reason = stopped();
-  if (reason) throw new Error(reason);
+  if (stopped) throw new Error(stopped);
   return { exitCode: result.exitCode };
-}
-
-/** 取回完整输出；取不回时报告宿主并中止本 Run，不把任何内容交给 Pi。 */
-async function fetched(callId: string, ref: ToolOutputRef, outputs: ToolOutputs) {
-  try {
-    return await outputs.read(callId, ref);
-  } catch (error) {
-    const detail = error instanceof Error ? error.message : String(error);
-    outputs.unreadable(callId, detail);
-    throw new Error(`工具输出没能完整取回：${detail}`);
-  }
 }
 
 /**
@@ -234,11 +200,7 @@ function hostResources({ instructions, projectFacts }: RunContext): ResourceLoad
   };
 }
 
-async function createSession(
-  command: StartRun,
-  home: string,
-  operationsFor: (toolCallId: string, declared: Declared) => BashOperations,
-): Promise<AgentSession> {
+async function createSession(command: StartRun, home: string, link: HostLink): Promise<AgentSession> {
   const { model: route, workspaceRoot: cwd } = command;
   if (route.api !== SUPPORTED_API) throw new Error(`不支持的模型协议：${route.api}`);
   const modelRuntime = await ModelRuntime.create({
@@ -274,8 +236,13 @@ async function createSession(
     modelRuntime,
     resourceLoader: hostResources(command.context),
     noTools: 'all',
-    tools: ['bash'],
-    customTools: [hostBashTool(cwd, operationsFor)],
+    tools: [...HOST_TOOLS],
+    customTools: [
+      hostBashTool(cwd, (callId, declared) =>
+        hostShell(link.runId, callId, link.waiters, link.events, link.outputs, declared),
+      ),
+      ...hostFileTools(cwd, link),
+    ],
     sessionManager: priorTurns(cwd, command.context.history, route.id),
     settingsManager: SettingsManager.inMemory(SETTINGS),
   });
@@ -361,9 +328,7 @@ async function runPi(state: PiRunsState, command: StartRun, send: SendEvent) {
     },
   };
   try {
-    session = await createSession(command, state.home, (callId, declared) =>
-      hostShell(runId, callId, state.waiters, events, outputs, declared),
-    );
+    session = await createSession(command, state.home, { runId, waiters: state.waiters, events, outputs });
     state.sessions.set(runId, session);
     session.subscribe((event) => {
       if (event.type !== 'message_update' || event.assistantMessageEvent.type !== 'text_delta') return;

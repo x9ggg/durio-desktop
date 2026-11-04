@@ -162,6 +162,7 @@ impl Host {
             blobs,
             supervisors,
             toolchain: toolchain.clone(),
+            buffers: buffers.clone(),
             model: selected.service,
             gateway: gateway.link(),
             frames,

@@ -389,12 +389,14 @@ async fn a_changed_request_under_the_same_call_neither_runs_nor_borrows_the_appr
         run_id: run.id.clone(),
         call_id: tool.provider_call_id.clone(),
         model_call_id: tool.model_call_id.clone(),
+        tool: SHELL_TOOL,
         command: "echo hijacked > ../durio-outside/hijacked.log".into(),
         access: vec![durio_protocol::control::RequestedAccess {
             path: "../durio-outside".into(),
             action: AccessAction::Write,
         }],
         purpose: "changed".into(),
+        file: None,
     };
 
     // 同一调用在等待中又来了一个参数不同的请求：不执行、不另起审批。

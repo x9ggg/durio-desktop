@@ -155,32 +155,7 @@ impl CoreStore {
         end: &ToolCallEnd<'_>,
     ) -> rusqlite::Result<()> {
         let tx = self.conn.transaction()?;
-        let now = now_millis();
-        if let Some(output) = end.output {
-            insert_blob(&tx, output, now)?;
-        }
-        let (state, exit_code, signal, detail) = state_columns(end.state);
-        let changed = tx.execute(
-            "UPDATE tool_call SET state = ?2, exit_code = ?3, signal = ?4, detail = ?5, output_blob = ?6,
-                ended_at = ?7, stop_requested = ?8, host_stop = ?9, process_leader = ?10, collection = ?11
-             WHERE id = ?1 AND state = 'running'",
-            params![
-                tool_call_id,
-                state,
-                exit_code,
-                signal,
-                detail,
-                end.output.map(BlobRef::id),
-                now,
-                end.stop_requested,
-                end.host_stop,
-                end.process.and_then(|(leader, _)| leader),
-                end.process.map(|(_, collection)| collection_json(collection)),
-            ],
-        )?;
-        if changed != 1 {
-            return Err(rusqlite::Error::QueryReturnedNoRows);
-        }
+        finish_call(&tx, tool_call_id, end, now_millis())?;
         tx.commit()
     }
 
@@ -198,21 +173,37 @@ impl CoreStore {
         Ok(())
     }
 
-    /// 该 Run 中按 Provider 调用标识找到的 ToolCall 已记录的完整输出 Blob。没有这个 ToolCall 时为 None；
-    /// 内层 None 表示结果尚未记录或没有输出。
+    /// 该 Run 中按 Provider 调用标识找到的 ToolCall 已记录的完整输出 Blob：ToolCall 结束时的输出，以及文件工具各步
+    /// 已记录的输出（票 61）。没有这个 ToolCall 时为 None；还没有记录任何输出时为空。
     pub fn recorded_tool_output(
         &self,
         run_id: &str,
         provider_call_id: &str,
-    ) -> rusqlite::Result<Option<Option<String>>> {
-        self.conn
+    ) -> rusqlite::Result<Option<Vec<String>>> {
+        let found: Option<(String, Option<String>)> = self
+            .conn
             .query_row(
-                "SELECT CASE WHEN state = 'running' THEN NULL ELSE output_blob END
+                "SELECT id, CASE WHEN state = 'running' THEN NULL ELSE output_blob END
                  FROM tool_call WHERE run_id = ?1 AND provider_call_id = ?2",
                 [run_id, provider_call_id],
-                |r| r.get(0),
+                |r| Ok((r.get(0)?, r.get(1)?)),
             )
-            .optional()
+            .optional()?;
+        let Some((tool_call_id, output)) = found else {
+            return Ok(None);
+        };
+        let mut outputs: Vec<String> = self
+            .conn
+            .prepare(
+                "SELECT output_blob FROM tool_step
+                 WHERE tool_call_id = ?1 AND state <> 'running' AND output_blob IS NOT NULL",
+            )?
+            .query_map([&tool_call_id], |r| r.get(0))?
+            .collect::<rusqlite::Result<_>>()?;
+        outputs.extend(output);
+        outputs.sort();
+        outputs.dedup();
+        Ok(Some(outputs))
     }
 
     pub fn tool_call_blobs(&self, tool_call_id: &str) -> rusqlite::Result<Option<ToolCallBlobs>> {
@@ -242,6 +233,41 @@ impl CoreStore {
             )
             .optional()
     }
+}
+
+/// 在事务内记下 ToolCall 的结束事实（完整输出 Blob 一并登记）；只对执行中的 ToolCall 生效，否则报错。
+pub(super) fn finish_call(
+    tx: &rusqlite::Transaction<'_>,
+    tool_call_id: &str,
+    end: &ToolCallEnd<'_>,
+    now: i64,
+) -> rusqlite::Result<()> {
+    if let Some(output) = end.output {
+        insert_blob(tx, output, now)?;
+    }
+    let (state, exit_code, signal, detail) = state_columns(end.state);
+    let changed = tx.execute(
+        "UPDATE tool_call SET state = ?2, exit_code = ?3, signal = ?4, detail = ?5, output_blob = ?6,
+            ended_at = ?7, stop_requested = ?8, host_stop = ?9, process_leader = ?10, collection = ?11
+         WHERE id = ?1 AND state = 'running'",
+        params![
+            tool_call_id,
+            state,
+            exit_code,
+            signal,
+            detail,
+            end.output.map(BlobRef::id),
+            now,
+            end.stop_requested,
+            end.host_stop,
+            end.process.and_then(|(leader, _)| leader),
+            end.process.map(|(_, collection)| collection_json(collection)),
+        ],
+    )?;
+    if changed != 1 {
+        return Err(rusqlite::Error::QueryReturnedNoRows);
+    }
+    Ok(())
 }
 
 fn collection_json(collection: &ProcessCollection) -> String {
@@ -392,8 +418,8 @@ pub(super) fn record_proposals(
 }
 
 /// 结束状态写入核心库的列值：状态、退出码、信号、说明。
-type EndColumns<'a> = (&'static str, Option<i32>, Option<i32>, Option<&'a str>);
-fn state_columns(state: &ToolEnd) -> EndColumns<'_> {
+pub(super) type EndColumns<'a> = (&'static str, Option<i32>, Option<i32>, Option<&'a str>);
+pub(super) fn state_columns(state: &ToolEnd) -> EndColumns<'_> {
     match state {
         ToolEnd::Exited { exit_code, signal } => ("exited", Some(*exit_code), *signal, None),
         ToolEnd::NotStarted { detail } => ("notStarted", None, None, Some(detail)),

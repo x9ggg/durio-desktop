@@ -332,7 +332,8 @@ fn pause_and_control_rows(fx: &Fx) -> (Vec<PauseRow>, Vec<ControlRow>) {
 
 /// 上一版本（票 60 之后、票 59 之前）的库里已有的暂停与控制记录：升级重建 `run_pause`／`run_control` 时原样搬过去，
 /// 控制记录仍引用暂停，每个 Run 至多一个未结束的暂停照旧生效；升级后停止可以以 stopped 结束旧库留下的暂停。
-/// 上一版本的库由当前库撤掉票 59 的迁移得到：去掉它新增的列，并把两张表按票 58 的原结构重建。
+/// 上一版本的库由当前库撤掉票 59 的迁移得到：去掉它新增的列，并把两张表按票 58 的原结构重建；其后票 61 的
+/// `tool_step` 表一并去掉，升级时重做。
 #[test]
 fn upgrading_keeps_pause_and_control_records_and_the_one_open_pause_per_run_rule() {
     let previous = crate::store::MIGRATIONS
@@ -364,7 +365,8 @@ fn upgrading_keeps_pause_and_control_records_and_the_one_open_pause_per_run_rule
         )
         .unwrap();
     old.store.inject_failure_for_test(&format!(
-        "ALTER TABLE run DROP COLUMN stop_requested_at; ALTER TABLE run DROP COLUMN stop_reason;
+        "DROP TABLE tool_step;
+         ALTER TABLE run DROP COLUMN stop_requested_at; ALTER TABLE run DROP COLUMN stop_reason;
          ALTER TABLE tool_call DROP COLUMN host_stop; ALTER TABLE tool_call DROP COLUMN process_leader;
          ALTER TABLE tool_call DROP COLUMN collection; ALTER TABLE approval DROP COLUMN revoked_at;
          ALTER TABLE workspace_rule DROP COLUMN removed_at;

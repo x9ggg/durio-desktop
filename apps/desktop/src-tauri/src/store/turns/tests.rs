@@ -441,7 +441,7 @@ fn a_send_gate_decision_is_bound_to_the_one_turn_it_let_through() {
 
 /// 上一版本的库（去掉本迁移新增的表与列）里已有的 Run 升级后保留 Session／Task 身份，上下文读作未记录，
 /// 不补造；它的 Task 仍可继续，此前的 Turn 交出的就是输入本身。其后票 59 的迁移新增的列一并去掉，升级时重做
-/// （它重建的 `run_pause`／`run_control` 原样保留，重做时再按原样重建）。
+/// （它重建的 `run_pause`／`run_control` 原样保留，重做时再按原样重建）；票 61 的 `tool_step` 表亦然。
 #[test]
 fn upgrading_keeps_earlier_runs_as_tasks_with_unrecorded_context_that_can_still_be_continued() {
     let previous = crate::store::MIGRATIONS
@@ -452,7 +452,8 @@ fn upgrading_keeps_earlier_runs_as_tasks_with_unrecorded_context_that_can_still_
     let earlier = accept(&mut old, "old-run");
     completed(&mut old, "old-run", "OLD_REPLY");
     old.store.inject_failure_for_test(&format!(
-        "ALTER TABLE run DROP COLUMN stop_requested_at; ALTER TABLE run DROP COLUMN stop_reason;
+        "DROP TABLE tool_step;
+         ALTER TABLE run DROP COLUMN stop_requested_at; ALTER TABLE run DROP COLUMN stop_reason;
          ALTER TABLE tool_call DROP COLUMN host_stop; ALTER TABLE tool_call DROP COLUMN process_leader;
          ALTER TABLE tool_call DROP COLUMN collection; ALTER TABLE approval DROP COLUMN revoked_at;
          ALTER TABLE workspace_rule DROP COLUMN removed_at;

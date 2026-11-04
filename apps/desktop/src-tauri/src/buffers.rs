@@ -25,13 +25,6 @@ pub type Notify = Arc<dyn Fn(UiEvent) + Send + Sync>;
 
 pub struct Buffers {
     store: Arc<Mutex<CoreStore>>,
-    #[cfg_attr(
-        not(test),
-        expect(
-            dead_code,
-            reason = "宿主写入前的门控由票 61 受管写入与票 63 恢复调用；本票只在测试中调用"
-        )
-    )]
     notify: Notify,
     /// 等待用户选择的宿主写入门控：决定身份 → 交回选择的通道。
     pending: Mutex<HashMap<String, oneshot::Sender<GateChoice>>>,
@@ -96,13 +89,6 @@ impl Buffers {
     /// 宿主要覆盖写入 `targets`（真实路径）前调用：其中有未保存缓冲时登记并通知 UI，等用户选择，
     /// 不超时；没有未保存缓冲时为 `Ok(None)`，不登记。返回的 future 被丢弃时记为撤回并通知 UI。
     /// `Err` 表示必要记录失败，写入方不应继续。
-    #[cfg_attr(
-        not(test),
-        expect(
-            dead_code,
-            reason = "宿主写入前的门控由票 61 受管写入与票 63 恢复调用；本票只在测试中调用"
-        )
-    )]
     pub async fn before_overwrite(
         self: &Arc<Self>,
         workspace_id: &str,
@@ -163,13 +149,6 @@ impl Buffers {
     }
 
     /// 写入方不再等待：从等待表移除，记为撤回并通知 UI。
-    #[cfg_attr(
-        not(test),
-        expect(
-            dead_code,
-            reason = "宿主写入前的门控由票 61 受管写入与票 63 恢复调用；本票只在测试中调用"
-        )
-    )]
     fn withdraw(&self, id: &str) {
         if unpoisoned(&self.pending).remove(id).is_none() {
             return;
@@ -188,13 +167,6 @@ impl Buffers {
 }
 
 /// 等待中的宿主写入门控；写入方丢弃等待时撤回。
-#[cfg_attr(
-    not(test),
-    expect(
-        dead_code,
-        reason = "宿主写入前的门控由票 61 受管写入与票 63 恢复调用；本票只在测试中调用"
-    )
-)]
 struct Waiting {
     buffers: Arc<Buffers>,
     id: String,

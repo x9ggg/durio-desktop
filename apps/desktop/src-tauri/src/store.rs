@@ -31,6 +31,7 @@ mod pauses;
 mod review;
 mod runs;
 mod startup;
+mod tool_steps;
 mod toolchain;
 mod tools;
 mod turns;
@@ -45,6 +46,7 @@ pub use events::{CommandReceipt, EventRecord, Receipted};
 pub use pauses::PauseEnd;
 pub use review::{ReviewBatch, WrittenSave};
 pub use runs::{AcceptError, AttemptEnd, BeginError, NewRun};
+pub use tool_steps::NewToolStep;
 pub use tools::{NewToolCall, RegisterError, ResultRequest, ToolCallBlobs, ToolCallEnd, ToolEnd};
 pub use turns::{ContextOutcome, ContextRecord, Continuation, PriorTurnRecord, TurnInput};
 
@@ -663,6 +665,30 @@ const MIGRATIONS: &[&str] = &["
     ALTER TABLE tool_call ADD COLUMN collection TEXT;
     ALTER TABLE approval ADD COLUMN revoked_at INTEGER;
     ALTER TABLE workspace_rule ADD COLUMN removed_at INTEGER;
+", "
+    -- 票 61：文件工具 ToolCall 的逐步记录（票 11 工具过程、票 22「双向同步」的逐文件写入事实、票 19 两段式）。
+    -- Pi 的 read／write／edit／ls 经 Operations 把文件动作一步一步交给宿主，grep／find 是宿主工具；每一步交出前先
+    -- 登记（运行中：动作与目标的真实路径），有结局后记下实际结果（状态、退出码、说明与完整输出 Blob）。同一 ToolCall
+    -- 的步骤从 0 起编号；最后一步的结局同时是 ToolCall 的结局，前面各步（edit 的读取）只在这里。abandon 是 Provider
+    -- 在写入之前放弃：没有文件动作。旧库没有文件工具，升级后为空。
+    CREATE TABLE tool_step (
+        tool_call_id TEXT NOT NULL REFERENCES tool_call(id),
+        step INTEGER NOT NULL CHECK (step >= 0),
+        op TEXT NOT NULL CHECK (op IN ('read', 'write', 'list', 'grep', 'find', 'abandon')),
+        target TEXT,
+        state TEXT NOT NULL CHECK (state IN ('running', 'exited', 'notStarted', 'unknown')),
+        exit_code INTEGER,
+        signal INTEGER CHECK (signal IS NULL OR state = 'exited'),
+        detail TEXT,
+        output_blob TEXT REFERENCES blob(id),
+        requested_at INTEGER NOT NULL,
+        ended_at INTEGER,
+        PRIMARY KEY (tool_call_id, step),
+        CHECK ((state = 'exited') = (exit_code IS NOT NULL)),
+        CHECK ((state IN ('notStarted', 'unknown')) = (detail IS NOT NULL)),
+        CHECK ((state = 'running') = (ended_at IS NULL)),
+        CHECK (state <> 'exited' OR output_blob IS NOT NULL)
+    ) STRICT;
 "];
 
 pub struct CoreStore {

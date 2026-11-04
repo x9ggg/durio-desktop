@@ -38,6 +38,8 @@ struct Fx {
     frames: Arc<Mutex<Vec<GatewayFrame>>>,
     /// 置位后 Gateway 的 ToolExecCancelled 不交给宿主（模拟 Gateway 迟迟不响应 abortRun）。
     withhold_cancels: Arc<std::sync::atomic::AtomicBool>,
+    /// 宿主写入前门控所用的未保存缓冲（票 51）。
+    buffers: Arc<crate::buffers::Buffers>,
 }
 
 #[derive(Clone, Copy)]
@@ -172,11 +174,17 @@ async fn fx_supervised(
     supervisors.self_check().await;
     let tools = tempfile::tempdir().unwrap();
     let toolchain = registered_toolchain(tools.path(), &area, exec_area.path(), &store).await;
+    let gate_sink = events.clone();
+    let buffers = crate::buffers::Buffers::new(
+        store.clone(),
+        Arc::new(move |event| gate_sink.lock().unwrap().push(event)),
+    );
     let manager = RunManager::start(RunDeps {
         store: store.clone(),
         blobs: Arc::new(BlobStore::new(area)),
         supervisors,
         toolchain,
+        buffers: buffers.clone(),
         model,
         gateway: gateway.link(),
         frames: frames_rx,
@@ -208,6 +216,7 @@ async fn fx_supervised(
         events,
         frames,
         withhold_cancels,
+        buffers,
     }
 }
 
@@ -1143,6 +1152,18 @@ fn ui_events_map_to_their_tauri_event_names_and_payloads() {
         (
             "run-output",
             serde_json::json!({ "runId": "r", "text": "t" })
+        )
+    );
+    let busy = UiEvent::FilesBusy(durio_protocol::app::BusyFiles {
+        workspace_id: "w".into(),
+        paths: vec!["a.txt".into()],
+    })
+    .into_event();
+    assert_eq!(
+        busy,
+        (
+            "files-busy",
+            serde_json::json!({ "workspaceId": "w", "paths": ["a.txt"] })
         )
     );
 }
@@ -3448,6 +3469,7 @@ async fn a_batch_result_is_recorded_before_the_next_overlapping_writer_takes_own
 }
 
 mod approvals;
+mod files;
 mod pause;
 mod replay;
 mod stop;
