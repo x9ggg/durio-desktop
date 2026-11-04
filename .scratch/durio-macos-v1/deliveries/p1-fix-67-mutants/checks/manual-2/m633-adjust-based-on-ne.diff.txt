@@ -1,0 +1,13 @@
+diff --git a/apps/desktop/src-tauri/src/verification.rs b/apps/desktop/src-tauri/src/verification.rs
+index 4007550b..da41806c 100644
+--- a/apps/desktop/src-tauri/src/verification.rs
++++ b/apps/desktop/src-tauri/src/verification.rs
+@@ -630,7 +630,7 @@ impl Verification {
+         let Some(plan) = store.latest_plan(&request.task_id).map_err(unread)? else {
+             return refused("这个 Task 还没有 Verification Plan".into());
+         };
+-        if plan.version != request.based_on {
++        if plan.version == request.based_on {
+             return refused(format!(
+                 "计划已有新版本 v{}（你看到的是 v{}），请按最新版本调整",
+                 plan.version, request.based_on

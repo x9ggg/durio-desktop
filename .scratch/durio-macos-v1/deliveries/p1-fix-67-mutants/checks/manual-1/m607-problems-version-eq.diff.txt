@@ -1,0 +1,13 @@
+diff --git a/apps/desktop/src-tauri/src/verification.rs b/apps/desktop/src-tauri/src/verification.rs
+index 4007550b..4a6d9b2d 100644
+--- a/apps/desktop/src-tauri/src/verification.rs
++++ b/apps/desktop/src-tauri/src/verification.rs
+@@ -604,7 +604,7 @@ impl Verification {
+                 } else {
+                     match std::fs::read(&path) {
+                         Err(_) => ProblemState::Removed,
+-                        Ok(bytes) if Some(crate::editor::version(&bytes)) == version => {
++                        Ok(bytes) if Some(crate::editor::version(&bytes)) != version => {
+                             ProblemState::Current
+                         }
+                         Ok(_) => ProblemState::Changed,

@@ -1,0 +1,13 @@
+diff --git a/apps/desktop/src-tauri/src/verification.rs b/apps/desktop/src-tauri/src/verification.rs
+index 4007550b..053f6855 100644
+--- a/apps/desktop/src-tauri/src/verification.rs
++++ b/apps/desktop/src-tauri/src/verification.rs
+@@ -636,7 +636,7 @@ impl Verification {
+                 plan.version, request.based_on
+             ));
+         }
+-        let items = match adjust(&plan.items, plan.version + 1, request) {
++        let items = match adjust(&plan.items, plan.version + 0, request) {
+             Ok(items) => items,
+             Err(reason) => return refused(reason),
+         };

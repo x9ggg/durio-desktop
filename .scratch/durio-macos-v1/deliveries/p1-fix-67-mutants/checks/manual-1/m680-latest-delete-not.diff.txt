@@ -1,0 +1,13 @@
+diff --git a/apps/desktop/src-tauri/src/verification.rs b/apps/desktop/src-tauri/src/verification.rs
+index 4007550b..3b5b06b2 100644
+--- a/apps/desktop/src-tauri/src/verification.rs
++++ b/apps/desktop/src-tauri/src/verification.rs
+@@ -677,7 +677,7 @@ fn unread(e: rusqlite::Error) -> String {
+ fn latest(checks: Vec<CheckEvidence>) -> Vec<CheckEvidence> {
+     let mut latest: Vec<CheckEvidence> = Vec::new();
+     for evidence in checks.into_iter().rev() {
+-        if !latest.iter().any(|e| e.item_key == evidence.item_key) {
++        if latest.iter().any(|e| e.item_key == evidence.item_key) {
+             latest.push(evidence);
+         }
+     }
