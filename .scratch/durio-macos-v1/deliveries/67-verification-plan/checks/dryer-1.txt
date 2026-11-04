@@ -1,0 +1,5 @@
+# 第一轮：dryer --threshold 0.8，本票新增／改动的源文件（含测试）
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-t67/Durio-desktop/.metrics/dry.edn
+DUPLICATE score=0.93
+  apps/desktop/src-tauri/src/run_manager/tests/verification.rs:15-19
+  apps/desktop/src-tauri/src/verification/tests.rs:29-34

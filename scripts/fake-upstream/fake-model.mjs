@@ -227,6 +227,11 @@ export const TOOL_SCENARIOS = {
     command: 'cat ../durio-outside/secret.txt; echo again >> ../durio-outside/written.log',
     reply: outsideReply,
   },
+  // 票 67：运行 Verification Plan 中的检查命令（项目脚本在 Workspace 内，由测试写入）；任何结果都接受。`verify-held` 先停在
+  // 开头，测试在此期间把计划中的命令调整为它提出的命令。
+  'verify-npm': { command: 'npm run test', accepts: () => true, reply: 'SYNTHETIC_VERIFIED' },
+  'verify-pnpm': { command: 'pnpm run test', accepts: () => true, reply: 'SYNTHETIC_VERIFIED' },
+  'verify-held': { command: 'sh durio-check.sh', accepts: () => true, reply: 'SYNTHETIC_VERIFIED', held: true },
   ...FILE_SCENARIOS,
 };
 

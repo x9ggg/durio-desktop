@@ -1,0 +1,35 @@
+{
+  "argv": [
+    "cargo",
+    "test",
+    "-p",
+    "durio-desktop",
+    "verification::tests::",
+    "--",
+    "--color",
+    "never"
+  ],
+  "parser": "cargo",
+  "phase": "red",
+  "inputs": [
+    "apps/desktop/src-tauri/src",
+    "crates/protocol/src",
+    "Cargo.toml",
+    "Cargo.lock"
+  ],
+  "expectedTests": [
+    "verification::tests::the_plan_comes_from_the_requirement_scripts_instructions_readme_and_config_with_sources",
+    "verification::tests::without_a_usable_test_entry_the_test_item_has_no_command_and_says_why",
+    "verification::tests::project_text_adds_sources_but_never_lowers_or_removes_a_check",
+    "verification::tests::a_user_adjustment_is_versioned_and_kept_when_the_plan_is_discovered_again",
+    "verification::tests::the_brief_lists_each_check_with_its_command_and_says_what_exit_0_does_not_prove",
+    "verification::tests::checks_are_selected_by_the_impact_of_the_latest_changes",
+    "verification::tests::a_command_matches_the_plan_item_with_the_same_command_only",
+    "verification::tests::outcomes_separate_assertion_failures_infrastructure_missing_output_zero_tests_and_required_skips",
+    "verification::tests::only_a_clean_pass_on_stable_inputs_concludes_passed",
+    "verification::tests::problems_are_located_in_workspace_files_from_common_output_formats",
+    "verification::tests::the_input_manifest_follows_the_listing_rules_and_drift_separates_changed_from_created"
+  ],
+  "timeoutMs": 600000,
+  "environment": "macOS arm64；纯函数与临时目录样本，不运行项目脚本"
+}

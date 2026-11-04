@@ -3,15 +3,17 @@
 ID: 67
 Type: task
 Status: ready-for-agent
-State: open
-Assignee: Claude Code 本地会话（2026-11-04 起由 P1 剩余票协调者派发 implementer 子 agent；分支 codex/p1-67-verification-plan，自集成分支 codex/p1-remaining 认领提交起）
+State: closed
+Resolution: completed（协调者在集成分支核对通过后本地关闭；属本轮授权的技术交付，不代表 P1 用户验收）
+Assignee: none
 Blocked by: 61
+Implementation commits: 42e60dae（实现）、3ad220b9（CRAP／变异整改）、76b1eefc（核对退回后：计划来源脱敏）；记录与证据另以 docs 提交
 Parent: 47
 Stage: P1
 GitHub: none
 GitHub last known: not-created
 Sync: pending（仅本地发布；恢复后按真实映射同步正文、父子及阻塞关系）
-Updated: 2026-11-04（认领实施）
+Updated: 2026-11-04（协调者整合核对通过，本地关闭）
 
 父规格：[47：P1 创建并运行](47-p1-create-and-run.md)。沿用其已确认范围、领域契约、验证规则与授权边界；编号为本地编号。
 
@@ -33,8 +35,66 @@ Updated: 2026-11-04（认领实施）
 
 验证沿用[父规格的 Testing Decisions](47-p1-create-and-run.md#testing-decisions)与[18 行验收映射](47-p1-create-and-run.md#18-行验收映射)；本票通过只证明本切片，不自动宣告整个 P1 通过。领域依据：[票 12](12-verification.md)、[票 22](22-project-workbench.md)、[票 19](19-storage.md)。以现行决议为准，原型与旧记录不覆盖父规格的收口顺序。
 
+## Delivery record（2026-11-04，本地提交、未推送；待协调者整合核对）
+
+实施者：Claude Code implementer 子 agent，worktree `/Users/nineofour/.codex/worktrees/durio-p1-t67/Durio-desktop`，分支 `codex/p1-67-verification-plan`，基线 `37ea5944`。测试与原生观察只用临时数据区、合成 Workspace、合成凭证与假上游；未调用真实模型，未读写 Keychain／凭证，未改 TCC、证书或签名；未推送、未写 GitHub；父票 47 未改。交付材料与接口摘要（含给票 68 的数据形状）：[deliveries/67-verification-plan](../deliveries/67-verification-plan/README.md)。
+
+### 实现要点
+
+- 计划：每个 Turn 受理前，宿主从该 Task 各 Turn 的输入、Workspace 根说明文件（`AGENTS.md`，没有时 `CLAUDE.md`）、`README.md`、`package.json` 脚本与锁文件、`tsconfig.json` 只读发现（不运行任何项目脚本）；内容有变才成新版本。条目记来源（路径、行、磁盘版本、摘录）与必需／补充／排除及理由。项目文本只能加来源或把补充提为必需，不能降级、删除或扩权；说明文件或 README 提到却不存在的检查脚本记为排除（来源分歧，不执行）；没有测试入口或包管理器不确定时条目没有命令、保持未验证。用户调整（必需性、改用的命令、理由）成为新版本，基于已被取代的版本时拒绝，之后的发现沿用调整。摘要随项目事实交给模型，不增加审批。
+- 执行：检查经 Pi 的同一 bash 工具、同一授权／Seatbelt／写入保护／派发点执行；命令与 Task 当前计划中未排除条目的命令相同（只归一空白）时，宿主在交出前记被测输入清单、未保存缓冲与构造的环境，ToolCall 结束后按执行事实与输出分类并记为该 ToolCall 的证据。证据记不下来不影响命令本身。
+- 分类：断言失败／规则违反、基础设施失败（未执行、找不到命令、信号、结局未知、环境标记）、缺输出、零测试、必需项 skip、通过（报告计数或仅退出码）；结论只有在没有失败且检查期间被测输入未变时才是通过；需求条目在本切片始终未验证（exit 0 不证明需求覆盖）。报告解析 TAP、node --test、vitest、jest 文本汇总。
+- 选择：按最近一个 Run 的 Change Batch 改动；只改文档或没有改动时不选入命令检查，写入者未收束等影响未定时全部选入。
+- 问题面板：各条目最近一次证据中能定位到 Workspace 文件:行的条目，显示来源命令、被测版本与当前／已变／已删／有未保存缓冲；只有当前条目计入徽标；点击经编辑器导航（带被测版本）。
+- 迁移 1 条（`-- 票 67：`，当前第 26 条）：`verification_plan`、`verification_check`。控制协议未变（v7）；新增协议模块 `durio_protocol::verification`（类型清单见交付 README）。
+
+### 验收逐项
+
+| 验收条目                                                                                                       | 结论                                      | 证据                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| -------------------------------------------------------------------------------------------------------------- | ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1 从需求、说明文件、README、脚本与配置生成可查看、可调整、带来源与必需／补充关系的计划，不增加审批             | 已证明                                    | `verification::tests::the_plan_comes_from_the_requirement_scripts_instructions_readme_and_config_with_sources`、`without_a_usable_test_entry…`、`project_text_adds_sources_but_never_lowers_or_removes_a_check`、`a_user_adjustment_is_versioned_and_kept…`、`the_brief_lists_each_check…`、`an_adjustment_is_refused_without_a_plan…`；`store::verification::tests` 5＋1 项；`turn_context::tests::the_verification_plan_reaches_the_model…`；端到端 `a_planned_check_run_by_pi_is_evidence…`（计划到达假上游请求）；前端 `verificationView.test.ts` 7 项；原生 `native/` 67-n01／n02／n03 |
+| 2 依据改动影响选择检查，经同一授权、隔离与文件保护路径执行，项目脚本或报告不能修改权限与验收规则               | 已证明（选择只按最近 Run 的改动，见缺口） | `checks_are_selected_by_the_impact_of_the_latest_changes`、`a_command_matches_the_plan_item_with_the_same_command_only`；端到端 4 项（真实 Pi、Gateway、执行监督器与 Seatbelt）；`a_check_that_rewrites_its_inputs_or_claims_success_changes_neither_the_plan_nor_the_conclusion`；原生 n01（真实 npm 在 Seatbelt 内，执行者 executionSupervisor）                                                                                                                                                                                                                                          |
+| 3 每项证据绑定实际文件版本、命令、环境、输出与退出事实；未保存缓冲不冒充磁盘已验证                             | 已证明                                    | 端到端 `a_planned_check_run_by_pi_is_evidence_bound_to_its_tool_call_inputs_environment_and_exit`（清单中是磁盘版本，`unsaved` 列出草稿文件）、`a_check_that_rewrites_its_inputs…`（`changed_during`／`created_during`、结论未验证）；`store::verification::tests::a_check_is_read_back…`、`checks_on_commands_that_never_started_or_ended_unknown_keep_that_fact`；`the_input_manifest_follows_the_listing_rules…`                                                                                                                                                                         |
+| 4 区分断言失败、基础设施失败、缺输出、预期零测试与必需 skip，exit 0 不自动证明需求；问题面板展示来源与过期状态 | 已证明                                    | `outcomes_separate_…`（20 种输出）、`tap_without_summary_comments…`、`only_a_clean_pass_on_stable_inputs_concludes_passed`、`problems_are_located_in_workspace_files…`；端到端 `a_missing_package_manager_is_an_infrastructure_failure…`、`an_adjusted_check_classifies_a_failing_report_and_the_problems_panel_tracks_its_files`（当前／未保存／已变／已删）；前端 `outcomes keep…`、`problems name their command…`；原生 n04／n05                                                                                                                                                         |
+| 5 用固定样本的清单／脚本发现检查入口，并用受控失败验证分类；不能执行或材料不足时明确未验证                     | 已证明                                    | 固定样本（todo 清单、README、AGENTS、tsconfig）与受控脚本（失败 TAP、改写输入、缺 pnpm、合成 npm 仅退出码）；`without_a_usable_test_entry…`；需求条目与无命令条目在视图中均为未验证                                                                                                                                                                                                                                                                                                                                                                                                         |
+
+RED／green：`checks/red-units`→`green-units`、`red-store`→`green-store`、`red-host`→`green-host`、`red-ui`→`green-ui`，最终代码重跑 `green-final-host`（24 项）、`green-final-ui`（7 项）。
+
+### 检查与质量
+
+- pre-commit：`pre-commit-1.txt` 无效（hook 环境没有 cargo，exit 127）；`pre-commit-2.txt` 失败——计划摘要成为受理前必须落盘的项目事实后，两个 trace-gap 用例的夹具 `keep_prompt` 只预存了用户消息，Blob 库不可写时受理被拒；夹具改为一并预存计划摘要后 `pre-commit-3.txt` 通过（提交 `42e60dae`）；`pre-commit-4.txt` 通过（提交 `3ad220b9`）。
+- crapper：`crapper-rust-3.txt`、`crapper-ts-3.txt` 中本票新增／改动的函数均 < 10（组件已纳入，`VerificationPanel` 由 30 降到 2）。仍 ≥ 10 的 `on_run_event`、`setup`、`forward_status`（main.rs）、`UiEvent::into_event`、`GatewayPanel`（App.tsx）是本票未改动的既有函数。
+- dryer：`dryer-2.txt` 无候选（第一轮两处测试写文件已合用 `test_support::put_file`）。
+- mutator：Rust `mutator-rust-1.txt` 107／107 KILLED（verification 各文件与 store/verification.rs 全部位置），`mutator-rust-2.txt` turn_context 改动行 2／2；`run_manager.rs` 新增的 `prepare_turn`／`check_started`／`check_finished`／`execution_of` 没有 mutator 可变异的位置，由端到端用例覆盖。TS `mutator-ts-1`→`-3` 最终 27／27（两处等价变异改写为显式条件）。
+
+### 偏差、缺口与继续条件
+
+- 测试先行：各切片先写测试与只有签名的桩，RED 均为断言失败。`red-host` 中两个 `verify-held` 用例先在调整计划处失败（桩），实现后又暴露夹具在请求到达假上游前就放行（`release` 返回 0），改为等待放行；这是测试夹具缺陷，不是被测行为。质量整改中提取的 `submitAdjust` 与新增的服务入口、TAP 测试点、未启动／结局未知证据用例是在已有行为上补测，没有单独的 RED。
+- 选择只依据最近一个 Run 的 Change Batch 改动；同一 Task 较早 Run 的证据是否仍适用、整体完成判断由票 68 承接。命令匹配是计划命令的逐字比较（归一空白），Agent 用等价但不同写法的命令不记为证据。
+- 报告解析不含 JUnit XML 与 vitest／jest JSON 报告文件（只解析标准输出的文本汇总），其他框架只有退出码作依据并标明。
+- 「手动重新运行 Lint／类型检查」入口（票 22 问题面板）没有做：本票执行只经 Agent 的 bash 工具，宿主侧独立执行入口需另定。
+- 证据中的问题消息取自已脱敏的输出（与 ToolCall 输出同一脱敏器），没有专门用例。
+- 原生观察为 ad-hoc debug 构建，未覆盖未保存缓冲、检查期间输入变化、各失败分类的显示与问题条目点击定位（自动测试覆盖）。无待授权事项。
+
+### 更正与补充（2026-11-04，协调者核对退回一项之后；上文原句保留）
+
+- 退回项：上文缺口「证据中的问题消息取自已脱敏的输出……没有专门用例」。补用例后结论：**检查输出一侧原已脱敏**（证据结果与问题、问题面板、保存的输出、模型请求正文都不含宿主秘密），端到端用例 `run_manager::tests::verification::a_host_secret_in_check_output_reaches_no_evidence_panel_or_model` 在实现前即通过，不是 RED，原因是 `check_finished` 交给分类与问题提取的输出与 ToolCall 输出同一脱敏器；用例让脚本在运行时拼出 Provider 凭证（Workspace 文件本身含秘密时基线不完整、命令不执行，见 `red-redaction` 的无效首跑）。**发现一处缺陷**：`package.json` 脚本值原样进入计划来源摘录（核心库与 Verification 面板）。有效 RED `checks/red-redaction-3`（单元用例 `project_text_adds_sources_but_never_lowers_or_removes_a_check` 把秘密放进脚本值后失败）；修复 `76b1eefc`：解析 `package.json` 时对键与字符串值统一脱敏，摘录、命令与摘要只取脱敏后的文本；green `checks/green-redaction-2`，提交 hook `checks/pre-commit-6.txt` 通过。`checks/red-redaction`、`red-redaction-2` 分别为无效首跑（命令因基线不完整未执行）与把上游 Authorization 头算作模型可见内容的用例缺陷，保留原样。
+- 仍有的边界：项目清单含秘密时，交给模型的整份项目事实（含计划摘要）按票 60 的规则不发送；脚本名本身是秘密时命令变成占位、不可执行。
+
+## Closeout record（2026-11-04，本地关闭）
+
+- 整合：本票分支自集成分支 `37ea5944` 起，期间集成分支无新提交，协调者直接 `--ff-only` 快进至 `b42c11ba`；迁移第 26 条（`verification_plan`、`verification_check`），控制协议仍 v7，新协议模块 `verification.rs`。最终代码提交 `76b1eefc` 的 pre-commit `pnpm check` PASS（`checks/pre-commit-6.txt`），其后只有记录提交。
+- 协调者核对：验收 ①–⑤ 有单元、存储、宿主端到端（真实 Pi＋假上游）、界面测试与原生观察（真实 npm 在 Seatbelt 内执行计划检查、问题面板来源与过期状态，`native/` n01–n05）。协调者退回一项：验证输出的秘密保护无专门用例（父规格「责任 8」）——补用例后检查输出一侧本已脱敏（用例未 RED，原因已记），并查出 `package.json` 脚本值未脱敏进入计划摘录的缺陷，`76b1eefc` 修复（RED `checks/red-redaction-3` → GREEN `green-redaction-2`）。
+- 范围判断：问题面板「手动重新运行 Lint／类型检查」入口不在父规格 47 第 100 行与票 22 的 P1 清单内，记录为后续项，不作本票缺口。
+- 交接：[票 68](68-verification-and-bounded-repair.md) 的数据形状见交付 README「给票 68 的数据形状」（`inputs_blob` 磁盘版本清单、`verification::manifest(root)` 比较、`result.changed_during`、计划版本／条目 key／必需性、环境与需求来源）；本票按改动影响选择检查只看最近一个 Run 的 Change Batch，Run 之间用户保存的改动不在批次内——68 的证据失效判断须以清单比对为准兜住这部分。
+- 保留：`pre-commit-1` 无 cargo 无效、`pre-commit-2` 夹具缺计划摘要首次失败、`verify-held` 夹具在 RED 后暴露的放行时机缺陷、`red-redaction` 基线不完整无效首跑与 `red-redaction-2` 用例缺陷等记录。限制：不解析 JUnit／JSON 报告、证据只认与计划命令逐字相同（归一空白）、项目清单含秘密时整份项目事实不发给模型（票 60 规则）。原生观察为 ad-hoc debug 构建，不代表 Tier A。
+- 本次关闭不改父票 47，不代表 P1 阶段或 18 行验收通过；未推送、未写 GitHub。
+
 ## Comments
 
 - 2026-11-03：用户确认 29 张纵向切片后，本票作为 47 的子票在本地发布；标题、范围与直接依赖沿用已确认方案。未认领、未实施、未提交、未推送或写 GitHub，父票 47 保持不变。
 - 2026-11-04：票 61 交接（协调者登记）：Pi 编码循环的工具为 read／write／edit／ls／grep／find／bash，均经宿主边界（`gate.tools` → `prepare_tool` → `run_tool` → `answer_tool`），逐步记录在 `tool_step`；验证命令应经同一 bash 工具与 ExecutionGrant／Seatbelt／审批路径执行，结果与 ToolCall 关联；Gateway 不访问文件系统、不执行项目程序。
 - 2026-11-04：前置 61 已关闭，认领实施；本票分支 `codex/p1-67-verification-plan`。未推送、未写 GitHub。
+- 2026-11-04：实施交付（本地提交 `42e60dae`、`3ad220b9`，未推送、未写 GitHub）；记录见 Delivery record。State 保持 open，待协调者整合核对。
+- 2026-11-04：协调者核对退回「检查输出脱敏无专门用例」；补端到端与单元用例，修复计划来源摘录未脱敏（`76b1eefc`），见 Delivery record 的更正与补充。
+- 2026-11-04：协调者整合核对通过，本地 closed／completed，清除认领；见 Closeout record。
