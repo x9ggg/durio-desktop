@@ -231,6 +231,9 @@ fn a_listen_exception_is_one_loopback_port_covered_and_widened_only_by_that_port
         let refused = fx.resolve(wrong, AccessAction::Listen).unwrap_err();
         assert!(refused.contains(wrong), "{wrong}: {refused}");
     }
+    for edge in ["localhost:1", "localhost:65535"] {
+        assert!(fx.resolve(edge, AccessAction::Listen).is_ok(), "{edge}");
+    }
 
     let mut granted = grant(&[&fx.root], &[&fx.root]);
     assert!(!covered(&granted, &resource), "paths never cover a port");

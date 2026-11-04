@@ -165,6 +165,14 @@ async fn an_agent_starts_a_dev_server_on_an_approved_port_and_the_run_end_collec
         TerminalState::Exited { .. }
     ));
     assert!(!serving(port), "nothing serves the port after the run");
+    // 宿主给界面的 Run 通知都指向这个 Run（启动服务之后的那次也是）。
+    let events = fx.events.lock().unwrap().clone();
+    assert!(
+        events
+            .iter()
+            .all(|e| !matches!(e, UiEvent::RunChanged(c) if c.run_id != run.id)),
+        "a run notice named something else: {events:?}"
+    );
     fx.shutdown().await;
 }
 
@@ -561,6 +569,70 @@ async fn a_server_not_listening_by_the_deadline_is_reported_unconfirmed_and_keep
         .run_service(&asking.outside.workspace_id, &run.0, collected)
         .await;
     assert!(stopped.instance.stop_reason.is_some(), "{stopped:?}");
+    fx.shutdown().await;
+}
+
+/// 服务实例已交出、等它有结论时它的记录读不出来（记录损坏；写入仍可用）：记录不可靠，按缺口停止本 Run，服务随 Run
+/// 收束。
+#[tokio::test]
+async fn when_the_servers_record_cannot_be_read_while_waiting_the_run_stops_for_the_gap() {
+    let fx = fx().await;
+    let asking = Asking::new(&fx);
+    let port = free_port();
+    asking.rule_for(port);
+    let run = asking.live_run().await;
+    fx.store.lock().unwrap().inject_failure_for_test(&format!(
+        "INSERT INTO tool_call_proposal VALUES ('{}', 'call_gap', '{}')",
+        run.0, run.1
+    ));
+    let silent = ServiceRequest::Start {
+        command: "exec /bin/sleep 30".into(),
+        port: std::num::NonZeroU16::new(port).unwrap(),
+        purpose: "serve".into(),
+    };
+    fx.manager.receive_tool(fx.manager.service_request(
+        &run.0,
+        "call_gap|fc_gap".into(),
+        "call_gap".into(),
+        silent,
+    ));
+    let running = fx
+        .run_service(&asking.outside.workspace_id, &run.0, |v| {
+            v.instance.leader.is_some()
+        })
+        .await;
+    fx.store.lock().unwrap().inject_failure_for_test(&format!(
+        "UPDATE terminal_instance SET execution_grant = 'unreadable' WHERE id = '{}'",
+        running.instance.instance_id
+    ));
+
+    // 缺口之后模型调用的尝试也不再记下结局（记录不可靠），所以只等 Run 本身结束。
+    let mut ended = None;
+    for _ in 0..600 {
+        let detail = fx.manager.run_detail(&run.0).unwrap().unwrap();
+        if !matches!(detail.run.status, RunStatus::Accepted | RunStatus::Running) {
+            ended = Some(detail.run);
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(25)).await;
+    }
+
+    let ended = ended.expect("the run stopped");
+    assert!(
+        ended
+            .trace_gap
+            .as_deref()
+            .is_some_and(|gap| gap.contains("终端记录")),
+        "the run stopped for the gap: {ended:?}"
+    );
+    let leader = running.instance.leader.unwrap();
+    for _ in 0..200 {
+        if !alive(leader) {
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(25)).await;
+    }
+    assert!(!alive(leader), "the server went down with its run");
     fx.shutdown().await;
 }
 
