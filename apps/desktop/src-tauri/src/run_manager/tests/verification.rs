@@ -4,7 +4,7 @@
 
 use durio_protocol::app::{BufferDraft, FileVersion, LineEnding, TextEncoding};
 use durio_protocol::verification::{
-    AdjustOutcome, AdjustPlan, CheckEvidence, CheckExecution, CheckOutcome, Conclusion,
+    AdjustOutcome, AdjustPlan, CheckEvidence, CheckExecution, CheckKind, CheckOutcome, Conclusion,
     LocatedProblem, Necessity, PlanOrigin, ProblemState, ReportFormat, TestCounts,
 };
 
@@ -244,6 +244,11 @@ async fn an_adjusted_check_classifies_a_failing_report_and_the_problems_panel_tr
     assert_eq!(view.plan.as_ref().map(|p| p.version), Some(2));
     assert_eq!(view.latest, checks);
     let problem = &view.problems[0];
+    assert_eq!(
+        problem.kind,
+        CheckKind::Test,
+        "the problem names the kind of the item it came from"
+    );
     assert_eq!(problem.command, "sh durio-check.sh");
     assert_eq!(problem.tool_call_id, evidence.tool_call_id);
     assert_eq!(
@@ -544,6 +549,27 @@ async fn a_user_save_between_runs_makes_the_evidence_stale_while_a_document_chan
     fx.finished(&second.id).await;
     let view = fx.verification().view(&fx.workspace_id).unwrap().unwrap();
     assert_eq!(view.run_id, second.id);
+    let requirement = view
+        .plan
+        .as_ref()
+        .unwrap()
+        .items
+        .iter()
+        .find(|i| i.key == "requirement")
+        .unwrap();
+    let turns: Vec<(&str, &str)> = requirement
+        .sources
+        .iter()
+        .map(|s| (s.label.as_str(), s.excerpt.as_str()))
+        .collect();
+    assert_eq!(
+        turns,
+        [
+            ("Turn 1 输入", "Keep the todo items durio-fake:verify-held"),
+            ("Turn 2 输入", "Thanks durio-fake:reply-only"),
+        ],
+        "the requirement names each Turn of the Task in order"
+    );
     let selection = view
         .selection
         .iter()
@@ -699,12 +725,25 @@ async fn repair_reruns_stop_on_unchanged_inputs_and_without_progress_and_a_new_t
         "{}",
         not_run[1]
     );
-    assert_eq!(
-        fx.checks(&first.task_id).len(),
-        3,
-        "held checks are not evidence"
-    );
+    let checks = fx.checks(&first.task_id);
+    assert_eq!(checks.len(), 3, "held checks are not evidence");
+    fx.settled(&fx.workspace_id).await;
     let view = fx.verification().view(&fx.workspace_id).unwrap().unwrap();
+    assert_eq!(
+        view.latest,
+        checks[2..],
+        "only the item's most recent evidence is shown"
+    );
+    let selection = view
+        .selection
+        .iter()
+        .find(|s| s.item_key == "script:test")
+        .unwrap();
+    assert_eq!(
+        (selection.selected, selection.reason.contains("src/a.js")),
+        (true, true),
+        "Pi changed src/a.js in this run: {selection:?}"
+    );
     let repair = &view.repair;
     assert!(repair.started_at.is_some());
     assert_eq!((repair.used.rounds, repair.stalled), (2, 2), "{repair:?}");

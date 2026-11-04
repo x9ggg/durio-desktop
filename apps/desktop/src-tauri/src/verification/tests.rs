@@ -932,6 +932,14 @@ fn an_adjustment_is_refused_without_a_plan_on_a_superseded_version_or_when_it_do
         panic!("the first adjustment is made")
     };
     assert_eq!(plan.version, 2);
+    assert_eq!(
+        item(&plan.items, "script:lint")
+            .adjustment
+            .as_ref()
+            .map(|a| a.version),
+        Some(2),
+        "the adjustment names the version it made (shown as「v2 用户调整」)"
+    );
     assert!(refused(s.adjust(&task, 1, "script:lint", "again")).contains("v2"));
     assert!(refused(s.adjust(&task, 2, "nope", "x")).contains("没有这一项"));
 
