@@ -1,0 +1,4 @@
+130c130
+<                 "(allow file-read* file-write* file-ioctl (literal {}))",
+---
+>                 "(allow file-read* file-write* (literal {}))",

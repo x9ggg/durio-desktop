@@ -2,11 +2,13 @@
 //!
 //! - [`control`]：宿主与 Gateway 之间的控制通道（Unix socket 上的 NDJSON 帧）。
 //! - [`app`]：宿主经 Tauri 命令／事件交给 UI 的视图数据。
-//! - [`supervisor`]：宿主与每 Run 执行监督器之间的控制通道（两端都是 Rust，不生成 TS）。
+//! - [`supervisor`]：宿主与每 Run 执行监督器之间的控制通道（两端都是 Rust；只有 UI 也用的少数类型生成 TS）。
+//! - [`terminal`]：宿主经 Tauri 命令／事件交给 UI 的终端视图与操作（票 64）。
 
 pub mod app;
 pub mod control;
 pub mod supervisor;
+pub mod terminal;
 
 /// 控制通道协议版本；握手要求双方精确相等（票 21 启动序列 ④）。
 pub const PROTOCOL_VERSION: u32 = 6;
@@ -42,6 +44,14 @@ pub fn typescript() -> String {
         ("EVENT_FILE_WATCH", format!("{:?}", app::EVENT_FILE_WATCH)),
         ("EVENT_BUFFER_GATE", format!("{:?}", app::EVENT_BUFFER_GATE)),
         ("PI_SDK_PROVIDER", format!("{:?}", control::PI_SDK_PROVIDER)),
+        (
+            "EVENT_TERMINAL_CHANGED",
+            format!("{:?}", terminal::EVENT_TERMINAL_CHANGED),
+        ),
+        (
+            "EVENT_TERMINAL_OUTPUT",
+            format!("{:?}", terminal::EVENT_TERMINAL_OUTPUT),
+        ),
     ];
     let mut out =
         String::from("// 由 crates/protocol 生成，勿手改；更新请运行 `pnpm protocol:gen`。\n\n");
@@ -164,6 +174,18 @@ pub fn typescript() -> String {
         decl::<app::ToolCallState>(&cfg),
         decl::<supervisor::ExecutionGrant>(&cfg),
         decl::<supervisor::ProcessCollection>(&cfg),
+        decl::<supervisor::OutputStream>(&cfg),
+        decl::<supervisor::TermSize>(&cfg),
+        decl::<supervisor::ExecExit>(&cfg),
+        decl::<terminal::TerminalChanged>(&cfg),
+        decl::<terminal::TerminalMode>(&cfg),
+        decl::<terminal::StartTerminal>(&cfg),
+        decl::<terminal::TerminalView>(&cfg),
+        decl::<terminal::TerminalInstanceView>(&cfg),
+        decl::<terminal::TerminalState>(&cfg),
+        decl::<terminal::TerminalChunk>(&cfg),
+        decl::<terminal::TerminalOutput>(&cfg),
+        decl::<terminal::TerminalAnswer>(&cfg),
         decl::<app::GrantedAccess>(&cfg),
         decl::<app::AccessSource>(&cfg),
         decl::<app::ApprovalView>(&cfg),

@@ -1,0 +1,22 @@
+
+running 1 test
+test a_terminal_process_can_read_and_set_its_terminal_attributes ... FAILED
+
+failures:
+
+---- a_terminal_process_can_read_and_set_its_terminal_attributes stdout ----
+
+thread 'a_terminal_process_can_read_and_set_its_terminal_attributes' (20717435) panicked at crates/supervisor/tests/supervisor.rs:1019:5:
+stty: TIOCGETD: Operation not permitted
+SIZE_RC=1
+stty: TIOCGETD: Operation not permitted
+SET_RC=1
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    a_terminal_process_can_read_and_set_its_terminal_attributes
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 26 filtered out; finished in 0.39s
+

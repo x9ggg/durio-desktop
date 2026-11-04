@@ -22,12 +22,13 @@ use crate::review::Review;
 use crate::run_manager::{RunDeps, RunManager, UiEvent};
 use crate::store::CoreStore;
 use crate::supervisor::{SupervisorHub, SupervisorLaunch};
+use crate::terminal::{TerminalDeps, Terminals};
 use crate::toolchain::{Locations, Toolchain};
 use crate::workspace::{ProtectedDirs, Workbench};
 
 /// 启动结果：核心库就绪才有宿主；否则只有启动诊断，Gateway 与执行都未开始。
 pub enum Launched {
-    Ready(Host),
+    Ready(Box<Host>),
     Blocked(BlockedStartup),
 }
 
@@ -62,6 +63,8 @@ pub struct Host {
     /// 模型服务设置与本次启动实际选用的服务（票 69）。
     pub model: Arc<ModelConfig>,
     pub runs: Arc<RunManager>,
+    /// 用户在工作台运行的终端（票 64）。
+    pub terminals: Arc<Terminals>,
     /// 按实际版本审阅与接受 Change Batch 的改动（票 62）。
     pub review: Arc<Review>,
     /// 拒绝改动：按检查点恢复（票 63），与 Run 共用写入归属。
@@ -155,11 +158,19 @@ impl Host {
         let buffers = Buffers::new(store.clone(), notify.clone());
         let files = Arc::new(FileWatch::new(notify.clone()));
         let supervisors = SupervisorHub::start(area.clone(), supervisor)
+            .map(Arc::new)
             .map_err(|e| format!("无法建立执行监督器控制 socket：{e}"))?;
         // 启动时一次隔离自检（票 25）：未通过时照常进入工作台，只是不开始新 Run、不执行命令。
         supervisors.self_check().await;
         let blobs = Arc::new(BlobStore::new(area.clone()));
         let review = Arc::new(Review::new(store.clone(), blobs.clone()));
+        let terminals = Terminals::new(TerminalDeps {
+            store: store.clone(),
+            supervisors: supervisors.clone(),
+            toolchain: toolchain.clone(),
+            workbench: workbench.clone(),
+            notify: notify.clone(),
+        });
         let restore_parts = (store.clone(), blobs.clone(), buffers.clone());
         let runs = RunManager::start(RunDeps {
             store,
@@ -174,7 +185,7 @@ impl Host {
         })
         .await
         .map_err(|e| format!("无法启动模型中继：{e}"))?;
-        Ok(Launched::Ready(Self {
+        Ok(Launched::Ready(Box::new(Self {
             startup,
             area,
             editor: Arc::new(Editor::new(workbench.clone())),
@@ -195,9 +206,10 @@ impl Host {
                 runs.writes(),
             )),
             runs,
+            terminals,
             gateway_status: gateway.status(),
             gateway: Mutex::new(Some(gateway)),
-        }))
+        })))
     }
 }
 
@@ -235,6 +247,7 @@ impl Host {
             gateway.shutdown().await;
         }
         self.runs.close_supervisors();
+        self.terminals.close();
         self.area.exit_cleanly();
     }
 }
@@ -478,7 +491,7 @@ mod tests {
         .unwrap() else {
             panic!("a ready store starts the host");
         };
-        host
+        *host
     }
 
     #[tokio::test]

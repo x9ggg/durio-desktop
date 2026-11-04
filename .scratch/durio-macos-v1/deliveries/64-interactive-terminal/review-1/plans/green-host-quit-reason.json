@@ -1,0 +1,26 @@
+{
+  "argv": [
+    "cargo",
+    "test",
+    "-p",
+    "durio-desktop",
+    "terminal",
+    "--",
+    "--color",
+    "never"
+  ],
+  "parser": "cargo",
+  "phase": "green",
+  "inputs": [
+    "apps/desktop/src-tauri/src",
+    "crates",
+    "Cargo.toml",
+    "Cargo.lock"
+  ],
+  "expectedTests": [
+    "terminal::tests::an_instance_still_running_when_the_app_quits_is_lost_for_that_reason_not_a_run_ending",
+    "terminal::tests::a_collection_reported_while_its_session_still_runs_is_recorded_as_unconfirmed"
+  ],
+  "timeoutMs": 600000,
+  "environment": "macOS 27.2 arm64；修复后（会话收束 stop_session＋combined、宿主核对会话成员、profile 放行 /dev 目录列表、close_for 原因）"
+}

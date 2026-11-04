@@ -1,0 +1,2 @@
+Wed Nov  4 07:22:20 CST 2026
+⌘Q 之后：durio-desktop / durio-supervisor / 组 15843 的进程（空即都已退出）

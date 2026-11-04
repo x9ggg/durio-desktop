@@ -1,0 +1,31 @@
+{
+  "argv": [
+    "cargo",
+    "test",
+    "-p",
+    "durio-supervisor",
+    "-p",
+    "durio-platform",
+    "--no-fail-fast",
+    "--",
+    "--color",
+    "never"
+  ],
+  "parser": "cargo",
+  "phase": "green",
+  "inputs": [
+    "crates",
+    "Cargo.toml",
+    "Cargo.lock"
+  ],
+  "expectedTests": [
+    "a_terminal_process_gets_a_terminal_of_the_given_size_follows_a_resize_and_reads_input",
+    "without_a_terminal_stdout_and_stderr_stay_apart_and_input_can_be_closed",
+    "an_interactive_process_keeps_its_real_nonzero_exit_or_signal",
+    "a_stop_ends_an_interactive_process_and_its_whole_group",
+    "an_interactive_process_runs_inside_the_same_boundary_and_cannot_open_another_terminal",
+    "an_interactive_process_whose_boundary_cannot_be_entered_never_starts"
+  ],
+  "timeoutMs": 400000,
+  "environment": "macOS 27.2 arm64；真实监督器进程、sandbox-exec、openpty 与 bash 3.2，测试扮演宿主；实现后（监督器 interactive 模块、平台伪终端／新会话接缝、profile 只放行分配的从设备）"
+}

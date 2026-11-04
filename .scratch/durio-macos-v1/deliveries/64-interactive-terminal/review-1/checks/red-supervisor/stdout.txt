@@ -1,0 +1,101 @@
+
+running 4 tests
+test tests::only_a_group_with_no_running_member_reads_as_collected ... ok
+test seatbelt::tests::only_a_terminal_profile_grants_its_own_device_and_the_dev_directory_listing ... FAILED
+test seatbelt::tests::a_grant_without_writable_roots_can_write_nowhere ... ok
+test seatbelt::tests::paths_with_quotes_and_backslashes_are_granted_as_written ... ok
+
+failures:
+
+---- seatbelt::tests::only_a_terminal_profile_grants_its_own_device_and_the_dev_directory_listing stdout ----
+
+thread 'seatbelt::tests::only_a_terminal_profile_grants_its_own_device_and_the_dev_directory_listing' (19996636) panicked at crates/supervisor/src/seatbelt.rs:215:9:
+(version 1)
+(deny default)
+(allow process-exec* process-fork)
+(allow signal process-info* (target same-sandbox))
+(allow sysctl-read (sysctl-name-prefix "hw.") (sysctl-name-prefix "kern.os") (sysctl-name-prefix "machdep.cpu.") (sysctl-name-prefix "vm.") (sysctl-name "kern.version") (sysctl-name "kern.hostname") (sysctl-name "kern.argmax") (sysctl-name "kern.boottime") (sysctl-name "kern.maxfilesperproc") (sysctl-name "kern.maxproc") (sysctl-name "kern.ngroups") (sysctl-name "kern.usrstack64") (sysctl-name "kern.secure_kernel") (sysctl-name "kern.clockrate") (sysctl-name "sysctl.proc_cputype") (sysctl-name "sysctl.proc_native"))
+(allow mach-lookup (global-name "com.apple.system.opendirectoryd.libinfo"))
+(allow file-read-metadata (require-not (subpath "/Users/synthetic")))
+(allow file-read-metadata (literal "/Users/synthetic"))
+(allow file-read* (literal "/") (subpath "/usr") (subpath "/bin") (subpath "/sbin") (subpath "/System") (subpath "/Library") (subpath "/private/etc") (subpath "/private/var/db/timezone") (subpath "/private/var/select"))
+
+(allow file-ioctl  (literal "/dev/null") (literal "/dev/tty"))
+(allow file-read* file-write* (literal "/dev/null") (literal "/dev/zero") (literal "/dev/random") (literal "/dev/urandom") (literal "/dev/tty") (literal "/dev/fd") (regex #"^/dev/fd/[0-9]+$"))
+(allow file-read* file-write* file-ioctl (literal "/dev/ttys042"))
+(allow network-outbound)
+(deny network-outbound (remote ip "localhost:*") (remote unix-socket))
+(allow network-outbound (remote unix-socket (path-literal "/private/var/run/mDNSResponder")))
+(deny file-read* file-write* (subpath "/Library/Keychains"))
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    seatbelt::tests::only_a_terminal_profile_grants_its_own_device_and_the_dev_directory_listing
+
+test result: FAILED. 3 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+running 28 tests
+test a_command_that_cannot_start_is_reported_as_such ... ok
+test a_boundary_that_cannot_be_entered_is_reported_as_never_started ... ok
+test a_started_command_reports_its_leader_and_start_before_its_result ... ok
+test a_command_runs_in_its_cwd_with_only_the_given_environment_and_reports_output_and_exit ... ok
+test a_command_that_exits_on_the_stop_within_the_grace_keeps_its_own_exit ... ok
+test a_supervisor_rejected_by_the_host_exits_without_running_anything ... ok
+test a_hardlink_from_outside_the_writable_roots_is_refused_and_one_inside_is_not ... ok
+test a_stop_ends_an_interactive_process_and_its_whole_group ... ok
+test a_stop_reaches_the_whole_process_group_of_that_command_and_asks_it_to_exit_first ... ok
+test a_terminal_process_gets_a_terminal_of_the_given_size_follows_a_resize_and_reads_input ... ok
+test a_terminal_process_can_read_and_set_its_terminal_attributes ... ok
+test a_terminal_process_knows_its_terminal_name_and_can_use_dev_tty ... FAILED
+test probe_tty_inside_a_terminal ... ignored, 诊断用
+test an_interactive_process_runs_inside_the_same_boundary_and_cannot_open_another_terminal ... ok
+test the_command_cannot_read_or_signal_the_supervisor_process_or_open_a_terminal ... ok
+test loopback_and_unix_sockets_are_refused_but_the_command_runs_on ... ok
+test an_interactive_process_whose_boundary_cannot_be_entered_never_starts ... ok
+test a_command_that_ends_while_its_background_children_fork_leaves_nothing_behind ... ok
+test an_interactive_process_keeps_its_real_nonzero_exit_or_signal ... ok
+test what_a_command_leaves_running_in_the_background_ends_with_it ... ok
+test the_home_is_invisible_except_for_the_granted_paths_beneath_it ... ok
+test without_a_terminal_stdout_and_stderr_stay_apart_and_input_can_be_closed ... ok
+test when_the_control_connection_ends_children_forked_during_the_stop_are_stopped_too ... ok
+test when_the_control_connection_ends_running_commands_stop_and_the_supervisor_exits ... ok
+test a_stop_also_ends_jobs_an_interactive_shell_put_in_their_own_process_groups ... FAILED
+test a_kill_that_arrives_with_its_exec_stops_the_command_before_it_starts ... ok
+test a_command_reads_and_writes_only_where_its_grant_allows ... ok
+test a_background_writer_that_ignores_the_stop_is_killed_after_the_grace_while_the_leader_is_held ... ok
+
+failures:
+
+---- a_terminal_process_knows_its_terminal_name_and_can_use_dev_tty stdout ----
+
+thread 'a_terminal_process_knows_its_terminal_name_and_can_use_dev_tty' (19997081) panicked at crates/supervisor/tests/supervisor.rs:1001:5:
+ttyname finds the assigned device: not a tty
+TTY_RC=1
+DEVTTY_OK
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- a_stop_also_ends_jobs_an_interactive_shell_put_in_their_own_process_groups stdout ----
+
+thread 'a_stop_also_ends_jobs_an_interactive_shell_put_in_their_own_process_groups' (19996848) panicked at crates/supervisor/tests/supervisor.rs:1051:5:
+the job outlived the stopped terminal: Collected { forced: true }
+
+
+failures:
+    a_stop_also_ends_jobs_an_interactive_shell_put_in_their_own_process_groups
+    a_terminal_process_knows_its_terminal_name_and_can_use_dev_tty
+
+test result: FAILED. 25 passed; 2 failed; 1 ignored; 0 measured; 0 filtered out; finished in 2.13s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+

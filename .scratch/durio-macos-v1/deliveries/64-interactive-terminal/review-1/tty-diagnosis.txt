@@ -1,0 +1,22 @@
+诊断：PTY 内 tty 显示 not a tty（2026-11-04，代码 1ae25c57 之上的工作区）
+本次探针输出（已含下述修复；修复前的输出见下方注）：
+PROBE:
+/dev/ttys003
+TTY_RC=0
+DEVTTY_OK
+x
+crw-rw-rw-  1 root  wheel  0x2000000 Nov  4 07:46 /dev/tty
+/bin/bash: line 1: /bin/ps: Operation not permitted
+total 0
+ttys003
+/bin/bash: line 1: sysctl: command not found
+
+注：上面这次运行已含修复（profile 放行 literal "/dev" 的 file-read-data），所以 tty 正常。修复前同一探针的输出（会话中记录）：
+  not a tty / TTY_RC=1 / DEVTTY_OK / x / crw-rw-rw- … /dev/tty / stat -f %Sr /dev/fd/0 → ???
+即：/dev/tty 可打开、可读写（DEVTTY_OK，写入回显 x），isatty 与 stty 正常；失败的只有按设备号查设备名（ttyname／devname）。
+受控实验（只改 seatbelt.rs，事后还原）：
+  1. SYSCTL_NAMES 加 kern.devname：仍 not a tty（与 sysctl 无关）。
+  2. 加 (allow file-read* (literal "/dev"))：tty 输出 /dev/ttys003，TTY_RC=0。
+  3. 加 (allow file-read* (subpath "/dev"))：同上（不需要这么宽）。
+结论：ttyname 要列出 /dev 目录本身去匹配设备号；profile 原先只放行固定设备的 literal，不放行 /dev 目录的读取。
+修复：只在交互进程的 profile 里加 (allow file-read-data (literal "/dev"))（目录项列表），不放行其他设备的读写或 ioctl；一次性命令的 profile 不变。

@@ -153,6 +153,9 @@ pub enum UiEvent {
     FileWatch(durio_protocol::app::FileWatchEvent),
     /// 宿主写入前的未保存门控（票 51）。
     BufferGate(durio_protocol::app::BufferGateEvent),
+    /// 终端会话或实例的状态变化与运行中的输出（票 64）。
+    TerminalChanged(durio_protocol::terminal::TerminalChanged),
+    TerminalOutput(durio_protocol::terminal::TerminalChunk),
 }
 
 impl UiEvent {
@@ -169,6 +172,14 @@ impl UiEvent {
                 durio_protocol::app::EVENT_BUFFER_GATE,
                 serde_json::to_value(p),
             ),
+            UiEvent::TerminalChanged(p) => (
+                durio_protocol::terminal::EVENT_TERMINAL_CHANGED,
+                serde_json::to_value(p),
+            ),
+            UiEvent::TerminalOutput(p) => (
+                durio_protocol::terminal::EVENT_TERMINAL_OUTPUT,
+                serde_json::to_value(p),
+            ),
         };
         (name, payload.expect("协议载荷可序列化"))
     }
@@ -182,7 +193,7 @@ pub struct RunDeps {
     pub frames: mpsc::UnboundedReceiver<GatewayFrame>,
     /// Gateway 打开的工具输出读取（[`crate::gateway::Gateway::take_tool_reads`]）。
     pub tool_reads: mpsc::UnboundedReceiver<ToolOutputRead>,
-    pub supervisors: SupervisorHub,
+    pub supervisors: Arc<SupervisorHub>,
     /// 项目工具链（票 54）：每条命令执行前核对，给出构造环境与授权的依据。
     pub toolchain: Arc<Toolchain>,
     pub notify: Box<dyn Fn(UiEvent) + Send + Sync>,
@@ -199,7 +210,7 @@ pub struct RunManager {
     live: Mutex<HashMap<String, LiveRun>>,
     /// 派发资格（与中继共用）。
     gate: Arc<DispatchGate>,
-    supervisors: SupervisorHub,
+    supervisors: Arc<SupervisorHub>,
     toolchain: Arc<Toolchain>,
     /// Workspace 写入归属（票 53）。
     writes: Arc<WriteCoordinator>,

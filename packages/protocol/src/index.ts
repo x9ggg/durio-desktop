@@ -10,6 +10,8 @@ export const EVENT_RUN_OUTPUT = "run-output";
 export const EVENT_FILE_WATCH = "file-watch";
 export const EVENT_BUFFER_GATE = "buffer-gate";
 export const PI_SDK_PROVIDER = "pi-sdk";
+export const EVENT_TERMINAL_CHANGED = "terminal-changed";
+export const EVENT_TERMINAL_OUTPUT = "terminal-output";
 
 export type GatewayFrame = { "type": "hello", protocolVersion: number, gatewayInstanceId: string, token: string, 
 /**
@@ -950,6 +952,87 @@ machServices: Array<string>, };
  * 命令进程组的收束结果（票 59）。只有组里已没有运行中的成员才算收束。
  */
 export type ProcessCollection = { "state": "collected", forced: boolean, } | { "state": "pending", running: Array<number>, detail: string, };
+
+/**
+ * 交互进程输出的来源（票 64、票 10）：没有伪终端时 stdout 与 stderr 分开；有伪终端时只有一条终端字节流，
+ * 不能拆回两条。
+ */
+export type OutputStream = "stdout" | "stderr" | "terminal";
+
+/**
+ * 伪终端尺寸（行、列）。
+ */
+export type TermSize = { rows: number, cols: number, };
+
+export type ExecExit = { "kind": "code", code: number, } | { "kind": "signal", signal: number, };
+
+export type TerminalChanged = { sessionId: string, };
+
+/**
+ * 运行方式：在伪终端里（输出是一条终端字节流）或经管道（stdout 与 stderr 分开）。
+ */
+export type TerminalMode = { "kind": "pty", size: TermSize, } | { "kind": "pipes" };
+
+/**
+ * 在当前 Workspace 根目录运行一条命令（`/bin/bash -c`）。
+ */
+export type StartTerminal = { command: string, mode: TerminalMode, };
+
+/**
+ * 一个 Terminal Session 与它最近的进程实例。
+ */
+export type TerminalView = { sessionId: string, workspaceId: string, command: string, 
+/**
+ * 伪终端时为 true；管道时为 false。
+ */
+pty: boolean, createdAt: number, instance: TerminalInstanceView, };
+
+/**
+ * 一次运行（进程实例）。停止请求与实际结局分开；收束未确认时它仍占着这个会话，不能重启。
+ */
+export type TerminalInstanceView = { instanceId: string, 
+/**
+ * 本会话中的第几次运行，从 1 起。
+ */
+seq: number, state: TerminalState, startedAt: number, 
+/**
+ * 进程组的组长（命令进程启动后才有）。
+ */
+leader: number | null, stopRequestedAt: number | null, 
+/**
+ * 宿主为何要求停止（用户停止、重启、授权撤销）。
+ */
+stopReason: string | null, endedAt: number | null, 
+/**
+ * 进程组的收束结果；还在运行或结局未记下时为 None。
+ */
+collection: ProcessCollection | null, 
+/**
+ * 启动时有效授权中默认范围之外的部分及来源（保存的 Workspace 规则）。
+ */
+access: Array<GrantedAccess>, 
+/**
+ * 仍在运行，而此刻形成的有效授权比它启动时的大：它仍按启动时的边界运行，新授权要重启才生效（票 57）。
+ */
+restartPending: boolean, };
+
+export type TerminalState = { "state": "starting" } | { "state": "running" } | { "state": "exited", exit: ExecExit | null, } | { "state": "startFailed", detail: string, } | { "state": "lost", detail: string, };
+
+/**
+ * 一段输出。`index` 在实例内从 0 起逐段递增：重新打开视图时读回的与之后的事件按它接续、去重。
+ * `data` 是原始字节的 base64（伪终端的字节流不按文本拆分或改写）。
+ */
+export type TerminalChunk = { instanceId: string, index: number, stream: OutputStream, data: string, };
+
+/**
+ * 宿主保留的一个实例的输出。超过保留上限时丢弃最早的段，`dropped_bytes` 记丢弃了多少字节。
+ */
+export type TerminalOutput = { instanceId: string, chunks: Array<TerminalChunk>, droppedBytes: number, };
+
+/**
+ * 输入、尺寸或停止请求的答复：只对当前仍在运行的那个实例生效，否则拒绝并说明原因。
+ */
+export type TerminalAnswer = { "kind": "accepted" } | { "kind": "refused", detail: string, };
 
 /**
  * 命令授权中默认范围之外的一项资源及其来源（票 08「执行授权」、票 57）。

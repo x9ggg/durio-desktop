@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "verdict": "INVALID",
+  "reason": "test command, scope, environment or baseline identity differs",
+  "baseline": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-t64/Durio-desktop/.scratch/durio-macos-v1/deliveries/64-interactive-terminal/review-1/manual-mutants/m1-base/receipt.json",
+    "sha256": "822a78307c1c9b5587f040a9cb3212a712216e875f805511357f8e2a39998b24"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-t64/Durio-desktop/.scratch/durio-macos-v1/deliveries/64-interactive-terminal/review-1/manual-mutants/m1-mutant/receipt.json",
+    "sha256": "20500f6c7879b167d4f099f05ddf211f670c3d2518e685f1880a7233ba014255"
+  },
+  "actualChanges": [
+    "crates/supervisor/src/seatbelt.rs"
+  ],
+  "failureContains": [
+    "SIZE_RC=0"
+  ],
+  "killedBy": []
+}

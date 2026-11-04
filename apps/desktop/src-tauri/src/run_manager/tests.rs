@@ -14,9 +14,9 @@ use crate::gateway::{Gateway, GatewayLaunch};
 use crate::redact::REDACTED;
 use crate::supervisor::{SupervisorHub, SupervisorLaunch};
 use crate::test_support::{
-    FakeUpstream, SYNTHETIC_UPSTREAM_KEY, all_file_bytes, contains, supervisor_program,
+    FakeUpstream, SYNTHETIC_UPSTREAM_KEY, all_file_bytes, contains, registered_toolchain,
+    supervisor_program,
 };
-use crate::toolchain::{Locations, LoginShell};
 
 struct Fx {
     _data: tempfile::TempDir,
@@ -175,7 +175,7 @@ async fn fx_supervised(
     let manager = RunManager::start(RunDeps {
         store: store.clone(),
         blobs: Arc::new(BlobStore::new(area)),
-        supervisors,
+        supervisors: Arc::new(supervisors),
         toolchain,
         model,
         gateway: gateway.link(),
@@ -230,55 +230,6 @@ fn key() -> String {
 
 async fn fx() -> Fx {
     fx_with(Model::Fake, GatewayLaunch::development).await
-}
-
-/// 在 `root` 下合成 Homebrew 布局的 node 与 npm（只是打印标记的脚本），经与界面相同的发现、确认登记。
-async fn registered_toolchain(
-    root: &std::path::Path,
-    area: &AppDataArea,
-    exec_area: &std::path::Path,
-    store: &Arc<Mutex<CoreStore>>,
-) -> Arc<Toolchain> {
-    let root = root.canonicalize().unwrap();
-    let brew = root.join("brew");
-    for (real, link, name) in [
-        ("Cellar/node/26.1.0/bin/node", "bin/node", "NODE"),
-        ("lib/node_modules/npm/bin/npm-cli.js", "bin/npm", "NPM"),
-    ] {
-        let file = brew.join(real);
-        std::fs::create_dir_all(file.parent().unwrap()).unwrap();
-        std::fs::write(&file, format!("#!/bin/sh\necho SYNTHETIC_{name} \"$@\"\n")).unwrap();
-        std::fs::set_permissions(&file, std::os::unix::fs::PermissionsExt::from_mode(0o755))
-            .unwrap();
-        std::fs::create_dir_all(brew.join("bin")).unwrap();
-        std::os::unix::fs::symlink(&file, brew.join(link)).unwrap();
-    }
-    let toolchain = Toolchain::new(
-        store.clone(),
-        Locations {
-            home: root.join("home"),
-            homebrew: brew,
-            command_line_tools: root.join("CommandLineTools"),
-            bundled_node: root.join("bundled/bin/node"),
-            control: vec![area.root().to_path_buf()],
-            temp_roots: vec![],
-            exec_home: exec_area.join("home"),
-            login_shell: LoginShell {
-                program: Err("no login shell in tests".into()),
-                timeout: Duration::from_secs(1),
-            },
-        },
-    );
-    let found = toolchain.discover().await;
-    let registered = toolchain.register(&found.candidates);
-    assert!(
-        matches!(
-            registered,
-            durio_protocol::app::RegisterToolchain::Registered { .. }
-        ),
-        "{registered:?}"
-    );
-    Arc::new(toolchain)
 }
 
 impl Drop for Fx {
