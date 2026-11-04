@@ -1,0 +1,37 @@
+
+running 1 test
+test run_manager::tests::a_cancel_received_while_the_supervisor_fails_its_handshake_stays_on_the_call ... FAILED
+
+failures:
+
+---- run_manager::tests::a_cancel_received_while_the_supervisor_fails_its_handshake_stays_on_the_call stdout ----
+[durio] gateway status: Connected { gateway_instance_id: "01a1a402-1dfb-73ae-9885-4582960d1873", pid: 5435, protocol_version: 6, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 5425 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway 进程组 5435 收束：OnTerminate
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 13464 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway status: Connected { gateway_instance_id: "01a1a402-2491-70dc-bb60-d87afc3e63a2", pid: 13468, protocol_version: 6, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+[durio] gateway 进程组 13468 收束：OnTerminate
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 18733 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway status: Connected { gateway_instance_id: "01a1a402-2a12-7123-9c02-5b936989e2b4", pid: 18741, protocol_version: 6, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+[durio] gateway 进程组 18741 收束：OnTerminate
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 23518 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway status: Connected { gateway_instance_id: "01a1a402-2ec0-765f-af2d-193f9ab1edc3", pid: 23523, protocol_version: 6, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+[durio] gateway 进程组 23523 收束：OnTerminate
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 29720 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway status: Connected { gateway_instance_id: "01a1a402-34d6-771b-969d-8a748d9fec14", pid: 29727, protocol_version: 6, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+
+thread 'run_manager::tests::a_cancel_received_while_the_supervisor_fails_its_handshake_stays_on_the_call' (31181833) panicked at apps/desktop/src-tauri/src/run_manager/tests.rs:1744:5:
+执行监督器不可用，命令未执行：执行监督器在握手前退出（Ok(ExitStatus(unix_wait_status(768)))）
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    run_manager::tests::a_cancel_received_while_the_supervisor_fails_its_handshake_stays_on_the_call
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 518 filtered out; finished in 7.96s
+

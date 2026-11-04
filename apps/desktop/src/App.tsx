@@ -17,6 +17,7 @@ import { FilesPanel, useFiles } from './FilesPanel.tsx';
 import { ModelServicePanel } from './ModelServicePanel.tsx';
 import { ReviewPanel } from './ReviewPanel.tsx';
 import { RunsPanel } from './RunsPanel.tsx';
+import { TerminalPanel } from './TerminalPanel.tsx';
 import { ToolchainPanel } from './ToolchainPanel.tsx';
 import { addAttachment, removeAttachment, type NextTurn } from './turnContextView.ts';
 import { viewStartup, type StartupView, type StepState } from './startupView.ts';
@@ -214,6 +215,7 @@ function Workbench() {
       <FilesPanel files={files} editor={editor.editor} onAttach={next.attach} />
       <EditorPanel workspace={state.current} {...editor} />
       <RunsPanel workspace={state.current} buffers={editor} next={next} onRefused={() => void bench.refresh()} />
+      <TerminalPanel workspace={state.current} />
       <ReviewPanel workspace={state.current} />
     </>
   );

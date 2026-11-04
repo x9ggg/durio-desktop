@@ -1,0 +1,27 @@
+   Compiling durio-supervisor v0.1.0 (/Users/nineofour/.codex/worktrees/durio-p1-t64/Durio-desktop/crates/supervisor)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 3.55s
+     Running unittests src/lib.rs (target/debug/deps/durio_platform-c7b6f49a6468c43e)
+     Running tests/account.rs (target/debug/deps/account-02cfacb99d26b474)
+     Running tests/file_operations.rs (target/debug/deps/file_operations-28b01347d71cf7fd)
+     Running tests/keychain.rs (target/debug/deps/keychain-65151acfed4c4d29)
+     Running tests/open_externally.rs (target/debug/deps/open_externally-b69620f85eb3d1b4)
+     Running tests/process_group.rs (target/debug/deps/process_group-84866903d8204a57)
+     Running tests/terminal.rs (target/debug/deps/terminal-b15c720f27d88627)
+     Running tests/workspace_roots.rs (target/debug/deps/workspace_roots-fb1495906c0c6972)
+     Running unittests src/lib.rs (target/debug/deps/durio_supervisor-f4cb581661543235)
+     Running unittests src/main.rs (target/debug/deps/durio_supervisor-0876a100b3dff9a9)
+     Running tests/supervisor.rs (target/debug/deps/supervisor-ac6428d5df39e1e4)
+[supervisor] Run run-1：宿主拒绝握手：token mismatch
+[supervisor] Run run-1 控制通道结束（宿主已关闭控制通道），已终止仍在运行的命令
+[supervisor] Run run-1 控制通道结束（宿主已关闭控制通道），已终止仍在运行的命令
+[supervisor] Run run-1 控制通道结束（宿主已关闭控制通道），已终止仍在运行的命令
+[supervisor] Run run-1 控制通道结束（宿主已关闭控制通道），已终止仍在运行的命令
+[supervisor] Run run-1 控制通道结束（宿主已关闭控制通道），已终止仍在运行的命令
+[supervisor] Run run-1 控制通道结束（宿主已关闭控制通道），已终止仍在运行的命令
+[supervisor] Run run-1 控制通道结束（宿主已关闭控制通道），已终止仍在运行的命令
+[supervisor] Run run-1 控制通道结束（宿主已关闭控制通道），已终止仍在运行的命令
+[supervisor] Run run-1 控制通道结束（宿主已关闭控制通道），已终止仍在运行的命令
+[supervisor] Run run-1 控制通道结束（宿主已关闭控制通道），已终止仍在运行的命令
+[supervisor] Run run-1 控制通道结束（宿主已关闭控制通道），已终止仍在运行的命令
+   Doc-tests durio_platform
+   Doc-tests durio_supervisor

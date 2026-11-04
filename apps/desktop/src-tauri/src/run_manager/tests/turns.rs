@@ -193,6 +193,95 @@ async fn follow_up_turns_keep_the_task_and_carry_instructions_history_and_frozen
     fx.shutdown().await;
 }
 
+/// 票 63：用户拒绝改动（恢复）之后同一 Task 的下一个 Turn，Provider 收到的消息先说明哪些路径已被恢复、此前对话
+/// 对它们的认识已过时；恢复经宿主入口、用与 Run 相同的写入归属协调者。
+#[tokio::test]
+async fn the_turn_after_a_restore_tells_the_provider_the_restored_paths_are_out_of_date() {
+    let fx = fx().await;
+    fx.write("SYNTHETIC_RESTORED.txt", "before\n");
+    let first = fx.accepted(&turn(&fx, None, "SYNTHETIC_FIRST_INPUT", vec![]));
+    fx.finished(&first.id).await;
+    let root = fx.workspace.canonicalize().unwrap();
+    let batch = {
+        let mut store = fx.manager.store.lock().unwrap();
+        let batch = store.begin_change_batch(&first.id).unwrap();
+        let captured =
+            crate::baseline::capture(&root, &Redactor::default(), &fx.manager.blobs, &|_| {})
+                .unwrap();
+        store
+            .record_baseline(&batch, root.to_str().unwrap(), &captured)
+            .unwrap();
+        store.release_change_batches(&first.id).unwrap();
+        batch
+    };
+    fx.write("SYNTHETIC_RESTORED.txt", "after\n");
+    crate::review::record_result(
+        &fx.manager.store,
+        &fx.manager.blobs,
+        &batch,
+        &root,
+        &Redactor::default(),
+    )
+    .unwrap();
+    let buffers = crate::buffers::Buffers::new(fx.manager.store.clone(), Arc::new(|_| {}));
+    let restore = crate::restore::Restore::new(
+        fx.manager.store.clone(),
+        fx.manager.blobs.clone(),
+        buffers,
+        fx.manager.writes(),
+    );
+    let restored = restore
+        .restore(&durio_protocol::app::RestoreChanges {
+            batch_id: batch,
+            scope: durio_protocol::app::AcceptScope::Batch,
+            paths: vec![],
+            on_conflict: durio_protocol::app::ConflictChoice::HoldBatch,
+        })
+        .await
+        .unwrap();
+    assert!(
+        matches!(&restored, durio_protocol::app::RestoreOutcome::Done { restore } if restore.state == durio_protocol::app::RestoreState::Restored),
+        "{restored:?}"
+    );
+
+    let second = fx.accepted(&turn(
+        &fx,
+        Some(&first.task_id),
+        "SYNTHETIC_SECOND_INPUT",
+        vec![],
+    ));
+    fx.finished(&second.id).await;
+
+    let captured = fx.upstream.captured().await;
+    let body = |i: usize| captured[i]["body"].as_str().unwrap().to_owned();
+    assert!(
+        !body(0).contains("SYNTHETIC_RESTORED.txt"),
+        "nothing was restored before turn 1"
+    );
+    let two = body(1);
+    let notice = two
+        .find("SYNTHETIC_RESTORED.txt")
+        .expect("turn 2 names the restored path");
+    assert!(
+        notice < two.find("SYNTHETIC_SECOND_INPUT").unwrap(),
+        "the notice comes before the input"
+    );
+    assert_eq!(
+        fx.manager
+            .store
+            .lock()
+            .unwrap()
+            .run_detail(&second.id)
+            .unwrap()
+            .unwrap()
+            .run
+            .input,
+        "SYNTHETIC_SECOND_INPUT",
+        "the user's input is recorded as typed"
+    );
+    fx.shutdown().await;
+}
+
 #[tokio::test]
 async fn a_turn_whose_context_cannot_be_prepared_is_not_accepted_and_nothing_is_sent() {
     let fx = fx().await;

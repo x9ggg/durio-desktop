@@ -58,6 +58,7 @@ use crate::gateway::{GatewayLink, ToolOutputRead, answer_tool_read, mint_token};
 use crate::model_service::{ENV_BASE_URL, ENV_CREDENTIAL_VAR, ENV_MODEL_ID, ModelService};
 use crate::redact::Redactor;
 use crate::relay::{Relay, RelayDeps, RelayEvent, tool_results};
+use crate::restore;
 use crate::review;
 use crate::shared::{constant_time_eq, unpoisoned};
 use crate::store::{
@@ -157,6 +158,9 @@ pub enum UiEvent {
     BufferGate(durio_protocol::app::BufferGateEvent),
     /// durio 正在修改的文件（票 52、票 61）。
     FilesBusy(durio_protocol::app::BusyFiles),
+    /// 终端会话或实例的状态变化与运行中的输出（票 64）。
+    TerminalChanged(durio_protocol::terminal::TerminalChanged),
+    TerminalOutput(durio_protocol::terminal::TerminalChunk),
 }
 
 impl UiEvent {
@@ -177,6 +181,14 @@ impl UiEvent {
                 durio_protocol::app::EVENT_FILES_BUSY,
                 serde_json::to_value(p),
             ),
+            UiEvent::TerminalChanged(p) => (
+                durio_protocol::terminal::EVENT_TERMINAL_CHANGED,
+                serde_json::to_value(p),
+            ),
+            UiEvent::TerminalOutput(p) => (
+                durio_protocol::terminal::EVENT_TERMINAL_OUTPUT,
+                serde_json::to_value(p),
+            ),
         };
         (name, payload.expect("协议载荷可序列化"))
     }
@@ -190,7 +202,7 @@ pub struct RunDeps {
     pub frames: mpsc::UnboundedReceiver<GatewayFrame>,
     /// Gateway 打开的工具输出读取（[`crate::gateway::Gateway::take_tool_reads`]）。
     pub tool_reads: mpsc::UnboundedReceiver<ToolOutputRead>,
-    pub supervisors: SupervisorHub,
+    pub supervisors: Arc<SupervisorHub>,
     /// 项目工具链（票 54）：每条命令执行前核对，给出构造环境与授权的依据。
     pub toolchain: Arc<Toolchain>,
     /// 未保存缓冲（票 51）：受管写入覆盖文件前的门控。
@@ -209,7 +221,7 @@ pub struct RunManager {
     live: Mutex<HashMap<String, LiveRun>>,
     /// 派发资格（与中继共用）。
     gate: Arc<DispatchGate>,
-    supervisors: SupervisorHub,
+    supervisors: Arc<SupervisorHub>,
     toolchain: Arc<Toolchain>,
     /// Workspace 写入归属（票 53）。
     writes: Arc<WriteCoordinator>,
@@ -746,9 +758,12 @@ impl RunManager {
             (root, identity),
         ) = self.admit(workspace_id, &status)?;
         let (continuation, history) = self.history(submission.task_id.as_deref())?;
+        // 上一个 Turn 之后有改动被拒绝（恢复）时，先告诉 Provider 哪些路径已过时（票 63）；记录的输入不变。
+        let notice = restore::provider_notice(&self.store, submission.task_id.as_deref())?;
+        let sent = notice.map_or_else(|| input.to_owned(), |notice| format!("{notice}\n\n{input}"));
         let prepared = turn_context::prepare(
             std::path::Path::new(&root),
-            input,
+            &sent,
             &submission.attachments,
             &self.redactor,
             &self.blobs,
@@ -1863,13 +1878,15 @@ impl RunManager {
         let basis = self.execution_basis().map_err(|why| {
             self.not_started(key, tool_call_id, redactor, format!("{why}，命令未执行"))
         })?;
-        // 等监督器握手期间停止、取消或缺口也立即生效：不等握手完成或超时。
+        // 等监督器握手期间停止、取消或缺口也立即生效：不等握手完成或超时。两者同时可见时以停止为准（先核对它）：
+        // 它已经生效，握手结局不能因为先被看到而盖过它。
         let spawned = tokio::select! {
-            spawned = slot.get_or_init(|| async { self.supervisors.spawn(run_id).await.map(Arc::new) }) => {
-                spawned.clone()
-            }
+            biased;
             why = self.until_halted(key) => {
                 return Err(self.not_started(key, tool_call_id, redactor, why));
+            }
+            spawned = slot.get_or_init(|| async { self.supervisors.spawn(run_id).await.map(Arc::new) }) => {
+                spawned.clone()
             }
         };
         let supervisor = spawned.map_err(|e| {
@@ -2105,6 +2122,11 @@ impl RunManager {
             .map(|tool| format!("{}：{:?}", tool.registered.command, tool.check))
             .collect();
         Err(format!("项目工具链与登记不一致（{}）", problems.join("；")))
+    }
+
+    /// 受管写入者共用的写入归属协调者（票 63 的恢复与 Run 的写入串行）。
+    pub fn writes(&self) -> Arc<WriteCoordinator> {
+        self.writes.clone()
     }
 
     /// 首次受管写入前（票 53）：取得 Workspace 写入归属，登记 Change Batch 并捕获写入前基线；基线完整才允许

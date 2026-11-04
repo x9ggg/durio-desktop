@@ -1,0 +1,6 @@
+{
+  "baseline": "/Users/nineofour/.codex/worktrees/durio-p1-fix-flakes-2/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-fix-flakes-2/checks/baseline-before-mutant/receipt.json",
+  "mutant": "/Users/nineofour/.codex/worktrees/durio-p1-fix-flakes-2/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-fix-flakes-2/checks/mutant-swap-branches/receipt.json",
+  "changedInputs": ["apps/desktop/src-tauri/src/run_manager.rs"],
+  "failureContains": ["执行监督器在握手前退出"]
+}

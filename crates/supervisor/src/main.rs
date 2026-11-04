@@ -11,7 +11,10 @@
 //! 一并强制终止；控制通道结束（宿主退出或收束本 Run）时强制终止所有仍在运行的命令后退出。组长退出后先不回收，
 //! 直到组里已没有运行中的成员（或到期）：期间组号不会被复用，信号不会落到无关进程上。结果分开回报组长的实际退出
 //! 与收束结果，组长退出不当作整组已收束。
-//! 不做 PTY、后台作业或进程树崩溃恢复：profile 不授予伪终端，`setsid` 脱离进程组的进程不在收束范围内。
+//! 交互进程（票 64，[`interactive`]）：同一授权、边界与收束，输入、尺寸与输出持续交换；只有它能用监督器为它开的
+//! 伪终端。不做后台作业或进程树崩溃恢复：一次性命令的 profile 不授予伪终端，`setsid` 脱离进程组的进程不在收束范围内。
+
+mod interactive;
 
 use std::collections::HashMap;
 use std::io::Read;
@@ -164,6 +167,7 @@ async fn serve(mut lines: Commands, mut write: OwnedWriteHalf) -> String {
         }
     });
     let mut commands = tokio::task::JoinSet::new();
+    let mut interactive = interactive::Interactives::default();
     let ended = loop {
         match next_command(&mut lines).await {
             Ok(SupervisorCommand::Exec {
@@ -187,6 +191,11 @@ async fn serve(mut lines: Commands, mut write: OwnedWriteHalf) -> String {
             Ok(SupervisorCommand::Stop { exec_id, grace_ms }) => {
                 running.stop(exec_id, Duration::from_millis(grace_ms));
             }
+            Ok(
+                command @ (SupervisorCommand::Spawn { .. }
+                | SupervisorCommand::Input { .. }
+                | SupervisorCommand::Resize { .. }),
+            ) => interactive.handle(command, &running, &frames, &mut commands),
             Ok(_) => break "握手后收到了握手命令".to_owned(),
             Err(detail) => break detail,
         }
@@ -267,7 +276,7 @@ async fn execute(
         let _ = output.read_to_end(&mut bytes);
         bytes
     });
-    let collection = collect(leader, stopped).await;
+    let (collection, _, _) = collect(leader, stopped).await;
     // 组长已退出才回收（此前一直未回收，组号不会被复用）。
     let status = match platform.child_exited(leader) {
         Ok(true) => Some(child.wait().await),
@@ -327,20 +336,27 @@ fn exit_of(
 
 /// 等组长退出或收到停止请求，然后收束整个进程组；组长只观察、不回收。
 /// 停止：先协作、宽限期满再强制。自行结束：组里残留的成员强制终止（没有后台作业）。
-async fn collect(leader: u32, stopped: oneshot::Receiver<Duration>) -> GroupStop {
+/// 同时返回所用的宽限期（交互进程收束会话时沿用）与是否因停止请求而收束。
+async fn collect(leader: u32, stopped: oneshot::Receiver<Duration>) -> (GroupStop, StopPlan, bool) {
     let platform = durio_platform::current();
     let mut exit = tokio::task::spawn_blocking(move || {
         let _ = durio_platform::current().wait_child_exited(leader);
     });
-    let grace = tokio::select! {
-        _ = &mut exit => Duration::ZERO,
-        grace = stopped => grace.unwrap_or(Duration::ZERO),
+    let (grace, requested) = tokio::select! {
+        _ = &mut exit => (Duration::ZERO, false),
+        grace = stopped => (grace.as_ref().map_or(Duration::ZERO, |g| *g), grace.is_ok()),
     };
     let plan = StopPlan {
         grace,
         kill_wait: KILL_WAIT,
     };
-    stop_group(&platform, leader, Leader::Owned, plan).await
+    let collection = stop_group(&platform, leader, Leader::Owned, plan).await;
+    // 组里没有运行中的成员时组长已在退出，但内核回收完它的资源才把退出交给 waitid（负载下或组长内存大时可达
+    // 数毫秒以上，长于探测间隔）：等它可回收，否则组长的实际退出会被回报成“未退出”。
+    if matches!(collection, GroupStop::Collected { .. }) && !exit.is_finished() {
+        let _ = tokio::time::timeout(KILL_WAIT, exit).await;
+    }
+    (collection, plan, requested)
 }
 
 /// 尚未启动的边界内命令，及其合并输出与进入边界确认的读端。
@@ -365,7 +381,7 @@ fn sandboxed(exec: Exec) -> Result<Sandboxed, String> {
     let (entered, confirm) = std::io::pipe().map_err(pipe("确认"))?;
     let mut cmd = tokio::process::Command::new(seatbelt::SANDBOX_EXEC);
     cmd.arg("-p")
-        .arg(seatbelt::profile(&grant))
+        .arg(seatbelt::profile(&grant, None))
         .args(["/bin/bash", "-c"])
         .arg(format!("{ENTERED}{command}"))
         .current_dir(cwd)

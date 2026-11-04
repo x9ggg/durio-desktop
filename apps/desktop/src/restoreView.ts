@@ -1,0 +1,170 @@
+// 拒绝改动＝按检查点恢复的展示（票 63）：给宿主的恢复请求，以及宿主逐项核对后的真实结局。默认任一项冲突即整批
+// 暂缓；只恢复无冲突项要用户明确选择，冲突项可以打开 Diff 手动合并（durio 不写入它们）。部分恢复不显示为整批成功。
+import type {
+  BatchReview,
+  RestoreChanges,
+  RestoreConflict,
+  RestoreItem,
+  RestoreOutcome,
+  RestoreRecord,
+  RestoreRefusal,
+  RestoreState,
+} from '@durio/protocol';
+import { diskText } from './reviewView.ts';
+import { gapText, type Tone } from './runView.ts';
+
+export type RestoreNotice = {
+  /** 恢复针对的批次；没有开始时为 undefined。 */
+  batchId: string | undefined;
+  tone: Tone;
+  text: string;
+  /** 每一项的实际结局。 */
+  items: string[];
+  /** 整批暂缓时可以明确选择的「只恢复无冲突项」。 */
+  cleanOnly: RestoreChanges | undefined;
+  /** 冲突项：可以打开 Diff 手动合并。 */
+  merge: string[];
+};
+
+/** 还没有恢复结果可显示。 */
+export const NO_RESTORE: RestoreNotice = {
+  batchId: undefined,
+  tone: 'ok',
+  text: '',
+  items: [],
+  cleanOnly: undefined,
+  merge: [],
+};
+
+/** 拒绝一个文件：写入者收束后才有可以恢复的结果。 */
+export function restoreFile(batch: BatchReview, path: string): RestoreChanges | undefined {
+  if (!batch.result) return undefined;
+  return { batchId: batch.batchId, scope: 'file', paths: [path], onConflict: 'holdBatch' };
+}
+
+/** 整批拒绝：批次有结果、且有改动时。 */
+export function restoreAll(batch: BatchReview): RestoreChanges | undefined {
+  if (!batch.result || batch.files.length === 0) return undefined;
+  return { batchId: batch.batchId, scope: 'batch', paths: [], onConflict: 'holdBatch' };
+}
+
+function conflictText(conflict: RestoreConflict): string {
+  switch (conflict.kind) {
+    case 'changedSince':
+      return `批次结果之后又有改动（现在：${diskText(conflict.now)}）`;
+    case 'occupied':
+      return `${conflict.path} 已被后来的对象占用（现在：${diskText(conflict.now)}）`;
+    case 'materialMissing':
+      return `恢复材料缺失：${conflict.detail}`;
+    case 'unconfirmed':
+      return `结果未确认：${gapText(conflict.reason)}`;
+    case 'parentMissing':
+      return `上级目录 ${conflict.path} 不存在`;
+    case 'notWritable':
+      return `目录 ${conflict.path} 不可写`;
+    case 'directoryNotEmpty':
+      return '新建的目录里还有不在本次恢复中的内容';
+  }
+}
+
+function itemText({ path, outcome }: RestoreItem): string {
+  if (!outcome) return `${path} · 未记下结局（效果未知）`;
+  switch (outcome.outcome) {
+    case 'restored':
+      return `${path} · 已恢复`;
+    case 'untouched':
+      return `${path} · 未动：${outcome.detail}`;
+    case 'conflict':
+      return `${path} · 冲突：${conflictText(outcome.conflict)}`;
+    case 'unknown':
+      return `${path} · 未知：${outcome.detail}`;
+  }
+}
+
+const restored = (record: RestoreRecord) => record.items.filter((i) => i.outcome?.outcome === 'restored').length;
+
+const STATE: Record<RestoreState, string> = {
+  held: '整批暂缓（有冲突，未写入）',
+  restored: '已全部恢复',
+  partial: '部分恢复',
+  nothingRestored: '没有任何一项恢复',
+  interrupted: '中断（没有记下结束，未记下结局的项效果未知）',
+};
+
+function recordText(record: RestoreRecord): { tone: Tone; text: string } {
+  const counted = `${restored(record)} / ${record.items.length} 项已恢复`;
+  switch (record.state) {
+    case 'restored':
+      return {
+        tone: 'ok',
+        text: `已恢复全部 ${record.items.length} 项为写入前基线的版本；恢复前的版本保留在批次结果检查点中。恢复产生的是新版本：需要重新审阅，旧接受与验证结论不作用于它。`,
+      };
+    case 'held':
+      return {
+        tone: 'err',
+        text: '有冲突，整批暂缓：没有写入任何文件。可以只恢复无冲突项，或打开冲突文件的 Diff 手动合并。',
+      };
+    case 'partial':
+      return { tone: 'err', text: `部分恢复（${counted}），不是整批恢复：其余各项见下。` };
+    case 'nothingRestored':
+      return { tone: 'err', text: `没有任何一项恢复（${counted}）。` };
+    case 'interrupted':
+      return { tone: 'err', text: `恢复中断：${STATE.interrupted}。请重新审阅后再决定。` };
+  }
+}
+
+function refusalText(reason: RestoreRefusal): string {
+  switch (reason.kind) {
+    case 'unknownBatch':
+      return '批次不存在或不可审阅，没有开始恢复';
+    case 'notSettled':
+      return '写入者尚未收束，没有开始恢复';
+    case 'writerActive':
+      return '另一个写入者正持有这个 Workspace 的写入归属，没有开始恢复；稍后再试';
+    case 'stopPending':
+      return `Run ${reason.runId} 的命令进程收束尚未确认（停止未决），没有开始恢复`;
+    case 'notInBatch':
+      return `${reason.path} 不是本批次的改动`;
+    case 'invalidRequest':
+      return '恢复请求无效';
+  }
+}
+
+/** 恢复请求的结果。 */
+export function restoreNotice(outcome: RestoreOutcome): RestoreNotice {
+  if (outcome.outcome === 'refused') {
+    return {
+      batchId: undefined,
+      tone: 'err',
+      text: refusalText(outcome.reason),
+      items: [],
+      cleanOnly: undefined,
+      merge: [],
+    };
+  }
+  const record = outcome.restore;
+  const conflicts = record.items.filter((i) => i.outcome?.outcome === 'conflict').map((i) => i.path);
+  const clean = record.state === 'held' && conflicts.length < record.items.length;
+  return {
+    batchId: record.batchId,
+    ...recordText(record),
+    items: record.items.map(itemText),
+    cleanOnly: clean
+      ? {
+          batchId: record.batchId,
+          scope: record.scope,
+          paths: record.scope === 'file' ? record.items.map((i) => i.path) : [],
+          onConflict: 'cleanOnly',
+        }
+      : undefined,
+    merge: conflicts,
+  };
+}
+
+/** 批次卡片上的恢复历史：每次恢复的请求时间与真实结果。 */
+export function restoreHistory(batch: BatchReview): [string, string][] {
+  return batch.restores.map((record) => [
+    `恢复 · ${new Date(record.requestedAt).toISOString()}`,
+    `${STATE[record.state]} · ${restored(record)} / ${record.items.length} 项已恢复`,
+  ]);
+}

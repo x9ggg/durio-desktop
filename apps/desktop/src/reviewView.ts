@@ -50,7 +50,7 @@ export function versionText(version: ObjectVersion): string {
   }
 }
 
-function diskText(disk: DiskObject): string {
+export function diskText(disk: DiskObject): string {
   return disk.state === 'read' ? versionText(disk.version) : `读不到：${disk.detail}`;
 }
 
@@ -72,6 +72,7 @@ function changeText(change: ChangeKind): string {
 const SOURCE: Record<ChangeSource, string> = {
   includesYourEdits: '含你的修改',
   attributionUncertain: '归属不确定',
+  restored: '已恢复',
 };
 
 function reviewText(review: ReviewState): { tone: Tone; label: string } {

@@ -1,0 +1,315 @@
+//! 终端会话与进程实例（票 64、票 10）。
+//!
+//! - 会话与它的第一个实例同一事务写入；重启追加下一个序号的实例，旧实例的记录不改写。
+//! - 停止请求（时刻与原因）只记第一次；实际结局另记，也只记一次。两者互不覆盖。
+//! - 收束结果随结局记下；未确认的之后核对到已收束时才改写为已收束。
+
+use durio_protocol::app::GrantedAccess;
+use durio_protocol::supervisor::{ExecExit, ExecutionGrant, ProcessCollection};
+use durio_protocol::terminal::{TerminalInstanceView, TerminalState, TerminalView};
+
+use rusqlite::{OptionalExtension, params};
+
+use super::CoreStore;
+use crate::shared::now_millis;
+
+/// 要登记的一个会话。
+pub struct NewSession<'a> {
+    pub id: &'a str,
+    pub workspace_id: &'a str,
+    pub command: &'a str,
+    pub pty: bool,
+}
+
+/// 要登记的一个进程实例：启动时的有效授权及其中默认范围之外的部分。
+pub struct NewInstance<'a> {
+    pub id: &'a str,
+    pub session_id: &'a str,
+    pub grant: &'a ExecutionGrant,
+    pub access: &'a [GrantedAccess],
+}
+
+/// 实例的实际结局。
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum TerminalEnd {
+    Exited(Option<ExecExit>),
+    StartFailed(String),
+    Lost(String),
+}
+
+/// 一个会话、它最近的实例，以及该实例启动时的有效授权。
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct TerminalRecord {
+    pub view: TerminalView,
+    pub grant: ExecutionGrant,
+}
+
+const SELECT: &str = "SELECT s.id, s.workspace_id, s.command, s.pty, s.created_at,
+        i.id, i.seq, i.execution_grant, i.access_sources, i.started_at, i.process_leader,
+        i.stop_requested_at, i.stop_reason, i.ended_at, i.end_state, i.exit_code, i.signal,
+        i.detail, i.collection
+    FROM terminal_session s JOIN terminal_instance i ON i.session_id = s.id
+    WHERE i.seq = (SELECT MAX(seq) FROM terminal_instance WHERE session_id = s.id)";
+
+impl CoreStore {
+    /// 登记一个会话与它的第一个实例（同一事务）。
+    pub fn begin_terminal(
+        &mut self,
+        session: &NewSession<'_>,
+        instance: &NewInstance<'_>,
+    ) -> rusqlite::Result<()> {
+        let tx = self.conn.transaction()?;
+        tx.execute(
+            "INSERT INTO terminal_session (id, workspace_id, command, pty, created_at)
+             VALUES (?1, ?2, ?3, ?4, ?5)",
+            params![
+                session.id,
+                session.workspace_id,
+                session.command,
+                session.pty,
+                now_millis()
+            ],
+        )?;
+        insert_instance(&tx, instance)?;
+        tx.commit()
+    }
+
+    /// 重启：为会话追加下一个序号的实例。
+    pub fn add_terminal_instance(&mut self, instance: &NewInstance<'_>) -> rusqlite::Result<()> {
+        insert_instance(&self.conn, instance)
+    }
+
+    /// 命令进程已启动：记下它的组长。
+    pub fn set_terminal_leader(&mut self, instance_id: &str, leader: u32) -> rusqlite::Result<()> {
+        self.conn.execute(
+            "UPDATE terminal_instance SET process_leader = ?2 WHERE id = ?1",
+            params![instance_id, leader],
+        )?;
+        Ok(())
+    }
+
+    /// 记下宿主的停止请求；已有停止请求或已结束时不改写，返回 false。
+    pub fn request_terminal_stop(
+        &mut self,
+        instance_id: &str,
+        reason: &str,
+    ) -> rusqlite::Result<bool> {
+        let changed = self.conn.execute(
+            "UPDATE terminal_instance SET stop_requested_at = ?2, stop_reason = ?3
+             WHERE id = ?1 AND stop_requested_at IS NULL AND ended_at IS NULL",
+            params![instance_id, now_millis(), reason],
+        )?;
+        Ok(changed == 1)
+    }
+
+    /// 记下实例的实际结局与收束结果；只记一次。
+    pub fn end_terminal_instance(
+        &mut self,
+        instance_id: &str,
+        end: &TerminalEnd,
+        collection: Option<&ProcessCollection>,
+    ) -> rusqlite::Result<()> {
+        let (state, code, signal, detail) = match end {
+            TerminalEnd::Exited(exit) => {
+                let (code, signal) = match exit {
+                    Some(ExecExit::Code { code }) => (Some(*code), None),
+                    Some(ExecExit::Signal { signal }) => (None, Some(*signal)),
+                    None => (None, None),
+                };
+                ("exited", code, signal, None)
+            }
+            TerminalEnd::StartFailed(detail) => ("startFailed", None, None, Some(detail)),
+            TerminalEnd::Lost(detail) => ("lost", None, None, Some(detail)),
+        };
+        self.conn.execute(
+            "UPDATE terminal_instance SET ended_at = ?2, end_state = ?3, exit_code = ?4,
+                 signal = ?5, detail = ?6, collection = ?7
+             WHERE id = ?1 AND ended_at IS NULL",
+            params![
+                instance_id,
+                now_millis(),
+                state,
+                code,
+                signal,
+                detail,
+                collection.map(json)
+            ],
+        )?;
+        Ok(())
+    }
+
+    /// 未确认的收束后来核对到已收束：只改写仍未确认的记录。
+    pub fn settle_terminal_collection(
+        &mut self,
+        instance_id: &str,
+        collection: &ProcessCollection,
+    ) -> rusqlite::Result<()> {
+        self.conn.execute(
+            "UPDATE terminal_instance SET collection = ?2
+             WHERE id = ?1 AND json_extract(collection, '$.state') = 'pending'",
+            params![instance_id, json(collection)],
+        )?;
+        Ok(())
+    }
+
+    /// 该 Workspace 的全部会话（按创建顺序）及各自最近的实例。
+    pub fn terminals(&self, workspace_id: &str) -> rusqlite::Result<Vec<TerminalRecord>> {
+        let mut statement = self.conn.prepare(&format!(
+            "{SELECT} AND s.workspace_id = ?1 ORDER BY s.created_at, s.id"
+        ))?;
+        statement
+            .query_map(params![workspace_id], record)?
+            .collect()
+    }
+
+    /// 一个会话及其最近的实例。
+    pub fn terminal(&self, session_id: &str) -> rusqlite::Result<Option<TerminalRecord>> {
+        self.conn
+            .query_row(
+                &format!("{SELECT} AND s.id = ?1"),
+                params![session_id],
+                record,
+            )
+            .optional()
+    }
+
+    /// 测试用：按实例读回它的记录。
+    #[cfg(test)]
+    pub fn terminal_instance_for_test(&self, instance_id: &str) -> Option<TerminalInstanceView> {
+        let sql = SELECT.replace(
+            "i.seq = (SELECT MAX(seq) FROM terminal_instance WHERE session_id = s.id)",
+            "i.id = ?1",
+        );
+        self.conn
+            .query_row(&sql, params![instance_id], record)
+            .optional()
+            .unwrap()
+            .map(|r| r.view.instance)
+    }
+
+    /// 宿主启动时仍未记下结局的实例：上次的执行监督器已随宿主结束，结局未知。返回记下的个数。
+    pub fn end_terminals_left_by_last_run(&mut self, detail: &str) -> rusqlite::Result<usize> {
+        self.conn.execute(
+            "UPDATE terminal_instance SET ended_at = ?1, end_state = 'lost', detail = ?2
+             WHERE ended_at IS NULL",
+            params![now_millis(), detail],
+        )
+    }
+}
+
+fn insert_instance(
+    conn: &rusqlite::Connection,
+    instance: &NewInstance<'_>,
+) -> rusqlite::Result<()> {
+    conn.execute(
+        "INSERT INTO terminal_instance (id, session_id, seq, execution_grant, access_sources, started_at)
+         VALUES (?1, ?2,
+                 (SELECT COALESCE(MAX(seq), 0) + 1 FROM terminal_instance WHERE session_id = ?2),
+                 ?3, ?4, ?5)",
+        params![
+            instance.id,
+            instance.session_id,
+            json(instance.grant),
+            json(&instance.access),
+            now_millis()
+        ],
+    )?;
+    Ok(())
+}
+
+fn json<T: serde::Serialize + ?Sized>(value: &T) -> String {
+    serde_json::to_string(value).expect("记录可序列化")
+}
+
+fn parsed<T: serde::de::DeserializeOwned>(column: usize, text: &str) -> rusqlite::Result<T> {
+    serde_json::from_str(text).map_err(|e| {
+        rusqlite::Error::FromSqlConversionFailure(column, rusqlite::types::Type::Text, Box::new(e))
+    })
+}
+
+fn record(row: &rusqlite::Row<'_>) -> rusqlite::Result<TerminalRecord> {
+    let grant: String = row.get(7)?;
+    Ok(TerminalRecord {
+        view: TerminalView {
+            session_id: row.get(0)?,
+            workspace_id: row.get(1)?,
+            command: row.get(2)?,
+            pty: row.get(3)?,
+            created_at: row.get(4)?,
+            instance: instance(row)?,
+        },
+        grant: parsed(7, &grant)?,
+    })
+}
+
+fn instance(row: &rusqlite::Row<'_>) -> rusqlite::Result<TerminalInstanceView> {
+    let access: String = row.get(8)?;
+    let ended = ended(row)?;
+    Ok(TerminalInstanceView {
+        instance_id: row.get(5)?,
+        seq: row.get(6)?,
+        state: ended.state,
+        started_at: row.get(9)?,
+        leader: row.get(10)?,
+        stop_requested_at: ended.stop_requested_at,
+        stop_reason: ended.stop_reason,
+        ended_at: ended.ended_at,
+        collection: ended.collection,
+        access: parsed(8, &access)?,
+        restart_pending: false,
+    })
+}
+
+/// 实例的停止请求、结局与收束结果。
+struct Ended {
+    state: TerminalState,
+    stop_requested_at: Option<i64>,
+    stop_reason: Option<String>,
+    ended_at: Option<i64>,
+    collection: Option<ProcessCollection>,
+}
+
+fn ended(row: &rusqlite::Row<'_>) -> rusqlite::Result<Ended> {
+    let collection: Option<String> = row.get(18)?;
+    Ok(Ended {
+        state: state(row)?,
+        stop_requested_at: row.get(11)?,
+        stop_reason: row.get(12)?,
+        ended_at: row.get(13)?,
+        collection: collection.map(|c| parsed(18, &c)).transpose()?,
+    })
+}
+
+fn state(row: &rusqlite::Row<'_>) -> rusqlite::Result<TerminalState> {
+    let end: Option<String> = row.get(14)?;
+    match end {
+        None if row.get::<_, Option<u32>>(10)?.is_some() => Ok(TerminalState::Running),
+        None => Ok(TerminalState::Starting),
+        Some(end) => end_state(&end, row),
+    }
+}
+
+fn end_state(end: &str, row: &rusqlite::Row<'_>) -> rusqlite::Result<TerminalState> {
+    Ok(match end {
+        "startFailed" => TerminalState::StartFailed {
+            detail: row.get(17)?,
+        },
+        "lost" => TerminalState::Lost {
+            detail: row.get(17)?,
+        },
+        _ => TerminalState::Exited {
+            exit: exit(row.get(15)?, row.get(16)?),
+        },
+    })
+}
+
+fn exit(code: Option<i32>, signal: Option<i32>) -> Option<ExecExit> {
+    match (code, signal) {
+        (Some(code), _) => Some(ExecExit::Code { code }),
+        (None, Some(signal)) => Some(ExecExit::Signal { signal }),
+        (None, None) => None,
+    }
+}
+
+#[cfg(test)]
+mod tests;

@@ -1,0 +1,345 @@
+import { strict as assert } from 'node:assert';
+import { test } from 'node:test';
+import type {
+  TermSize,
+  TerminalAnswer,
+  TerminalChunk,
+  TerminalInstanceView,
+  TerminalOutput,
+  TerminalView,
+} from '@durio/protocol';
+import {
+  OutputFeed,
+  RESTART_NOTE,
+  answerNotice,
+  followScreen,
+  followTerminals,
+  rendered,
+  rowLabels,
+  screenCaption,
+  shownTerminal,
+  terminalControls,
+  terminalStatus,
+  type ScreenDeps,
+  type TerminalDeps,
+  type TerminalsState,
+} from './terminalView.ts';
+
+const instance = (over: Partial<TerminalInstanceView> = {}): TerminalInstanceView => ({
+  instanceId: 'i1',
+  seq: 1,
+  state: { state: 'running' },
+  startedAt: 0,
+  leader: 4242,
+  stopRequestedAt: null,
+  stopReason: null,
+  endedAt: null,
+  collection: null,
+  access: [],
+  restartPending: false,
+  ...over,
+});
+
+const terminal = (over: Partial<TerminalInstanceView> = {}, pty = true): TerminalView => ({
+  sessionId: 's1',
+  workspaceId: 'w1',
+  command: 'pnpm test',
+  pty,
+  createdAt: 0,
+  instance: instance(over),
+});
+
+const ended = (state: TerminalInstanceView['state'], over: Partial<TerminalInstanceView> = {}) =>
+  terminal({ state, endedAt: 5, collection: { state: 'collected', forced: false }, ...over });
+
+test('each instance shows its real state, the exit or signal, and a stop request apart from the end', () => {
+  assert.deepEqual(terminalStatus(terminal({ state: { state: 'starting' }, leader: null })), {
+    tone: 'active',
+    label: '启动中',
+    detail: '实例 #1 · 已交给执行监督器，命令进程尚未启动',
+  });
+  assert.deepEqual(terminalStatus(terminal()), { tone: 'active', label: '运行中', detail: '实例 #1 · 组长 4242' });
+  assert.deepEqual(terminalStatus(terminal({ stopRequestedAt: 3, stopReason: '用户请求停止' })), {
+    tone: 'active',
+    label: '正在停止',
+    detail: '实例 #1 · 组长 4242 · 已请求停止（用户请求停止），等待实际退出',
+  });
+  assert.equal(terminalStatus(ended({ state: 'exited', exit: { kind: 'code', code: 0 } })).tone, 'ok');
+  assert.deepEqual(terminalStatus(ended({ state: 'exited', exit: { kind: 'code', code: 2 } })), {
+    tone: 'err',
+    label: '已退出',
+    detail: '实例 #1 · 退出码 2',
+  });
+  assert.deepEqual(
+    terminalStatus(
+      ended({ state: 'exited', exit: { kind: 'signal', signal: 15 } }, { stopRequestedAt: 3, stopReason: '用户重启' }),
+    ),
+    { tone: 'err', label: '已退出', detail: '实例 #1 · 被信号 15 终止 · 停止请求：用户重启' },
+  );
+  assert.equal(
+    terminalStatus(ended({ state: 'exited', exit: null })).detail,
+    '实例 #1 · 收束到期时组长仍未退出，退出未确认',
+  );
+  assert.deepEqual(terminalStatus(ended({ state: 'startFailed', detail: '无法进入执行边界' })), {
+    tone: 'err',
+    label: '未启动',
+    detail: '实例 #1 · 无法进入执行边界',
+  });
+  assert.deepEqual(terminalStatus(ended({ state: 'lost', detail: '执行监督器控制通道已结束' })), {
+    tone: 'err',
+    label: '结果未知',
+    detail: '实例 #1 · 执行监督器控制通道已结束',
+  });
+  assert.equal(
+    terminalStatus(
+      ended(
+        { state: 'exited', exit: { kind: 'code', code: 0 } },
+        { collection: { state: 'pending', running: [7], detail: '强制终止后仍有 1 个成员在运行' } },
+      ),
+    ).detail,
+    '实例 #1 · 退出码 0 · 进程组收束未确认（强制终止后仍有 1 个成员在运行）：仍占用这个终端，不能重启',
+  );
+});
+
+test('a wider grant after the start is shown as waiting for a restart only while the instance runs', () => {
+  assert.equal(terminalStatus(terminal({ restartPending: true })).note, RESTART_NOTE);
+  assert.equal(terminalStatus(terminal()).note, undefined);
+  assert.equal(
+    terminalStatus(ended({ state: 'exited', exit: { kind: 'code', code: 0 } }, { restartPending: true })).note,
+    undefined,
+  );
+});
+
+test('input and stop go only to a running instance; a restart waits until the old group is collected', () => {
+  assert.deepEqual(terminalControls(terminal()), { input: true, stop: true, restart: true });
+  assert.deepEqual(terminalControls(terminal({ stopRequestedAt: 3, stopReason: 'x' })), {
+    input: true,
+    stop: false,
+    restart: false,
+  });
+  assert.deepEqual(terminalControls(ended({ state: 'exited', exit: { kind: 'code', code: 0 } })), {
+    input: false,
+    stop: false,
+    restart: true,
+  });
+  const unsettled = ended(
+    { state: 'exited', exit: { kind: 'code', code: 0 } },
+    { collection: { state: 'pending', running: [], detail: 'x' } },
+  );
+  assert.deepEqual(terminalControls(unsettled), { input: false, stop: false, restart: false });
+  assert.deepEqual(terminalControls(ended({ state: 'lost', detail: 'x' }, { collection: null })), {
+    input: false,
+    stop: false,
+    restart: false,
+  });
+});
+
+const chunk = (index: number, data: string, over: Partial<TerminalChunk> = {}): TerminalChunk => ({
+  instanceId: 'i1',
+  index,
+  stream: 'terminal',
+  data: Buffer.from(data).toString('base64'),
+  ...over,
+});
+
+test('reopening reads back the kept output and then follows only newer chunks of the same instance', () => {
+  const feed = new OutputFeed('i1');
+  assert.deepEqual(feed.replay({ instanceId: 'i1', chunks: [chunk(0, 'a'), chunk(1, 'b')], droppedBytes: 0 }), [
+    chunk(0, 'a'),
+    chunk(1, 'b'),
+  ]);
+  assert.equal(feed.accept(chunk(1, 'b')), false, 'already shown');
+  assert.equal(feed.accept(chunk(2, 'c', { instanceId: 'i0' })), false, 'another instance');
+  assert.equal(feed.accept(chunk(2, 'c')), true);
+  assert.equal(feed.accept(chunk(2, 'c')), false);
+
+  const late = new OutputFeed('i1');
+  assert.equal(late.accept(chunk(3, 'd')), true, 'a live chunk before the replay is kept');
+  assert.deepEqual(
+    late.replay({ instanceId: 'i1', chunks: [chunk(2, 'c'), chunk(3, 'd')], droppedBytes: 5 }),
+    [chunk(2, 'c')],
+    'the replay fills in what came before it',
+  );
+  assert.equal(late.dropped, 5);
+
+  const fresh = new OutputFeed('i1');
+  assert.deepEqual(fresh.replay({ instanceId: 'i1', chunks: [], droppedBytes: 0 }), []);
+  assert.equal(fresh.accept(chunk(0, 'first')), true, 'after an empty read-back the very first chunk is shown');
+});
+
+test('terminal bytes are written as they are; stderr through pipes is marked, not merged into stdout', () => {
+  const pty = rendered(chunk(0, '\u001b[1mbold\r\n'));
+  assert.deepEqual([...pty], [...Buffer.from('\u001b[1mbold\r\n')]);
+  assert.deepEqual(Buffer.from(rendered(chunk(0, 'out\n', { stream: 'stdout' }))).toString(), 'out\r\n');
+  assert.deepEqual(
+    Buffer.from(rendered(chunk(0, 'err\n', { stream: 'stderr' }))).toString(),
+    '\u001b[31merr\r\n\u001b[0m',
+  );
+});
+
+test('a refused answer becomes the notice; an accepted one clears it', () => {
+  const refused: TerminalAnswer = { kind: 'refused', detail: '这个实例不是当前仍在运行的实例' };
+  assert.equal(answerNotice(refused), '这个实例不是当前仍在运行的实例');
+  assert.equal(answerNotice({ kind: 'accepted' }), '');
+});
+
+function deps(over: Partial<TerminalDeps> = {}): TerminalDeps & { calls: string[] } {
+  const calls: string[] = [];
+  const views = [terminal()];
+  return {
+    calls,
+    list: async () => (calls.push('list'), views),
+    start: async (request) => (calls.push(`start ${request.command}`), terminal()),
+    restart: async (sessionId) => (calls.push(`restart ${sessionId}`), terminal({ instanceId: 'i2', seq: 2 })),
+    stop: async (instanceId) => (calls.push(`stop ${instanceId}`), { kind: 'accepted' }),
+    ...over,
+  };
+}
+
+test('closing the view only hides it; the process keeps running and the view can be reopened', async () => {
+  const d = deps();
+  const states: TerminalsState[] = [];
+  const panel = followTerminals(
+    d,
+    (s) => states.push(s),
+    (e) => assert.fail(String(e)),
+  );
+  await panel.refresh();
+  panel.open('s1');
+  assert.equal(states.at(-1)?.open, 's1');
+  panel.close();
+  assert.equal(states.at(-1)?.open, undefined);
+  assert.deepEqual(d.calls, ['list'], 'closing the view stops nothing');
+  panel.open('s1');
+  assert.equal(states.at(-1)?.open, 's1');
+  assert.equal(states.at(-1)?.terminals[0]?.instance.instanceId, 'i1');
+});
+
+test('start, restart and stop go to the host and the list is read back from it', async () => {
+  const d = deps({ stop: async () => ({ kind: 'refused', detail: '不是当前实例' }) });
+  const states: TerminalsState[] = [];
+  const panel = followTerminals(
+    d,
+    (s) => states.push(s),
+    (e) => assert.fail(String(e)),
+  );
+  await panel.start({ command: 'pnpm install', mode: { kind: 'pipes' } });
+  assert.equal(states.at(-1)?.open, 's1', 'a new terminal opens its view');
+  await panel.restart('s1', { rows: 24, cols: 80 });
+  await panel.stop('i1');
+  assert.deepEqual(d.calls, ['start pnpm install', 'list', 'restart s1', 'list', 'list']);
+  assert.equal(states.at(-1)?.notice, '不是当前实例');
+});
+
+test('a start or restart the host refuses is shown and nothing else changes', async () => {
+  const errors: string[] = [];
+  const d = deps({
+    start: async () => Promise.reject('隔离自检未通过'),
+    restart: async () => Promise.reject('旧实例的进程组收束未确认'),
+  });
+  const panel = followTerminals(
+    d,
+    () => {},
+    (e) => errors.push(String(e)),
+  );
+  await panel.start({ command: 'x', mode: { kind: 'pipes' } });
+  await panel.restart('s1', undefined);
+  assert.deepEqual(errors, ['隔离自检未通过', '旧实例的进程组收束未确认']);
+  assert.deepEqual(d.calls, []);
+});
+
+test('a row says how the terminal runs and whether its view is open; the open view is the listed one', () => {
+  assert.deepEqual(rowLabels(terminal(), false), { mode: '伪终端', view: '打开视图' });
+  assert.deepEqual(rowLabels(terminal({}, false), true), { mode: '管道', view: '关闭视图' });
+  const state: TerminalsState = { terminals: [terminal()], open: 's1', notice: '' };
+  assert.equal(shownTerminal(state)?.sessionId, 's1');
+  assert.equal(shownTerminal({ ...state, open: 'gone' }), undefined);
+  assert.equal(screenCaption(terminal()), '实例 i1 · 伪终端字节流');
+  assert.equal(screenCaption(terminal({}, false)), '实例 i1 · stdout 与 stderr（红色）分开');
+});
+
+test('toggling a view opens it, toggling again only closes it', async () => {
+  const d = deps();
+  const states: TerminalsState[] = [];
+  const panel = followTerminals(
+    d,
+    (s) => states.push(s),
+    (e) => assert.fail(String(e)),
+  );
+  panel.toggle('s1');
+  assert.equal(states.at(-1)?.open, 's1');
+  panel.toggle('s1');
+  assert.equal(states.at(-1)?.open, undefined);
+  assert.deepEqual(d.calls, []);
+});
+
+function screenDeps(output: TerminalOutput) {
+  const written: string[] = [];
+  const sent: [string, boolean][] = [];
+  const notices: string[] = [];
+  const resized: TermSize[] = [];
+  const fitted: TermSize[] = [];
+  let onChunk: (chunk: TerminalChunk) => void = () => {};
+  let typed: (data: string) => void = () => {};
+  let unlistened = 0;
+  let disposed = 0;
+  const screen: ScreenDeps = {
+    write: (bytes) => written.push(Buffer.from(bytes).toString()),
+    listen: async (handler) => ((onChunk = handler), () => unlistened++),
+    output: async () => output,
+    onData: (handler) => ((typed = handler), { dispose: () => disposed++ }),
+    send: async (data, close) => (sent.push([data, close]), { kind: 'refused', detail: '不是当前实例' }),
+    resize: async (size) => (resized.push(size), { kind: 'accepted' }),
+    notice: (text) => notices.push(text),
+    fit: (size) => fitted.push(size),
+  };
+  return {
+    screen,
+    written,
+    sent,
+    notices,
+    resized,
+    fitted,
+    chunk: (c: TerminalChunk) => onChunk(c),
+    type: (data: string) => typed(data),
+    counts: () => ({ unlistened, disposed }),
+  };
+}
+
+const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
+
+test('a terminal view replays the kept output, follows newer chunks and sends typed input for its own instance', async () => {
+  const s = screenDeps({ instanceId: 'i1', chunks: [chunk(0, 'kept')], droppedBytes: 0 });
+  const view = followScreen('i1', true, s.screen);
+  await settle();
+  s.chunk(chunk(0, 'kept'));
+  s.chunk(chunk(1, 'new'));
+  s.type('x');
+  await settle();
+  assert.deepEqual(s.written, ['kept', 'new']);
+  assert.deepEqual(s.sent, [['x', false]]);
+  assert.deepEqual(s.notices, ['不是当前实例'], 'a refused input is shown');
+  view.resize({ rows: 30, cols: 100 });
+  await settle();
+  assert.deepEqual(s.resized, [{ rows: 30, cols: 100 }]);
+  assert.deepEqual(s.fitted, [{ rows: 30, cols: 100 }]);
+  assert.equal(view.lines, undefined, 'a PTY takes keystrokes, not lines');
+  view.dispose();
+  await settle();
+  assert.deepEqual(s.counts(), { unlistened: 1, disposed: 1 }, 'leaving the view only stops showing it');
+});
+
+test('a pipes view takes lines and an end of input but has no terminal size to change', async () => {
+  const s = screenDeps({ instanceId: 'i1', chunks: [], droppedBytes: 0 });
+  const view = followScreen('i1', false, s.screen);
+  view.lines?.line('hello');
+  view.lines?.endInput();
+  view.resize({ rows: 30, cols: 100 });
+  await settle();
+  assert.deepEqual(s.sent, [
+    ['hello\n', false],
+    ['', true],
+  ]);
+  assert.deepEqual(s.resized, []);
+  assert.deepEqual(s.fitted, [{ rows: 30, cols: 100 }], 'the view itself still changes size');
+});

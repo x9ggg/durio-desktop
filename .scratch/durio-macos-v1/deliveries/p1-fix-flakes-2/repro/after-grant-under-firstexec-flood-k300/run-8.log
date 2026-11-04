@@ -1,0 +1,11 @@
+load 13.94
+
+running 1 test
+[diag] frame after 11.375µs: {"type":"hello","protocolVersion":6,"runId":"run-1","token":"synthetic-supervisor-token"}
+[diag] frame after 796.208µs: {"type":"started","execId":1,"leader":59680,"startedMicros":1793754731284417}
+[diag] frame after 39.982083ms: {"type":"finished","execId":1,"exit":{"kind":"code","code":0},"output":"WORKSPACE_CANARY\nmade\nGREE
+test a_command_reads_and_writes_only_where_its_grant_allows ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 18 filtered out; finished in 24.86s
+
+exit=0

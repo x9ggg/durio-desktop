@@ -1,0 +1,1 @@
+runs=     100 failures=1 p50=1.335s p90=1.958s max=2.532s

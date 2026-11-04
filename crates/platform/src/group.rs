@@ -53,6 +53,44 @@ pub async fn stop_group(
     }
 }
 
+/// 收束一个会话（票 64）：交互 shell 的作业控制把作业放进各自的进程组，组长的进程组收束之后它们仍可能在运行。
+/// 会话里仍有运行中的进程时，先请它们协作退出（宽限期为零时不请求），期满再反复强制终止，直到会话里没有运行中的
+/// 进程或 `kill_wait` 到期。只向此刻仍列在该会话里的进程发信号；成员无法查看时无法确认。再次 `setsid` 脱离会话的
+/// 进程不在范围内。
+pub async fn stop_session(platform: &impl Platform, session: u32, plan: StopPlan) -> GroupStop {
+    match session_within(platform, session, plan).await {
+        Ok(stopped) | Err(stopped) => stopped,
+    }
+}
+
+async fn session_within(
+    platform: &impl Platform,
+    session: u32,
+    plan: StopPlan,
+) -> Result<GroupStop, GroupStop> {
+    let running = || session_running(platform, session);
+    let send = |signal| signal_session(platform, session, signal);
+    stopped_within(&running, &send, plan).await
+}
+
+fn session_running(platform: &impl Platform, session: u32) -> Result<Vec<u32>, GroupStop> {
+    platform
+        .session_members(session)
+        .map_err(|e| unconfirmed(&e, "无法查看会话成员"))
+}
+
+/// 向会话里此刻运行中的每个进程发信号。
+fn signal_session(
+    platform: &impl Platform,
+    session: u32,
+    signal: GroupSignal,
+) -> Result<(), GroupStop> {
+    for pid in session_running(platform, session)? {
+        let _ = platform.signal_process(pid, signal);
+    }
+    Ok(())
+}
+
 /// 收束的各步；`Err` 为提前得出的结论（无法确认）。
 async fn stop_within(
     platform: &impl Platform,
@@ -60,53 +98,60 @@ async fn stop_within(
     leader: Leader,
     plan: StopPlan,
 ) -> Result<GroupStop, GroupStop> {
-    if running_or_unconfirmed(platform, group)?.is_empty()
-        || cooperated(platform, group, leader, plan.grace).await?
-    {
-        return Ok(GroupStop::Collected { forced: false });
-    }
-    forced(platform, group, leader, plan.kill_wait).await
+    let running = || running_or_unconfirmed(platform, group);
+    let send = |what| signal(platform, group, leader, what);
+    stopped_within(&running, &send, plan).await
 }
 
-/// 请整组协作退出，宽限期内组里没有运行中的成员即为 true。没有宽限期时不请求（例如命令已自行结束、残留的成员
+/// 收束一个范围（进程组或会话）：`running` 列出此刻运行中的成员，`send` 向它们发信号。
+async fn stopped_within(
+    running: &impl Fn() -> Result<Vec<u32>, GroupStop>,
+    send: &impl Fn(GroupSignal) -> Result<(), GroupStop>,
+    plan: StopPlan,
+) -> Result<GroupStop, GroupStop> {
+    if running()?.is_empty() || cooperated(running, send, plan.grace).await? {
+        return Ok(GroupStop::Collected { forced: false });
+    }
+    forced(running, send, plan.kill_wait).await
+}
+
+/// 请成员协作退出，宽限期内已没有运行中的成员即为 true。没有宽限期时不请求（例如命令已自行结束、残留的成员
 /// 不再等待），直接强制终止。
 async fn cooperated(
-    platform: &impl Platform,
-    group: u32,
-    leader: Leader,
+    running: &impl Fn() -> Result<Vec<u32>, GroupStop>,
+    send: &impl Fn(GroupSignal) -> Result<(), GroupStop>,
     grace: Duration,
 ) -> Result<bool, GroupStop> {
     if grace.is_zero() {
         return Ok(false);
     }
-    signal(platform, group, leader, GroupSignal::Terminate)?;
+    send(GroupSignal::Terminate)?;
     let grace_ends = tokio::time::Instant::now() + grace;
     while tokio::time::Instant::now() < grace_ends {
         tokio::time::sleep(GRACE_POLL).await;
-        if running_or_unconfirmed(platform, group)?.is_empty() {
+        if running()?.is_empty() {
             return Ok(true);
         }
     }
     Ok(false)
 }
 
-/// 反复强制终止，直到组里没有运行中的成员或 `kill_wait` 到期。
+/// 反复强制终止，直到没有运行中的成员或 `kill_wait` 到期。
 async fn forced(
-    platform: &impl Platform,
-    group: u32,
-    leader: Leader,
+    running: &impl Fn() -> Result<Vec<u32>, GroupStop>,
+    send: &impl Fn(GroupSignal) -> Result<(), GroupStop>,
     kill_wait: Duration,
 ) -> Result<GroupStop, GroupStop> {
     let kill_ends = tokio::time::Instant::now() + kill_wait;
     loop {
-        let running = running_or_unconfirmed(platform, group)?;
+        let running = running()?;
         if running.is_empty() {
             return Ok(GroupStop::Collected { forced: true });
         }
         if tokio::time::Instant::now() >= kill_ends {
             return Ok(GroupStop::Lingering(running));
         }
-        signal(platform, group, leader, GroupSignal::Kill)?;
+        send(GroupSignal::Kill)?;
         tokio::time::sleep(KILL_POLL).await;
     }
 }
@@ -228,6 +273,26 @@ mod tests {
             unreachable!()
         }
         fn own_process_group(&self, _: &mut tokio::process::Command) {
+            unreachable!()
+        }
+        fn own_session(&self, _: &mut tokio::process::Command, _: bool, _: std::os::fd::OwnedFd) {
+            unreachable!()
+        }
+        fn session_members(&self, _: u32) -> std::io::Result<Vec<u32>> {
+            unreachable!()
+        }
+        fn signal_process(&self, _: u32, _: GroupSignal) -> std::io::Result<bool> {
+            unreachable!()
+        }
+        fn open_terminal(&self, _: u16, _: u16) -> std::io::Result<crate::Terminal> {
+            unreachable!()
+        }
+        fn resize_terminal(
+            &self,
+            _: std::os::fd::BorrowedFd<'_>,
+            _: u16,
+            _: u16,
+        ) -> std::io::Result<()> {
             unreachable!()
         }
         fn process_group_alive(&self, _: u32) -> io::Result<bool> {

@@ -1,0 +1,6 @@
+after runs=     100 failures=0 p50=1.182s p90=1.508s max=2.760s empty_probe=       0
+before runs=     100 failures=3 p50=1.251s p90=1.575s max=1.784s empty_probe=       3
+after runs=     100 failures=0 p50=1.159s p90=1.367s max=1.547s empty_probe=       0
+before runs=     100 failures=2 p50=1.145s p90=1.317s max=1.558s empty_probe=       2
+
+[exited with code 0]

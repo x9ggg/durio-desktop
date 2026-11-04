@@ -1,0 +1,32 @@
+w1 r1 exit=101 load1=43.58 a_background_writer_that_ignores_the_stop_is_killed_after_the_grace_while_the_leader_is_held 
+w2 r1 exit=0 load1=43.58 
+w4 r1 exit=0 load1=43.58 
+w3 r1 exit=0 load1=43.58 
+w3 r2 exit=101 load1=53.38 a_background_writer_that_ignores_the_stop_is_killed_after_the_grace_while_the_leader_is_held 
+w1 r2 exit=0 load1=43.58 
+w2 r2 exit=0 load1=53.38 
+w4 r2 exit=0 load1=53.38 
+w3 r3 exit=0 load1=53.38 
+w1 r3 exit=0 load1=53.38 
+w2 r3 exit=0 load1=53.38 
+w4 r3 exit=0 load1=53.38 
+w3 r4 exit=101 load1=53.38 a_background_writer_that_ignores_the_stop_is_killed_after_the_grace_while_the_leader_is_held 
+w1 r4 exit=0 load1=53.38 
+w2 r4 exit=0 load1=53.38 
+w4 r4 exit=0 load1=53.38 
+w3 r5 exit=0 load1=53.38 
+w1 r5 exit=0 load1=64.40 
+w2 r5 exit=0 load1=64.40 
+w3 r6 exit=101 load1=64.40 a_background_writer_that_ignores_the_stop_is_killed_after_the_grace_while_the_leader_is_held 
+w4 r5 exit=0 load1=64.40 
+w1 r6 exit=0 load1=64.40 
+w2 r6 exit=101 load1=64.40 a_background_writer_that_ignores_the_stop_is_killed_after_the_grace_while_the_leader_is_held 
+w3 r7 exit=101 load1=64.40 a_background_writer_that_ignores_the_stop_is_killed_after_the_grace_while_the_leader_is_held 
+w4 r6 exit=0 load1=64.40 
+w1 r7 exit=101 load1=64.40 a_background_writer_that_ignores_the_stop_is_killed_after_the_grace_while_the_leader_is_held 
+w3 r8 exit=101 load1=64.40 a_background_writer_that_ignores_the_stop_is_killed_after_the_grace_while_the_leader_is_held 
+w2 r7 exit=0 load1=64.40 
+w1 r8 exit=101 load1=74.46 a_background_writer_that_ignores_the_stop_is_killed_after_the_grace_while_the_leader_is_held 
+w4 r7 exit=0 load1=74.46 
+w2 r8 exit=0 load1=74.46 
+w4 r8 exit=0 load1=74.46 

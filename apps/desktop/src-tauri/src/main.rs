@@ -13,11 +13,13 @@ mod model_settings;
 mod project_files;
 mod redact;
 mod relay;
+mod restore;
 mod review;
 mod run_manager;
 mod shared;
 mod store;
 mod supervisor;
+mod terminal;
 #[cfg(test)]
 mod test_support;
 mod toolchain;
@@ -32,11 +34,13 @@ use durio_protocol::app::{
     BufferDraft, CheckFile, DiskState, EVENT_GATEWAY_STATUS, FileDiff, FileOperation,
     FileOperationOutcome, GateChoice, GateDecision, GatewayStatusUpdate, ListDirectory, ListFiles,
     ModelSettings, ModelSettingsView, OpenFile, OpenWorkspace, RecoveredDraft, RegisterToolchain,
-    RunAcceptance, RunControlAnswer, RunDetail, RunReadiness, RunSummary, SaveAs, SaveAsOutcome,
-    SaveFile, SaveModelSettings, SaveOutcome, SearchOutcome, SearchQuery, StartupReport,
-    StopAnswer, ToolCallRecords, ToolCandidate, ToolchainDiscovery, ToolchainView, TurnSubmission,
-    WatchState, Workspace, WorkspaceRules, WorkspaceView,
+    RestoreChanges, RestoreOutcome, RunAcceptance, RunControlAnswer, RunDetail, RunReadiness,
+    RunSummary, SaveAs, SaveAsOutcome, SaveFile, SaveModelSettings, SaveOutcome, SearchOutcome,
+    SearchQuery, StartupReport, StopAnswer, ToolCallRecords, ToolCandidate, ToolchainDiscovery,
+    ToolchainView, TurnSubmission, WatchState, Workspace, WorkspaceRules, WorkspaceView,
 };
+use durio_protocol::supervisor::TermSize;
+use durio_protocol::terminal::{StartTerminal, TerminalAnswer, TerminalOutput, TerminalView};
 use host::{BlockedStartup, Host, Launched};
 use model_service::ModelSources;
 use run_manager::UiEvent;
@@ -350,9 +354,60 @@ fn revoke_approval(host: State<'_, Host>, approval_id: String) -> Result<Approva
     host.runs.revoke_approval(&approval_id)
 }
 
+/// 删除规则同时停止授权依赖它的终端实例（票 64）。
 #[tauri::command]
 fn remove_workspace_rule(host: State<'_, Host>, rule_id: i64) -> Result<WorkspaceRules, String> {
-    host.runs.remove_workspace_rule(rule_id)
+    let rules = host.runs.remove_workspace_rule(rule_id)?;
+    host.terminals.revoke_rule(rule_id);
+    Ok(rules)
+}
+
+/// 票 64：在当前 Workspace 运行一条终端命令、重启、输入、尺寸、停止与读回。
+#[tauri::command]
+async fn start_terminal(
+    host: State<'_, Host>,
+    request: StartTerminal,
+) -> Result<TerminalView, String> {
+    host.terminals.start(&request).await
+}
+
+#[tauri::command]
+async fn restart_terminal(
+    host: State<'_, Host>,
+    session_id: String,
+    size: Option<TermSize>,
+) -> Result<TerminalView, String> {
+    host.terminals.restart(&session_id, size).await
+}
+
+#[tauri::command]
+fn terminal_input(
+    host: State<'_, Host>,
+    instance_id: String,
+    data: String,
+    close: bool,
+) -> TerminalAnswer {
+    host.terminals.input(&instance_id, &data, close)
+}
+
+#[tauri::command]
+fn resize_terminal(host: State<'_, Host>, instance_id: String, size: TermSize) -> TerminalAnswer {
+    host.terminals.resize(&instance_id, size)
+}
+
+#[tauri::command]
+fn stop_terminal(host: State<'_, Host>, instance_id: String) -> TerminalAnswer {
+    host.terminals.stop(&instance_id)
+}
+
+#[tauri::command]
+fn list_terminals(host: State<'_, Host>) -> Result<Vec<TerminalView>, String> {
+    host.terminals.list()
+}
+
+#[tauri::command]
+fn terminal_output(host: State<'_, Host>, instance_id: String) -> TerminalOutput {
+    host.terminals.output(&instance_id)
 }
 
 #[tauri::command]
@@ -379,6 +434,15 @@ async fn review_diff(
 ) -> Result<FileDiff, String> {
     let review = host.review.clone();
     off_main(move || review.diff(&batch_id, &path)).await?
+}
+
+/// 拒绝改动：逐文件或整批按检查点恢复（票 63）。宿主先核实写入者已收束并逐项预检；默认有冲突整批暂缓。
+#[tauri::command]
+async fn restore_changes(
+    host: State<'_, Host>,
+    request: RestoreChanges,
+) -> Result<RestoreOutcome, String> {
+    host.restore.restore(&request).await
 }
 
 /// 逐文件或整批接受展示中的版本；宿主先按此刻的磁盘核对。
@@ -422,7 +486,7 @@ fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
                 app.handle().clone(),
             ));
             app.manage(host.startup.clone());
-            app.manage(host);
+            app.manage(*host);
         }
         Launched::Blocked(blocked) => {
             eprintln!(
@@ -504,12 +568,20 @@ fn main() {
             stop_run,
             revoke_approval,
             remove_workspace_rule,
+            start_terminal,
+            restart_terminal,
+            terminal_input,
+            resize_terminal,
+            stop_terminal,
+            list_terminals,
+            terminal_output,
             attempt_records,
             turn_context_content,
             tool_call_records,
             review_batches,
             review_diff,
-            accept_changes
+            accept_changes,
+            restore_changes
         ])
         .build(tauri::generate_context!())
         .expect("durio 启动失败")

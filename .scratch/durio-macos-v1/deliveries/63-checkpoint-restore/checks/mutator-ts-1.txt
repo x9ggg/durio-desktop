@@ -1,0 +1,31 @@
+# 票 63 隔离副本 /private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/wt63t；mutator --no-coverage；测试命令：cd apps/desktop && sidecars/node/bin/node --test src/restoreView.test.ts src/reviewView.test.ts
+Wrote /private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/wt63t/.metrics/mutate/restoreView.edn
+KILLED    apps/desktop/src/restoreView.ts:41 delete !
+KILLED    apps/desktop/src/restoreView.ts:47 delete !
+KILLED    apps/desktop/src/restoreView.ts:47 || -> &&
+KILLED    apps/desktop/src/restoreView.ts:47 === -> !==
+KILLED    apps/desktop/src/restoreView.ts:47 0 -> 1
+KILLED    apps/desktop/src/restoreView.ts:71 delete !
+KILLED    apps/desktop/src/restoreView.ts:84 ?. -> .
+KILLED    apps/desktop/src/restoreView.ts:84 === -> !==
+KILLED    apps/desktop/src/restoreView.ts:135 === -> !==
+KILLED    apps/desktop/src/restoreView.ts:146 ?. -> .
+KILLED    apps/desktop/src/restoreView.ts:146 === -> !==
+KILLED    apps/desktop/src/restoreView.ts:147 === -> !==
+KILLED    apps/desktop/src/restoreView.ts:147 && -> ||
+KILLED    apps/desktop/src/restoreView.ts:147 < -> <=
+KILLED    apps/desktop/src/restoreView.ts:156 === -> !==
+Function       Namespace    Killed  Survived  Uncovered  Sites   Score
+----------------------------------------------------------------------
+conflictText   restoreView       0         0          0      0    n/a
+recordText     restoreView       0         0          0      0    n/a
+refusalText    restoreView       0         0          0      0    n/a
+restoreHistory restoreView       0         0          0      0    n/a
+itemText       restoreView       1         0          0      1 100.0%
+restoreAll     restoreView       4         0          0      4 100.0%
+restoreFile    restoreView       1         0          0      1 100.0%
+restoreNotice  restoreView       7         0          0      7 100.0%
+restored       restoreView       2         0          0      2 100.0%
+----------------------------------------------------------------------
+Total                           15         0          0     15  100.0%
+exit=0

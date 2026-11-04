@@ -1,0 +1,115 @@
+# 工作区（未提交）改动：crates/supervisor/src/main.rs collect；llvm-cov 覆盖
+ 8:09  up 4 days, 13:05, 8 users, load averages: 127.88 130.31 105.99
++ (/Users/nineofour/.codex/worktrees/durio-p1-fix-load-flakes/Durio-desktop/crates/supervisor) cargo llvm-cov --lcov --output-path /Users/nineofour/.codex/worktrees/durio-p1-fix-load-flakes/Durio-desktop/target/coverage/rust/crates__supervisor/lcov.info
+info: cargo-llvm-cov currently setting cfg(coverage); you can opt-out it by passing --no-cfg-coverage
+   Compiling proc-macro2 v1.0.107
+   Compiling quote v1.0.47
+   Compiling unicode-ident v1.0.27
+   Compiling libc v0.2.191
+   Compiling serde_core v1.0.229
+   Compiling core-foundation-sys v0.8.7
+   Compiling bitflags v2.13.2
+   Compiling thiserror v2.0.21
+   Compiling zmij v1.0.23
+   Compiling serde v1.0.229
+   Compiling termcolor v1.4.1
+   Compiling serde_json v1.0.154
+   Compiling pin-project-lite v0.2.17
+   Compiling bytes v1.12.1
+   Compiling memchr v2.8.3
+   Compiling itoa v1.0.18
+   Compiling rustix v1.1.6
+   Compiling getrandom v0.4.3
+   Compiling cfg-if v1.0.5
+   Compiling once_cell v1.21.4
+   Compiling fastrand v2.5.0
+   Compiling syn v3.0.9
+   Compiling syn v2.0.119
+   Compiling errno v0.3.14
+   Compiling socket2 v0.6.5
+   Compiling mio v1.2.4
+   Compiling security-framework-sys v2.17.0
+   Compiling core-foundation v0.10.1
+   Compiling signal-hook-registry v1.4.8
+   Compiling security-framework v3.7.0
+   Compiling tempfile v3.27.0
+   Compiling thiserror-impl v2.0.21
+   Compiling serde_derive v1.0.229
+   Compiling tokio-macros v2.7.2
+   Compiling tokio v1.54.1
+   Compiling ts-rs-macros v12.0.1
+   Compiling ts-rs v12.0.1
+   Compiling durio-protocol v0.1.0 (/Users/nineofour/.codex/worktrees/durio-p1-fix-load-flakes/Durio-desktop/crates/protocol)
+   Compiling durio-platform v0.1.0 (/Users/nineofour/.codex/worktrees/durio-p1-fix-load-flakes/Durio-desktop/crates/platform)
+   Compiling durio-supervisor v0.1.0 (/Users/nineofour/.codex/worktrees/durio-p1-fix-load-flakes/Durio-desktop/crates/supervisor)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 22.35s
+     Running unittests src/lib.rs (/Users/nineofour/.codex/worktrees/durio-p1-fix-load-flakes/Durio-desktop/target/llvm-cov-target/debug/deps/durio_supervisor-f4cb581661543235)
+
+running 3 tests
+test tests::only_a_group_with_no_running_member_reads_as_collected ... ok
+test seatbelt::tests::a_grant_without_writable_roots_can_write_nowhere ... ok
+test seatbelt::tests::paths_with_quotes_and_backslashes_are_granted_as_written ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+     Running unittests src/main.rs (/Users/nineofour/.codex/worktrees/durio-p1-fix-load-flakes/Durio-desktop/target/llvm-cov-target/debug/deps/durio_supervisor-0876a100b3dff9a9)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/supervisor.rs (/Users/nineofour/.codex/worktrees/durio-p1-fix-load-flakes/Durio-desktop/target/llvm-cov-target/debug/deps/supervisor-ac6428d5df39e1e4)
+
+running 19 tests
+test a_command_that_cannot_start_is_reported_as_such ... ok
+test a_boundary_that_cannot_be_entered_is_reported_as_never_started ... ok
+test a_command_that_exits_on_the_stop_within_the_grace_keeps_its_own_exit ... ok
+test a_command_runs_in_its_cwd_with_only_the_given_environment_and_reports_output_and_exit ... ok
+test a_hardlink_from_outside_the_writable_roots_is_refused_and_one_inside_is_not ... ok
+[supervisor] Run run-1：宿主拒绝握手：token mismatch
+test a_started_command_reports_its_leader_and_start_before_its_result ... ok
+test a_supervisor_rejected_by_the_host_exits_without_running_anything ... ok
+test the_command_cannot_read_or_signal_the_supervisor_process_or_open_a_terminal ... ok
+test a_stop_reaches_the_whole_process_group_of_that_command_and_asks_it_to_exit_first ... ok
+test loopback_and_unix_sockets_are_refused_but_the_command_runs_on ... ok
+test what_a_command_leaves_running_in_the_background_ends_with_it ... ok
+test the_home_is_invisible_except_for_the_granted_paths_beneath_it ... ok
+[supervisor] Run run-1 控制通道结束（宿主已关闭控制通道），已终止仍在运行的命令
+test a_command_that_ends_while_its_background_children_fork_leaves_nothing_behind ... ok
+test when_the_control_connection_ends_running_commands_stop_and_the_supervisor_exits ... ok
+[supervisor] Run run-1 控制通道结束（宿主已关闭控制通道），已终止仍在运行的命令
+test when_the_control_connection_ends_children_forked_during_the_stop_are_stopped_too ... ok
+test a_leader_still_exiting_when_its_group_is_empty_reports_its_real_exit ... ok
+test a_kill_that_arrives_with_its_exec_stops_the_command_before_it_starts ... ok
+test a_command_reads_and_writes_only_where_its_grant_allows ... ok
+test a_background_writer_that_ignores_the_stop_is_killed_after_the_grace_while_the_leader_is_held ... ok
+
+test result: ok. 19 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.20s
+
+
+    Finished report saved to /Users/nineofour/.codex/worktrees/durio-p1-fix-load-flakes/Durio-desktop/target/coverage/rust/crates__supervisor/lcov.info
+CRAP Report
+===========
+Languages: rust
+
+Function                       Namespace                             CC    Cov%     CRAP
+----------------------------------------------------------------------------------------
+serve                          durio_supervisor                       8  89.7%      8.1
+execute                        durio_supervisor                       8  94.4%      8.0
+connect                        durio_supervisor                       7  91.7%      7.0
+stop                           durio_supervisor::Running              2   0.0%      6.0
+exit_of                        durio_supervisor                       5  70.0%      5.7
+drained                        durio_supervisor                       3  50.0%      4.1
+next_command                   durio_supervisor                       4  85.7%      4.0
+stop                           durio_supervisor                       4  87.5%      4.0
+sandboxed                      durio_supervisor                       4 100.0%      4.0
+main                           durio_supervisor                       3  88.2%      3.0
+start                          durio_supervisor::Running              3  92.9%      3.0
+run                            durio_supervisor::Exec                 3  93.8%      3.0
+collect                        durio_supervisor                       3  94.4%      3.0
+report_start                   durio_supervisor                       1 100.0%      1.0
+write_frame                    durio_supervisor                       1 100.0%      1.0
+accept                         durio_supervisor::Running              1 100.0%      1.0
+lock                           durio_supervisor::Running              1 100.0%      1.0
+stop_all                       durio_supervisor::Running              1 100.0%      1.0
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-fix-load-flakes/Durio-desktop/.metrics/crap.edn

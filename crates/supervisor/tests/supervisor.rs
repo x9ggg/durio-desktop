@@ -168,6 +168,21 @@ impl Host {
             .unwrap()
     }
 
+    /// 执行一条命令，等它写出 `ready`（返回其内容）后请它在 `grace_ms` 内停止。
+    async fn stop_once_ready(
+        &mut self,
+        exec_id: u64,
+        command: &str,
+        ready: &str,
+        grace_ms: u64,
+    ) -> String {
+        self.send(self.exec(exec_id, command)).await;
+        let text = wait_for_file(&self.work.join(ready)).await;
+        self.send(SupervisorCommand::Stop { exec_id, grace_ms })
+            .await;
+        text
+    }
+
     async fn run(&mut self, command: SupervisorCommand) -> (ExecExit, String) {
         let (exit, output, _) = self.run_collected(command).await;
         (exit, output)
@@ -222,6 +237,18 @@ fn alive(pid: &str) -> bool {
         .status()
         .unwrap()
         .success()
+}
+
+/// 进程限时内消失。收到终止信号的进程先在内核里退出（`ps` 状态 E）、再等 launchd 回收，期间仍能收到 `kill -0`；
+/// 负载下这段时间可以很长，所以等它消失，而不是在收束结果到达的那一刻取样。
+async fn gone(pid: &str) -> bool {
+    for _ in 0..200 {
+        if !alive(pid) {
+            return true;
+        }
+        tokio::time::sleep(Duration::from_millis(25)).await;
+    }
+    false
 }
 
 #[tokio::test]
@@ -286,15 +313,9 @@ async fn a_kill_that_arrives_with_its_exec_stops_the_command_before_it_starts() 
 #[tokio::test]
 async fn a_stop_reaches_the_whole_process_group_of_that_command_and_asks_it_to_exit_first() {
     let mut host = connected().await;
-    let exec = host.exec(2, "sleep 30 & echo $! > bg.pid; wait");
-    host.send(exec).await;
-    let background = wait_for_file(&host.work.join("bg.pid")).await;
-
-    host.send(SupervisorCommand::Stop {
-        exec_id: 2,
-        grace_ms: 2000,
-    })
-    .await;
+    let background = host
+        .stop_once_ready(2, "sleep 30 & echo $! > bg.pid; wait", "bg.pid", 2000)
+        .await;
 
     let (exit, _, collection) = host.finished().await;
     assert_eq!(
@@ -303,7 +324,7 @@ async fn a_stop_reaches_the_whole_process_group_of_that_command_and_asks_it_to_e
         "terminated, not killed"
     );
     assert_eq!(collection, ProcessCollection::Collected { forced: false });
-    assert!(!alive(&background), "the background child is gone too");
+    assert!(gone(&background).await, "the background child is gone too");
 }
 
 /// 票 59：命令进程启动即回报组长与启动时刻，宿主据此在控制通道断开后仍能核对它的进程组。
@@ -338,22 +359,35 @@ async fn a_started_command_reports_its_leader_and_start_before_its_result() {
 #[tokio::test]
 async fn a_command_that_exits_on_the_stop_within_the_grace_keeps_its_own_exit() {
     let mut host = connected().await;
-    let exec = host.exec(
+    host.stop_once_ready(
         9,
         "trap 'echo TERMINATED; exit 5' TERM; echo $$ > shell.pid; while :; do sleep 0.05; done",
-    );
-    host.send(exec).await;
-    wait_for_file(&host.work.join("shell.pid")).await;
-
-    host.send(SupervisorCommand::Stop {
-        exec_id: 9,
-        grace_ms: 5000,
-    })
+        "shell.pid",
+        5000,
+    )
     .await;
 
     let (exit, output, collection) = host.finished().await;
     assert_eq!(exit, ExecExit::Code { code: 5 });
     assert!(output.contains("TERMINATED"), "{output}");
+    assert_eq!(collection, ProcessCollection::Collected { forced: false });
+}
+
+/// 组长响应停止、正在退出时，组里已没有运行中的成员，但内核要等它的内存回收完才把退出交给 waitid：
+/// 回报的仍是它的实际退出，不是“未退出”。组长持有数百 MB 已写入的内存，回收用时长于收束的探测间隔。
+#[tokio::test]
+async fn a_leader_still_exiting_when_its_group_is_empty_reports_its_real_exit() {
+    let mut host = connected().await;
+    host.stop_once_ready(
+        11,
+        r#"exec /usr/bin/perl -e '$x = "a" x 600_000_000; open F, ">held"; print F "1\n"; close F; sleep 30'"#,
+        "held",
+        5000,
+    )
+    .await;
+
+    let (exit, _, collection) = host.finished().await;
+    assert_eq!(exit, ExecExit::Signal { signal: 15 });
     assert_eq!(collection, ProcessCollection::Collected { forced: false });
 }
 
@@ -371,6 +405,8 @@ async fn a_background_writer_that_ignores_the_stop_is_killed_after_the_grace_whi
     host.send(exec).await;
     let shell = wait_for_file(&host.work.join("shell.pid")).await;
     let writer = wait_for_file(&host.work.join("writer.pid")).await;
+    // writer 写出第一行时已在忽略 SIGTERM（trap 在循环之前）；只看到 pid 时它可能还没运行到 trap。
+    wait_for_file(&host.work.join("writer.log")).await;
 
     host.send(SupervisorCommand::Stop {
         exec_id: 10,
@@ -389,7 +425,7 @@ async fn a_background_writer_that_ignores_the_stop_is_killed_after_the_grace_whi
     assert!(writer_during_grace, "the writer ignored the stop");
     assert_eq!(exit, ExecExit::Signal { signal: 15 });
     assert_eq!(collection, ProcessCollection::Collected { forced: true });
-    assert!(!alive(&writer), "the writer was killed after the grace");
+    assert!(gone(&writer).await, "the writer was killed after the grace");
     let written = std::fs::read_to_string(host.work.join("writer.log")).unwrap();
     tokio::time::sleep(Duration::from_millis(200)).await;
     assert_eq!(
@@ -423,13 +459,10 @@ async fn what_a_command_leaves_running_in_the_background_ends_with_it() {
         "what was left behind was stopped by force"
     );
     let background = std::fs::read_to_string(host.work.join("bg.pid")).unwrap();
-    for _ in 0..200 {
-        if !alive(background.trim()) {
-            return;
-        }
-        tokio::time::sleep(Duration::from_millis(25)).await;
-    }
-    panic!("the background child outlived its command");
+    assert!(
+        gone(background.trim()).await,
+        "the background child outlived its command"
+    );
 }
 
 #[tokio::test]
@@ -578,6 +611,12 @@ async fn a_command_reads_and_writes_only_where_its_grant_allows() {
     write_file(&elsewhere, "ELSEWHERE_CANARY\n");
     let unlisted = host.root.join("elsewhere/greet");
     std::fs::copy(tools.join("bin/greet"), &unlisted).unwrap();
+    // 新写出的可执行文件第一次 exec 要等系统登记它的来源（syspolicyd），新文件多时可达十几秒，与边界无关：
+    // 先在边界外各执行一次，下面只看边界放行与拒绝什么。
+    for fresh in [tools.join("bin/greet"), unlisted.clone()] {
+        let warmed = std::process::Command::new(&fresh).output().unwrap();
+        assert!(warmed.status.success(), "{}", fresh.display());
+    }
     let forbidden = host.work.join("control");
     write_file(&forbidden.join("canary.txt"), "FORBIDDEN_CANARY\n");
     write_file(&host.work.join("own.txt"), "WORKSPACE_CANARY\n");
@@ -733,4 +772,350 @@ async fn a_boundary_that_cannot_be_entered_is_reported_as_never_started() {
     assert!(detail.contains("无法进入执行边界"), "{detail}");
     assert!(detail.contains("sandbox"), "the reason is kept: {detail}");
     assert!(!host.work.join("ran.txt").exists());
+}
+
+// ---- 交互进程（票 64）----
+
+use durio_protocol::supervisor::{OutputStream, TermSize};
+
+/// 交互进程到目前为止的输出（按来源）与结局。
+#[derive(Default)]
+struct Streamed {
+    stdout: Vec<u8>,
+    stderr: Vec<u8>,
+    terminal: Vec<u8>,
+    /// 出现过的来源，按第一次出现的顺序。
+    streams: Vec<OutputStream>,
+}
+
+impl Streamed {
+    fn text(bytes: &[u8]) -> String {
+        String::from_utf8_lossy(bytes).into_owned()
+    }
+
+    fn push(&mut self, stream: OutputStream, data: Vec<u8>) {
+        if !self.streams.contains(&stream) {
+            self.streams.push(stream);
+        }
+        match stream {
+            OutputStream::Stdout => self.stdout.extend(data),
+            OutputStream::Stderr => self.stderr.extend(data),
+            OutputStream::Terminal => self.terminal.extend(data),
+        }
+    }
+}
+
+impl Host {
+    fn spawn(&self, exec_id: u64, command: &str, terminal: Option<TermSize>) -> SupervisorCommand {
+        let SupervisorCommand::Exec {
+            cwd, env, grant, ..
+        } = self.exec(exec_id, command)
+        else {
+            unreachable!()
+        };
+        SupervisorCommand::Spawn {
+            exec_id,
+            command: command.into(),
+            cwd,
+            env,
+            grant,
+            terminal,
+        }
+    }
+
+    /// 收该交互进程的输出，直到 `until` 对已收到的输出成立；进程先结束即失败。
+    async fn output_until(&mut self, streamed: &mut Streamed, until: impl Fn(&Streamed) -> bool) {
+        while !until(streamed) {
+            match self.next_frame().await {
+                SupervisorFrame::Output { stream, data, .. } => streamed.push(stream, data),
+                SupervisorFrame::Started { .. } => {}
+                other => panic!(
+                    "expected more output, got {other:?}; so far {:?} / {:?}",
+                    Streamed::text(&streamed.terminal),
+                    Streamed::text(&streamed.stdout)
+                ),
+            }
+        }
+    }
+
+    /// 收完输出直到交互进程结束；返回其退出与收束结果。
+    async fn exited(&mut self, streamed: &mut Streamed) -> (Option<ExecExit>, ProcessCollection) {
+        loop {
+            match self.next_frame().await {
+                SupervisorFrame::Output { stream, data, .. } => streamed.push(stream, data),
+                SupervisorFrame::Started { .. } => {}
+                SupervisorFrame::Exited {
+                    exit, collection, ..
+                } => return (exit, collection),
+                other => panic!("expected Exited, got {other:?}"),
+            }
+        }
+    }
+
+    async fn leader_of_next_start(&mut self) -> u32 {
+        match self.next_frame().await {
+            SupervisorFrame::Started { leader, .. } => leader,
+            other => panic!("expected Started, got {other:?}"),
+        }
+    }
+}
+
+const SIZE: TermSize = TermSize { rows: 24, cols: 80 };
+
+#[tokio::test]
+async fn a_terminal_process_gets_a_terminal_of_the_given_size_follows_a_resize_and_reads_input() {
+    let mut host = connected().await;
+    let script = "test -t 0 && test -t 1 && echo IS_A_TTY; stty size; read line; stty size; \
+                  echo \"GOT:$line\"";
+    host.send(host.spawn(1, script, Some(SIZE))).await;
+    let mut out = Streamed::default();
+
+    // 读之前的输出已经到达：输出是流式的，不等进程结束。
+    host.output_until(&mut out, |o| Streamed::text(&o.terminal).contains("24 80"))
+        .await;
+    host.send(SupervisorCommand::Resize {
+        exec_id: 1,
+        size: TermSize {
+            rows: 30,
+            cols: 100,
+        },
+    })
+    .await;
+    host.send(SupervisorCommand::Input {
+        exec_id: 1,
+        data: b"hello\r".to_vec(),
+        close: false,
+    })
+    .await;
+    let (exit, collection) = host.exited(&mut out).await;
+
+    let text = Streamed::text(&out.terminal);
+    assert!(text.contains("IS_A_TTY"), "{text}");
+    assert!(
+        text.contains("30 100"),
+        "the resize reached the terminal: {text}"
+    );
+    assert!(text.contains("GOT:hello"), "{text}");
+    assert_eq!(
+        out.streams,
+        vec![OutputStream::Terminal],
+        "one byte stream, not split"
+    );
+    assert_eq!(exit, Some(ExecExit::Code { code: 0 }));
+    assert_eq!(collection, ProcessCollection::Collected { forced: false });
+    // 让监督器正常退出（覆盖率运行时它才写出覆盖数据）。
+    assert!(host.hang_up().await.success());
+}
+
+#[tokio::test]
+async fn without_a_terminal_stdout_and_stderr_stay_apart_and_input_can_be_closed() {
+    let mut host = connected().await;
+    let script = "echo out; echo err >&2; cat; test -t 0 || echo NOT_A_TTY";
+    host.send(host.spawn(2, script, None)).await;
+    let mut out = Streamed::default();
+    host.output_until(&mut out, |o| !o.stdout.is_empty() && !o.stderr.is_empty())
+        .await;
+
+    host.send(SupervisorCommand::Input {
+        exec_id: 2,
+        data: b"typed\n".to_vec(),
+        close: true,
+    })
+    .await;
+    let (exit, _) = host.exited(&mut out).await;
+
+    assert_eq!(Streamed::text(&out.stdout), "out\ntyped\nNOT_A_TTY\n");
+    assert_eq!(Streamed::text(&out.stderr), "err\n");
+    assert!(out.terminal.is_empty());
+    assert_eq!(exit, Some(ExecExit::Code { code: 0 }));
+    // 让监督器正常退出（覆盖率运行时它才写出覆盖数据）。
+    assert!(host.hang_up().await.success());
+}
+
+#[tokio::test]
+async fn an_interactive_process_keeps_its_real_nonzero_exit_or_signal() {
+    let mut host = connected().await;
+    for (exec_id, terminal) in [(3, None), (4, Some(SIZE))] {
+        host.send(host.spawn(exec_id, "echo bye; exit 3", terminal))
+            .await;
+        let (exit, _) = host.exited(&mut Streamed::default()).await;
+        assert_eq!(exit, Some(ExecExit::Code { code: 3 }), "{terminal:?}");
+    }
+    for (exec_id, terminal) in [(5, None), (6, Some(SIZE))] {
+        host.send(host.spawn(exec_id, "kill -USR1 $$", terminal))
+            .await;
+        let (exit, _) = host.exited(&mut Streamed::default()).await;
+        assert_eq!(exit, Some(ExecExit::Signal { signal: 30 }), "{terminal:?}");
+    }
+    // 让监督器正常退出（覆盖率运行时它才写出覆盖数据）。
+    assert!(host.hang_up().await.success());
+}
+
+#[tokio::test]
+async fn a_stop_ends_an_interactive_process_and_its_whole_group() {
+    let mut host = connected().await;
+    let marker = host.work.join("child.pid");
+    let script = format!(
+        "sleep 60 & echo $! > {}; echo READY; wait",
+        marker.display()
+    );
+    host.send(host.spawn(7, &script, Some(SIZE))).await;
+    let leader = host.leader_of_next_start().await;
+    let mut out = Streamed::default();
+    host.output_until(&mut out, |o| Streamed::text(&o.terminal).contains("READY"))
+        .await;
+    let child = wait_for_file(&marker).await;
+
+    host.send(SupervisorCommand::Stop {
+        exec_id: 7,
+        grace_ms: 200,
+    })
+    .await;
+    let (exit, collection) = host.exited(&mut out).await;
+
+    assert_eq!(exit, Some(ExecExit::Signal { signal: 15 }));
+    assert!(
+        matches!(collection, ProcessCollection::Collected { .. }),
+        "{collection:?}"
+    );
+    assert!(!alive(&child), "the background child went with the group");
+    assert_group_gone(leader).await;
+    // 让监督器正常退出（覆盖率运行时它才写出覆盖数据）。
+    assert!(host.hang_up().await.success());
+}
+
+#[tokio::test]
+async fn an_interactive_process_runs_inside_the_same_boundary_and_cannot_open_another_terminal() {
+    let mut host = connected().await;
+    let outside = host.root.join("outside.txt");
+    let script = format!(
+        "env; echo x > {}; /usr/bin/script -q /dev/null /usr/bin/true; echo pty=$?",
+        outside.display()
+    );
+    host.send(host.spawn(8, &script, Some(SIZE))).await;
+    let mut out = Streamed::default();
+    host.exited(&mut out).await;
+
+    let text = Streamed::text(&out.terminal);
+    assert!(text.contains(DENIED), "{text}");
+    assert!(!outside.exists());
+    assert!(!text.contains("pty=0"), "{text}");
+    for secret in [CANARY, TOKEN] {
+        assert!(!text.contains(secret), "{secret} leaked: {text}");
+    }
+    // 让监督器正常退出（覆盖率运行时它才写出覆盖数据）。
+    assert!(host.hang_up().await.success());
+}
+
+#[tokio::test]
+async fn an_interactive_process_whose_boundary_cannot_be_entered_never_starts() {
+    let mut host =
+        connected_via(&["/usr/bin/sandbox-exec", "-p", "(version 1)(allow default)"]).await;
+    for (exec_id, terminal) in [(9, None), (10, Some(SIZE))] {
+        host.send(host.spawn(exec_id, "echo RAN > ran.txt", terminal))
+            .await;
+        let detail = loop {
+            match host.next_frame().await {
+                SupervisorFrame::StartFailed { detail, .. } => break detail,
+                SupervisorFrame::Output { .. } | SupervisorFrame::Started { .. } => {}
+                other => panic!("{other:?}"),
+            }
+        };
+        assert!(detail.contains("无法进入执行边界"), "{detail}");
+    }
+    assert!(!host.work.join("ran.txt").exists());
+    // 让监督器正常退出（覆盖率运行时它才写出覆盖数据）。
+    assert!(host.hang_up().await.success());
+}
+
+#[tokio::test]
+async fn a_terminal_process_knows_its_terminal_name_and_can_use_dev_tty() {
+    let mut host = connected().await;
+    let script = "tty; echo TTY_RC=$?; exec 9<>/dev/tty && echo DEVTTY_OK";
+    host.send(host.spawn(12, script, Some(SIZE))).await;
+    let mut out = Streamed::default();
+    host.exited(&mut out).await;
+
+    let text = Streamed::text(&out.terminal);
+    assert!(
+        text.contains("/dev/ttys"),
+        "ttyname finds the assigned device: {text}"
+    );
+    assert!(text.contains("TTY_RC=0"), "{text}");
+    assert!(text.contains("DEVTTY_OK"), "{text}");
+    assert!(host.hang_up().await.success());
+}
+
+#[tokio::test]
+async fn a_terminal_process_can_read_and_set_its_terminal_attributes() {
+    let mut host = connected().await;
+    let script = "stty size 2>&1; echo SIZE_RC=$?; stty -echo 2>&1; echo SET_RC=$?";
+    host.send(host.spawn(13, script, Some(SIZE))).await;
+    let mut out = Streamed::default();
+    host.exited(&mut out).await;
+
+    let text = Streamed::text(&out.terminal);
+    assert!(text.contains("24 80"), "{text}");
+    assert!(
+        text.contains("SIZE_RC=0"),
+        "reading the size is an ioctl on the device: {text}"
+    );
+    assert!(text.contains("SET_RC=0"), "{text}");
+    assert!(host.hang_up().await.success());
+}
+
+#[tokio::test]
+async fn a_stop_also_ends_jobs_an_interactive_shell_put_in_their_own_process_groups() {
+    let mut host = connected().await;
+    let marker = host.work.join("job.pid");
+    host.send(host.spawn(14, "exec /bin/bash -i", Some(SIZE)))
+        .await;
+    let leader = host.leader_of_next_start().await;
+    let line = format!("sleep 600 & echo $! > {}\r", marker.display());
+    host.send(SupervisorCommand::Input {
+        exec_id: 14,
+        data: line.into_bytes(),
+        close: false,
+    })
+    .await;
+    let job = wait_for_file(&marker).await;
+    let group = process_group_of(&job);
+    assert_ne!(
+        group,
+        leader.to_string(),
+        "job control put the job in its own group"
+    );
+
+    host.send(SupervisorCommand::Stop {
+        exec_id: 14,
+        grace_ms: 200,
+    })
+    .await;
+    let mut out = Streamed::default();
+    let (_, collection) = host.exited(&mut out).await;
+
+    let still_running = alive(&job);
+    if still_running {
+        std::process::Command::new("/bin/kill")
+            .args(["-9", &job])
+            .status()
+            .unwrap();
+    }
+    assert!(
+        !still_running,
+        "the job outlived the stopped terminal: {collection:?}"
+    );
+    assert!(
+        matches!(collection, ProcessCollection::Collected { .. }),
+        "{collection:?}"
+    );
+    assert!(host.hang_up().await.success());
+}
+
+fn process_group_of(pid: &str) -> String {
+    let out = std::process::Command::new("/bin/ps")
+        .args(["-o", "pgid=", "-p", pid])
+        .output()
+        .unwrap();
+    String::from_utf8_lossy(&out.stdout).trim().to_owned()
 }

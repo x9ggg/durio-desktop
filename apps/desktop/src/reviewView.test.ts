@@ -29,6 +29,7 @@ const batch = (over: Partial<BatchReview> = {}): BatchReview => ({
   rootPath: '/ws',
   result: { checkpointId: 'cp-result', capturedAt: Date.UTC(2026, 10, 3, 8, 0, 0) },
   files: [reviewFile()],
+  restores: [],
   ...over,
 });
 

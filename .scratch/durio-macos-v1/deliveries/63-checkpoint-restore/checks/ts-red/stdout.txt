@@ -1,0 +1,277 @@
+TAP version 13
+# Subtest: rejecting asks the host to restore with the whole batch held on any conflict by default
+not ok 1 - rejecting asks the host to restore with the whole batch held on any conflict by default
+  ---
+  duration_ms: 1.691333
+  type: 'test'
+  location: '/Users/nineofour/.codex/worktrees/durio-p1-t63/Durio-desktop/apps/desktop/src/restoreView.test.ts:58:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+    + undefined
+    - {
+    -   batchId: 'b1',
+    -   onConflict: 'holdBatch',
+    -   paths: [
+    -     'a.txt'
+    -   ],
+    -   scope: 'file'
+    - }
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    batchId: 'b1'
+    scope: 'file'
+    paths:
+      0: 'a.txt'
+    onConflict: 'holdBatch'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-t63/Durio-desktop/apps/desktop/src/restoreView.test.ts:59:10)
+    Test.runInAsyncScope (node:async_hooks:226:14)
+    Test.run (node:internal/test_runner/test:1402:25)
+    Test.start (node:internal/test_runner/test:1262:17)
+    startSubtestAfterBootstrap (node:internal/test_runner/harness:387:17)
+  ...
+# Subtest: a held restore says nothing was written and offers only the clean items or a manual merge
+not ok 2 - a held restore says nothing was written and offers only the clean items or a manual merge
+  ---
+  duration_ms: 0.219791
+  type: 'test'
+  location: '/Users/nineofour/.codex/worktrees/durio-p1-t63/Durio-desktop/apps/desktop/src/restoreView.test.ts:71:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    
+    'ok' !== 'err'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 'err'
+  actual: 'ok'
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-t63/Durio-desktop/apps/desktop/src/restoreView.test.ts:83:10)
+    Test.runInAsyncScope (node:async_hooks:226:14)
+    Test.run (node:internal/test_runner/test:1402:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+    Test.postRun (node:internal/test_runner/test:1542:19)
+    Test.run (node:internal/test_runner/test:1467:12)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3)
+  ...
+# Subtest: a held restore with nothing clean offers no partial restore
+not ok 3 - a held restore with nothing clean offers no partial restore
+  ---
+  duration_ms: 0.313542
+  type: 'test'
+  location: '/Users/nineofour/.codex/worktrees/durio-p1-t63/Durio-desktop/apps/desktop/src/restoreView.test.ts:94:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+    + []
+    - [
+    -   'a.txt · 冲突：恢复材料缺失：Blob 不在'
+    - ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: 'a.txt · 冲突：恢复材料缺失：Blob 不在'
+  actual:
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-t63/Durio-desktop/apps/desktop/src/restoreView.test.ts:105:10)
+    Test.runInAsyncScope (node:async_hooks:226:14)
+    Test.run (node:internal/test_runner/test:1402:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+    Test.postRun (node:internal/test_runner/test:1542:19)
+    Test.run (node:internal/test_runner/test:1467:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+# Subtest: a partial restore never reads as a whole-batch restore and lists every real outcome
+not ok 4 - a partial restore never reads as a whole-batch restore and lists every real outcome
+  ---
+  duration_ms: 0.14575
+  type: 'test'
+  location: '/Users/nineofour/.codex/worktrees/durio-p1-t63/Durio-desktop/apps/desktop/src/restoreView.test.ts:109:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    
+    'ok' !== 'err'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 'err'
+  actual: 'ok'
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-t63/Durio-desktop/apps/desktop/src/restoreView.test.ts:132:10)
+    Test.runInAsyncScope (node:async_hooks:226:14)
+    Test.run (node:internal/test_runner/test:1402:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+    Test.postRun (node:internal/test_runner/test:1542:19)
+    Test.run (node:internal/test_runner/test:1467:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+# Subtest: a complete restore says what now needs review again
+not ok 5 - a complete restore says what now needs review again
+  ---
+  duration_ms: 0.14075
+  type: 'test'
+  location: '/Users/nineofour/.codex/worktrees/durio-p1-t63/Durio-desktop/apps/desktop/src/restoreView.test.ts:150:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    The input did not match the regular expression /已恢复全部 1 项/. Input:
+    
+    ''
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual: ''
+  operator: 'match'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-t63/Durio-desktop/apps/desktop/src/restoreView.test.ts:153:10)
+    Test.runInAsyncScope (node:async_hooks:226:14)
+    Test.run (node:internal/test_runner/test:1402:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+    Test.postRun (node:internal/test_runner/test:1542:19)
+    Test.run (node:internal/test_runner/test:1467:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+# Subtest: nothing restored and an interrupted restore are reported as such
+not ok 6 - nothing restored and an interrupted restore are reported as such
+  ---
+  duration_ms: 0.445416
+  type: 'test'
+  location: '/Users/nineofour/.codex/worktrees/durio-p1-t63/Durio-desktop/apps/desktop/src/restoreView.test.ts:158:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    
+    'ok' !== 'err'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 'err'
+  actual: 'ok'
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-t63/Durio-desktop/apps/desktop/src/restoreView.test.ts:162:10)
+    Test.runInAsyncScope (node:async_hooks:226:14)
+    Test.run (node:internal/test_runner/test:1402:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+    Test.postRun (node:internal/test_runner/test:1542:19)
+    Test.run (node:internal/test_runner/test:1467:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+# Subtest: a refused restore says why nothing started
+not ok 7 - a refused restore says why nothing started
+  ---
+  duration_ms: 0.236625
+  type: 'test'
+  location: '/Users/nineofour/.codex/worktrees/durio-p1-t63/Durio-desktop/apps/desktop/src/restoreView.test.ts:168:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      [
+    +   '',
+    +   '',
+    +   '',
+    +   '',
+    +   '',
+    +   ''
+    -   '批次不存在或不可审阅，没有开始恢复',
+    -   '写入者尚未收束，没有开始恢复',
+    -   '另一个写入者正持有这个 Workspace 的写入归属，没有开始恢复；稍后再试',
+    -   'Run r9 的命令进程收束尚未确认（停止未决），没有开始恢复',
+    -   'z.txt 不是本批次的改动',
+    -   '恢复请求无效'
+      ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: '批次不存在或不可审阅，没有开始恢复'
+    1: '写入者尚未收束，没有开始恢复'
+    2: '另一个写入者正持有这个 Workspace 的写入归属，没有开始恢复；稍后再试'
+    3: 'Run r9 的命令进程收束尚未确认（停止未决），没有开始恢复'
+    4: 'z.txt 不是本批次的改动'
+    5: '恢复请求无效'
+  actual:
+    0: ''
+    1: ''
+    2: ''
+    3: ''
+    4: ''
+    5: ''
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-t63/Durio-desktop/apps/desktop/src/restoreView.test.ts:179:10)
+    Test.runInAsyncScope (node:async_hooks:226:14)
+    Test.run (node:internal/test_runner/test:1402:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+    Test.postRun (node:internal/test_runner/test:1542:19)
+    Test.run (node:internal/test_runner/test:1467:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+# Subtest: the batch card keeps each restore as history with its real result
+not ok 8 - the batch card keeps each restore as history with its real result
+  ---
+  duration_ms: 0.136208
+  type: 'test'
+  location: '/Users/nineofour/.codex/worktrees/durio-p1-t63/Durio-desktop/apps/desktop/src/restoreView.test.ts:189:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+    + []
+    - [
+    -   [
+    -     '恢复 · 2026-11-04T08:00:00.000Z',
+    -     '整批暂缓（有冲突，未写入） · 0 / 1 项已恢复'
+    -   ],
+    -   [
+    -     '恢复 · 2026-11-04T08:00:00.000Z',
+    -     '部分恢复 · 1 / 2 项已恢复'
+    -   ]
+    - ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0:
+      0: '恢复 · 2026-11-04T08:00:00.000Z'
+      1: '整批暂缓（有冲突，未写入） · 0 / 1 项已恢复'
+    1:
+      0: '恢复 · 2026-11-04T08:00:00.000Z'
+      1: '部分恢复 · 1 / 2 项已恢复'
+  actual:
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-t63/Durio-desktop/apps/desktop/src/restoreView.test.ts:203:10)
+    Test.runInAsyncScope (node:async_hooks:226:14)
+    Test.run (node:internal/test_runner/test:1402:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+    Test.postRun (node:internal/test_runner/test:1542:19)
+    Test.run (node:internal/test_runner/test:1467:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+1..8
+# tests 8
+# suites 0
+# pass 0
+# fail 8
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 81.571375

@@ -1,0 +1,119 @@
+DUPLICATE score=1.00
+  apps/desktop/src-tauri/src/buffers/tests.rs:124-132
+  apps/desktop/src-tauri/src/editor/tests.rs:119-127
+
+DUPLICATE score=1.00
+  apps/desktop/src-tauri/src/buffers/tests.rs:134-139
+  apps/desktop/src-tauri/src/workspace/tests.rs:104-109
+
+DUPLICATE score=1.00
+  apps/desktop/src-tauri/src/editor/tests.rs:75-80
+  apps/desktop/src-tauri/src/project_files/tests.rs:90-95
+
+DUPLICATE score=1.00
+  apps/desktop/src-tauri/src/editor/tests.rs:156-161
+  apps/desktop/src-tauri/src/workspace/tests.rs:97-102
+
+DUPLICATE score=1.00
+  apps/desktop/src-tauri/src/editor/tests.rs:813-817
+  apps/desktop/src-tauri/src/project_files/tests.rs:184-188
+
+DUPLICATE score=1.00
+  apps/desktop/src-tauri/src/main.rs:226-229
+  apps/desktop/src-tauri/src/main.rs:251-254
+
+DUPLICATE score=1.00
+  apps/desktop/src-tauri/src/run_manager/tests.rs:2348-2351
+  apps/desktop/src-tauri/src/run_manager/tests.rs:2354-2358
+
+DUPLICATE score=1.00
+  apps/desktop/src-tauri/src/store/events.rs:115-121
+  apps/desktop/src-tauri/src/store/runs.rs:159-165
+
+DUPLICATE score=1.00
+  apps/desktop/src-tauri/src/store/pauses.rs:96-103
+  apps/desktop/src-tauri/src/store/runs.rs:228-234
+
+DUPLICATE score=1.00
+  apps/desktop/src-tauri/src/store/terminals.rs:142-153
+  apps/desktop/src-tauri/src/store/tools.rs:188-199
+
+DUPLICATE score=1.00
+  apps/desktop/src/editorView.ts:133-144
+  apps/desktop/src/modelServiceView.ts:103-114
+
+DUPLICATE score=1.00
+  apps/desktop/src/editorView.ts:133-144
+  apps/desktop/src/pauseView.ts:69-80
+
+DUPLICATE score=1.00
+  apps/desktop/src/editorView.ts:133-144
+  apps/desktop/src/reviewView.ts:40-51
+
+DUPLICATE score=1.00
+  apps/desktop/src/editorView.ts:133-144
+  apps/desktop/src/toolchainView.ts:67-78
+
+DUPLICATE score=1.00
+  apps/desktop/src/editorView.ts:146-165
+  apps/desktop/src/workspaceView.ts:18-37
+
+DUPLICATE score=1.00
+  apps/desktop/src/modelServiceView.ts:103-114
+  apps/desktop/src/pauseView.ts:69-80
+
+DUPLICATE score=1.00
+  apps/desktop/src/modelServiceView.ts:103-114
+  apps/desktop/src/reviewView.ts:40-51
+
+DUPLICATE score=1.00
+  apps/desktop/src/modelServiceView.ts:103-114
+  apps/desktop/src/toolchainView.ts:67-78
+
+DUPLICATE score=1.00
+  apps/desktop/src/pauseView.ts:69-80
+  apps/desktop/src/reviewView.ts:40-51
+
+DUPLICATE score=1.00
+  apps/desktop/src/pauseView.ts:69-80
+  apps/desktop/src/toolchainView.ts:67-78
+
+DUPLICATE score=1.00
+  apps/desktop/src/reviewView.ts:40-51
+  apps/desktop/src/toolchainView.ts:67-78
+
+DUPLICATE score=1.00
+  apps/desktop/src/reviewView.ts:57-70
+  apps/desktop/src/reviewView.ts:149-162
+
+DUPLICATE score=1.00
+  apps/desktop/src/runView.ts:338-353
+  apps/desktop/src/toolchainView.ts:145-160
+
+DUPLICATE score=0.92
+  apps/desktop/src-tauri/src/store/events.rs:115-121
+  apps/desktop/src-tauri/src/store/terminals.rs:83-89
+
+DUPLICATE score=0.92
+  apps/desktop/src-tauri/src/store/runs.rs:159-165
+  apps/desktop/src-tauri/src/store/terminals.rs:83-89
+
+DUPLICATE score=0.91
+  apps/desktop/src-tauri/src/store/tools.rs:81-89
+  apps/desktop/src-tauri/src/store/tools.rs:203-216
+
+DUPLICATE score=0.90
+  apps/desktop/src-tauri/src/store/tools.rs:252-266
+  apps/desktop/src-tauri/src/store/turns.rs:301-310
+
+DUPLICATE score=0.85
+  apps/desktop/src-tauri/src/baseline/tests.rs:22-34
+  apps/desktop/src-tauri/src/turn_context/tests.rs:21-32
+
+DUPLICATE score=0.82
+  apps/desktop/src/modelServiceView.ts:36-49
+  apps/desktop/src/reviewView.ts:57-70
+
+DUPLICATE score=0.82
+  apps/desktop/src/modelServiceView.ts:36-49
+  apps/desktop/src/reviewView.ts:149-162

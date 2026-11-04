@@ -11,6 +11,8 @@ export const EVENT_FILE_WATCH = "file-watch";
 export const EVENT_BUFFER_GATE = "buffer-gate";
 export const EVENT_FILES_BUSY = "files-busy";
 export const PI_SDK_PROVIDER = "pi-sdk";
+export const EVENT_TERMINAL_CHANGED = "terminal-changed";
+export const EVENT_TERMINAL_OUTPUT = "terminal-output";
 
 export type GatewayFrame = { "type": "hello", protocolVersion: number, gatewayInstanceId: string, token: string, 
 /**
@@ -970,6 +972,87 @@ machServices: Array<string>, };
 export type ProcessCollection = { "state": "collected", forced: boolean, } | { "state": "pending", running: Array<number>, detail: string, };
 
 /**
+ * 交互进程输出的来源（票 64、票 10）：没有伪终端时 stdout 与 stderr 分开；有伪终端时只有一条终端字节流，
+ * 不能拆回两条。
+ */
+export type OutputStream = "stdout" | "stderr" | "terminal";
+
+/**
+ * 伪终端尺寸（行、列）。
+ */
+export type TermSize = { rows: number, cols: number, };
+
+export type ExecExit = { "kind": "code", code: number, } | { "kind": "signal", signal: number, };
+
+export type TerminalChanged = { sessionId: string, };
+
+/**
+ * 运行方式：在伪终端里（输出是一条终端字节流）或经管道（stdout 与 stderr 分开）。
+ */
+export type TerminalMode = { "kind": "pty", size: TermSize, } | { "kind": "pipes" };
+
+/**
+ * 在当前 Workspace 根目录运行一条命令（`/bin/bash -c`）。
+ */
+export type StartTerminal = { command: string, mode: TerminalMode, };
+
+/**
+ * 一个 Terminal Session 与它最近的进程实例。
+ */
+export type TerminalView = { sessionId: string, workspaceId: string, command: string, 
+/**
+ * 伪终端时为 true；管道时为 false。
+ */
+pty: boolean, createdAt: number, instance: TerminalInstanceView, };
+
+/**
+ * 一次运行（进程实例）。停止请求与实际结局分开；收束未确认时它仍占着这个会话，不能重启。
+ */
+export type TerminalInstanceView = { instanceId: string, 
+/**
+ * 本会话中的第几次运行，从 1 起。
+ */
+seq: number, state: TerminalState, startedAt: number, 
+/**
+ * 进程组的组长（命令进程启动后才有）。
+ */
+leader: number | null, stopRequestedAt: number | null, 
+/**
+ * 宿主为何要求停止（用户停止、重启、授权撤销）。
+ */
+stopReason: string | null, endedAt: number | null, 
+/**
+ * 进程组的收束结果；还在运行或结局未记下时为 None。
+ */
+collection: ProcessCollection | null, 
+/**
+ * 启动时有效授权中默认范围之外的部分及来源（保存的 Workspace 规则）。
+ */
+access: Array<GrantedAccess>, 
+/**
+ * 仍在运行，而此刻形成的有效授权比它启动时的大：它仍按启动时的边界运行，新授权要重启才生效（票 57）。
+ */
+restartPending: boolean, };
+
+export type TerminalState = { "state": "starting" } | { "state": "running" } | { "state": "exited", exit: ExecExit | null, } | { "state": "startFailed", detail: string, } | { "state": "lost", detail: string, };
+
+/**
+ * 一段输出。`index` 在实例内从 0 起逐段递增：重新打开视图时读回的与之后的事件按它接续、去重。
+ * `data` 是原始字节的 base64（伪终端的字节流不按文本拆分或改写）。
+ */
+export type TerminalChunk = { instanceId: string, index: number, stream: OutputStream, data: string, };
+
+/**
+ * 宿主保留的一个实例的输出。超过保留上限时丢弃最早的段，`dropped_bytes` 记丢弃了多少字节。
+ */
+export type TerminalOutput = { instanceId: string, chunks: Array<TerminalChunk>, droppedBytes: number, };
+
+/**
+ * 输入、尺寸或停止请求的答复：只对当前仍在运行的那个实例生效，否则拒绝并说明原因。
+ */
+export type TerminalAnswer = { "kind": "accepted" } | { "kind": "refused", detail: string, };
+
+/**
  * 命令授权中默认范围之外的一项资源及其来源（票 08「执行授权」、票 57）。
  */
 export type GrantedAccess = { 
@@ -1149,7 +1232,7 @@ export type ChangeKind = { "kind": "created" } | { "kind": "modified" } | { "kin
 /**
  * 混合来源的标示。没有标示的改动是批次期间观察到的改动（不据此断言出自 Agent）。
  */
-export type ChangeSource = "includesYourEdits" | "attributionUncertain";
+export type ChangeSource = "includesYourEdits" | "attributionUncertain" | "restored";
 
 export type AcceptScope = "file" | "batch";
 
@@ -1202,7 +1285,11 @@ rootPath: string,
 /**
  * None：写入者仍持有写入归属，或结果没能记下；此时没有可审阅的改动。
  */
-result: BatchResult | null, files: Array<ReviewFile>, };
+result: BatchResult | null, files: Array<ReviewFile>, 
+/**
+ * 对这个批次的恢复，按请求先后（票 63）。
+ */
+restores: Array<RestoreRecord>, };
 
 /**
  * Inline Diff 的一侧。
@@ -1239,6 +1326,66 @@ export type StaleFile = { path: string,
 shown: ObjectVersion | null, now: DiskObject, };
 
 export type AcceptRefusal = { "kind": "unknownBatch" } | { "kind": "notSettled" } | { "kind": "notInBatch", path: string, } | { "kind": "unconfirmed", path: string, } | { "kind": "invalidRequest" };
+
+/**
+ * 拒绝改动（票 63）：把批次中的改动恢复为写入前基线中的版本。拒绝就是恢复请求：先核实写入者已收束，再预检
+ * 每一项此刻的对象、版本、权限与恢复材料；只恢复选定的改动，不把 Workspace 整体回滚到某个目录快照。
+ */
+export type RestoreChanges = { batchId: string, 
+/**
+ * 逐文件（`paths` 恰好一项）或整批（批次的全部改动，`paths` 为空）。
+ */
+scope: AcceptScope, paths: Array<string>, onConflict: ConflictChoice, };
+
+/**
+ * 预检发现冲突时怎么办。
+ */
+export type ConflictChoice = "holdBatch" | "cleanOnly";
+
+/**
+ * 一项改动不能安全恢复的原因。
+ */
+export type RestoreConflict = { "kind": "changedSince", now: DiskObject, } | { "kind": "occupied", path: string, now: DiskObject, } | { "kind": "materialMissing", detail: string, } | { "kind": "unconfirmed", reason: GapReason, } | { "kind": "parentMissing", path: string, } | { "kind": "notWritable", path: string, } | { "kind": "directoryNotEmpty" };
+
+/**
+ * 一项改动的恢复结局（按实际磁盘核对）。
+ */
+export type RestoreItemOutcome = { "outcome": "restored" } | { "outcome": "untouched", detail: string, } | { "outcome": "conflict", conflict: RestoreConflict, } | { "outcome": "unknown", detail: string, };
+
+/**
+ * 恢复中的一项改动。
+ */
+export type RestoreItem = { path: string, change: ChangeKind, 
+/**
+ * 要恢复到的基线版本（重命名时是原路径上的版本，本路径恢复为不存在）。
+ */
+target: ObjectVersion, 
+/**
+ * 恢复前依据：预检时此刻磁盘上的对象（内容在批次结果检查点中）。
+ */
+before: DiskObject, 
+/**
+ * None：开始恢复后没有记下这一项的结局（例如进程中断），实际效果未知。
+ */
+outcome: RestoreItemOutcome | null, };
+
+/**
+ * 一次恢复的整体状态，按各项结局得出；部分恢复不显示为整批成功。
+ */
+export type RestoreState = "held" | "restored" | "partial" | "nothingRestored" | "interrupted";
+
+/**
+ * 一次恢复的记录。恢复不删除或改写批次、接受、Trace 等历史。
+ */
+export type RestoreRecord = { id: string, batchId: string, scope: AcceptScope, onConflict: ConflictChoice, 
+/**
+ * 恢复前依据所在的检查点（批次结果）。
+ */
+basisCheckpoint: string, requestedAt: number, endedAt: number | null, state: RestoreState, items: Array<RestoreItem>, };
+
+export type RestoreOutcome = { "outcome": "done", restore: RestoreRecord, } | { "outcome": "refused", reason: RestoreRefusal, };
+
+export type RestoreRefusal = { "kind": "unknownBatch" } | { "kind": "notSettled" } | { "kind": "writerActive" } | { "kind": "stopPending", runId: string, } | { "kind": "notInBatch", path: string, } | { "kind": "invalidRequest" };
 
 /**
  * 一次 ToolCall 的完整结果与实际交给模型的结果视图，分别读取。

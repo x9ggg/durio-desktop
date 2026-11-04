@@ -14,9 +14,9 @@ use crate::gateway::{Gateway, GatewayLaunch};
 use crate::redact::REDACTED;
 use crate::supervisor::{SupervisorHub, SupervisorLaunch};
 use crate::test_support::{
-    FakeUpstream, SYNTHETIC_UPSTREAM_KEY, all_file_bytes, contains, supervisor_program,
+    FakeUpstream, SYNTHETIC_UPSTREAM_KEY, all_file_bytes, contains, registered_toolchain,
+    supervisor_program,
 };
-use crate::toolchain::{Locations, LoginShell};
 
 struct Fx {
     _data: tempfile::TempDir,
@@ -182,7 +182,7 @@ async fn fx_supervised(
     let manager = RunManager::start(RunDeps {
         store: store.clone(),
         blobs: Arc::new(BlobStore::new(area)),
-        supervisors,
+        supervisors: Arc::new(supervisors),
         toolchain,
         buffers: buffers.clone(),
         model,
@@ -239,55 +239,6 @@ fn key() -> String {
 
 async fn fx() -> Fx {
     fx_with(Model::Fake, GatewayLaunch::development).await
-}
-
-/// 在 `root` 下合成 Homebrew 布局的 node 与 npm（只是打印标记的脚本），经与界面相同的发现、确认登记。
-async fn registered_toolchain(
-    root: &std::path::Path,
-    area: &AppDataArea,
-    exec_area: &std::path::Path,
-    store: &Arc<Mutex<CoreStore>>,
-) -> Arc<Toolchain> {
-    let root = root.canonicalize().unwrap();
-    let brew = root.join("brew");
-    for (real, link, name) in [
-        ("Cellar/node/26.1.0/bin/node", "bin/node", "NODE"),
-        ("lib/node_modules/npm/bin/npm-cli.js", "bin/npm", "NPM"),
-    ] {
-        let file = brew.join(real);
-        std::fs::create_dir_all(file.parent().unwrap()).unwrap();
-        std::fs::write(&file, format!("#!/bin/sh\necho SYNTHETIC_{name} \"$@\"\n")).unwrap();
-        std::fs::set_permissions(&file, std::os::unix::fs::PermissionsExt::from_mode(0o755))
-            .unwrap();
-        std::fs::create_dir_all(brew.join("bin")).unwrap();
-        std::os::unix::fs::symlink(&file, brew.join(link)).unwrap();
-    }
-    let toolchain = Toolchain::new(
-        store.clone(),
-        Locations {
-            home: root.join("home"),
-            homebrew: brew,
-            command_line_tools: root.join("CommandLineTools"),
-            bundled_node: root.join("bundled/bin/node"),
-            control: vec![area.root().to_path_buf()],
-            temp_roots: vec![],
-            exec_home: exec_area.join("home"),
-            login_shell: LoginShell {
-                program: Err("no login shell in tests".into()),
-                timeout: Duration::from_secs(1),
-            },
-        },
-    );
-    let found = toolchain.discover().await;
-    let registered = toolchain.register(&found.candidates);
-    assert!(
-        matches!(
-            registered,
-            durio_protocol::app::RegisterToolchain::Registered { .. }
-        ),
-        "{registered:?}"
-    );
-    Arc::new(toolchain)
 }
 
 impl Drop for Fx {
@@ -1172,7 +1123,9 @@ fn ui_events_map_to_their_tauri_event_names_and_payloads() {
 async fn when_the_host_cannot_record_run_status_it_shows_the_gap_and_stops_the_run() {
     let probe_dir = tempfile::tempdir().unwrap();
     let probe = probe_dir.path().join("probe");
-    // 假 Gateway 记下宿主发来的 abortRun。
+    let written = probe_dir.path().join("probe.tmp");
+    // 假 Gateway 记下宿主发来的 abortRun：先写临时文件再改名，探针一出现内容就已完整（writeFileSync 先建出空文件
+    // 再写入，负载下测试会在两步之间读到空文件）。
     let fx = fx_with(Model::Fake, |area| {
         fake_gateway(
             area,
@@ -1181,7 +1134,10 @@ async fn when_the_host_cannot_record_run_status_it_shows_the_gap_and_stops_the_r
                 r#"s.on('data', (d) => {{ for (const line of String(d).split('\n').filter(Boolean)) {{
                      const f = JSON.parse(line);
                      if (f.type === 'startRun') ev(f.runId, {{ type: 'started' }});
-                     if (f.type === 'abortRun') require('node:fs').writeFileSync({probe:?}, f.reason);
+                     if (f.type === 'abortRun') {{
+                       require('node:fs').writeFileSync({written:?}, f.reason);
+                       require('node:fs').renameSync({written:?}, {probe:?});
+                     }}
                    }} }});"#
             ),
         )
@@ -1265,6 +1221,20 @@ async fn removed(path: &std::path::Path) -> bool {
         tokio::time::sleep(Duration::from_millis(25)).await;
     }
     false
+}
+
+/// 等 `dir` 下的进程号文件写出。
+async fn pid_in(dir: &std::path::Path, name: &str) -> u32 {
+    for _ in 0..400 {
+        if let Some(pid) = std::fs::read_to_string(dir.join(name))
+            .ok()
+            .and_then(|t| t.trim().parse().ok())
+        {
+            return pid;
+        }
+        tokio::time::sleep(Duration::from_millis(25)).await;
+    }
+    panic!("{name} never appeared in {}", dir.display());
 }
 
 async fn gone(pid: u32) -> bool {
@@ -1606,9 +1576,11 @@ impl GatedSupervisor {
         // 启动时的隔离自检不受闸门控制，直接交给真实监督器。
         let script = format!(
             "#!/bin/sh\ncase \"$DURIO_SUPERVISOR_RUN\" in self-check-*) exec '{}';; esac\n\
+             echo $$ > '{started}.tmp' && mv '{started}.tmp' '{started}'\n\
              while [ ! -e '{}' ]; do /bin/sleep 0.02; done\n{after_open}\n",
             supervisor_program().display(),
             dir.path().join("open").display(),
+            started = dir.path().join("started").display(),
         );
         std::fs::write(&program, script).unwrap();
         std::fs::set_permissions(
@@ -1625,6 +1597,11 @@ impl GatedSupervisor {
 
     fn open(&self) {
         std::fs::write(self.dir.path().join("open"), "").unwrap();
+    }
+
+    /// 等宿主为某个 Run 拉起它（此时宿主正在等它握手），返回它的 pid。
+    async fn started(&self) -> u32 {
+        pid_in(self.dir.path(), "started").await
     }
 }
 
@@ -1721,10 +1698,13 @@ async fn supervisor_exits_before_handshake(cancel: bool) -> durio_protocol::app:
 
     let run = fx.start("durio-fake:shell-ok");
     let tool = fx.tool_registered(&run.id).await;
+    let supervisor = gate.started().await;
     if cancel {
         fx.manager.cancel_tool(&run.id, &tool.provider_call_id);
     }
     gate.open();
+    // 宿主再看时监督器已退出（取消在先）：测试运行时是单线程，阻塞到它退出之前宿主看不到这两件事中的任何一件。
+    durio_platform::Platform::wait_child_exited(&durio_platform::current(), supervisor).unwrap();
     let ended = fx.tool_ended(&run.id, &tool.id).await;
     fx.finished(&run.id).await;
 
@@ -1751,11 +1731,14 @@ async fn supervisor_exits_before_handshake(cancel: bool) -> durio_protocol::app:
 
 #[tokio::test]
 async fn a_cancel_received_while_the_supervisor_fails_its_handshake_stays_on_the_call() {
-    let ended = supervisor_exits_before_handshake(true).await;
-    assert!(
-        ended.stop_requested,
-        "the Provider asked to stop this call before it was refused"
-    );
+    // 取消与握手失败同时可见时，结局不能取决于先看哪一个：重复几次，任一次报成握手失败即失败。
+    for _ in 0..6 {
+        let ended = supervisor_exits_before_handshake(true).await;
+        assert!(
+            ended.stop_requested,
+            "the Provider asked to stop this call before it was refused"
+        );
+    }
 }
 
 #[tokio::test]

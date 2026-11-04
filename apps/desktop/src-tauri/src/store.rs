@@ -8,7 +8,8 @@
 //! 票 62 加 Change Batch 的结果与改动接受（见 [`review`]）；
 //! 票 56 加命令受理回执与 Gateway 事件流（见 [`events`]）；票 57 加越界审批与 Workspace 权限规则（见 [`approvals`]）；
 //! 票 58 加 Run 的暂停与控制请求（见 [`pauses`]）；
-//! 票 60 加同一 Task 的多个 Turn 与每个 Turn 的上下文记录（见 [`turns`]）。
+//! 票 60 加同一 Task 的多个 Turn 与每个 Turn 的上下文记录（见 [`turns`]）；
+//! 票 64 加用户在工作台运行的终端会话与进程实例（见 [`terminals`]）。
 
 use std::sync::{Arc, Mutex, MutexGuard};
 
@@ -28,9 +29,11 @@ mod events;
 mod file_ops;
 mod model_settings;
 mod pauses;
+mod restore;
 mod review;
 mod runs;
 mod startup;
+mod terminals;
 mod tool_steps;
 mod toolchain;
 mod tools;
@@ -44,8 +47,10 @@ pub use buffers::{Occasion, SaveKind, StoredDraft};
 pub use events::RunEvents;
 pub use events::{CommandReceipt, EventRecord, Receipted};
 pub use pauses::PauseEnd;
+pub use restore::{NewRestoreItem, RestoredWrite};
 pub use review::{ReviewBatch, WrittenSave};
 pub use runs::{AcceptError, AttemptEnd, BeginError, NewRun};
+pub use terminals::{NewInstance, NewSession, TerminalEnd, TerminalRecord};
 pub use tool_steps::NewToolStep;
 pub use tools::{NewToolCall, RegisterError, ResultRequest, ToolCallBlobs, ToolCallEnd, ToolEnd};
 pub use turns::{ContextOutcome, ContextRecord, Continuation, PriorTurnRecord, TurnInput};
@@ -665,6 +670,68 @@ const MIGRATIONS: &[&str] = &["
     ALTER TABLE tool_call ADD COLUMN collection TEXT;
     ALTER TABLE approval ADD COLUMN revoked_at INTEGER;
     ALTER TABLE workspace_rule ADD COLUMN removed_at INTEGER;
+", "
+    -- 票 63：按检查点拒绝与恢复改动（票 09「恢复、冲突与跨批次行为」、票 19）。一次恢复针对一个批次的选定改动，
+    -- 恢复前依据是批次结果检查点（只在磁盘仍是结果版本时才写入，内容已在 Blob 库）。两段式：先在一个事务里记下
+    -- 恢复与每一项的目标版本、恢复前此刻的对象（JSON），再逐项写入并记下实际结局；进程中断时没有结局的项保持
+    -- NULL（效果未知），不补造。恢复只追加记录，不删改批次、检查点或改动接受。旧库没有恢复，升级后为空。
+    CREATE TABLE checkpoint_restore (
+        id TEXT PRIMARY KEY,
+        batch_id TEXT NOT NULL REFERENCES change_batch(id),
+        scope TEXT NOT NULL CHECK (scope IN ('file', 'batch')),
+        on_conflict TEXT NOT NULL CHECK (on_conflict IN ('holdBatch', 'cleanOnly')),
+        basis_checkpoint TEXT NOT NULL REFERENCES code_checkpoint(id),
+        requested_at INTEGER NOT NULL,
+        ended_at INTEGER
+    ) STRICT;
+    CREATE TABLE restore_item (
+        restore_id TEXT NOT NULL REFERENCES checkpoint_restore(id),
+        seq INTEGER NOT NULL,
+        path TEXT NOT NULL,
+        change TEXT NOT NULL,
+        target TEXT NOT NULL,
+        before TEXT NOT NULL,
+        outcome TEXT,
+        ended_at INTEGER,
+        PRIMARY KEY (restore_id, seq),
+        CHECK ((outcome IS NULL) = (ended_at IS NULL))
+    ) STRICT;
+", "
+    -- 票 64：用户在工作台运行的终端（票 10「终端、Shell 与进程控制」）。Terminal Session 记命令、运行方式与所属
+    -- Workspace，独立于对话 Session 与 Run；每次运行是一个进程实例（重启追加一个，序号从 1 起）。实例记启动时的
+    -- 有效授权（JSON，Seatbelt profile 的依据）及其中默认范围之外的部分与来源（JSON），命令进程组的组长、宿主的
+    -- 停止请求（时刻与原因）与实际结局（退出码或信号、未启动或丢失的原因）分开记录，另记进程组的收束结果（JSON；
+    -- 未确认时该会话保持占用，不能重启）。输出不在核心库里。旧库没有终端，升级后为空。
+    CREATE TABLE terminal_session (
+        id TEXT PRIMARY KEY,
+        workspace_id TEXT NOT NULL REFERENCES workspace(id),
+        command TEXT NOT NULL,
+        pty INTEGER NOT NULL CHECK (pty IN (0, 1)),
+        created_at INTEGER NOT NULL
+    ) STRICT;
+    CREATE TABLE terminal_instance (
+        id TEXT PRIMARY KEY,
+        session_id TEXT NOT NULL REFERENCES terminal_session(id),
+        seq INTEGER NOT NULL CHECK (seq > 0),
+        execution_grant TEXT NOT NULL,
+        access_sources TEXT NOT NULL,
+        started_at INTEGER NOT NULL,
+        process_leader INTEGER,
+        stop_requested_at INTEGER,
+        stop_reason TEXT,
+        ended_at INTEGER,
+        end_state TEXT CHECK (end_state IN ('exited', 'startFailed', 'lost')),
+        exit_code INTEGER,
+        signal INTEGER,
+        detail TEXT,
+        collection TEXT,
+        UNIQUE (session_id, seq),
+        CHECK ((ended_at IS NULL) = (end_state IS NULL)),
+        CHECK ((stop_requested_at IS NULL) = (stop_reason IS NULL)),
+        CHECK (end_state = 'exited' OR (exit_code IS NULL AND signal IS NULL)),
+        CHECK (exit_code IS NULL OR signal IS NULL),
+        CHECK ((end_state IN ('startFailed', 'lost')) = (detail IS NOT NULL))
+    ) STRICT;
 ", "
     -- 票 61：文件工具 ToolCall 的逐步记录（票 11 工具过程、票 22「双向同步」的逐文件写入事实、票 19 两段式）。
     -- Pi 的 read／write／edit／ls 经 Operations 把文件动作一步一步交给宿主，grep／find 是宿主工具；每一步交出前先

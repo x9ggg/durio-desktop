@@ -3,15 +3,17 @@
 ID: 63
 Type: task
 Status: ready-for-agent
-State: open
-Assignee: Claude Code 本地会话（2026-11-04 起由 P1 剩余票协调者派发 implementer 子 agent；分支 codex/p1-63-checkpoint-restore，自集成分支 codex/p1-remaining 认领提交起）
+State: closed
+Resolution: completed（协调者在集成分支核对通过后本地关闭；属本轮授权的技术交付，不代表 P1 用户验收）
+Assignee: none
 Blocked by: 59, 62
 Parent: 47
 Stage: P1
 GitHub: none
 GitHub last known: not-created
 Sync: pending（仅本地发布；恢复后按真实映射同步正文、父子及阻塞关系）
-Updated: 2026-11-04（认领实施）
+Updated: 2026-11-04（协调者整合核对通过，本地关闭）
+Implementation commits: fa5887a9（宿主＋界面）、9b826429（补杀变异的用例，最终代码）；记录见其后的 docs 提交
 
 父规格：[47：P1 创建并运行](47-p1-create-and-run.md)。沿用其已确认范围、领域契约、验证规则与授权边界；编号为本地编号。
 
@@ -33,6 +35,49 @@ Updated: 2026-11-04（认领实施）
 
 验证沿用[父规格的 Testing Decisions](47-p1-create-and-run.md#testing-decisions)与[18 行验收映射](47-p1-create-and-run.md#18-行验收映射)；本票通过只证明本切片，不自动宣告整个 P1 通过。领域依据：[票 9](09-file-git-recovery.md)、[票 20](20-workbench-prototype.md)、[票 22](22-project-workbench.md)、[票 10](10-execution-lifecycle.md)。以现行决议为准，原型与旧记录不覆盖父规格的收口顺序。
 
+## Delivery record（2026-11-04，本地提交、未推送；待协调者整合核对）
+
+实施者：Claude Code implementer 子 agent（`ub-mode`），worktree `/Users/nineofour/.codex/worktrees/durio-p1-t63/Durio-desktop`，分支 `codex/p1-63-checkpoint-restore`，基线 `c93ac4d3`。只用隔离 HOME、合成项目目录、临时数据区；未调用真实模型，未读写 Keychain／凭证，未调整 TCC、证书或签名；未推送、未写 GitHub。父票 47 未改。交付材料：[deliveries/63-checkpoint-restore](../deliveries/63-checkpoint-restore/README.md)。
+
+**Implementation commits:** `fa5887a9`（宿主恢复、记录、审阅联动、Provider 说明、界面；hook `pnpm check` 第二次 PASS）、`9b826429`（补杀第一次 mutator 存活变异的用例，最终代码；hook 第二次 PASS，第一次因本票票据未格式化被 `docs:check` 拒绝）。
+
+**迁移：** `MIGRATIONS` 末尾追加 1 条（`-- 票 63：`）：`checkpoint_restore`（一次恢复：批次、范围、冲突选择、依据检查点、请求／结束时间）、`restore_item`（各项目标版本、恢复前对象与结局，两段式）。票 53、58、60 三个升级用例都撤掉这两张表（票 58／60 的夹具也降级整库，否则重做迁移时表已存在）。测试不写死迁移序号。
+
+**协议：** 新增 `RestoreChanges`、`ConflictChoice`、`RestoreConflict`、`RestoreItemOutcome`、`RestoreItem`、`RestoreState`、`RestoreRecord`、`RestoreOutcome`、`RestoreRefusal`；修改既有类型：`ChangeSource` 加 `Restored`，`BatchReview` 加 `restores: Vec<RestoreRecord>`。Tauri 命令 `restore_changes`。共享接口：`RunManager::writes()`（与恢复共用 `WriteCoordinator`）、`review::{Change, batch_changes, disk}` 改为 crate 可见；`run_manager.rs` 只在 `accept_new` 加两行并去掉 `UiEvent::BufferGate` 的 `expect(dead_code)`；`buffers.rs`／`store/buffers.rs` 去掉同类 `expect`。
+
+### 验收项
+
+| 验收项                                                                                            | 结论                                                       | 证据                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| ------------------------------------------------------------------------------------------------- | ---------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1 恢复前核实写入者已收束，预检对象、版本、权限和完整恢复材料；停止未决时不开始                    | 已证明                                                     | `restore::tests::a_restore_does_not_start_while_any_writer_still_holds_the_workspace`（无结果 `NotSettled`、另一写入者持有归属 `WriterActive`、收束未确认 `StopPending`，均不写不记）、`missing_restore_material_is_a_conflict_not_a_guess`、`an_unconfirmed_result_cannot_be_restored`、`a_failure_part_way_reports_each_item_as_it_really_ended`（写入前再核对、不可写目录）；RED `checks/host-red` → GREEN `checks/host-green`；原生 `63-03`（门控等用户选择期间磁盘未变） |
+| 2 同批任一文件有后续改动或冲突默认整批暂缓；用户可明确选择合并或只恢复无冲突项，不静默覆盖        | 已证明                                                     | `one_later_change_holds_the_whole_batch_until_the_user_restores_only_the_clean_items`、`an_unsaved_buffer_on_a_target_is_asked_about_before_anything_is_written`（「保存并继续」的内容成为冲突、不被覆盖）；界面 `restoreView` 8 项；原生 `63-01`（暂缓、无写入）、`63-04`（只恢复无冲突项）、`63-05`（合并＝打开 Diff 手动处理，durio 不写冲突项）                                                                                                                           |
+| 3 保留恢复前依据，逐项报告成功、未动、冲突和未知；不全目录盲回滚，不误删后来同名对象，不清除历史  | 已证明                                                     | `rejecting_a_whole_batch_restores_its_baseline_exactly_and_leaves_everything_else`（批次外文件、排除目录不动；接受与批次记录保留）、`a_later_object_at_the_same_name_is_neither_overwritten_nor_deleted`、`a_rename_restore_that_fails_half_way_is_reported_as_unknown`、`an_interrupted_restore_reads_back_as_interrupted_with_unknown_items`；原生 `native/core-db-readback.txt`                                                                                            |
+| 4 恢复生成的新版本使相关接受、Verification 和 Provider 上下文重新判断，不继承旧已通过             | 部分（接受、Provider 已证明；Verification 尚无实现可继承） | `a_restore_makes_earlier_acceptances_history_even_for_the_same_content`（恢复后再存回被接受过的内容仍待审阅）、`run_manager::tests::turns::the_turn_after_a_restore_tells_the_provider_the_restored_paths_are_out_of_date`（真实 Gateway＋Pi 对假上游：第 2 Turn 请求体先列出恢复路径）、`restore::tests::the_next_turn_after_a_restore_tells_the_provider_what_was_restored`；Verification 由票 67／68 按恢复记录的版本判断                                                  |
+| 5 验证非 Git 基线准确恢复、删除／重命名、后续同名文件、材料缺失及部分失败；部分恢复不冒充整批成功 | 已证明                                                     | 上列宿主用例（内容、权限位、纳秒修改时间、链接目标、删除目录、新建目录、重命名）；`Partial`／`NothingRestored` 与界面「部分恢复（x / n），不是整批恢复」；原生 `63-04`、回读中修改时间与基线 `modified_ns` 一致                                                                                                                                                                                                                                                               |
+
+**票 51／62／59 交接落实：** 写入前 `Buffers::before_overwrite(workspace, None, targets)`，并在原生 WebView 中观察到门控对话框与 `buffer_decision`（`63-03`，选择 `discard` 后写入）；批次经 `CoreStore::review_batch`／`checkpoint_objects` 读取，`current ≠ result` 作为整批暂缓依据，写入走 `WriteCoordinator`，不删改 `change_acceptance`，恢复来源在 `review::sources` 标「已恢复」；`tool_call.collection` Pending 时不开始恢复。
+
+### 检查与质量工具
+
+- hook `pnpm check`：`fa5887a9` 第一次失败（`checks/pre-commit-product-attempt1.txt`：mutator 并行负载下既有用例 `run_manager::tests::when_the_gateway_dies_mid_command_the_command_and_supervisor_are_collected`，命令结局读作 Unknown；单独连跑 3 次通过 `checks/rerun-gateway-dies-mid-command.txt`），第二次 PASS（`-attempt2.txt`）。输入为暂存树＝工作区产品文件。
+- crapper：Rust 第三轮本票与改动函数全部 < 10（最高 `placement` 9.5、`accept_new` 9.0、`sources` 9.0；`crapper-rust-3.txt`），首轮 7 个 ≥ 10 已拆分；TS 组件纳入（全部前端测试 c8），`RestoreNoticeView` 12 去分支后本票最高 `conflictText` 8（`crapper-ts-2.txt`）。覆盖运行跳过三个已知负载偶发用例（含简报所列 `a_resume_whose_checks_fail…`、`when_the_host_cannot_record_run_status…`）。
+- dryer（0.8）：本票一处重复已消除；剩余两处为既有代码。
+- mutator：TS `restoreView.ts` 15/15 KILLED（`mutator-ts-1.txt`）。Rust `restore.rs`＋`store/restore.rs`＋`review.rs`（隔离副本，测试 `restore:: review::`）第一次 81/89（`mutator-rust-1.txt`）：本票 3 个可杀存活（重命名新路径读回为不存在、恢复记录 `batch_id` 列、写回按实际写入路径排序）由 `9b826429` 补用例；第二次 87/89（`mutator-rust-2.txt`）。剩余：`review.rs:474` `>=`→`>`（恢复与结果捕获同一毫秒的边界，没有时钟接缝时等价）；`review.rs:184` `||`→`&&` 属票 62 既有 `checked`，本票未改。`latest_writer` 的两处 `>=` 第二次被杀，依赖毫秒时序，属概率性杀死。
+
+### 偏差、首次失败与缺口
+
+- **TDD：** 宿主与界面先写测试、对骨架（`Restore::restore` 拒绝、`provider_notice` None、`restoreView` 空值）取得 RED，再实现。偏差：存储层（`store/restore.rs`，含整体状态判断 `state_of`）与协议、迁移一起先写，没有单独 RED，其读回用例在 RED 中即通过；`a_rename_restore_that_fails_half_way_is_reported_as_unknown` 是实现后为覆盖「未知」分支补的用例（未取 RED）。RED 运行中 `a_restore_does_not_start…` 的断言顺序有误（停止未决设置后仍断言 `NotInBatch`），GREEN 前改正测试顺序；RED 失败点是第一条 `NotSettled` 断言，有效。
+- **首次失败：** 首次全量测试中票 58、60 的升级夹具失败（`checks/rust-full-1-upgrade-fixtures-fail.txt`），已补撤表；hook 首次失败见上。
+- **剩余风险与缺口：** 见交付 README「未覆盖与缺口」（Verification 尚无实现、写入竞争窗口、门控期间持有写入归属、权限位不计入版本、合并为手工、原生走查批次由宿主批次 API 合成且只在 ad-hoc debug 构建）。无待授权事项。
+
+## Closeout record（2026-11-04，本地关闭）
+
+- 整合：合并 `b604df72`（无文本冲突，迁移最终第 23 条），集成分支快进至 `f63fdf2f`；合并提交 pre-commit `pnpm check` PASS（`checks/merge-1/pre-commit.txt`），`cargo test -p durio-desktop` 505 通过／14 忽略。前置 59、62 已关闭。
+- 协调者核对：验收 1、2、3、5 有宿主、存储、界面测试与原生观察（`63-01`..`63-05`、`native/core-db-readback.txt`）。第 4 项：恢复前的接受即使内容相同也不再生效、Provider 上下文由下一 Turn 重新判断（真实 Gateway＋Pi 对假上游）已证明；Verification 尚无实现，可继承状态不存在——「恢复生成的新版本也重新判断」由 [票 68](68-verification-and-bounded-repair.md) 验收项承接（已登记交接），不属本票缺口。原生走查的批次由 ignored 种子用例按宿主顺序合成，shell→批次路径由已关闭票 62 证明，协调者接受。
+- 交接落实：票 51 `Buffers::before_overwrite` 门控在原生 WebView 观察到（`63-03`，buffer_decision 记为 discard），即票 51 第 3 项在真实写入者上的落地证据之一；票 62 的批次读取与 `current≠result` 暂缓依据、`WriteCoordinator` 写入、恢复来源标示；票 59 的 collection Pending 检查。
+- 保留：存储层与骨架同写无单独 RED、Unknown 用例实现后补等 TDD 偏差；两次 hook 首次失败（负载下 `when_the_gateway_dies_mid_command…` 偶发、票据未格式化），原始输出在 `checks/`——前者交协调者偶发诊断；mutator 剩余 `review.rs:474` 判等价、`review.rs:184` 属票 62 既有代码。限制：逐项核对缩小但不消除写入竞争窗口、非跨文件事务；门控回答前 restore 持有写入归属；只改权限位不算冲突；「合并」为用户手动编辑。原生观察为 ad-hoc debug 构建，不代表 Tier A。
+- 本次关闭不改父票 47，不代表 P1 阶段或 18 行验收通过；未推送、未写 GitHub。
+
 ## Comments
 
 - 2026-11-03：用户确认 29 张纵向切片后，本票作为 47 的子票在本地发布；标题、范围与直接依赖沿用已确认方案。未认领、未实施、未提交、未推送或写 GitHub，父票 47 保持不变。
@@ -40,3 +85,6 @@ Updated: 2026-11-04（认领实施）
 - 2026-11-03：票 62 交接（协调者登记）：批次结果是与基线同构的检查点，经 `CoreStore::review_batch`、`checkpoint_objects` 读取；`Review::batches` 给出每项改动的 baseline／result／current，`current ≠ result` 即有后续改动，可作整批暂缓依据；恢复写入走 `WriteCoordinator`，不删改 `change_acceptance` 记录，并记录恢复来源供 `review::sources` 标示（否则显示为「归属不确定」）。
 - 2026-11-04：票 59 交接（协调者登记）：恢复前须看 `RunSummary.unsettled_processes` 或 ToolCall 的 `collection` 是否为 Pending——收束未确认的命令仍持有写入归属（`hold_until_settled`），不得在其上恢复。
 - 2026-11-04：前置已关闭，认领实施；本票分支 `codex/p1-63-checkpoint-restore`。未推送、未写 GitHub。
+- 2026-11-04：实施完成（`fa5887a9`、`9b826429`），Delivery record 与交付目录已记录；State 保持 open，待协调者整合核对。未推送、未写 GitHub。
+- 2026-11-04：整合（merger 登记）：合并提交 `b604df72`（`codex/p1-remaining` 52ed75eb 并入本票，无文本冲突）；最终迁移序号为第 23 条（`-- 票 63：` checkpoint_restore、restore_item），集成分支原有 22 条原位不动。验证：`cargo test -p durio-desktop` 505 通过／14 忽略、`pnpm -r typecheck`、`pnpm protocol:check`、desktop 前端 254/254，hook `pnpm check` 通过，见 `deliveries/63-checkpoint-restore/checks/merge-1/pre-commit.txt`。
+- 2026-11-04：协调者整合核对通过，本地 closed／completed，清除认领；见 Closeout record。

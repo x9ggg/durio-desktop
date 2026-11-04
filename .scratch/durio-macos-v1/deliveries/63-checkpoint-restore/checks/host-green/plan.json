@@ -1,0 +1,42 @@
+{
+  "argv": [
+    "cargo",
+    "test",
+    "-p",
+    "durio-desktop",
+    "--",
+    "--color",
+    "never",
+    "restore::tests::",
+    "the_turn_after_a_restore_tells_the_provider_the_restored_paths_are_out_of_date",
+    "upgrading_the_previous_core_store_keeps_its_runs_and_makes_up_no_baseline"
+  ],
+  "parser": "cargo",
+  "phase": "green",
+  "inputs": [
+    "apps/desktop/src-tauri/src",
+    "crates",
+    "packages/gateway/src",
+    "scripts/fake-upstream",
+    "Cargo.toml",
+    "Cargo.lock",
+    "pnpm-lock.yaml"
+  ],
+  "expectedTests": [
+    "restore::tests::rejecting_a_whole_batch_restores_its_baseline_exactly_and_leaves_everything_else",
+    "restore::tests::one_later_change_holds_the_whole_batch_until_the_user_restores_only_the_clean_items",
+    "restore::tests::a_later_object_at_the_same_name_is_neither_overwritten_nor_deleted",
+    "restore::tests::missing_restore_material_is_a_conflict_not_a_guess",
+    "restore::tests::an_unconfirmed_result_cannot_be_restored",
+    "restore::tests::a_failure_part_way_reports_each_item_as_it_really_ended",
+    "restore::tests::a_restore_does_not_start_while_any_writer_still_holds_the_workspace",
+    "restore::tests::an_unsaved_buffer_on_a_target_is_asked_about_before_anything_is_written",
+    "restore::tests::a_restore_makes_earlier_acceptances_history_even_for_the_same_content",
+    "restore::tests::an_interrupted_restore_reads_back_as_interrupted_with_unknown_items",
+    "restore::tests::the_next_turn_after_a_restore_tells_the_provider_what_was_restored",
+    "run_manager::tests::turns::the_turn_after_a_restore_tells_the_provider_the_restored_paths_are_out_of_date",
+    "store::batches::tests::upgrading_the_previous_core_store_keeps_its_runs_and_makes_up_no_baseline"
+  ],
+  "timeoutMs": 900000,
+  "environment": "macOS arm64；本机固定 Node/Pi；假上游与合成凭证"
+}

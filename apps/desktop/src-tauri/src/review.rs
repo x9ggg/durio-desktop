@@ -28,7 +28,7 @@ use sha2::{Digest, Sha256};
 use crate::baseline;
 use crate::blob_store::{BlobStore, hex};
 use crate::redact::Redactor;
-use crate::store::{BaselineObject, CoreStore, ReviewBatch, WrittenSave};
+use crate::store::{BaselineObject, CoreStore, RestoredWrite, ReviewBatch, WrittenSave};
 
 /// Inline Diff 按文本比较的上限；更大的文件只比较版本。
 const DIFF_BYTES: usize = 5 * 1024 * 1024;
@@ -55,23 +55,29 @@ pub struct Review {
     blobs: Arc<BlobStore>,
 }
 
-/// 一项改动：基线与结果比较得出。
+/// 一项改动：基线与结果比较得出（63 恢复据此预检）。
 #[derive(Debug, Clone, PartialEq, Eq)]
-struct Change {
-    path: String,
-    kind: ChangeKind,
+pub(crate) struct Change {
+    pub(crate) path: String,
+    pub(crate) kind: ChangeKind,
     /// 基线中对应的路径（重命名时是原路径）。
-    baseline_path: String,
-    baseline: ObjectVersion,
-    result: Option<ObjectVersion>,
+    pub(crate) baseline_path: String,
+    pub(crate) baseline: ObjectVersion,
+    pub(crate) result: Option<ObjectVersion>,
 }
 
-/// 已收束批次的记录，从核心库一次读出：结果捕获时间、改动、接受，以及各改动路径上的用户保存。
+/// 已收束批次的记录，从核心库一次读出：结果捕获时间、改动、接受，以及各改动路径上的用户保存与恢复写入。
 struct Settled {
     captured_at: i64,
     changes: Vec<Change>,
     acceptances: Vec<(String, Acceptance)>,
-    saves: Vec<Vec<WrittenSave>>,
+    writes: Vec<Writes>,
+}
+
+/// 一个改动路径上有记录的写入：用户保存（票 51）与恢复（票 63）。
+struct Writes {
+    saves: Vec<WrittenSave>,
+    restores: Vec<RestoredWrite>,
 }
 
 impl Settled {
@@ -96,7 +102,9 @@ impl Review {
             Some(settled) => files(&row, &settled),
             None => Vec::new(),
         };
+        let restores = self.store()?.restores(&row.id).map_err(unread)?;
         Ok(BatchReview {
+            restores,
             result: row.result.map(|(checkpoint_id, captured_at)| BatchResult {
                 checkpoint_id,
                 captured_at,
@@ -192,26 +200,26 @@ impl Review {
 
     /// 已收束（结果已记下）批次的记录；写入者仍持有归属或结果没能记下时为 None。
     fn settled(&self, row: &ReviewBatch) -> Result<Option<Settled>, String> {
-        let Some((result_id, captured_at)) = &row.result else {
+        let store = self.store()?;
+        let Some((changes, captured_at)) = batch_changes(&store, row)? else {
             return Ok(None);
         };
-        let store = self.store()?;
-        let changes = changes(
-            versions(store.checkpoint_objects(&row.baseline_id).map_err(unread)?),
-            versions(store.checkpoint_objects(result_id).map_err(unread)?),
-            store.checkpoint_gaps(result_id).map_err(unread)?,
-        );
         let root = Path::new(&row.root_path);
-        let saves = changes
+        let writes = changes
             .iter()
-            .map(|c| store.written_saves(&saved_path(root, &c.path)))
+            .map(|c| {
+                Ok(Writes {
+                    saves: store.written_saves(&saved_path(root, &c.path))?,
+                    restores: store.restored_writes(&row.id, &c.path)?,
+                })
+            })
             .collect::<rusqlite::Result<_>>()
             .map_err(unread)?;
         Ok(Some(Settled {
-            captured_at: *captured_at,
+            captured_at,
             acceptances: store.acceptances(&row.id).map_err(unread)?,
             changes,
-            saves,
+            writes,
         }))
     }
 
@@ -224,14 +232,30 @@ fn unread(e: rusqlite::Error) -> String {
     format!("读取审阅记录失败：{e}")
 }
 
+/// 已收束批次的改动与结果捕获时间；写入者仍持有归属或结果没能记下时为 None。
+pub(crate) fn batch_changes(
+    store: &CoreStore,
+    row: &ReviewBatch,
+) -> Result<Option<(Vec<Change>, i64)>, String> {
+    let Some((result_id, captured_at)) = &row.result else {
+        return Ok(None);
+    };
+    let changes = changes(
+        versions(store.checkpoint_objects(&row.baseline_id).map_err(unread)?),
+        versions(store.checkpoint_objects(result_id).map_err(unread)?),
+        store.checkpoint_gaps(result_id).map_err(unread)?,
+    );
+    Ok(Some((changes, *captured_at)))
+}
+
 /// 审阅中的各文件：此刻的磁盘版本、来源标示与审阅状态。
 fn files(row: &ReviewBatch, settled: &Settled) -> Vec<ReviewFile> {
     let root = Path::new(&row.root_path);
     settled
         .changes
         .iter()
-        .zip(&settled.saves)
-        .map(|(change, saves)| {
+        .zip(&settled.writes)
+        .map(|(change, writes)| {
             let current = disk(root, &change.path);
             let window = (row.opened_at, settled.captured_at);
             let accepted: Vec<_> = settled
@@ -245,8 +269,8 @@ fn files(row: &ReviewBatch, settled: &Settled) -> Vec<ReviewFile> {
                 change: change.kind.clone(),
                 baseline: change.baseline.clone(),
                 result: change.result.clone(),
-                sources: sources(saves, window, change.result.as_ref(), &current),
-                review: review_state(&accepted, &current),
+                sources: sources(writes, window, change.result.as_ref(), &current),
+                review: review_state(&accepted, &current, &writes.restores),
                 current,
             }
         })
@@ -430,14 +454,16 @@ fn unique_files(changes: &[Change], kind: &ChangeKind) -> BTreeMap<String, Strin
         .collect()
 }
 
-/// 来源标示（见模块说明）。`window` 是批次建立到结果捕获的时间（毫秒）。
+/// 来源标示（见模块说明）。`window` 是批次建立到结果捕获的时间（毫秒）。结果之后内容变了、或有恢复写入时，
+/// 此刻的内容由最近一次有记录的写入（保存或恢复）说明；说明不了的变化是「归属不确定」。
 fn sources(
-    saves: &[WrittenSave],
+    writes: &Writes,
     (opened_at, captured_at): (i64, i64),
     result: Option<&ObjectVersion>,
     current: &DiskObject,
 ) -> Vec<ChangeSource> {
-    let during = saves
+    let during = writes
+        .saves
         .iter()
         .any(|s| (opened_at..=captured_at).contains(&s.ended_at));
     let now = match current {
@@ -445,27 +471,56 @@ fn sources(
         DiskObject::Unreadable { .. } => None,
     };
     let changed_after = result.is_some_and(|result| now.is_some_and(|now| now != result));
-    let saved_after = saves
-        .iter()
-        .rfind(|s| s.ended_at >= captured_at)
-        .is_some_and(
-            |s| matches!(now, Some(ObjectVersion::File { sha256, .. }) if *sha256 == s.sha256),
-        );
-    let yours = changed_after && saved_after;
+    let restored_after = writes.restores.iter().any(|r| r.ended_at >= captured_at);
+    let explained = (changed_after || restored_after)
+        .then(|| latest_writer(writes, captured_at, now))
+        .flatten();
     let mut sources = Vec::new();
-    if during || yours {
+    if during || explained == Some(ChangeSource::IncludesYourEdits) {
         sources.push(ChangeSource::IncludesYourEdits);
     }
-    if changed_after && !yours {
+    if explained == Some(ChangeSource::Restored) {
+        sources.push(ChangeSource::Restored);
+    }
+    if changed_after && explained.is_none() {
         sources.push(ChangeSource::AttributionUncertain);
     }
     sources
 }
 
-/// 此刻磁盘版本被接受过即为已接受（取最近的一次）；否则待审阅，并带上最近一次（对别的版本的）接受。
-fn review_state(accepted: &[&Acceptance], current: &DiskObject) -> ReviewState {
+/// 结果之后最近一次有记录的写入（同一毫秒时保存在后）写下的正是此刻的内容时，它的来源。
+fn latest_writer(
+    writes: &Writes,
+    captured_at: i64,
+    now: Option<&ObjectVersion>,
+) -> Option<ChangeSource> {
+    let save = writes.saves.iter().rfind(|s| s.ended_at >= captured_at);
+    let restore = writes.restores.iter().rfind(|r| r.ended_at >= captured_at);
+    let save_is_latest = save.map(|s| s.ended_at) >= restore.map(|r| r.ended_at);
+    match (save, restore) {
+        (Some(save), _) if save_is_latest => {
+            let saved =
+                matches!(now, Some(ObjectVersion::File { sha256, .. }) if *sha256 == save.sha256);
+            saved.then_some(ChangeSource::IncludesYourEdits)
+        }
+        (_, Some(restore)) => (now == Some(&restore.version)).then_some(ChangeSource::Restored),
+        _ => None,
+    }
+}
+
+/// 此刻磁盘版本被接受过即为已接受（取最近的一次）；否则待审阅，并带上最近一次（对别的版本的）接受。恢复写入
+/// 产生新版本：在最近一次恢复写入这个路径之前的接受只是历史，即使内容相同也不作用于现在。
+fn review_state(
+    accepted: &[&Acceptance],
+    current: &DiskObject,
+    restores: &[RestoredWrite],
+) -> ReviewState {
+    let since = restores.last().map_or(i64::MIN, |r| r.ended_at);
     let matching = match current {
-        DiskObject::Read { version } => accepted.iter().rev().find(|a| a.version == *version),
+        DiskObject::Read { version } => accepted
+            .iter()
+            .rev()
+            .find(|a| a.version == *version && a.accepted_at > since),
         DiskObject::Unreadable { .. } => None,
     };
     match matching {
@@ -483,7 +538,7 @@ fn saved_path(root: &Path, rel: &str) -> String {
     root.join(rel).display().to_string()
 }
 
-fn disk(root: &Path, rel: &str) -> DiskObject {
+pub(crate) fn disk(root: &Path, rel: &str) -> DiskObject {
     match read_object(root, rel) {
         Ok((version, _)) => DiskObject::Read { version },
         Err(detail) => DiskObject::Unreadable { detail },
@@ -571,4 +626,4 @@ fn text_side(version: ObjectVersion, bytes: Vec<u8>) -> DiffSide {
 }
 
 #[cfg(test)]
-mod tests;
+pub(crate) mod tests;

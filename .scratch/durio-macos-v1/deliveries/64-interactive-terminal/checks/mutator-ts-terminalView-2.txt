@@ -1,0 +1,78 @@
+Wrote /private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/t64m/.metrics/mutate/durio_desktop/store/terminals.edn
+Wrote /private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/t64m/.metrics/mutate/durio_desktop/store/terminals/CoreStore.edn
+Wrote /private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/t64m/.metrics/mutate/durio_desktop/terminal.edn
+Wrote /private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/t64m/.metrics/mutate/durio_desktop/terminal/Follow.edn
+Wrote /private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/t64m/.metrics/mutate/durio_desktop/terminal/Output.edn
+Wrote /private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/t64m/.metrics/mutate/durio_desktop/terminal/Terminals.edn
+Wrote /private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/t64m/.metrics/mutate/durio_supervisor/interactive.edn
+Wrote /private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/t64m/.metrics/mutate/durio_supervisor/interactive/Interactives.edn
+Wrote /private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/t64m/.metrics/mutate/durio_supervisor/interactive/Spawn.edn
+Wrote /private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/t64m/.metrics/mutate/terminalView.edn
+Wrote /private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/t64m/.metrics/mutate/terminalView.OutputFeed.edn
+KILLED    apps/desktop/src/terminalView.ts:23 && -> ||
+KILLED    apps/desktop/src/terminalView.ts:23 === -> !==
+KILLED    apps/desktop/src/terminalView.ts:24 && -> ||
+KILLED    apps/desktop/src/terminalView.ts:33 === -> !==
+KILLED    apps/desktop/src/terminalView.ts:48 === -> !==
+KILLED    apps/desktop/src/terminalView.ts:49 === -> !==
+KILLED    apps/desktop/src/terminalView.ts:50 === -> !==
+KILLED    apps/desktop/src/terminalView.ts:50 0 -> 1
+KILLED    apps/desktop/src/terminalView.ts:54 !== -> ===
+KILLED    apps/desktop/src/terminalView.ts:54 && -> ||
+KILLED    apps/desktop/src/terminalView.ts:54 !== -> ===
+KILLED    apps/desktop/src/terminalView.ts:59 ?. -> .
+KILLED    apps/desktop/src/terminalView.ts:59 === -> !==
+KILLED    apps/desktop/src/terminalView.ts:65 === -> !==
+KILLED    apps/desktop/src/terminalView.ts:66 !== -> ===
+KILLED    apps/desktop/src/terminalView.ts:69 && -> ||
+KILLED    apps/desktop/src/terminalView.ts:69 delete !
+KILLED    apps/desktop/src/terminalView.ts:70 delete !
+KILLED    apps/desktop/src/terminalView.ts:70 ?. -> .
+KILLED    apps/desktop/src/terminalView.ts:70 === -> !==
+KILLED    apps/desktop/src/terminalView.ts:91 === -> !==
+KILLED    apps/desktop/src/terminalView.ts:92 delete -
+KILLED    apps/desktop/src/terminalView.ts:92 1 -> 0
+KILLED    apps/desktop/src/terminalView.ts:92 ?. -> .
+KILLED    apps/desktop/src/terminalView.ts:92 ?? -> ||
+KILLED    apps/desktop/src/terminalView.ts:92 delete -
+KILLED    apps/desktop/src/terminalView.ts:92 1 -> 0
+KILLED    apps/desktop/src/terminalView.ts:92 + -> -
+KILLED    apps/desktop/src/terminalView.ts:92 1 -> 0
+KILLED    apps/desktop/src/terminalView.ts:95 < -> <=
+KILLED    apps/desktop/src/terminalView.ts:99 !== -> ===
+KILLED    apps/desktop/src/terminalView.ts:99 || -> &&
+KILLED    apps/desktop/src/terminalView.ts:99 < -> <=
+KILLED    apps/desktop/src/terminalView.ts:99 false -> true
+KILLED    apps/desktop/src/terminalView.ts:101 + -> -
+KILLED    apps/desktop/src/terminalView.ts:101 1 -> 0
+KILLED    apps/desktop/src/terminalView.ts:102 true -> false
+KILLED    apps/desktop/src/terminalView.ts:111 0 -> 1
+KILLED    apps/desktop/src/terminalView.ts:112 === -> !==
+KILLED    apps/desktop/src/terminalView.ts:114 === -> !==
+KILLED    apps/desktop/src/terminalView.ts:119 === -> !==
+KILLED    apps/desktop/src/terminalView.ts:165 === -> !==
+KILLED    apps/desktop/src/terminalView.ts:177 === -> !==
+KILLED    apps/desktop/src/terminalView.ts:205 && -> ||
+KILLED    apps/desktop/src/terminalView.ts:214 false -> true
+KILLED    apps/desktop/src/terminalView.ts:221 false -> true
+KILLED    apps/desktop/src/terminalView.ts:221 true -> false
+Function         Namespace                Killed  Survived  Uncovered  Sites   Score
+------------------------------------------------------------------------------------
+constructor      terminalView.OutputFeed       0         0          0      0    n/a
+rowLabels        terminalView                  0         0          0      0    n/a
+screenCaption    terminalView                  0         0          0      0    n/a
+accept           terminalView.OutputFeed       7         0          0      7 100.0%
+answerNotice     terminalView                  1         0          0      1 100.0%
+endedStop        terminalView                  3         0          0      3 100.0%
+exitText         terminalView                  4         0          0      4 100.0%
+followScreen     terminalView                  4         0          0      4 100.0%
+followTerminals  terminalView                  1         0          0      1 100.0%
+rendered         terminalView                  3         0          0      3 100.0%
+replay           terminalView.OutputFeed      10         0          0     10 100.0%
+shownTerminal    terminalView                  1         0          0      1 100.0%
+stateText        terminalView                  1         0          0      1 100.0%
+terminalControls terminalView                  7         0          0      7 100.0%
+terminalStatus   terminalView                  3         0          0      3 100.0%
+unsettled        terminalView                  2         0          0      2 100.0%
+------------------------------------------------------------------------------------
+Total                                         47         0          0     47  100.0%

@@ -4,14 +4,14 @@ ID: 65
 Type: task
 Status: ready-for-agent
 State: open
-Assignee: none
+Assignee: Claude Code 本地会话（2026-11-04 起由 P1 剩余票协调者派发 implementer 子 agent；分支 codex/p1-65-development-server，自集成分支 codex/p1-remaining 认领提交起）
 Blocked by: 64
 Parent: 47
 Stage: P1
 GitHub: none
 GitHub last known: not-created
 Sync: pending（仅本地发布；恢复后按真实映射同步正文、父子及阻塞关系）
-Updated: 2026-11-03
+Updated: 2026-11-04（认领实施）
 
 父规格：[47：P1 创建并运行](47-p1-create-and-run.md)。沿用其已确认范围、领域契约、验证规则与授权边界；编号为本地编号。
 
@@ -36,3 +36,5 @@ Updated: 2026-11-03
 ## Comments
 
 - 2026-11-03：用户确认 29 张纵向切片后，本票作为 47 的子票在本地发布；标题、范围与直接依赖沿用已确认方案。未认领、未实施、未提交、未推送或写 GitHub，父票 47 保持不变。
+- 2026-11-04：票 64 交接（协调者登记）：长期进程复用终端实例模型（`terminal_session`／`terminal_instance`、实例绑定的输入／尺寸／停止、旧实例拒绝）与监督器 `Spawn`／`Stop`／`stop_session`（组长进程组后收束整个会话，仍有成员则未确认并保持占用）；授权变化后已运行实例显示「待重启生效」（票 57）。用户终端不取 Agent 写入归属（票 09 第 46／172 行），由 Agent 启动的开发服务器是否持有写入归属须按票 10 第 78 行判断（`dev server` 名称不是只读证明）。
+- 2026-11-04：前置 64 已关闭，认领实施；本票分支 `codex/p1-65-development-server`。未推送、未写 GitHub。

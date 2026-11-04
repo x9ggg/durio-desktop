@@ -1,0 +1,25 @@
+pass       16 /       40
+/Users/nineofour/.codex/worktrees/durio-p1-fix-flakes-2/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-fix-flakes-2/repro/mechanism-before-both-visible-4x10/w1-r1.log
+/Users/nineofour/.codex/worktrees/durio-p1-fix-flakes-2/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-fix-flakes-2/repro/mechanism-before-both-visible-4x10/w1-r10.log
+/Users/nineofour/.codex/worktrees/durio-p1-fix-flakes-2/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-fix-flakes-2/repro/mechanism-before-both-visible-4x10/w1-r2.log
+/Users/nineofour/.codex/worktrees/durio-p1-fix-flakes-2/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-fix-flakes-2/repro/mechanism-before-both-visible-4x10/w1-r5.log
+/Users/nineofour/.codex/worktrees/durio-p1-fix-flakes-2/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-fix-flakes-2/repro/mechanism-before-both-visible-4x10/w1-r6.log
+/Users/nineofour/.codex/worktrees/durio-p1-fix-flakes-2/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-fix-flakes-2/repro/mechanism-before-both-visible-4x10/w1-r8.log
+/Users/nineofour/.codex/worktrees/durio-p1-fix-flakes-2/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-fix-flakes-2/repro/mechanism-before-both-visible-4x10/w1-r9.log
+/Users/nineofour/.codex/worktrees/durio-p1-fix-flakes-2/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-fix-flakes-2/repro/mechanism-before-both-visible-4x10/w2-r1.log
+/Users/nineofour/.codex/worktrees/durio-p1-fix-flakes-2/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-fix-flakes-2/repro/mechanism-before-both-visible-4x10/w2-r5.log
+/Users/nineofour/.codex/worktrees/durio-p1-fix-flakes-2/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-fix-flakes-2/repro/mechanism-before-both-visible-4x10/w2-r7.log
+/Users/nineofour/.codex/worktrees/durio-p1-fix-flakes-2/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-fix-flakes-2/repro/mechanism-before-both-visible-4x10/w3-r10.log
+/Users/nineofour/.codex/worktrees/durio-p1-fix-flakes-2/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-fix-flakes-2/repro/mechanism-before-both-visible-4x10/w3-r3.log
+/Users/nineofour/.codex/worktrees/durio-p1-fix-flakes-2/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-fix-flakes-2/repro/mechanism-before-both-visible-4x10/w3-r4.log
+/Users/nineofour/.codex/worktrees/durio-p1-fix-flakes-2/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-fix-flakes-2/repro/mechanism-before-both-visible-4x10/w3-r6.log
+/Users/nineofour/.codex/worktrees/durio-p1-fix-flakes-2/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-fix-flakes-2/repro/mechanism-before-both-visible-4x10/w3-r8.log
+/Users/nineofour/.codex/worktrees/durio-p1-fix-flakes-2/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-fix-flakes-2/repro/mechanism-before-both-visible-4x10/w3-r9.log
+/Users/nineofour/.codex/worktrees/durio-p1-fix-flakes-2/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-fix-flakes-2/repro/mechanism-before-both-visible-4x10/w4-r1.log
+/Users/nineofour/.codex/worktrees/durio-p1-fix-flakes-2/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-fix-flakes-2/repro/mechanism-before-both-visible-4x10/w4-r10.log
+/Users/nineofour/.codex/worktrees/durio-p1-fix-flakes-2/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-fix-flakes-2/repro/mechanism-before-both-visible-4x10/w4-r3.log
+/Users/nineofour/.codex/worktrees/durio-p1-fix-flakes-2/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-fix-flakes-2/repro/mechanism-before-both-visible-4x10/w4-r4.log
+/Users/nineofour/.codex/worktrees/durio-p1-fix-flakes-2/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-fix-flakes-2/repro/mechanism-before-both-visible-4x10/w4-r5.log
+/Users/nineofour/.codex/worktrees/durio-p1-fix-flakes-2/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-fix-flakes-2/repro/mechanism-before-both-visible-4x10/w4-r7.log
+/Users/nineofour/.codex/worktrees/durio-p1-fix-flakes-2/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-fix-flakes-2/repro/mechanism-before-both-visible-4x10/w4-r8.log
+/Users/nineofour/.codex/worktrees/durio-p1-fix-flakes-2/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-fix-flakes-2/repro/mechanism-before-both-visible-4x10/w4-r9.log
