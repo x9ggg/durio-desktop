@@ -145,7 +145,7 @@ impl Spawn {
             .map(|(stream, reader)| relay(exec_id, stream, reader, frames.clone()))
             .collect();
         let feeding = tokio::spawn(feed(controls, input, controller));
-        let (group, plan) = collect(leader, stopped).await;
+        let (group, plan, requested) = collect(leader, stopped).await;
         // 组长在 setsid 时开了新会话（会话号即组长 pid）：作业控制放进别的进程组的作业也在其中。组长尚未回收，
         // 会话号不会被复用。
         let session = durio_platform::stop_session(&platform, leader, plan).await;
@@ -156,7 +156,9 @@ impl Spawn {
             _ => None,
         };
         drain(readers, &collection).await;
-        if status.is_some() && !entered.read_to_end(&mut Vec::new()).is_ok_and(|n| n > 0) {
+        // 没有进入边界的确认：自行退出即进不了边界；被停止时只是停在进入之前，回报真实的退出（信号）。
+        let entered = entered.read_to_end(&mut Vec::new()).is_ok_and(|n| n > 0);
+        if status.is_some() && !entered && !requested {
             return Err("无法进入执行边界，命令未运行".into());
         }
         Ok((exit_of(status)?, collection_of(collection)))

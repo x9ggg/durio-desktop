@@ -780,3 +780,42 @@ async fn a_collection_reported_while_its_session_still_runs_is_recorded_as_uncon
     })
     .await;
 }
+
+#[tokio::test]
+async fn an_instance_that_never_started_does_not_occupy_its_session() {
+    let fx = fx().await;
+    let started = fx.start(pipes("exit 0")).await;
+    let session = started.session_id.clone();
+    fx.ended(&session).await;
+    let grant = fx
+        .store
+        .lock()
+        .unwrap()
+        .terminal(&session)
+        .unwrap()
+        .unwrap()
+        .grant;
+    fx.store
+        .lock()
+        .unwrap()
+        .add_terminal_instance(&NewInstance {
+            id: "synthetic-never-started",
+            session_id: &session,
+            grant: &grant,
+            access: &[],
+        })
+        .unwrap();
+    let follow = Follow {
+        store: fx.store.clone(),
+        outputs: Arc::default(),
+        notify: Arc::new(|_| {}),
+        session_id: session.clone(),
+        instance_id: "synthetic-never-started".into(),
+    };
+    follow.end(ExecOutcome::StartFailed(
+        "无法进入执行边界，命令未运行".into(),
+    ));
+
+    let restarted = fx.terminals.restart(&session, None).await.unwrap();
+    assert_eq!(restarted.instance.seq, 3);
+}

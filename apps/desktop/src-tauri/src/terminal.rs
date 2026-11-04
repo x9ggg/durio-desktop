@@ -23,7 +23,7 @@ use durio_protocol::app::{AccessSource, GrantedAccess};
 use durio_protocol::supervisor::{ExecutionGrant, OutputStream, ProcessCollection, TermSize};
 use durio_protocol::terminal::{
     StartTerminal, TerminalAnswer, TerminalChanged, TerminalChunk, TerminalMode, TerminalOutput,
-    TerminalView,
+    TerminalState, TerminalView,
 };
 use tokio::sync::{mpsc, watch};
 
@@ -204,9 +204,11 @@ impl Terminals {
         }
         let latest = self.record(session_id)?;
         let instance = &latest.view.instance;
-        match (instance.ended_at, &instance.collection) {
-            (None, _) => Err("旧实例尚未结束，未启动新实例".into()),
-            (Some(_), Some(ProcessCollection::Collected { .. })) => Ok(latest),
+        match (instance.ended_at, &instance.collection, &instance.state) {
+            (None, ..) => Err("旧实例尚未结束，未启动新实例".into()),
+            (Some(_), Some(ProcessCollection::Collected { .. }), _) => Ok(latest),
+            // 没有启动：没有可收束的进程组，不占用。
+            (Some(_), None, TerminalState::StartFailed { .. }) => Ok(latest),
             _ => Err("旧实例的进程组收束未确认，未启动新实例".into()),
         }
     }

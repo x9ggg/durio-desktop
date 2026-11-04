@@ -276,7 +276,7 @@ async fn execute(
         let _ = output.read_to_end(&mut bytes);
         bytes
     });
-    let (collection, _) = collect(leader, stopped).await;
+    let (collection, _, _) = collect(leader, stopped).await;
     // 组长已退出才回收（此前一直未回收，组号不会被复用）。
     let status = match platform.child_exited(leader) {
         Ok(true) => Some(child.wait().await),
@@ -336,15 +336,15 @@ fn exit_of(
 
 /// 等组长退出或收到停止请求，然后收束整个进程组；组长只观察、不回收。
 /// 停止：先协作、宽限期满再强制。自行结束：组里残留的成员强制终止（没有后台作业）。
-/// 同时返回所用的宽限期（交互进程收束会话时沿用）。
-async fn collect(leader: u32, stopped: oneshot::Receiver<Duration>) -> (GroupStop, StopPlan) {
+/// 同时返回所用的宽限期（交互进程收束会话时沿用）与是否因停止请求而收束。
+async fn collect(leader: u32, stopped: oneshot::Receiver<Duration>) -> (GroupStop, StopPlan, bool) {
     let platform = durio_platform::current();
     let mut exit = tokio::task::spawn_blocking(move || {
         let _ = durio_platform::current().wait_child_exited(leader);
     });
-    let grace = tokio::select! {
-        _ = &mut exit => Duration::ZERO,
-        grace = stopped => grace.unwrap_or(Duration::ZERO),
+    let (grace, requested) = tokio::select! {
+        _ = &mut exit => (Duration::ZERO, false),
+        grace = stopped => (grace.as_ref().map_or(Duration::ZERO, |g| *g), grace.is_ok()),
     };
     let plan = StopPlan {
         grace,
@@ -353,6 +353,7 @@ async fn collect(leader: u32, stopped: oneshot::Receiver<Duration>) -> (GroupSto
     (
         stop_group(&platform, leader, Leader::Owned, plan).await,
         plan,
+        requested,
     )
 }
 
