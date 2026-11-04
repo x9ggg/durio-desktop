@@ -125,3 +125,4 @@ Implementation commits: `fae5f3d4`（实现、测试与生成的协议）；记�
 - 2026-11-04：前置 58、59、60 已关闭，认领实施；本票分支 `codex/p1-61-pi-coding-tools`。未推送、未写 GitHub。
 - 2026-11-04：implementer 交付 `fae5f3d4`（见 Delivery record）；最终提交上的 `pnpm check` 因并行票 64 遗留的孤儿压力进程造成的负载未能通过，已如实记录，待负载恢复后补跑。未推送、未写 GitHub。
 - 2026-11-04：按协调者核对意见补交 `43102f74`（经 hook）：最终树 `pnpm check` 补跑通过；验收④改为七工具 × 五控制的表驱动用例并以手工变异核对；Pi read 的路径探测与越界拒绝措辞确为范围边界缺陷，已先 RED 后修复；`run_manager` 文件工具代码 mutator 补跑后全部杀死。上文原句保留，更正见「更正与补充」。
+- 2026-11-04：merger 整合：合并提交 `31e4c532` 把集成分支 `codex/p1-remaining`（`d7c3860b`，含票 63、64 与两轮负载偶发修复）并入本票；本票 `tool_step` 迁移移到票 63（第 23 条）、票 64（第 24 条）之后，最终为第 25 条；控制协议 `PROTOCOL_VERSION` 为 7（`protocol:gen` 无差异，`protocol:check` 通过）。合并树上 `cargo test --workspace`、`pnpm -r typecheck`、gateway／desktop node 测试与 hook 的 `pnpm check` 均通过，输出见 `deliveries/61-pi-coding-tools/checks/merge-1/`。未推送、未写 GitHub。
