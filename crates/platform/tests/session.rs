@@ -62,8 +62,11 @@ async fn a_session_lists_its_members_across_process_groups() {
         session
     );
 
+    assert!(
+        platform.signal_process(job, GroupSignal::Kill).unwrap(),
+        "a live process is signalled"
+    );
     leader.kill().await.unwrap();
-    platform.signal_process(job, GroupSignal::Kill).unwrap();
     leader.wait().await.unwrap();
 }
 

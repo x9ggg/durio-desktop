@@ -788,7 +788,10 @@ async fn run_channel(
     let ended = loop {
         tokio::select! {
             op = ops.recv() => {
-                let Some(op) = op else { break RUN_ENDED.to_owned() };
+                // 句柄已丢弃：关闭时带了原因（与关闭同时到达、先被选中）就用它。
+                let Some(op) = op else {
+                    break closed.try_recv().unwrap_or_else(|_| RUN_ENDED.to_owned());
+                };
                 if let Err(e) = forward(op, &mut write, &mut waiting).await {
                     break format!("向执行监督器写入失败：{e}");
                 }

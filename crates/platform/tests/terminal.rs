@@ -5,6 +5,11 @@ use std::os::fd::AsRawFd;
 use durio_platform::Platform;
 
 fn size_of(fd: &impl AsRawFd) -> (u16, u16) {
+    let size = winsize_of(fd);
+    (size.ws_row, size.ws_col)
+}
+
+fn winsize_of(fd: &impl AsRawFd) -> libc::winsize {
     let mut size = libc::winsize {
         ws_row: 0,
         ws_col: 0,
@@ -16,7 +21,7 @@ fn size_of(fd: &impl AsRawFd) -> (u16, u16) {
         unsafe { libc::ioctl(fd.as_raw_fd(), libc::TIOCGWINSZ, &mut size) },
         0
     );
-    (size.ws_row, size.ws_col)
+    size
 }
 
 fn close_on_exec(fd: &impl AsRawFd) -> bool {
@@ -40,6 +45,12 @@ fn a_new_terminal_has_the_given_size_follows_a_resize_and_is_not_inherited() {
         .resize_terminal(std::os::fd::AsFd::as_fd(&terminal.controller), 30, 100)
         .unwrap();
     assert_eq!(size_of(&terminal.device), (30, 100));
+    let pixels = winsize_of(&terminal.device);
+    assert_eq!(
+        (pixels.ws_xpixel, pixels.ws_ypixel),
+        (0, 0),
+        "no pixel size is claimed"
+    );
     assert!(close_on_exec(&terminal.controller) && close_on_exec(&terminal.device));
 }
 
