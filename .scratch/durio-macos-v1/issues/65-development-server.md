@@ -3,15 +3,16 @@
 ID: 65
 Type: task
 Status: ready-for-agent
-State: open
-Assignee: Claude Code 本地会话（2026-11-04 起由 P1 剩余票协调者派发 implementer 子 agent；分支 codex/p1-65-development-server，自集成分支 codex/p1-remaining 认领提交起）
+State: closed
+Resolution: completed（协调者在集成分支核对通过后本地关闭；属本轮授权的技术交付，不代表 P1 用户验收）
+Assignee: none
 Blocked by: 64
 Parent: 47
 Stage: P1
 GitHub: none
 GitHub last known: not-created
 Sync: pending（仅本地发布；恢复后按真实映射同步正文、父子及阻塞关系）
-Updated: 2026-11-05（方案 A 接手交付，待协调者整合核对）
+Updated: 2026-11-05（协调者整合核对通过，本地关闭）
 Implementation commits: 34c79249, ff107689, fe3a4c25, 42cb370d；核对修复 482671cc；方案 A 62ff1f5f, 9d35ab40；接手补测 02b4ad31, bb89791e, 819dd985；记录见本票 Delivery record（含「方案 A」更新）与[交付 README](../deliveries/65-development-server/README.md)
 
 父规格：[47：P1 创建并运行](47-p1-create-and-run.md)。沿用其已确认范围、领域契约、验证规则与授权边界；编号为本地编号。
@@ -139,6 +140,28 @@ Implementation commits: 34c79249, ff107689, fe3a4c25, 42cb370d；核对修复 48
 - 受控自动开发下监听例外是否默认授予：用户已裁定不默认授予，按端口审批。
 - 无待授权项。
 
+## Closeout record（2026-11-05，本地关闭）
+
+- **整合**：
+  - 前任 implementer 交付用户手动路径后，协调者核对时退回两项：Run 绑定的设计问题（经 HITL 裁定为方案 A），以及应用退出时开发服务器成为孤儿（修复 `482671cc`）。
+  - 方案 A 由前任实现（`62ff1f5f`、`9d35ab40`）。前任失联后，由接手 implementer 在原 worktree 核对快照，补测（`02b4ad31`、`bb89791e`、`819dd985`）并写记录（`9a58119a`）。
+  - 经合并 `de90a83d` 并入集成分支，快进至 `53b2474f`。迁移最终为第 28、29 条，`PROTOCOL_VERSION` 为 8。合并 pre-commit PASS（`checks/merge-2/`）。
+- **协调者核对**：
+  - 原验收 ①–⑤ 都有自动用例。①②④⑤ 有用户路径的原生观察（`native/65-01`..`65-06`）。方案 A 第 1、2、4 项有 Agent 路径的原生观察（`native-2/65-a01`..`a04`）。
+  - 以下只有自动证据：Agent 路径的浏览器打开（与用户路径共用 `open_service`）、保存为 Workspace 规则、期限到达、应用退出时收束。协调者判定不需补原生观察：前两项与已原生观察的路径共用同一宿主命令，后两项由真实进程用例证明。
+  - `native-2` 的构建提交未被记录：截图晚于 `9d35ab40`；接手时工作区除文档外与该提交相同；之后的提交只加测试。协调者接受。
+  - Rust 变异按修正口径（共享 `CARGO_TARGET_DIR`、60 倍超时、单 worker）复核，结果在 `checks/mutator-65-corrected/`：67 个位点中 7 个补测杀死，9 个等价或不处理（理由见交付 README），抽样手工复核 4 个 KILLED 均成立。
+- **交接**：
+  - 给[票 66](66-background-job-handoff.md)：65 不提供保留／接管入口；Run 结束一律按原 Run 收束。66 接管时把实例 `owner` 由 `Run` 改为 `Job`，并建立 Job 自己的授权；`dev_server` 结果里的实例身份即接管对象；工作台对 Run 的实例拒绝重启。
+  - 给[票 73](73-window-and-quit.md)：应用退出时，Run 的一次性 bash 命令会存活 5 s 以上（`checks/probe-run-command-quit-head`）。原因是 `close_supervisors` 只关闭、不等待，属于退出协调收束的范围。
+- **保留，交最终评审**：
+  - 核心库写不下停止请求时，Run 结束不会停止它的服务。这是票 64「先记下再生效」的约定，接手调试时观察到，未存证据。
+  - 手工变异 `m65-end-run-before-finish` 存活（同一收束调用的重复）。
+  - `pre-commit-6` 的偶发失败未修。
+  - 前任 mutator 按旧口径报告的 KILLED 中，至少 3 个不成立。
+  - 原生观察为 ad-hoc debug 构建，不代表 Tier A。
+- 本次关闭不改父票 47，不代表 P1 阶段或 18 行验收通过；未推送、未写 GitHub。
+
 ## Comments
 
 - 2026-11-03：用户确认 29 张纵向切片后，本票作为 47 的子票在本地发布；标题、范围与直接依赖沿用已确认方案。未认领、未实施、未提交、未推送或写 GitHub，父票 47 保持不变。
@@ -148,3 +171,4 @@ Implementation commits: 34c79249, ff107689, fe3a4c25, 42cb370d；核对修复 48
 - 2026-11-04：按协调者核对意见：Run 绑定路径停在设计问题（`design-question.md`，待 HITL）；修复应用退出时开发服务器成为孤儿（`482671cc`）；原生观察重做见 `native-2/`。
 - 2026-11-05：前任 implementer 失联后由接手 implementer 在原 worktree 继续（快照核对一致）；方案 A 记录、补测 `02b4ad31`、`bb89791e` 与修正口径 mutator 见 Delivery record「方案 A」更新。State 保持 open，未推送、未写 GitHub、未合并集成分支。
 - 2026-11-05：merger 把集成分支 `codex/p1-remaining`（`4980eae2`）并入本票分支（`merge: integrate codex/p1-remaining into ticket 65`）。本票两条 `-- 票 65：` 迁移整体移到集成分支第 27 条（票 68）之后，保持原有先后，最终为**第 28 条**（`terminal_session.service_port`、`terminal_instance.service_address`／`service_ready_at`）与**第 29 条**（`terminal_instance.run_id`、重建 `workspace_rule` 容纳 `listen`）；集成分支对 `workspace_rule` 的定义（票 57 建表、票 59 加 `removed_at`）在重建中逐列保留，票 63、64、67、68 的迁移未引用该表。票 67／68 的两个升级夹具按迁移注释定位，现一并撤掉票 65 给终端表加的四列。`PROTOCOL_VERSION` 最终为 8。pre-commit 见 `checks/merge-2/`。
+- 2026-11-05：协调者整合核对通过，本地 closed／completed，清除认领；见 Closeout record。
