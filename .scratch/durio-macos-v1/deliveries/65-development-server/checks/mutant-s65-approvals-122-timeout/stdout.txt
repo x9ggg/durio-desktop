@@ -1,0 +1,18 @@
+
+running 1 test
+test approvals::tests::a_listen_exception_is_one_loopback_port_covered_and_widened_only_by_that_port ... FAILED
+
+failures:
+
+---- approvals::tests::a_listen_exception_is_one_loopback_port_covered_and_widened_only_by_that_port stdout ----
+
+thread 'approvals::tests::a_listen_exception_is_one_loopback_port_covered_and_widened_only_by_that_port' (66948305) panicked at apps/desktop/src-tauri/src/approvals/tests.rs:223:5:
+assertion failed: still_same(&resource, &fx.workspace)
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    approvals::tests::a_listen_exception_is_one_loopback_port_covered_and_widened_only_by_that_port
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 602 filtered out; finished in 0.00s
+

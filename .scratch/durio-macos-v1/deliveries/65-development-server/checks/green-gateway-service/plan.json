@@ -1,0 +1,26 @@
+{
+  "argv": [
+    "apps/desktop/sidecars/node/bin/node",
+    "--test",
+    "--test-reporter=tap",
+    "packages/gateway/test/devServer.test.ts",
+    "packages/gateway/test/piRuns.test.ts",
+    "packages/gateway/test/fileTools.test.ts"
+  ],
+  "parser": "tap",
+  "phase": "green",
+  "inputs": [
+    "packages/gateway",
+    "packages/protocol/src",
+    "scripts/fake-upstream"
+  ],
+  "expectedTests": [
+    "dev_server is declared with its background semantics and its actions",
+    "a start is handed to the host as a service request and Pi goes on from the host’s result",
+    "a start the host could not confirm and a host failure both reach Pi as failed results",
+    "a text run streams Pi output and finishes with the reply",
+    "Pi builds and changes a small project one host step at a time and goes on from each actual result"
+  ],
+  "timeoutMs": 300000,
+  "environment": "macOS arm64；随包 Node；真实 Pi SDK 1.4.0 对假上游（假上游提出 dev_server 调用）；宿主替身只回复、不执行"
+}

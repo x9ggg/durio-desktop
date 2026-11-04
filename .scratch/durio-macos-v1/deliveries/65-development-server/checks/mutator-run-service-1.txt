@@ -1,0 +1,55 @@
+# 副本 scratchpad/t65m＝提交 62ff1f5f 之上的工作区（approve_access 拆分、live_run 去重）；--no-coverage，测试命令只跑相关用例
+Wrote /private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/t65m/.metrics/mutate/durio_desktop/approvals.edn
+Wrote /private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/t65m/.metrics/mutate/durio_desktop/approvals.edn
+Wrote /private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/t65m/.metrics/mutate/durio_desktop/run_manager/services.edn
+Wrote /private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/t65m/.metrics/mutate/durio_desktop/run_manager/services/RunManager.edn
+KILLED    apps/desktop/src-tauri/src/approvals.rs:40 == -> !=
+KILLED    apps/desktop/src-tauri/src/approvals.rs:67 > -> >=
+KILLED    apps/desktop/src-tauri/src/approvals.rs:67 0 -> 1
+KILLED    apps/desktop/src-tauri/src/approvals.rs:110 || -> &&
+KILLED    apps/desktop/src-tauri/src/approvals.rs:121 == -> !=
+KILLED    apps/desktop/src-tauri/src/approvals.rs:122 true -> false
+KILLED    apps/desktop/src-tauri/src/approvals.rs:125 == -> !=
+KILLED    apps/desktop/src-tauri/src/approvals.rs:125 && -> ||
+KILLED    apps/desktop/src-tauri/src/approvals.rs:125 == -> !=
+KILLED    apps/desktop/src-tauri/src/approvals.rs:131 == -> !=
+KILLED    apps/desktop/src-tauri/src/approvals.rs:135 || -> &&
+KILLED    apps/desktop/src-tauri/src/approvals.rs:135 == -> !=
+KILLED    apps/desktop/src-tauri/src/approvals.rs:135 && -> ||
+KILLED    apps/desktop/src-tauri/src/approvals.rs:161 != -> ==
+KILLED    apps/desktop/src-tauri/src/run_manager/services.rs:58 == -> !=
+KILLED    apps/desktop/src-tauri/src/run_manager/services.rs:59 && -> ||
+KILLED    apps/desktop/src-tauri/src/run_manager/services.rs:67 delete !
+KILLED    apps/desktop/src-tauri/src/run_manager/services.rs:147 0 -> 1
+KILLED    apps/desktop/src-tauri/src/run_manager/services.rs:193 0 -> 1
+KILLED    apps/desktop/src-tauri/src/run_manager/services.rs:198 0 -> 1
+KILLED    apps/desktop/src-tauri/src/run_manager/services.rs:238 true -> false
+KILLED    apps/desktop/src-tauri/src/run_manager/services.rs:239 false -> true
+KILLED    apps/desktop/src-tauri/src/run_manager/services.rs:283 0 -> 1
+Function           Namespace                                         Killed  Survived  Uncovered  Sites   Score
+---------------------------------------------------------------------------------------------------------------
+extend             durio_desktop::approvals                               0         0          0      0    n/a
+identity           durio_desktop::approvals                               0         0          0      0    n/a
+listened           durio_desktop::approvals                               0         0          0      0    n/a
+output_tail        durio_desktop::run_manager::services::RunManager       0         0          0      0    n/a
+real_path          durio_desktop::approvals                               0         0          0      0    n/a
+service_request    durio_desktop::run_manager::services::RunManager       0         0          0      0    n/a
+started_answer     durio_desktop::run_manager::services::RunManager       0         0          0      0    n/a
+state_text         durio_desktop::run_manager::services                   0         0          0      0    n/a
+supervisor_for     durio_desktop::run_manager::services                   0         0          0      0    n/a
+until_dispatchable durio_desktop::run_manager::services::RunManager       0         0          0      0    n/a
+within             durio_desktop::approvals                               0         0          0      0    n/a
+answer_instance    durio_desktop::run_manager::services::RunManager       2         0          0      2 100.0%
+covered            durio_desktop::approvals                               4         0          0      4 100.0%
+declared           durio_desktop::run_manager::services                   2         0          0      2 100.0%
+listen_port        durio_desktop::approvals                               2         0          0      2 100.0%
+overlapping        durio_desktop::approvals                               1         0          0      1 100.0%
+resolve            durio_desktop::approvals                               1         0          0      1 100.0%
+rule_problem       durio_desktop::approvals                               1         0          0      1 100.0%
+run_service        durio_desktop::run_manager::services                   1         0          0      1 100.0%
+run_service_tool   durio_desktop::run_manager::services::RunManager       1         0          0      1 100.0%
+start_service      durio_desktop::run_manager::services::RunManager       2         0          0      2 100.0%
+still_same         durio_desktop::approvals                               5         0          0      5 100.0%
+writes             durio_desktop::run_manager::services                   1         0          0      1 100.0%
+---------------------------------------------------------------------------------------------------------------
+Total                                                                    23         0          0     23  100.0%

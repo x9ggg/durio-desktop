@@ -1,0 +1,1 @@
+# 手工变异 m65c-errno-preset：crates/platform/src/macos.rs 中「            *libc::__error() = 0;」→「            *libc::__error() = 1;」

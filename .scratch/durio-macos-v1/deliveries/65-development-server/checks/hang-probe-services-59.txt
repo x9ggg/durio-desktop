@@ -1,0 +1,84 @@
+   Compiling durio-platform v0.1.0 (/private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/t65-kill/crates/platform)
+   Compiling durio-supervisor v0.1.0 (/private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/t65-kill/crates/supervisor)
+   Compiling durio-desktop v0.1.0 (/private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/t65-kill/apps/desktop/src-tauri)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 3.79s
+     Running unittests src/main.rs (/Users/nineofour/.codex/worktrees/durio-p1-t65/Durio-desktop/target/debug/deps/durio_desktop-90a560e97911c52e)
+
+running 77 tests
+test approvals::tests::write_is_covered_only_by_a_writable_root_and_read_by_either ... ok
+test approvals::tests::a_saved_rule_applies_only_while_its_path_still_resolves_to_itself_outside_denied_zones ... ok
+test approvals::tests::a_listen_exception_is_one_loopback_port_covered_and_widened_only_by_that_port ... ok
+test approvals::tests::a_declared_path_resolves_from_the_workspace_to_its_real_location_and_object ... ok
+test approvals::tests::an_object_replaced_or_a_path_redirected_after_resolution_is_no_longer_the_same ... ok
+test approvals::tests::a_path_that_is_missing_or_overlaps_a_denied_zone_is_refused_without_an_approval ... ok
+test host::tests::without_an_execution_area_the_host_does_not_start ... ok
+test host::tests::a_store_from_a_newer_build_blocks_startup_before_anything_runs_and_says_why ... ok
+test host::tests::a_launch_uses_the_saved_settings_with_their_credential_from_the_keychain_seam ... ok
+test host::tests::a_pause_left_open_when_the_app_last_stopped_ends_on_restart_and_asks_for_a_rebuild ... ok
+test host::tests::a_launched_host_reports_the_missing_model_service_and_keeps_the_gateway ... ok
+test host::tests::the_host_workbench_refuses_its_own_data_area_and_the_account_home ... ok
+test host::tests::a_launch_whose_keychain_credential_is_refused_blocks_runs_and_says_why ... ok
+test host::tests::an_approval_still_pending_when_the_app_last_stopped_is_stale_after_a_restart ... ok
+test host::tests::the_host_checks_isolation_once_at_startup_through_its_supervisor ... ok
+test run_manager::tests::approvals::a_cancel_landing_just_before_an_approval_turns_it_stale_instead_of_approved ... FAILED
+test run_manager::tests::approvals::a_changed_request_under_the_same_call_neither_runs_nor_borrows_the_approval ... FAILED
+test run_manager::tests::approvals::a_denied_request_never_runs_and_a_late_approval_does_not_apply ... FAILED
+test run_manager::tests::approvals::an_approval_whose_run_has_ended_is_stale_and_never_applies ... FAILED
+test run_manager::tests::approvals::a_resource_replaced_while_the_approval_waits_is_not_handed_over_even_once_approved ... FAILED
+test run_manager::tests::approvals::a_temporary_approval_covers_the_rest_of_its_run_and_no_other_run ... FAILED
+test run_manager::tests::approvals::a_cancel_landing_after_the_approval_but_before_dispatch_keeps_the_command_from_running ... FAILED
+test run_manager::tests::approvals::a_saved_rule_lets_later_runs_proceed_after_revalidation_and_a_redirected_path_asks_again ... FAILED
+test run_manager::tests::approvals::an_approval_not_answered_in_time_expires_and_its_command_never_runs ... FAILED
+test run_manager::tests::approvals::an_out_of_scope_command_waits_for_an_approval_showing_what_it_needs_and_runs_once_approved ... FAILED
+test run_manager::tests::controls::a_stop_at_the_write_boundary_writes_nothing_for_write_and_edit ... ok
+test run_manager::tests::controls::an_edit_whose_read_failed_writes_nothing ... ok
+test run_manager::tests::controls::a_call_waiting_for_its_next_step_ends_with_its_run_and_only_its_run ... ok
+test run_manager::tests::controls::a_stop_before_dispatch_keeps_every_tool_from_being_handed_over ... FAILED
+test run_manager::tests::controls::a_later_step_that_arrives_while_the_earlier_one_is_in_progress_is_not_taken ... ok
+test run_manager::tests::controls::a_pause_at_the_write_boundary_holds_write_and_edit_before_any_write_ownership ... ok
+test run_manager::tests::controls::when_the_unsaved_buffer_gate_cannot_be_recorded_the_run_stops_and_nothing_is_written ... ok
+test run_manager::tests::services::a_port_held_by_another_process_or_a_server_that_exits_early_is_reported_and_nothing_is_taken_over ... FAILED
+test run_manager::tests::services::a_runs_dev_server_still_running_when_the_app_quits_is_collected_not_orphaned ... FAILED
+test run_manager::tests::services::a_server_not_listening_by_the_deadline_is_reported_unconfirmed_and_keeps_running_for_the_run ... FAILED
+test run_manager::tests::services::a_shell_command_that_declares_a_listen_exception_is_not_run ... ok
+test run_manager::tests::controls::a_pause_before_dispatch_holds_every_tool_until_resumed ... FAILED
+test run_manager::tests::services::stop_and_status_reach_only_the_runs_own_server_and_the_workbench_cannot_restart_it ... FAILED
+test run_manager::tests::services::when_the_gateway_is_lost_the_runs_server_is_taken_down_with_it ... FAILED
+test run_manager::tests::stop::a_background_writer_that_ignores_the_stop_is_killed_after_the_grace_and_writes_no_more ... ok
+test run_manager::tests::stop::a_provider_that_never_confirms_the_stop_is_ended_by_the_host_after_its_grace ... ok
+test run_manager::tests::stop::a_request_the_relay_decided_to_send_before_the_stop_reaches_the_upstream_and_keeps_its_record ... ok
+test run_manager::tests::stop::a_stop_after_dispatch_asks_the_command_to_exit_first_and_keeps_its_real_exit ... ok
+test run_manager::tests::stop::a_stop_before_the_relay_decides_to_send_keeps_the_request_from_the_upstream ... ok
+test run_manager::tests::stop::a_stop_while_the_supervisor_is_failing_its_handshake_still_reads_as_the_stop ... ok
+test run_manager::tests::stop::a_stop_while_the_supervisor_is_starting_never_hands_the_command_over_and_nothing_follows ... ok
+test run_manager::tests::approvals::text_from_the_model_that_claims_approval_grants_nothing ... FAILED
+test run_manager::tests::approvals::when_the_provider_stops_waiting_the_approval_goes_stale_and_a_late_approval_runs_nothing ... FAILED
+test run_manager::tests::controls::an_approval_left_waiting_when_the_run_stops_goes_stale_for_every_tool ... FAILED
+test run_manager::tests::stop::probe_a_run_command_still_running_when_the_app_quits ... ignored, 票 65 探针：应用退出时 Run 的一次性命令是否成为孤儿
+test run_manager::tests::controls::revoking_the_approval_before_dispatch_keeps_every_tool_from_being_handed_over ... FAILED
+test run_manager::tests::stop::a_user_stop_between_the_dispatch_check_and_the_enqueue_never_lets_the_command_through ... ok
+test run_manager::tests::services::a_listen_rule_saved_with_the_approval_lets_a_later_run_serve_the_same_port_without_asking ... FAILED
+test run_manager::tests::stop::orphans_whose_leader_is_gone_are_left_alone_and_hold_the_workspace_until_they_are_gone ... ok
+test run_manager::tests::services::a_server_listening_beyond_loopback_is_reported_unconfirmed_to_the_agent_and_still_collected ... FAILED
+test run_manager::tests::stop::stopping_a_paused_run_ends_its_pause_and_it_reads_as_stopping_then_stopped ... ok
+test run_manager::tests::stop::stopping_a_run_paused_at_the_dispatch_point_answers_the_held_call_without_dispatching_it ... ok
+test run_manager::tests::services::an_agent_starts_a_dev_server_on_an_approved_port_and_the_run_end_collects_it ... FAILED
+test run_manager::tests::stop::stopping_a_run_still_pausing_ends_its_pause_and_it_reads_as_stopping_then_stopped ... ok
+test store::approvals::tests::a_pending_approval_reads_back_with_its_operation_resources_purpose_deadline_and_rule_version ... ok
+test store::approvals::tests::a_revoked_approval_grants_nothing_any_more_and_revoking_again_changes_nothing ... ok
+test store::approvals::tests::a_timeout_or_staleness_ends_only_a_pending_approval_and_later_answers_are_refused ... ok
+test store::approvals::tests::an_answer_takes_effect_once_a_repeat_changes_nothing_and_a_different_answer_is_refused ... ok
+test run_manager::tests::stop::stopping_a_run_whose_finished_result_is_held_by_the_pause_hands_it_over_and_ends ... ok
+test run_manager::tests::services::revoking_the_listen_approval_stops_the_runs_server ... FAILED
+test store::approvals::tests::an_answer_that_cannot_be_written_changes_nothing ... ok
+test store::approvals::tests::an_approved_listen_exception_can_be_saved_as_a_rule_for_that_port ... ok
+test store::approvals::tests::approvals_still_pending_when_the_host_starts_again_are_stale_and_never_approved ... ok
+test store::approvals::tests::removing_a_rule_hides_it_bumps_the_rule_version_and_keeps_its_history ... ok
+test run_manager::tests::stop::stopping_one_run_leaves_the_command_of_another_run_running ... ok
+test store::approvals::tests::saving_a_rule_is_part_of_the_approval_and_bumps_the_workspace_rule_version ... ok
+test run_manager::tests::stop::when_the_stop_request_cannot_be_recorded_the_stop_still_holds_and_the_gap_is_shown ... ok
+test run_manager::tests::stop::an_approval_revoked_after_authorization_but_before_dispatch_keeps_the_command_from_running ... FAILED
+test run_manager::tests::stop::removing_a_rule_stops_what_depends_on_it_bumps_the_version_and_the_next_run_asks_again ... FAILED
+test run_manager::tests::stop::revoking_an_approval_given_while_paused_refuses_the_held_call_and_the_pause_stays ... FAILED
+test run_manager::tests::stop::revoking_an_approval_stops_the_command_that_depends_on_it_and_the_run_goes_on ... FAILED
+test run_manager::tests::controls::when_the_executor_cannot_be_recorded_no_tool_is_handed_over has been running for over 60 seconds

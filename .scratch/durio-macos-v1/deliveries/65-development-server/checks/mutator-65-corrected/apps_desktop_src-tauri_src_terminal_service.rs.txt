@@ -1,0 +1,42 @@
+# 口径：CARGO_TARGET_DIR=/Users/nineofour/.codex/worktrees/durio-p1-t65/Durio-desktop/target/mutator-target（共享），--timeout-factor 60，--max-workers 1，--no-coverage，--mutate-all
+# 输入：提交 02b4ad313fa0a39c1eab2d44c75fbe09c6cba66a（工作区代码与提交相同）；变异行＝HEAD 上 git blame 属于票 65 提交（34c79249 ff107689 fe3a4c25 42cb370d 482671cc 62ff1f5f 9d35ab40）的行（02b4ad31 只加测试）
+# 文件：apps/desktop/src-tauri/src/terminal/service.rs；测试命令：cargo test -p durio-desktop --bin durio-desktop -- --color never terminal:: store::terminals:: run_manager::tests::services::
+# 开始：2026-11-05 02:28:54
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-t65/Durio-desktop/.metrics/mutate/durio_desktop/terminal/service.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-t65/Durio-desktop/.metrics/mutate/durio_desktop/terminal/service/NotReady.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-t65/Durio-desktop/.metrics/mutate/durio_desktop/terminal/service/Watch.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-t65/Durio-desktop/.metrics/mutate/durio_platform/macos.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-t65/Durio-desktop/.metrics/mutate/durio_platform/macos/MacOs.edn
+KILLED    apps/desktop/src-tauri/src/terminal/service.rs:57 true -> false
+KILLED    apps/desktop/src-tauri/src/terminal/service.rs:60 false -> true
+KILLED    apps/desktop/src-tauri/src/terminal/service.rs:123 false -> true
+SURVIVED  apps/desktop/src-tauri/src/terminal/service.rs:126 >= -> >
+KILLED    apps/desktop/src-tauri/src/terminal/service.rs:128 delete !
+KILLED    apps/desktop/src-tauri/src/terminal/service.rs:130 true -> false
+KILLED    apps/desktop/src-tauri/src/terminal/service.rs:158 != -> ==
+KILLED    apps/desktop/src-tauri/src/terminal/service.rs:177 false -> true
+KILLED    apps/desktop/src-tauri/src/terminal/service.rs:186 || -> &&
+KILLED    apps/desktop/src-tauri/src/terminal/service.rs:186 || -> &&
+KILLED    apps/desktop/src-tauri/src/terminal/service.rs:200 delete !
+KILLED    apps/desktop/src-tauri/src/terminal/service.rs:212 == -> !=
+KILLED    apps/desktop/src-tauri/src/terminal/service.rs:214 delete !
+SURVIVED  apps/desktop/src-tauri/src/terminal/service.rs:219 true -> false
+KILLED    apps/desktop/src-tauri/src/terminal/service.rs:236 == -> !=
+Function   Namespace                                   Killed  Survived  Uncovered  Sites   Score
+-------------------------------------------------------------------------------------------------
+occupied   durio_desktop::terminal::service                 0         0          0      0    n/a
+record     durio_desktop::terminal::service::Watch          0         0          0      0    n/a
+running    durio_desktop::terminal::service                 0         0          0      0    n/a
+state      durio_desktop::terminal::service                 0         0          0      0    n/a
+url        durio_desktop::terminal::service                 0         0          0      0    n/a
+owned      durio_desktop::terminal::service                 2         1          0      3  66.7%
+run        durio_desktop::terminal::service::Watch          3         1          0      4  75.0%
+answers    durio_desktop::terminal::service                 1         0          0      1 100.0%
+conclude   durio_desktop::terminal::service                 2         0          0      2 100.0%
+missing    durio_desktop::terminal::service::NotReady       1         0          0      1 100.0%
+port_taken durio_desktop::terminal::service                 2         0          0      2 100.0%
+probe      durio_desktop::terminal::service                 1         0          0      1 100.0%
+publish    durio_desktop::terminal::service::Watch          1         0          0      1 100.0%
+-------------------------------------------------------------------------------------------------
+Total                                                      13         2          0     15   86.7%
+# 退出码：3；结束：2026-11-05 02:34:53

@@ -1,0 +1,27 @@
+{
+  "parser": "command",
+  "inputs": [
+    "apps/desktop/src-tauri/src",
+    "crates",
+    "scripts/fake-upstream",
+    "packages/gateway/src",
+    "Cargo.toml",
+    "Cargo.lock"
+  ],
+  "timeoutMs": 600000,
+  "environment": "macOS arm64；真实 Gateway（钉住的 Node）内真实 Pi SDK 1.4.0、宿主中继与假上游（不调用真实模型）；真实执行监督器与 sandbox-exec；/usr/bin/perl 合成开发服务器；按 Host::shutdown 顺序收束后丢弃运行时；无网络依赖；票 65 探针（--ignored），只确认现象，不作为 RED",
+  "argv": [
+    "cargo",
+    "test",
+    "-p",
+    "durio-desktop",
+    "--bin",
+    "durio-desktop",
+    "--",
+    "--color",
+    "never",
+    "--ignored",
+    "run_manager::tests::stop::probe_a_run_command_still_running_when_the_app_quits"
+  ],
+  "phase": "check"
+}

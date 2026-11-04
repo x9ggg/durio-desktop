@@ -1,0 +1,22 @@
+
+running 3 tests
+test store::terminals::tests::an_instance_started_for_a_run_reads_back_as_owned_by_that_run ... FAILED
+test terminal::tests::a_server_listening_beyond_loopback_is_not_ready_and_says_so ... ok
+test run_manager::tests::services::an_agent_starts_a_dev_server_on_an_approved_port_and_the_run_end_collects_it ... ok
+
+failures:
+
+---- store::terminals::tests::an_instance_started_for_a_run_reads_back_as_owned_by_that_run stdout ----
+
+thread 'store::terminals::tests::an_instance_started_for_a_run_reads_back_as_owned_by_that_run' (54747664) panicked at apps/desktop/src-tauri/src/store/terminals/tests.rs:292:5:
+assertion `left == right` failed
+  left: "s1"
+ right: "01a1a7f9-d381-71a5-ab20-7b70d5d71ce7"
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    store::terminals::tests::an_instance_started_for_a_run_reads_back_as_owned_by_that_run
+
+test result: FAILED. 2 passed; 1 failed; 0 ignored; 0 measured; 599 filtered out; finished in 1.76s
+

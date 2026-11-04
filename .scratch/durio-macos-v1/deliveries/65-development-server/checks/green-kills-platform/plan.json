@@ -1,0 +1,25 @@
+{
+  "argv": [
+    "cargo",
+    "test",
+    "-p",
+    "durio-platform",
+    "--test",
+    "listening",
+    "--",
+    "--color",
+    "never"
+  ],
+  "parser": "cargo",
+  "phase": "green",
+  "inputs": [
+    "crates/platform",
+    "Cargo.toml",
+    "Cargo.lock"
+  ],
+  "expectedTests": [
+    "a_running_process_without_any_descriptor_lists_nothing"
+  ],
+  "timeoutMs": 600000,
+  "environment": "macOS arm64；接手隔离副本 scratchpad/t65-kill（02b4ad31 的工作区克隆，不含 .git）加补测；CARGO_TARGET_DIR＝worktree 的 target；真实执行监督器与 sandbox-exec；/usr/bin/perl 合成服务；无网络依赖"
+}

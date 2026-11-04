@@ -1,0 +1,23 @@
+{
+  "argv": [
+    "cargo",
+    "test",
+    "-p",
+    "durio-platform",
+    "--",
+    "--color",
+    "never"
+  ],
+  "parser": "cargo",
+  "phase": "mutant",
+  "inputs": [
+    "crates/platform",
+    "Cargo.toml",
+    "Cargo.lock"
+  ],
+  "expectedTests": [
+    "a_process_lists_exactly_its_listening_tcp_sockets_with_their_local_addresses"
+  ],
+  "timeoutMs": 600000,
+  "environment": "macOS arm64；接手隔离副本 scratchpad/t65-kill（02b4ad31 工作区克隆＋补测）；与 mutator-65-corrected 相同的测试命令；CARGO_TARGET_DIR＝worktree 的 target；抽样复核修正口径报告的 KILLED"
+}

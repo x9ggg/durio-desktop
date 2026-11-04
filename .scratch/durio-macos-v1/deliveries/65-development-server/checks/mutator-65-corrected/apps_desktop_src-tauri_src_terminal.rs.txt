@@ -1,0 +1,75 @@
+# 口径：CARGO_TARGET_DIR=/Users/nineofour/.codex/worktrees/durio-p1-t65/Durio-desktop/target/mutator-target（共享），--timeout-factor 60，--max-workers 1，--no-coverage，--mutate-all
+# 输入：提交 02b4ad313fa0a39c1eab2d44c75fbe09c6cba66a（工作区代码与提交相同）；变异行＝HEAD 上 git blame 属于票 65 提交（34c79249 ff107689 fe3a4c25 42cb370d 482671cc 62ff1f5f 9d35ab40）的行（02b4ad31 只加测试）
+# 文件：apps/desktop/src-tauri/src/terminal.rs；测试命令：cargo test -p durio-desktop --bin durio-desktop -- --color never terminal:: store::terminals:: run_manager::tests::services::
+# 开始：2026-11-05 02:34:53
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-t65/Durio-desktop/.metrics/mutate/durio_desktop/terminal.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-t65/Durio-desktop/.metrics/mutate/durio_desktop/terminal/Follow.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-t65/Durio-desktop/.metrics/mutate/durio_desktop/terminal/Output.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-t65/Durio-desktop/.metrics/mutate/durio_desktop/terminal/Terminals.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-t65/Durio-desktop/.metrics/mutate/durio_desktop/terminal/service.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-t65/Durio-desktop/.metrics/mutate/durio_desktop/terminal/service/NotReady.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-t65/Durio-desktop/.metrics/mutate/durio_desktop/terminal/service/Watch.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-t65/Durio-desktop/.metrics/mutate/durio_platform/macos.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-t65/Durio-desktop/.metrics/mutate/durio_platform/macos/MacOs.edn
+KILLED    apps/desktop/src-tauri/src/terminal.rs:301 true -> false
+KILLED    apps/desktop/src-tauri/src/terminal.rs:302 false -> true
+SURVIVED  apps/desktop/src-tauri/src/terminal.rs:325 false -> true
+KILLED    apps/desktop/src-tauri/src/terminal.rs:360 delete !
+KILLED    apps/desktop/src-tauri/src/terminal.rs:376 == -> !=
+KILLED    apps/desktop/src-tauri/src/terminal.rs:389 + -> -
+SURVIVED  apps/desktop/src-tauri/src/terminal.rs:389 + -> -
+KILLED    apps/desktop/src-tauri/src/terminal.rs:399 == -> !=
+KILLED    apps/desktop/src-tauri/src/terminal.rs:413 == -> !=
+KILLED    apps/desktop/src-tauri/src/terminal.rs:531 + -> -
+SURVIVED  apps/desktop/src-tauri/src/terminal.rs:531 + -> -
+KILLED    apps/desktop/src-tauri/src/terminal.rs:889 delete !
+Function                Namespace                           Killed  Survived  Uncovered  Sites   Score
+------------------------------------------------------------------------------------------------------
+begin                   durio_desktop::terminal::Terminals       0         0          0      0    n/a
+changed                 durio_desktop::terminal::Follow          0         0          0      0    n/a
+events                  durio_desktop::terminal::Follow          0         0          0      0    n/a
+input                   durio_desktop::terminal::Terminals       0         0          0      0    n/a
+instance_view           durio_desktop::terminal::Terminals       0         0          0      0    n/a
+launch                  durio_desktop::terminal::Terminals       0         0          0      2    n/a
+list                    durio_desktop::terminal::Terminals       0         0          0      0    n/a
+new                     durio_desktop::terminal::Terminals       0         0          0      0    n/a
+new_instance            durio_desktop::terminal                  0         0          0      0    n/a
+not_owned               durio_desktop::terminal                  0         0          0      0    n/a
+not_running             durio_desktop::terminal                  0         0          0      0    n/a
+noted                   durio_desktop::terminal::Terminals       0         0          0      1    n/a
+open_service            durio_desktop::terminal::Terminals       0         0          0      0    n/a
+output                  durio_desktop::terminal::Terminals       0         0          0      1    n/a
+prepare                 durio_desktop::terminal::Terminals       0         0          0      0    n/a
+push                    durio_desktop::terminal::Output          0         0          0      2    n/a
+record                  durio_desktop::terminal::Terminals       0         0          0      0    n/a
+resize                  durio_desktop::terminal::Terminals       0         0          0      1    n/a
+restart                 durio_desktop::terminal::Terminals       0         0          0      0    n/a
+revoke_rule             durio_desktop::terminal::Terminals       0         0          0      0    n/a
+session_empty           durio_desktop::terminal                  0         0          0      0    n/a
+settle                  durio_desktop::terminal::Follow          0         0          0      1    n/a
+settled                 durio_desktop::terminal::Terminals       0         0          0      2    n/a
+settled                 durio_desktop::terminal                  0         0          0      1    n/a
+start                   durio_desktop::terminal::Terminals       0         0          0      0    n/a
+stop                    durio_desktop::terminal::Terminals       0         0          0      0    n/a
+stop_live               durio_desktop::terminal::Terminals       0         0          0      0    n/a
+store                   durio_desktop::terminal::Terminals       0         0          0      0    n/a
+supervisor_pid_for_test durio_desktop::terminal::Terminals       0         0          0      0    n/a
+user_owned              durio_desktop::terminal                  0         0          0      0    n/a
+view                    durio_desktop::terminal::Terminals       0         0          0      0    n/a
+watch_service           durio_desktop::terminal::Follow          0         0          0      0    n/a
+widened                 durio_desktop::terminal                  0         0          0      3    n/a
+with_live               durio_desktop::terminal::Terminals       0         0          0      0    n/a
+with_session            durio_desktop::terminal                  0         0          0      1    n/a
+write                   durio_desktop::terminal::Follow          0         0          0      0    n/a
+launch_for_run          durio_desktop::terminal::Terminals       0         1          0      1   0.0%
+close                   durio_desktop::terminal::Terminals       1         1          0      2  50.0%
+stop_for_run            durio_desktop::terminal::Terminals       1         1          0      2  50.0%
+end                     durio_desktop::terminal::Follow          1         0          0      1 100.0%
+end_run                 durio_desktop::terminal::Terminals       1         0          0      1 100.0%
+port_free               durio_desktop::terminal::Terminals       2         0          0      2 100.0%
+revoke_approval         durio_desktop::terminal::Terminals       1         0          0      1 100.0%
+run_instance            durio_desktop::terminal::Terminals       1         0          0      1 100.0%
+service_concluded       durio_desktop::terminal::Terminals       1         0          0      1 100.0%
+------------------------------------------------------------------------------------------------------
+Total                                                            9         3          0     27   75.0%
+# 退出码：3；结束：2026-11-05 02:39:47

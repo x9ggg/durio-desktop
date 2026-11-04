@@ -1,0 +1,40 @@
+# 口径：CARGO_TARGET_DIR=/Users/nineofour/.codex/worktrees/durio-p1-t65/Durio-desktop/target/mutator-target（共享），--timeout-factor 60，--max-workers 1，--no-coverage，--mutate-all
+# 输入：提交 bb89791ea25000cae386a08820c56d84026cea06（工作区代码与提交相同）；变异行＝HEAD 上 git blame 属于票 65 提交（34c79249 ff107689 fe3a4c25 42cb370d 482671cc 62ff1f5f 9d35ab40）的行（02b4ad31、之后的补测提交只加测试与一处可见性）；测试命令外包 900 s 超时（见 t-run.sh 与 runs-2.log）
+# 文件：apps/desktop/src-tauri/src/approvals.rs；测试命令：/private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/t65-takeover/t-run.sh
+# 开始：2026-11-05 03:48:52
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-t65/Durio-desktop/.metrics/mutate/durio_desktop/approvals.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-t65/Durio-desktop/.metrics/mutate/durio_desktop/run_manager/services.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-t65/Durio-desktop/.metrics/mutate/durio_desktop/run_manager/services/RunManager.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-t65/Durio-desktop/.metrics/mutate/durio_desktop/store/terminals.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-t65/Durio-desktop/.metrics/mutate/durio_desktop/store/terminals/CoreStore.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-t65/Durio-desktop/.metrics/mutate/durio_desktop/terminal.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-t65/Durio-desktop/.metrics/mutate/durio_desktop/terminal/Follow.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-t65/Durio-desktop/.metrics/mutate/durio_desktop/terminal/Output.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-t65/Durio-desktop/.metrics/mutate/durio_desktop/terminal/Terminals.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-t65/Durio-desktop/.metrics/mutate/durio_desktop/terminal/service.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-t65/Durio-desktop/.metrics/mutate/durio_desktop/terminal/service/NotReady.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-t65/Durio-desktop/.metrics/mutate/durio_desktop/terminal/service/Watch.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-t65/Durio-desktop/.metrics/mutate/durio_platform/macos.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-t65/Durio-desktop/.metrics/mutate/durio_platform/macos/MacOs.edn
+KILLED    apps/desktop/src-tauri/src/approvals.rs:40 == -> !=
+KILLED    apps/desktop/src-tauri/src/approvals.rs:67 > -> >=
+SURVIVED  apps/desktop/src-tauri/src/approvals.rs:67 0 -> 1
+KILLED    apps/desktop/src-tauri/src/approvals.rs:121 == -> !=
+KILLED    apps/desktop/src-tauri/src/approvals.rs:122 true -> false
+KILLED    apps/desktop/src-tauri/src/approvals.rs:131 == -> !=
+Function     Namespace                 Killed  Survived  Uncovered  Sites   Score
+---------------------------------------------------------------------------------
+extend       durio_desktop::approvals       0         0          0      0    n/a
+identity     durio_desktop::approvals       0         0          0      0    n/a
+listened     durio_desktop::approvals       0         0          0      0    n/a
+overlapping  durio_desktop::approvals       0         0          0      1    n/a
+real_path    durio_desktop::approvals       0         0          0      0    n/a
+rule_problem durio_desktop::approvals       0         0          0      1    n/a
+within       durio_desktop::approvals       0         0          0      0    n/a
+listen_port  durio_desktop::approvals       1         1          0      2  50.0%
+covered      durio_desktop::approvals       1         0          0      4 100.0%
+resolve      durio_desktop::approvals       1         0          0      1 100.0%
+still_same   durio_desktop::approvals       2         0          0      5 100.0%
+---------------------------------------------------------------------------------
+Total                                       5         1          0     14   83.3%
+# 退出码：3；结束：2026-11-05 04:50:07

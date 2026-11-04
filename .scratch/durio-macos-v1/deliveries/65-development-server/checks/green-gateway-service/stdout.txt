@@ -1,0 +1,196 @@
+TAP version 13
+# Subtest: dev_server is declared with its background semantics and its actions
+ok 1 - dev_server is declared with its background semantics and its actions
+  ---
+  duration_ms: 94.795541
+  type: 'test'
+  ...
+# Subtest: a start is handed to the host as a service request and Pi goes on from the host’s result
+ok 2 - a start is handed to the host as a service request and Pi goes on from the host’s result
+  ---
+  duration_ms: 22.200041
+  type: 'test'
+  ...
+# Subtest: a start the host could not confirm and a host failure both reach Pi as failed results
+ok 3 - a start the host could not confirm and a host failure both reach Pi as failed results
+  ---
+  duration_ms: 28.654292
+  type: 'test'
+  ...
+# Subtest: Pi builds and changes a small project one host step at a time and goes on from each actual result
+ok 4 - Pi builds and changes a small project one host step at a time and goes on from each actual result
+  ---
+  duration_ms: 129.828
+  type: 'test'
+  ...
+# Subtest: an edit whose text is not in the file ends its call without a write and Pi gets the reason
+ok 5 - an edit whose text is not in the file ends its call without a write and Pi gets the reason
+  ---
+  duration_ms: 16.435042
+  type: 'test'
+  ...
+# Subtest: a write the host refuses and a step the host fails both reach Pi as the failed result of that call
+ok 6 - a write the host refuses and a step the host fails both reach Pi as the failed result of that call
+  ---
+  duration_ms: 27.408
+  type: 'test'
+  ...
+# Subtest: while the host has not confirmed recorded events no file step is handed to it
+ok 7 - while the host has not confirmed recorded events no file step is handed to it
+  ---
+  duration_ms: 17.179709
+  type: 'test'
+  ...
+# Subtest: aborting a run mid-step asks the host to stop that step and nothing follows it
+ok 8 - aborting a run mid-step asks the host to stop that step and nothing follows it
+  ---
+  duration_ms: 10.09475
+  type: 'test'
+  ...
+# Subtest: grep and find say plainly when nothing matches, report host failures, and point at the limit when reached
+ok 9 - grep and find say plainly when nothing matches, report host failures, and point at the limit when reached
+  ---
+  duration_ms: 1.70875
+  type: 'test'
+  ...
+# Subtest: ls answers Pi from one listing: folders are those marked so, and a refused listing is Pi’s error
+ok 10 - ls answers Pi from one listing: folders are those marked so, and a refused listing is Pi’s error
+  ---
+  duration_ms: 0.997208
+  type: 'test'
+  ...
+# Subtest: a read asks the host for exactly the path Pi was given: the Gateway probes no file, inside or outside the workspace
+ok 11 - a read asks the host for exactly the path Pi was given: the Gateway probes no file, inside or outside the workspace
+  ---
+  duration_ms: 42.014708
+  type: 'test'
+  ...
+# Subtest: the host-backed read words its result exactly as Pi’s own read does for the same content
+ok 12 - the host-backed read words its result exactly as Pi’s own read does for the same content
+  ---
+  duration_ms: 2.735708
+  type: 'test'
+  ...
+# Subtest: declares the Pi SDK version it actually loaded
+ok 13 - declares the Pi SDK version it actually loaded
+  ---
+  duration_ms: 0.9585
+  type: 'test'
+  ...
+# Subtest: a text run streams Pi output and finishes with the reply
+ok 14 - a text run streams Pi output and finishes with the reply
+  ---
+  duration_ms: 91.153625
+  type: 'test'
+  ...
+# Subtest: the host-prepared context reaches Pi: instruction files, project facts and the earlier turns of the task
+ok 15 - the host-prepared context reaches Pi: instruction files, project facts and the earlier turns of the task
+  ---
+  duration_ms: 19.627625
+  type: 'test'
+  ...
+# Subtest: model failures are reported as failed at the model stage with what Pi saw
+ok 16 - model failures are reported as failed at the model stage with what Pi saw
+  ---
+  duration_ms: 24.463208
+  type: 'test'
+  ...
+# Subtest: the outcome follows the last assistant message, keeping streamed text when Pi stops short
+ok 17 - the outcome follows the last assistant message, keeping streamed text when Pi stops short
+  ---
+  duration_ms: 0.200167
+  type: 'test'
+  ...
+# Subtest: a bash call is handed to the host by its tool call id and Pi continues from the host result
+ok 18 - a bash call is handed to the host by its tool call id and Pi continues from the host result
+  ---
+  duration_ms: 19.232583
+  type: 'test'
+  ...
+# Subtest: a bash call that declares resources outside the workspace hands them and its purpose to the host as a request
+ok 19 - a bash call that declares resources outside the workspace hands them and its purpose to the host as a request
+  ---
+  duration_ms: 19.81325
+  type: 'test'
+  ...
+# Subtest: a non-zero exit and a host failure both reach Pi as failed tool results
+ok 20 - a non-zero exit and a host failure both reach Pi as failed tool results
+  ---
+  duration_ms: 24.049709
+  type: 'test'
+  ...
+# Subtest: a bash call that is already aborted is never sent to the host
+ok 21 - a bash call that is already aborted is never sent to the host
+  ---
+  duration_ms: 0.439166
+  type: 'test'
+  ...
+# Subtest: aborting or timing out asks the host to stop the command and reports it the way Pi expects, whatever its exit
+ok 22 - aborting or timing out asks the host to stop the command and reports it the way Pi expects, whatever its exit
+  ---
+  duration_ms: 353.15475
+  type: 'test'
+  ...
+# Subtest: the host decides where and how the command runs: neither Pi cwd nor env is sent
+ok 23 - the host decides where and how the command runs: neither Pi cwd nor env is sent
+  ---
+  duration_ms: 1.009792
+  type: 'test'
+  ...
+# Subtest: an output that cannot be read back in full never reaches Pi and is reported to the host
+ok 24 - an output that cannot be read back in full never reaches Pi and is reported to the host
+  ---
+  duration_ms: 0.473708
+  type: 'test'
+  ...
+# Subtest: when the host refuses the output read the run stops without another model request
+ok 25 - when the host refuses the output read the run stops without another model request
+  ---
+  duration_ms: 19.778584
+  type: 'test'
+  ...
+# Subtest: aborting a run mid-command asks the host to stop it and the run does not complete
+ok 26 - aborting a run mid-command asks the host to stop it and the run does not complete
+  ---
+  duration_ms: 13.869917
+  type: 'test'
+  ...
+# Subtest: a run numbers its events 1, 2, 3… in the order the host receives them
+ok 27 - a run numbers its events 1, 2, 3… in the order the host receives them
+  ---
+  duration_ms: 19.41175
+  type: 'test'
+  ...
+# Subtest: while the host has not confirmed recorded events no new command is handed to it and the run is told to stop
+ok 28 - while the host has not confirmed recorded events no new command is handed to it and the run is told to stop
+  ---
+  duration_ms: 0.3955
+  type: 'test'
+  ...
+# Subtest: a run the host stops acknowledging is aborted instead of asking for its command
+ok 29 - a run the host stops acknowledging is aborted instead of asking for its command
+  ---
+  duration_ms: 9.132458
+  type: 'test'
+  ...
+# Subtest: an acknowledgement for a run that has already ended or never ran here is ignored
+ok 30 - an acknowledgement for a run that has already ended or never ran here is ignored
+  ---
+  duration_ms: 0.180625
+  type: 'test'
+  ...
+# Subtest: a run whose adapter fails while the host lags still reports its failure
+ok 31 - a run whose adapter fails while the host lags still reports its failure
+  ---
+  duration_ms: 0.3675
+  type: 'test'
+  ...
+1..31
+# tests 31
+# suites 0
+# pass 31
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1628.529125

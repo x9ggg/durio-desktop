@@ -1,0 +1,5 @@
+# 口径：CARGO_TARGET_DIR=/Users/nineofour/.codex/worktrees/durio-p1-t65/Durio-desktop/target/mutator-target（共享），--timeout-factor 60，--max-workers 1，--no-coverage，--mutate-all
+# 输入：提交 02b4ad313fa0a39c1eab2d44c75fbe09c6cba66a（工作区代码与提交相同）；变异行＝HEAD 上 git blame 属于票 65 提交（34c79249 ff107689 fe3a4c25 42cb370d 482671cc 62ff1f5f 9d35ab40）的行（02b4ad31 只加测试）
+# 文件：apps/desktop/src-tauri/src/run_manager/services.rs；测试命令：cargo test -p durio-desktop --bin durio-desktop -- --color never approvals:: run_manager::tests::services:: run_manager::tests::controls:: run_manager::tests::stop:: host::
+# 开始：2026-11-05 02:42:09
+# 中止：2026-11-05 03:2x 由接手 implementer 按 PID／PGID 结束（第一个变异体 services.rs:59 `&&`→`||` 使 run_manager::tests::controls::when_the_executor_cannot_be_recorded_no_tool_is_handed_over 无限等待，测试进程运行 38 分钟；按 60 倍基线的超时每个此类变异要等约 2 小时）。本文件无结论，改用带外层超时的测试命令重跑，见 *-2.txt

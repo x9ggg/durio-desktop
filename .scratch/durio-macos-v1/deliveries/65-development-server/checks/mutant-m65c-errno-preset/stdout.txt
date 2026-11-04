@@ -1,0 +1,23 @@
+
+running 6 tests
+test a_process_that_may_not_be_inspected_is_an_error_not_an_empty_list ... ok
+test a_process_lists_exactly_its_listening_tcp_sockets_with_their_local_addresses ... ok
+test a_process_with_many_descriptors_lists_every_listener ... ok
+test a_process_that_has_exited_but_is_not_reaped_lists_nothing ... ok
+test a_process_that_has_gone_lists_nothing ... ok
+test a_running_process_without_any_descriptor_lists_nothing ... FAILED
+
+failures:
+
+---- a_running_process_without_any_descriptor_lists_nothing stdout ----
+
+thread 'a_running_process_without_any_descriptor_lists_nothing' (54745809) panicked at crates/platform/tests/listening.rs:120:23:
+called `Result::unwrap()` on an `Err` value: Os { code: 1, kind: PermissionDenied, message: "Operation not permitted" }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    a_running_process_without_any_descriptor_lists_nothing
+
+test result: FAILED. 5 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+

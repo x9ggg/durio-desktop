@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "verdict": "KILLED",
+  "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+  "baseline": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-t65/Durio-desktop/.scratch/durio-macos-v1/deliveries/65-development-server/checks/green-sample-term/receipt.json",
+    "sha256": "be2122edec981be0c05f33f3c1022f5d81292fefb01bca4cf21bbe9488d9b79f"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-t65/Durio-desktop/.scratch/durio-macos-v1/deliveries/65-development-server/checks/mutant-s65-service-130-ready/receipt.json",
+    "sha256": "dc4463f990ec0968a73ea657bfb13623c20a034a6b51db8ee5e6072fcd26e979"
+  },
+  "actualChanges": [
+    "apps/desktop/src-tauri/src/terminal/service.rs"
+  ],
+  "failureContains": [
+    "the ready server kept being asked"
+  ],
+  "killedBy": [
+    "terminal::tests::a_dev_server_is_ready_only_once_its_own_listener_answers_and_the_browser_opens_that_address"
+  ]
+}

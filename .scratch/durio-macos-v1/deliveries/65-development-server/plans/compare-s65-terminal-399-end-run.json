@@ -1,0 +1,6 @@
+{
+  "baseline": "/Users/nineofour/.codex/worktrees/durio-p1-t65/Durio-desktop/.scratch/durio-macos-v1/deliveries/65-development-server/checks/green-sample-term/receipt.json",
+  "mutant": "/Users/nineofour/.codex/worktrees/durio-p1-t65/Durio-desktop/.scratch/durio-macos-v1/deliveries/65-development-server/checks/mutant-s65-terminal-399-end-run/receipt.json",
+  "changedInputs": ["apps/desktop/src-tauri/src/terminal.rs"],
+  "failureContains": ["panicked"]
+}

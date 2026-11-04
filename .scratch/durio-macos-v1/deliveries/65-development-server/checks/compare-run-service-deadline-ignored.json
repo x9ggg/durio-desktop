@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "verdict": "KILLED",
+  "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+  "baseline": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-t65/Durio-desktop/.scratch/durio-macos-v1/deliveries/65-development-server/checks/green-run-service-deadline/receipt.json",
+    "sha256": "e0608686394db2591c9a456e61a4eede622c8f785ad8bdda7851938841fecc96"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-t65/Durio-desktop/.scratch/durio-macos-v1/deliveries/65-development-server/checks/mutant-run-service-deadline-ignored/receipt.json",
+    "sha256": "59564dea490e843d2ee19ce6479642df66ebb1a8d88799d903a8db381cdd8e0b"
+  },
+  "actualChanges": [
+    "apps/desktop/src-tauri/src/terminal/service.rs"
+  ],
+  "failureContains": [
+    "never ended"
+  ],
+  "killedBy": [
+    "run_manager::tests::services::a_server_not_listening_by_the_deadline_is_reported_unconfirmed_and_keeps_running_for_the_run"
+  ]
+}

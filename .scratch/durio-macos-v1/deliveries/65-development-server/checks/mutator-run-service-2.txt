@@ -1,0 +1,66 @@
+# 副本 scratchpad/t65m（同 mutator-run-service-1）；只变异票 65 方案 A 新增的 Terminals 函数所在行
+Wrote /private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/t65m/.metrics/mutate/durio_desktop/approvals.edn
+Wrote /private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/t65m/.metrics/mutate/durio_desktop/run_manager/services.edn
+Wrote /private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/t65m/.metrics/mutate/durio_desktop/run_manager/services/RunManager.edn
+Wrote /private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/t65m/.metrics/mutate/durio_desktop/terminal.edn
+Wrote /private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/t65m/.metrics/mutate/durio_desktop/terminal/Follow.edn
+Wrote /private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/t65m/.metrics/mutate/durio_desktop/terminal/Output.edn
+Wrote /private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/t65m/.metrics/mutate/durio_desktop/terminal/Terminals.edn
+KILLED    apps/desktop/src-tauri/src/terminal.rs:301 true -> false
+KILLED    apps/desktop/src-tauri/src/terminal.rs:302 false -> true
+KILLED    apps/desktop/src-tauri/src/terminal.rs:325 false -> true
+KILLED    apps/desktop/src-tauri/src/terminal.rs:360 delete !
+KILLED    apps/desktop/src-tauri/src/terminal.rs:376 == -> !=
+KILLED    apps/desktop/src-tauri/src/terminal.rs:389 + -> -
+KILLED    apps/desktop/src-tauri/src/terminal.rs:389 + -> -
+KILLED    apps/desktop/src-tauri/src/terminal.rs:399 == -> !=
+KILLED    apps/desktop/src-tauri/src/terminal.rs:413 == -> !=
+Function                Namespace                           Killed  Survived  Uncovered  Sites   Score
+------------------------------------------------------------------------------------------------------
+begin                   durio_desktop::terminal::Terminals       0         0          0      0    n/a
+changed                 durio_desktop::terminal::Follow          0         0          0      0    n/a
+close                   durio_desktop::terminal::Terminals       0         0          0      2    n/a
+end                     durio_desktop::terminal::Follow          0         0          0      1    n/a
+events                  durio_desktop::terminal::Follow          0         0          0      0    n/a
+input                   durio_desktop::terminal::Terminals       0         0          0      0    n/a
+instance_view           durio_desktop::terminal::Terminals       0         0          0      0    n/a
+launch                  durio_desktop::terminal::Terminals       0         0          0      2    n/a
+list                    durio_desktop::terminal::Terminals       0         0          0      0    n/a
+new                     durio_desktop::terminal::Terminals       0         0          0      0    n/a
+new_instance            durio_desktop::terminal                  0         0          0      0    n/a
+not_owned               durio_desktop::terminal                  0         0          0      0    n/a
+not_running             durio_desktop::terminal                  0         0          0      0    n/a
+noted                   durio_desktop::terminal::Terminals       0         0          0      1    n/a
+open_service            durio_desktop::terminal::Terminals       0         0          0      0    n/a
+output                  durio_desktop::terminal::Terminals       0         0          0      1    n/a
+prepare                 durio_desktop::terminal::Terminals       0         0          0      0    n/a
+push                    durio_desktop::terminal::Output          0         0          0      2    n/a
+record                  durio_desktop::terminal::Terminals       0         0          0      0    n/a
+resize                  durio_desktop::terminal::Terminals       0         0          0      1    n/a
+restart                 durio_desktop::terminal::Terminals       0         0          0      0    n/a
+revoke_rule             durio_desktop::terminal::Terminals       0         0          0      0    n/a
+session_empty           durio_desktop::terminal                  0         0          0      0    n/a
+settle                  durio_desktop::terminal::Follow          0         0          0      1    n/a
+settled                 durio_desktop::terminal::Terminals       0         0          0      2    n/a
+settled                 durio_desktop::terminal                  0         0          0      1    n/a
+start                   durio_desktop::terminal::Terminals       0         0          0      0    n/a
+stop                    durio_desktop::terminal::Terminals       0         0          0      0    n/a
+stop_live               durio_desktop::terminal::Terminals       0         0          0      0    n/a
+store                   durio_desktop::terminal::Terminals       0         0          0      0    n/a
+supervisor_pid_for_test durio_desktop::terminal::Terminals       0         0          0      0    n/a
+user_owned              durio_desktop::terminal                  0         0          0      0    n/a
+view                    durio_desktop::terminal::Terminals       0         0          0      0    n/a
+watch_service           durio_desktop::terminal::Follow          0         0          0      0    n/a
+widened                 durio_desktop::terminal                  0         0          0      3    n/a
+with_live               durio_desktop::terminal::Terminals       0         0          0      0    n/a
+with_session            durio_desktop::terminal                  0         0          0      1    n/a
+write                   durio_desktop::terminal::Follow          0         0          0      0    n/a
+end_run                 durio_desktop::terminal::Terminals       1         0          0      1 100.0%
+launch_for_run          durio_desktop::terminal::Terminals       1         0          0      1 100.0%
+port_free               durio_desktop::terminal::Terminals       2         0          0      2 100.0%
+revoke_approval         durio_desktop::terminal::Terminals       1         0          0      1 100.0%
+run_instance            durio_desktop::terminal::Terminals       1         0          0      1 100.0%
+service_concluded       durio_desktop::terminal::Terminals       1         0          0      1 100.0%
+stop_for_run            durio_desktop::terminal::Terminals       2         0          0      2 100.0%
+------------------------------------------------------------------------------------------------------
+Total                                                            9         0          0     27  100.0%

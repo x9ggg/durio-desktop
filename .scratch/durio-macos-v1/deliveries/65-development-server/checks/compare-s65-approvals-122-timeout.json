@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "verdict": "KILLED",
+  "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+  "baseline": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-t65/Durio-desktop/.scratch/durio-macos-v1/deliveries/65-development-server/checks/green-kills-2-approvals/receipt.json",
+    "sha256": "7a832b5246a0269f0bb1a1b02a82f15c3995d606eacb9187d7e6be83777e3e6f"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-t65/Durio-desktop/.scratch/durio-macos-v1/deliveries/65-development-server/checks/mutant-s65-approvals-122-timeout/receipt.json",
+    "sha256": "d2590fe90198c1f596b3bdd738179a0d119398e2be94c6476b0ba3c75d126cb6"
+  },
+  "actualChanges": [
+    "apps/desktop/src-tauri/src/approvals.rs"
+  ],
+  "failureContains": [
+    "still_same"
+  ],
+  "killedBy": [
+    "approvals::tests::a_listen_exception_is_one_loopback_port_covered_and_widened_only_by_that_port"
+  ]
+}

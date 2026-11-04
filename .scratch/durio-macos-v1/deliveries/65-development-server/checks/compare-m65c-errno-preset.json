@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "verdict": "KILLED",
+  "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+  "baseline": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-t65/Durio-desktop/.scratch/durio-macos-v1/deliveries/65-development-server/checks/green-kills-platform/receipt.json",
+    "sha256": "b72ae82cc0ffc2f8f8e70875e95fd76bef08d1aacc7b77348f7174a9272c5644"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-t65/Durio-desktop/.scratch/durio-macos-v1/deliveries/65-development-server/checks/mutant-m65c-errno-preset/receipt.json",
+    "sha256": "cacc2c86ce840eda583e54c88c9657293205b90a455503d0bcb83a88cf2f18e2"
+  },
+  "actualChanges": [
+    "crates/platform/src/macos.rs"
+  ],
+  "failureContains": [
+    "Operation not permitted"
+  ],
+  "killedBy": [
+    "a_running_process_without_any_descriptor_lists_nothing"
+  ]
+}

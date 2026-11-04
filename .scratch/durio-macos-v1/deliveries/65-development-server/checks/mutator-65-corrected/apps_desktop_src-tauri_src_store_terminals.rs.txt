@@ -1,0 +1,47 @@
+# 口径：CARGO_TARGET_DIR=/Users/nineofour/.codex/worktrees/durio-p1-t65/Durio-desktop/target/mutator-target（共享），--timeout-factor 60，--max-workers 1，--no-coverage，--mutate-all
+# 输入：提交 02b4ad313fa0a39c1eab2d44c75fbe09c6cba66a（工作区代码与提交相同）；变异行＝HEAD 上 git blame 属于票 65 提交（34c79249 ff107689 fe3a4c25 42cb370d 482671cc 62ff1f5f 9d35ab40）的行（02b4ad31 只加测试）
+# 文件：apps/desktop/src-tauri/src/store/terminals.rs；测试命令：cargo test -p durio-desktop --bin durio-desktop -- --color never terminal:: store::terminals:: run_manager::tests::services::
+# 开始：2026-11-05 02:39:47
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-t65/Durio-desktop/.metrics/mutate/durio_desktop/store/terminals.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-t65/Durio-desktop/.metrics/mutate/durio_desktop/store/terminals/CoreStore.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-t65/Durio-desktop/.metrics/mutate/durio_desktop/terminal.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-t65/Durio-desktop/.metrics/mutate/durio_desktop/terminal/Follow.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-t65/Durio-desktop/.metrics/mutate/durio_desktop/terminal/Output.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-t65/Durio-desktop/.metrics/mutate/durio_desktop/terminal/Terminals.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-t65/Durio-desktop/.metrics/mutate/durio_desktop/terminal/service.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-t65/Durio-desktop/.metrics/mutate/durio_desktop/terminal/service/NotReady.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-t65/Durio-desktop/.metrics/mutate/durio_desktop/terminal/service/Watch.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-t65/Durio-desktop/.metrics/mutate/durio_platform/macos.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-t65/Durio-desktop/.metrics/mutate/durio_platform/macos/MacOs.edn
+SURVIVED  apps/desktop/src-tauri/src/store/terminals.rs:233 0 -> 1
+KILLED    apps/desktop/src-tauri/src/store/terminals.rs:293 0 -> 1
+SURVIVED  apps/desktop/src-tauri/src/store/terminals.rs:294 1 -> 0
+Function                          Namespace                                   Killed  Survived  Uncovered  Sites   Score
+------------------------------------------------------------------------------------------------------------------------
+add_terminal_instance             durio_desktop::store::terminals::CoreStore       0         0          0      0    n/a
+begin_terminal                    durio_desktop::store::terminals::CoreStore       0         0          0      0    n/a
+end_state                         durio_desktop::store::terminals                  0         0          0      0    n/a
+end_terminal_instance             durio_desktop::store::terminals::CoreStore       0         0          0      0    n/a
+end_terminals_left_by_last_run    durio_desktop::store::terminals::CoreStore       0         0          0      0    n/a
+ended                             durio_desktop::store::terminals                  0         0          0      0    n/a
+exit                              durio_desktop::store::terminals                  0         0          0      0    n/a
+insert_instance                   durio_desktop::store::terminals                  0         0          0      0    n/a
+instance                          durio_desktop::store::terminals                  0         0          0      1    n/a
+json                              durio_desktop::store::terminals                  0         0          0      0    n/a
+parsed                            durio_desktop::store::terminals                  0         0          0      0    n/a
+record                            durio_desktop::store::terminals                  0         0          0      0    n/a
+request_terminal_stop             durio_desktop::store::terminals::CoreStore       0         0          0      2    n/a
+service                           durio_desktop::store::terminals                  0         0          0      0    n/a
+set_service_ready                 durio_desktop::store::terminals::CoreStore       0         0          0      0    n/a
+set_terminal_leader               durio_desktop::store::terminals::CoreStore       0         0          0      0    n/a
+settle_terminal_collection        durio_desktop::store::terminals::CoreStore       0         0          0      0    n/a
+state                             durio_desktop::store::terminals                  0         0          0      0    n/a
+terminal                          durio_desktop::store::terminals::CoreStore       0         0          0      0    n/a
+terminal_instance                 durio_desktop::store::terminals::CoreStore       0         0          0      0    n/a
+terminal_instance_for_test        durio_desktop::store::terminals::CoreStore       0         0          0      0    n/a
+terminals                         durio_desktop::store::terminals::CoreStore       0         0          0      0    n/a
+unended_terminal_leaders_for_test durio_desktop::store::terminals::CoreStore       0         1          0      1   0.0%
+view                              durio_desktop::store::terminals                  1         1          0      2  50.0%
+------------------------------------------------------------------------------------------------------------------------
+Total                                                                              1         2          0      6   33.3%
+# 退出码：3；结束：2026-11-05 02:42:09

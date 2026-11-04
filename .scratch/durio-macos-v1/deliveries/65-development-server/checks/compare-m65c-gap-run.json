@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "verdict": "KILLED",
+  "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+  "baseline": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-t65/Durio-desktop/.scratch/durio-macos-v1/deliveries/65-development-server/checks/green-kills-2-desktop/receipt.json",
+    "sha256": "d333569f807ccb73f33d521c2214f539df8371f5439e3e60a9d9f55342e45573"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-t65/Durio-desktop/.scratch/durio-macos-v1/deliveries/65-development-server/checks/mutant-m65c-gap-run/receipt.json",
+    "sha256": "31dd8ad8307aad444442c3ca98a3b69e0025fe8a091b28b4a03569febb6b923a"
+  },
+  "actualChanges": [
+    "apps/desktop/src-tauri/src/run_manager/services.rs"
+  ],
+  "failureContains": [
+    "the run stopped"
+  ],
+  "killedBy": [
+    "run_manager::tests::services::when_the_servers_record_cannot_be_read_while_waiting_the_run_stops_for_the_gap"
+  ]
+}

@@ -1,0 +1,1 @@
+# 抽样复核 s65-terminal-399-end-run：apps/desktop/src-tauri/src/terminal.rs 中「            .filter(|(_, live)| live.run_id.as_deref() == Some(run_id))」→「            .filter(|(_, live)| live.run_id.as_deref() != Some(run_id))」（修正口径报告 KILLED）

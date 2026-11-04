@@ -1,0 +1,7 @@
+
+running 2 tests
+test run_manager::tests::services::when_the_servers_record_cannot_be_read_while_waiting_the_run_stops_for_the_gap ... ok
+test run_manager::tests::services::an_agent_starts_a_dev_server_on_an_approved_port_and_the_run_end_collects_it ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 601 filtered out; finished in 1.21s
+

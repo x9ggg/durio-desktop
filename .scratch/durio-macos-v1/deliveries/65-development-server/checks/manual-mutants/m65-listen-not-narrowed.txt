@@ -1,0 +1,12 @@
+# 手工变异 m65-listen-not-narrowed：apps/desktop/src-tauri/src/run_manager.rs 中 「        authorized.grant.listen = declared」 → 「        let _unused: Vec<u16> = declared」；输入为提交 62ff1f5f 之上的工作区
+test run_manager::tests::services::revoking_the_listen_approval_stops_the_runs_server ... FAILED
+
+failures:
+--
+thread 'run_manager::tests::services::revoking_the_listen_approval_stops_the_runs_server' (49742706) panicked at apps/desktop/src-tauri/src/run_manager/tests/services.rs:472:5:
+assertion `left == right` failed
+  left: [50877]
+--
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 599 filtered out; finished in 0.94s
+
+error: test failed, to rerun pass `-p durio-desktop --bin durio-desktop`

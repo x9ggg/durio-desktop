@@ -1,0 +1,13 @@
+   Compiling durio-platform v0.1.0 (/private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/t65-kill/crates/platform)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.25s
+     Running unittests src/lib.rs (/Users/nineofour/.codex/worktrees/durio-p1-t65/Durio-desktop/target/debug/deps/durio_platform-05bcf2c792262e9b)
+     Running tests/account.rs (/Users/nineofour/.codex/worktrees/durio-p1-t65/Durio-desktop/target/debug/deps/account-3e2aa85492ce440b)
+     Running tests/file_operations.rs (/Users/nineofour/.codex/worktrees/durio-p1-t65/Durio-desktop/target/debug/deps/file_operations-f275d8a5078e01cb)
+     Running tests/keychain.rs (/Users/nineofour/.codex/worktrees/durio-p1-t65/Durio-desktop/target/debug/deps/keychain-85779ec80c696945)
+     Running tests/listening.rs (/Users/nineofour/.codex/worktrees/durio-p1-t65/Durio-desktop/target/debug/deps/listening-a7c3464f2ccc84dd)
+     Running tests/open_externally.rs (/Users/nineofour/.codex/worktrees/durio-p1-t65/Durio-desktop/target/debug/deps/open_externally-a08af9d7e5961f81)
+     Running tests/process_group.rs (/Users/nineofour/.codex/worktrees/durio-p1-t65/Durio-desktop/target/debug/deps/process_group-732435d9da9a0e5e)
+     Running tests/session.rs (/Users/nineofour/.codex/worktrees/durio-p1-t65/Durio-desktop/target/debug/deps/session-6b57a4fb9a945f8f)
+     Running tests/terminal.rs (/Users/nineofour/.codex/worktrees/durio-p1-t65/Durio-desktop/target/debug/deps/terminal-d7e0cf91d3a33656)
+     Running tests/workspace_roots.rs (/Users/nineofour/.codex/worktrees/durio-p1-t65/Durio-desktop/target/debug/deps/workspace_roots-020c3aa45548176c)
+   Doc-tests durio_platform

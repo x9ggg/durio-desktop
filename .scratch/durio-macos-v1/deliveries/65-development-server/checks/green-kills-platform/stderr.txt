@@ -1,0 +1,3 @@
+   Compiling durio-platform v0.1.0 (/private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/t65-kill/crates/platform)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.15s
+     Running tests/listening.rs (/Users/nineofour/.codex/worktrees/durio-p1-t65/Durio-desktop/target/debug/deps/listening-a7c3464f2ccc84dd)

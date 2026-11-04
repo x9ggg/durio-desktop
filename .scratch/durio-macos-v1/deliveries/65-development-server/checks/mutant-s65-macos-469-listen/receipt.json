@@ -1,0 +1,113 @@
+{
+  "schemaVersion": 1,
+  "root": "/private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/t65-kill",
+  "git": {
+    "head": null,
+    "branch": null
+  },
+  "node": "v26.8.2",
+  "omittedEnvironment": [
+    "NODE_TEST_CONTEXT"
+  ],
+  "startedAt": "2026-11-04T19:16:47.524Z",
+  "finishedAt": "2026-11-04T19:16:51.366Z",
+  "plan": {
+    "argv": [
+      "cargo",
+      "test",
+      "-p",
+      "durio-platform",
+      "--",
+      "--color",
+      "never"
+    ],
+    "parser": "cargo",
+    "phase": "mutant",
+    "inputs": [
+      "crates/platform",
+      "Cargo.toml",
+      "Cargo.lock"
+    ],
+    "expectedTests": [
+      "a_process_lists_exactly_its_listening_tcp_sockets_with_their_local_addresses"
+    ],
+    "timeoutMs": 600000,
+    "environment": "macOS arm64；接手隔离副本 scratchpad/t65-kill（02b4ad31 工作区克隆＋补测）；与 mutator-65-corrected 相同的测试命令；CARGO_TARGET_DIR＝worktree 的 target；抽样复核修正口径报告的 KILLED"
+  },
+  "inputs": {
+    "Cargo.lock": "8b490f818421b8bf6328ff927e14a3a7bc8003345dea5b63e5eb0b0072e0424b",
+    "Cargo.toml": "5676594850d39d97763d1cd1ec8016b687fda494806a24d2e451f96bdd76dcf7",
+    "crates/platform/Cargo.toml": "81c80cc41857c6cac64870a482edc6e2b24cca0e9b0113a0a797135634daccdd",
+    "crates/platform/src/group.rs": "7eec15815a9c98697e2c6c0a2175db6a6907eb710878f77daaf152cb181ea898",
+    "crates/platform/src/keychain.rs": "5219be02f16a8b6611cf5d602f8a575e9542c1d6d8557fa64090c3d5a438a3e5",
+    "crates/platform/src/lib.rs": "dc83299ddd8f4bd4620e5fb281efcbfc7cf53170083b3be47e5b64f8cc14834f",
+    "crates/platform/src/macos.rs": "a2d2fa0d5ce99e5633b047d18c75fc1bf337e52c17845fc133c3057e268d7849",
+    "crates/platform/tests/account.rs": "774ec00fc4a6c5a0148e68b81babc57477b47fc1ca072fe88df0966bc2f106f1",
+    "crates/platform/tests/file_operations.rs": "c6c4df66bc78c5da701299e6db362b161c66176c63b4f30dac43d96284362d04",
+    "crates/platform/tests/keychain.rs": "2a164c2546dd59beb191b2dd10a4835e1f25d3561484b589b91ebe0d4418e985",
+    "crates/platform/tests/listening.rs": "f37e5b6450ad06859761a265fd76c8900510516e150b9a73408afd8b940b3601",
+    "crates/platform/tests/open_externally.rs": "97bf1e621ccf6843fe461c80e7a624b9dac20124b335e074289620c771e21fac",
+    "crates/platform/tests/process_group.rs": "5f061288c7514c7dce9f4bf4dad4d89396db97cdc8f979d196e918e11de0ecc0",
+    "crates/platform/tests/session.rs": "bda860b2d7dbdb2e6b8af632585efee64462af9541bd56c53d4819817f3b006a",
+    "crates/platform/tests/terminal.rs": "f3ee1cda6b7cfb9de90db43e88e22935c77788b8ed56d7b3180a43174ae2ac9d",
+    "crates/platform/tests/workspace_roots.rs": "55992e975fbeee801909815d09b4002585c44c63be951f16c88fbecdea9bfeb8"
+  },
+  "inputsAfter": {
+    "Cargo.lock": "8b490f818421b8bf6328ff927e14a3a7bc8003345dea5b63e5eb0b0072e0424b",
+    "Cargo.toml": "5676594850d39d97763d1cd1ec8016b687fda494806a24d2e451f96bdd76dcf7",
+    "crates/platform/Cargo.toml": "81c80cc41857c6cac64870a482edc6e2b24cca0e9b0113a0a797135634daccdd",
+    "crates/platform/src/group.rs": "7eec15815a9c98697e2c6c0a2175db6a6907eb710878f77daaf152cb181ea898",
+    "crates/platform/src/keychain.rs": "5219be02f16a8b6611cf5d602f8a575e9542c1d6d8557fa64090c3d5a438a3e5",
+    "crates/platform/src/lib.rs": "dc83299ddd8f4bd4620e5fb281efcbfc7cf53170083b3be47e5b64f8cc14834f",
+    "crates/platform/src/macos.rs": "a2d2fa0d5ce99e5633b047d18c75fc1bf337e52c17845fc133c3057e268d7849",
+    "crates/platform/tests/account.rs": "774ec00fc4a6c5a0148e68b81babc57477b47fc1ca072fe88df0966bc2f106f1",
+    "crates/platform/tests/file_operations.rs": "c6c4df66bc78c5da701299e6db362b161c66176c63b4f30dac43d96284362d04",
+    "crates/platform/tests/keychain.rs": "2a164c2546dd59beb191b2dd10a4835e1f25d3561484b589b91ebe0d4418e985",
+    "crates/platform/tests/listening.rs": "f37e5b6450ad06859761a265fd76c8900510516e150b9a73408afd8b940b3601",
+    "crates/platform/tests/open_externally.rs": "97bf1e621ccf6843fe461c80e7a624b9dac20124b335e074289620c771e21fac",
+    "crates/platform/tests/process_group.rs": "5f061288c7514c7dce9f4bf4dad4d89396db97cdc8f979d196e918e11de0ecc0",
+    "crates/platform/tests/session.rs": "bda860b2d7dbdb2e6b8af632585efee64462af9541bd56c53d4819817f3b006a",
+    "crates/platform/tests/terminal.rs": "f3ee1cda6b7cfb9de90db43e88e22935c77788b8ed56d7b3180a43174ae2ac9d",
+    "crates/platform/tests/workspace_roots.rs": "55992e975fbeee801909815d09b4002585c44c63be951f16c88fbecdea9bfeb8"
+  },
+  "snapshotError": null,
+  "process": {
+    "exitCode": 101,
+    "signal": null,
+    "timedOut": false,
+    "error": null
+  },
+  "verdict": "TEST_FAILED",
+  "tests": {
+    "keychain::tests::a_missing_item_is_reported_as_missing": "passed",
+    "keychain::tests::a_cancelled_or_refused_access_is_a_denial_with_its_status_kept": "passed",
+    "keychain::tests::any_other_status_is_kept_as_an_unclassified_failure": "passed",
+    "keychain::tests::a_keychain_that_cannot_be_used_is_unavailable_with_its_status_kept": "passed",
+    "macos::tests::a_missing_account_field_is_an_error_and_a_present_one_is_that_path": "passed",
+    "group::tests::a_member_that_moved_to_another_group_is_not_counted_as_running_in_this_one": "passed",
+    "group::tests::a_member_that_cannot_be_inspected_leaves_the_stop_unconfirmed": "passed",
+    "group::tests::without_a_grace_the_stop_is_a_kill_from_the_start": "passed",
+    "group::tests::an_empty_listing_while_the_group_still_answers_is_not_taken_as_collected": "passed",
+    "group::tests::a_member_still_running_when_the_kill_wait_ends_is_reported_not_collected": "passed",
+    "report_login_shell_child": "skipped",
+    "the_user_id_is_the_one_id_reports": "passed",
+    "the_login_shell_is_the_one_in_the_account_record": "passed",
+    "the_login_shell_ignores_the_shell_variable": "passed",
+    "a_missing_source_is_reported_as_missing": "passed",
+    "renaming_never_replaces_what_is_already_at_the_destination": "passed",
+    "renaming_moves_a_file_or_folder_and_a_link_itself": "passed",
+    "a_path_that_cannot_be_moved_to_the_trash_is_reported_as_a_failure": "passed",
+    "the_login_keychain_keeps_what_the_seam_writes_and_reports_a_missing_item": "skipped",
+    "a_process_that_may_not_be_inspected_is_an_error_not_an_empty_list": "passed",
+    "a_process_lists_exactly_its_listening_tcp_sockets_with_their_local_addresses": "failed",
+    "a_process_with_many_descriptors_lists_every_listener": "passed",
+    "a_process_that_has_exited_but_is_not_reaped_lists_nothing": "passed",
+    "a_process_that_has_gone_lists_nothing": "passed",
+    "a_running_process_without_any_descriptor_lists_nothing": "passed"
+  },
+  "artifacts": {
+    "plan.json": "84c6651fe52c1e8e51f21464d842c0de4e1f39d8d86055c72cd23e09947e3306",
+    "stdout.txt": "3dcee66ab39fc81f5e061a54e7d408430b11cd3a50465b9de244098cc5cc6864",
+    "stderr.txt": "42b63d9709f9326425bf1033a43d3fee8cdae85e3417ce8a563d95d02714616e"
+  }
+}

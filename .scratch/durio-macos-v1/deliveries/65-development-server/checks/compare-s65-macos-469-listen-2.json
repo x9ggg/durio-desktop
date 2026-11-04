@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "verdict": "KILLED",
+  "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+  "baseline": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-t65/Durio-desktop/.scratch/durio-macos-v1/deliveries/65-development-server/checks/green-sample-plat/receipt.json",
+    "sha256": "95a319def12f57e816fb23c2409012c620eb785a12f7718118d2f6cb065e2268"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-t65/Durio-desktop/.scratch/durio-macos-v1/deliveries/65-development-server/checks/mutant-s65-macos-469-listen/receipt.json",
+    "sha256": "8eb3e01e8058c497dcbd53468ceb076e8cf88fe6daf4a024c7876b07e6d18dfc"
+  },
+  "actualChanges": [
+    "crates/platform/src/macos.rs"
+  ],
+  "failureContains": [
+    "is not listed once"
+  ],
+  "killedBy": [
+    "a_process_lists_exactly_its_listening_tcp_sockets_with_their_local_addresses"
+  ]
+}

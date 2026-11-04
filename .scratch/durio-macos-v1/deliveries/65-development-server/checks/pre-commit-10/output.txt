@@ -1,0 +1,1296 @@
+$ pnpm protocol:check && pnpm format:check && pnpm docs:check && pnpm typecheck && pnpm lint:rust && pnpm test
+$ cargo run -q -p durio-protocol --bin gen-ts -- --check packages/protocol/src/index.ts
+$ cargo fmt --all --check && prettier --check .
+Checking formatting...
+All matched files use Prettier code style!
+$ node scripts/agent-checks/documents.mjs
+{"status":"SKIP","checked":[],"failed":[],"excluded":[".scratch/durio-macos-v1/deliveries/65-development-server/README.md",".scratch/durio-macos-v1/deliveries/65-development-server/design-question.md"]}
+$ pnpm -r typecheck
+apps/desktop typecheck$ tsc -p .
+packages/gateway typecheck$ tsc -p .
+apps/desktop typecheck: Done
+packages/gateway typecheck: Done
+$ cargo clippy --workspace --all-targets -- -D warnings
+   Compiling objc2-exception-helper v0.1.1
+    Checking durio-platform v0.1.0 (/Users/nineofour/.codex/worktrees/durio-p1-t65/Durio-desktop/crates/platform)
+   Compiling libsqlite3-sys v0.35.0
+   Compiling ring v0.17.14
+    Checking durio-supervisor v0.1.0 (/Users/nineofour/.codex/worktrees/durio-p1-t65/Durio-desktop/crates/supervisor)
+   Compiling objc2 v0.6.5
+    Checking objc2-core-foundation v0.3.2
+    Checking block2 v0.6.2
+    Checking dispatch2 v0.3.1
+    Checking objc2-foundation v0.3.2
+    Checking objc2-core-services v0.3.2
+    Checking notify v8.2.1
+    Checking rcgen v0.14.10
+    Checking rusqlite v0.37.0
+    Checking objc2-quartz-core v0.3.2
+    Checking objc2-app-kit v0.3.2
+    Checking objc2-web-kit v0.3.2
+    Checking tao v0.37.2
+    Checking window-vibrancy v0.8.1
+    Checking muda v0.20.0
+    Checking rfd v0.17.2
+    Checking wry v0.57.1
+    Checking tauri-runtime v2.12.2
+    Checking tauri-runtime-wry v2.12.3
+    Checking tauri v2.12.5
+    Checking durio-desktop v0.1.0 (/Users/nineofour/.codex/worktrees/durio-p1-t65/Durio-desktop/apps/desktop/src-tauri)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 20.79s
+$ pnpm -r test && pnpm test:fixtures && cargo test --workspace
+Scope: 3 of 4 workspace projects
+apps/desktop test$ sidecars/node/bin/node --test 'src/**/*.test.ts'
+packages/gateway test$ ../../apps/desktop/sidecars/node/bin/node --test 'test/**/*.test.ts'
+apps/desktop test: ✔ a waiting approval shows the actual resources, purpose, run, deadline and rule version, and can be answered (33.24375ms)
+apps/desktop test: ✔ an answered, expired or stale approval shows its real state and can no longer be answered (0.280166ms)
+apps/desktop test: ✔ an answer is sent as the decision the user chose, and the host reply says whether it took effect (0.165542ms)
+apps/desktop test: ✔ a command shows the access granted beyond the default scope and where each came from (0.103292ms)
+apps/desktop test: ✔ a running command whose run gained access after it started is marked as needing a restart for it (0.166083ms)
+apps/desktop test: ✔ saved workspace rules show their version and whether each still applies (0.13375ms)
+apps/desktop test: ✔ 票 59: only an approval in force, in a run that still runs, can be revoked, and the reply says what happened (0.10975ms)
+apps/desktop test: ✔ a clean tab changed on disk is read again quietly and says so briefly (2.011834ms)
+apps/desktop test: ✔ a dirty tab changed on disk keeps the buffer and offers compare, replace or save as (0.5305ms)
+apps/desktop test: ✔ only tabs at or under the changed paths are checked, and other workspaces are ignored (0.208375ms)
+apps/desktop test: ✔ a file deleted on disk keeps its tab and content, and can be recreated or saved as (0.375792ms)
+apps/desktop test: ✔ a resync checks every open tab: no event is not proof that nothing changed (0.284667ms)
+apps/desktop test: ✔ when the disk is back at the base version the external mark goes away (0.159792ms)
+apps/desktop test: ✔ a check answered while the tab is saving is not applied, and the tab is checked again after the save (0.289333ms)
+apps/desktop test: ✔ compare reads the disk version for a side-by-side view; overwriting uses the version that was compared (0.6015ms)
+apps/desktop test: ✔ replacing with the disk version reloads the tab and forgets its draft (0.247709ms)
+apps/desktop test: ✔ save as never overwrites: an existing target is reported and the tab is unchanged (0.258459ms)
+apps/desktop test: ✔ save as moves the buffer to the new file and leaves the original on disk alone (0.14475ms)
+apps/desktop test: ✔ an unsaved buffer is kept as a draft with its base version, and the draft goes once it is saved (0.15475ms)
+apps/desktop test: ✔ undoing back to the saved text drops the draft; a clean tab never writes one (7.046875ms)
+apps/desktop test: ✔ a draft that cannot be kept is reported: the buffer would not survive a forced exit (0.219833ms)
+apps/desktop test: ✔ after a forced exit, drafts come back as unsaved recovered tabs without writing the disk (0.207375ms)
+apps/desktop test: ✔ damaged or unreadable recovery material is shown, not silently skipped (0.227292ms)
+apps/desktop test: ✔ without unsaved buffers a task is sent without asking (0.089209ms)
+apps/desktop test: ✔ with unsaved buffers sending waits for a choice; cancelling records the decision and sends nothing (0.202291ms)
+apps/desktop test: ✔ using only the disk version sends, keeps the buffer and keeps saying the task did not include it (0.176ms)
+apps/desktop test: ✔ saving before sending saves every unsaved buffer under the recorded decision (0.2035ms)
+apps/desktop test: ✔ a save that fails before sending does not send and keeps the gate open with the reason (0.1415ms)
+apps/desktop test: ✔ a decision that cannot be recorded sends nothing and saves nothing (0.115916ms)
+apps/desktop test: ✔ a host write over an unsaved buffer waits for the user and never chooses on its own (0.148458ms)
+apps/desktop test: ✔ save and continue saves under the request before answering; a failed save does not answer (0.265416ms)
+apps/desktop test: ✔ discarding reloads the buffer from disk before answering; writing first keeps the buffer (0.106959ms)
+apps/desktop test: ✔ a withdrawn host write closes its question (0.09275ms)
+apps/desktop test: ✔ the watch state says when external changes are only found on save and resync (0.103375ms)
+apps/desktop test: ✔ a task waiting at the gate is sent only after a choice that allows it (0.158542ms)
+apps/desktop test: ✔ the gate decision that let a task through is handed to the send, and none without a gate (0.1185ms)
+apps/desktop test: ✔ a workspace change restores its drafts and then follows the watch state, or says the watch failed (0.150458ms)
+apps/desktop test: ✔ save as from the send gate is recorded as that choice for that file (0.120625ms)
+apps/desktop test: ✔ every save-as outcome other than saved has its own message and keeps the buffer (0.296042ms)
+apps/desktop test: ✔ a path now leading elsewhere or a file that cannot be read is marked, and only save as is offered (0.1415ms)
+apps/desktop test: ✔ compare and workspace keys give the components only what they render (2.977958ms)
+apps/desktop test: ✔ a recovered tab that is saved forgets its draft; duplicate and excess drafts do not add tabs (1.097083ms)
+apps/desktop test: ✔ an event naming the link a tab was opened through checks that tab (0.312792ms)
+apps/desktop test: ✔ a check answer that arrives after the tab started saving or moved to a new base is not applied (0.640208ms)
+apps/desktop test: ✔ drafts are only kept for editable tabs of the current workspace (2.5045ms)
+apps/desktop test: ✔ saving as the path of another open tab replaces that tab, and closes a comparison of the moved tab (0.238875ms)
+apps/desktop test: ✔ navigating opens the file and moves the cursor to the position, again on each navigation (0.200041ms)
+apps/desktop test: ✔ navigating to an open tab checks the disk again first (0.111708ms)
+apps/desktop test: ✔ opening from the tree without a position checks an open tab again and leaves the cursor where it was (0.086542ms)
+apps/desktop test: ✔ a search result whose file changed since the search says the position may be off (0.184584ms)
+apps/desktop test: ✔ a file that cannot be opened is explained and nothing is revealed (0.089584ms)
+apps/desktop test: ✔ renaming in the tree moves open tabs to the new path and keeps unsaved buffers unsaved (0.48525ms)
+apps/desktop test: ✔ a rename elsewhere or of a sibling with a common prefix leaves tabs alone (0.102917ms)
+apps/desktop test: ✔ deleting in the tree marks open tabs at or under it as deleted and keeps their content (0.137291ms)
+apps/desktop test: ✔ the tabs with unsaved changes at or under a path are named before deleting it (0.106ms)
+apps/desktop test: ✔ the editor reveals a navigation once, and only while its tab is shown (0.047833ms)
+apps/desktop test: ✔ navigation opens as text only when asked, and reveals nothing when the tab limit refuses the file (0.489542ms)
+packages/gateway test: ✔ sends the host-issued identity and stays connected until the host goes away (81.838791ms)
+packages/gateway test: ✔ reports the rejection reason and does not treat it as connected (1.450166ms)
+packages/gateway test: ✔ control config names every missing variable (0.351791ms)
+packages/gateway test: ✔ host frames that break the protocol end the channel with an explicit error, never as connected (6.846125ms)
+packages/gateway test: ✔ a second welcome after the handshake is a protocol error, not silently ignored (1.319167ms)
+apps/desktop test: ✔ an opened file becomes the active tab with the content the host read (10.616458ms)
+apps/desktop test: ✔ opening the same file again, even through another path, switches to its tab and keeps the buffer (0.338291ms)
+apps/desktop test: ✔ a refused open leaves the tabs as they were and says why (0.331084ms)
+apps/desktop test: ✔ an edit makes the tab unsaved, undoing back to the saved revision or line ending makes it clean again (0.130541ms)
+apps/desktop test: ✔ a save sends the buffer with the version it is based on and then shows the disk version it wrote (0.46425ms)
+apps/desktop test: ✔ a conflict keeps the buffer unsaved on its old version and offers overwriting that disk version or reloading (0.28525ms)
+apps/desktop test: ✔ reloading replaces the buffer with what the disk holds now (0.192083ms)
+apps/desktop test: ✔ write failures, refusals and host errors are never shown as saved (4.593667ms)
+apps/desktop test: ✔ read-only and binary tabs are never sent to the host to save (0.159083ms)
+apps/desktop test: ✔ closing an unsaved tab asks first: cancel keeps it, discard closes it, save closes it only once saved (0.320125ms)
+apps/desktop test: ✔ a binary tab can be reopened as read-only text in place (0.100042ms)
+apps/desktop test: ✔ no more than the tab limit are open; the next one is refused with a notice (6.149166ms)
+apps/desktop test: ✔ the language comes from the file name, and only local language features are claimed (0.23125ms)
+apps/desktop test: ✔ the status bar names the encoding, line ending, disk version and whether the buffer is saved (0.133291ms)
+apps/desktop test: ✔ problems are labelled as local editor diagnostics without project type checking (0.106209ms)
+apps/desktop test: ✔ the tab strip names each file, marks the active and the unsaved ones and labels the close button (0.117083ms)
+apps/desktop test: ✔ the file header says where the file is, how it was reached, what can be done and what went wrong (0.191125ms)
+apps/desktop test: ✔ the card for an image previews it and the card for other binary files offers read-only text (0.082208ms)
+apps/desktop test: ✔ models are made for each new text tab or new content and released for closed or non-text tabs (0.206125ms)
+apps/desktop test: ✔ the editor shows the active text tab, read-only when the host said so, and hides for other tabs (0.117917ms)
+apps/desktop test: ✔ every refusal, file problem and read-only reason has its own message (0.157125ms)
+apps/desktop test: ✔ a reload that cannot read the file, or finds the path now leads elsewhere, keeps the buffer and says why (0.096792ms)
+apps/desktop test: ✔ the status bar says when a save is in flight and when binary content is shown as text (0.107292ms)
+apps/desktop test: ✔ sizes switch units exactly at a kibibyte and a mebibyte (0.041208ms)
+apps/desktop test: ✔ only a permission failure suggests checking permissions in Finder (0.078833ms)
+apps/desktop test: ✔ dotfiles and languages without a display name are still recognised (0.069ms)
+apps/desktop test: ✔ before the model reports in, the status bar and header use the line ending the host read (0.086709ms)
+apps/desktop test: ✔ opening is never left in progress, whatever the outcome (0.10725ms)
+apps/desktop test: ✔ a save that is not possible reports false, and a successful one says it was saved (0.103792ms)
+apps/desktop test: ✔ closing the active tab in the middle makes the next one active, closing another keeps the active one (0.084167ms)
+apps/desktop test: ✔ overwriting is only possible after a conflict that named the disk version (0.062ms)
+apps/desktop test: ✔ attaching lists the root, and folders are listed only when expanded (1.556042ms)
+apps/desktop test: ✔ ignored entries are marked and folders, ignored or not, start collapsed (0.149875ms)
+apps/desktop test: ✔ a folder that shows only part of its entries says how many there are, and unnamed entries are counted (0.156125ms)
+apps/desktop test: ✔ a folder that cannot be listed says why in place (0.181458ms)
+apps/desktop test: ✔ without a workspace nothing is listed (0.090958ms)
+apps/desktop test: ✔ activating a file opens it in the editor and activating a folder toggles it (0.193292ms)
+apps/desktop test: ✔ creating a file in the selected folder lists it again, then selects and opens the new file (15.539083ms)
+apps/desktop test: ✔ creating at the root without a selection, and a new folder is expanded (0.214792ms)
+apps/desktop test: ✔ an existing name keeps the dialog open with the reason and nothing is claimed as done (0.184083ms)
+apps/desktop test: ✔ renaming sends the listed object, then open tabs and expanded folders follow the new name (12.9875ms)
+apps/desktop test: ✔ deleting asks first, naming unsaved tabs, then moves to the trash and checks the open tabs (0.479084ms)
+apps/desktop test: ✔ a changed object, an outside target, a refusal or a failure is reported and the folder is listed again (0.279917ms)
+apps/desktop test: ✔ a host error is reported and not shown as done (0.138375ms)
+apps/desktop test: ✔ cancel closes the dialog, and rename or delete without a selection does nothing (0.0825ms)
+apps/desktop test: ✔ a file event lists again the shown folders it touches, and a resync lists every shown folder (0.201375ms)
+apps/desktop test: ✔ switching workspaces starts the tree afresh (0.088458ms)
+apps/desktop test: ✔ the dialog confirms by its kind, Escape cancels, and only entries respond to a click (0.185625ms)
+apps/desktop test: ✔ rows carry what the component shows: marks, tones and expansion only for folders (0.10025ms)
+apps/desktop test: ✔ the panel shows a page only for a usable workspace, and follows only an available folder (0.120959ms)
+apps/desktop test: ✔ confirming without a dialog and renaming a selection whose folder is not shown do nothing (0.052791ms)
+apps/desktop test: ✔ the tree is marked working while the host performs an operation, and only the selected row is selected (8.317666ms)
+apps/desktop test: ✔ one unnamed entry is reported too, and note rows are never selected (0.10675ms)
+apps/desktop test: ✔ a file durio is writing carries a busy mark that follows the host, and only for the current workspace (0.146209ms)
+apps/desktop test: ✔ renaming, deleting or creating over a file durio is writing warns first; waiting does nothing, going ahead performs it (0.310209ms)
+apps/desktop test: ✔ a busy list that cannot be read or answers for another workspace leaves the tree unmarked, and notes are never busy (0.1705ms)
+apps/desktop test: ✔ a change before the subscription is registered still reaches the UI (27.25125ms)
+apps/desktop test: ✔ a snapshot that answers late never rolls back a newer event (32.509917ms)
+apps/desktop test: ✔ stopping before registration completes unsubscribes and delivers nothing more (27.123667ms)
+apps/desktop test: ✔ a failed status query is reported instead of leaving the panel silent (28.700042ms)
+apps/desktop test: ✔ the gateway panel never claims Run dispatch by itself; it names what the gateway declared (0.688916ms)
+apps/desktop test: ✔ a connection shows what the host observed about the gateway process (0.368084ms)
+apps/desktop test: ✔ each failure names its cause with the observed details (0.214167ms)
+apps/desktop test: ✔ the credential line names the reference and keeps the keychain status code (0.968042ms)
+apps/desktop test: ✔ the active line says which source this launch uses, and why it cannot be used (44.105042ms)
+apps/desktop test: ✔ a saved revision that this launch does not use says when it takes effect (0.446584ms)
+apps/desktop test: ✔ each refusal says what to fix and never claims the keychain changed when it did not (9.565708ms)
+apps/desktop test: ✔ until the settings are read the panel shows neither the current settings nor the form (0.134208ms)
+apps/desktop test: ✔ the read settings show what this launch uses, the saved revision with its credential, and when it applies (50.676084ms)
+apps/desktop test: ✔ the form keeps the draft, names the keychain service, disables saving while busy and shows the latest notice (1.803834ms)
+apps/desktop test: ✔ the form starts from the saved revision, or from defaults when nothing is saved (0.374041ms)
+apps/desktop test: ✔ saving sends the form, leaves an empty credential out, and clears the credential once saved (0.268542ms)
+apps/desktop test: ✔ a refused save keeps the form and the shown settings and says why (0.154375ms)
+apps/desktop test: ✔ a failing host call is reported and the panel can save again (0.149375ms)
+apps/desktop test: ✔ pausing and paused are two states, neither of them an end, a suspended process or a stopped resource (9.917334ms)
+apps/desktop test: ✔ the run row shows the pause in place of the running label and still says the run has not ended (0.206ms)
+apps/desktop test: ✔ a run that may be paused offers pause; a paused or pausing one offers resume of that very pause (0.438333ms)
+apps/desktop test: ✔ pause mints a new idempotency key for each click and resume names the pause it continues (0.124833ms)
+apps/desktop test: ✔ the host answer to a control request is shown as it is, including a rebuild that is not started for the user (0.150167ms)
+apps/desktop test: ✔ every control request is listed in order with what became of it (0.116458ms)
+apps/desktop test: ✔ rejecting asks the host to restore with the whole batch held on any conflict by default (0.821042ms)
+apps/desktop test: ✔ a held restore says nothing was written and offers only the clean items or a manual merge (0.31125ms)
+apps/desktop test: ✔ a held restore with nothing clean offers no partial restore (0.092ms)
+apps/desktop test: ✔ a partial restore never reads as a whole-batch restore and lists every real outcome (0.256459ms)
+apps/desktop test: ✔ a complete restore says what now needs review again (0.081125ms)
+apps/desktop test: ✔ nothing restored and an interrupted restore are reported as such (0.085916ms)
+apps/desktop test: ✔ a refused restore says why nothing started (0.096667ms)
+apps/desktop test: ✔ the batch card keeps each restore as history with its real result (3.335792ms)
+apps/desktop test: ✔ a settled batch lists each change with its versions, sources and review state (57.397625ms)
+apps/desktop test: ✔ versions name the object: a file by its digest and size, a link by its target (0.147708ms)
+apps/desktop test: ✔ a batch still held by its writer, or without a recorded result, offers nothing to accept (0.199917ms)
+apps/desktop test: ✔ an acceptance whose version is no longer on disk shows the file pending again in red, with its source (0.112334ms)
+apps/desktop test: ✔ an unconfirmed result or an unreadable file cannot be accepted (0.124541ms)
+apps/desktop test: ✔ whole-batch acceptance sends every change at its current version, and is not offered when all are accepted (0.121167ms)
+apps/desktop test: ✔ accept outcomes say what was recorded: acceptance is only a review decision, a stale view records nothing (0.154375ms)
+apps/desktop test: ✔ the inline diff compares the batch baseline with the disk now; non-text sides compare versions only (0.187417ms)
+apps/desktop test: ✔ the review never claims a Git HEAD or index (0.243334ms)
+apps/desktop test: ✔ a Workspace without reviewable batches says so; with batches nothing extra is shown (0.103208ms)
+packages/gateway test: ✔ after the handshake run commands reach the handler and its events reach the host (225.047166ms)
+packages/gateway test: ✔ run commands missing fields are protocol errors (12.43225ms)
+packages/gateway test: ✔ a tool result from the host is accepted only with its run, call and a complete result of a known kind (0.725708ms)
+apps/desktop test: ✔ run status names the stage and detail that the host recorded (0.906375ms)
+apps/desktop test: ✔ usage shows missing fields as not returned, never as zero (0.220459ms)
+apps/desktop test: ✔ an interrupted attempt shows its partial usage and says the final usage is unknown (0.103042ms)
+apps/desktop test: ✔ the final report wins field by field; a field it leaves out keeps the partial value, marked as such (0.083542ms)
+apps/desktop test: ✔ trace state reports gaps and unfinished records instead of claiming completeness (0.1935ms)
+apps/desktop test: ✔ attempt labels carry the HTTP status and failure (0.082333ms)
+apps/desktop test: ✔ output: live text while running, the stored output once the run has ended (0.078292ms)
+apps/desktop test: ✔ a reopened view shows the output the host recorded so far until live text arrives (0.072083ms)
+apps/desktop test: ✔ a submission keeps its idempotency key until the host has received it, and changed content gets a new one (0.147417ms)
+apps/desktop test: ✔ a submission to the host carries its content, key and the gate decision that let it through (0.131583ms)
+apps/desktop test: ✔ the host’s reply to a submission: the received run, the original run of a repeat, or a conflict (0.12625ms)
+apps/desktop test: ✔ request bodies are shown as formatted JSON when they are JSON (0.097666ms)
+apps/desktop test: ✔ only the latest of overlapping reads is applied (0.122917ms)
+apps/desktop test: ✔ the composer sends only with input, an available current workspace and a host that can dispatch (0.070292ms)
+apps/desktop test: ✔ the composer sends to the current workspace and says where, or that no folder is open (0.073958ms)
+apps/desktop test: ✔ the readiness line states why dispatch is blocked, or which model path is used (0.093583ms)
+apps/desktop test: ✔ the isolation line says what the startup self-check found and what still works after a failure (0.08425ms)
+apps/desktop test: ✔ a run row shows status, output and any trace gap (0.133834ms)
+apps/desktop test: ✔ saved records render as the request payload and ordered response events (0.1385ms)
+apps/desktop test: ✔ trace details are shown only for the selected run (0.062958ms)
+apps/desktop test: ✔ a tool call shows its command, executor, workspace and the requests it came from and went to (0.245542ms)
+apps/desktop test: ✔ a failed, unknown or unstarted command is never shown as a success (0.200083ms)
+apps/desktop test: ✔ a stop request is shown next to how the command actually ended, never instead of it (0.13025ms)
+apps/desktop test: ✔ 票 59: why the host stopped a command and how its process group was collected are shown beside its real end (0.125417ms)
+apps/desktop test: ✔ 票 59: a live run can be stopped once; stopping, ended-by-stop and unsettled collection read apart (0.145917ms)
+apps/desktop test: ✔ a model request names the tool calls whose results it first carried (0.076875ms)
+apps/desktop test: ✔ the full output and the model view are shown separately, with missing records said as missing (0.078292ms)
+apps/desktop test: ✔ a change batch shows its identity, baseline version and what is protected (30.017458ms)
+apps/desktop test: ✔ an incomplete baseline is shown as blocked with every unprotected path and why (0.21775ms)
+apps/desktop test: ✔ a batch still capturing, or whose writer ended before its baseline was saved, claims no baseline (0.517334ms)
+apps/desktop test: ✔ quick open matches characters in order and prefers file names, runs and word starts (3.021583ms)
+apps/desktop test: ✔ an empty query lists the files in walk order, up to the limit (0.144458ms)
+apps/desktop test: ✔ quick open walks the folder each time it is shown and says what it could not list (0.421ms)
+apps/desktop test: ✔ a disk change while quick open is shown marks the list as possibly out of date (0.137458ms)
+apps/desktop test: ✔ a list that cannot be read is explained (0.227791ms)
+apps/desktop test: ✔ the form becomes a query, with globs split on commas and spaces (0.195125ms)
+apps/desktop test: ✔ search results are grouped by file with line, column and the surrounding text (0.296166ms)
+apps/desktop test: ✔ the summary says what was not searched and whether the results are complete (0.233125ms)
+apps/desktop test: ✔ an invalid pattern or glob, a refusal and a host error are explained, not shown as no matches (0.265209ms)
+apps/desktop test: ✔ an empty search text does not ask the host (0.122833ms)
+apps/desktop test: ✔ a disk change after a search marks the results as possibly out of date until searched again (0.183417ms)
+apps/desktop test: ✔ a disk change before any search, or switching workspaces, leaves no stale results behind (0.102917ms)
+apps/desktop test: ✔ command-P opens quick open, and Escape closes it (0.115792ms)
+apps/desktop test: ✔ the score adds word starts, runs and file-name hits, and falls back to the whole path (0.101417ms)
+apps/desktop test: ✔ equal scores prefer the shorter file name, then the shorter path, then walk order (0.110875ms)
+apps/desktop test: ✔ quick open and search start closed and idle, and show loading or running only while the host works (0.138625ms)
+apps/desktop test: ✔ an upgrade shows where it went and the snapshot that protects the old store (1.213666ms)
+apps/desktop test: ✔ a fresh data area and an up-to-date store need no snapshot (0.155291ms)
+apps/desktop test: ✔ a newer store is refused, nothing after it ran, and the diagnosis says nothing was written (0.15025ms)
+apps/desktop test: ✔ a failed migration says which step failed, that it rolled back, and where the snapshot is (0.144666ms)
+apps/desktop test: ✔ a snapshot failure stops before migrating (9.572291ms)
+apps/desktop test: ✔ damage found after an abnormal exit is shown with its findings, and an unreadable store before any check (0.450917ms)
+apps/desktop test: ✔ a version that cannot be read after the check passed keeps the check and fails at the version step (0.244875ms)
+apps/desktop test: ✔ after an abnormal exit the check is never explained as skipped for a clean exit (24.983917ms)
+apps/desktop test: ✔ a new data area whose first migration fails had nothing to protect (0.180708ms)
+apps/desktop test: ✔ a store that cannot be opened for writing keeps the check and snapshot already done and says what failed (0.21725ms)
+apps/desktop test: ✔ a current store or a new data area that cannot be opened for writing had no snapshot to make (0.090958ms)
+apps/desktop test: ✔ each instance shows its real state, the exit or signal, and a stop request apart from the end (12.821959ms)
+apps/desktop test: ✔ a wider grant after the start is shown as waiting for a restart only while the instance runs (0.119875ms)
+apps/desktop test: ✔ input and stop go only to a running instance; a restart waits until the old group is collected (0.128084ms)
+apps/desktop test: ✔ reopening reads back the kept output and then follows only newer chunks of the same instance (0.260292ms)
+apps/desktop test: ✔ terminal bytes are written as they are; stderr through pipes is marked, not merged into stdout (1.774208ms)
+apps/desktop test: ✔ a refused answer becomes the notice; an accepted one clears it (0.129958ms)
+apps/desktop test: ✔ closing the view only hides it; the process keeps running and the view can be reopened (0.253167ms)
+apps/desktop test: ✔ start, restart and stop go to the host and the list is read back from it (0.216041ms)
+apps/desktop test: ✔ a start or restart the host refuses is shown and nothing else changes (0.167208ms)
+apps/desktop test: ✔ a row says how the terminal runs and whether its view is open; the open view is the listed one (0.1705ms)
+apps/desktop test: ✔ toggling a view opens it, toggling again only closes it (0.092542ms)
+apps/desktop test: ✔ a terminal view replays the kept output, follows newer chunks and sends typed input for its own instance (66.58825ms)
+apps/desktop test: ✔ a pipes view takes lines and an end of input but has no terminal size to change (7.955125ms)
+apps/desktop test: ✔ a dev server shows starting, ready, unconfirmed, exited and failed apart, with its port exception (0.248416ms)
+apps/desktop test: ✔ only a running, ready dev server offers to open the browser (0.076916ms)
+apps/desktop test: ✔ a port in the run form makes a dev server; a port outside 1–65535 is refused before the host (0.082291ms)
+apps/desktop test: ✔ opening the browser goes to the host for that instance; a refusal is shown (0.100417ms)
+apps/desktop test: ✔ the run form starts a dev server with its port; an invalid port is only shown and never sent (0.108959ms)
+apps/desktop test: ✔ 票 65: a dev server an agent started belongs to its run until the run ends and cannot be restarted here (0.080375ms)
+apps/desktop test: ✔ a registered tool that matches is described by its path and identity, never as having run (0.77175ms)
+apps/desktop test: ✔ a missing, changed or unusable tool is an error that says what happened (0.436ms)
+apps/desktop test: ✔ every problem has its own explanation and keeps the facts it carries (0.186625ms)
+apps/desktop test: ✔ the summary follows only this readback: an earlier match does not hide a missing tool (0.158167ms)
+apps/desktop test: ✔ the execution basis is shown as it will be used (0.119958ms)
+apps/desktop test: ✔ a tool is shown with its command, real file, source, read-only directories and identity (0.101417ms)
+apps/desktop test: ✔ command line tools are named when present and come with guidance when missing (0.0885ms)
+apps/desktop test: ✔ a missing tool comes with install guidance and durio does not install it (0.07775ms)
+apps/desktop test: ✔ the login shell probe is reported whether it worked or not (0.133209ms)
+apps/desktop test: ✔ each refusal of a selection says why (0.175917ms)
+apps/desktop test: ✔ the panel disables discovery while busy, shows only the latest notice, and no discovery before one (0.147125ms)
+apps/desktop test: ✔ a discovery can be confirmed only with a complete selection and while nothing else is running (0.200958ms)
+apps/desktop test: ✔ only one tool of each kind can be chosen and choosing again unchooses it (8.794708ms)
+apps/desktop test: ✔ before any discovery nothing can be chosen and confirming only asks for a Node (0.429459ms)
+apps/desktop test: ✔ an incomplete selection is refused without asking the host (0.13425ms)
+apps/desktop test: ✔ a confirmed selection is sent as discovered and the host readback replaces the view (0.273458ms)
+apps/desktop test: ✔ a refused confirmation keeps the registration shown and the choices made (0.164458ms)
+apps/desktop test: ✔ a status read started before a confirmation never replaces what the host just registered (0.096834ms)
+apps/desktop test: ✔ a host failure while discovering is shown and the panel is usable again (0.133958ms)
+apps/desktop test: ✔ a second discovery while one is running is not started (0.052125ms)
+apps/desktop test: ✔ attachments keep the order they were added in and the same file or selection is added once (1.023333ms)
+apps/desktop test: ✔ a selection in a saved buffer becomes an attachment bound to the disk version the buffer shows (0.224208ms)
+apps/desktop test: ✔ a selection that the host could not match to a disk version is not added, with the reason (0.146667ms)
+apps/desktop test: ✔ the composer says whether the next input continues a task or starts a new goal (0.134041ms)
+apps/desktop test: ✔ each context record shows its source, version and whether its content reached the model (0.316125ms)
+apps/desktop test: ✔ a turn accepted before context was recorded says so instead of showing an empty context (0.073667ms)
+apps/desktop test: ✔ a snapshot that is gone reads as missing, not as empty content (0.060792ms)
+apps/desktop test: ✔ the file selected in the tree can be added to the next turn; a folder or nothing cannot (0.118833ms)
+apps/desktop test: ✔ an editor selection reads its range and text; no range or an empty one is no selection (0.107667ms)
+apps/desktop test: ✔ adding the editor selection uses the active tab, and without one says there is nothing to add (0.1545ms)
+apps/desktop test: ✔ an opened folder becomes the current workspace and the notice says whether it was registered before (10.951833ms)
+apps/desktop test: ✔ cancelling keeps the current workspace and leaves no earlier success notice behind (0.139292ms)
+apps/desktop test: ✔ a refusal keeps the current workspace and replaces the earlier success with the reason (0.15575ms)
+apps/desktop test: ✔ a read started before an open never replaces the folder that open just made current (0.120334ms)
+apps/desktop test: ✔ a second open is not started while one is in flight (12.414333ms)
+apps/desktop test: ✔ a host that cannot open is shown as an error and the current workspace stays (0.245625ms)
+apps/desktop test: ✔ a failed read is reported and does not invent a current workspace (0.13025ms)
+apps/desktop test: ✔ an available folder is shown with whether it is empty (0.371292ms)
+apps/desktop test: ✔ an unavailable folder says why, keeps the OS error and states that new runs are blocked (0.166917ms)
+apps/desktop test: ✔ a different folder at the registered path, or a record without its folder identity, is not taken as the registered folder (0.109458ms)
+apps/desktop test: ✔ a macOS refusal points to the privacy settings while a file permission failure is not called one (0.082417ms)
+apps/desktop test: ✔ every reason a folder was not opened has its own message (0.236375ms)
+apps/desktop test: ✔ the current-workspace area shows a loading line, an invitation, or the folder with its identity (55.897209ms)
+apps/desktop test: ✔ the workbench panel disables the button while opening and shows only the latest notice and error (0.173583ms)
+apps/desktop test: ✔ a refusal names the chosen path, and where it really is only when that differs (0.096792ms)
+apps/desktop test: ℹ tests 276
+apps/desktop test: ℹ suites 0
+apps/desktop test: ℹ pass 276
+apps/desktop test: ℹ fail 0
+apps/desktop test: ℹ cancelled 0
+apps/desktop test: ℹ skipped 0
+apps/desktop test: ℹ todo 0
+apps/desktop test: ℹ duration_ms 896.1535
+apps/desktop test: Done
+packages/gateway test: ✔ dev_server is declared with its background semantics and its actions (250.5065ms)
+packages/gateway test: ✔ a start is handed to the host as a service request and Pi goes on from the host’s result (131.092792ms)
+packages/gateway test: ✔ a start the host could not confirm and a host failure both reach Pi as failed results (63.994541ms)
+packages/gateway test: ✔ each action takes only its own arguments, and a call missing one is refused before the host (0.2565ms)
+packages/gateway test: ✔ Pi builds and changes a small project one host step at a time and goes on from each actual result (401.755375ms)
+packages/gateway test: ✔ an edit whose text is not in the file ends its call without a write and Pi gets the reason (59.506667ms)
+packages/gateway test: ✔ a write the host refuses and a step the host fails both reach Pi as the failed result of that call (108.25375ms)
+packages/gateway test: ✔ while the host has not confirmed recorded events no file step is handed to it (27.6575ms)
+packages/gateway test: ✔ aborting a run mid-step asks the host to stop that step and nothing follows it (18.801583ms)
+packages/gateway test: ✔ grep and find say plainly when nothing matches, report host failures, and point at the limit when reached (32.390542ms)
+packages/gateway test: ✔ ls answers Pi from one listing: folders are those marked so, and a refused listing is Pi’s error (8.862042ms)
+packages/gateway test: ✔ a read asks the host for exactly the path Pi was given: the Gateway probes no file, inside or outside the workspace (146.946708ms)
+packages/gateway test: ✔ the host-backed read words its result exactly as Pi’s own read does for the same content (44.883541ms)
+packages/gateway test: ✔ declares the Pi SDK version it actually loaded (0.9895ms)
+packages/gateway test: ✔ a text run streams Pi output and finishes with the reply (291.234542ms)
+packages/gateway test: ✔ the host-prepared context reaches Pi: instruction files, project facts and the earlier turns of the task (15.446166ms)
+packages/gateway test: ✔ model failures are reported as failed at the model stage with what Pi saw (53.296666ms)
+packages/gateway test: ✔ the outcome follows the last assistant message, keeping streamed text when Pi stops short (0.249834ms)
+packages/gateway test: ✔ a bash call is handed to the host by its tool call id and Pi continues from the host result (37.051916ms)
+packages/gateway test: ✔ a bash call that declares resources outside the workspace hands them and its purpose to the host as a request (56.395417ms)
+packages/gateway test: ✔ a non-zero exit and a host failure both reach Pi as failed tool results (64.636334ms)
+packages/gateway test: ✔ a bash call that is already aborted is never sent to the host (0.535875ms)
+packages/gateway test: ✔ aborting or timing out asks the host to stop the command and reports it the way Pi expects, whatever its exit (359.453416ms)
+packages/gateway test: ✔ the host decides where and how the command runs: neither Pi cwd nor env is sent (1.102583ms)
+packages/gateway test: ✔ an output that cannot be read back in full never reaches Pi and is reported to the host (4.566542ms)
+packages/gateway test: ✔ when the host refuses the output read the run stops without another model request (12.331166ms)
+packages/gateway test: ✔ aborting a run mid-command asks the host to stop it and the run does not complete (31.941ms)
+packages/gateway test: ✔ a run numbers its events 1, 2, 3… in the order the host receives them (17.615667ms)
+packages/gateway test: ✔ while the host has not confirmed recorded events no new command is handed to it and the run is told to stop (0.407209ms)
+packages/gateway test: ✔ a run the host stops acknowledging is aborted instead of asking for its command (12.640208ms)
+packages/gateway test: ✔ an acknowledgement for a run that has already ended or never ran here is ignored (0.272916ms)
+packages/gateway test: ✔ a run whose adapter fails while the host lags still reports its failure (0.490875ms)
+packages/gateway test: ✔ each run numbers its events from 1 in the order they are sent (0.915125ms)
+packages/gateway test: ✔ too many unacknowledged events make the stream lag and the run is told to stop (0.184709ms)
+packages/gateway test: ✔ an unacknowledged event older than the limit makes the stream lag (0.103833ms)
+packages/gateway test: ✔ the full output is read back over a short connection that names the run, call, blob and read token (7.249208ms)
+packages/gateway test: ✔ a refused read fails with the host reason and yields no content (1.167459ms)
+packages/gateway test: ✔ anything short of the exact referenced bytes is a failure, never partial content (50.552167ms)
+packages/gateway test: ✔ a host that cannot be reached is a failure (2.168083ms)
+packages/gateway test: ℹ tests 47
+packages/gateway test: ℹ suites 0
+packages/gateway test: ℹ pass 47
+packages/gateway test: ℹ fail 0
+packages/gateway test: ℹ cancelled 0
+packages/gateway test: ℹ skipped 0
+packages/gateway test: ℹ todo 0
+packages/gateway test: ℹ duration_ms 3152.875083
+packages/gateway test: Done
+$ apps/desktop/sidecars/node/bin/node --test scripts/
+✔ maintained Markdown is checked even when the legacy ignore file excludes it (586.482291ms)
+✔ a formatted working copy cannot hide malformed staged Markdown (507.278916ms)
+✔ product changes run the existing check and partial staging cannot mask failures (218.064333ms)
+✔ no selected documents is an explicit skip, not a zero-file pass (128.0335ms)
+✔ hook installation preserves existing hook ownership (239.611416ms)
+✔ path aliases cannot format original archives or follow a document symlink (45.025ms)
+✔ unstaged formatting configuration cannot mask a malformed staged document (296.321041ms)
+✔ executable formatting configuration cannot import unstaged code for a document commit (299.847958ms)
+✔ a JSON configuration cannot transitively load plugins for staged Markdown (170.753084ms)
+✔ a real failing mutant requires a passing baseline and the expected assertion (476.736959ms)
+✔ unmatched and skipped targets never count as a successful test run (431.564ms)
+✔ compiler errors, timeouts and launch errors retain distinct evidence (504.131334ms)
+✔ argv remains literal and attempts cannot overwrite previous evidence (221.893042ms)
+✔ source changes during execution invalidate the receipt (142.5145ms)
+✔ an unmodified or surviving mutant is never reported killed (867.679ms)
+✔ a passing test cannot supply diagnostics for an unrelated failing target (570.62175ms)
+✔ Rust comparison diagnostics come from the named failed test panic, not other output (0.45275ms)
+✔ tool errors and malformed success payloads are bounded failures (1.441875ms)
+✔ only requests, final answers and the latest progress reach the compact view (0.488875ms)
+✔ the complete serialized result obeys the budget without corrupting cursors (6.546583ms)
+✔ the exported loader function is self-contained and uses the same projection (0.352459ms)
+✔ the CLI projects a tool response received on stdin (107.985875ms)
+✔ captures the full request body and headers it actually received (52.090708ms)
+✔ the default stream ends with response.completed whose usage is final, after a cumulative decoy (5.323583ms)
+✔ a wrong key is refused (41.459583ms)
+✔ scenario markers in the request select a controlled fault (23.856875ms)
+✔ the observation endpoint returns captured requests without capturing itself (27.240458ms)
+✔ a non-streaming request gets the whole JSON response, and unknown routes are 404 (3.083125ms)
+✔ only POST /responses is answered, and a body that is not JSON gets the whole response (7.765667ms)
+✔ the default stream is a fixed, well-formed Responses event sequence (2.97425ms)
+✔ echo scenarios put the received credential in a header, an event name and across transport chunks (47.158625ms)
+✔ stream endings without a terminal event: an empty stream and a half frame both end normally (9.176583ms)
+✔ a query string does not change the route (1.641625ms)
+✔ a shell scenario first proposes one bash call whose arguments and call id are in the stream (2.450208ms)
+✔ the final reply comes only after the matching call id carries the expected tool result (10.165666ms)
+✔ the failing and long-output scenarios each accept only their own kind of result (17.654208ms)
+✔ a held scenario stops its stream after the first event until it is released (217.672584ms)
+✔ the pause scenario accepts only the result of the command that wrote its file (3.741125ms)
+ℹ tests 38
+ℹ suites 0
+ℹ pass 38
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 3313.733209
+   Compiling objc2-exception-helper v0.1.1
+   Compiling durio-platform v0.1.0 (/Users/nineofour/.codex/worktrees/durio-p1-t65/Durio-desktop/crates/platform)
+   Compiling ring v0.17.14
+   Compiling libsqlite3-sys v0.35.0
+   Compiling durio-desktop v0.1.0 (/Users/nineofour/.codex/worktrees/durio-p1-t65/Durio-desktop/apps/desktop/src-tauri)
+   Compiling objc2 v0.6.5
+   Compiling rusqlite v0.37.0
+   Compiling durio-supervisor v0.1.0 (/Users/nineofour/.codex/worktrees/durio-p1-t65/Durio-desktop/crates/supervisor)
+   Compiling objc2-core-foundation v0.3.2
+   Compiling block2 v0.6.2
+   Compiling rcgen v0.14.10
+   Compiling dispatch2 v0.3.1
+   Compiling objc2-foundation v0.3.2
+   Compiling objc2-core-services v0.3.2
+   Compiling notify v8.2.1
+   Compiling objc2-quartz-core v0.3.2
+   Compiling objc2-app-kit v0.3.2
+   Compiling objc2-web-kit v0.3.2
+   Compiling tao v0.37.2
+   Compiling window-vibrancy v0.8.1
+   Compiling muda v0.20.0
+   Compiling rfd v0.17.2
+   Compiling tauri-runtime v2.12.2
+   Compiling wry v0.57.1
+   Compiling tauri-runtime-wry v2.12.3
+   Compiling tauri v2.12.5
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 39.93s
+     Running unittests src/main.rs (target/debug/deps/durio_desktop-90a560e97911c52e)
+
+running 602 tests
+test approvals::tests::a_listen_exception_is_one_loopback_port_covered_and_widened_only_by_that_port ... ok
+test approvals::tests::write_is_covered_only_by_a_writable_root_and_read_by_either ... ok
+test baseline::tests::a_link_whose_target_is_not_utf8_is_a_gap ... ok
+test baseline::tests::a_blob_store_that_cannot_save_is_an_error_not_a_gap ... ok
+test baseline::tests::a_workspace_root_that_cannot_be_read_is_a_gap_on_the_root ... ok
+test approvals::tests::an_object_replaced_or_a_path_redirected_after_resolution_is_no_longer_the_same ... ok
+test approvals::tests::a_declared_path_resolves_from_the_workspace_to_its_real_location_and_object ... ok
+test approvals::tests::a_saved_rule_applies_only_while_its_path_still_resolves_to_itself_outside_denied_zones ... ok
+test approvals::tests::a_path_that_is_missing_or_overlaps_a_denied_zone_is_refused_without_an_approval ... ok
+test baseline::tests::a_file_changed_while_it_was_read_leaves_a_gap_and_no_saved_version ... ok
+test blob_store::tests::only_blob_identifiers_are_read ... ok
+test blob_store::tests::a_failed_write_leaves_no_blob_and_reports_the_error ... ok
+test blob_store::tests::identical_content_is_stored_once_under_its_sha256 ... ok
+test baseline::tests::content_names_and_link_targets_holding_a_known_secret_are_never_saved_and_leave_gaps ... ok
+test baseline::tests::entries_added_or_removed_while_a_directory_was_captured_leave_a_gap_on_that_directory ... ok
+test baseline::tests::oversized_special_and_unreadable_objects_are_gaps_not_silently_skipped ... ok
+test baseline::tests::existing_content_is_captured_byte_for_byte_with_its_metadata_and_nothing_is_written_to_the_workspace ... ok
+test baseline::tests::ignored_files_are_protected_and_only_git_metadata_and_dependencies_are_excluded ... ok
+test buffers::tests::a_host_write_gate_that_cannot_be_recorded_does_not_let_the_write_proceed ... ok
+test buffers::tests::an_unsaved_buffer_survives_a_forced_exit_and_comes_back_with_its_disk_version ... ok
+test buffers::tests::answers_that_do_not_belong_to_a_host_write_are_refused_and_it_keeps_waiting ... ok
+test buffers::tests::a_draft_follows_the_latest_edit_and_is_gone_once_the_buffer_is_saved_or_discarded ... ok
+test buffers::tests::forced_exit_child_process ... ignored, 由 an_unsaved_buffer_survives_a_forced_exit_and_comes_back_with_its_disk_version 以子进程运行
+test buffers::tests::a_host_write_over_clean_files_proceeds_without_asking_or_recording ... ok
+test buffers::tests::a_host_write_over_an_unsaved_buffer_waits_for_the_user_without_a_timeout ... ok
+test data_area::tests::a_clean_exit_is_not_reported_as_abnormal ... ok
+test data_area::tests::a_blocked_start_hands_the_original_abnormal_exit_to_the_next_start ... ok
+test data_area::tests::a_holder_that_left_without_a_clean_exit_is_reported_by_the_next_one ... ok
+test buffers::tests::drafts_of_another_workspace_are_neither_recovered_nor_gated_here ... ok
+test data_area::tests::abandoning_holder_child_process ... ignored, 由本模块测试以子进程运行
+test data_area::tests::a_second_holder_in_the_same_process_is_refused ... ok
+test data_area::tests::a_holder_in_another_process_is_refused ... ok
+test data_area::tests::the_area_is_available_again_once_the_holding_process_exits ... ok
+test buffers::tests::a_draft_that_cannot_be_saved_is_reported ... ok
+test buffers::tests::damaged_recovery_material_is_reported_and_its_content_is_not_restored ... ok
+test buffers::tests::recovery_material_that_cannot_be_read_is_an_explicit_failure_not_an_empty_list ... ok
+test buffers::tests::a_send_decision_is_recorded_apart_from_what_its_saves_actually_wrote ... ok
+test buffers::tests::a_host_write_that_stops_waiting_is_recorded_as_withdrawn_and_the_ui_is_told ... ok
+test buffers::tests::a_recovered_draft_shows_a_newer_or_deleted_disk_and_never_overwrites_it ... ok
+test buffers::tests::a_send_decision_that_cannot_be_recorded_is_reported ... ok
+test editor::tests::a_binary_file_gets_an_information_card_and_can_be_shown_as_read_only_text ... ok
+test editor::tests::a_check_aimed_at_control_data_is_refused_without_reading_it ... ok
+test editor::tests::a_file_over_the_opening_limit_is_refused_without_being_read ... ok
+test editor::tests::a_file_deleted_on_disk_is_a_conflict_and_is_not_recreated ... ok
+test editor::tests::a_check_reports_what_the_disk_holds_now_and_never_writes ... ok
+test editor::tests::a_check_through_a_link_that_now_points_elsewhere_reports_the_new_target ... ok
+test editor::tests::a_file_that_cannot_be_read_back_for_the_version_check_is_refused_and_not_written ... ok
+test editor::tests::a_file_that_cannot_be_decoded_reliably_opens_read_only_and_saving_it_is_refused ... ok
+test editor::tests::a_file_deleted_on_disk_can_be_recreated_from_the_buffer_by_saving_it_as_its_own_path ... ok
+test editor::tests::a_link_in_the_workspace_to_a_file_outside_it_opens_read_only_and_names_its_target ... ok
+test editor::tests::a_folder_a_missing_path_or_an_empty_path_is_not_opened ... ok
+test editor::tests::a_file_outside_the_workspace_opens_read_only_and_saving_it_is_refused ... ok
+test editor::tests::a_file_without_write_permission_fails_to_save_and_the_disk_keeps_its_version ... ok
+test editor::tests::a_link_that_now_points_at_another_file_is_a_conflict_and_neither_file_changes ... ok
+test editor::tests::an_image_is_previewed_from_its_bytes ... ok
+test editor::tests::a_save_whose_intent_cannot_be_recorded_writes_nothing ... ok
+test editor::tests::every_save_records_its_intent_and_then_what_actually_reached_the_disk ... ok
+test editor::tests::a_text_file_in_the_workspace_opens_editable_with_its_content_and_disk_version ... ok
+test editor::tests::a_save_based_on_a_version_the_disk_no_longer_holds_writes_nothing_until_the_user_overwrites_that_version ... ok
+test editor::tests::a_path_that_became_a_folder_is_not_saved_over ... ok
+test editor::tests::a_save_aimed_at_control_data_is_refused_and_writes_nothing ... ok
+test editor::tests::save_cut_short_child_process ... ignored, 由 a_write_cut_short_is_reported_with_what_the_disk_holds_afterwards 以子进程运行
+test editor::tests::a_result_that_cannot_be_recorded_stays_unknown_and_the_write_is_still_reported ... ok
+test editor::tests::seed_a_current_workspace_for_a_desktop_check ... ignored, 实机核对前手动运行，见票 50 交付 README
+test editor::tests::files_of_a_workspace_whose_folder_became_unavailable_are_neither_opened_nor_saved ... ok
+test editor::tests::crlf_and_a_utf8_bom_are_kept_when_saving_and_the_line_ending_can_be_switched ... ok
+test file_tools::tests::a_listing_marks_folders_shows_dotfiles_and_says_why_it_cannot_list ... ok
+test file_tools::tests::a_name_with_quotes_and_shell_syntax_is_one_argument ... ok
+test editor::tests::without_a_current_workspace_nothing_is_opened_or_saved ... ok
+test file_tools::tests::a_write_beyond_the_limit_is_refused_before_anything_runs ... ok
+test file_tools::tests::a_read_gives_the_exact_content_and_a_missing_file_says_why ... ok
+test file_tools::tests::a_write_target_is_its_real_location_and_its_path_in_the_workspace ... ok
+test editor::tests::utf16_files_with_a_bom_open_as_text_and_are_saved_in_the_same_encoding ... ok
+test file_tools::tests::each_step_is_recorded_by_what_it_does_and_where ... ok
+test editor::tests::files_in_control_data_are_refused_without_being_read_even_through_a_link ... ok
+test file_tools::tests::find_matches_names_or_paths_relative_to_where_it_looks_and_keeps_to_its_limit ... ok
+test file_tools::tests::only_what_lies_outside_the_workspace_is_declared_by_its_nearest_existing_location ... ok
+test file_watch::tests::a_change_to_the_workspace_root_itself_requires_a_full_resync ... ok
+test file_watch::tests::a_watch_that_cannot_be_set_up_is_reported_as_unavailable ... ok
+test file_watch::tests::changed_paths_are_passed_on_as_paths_to_check ... ok
+test file_tools::tests::an_edit_write_checks_the_file_is_still_what_was_read_and_otherwise_writes_nothing ... ok
+test file_watch::tests::dropped_events_require_a_full_resync ... ok
+test file_watch::tests::errors_and_events_without_paths_require_a_full_resync ... ok
+test editor::tests::mixed_line_endings_are_reported_with_the_dominant_one ... ok
+test file_tools::tests::a_write_creates_missing_folders_and_writes_exactly_what_it_was_given ... ok
+test editor::tests::save_as_creates_a_new_file_in_the_workspace_with_the_buffer_encoding_and_line_endings ... ok
+test editor::tests::save_as_never_overwrites_and_never_leaves_the_workspace_or_enters_control_data ... ok
+test gateway::tests::a_group_that_cannot_be_probed_is_not_reported_as_collected ... ok
+test file_tools::tests::grep_finds_lines_skips_git_and_node_modules_and_keeps_to_its_limit ... ok
+test editor::tests::saving_writes_the_buffer_and_reports_the_disk_version_it_wrote ... ok
+test gateway::tests::after_the_handshake_host_frames_reach_the_gateway_and_its_frames_reach_the_host ... ok
+test gateway::tests::a_frame_that_breaks_the_protocol_after_the_handshake_disconnects_the_gateway ... ok
+test gateway::tests::a_panicking_test_takes_its_fake_gateways_down_with_it ... ok
+test gateway::tests::a_gateway_that_exits_on_terminate_is_not_killed_and_shutdown_returns_promptly ... ok
+test gateway::tests::control_token_is_redacted_from_gateway_logs ... ok
+test gateway::tests::exit_before_handshake_is_reported_with_the_exit_status ... ok
+test gateway::tests::fake_gateways_then_killed_test_process ... ignored, 由 fake_gateways_do_not_outlive_a_killed_test_process 以子进程运行
+test gateway::tests::both_output_streams_reach_the_log_as_complete_records ... ok
+test gateway::tests::frames_cannot_be_sent_once_the_gateway_is_gone ... ok
+test file_watch::tests::watching_starts_with_a_resync_and_then_reports_changed_paths_in_the_workspace ... ok
+test file_watch::tests::following_the_same_workspace_again_does_not_restart_and_switching_restarts_with_a_resync ... ok
+test gateway::tests::every_published_status_carries_a_newer_revision ... ok
+test gateway::tests::missing_runtime_is_reported_as_such ... ok
+test gateway::tests::incompatible_protocol_version_is_rejected_with_both_versions ... ok
+test gateway::tests::gateway_exit_after_connecting_is_observed_as_disconnected ... ok
+test editor::tests::a_file_over_an_editing_limit_opens_as_read_only_plain_text_and_cannot_be_saved ... ok
+test gateway::tests::real_gateway_then_killed_host_process ... ignored, 由 real_gateway_exits_when_its_host_process_is_killed 以子进程运行
+test gateway::tests::hello_carrying_the_token_is_rejected_without_echoing_it ... ok
+kill: 93838: No such process
+test gateway::tests::gateway_closing_the_channel_while_alive_is_disconnected_and_collected ... ok
+test gateway::tests::after_the_handshake_the_socket_only_opens_tool_output_reads_of_this_instance ... ok
+test file_watch::tests::without_a_usable_workspace_nothing_is_watched ... ok
+kill: 93876: No such process
+test gateway::tests::real_gateway_connects_on_pinned_node_and_declares_the_pi_sdk_it_loaded ... ok
+kill: 93939: No such process
+test gateway::tests::real_gateway_exits_when_the_host_disappears ... ok
+test gateway::tests::spawn_failure_releases_the_control_socket_and_a_retry_connects ... ok
+test gateway::tests::the_gateway_inherits_no_host_environment ... ok
+test gateway::tests::the_log_writer_finishes_once_both_streams_close ... ok
+test gateway::tests::wrong_token_is_rejected_as_auth_failure ... ok
+kill: 93985: No such process
+test gateway::tests::silent_gateway_times_out_and_is_terminated ... ok
+test host::tests::a_launch_uses_the_saved_settings_with_their_credential_from_the_keychain_seam ... ok
+test host::tests::a_launch_whose_keychain_credential_is_refused_blocks_runs_and_says_why ... ok
+test gateway::tests::the_log_writer_ends_only_after_its_last_line_is_on_disk ... ok
+test host::tests::a_store_from_a_newer_build_blocks_startup_before_anything_runs_and_says_why ... ok
+test host::tests::a_launched_host_reports_the_missing_model_service_and_keeps_the_gateway ... ok
+test host::tests::a_pause_left_open_when_the_app_last_stopped_ends_on_restart_and_asks_for_a_rebuild ... ok
+test host::tests::an_approval_still_pending_when_the_app_last_stopped_is_stale_after_a_restart ... ok
+test host::tests::the_host_workbench_refuses_its_own_data_area_and_the_account_home ... ok
+test model_service::tests::a_complete_configuration_resolves_the_credential_by_variable_name ... ok
+test model_service::tests::a_model_id_carrying_the_credential_is_refused_because_the_gateway_would_receive_it ... ok
+test model_service::tests::a_partial_configuration_or_missing_credential_is_reported ... ok
+test model_service::tests::nothing_set_means_not_configured ... ok
+test model_service::tests::selection::a_broken_development_seam_is_reported_and_the_saved_settings_are_not_used_instead ... ok
+test model_service::tests::selection::a_credential_the_keychain_cannot_give_is_diagnosed_and_no_other_credential_is_tried ... ok
+test model_service::tests::selection::keychain_failures_map_to_their_protocol_problem ... ok
+test model_service::tests::selection::saved_settings_take_their_credential_from_the_keychain_by_its_reference ... ok
+test model_service::tests::selection::saved_settings_that_carry_the_credential_are_refused_without_showing_it ... ok
+test model_service::tests::selection::settings_that_cannot_be_read_leave_the_service_unusable ... ok
+test model_service::tests::selection::the_development_seam_is_chosen_explicitly_and_the_keychain_is_not_read ... ok
+test model_service::tests::selection::without_the_development_seam_or_saved_settings_nothing_is_configured ... ok
+test model_service::tests::shown_metadata_never_carries_the_credential_but_the_upstream_address_is_sent_as_configured ... ok
+test host::tests::without_an_execution_area_the_host_does_not_start ... ok
+test model_settings::tests::a_credential_name_may_have_64_characters_but_not_65 ... ok
+test model_settings::tests::a_failed_keychain_write_saves_nothing ... ok
+test model_settings::tests::a_failed_store_write_keeps_the_settings_and_says_the_credential_was_written ... ok
+test model_settings::tests::before_anything_is_saved_the_view_says_so_and_shows_what_this_launch_uses ... ok
+test model_settings::tests::plain_http_is_accepted_only_for_a_loopback_address ... ok
+test gateway::tests::shutdown_returns_only_after_every_line_the_gateway_printed_is_in_the_log ... ok
+kill: 93993: No such process
+test gateway::tests::shutdown_collects_descendants_that_ignore_terminate_after_the_leader_exits ... ok
+test model_settings::tests::saving_puts_the_credential_in_the_keychain_and_only_its_reference_in_the_store ... ok
+test model_settings::tests::saving_without_a_credential_keeps_the_one_already_in_the_keychain ... ok
+test model_settings::tests::settings_that_carry_the_credential_already_in_the_keychain_are_refused_too ... ok
+test model_settings::tests::the_view_shows_the_selection_this_launch_made_next_to_a_later_revision ... ok
+test gateway::tests::terminate_keeps_killing_until_a_member_that_escaped_the_first_kill_is_gone ... ok
+test model_settings::tests::settings_that_carry_the_credential_are_refused_before_anything_is_written ... ok
+test project_files::tests::an_operation_on_an_object_that_changed_since_it_was_listed_does_nothing ... ok
+test project_files::tests::an_operation_whose_intent_cannot_be_recorded_changes_nothing ... ok
+test model_settings::tests::the_view_reports_a_reference_the_keychain_cannot_give ... ok
+test gateway::tests::terminate_kills_only_a_group_that_ignores_terminate ... ok
+test project_files::tests::a_folder_over_the_per_level_limit_lists_its_first_entries_and_says_how_many_there_are ... ok
+test editor::tests::a_write_cut_short_is_reported_with_what_the_disk_holds_afterwards ... ok
+test project_files::tests::binary_large_unreadable_and_linked_files_are_counted_but_not_searched ... ok
+test project_files::tests::case_whole_word_regex_and_globs_narrow_the_matches ... ok
+test project_files::tests::creating_a_file_or_folder_never_replaces_what_is_already_there ... ok
+test project_files::tests::every_operation_records_its_intent_and_then_its_actual_outcome ... ok
+test project_files::tests::deleting_moves_the_item_to_the_trash_and_a_refused_trash_leaves_it_in_place ... ok
+test project_files::tests::invalid_patterns_and_globs_are_reported_and_nothing_is_searched ... ok
+test project_files::tests::listing_refuses_paths_that_leave_the_workspace_or_are_not_readable_folders ... ok
+test host::tests::the_host_checks_isolation_once_at_startup_through_its_supervisor ... ok
+test project_files::tests::ignored_entries_are_listed_but_marked_and_rules_apply_inside_folders ... ok
+test project_files::tests::quick_open_lists_files_by_walking_the_folder_and_follows_the_ignore_rules ... ok
+test project_files::tests::search_follows_the_ignore_rules_unless_asked_and_never_reads_git ... ok
+test project_files::tests::names_and_paths_that_would_leave_the_folder_or_the_workspace_are_refused ... ok
+test redact::tests::a_byte_stream_cut_anywhere_never_lets_a_secret_or_its_prefix_through ... ok
+test redact::tests::a_growing_text_never_shows_a_prefix_of_a_secret ... ok
+test redact::tests::empty_secrets_are_ignored_and_longer_secrets_win ... ok
+test redact::tests::every_occurrence_of_every_known_secret_is_replaced ... ok
+test relay::tests::a_crlf_stream_split_across_chunks_yields_whole_events ... ok
+test project_files::tests::renaming_moves_the_same_object_and_never_replaces_an_existing_name ... ok
+test gateway::tests::real_gateway_exits_when_its_host_process_is_killed ... ok
+test project_files::tests::the_tree_lists_one_level_with_folders_first_in_natural_order_showing_dotfiles_but_not_git ... ok
+test project_files::tests::search_reports_each_match_with_its_line_column_and_context_grouped_by_file ... ok
+test project_files::tests::quick_open_reports_folders_it_cannot_read_and_stops_at_its_limit ... ok
+test project_files::tests::search_stops_at_its_limits_and_says_which_one ... ok
+test relay::tests::a_tool_call_proposed_by_a_response_that_could_not_be_saved_is_not_registered ... ok
+test project_files::tests::without_a_usable_workspace_nothing_is_listed_searched_or_changed ... ok
+test relay::tests::a_relayed_request_reaches_an_https_upstream_and_streams_back_completed ... ok
+test relay::tests::classification_covers_whole_json_bodies_failed_streams_and_unreachable_upstreams ... ok
+test relay::tests::a_proposed_tool_call_is_recorded_and_its_result_is_not_forwarded_until_recorded ... ok
+test relay::tests::routes_only_accept_a_run_scoped_v1_path ... ok
+test relay::tests::snapshots_merge_field_by_field_and_the_final_report_wins_without_being_added ... ok
+test relay::tests::sse_blocks_keep_event_names_and_multi_line_data ... ok
+test relay::tests::a_request_record_that_cannot_be_saved_is_never_sent_and_closes_the_run ... ok
+test relay::tests::a_response_that_cannot_be_recorded_leaves_a_gap_and_stops_further_requests ... ok
+test relay::tests::a_relayed_request_reaches_the_upstream_with_the_host_credential_and_is_recorded_in_order ... ok
+test relay::tests::a_wrong_or_missing_token_is_refused_without_reaching_the_upstream ... ok
+test relay::tests::a_stream_that_ends_cleanly_without_a_terminal_event_is_interrupted_not_completed ... ok
+test relay::tests::an_unreachable_upstream_is_recorded_as_such_without_leaking_the_address_credential ... ok
+test restore::tests::a_later_object_at_the_same_name_is_neither_overwritten_nor_deleted ... ok
+test restore::tests::a_failure_part_way_reports_each_item_as_it_really_ended ... ok
+test relay::tests::the_upstream_credential_never_reaches_the_provider_in_headers_bodies_or_split_chunks ... ok
+test model_settings::tests::invalid_settings_are_refused_with_the_field_and_nothing_is_written ... ok
+test restore::tests::a_rename_out_of_a_deleted_directory_is_restored_after_the_directory ... ok
+test restore::tests::a_rename_restore_that_fails_half_way_is_reported_as_unknown ... ok
+test relay::tests::upstream_faults_are_recorded_as_what_actually_happened ... ok
+test restore::tests::an_interrupted_restore_reads_back_as_interrupted_with_unknown_items ... ok
+test restore::tests::seed_a_settled_batch_for_a_desktop_check ... ignored, 实机核对前手动运行，见票 63 交付 README
+test restore::tests::a_restore_makes_earlier_acceptances_history_even_for_the_same_content ... ok
+test relay::tests::known_secrets_never_reach_the_core_store_blobs_or_error_summaries ... ok
+test restore::tests::a_restore_does_not_start_while_any_writer_still_holds_the_workspace ... ok
+test restore::tests::an_unconfirmed_result_cannot_be_restored ... ok
+test restore::tests::an_unsaved_buffer_on_a_target_is_asked_about_before_anything_is_written ... ok
+test restore::tests::missing_restore_material_is_a_conflict_not_a_guess ... ok
+test restore::tests::one_later_change_holds_the_whole_batch_until_the_user_restores_only_the_clean_items ... ok
+test review::tests::a_batch_keeps_its_first_result ... ok
+test restore::tests::rejecting_a_whole_batch_restores_its_baseline_exactly_and_leaves_everything_else ... ok
+test restore::tests::the_next_turn_after_a_restore_tells_the_provider_what_was_restored ... ok
+test review::tests::a_directory_replaced_by_a_link_is_not_read_through_the_link ... ok
+test review::tests::a_result_that_could_not_be_captured_is_unconfirmed_and_cannot_be_accepted ... ok
+test review::tests::a_save_after_acceptance_makes_the_file_pending_again_with_your_edits ... ok
+test review::tests::an_acceptance_that_cannot_be_recorded_is_an_error_not_an_acceptance ... ok
+test review::tests::a_view_older_than_the_disk_records_no_acceptance ... ok
+test review::tests::files_moved_to_identical_contents_at_once_stay_deletions_and_creations ... ok
+test review::tests::an_unexplained_change_after_acceptance_is_pending_with_uncertain_attribution ... ok
+test run_manager::files::tests::only_the_next_step_of_a_call_that_is_waiting_for_it_is_taken ... ok
+test review::tests::a_save_during_the_batch_marks_its_result_as_including_your_edits ... ok
+test review::tests::accepting_a_file_binds_the_decision_to_the_version_shown ... ok
+test review::tests::a_settled_batch_shows_what_was_created_modified_deleted_and_renamed_against_its_baseline ... ok
+test review::tests::only_the_batchs_own_changes_can_be_accepted ... ok
+test review::tests::accepting_the_whole_batch_takes_every_change_at_its_shown_version_or_nothing ... ok
+test run_manager::tests::a_command_killed_by_a_signal_is_a_failed_exit_with_its_signal_kept ... ok
+test review::tests::batches_of_other_workspaces_and_blocked_batches_are_not_listed ... ok
+test review::tests::while_the_writer_holds_the_batch_there_is_nothing_to_accept ... ok
+test review::tests::the_inline_diff_compares_the_baseline_with_what_is_on_disk_now ... ok
+test run_manager::tests::a_child_test_process_leaves_the_supervisor_binary_of_its_parent_in_place ... ok
+test run_manager::tests::a_credential_from_the_keychain_reaches_only_the_upstream_and_the_run_records_its_source ... ok
+test run_manager::tests::a_cancel_that_loses_the_race_with_a_natural_exit_keeps_the_real_exit ... ok
+test run_manager::tests::a_cancel_while_the_supervisor_is_starting_is_kept_and_the_command_never_runs ... ok
+test run_manager::tests::a_batch_result_is_recorded_before_the_next_overlapping_writer_takes_ownership ... ok
+test run_manager::tests::a_gap_the_relay_detects_while_a_call_prepares_stops_it_before_the_host_hears_of_it ... ok
+test run_manager::tests::a_command_runs_inside_the_boundary_with_the_registered_tools_and_nothing_else ... ok
+test run_manager::tests::a_gateway_that_goes_away_mid_run_fails_the_run_at_the_gateway_stage ... ok
+test run_manager::tests::a_gap_landing_between_the_dispatch_check_and_the_enqueue_never_lets_the_command_through ... ok
+test run_manager::tests::a_panicking_test_takes_its_fake_gateway_down_with_it ... ok
+test run_manager::tests::a_non_zero_exit_stays_a_failed_command_in_the_record_while_pi_explains_it ... ok
+test run_manager::tests::a_missing_record_reads_as_missing_but_a_damaged_one_is_reported ... ok
+test run_manager::tests::a_gateway_loss_between_the_dispatch_check_and_the_enqueue_never_lets_the_command_through ... ok
+test run_manager::tests::a_host_record_failure_between_the_dispatch_check_and_the_enqueue_never_lets_the_command_through ... ok
+test run_manager::tests::a_queued_command_whose_call_is_cancelled_leaves_the_queue_and_never_runs ... ok
+test run_manager::tests::a_fake_gateway_does_not_outlive_a_killed_test_process ... ok
+test run_manager::tests::a_read_in_flight_is_cut_off_when_the_run_ends ... ok
+test run_manager::tests::a_read_in_flight_is_cut_off_when_the_run_stops_for_a_gap ... ok
+test run_manager::tests::a_refused_model_id_keeps_runs_blocked_and_the_reason_shown_never_carries_the_credential ... ok
+test gateway::tests::fake_gateways_do_not_outlive_a_killed_test_process ... ok
+test run_manager::tests::a_run_in_a_workspace_whose_folder_became_unavailable_is_refused_by_the_host ... ok
+test run_manager::tests::a_relay_gap_after_dispatch_preserves_the_real_exit_before_the_host_hears_of_it ... ok
+test run_manager::tests::a_run_in_a_workspace_whose_folder_was_replaced_is_refused_by_the_host ... ok
+test run_manager::tests::a_relay_gap_between_the_dispatch_check_and_the_enqueue_never_lets_the_command_through ... ok
+test run_manager::tests::a_relay_gap_that_cannot_be_saved_still_stops_a_preparing_call ... ok
+test run_manager::tests::a_relay_token_that_does_not_match_never_reaches_the_upstream ... ok
+test run_manager::tests::a_repeated_request_for_a_call_still_in_progress_neither_runs_nor_answers_for_it ... ok
+test run_manager::tests::a_run_in_a_workspace_whose_folder_only_had_its_times_changed_is_accepted ... ok
+test run_manager::tests::a_trace_gap_asks_the_gateway_to_stop_the_run ... ok
+test run_manager::tests::a_run_ending_between_the_dispatch_check_and_the_enqueue_never_lets_the_command_through ... ok
+test run_manager::tests::a_second_command_in_the_same_run_reuses_its_open_batch_instead_of_waiting_for_itself ... ok
+test run_manager::tests::a_run_in_an_overlapping_workspace_waits_for_write_ownership_then_takes_the_first_runs_result_as_its_baseline ... ok
+kill: 97990: No such process
+test run_manager::tests::a_supervisor_lost_mid_command_leaves_the_result_unknown_and_runs_nothing_again ... ok
+test run_manager::tests::a_toolchain_that_stops_matching_after_the_run_began_keeps_its_command_from_running ... ok
+test run_manager::tests::a_supervisor_that_fails_its_handshake_without_a_cancel_records_no_stop_request ... ok
+test run_manager::tests::after_a_record_failure_a_call_still_preparing_is_never_dispatched ... ok
+test run_manager::tests::an_input_runs_real_pi_through_the_relay_and_its_trace_reads_back_from_the_store ... ok
+test run_manager::tests::an_incomplete_baseline_blocks_the_batch_and_the_command_never_runs ... ok
+test run_manager::tests::an_unreadable_report_for_a_run_that_already_ended_changes_nothing ... ok
+test run_manager::tests::an_unsaved_relay_gap_after_dispatch_still_preserves_the_real_exit ... ok
+test run_manager::tests::approvals::a_cancel_landing_after_the_approval_but_before_dispatch_keeps_the_command_from_running ... ok
+test run_manager::tests::approvals::a_cancel_landing_just_before_an_approval_turns_it_stale_instead_of_approved ... ok
+test run_manager::tests::approvals::a_denied_request_never_runs_and_a_late_approval_does_not_apply ... ok
+test run_manager::tests::approvals::a_changed_request_under_the_same_call_neither_runs_nor_borrows_the_approval ... ok
+test run_manager::tests::an_unsaved_relay_gap_between_the_dispatch_check_and_the_enqueue_never_lets_the_command_through ... ok
+test run_manager::tests::approvals::a_resource_replaced_while_the_approval_waits_is_not_handed_over_even_once_approved ... ok
+test run_manager::tests::a_cancel_received_while_the_supervisor_fails_its_handshake_stays_on_the_call ... ok
+test run_manager::tests::approvals::an_approval_whose_run_has_ended_is_stale_and_never_applies ... ok
+test run_manager::tests::approvals::a_temporary_approval_covers_the_rest_of_its_run_and_no_other_run ... ok
+test run_manager::tests::approvals::an_approval_not_answered_in_time_expires_and_its_command_never_runs ... ok
+test run_manager::tests::approvals::a_saved_rule_lets_later_runs_proceed_after_revalidation_and_a_redirected_path_asks_again ... ok
+test run_manager::tests::approvals::an_out_of_scope_command_waits_for_an_approval_showing_what_it_needs_and_runs_once_approved ... ok
+test run_manager::tests::approvals::text_from_the_model_that_claims_approval_grants_nothing ... ok
+test run_manager::tests::controls::a_call_waiting_for_its_next_step_ends_with_its_run_and_only_its_run ... ok
+test run_manager::tests::controls::a_later_step_that_arrives_while_the_earlier_one_is_in_progress_is_not_taken ... ok
+test run_manager::tests::approvals::when_the_provider_stops_waiting_the_approval_goes_stale_and_a_late_approval_runs_nothing ... ok
+test run_manager::tests::fake_gateway_fixture_then_killed_test_process ... ignored, 由 a_fake_gateway_does_not_outlive_a_killed_test_process 以子进程运行
+test run_manager::tests::controls::a_pause_at_the_write_boundary_holds_write_and_edit_before_any_write_ownership ... ok
+test run_manager::tests::controls::a_stop_at_the_write_boundary_writes_nothing_for_write_and_edit ... ok
+test run_manager::tests::controls::an_edit_whose_read_failed_writes_nothing ... ok
+test run_manager::tests::controls::a_stop_before_dispatch_keeps_every_tool_from_being_handed_over ... ok
+test run_manager::tests::controls::an_approval_left_waiting_when_the_run_stops_goes_stale_for_every_tool ... ok
+test run_manager::tests::controls::revoking_the_approval_before_dispatch_keeps_every_tool_from_being_handed_over ... ok
+test run_manager::tests::controls::when_the_unsaved_buffer_gate_cannot_be_recorded_the_run_stops_and_nothing_is_written ... ok
+test run_manager::tests::files::a_file_step_waiting_for_approval_goes_stale_when_its_run_stops ... ok
+test run_manager::tests::files::a_file_step_that_arrives_after_its_call_ended_is_answered_but_never_run ... ok
+test run_manager::tests::controls::a_pause_before_dispatch_holds_every_tool_until_resumed ... ok
+test run_manager::tests::files::a_pause_during_a_read_keeps_its_recorded_result_back_until_resumed ... ok
+test run_manager::tests::files::a_read_outside_the_workspace_waits_for_approval_and_reads_only_once_approved ... ok
+test run_manager::tests::files::a_write_over_an_unsaved_buffer_waits_for_the_users_choice_and_the_file_shows_busy_meanwhile ... ok
+test run_manager::tests::files::an_edit_pi_gives_up_on_writes_nothing_and_its_call_ends_unwritten ... ok
+test run_manager::tests::controls::when_the_executor_cannot_be_recorded_no_tool_is_handed_over ... ok
+test run_manager::tests::files::an_edit_whose_file_changed_after_its_read_is_not_written_and_pi_hears_of_the_conflict ... ok
+test run_manager::tests::files::revoking_the_approval_stops_an_outside_read_in_flight ... ok
+test run_manager::tests::files::stopping_a_run_mid_read_stops_the_step_and_keeps_its_real_end ... ok
+test run_manager::tests::files::when_a_file_steps_result_cannot_be_recorded_it_never_reaches_pi_and_is_not_redone ... ok
+test run_manager::tests::no_run_starts_after_a_failed_isolation_self_check_and_the_reason_stays_visible ... ok
+test run_manager::tests::once_a_run_has_ended_its_relay_token_no_longer_works ... ok
+test run_manager::tests::no_run_starts_while_the_toolchain_is_unregistered_or_no_longer_matches ... ok
+test run_manager::tests::files::pi_builds_and_changes_a_small_project_through_the_host_and_goes_on_from_each_real_result ... ok
+test run_manager::tests::files::whether_something_exists_outside_the_workspace_never_shows_in_what_pi_is_told ... ok
+test run_manager::tests::output_beyond_pis_truncation_is_kept_whole_while_the_model_view_shows_what_pi_sent ... ok
+test run_manager::tests::output_that_does_not_match_its_blob_is_never_given_to_pi ... ok
+test run_manager::tests::pause::a_gap_while_paused_stops_the_run_and_the_pause_can_only_be_rebuilt ... ok
+test run_manager::tests::pause::a_pause_requested_from_outside_the_async_runtime_is_accepted_and_settles ... ok
+test run_manager::tests::pause::a_pause_landing_after_the_last_wait_but_before_dispatch_keeps_the_command_back ... ok
+test run_manager::tests::replay::a_changed_repeat_of_an_event_is_a_conflict_and_never_takes_effect ... ok
+test run_manager::tests::pause::a_resume_while_still_pausing_lifts_the_pause_and_the_run_carries_on ... ok
+test run_manager::tests::replay::a_reopened_view_reads_the_output_recorded_so_far ... ok
+test run_manager::tests::replay::accepted_then_killed_child_process ... ignored, 由 an_accepted_submission_survives_a_forced_exit_of_the_host 以子进程运行
+test run_manager::tests::pause::a_resume_that_cannot_continue_the_original_run_asks_for_a_rebuild_and_starts_nothing ... ok
+test run_manager::tests::pause::a_pause_while_the_model_streams_waits_for_its_response_and_holds_the_command_it_proposes ... ok
+test run_manager::tests::replay::an_event_stream_acks_only_its_contiguous_prefix_and_lists_what_is_still_missing ... ok
+test run_manager::tests::pi_runs_a_shell_command_once_in_the_workspace_through_the_host_and_replies_from_its_result ... ok
+test run_manager::tests::pause::a_pause_while_a_command_runs_waits_for_its_recorded_result_and_hands_nothing_back_until_resumed ... ok
+test run_manager::tests::pause::a_resume_whose_checks_fail_keeps_the_run_paused_until_they_pass ... ok
+test run_manager::tests::provider_output_and_failure_details_are_redacted_before_storage_and_the_ui ... ok
+test run_manager::tests::replay::a_missing_event_stays_a_recorded_gap_and_nothing_is_made_up_for_it_from_the_final_snapshot ... ok
+test run_manager::tests::replay::events_out_of_order_take_effect_in_order_repeats_take_effect_once_and_acks_follow_what_is_committed ... ok
+test run_manager::tests::replay::events_still_missing_when_the_gateway_goes_away_stay_recorded_gaps ... ok
+test run_manager::tests::pause::an_approval_given_while_paused_only_updates_the_approval_and_the_run_stays_paused ... ok
+test run_manager::tests::replay::a_repeated_submission_gets_its_original_run_back_and_its_command_runs_once ... ok
+test run_manager::tests::replay::an_accepted_submission_survives_a_forced_exit_of_the_host ... ok
+test run_manager::tests::replay::after_an_event_cannot_be_recorded_the_running_command_still_ends_and_the_run_winds_down ... ok
+test run_manager::tests::replay::when_an_event_cannot_be_recorded_no_command_or_model_request_depends_on_it ... ok
+test run_manager::tests::services::a_runs_dev_server_still_running_when_the_app_quits_is_collected_not_orphaned ... ok
+test run_manager::tests::services::a_port_held_by_another_process_or_a_server_that_exits_early_is_reported_and_nothing_is_taken_over ... ok
+test run_manager::tests::services::a_server_listening_beyond_loopback_is_reported_unconfirmed_to_the_agent_and_still_collected ... ok
+test run_manager::tests::services::a_listen_rule_saved_with_the_approval_lets_a_later_run_serve_the_same_port_without_asking ... ok
+test run_manager::tests::replay::gateway_events_replayed_mid_run_and_after_it_take_effect_once_and_never_run_a_command_again ... ok
+test run_manager::tests::services::a_shell_command_that_declares_a_listen_exception_is_not_run ... ok
+test run_manager::tests::services::an_agent_starts_a_dev_server_on_an_approved_port_and_the_run_end_collects_it ... ok
+test run_manager::tests::services::revoking_the_listen_approval_stops_the_runs_server ... ok
+test run_manager::tests::services::when_the_gateway_is_lost_the_runs_server_is_taken_down_with_it ... ok
+test run_manager::tests::stop::a_stop_before_the_relay_decides_to_send_keeps_the_request_from_the_upstream ... ok
+test run_manager::tests::stop::a_request_the_relay_decided_to_send_before_the_stop_reaches_the_upstream_and_keeps_its_record ... ok
+test run_manager::tests::stop::a_provider_that_never_confirms_the_stop_is_ended_by_the_host_after_its_grace ... ok
+test run_manager::tests::stop::probe_a_run_command_still_running_when_the_app_quits ... ignored, 票 65 探针：应用退出时 Run 的一次性命令是否成为孤儿
+test run_manager::tests::services::stop_and_status_reach_only_the_runs_own_server_and_the_workbench_cannot_restart_it ... ok
+test run_manager::tests::stop::a_stop_after_dispatch_asks_the_command_to_exit_first_and_keeps_its_real_exit ... ok
+test run_manager::tests::stop::a_background_writer_that_ignores_the_stop_is_killed_after_the_grace_and_writes_no_more ... ok
+test run_manager::tests::stop::a_stop_while_the_supervisor_is_failing_its_handshake_still_reads_as_the_stop ... ok
+test run_manager::tests::services::a_server_not_listening_by_the_deadline_is_reported_unconfirmed_and_keeps_running_for_the_run ... ok
+test run_manager::tests::stop::a_stop_while_the_supervisor_is_starting_never_hands_the_command_over_and_nothing_follows ... ok
+test run_manager::tests::stop::an_approval_revoked_after_authorization_but_before_dispatch_keeps_the_command_from_running ... ok
+test run_manager::tests::stop::revoking_an_approval_stops_the_command_that_depends_on_it_and_the_run_goes_on ... ok
+test run_manager::tests::stop::revoking_an_approval_given_while_paused_refuses_the_held_call_and_the_pause_stays ... ok
+test run_manager::tests::stop::a_user_stop_between_the_dispatch_check_and_the_enqueue_never_lets_the_command_through ... ok
+test run_manager::tests::stop::removing_a_rule_stops_what_depends_on_it_bumps_the_version_and_the_next_run_asks_again ... ok
+test run_manager::tests::stop::stopping_a_paused_run_ends_its_pause_and_it_reads_as_stopping_then_stopped ... ok
+test run_manager::tests::turns::a_retry_is_the_same_submission_whatever_gate_decision_it_carries ... ok
+test run_manager::tests::stop::orphans_whose_leader_is_gone_are_left_alone_and_hold_the_workspace_until_they_are_gone ... ok
+test run_manager::tests::turns::each_refused_acceptance_reads_as_its_own_reason ... ok
+test run_manager::tests::stop::stopping_a_run_paused_at_the_dispatch_point_answers_the_held_call_without_dispatching_it ... ok
+test run_manager::tests::stop::stopping_a_run_whose_finished_result_is_held_by_the_pause_hands_it_over_and_ends ... ok
+test run_manager::tests::stop::stopping_a_run_still_pausing_ends_its_pause_and_it_reads_as_stopping_then_stopped ... ok
+test run_manager::tests::stop::when_the_stop_request_cannot_be_recorded_the_stop_still_holds_and_the_gap_is_shown ... ok
+test run_manager::tests::ui_events_map_to_their_tauri_event_names_and_payloads ... ok
+test run_manager::tests::stop::stopping_one_run_leaves_the_command_of_another_run_running ... ok
+test run_manager::tests::the_gateway_never_receives_the_upstream_credential_and_shown_metadata_is_redacted ... ok
+test run_manager::tests::turns::a_turn_whose_context_cannot_be_prepared_is_not_accepted_and_nothing_is_sent ... ok
+test run_manager::tests::the_first_command_runs_only_after_a_change_batch_holds_a_complete_baseline_of_what_was_there ... ok
+test run_manager::tests::turns::follow_up_turns_keep_the_task_and_carry_instructions_history_and_frozen_attachments ... ok
+test run_manager::tests::the_read_seam_hands_out_only_a_recorded_output_of_that_call_while_the_run_may_read ... ok
+test run_manager::tests::turns::the_same_key_replays_only_the_same_turn_with_the_same_attachments ... ok
+test run_manager::tests::turns::the_turn_after_a_restore_tells_the_provider_the_restored_paths_are_out_of_date ... ok
+test run_manager::tests::turns::instruction_text_reaches_the_model_but_does_not_widen_what_a_command_may_touch ... ok
+test run_manager::tests::upstream_faults_through_real_pi_keep_what_was_received_and_never_claim_success ... ok
+test run_manager::tests::when_the_host_cannot_record_run_status_it_shows_the_gap_and_stops_the_run ... ok
+test run_manager::tests::what_a_command_left_on_disk_becomes_its_batch_result_and_is_reviewed_by_version ... ok
+test run_manager::tests::when_a_gateway_loss_cannot_be_recorded_its_runs_show_the_gap_and_their_commands_are_collected ... ok
+test run_manager::tests::when_a_refused_start_cannot_be_recorded_its_run_stops_and_nothing_follows ... ok
+test run_manager::tests::when_the_baseline_cannot_be_recorded_the_command_never_runs_and_the_batch_shows_no_baseline ... ok
+test run_manager::tests::when_the_change_batch_cannot_be_recorded_the_command_never_runs ... ok
+test run_manager::tests::when_the_gateway_dies_mid_command_the_command_and_supervisor_are_collected ... ok
+test store::approvals::tests::a_pending_approval_reads_back_with_its_operation_resources_purpose_deadline_and_rule_version ... ok
+test store::approvals::tests::a_revoked_approval_grants_nothing_any_more_and_revoking_again_changes_nothing ... ok
+test store::approvals::tests::a_timeout_or_staleness_ends_only_a_pending_approval_and_later_answers_are_refused ... ok
+test store::approvals::tests::an_answer_takes_effect_once_a_repeat_changes_nothing_and_a_different_answer_is_refused ... ok
+test run_manager::tests::when_the_host_cannot_read_back_the_saved_output_nothing_follows_the_command ... ok
+test store::approvals::tests::an_answer_that_cannot_be_written_changes_nothing ... ok
+test store::approvals::tests::an_approved_listen_exception_can_be_saved_as_a_rule_for_that_port ... ok
+test store::approvals::tests::approvals_still_pending_when_the_host_starts_again_are_stale_and_never_approved ... ok
+test run_manager::tests::when_the_proposing_response_cannot_be_saved_the_call_is_neither_registered_nor_run ... ok
+test store::approvals::tests::removing_a_rule_hides_it_bumps_the_rule_version_and_keeps_its_history ... ok
+test store::batches::tests::a_baseline_that_cannot_be_written_leaves_the_batch_capturing_and_no_partial_checkpoint ... ok
+test run_manager::tests::when_the_tool_call_cannot_be_registered_the_command_never_runs_and_nothing_follows ... ok
+test run_manager::tests::when_the_host_stops_a_run_mid_command_pi_cancels_it_and_the_command_is_stopped ... ok
+test store::approvals::tests::saving_a_rule_is_part_of_the_approval_and_bumps_the_workspace_rule_version ... ok
+test store::batches::tests::a_batch_needs_a_recorded_run ... ok
+test run_manager::tests::when_the_tool_result_cannot_be_saved_it_is_not_released_to_pi_or_the_model ... ok
+test store::batches::tests::a_batch_is_recorded_before_its_baseline_and_reads_back_with_its_version_and_protection_scope ... ok
+test run_manager::tests::when_the_trace_cannot_be_recorded_the_run_stops_and_shows_the_gap ... ok
+test run_manager::tests::without_a_supervisor_the_command_is_not_run_by_anyone_else ... ok
+test store::batches::tests::an_unreadable_gap_record_is_an_error_not_a_complete_baseline ... ok
+test store::batches::tests::releasing_ends_open_and_capturing_batches_and_a_late_baseline_does_not_reopen_one ... ok
+test store::batches::tests::baseline_content_reads_back_only_while_it_matches_its_recorded_identity ... ok
+test store::batches::tests::an_incomplete_baseline_blocks_its_batch_and_keeps_every_gap ... ok
+test store::buffers::tests::a_host_write_decision_names_the_run_that_asked_and_is_decided_only_once ... ok
+test store::events::tests::a_receipt_is_committed_with_its_run_or_not_at_all ... ok
+test store::events::tests::a_repeated_command_finds_the_run_it_was_received_as_and_a_changed_one_conflicts ... ok
+test run_manager::tests::without_a_model_service_or_a_pi_capable_gateway_no_run_is_accepted ... ok
+test store::events::tests::each_event_of_a_run_is_kept_once_and_a_changed_repeat_conflicts ... ok
+test store::events::tests::streamed_output_is_kept_while_the_run_is_live_and_its_final_output_wins ... ok
+test store::model_settings::tests::a_run_keeps_the_credential_source_it_was_accepted_with_when_the_settings_change ... ok
+test store::model_settings::tests::each_save_adds_a_revision_and_the_latest_reads_back_after_reopening ... ok
+test store::pauses::tests::a_damaged_control_record_is_reported_rather_than_read_as_some_outcome ... ok
+test store::model_settings::tests::a_store_that_never_saved_settings_has_none ... ok
+test store::pauses::tests::a_pause_reads_back_as_pausing_then_paused_and_is_gone_once_resumed ... ok
+test store::pauses::tests::a_pause_that_cannot_be_fully_written_leaves_nothing_behind ... ok
+test store::model_settings::tests::upgrading_a_store_from_before_model_settings_keeps_its_runs_without_a_credential_source ... ok
+test store::pauses::tests::a_run_has_at_most_one_open_pause_and_its_end_closes_it ... ok
+test store::pauses::tests::a_stop_request_ends_the_open_pause_in_the_same_transaction ... ok
+test store::pauses::tests::every_control_request_is_kept_in_order_with_its_outcome ... ok
+test store::pauses::tests::pauses_left_by_the_last_run_of_the_host_end_when_it_starts_again ... ok
+test store::runs::tests::a_finished_attempt_keeps_missing_usage_as_missing_and_reported_usage_as_reported ... ok
+test store::runs::tests::a_run_record_survives_reopening_the_core_store ... ok
+test store::runs::tests::a_stop_request_is_kept_apart_from_how_the_run_ended_and_only_the_first_counts ... ok
+test store::runs::tests::an_input_for_an_unknown_workspace_is_not_accepted_and_leaves_nothing_behind ... ok
+test store::runs::tests::an_accepted_input_is_one_run_linked_to_its_own_session_task_turn_and_agent_instance ... ok
+test store::batches::tests::upgrading_the_previous_core_store_keeps_its_runs_and_makes_up_no_baseline ... ok
+test store::runs::tests::model_requests_are_numbered_per_run_and_each_has_its_own_attempt ... ok
+test store::runs::tests::the_first_terminal_status_and_the_first_trace_gap_are_kept ... ok
+test store::runs::tests::unfinished_runs_fail_together_when_the_gateway_goes_away ... ok
+test store::startup::tests::a_snapshot_that_cannot_be_saved_stops_the_upgrade_before_it_starts ... ok
+test store::startup::tests::a_fresh_data_area_gets_a_new_core_store_and_no_snapshot ... ok
+test store::startup::tests::a_store_whose_version_cannot_be_read_or_understood_is_refused_at_that_step ... ok
+test store::startup::tests::a_store_at_version_0_that_holds_anything_is_protected_before_migrating ... ok
+test store::startup::tests::a_current_store_that_cannot_be_written_keeps_the_check_and_needs_no_snapshot ... ok
+test store::startup::tests::a_store_written_by_a_newer_build_is_refused_without_being_written ... ok
+test store::startup::tests::a_failed_migration_rolls_the_whole_upgrade_back_and_keeps_the_snapshot ... ok
+test store::startup::tests::a_store_already_at_this_version_opens_without_a_snapshot ... ok
+test store::startup::tests::an_empty_store_that_cannot_be_written_keeps_the_check_it_passed ... ok
+test store::pauses::tests::upgrading_keeps_pause_and_control_records_and_the_one_open_pause_per_run_rule ... ok
+test store::startup::tests::marker_update_child_process ... ignored, 由 a_marker_update_cut_short_* 以子进程运行
+test store::startup::tests::migrating_child_process ... ignored, 由 a_host_killed_during_migration_reopens_the_original_version_and_keeps_the_first_snapshot 以子进程运行
+test store::startup::tests::an_old_store_that_cannot_be_written_keeps_the_check_and_the_snapshot_already_made ... ok
+test store::startup::tests::after_an_abnormal_exit_a_store_that_cannot_be_opened_is_unreadable_before_any_check ... ok
+test store::startup::tests::a_host_killed_during_migration_reopens_the_original_version_and_keeps_the_first_snapshot ... ok
+test store::startup::tests::after_an_abnormal_exit_a_store_whose_version_cannot_be_read_keeps_the_passed_check ... ok
+test store::terminals::tests::a_dev_server_keeps_its_port_and_only_the_first_ready_address_of_each_instance ... ok
+test store::startup::tests::after_an_abnormal_exit_a_damaged_store_is_reported_and_left_as_it_is ... ok
+test store::startup::tests::after_an_abnormal_exit_an_intact_store_passes_the_check_and_keeps_later_writes ... ok
+test store::startup::tests::upgrading_a_p0_store_first_saves_a_snapshot_that_can_be_checked ... ok
+test store::terminals::tests::the_stop_request_and_the_real_end_are_kept_apart_and_each_is_recorded_once ... ok
+test store::terminals::tests::a_session_reads_back_with_its_latest_instance_and_a_restart_adds_the_next_one ... ok
+test store::terminals::tests::an_instance_started_for_a_run_reads_back_as_owned_by_that_run ... ok
+test store::terminals::tests::an_exit_code_a_failed_start_and_an_unknown_exit_read_back_as_recorded ... ok
+test store::terminals::tests::instances_left_without_an_end_by_the_last_run_are_recorded_as_lost_and_others_are_kept ... ok
+test store::startup::tests::a_marker_update_cut_short_while_starting_keeps_the_abnormal_exit ... ok
+test store::startup::tests::upgrading_keeps_p0_identities_and_relations_and_leaves_unknown_facts_missing ... ok
+test store::startup::tests::a_marker_update_cut_short_while_leaving_a_blocked_start_keeps_the_abnormal_exit ... ok
+test store::tests::core_store_uses_wal_with_full_sync ... ok
+test store::tests::a_workspace_cannot_reference_a_missing_project ... ok
+test store::startup::tests::a_new_data_area_has_nothing_to_protect_and_reports_the_check_it_actually_ran ... ok
+test store::tests::a_command_killed_by_a_signal_reads_back_with_its_signal_and_full_output_size ... ok
+test store::tests::a_tool_call_needs_a_recorded_proposal_runs_once_per_call_id_and_ends_once ... ok
+test store::tests::the_current_workspace_is_a_single_row_naming_a_registered_workspace ... ok
+test store::tests::upgrading_a_ticket_43_core_store_keeps_its_registered_workspace ... ok
+test store::tests::registering_the_same_directory_again_returns_the_original_workspace ... ok
+test store::tests::only_an_existing_absolute_directory_can_be_registered ... ok
+test store::tests::different_directories_get_their_own_project ... ok
+test store::tests::a_workspace_recorded_without_its_directory_identity_is_not_taken_as_the_folder_now_there ... ok
+test store::tests::registered_workspace_reads_back_after_reopening_the_core_store ... ok
+test store::tests::upgrading_a_version_2_core_store_keeps_its_runs_and_attempts ... ok
+test store::tool_steps::tests::when_the_call_cannot_end_the_last_step_does_not_end_either ... ok
+test store::tests::upgrading_a_version_3_core_store_keeps_final_usage_and_adds_an_empty_snapshot ... ok
+test store::tests::upgrading_a_store_from_before_the_toolchain_keeps_its_records_and_registers_nothing ... ok
+test store::tool_steps::tests::a_step_is_registered_once_and_its_end_is_written_once ... ok
+test store::tests::tool_calls_from_before_execution_grants_read_back_without_one ... ok
+test store::tests::upgrading_a_version_4_core_store_keeps_its_runs_and_they_have_no_tool_calls ... ok
+test store::tests::upgrading_keeps_old_cancelled_tool_calls_without_making_up_their_exit ... ok
+test store::tests::upgrading_a_version_7_core_store_keeps_its_workspaces_and_makes_none_current ... ok
+test store::tests::upgrading_a_version_9_core_store_keeps_its_records_and_confirms_none_of_them ... ok
+test store::turns::tests::a_follow_up_input_continues_the_task_in_its_session_as_a_new_turn_and_run ... ok
+test store::tool_steps::tests::an_earlier_step_ends_on_its_own_and_the_last_ends_the_call_with_it ... ok
+test supervisor::tests::a_command_is_authorized_for_its_workspace_and_the_registered_toolchain_only ... ok
+test store::turns::tests::a_continued_run_reads_back_its_turn_pause_stop_and_unsettled_processes_from_their_own_columns ... ok
+test supervisor::tests::a_supervisor_that_cannot_start_leaves_no_run_directory_behind ... ok
+test store::turns::tests::a_run_accepted_without_a_context_record_reads_as_unrecorded_not_as_empty ... ok
+test supervisor::tests::each_probe_needs_every_part_of_its_expected_outcome ... ok
+test supervisor::tests::the_registered_homebrew_toolchain_runs_inside_the_boundary ... ignored, 运行本机 Homebrew 工具链并访问 registry.npmjs.org/-/ping；手动执行
+test supervisor::tests::a_self_check_without_a_supervisor_fails_with_the_reason ... ok
+test supervisor::tests::no_run_gets_a_supervisor_before_the_self_check_has_passed ... ok
+test supervisor::tests::a_command_after_the_supervisor_is_gone_is_reported_as_never_started ... ok
+test store::turns::tests::a_send_gate_decision_is_bound_to_the_one_turn_it_let_through ... ok
+test terminal::tests::a_listener_beyond_the_exception_is_unconfirmed_at_once_and_a_missing_one_only_when_overdue ... ok
+test store::turns::tests::a_task_that_cannot_take_the_next_turn_refuses_it_and_leaves_nothing_behind ... ok
+test supervisor::tests::the_self_check_passes_through_the_real_boundary_and_leaves_nothing_behind ... ok
+test store::turns::tests::the_turn_context_and_its_prompt_read_back_with_versions_after_the_store_is_reopened ... ok
+test supervisor::tests::a_self_check_that_cannot_enter_the_boundary_fails_and_refuses_every_run ... ok
+test supervisor::tests::concurrent_commands_of_one_run_each_get_their_own_result ... ok
+test terminal::tests::a_dev_server_still_running_when_the_app_quits_is_collected_not_orphaned ... ok
+test terminal::tests::a_collection_reported_while_its_session_still_runs_is_recorded_as_unconfirmed ... ok
+test store::turns::tests::upgrading_keeps_earlier_runs_as_tasks_with_unrecorded_context_that_can_still_be_continued ... ok
+test terminal::tests::a_port_held_by_another_process_refuses_the_start_and_leaves_that_process_serving ... ok
+test terminal::tests::a_pipes_terminal_keeps_stdout_and_stderr_apart_and_its_signal_and_takes_closed_input ... ok
+test terminal::tests::a_ready_server_whose_listener_goes_away_is_unconfirmed_at_once_and_never_starting_again ... ok
+test terminal::tests::a_pty_terminal_streams_its_output_takes_input_and_a_resize_and_keeps_its_real_exit ... ok
+test terminal::tests::a_saved_rule_widens_only_new_terminals_marks_running_ones_restart_pending_and_its_removal_stops_them ... ok
+test terminal::tests::a_server_listening_beyond_loopback_is_not_ready_and_says_so ... ok
+test terminal::tests::a_server_that_cannot_listen_on_its_port_fails_before_it_is_ready ... ok
+test terminal::tests::a_stop_is_recorded_apart_from_the_real_end_and_takes_the_whole_group ... ok
+test terminal::tests::a_dev_server_is_ready_only_once_its_own_listener_answers_and_the_browser_opens_that_address ... ok
+test terminal::tests::kept_output_drops_the_oldest_chunks_beyond_the_limit_and_counts_their_bytes ... ok
+test terminal::tests::the_service_state_follows_the_instances_real_end_before_any_check ... ok
+test terminal::tests::an_instance_the_host_does_not_know_has_no_output_and_nothing_dropped ... ok
+test terminal::tests::an_instance_still_running_when_the_app_quits_is_lost_for_that_reason_not_a_run_ending ... ok
+test terminal::tests::a_terminal_runs_under_the_same_grant_and_boundary_as_a_run_command ... ok
+test terminal::tests::an_instance_that_never_started_does_not_occupy_its_session ... ok
+test terminal::tests::after_a_restart_input_resize_and_stop_for_the_old_instance_are_refused_and_never_reach_the_new_one ... ok
+test terminal::tests::before_the_isolation_check_has_passed_no_terminal_starts_and_nothing_is_recorded ... ok
+test terminal::tests::an_unconfirmed_collection_keeps_the_session_occupied_until_its_group_is_seen_empty ... ok
+test terminal::tests::when_control_of_a_ready_server_is_lost_its_state_is_unconfirmed ... ok
+test terminal::tests::when_its_supervisor_disappears_the_instance_is_lost_and_its_group_is_collected_by_the_host ... ok
+test terminal::tests::leaving_the_view_does_not_end_the_process_and_coming_back_reads_the_same_instance_and_output ... ok
+test terminal::tests::what_a_run_instance_holds_is_kept_until_its_collection_is_confirmed ... ok
+test toolchain::tests::a_command_reached_through_a_linked_directory_is_listed_once_at_its_real_directory ... ok
+test toolchain::tests::a_confirmed_selection_is_saved_with_its_identity_and_reads_back_after_a_restart ... ok
+test toolchain::tests::a_failed_save_keeps_the_previous_registration ... ok
+test toolchain::tests::a_candidate_that_changed_or_vanished_after_discovery_is_refused_and_nothing_changes ... ok
+test toolchain::tests::a_file_that_is_not_executable_or_a_dangling_link_is_reported_not_offered ... ok
+test toolchain::tests::a_registered_install_directory_that_was_replaced_is_reported ... ok
+test toolchain::tests::a_login_shell_that_cannot_start_or_reports_no_path_is_a_diagnosed_failure ... ok
+test toolchain::tests::command_line_tools_are_reported_present_or_missing ... ok
+test toolchain::tests::a_registered_command_that_now_leads_to_another_file_shows_where ... ok
+test toolchain::tests::a_registered_tool_that_disappears_shows_missing_although_it_matched_before ... ok
+test toolchain::tests::a_tool_replaced_at_the_same_path_or_changed_in_place_is_reported ... ok
+test toolchain::tests::a_registered_tool_that_can_no_longer_be_read_is_reported_with_the_error ... ok
+test toolchain::tests::a_selection_without_node_or_a_package_manager_or_with_two_of_a_kind_is_refused ... ok
+test toolchain::tests::a_tool_that_would_need_the_whole_home_or_a_temporary_root_is_not_offered ... ok
+test toolchain::tests::the_system_locations_guard_the_control_data_and_the_temporary_directories ... ok
+test toolchain::tests::confirming_again_replaces_the_whole_registration ... ok
+test toolchain::tests::discovery_lists_tools_on_the_login_path_and_in_known_install_roots_with_their_real_files ... ok
+test turn_context::tests::a_selection_may_span_the_first_to_the_last_line_or_a_single_one_but_not_run_backwards ... ok
+test turn_context::tests::a_snapshot_that_cannot_be_saved_refuses_the_turn ... ok
+test turn_context::tests::agents_md_is_loaded_and_a_claude_md_beside_it_is_recorded_as_not_loaded ... ok
+test turn_context::tests::an_attachment_that_cannot_be_sent_as_it_is_refuses_the_whole_turn ... ok
+test turn_context::tests::an_instruction_file_exactly_at_the_limit_is_injected_whole ... ok
+test turn_context::tests::an_instruction_file_over_the_limit_is_cut_at_a_character_boundary_and_marked_truncated ... ok
+test toolchain::tests::kinds_without_a_candidate_are_missing_and_nothing_is_installed ... ok
+test turn_context::tests::an_instruction_file_that_cannot_be_read_as_it_is_stays_a_recorded_gap_and_is_not_replaced ... ok
+test toolchain::tests::the_bundled_node_and_its_npm_are_never_offered_as_the_project_toolchain ... ok
+test toolchain::tests::the_login_shell_is_asked_for_its_path_as_a_login_shell_without_the_host_environment ... ok
+test toolchain::tests::there_is_no_execution_basis_while_nothing_is_registered_or_a_tool_no_longer_matches ... ok
+test turn_context::tests::manifests_name_the_package_manager_and_scripts_without_running_anything ... ok
+test turn_context::tests::attached_files_and_selections_are_snapshotted_with_their_version_and_later_edits_leave_the_snapshot ... ok
+test toolchain::tests::the_execution_basis_holds_only_the_registered_resources_command_line_tools_and_the_pnpm_lock ... ok
+test turn_context::tests::without_attachments_the_prompt_is_the_input_and_a_secret_in_it_is_saved_redacted ... ok
+test turn_context::tests::attachments_may_reach_the_limits_exactly_but_not_go_one_byte_over ... ok
+test turn_context::tests::without_agents_md_claude_md_is_loaded_and_without_either_both_are_recorded_absent ... ok
+test turn_context::tests::the_package_manager_comes_from_a_single_lockfile_and_several_leave_it_undetermined ... ok
+test workspace::tests::a_chosen_file_is_refused_and_the_current_workspace_stays ... ok
+test workspace::tests::a_folder_on_a_volume_without_stable_object_ids_is_not_opened ... ignored, 建立并挂载 exFAT 与 FAT 磁盘镜像（hdiutil）；由 check:evidence 显式运行
+test terminal::tests::a_listener_that_is_not_the_instances_own_never_makes_it_ready_and_a_stop_spares_it ... ok
+test toolchain::tests::without_pnpm_or_command_line_tools_the_basis_grants_neither ... ok
+test workspace::tests::a_folder_moved_or_replaced_after_its_check_but_before_it_is_saved_is_not_opened ... ok
+test workspace::tests::a_folder_that_becomes_unreadable_shows_the_permission_failure ... ok
+test workspace::tests::a_folder_that_disappears_shows_unavailable_and_its_history_stays ... ok
+test workspace::tests::a_folder_replaced_by_a_link_to_somewhere_else_shows_where_it_now_leads ... ok
+test workspace::tests::a_folder_chosen_through_a_link_is_registered_at_its_real_path ... ok
+test workspace::tests::a_folder_made_unreadable_after_its_check_but_before_it_is_saved_is_not_opened ... ok
+test workspace::tests::a_folder_removed_after_it_was_chosen_is_refused_as_missing ... ok
+test workspace::tests::a_registered_path_reads_as_its_directory_state ... ok
+test workspace::tests::a_failed_save_leaves_no_project_or_workspace_behind_and_keeps_the_current_one ... ok
+test workspace::tests::a_different_folder_at_the_same_path_does_not_inherit_the_workspace ... ok
+test workspace::tests::a_folder_whose_times_were_changed_is_still_the_same_folder ... ok
+test workspace::tests::an_opened_folder_shows_what_it_held_when_it_was_saved_not_when_it_was_checked ... ok
+test workspace::tests::another_volume_at_the_same_mount_path_does_not_inherit_the_workspace_and_the_same_volume_again_does ... ignored, 建立并挂载两个 APFS 磁盘镜像（hdiutil）；由 check:evidence 显式运行
+test toolchain::tests::a_login_shell_that_hangs_is_cut_off_with_its_children_and_known_roots_are_still_searched ... ok
+test workspace::tests::a_link_does_not_get_around_a_refusal ... ok
+test workspace::tests::a_folder_with_files_opens_and_shows_it_is_not_empty ... ok
+test workspace::tests::a_second_open_while_the_panel_is_up_is_turned_away ... ok
+test workspace::tests::an_empty_folder_opens_as_the_current_workspace_at_its_real_path_and_shows_it_is_empty ... ok
+test workspace::tests::control_data_and_the_folders_that_contain_it_are_refused ... ok
+test workspace::tests::a_refused_location_is_judged_by_its_path_without_being_read ... ok
+test workspace::tests::an_unreadable_folder_is_refused_as_a_permission_failure_not_a_privacy_denial ... ok
+test write_lease::tests::a_second_writer_in_the_same_workspace_waits_until_the_first_releases ... ok
+test write_lease::tests::nested_workspaces_and_one_directory_registered_twice_share_one_write_ownership ... ok
+test write_lease::tests::separate_directories_are_written_at_the_same_time ... ok
+test write_lease::tests::waiters_are_served_in_order_nobody_overtakes_an_overlapping_waiter_and_one_who_gives_up_leaves ... ok
+test workspace::tests::a_panel_that_fails_changes_nothing ... ok
+test workspace::tests::the_account_home_of_this_user_is_refused ... ok
+test workspace::tests::cancelling_the_panel_records_nothing_and_keeps_the_current_workspace ... ok
+test workspace::tests::the_home_folder_and_the_folders_above_it_are_refused ... ok
+test workspace::tests::opening_writes_nothing_into_the_folder_and_does_not_initialise_git ... ok
+test workspace::tests::the_current_workspace_and_its_identity_survive_a_restart ... ok
+test workspace::tests::the_root_volume_and_system_directories_are_refused ... ok
+test workspace::tests::reopening_the_same_folder_by_another_spelling_or_through_a_link_reuses_its_identity ... ok
+test toolchain::tests::a_hung_login_shell_whose_children_keep_forking_leaves_nothing_behind ... ok
+
+test result: ok. 587 passed; 0 failed; 15 ignored; 0 measured; 0 filtered out; finished in 70.28s
+
+     Running unittests src/lib.rs (target/debug/deps/durio_platform-55e41eb6184999c9)
+
+running 10 tests
+test keychain::tests::a_keychain_that_cannot_be_used_is_unavailable_with_its_status_kept ... ok
+test keychain::tests::a_missing_item_is_reported_as_missing ... ok
+test keychain::tests::any_other_status_is_kept_as_an_unclassified_failure ... ok
+test keychain::tests::a_cancelled_or_refused_access_is_a_denial_with_its_status_kept ... ok
+test macos::tests::a_missing_account_field_is_an_error_and_a_present_one_is_that_path ... ok
+test group::tests::a_member_that_moved_to_another_group_is_not_counted_as_running_in_this_one ... ok
+test group::tests::a_member_that_cannot_be_inspected_leaves_the_stop_unconfirmed ... ok
+test group::tests::without_a_grace_the_stop_is_a_kill_from_the_start ... ok
+test group::tests::an_empty_listing_while_the_group_still_answers_is_not_taken_as_collected ... ok
+test group::tests::a_member_still_running_when_the_kill_wait_ends_is_reported_not_collected ... ok
+
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.10s
+
+     Running tests/account.rs (target/debug/deps/account-952d2d076d90f07f)
+
+running 4 tests
+test report_login_shell_child ... ignored, 由 the_login_shell_ignores_the_shell_variable 以子进程运行
+test the_user_id_is_the_one_id_reports ... ok
+test the_login_shell_is_the_one_in_the_account_record ... ok
+test the_login_shell_ignores_the_shell_variable ... ok
+
+test result: ok. 3 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+     Running tests/file_operations.rs (target/debug/deps/file_operations-896a72bb602d8855)
+
+running 4 tests
+test a_missing_source_is_reported_as_missing ... ok
+test renaming_never_replaces_what_is_already_at_the_destination ... ok
+test renaming_moves_a_file_or_folder_and_a_link_itself ... ok
+test a_path_that_cannot_be_moved_to_the_trash_is_reported_as_a_failure ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+     Running tests/keychain.rs (target/debug/deps/keychain-0da9ab7d29a19d89)
+
+running 1 test
+test the_login_keychain_keeps_what_the_seam_writes_and_reports_a_missing_item ... ignored, 读写真实登录钥匙串，须授权后手动运行
+
+test result: ok. 0 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/listening.rs (target/debug/deps/listening-8895b266aeabf29f)
+
+running 6 tests
+test a_process_that_may_not_be_inspected_is_an_error_not_an_empty_list ... ok
+test a_process_lists_exactly_its_listening_tcp_sockets_with_their_local_addresses ... ok
+test a_process_with_many_descriptors_lists_every_listener ... ok
+test a_process_that_has_gone_lists_nothing ... ok
+test a_process_that_has_exited_but_is_not_reaped_lists_nothing ... ok
+test a_running_process_without_any_descriptor_lists_nothing ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.03s
+
+     Running tests/open_externally.rs (target/debug/deps/open_externally-c49f8a1db2be38a9)
+
+running 1 test
+test a_path_the_system_cannot_open_or_reveal_is_reported_as_a_failure ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/process_group.rs (target/debug/deps/process_group-95068c778ec9355a)
+
+running 12 tests
+test a_group_the_caller_may_not_signal_is_not_reported_as_gone ... ok
+test private_dir_is_created_for_the_owner_only ... ok
+test terminate_reaches_the_leader_and_its_descendants ... ok
+test a_group_that_exits_on_terminate_within_the_grace_is_never_killed ... ok
+test a_recorded_leader_that_is_not_the_same_process_any_more_is_never_signalled ... ok
+test a_running_process_is_known_by_its_start_and_group_and_an_exited_unreaped_one_keeps_its_place ... ok
+test exit_cause_distinguishes_codes_from_signals ... ok
+test group_stays_alive_while_a_descendant_survives_the_reaped_leader ... ok
+test waiting_for_a_child_to_exit_does_not_reap_it ... ok
+test probing_a_group_does_not_disturb_it ... ok
+test kill_stops_a_group_that_ignores_terminate ... ok
+test members_that_ignore_terminate_are_killed_after_the_grace_until_none_runs ... ok
+
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.22s
+
+     Running tests/session.rs (target/debug/deps/session-bf48ca354af11a6b)
+
+running 5 tests
+test an_empty_session_is_collected_and_a_gone_process_is_not_signalled ... ok
+test without_a_grace_the_members_are_killed_at_once ... ok
+test a_session_lists_its_members_across_process_groups ... ok
+test stopping_a_session_asks_every_member_to_exit_first ... ok
+test a_member_that_ignores_the_request_is_killed_after_the_grace ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.35s
+
+     Running tests/terminal.rs (target/debug/deps/terminal-0b25e705c6e30f90)
+
+running 2 tests
+test resizing_something_that_is_not_a_terminal_fails ... ok
+test a_new_terminal_has_the_given_size_follows_a_resize_and_is_not_inherited ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/workspace_roots.rs (target/debug/deps/workspace_roots-0f4bd93db8e6d9b4)
+
+running 12 tests
+test report_user_home_child ... ignored, 由 the_account_home_is_used_even_when_home_points_elsewhere 以子进程运行
+test a_directory_that_is_gone_is_missing ... ok
+test the_root_volume_and_the_data_volume_path_to_it_are_root_volumes ... ok
+test access_failures_are_told_apart_by_the_os_error ... ok
+test a_directory_the_file_mode_forbids_is_a_permission_failure_not_a_policy_denial ... ok
+test concrete_project_directories_inside_shared_locations_are_not_system_locations ... ok
+test the_credential_store_is_the_keychains_folder_of_that_home ... ok
+test system_directories_and_the_trees_only_the_system_owns_are_refused ... ok
+test a_directory_keeps_its_identity_when_moved_and_a_new_one_at_the_same_path_has_another ... ok
+test a_directory_keeps_its_identity_when_only_its_times_change ... ok
+test the_account_home_is_used_even_when_home_points_elsewhere ... ok
+test a_directory_is_identified_by_its_volume_and_its_object_number ... ok
+
+test result: ok. 11 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.38s
+
+     Running unittests src/lib.rs (target/debug/deps/durio_protocol-4bed0f474fe937d7)
+
+running 2 tests
+test control::tests::each_run_event_kind_is_its_wire_type ... ok
+test control::tests::each_file_tool_name_is_its_wire_value ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/bin/gen-ts.rs (target/debug/deps/gen_ts-1dbf10f1787995ad)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/gen_ts.rs (target/debug/deps/gen_ts-b9f00687435c8352)
+
+running 3 tests
+test generated_module_exports_the_protocol_version_the_host_enforces ... ok
+test missing_arguments_print_usage ... ok
+test written_file_passes_check_and_a_stale_one_fails ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.35s
+
+     Running unittests src/lib.rs (target/debug/deps/durio_supervisor-93877c780a2d8090)
+
+running 6 tests
+test tests::a_group_and_its_session_read_as_collected_only_when_both_are ... ok
+test seatbelt::tests::only_a_terminal_profile_grants_its_own_device_and_the_dev_directory_listing ... ok
+test tests::only_a_group_with_no_running_member_reads_as_collected ... ok
+test seatbelt::tests::a_grant_without_writable_roots_can_write_nowhere ... ok
+test seatbelt::tests::paths_with_quotes_and_backslashes_are_granted_as_written ... ok
+test seatbelt::tests::a_listen_exception_lets_the_command_serve_its_granted_loopback_port_and_no_other ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.21s
+
+     Running unittests src/main.rs (target/debug/deps/durio_supervisor-745074cfa1b99966)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/supervisor.rs (target/debug/deps/supervisor-3ae95c5e137d6525)
+
+running 28 tests
+test a_command_that_cannot_start_is_reported_as_such ... ok
+test a_boundary_that_cannot_be_entered_is_reported_as_never_started ... ok
+test a_command_runs_in_its_cwd_with_only_the_given_environment_and_reports_output_and_exit ... ok
+test a_command_that_exits_on_the_stop_within_the_grace_keeps_its_own_exit ... ok
+test a_hardlink_from_outside_the_writable_roots_is_refused_and_one_inside_is_not ... ok
+test a_started_command_reports_its_leader_and_start_before_its_result ... ok
+[supervisor] Run run-1：宿主拒绝握手：token mismatch
+test a_supervisor_rejected_by_the_host_exits_without_running_anything ... ok
+test a_stop_reaches_the_whole_process_group_of_that_command_and_asks_it_to_exit_first ... ok
+[supervisor] Run run-1 控制通道结束（宿主已关闭控制通道），已终止仍在运行的命令
+test a_stop_ends_an_interactive_process_and_its_whole_group ... ok
+test a_command_that_ends_while_its_background_children_fork_leaves_nothing_behind ... ok
+[supervisor] Run run-1 控制通道结束（宿主已关闭控制通道），已终止仍在运行的命令
+test a_terminal_process_can_read_and_set_its_terminal_attributes ... ok
+test a_leader_still_exiting_when_its_group_is_empty_reports_its_real_exit ... ok
+[supervisor] Run run-1 控制通道结束（宿主已关闭控制通道），已终止仍在运行的命令
+[supervisor] Run run-1 控制通道结束（宿主已关闭控制通道），已终止仍在运行的命令
+[supervisor] Run run-1 控制通道结束（宿主已关闭控制通道），已终止仍在运行的命令
+test a_terminal_process_gets_a_terminal_of_the_given_size_follows_a_resize_and_reads_input ... ok
+test an_interactive_process_runs_inside_the_same_boundary_and_cannot_open_another_terminal ... ok
+test a_terminal_process_knows_its_terminal_name_and_can_use_dev_tty ... ok
+test loopback_and_unix_sockets_are_refused_but_the_command_runs_on ... ok
+[supervisor] Run run-1 控制通道结束（宿主已关闭控制通道），已终止仍在运行的命令
+test an_interactive_process_whose_boundary_cannot_be_entered_never_starts ... ok
+test what_a_command_leaves_running_in_the_background_ends_with_it ... ok
+[supervisor] Run run-1 控制通道结束（宿主已关闭控制通道），已终止仍在运行的命令
+test a_kill_that_arrives_with_its_exec_stops_the_command_before_it_starts ... ok
+test an_interactive_process_keeps_its_real_nonzero_exit_or_signal ... ok
+test the_command_cannot_read_or_signal_the_supervisor_process_or_open_a_terminal ... ok
+test the_home_is_invisible_except_for_the_granted_paths_beneath_it ... ok
+[supervisor] Run run-1 控制通道结束（宿主已关闭控制通道），已终止仍在运行的命令
+test when_the_control_connection_ends_children_forked_during_the_stop_are_stopped_too ... ok
+[supervisor] Run run-1 控制通道结束（宿主已关闭控制通道），已终止仍在运行的命令
+test a_stop_also_ends_jobs_an_interactive_shell_put_in_their_own_process_groups ... ok
+[supervisor] Run run-1 控制通道结束（宿主已关闭控制通道），已终止仍在运行的命令
+test when_the_control_connection_ends_running_commands_stop_and_the_supervisor_exits ... ok
+[supervisor] Run run-1 控制通道结束（宿主已关闭控制通道），已终止仍在运行的命令
+test without_a_terminal_stdout_and_stderr_stay_apart_and_input_can_be_closed ... ok
+test a_command_reads_and_writes_only_where_its_grant_allows ... ok
+test a_background_writer_that_ignores_the_stop_is_killed_after_the_grace_while_the_leader_is_held ... ok
+
+test result: ok. 28 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.82s
+
+   Doc-tests durio_platform
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests durio_protocol
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests durio_supervisor
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+{"status":"PASS","documents":{"status":"SKIP","checked":[],"failed":[],"excluded":[]},"checks":"pnpm check","exitCode":0}

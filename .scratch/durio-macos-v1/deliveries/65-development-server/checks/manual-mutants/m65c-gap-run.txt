@@ -1,0 +1,1 @@
+# 手工变异 m65c-gap-run：apps/desktop/src-tauri/src/run_manager/services.rs 中「            .map_err(|e| self.refuse_for_gap(&key.0, &e))?;」→「            .map_err(|e| self.refuse_for_gap(&key.1, &e))?;」

@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "verdict": "KILLED",
+  "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+  "baseline": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-t65/Durio-desktop/.scratch/durio-macos-v1/deliveries/65-development-server/checks/green-run-service-quit/receipt.json",
+    "sha256": "ef612d79b1edc7f85e5bc8d7c43873b072cdfb04d6f297722758842b4fe9877d"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-t65/Durio-desktop/.scratch/durio-macos-v1/deliveries/65-development-server/checks/mutant-run-service-quit-close-no-wait/receipt.json",
+    "sha256": "55b2349a2e7b8980cf53658669fad8f71cb0e4b01a2f99bbcd792f0f5767d937"
+  },
+  "actualChanges": [
+    "apps/desktop/src-tauri/src/terminal.rs"
+  ],
+  "failureContains": [
+    "outlived the host"
+  ],
+  "killedBy": [
+    "run_manager::tests::services::a_runs_dev_server_still_running_when_the_app_quits_is_collected_not_orphaned"
+  ]
+}

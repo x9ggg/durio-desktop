@@ -1,0 +1,3 @@
+# 手工变异 m65c-run-session-pty：apps/desktop/src-tauri/src/terminal.rs 中「            pty: false,
+            service_port: Some(service.port),」→「            pty: true,
+            service_port: Some(service.port),」

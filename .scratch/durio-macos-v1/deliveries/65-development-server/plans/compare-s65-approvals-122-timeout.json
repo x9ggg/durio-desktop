@@ -1,0 +1,6 @@
+{
+  "baseline": "/Users/nineofour/.codex/worktrees/durio-p1-t65/Durio-desktop/.scratch/durio-macos-v1/deliveries/65-development-server/checks/green-kills-2-approvals/receipt.json",
+  "mutant": "/Users/nineofour/.codex/worktrees/durio-p1-t65/Durio-desktop/.scratch/durio-macos-v1/deliveries/65-development-server/checks/mutant-s65-approvals-122-timeout/receipt.json",
+  "changedInputs": ["apps/desktop/src-tauri/src/approvals.rs"],
+  "failureContains": ["still_same"]
+}
