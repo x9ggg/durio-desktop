@@ -1751,13 +1751,15 @@ impl RunManager {
         let basis = self.execution_basis().map_err(|why| {
             self.not_started(key, tool_call_id, redactor, format!("{why}，命令未执行"))
         })?;
-        // 等监督器握手期间停止、取消或缺口也立即生效：不等握手完成或超时。
+        // 等监督器握手期间停止、取消或缺口也立即生效：不等握手完成或超时。两者同时可见时以停止为准（先核对它）：
+        // 它已经生效，握手结局不能因为先被看到而盖过它。
         let spawned = tokio::select! {
-            spawned = slot.get_or_init(|| async { self.supervisors.spawn(run_id).await.map(Arc::new) }) => {
-                spawned.clone()
-            }
+            biased;
             why = self.until_halted(key) => {
                 return Err(self.not_started(key, tool_call_id, redactor, why));
+            }
+            spawned = slot.get_or_init(|| async { self.supervisors.spawn(run_id).await.map(Arc::new) }) => {
+                spawned.clone()
             }
         };
         let supervisor = spawned.map_err(|e| {

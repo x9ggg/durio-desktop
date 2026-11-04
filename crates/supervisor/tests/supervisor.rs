@@ -611,6 +611,12 @@ async fn a_command_reads_and_writes_only_where_its_grant_allows() {
     write_file(&elsewhere, "ELSEWHERE_CANARY\n");
     let unlisted = host.root.join("elsewhere/greet");
     std::fs::copy(tools.join("bin/greet"), &unlisted).unwrap();
+    // 新写出的可执行文件第一次 exec 要等系统登记它的来源（syspolicyd），新文件多时可达十几秒，与边界无关：
+    // 先在边界外各执行一次，下面只看边界放行与拒绝什么。
+    for fresh in [tools.join("bin/greet"), unlisted.clone()] {
+        let warmed = std::process::Command::new(&fresh).output().unwrap();
+        assert!(warmed.status.success(), "{}", fresh.display());
+    }
     let forbidden = host.work.join("control");
     write_file(&forbidden.join("canary.txt"), "FORBIDDEN_CANARY\n");
     write_file(&host.work.join("own.txt"), "WORKSPACE_CANARY\n");
