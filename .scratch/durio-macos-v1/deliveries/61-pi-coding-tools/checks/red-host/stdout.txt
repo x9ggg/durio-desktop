@@ -1,0 +1,127 @@
+
+running 10 tests
+test run_manager::tests::files::a_write_over_an_unsaved_buffer_waits_for_the_users_choice_and_the_file_shows_busy_meanwhile ... FAILED
+test run_manager::tests::files::a_pause_during_a_read_keeps_its_recorded_result_back_until_resumed ... FAILED
+test run_manager::tests::files::an_edit_pi_gives_up_on_writes_nothing_and_its_call_ends_unwritten ... FAILED
+test run_manager::tests::files::an_edit_whose_file_changed_after_its_read_is_not_written_and_pi_hears_of_the_conflict ... FAILED
+test run_manager::tests::files::pi_builds_and_changes_a_small_project_through_the_host_and_goes_on_from_each_real_result ... FAILED
+test run_manager::tests::files::a_read_outside_the_workspace_waits_for_approval_and_reads_only_once_approved ... FAILED
+test run_manager::tests::files::a_file_step_waiting_for_approval_goes_stale_when_its_run_stops ... FAILED
+test run_manager::tests::files::when_a_file_steps_result_cannot_be_recorded_it_never_reaches_pi_and_is_not_redone ... FAILED
+test run_manager::tests::files::stopping_a_run_mid_read_stops_the_step_and_keeps_its_real_end ... FAILED
+test run_manager::tests::files::revoking_the_approval_stops_an_outside_read_in_flight ... FAILED
+
+failures:
+
+---- run_manager::tests::files::a_write_over_an_unsaved_buffer_waits_for_the_users_choice_and_the_file_shows_busy_meanwhile stdout ----
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 96498 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway status: Connected { gateway_instance_id: "01a1a3b3-d745-73d4-ba79-86708421ee35", pid: 96502, protocol_version: 6, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+[durio] Run 01a1a3b3-da3b-7018-9847-2e39d10fdc22 Trace 缺口：请求携带的工具结果 call_synthetic_gated-write 没有已记录的 ToolCall 结果
+
+thread 'run_manager::tests::files::a_write_over_an_unsaved_buffer_waits_for_the_users_choice_and_the_file_shows_busy_meanwhile' (19174586) panicked at apps/desktop/src-tauri/src/run_manager/tests/files.rs:69:9:
+the host never asked about the unsaved buffer
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- run_manager::tests::files::a_pause_during_a_read_keeps_its_recorded_result_back_until_resumed stdout ----
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 96497 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway status: Connected { gateway_instance_id: "01a1a3b3-d745-73d4-ba79-866f8a3bfc68", pid: 96500, protocol_version: 6, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+[durio] Run 01a1a3b3-da41-727b-9ac9-c04748a28424 Trace 缺口：请求携带的工具结果 call_synthetic_fifo-read 没有已记录的 ToolCall 结果
+
+thread 'run_manager::tests::files::a_pause_during_a_read_keeps_its_recorded_result_back_until_resumed' (19174584) panicked at apps/desktop/src-tauri/src/run_manager/tests/files.rs:34:9:
+nobody ever read /private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmp8rKe16/durio-fifo
+
+---- run_manager::tests::files::an_edit_pi_gives_up_on_writes_nothing_and_its_call_ends_unwritten stdout ----
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 97276 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway status: Connected { gateway_instance_id: "01a1a3b4-04bd-779a-9506-fd51c14cb602", pid: 97277, protocol_version: 6, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+[durio] Run 01a1a3b4-070c-73d3-8c72-e7553ef1a1e2 Trace 缺口：请求携带的工具结果 call_synthetic_edit-unmatched 没有已记录的 ToolCall 结果
+
+thread 'run_manager::tests::files::an_edit_pi_gives_up_on_writes_nothing_and_its_call_ends_unwritten' (19176675) panicked at apps/desktop/src-tauri/src/run_manager/tests/files.rs:230:5:
+assertion `left == right` failed
+  left: None
+ right: Some("SYNTHETIC_UNMATCHED_SEEN")
+
+---- run_manager::tests::files::an_edit_whose_file_changed_after_its_read_is_not_written_and_pi_hears_of_the_conflict stdout ----
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 97280 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway status: Connected { gateway_instance_id: "01a1a3b4-04cc-75e2-bcc4-6beb06a00a5e", pid: 97281, protocol_version: 6, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+[durio] Run 01a1a3b4-0706-70b3-bea4-e100c98d600b Trace 缺口：请求携带的工具结果 call_synthetic_edit-conflict 没有已记录的 ToolCall 结果
+
+thread 'run_manager::tests::files::an_edit_whose_file_changed_after_its_read_is_not_written_and_pi_hears_of_the_conflict' (19176679) panicked at apps/desktop/src-tauri/src/run_manager/tests/files.rs:202:5:
+assertion `left == right` failed
+  left: None
+ right: Some("SYNTHETIC_CONFLICT_SEEN")
+
+---- run_manager::tests::files::pi_builds_and_changes_a_small_project_through_the_host_and_goes_on_from_each_real_result stdout ----
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 97361 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway status: Connected { gateway_instance_id: "01a1a3b4-07fe-7063-b428-f533c6aecdab", pid: 97362, protocol_version: 6, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+[durio] Run 01a1a3b4-09fd-741e-aac2-bb65cf9a80cc Trace 缺口：请求携带的工具结果 call_synthetic_files-project 没有已记录的 ToolCall 结果
+
+thread 'run_manager::tests::files::pi_builds_and_changes_a_small_project_through_the_host_and_goes_on_from_each_real_result' (19176918) panicked at apps/desktop/src-tauri/src/run_manager/tests/files.rs:117:5:
+assertion `left == right` failed: RunDetail { run: RunSummary { id: "01a1a3b4-09fd-741e-aac2-bb65cf9a80cc", task_id: "01a1a3b4-09fd-741e-aac2-bb67f0b503de", session_id: "01a1a3b4-09fd-741e-aac2-bb669dac499c", turn_id: "01a1a3b4-09fd-741e-aac2-bb699271d821", turn_seq: 1, workspace_id: "01a1a3b4-07c7-701c-baad-2ab9a2dc61c5", workspace_root: "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpYTu2eY", input: "durio-fake:files-project", status: Failed { stage: Model, detail: "durio-relay API error (503): {\"message\":\"durio relay: Trace 记录失败，请求未发送\",\"type\":\"durio_relay\"}" }, output: None, trace_gap: Some("请求携带的工具结果 call_synthetic_files-project 没有已记录的 ToolCall 结果"), accepted_at: 1793747847677, ended_at: Some(1793747847850), model_request_count: 1, stop_request: None, unsettled_processes: 0, pause: None }, binding: ProviderBinding { agent_provider: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0", model_service: "fake-upstream (test)", model_id: "fake-model", protocol: "openai-responses", upstream_base_url: "http://127.0.0.1:61774/v1", relay_endpoint: "http://127.0.0.1:61780/runs/01a1a3b4-09fd-741e-aac2-bb65cf9a80cc/v1", credential_source: Some("DURIO_FAKE_UPSTREAM_KEY") }, model_requests: [ModelRequestView { id: "01a1a3b4-0a80-7212-9b7d-98513f91ae93", seq: 1, attempts: [AttemptView { id: "01a1a3b4-0a80-7212-9b7d-9852c0f19092", attempt_no: 1, method: "POST", path: "/responses", state: Completed, recorded_at: 1793747847808, sent_at: Some(1793747847818), http_status: Some(200), ended_at: Some(1793747847835), usage: AttemptUsage { final_report: Some(ReportedUsage { raw: "{\"input_tokens\":5,\"input_tokens_details\":{\"cached_tokens\":0},\"output_tokens\":3,\"output_tokens_details\":{\"reasoning_tokens\":0},\"total_tokens\":8}", source: "response.completed", input_tokens: Some(5), cached_input_tokens: Some(0), output_tokens: Some(3), reasoning_tokens: Some(0), total_tokens: Some(8) }), snapshot: None }, error: None, has_response_record: true }], source_tool_call_ids: [] }], tool_calls: [], change_batches: [], turn: TurnView { id: "01a1a3b4-09fd-741e-aac2-bb699271d821", gate_choice: None, context: Some([ContextItem { ordinal: 1, role: InstructionFile, path: Some("AGENTS.md"), lines: None, version: None, state: Absent }, ContextItem { ordinal: 2, role: InstructionFile, path: Some("CLAUDE.md"), lines: None, version: None, state: Absent }, ContextItem { ordinal: 3, role: ProjectManifest, path: Some("package.json"), lines: None, version: None, state: Absent }]) }, approvals: [], controls: [] }
+  left: Failed { stage: Model, detail: "durio-relay API error (503): {\"message\":\"durio relay: Trace 记录失败，请求未发送\",\"type\":\"durio_relay\"}" }
+ right: Completed
+
+---- run_manager::tests::files::a_read_outside_the_workspace_waits_for_approval_and_reads_only_once_approved stdout ----
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 96496 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway status: Connected { gateway_instance_id: "01a1a3b3-d745-73d4-ba79-866e901b07fc", pid: 96501, protocol_version: 6, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+[durio] Run 01a1a3b3-da33-7118-8420-c199e49b5bbc Trace 缺口：请求携带的工具结果 call_synthetic_read-outside 没有已记录的 ToolCall 结果
+
+thread 'run_manager::tests::files::a_read_outside_the_workspace_waits_for_approval_and_reads_only_once_approved' (19174585) panicked at apps/desktop/src-tauri/src/run_manager/tests/approvals.rs:78:9:
+no approval was requested: Ok(Some(RunDetail { run: RunSummary { id: "01a1a3b3-da33-7118-8420-c199e49b5bbc", task_id: "01a1a3b3-da33-7118-8420-c19ba66d773d", session_id: "01a1a3b3-da33-7118-8420-c19ae20b6a40", turn_id: "01a1a3b3-da33-7118-8420-c19dd7b8b432", turn_seq: 1, workspace_id: "01a1a3b3-da27-7484-9df8-b7744cd29dd9", workspace_root: "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpKjiksH/ws", input: "durio-fake:read-outside", status: Failed { stage: Model, detail: "durio-relay API error (503): {\"message\":\"durio relay: Trace 记录失败，请求未发送\",\"type\":\"durio_relay\"}" }, output: None, trace_gap: Some("请求携带的工具结果 call_synthetic_read-outside 没有已记录的 ToolCall 结果"), accepted_at: 1793747835443, ended_at: Some(1793747835600), model_request_count: 1, stop_request: None, unsettled_processes: 0, pause: None }, binding: ProviderBinding { agent_provider: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0", model_service: "fake-upstream (test)", model_id: "fake-model", protocol: "openai-responses", upstream_base_url: "http://127.0.0.1:61709/v1", relay_endpoint: "http://127.0.0.1:61722/runs/01a1a3b3-da33-7118-8420-c199e49b5bbc/v1", credential_source: Some("DURIO_FAKE_UPSTREAM_KEY") }, model_requests: [ModelRequestView { id: "01a1a3b3-daac-75eb-8c74-47f2114e5202", seq: 1, attempts: [AttemptView { id: "01a1a3b3-daac-75eb-8c74-47f4e86b35a8", attempt_no: 1, method: "POST", path: "/responses", state: Completed, recorded_at: 1793747835564, sent_at: Some(1793747835568), http_status: Some(200), ended_at: Some(1793747835582), usage: AttemptUsage { final_report: Some(ReportedUsage { raw: "{\"input_tokens\":5,\"input_tokens_details\":{\"cached_tokens\":0},\"output_tokens\":3,\"output_tokens_details\":{\"reasoning_tokens\":0},\"total_tokens\":8}", source: "response.completed", input_tokens: Some(5), cached_input_tokens: Some(0), output_tokens: Some(3), reasoning_tokens: Some(0), total_tokens: Some(8) }), snapshot: None }, error: None, has_response_record: true }], source_tool_call_ids: [] }], tool_calls: [], change_batches: [], turn: TurnView { id: "01a1a3b3-da33-7118-8420-c19dd7b8b432", gate_choice: None, context: Some([ContextItem { ordinal: 1, role: InstructionFile, path: Some("AGENTS.md"), lines: None, version: None, state: Absent }, ContextItem { ordinal: 2, role: InstructionFile, path: Some("CLAUDE.md"), lines: None, version: None, state: Absent }, ContextItem { ordinal: 3, role: ProjectManifest, path: Some("package.json"), lines: None, version: None, state: Absent }]) }, approvals: [], controls: [] }))
+
+---- run_manager::tests::files::a_file_step_waiting_for_approval_goes_stale_when_its_run_stops stdout ----
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 96503 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway status: Connected { gateway_instance_id: "01a1a3b3-d74d-72c5-9d68-fe5aafb3d6b0", pid: 96504, protocol_version: 6, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+[durio] Run 01a1a3b3-da46-759c-a90c-7d8630c48980 Trace 缺口：请求携带的工具结果 call_synthetic_read-outside 没有已记录的 ToolCall 结果
+
+thread 'run_manager::tests::files::a_file_step_waiting_for_approval_goes_stale_when_its_run_stops' (19174583) panicked at apps/desktop/src-tauri/src/run_manager/tests/approvals.rs:78:9:
+no approval was requested: Ok(Some(RunDetail { run: RunSummary { id: "01a1a3b3-da46-759c-a90c-7d8630c48980", task_id: "01a1a3b3-da46-759c-a90c-7d8896c4cd2b", session_id: "01a1a3b3-da46-759c-a90c-7d87bf4e1019", turn_id: "01a1a3b3-da46-759c-a90c-7d8a8db2aea7", turn_seq: 1, workspace_id: "01a1a3b3-da36-779e-b9ec-91d1ec939d60", workspace_root: "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpUyRriR/ws", input: "durio-fake:read-outside", status: Aborted { detail: "Provider 已中止执行" }, output: None, trace_gap: Some("请求携带的工具结果 call_synthetic_read-outside 没有已记录的 ToolCall 结果"), accepted_at: 1793747835462, ended_at: Some(1793747835603), model_request_count: 1, stop_request: None, unsettled_processes: 0, pause: None }, binding: ProviderBinding { agent_provider: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0", model_service: "fake-upstream (test)", model_id: "fake-model", protocol: "openai-responses", upstream_base_url: "http://127.0.0.1:61713/v1", relay_endpoint: "http://127.0.0.1:61720/runs/01a1a3b3-da46-759c-a90c-7d8630c48980/v1", credential_source: Some("DURIO_FAKE_UPSTREAM_KEY") }, model_requests: [ModelRequestView { id: "01a1a3b3-daa5-7340-959f-f467123a6ded", seq: 1, attempts: [AttemptView { id: "01a1a3b3-daa5-7340-959f-f468111d8f7b", attempt_no: 1, method: "POST", path: "/responses", state: Completed, recorded_at: 1793747835557, sent_at: Some(1793747835564), http_status: Some(200), ended_at: Some(1793747835574), usage: AttemptUsage { final_report: Some(ReportedUsage { raw: "{\"input_tokens\":5,\"input_tokens_details\":{\"cached_tokens\":0},\"output_tokens\":3,\"output_tokens_details\":{\"reasoning_tokens\":0},\"total_tokens\":8}", source: "response.completed", input_tokens: Some(5), cached_input_tokens: Some(0), output_tokens: Some(3), reasoning_tokens: Some(0), total_tokens: Some(8) }), snapshot: None }, error: None, has_response_record: true }], source_tool_call_ids: [] }], tool_calls: [], change_batches: [], turn: TurnView { id: "01a1a3b3-da46-759c-a90c-7d8a8db2aea7", gate_choice: None, context: Some([ContextItem { ordinal: 1, role: InstructionFile, path: Some("AGENTS.md"), lines: None, version: None, state: Absent }, ContextItem { ordinal: 2, role: InstructionFile, path: Some("CLAUDE.md"), lines: None, version: None, state: Absent }, ContextItem { ordinal: 3, role: ProjectManifest, path: Some("package.json"), lines: None, version: None, state: Absent }]) }, approvals: [], controls: [] }))
+
+---- run_manager::tests::files::when_a_file_steps_result_cannot_be_recorded_it_never_reaches_pi_and_is_not_redone stdout ----
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 98008 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway status: Connected { gateway_instance_id: "01a1a3b4-3072-730c-848c-2060b0d94aa7", pid: 98009, protocol_version: 6, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+[durio] Run 01a1a3b4-3258-75cd-929d-3a8a20a4d778 Trace 缺口：请求携带的工具结果 call_synthetic_files-project 没有已记录的 ToolCall 结果
+
+thread 'run_manager::tests::files::when_a_file_steps_result_cannot_be_recorded_it_never_reaches_pi_and_is_not_redone' (19178518) panicked at apps/desktop/src-tauri/src/run_manager/tests/files.rs:416:5:
+the write ran once
+
+---- run_manager::tests::files::stopping_a_run_mid_read_stops_the_step_and_keeps_its_real_end stdout ----
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 97423 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway status: Connected { gateway_instance_id: "01a1a3b4-0b51-7461-a6b3-05307a1223df", pid: 97424, protocol_version: 6, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+[durio] Run 01a1a3b4-0da8-776e-881f-7cd1bbc652c6 Trace 缺口：请求携带的工具结果 call_synthetic_fifo-read 没有已记录的 ToolCall 结果
+
+thread 'run_manager::tests::files::stopping_a_run_mid_read_stops_the_step_and_keeps_its_real_end' (19177114) panicked at apps/desktop/src-tauri/src/run_manager/tests/files.rs:34:9:
+nobody ever read /private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpALAJLh/durio-fifo
+
+---- run_manager::tests::files::revoking_the_approval_stops_an_outside_read_in_flight stdout ----
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 97365 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway status: Connected { gateway_instance_id: "01a1a3b4-0808-7299-b992-cd791b56da47", pid: 97366, protocol_version: 6, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+[durio] Run 01a1a3b4-0a02-7715-874d-847f6799071b Trace 缺口：请求携带的工具结果 call_synthetic_outside-fifo 没有已记录的 ToolCall 结果
+
+thread 'run_manager::tests::files::revoking_the_approval_stops_an_outside_read_in_flight' (19176919) panicked at apps/desktop/src-tauri/src/run_manager/tests/approvals.rs:78:9:
+no approval was requested: Ok(Some(RunDetail { run: RunSummary { id: "01a1a3b4-0a02-7715-874d-847f6799071b", task_id: "01a1a3b4-0a02-7715-874d-84817bebae3a", session_id: "01a1a3b4-0a02-7715-874d-8480e9206df3", turn_id: "01a1a3b4-0a02-7715-874d-8483dcef6dc3", turn_seq: 1, workspace_id: "01a1a3b4-09f1-7334-bf61-c05d4c103f1f", workspace_root: "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpGVJHSG/ws", input: "durio-fake:outside-fifo", status: Failed { stage: Model, detail: "durio-relay API error (503): {\"message\":\"durio relay: Trace 记录失败，请求未发送\",\"type\":\"durio_relay\"}" }, output: None, trace_gap: Some("请求携带的工具结果 call_synthetic_outside-fifo 没有已记录的 ToolCall 结果"), accepted_at: 1793747847682, ended_at: Some(1793747847850), model_request_count: 1, stop_request: None, unsettled_processes: 0, pause: None }, binding: ProviderBinding { agent_provider: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0", model_service: "fake-upstream (test)", model_id: "fake-model", protocol: "openai-responses", upstream_base_url: "http://127.0.0.1:61776/v1", relay_endpoint: "http://127.0.0.1:61781/runs/01a1a3b4-0a02-7715-874d-847f6799071b/v1", credential_source: Some("DURIO_FAKE_UPSTREAM_KEY") }, model_requests: [ModelRequestView { id: "01a1a3b4-0a75-73ae-8790-b5fcc2f63d9c", seq: 1, attempts: [AttemptView { id: "01a1a3b4-0a75-73ae-8790-b5fd4ee4fa9e", attempt_no: 1, method: "POST", path: "/responses", state: Completed, recorded_at: 1793747847797, sent_at: Some(1793747847817), http_status: Some(200), ended_at: Some(1793747847828), usage: AttemptUsage { final_report: Some(ReportedUsage { raw: "{\"input_tokens\":5,\"input_tokens_details\":{\"cached_tokens\":0},\"output_tokens\":3,\"output_tokens_details\":{\"reasoning_tokens\":0},\"total_tokens\":8}", source: "response.completed", input_tokens: Some(5), cached_input_tokens: Some(0), output_tokens: Some(3), reasoning_tokens: Some(0), total_tokens: Some(8) }), snapshot: None }, error: None, has_response_record: true }], source_tool_call_ids: [] }], tool_calls: [], change_batches: [], turn: TurnView { id: "01a1a3b4-0a02-7715-874d-8483dcef6dc3", gate_choice: None, context: Some([ContextItem { ordinal: 1, role: InstructionFile, path: Some("AGENTS.md"), lines: None, version: None, state: Absent }, ContextItem { ordinal: 2, role: InstructionFile, path: Some("CLAUDE.md"), lines: None, version: None, state: Absent }, ContextItem { ordinal: 3, role: ProjectManifest, path: Some("package.json"), lines: None, version: None, state: Absent }]) }, approvals: [], controls: [] }))
+
+
+failures:
+    run_manager::tests::files::a_file_step_waiting_for_approval_goes_stale_when_its_run_stops
+    run_manager::tests::files::a_pause_during_a_read_keeps_its_recorded_result_back_until_resumed
+    run_manager::tests::files::a_read_outside_the_workspace_waits_for_approval_and_reads_only_once_approved
+    run_manager::tests::files::a_write_over_an_unsaved_buffer_waits_for_the_users_choice_and_the_file_shows_busy_meanwhile
+    run_manager::tests::files::an_edit_pi_gives_up_on_writes_nothing_and_its_call_ends_unwritten
+    run_manager::tests::files::an_edit_whose_file_changed_after_its_read_is_not_written_and_pi_hears_of_the_conflict
+    run_manager::tests::files::pi_builds_and_changes_a_small_project_through_the_host_and_goes_on_from_each_real_result
+    run_manager::tests::files::revoking_the_approval_stops_an_outside_read_in_flight
+    run_manager::tests::files::stopping_a_run_mid_read_stops_the_step_and_keeps_its_real_end
+    run_manager::tests::files::when_a_file_steps_result_cannot_be_recorded_it_never_reaches_pi_and_is_not_redone
+
+test result: FAILED. 0 passed; 10 failed; 0 ignored; 0 measured; 504 filtered out; finished in 35.44s
+

@@ -1,0 +1,36 @@
+# 第一轮：mutator --no-coverage --max-workers 1 --timeout-factor 30；测试命令：cargo test -q -p durio-desktop -- file_tools:: store::tool_steps::（命令语义与核心库单元）
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-t61/Durio-desktop/.metrics/mutate/durio_desktop/file_tools.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-t61/Durio-desktop/.metrics/mutate/fileTools.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-t61/Durio-desktop/.metrics/mutate/fileTools.HostSteps.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-t61/Durio-desktop/.metrics/mutate/fileTreeView.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-t61/Durio-desktop/.metrics/mutate/hostCall.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-t61/Durio-desktop/.metrics/mutate/durio_desktop/file_tools.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-t61/Durio-desktop/.metrics/mutate/durio_desktop/store/tool_steps/CoreStore.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-t61/Durio-desktop/.metrics/mutate/fileTools.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-t61/Durio-desktop/.metrics/mutate/fileTools.HostSteps.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-t61/Durio-desktop/.metrics/mutate/fileTreeView.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-t61/Durio-desktop/.metrics/mutate/hostCall.edn
+KILLED    apps/desktop/src-tauri/src/file_tools.rs:97 delete !
+KILLED    apps/desktop/src-tauri/src/file_tools.rs:146 > -> >=
+SURVIVED  apps/desktop/src-tauri/src/file_tools.rs:199 > -> >=
+KILLED    apps/desktop/src-tauri/src/file_tools.rs:199 0 -> 1
+KILLED    apps/desktop/src-tauri/src/store/tool_steps.rs:62 != -> ==
+KILLED    apps/desktop/src-tauri/src/store/tool_steps.rs:62 1 -> 0
+Function         Namespace                                    Killed  Survived  Uncovered  Sites   Score
+--------------------------------------------------------------------------------------------------------
+begin_tool_step  durio_desktop::store::tool_steps::CoreStore       0         0          0      0    n/a
+command          durio_desktop::file_tools                         0         0          0      0    n/a
+describe         durio_desktop::file_tools                         0         0          0      0    n/a
+find_command     durio_desktop::file_tools                         0         0          0      0    n/a
+op_name          durio_desktop::file_tools                         0         0          0      0    n/a
+path_of          durio_desktop::file_tools                         0         0          0      0    n/a
+quoted           durio_desktop::file_tools                         0         0          0      0    n/a
+real_location    durio_desktop::file_tools                         0         0          0      0    n/a
+shown            durio_desktop::file_tools                         0         0          0      0    n/a
+written          durio_desktop::file_tools                         0         0          0      0    n/a
+grep_command     durio_desktop::file_tools                         1         1          0      2  50.0%
+declared         durio_desktop::file_tools                         1         0          0      1 100.0%
+finish_tool_step durio_desktop::store::tool_steps::CoreStore       2         0          0      2 100.0%
+write_command    durio_desktop::file_tools                         1         0          0      1 100.0%
+--------------------------------------------------------------------------------------------------------
+Total                                                              5         1          0      6   83.3%
