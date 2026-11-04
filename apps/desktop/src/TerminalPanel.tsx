@@ -1,5 +1,6 @@
 // 终端（票 64）：在当前 Workspace 运行安装／测试／构建等命令，显示流式输出与宿主记录的真实状态。
 // 填了端口的是开发服务器（票 65）：另显示宿主核对的服务状态，就绪后可由宿主在外部浏览器打开实际地址。
+// Run 的开发服务器可在该 Run 仍在执行时保留为后台作业（票 66），作业另显示身份、授权与占用。
 // 输入、尺寸与停止带上当前显示的实例身份；关闭视图只是不再显示，进程继续运行，重新打开从宿主读回同一实例的输出。
 // 判断都在 terminalView.ts。
 import { invoke } from '@tauri-apps/api/core';
@@ -22,12 +23,14 @@ import { DOT } from './runView.ts';
 import {
   followScreen,
   followTerminals,
+  jobStatus,
   rowLabels,
   screenCaption,
   serviceStatus,
   shownTerminal,
   terminalControls,
   terminalStatus,
+  type JobStatus,
   type ServiceStatus,
   type TerminalsState,
 } from './terminalView.ts';
@@ -52,6 +55,7 @@ export function TerminalPanel({ workspace }: { workspace: WorkspaceView | null |
           restart: (sessionId, size) => invoke<TerminalView>('restart_terminal', { sessionId, size }),
           stop: (instanceId) => invoke<TerminalAnswer>('stop_terminal', { instanceId }),
           openService: (instanceId) => invoke<TerminalAnswer>('open_service', { instanceId }),
+          keep: (instanceId) => invoke<TerminalView>('keep_service', { instanceId }),
         },
         (next) => {
           setState(next);
@@ -87,6 +91,7 @@ export function TerminalPanel({ workspace }: { workspace: WorkspaceView | null |
             onStop={() => void panel.stop(terminal.instance.instanceId)}
             onRestart={() => void panel.restart(terminal.sessionId, size)}
             onBrowser={() => void panel.openService(terminal.instance.instanceId)}
+            onKeep={() => void panel.keep(terminal.instance.instanceId)}
           />
         ))}
       </ul>
@@ -160,6 +165,7 @@ function TerminalRow({
   onStop,
   onRestart,
   onBrowser,
+  onKeep,
 }: {
   terminal: TerminalView;
   open: boolean;
@@ -167,9 +173,11 @@ function TerminalRow({
   onStop: () => void;
   onRestart: () => void;
   onBrowser: () => void;
+  onKeep: () => void;
 }) {
   const status = terminalStatus(terminal);
   const service = serviceStatus(terminal);
+  const job = jobStatus(terminal);
   const controls = terminalControls(terminal);
   const labels = rowLabels(terminal, open);
   return (
@@ -184,6 +192,7 @@ function TerminalRow({
       </p>
       <p className="mt-1 text-xs text-active empty:hidden">{status.note}</p>
       <ServiceLine status={service} />
+      <JobLine status={job} />
       <div className="mt-2 flex gap-2">
         <button type="button" className={BUTTON} onClick={onOpen}>
           {labels.view}
@@ -195,6 +204,7 @@ function TerminalRow({
           重启
         </button>
         <BrowserButton shown={service !== undefined} enabled={controls.browser} onClick={onBrowser} />
+        <KeepButton shown={controls.keep} onClick={onKeep} />
       </div>
     </li>
   );
@@ -210,6 +220,26 @@ function ServiceLine({ status }: { status: ServiceStatus | undefined }) {
         <span className="font-medium text-primary">开发服务器{status.label}</span> · {status.detail}
       </span>
     </p>
+  );
+}
+
+/** 后台作业（票 66）的身份、授权与占用行；其他实例没有。 */
+function JobLine({ status }: { status: JobStatus | undefined }) {
+  if (!status) return null;
+  return (
+    <p className="mt-1 text-xs text-muted" aria-label="后台作业">
+      <span className="font-medium text-primary">{status.label}</span> · {status.detail}
+    </p>
+  );
+}
+
+/** Run 的服务仍在运行时才有：保留为后台作业，Run 结束后按作业自己的授权继续运行（票 66）。 */
+function KeepButton({ shown, onClick }: { shown: boolean; onClick: () => void }) {
+  if (!shown) return null;
+  return (
+    <button type="button" className={BUTTON} onClick={onClick}>
+      保留为后台作业
+    </button>
   );
 }
 

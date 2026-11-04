@@ -53,6 +53,7 @@ use durio_protocol::control::{
     ToolExecResult, ToolOutputRef,
 };
 use durio_protocol::supervisor::{ExecExit, ProcessCollection};
+use durio_protocol::terminal::TerminalView;
 use durio_protocol::verification::{CheckEnvironment, CheckExecution, PlanItem};
 use tokio::net::UnixStream;
 use tokio::sync::{OnceCell, mpsc, watch};
@@ -508,6 +509,7 @@ fn source_key(source: &AccessSource) -> String {
     match source {
         AccessSource::Approval { approval_id } => format!("批准 {approval_id}"),
         AccessSource::Rule { rule_id, .. } => format!("规则 {rule_id}"),
+        AccessSource::Job { job_id } => format!("作业 {job_id}"),
     }
 }
 
@@ -1193,6 +1195,29 @@ impl RunManager {
             .filter(|tool| tool.sources.contains(&key))
             .for_each(|tool| tool.stop(REVOKED));
         unpoisoned(&self.gate.revoked).insert(key);
+    }
+
+    /// 用户把 Run 的开发服务器保留为 Background Job（票 66）：在派发锁内核对来源 Run 仍在执行、没有停止请求或缺口
+    /// （它的临时授权尚未到期）再接管。Run 结束先在同一把锁内移出执行中的 Run，两者互斥：接管在前则 Run 结束不再收束
+    /// 它，结束在前则不再接管、服务按原 Run 收束。
+    pub fn keep_service(&self, instance_id: &str) -> Result<TerminalView, String> {
+        self.gate.locked(|| {
+            self.terminals
+                .hand_over(instance_id, |run_id| self.still_running(run_id))
+        })
+    }
+
+    /// 该 Run 仍在执行，没有停止请求或缺口。
+    fn still_running(&self, run_id: &str) -> Result<(), String> {
+        let running = unpoisoned(&self.live).contains_key(run_id)
+            && !unpoisoned(&self.gate.stops).contains_key(run_id)
+            && !unpoisoned(&self.gate.gaps).contains_key(run_id);
+        match running {
+            true => Ok(()),
+            false => Err(format!(
+                "Run {run_id} 已结束或正在停止：它的临时授权已到期，服务按原 Run 收束，不能再接管"
+            )),
+        }
     }
 
     /// 该 Workspace 保存的权限规则与此刻按实际资源重验的结果（票 57）。

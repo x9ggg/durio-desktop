@@ -120,8 +120,9 @@ pub struct TerminalInstanceView {
     pub owner: InstanceOwner,
 }
 
-/// 进程实例归属谁（票 65；票 66 再加 Background Job）。Run 的实例在该 Run 结束且未被接管时随之收束，不能在工作台
-/// 重启；监听例外与写入归属都属于该 Run。
+/// 进程实例归属谁（票 65、票 66）。Run 的实例在该 Run 结束且未被接管时随之收束，不能在工作台重启；监听例外与写入
+/// 归属都属于该 Run。接管为 Background Job 的实例不再随来源 Run 收束，按作业自己的授权运行，持有原来的写入归属直到
+/// 收束确认。
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(
     tag = "kind",
@@ -130,7 +131,21 @@ pub struct TerminalInstanceView {
 )]
 pub enum InstanceOwner {
     User,
-    Run { run_id: String },
+    Run {
+        run_id: String,
+    },
+    Job {
+        job_id: String,
+        /// 接管自哪个 Run（Agent 经 `dev_server` 启动它的那个）。
+        source_run_id: String,
+        #[ts(type = "number")]
+        handed_over_at: i64,
+        /// 作业自己的授权中默认范围之外的部分及来源：来源 Run 的批准改由作业授权（[`AccessSource::Job`]），
+        /// 重验通过的 Workspace 规则仍依赖该规则。它与启动时的边界相同（Seatbelt profile 随进程固定）。
+        ///
+        /// [`AccessSource::Job`]: crate::app::AccessSource::Job
+        access: Vec<GrantedAccess>,
+    },
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]

@@ -131,9 +131,14 @@ export function accessFact(tool: ToolCallView): string {
 }
 
 function sourceText(source: AccessSource): string {
-  return source.kind === 'approval'
-    ? `本 Run 的批准 ${source.approvalId}`
-    : `Workspace 规则 #${source.ruleId} · v${source.ruleVersion}`;
+  switch (source.kind) {
+    case 'approval':
+      return `本 Run 的批准 ${source.approvalId}`;
+    case 'rule':
+      return `Workspace 规则 #${source.ruleId} · v${source.ruleVersion}`;
+    case 'job':
+      return `后台作业 ${source.jobId} 的授权`;
+  }
 }
 
 /**

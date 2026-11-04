@@ -15,6 +15,7 @@ import {
   answerNotice,
   followScreen,
   followTerminals,
+  jobStatus,
   rendered,
   rowLabels,
   screenCaption,
@@ -116,29 +117,44 @@ test('a wider grant after the start is shown as waiting for a restart only while
 });
 
 test('input and stop go only to a running instance; a restart waits until the old group is collected', () => {
-  assert.deepEqual(terminalControls(terminal()), { input: true, stop: true, restart: true, browser: false });
+  assert.deepEqual(terminalControls(terminal()), {
+    input: true,
+    stop: true,
+    restart: true,
+    browser: false,
+    keep: false,
+  });
   assert.deepEqual(terminalControls(terminal({ stopRequestedAt: 3, stopReason: 'x' })), {
     input: true,
     stop: false,
     restart: false,
     browser: false,
+    keep: false,
   });
   assert.deepEqual(terminalControls(ended({ state: 'exited', exit: { kind: 'code', code: 0 } })), {
     input: false,
     stop: false,
     restart: true,
     browser: false,
+    keep: false,
   });
   const unsettled = ended(
     { state: 'exited', exit: { kind: 'code', code: 0 } },
     { collection: { state: 'pending', running: [], detail: 'x' } },
   );
-  assert.deepEqual(terminalControls(unsettled), { input: false, stop: false, restart: false, browser: false });
+  assert.deepEqual(terminalControls(unsettled), {
+    input: false,
+    stop: false,
+    restart: false,
+    browser: false,
+    keep: false,
+  });
   assert.deepEqual(terminalControls(ended({ state: 'lost', detail: 'x' }, { collection: null })), {
     input: false,
     stop: false,
     restart: false,
     browser: false,
+    keep: false,
   });
 });
 
@@ -201,6 +217,7 @@ function deps(over: Partial<TerminalDeps> = {}): TerminalDeps & { calls: string[
     restart: async (sessionId) => (calls.push(`restart ${sessionId}`), terminal({ instanceId: 'i2', seq: 2 })),
     stop: async (instanceId) => (calls.push(`stop ${instanceId}`), { kind: 'accepted' }),
     openService: async (instanceId) => (calls.push(`open ${instanceId}`), { kind: 'accepted' }),
+    keep: async (instanceId) => (calls.push(`keep ${instanceId}`), terminal()),
     ...over,
   };
 }
@@ -463,4 +480,88 @@ test('票 65: a dev server an agent started belongs to its run until the run end
     ).restart,
     false,
   );
+});
+
+const job = (over: Partial<TerminalInstanceView> = {}) =>
+  served({ state: 'ready', url: 'http://127.0.0.1:5173/' }, '127.0.0.1:5173', {
+    owner: {
+      kind: 'job',
+      jobId: 'job-3',
+      sourceRunId: 'run-7',
+      handedOverAt: 9,
+      access: [
+        { path: 'localhost:5173', action: 'listen', source: { kind: 'job', jobId: 'job-3' } },
+        { path: '/data', action: 'read', source: { kind: 'rule', ruleId: 4, ruleVersion: 2 } },
+      ],
+    },
+    ...over,
+  });
+
+test('票 66: a server kept as a background job shows its own identity, grant and held resources apart from its run', () => {
+  assert.deepEqual(jobStatus(job()), {
+    label: '后台作业 job-3',
+    detail:
+      '接管自 Run run-7，不随它结束 · 独立授权：入站监听（仅此端口） localhost:5173（作业自己的授权）；' +
+      '只读＋执行 /data（Workspace 规则 #4，删除即停止） · 占用：端口 5173、Workspace 写入归属（进程组收束确认后释放）',
+  });
+  assert.equal(
+    serviceStatus(job())?.detail,
+    '端口 5173 · 本机监听例外：入站，仅此端口，由后台作业 job-3 自己的授权放行，至作业停止 · ' +
+      '本实例监听 127.0.0.1:5173 并已应答 HTTP · http://127.0.0.1:5173/',
+  );
+  const collected = job({
+    endedAt: 5,
+    state: { state: 'exited', exit: null },
+    collection: { state: 'collected', forced: false },
+  });
+  assert.equal(
+    jobStatus(collected)?.detail,
+    '接管自 Run run-7，不随它结束 · 独立授权：入站监听（仅此端口） localhost:5173（作业自己的授权）；' +
+      '只读＋执行 /data（Workspace 规则 #4，删除即停止） · 已收束，占用已释放',
+  );
+  const pending = job({
+    endedAt: 5,
+    state: { state: 'lost', detail: 'x' },
+    collection: { state: 'pending', running: [], detail: 'y' },
+  });
+  assert.match(jobStatus(pending)?.detail ?? '', /占用：端口 5173、Workspace 写入归属（进程组收束确认后释放）$/);
+  assert.equal(jobStatus(served({ state: 'starting' }, null, { owner: { kind: 'run', runId: 'run-7' } })), undefined);
+  assert.equal(jobStatus(terminal()), undefined);
+});
+
+test('票 66: only a running server its run still owns can be kept; a job is stopped here but not restarted', () => {
+  const ready: ServiceState = { state: 'ready', url: 'http://127.0.0.1:5173/' };
+  const owned = (over: Partial<TerminalInstanceView> = {}) =>
+    served(ready, '127.0.0.1:5173', { owner: { kind: 'run', runId: 'run-7' }, ...over });
+  assert.equal(terminalControls(owned()).keep, true);
+  assert.equal(terminalControls(owned({ stopReason: 'Run 已结束' })).keep, false, 'already being collected');
+  assert.equal(
+    terminalControls(owned({ endedAt: 5, state: { state: 'exited', exit: null } })).keep,
+    false,
+    'no longer running',
+  );
+  assert.equal(terminalControls(served(ready, '127.0.0.1:5173')).keep, false, 'a user server needs no takeover');
+  const kept = terminalControls(job());
+  assert.deepEqual([kept.keep, kept.stop, kept.restart, kept.browser], [false, true, false, true]);
+});
+
+test('票 66: keeping a server goes to the host for that instance and the list is read back; a refusal is shown', async () => {
+  const d = deps();
+  const errors: string[] = [];
+  const panel = followTerminals(
+    d,
+    () => {},
+    (e) => errors.push(String(e)),
+  );
+  await panel.keep('i1');
+  assert.deepEqual(d.calls, ['keep i1', 'list']);
+  const refused = deps({ keep: async () => Promise.reject('Run run-7 已结束或正在停止') });
+  const late = followTerminals(
+    refused,
+    () => {},
+    (e) => errors.push(String(e)),
+  );
+  await late.keep('i1');
+  assert.deepEqual(errors, ['Run run-7 已结束或正在停止']);
+  assert.deepEqual(refused.calls, [], 'nothing else is read or changed');
 });

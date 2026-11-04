@@ -1699,7 +1699,8 @@ pub struct GrantedAccess {
     pub source: AccessSource,
 }
 
-/// 补充授权的来源：本 Run 内的一次批准（临时，只在该 Run 有效），或该 Workspace 保存的规则（已重验）。
+/// 补充授权的来源：本 Run 内的一次批准（临时，只在该 Run 有效）、该 Workspace 保存的规则（已重验），或一个
+/// Background Job 自己的授权（票 66：用户接管服务时确认，不随来源 Run 到期）。
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(
     tag = "kind",
@@ -1716,6 +1717,9 @@ pub enum AccessSource {
         /// 使用时该 Workspace 规则集的版本。
         #[ts(type = "number")]
         rule_version: i64,
+    },
+    Job {
+        job_id: String,
     },
 }
 
