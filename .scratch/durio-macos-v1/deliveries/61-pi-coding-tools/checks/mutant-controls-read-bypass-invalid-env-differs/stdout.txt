@@ -1,0 +1,48 @@
+
+running 7 tests
+test run_manager::tests::controls::a_stop_at_the_write_boundary_writes_nothing_for_write_and_edit ... ok
+test run_manager::tests::controls::a_pause_before_dispatch_holds_every_tool_until_resumed ... FAILED
+test run_manager::tests::controls::a_stop_before_dispatch_keeps_every_tool_from_being_handed_over ... FAILED
+test run_manager::tests::controls::a_pause_at_the_write_boundary_holds_write_and_edit_before_any_write_ownership ... ok
+test run_manager::tests::controls::an_approval_left_waiting_when_the_run_stops_goes_stale_for_every_tool ... ok
+test run_manager::tests::controls::revoking_the_approval_before_dispatch_keeps_every_tool_from_being_handed_over ... FAILED
+test run_manager::tests::controls::when_the_executor_cannot_be_recorded_no_tool_is_handed_over ... ok
+
+failures:
+
+---- run_manager::tests::controls::a_pause_before_dispatch_holds_every_tool_until_resumed stdout ----
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 69753 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway status: Connected { gateway_instance_id: "01a1a42a-7b9e-7216-9d63-ea48596050ff", pid: 69757, protocol_version: 7, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+
+thread 'run_manager::tests::controls::a_pause_before_dispatch_holds_every_tool_until_resumed' (38055671) panicked at apps/desktop/src-tauri/src/run_manager/tests/controls.rs:369:9:
+assertion `left == right` failed: Read held: ToolCallView { id: "01a1a42a-7e2d-7116-a2c1-b4eb25bc558c", seq: 1, provider_call_id: "call_cell_0|fc_cell", model_call_id: "call_cell_0", tool: "read", command: "read a.txt", workspace_root: "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmp7DsNom/ws", executor: "executionSupervisor", supervisor_pid: Some(69849), grant: Some(ExecutionGrant { read_write: ["/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmp7DsNom/ws", "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpCAsGBs/home", "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpCAsGBs/tmp/01a1a42a-7dd1-70dc-97d7-039b2f5a01b1"], read_only: ["/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmp8IvcG1/brew"], home: "/Users/nineofour", denied: ["/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpcOzERv", "/Users/nineofour/Library/Keychains"], mach_services: ["com.apple.trustd.agent", "com.apple.FSEvents"] }), access: [], proposed_by: "01a1a42a-7e2c-747d-886f-fad2f1af45ea", result_request_id: None, state: Exited { exit_code: 0, signal: None }, stop_requested: false, host_stop: None, process_leader: Some(69850), collection: Some(Collected { forced: false }), requested_at: 1793755610670, ended_at: Some(1793755610697), output_bytes: Some(9) }
+  left: Exited { exit_code: 0, signal: None }
+ right: Running
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- run_manager::tests::controls::a_stop_before_dispatch_keeps_every_tool_from_being_handed_over stdout ----
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 69898 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway status: Connected { gateway_instance_id: "01a1a42a-7fa6-740e-8a70-aec710787d4b", pid: 69899, protocol_version: 7, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+[durio] 执行监督器进程组 69990 收束（Run 已结束，执行监督器已收束）：OnTerminate
+
+thread 'run_manager::tests::controls::a_stop_before_dispatch_keeps_every_tool_from_being_handed_over' (38056103) panicked at apps/desktop/src-tauri/src/run_manager/tests/controls.rs:285:17:
+Read: 命令未能启动：无法进入执行边界，命令未运行：
+
+---- run_manager::tests::controls::revoking_the_approval_before_dispatch_keeps_every_tool_from_being_handed_over stdout ----
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 70014 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway status: Connected { gateway_instance_id: "01a1a42a-826f-74b2-87a0-7b2b466320d8", pid: 70015, protocol_version: 7, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+
+thread 'run_manager::tests::controls::revoking_the_approval_before_dispatch_keeps_every_tool_from_being_handed_over' (38056388) panicked at apps/desktop/src-tauri/src/run_manager/tests/controls.rs:287:22:
+Read was handed over: Exited { exit_code: 0, signal: None }
+
+
+failures:
+    run_manager::tests::controls::a_pause_before_dispatch_holds_every_tool_until_resumed
+    run_manager::tests::controls::a_stop_before_dispatch_keeps_every_tool_from_being_handed_over
+    run_manager::tests::controls::revoking_the_approval_before_dispatch_keeps_every_tool_from_being_handed_over
+
+test result: FAILED. 4 passed; 3 failed; 0 ignored; 0 measured; 530 filtered out; finished in 4.55s
+
