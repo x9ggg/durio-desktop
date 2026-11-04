@@ -1,0 +1,4 @@
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-t59/Durio-desktop/.metrics/dry.edn
+DUPLICATE score=0.91
+  apps/desktop/src-tauri/src/store/tools.rs:81-89
+  apps/desktop/src-tauri/src/store/tools.rs:203-216

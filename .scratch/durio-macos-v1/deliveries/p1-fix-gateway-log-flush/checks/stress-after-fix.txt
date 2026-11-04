@@ -1,0 +1,5 @@
+binary: /Users/nineofour/.codex/worktrees/durio-p1-fix-gateway-log/Durio-desktop/target/debug/deps/durio_desktop-1912d2badb828141
+worker 2: 0/250 failed
+worker 4: 0/250 failed
+worker 3: 0/250 failed
+worker 1: 0/250 failed

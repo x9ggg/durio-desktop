@@ -1,0 +1,64 @@
+TAP version 13
+# Subtest: Pi builds and changes a small project one host step at a time and goes on from each actual result
+ok 1 - Pi builds and changes a small project one host step at a time and goes on from each actual result
+  ---
+  duration_ms: 115.214916
+  type: 'test'
+  ...
+# Subtest: an edit whose text is not in the file ends its call without a write and Pi gets the reason
+ok 2 - an edit whose text is not in the file ends its call without a write and Pi gets the reason
+  ---
+  duration_ms: 15.487875
+  type: 'test'
+  ...
+# Subtest: a write the host refuses and a step the host fails both reach Pi as the failed result of that call
+ok 3 - a write the host refuses and a step the host fails both reach Pi as the failed result of that call
+  ---
+  duration_ms: 22.648084
+  type: 'test'
+  ...
+# Subtest: while the host has not confirmed recorded events no file step is handed to it
+ok 4 - while the host has not confirmed recorded events no file step is handed to it
+  ---
+  duration_ms: 15.95675
+  type: 'test'
+  ...
+# Subtest: aborting a run mid-step asks the host to stop that step and nothing follows it
+ok 5 - aborting a run mid-step asks the host to stop that step and nothing follows it
+  ---
+  duration_ms: 8.770333
+  type: 'test'
+  ...
+# Subtest: grep and find say plainly when nothing matches, report host failures, and point at the limit when reached
+ok 6 - grep and find say plainly when nothing matches, report host failures, and point at the limit when reached
+  ---
+  duration_ms: 1.751083
+  type: 'test'
+  ...
+# Subtest: ls answers Pi from one listing: folders are those marked so, and a refused listing is Pi’s error
+ok 7 - ls answers Pi from one listing: folders are those marked so, and a refused listing is Pi’s error
+  ---
+  duration_ms: 1.098291
+  type: 'test'
+  ...
+# Subtest: a read asks the host for exactly the path Pi was given: the Gateway probes no file, inside or outside the workspace
+ok 8 - a read asks the host for exactly the path Pi was given: the Gateway probes no file, inside or outside the workspace
+  ---
+  duration_ms: 46.655959
+  type: 'test'
+  ...
+# Subtest: the host-backed read words its result exactly as Pi’s own read does for the same content
+ok 9 - the host-backed read words its result exactly as Pi’s own read does for the same content
+  ---
+  duration_ms: 2.834208
+  type: 'test'
+  ...
+1..9
+# tests 9
+# suites 0
+# pass 9
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 680.961875

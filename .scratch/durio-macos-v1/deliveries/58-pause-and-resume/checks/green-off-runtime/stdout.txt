@@ -1,0 +1,24 @@
+
+running 1 test
+test run_manager::tests::pause::a_pause_requested_from_outside_the_async_runtime_is_accepted_and_settles ... FAILED
+
+failures:
+
+---- run_manager::tests::pause::a_pause_requested_from_outside_the_async_runtime_is_accepted_and_settles stdout ----
+[durio] gateway status: Connected { gateway_instance_id: "01a1a2b9-5a37-75c9-a562-c96d16a5a8d2", pid: 77881, protocol_version: 5, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+[durio] 执行监督器进程组 77882 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] 隔离自检：Passed
+
+thread '<unnamed>' (14452142) panicked at apps/desktop/src-tauri/src/run_manager/pause.rs:94:17:
+there is no reactor running, must be called from the context of a Tokio 1.x runtime
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+thread 'run_manager::tests::pause::a_pause_requested_from_outside_the_async_runtime_is_accepted_and_settles' (14452023) panicked at apps/desktop/src-tauri/src/run_manager/tests/pause.rs:525:10:
+the pause does not panic outside the runtime: Any { .. }
+
+
+failures:
+    run_manager::tests::pause::a_pause_requested_from_outside_the_async_runtime_is_accepted_and_settles
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 450 filtered out; finished in 1.34s
+

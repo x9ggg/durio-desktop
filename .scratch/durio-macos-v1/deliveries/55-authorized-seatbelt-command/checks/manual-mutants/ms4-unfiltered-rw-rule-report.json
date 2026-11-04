@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "verdict": "INVALID",
+  "reason": "mutant run is INCOMPLETE, not a test assertion failure",
+  "baseline": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-t55/Durio-desktop/.scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/checks/manual-mutants/baseline/receipt.json",
+    "sha256": "f4515a29c1001647d9f9b2f58becf2cad7b6a7fa0600e253e2d6ad7bf16395a2"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-t55/Durio-desktop/.scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/checks/manual-mutants/ms4-unfiltered-rw-rule/receipt.json",
+    "sha256": "6177ac63f3c06315ac8262bec96530f13af4b7f7728e2886d9efc3738c37c065"
+  },
+  "actualChanges": [
+    "crates/supervisor/src/seatbelt.rs"
+  ],
+  "failureContains": [
+    "assertion failed: !ok"
+  ],
+  "killedBy": []
+}

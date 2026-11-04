@@ -1,0 +1,36 @@
+# 副本 c5ba33d2；只变异 rename_exclusive／move_to_trash 所在行（141 起 31 行）；测试 cargo test -p durio-platform --test file_operations
+Wrote /private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/t52/mrs/.metrics/mutate/durio_desktop/project_files.edn
+Wrote /private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/t52/mrs/.metrics/mutate/durio_desktop/project_files/ProjectFiles.edn
+Wrote /private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/t52/mrs/.metrics/mutate/durio_desktop/project_files/search.edn
+Wrote /private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/t52/mrs/.metrics/mutate/durio_desktop/project_files/search/Search.edn
+Wrote /private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/t52/mrs/.metrics/mutate/durio_platform/macos.edn
+Wrote /private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/t52/mrs/.metrics/mutate/durio_platform/macos/MacOs.edn
+KILLED    crates/platform/src/macos.rs:146 == -> !=
+KILLED    crates/platform/src/macos.rs:146 0 -> 1
+Function             Namespace                     Killed  Survived  Uncovered  Sites   Score
+---------------------------------------------------------------------------------------------
+access_failure       durio_platform::macos::MacOs       0         0          0      0    n/a
+account_field        durio_platform::macos              0         0          0      4    n/a
+account_path         durio_platform::macos              0         0          0      1    n/a
+c_text               durio_platform::macos              0         0          0      2    n/a
+create_private_dir   durio_platform::macos::MacOs       0         0          0      0    n/a
+credential_store     durio_platform::macos::MacOs       0         0          0      0    n/a
+directory_identity   durio_platform::macos::MacOs       0         0          0      3    n/a
+exit_cause           durio_platform::macos::MacOs       0         0          0      0    n/a
+killpg               durio_platform::macos              0         0          0      2    n/a
+login_shell          durio_platform::macos::MacOs       0         0          0      0    n/a
+move_to_trash        durio_platform::macos::MacOs       0         0          0      0    n/a
+node_executable      durio_platform::macos::MacOs       0         0          0      0    n/a
+open_externally      durio_platform::macos::MacOs       0         0          0      0    n/a
+own_process_group    durio_platform::macos::MacOs       0         0          0      1    n/a
+process_group_alive  durio_platform::macos::MacOs       0         0          0      4    n/a
+same_volume          durio_platform::macos              0         0          0      1    n/a
+signal_process_group durio_platform::macos::MacOs       0         0          0      3    n/a
+statfs               durio_platform::macos              0         0          0      2    n/a
+system_location      durio_platform::macos::MacOs       0         0          0      5    n/a
+user_home            durio_platform::macos::MacOs       0         0          0      0    n/a
+user_id              durio_platform::macos::MacOs       0         0          0      0    n/a
+volume_uuid          durio_platform::macos              0         0          0     10    n/a
+rename_exclusive     durio_platform::macos::MacOs       2         0          0      2 100.0%
+---------------------------------------------------------------------------------------------
+Total                                                   2         0          0     40  100.0%

@@ -1,0 +1,32 @@
+Wrote /private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/t59/wt/.metrics/mutate/approvalView.edn
+Wrote /private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/t59/wt/.metrics/mutate/durio_platform/group.edn
+Wrote /private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/t59/wt/.metrics/mutate/runView.edn
+KILLED    crates/platform/src/group.rs:64 || -> &&
+KILLED    crates/platform/src/group.rs:66 false -> true
+KILLED    crates/platform/src/group.rs:80 false -> true
+KILLED    crates/platform/src/group.rs:83 + -> -
+SURVIVED  crates/platform/src/group.rs:84 < -> <=
+KILLED    crates/platform/src/group.rs:87 true -> false
+KILLED    crates/platform/src/group.rs:90 false -> true
+KILLED    crates/platform/src/group.rs:100 + -> -
+KILLED    crates/platform/src/group.rs:104 true -> false
+SURVIVED  crates/platform/src/group.rs:106 >= -> >
+KILLED    crates/platform/src/group.rs:121 delete !
+SURVIVED  crates/platform/src/group.rs:121 || -> &&
+KILLED    crates/platform/src/group.rs:121 delete !
+KILLED    crates/platform/src/group.rs:121 true -> false
+KILLED    crates/platform/src/group.rs:132 == -> !=
+KILLED    crates/platform/src/group.rs:156 != -> ==
+Function               Namespace              Killed  Survived  Uncovered  Sites   Score
+----------------------------------------------------------------------------------------
+running_or_unconfirmed durio_platform::group       0         0          0      0    n/a
+stop_group             durio_platform::group       0         0          0      0    n/a
+unconfirmed            durio_platform::group       0         0          0      0    n/a
+forced                 durio_platform::group       2         1          0      3  66.7%
+running_members        durio_platform::group       3         1          0      4  75.0%
+cooperated             durio_platform::group       4         1          0      5  80.0%
+listed_running         durio_platform::group       1         0          0      1 100.0%
+signal                 durio_platform::group       1         0          0      1 100.0%
+stop_within            durio_platform::group       2         0          0      2 100.0%
+----------------------------------------------------------------------------------------
+Total                                             13         3          0     16   81.2%

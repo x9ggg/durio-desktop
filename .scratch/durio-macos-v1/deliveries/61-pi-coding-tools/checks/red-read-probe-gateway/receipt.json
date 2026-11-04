@@ -1,0 +1,96 @@
+{
+  "schemaVersion": 1,
+  "root": "/Users/nineofour/.codex/worktrees/durio-p1-t61/Durio-desktop",
+  "git": {
+    "head": "793e620253a477502ec5ba2b861c522b8bc48c73",
+    "branch": "codex/p1-61-pi-coding-tools"
+  },
+  "node": "v26.8.2",
+  "omittedEnvironment": [
+    "NODE_TEST_CONTEXT"
+  ],
+  "startedAt": "2026-11-04T01:20:11.317Z",
+  "finishedAt": "2026-11-04T01:20:12.596Z",
+  "plan": {
+    "argv": [
+      "apps/desktop/sidecars/node/bin/node",
+      "--test",
+      "--test-reporter=tap",
+      "--test-name-pattern=probes no file",
+      "packages/gateway/test/fileTools.test.ts"
+    ],
+    "parser": "tap",
+    "phase": "red",
+    "inputs": [
+      "packages/gateway/src",
+      "packages/gateway/test",
+      "packages/protocol/src",
+      "scripts/fake-upstream"
+    ],
+    "expectedTests": [
+      "a read asks the host for exactly the path Pi was given: the Gateway probes no file, inside or outside the workspace"
+    ],
+    "timeoutMs": 120000,
+    "environment": "macOS 27.2 arm64；固定 Node；Pi SDK 1.4.0 对假上游。修复前：Gateway 用 Pi 1.4.0 的 read，它在 Gateway 进程内探测路径并改用磁盘上的 macOS 名称变体（窄不换行空格、弯引号）"
+  },
+  "inputs": {
+    "packages/gateway/src/control.ts": "1ece130762e3728a8729c015135cc6b4ffd639b9bd01ad35f0d6edf47cecb415",
+    "packages/gateway/src/fileTools.ts": "bdbc38babaa633194b3d8cef4d58432c708bd8705816b44166981c3ac91b8cbe",
+    "packages/gateway/src/hostCall.ts": "51c2ee5d94ef5c05c8280c71ab6879c88888b1edecd57fb9dfe298e0ac6a2ab8",
+    "packages/gateway/src/hostFrame.ts": "dc49b51e8da95c64f67836112e366b26360f93cf3c046f16ca479a13529d0813",
+    "packages/gateway/src/main.ts": "d1267fac64c951486019c0227e3e4aa7db7d6336db87d0fe5eb77513ea250c95",
+    "packages/gateway/src/piRuns.ts": "0fc3879d0b29cd56fc44962e23d74542d6e9f8b9ccafb27f2a4f316062b1071f",
+    "packages/gateway/src/runEvents.ts": "83e0c91f3e7cc731d30cd908ce5662f0fb2b21d1019efa9117f4ff82223b5962",
+    "packages/gateway/src/toolOutput.ts": "0ebfa0d0a4c757afef43ffc17697a4c9255284de097e84b5c6cc38e51311b054",
+    "packages/gateway/test/control.test.ts": "62577b8b34835055bb4d547d46f02cdc799c01ad5ec92af718090865b7fa1325",
+    "packages/gateway/test/fakeOutputHost.ts": "5780f080af71815db67972713c67dc6a976a5788e83ea290c7df065e19f1f85c",
+    "packages/gateway/test/fileTools.test.ts": "6d81007b867208ab4b18f24670050bd43c162e5acdd41f10adb3af4066d0a907",
+    "packages/gateway/test/piHarness.ts": "7e880610fc0867e5e4af892c9b523eee8f20976b62a0b5e8ce5a36c881daa289",
+    "packages/gateway/test/piRuns.test.ts": "eda67f8b470d8f85e52813a43e3696837e5b5b24a272949b8d0308754e425ecc",
+    "packages/gateway/test/runEvents.test.ts": "ead6ec33980c07ea43ac85150bb24c604840d126b7254c84e9fc401503d83a27",
+    "packages/gateway/test/toolOutput.test.ts": "33330f50a5f14d632ed9d9b65e2d11568bebd32af7078533aa792fd4e27234a0",
+    "packages/protocol/src/index.ts": "24bd2ad489053042806585ee537054ceb66f7abdcd1b594c544635e24e441889",
+    "scripts/fake-upstream/fake-model.d.mts": "81927dc25e7b644f90493315a85ba25da8b00084895168ba9edb329bb52e0ec2",
+    "scripts/fake-upstream/fake-model.mjs": "243f76b9d6114c6919c1ee1830a1f49346d16741dad84414ac76aae32cbd288c",
+    "scripts/fake-upstream/fake-model.test.mjs": "3980eb1cb2125c50fdb8ce677627b12d19af4eca0b18edc08d8241a9cc253715",
+    "scripts/fake-upstream/serve.mjs": "1d792fe2c297142a722902bc61827301f57463734e6ef103a74669550c834dc7"
+  },
+  "inputsAfter": {
+    "packages/gateway/src/control.ts": "1ece130762e3728a8729c015135cc6b4ffd639b9bd01ad35f0d6edf47cecb415",
+    "packages/gateway/src/fileTools.ts": "bdbc38babaa633194b3d8cef4d58432c708bd8705816b44166981c3ac91b8cbe",
+    "packages/gateway/src/hostCall.ts": "51c2ee5d94ef5c05c8280c71ab6879c88888b1edecd57fb9dfe298e0ac6a2ab8",
+    "packages/gateway/src/hostFrame.ts": "dc49b51e8da95c64f67836112e366b26360f93cf3c046f16ca479a13529d0813",
+    "packages/gateway/src/main.ts": "d1267fac64c951486019c0227e3e4aa7db7d6336db87d0fe5eb77513ea250c95",
+    "packages/gateway/src/piRuns.ts": "0fc3879d0b29cd56fc44962e23d74542d6e9f8b9ccafb27f2a4f316062b1071f",
+    "packages/gateway/src/runEvents.ts": "83e0c91f3e7cc731d30cd908ce5662f0fb2b21d1019efa9117f4ff82223b5962",
+    "packages/gateway/src/toolOutput.ts": "0ebfa0d0a4c757afef43ffc17697a4c9255284de097e84b5c6cc38e51311b054",
+    "packages/gateway/test/control.test.ts": "62577b8b34835055bb4d547d46f02cdc799c01ad5ec92af718090865b7fa1325",
+    "packages/gateway/test/fakeOutputHost.ts": "5780f080af71815db67972713c67dc6a976a5788e83ea290c7df065e19f1f85c",
+    "packages/gateway/test/fileTools.test.ts": "6d81007b867208ab4b18f24670050bd43c162e5acdd41f10adb3af4066d0a907",
+    "packages/gateway/test/piHarness.ts": "7e880610fc0867e5e4af892c9b523eee8f20976b62a0b5e8ce5a36c881daa289",
+    "packages/gateway/test/piRuns.test.ts": "eda67f8b470d8f85e52813a43e3696837e5b5b24a272949b8d0308754e425ecc",
+    "packages/gateway/test/runEvents.test.ts": "ead6ec33980c07ea43ac85150bb24c604840d126b7254c84e9fc401503d83a27",
+    "packages/gateway/test/toolOutput.test.ts": "33330f50a5f14d632ed9d9b65e2d11568bebd32af7078533aa792fd4e27234a0",
+    "packages/protocol/src/index.ts": "24bd2ad489053042806585ee537054ceb66f7abdcd1b594c544635e24e441889",
+    "scripts/fake-upstream/fake-model.d.mts": "81927dc25e7b644f90493315a85ba25da8b00084895168ba9edb329bb52e0ec2",
+    "scripts/fake-upstream/fake-model.mjs": "243f76b9d6114c6919c1ee1830a1f49346d16741dad84414ac76aae32cbd288c",
+    "scripts/fake-upstream/fake-model.test.mjs": "3980eb1cb2125c50fdb8ce677627b12d19af4eca0b18edc08d8241a9cc253715",
+    "scripts/fake-upstream/serve.mjs": "1d792fe2c297142a722902bc61827301f57463734e6ef103a74669550c834dc7"
+  },
+  "snapshotError": null,
+  "process": {
+    "exitCode": 1,
+    "signal": null,
+    "timedOut": false,
+    "error": null
+  },
+  "verdict": "TEST_FAILED",
+  "tests": {
+    "a read asks the host for exactly the path Pi was given: the Gateway probes no file, inside or outside the workspace": "failed"
+  },
+  "artifacts": {
+    "plan.json": "10a7a5231b91ded03815cb0f62aa1554f6c8d9c32de34151b4d7b768cf44c48a",
+    "stdout.txt": "9b4b50e3919fd05c13a47d16eea34064cfec17b6c2ce96df57b94eb87249736b",
+    "stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  }
+}

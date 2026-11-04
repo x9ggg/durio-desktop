@@ -1,0 +1,14 @@
+a2daf077078bca6121886f94e8f5cf4d1bb12b46ff12b90a9cf905da715a140f  62-00-empty-review-before-run.png
+9516e82cae4b36c784b3b88ec6e8a30a1bcb3043b61bdea46c1234bfa6f1c4c1  62-01-batch-review-after-command.png
+8f9415aaca91282694cd190fc21a9908bf8ab8d46f103c6b0c660f46841d6eb4  62-02-inline-diff-baseline-to-disk.png
+f7bd6763914c287953061f12cd88b0be70b119ac4f49feedcb8bd4143e6d19e0  62-03-inline-diff-next-hunk.png
+9199f6f49bd8d012aeb7e3b6415d5ec70ad487d2c18c16eb48a375d76f4a119a  62-04-file-accepted-from-diff.png
+8b4eb22c2a5475c670bf12350ca441fe913b225da4500f4bfd45c81fb2afdb7d  62-05-diff-snapshot-before-external-change.png
+7d9ab1e2bc29fecb5ba145f6d06d00d08407405279ca6d9bf6fc8a29de3b8e3d  62-06-stale-view-records-nothing.png
+2ab76be34a6534f3e7ebc5340fb0f7153c221f4afed0fbf1724d151fecd8fdd0  62-07-whole-batch-accepted.png
+b876bb352afd31800cd36ba1524ab15ddfa043fe9840dbe6a0d08adc2d0286f4  62-08-external-change-invalidates-acceptance.png
+3ba24f2373fa124909599671029ad95aaf9df92a7e6352fc533e3f955b966efe  62-09-user-save-invalidates-with-your-edits.png
+0cf8ad55de3eaf75645d89ecaea024962e2476efc3bb56554707330817aa8ec3  62-10-run-completed-and-batch-released.png
+f2a1f647dc8ad8b1730df158ac96f6bb7c0a805e89655c12f15a59a2cb269df1  62-11-open-batch-not-reviewable-yet.png
+8882a6ceab8c679340f081fcf4b2c4dfb25ae91648deba393ea393f8dda900cd  62-12-mixed-source-batch-save-during-command.png
+276fc70d1eaefcceeb5a03fb315b492484ca8105277ddb4cc317a2930cdf5e03  62-13-mixed-source-both-batches.png

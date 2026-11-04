@@ -1,0 +1,11 @@
+
+running 6 tests
+test store::pauses::tests::a_pause_that_cannot_be_fully_written_leaves_nothing_behind ... ok
+test store::pauses::tests::pauses_left_by_the_last_run_of_the_host_end_when_it_starts_again ... ok
+test store::pauses::tests::every_control_request_is_kept_in_order_with_its_outcome ... ok
+test store::pauses::tests::a_run_has_at_most_one_open_pause_and_its_end_closes_it ... ok
+test store::pauses::tests::a_pause_reads_back_as_pausing_then_paused_and_is_gone_once_resumed ... ok
+test store::batches::tests::upgrading_the_previous_core_store_keeps_its_runs_and_makes_up_no_baseline ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 441 filtered out; finished in 0.24s
+

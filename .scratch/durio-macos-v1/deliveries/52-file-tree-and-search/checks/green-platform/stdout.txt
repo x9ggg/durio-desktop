@@ -1,0 +1,9 @@
+
+running 4 tests
+test a_missing_source_is_reported_as_missing ... ok
+test renaming_never_replaces_what_is_already_at_the_destination ... ok
+test renaming_moves_a_file_or_folder_and_a_link_itself ... ok
+test a_path_that_cannot_be_moved_to_the_trash_is_reported_as_a_failure ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+

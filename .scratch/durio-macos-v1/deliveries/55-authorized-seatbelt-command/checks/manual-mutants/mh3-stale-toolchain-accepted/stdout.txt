@@ -1,0 +1,35 @@
+
+running 6 tests
+test supervisor::tests::no_run_gets_a_supervisor_before_the_self_check_has_passed ... ok
+test supervisor::tests::a_command_is_authorized_for_its_workspace_and_the_registered_toolchain_only ... ok
+test run_manager::tests::no_run_starts_while_the_toolchain_is_unregistered_or_no_longer_matches ... FAILED
+test run_manager::tests::no_run_starts_after_a_failed_isolation_self_check_and_the_reason_stays_visible ... ok
+test run_manager::tests::a_toolchain_that_stops_matching_after_the_run_began_keeps_its_command_from_running ... FAILED
+test run_manager::tests::a_command_runs_inside_the_boundary_with_the_registered_tools_and_nothing_else ... ok
+
+failures:
+
+---- run_manager::tests::no_run_starts_while_the_toolchain_is_unregistered_or_no_longer_matches stdout ----
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 60246 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway status: Connected { gateway_instance_id: "01a1a170-1469-7553-8554-944f8888b488", pid: 60247, protocol_version: 4, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+
+thread 'run_manager::tests::no_run_starts_while_the_toolchain_is_unregistered_or_no_longer_matches' (10994713) panicked at apps/desktop/src-tauri/src/run_manager/tests.rs:2948:50:
+blocked
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- run_manager::tests::a_toolchain_that_stops_matching_after_the_run_began_keeps_its_command_from_running stdout ----
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 60249 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway status: Connected { gateway_instance_id: "01a1a170-146b-7443-b82e-4a0791bb5c79", pid: 60250, protocol_version: 4, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+
+thread 'run_manager::tests::a_toolchain_that_stops_matching_after_the_run_began_keeps_its_command_from_running' (10994711) panicked at apps/desktop/src-tauri/src/run_manager/tests.rs:2981:9:
+the command does not run: ToolCallView { id: "01a1a170-1a25-7042-809a-f465868dbe4f", seq: 1, provider_call_id: "call_synthetic_shell-ok|fc_synthetic_1", model_call_id: "call_synthetic_shell-ok", tool: "bash", command: "echo ran >> durio-ran.log; cat durio-marker.txt; pwd; env", workspace_root: "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmp5c75c6", executor: "executionSupervisor", supervisor_pid: Some(60302), grant: Some(ExecutionGrant { read_write: ["/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmp5c75c6", "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpWzqHHl/home", "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpWzqHHl/tmp/01a1a170-196c-774d-b4ab-e926a29e93ff"], read_only: [], home: "/Users/nineofour", denied: ["/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmp8XQsfd", "/Users/nineofour/Library/Keychains"], mach_services: [] }), proposed_by: "01a1a170-1a11-77b4-846f-16a3789caf0e", result_request_id: Some("01a1a170-1a91-77ec-8c82-28b9ac32ae62"), state: Exited { exit_code: 0, signal: None }, stop_requested: false, requested_at: 1793709840933, ended_at: Some(1793709841014), output_bytes: Some(818) }
+
+
+failures:
+    run_manager::tests::a_toolchain_that_stops_matching_after_the_run_began_keeps_its_command_from_running
+    run_manager::tests::no_run_starts_while_the_toolchain_is_unregistered_or_no_longer_matches
+
+test result: FAILED. 4 passed; 2 failed; 0 ignored; 0 measured; 255 filtered out; finished in 3.19s
+

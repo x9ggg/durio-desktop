@@ -1,0 +1,7 @@
+== forward_status last touching commit (whole history)
+19266db1 2026-11-02 feat: implement ticket 43 desktop and gateway skeleton
+== on_run_event last touching commit (whole history)
+92cfd743 2026-11-03 feat(store): snapshot before upgrading the core store and block unsafe starts
+ead9152a 2026-11-02 fix: remove the supervisor control socket when the app exits
+19266db1 2026-11-02 feat: implement ticket 43 desktop and gateway skeleton
+92cfd743 is ancestor of d8b8edea

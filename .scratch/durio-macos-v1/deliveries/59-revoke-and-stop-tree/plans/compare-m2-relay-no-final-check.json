@@ -1,0 +1,10 @@
+{
+  "baseline": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/manual-mutants/base/receipt.json",
+  "mutant": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/manual-mutants/m2-relay-no-final-check/receipt.json",
+  "changedInputs": [
+    "apps/desktop/src-tauri/src/relay.rs"
+  ],
+  "failureContains": [
+    "nothing reached the upstream after the stop"
+  ]
+}

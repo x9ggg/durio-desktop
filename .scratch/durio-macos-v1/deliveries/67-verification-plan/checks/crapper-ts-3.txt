@@ -1,0 +1,36 @@
+# 第三轮（最终代码）：问题列表与默认列改为显式条件、补断言之后；c8 跑 apps/desktop 全部前端测试后 --use-existing-coverage；同一组文件
+CRAP Report
+===========
+Languages: typescript
+
+Function                       Namespace                             CC    Cov%     CRAP
+----------------------------------------------------------------------------------------
+GatewayPanel                   App                                    3   0.0%     12.0
+sourceText                     verificationView                       5  50.0%      8.1
+outcomeText                    verificationView                       8 100.0%      8.0
+itemRows                       verificationView                       6  91.7%      6.0
+App                            App                                    2   0.0%      6.0
+CurrentWorkspace               App                                    2   0.0%      6.0
+DevelopmentBanner              App                                    2   0.0%      6.0
+GatewayDetail                  App                                    2   0.0%      6.0
+Started                        App                                    2   0.0%      6.0
+StartupPanel                   App                                    2   0.0%      6.0
+Workbench                      App                                    2   0.0%      6.0
+useVerification                VerificationPanel                      2   0.0%      6.0
+problemRow                     verificationView                       6 100.0%      6.0
+executionText                  verificationView                       5  83.3%      5.1
+notes                          verificationView                       5 100.0%      5.0
+adjustRequest                  verificationView                       4 100.0%      4.0
+planHeading                    verificationView                       4 100.0%      4.0
+submitAdjust                   verificationView                       4 100.0%      4.0
+adjustmentText                 verificationView                       3  75.0%      3.1
+commandText                    verificationView                       3 100.0%      3.0
+Panel                          App                                    1   0.0%      2.0
+StatusLine                     App                                    1   0.0%      2.0
+useNextTurn                    App                                    1   0.0%      2.0
+ItemView                       VerificationPanel                      1   0.0%      2.0
+VerificationPanel              VerificationPanel                      1   0.0%      2.0
+evidenceCell                   verificationView                       2 100.0%      2.0
+verificationProblems           verificationView                       2 100.0%      2.0
+head                           verificationView                       1 100.0%      1.0
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-t67/Durio-desktop/.metrics/crap.edn

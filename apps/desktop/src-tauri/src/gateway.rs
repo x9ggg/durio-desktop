@@ -12,7 +12,7 @@ use std::process::Stdio;
 use std::sync::Arc;
 use std::time::Duration;
 
-use durio_platform::{ExitCause, GroupSignal, Platform};
+use durio_platform::{ExitCause, GroupStop, Leader, Platform, StopPlan, stop_group};
 use durio_protocol::app::{GatewayFailure, GatewayStatus, GatewayStatusUpdate};
 use durio_protocol::control::{
     Capabilities, ENV_INSTANCE, ENV_SOCKET, ENV_TOKEN, GatewayFrame, HostFrame, RejectReason,
@@ -132,7 +132,8 @@ impl Gateway {
         self.tool_reads.lock().ok()?.take()
     }
 
-    /// 收束本次拉起的 Gateway 进程组；返回时进程组已收束（或已强制终止）、stdio 日志已写完。
+    /// 收束本次拉起的 Gateway 进程组；返回时进程组已收束（或已强制终止）。确认整组消失时
+    /// stdio 日志也已写完；否则最多再等 1s。
     pub async fn shutdown(self) {
         let _ = self.shutdown.send(());
         let _ = self.task.await;
@@ -235,7 +236,13 @@ async fn supervise(
 
     let collected = terminate(&platform, &mut child, pid).await;
     eprintln!("[durio] gateway 进程组 {pid} 收束：{collected:?}");
-    let _ = tokio::time::timeout(Duration::from_secs(1), log).await;
+    // 整组已消失时没有成员占着 stdio 管道，日志写入者写完余下的行就会结束，等它写完（耗时只取决于
+    // 余下的数据量与负载）；组里可能还有成员时，管道可能一直不关，只等有限时间。
+    if matches!(collected, Collected::OnTerminate | Collected::AfterKill) {
+        let _ = log.await;
+    } else {
+        let _ = tokio::time::timeout(Duration::from_secs(1), log).await;
+    }
 }
 
 /// 拉起 Gateway 进程组，并接上它的 stdio 日志写入者。
@@ -304,9 +311,9 @@ fn handshake_outcome(
 /// 首帧上限；超过即视为畸形 Hello。
 const MAX_HELLO_BYTES: u64 = 64 * 1024;
 /// SIGTERM 后等待整组协作退出的宽限期。
-const TERMINATE_GRACE: Duration = Duration::from_secs(3);
+pub(crate) const TERMINATE_GRACE: Duration = Duration::from_secs(3);
 /// SIGKILL 后等待整组消失的上限。
-const KILL_WAIT: Duration = Duration::from_secs(2);
+pub(crate) const KILL_WAIT: Duration = Duration::from_secs(2);
 
 /// 本次拉起铸造的对端身份。按值移入 [`handshake`]，用过即消耗。
 struct ExpectedPeer {
@@ -576,41 +583,22 @@ pub(crate) enum Collected {
     Unconfirmed(std::io::ErrorKind),
 }
 
-/// 先请求整组协作退出；宽限期内整组未收束（不只看组长）再强制终止。
-/// 组一旦确认消失就不再发信号：组号此后可能被复用。
+/// 先请求整组协作退出；宽限期内整组未收束（不只看组长）再反复强制终止，直到组里没有运行中的成员或到期
+/// （票 59，[`stop_group`]）。组长是本进程的子进程：尚未回收时组号不会被复用；组长已自行退出并被回收时，
+/// 组号只在组里仍有成员时被占用，每次发信号前都先确认仍有运行中的成员。
 pub(crate) async fn terminate(platform: &impl Platform, child: &mut Child, pid: u32) -> Collected {
-    let _ = platform.signal_process_group(pid, GroupSignal::Terminate);
-    if let Ok(false) = observe_group_within(platform, child, pid, TERMINATE_GRACE).await {
-        return Collected::OnTerminate;
-    }
-    let _ = platform.signal_process_group(pid, GroupSignal::Kill);
-    match observe_group_within(platform, child, pid, KILL_WAIT).await {
-        Ok(false) => Collected::AfterKill,
-        Ok(true) => Collected::Lingering,
-        Err(e) => Collected::Unconfirmed(e.kind()),
-    }
-}
-
-/// 回收组长后探测整组，直到确认组已消失（`Ok(false)`）或到期；到期时交出最后一次观测。
-/// 组消失前组号不会被复用，所以期间发信号不会波及其他进程。
-async fn observe_group_within(
-    platform: &impl Platform,
-    child: &mut Child,
-    pid: u32,
-    limit: Duration,
-) -> std::io::Result<bool> {
-    let deadline = tokio::time::Instant::now() + limit;
-    loop {
-        let leader_reaped = !matches!(child.try_wait(), Ok(None));
-        let observed = if leader_reaped {
-            platform.process_group_alive(pid)
-        } else {
-            Ok(true)
-        };
-        if matches!(observed, Ok(false)) || tokio::time::Instant::now() >= deadline {
-            return observed;
-        }
-        tokio::time::sleep(Duration::from_millis(25)).await;
+    let plan = StopPlan {
+        grace: TERMINATE_GRACE,
+        kill_wait: KILL_WAIT,
+    };
+    let stopped = stop_group(platform, pid, Leader::Owned, plan).await;
+    // 收束之后才回收组长（仍在运行时不阻塞）。
+    let _ = child.try_wait();
+    match stopped {
+        GroupStop::Collected { forced: false } => Collected::OnTerminate,
+        GroupStop::Collected { forced: true } => Collected::AfterKill,
+        GroupStop::Lingering(_) => Collected::Lingering,
+        GroupStop::Unconfirmed { kind, .. } => Collected::Unconfirmed(kind),
     }
 }
 
@@ -626,7 +614,7 @@ fn describe_exit(
 }
 
 /// 日志文件的唯一写入者：同时读 stdout 与 stderr，逐行写成 JSON Lines；
-/// 宿主已知的控制 token 在落盘前替换掉。两路都 EOF 后结束。
+/// 宿主已知的控制 token 在落盘前替换掉。两路都 EOF、已写的行全部落盘后结束。
 pub(crate) fn write_log(
     stdout: ChildStdout,
     stderr: ChildStderr,
@@ -663,6 +651,9 @@ pub(crate) fn write_log(
             });
             let _ = file.write_all(format!("{record}\n").as_bytes()).await;
         }
+        // tokio 的文件写入在阻塞线程池里完成，`write_all` 返回时最后一次写入可能还没落盘；
+        // 等它完成后才算结束，句柄完成即日志完整。
+        let _ = file.flush().await;
     })
 }
 
@@ -680,6 +671,7 @@ async fn open_log(path: &Path) -> std::io::Result<tokio::fs::File> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use durio_platform::GroupSignal;
 
     struct Fixture {
         _data: tempfile::TempDir,
@@ -698,11 +690,20 @@ mod tests {
         }
     }
 
+    impl Drop for Fixture {
+        fn drop(&mut self) {
+            crate::test_support::kill_fakes(&self.app_data);
+        }
+    }
+
     impl Fixture {
         /// 用钉住的 Node 运行一段假 Gateway 脚本；`hello(overrides)` 按协议发首帧。
+        /// 脚本带着 [`Self::guard`]：失去宿主后自行退出，夹具丢弃时被结束。
         fn fake(&self, script: &str) -> GatewayLaunch {
+            let guard = self.guard();
             let prelude = format!(
-                "const net = require('node:net'); const env = process.env;
+                "{guard}
+                 const net = require('node:net'); const env = process.env;
                  function hello(overrides) {{
                    const s = net.connect(env.{ENV_SOCKET}, () => s.write(JSON.stringify({{
                      type: 'hello', protocolVersion: {PROTOCOL_VERSION},
@@ -710,13 +711,18 @@ mod tests {
                      nodeVersion: process.version, capabilities: {{ agentProviders: [] }}, ...overrides,
                    }}) + '\\n'));
                    s.on('data', () => {{}});
-                   return s;
+                   return fakeGuard(s);
                  }}"
             );
             GatewayLaunch {
                 args: vec!["-e".into(), format!("{prelude}\n{script}").into()],
                 ..self.launch()
             }
+        }
+
+        /// 假进程（含假 Gateway 拉起的子进程脚本）的开头，见 [`crate::test_support::fake_guard_js`]。
+        fn guard(&self) -> String {
+            crate::test_support::fake_guard_js(&self.app_data)
         }
 
         fn launch(&self) -> GatewayLaunch {
@@ -942,6 +948,145 @@ mod tests {
         );
     }
 
+    /// 子进程：拉起真实 Gateway，握手后以 SIGKILL 结束自己（宿主崩溃，没有任何收束）。
+    #[tokio::test]
+    #[ignore = "由 real_gateway_exits_when_its_host_process_is_killed 以子进程运行"]
+    async fn real_gateway_then_killed_host_process() {
+        let fx = fixture();
+        let gateway = Gateway::start(fx.launch());
+        let GatewayStatus::Connected { pid, .. } =
+            next_status(&mut gateway.status(), starting).await
+        else {
+            panic!("expected connected");
+        };
+        crate::test_support::report_and_die(&[pid], &[&fx.app_data]);
+    }
+
+    #[test]
+    fn real_gateway_exits_when_its_host_process_is_killed() {
+        let child = crate::test_support::KilledChild::run(
+            "gateway::tests::real_gateway_then_killed_host_process",
+        );
+
+        assert_eq!(
+            child.survivors_after(Duration::from_secs(5)),
+            Vec::<u32>::new(),
+            "the gateway should not outlive its host"
+        );
+    }
+
+    /// 子进程：拉起三种假 Gateway（已握手的、从不握手的、带着无视 SIGTERM 的子进程的），
+    /// 然后以 SIGKILL 结束自己（mutator 超时强杀测试进程）。
+    #[tokio::test]
+    #[ignore = "由 fake_gateways_do_not_outlive_a_killed_test_process 以子进程运行"]
+    async fn fake_gateways_then_killed_test_process() {
+        let (connected, silent, parent) = (fixture(), fixture(), fixture());
+        let gateway = Gateway::start(connected.fake("hello({}); setInterval(() => {}, 1000)"));
+        let GatewayStatus::Connected { pid, .. } =
+            next_status(&mut gateway.status(), starting).await
+        else {
+            panic!("expected connected");
+        };
+        let silent_pid = silent.app_data.join("fake.pid");
+        let _silent = Gateway::start(silent.fake(&format!(
+            "require('node:fs').writeFileSync({silent_pid:?}, String(process.pid)); setInterval(() => {{}}, 1000)"
+        )));
+        let descendant_pid = parent.app_data.join("descendant.pid");
+        let descendant = format!(
+            "{}\nprocess.on('SIGTERM', () => {{}}); require('node:fs').writeFileSync({descendant_pid:?}, String(process.pid)); setInterval(() => {{}}, 1000)",
+            parent.guard()
+        );
+        let with_child = Gateway::start(parent.fake(&format!(
+            "hello({{}}); require('node:child_process').spawn(process.execPath, ['-e', {}], {{ stdio: 'ignore' }}); setInterval(() => {{}}, 1000)",
+            serde_json::to_string(&descendant).unwrap()
+        )));
+        let GatewayStatus::Connected {
+            pid: parent_pid, ..
+        } = next_status(&mut with_child.status(), starting).await
+        else {
+            panic!("expected connected");
+        };
+        let pids = [
+            pid,
+            written_pid(&silent_pid).await,
+            parent_pid,
+            written_pid(&descendant_pid).await,
+        ];
+        crate::test_support::report_and_die(
+            &pids,
+            &[&connected.app_data, &silent.app_data, &parent.app_data],
+        );
+    }
+
+    #[test]
+    fn fake_gateways_do_not_outlive_a_killed_test_process() {
+        let child = crate::test_support::KilledChild::run(
+            "gateway::tests::fake_gateways_then_killed_test_process",
+        );
+
+        assert_eq!(
+            child.survivors_after(Duration::from_secs(10)),
+            Vec::<u32>::new(),
+            "fake gateways and their children should exit once the test process is gone"
+        );
+    }
+
+    #[test]
+    fn a_panicking_test_takes_its_fake_gateways_down_with_it() {
+        let pids = std::sync::Mutex::new(Vec::new());
+        let panicked = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+            let runtime = tokio::runtime::Builder::new_current_thread()
+                .enable_all()
+                .build()
+                .unwrap();
+            runtime.block_on(async {
+                let (connected, silent) = (fixture(), fixture());
+                let gateway =
+                    Gateway::start(connected.fake("hello({}); setInterval(() => {}, 1000)"));
+                if let GatewayStatus::Connected { pid, .. } =
+                    next_status(&mut gateway.status(), starting).await
+                {
+                    pids.lock().unwrap().push(pid);
+                }
+                let silent_pid = silent.app_data.join("fake.pid");
+                let _silent = Gateway::start(silent.fake(&format!(
+                    "require('node:fs').writeFileSync({silent_pid:?}, String(process.pid)); setInterval(() => {{}}, 1000)"
+                )));
+                let silent_pid = written_pid(&silent_pid).await;
+                pids.lock().unwrap().push(silent_pid);
+                panic!("a failing assertion while fake gateways run");
+            })
+        }));
+        let pids = pids.into_inner().unwrap();
+        // 少于假进程自己失去宿主后的宽限期：在这之内消失，只能是夹具结束了它们。
+        let survivors: Vec<u32> = pids
+            .iter()
+            .copied()
+            .filter(|&pid| !crate::test_support::gone_within(pid, Duration::from_secs(2)))
+            .collect();
+        survivors.iter().for_each(|&pid| kill_if_alive(pid));
+
+        assert!(panicked.is_err());
+        assert_eq!(pids.len(), 2, "both fakes started: {pids:?}");
+        assert_eq!(survivors, Vec::<u32>::new(), "fakes outlived the panic");
+    }
+
+    /// 等假进程把自己的 pid 写进 `file`。
+    async fn written_pid(file: &Path) -> u32 {
+        let ready = tokio::time::timeout(Duration::from_secs(5), async {
+            loop {
+                if let Some(pid) = std::fs::read_to_string(file)
+                    .ok()
+                    .and_then(|s| s.parse().ok())
+                {
+                    return pid;
+                }
+                tokio::time::sleep(Duration::from_millis(20)).await;
+            }
+        });
+        ready.await.expect("the fake writes its pid")
+    }
+
     #[tokio::test]
     async fn missing_runtime_is_reported_as_such() {
         let fx = fixture();
@@ -1110,7 +1255,8 @@ mod tests {
         let fx = fixture();
         let pid_file = fx.app_data.join("descendant.pid");
         let descendant = format!(
-            "process.on('SIGTERM', () => {{}}); require('node:fs').writeFileSync({pid_file:?}, String(process.pid)); setInterval(() => {{}}, 1000)"
+            "{}\nprocess.on('SIGTERM', () => {{}}); require('node:fs').writeFileSync({pid_file:?}, String(process.pid)); setInterval(() => {{}}, 1000)",
+            fx.guard()
         );
         let script = format!(
             "hello({{}}); require('node:child_process').spawn(process.execPath, ['-e', {}], {{ stdio: 'ignore' }}); setInterval(() => {{}}, 1000)",
@@ -1217,15 +1363,15 @@ mod tests {
     #[tokio::test]
     async fn after_the_handshake_host_frames_reach_the_gateway_and_its_frames_reach_the_host() {
         let fx = fixture();
-        // 假 Gateway：收到 startRun 后回报 runStarted，再回一条输出。
+        // 假 Gateway：收到 startRun 后回报开始，再回一条输出。
         let script = r"const s = hello({}); let buf = '';
             s.on('data', (d) => {
               buf += d;
               for (const line of buf.split('\n').slice(0, -1)) {
                 const f = JSON.parse(line);
                 if (f.type === 'startRun') {
-                  s.write(JSON.stringify({ type: 'runStarted', runId: f.runId }) + '\n');
-                  s.write(JSON.stringify({ type: 'runOutput', runId: f.runId, delta: f.input }) + '\n');
+                  s.write(JSON.stringify({ type: 'runEvent', runId: f.runId, seq: 1, event: { type: 'started' } }) + '\n');
+                  s.write(JSON.stringify({ type: 'runEvent', runId: f.runId, seq: 2, event: { type: 'output', delta: f.input } }) + '\n');
                 }
               }
               buf = buf.slice(buf.lastIndexOf('\n') + 1);
@@ -1246,6 +1392,11 @@ mod tests {
                 provider: "pi-sdk".into(),
                 workspace_root: "/tmp".into(),
                 input: "hello".into(),
+                context: durio_protocol::control::RunContext {
+                    instructions: vec![],
+                    project_facts: None,
+                    history: vec![],
+                },
                 model: durio_protocol::control::RunModel {
                     id: "m".into(),
                     api: "openai-responses".into(),
@@ -1265,15 +1416,20 @@ mod tests {
 
         assert_eq!(
             first,
-            Some(GatewayFrame::RunStarted {
-                run_id: "run-1".into()
+            Some(GatewayFrame::RunEvent {
+                run_id: "run-1".into(),
+                seq: 1,
+                event: durio_protocol::control::RunEvent::Started,
             })
         );
         assert_eq!(
             second,
-            Some(GatewayFrame::RunOutput {
+            Some(GatewayFrame::RunEvent {
                 run_id: "run-1".into(),
-                delta: "hello".into()
+                seq: 2,
+                event: durio_protocol::control::RunEvent::Output {
+                    delta: "hello".into()
+                },
             })
         );
     }
@@ -1464,6 +1620,114 @@ mod tests {
         );
     }
 
+    #[test]
+    fn the_log_writer_ends_only_after_its_last_line_is_on_disk() {
+        // tokio 的文件写入在阻塞线程池里完成：只给一个阻塞线程并占住它，没等到的写入必然还没落盘。
+        let runtime = tokio::runtime::Builder::new_current_thread()
+            .max_blocking_threads(1)
+            .enable_all()
+            .build()
+            .unwrap();
+        runtime.block_on(async {
+            let fx = fixture();
+            let mut child = tokio::process::Command::new("/bin/sh")
+                .args(["-c", "read go; echo out-line"])
+                .stdin(Stdio::piped())
+                .stdout(Stdio::piped())
+                .stderr(Stdio::piped())
+                .spawn()
+                .unwrap();
+            let mut writer = write_log(
+                child.stdout.take().unwrap(),
+                child.stderr.take().unwrap(),
+                child.id().unwrap(),
+                fx.area.gateway_log(),
+                "unused-token".into(),
+            );
+            while !fx.area.gateway_log().exists() {
+                tokio::time::sleep(Duration::from_millis(5)).await;
+            }
+            // 日志文件已打开；之后的写入排在占住唯一阻塞线程的任务后面。
+            let (release, held) = std::sync::mpsc::channel::<()>();
+            let _blocker = tokio::task::spawn_blocking(move || held.recv());
+            let mut stdin = child.stdin.take().unwrap();
+            stdin.write_all(b"go\n").await.unwrap();
+            drop(stdin);
+            child.wait().await.unwrap();
+
+            // 写入者在阻塞线程被占住时就结束，说明它没等最后一行落盘；
+            // 否则它一直等着，放开阻塞线程后再看它结束时的文件。
+            let log = match tokio::time::timeout(Duration::from_millis(500), &mut writer).await {
+                Ok(ended) => {
+                    ended.unwrap();
+                    fx.log()
+                }
+                Err(_) => {
+                    drop(release);
+                    writer.await.unwrap();
+                    fx.log()
+                }
+            };
+            assert!(
+                log.contains("\"line\":\"out-line\""),
+                "the log writer ended before its last line reached the file: {log:?}"
+            );
+        });
+    }
+
+    #[test]
+    fn shutdown_returns_only_after_every_line_the_gateway_printed_is_in_the_log() {
+        // 同上占住唯一的阻塞线程：Gateway 的最后一行写不进文件，日志写入者就结束不了。
+        let runtime = tokio::runtime::Builder::new_current_thread()
+            .max_blocking_threads(1)
+            .enable_all()
+            .build()
+            .unwrap();
+        runtime.block_on(async {
+            let fx = fixture();
+            let go = fx.app_data.join("go");
+            let script = format!(
+                "const fs = require('node:fs');
+                 const wait = setInterval(() => {{
+                   if (!fs.existsSync({go:?})) return;
+                   clearInterval(wait);
+                   fs.writeSync(1, 'last-line\\n');
+                   process.exit(0);
+                 }}, 5)"
+            );
+            let gateway = Gateway::start(fx.fake(&script));
+            while !fx.area.gateway_log().exists() {
+                tokio::time::sleep(Duration::from_millis(5)).await;
+            }
+            let (release, held) = std::sync::mpsc::channel::<()>();
+            let _blocker = tokio::task::spawn_blocking(move || held.recv());
+            std::fs::write(&go, "").unwrap();
+            let mut status = gateway.status();
+            assert!(matches!(
+                next_status(&mut status, starting).await,
+                GatewayStatus::Failed {
+                    failure: GatewayFailure::ExitedBeforeHandshake { .. }
+                }
+            ));
+
+            // 进程组已自行退出、收束立即完成。阻塞线程仍被占住时 shutdown 就返回，说明它没等日志写完；
+            // 否则它一直等着，放开阻塞线程后再看它返回时的文件。
+            let mut shutdown = std::pin::pin!(gateway.shutdown());
+            let log = match tokio::time::timeout(Duration::from_secs(3), &mut shutdown).await {
+                Ok(()) => fx.log(),
+                Err(_) => {
+                    drop(release);
+                    shutdown.await;
+                    fx.log()
+                }
+            };
+            assert!(
+                log.contains("\"line\":\"last-line\""),
+                "shutdown returned before the gateway's last line reached the log: {log:?}"
+            );
+        });
+    }
+
     #[tokio::test]
     async fn terminate_kills_only_a_group_that_ignores_terminate() {
         let platform = durio_platform::current();
@@ -1493,6 +1757,149 @@ mod tests {
         );
     }
 
+    /// 票 59：macOS 上一次 killpg 会漏掉与它同时正在 fork 出来的子进程（见 deliveries/p1-fix-supervisor-stop-flake）。
+    /// 这里的平台让组里一个成员躲过第一次强制终止：收束要再发，直到组里没有运行中的成员才报告已收束。
+    #[tokio::test]
+    async fn terminate_keeps_killing_until_a_member_that_escaped_the_first_kill_is_gone() {
+        let mut command = tokio::process::Command::new("/bin/sh");
+        command
+            .args(["-c", "trap '' TERM; while :; do sleep 1; done"])
+            .stdin(Stdio::null())
+            .stdout(Stdio::null())
+            .stderr(Stdio::null());
+        durio_platform::current().own_process_group(&mut command);
+        let mut child = command.spawn().unwrap();
+        let pid = child.id().unwrap();
+        let platform = Escapee {
+            group: pid,
+            kills: Default::default(),
+        };
+
+        let collected = terminate(&platform, &mut child, pid).await;
+        let _ = durio_platform::current().signal_process_group(pid, GroupSignal::Kill);
+
+        assert_eq!(collected, Collected::AfterKill);
+        assert!(
+            *platform.kills.lock().unwrap() >= 2,
+            "killed again after the escape"
+        );
+    }
+
+    /// 组里只有一个（虚构的）成员：忽略 SIGTERM，躲过第一次 SIGKILL，第二次才消失。
+    struct Escapee {
+        group: u32,
+        kills: std::sync::Mutex<u32>,
+    }
+
+    impl Escapee {
+        fn running(&self) -> bool {
+            *self.kills.lock().unwrap() < 2
+        }
+    }
+
+    impl Platform for Escapee {
+        fn signal_process_group(&self, _leader: u32, signal: GroupSignal) -> std::io::Result<bool> {
+            if signal == GroupSignal::Kill {
+                *self.kills.lock().unwrap() += 1;
+            }
+            Ok(self.running())
+        }
+        fn process_group_alive(&self, _leader: u32) -> std::io::Result<bool> {
+            Ok(self.running())
+        }
+        fn process_group_members(&self, _group: u32) -> std::io::Result<Vec<u32>> {
+            Ok(if self.running() {
+                vec![1_000_001]
+            } else {
+                vec![]
+            })
+        }
+        fn running_process(
+            &self,
+            pid: u32,
+        ) -> std::io::Result<Option<durio_platform::RunningProcess>> {
+            Ok(self.running().then_some(durio_platform::RunningProcess {
+                identity: durio_platform::ProcessIdentity {
+                    pid,
+                    started_micros: 1,
+                },
+                group: self.group,
+            }))
+        }
+        fn exit_cause(&self, status: std::process::ExitStatus) -> ExitCause {
+            durio_platform::current().exit_cause(status)
+        }
+        fn child_exited(&self, _pid: u32) -> std::io::Result<bool> {
+            Ok(!self.running())
+        }
+        fn wait_child_exited(&self, _pid: u32) -> std::io::Result<()> {
+            unreachable!()
+        }
+        fn node_executable(&self, _: &Path) -> PathBuf {
+            unreachable!()
+        }
+        fn create_private_dir(&self, _: &Path) -> std::io::Result<()> {
+            unreachable!()
+        }
+        fn own_process_group(&self, _: &mut tokio::process::Command) {
+            unreachable!()
+        }
+        fn own_session(&self, _: &mut tokio::process::Command, _: bool, _: std::os::fd::OwnedFd) {
+            unreachable!()
+        }
+        fn session_members(&self, _: u32) -> std::io::Result<Vec<u32>> {
+            unreachable!()
+        }
+        fn signal_process(&self, _: u32, _: GroupSignal) -> std::io::Result<bool> {
+            unreachable!()
+        }
+        fn open_terminal(&self, _: u16, _: u16) -> std::io::Result<durio_platform::Terminal> {
+            unreachable!()
+        }
+        fn resize_terminal(
+            &self,
+            _: std::os::fd::BorrowedFd<'_>,
+            _: u16,
+            _: u16,
+        ) -> std::io::Result<()> {
+            unreachable!()
+        }
+        fn user_home(&self) -> std::io::Result<PathBuf> {
+            unreachable!()
+        }
+        fn login_shell(&self) -> std::io::Result<PathBuf> {
+            unreachable!()
+        }
+        fn user_id(&self) -> u32 {
+            unreachable!()
+        }
+        fn credential_store(&self, _: &Path) -> PathBuf {
+            unreachable!()
+        }
+        fn system_location(&self, _: &Path) -> Option<durio_platform::SystemLocation> {
+            unreachable!()
+        }
+        fn access_failure(&self, _: &std::io::Error) -> durio_platform::AccessFailure {
+            unreachable!()
+        }
+        fn directory_identity(
+            &self,
+            _: &Path,
+            _: &std::fs::Metadata,
+        ) -> std::io::Result<durio_platform::Identified> {
+            unreachable!()
+        }
+        fn open_externally(&self, _: &Path, _: bool) -> std::io::Result<()> {
+            unreachable!()
+        }
+        fn rename_exclusive(&self, _: &Path, _: &Path) -> std::io::Result<()> {
+            unreachable!()
+        }
+        fn move_to_trash(&self, _: &Path) -> std::io::Result<()> {
+            unreachable!()
+        }
+    }
+
     /// 信号照常送达、但组探测总被拒绝（如沙箱禁止发信号时的 EPERM）的平台。
     struct ProbeDenied;
 
@@ -1506,11 +1913,46 @@ mod tests {
         fn own_process_group(&self, command: &mut tokio::process::Command) {
             durio_platform::current().own_process_group(command);
         }
+        fn own_session(&self, _: &mut tokio::process::Command, _: bool, _: std::os::fd::OwnedFd) {
+            unreachable!()
+        }
+        fn session_members(&self, _: u32) -> std::io::Result<Vec<u32>> {
+            unreachable!()
+        }
+        fn signal_process(&self, _: u32, _: GroupSignal) -> std::io::Result<bool> {
+            unreachable!()
+        }
+        fn open_terminal(&self, _: u16, _: u16) -> std::io::Result<durio_platform::Terminal> {
+            unreachable!()
+        }
+        fn resize_terminal(
+            &self,
+            _: std::os::fd::BorrowedFd<'_>,
+            _: u16,
+            _: u16,
+        ) -> std::io::Result<()> {
+            unreachable!()
+        }
         fn signal_process_group(&self, leader: u32, signal: GroupSignal) -> std::io::Result<bool> {
             durio_platform::current().signal_process_group(leader, signal)
         }
         fn process_group_alive(&self, _leader: u32) -> std::io::Result<bool> {
             Err(std::io::ErrorKind::PermissionDenied.into())
+        }
+        fn process_group_members(&self, _group: u32) -> std::io::Result<Vec<u32>> {
+            Err(std::io::ErrorKind::PermissionDenied.into())
+        }
+        fn running_process(
+            &self,
+            pid: u32,
+        ) -> std::io::Result<Option<durio_platform::RunningProcess>> {
+            durio_platform::current().running_process(pid)
+        }
+        fn child_exited(&self, pid: u32) -> std::io::Result<bool> {
+            durio_platform::current().child_exited(pid)
+        }
+        fn wait_child_exited(&self, pid: u32) -> std::io::Result<()> {
+            durio_platform::current().wait_child_exited(pid)
         }
         fn exit_cause(&self, status: std::process::ExitStatus) -> ExitCause {
             durio_platform::current().exit_cause(status)
@@ -1542,6 +1984,12 @@ mod tests {
         }
         fn open_externally(&self, path: &Path, reveal: bool) -> std::io::Result<()> {
             durio_platform::current().open_externally(path, reveal)
+        }
+        fn rename_exclusive(&self, from: &Path, to: &Path) -> std::io::Result<()> {
+            durio_platform::current().rename_exclusive(from, to)
+        }
+        fn move_to_trash(&self, path: &Path) -> std::io::Result<()> {
+            durio_platform::current().move_to_trash(path)
         }
     }
 

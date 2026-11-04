@@ -1,32 +1,52 @@
+mod approvals;
 mod baseline;
 mod blob_store;
+mod buffers;
 mod data_area;
 mod editor;
+mod file_tools;
+mod file_watch;
 mod gateway;
 mod host;
 mod model_service;
 mod model_settings;
+mod project_files;
 mod redact;
 mod relay;
+mod restore;
+mod review;
 mod run_manager;
 mod shared;
 mod store;
 mod supervisor;
+mod terminal;
 #[cfg(test)]
 mod test_support;
 mod toolchain;
+mod turn_context;
+mod verification;
 mod workspace;
 mod write_lease;
 
 use std::path::PathBuf;
 
 use durio_protocol::app::{
-    AttemptRecords, EVENT_GATEWAY_STATUS, GatewayStatusUpdate, ModelSettings, ModelSettingsView,
-    OpenFile, OpenWorkspace, RegisterToolchain, RunDetail, RunReadiness, RunSummary, SaveFile,
-    SaveModelSettings, SaveOutcome, StartupReport, ToolCallRecords, ToolCandidate,
-    ToolchainDiscovery, ToolchainView, Workspace, WorkspaceView,
+    AcceptChanges, AcceptOutcome, ApprovalAnswer, ApprovalDecision, AttemptRecords, BatchReview,
+    BufferDraft, CheckFile, DiskState, EVENT_GATEWAY_STATUS, FileDiff, FileOperation,
+    FileOperationOutcome, GateChoice, GateDecision, GatewayStatusUpdate, ListDirectory, ListFiles,
+    ModelSettings, ModelSettingsView, OpenFile, OpenWorkspace, RecoveredDraft, RegisterToolchain,
+    RestoreChanges, RestoreOutcome, RunAcceptance, RunControlAnswer, RunDetail, RunReadiness,
+    RunSummary, SaveAs, SaveAsOutcome, SaveFile, SaveModelSettings, SaveOutcome, SearchOutcome,
+    SearchQuery, StartupReport, StopAnswer, ToolCallRecords, ToolCandidate, ToolchainDiscovery,
+    ToolchainView, TurnSubmission, WatchState, Workspace, WorkspaceRules, WorkspaceView,
 };
-use host::{BlockedStartup, Host, Launched};
+use durio_protocol::supervisor::TermSize;
+use durio_protocol::terminal::{StartTerminal, TerminalAnswer, TerminalOutput, TerminalView};
+use durio_protocol::verification::{
+    AdjustOutcome, AdjustPlan, ConfirmRequirement, DecisionOutcome, EndWithGaps, ExtendRepair,
+    VerificationView,
+};
+use host::{BlockedStartup, Host, Register};
 use model_service::ModelSources;
 use run_manager::UiEvent;
 use tauri::{AppHandle, Emitter, Manager, RunEvent, State};
@@ -110,11 +130,111 @@ async fn save_file(host: State<'_, Host>, request: SaveFile) -> Result<SaveOutco
     off_main(move || editor.save(&request)).await?
 }
 
+/// 核对打开的文件此刻在磁盘上的状态（票 51），顺序与请求相同。只读取。
+#[tauri::command]
+async fn check_files(
+    host: State<'_, Host>,
+    files: Vec<CheckFile>,
+) -> Result<Vec<DiskState>, String> {
+    let editor = host.editor.clone();
+    off_main(move || files.iter().map(|f| editor.check(f)).collect()).await
+}
+
+/// 另存为：在当前 Workspace 内新建文件，不覆盖已有文件（票 51）。
+#[tauri::command]
+async fn save_file_as(host: State<'_, Host>, request: SaveAs) -> Result<SaveAsOutcome, String> {
+    let editor = host.editor.clone();
+    off_main(move || editor.save_as(&request)).await?
+}
+
+/// 让文件监听跟随当前 Workspace（票 51）；换了 Workspace 或重新开始时宿主发出「重新同步」。
+#[tauri::command]
+async fn watch_workspace(host: State<'_, Host>) -> Result<WatchState, String> {
+    let (workbench, files) = (host.workbench.clone(), host.files.clone());
+    off_main(move || workbench.current().map(|view| files.follow(view.as_ref()))).await?
+}
+
+/// 保存（替换）一个未保存缓冲的草稿（票 51）。
+#[tauri::command]
+fn put_draft(host: State<'_, Host>, draft: BufferDraft) -> Result<(), String> {
+    host.buffers.put_draft(&draft)
+}
+
+#[tauri::command]
+fn drop_draft(host: State<'_, Host>, workspace_id: String, target: String) -> Result<(), String> {
+    host.buffers.drop_draft(&workspace_id, &target)
+}
+
+/// 启动后读回某个 Workspace 留下的草稿及此刻的磁盘状态（票 51）。只读，不写磁盘。
+#[tauri::command]
+async fn recover_drafts(
+    host: State<'_, Host>,
+    workspace_id: String,
+) -> Result<Vec<RecoveredDraft>, String> {
+    let (buffers, editor) = (host.buffers.clone(), host.editor.clone());
+    off_main(move || buffers.recover(&workspace_id, &editor)).await?
+}
+
+/// 记录发送任务时的未保存门控决定，返回决定身份（票 51）。
+#[tauri::command]
+fn record_gate_decision(host: State<'_, Host>, decision: GateDecision) -> Result<String, String> {
+    host.buffers.record_send(&decision)
+}
+
+/// 用户对宿主写入门控的选择（票 51）。
+#[tauri::command]
+fn answer_buffer_gate(host: State<'_, Host>, id: String, choice: GateChoice) -> Result<(), String> {
+    host.buffers.answer(&id, choice)
+}
+
+/// durio 此刻正在修改的文件（票 52、票 61）：文件树的 busy 点与用户文件操作前的提示。
+#[tauri::command]
+fn busy_files(host: State<'_, Host>, workspace_id: String) -> durio_protocol::app::BusyFiles {
+    durio_protocol::app::BusyFiles {
+        paths: host.runs.busy_files(&workspace_id),
+        workspace_id,
+    }
+}
+
 /// 二进制信息卡与只读提示中的「用默认应用打开」「在访达中显示」。
 #[tauri::command]
 async fn show_file(host: State<'_, Host>, path: String, reveal: bool) -> Result<(), String> {
     let editor = host.editor.clone();
     off_main(move || editor.show(&path, reveal)).await?
+}
+
+/// 文件树的一层（票 52）：相对当前 Workspace 根目录的目录，空串为根目录。
+#[tauri::command]
+async fn list_directory(host: State<'_, Host>, path: String) -> Result<ListDirectory, String> {
+    let project = host.project.clone();
+    off_main(move || project.list_directory(&path)).await?
+}
+
+/// 用户在文件树中的新建、重命名或删除（移到废纸篓）；不覆盖已有内容（票 52）。
+#[tauri::command]
+async fn perform_file_operation(
+    host: State<'_, Host>,
+    operation: FileOperation,
+) -> Result<FileOperationOutcome, String> {
+    let project = host.project.clone();
+    off_main(move || project.perform(&operation)).await?
+}
+
+/// 快速打开的文件清单：此刻遍历当前 Workspace（票 52）。
+#[tauri::command]
+async fn list_files(host: State<'_, Host>) -> Result<ListFiles, String> {
+    let project = host.project.clone();
+    off_main(move || project.list_files()).await?
+}
+
+/// 全局搜索当前 Workspace（票 52，不含替换）。
+#[tauri::command]
+async fn search_project(
+    host: State<'_, Host>,
+    query: SearchQuery,
+) -> Result<SearchOutcome, String> {
+    let project = host.project.clone();
+    off_main(move || project.search(&query)).await?
 }
 
 /// 已登记的项目工具链与这次按文件系统现状核对的结果（票 54）。
@@ -165,13 +285,14 @@ fn run_readiness(host: State<'_, Host>) -> RunReadiness {
     host.runs.readiness()
 }
 
+/// 受理一次输入（票 07、票 60）。准备上下文要读 Workspace 文件，不在主线程上做。
 #[tauri::command]
-fn start_run(
+async fn start_run(
     host: State<'_, Host>,
-    workspace_id: String,
-    input: String,
-) -> Result<RunSummary, String> {
-    host.runs.start_run(&workspace_id, &input)
+    submission: TurnSubmission,
+) -> Result<RunAcceptance, String> {
+    let runs = host.runs.clone();
+    off_main(move || runs.start_run(&submission)).await?
 }
 
 #[tauri::command]
@@ -184,9 +305,201 @@ fn run_detail(host: State<'_, Host>, run_id: String) -> Result<Option<RunDetail>
     host.runs.run_detail(&run_id)
 }
 
+/// Run 的 Turn 上下文中一项实际交给模型的内容（票 60）；快照缺失时为 None。
+#[tauri::command]
+async fn turn_context_content(
+    host: State<'_, Host>,
+    run_id: String,
+    ordinal: i64,
+) -> Result<Option<String>, String> {
+    let runs = host.runs.clone();
+    off_main(move || runs.context_content(&run_id, ordinal)).await?
+}
+
+#[tauri::command]
+fn answer_approval(
+    host: State<'_, Host>,
+    approval_id: String,
+    decision: ApprovalDecision,
+) -> Result<ApprovalAnswer, String> {
+    host.runs.answer_approval(&approval_id, &decision)
+}
+
+#[tauri::command]
+fn pause_run(
+    host: State<'_, Host>,
+    run_id: String,
+    idempotency_key: String,
+) -> Result<RunControlAnswer, String> {
+    host.runs.pause_run(&run_id, &idempotency_key)
+}
+
+#[tauri::command]
+fn resume_run(
+    host: State<'_, Host>,
+    run_id: String,
+    pause_id: String,
+) -> Result<RunControlAnswer, String> {
+    host.runs.resume_run(&run_id, &pause_id)
+}
+
+#[tauri::command]
+fn workspace_rules(host: State<'_, Host>, workspace_id: String) -> Result<WorkspaceRules, String> {
+    host.runs.workspace_rules(&workspace_id)
+}
+
+/// 票 59：用户停止 Run、撤销批准、删除 Workspace 规则。
+#[tauri::command]
+fn stop_run(host: State<'_, Host>, run_id: String) -> Result<StopAnswer, String> {
+    host.runs.stop_run(&run_id)
+}
+
+#[tauri::command]
+fn revoke_approval(host: State<'_, Host>, approval_id: String) -> Result<ApprovalAnswer, String> {
+    host.runs.revoke_approval(&approval_id)
+}
+
+/// 删除规则同时停止授权依赖它的终端实例（票 64）。
+#[tauri::command]
+fn remove_workspace_rule(host: State<'_, Host>, rule_id: i64) -> Result<WorkspaceRules, String> {
+    let rules = host.runs.remove_workspace_rule(rule_id)?;
+    host.terminals.revoke_rule(rule_id);
+    Ok(rules)
+}
+
+/// 票 64：在当前 Workspace 运行一条终端命令、重启、输入、尺寸、停止与读回。
+#[tauri::command]
+async fn start_terminal(
+    host: State<'_, Host>,
+    request: StartTerminal,
+) -> Result<TerminalView, String> {
+    host.terminals.start(&request).await
+}
+
+#[tauri::command]
+async fn restart_terminal(
+    host: State<'_, Host>,
+    session_id: String,
+    size: Option<TermSize>,
+) -> Result<TerminalView, String> {
+    host.terminals.restart(&session_id, size).await
+}
+
+#[tauri::command]
+fn terminal_input(
+    host: State<'_, Host>,
+    instance_id: String,
+    data: String,
+    close: bool,
+) -> TerminalAnswer {
+    host.terminals.input(&instance_id, &data, close)
+}
+
+#[tauri::command]
+fn resize_terminal(host: State<'_, Host>, instance_id: String, size: TermSize) -> TerminalAnswer {
+    host.terminals.resize(&instance_id, size)
+}
+
+#[tauri::command]
+fn stop_terminal(host: State<'_, Host>, instance_id: String) -> TerminalAnswer {
+    host.terminals.stop(&instance_id)
+}
+
+#[tauri::command]
+fn list_terminals(host: State<'_, Host>) -> Result<Vec<TerminalView>, String> {
+    host.terminals.list()
+}
+
+#[tauri::command]
+fn terminal_output(host: State<'_, Host>, instance_id: String) -> TerminalOutput {
+    host.terminals.output(&instance_id)
+}
+
 #[tauri::command]
 fn attempt_records(host: State<'_, Host>, attempt_id: String) -> Result<AttemptRecords, String> {
     host.runs.attempt_records(&attempt_id)
+}
+
+/// 当前 Workspace 的可审阅 Change Batch 与各改动此刻的磁盘版本（票 62）。读文件系统，不在主线程上做。
+#[tauri::command]
+async fn review_batches(
+    host: State<'_, Host>,
+    workspace_id: String,
+) -> Result<Vec<BatchReview>, String> {
+    let review = host.review.clone();
+    off_main(move || review.batches(&workspace_id)).await?
+}
+
+/// 一个改动的 Inline Diff：批次基线对此刻的磁盘内容。
+#[tauri::command]
+async fn review_diff(
+    host: State<'_, Host>,
+    batch_id: String,
+    path: String,
+) -> Result<FileDiff, String> {
+    let review = host.review.clone();
+    off_main(move || review.diff(&batch_id, &path)).await?
+}
+
+/// 拒绝改动：逐文件或整批按检查点恢复（票 63）。宿主先核实写入者已收束并逐项预检；默认有冲突整批暂缓。
+#[tauri::command]
+async fn restore_changes(
+    host: State<'_, Host>,
+    request: RestoreChanges,
+) -> Result<RestoreOutcome, String> {
+    host.restore.restore(&request).await
+}
+
+/// 逐文件或整批接受展示中的版本；宿主先按此刻的磁盘核对。
+#[tauri::command]
+async fn accept_changes(
+    host: State<'_, Host>,
+    request: AcceptChanges,
+) -> Result<AcceptOutcome, String> {
+    let review = host.review.clone();
+    off_main(move || review.accept(&request)).await?
+}
+
+/// 当前 Workspace 最近一个 Task 的 Verification：计划、按改动影响的选择、各条目最近的证据与问题条目（票 67）。
+/// 读文件系统，不在主线程上做。
+#[tauri::command]
+async fn verification_view(
+    host: State<'_, Host>,
+    workspace_id: String,
+) -> Result<Option<VerificationView>, String> {
+    let verification = host.verification.clone();
+    off_main(move || verification.view(&workspace_id)).await?
+}
+
+/// 调整计划中的一项，成为新版本（票 67）；不需要审批，也不改变任何授权。
+#[tauri::command]
+fn adjust_verification(
+    host: State<'_, Host>,
+    request: AdjustPlan,
+) -> Result<AdjustOutcome, String> {
+    host.verification.adjust(&request)
+}
+
+/// 用户带缺口结束 Task（票 68）：记下缺口，不改写 Verification 结论。确认需求读取磁盘，不在主线程上做。
+#[tauri::command]
+fn end_with_gaps(host: State<'_, Host>, request: EndWithGaps) -> Result<DecisionOutcome, String> {
+    host.verification.end_with_gaps(&request)
+}
+
+/// 用户确认需求条目已满足（票 68，人工验收）。
+#[tauri::command]
+async fn confirm_requirement(
+    host: State<'_, Host>,
+    request: ConfirmRequirement,
+) -> Result<DecisionOutcome, String> {
+    let verification = host.verification.clone();
+    off_main(move || verification.confirm_requirement(&request)).await?
+}
+
+/// 用户延长 Task 的修复预算（票 68）。
+#[tauri::command]
+fn extend_repair(host: State<'_, Host>, request: ExtendRepair) -> Result<DecisionOutcome, String> {
+    host.verification.extend_repair(&request)
 }
 
 #[tauri::command]
@@ -213,25 +526,31 @@ fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
         },
         Box::new(move |event| emit_ui(&handle, event)),
     ))?;
-    match launched {
-        Launched::Ready(host) => {
-            tauri::async_runtime::spawn(forward_status(
-                host.gateway_status.clone(),
-                app.handle().clone(),
-            ));
-            app.manage(host.startup.clone());
-            app.manage(host);
-        }
-        Launched::Blocked(blocked) => {
-            eprintln!(
-                "[durio] 核心库未就绪，启动已阻止：{:?}",
-                blocked.report.store
-            );
-            app.manage(blocked.report.clone());
-            app.manage(blocked);
-        }
-    }
+    launched.register(app);
     Ok(())
+}
+
+/// 启动结果登记为 Tauri 的托管状态，供命令与退出处理取用；登记哪些由 `Launched::register` 决定。
+impl Register for tauri::App {
+    fn startup(&self, report: StartupReport) {
+        self.manage(report);
+    }
+
+    fn host(&self, host: Box<Host>) {
+        tauri::async_runtime::spawn(forward_status(
+            host.gateway_status.clone(),
+            self.handle().clone(),
+        ));
+        self.manage(*host);
+    }
+
+    fn blocked(&self, blocked: BlockedStartup) {
+        eprintln!(
+            "[durio] 核心库未就绪，启动已阻止：{:?}",
+            blocked.report.store
+        );
+        self.manage(blocked);
+    }
 }
 
 fn emit_ui(app: &AppHandle, event: UiEvent) {
@@ -273,6 +592,19 @@ fn main() {
             open_file,
             save_file,
             show_file,
+            check_files,
+            save_file_as,
+            watch_workspace,
+            put_draft,
+            drop_draft,
+            recover_drafts,
+            record_gate_decision,
+            answer_buffer_gate,
+            busy_files,
+            list_directory,
+            perform_file_operation,
+            list_files,
+            search_project,
             toolchain_status,
             discover_toolchain,
             register_toolchain,
@@ -282,8 +614,32 @@ fn main() {
             start_run,
             list_runs,
             run_detail,
+            answer_approval,
+            pause_run,
+            resume_run,
+            workspace_rules,
+            stop_run,
+            revoke_approval,
+            remove_workspace_rule,
+            start_terminal,
+            restart_terminal,
+            terminal_input,
+            resize_terminal,
+            stop_terminal,
+            list_terminals,
+            terminal_output,
             attempt_records,
-            tool_call_records
+            turn_context_content,
+            tool_call_records,
+            review_batches,
+            verification_view,
+            adjust_verification,
+            end_with_gaps,
+            confirm_requirement,
+            extend_repair,
+            review_diff,
+            accept_changes,
+            restore_changes
         ])
         .build(tauri::generate_context!())
         .expect("durio 启动失败")

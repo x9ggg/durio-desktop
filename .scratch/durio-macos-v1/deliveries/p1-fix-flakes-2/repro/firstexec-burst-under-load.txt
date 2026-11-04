@@ -1,0 +1,5 @@
+08:54:45 load1=146.8 K=1 wall=0.46s first: median=0.437 max=0.437  second: median=0.018 max=0.018
+08:54:46 load1=146.8 K=10 wall=0.55s first: median=0.451 max=0.516  second: median=0.045 max=0.049
+08:54:48 load1=148.4 K=50 wall=2.07s first: median=1.071 max=1.853  second: median=0.037 max=0.069
+08:54:53 load1=148.8 K=100 wall=5.68s first: median=3.638 max=5.092  second: median=0.042 max=0.085
+08:55:04 load1=151.1 K=200 wall=10.04s first: median=4.888 max=8.717  second: median=0.033 max=0.075

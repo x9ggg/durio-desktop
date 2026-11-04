@@ -1,0 +1,46 @@
+Wrote /private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/t57/wt/.metrics/mutate/approvalView.edn
+Wrote /private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/t57/wt/.metrics/mutate/durio_desktop/approvals.edn
+Wrote /private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/t57/wt/.metrics/mutate/durio_desktop/store/approvals.edn
+Wrote /private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/t57/wt/.metrics/mutate/durio_desktop/store/approvals/CoreStore.edn
+KILLED    apps/desktop/src-tauri/src/store/approvals.rs:95 0 -> 1
+KILLED    apps/desktop/src-tauri/src/store/approvals.rs:96 1 -> 0
+KILLED    apps/desktop/src-tauri/src/store/approvals.rs:119 == -> !=
+KILLED    apps/desktop/src-tauri/src/store/approvals.rs:156 0 -> 1
+KILLED    apps/desktop/src-tauri/src/store/approvals.rs:176 0 -> 1
+KILLED    apps/desktop/src-tauri/src/store/approvals.rs:176 1 -> 0
+KILLED    apps/desktop/src-tauri/src/store/approvals.rs:187 0 -> 1
+KILLED    apps/desktop/src-tauri/src/store/approvals.rs:198 0 -> 1
+KILLED    apps/desktop/src-tauri/src/store/approvals.rs:208 == -> !=
+KILLED    apps/desktop/src-tauri/src/store/approvals.rs:216 0 -> 1
+KILLED    apps/desktop/src-tauri/src/store/approvals.rs:216 1 -> 0
+KILLED    apps/desktop/src-tauri/src/store/approvals.rs:236 false -> true
+KILLED    apps/desktop/src-tauri/src/store/approvals.rs:252 0 -> 1
+KILLED    apps/desktop/src-tauri/src/store/approvals.rs:324 0 -> 1
+KILLED    apps/desktop/src-tauri/src/store/approvals.rs:324 1 -> 0
+Function                Namespace                                   Killed  Survived  Uncovered  Sites   Score
+--------------------------------------------------------------------------------------------------------------
+action                  durio_desktop::store::approvals                  0         0          0      0    n/a
+action_text             durio_desktop::store::approvals                  0         0          0      0    n/a
+approval                durio_desktop::store::approvals::CoreStore       0         0          0      0    n/a
+approval_state          durio_desktop::store::approvals                  0         0          0      0    n/a
+approvals               durio_desktop::store::approvals                  0         0          0      0    n/a
+end_approval            durio_desktop::store::approvals::CoreStore       0         0          0      0    n/a
+from_json               durio_desktop::store::approvals                  0         0          0      0    n/a
+numbers                 durio_desktop::store::approvals                  0         0          0      0    n/a
+request_approval        durio_desktop::store::approvals::CoreStore       0         0          0      0    n/a
+state                   durio_desktop::store::approvals                  0         0          0      0    n/a
+to_json                 durio_desktop::store::approvals                  0         0          0      0    n/a
+view                    durio_desktop::store::approvals                  0         0          0      0    n/a
+view_row                durio_desktop::store::approvals                  0         0          0      0    n/a
+approval_target         durio_desktop::store::approvals::CoreStore       2         0          0      2 100.0%
+approved_resources      durio_desktop::store::approvals::CoreStore       2         0          0      2 100.0%
+decide_approval         durio_desktop::store::approvals::CoreStore       1         0          0      1 100.0%
+record_decision         durio_desktop::store::approvals                  1         0          0      1 100.0%
+repeated_or_refused     durio_desktop::store::approvals                  1         0          0      1 100.0%
+rule_row                durio_desktop::store::approvals                  2         0          0      2 100.0%
+save_rules              durio_desktop::store::approvals                  1         0          0      1 100.0%
+stale_pending_approvals durio_desktop::store::approvals::CoreStore       1         0          0      1 100.0%
+texts                   durio_desktop::store::approvals                  2         0          0      2 100.0%
+workspace_rules         durio_desktop::store::approvals::CoreStore       2         0          0      2 100.0%
+--------------------------------------------------------------------------------------------------------------
+Total                                                                   15         0          0     15  100.0%

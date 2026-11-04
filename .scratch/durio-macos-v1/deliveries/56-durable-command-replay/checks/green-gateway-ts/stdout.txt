@@ -1,0 +1,118 @@
+TAP version 13
+# Subtest: declares the Pi SDK version it actually loaded
+ok 1 - declares the Pi SDK version it actually loaded
+  ---
+  duration_ms: 0.903084
+  type: 'test'
+  ...
+# Subtest: a text run streams Pi output and finishes with the reply
+ok 2 - a text run streams Pi output and finishes with the reply
+  ---
+  duration_ms: 92.516125
+  type: 'test'
+  ...
+# Subtest: model failures are reported as failed at the model stage with what Pi saw
+ok 3 - model failures are reported as failed at the model stage with what Pi saw
+  ---
+  duration_ms: 27.717959
+  type: 'test'
+  ...
+# Subtest: the outcome follows the last assistant message, keeping streamed text when Pi stops short
+ok 4 - the outcome follows the last assistant message, keeping streamed text when Pi stops short
+  ---
+  duration_ms: 0.23325
+  type: 'test'
+  ...
+# Subtest: a bash call is handed to the host by its tool call id and Pi continues from the host result
+ok 5 - a bash call is handed to the host by its tool call id and Pi continues from the host result
+  ---
+  duration_ms: 17.073667
+  type: 'test'
+  ...
+# Subtest: a non-zero exit and a host failure both reach Pi as failed tool results
+ok 6 - a non-zero exit and a host failure both reach Pi as failed tool results
+  ---
+  duration_ms: 32.666791
+  type: 'test'
+  ...
+# Subtest: a bash call that is already aborted is never sent to the host
+ok 7 - a bash call that is already aborted is never sent to the host
+  ---
+  duration_ms: 0.502625
+  type: 'test'
+  ...
+# Subtest: aborting or timing out asks the host to stop the command and reports it the way Pi expects, whatever its exit
+ok 8 - aborting or timing out asks the host to stop the command and reports it the way Pi expects, whatever its exit
+  ---
+  duration_ms: 32.510125
+  type: 'test'
+  ...
+# Subtest: the host decides where and how the command runs: neither Pi cwd nor env is sent
+ok 9 - the host decides where and how the command runs: neither Pi cwd nor env is sent
+  ---
+  duration_ms: 0.316875
+  type: 'test'
+  ...
+# Subtest: an output that cannot be read back in full never reaches Pi and is reported to the host
+ok 10 - an output that cannot be read back in full never reaches Pi and is reported to the host
+  ---
+  duration_ms: 0.153292
+  type: 'test'
+  ...
+# Subtest: when the host refuses the output read the run stops without another model request
+ok 11 - when the host refuses the output read the run stops without another model request
+  ---
+  duration_ms: 9.492541
+  type: 'test'
+  ...
+# Subtest: aborting a run mid-command asks the host to stop it and the run does not complete
+ok 12 - aborting a run mid-command asks the host to stop it and the run does not complete
+  ---
+  duration_ms: 9.840875
+  type: 'test'
+  ...
+# Subtest: a run numbers its events 1, 2, 3… in the order the host receives them
+ok 13 - a run numbers its events 1, 2, 3… in the order the host receives them
+  ---
+  duration_ms: 10.541166
+  type: 'test'
+  ...
+# Subtest: while the host has not confirmed recorded events no new command is handed to it and the run is told to stop
+ok 14 - while the host has not confirmed recorded events no new command is handed to it and the run is told to stop
+  ---
+  duration_ms: 0.276917
+  type: 'test'
+  ...
+# Subtest: a run the host stops acknowledging is aborted instead of asking for its command
+ok 15 - a run the host stops acknowledging is aborted instead of asking for its command
+  ---
+  duration_ms: 9.595416
+  type: 'test'
+  ...
+# Subtest: each run numbers its events from 1 in the order they are sent
+ok 16 - each run numbers its events from 1 in the order they are sent
+  ---
+  duration_ms: 0.716667
+  type: 'test'
+  ...
+# Subtest: too many unacknowledged events make the stream lag and the run is told to stop
+ok 17 - too many unacknowledged events make the stream lag and the run is told to stop
+  ---
+  duration_ms: 0.144292
+  type: 'test'
+  ...
+# Subtest: an unacknowledged event older than the limit makes the stream lag
+ok 18 - an unacknowledged event older than the limit makes the stream lag
+  ---
+  duration_ms: 0.08225
+  type: 'test'
+  ...
+1..18
+# tests 18
+# suites 0
+# pass 18
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1225.613875

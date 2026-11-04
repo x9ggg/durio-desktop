@@ -1,0 +1,42 @@
+CRAP Report
+===========
+Languages: typescript
+
+Function                       Namespace                             CC    Cov%     CRAP
+----------------------------------------------------------------------------------------
+ModelServicePanel              ModelServicePanel                     10   0.0%    110.0
+ToolchainPanel                 ToolchainPanel                         7   0.0%     56.0
+Current                        ModelServicePanel                      5   0.0%     30.0
+Discovery                      ToolchainPanel                         3   0.0%     12.0
+followToolchain                toolchainView                          9 100.0%      9.0
+problemText                    workspaceView                          9 100.0%      9.0
+pendingText                    modelServiceView                       8 100.0%      8.0
+problemText                    toolchainView                          8 100.0%      8.0
+openNotice                     workspaceView                          8 100.0%      8.0
+notSavedText                   modelServiceView                       7  87.5%      7.1
+followModelSettings            modelServiceView                       7  94.1%      7.0
+reasonText                     toolchainView                          7 100.0%      7.0
+workbenchPanel                 workspaceView                          7 100.0%      7.0
+Registered                     ToolchainPanel                         2   0.0%      6.0
+activeLine                     modelServiceView                       6 100.0%      6.0
+problemText                    modelServiceView                       6 100.0%      6.0
+reasonText                     workspaceView                          6 100.0%      6.0
+sourceName                     modelServiceView                       3  33.3%      5.7
+changeText                     toolchainView                          5 100.0%      5.0
+credentialLine                 modelServiceView                       4 100.0%      4.0
+describeCheck                  toolchainView                          4 100.0%      4.0
+describeDirectory              workspaceView                          4 100.0%      4.0
+followWorkbench                workspaceView                          4 100.0%      4.0
+chosen                         toolchainView                          3 100.0%      3.0
+loginPathText                  toolchainView                          3 100.0%      3.0
+selectionProblem               toolchainView                          3 100.0%      3.0
+toolchainSummary               toolchainView                          3 100.0%      3.0
+currentView                    workspaceView                          3 100.0%      3.0
+Candidate                      ToolchainPanel                         1   0.0%      2.0
+Facts                          ToolchainPanel                         1   0.0%      2.0
+Line                           ToolchainPanel                         1   0.0%      2.0
+draftOf                        modelServiceView                       2 100.0%      2.0
+commandLineToolsText           toolchainView                          2 100.0%      2.0
+executionFacts                 toolchainView                          2 100.0%      2.0
+candidateFacts                 toolchainView                          1 100.0%      1.0
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-fix-panel-crap/Durio-desktop/.metrics/crap.edn

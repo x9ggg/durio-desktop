@@ -1,0 +1,29 @@
+{
+  "argv": [
+    "cargo",
+    "test",
+    "-p",
+    "durio-platform",
+    "--",
+    "--color",
+    "never"
+  ],
+  "parser": "cargo",
+  "phase": "red",
+  "inputs": [
+    "crates/platform",
+    "Cargo.toml",
+    "Cargo.lock"
+  ],
+  "expectedTests": [
+    "group::tests::a_member_still_running_when_the_kill_wait_ends_is_reported_not_collected",
+    "group::tests::a_member_that_cannot_be_inspected_leaves_the_stop_unconfirmed",
+    "group::tests::a_member_that_moved_to_another_group_is_not_counted_as_running_in_this_one",
+    "a_running_process_is_known_by_its_start_and_group_and_an_exited_unreaped_one_keeps_its_place",
+    "a_group_that_exits_on_terminate_within_the_grace_is_never_killed",
+    "members_that_ignore_terminate_are_killed_after_the_grace_until_none_runs",
+    "a_recorded_leader_that_is_not_the_same_process_any_more_is_never_signalled"
+  ],
+  "timeoutMs": 300000,
+  "environment": "macOS 27.2 arm64；真实进程组（/bin/sh、sleep）与假平台；实现前：身份／成员／未回收退出为桩（None、空、false），stop_group 只发一次 SIGKILL 即报告已收束"
+}

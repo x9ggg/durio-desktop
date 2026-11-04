@@ -1,0 +1,25 @@
+
+running 2 tests
+test when_the_control_connection_ends_children_forked_during_the_stop_are_stopped_too ... FAILED
+test a_command_that_ends_while_its_background_children_fork_leaves_nothing_behind ... FAILED
+
+failures:
+
+---- when_the_control_connection_ends_children_forked_during_the_stop_are_stopped_too stdout ----
+
+thread 'when_the_control_connection_ends_children_forked_during_the_stop_are_stopped_too' (12743263) panicked at crates/supervisor/tests/supervisor.rs:353:10:
+supervisor exits once every member of the command's group is gone: Elapsed(())
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- a_command_that_ends_while_its_background_children_fork_leaves_nothing_behind stdout ----
+
+thread 'a_command_that_ends_while_its_background_children_fork_leaves_nothing_behind' (12743262) panicked at crates/supervisor/tests/supervisor.rs:102:14:
+a frame in time: Elapsed(())
+
+
+failures:
+    a_command_that_ends_while_its_background_children_fork_leaves_nothing_behind
+    when_the_control_connection_ends_children_forked_during_the_stop_are_stopped_too
+
+test result: FAILED. 0 passed; 2 failed; 0 ignored; 0 measured; 13 filtered out; finished in 20.38s
+

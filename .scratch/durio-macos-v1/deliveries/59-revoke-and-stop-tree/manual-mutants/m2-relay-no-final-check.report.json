@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "verdict": "KILLED",
+  "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+  "baseline": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-t59/Durio-desktop/.scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/manual-mutants/base/receipt.json",
+    "sha256": "7e5b6bc477426833d7ad96228bd00b2ddbc62c964749dc01257ae40e99e3903a"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-t59/Durio-desktop/.scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/manual-mutants/m2-relay-no-final-check/receipt.json",
+    "sha256": "56487b4f79d60f144b63a636608e14edfa9ec60fa742653d2507f6464d6353ca"
+  },
+  "actualChanges": [
+    "apps/desktop/src-tauri/src/relay.rs"
+  ],
+  "failureContains": [
+    "nothing reached the upstream after the stop"
+  ],
+  "killedBy": [
+    "run_manager::tests::stop::a_stop_before_the_relay_decides_to_send_keeps_the_request_from_the_upstream"
+  ]
+}

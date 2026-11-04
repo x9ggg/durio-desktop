@@ -1,0 +1,33 @@
+{
+  "argv": [
+    "cargo",
+    "test",
+    "-p",
+    "durio-desktop",
+    "store::approvals::tests",
+    "--",
+    "--color",
+    "never"
+  ],
+  "parser": "cargo",
+  "phase": "red",
+  "inputs": [
+    "apps/desktop/src-tauri/src",
+    "crates",
+    "packages/gateway/src",
+    "scripts/fake-upstream",
+    "Cargo.toml",
+    "Cargo.lock",
+    "pnpm-lock.yaml"
+  ],
+  "expectedTests": [
+    "store::approvals::tests::a_pending_approval_reads_back_with_its_operation_resources_purpose_deadline_and_rule_version",
+    "store::approvals::tests::an_answer_takes_effect_once_a_repeat_changes_nothing_and_a_different_answer_is_refused",
+    "store::approvals::tests::a_timeout_or_staleness_ends_only_a_pending_approval_and_later_answers_are_refused",
+    "store::approvals::tests::saving_a_rule_is_part_of_the_approval_and_bumps_the_workspace_rule_version",
+    "store::approvals::tests::approvals_still_pending_when_the_host_starts_again_are_stale_and_never_approved",
+    "store::approvals::tests::an_answer_that_cannot_be_written_changes_nothing"
+  ],
+  "timeoutMs": 600000,
+  "environment": "macOS 27.2 arm64；本机固定 Node/Pi；假上游、合成凭证、临时数据区与合成 Workspace；store::approvals 各函数为 todo!() 桩、run_detail 的审批为空（实现前）"
+}

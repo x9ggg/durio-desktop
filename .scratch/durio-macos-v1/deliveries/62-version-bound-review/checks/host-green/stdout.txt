@@ -1,0 +1,24 @@
+
+running 19 tests
+test review::tests::a_result_that_could_not_be_captured_is_unconfirmed_and_cannot_be_accepted ... ok
+test review::tests::a_batch_keeps_its_first_result ... ok
+test review::tests::a_directory_replaced_by_a_link_is_not_read_through_the_link ... ok
+test review::tests::an_acceptance_that_cannot_be_recorded_is_an_error_not_an_acceptance ... ok
+test review::tests::a_save_during_the_batch_marks_its_result_as_including_your_edits ... ok
+test review::tests::a_save_after_acceptance_makes_the_file_pending_again_with_your_edits ... ok
+test review::tests::a_view_older_than_the_disk_records_no_acceptance ... ok
+test review::tests::accepting_a_file_binds_the_decision_to_the_version_shown ... ok
+test review::tests::accepting_the_whole_batch_takes_every_change_at_its_shown_version_or_nothing ... ok
+test review::tests::a_settled_batch_shows_what_was_created_modified_deleted_and_renamed_against_its_baseline ... ok
+test review::tests::an_unexplained_change_after_acceptance_is_pending_with_uncertain_attribution ... ok
+test review::tests::batches_of_other_workspaces_and_blocked_batches_are_not_listed ... ok
+test review::tests::while_the_writer_holds_the_batch_there_is_nothing_to_accept ... ok
+test review::tests::files_moved_to_identical_contents_at_once_stay_deletions_and_creations ... ok
+test review::tests::only_the_batchs_own_changes_can_be_accepted ... ok
+test review::tests::the_inline_diff_compares_the_baseline_with_what_is_on_disk_now ... ok
+test store::batches::tests::upgrading_the_previous_core_store_keeps_its_runs_and_makes_up_no_baseline ... ok
+test run_manager::tests::what_a_command_left_on_disk_becomes_its_batch_result_and_is_reviewed_by_version ... ok
+test run_manager::tests::a_batch_result_is_recorded_before_the_next_overlapping_writer_takes_ownership ... ok
+
+test result: ok. 19 passed; 0 failed; 0 ignored; 0 measured; 347 filtered out; finished in 1.43s
+

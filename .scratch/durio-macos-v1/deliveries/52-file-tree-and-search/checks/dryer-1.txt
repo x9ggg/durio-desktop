@@ -1,0 +1,8 @@
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-t52/Durio-desktop/.metrics/dry.edn
+DUPLICATE score=1.00
+  apps/desktop/src-tauri/src/editor.rs:348-353
+  apps/desktop/src-tauri/src/project_files.rs:281-286
+
+DUPLICATE score=1.00
+  apps/desktop/src/editorView.ts:343-346
+  apps/desktop/src/fileTreeView.ts:62-65

@@ -3,7 +3,8 @@
 ID: 62
 Type: task
 Status: ready-for-agent
-State: open
+State: closed
+Resolution: completed（协调者在集成分支核对通过后本地关闭；属本轮授权的技术交付，不代表 P1 用户验收）
 Assignee: none
 Blocked by: 51, 55
 Parent: 47
@@ -11,7 +12,8 @@ Stage: P1
 GitHub: none
 GitHub last known: not-created
 Sync: pending（仅本地发布；恢复后按真实映射同步正文、父子及阻塞关系）
-Updated: 2026-11-03
+Updated: 2026-11-03（整合核对通过，本地 closed／completed，认领已清除）
+Implementation commits: b03a0323（宿主）、6814626c（界面；最终代码）；记录 6c7b939a；合并 cfcb63f0、记录 e9e95edd（集成分支快进至此）
 
 父规格：[47：P1 创建并运行](47-p1-create-and-run.md)。沿用其已确认范围、领域契约、验证规则与授权边界；编号为本地编号。
 
@@ -33,7 +35,52 @@ Updated: 2026-11-03
 
 验证沿用[父规格的 Testing Decisions](47-p1-create-and-run.md#testing-decisions)与[18 行验收映射](47-p1-create-and-run.md#18-行验收映射)；本票通过只证明本切片，不自动宣告整个 P1 通过。领域依据：[票 9](09-file-git-recovery.md)、[票 20](20-workbench-prototype.md)、[票 22](22-project-workbench.md)。以现行决议为准，原型与旧记录不覆盖父规格的收口顺序。
 
+## Delivery record（2026-11-03，本地提交、未推送；待协调者整合核对）
+
+实施者：Claude Code implementer 子 agent（`ub-mode`），worktree `/Users/nineofour/.codex/worktrees/durio-p1-t62/Durio-desktop`，分支 `codex/p1-62-version-bound-review`，基线 `357b892e`。只用隔离 HOME、合成项目目录、临时数据区与合成凭证；未调用真实模型，未读写 Keychain／凭证，未调整 TCC、证书或签名；未推送、未写 GitHub。父票 47 未改。交付材料：[deliveries/62-version-bound-review](../deliveries/62-version-bound-review/README.md)（实现概要、证据索引、原生走查与供 63 复用的接口）。
+
+**Implementation commits:** `b03a0323`（宿主：批次结果、审阅、接受、迁移、协议、Tauri 命令；hook `pnpm check` PASS）、`6814626c`（界面＋CRAP 拆分＋dryer 去重，最终代码；hook 前两次因既有 Gateway 日志用例在高负载下失败未提交，第三次 PASS）。记录与证据在其后的 docs 提交。
+
+**迁移：** `MIGRATIONS` 末尾追加 1 条（`-- 票 62：`）：`change_batch_result`（每批次至多一个结果检查点）、`change_acceptance`（接受，只追加）。票 53 升级用例同时撤掉这两张表。测试不写死迁移序号。
+
+**协议：** 只新增，不改既有类型：`ObjectVersion`、`DiskObject`、`ChangeKind`、`ChangeSource`、`AcceptScope`、`Acceptance`、`ReviewState`、`ReviewFile`、`BatchResult`、`BatchReview`、`DiffSide`、`NotTextReason`、`FileDiff`、`ShownFile`、`AcceptChanges`、`AcceptOutcome`、`StaleFile`、`AcceptRefusal`（`pnpm protocol:gen` 生成，两次 hook 的 `protocol:check` 通过）。Tauri 命令 `review_batches`、`review_diff`、`accept_changes`。
+
+### 验收项
+
+| 验收项                                                                                                         | 结论                                                                                                 | 证据                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| -------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1 命令落盘改动后按 Change Batch 展示创建、修改、删除、重命名与结果版本；Inline Diff 比较批次基线和真实磁盘结果 | 已证明                                                                                               | 宿主 `review::tests::a_settled_batch_shows_what_was_created_modified_deleted_and_renamed_against_its_baseline`、`files_moved_to_identical_contents_at_once_stay_deletions_and_creations`、`the_inline_diff_compares_the_baseline_with_what_is_on_disk_now`、`a_directory_replaced_by_a_link_is_not_read_through_the_link`、`a_batch_keeps_its_first_result`；端到端（真实 Gateway＋Pi＋受限 shell）`run_manager::tests::what_a_command_left_on_disk_becomes_its_batch_result_and_is_reviewed_by_version`、`a_batch_result_is_recorded_before_the_next_overlapping_writer_takes_ownership`（手工变异 m1 KILLED）；RED `checks/host-red`→`checks/host-green`；原生 `62-01`～`62-03` |
+| 2 逐文件或整批接受当前展示版本；接受前重验对象和版本，过时视图不产生有效接受决定                               | 已证明                                                                                               | `accepting_a_file_binds_the_decision_to_the_version_shown`、`a_view_older_than_the_disk_records_no_acceptance`（m2 KILLED）、`accepting_the_whole_batch_takes_every_change_at_its_shown_version_or_nothing`、`while_the_writer_holds_the_batch_there_is_nothing_to_accept`、`only_the_batchs_own_changes_can_be_accepted`、`a_result_that_could_not_be_captured_is_unconfirmed_and_cannot_be_accepted`、`an_acceptance_that_cannot_be_recorded_is_an_error_not_an_acceptance`；界面 `reviewView.test.ts` 10 项（`checks/ts-red`／`ts-red-2`→`ts-green-2`）；原生 `62-04`、`62-06`（旧 Diff 接受被拒、核心库无该版本接受行）、`62-07`、`62-11`                                     |
+| 3 用户保存、外部改动或恢复改变相关内容时旧接受失效、重新待审阅；混合来源显示含用户修改或归属不确定             | 已证明（恢复由 63 交付；失效按「现在的版本是否被接受过」派生，对任何写入者——含将来的恢复——同样成立） | `a_save_after_acceptance_makes_the_file_pending_again_with_your_edits`（经宿主 `Editor::save`）、`an_unexplained_change_after_acceptance_is_pending_with_uncertain_attribution`、`a_save_during_the_batch_marks_its_result_as_including_your_edits`（m4 KILLED）；原生 `62-08`（外部改动，文件监听触发刷新）、`62-09`（编辑器保存）、`62-12`（批次期间保存 →「含你的修改」）                                                                                                                                                                                                                                                                                                      |
+| 4 接受与 Run 结束、Verification 结论和磁盘写入事实分别表达；hunk 仅导航；非 Git 视图不伪造 HEAD／index         | 已证明                                                                                               | 接受不写文件（`accepting_a_file…` 断言磁盘不变）；界面 `the review never claims a Git HEAD or index`、`accept outcomes say what was recorded…`；Inline Diff 只读、关闭 revert 图标与 gutter 菜单，只有上一处／下一处（`reviewDiff.ts`；原生 `62-02`、`62-03`）；原生 `62-10`（Run「已完成」与批次收束在 Trace，审阅状态在审阅面板）                                                                                                                                                                                                                                                                                                                                               |
+| 5 受限 shell 产生改动并演示审阅／接受，验证后续保存、外部变化与批次混合来源导致的过时接受；结果与宿主事实一致  | 已证明                                                                                               | 原生走查 `62-00`～`62-13`（Seatbelt 内的 `shell-probe`／`shell-gated`，合成上游）与 `native/core-db-readback.txt`（批次、结果捕获时间晚于收束、接受行、保存记录与磁盘 SHA-256 一致；隔离 HOME 无合成凭证）                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+
+### 检查与质量工具
+
+- hook `pnpm check`：`b03a0323`、`6814626c` 各一次 PASS；`6814626c` 之前两次失败为既有 `gateway::tests::both_output_streams_reach_the_log_as_complete_records` 在负载约 83 时失败（单独连跑 3 次通过），原样保留。
+- crapper：Rust 本票函数最高 9.0（`stale_files`、`acceptances`；`crapper-rust-4.txt`），首个有效结果中 `review_batch` 13、`accept` 11 已拆分；TS 组件纳入（全部前端测试 c8），本票组件 ≤ 6、纯函数 ≤ 6（`crapper-ts-2.txt`）。超标的 `main.rs` `on_run_event`／`setup`／`forward_status` 与 `App.tsx` `GatewayPanel` 为既有、本票未改。两次无效 Rust 覆盖运行（覆盖目录不存在；高负载下两个既有用例偶发失败）保留。
+- dryer（0.8）：本票两处真重复已消除；剩余为 `reviewView.ts` switch 文案函数与既有同类函数的结构匹配（不同领域枚举的文案映射），说明见交付 README。
+- mutator：TS `reviewView.ts` 31/31、Rust `review.rs`＋`store/review.rs` 34/34 KILLED；手工变异 m1～m4 经 `check:evidence compare` KILLED（m1 首次 compare 诊断串写错为 INVALID，保留）。
+
+### 偏差、首次失败与缺口
+
+- **TDD：** 宿主与界面都先写测试、对返回空值的骨架取得 RED，再实现；骨架只有签名与数据形状（协议类型、迁移），没有先写实现再换桩。存储层函数（`store/review.rs`）无单独 RED，由 Review 层用例与 mutator 覆盖。
+- **首次失败：** 首个原生截图因截图目录不存在未写盘（cmux 静默），之后从会话 tool-results 归档；首次 Rust crapper 覆盖目录不存在（无效）。
+- **剩余风险与缺口：** shell 期间的外部写入无法与命令区分（无标示即「批次期间观察到的改动」）；「含你的修改」按保存路径与时间窗匹配，经链接路径保存匹配不到；权限位变化不算改动；结果没能记下的批次不可审阅、不补造（崩溃核对属 72）；打开的 Diff 是快照（从旧 Diff 接受由宿主判为过时）；只在 ad-hoc debug 构建观察，不代表 Tier A。无待授权事项。
+
+## Closeout record（2026-11-03，本地关闭）
+
+- 整合：合并 `cfcb63f0`（迁移最终第 17 条），集成分支快进至 `e9e95edd`；合并提交 pre-commit 第二次 `pnpm check` PASS，第一次因 supervisor 用例 `when_the_control_connection_ends_running_commands_stop_and_the_supervisor_exits` 负载下超时失败（`checks/merge-1/pre-commit-attempt1-fail.txt`，另行诊断）。
+- 协调者核对：五项验收均有宿主／端到端测试、手工变异与原生走查（15 张截图、核心库回读与磁盘 SHA-256 一致），证据路径存在；CRAP 已纳入组件（Rust 最高 9.0、TS 最高 6）。
+- 交接：检查点恢复与整批暂缓由[票 63](63-checkpoint-restore.md)使用 `CoreStore::review_batch`、`checkpoint_objects` 与 `Review::batches` 的 baseline／result／current 三版本；恢复写入走 `WriteCoordinator`、不删改接受记录、应记录来源以便 `review::sources` 标示。已在 63 登记。
+- 保留：shell 执行期间外部写入无法区分来源、经链接路径保存的「含你的修改」匹配不到、仅权限位变化不算改动、结果未记下的批次不可审阅（崩溃核对属 72）、Diff 为快照、m1 手工变异仅按时序概率性杀死、两次无效 crapper 覆盖运行与 hook 偶发失败等事实原样保留。原生走查为 ad-hoc debug 构建，不代表 Tier A。
+- 本次关闭不改父票 47，不代表 P1 阶段或 18 行验收通过；未推送、未写 GitHub。
+
 ## Comments
 
 - 2026-11-03：用户确认 29 张纵向切片后，本票作为 47 的子票在本地发布；标题、范围与直接依赖沿用已确认方案。未认领、未实施、未提交、未推送或写 GitHub，父票 47 保持不变。
 - 2026-11-03：票 50 交接（协调者登记）：用户保存目前不建 Change Batch、不与 Run 写入归属（票 53 `WriteCoordinator`）协调，也不标「含你的修改」；混合来源的标示与旧接受失效由本票处理。
+- 2026-11-03：前置 51、55 已关闭，认领实施；本票分支 `codex/p1-62-version-bound-review`。未推送、未写 GitHub。
+- 2026-11-03：实施完成（`b03a0323`、`6814626c`），Delivery record 与交付目录已记录；State 保持 open，待协调者整合核对。未推送、未写 GitHub。
+- 2026-11-03：合入集成分支 `codex/p1-remaining`（`0841b7a3`，含票 52 文件树／用户文件操作／快速打开／项目搜索、协调者 CRAP 清理与文档），合并提交 `cfcb63f0`。`store.rs` 迁移冲突：集成分支票 52 的 `file_operation` 保持第 16 条原位原文，本票 `change_batch_result`／`change_acceptance` 迁移移到其后，为 `MIGRATIONS` 第 17 条（升级后 `user_version` 为 17）；`store::batches::tests` 升级用例自动合并为两边各自多撤的表（`change_acceptance`、`change_batch_result`；`file_operation`）都撤，第 12–17 条依次重做。`host.rs`（`ProjectFiles`、`Review` 两个导入）与 `main.rs`（协议导入取并集）的文本冲突按双方保留；`run_manager.rs`、`store/batches.rs`、协议、`App.tsx`、`RunsPanel.tsx`、`runView.ts` 无冲突自动合并；`pnpm protocol:gen` 无变化、`protocol:check` 通过。合并 pre-commit `pnpm check` 第一次因与本合并无关的 `durio-supervisor` 用例 `when_the_control_connection_ends_running_commands_stop_and_the_supervisor_exits` 在高负载（load ≈ 78）下超时失败（单独重跑 3 次均通过，见 [attempt1](../deliveries/62-version-bound-review/checks/merge-1/pre-commit-attempt1-fail.txt)），第二次 PASS（cargo desktop 377 通过／9 忽略，desktop 216、gateway 24、fixtures 36），见 [checks/merge-1](../deliveries/62-version-bound-review/checks/merge-1/pre-commit.txt)。
+- 2026-11-03：协调者整合核对通过，本地 closed／completed，清除认领；见 Closeout record。

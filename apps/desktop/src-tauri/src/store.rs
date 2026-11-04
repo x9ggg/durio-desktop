@@ -2,7 +2,14 @@
 //! 票 43 建 Project／Workspace；票 44 加 Run 领域链与模型调用记录（见 [`runs`]）；
 //! 票 45 加 shell ToolCall 及其与模型调用的来源关联（见 [`tools`]）；票 49 加当前 Workspace；
 //! 票 54 加项目工具链登记（见 [`toolchain`]）；
-//! 票 53 加 Change Batch 与写入前基线（见 [`batches`]）；票 69 加模型服务设置修订（见 [`model_settings`]）。
+//! 票 53 加 Change Batch 与写入前基线（见 [`batches`]）；票 69 加模型服务设置修订（见 [`model_settings`]）；
+//! 票 55 在 ToolCall 上记下执行它的有效授权；
+//! 票 51 加缓冲草稿、未保存门控决定与用户保存结果（见 [`buffers`]）；
+//! 票 62 加 Change Batch 的结果与改动接受（见 [`review`]）；
+//! 票 56 加命令受理回执与 Gateway 事件流（见 [`events`]）；票 57 加越界审批与 Workspace 权限规则（见 [`approvals`]）；
+//! 票 58 加 Run 的暂停与控制请求（见 [`pauses`]）；
+//! 票 60 加同一 Task 的多个 Turn 与每个 Turn 的上下文记录（见 [`turns`]）；
+//! 票 64 加用户在工作台运行的终端会话与进程实例（见 [`terminals`]）。
 
 use std::sync::{Arc, Mutex, MutexGuard};
 
@@ -15,15 +22,40 @@ use crate::workspace::WorkspaceRoot;
 
 use rusqlite::{Connection, OptionalExtension, params};
 
+mod approvals;
 mod batches;
+mod buffers;
+mod events;
+mod file_ops;
 mod model_settings;
+mod pauses;
+mod restore;
+mod review;
 mod runs;
 mod startup;
+mod terminals;
+mod tool_steps;
 mod toolchain;
 mod tools;
+mod turns;
+mod verification;
+pub use approvals::{ApprovalEnd, Decided, NewApproval};
 pub use batches::{BaselineEntry, BaselineObject};
+#[cfg(test)]
+pub use buffers::SaveRow;
+pub use buffers::{Occasion, SaveKind, StoredDraft};
+#[cfg(test)]
+pub use events::RunEvents;
+pub use events::{CommandReceipt, EventRecord, Receipted};
+pub use pauses::PauseEnd;
+pub use restore::{NewRestoreItem, RestoredWrite};
+pub use review::{ReviewBatch, WrittenSave};
 pub use runs::{AcceptError, AttemptEnd, BeginError, NewRun};
+pub use terminals::{NewInstance, NewSession, TerminalEnd, TerminalRecord};
+pub use tool_steps::NewToolStep;
 pub use tools::{NewToolCall, RegisterError, ResultRequest, ToolCallBlobs, ToolCallEnd, ToolEnd};
+pub use turns::{ContextOutcome, ContextRecord, Continuation, PriorTurnRecord, TurnInput};
+pub use verification::NewCheck;
 
 /// 按顺序执行的 schema 迁移；`PRAGMA user_version` 记录已执行到第几条。启动时的执行方式见 [`startup`]。
 const MIGRATIONS: &[&str] = &["
@@ -399,6 +431,402 @@ const MIGRATIONS: &[&str] = &["
         saved_at INTEGER NOT NULL
     ) STRICT;
     ALTER TABLE run ADD COLUMN credential_source TEXT;
+", "
+    -- 票 55：宿主为每条命令下发的有效授权（Seatbelt profile 的依据，票 25）以 JSON 记在 ToolCall 上，与执行
+    -- 监督器进程一同写入，作为该命令的执行身份；命令没有交给监督器时为空。旧库已有的 ToolCall 没有这项事实，
+    -- 升级后为空，不按此刻的授权补造。
+    ALTER TABLE tool_call ADD COLUMN execution_grant TEXT;
+", "
+    -- 票 51：未保存缓冲的草稿、未保存门控的决定与用户保存的实际结果（票 22「退出与崩溃」「双向同步」、
+    -- 票 09、票 19）。草稿在应用数据区（不在 Workspace），每个 Workspace 的每个真实路径至多一份，随编辑替换；
+    -- 内容另存 SHA-256，恢复时核对，不符即为损坏、不恢复。依据版本是缓冲打开时的磁盘版本，恢复时与此刻的
+    -- 磁盘比较，不自动写盘。门控决定与保存结果分开：决定只说明用户选了什么（宿主写入的门控在用户选择前
+    -- choice 为空）；保存先登记意图（outcome 为空）再记录实际结果，结果没能记下时保持为空（未知），
+    -- 不把决定或意图当作已落盘。旧库没有这些事实，升级后为空。
+    CREATE TABLE buffer_draft (
+        workspace_id TEXT NOT NULL REFERENCES workspace(id),
+        target TEXT NOT NULL,
+        path TEXT NOT NULL,
+        base_sha256 TEXT NOT NULL,
+        base_size INTEGER NOT NULL,
+        encoding TEXT NOT NULL,
+        eol TEXT NOT NULL,
+        content TEXT NOT NULL,
+        content_sha256 TEXT NOT NULL,
+        saved_at INTEGER NOT NULL,
+        PRIMARY KEY (workspace_id, target)
+    ) STRICT;
+    CREATE TABLE buffer_decision (
+        id TEXT PRIMARY KEY,
+        workspace_id TEXT NOT NULL REFERENCES workspace(id),
+        occasion TEXT NOT NULL CHECK (occasion IN ('sendTask', 'hostWrite')),
+        run_id TEXT REFERENCES run(id),
+        files TEXT NOT NULL,
+        choice TEXT CHECK (choice IN
+            ('save', 'saveAs', 'diskOnly', 'discard', 'writeFirst', 'cancel', 'withdrawn')),
+        asked_at INTEGER NOT NULL,
+        decided_at INTEGER,
+        CHECK ((choice IS NULL) = (decided_at IS NULL))
+    ) STRICT;
+    CREATE TABLE file_save (
+        id INTEGER PRIMARY KEY,
+        kind TEXT NOT NULL CHECK (kind IN ('save', 'saveAs')),
+        path TEXT NOT NULL,
+        base_sha256 TEXT,
+        decision_id TEXT REFERENCES buffer_decision(id),
+        requested_at INTEGER NOT NULL,
+        outcome TEXT,
+        written_sha256 TEXT,
+        ended_at INTEGER,
+        CHECK ((kind = 'save') = (base_sha256 IS NOT NULL)),
+        CHECK ((outcome IS NULL) = (ended_at IS NULL)),
+        CHECK (written_sha256 IS NULL OR outcome IS NOT NULL)
+    ) STRICT;
+", "
+    -- 票 52：用户在文件树中的文件操作（新建文件／文件夹、重命名、移到废纸篓；票 22「用户文件操作」）。
+    -- 用户动作，不属于 Agent 改动批次。先登记意图（outcome 为空）再记录实际结果；结果没能记下时保持为空
+    -- （未知），不把意图当作已完成。操作与结果按协议的 JSON 原样保存。旧库没有这项事实，升级后为空。
+    CREATE TABLE file_operation (
+        id INTEGER PRIMARY KEY,
+        workspace_id TEXT NOT NULL REFERENCES workspace(id),
+        operation TEXT NOT NULL,
+        requested_at INTEGER NOT NULL,
+        outcome TEXT,
+        ended_at INTEGER,
+        CHECK ((outcome IS NULL) = (ended_at IS NULL))
+    ) STRICT;
+", "
+    -- 票 62：Change Batch 的结果与改动接受（票 09、票 20、票 22）。写入者收束（最后一个在途命令有结局）之后、
+    -- 释放写入归属之前，按与基线相同的保护范围再捕获一次 Workspace，作为批次的结果检查点；基线与结果比较即
+    -- 批次的创建、修改、删除与重命名。每个批次至多一个结果。改动接受是对某个已落盘版本（ObjectVersion 的 JSON）
+    -- 的审阅决定，只追加不改写：内容之后变了，旧接受保留为历史，但不作用于新内容。旧库没有这些事实，升级后为空，
+    -- 不为已有批次补造结果或接受。
+    CREATE TABLE change_batch_result (
+        batch_id TEXT PRIMARY KEY REFERENCES change_batch(id),
+        checkpoint_id TEXT NOT NULL UNIQUE REFERENCES code_checkpoint(id)
+    ) STRICT;
+    CREATE TABLE change_acceptance (
+        id INTEGER PRIMARY KEY,
+        batch_id TEXT NOT NULL REFERENCES change_batch(id),
+        path TEXT NOT NULL,
+        version TEXT NOT NULL,
+        scope TEXT NOT NULL CHECK (scope IN ('file', 'batch')),
+        accepted_at INTEGER NOT NULL
+    ) STRICT;
+", "
+    -- 票 56：命令受理与 Gateway 事件流（票 07「Accepted、幂等、流与错误语义」、票 19 Q9）。客户端提交的
+    -- 幂等键按作用范围唯一，与它受理的操作在同一事务里写入；内容只存摘要（已脱敏内容的 SHA-256），同键同内容
+    -- 返回原操作，同键异内容是冲突。Gateway 的每个 Run 一条事件流，按 (run_id, seq) 唯一，只存类型与摘要
+    -- （事实本身在各自的表里）；等不到的序号写显式缺口，不按快照补造。旧库没有这些记录，升级后为空。
+    CREATE TABLE command_receipt (
+        scope TEXT NOT NULL,
+        idempotency_key TEXT NOT NULL,
+        content_sha256 TEXT NOT NULL,
+        operation_id TEXT NOT NULL,
+        accepted_at INTEGER NOT NULL,
+        PRIMARY KEY (scope, idempotency_key)
+    ) STRICT;
+    CREATE TABLE run_event (
+        run_id TEXT NOT NULL REFERENCES run(id),
+        seq INTEGER NOT NULL CHECK (seq > 0),
+        kind TEXT NOT NULL,
+        digest TEXT NOT NULL,
+        received_at INTEGER NOT NULL,
+        PRIMARY KEY (run_id, seq)
+    ) STRICT;
+    CREATE TABLE run_event_gap (
+        run_id TEXT NOT NULL REFERENCES run(id),
+        from_seq INTEGER NOT NULL CHECK (from_seq > 0),
+        to_seq INTEGER NOT NULL CHECK (to_seq >= from_seq),
+        detail TEXT NOT NULL,
+        recorded_at INTEGER NOT NULL,
+        PRIMARY KEY (run_id, from_seq)
+    ) STRICT;
+", "
+    -- 票 57：越界审批与 Workspace 权限规则（票 08「执行授权与生命周期」、票 20「过时审批」）。审批绑定一个已登记的
+    -- ToolCall：超出有效授权的实际资源（JSON：声明的路径、实际路径、动作与对象身份）、模型给出的用途（已脱敏，
+    -- 不构成授权）、请求时该 Workspace 的规则集版本与期限。状态只从 pending 转出一次（批准、拒绝、超时或过时），
+    -- 之后的答复不改写它。规则只在用户批准时显式选择保存，每次保存使该 Workspace 的规则集版本加一；之后的 Run
+    -- 按实际资源重验后才复用。ToolCall 另记授权中默认范围之外的部分及其来源（JSON）。旧库没有这些事实，升级后
+    -- 为空，不补造审批、规则或来源。
+    CREATE TABLE approval (
+        id TEXT PRIMARY KEY,
+        run_id TEXT NOT NULL REFERENCES run(id),
+        tool_call_id TEXT NOT NULL UNIQUE REFERENCES tool_call(id),
+        resources TEXT NOT NULL,
+        purpose TEXT NOT NULL,
+        rule_version INTEGER NOT NULL CHECK (rule_version >= 0),
+        requested_at INTEGER NOT NULL,
+        expires_at INTEGER NOT NULL,
+        state TEXT NOT NULL CHECK (state IN ('pending', 'approved', 'denied', 'expired', 'stale')),
+        saved_as_rule INTEGER NOT NULL DEFAULT 0 CHECK (saved_as_rule IN (0, 1)),
+        detail TEXT,
+        ended_at INTEGER,
+        CHECK ((state = 'pending') = (ended_at IS NULL)),
+        CHECK (saved_as_rule = 0 OR state = 'approved'),
+        CHECK ((state = 'stale') = (detail IS NOT NULL))
+    ) STRICT;
+    CREATE TABLE workspace_rule_set (
+        workspace_id TEXT PRIMARY KEY REFERENCES workspace(id),
+        version INTEGER NOT NULL CHECK (version > 0)
+    ) STRICT;
+    CREATE TABLE workspace_rule (
+        id INTEGER PRIMARY KEY,
+        workspace_id TEXT NOT NULL REFERENCES workspace(id),
+        path TEXT NOT NULL,
+        action TEXT NOT NULL CHECK (action IN ('read', 'write')),
+        purpose TEXT NOT NULL,
+        approval_id TEXT NOT NULL REFERENCES approval(id),
+        saved_at INTEGER NOT NULL
+    ) STRICT;
+    ALTER TABLE tool_call ADD COLUMN access_sources TEXT;
+", "
+    -- 票 58：暂停与明确继续（票 10「暂停、停止与控制范围」「继续、重连、重建和重试」）。暂停记受理时间、到达可继续
+    -- 边界的时间与结束方式（用户继续、Run 结束、宿主重启）；每个 Run 同时至多一个未结束的暂停。暂停经幂等键受理
+    -- （command_receipt，作用范围 pauseRun），与回执同一事务写入。每次暂停／继续请求及其结果（JSON）另记一行，
+    -- 重复、迟到与未生效的请求也记下。旧库没有这些事实，升级后为空，不为已有 Run 补造暂停。
+    CREATE TABLE run_pause (
+        id TEXT PRIMARY KEY,
+        run_id TEXT NOT NULL REFERENCES run(id),
+        requested_at INTEGER NOT NULL,
+        paused_at INTEGER,
+        ended_at INTEGER,
+        end_kind TEXT CHECK (end_kind IN ('resumed', 'runEnded', 'hostRestarted')),
+        CHECK ((ended_at IS NULL) = (end_kind IS NULL))
+    ) STRICT;
+    CREATE UNIQUE INDEX run_pause_open ON run_pause (run_id) WHERE ended_at IS NULL;
+    CREATE TABLE run_control (
+        id INTEGER PRIMARY KEY,
+        run_id TEXT NOT NULL REFERENCES run(id),
+        kind TEXT NOT NULL CHECK (kind IN ('pause', 'resume')),
+        pause_id TEXT REFERENCES run_pause(id),
+        requested_at INTEGER NOT NULL,
+        outcome TEXT NOT NULL
+    ) STRICT;
+", "
+    -- 票 60：同一 Task 的多个 Turn 与每个 Turn 的上下文（票 03、票 11「附件与外部引用」、票 22「说明文件」）。
+    -- turn.prompt_blob 是该 Turn 实际交给 Provider 的用户消息（用户输入及其附件快照），后续 Turn 据此重建历史；
+    -- 旧库的 Turn 交出的就是输入本身，升级后为空，不补造。turn_context 逐项记下 Run 开始时加载的说明文件、
+    -- 读取的项目清单、得出的项目事实与用户加入的附件：来源路径（选区另记行范围）、读取时的磁盘版本，以及交给
+    -- 模型的内容快照（Blob）或没有交出的原因（未加载、不存在、读取失败）。快照之后不随文件变化改写。
+    -- buffer_decision.turn_id 把发送前未保存门控的决定（票 51，受理前登记）绑定到它放行的 Turn，只绑定一次；
+    -- 旧决定没有可证明的 Turn，升级后为空。
+    ALTER TABLE turn ADD COLUMN prompt_blob TEXT REFERENCES blob(id);
+    ALTER TABLE buffer_decision ADD COLUMN turn_id TEXT REFERENCES turn(id);
+    CREATE TABLE turn_context (
+        turn_id TEXT NOT NULL REFERENCES turn(id),
+        ordinal INTEGER NOT NULL CHECK (ordinal > 0),
+        role TEXT NOT NULL CHECK (role IN ('instructionFile', 'projectManifest', 'projectFacts', 'attachment')),
+        path TEXT,
+        start_line INTEGER,
+        end_line INTEGER,
+        sha256 TEXT,
+        size INTEGER,
+        state TEXT NOT NULL CHECK (state IN ('sent', 'read', 'notLoaded', 'absent', 'missing')),
+        snapshot_blob TEXT REFERENCES blob(id),
+        truncated INTEGER,
+        detail TEXT,
+        PRIMARY KEY (turn_id, ordinal),
+        CHECK ((state = 'sent') = (snapshot_blob IS NOT NULL)),
+        CHECK ((state = 'sent') = (truncated IS NOT NULL)),
+        CHECK ((state IN ('notLoaded', 'missing')) = (detail IS NOT NULL)),
+        CHECK ((sha256 IS NULL) = (size IS NULL)),
+        CHECK ((start_line IS NULL) = (end_line IS NULL))
+    ) STRICT;
+", "
+    -- 票 59：停止请求、撤销授权与进程收束（票 10「暂停、停止与控制范围」、票 08）。Run 另记用户的停止请求（时刻与
+    -- 原因），与它的结局分开。ToolCall 另记宿主为何要求停止它（与 Provider 的停止请求、实际结局都分开）、命令
+    -- 进程组的组长，以及该组的收束结果（JSON：已收束／未确认）；未确认时依赖它的资源保持占用。批准可被撤销
+    -- （撤销时刻），撤销后不再授权任何命令；规则可被删除（删除时刻，记录保留），删除使规则集版本加一。
+    -- 旧库没有这些事实，升级后为空，不补造停止请求、收束结果或撤销。
+    -- 停止请求与它结束的暂停同一事务写入：暂停的结束方式加 stopped（票 58 的表按原样重建、记录原样搬过去；
+    -- 控制记录一并重建，使它引用新表）。
+    ALTER TABLE run ADD COLUMN stop_requested_at INTEGER;
+    CREATE TABLE run_pause_59 (
+        id TEXT PRIMARY KEY,
+        run_id TEXT NOT NULL REFERENCES run(id),
+        requested_at INTEGER NOT NULL,
+        paused_at INTEGER,
+        ended_at INTEGER,
+        end_kind TEXT CHECK (end_kind IN ('resumed', 'runEnded', 'hostRestarted', 'stopped')),
+        CHECK ((ended_at IS NULL) = (end_kind IS NULL))
+    ) STRICT;
+    INSERT INTO run_pause_59 SELECT id, run_id, requested_at, paused_at, ended_at, end_kind FROM run_pause;
+    CREATE TABLE run_control_59 (
+        id INTEGER PRIMARY KEY,
+        run_id TEXT NOT NULL REFERENCES run(id),
+        kind TEXT NOT NULL CHECK (kind IN ('pause', 'resume')),
+        pause_id TEXT REFERENCES run_pause_59(id),
+        requested_at INTEGER NOT NULL,
+        outcome TEXT NOT NULL
+    ) STRICT;
+    INSERT INTO run_control_59 SELECT id, run_id, kind, pause_id, requested_at, outcome FROM run_control;
+    DROP TABLE run_control;
+    DROP TABLE run_pause;
+    ALTER TABLE run_pause_59 RENAME TO run_pause;
+    ALTER TABLE run_control_59 RENAME TO run_control;
+    CREATE UNIQUE INDEX run_pause_open ON run_pause (run_id) WHERE ended_at IS NULL;
+    ALTER TABLE run ADD COLUMN stop_reason TEXT;
+    ALTER TABLE tool_call ADD COLUMN host_stop TEXT;
+    ALTER TABLE tool_call ADD COLUMN process_leader INTEGER;
+    ALTER TABLE tool_call ADD COLUMN collection TEXT;
+    ALTER TABLE approval ADD COLUMN revoked_at INTEGER;
+    ALTER TABLE workspace_rule ADD COLUMN removed_at INTEGER;
+", "
+    -- 票 63：按检查点拒绝与恢复改动（票 09「恢复、冲突与跨批次行为」、票 19）。一次恢复针对一个批次的选定改动，
+    -- 恢复前依据是批次结果检查点（只在磁盘仍是结果版本时才写入，内容已在 Blob 库）。两段式：先在一个事务里记下
+    -- 恢复与每一项的目标版本、恢复前此刻的对象（JSON），再逐项写入并记下实际结局；进程中断时没有结局的项保持
+    -- NULL（效果未知），不补造。恢复只追加记录，不删改批次、检查点或改动接受。旧库没有恢复，升级后为空。
+    CREATE TABLE checkpoint_restore (
+        id TEXT PRIMARY KEY,
+        batch_id TEXT NOT NULL REFERENCES change_batch(id),
+        scope TEXT NOT NULL CHECK (scope IN ('file', 'batch')),
+        on_conflict TEXT NOT NULL CHECK (on_conflict IN ('holdBatch', 'cleanOnly')),
+        basis_checkpoint TEXT NOT NULL REFERENCES code_checkpoint(id),
+        requested_at INTEGER NOT NULL,
+        ended_at INTEGER
+    ) STRICT;
+    CREATE TABLE restore_item (
+        restore_id TEXT NOT NULL REFERENCES checkpoint_restore(id),
+        seq INTEGER NOT NULL,
+        path TEXT NOT NULL,
+        change TEXT NOT NULL,
+        target TEXT NOT NULL,
+        before TEXT NOT NULL,
+        outcome TEXT,
+        ended_at INTEGER,
+        PRIMARY KEY (restore_id, seq),
+        CHECK ((outcome IS NULL) = (ended_at IS NULL))
+    ) STRICT;
+", "
+    -- 票 64：用户在工作台运行的终端（票 10「终端、Shell 与进程控制」）。Terminal Session 记命令、运行方式与所属
+    -- Workspace，独立于对话 Session 与 Run；每次运行是一个进程实例（重启追加一个，序号从 1 起）。实例记启动时的
+    -- 有效授权（JSON，Seatbelt profile 的依据）及其中默认范围之外的部分与来源（JSON），命令进程组的组长、宿主的
+    -- 停止请求（时刻与原因）与实际结局（退出码或信号、未启动或丢失的原因）分开记录，另记进程组的收束结果（JSON；
+    -- 未确认时该会话保持占用，不能重启）。输出不在核心库里。旧库没有终端，升级后为空。
+    CREATE TABLE terminal_session (
+        id TEXT PRIMARY KEY,
+        workspace_id TEXT NOT NULL REFERENCES workspace(id),
+        command TEXT NOT NULL,
+        pty INTEGER NOT NULL CHECK (pty IN (0, 1)),
+        created_at INTEGER NOT NULL
+    ) STRICT;
+    CREATE TABLE terminal_instance (
+        id TEXT PRIMARY KEY,
+        session_id TEXT NOT NULL REFERENCES terminal_session(id),
+        seq INTEGER NOT NULL CHECK (seq > 0),
+        execution_grant TEXT NOT NULL,
+        access_sources TEXT NOT NULL,
+        started_at INTEGER NOT NULL,
+        process_leader INTEGER,
+        stop_requested_at INTEGER,
+        stop_reason TEXT,
+        ended_at INTEGER,
+        end_state TEXT CHECK (end_state IN ('exited', 'startFailed', 'lost')),
+        exit_code INTEGER,
+        signal INTEGER,
+        detail TEXT,
+        collection TEXT,
+        UNIQUE (session_id, seq),
+        CHECK ((ended_at IS NULL) = (end_state IS NULL)),
+        CHECK ((stop_requested_at IS NULL) = (stop_reason IS NULL)),
+        CHECK (end_state = 'exited' OR (exit_code IS NULL AND signal IS NULL)),
+        CHECK (exit_code IS NULL OR signal IS NULL),
+        CHECK ((end_state IN ('startFailed', 'lost')) = (detail IS NOT NULL))
+    ) STRICT;
+", "
+    -- 票 61：文件工具 ToolCall 的逐步记录（票 11 工具过程、票 22「双向同步」的逐文件写入事实、票 19 两段式）。
+    -- Pi 的 read／write／edit／ls 经 Operations 把文件动作一步一步交给宿主，grep／find 是宿主工具；每一步交出前先
+    -- 登记（运行中：动作与目标的真实路径），有结局后记下实际结果（状态、退出码、说明与完整输出 Blob）。同一 ToolCall
+    -- 的步骤从 0 起编号；最后一步的结局同时是 ToolCall 的结局，前面各步（edit 的读取）只在这里。abandon 是 Provider
+    -- 在写入之前放弃：没有文件动作。旧库没有文件工具，升级后为空。
+    CREATE TABLE tool_step (
+        tool_call_id TEXT NOT NULL REFERENCES tool_call(id),
+        step INTEGER NOT NULL CHECK (step >= 0),
+        op TEXT NOT NULL CHECK (op IN ('read', 'write', 'list', 'grep', 'find', 'abandon')),
+        target TEXT,
+        state TEXT NOT NULL CHECK (state IN ('running', 'exited', 'notStarted', 'unknown')),
+        exit_code INTEGER,
+        signal INTEGER CHECK (signal IS NULL OR state = 'exited'),
+        detail TEXT,
+        output_blob TEXT REFERENCES blob(id),
+        requested_at INTEGER NOT NULL,
+        ended_at INTEGER,
+        PRIMARY KEY (tool_call_id, step),
+        CHECK ((state = 'exited') = (exit_code IS NOT NULL)),
+        CHECK ((state IN ('notStarted', 'unknown')) = (detail IS NOT NULL)),
+        CHECK ((state = 'running') = (ended_at IS NULL)),
+        CHECK (state <> 'exited' OR output_blob IS NOT NULL)
+    ) STRICT;
+", "
+    -- 票 67：Verification Plan 与检查证据（票 12、票 22「问题面板」、票 19）。计划属于 Task，按版本追加：Turn 受理时由
+    -- 宿主发现（内容有变才成新版本），或用户调整一项（记条目与理由）；条目是 JSON（PlanItem 数组），旧版本不改写。
+    -- 检查证据把一次 shell ToolCall 关联到当时计划的一个条目（ToolCall 结束后写入，每个 ToolCall 至多一份）：条目当时
+    -- 的必需性、cwd、环境描述（JSON）、开始时的被测输入清单（Blob：路径→磁盘版本；inputs 是它的摘要）、未保存缓冲的
+    -- 路径（JSON），以及按执行事实与输出得出的结果（JSON：分类、结论、检查期间变化的输入、可定位的问题）；命令、
+    -- 退出事实与完整输出在 ToolCall 上。旧库没有这些事实，升级后为空，不为已有 Task 补造计划或证据。
+    CREATE TABLE verification_plan (
+        id TEXT PRIMARY KEY,
+        task_id TEXT NOT NULL REFERENCES task(id),
+        version INTEGER NOT NULL CHECK (version > 0),
+        origin TEXT NOT NULL CHECK (origin IN ('discovered', 'adjusted')),
+        turn_id TEXT REFERENCES turn(id),
+        item_key TEXT,
+        reason TEXT,
+        items TEXT NOT NULL,
+        created_at INTEGER NOT NULL,
+        UNIQUE (task_id, version),
+        CHECK ((origin = 'discovered') = (turn_id IS NOT NULL)),
+        CHECK ((origin = 'adjusted') = (item_key IS NOT NULL)),
+        CHECK ((item_key IS NULL) = (reason IS NULL))
+    ) STRICT;
+    CREATE TABLE verification_check (
+        tool_call_id TEXT PRIMARY KEY REFERENCES tool_call(id),
+        plan_id TEXT NOT NULL REFERENCES verification_plan(id),
+        item_key TEXT NOT NULL,
+        necessity TEXT NOT NULL CHECK (necessity IN ('required', 'supplementary', 'excluded')),
+        cwd TEXT NOT NULL,
+        environment TEXT NOT NULL,
+        inputs_blob TEXT NOT NULL REFERENCES blob(id),
+        inputs TEXT NOT NULL,
+        unsaved TEXT NOT NULL,
+        started_at INTEGER NOT NULL,
+        ended_at INTEGER NOT NULL,
+        result TEXT NOT NULL
+    ) STRICT;
+", "
+    -- 票 68：完成判断中的用户决定与修复预算的延长（票 12「完成判定、人工条件与带缺口交付」「自动修复与停止条件」、
+    -- 票 19）。用户确认需求条目（人工验收）记当时的条目（JSON，含需求来源）、说明与磁盘清单（Blob），其后相关输入、
+    -- 需求变化或恢复时不再适用；带缺口结束记所针对的计划版本、理由、当时的整体结论（只能是失败或未验证）与未通过的
+    -- 条件（JSON），不改写结论；修复预算的延长按 Task 追加，限额只增不减、不重置。整体结论与修复用量每次从证据重算，
+    -- 不另存。旧库没有这些决定，升级后为空，不为已有 Task 补造确认或结束。
+    CREATE TABLE verification_confirmation (
+        id TEXT PRIMARY KEY,
+        task_id TEXT NOT NULL REFERENCES task(id),
+        plan_id TEXT NOT NULL REFERENCES verification_plan(id),
+        item TEXT NOT NULL,
+        note TEXT NOT NULL,
+        inputs_blob TEXT NOT NULL REFERENCES blob(id),
+        confirmed_at INTEGER NOT NULL
+    ) STRICT;
+    CREATE TABLE verification_gap_acceptance (
+        id TEXT PRIMARY KEY,
+        task_id TEXT NOT NULL REFERENCES task(id),
+        plan_id TEXT NOT NULL REFERENCES verification_plan(id),
+        reason TEXT NOT NULL,
+        conclusion TEXT NOT NULL CHECK (conclusion IN ('failed', 'unverified')),
+        gaps TEXT NOT NULL,
+        accepted_at INTEGER NOT NULL
+    ) STRICT;
+    CREATE TABLE repair_grant (
+        id TEXT PRIMARY KEY,
+        task_id TEXT NOT NULL REFERENCES task(id),
+        reason TEXT NOT NULL,
+        rounds INTEGER NOT NULL CHECK (rounds >= 0),
+        minutes INTEGER NOT NULL CHECK (minutes >= 0),
+        model_requests INTEGER NOT NULL CHECK (model_requests >= 0),
+        granted_at INTEGER NOT NULL
+    ) STRICT;
 "];
 
 pub struct CoreStore {
@@ -1192,6 +1620,8 @@ mod tests {
             state: &state,
             output: None,
             stop_requested: false,
+            host_stop: None,
+            process: None,
         };
         store.finish_tool_call(&id, &end).unwrap();
         assert!(
@@ -1249,6 +1679,8 @@ mod tests {
                     state: &killed,
                     output: Some(&output),
                     stop_requested: false,
+                    host_stop: None,
+                    process: None,
                 },
             )
             .unwrap();
@@ -1287,6 +1719,23 @@ mod tests {
                'executionSupervisor', 7, 'q', 'exited', 137, 9, 'out', 5, 6);",
         )
         .unwrap();
+    }
+
+    /// 票 55 之前记下的 ToolCall 没有执行授权的事实：升级后为空，不按此刻的授权补造。
+    #[test]
+    fn tool_calls_from_before_execution_grants_read_back_without_one() {
+        let data = tempfile::tempdir().unwrap();
+        version_6_store_with_tool_calls(data.path());
+
+        let tools = open(data.path())
+            .run_detail("r")
+            .unwrap()
+            .unwrap()
+            .tool_calls;
+
+        assert_eq!(tools.len(), 2);
+        assert!(tools.iter().all(|tool| tool.grant.is_none()), "{tools:?}");
+        assert!(tools.iter().all(|tool| tool.supervisor_pid == Some(7)));
     }
 
     #[test]

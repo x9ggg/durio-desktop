@@ -1,0 +1,180 @@
+TAP version 13
+# Subtest: pausing and paused are two states, neither of them an end, a suspended process or a stopped resource
+not ok 1 - pausing and paused are two states, neither of them an end, a suspended process or a stopped resource
+  ---
+  duration_ms: 1.512125
+  type: 'test'
+  location: '/Users/nineofour/.codex/worktrees/durio-p1-t58/Durio-desktop/apps/desktop/src/pauseView.test.ts:25:1'
+  failureType: 'testCodeFailure'
+  error: "Cannot read properties of null (reading 'label')"
+  code: 'ERR_TEST_FAILURE'
+  name: 'TypeError'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-t58/Durio-desktop/apps/desktop/src/pauseView.test.ts:29:22)
+    Test.runInAsyncScope (node:async_hooks:226:14)
+    Test.run (node:internal/test_runner/test:1402:25)
+    Test.start (node:internal/test_runner/test:1262:17)
+    startSubtestAfterBootstrap (node:internal/test_runner/harness:387:17)
+  ...
+# Subtest: the run row shows the pause in place of the running label and still says the run has not ended
+not ok 2 - the run row shows the pause in place of the running label and still says the run has not ended
+  ---
+  duration_ms: 0.794125
+  type: 'test'
+  location: '/Users/nineofour/.codex/worktrees/durio-p1-t58/Durio-desktop/apps/desktop/src/pauseView.test.ts:42:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    
+    '运行中' !== '已暂停'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: '已暂停'
+  actual: '运行中'
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-t58/Durio-desktop/apps/desktop/src/pauseView.test.ts:45:10)
+    Test.runInAsyncScope (node:async_hooks:226:14)
+    Test.run (node:internal/test_runner/test:1402:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+    Test.postRun (node:internal/test_runner/test:1542:19)
+    Test.run (node:internal/test_runner/test:1467:12)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3)
+  ...
+# Subtest: a run that may be paused offers pause; a paused or pausing one offers resume of that very pause
+not ok 3 - a run that may be paused offers pause; a paused or pausing one offers resume of that very pause
+  ---
+  duration_ms: 0.854209
+  type: 'test'
+  location: '/Users/nineofour/.codex/worktrees/durio-p1-t58/Durio-desktop/apps/desktop/src/pauseView.test.ts:51:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      {
+    +   pause: false,
+    -   pause: true,
+        resumePauseId: null
+      }
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    pause: true
+    resumePauseId: ~
+  actual:
+    pause: false
+    resumePauseId: ~
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-t58/Durio-desktop/apps/desktop/src/pauseView.test.ts:52:10)
+    Test.runInAsyncScope (node:async_hooks:226:14)
+    Test.run (node:internal/test_runner/test:1402:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+    Test.postRun (node:internal/test_runner/test:1542:19)
+    Test.run (node:internal/test_runner/test:1467:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+# Subtest: the host answer to a control request is shown as it is, including a rebuild that is not started for the user
+not ok 4 - the host answer to a control request is shown as it is, including a rebuild that is not started for the user
+  ---
+  duration_ms: 0.190917
+  type: 'test'
+  location: '/Users/nineofour/.codex/worktrees/durio-p1-t58/Durio-desktop/apps/desktop/src/pauseView.test.ts:61:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      {
+    +   text: '',
+    -   text: '暂停已受理：不再开启新步骤',
+        tone: 'ok'
+      }
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    tone: 'ok'
+    text: '暂停已受理：不再开启新步骤'
+  actual:
+    tone: 'ok'
+    text: ''
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-t58/Durio-desktop/apps/desktop/src/pauseView.test.ts:64:10)
+    Test.runInAsyncScope (node:async_hooks:226:14)
+    Test.run (node:internal/test_runner/test:1402:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+    Test.postRun (node:internal/test_runner/test:1542:19)
+    Test.run (node:internal/test_runner/test:1467:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+# Subtest: every control request is listed in order with what became of it
+not ok 5 - every control request is listed in order with what became of it
+  ---
+  duration_ms: 0.184875
+  type: 'test'
+  location: '/Users/nineofour/.codex/worktrees/durio-p1-t58/Durio-desktop/apps/desktop/src/pauseView.test.ts:83:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+    + []
+    - [
+    -   {
+    -     text: '暂停 · 已生效',
+    -     tone: 'ok'
+    -   },
+    -   {
+    -     text: '暂停 · 重复，不再生效',
+    -     tone: 'ok'
+    -   },
+    -   {
+    -     text: '继续 · 未生效：目录不可用',
+    -     tone: 'err'
+    -   },
+    -   {
+    -     text: '继续 · 需要重建：Run 已结束',
+    -     tone: 'err'
+    -   }
+    - ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0:
+      tone: 'ok'
+      text: '暂停 · 已生效'
+    1:
+      tone: 'ok'
+      text: '暂停 · 重复，不再生效'
+    2:
+      tone: 'err'
+      text: '继续 · 未生效：目录不可用'
+    3:
+      tone: 'err'
+      text: '继续 · 需要重建：Run 已结束'
+  actual:
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-t58/Durio-desktop/apps/desktop/src/pauseView.test.ts:92:10)
+    Test.runInAsyncScope (node:async_hooks:226:14)
+    Test.run (node:internal/test_runner/test:1402:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+    Test.postRun (node:internal/test_runner/test:1542:19)
+    Test.run (node:internal/test_runner/test:1467:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+1..5
+# tests 5
+# suites 0
+# pass 0
+# fail 5
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 81.957292

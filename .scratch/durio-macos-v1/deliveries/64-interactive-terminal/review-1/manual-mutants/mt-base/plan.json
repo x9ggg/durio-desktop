@@ -1,0 +1,25 @@
+{
+  "argv": [
+    "cargo",
+    "test",
+    "-p",
+    "durio-desktop",
+    "terminal::tests::",
+    "--",
+    "--color",
+    "never"
+  ],
+  "parser": "cargo",
+  "phase": "green",
+  "inputs": [
+    "apps/desktop/src-tauri/src",
+    "crates"
+  ],
+  "expectedTests": [
+    "terminal::tests::a_collection_reported_while_its_session_still_runs_is_recorded_as_unconfirmed",
+    "terminal::tests::an_unconfirmed_collection_keeps_the_session_occupied_until_its_group_is_seen_empty",
+    "terminal::tests::a_stop_is_recorded_apart_from_the_real_end_and_takes_the_whole_group"
+  ],
+  "timeoutMs": 900000,
+  "environment": "git archive 副本 scratchpad/t64mm3（代码 3753b9ce＋加强后的会话用例）；mutator 在这三处超时崩溃（PermissionError killpg），改为手工变异"
+}

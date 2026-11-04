@@ -1,0 +1,606 @@
+TAP version 13
+# Subtest: a clean tab changed on disk is read again quietly and says so briefly
+not ok 1 - a clean tab changed on disk is read again quietly and says so briefly
+  ---
+  duration_ms: 1.955584
+  type: 'test'
+  location: '/Users/nineofour/.codex/worktrees/durio-p1-t51/Durio-desktop/apps/desktop/src/bufferView.test.ts:148:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      {
+    +   sha256: 'aaa',
+    -   sha256: 'bbb',
+        size: 3
+      }
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    sha256: 'bbb'
+    size: 3
+  actual:
+    sha256: 'aaa'
+    size: 3
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-t51/Durio-desktop/apps/desktop/src/bufferView.test.ts:155:10)
+    async Test.run (node:internal/test_runner/test:1409:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3)
+  ...
+# Subtest: a dirty tab changed on disk keeps the buffer and offers compare, replace or save as
+not ok 2 - a dirty tab changed on disk keeps the buffer and offers compare, replace or save as
+  ---
+  duration_ms: 0.369458
+  type: 'test'
+  location: '/Users/nineofour/.codex/worktrees/durio-p1-t51/Durio-desktop/apps/desktop/src/bufferView.test.ts:161:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+    + undefined
+    - {
+    -   disk: {
+    -     sha256: 'bbb',
+    -     size: 3
+    -   },
+    -   kind: 'changed'
+    - }
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    kind: 'changed'
+    disk:
+      sha256: 'bbb'
+      size: 3
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-t51/Durio-desktop/apps/desktop/src/bufferView.test.ts:173:10)
+    async Test.run (node:internal/test_runner/test:1409:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+# Subtest: only tabs at or under the changed paths are checked, and other workspaces are ignored
+not ok 3 - only tabs at or under the changed paths are checked, and other workspaces are ignored
+  ---
+  duration_ms: 0.224791
+  type: 'test'
+  location: '/Users/nineofour/.codex/worktrees/durio-p1-t51/Durio-desktop/apps/desktop/src/bufferView.test.ts:181:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+    + []
+    - [
+    -   [
+    -     '/ws/src/a.ts'
+    -   ]
+    - ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0:
+      0: '/ws/src/a.ts'
+  actual:
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-t51/Durio-desktop/apps/desktop/src/bufferView.test.ts:190:10)
+    async Test.run (node:internal/test_runner/test:1409:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+# Subtest: a file deleted on disk keeps its tab and content, and can be recreated or saved as
+not ok 4 - a file deleted on disk keeps its tab and content, and can be recreated or saved as
+  ---
+  duration_ms: 0.200875
+  type: 'test'
+  location: '/Users/nineofour/.codex/worktrees/durio-p1-t51/Durio-desktop/apps/desktop/src/bufferView.test.ts:196:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+    + undefined
+    - {
+    -   kind: 'deleted'
+    - }
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    kind: 'deleted'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-t51/Durio-desktop/apps/desktop/src/bufferView.test.ts:203:10)
+    async Test.run (node:internal/test_runner/test:1409:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+# Subtest: a resync checks every open tab: no event is not proof that nothing changed
+not ok 5 - a resync checks every open tab: no event is not proof that nothing changed
+  ---
+  duration_ms: 0.271292
+  type: 'test'
+  location: '/Users/nineofour/.codex/worktrees/durio-p1-t51/Durio-desktop/apps/desktop/src/bufferView.test.ts:220:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    + actual - expected
+    
+    + undefined
+    - 'resyncing'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 'resyncing'
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-t51/Durio-desktop/apps/desktop/src/bufferView.test.ts:232:10)
+    async Test.run (node:internal/test_runner/test:1409:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+# Subtest: when the disk is back at the base version the external mark goes away
+ok 6 - when the disk is back at the base version the external mark goes away
+  ---
+  duration_ms: 0.162292
+  type: 'test'
+  ...
+# Subtest: a check answered while the tab is saving is not applied, and the tab is checked again after the save
+not ok 7 - a check answered while the tab is saving is not applied, and the tab is checked again after the save
+  ---
+  duration_ms: 0.3075
+  type: 'test'
+  location: '/Users/nineofour/.codex/worktrees/durio-p1-t51/Durio-desktop/apps/desktop/src/bufferView.test.ts:259:1'
+  failureType: 'testCodeFailure'
+  error: 'the saved tab is checked once more'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-t51/Durio-desktop/apps/desktop/src/bufferView.test.ts:275:10)
+    async Test.run (node:internal/test_runner/test:1409:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+# Subtest: compare reads the disk version for a side-by-side view; overwriting uses the version that was compared
+not ok 8 - compare reads the disk version for a side-by-side view; overwriting uses the version that was compared
+  ---
+  duration_ms: 0.272083
+  type: 'test'
+  location: '/Users/nineofour/.codex/worktrees/durio-p1-t51/Durio-desktop/apps/desktop/src/bufferView.test.ts:279:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+    + undefined
+    - {
+    -   disk: {
+    -     content: {
+    -       encoding: 'utf8',
+    -       eol: 'lf',
+    -       kind: 'text',
+    -       mixedEol: false,
+    -       readOnly: null,
+    -       text: 'theirs\n'
+    -     },
+    -     inWorkspace: 'a.ts',
+    -     path: '/ws/a.ts',
+    -     target: '/ws/a.ts',
+    -     version: {
+    -       sha256: 'bbb',
+    -       size: 3
+    -     }
+    -   },
+    -   key: '/ws/a.ts'
+    - }
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    key: '/ws/a.ts'
+    disk:
+      path: '/ws/a.ts'
+      target: '/ws/a.ts'
+      inWorkspace: 'a.ts'
+      version:
+        sha256: 'bbb'
+        size: 3
+      content:
+        kind: 'text'
+        text: |-
+          theirs
+          
+        encoding: 'utf8'
+        eol: 'lf'
+        mixedEol: false
+        readOnly: ~
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-t51/Durio-desktop/apps/desktop/src/bufferView.test.ts:289:10)
+    async Test.run (node:internal/test_runner/test:1409:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+# Subtest: replacing with the disk version reloads the tab and forgets its draft
+not ok 9 - replacing with the disk version reloads the tab and forgets its draft
+  ---
+  duration_ms: 0.293584
+  type: 'test'
+  location: '/Users/nineofour/.codex/worktrees/durio-p1-t51/Durio-desktop/apps/desktop/src/bufferView.test.ts:299:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+    + []
+    - [
+    -   '/ws/a.ts'
+    - ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: '/ws/a.ts'
+  actual:
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-t51/Durio-desktop/apps/desktop/src/bufferView.test.ts:309:10)
+    async Test.run (node:internal/test_runner/test:1409:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+# Subtest: save as never overwrites: an existing target is reported and the tab is unchanged
+not ok 10 - save as never overwrites: an existing target is reported and the tab is unchanged
+  ---
+  duration_ms: 0.248292
+  type: 'test'
+  location: '/Users/nineofour/.codex/worktrees/durio-p1-t51/Durio-desktop/apps/desktop/src/bufferView.test.ts:312:1'
+  failureType: 'testCodeFailure'
+  error: "Cannot read properties of undefined (reading 'problem')"
+  code: 'ERR_TEST_FAILURE'
+  name: 'TypeError'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-t51/Durio-desktop/apps/desktop/src/bufferView.test.ts:321:34)
+    async Test.run (node:internal/test_runner/test:1409:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+# Subtest: save as moves the buffer to the new file and leaves the original on disk alone
+not ok 11 - save as moves the buffer to the new file and leaves the original on disk alone
+  ---
+  duration_ms: 0.156084
+  type: 'test'
+  location: '/Users/nineofour/.codex/worktrees/durio-p1-t51/Durio-desktop/apps/desktop/src/bufferView.test.ts:325:1'
+  failureType: 'testCodeFailure'
+  error: "Cannot read properties of undefined (reading 'path')"
+  code: 'ERR_TEST_FAILURE'
+  name: 'TypeError'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-t51/Durio-desktop/apps/desktop/src/bufferView.test.ts:334:35)
+    async Test.run (node:internal/test_runner/test:1409:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+# Subtest: an unsaved buffer is kept as a draft with its base version, and the draft goes once it is saved
+not ok 12 - an unsaved buffer is kept as a draft with its base version, and the draft goes once it is saved
+  ---
+  duration_ms: 0.182083
+  type: 'test'
+  location: '/Users/nineofour/.codex/worktrees/durio-p1-t51/Durio-desktop/apps/desktop/src/bufferView.test.ts:347:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+    + undefined
+    - {
+    -   base: {
+    -     sha256: 'aaa',
+    -     size: 3
+    -   },
+    -   encoding: 'utf8',
+    -   eol: 'lf',
+    -   path: '/ws/a.ts',
+    -   target: '/ws/a.ts',
+    -   text: 'mine\n',
+    -   workspaceId: 'w1'
+    - }
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    workspaceId: 'w1'
+    path: '/ws/a.ts'
+    target: '/ws/a.ts'
+    base:
+      sha256: 'aaa'
+      size: 3
+    encoding: 'utf8'
+    eol: 'lf'
+    text: |-
+      mine
+      
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-t51/Durio-desktop/apps/desktop/src/bufferView.test.ts:353:10)
+    async Test.run (node:internal/test_runner/test:1409:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+# Subtest: undoing back to the saved text drops the draft; a clean tab never writes one
+not ok 13 - undoing back to the saved text drops the draft; a clean tab never writes one
+  ---
+  duration_ms: 0.144292
+  type: 'test'
+  location: '/Users/nineofour/.codex/worktrees/durio-p1-t51/Durio-desktop/apps/desktop/src/bufferView.test.ts:367:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+    + []
+    - [
+    -   '/ws/a.ts'
+    - ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: '/ws/a.ts'
+  actual:
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-t51/Durio-desktop/apps/desktop/src/bufferView.test.ts:379:10)
+    async Test.run (node:internal/test_runner/test:1409:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+# Subtest: a draft that cannot be kept is reported: the buffer would not survive a forced exit
+not ok 14 - a draft that cannot be kept is reported: the buffer would not survive a forced exit
+  ---
+  duration_ms: 0.105458
+  type: 'test'
+  location: '/Users/nineofour/.codex/worktrees/durio-p1-t51/Durio-desktop/apps/desktop/src/bufferView.test.ts:382:1'
+  failureType: 'testCodeFailure'
+  error: "Cannot read properties of undefined (reading 'text')"
+  code: 'ERR_TEST_FAILURE'
+  name: 'TypeError'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-t51/Durio-desktop/apps/desktop/src/bufferView.test.ts:392:32)
+    async Test.run (node:internal/test_runner/test:1409:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+# Subtest: after a forced exit, drafts come back as unsaved recovered tabs without writing the disk
+not ok 15 - after a forced exit, drafts come back as unsaved recovered tabs without writing the disk
+  ---
+  duration_ms: 0.118292
+  type: 'test'
+  location: '/Users/nineofour/.codex/worktrees/durio-p1-t51/Durio-desktop/apps/desktop/src/bufferView.test.ts:403:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+    + []
+    - [
+    -   'w1'
+    - ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: 'w1'
+  actual:
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-t51/Durio-desktop/apps/desktop/src/bufferView.test.ts:413:10)
+    async Test.run (node:internal/test_runner/test:1409:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+# Subtest: damaged or unreadable recovery material is shown, not silently skipped
+not ok 16 - damaged or unreadable recovery material is shown, not silently skipped
+  ---
+  duration_ms: 0.090208
+  type: 'test'
+  location: '/Users/nineofour/.codex/worktrees/durio-p1-t51/Durio-desktop/apps/desktop/src/bufferView.test.ts:425:1'
+  failureType: 'testCodeFailure'
+  error: "Cannot read properties of undefined (reading 'tabs')"
+  code: 'ERR_TEST_FAILURE'
+  name: 'TypeError'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-t51/Durio-desktop/apps/desktop/src/bufferView.test.ts:432:28)
+    async Test.run (node:internal/test_runner/test:1409:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+# Subtest: without unsaved buffers a task is sent without asking
+ok 17 - without unsaved buffers a task is sent without asking
+  ---
+  duration_ms: 0.073583
+  type: 'test'
+  ...
+# Subtest: with unsaved buffers sending waits for a choice; cancelling records the decision and sends nothing
+not ok 18 - with unsaved buffers sending waits for a choice; cancelling records the decision and sends nothing
+  ---
+  duration_ms: 0.097417
+  type: 'test'
+  location: '/Users/nineofour/.codex/worktrees/durio-p1-t51/Durio-desktop/apps/desktop/src/bufferView.test.ts:458:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    
+    true !== false
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: false
+  actual: true
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-t51/Durio-desktop/apps/desktop/src/bufferView.test.ts:463:10)
+    async Test.run (node:internal/test_runner/test:1409:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+# Subtest: using only the disk version sends, keeps the buffer and keeps saying the task did not include it
+not ok 19 - using only the disk version sends, keeps the buffer and keeps saying the task did not include it
+  ---
+  duration_ms: 0.1035
+  type: 'test'
+  location: '/Users/nineofour/.codex/worktrees/durio-p1-t51/Durio-desktop/apps/desktop/src/bufferView.test.ts:477:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    
+    false !== true
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-t51/Durio-desktop/apps/desktop/src/bufferView.test.ts:483:10)
+    async Test.run (node:internal/test_runner/test:1409:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+# Subtest: saving before sending saves every unsaved buffer under the recorded decision
+not ok 20 - saving before sending saves every unsaved buffer under the recorded decision
+  ---
+  duration_ms: 0.101084
+  type: 'test'
+  location: '/Users/nineofour/.codex/worktrees/durio-p1-t51/Durio-desktop/apps/desktop/src/bufferView.test.ts:491:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    
+    false !== true
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-t51/Durio-desktop/apps/desktop/src/bufferView.test.ts:499:10)
+    async Test.run (node:internal/test_runner/test:1409:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+# Subtest: a save that fails before sending does not send and keeps the gate open with the reason
+not ok 21 - a save that fails before sending does not send and keeps the gate open with the reason
+  ---
+  duration_ms: 0.114333
+  type: 'test'
+  location: '/Users/nineofour/.codex/worktrees/durio-p1-t51/Durio-desktop/apps/desktop/src/bufferView.test.ts:511:1'
+  failureType: 'testCodeFailure'
+  error: "Cannot read properties of undefined (reading 'problem')"
+  code: 'ERR_TEST_FAILURE'
+  name: 'TypeError'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-t51/Durio-desktop/apps/desktop/src/bufferView.test.ts:520:34)
+    async Test.run (node:internal/test_runner/test:1409:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+# Subtest: a decision that cannot be recorded sends nothing and saves nothing
+not ok 22 - a decision that cannot be recorded sends nothing and saves nothing
+  ---
+  duration_ms: 0.082375
+  type: 'test'
+  location: '/Users/nineofour/.codex/worktrees/durio-p1-t51/Durio-desktop/apps/desktop/src/bufferView.test.ts:524:1'
+  failureType: 'testCodeFailure'
+  error: "Cannot read properties of undefined (reading 'problem')"
+  code: 'ERR_TEST_FAILURE'
+  name: 'TypeError'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-t51/Durio-desktop/apps/desktop/src/bufferView.test.ts:536:34)
+    async Test.run (node:internal/test_runner/test:1409:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+# Subtest: a host write over an unsaved buffer waits for the user and never chooses on its own
+not ok 23 - a host write over an unsaved buffer waits for the user and never chooses on its own
+  ---
+  duration_ms: 0.117333
+  type: 'test'
+  location: '/Users/nineofour/.codex/worktrees/durio-p1-t51/Durio-desktop/apps/desktop/src/bufferView.test.ts:546:1'
+  failureType: 'testCodeFailure'
+  error: "Cannot read properties of undefined (reading 'files')"
+  code: 'ERR_TEST_FAILURE'
+  name: 'TypeError'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-t51/Durio-desktop/apps/desktop/src/bufferView.test.ts:553:43)
+    async Test.run (node:internal/test_runner/test:1409:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+# Subtest: save and continue saves under the request before answering; a failed save does not answer
+not ok 24 - save and continue saves under the request before answering; a failed save does not answer
+  ---
+  duration_ms: 0.103875
+  type: 'test'
+  location: '/Users/nineofour/.codex/worktrees/durio-p1-t51/Durio-desktop/apps/desktop/src/bufferView.test.ts:559:1'
+  failureType: 'testCodeFailure'
+  error: "Cannot read properties of undefined (reading 'problem')"
+  code: 'ERR_TEST_FAILURE'
+  name: 'TypeError'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-t51/Durio-desktop/apps/desktop/src/bufferView.test.ts:568:34)
+    async Test.run (node:internal/test_runner/test:1409:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+# Subtest: discarding reloads the buffer from disk before answering; writing first keeps the buffer
+not ok 25 - discarding reloads the buffer from disk before answering; writing first keeps the buffer
+  ---
+  duration_ms: 0.089209
+  type: 'test'
+  location: '/Users/nineofour/.codex/worktrees/durio-p1-t51/Durio-desktop/apps/desktop/src/bufferView.test.ts:577:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    
+    true !== false
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: false
+  actual: true
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-t51/Durio-desktop/apps/desktop/src/bufferView.test.ts:584:10)
+    async Test.run (node:internal/test_runner/test:1409:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+# Subtest: a withdrawn host write closes its question
+not ok 26 - a withdrawn host write closes its question
+  ---
+  duration_ms: 0.057709
+  type: 'test'
+  location: '/Users/nineofour/.codex/worktrees/durio-p1-t51/Durio-desktop/apps/desktop/src/bufferView.test.ts:594:1'
+  failureType: 'testCodeFailure'
+  error: "Cannot read properties of undefined (reading 'hostGate')"
+  code: 'ERR_TEST_FAILURE'
+  name: 'TypeError'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-t51/Durio-desktop/apps/desktop/src/bufferView.test.ts:600:24)
+    async Test.run (node:internal/test_runner/test:1409:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+# Subtest: the watch state says when external changes are only found on save and resync
+not ok 27 - the watch state says when external changes are only found on save and resync
+  ---
+  duration_ms: 0.064291
+  type: 'test'
+  location: '/Users/nineofour/.codex/worktrees/durio-p1-t51/Durio-desktop/apps/desktop/src/bufferView.test.ts:605:1'
+  failureType: 'testCodeFailure'
+  error: "Cannot read properties of undefined (reading 'sync')"
+  code: 'ERR_TEST_FAILURE'
+  name: 'TypeError'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-t51/Durio-desktop/apps/desktop/src/bufferView.test.ts:609:33)
+    async Test.run (node:internal/test_runner/test:1409:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+1..27
+# tests 27
+# suites 0
+# pass 2
+# fail 25
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 172.9195

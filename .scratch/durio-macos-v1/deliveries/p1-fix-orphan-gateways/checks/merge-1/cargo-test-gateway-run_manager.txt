@@ -1,0 +1,148 @@
+   Compiling objc2-exception-helper v0.1.1
+   Compiling ring v0.17.14
+   Compiling libsqlite3-sys v0.35.0
+   Compiling objc2 v0.6.5
+   Compiling objc2-core-foundation v0.3.2
+   Compiling block2 v0.6.2
+   Compiling dispatch2 v0.3.1
+   Compiling objc2-foundation v0.3.2
+   Compiling objc2-core-services v0.3.2
+   Compiling notify v8.2.1
+   Compiling rcgen v0.14.10
+   Compiling rusqlite v0.37.0
+   Compiling objc2-quartz-core v0.3.2
+   Compiling objc2-app-kit v0.3.2
+   Compiling objc2-web-kit v0.3.2
+   Compiling tao v0.37.2
+   Compiling window-vibrancy v0.8.1
+   Compiling muda v0.20.0
+   Compiling rfd v0.17.2
+   Compiling wry v0.57.1
+   Compiling tauri-runtime v2.12.2
+   Compiling tauri-runtime-wry v2.12.3
+   Compiling tauri v2.12.5
+   Compiling durio-desktop v0.1.0 (/Users/nineofour/.codex/worktrees/durio-p1-fix-orphans/Durio-desktop/apps/desktop/src-tauri)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 15.61s
+     Running unittests src/main.rs (target/debug/deps/durio_desktop-9a6c1ab48096fe37)
+
+running 112 tests
+test gateway::tests::exit_before_handshake_is_reported_with_the_exit_status ... ok
+test gateway::tests::control_token_is_redacted_from_gateway_logs ... ok
+test gateway::tests::fake_gateways_then_killed_test_process ... ignored, 由 fake_gateways_do_not_outlive_a_killed_test_process 以子进程运行
+test gateway::tests::after_the_handshake_host_frames_reach_the_gateway_and_its_frames_reach_the_host ... ok
+test gateway::tests::frames_cannot_be_sent_once_the_gateway_is_gone ... ok
+test gateway::tests::a_panicking_test_takes_its_fake_gateways_down_with_it ... ok
+test gateway::tests::both_output_streams_reach_the_log_as_complete_records ... ok
+test gateway::tests::a_gateway_that_exits_on_terminate_is_not_killed_and_shutdown_returns_promptly ... ok
+test gateway::tests::missing_runtime_is_reported_as_such ... ok
+test gateway::tests::a_frame_that_breaks_the_protocol_after_the_handshake_disconnects_the_gateway ... ok
+test gateway::tests::incompatible_protocol_version_is_rejected_with_both_versions ... ok
+test gateway::tests::every_published_status_carries_a_newer_revision ... ok
+test gateway::tests::real_gateway_then_killed_host_process ... ignored, 由 real_gateway_exits_when_its_host_process_is_killed 以子进程运行
+test gateway::tests::gateway_exit_after_connecting_is_observed_as_disconnected ... ok
+kill: 85167: No such process
+test gateway::tests::gateway_closing_the_channel_while_alive_is_disconnected_and_collected ... ok
+test gateway::tests::hello_carrying_the_token_is_rejected_without_echoing_it ... ok
+test gateway::tests::after_the_handshake_the_socket_only_opens_tool_output_reads_of_this_instance ... ok
+kill: 85187: No such process
+test gateway::tests::real_gateway_connects_on_pinned_node_and_declares_the_pi_sdk_it_loaded ... ok
+kill: 85190: No such process
+test gateway::tests::real_gateway_exits_when_the_host_disappears ... ok
+test gateway::tests::real_gateway_exits_when_its_host_process_is_killed ... ok
+test gateway::tests::the_log_writer_finishes_once_both_streams_close ... ok
+test gateway::tests::spawn_failure_releases_the_control_socket_and_a_retry_connects ... ok
+test gateway::tests::the_gateway_inherits_no_host_environment ... ok
+test gateway::tests::wrong_token_is_rejected_as_auth_failure ... ok
+test gateway::tests::the_log_writer_ends_only_after_its_last_line_is_on_disk ... ok
+kill: 85239: No such process
+test gateway::tests::silent_gateway_times_out_and_is_terminated ... ok
+test run_manager::tests::a_command_killed_by_a_signal_is_a_failed_exit_with_its_signal_kept ... ok
+test run_manager::tests::a_cancel_received_while_the_supervisor_fails_its_handshake_stays_on_the_call ... ok
+test run_manager::tests::a_cancel_that_loses_the_race_with_a_natural_exit_keeps_the_real_exit ... ok
+test run_manager::tests::a_batch_result_is_recorded_before_the_next_overlapping_writer_takes_ownership ... ok
+test run_manager::tests::a_cancel_while_the_supervisor_is_starting_is_kept_and_the_command_never_runs ... ok
+kill: 85197: No such process
+test gateway::tests::shutdown_collects_descendants_that_ignore_terminate_after_the_leader_exits ... ok
+test gateway::tests::shutdown_returns_only_after_every_line_the_gateway_printed_is_in_the_log ... ok
+test run_manager::tests::a_credential_from_the_keychain_reaches_only_the_upstream_and_the_run_records_its_source ... ok
+test run_manager::tests::a_gateway_that_goes_away_mid_run_fails_the_run_at_the_gateway_stage ... ok
+test gateway::tests::terminate_kills_only_a_group_that_ignores_terminate ... ok
+test run_manager::tests::a_gap_the_relay_detects_while_a_call_prepares_stops_it_before_the_host_hears_of_it ... ok
+test run_manager::tests::a_command_runs_inside_the_boundary_with_the_registered_tools_and_nothing_else ... ok
+test gateway::tests::a_group_that_cannot_be_probed_is_not_reported_as_collected ... ok
+test run_manager::tests::a_panicking_test_takes_its_fake_gateway_down_with_it ... ok
+test run_manager::tests::a_missing_record_reads_as_missing_but_a_damaged_one_is_reported ... ok
+test run_manager::tests::a_gap_landing_between_the_dispatch_check_and_the_enqueue_never_lets_the_command_through ... ok
+test run_manager::tests::a_non_zero_exit_stays_a_failed_command_in_the_record_while_pi_explains_it ... ok
+test run_manager::tests::a_queued_command_whose_call_is_cancelled_leaves_the_queue_and_never_runs ... ok
+test run_manager::tests::a_gateway_loss_between_the_dispatch_check_and_the_enqueue_never_lets_the_command_through ... ok
+test run_manager::tests::a_refused_model_id_keeps_runs_blocked_and_the_reason_shown_never_carries_the_credential ... ok
+test run_manager::tests::a_read_in_flight_is_cut_off_when_the_run_ends ... ok
+test run_manager::tests::a_host_record_failure_between_the_dispatch_check_and_the_enqueue_never_lets_the_command_through ... ok
+test run_manager::tests::a_read_in_flight_is_cut_off_when_the_run_stops_for_a_gap ... ok
+test run_manager::tests::a_relay_gap_after_dispatch_preserves_the_real_exit_before_the_host_hears_of_it ... ok
+test run_manager::tests::a_run_in_a_workspace_whose_folder_became_unavailable_is_refused_by_the_host ... ok
+test run_manager::tests::a_run_in_a_workspace_whose_folder_was_replaced_is_refused_by_the_host ... ok
+test run_manager::tests::a_relay_token_that_does_not_match_never_reaches_the_upstream ... ok
+test run_manager::tests::a_relay_gap_that_cannot_be_saved_still_stops_a_preparing_call ... ok
+test run_manager::tests::a_repeated_request_for_a_call_still_in_progress_neither_runs_nor_answers_for_it ... ok
+test run_manager::tests::a_run_in_a_workspace_whose_folder_only_had_its_times_changed_is_accepted ... ok
+test run_manager::tests::a_relay_gap_between_the_dispatch_check_and_the_enqueue_never_lets_the_command_through ... ok
+test run_manager::tests::a_trace_gap_asks_the_gateway_to_stop_the_run ... ok
+test run_manager::tests::a_supervisor_lost_mid_command_leaves_the_result_unknown_and_runs_nothing_again ... ok
+test run_manager::tests::a_second_command_in_the_same_run_reuses_its_open_batch_instead_of_waiting_for_itself ... ok
+test run_manager::tests::a_supervisor_that_fails_its_handshake_without_a_cancel_records_no_stop_request ... ok
+test run_manager::tests::a_toolchain_that_stops_matching_after_the_run_began_keeps_its_command_from_running ... ok
+test run_manager::tests::a_run_ending_between_the_dispatch_check_and_the_enqueue_never_lets_the_command_through ... ok
+test run_manager::tests::fake_gateway_fixture_then_killed_test_process ... ignored, 由 a_fake_gateway_does_not_outlive_a_killed_test_process 以子进程运行
+test run_manager::tests::a_run_in_an_overlapping_workspace_waits_for_write_ownership_then_takes_the_first_runs_result_as_its_baseline ... ok
+test run_manager::tests::after_a_record_failure_a_call_still_preparing_is_never_dispatched ... ok
+test run_manager::tests::an_input_runs_real_pi_through_the_relay_and_its_trace_reads_back_from_the_store ... ok
+test run_manager::tests::an_incomplete_baseline_blocks_the_batch_and_the_command_never_runs ... ok
+test run_manager::tests::an_unreadable_report_for_a_run_that_already_ended_changes_nothing ... ok
+test run_manager::tests::an_unsaved_relay_gap_after_dispatch_still_preserves_the_real_exit ... ok
+test run_manager::tests::no_run_starts_after_a_failed_isolation_self_check_and_the_reason_stays_visible ... ok
+test run_manager::tests::no_run_starts_while_the_toolchain_is_unregistered_or_no_longer_matches ... ok
+test run_manager::tests::once_a_run_has_ended_its_relay_token_no_longer_works ... ok
+test run_manager::tests::replay::a_changed_repeat_of_an_event_is_a_conflict_and_never_takes_effect ... ok
+test run_manager::tests::a_fake_gateway_does_not_outlive_a_killed_test_process ... ok
+test run_manager::tests::replay::accepted_then_killed_child_process ... ignored, 由 an_accepted_submission_survives_a_forced_exit_of_the_host 以子进程运行
+test run_manager::tests::replay::a_reopened_view_reads_the_output_recorded_so_far ... ok
+test run_manager::tests::an_unsaved_relay_gap_between_the_dispatch_check_and_the_enqueue_never_lets_the_command_through ... ok
+test run_manager::tests::replay::an_event_stream_acks_only_its_contiguous_prefix_and_lists_what_is_still_missing ... ok
+test run_manager::tests::output_that_does_not_match_its_blob_is_never_given_to_pi ... ok
+test run_manager::tests::pi_runs_a_shell_command_once_in_the_workspace_through_the_host_and_replies_from_its_result ... ok
+test run_manager::tests::output_beyond_pis_truncation_is_kept_whole_while_the_model_view_shows_what_pi_sent ... ok
+test run_manager::tests::provider_output_and_failure_details_are_redacted_before_storage_and_the_ui ... ok
+test run_manager::tests::replay::events_still_missing_when_the_gateway_goes_away_stay_recorded_gaps ... ok
+test run_manager::tests::replay::events_out_of_order_take_effect_in_order_repeats_take_effect_once_and_acks_follow_what_is_committed ... ok
+test run_manager::tests::replay::an_accepted_submission_survives_a_forced_exit_of_the_host ... ok
+test run_manager::tests::ui_events_map_to_their_tauri_event_names_and_payloads ... ok
+test run_manager::tests::replay::a_repeated_submission_gets_its_original_run_back_and_its_command_runs_once ... ok
+test run_manager::tests::replay::a_missing_event_stays_a_recorded_gap_and_nothing_is_made_up_for_it_from_the_final_snapshot ... ok
+test run_manager::tests::replay::after_an_event_cannot_be_recorded_the_running_command_still_ends_and_the_run_winds_down ... ok
+test run_manager::tests::replay::when_an_event_cannot_be_recorded_no_command_or_model_request_depends_on_it ... ok
+test run_manager::tests::the_gateway_never_receives_the_upstream_credential_and_shown_metadata_is_redacted ... ok
+test run_manager::tests::the_first_command_runs_only_after_a_change_batch_holds_a_complete_baseline_of_what_was_there ... ok
+test run_manager::tests::when_a_refused_start_cannot_be_recorded_its_run_stops_and_nothing_follows ... ok
+test run_manager::tests::upstream_faults_through_real_pi_keep_what_was_received_and_never_claim_success ... ok
+test run_manager::tests::when_a_gateway_loss_cannot_be_recorded_its_runs_show_the_gap_and_their_commands_are_collected ... ok
+test run_manager::tests::replay::gateway_events_replayed_mid_run_and_after_it_take_effect_once_and_never_run_a_command_again ... ok
+test run_manager::tests::the_read_seam_hands_out_only_a_recorded_output_of_that_call_while_the_run_may_read ... ok
+test run_manager::tests::what_a_command_left_on_disk_becomes_its_batch_result_and_is_reviewed_by_version ... ok
+test run_manager::tests::when_the_host_cannot_record_run_status_it_shows_the_gap_and_stops_the_run ... ok
+test gateway::tests::fake_gateways_do_not_outlive_a_killed_test_process ... ok
+test run_manager::tests::when_the_baseline_cannot_be_recorded_the_command_never_runs_and_the_batch_shows_no_baseline ... ok
+test run_manager::tests::when_the_change_batch_cannot_be_recorded_the_command_never_runs ... ok
+test run_manager::tests::when_the_gateway_dies_mid_command_the_command_and_supervisor_are_collected ... ok
+test run_manager::tests::when_the_host_cannot_read_back_the_saved_output_nothing_follows_the_command ... ok
+test run_manager::tests::when_the_tool_call_cannot_be_registered_the_command_never_runs_and_nothing_follows ... ok
+test run_manager::tests::when_the_proposing_response_cannot_be_saved_the_call_is_neither_registered_nor_run ... ok
+test run_manager::tests::when_the_host_stops_a_run_mid_command_pi_cancels_it_and_the_command_is_stopped ... ok
+test run_manager::tests::when_the_tool_result_cannot_be_saved_it_is_not_released_to_pi_or_the_model ... ok
+test run_manager::tests::when_the_trace_cannot_be_recorded_the_run_stops_and_shows_the_gap ... ok
+test run_manager::tests::without_a_model_service_or_a_pi_capable_gateway_no_run_is_accepted ... ok
+test run_manager::tests::without_a_supervisor_the_command_is_not_run_by_anyone_else ... ok
+
+test result: ok. 108 passed; 0 failed; 4 ignored; 0 measured; 299 filtered out; finished in 13.84s
+

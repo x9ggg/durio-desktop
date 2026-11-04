@@ -1,0 +1,8 @@
+
+running 3 tests
+test run_manager::tests::stop::stopping_a_run_paused_at_the_dispatch_point_answers_the_held_call_without_dispatching_it ... ok
+test run_manager::tests::stop::stopping_a_run_whose_finished_result_is_held_by_the_pause_hands_it_over_and_ends ... ok
+test run_manager::tests::stop::revoking_an_approval_given_while_paused_refuses_the_held_call_and_the_pause_stays ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 469 filtered out; finished in 1.50s
+

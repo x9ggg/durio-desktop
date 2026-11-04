@@ -1,0 +1,26 @@
+
+running 21 tests
+test turn_context::tests::the_verification_plan_reaches_the_model_with_the_project_facts_and_is_recorded_as_sent ... ok
+test verification::tests::a_command_matches_the_plan_item_with_the_same_command_only ... ok
+test verification::tests::a_user_adjustment_is_versioned_and_kept_when_the_plan_is_discovered_again ... ok
+test verification::tests::checks_are_selected_by_the_impact_of_the_latest_changes ... ok
+test verification::tests::only_a_clean_pass_on_stable_inputs_concludes_passed ... ok
+test verification::tests::outcomes_separate_assertion_failures_infrastructure_missing_output_zero_tests_and_required_skips ... ok
+test verification::tests::problems_are_located_in_workspace_files_from_common_output_formats ... ok
+test verification::tests::project_text_adds_sources_but_never_lowers_or_removes_a_check ... ok
+test verification::tests::the_brief_lists_each_check_with_its_command_and_says_what_exit_0_does_not_prove ... ok
+test verification::tests::the_input_manifest_follows_the_listing_rules_and_drift_separates_changed_from_created ... ok
+test verification::tests::the_plan_comes_from_the_requirement_scripts_instructions_readme_and_config_with_sources ... ok
+test verification::tests::without_a_usable_test_entry_the_test_item_has_no_command_and_says_why ... ok
+test store::verification::tests::the_latest_run_of_a_workspace_names_its_task_and_root ... ok
+test store::verification::tests::discovered_plans_are_versioned_per_task_and_an_unchanged_discovery_keeps_the_latest ... ok
+test store::verification::tests::an_adjustment_is_written_only_on_top_of_the_version_the_user_saw ... ok
+test store::verification::tests::a_check_is_read_back_with_the_command_execution_and_output_of_its_tool_call ... ok
+test store::verification::tests::upgrading_from_before_ticket_67_keeps_the_runs_and_starts_without_plans_or_checks ... ok
+test run_manager::tests::verification::a_missing_package_manager_is_an_infrastructure_failure_and_stays_unverified ... ok
+test run_manager::tests::verification::an_adjusted_check_classifies_a_failing_report_and_the_problems_panel_tracks_its_files ... ok
+test run_manager::tests::verification::a_check_that_rewrites_its_inputs_or_claims_success_changes_neither_the_plan_nor_the_conclusion ... ok
+test run_manager::tests::verification::a_planned_check_run_by_pi_is_evidence_bound_to_its_tool_call_inputs_environment_and_exit ... ok
+
+test result: ok. 21 passed; 0 failed; 0 ignored; 0 measured; 576 filtered out; finished in 4.11s
+

@@ -1,0 +1,40 @@
+# 票 55 隔离副本 /private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/t55/wt（14e5c6ea＋CRAP 拆分）；mutator --no-coverage --mutate-all --timeout-factor 3 --max-workers 3；测试命令 cargo test -p durio-supervisor
+Wrote /private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/t55/wt/.metrics/mutate/durio_supervisor.edn
+Wrote /private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/t55/wt/.metrics/mutate/durio_supervisor/Exec.edn
+Wrote /private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/t55/wt/.metrics/mutate/durio_supervisor/Running.edn
+Wrote /private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/t55/wt/.metrics/mutate/durio_supervisor.edn
+Wrote /private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/t55/wt/.metrics/mutate/durio_supervisor/Exec.edn
+Wrote /private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/t55/wt/.metrics/mutate/durio_supervisor/Running.edn
+Wrote /private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/t55/wt/.metrics/mutate/durio_supervisor/seatbelt.edn
+KILLED    crates/supervisor/src/main.rs:44 0 -> 1
+KILLED    crates/supervisor/src/main.rs:49 false -> true
+KILLED    crates/supervisor/src/main.rs:59 true -> false
+KILLED    crates/supervisor/src/main.rs:82 true -> false
+SURVIVED  crates/supervisor/src/main.rs:239 0 -> 1
+KILLED    crates/supervisor/src/main.rs:239 == -> !=
+KILLED    crates/supervisor/src/main.rs:239 0 -> 1
+SURVIVED  crates/supervisor/src/seatbelt.rs:141 1 -> 0
+SURVIVED  crates/supervisor/src/seatbelt.rs:143 delete !
+Function     Namespace                   Killed  Survived  Uncovered  Sites   Score
+-----------------------------------------------------------------------------------
+connect      durio_supervisor                 0         0          0      0    n/a
+kill         durio_supervisor::Running        0         0          0      0    n/a
+kill_all     durio_supervisor::Running        0         0          0      0    n/a
+literals     durio_supervisor::seatbelt       0         0          0      0    n/a
+main         durio_supervisor                 0         0          0      0    n/a
+next_command durio_supervisor                 0         0          0      0    n/a
+profile      durio_supervisor::seatbelt       0         0          0      0    n/a
+quoted       durio_supervisor::seatbelt       0         0          0      0    n/a
+run          durio_supervisor::Exec           0         0          0      0    n/a
+sandboxed    durio_supervisor                 0         0          0      0    n/a
+serve        durio_supervisor                 0         0          0      0    n/a
+subpaths     durio_supervisor::seatbelt       0         0          0      0    n/a
+write_frame  durio_supervisor                 0         0          0      0    n/a
+ancestors    durio_supervisor::seatbelt       0         2          0      2   0.0%
+execute      durio_supervisor                 2         1          0      3  66.7%
+accept       durio_supervisor::Running        1         0          0      1 100.0%
+lock         durio_supervisor::Running        1         0          0      1 100.0%
+start        durio_supervisor::Running        1         0          0      1 100.0%
+stop         durio_supervisor                 1         0          0      1 100.0%
+-----------------------------------------------------------------------------------
+Total                                         6         3          0      9   66.7%

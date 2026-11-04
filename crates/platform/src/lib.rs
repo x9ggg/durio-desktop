@@ -9,10 +9,13 @@ use std::io;
 use std::path::{Path, PathBuf};
 use std::process::ExitStatus;
 
+mod group;
 #[cfg(target_os = "macos")]
 mod keychain;
 #[cfg(target_os = "macos")]
 mod macos;
+
+pub use group::{GroupStop, Leader, StopPlan, running_members, stop_group, stop_session};
 
 pub trait Platform {
     /// ① 随包 Node 在 sidecar 目录（`scripts/fetch-sidecars.mjs` 的输出）中的可执行文件。
@@ -24,6 +27,27 @@ pub trait Platform {
     /// ② 让子进程成为独立进程组的组长，之后可以整组收束。
     fn own_process_group(&self, command: &mut tokio::process::Command);
 
+    /// ② 交互进程（票 64）：子进程开一个新会话（也就成为新进程组的组长，可以整组收束）；`controlling_terminal`
+    /// 时把它的标准输出（须已是伪终端的从设备）设为该会话的控制终端。`pass` 在子进程里成为文件描述符 3，
+    /// 其余描述符照常在 exec 时关闭。
+    fn own_session(
+        &self,
+        command: &mut tokio::process::Command,
+        controlling_terminal: bool,
+        pass: std::os::fd::OwnedFd,
+    );
+
+    /// ② 新开一个伪终端，初始尺寸 `rows`×`cols`。
+    fn open_terminal(&self, rows: u16, cols: u16) -> io::Result<Terminal>;
+
+    /// ② 调整伪终端尺寸（经主设备）；前台进程组随之收到 SIGWINCH。
+    fn resize_terminal(
+        &self,
+        controller: std::os::fd::BorrowedFd<'_>,
+        rows: u16,
+        cols: u16,
+    ) -> io::Result<()>;
+
     /// ② 向以 `leader` 为组长的进程组发信号。组已不存在时返回 `Ok(false)`。
     fn signal_process_group(&self, leader: u32, signal: GroupSignal) -> io::Result<bool>;
 
@@ -33,6 +57,26 @@ pub trait Platform {
 
     /// ② 子进程如何结束。
     fn exit_cause(&self, status: ExitStatus) -> ExitCause;
+
+    /// ② 仍在运行的进程的身份与所在进程组。已退出（含尚未回收的僵尸）或不存在时为 `Ok(None)`；
+    /// 无权查看等其他失败返回 `Err`，调用方不能把它当作已退出。
+    fn running_process(&self, pid: u32) -> io::Result<Option<RunningProcess>>;
+
+    /// ② 进程组此刻的成员 pid，含已退出、尚未回收的成员。组不存在时为空。
+    fn process_group_members(&self, group: u32) -> io::Result<Vec<u32>>;
+
+    /// ② 会话 `session`（会话首进程的 pid）里此刻运行中的进程（已退出、尚未回收的不算）。会话不存在时为空。
+    /// 交互 shell 的作业控制会把作业放进各自的进程组，但它们仍在同一会话里（票 64）。
+    fn session_members(&self, session: u32) -> io::Result<Vec<u32>>;
+
+    /// ② 向单个进程发信号。进程已不存在时返回 `Ok(false)`。
+    fn signal_process(&self, pid: u32, signal: GroupSignal) -> io::Result<bool>;
+
+    /// ② 子进程 `pid` 是否已退出。只观察、不回收：回收之前它的 pid（也是它所在组的组号）不会被复用。
+    fn child_exited(&self, pid: u32) -> io::Result<bool>;
+
+    /// ② 阻塞到子进程 `pid` 退出为止；同样只观察、不回收。在阻塞线程上调用。
+    fn wait_child_exited(&self, pid: u32) -> io::Result<()>;
 
     /// ① 当前用户在账户记录中的主目录；不受 `HOME` 环境变量影响。
     fn user_home(&self) -> io::Result<PathBuf>;
@@ -63,6 +107,13 @@ pub trait Platform {
     /// ① 交给系统工具：用默认应用打开 `path`，或在访达（文件管理器）中显示它（`reveal`）。由用户发起，
     /// 以用户身份执行，不经执行隔离（票 22「入口与外部应用」、票 50 二进制信息卡）。
     fn open_externally(&self, path: &Path, reveal: bool) -> io::Result<()>;
+
+    /// ③ 把 `from` 改名为 `to`（不跟随链接）；`to` 已存在时失败（`AlreadyExists`），不覆盖。
+    /// 由用户在文件树中发起（票 22「用户文件操作」、票 52）。
+    fn rename_exclusive(&self, from: &Path, to: &Path) -> io::Result<()>;
+
+    /// ③ 把 `path`（不跟随链接）移到废纸篓，可在访达中恢复；不永久删除（票 22、票 52）。
+    fn move_to_trash(&self, path: &Path) -> io::Result<()>;
 }
 
 /// 目录对象的身份：所在的卷与卷内的对象编号。目录改名、在卷内移动或只改时间等元数据时不变；
@@ -110,12 +161,34 @@ pub enum AccessFailure {
     Other,
 }
 
+/// ② 一个伪终端：主设备（宿主一侧读写）与从设备（交给进程作标准输入输出）及从设备的路径。
+#[derive(Debug)]
+pub struct Terminal {
+    pub controller: std::os::fd::OwnedFd,
+    pub device: std::os::fd::OwnedFd,
+    pub path: PathBuf,
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum GroupSignal {
     /// 请求协作退出。
     Terminate,
     /// 强制终止。
     Kill,
+}
+
+/// ② 一个进程实例：pid 会被复用，与启动时刻（微秒）一起才识别同一个进程。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct ProcessIdentity {
+    pub pid: u32,
+    pub started_micros: u64,
+}
+
+/// ② 一个仍在运行的进程：它的身份与此刻所在的进程组。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct RunningProcess {
+    pub identity: ProcessIdentity,
+    pub group: u32,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

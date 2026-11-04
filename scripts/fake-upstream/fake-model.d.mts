@@ -2,7 +2,21 @@
 export declare const SCENARIOS: readonly string[];
 export declare const TOOL_SCENARIOS: Record<
   string,
-  { command: string; accepts: (output: string) => boolean; reply: string }
+  {
+    /** Pi 的工具名；没有时为 bash（以 `command` 等组成参数）。 */
+    tool?: string;
+    /** 非 bash 工具的调用参数。 */
+    args?: Record<string, unknown> | ((body: string) => Record<string, unknown>);
+    command?: string;
+    access?: { path: string; action: 'read' | 'write' }[];
+    purpose?: string;
+    timeout?: number;
+    next?: string;
+    /** 提出调用的响应流在第一个事件之后停住，直到 POST `/__fake/release`。 */
+    held?: boolean;
+    accepts: (output: string) => boolean;
+    reply: string | ((output: string) => string);
+  }
 >;
 export type CapturedRequest = {
   ts: string;

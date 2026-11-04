@@ -121,6 +121,11 @@ export function currentView(current: WorkspaceView | null | undefined): CurrentV
 
 const NOTICE_COLOR: Record<Tone, string> = { ok: 'text-ok', err: 'text-err', active: 'text-active' };
 
+/** 一行提示的文本与颜色；没有提示时为空文本（不占位）。 */
+export function noticeView(notice: Notice | undefined): { text: string; className: string } {
+  return { text: notice?.text ?? '', className: NOTICE_COLOR[notice?.tone ?? 'ok'] };
+}
+
 /** 工作台面板显示的内容；组件只按它渲染，空文本不占位。 */
 export function workbenchPanel(
   state: WorkbenchState,
@@ -133,7 +138,7 @@ export function workbenchPanel(
 } {
   return {
     button: { label: state.opening ? '正在选择…' : '打开文件夹…', disabled: state.opening },
-    notice: { text: state.notice?.text ?? '', className: NOTICE_COLOR[state.notice?.tone ?? 'ok'] },
+    notice: noticeView(state.notice),
     error: error ?? '',
     current: currentView(state.current),
   };

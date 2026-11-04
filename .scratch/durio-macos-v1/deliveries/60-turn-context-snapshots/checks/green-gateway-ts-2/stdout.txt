@@ -1,0 +1,208 @@
+TAP version 13
+# Subtest: sends the host-issued identity and stays connected until the host goes away
+ok 1 - sends the host-issued identity and stays connected until the host goes away
+  ---
+  duration_ms: 56.313959
+  type: 'test'
+  ...
+# Subtest: reports the rejection reason and does not treat it as connected
+ok 2 - reports the rejection reason and does not treat it as connected
+  ---
+  duration_ms: 1.125958
+  type: 'test'
+  ...
+# Subtest: control config names every missing variable
+ok 3 - control config names every missing variable
+  ---
+  duration_ms: 0.290958
+  type: 'test'
+  ...
+# Subtest: host frames that break the protocol end the channel with an explicit error, never as connected
+ok 4 - host frames that break the protocol end the channel with an explicit error, never as connected
+  ---
+  duration_ms: 5.66725
+  type: 'test'
+  ...
+# Subtest: a second welcome after the handshake is a protocol error, not silently ignored
+ok 5 - a second welcome after the handshake is a protocol error, not silently ignored
+  ---
+  duration_ms: 0.780833
+  type: 'test'
+  ...
+# Subtest: after the handshake run commands reach the handler and its events reach the host
+ok 6 - after the handshake run commands reach the handler and its events reach the host
+  ---
+  duration_ms: 201.250417
+  type: 'test'
+  ...
+# Subtest: run commands missing fields are protocol errors
+ok 7 - run commands missing fields are protocol errors
+  ---
+  duration_ms: 6.572792
+  type: 'test'
+  ...
+# Subtest: a tool result from the host is accepted only with its run, call and a complete result of a known kind
+ok 8 - a tool result from the host is accepted only with its run, call and a complete result of a known kind
+  ---
+  duration_ms: 0.340042
+  type: 'test'
+  ...
+# Subtest: declares the Pi SDK version it actually loaded
+ok 9 - declares the Pi SDK version it actually loaded
+  ---
+  duration_ms: 0.853875
+  type: 'test'
+  ...
+# Subtest: a text run streams Pi output and finishes with the reply
+ok 10 - a text run streams Pi output and finishes with the reply
+  ---
+  duration_ms: 89.415916
+  type: 'test'
+  ...
+# Subtest: the host-prepared context reaches Pi: instruction files, project facts and the earlier turns of the task
+ok 11 - the host-prepared context reaches Pi: instruction files, project facts and the earlier turns of the task
+  ---
+  duration_ms: 12.30025
+  type: 'test'
+  ...
+# Subtest: model failures are reported as failed at the model stage with what Pi saw
+ok 12 - model failures are reported as failed at the model stage with what Pi saw
+  ---
+  duration_ms: 23.342792
+  type: 'test'
+  ...
+# Subtest: the outcome follows the last assistant message, keeping streamed text when Pi stops short
+ok 13 - the outcome follows the last assistant message, keeping streamed text when Pi stops short
+  ---
+  duration_ms: 0.188625
+  type: 'test'
+  ...
+# Subtest: a bash call is handed to the host by its tool call id and Pi continues from the host result
+ok 14 - a bash call is handed to the host by its tool call id and Pi continues from the host result
+  ---
+  duration_ms: 16.622583
+  type: 'test'
+  ...
+# Subtest: a non-zero exit and a host failure both reach Pi as failed tool results
+ok 15 - a non-zero exit and a host failure both reach Pi as failed tool results
+  ---
+  duration_ms: 29.030583
+  type: 'test'
+  ...
+# Subtest: a bash call that is already aborted is never sent to the host
+ok 16 - a bash call that is already aborted is never sent to the host
+  ---
+  duration_ms: 0.428541
+  type: 'test'
+  ...
+# Subtest: aborting or timing out asks the host to stop the command and reports it the way Pi expects, whatever its exit
+ok 17 - aborting or timing out asks the host to stop the command and reports it the way Pi expects, whatever its exit
+  ---
+  duration_ms: 30.738917
+  type: 'test'
+  ...
+# Subtest: the host decides where and how the command runs: neither Pi cwd nor env is sent
+ok 18 - the host decides where and how the command runs: neither Pi cwd nor env is sent
+  ---
+  duration_ms: 0.426375
+  type: 'test'
+  ...
+# Subtest: an output that cannot be read back in full never reaches Pi and is reported to the host
+ok 19 - an output that cannot be read back in full never reaches Pi and is reported to the host
+  ---
+  duration_ms: 0.149833
+  type: 'test'
+  ...
+# Subtest: when the host refuses the output read the run stops without another model request
+ok 20 - when the host refuses the output read the run stops without another model request
+  ---
+  duration_ms: 9.147291
+  type: 'test'
+  ...
+# Subtest: aborting a run mid-command asks the host to stop it and the run does not complete
+ok 21 - aborting a run mid-command asks the host to stop it and the run does not complete
+  ---
+  duration_ms: 8.312041
+  type: 'test'
+  ...
+# Subtest: a run numbers its events 1, 2, 3… in the order the host receives them
+ok 22 - a run numbers its events 1, 2, 3… in the order the host receives them
+  ---
+  duration_ms: 9.243291
+  type: 'test'
+  ...
+# Subtest: while the host has not confirmed recorded events no new command is handed to it and the run is told to stop
+ok 23 - while the host has not confirmed recorded events no new command is handed to it and the run is told to stop
+  ---
+  duration_ms: 0.239916
+  type: 'test'
+  ...
+# Subtest: a run the host stops acknowledging is aborted instead of asking for its command
+ok 24 - a run the host stops acknowledging is aborted instead of asking for its command
+  ---
+  duration_ms: 14.145166
+  type: 'test'
+  ...
+# Subtest: an acknowledgement for a run that has already ended or never ran here is ignored
+ok 25 - an acknowledgement for a run that has already ended or never ran here is ignored
+  ---
+  duration_ms: 0.1915
+  type: 'test'
+  ...
+# Subtest: a run whose adapter fails while the host lags still reports its failure
+ok 26 - a run whose adapter fails while the host lags still reports its failure
+  ---
+  duration_ms: 0.347625
+  type: 'test'
+  ...
+# Subtest: each run numbers its events from 1 in the order they are sent
+ok 27 - each run numbers its events from 1 in the order they are sent
+  ---
+  duration_ms: 0.780958
+  type: 'test'
+  ...
+# Subtest: too many unacknowledged events make the stream lag and the run is told to stop
+ok 28 - too many unacknowledged events make the stream lag and the run is told to stop
+  ---
+  duration_ms: 0.159541
+  type: 'test'
+  ...
+# Subtest: an unacknowledged event older than the limit makes the stream lag
+ok 29 - an unacknowledged event older than the limit makes the stream lag
+  ---
+  duration_ms: 0.083458
+  type: 'test'
+  ...
+# Subtest: the full output is read back over a short connection that names the run, call, blob and read token
+ok 30 - the full output is read back over a short connection that names the run, call, blob and read token
+  ---
+  duration_ms: 4.544
+  type: 'test'
+  ...
+# Subtest: a refused read fails with the host reason and yields no content
+ok 31 - a refused read fails with the host reason and yields no content
+  ---
+  duration_ms: 0.985958
+  type: 'test'
+  ...
+# Subtest: anything short of the exact referenced bytes is a failure, never partial content
+ok 32 - anything short of the exact referenced bytes is a failure, never partial content
+  ---
+  duration_ms: 5.859334
+  type: 'test'
+  ...
+# Subtest: a host that cannot be reached is a failure
+ok 33 - a host that cannot be reached is a failure
+  ---
+  duration_ms: 0.74875
+  type: 'test'
+  ...
+1..33
+# tests 33
+# suites 0
+# pass 33
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1203.784209

@@ -1,0 +1,11 @@
+2026-11-04T00:21:42.703Z ok toolResult=-
+2026-11-04T00:22:41.262Z gated-write toolResult=-
+2026-11-04T00:23:54.083Z gated-write toolResult=call_synthetic_gated-write
+2026-11-04T00:24:39.536Z shell-slow toolResult=-
+2026-11-04T00:25:06.586Z gated-write toolResult=-
+2026-11-04T00:25:09.644Z shell-slow toolResult=call_synthetic_shell-slow
+2026-11-04T00:25:09.806Z gated-write toolResult=call_synthetic_gated-write
+2026-11-04T00:25:45.651Z shell-gated toolResult=-
+2026-11-04T00:26:16.933Z gated-write toolResult=-
+2026-11-04T00:27:45.834Z shell-gated toolResult=call_synthetic_shell-gated
+2026-11-04T00:27:46.036Z gated-write toolResult=call_synthetic_gated-write

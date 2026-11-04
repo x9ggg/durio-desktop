@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "verdict": "KILLED",
+  "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+  "baseline": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-t59/Durio-desktop/.scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/manual-mutants/base/receipt.json",
+    "sha256": "7e5b6bc477426833d7ad96228bd00b2ddbc62c964749dc01257ae40e99e3903a"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-t59/Durio-desktop/.scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/manual-mutants/m5-release-closes-at-once/receipt.json",
+    "sha256": "da031813c548e4dbae05243e9feb93c129de5d1aded763a97501aeab8e869c72"
+  },
+  "actualChanges": [
+    "apps/desktop/src-tauri/src/run_manager.rs"
+  ],
+  "failureContains": [
+    "the command's real end is kept"
+  ],
+  "killedBy": [
+    "run_manager::tests::when_the_gateway_dies_mid_command_the_command_and_supervisor_are_collected"
+  ]
+}

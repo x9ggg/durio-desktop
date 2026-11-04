@@ -1,0 +1,73 @@
+TAP version 13
+# Subtest: a file durio is writing carries a busy mark that follows the host, and only for the current workspace
+not ok 1 - a file durio is writing carries a busy mark that follows the host, and only for the current workspace
+  ---
+  duration_ms: 1.886208
+  type: 'test'
+  location: '/Users/nineofour/.codex/worktrees/durio-p1-t61/Durio-desktop/apps/desktop/src/fileTreeView.test.ts:498:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    what the host reports when the tree attaches
+    + actual - expected
+    
+    + []
+    - [
+    -   'src/app.ts'
+    - ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: 'src/app.ts'
+  actual:
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-t61/Durio-desktop/apps/desktop/src/fileTreeView.test.ts:507:10)
+    async Test.run (node:internal/test_runner/test:1409:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3)
+  ...
+# Subtest: renaming, deleting or creating over a file durio is writing warns first; waiting does nothing, going ahead performs it
+not ok 2 - renaming, deleting or creating over a file durio is writing warns first; waiting does nothing, going ahead performs it
+  ---
+  duration_ms: 0.644
+  type: 'test'
+  location: '/Users/nineofour/.codex/worktrees/durio-p1-t61/Durio-desktop/apps/desktop/src/fileTreeView.test.ts:516:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    nothing is renamed before the user decides
+    + actual - expected
+    
+    + [
+    +   {
+    +     kind: 'rename',
+    +     name: 'main.ts',
+    +     object: 'obj:src/app.ts',
+    +     path: 'src/app.ts'
+    +   }
+    + ]
+    - []
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual:
+    0:
+      kind: 'rename'
+      path: 'src/app.ts'
+      object: 'obj:src/app.ts'
+      name: 'main.ts'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-t61/Durio-desktop/apps/desktop/src/fileTreeView.test.ts:524:10)
+    async Test.run (node:internal/test_runner/test:1409:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+1..2
+# tests 2
+# suites 0
+# pass 0
+# fail 2
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 124.405375

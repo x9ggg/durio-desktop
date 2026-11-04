@@ -1,0 +1,15 @@
+{
+  "argv": ["cargo", "test", "-p", "durio-desktop", "store::turns::tests", "--", "--color", "never"],
+  "parser": "cargo",
+  "phase": "red",
+  "inputs": ["apps/desktop/src-tauri/src", "crates", "Cargo.toml", "Cargo.lock"],
+  "expectedTests": [
+    "store::turns::tests::a_follow_up_input_continues_the_task_in_its_session_as_a_new_turn_and_run",
+    "store::turns::tests::a_task_that_cannot_take_the_next_turn_refuses_it_and_leaves_nothing_behind",
+    "store::turns::tests::the_turn_context_and_its_prompt_read_back_with_versions_after_the_store_is_reopened",
+    "store::turns::tests::a_run_accepted_without_a_context_record_reads_as_unrecorded_not_as_empty",
+    "store::turns::tests::a_send_gate_decision_is_bound_to_the_one_turn_it_let_through"
+  ],
+  "timeoutMs": 300000,
+  "environment": "macOS 27.2 arm64；Rust stable；实现前：store::turns 为桩（继续 Task 时仍新建 Session／Task，不写上下文记录，不绑定门控决定，task_turns 为空）"
+}

@@ -1,0 +1,43 @@
+{
+  "argv": [
+    "cargo",
+    "test",
+    "-p",
+    "durio-desktop",
+    "verification",
+    "--",
+    "--color",
+    "never"
+  ],
+  "parser": "cargo",
+  "phase": "red",
+  "inputs": [
+    "apps/desktop/src-tauri/src",
+    "crates",
+    "packages/gateway/src",
+    "scripts/fake-upstream",
+    "Cargo.toml",
+    "Cargo.lock",
+    "pnpm-lock.yaml"
+  ],
+  "expectedTests": [
+    "verification::judgment_tests::file_dependency_config_method_toolchain_and_restore_changes_each_make_the_evidence_stale",
+    "verification::judgment_tests::a_requirement_confirmation_goes_stale_when_any_file_the_requirement_or_a_restore_changes",
+    "verification::judgment_tests::the_report_passes_only_when_every_required_item_has_applicable_passing_evidence",
+    "verification::judgment_tests::repair_starts_at_the_first_unpassed_evidence_and_counts_rechecks_of_unpassed_items",
+    "verification::judgment_tests::rounds_deadline_and_model_requests_stop_rechecks_and_a_grant_raises_the_limit_without_resetting_use",
+    "verification::judgment_tests::two_rechecks_without_fewer_failures_stop_for_no_progress_until_the_user_extends",
+    "verification::judgment_tests::a_check_is_not_rerun_on_unchanged_inputs_after_a_known_result_or_while_its_last_outcome_is_unknown",
+    "verification::tests::ending_with_gaps_is_refused_until_it_holds_and_keeps_the_gaps_without_turning_them_into_a_pass",
+    "verification::tests::a_requirement_is_confirmed_only_for_requirement_items_on_the_version_the_user_saw",
+    "verification::tests::the_repair_budget_is_extended_only_with_a_reason_once_repair_has_started",
+    "store::verification::tests::confirmations_gap_acceptances_and_repair_grants_are_appended_and_read_back_per_task",
+    "store::verification::tests::model_requests_restored_paths_and_the_task_scope_are_read_for_the_judgment",
+    "store::verification::tests::upgrading_from_before_ticket_68_keeps_the_plans_and_starts_without_decisions",
+    "run_manager::tests::verification::a_user_save_between_runs_makes_the_evidence_stale_while_a_document_change_keeps_it_reusable",
+    "run_manager::tests::verification::a_restore_after_the_check_makes_its_evidence_stale_even_when_the_content_matches_again",
+    "run_manager::tests::verification::repair_reruns_stop_on_unchanged_inputs_and_without_progress_and_a_new_turn_does_not_reset_them"
+  ],
+  "timeoutMs": 900000,
+  "environment": "macOS arm64；本机固定 Node/Pi；真实 Gateway、执行监督器与 Seatbelt；假上游与合成凭证、合成工具链；judge／repair／决定入口与存储读取为只有签名的桩"
+}

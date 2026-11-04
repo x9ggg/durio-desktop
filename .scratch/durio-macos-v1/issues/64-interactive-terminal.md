@@ -3,7 +3,8 @@
 ID: 64
 Type: task
 Status: ready-for-agent
-State: open
+State: closed
+Resolution: completed（协调者在集成分支核对通过后本地关闭；属本轮授权的技术交付，不代表 P1 用户验收）
 Assignee: none
 Blocked by: 59
 Parent: 47
@@ -11,7 +12,8 @@ Stage: P1
 GitHub: none
 GitHub last known: not-created
 Sync: pending（仅本地发布；恢复后按真实映射同步正文、父子及阻塞关系）
-Updated: 2026-11-03
+Updated: 2026-11-04（协调者整合核对通过，本地关闭）
+Implementation commits: c3f13c3e, ffa043b2, 1ae25c57；复审修复 6dfb1342, 8e93594d, 3753b9ce, 7096b130；记录见本票 Delivery record 与[交付 README](../deliveries/64-interactive-terminal/README.md)
 
 父规格：[47：P1 创建并运行](47-p1-create-and-run.md)。沿用其已确认范围、领域契约、验证规则与授权边界；编号为本地编号。
 
@@ -33,6 +35,66 @@ Updated: 2026-11-03
 
 验证沿用[父规格的 Testing Decisions](47-p1-create-and-run.md#testing-decisions)与[18 行验收映射](47-p1-create-and-run.md#18-行验收映射)；本票通过只证明本切片，不自动宣告整个 P1 通过。领域依据：[票 10](10-execution-lifecycle.md)、[票 22](22-project-workbench.md)、[票 8](08-security-boundaries.md)、[票 25](25-isolation-route.md)。以现行决议为准，原型与旧记录不覆盖父规格的收口顺序。
 
+## Delivery record（2026-11-04，本地提交、未推送；待协调者整合核对）
+
+实施者：Claude Code implementer 子 agent，worktree `/Users/nineofour/.codex/worktrees/durio-p1-t64/Durio-desktop`，分支 `codex/p1-64-interactive-terminal`，基线 `c93ac4d3`。设计、证据、原生观察与限制见[交付 README](../deliveries/64-interactive-terminal/README.md)。未调用模型，未读写 Keychain，未改 TCC、证书或签名；未推送、未写 GitHub；父票 47 未改。
+
+**提交：** `c3f13c3e`（监督器交互进程与伪终端、平台接缝、宿主 Terminals、迁移、协议、xterm 面板）、`ffa043b2`（CRAP 拆分与覆盖补齐、收束未确认占用用例）、`1ae25c57`（补杀 mutator 存活）。三次 pre-commit `pnpm check` 均 PASS（`checks/pre-commit-1/2/3.txt`）。
+
+**迁移：** 新增 1 条（集成分支第 23 条，首行 `-- 票 64：`）：`terminal_session`、`terminal_instance`；`store/batches`、`store/pauses`、`store/turns` 三个升级用例撤掉这两张表。
+
+**协议：** 监督器协议 `SupervisorCommand::{Spawn, Input, Resize}`、`SupervisorFrame::{Output, Exited}`、`OutputStream`、`TermSize`；`ExecExit` 增加 TS 导出；新模块 `durio_protocol::terminal`（`TerminalChanged`、`TerminalMode`、`StartTerminal`、`TerminalView`、`TerminalInstanceView`、`TerminalState`、`TerminalChunk`、`TerminalOutput`、`TerminalAnswer`，事件 `terminal-changed`／`terminal-output`）。`PROTOCOL_VERSION` 未改。新依赖：`@xterm/xterm` 6.0.0（精确版本，锁文件 integrity 与票 30 原型一致，来自本机 pnpm store）。
+
+### 复审更正（2026-11-04，协调者核对 `5d48a900` 后退回五项；上文原句保留）
+
+- 写入归属的设计判断已由协调者接受，依据票 09 第 46 行（同一 Workspace 的 Agent 写入串行，用户和外部编辑器仍可能并发）与第 172 行（单写入规则约束 Run，冲突规则另定）。
+- 更正「`bash -i` 作业控制组不在收束范围」：这是缺陷而非限制。RED `review-1/checks/red-supervisor`（停止后作业仍在运行却回报 `Collected { forced: true }`）→ 修复 `6dfb1342`：监督器在组长进程组之后按同一宽限收束整个会话（`stop_session`，会话号即组长 pid，组长未回收前不会复用），宿主再核对会话里是否仍有运行中的进程、有则记为未确认并保持占用；GREEN `review-1/checks/green-supervisor`、`green-host-quit-reason`（含 `a_collection_reported_while_its_session_still_runs_is_recorded_as_unconfirmed`），平台 `crates/platform/tests/session.rs`。限制：再次 `setsid` 脱离该会话的进程不在范围内。
+- 更正「`tty` 显示 not a tty 未处理」：诊断（`review-1/tty-diagnosis.txt`）表明 `/dev/tty` 可读写、`isatty`／`stty` 正常，失败的是 ttyname 列出 `/dev` 目录被 Seatbelt 拒绝；交互进程的 profile 只多放行 `(allow file-read-data (literal "/dev"))`，不放行其他设备。RED→GREEN 同上（`a_terminal_process_knows_its_terminal_name_and_can_use_dev_tty`、`only_a_terminal_profile_grants_its_own_device_and_the_dev_directory_listing`）。
+- 更正「`enter_session` CRAP 30 交协调者判断」：拆为 `enter_session`（CC 1）＋`take_terminal`／`pass_fd`（CC 2，CRAP 6），仍只调用异步信号安全的系统调用；`review-1/crapper-rust.txt` 本票函数全部 < 10。
+- 更正「退出时丢失原因沿用 Run 已结束」：`Supervisor::close_for` 带原因，应用退出时为「应用退出，终端实例的执行监督器已关闭」；RED `review-1/checks/red-host-quit-reason` → GREEN。
+- mutator 补跑（宿主 `supervisor.rs`、`macos.rs`、`seatbelt.rs`、`group.rs` 改动行等）与 m1 直接断言：见 `review-1/` 与下方更正补记。
+- 复审补记（mutator 与 m1）：m1 有直接断言 `a_terminal_process_can_read_and_set_its_terminal_attributes`，变异以断言失败（`stty: TIOCGETD: Operation not permitted`），`review-1/manual-mutants/m1-compare-report-4.json` KILLED。mutator：`seatbelt.rs`、宿主 `supervisor.rs`、`interactive.rs` 改动行上没有变异点；`group.rs` 1/1、`durio_supervisor` lib 1/1；`macos.rs` 补断言后 11 个存活均为等价（逐项说明见 README）；`terminal.rs` 改动行 mutator 两次超时崩溃，改为手工变异 m2–m4（会话核对、`settled` 的 `&&`、核对循环取反），都以断言 KILLED（`review-1/manual-mutants/*-compare.json`）。
+- 复审中另发现并修复两处：关闭原因与句柄丢弃同时到达时取到 `Run 已结束`（`8e93594d`）；刚启动即停止时实例被误记为「无法进入执行边界」且无收束结果，会话从此拒绝重启（`review-1/restart-race-diagnosis.txt` 4/4 复现；`3753b9ce`，修复用例事后补写，无 RED）。会话用例加强为「组长已退出、作业在别的进程组」（`7096b130`）。
+
+### 验收逐项
+
+| 验收条目                                                                                        | 结论                                                   | 证据                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| ----------------------------------------------------------------------------------------------- | ------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 1 从工作台运行命令，流式输出与真实状态；Terminal Session、对话 Session、Run 与进程实例身份分开  | 已证明（自动＋原生）                                   | `terminal::tests::a_pty_terminal_streams_its_output…`（输出先于结束到达、会话与实例身份不同、事件推送）、`store::terminals::tests::a_session_reads_back…`；监督器 `a_terminal_process_gets_a_terminal…`；原生 64-01／64-02／64-06／64-07                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| 2 stdin、尺寸、停止绑定当前实例；重启建新实例，旧输入被拒                                       | 已证明（自动；重启与停止另有原生）                     | `after_a_restart_input_resize_and_stop_for_the_old_instance_are_refused_and_never_reach_the_new_one`（旧实例三种操作 Refused，新实例只收到新输入）、`a_stop_is_recorded_apart_from_the_real_end…`；前端 `input and stop go only to a running instance…`；原生 64-05（新实例身份与组长）、64-06                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| 3 非 PTY 保留 stdout／stderr、退出码和信号；PTY 保留字节流不伪造双流                            | 已证明（自动＋原生）                                   | 监督器 `without_a_terminal_stdout_and_stderr_stay_apart…`、`an_interactive_process_keeps_its_real_nonzero_exit_or_signal`（两种方式的退出码与信号）；宿主 `a_pipes_terminal_keeps_stdout_and_stderr_apart…`、PTY 用例断言只有 `terminal` 一路；原生 64-07（红色 stderr、退出码 5）、64-01／64-06                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| 4 同一授权、Seatbelt、写入保护和收束边界；关闭视图不结束进程，重开找到同一活动和输出            | 已证明（自动＋原生）；写入归属为设计判断，待协调者确认 | 授权：`a_terminal_runs_under_the_same_grant_and_boundary_as_a_run_command`（记下的授权与 `authorize` 相同、禁区读被拒）、`before_the_isolation_check_has_passed_no_terminal_starts…`；边界：监督器 `an_interactive_process_runs_inside_the_same_boundary_and_cannot_open_another_terminal`、`…boundary_cannot_be_entered_never_starts`，手工变异 m1（去掉从设备 ioctl 放行后伪终端用例失败）；收束：`a_stop_ends_an_interactive_process_and_its_whole_group`、`when_its_supervisor_disappears_the_instance_is_lost_and_its_group_is_collected_by_the_host`、`an_unconfirmed_collection_keeps_the_session_occupied…`；授权变化（票 57 交接）：`a_saved_rule_widens_only_new_terminals_marks_running_ones_restart_pending_and_its_removal_stops_them`、原生 64-08／64-09；关闭视图：`leaving_the_view_does_not_end_the_process…`、前端 `closing the view only hides it…`、`a terminal view replays the kept output…`，原生 64-03／64-04（进程列表 `native/64-03-…`） |
+| 5 验证交互输入、尺寸、正常／非零／信号退出、旧实例输入与关闭视图；真实 WebView 中 xterm.js 可用 | 已证明（旧实例输入只有自动证据）                       | 以上用例；原生 Tauri WebView 中 xterm.js 6.0.0 键入、回显、尺寸、ANSI 颜色与重开读回（64-01～64-09，`screenshots/SHA256SUMS.txt`）                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+
+### 检查与指标
+
+- RED→GREEN：`checks/red-supervisor`→`green-supervisor`、`red-host-terminal`→`green-host-terminal`、`red-ui-ts`→`green-ui-ts`、`red-ui-ts-2-humble`（之后由 pre-commit 覆盖）。
+- crapper：TS（组件纳入）本票函数全部 < 10（`crapper-ts-3.txt`）；Rust 除 `enter_session`（fork 后 exec 前在子进程运行，插桩记录不到，CC 5／CRAP 30）外全部 < 10（`crapper-rust-3-ffa043b2.txt`），该项交协调者判断。
+- dryer：无本票可合并的重复（`dryer-1.txt`，store 单条 UPDATE 的结构相同属既有写法）。
+- mutator（`git archive` 副本 `scratchpad/t64m`）：首轮 `terminalView.ts` 45/47、`terminal.rs` 10/14、`store/terminals.rs` 5/5、监督器 `interactive.rs` 11/11；补测后存活点重跑 `terminalView.ts` 47/47、`terminal.rs` 14/14（其中 `STOP_GRACE + KILL_WAIT + RESTART_MARGIN` 的 `+→-` 因 Duration 下溢 panic 而“杀死”，不是行为断言）。宿主 `supervisor.rs`、平台 `macos.rs`、`seatbelt.rs` 改动行未跑 mutator（只做了 m1 手工变异）。
+
+### 未覆盖、偏差与继续条件
+
+- 设计判断（交协调者）：用户终端不取 Agent 的 Workspace 写入归属、不建 Change Batch（依据票 09 Agent 写入串行、用户与外部编辑器可并发）；若要求终端也串行，需要决定长时 PTY 占用期间 Agent Run 如何排队。
+- 未在原生界面观察：旧实例输入被拒、收束未确认时重启被拒、宿主重启后实例记为丢失（均有自动用例）。
+- TDD 偏差：存储层实现先于其用例；收束占用用例为实现后补测（无 RED）。首次失败与已修缺陷（授权在临时目录建立前形成导致待重启误报）、伪终端内 `tty` 打印 `not a tty`、`bash -i` 作业控制组不在收束范围、退出时丢失原因文本沿用 `Run 已结束` 的问题见 README。
+- 已知偶发用例本次未出现；无待授权项。
+
+## Closeout record（2026-11-04，本地关闭）
+
+- 整合：协调者核对后退回五项（`bash -i` 作业控制进程组不在收束范围——确定缺陷；PTY 内 `tty` 失败诊断；`enter_session` CRAP 30；监督器／平台改动行未跑 mutator 与超时式手工变异；终端丢失原因文本），均在 `review-1/` 修复并给出 RED／GREEN 或原始输出（会话收束 `stop_session`＋宿主会话核对；Seatbelt 只放行交互进程读取 `/dev` 目录以使 ttyname 可用；拆分后各函数 CRAP ≤ 6；m1 改为断言失败）；复审另修两处竞态。经合并 `af3ef993` 并入集成分支，快进至 `4b6af8a0`，迁移最终第 24 条，`PROTOCOL_VERSION` 保持 6（只改监督器协议与 terminal 模块）。合并时为 clippy `large_enum_variant` 改为 `Launched::Ready(Box<Host>)`；交互收束经同一 `collect`，带负载修复的组长回收等待。合并提交 pre-commit `pnpm check` 第 2 次 PASS（第 1 次 clippy 失败与两次负载下全量失败输出均保留于 `checks/merge-1/`）。
+- 协调者核对：验收 ①③④⑤ 有监督器真实进程（sandbox-exec）、宿主与界面测试及原生观察（`screenshots/64-01`..`64-09`，xterm.js 6.0.0 在真实 WebView 可用，票 57「待重启生效」原生可见）；② 旧实例输入被拒、收束未确认时重启被拒、宿主重启后实例记为丢失只有自动证据。原生观察构建早于 `review-1` 修复；修复集中在监督器／平台进程边界（由真实 Seatbelt 进程用例证明）与一处原因文本，协调者判定不需重做原生观察。设计判断「用户终端不取 Agent 的 Workspace 写入归属、不建 Change Batch」协调者接受，依据票 09 第 46／172 行。
+- 交接：[票 65](65-development-server.md) 复用终端实例、监督器 `Spawn`／`Stop`／`stop_session` 与会话收束；[票 72](72-crash-reconciliation.md) 宿主重启后终端实例记为丢失的核对。
+- 保留：存储层先于用例、收束占用用例与「刚启动即停止」竞态修复 `3753b9ce` 用例事后补写（无 RED）等 TDD 偏差；首次宿主测试死锁未留证据目录；mutator 在 `terminal.rs` 两次崩溃改用手工变异 m2–m4、`macos.rs` 11 个等价存活（理由在 README）、`seatbelt.rs`／宿主 `supervisor.rs` 改动行无变异点。限制：再次 `setsid` 脱离会话的进程不在收束范围；系统键入会把引号换成弯引号（原生驱动现象，非产品）。原生观察为 ad-hoc debug 构建，不代表 Tier A。流程：本票 mutator 工作副本遗留 fork 风暴夹具（PGID 84318，PPID 1，忽略 TERM），持续约 1 h 抬高负载，由协调者按 PGID 结束。
+- 本次关闭不改父票 47，不代表 P1 阶段或 18 行验收通过；未推送、未写 GitHub。
+
 ## Comments
 
 - 2026-11-03：用户确认 29 张纵向切片后，本票作为 47 的子票在本地发布；标题、范围与直接依赖沿用已确认方案。未认领、未实施、未提交、未推送或写 GitHub，父票 47 保持不变。
+- 2026-11-04：票 57 交接（协调者登记）：授权扩大只影响新命令；已在运行的长生命周期进程（交互终端、后台作业）在授权变化后须显示「待重启生效」，当期由本票在出现长进程时落实并观察。
+- 2026-11-04：票 59 交接（协调者登记）：交互进程的停止复用监督器 `Stop{exec_id, grace_ms}` 与 `durio_platform::stop_group(.., Leader::{Owned|Recorded}, StopPlan)`（先协作、宽限后强制、核对进程组成员）；停止请求与实际退出分别保存，收束未确认时保持占用。票 58：暂停判定在 `run_manager/pause.rs` 的 `pause_holds`，派发顺序 halted → pause_holds → 接缝 → 入队。
+- 2026-11-04：前置已关闭，认领实施；本票分支 `codex/p1-64-interactive-terminal`。未推送、未写 GitHub。
+- 2026-11-04：implementer 交付：提交 `c3f13c3e`、`ffa043b2`、`1ae25c57`（本地，未推送）；新增迁移 1 条；协议与监督器协议新增类型见 Delivery record；State 保持 open，待协调者整合核对。
+- 2026-11-04：按协调者退回五项修复（会话收束、ttyname、`enter_session` 拆分、mutator／m1、退出原因），另修两处竞态；仍在本分支，未并入集成分支。
+- 2026-11-04：merger 整合：合并提交 `af3ef993`（`codex/p1-remaining` 5e74db47 并入本分支）；本票迁移移到票 63 之后，为第 24 条（`-- 票 64：`，`MIGRATIONS.len()` = 24），三个升级夹具同时撤掉 63 与 64 的表；监督器 `collect` 保留负载修复的组长可回收等待，交互路径经同一 `collect`；合并引入的 clippy `large_enum_variant` 改为 `Launched::Ready(Box<Host>)`；`PROTOCOL_VERSION` 保持 6；检查输出见 `deliveries/64-interactive-terminal/checks/merge-1/`。
+- 2026-11-04：协调者整合核对通过，本地 closed／completed，清除认领；见 Closeout record。

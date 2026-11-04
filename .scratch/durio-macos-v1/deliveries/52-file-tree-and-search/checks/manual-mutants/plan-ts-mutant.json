@@ -1,0 +1,20 @@
+{
+  "argv": [
+    "/Users/nineofour/.codex/worktrees/durio-p1-t52/Durio-desktop/apps/desktop/sidecars/node/bin/node",
+    "--test",
+    "--test-reporter=tap",
+    "apps/desktop/src/fileTreeView.test.ts"
+  ],
+  "parser": "tap",
+  "phase": "mutant",
+  "inputs": [
+    "apps/desktop/src"
+  ],
+  "expectedTests": [
+    "renaming sends the listed object, then open tabs and expanded folders follow the new name",
+    "deleting asks first, naming unsaved tabs, then moves to the trash and checks the open tabs",
+    "the dialog confirms by its kind, Escape cancels, and only entries respond to a click"
+  ],
+  "timeoutMs": 120000,
+  "environment": "macOS arm64；git archive 隔离副本（c5ba33d2 源码＋工作区测试）"
+}

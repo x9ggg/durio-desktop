@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "verdict": "KILLED",
+  "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+  "baseline": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-t62/Durio-desktop/.scratch/durio-macos-v1/deliveries/62-version-bound-review/checks/manual-mutants/m4-save-during-batch-ignored-baseline/receipt.json",
+    "sha256": "c2e36c0f71faceb4e5657d80dbf462445b609948ce709e852cb8b6c962878305"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-t62/Durio-desktop/.scratch/durio-macos-v1/deliveries/62-version-bound-review/checks/manual-mutants/m4-save-during-batch-ignored-mutant/receipt.json",
+    "sha256": "a4ccad40c3877aad933bd41c7addd50b5facd12b7f73915c5e455137d968546e"
+  },
+  "actualChanges": [
+    "apps/desktop/src-tauri/src/review.rs"
+  ],
+  "failureContains": [
+    "left == right"
+  ],
+  "killedBy": [
+    "review::tests::a_save_during_the_batch_marks_its_result_as_including_your_edits"
+  ]
+}

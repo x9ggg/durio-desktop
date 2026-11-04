@@ -1,0 +1,273 @@
+// 终端（票 64）：在当前 Workspace 运行安装／测试／构建等命令，显示流式输出与宿主记录的真实状态。
+// 输入、尺寸与停止带上当前显示的实例身份；关闭视图只是不再显示，进程继续运行，重新打开从宿主读回同一实例的输出。
+// 判断都在 terminalView.ts。
+import { invoke } from '@tauri-apps/api/core';
+import { listen } from '@tauri-apps/api/event';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Terminal } from '@xterm/xterm';
+import '@xterm/xterm/css/xterm.css';
+import {
+  EVENT_TERMINAL_CHANGED,
+  EVENT_TERMINAL_OUTPUT,
+  type StartTerminal,
+  type TermSize,
+  type TerminalAnswer,
+  type TerminalChunk,
+  type TerminalOutput,
+  type TerminalView,
+  type WorkspaceView,
+} from '@durio/protocol';
+import { DOT } from './runView.ts';
+import {
+  followScreen,
+  followTerminals,
+  rowLabels,
+  screenCaption,
+  shownTerminal,
+  terminalControls,
+  terminalStatus,
+  type TerminalsState,
+} from './terminalView.ts';
+
+const BUTTON = 'rounded-md border border-line px-2 py-1 text-xs disabled:opacity-40';
+const SIZES: TermSize[] = [
+  { rows: 24, cols: 80 },
+  { rows: 32, cols: 120 },
+];
+const sizeText = (size: TermSize) => `${size.cols}×${size.rows}`;
+
+export function TerminalPanel({ workspace }: { workspace: WorkspaceView | null | undefined }) {
+  const [state, setState] = useState<TerminalsState>({ terminals: [], open: undefined, notice: '' });
+  const [error, setError] = useState<string>();
+  const [size, setSize] = useState<TermSize>(SIZES[0]!);
+  const panel = useMemo(
+    () =>
+      followTerminals(
+        {
+          list: () => invoke<TerminalView[]>('list_terminals'),
+          start: (request) => invoke<TerminalView>('start_terminal', { request }),
+          restart: (sessionId, size) => invoke<TerminalView>('restart_terminal', { sessionId, size }),
+          stop: (instanceId) => invoke<TerminalAnswer>('stop_terminal', { instanceId }),
+        },
+        (next) => {
+          setState(next);
+          setError(undefined);
+        },
+        (e) => setError(String(e)),
+      ),
+    [],
+  );
+  useEffect(() => {
+    void panel.refresh();
+    const changed = listen(EVENT_TERMINAL_CHANGED, () => void panel.refresh());
+    return () => void changed.then((unlisten) => unlisten());
+  }, [panel, workspace?.workspace.id]);
+
+  return (
+    <section className="rounded-xl border border-line bg-raised p-5">
+      <h2 className="mb-3 text-[15px] font-semibold text-primary">终端</h2>
+      <StartForm size={size} onSize={setSize} onStart={(request) => void panel.start(request)} />
+      <p className="mt-2 text-sm text-err empty:hidden">{error}</p>
+      <p className="mt-2 text-sm text-active empty:hidden">{state.notice}</p>
+      <ul className="mt-3 flex flex-col gap-2">
+        {state.terminals.map((terminal) => (
+          <TerminalRow
+            key={terminal.sessionId}
+            terminal={terminal}
+            open={terminal.sessionId === state.open}
+            onOpen={() => panel.toggle(terminal.sessionId)}
+            onStop={() => void panel.stop(terminal.instance.instanceId)}
+            onRestart={() => void panel.restart(terminal.sessionId, size)}
+          />
+        ))}
+      </ul>
+      <OpenScreen terminal={shownTerminal(state)} size={size} onNotice={panel.notice} />
+    </section>
+  );
+}
+
+function StartForm({
+  size,
+  onSize,
+  onStart,
+}: {
+  size: TermSize;
+  onSize: (size: TermSize) => void;
+  onStart: (request: StartTerminal) => void;
+}) {
+  const [command, setCommand] = useState('');
+  const [pty, setPty] = useState(true);
+  const submit = (event: React.FormEvent) => {
+    event.preventDefault();
+    onStart({ command, mode: pty ? { kind: 'pty', size } : { kind: 'pipes' } });
+  };
+  return (
+    <form onSubmit={submit} className="flex flex-wrap items-center gap-2 text-sm">
+      <input
+        aria-label="终端命令"
+        value={command}
+        onChange={(e) => setCommand(e.target.value)}
+        placeholder="在 Workspace 根目录运行的命令，例如 pnpm install"
+        className="min-w-64 flex-1 rounded-md border border-line bg-subtle px-2 py-1 font-mono"
+      />
+      <label className="flex items-center gap-1 text-muted">
+        <input type="checkbox" checked={pty} onChange={(e) => setPty(e.target.checked)} />
+        伪终端
+      </label>
+      <select
+        aria-label="终端尺寸"
+        value={sizeText(size)}
+        onChange={(e) => onSize(SIZES.find((s) => sizeText(s) === e.target.value)!)}
+        className="rounded-md border border-line bg-subtle px-1 py-1"
+      >
+        {SIZES.map((s) => (
+          <option key={sizeText(s)}>{sizeText(s)}</option>
+        ))}
+      </select>
+      <button
+        type="submit"
+        disabled={!command.trim()}
+        className="rounded-md bg-durio px-3 py-1 font-medium text-on-durio disabled:opacity-50"
+      >
+        运行
+      </button>
+    </form>
+  );
+}
+
+function TerminalRow({
+  terminal,
+  open,
+  onOpen,
+  onStop,
+  onRestart,
+}: {
+  terminal: TerminalView;
+  open: boolean;
+  onOpen: () => void;
+  onStop: () => void;
+  onRestart: () => void;
+}) {
+  const status = terminalStatus(terminal);
+  const controls = terminalControls(terminal);
+  const labels = rowLabels(terminal, open);
+  return (
+    <li className="rounded-md bg-subtle px-3 py-2 text-sm">
+      <p className="flex items-start gap-2">
+        <span className={`mt-1.5 size-2 shrink-0 rounded-full ${DOT[status.tone]}`} />
+        <span className="font-mono break-all text-primary">{terminal.command}</span>
+        <span className="shrink-0 text-xs text-muted">{labels.mode}</span>
+      </p>
+      <p className="mt-1 text-xs text-muted">
+        <span className="font-medium text-primary">{status.label}</span> · {status.detail}
+      </p>
+      <p className="mt-1 text-xs text-active empty:hidden">{status.note}</p>
+      <div className="mt-2 flex gap-2">
+        <button type="button" className={BUTTON} onClick={onOpen}>
+          {labels.view}
+        </button>
+        <button type="button" className={BUTTON} disabled={!controls.stop} onClick={onStop}>
+          停止
+        </button>
+        <button type="button" className={BUTTON} disabled={!controls.restart} onClick={onRestart}>
+          重启
+        </button>
+      </div>
+    </li>
+  );
+}
+
+type ScreenView = ReturnType<typeof followScreen>;
+
+/** 打开着的那个终端的视图；没有打开的就不显示。每个实例一个视图（key 为实例身份）。 */
+function OpenScreen(props: { terminal: TerminalView | undefined; size: TermSize; onNotice: (text: string) => void }) {
+  const { terminal } = props;
+  if (!terminal) return null;
+  return <TerminalScreen key={terminal.instance.instanceId} {...props} terminal={terminal} />;
+}
+
+/** 一个实例的终端视图；卸载只是不再显示。 */
+function TerminalScreen({
+  terminal,
+  size,
+  onNotice,
+}: {
+  terminal: TerminalView;
+  size: TermSize;
+  onNotice: (text: string) => void;
+}) {
+  const host = useRef<HTMLDivElement>(null);
+  const view = useScreen(host, terminal, size, onNotice);
+  return (
+    <div className="mt-3 flex flex-col gap-2">
+      <p className="text-xs text-muted">{screenCaption(terminal)}</p>
+      <div ref={host} aria-label="终端输出" className="overflow-auto rounded-md bg-black p-1" />
+      <PipesInput lines={view?.lines} />
+    </div>
+  );
+}
+
+/** 在 `host` 里创建 xterm 并交给 followScreen 接线；尺寸变化时跟随。每个实例一个视图（key 为实例身份）。 */
+function useScreen(
+  host: React.RefObject<HTMLDivElement | null>,
+  terminal: TerminalView,
+  size: TermSize,
+  onNotice: (text: string) => void,
+): ScreenView | undefined {
+  const [view, setView] = useState<ScreenView>();
+  const instanceId = terminal.instance.instanceId;
+  useEffect(() => {
+    const term = new Terminal({ rows: size.rows, cols: size.cols, disableStdin: !terminal.pty });
+    term.open(host.current!);
+    const next = followScreen(instanceId, terminal.pty, {
+      write: (bytes) => term.write(bytes),
+      listen: (onChunk) => listen<TerminalChunk>(EVENT_TERMINAL_OUTPUT, (event) => onChunk(event.payload)),
+      output: () => invoke<TerminalOutput>('terminal_output', { instanceId }),
+      onData: (onData) => term.onData(onData),
+      send: (data, close) => invoke<TerminalAnswer>('terminal_input', { instanceId, data, close }),
+      resize: (next) => invoke<TerminalAnswer>('resize_terminal', { instanceId, size: next }),
+      notice: onNotice,
+      fit: (next) => term.resize(next.cols, next.rows),
+    });
+    setView(next);
+    return () => {
+      next.dispose();
+      term.dispose();
+    };
+  }, [instanceId]);
+  useEffect(() => {
+    view?.resize(size);
+  }, [view, size]);
+  return view;
+}
+
+function PipesInput({ lines }: { lines: ScreenView['lines'] }) {
+  if (!lines) return null;
+  return <LineInput onLine={lines.line} onClose={lines.endInput} />;
+}
+
+/** 管道方式的输入：按行发送，或关闭标准输入（EOF）。 */
+function LineInput({ onLine, onClose }: { onLine: (line: string) => void; onClose: () => void }) {
+  const [line, setLine] = useState('');
+  const submit = (event: React.FormEvent) => {
+    event.preventDefault();
+    onLine(line);
+    setLine('');
+  };
+  return (
+    <form onSubmit={submit} className="flex gap-2 text-sm">
+      <input
+        aria-label="标准输入"
+        value={line}
+        onChange={(e) => setLine(e.target.value)}
+        className="flex-1 rounded-md border border-line bg-subtle px-2 py-1 font-mono"
+      />
+      <button type="submit" className={BUTTON}>
+        发送一行
+      </button>
+      <button type="button" className={BUTTON} onClick={onClose}>
+        关闭输入
+      </button>
+    </form>
+  );
+}

@@ -1,0 +1,21 @@
+
+running 1 test
+test host::tests::a_pause_left_open_when_the_app_last_stopped_ends_on_restart_and_asks_for_a_rebuild ... FAILED
+
+failures:
+
+---- host::tests::a_pause_left_open_when_the_app_last_stopped_ends_on_restart_and_asks_for_a_rebuild stdout ----
+[durio] 隔离自检：Failed { detail: "无法启动执行监督器 /Users/nineofour/.codex/worktrees/durio-p1-t58/Durio-desktop/target/debug/deps/durio-supervisor：No such file or directory (os error 2)" }
+
+thread 'host::tests::a_pause_left_open_when_the_app_last_stopped_ends_on_restart_and_asks_for_a_rebuild' (13672053) panicked at apps/desktop/src-tauri/src/host.rs:677:9:
+assertion `left == right` failed
+  left: Some(Paused { pause_id: "01a1a29e-2438-7469-a8f0-2ce2fdfd49ca", requested_at: 1793729635384, paused_at: 1793729635384 })
+ right: None
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    host::tests::a_pause_left_open_when_the_app_last_stopped_ends_on_restart_and_asks_for_a_rebuild
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 447 filtered out; finished in 0.08s
+

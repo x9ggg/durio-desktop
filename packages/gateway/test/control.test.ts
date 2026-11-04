@@ -71,12 +71,17 @@ test('control config names every missing variable', () => {
 });
 
 const welcome = { type: 'welcome', protocolVersion: PROTOCOL_VERSION, gatewayInstanceId: 'instance-from-host' };
-const startRun: HostFrame = {
+const startRun: Extract<HostFrame, { type: 'startRun' }> = {
   type: 'startRun',
   runId: 'run-1',
   provider: 'pi-sdk',
   workspaceRoot: '/tmp',
   input: 'hello',
+  context: {
+    instructions: [{ path: 'AGENTS.md', content: 'rules' }],
+    projectFacts: 'facts',
+    history: [{ prompt: 'earlier', reply: null }],
+  },
   model: { id: 'fake-model', api: 'openai-responses', baseUrl: 'http://127.0.0.1:1/runs/run-1/v1', relayToken: 't' },
   toolOutputToken: 'r',
 };
@@ -130,6 +135,7 @@ test('after the handshake run commands reach the handler and its events reach th
     sendRaw(socket, JSON.stringify(welcome));
     sendRaw(socket, JSON.stringify(startRun));
     sendRaw(socket, JSON.stringify({ type: 'abortRun', runId: 'run-1', reason: 'trace gap' }));
+    sendRaw(socket, JSON.stringify({ type: 'runEventsAcked', runId: 'run-1', seq: 1 }));
     setTimeout(() => socket.end(), 200);
   });
   const commands: HostFrame[] = [];
@@ -140,14 +146,19 @@ test('after the handshake run commands reach the handler and its events reach th
     {
       onCommand: (command, send) => {
         commands.push(command);
-        if (command.type === 'startRun') send({ type: 'runStarted', runId: command.runId });
+        if (command.type === 'startRun')
+          send({ type: 'runEvent', runId: command.runId, seq: 1, event: { type: 'started' } });
       },
     },
   );
 
   assert.deepEqual(outcome, { kind: 'hostGone', afterWelcome: true });
-  assert.deepEqual(commands, [startRun, { type: 'abortRun', runId: 'run-1', reason: 'trace gap' }]);
-  assert.deepEqual(received, [{ type: 'runStarted', runId: 'run-1' }]);
+  assert.deepEqual(commands, [
+    startRun,
+    { type: 'abortRun', runId: 'run-1', reason: 'trace gap' },
+    { type: 'runEventsAcked', runId: 'run-1', seq: 1 },
+  ]);
+  assert.deepEqual(received, [{ type: 'runEvent', runId: 'run-1', seq: 1, event: { type: 'started' } }]);
 });
 
 test('run commands missing fields are protocol errors', async () => {
@@ -155,7 +166,17 @@ test('run commands missing fields are protocol errors', async () => {
     { ...startRun, model: { ...startRun.model, relayToken: undefined } },
     { ...startRun, input: 7 },
     { ...startRun, toolOutputToken: undefined },
+    { ...startRun, context: undefined },
+    { ...startRun, context: { instructions: [{ path: 'AGENTS.md' }], projectFacts: null, history: [] } },
+    { ...startRun, context: { instructions: [], projectFacts: 7, history: [] } },
+    { ...startRun, context: { instructions: [], projectFacts: null, history: [{ prompt: 'p', reply: 7 }] } },
+    { ...startRun, context: { instructions: [], projectFacts: null, history: [{ prompt: 7, reply: null }] } },
+    { ...startRun, context: { instructions: [], projectFacts: null, history: {} } },
     { type: 'abortRun', runId: 'run-1' },
+    { type: 'runEventsAcked', runId: 'run-1' },
+    { type: 'runEventsAcked', runId: 'run-1', seq: -1 },
+    { type: 'runEventsAcked', runId: 'run-1', seq: 1.5 },
+    { type: 'runEventsAcked', seq: 1 },
   ]) {
     const config = await fakeHost((_, socket) => {
       sendRaw(socket, JSON.stringify(welcome));

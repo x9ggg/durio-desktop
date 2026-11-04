@@ -1,16 +1,19 @@
 //! Run 与 Trace 记录（票 03 身份层次、票 11 记录单位、票 19 写入顺序）。
 //!
-//! 一次已接受的输入在一个事务里登记 Session／Task／Turn／AgentInstance／Run；事务提交即 Accepted。
+//! 一次已接受的输入在一个事务里登记 Session／Task／Turn／AgentInstance／Run（继续的目标沿用 Session／Task，
+//! 见 [`super::turns`]）；事务提交即 Accepted。
 //! 每次经中继的模型调用登记一条 ModelRequest 与它的 Attempt；Attempt 只能引用已落盘的 Blob。
 
 use durio_protocol::app::{
     AttemptState, AttemptUsage, AttemptView, ModelRequestView, ProviderBinding, ReportedUsage,
-    RunDetail, RunFailureStage, RunStatus, RunSummary,
+    RunDetail, RunFailureStage, RunStatus, RunStopRequest, RunSummary,
 };
 use rusqlite::{OptionalExtension, params};
 
 use super::CoreStore;
+use super::events::{CommandReceipt, insert_receipt};
 use super::tools::{link_tool_results, record_proposals, source_tool_calls, tool_calls};
+use super::turns::{self, Chain, TurnInput};
 use crate::blob_store::BlobRef;
 use crate::shared::now_millis;
 
@@ -59,16 +62,49 @@ impl From<rusqlite::Error> for BeginError {
 #[derive(Debug, PartialEq, Eq)]
 pub enum AcceptError {
     UnknownWorkspace,
+    /// 幂等键已被此前受理的命令占用（与之并发的同键提交）：调用方按回执重新核对。
+    KeyTaken,
+    /// 要继续的 Task 不存在。
+    UnknownTask,
+    /// 要继续的 Task 属于另一个 Workspace。
+    TaskElsewhere,
+    /// 要继续的 Task 仍有未结束的 Run。
+    TaskBusy(String),
+    /// 要继续的 Task 在准备上下文期间又有了新的 Turn：历史已不是最新。
+    TaskMoved,
+    /// 门控决定不是本 Workspace 放行发送的决定，或已用于另一个 Turn。
+    GateDecision,
     Store(String),
 }
 
 impl CoreStore {
     /// 在一个事务里登记本次输入的 Session／Task／Turn／AgentInstance／Run；提交返回即 Accepted。
+    /// 测试用：产品的受理都带回执（[`Self::accept_run_once`]）。
+    #[cfg(test)]
     pub fn accept_run(&mut self, new: NewRun<'_>) -> Result<RunSummary, AcceptError> {
+        self.accept(new, &TurnInput::default(), None)
+    }
+
+    /// 在一个事务里登记本次输入的 Turn 与 Run（新目标另建 Session／Task／AgentInstance，继续的目标沿用它们，票 60）、
+    /// 该 Turn 的上下文记录，并写下这次命令的回执（票 07）：提交返回即 Accepted，回执、Turn 与 Run 同时存在或
+    /// 同时不存在。幂等键已被占用时什么都不写（[`AcceptError::KeyTaken`]）。
+    pub fn accept_run_once(
+        &mut self,
+        new: NewRun<'_>,
+        turn: &TurnInput<'_>,
+        receipt: &CommandReceipt<'_>,
+    ) -> Result<RunSummary, AcceptError> {
+        self.accept(new, turn, Some(receipt))
+    }
+
+    fn accept(
+        &mut self,
+        new: NewRun<'_>,
+        turn: &TurnInput<'_>,
+        receipt: Option<&CommandReceipt<'_>>,
+    ) -> Result<RunSummary, AcceptError> {
         let tx = self.conn.transaction().map_err(store_error)?;
-        let (project_id, root) = workspace_target(&tx, new.workspace_id)?;
-        insert_run_chain(&tx, &new, &project_id, &root).map_err(store_error)?;
-        let summary = run_summary(&tx, new.run_id).map_err(store_error)?;
+        let summary = accept_in(&tx, &new, turn, receipt)?;
         tx.commit().map_err(store_error)?;
         Ok(summary)
     }
@@ -96,6 +132,27 @@ impl CoreStore {
             params![run_id, state, stage, detail, output, now_millis()],
         )?;
         Ok(())
+    }
+
+    /// 记下用户的停止请求（票 59）：只对尚未结束、尚未请求过停止的 Run 生效；它尚未结束的暂停同一事务里以 stopped
+    /// 结束。返回是否记下。
+    pub fn request_run_stop(&mut self, run_id: &str, reason: &str) -> rusqlite::Result<bool> {
+        let tx = self.conn.transaction()?;
+        let now = now_millis();
+        let changed = tx.execute(
+            "UPDATE run SET stop_requested_at = ?3, stop_reason = ?2
+             WHERE id = ?1 AND stop_requested_at IS NULL AND status IN ('accepted', 'running')",
+            params![run_id, reason, now],
+        )?;
+        // 停止结束暂停（票 58）：同一事务，不留下「已请求停止、暂停仍未结束」的记录。
+        if changed == 1 {
+            tx.execute(
+                "UPDATE run_pause SET ended_at = ?2, end_kind = ?3 WHERE run_id = ?1 AND ended_at IS NULL",
+                params![run_id, now, enum_text(&super::PauseEnd::Stopped)],
+            )?;
+        }
+        tx.commit()?;
+        Ok(changed == 1)
     }
 
     /// 记录 Trace 缺口；保留第一次发现的原因。
@@ -247,6 +304,9 @@ impl CoreStore {
             model_requests: model_requests(&self.conn, run_id)?,
             tool_calls: tool_calls(&self.conn, run_id)?,
             change_batches: super::batches::change_batches(&self.conn, run_id)?,
+            turn: turns::turn_view(&self.conn, run_id)?,
+            approvals: super::approvals::approvals(&self.conn, run_id)?,
+            controls: super::pauses::run_controls(&self.conn, run_id)?,
         }))
     }
 
@@ -265,11 +325,19 @@ impl CoreStore {
     }
 }
 
+/// 列按 0 起计：第 12–15 列：Task、Session、Turn 与它在 Task 中的序号（每个 Turn 触发一个 Run，按受理顺序）；
+/// 第 16–18 列：未结束的暂停（票 58）；第 19–20 列：停止请求；第 21 列：收束未确认的 ToolCall 数（票 59）。
 const SUMMARY_SELECT: &str =
     "SELECT r.id, r.workspace_id, r.workspace_root, t.input, r.status, r.failure_stage,
     r.status_detail, r.output, r.trace_gap, r.accepted_at, r.ended_at,
-    (SELECT count(*) FROM model_request m WHERE m.run_id = r.id)
-    FROM run r JOIN turn t ON t.id = r.turn_id";
+    (SELECT count(*) FROM model_request m WHERE m.run_id = r.id),
+    r.task_id, t.session_id, r.turn_id,
+    (SELECT count(*) FROM run e WHERE e.task_id = r.task_id AND e.rowid <= r.rowid),
+    p.id, p.requested_at, p.paused_at, r.stop_requested_at, r.stop_reason,
+    (SELECT count(*) FROM tool_call c WHERE c.run_id = r.id
+        AND json_extract(c.collection, '$.state') = 'pending')
+    FROM run r JOIN turn t ON t.id = r.turn_id
+    LEFT JOIN run_pause p ON p.run_id = r.id AND p.ended_at IS NULL";
 
 const ATTEMPT_SELECT: &str = "SELECT id, attempt_no, method, path, state, recorded_at, sent_at, http_status,
     ended_at, usage_raw, usage_source, input_tokens, cached_input_tokens, output_tokens, reasoning_tokens,
@@ -287,18 +355,54 @@ fn run_summary(conn: &rusqlite::Connection, run_id: &str) -> rusqlite::Result<Ru
 
 fn summary_row(r: &rusqlite::Row<'_>) -> rusqlite::Result<RunSummary> {
     let (id, workspace_id, workspace_root, input) = leading_text_columns(r)?;
+    let (output, trace_gap, accepted_at, ended_at, model_request_count) = record_columns(r)?;
+    let (task_id, session_id, turn_id, turn_seq) = turn_columns(r)?;
     Ok(RunSummary {
         id,
+        task_id,
+        session_id,
+        turn_id,
+        turn_seq,
         workspace_id,
         workspace_root,
         input,
         status: run_status(r)?,
-        output: r.get(7)?,
-        trace_gap: r.get(8)?,
-        accepted_at: r.get(9)?,
-        ended_at: r.get(10)?,
-        model_request_count: r.get(11)?,
+        output,
+        trace_gap,
+        accepted_at,
+        ended_at,
+        model_request_count,
+        pause: super::pauses::pause_columns(r, 16)?,
+        stop_request: stop_request(r)?,
+        unsettled_processes: unsettled(r)?,
     })
+}
+
+/// [`SUMMARY_SELECT`] 的第 7–11 列：输出、Trace 缺口、受理与结束时间、模型调用数。
+type RecordColumns = (Option<String>, Option<String>, i64, Option<i64>, i64);
+
+fn record_columns(r: &rusqlite::Row<'_>) -> rusqlite::Result<RecordColumns> {
+    Ok((r.get(7)?, r.get(8)?, r.get(9)?, r.get(10)?, r.get(11)?))
+}
+
+/// [`SUMMARY_SELECT`] 的第 12–15 列：Task、Session、Turn 与它在 Task 中的序号（票 60）。
+fn turn_columns(r: &rusqlite::Row<'_>) -> rusqlite::Result<(String, String, String, i64)> {
+    Ok((r.get(12)?, r.get(13)?, r.get(14)?, r.get(15)?))
+}
+
+/// [`SUMMARY_SELECT`] 的第 21 列：进程收束未确认的 ToolCall 数（票 59）。
+fn unsettled(r: &rusqlite::Row<'_>) -> rusqlite::Result<i64> {
+    r.get(21)
+}
+
+/// [`SUMMARY_SELECT`] 的第 19–20 列：停止请求的时刻与原因（schema 上二者同时写入）。
+fn stop_request(r: &rusqlite::Row<'_>) -> rusqlite::Result<Option<RunStopRequest>> {
+    let at: Option<i64> = r.get(19)?;
+    let reason: Option<String> = r.get(20)?;
+    Ok(at.zip(reason).map(|(requested_at, reason)| RunStopRequest {
+        requested_at,
+        reason,
+    }))
 }
 
 /// [`SUMMARY_SELECT`] 的第 4–6 列：状态、失败阶段、说明。
@@ -379,7 +483,7 @@ fn usage_params(usage: Option<&ReportedUsage>) -> UsageParams<'_> {
     (Some(&u.raw), Some(&u.source), counts)
 }
 
-fn store_error(e: rusqlite::Error) -> AcceptError {
+pub(super) fn store_error(e: rusqlite::Error) -> AcceptError {
     AcceptError::Store(e.to_string())
 }
 
@@ -398,32 +502,100 @@ fn workspace_target(
     .ok_or(AcceptError::UnknownWorkspace)
 }
 
-/// 本次输入的 Session／Task／Turn／AgentInstance／Run，各有独立身份。
-fn insert_run_chain(
+/// 受理事务的内容：回执、身份链、Turn、Run 与上下文记录。
+fn accept_in(
+    tx: &rusqlite::Transaction<'_>,
+    new: &NewRun<'_>,
+    turn: &TurnInput<'_>,
+    receipt: Option<&CommandReceipt<'_>>,
+) -> Result<RunSummary, AcceptError> {
+    let (project_id, root) = workspace_target(tx, new.workspace_id)?;
+    if let Some(receipt) = receipt {
+        claim_key(tx, receipt, new.run_id)?;
+    }
+    let chain = chain_for(tx, new, turn, &project_id)?;
+    let turn_id =
+        insert_turn_and_run(tx, new, &chain, turn, &project_id, &root).map_err(store_error)?;
+    turns::record_turn(tx, &turn_id, new.workspace_id, turn)?;
+    run_summary(tx, new.run_id).map_err(store_error)
+}
+
+/// 写下这次命令的回执；幂等键已被占用时不受理。
+fn claim_key(
+    tx: &rusqlite::Transaction<'_>,
+    receipt: &CommandReceipt<'_>,
+    run_id: &str,
+) -> Result<(), AcceptError> {
+    match insert_receipt(tx, receipt, run_id).map_err(store_error)? {
+        true => Ok(()),
+        false => Err(AcceptError::KeyTaken),
+    }
+}
+
+/// 本次输入落到的 Session、Task 与 AgentInstance：继续的目标沿用已有的，新目标另建。
+fn chain_for(
+    tx: &rusqlite::Transaction<'_>,
+    new: &NewRun<'_>,
+    turn: &TurnInput<'_>,
+    project_id: &str,
+) -> Result<Chain, AcceptError> {
+    match turn.task {
+        Some(continuation) => turns::continued_chain(
+            tx,
+            continuation,
+            new.workspace_id,
+            &new.binding.agent_provider,
+        ),
+        None => new_chain(tx, new, project_id).map_err(store_error),
+    }
+}
+
+/// 新目标的 Session、Task 与 AgentInstance，各有独立身份。
+fn new_chain(
     tx: &rusqlite::Transaction<'_>,
     new: &NewRun<'_>,
     project_id: &str,
-    root: &str,
-) -> rusqlite::Result<()> {
+) -> rusqlite::Result<Chain> {
     let id = || uuid::Uuid::now_v7().to_string();
-    let (session, task, turn, agent) = (id(), id(), id(), id());
+    let chain = Chain {
+        session: id(),
+        task: id(),
+        agent: id(),
+    };
     let now = now_millis();
-    let b = new.binding;
     tx.execute(
         "INSERT INTO session (id, project_id, created_at) VALUES (?1, ?2, ?3)",
-        params![session, project_id, now],
+        params![chain.session, project_id, now],
     )?;
     tx.execute(
         "INSERT INTO task (id, project_id, workspace_id, session_id, created_at) VALUES (?1, ?2, ?3, ?4, ?5)",
-        params![task, project_id, new.workspace_id, session, now],
-    )?;
-    tx.execute(
-        "INSERT INTO turn (id, session_id, input, accepted_at) VALUES (?1, ?2, ?3, ?4)",
-        params![turn, session, new.input, now],
+        params![chain.task, project_id, new.workspace_id, chain.session, now],
     )?;
     tx.execute(
         "INSERT INTO agent_instance (id, task_id, agent_provider, created_at) VALUES (?1, ?2, ?3, ?4)",
-        params![agent, task, b.agent_provider, now],
+        params![chain.agent, chain.task, new.binding.agent_provider, now],
+    )?;
+    Ok(chain)
+}
+
+/// 本次输入的 Turn（及其交给 Provider 的用户消息）与 Run，返回 Turn 的身份。
+fn insert_turn_and_run(
+    tx: &rusqlite::Transaction<'_>,
+    new: &NewRun<'_>,
+    chain: &Chain,
+    turn: &TurnInput<'_>,
+    project_id: &str,
+    root: &str,
+) -> rusqlite::Result<String> {
+    let turn_id = uuid::Uuid::now_v7().to_string();
+    let now = now_millis();
+    let b = new.binding;
+    if let Some(prompt) = turn.prompt {
+        insert_blob(tx, prompt, now)?;
+    }
+    tx.execute(
+        "INSERT INTO turn (id, session_id, input, accepted_at, prompt_blob) VALUES (?1, ?2, ?3, ?4, ?5)",
+        params![turn_id, chain.session, new.input, now, turn.prompt.map(BlobRef::id)],
     )?;
     tx.execute(
         "INSERT INTO run (id, task_id, turn_id, agent_instance_id, project_id, workspace_id, workspace_root,
@@ -431,12 +603,12 @@ fn insert_run_chain(
             upstream_base_url, relay_endpoint, credential_source, status, accepted_at)
          VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, 'accepted', ?18)",
         params![
-            new.run_id, task, turn, agent, project_id, new.workspace_id, root,
+            new.run_id, chain.task, turn_id, chain.agent, project_id, new.workspace_id, root,
             b.agent_provider, b.sdk_package, b.sdk_version, b.adapter_version, b.model_service,
             b.model_id, b.protocol, b.upstream_base_url, b.relay_endpoint, b.credential_source, now
         ],
     )?;
-    Ok(())
+    Ok(turn_id)
 }
 
 fn binding(conn: &rusqlite::Connection, run_id: &str) -> rusqlite::Result<ProviderBinding> {
@@ -597,7 +769,7 @@ pub(super) mod tests {
         }
     }
 
-    fn binding(run_id: &str) -> ProviderBinding {
+    pub(in crate::store) fn binding(run_id: &str) -> ProviderBinding {
         ProviderBinding {
             agent_provider: "pi-sdk".into(),
             sdk_package: "@earendil-works/pi-coding-agent".into(),
@@ -859,6 +1031,38 @@ pub(super) mod tests {
         assert_eq!(run.output.as_deref(), Some("partial"));
         assert_eq!(run.trace_gap.as_deref(), Some("blob write failed"));
         assert!(run.ended_at.is_some());
+    }
+
+    /// 票 59：停止请求与 Run 的结局分开保存；第一次请求的时刻与原因保留，Run 结束后的请求不再记下。
+    #[test]
+    fn a_stop_request_is_kept_apart_from_how_the_run_ended_and_only_the_first_counts() {
+        let mut fx = fx();
+        accept(&mut fx, "run-1");
+        accept(&mut fx, "run-2");
+        fx.store.mark_run_running("run-1").unwrap();
+
+        let first = fx.store.request_run_stop("run-1", "用户请求停止").unwrap();
+        let again = fx.store.request_run_stop("run-1", "later").unwrap();
+        fx.store
+            .finish_run("run-2", &RunStatus::Completed, None)
+            .unwrap();
+        let ended = fx.store.request_run_stop("run-2", "too late").unwrap();
+
+        assert!(first && !again && !ended);
+        let run = fx.store.run_detail("run-1").unwrap().unwrap().run;
+        let stop = run.stop_request.expect("the request is kept");
+        assert_eq!(stop.reason, "用户请求停止");
+        assert!(stop.requested_at > 0);
+        assert_eq!(run.status, RunStatus::Running, "a request is not an end");
+        assert_eq!(
+            fx.store
+                .run_detail("run-2")
+                .unwrap()
+                .unwrap()
+                .run
+                .stop_request,
+            None
+        );
     }
 
     #[test]

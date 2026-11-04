@@ -6,8 +6,9 @@ use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 
 use durio_protocol::app::{
-    FileContent, FileProblem, FileRefusal, FileVersion, LargeLimit, LineEnding, OpenFile,
-    OpenedFile, ReadOnly, SaveConflict, SaveFile, SaveOutcome, TextEncoding,
+    CheckFile, DiskState, FileContent, FileProblem, FileRefusal, FileVersion, LargeLimit,
+    LineEnding, OpenFile, OpenedFile, ReadOnly, SaveAs, SaveAsOutcome, SaveConflict, SaveFile,
+    SaveOutcome, TextEncoding,
 };
 use sha2::{Digest, Sha256};
 
@@ -109,6 +110,7 @@ impl Fx {
                 base: base.to_owned(),
                 text: text.to_owned(),
                 eol,
+                decision: None,
             })
             .unwrap()
     }
@@ -663,6 +665,7 @@ async fn a_save_aimed_at_control_data_is_refused_and_writes_nothing() {
         base: version(b"control").sha256,
         text: "overwritten".to_owned(),
         eol: LineEnding::Lf,
+        decision: None,
     };
 
     assert_eq!(
@@ -738,6 +741,7 @@ async fn without_a_current_workspace_nothing_is_opened_or_saved() {
         base: version(b"a\n").sha256,
         text: "b\n".to_owned(),
         eol: LineEnding::Lf,
+        decision: None,
     };
     assert_eq!(
         fx.editor.save(&request).unwrap(),
@@ -772,7 +776,324 @@ async fn files_of_a_workspace_whose_folder_became_unavailable_are_neither_opened
     assert_eq!(std::fs::read(&path).unwrap(), b"a\n");
 }
 
-/// 子进程：打开文件后让本进程再也不能让文件变大（写入返回 EFBIG），然后保存；把结果打印到标准输出。
+// —— 票 51：核对磁盘状态、另存为、保存的意图与结果分开记录 ——
+
+impl Fx {
+    fn check(&self, file: &OpenedFile) -> DiskState {
+        self.editor.check(&CheckFile {
+            path: file.path.clone(),
+            target: file.target.clone(),
+        })
+    }
+
+    fn save_as(
+        &self,
+        path: &str,
+        text: &str,
+        encoding: TextEncoding,
+        eol: LineEnding,
+    ) -> SaveAsOutcome {
+        self.editor
+            .save_as(&SaveAs {
+                path: path.to_owned(),
+                text: text.to_owned(),
+                encoding,
+                eol,
+                decision: None,
+            })
+            .unwrap()
+    }
+
+    fn saves(&self) -> Vec<crate::store::SaveRow> {
+        CoreStore::lock(self.workbench.store())
+            .unwrap()
+            .saves_for_test()
+    }
+
+    fn inject(&self, sql: &str) {
+        CoreStore::lock(self.workbench.store())
+            .unwrap()
+            .inject_failure_for_test(sql);
+    }
+}
+
+#[tokio::test]
+async fn a_check_reports_what_the_disk_holds_now_and_never_writes() {
+    let fx = fx().await;
+    let path = fx.put("notes.md", b"one\n");
+    let file = fx.opened("notes.md");
+
+    assert_eq!(
+        fx.check(&file),
+        DiskState::Present {
+            version: version(b"one\n")
+        }
+    );
+
+    std::fs::write(&path, b"two\n").unwrap();
+    assert_eq!(
+        fx.check(&file),
+        DiskState::Present {
+            version: version(b"two\n")
+        },
+        "a change is seen by reading, whoever made it"
+    );
+
+    set_mode(&path, 0o000);
+    assert!(matches!(
+        fx.check(&file),
+        DiskState::Unreadable {
+            reason: FileRefusal::Unreadable {
+                problem: FileProblem::PermissionDenied { .. }
+            }
+        }
+    ));
+    set_mode(&path, 0o644);
+
+    std::fs::remove_file(&path).unwrap();
+    assert_eq!(fx.check(&file), DiskState::Deleted);
+    assert!(!path.exists(), "checking does not recreate the file");
+}
+
+#[tokio::test]
+async fn a_check_through_a_link_that_now_points_elsewhere_reports_the_new_target() {
+    let fx = fx().await;
+    let first = fx.put("a.txt", b"a\n");
+    let second = fx.put("b.txt", b"b\n");
+    let link = fx.ws.join("current.txt");
+    symlink(&first, &link).unwrap();
+    let file = fx.opened("current.txt");
+
+    std::fs::remove_file(&link).unwrap();
+    symlink(&second, &link).unwrap();
+
+    assert_eq!(
+        fx.check(&file),
+        DiskState::Retargeted {
+            now: shown(&second)
+        }
+    );
+}
+
+#[tokio::test]
+async fn a_check_aimed_at_control_data_is_refused_without_reading_it() {
+    let fx = fx().await;
+    let store_file = fx.area.root().join("core.db");
+
+    assert_eq!(
+        fx.editor.check(&CheckFile {
+            path: shown(&store_file),
+            target: shown(&store_file),
+        }),
+        DiskState::Unreadable {
+            reason: FileRefusal::ControlData
+        }
+    );
+}
+
+#[tokio::test]
+async fn save_as_creates_a_new_file_in_the_workspace_with_the_buffer_encoding_and_line_endings() {
+    let fx = fx().await;
+
+    let path = fx.ws.join("drafts/copy.txt");
+    std::fs::create_dir_all(fx.ws.join("drafts")).unwrap();
+    let SaveAsOutcome::Saved { file: created } = fx.save_as(
+        "drafts/copy.txt",
+        "first\nsecond\n",
+        TextEncoding::Utf8Bom,
+        LineEnding::Crlf,
+    ) else {
+        panic!("a new file inside the workspace is created");
+    };
+    let bytes = std::fs::read(&path).unwrap();
+    assert_eq!(bytes, b"\xEF\xBB\xBFfirst\r\nsecond\r\n");
+    assert_eq!(created.target, shown(&path));
+    assert_eq!(created.in_workspace.as_deref(), Some("drafts/copy.txt"));
+    assert_eq!(created.version, version(&bytes));
+    assert_eq!(text(&created).encoding, Some(TextEncoding::Utf8Bom));
+}
+
+#[tokio::test]
+async fn save_as_never_overwrites_and_never_leaves_the_workspace_or_enters_control_data() {
+    let fx = fx().await;
+    let existing = fx.put("taken.txt", b"keep me\n");
+    let outside = fx.outside.join("out.txt");
+    let control = fx.area.root().join("note.txt");
+
+    assert_eq!(
+        fx.save_as("taken.txt", "mine\n", TextEncoding::Utf8, LineEnding::Lf),
+        SaveAsOutcome::Exists {
+            path: shown(&existing)
+        }
+    );
+    assert_eq!(std::fs::read(&existing).unwrap(), b"keep me\n");
+
+    assert_eq!(
+        fx.save_as(
+            &shown(&outside),
+            "mine\n",
+            TextEncoding::Utf8,
+            LineEnding::Lf
+        ),
+        SaveAsOutcome::OutsideWorkspace {
+            path: shown(&outside)
+        }
+    );
+    assert!(!outside.exists());
+
+    assert!(matches!(
+        fx.save_as(
+            &shown(&control),
+            "mine\n",
+            TextEncoding::Utf8,
+            LineEnding::Lf
+        ),
+        SaveAsOutcome::Refused {
+            reason: FileRefusal::ControlData
+        } | SaveAsOutcome::OutsideWorkspace { .. }
+    ));
+    assert!(!control.exists());
+
+    assert!(matches!(
+        fx.save_as(
+            "missing/dir/x.txt",
+            "mine\n",
+            TextEncoding::Utf8,
+            LineEnding::Lf
+        ),
+        SaveAsOutcome::Refused {
+            reason: FileRefusal::Unreadable {
+                problem: FileProblem::Missing { .. }
+            }
+        }
+    ));
+    assert_eq!(
+        fx.save_as("", "mine\n", TextEncoding::Utf8, LineEnding::Lf),
+        SaveAsOutcome::Refused {
+            reason: FileRefusal::InvalidPath
+        }
+    );
+    let saves = fx.saves();
+    assert_eq!(saves.len(), 5, "every attempt is recorded: {saves:?}");
+    assert!(
+        saves
+            .iter()
+            .all(|s| s.written.is_none() && s.outcome.is_some()),
+        "none of them wrote anything: {saves:?}"
+    );
+}
+
+#[tokio::test]
+async fn a_file_deleted_on_disk_can_be_recreated_from_the_buffer_by_saving_it_as_its_own_path() {
+    let fx = fx().await;
+    let path = fx.put("gone.txt", b"old\n");
+    let file = fx.opened("gone.txt");
+    std::fs::remove_file(&path).unwrap();
+
+    assert_eq!(
+        fx.save(&file, "kept in the buffer\n", LineEnding::Lf),
+        SaveOutcome::Conflict {
+            conflict: SaveConflict::Deleted
+        },
+        "a plain save still does not recreate it"
+    );
+    assert!(matches!(
+        fx.save_as(
+            &file.path,
+            "kept in the buffer\n",
+            TextEncoding::Utf8,
+            LineEnding::Lf
+        ),
+        SaveAsOutcome::Saved { .. }
+    ));
+    assert_eq!(std::fs::read(&path).unwrap(), b"kept in the buffer\n");
+}
+
+#[tokio::test]
+async fn every_save_records_its_intent_and_then_what_actually_reached_the_disk() {
+    let fx = fx().await;
+    let path = fx.put("notes.md", b"one\n");
+    let file = fx.opened("notes.md");
+
+    let written = saved(fx.save(&file, "two\n", LineEnding::Lf));
+    // 依据已过时：冲突，不写。
+    let stale = fx.save(&file, "three\n", LineEnding::Lf);
+    let copy = fx.save_as("copy.md", "two\n", TextEncoding::Utf8, LineEnding::Lf);
+
+    assert!(matches!(stale, SaveOutcome::Conflict { .. }));
+    assert!(matches!(copy, SaveAsOutcome::Saved { .. }));
+    assert_eq!(std::fs::read(&path).unwrap(), b"two\n");
+    let saves = fx.saves();
+    assert_eq!(saves.len(), 3, "{saves:?}");
+    assert_eq!(saves[0].kind, "save");
+    assert_eq!(saves[0].base.as_deref(), Some(file.version.sha256.as_str()));
+    assert_eq!(saves[0].written.as_deref(), Some(written.sha256.as_str()));
+    assert!(saves[0].outcome.as_deref().unwrap().contains("\"saved\""));
+    assert_eq!(saves[1].written, None, "a conflict wrote nothing");
+    assert!(
+        saves[1]
+            .outcome
+            .as_deref()
+            .unwrap()
+            .contains("\"conflict\"")
+    );
+    assert_eq!(saves[2].kind, "saveAs");
+    assert_eq!(saves[2].base, None);
+    assert_eq!(saves[2].path, shown(&fx.ws.join("copy.md")));
+    assert_eq!(saves[2].written.as_deref(), Some(written.sha256.as_str()));
+}
+
+#[tokio::test]
+async fn a_save_whose_intent_cannot_be_recorded_writes_nothing() {
+    let fx = fx().await;
+    let path = fx.put("notes.md", b"one\n");
+    let file = fx.opened("notes.md");
+    fx.inject(
+        "CREATE TRIGGER no_saves BEFORE INSERT ON file_save
+         BEGIN SELECT RAISE(ABORT, 'injected: intent not recorded'); END;",
+    );
+
+    assert!(matches!(
+        fx.save(&file, "two\n", LineEnding::Lf),
+        SaveOutcome::Refused {
+            reason: FileRefusal::NotRecorded { .. }
+        }
+    ));
+    assert!(matches!(
+        fx.save_as("copy.md", "two\n", TextEncoding::Utf8, LineEnding::Lf),
+        SaveAsOutcome::Refused {
+            reason: FileRefusal::NotRecorded { .. }
+        }
+    ));
+    assert_eq!(std::fs::read(&path).unwrap(), b"one\n");
+    assert!(!fx.ws.join("copy.md").exists());
+}
+
+#[tokio::test]
+async fn a_result_that_cannot_be_recorded_stays_unknown_and_the_write_is_still_reported() {
+    let fx = fx().await;
+    let path = fx.put("notes.md", b"one\n");
+    let file = fx.opened("notes.md");
+    fx.inject(
+        "CREATE TRIGGER no_results BEFORE UPDATE ON file_save
+         BEGIN SELECT RAISE(ABORT, 'injected: result not recorded'); END;",
+    );
+
+    let written = saved(fx.save(&file, "two\n", LineEnding::Lf));
+
+    assert_eq!(written, version(b"two\n"));
+    assert_eq!(std::fs::read(&path).unwrap(), b"two\n");
+    let saves = fx.saves();
+    assert_eq!(saves.len(), 1);
+    assert_eq!(
+        (saves[0].outcome.clone(), saves[0].written.clone()),
+        (None, None),
+        "the intent stays without a result: unknown, not saved"
+    );
+}
+
+/// 子进程：打开文件后让本进程不能把文件写到 6 MiB 以上（写入返回 EFBIG），然后保存 8 MiB 的缓冲；把结果打印到
+/// 标准输出。上限高于核心库与 WAL 的大小，保存的意图仍能登记（票 51），只有文件写入被截断。
 #[tokio::test]
 #[ignore = "由 a_write_cut_short_is_reported_with_what_the_disk_holds_afterwards 以子进程运行"]
 async fn save_cut_short_child_process() {
@@ -783,10 +1104,10 @@ async fn save_cut_short_child_process() {
         libc::signal(libc::SIGXFSZ, libc::SIG_IGN);
         let mut limit: libc::rlimit = std::mem::zeroed();
         assert_eq!(libc::getrlimit(libc::RLIMIT_FSIZE, &mut limit), 0);
-        limit.rlim_cur = 0;
+        limit.rlim_cur = 6 * 1024 * 1024;
         assert_eq!(libc::setrlimit(libc::RLIMIT_FSIZE, &limit), 0);
     }
-    let outcome = fx.save(&file, "new content\n", LineEnding::Lf);
+    let outcome = fx.save(&file, &"new content\n".repeat(700_000), LineEnding::Lf);
     let left = std::fs::read(&path).unwrap();
     println!(
         "OUTCOME {}",

@@ -1,0 +1,53 @@
+Wrote /private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/t57/wt/.metrics/mutate/approvalView.edn
+Wrote /private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/t57/wt/.metrics/mutate/durio_desktop/approvals.edn
+Wrote /private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/t57/wt/.metrics/mutate/durio_desktop/run_manager.edn
+Wrote /private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/t57/wt/.metrics/mutate/durio_desktop/run_manager/DispatchGate.edn
+Wrote /private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/t57/wt/.metrics/mutate/durio_desktop/run_manager/EventStream.edn
+Wrote /private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/t57/wt/.metrics/mutate/durio_desktop/run_manager/HeldBatch.edn
+Wrote /private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/t57/wt/.metrics/mutate/durio_desktop/run_manager/LiveRun.edn
+Wrote /private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/t57/wt/.metrics/mutate/durio_desktop/run_manager/RunManager.edn
+Wrote /private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/t57/wt/.metrics/mutate/durio_desktop/run_manager/Settle.edn
+Wrote /private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/t57/wt/.metrics/mutate/durio_desktop/run_manager/UiEvent.edn
+Wrote /private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/t57/wt/.metrics/mutate/durio_desktop/store/approvals.edn
+Wrote /private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/t57/wt/.metrics/mutate/durio_desktop/store/approvals/CoreStore.edn
+KILLED    apps/desktop/src/approvalView.ts:34 === -> !==
+KILLED    apps/desktop/src/approvalView.ts:38 === -> !==
+KILLED    apps/desktop/src/approvalView.ts:47 === -> !==
+KILLED    apps/desktop/src/approvalView.ts:50 || -> &&
+KILLED    apps/desktop/src/approvalView.ts:68 === -> !==
+KILLED    apps/desktop/src/approvalView.ts:69 === -> !==
+KILLED    apps/desktop/src/approvalView.ts:72 === -> !==
+KILLED    apps/desktop/src/approvalView.ts:72 && -> ||
+KILLED    apps/desktop/src/approvalView.ts:72 === -> !==
+KILLED    apps/desktop/src/approvalView.ts:92 === -> !==
+KILLED    apps/desktop/src/approvalView.ts:122 === -> !==
+KILLED    apps/desktop/src/approvalView.ts:122 0 -> 1
+KILLED    apps/desktop/src/approvalView.ts:127 === -> !==
+KILLED    apps/desktop/src/approvalView.ts:137 !== -> ===
+KILLED    apps/desktop/src/approvalView.ts:137 || -> &&
+KILLED    apps/desktop/src/approvalView.ts:137 === -> !==
+KILLED    apps/desktop/src/approvalView.ts:138 === -> !==
+KILLED    apps/desktop/src/approvalView.ts:138 && -> ||
+KILLED    apps/desktop/src/approvalView.ts:138 === -> !==
+KILLED    apps/desktop/src/approvalView.ts:139 === -> !==
+KILLED    apps/desktop/src/approvalView.ts:139 && -> ||
+KILLED    apps/desktop/src/approvalView.ts:139 delete !
+KILLED    apps/desktop/src/approvalView.ts:148 delete !
+KILLED    apps/desktop/src/approvalView.ts:151 === -> !==
+KILLED    apps/desktop/src/approvalView.ts:157 === -> !==
+KILLED    apps/desktop/src/approvalView.ts:157 0 -> 1
+Function         Namespace     Killed  Survived  Uncovered  Sites   Score
+-------------------------------------------------------------------------
+answerLine       approvalView       0         0          0      0    n/a
+approvalStatus   approvalView       0         0          0      0    n/a
+endedText        approvalView       0         0          0      0    n/a
+refusedText      approvalView       0         0          0      0    n/a
+accessFact       approvalView       2         0          0      2 100.0%
+approvedStatus   approvalView       5         0          0      5 100.0%
+decision         approvalView       1         0          0      1 100.0%
+describeApproval approvalView       4         0          0      4 100.0%
+restartNote      approvalView       9         0          0      9 100.0%
+rulesView        approvalView       4         0          0      4 100.0%
+sourceText       approvalView       1         0          0      1 100.0%
+-------------------------------------------------------------------------
+Total                              26         0          0     26  100.0%

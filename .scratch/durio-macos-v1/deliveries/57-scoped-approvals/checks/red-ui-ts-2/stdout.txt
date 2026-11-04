@@ -1,0 +1,298 @@
+TAP version 13
+# Subtest: run status names the stage and detail that the host recorded
+ok 1 - run status names the stage and detail that the host recorded
+  ---
+  duration_ms: 0.898542
+  type: 'test'
+  ...
+# Subtest: usage shows missing fields as not returned, never as zero
+ok 2 - usage shows missing fields as not returned, never as zero
+  ---
+  duration_ms: 0.200166
+  type: 'test'
+  ...
+# Subtest: an interrupted attempt shows its partial usage and says the final usage is unknown
+ok 3 - an interrupted attempt shows its partial usage and says the final usage is unknown
+  ---
+  duration_ms: 0.083958
+  type: 'test'
+  ...
+# Subtest: the final report wins field by field; a field it leaves out keeps the partial value, marked as such
+ok 4 - the final report wins field by field; a field it leaves out keeps the partial value, marked as such
+  ---
+  duration_ms: 0.082958
+  type: 'test'
+  ...
+# Subtest: trace state reports gaps and unfinished records instead of claiming completeness
+ok 5 - trace state reports gaps and unfinished records instead of claiming completeness
+  ---
+  duration_ms: 0.177125
+  type: 'test'
+  ...
+# Subtest: attempt labels carry the HTTP status and failure
+ok 6 - attempt labels carry the HTTP status and failure
+  ---
+  duration_ms: 0.078625
+  type: 'test'
+  ...
+# Subtest: output: live text while running, the stored output once the run has ended
+ok 7 - output: live text while running, the stored output once the run has ended
+  ---
+  duration_ms: 0.071292
+  type: 'test'
+  ...
+# Subtest: a reopened view shows the output the host recorded so far until live text arrives
+ok 8 - a reopened view shows the output the host recorded so far until live text arrives
+  ---
+  duration_ms: 0.053709
+  type: 'test'
+  ...
+# Subtest: a submission keeps its idempotency key until the host has received it, and a changed input gets a new one
+ok 9 - a submission keeps its idempotency key until the host has received it, and a changed input gets a new one
+  ---
+  duration_ms: 0.094959
+  type: 'test'
+  ...
+# Subtest: the host’s reply to a submission: the received run, the original run of a repeat, or a conflict
+ok 10 - the host’s reply to a submission: the received run, the original run of a repeat, or a conflict
+  ---
+  duration_ms: 0.128417
+  type: 'test'
+  ...
+# Subtest: request bodies are shown as formatted JSON when they are JSON
+ok 11 - request bodies are shown as formatted JSON when they are JSON
+  ---
+  duration_ms: 0.099791
+  type: 'test'
+  ...
+# Subtest: only the latest of overlapping reads is applied
+ok 12 - only the latest of overlapping reads is applied
+  ---
+  duration_ms: 0.116417
+  type: 'test'
+  ...
+# Subtest: the composer sends only with input, an available current workspace and a host that can dispatch
+ok 13 - the composer sends only with input, an available current workspace and a host that can dispatch
+  ---
+  duration_ms: 0.062834
+  type: 'test'
+  ...
+# Subtest: the composer sends to the current workspace and says where, or that no folder is open
+ok 14 - the composer sends to the current workspace and says where, or that no folder is open
+  ---
+  duration_ms: 0.069792
+  type: 'test'
+  ...
+# Subtest: the readiness line states why dispatch is blocked, or which model path is used
+ok 15 - the readiness line states why dispatch is blocked, or which model path is used
+  ---
+  duration_ms: 0.069875
+  type: 'test'
+  ...
+# Subtest: the isolation line says what the startup self-check found and what still works after a failure
+ok 16 - the isolation line says what the startup self-check found and what still works after a failure
+  ---
+  duration_ms: 0.064583
+  type: 'test'
+  ...
+# Subtest: a run row shows status, output and any trace gap
+ok 17 - a run row shows status, output and any trace gap
+  ---
+  duration_ms: 0.086791
+  type: 'test'
+  ...
+# Subtest: saved records render as the request payload and ordered response events
+ok 18 - saved records render as the request payload and ordered response events
+  ---
+  duration_ms: 0.117458
+  type: 'test'
+  ...
+# Subtest: trace details are shown only for the selected run
+ok 19 - trace details are shown only for the selected run
+  ---
+  duration_ms: 0.038709
+  type: 'test'
+  ...
+# Subtest: a tool call shows its command, executor, workspace and the requests it came from and went to
+not ok 20 - a tool call shows its command, executor, workspace and the requests it came from and went to
+  ---
+  duration_ms: 0.972333
+  type: 'test'
+  location: '/Users/nineofour/.codex/worktrees/durio-p1-t57/Durio-desktop/apps/desktop/src/runView.test.ts:354:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    ... Skipped lines
+    
+      {
+        detail: '',
+        facts: [
+          [
+            '命令',
+    ...
+          [
+    -       '补充授权',
+    -       '无（只有 Workspace 与登记的工具链）'
+    -     ],
+    -     [
+            '调用标识',
+            'call_1|fc_1 · 模型协议 call_1'
+          ],
+          [
+            '来源',
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    tone: 'ok'
+    label: 'ToolCall #1 · bash · 退出码 0'
+    detail: ''
+    facts:
+      0:
+        0: '命令'
+        1: 'echo hi'
+      1:
+        0: 'Workspace'
+        1: '/ws'
+      2:
+        0: '实际执行者'
+        1: 'executionSupervisor（pid 4242）'
+      3:
+        0: '执行边界'
+        1: 'Seatbelt · 可写 /ws、/exec/home、/exec/tmp/r1 · 只读执行 /opt/homebrew · 禁区 /Users/u/Library/Application Support/durio、/Users/u/Library/Keychains'
+      4:
+        0: '补充授权'
+        1: '无（只有 Workspace 与登记的工具链）'
+      5:
+        0: '调用标识'
+        1: 'call_1|fc_1 · 模型协议 call_1'
+      6:
+        0: '来源'
+        1: '模型调用 #1 的响应'
+      7:
+        0: '结果交给模型'
+        1: '模型调用 #2'
+      8:
+        0: '完整输出'
+        1: '3 字节'
+  actual:
+    tone: 'ok'
+    label: 'ToolCall #1 · bash · 退出码 0'
+    detail: ''
+    facts:
+      0:
+        0: '命令'
+        1: 'echo hi'
+      1:
+        0: 'Workspace'
+        1: '/ws'
+      2:
+        0: '实际执行者'
+        1: 'executionSupervisor（pid 4242）'
+      3:
+        0: '执行边界'
+        1: 'Seatbelt · 可写 /ws、/exec/home、/exec/tmp/r1 · 只读执行 /opt/homebrew · 禁区 /Users/u/Library/Application Support/durio、/Users/u/Library/Keychains'
+      4:
+        0: '调用标识'
+        1: 'call_1|fc_1 · 模型协议 call_1'
+      5:
+        0: '来源'
+        1: '模型调用 #1 的响应'
+      6:
+        0: '结果交给模型'
+        1: '模型调用 #2'
+      7:
+        0: '完整输出'
+        1: '3 字节'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-t57/Durio-desktop/apps/desktop/src/runView.test.ts:356:10)
+    Test.runInAsyncScope (node:async_hooks:226:14)
+    Test.run (node:internal/test_runner/test:1402:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+    Test.postRun (node:internal/test_runner/test:1542:19)
+    Test.run (node:internal/test_runner/test:1467:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+# Subtest: a failed, unknown or unstarted command is never shown as a success
+not ok 21 - a failed, unknown or unstarted command is never shown as a success
+  ---
+  duration_ms: 0.201084
+  type: 'test'
+  location: '/Users/nineofour/.codex/worktrees/durio-p1-t57/Durio-desktop/apps/desktop/src/runView.test.ts:377:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      [
+    +   '调用标识',
+    +   'call_1|fc_1 · 模型协议 call_1'
+    -   '补充授权',
+    -   '读写 /real/outside（本 Run 的批准 ap-1）'
+      ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: '补充授权'
+    1: '读写 /real/outside（本 Run 的批准 ap-1）'
+  actual:
+    0: '调用标识'
+    1: 'call_1|fc_1 · 模型协议 call_1'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-t57/Durio-desktop/apps/desktop/src/runView.test.ts:405:10)
+    Test.runInAsyncScope (node:async_hooks:226:14)
+    Test.run (node:internal/test_runner/test:1402:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+    Test.postRun (node:internal/test_runner/test:1542:19)
+    Test.run (node:internal/test_runner/test:1467:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+# Subtest: a stop request is shown next to how the command actually ended, never instead of it
+ok 22 - a stop request is shown next to how the command actually ended, never instead of it
+  ---
+  duration_ms: 0.100375
+  type: 'test'
+  ...
+# Subtest: a model request names the tool calls whose results it first carried
+ok 23 - a model request names the tool calls whose results it first carried
+  ---
+  duration_ms: 0.071958
+  type: 'test'
+  ...
+# Subtest: the full output and the model view are shown separately, with missing records said as missing
+ok 24 - the full output and the model view are shown separately, with missing records said as missing
+  ---
+  duration_ms: 0.056042
+  type: 'test'
+  ...
+# Subtest: a change batch shows its identity, baseline version and what is protected
+ok 25 - a change batch shows its identity, baseline version and what is protected
+  ---
+  duration_ms: 1.0505
+  type: 'test'
+  ...
+# Subtest: an incomplete baseline is shown as blocked with every unprotected path and why
+ok 26 - an incomplete baseline is shown as blocked with every unprotected path and why
+  ---
+  duration_ms: 0.092416
+  type: 'test'
+  ...
+# Subtest: a batch still capturing, or whose writer ended before its baseline was saved, claims no baseline
+ok 27 - a batch still capturing, or whose writer ended before its baseline was saved, claims no baseline
+  ---
+  duration_ms: 0.061208
+  type: 'test'
+  ...
+1..27
+# tests 27
+# suites 0
+# pass 25
+# fail 2
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 87.105042

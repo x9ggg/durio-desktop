@@ -1,19 +1,33 @@
 // 由 crates/protocol 生成，勿手改；更新请运行 `pnpm protocol:gen`。
 
-export const PROTOCOL_VERSION = 4;
+export const PROTOCOL_VERSION = 7;
 export const ENV_SOCKET = "DURIO_CONTROL_SOCKET";
 export const ENV_TOKEN = "DURIO_CONTROL_TOKEN";
 export const ENV_INSTANCE = "DURIO_GATEWAY_INSTANCE";
 export const EVENT_GATEWAY_STATUS = "gateway-status";
 export const EVENT_RUN_CHANGED = "run-changed";
 export const EVENT_RUN_OUTPUT = "run-output";
+export const EVENT_FILE_WATCH = "file-watch";
+export const EVENT_BUFFER_GATE = "buffer-gate";
+export const EVENT_FILES_BUSY = "files-busy";
 export const PI_SDK_PROVIDER = "pi-sdk";
+export const EVENT_TERMINAL_CHANGED = "terminal-changed";
+export const EVENT_TERMINAL_OUTPUT = "terminal-output";
 
 export type GatewayFrame = { "type": "hello", protocolVersion: number, gatewayInstanceId: string, token: string, 
 /**
  * Gateway 实际运行的 Node 版本（`process.version`），用于核对是否为钉住的随包 Node。
  */
-nodeVersion: string, capabilities: Capabilities, } | { "type": "runStarted", runId: string, } | { "type": "runOutput", runId: string, delta: string, } | { "type": "runFinished", runId: string, outcome: RunOutcome, } | { "type": "toolExecRequested", runId: string, 
+nodeVersion: string, capabilities: Capabilities, } | { "type": "runEvent", runId: string, seq: number, event: RunEvent, } | { "type": "readToolOutput", protocolVersion: number, gatewayInstanceId: string, runId: string, callId: string, blobId: string, 
+/**
+ * [`HostFrame::StartRun`] 下发的本 Run 读取 token。
+ */
+readToken: string, };
+
+/**
+ * Run 事件流里的一条事件（[`GatewayFrame::RunEvent`]）。
+ */
+export type RunEvent = { "type": "started" } | { "type": "output", delta: string, } | { "type": "finished", outcome: RunOutcome, } | { "type": "toolExecRequested", 
 /**
  * Provider SDK 的工具调用标识（Pi 的 toolCallId），控制帧以它关联请求与结果。
  */
@@ -21,11 +35,37 @@ callId: string,
 /**
  * 模型协议里的工具调用标识（Responses 的 `call_id`），模型请求以它关联工具结果。
  */
-modelCallId: string, command: string, } | { "type": "toolExecCancelled", runId: string, callId: string, } | { "type": "readToolOutput", protocolVersion: number, gatewayInstanceId: string, runId: string, callId: string, blobId: string, 
+modelCallId: string, command: string, 
 /**
- * [`HostFrame::StartRun`] 下发的本 Run 读取 token。
+ * 命令声明需要的、默认范围（Workspace 与登记的工具链）之外的资源（票 57）。只是请求：超出有效授权的
+ * 部分由用户批准后才执行，Provider 不能据此获得授权。
  */
-readToken: string, } | { "type": "toolOutputUnreadable", runId: string, callId: string, detail: string, };
+access: Array<RequestedAccess>, 
+/**
+ * 模型给出的用途说明，只作展示，不构成授权。
+ */
+purpose: string, } | { "type": "fileOpRequested", callId: string, modelCallId: string, tool: FileTool, step: number, last: boolean, op: FileOp, } | { "type": "toolExecCancelled", callId: string, } | { "type": "toolOutputUnreadable", callId: string, detail: string, };
+
+/**
+ * Provider 的文件工具（票 61）：read／write／edit／ls 是 Pi 自己的工具（文件动作经宿主），grep／find 是宿主工具。
+ */
+export type FileTool = "read" | "write" | "edit" | "ls" | "grep" | "find";
+
+/**
+ * 文件工具的一步（票 61）。结果都是 [`ToolExecResult`]：退出码 0 为成功（`output` 是内容），非 0 为失败
+ * （`output` 是原因）。
+ */
+export type FileOp = { "kind": "read", path: string, } | { "kind": "write", path: string, content: string, } | { "kind": "list", path: string, } | { "kind": "grep", pattern: string, path: string, glob: string | null, ignoreCase: boolean, literal: boolean, context: number, limit: number, } | { "kind": "find", pattern: string, path: string, limit: number, } | { "kind": "abandon", detail: string, };
+
+/**
+ * 命令声明需要的一项资源：路径（相对路径按本 Run 的 Workspace 根解析）与动作（票 08、票 57）。
+ */
+export type RequestedAccess = { path: string, action: AccessAction, };
+
+/**
+ * 对一项资源的动作：`read` 为只读＋执行，`write` 为读写（含其下内容）。
+ */
+export type AccessAction = "read" | "write";
 
 /**
  * Gateway 当前实际具备的能力。没有接入的 Agent Provider 不出现在列表里。
@@ -63,12 +103,60 @@ export type HostFrame = { "type": "welcome", protocolVersion: number, gatewayIns
 /**
  * 本 Run 的 Workspace 根目录（宿主规范化后的绝对路径）。
  */
-workspaceRoot: string, input: string, model: RunModel, 
+workspaceRoot: string, 
+/**
+ * 本 Turn 交给 Provider 的用户消息：用户输入及其附件快照，由宿主组成并已保存（票 60）。
+ */
+input: string, 
+/**
+ * 宿主为本 Run 准备的上下文（票 60）。
+ */
+context: RunContext, model: RunModel, 
 /**
  * 本 Run 读取工具输出的 token（[`GatewayFrame::ReadToolOutput`]）。只在宿主与 Gateway 的内存里；
  * Run 结束、停止、出现记录缺口或 Gateway 断开即失效。
  */
-toolOutputToken: string, } | { "type": "abortRun", runId: string, reason: string, } | { "type": "toolExecFinished", runId: string, callId: string, result: ToolExecResult, };
+toolOutputToken: string, } | { "type": "abortRun", runId: string, reason: string, } | { "type": "toolExecFinished", runId: string, callId: string, result: ToolExecResult, } | { "type": "runEventsAcked", runId: string, seq: number, };
+
+/**
+ * 宿主为一个 Run 准备的上下文（票 60、票 22「说明文件」）。全部内容由宿主读取并已记录；Gateway 只把它交给
+ * Provider，不自行读取项目文件，也不保存在 Provider 的数据目录里。这些文本只进入模型上下文，不改变任何授权。
+ */
+export type RunContext = { 
+/**
+ * Run 开始时按优先级加载的 Workspace 根说明文件（已按注入上限截断）。
+ */
+instructions: Array<InstructionText>, 
+/**
+ * 宿主从项目清单读出的事实（包管理器、项目脚本），只读取、不执行；没有可用清单时为 None。
+ */
+projectFacts: string | null, 
+/**
+ * 同一 Task 此前的 Turn，按受理顺序：当时交给 Provider 的用户消息与该 Run 记录的回复。
+ */
+history: Array<PriorTurn>, };
+
+/**
+ * 一份交给 Provider 的说明文件内容。
+ */
+export type InstructionText = { 
+/**
+ * 相对 Workspace 根目录的路径。
+ */
+path: string, content: string, };
+
+/**
+ * 同一 Task 中较早的一个 Turn。
+ */
+export type PriorTurn = { 
+/**
+ * 当时交给 Provider 的用户消息。
+ */
+prompt: string, 
+/**
+ * 该 Run 记录的回复（已脱敏）；没有回复时为 None。
+ */
+reply: string | null, };
 
 /**
  * Provider 访问模型的方式：只经宿主的每 Run 中继端点。真实上游凭证不在这里。
@@ -212,7 +300,7 @@ export type LargeLimit = "bytes" | "lines" | "lineLength";
 /**
  * 文件为什么没有打开。
  */
-export type FileRefusal = { "kind": "noWorkspace" } | { "kind": "workspaceUnavailable", problem: DirectoryProblem, } | { "kind": "invalidPath" } | { "kind": "controlData" } | { "kind": "notAFile" } | { "kind": "tooLarge", size: number, limit: number, } | { "kind": "unreadable", problem: FileProblem, };
+export type FileRefusal = { "kind": "noWorkspace" } | { "kind": "workspaceUnavailable", problem: DirectoryProblem, } | { "kind": "invalidPath" } | { "kind": "controlData" } | { "kind": "notAFile" } | { "kind": "tooLarge", size: number, limit: number, } | { "kind": "unreadable", problem: FileProblem, } | { "kind": "notRecorded", detail: string, };
 
 /**
  * 读写文件失败的原因。`detail` 是操作系统给出的原始错误。
@@ -230,7 +318,11 @@ base: string, text: string,
 /**
  * 写入时使用的行尾；`text` 中的各种换行都换成它。编码与 BOM 沿用磁盘上的原文件。
  */
-eol: LineEnding, };
+eol: LineEnding, 
+/**
+ * 要求这次保存的未保存门控决定（票 51）；用户直接保存时为 None。
+ */
+decision: string | null, };
 
 /**
  * 一次保存的结果。只有 `Saved` 写入了完整内容；其余都保留编辑缓冲，不能当作已保存。
@@ -238,6 +330,166 @@ eol: LineEnding, };
 export type SaveOutcome = { "outcome": "saved", version: FileVersion, } | { "outcome": "conflict", conflict: SaveConflict, } | { "outcome": "refused", reason: FileRefusal, } | { "outcome": "readOnly", reason: ReadOnly, } | { "outcome": "writeFailed", problem: FileProblem, disk: FileVersion | null, };
 
 export type SaveConflict = { "kind": "changed", current: FileVersion, } | { "kind": "deleted" } | { "kind": "retargeted", now: string, };
+
+/**
+ * 核对一个打开的文件此刻在磁盘上的状态（票 51）：按 `path` 重新解析，与打开时的 `target` 比较。
+ */
+export type CheckFile = { path: string, target: string, };
+
+/**
+ * 文件此刻在磁盘上的状态。只是这次读取看到的事实，不说明是谁、何时改的。
+ */
+export type DiskState = { "state": "present", version: FileVersion, } | { "state": "deleted" } | { "state": "retargeted", now: string, } | { "state": "unreadable", reason: FileRefusal, };
+
+/**
+ * 另存为（票 51）：把缓冲写成一个新文件。`path` 相对当前 Workspace 根目录或为绝对路径；目标必须在
+ * Workspace 内、尚不存在（不覆盖任何已有文件）。`decision` 是要求这次保存的未保存门控决定（若有）。
+ */
+export type SaveAs = { path: string, text: string, encoding: TextEncoding, eol: LineEnding, decision: string | null, };
+
+/**
+ * 另存为的结果。只有 `Saved` 新建并写入了文件。
+ */
+export type SaveAsOutcome = { "outcome": "saved", file: OpenedFile, } | { "outcome": "exists", path: string, } | { "outcome": "outsideWorkspace", path: string, } | { "outcome": "refused", reason: FileRefusal, } | { "outcome": "writeFailed", problem: FileProblem, };
+
+/**
+ * 文件监听交给 UI 的信号。事件只触发重新核对：不证明文件改了或没改，也不说明写入者（票 09、票 22）。
+ */
+export type FileWatchEvent = { "kind": "changed", workspaceId: string, paths: Array<string>, } | { "kind": "resync", workspaceId: string, cause: ResyncCause, };
+
+export type ResyncCause = { "kind": "started" } | { "kind": "dropped", detail: string, } | { "kind": "rootChanged" } | { "kind": "failed", detail: string, };
+
+/**
+ * 当前 Workspace 的监听状态。
+ */
+export type WatchState = { "state": "notWatching" } | { "state": "watching", workspaceId: string, } | { "state": "unavailable", workspaceId: string, detail: string, };
+
+/**
+ * 文件树中一项本身的类型；链接不跟随（票 52）。
+ */
+export type EntryKind = "file" | "directory" | "link" | "other";
+
+/**
+ * 文件树中的一项（票 22「文件树」、票 52）。
+ */
+export type TreeEntry = { name: string, 
+/**
+ * 相对 Workspace 根目录的路径，`/` 分隔。
+ */
+path: string, kind: EntryKind, 
+/**
+ * 命中忽略规则或 durio 默认排除：淡色显示、默认折叠，仍可展开与操作。
+ */
+ignored: boolean, 
+/**
+ * 列出时路径上的对象（卷内编号）。重命名、删除前宿主按它核对路径上仍是同一个对象。
+ */
+object: string, };
+
+/**
+ * 列出 Workspace 中的一个目录（懒加载，每次只列一层）。
+ */
+export type ListDirectory = { "outcome": "listed", path: string, entries: Array<TreeEntry>, total: number, unnamed: number, } | { "outcome": "notListed", path: string, reason: FileRefusal, };
+
+/**
+ * 用户在文件树中的一次文件操作（票 22「用户文件操作」）。路径都相对当前 Workspace 根目录；
+ * `object` 是列出时看到的对象，宿主操作前核对。用户动作，不属于 Agent 改动批次。
+ */
+export type FileOperation = { "kind": "createFile", parent: string, name: string, } | { "kind": "createDirectory", parent: string, name: string, } | { "kind": "rename", path: string, object: string, name: string, } | { "kind": "delete", path: string, object: string, };
+
+/**
+ * 文件操作的实际结果。只有 `Done` 时磁盘有变化；其余都没有改动任何东西，`Failed` 以系统报告为准。
+ */
+export type FileOperationOutcome = { "outcome": "done", path: string, absolute: string, previous: string | null, } | { "outcome": "exists", path: string, } | { "outcome": "changed", path: string, } | { "outcome": "outsideWorkspace", path: string, } | { "outcome": "refused", reason: FileRefusal, } | { "outcome": "failed", problem: FileProblem, };
+
+/**
+ * 一个读不到的文件或目录。
+ */
+export type UnreadablePath = { path: string, problem: FileProblem, };
+
+/**
+ * 快速打开的文件清单：此刻遍历当前 Workspace 得到（不依赖索引），遵守忽略规则与默认排除。
+ */
+export type ListFiles = { "outcome": "listed", files: Array<string>, truncated: boolean, unreadable: Array<UnreadablePath>, } | { "outcome": "notListed", reason: FileRefusal, };
+
+/**
+ * 一次全局搜索（票 22「全局搜索」，不含替换）。`include`／`exclude` 是相对根目录的 glob。
+ */
+export type SearchQuery = { text: string, caseSensitive: boolean, wholeWord: boolean, regex: boolean, include: Array<string>, exclude: Array<string>, 
+/**
+ * 也搜索忽略规则与默认排除命中的文件（`.git` 仍不搜索）。
+ */
+includeIgnored: boolean, };
+
+export type SearchOutcome = { "outcome": "searched", files: Array<FileMatches>, stats: SearchStats, } | { "outcome": "invalidPattern", detail: string, } | { "outcome": "invalidGlob", glob: string, detail: string, } | { "outcome": "refused", reason: FileRefusal, };
+
+/**
+ * 一个文件中的匹配，`version` 是搜索时读到的磁盘版本：之后文件变了，位置可能不再准确。
+ */
+export type FileMatches = { path: string, version: FileVersion, matches: Array<TextMatch>, };
+
+/**
+ * 一处匹配：行、列从 1 开始，列与长度按 UTF-16 单元计（与编辑器一致）；`before`／`text`／`after`
+ * 是该行中匹配前后的上下文（过长时截短）。
+ */
+export type TextMatch = { line: number, column: number, length: number, before: string, text: string, after: string, };
+
+/**
+ * 搜索的范围与没有搜索的部分。`restricted` 是指向禁区的链接（只计数，不返回内容）；其余链接不跟随，
+ * 计入 `links`。
+ */
+export type SearchStats = { searched: number, matches: number, 
+/**
+ * 达到哪个上限后停止；结果不完整。
+ */
+limit: SearchLimit | null, binary: number, tooLarge: number, restricted: number, links: number, unreadable: Array<UnreadablePath>, };
+
+/**
+ * 搜索的上限（票 23）：10,000 处匹配、2,000 个文件、30 秒。
+ */
+export type SearchLimit = "matches" | "files" | "time";
+
+/**
+ * 一个未保存缓冲的草稿（票 22「退出与崩溃」、票 51）：保存在应用数据区的核心库，供强制退出后恢复。
+ * `base` 是缓冲所依据的磁盘版本。
+ */
+export type BufferDraft = { workspaceId: string, path: string, target: string, base: FileVersion, encoding: TextEncoding, eol: LineEnding, text: string, };
+
+/**
+ * 启动后找到的一份草稿：恢复材料是否完好，以及此刻的磁盘状态。恢复不写磁盘。
+ */
+export type RecoveredDraft = { path: string, target: string, 
+/**
+ * 草稿最后一次保存的时间（毫秒）。
+ */
+savedAt: number, content: DraftContent, disk: DiskState, };
+
+export type DraftContent = { "state": "intact", file: OpenedFile, } | { "state": "damaged", detail: string, };
+
+/**
+ * 未保存门控的选择（票 09、票 22「双向同步」）。这只是决定，实际是否落盘见保存结果的记录。
+ */
+export type GateChoice = "save" | "saveAs" | "diskOnly" | "discard" | "writeFirst" | "cancel" | "withdrawn";
+
+/**
+ * 门控涉及的一个缓冲：真实路径与它所依据的磁盘版本。
+ */
+export type GateFile = { target: string, base: string, };
+
+/**
+ * UI 记录发送任务时的门控决定。
+ */
+export type GateDecision = { workspaceId: string, choice: GateChoice, files: Array<GateFile>, };
+
+export type BufferGateEvent = { "kind": "asked", request: BufferGateRequest, } | { "kind": "withdrawn", id: string, };
+
+export type BufferGateRequest = { id: string, workspaceId: string, runId: string | null, files: Array<GateFile>, };
+
+/**
+ * 某个 Workspace 里此刻正被受管写入的文件（相对根目录）：从写入步开始（含等待未保存缓冲的选择）到它有结局。
+ * 文件树据此显示 busy 点，用户对这些文件的新建／重命名／删除先提示「durio 正在修改此文件」。
+ */
+export type BusyFiles = { workspaceId: string, paths: Array<string>, };
 
 /**
  * 本次启动时宿主对应用数据区与核心库实际做了什么（票 21 启动步骤 ①②、票 19 Q11／Q13）。
@@ -291,13 +543,23 @@ export type RunOutputUpdate = { runId: string, text: string, };
  */
 export type RunReadiness = { 
 /**
- * 可派发时为 None；否则为不能派发的原因。
+ * 可派发时为 None；否则为不能派发的原因（模型服务、Gateway、隔离自检或项目工具链）。
  */
 blocked: string | null, 
+/**
+ * 本次启动的隔离自检结果（票 25、票 55）；未通过时不开始新 Run，浏览、编辑与诊断照常。
+ */
+isolation: IsolationCheck, 
 /**
  * 宿主当前的模型服务配置（不含凭证）。
  */
 modelService: ModelServiceView | null, };
+
+/**
+ * 应用启动时的一次隔离自检：经真实的执行监督器与 Seatbelt profile 做阳性／阴性对照
+ * （Workspace canary 可读写；应用数据区 canary、主目录与 loopback 被拒）。每 Run 不复查。
+ */
+export type IsolationCheck = { "state": "pending" } | { "state": "passed" } | { "state": "failed", detail: string, };
 
 export type ModelServiceView = { 
 /**
@@ -396,21 +658,109 @@ export type SaveModelSettings = { "outcome": "saved", view: ModelSettingsView, }
 export type NotSavedReason = { "kind": "invalid", field: ModelSettingsField, detail: string, } | { "kind": "carriesCredential", field: ModelSettingsField, } | { "kind": "keychain", problem: CredentialProblem, } | { "kind": "store", detail: string, credentialWritten: boolean, };
 
 /**
+ * UI 提交的一次输入（票 07、票 60）。界面为每次提交铸造幂等键；没有收到受理结果时以同一键、同一内容重试。
+ */
+export type TurnSubmission = { workspaceId: string, 
+/**
+ * 继续的 Task（同一目标的下一 Turn）；None 表示新目标，建立新的 Session／Task。
+ */
+taskId: string | null, input: string, 
+/**
+ * 用户加入这一 Turn 的文件或选区，按加入顺序；发送时由宿主读取并保存内容快照。
+ */
+attachments: Array<AttachmentRequest>, 
+/**
+ * 发送前未保存门控的决定（票 51，[`GateDecision`] 登记后的身份）；没有未保存缓冲时为 None。
+ */
+gateDecision: string | null, idempotencyKey: string, };
+
+/**
+ * 用户加入下一 Turn 的一项上下文（票 22「添加到上下文」）。路径相对当前 Workspace 根目录。
+ */
+export type AttachmentRequest = { "kind": "file", path: string, } | { "kind": "selection", path: string, startLine: number, endLine: number, text: string, base: string, };
+
+/**
+ * 宿主对一次提交的受理结果（票 07、票 19）。界面为每次提交铸造幂等键，没有收到受理结果时以同一键、同一内容
+ * 重试；宿主在核心库提交事务之后才返回受理。
+ */
+export type RunAcceptance = { "kind": "accepted", run: RunSummary, replayed: boolean, } | { "kind": "conflict", runId: string, };
+
+/**
  * 从核心库读回的 Run。
  */
-export type RunSummary = { id: string, workspaceId: string, workspaceRoot: string, 
+export type RunSummary = { id: string, 
+/**
+ * 本 Run 推进的 Task 与其 Session；同一目标的后续 Turn 沿用它们（票 03、票 60）。
+ */
+taskId: string, sessionId: string, 
+/**
+ * 本 Run 由哪个 Turn 触发，以及它是该 Task 的第几个 Turn（从 1 开始，按受理顺序）。
+ */
+turnId: string, turnSeq: number, workspaceId: string, workspaceRoot: string, 
 /**
  * 本次已接受的用户输入（Turn）。
  */
 input: string, status: RunStatus, 
 /**
- * Provider 输出（已脱敏）；执行中为 None。
+ * Provider 输出（已脱敏）。执行中为至今已记录的流式输出（没有时为 None），结束后为最终输出。
  */
 output: string | null, 
 /**
  * Trace 无法继续可靠记录时的原因；None 表示未发现记录缺口。
  */
-traceGap: string | null, acceptedAt: number, endedAt: number | null, modelRequestCount: number, };
+traceGap: string | null, acceptedAt: number, endedAt: number | null, modelRequestCount: number, 
+/**
+ * 用户的停止请求（票 59）；没有时为 None。与 `status` 分开：请求之后 Run 仍可能在收束，结束原因以实际为准。
+ */
+stopRequest: RunStopRequest | null, 
+/**
+ * 进程收束仍未确认的 ToolCall 数（票 59）：大于 0 时 Run 的停止未决，Workspace 写入占用保持。
+ */
+unsettledProcesses: number, 
+/**
+ * 尚未结束的暂停（票 58）；没有时为 None。与结束状态、待批审批与控制请求分别表达。
+ */
+pause: RunPause | null, };
+
+/**
+ * 用户对一个 Run 的停止请求：请求事实与它实际让哪些东西停下分开记录。
+ */
+export type RunStopRequest = { requestedAt: number, reason: string, };
+
+/**
+ * 宿主对一次停止请求的处理结果，附 Run 此刻的状态。
+ */
+export type StopAnswer = { "kind": "stopping", run: RunSummary, } | { "kind": "repeated", run: RunSummary, } | { "kind": "ended", run: RunSummary, };
+
+/**
+ * Run 的暂停（票 58、票 10「暂停、停止与控制范围」）。暂停只是不再开启新步骤：命令进程没有被挂起，写入归属与
+ * 授权都还在，也不表示 Run 已结束或资源已停止。
+ */
+export type RunPause = { "state": "pausing", pauseId: string, requestedAt: number, } | { "state": "paused", pauseId: string, requestedAt: number, pausedAt: number, };
+
+/**
+ * 用户对 Run 的控制请求（票 58）。
+ */
+export type RunControlKind = "pause" | "resume";
+
+/**
+ * 宿主对一次控制请求的处理结果。
+ */
+export type RunControlOutcome = { "kind": "applied" } | { "kind": "repeated" } | { "kind": "refused", detail: string, } | { "kind": "needsRebuild", detail: string, };
+
+/**
+ * 一次已记录的控制请求与其结果。
+ */
+export type RunControlView = { kind: RunControlKind, 
+/**
+ * 作用的暂停；没有可作用的暂停时为 None。
+ */
+pauseId: string | null, requestedAt: number, outcome: RunControlOutcome, };
+
+/**
+ * 宿主对一次控制请求的答复：结果与 Run 此刻的状态。
+ */
+export type RunControlAnswer = { outcome: RunControlOutcome, run: RunSummary, };
 
 export type RunStatus = { "state": "accepted" } | { "state": "running" } | { "state": "completed" } | { "state": "failed", stage: RunFailureStage, detail: string, } | { "state": "aborted", detail: string, };
 
@@ -423,7 +773,60 @@ export type RunDetail = { run: RunSummary, binding: ProviderBinding, modelReques
 /**
  * 本 Run 建立过的 Change Batch，按建立顺序。
  */
-changeBatches: Array<ChangeBatchView>, };
+changeBatches: Array<ChangeBatchView>, 
+/**
+ * 触发本 Run 的 Turn 及其上下文记录。
+ */
+turn: TurnView, 
+/**
+ * 本 Run 的越界审批（票 57），按请求顺序。
+ */
+approvals: Array<ApprovalView>, 
+/**
+ * 本 Run 收到的暂停／继续请求及其结果（票 58），按请求顺序；重复与迟到的请求也在内。
+ */
+controls: Array<RunControlView>, };
+
+/**
+ * 一个 Turn 的来源与上下文（票 60、票 11「用户输入与准备」）。
+ */
+export type TurnView = { id: string, 
+/**
+ * 发送前未保存门控的选择（票 51）；发送时没有未保存缓冲为 None。
+ */
+gateChoice: GateChoice | null, 
+/**
+ * Run 开始时加载的说明文件、读取的项目清单与用户加入的附件，按准备顺序。None 表示该 Turn 受理时
+ * 没有记录上下文（早于票 60 的 Run：只交出了输入本身）。
+ */
+context: Array<ContextItem> | null, };
+
+/**
+ * 一项上下文记录：从哪里来、依据的文件版本，以及实际交给模型的内容或没有交出的原因。
+ */
+export type ContextItem = { 
+/**
+ * 在本 Turn 上下文中的序号，从 1 开始。
+ */
+ordinal: number, role: ContextRole, 
+/**
+ * 相对 Workspace 根目录的路径；项目事实没有单一路径，为 None。
+ */
+path: string | null, 
+/**
+ * 选区的行范围（含两端）；整个文件为 None。
+ */
+lines: LineRange | null, 
+/**
+ * 读取时的磁盘版本；没有读到文件时为 None。
+ */
+version: FileVersion | null, state: ContextState, };
+
+export type ContextRole = "instructionFile" | "projectManifest" | "projectFacts" | "attachment";
+
+export type LineRange = { start: number, end: number, };
+
+export type ContextState = { "state": "sent", snapshot: string, bytes: number, truncated: boolean, } | { "state": "read" } | { "state": "notLoaded", reason: string, } | { "state": "absent" } | { "state": "missing", reason: string, };
 
 /**
  * Run 接受时固定的 Provider Binding 与模型路径。
@@ -497,6 +900,14 @@ executor: string,
  */
 supervisorPid: number | null, 
 /**
+ * 宿主为该命令下发的有效授权（Seatbelt profile 的依据）；命令未交给监督器时为 None。
+ */
+grant: ExecutionGrant | null, 
+/**
+ * 授权中默认范围之外的部分及其来源（本 Run 的批准或 Workspace 规则，票 57）；没有时为空。
+ */
+access: Array<GrantedAccess>, 
+/**
  * 提出该调用的模型调用（其响应记录里有这个 `model_call_id`）。
  */
 proposedBy: string, 
@@ -507,13 +918,511 @@ resultRequestId: string | null, state: ToolCallState,
 /**
  * Provider 是否请求过停止。与 `state` 的实际结局分开：请求停止后命令仍可能自然退出。
  */
-stopRequested: boolean, requestedAt: number, endedAt: number | null, 
+stopRequested: boolean, 
+/**
+ * 宿主为何要求停止它（用户停止 Run、撤销授权、Run 结束或 Gateway 断开，票 59）；没有时为 None。
+ * 同样与实际结局分开。
+ */
+hostStop: string | null, 
+/**
+ * 命令进程组的组长（其 pid 即组号）；命令没有启动或身份不明时为 None。
+ */
+processLeader: number | null, 
+/**
+ * 命令进程组的收束结果；命令没有交给监督器时为 None。
+ */
+collection: ProcessCollection | null, requestedAt: number, endedAt: number | null, 
 /**
  * 完整输出的字节数（已保存时）。
  */
 outputBytes: number | null, };
 
 export type ToolCallState = { "state": "running" } | { "state": "exited", exitCode: number, signal: number | null, } | { "state": "notStarted", detail: string, } | { "state": "unknown", detail: string, };
+
+/**
+ * 宿主为一条命令下发的有效授权（票 25 文件与网络边界）：监督器据此生成 deny-default 的 Seatbelt profile。
+ * 只含路径与服务名，不含秘密；也作为该 ToolCall 的授权事实记入核心库。系统路径的只读执行、
+ * loopback 与 Unix socket 的拒绝由 profile 固定，不在授权里。
+ */
+export type ExecutionGrant = { 
+/**
+ * 读写（含其下内容）：Workspace 根、执行侧数据区的替代 home 与本 Run 临时目录、工具链要求的字面路径。
+ */
+readWrite: Array<string>, 
+/**
+ * 只读＋执行（含其下内容）：登记的工具链资源。
+ */
+readOnly: Array<string>, 
+/**
+ * 用户真实主目录：其下除授予的路径外一概不可见，元数据也不例外。
+ */
+home: string, 
+/**
+ * 禁区：即使位于上面的放行范围内也拒绝读写（应用数据区与其中的控制 socket、凭证库）。
+ */
+denied: Array<string>, 
+/**
+ * mach-lookup 例外（平台服务名）。
+ */
+machServices: Array<string>, };
+
+/**
+ * 命令进程组的收束结果（票 59）。只有组里已没有运行中的成员才算收束。
+ */
+export type ProcessCollection = { "state": "collected", forced: boolean, } | { "state": "pending", running: Array<number>, detail: string, };
+
+/**
+ * 交互进程输出的来源（票 64、票 10）：没有伪终端时 stdout 与 stderr 分开；有伪终端时只有一条终端字节流，
+ * 不能拆回两条。
+ */
+export type OutputStream = "stdout" | "stderr" | "terminal";
+
+/**
+ * 伪终端尺寸（行、列）。
+ */
+export type TermSize = { rows: number, cols: number, };
+
+export type ExecExit = { "kind": "code", code: number, } | { "kind": "signal", signal: number, };
+
+export type TerminalChanged = { sessionId: string, };
+
+/**
+ * 运行方式：在伪终端里（输出是一条终端字节流）或经管道（stdout 与 stderr 分开）。
+ */
+export type TerminalMode = { "kind": "pty", size: TermSize, } | { "kind": "pipes" };
+
+/**
+ * 在当前 Workspace 根目录运行一条命令（`/bin/bash -c`）。
+ */
+export type StartTerminal = { command: string, mode: TerminalMode, };
+
+/**
+ * 一个 Terminal Session 与它最近的进程实例。
+ */
+export type TerminalView = { sessionId: string, workspaceId: string, command: string, 
+/**
+ * 伪终端时为 true；管道时为 false。
+ */
+pty: boolean, createdAt: number, instance: TerminalInstanceView, };
+
+/**
+ * 一次运行（进程实例）。停止请求与实际结局分开；收束未确认时它仍占着这个会话，不能重启。
+ */
+export type TerminalInstanceView = { instanceId: string, 
+/**
+ * 本会话中的第几次运行，从 1 起。
+ */
+seq: number, state: TerminalState, startedAt: number, 
+/**
+ * 进程组的组长（命令进程启动后才有）。
+ */
+leader: number | null, stopRequestedAt: number | null, 
+/**
+ * 宿主为何要求停止（用户停止、重启、授权撤销）。
+ */
+stopReason: string | null, endedAt: number | null, 
+/**
+ * 进程组的收束结果；还在运行或结局未记下时为 None。
+ */
+collection: ProcessCollection | null, 
+/**
+ * 启动时有效授权中默认范围之外的部分及来源（保存的 Workspace 规则）。
+ */
+access: Array<GrantedAccess>, 
+/**
+ * 仍在运行，而此刻形成的有效授权比它启动时的大：它仍按启动时的边界运行，新授权要重启才生效（票 57）。
+ */
+restartPending: boolean, };
+
+export type TerminalState = { "state": "starting" } | { "state": "running" } | { "state": "exited", exit: ExecExit | null, } | { "state": "startFailed", detail: string, } | { "state": "lost", detail: string, };
+
+/**
+ * 一段输出。`index` 在实例内从 0 起逐段递增：重新打开视图时读回的与之后的事件按它接续、去重。
+ * `data` 是原始字节的 base64（伪终端的字节流不按文本拆分或改写）。
+ */
+export type TerminalChunk = { instanceId: string, index: number, stream: OutputStream, data: string, };
+
+/**
+ * 宿主保留的一个实例的输出。超过保留上限时丢弃最早的段，`dropped_bytes` 记丢弃了多少字节。
+ */
+export type TerminalOutput = { instanceId: string, chunks: Array<TerminalChunk>, droppedBytes: number, };
+
+/**
+ * 输入、尺寸或停止请求的答复：只对当前仍在运行的那个实例生效，否则拒绝并说明原因。
+ */
+export type TerminalAnswer = { "kind": "accepted" } | { "kind": "refused", detail: string, };
+
+/**
+ * 检查方法的种类。
+ */
+export type CheckKind = "requirement" | "test" | "typeCheck" | "build" | "lint" | "script";
+
+/**
+ * 计划条目的必需性。排除的条目记下理由，不执行，也不计为通过。
+ */
+export type Necessity = "required" | "supplementary" | "excluded";
+
+/**
+ * 计划条目的一项来源：从哪里发现、在哪一行、读取时的磁盘版本与原文摘录（已脱敏、截断）。
+ */
+export type PlanSource = { 
+/**
+ * 如 `package.json scripts.test`、`AGENTS.md`、`Turn 2 输入`。
+ */
+label: string, 
+/**
+ * 相对 Workspace 根目录；需求输入为 None。
+ */
+path: string | null, line: number | null, version: FileVersion | null, excerpt: string, };
+
+/**
+ * 用户对一个条目的调整：在哪个计划版本做出、调整后的必需性、改用的命令（None 为沿用发现的命令）与理由。
+ * 之后重新发现时沿用。
+ */
+export type PlanAdjustment = { version: number, necessity: Necessity, command: string | null, reason: string, };
+
+/**
+ * 计划中的一项检查。`command` 为 None 时这一项没有可执行的入口（需求条目，或未发现脚本），保持未验证。
+ */
+export type PlanItem = { 
+/**
+ * 同一 Task 的各版本中稳定的标识，如 `script:test`、`requirement`。
+ */
+key: string, kind: CheckKind, command: string | null, necessity: Necessity, 
+/**
+ * 为何是这个必需性、为何没有命令或为何排除。
+ */
+reason: string, sources: Array<PlanSource>, adjustment: PlanAdjustment | null, };
+
+/**
+ * 计划版本从何而来。
+ */
+export type PlanOrigin = { "kind": "discovered", turnId: string, } | { "kind": "adjusted", itemKey: string, reason: string, };
+
+/**
+ * Verification Plan 的一个版本。
+ */
+export type VerificationPlan = { planId: string, taskId: string, version: number, origin: PlanOrigin, createdAt: number, items: Array<PlanItem>, };
+
+/**
+ * 用户调整计划中的一项。`based_on` 是用户看到的版本：计划其后已有新版本时不调整。
+ */
+export type AdjustPlan = { taskId: string, basedOn: number, itemKey: string, necessity: Necessity, 
+/**
+ * 改用的命令；None 为沿用当前命令。
+ */
+command: string | null, reason: string, };
+
+export type AdjustOutcome = { "kind": "adjusted", plan: VerificationPlan, } | { "kind": "refused", reason: string, };
+
+/**
+ * 一项条目这次是否选入，及理由（依据最近一个 Run 的改动影响）。
+ */
+export type ItemSelection = { itemKey: string, selected: boolean, reason: string, };
+
+/**
+ * 检查运行时的环境描述（安全处理后）：宿主为命令构造的环境变量（已脱敏）与登记的工具链。执行授权记在 ToolCall 上。
+ */
+export type CheckEnvironment = { variables: Array<[string, string]>, 
+/**
+ * 每个登记工具：种类、命令路径与实际文件。
+ */
+tools: Array<string>, };
+
+/**
+ * 检查开始时的被测输入清单：Blob（JSON，路径→磁盘版本）、文件数与读不到的路径。范围与快速打开相同（Workspace
+ * 内的忽略规则与 `node_modules` 不在其中）。
+ */
+export type InputManifest = { blobId: string, files: number, unreadable: Array<string>, };
+
+/**
+ * 能解析出的测试报告：格式与用例数。
+ */
+export type TestCounts = { format: ReportFormat, passed: number, failed: number, skipped: number, total: number, };
+
+export type ReportFormat = "tap" | "nodeTest" | "vitest" | "jest";
+
+/**
+ * 按执行事实与输出得出的分类。
+ */
+export type CheckOutcome = { "kind": "passed", counts: TestCounts | null, } | { "kind": "assertionFailed", detail: string, } | { "kind": "infrastructureFailed", detail: string, } | { "kind": "missingOutput", detail: string, } | { "kind": "zeroTests", detail: string, } | { "kind": "requiredSkip", skipped: number, };
+
+/**
+ * 条件结论。
+ */
+export type Conclusion = "passed" | "failed" | "unverified";
+
+/**
+ * 检查结果：分类、结论、报告中的用例数，以及检查期间变化了的输入（新出现的文件另列，不影响结论）。
+ */
+export type CheckResult = { outcome: CheckOutcome, conclusion: Conclusion, 
+/**
+ * 检查期间内容改变或消失的被测输入：有它们时实际覆盖的版本不确定，结论不为通过。
+ */
+changedDuring: Array<string>, 
+/**
+ * 检查期间新出现的文件（构建产物、生成文件等）。
+ */
+createdDuring: Array<string>, problems: Array<LocatedProblem>, };
+
+/**
+ * 输出中能定位到 Workspace 内文件:行的一条问题。
+ */
+export type LocatedProblem = { path: string, line: number, column: number | null, message: string, };
+
+/**
+ * ToolCall 的执行事实。
+ */
+export type CheckExecution = { "kind": "exited", exitCode: number, signal: number | null, } | { "kind": "notStarted", detail: string, } | { "kind": "unknown", detail: string, };
+
+/**
+ * 一份检查证据：对应计划版本与条目、关联的 ToolCall、实际命令、cwd、环境、被测输入、未保存缓冲与执行事实及结果。
+ */
+export type CheckEvidence = { toolCallId: string, runId: string, planVersion: number, itemKey: string, 
+/**
+ * 检查时条目的必需性。
+ */
+necessity: Necessity, command: string, cwd: string, environment: CheckEnvironment, inputs: InputManifest, 
+/**
+ * 检查时有未保存缓冲的文件（相对 Workspace 根目录）：证据只覆盖磁盘版本。
+ */
+unsaved: Array<string>, execution: CheckExecution, 
+/**
+ * ToolCall 的完整输出（Blob）；没有输出时为 None。
+ */
+outputBlob: string | null, startedAt: number, endedAt: number, result: CheckResult, };
+
+/**
+ * 问题条目此刻的状态：被测版本仍是磁盘现在的版本、文件其后已变或已删除、编辑器里有未保存缓冲。
+ */
+export type ProblemState = "current" | "changed" | "removed" | "unsaved";
+
+/**
+ * 问题面板中来自验证输出的一条：来源命令、证据、被测版本与此刻状态。只有 `Current` 计入徽标。
+ */
+export type VerificationProblem = { problem: LocatedProblem, itemKey: string, kind: CheckKind, command: string, toolCallId: string, tested: FileVersion | null, state: ProblemState, };
+
+/**
+ * 完成判断中的一项：当前计划条目此刻的条件结论、依据，以及最近的证据为何不再适用。
+ */
+export type ItemJudgment = { itemKey: string, kind: CheckKind, 
+/**
+ * 当前计划中的必需性。
+ */
+necessity: Necessity, conclusion: Conclusion, 
+/**
+ * 结论的依据：复用的证据及理由、尚未检查、证据已失效、待用户验收等。
+ */
+basis: string, 
+/**
+ * 采用的证据（检查证据为 ToolCall，用户确认为确认记录）；没有适用的证据时为 None。
+ */
+evidence: string | null, 
+/**
+ * 最近的证据不再适用于当前对象的原因（相关文件、方法、依赖、配置、环境、需求变化或恢复）；仍适用时为空。
+ */
+stale: Array<string>, 
+/**
+ * 此刻重跑这一检查会被拒绝的原因与下一步（相同输入上的已知结果、结局未知、修复已停止）；可以运行时为 None。
+ */
+held: string | null, };
+
+/**
+ * VerifyReport：按当前计划的必需条件逐项重新核对的整体结论，每次读取时重算，不沿用旧的整体结论。与 Run 结束、
+ * 改动接受分别表达。
+ */
+export type VerifyReport = { planVersion: number, 
+/**
+ * 所有必需条件都有适用证据支持通过时为通过；任一失败为失败；其余未验证。
+ */
+conclusion: Conclusion, items: Array<ItemJudgment>, 
+/**
+ * 未通过的必需条件（条目 key）。
+ */
+gaps: Array<string>, 
+/**
+ * 此刻有未保存缓冲的文件（相对 Workspace 根目录）：结论只覆盖磁盘版本。
+ */
+unsaved: Array<string>, judgedAt: number, };
+
+/**
+ * 用户带缺口结束 Task：所针对的计划版本、理由、当时的整体结论与未通过的条件。它不是 Verification 通过，
+ * 不改写结论，也不豁免 durio 自身的阶段门槛。
+ */
+export type GapAcceptance = { taskId: string, planVersion: number, reason: string, conclusion: Conclusion, gaps: Array<ItemJudgment>, acceptedAt: number, };
+
+/**
+ * 用户明确带缺口结束 Task。`based_on` 是用户看到的计划版本。
+ */
+export type EndWithGaps = { taskId: string, basedOn: number, reason: string, };
+
+/**
+ * 用户确认需求条目已满足（人工验收），针对用户看到的计划版本与此刻的磁盘内容。
+ */
+export type ConfirmRequirement = { taskId: string, basedOn: number, itemKey: string, note: string, };
+
+/**
+ * 用户延长 Task 的修复预算（每次按固定增量）。
+ */
+export type ExtendRepair = { taskId: string, reason: string, };
+
+/**
+ * 用户在 Verification 面板上的决定（带缺口结束、确认需求、延长预算）：已记下，或拒绝及原因。
+ */
+export type DecisionOutcome = { "kind": "recorded" } | { "kind": "refused", reason: string, };
+
+/**
+ * 修复的限额或用量：复验轮数、自修复开始起的分钟数、ModelRequest 次数。
+ */
+export type RepairBudget = { rounds: number, minutes: number, modelRequests: number, };
+
+/**
+ * 用户的一次预算延长。
+ */
+export type RepairGrant = { reason: string, added: RepairBudget, grantedAt: number, };
+
+export type RepairStopKind = "rounds" | "deadline" | "modelRequests" | "noProgress";
+
+/**
+ * 修复为何停止与下一步。
+ */
+export type RepairStop = { kind: RepairStopKind, reason: string, next: string, };
+
+/**
+ * Task 的修复状态：从第一份未通过的证据开始计，跨 Run 与 Turn 累计，只有用户延长才增加限额。
+ */
+export type RepairState = { 
+/**
+ * 第一份未通过的证据结束的时刻；还没有时为 None（修复尚未开始）。
+ */
+startedAt: number | null, 
+/**
+ * 默认限额加上用户的延长。
+ */
+limit: RepairBudget, used: RepairBudget, 
+/**
+ * 最近一次延长之后连续没有进展（失败没有减少）的复验轮数。
+ */
+stalled: number, stop: RepairStop | null, grants: Array<RepairGrant>, };
+
+/**
+ * 一个 Task 的 Verification：当前计划、按改动影响的选择、各条目最近的证据与问题面板条目。
+ */
+export type VerificationView = { taskId: string, 
+/**
+ * 最近一个 Run（选择依据它的改动）。
+ */
+runId: string, 
+/**
+ * None：该 Task 还没有计划（早于票 67 的 Task，或计划没能保存）。
+ */
+plan: VerificationPlan | null, selection: Array<ItemSelection>, 
+/**
+ * 每个条目最近的一份证据（可能来自较早的计划版本或 Run）。
+ */
+latest: Array<CheckEvidence>, problems: Array<VerificationProblem>, 
+/**
+ * 票 68：按当前计划重新核对的完成判断；没有计划时为 None。
+ */
+report: VerifyReport | null, repair: RepairState, 
+/**
+ * 用户带缺口结束的记录（按时间）；保留缺口，不改写结论。
+ */
+acceptances: Array<GapAcceptance>, };
+
+/**
+ * 命令授权中默认范围之外的一项资源及其来源（票 08「执行授权」、票 57）。
+ */
+export type GrantedAccess = { 
+/**
+ * 实际路径（已解析链接）。
+ */
+path: string, action: AccessAction, source: AccessSource, };
+
+/**
+ * 补充授权的来源：本 Run 内的一次批准（临时，只在该 Run 有效），或该 Workspace 保存的规则（已重验）。
+ */
+export type AccessSource = { "kind": "approval", approvalId: string, } | { "kind": "rule", ruleId: number, 
+/**
+ * 使用时该 Workspace 规则集的版本。
+ */
+ruleVersion: number, };
+
+/**
+ * 一次越界审批（票 08、票 20、票 57）：绑定一个具体 ToolCall 的实际资源、动作、用途、Run、期限与规则版本。
+ */
+export type ApprovalView = { id: string, runId: string, toolCallId: string, 
+/**
+ * 待批的命令（已脱敏）。
+ */
+command: string, 
+/**
+ * 超出有效授权、需要批准的资源。
+ */
+resources: Array<ApprovalResource>, 
+/**
+ * 模型给出的用途说明（已脱敏），只作展示，不构成授权。
+ */
+purpose: string, 
+/**
+ * 请求时该 Workspace 规则集的版本。
+ */
+ruleVersion: number, requestedAt: number, 
+/**
+ * 期限：到时没有答复即超时，原操作不执行。
+ */
+expiresAt: number, state: ApprovalState, };
+
+/**
+ * 待批的一项资源：命令声明的路径与宿主解析出的实际路径。
+ */
+export type ApprovalResource = { requested: string, 
+/**
+ * 实际路径（已解析链接）；批准作用于它，执行前再核对仍是同一对象。
+ */
+resolved: string, action: AccessAction, };
+
+/**
+ * 审批的真实状态。`approved` 只说明用户批准了；原操作是否执行看对应 ToolCall。
+ */
+export type ApprovalState = { "state": "pending" } | { "state": "approved", decidedAt: number, 
+/**
+ * 用户同时显式选择了保存为 Workspace 规则。
+ */
+savedAsRule: boolean, } | { "state": "denied", decidedAt: number, } | { "state": "expired", endedAt: number, } | { "state": "revoked", decidedAt: number, revokedAt: number, } | { "state": "stale", endedAt: number, detail: string, };
+
+/**
+ * 用户对一次审批的答复。
+ */
+export type ApprovalDecision = { "kind": "approve", saveAsRule: boolean, } | { "kind": "deny" };
+
+/**
+ * 宿主对一次答复的处理结果，附审批此刻的状态。
+ */
+export type ApprovalAnswer = { "kind": "applied", approval: ApprovalView, } | { "kind": "repeated", approval: ApprovalView, } | { "kind": "refused", approval: ApprovalView, };
+
+/**
+ * 一个 Workspace 保存的权限规则（票 08 Workspace Permission Rule）与规则集版本。
+ */
+export type WorkspaceRules = { 
+/**
+ * 规则集版本：每次保存加一；没有规则时为 0。
+ */
+version: number, rules: Array<WorkspaceRuleView>, };
+
+export type WorkspaceRuleView = { id: number, 
+/**
+ * 保存时的实际路径。
+ */
+path: string, action: AccessAction, purpose: string, 
+/**
+ * 来自哪次批准。
+ */
+approvalId: string, savedAt: number, 
+/**
+ * 此刻按实际资源重验的结果：不通过时为原因（规则不生效）。
+ */
+problem: string | null, };
 
 /**
  * 一个 Change Batch（票 09、票 53）：Run 取得 Workspace 写入归属后、首次受管写入前建立，
@@ -581,6 +1490,180 @@ path: string, reason: GapReason, };
  * 范围内的一项为什么没能准确保护。
  */
 export type GapReason = { "kind": "unreadable", detail: string, } | { "kind": "changedDuringCapture" } | { "kind": "tooLarge", bytes: number, limit: number, } | { "kind": "specialFile", fileType: string, } | { "kind": "nonUtf8Name" } | { "kind": "secretContent" };
+
+/**
+ * 文件对象在某一时刻的版本（票 09、票 62）：审阅、接受与「是否已变化」都按它比较。文件按内容摘要与大小，
+ * 链接按目标原文；权限位与修改时间不在其中。
+ */
+export type ObjectVersion = { "kind": "file", sha256: string, size: number, } | { "kind": "directory" } | { "kind": "symlink", target: string, } | { "kind": "absent" };
+
+/**
+ * 此刻磁盘上的对象：读到的版本，或读不到（版本未知）。
+ */
+export type DiskObject = { "state": "read", version: ObjectVersion, } | { "state": "unreadable", detail: string, };
+
+/**
+ * 批次的一项改动：写入前基线与批次结果（写入者收束时捕获的磁盘）比较得出，不据文件事件或命令推测。
+ */
+export type ChangeKind = { "kind": "created" } | { "kind": "modified" } | { "kind": "deleted" } | { "kind": "renamed", from: string, } | { "kind": "unconfirmed", reason: GapReason, };
+
+/**
+ * 混合来源的标示。没有标示的改动是批次期间观察到的改动（不据此断言出自 Agent）。
+ */
+export type ChangeSource = "includesYourEdits" | "attributionUncertain" | "restored";
+
+export type AcceptScope = "file" | "batch";
+
+/**
+ * 一次改动接受（Change Acceptance）：确认保留某个已落盘版本的审阅决定。不是命令受理、Run 结束、Verification
+ * 或写入事实。
+ */
+export type Acceptance = { version: ObjectVersion, scope: AcceptScope, acceptedAt: number, };
+
+export type ReviewState = { "state": "pending", superseded: Acceptance | null, } | { "state": "accepted", acceptance: Acceptance, };
+
+/**
+ * 审阅中的一个文件。
+ */
+export type ReviewFile = { 
+/**
+ * 相对 Workspace 根目录的路径（`/` 分隔）。
+ */
+path: string, change: ChangeKind, 
+/**
+ * 写入前基线中的版本（重命名时是 `from` 的版本）。
+ */
+baseline: ObjectVersion, 
+/**
+ * 写入者收束时的版本；没能确认时为 None。
+ */
+result: ObjectVersion | null, 
+/**
+ * 此刻磁盘上的版本：接受针对的就是它。
+ */
+current: DiskObject, sources: Array<ChangeSource>, review: ReviewState, };
+
+/**
+ * 写入者收束后记下的批次结果：一个与基线同一保护范围的代码检查点。
+ */
+export type BatchResult = { checkpointId: string, capturedAt: number, };
+
+/**
+ * 一个可审阅的 Change Batch（基线完整、已开始写入）。
+ */
+export type BatchReview = { batchId: string, runId: string, seq: number, state: ChangeBatchState, openedAt: number, 
+/**
+ * 写入前基线（代码检查点）的身份。
+ */
+baselineId: string, 
+/**
+ * Workspace 根目录（真实路径）。
+ */
+rootPath: string, 
+/**
+ * None：写入者仍持有写入归属，或结果没能记下；此时没有可审阅的改动。
+ */
+result: BatchResult | null, files: Array<ReviewFile>, 
+/**
+ * 对这个批次的恢复，按请求先后（票 63）。
+ */
+restores: Array<RestoreRecord>, };
+
+/**
+ * Inline Diff 的一侧。
+ */
+export type DiffSide = { "kind": "text", version: ObjectVersion, text: string, } | { "kind": "notText", version: ObjectVersion, reason: NotTextReason, } | { "kind": "unreadable", detail: string, };
+
+export type NotTextReason = "notAFile" | "binary" | "tooLarge";
+
+/**
+ * 批次中一个文件的 Inline Diff：写入前基线对此刻磁盘上的内容。不涉及 Git 的 HEAD 或 index。
+ */
+export type FileDiff = { batchId: string, path: string, 
+/**
+ * 基线一侧（重命名时是原路径的基线内容）。
+ */
+baseline: DiffSide, current: DiffSide, };
+
+/**
+ * 界面展示、用户据此接受的版本。
+ */
+export type ShownFile = { path: string, version: ObjectVersion, };
+
+/**
+ * 接受展示中的版本：逐文件（一个文件）或整批（批次的全部改动）。
+ */
+export type AcceptChanges = { batchId: string, scope: AcceptScope, files: Array<ShownFile>, };
+
+export type AcceptOutcome = { "outcome": "accepted", acceptedAt: number, } | { "outcome": "stale", files: Array<StaleFile>, } | { "outcome": "refused", reason: AcceptRefusal, };
+
+export type StaleFile = { path: string, 
+/**
+ * 请求中展示的版本；整批接受时没有展示的改动为 None。
+ */
+shown: ObjectVersion | null, now: DiskObject, };
+
+export type AcceptRefusal = { "kind": "unknownBatch" } | { "kind": "notSettled" } | { "kind": "notInBatch", path: string, } | { "kind": "unconfirmed", path: string, } | { "kind": "invalidRequest" };
+
+/**
+ * 拒绝改动（票 63）：把批次中的改动恢复为写入前基线中的版本。拒绝就是恢复请求：先核实写入者已收束，再预检
+ * 每一项此刻的对象、版本、权限与恢复材料；只恢复选定的改动，不把 Workspace 整体回滚到某个目录快照。
+ */
+export type RestoreChanges = { batchId: string, 
+/**
+ * 逐文件（`paths` 恰好一项）或整批（批次的全部改动，`paths` 为空）。
+ */
+scope: AcceptScope, paths: Array<string>, onConflict: ConflictChoice, };
+
+/**
+ * 预检发现冲突时怎么办。
+ */
+export type ConflictChoice = "holdBatch" | "cleanOnly";
+
+/**
+ * 一项改动不能安全恢复的原因。
+ */
+export type RestoreConflict = { "kind": "changedSince", now: DiskObject, } | { "kind": "occupied", path: string, now: DiskObject, } | { "kind": "materialMissing", detail: string, } | { "kind": "unconfirmed", reason: GapReason, } | { "kind": "parentMissing", path: string, } | { "kind": "notWritable", path: string, } | { "kind": "directoryNotEmpty" };
+
+/**
+ * 一项改动的恢复结局（按实际磁盘核对）。
+ */
+export type RestoreItemOutcome = { "outcome": "restored" } | { "outcome": "untouched", detail: string, } | { "outcome": "conflict", conflict: RestoreConflict, } | { "outcome": "unknown", detail: string, };
+
+/**
+ * 恢复中的一项改动。
+ */
+export type RestoreItem = { path: string, change: ChangeKind, 
+/**
+ * 要恢复到的基线版本（重命名时是原路径上的版本，本路径恢复为不存在）。
+ */
+target: ObjectVersion, 
+/**
+ * 恢复前依据：预检时此刻磁盘上的对象（内容在批次结果检查点中）。
+ */
+before: DiskObject, 
+/**
+ * None：开始恢复后没有记下这一项的结局（例如进程中断），实际效果未知。
+ */
+outcome: RestoreItemOutcome | null, };
+
+/**
+ * 一次恢复的整体状态，按各项结局得出；部分恢复不显示为整批成功。
+ */
+export type RestoreState = "held" | "restored" | "partial" | "nothingRestored" | "interrupted";
+
+/**
+ * 一次恢复的记录。恢复不删除或改写批次、接受、Trace 等历史。
+ */
+export type RestoreRecord = { id: string, batchId: string, scope: AcceptScope, onConflict: ConflictChoice, 
+/**
+ * 恢复前依据所在的检查点（批次结果）。
+ */
+basisCheckpoint: string, requestedAt: number, endedAt: number | null, state: RestoreState, items: Array<RestoreItem>, };
+
+export type RestoreOutcome = { "outcome": "done", restore: RestoreRecord, } | { "outcome": "refused", reason: RestoreRefusal, };
+
+export type RestoreRefusal = { "kind": "unknownBatch" } | { "kind": "notSettled" } | { "kind": "writerActive" } | { "kind": "stopPending", runId: string, } | { "kind": "notInBatch", path: string, } | { "kind": "invalidRequest" };
 
 /**
  * 一次 ToolCall 的完整结果与实际交给模型的结果视图，分别读取。

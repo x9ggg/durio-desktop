@@ -5,7 +5,8 @@
 //! - 同一 Run 的同一 Provider 调用标识只登记一次：重复的请求被拒绝，命令不会执行第二次。
 //! - 结束事实只能写一次；已结束的命令必须引用已落盘的完整输出 Blob。
 
-use durio_protocol::app::{ToolCallState, ToolCallView};
+use durio_protocol::app::{GrantedAccess, ToolCallState, ToolCallView};
+use durio_protocol::supervisor::{ExecutionGrant, ProcessCollection};
 use rusqlite::{ErrorCode, OptionalExtension, params};
 
 use super::CoreStore;
@@ -55,6 +56,10 @@ pub struct ToolCallEnd<'a> {
     pub output: Option<&'a BlobRef>,
     /// Provider 是否请求过停止（与实际结局无关）。
     pub stop_requested: bool,
+    /// 宿主为何要求停止它（票 59；与实际结局无关）。
+    pub host_stop: Option<&'a str>,
+    /// 命令进程组的组长与收束结果；命令没有交给监督器时为 None。
+    pub process: Option<(Option<u32>, &'a ProcessCollection)>,
 }
 
 /// 首个携带 ToolCall 结果的模型调用：它的第一次 Attempt 与请求记录 Blob。
@@ -125,15 +130,20 @@ impl CoreStore {
         Ok(id)
     }
 
-    /// 记下执行该命令的执行监督器进程。
-    pub fn set_tool_call_supervisor(
+    /// 记下执行该命令的执行监督器进程、宿主为它下发的有效授权，以及授权中默认范围之外的部分及其来源（执行身份）。
+    pub fn set_tool_call_executor(
         &mut self,
         tool_call_id: &str,
         pid: u32,
+        grant: &ExecutionGrant,
+        access: &[GrantedAccess],
     ) -> rusqlite::Result<()> {
+        let grant = serde_json::to_string(grant).expect("授权可序列化");
+        let access = serde_json::to_string(access).expect("补充授权可序列化");
         self.conn.execute(
-            "UPDATE tool_call SET supervisor_pid = ?2 WHERE id = ?1",
-            params![tool_call_id, pid],
+            "UPDATE tool_call SET supervisor_pid = ?2, execution_grant = ?3, access_sources = ?4
+             WHERE id = ?1",
+            params![tool_call_id, pid, grant, access],
         )?;
         Ok(())
     }
@@ -145,47 +155,55 @@ impl CoreStore {
         end: &ToolCallEnd<'_>,
     ) -> rusqlite::Result<()> {
         let tx = self.conn.transaction()?;
-        let now = now_millis();
-        if let Some(output) = end.output {
-            insert_blob(&tx, output, now)?;
-        }
-        let (state, exit_code, signal, detail) = state_columns(end.state);
-        let changed = tx.execute(
-            "UPDATE tool_call SET state = ?2, exit_code = ?3, signal = ?4, detail = ?5, output_blob = ?6,
-                ended_at = ?7, stop_requested = ?8
-             WHERE id = ?1 AND state = 'running'",
-            params![
-                tool_call_id,
-                state,
-                exit_code,
-                signal,
-                detail,
-                end.output.map(BlobRef::id),
-                now,
-                end.stop_requested
-            ],
-        )?;
-        if changed != 1 {
-            return Err(rusqlite::Error::QueryReturnedNoRows);
-        }
+        finish_call(&tx, tool_call_id, end, now_millis())?;
         tx.commit()
     }
 
-    /// 该 Run 中按 Provider 调用标识找到的 ToolCall 已记录的完整输出 Blob。没有这个 ToolCall 时为 None；
-    /// 内层 None 表示结果尚未记录或没有输出。
+    /// 收束未确认的 ToolCall 后来核对的结果（票 59）：只改写仍未确认的那一项。
+    pub fn settle_tool_collection(
+        &mut self,
+        tool_call_id: &str,
+        collection: &ProcessCollection,
+    ) -> rusqlite::Result<()> {
+        self.conn.execute(
+            "UPDATE tool_call SET collection = ?2
+             WHERE id = ?1 AND json_extract(collection, '$.state') = 'pending'",
+            params![tool_call_id, collection_json(collection)],
+        )?;
+        Ok(())
+    }
+
+    /// 该 Run 中按 Provider 调用标识找到的 ToolCall 已记录的完整输出 Blob：ToolCall 结束时的输出，以及文件工具各步
+    /// 已记录的输出（票 61）。没有这个 ToolCall 时为 None；还没有记录任何输出时为空。
     pub fn recorded_tool_output(
         &self,
         run_id: &str,
         provider_call_id: &str,
-    ) -> rusqlite::Result<Option<Option<String>>> {
-        self.conn
+    ) -> rusqlite::Result<Option<Vec<String>>> {
+        let found: Option<(String, Option<String>)> = self
+            .conn
             .query_row(
-                "SELECT CASE WHEN state = 'running' THEN NULL ELSE output_blob END
+                "SELECT id, CASE WHEN state = 'running' THEN NULL ELSE output_blob END
                  FROM tool_call WHERE run_id = ?1 AND provider_call_id = ?2",
                 [run_id, provider_call_id],
-                |r| r.get(0),
+                |r| Ok((r.get(0)?, r.get(1)?)),
             )
-            .optional()
+            .optional()?;
+        let Some((tool_call_id, output)) = found else {
+            return Ok(None);
+        };
+        let mut outputs: Vec<String> = self
+            .conn
+            .prepare(
+                "SELECT output_blob FROM tool_step
+                 WHERE tool_call_id = ?1 AND state <> 'running' AND output_blob IS NOT NULL",
+            )?
+            .query_map([&tool_call_id], |r| r.get(0))?
+            .collect::<rusqlite::Result<_>>()?;
+        outputs.extend(output);
+        outputs.sort();
+        outputs.dedup();
+        Ok(Some(outputs))
     }
 
     pub fn tool_call_blobs(&self, tool_call_id: &str) -> rusqlite::Result<Option<ToolCallBlobs>> {
@@ -217,6 +235,45 @@ impl CoreStore {
     }
 }
 
+/// 在事务内记下 ToolCall 的结束事实（完整输出 Blob 一并登记）；只对执行中的 ToolCall 生效，否则报错。
+pub(super) fn finish_call(
+    tx: &rusqlite::Transaction<'_>,
+    tool_call_id: &str,
+    end: &ToolCallEnd<'_>,
+    now: i64,
+) -> rusqlite::Result<()> {
+    if let Some(output) = end.output {
+        insert_blob(tx, output, now)?;
+    }
+    let (state, exit_code, signal, detail) = state_columns(end.state);
+    let changed = tx.execute(
+        "UPDATE tool_call SET state = ?2, exit_code = ?3, signal = ?4, detail = ?5, output_blob = ?6,
+            ended_at = ?7, stop_requested = ?8, host_stop = ?9, process_leader = ?10, collection = ?11
+         WHERE id = ?1 AND state = 'running'",
+        params![
+            tool_call_id,
+            state,
+            exit_code,
+            signal,
+            detail,
+            end.output.map(BlobRef::id),
+            now,
+            end.stop_requested,
+            end.host_stop,
+            end.process.and_then(|(leader, _)| leader),
+            end.process.map(|(_, collection)| collection_json(collection)),
+        ],
+    )?;
+    if changed != 1 {
+        return Err(rusqlite::Error::QueryReturnedNoRows);
+    }
+    Ok(())
+}
+
+fn collection_json(collection: &ProcessCollection) -> String {
+    serde_json::to_string(collection).expect("收束结果可序列化")
+}
+
 /// 该 Run 的 ToolCall，按序号。
 pub(super) fn tool_calls(
     conn: &rusqlite::Connection,
@@ -225,7 +282,8 @@ pub(super) fn tool_calls(
     conn.prepare(
         "SELECT t.id, t.provider_call_id, t.model_call_id, t.tool, t.command, t.workspace_root,
             t.executor, t.proposed_by, t.seq, t.supervisor_pid, t.result_request_id, t.state,
-            t.exit_code, t.detail, t.requested_at, t.ended_at, b.byte_len, t.signal, t.stop_requested
+            t.exit_code, t.detail, t.requested_at, t.ended_at, b.byte_len, t.signal, t.stop_requested,
+            t.execution_grant, t.access_sources, t.host_stop, t.process_leader, t.collection
          FROM tool_call t LEFT JOIN blob b ON b.id = t.output_blob
          WHERE t.run_id = ?1 ORDER BY t.seq",
     )?
@@ -238,6 +296,7 @@ fn tool_call_row(r: &rusqlite::Row<'_>) -> rusqlite::Result<ToolCallView> {
     let [command, workspace_root, executor, proposed_by] = texts(r, 4)?;
     let (seq, supervisor_pid, result_request_id) = links(r)?;
     let (requested_at, ended_at, output_bytes) = timing(r)?;
+    let (stop_requested, host_stop, process_leader, collection) = stop_columns(r)?;
     Ok(ToolCallView {
         id,
         seq,
@@ -248,14 +307,26 @@ fn tool_call_row(r: &rusqlite::Row<'_>) -> rusqlite::Result<ToolCallView> {
         workspace_root,
         executor,
         supervisor_pid,
+        grant: json_column(r, 19)?,
+        access: json_column::<Vec<GrantedAccess>>(r, 20)?.unwrap_or_default(),
         proposed_by,
         result_request_id,
         state: state_column(r)?,
-        stop_requested: r.get(18)?,
+        stop_requested,
+        host_stop,
+        process_leader,
+        collection,
         requested_at,
         ended_at,
         output_bytes,
     })
+}
+
+/// 第 18 列与第 21–23 列：Provider 是否请求过停止、宿主为何要求停止、进程组的组长与收束结果（票 59）。
+type StopColumns = (bool, Option<String>, Option<u32>, Option<ProcessCollection>);
+
+fn stop_columns(r: &rusqlite::Row<'_>) -> rusqlite::Result<StopColumns> {
+    Ok((r.get(18)?, r.get(21)?, r.get(22)?, json_column(r, 23)?))
 }
 
 /// 自第 `at` 列起的 4 个文本列。
@@ -271,6 +342,19 @@ fn links(r: &rusqlite::Row<'_>) -> rusqlite::Result<(i64, Option<u32>, Option<St
 /// 第 11–13 列与第 17 列：状态、退出码、说明、信号。
 fn state_column(r: &rusqlite::Row<'_>) -> rusqlite::Result<ToolCallState> {
     parse_state(r.get(11)?, (r.get(12)?, r.get(17)?), r.get(13)?)
+}
+
+/// 第 19 列：执行该命令的有效授权；第 20 列：其中默认范围之外的部分及来源（均为 JSON，没有时为 None）。
+fn json_column<T: serde::de::DeserializeOwned>(
+    r: &rusqlite::Row<'_>,
+    at: usize,
+) -> rusqlite::Result<Option<T>> {
+    let Some(json) = r.get::<_, Option<String>>(at)? else {
+        return Ok(None);
+    };
+    serde_json::from_str(&json).map(Some).map_err(|e| {
+        rusqlite::Error::FromSqlConversionFailure(at, rusqlite::types::Type::Text, Box::new(e))
+    })
 }
 
 /// 第 14–16 列：登记与结束时间、完整输出字节数。
@@ -334,8 +418,8 @@ pub(super) fn record_proposals(
 }
 
 /// 结束状态写入核心库的列值：状态、退出码、信号、说明。
-type EndColumns<'a> = (&'static str, Option<i32>, Option<i32>, Option<&'a str>);
-fn state_columns(state: &ToolEnd) -> EndColumns<'_> {
+pub(super) type EndColumns<'a> = (&'static str, Option<i32>, Option<i32>, Option<&'a str>);
+pub(super) fn state_columns(state: &ToolEnd) -> EndColumns<'_> {
     match state {
         ToolEnd::Exited { exit_code, signal } => ("exited", Some(*exit_code), *signal, None),
         ToolEnd::NotStarted { detail } => ("notStarted", None, None, Some(detail)),

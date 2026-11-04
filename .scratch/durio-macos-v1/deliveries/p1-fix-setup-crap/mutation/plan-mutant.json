@@ -1,0 +1,12 @@
+{
+  "argv": ["cargo","test","-p","durio-desktop","host::tests::a_","--","--color","never"],
+  "parser": "cargo",
+  "phase": "mutant",
+  "inputs": ["apps/desktop/src-tauri/src","crates","Cargo.toml","Cargo.lock"],
+  "expectedTests": [
+    "host::tests::a_ready_launch_registers_its_startup_report_and_the_host",
+    "host::tests::a_blocked_launch_registers_its_startup_report_and_keeps_the_data_area_without_a_host"
+  ],
+  "timeoutMs": 300000,
+  "environment": "macOS arm64；本机固定 Node；假 Gateway；合成凭证替身"
+}

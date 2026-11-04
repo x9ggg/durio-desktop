@@ -1,0 +1,44 @@
+
+running 24 tests
+test approvals::tests::write_is_covered_only_by_a_writable_root_and_read_by_either ... ok
+test approvals::tests::a_declared_path_resolves_from_the_workspace_to_its_real_location_and_object ... ok
+test approvals::tests::a_saved_rule_applies_only_while_its_path_still_resolves_to_itself_outside_denied_zones ... ok
+test approvals::tests::a_path_that_is_missing_or_overlaps_a_denied_zone_is_refused_without_an_approval ... ok
+test approvals::tests::an_object_replaced_or_a_path_redirected_after_resolution_is_no_longer_the_same ... ok
+test host::tests::an_approval_still_pending_when_the_app_last_stopped_is_stale_after_a_restart ... ok
+test run_manager::tests::approvals::a_resource_replaced_while_the_approval_waits_is_not_handed_over_even_once_approved ... FAILED
+test run_manager::tests::approvals::a_cancel_landing_just_before_an_approval_turns_it_stale_instead_of_approved ... ok
+test run_manager::tests::approvals::a_denied_request_never_runs_and_a_late_approval_does_not_apply ... ok
+test store::approvals::tests::a_pending_approval_reads_back_with_its_operation_resources_purpose_deadline_and_rule_version ... ok
+test run_manager::tests::approvals::a_temporary_approval_covers_the_rest_of_its_run_and_no_other_run ... ok
+test store::approvals::tests::a_timeout_or_staleness_ends_only_a_pending_approval_and_later_answers_are_refused ... ok
+test store::approvals::tests::an_answer_takes_effect_once_a_repeat_changes_nothing_and_a_different_answer_is_refused ... ok
+test store::approvals::tests::an_answer_that_cannot_be_written_changes_nothing ... ok
+test store::approvals::tests::approvals_still_pending_when_the_host_starts_again_are_stale_and_never_approved ... ok
+test store::approvals::tests::saving_a_rule_is_part_of_the_approval_and_bumps_the_workspace_rule_version ... ok
+test run_manager::tests::approvals::an_approval_not_answered_in_time_expires_and_its_command_never_runs ... ok
+test run_manager::tests::approvals::an_approval_whose_run_has_ended_is_stale_and_never_applies ... ok
+test run_manager::tests::approvals::a_saved_rule_lets_later_runs_proceed_after_revalidation_and_a_redirected_path_asks_again ... ok
+test run_manager::tests::approvals::a_cancel_landing_after_the_approval_but_before_dispatch_keeps_the_command_from_running ... ok
+test run_manager::tests::approvals::an_out_of_scope_command_waits_for_an_approval_showing_what_it_needs_and_runs_once_approved ... ok
+test run_manager::tests::approvals::a_changed_request_under_the_same_call_neither_runs_nor_borrows_the_approval ... ok
+test run_manager::tests::approvals::text_from_the_model_that_claims_approval_grants_nothing ... ok
+test run_manager::tests::approvals::when_the_provider_stops_waiting_the_approval_goes_stale_and_a_late_approval_runs_nothing ... ok
+
+failures:
+
+---- run_manager::tests::approvals::a_resource_replaced_while_the_approval_waits_is_not_handed_over_even_once_approved stdout ----
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 95459 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway status: Connected { gateway_instance_id: "01a1a27d-95e9-72db-940b-676a9a56ccb4", pid: 95461, protocol_version: 5, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+
+thread 'run_manager::tests::approvals::a_resource_replaced_while_the_approval_waits_is_not_handed_over_even_once_approved' (13465999) panicked at apps/desktop/src-tauri/src/run_manager/tests/approvals.rs:121:18:
+the command was not handed over: Exited { exit_code: 0, signal: None }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    run_manager::tests::approvals::a_resource_replaced_while_the_approval_waits_is_not_handed_over_even_once_approved
+
+test result: FAILED. 23 passed; 1 failed; 0 ignored; 0 measured; 402 filtered out; finished in 3.67s
+

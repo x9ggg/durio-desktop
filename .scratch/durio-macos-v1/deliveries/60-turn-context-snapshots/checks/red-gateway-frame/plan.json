@@ -1,0 +1,21 @@
+{
+  "argv": [
+    "apps/desktop/sidecars/node/bin/node",
+    "--test",
+    "--test-reporter=tap",
+    "--test-name-pattern=run commands missing fields are protocol errors",
+    "packages/gateway/test/control.test.ts"
+  ],
+  "parser": "tap",
+  "phase": "red",
+  "inputs": [
+    "packages/gateway/src",
+    "packages/gateway/test",
+    "packages/protocol/src"
+  ],
+  "expectedTests": [
+    "run commands missing fields are protocol errors"
+  ],
+  "timeoutMs": 120000,
+  "environment": "macOS 27.2 arm64；固定 Node；实现前：控制通道入口不核对 startRun.context 的形状"
+}

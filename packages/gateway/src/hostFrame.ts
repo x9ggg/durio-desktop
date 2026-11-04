@@ -28,6 +28,20 @@ const toolResultValid = {
   failed: (r: Fields) => typeof r.detail === 'string',
 } satisfies Record<ToolExecResult['kind'], (result: Fields) => boolean>;
 
+const stringOrNull = (value: unknown) => value === null || typeof value === 'string';
+const listOf = (value: unknown, valid: (item: Fields) => boolean) =>
+  Array.isArray(value) && value.every((item) => isFields(item) && valid(item));
+
+/** 宿主为 Run 准备的上下文（票 60）：说明文件、项目事实与此前的 Turn。 */
+function contextValid(context: unknown): boolean {
+  return (
+    isFields(context) &&
+    listOf(context.instructions, (i) => allStrings(i, ['path', 'content'])) &&
+    stringOrNull(context.projectFacts) &&
+    listOf(context.history, (t) => typeof t.prompt === 'string' && stringOrNull(t.reply))
+  );
+}
+
 /** 每种 HostFrame 的校验；返回 undefined 表示通过，否则返回原因。 */
 const frameProblem = {
   welcome: (f: Fields, instanceId: string) => {
@@ -44,6 +58,7 @@ const frameProblem = {
   },
   startRun: (f: Fields) => {
     if (!allStrings(f, ['runId', 'provider', 'workspaceRoot', 'input', 'toolOutputToken'])) return 'startRun 缺少字段';
+    if (!contextValid(f.context)) return 'startRun 的上下文缺少字段';
     const model = f.model;
     return isFields(model) && allStrings(model, ['id', 'api', 'baseUrl', 'relayToken'])
       ? undefined
@@ -56,12 +71,16 @@ const frameProblem = {
     if (!isFields(result) || !isKey(toolResultValid, result.kind)) return '工具结果的类型未知';
     return toolResultValid[result.kind](result) ? undefined : '工具结果缺少字段';
   },
+  runEventsAcked: (f: Fields) =>
+    typeof f.runId === 'string' && Number.isSafeInteger(f.seq) && (f.seq as number) >= 0
+      ? undefined
+      : 'runEventsAcked 缺少字段',
 } satisfies Record<HostFrame['type'], (frame: Fields, instanceId: string) => string | undefined>;
 
 /** 控制通道所处阶段允许的帧：握手只回 welcome／rejected，之后只有 Run 命令。 */
 const allowedIn = {
   handshake: ['welcome', 'rejected'],
-  connected: ['startRun', 'abortRun', 'toolExecFinished'],
+  connected: ['startRun', 'abortRun', 'toolExecFinished', 'runEventsAcked'],
 } satisfies Record<string, HostFrame['type'][]>;
 
 export type ChannelPhase = keyof typeof allowedIn;

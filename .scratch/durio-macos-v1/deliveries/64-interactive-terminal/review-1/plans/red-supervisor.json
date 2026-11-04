@@ -1,0 +1,26 @@
+{
+  "argv": [
+    "cargo",
+    "test",
+    "-p",
+    "durio-supervisor",
+    "--no-fail-fast",
+    "--",
+    "--color",
+    "never"
+  ],
+  "parser": "cargo",
+  "phase": "red",
+  "inputs": [
+    "crates",
+    "Cargo.toml",
+    "Cargo.lock"
+  ],
+  "expectedTests": [
+    "a_terminal_process_knows_its_terminal_name_and_can_use_dev_tty",
+    "a_stop_also_ends_jobs_an_interactive_shell_put_in_their_own_process_groups",
+    "seatbelt::tests::only_a_terminal_profile_grants_its_own_device_and_the_dev_directory_listing"
+  ],
+  "timeoutMs": 600000,
+  "environment": "macOS 27.2 arm64；真实监督器、sandbox-exec、openpty、bash 3.2（bash -i 作业控制）；协调者退回 1／2 项实现前（收束只覆盖组长进程组；profile 不放行 /dev 目录列表）。另含 a_terminal_process_can_read_and_set_its_terminal_attributes（m1 的直接断言，实现前即应通过）"
+}

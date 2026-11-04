@@ -1,0 +1,8 @@
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 18110 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway status: Connected { gateway_instance_id: "01a1a2b6-b872-727d-a20e-533fe5200dfb", pid: 18109, protocol_version: 5, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+
+thread 'main' (14316480) panicked at apps/desktop/src-tauri/src/run_manager/pause.rs:94:17:
+there is no reactor running, must be called from the context of a Tokio 1.x runtime
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+fatal runtime error: failed to initiate panic, error 5, aborting

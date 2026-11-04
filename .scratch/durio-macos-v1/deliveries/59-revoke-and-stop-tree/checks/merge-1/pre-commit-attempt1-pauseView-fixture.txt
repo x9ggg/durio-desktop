@@ -1,0 +1,26 @@
+$ pnpm protocol:check && pnpm format:check && pnpm docs:check && pnpm typecheck && pnpm lint:rust && pnpm test
+$ cargo run -q -p durio-protocol --bin gen-ts -- --check packages/protocol/src/index.ts
+$ cargo fmt --all --check && prettier --check .
+Checking formatting...
+All matched files use Prettier code style!
+$ node scripts/agent-checks/documents.mjs
+{"status":"PASS","checked":[".scratch/durio-macos-v1/README.md",".scratch/durio-macos-v1/SYNC.md",".scratch/durio-macos-v1/issues/23-quality-and-acceptance.md",".scratch/durio-macos-v1/issues/58-pause-and-resume.md",".scratch/durio-macos-v1/issues/61-pi-coding-tools.md",".scratch/durio-macos-v1/issues/72-crash-reconciliation.md",".scratch/durio-macos-v1/issues/76-p1-stage-acceptance.md"],"failed":[],"excluded":[".scratch/durio-macos-v1/deliveries/58-pause-and-resume/README.md",".scratch/durio-macos-v1/deliveries/76-p1-stage-acceptance/plan/README.md",".scratch/durio-macos-v1/deliveries/76-p1-stage-acceptance/plan/checklist.md"]}
+$ pnpm -r typecheck
+apps/desktop typecheck$ tsc -p .
+packages/gateway typecheck$ tsc -p .
+apps/desktop typecheck: src/pauseView.test.ts(7,62): error TS2322: Type '{ id: string; workspaceId: string; workspaceRoot: string; input: string; status: RunStatus; output: string | null; traceGap: string | null; acceptedAt: number; ... 4 more ...; pause: RunPause | null; }' is not assignable to type 'RunSummary'.
+apps/desktop typecheck:   Types of property 'stopRequest' are incompatible.
+apps/desktop typecheck:     Type 'RunStopRequest | null | undefined' is not assignable to type 'RunStopRequest | null'.
+apps/desktop typecheck:       Type 'undefined' is not assignable to type 'RunStopRequest | null'.
+apps/desktop typecheck: Failed
+[ELIFECYCLE] Command failed with exit code 2.
+packages/gateway typecheck: Failed
+[ELIFECYCLE] Command failed with signal SIGKILL.
+Error: ERR_PNPM_RECURSIVE_RUN_FIRST_FAIL
+
+  × "pnpm recursive run" failed in /Users/nineofour/.codex/worktrees/durio-p1-
+  │ t59/Durio-desktop/apps/desktop
+
+[ELIFECYCLE] Command failed with exit code 1.
+[ELIFECYCLE] Command failed with exit code 1.
+{"status":"FAIL","documents":{"status":"PASS","checked":[".scratch/durio-macos-v1/README.md",".scratch/durio-macos-v1/SYNC.md",".scratch/durio-macos-v1/issues/23-quality-and-acceptance.md",".scratch/durio-macos-v1/issues/58-pause-and-resume.md",".scratch/durio-macos-v1/issues/61-pi-coding-tools.md",".scratch/durio-macos-v1/issues/72-crash-reconciliation.md",".scratch/durio-macos-v1/issues/76-p1-stage-acceptance.md"],"failed":[],"excluded":[".scratch/durio-macos-v1/deliveries/58-pause-and-resume/README.md",".scratch/durio-macos-v1/deliveries/76-p1-stage-acceptance/plan/README.md",".scratch/durio-macos-v1/deliveries/76-p1-stage-acceptance/plan/checklist.md"]},"checks":"pnpm check","exitCode":1}

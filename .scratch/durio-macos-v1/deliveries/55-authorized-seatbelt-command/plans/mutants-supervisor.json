@@ -1,0 +1,23 @@
+[
+ {"id":"ms1-no-denied-rule","baseline":"baseline","file":"crates/supervisor/src/seatbelt.rs",
+  "old":"        format!(\"(deny file-read* file-write* file-link {denied})\"),\n","new":"",
+  "failureContains":["FORBIDDEN_CANARY leaked"]},
+ {"id":"ms2-no-loopback-deny","baseline":"baseline","file":"crates/supervisor/src/seatbelt.rs",
+  "old":"        \"(deny network-outbound (remote ip \\\"localhost:*\\\") (remote unix-socket))\".to_owned(),\n","new":"",
+  "failureContains":["UNIX_CONNECTED"]},
+ {"id":"ms3-home-metadata-visible","baseline":"baseline","file":"crates/supervisor/src/seatbelt.rs",
+  "old":"\"(allow file-read-metadata (require-not (subpath {})))\",","new":"\"(allow file-read-metadata (require-any (subpath {})))\",",
+  "failureContains":["SEEN leaked"]},
+ {"id":"ms4-unfiltered-rw-rule","baseline":"baseline","file":"crates/supervisor/src/seatbelt.rs",
+  "old":"        if rw.is_empty() {\n            String::new()\n        } else {\n            format!(\"(allow file-read* file-write* file-link {rw})\")\n        },","new":"        format!(\"(allow file-read* file-write* file-link {rw})\"),",
+  "failureContains":["assertion failed: !ok"]},
+ {"id":"ms5-no-file-link","baseline":"baseline","file":"crates/supervisor/src/seatbelt.rs",
+  "old":"            format!(\"(allow file-read* file-write* file-link {rw})\")","new":"            format!(\"(allow file-read* file-write* {rw})\")",
+  "failureContains":["INSIDE_LINKED"]},
+ {"id":"ms6-no-entered-check","baseline":"baseline","file":"crates/supervisor/src/main.rs",
+  "old":"    if !matches!(entered.bytes().next(), Some(Ok(_))) {","new":"    if entered.bytes().next().is_some() && false {",
+  "failureContains":["a command whose boundary cannot be entered never starts"]},
+ {"id":"ms7-process-info-everywhere","baseline":"baseline","file":"crates/supervisor/src/seatbelt.rs",
+  "old":"\"(allow signal process-info* (target same-sandbox))\".to_owned(),","new":"\"(allow signal process-info*)\".to_owned(), \"(allow sysctl-read)\".to_owned(),",
+  "failureContains":["leaked"]}
+]

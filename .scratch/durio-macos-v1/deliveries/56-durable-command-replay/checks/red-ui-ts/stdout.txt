@@ -1,0 +1,243 @@
+TAP version 13
+# Subtest: run status names the stage and detail that the host recorded
+ok 1 - run status names the stage and detail that the host recorded
+  ---
+  duration_ms: 0.811292
+  type: 'test'
+  ...
+# Subtest: usage shows missing fields as not returned, never as zero
+ok 2 - usage shows missing fields as not returned, never as zero
+  ---
+  duration_ms: 0.188667
+  type: 'test'
+  ...
+# Subtest: an interrupted attempt shows its partial usage and says the final usage is unknown
+ok 3 - an interrupted attempt shows its partial usage and says the final usage is unknown
+  ---
+  duration_ms: 0.079959
+  type: 'test'
+  ...
+# Subtest: the final report wins field by field; a field it leaves out keeps the partial value, marked as such
+ok 4 - the final report wins field by field; a field it leaves out keeps the partial value, marked as such
+  ---
+  duration_ms: 0.077334
+  type: 'test'
+  ...
+# Subtest: trace state reports gaps and unfinished records instead of claiming completeness
+ok 5 - trace state reports gaps and unfinished records instead of claiming completeness
+  ---
+  duration_ms: 0.168625
+  type: 'test'
+  ...
+# Subtest: attempt labels carry the HTTP status and failure
+ok 6 - attempt labels carry the HTTP status and failure
+  ---
+  duration_ms: 0.070167
+  type: 'test'
+  ...
+# Subtest: output: live text while running, the stored output once the run has ended
+ok 7 - output: live text while running, the stored output once the run has ended
+  ---
+  duration_ms: 0.065833
+  type: 'test'
+  ...
+# Subtest: a reopened view shows the output the host recorded so far until live text arrives
+not ok 8 - a reopened view shows the output the host recorded so far until live text arrives
+  ---
+  duration_ms: 0.484042
+  type: 'test'
+  location: '/Users/nineofour/.codex/worktrees/durio-p1-t56/Durio-desktop/apps/desktop/src/runView.test.ts:161:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    nothing streamed since the view reopened
+    + actual - expected
+    
+    + ''
+    - 'recorded so far'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 'recorded so far'
+  actual: ''
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-t56/Durio-desktop/apps/desktop/src/runView.test.ts:163:10)
+    Test.runInAsyncScope (node:async_hooks:226:14)
+    Test.run (node:internal/test_runner/test:1402:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+    Test.postRun (node:internal/test_runner/test:1542:19)
+    Test.run (node:internal/test_runner/test:1467:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+# Subtest: a submission keeps its idempotency key until the host has received it, and a changed input gets a new one
+not ok 9 - a submission keeps its idempotency key until the host has received it, and a changed input gets a new one
+  ---
+  duration_ms: 0.316791
+  type: 'test'
+  location: '/Users/nineofour/.codex/worktrees/durio-p1-t56/Durio-desktop/apps/desktop/src/runView.test.ts:168:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    a retry without a reply reuses the key
+    + actual - expected
+    
+      {
+        input: 'build it',
+    +   key: 'k2'
+    -   key: 'k1'
+      }
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    input: 'build it'
+    key: 'k1'
+  actual:
+    input: 'build it'
+    key: 'k2'
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-t56/Durio-desktop/apps/desktop/src/runView.test.ts:173:10)
+    Test.runInAsyncScope (node:async_hooks:226:14)
+    Test.run (node:internal/test_runner/test:1402:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+    Test.postRun (node:internal/test_runner/test:1542:19)
+    Test.run (node:internal/test_runner/test:1467:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+# Subtest: the host’s reply to a submission: the received run, the original run of a repeat, or a conflict
+not ok 10 - the host’s reply to a submission: the received run, the original run of a repeat, or a conflict
+  ---
+  duration_ms: 0.154208
+  type: 'test'
+  location: '/Users/nineofour/.codex/worktrees/durio-p1-t56/Durio-desktop/apps/desktop/src/runView.test.ts:177:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    The input did not match the regular expression /r7/. Input:
+    
+    ''
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual: ''
+  operator: 'match'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-t56/Durio-desktop/apps/desktop/src/runView.test.ts:183:10)
+    Test.runInAsyncScope (node:async_hooks:226:14)
+    Test.run (node:internal/test_runner/test:1402:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+    Test.postRun (node:internal/test_runner/test:1542:19)
+    Test.run (node:internal/test_runner/test:1467:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+# Subtest: request bodies are shown as formatted JSON when they are JSON
+ok 11 - request bodies are shown as formatted JSON when they are JSON
+  ---
+  duration_ms: 0.1185
+  type: 'test'
+  ...
+# Subtest: only the latest of overlapping reads is applied
+ok 12 - only the latest of overlapping reads is applied
+  ---
+  duration_ms: 0.114333
+  type: 'test'
+  ...
+# Subtest: the composer sends only with input, an available current workspace and a host that can dispatch
+ok 13 - the composer sends only with input, an available current workspace and a host that can dispatch
+  ---
+  duration_ms: 0.062208
+  type: 'test'
+  ...
+# Subtest: the composer sends to the current workspace and says where, or that no folder is open
+ok 14 - the composer sends to the current workspace and says where, or that no folder is open
+  ---
+  duration_ms: 0.059167
+  type: 'test'
+  ...
+# Subtest: the readiness line states why dispatch is blocked, or which model path is used
+ok 15 - the readiness line states why dispatch is blocked, or which model path is used
+  ---
+  duration_ms: 0.073333
+  type: 'test'
+  ...
+# Subtest: the isolation line says what the startup self-check found and what still works after a failure
+ok 16 - the isolation line says what the startup self-check found and what still works after a failure
+  ---
+  duration_ms: 0.060708
+  type: 'test'
+  ...
+# Subtest: a run row shows status, output and any trace gap
+ok 17 - a run row shows status, output and any trace gap
+  ---
+  duration_ms: 0.068625
+  type: 'test'
+  ...
+# Subtest: saved records render as the request payload and ordered response events
+ok 18 - saved records render as the request payload and ordered response events
+  ---
+  duration_ms: 0.099458
+  type: 'test'
+  ...
+# Subtest: trace details are shown only for the selected run
+ok 19 - trace details are shown only for the selected run
+  ---
+  duration_ms: 0.044958
+  type: 'test'
+  ...
+# Subtest: a tool call shows its command, executor, workspace and the requests it came from and went to
+ok 20 - a tool call shows its command, executor, workspace and the requests it came from and went to
+  ---
+  duration_ms: 0.1595
+  type: 'test'
+  ...
+# Subtest: a failed, unknown or unstarted command is never shown as a success
+ok 21 - a failed, unknown or unstarted command is never shown as a success
+  ---
+  duration_ms: 0.0975
+  type: 'test'
+  ...
+# Subtest: a stop request is shown next to how the command actually ended, never instead of it
+ok 22 - a stop request is shown next to how the command actually ended, never instead of it
+  ---
+  duration_ms: 0.089791
+  type: 'test'
+  ...
+# Subtest: a model request names the tool calls whose results it first carried
+ok 23 - a model request names the tool calls whose results it first carried
+  ---
+  duration_ms: 0.046792
+  type: 'test'
+  ...
+# Subtest: the full output and the model view are shown separately, with missing records said as missing
+ok 24 - the full output and the model view are shown separately, with missing records said as missing
+  ---
+  duration_ms: 0.046875
+  type: 'test'
+  ...
+# Subtest: a change batch shows its identity, baseline version and what is protected
+ok 25 - a change batch shows its identity, baseline version and what is protected
+  ---
+  duration_ms: 0.995875
+  type: 'test'
+  ...
+# Subtest: an incomplete baseline is shown as blocked with every unprotected path and why
+ok 26 - an incomplete baseline is shown as blocked with every unprotected path and why
+  ---
+  duration_ms: 0.094042
+  type: 'test'
+  ...
+# Subtest: a batch still capturing, or whose writer ended before its baseline was saved, claims no baseline
+ok 27 - a batch still capturing, or whose writer ended before its baseline was saved, claims no baseline
+  ---
+  duration_ms: 0.056917
+  type: 'test'
+  ...
+1..27
+# tests 27
+# suites 0
+# pass 24
+# fail 3
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 85.259209

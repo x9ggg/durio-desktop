@@ -1,0 +1,62 @@
+[
+ {
+  "id": "mh1-readiness-ignores-execution",
+  "file": "apps/desktop/src-tauri/src/run_manager.rs",
+  "old": "            .or_else(|| self.execution_basis().err());",
+  "new": "            .or_else(|| None::<String>);",
+  "failureContains": [
+   "blocked"
+  ],
+  "baseline": "baseline-host"
+ },
+ {
+  "id": "mh2-start-run-ignores-execution",
+  "file": "apps/desktop/src-tauri/src/run_manager.rs",
+  "old": "        self.execution_basis()?;\n        Ok((route, self.workspace_usable(workspace_id)?))",
+  "new": "        Ok((route, self.workspace_usable(workspace_id)?))",
+  "failureContains": [
+   "no run starts without a usable toolchain"
+  ],
+  "baseline": "baseline-host"
+ },
+ {
+  "id": "mh3-stale-toolchain-accepted",
+  "file": "apps/desktop/src-tauri/src/run_manager.rs",
+  "old": "        if let Some(basis) = view.execution {",
+  "new": "        if let Some(basis) = view.execution.or(Some(ExecutionBasis { path: vec![\"/usr/bin\".into(), \"/bin\".into()], read_only: vec![], writable: vec![], mach_services: vec![], env: vec![] })) {",
+  "failureContains": [
+   "the command does not run"
+  ],
+  "baseline": "baseline-host"
+ },
+ {
+  "id": "mh4-no-forbidden-zones",
+  "file": "apps/desktop/src-tauri/src/supervisor.rs",
+  "old": "            denied: vec![real(self.area.root()), real(&credentials)],",
+  "new": "            denied: { let _ = &credentials; vec![] },",
+  "failureContains": [
+   "assertion  failed"
+  ],
+  "baseline": "baseline-host"
+ },
+ {
+  "id": "mh5-spawn-before-self-check",
+  "file": "apps/desktop/src-tauri/src/supervisor.rs",
+  "old": "            IsolationCheck::Passed => self.launch_supervisor(run_id).await,",
+  "new": "            _ if true => self.launch_supervisor(run_id).await,",
+  "failureContains": [
+   "nothing runs before the self-check"
+  ],
+  "baseline": "baseline-host"
+ },
+ {
+  "id": "mh6-grant-not-recorded",
+  "file": "apps/desktop/src-tauri/src/store/tools.rs",
+  "old": "\"UPDATE tool_call SET supervisor_pid = ?2, execution_grant = ?3 WHERE id = ?1\",",
+  "new": "\"UPDATE tool_call SET supervisor_pid = ?2, execution_grant = NULL WHERE id = ?1 AND ?3 IS NOT NULL\",",
+  "failureContains": [
+   "the grant is recorded"
+  ],
+  "baseline": "baseline-host"
+ }
+]

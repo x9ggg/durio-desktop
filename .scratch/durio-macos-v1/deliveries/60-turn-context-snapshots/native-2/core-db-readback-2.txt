@@ -1,0 +1,23 @@
+# 第二次退出后的只读回读（sqlite3 mode=ro）与磁盘现状
+## 磁盘上的现版本（重开前已改写）
+notes.md  sha256=8f896bd3  内容=SYNTHETIC_NOTES_DISK_V3_AFTER_QUIT 
+src/a.ts  sha256=2edc069d  内容=export const replaced = "A_TS_V2_AFTER_QUIT"; 
+AGENTS.md  sha256=567c796b  内容=SYNTHETIC_AGENTS_RULE_V3_AFTER_QUIT 
+## turn_context 附件与说明文件 → 快照 Blob 内容（blobs/ 下按 id 查找，按 sha256 校验）
+turn one save gate | #1 AGENTS.md  | blob 15ff91ae | 校验 ok | 内容: SYNTHETIC_AGENTS_RULE_V1: answer briefly.⏎
+turn one save gate | #6 notes.md  | blob 59ee6043 | 校验 ok | 内容: SYNTHETIC_NOTES_DISK_V1 BUFFER_EDIT_SAVE_GATE⏎
+turn two disk only gate | #1 AGENTS.md  | blob 15ff91ae | 校验 ok | 内容: SYNTHETIC_AGENTS_RULE_V1: answer briefly.⏎
+turn two disk only gate | #6 notes.md  | blob 59ee6043 | 校验 ok | 内容: SYNTHETIC_NOTES_DISK_V1 BUFFER_EDIT_SAVE_GATE⏎
+turn two disk only gate | #7 src/a.ts 1-3 | blob 762c16d8 | 校验 ok | 内容: export function add(a, b) {⏎  return a + b;⏎}
+turn three durio-fake:pause-gated | #1 AGENTS.md  | blob d8587dc3 | 校验 ok | 内容: SYNTHETIC_AGENTS_RULE_V2: answer briefly.⏎
+## buffer_decision.turn_id 绑定（退出后）
+choice|turn_id|input
+save|01a1a2e0-75c5-73cb-b0b5-3647c730cf7c|turn one save gate
+cancel||
+diskOnly|01a1a2e2-8efe-723d-821a-4acee43a6646|turn two disk only gate
+diskOnly||
+diskOnly|01a1a2e4-80f4-74c7-9345-b2d50ea1b7a7|turn three durio-fake:pause-gated
+## run_control
+id|run_id|kind|pause_id|requested_at|outcome
+1|01a1a2e4-80f3-763e-8773-0a52a56804a1|pause|01a1a2e4-af34-7167-8071-609706c1694d|1793734258484|{"kind":"applied"}
+2|01a1a2e4-80f3-763e-8773-0a52a56804a1|resume|01a1a2e4-af34-7167-8071-609706c1694d|1793734323637|{"kind":"applied"}

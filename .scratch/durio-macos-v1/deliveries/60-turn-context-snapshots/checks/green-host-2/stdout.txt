@@ -1,0 +1,10 @@
+
+running 5 tests
+test run_manager::tests::turns::a_retry_is_the_same_submission_whatever_gate_decision_it_carries ... ok
+test run_manager::tests::turns::the_same_key_replays_only_the_same_turn_with_the_same_attachments ... ok
+test run_manager::tests::turns::a_turn_whose_context_cannot_be_prepared_is_not_accepted_and_nothing_is_sent ... ok
+test run_manager::tests::turns::follow_up_turns_keep_the_task_and_carry_instructions_history_and_frozen_attachments ... ok
+test run_manager::tests::turns::instruction_text_reaches_the_model_but_does_not_widen_what_a_command_may_touch ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 419 filtered out; finished in 1.09s
+

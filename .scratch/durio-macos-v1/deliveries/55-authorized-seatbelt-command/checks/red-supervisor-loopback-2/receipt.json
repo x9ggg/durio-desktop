@@ -1,0 +1,83 @@
+{
+  "schemaVersion": 1,
+  "root": "/Users/nineofour/.codex/worktrees/durio-p1-t55/Durio-desktop",
+  "git": {
+    "head": "fe454004b71e339200aa4f3431e180d160165807",
+    "branch": "codex/p1-55-authorized-seatbelt-command"
+  },
+  "node": "v26.8.2",
+  "omittedEnvironment": [
+    "NODE_TEST_CONTEXT"
+  ],
+  "startedAt": "2026-11-03T12:08:31.985Z",
+  "finishedAt": "2026-11-03T12:08:38.907Z",
+  "plan": {
+    "argv": [
+      "cargo",
+      "test",
+      "-p",
+      "durio-supervisor",
+      "--test",
+      "supervisor",
+      "loopback_and_unix_sockets",
+      "--",
+      "--color",
+      "never"
+    ],
+    "parser": "cargo",
+    "phase": "red",
+    "inputs": [
+      "crates/supervisor",
+      "crates/protocol/src",
+      "crates/platform/src",
+      "Cargo.lock"
+    ],
+    "expectedTests": [
+      "loopback_and_unix_sockets_are_refused_but_the_command_runs_on"
+    ],
+    "timeoutMs": 300000,
+    "environment": "macOS 27.2 arm64；监督器忽略授权、无 Seatbelt（实现前）；Unix socket 客户端改用 /usr/bin/perl（nc -z -U 在无边界时也返回 1，不能区分）"
+  },
+  "inputs": {
+    "Cargo.lock": "2b9d4fd423635940d9d7dea95dc933d6d28646421049f696c1f80243d08032dd",
+    "crates/platform/src/lib.rs": "df5e8d1ecd562e29c9436633103e9c93d1ee282dee6213f0f9b2afcbbc834a41",
+    "crates/platform/src/macos.rs": "9b811a36ebc2a99dfd4e48b003674d5315a73edf1eeb56cf1115164687058072",
+    "crates/protocol/src/app.rs": "d40a901c1d7eb0678ea4b8a531e4b35ec23eb4f0c87faa76aeaba903ee6ae015",
+    "crates/protocol/src/bin/gen-ts.rs": "3d4972fef7cae8d382a1df2eb0e1b8e23ccf6bc1626b9cec33fb3c454bfd4548",
+    "crates/protocol/src/control.rs": "cf5edbbd3af5fbff07dbfa079fb8af28e7549d09d8585fac7d1ff35565ab25d9",
+    "crates/protocol/src/lib.rs": "f5c75e4997455a76548c7f0052477bf4166db902d2eeb98529c5424208d546cb",
+    "crates/protocol/src/supervisor.rs": "07a477d1d3245ff4e7654e069124085d7e1cb5ed5fa77926a080f684af95126d",
+    "crates/supervisor/Cargo.toml": "94699e5e62131f7fe1f5296e4054ff9114c421361d5b25b434378aacd8df53f0",
+    "crates/supervisor/src/main.rs": "0fd77866225d64aeb699791d30432c613a32727b38d3a1821679dd83fbb46d5d",
+    "crates/supervisor/tests/supervisor.rs": "ff5400b61842a890d410c501f0ca5a5539b5452ef36313b1baeee3486be5e432"
+  },
+  "inputsAfter": {
+    "Cargo.lock": "2b9d4fd423635940d9d7dea95dc933d6d28646421049f696c1f80243d08032dd",
+    "crates/platform/src/lib.rs": "df5e8d1ecd562e29c9436633103e9c93d1ee282dee6213f0f9b2afcbbc834a41",
+    "crates/platform/src/macos.rs": "9b811a36ebc2a99dfd4e48b003674d5315a73edf1eeb56cf1115164687058072",
+    "crates/protocol/src/app.rs": "d40a901c1d7eb0678ea4b8a531e4b35ec23eb4f0c87faa76aeaba903ee6ae015",
+    "crates/protocol/src/bin/gen-ts.rs": "3d4972fef7cae8d382a1df2eb0e1b8e23ccf6bc1626b9cec33fb3c454bfd4548",
+    "crates/protocol/src/control.rs": "cf5edbbd3af5fbff07dbfa079fb8af28e7549d09d8585fac7d1ff35565ab25d9",
+    "crates/protocol/src/lib.rs": "f5c75e4997455a76548c7f0052477bf4166db902d2eeb98529c5424208d546cb",
+    "crates/protocol/src/supervisor.rs": "07a477d1d3245ff4e7654e069124085d7e1cb5ed5fa77926a080f684af95126d",
+    "crates/supervisor/Cargo.toml": "94699e5e62131f7fe1f5296e4054ff9114c421361d5b25b434378aacd8df53f0",
+    "crates/supervisor/src/main.rs": "0fd77866225d64aeb699791d30432c613a32727b38d3a1821679dd83fbb46d5d",
+    "crates/supervisor/tests/supervisor.rs": "ff5400b61842a890d410c501f0ca5a5539b5452ef36313b1baeee3486be5e432"
+  },
+  "snapshotError": null,
+  "process": {
+    "exitCode": 101,
+    "signal": null,
+    "timedOut": false,
+    "error": null
+  },
+  "verdict": "TEST_FAILED",
+  "tests": {
+    "loopback_and_unix_sockets_are_refused_but_the_command_runs_on": "failed"
+  },
+  "artifacts": {
+    "plan.json": "8f0b82eb5d4958031d0c1974c06f7578c411ec531835fcb09729076bb6a1e08e",
+    "stdout.txt": "924e5630dd0ddf0866fce2e188493c5e0e08e43d3ebcdf89fdf28234fe9b2365",
+    "stderr.txt": "9a45438d64db1894b407446d772f56137fb58a7aa412b8068559f3df22e214a5"
+  }
+}

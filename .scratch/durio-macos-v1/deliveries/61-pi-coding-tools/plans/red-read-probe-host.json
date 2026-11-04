@@ -1,0 +1,27 @@
+{
+  "argv": [
+    "cargo",
+    "test",
+    "-p",
+    "durio-desktop",
+    "run_manager::tests::files::whether_something_exists_outside_the_workspace_never_shows_in_what_pi_is_told",
+    "--",
+    "--color",
+    "never"
+  ],
+  "parser": "cargo",
+  "phase": "red",
+  "inputs": [
+    "apps/desktop/src-tauri/src",
+    "crates",
+    "packages/gateway/src",
+    "scripts/fake-upstream",
+    "Cargo.toml",
+    "Cargo.lock"
+  ],
+  "expectedTests": [
+    "run_manager::tests::files::whether_something_exists_outside_the_workspace_never_shows_in_what_pi_is_told"
+  ],
+  "timeoutMs": 900000,
+  "environment": "macOS 27.2 arm64；真实 Gateway／Pi／监督器、假上游、合成凭证。修复前：Workspace 之外的路径按最近存在的上级声明，禁区里的拒绝说明带出该上级，模型可据此得知那里是否存在文件"
+}

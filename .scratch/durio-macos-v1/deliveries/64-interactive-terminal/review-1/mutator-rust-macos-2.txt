@@ -1,0 +1,87 @@
+Wrote /private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/t64m2/.metrics/mutate/durio_desktop/supervisor.edn
+Wrote /private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/t64m2/.metrics/mutate/durio_desktop/supervisor/SelfCheck.edn
+Wrote /private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/t64m2/.metrics/mutate/durio_desktop/supervisor/Supervisor.edn
+Wrote /private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/t64m2/.metrics/mutate/durio_desktop/supervisor/SupervisorHub.edn
+Wrote /private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/t64m2/.metrics/mutate/durio_desktop/supervisor/SupervisorLaunch.edn
+Wrote /private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/t64m2/.metrics/mutate/durio_desktop/supervisor/Waiting.edn
+Wrote /private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/t64m2/.metrics/mutate/durio_platform/group.edn
+Wrote /private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/t64m2/.metrics/mutate/durio_platform/macos.edn
+Wrote /private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/t64m2/.metrics/mutate/durio_platform/macos/MacOs.edn
+Wrote /private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/t64m2/.metrics/mutate/durio_supervisor.edn
+Wrote /private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/t64m2/.metrics/mutate/durio_supervisor/interactive.edn
+Wrote /private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/t64m2/.metrics/mutate/durio_supervisor/interactive/Interactives.edn
+Wrote /private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/t64m2/.metrics/mutate/durio_supervisor/interactive/Spawn.edn
+Wrote /private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/t64m2/.metrics/mutate/durio_supervisor/seatbelt.edn
+SURVIVED  crates/platform/src/macos.rs:49 delete -
+SURVIVED  crates/platform/src/macos.rs:49 1 -> 0
+SURVIVED  crates/platform/src/macos.rs:49 delete -
+SURVIVED  crates/platform/src/macos.rs:49 1 -> 0
+SURVIVED  crates/platform/src/macos.rs:50 0 -> 1
+SURVIVED  crates/platform/src/macos.rs:165 0 -> 1
+KILLED    crates/platform/src/macos.rs:167 == -> !=
+KILLED    crates/platform/src/macos.rs:168 && -> ||
+KILLED    crates/platform/src/macos.rs:183 == -> !=
+KILLED    crates/platform/src/macos.rs:183 0 -> 1
+KILLED    crates/platform/src/macos.rs:184 true -> false
+KILLED    crates/platform/src/macos.rs:187 == -> !=
+KILLED    crates/platform/src/macos.rs:187 false -> true
+SURVIVED  crates/platform/src/macos.rs:363 0 -> 1
+SURVIVED  crates/platform/src/macos.rs:364 * -> /
+KILLED    crates/platform/src/macos.rs:367 < -> <=
+KILLED    crates/platform/src/macos.rs:367 0 -> 1
+SURVIVED  crates/platform/src/macos.rs:370 < -> <=
+KILLED    crates/platform/src/macos.rs:371 / -> *
+KILLED    crates/platform/src/macos.rs:401 delete !
+SURVIVED  crates/platform/src/macos.rs:402 0 -> 1
+SURVIVED  crates/platform/src/macos.rs:405 1 -> 0
+KILLED    crates/platform/src/macos.rs:405 0 -> 1
+KILLED    crates/platform/src/macos.rs:415 == -> !=
+KILLED    crates/platform/src/macos.rs:416 0 -> 1
+KILLED    crates/platform/src/macos.rs:424 < -> <=
+KILLED    crates/platform/src/macos.rs:424 0 -> 1
+KILLED    crates/platform/src/macos.rs:434 0 -> 1
+KILLED    crates/platform/src/macos.rs:435 0 -> 1
+Function              Namespace                     Killed  Survived  Uncovered  Sites   Score
+----------------------------------------------------------------------------------------------
+access_failure        durio_platform::macos::MacOs       0         0          0      0    n/a
+account_field         durio_platform::macos              0         0          0      4    n/a
+account_path          durio_platform::macos              0         0          0      1    n/a
+c_text                durio_platform::macos              0         0          0      2    n/a
+child_exited          durio_platform::macos::MacOs       0         0          0      2    n/a
+close_on_exec         durio_platform::macos              0         0          0      0    n/a
+create_private_dir    durio_platform::macos::MacOs       0         0          0      0    n/a
+credential_store      durio_platform::macos::MacOs       0         0          0      0    n/a
+directory_identity    durio_platform::macos::MacOs       0         0          0      3    n/a
+enter_session         durio_platform::macos              0         0          0      0    n/a
+exit_cause            durio_platform::macos::MacOs       0         0          0      0    n/a
+killpg                durio_platform::macos              0         0          0      2    n/a
+login_shell           durio_platform::macos::MacOs       0         0          0      0    n/a
+move_to_trash         durio_platform::macos::MacOs       0         0          0      0    n/a
+node_executable       durio_platform::macos::MacOs       0         0          0      0    n/a
+open_externally       durio_platform::macos::MacOs       0         0          0      0    n/a
+own_process_group     durio_platform::macos::MacOs       0         0          0      1    n/a
+own_session           durio_platform::macos::MacOs       0         0          0      0    n/a
+process_group_alive   durio_platform::macos::MacOs       0         0          0      4    n/a
+process_group_members durio_platform::macos::MacOs       0         0          0      0    n/a
+rename_exclusive      durio_platform::macos::MacOs       0         0          0      2    n/a
+resize_terminal       durio_platform::macos::MacOs       0         0          0      0    n/a
+running_process       durio_platform::macos::MacOs       0         0          0      5    n/a
+same_volume           durio_platform::macos              0         0          0      1    n/a
+signal_process_group  durio_platform::macos::MacOs       0         0          0      3    n/a
+statfs                durio_platform::macos              0         0          0      2    n/a
+system_location       durio_platform::macos::MacOs       0         0          0      5    n/a
+user_home             durio_platform::macos::MacOs       0         0          0      0    n/a
+user_id               durio_platform::macos::MacOs       0         0          0      0    n/a
+volume_uuid           durio_platform::macos              0         0          0     10    n/a
+wait_child_exited     durio_platform::macos::MacOs       0         0          0      2    n/a
+wait_unreaped         durio_platform::macos              0         0          0      2    n/a
+open_terminal         durio_platform::macos::MacOs       0         5          0      5   0.0%
+list_pids             durio_platform::macos              3         3          0      6  50.0%
+take_terminal         durio_platform::macos              2         2          0      4  50.0%
+session_members       durio_platform::macos::MacOs       2         1          0      3  66.7%
+pass_fd               durio_platform::macos              2         0          0      2 100.0%
+signal_process        durio_platform::macos::MacOs       5         0          0      5 100.0%
+syscall               durio_platform::macos              2         0          0      2 100.0%
+window_size           durio_platform::macos              2         0          0      2 100.0%
+----------------------------------------------------------------------------------------------
+Total                                                   18        11          0     80   62.1%

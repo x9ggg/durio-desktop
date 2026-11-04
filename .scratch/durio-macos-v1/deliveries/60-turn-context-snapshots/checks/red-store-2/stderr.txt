@@ -1,0 +1,49 @@
+   Compiling durio-desktop v0.1.0 (/Users/nineofour/.codex/worktrees/durio-p1-t60/Durio-desktop/apps/desktop/src-tauri)
+warning: unused imports: `ContextOutcome`, `ContextRecord`, `Continuation`, and `PriorTurnRecord`
+  --> apps/desktop/src-tauri/src/store.rs:43:17
+   |
+43 | pub use turns::{Continuation, ContextOutcome, ContextRecord, PriorTurnRecord, TurnInput};
+   |                 ^^^^^^^^^^^^  ^^^^^^^^^^^^^^  ^^^^^^^^^^^^^  ^^^^^^^^^^^^^^^
+   |
+   = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: unreachable pattern
+   --> apps/desktop/src-tauri/src/run_manager.rs:654:13
+    |
+653 |             Err(other) => Err(format!("{other:?}")),
+    |             ---------- matches all the relevant values
+654 |             Err(AcceptError::Store(detail)) => Err(format!("登记 Run 失败：{detail}")),
+    |             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ no value can reach this
+    |
+    = note: `#[warn(unreachable_patterns)]` (part of `#[warn(unused)]`) on by default
+
+warning: fields `context` and `gate_decision` are never read
+  --> apps/desktop/src-tauri/src/store/turns.rs:22:9
+   |
+16 | pub struct TurnInput<'a> {
+   |            --------- fields in this struct
+...
+22 |     pub context: &'a [ContextRecord],
+   |         ^^^^^^^
+23 |     /// 发送前未保存门控的决定。
+24 |     pub gate_decision: Option<&'a str>,
+   |         ^^^^^^^^^^^^^
+   |
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: fields `task_id` and `last_turn` are never read
+  --> apps/desktop/src-tauri/src/store/turns.rs:30:9
+   |
+29 | pub struct Continuation<'a> {
+   |            ------------ fields in this struct
+30 |     pub task_id: &'a str,
+   |         ^^^^^^^
+31 |     pub last_turn: &'a str,
+   |         ^^^^^^^^^
+   |
+   = note: `Continuation` has a derived impl for the trait `Clone`, but this is intentionally ignored during dead code analysis
+
+warning: `durio-desktop` (bin "durio-desktop" test) generated 4 warnings (run `cargo fix --bin "durio-desktop" -p durio-desktop --tests` to apply 1 suggestion)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 8.98s
+     Running unittests src/main.rs (target/debug/deps/durio_desktop-9a6c1ab48096fe37)
+error: test failed, to rerun pass `-p durio-desktop --bin durio-desktop`

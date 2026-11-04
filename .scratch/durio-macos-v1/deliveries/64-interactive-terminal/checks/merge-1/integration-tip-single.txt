@@ -1,0 +1,65 @@
+   Compiling objc2-core-foundation v0.3.2
+   Compiling aho-corasick v1.1.5
+   Compiling tokio v1.54.1
+   Compiling crossbeam-epoch v0.9.21
+   Compiling crossbeam-deque v0.8.8
+   Compiling bstr v1.13.1
+   Compiling durio-protocol v0.1.0 (/Users/nineofour/.codex/worktrees/durio-p1-remaining/Durio-desktop/crates/protocol)
+   Compiling notify-types v2.2.0
+   Compiling regex-automata v0.4.18
+   Compiling objc2-foundation v0.3.2
+   Compiling objc2-core-services v0.3.2
+   Compiling notify v8.2.1
+   Compiling regex v1.13.1
+   Compiling globset v0.4.21
+   Compiling urlpattern v0.6.0
+   Compiling hyper v1.12.0
+   Compiling tower v0.5.3
+   Compiling tokio-native-tls v0.3.1
+   Compiling tauri-utils v2.10.2
+   Compiling durio-platform v0.1.0 (/Users/nineofour/.codex/worktrees/durio-p1-remaining/Durio-desktop/crates/platform)
+   Compiling tower-http v0.6.11
+   Compiling hyper-util v0.1.21
+   Compiling objc2-quartz-core v0.3.2
+   Compiling tokio-util v0.7.20
+   Compiling objc2-app-kit v0.3.2
+   Compiling hyper-tls v0.6.0
+   Compiling reqwest v0.13.5
+   Compiling durio-supervisor v0.1.0 (/Users/nineofour/.codex/worktrees/durio-p1-remaining/Durio-desktop/crates/supervisor)
+   Compiling objc2-web-kit v0.3.2
+   Compiling tao v0.37.2
+   Compiling window-vibrancy v0.8.1
+   Compiling tauri-build v2.7.4
+   Compiling tauri-codegen v2.7.4
+   Compiling tauri-runtime v2.12.2
+   Compiling wry v0.57.1
+   Compiling muda v0.20.0
+   Compiling rfd v0.17.2
+   Compiling tauri-runtime-wry v2.12.3
+   Compiling tauri v2.12.5
+   Compiling tauri-macros v2.7.4
+   Compiling durio-desktop v0.1.0 (/Users/nineofour/.codex/worktrees/durio-p1-remaining/Durio-desktop/apps/desktop/src-tauri)
+   Compiling ignore v0.4.34
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1m 04s
+     Running unittests src/main.rs (target/debug/deps/durio_desktop-90a560e97911c52e)
+
+running 1 test
+test run_manager::tests::a_command_runs_inside_the_boundary_with_the_registered_tools_and_nothing_else ... FAILED
+
+failures:
+
+---- run_manager::tests::a_command_runs_inside_the_boundary_with_the_registered_tools_and_nothing_else stdout ----
+[durio] gateway status: Connected { gateway_instance_id: "01a1a41c-0e3e-7066-960b-3d2bbcee0556", pid: 45303, protocol_version: 6, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+[durio] 隔离自检：Failed { detail: "执行监督器 5s 内未完成握手" }
+
+thread 'run_manager::tests::a_command_runs_inside_the_boundary_with_the_registered_tools_and_nothing_else' (37401797) panicked at apps/desktop/src-tauri/src/run_manager/tests.rs:301:22:
+a new submission is accepted as a new run: Err("隔离自检未通过（执行监督器 5s 内未完成握手）")
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    run_manager::tests::a_command_runs_inside_the_boundary_with_the_registered_tools_and_nothing_else
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 518 filtered out; finished in 12.66s
+
+error: test failed, to rerun pass `-p durio-desktop --bin durio-desktop`

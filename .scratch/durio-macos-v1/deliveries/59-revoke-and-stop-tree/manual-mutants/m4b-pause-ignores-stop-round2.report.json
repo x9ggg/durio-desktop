@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "verdict": "KILLED",
+  "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+  "baseline": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-t59/Durio-desktop/.scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/manual-mutants/manual-base-2/receipt.json",
+    "sha256": "5360a9000d699bd23712242510e62b58539b365ec93363f189291da7507f3590"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-t59/Durio-desktop/.scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/manual-mutants/m4b-pause-ignores-stop-round2/receipt.json",
+    "sha256": "5a7524867ad05165f47d68de6c7360f619bfa61dd2e4733d7a1bf3e5622c4127"
+  },
+  "actualChanges": [
+    "apps/desktop/src-tauri/src/run_manager/pause.rs"
+  ],
+  "failureContains": [
+    "the held reply reached the Provider"
+  ],
+  "killedBy": [
+    "run_manager::tests::stop::stopping_a_run_whose_finished_result_is_held_by_the_pause_hands_it_over_and_ends",
+    "run_manager::tests::stop::stopping_a_run_paused_at_the_dispatch_point_answers_the_held_call_without_dispatching_it"
+  ]
+}

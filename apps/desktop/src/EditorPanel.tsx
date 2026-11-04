@@ -1,17 +1,39 @@
-// 编辑器面板（票 50）：打开文件、标签、Monaco、状态栏、二进制信息卡与图片预览、编辑器本地诊断、
-// 关闭未保存标签的三选。判断都在 editorView.ts（已测试的纯函数）；这里只按其结果渲染并接上 Monaco。
+// 编辑器面板（票 50、51）：打开文件、标签、Monaco、状态栏、二进制信息卡与图片预览、编辑器本地诊断、关闭未保存
+// 标签的三选；外部修改／删除的提示与三选、并排比较、另存为、监听状态、恢复内容与宿主写入前的门控。
+// 判断都在 editorView.ts（已测试的纯函数）；这里只按其结果渲染并接上 Monaco。
 import { invoke } from '@tauri-apps/api/core';
+import { listen } from '@tauri-apps/api/event';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import type { OpenFile, SaveFile, SaveOutcome, WorkspaceView } from '@durio/protocol';
+import {
+  EVENT_BUFFER_GATE,
+  EVENT_FILE_WATCH,
+  type BufferGateEvent,
+  type DiskState,
+  type FileWatchEvent,
+  type OpenFile,
+  type RecoveredDraft,
+  type SaveAsOutcome,
+  type SaveOutcome,
+  type WatchState,
+  type WorkspaceView,
+} from '@durio/protocol';
 import {
   activeView,
+  compareView,
+  externalView,
   followEditor,
   headerView,
+  hostGateView,
   nonTextView,
+  noticeView,
   problemsView,
+  recoveryView,
+  syncView,
   tabsView,
+  workspaceKey,
   type Editor,
   type EditorState,
+  type ExternalAction,
   type Marker,
   type SaveProblem,
   type Tab,
@@ -21,38 +43,260 @@ import { MonacoBinding, languages } from './monacoBinding.ts';
 const reveal = (path: string, inFinder: boolean) => invoke<void>('show_file', { path, reveal: inFinder });
 const BUTTON = 'rounded-md border border-line px-2 py-1 text-xs';
 
-export function EditorPanel({ workspace }: { workspace: WorkspaceView | null | undefined }) {
+/** 编辑器的控制器、Monaco 接线与状态。工作台持有它：发送任务的门控也要用到未保存缓冲。 */
+export function useEditor(workspace: WorkspaceView | null | undefined) {
   const [state, setState] = useState<EditorState>({ tabs: [], opening: false });
   const editor = useMemo(
     () =>
       followEditor(
         {
           open: (path, asText) => invoke<OpenFile>('open_file', { path, asText }),
-          save: (request: SaveFile) => invoke<SaveOutcome>('save_file', { request }),
+          save: (request) => invoke<SaveOutcome>('save_file', { request }),
+          check: (files) => invoke<DiskState[]>('check_files', { files }),
+          saveAs: (request) => invoke<SaveAsOutcome>('save_file_as', { request }),
+          putDraft: (draft) => invoke<void>('put_draft', { draft }),
+          dropDraft: (workspaceId, target) => invoke<void>('drop_draft', { workspaceId, target }),
+          recover: (workspaceId) => invoke<RecoveredDraft[]>('recover_drafts', { workspaceId }),
+          recordDecision: (decision) => invoke<string>('record_gate_decision', { decision }),
+          answerGate: (id, choice) => invoke<void>('answer_buffer_gate', { id, choice }),
         },
         setState,
       ),
     [],
   );
   const binding = useMemo(() => new MonacoBinding(editor), [editor]);
+  useHostSignals(editor);
+  useWorkspaceWatch(editor, workspace);
+  return { state, editor, binding };
+}
+
+/** 文件监听与宿主写入门控的事件。 */
+function useHostSignals(editor: Editor) {
+  useEffect(() => {
+    const subscriptions = [
+      listen<FileWatchEvent>(EVENT_FILE_WATCH, ({ payload }) => void editor.fileEvent(payload)),
+      listen<BufferGateEvent>(EVENT_BUFFER_GATE, ({ payload }) => editor.gateEvent(payload)),
+    ];
+    return () => subscriptions.forEach((s) => void s.then((unlisten) => unlisten()));
+  }, [editor]);
+}
+
+/** 当前 Workspace 或其目录可用性变化时：恢复它留下的草稿，并让宿主的监听跟上。 */
+function useWorkspaceWatch(editor: Editor, workspace: WorkspaceView | null | undefined) {
+  const { id, directory } = workspaceKey(workspace);
+  useEffect(() => {
+    void editor.workspaceChanged(id, () => invoke<WatchState>('watch_workspace'));
+  }, [editor, id, directory]);
+}
+
+export function EditorPanel({
+  workspace,
+  state,
+  editor,
+  binding,
+}: {
+  workspace: WorkspaceView | null | undefined;
+  state: EditorState;
+  editor: Editor;
+  binding: MonacoBinding;
+}) {
   const active = state.tabs.find((t) => t.key === state.active);
   return (
     <section className="flex flex-col gap-3 rounded-xl border border-line bg-raised p-5" aria-label="编辑器">
       <h2 className="text-[15px] font-semibold text-primary">编辑器</h2>
+      <SyncLine state={state} />
       <OpenForm state={state} editor={editor} enabled={!!workspace} />
       <Notice notice={state.notice} />
+      <Recovery state={state} editor={editor} />
       <Tabs state={state} editor={editor} />
       <ActiveFile tab={active} editor={editor} binding={binding} />
+      <SaveAsForm state={state} editor={editor} binding={binding} />
+      <Compare state={state} editor={editor} binding={binding} />
       <MonacoView state={state} binding={binding} />
       <CloseDialog closing={state.closing} editor={editor} binding={binding} />
+      <HostGateDialog state={state} editor={editor} binding={binding} />
     </section>
   );
 }
 
-function Notice({ notice }: { notice: EditorState['notice'] }) {
+/** 外部修改监听的状态（票 22「监听常开」）。 */
+function SyncLine({ state }: { state: EditorState }) {
+  const view = syncView(state.sync);
+  const color = { ok: 'text-muted', active: 'text-active', err: 'text-err' }[view.tone];
   return (
-    <p role="status" className="text-sm break-all text-err empty:hidden">
-      {notice?.text}
+    <p role="status" className={`text-xs empty:hidden ${color}`}>
+      {view.text}
+    </p>
+  );
+}
+
+/** 恢复时损坏的材料与读取失败：明确列出，损坏的草稿可以丢弃。 */
+function Recovery({ state, editor }: { state: EditorState; editor: Editor }) {
+  const view = recoveryView(state);
+  if (!view.shown) return null;
+  return (
+    <div role="alert" className="flex flex-col gap-1 rounded-md bg-subtle px-3 py-2 text-sm text-err">
+      <p className="empty:hidden">{view.error}</p>
+      {view.items.map((item) => (
+        <p key={item.target} className="flex items-start gap-2">
+          <span className="break-all">{item.text}</span>
+          <button type="button" onClick={() => void editor.discardDraft(item.target)} className={BUTTON}>
+            丢弃这份恢复内容
+          </button>
+        </p>
+      ))}
+    </div>
+  );
+}
+
+const EXTERNAL_LABEL: Record<ExternalAction, string> = {
+  compare: '保留我的修改并比较',
+  replace: '用磁盘版本替换',
+  saveAs: '另存为…',
+  recreate: '在原位置重新创建',
+};
+
+/** 外部修改／删除的提示与三选（票 22「外部修改」）。 */
+function External({ tab, editor, binding }: { tab: Tab; editor: Editor; binding: MonacoBinding }) {
+  const view = externalView(tab);
+  if (!view) return null;
+  const act: Record<ExternalAction, () => void> = {
+    compare: () => void editor.compare(tab.key),
+    replace: () => void editor.reload(tab.key),
+    saveAs: () => editor.startSaveAs(tab.key),
+    recreate: () => void editor.recreate(tab.key, binding.snapshot(tab.key)),
+  };
+  return (
+    <div role="alert" className="flex flex-col gap-2 rounded-md bg-subtle px-3 py-2 text-active">
+      <p className="break-all">{view.text}</p>
+      <div className="flex gap-2">
+        {view.actions.map((action) => (
+          <button key={action} type="button" onClick={act[action]} className={BUTTON}>
+            {EXTERNAL_LABEL[action]}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/** 另存为：目标路径相对当前文件夹，或绝对路径；不覆盖已有文件。 */
+function SaveAsForm({ state, editor, binding }: { state: EditorState; editor: Editor; binding: MonacoBinding }) {
+  const [path, setPath] = useState('');
+  const savingAs = state.savingAs;
+  if (!savingAs) return null;
+  return (
+    <form
+      aria-label="另存为"
+      className="flex flex-col gap-2 rounded-md bg-subtle px-3 py-2 text-sm"
+      onSubmit={(e) => {
+        e.preventDefault();
+        void editor.saveAs(path.trim(), binding.snapshot(savingAs.key));
+      }}
+    >
+      <p className="break-all text-primary">把 {savingAs.key} 的内容另存为新文件（不会覆盖已有文件）：</p>
+      <div className="flex gap-2">
+        <input
+          aria-label="另存为路径"
+          value={path}
+          onChange={(e) => setPath(e.target.value)}
+          placeholder="相对当前文件夹的路径，或绝对路径"
+          className="min-w-0 flex-1 rounded-md border border-line bg-base px-3 py-1 font-mono text-sm text-primary"
+        />
+        <button type="submit" className={BUTTON}>
+          另存
+        </button>
+        <button type="button" onClick={editor.cancelSaveAs} className={BUTTON}>
+          取消
+        </button>
+      </div>
+      <p className="break-all text-err empty:hidden">{savingAs.problem}</p>
+    </form>
+  );
+}
+
+/** 磁盘版本与缓冲并排比较；可以用缓冲覆盖所比较的那个磁盘版本。 */
+function Compare({ state, editor, binding }: { state: EditorState; editor: Editor; binding: MonacoBinding }) {
+  const view = compareView(state);
+  if (!view) return null;
+  return <CompareBody comparing={view} editor={editor} binding={binding} />;
+}
+
+function CompareBody({
+  comparing,
+  editor,
+  binding,
+}: {
+  comparing: { key: string; text: string };
+  editor: Editor;
+  binding: MonacoBinding;
+}) {
+  const container = useRef<HTMLDivElement>(null);
+  const { key, text } = comparing;
+  useEffect(() => binding.compare(container.current!, key, text), [binding, key, text]);
+  return (
+    <div className="flex flex-col gap-2" aria-label="比较">
+      <p className="text-sm text-primary">左：磁盘上的版本（只读）　右：你的缓冲（未保存，可继续编辑）</p>
+      <div ref={container} className="h-[320px] rounded-md border border-line" />
+      <div className="flex gap-2">
+        <button type="button" onClick={() => binding.overwrite(comparing.key)} className={BUTTON}>
+          用我的内容覆盖磁盘版本
+        </button>
+        <button type="button" onClick={editor.closeCompare} className={BUTTON}>
+          关闭比较（保留我的修改）
+        </button>
+      </div>
+    </div>
+  );
+}
+
+/** 宿主要覆盖写入有未保存缓冲的文件：三选，不超时；没有取消键，不替用户选择。 */
+function HostGateDialog({ state, editor, binding }: { state: EditorState; editor: Editor; binding: MonacoBinding }) {
+  const view = hostGateView(state);
+  if (!view) return null;
+  const choose = (choice: 'save' | 'discard' | 'writeFirst') =>
+    void editor.resolveHostGate(choice, (key) => binding.snapshot(key));
+  return (
+    <div
+      role="alertdialog"
+      aria-modal="true"
+      aria-labelledby="host-gate-title"
+      className="fixed inset-0 flex items-center justify-center bg-black/30"
+    >
+      <div className="flex w-[440px] flex-col gap-3 rounded-xl border border-line bg-raised p-5 text-sm">
+        <p id="host-gate-title" className="text-primary">
+          {view.run} 要写入你正在编辑的文件，你的修改尚未保存：
+        </p>
+        <ul className="font-mono text-xs text-body">
+          {view.files.map((f) => (
+            <li key={f}>{f}</li>
+          ))}
+        </ul>
+        <p className="text-err empty:hidden">{view.problem}</p>
+        <div className="flex flex-wrap justify-end gap-2">
+          <button type="button" onClick={() => choose('writeFirst')} className={BUTTON}>
+            让 durio 先写，我的缓冲保留待合并
+          </button>
+          <button type="button" onClick={() => choose('discard')} className={BUTTON}>
+            放弃我的修改并继续
+          </button>
+          <button type="button" onClick={() => choose('save')} className={BUTTON}>
+            保存并继续
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+const TONE_COLOR = { ok: 'text-ok', active: 'text-active', err: 'text-err' };
+
+/** 一行说明；颜色按语气（票 51 的「已重新读取」「已重新同步」不是错误）。 */
+function Notice({ notice }: { notice: EditorState['notice'] }) {
+  const view = noticeView(notice);
+  return (
+    <p role="status" className={`text-sm break-all empty:hidden ${TONE_COLOR[view.tone]}`}>
+      {view.text}
     </p>
   );
 }
@@ -118,6 +362,9 @@ function Tabs({ state, editor }: { state: EditorState; editor: Editor }) {
               ●
             </span>
             {tab.name}
+            <span hidden={!tab.mark} className="ml-1 text-xs text-active">
+              （{tab.mark}）
+            </span>
           </button>
           <button
             type="button"
@@ -171,6 +418,7 @@ function FileHeader({ tab, editor, binding }: { tab: Tab; editor: Editor; bindin
         用默认应用打开
       </button>
       <Problem tab={tab} problem={view.problem} editor={editor} binding={binding} />
+      <External tab={tab} editor={editor} binding={binding} />
     </div>
   );
 }

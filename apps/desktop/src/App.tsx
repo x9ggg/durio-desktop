@@ -3,6 +3,7 @@ import { listen } from '@tauri-apps/api/event';
 import { Fragment, useEffect, useMemo, useState } from 'react';
 import {
   EVENT_GATEWAY_STATUS,
+  type AttachmentRequest,
   type GatewayStatus,
   type GatewayStatusUpdate,
   type OpenWorkspace,
@@ -11,10 +12,15 @@ import {
 } from '@durio/protocol';
 import { followGatewayStatus } from './gatewayStatusFeed.ts';
 import { viewGateway, type GatewayView } from './gatewayView.ts';
-import { EditorPanel } from './EditorPanel.tsx';
+import { EditorPanel, useEditor } from './EditorPanel.tsx';
+import { FilesPanel, useFiles } from './FilesPanel.tsx';
 import { ModelServicePanel } from './ModelServicePanel.tsx';
+import { ReviewPanel } from './ReviewPanel.tsx';
 import { RunsPanel } from './RunsPanel.tsx';
+import { TerminalPanel } from './TerminalPanel.tsx';
 import { ToolchainPanel } from './ToolchainPanel.tsx';
+import { VerificationPanel } from './VerificationPanel.tsx';
+import { addAttachment, removeAttachment, type NextTurn } from './turnContextView.ts';
 import { viewStartup, type StartupView, type StepState } from './startupView.ts';
 import { followWorkbench, workbenchPanel, type CurrentView, type WorkbenchState } from './workspaceView.ts';
 
@@ -186,6 +192,9 @@ function Workbench() {
     return () => window.removeEventListener('focus', refresh);
   }, [bench]);
 
+  const editor = useEditor(state.current);
+  const files = useFiles(state.current, editor.state, editor.editor, editor.binding);
+  const next = useNextTurn(state.current?.workspace.id);
   const panel = workbenchPanel(state, error);
   return (
     <>
@@ -204,10 +213,26 @@ function Workbench() {
         <p className="mt-2 text-sm text-err empty:hidden">{panel.error}</p>
         <CurrentWorkspace view={panel.current} />
       </Panel>
-      <EditorPanel workspace={state.current} />
-      <RunsPanel workspace={state.current} onRefused={() => void bench.refresh()} />
+      <FilesPanel files={files} editor={editor.editor} onAttach={next.attach} />
+      <EditorPanel workspace={state.current} {...editor} />
+      <RunsPanel workspace={state.current} buffers={editor} next={next} onRefused={() => void bench.refresh()} />
+      <TerminalPanel workspace={state.current} />
+      <ReviewPanel workspace={state.current} />
+      <VerificationPanel workspace={state.current} editor={editor.editor} />
     </>
   );
+}
+
+/** 加入下一 Turn 的附件（票 60），随当前 Workspace 清空。 */
+function useNextTurn(workspaceId: string | undefined): NextTurn {
+  const [attachments, setAttachments] = useState<AttachmentRequest[]>([]);
+  useEffect(() => setAttachments([]), [workspaceId]);
+  return {
+    attachments,
+    attach: (attachment: AttachmentRequest | undefined) => setAttachments((list) => addAttachment(list, attachment)),
+    remove: (index: number) => setAttachments((list) => removeAttachment(list, index)),
+    clear: () => setAttachments([]),
+  };
 }
 
 function CurrentWorkspace({ view }: { view: CurrentView }) {

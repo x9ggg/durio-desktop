@@ -1,0 +1,44 @@
+warning: unused import: `RestoredWrite`
+  --> apps/desktop/src-tauri/src/store.rs:47:35
+   |
+47 | pub use restore::{NewRestoreItem, RestoredWrite};
+   |                                   ^^^^^^^^^^^^^
+   |
+   = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: struct `RestoredWrite` is never constructed
+  --> apps/desktop/src-tauri/src/store/restore.rs:30:12
+   |
+30 | pub struct RestoredWrite {
+   |            ^^^^^^^^^^^^^
+   |
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: methods `batch_workspace`, `unsettled_run`, `end_restore_item`, `end_restore`, `restored_writes`, and `restored_since_task` are never used
+   --> apps/desktop/src-tauri/src/store/restore.rs:41:12
+    |
+ 39 | impl CoreStore {
+    | -------------- methods in this implementation
+ 40 |     /// 批次所在的 Workspace；批次不存在时为 None。
+ 41 |     pub fn batch_workspace(&self, batch_id: &str) -> rusqlite::Result<Option<String>> {
+    |            ^^^^^^^^^^^^^^^
+...
+ 52 |     pub fn unsettled_run(&self, workspace_id: &str) -> rusqlite::Result<Option<String>> {
+    |            ^^^^^^^^^^^^^
+...
+106 |     pub fn end_restore_item(
+    |            ^^^^^^^^^^^^^^^^
+...
+124 |     pub fn end_restore(&mut self, restore_id: &str) -> rusqlite::Result<()> {
+    |            ^^^^^^^^^^^
+...
+188 |     pub fn restored_writes(
+    |            ^^^^^^^^^^^^^^^
+...
+220 |     pub fn restored_since_task(&self, task_id: &str) -> rusqlite::Result<Vec<(String, ChangeKind)>> {
+    |            ^^^^^^^^^^^^^^^^^^^
+
+warning: `durio-desktop` (bin "durio-desktop" test) generated 3 warnings (run `cargo fix --bin "durio-desktop" -p durio-desktop --tests` to apply 1 suggestion)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.97s
+     Running unittests src/main.rs (target/debug/deps/durio_desktop-90a560e97911c52e)
+error: test failed, to rerun pass `-p durio-desktop --bin durio-desktop`

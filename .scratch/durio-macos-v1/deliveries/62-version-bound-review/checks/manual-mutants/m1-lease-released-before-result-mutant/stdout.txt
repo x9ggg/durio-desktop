@@ -1,0 +1,23 @@
+
+running 1 test
+test run_manager::tests::a_batch_result_is_recorded_before_the_next_overlapping_writer_takes_ownership ... FAILED
+
+failures:
+
+---- run_manager::tests::a_batch_result_is_recorded_before_the_next_overlapping_writer_takes_ownership stdout ----
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 77059 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway status: Connected { gateway_instance_id: "01a1a1c2-deaa-776d-acb6-e7ebbb055857", pid: 77060, protocol_version: 4, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+[durio] 执行监督器进程组 77384 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] 执行监督器进程组 77423 收束（Run 已结束，执行监督器已收束）：OnTerminate
+
+thread 'run_manager::tests::a_batch_result_is_recorded_before_the_next_overlapping_writer_takes_ownership' (11837423) panicked at apps/desktop/src-tauri/src/run_manager/tests.rs:3233:5:
+the first batch's result (1793715268402) was taken while it still held ownership, before 1793715268383
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    run_manager::tests::a_batch_result_is_recorded_before_the_next_overlapping_writer_takes_ownership
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 365 filtered out; finished in 3.73s
+

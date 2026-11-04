@@ -12,6 +12,7 @@ import {
   activeLine,
   credentialLine,
   followModelSettings,
+  modelServicePanel,
   notSavedText,
   pendingText,
   type ModelSettingsState,
@@ -120,6 +121,47 @@ test('each refusal says what to fix and never claims the keychain changed when i
   assert.match(texts[2]!, /写入登录钥匙串.*OSStatus -61/);
   assert.match(texts[3]!, /disk full.*钥匙串中的凭证已写入/);
   assert.ok(!texts[4]!.includes('已写入'), texts[4]);
+});
+
+test('until the settings are read the panel shows neither the current settings nor the form', () => {
+  assert.deepEqual(modelServicePanel(undefined), { current: undefined, form: undefined });
+  const draft = { ...settings, credential: '' };
+  assert.deepEqual(modelServicePanel({ view: undefined, draft, busy: false }), { current: undefined, form: undefined });
+});
+
+test('the read settings show what this launch uses, the saved revision with its credential, and when it applies', () => {
+  const draft = { ...settings, credential: 'secret' };
+  const saved = view(3, fromSettings(2));
+  const shown = modelServicePanel({ view: saved, draft, busy: false });
+  assert.deepEqual(shown.current, {
+    active: activeLine(saved.active),
+    saved: `已保存设置修订 3（${new Date(1).toLocaleString('zh-CN')}）的命名凭证`,
+    credential: { tone: 'ok', label: '可用', detail: '登录钥匙串中有命名凭证「opendesign」；值不显示。' },
+    pending: '已保存设置修订 3，重启 durio 后生效。',
+  });
+
+  const never = modelServicePanel({
+    view: { ...view(null, { kind: 'notConfigured' }), credential: { state: 'problem', problem: { kind: 'missing' } } },
+    draft,
+    busy: false,
+  });
+  assert.equal(never.current?.saved, '已保存的设置');
+  assert.deepEqual(never.current?.credential, credentialLine({ state: 'problem', problem: { kind: 'missing' } }, ''));
+  assert.equal(never.current?.pending, undefined);
+});
+
+test('the form keeps the draft, names the keychain service, disables saving while busy and shows the latest notice', () => {
+  const draft = { ...settings, credential: 'secret' };
+  const saved = view(2, fromSettings(2));
+  assert.deepEqual(modelServicePanel({ view: saved, draft, busy: false }).form, {
+    draft,
+    keychainService: 'app.durio.desktop.dev.model-service',
+    save: { label: '保存设置', disabled: false },
+    notice: { text: '', className: 'text-ok' },
+  });
+  const busy = modelServicePanel({ view: saved, draft, busy: true, notice: { tone: 'err', text: '没有保存：x' } });
+  assert.deepEqual(busy.form?.save, { label: '请稍候…', disabled: true });
+  assert.deepEqual(busy.form?.notice, { text: '没有保存：x', className: 'text-err' });
 });
 
 // ---- 读取、编辑与保存 ----

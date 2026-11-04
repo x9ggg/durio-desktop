@@ -1,5 +1,6 @@
 // Run 与 Trace 的展示规则（纯函数）。数据全部来自宿主查询；这里不补造任何宿主没有记录的事实。
 import type {
+  AttachmentRequest,
   AttemptRecords,
   AttemptState,
   AttemptUsage,
@@ -13,15 +14,20 @@ import type {
   ReportedUsage,
   RunDetail,
   RunFailureStage,
+  RunAcceptance,
   RunReadiness,
   RunStatus,
   RunSummary,
+  StopAnswer,
   StreamEvent,
+  TurnSubmission,
   ToolCallRecords,
   ToolCallState,
   ToolCallView,
   WorkspaceView,
 } from '@durio/protocol';
+import { accessFact } from './approvalView.ts';
+import { pauseLine } from './pauseView.ts';
 
 export type Tone = 'ok' | 'err' | 'active';
 
@@ -99,10 +105,41 @@ export function attemptLabel(attempt: AttemptView): string {
   return `${ATTEMPT[attempt.state]}${status}`;
 }
 
-/** 运行中显示实时输出；结束后以宿主核心库里的输出为准。 */
+/**
+ * 运行中显示实时输出；界面重新打开后还没收到新的实时输出时，显示宿主已记录的流式输出。
+ * 结束后以宿主核心库里的输出为准。
+ */
 export function runOutput(run: RunSummary, live: string | undefined): string {
   const running = run.status.state === 'accepted' || run.status.state === 'running';
-  return running ? (live ?? '') : (run.output ?? '');
+  return (running ? live : undefined) ?? run.output ?? '';
+}
+
+/** 一次提交的内容：输入、继续的任务与附件（票 60）。 */
+export type TurnContent = { input: string; taskId: string | null; attachments: AttachmentRequest[] };
+/** 一次提交：内容与其幂等键。 */
+export type Submission = { content: TurnContent; key: string };
+
+/**
+ * 本次提交使用的幂等键（票 07）：没有收到宿主答复的同一内容沿用原键重试，宿主据此返回原 Run 而不再创建；
+ * 输入、继续的任务或附件改变即是另一次提交，铸造新键。
+ */
+export function submission(pending: Submission | undefined, content: TurnContent, mint: () => string): Submission {
+  return pending && JSON.stringify(pending.content) === JSON.stringify(content) ? pending : { content, key: mint() };
+}
+
+/** 交给宿主的一次提交：内容、幂等键与放行它的未保存门控决定（没有门控时为 null）。 */
+export function turnSubmission(
+  workspaceId: string | undefined,
+  { content, key }: Submission,
+  gateDecision: string | undefined,
+): TurnSubmission {
+  return { workspaceId: workspaceId ?? '', ...content, gateDecision: gateDecision ?? null, idempotencyKey: key };
+}
+
+/** 宿主对提交的答复 → 受理的 Run 与它推进的 Task（重复提交返回原 Run），或同键异内容的冲突原因。 */
+export function acceptanceOutcome(reply: RunAcceptance): { runId?: string; taskId?: string; error?: string } {
+  if (reply.kind === 'accepted') return { runId: reply.run.id, taskId: reply.run.taskId };
+  return { error: `这次提交的幂等键已用于另一内容（Run ${reply.runId}），未受理` };
 }
 
 export function prettyBody(text: string): string {
@@ -144,17 +181,45 @@ export function readinessLine(readiness: RunReadiness | undefined): string {
   return `可派发 · Pi SDK 经宿主中继 · ${s?.label} · ${s?.modelId} · ${s?.protocol}（凭证：${s?.credentialSource}）`;
 }
 
+/** 本次启动的隔离自检：未通过时说明原因，以及哪些功能照常。 */
+export function isolationLine(readiness: RunReadiness | undefined): { tone: Tone; text: string } | null {
+  const isolation = readiness?.isolation;
+  switch (isolation?.state) {
+    case undefined:
+      return null;
+    case 'pending':
+      return { tone: 'active', text: '隔离自检进行中' };
+    case 'passed':
+      return {
+        tone: 'ok',
+        text: '隔离自检通过 · 命令只在 Seatbelt 边界内运行：Workspace 可读写，应用数据区、主目录与 loopback 被拒',
+      };
+    case 'failed':
+      return { tone: 'err', text: `隔离自检未通过：${isolation.detail} · 不开始新 Run；浏览、编辑与诊断照常` };
+  }
+}
+
+/** ToolCall 实际所在的执行边界：宿主为它下发的授权。 */
+function boundaryFact(grant: ToolCallView['grant']): string {
+  if (grant === null) return '未交给执行监督器';
+  const list = (paths: string[]) => (paths.length === 0 ? '无' : paths.join('、'));
+  return `Seatbelt · 可写 ${list(grant.readWrite)} · 只读执行 ${list(grant.readOnly)} · 禁区 ${list(grant.denied)}`;
+}
+
 export const DOT: Record<Tone, string> = { ok: 'bg-ok', err: 'bg-err', active: 'bg-active' };
 
+/** Run 列表的一行：有未结束的暂停时显示暂停两态（票 58），否则显示执行状态。 */
 export function runRow(run: RunSummary, live: string | undefined, selected: boolean) {
-  const status = describeRun(run.status);
+  const shown = pauseLine(run) ?? describeRun(run.status);
   const gap = run.traceGap === null ? '' : `Trace 记录缺口：${run.traceGap}`;
+  const stop = stopView(run);
   return {
-    label: status.label,
-    dot: DOT[status.tone],
+    label: shown.label,
+    dot: DOT[shown.tone],
     output: runOutput(run, live),
-    note: [status.detail, gap].filter(Boolean).join(' · '),
+    note: [shown.detail, gap, stop.note].filter(Boolean).join(' · '),
     selected,
+    canStop: stop.canStop,
   };
 }
 
@@ -222,14 +287,19 @@ export function describeToolCall(tool: ToolCallView, requests: ModelRequestView[
     ['命令', tool.command],
     ['Workspace', tool.workspaceRoot],
     ['实际执行者', `${tool.executor}（${pid}）`],
+    ['执行边界', boundaryFact(tool.grant)],
+    ['补充授权', accessFact(tool)],
     ['调用标识', `${tool.providerCallId} · 模型协议 ${tool.modelCallId}`],
     ['来源', `${requestName(requests, tool.proposedBy)} 的响应`],
     ['结果交给模型', tool.resultRequestId === null ? '尚未交给模型' : requestName(requests, tool.resultRequestId)],
     ['完整输出', tool.outputBytes === null ? '未保存' : `${tool.outputBytes} 字节`],
+    ['宿主停止', tool.hostStop ?? '无'],
+    ['进程收束', collectionFact(tool)],
   ];
+  const stops = `${tool.stopRequested ? ' · 已请求停止' : ''}${tool.hostStop === null ? '' : ' · 宿主已要求停止'}`;
   return {
-    tone: status.tone,
-    label: `ToolCall #${tool.seq} · ${tool.tool} · ${status.label}${tool.stopRequested ? ' · 已请求停止' : ''}`,
+    tone: tool.collection?.state === 'pending' ? 'err' : status.tone,
+    label: `ToolCall #${tool.seq} · ${tool.tool} · ${status.label}${stops}`,
     detail: status.detail,
     facts,
   };
@@ -265,7 +335,7 @@ const EXCLUSION: Record<ExclusionRule, string> = {
   dependencies: '依赖安装目录：不保护，恢复时不会还原，需由包管理器重新生成',
 };
 
-function gapText(reason: GapReason): string {
+export function gapText(reason: GapReason): string {
   switch (reason.kind) {
     case 'unreadable':
       return `读取失败：${reason.detail}`;
@@ -316,4 +386,45 @@ export function describeChangeBatch(batch: ChangeBatchView) {
     excluded: base ? base.exclusions.map((e) => `${e.path} — ${EXCLUSION[e.rule]}`) : [],
     gaps: base ? base.gaps.map((g) => `${g.path} — ${gapText(g.reason)}`) : [],
   };
+}
+
+/**
+ * 票 59：Run 的停止控制。请求、生效与资源结果分开说：执行中且没有请求过停止才可停止；已请求而仍在执行为正在停止；
+ * 进程收束仍未确认时为停止未决（Workspace 写入占用保持），不因 Run 已结束就说已停止。
+ */
+export function stopView(run: RunSummary): { canStop: boolean; note: string } {
+  const live = run.status.state === 'accepted' || run.status.state === 'running';
+  const stop = run.stopRequest;
+  if (run.unsettledProcesses > 0) {
+    return {
+      canStop: false,
+      note: `停止未决：${run.unsettledProcesses} 个命令的进程收束未确认，Workspace 写入占用保持`,
+    };
+  }
+  if (stop === null) return { canStop: live, note: '' };
+  const note = live ? `正在停止（${stop.reason}）：不再派发新动作，正在收束在途工作` : `已按请求停止（${stop.reason}）`;
+  return { canStop: false, note };
+}
+
+const STOP_REPLY: Record<StopAnswer['kind'], string> = {
+  stopping: '已停止派发，正在收束在途工作',
+  repeated: '此前已请求停止',
+  ended: 'Run 已结束，没有可停止的执行',
+};
+
+/** 票 59：宿主对停止请求的处理结果。 */
+export function stopAnswerLine(answer: StopAnswer): { tone: Tone; text: string } {
+  return { tone: 'ok', text: STOP_REPLY[answer.kind] };
+}
+
+/** 票 59：命令进程组的收束结果；未确认时说明 Workspace 写入占用保持。 */
+function collectionFact(tool: ToolCallView): string {
+  const collection = tool.collection;
+  if (collection === null) return '—（命令没有启动）';
+  if (collection.state === 'pending') {
+    const running = collection.running.length === 0 ? '' : ` · 仍在运行 ${collection.running.join('、')}`;
+    return `未确认：${collection.detail}${running} · Workspace 写入占用保持`;
+  }
+  const forced = collection.forced ? ' · 宽限期满后强制终止过' : '';
+  return `已收束${forced} · 组长 pid ${tool.processLeader ?? '未知'} 的进程组里已没有运行中的成员`;
 }

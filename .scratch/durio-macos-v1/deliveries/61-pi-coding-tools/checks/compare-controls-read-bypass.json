@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "verdict": "KILLED",
+  "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+  "baseline": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-t61/Durio-desktop/.scratch/durio-macos-v1/deliveries/61-pi-coding-tools/checks/green-controls/receipt.json",
+    "sha256": "8668e7fed45a3f5258fc4a9a179eaf9a85a64c5315d1f6645f857cd9a12a119e"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-t61/Durio-desktop/.scratch/durio-macos-v1/deliveries/61-pi-coding-tools/checks/mutant-controls-read-bypass/receipt.json",
+    "sha256": "f9d05ebb37c9edef33e2cdc1b1d9d86822ab89334c19d980548ac152aac613f4"
+  },
+  "actualChanges": [
+    "apps/desktop/src-tauri/src/run_manager.rs"
+  ],
+  "failureContains": [
+    "Read was handed over"
+  ],
+  "killedBy": [
+    "run_manager::tests::controls::revoking_the_approval_before_dispatch_keeps_every_tool_from_being_handed_over"
+  ]
+}

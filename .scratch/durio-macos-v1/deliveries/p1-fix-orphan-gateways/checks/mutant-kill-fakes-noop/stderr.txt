@@ -1,0 +1,23 @@
+   Compiling durio-desktop v0.1.0 (/Users/nineofour/.codex/worktrees/durio-p1-fix-orphans/Durio-desktop/apps/desktop/src-tauri)
+warning: unreachable statement
+   --> apps/desktop/src-tauri/src/test_support.rs:383:5
+    |
+382 |     return; // MUTANT
+    |     ------ any code following this expression is unreachable
+383 |     let registry = area_root.join(FAKE_REGISTRY);
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ unreachable statement
+    |
+    = note: `#[warn(unreachable_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: unused variable: `area_root`
+   --> apps/desktop/src-tauri/src/test_support.rs:381:19
+    |
+381 | pub fn kill_fakes(area_root: &Path) {
+    |                   ^^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_area_root`
+    |
+    = note: `#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default
+
+warning: `durio-desktop` (bin "durio-desktop" test) generated 2 warnings (run `cargo fix --bin "durio-desktop" -p durio-desktop --tests` to apply 1 suggestion)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 2.94s
+     Running unittests src/main.rs (target/debug/deps/durio_desktop-9a6c1ab48096fe37)
+error: test failed, to rerun pass `-p durio-desktop --bin durio-desktop`

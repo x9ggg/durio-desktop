@@ -1,0 +1,17 @@
+
+running 12 tests
+test run_manager::tests::files::a_file_step_waiting_for_approval_goes_stale_when_its_run_stops ... ok
+test run_manager::tests::files::a_pause_during_a_read_keeps_its_recorded_result_back_until_resumed ... ok
+test run_manager::tests::files::a_file_step_that_arrives_after_its_call_ended_is_answered_but_never_run ... ok
+test run_manager::tests::files::a_read_outside_the_workspace_waits_for_approval_and_reads_only_once_approved ... ok
+test run_manager::tests::files::a_write_over_an_unsaved_buffer_waits_for_the_users_choice_and_the_file_shows_busy_meanwhile ... ok
+test run_manager::tests::files::an_edit_pi_gives_up_on_writes_nothing_and_its_call_ends_unwritten ... ok
+test run_manager::tests::files::an_edit_whose_file_changed_after_its_read_is_not_written_and_pi_hears_of_the_conflict ... ok
+test run_manager::tests::files::revoking_the_approval_stops_an_outside_read_in_flight ... ok
+test run_manager::tests::files::stopping_a_run_mid_read_stops_the_step_and_keeps_its_real_end ... ok
+test run_manager::tests::files::pi_builds_and_changes_a_small_project_through_the_host_and_goes_on_from_each_real_result ... ok
+test run_manager::tests::files::when_a_file_steps_result_cannot_be_recorded_it_never_reaches_pi_and_is_not_redone ... ok
+test run_manager::tests::files::whether_something_exists_outside_the_workspace_never_shows_in_what_pi_is_told ... ok
+
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 525 filtered out; finished in 4.21s
+

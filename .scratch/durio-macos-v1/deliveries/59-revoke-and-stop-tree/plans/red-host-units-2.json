@@ -1,0 +1,31 @@
+{
+  "argv": [
+    "cargo",
+    "test",
+    "-p",
+    "durio-desktop",
+    "--",
+    "--color",
+    "never",
+    "store::",
+    "gateway::tests::terminate_keeps_killing",
+    "toolchain::tests::a_hung_login_shell"
+  ],
+  "parser": "cargo",
+  "phase": "red",
+  "inputs": [
+    "apps/desktop/src-tauri/src",
+    "crates",
+    "Cargo.toml",
+    "Cargo.lock"
+  ],
+  "expectedTests": [
+    "store::approvals::tests::a_revoked_approval_grants_nothing_any_more_and_revoking_again_changes_nothing",
+    "store::approvals::tests::removing_a_rule_hides_it_bumps_the_rule_version_and_keeps_its_history",
+    "store::runs::tests::a_stop_request_is_kept_apart_from_how_the_run_ended_and_only_the_first_counts",
+    "toolchain::tests::a_hung_login_shell_whose_children_keep_forking_leaves_nothing_behind",
+    "gateway::tests::terminate_keeps_killing_until_a_member_that_escaped_the_first_kill_is_gone"
+  ],
+  "timeoutMs": 600000,
+  "environment": "macOS 27.2 arm64；临时核心库、真实进程组（/bin/sh fork 风暴，登录 shell 连做 4 轮）与只让成员躲过第一次 SIGKILL 的假平台；实现前：撤销批准／删除规则／停止请求的存储函数为桩（None、false），gateway::terminate 与登录 shell 超时仍只发一次 SIGKILL。第一次 RED（red-host-units）中两条真实 fork 风暴用例碰巧通过（单次 SIGKILL 约四分之一轮次漏网），改为假平台与多轮后重取"
+}

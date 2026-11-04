@@ -9,10 +9,12 @@ import type {
   RunDetail,
   RunReadiness,
   RunSummary,
+  StopAnswer,
   ToolCallView,
   WorkspaceView,
 } from '@durio/protocol';
 import {
+  acceptanceOutcome,
   attemptLabel,
   canSend,
   composerTarget,
@@ -21,19 +23,28 @@ import {
   describeToolCall,
   latestOnly,
   prettyBody,
+  isolationLine,
   readinessLine,
   recordsText,
   requestSources,
   runOutput,
   runRow,
+  stopAnswerLine,
+  stopView,
+  submission,
   toolRecordsText,
   traceFor,
   traceState,
+  turnSubmission,
   usageRows,
 } from './runView.ts';
 
 const run = (over: Partial<RunSummary> = {}): RunSummary => ({
   id: 'r1',
+  taskId: 't1',
+  sessionId: 's1',
+  turnId: 'u1',
+  turnSeq: 1,
   workspaceId: 'w1',
   workspaceRoot: '/ws',
   input: 'hi',
@@ -43,6 +54,9 @@ const run = (over: Partial<RunSummary> = {}): RunSummary => ({
   acceptedAt: 1,
   endedAt: 2,
   modelRequestCount: 1,
+  stopRequest: null,
+  unsettledProcesses: 0,
+  pause: null,
   ...over,
 });
 
@@ -155,6 +169,54 @@ test('output: live text while running, the stored output once the run has ended'
   assert.equal(runOutput(run({ status: { state: 'failed', stage: 'model', detail: 'x' }, output: null }), 'x'), '');
 });
 
+test('a reopened view shows the output the host recorded so far until live text arrives', () => {
+  const running = run({ status: { state: 'running' }, output: 'recorded so far' });
+  assert.equal(runOutput(running, undefined), 'recorded so far', 'nothing streamed since the view reopened');
+  assert.equal(runOutput(running, 'recorded so far and more'), 'recorded so far and more');
+  assert.equal(runOutput(run({ status: { state: 'accepted' }, output: null }), undefined), '');
+});
+
+test('a submission keeps its idempotency key until the host has received it, and changed content gets a new one', () => {
+  let minted = 0;
+  const mint = () => `k${++minted}`;
+  const content = { input: 'build it', taskId: null, attachments: [] };
+  const first = submission(undefined, content, mint);
+  assert.deepEqual(first, { content, key: 'k1' });
+  assert.equal(
+    submission(first, { input: 'build it', taskId: null, attachments: [] }, mint),
+    first,
+    'a retry without a reply reuses the key',
+  );
+  assert.equal(submission(first, { ...content, input: 'build it again' }, mint).key, 'k2');
+  assert.equal(submission(first, { ...content, taskId: 't1' }, mint).key, 'k3', 'continuing a task is another input');
+  assert.equal(
+    submission(first, { ...content, attachments: [{ kind: 'file', path: 'a.md' }] }, mint).key,
+    'k4',
+    'other attachments are another input',
+  );
+});
+
+test('a submission to the host carries its content, key and the gate decision that let it through', () => {
+  const content = { input: 'go', taskId: 't1', attachments: [{ kind: 'file' as const, path: 'a.md' }] };
+  assert.deepEqual(turnSubmission('w1', { content, key: 'k1' }, 'd1'), {
+    workspaceId: 'w1',
+    ...content,
+    gateDecision: 'd1',
+    idempotencyKey: 'k1',
+  });
+  assert.equal(turnSubmission('w1', { content, key: 'k1' }, undefined).gateDecision, null);
+});
+
+test('the host’s reply to a submission: the received run, the original run of a repeat, or a conflict', () => {
+  const accepted = run({ id: 'r9', status: { state: 'accepted' } });
+  const received = { runId: 'r9', taskId: 't1' };
+  assert.deepEqual(acceptanceOutcome({ kind: 'accepted', run: accepted, replayed: false }), received);
+  assert.deepEqual(acceptanceOutcome({ kind: 'accepted', run: accepted, replayed: true }), received);
+  const conflict = acceptanceOutcome({ kind: 'conflict', runId: 'r7' });
+  assert.equal(conflict.runId, undefined, 'nothing new was received');
+  assert.match(conflict.error ?? '', /r7/);
+});
+
 test('request bodies are shown as formatted JSON when they are JSON', () => {
   assert.equal(prettyBody('{"a":1}'), '{\n  "a": 1\n}');
   assert.equal(prettyBody('not json'), 'not json');
@@ -188,6 +250,7 @@ const gone: WorkspaceView = {
 };
 const ready: RunReadiness = {
   blocked: null,
+  isolation: { state: 'passed' },
   modelService: {
     label: 'fake-upstream (test)',
     modelId: 'fake-model',
@@ -216,10 +279,29 @@ test('the composer sends to the current workspace and says where, or that no fol
 
 test('the readiness line states why dispatch is blocked, or which model path is used', () => {
   assert.equal(readinessLine(undefined), '正在读取宿主状态…');
-  assert.equal(readinessLine({ blocked: 'Gateway 未连接', modelService: null }), '不可派发 Run：Gateway 未连接');
+  assert.equal(
+    readinessLine({ blocked: 'Gateway 未连接', isolation: { state: 'passed' }, modelService: null }),
+    '不可派发 Run：Gateway 未连接',
+  );
   const line = readinessLine(ready);
   assert.match(line, /^可派发 · Pi SDK 经宿主中继 · fake-upstream \(test\) · fake-model · openai-responses/);
   assert.match(line, /凭证：环境变量 K/);
+});
+
+test('the isolation line says what the startup self-check found and what still works after a failure', () => {
+  assert.equal(isolationLine(undefined), null);
+  assert.deepEqual(isolationLine({ ...ready, isolation: { state: 'pending' } }), {
+    tone: 'active',
+    text: '隔离自检进行中',
+  });
+  assert.deepEqual(isolationLine(ready), {
+    tone: 'ok',
+    text: '隔离自检通过 · 命令只在 Seatbelt 边界内运行：Workspace 可读写，应用数据区、主目录与 loopback 被拒',
+  });
+  assert.deepEqual(isolationLine({ ...ready, isolation: { state: 'failed', detail: '无法进入执行边界' } }), {
+    tone: 'err',
+    text: '隔离自检未通过：无法进入执行边界 · 不开始新 Run；浏览、编辑与诊断照常',
+  });
 });
 
 test('a run row shows status, output and any trace gap', () => {
@@ -281,10 +363,21 @@ const tool = (over: Partial<ToolCallView> = {}): ToolCallView => ({
   workspaceRoot: '/ws',
   executor: 'executionSupervisor',
   supervisorPid: 4242,
+  grant: {
+    readWrite: ['/ws', '/exec/home', '/exec/tmp/r1'],
+    readOnly: ['/opt/homebrew'],
+    home: '/Users/u',
+    denied: ['/Users/u/Library/Application Support/durio', '/Users/u/Library/Keychains'],
+    machServices: ['com.apple.trustd.agent'],
+  },
+  access: [],
   proposedBy: 'q1',
   resultRequestId: 'q2',
   state: { state: 'exited', exitCode: 0, signal: null },
   stopRequested: false,
+  hostStop: null,
+  processLeader: 4300,
+  collection: { state: 'collected', forced: false },
   requestedAt: 1,
   endedAt: 2,
   outputBytes: 3,
@@ -305,10 +398,17 @@ test('a tool call shows its command, executor, workspace and the requests it cam
       ['命令', 'echo hi'],
       ['Workspace', '/ws'],
       ['实际执行者', 'executionSupervisor（pid 4242）'],
+      [
+        '执行边界',
+        'Seatbelt · 可写 /ws、/exec/home、/exec/tmp/r1 · 只读执行 /opt/homebrew · 禁区 /Users/u/Library/Application Support/durio、/Users/u/Library/Keychains',
+      ],
+      ['补充授权', '无（只有 Workspace 与登记的工具链）'],
       ['调用标识', 'call_1|fc_1 · 模型协议 call_1'],
       ['来源', '模型调用 #1 的响应'],
       ['结果交给模型', '模型调用 #2'],
       ['完整输出', '3 字节'],
+      ['宿主停止', '无'],
+      ['进程收束', '已收束 · 组长 pid 4300 的进程组里已没有运行中的成员'],
     ],
   });
 });
@@ -326,16 +426,22 @@ test('a failed, unknown or unstarted command is never shown as a success', () =>
     [unknown.tone, unknown.label, unknown.detail],
     ['err', 'ToolCall #1 · bash · 结果未知', '监督器断开'],
   );
-  assert.deepEqual(unknown.facts.slice(-2), [
+  assert.deepEqual(unknown.facts.slice(-4, -2), [
     ['结果交给模型', '尚未交给模型'],
     ['完整输出', '未保存'],
   ]);
   const unstarted = describeToolCall(
-    tool({ state: { state: 'notStarted', detail: '执行监督器不可用' }, supervisorPid: null }),
+    tool({ state: { state: 'notStarted', detail: '执行监督器不可用' }, supervisorPid: null, grant: null }),
     requests,
   );
   assert.deepEqual([unstarted.tone, unstarted.label], ['err', 'ToolCall #1 · bash · 未执行']);
   assert.deepEqual(unstarted.facts[2], ['实际执行者', 'executionSupervisor（未启动）']);
+  assert.deepEqual(unstarted.facts[3], ['执行边界', '未交给执行监督器']);
+  const widened = describeToolCall(
+    tool({ access: [{ path: '/real/outside', action: 'write', source: { kind: 'approval', approvalId: 'ap-1' } }] }),
+    requests,
+  );
+  assert.deepEqual(widened.facts[4], ['补充授权', '读写 /real/outside（本 Run 的批准 ap-1）']);
   assert.equal(describeToolCall(tool({ state: { state: 'running' } }), requests).tone, 'active');
 });
 
@@ -351,6 +457,77 @@ test('a stop request is shown next to how the command actually ended, never inst
   );
   assert.equal(unstarted.label, 'ToolCall #1 · bash · 未执行 · 已请求停止');
   assert.equal(describeToolCall(tool(), requests).label, 'ToolCall #1 · bash · 退出码 0');
+});
+
+test('票 59: why the host stopped a command and how its process group was collected are shown beside its real end', () => {
+  const stopped = describeToolCall(
+    tool({
+      state: { state: 'exited', exitCode: 143, signal: 15 },
+      hostStop: '用户请求停止',
+      collection: { state: 'collected', forced: true },
+    }),
+    requests,
+  );
+  assert.equal(stopped.label, 'ToolCall #1 · bash · 命令失败 · 被信号 15 终止（退出码 143） · 宿主已要求停止');
+  assert.deepEqual(stopped.facts.slice(-2), [
+    ['宿主停止', '用户请求停止'],
+    ['进程收束', '已收束 · 宽限期满后强制终止过 · 组长 pid 4300 的进程组里已没有运行中的成员'],
+  ]);
+  const pending = describeToolCall(
+    tool({
+      state: { state: 'unknown', detail: '监督器断开' },
+      collection: { state: 'pending', running: [51, 52], detail: '组长 4300 已不是记录的那个进程，未再发信号' },
+    }),
+    requests,
+  );
+  assert.deepEqual(pending.facts.at(-1), [
+    '进程收束',
+    '未确认：组长 4300 已不是记录的那个进程，未再发信号 · 仍在运行 51、52 · Workspace 写入占用保持',
+  ]);
+  assert.equal(pending.tone, 'err');
+  const unidentified = describeToolCall(
+    tool({ processLeader: null, collection: { state: 'pending', running: [], detail: '身份不明' } }),
+    requests,
+  );
+  assert.deepEqual(unidentified.facts.at(-1), ['进程收束', '未确认：身份不明 · Workspace 写入占用保持']);
+  assert.equal(unidentified.tone, 'err', 'an exit 0 with an unconfirmed collection is not a clean success');
+  const unstarted = describeToolCall(
+    tool({ state: { state: 'notStarted', detail: 'x' }, processLeader: null, collection: null }),
+    requests,
+  );
+  assert.deepEqual(unstarted.facts.at(-1), ['进程收束', '—（命令没有启动）']);
+});
+
+test('票 59: a live run can be stopped once; stopping, ended-by-stop and unsettled collection read apart', () => {
+  const requested = { requestedAt: 5, reason: '用户请求停止' };
+  assert.deepEqual(stopView(run({ status: { state: 'running' }, endedAt: null })), { canStop: true, note: '' });
+  assert.deepEqual(stopView(run({ status: { state: 'accepted' }, endedAt: null })), { canStop: true, note: '' });
+  assert.deepEqual(stopView(run({ status: { state: 'running' }, endedAt: null, stopRequest: requested })), {
+    canStop: false,
+    note: '正在停止（用户请求停止）：不再派发新动作，正在收束在途工作',
+  });
+  assert.deepEqual(stopView(run({ status: { state: 'aborted', detail: 'x' }, stopRequest: requested })), {
+    canStop: false,
+    note: '已按请求停止（用户请求停止）',
+  });
+  assert.deepEqual(stopView(run({ stopRequest: requested, unsettledProcesses: 2 })), {
+    canStop: false,
+    note: '停止未决：2 个命令的进程收束未确认，Workspace 写入占用保持',
+  });
+  assert.equal(
+    stopView(run({ unsettledProcesses: 1 })).note,
+    '停止未决：1 个命令的进程收束未确认，Workspace 写入占用保持',
+    'one unconfirmed collection is enough',
+  );
+  assert.deepEqual(stopView(run()), { canStop: false, note: '' });
+  const row = runRow(run({ status: { state: 'running' }, endedAt: null, stopRequest: requested }), 'x', false);
+  assert.equal(row.note, '正在停止（用户请求停止）：不再派发新动作，正在收束在途工作');
+  assert.equal(row.canStop, false);
+
+  const answer = (kind: StopAnswer['kind']): StopAnswer => ({ kind, run: run() });
+  assert.deepEqual(stopAnswerLine(answer('stopping')), { tone: 'ok', text: '已停止派发，正在收束在途工作' });
+  assert.deepEqual(stopAnswerLine(answer('repeated')), { tone: 'ok', text: '此前已请求停止' });
+  assert.deepEqual(stopAnswerLine(answer('ended')), { tone: 'ok', text: 'Run 已结束，没有可停止的执行' });
 });
 
 test('a model request names the tool calls whose results it first carried', () => {

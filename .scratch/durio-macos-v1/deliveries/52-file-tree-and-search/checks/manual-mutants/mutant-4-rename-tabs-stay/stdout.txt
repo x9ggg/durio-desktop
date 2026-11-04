@@ -1,0 +1,172 @@
+TAP version 13
+# Subtest: attaching lists the root, and folders are listed only when expanded
+ok 1 - attaching lists the root, and folders are listed only when expanded
+  ---
+  duration_ms: 1.338541
+  type: 'test'
+  ...
+# Subtest: ignored entries are marked and folders, ignored or not, start collapsed
+ok 2 - ignored entries are marked and folders, ignored or not, start collapsed
+  ---
+  duration_ms: 0.135792
+  type: 'test'
+  ...
+# Subtest: a folder that shows only part of its entries says how many there are, and unnamed entries are counted
+ok 3 - a folder that shows only part of its entries says how many there are, and unnamed entries are counted
+  ---
+  duration_ms: 0.116167
+  type: 'test'
+  ...
+# Subtest: a folder that cannot be listed says why in place
+ok 4 - a folder that cannot be listed says why in place
+  ---
+  duration_ms: 0.18
+  type: 'test'
+  ...
+# Subtest: without a workspace nothing is listed
+ok 5 - without a workspace nothing is listed
+  ---
+  duration_ms: 0.101792
+  type: 'test'
+  ...
+# Subtest: activating a file opens it in the editor and activating a folder toggles it
+ok 6 - activating a file opens it in the editor and activating a folder toggles it
+  ---
+  duration_ms: 0.140625
+  type: 'test'
+  ...
+# Subtest: creating a file in the selected folder lists it again, then selects and opens the new file
+ok 7 - creating a file in the selected folder lists it again, then selects and opens the new file
+  ---
+  duration_ms: 0.364625
+  type: 'test'
+  ...
+# Subtest: creating at the root without a selection, and a new folder is expanded
+ok 8 - creating at the root without a selection, and a new folder is expanded
+  ---
+  duration_ms: 0.139333
+  type: 'test'
+  ...
+# Subtest: an existing name keeps the dialog open with the reason and nothing is claimed as done
+ok 9 - an existing name keeps the dialog open with the reason and nothing is claimed as done
+  ---
+  duration_ms: 0.152625
+  type: 'test'
+  ...
+# Subtest: renaming sends the listed object, then open tabs and expanded folders follow the new name
+not ok 10 - renaming sends the listed object, then open tabs and expanded folders follow the new name
+  ---
+  duration_ms: 1.040834
+  type: 'test'
+  location: '/private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/t52/mts/apps/desktop/src/fileTreeView.test.ts:233:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+    + []
+    - [
+    -   {
+    -     from: '/ws/dir',
+    -     fromPath: 'dir',
+    -     to: '/ws/lib',
+    -     toPath: 'lib'
+    -   }
+    - ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0:
+      from: '/ws/dir'
+      to: '/ws/lib'
+      fromPath: 'dir'
+      toPath: 'lib'
+  actual:
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/t52/mts/apps/desktop/src/fileTreeView.test.ts:255:10)
+    async Test.run (node:internal/test_runner/test:1409:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+# Subtest: deleting asks first, naming unsaved tabs, then moves to the trash and checks the open tabs
+ok 11 - deleting asks first, naming unsaved tabs, then moves to the trash and checks the open tabs
+  ---
+  duration_ms: 0.345917
+  type: 'test'
+  ...
+# Subtest: a changed object, an outside target, a refusal or a failure is reported and the folder is listed again
+ok 12 - a changed object, an outside target, a refusal or a failure is reported and the folder is listed again
+  ---
+  duration_ms: 0.587667
+  type: 'test'
+  ...
+# Subtest: a host error is reported and not shown as done
+ok 13 - a host error is reported and not shown as done
+  ---
+  duration_ms: 0.120333
+  type: 'test'
+  ...
+# Subtest: cancel closes the dialog, and rename or delete without a selection does nothing
+ok 14 - cancel closes the dialog, and rename or delete without a selection does nothing
+  ---
+  duration_ms: 0.05925
+  type: 'test'
+  ...
+# Subtest: a file event lists again the shown folders it touches, and a resync lists every shown folder
+ok 15 - a file event lists again the shown folders it touches, and a resync lists every shown folder
+  ---
+  duration_ms: 0.147833
+  type: 'test'
+  ...
+# Subtest: switching workspaces starts the tree afresh
+ok 16 - switching workspaces starts the tree afresh
+  ---
+  duration_ms: 0.055917
+  type: 'test'
+  ...
+# Subtest: the dialog confirms by its kind, Escape cancels, and only entries respond to a click
+ok 17 - the dialog confirms by its kind, Escape cancels, and only entries respond to a click
+  ---
+  duration_ms: 0.178375
+  type: 'test'
+  ...
+# Subtest: rows carry what the component shows: marks, tones and expansion only for folders
+ok 18 - rows carry what the component shows: marks, tones and expansion only for folders
+  ---
+  duration_ms: 0.089083
+  type: 'test'
+  ...
+# Subtest: the panel shows a page only for a usable workspace, and follows only an available folder
+ok 19 - the panel shows a page only for a usable workspace, and follows only an available folder
+  ---
+  duration_ms: 0.124375
+  type: 'test'
+  ...
+# Subtest: confirming without a dialog and renaming a selection whose folder is not shown do nothing
+ok 20 - confirming without a dialog and renaming a selection whose folder is not shown do nothing
+  ---
+  duration_ms: 0.049709
+  type: 'test'
+  ...
+# Subtest: the tree is marked working while the host performs an operation, and only the selected row is selected
+ok 21 - the tree is marked working while the host performs an operation, and only the selected row is selected
+  ---
+  duration_ms: 0.08925
+  type: 'test'
+  ...
+# Subtest: one unnamed entry is reported too, and note rows are never selected
+ok 22 - one unnamed entry is reported too, and note rows are never selected
+  ---
+  duration_ms: 0.064167
+  type: 'test'
+  ...
+1..22
+# tests 22
+# suites 0
+# pass 21
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 106.797625

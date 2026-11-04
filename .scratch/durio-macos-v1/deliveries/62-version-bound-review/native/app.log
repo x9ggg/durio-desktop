@@ -1,0 +1,6 @@
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 98428 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway status: Connected { gateway_instance_id: "01a1a1b3-c54b-72e0-b201-58109b2cc6fe", pid: 98429, protocol_version: 4, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+[durio] 执行监督器进程组 6280 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] 执行监督器进程组 23024 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway 进程组 98429 收束：OnTerminate

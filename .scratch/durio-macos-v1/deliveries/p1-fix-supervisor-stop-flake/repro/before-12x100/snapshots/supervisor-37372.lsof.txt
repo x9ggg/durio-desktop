@@ -1,0 +1,12 @@
+COMMAND     PID      USER   FD     TYPE             DEVICE SIZE/OFF                NODE NAME
+durio-sup 37372 nineofour  cwd      DIR               1,14      736           198624542 /Users/nineofour/.codex/worktrees/durio-p1-fix-supervisor-stop/Durio-desktop
+durio-sup 37372 nineofour  txt      REG               1,14  3799248           198734241 /Users/nineofour/.codex/worktrees/durio-p1-fix-supervisor-stop/Durio-desktop/target/debug/durio-supervisor
+durio-sup 37372 nineofour  txt      REG               1,14  4129088 1152921500312613838 /usr/lib/dyld
+durio-sup 37372 nineofour    0r     CHR                3,2      0t0                 336 /dev/null
+durio-sup 37372 nineofour    1w     REG               1,14      213           198744312 /Users/nineofour/.codex/worktrees/durio-p1-fix-supervisor-stop/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-fix-supervisor-stop-flake/repro/before-12x100/w12-r49.log
+durio-sup 37372 nineofour    2w     REG               1,14      213           198744312 /Users/nineofour/.codex/worktrees/durio-p1-fix-supervisor-stop/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-fix-supervisor-stop-flake/repro/before-12x100/w12-r49.log
+durio-sup 37372 nineofour    4u  KQUEUE                                                 count=0, state=0x8
+durio-sup 37372 nineofour    5u  KQUEUE                                                 count=0, state=0x8
+durio-sup 37372 nineofour    6u    unix 0x7dac2e0b0afd86df      0t0                     ->0x2ef0b86910049708
+durio-sup 37372 nineofour    7u    unix 0x2ef0b86910049708      0t0                     ->0x7dac2e0b0afd86df
+durio-sup 37372 nineofour   10     PIPE 0x344745256453cf65    16384                     ->0x531ab89676c944ff

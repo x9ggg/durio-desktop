@@ -1,0 +1,45 @@
+{
+  "argv": [
+    "apps/desktop/sidecars/node/bin/node",
+    "--test",
+    "--test-reporter=tap",
+    "apps/desktop/src/bufferView.test.ts"
+  ],
+  "parser": "tap",
+  "phase": "green",
+  "inputs": [
+    "apps/desktop/src",
+    "packages/protocol/src"
+  ],
+  "expectedTests": [
+    "a clean tab changed on disk is read again quietly and says so briefly",
+    "a dirty tab changed on disk keeps the buffer and offers compare, replace or save as",
+    "only tabs at or under the changed paths are checked, and other workspaces are ignored",
+    "a file deleted on disk keeps its tab and content, and can be recreated or saved as",
+    "a resync checks every open tab: no event is not proof that nothing changed",
+    "when the disk is back at the base version the external mark goes away",
+    "a check answered while the tab is saving is not applied, and the tab is checked again after the save",
+    "compare reads the disk version for a side-by-side view; overwriting uses the version that was compared",
+    "replacing with the disk version reloads the tab and forgets its draft",
+    "save as never overwrites: an existing target is reported and the tab is unchanged",
+    "save as moves the buffer to the new file and leaves the original on disk alone",
+    "an unsaved buffer is kept as a draft with its base version, and the draft goes once it is saved",
+    "undoing back to the saved text drops the draft; a clean tab never writes one",
+    "a draft that cannot be kept is reported: the buffer would not survive a forced exit",
+    "after a forced exit, drafts come back as unsaved recovered tabs without writing the disk",
+    "damaged or unreadable recovery material is shown, not silently skipped",
+    "without unsaved buffers a task is sent without asking",
+    "with unsaved buffers sending waits for a choice; cancelling records the decision and sends nothing",
+    "using only the disk version sends, keeps the buffer and keeps saying the task did not include it",
+    "saving before sending saves every unsaved buffer under the recorded decision",
+    "a save that fails before sending does not send and keeps the gate open with the reason",
+    "a decision that cannot be recorded sends nothing and saves nothing",
+    "a host write over an unsaved buffer waits for the user and never chooses on its own",
+    "save and continue saves under the request before answering; a failed save does not answer",
+    "discarding reloads the buffer from disk before answering; writing first keeps the buffer",
+    "a withdrawn host write closes its question",
+    "the watch state says when external changes are only found on save and resync"
+  ],
+  "timeoutMs": 120000,
+  "environment": "macOS arm64；固定 Node（sidecars）；宿主替身，未调用模型"
+}

@@ -1,0 +1,10 @@
+{
+  "baseline": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/manual-mutants/manual-base-2/receipt.json",
+  "mutant": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/manual-mutants/m4b-pause-ignores-stop-round2/receipt.json",
+  "changedInputs": [
+    "apps/desktop/src-tauri/src/run_manager/pause.rs"
+  ],
+  "failureContains": [
+    "the held reply reached the Provider"
+  ]
+}

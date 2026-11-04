@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "verdict": "KILLED",
+  "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+  "baseline": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-fix-supervisor-stop/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-fix-supervisor-stop-flake/checks/green-2/receipt.json",
+    "sha256": "d470e059e14f52bccd6410ca866f43556fa171e040a2d8df14aa77f76e98e9f0"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-fix-supervisor-stop/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-fix-supervisor-stop-flake/checks/mutant-2-single-killpg/receipt.json",
+    "sha256": "795c26718546c15fe4329069ae8fd537ecf665624a0ae62a49adaa7db5030998"
+  },
+  "actualChanges": [
+    "crates/supervisor/src/main.rs"
+  ],
+  "failureContains": [
+    "a frame in time"
+  ],
+  "killedBy": [
+    "a_command_that_ends_while_its_background_children_fork_leaves_nothing_behind"
+  ]
+}

@@ -1,0 +1,27 @@
+{
+  "schemaVersion": 1,
+  "verdict": "KILLED",
+  "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+  "baseline": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-fix-67-mutants/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-fix-67-mutants/checks/manual-2/baseline/receipt.json",
+    "sha256": "44bebeaa74faeb5dfb6a6827bc52db333e07719beac7f8929ea3c8049bdf87cd"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-fix-67-mutants/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-fix-67-mutants/checks/manual-2/m633-adjust-based-on-ne/receipt.json",
+    "sha256": "ee59b6eddb73bbdd94fcf935b67d6f273a52bc2598c8fadca0ba46b58d3b9c46"
+  },
+  "actualChanges": [
+    "apps/desktop/src-tauri/src/verification.rs"
+  ],
+  "failureContains": [
+    "计划已有新版本 v1（你看到的是 v1）"
+  ],
+  "killedBy": [
+    "run_manager::tests::verification::a_check_that_rewrites_its_inputs_or_claims_success_changes_neither_the_plan_nor_the_conclusion",
+    "run_manager::tests::verification::a_host_secret_in_check_output_reaches_no_evidence_panel_or_model",
+    "run_manager::tests::verification::a_restore_after_the_check_makes_its_evidence_stale_even_when_the_content_matches_again",
+    "run_manager::tests::verification::a_user_save_between_runs_makes_the_evidence_stale_while_a_document_change_keeps_it_reusable",
+    "run_manager::tests::verification::an_adjusted_check_classifies_a_failing_report_and_the_problems_panel_tracks_its_files",
+    "run_manager::tests::verification::repair_reruns_stop_on_unchanged_inputs_and_without_progress_and_a_new_turn_does_not_reset_them"
+  ]
+}

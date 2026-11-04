@@ -1,0 +1,9 @@
+{
+  "argv": ["cargo", "test", "-p", "durio-desktop", "--", "--color", "never", "run_manager::tests::stop::a_request_the_relay_decided_to_send_before_the_stop"],
+  "parser": "cargo",
+  "phase": "red",
+  "inputs": ["apps/desktop/src-tauri/src", "crates", "packages/gateway/src", "scripts/fake-upstream", "Cargo.toml", "Cargo.lock", "pnpm-lock.yaml"],
+  "expectedTests": ["run_manager::tests::stop::a_request_the_relay_decided_to_send_before_the_stop_reaches_the_upstream_and_keeps_its_record"],
+  "timeoutMs": 300000,
+  "environment": "macOS 27.2 arm64；本机固定 Node/Pi、真实 Gateway、假上游；停止已实现，但中继的转发仍在请求处理的 future 里：Provider 因停止而断开时它随连接被丢弃，已发出请求的 Attempt 停在进行中（第一次全量运行 full2 中首次观察到）"
+}

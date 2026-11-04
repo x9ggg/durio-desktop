@@ -1,0 +1,13 @@
+   Compiling durio-desktop v0.1.0 (/private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/t52/mrs/apps/desktop/src-tauri)
+warning: unused variable: `object`
+   --> apps/desktop/src-tauri/src/project_files.rs:180:9
+    |
+180 |         object: &str,
+    |         ^^^^^^ help: if this is intentional, prefix it with an underscore: `_object`
+    |
+    = note: `#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default
+
+warning: `durio-desktop` (bin "durio-desktop" test) generated 1 warning (run `cargo fix --bin "durio-desktop" -p durio-desktop --tests` to apply 1 suggestion)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.67s
+     Running unittests src/main.rs (target/debug/deps/durio_desktop-9a6c1ab48096fe37)
+error: test failed, to rerun pass `-p durio-desktop --bin durio-desktop`

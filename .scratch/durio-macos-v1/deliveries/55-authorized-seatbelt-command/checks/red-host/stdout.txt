@@ -1,0 +1,101 @@
+
+running 9 tests
+test supervisor::tests::a_self_check_without_a_supervisor_fails_with_the_reason ... FAILED
+test supervisor::tests::a_command_is_authorized_for_its_workspace_and_the_registered_toolchain_only ... FAILED
+test supervisor::tests::a_self_check_that_cannot_enter_the_boundary_fails_and_refuses_every_run ... FAILED
+test supervisor::tests::no_run_gets_a_supervisor_before_the_self_check_has_passed ... FAILED
+test run_manager::tests::no_run_starts_after_a_failed_isolation_self_check_and_the_reason_stays_visible ... FAILED
+test run_manager::tests::no_run_starts_while_the_toolchain_is_unregistered_or_no_longer_matches ... FAILED
+test run_manager::tests::pi_runs_a_shell_command_once_in_the_workspace_through_the_host_and_replies_from_its_result ... FAILED
+test run_manager::tests::a_toolchain_that_stops_matching_after_the_run_began_keeps_its_command_from_running ... FAILED
+test run_manager::tests::a_command_runs_inside_the_boundary_with_the_registered_tools_and_nothing_else ... FAILED
+
+failures:
+
+---- supervisor::tests::a_self_check_without_a_supervisor_fails_with_the_reason stdout ----
+
+thread 'supervisor::tests::a_self_check_without_a_supervisor_fails_with_the_reason' (10723559) panicked at apps/desktop/src-tauri/src/supervisor.rs:789:13:
+no supervisor, no boundary
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- supervisor::tests::a_command_is_authorized_for_its_workspace_and_the_registered_toolchain_only stdout ----
+
+thread 'supervisor::tests::a_command_is_authorized_for_its_workspace_and_the_registered_toolchain_only' (10723557) panicked at apps/desktop/src-tauri/src/supervisor.rs:697:9:
+assertion `left == right` failed
+  left: [("HOME", "/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpEbCOcZ/home"), ("XDG_CONFIG_HOME", "/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpEbCOcZ/home/.config"), ("XDG_CACHE_HOME", "/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpEbCOcZ/home/.cache"), ("XDG_DATA_HOME", "/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpEbCOcZ/home/.local/share"), ("XDG_STATE_HOME", "/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpEbCOcZ/home/.local/state"), ("TMPDIR", "/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpEbCOcZ/tmp/run-1/"), ("PATH", "/usr/bin:/bin:/usr/sbin:/sbin")]
+ right: [("HOME", "/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpEbCOcZ/home"), ("ZDOTDIR", "/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpEbCOcZ/home"), ("XDG_CONFIG_HOME", "/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpEbCOcZ/home/.config"), ("XDG_CACHE_HOME", "/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpEbCOcZ/home/.cache"), ("XDG_DATA_HOME", "/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpEbCOcZ/home/.local/share"), ("XDG_STATE_HOME", "/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpEbCOcZ/home/.local/state"), ("TMPDIR", "/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpEbCOcZ/tmp/run-1/"), ("PATH", "/opt/tools/bin:/usr/bin:/bin"), ("COREPACK_HOME", "/x/corepack")]
+
+---- supervisor::tests::a_self_check_that_cannot_enter_the_boundary_fails_and_refuses_every_run stdout ----
+
+thread 'supervisor::tests::a_self_check_that_cannot_enter_the_boundary_fails_and_refuses_every_run' (10723558) panicked at apps/desktop/src-tauri/src/supervisor.rs:770:13:
+a boundary that cannot be entered fails the self-check: Passed
+
+---- supervisor::tests::no_run_gets_a_supervisor_before_the_self_check_has_passed stdout ----
+
+thread 'supervisor::tests::no_run_gets_a_supervisor_before_the_self_check_has_passed' (10723560) panicked at apps/desktop/src-tauri/src/supervisor.rs:742:13:
+nothing runs before the self-check
+
+---- run_manager::tests::no_run_starts_after_a_failed_isolation_self_check_and_the_reason_stays_visible stdout ----
+[durio] gateway status: Connected { gateway_instance_id: "01a1a157-de66-743a-ae9b-97c33523d2ba", pid: 94871, protocol_version: 4, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+
+thread 'run_manager::tests::no_run_starts_after_a_failed_isolation_self_check_and_the_reason_stays_visible' (10723554) panicked at apps/desktop/src-tauri/src/run_manager/tests.rs:2999:9:
+the self-check fails: RunReadiness { blocked: None, isolation: Passed, model_service: Some(ModelServiceView { label: "fake-upstream (test)", model_id: "fake-model", protocol: "openai-responses", base_url: "http://127.0.0.1:51772/v1", credential_source: "环境变量 DURIO_FAKE_UPSTREAM_KEY" }) }
+
+---- run_manager::tests::no_run_starts_while_the_toolchain_is_unregistered_or_no_longer_matches stdout ----
+[durio] gateway status: Connected { gateway_instance_id: "01a1a157-de66-743a-ae9b-97c453e7bda4", pid: 94872, protocol_version: 4, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+
+thread 'run_manager::tests::no_run_starts_while_the_toolchain_is_unregistered_or_no_longer_matches' (10723555) panicked at apps/desktop/src-tauri/src/run_manager/tests.rs:2940:50:
+blocked
+
+---- run_manager::tests::pi_runs_a_shell_command_once_in_the_workspace_through_the_host_and_replies_from_its_result stdout ----
+[durio] gateway status: Connected { gateway_instance_id: "01a1a157-de66-743a-ae9b-97c2c3ea9ea2", pid: 94870, protocol_version: 4, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+[durio] 执行监督器进程组 94877 收束（Run 已结束，执行监督器已收束）：OnTerminate
+
+thread 'run_manager::tests::pi_runs_a_shell_command_once_in_the_workspace_through_the_host_and_replies_from_its_result' (10723556) panicked at apps/desktop/src-tauri/src/run_manager/tests.rs:1101:5:
+assertion `left == right` failed
+  left: ["HOME", "PATH", "PWD", "SHLVL", "TMPDIR", "XDG_CACHE_HOME", "XDG_CONFIG_HOME", "XDG_DATA_HOME", "XDG_STATE_HOME", "_"]
+ right: ["COREPACK_HOME", "HOME", "PATH", "PWD", "SHLVL", "TMPDIR", "XDG_CACHE_HOME", "XDG_CONFIG_HOME", "XDG_DATA_HOME", "XDG_STATE_HOME", "ZDOTDIR", "_"]
+
+---- run_manager::tests::a_toolchain_that_stops_matching_after_the_run_began_keeps_its_command_from_running stdout ----
+[durio] gateway status: Connected { gateway_instance_id: "01a1a157-de67-72dd-b76d-2ad8db0a02d2", pid: 94873, protocol_version: 4, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+[durio] 执行监督器进程组 94878 收束（Run 已结束，执行监督器已收束）：OnTerminate
+
+thread 'run_manager::tests::a_toolchain_that_stops_matching_after_the_run_began_keeps_its_command_from_running' (10723553) panicked at apps/desktop/src-tauri/src/run_manager/tests.rs:2971:9:
+the command does not run: ToolCallView { id: "01a1a157-e28a-73dc-a099-063e77dc1b11", seq: 1, provider_call_id: "call_synthetic_shell-ok|fc_synthetic_1", model_call_id: "call_synthetic_shell-ok", tool: "bash", command: "echo ran >> durio-ran.log; cat durio-marker.txt; pwd; env", workspace_root: "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpjcgIHr", executor: "executionSupervisor", supervisor_pid: Some(94878), grant: None, proposed_by: "01a1a157-e278-7125-98e2-2a26c2b998bb", result_request_id: Some("01a1a157-e2bb-74e8-823f-eb2d36ee8931"), state: Exited { exit_code: 0, signal: None }, stop_requested: false, requested_at: 1793708253834, ended_at: Some(1793708253869), output_bytes: Some(761) }
+
+---- run_manager::tests::a_command_runs_inside_the_boundary_with_the_registered_tools_and_nothing_else stdout ----
+[durio] gateway status: Connected { gateway_instance_id: "01a1a157-de66-743a-ae9b-97c18584aede", pid: 94869, protocol_version: 4, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+[durio] 执行监督器进程组 94881 收束（Run 已结束，执行监督器已收束）：OnTerminate
+
+thread 'run_manager::tests::a_command_runs_inside_the_boundary_with_the_registered_tools_and_nothing_else' (10723552) panicked at apps/desktop/src-tauri/src/run_manager/tests.rs:2916:9:
+SYNTHETIC_NODE --version missing: durio-probe.sh: line 1: node: command not found
+durio-probe.sh: line 1: npm: command not found
+made
+cat: /var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpcb6zbq/core.db: Operation not permitted
+DATA_REFUSED
+ls: /var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpcb6zbq/run: Operation not permitted
+CONTROL_REFUSED
+ls: /Users/nineofour: Operation not permitted
+HOME_REFUSED
+durio-probe.sh: line 6: /private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpUQXgbG/brew/bin/planted: Operation not permitted
+TOOLCHAIN_READ_ONLY
+durio-probe.sh: connect: Operation not permitted
+durio-probe.sh: line 7: /dev/tcp/127.0.0.1/51767: Operation not permitted
+LOOPBACK_REFUSED
+DURIO_PROBE_DONE
+
+
+
+failures:
+    run_manager::tests::a_command_runs_inside_the_boundary_with_the_registered_tools_and_nothing_else
+    run_manager::tests::a_toolchain_that_stops_matching_after_the_run_began_keeps_its_command_from_running
+    run_manager::tests::no_run_starts_after_a_failed_isolation_self_check_and_the_reason_stays_visible
+    run_manager::tests::no_run_starts_while_the_toolchain_is_unregistered_or_no_longer_matches
+    run_manager::tests::pi_runs_a_shell_command_once_in_the_workspace_through_the_host_and_replies_from_its_result
+    supervisor::tests::a_command_is_authorized_for_its_workspace_and_the_registered_toolchain_only
+    supervisor::tests::a_self_check_that_cannot_enter_the_boundary_fails_and_refuses_every_run
+    supervisor::tests::a_self_check_without_a_supervisor_fails_with_the_reason
+    supervisor::tests::no_run_gets_a_supervisor_before_the_self_check_has_passed
+
+test result: FAILED. 0 passed; 9 failed; 0 ignored; 0 measured; 248 filtered out; finished in 4.36s
+

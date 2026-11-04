@@ -1,0 +1,5 @@
+# 候选 025bc70b；显式点名改动的三个文件（含测试代码），阈值 0.8
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-fix-orphans/Durio-desktop/.metrics/dry.edn
+DUPLICATE score=1.00
+  apps/desktop/src-tauri/src/run_manager/tests.rs:2364-2367
+  apps/desktop/src-tauri/src/run_manager/tests.rs:2370-2374

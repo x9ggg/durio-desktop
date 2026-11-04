@@ -1,0 +1,88 @@
+{
+  "schemaVersion": 1,
+  "root": "/Users/nineofour/.codex/worktrees/durio-p1-t52/Durio-desktop",
+  "git": {
+    "head": "f5f9bd17c93666c2526df09d95641486ac7435b6",
+    "branch": "codex/p1-52-file-tree-and-search"
+  },
+  "node": "v26.8.2",
+  "omittedEnvironment": [
+    "NODE_TEST_CONTEXT"
+  ],
+  "startedAt": "2026-11-03T13:18:35.749Z",
+  "finishedAt": "2026-11-03T13:18:35.843Z",
+  "plan": {
+    "argv": [
+      "cargo",
+      "test",
+      "-p",
+      "durio-platform",
+      "--test",
+      "file_operations",
+      "--",
+      "--color",
+      "never"
+    ],
+    "parser": "cargo",
+    "phase": "red",
+    "inputs": [
+      "crates/platform/src",
+      "crates/platform/tests",
+      "Cargo.toml",
+      "Cargo.lock"
+    ],
+    "expectedTests": [
+      "renaming_never_replaces_what_is_already_at_the_destination",
+      "renaming_moves_a_file_or_folder_and_a_link_itself",
+      "a_missing_source_is_reported_as_missing",
+      "a_path_that_cannot_be_moved_to_the_trash_is_reported_as_a_failure"
+    ],
+    "timeoutMs": 300000,
+    "environment": "macOS arm64；临时目录；废纸篓只验证失败路径"
+  },
+  "inputs": {
+    "Cargo.lock": "76d3968ca7f5a345af2531a658e83ea2cc3fa0d08fa05ddb1ed966c4d49334f8",
+    "Cargo.toml": "5676594850d39d97763d1cd1ec8016b687fda494806a24d2e451f96bdd76dcf7",
+    "crates/platform/src/keychain.rs": "5219be02f16a8b6611cf5d602f8a575e9542c1d6d8557fa64090c3d5a438a3e5",
+    "crates/platform/src/lib.rs": "25388873b2030cfd265a0c3077c0028638fc35e0e1977d44de2f5ae40f69f470",
+    "crates/platform/src/macos.rs": "1024c095144ce0f34adf41773359091f74992d8db6e009a4a8f11d923c01ef8e",
+    "crates/platform/tests/account.rs": "774ec00fc4a6c5a0148e68b81babc57477b47fc1ca072fe88df0966bc2f106f1",
+    "crates/platform/tests/file_operations.rs": "ca4d898bb4dddcb6251a04eacb013094215194f191b072b98c7966c9e11f4e79",
+    "crates/platform/tests/keychain.rs": "2a164c2546dd59beb191b2dd10a4835e1f25d3561484b589b91ebe0d4418e985",
+    "crates/platform/tests/open_externally.rs": "97bf1e621ccf6843fe461c80e7a624b9dac20124b335e074289620c771e21fac",
+    "crates/platform/tests/process_group.rs": "589a2e48d98f56da7528e7d85128add82d649d8803623f2abb3c0defa1ca0c80",
+    "crates/platform/tests/workspace_roots.rs": "55992e975fbeee801909815d09b4002585c44c63be951f16c88fbecdea9bfeb8"
+  },
+  "inputsAfter": {
+    "Cargo.lock": "76d3968ca7f5a345af2531a658e83ea2cc3fa0d08fa05ddb1ed966c4d49334f8",
+    "Cargo.toml": "5676594850d39d97763d1cd1ec8016b687fda494806a24d2e451f96bdd76dcf7",
+    "crates/platform/src/keychain.rs": "5219be02f16a8b6611cf5d602f8a575e9542c1d6d8557fa64090c3d5a438a3e5",
+    "crates/platform/src/lib.rs": "25388873b2030cfd265a0c3077c0028638fc35e0e1977d44de2f5ae40f69f470",
+    "crates/platform/src/macos.rs": "1024c095144ce0f34adf41773359091f74992d8db6e009a4a8f11d923c01ef8e",
+    "crates/platform/tests/account.rs": "774ec00fc4a6c5a0148e68b81babc57477b47fc1ca072fe88df0966bc2f106f1",
+    "crates/platform/tests/file_operations.rs": "ca4d898bb4dddcb6251a04eacb013094215194f191b072b98c7966c9e11f4e79",
+    "crates/platform/tests/keychain.rs": "2a164c2546dd59beb191b2dd10a4835e1f25d3561484b589b91ebe0d4418e985",
+    "crates/platform/tests/open_externally.rs": "97bf1e621ccf6843fe461c80e7a624b9dac20124b335e074289620c771e21fac",
+    "crates/platform/tests/process_group.rs": "589a2e48d98f56da7528e7d85128add82d649d8803623f2abb3c0defa1ca0c80",
+    "crates/platform/tests/workspace_roots.rs": "55992e975fbeee801909815d09b4002585c44c63be951f16c88fbecdea9bfeb8"
+  },
+  "snapshotError": null,
+  "process": {
+    "exitCode": 101,
+    "signal": null,
+    "timedOut": false,
+    "error": null
+  },
+  "verdict": "TEST_FAILED",
+  "tests": {
+    "a_path_that_cannot_be_moved_to_the_trash_is_reported_as_a_failure": "failed",
+    "a_missing_source_is_reported_as_missing": "failed",
+    "renaming_never_replaces_what_is_already_at_the_destination": "failed",
+    "renaming_moves_a_file_or_folder_and_a_link_itself": "failed"
+  },
+  "artifacts": {
+    "plan.json": "f044dc67f328ee45f45bc455bc358515ff561af7648ed9bc5cfa30d1e23e48a3",
+    "stdout.txt": "49178e1d5af3f7002b9a075d86f3e0267bb2a5a88c9dd36b3cd22eacdc884e96",
+    "stderr.txt": "8d2a88a46f07a5b91a748c7f25ace04a7f1f52f38ba28f6c5828f1ec459459e9"
+  }
+}

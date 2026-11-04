@@ -1,0 +1,8 @@
+
+running 3 tests
+test store::pauses::tests::a_stop_request_ends_the_open_pause_in_the_same_transaction ... ok
+test run_manager::tests::stop::stopping_a_paused_run_ends_its_pause_and_it_reads_as_stopping_then_stopped ... ok
+test run_manager::tests::stop::stopping_a_run_still_pausing_ends_its_pause_and_it_reads_as_stopping_then_stopped ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 473 filtered out; finished in 3.77s
+
