@@ -30,13 +30,6 @@ pub struct StoredDraft {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Occasion {
     SendTask,
-    #[cfg_attr(
-        not(test),
-        expect(
-            dead_code,
-            reason = "宿主写入前的门控由票 61 受管写入与票 63 恢复调用；本票只在测试中调用"
-        )
-    )]
     HostWrite,
 }
 
@@ -106,13 +99,6 @@ impl CoreStore {
     }
 
     /// 有草稿（即有未保存缓冲）的那些真实路径，及其依据版本。
-    #[cfg_attr(
-        not(test),
-        expect(
-            dead_code,
-            reason = "宿主写入前的门控由票 61 受管写入与票 63 恢复调用；本票只在测试中调用"
-        )
-    )]
     pub fn drafted(
         &self,
         workspace_id: &str,

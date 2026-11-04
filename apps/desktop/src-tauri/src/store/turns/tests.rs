@@ -453,6 +453,7 @@ fn upgrading_keeps_earlier_runs_as_tasks_with_unrecorded_context_that_can_still_
     completed(&mut old, "old-run", "OLD_REPLY");
     old.store.inject_failure_for_test(&format!(
         "DROP TABLE terminal_instance; DROP TABLE terminal_session;
+         DROP TABLE restore_item; DROP TABLE checkpoint_restore;
          ALTER TABLE run DROP COLUMN stop_requested_at; ALTER TABLE run DROP COLUMN stop_reason;
          ALTER TABLE tool_call DROP COLUMN host_stop; ALTER TABLE tool_call DROP COLUMN process_leader;
          ALTER TABLE tool_call DROP COLUMN collection; ALTER TABLE approval DROP COLUMN revoked_at;

@@ -1,0 +1,9 @@
+# 工作区（未提交）改动文件，抽出 Host::stop_once_ready 之后
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-fix-load-flakes/Durio-desktop/.metrics/dry.edn
+DUPLICATE score=1.00
+  apps/desktop/src-tauri/src/run_manager/tests.rs:2418-2421
+  apps/desktop/src-tauri/src/run_manager/tests.rs:2424-2428
+
+DUPLICATE score=0.85
+  apps/desktop/src-tauri/src/run_manager/tests.rs:1254-1262
+  crates/supervisor/tests/supervisor.rs:244-252

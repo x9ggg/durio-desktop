@@ -862,6 +862,22 @@ fn a_fake_gateway_does_not_outlive_a_killed_test_process() {
     );
 }
 
+/// 以子进程运行夹具的用例不替换本进程正在使用的监督器二进制：子进程里再 `cargo build` 会删除并重新复制它，
+/// 本进程里同时启动监督器的用例会读到缺失或不完整的文件，命令因监督器不可用而不执行。
+#[test]
+fn a_child_test_process_leaves_the_supervisor_binary_of_its_parent_in_place() {
+    use std::os::unix::fs::MetadataExt;
+    let program = supervisor_program();
+    let before = std::fs::metadata(&program).unwrap().ino();
+
+    let _child = crate::test_support::KilledChild::run(
+        "run_manager::tests::fake_gateway_fixture_then_killed_test_process",
+    );
+
+    let after = std::fs::metadata(&program).unwrap().ino();
+    assert_eq!(after, before, "{} was replaced", program.display());
+}
+
 #[test]
 fn a_panicking_test_takes_its_fake_gateway_down_with_it() {
     let pid = std::sync::Mutex::new(None);
@@ -1086,7 +1102,9 @@ fn ui_events_map_to_their_tauri_event_names_and_payloads() {
 async fn when_the_host_cannot_record_run_status_it_shows_the_gap_and_stops_the_run() {
     let probe_dir = tempfile::tempdir().unwrap();
     let probe = probe_dir.path().join("probe");
-    // 假 Gateway 记下宿主发来的 abortRun。
+    let written = probe_dir.path().join("probe.tmp");
+    // 假 Gateway 记下宿主发来的 abortRun：先写临时文件再改名，探针一出现内容就已完整（writeFileSync 先建出空文件
+    // 再写入，负载下测试会在两步之间读到空文件）。
     let fx = fx_with(Model::Fake, |area| {
         fake_gateway(
             area,
@@ -1095,7 +1113,10 @@ async fn when_the_host_cannot_record_run_status_it_shows_the_gap_and_stops_the_r
                 r#"s.on('data', (d) => {{ for (const line of String(d).split('\n').filter(Boolean)) {{
                      const f = JSON.parse(line);
                      if (f.type === 'startRun') ev(f.runId, {{ type: 'started' }});
-                     if (f.type === 'abortRun') require('node:fs').writeFileSync({probe:?}, f.reason);
+                     if (f.type === 'abortRun') {{
+                       require('node:fs').writeFileSync({written:?}, f.reason);
+                       require('node:fs').renameSync({written:?}, {probe:?});
+                     }}
                    }} }});"#
             ),
         )

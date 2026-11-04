@@ -17,6 +17,7 @@ use crate::gateway::{Gateway, GatewayLaunch};
 use crate::model_service::{ModelSources, select};
 use crate::model_settings::ModelConfig;
 use crate::project_files::ProjectFiles;
+use crate::restore::Restore;
 use crate::review::Review;
 use crate::run_manager::{RunDeps, RunManager, UiEvent};
 use crate::store::CoreStore;
@@ -27,7 +28,7 @@ use crate::workspace::{ProtectedDirs, Workbench};
 
 /// 启动结果：核心库就绪才有宿主；否则只有启动诊断，Gateway 与执行都未开始。
 pub enum Launched {
-    Ready(Host),
+    Ready(Box<Host>),
     Blocked(BlockedStartup),
 }
 
@@ -66,6 +67,8 @@ pub struct Host {
     pub terminals: Arc<Terminals>,
     /// 按实际版本审阅与接受 Change Batch 的改动（票 62）。
     pub review: Arc<Review>,
+    /// 拒绝改动：按检查点恢复（票 63），与 Run 共用写入归属。
+    pub restore: Arc<Restore>,
     pub gateway_status: watch::Receiver<GatewayStatusUpdate>,
     /// 本实例拉起的 Gateway；退出时取出并收束。
     pub gateway: Mutex<Option<Gateway>>,
@@ -168,6 +171,7 @@ impl Host {
             workbench: workbench.clone(),
             notify: notify.clone(),
         });
+        let restore_parts = (store.clone(), blobs.clone(), buffers.clone());
         let runs = RunManager::start(RunDeps {
             store,
             blobs,
@@ -181,7 +185,7 @@ impl Host {
         })
         .await
         .map_err(|e| format!("无法启动模型中继：{e}"))?;
-        Ok(Launched::Ready(Self {
+        Ok(Launched::Ready(Box::new(Self {
             startup,
             area,
             editor: Arc::new(Editor::new(workbench.clone())),
@@ -195,11 +199,17 @@ impl Host {
             toolchain,
             model: model_config,
             review,
+            restore: Arc::new(Restore::new(
+                restore_parts.0,
+                restore_parts.1,
+                restore_parts.2,
+                runs.writes(),
+            )),
             runs,
             terminals,
             gateway_status: gateway.status(),
             gateway: Mutex::new(Some(gateway)),
-        }))
+        })))
     }
 }
 
@@ -481,7 +491,7 @@ mod tests {
         .unwrap() else {
             panic!("a ready store starts the host");
         };
-        host
+        *host
     }
 
     #[tokio::test]

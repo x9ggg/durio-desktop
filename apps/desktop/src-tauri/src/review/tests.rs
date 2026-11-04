@@ -21,22 +21,22 @@ use crate::workspace::{ProtectedDirs, Workbench};
 
 const SECRET: &str = "SYNTHETIC_REVIEW_SECRET";
 
-struct Fx {
+pub(crate) struct Fx {
     _base: tempfile::TempDir,
     /// 当前 Workspace 的根目录（真实路径）。
-    ws: PathBuf,
+    pub(crate) ws: PathBuf,
     /// 与 Workspace 并列、在它之外的目录。
     outside: PathBuf,
-    store: Arc<Mutex<CoreStore>>,
-    blobs: Arc<BlobStore>,
-    editor: Editor,
-    review: Review,
-    workspace_id: String,
-    run_id: String,
+    pub(crate) store: Arc<Mutex<CoreStore>>,
+    pub(crate) blobs: Arc<BlobStore>,
+    pub(crate) editor: Editor,
+    pub(crate) review: Review,
+    pub(crate) workspace_id: String,
+    pub(crate) run_id: String,
 }
 
 /// 已打开 `ws` 为当前 Workspace、并受理了一个 Run 的宿主。
-async fn fx() -> Fx {
+pub(crate) async fn fx() -> Fx {
     let base = tempfile::tempdir().unwrap();
     let root = base.path().canonicalize().unwrap();
     let home = root.join("home");
@@ -82,7 +82,7 @@ async fn fx() -> Fx {
     }
 }
 
-fn accept_run(store: &Mutex<CoreStore>, workspace_id: &str, run_id: &str) -> String {
+pub(crate) fn accept_run(store: &Mutex<CoreStore>, workspace_id: &str, run_id: &str) -> String {
     let binding = ProviderBinding {
         agent_provider: "pi-sdk".into(),
         sdk_package: "@earendil-works/pi-coding-agent".into(),
@@ -109,14 +109,14 @@ fn accept_run(store: &Mutex<CoreStore>, workspace_id: &str, run_id: &str) -> Str
 }
 
 impl Fx {
-    fn write(&self, path: &str, content: &str) {
+    pub(crate) fn write(&self, path: &str, content: &str) {
         let file = self.ws.join(path);
         std::fs::create_dir_all(file.parent().unwrap()).unwrap();
         std::fs::write(file, content).unwrap();
     }
 
     /// 宿主建立批次的前半段：登记批次并写入完整基线（批次 open，持有写入归属）。
-    fn open_batch(&self) -> String {
+    pub(crate) fn open_batch(&self) -> String {
         let mut store = self.store.lock().unwrap();
         let batch = store.begin_change_batch(&self.run_id).unwrap();
         let baseline = capture(&self.ws, &Redactor::default(), &self.blobs, &|_| {}).unwrap();
@@ -128,11 +128,11 @@ impl Fx {
     }
 
     /// 宿主建立批次的后半段：Run 结束（批次收束），写入者有了结局之后记下结果。
-    fn settle(&self, batch: &str) {
+    pub(crate) fn settle(&self, batch: &str) {
         self.settle_with(batch, &Redactor::default());
     }
 
-    fn settle_with(&self, batch: &str, secrets: &Redactor) {
+    pub(crate) fn settle_with(&self, batch: &str, secrets: &Redactor) {
         self.store
             .lock()
             .unwrap()
@@ -141,18 +141,18 @@ impl Fx {
         record_result(&self.store, &self.blobs, batch, &self.ws, secrets).unwrap();
     }
 
-    fn reviews(&self) -> Vec<BatchReview> {
+    pub(crate) fn reviews(&self) -> Vec<BatchReview> {
         self.review.batches(&self.workspace_id).unwrap()
     }
 
-    fn files(&self) -> Vec<ReviewFile> {
+    pub(crate) fn files(&self) -> Vec<ReviewFile> {
         let [batch] = &self.reviews()[..] else {
             panic!("one reviewable batch: {:?}", self.reviews());
         };
         batch.files.clone()
     }
 
-    fn file(&self, path: &str) -> ReviewFile {
+    pub(crate) fn file(&self, path: &str) -> ReviewFile {
         self.files()
             .into_iter()
             .find(|f| f.path == path)
@@ -160,7 +160,7 @@ impl Fx {
     }
 
     /// 界面此刻展示的版本。
-    fn shown(&self, path: &str) -> ShownFile {
+    pub(crate) fn shown(&self, path: &str) -> ShownFile {
         let DiskObject::Read { version } = self.file(path).current else {
             panic!("{path} reads");
         };
@@ -170,7 +170,12 @@ impl Fx {
         }
     }
 
-    fn accept(&self, batch: &str, scope: AcceptScope, files: Vec<ShownFile>) -> AcceptOutcome {
+    pub(crate) fn accept(
+        &self,
+        batch: &str,
+        scope: AcceptScope,
+        files: Vec<ShownFile>,
+    ) -> AcceptOutcome {
         self.review
             .accept(&AcceptChanges {
                 batch_id: batch.into(),
@@ -180,7 +185,7 @@ impl Fx {
             .unwrap()
     }
 
-    fn acceptance_rows(&self) -> i64 {
+    pub(crate) fn acceptance_rows(&self) -> i64 {
         self.store
             .lock()
             .unwrap()
@@ -188,7 +193,7 @@ impl Fx {
     }
 
     /// 用户在 durio 的编辑器里把 `path` 从此刻的磁盘版本改为 `text` 并保存。
-    fn user_saves(&self, path: &str, text: &str) {
+    pub(crate) fn user_saves(&self, path: &str, text: &str) {
         let abs = self.ws.join(path);
         let base = sha(&std::fs::read(&abs).unwrap());
         let saved = self
@@ -206,18 +211,18 @@ impl Fx {
     }
 }
 
-fn sha(bytes: &[u8]) -> String {
+pub(crate) fn sha(bytes: &[u8]) -> String {
     crate::blob_store::hex(&Sha256::digest(bytes))
 }
 
-fn file_version(content: &str) -> ObjectVersion {
+pub(crate) fn file_version(content: &str) -> ObjectVersion {
     ObjectVersion::File {
         sha256: sha(content.as_bytes()),
         size: content.len() as u64,
     }
 }
 
-fn read(content: &str) -> DiskObject {
+pub(crate) fn read(content: &str) -> DiskObject {
     DiskObject::Read {
         version: file_version(content),
     }

@@ -29,6 +29,7 @@ mod events;
 mod file_ops;
 mod model_settings;
 mod pauses;
+mod restore;
 mod review;
 mod runs;
 mod startup;
@@ -45,6 +46,7 @@ pub use buffers::{Occasion, SaveKind, StoredDraft};
 pub use events::RunEvents;
 pub use events::{CommandReceipt, EventRecord, Receipted};
 pub use pauses::PauseEnd;
+pub use restore::{NewRestoreItem, RestoredWrite};
 pub use review::{ReviewBatch, WrittenSave};
 pub use runs::{AcceptError, AttemptEnd, BeginError, NewRun};
 pub use terminals::{NewInstance, NewSession, TerminalEnd, TerminalRecord};
@@ -666,6 +668,32 @@ const MIGRATIONS: &[&str] = &["
     ALTER TABLE tool_call ADD COLUMN collection TEXT;
     ALTER TABLE approval ADD COLUMN revoked_at INTEGER;
     ALTER TABLE workspace_rule ADD COLUMN removed_at INTEGER;
+", "
+    -- 票 63：按检查点拒绝与恢复改动（票 09「恢复、冲突与跨批次行为」、票 19）。一次恢复针对一个批次的选定改动，
+    -- 恢复前依据是批次结果检查点（只在磁盘仍是结果版本时才写入，内容已在 Blob 库）。两段式：先在一个事务里记下
+    -- 恢复与每一项的目标版本、恢复前此刻的对象（JSON），再逐项写入并记下实际结局；进程中断时没有结局的项保持
+    -- NULL（效果未知），不补造。恢复只追加记录，不删改批次、检查点或改动接受。旧库没有恢复，升级后为空。
+    CREATE TABLE checkpoint_restore (
+        id TEXT PRIMARY KEY,
+        batch_id TEXT NOT NULL REFERENCES change_batch(id),
+        scope TEXT NOT NULL CHECK (scope IN ('file', 'batch')),
+        on_conflict TEXT NOT NULL CHECK (on_conflict IN ('holdBatch', 'cleanOnly')),
+        basis_checkpoint TEXT NOT NULL REFERENCES code_checkpoint(id),
+        requested_at INTEGER NOT NULL,
+        ended_at INTEGER
+    ) STRICT;
+    CREATE TABLE restore_item (
+        restore_id TEXT NOT NULL REFERENCES checkpoint_restore(id),
+        seq INTEGER NOT NULL,
+        path TEXT NOT NULL,
+        change TEXT NOT NULL,
+        target TEXT NOT NULL,
+        before TEXT NOT NULL,
+        outcome TEXT,
+        ended_at INTEGER,
+        PRIMARY KEY (restore_id, seq),
+        CHECK ((outcome IS NULL) = (ended_at IS NULL))
+    ) STRICT;
 ", "
     -- 票 64：用户在工作台运行的终端（票 10「终端、Shell 与进程控制」）。Terminal Session 记命令、运行方式与所属
     -- Workspace，独立于对话 Session 与 Run；每次运行是一个进程实例（重启追加一个，序号从 1 起）。实例记启动时的

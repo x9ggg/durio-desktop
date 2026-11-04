@@ -1,0 +1,193 @@
+# 票 63 隔离副本 /private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/wt63m（rsync 自工作区，去掉 .git）；mutator --no-coverage --timeout-factor 3；测试命令：cd apps/desktop/src-tauri && cargo test -q -- restore:: review::
+Wrote /private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/wt63m/.metrics/mutate/durio_desktop/restore.edn
+Wrote /private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/wt63m/.metrics/mutate/durio_desktop/restore/Planned.edn
+Wrote /private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/wt63m/.metrics/mutate/durio_desktop/restore/Restore.edn
+Wrote /private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/wt63m/.metrics/mutate/durio_desktop/restore.edn
+Wrote /private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/wt63m/.metrics/mutate/durio_desktop/restore/Planned.edn
+Wrote /private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/wt63m/.metrics/mutate/durio_desktop/restore/Restore.edn
+Wrote /private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/wt63m/.metrics/mutate/durio_desktop/review.edn
+Wrote /private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/wt63m/.metrics/mutate/durio_desktop/review/Review.edn
+Wrote /private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/wt63m/.metrics/mutate/durio_desktop/review/Settled.edn
+Wrote /private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/wt63m/.metrics/mutate/durio_desktop/restore.edn
+Wrote /private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/wt63m/.metrics/mutate/durio_desktop/restore/Planned.edn
+Wrote /private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/wt63m/.metrics/mutate/durio_desktop/restore/Restore.edn
+Wrote /private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/wt63m/.metrics/mutate/durio_desktop/review.edn
+Wrote /private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/wt63m/.metrics/mutate/durio_desktop/review/Review.edn
+Wrote /private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/wt63m/.metrics/mutate/durio_desktop/review/Settled.edn
+Wrote /private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/wt63m/.metrics/mutate/durio_desktop/store/restore.edn
+Wrote /private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/wt63m/.metrics/mutate/durio_desktop/store/restore/CoreStore.edn
+KILLED    apps/desktop/src-tauri/src/restore.rs:165 == -> !=
+KILLED    apps/desktop/src-tauri/src/restore.rs:165 && -> ||
+KILLED    apps/desktop/src-tauri/src/restore.rs:165 != -> ==
+KILLED    apps/desktop/src-tauri/src/restore.rs:165 1 -> 0
+KILLED    apps/desktop/src-tauri/src/restore.rs:166 == -> !=
+KILLED    apps/desktop/src-tauri/src/restore.rs:166 && -> ||
+KILLED    apps/desktop/src-tauri/src/restore.rs:166 delete !
+KILLED    apps/desktop/src-tauri/src/restore.rs:167 || -> &&
+KILLED    apps/desktop/src-tauri/src/restore.rs:245 == -> !=
+KILLED    apps/desktop/src-tauri/src/restore.rs:252 0 -> 1
+KILLED    apps/desktop/src-tauri/src/restore.rs:255 == -> !=
+KILLED    apps/desktop/src-tauri/src/restore.rs:281 || -> &&
+KILLED    apps/desktop/src-tauri/src/restore.rs:306 != -> ==
+KILLED    apps/desktop/src-tauri/src/restore.rs:319 != -> ==
+KILLED    apps/desktop/src-tauri/src/restore.rs:425 == -> !=
+KILLED    apps/desktop/src-tauri/src/restore.rs:437 != -> ==
+KILLED    apps/desktop/src-tauri/src/restore.rs:448 != -> ==
+SURVIVED  apps/desktop/src-tauri/src/restore.rs:469 false -> true
+KILLED    apps/desktop/src-tauri/src/restore.rs:469 false -> true
+KILLED    apps/desktop/src-tauri/src/restore.rs:470 true -> false
+KILLED    apps/desktop/src-tauri/src/restore.rs:470 true -> false
+KILLED    apps/desktop/src-tauri/src/restore.rs:477 == -> !=
+KILLED    apps/desktop/src-tauri/src/restore.rs:477 && -> ||
+KILLED    apps/desktop/src-tauri/src/restore.rs:503 != -> ==
+KILLED    apps/desktop/src-tauri/src/restore.rs:503 0 -> 1
+KILLED    apps/desktop/src-tauri/src/restore.rs:504 delete !
+KILLED    apps/desktop/src-tauri/src/restore.rs:509 && -> ||
+KILLED    apps/desktop/src-tauri/src/restore.rs:510 == -> !=
+KILLED    apps/desktop/src-tauri/src/restore.rs:513 && -> ||
+KILLED    apps/desktop/src-tauri/src/restore.rs:513 delete !
+KILLED    apps/desktop/src-tauri/src/restore.rs:537 == -> !=
+KILLED    apps/desktop/src-tauri/src/restore.rs:559 == -> !=
+KILLED    apps/desktop/src-tauri/src/restore.rs:559 && -> ||
+KILLED    apps/desktop/src-tauri/src/restore.rs:559 == -> !=
+KILLED    apps/desktop/src-tauri/src/restore.rs:561 == -> !=
+KILLED    apps/desktop/src-tauri/src/restore.rs:566 == -> !=
+KILLED    apps/desktop/src-tauri/src/restore.rs:568 && -> ||
+KILLED    apps/desktop/src-tauri/src/restore.rs:568 == -> !=
+KILLED    apps/desktop/src-tauri/src/restore.rs:614 + -> -
+KILLED    apps/desktop/src-tauri/src/review.rs:85 == -> !=
+KILLED    apps/desktop/src-tauri/src/review.rs:141 delete !
+KILLED    apps/desktop/src-tauri/src/review.rs:162 delete !
+KILLED    apps/desktop/src-tauri/src/review.rs:183 == -> !=
+KILLED    apps/desktop/src-tauri/src/review.rs:183 && -> ||
+KILLED    apps/desktop/src-tauri/src/review.rs:183 != -> ==
+KILLED    apps/desktop/src-tauri/src/review.rs:183 1 -> 0
+SURVIVED  apps/desktop/src-tauri/src/review.rs:184 || -> &&
+KILLED    apps/desktop/src-tauri/src/review.rs:264 == -> !=
+KILLED    apps/desktop/src-tauri/src/review.rs:296 == -> !=
+KILLED    apps/desktop/src-tauri/src/review.rs:298 delete !
+KILLED    apps/desktop/src-tauri/src/review.rs:313 != -> ==
+KILLED    apps/desktop/src-tauri/src/review.rs:406 == -> !=
+KILLED    apps/desktop/src-tauri/src/review.rs:424 delete !
+KILLED    apps/desktop/src-tauri/src/review.rs:440 == -> !=
+KILLED    apps/desktop/src-tauri/src/review.rs:473 != -> ==
+SURVIVED  apps/desktop/src-tauri/src/review.rs:474 >= -> >
+KILLED    apps/desktop/src-tauri/src/review.rs:475 || -> &&
+KILLED    apps/desktop/src-tauri/src/review.rs:479 || -> &&
+KILLED    apps/desktop/src-tauri/src/review.rs:479 == -> !=
+KILLED    apps/desktop/src-tauri/src/review.rs:482 == -> !=
+KILLED    apps/desktop/src-tauri/src/review.rs:485 && -> ||
+SURVIVED  apps/desktop/src-tauri/src/review.rs:497 >= -> >
+SURVIVED  apps/desktop/src-tauri/src/review.rs:498 >= -> >
+KILLED    apps/desktop/src-tauri/src/review.rs:499 >= -> >
+KILLED    apps/desktop/src-tauri/src/review.rs:506 == -> !=
+KILLED    apps/desktop/src-tauri/src/review.rs:523 == -> !=
+KILLED    apps/desktop/src-tauri/src/review.rs:523 && -> ||
+KILLED    apps/desktop/src-tauri/src/review.rs:523 > -> >=
+KILLED    apps/desktop/src-tauri/src/review.rs:577 == -> !=
+KILLED    apps/desktop/src-tauri/src/review.rs:583 delete !
+KILLED    apps/desktop/src-tauri/src/review.rs:613 > -> >=
+KILLED    apps/desktop/src-tauri/src/review.rs:620 delete !
+KILLED    apps/desktop/src-tauri/src/store/restore.rs:60 0 -> 1
+KILLED    apps/desktop/src-tauri/src/store/restore.rs:116 != -> ==
+KILLED    apps/desktop/src-tauri/src/store/restore.rs:116 1 -> 0
+KILLED    apps/desktop/src-tauri/src/store/restore.rs:199 0 -> 1
+KILLED    apps/desktop/src-tauri/src/store/restore.rs:199 1 -> 0
+KILLED    apps/desktop/src-tauri/src/store/restore.rs:208 0 -> 1
+SURVIVED  apps/desktop/src-tauri/src/store/restore.rs:209 1 -> 0
+KILLED    apps/desktop/src-tauri/src/store/restore.rs:223 0 -> 1
+KILLED    apps/desktop/src-tauri/src/store/restore.rs:224 1 -> 0
+SURVIVED  apps/desktop/src-tauri/src/store/restore.rs:249 0 -> 1
+KILLED    apps/desktop/src-tauri/src/store/restore.rs:250 1 -> 0
+SURVIVED  apps/desktop/src-tauri/src/store/restore.rs:251 == -> !=
+KILLED    apps/desktop/src-tauri/src/store/restore.rs:251 && -> ||
+KILLED    apps/desktop/src-tauri/src/store/restore.rs:253 true -> false
+KILLED    apps/desktop/src-tauri/src/store/restore.rs:254 false -> true
+KILLED    apps/desktop/src-tauri/src/store/restore.rs:272 == -> !=
+KILLED    apps/desktop/src-tauri/src/store/restore.rs:272 && -> ||
+Function            Namespace                                 Killed  Survived  Uncovered  Sites   Score
+--------------------------------------------------------------------------------------------------------
+absent              durio_desktop::restore                         0         0          0      0    n/a
+accepted_change     durio_desktop::review                          0         0          0      0    n/a
+batch               durio_desktop::review::Review                  0         0          0      0    n/a
+batch_changes       durio_desktop::review                          0         0          0      0    n/a
+batch_workspace     durio_desktop::store::restore::CoreStore       0         0          0      0    n/a
+batches             durio_desktop::review::Review                  0         0          0      0    n/a
+begin               durio_desktop::restore::Restore                0         0          0      0    n/a
+begin_restore       durio_desktop::store::restore::CoreStore       0         0          0      0    n/a
+carry_out           durio_desktop::restore::Restore                0         0          0      0    n/a
+changes             durio_desktop::review                          0         0          0      0    n/a
+current_side        durio_desktop::review                          0         0          0      0    n/a
+diff                durio_desktop::review::Review                  0         0          0      0    n/a
+disk                durio_desktop::review                          0         0          0      0    n/a
+end_restore         durio_desktop::store::restore::CoreStore       0         0          0      0    n/a
+enum_col            durio_desktop::store::restore                  0         0          0      0    n/a
+gated               durio_desktop::restore::Restore                0         0          0      0    n/a
+json                durio_desktop::store::restore                  0         0          0      0    n/a
+json_col            durio_desktop::store::restore                  0         0          0      0    n/a
+material            durio_desktop::restore::Restore                0         0          0      0    n/a
+new                 durio_desktop::restore::Restore                0         0          0      0    n/a
+new                 durio_desktop::review::Review                  0         0          0      0    n/a
+object_side         durio_desktop::review                          0         0          0      0    n/a
+only_leaving        durio_desktop::restore                         0         0          0      0    n/a
+outcome             durio_desktop::restore::Restore                0         0          0      0    n/a
+provider_notice     durio_desktop::restore                         0         0          0      0    n/a
+put                 durio_desktop::restore                         0         0          0      0    n/a
+read                durio_desktop::restore                         0         0          0      0    n/a
+read_object         durio_desktop::review                          0         0          0      0    n/a
+record_result       durio_desktop::review                          0         0          0      0    n/a
+remove              durio_desktop::restore                         0         0          0      0    n/a
+removes             durio_desktop::restore::Planned                0         0          0      0    n/a
+restore             durio_desktop::restore::Restore                0         0          0      0    n/a
+restore_items       durio_desktop::store::restore::CoreStore       0         0          0      0    n/a
+restored_writes     durio_desktop::store::restore::CoreStore       0         0          0      0    n/a
+restores            durio_desktop::store::restore::CoreStore       0         0          0      0    n/a
+review              durio_desktop::review::Review                  0         0          0      0    n/a
+saved_path          durio_desktop::review                          0         0          0      0    n/a
+settled             durio_desktop::review::Review                  0         0          0      0    n/a
+settled_batch       durio_desktop::restore::Restore                0         0          0      0    n/a
+store               durio_desktop::review::Review                  0         0          0      0    n/a
+target              durio_desktop::restore::Planned                0         0          0      0    n/a
+unread              durio_desktop::restore                         0         0          0      0    n/a
+unread              durio_desktop::review                          0         0          0      0    n/a
+unsettled_run       durio_desktop::store::restore::CoreStore       0         0          0      0    n/a
+version_of          durio_desktop::review                          0         0          0      0    n/a
+versions            durio_desktop::review                          0         0          0      0    n/a
+written             durio_desktop::restore::Planned                0         0          0      0    n/a
+latest_writer       durio_desktop::review                          2         2          0      4  50.0%
+restore_head        durio_desktop::store::restore                  1         1          0      2  50.0%
+restored_write      durio_desktop::store::restore                  4         2          0      6  66.7%
+write_order         durio_desktop::restore                         3         1          0      4  75.0%
+checked             durio_desktop::review::Review                  4         1          0      5  80.0%
+sources             durio_desktop::review                          6         1          0      7  85.7%
+accept              durio_desktop::review::Review                  1         0          0      1 100.0%
+admitted            durio_desktop::restore::Restore                8         0          0      8 100.0%
+at_target           durio_desktop::restore                         4         0          0      4 100.0%
+baseline_side       durio_desktop::review::Review                  1         0          0      1 100.0%
+change              durio_desktop::review::Settled                 1         0          0      1 100.0%
+change_kind         durio_desktop::review                          1         0          0      1 100.0%
+check               durio_desktop::restore::Restore                2         0          0      2 100.0%
+end_restore_item    durio_desktop::store::restore::CoreStore       2         0          0      2 100.0%
+files               durio_desktop::review                          1         0          0      1 100.0%
+finish              durio_desktop::restore::Restore                1         0          0      1 100.0%
+held                durio_desktop::restore                         2         0          0      2 100.0%
+is_untouched        durio_desktop::restore                         3         0          0      3 100.0%
+object_at           durio_desktop::review                          2         0          0      2 100.0%
+one_text            durio_desktop::store::restore::CoreStore       1         0          0      1 100.0%
+pair_renames        durio_desktop::review                          1         0          0      1 100.0%
+placement           durio_desktop::restore                         7         0          0      7 100.0%
+preflight           durio_desktop::restore::Restore                1         0          0      1 100.0%
+restore_item        durio_desktop::store::restore                  2         0          0      2 100.0%
+restored_since_task durio_desktop::store::restore::CoreStore       2         0          0      2 100.0%
+review_state        durio_desktop::review                          3         0          0      3 100.0%
+selected            durio_desktop::restore::Restore                3         0          0      3 100.0%
+settle_outcome      durio_desktop::restore                         1         0          0      1 100.0%
+stage               durio_desktop::restore                         1         0          0      1 100.0%
+stale_files         durio_desktop::review                          3         0          0      3 100.0%
+state_of            durio_desktop::store::restore                  2         0          0      2 100.0%
+text_side           durio_desktop::review                          2         0          0      2 100.0%
+unique_files        durio_desktop::review                          1         0          0      1 100.0%
+write               durio_desktop::restore::Restore                2         0          0      2 100.0%
+--------------------------------------------------------------------------------------------------------
+Total                                                             81         8          0     89   91.0%
+exit=0

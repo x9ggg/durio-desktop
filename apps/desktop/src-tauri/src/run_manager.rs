@@ -55,6 +55,7 @@ use crate::gateway::{GatewayLink, ToolOutputRead, answer_tool_read, mint_token};
 use crate::model_service::{ENV_BASE_URL, ENV_CREDENTIAL_VAR, ENV_MODEL_ID, ModelService};
 use crate::redact::Redactor;
 use crate::relay::{Relay, RelayDeps, RelayEvent, tool_results};
+use crate::restore;
 use crate::review;
 use crate::shared::{constant_time_eq, unpoisoned};
 use crate::store::{
@@ -151,13 +152,6 @@ pub enum UiEvent {
     /// 文件监听的信号（票 51）。
     FileWatch(durio_protocol::app::FileWatchEvent),
     /// 宿主写入前的未保存门控（票 51）。
-    #[cfg_attr(
-        not(test),
-        expect(
-            dead_code,
-            reason = "宿主写入前的门控由票 61 受管写入与票 63 恢复调用；本票只在测试中调用"
-        )
-    )]
     BufferGate(durio_protocol::app::BufferGateEvent),
     /// 终端会话或实例的状态变化与运行中的输出（票 64）。
     TerminalChanged(durio_protocol::terminal::TerminalChanged),
@@ -734,9 +728,12 @@ impl RunManager {
             (root, identity),
         ) = self.admit(workspace_id, &status)?;
         let (continuation, history) = self.history(submission.task_id.as_deref())?;
+        // 上一个 Turn 之后有改动被拒绝（恢复）时，先告诉 Provider 哪些路径已过时（票 63）；记录的输入不变。
+        let notice = restore::provider_notice(&self.store, submission.task_id.as_deref())?;
+        let sent = notice.map_or_else(|| input.to_owned(), |notice| format!("{notice}\n\n{input}"));
         let prepared = turn_context::prepare(
             std::path::Path::new(&root),
-            input,
+            &sent,
             &submission.attachments,
             &self.redactor,
             &self.blobs,
@@ -2007,6 +2004,11 @@ impl RunManager {
             .map(|tool| format!("{}：{:?}", tool.registered.command, tool.check))
             .collect();
         Err(format!("项目工具链与登记不一致（{}）", problems.join("；")))
+    }
+
+    /// 受管写入者共用的写入归属协调者（票 63 的恢复与 Run 的写入串行）。
+    pub fn writes(&self) -> Arc<WriteCoordinator> {
+        self.writes.clone()
     }
 
     /// 首次受管写入前（票 53）：取得 Workspace 写入归属，登记 Change Batch 并捕获写入前基线；基线完整才允许

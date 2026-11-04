@@ -12,9 +12,17 @@ pub fn repo_root() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("../../..")
 }
 
-/// 开发拓扑下的执行监督器 debug 构建；只构建一次（`cargo test -p durio-desktop` 不会顺带构建它）。
-/// 构建到与测试二进制相同的目标目录（`cargo llvm-cov` 用的是另一个目标目录）。
+/// 父测试进程交给子测试进程的、已构建好的监督器路径（[`child_test`]）。
+const BUILT_SUPERVISOR: &str = "DURIO_TEST_SUPERVISOR";
+
+/// 开发拓扑下的执行监督器 debug 构建；每个测试进程只构建一次（`cargo test -p durio-desktop` 不会顺带构建它）。
+/// 构建到与测试二进制相同的目标目录（`cargo llvm-cov` 用的是另一个目标目录）。子测试进程沿用父进程构建好的
+/// 监督器、不再构建：即使无需重编，`cargo build` 也会删除并重新复制这个文件，父进程里同时启动监督器的用例会读到
+/// 缺失、不完整或尚未经系统首次检查的文件（握手超时），命令因监督器不可用而不执行。
 pub fn supervisor_program() -> PathBuf {
+    if let Some(built) = std::env::var_os(BUILT_SUPERVISOR) {
+        return PathBuf::from(built);
+    }
     static BUILT: std::sync::Once = std::sync::Once::new();
     // 测试二进制在 <target>/<profile>/deps/ 下；监督器在 <target>/<profile>/。
     let exe = std::env::current_exe().expect("测试可执行文件路径可读");
@@ -287,6 +295,15 @@ impl durio_platform::CredentialStore for FakeCredentials {
     }
 }
 
+/// 以子进程运行本测试二进制里的 `#[ignore]` 用例 `test` 的命令；子进程沿用本进程构建好的监督器。
+pub fn child_test(test: &str) -> std::process::Command {
+    let mut command = std::process::Command::new(std::env::current_exe().unwrap());
+    command
+        .args(["--exact", test, "--ignored", "--nocapture"])
+        .env(BUILT_SUPERVISOR, supervisor_program());
+    command
+}
+
 /// 以子进程运行本测试二进制里的 `#[ignore]` 用例 `test`。它经 [`report_and_die`] 写下要观察的 pid
 /// 后以 SIGKILL 结束自己（模拟宿主崩溃，或 mutator 超时强杀测试进程）。
 pub struct KilledChild {
@@ -299,8 +316,7 @@ impl KilledChild {
         let base = tempfile::tempdir().unwrap();
         let report = base.path().join("report");
         let stderr = base.path().join("stderr");
-        let status = std::process::Command::new(std::env::current_exe().unwrap())
-            .args(["--exact", test, "--ignored", "--nocapture"])
+        let status = child_test(test)
             .env("DURIO_TEST_BASE", &report)
             .stdin(Stdio::null())
             .stdout(Stdio::null())

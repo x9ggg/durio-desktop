@@ -1,0 +1,24 @@
+w2 r1 exit=101 load1=48.14 a_command_that_exits_on_the_stop_within_the_grace_keeps_its_own_exit 
+w4 r1 exit=0 load1=48.14 
+w1 r1 exit=101 load1=48.14 a_command_that_exits_on_the_stop_within_the_grace_keeps_its_own_exit 
+w3 r1 exit=0 load1=48.14 
+w2 r2 exit=0 load1=48.14 
+w3 r2 exit=0 load1=48.14 
+w1 r2 exit=0 load1=48.14 
+w4 r2 exit=101 load1=48.14 a_background_writer_that_ignores_the_stop_is_killed_after_the_grace_while_the_leader_is_held 
+w2 r3 exit=0 load1=56.94 
+w3 r3 exit=0 load1=56.94 
+w1 r3 exit=101 load1=56.94 a_background_writer_that_ignores_the_stop_is_killed_after_the_grace_while_the_leader_is_held 
+w4 r3 exit=101 load1=56.94 a_background_writer_that_ignores_the_stop_is_killed_after_the_grace_while_the_leader_is_held 
+w2 r4 exit=101 load1=56.94 a_command_that_exits_on_the_stop_within_the_grace_keeps_its_own_exit 
+w3 r4 exit=0 load1=56.94 
+w1 r4 exit=0 load1=56.94 
+w4 r4 exit=101 load1=56.94 a_command_that_exits_on_the_stop_within_the_grace_keeps_its_own_exit 
+w2 r5 exit=0 load1=56.94 
+w3 r5 exit=0 load1=56.94 
+w1 r5 exit=0 load1=66.15 
+w4 r5 exit=0 load1=66.15 
+w2 r6 exit=0 load1=66.15 
+w3 r6 exit=0 load1=66.15 
+w1 r6 exit=101 load1=66.15 a_command_that_exits_on_the_stop_within_the_grace_keeps_its_own_exit a_background_writer_that_ignores_the_stop_is_killed_after_the_grace_while_the_leader_is_held 
+w4 r6 exit=101 load1=66.15 a_background_writer_that_ignores_the_stop_is_killed_after_the_grace_while_the_leader_is_held 

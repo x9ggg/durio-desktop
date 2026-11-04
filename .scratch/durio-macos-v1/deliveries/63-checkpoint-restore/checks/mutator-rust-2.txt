@@ -1,0 +1,90 @@
+# 补测试后（第 1 次运行的存活点）：复制 restore/tests.rs 到隔离副本，产品文件与工作区一致；测试命令：cd apps/desktop/src-tauri && cargo test -q -- restore:: review::
+KILLED    apps/desktop/src-tauri/src/restore.rs:165 == -> !=
+KILLED    apps/desktop/src-tauri/src/restore.rs:165 && -> ||
+KILLED    apps/desktop/src-tauri/src/restore.rs:165 != -> ==
+KILLED    apps/desktop/src-tauri/src/restore.rs:165 1 -> 0
+KILLED    apps/desktop/src-tauri/src/restore.rs:166 == -> !=
+KILLED    apps/desktop/src-tauri/src/restore.rs:166 && -> ||
+KILLED    apps/desktop/src-tauri/src/restore.rs:166 delete !
+KILLED    apps/desktop/src-tauri/src/restore.rs:167 || -> &&
+KILLED    apps/desktop/src-tauri/src/restore.rs:245 == -> !=
+KILLED    apps/desktop/src-tauri/src/restore.rs:252 0 -> 1
+KILLED    apps/desktop/src-tauri/src/restore.rs:255 == -> !=
+KILLED    apps/desktop/src-tauri/src/restore.rs:281 || -> &&
+KILLED    apps/desktop/src-tauri/src/restore.rs:306 != -> ==
+KILLED    apps/desktop/src-tauri/src/restore.rs:319 != -> ==
+KILLED    apps/desktop/src-tauri/src/restore.rs:425 == -> !=
+KILLED    apps/desktop/src-tauri/src/restore.rs:437 != -> ==
+KILLED    apps/desktop/src-tauri/src/restore.rs:448 != -> ==
+KILLED    apps/desktop/src-tauri/src/restore.rs:469 false -> true
+KILLED    apps/desktop/src-tauri/src/restore.rs:469 false -> true
+KILLED    apps/desktop/src-tauri/src/restore.rs:470 true -> false
+KILLED    apps/desktop/src-tauri/src/restore.rs:470 true -> false
+KILLED    apps/desktop/src-tauri/src/restore.rs:477 == -> !=
+KILLED    apps/desktop/src-tauri/src/restore.rs:477 && -> ||
+KILLED    apps/desktop/src-tauri/src/restore.rs:503 != -> ==
+KILLED    apps/desktop/src-tauri/src/restore.rs:503 0 -> 1
+KILLED    apps/desktop/src-tauri/src/restore.rs:504 delete !
+KILLED    apps/desktop/src-tauri/src/restore.rs:509 && -> ||
+KILLED    apps/desktop/src-tauri/src/restore.rs:510 == -> !=
+KILLED    apps/desktop/src-tauri/src/restore.rs:513 && -> ||
+KILLED    apps/desktop/src-tauri/src/restore.rs:513 delete !
+KILLED    apps/desktop/src-tauri/src/restore.rs:537 == -> !=
+KILLED    apps/desktop/src-tauri/src/restore.rs:559 == -> !=
+KILLED    apps/desktop/src-tauri/src/restore.rs:559 && -> ||
+KILLED    apps/desktop/src-tauri/src/restore.rs:559 == -> !=
+KILLED    apps/desktop/src-tauri/src/restore.rs:561 == -> !=
+KILLED    apps/desktop/src-tauri/src/restore.rs:566 == -> !=
+KILLED    apps/desktop/src-tauri/src/restore.rs:568 && -> ||
+KILLED    apps/desktop/src-tauri/src/restore.rs:568 == -> !=
+KILLED    apps/desktop/src-tauri/src/restore.rs:614 + -> -
+KILLED    apps/desktop/src-tauri/src/store/restore.rs:60 0 -> 1
+KILLED    apps/desktop/src-tauri/src/store/restore.rs:116 != -> ==
+KILLED    apps/desktop/src-tauri/src/store/restore.rs:116 1 -> 0
+KILLED    apps/desktop/src-tauri/src/store/restore.rs:199 0 -> 1
+KILLED    apps/desktop/src-tauri/src/store/restore.rs:199 1 -> 0
+KILLED    apps/desktop/src-tauri/src/store/restore.rs:208 0 -> 1
+KILLED    apps/desktop/src-tauri/src/store/restore.rs:209 1 -> 0
+KILLED    apps/desktop/src-tauri/src/store/restore.rs:223 0 -> 1
+KILLED    apps/desktop/src-tauri/src/store/restore.rs:224 1 -> 0
+KILLED    apps/desktop/src-tauri/src/store/restore.rs:249 0 -> 1
+KILLED    apps/desktop/src-tauri/src/store/restore.rs:250 1 -> 0
+KILLED    apps/desktop/src-tauri/src/store/restore.rs:251 == -> !=
+KILLED    apps/desktop/src-tauri/src/store/restore.rs:251 && -> ||
+KILLED    apps/desktop/src-tauri/src/store/restore.rs:253 true -> false
+KILLED    apps/desktop/src-tauri/src/store/restore.rs:254 false -> true
+KILLED    apps/desktop/src-tauri/src/store/restore.rs:272 == -> !=
+KILLED    apps/desktop/src-tauri/src/store/restore.rs:272 && -> ||
+KILLED    apps/desktop/src-tauri/src/review.rs:85 == -> !=
+KILLED    apps/desktop/src-tauri/src/review.rs:141 delete !
+KILLED    apps/desktop/src-tauri/src/review.rs:162 delete !
+KILLED    apps/desktop/src-tauri/src/review.rs:183 == -> !=
+KILLED    apps/desktop/src-tauri/src/review.rs:183 && -> ||
+KILLED    apps/desktop/src-tauri/src/review.rs:183 != -> ==
+KILLED    apps/desktop/src-tauri/src/review.rs:183 1 -> 0
+SURVIVED  apps/desktop/src-tauri/src/review.rs:184 || -> &&
+KILLED    apps/desktop/src-tauri/src/review.rs:264 == -> !=
+KILLED    apps/desktop/src-tauri/src/review.rs:296 == -> !=
+KILLED    apps/desktop/src-tauri/src/review.rs:298 delete !
+KILLED    apps/desktop/src-tauri/src/review.rs:313 != -> ==
+KILLED    apps/desktop/src-tauri/src/review.rs:406 == -> !=
+KILLED    apps/desktop/src-tauri/src/review.rs:424 delete !
+KILLED    apps/desktop/src-tauri/src/review.rs:440 == -> !=
+KILLED    apps/desktop/src-tauri/src/review.rs:473 != -> ==
+SURVIVED  apps/desktop/src-tauri/src/review.rs:474 >= -> >
+KILLED    apps/desktop/src-tauri/src/review.rs:475 || -> &&
+KILLED    apps/desktop/src-tauri/src/review.rs:479 || -> &&
+KILLED    apps/desktop/src-tauri/src/review.rs:479 == -> !=
+KILLED    apps/desktop/src-tauri/src/review.rs:482 == -> !=
+KILLED    apps/desktop/src-tauri/src/review.rs:485 && -> ||
+KILLED    apps/desktop/src-tauri/src/review.rs:497 >= -> >
+KILLED    apps/desktop/src-tauri/src/review.rs:498 >= -> >
+KILLED    apps/desktop/src-tauri/src/review.rs:499 >= -> >
+KILLED    apps/desktop/src-tauri/src/review.rs:506 == -> !=
+KILLED    apps/desktop/src-tauri/src/review.rs:523 == -> !=
+KILLED    apps/desktop/src-tauri/src/review.rs:523 && -> ||
+KILLED    apps/desktop/src-tauri/src/review.rs:523 > -> >=
+KILLED    apps/desktop/src-tauri/src/review.rs:577 == -> !=
+KILLED    apps/desktop/src-tauri/src/review.rs:583 delete !
+KILLED    apps/desktop/src-tauri/src/review.rs:613 > -> >=
+KILLED    apps/desktop/src-tauri/src/review.rs:620 delete !

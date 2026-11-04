@@ -1,0 +1,11 @@
+ 7:39  up 4 days, 12:35, 8 users, load averages: 10.63 20.12 23.01
+# exit-window-probe.py 300（SIGTERM 后按 5 ms 轮询判定组内无运行中成员，随即 waitid WNOHANG|WNOWAIT）
+rounds=300 window_hits=282 lag_ms=[0.79, 0.77, 0.78, 0.77, 0.77, 0.79, 0.78, 0.81, 0.53, 0.78, 0.77, 0.77, 0.78, 0.77, 0.81, 0.77, 0.78, 0.77, 0.78, 0.77] max_ms=0.83
+# exit-window-length.py：pidinfo ESRCH → waitid 可见 的时长
+## exec sleep 30（SIGTERM）
+rounds=50 p50=0.13ms p90=0.14ms max=0.15ms
+## bash: sleep 30 & wait（SIGTERM，bash 为组长）
+rounds=50 p50=0.32ms p90=0.38ms max=0.44ms
+## perl 持有 400 MB（SIGTERM）
+rounds=10 p50=8.29ms p90=9.63ms max=9.63ms
+ 7:39  up 4 days, 12:35, 8 users, load averages: 9.07 19.47 22.75

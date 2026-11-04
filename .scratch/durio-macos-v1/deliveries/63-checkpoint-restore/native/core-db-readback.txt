@@ -1,0 +1,40 @@
+# ⌘Q 后只读回读核心库（sqlite3 -readonly）与 Workspace 磁盘
+## checkpoint_restore
+id|batch_id|scope|on_conflict|basis_checkpoint|requested_at|ended_at
+01a1a3a7-3598-7434-a69d-8d5d3ffea1c8|01a1a3a6-1d48-764f-9c03-3282a6ab4d82|batch|holdBatch|01a1a3a6-1d60-7274-b8a0-bf7161b66f9e|1793747006872|1793747006877
+01a1a3a8-b479-7498-acc7-490769b55b0a|01a1a3a6-1d48-764f-9c03-3282a6ab4d82|batch|cleanOnly|01a1a3a6-1d60-7274-b8a0-bf7161b66f9e|1793747104889|1793747104907
+## restore_item
+restore_id|seq|path|change|target|before|outcome|ended_at
+01a1a3a7-3598-7434-a69d-8d5d3ffea1c8|0|edit.txt|{"kind":"modified"}|{"kind":"file","sha256":"6ca9d5edb68deaadc1d3130c5fc3ec36e12db72ad54e93edcd63bdfb40a83300","size":21}|{"state":"read","version":{"kind":"file","sha256":"84ede6122e7500c92fce25ee2a5224d372c3e207ab129ebffbe9e4cbf8d91c50","size":55}}|{"outcome":"untouched","detail":"同批有冲突，整批暂缓"}|1793747006873
+01a1a3a7-3598-7434-a69d-8d5d3ffea1c8|1|gone.txt|{"kind":"deleted"}|{"kind":"file","sha256":"4d0e684b90569576569c920c6f0fcaf32f04fd67b60035a29470bbf50c43c1a5","size":26}|{"state":"read","version":{"kind":"absent"}}|{"outcome":"untouched","detail":"同批有冲突，整批暂缓"}|1793747006874
+01a1a3a7-3598-7434-a69d-8d5d3ffea1c8|2|made.txt|{"kind":"created"}|{"kind":"absent"}|{"state":"read","version":{"kind":"file","sha256":"61d9e801493775b7eca0e6f882777279f022eefa79f6af99a23de2734c2f2223","size":38}}|{"outcome":"conflict","conflict":{"kind":"changedSince","now":{"state":"read","version":{"kind":"file","sha256":"61d9e801493775b7eca0e6f882777279f022eefa79f6af99a23de2734c2f2223","size":38}}}}|1793747006874
+01a1a3a7-3598-7434-a69d-8d5d3ffea1c8|3|new.txt|{"kind":"renamed","from":"old.txt"}|{"kind":"file","sha256":"edc88163cd1c48583beb3d92540eb585996cdd568a50cd4fc10308a05c9ff5ed","size":26}|{"state":"read","version":{"kind":"file","sha256":"edc88163cd1c48583beb3d92540eb585996cdd568a50cd4fc10308a05c9ff5ed","size":26}}|{"outcome":"untouched","detail":"同批有冲突，整批暂缓"}|1793747006874
+01a1a3a8-b479-7498-acc7-490769b55b0a|0|edit.txt|{"kind":"modified"}|{"kind":"file","sha256":"6ca9d5edb68deaadc1d3130c5fc3ec36e12db72ad54e93edcd63bdfb40a83300","size":21}|{"state":"read","version":{"kind":"file","sha256":"84ede6122e7500c92fce25ee2a5224d372c3e207ab129ebffbe9e4cbf8d91c50","size":55}}|{"outcome":"restored"}|1793747104894
+01a1a3a8-b479-7498-acc7-490769b55b0a|1|gone.txt|{"kind":"deleted"}|{"kind":"file","sha256":"4d0e684b90569576569c920c6f0fcaf32f04fd67b60035a29470bbf50c43c1a5","size":26}|{"state":"read","version":{"kind":"absent"}}|{"outcome":"restored"}|1793747104895
+01a1a3a8-b479-7498-acc7-490769b55b0a|2|made.txt|{"kind":"created"}|{"kind":"absent"}|{"state":"read","version":{"kind":"file","sha256":"61d9e801493775b7eca0e6f882777279f022eefa79f6af99a23de2734c2f2223","size":38}}|{"outcome":"conflict","conflict":{"kind":"changedSince","now":{"state":"read","version":{"kind":"file","sha256":"61d9e801493775b7eca0e6f882777279f022eefa79f6af99a23de2734c2f2223","size":38}}}}|1793747104897
+01a1a3a8-b479-7498-acc7-490769b55b0a|3|new.txt|{"kind":"renamed","from":"old.txt"}|{"kind":"file","sha256":"edc88163cd1c48583beb3d92540eb585996cdd568a50cd4fc10308a05c9ff5ed","size":26}|{"state":"read","version":{"kind":"file","sha256":"edc88163cd1c48583beb3d92540eb585996cdd568a50cd4fc10308a05c9ff5ed","size":26}}|{"outcome":"restored"}|1793747104905
+## buffer_decision（宿主写入门控）
+id|occasion|run_id|files|choice
+01a1a3a8-5a03-70aa-b134-977239521f53|hostWrite||[{"target":"/private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/t63/ws63/edit.txt","base":"84ede6122e7500c92fce25ee2a5224d372c3e207ab129ebffbe9e4cbf8d91c50"}]|discard
+## buffer_draft（放弃后应已删除）
+count(*)
+0
+## change_batch / result / acceptance（恢复不删改）
+id|state
+01a1a3a6-1d48-764f-9c03-3282a6ab4d82|released
+batch_id|checkpoint_id
+01a1a3a6-1d48-764f-9c03-3282a6ab4d82|01a1a3a6-1d60-7274-b8a0-bf7161b66f9e
+acceptances
+0
+checkpoint_entries
+6
+## 基线条目（edit.txt）
+path|mode|modified_ns|content_blob
+edit.txt|420|1793746935111367968|6ca9d5edb68deaadc1d3130c5fc3ec36e12db72ad54e93edcd63bdfb40a83300
+gone.txt|420|1793746935111468676|4d0e684b90569576569c920c6f0fcaf32f04fd67b60035a29470bbf50c43c1a5
+old.txt|420|1793746935111542551|edc88163cd1c48583beb3d92540eb585996cdd568a50cd4fc10308a05c9ff5ed
+## 磁盘
+edit.txt 6ca9d5edb68deaadc1d3130c5fc3ec36e12db72ad54e93edcd63bdfb40a83300 644 1793746935.111367968
+gone.txt 4d0e684b90569576569c920c6f0fcaf32f04fd67b60035a29470bbf50c43c1a5 644 1793746935.111468676
+made.txt 61d9e801493775b7eca0e6f882777279f022eefa79f6af99a23de2734c2f2223 644 1793747002.134265516
+old.txt edc88163cd1c48583beb3d92540eb585996cdd568a50cd4fc10308a05c9ff5ed 644 1793746935.111542551

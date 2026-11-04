@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "verdict": "KILLED",
+  "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+  "baseline": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-fix-pause-flake/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-fix-pause-flake/checks/green-1/receipt.json",
+    "sha256": "506207e62f792975b009af7eeaa0b692545cd1802086164921b73f0fcaf8f560"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-fix-pause-flake/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-fix-pause-flake/checks/mutant-no-early-return/receipt.json",
+    "sha256": "891bd172d58824fbe89233008560a5632499b3a7c3f1a879f6ba831db08763cc"
+  },
+  "actualChanges": [
+    "apps/desktop/src-tauri/src/test_support.rs"
+  ],
+  "failureContains": [
+    "was replaced"
+  ],
+  "killedBy": [
+    "run_manager::tests::a_child_test_process_leaves_the_supervisor_binary_of_its_parent_in_place"
+  ]
+}

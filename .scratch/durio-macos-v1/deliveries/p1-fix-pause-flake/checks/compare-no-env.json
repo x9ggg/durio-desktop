@@ -1,0 +1,10 @@
+{
+  "baseline": ".scratch/durio-macos-v1/deliveries/p1-fix-pause-flake/checks/green-1/receipt.json",
+  "mutant": ".scratch/durio-macos-v1/deliveries/p1-fix-pause-flake/checks/mutant-no-env/receipt.json",
+  "changedInputs": [
+    "apps/desktop/src-tauri/src/test_support.rs"
+  ],
+  "failureContains": [
+    "was replaced"
+  ]
+}

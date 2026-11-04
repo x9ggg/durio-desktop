@@ -168,6 +168,21 @@ impl Host {
             .unwrap()
     }
 
+    /// 执行一条命令，等它写出 `ready`（返回其内容）后请它在 `grace_ms` 内停止。
+    async fn stop_once_ready(
+        &mut self,
+        exec_id: u64,
+        command: &str,
+        ready: &str,
+        grace_ms: u64,
+    ) -> String {
+        self.send(self.exec(exec_id, command)).await;
+        let text = wait_for_file(&self.work.join(ready)).await;
+        self.send(SupervisorCommand::Stop { exec_id, grace_ms })
+            .await;
+        text
+    }
+
     async fn run(&mut self, command: SupervisorCommand) -> (ExecExit, String) {
         let (exit, output, _) = self.run_collected(command).await;
         (exit, output)
@@ -222,6 +237,18 @@ fn alive(pid: &str) -> bool {
         .status()
         .unwrap()
         .success()
+}
+
+/// 进程限时内消失。收到终止信号的进程先在内核里退出（`ps` 状态 E）、再等 launchd 回收，期间仍能收到 `kill -0`；
+/// 负载下这段时间可以很长，所以等它消失，而不是在收束结果到达的那一刻取样。
+async fn gone(pid: &str) -> bool {
+    for _ in 0..200 {
+        if !alive(pid) {
+            return true;
+        }
+        tokio::time::sleep(Duration::from_millis(25)).await;
+    }
+    false
 }
 
 #[tokio::test]
@@ -286,15 +313,9 @@ async fn a_kill_that_arrives_with_its_exec_stops_the_command_before_it_starts() 
 #[tokio::test]
 async fn a_stop_reaches_the_whole_process_group_of_that_command_and_asks_it_to_exit_first() {
     let mut host = connected().await;
-    let exec = host.exec(2, "sleep 30 & echo $! > bg.pid; wait");
-    host.send(exec).await;
-    let background = wait_for_file(&host.work.join("bg.pid")).await;
-
-    host.send(SupervisorCommand::Stop {
-        exec_id: 2,
-        grace_ms: 2000,
-    })
-    .await;
+    let background = host
+        .stop_once_ready(2, "sleep 30 & echo $! > bg.pid; wait", "bg.pid", 2000)
+        .await;
 
     let (exit, _, collection) = host.finished().await;
     assert_eq!(
@@ -303,7 +324,7 @@ async fn a_stop_reaches_the_whole_process_group_of_that_command_and_asks_it_to_e
         "terminated, not killed"
     );
     assert_eq!(collection, ProcessCollection::Collected { forced: false });
-    assert!(!alive(&background), "the background child is gone too");
+    assert!(gone(&background).await, "the background child is gone too");
 }
 
 /// 票 59：命令进程启动即回报组长与启动时刻，宿主据此在控制通道断开后仍能核对它的进程组。
@@ -338,22 +359,35 @@ async fn a_started_command_reports_its_leader_and_start_before_its_result() {
 #[tokio::test]
 async fn a_command_that_exits_on_the_stop_within_the_grace_keeps_its_own_exit() {
     let mut host = connected().await;
-    let exec = host.exec(
+    host.stop_once_ready(
         9,
         "trap 'echo TERMINATED; exit 5' TERM; echo $$ > shell.pid; while :; do sleep 0.05; done",
-    );
-    host.send(exec).await;
-    wait_for_file(&host.work.join("shell.pid")).await;
-
-    host.send(SupervisorCommand::Stop {
-        exec_id: 9,
-        grace_ms: 5000,
-    })
+        "shell.pid",
+        5000,
+    )
     .await;
 
     let (exit, output, collection) = host.finished().await;
     assert_eq!(exit, ExecExit::Code { code: 5 });
     assert!(output.contains("TERMINATED"), "{output}");
+    assert_eq!(collection, ProcessCollection::Collected { forced: false });
+}
+
+/// 组长响应停止、正在退出时，组里已没有运行中的成员，但内核要等它的内存回收完才把退出交给 waitid：
+/// 回报的仍是它的实际退出，不是“未退出”。组长持有数百 MB 已写入的内存，回收用时长于收束的探测间隔。
+#[tokio::test]
+async fn a_leader_still_exiting_when_its_group_is_empty_reports_its_real_exit() {
+    let mut host = connected().await;
+    host.stop_once_ready(
+        11,
+        r#"exec /usr/bin/perl -e '$x = "a" x 600_000_000; open F, ">held"; print F "1\n"; close F; sleep 30'"#,
+        "held",
+        5000,
+    )
+    .await;
+
+    let (exit, _, collection) = host.finished().await;
+    assert_eq!(exit, ExecExit::Signal { signal: 15 });
     assert_eq!(collection, ProcessCollection::Collected { forced: false });
 }
 
@@ -371,6 +405,8 @@ async fn a_background_writer_that_ignores_the_stop_is_killed_after_the_grace_whi
     host.send(exec).await;
     let shell = wait_for_file(&host.work.join("shell.pid")).await;
     let writer = wait_for_file(&host.work.join("writer.pid")).await;
+    // writer 写出第一行时已在忽略 SIGTERM（trap 在循环之前）；只看到 pid 时它可能还没运行到 trap。
+    wait_for_file(&host.work.join("writer.log")).await;
 
     host.send(SupervisorCommand::Stop {
         exec_id: 10,
@@ -389,7 +425,7 @@ async fn a_background_writer_that_ignores_the_stop_is_killed_after_the_grace_whi
     assert!(writer_during_grace, "the writer ignored the stop");
     assert_eq!(exit, ExecExit::Signal { signal: 15 });
     assert_eq!(collection, ProcessCollection::Collected { forced: true });
-    assert!(!alive(&writer), "the writer was killed after the grace");
+    assert!(gone(&writer).await, "the writer was killed after the grace");
     let written = std::fs::read_to_string(host.work.join("writer.log")).unwrap();
     tokio::time::sleep(Duration::from_millis(200)).await;
     assert_eq!(
@@ -423,13 +459,10 @@ async fn what_a_command_leaves_running_in_the_background_ends_with_it() {
         "what was left behind was stopped by force"
     );
     let background = std::fs::read_to_string(host.work.join("bg.pid")).unwrap();
-    for _ in 0..200 {
-        if !alive(background.trim()) {
-            return;
-        }
-        tokio::time::sleep(Duration::from_millis(25)).await;
-    }
-    panic!("the background child outlived its command");
+    assert!(
+        gone(background.trim()).await,
+        "the background child outlived its command"
+    );
 }
 
 #[tokio::test]

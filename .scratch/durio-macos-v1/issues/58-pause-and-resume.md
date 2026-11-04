@@ -81,3 +81,4 @@ TDD 偏差、首次失败（原生首击崩溃）与限制见 README「偏差、
 - 2026-11-04：实施完成，提交 `1debd1c2`、`57f8de58`，交付记录见上；`State` 保持 open，待协调者整合核对。未推送、未写 GitHub。
 - 2026-11-04：整合登记（merger）：合并提交 `2511273` 并入集成分支 `d5fc37b8`（仅文档，无冲突）；本票迁移（`-- 票 58：`，`run_pause`／`run_pause_open`／`run_control`）最终为 `MIGRATIONS` 第 20 条（索引 19，`user_version` 20），位于末尾。
 - 2026-11-04：协调者整合核对通过，本地 closed／completed，清除认领；见 Closeout record。
+- 2026-11-04：关闭后追加事实（协调者）：票 60 合并时 `a_resume_whose_checks_fail_keeps_the_run_paused_until_they_pass` 首轮失败一次（Run Completed 但未写入）。诊断（`deliveries/p1-fix-pause-flake/`）确认根因在测试支撑：子测试进程各自 `cargo build` 监督器，替换父进程正在启动的 `target/debug/durio-supervisor`，命令记为 NotStarted；暂停保持、继续核对与 `write_batch` 先后均正确，不是产品缺陷。修复 `9a519748` 经 `0b2ea416` 并入集成分支（`0ff9ffaf`）。本票不重开。
