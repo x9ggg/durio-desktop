@@ -4,14 +4,14 @@ ID: 66
 Type: task
 Status: ready-for-agent
 State: open
-Assignee: none
+Assignee: Claude Code 本地会话（2026-11-05 起由 P1 剩余票协调者派发 implementer 子 agent；分支 codex/p1-66-background-job-handoff，自集成分支 codex/p1-remaining 认领提交起）
 Blocked by: 65
 Parent: 47
 Stage: P1
 GitHub: none
 GitHub last known: not-created
 Sync: pending（仅本地发布；恢复后按真实映射同步正文、父子及阻塞关系）
-Updated: 2026-11-03
+Updated: 2026-11-05（认领实施）
 
 父规格：[47：P1 创建并运行](47-p1-create-and-run.md)。沿用其已确认范围、领域契约、验证规则与授权边界；编号为本地编号。
 
@@ -37,3 +37,5 @@ Updated: 2026-11-03
 
 - 2026-11-03：用户确认 29 张纵向切片后，本票作为 47 的子票在本地发布；标题、范围与直接依赖沿用已确认方案。未认领、未实施、未提交、未推送或写 GitHub，父票 47 保持不变。
 - 2026-11-04：票 57 交接（协调者登记）：授权扩大只影响新命令；已在运行的长生命周期进程（交互终端、后台作业）在授权变化后须显示「待重启生效」，当期由本票在出现长进程时落实并观察。
+- 2026-11-05：票 65 交接（协调者登记）：65 不提供保留／接管入口，Run 结束一律按原 Run 收束；实例 `owner` 为 `Run`（`terminal_instance.run_id`，迁移第 29 条），接管时改为 `Job` 并建立 Job 自己的授权；`dev_server` 结果中的实例身份即接管对象；工作台对 Run 的实例拒绝重启；监听例外按端口走票 57 审批，可存为 Workspace 规则。核心库写不下停止请求时 Run 结束不停止服务（票 64「先记下再生效」）。
+- 2026-11-05：前置 65 已关闭，认领实施；本票分支 `codex/p1-66-background-job-handoff`。未推送、未写 GitHub。
