@@ -1,0 +1,41 @@
+warning: unused import: `StoredService`
+  --> apps/desktop/src-tauri/src/store.rs:52:46
+   |
+52 | pub use terminals::{NewInstance, NewSession, StoredService, TerminalEnd, TerminalRecord};
+   |                                              ^^^^^^^^^^^^^
+   |
+   = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: method `set_service_ready` is never used
+   --> apps/desktop/src-tauri/src/store/terminals.rs:106:12
+    |
+ 67 | impl CoreStore {
+    | -------------- method in this implementation
+...
+106 |     pub fn set_service_ready(&mut self, instance_id: &str, address: &str) -> rusqlite::Result<()> {
+    |            ^^^^^^^^^^^^^^^^^
+    |
+    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: field `open_url` is never read
+  --> apps/desktop/src-tauri/src/terminal.rs:84:5
+   |
+78 | pub struct Terminals {
+   |            --------- field in this struct
+...
+84 |     open_url: OpenUrl,
+   |     ^^^^^^^^
+
+warning: field `service_port` is never read
+   --> apps/desktop/src-tauri/src/terminal.rs:508:5
+    |
+502 | struct Launch<'a> {
+    |        ------ field in this struct
+...
+508 |     service_port: Option<u16>,
+    |     ^^^^^^^^^^^^
+
+warning: `durio-desktop` (bin "durio-desktop" test) generated 4 warnings (run `cargo fix --bin "durio-desktop" -p durio-desktop --tests` to apply 1 suggestion)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.19s
+     Running unittests src/main.rs (target/debug/deps/durio_desktop-90a560e97911c52e)
+error: test failed, to rerun pass `-p durio-desktop --bin durio-desktop`

@@ -1,0 +1,53 @@
++ (/private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/t65m) cargo test -q -p durio-desktop --bin durio-desktop terminal::
+apps/desktop/src-tauri/src/terminal/service.rs:55 true -> false
++ (/private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/t65m/target/mutation-workers/run-cb667c7e-b562-4c8e-ae41-3c291aeb7c63/worker-0) cargo test -q -p durio-desktop --bin durio-desktop terminal::
+apps/desktop/src-tauri/src/terminal/service.rs:58 false -> true
++ (/private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/t65m/target/mutation-workers/run-cb667c7e-b562-4c8e-ae41-3c291aeb7c63/worker-0) cargo test -q -p durio-desktop --bin durio-desktop terminal::
+apps/desktop/src-tauri/src/terminal/service.rs:121 false -> true
++ (/private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/t65m/target/mutation-workers/run-cb667c7e-b562-4c8e-ae41-3c291aeb7c63/worker-0) cargo test -q -p durio-desktop --bin durio-desktop terminal::
+apps/desktop/src-tauri/src/terminal/service.rs:125 || -> &&
++ (/private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/t65m/target/mutation-workers/run-cb667c7e-b562-4c8e-ae41-3c291aeb7c63/worker-0) cargo test -q -p durio-desktop --bin durio-desktop terminal::
+apps/desktop/src-tauri/src/terminal/service.rs:125 >= -> >
++ (/private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/t65m/target/mutation-workers/run-cb667c7e-b562-4c8e-ae41-3c291aeb7c63/worker-0) cargo test -q -p durio-desktop --bin durio-desktop terminal::
+apps/desktop/src-tauri/src/terminal/service.rs:131 delete !
++ (/private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/t65m/target/mutation-workers/run-cb667c7e-b562-4c8e-ae41-3c291aeb7c63/worker-0) cargo test -q -p durio-desktop --bin durio-desktop terminal::
+apps/desktop/src-tauri/src/terminal/service.rs:133 true -> false
++ (/private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/t65m/target/mutation-workers/run-cb667c7e-b562-4c8e-ae41-3c291aeb7c63/worker-0) cargo test -q -p durio-desktop --bin durio-desktop terminal::
+apps/desktop/src-tauri/src/terminal/service.rs:161 != -> ==
++ (/private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/t65m/target/mutation-workers/run-cb667c7e-b562-4c8e-ae41-3c291aeb7c63/worker-0) cargo test -q -p durio-desktop --bin durio-desktop terminal::
+apps/desktop/src-tauri/src/terminal/service.rs:182 == -> !=
++ (/private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/t65m/target/mutation-workers/run-cb667c7e-b562-4c8e-ae41-3c291aeb7c63/worker-0) cargo test -q -p durio-desktop --bin durio-desktop terminal::
+apps/desktop/src-tauri/src/terminal/service.rs:184 delete !
++ (/private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/t65m/target/mutation-workers/run-cb667c7e-b562-4c8e-ae41-3c291aeb7c63/worker-0) cargo test -q -p durio-desktop --bin durio-desktop terminal::
+apps/desktop/src-tauri/src/terminal/service.rs:203 == -> !=
++ (/private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/t65m/target/mutation-workers/run-cb667c7e-b562-4c8e-ae41-3c291aeb7c63/worker-0) cargo test -q -p durio-desktop --bin durio-desktop terminal::
+Wrote /private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/t65m/.metrics/mutate/durio_desktop/terminal/service.edn
+Wrote /private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/t65m/.metrics/mutate/durio_desktop/terminal/service/Watch.edn
+Wrote /private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/t65m/.metrics/mutate/durio_platform/macos.edn
+Wrote /private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/t65m/.metrics/mutate/durio_platform/macos/MacOs.edn
+KILLED    apps/desktop/src-tauri/src/terminal/service.rs:55 true -> false
+KILLED    apps/desktop/src-tauri/src/terminal/service.rs:58 false -> true
+KILLED    apps/desktop/src-tauri/src/terminal/service.rs:121 false -> true
+KILLED    apps/desktop/src-tauri/src/terminal/service.rs:125 || -> &&
+KILLED    apps/desktop/src-tauri/src/terminal/service.rs:125 >= -> >
+KILLED    apps/desktop/src-tauri/src/terminal/service.rs:131 delete !
+KILLED    apps/desktop/src-tauri/src/terminal/service.rs:133 true -> false
+KILLED    apps/desktop/src-tauri/src/terminal/service.rs:161 != -> ==
+KILLED    apps/desktop/src-tauri/src/terminal/service.rs:182 == -> !=
+KILLED    apps/desktop/src-tauri/src/terminal/service.rs:184 delete !
+KILLED    apps/desktop/src-tauri/src/terminal/service.rs:203 == -> !=
+Function   Namespace                                Killed  Survived  Uncovered  Sites   Score
+----------------------------------------------------------------------------------------------
+occupied   durio_desktop::terminal::service              0         0          0      0    n/a
+probe      durio_desktop::terminal::service              0         0          0      0    n/a
+record     durio_desktop::terminal::service::Watch       0         0          0      0    n/a
+running    durio_desktop::terminal::service              0         0          0      0    n/a
+state      durio_desktop::terminal::service              0         0          0      0    n/a
+url        durio_desktop::terminal::service              0         0          0      0    n/a
+answers    durio_desktop::terminal::service              1         0          0      1 100.0%
+owned      durio_desktop::terminal::service              2         0          0      2 100.0%
+port_taken durio_desktop::terminal::service              2         0          0      2 100.0%
+publish    durio_desktop::terminal::service::Watch       1         0          0      1 100.0%
+run        durio_desktop::terminal::service::Watch       5         0          0      5 100.0%
+----------------------------------------------------------------------------------------------
+Total                                                   11         0          0     11  100.0%

@@ -1,0 +1,9 @@
+{
+  "argv": ["cargo", "test", "-p", "durio-platform", "--test", "listening", "--", "--color", "never"],
+  "parser": "cargo",
+  "phase": "red",
+  "inputs": ["crates/platform/src", "crates/platform/tests", "Cargo.toml", "Cargo.lock"],
+  "expectedTests": ["a_process_lists_exactly_its_listening_tcp_sockets_with_their_local_addresses"],
+  "timeoutMs": 600000,
+  "environment": "macOS arm64；测试进程自身的 loopback socket"
+}

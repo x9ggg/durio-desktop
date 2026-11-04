@@ -1,0 +1,32 @@
+{
+  "argv": [
+    "cargo",
+    "test",
+    "-p",
+    "durio-desktop",
+    "--bin",
+    "durio-desktop",
+    "terminal::tests::",
+    "--",
+    "--color",
+    "never"
+  ],
+  "parser": "cargo",
+  "phase": "green",
+  "inputs": [
+    "apps/desktop/src-tauri/src",
+    "crates",
+    "Cargo.toml",
+    "Cargo.lock"
+  ],
+  "expectedTests": [
+    "terminal::tests::a_dev_server_is_ready_only_once_its_own_listener_answers_and_the_browser_opens_that_address",
+    "terminal::tests::a_port_held_by_another_process_refuses_the_start_and_leaves_that_process_serving",
+    "terminal::tests::a_listener_that_is_not_the_instances_own_never_makes_it_ready_and_a_stop_spares_it",
+    "terminal::tests::a_server_that_cannot_listen_on_its_port_fails_before_it_is_ready",
+    "terminal::tests::a_server_listening_beyond_loopback_is_not_ready_and_says_so",
+    "terminal::tests::when_control_of_a_ready_server_is_lost_its_state_is_unconfirmed"
+  ],
+  "timeoutMs": 900000,
+  "environment": "macOS arm64；真实执行监督器与 sandbox-exec；/usr/bin/perl 合成开发服务器；测试进程自身作无关监听者；无网络依赖"
+}

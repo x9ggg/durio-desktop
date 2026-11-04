@@ -1,0 +1,67 @@
+Wrote /private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/t65m/.metrics/mutate/durio_platform/macos.edn
+Wrote /private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/t65m/.metrics/mutate/durio_platform/macos/MacOs.edn
+KILLED    crates/platform/src/macos.rs:180 == -> !=
+KILLED    crates/platform/src/macos.rs:398 * -> /
+SURVIVED  crates/platform/src/macos.rs:401 0 -> 1
+SURVIVED  crates/platform/src/macos.rs:405 0 -> 1
+SURVIVED  crates/platform/src/macos.rs:410 <= -> <
+SURVIVED  crates/platform/src/macos.rs:410 0 -> 1
+SURVIVED  crates/platform/src/macos.rs:413 0 -> 1
+SURVIVED  crates/platform/src/macos.rs:417 < -> <=
+SURVIVED  crates/platform/src/macos.rs:418 / -> *
+KILLED    crates/platform/src/macos.rs:462 != -> ==
+KILLED    crates/platform/src/macos.rs:468 + -> -
+KILLED    crates/platform/src/macos.rs:469 != -> ==
+KILLED    crates/platform/src/macos.rs:469 || -> &&
+KILLED    crates/platform/src/macos.rs:469 != -> ==
+KILLED    crates/platform/src/macos.rs:473 != -> ==
+KILLED    crates/platform/src/macos.rs:473 0 -> 1
+KILLED    crates/platform/src/macos.rs:474 + -> -
+KILLED    crates/platform/src/macos.rs:478 + -> -
+Function              Namespace                     Killed  Survived  Uncovered  Sites   Score
+----------------------------------------------------------------------------------------------
+access_failure        durio_platform::macos::MacOs       0         0          0      0    n/a
+account_field         durio_platform::macos              0         0          0      4    n/a
+account_path          durio_platform::macos              0         0          0      1    n/a
+c_text                durio_platform::macos              0         0          0      2    n/a
+child_exited          durio_platform::macos::MacOs       0         0          0      2    n/a
+close_on_exec         durio_platform::macos              0         0          0      0    n/a
+create_private_dir    durio_platform::macos::MacOs       0         0          0      0    n/a
+credential_store      durio_platform::macos::MacOs       0         0          0      0    n/a
+directory_identity    durio_platform::macos::MacOs       0         0          0      3    n/a
+enter_session         durio_platform::macos              0         0          0      0    n/a
+exit_cause            durio_platform::macos::MacOs       0         0          0      0    n/a
+killpg                durio_platform::macos              0         0          0      2    n/a
+list_pids             durio_platform::macos              0         0          0      6    n/a
+login_shell           durio_platform::macos::MacOs       0         0          0      0    n/a
+move_to_trash         durio_platform::macos::MacOs       0         0          0      0    n/a
+node_executable       durio_platform::macos::MacOs       0         0          0      0    n/a
+open_externally       durio_platform::macos::MacOs       0         0          0      0    n/a
+open_terminal         durio_platform::macos::MacOs       0         0          0      5    n/a
+own_process_group     durio_platform::macos::MacOs       0         0          0      1    n/a
+own_session           durio_platform::macos::MacOs       0         0          0      0    n/a
+pass_fd               durio_platform::macos              0         0          0      2    n/a
+process_group_alive   durio_platform::macos::MacOs       0         0          0      4    n/a
+process_group_members durio_platform::macos::MacOs       0         0          0      0    n/a
+rename_exclusive      durio_platform::macos::MacOs       0         0          0      2    n/a
+resize_terminal       durio_platform::macos::MacOs       0         0          0      0    n/a
+running_process       durio_platform::macos::MacOs       0         0          0      5    n/a
+same_volume           durio_platform::macos              0         0          0      1    n/a
+session_members       durio_platform::macos::MacOs       0         0          0      3    n/a
+signal_process        durio_platform::macos::MacOs       0         0          0      5    n/a
+signal_process_group  durio_platform::macos::MacOs       0         0          0      3    n/a
+statfs                durio_platform::macos              0         0          0      2    n/a
+syscall               durio_platform::macos              0         0          0      2    n/a
+system_location       durio_platform::macos::MacOs       0         0          0      5    n/a
+take_terminal         durio_platform::macos              0         0          0      4    n/a
+user_home             durio_platform::macos::MacOs       0         0          0      0    n/a
+user_id               durio_platform::macos::MacOs       0         0          0      0    n/a
+volume_uuid           durio_platform::macos              0         0          0     10    n/a
+wait_child_exited     durio_platform::macos::MacOs       0         0          0      2    n/a
+wait_unreaped         durio_platform::macos              0         0          0      2    n/a
+window_size           durio_platform::macos              0         0          0      2    n/a
+list_fds              durio_platform::macos              1         7          0      8  12.5%
+listening_address     durio_platform::macos              9         0          0      9 100.0%
+listening_sockets     durio_platform::macos::MacOs       1         0          0      1 100.0%
+----------------------------------------------------------------------------------------------
+Total                                                   11         7          0     98   61.1%

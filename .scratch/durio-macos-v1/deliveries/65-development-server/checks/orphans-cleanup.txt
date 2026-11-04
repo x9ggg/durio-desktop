@@ -1,0 +1,7 @@
+# 2026-11-04 收尾：PPID 为 1 的残留进程（本 worktree、mutator 副本 scratchpad/t65m 与 t65native 路径，及本票测试夹具）
+发现 6 个本票测试夹具 `/usr/bin/perl serve.pl 127.0.0.1 <port>`（PPID 1，cwd 为已删除的测试临时 Workspace /private/var/folders/…/T/.tmp*）：
+17101 33297 35610 36943 40093 60771 —— 按 PID `kill`（SIGTERM）后均已不在。
+来源判断：只出现在用例失败的运行里（RED、失败的 green-host-service-2、mutator 变异体）——用例在停止服务之前 panic，测试进程结束后服务进程未被收束；
+随后完整通过的一次 `terminal::` 运行（24 passed）结束后没有任何 serve.pl／serve-once.pl／sleep 30 残留。
+未发现路径含 durio-p1-t65、t65m、t65native 的 PPID 1 进程；没有遗留 durio-supervisor 或 sandbox-exec。
+另见 PPID 1 的 `node -e`（假 Gateway）若干，路径为 /Users/nineofour/Durio-desktop（主工作区）与其 target/mutation-workers，不属于本 worktree，未触碰。

@@ -1,0 +1,23 @@
+{
+  "argv": [
+    "apps/desktop/sidecars/node/bin/node",
+    "--test",
+    "--test-reporter=tap",
+    "apps/desktop/src/terminalView.test.ts"
+  ],
+  "parser": "tap",
+  "phase": "red",
+  "inputs": [
+    "apps/desktop/src",
+    "packages/protocol/src"
+  ],
+  "expectedTests": [
+    "input and stop go only to a running instance; a restart waits until the old group is collected",
+    "a dev server shows starting, ready, unconfirmed, exited and failed apart, with its port exception",
+    "only a running, ready dev server offers to open the browser",
+    "a port in the run form makes a dev server; a port outside 1–65535 is refused before the host",
+    "opening the browser goes to the host for that instance; a refusal is shown"
+  ],
+  "timeoutMs": 120000,
+  "environment": "macOS arm64；随包 Node（apps/desktop/sidecars）；纯视图与控制器测试"
+}

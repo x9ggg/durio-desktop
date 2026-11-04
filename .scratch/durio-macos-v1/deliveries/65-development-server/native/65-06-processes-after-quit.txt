@@ -1,0 +1,4 @@
+Wed Nov  4 11:58:17 CST 2026
+# 本 worktree 构建的 durio-desktop／durio-supervisor 与合成 server.mjs（项目目录 t65native/project）
+无
+# 其余同名 server.mjs 进程属 ChatGPT.app 与其他 MCP（与本票无关，未触碰）
