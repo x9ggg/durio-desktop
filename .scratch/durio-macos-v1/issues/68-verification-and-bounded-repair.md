@@ -86,3 +86,4 @@ RED／green：`checks/red-host`（16 个预期失败，均为断言失败或桩�
 - 2026-11-04：票 67 交接（协调者登记）：每份证据存检查开始时的 `inputs_blob`（路径 → 磁盘版本清单），以 `verification::manifest(root)` 取当前清单逐文件比较判断失效；`result.changed_during` 非空表示检查期间输入变化、覆盖版本不确定；证据另关联计划版本、条目 key、检查时必需性、环境描述与需求来源（见 `deliveries/67-verification-plan/README.md`「给票 68 的数据形状」）。67 按改动影响选择只看最近一个 Run 的 Change Batch，Run 之间用户保存的改动不在批次内——本票失效判断须以清单比对兜住。
 - 2026-11-04：前置 63、67 已关闭，认领实施；本票分支 `codex/p1-68-verification-and-bounded-repair`。未推送、未写 GitHub。
 - 2026-11-04：实施交付（本地提交 `cfac6631`、`2f4ebc90`，未推送、未写 GitHub）；记录见 Delivery record。State 保持 open，待协调者整合核对。
+- 2026-11-05：整合（merger）：合并提交 `4b9e56ba` 把 `codex/p1-remaining`（`f6a725e4`，含 setup CRAP 修复）并入本票；`main.rs` 只在 use 行冲突，保留本票三条决定命令与集成分支的 `Register`，`setup` 取集成分支版本（圈复杂度 2）；本票迁移为 `MIGRATIONS` 第 27 条（最后一条），前 26 条与集成分支逐字一致。合并前定向检查与提交 hook（`pnpm check` PASS，`cargo test -p durio-desktop` 607 passed／14 ignored）输出见 `deliveries/68-verification-and-bounded-repair/checks/merge-1/`。未推送、未写 GitHub。
