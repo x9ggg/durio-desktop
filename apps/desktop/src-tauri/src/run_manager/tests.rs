@@ -262,12 +262,23 @@ impl Fx {
         }
     }
 
-    /// 先保存这次输入的用户消息（票 60：受理前必须落盘），之后 Blob 库变得不可写时，只有中继的记录写不进去。
+    /// 先保存这次输入的用户消息（票 60：受理前必须落盘）与交给模型的项目事实（这里只有票 67 的计划摘要），之后
+    /// Blob 库变得不可写时，只有中继的记录写不进去。
     fn keep_prompt(&self, input: &str) {
-        self.manager
-            .blobs
-            .put(input.as_bytes(), "text/plain; charset=utf-8")
-            .unwrap();
+        let plan = crate::verification::draft(
+            &self.store,
+            &self.workspace,
+            None,
+            input,
+            &self.manager.redactor,
+        )
+        .unwrap();
+        for text in [input.to_owned(), crate::verification::brief(&plan)] {
+            self.manager
+                .blobs
+                .put(text.as_bytes(), "text/plain; charset=utf-8")
+                .unwrap();
+        }
     }
 
     /// 等 Run 结束（含中继在响应结束后的落盘）。
@@ -3458,3 +3469,4 @@ mod pause;
 mod replay;
 mod stop;
 mod turns;
+mod verification;

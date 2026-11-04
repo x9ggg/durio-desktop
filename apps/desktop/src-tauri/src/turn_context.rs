@@ -35,11 +35,11 @@ const TURN_LIMIT: usize = 100 * 1024 * 1024;
 #[cfg(test)]
 const TURN_LIMIT: usize = 200 * 1024;
 
-const AGENTS: &str = "AGENTS.md";
-const CLAUDE: &str = "CLAUDE.md";
-const PACKAGE_JSON: &str = "package.json";
+pub(crate) const AGENTS: &str = "AGENTS.md";
+pub(crate) const CLAUDE: &str = "CLAUDE.md";
+pub(crate) const PACKAGE_JSON: &str = "package.json";
 /// 根目录的锁文件与它所属的包管理器。
-const LOCKFILES: [(&str, &str); 6] = [
+pub(crate) const LOCKFILES: [(&str, &str); 6] = [
     ("pnpm-lock.yaml", "pnpm"),
     ("package-lock.json", "npm"),
     ("npm-shrinkwrap.json", "npm"),
@@ -65,13 +65,15 @@ pub struct Prepared {
 }
 
 /// 准备 `root`（Workspace 根目录）下一个 Turn 的上下文。附件不能按原样发送或内容没能保存时为 Err（原因）；
-/// 说明文件与清单的问题只记为缺口。先读取、核对全部附件，再保存任何内容。
+/// 说明文件与清单的问题只记为缺口。先读取、核对全部附件，再保存任何内容。`plan` 是宿主的 Verification Plan
+/// 摘要（票 67），接在项目事实之后交给模型并一同记为项目事实。
 pub fn prepare(
     root: &Path,
     input: &str,
     attachments: &[AttachmentRequest],
     redactor: &Redactor,
     blobs: &BlobStore,
+    plan: Option<&str>,
 ) -> Result<Prepared, String> {
     let attached = attachments
         .iter()
@@ -88,7 +90,7 @@ pub fn prepare(
         ));
     }
     let instructions = instruction_files(root, redactor);
-    let (manifests, facts) = project_manifests(root, redactor);
+    let (manifests, facts) = project_manifests(root, plan, redactor);
     let prompt_text = compose(input, &attached);
     let prompt = save(blobs, &redactor.redact(&prompt_text))?;
     let injected = instructions
@@ -183,14 +185,14 @@ fn save(blobs: &BlobStore, text: &str) -> Result<BlobRef, String> {
 }
 
 /// 在 Workspace 根目录下按相对路径读到的文件。
-enum Found {
+pub(crate) enum Found {
     Bytes(Vec<u8>, FileVersion),
     Absent,
     Problem(String),
 }
 
 /// 读取 `root` 下的 `path`：解析链接后须仍在 `root` 内、是普通文件且不超过读取上限。
-fn read_in(root: &Path, path: &str) -> Found {
+pub(crate) fn read_in(root: &Path, path: &str) -> Found {
     let real = match root.join(path).canonicalize() {
         Ok(real) => real,
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Found::Absent,
@@ -284,8 +286,12 @@ fn truncated(mut text: String) -> (String, bool) {
 
 // —— 项目清单 ——
 
-/// 清单的记录，以及由它们得出的项目事实（没有可用清单时为 None）。
-fn project_manifests(root: &Path, redactor: &Redactor) -> (Vec<Pending>, Option<Pending>) {
+/// 清单的记录，以及由它们得出的项目事实与其后的 Verification Plan 摘要（票 67；两者都没有时为 None）。
+fn project_manifests(
+    root: &Path,
+    plan: Option<&str>,
+    redactor: &Redactor,
+) -> (Vec<Pending>, Option<Pending>) {
     let (package_record, package) = package_json(root);
     let mut records = vec![package_record];
     let mut locks = Vec::new();
@@ -309,10 +315,14 @@ fn project_manifests(root: &Path, redactor: &Redactor) -> (Vec<Pending>, Option<
             )),
         }
     }
-    if package.is_none() && locks.is_empty() {
-        return (records, None);
-    }
-    let text = facts_text(package.as_ref(), &locks);
+    let manifests =
+        (package.is_some() || !locks.is_empty()).then(|| facts_text(package.as_ref(), &locks));
+    let text = match (manifests, plan) {
+        (Some(facts), Some(plan)) => format!("{facts}\n\n{plan}"),
+        (Some(facts), None) => facts,
+        (None, Some(plan)) => plan.to_owned(),
+        (None, None) => return (records, None),
+    };
     let outcome = match truncated(text) {
         (text, _) if redactor.redact(&text) != text => {
             Outcome::Missing("含宿主已知的秘密，未交给模型".into())
@@ -370,24 +380,57 @@ fn facts_text(package: Option<&Map<String, Value>>, locks: &[(&str, &str)]) -> S
 
 /// 包管理器：`packageManager` 字段优先；否则看锁文件，只有一种时采用，几种并存时不判断。
 fn package_manager(package: Option<&Map<String, Value>>, locks: &[(&str, &str)]) -> String {
+    match manager(package, locks) {
+        Manager::Declared { name, field } => {
+            format!("{name} (package.json \"packageManager\": \"{field}\")")
+        }
+        Manager::Locked { name, files } => format!("{name} ({})", files.join(", ")),
+        Manager::Unidentified => "not identified (no packageManager field or lockfile)".into(),
+        Manager::Several { files } => format!(
+            "undetermined: lockfiles of several package managers ({})",
+            files.join(", ")
+        ),
+    }
+}
+
+/// 包管理器的判断（交给模型的项目事实与票 67 的检查命令共用）。
+pub(crate) enum Manager<'a> {
+    /// `packageManager` 字段：名称与字段原文。
+    Declared {
+        name: &'a str,
+        field: &'a str,
+    },
+    /// 只有一种包管理器的锁文件。
+    Locked {
+        name: &'a str,
+        files: Vec<&'a str>,
+    },
+    Unidentified,
+    /// 几种包管理器的锁文件并存。
+    Several {
+        files: Vec<&'a str>,
+    },
+}
+
+pub(crate) fn manager<'a>(
+    package: Option<&'a Map<String, Value>>,
+    locks: &[(&'a str, &'a str)],
+) -> Manager<'a> {
     let declared = package
         .and_then(|p| p.get("packageManager"))
         .and_then(Value::as_str);
     if let Some(field) = declared
         && let Some(name) = field.split('@').next().filter(|n| MANAGERS.contains(n))
     {
-        return format!("{name} (package.json \"packageManager\": \"{field}\")");
+        return Manager::Declared { name, field };
     }
     let files: Vec<&str> = locks.iter().map(|(file, _)| *file).collect();
     let mut managers: Vec<&str> = locks.iter().map(|(_, manager)| *manager).collect();
     managers.dedup();
     match managers.as_slice() {
-        [] => "not identified (no packageManager field or lockfile)".into(),
-        [one] => format!("{one} ({})", files.join(", ")),
-        _ => format!(
-            "undetermined: lockfiles of several package managers ({})",
-            files.join(", ")
-        ),
+        [] => Manager::Unidentified,
+        [one] => Manager::Locked { name: one, files },
+        _ => Manager::Several { files },
     }
 }
 

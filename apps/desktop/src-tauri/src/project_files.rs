@@ -432,8 +432,9 @@ fn walker(
     builder
 }
 
-/// 快速打开的清单：遍历得到的普通文件与链接（打开时按编辑器规则解析），至多 `limit` 个。
-fn files(root: &Path, limit: usize) -> ListFiles {
+/// 快速打开的清单：遍历得到的普通文件与链接（打开时按编辑器规则解析），至多 `limit` 个。票 67 的被测输入清单
+/// 沿用同一规则。
+pub(crate) fn files(root: &Path, limit: usize) -> ListFiles {
     let (mut files, mut unreadable) = (Vec::new(), Vec::new());
     for entry in walker(root, false, |_| true).build() {
         if files.len() > limit {

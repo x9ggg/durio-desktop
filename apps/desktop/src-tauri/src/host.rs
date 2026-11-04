@@ -24,6 +24,7 @@ use crate::store::CoreStore;
 use crate::supervisor::{SupervisorHub, SupervisorLaunch};
 use crate::terminal::{TerminalDeps, Terminals};
 use crate::toolchain::{Locations, Toolchain};
+use crate::verification::Verification;
 use crate::workspace::{ProtectedDirs, Workbench};
 
 /// 启动结果：核心库就绪才有宿主；否则只有启动诊断，Gateway 与执行都未开始。
@@ -69,6 +70,8 @@ pub struct Host {
     pub review: Arc<Review>,
     /// 拒绝改动：按检查点恢复（票 63），与 Run 共用写入归属。
     pub restore: Arc<Restore>,
+    /// Verification Plan 的查看与调整、检查证据与问题条目（票 67）。
+    pub verification: Arc<Verification>,
     pub gateway_status: watch::Receiver<GatewayStatusUpdate>,
     /// 本实例拉起的 Gateway；退出时取出并收束。
     pub gateway: Mutex<Option<Gateway>>,
@@ -164,6 +167,7 @@ impl Host {
         supervisors.self_check().await;
         let blobs = Arc::new(BlobStore::new(area.clone()));
         let review = Arc::new(Review::new(store.clone(), blobs.clone()));
+        let verification = Arc::new(Verification::new(store.clone(), blobs.clone()));
         let terminals = Terminals::new(TerminalDeps {
             store: store.clone(),
             supervisors: supervisors.clone(),
@@ -200,6 +204,7 @@ impl Host {
             toolchain,
             model: model_config,
             review,
+            verification,
             restore: Arc::new(Restore::new(
                 restore_parts.0,
                 restore_parts.1,

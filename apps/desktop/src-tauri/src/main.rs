@@ -24,6 +24,7 @@ mod terminal;
 mod test_support;
 mod toolchain;
 mod turn_context;
+mod verification;
 mod workspace;
 mod write_lease;
 
@@ -41,6 +42,7 @@ use durio_protocol::app::{
 };
 use durio_protocol::supervisor::TermSize;
 use durio_protocol::terminal::{StartTerminal, TerminalAnswer, TerminalOutput, TerminalView};
+use durio_protocol::verification::{AdjustOutcome, AdjustPlan, VerificationView};
 use host::{BlockedStartup, Host, Launched};
 use model_service::ModelSources;
 use run_manager::UiEvent;
@@ -455,6 +457,26 @@ async fn accept_changes(
     off_main(move || review.accept(&request)).await?
 }
 
+/// 当前 Workspace 最近一个 Task 的 Verification：计划、按改动影响的选择、各条目最近的证据与问题条目（票 67）。
+/// 读文件系统，不在主线程上做。
+#[tauri::command]
+async fn verification_view(
+    host: State<'_, Host>,
+    workspace_id: String,
+) -> Result<Option<VerificationView>, String> {
+    let verification = host.verification.clone();
+    off_main(move || verification.view(&workspace_id)).await?
+}
+
+/// 调整计划中的一项，成为新版本（票 67）；不需要审批，也不改变任何授权。
+#[tauri::command]
+fn adjust_verification(
+    host: State<'_, Host>,
+    request: AdjustPlan,
+) -> Result<AdjustOutcome, String> {
+    host.verification.adjust(&request)
+}
+
 #[tauri::command]
 fn tool_call_records(
     host: State<'_, Host>,
@@ -579,6 +601,8 @@ fn main() {
             turn_context_content,
             tool_call_records,
             review_batches,
+            verification_view,
+            adjust_verification,
             review_diff,
             accept_changes,
             restore_changes
