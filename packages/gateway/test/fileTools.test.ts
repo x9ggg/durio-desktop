@@ -35,6 +35,7 @@ function memoryHost(files: Map<string, string>, refuse?: Refuse): HostReply {
     if (request.type === 'toolExecRequested') {
       return exited(127, 'SYNTHETIC_NODE app/greet.js\nbash: pnpm: command not found\n');
     }
+    if (request.type === 'serviceRequested') return exited(1, 'no dev server in this host\n');
     const refused = refuse?.(request, put);
     if (refused) return refused;
     const op = request.op;
@@ -80,7 +81,11 @@ test('Pi builds and changes a small project one host step at a time and goes on 
   const { events, requests, home } = await runFiles('durio-fake:files-project', files);
 
   const tools = (JSON.parse(requests[0]!.body).tools as { name: string }[]).map((t) => t.name).sort();
-  assert.deepEqual(tools, ['bash', 'edit', 'find', 'grep', 'ls', 'read', 'write'], 'exactly the enabled tools');
+  assert.deepEqual(
+    tools,
+    ['bash', 'dev_server', 'edit', 'find', 'grep', 'ls', 'read', 'write'],
+    'exactly the enabled tools',
+  );
   const seen = steps(events).map(({ callId, modelCallId, tool, step, last, op }) => {
     const { kind, ...rest } = op;
     const path = 'path' in rest ? relative(home, rest.path) : undefined;

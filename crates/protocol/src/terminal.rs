@@ -116,6 +116,21 @@ pub struct TerminalInstanceView {
     pub access: Vec<GrantedAccess>,
     /// 仍在运行，而此刻形成的有效授权比它启动时的大：它仍按启动时的边界运行，新授权要重启才生效（票 57）。
     pub restart_pending: bool,
+    /// 实例归属（票 65）：用户在工作台启动的，或某个 Run 的 Agent 经宿主工具 `dev_server` 启动的。
+    pub owner: InstanceOwner,
+}
+
+/// 进程实例归属谁（票 65；票 66 再加 Background Job）。Run 的实例在该 Run 结束且未被接管时随之收束，不能在工作台
+/// 重启；监听例外与写入归属都属于该 Run。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(
+    tag = "kind",
+    rename_all = "camelCase",
+    rename_all_fields = "camelCase"
+)]
+pub enum InstanceOwner {
+    User,
+    Run { run_id: String },
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]

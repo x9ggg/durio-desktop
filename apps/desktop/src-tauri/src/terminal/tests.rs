@@ -15,7 +15,9 @@ use super::*;
 use crate::data_area::AppDataArea;
 use crate::store::NewInstance;
 use crate::supervisor::{SupervisorHub, SupervisorLaunch};
-use crate::test_support::{registered_toolchain, supervisor_program};
+use crate::test_support::{
+    SERVE_PL, answer_from, free_port, registered_toolchain, supervisor_program,
+};
 use crate::workspace::{ProtectedDirs, Workbench};
 
 const SIZE: TermSize = TermSize { rows: 24, cols: 80 };
@@ -104,18 +106,8 @@ async fn fx_checked(self_check: bool) -> Fx {
 /// （票 65 诊断）：夹具按记录的组长收回仍未结束的实例（组与会话里的进程）。用例被外部强杀时仍会残留。
 impl Drop for Fx {
     fn drop(&mut self) {
-        let platform = durio_platform::current();
         let store = self.store.lock().unwrap_or_else(|e| e.into_inner());
-        for record in store.terminals(&self.workspace_id).unwrap_or_default() {
-            let instance = record.view.instance;
-            let (None, Some(leader)) = (instance.ended_at, instance.leader) else {
-                continue;
-            };
-            let _ = platform.signal_process_group(leader, durio_platform::GroupSignal::Kill);
-            for pid in platform.session_members(leader).unwrap_or_default() {
-                let _ = platform.signal_process(pid, durio_platform::GroupSignal::Kill);
-            }
-        }
+        crate::test_support::kill_unended_terminals(&store);
     }
 }
 
@@ -646,6 +638,7 @@ async fn an_unconfirmed_collection_keeps_the_session_occupied_until_its_group_is
             session_id: &session,
             grant: &grant,
             access: &[],
+            run_id: None,
         })
         .unwrap();
     let follow = Follow {
@@ -655,6 +648,8 @@ async fn an_unconfirmed_collection_keeps_the_session_occupied_until_its_group_is
         session_id: session.clone(),
         instance_id: instance_id.into(),
         service: None,
+        hold: Mutex::default(),
+        kept: Arc::default(),
     };
     follow.end(ExecOutcome::Finished {
         exit: Some(ExecExit::Code { code: 0 }),
@@ -747,21 +742,16 @@ async fn an_instance_still_running_when_the_app_quits_is_lost_for_that_reason_no
     assert!(!alive(leader));
 }
 
-#[tokio::test]
-async fn a_collection_reported_while_its_session_still_runs_is_recorded_as_unconfirmed() {
-    let fx = fx().await;
-    let started = fx.start(pipes("exit 0")).await;
-    let session = started.session_id.clone();
-    fx.ended(&session).await;
-    // 会话首进程是测试自己拉起、开了新会话的 sh：它把一个 sleep 放进另一个进程组后自己退出。
-    // 组长的进程组已空，会话里却仍有进程在运行，回报却说已收束。
+/// 会话首进程是测试自己拉起、开了新会话的 sh：它把一个 sleep 放进另一个进程组后自己退出。返回会话首进程（已退出的
+/// 组长）、那个仍在会话里的进程，以及要保持到用例结束的管道。
+async fn session_left_with_a_job() -> (u32, u32, std::io::PipeReader) {
     let dir = tempfile::tempdir().unwrap();
     let marker = dir.path().join("job.pid");
     let script = format!(
         "/usr/bin/perl -e \"setpgrp(0,0); open(F,'>{}'); print F \\$\\$; close F; sleep 60\" &",
         marker.display()
     );
-    let (_keep, pass) = std::io::pipe().unwrap();
+    let (keep, pass) = std::io::pipe().unwrap();
     let mut command = tokio::process::Command::new("/bin/sh");
     command.args(["-c", &script]);
     durio_platform::current().own_session(&mut command, false, pass.into());
@@ -776,6 +766,17 @@ async fn a_collection_reported_while_its_session_still_runs_is_recorded_as_uncon
         }
         tokio::time::sleep(Duration::from_millis(10)).await;
     };
+    (leader, job, keep)
+}
+
+#[tokio::test]
+async fn a_collection_reported_while_its_session_still_runs_is_recorded_as_unconfirmed() {
+    let fx = fx().await;
+    let started = fx.start(pipes("exit 0")).await;
+    let session = started.session_id.clone();
+    fx.ended(&session).await;
+    // 组长的进程组已空，会话里却仍有进程在运行，回报却说已收束。
+    let (leader, job, _keep) = session_left_with_a_job().await;
     let grant = fx
         .store
         .lock()
@@ -793,6 +794,7 @@ async fn a_collection_reported_while_its_session_still_runs_is_recorded_as_uncon
             session_id: &session,
             grant: &grant,
             access: &[],
+            run_id: None,
         })
         .unwrap();
     let follow = Follow {
@@ -802,6 +804,8 @@ async fn a_collection_reported_while_its_session_still_runs_is_recorded_as_uncon
         session_id: session.clone(),
         instance_id: instance_id.into(),
         service: None,
+        hold: Mutex::default(),
+        kept: Arc::default(),
     };
     follow.end(ExecOutcome::Finished {
         exit: Some(ExecExit::Code { code: 0 }),
@@ -860,6 +864,7 @@ async fn an_instance_that_never_started_does_not_occupy_its_session() {
             session_id: &session,
             grant: &grant,
             access: &[],
+            run_id: None,
         })
         .unwrap();
     let follow = Follow {
@@ -869,6 +874,8 @@ async fn an_instance_that_never_started_does_not_occupy_its_session() {
         session_id: session.clone(),
         instance_id: "synthetic-never-started".into(),
         service: None,
+        hold: Mutex::default(),
+        kept: Arc::default(),
     };
     follow.end(ExecOutcome::StartFailed(
         "无法进入执行边界，命令未运行".into(),
@@ -879,32 +886,6 @@ async fn an_instance_that_never_started_does_not_occupy_its_session() {
 }
 
 // ---- 开发服务器（票 65） ----
-
-/// 合成的开发服务器：在 `$1:$2` 监听，对每个连接读一行请求、在 stdout 记一行 `request` 并回一个 HTTP 应答；
-/// Workspace 里出现 `stop-serving` 后，下一个连接应答完即正常退出。只用系统自带的 perl，不联网、不装依赖。
-const SERVE_PL: &str = r#"use IO::Socket::INET;
-my $s = IO::Socket::INET->new(LocalAddr => $ARGV[0], LocalPort => $ARGV[1], Listen => 5, ReuseAddr => 1)
-    or die "listen: $!\n";
-print "listening on $ARGV[0]:$ARGV[1]\n";
-STDOUT->flush;
-while (my $c = $s->accept) {
-    my $request = <$c>;
-    print "request\n";
-    STDOUT->flush;
-    print $c "HTTP/1.0 200 OK\r\nContent-Length: 2\r\n\r\nok";
-    close $c;
-    exit 0 if -e "stop-serving";
-}
-"#;
-
-/// 此刻未被占用的 loopback 端口。
-fn free_port() -> u16 {
-    std::net::TcpListener::bind("127.0.0.1:0")
-        .unwrap()
-        .local_addr()
-        .unwrap()
-        .port()
-}
 
 fn service(command: &str, port: u16) -> StartTerminal {
     StartTerminal {
@@ -926,18 +907,6 @@ fn unrelated_server(port: u16) -> Arc<std::sync::atomic::AtomicUsize> {
         }
     });
     answered
-}
-
-/// 连上 `port` 并读回应答（无关服务仍在原样服务）。
-fn answer_from(port: u16) -> String {
-    use std::io::Read;
-    let mut stream = std::net::TcpStream::connect(("127.0.0.1", port)).unwrap();
-    stream
-        .set_read_timeout(Some(Duration::from_secs(5)))
-        .unwrap();
-    let mut text = String::new();
-    let _ = stream.read_to_string(&mut text);
-    text
 }
 
 impl Fx {
@@ -1001,6 +970,9 @@ async fn a_dev_server_is_ready_only_once_its_own_listener_answers_and_the_browse
     assert_eq!(opened, TerminalAnswer::Accepted);
     assert_eq!(*fx.opened.lock().unwrap(), vec![url.clone()]);
     fx.until_output(&instance, OutputStream::Stdout, "listening on")
+        .await;
+    // 就绪核对的那次请求，服务先记一行再应答；这一行经监督器的输出管道送达，可能晚于宿主看到应答。
+    fx.until_output(&instance, OutputStream::Stdout, "request")
         .await;
     // 核对结论不变时不再通知界面（每次核对都通知会让列表反复重读）。
     let changes = || {
@@ -1240,6 +1212,7 @@ fn the_service_state_follows_the_instances_real_end_before_any_check() {
         collection: None,
         access: vec![],
         restart_pending: false,
+        owner: durio_protocol::terminal::InstanceOwner::User,
     };
     let ready = Check::Ready("[::1]:5173".parse().unwrap());
     let unconfirmed = Check::Unconfirmed("没有应答".into());
@@ -1438,4 +1411,97 @@ fn a_dev_server_still_running_when_the_app_quits_is_collected_not_orphaned() {
     let (leader, survived) = leader_after_the_runtime_ends(true);
 
     assert!(!survived, "the server {leader} outlived the host");
+}
+
+/// 票 65：Run 的开发服务器实例持有该 Run 的写入归属，直到它的进程组与会话确认已收束；收束未确认时一直持有。
+#[tokio::test]
+async fn what_a_run_instance_holds_is_kept_until_its_collection_is_confirmed() {
+    let fx = fx().await;
+    let started = fx.start(pipes("exit 0")).await;
+    let session = started.session_id.clone();
+    fx.ended(&session).await;
+    let (leader, job, _keep) = session_left_with_a_job().await;
+    let grant = fx
+        .store
+        .lock()
+        .unwrap()
+        .terminal(&session)
+        .unwrap()
+        .unwrap()
+        .grant;
+    let instance_id = "synthetic-run-instance";
+    fx.store
+        .lock()
+        .unwrap()
+        .add_terminal_instance(&NewInstance {
+            id: instance_id,
+            session_id: &session,
+            grant: &grant,
+            access: &[],
+            run_id: None,
+        })
+        .unwrap();
+    let held = Arc::new(());
+    let follow = Follow {
+        store: fx.store.clone(),
+        outputs: Arc::default(),
+        notify: Arc::new(|_| {}),
+        session_id: session.clone(),
+        instance_id: instance_id.into(),
+        service: None,
+        hold: Mutex::new(Some(Box::new(held.clone()))),
+        kept: Arc::default(),
+    };
+    let finished = |leader| ExecOutcome::Finished {
+        exit: Some(ExecExit::Code { code: 0 }),
+        output: String::new(),
+        collection: ProcessCollection::Collected { forced: false },
+        process: Some(crate::supervisor::ExecProcess {
+            leader,
+            started_micros: None,
+        }),
+    };
+    follow.end(finished(leader));
+
+    tokio::time::sleep(SETTLE_PROBE * 6).await;
+    assert_eq!(
+        Arc::strong_count(&held),
+        2,
+        "kept while the collection is unconfirmed"
+    );
+
+    durio_platform::current()
+        .signal_process(job, durio_platform::GroupSignal::Kill)
+        .unwrap();
+    for _ in 0..200 {
+        if Arc::strong_count(&held) == 1 {
+            break;
+        }
+        tokio::time::sleep(SETTLE_PROBE).await;
+    }
+    assert_eq!(
+        Arc::strong_count(&held),
+        1,
+        "released once its group and session are empty"
+    );
+    let collected = fx
+        .store
+        .lock()
+        .unwrap()
+        .terminal_instance_for_test(instance_id)
+        .unwrap();
+    assert!(matches!(
+        collected.collection,
+        Some(ProcessCollection::Collected { .. })
+    ));
+
+    // 收束已确认的实例：结局记下时即放开。
+    let released = Arc::new(());
+    let at_once = Follow {
+        instance_id: "synthetic-run-instance-2".into(),
+        hold: Mutex::new(Some(Box::new(released.clone()))),
+        ..follow
+    };
+    at_once.end(ExecOutcome::StartFailed("never started".into()));
+    assert_eq!(Arc::strong_count(&released), 1);
 }

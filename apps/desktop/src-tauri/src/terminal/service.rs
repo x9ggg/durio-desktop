@@ -28,13 +28,14 @@ use crate::store::CoreStore;
 
 /// 核对的间隔与就绪的期限：期限内没核对到就绪为启动中，之后为未确认。
 #[cfg(not(test))]
-const PROBE_INTERVAL: Duration = Duration::from_millis(500);
+pub(super) const PROBE_INTERVAL: Duration = Duration::from_millis(500);
 #[cfg(not(test))]
 const READY_DEADLINE: Duration = Duration::from_secs(60);
 #[cfg(test)]
-const PROBE_INTERVAL: Duration = Duration::from_millis(50);
+pub(super) const PROBE_INTERVAL: Duration = Duration::from_millis(50);
+/// 测试里比实际短，但留出负载下拉起监督器与合成服务的余量（Run 的 `dev_server` 等到此刻才说未确认）。
 #[cfg(test)]
-const READY_DEADLINE: Duration = Duration::from_secs(1);
+const READY_DEADLINE: Duration = Duration::from_secs(3);
 /// 一次连接或 HTTP 应答最多等这么久。
 const ANSWER_WAIT: Duration = Duration::from_secs(2);
 

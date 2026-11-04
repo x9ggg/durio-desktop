@@ -181,6 +181,7 @@ impl Host {
             supervisors,
             toolchain: toolchain.clone(),
             buffers: buffers.clone(),
+            terminals: terminals.clone(),
             model: selected.service,
             gateway: gateway.link(),
             frames,

@@ -40,6 +40,7 @@ const instance = (over: Partial<TerminalInstanceView> = {}): TerminalInstanceVie
   collection: null,
   access: [],
   restartPending: false,
+  owner: { kind: 'user' },
   ...over,
 });
 
@@ -435,4 +436,31 @@ test('the run form starts a dev server with its port; an invalid port is only sh
   assert.deepEqual(requests, []);
   await panel.submit('pnpm dev', { kind: 'pipes' }, '5173');
   assert.deepEqual(requests, [{ command: 'pnpm dev', mode: { kind: 'pipes' }, servicePort: 5173 }]);
+});
+
+test('票 65: a dev server an agent started belongs to its run until the run ends and cannot be restarted here', () => {
+  const ready: ServiceState = { state: 'ready', url: 'http://127.0.0.1:5173/' };
+  const owned = served(ready, '127.0.0.1:5173', { owner: { kind: 'run', runId: 'run-7' } });
+  assert.deepEqual(serviceStatus(owned), {
+    tone: 'ok',
+    label: '就绪',
+    detail:
+      '端口 5173 · 本机监听例外：入站，仅此端口，至 Run run-7 结束 · 由 Run run-7 的 Agent 启动，' +
+      'Run 结束且未被接管时随之收束 · 本实例监听 127.0.0.1:5173 并已应答 HTTP · http://127.0.0.1:5173/',
+  });
+  const controls = terminalControls(owned);
+  assert.equal(controls.restart, false, 'restarting would take it over from the run');
+  assert.equal(controls.stop, true, 'the user can still stop it');
+  assert.equal(controls.browser, true);
+  assert.equal(
+    terminalControls(
+      served(ready, '127.0.0.1:5173', {
+        owner: { kind: 'run', runId: 'run-7' },
+        endedAt: 5,
+        collection: { state: 'collected', forced: false },
+        state: { state: 'exited', exit: null },
+      }),
+    ).restart,
+    false,
+  );
 });

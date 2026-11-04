@@ -71,7 +71,12 @@ export function serviceStatus(view: TerminalView): ServiceStatus | undefined {
   const service = view.service;
   if (!service) return undefined;
   const [tone, label, detail] = serviceText(service);
-  const exception = `端口 ${service.port} · 本机监听例外：入站，仅此端口，至本实例结束`;
+  const owner = view.instance.owner;
+  const exception =
+    owner.kind === 'run'
+      ? `端口 ${service.port} · 本机监听例外：入站，仅此端口，至 Run ${owner.runId} 结束 · ` +
+        `由 Run ${owner.runId} 的 Agent 启动，Run 结束且未被接管时随之收束`
+      : `端口 ${service.port} · 本机监听例外：入站，仅此端口，至本实例结束`;
   return { tone, label, detail: `${exception} · ${detail}` };
 }
 
@@ -102,7 +107,7 @@ export function startRequest(command: string, mode: TerminalMode, port: string):
 
 /**
  * 可用操作：输入只对仍在运行的实例；停止只发一次；重启要等旧实例的进程组确认收束（运行中的由宿主先停止）；
- * 打开浏览器只对仍在运行、已就绪的开发服务器。
+ * Run 的 Agent 启动的实例不在这里重启（那等于从 Run 接管，票 66）；打开浏览器只对仍在运行、已就绪的开发服务器。
  */
 export function terminalControls(view: TerminalView) {
   const instance = view.instance;
@@ -111,7 +116,7 @@ export function terminalControls(view: TerminalView) {
   return {
     input: live,
     stop: live && !stopping,
-    restart: live ? !stopping : instance.collection?.state === 'collected',
+    restart: instance.owner.kind === 'user' && (live ? !stopping : instance.collection?.state === 'collected'),
     /** 开发服务器仍在运行且就绪时，由宿主在外部浏览器打开它的实际地址。 */
     browser: live && view.service?.state.state === 'ready',
   };

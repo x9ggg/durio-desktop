@@ -484,3 +484,38 @@ fn removing_a_rule_hides_it_bumps_the_rule_version_and_keeps_its_history() {
     assert_eq!(history, 1, "the rule's history is kept");
     assert_eq!(fx.store.remove_workspace_rule(9999).unwrap(), None);
 }
+
+/// 票 65：批准监听例外时保存的规则是该端口的监听（`localhost:<端口>`），按原动作读回，供之后的 Run 重验。
+#[test]
+fn an_approved_listen_exception_can_be_saved_as_a_rule_for_that_port() {
+    let mut fx = fx();
+    accept(&mut fx, "r1");
+    let tool = call(&mut fx, "r1", 1);
+    let port = Resource {
+        requested: "localhost:4173".into(),
+        resolved: "localhost:4173".into(),
+        action: AccessAction::Listen,
+        identity: "tcp:4173".into(),
+    };
+    let id = request(&mut fx, "r1", &tool, std::slice::from_ref(&port));
+
+    fx.store
+        .decide_approval(&id, &approve(true))
+        .unwrap()
+        .unwrap();
+
+    let workspace = fx.workspace_id.clone();
+    let (version, rules) = fx.store.workspace_rules(&workspace).unwrap();
+    assert_eq!(version, 1);
+    let [rule] = &rules[..] else {
+        panic!("one rule: {rules:?}");
+    };
+    assert_eq!(
+        (rule.path.as_str(), rule.action),
+        ("localhost:4173", AccessAction::Listen)
+    );
+    assert_eq!(
+        fx.store.approved_resources("r1").unwrap(),
+        [(id, vec![port])]
+    );
+}

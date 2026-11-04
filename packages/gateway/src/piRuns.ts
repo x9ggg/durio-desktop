@@ -5,7 +5,8 @@
 // `bash` 经 BashOperations 委派给宿主执行（票 45，Host Tool Execution）：Gateway 不自行运行命令，
 // 也不把 Pi 给的工作目录与 Gateway 环境交出去；宿主在本 Run 的 Workspace 内以自己构造的环境执行。
 // 票 61：read／write／edit／ls 的文件动作经 Operations、grep／find 整体换成宿主工具，同样交给宿主（[`hostFileTools`]）；
-// 只启用这七个工具，Gateway 不执行项目程序、不下载工具。
+// 票 65：宿主内置工具 `dev_server`（[`devServerTool`]）启动、停止或查看本 Run 的长期开发服务器，同样交给宿主。
+// 只启用这八个工具，Gateway 不执行项目程序、不下载工具。
 // 宿主只交回完整输出的 Blob 引用；Gateway 经读取短连接取回并核对后才交给 Pi，取不回时报告宿主并中止本 Run。
 // 票 57：bash 多两个参数——命令需要的 Workspace 之外资源（`access`）与用途（`purpose`）。它们只是请求，原样交给宿主；
 // 是否执行由宿主按有效授权与用户的批准决定，Gateway 不做判断。
@@ -37,6 +38,7 @@ import {
   type ToolExecResult,
 } from '@durio/protocol';
 import type { RunCommand, SendEvent } from './control.ts';
+import { devServerTool } from './devServer.ts';
 import { hostFileTools } from './fileTools.ts';
 import {
   askHost,
@@ -76,13 +78,14 @@ const SETTINGS = {
 } as const;
 
 /** 本 Run 启用的工具：都经宿主执行。 */
-const HOST_TOOLS = ['bash', 'read', 'write', 'edit', 'ls', 'grep', 'find'] as const;
+const HOST_TOOLS = ['bash', 'read', 'write', 'edit', 'ls', 'grep', 'find', 'dev_server'] as const;
 
 const SYSTEM_PROMPT =
   "You are the durio coding agent working in this run's workspace. Your tools run through the durio host: " +
   '`read`, `write`, `edit` and `ls` work on files, `grep` and `find` search them, and `bash` runs a shell command ' +
   'and returns its combined output and exit code. A non-zero exit code means the command failed. Use the file ' +
-  'tools to create and change files, and `bash` to install, test, build or run. Everything can only reach the ' +
+  'tools to create and change files, `bash` to install, test, build or run, and `dev_server` to start a development ' +
+  'server that keeps running in the background until the run ends. Everything can only reach the ' +
   'workspace and the registered toolchain; a file tool given a path outside the workspace asks the user first, ' +
   'and a command that needs another path must list it in `access` and say why in `purpose`. The user decides; ' +
   'if access is refused the tool fails with the reason. Answer in plain text when no tool is needed.';
@@ -242,6 +245,7 @@ async function createSession(command: StartRun, home: string, link: HostLink): P
         hostShell(link.runId, callId, link.waiters, link.events, link.outputs, declared),
       ),
       ...hostFileTools(cwd, link),
+      devServerTool(link),
     ],
     sessionManager: priorTurns(cwd, command.context.history, route.id),
     settingsManager: SettingsManager.inMemory(SETTINGS),

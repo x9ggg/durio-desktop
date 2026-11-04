@@ -19,6 +19,7 @@
 // 票 58：`held` 的场景在提出调用的事件流开头停住，直到测试 POST `/__fake/release`（模型调用在途的可控夹具）。
 // 票 61：场景可以提出 Pi 的其他工具（`tool` 与 `args`，如 write／edit／read／ls／grep／find），并以 `next` 串成任意长的
 // 调用链：每个结果按链上同一 call_id 的场景核对，符合后提出链上的下一个调用，链尾给出最终回复。
+// 票 65：`dev_server` 场景在用户消息 `durio-port=<端口>` 给出的端口上启动 Workspace 里的合成服务 `serve.pl`。
 import http from 'node:http';
 import https from 'node:https';
 
@@ -115,6 +116,35 @@ const FILE_SCENARIOS = {
     args: { path: '../durio-outside/fifo' },
     accepts: () => false,
     reply: 'SYNTHETIC_UNREACHABLE',
+  },
+};
+
+/** 票 65：用户消息里 `durio-port=<端口>` 给出的端口。 */
+const portOf = (body) => Number(/durio-port=(\d+)/.exec(body)?.[1] ?? 0);
+/** 在该端口上启动合成服务（监听 `host`）；`before` 是服务之前在同一命令里先做的事。 */
+const serving =
+  (before = '', host = '127.0.0.1') =>
+  (body) => ({
+    action: 'start',
+    command: `${before}exec /usr/bin/perl serve.pl ${host} ${portOf(body)}`,
+    port: portOf(body),
+    purpose: 'Serve the app so it can be opened in a browser.',
+  });
+
+/** 票 65 开发服务器场景：Agent 经宿主工具 `dev_server` 启动服务，等它就绪后回复。 */
+const SERVICE_SCENARIOS = {
+  'dev-server': {
+    tool: 'dev_server',
+    args: serving(),
+    accepts: has('已就绪', 'http://127.0.0.1:'),
+    reply: 'SYNTHETIC_DEV_SERVER_READY',
+  },
+  // 服务监听在通配地址（超出本机例外）：宿主不认它就绪。任何结果都接受，最终回复原样带回 Pi 收到的结果。
+  'unready-dev-server': {
+    tool: 'dev_server',
+    args: serving('', '0.0.0.0'),
+    accepts: () => true,
+    reply: (output) => `SYNTHETIC_DEV_SERVER_RESULT ${output}`,
   },
 };
 
@@ -228,6 +258,7 @@ export const TOOL_SCENARIOS = {
     reply: outsideReply,
   },
   ...FILE_SCENARIOS,
+  ...SERVICE_SCENARIOS,
 };
 
 export const SCENARIOS = [

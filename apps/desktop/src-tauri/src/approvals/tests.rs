@@ -206,3 +206,46 @@ fn a_saved_rule_applies_only_while_its_path_still_resolves_to_itself_outside_den
         "{redirected}"
     );
 }
+
+/// 票 65：监听例外的资源是一个 loopback 端口（`localhost:<端口>`），不是路径：解析不碰文件系统，对象就是端口本身，
+/// 只由放行了同一端口的授权覆盖；加入授权只放行该端口；保存的规则按端口重验。读写声明不会因此得到监听。
+#[test]
+fn a_listen_exception_is_one_loopback_port_covered_and_widened_only_by_that_port() {
+    let fx = fx();
+    let [resource] = fx
+        .resolve("localhost:4173", AccessAction::Listen)
+        .unwrap()
+        .try_into()
+        .unwrap();
+    assert_eq!(resource.requested, "localhost:4173");
+    assert_eq!(resource.resolved, "localhost:4173");
+    assert_eq!(resource.action, AccessAction::Listen);
+    assert!(still_same(&resource, &fx.workspace));
+    for wrong in [
+        "localhost:0",
+        "localhost:65536",
+        "localhost:x",
+        "0.0.0.0:4173",
+        "4173",
+    ] {
+        let refused = fx.resolve(wrong, AccessAction::Listen).unwrap_err();
+        assert!(refused.contains(wrong), "{wrong}: {refused}");
+    }
+
+    let mut granted = grant(&[&fx.root], &[&fx.root]);
+    assert!(!covered(&granted, &resource), "paths never cover a port");
+    granted.listen = vec![4174];
+    assert!(!covered(&granted, &resource), "another port");
+    extend(&mut granted, "localhost:4173", AccessAction::Listen);
+    assert_eq!(granted.listen, [4174, 4173]);
+    assert_eq!(granted.read_write, [text(&fx.root)]);
+    assert_eq!(granted.read_only, [text(&fx.root)]);
+    assert!(covered(&granted, &resource));
+
+    let mut paths = grant(&[], &[]);
+    extend(&mut paths, &text(&fx.outside), AccessAction::Write);
+    assert!(paths.listen.is_empty(), "a write gives no listen");
+
+    assert_eq!(rule_problem("localhost:4173", &fx.denied()), None);
+    assert!(rule_problem("localhost:0", &fx.denied()).is_some());
+}

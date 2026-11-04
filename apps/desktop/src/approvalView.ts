@@ -22,7 +22,11 @@ export type ApprovalShown = {
   open: boolean;
 };
 
-const ACTION: Record<AccessAction, string> = { read: '只读＋执行', write: '读写' };
+const ACTION: Record<AccessAction, string> = {
+  read: '只读＋执行',
+  write: '读写',
+  listen: '入站监听（仅此端口，至 Run 结束）',
+};
 
 /** 一行带语气的文字；`TEXT` 是各语气的文字颜色类。 */
 export type ToneText = { tone: Tone; text: string };

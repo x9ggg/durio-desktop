@@ -40,6 +40,8 @@ struct Fx {
     withhold_cancels: Arc<std::sync::atomic::AtomicBool>,
     /// 宿主写入前门控所用的未保存缓冲（票 51）。
     buffers: Arc<crate::buffers::Buffers>,
+    /// 终端实例（票 64）；Agent 经 `dev_server` 启动的服务实例也在其中（票 65）。
+    terminals: Arc<crate::terminal::Terminals>,
 }
 
 #[derive(Clone, Copy)]
@@ -179,12 +181,28 @@ async fn fx_supervised(
         store.clone(),
         Arc::new(move |event| gate_sink.lock().unwrap().push(event)),
     );
+    let supervisors = Arc::new(supervisors);
+    let home = durio_platform::Platform::user_home(&durio_platform::current()).unwrap();
+    let workbench = Arc::new(crate::workspace::Workbench::new(
+        store.clone(),
+        crate::workspace::ProtectedDirs::new(&home, area.root()),
+    ));
+    let terminal_sink = events.clone();
+    let terminals = crate::terminal::Terminals::new(crate::terminal::TerminalDeps {
+        store: store.clone(),
+        supervisors: supervisors.clone(),
+        toolchain: toolchain.clone(),
+        workbench,
+        notify: Arc::new(move |event| terminal_sink.lock().unwrap().push(event)),
+        open_url: Arc::new(|_| Ok(())),
+    });
     let manager = RunManager::start(RunDeps {
         store: store.clone(),
         blobs: Arc::new(BlobStore::new(area)),
-        supervisors: Arc::new(supervisors),
+        supervisors,
         toolchain,
         buffers: buffers.clone(),
+        terminals: terminals.clone(),
         model,
         gateway: gateway.link(),
         frames: frames_rx,
@@ -217,6 +235,7 @@ async fn fx_supervised(
         frames,
         withhold_cancels,
         buffers,
+        terminals,
     }
 }
 
@@ -242,8 +261,11 @@ async fn fx() -> Fx {
 }
 
 impl Drop for Fx {
+    /// 用例在服务实例收束之前失败时，执行监督器随运行时被强制结束，实例的进程来不及收束：按记录的组长收回（票 65）。
     fn drop(&mut self) {
         crate::test_support::kill_fakes(&self.data);
+        let store = self.store.lock().unwrap_or_else(|e| e.into_inner());
+        crate::test_support::kill_unended_terminals(&store);
     }
 }
 
@@ -3456,5 +3478,6 @@ mod controls;
 mod files;
 mod pause;
 mod replay;
+mod services;
 mod stop;
 mod turns;

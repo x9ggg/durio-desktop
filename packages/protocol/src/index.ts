@@ -1,6 +1,6 @@
 // 由 crates/protocol 生成，勿手改；更新请运行 `pnpm protocol:gen`。
 
-export const PROTOCOL_VERSION = 7;
+export const PROTOCOL_VERSION = 8;
 export const ENV_SOCKET = "DURIO_CONTROL_SOCKET";
 export const ENV_TOKEN = "DURIO_CONTROL_TOKEN";
 export const ENV_INSTANCE = "DURIO_GATEWAY_INSTANCE";
@@ -44,7 +44,7 @@ access: Array<RequestedAccess>,
 /**
  * 模型给出的用途说明，只作展示，不构成授权。
  */
-purpose: string, } | { "type": "fileOpRequested", callId: string, modelCallId: string, tool: FileTool, step: number, last: boolean, op: FileOp, } | { "type": "toolExecCancelled", callId: string, } | { "type": "toolOutputUnreadable", callId: string, detail: string, };
+purpose: string, } | { "type": "fileOpRequested", callId: string, modelCallId: string, tool: FileTool, step: number, last: boolean, op: FileOp, } | { "type": "serviceRequested", callId: string, modelCallId: string, request: ServiceRequest, } | { "type": "toolExecCancelled", callId: string, } | { "type": "toolOutputUnreadable", callId: string, detail: string, };
 
 /**
  * Provider 的文件工具（票 61）：read／write／edit／ls 是 Pi 自己的工具（文件动作经宿主），grep／find 是宿主工具。
@@ -58,14 +58,20 @@ export type FileTool = "read" | "write" | "edit" | "ls" | "grep" | "find";
 export type FileOp = { "kind": "read", path: string, } | { "kind": "write", path: string, content: string, } | { "kind": "list", path: string, } | { "kind": "grep", pattern: string, path: string, glob: string | null, ignoreCase: boolean, literal: boolean, context: number, limit: number, } | { "kind": "find", pattern: string, path: string, limit: number, } | { "kind": "abandon", detail: string, };
 
 /**
+ * 开发服务器工具（票 65）的一次请求。`stop`／`status` 只作用于本 Run 启动的实例。
+ */
+export type ServiceRequest = { "action": "start", command: string, port: number, purpose: string, } | { "action": "stop", instanceId: string, } | { "action": "status", instanceId: string, };
+
+/**
  * 命令声明需要的一项资源：路径（相对路径按本 Run 的 Workspace 根解析）与动作（票 08、票 57）。
  */
 export type RequestedAccess = { path: string, action: AccessAction, };
 
 /**
- * 对一项资源的动作：`read` 为只读＋执行，`write` 为读写（含其下内容）。
+ * 对一项资源的动作：`read` 为只读＋执行，`write` 为读写（含其下内容）；`listen` 为在 loopback 端口上监听并接受
+ * 入站连接（票 65，资源写作 `localhost:<端口>`，只由宿主为开发服务器提出）。
  */
-export type AccessAction = "read" | "write";
+export type AccessAction = "read" | "write" | "listen";
 
 /**
  * Gateway 当前实际具备的能力。没有接入的 Agent Provider 不出现在列表里。
@@ -1061,7 +1067,17 @@ access: Array<GrantedAccess>,
 /**
  * 仍在运行，而此刻形成的有效授权比它启动时的大：它仍按启动时的边界运行，新授权要重启才生效（票 57）。
  */
-restartPending: boolean, };
+restartPending: boolean, 
+/**
+ * 实例归属（票 65）：用户在工作台启动的，或某个 Run 的 Agent 经宿主工具 `dev_server` 启动的。
+ */
+owner: InstanceOwner, };
+
+/**
+ * 进程实例归属谁（票 65；票 66 再加 Background Job）。Run 的实例在该 Run 结束且未被接管时随之收束，不能在工作台
+ * 重启；监听例外与写入归属都属于该 Run。
+ */
+export type InstanceOwner = { "kind": "user" } | { "kind": "run", runId: string, };
 
 export type TerminalState = { "state": "starting" } | { "state": "running" } | { "state": "exited", exit: ExecExit | null, } | { "state": "startFailed", detail: string, } | { "state": "lost", detail: string, };
 

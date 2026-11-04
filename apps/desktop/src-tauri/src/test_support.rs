@@ -502,3 +502,54 @@ pub async fn registered_toolchain(
     );
     std::sync::Arc::new(toolchain)
 }
+
+// ---- 开发服务器（票 65） ----
+
+/// 合成的开发服务器：在 `$1:$2` 监听，对每个连接读一行请求、在 stdout 记一行 `request` 并回一个 HTTP 应答；
+/// Workspace 里出现 `stop-serving` 后，下一个连接应答完即正常退出。只用系统自带的 perl，不联网、不装依赖。
+pub const SERVE_PL: &str = r#"use IO::Socket::INET;
+my $s = IO::Socket::INET->new(LocalAddr => $ARGV[0], LocalPort => $ARGV[1], Listen => 5, ReuseAddr => 1)
+    or die "listen: $!\n";
+print "listening on $ARGV[0]:$ARGV[1]\n";
+STDOUT->flush;
+while (my $c = $s->accept) {
+    my $request = <$c>;
+    print "request\n";
+    STDOUT->flush;
+    print $c "HTTP/1.0 200 OK\r\nContent-Length: 2\r\n\r\nok";
+    close $c;
+    exit 0 if -e "stop-serving";
+}
+"#;
+
+/// 此刻未被占用的 loopback 端口。
+pub fn free_port() -> u16 {
+    std::net::TcpListener::bind("127.0.0.1:0")
+        .unwrap()
+        .local_addr()
+        .unwrap()
+        .port()
+}
+
+/// 连上 `port` 并读回应答（无关服务仍在原样服务）。
+pub fn answer_from(port: u16) -> String {
+    use std::io::Read;
+    let mut stream = std::net::TcpStream::connect(("127.0.0.1", port)).unwrap();
+    stream
+        .set_read_timeout(Some(std::time::Duration::from_secs(5)))
+        .unwrap();
+    let mut text = String::new();
+    let _ = stream.read_to_string(&mut text);
+    text
+}
+
+/// 仍未记下结局的终端实例：按记录的组长收回组与会话里的进程（测试失败时不留孤儿）。
+pub fn kill_unended_terminals(store: &crate::store::CoreStore) {
+    let platform = durio_platform::current();
+    for leader in store.unended_terminal_leaders_for_test() {
+        let _ = platform.signal_process_group(leader, durio_platform::GroupSignal::Kill);
+        for pid in platform.session_members(leader).unwrap_or_default() {
+            let _ = platform.signal_process(pid, durio_platform::GroupSignal::Kill);
+        }
+    }
+}

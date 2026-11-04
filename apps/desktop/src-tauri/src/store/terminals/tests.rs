@@ -34,6 +34,7 @@ fn begin(fx: &mut Fx, session: &str, instance: &str) {
                 session_id: session,
                 grant: &grant("/w"),
                 access: &[],
+                run_id: None,
             },
         )
         .unwrap();
@@ -73,6 +74,7 @@ fn a_session_reads_back_with_its_latest_instance_and_a_restart_adds_the_next_one
             session_id: "s1",
             grant: &grant("/w2"),
             access: std::slice::from_ref(&rule),
+            run_id: None,
         })
         .unwrap();
 
@@ -212,6 +214,7 @@ fn a_dev_server_keeps_its_port_and_only_the_first_ready_address_of_each_instance
         session_id: "s1",
         grant: &granted,
         access: &[],
+        run_id: None,
     };
     fx.store
         .begin_terminal(
@@ -248,4 +251,42 @@ fn a_dev_server_keeps_its_port_and_only_the_first_ready_address_of_each_instance
         "a restarted instance has not been ready yet"
     );
     assert_eq!(latest(&fx, "plain").service, None);
+}
+
+/// 票 65：Agent 经 `dev_server` 启动的实例记下它属于哪个 Run，读回为该 Run 的实例；用户启动的属于用户。
+#[test]
+fn an_instance_started_for_a_run_reads_back_as_owned_by_that_run() {
+    use crate::store::runs::tests::accept;
+    use durio_protocol::terminal::InstanceOwner;
+    let mut fx = fx();
+    accept(&mut fx, "r1");
+    let workspace_id = fx.workspace_id.clone();
+    let granted = grant("/w");
+    fx.store
+        .begin_terminal(
+            &NewSession {
+                id: "s1",
+                workspace_id: &workspace_id,
+                command: "pnpm dev",
+                pty: false,
+                service_port: Some(5173),
+            },
+            &NewInstance {
+                id: "i1",
+                session_id: "s1",
+                grant: &granted,
+                access: &[],
+                run_id: Some("r1"),
+            },
+        )
+        .unwrap();
+    begin(&mut fx, "mine", "m1");
+
+    assert_eq!(
+        latest(&fx, "s1").view.instance.owner,
+        InstanceOwner::Run {
+            run_id: "r1".into()
+        }
+    );
+    assert_eq!(latest(&fx, "mine").view.instance.owner, InstanceOwner::User);
 }

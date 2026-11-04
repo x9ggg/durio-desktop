@@ -30,6 +30,10 @@
 //! - 文件工具（票 61，[`files`]）：Pi 的 read／write／edit／ls 经 Operations、替换的 grep／find 把文件动作一步一步交给
 //!   宿主；每一步与 shell 命令走同一条路径（登记、授权、暂停、写入保护、派发点、记录），交出的是宿主生成的固定程序
 //!   命令。写入步先经未保存缓冲的门控（票 51），期间该文件显示为 durio 正在修改（票 52），再取得写入归属与基线。
+//! - 开发服务器（票 65 方案 A，[`services`]）：宿主内置工具 `dev_server` 的启动与 shell 命令走同一条路径（登记、
+//!   监听例外的审批、暂停、写入归属、派发点核对、记录），交出的是归属本 Run 的长期服务实例（[`crate::terminal`]），
+//!   在就绪、失败或核对期限到达时回复，服务继续运行；Run 结束时（与在途命令同一处）收束它，收束确认之前它持有本 Run
+//!   的写入归属。停止与查看只作用于本 Run 的实例。
 //! - UI 读到的 Run、请求与响应全部来自核心库与 Blob 库。
 
 use std::collections::{HashMap, HashSet};
@@ -44,8 +48,9 @@ use durio_protocol::app::{
     WorkspaceRuleView, WorkspaceRules,
 };
 use durio_protocol::control::{
-    AgentProvider, GatewayFrame, HostFrame, PI_SDK_PROVIDER, PriorTurn, ProviderStage,
-    RequestedAccess, RunContext, RunEvent, RunModel, RunOutcome, ToolExecResult, ToolOutputRef,
+    AccessAction, AgentProvider, GatewayFrame, HostFrame, PI_SDK_PROVIDER, PriorTurn,
+    ProviderStage, RequestedAccess, RunContext, RunEvent, RunModel, RunOutcome, ServiceRequest,
+    ToolExecResult, ToolOutputRef,
 };
 use durio_protocol::supervisor::{ExecExit, ProcessCollection};
 use tokio::net::UnixStream;
@@ -207,6 +212,8 @@ pub struct RunDeps {
     pub toolchain: Arc<Toolchain>,
     /// 未保存缓冲（票 51）：受管写入覆盖文件前的门控。
     pub buffers: Arc<crate::buffers::Buffers>,
+    /// 终端实例（票 64）：Agent 经 `dev_server` 启动的服务实例也是其中之一，归属该 Run（票 65）。
+    pub terminals: Arc<crate::terminal::Terminals>,
     pub notify: Box<dyn Fn(UiEvent) + Send + Sync>,
 }
 
@@ -229,6 +236,8 @@ pub struct RunManager {
     buffers: Arc<crate::buffers::Buffers>,
     /// durio 正在修改的文件，按 Workspace（票 52、票 61）。
     busy: files::BusyMap,
+    /// 终端实例；本 Run 的开发服务器实例在其中（票 65）。
+    terminals: Arc<crate::terminal::Terminals>,
     /// 中继每记下一次模型调用记录、或有 Run／ToolCall 被停止时加一；准备中的 ToolCall 等它后重新核对。
     progress: watch::Sender<u64>,
     notify: Notify,
@@ -515,6 +524,8 @@ struct ToolRequest {
     purpose: String,
     /// 文件工具的这一步；shell 命令为 None。
     file: Option<files::FileStep>,
+    /// 开发服务器工具 `dev_server` 的请求（票 65）；其他工具为 None。
+    service: Option<ServiceRequest>,
 }
 
 /// 要记下的 ToolCall 结束事实：实际结局、完整输出、Provider 是否请求过停止、宿主为何要求停止，以及命令进程组的
@@ -551,6 +562,8 @@ struct PreparedTool {
     scope: RunScope,
     redactor: Redactor,
     supervisor: SupervisorSlot,
+    /// 拉起执行监督器时用的身份：本 Run；开发服务器的启动是新实例的身份（它有自己的执行监督器，票 65）。
+    spawn_as: String,
     /// 命令声明的资源（票 57），交出前再核对。
     declared: Vec<Resource>,
     write: WriteSlot,
@@ -576,8 +589,25 @@ struct ReadyTool {
     supervisor: Arc<Supervisor>,
     /// 宿主为该命令构造的环境与有效授权。
     authorized: Authorized,
+    /// 其中默认范围之外的部分及来源。
+    access: Vec<GrantedAccess>,
     /// 命令执行期间持有本 Run 的写入归属；收束未确认时一直持有到核对为止。
     write: WriteSlot,
+}
+
+/// 记下结局所需的 ToolCall 身份与脱敏器。
+struct Done<'a> {
+    tool_call_id: &'a str,
+    redactor: &'a Redactor,
+}
+
+impl ReadyTool {
+    fn as_done(&self) -> Done<'_> {
+        Done {
+            tool_call_id: &self.tool_call_id,
+            redactor: &self.redactor,
+        }
+    }
 }
 
 /// 收束未确认的一条命令：所属 Run、ToolCall、可核对的进程组（身份不明时为 None），以及是否已强制终止过。
@@ -655,6 +685,7 @@ impl RunManager {
             writes: WriteCoordinator::new(),
             buffers: deps.buffers,
             busy: Default::default(),
+            terminals: deps.terminals,
             progress: watch::channel(0).0,
             notify: Arc::from(deps.notify),
             runtime: tokio::runtime::Handle::current(),
@@ -1107,6 +1138,7 @@ impl RunManager {
                     tool.sources.push(source.clone());
                 }
                 self.revoke_source(&mut tools, source);
+                self.terminals.revoke_approval(approval_id);
             }
             decided
         };
@@ -1470,22 +1502,27 @@ impl RunManager {
                 self.changed(run_id);
             }
             RunEvent::Output { delta } => self.on_output(run_id, &delta),
-            RunEvent::ToolExecRequested {
-                call_id,
-                model_call_id,
-                command,
-                access,
-                purpose,
-            } => self.receive_tool(ToolRequest {
-                run_id: run_id.to_owned(),
-                call_id,
-                model_call_id,
-                tool: SHELL_TOOL,
-                command,
-                access,
-                purpose,
-                file: None,
-            }),
+            requested @ (RunEvent::ToolExecRequested { .. }
+            | RunEvent::FileOpRequested { .. }
+            | RunEvent::ServiceRequested { .. }) => {
+                self.receive_tool(self.tool_request(run_id, requested));
+            }
+            RunEvent::ToolExecCancelled { call_id } => self.cancel_tool(run_id, &call_id),
+            RunEvent::ToolOutputUnreadable { call_id, detail } => {
+                self.on_unreadable_output(run_id, &call_id, &detail);
+            }
+            RunEvent::Finished { outcome } if self.is_live(run_id) => {
+                let (status, output) = status_of(outcome);
+                self.end_run(run_id, &status, output.as_deref());
+                self.changed(run_id);
+            }
+            _ => eprintln!("[durio] 忽略与执行中 Run 无关的 Gateway 事件"),
+        }
+    }
+
+    /// Provider 的工具请求成为宿主的请求：shell 命令、文件工具的一步（票 61）或开发服务器请求（票 65）。
+    fn tool_request(&self, run_id: &str, event: RunEvent) -> ToolRequest {
+        match event {
             RunEvent::FileOpRequested {
                 call_id,
                 model_call_id,
@@ -1500,18 +1537,31 @@ impl RunManager {
                     last,
                     op,
                 };
-                self.receive_tool(self.file_request(run_id, call_id, model_call_id, step));
+                self.file_request(run_id, call_id, model_call_id, step)
             }
-            RunEvent::ToolExecCancelled { call_id } => self.cancel_tool(run_id, &call_id),
-            RunEvent::ToolOutputUnreadable { call_id, detail } => {
-                self.on_unreadable_output(run_id, &call_id, &detail);
-            }
-            RunEvent::Finished { outcome } if self.is_live(run_id) => {
-                let (status, output) = status_of(outcome);
-                self.end_run(run_id, &status, output.as_deref());
-                self.changed(run_id);
-            }
-            _ => eprintln!("[durio] 忽略与执行中 Run 无关的 Gateway 事件"),
+            RunEvent::ServiceRequested {
+                call_id,
+                model_call_id,
+                request,
+            } => self.service_request(run_id, call_id, model_call_id, request),
+            RunEvent::ToolExecRequested {
+                call_id,
+                model_call_id,
+                command,
+                access,
+                purpose,
+            } => ToolRequest {
+                run_id: run_id.to_owned(),
+                call_id,
+                model_call_id,
+                tool: SHELL_TOOL,
+                command,
+                access,
+                purpose,
+                file: None,
+                service: None,
+            },
+            other => unreachable!("不是工具请求：{}", other.kind()),
         }
     }
 
@@ -1644,6 +1694,8 @@ impl RunManager {
     /// 结束 Run：先移出执行中的 Run（之后不会再有命令入队），再记录结束状态（输出脱敏），最后收束。
     fn end_run(&self, run_id: &str, status: &RunStatus, output: Option<&str>) {
         let run = self.gate.locked(|| unpoisoned(&self.live).remove(run_id));
+        // 本 Run 的开发服务器在 Run 记为终态之前开始收束（票 65）；收束确认之前它们持有本 Run 的写入归属。
+        self.terminals.end_run(run_id, RUN_ENDED);
         let redactor = run
             .as_ref()
             .map_or_else(|| self.redactor.clone(), |run| run.redactor.clone());
@@ -1671,6 +1723,8 @@ impl RunManager {
             running.map(|(_, tool)| tool.stop(why)).count()
         };
         self.end_waiting_file_calls(run_id, why);
+        // 本 Run 的开发服务器实例：没有被接管（票 66），按原 Run 收束（票 65）。
+        self.terminals.end_run(run_id, why);
         self.wake_tools();
         if let Some(Ok(supervisor)) = run.as_ref().and_then(|r| r.supervisor.get()) {
             if in_flight == 0 {
@@ -1723,6 +1777,9 @@ impl RunManager {
     /// 结果先写入核心库再交还 Provider。必要记录失败按 Trace 缺口停止该 Run：不执行命令或不交出结果。
     async fn execute_tool(&self, request: &ToolRequest) -> ToolExecResult {
         match self.prepare_tool(request).await {
+            Ok(prepared) if request.service.is_some() => {
+                self.run_service_tool(request, prepared).await
+            }
             Ok(prepared) => self.run_tool(request, prepared).await,
             Err(refused) => refused,
         }
@@ -1745,11 +1802,13 @@ impl RunManager {
         let (write, busy) = self
             .write_slot(request, &tool_call_id, &redactor, &scope)
             .await?;
+        let (supervisor, spawn_as) = services::supervisor_for(request, slot);
         Ok(PreparedTool {
             tool_call_id,
             scope,
             redactor,
-            supervisor: slot,
+            supervisor,
+            spawn_as,
             declared,
             write,
             exec,
@@ -1783,15 +1842,24 @@ impl RunManager {
         scope: &RunScope,
     ) -> Result<(WriteSlot, Option<files::Busy>), ToolExecResult> {
         match &request.file {
-            None => Ok((
+            None if services::writes(request) => Ok((
                 self.write_batch(request, tool_call_id, redactor).await?,
                 None,
             )),
+            None => Ok((self.run_write_slot(&request.run_id)?, None)),
             Some(step) => {
                 self.file_write(request, step, tool_call_id, redactor, scope)
                     .await
             }
         }
+    }
+
+    /// 本 Run 的写入归属，不另取（不写入的步骤沿用它）。
+    fn run_write_slot(&self, run_id: &str) -> Result<WriteSlot, ToolExecResult> {
+        unpoisoned(&self.live)
+            .get(run_id)
+            .map(|run| run.write.clone())
+            .ok_or_else(|| failed("Run 不在执行中，命令未执行"))
     }
 
     /// 这次请求所属的 ToolCall：文件工具的后续步骤沿用已登记的那一个，否则登记（[`Self::registered`]）。
@@ -1837,16 +1905,7 @@ impl RunManager {
             redactor,
             ..
         } = prepared;
-        let (supervisor, authorized) = self
-            .authorize_tool(
-                key,
-                tool_call_id,
-                redactor,
-                scope,
-                &prepared.declared,
-                prepared.supervisor.clone(),
-            )
-            .await?;
+        let (supervisor, authorized, access) = self.authorize_tool(key, prepared).await?;
         #[cfg(test)]
         if let Some(seam) = self.authorized_seam.get() {
             seam(key);
@@ -1857,6 +1916,7 @@ impl RunManager {
             redactor: redactor.clone(),
             supervisor,
             authorized,
+            access,
             write: prepared.write.clone(),
         })
     }
@@ -1864,16 +1924,21 @@ impl RunManager {
     /// 基线已就绪之后、交出命令之前（票 55）：按现状确认隔离与工具链仍可用，取得本 Run 的执行监督器，以此刻的
     /// 有效授权（[`Self::effective`]）形成该命令的环境与授权，并与监督器、补充授权的来源一同记为该 ToolCall 的
     /// 执行身份。命令声明的资源（票 57）须仍是解析时的同一对象并在最终授权内，否则资源已变化、命令不执行。
-    /// 不可用时命令不执行；执行身份记不下来是必要记录失败，按缺口停止 Run。
+    /// 不可用时命令不执行；执行身份记不下来是必要记录失败，按缺口停止 Run。监听只放行该命令声明并核对过的端口
+    /// （票 65：只有开发服务器的启动声明它）。
     async fn authorize_tool(
         &self,
         key: &ToolKey,
-        tool_call_id: &str,
-        redactor: &Redactor,
-        scope: &RunScope,
-        declared: &[Resource],
-        slot: SupervisorSlot,
-    ) -> Result<(Arc<Supervisor>, Authorized), ToolExecResult> {
+        prepared: &PreparedTool,
+    ) -> Result<(Arc<Supervisor>, Authorized, Vec<GrantedAccess>), ToolExecResult> {
+        let PreparedTool {
+            tool_call_id,
+            scope,
+            redactor,
+            declared,
+            ..
+        } = prepared;
+        let slot = prepared.supervisor.clone();
         let run_id = &key.0;
         let basis = self.execution_basis().map_err(|why| {
             self.not_started(key, tool_call_id, redactor, format!("{why}，命令未执行"))
@@ -1885,7 +1950,7 @@ impl RunManager {
             why = self.until_halted(key) => {
                 return Err(self.not_started(key, tool_call_id, redactor, why));
             }
-            spawned = slot.get_or_init(|| async { self.supervisors.spawn(run_id).await.map(Arc::new) }) => {
+            spawned = slot.get_or_init(|| async { self.supervisors.spawn(&prepared.spawn_as).await.map(Arc::new) }) => {
                 spawned.clone()
             }
         };
@@ -1893,7 +1958,10 @@ impl RunManager {
             let detail = format!("执行监督器不可用，命令未执行：{e}");
             self.not_started(key, tool_call_id, redactor, detail)
         })?;
-        let Effective { authorized, access } = self
+        let Effective {
+            mut authorized,
+            access,
+        } = self
             .effective(run_id, scope, &basis)
             .map_err(|e| self.refuse_for_gap(run_id, &e))?;
         // 记下这份授权依赖的来源：此后的撤销在派发锁内据此拦下它（[`Self::halted`]）。
@@ -1911,13 +1979,18 @@ impl RunManager {
             );
             return Err(self.not_started(key, tool_call_id, redactor, detail));
         }
+        authorized.grant.listen = declared
+            .iter()
+            .filter(|resource| resource.action == AccessAction::Listen)
+            .filter_map(|resource| approvals::listen_port(&resource.resolved))
+            .collect();
         self.store()
             .and_then(|mut s| {
                 s.set_tool_call_executor(tool_call_id, supervisor.pid(), &authorized.grant, &access)
                     .map_err(|e| e.to_string())
             })
             .map_err(|e| self.refuse_for_gap(run_id, &format!("ToolCall 执行者写入失败：{e}")))?;
-        Ok((supervisor, authorized))
+        Ok((supervisor, authorized, access))
     }
 
     /// 本 Run 此刻的有效授权（票 08、票 57）：默认范围（Workspace、执行侧数据区、登记的工具链）＋本 Run 批准过且
@@ -1985,6 +2058,15 @@ impl RunManager {
         }
         let key = (request.run_id.clone(), request.call_id.clone());
         let refuse = |why: String| self.not_started(&key, tool_call_id, redactor, why);
+        let listens = request
+            .access
+            .iter()
+            .any(|a| a.action == AccessAction::Listen);
+        if listens && request.service.is_none() {
+            return Err(refuse(
+                "监听例外只能经 dev_server 启动开发服务器时请求，命令未执行".into(),
+            ));
+        }
         let basis = self
             .execution_basis()
             .map_err(|why| refuse(format!("{why}，命令未执行")))?;
@@ -1992,7 +2074,7 @@ impl RunManager {
             .effective(&request.run_id, scope, &basis)
             .map_err(|e| self.refuse_for_gap(&request.run_id, &e))?;
         let root = std::path::Path::new(&scope.workspace_root);
-        let declared = approvals::resolve(&request.access, root, &authorized.grant.denied)
+        let declared = services::declared(request, root, &authorized.grant.denied)
             .map_err(|why| refuse(files::unopenable(request, why)))?;
         let needed: Vec<Resource> = declared
             .iter()
@@ -2320,6 +2402,21 @@ impl RunManager {
         command: &str,
     ) -> Result<impl Future<Output = ExecOutcome> + use<>, Undispatched> {
         let supervisor = &ready.supervisor;
+        self.dispatch_with(key, |tool| {
+            let exec_id = supervisor.next_exec_id();
+            let outcome =
+                supervisor.exec(exec_id, command, &ready.workspace_root, &ready.authorized);
+            tool.exec = Some((supervisor.clone(), exec_id));
+            outcome
+        })
+    }
+
+    /// 派发点的核对：在派发锁内确认该 ToolCall 仍可继续、Run 没有暂停，再执行 `act`（同在锁内）。
+    fn dispatch_with<T>(
+        &self,
+        key: &ToolKey,
+        act: impl FnOnce(&mut ToolLife) -> T,
+    ) -> Result<T, Undispatched> {
         let mut tools = unpoisoned(&self.gate.tools);
         if let Some(why) = self.halted(&tools, key) {
             return Err(Undispatched::Halted(why));
@@ -2331,13 +2428,9 @@ impl RunManager {
         if let Some(checked) = self.dispatch_checked.get() {
             checked(key);
         }
-        let exec_id = supervisor.next_exec_id();
-        let outcome = supervisor.exec(exec_id, command, &ready.workspace_root, &ready.authorized);
-        tools
+        Ok(act(tools
             .get_mut(key)
-            .expect("halted 已核对该 ToolCall 仍在")
-            .exec = Some((supervisor.clone(), exec_id));
-        Ok(outcome)
+            .expect("halted 已核对该 ToolCall 仍在")))
     }
 
     fn register_tool(
@@ -2390,7 +2483,8 @@ impl RunManager {
                     let outcome = outcome.await;
                     let process = process_of(&outcome);
                     let (end, output) = tool_state(outcome);
-                    let result = self.finish_tool(&key, &ready, end, output.as_deref(), &process);
+                    let result =
+                        self.finish_tool(&key, &ready.as_done(), end, output.as_deref(), &process);
                     self.hold_if_unsettled(&key, &ready, process);
                     return result;
                 }
@@ -2401,7 +2495,7 @@ impl RunManager {
                 },
             };
             let end = ToolEnd::NotStarted { detail: why };
-            return self.finish_tool(&key, &ready, end, None, &None);
+            return self.finish_tool(&key, &ready.as_done(), end, None, &None);
         }
     }
 
@@ -2409,7 +2503,7 @@ impl RunManager {
     fn finish_tool(
         &self,
         key: &ToolKey,
-        ready: &ReadyTool,
+        ready: &Done<'_>,
         end: ToolEnd,
         output: Option<&str>,
         process: &Option<(Option<u32>, ProcessCollection)>,
@@ -2422,7 +2516,7 @@ impl RunManager {
             host_stop: self.host_stop(key),
             process: process.as_ref(),
         };
-        match self.record_tool_end(&key.0, &ready.tool_call_id, fact, &ready.redactor) {
+        match self.record_tool_end(&key.0, ready.tool_call_id, fact, ready.redactor) {
             Ok(saved) => {
                 self.remember_read(key, &end, saved.as_ref());
                 tool_reply(end, saved.as_ref())
@@ -2915,6 +3009,7 @@ fn redact_status(status: &RunStatus, redactor: &Redactor) -> RunStatus {
 
 mod files;
 mod pause;
+mod services;
 use pause::Parked;
 
 #[cfg(test)]

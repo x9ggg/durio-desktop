@@ -167,6 +167,7 @@ impl RunManager {
             purpose: command.clone(),
             command,
             file: Some(step),
+            service: None,
         }
     }
 

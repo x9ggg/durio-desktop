@@ -73,6 +73,14 @@ test('a waiting approval shows the actual resources, purpose, run, deadline and 
     [],
   );
   assert.deepEqual(same.resources, ['只读＋执行 · /x']);
+  const port = describeApproval(
+    approval(
+      { state: 'pending' },
+      { resources: [{ requested: 'localhost:5173', resolved: 'localhost:5173', action: 'listen' }] },
+    ),
+    [],
+  );
+  assert.deepEqual(port.resources, ['入站监听（仅此端口，至 Run 结束） · localhost:5173'], '票 65');
   assert.equal(same.purpose, '模型给出的用途（只作说明，不构成授权）：未说明');
 });
 

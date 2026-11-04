@@ -5,6 +5,8 @@
 //! - 批准作用于解析出的那个对象：执行前声明的路径仍须解析到同一实际路径、同一对象（[`still_same`]），
 //!   否则视为资源已变化，原操作不执行。
 //! - 保存的 Workspace 规则作用于保存时的实际路径：使用前重验它仍解析到自己、与禁区不重叠（[`rule_problem`]）。
+//! - 监听例外（票 65，`listen`）的资源不是路径，是一个 loopback 端口，写作 `localhost:<端口>`：不碰文件系统，对象就是
+//!   端口本身，只由放行了同一端口的授权覆盖（[`ExecutionGrant::listen`]）。
 
 use std::path::Path;
 
@@ -35,6 +37,9 @@ pub fn resolve(
     requested
         .iter()
         .map(|access| {
+            if access.action == AccessAction::Listen {
+                return listened(access);
+            }
             let real = real_path(&workspace_root.join(&access.path))
                 .map_err(|why| format!("{}：{why}", access.path))?;
             if let Some(zone) = overlapping(&real, denied) {
@@ -52,6 +57,25 @@ pub fn resolve(
             })
         })
         .collect()
+}
+
+/// 监听例外的端口：`localhost:<1–65535>`。
+pub fn listen_port(path: &str) -> Option<u16> {
+    path.strip_prefix("localhost:")?
+        .parse()
+        .ok()
+        .filter(|port| *port > 0)
+}
+
+fn listened(access: &RequestedAccess) -> Result<Resource, String> {
+    let port = listen_port(&access.path)
+        .ok_or_else(|| format!("{}：监听例外须写作 localhost:<1–65535 的端口>", access.path))?;
+    Ok(Resource {
+        requested: access.path.clone(),
+        resolved: access.path.clone(),
+        action: AccessAction::Listen,
+        identity: format!("tcp:{port}"),
+    })
 }
 
 fn real_path(path: &Path) -> Result<String, String> {
@@ -94,29 +118,44 @@ fn within(path: &str, root: &str) -> bool {
 
 /// 资源此刻仍是解析时的那个对象：声明的路径仍解析到同一实际路径，对象身份相同。
 pub fn still_same(resource: &Resource, workspace_root: &Path) -> bool {
+    if resource.action == AccessAction::Listen {
+        return true;
+    }
     real_path(&workspace_root.join(&resource.requested)).is_ok_and(|real| {
         real == resource.resolved && identity(&real).is_ok_and(|id| id == resource.identity)
     })
 }
 
-/// 授权是否覆盖该资源：`write` 只由读写范围覆盖，`read` 由读写或只读范围覆盖。
+/// 授权是否覆盖该资源：`write` 只由读写范围覆盖，`read` 由读写或只读范围覆盖，`listen` 只由放行了同一端口的授权覆盖。
 pub fn covered(grant: &ExecutionGrant, resource: &Resource) -> bool {
+    if resource.action == AccessAction::Listen {
+        return listen_port(&resource.resolved).is_some_and(|port| grant.listen.contains(&port));
+    }
     let inside = |roots: &[String]| roots.iter().any(|root| within(&resource.resolved, root));
     inside(&grant.read_write) || (resource.action == AccessAction::Read && inside(&grant.read_only))
 }
 
-/// 把一项补充授权加入授权：`write` 入读写范围，`read` 入只读＋执行范围。
+/// 把一项补充授权加入授权：`write` 入读写范围，`read` 入只读＋执行范围，`listen` 只放行该端口。
 pub fn extend(grant: &mut ExecutionGrant, path: &str, action: AccessAction) {
     let roots = match action {
         AccessAction::Write => &mut grant.read_write,
         AccessAction::Read => &mut grant.read_only,
+        AccessAction::Listen => {
+            grant.listen.extend(listen_port(path));
+            return;
+        }
     };
     roots.push(path.to_owned());
 }
 
 /// 保存的规则此刻能否生效：保存时的实际路径仍解析到它自己（没有被换成指向别处的链接）且与禁区不重叠。
-/// 能生效为 None，否则为原因。
+/// 能生效为 None，否则为原因。监听规则（`localhost:<端口>`）按端口重验。
 pub fn rule_problem(path: &str, denied: &[String]) -> Option<String> {
+    if path.starts_with("localhost:") {
+        return listen_port(path)
+            .is_none()
+            .then(|| format!("{path} 不是有效的监听端口"));
+    }
     match Path::new(path).canonicalize() {
         Err(e) => Some(format!("路径不可用（{e}）")),
         Ok(real) if real != Path::new(path) => Some(format!("路径现在解析到 {}", real.display())),

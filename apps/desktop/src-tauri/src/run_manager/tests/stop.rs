@@ -814,3 +814,43 @@ async fn stopping_a_paused_run_ends_its_pause_and_it_reads_as_stopping_then_stop
 async fn stopping_a_run_still_pausing_ends_its_pause_and_it_reads_as_stopping_then_stopped() {
     a_stop_ends_the_pause(false).await;
 }
+
+/// 票 65 探针（不修，只确认是否成立）：应用退出时 Run 仍在运行的一次性命令会不会成为孤儿。按 `Host::shutdown` 的顺序
+/// 收束 Gateway、关闭监督器控制 socket 与终端实例，然后丢弃运行时（应用随即退出）；观察命令的 shell 是否还活着。
+/// 结论记在票 65 交付 README；默认不运行（`--ignored` 才运行），留下的进程由用例自己收回。
+#[test]
+#[ignore = "票 65 探针：应用退出时 Run 的一次性命令是否成为孤儿"]
+fn probe_a_run_command_still_running_when_the_app_quits() {
+    let runtime = tokio::runtime::Runtime::new().unwrap();
+    let (shell, fx) = runtime.block_on(async {
+        let mut fx = fx().await;
+        let run = fx.start("durio-fake:shell-slow");
+        let shell = pid_in(&fx.workspace, "durio-shell.pid").await;
+        assert!(fx.manager.is_live(&run.id));
+        fx.stop_gateway().await;
+        fx.manager.close_supervisors();
+        fx.terminals.close().await;
+        (shell, fx)
+    });
+    drop(runtime);
+    let mut survived = true;
+    for _ in 0..200 {
+        if !alive(shell) {
+            survived = false;
+            break;
+        }
+        std::thread::sleep(Duration::from_millis(25));
+    }
+    if survived {
+        let _ = durio_platform::Platform::signal_process_group(
+            &durio_platform::current(),
+            shell,
+            durio_platform::GroupSignal::Kill,
+        );
+    }
+    drop(fx);
+    assert!(
+        !survived,
+        "the run's command {shell} outlived the host by 5 s"
+    );
+}

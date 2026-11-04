@@ -40,8 +40,8 @@ test('a text run streams Pi output and finishes with the reply', async () => {
   assert.equal(body.stream, true);
   assert.deepEqual(
     body.tools.map((t: { name: string }) => t.name),
-    ['bash', 'read', 'write', 'edit', 'ls', 'grep', 'find'],
-    'only the host-delegated tools are declared (票 61), nothing else of Pi’s defaults',
+    ['bash', 'read', 'write', 'edit', 'ls', 'grep', 'find', 'dev_server'],
+    'only the host-delegated tools are declared (票 61、票 65), nothing else of Pi’s defaults',
   );
   assert.match(request!.body, /hello pi/);
   assert.deepEqual(readdirSync(home), [], 'nothing written under the provider home');

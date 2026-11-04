@@ -12,6 +12,10 @@
 //! - 输出在宿主内存中按实例保留（有上限，丢弃最早的段并记下字节数），逐段推给界面；关闭视图不影响进程，重新打开时
 //!   读回同一实例的输出。核心库不存输出。
 //! - Workspace 写入归属只协调 Agent 的写入者（票 09）：用户的终端与用户的编辑器一样不排队，也不建立 Change Batch。
+//! - Run 的开发服务器（票 65 方案 A，[`Terminals::launch_for_run`]）：Agent 经宿主工具 `dev_server` 启动的服务实例
+//!   归属该 Run，授权是该 Run 的有效授权加上这一个端口的监听例外；实例持有该 Run 的写入归属直到它的进程组与会话
+//!   确认已收束（票 10 第 78 行），收束未确认时一直持有。该 Run 结束且未被接管时随之收束（[`Terminals::end_run`]），
+//!   它依赖的批准被撤销时停止；Agent 的停止与查看只作用于本 Run 的实例；不在工作台重启（那等于接管，票 66）。
 
 use std::collections::{HashMap, VecDeque};
 use std::sync::{Arc, Mutex, MutexGuard};
@@ -22,8 +26,8 @@ use durio_platform::Platform;
 use durio_protocol::app::{AccessSource, GrantedAccess};
 use durio_protocol::supervisor::{ExecutionGrant, OutputStream, ProcessCollection, TermSize};
 use durio_protocol::terminal::{
-    ServiceView, StartTerminal, TerminalAnswer, TerminalChanged, TerminalChunk, TerminalMode,
-    TerminalOutput, TerminalState, TerminalView,
+    InstanceOwner, ServiceState, ServiceView, StartTerminal, TerminalAnswer, TerminalChanged,
+    TerminalChunk, TerminalMode, TerminalOutput, TerminalState, TerminalView,
 };
 use tokio::sync::{mpsc, watch};
 
@@ -43,6 +47,8 @@ use service::{Check, Checks};
 pub const USER_STOP: &str = "用户请求停止";
 pub const RESTART: &str = "用户重启";
 pub const REVOKED: &str = "授权已撤销";
+/// Agent 经 `dev_server` 停止本 Run 的服务实例（票 65）。
+pub const AGENT_STOP: &str = "Agent 请求停止";
 /// 应用退出时仍在运行的实例为何结局未知（其执行监督器随之关闭）。
 const APP_QUIT: &str = "应用退出，终端实例的执行监督器已关闭";
 /// 宿主启动时仍未记下结局的实例为何结局未知。
@@ -75,6 +81,9 @@ pub type OpenUrl = Arc<dyn Fn(&str) -> std::io::Result<()> + Send + Sync>;
 
 type LiveTable = Arc<Mutex<HashMap<String, Live>>>;
 type Outputs = Arc<Mutex<HashMap<String, Output>>>;
+/// 实例收束之前一直持有的东西（Run 的开发服务器持有该 Run 的写入归属，票 65）。
+pub type Hold = Box<dyn std::any::Any + Send + Sync>;
+type Kept = Arc<Mutex<Vec<Hold>>>;
 
 pub struct Terminals {
     store: Arc<Mutex<CoreStore>>,
@@ -89,15 +98,20 @@ pub struct Terminals {
     checks: Checks,
     /// 各实例保留的输出（实例结束后仍保留，供重新打开视图）。
     outputs: Outputs,
+    /// 收束未确认、又没有可核对进程组（身份不明）的实例持有的东西：一直保持。
+    kept: Kept,
 }
 
-/// 一个仍在运行的实例：它的执行监督器与命令标识、所属会话、授权依赖的规则，以及结束的信号。
+/// 一个仍在运行的实例：它的执行监督器与命令标识、所属会话、所属 Run（Agent 启动的开发服务器）、授权依赖的规则与
+/// 批准，以及结束的信号。
 struct Live {
     session_id: String,
     supervisor: Arc<Supervisor>,
     exec_id: u64,
     pty: bool,
+    run_id: Option<String>,
     rules: Vec<i64>,
+    approvals: Vec<String>,
     ended: watch::Receiver<bool>,
 }
 
@@ -139,6 +153,27 @@ struct Prepared {
     access: Vec<GrantedAccess>,
 }
 
+/// Run 的 Agent 经 `dev_server` 启动的一个服务实例（票 65）。
+pub struct RunService {
+    pub run_id: String,
+    pub workspace_id: String,
+    pub root: String,
+    pub command: String,
+    pub port: u16,
+    /// 该 Run 此刻的有效授权，监听只放行 `port`。
+    pub authorized: Authorized,
+    /// 其中默认范围之外的部分及来源（批准或规则）。
+    pub access: Vec<GrantedAccess>,
+    /// 实例收束之前一直持有：该 Run 的写入归属。
+    pub hold: Hold,
+}
+
+/// 实例由谁启动：用户，或某个 Run（持有它的写入归属）。
+enum Starter {
+    User,
+    Run { run_id: String, hold: Hold },
+}
+
 impl Terminals {
     /// 上次运行时仍未记下结局的实例记为丢失：它们的执行监督器已随宿主结束。
     pub fn new(deps: TerminalDeps) -> Arc<Self> {
@@ -159,6 +194,7 @@ impl Terminals {
             live: Arc::default(),
             outputs: Arc::default(),
             checks: Arc::default(),
+            kept: Arc::default(),
         })
     }
 
@@ -190,12 +226,13 @@ impl Terminals {
     }
 
     /// 重启会话：停止仍在运行的实例并等它收束，再以同一命令启动新实例（`size` 为伪终端的尺寸）。
-    /// 旧实例收束未确认时不启动。
+    /// 旧实例收束未确认时不启动；Run 的 Agent 启动的实例不在这里重启。
     pub async fn restart(
         &self,
         session_id: &str,
         size: Option<TermSize>,
     ) -> Result<TerminalView, String> {
+        user_owned(&self.record(session_id)?.view.instance.owner)?;
         let previous = self.settled(session_id).await?;
         let launch = Launch {
             session_id,
@@ -244,12 +281,152 @@ impl Terminals {
         let supervisor = self.supervisors.spawn(&instance_id).await?;
         let mut prepared = self.prepare(&instance_id)?;
         prepared.authorized.grant.listen = launch.service_port.into_iter().collect();
-        let instance = new_instance(&instance_id, launch.session_id, &prepared);
+        let instance = new_instance(&instance_id, launch.session_id, &prepared, None);
         record(&mut *self.store()?, &prepared, &instance)
             .map_err(|e| format!("终端记录没能写下，未启动：{e}"))?;
         let session_id = launch.session_id.to_owned();
-        self.launch(&instance_id, launch, prepared, supervisor);
+        self.launch(
+            &instance_id,
+            launch,
+            prepared,
+            Arc::new(supervisor),
+            Starter::User,
+        );
         self.view(&session_id)
+    }
+
+    /// 开发服务器的端口此刻能否使用：已有进程在 loopback 上接受连接时为原因（不终止或接管那个进程）。
+    pub async fn port_free(port: u16) -> Result<(), String> {
+        match service::port_taken(port).await {
+            true => Err(service::occupied(port)),
+            false => Ok(()),
+        }
+    }
+
+    /// 为 Run 启动一个开发服务器实例（票 65）：写下会话与实例（归属该 Run），交给已拉起的执行监督器。同步完成，
+    /// 由 Run 的唯一派发点在派发锁内调用。返回会话身份；记录写不下来时不启动。
+    pub fn launch_for_run(
+        &self,
+        instance_id: &str,
+        service: RunService,
+        supervisor: Arc<Supervisor>,
+    ) -> Result<String, String> {
+        let session_id = uuid::Uuid::now_v7().to_string();
+        let prepared = Prepared {
+            workspace_id: service.workspace_id,
+            root: service.root,
+            authorized: service.authorized,
+            access: service.access,
+        };
+        let session = NewSession {
+            id: &session_id,
+            workspace_id: &prepared.workspace_id,
+            command: &service.command,
+            pty: false,
+            service_port: Some(service.port),
+        };
+        let instance = new_instance(instance_id, &session_id, &prepared, Some(&service.run_id));
+        self.store()?
+            .begin_terminal(&session, &instance)
+            .map_err(|e| format!("开发服务器的记录没能写下，未启动：{e}"))?;
+        let launch = Launch {
+            session_id: &session_id,
+            command: &service.command,
+            size: None,
+            service_port: Some(service.port),
+        };
+        let starter = Starter::Run {
+            run_id: service.run_id,
+            hold: service.hold,
+        };
+        self.launch(instance_id, launch, prepared, supervisor, starter);
+        Ok(session_id)
+    }
+
+    /// 等 Run 刚启动的开发服务器有了结论：就绪、失败、已退出或未确认（核对期限已过、监听越出例外或控制丢失）；
+    /// `halted` 先完成时不再等。返回此刻的记录与服务状态。
+    pub async fn service_concluded(
+        &self,
+        instance_id: &str,
+        halted: impl Future<Output = String>,
+    ) -> Result<(TerminalView, Option<String>), String> {
+        let mut halted = std::pin::pin!(halted);
+        loop {
+            let view = self.instance_view(instance_id)?;
+            let starting = matches!(
+                view.service.as_ref().map(|s| &s.state),
+                Some(ServiceState::Starting)
+            );
+            if !starting {
+                return Ok((view, None));
+            }
+            tokio::select! {
+                why = &mut halted => return Ok((self.instance_view(instance_id)?, Some(why))),
+                () = tokio::time::sleep(service::PROBE_INTERVAL) => {}
+            }
+        }
+    }
+
+    /// Run 的 Agent 查看本 Run 的服务实例；不是本 Run 启动的实例时为原因。
+    pub fn run_instance(&self, instance_id: &str, run_id: &str) -> Result<TerminalView, String> {
+        let view = self
+            .instance_view(instance_id)
+            .map_err(|_| not_owned(instance_id))?;
+        match &view.instance.owner {
+            InstanceOwner::Run { run_id: owner } if owner == run_id => Ok(view),
+            _ => Err(not_owned(instance_id)),
+        }
+    }
+
+    /// Run 的 Agent 停止本 Run 的服务实例，等它结束（最多一次停止的宽限与余量）；返回此刻的记录。
+    pub async fn stop_for_run(
+        &self,
+        instance_id: &str,
+        run_id: &str,
+    ) -> Result<TerminalView, String> {
+        self.run_instance(instance_id, run_id)?;
+        if let Some(mut ended) = self.stop_live(instance_id, AGENT_STOP)? {
+            let wait = STOP_GRACE + KILL_WAIT + RESTART_MARGIN;
+            let _ = tokio::time::timeout(wait, ended.wait_for(|e| *e)).await;
+        }
+        self.instance_view(instance_id)
+    }
+
+    /// Run 结束（或停止、Gateway 断开）且没有被接管：按原 Run 收束它仍在运行的服务实例（票 65、票 66 ③）。
+    pub fn end_run(&self, run_id: &str, why: &str) {
+        let owned: Vec<String> = unpoisoned(&self.live)
+            .iter()
+            .filter(|(_, live)| live.run_id.as_deref() == Some(run_id))
+            .map(|(id, _)| id.clone())
+            .collect();
+        for instance_id in owned {
+            if let Err(e) = self.stop_live(&instance_id, why) {
+                eprintln!("[durio] Run {run_id} 的服务实例 {instance_id} 的停止没能记下：{e}");
+            }
+        }
+    }
+
+    /// 一次批准被撤销（票 59）：授权依赖它的运行中实例随即停止。
+    pub fn revoke_approval(&self, approval_id: &str) {
+        let dependent: Vec<String> = unpoisoned(&self.live)
+            .iter()
+            .filter(|(_, live)| live.approvals.iter().any(|a| a == approval_id))
+            .map(|(id, _)| id.clone())
+            .collect();
+        for instance_id in dependent {
+            if let Err(e) = self.stop_live(&instance_id, REVOKED) {
+                eprintln!("[durio] 终端实例 {instance_id} 的撤销停止没能记下：{e}");
+            }
+        }
+    }
+
+    fn instance_view(&self, instance_id: &str) -> Result<TerminalView, String> {
+        let record = self
+            .store()?
+            .terminal_instance(instance_id)
+            .map_err(|e| format!("读取终端记录失败：{e}"))?
+            .ok_or_else(|| format!("实例 {instance_id} 不存在"))?;
+        Ok(self.noted(record))
     }
 
     /// 写给实例标准输入的文本；`close` 随后关闭它。
@@ -410,9 +587,9 @@ impl Terminals {
         instance_id: &str,
         launch: Launch<'_>,
         prepared: Prepared,
-        supervisor: Supervisor,
+        supervisor: Arc<Supervisor>,
+        starter: Starter,
     ) {
-        let supervisor = Arc::new(supervisor);
         let exec_id = supervisor.next_exec_id();
         let events = supervisor.spawn(
             exec_id,
@@ -430,6 +607,18 @@ impl Terminals {
                 AccessSource::Approval { .. } => None,
             })
             .collect();
+        let approvals = prepared
+            .access
+            .iter()
+            .filter_map(|a| match &a.source {
+                AccessSource::Approval { approval_id } => Some(approval_id.clone()),
+                AccessSource::Rule { .. } => None,
+            })
+            .collect();
+        let (run_id, hold) = match starter {
+            Starter::User => (None, None),
+            Starter::Run { run_id, hold } => (Some(run_id), Some(hold)),
+        };
         let instance_id = instance_id.to_owned();
         unpoisoned(&self.outputs).insert(instance_id.clone(), Output::default());
         let live = Live {
@@ -437,7 +626,9 @@ impl Terminals {
             supervisor,
             exec_id,
             pty: launch.size.is_some(),
+            run_id,
             rules,
+            approvals,
             ended: ended.clone(),
         };
         unpoisoned(&self.live).insert(instance_id.clone(), live);
@@ -450,6 +641,8 @@ impl Terminals {
             service: launch
                 .service_port
                 .map(|port| (port, self.checks.clone(), ended.clone())),
+            hold: Mutex::new(hold),
+            kept: self.kept.clone(),
         };
         let table = self.live.clone();
         tokio::spawn(async move {
@@ -553,13 +746,35 @@ fn not_running() -> TerminalAnswer {
     }
 }
 
-fn new_instance<'a>(id: &'a str, session_id: &'a str, prepared: &'a Prepared) -> NewInstance<'a> {
+fn new_instance<'a>(
+    id: &'a str,
+    session_id: &'a str,
+    prepared: &'a Prepared,
+    run_id: Option<&'a str>,
+) -> NewInstance<'a> {
     NewInstance {
         id,
         session_id,
         grant: &prepared.authorized.grant,
         access: &prepared.access,
+        run_id,
     }
+}
+
+/// Run 的实例不在工作台重启：那等于从 Run 接管它（票 66）。
+fn user_owned(owner: &InstanceOwner) -> Result<(), String> {
+    match owner {
+        InstanceOwner::User => Ok(()),
+        InstanceOwner::Run { run_id } => Err(format!(
+            "这个开发服务器由 Run {run_id} 的 Agent 启动、归属该 Run，不在工作台重启（保留或接管见票 66）"
+        )),
+    }
+}
+
+fn not_owned(instance_id: &str) -> String {
+    format!(
+        "实例 {instance_id} 不是本 Run 启动的开发服务器：dev_server 只能停止或查看本 Run 启动的实例"
+    )
 }
 
 /// `now` 是否放行了 `then` 没有放行的路径或服务。
@@ -605,6 +820,9 @@ struct Follow {
     instance_id: String,
     /// 开发服务器：端口、就绪核对结论表与实例结束的信号。
     service: Option<(u16, Checks, watch::Receiver<bool>)>,
+    /// 收束确认之前一直持有的东西（Run 的写入归属）；收束未确认又没有可核对进程组时交给 `kept`。
+    hold: Mutex<Option<Hold>>,
+    kept: Kept,
 }
 
 impl Follow {
@@ -665,16 +883,21 @@ impl Follow {
         };
         let collection = process.map_or(collection.clone(), |p| with_session(collection, p.leader));
         self.write(|s| s.end_terminal_instance(&self.instance_id, &end, collection.as_ref()));
-        if let (Some(ProcessCollection::Pending { running, .. }), Some(process)) =
-            (&collection, process)
-        {
-            self.settle(process.leader, !running.is_empty());
+        let hold = unpoisoned(&self.hold).take();
+        match (&collection, process) {
+            (Some(ProcessCollection::Pending { running, .. }), Some(process)) => {
+                self.settle(process.leader, !running.is_empty(), hold);
+            }
+            (Some(ProcessCollection::Pending { .. }), None) => {
+                unpoisoned(&self.kept).extend(hold);
+            }
+            _ => drop(hold),
         }
     }
 
     /// 收束未确认：按间隔核对进程组，直到组里已没有运行中的成员才记为已收束（身份不明时保持未确认）。
     /// 只观察、不发信号：组号可能已被复用。
-    fn settle(&self, group: u32, forced: bool) {
+    fn settle(&self, group: u32, forced: bool, hold: Option<Hold>) {
         let (store, notify) = (self.store.clone(), self.notify.clone());
         let (instance_id, session_id) = (self.instance_id.clone(), self.session_id.clone());
         tokio::spawn(async move {
@@ -690,6 +913,7 @@ impl Follow {
             if let Err(e) = recorded {
                 eprintln!("[durio] 终端实例 {instance_id} 的收束结果没能记下：{e}");
             }
+            drop(hold);
             notify(UiEvent::TerminalChanged(TerminalChanged { session_id }));
         });
     }

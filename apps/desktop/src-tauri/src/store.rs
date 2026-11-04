@@ -763,6 +763,26 @@ const MIGRATIONS: &[&str] = &["
     ALTER TABLE terminal_session ADD COLUMN service_port INTEGER CHECK (service_port BETWEEN 1 AND 65535);
     ALTER TABLE terminal_instance ADD COLUMN service_address TEXT;
     ALTER TABLE terminal_instance ADD COLUMN service_ready_at INTEGER;
+", "
+    -- 票 65：Agent 经宿主内置工具 dev_server 在 Run 内启动的开发服务器（方案 A）。实例记它属于哪个 Run（用户在
+    -- 工作台启动的为 NULL）：该 Run 结束且未被接管时随之收束。监听例外按端口审批，可保存为 Workspace 规则，规则的
+    -- 动作因此多一种 listen（路径写作 localhost:<端口>）。SQLite 不能修改 CHECK：按原结构重建 workspace_rule，
+    -- 保留每条规则的 id 与全部列。旧库的实例都是用户启动的，旧规则不变。
+    ALTER TABLE terminal_instance ADD COLUMN run_id TEXT REFERENCES run(id);
+    CREATE TABLE workspace_rule_v65 (
+        id INTEGER PRIMARY KEY,
+        workspace_id TEXT NOT NULL REFERENCES workspace(id),
+        path TEXT NOT NULL,
+        action TEXT NOT NULL CHECK (action IN ('read', 'write', 'listen')),
+        purpose TEXT NOT NULL,
+        approval_id TEXT NOT NULL REFERENCES approval(id),
+        saved_at INTEGER NOT NULL,
+        removed_at INTEGER
+    ) STRICT;
+    INSERT INTO workspace_rule_v65 (id, workspace_id, path, action, purpose, approval_id, saved_at, removed_at)
+        SELECT id, workspace_id, path, action, purpose, approval_id, saved_at, removed_at FROM workspace_rule;
+    DROP TABLE workspace_rule;
+    ALTER TABLE workspace_rule_v65 RENAME TO workspace_rule;
 "];
 
 pub struct CoreStore {

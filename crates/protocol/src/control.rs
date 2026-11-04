@@ -4,7 +4,8 @@
 //! [`HostFrame::RunEventsAcked`] 确认该流已持久化的累计序号（票 07、票 19 Q9）。
 //! Provider 的 shell ToolCall 由宿主执行（Host Tool Execution）：Gateway 发 [`RunEvent::ToolExecRequested`]，
 //! 宿主以 [`HostFrame::ToolExecFinished`] 回复同一 `call_id`。文件工具（票 61）的每一步同样由宿主执行：
-//! Gateway 发 [`RunEvent::FileOpRequested`]，宿主以同一帧回复；同一 ToolCall 的各步依次进行。
+//! Gateway 发 [`RunEvent::FileOpRequested`]，宿主以同一帧回复；同一 ToolCall 的各步依次进行。开发服务器工具（票 65）
+//! 同样：Gateway 发 [`RunEvent::ServiceRequested`]，宿主以同一帧回复。
 //!
 //! 完整工具输出只以 Blob 引用出现在帧里（票 21：大对象不在帧内传内容）。Gateway 在同一 socket 地址上另开
 //! 短连接读取：首帧为 [`GatewayFrame::ReadToolOutput`]，宿主回一行 [`ToolOutputHeader`]，成功时随后是该 Blob
@@ -99,6 +100,14 @@ pub enum RunEvent {
         last: bool,
         op: FileOp,
     },
+    /// Provider 请宿主操作本 Run 的开发服务器（票 65，宿主内置工具 `dev_server`）：启动一个长期服务实例、停止或查看
+    /// 本 Run 启动的实例。宿主登记 ToolCall、按需审批监听例外，结果以 [`HostFrame::ToolExecFinished`] 回复同一
+    /// `call_id`：启动在就绪、失败或核对期限到达时回复，服务继续运行，归属本 Run，Run 结束且未被接管时收束。
+    ServiceRequested {
+        call_id: String,
+        model_call_id: String,
+        request: ServiceRequest,
+    },
     /// Provider 不再等待该 ToolCall（中止或超时）；宿主停止对应命令，仍以 ToolExecFinished 回复。
     ToolExecCancelled { call_id: String },
     /// Gateway 没能完整读取宿主交回的工具输出（被拒、提前结束、长度或哈希不符），没有交给 Provider，
@@ -115,10 +124,35 @@ impl RunEvent {
             RunEvent::Finished { .. } => "finished",
             RunEvent::ToolExecRequested { .. } => "toolExecRequested",
             RunEvent::FileOpRequested { .. } => "fileOpRequested",
+            RunEvent::ServiceRequested { .. } => "serviceRequested",
             RunEvent::ToolExecCancelled { .. } => "toolExecCancelled",
             RunEvent::ToolOutputUnreadable { .. } => "toolOutputUnreadable",
         }
     }
+}
+
+/// 开发服务器工具（票 65）的一次请求。`stop`／`status` 只作用于本 Run 启动的实例。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(
+    tag = "action",
+    rename_all = "camelCase",
+    rename_all_fields = "camelCase"
+)]
+pub enum ServiceRequest {
+    /// 在 Workspace 根目录以 `/bin/bash -c` 启动 `command`，它要在 loopback 端口 `port` 上监听；该端口的监听例外
+    /// 超出有效授权时先请用户批准。`purpose` 只作展示。
+    Start {
+        command: String,
+        port: std::num::NonZeroU16,
+        #[serde(default)]
+        purpose: String,
+    },
+    Stop {
+        instance_id: String,
+    },
+    Status {
+        instance_id: String,
+    },
 }
 
 /// Provider 的文件工具（票 61）：read／write／edit／ls 是 Pi 自己的工具（文件动作经宿主），grep／find 是宿主工具。
@@ -191,12 +225,14 @@ pub struct RequestedAccess {
     pub action: AccessAction,
 }
 
-/// 对一项资源的动作：`read` 为只读＋执行，`write` 为读写（含其下内容）。
+/// 对一项资源的动作：`read` 为只读＋执行，`write` 为读写（含其下内容）；`listen` 为在 loopback 端口上监听并接受
+/// 入站连接（票 65，资源写作 `localhost:<端口>`，只由宿主为开发服务器提出）。
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 pub enum AccessAction {
     Read,
     Write,
+    Listen,
 }
 
 /// Gateway 当前实际具备的能力。没有接入的 Agent Provider 不出现在列表里。
@@ -451,6 +487,13 @@ mod tests {
                 last: true,
                 op: FileOp::Read {
                     path: "/w/a".into(),
+                },
+            },
+            RunEvent::ServiceRequested {
+                call_id: call_id(),
+                model_call_id: "m".into(),
+                request: ServiceRequest::Status {
+                    instance_id: "i".into(),
                 },
             },
             RunEvent::ToolExecCancelled { call_id: call_id() },

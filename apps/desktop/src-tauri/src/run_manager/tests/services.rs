@@ -1,0 +1,564 @@
+//! 票 65 方案 A：Agent 经宿主内置工具 `dev_server` 在 Run 内启动开发服务器。端到端用真实 Pi 与假上游（假上游提出
+//! `dev_server` 调用），停止、查看与撤销用直接交给宿主的请求（提议已登记）。服务是 Workspace 里的合成 `serve.pl`。
+//!
+//! - 监听例外按端口走越界审批（票 57）：不默认授予；批准只放行这一个端口，期限到 Run 结束；可保存为 Workspace 规则。
+//! - 启动在就绪、失败或期限到达时返回实例身份与实际地址（或原因），服务继续运行，归属该 Run，持有该 Run 的写入归属。
+//! - Run 结束且未被接管时按原 Run 收束（收束未确认时写入归属保持，见终端的用例）。停止与查看只作用于本 Run 的实例。
+
+use durio_protocol::app::{
+    AccessSource, ApprovalAnswer, ApprovalResource, GrantedAccess, ToolCallView,
+};
+use durio_protocol::control::{AccessAction, ServiceRequest};
+use durio_protocol::supervisor::ProcessCollection;
+use durio_protocol::terminal::{InstanceOwner, TerminalState, TerminalView};
+
+use super::approvals::{Outside, approve};
+use super::*;
+use crate::store::TerminalRecord;
+use crate::test_support::{SERVE_PL, free_port};
+
+impl Fx {
+    /// 以 SQL 为该 Workspace 保存一条该端口的监听规则（不经审批流程）。
+    pub(super) fn listen_rule(&self, workspace_id: &str, port: u16) {
+        self.store.lock().unwrap().inject_failure_for_test(&format!(
+            "PRAGMA foreign_keys = OFF;
+             INSERT INTO workspace_rule (workspace_id, path, action, purpose, approval_id, saved_at)
+             VALUES ('{workspace_id}', 'localhost:{port}', 'listen', 'synthetic', 'synthetic-approval', 0);
+             INSERT INTO workspace_rule_set (workspace_id, version) VALUES ('{workspace_id}', 1)
+             ON CONFLICT (workspace_id) DO UPDATE SET version = version + 1;
+             PRAGMA foreign_keys = ON;"
+        ));
+    }
+
+    /// 该 Workspace 里的终端记录（含 Agent 启动的服务实例）。
+    fn terminal_records(&self, workspace_id: &str) -> Vec<TerminalRecord> {
+        self.store.lock().unwrap().terminals(workspace_id).unwrap()
+    }
+
+    /// 等该 Run 启动的服务实例满足 `done`。
+    async fn run_service(
+        &self,
+        workspace_id: &str,
+        run_id: &str,
+        done: impl Fn(&TerminalView) -> bool,
+    ) -> TerminalView {
+        let owner = InstanceOwner::Run {
+            run_id: run_id.to_owned(),
+        };
+        for _ in 0..600 {
+            let found = self
+                .terminal_records(workspace_id)
+                .into_iter()
+                .find(|r| r.view.instance.owner == owner)
+                .map(|r| {
+                    self.terminals
+                        .run_instance(&r.view.instance.instance_id, run_id)
+                });
+            if let Some(Ok(view)) = found.filter(|v| v.as_ref().is_ok_and(&done)) {
+                return view;
+            }
+            tokio::time::sleep(Duration::from_millis(25)).await;
+        }
+        panic!(
+            "the service of {run_id} never got there: {:?}",
+            self.terminal_records(workspace_id)
+        );
+    }
+
+    fn dev_server_call(&self, run_id: &str) -> ToolCallView {
+        let detail = self.manager.run_detail(run_id).unwrap().unwrap();
+        detail
+            .tool_calls
+            .into_iter()
+            .find(|t| t.tool == "dev_server")
+            .expect("a dev_server ToolCall")
+    }
+}
+
+fn collected(view: &TerminalView) -> bool {
+    matches!(
+        view.instance.collection,
+        Some(ProcessCollection::Collected { .. })
+    )
+}
+
+/// 端口上此刻有没有进程接受连接。
+fn serving(port: u16) -> bool {
+    std::net::TcpStream::connect(("127.0.0.1", port)).is_ok()
+}
+
+#[tokio::test]
+async fn an_agent_starts_a_dev_server_on_an_approved_port_and_the_run_end_collects_it() {
+    let fx = fx().await;
+    std::fs::write(fx.workspace.join("serve.pl"), SERVE_PL).unwrap();
+    let port = free_port();
+    let run = fx.start(&format!("durio-fake:dev-server durio-port={port}"));
+
+    let approval = fx.approval_requested(&run.id, 1).await;
+    let exception = format!("localhost:{port}");
+    assert_eq!(
+        approval.resources,
+        [ApprovalResource {
+            requested: exception.clone(),
+            resolved: exception.clone(),
+            action: AccessAction::Listen,
+        }],
+        "the listen exception is asked for by port; it is not granted by default"
+    );
+    assert!(matches!(
+        fx.answer(&approval.id, approve()),
+        ApprovalAnswer::Applied { .. }
+    ));
+    let detail = fx.finished(&run.id).await;
+
+    assert_eq!(detail.run.status, RunStatus::Completed, "{detail:?}");
+    assert_eq!(
+        detail.run.output.as_deref(),
+        Some("SYNTHETIC_DEV_SERVER_READY")
+    );
+    let call = fx.dev_server_call(&run.id);
+    assert!(
+        matches!(call.state, ToolCallState::Exited { exit_code: 0, .. }),
+        "{call:?}"
+    );
+    let grant = call.grant.clone().expect("the instance's grant");
+    assert_eq!(grant.listen, [port], "only the approved port");
+    assert_eq!(
+        call.access,
+        [GrantedAccess {
+            path: exception,
+            action: AccessAction::Listen,
+            source: AccessSource::Approval {
+                approval_id: approval.id.clone()
+            },
+        }]
+    );
+    assert_eq!(
+        detail.change_batches.len(),
+        1,
+        "the service took this run's write ownership"
+    );
+    // Pi 收到的结果：实例身份与实际地址，服务继续运行。
+    let requests = fx.upstream.captured().await;
+    let result = requests.last().unwrap()["toolResult"]["output"]
+        .as_str()
+        .unwrap()
+        .to_owned();
+    let service = fx.run_service(&fx.workspace_id, &run.id, collected).await;
+    assert!(result.contains("已就绪"), "{result}");
+    assert!(
+        result.contains(&format!("http://127.0.0.1:{port}/")),
+        "{result}"
+    );
+    assert!(result.contains(&service.instance.instance_id), "{result}");
+
+    // Run 结束、没有被接管：按原 Run 收束。
+    assert_eq!(service.service.as_ref().unwrap().port, port);
+    assert_eq!(
+        service.service.as_ref().unwrap().ready_address.as_deref(),
+        Some(format!("127.0.0.1:{port}").as_str())
+    );
+    assert_eq!(service.instance.stop_reason.as_deref(), Some("Run 已结束"));
+    assert!(matches!(
+        service.instance.state,
+        TerminalState::Exited { .. }
+    ));
+    assert!(!serving(port), "nothing serves the port after the run");
+    fx.shutdown().await;
+}
+
+#[tokio::test]
+async fn a_listen_rule_saved_with_the_approval_lets_a_later_run_serve_the_same_port_without_asking()
+{
+    let fx = fx().await;
+    std::fs::write(fx.workspace.join("serve.pl"), SERVE_PL).unwrap();
+    let port = free_port();
+    let input = format!("durio-fake:dev-server durio-port={port}");
+    let first = fx.start(&input);
+    let approval = fx.approval_requested(&first.id, 1).await;
+    fx.answer(
+        &approval.id,
+        ApprovalDecision::Approve { save_as_rule: true },
+    );
+    assert_eq!(
+        fx.finished(&first.id).await.run.status,
+        RunStatus::Completed
+    );
+    fx.run_service(&fx.workspace_id, &first.id, collected).await;
+
+    let second = fx.start(&input);
+    let detail = fx.finished(&second.id).await;
+
+    assert_eq!(detail.run.status, RunStatus::Completed, "{detail:?}");
+    assert!(
+        detail.approvals.is_empty(),
+        "the saved rule was revalidated"
+    );
+    let call = fx.dev_server_call(&second.id);
+    assert!(
+        matches!(
+            call.access.as_slice(),
+            [GrantedAccess {
+                action: AccessAction::Listen,
+                source: AccessSource::Rule { .. },
+                ..
+            }]
+        ),
+        "{:?}",
+        call.access
+    );
+    fx.run_service(&fx.workspace_id, &second.id, collected)
+        .await;
+    fx.shutdown().await;
+}
+
+#[tokio::test]
+async fn a_server_listening_beyond_loopback_is_reported_unconfirmed_to_the_agent_and_still_collected()
+ {
+    let fx = fx().await;
+    std::fs::write(fx.workspace.join("serve.pl"), SERVE_PL).unwrap();
+    let port = free_port();
+    let run = fx.start(&format!("durio-fake:unready-dev-server durio-port={port}"));
+    let approval = fx.approval_requested(&run.id, 1).await;
+    fx.answer(&approval.id, approve());
+    let detail = fx.finished(&run.id).await;
+
+    let reply = detail.run.output.unwrap_or_default();
+    assert!(reply.starts_with("SYNTHETIC_DEV_SERVER_RESULT"), "{reply}");
+    assert!(reply.contains("未确认"), "{reply}");
+    assert!(reply.contains("0.0.0.0"), "{reply}");
+    let call = fx.dev_server_call(&run.id);
+    assert!(
+        matches!(call.state, ToolCallState::Exited { exit_code: 2, .. }),
+        "{call:?}"
+    );
+    let service = fx.run_service(&fx.workspace_id, &run.id, collected).await;
+    assert_eq!(service.service.unwrap().ready_address, None);
+    fx.shutdown().await;
+}
+
+/// 直接交给宿主的 `dev_server` 请求（提议已登记）。
+struct Asking<'a> {
+    fx: &'a Fx,
+    outside: Outside,
+    next: std::sync::atomic::AtomicUsize,
+}
+
+impl<'a> Asking<'a> {
+    fn new(fx: &'a Fx) -> Self {
+        Self::with(fx, fx.outside())
+    }
+
+    /// 另一个 Workspace（与 `fx` 的不重叠：两个 Run 的写入归属互不等待）。
+    fn elsewhere(fx: &'a Fx, dir: &std::path::Path) -> Self {
+        let workspace = dir.canonicalize().unwrap();
+        let workspace_id = fx
+            .store
+            .lock()
+            .unwrap()
+            .register_workspace(workspace.to_str().unwrap())
+            .unwrap()
+            .id;
+        let outside = Outside {
+            workspace_id,
+            dir: workspace.join("unused"),
+            workspace,
+        };
+        Self::with(fx, outside)
+    }
+
+    fn with(fx: &'a Fx, outside: Outside) -> Self {
+        std::fs::write(outside.workspace.join("serve.pl"), SERVE_PL).unwrap();
+        Self {
+            fx,
+            outside,
+            next: Default::default(),
+        }
+    }
+
+    fn rule_for(&self, port: u16) {
+        self.fx.listen_rule(&self.outside.workspace_id, port);
+    }
+
+    /// 一个停在模型调用上的 Run，返回它与那次模型调用。
+    async fn live_run(&self) -> (String, String) {
+        let run = self.fx.start_in(&self.outside, "durio-fake:model-held");
+        for _ in 0..400 {
+            let detail = self.fx.manager.run_detail(&run.id).unwrap().unwrap();
+            if let Some(request) = detail.model_requests.first() {
+                return (run.id, request.id.clone());
+            }
+            tokio::time::sleep(Duration::from_millis(25)).await;
+        }
+        panic!("the held model request was never recorded");
+    }
+
+    /// 交给宿主一次 `dev_server` 请求，等它的 ToolCall 有结局。
+    async fn ask(&self, run: &(String, String), request: ServiceRequest) -> ToolCallView {
+        self.hand(run, |call_id, model_call_id| {
+            self.fx
+                .manager
+                .service_request(&run.0, call_id, model_call_id, request)
+        })
+        .await
+    }
+
+    /// 交给宿主 `make` 给出的一次请求（提议已登记），等它的 ToolCall 有结局。
+    async fn hand(
+        &self,
+        (run_id, proposed_by): &(String, String),
+        make: impl FnOnce(String, String) -> ToolRequest,
+    ) -> ToolCallView {
+        let n = self.next.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+        let model_call_id = format!("call_service_{n}");
+        let call_id = format!("{model_call_id}|fc_service");
+        self.fx.store.lock().unwrap().inject_failure_for_test(&format!(
+            "INSERT INTO tool_call_proposal VALUES ('{run_id}', '{model_call_id}', '{proposed_by}')"
+        ));
+        self.fx
+            .manager
+            .receive_tool(make(call_id.clone(), model_call_id));
+        for _ in 0..600 {
+            let detail = self.fx.manager.run_detail(run_id).unwrap().unwrap();
+            if let Some(tool) = detail
+                .tool_calls
+                .into_iter()
+                .find(|t| t.provider_call_id == call_id)
+                .filter(|t| !matches!(t.state, ToolCallState::Running))
+            {
+                return tool;
+            }
+            tokio::time::sleep(Duration::from_millis(25)).await;
+        }
+        panic!("the dev_server call {call_id} never ended");
+    }
+
+    async fn output(&self, tool: &ToolCallView) -> String {
+        let records = self.fx.manager.tool_call_records(&tool.id).unwrap();
+        records.output.expect("the call's output")
+    }
+
+    fn start(port: u16) -> ServiceRequest {
+        ServiceRequest::Start {
+            command: format!("exec /usr/bin/perl serve.pl 127.0.0.1 {port}"),
+            port: std::num::NonZeroU16::new(port).unwrap(),
+            purpose: "serve".into(),
+        }
+    }
+
+    async fn started(&self, run: &(String, String), port: u16) -> TerminalView {
+        let tool = self.ask(run, Self::start(port)).await;
+        assert!(
+            matches!(tool.state, ToolCallState::Exited { exit_code: 0, .. }),
+            "{tool:?}: {}",
+            self.output(&tool).await
+        );
+        self.fx
+            .run_service(&self.outside.workspace_id, &run.0, |v| {
+                v.instance.ended_at.is_none()
+            })
+            .await
+    }
+}
+
+#[tokio::test]
+async fn stop_and_status_reach_only_the_runs_own_server_and_the_workbench_cannot_restart_it() {
+    let fx = fx().await;
+    let asking = Asking::new(&fx);
+    let dir = tempfile::tempdir().unwrap();
+    let there = Asking::elsewhere(&fx, dir.path());
+    let (mine, theirs) = (free_port(), free_port());
+    asking.rule_for(mine);
+    there.rule_for(theirs);
+    let run = asking.live_run().await;
+    let other = there.live_run().await;
+    let own = asking.started(&run, mine).await;
+    let foreign = there.started(&other, theirs).await;
+    let id = |v: &TerminalView| v.instance.instance_id.clone();
+
+    let status = asking
+        .ask(
+            &run,
+            ServiceRequest::Status {
+                instance_id: id(&own),
+            },
+        )
+        .await;
+    assert!(matches!(
+        status.state,
+        ToolCallState::Exited { exit_code: 0, .. }
+    ));
+    let said = asking.output(&status).await;
+    assert!(
+        said.contains(&id(&own)) && said.contains("已就绪"),
+        "{said}"
+    );
+
+    for request in [
+        ServiceRequest::Status {
+            instance_id: id(&foreign),
+        },
+        ServiceRequest::Stop {
+            instance_id: id(&foreign),
+        },
+    ] {
+        let refused = asking.ask(&run, request).await;
+        assert!(matches!(
+            refused.state,
+            ToolCallState::Exited { exit_code: 1, .. }
+        ));
+        let said = asking.output(&refused).await;
+        assert!(said.contains("不是本 Run 启动的"), "{said}");
+    }
+    assert!(serving(theirs), "the other run's server was not touched");
+    let restart = fx.terminals.restart(&own.session_id, None).await;
+    assert!(
+        restart.as_ref().is_err_and(|e| e.contains("Run")),
+        "{restart:?}"
+    );
+
+    let stop = asking
+        .ask(
+            &run,
+            ServiceRequest::Stop {
+                instance_id: id(&own),
+            },
+        )
+        .await;
+    assert!(matches!(
+        stop.state,
+        ToolCallState::Exited { exit_code: 0, .. }
+    ));
+    assert!(asking.output(&stop).await.contains("已停止"));
+    let stopped = fx
+        .run_service(&asking.outside.workspace_id, &run.0, collected)
+        .await;
+    assert_eq!(
+        stopped.instance.stop_reason.as_deref(),
+        Some("Agent 请求停止")
+    );
+    assert!(!serving(mine));
+    assert!(serving(theirs));
+
+    fx.manager.stop_run(&run.0).unwrap();
+    fx.manager.stop_run(&other.0).unwrap();
+    fx.run_service(&there.outside.workspace_id, &other.0, collected)
+        .await;
+    fx.shutdown().await;
+}
+
+#[tokio::test]
+async fn revoking_the_listen_approval_stops_the_runs_server() {
+    let fx = fx().await;
+    let asking = Asking::new(&fx);
+    let port = free_port();
+    let run = asking.live_run().await;
+    let start = {
+        let asked = asking.ask(&run, Asking::start(port));
+        let approving = async {
+            let approval = fx.approval_requested(&run.0, 1).await;
+            fx.answer(&approval.id, approve());
+            approval.id
+        };
+        tokio::join!(asked, approving)
+    };
+    assert!(matches!(
+        start.0.state,
+        ToolCallState::Exited { exit_code: 0, .. }
+    ));
+    assert!(serving(port));
+
+    fx.manager.revoke_approval(&start.1).unwrap();
+
+    let stopped = fx
+        .run_service(&asking.outside.workspace_id, &run.0, collected)
+        .await;
+    assert_eq!(stopped.instance.stop_reason.as_deref(), Some("授权已撤销"));
+    assert!(!serving(port));
+    fx.manager.stop_run(&run.0).unwrap();
+    fx.shutdown().await;
+}
+
+#[tokio::test]
+async fn a_port_held_by_another_process_or_a_server_that_exits_early_is_reported_and_nothing_is_taken_over()
+ {
+    let fx = fx().await;
+    let asking = Asking::new(&fx);
+    let (held, early) = (free_port(), free_port());
+    asking.rule_for(held);
+    asking.rule_for(early);
+    let unrelated = std::net::TcpListener::bind(("127.0.0.1", held)).unwrap();
+    let run = asking.live_run().await;
+
+    let taken = asking.ask(&run, Asking::start(held)).await;
+    match &taken.state {
+        ToolCallState::NotStarted { detail } => {
+            assert!(detail.contains("已被其他进程占用"), "{detail}");
+        }
+        other => panic!("started on a held port: {other:?}"),
+    }
+    assert!(unrelated.local_addr().is_ok());
+    assert!(serving(held), "the unrelated listener is untouched");
+
+    let exits = ServiceRequest::Start {
+        command: "echo SYNTHETIC_BOOT_ERROR >&2; exit 3".into(),
+        port: std::num::NonZeroU16::new(early).unwrap(),
+        purpose: "serve".into(),
+    };
+    let failed = asking.ask(&run, exits).await;
+    assert!(
+        matches!(failed.state, ToolCallState::Exited { exit_code: 1, .. }),
+        "{failed:?}"
+    );
+    let said = asking.output(&failed).await;
+    assert!(
+        said.contains("失败") && said.contains("SYNTHETIC_BOOT_ERROR"),
+        "{said}"
+    );
+    fx.manager.stop_run(&run.0).unwrap();
+    fx.shutdown().await;
+}
+
+/// 监听例外只由 `dev_server` 的启动提出：shell 命令自己声明监听时不审批、不执行。
+#[tokio::test]
+async fn a_shell_command_that_declares_a_listen_exception_is_not_run() {
+    let fx = fx().await;
+    let asking = Asking::new(&fx);
+    let run = asking.live_run().await;
+    let trace = asking.outside.workspace.join("listened.txt");
+    let command = format!("echo ran > '{}'", trace.display());
+    let tool = asking
+        .hand(&run, |call_id, model_call_id| ToolRequest {
+            run_id: run.0.clone(),
+            call_id,
+            model_call_id,
+            tool: SHELL_TOOL,
+            command,
+            access: vec![durio_protocol::control::RequestedAccess {
+                path: "localhost:4173".into(),
+                action: AccessAction::Listen,
+            }],
+            purpose: "serve".into(),
+            file: None,
+            service: None,
+        })
+        .await;
+
+    match tool.state {
+        ToolCallState::NotStarted { detail } => {
+            assert!(detail.contains("只能经 dev_server"), "{detail}");
+        }
+        other => panic!("ran: {other:?}"),
+    }
+    assert!(
+        fx.manager
+            .run_detail(&run.0)
+            .unwrap()
+            .unwrap()
+            .approvals
+            .is_empty()
+    );
+    assert!(!trace.exists());
+    fx.manager.stop_run(&run.0).unwrap();
+    fx.shutdown().await;
+}

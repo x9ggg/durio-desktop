@@ -12,8 +12,8 @@ export const KEY = 'relay-token-standing-in-for-the-host';
 export const dirs: string[] = [];
 afterEach(() => dirs.splice(0).forEach((d) => rmSync(d, { recursive: true, force: true })));
 
-/** 交给宿主执行的工具请求：shell 命令或文件工具的一步（票 61）。 */
-export type ToolRequest = Extract<RunEvent, { type: 'toolExecRequested' | 'fileOpRequested' }>;
+/** 交给宿主执行的工具请求：shell 命令、文件工具的一步（票 61）或开发服务器请求（票 65）。 */
+export type ToolRequest = Extract<RunEvent, { type: 'toolExecRequested' | 'fileOpRequested' | 'serviceRequested' }>;
 
 /**
  * 宿主的替身：收到工具请求时以给定结果回复（不执行任何命令）；`put` 保存一段输出并返回其引用，`root` 是本 Run 的
@@ -57,10 +57,12 @@ export async function runOnce(
     if (frame.type !== 'runEvent') return;
     if (acks) runs.handle({ type: 'runEventsAcked', runId: frame.runId, seq: frame.seq }, send);
     const event = frame.event;
-    if ((event.type === 'toolExecRequested' || event.type === 'fileOpRequested') && hostReply) {
-      const result = hostReply(event, host.put, home);
+    const asked = ['toolExecRequested', 'fileOpRequested', 'serviceRequested'].includes(event.type);
+    if (asked && hostReply) {
+      const request = event as ToolRequest;
+      const result = hostReply(request, host.put, home);
       setImmediate(() =>
-        runs.handle({ type: 'toolExecFinished', runId: frame.runId, callId: event.callId, result }, send),
+        runs.handle({ type: 'toolExecFinished', runId: frame.runId, callId: request.callId, result }, send),
       );
     }
   };

@@ -3,11 +3,12 @@
 //! - 会话与它的第一个实例同一事务写入；重启追加下一个序号的实例，旧实例的记录不改写。
 //! - 停止请求（时刻与原因）只记第一次；实际结局另记，也只记一次。两者互不覆盖。
 //! - 收束结果随结局记下；未确认的之后核对到已收束时才改写为已收束。
-//! - 开发服务器（票 65）：会话记声明的端口；实例只记首次就绪的实际监听地址，之后不改写。
+//! - 开发服务器（票 65）：会话记声明的端口；实例只记首次就绪的实际监听地址，之后不改写；Agent 经 `dev_server`
+//!   启动的实例记它属于哪个 Run。
 
 use durio_protocol::app::GrantedAccess;
 use durio_protocol::supervisor::{ExecExit, ExecutionGrant, ProcessCollection};
-use durio_protocol::terminal::{TerminalInstanceView, TerminalState, TerminalView};
+use durio_protocol::terminal::{InstanceOwner, TerminalInstanceView, TerminalState, TerminalView};
 
 use rusqlite::{OptionalExtension, params};
 
@@ -30,6 +31,8 @@ pub struct NewInstance<'a> {
     pub session_id: &'a str,
     pub grant: &'a ExecutionGrant,
     pub access: &'a [GrantedAccess],
+    /// 由哪个 Run 的 Agent 经 `dev_server` 启动（票 65）；用户启动的为 None。
+    pub run_id: Option<&'a str>,
 }
 
 /// 实例的实际结局。
@@ -60,7 +63,7 @@ pub struct StoredService {
 const SELECT: &str = "SELECT s.id, s.workspace_id, s.command, s.pty, s.created_at,
         i.id, i.seq, i.execution_grant, i.access_sources, i.started_at, i.process_leader,
         i.stop_requested_at, i.stop_reason, i.ended_at, i.end_state, i.exit_code, i.signal,
-        i.detail, i.collection, s.service_port, i.service_address
+        i.detail, i.collection, s.service_port, i.service_address, i.run_id
     FROM terminal_session s JOIN terminal_instance i ON i.session_id = s.id
     WHERE i.seq = (SELECT MAX(seq) FROM terminal_instance WHERE session_id = s.id)";
 
@@ -197,9 +200,8 @@ impl CoreStore {
             .optional()
     }
 
-    /// 测试用：按实例读回它的记录。
-    #[cfg(test)]
-    pub fn terminal_instance_for_test(&self, instance_id: &str) -> Option<TerminalInstanceView> {
+    /// 按实例读回它与它的会话（不一定是会话最近的实例）。
+    pub fn terminal_instance(&self, instance_id: &str) -> rusqlite::Result<Option<TerminalRecord>> {
         let sql = SELECT.replace(
             "i.seq = (SELECT MAX(seq) FROM terminal_instance WHERE session_id = s.id)",
             "i.id = ?1",
@@ -207,8 +209,31 @@ impl CoreStore {
         self.conn
             .query_row(&sql, params![instance_id], record)
             .optional()
+    }
+
+    /// 测试用：按实例读回它的记录。
+    #[cfg(test)]
+    pub fn terminal_instance_for_test(&self, instance_id: &str) -> Option<TerminalInstanceView> {
+        self.terminal_instance(instance_id)
             .unwrap()
             .map(|r| r.view.instance)
+    }
+
+    /// 测试用：仍未记下结局、已有组长的实例的组长。
+    #[cfg(test)]
+    pub fn unended_terminal_leaders_for_test(&self) -> Vec<u32> {
+        let mut statement = self
+            .conn
+            .prepare(
+                "SELECT process_leader FROM terminal_instance
+                 WHERE ended_at IS NULL AND process_leader IS NOT NULL",
+            )
+            .unwrap();
+        statement
+            .query_map([], |r| r.get(0))
+            .unwrap()
+            .collect::<rusqlite::Result<_>>()
+            .unwrap()
     }
 
     /// 宿主启动时仍未记下结局的实例：上次的执行监督器已随宿主结束，结局未知。返回记下的个数。
@@ -226,16 +251,18 @@ fn insert_instance(
     instance: &NewInstance<'_>,
 ) -> rusqlite::Result<()> {
     conn.execute(
-        "INSERT INTO terminal_instance (id, session_id, seq, execution_grant, access_sources, started_at)
+        "INSERT INTO terminal_instance
+             (id, session_id, seq, execution_grant, access_sources, started_at, run_id)
          VALUES (?1, ?2,
                  (SELECT COALESCE(MAX(seq), 0) + 1 FROM terminal_instance WHERE session_id = ?2),
-                 ?3, ?4, ?5)",
+                 ?3, ?4, ?5, ?6)",
         params![
             instance.id,
             instance.session_id,
             json(instance.grant),
             json(&instance.access),
-            now_millis()
+            now_millis(),
+            instance.run_id
         ],
     )?;
     Ok(())
@@ -298,6 +325,9 @@ fn instance(row: &rusqlite::Row<'_>) -> rusqlite::Result<TerminalInstanceView> {
         collection: ended.collection,
         access: parsed(8, &access)?,
         restart_pending: false,
+        owner: row
+            .get::<_, Option<String>>(21)?
+            .map_or(InstanceOwner::User, |run_id| InstanceOwner::Run { run_id }),
     })
 }
 

@@ -423,12 +423,14 @@ fn action_text(action: AccessAction) -> &'static str {
     match action {
         AccessAction::Read => "read",
         AccessAction::Write => "write",
+        AccessAction::Listen => "listen",
     }
 }
 
 fn action(r: &rusqlite::Row<'_>, at: usize) -> rusqlite::Result<AccessAction> {
     match r.get::<_, String>(at)?.as_str() {
         "read" => Ok(AccessAction::Read),
+        "listen" => Ok(AccessAction::Listen),
         _ => Ok(AccessAction::Write),
     }
 }

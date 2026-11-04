@@ -1,5 +1,6 @@
 //! 票 61 验收④：暂停、停止、撤销、过时审批与必要记录失败对七个工具（read、write、edit、ls、grep、find、bash）的每一条
-//! 路径都生效。用例按表驱动：在一个停在模型调用上的真实 Run（`model-held`）里直接交给宿主各工具的一次请求（提议已
+//! 路径都生效；票 65 的 `dev_server`（启动）同样在表里，它在 Workspace「之内」时端口已有保存的监听规则，「之外」时
+//! 监听例外要审批。用例按表驱动：在一个停在模型调用上的真实 Run（`model-held`）里直接交给宿主各工具的一次请求（提议已
 //! 登记），在交出之前的同一处（授权形成之后、唯一派发点之前，`authorized_seam`）施加控制，核对命令没有交出、没有
 //! 副作用。write／edit 另在写入边界（审批之后、取得写入归属之前）核对停止与暂停：没有建立批次、没有写入。
 
@@ -9,7 +10,7 @@ use durio_protocol::app::{
     ApprovalAnswer, ApprovalState, BufferDraft, BufferGateEvent, FileVersion, LineEnding,
     TextEncoding, ToolCallView,
 };
-use durio_protocol::control::{AccessAction, FileOp, FileTool, RequestedAccess};
+use durio_protocol::control::{AccessAction, FileOp, FileTool, RequestedAccess, ServiceRequest};
 
 use super::super::files::FileStep;
 use super::approvals::{Outside, approve};
@@ -25,9 +26,10 @@ enum Tool {
     Grep,
     Find,
     Bash,
+    DevServer,
 }
 
-const TOOLS: [Tool; 7] = [
+const TOOLS: [Tool; 8] = [
     Tool::Read,
     Tool::Write,
     Tool::Edit,
@@ -35,6 +37,7 @@ const TOOLS: [Tool; 7] = [
     Tool::Grep,
     Tool::Find,
     Tool::Bash,
+    Tool::DevServer,
 ];
 
 type Action = Box<dyn FnOnce() + Send>;
@@ -61,6 +64,11 @@ impl Table {
         let fx = fx().await;
         let outside = fx.outside();
         std::fs::write(outside.workspace.join("a.txt"), "INSIDE_A\n").unwrap();
+        std::fs::write(
+            outside.workspace.join("serve.pl"),
+            crate::test_support::SERVE_PL,
+        )
+        .unwrap();
         let before_dispatch: Arc<Mutex<HashMap<String, Action>>> = Arc::default();
         let actions = before_dispatch.clone();
         assert!(
@@ -174,6 +182,26 @@ impl Table {
                     limit: 10,
                 },
             ),
+            Tool::DevServer => {
+                let port = crate::test_support::free_port();
+                if base != self.outside.dir {
+                    self.fx.listen_rule(&self.outside.workspace_id, port);
+                }
+                let request = ServiceRequest::Start {
+                    command: format!(
+                        "echo WRITTEN > '{}'; exec /usr/bin/perl serve.pl 127.0.0.1 {port}",
+                        trace.display()
+                    ),
+                    port: std::num::NonZeroU16::new(port).unwrap(),
+                    purpose: "cell".into(),
+                };
+                return self.fx.manager.service_request(
+                    run_id,
+                    call_id.to_owned(),
+                    model_call_id.to_owned(),
+                    request,
+                );
+            }
             Tool::Bash => {
                 let access = if base == self.outside.dir {
                     vec![RequestedAccess {
@@ -192,6 +220,7 @@ impl Table {
                     access,
                     purpose: "cell".into(),
                     file: None,
+                    service: None,
                 };
             }
         };
@@ -319,7 +348,7 @@ impl Table {
     }
 }
 
-/// 停止：在派发点之前停止 Run，七个工具都不交出、没有痕迹，记下宿主为何停止。
+/// 停止：在派发点之前停止 Run，八个工具都不交出、没有痕迹，记下宿主为何停止。
 #[tokio::test]
 async fn a_stop_before_dispatch_keeps_every_tool_from_being_handed_over() {
     let table = Table::new().await;
@@ -345,7 +374,7 @@ async fn a_stop_before_dispatch_keeps_every_tool_from_being_handed_over() {
     table.shutdown().await;
 }
 
-/// 暂停：在派发点之前暂停，七个工具都扣在派发点、不执行；继续之后才交出。
+/// 暂停：在派发点之前暂停，八个工具都扣在派发点、不执行；继续之后才交出。
 #[tokio::test]
 async fn a_pause_before_dispatch_holds_every_tool_until_resumed() {
     let table = Table::new().await;
@@ -381,7 +410,7 @@ async fn a_pause_before_dispatch_holds_every_tool_until_resumed() {
     table.shutdown().await;
 }
 
-/// 撤销：越界资源批准之后、派发之前撤销批准，七个工具都不交出。
+/// 撤销：越界资源批准之后、派发之前撤销批准，八个工具都不交出。
 #[tokio::test]
 async fn revoking_the_approval_before_dispatch_keeps_every_tool_from_being_handed_over() {
     let table = Table::new().await;
@@ -416,7 +445,7 @@ async fn revoking_the_approval_before_dispatch_keeps_every_tool_from_being_hande
     table.shutdown().await;
 }
 
-/// 过时审批：越界请求等审批时 Run 停止，审批过时，迟到的批准不交出，七个工具都没有执行。
+/// 过时审批：越界请求等审批时 Run 停止，审批过时，迟到的批准不交出，八个工具都没有执行。
 #[tokio::test]
 async fn an_approval_left_waiting_when_the_run_stops_goes_stale_for_every_tool() {
     let table = Table::new().await;
@@ -445,7 +474,7 @@ async fn an_approval_left_waiting_when_the_run_stops_goes_stale_for_every_tool()
     table.shutdown().await;
 }
 
-/// 必要记录失败：执行身份记不下来（派发之前的最后一次记录），七个工具都不交出，Run 按缺口停止，不补造结果。
+/// 必要记录失败：执行身份记不下来（派发之前的最后一次记录），八个工具都不交出，Run 按缺口停止，不补造结果。
 #[tokio::test]
 async fn when_the_executor_cannot_be_recorded_no_tool_is_handed_over() {
     let table = Table::new().await;
