@@ -123,3 +123,5 @@ let spawned = tokio::select! {
 - 建议：
   - **重开票 59**，追加「取消与握手失败同时可见时，未执行原因随机」这一产品缺陷事实，以及修复提交 `c93ea168`。
   - 票 55 不需要重开，它只是测试缺陷。
+
+- 整合（2026-11-04，merger）：集成分支 `38a88554` 并入本分支为合并 `5e6f79db`，无文本冲突（`run_manager/tests.rs`、`tests/stop.rs`、`crates/supervisor/tests/supervisor.rs` 自动合并，`pid_in` 只在 `tests.rs`，`biased` 与预热执行保留）；票 64 新增路径中没有同时等握手与停止的无 `biased` `select!`（终端 `begin` 直接等握手、不并列停止；唯一新增 `select!` 为监督器 `collect` 的组长退出×停止请求）。合并树 `cargo test --workspace` 0 失败（durio-desktop 524 通过／14 忽略，durio-platform 38／3，durio-protocol 4／0，durio-supervisor 33／0），pre-commit `pnpm check` PASS，证据 `checks/merge-1/`。未推送、未写 GitHub。
