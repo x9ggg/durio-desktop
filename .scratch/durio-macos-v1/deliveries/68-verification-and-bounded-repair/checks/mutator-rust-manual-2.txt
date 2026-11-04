@@ -1,0 +1,2 @@
+# 手工核对第二次：时钟回拨用例改为回拨整一分钟之后，重施上次唯一存活的 unwrap_or(0) -> unwrap_or(1)；同一测试命令
+KILLED  apps/desktop/src-tauri/src/verification/repair.rs: `unwrap_or(0)),` -> `unwrap_or(1)),`  ['test result: FAILED. 42 passed; 1 failed']  by ['verification::judgment_tests::rounds_deadline_and_model_requests_stop_rechecks_and_a_grant_raises_the_limit_without_resetting_use']
