@@ -1,0 +1,6 @@
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 94260 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway status: Connected { gateway_instance_id: "01a1a596-a3fd-76d6-b7f0-8d134aa6cdbd", pid: 94259, protocol_version: 7, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+2026-11-04 16:09:24.361 durio-desktop[94057:45560534] error messaging the mach port for IMKCFRunLoopWakeUpReliable
+[durio] 执行监督器进程组 71787 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway 进程组 94259 收束：OnTerminate

@@ -1,0 +1,24 @@
+{
+  "argv": [
+    "apps/desktop/sidecars/node/bin/node",
+    "--test",
+    "--test-reporter=tap",
+    "apps/desktop/src/verificationView.test.ts"
+  ],
+  "parser": "tap",
+  "phase": "red",
+  "inputs": [
+    "apps/desktop/src",
+    "packages/protocol/src"
+  ],
+  "expectedTests": [
+    "the heading names the task and the plan version with where it came from",
+    "each item shows its sources, necessity, selection, adjustment and latest evidence",
+    "outcomes keep infrastructure, missing output, zero tests and required skips apart from a pass",
+    "unsaved buffers and inputs that changed during the check are spelled out",
+    "problems name their command and tested version, and only current ones count in the badge",
+    "an adjustment is based on the version shown and needs a reason"
+  ],
+  "timeoutMs": 120000,
+  "environment": "macOS arm64；随包固定 Node 的 node:test"
+}

@@ -1,0 +1,44 @@
+warning: unused import: `verification::NewCheck`
+  --> apps/desktop/src-tauri/src/store.rs:58:9
+   |
+58 | pub use verification::NewCheck;
+   |         ^^^^^^^^^^^^^^^^^^^^^^
+   |
+   = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: function `draft` is never used
+  --> apps/desktop/src-tauri/src/verification.rs:38:8
+   |
+38 | pub fn draft(
+   |        ^^^^^
+   |
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: function `save` is never used
+  --> apps/desktop/src-tauri/src/verification.rs:49:8
+   |
+49 | pub fn save(_store: &Mutex<CoreStore>, _task_id: &str, _turn_id: &str, _items: &[PlanItem]) {}
+   |        ^^^^
+
+warning: struct `Started` is never constructed
+  --> apps/desktop/src-tauri/src/verification.rs:52:12
+   |
+52 | pub struct Started {
+   |            ^^^^^^^
+
+warning: function `start` is never used
+  --> apps/desktop/src-tauri/src/verification.rs:65:8
+   |
+65 | pub fn start(
+   |        ^^^^^
+
+warning: function `finish` is never used
+  --> apps/desktop/src-tauri/src/verification.rs:78:8
+   |
+78 | pub fn finish(
+   |        ^^^^^^
+
+warning: `durio-desktop` (bin "durio-desktop" test) generated 6 warnings (run `cargo fix --bin "durio-desktop" -p durio-desktop --tests` to apply 1 suggestion)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.18s
+     Running unittests src/main.rs (target/debug/deps/durio_desktop-90a560e97911c52e)
+error: test failed, to rerun pass `-p durio-desktop --bin durio-desktop`
