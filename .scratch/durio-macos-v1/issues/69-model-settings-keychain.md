@@ -12,7 +12,7 @@ GitHub: none
 GitHub last known: not-created
 Sync: pending（仅本地发布；恢复后按真实映射同步正文、父子及阻塞关系）
 Updated: 2026-11-03（真实 Keychain 验收的执行前准备完成：接缝显式指向登录钥匙串文件、脚本修正、对象已固定；验收本身仍待授权）
-Implementation commits: e0708541, 5ddccae5, 2808c9c9；执行前准备 4f038a86, 7d948865；记录见本票最后一个 docs 提交
+Implementation commits: e0708541, 5ddccae5, 2808c9c9；执行前准备 4f038a86, 7d948865；记录见本票最后一个 docs 提交；真实执行后修复 5fa5da57
 
 父规格：[47：P1 创建并运行](47-p1-create-and-run.md)。沿用其已确认范围、领域契约、验证规则与授权边界；编号为本地编号。
 
@@ -152,6 +152,15 @@ worktree：`/Users/nineofour/.codex/worktrees/durio-p1-t69/Durio-desktop`。记�
 - 合成测试没有发现这个缺陷，因为测试启动脚本时的环境不含 `LANG`，相当于 C locale。在 C locale 下，多字节字符不会并入变量名。
 - 未产生副作用（协调者告知）：没有 seed，没有启动 durio 与假上游，没有建 `/private/tmp/durio-t69-b`。产品条目 `app.durio.desktop.dev.model-service`／`durio-acceptance-69` 事后只读查询，结果为明确不存在；该查询的输出没有存入本轮目录。2026-11-04 implementer 只读复核：`/private/tmp/durio-t69-b` 不存在，127.0.0.1:47069 没有监听，没有 `durio-desktop` 进程。钥匙串中没有本轮新建的条目，无需清理。
 - B 的证明范围仍未取得。该本轮目录已有 `precheck-missing`，不得复用。修复、计划附记与重新固定的对象由后续提交记入。
+
+### B 停止后的脚本修复与计划附记（2026-11-04；未执行任何真实钥匙串操作）
+
+- **回归测试先行**：`keychain-acceptance.test.mjs` 新增 17 项。第 1 项断言两个脚本的 shebang 为 `#!/bin/sh`；其余 16 项在 `LANG=C` 与 `LANG=en_US.UTF-8` 两种 locale 下各跑一遍，覆盖每条「全角标点紧邻变量」的输出路径：`product-item.sh` 的 precheck 明确不存在（0）、登录钥匙串文件不存在（5）、`verify-created` 缺标记（9）、确认新建（0）、创建早于前置检查（7）、`delete` 成功（0）及重复删除（9）；`run-seam-probe.sh` 的完整通过（0）与登录钥匙串文件不存在（5）。前置步骤在默认环境下完成，只有被测的那一步换 locale。测试断言计划表中的退出码，以及完整的输出文本。
+- **RED**（`checks/red-keychain-scripts-locale`，`TEST_FAILED`）：UTF-8 下 precheck 与 `verify-created` 两项失败，报错分别为 `product-item.sh: line 56: account�: unbound variable` 和 `line 70: …`，与真实执行 B 的报错相同。其余 15 项通过：C locale 下无此问题；`$1：` 是位置参数，不会吸收后续字节；其余变量后面不是非 ASCII 字符。
+- **最小修复**（提交 `5fa5da57`）：第 56、70 行改为 `${account}`、`${keychain}`。两个脚本中没有其他命名变量紧跟非 ASCII 字符（`grep -nE '\$[A-Za-z_][A-Za-z_0-9]*[^ -~]'` 无结果）。`run-seam-probe.sh` 未改。判定逻辑、退出码与匹配文本不变。**GREEN**：`checks/green-keychain-scripts-locale`，62 项通过。
+- **pre-commit**：`5fa5da57` 的 `pnpm check` PASS（cargo desktop 294 通过／7 忽略；fixtures 100 通过），见 `checks/pre-commit-kc/pre-commit-kc-scripts-locale.txt`。记录提交 `2e30d085` 的文档检查 PASS，见 `pre-commit-real-run-record.txt`。
+- **指标**：crapper、mutator 不分析 shell 脚本，测试文件也不在度量范围内，所以本次修复不适用；dryer 不需要。修复只给变量名加花括号，没有新增分支。
+- **计划附记**：`keychain-acceptance/README.md` 末尾追加「附记（2026-11-04）」。附记写明 A 已完成、B 的停止与修复，以及原固定值不再适用于 B，新值见 `pinned-identities-2.txt`。B 的下一次执行须使用新的 `runs/B-<UTC>` 目录，旧 B 目录原样保留、不复用。A、B 的步骤、对象与停止规则不变。
 
 ## Comments
 

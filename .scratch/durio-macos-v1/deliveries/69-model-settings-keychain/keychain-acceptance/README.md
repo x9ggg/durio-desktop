@@ -116,3 +116,13 @@
 - `scripts/keychain-acceptance/run-seam-probe.sh`、`product-item.sh`：用法与退出码见各自文件头部。
 - `scripts/keychain-acceptance/keychain-acceptance.test.mjs` 随 `pnpm test:fixtures` 运行，用假 `security` 回放以下合成结果：44／明确不存在、-25293、-128、-25308、解锁失败、未知错误、「钥匙串不存在」也报 44、44 但没有 stderr。测试不访问真实钥匙串。
 - `scripts/fake-upstream/serve.test.mjs`：覆盖固定端口正常监听，以及端口被占用时退出、不换端口。
+
+## 附记（2026-11-04）：B 第 2 步停止、脚本修复与重新固定
+
+本节只追加说明。上文 A、B 的步骤、对象、停止规则与退出码表都不变。
+
+- **A 已完成**：`runs/A-20261104T115055Z` 退出 0，结论记入票 69 Delivery record「真实执行（2026-11-04，用户授权）」。用户要求原样记入，不重跑。下文重新固定的 A 测试二进制只作记录；再次执行 A 须另行授权。
+- **B 已停止**：`runs/B-20261104T115536Z` 在第 2 步停止。`product-item.sh precheck` 的查询结果为明确不存在，并已写下 `precheck-missing`；随后第 56 行的输出在 UTF-8 locale 下报 `unbound variable`，脚本退出 1。B 没有进入第 3 步，没有产生副作用。
+- **修复**：提交 `5fa5da57` 把 `product-item.sh` 第 56、70 行中紧跟全角括号的 `$account`、`$keychain` 改为 `${account}`、`${keychain}`。判定逻辑、退出码与匹配文本都不变。`run-seam-probe.sh` 没有同类写法，未改动。合成测试新增了 C 与 UTF-8 两种 locale 下的输出路径用例，证据见 `checks/red-keychain-scripts-locale` 与 `green-keychain-scripts-locale`。
+- **重新固定**：B 脚本与本计划的 SHA-256 都已改变，二进制也因 pre-commit 重编而须重建。因此上文「固定对象」引用的值（`pinned-identities.txt`、票 69「执行前固定对象」）不再适用于 B 的下一次执行。新值见同目录 `pinned-identities-2.txt` 与票 69 Delivery record「重新固定的对象（2026-11-04）」；原文件保留不改。B 第 1 步改为与新值核对，其中本计划的 SHA-256 以 `pinned-identities-2.txt` 记录的值为准。
+- **B 的下一次执行**：从第 1 步开始，并使用新的 `runs/B-<UTC 时间>` 目录。旧目录 `runs/B-20261104T115536Z` 原样保留，不得复用：其中已有 `precheck-missing`，而 `precheck` 也要求本轮目录尚不存在。
