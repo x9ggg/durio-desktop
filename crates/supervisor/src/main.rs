@@ -340,7 +340,13 @@ async fn collect(leader: u32, stopped: oneshot::Receiver<Duration>) -> GroupStop
         grace,
         kill_wait: KILL_WAIT,
     };
-    stop_group(&platform, leader, Leader::Owned, plan).await
+    let collection = stop_group(&platform, leader, Leader::Owned, plan).await;
+    // 组里没有运行中的成员时组长已在退出，但内核回收完它的资源才把退出交给 waitid（负载下或组长内存大时可达
+    // 数毫秒以上，长于探测间隔）：等它可回收，否则组长的实际退出会被回报成“未退出”。
+    if matches!(collection, GroupStop::Collected { .. }) && !exit.is_finished() {
+        let _ = tokio::time::timeout(KILL_WAIT, exit).await;
+    }
+    collection
 }
 
 /// 尚未启动的边界内命令，及其合并输出与进入边界确认的读端。

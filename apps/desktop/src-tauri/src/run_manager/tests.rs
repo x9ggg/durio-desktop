@@ -1151,7 +1151,9 @@ fn ui_events_map_to_their_tauri_event_names_and_payloads() {
 async fn when_the_host_cannot_record_run_status_it_shows_the_gap_and_stops_the_run() {
     let probe_dir = tempfile::tempdir().unwrap();
     let probe = probe_dir.path().join("probe");
-    // 假 Gateway 记下宿主发来的 abortRun。
+    let written = probe_dir.path().join("probe.tmp");
+    // 假 Gateway 记下宿主发来的 abortRun：先写临时文件再改名，探针一出现内容就已完整（writeFileSync 先建出空文件
+    // 再写入，负载下测试会在两步之间读到空文件）。
     let fx = fx_with(Model::Fake, |area| {
         fake_gateway(
             area,
@@ -1160,7 +1162,10 @@ async fn when_the_host_cannot_record_run_status_it_shows_the_gap_and_stops_the_r
                 r#"s.on('data', (d) => {{ for (const line of String(d).split('\n').filter(Boolean)) {{
                      const f = JSON.parse(line);
                      if (f.type === 'startRun') ev(f.runId, {{ type: 'started' }});
-                     if (f.type === 'abortRun') require('node:fs').writeFileSync({probe:?}, f.reason);
+                     if (f.type === 'abortRun') {{
+                       require('node:fs').writeFileSync({written:?}, f.reason);
+                       require('node:fs').renameSync({written:?}, {probe:?});
+                     }}
                    }} }});"#
             ),
         )
