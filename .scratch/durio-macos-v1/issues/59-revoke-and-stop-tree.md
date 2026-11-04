@@ -3,16 +3,15 @@
 ID: 59
 Type: task
 Status: ready-for-agent
-State: closed
-Resolution: completed（协调者在集成分支核对通过后本地关闭；属本轮授权的技术交付，不代表 P1 用户验收）
-Assignee: none
+State: open
+Assignee: Claude Code 本地会话（2026-11-04 起由 P1 剩余票协调者处理重开；修复分支 codex/p1-fix-load-flakes）
 Blocked by: 57
 Parent: 47
 Stage: P1
 GitHub: none
 GitHub last known: not-created
 Sync: pending（仅本地发布；恢复后按真实映射同步正文、父子及阻塞关系）
-Updated: 2026-11-04（协调者整合核对通过，本地关闭）
+Updated: 2026-11-04（关闭后发现回归，重开）
 Implementation commits: a3c82d38, 63d9c8a5, 7164ee38；合并 c8280db7（并入 codex/p1-remaining 408f7630，含票 58 交叉修复）；记录见最后一个 docs 提交
 
 父规格：[47：P1 创建并运行](47-p1-create-and-run.md)。沿用其已确认范围、领域契约、验证规则与授权边界；编号为本地编号。
@@ -94,3 +93,4 @@ README 限制里「停止后暂停记录保持到 Run 结束、界面仍显示�
 - 2026-11-04：按协调者核对意见修复「停止后界面仍显示暂停」：停止与暂停结束同一事务、同一派发锁（结束方式 `stopped`，迁移 21 重建 `run_pause`／`run_control`）；先写失败用例，见 Delivery record「更正」。未再并入集成分支，未推送。
 - 2026-11-04：merger 把 `codex/p1-remaining`（`7eddac4b`，含票 60）并入本票分支，合并 `4711f51a`；本票迁移移到票 60 之后，最终为第 22 条（`-- 票 59：`）；`PROTOCOL_VERSION` 保持 6（本票未改 Gateway 控制协议）。合并中改动、新增用例与检查输出见合并提交说明与 `deliveries/59-revoke-and-stop-tree/checks/merge-2/`。未推送、未写 GitHub。
 - 2026-11-04：协调者整合核对通过，本地 closed／completed，清除认领；见 Closeout record。
+- 2026-11-04：**重开**（协调者）：负载偶发诊断（`deliveries/p1-fix-load-flakes/`）确认本票 `a3c82d38` 引入产品缺陷——组长收到信号进入内核退出阶段时 `proc_pidinfo` 已查不到，但 `waitid` 尚未报告退出；监督器在此窗口判定组已收束、以不等待方式检查组长得 `exit None`，宿主记为 `Unknown {命令进程在收束期限内没有退出}`，即停止后真实退出被报成未知。修复 `85a3a812`（`collect` 在组已收束、组长尚未可回收时再等最多 `KILL_WAIT`），RED `checks/red-supervisor-leader-exit` → GREEN `checks/green-supervisor-leader-exit`，监督器测试负载下 4/20 → 0/40。同提交修两处本票测试缺陷（`a_background_writer…` 未等 trap 建立、`a_stop_reaches…` 未等后台进程消失）。原 Closeout record 与证据保留；修复并入集成分支后再核对关闭。
