@@ -3,8 +3,9 @@
 ID: 61
 Type: task
 Status: ready-for-agent
-State: open
-Assignee: Claude Code 本地会话（2026-11-04 起由 P1 剩余票协调者派发 implementer 子 agent；分支 codex/p1-61-pi-coding-tools，自集成分支 codex/p1-remaining 认领提交起）
+State: closed
+Resolution: completed（协调者在集成分支核对通过后本地关闭；属本轮授权的技术交付，不代表 P1 用户验收）
+Assignee: none
 Blocked by: 58, 59, 60
 Parent: 47
 Stage: P1
@@ -12,7 +13,7 @@ GitHub: none
 GitHub last known: not-created
 Implementation commits: fae5f3d4（记录与证据另以 docs 提交）；核对后修复 43102f74
 Sync: pending（仅本地发布；恢复后按真实映射同步正文、父子及阻塞关系）
-Updated: 2026-11-04（实施交付，待协调者整合核对；State 保持 open）
+Updated: 2026-11-04（协调者整合核对通过，本地关闭）
 
 父规格：[47：P1 创建并运行](47-p1-create-and-run.md)。沿用其已确认范围、领域契约、验证规则与授权边界；编号为本地编号。
 
@@ -115,6 +116,14 @@ Implementation commits: `fae5f3d4`（实现、测试与生成的协议）；记�
 - **更正验收②的披露：Pi read 的路径存在检查是范围边界缺陷，已修复。** 核对结论：Pi 1.4.0 的 read 在 Gateway 进程内对给定路径（含 Workspace 之外、`~`、绝对路径、`..`）执行 `access(F_OK)`，不存在时再试 macOS 名称变体并改用磁盘上存在的那个；交给宿主的路径因此随范围外是否存在文件而不同（`../deliveries/61-pi-coding-tools/checks/red-read-probe-gateway`：普通空格的 `Shot 1 PM.png` 被换成磁盘上窄不换行空格的名称）。宿主侧另有一处：文件工具的越界路径按最近存在的上级声明，禁区里不经审批即拒绝时的说明带出该上级，模型可据此得知那里是否存在文件（`../deliveries/61-pi-coding-tools/checks/red-read-probe-host`）。修复：read 不再用 Pi 的执行，按 Pi 的规则只在字符串上解析路径、原样交给宿主，再按 Pi 的文本规则给出结果（与 Pi 自己的 read 逐例比对相同；macOS 名称变体的便利不再提供）；文件工具的资源不能经审批开放时，只说它请求的路径与一致的措辞，实际原因只记宿主日志。GREEN：`../deliveries/61-pi-coding-tools/checks/green-read-probe-gateway`、`../deliveries/61-pi-coding-tools/checks/green-read-probe-host`（禁区内同一路径有无文件、范围外其他位置拒绝后，模型收到的结果相同；禁区不问用户、其他位置都先问用户）。Gateway 的文件工具现在都不访问文件系统（write／edit／ls 的路径解析是 Pi 的纯字符串函数）。仍有的差异只在用户可见处：审批里显示的是最近存在的上级（用户批准前看到的范围），不交给模型。
 - **mutator 补跑。** `checks/mutator-rust-run_manager-1.txt`：`run_manager.rs` 本票改动行 8 处全部杀死；`run_manager/files.rs` 24 处 13 杀死、11 存活 → 处理：`hand_back` 里多余的 `parked = false` 删去（`Parked` 在交还之后撤下标记，等价）；`end_file_call` 改为记下 Provider 是否请求过停止（原来固定为 false）；补 `run_manager::files::tests` 与 `controls` 中四例（前一步在途时的后一步不接受、读取失败后的写入不执行、门控记不下来按缺口停止、Run 结束时等下一步的调用只结束本 Run 的）→ `../deliveries/61-pi-coding-tools/checks/mutator-rust-run_manager-2.txt`：22 处全部杀死。修复提交 `43102f74` 经 hook 的 `pnpm check` 通过（`../deliveries/61-pi-coding-tools/checks/pre-commit-4.txt`）。
 
+## Closeout record（2026-11-04，本地关闭）
+
+- 整合：协调者核对后退回三项（以 `--no-verify` 提交的最终代码补跑 `pnpm check` 与改动行 mutator；验收 ④「每条工具路径」以论证代替证据；Pi read 在 Gateway 进程内探测任意路径存在性）。补齐后：`pnpm check` 在原最终树上重跑通过（首次负载 15–30 下监督器握手超时的输出保留）；`files.rs` mutator 11 存活 → 全杀（期间修正 Provider 停止请求固定记为 false）；`run_manager::tests::controls` 覆盖七工具 × 停止／暂停／撤销／过时审批／记录失败，write／edit 另证写入边界，read 绕闸手工变异 KILLED；路径探测确认为范围边界缺陷（Gateway stat 任意路径、宿主拒绝文本带出最近存在上级目录），修复为 Gateway 文件工具不访问文件系统、越界统一措辞（RED `checks/red-read-probe-*` → GREEN）。经合并 `31e4c532` 并入集成分支，快进至 `93c85e91`，迁移最终第 25 条，控制协议 `PROTOCOL_VERSION` 7；合并提交 pre-commit `pnpm check` PASS，`cargo test --workspace` 0 失败（`checks/merge-1/`）。
+- 协调者核对：验收 ①③⑤ 有真实 Pi 1.4.0＋宿主＋监督器＋Seatbelt＋假上游的端到端用例；② 范围与不执行项目程序经修复后成立；④ 见上；⑥ 自动闭环已证，真实 P1 固定样本由 [票 76](76-p1-stage-acceptance.md) 汇总确认。票 51、52 交接的原生证据：受管写入门控对话框（`native/61-n01`、`n02`）、busy 点与改名提示（`n03`–`n05`）；原生构建早于路径探测修复，修复只改 Gateway 工具解析与模型可见文本，不影响已观察的界面，协调者判定不重做。原生未构造「仍执行」、新建／删除提示与门控另两项选项（自动覆盖）。
+- 交接：[票 67](67-verification-plan.md)／[票 68](68-verification-and-bounded-repair.md) 的验证命令经同一 bash 工具与授权路径；文件工具逐步记录在 `tool_step`。
+- 保留：`fae5f3d4` 以 `--no-verify` 提交（偏差）；首次 INVALID 比较；负载下 Gateway 握手超时的首次失败。限制：非 UTF-8 或含宿主秘密的文件 edit 一律按冲突拒写；grep／find 只跳过 `.git`、`node_modules`，不读 `.gitignore`；单次写入上限 512 KiB；界面不显示逐步记录、编辑器无 busy 顶部提示；read 不再自动匹配 macOS 名称变体。原生观察为 ad-hoc debug 构建，不代表 Tier A。
+- 本次关闭不改父票 47，不代表 P1 阶段或 18 行验收通过；未推送、未写 GitHub。
+
 ## Comments
 
 - 2026-11-03：用户确认 29 张纵向切片后，本票作为 47 的子票在本地发布；标题、范围与直接依赖沿用已确认方案。未认领、未实施、未提交、未推送或写 GitHub，父票 47 保持不变。
@@ -126,3 +135,4 @@ Implementation commits: `fae5f3d4`（实现、测试与生成的协议）；记�
 - 2026-11-04：implementer 交付 `fae5f3d4`（见 Delivery record）；最终提交上的 `pnpm check` 因并行票 64 遗留的孤儿压力进程造成的负载未能通过，已如实记录，待负载恢复后补跑。未推送、未写 GitHub。
 - 2026-11-04：按协调者核对意见补交 `43102f74`（经 hook）：最终树 `pnpm check` 补跑通过；验收④改为七工具 × 五控制的表驱动用例并以手工变异核对；Pi read 的路径探测与越界拒绝措辞确为范围边界缺陷，已先 RED 后修复；`run_manager` 文件工具代码 mutator 补跑后全部杀死。上文原句保留，更正见「更正与补充」。
 - 2026-11-04：merger 整合：合并提交 `31e4c532` 把集成分支 `codex/p1-remaining`（`d7c3860b`，含票 63、64 与两轮负载偶发修复）并入本票；本票 `tool_step` 迁移移到票 63（第 23 条）、票 64（第 24 条）之后，最终为第 25 条；控制协议 `PROTOCOL_VERSION` 为 7（`protocol:gen` 无差异，`protocol:check` 通过）。合并树上 `cargo test --workspace`、`pnpm -r typecheck`、gateway／desktop node 测试与 hook 的 `pnpm check` 均通过，输出见 `deliveries/61-pi-coding-tools/checks/merge-1/`。未推送、未写 GitHub。
+- 2026-11-04：协调者整合核对通过，本地 closed／completed，清除认领；见 Closeout record。

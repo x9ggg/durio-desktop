@@ -38,3 +38,4 @@ Updated: 2026-11-03
 
 - 2026-11-03：用户确认 29 张纵向切片后，本票作为 47 的子票在本地发布；标题、范围与直接依赖沿用已确认方案。未认领、未实施、未提交、未推送或写 GitHub，父票 47 保持不变。
 - 2026-11-04：票 63 交接（协调者登记）：恢复记录在 `checkpoint_restore`／`restore_item`，恢复写入经 `WriteCoordinator`，来源 `ChangeSource::Restored`、`BatchReview.restores`；恢复前的接受即使内容相同也不再生效。本票须让恢复生成的新版本使相应 Verification 证据重新判断（票 63 第 4 项的 Verification 部分由本票承接）。
+- 2026-11-04：票 61 交接（协调者登记）：Pi 编码循环的工具为 read／write／edit／ls／grep／find／bash，均经宿主边界（`gate.tools` → `prepare_tool` → `run_tool` → `answer_tool`），逐步记录在 `tool_step`；验证命令应经同一 bash 工具与 ExecutionGrant／Seatbelt／审批路径执行，结果与 ToolCall 关联；Gateway 不访问文件系统、不执行项目程序。
