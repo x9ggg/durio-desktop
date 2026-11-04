@@ -617,7 +617,7 @@ fn changed_reason(impact: &Impact) -> (bool, String) {
     (true, format!("改动涉及 {shown}{more}"))
 }
 
-fn is_document(path: &str) -> bool {
+pub(super) fn is_document(path: &str) -> bool {
     Path::new(path)
         .extension()
         .and_then(|e| e.to_str())
@@ -636,6 +636,6 @@ pub fn matching<'a>(items: &'a [PlanItem], command: &str) -> Option<&'a PlanItem
     })
 }
 
-fn normalized(command: &str) -> String {
+pub(super) fn normalized(command: &str) -> String {
     command.split_whitespace().collect::<Vec<_>>().join(" ")
 }

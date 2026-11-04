@@ -406,3 +406,381 @@ async fn a_host_secret_in_check_output_reaches_no_evidence_panel_or_model() {
     );
     fx.shutdown().await;
 }
+
+// —— 票 68：证据复用与失效、恢复后重新判断、有限修复的停点 ——
+
+const PASSING_TAP: &str = "echo 'TAP version 13'; echo 'ok 1 - adds'; echo '1..1'; echo '# tests 1'; \
+echo '# pass 1'; echo '# fail 0'\n";
+
+/// 计数写在 `node_modules` 里（不在被测输入清单中）；src/a.js 含 FIXED 时通过，否则一个用例失败（定位到 src/a.js:1）。
+const REPAIRABLE_CHECK: &str = "mkdir -p node_modules; echo run >> node_modules/durio-runs.log; \
+if grep -q FIXED src/a.js; then echo 'TAP version 13'; echo 'ok 1 - adds'; echo '1..1'; echo '# tests 1'; \
+echo '# pass 1'; echo '# fail 0'; exit 0; fi; \
+echo 'TAP version 13'; echo 'not ok 1 - adds'; echo '  at src/a.js:1:1'; echo '1..1'; echo '# tests 1'; \
+echo '# pass 0'; echo '# fail 1'; exit 1\n";
+
+impl Fx {
+    /// 同一 Task 的下一个 Turn。
+    fn next_turn(&self, task_id: &str, input: &str) -> RunSummary {
+        let submission = TurnSubmission {
+            task_id: Some(task_id.to_owned()),
+            ..new_turn(&self.workspace_id, input, &key())
+        };
+        match self.manager.start_run(&submission) {
+            Ok(RunAcceptance::Accepted {
+                run,
+                replayed: false,
+            }) => run,
+            other => panic!("the next turn is accepted: {other:?}"),
+        }
+    }
+
+    fn report(&self) -> durio_protocol::verification::VerifyReport {
+        self.verification()
+            .view(&self.workspace_id)
+            .unwrap()
+            .unwrap()
+            .report
+            .expect("the task has a plan")
+    }
+
+    fn judged(&self, key: &str) -> durio_protocol::verification::ItemJudgment {
+        let report = self.report();
+        report
+            .items
+            .into_iter()
+            .find(|i| i.item_key == key)
+            .unwrap_or_else(|| panic!("no {key} in the report"))
+    }
+
+    /// 检查脚本实际运行的次数（脚本每次在 node_modules 里记一行）。
+    fn check_runs(&self) -> usize {
+        std::fs::read_to_string(self.workspace.join("node_modules/durio-runs.log"))
+            .map(|log| log.lines().count())
+            .unwrap_or(0)
+    }
+
+    /// 第一个 Run：测试命令改为 `sh durio-check.sh` 后放行模型，等 Run 结束。
+    async fn checked_run(&self, input: &str) -> RunSummary {
+        let run = self.start(input);
+        self.adjust_test_command(&run.task_id);
+        self.release_held().await;
+        self.finished(&run.id).await;
+        run
+    }
+}
+
+/// 票 67 的选择只看最近一个 Run 的 Change Batch；两次 Run 之间用户保存的改动不在任何批次里。完成判断以被测输入
+/// 清单比对兜住：文档的改动不影响命令检查的复用，src/a.js 的改动使证据失效。需求条目只有用户确认能支持；确认之后
+/// 才是完整通过，此时没有缺口可接受。
+#[tokio::test]
+async fn a_user_save_between_runs_makes_the_evidence_stale_while_a_document_change_keeps_it_reusable()
+ {
+    let fx = fx().await;
+    fx.put("package.json", NPM_PROJECT);
+    fx.put("package-lock.json", "{}");
+    fx.put("src/a.js", "export const a = 1;\n");
+    fx.put("durio-check.sh", PASSING_TAP);
+
+    let first = fx
+        .checked_run("Keep the todo items durio-fake:verify-held")
+        .await;
+    let report = fx.report();
+    assert_eq!(report.gaps, ["requirement"], "{report:#?}");
+    assert_eq!(
+        report.conclusion,
+        Conclusion::Unverified,
+        "a passing test is not the requirement"
+    );
+    let test = fx.judged("script:test");
+    assert_eq!(test.conclusion, Conclusion::Passed);
+    let evidence = fx.checks(&first.task_id)[0].tool_call_id.clone();
+    assert_eq!(test.evidence.as_deref(), Some(evidence.as_str()));
+
+    let verification = fx.verification();
+    let plan = fx.report().plan_version;
+    let confirmed = verification
+        .confirm_requirement(&durio_protocol::verification::ConfirmRequirement {
+            task_id: first.task_id.clone(),
+            based_on: plan,
+            item_key: "requirement".into(),
+            note: "added and kept an item".into(),
+        })
+        .unwrap();
+    assert_eq!(
+        confirmed,
+        durio_protocol::verification::DecisionOutcome::Recorded
+    );
+    assert_eq!(
+        fx.report().conclusion,
+        Conclusion::Passed,
+        "{:#?}",
+        fx.report()
+    );
+    let refused = verification
+        .end_with_gaps(&durio_protocol::verification::EndWithGaps {
+            task_id: first.task_id.clone(),
+            based_on: plan,
+            reason: "done".into(),
+        })
+        .unwrap();
+    assert!(
+        matches!(&refused, durio_protocol::verification::DecisionOutcome::Refused { reason } if reason.contains("没有缺口")),
+        "{refused:?}"
+    );
+
+    fx.put("README.md", "# todo\n\nNotes for users.\n");
+    let test = fx.judged("script:test");
+    assert_eq!(
+        (test.conclusion, test.evidence.as_deref()),
+        (Conclusion::Passed, Some(evidence.as_str())),
+        "a document change does not touch the test's inputs: {test:?}"
+    );
+    assert!(test.basis.contains("仍适用"), "{test:?}");
+
+    // 用户在两次 Run 之间保存了 src/a.js；第二个 Run 只回复，没有改动。
+    fx.put("src/a.js", "export const a = 2;\n");
+    let second = fx.next_turn(&first.task_id, "Thanks durio-fake:reply-only");
+    fx.finished(&second.id).await;
+    let view = fx.verification().view(&fx.workspace_id).unwrap().unwrap();
+    assert_eq!(view.run_id, second.id);
+    let selection = view
+        .selection
+        .iter()
+        .find(|s| s.item_key == "script:test")
+        .unwrap();
+    assert!(
+        !selection.selected,
+        "selection by the latest Change Batch misses the user's save: {selection:?}"
+    );
+    let report = view.report.unwrap();
+    let test = report
+        .items
+        .iter()
+        .find(|i| i.item_key == "script:test")
+        .unwrap();
+    assert_eq!(test.conclusion, Conclusion::Unverified, "{test:?}");
+    assert_eq!(test.evidence, None);
+    assert!(
+        test.stale.iter().any(|r| r.contains("src/a.js")),
+        "{test:?}"
+    );
+    assert_eq!(report.conclusion, Conclusion::Unverified);
+    assert!(report.gaps.contains(&"script:test".to_owned()));
+    fx.shutdown().await;
+}
+
+/// 票 63 → 68：恢复（拒绝改动）生成的新版本重新判断。检查在 src/a.js 的原内容上通过；之后的改动被恢复，磁盘内容与
+/// 被测版本逐字节相同，证据仍不再适用（不继承旧的通过）。
+#[tokio::test]
+async fn a_restore_after_the_check_makes_its_evidence_stale_even_when_the_content_matches_again() {
+    let fx = fx().await;
+    fx.put("package.json", NPM_PROJECT);
+    fx.put("package-lock.json", "{}");
+    fx.put("src/a.js", "export const a = 1;\n");
+    fx.put("durio-check.sh", PASSING_TAP);
+    let run = fx.checked_run("durio-fake:verify-held").await;
+    let evidence = fx.checks(&run.task_id)[0].clone();
+    assert_eq!(fx.judged("script:test").conclusion, Conclusion::Passed);
+
+    let root = fx.workspace.canonicalize().unwrap();
+    let batch = {
+        let mut store = fx.manager.store.lock().unwrap();
+        let batch = store.begin_change_batch(&run.id).unwrap();
+        let captured = crate::baseline::capture(
+            &root,
+            &crate::redact::Redactor::default(),
+            &fx.manager.blobs,
+            &|_| {},
+        )
+        .unwrap();
+        store
+            .record_baseline(&batch, root.to_str().unwrap(), &captured)
+            .unwrap();
+        store.release_change_batches(&run.id).unwrap();
+        batch
+    };
+    fx.put("src/a.js", "export const a = 2;\n");
+    crate::review::record_result(
+        &fx.manager.store,
+        &fx.manager.blobs,
+        &batch,
+        &root,
+        &crate::redact::Redactor::default(),
+    )
+    .unwrap();
+    let buffers = crate::buffers::Buffers::new(fx.manager.store.clone(), Arc::new(|_| {}));
+    let restored = crate::restore::Restore::new(
+        fx.manager.store.clone(),
+        fx.manager.blobs.clone(),
+        buffers,
+        fx.manager.writes(),
+    )
+    .restore(&durio_protocol::app::RestoreChanges {
+        batch_id: batch,
+        scope: durio_protocol::app::AcceptScope::Batch,
+        paths: vec![],
+        on_conflict: durio_protocol::app::ConflictChoice::HoldBatch,
+    })
+    .await
+    .unwrap();
+    assert!(
+        matches!(&restored, durio_protocol::app::RestoreOutcome::Done { restore } if restore.state == durio_protocol::app::RestoreState::Restored),
+        "{restored:?}"
+    );
+    assert_eq!(
+        std::fs::read_to_string(fx.workspace.join("src/a.js")).unwrap(),
+        "export const a = 1;\n"
+    );
+    assert_eq!(
+        fx.tested(&evidence, "src/a.js"),
+        Some(crate::editor::version(b"export const a = 1;\n")),
+        "the restored content is what the check tested"
+    );
+
+    let test = fx.judged("script:test");
+    assert_eq!(test.conclusion, Conclusion::Unverified, "{test:?}");
+    assert!(
+        test.stale
+            .iter()
+            .any(|r| r.contains("恢复") && r.contains("src/a.js")),
+        "{test:?}"
+    );
+    assert!(
+        test.stale.iter().all(|r| !r.contains("相关输入已变")),
+        "the content matches; only the restore makes it stale: {test:?}"
+    );
+    fx.shutdown().await;
+}
+
+/// 修复在既有授权内由 Pi 经同一 bash 工具推进，宿主在交出前决定是否不运行这次复验：相同输入上已知失败的检查不重跑；
+/// 两轮复验失败没有减少即停止（命令未执行，原因与下一步交还 Pi）；同一 Task 的下一个 Turn 不重置；用户延长预算后
+/// 重新核对，修好后复验通过。脚本实际运行的次数由它自己记在 node_modules 里。
+#[tokio::test]
+async fn repair_reruns_stop_on_unchanged_inputs_and_without_progress_and_a_new_turn_does_not_reset_them()
+ {
+    let fx = fx().await;
+    fx.put("package.json", NPM_PROJECT);
+    fx.put("package-lock.json", "{}");
+    fx.put("src/a.js", "export const a = 1;\n");
+    fx.put("durio-check.sh", REPAIRABLE_CHECK);
+
+    let first = fx
+        .checked_run("Fix the todo app durio-fake:repair-held")
+        .await;
+    let detail = fx.manager.run_detail(&first.id).unwrap().unwrap();
+    assert_eq!(
+        detail.run.output.as_deref(),
+        Some("SYNTHETIC_REPAIR_STOPPED"),
+        "{detail:#?}"
+    );
+    assert_eq!(
+        fx.check_runs(),
+        3,
+        "the first check and two rechecks ran; two were held"
+    );
+    let bash: Vec<_> = detail
+        .tool_calls
+        .iter()
+        .filter(|c| c.tool == "bash")
+        .collect();
+    assert_eq!(bash.len(), 5, "{bash:#?}");
+    let not_run: Vec<&str> = bash
+        .iter()
+        .filter_map(|c| match &c.state {
+            ToolCallState::NotStarted { detail } => Some(detail.as_str()),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(not_run.len(), 2, "{bash:#?}");
+    assert!(not_run[0].contains("相同的被测输入"), "{}", not_run[0]);
+    assert!(
+        not_run[1].contains("没有减少") && not_run[1].contains("下一步"),
+        "{}",
+        not_run[1]
+    );
+    assert_eq!(
+        fx.checks(&first.task_id).len(),
+        3,
+        "held checks are not evidence"
+    );
+    let view = fx.verification().view(&fx.workspace_id).unwrap().unwrap();
+    let repair = &view.repair;
+    assert!(repair.started_at.is_some());
+    assert_eq!((repair.used.rounds, repair.stalled), (2, 2), "{repair:?}");
+    assert_eq!(
+        repair.stop.as_ref().map(|s| s.kind),
+        Some(durio_protocol::verification::RepairStopKind::NoProgress)
+    );
+    let test = view
+        .report
+        .as_ref()
+        .unwrap()
+        .items
+        .iter()
+        .find(|i| i.item_key == "script:test")
+        .unwrap()
+        .clone();
+    assert_eq!(
+        test.conclusion,
+        Conclusion::Unverified,
+        "src/a.js changed after the last check"
+    );
+    assert!(
+        test.held.as_deref().is_some_and(|h| h.contains("没有减少")),
+        "{test:?}"
+    );
+
+    let second = fx.next_turn(&first.task_id, "Try again durio-fake:repair-again");
+    let detail = fx.finished(&second.id).await;
+    assert_eq!(
+        detail.run.output.as_deref(),
+        Some("SYNTHETIC_REPAIR_STILL_STOPPED"),
+        "a new request does not reset the stop: {detail:#?}"
+    );
+    assert_eq!(fx.check_runs(), 3);
+
+    let extended = fx
+        .verification()
+        .extend_repair(&durio_protocol::verification::ExtendRepair {
+            task_id: first.task_id.clone(),
+            reason: "the fix is known now".into(),
+        })
+        .unwrap();
+    assert_eq!(
+        extended,
+        durio_protocol::verification::DecisionOutcome::Recorded
+    );
+    let repair = fx
+        .verification()
+        .view(&fx.workspace_id)
+        .unwrap()
+        .unwrap()
+        .repair;
+    assert_eq!(repair.limit.rounds, 6);
+    assert_eq!(
+        repair.used.rounds, 2,
+        "the extension adds to the limit, nothing is reset"
+    );
+    assert_eq!(repair.stop, None);
+
+    let third = fx.next_turn(&first.task_id, "Go on durio-fake:repair-resume");
+    let detail = fx.finished(&third.id).await;
+    assert_eq!(
+        detail.run.output.as_deref(),
+        Some("SYNTHETIC_REPAIRED"),
+        "{detail:#?}"
+    );
+    assert_eq!(fx.check_runs(), 4);
+    let view = fx.verification().view(&fx.workspace_id).unwrap().unwrap();
+    assert_eq!(view.repair.used.rounds, 3);
+    let test = view
+        .report
+        .unwrap()
+        .items
+        .into_iter()
+        .find(|i| i.item_key == "script:test")
+        .unwrap();
+    assert_eq!(test.conclusion, Conclusion::Passed, "{test:?}");
+    fx.shutdown().await;
+}

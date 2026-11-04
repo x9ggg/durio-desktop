@@ -4,7 +4,8 @@
 //! - [`app`]：宿主经 Tauri 命令／事件交给 UI 的视图数据。
 //! - [`supervisor`]：宿主与每 Run 执行监督器之间的控制通道（两端都是 Rust；只有 UI 也用的少数类型生成 TS）。
 //! - [`terminal`]：宿主经 Tauri 命令／事件交给 UI 的终端视图与操作（票 64）。
-//! - [`verification`]：宿主经 Tauri 命令交给 UI 的 Verification Plan、检查证据与问题条目（票 67）。
+//! - [`verification`]：宿主经 Tauri 命令交给 UI 的 Verification Plan、检查证据与问题条目（票 67），完成判断、带缺口结束
+//!   与修复预算（票 68）。
 
 pub mod app;
 pub mod control;
@@ -214,6 +215,18 @@ pub fn typescript() -> String {
         decl::<verification::CheckEvidence>(&cfg),
         decl::<verification::ProblemState>(&cfg),
         decl::<verification::VerificationProblem>(&cfg),
+        decl::<verification::ItemJudgment>(&cfg),
+        decl::<verification::VerifyReport>(&cfg),
+        decl::<verification::GapAcceptance>(&cfg),
+        decl::<verification::EndWithGaps>(&cfg),
+        decl::<verification::ConfirmRequirement>(&cfg),
+        decl::<verification::ExtendRepair>(&cfg),
+        decl::<verification::DecisionOutcome>(&cfg),
+        decl::<verification::RepairBudget>(&cfg),
+        decl::<verification::RepairGrant>(&cfg),
+        decl::<verification::RepairStopKind>(&cfg),
+        decl::<verification::RepairStop>(&cfg),
+        decl::<verification::RepairState>(&cfg),
         decl::<verification::VerificationView>(&cfg),
         decl::<app::GrantedAccess>(&cfg),
         decl::<app::AccessSource>(&cfg),

@@ -10,15 +10,26 @@
 //!   环境描述，结束后按执行事实与输出分类（[`classify`]、[`conclusion`]），连同检查期间输入的变化与可定位的问题
 //!   （[`located`]）记为该 ToolCall 的检查证据。证据记不下来不影响命令本身。
 //! - 选择：按最近一个 Run 的改动影响（[`select`]）。只改动文档时不选入命令检查；改动范围未确定时全部选入。
+//! - 完成判断（票 68，[`judge`]）：每次读取时按当前计划的必需条目重新核对；最近的证据只在被测输入、方法、工具链与
+//!   需求仍匹配、其后没有恢复时复用，否则为未验证并说明原因（这也兜住两次 Run 之间用户保存的改动——它不在任何
+//!   Change Batch 里）。需求条目只有用户确认能支持。用户可以带缺口结束（不是通过，不改写结论）。
+//! - 有限修复（票 68，[`repair`]）：检查交出前，宿主按 Task 累计的限额与无进展停点、相同输入上的已知结果与结局未知
+//!   决定是否不运行这次复验；不运行时命令未执行，原因与下一步交还 Provider。
 
 mod inputs;
+mod judge;
 mod outcome;
 mod plan;
+mod repair;
 
 pub use inputs::{Manifest, drift, manifest};
+pub use judge::{Confirmation, Current, report, stale};
 pub use outcome::{classify, conclusion, located};
 pub use plan::{Impact, adjust, brief, discover, matching, select};
+pub use repair::{GRANT as REPAIR_GRANT, held, started, state};
 
+#[cfg(test)]
+mod judgment_tests;
 #[cfg(test)]
 mod tests;
 
@@ -26,9 +37,12 @@ use std::collections::HashSet;
 use std::path::Path;
 use std::sync::{Arc, Mutex, MutexGuard};
 
+use durio_protocol::app::ToolCandidate;
 use durio_protocol::verification::{
-    AdjustOutcome, AdjustPlan, CheckEnvironment, CheckEvidence, CheckExecution, CheckResult,
-    InputManifest, PlanItem, ProblemState, VerificationProblem, VerificationView,
+    AdjustOutcome, AdjustPlan, CheckEnvironment, CheckEvidence, CheckExecution, CheckKind,
+    CheckResult, ConfirmRequirement, DecisionOutcome, EndWithGaps, ExtendRepair, GapAcceptance,
+    InputManifest, PlanItem, ProblemState, RepairGrant, RepairState, VerificationPlan,
+    VerificationProblem, VerificationView, VerifyReport,
 };
 
 use crate::blob_store::{BlobRef, BlobStore};
@@ -89,8 +103,9 @@ pub struct Started {
     started_at: i64,
 }
 
-/// 命令是 Run 所属 Task 当前计划中某个条目的命令时，记下检查开端；否则为 None。计划读不到或清单存不下时也为
-/// None 并报告：命令照常执行，只是没有证据。
+/// 命令是 Run 所属 Task 当前计划中某个条目的命令时，记下检查开端；否则为 `Ok(None)`。计划读不到或清单存不下时
+/// 也为 `Ok(None)` 并报告：命令照常执行，只是没有证据。这一检查此刻不应重跑（[`held`]）时为 `Err`（原因与下一步）：
+/// 命令不执行。
 pub fn start(
     store: &Mutex<CoreStore>,
     blobs: &BlobStore,
@@ -99,54 +114,176 @@ pub fn start(
     root: &Path,
     command: &str,
     environment: CheckEnvironment,
-) -> Option<Started> {
+) -> Result<Option<Started>, String> {
     let read = || -> Result<_, String> {
         let store = CoreStore::lock(store)?;
         let plan = store.plan_for_run(run_id).map_err(|e| e.to_string())?;
         let drafts = store.drafts(workspace_id).map_err(|e| e.to_string())?;
         Ok((plan, drafts))
     };
-    let (plan, drafts) = read()
+    let Some((plan, drafts)) = read()
         .map_err(|e| eprintln!("[durio] 读取 Run {run_id} 的 Verification Plan 失败：{e}"))
-        .ok()?;
-    let plan = plan?;
-    let item = matching(&plan.items, command)?.clone();
+        .ok()
+    else {
+        return Ok(None);
+    };
+    let Some(plan) = plan else {
+        return Ok(None);
+    };
+    let Some(item) = matching(&plan.items, command).cloned() else {
+        return Ok(None);
+    };
     let started_at = now_millis();
     let before = manifest(root);
-    let inputs_blob = blobs
-        .put(
-            &serde_json::to_vec(&before).expect("清单可序列化"),
-            "application/json",
-        )
-        .map_err(|e| eprintln!("[durio] 被测输入清单没能保存：{e}"))
-        .ok()?;
-    let unsaved = drafts
-        .into_iter()
-        .filter_map(|d| {
-            Some(
-                Path::new(&d.target)
-                    .strip_prefix(root)
-                    .ok()?
-                    .to_string_lossy()
-                    .into_owned(),
-            )
-        })
-        .collect();
-    Some(Started {
+    if let Some(why) = gate(
+        store,
+        blobs,
+        &plan,
+        &item,
+        workspace_id,
+        &before,
+        &environment,
+    ) {
+        return Err(why);
+    }
+    let opening = Opening {
         plan_id: plan.plan_id,
         item,
-        cwd: root.to_string_lossy().into_owned(),
         environment,
-        inputs: InputManifest {
-            blob_id: inputs_blob.id().to_owned(),
-            files: before.files.len() as u32,
-            unreadable: before.unreadable.clone(),
-        },
         before,
-        inputs_blob,
-        unsaved,
         started_at,
-    })
+    };
+    Ok(opening.keep(blobs, root, drafts))
+}
+
+/// 这一检查此刻不应重跑的原因（见 [`held`]）；读不到判断依据时不拦（只报告）。
+fn gate(
+    store: &Mutex<CoreStore>,
+    blobs: &BlobStore,
+    plan: &VerificationPlan,
+    item: &PlanItem,
+    workspace_id: &str,
+    now: &Manifest,
+    environment: &CheckEnvironment,
+) -> Option<String> {
+    let facts = Facts::read(store, &plan.task_id, workspace_id)
+        .map_err(|e| eprintln!("[durio] 读取 Task {} 的修复依据失败：{e}", plan.task_id))
+        .ok()?;
+    let current = Current {
+        manifest: now,
+        tools: &environment.tools,
+        restored: &facts.restored,
+    };
+    let latest = facts.checks.iter().rev().find(|c| c.item_key == item.key);
+    let stale = latest
+        .map(|evidence| {
+            let manifest = tested(blobs, &evidence.inputs.blob_id);
+            stale(item, evidence, manifest.as_ref(), &current)
+        })
+        .unwrap_or_default();
+    held(latest, &stale, &facts.repair)
+}
+
+/// 已决定运行的检查：保存被测输入清单，记下未保存缓冲的路径，得到检查开端。
+struct Opening {
+    plan_id: String,
+    item: PlanItem,
+    environment: CheckEnvironment,
+    before: Manifest,
+    started_at: i64,
+}
+
+impl Opening {
+    fn keep(
+        self,
+        blobs: &BlobStore,
+        root: &Path,
+        drafts: Vec<crate::store::StoredDraft>,
+    ) -> Option<Started> {
+        let Opening {
+            plan_id,
+            item,
+            environment,
+            before,
+            started_at,
+        } = self;
+        let inputs_blob = blobs
+            .put(
+                &serde_json::to_vec(&before).expect("清单可序列化"),
+                "application/json",
+            )
+            .map_err(|e| eprintln!("[durio] 被测输入清单没能保存：{e}"))
+            .ok()?;
+        let unsaved = drafts
+            .into_iter()
+            .filter_map(|d| {
+                Some(
+                    Path::new(&d.target)
+                        .strip_prefix(root)
+                        .ok()?
+                        .to_string_lossy()
+                        .into_owned(),
+                )
+            })
+            .collect();
+        Some(Started {
+            plan_id,
+            item,
+            cwd: root.to_string_lossy().into_owned(),
+            environment,
+            inputs: InputManifest {
+                blob_id: inputs_blob.id().to_owned(),
+                files: before.files.len() as u32,
+                unreadable: before.unreadable.clone(),
+            },
+            before,
+            inputs_blob,
+            unsaved,
+            started_at,
+        })
+    }
+}
+
+/// 判断要用的 Task 事实：检查证据（按开始时间）、修复状态、Workspace 中恢复写入过的路径与带缺口结束的记录。
+struct Facts {
+    checks: Vec<CheckEvidence>,
+    repair: RepairState,
+    restored: Vec<(String, i64)>,
+    acceptances: Vec<GapAcceptance>,
+}
+
+impl Facts {
+    fn read(store: &Mutex<CoreStore>, task_id: &str, workspace_id: &str) -> Result<Self, String> {
+        let store = CoreStore::lock(store)?;
+        let read = || -> rusqlite::Result<Self> {
+            let checks = store.checks(task_id)?;
+            let grants = store.repair_grants(task_id)?;
+            let requests = match started(&checks) {
+                Some(since) => store.model_requests_since(task_id, since)?,
+                None => 0,
+            };
+            Ok(Self {
+                repair: state(&checks, &grants, requests, now_millis()),
+                restored: store.restored_paths(workspace_id)?,
+                acceptances: store.gap_acceptances(task_id)?,
+                checks,
+            })
+        };
+        read().map_err(unread)
+    }
+}
+
+/// Blob 中的清单；读不到或损坏时为 None（证据无法核实）。
+fn tested(blobs: &BlobStore, blob_id: &str) -> Option<Manifest> {
+    blobs
+        .get_verified(blob_id)
+        .ok()
+        .and_then(|bytes| serde_json::from_slice(&bytes).ok())
+}
+
+/// 登记工具在检查环境描述中的写法：种类、命令路径与实际文件。
+pub fn tool_line(tool: &ToolCandidate) -> String {
+    format!("{:?} {} → {}", tool.kind, tool.command, tool.real_path)
 }
 
 /// 命令有结局之后：按执行事实与输出（已脱敏）分类，连同检查期间输入的变化记为该 ToolCall 的检查证据。
@@ -222,6 +359,11 @@ impl Verification {
             .as_ref()
             .map(|p| select(&p.items, &impact))
             .unwrap_or_default();
+        let facts = Facts::read(&self.store, &task_id, workspace_id)?;
+        let report = plan
+            .as_ref()
+            .map(|plan| self.report(plan, &facts, root, &unsaved))
+            .transpose()?;
         let latest = latest(checks);
         let problems = latest
             .iter()
@@ -234,23 +376,219 @@ impl Verification {
             selection,
             latest,
             problems,
+            report,
+            repair: facts.repair,
+            acceptances: facts.acceptances,
         }))
+    }
+
+    /// 按当前计划、此刻的磁盘与工具链重新核对（[`judge::report`]），并为每个条目标出此刻重跑会被拒绝的原因。
+    fn report(
+        &self,
+        plan: &VerificationPlan,
+        facts: &Facts,
+        root: &Path,
+        unsaved: &HashSet<String>,
+    ) -> Result<VerifyReport, String> {
+        let store = self.store()?;
+        let tools: Vec<String> = store
+            .toolchain()
+            .map_err(unread)?
+            .iter()
+            .map(|(tool, _)| tool_line(&tool.candidate()))
+            .collect();
+        let confirmations = store.confirmations(&plan.task_id).map_err(unread)?;
+        drop(store);
+        let now = manifest(root);
+        let current = Current {
+            manifest: &now,
+            tools: &tools,
+            restored: &facts.restored,
+        };
+        let checks: Vec<(CheckEvidence, Option<Manifest>)> = facts
+            .checks
+            .iter()
+            .map(|c| (c.clone(), tested(&self.blobs, &c.inputs.blob_id)))
+            .collect();
+        let confirmations: Vec<Confirmation> = confirmations
+            .into_iter()
+            .map(|c| Confirmation {
+                tested: tested(&self.blobs, &c.inputs_blob),
+                id: c.id,
+                item: c.item,
+                note: c.note,
+                confirmed_at: c.confirmed_at,
+            })
+            .collect();
+        let mut unsaved: Vec<String> = unsaved
+            .iter()
+            .filter_map(|target| {
+                Some(
+                    Path::new(target)
+                        .strip_prefix(root)
+                        .ok()?
+                        .to_string_lossy()
+                        .into_owned(),
+                )
+            })
+            .collect();
+        unsaved.sort();
+        let mut report = report(
+            plan,
+            &checks,
+            &confirmations,
+            &current,
+            unsaved,
+            now_millis(),
+        );
+        for judged in &mut report.items {
+            let latest = facts
+                .checks
+                .iter()
+                .rev()
+                .find(|c| c.item_key == judged.item_key);
+            judged.held = held(latest, &judged.stale, &facts.repair);
+        }
+        Ok(report)
+    }
+
+    /// 用户带缺口结束 Task：记下所针对的计划版本、理由、此刻的整体结论与未通过的必需条件。结论不改写；Run 仍在
+    /// 进行、计划已有新版本或没有缺口时拒绝。
+    pub fn end_with_gaps(&self, request: &EndWithGaps) -> Result<DecisionOutcome, String> {
+        let reason = request.reason.trim();
+        if reason.is_empty() {
+            return refused("带缺口结束需要理由");
+        }
+        let (plan, workspace_id, root, active) =
+            match self.decided_on(&request.task_id, request.based_on)? {
+                Ok(found) => found,
+                Err(why) => return refused(&why),
+            };
+        if active {
+            return refused("Run 仍在进行：等它结束或停止之后再结束任务");
+        }
+        let facts = Facts::read(&self.store, &plan.task_id, &workspace_id)?;
+        let report = self.report(&plan, &facts, Path::new(&root), &HashSet::new())?;
+        if report.gaps.is_empty() {
+            return refused("所有必需条件都已通过，没有缺口可以接受");
+        }
+        self.record_acceptance(&plan, reason, report)
+    }
+
+    /// 记下带缺口结束：此刻的整体结论与未通过的必需条件。
+    fn record_acceptance(
+        &self,
+        plan: &VerificationPlan,
+        reason: &str,
+        report: VerifyReport,
+    ) -> Result<DecisionOutcome, String> {
+        let acceptance = GapAcceptance {
+            task_id: plan.task_id.clone(),
+            plan_version: plan.version,
+            reason: reason.to_owned(),
+            conclusion: report.conclusion,
+            gaps: report
+                .items
+                .into_iter()
+                .filter(|i| report.gaps.contains(&i.item_key))
+                .collect(),
+            accepted_at: now_millis(),
+        };
+        self.store()?
+            .record_gap_acceptance(&plan.plan_id, &acceptance)
+            .map_err(|e| format!("带缺口结束没能记下：{e}"))?;
+        Ok(DecisionOutcome::Recorded)
+    }
+
+    /// 用户确认需求条目已满足（人工验收），针对用户看到的计划版本与此刻的磁盘内容。
+    pub fn confirm_requirement(
+        &self,
+        request: &ConfirmRequirement,
+    ) -> Result<DecisionOutcome, String> {
+        let (plan, _, root, _) = match self.decided_on(&request.task_id, request.based_on)? {
+            Ok(found) => found,
+            Err(why) => return refused(&why),
+        };
+        let Some(item) = plan
+            .items
+            .iter()
+            .find(|i| i.key == request.item_key && i.kind == CheckKind::Requirement)
+        else {
+            return refused("只有需求条目由用户确认；命令检查要有实际运行的证据");
+        };
+        let note = request.note.trim();
+        if note.is_empty() {
+            return refused("确认需要说明确认了什么");
+        }
+        let now = manifest(Path::new(&root));
+        let blob = self
+            .blobs
+            .put(
+                &serde_json::to_vec(&now).expect("清单可序列化"),
+                "application/json",
+            )
+            .map_err(|e| format!("确认时的磁盘清单没能保存：{e}"))?;
+        self.store()?
+            .record_confirmation(&plan.task_id, &plan.plan_id, item, note, &blob)
+            .map_err(|e| format!("需求确认没能记下：{e}"))?;
+        Ok(DecisionOutcome::Recorded)
+    }
+
+    /// 用户延长 Task 的修复预算（固定增量 [`REPAIR_GRANT`]）；修复尚未开始时拒绝。
+    pub fn extend_repair(&self, request: &ExtendRepair) -> Result<DecisionOutcome, String> {
+        let reason = request.reason.trim();
+        if reason.is_empty() {
+            return refused("延长修复预算需要理由");
+        }
+        let mut store = self.store()?;
+        if store
+            .latest_plan(&request.task_id)
+            .map_err(unread)?
+            .is_none()
+        {
+            return refused("这个 Task 还没有 Verification Plan");
+        }
+        if started(&store.checks(&request.task_id).map_err(unread)?).is_none() {
+            return refused("修复尚未开始：还没有未通过的检查");
+        }
+        let grant = RepairGrant {
+            reason: reason.to_owned(),
+            added: REPAIR_GRANT,
+            granted_at: now_millis(),
+        };
+        store
+            .record_repair_grant(&request.task_id, &grant)
+            .map_err(|e| format!("预算延长没能记下：{e}"))?;
+        Ok(DecisionOutcome::Recorded)
+    }
+
+    /// 用户决定所针对的计划（须是用户看到的最近版本）与 Task 所在的 Workspace、根目录及是否有 Run 在进行。
+    /// 外层 Err 是读取失败，内层 Err 是拒绝的原因。
+    fn decided_on(&self, task_id: &str, based_on: u32) -> Result<Result<Decided, String>, String> {
+        let store = self.store()?;
+        let plan = store.latest_plan(task_id).map_err(unread)?;
+        let scope = store.task_scope(task_id).map_err(unread)?;
+        let (Some(plan), Some((workspace_id, root, active))) = (plan, scope) else {
+            return Ok(Err("这个 Task 还没有 Verification Plan".into()));
+        };
+        if plan.version != based_on {
+            return Ok(Err(format!(
+                "计划已有新版本 v{}（你看到的是 v{based_on}），请按最新版本决定",
+                plan.version
+            )));
+        }
+        Ok(Ok((plan, workspace_id, root, active)))
     }
 
     /// 一份证据中可定位的问题：被测版本取自它的输入清单，状态按此刻的磁盘与未保存缓冲。
     fn problems(
         &self,
         evidence: &CheckEvidence,
-        plan: Option<&durio_protocol::verification::VerificationPlan>,
+        plan: Option<&VerificationPlan>,
         root: &Path,
         unsaved: &HashSet<String>,
     ) -> Vec<VerificationProblem> {
-        let tested: Manifest = self
-            .blobs
-            .get_verified(&evidence.inputs.blob_id)
-            .ok()
-            .and_then(|bytes| serde_json::from_slice(&bytes).ok())
-            .unwrap_or_default();
+        let tested = tested(&self.blobs, &evidence.inputs.blob_id).unwrap_or_default();
         let kind = plan
             .and_then(|p| p.items.iter().find(|i| i.key == evidence.item_key))
             .map_or(durio_protocol::verification::CheckKind::Script, |i| i.kind);
@@ -320,6 +658,15 @@ impl Verification {
     fn store(&self) -> Result<MutexGuard<'_, CoreStore>, String> {
         CoreStore::lock(&self.store)
     }
+}
+
+/// 用户决定所针对的：计划、Workspace、根目录、是否有 Run 在进行。
+type Decided = (VerificationPlan, String, String, bool);
+
+fn refused(reason: &str) -> Result<DecisionOutcome, String> {
+    Ok(DecisionOutcome::Refused {
+        reason: reason.to_owned(),
+    })
 }
 
 fn unread(e: rusqlite::Error) -> String {

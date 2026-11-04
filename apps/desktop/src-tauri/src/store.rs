@@ -794,6 +794,39 @@ const MIGRATIONS: &[&str] = &["
         ended_at INTEGER NOT NULL,
         result TEXT NOT NULL
     ) STRICT;
+", "
+    -- 票 68：完成判断中的用户决定与修复预算的延长（票 12「完成判定、人工条件与带缺口交付」「自动修复与停止条件」、
+    -- 票 19）。用户确认需求条目（人工验收）记当时的条目（JSON，含需求来源）、说明与磁盘清单（Blob），其后相关输入、
+    -- 需求变化或恢复时不再适用；带缺口结束记所针对的计划版本、理由、当时的整体结论（只能是失败或未验证）与未通过的
+    -- 条件（JSON），不改写结论；修复预算的延长按 Task 追加，限额只增不减、不重置。整体结论与修复用量每次从证据重算，
+    -- 不另存。旧库没有这些决定，升级后为空，不为已有 Task 补造确认或结束。
+    CREATE TABLE verification_confirmation (
+        id TEXT PRIMARY KEY,
+        task_id TEXT NOT NULL REFERENCES task(id),
+        plan_id TEXT NOT NULL REFERENCES verification_plan(id),
+        item TEXT NOT NULL,
+        note TEXT NOT NULL,
+        inputs_blob TEXT NOT NULL REFERENCES blob(id),
+        confirmed_at INTEGER NOT NULL
+    ) STRICT;
+    CREATE TABLE verification_gap_acceptance (
+        id TEXT PRIMARY KEY,
+        task_id TEXT NOT NULL REFERENCES task(id),
+        plan_id TEXT NOT NULL REFERENCES verification_plan(id),
+        reason TEXT NOT NULL,
+        conclusion TEXT NOT NULL CHECK (conclusion IN ('failed', 'unverified')),
+        gaps TEXT NOT NULL,
+        accepted_at INTEGER NOT NULL
+    ) STRICT;
+    CREATE TABLE repair_grant (
+        id TEXT PRIMARY KEY,
+        task_id TEXT NOT NULL REFERENCES task(id),
+        reason TEXT NOT NULL,
+        rounds INTEGER NOT NULL CHECK (rounds >= 0),
+        minutes INTEGER NOT NULL CHECK (minutes >= 0),
+        model_requests INTEGER NOT NULL CHECK (model_requests >= 0),
+        granted_at INTEGER NOT NULL
+    ) STRICT;
 "];
 
 pub struct CoreStore {

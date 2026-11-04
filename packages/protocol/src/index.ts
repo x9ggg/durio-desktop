@@ -1203,6 +1203,109 @@ export type ProblemState = "current" | "changed" | "removed" | "unsaved";
 export type VerificationProblem = { problem: LocatedProblem, itemKey: string, kind: CheckKind, command: string, toolCallId: string, tested: FileVersion | null, state: ProblemState, };
 
 /**
+ * 完成判断中的一项：当前计划条目此刻的条件结论、依据，以及最近的证据为何不再适用。
+ */
+export type ItemJudgment = { itemKey: string, kind: CheckKind, 
+/**
+ * 当前计划中的必需性。
+ */
+necessity: Necessity, conclusion: Conclusion, 
+/**
+ * 结论的依据：复用的证据及理由、尚未检查、证据已失效、待用户验收等。
+ */
+basis: string, 
+/**
+ * 采用的证据（检查证据为 ToolCall，用户确认为确认记录）；没有适用的证据时为 None。
+ */
+evidence: string | null, 
+/**
+ * 最近的证据不再适用于当前对象的原因（相关文件、方法、依赖、配置、环境、需求变化或恢复）；仍适用时为空。
+ */
+stale: Array<string>, 
+/**
+ * 此刻重跑这一检查会被拒绝的原因与下一步（相同输入上的已知结果、结局未知、修复已停止）；可以运行时为 None。
+ */
+held: string | null, };
+
+/**
+ * VerifyReport：按当前计划的必需条件逐项重新核对的整体结论，每次读取时重算，不沿用旧的整体结论。与 Run 结束、
+ * 改动接受分别表达。
+ */
+export type VerifyReport = { planVersion: number, 
+/**
+ * 所有必需条件都有适用证据支持通过时为通过；任一失败为失败；其余未验证。
+ */
+conclusion: Conclusion, items: Array<ItemJudgment>, 
+/**
+ * 未通过的必需条件（条目 key）。
+ */
+gaps: Array<string>, 
+/**
+ * 此刻有未保存缓冲的文件（相对 Workspace 根目录）：结论只覆盖磁盘版本。
+ */
+unsaved: Array<string>, judgedAt: number, };
+
+/**
+ * 用户带缺口结束 Task：所针对的计划版本、理由、当时的整体结论与未通过的条件。它不是 Verification 通过，
+ * 不改写结论，也不豁免 durio 自身的阶段门槛。
+ */
+export type GapAcceptance = { taskId: string, planVersion: number, reason: string, conclusion: Conclusion, gaps: Array<ItemJudgment>, acceptedAt: number, };
+
+/**
+ * 用户明确带缺口结束 Task。`based_on` 是用户看到的计划版本。
+ */
+export type EndWithGaps = { taskId: string, basedOn: number, reason: string, };
+
+/**
+ * 用户确认需求条目已满足（人工验收），针对用户看到的计划版本与此刻的磁盘内容。
+ */
+export type ConfirmRequirement = { taskId: string, basedOn: number, itemKey: string, note: string, };
+
+/**
+ * 用户延长 Task 的修复预算（每次按固定增量）。
+ */
+export type ExtendRepair = { taskId: string, reason: string, };
+
+/**
+ * 用户在 Verification 面板上的决定（带缺口结束、确认需求、延长预算）：已记下，或拒绝及原因。
+ */
+export type DecisionOutcome = { "kind": "recorded" } | { "kind": "refused", reason: string, };
+
+/**
+ * 修复的限额或用量：复验轮数、自修复开始起的分钟数、ModelRequest 次数。
+ */
+export type RepairBudget = { rounds: number, minutes: number, modelRequests: number, };
+
+/**
+ * 用户的一次预算延长。
+ */
+export type RepairGrant = { reason: string, added: RepairBudget, grantedAt: number, };
+
+export type RepairStopKind = "rounds" | "deadline" | "modelRequests" | "noProgress";
+
+/**
+ * 修复为何停止与下一步。
+ */
+export type RepairStop = { kind: RepairStopKind, reason: string, next: string, };
+
+/**
+ * Task 的修复状态：从第一份未通过的证据开始计，跨 Run 与 Turn 累计，只有用户延长才增加限额。
+ */
+export type RepairState = { 
+/**
+ * 第一份未通过的证据结束的时刻；还没有时为 None（修复尚未开始）。
+ */
+startedAt: number | null, 
+/**
+ * 默认限额加上用户的延长。
+ */
+limit: RepairBudget, used: RepairBudget, 
+/**
+ * 最近一次延长之后连续没有进展（失败没有减少）的复验轮数。
+ */
+stalled: number, stop: RepairStop | null, grants: Array<RepairGrant>, };
+
+/**
  * 一个 Task 的 Verification：当前计划、按改动影响的选择、各条目最近的证据与问题面板条目。
  */
 export type VerificationView = { taskId: string, 
@@ -1217,7 +1320,15 @@ plan: VerificationPlan | null, selection: Array<ItemSelection>,
 /**
  * 每个条目最近的一份证据（可能来自较早的计划版本或 Run）。
  */
-latest: Array<CheckEvidence>, problems: Array<VerificationProblem>, };
+latest: Array<CheckEvidence>, problems: Array<VerificationProblem>, 
+/**
+ * 票 68：按当前计划重新核对的完成判断；没有计划时为 None。
+ */
+report: VerifyReport | null, repair: RepairState, 
+/**
+ * 用户带缺口结束的记录（按时间）；保留缺口，不改写结论。
+ */
+acceptances: Array<GapAcceptance>, };
 
 /**
  * 命令授权中默认范围之外的一项资源及其来源（票 08「执行授权」、票 57）。

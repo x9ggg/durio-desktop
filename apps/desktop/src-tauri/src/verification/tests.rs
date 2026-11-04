@@ -7,6 +7,7 @@ use durio_protocol::verification::{
     PlanAdjustment, PlanItem, ReportFormat, TestCounts,
 };
 
+use super::repair::DEFAULT as REPAIR_DEFAULT;
 use super::*;
 use crate::redact::Redactor;
 
@@ -906,11 +907,11 @@ impl Service {
     }
 }
 
-fn refused(outcome: AdjustOutcome) -> String {
-    match outcome {
-        AdjustOutcome::Refused { reason } => reason,
-        other => panic!("not refused: {other:?}"),
-    }
+/// 宿主拒绝的原因：计划调整（票 67）与用户决定（票 68）都序列化为 `{"kind":"refused","reason":…}`。
+fn refused<T: serde::Serialize + std::fmt::Debug>(outcome: T) -> String {
+    let value = serde_json::to_value(&outcome).unwrap();
+    assert_eq!(value["kind"], "refused", "not refused: {outcome:?}");
+    value["reason"].as_str().unwrap().to_owned()
 }
 
 #[test]
@@ -952,5 +953,173 @@ fn an_adjustment_is_refused_without_a_plan_on_a_superseded_version_or_when_it_do
     assert!(
         !test.selected && test.reason.contains("没有改动"),
         "{test:?}"
+    );
+}
+
+// —— 票 68：带缺口结束、需求确认与预算延长的入口 ——
+
+impl Service {
+    fn end(&self, task_id: &str, based_on: u32, reason: &str) -> DecisionOutcome {
+        self.verification
+            .end_with_gaps(&EndWithGaps {
+                task_id: task_id.into(),
+                based_on,
+                reason: reason.into(),
+            })
+            .unwrap()
+    }
+
+    fn confirm(&self, task_id: &str, based_on: u32, key: &str, note: &str) -> DecisionOutcome {
+        self.verification
+            .confirm_requirement(&ConfirmRequirement {
+                task_id: task_id.into(),
+                based_on,
+                item_key: key.into(),
+                note: note.into(),
+            })
+            .unwrap()
+    }
+
+    fn extend(&self, task_id: &str, reason: &str) -> DecisionOutcome {
+        self.verification
+            .extend_repair(&ExtendRepair {
+                task_id: task_id.into(),
+                reason: reason.into(),
+            })
+            .unwrap()
+    }
+
+    fn finish(&self, run_id: &str) {
+        self.store
+            .lock()
+            .unwrap()
+            .finish_run(
+                run_id,
+                &durio_protocol::app::RunStatus::Completed,
+                Some("done"),
+            )
+            .unwrap();
+    }
+
+    fn now(&self) -> VerificationView {
+        self.verification.view(&self.workspace_id).unwrap().unwrap()
+    }
+}
+
+#[test]
+fn ending_with_gaps_is_refused_until_it_holds_and_keeps_the_gaps_without_turning_them_into_a_pass()
+{
+    let s = service();
+    assert!(refused(s.end("no-task", 1, "ship")).contains("还没有 Verification Plan"));
+    let task = s.run("r1");
+    assert!(refused(s.end(&task, 1, "  ")).contains("理由"));
+    assert!(
+        refused(s.end(&task, 1, "ship")).contains("Run 仍在进行"),
+        "the report could still change under the decision"
+    );
+    s.finish("r1");
+    assert!(refused(s.end(&task, 2, "ship")).contains("v1"));
+
+    assert_eq!(
+        s.end(&task, 1, "ship the demo, tests later"),
+        DecisionOutcome::Recorded
+    );
+    let view = s.now();
+    let report = view.report.clone().unwrap();
+    assert_ne!(report.conclusion, Conclusion::Passed);
+    assert!(!report.gaps.is_empty() && report.gaps.contains(&"requirement".to_owned()));
+    assert_eq!(view.acceptances.len(), 1, "{view:#?}");
+    let acceptance = &view.acceptances[0];
+    assert_eq!(
+        (
+            acceptance.task_id.as_str(),
+            acceptance.plan_version,
+            acceptance.reason.as_str()
+        ),
+        (task.as_str(), 1, "ship the demo, tests later")
+    );
+    assert_eq!(
+        acceptance.conclusion, report.conclusion,
+        "kept as it was, not a pass"
+    );
+    let kept: Vec<&str> = acceptance
+        .gaps
+        .iter()
+        .map(|g| g.item_key.as_str())
+        .collect();
+    assert_eq!(
+        kept,
+        report.gaps.iter().map(String::as_str).collect::<Vec<_>>()
+    );
+    assert!(
+        acceptance
+            .gaps
+            .iter()
+            .all(|g| g.conclusion != Conclusion::Passed)
+    );
+    assert_eq!(
+        s.now().report.unwrap().conclusion,
+        report.conclusion,
+        "the decision does not rewrite the conclusion"
+    );
+}
+
+#[test]
+fn a_requirement_is_confirmed_only_for_requirement_items_on_the_version_the_user_saw() {
+    let s = service();
+    assert!(
+        refused(s.confirm("no-task", 1, "requirement", "ok")).contains("还没有 Verification Plan")
+    );
+    let task = s.run("r1");
+    assert!(refused(s.confirm(&task, 1, "script:test", "ok")).contains("需求条目"));
+    assert!(refused(s.confirm(&task, 2, "requirement", "ok")).contains("v1"));
+    assert!(refused(s.confirm(&task, 1, "requirement", " ")).contains("说明"));
+    let requirement = |s: &Service| {
+        s.now()
+            .report
+            .unwrap()
+            .items
+            .into_iter()
+            .find(|i| i.item_key == "requirement")
+            .unwrap()
+    };
+    assert_eq!(requirement(&s).conclusion, Conclusion::Unverified);
+
+    assert_eq!(
+        s.confirm(&task, 1, "requirement", "tried it in the browser"),
+        DecisionOutcome::Recorded
+    );
+    let confirmed = requirement(&s);
+    assert_eq!(confirmed.conclusion, Conclusion::Passed, "{confirmed:?}");
+    assert!(
+        confirmed.basis.contains("tried it in the browser"),
+        "{confirmed:?}"
+    );
+
+    s.project.write("src/app.js", "export const app = 2;\n");
+    let changed = requirement(&s);
+    assert_eq!(changed.conclusion, Conclusion::Unverified);
+    assert!(
+        changed.stale.iter().any(|r| r.contains("src/app.js")),
+        "{changed:?}"
+    );
+}
+
+#[test]
+fn the_repair_budget_is_extended_only_with_a_reason_once_repair_has_started() {
+    let s = service();
+    assert!(refused(s.extend("no-task", "more")).contains("还没有 Verification Plan"));
+    let task = s.run("r1");
+    assert!(refused(s.extend(&task, " ")).contains("理由"));
+    assert!(refused(s.extend(&task, "more")).contains("修复尚未开始"));
+    let repair = s.now().repair;
+    assert_eq!(
+        (
+            repair.started_at,
+            repair.limit,
+            repair.stop,
+            repair.grants.len()
+        ),
+        (None, REPAIR_DEFAULT, None, 0)
     );
 }

@@ -3,6 +3,7 @@
 //! - 计划按 Task 追加版本：发现的条目与最近一个版本相同时不另成版本；用户调整须基于最近的版本（看到的版本已被
 //!   取代时不写入）。旧版本不改写。
 //! - 检查证据在 ToolCall 结束之后写入，每个 ToolCall 至多一份；读取时与 ToolCall 的命令、执行事实和输出合在一起。
+//! - 票 68 的用户决定（需求确认、带缺口结束、修复预算延长）见 [`decisions`]。
 
 use durio_protocol::verification::{
     CheckEnvironment, CheckEvidence, CheckExecution, CheckResult, InputManifest, Necessity,
@@ -302,6 +303,8 @@ fn execution(row: &rusqlite::Row<'_>) -> rusqlite::Result<CheckExecution> {
         _ => CheckExecution::Unknown { detail },
     })
 }
+
+mod decisions;
 
 #[cfg(test)]
 mod tests;

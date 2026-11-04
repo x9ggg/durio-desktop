@@ -337,7 +337,7 @@ fn the_latest_run_of_a_workspace_names_its_task_and_root() {
     assert_eq!(fx.store.latest_run_in("elsewhere").unwrap(), None);
 }
 
-/// 上一版本的库由当前库撤掉票 67 的迁移得到：升级后已有记录不变，计划与证据为空，不补造。
+/// 上一版本的库由当前库撤掉票 67 的迁移得到（其后票 68 的三张表一并去掉）：升级后已有记录不变，计划与证据为空，不补造。
 #[test]
 fn upgrading_from_before_ticket_67_keeps_the_runs_and_starts_without_plans_or_checks() {
     let previous = crate::store::MIGRATIONS
@@ -347,7 +347,7 @@ fn upgrading_from_before_ticket_67_keeps_the_runs_and_starts_without_plans_or_ch
     let mut old = fx();
     let run = accept(&mut old, "r1");
     old.store.inject_failure_for_test(&format!(
-        "DROP TABLE verification_check; DROP TABLE verification_plan; PRAGMA user_version = {previous};"
+        "DROP TABLE repair_grant; DROP TABLE verification_gap_acceptance; DROP TABLE verification_confirmation; DROP TABLE verification_check; DROP TABLE verification_plan; PRAGMA user_version = {previous};"
     ));
     let Fx {
         _data: data,
@@ -382,4 +382,240 @@ fn upgrading_from_before_ticket_67_keeps_the_runs_and_starts_without_plans_or_ch
         .save_discovered_plan(&run.task_id, &run.turn_id, &items("npm run test"))
         .unwrap();
     assert_eq!(saved.version, 1, "the new tables work after the upgrade");
+}
+
+// —— 票 68：完成判断中的用户决定与读取 ——
+
+fn requirement_item() -> PlanItem {
+    PlanItem {
+        key: "requirement".into(),
+        kind: CheckKind::Requirement,
+        command: None,
+        necessity: Necessity::Required,
+        reason: "原始需求符合度".into(),
+        sources: vec![],
+        adjustment: None,
+    }
+}
+
+fn acceptance(task_id: &str, at: i64) -> durio_protocol::verification::GapAcceptance {
+    durio_protocol::verification::GapAcceptance {
+        task_id: task_id.into(),
+        plan_version: 1,
+        reason: "ship the demo; tests later".into(),
+        conclusion: Conclusion::Unverified,
+        gaps: vec![durio_protocol::verification::ItemJudgment {
+            item_key: "script:test".into(),
+            kind: CheckKind::Test,
+            necessity: Necessity::Required,
+            conclusion: Conclusion::Unverified,
+            basis: "尚未检查".into(),
+            evidence: None,
+            stale: vec![],
+            held: None,
+        }],
+        accepted_at: at,
+    }
+}
+
+fn grant(at: i64) -> durio_protocol::verification::RepairGrant {
+    durio_protocol::verification::RepairGrant {
+        reason: "one more try".into(),
+        added: durio_protocol::verification::RepairBudget {
+            rounds: 3,
+            minutes: 30,
+            model_requests: 20,
+        },
+        granted_at: at,
+    }
+}
+
+#[test]
+fn confirmations_gap_acceptances_and_repair_grants_are_appended_and_read_back_per_task() {
+    let mut fx = fx();
+    let run = accept(&mut fx, "r1");
+    let other = accept(&mut fx, "r2");
+    let plan = fx
+        .store
+        .save_discovered_plan(&run.task_id, &run.turn_id, &[requirement_item()])
+        .unwrap();
+    let manifest = fx.blobs.put(b"{\"files\":{}}", "application/json").unwrap();
+
+    let first = fx
+        .store
+        .record_confirmation(
+            &run.task_id,
+            &plan.plan_id,
+            &requirement_item(),
+            "works",
+            &manifest,
+        )
+        .unwrap();
+    let second = fx
+        .store
+        .record_confirmation(
+            &run.task_id,
+            &plan.plan_id,
+            &requirement_item(),
+            "still works",
+            &manifest,
+        )
+        .unwrap();
+    assert_ne!(first.id, second.id);
+    assert_eq!(
+        (
+            first.item.clone(),
+            first.note.as_str(),
+            first.inputs_blob.as_str()
+        ),
+        (requirement_item(), "works", manifest.id())
+    );
+    assert_eq!(
+        fx.store.confirmations(&run.task_id).unwrap(),
+        [first, second]
+    );
+    assert!(fx.store.confirmations(&other.task_id).unwrap().is_empty());
+    assert!(
+        fx.store
+            .record_confirmation(&run.task_id, "no-plan", &requirement_item(), "x", &manifest)
+            .is_err()
+    );
+
+    fx.store
+        .record_gap_acceptance(&plan.plan_id, &acceptance(&run.task_id, 7))
+        .unwrap();
+    assert_eq!(
+        fx.store.gap_acceptances(&run.task_id).unwrap(),
+        [acceptance(&run.task_id, 7)]
+    );
+    let passed = durio_protocol::verification::GapAcceptance {
+        conclusion: Conclusion::Passed,
+        ..acceptance(&run.task_id, 8)
+    };
+    assert!(
+        fx.store
+            .record_gap_acceptance(&plan.plan_id, &passed)
+            .is_err(),
+        "ending with gaps is never recorded as a pass"
+    );
+    assert!(fx.store.gap_acceptances(&other.task_id).unwrap().is_empty());
+
+    fx.store
+        .record_repair_grant(&run.task_id, &grant(5))
+        .unwrap();
+    fx.store
+        .record_repair_grant(&run.task_id, &grant(9))
+        .unwrap();
+    assert_eq!(
+        fx.store.repair_grants(&run.task_id).unwrap(),
+        [grant(5), grant(9)]
+    );
+    assert!(fx.store.repair_grants(&other.task_id).unwrap().is_empty());
+}
+
+#[test]
+fn model_requests_restored_paths_and_the_task_scope_are_read_for_the_judgment() {
+    let mut fx = fx();
+    let run = accept(&mut fx, "r1");
+    let other = accept(&mut fx, "r2");
+    fx.store
+        .conn
+        .execute_batch(
+            "INSERT INTO model_request VALUES ('q1', 'r1', 1, 'agent', 10);
+             INSERT INTO model_request VALUES ('q2', 'r1', 2, 'agent', 20);
+             INSERT INTO model_request VALUES ('q3', 'r1', 3, 'agent', 30);
+             INSERT INTO model_request VALUES ('q4', 'r2', 1, 'agent', 40);",
+        )
+        .unwrap();
+    assert_eq!(fx.store.model_requests_since(&run.task_id, 20).unwrap(), 2);
+    assert_eq!(fx.store.model_requests_since(&run.task_id, 31).unwrap(), 0);
+    assert_eq!(fx.store.model_requests_since(&other.task_id, 0).unwrap(), 1);
+
+    let ws = fx.workspace_id.clone();
+    fx.store
+        .conn
+        .execute_batch(&format!(
+            "INSERT INTO code_checkpoint VALUES ('cp', '{ws}', '/ws', 1);
+             INSERT INTO change_batch VALUES ('b', 'r1', 1, '{ws}', 'released', 'cp', 1, 2);
+             INSERT INTO checkpoint_restore VALUES ('x', 'b', 'batch', 'holdBatch', 'cp', 5, 9);
+             INSERT INTO restore_item VALUES ('x', 0, 'src/a.js', '{{\"kind\":\"modified\"}}', '{{}}', '{{}}', '{{\"outcome\":\"restored\"}}', 8);
+             INSERT INTO restore_item VALUES ('x', 1, 'src/c.js', '{{\"kind\":\"renamed\",\"from\":\"src/old.js\"}}', '{{}}', '{{}}', '{{\"outcome\":\"restored\"}}', 8);
+             INSERT INTO restore_item VALUES ('x', 2, 'src/held.js', '{{\"kind\":\"modified\"}}', '{{}}', '{{}}', '{{\"outcome\":\"untouched\",\"detail\":\"held\"}}', 8);
+             INSERT INTO restore_item VALUES ('x', 3, 'src/w.js', '{{\"kind\":\"modified\"}}', '{{}}', '{{}}', NULL, NULL);
+             INSERT INTO restore_item VALUES ('x', 4, 'src/u.js', '{{\"kind\":\"modified\"}}', '{{}}', '{{}}', '{{\"outcome\":\"unknown\",\"detail\":\"?\"}}', 8);"
+        ))
+        .unwrap();
+    assert_eq!(
+        fx.store.restored_paths(&ws).unwrap(),
+        [
+            ("src/a.js".to_owned(), 8),
+            ("src/c.js".to_owned(), 8),
+            ("src/old.js".to_owned(), 8),
+            ("src/u.js".to_owned(), 8),
+            ("src/w.js".to_owned(), 5),
+        ],
+        "restored, renamed back (both ends) and unknown outcomes; untouched items are not"
+    );
+    assert!(fx.store.restored_paths("elsewhere").unwrap().is_empty());
+
+    assert_eq!(
+        fx.store.task_scope(&run.task_id).unwrap(),
+        Some((ws.clone(), run.workspace_root.clone(), true))
+    );
+    fx.store
+        .finish_run(
+            "r1",
+            &durio_protocol::app::RunStatus::Completed,
+            Some("done"),
+        )
+        .unwrap();
+    assert_eq!(
+        fx.store.task_scope(&run.task_id).unwrap(),
+        Some((ws, run.workspace_root.clone(), false))
+    );
+    assert_eq!(fx.store.task_scope("no-task").unwrap(), None);
+}
+
+/// 上一版本的库由当前库撤掉票 68 的迁移得到：升级后已有计划不变，用户决定为空，不补造；新表随即可用。
+#[test]
+fn upgrading_from_before_ticket_68_keeps_the_plans_and_starts_without_decisions() {
+    let previous = crate::store::MIGRATIONS
+        .iter()
+        .position(|sql| sql.contains("-- 票 68："))
+        .unwrap();
+    let mut old = fx();
+    let run = accept(&mut old, "r1");
+    let plan = old
+        .store
+        .save_discovered_plan(&run.task_id, &run.turn_id, &[requirement_item()])
+        .unwrap();
+    old.store.inject_failure_for_test(&format!(
+        "DROP TABLE repair_grant; DROP TABLE verification_gap_acceptance; DROP TABLE verification_confirmation; PRAGMA user_version = {previous};"
+    ));
+    let Fx {
+        _data: data,
+        _project: project,
+        store,
+        blobs,
+        workspace_id,
+    } = old;
+    drop((store, blobs));
+    let area = std::sync::Arc::new(crate::data_area::AppDataArea::reacquire(data.path()).unwrap());
+    let (store, _) = CoreStore::open(area.clone()).unwrap();
+    let mut fx = Fx {
+        _data: data,
+        _project: project,
+        store,
+        blobs: crate::blob_store::BlobStore::new(area),
+        workspace_id,
+    };
+
+    assert_eq!(fx.store.latest_plan(&run.task_id).unwrap(), Some(plan));
+    assert!(fx.store.confirmations(&run.task_id).unwrap().is_empty());
+    assert!(fx.store.gap_acceptances(&run.task_id).unwrap().is_empty());
+    assert!(fx.store.repair_grants(&run.task_id).unwrap().is_empty());
+    fx.store
+        .record_repair_grant(&run.task_id, &grant(1))
+        .unwrap();
+    assert_eq!(fx.store.repair_grants(&run.task_id).unwrap(), [grant(1)]);
 }

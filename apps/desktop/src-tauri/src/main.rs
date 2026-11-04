@@ -42,7 +42,10 @@ use durio_protocol::app::{
 };
 use durio_protocol::supervisor::TermSize;
 use durio_protocol::terminal::{StartTerminal, TerminalAnswer, TerminalOutput, TerminalView};
-use durio_protocol::verification::{AdjustOutcome, AdjustPlan, VerificationView};
+use durio_protocol::verification::{
+    AdjustOutcome, AdjustPlan, ConfirmRequirement, DecisionOutcome, EndWithGaps, ExtendRepair,
+    VerificationView,
+};
 use host::{BlockedStartup, Host, Launched};
 use model_service::ModelSources;
 use run_manager::UiEvent;
@@ -477,6 +480,28 @@ fn adjust_verification(
     host.verification.adjust(&request)
 }
 
+/// 用户带缺口结束 Task（票 68）：记下缺口，不改写 Verification 结论。确认需求读取磁盘，不在主线程上做。
+#[tauri::command]
+fn end_with_gaps(host: State<'_, Host>, request: EndWithGaps) -> Result<DecisionOutcome, String> {
+    host.verification.end_with_gaps(&request)
+}
+
+/// 用户确认需求条目已满足（票 68，人工验收）。
+#[tauri::command]
+async fn confirm_requirement(
+    host: State<'_, Host>,
+    request: ConfirmRequirement,
+) -> Result<DecisionOutcome, String> {
+    let verification = host.verification.clone();
+    off_main(move || verification.confirm_requirement(&request)).await?
+}
+
+/// 用户延长 Task 的修复预算（票 68）。
+#[tauri::command]
+fn extend_repair(host: State<'_, Host>, request: ExtendRepair) -> Result<DecisionOutcome, String> {
+    host.verification.extend_repair(&request)
+}
+
 #[tauri::command]
 fn tool_call_records(
     host: State<'_, Host>,
@@ -603,6 +628,9 @@ fn main() {
             review_batches,
             verification_view,
             adjust_verification,
+            end_with_gaps,
+            confirm_requirement,
+            extend_repair,
             review_diff,
             accept_changes,
             restore_changes

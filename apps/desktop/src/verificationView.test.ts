@@ -1,13 +1,30 @@
 import { strict as assert } from 'node:assert';
 import { test } from 'node:test';
-import type { AdjustPlan, CheckEvidence, PlanItem, VerificationProblem, VerificationView } from '@durio/protocol';
+import type {
+  AdjustPlan,
+  CheckEvidence,
+  DecisionOutcome,
+  ItemJudgment,
+  PlanItem,
+  RepairState,
+  VerificationProblem,
+  VerificationView,
+  VerifyReport,
+} from '@durio/protocol';
 import {
   adjustRequest,
+  decisionForms,
+  decisionRequest,
   itemRows,
   planHeading,
+  repairView,
+  REPORT_NOTE,
+  reportView,
   submitAdjust,
+  submitDecision,
   VERIFICATION_NOTE,
   verificationProblems,
+  type ReportRow as ReportRowT,
 } from './verificationView.ts';
 
 const sha = (s: string) => s.padEnd(64, '0');
@@ -95,6 +112,15 @@ const problem = (over: Partial<VerificationProblem> = {}): VerificationProblem =
   ...over,
 });
 
+const idle: RepairState = {
+  startedAt: null,
+  limit: { rounds: 3, minutes: 30, modelRequests: 20 },
+  used: { rounds: 0, minutes: 0, modelRequests: 0 },
+  stalled: 0,
+  stop: null,
+  grants: [],
+};
+
 const view = (over: Partial<VerificationView> = {}): VerificationView => ({
   taskId: 'task-12345678',
   runId: 'run-abcdef123',
@@ -114,6 +140,9 @@ const view = (over: Partial<VerificationView> = {}): VerificationView => ({
   ],
   latest: [evidence()],
   problems: [problem()],
+  report: null,
+  repair: idle,
+  acceptances: [],
   ...over,
 });
 
@@ -312,4 +341,206 @@ test('submitting an adjustment shows why it was not made and nothing once the ho
   assert.equal(await submitAdjust(host('adjusted'), view(), 'script:lint', { ...form, reason: '' }), '调整需要理由');
   assert.equal(await submitAdjust(host('adjusted'), null, 'script:lint', form), '还没有 Verification Plan');
   assert.equal(sent.length, 2, 'nothing is sent without a plan or a reason');
+});
+
+// —— 票 68：VerifyReport、修复预算与用户决定 ——
+
+const judgment = (over: Partial<ItemJudgment> = {}): ItemJudgment => ({
+  itemKey: 'script:test',
+  kind: 'test',
+  necessity: 'required',
+  conclusion: 'passed',
+  basis: 'ToolCall tc-12345 的结果「通过」：被测输入、方法与工具链未变，仍适用',
+  evidence: 'tc-1234567890',
+  stale: [],
+  held: null,
+  ...over,
+});
+
+const report = (over: Partial<VerifyReport> = {}): VerifyReport => ({
+  planVersion: 2,
+  conclusion: 'passed',
+  items: [
+    judgment({ itemKey: 'requirement', kind: 'requirement', basis: '用户确认：tried it', evidence: 'c1' }),
+    judgment(),
+  ],
+  gaps: [],
+  unsaved: [],
+  judgedAt: 5_000,
+  ...over,
+});
+
+const stale = report({
+  conclusion: 'unverified',
+  gaps: ['requirement', 'script:test'],
+  unsaved: ['src/a.js'],
+  items: [
+    judgment({
+      itemKey: 'requirement',
+      kind: 'requirement',
+      conclusion: 'unverified',
+      basis: '待需求审阅或用户验收：命令 exit 0 与测试通过都不证明需求已覆盖',
+      evidence: null,
+    }),
+    judgment({
+      conclusion: 'unverified',
+      basis: '最近的证据（ToolCall tc-12345）已不适用于当前对象，需要重新检查',
+      evidence: null,
+      stale: ['相关输入已变：文件 src/a.js', '恢复改写了 src/a.js：恢复生成的新版本须重新判断，不继承旧结果'],
+      held: null,
+    }),
+    judgment({
+      itemKey: 'script:lint',
+      kind: 'lint',
+      necessity: 'supplementary',
+      conclusion: 'failed',
+      basis: 'ToolCall tc-99 的结果「断言失败：2 个问题」：被测输入、方法与工具链未变，仍适用',
+      held: 'durio 没有运行这一检查：这一检查在相同的被测输入、方法与工具链上已经得出「断言失败」。下一步：先修改相关输入，再复验',
+    }),
+  ],
+});
+
+test('the report is its own verdict, separate from Run end and acceptance, and only a full pass reads as done', () => {
+  assert.match(REPORT_NOTE, /Run 结束/);
+  assert.match(REPORT_NOTE, /改动接受/);
+  assert.match(REPORT_NOTE, /重新核对/);
+  assert.equal(reportView(null).heading, 'VerifyReport：还没有 Run');
+  assert.equal(reportView(view()).heading, 'VerifyReport：没有计划，无法判断完成');
+
+  const passed = reportView(view({ report: report() }));
+  assert.equal(passed.heading, 'VerifyReport（计划 v2）：全部必需条件通过');
+  assert.equal(passed.tone, 'ok');
+  assert.equal(passed.gaps, '');
+
+  const failed = reportView(view({ report: report({ conclusion: 'failed', gaps: ['script:test'] }) }));
+  assert.equal(failed.heading, 'VerifyReport（计划 v2）：有必需条件失败，未完成');
+  assert.equal(failed.tone, 'err');
+  assert.equal(failed.gaps, '未通过的必需条件：script:test');
+
+  const unverified = reportView(view({ report: stale }));
+  assert.equal(unverified.heading, 'VerifyReport（计划 v2）：有必需条件未验证，未完成');
+  assert.equal(unverified.tone, 'active');
+  assert.equal(unverified.gaps, '未通过的必需条件：requirement、script:test');
+  assert.equal(unverified.unsaved, '有未保存缓冲：src/a.js；结论只覆盖磁盘版本');
+  for (const r of [failed, unverified]) assert.doesNotMatch(r.heading, /全部必需条件通过|已完成/);
+});
+
+test('each judgment shows its conclusion, basis, why older evidence no longer applies and why a rerun is held', () => {
+  const rows = reportView(view({ report: stale })).rows;
+  assert.deepEqual(
+    rows.map((r) => [r.key, r.label, r.conclusion, r.tone]),
+    [
+      ['requirement', '需求符合度 · 必需', '未验证', 'active'],
+      ['script:test', '测试 · 必需', '未验证', 'active'],
+      ['script:lint', 'Lint · 补充', '失败', 'err'],
+    ],
+  );
+  const [requirement, test68, lint] = rows as [ReportRowT, ReportRowT, ReportRowT];
+  assert.match(requirement.basis, /用户验收/);
+  assert.deepEqual(test68.stale, [
+    '证据已失效：相关输入已变：文件 src/a.js',
+    '证据已失效：恢复改写了 src/a.js：恢复生成的新版本须重新判断，不继承旧结果',
+  ]);
+  assert.equal(test68.held, '');
+  assert.match(lint.held, /^不会重跑：durio 没有运行这一检查：.*下一步/);
+});
+
+test('the repair budget shows use against the limit, why it stopped and what can be done next', () => {
+  assert.equal(repairView(null).summary, '');
+  const before = repairView(view());
+  assert.equal(
+    before.summary,
+    '修复尚未开始（限额 3 轮／30 分钟／20 次 ModelRequest，按 Task 累计，不因重试或新请求重置）',
+  );
+  assert.equal(before.stop, '');
+  assert.equal(before.canExtend, false);
+
+  const stopped: RepairState = {
+    startedAt: 1_000,
+    limit: { rounds: 6, minutes: 60, modelRequests: 40 },
+    used: { rounds: 2, minutes: 4, modelRequests: 9 },
+    stalled: 2,
+    stop: {
+      kind: 'noProgress',
+      reason: '连续 2 轮复验的失败没有减少',
+      next: '停止重复同样的修复，说明失败原因与依据',
+    },
+    grants: [{ reason: 'one more try', added: { rounds: 3, minutes: 30, modelRequests: 20 }, grantedAt: 2_000 }],
+  };
+  const r = repairView(view({ repair: stopped }));
+  assert.equal(r.summary, '修复：已用 2／6 轮 · 4／60 分钟 · 9／40 次 ModelRequest · 连续 2 轮没有进展');
+  assert.equal(r.stop, '已停止：连续 2 轮复验的失败没有减少。下一步：停止重复同样的修复，说明失败原因与依据');
+  assert.deepEqual(r.grants, ['用户延长 +3 轮／+30 分钟／+20 次 ModelRequest：one more try']);
+  assert.equal(r.canExtend, true);
+});
+
+test('ending with gaps keeps the gaps and says it is neither a pass nor a stage waiver', () => {
+  const ended = reportView(
+    view({
+      report: stale,
+      acceptances: [
+        {
+          taskId: 'task-12345678',
+          planVersion: 2,
+          reason: 'ship the demo',
+          conclusion: 'unverified',
+          gaps: stale.items.slice(0, 2),
+          acceptedAt: 6_000,
+        },
+      ],
+    }),
+  );
+  assert.deepEqual(ended.acceptances, [
+    '用户带缺口结束（计划 v2，当时结论：未验证；理由：ship the demo）。缺口：requirement、script:test。这不是 Verification 通过，也不豁免 durio 的阶段门槛。',
+  ]);
+  assert.equal(ended.heading, 'VerifyReport（计划 v2）：有必需条件未验证，未完成', 'the verdict is not rewritten');
+  assert.equal(ended.canEnd, true);
+  assert.equal(reportView(view({ report: report() })).canEnd, false, 'nothing to accept when all passed');
+  assert.equal(ended.canConfirm, true);
+  assert.equal(reportView(view({ report: report() })).canConfirm, false);
+});
+
+test('only the decisions that hold are offered', () => {
+  assert.deepEqual(decisionForms(null), []);
+  assert.deepEqual(decisionForms(view({ report: report() })), [], 'all passed, repair not started');
+  const started = { ...idle, startedAt: 1 };
+  assert.deepEqual(
+    decisionForms(view({ report: stale, repair: started })).map((f) => f.kind),
+    ['confirm', 'extend', 'end'],
+  );
+});
+
+test('decisions are based on the plan version shown and need text; the host refusal is shown', async () => {
+  const shown = view({ report: stale });
+  assert.deepEqual(decisionRequest(shown, 'end', '  ship  '), {
+    taskId: 'task-12345678',
+    basedOn: 2,
+    reason: 'ship',
+  });
+  assert.deepEqual(decisionRequest(shown, 'confirm', 'tried it'), {
+    taskId: 'task-12345678',
+    basedOn: 2,
+    itemKey: 'requirement',
+    note: 'tried it',
+  });
+  assert.deepEqual(decisionRequest(shown, 'extend', 'known fix'), { taskId: 'task-12345678', reason: 'known fix' });
+  assert.deepEqual(decisionRequest(shown, 'end', ' '), { error: '需要填写理由或说明' });
+  assert.deepEqual(decisionRequest(view({ plan: null }), 'end', 'x'), { error: '还没有 Verification Plan' });
+
+  const sent: [string, unknown][] = [];
+  const send = (command: string, request: unknown): Promise<DecisionOutcome> => {
+    sent.push([command, request]);
+    return Promise.resolve(
+      command === 'end_with_gaps' ? { kind: 'refused', reason: 'Run 仍在进行' } : { kind: 'recorded' },
+    );
+  };
+  assert.equal(await submitDecision(send, shown, 'end', 'ship'), 'Run 仍在进行');
+  assert.equal(await submitDecision(send, shown, 'confirm', 'tried it'), undefined);
+  assert.equal(await submitDecision(send, shown, 'extend', 'known fix'), undefined);
+  assert.equal(await submitDecision(send, null, 'extend', 'x'), '还没有 Verification Plan');
+  assert.equal(await submitDecision(send, shown, 'extend', ''), '需要填写理由或说明');
+  assert.deepEqual(
+    sent.map(([command]) => command),
+    ['end_with_gaps', 'confirm_requirement', 'extend_repair'],
+  );
 });

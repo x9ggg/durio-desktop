@@ -233,7 +233,7 @@ fn a_batch_needs_a_recorded_run() {
 /// 上一版本的库由当前库去掉本迁移新增的表得到（本迁移只新增表）；其后票 69 的迁移（`model_settings` 表与
 /// `run.credential_source` 列）、票 55 的迁移（`tool_call.execution_grant` 列）与票 51 的迁移（`buffer_draft`、
 /// `buffer_decision`、`file_save` 表）一并去掉，升级时依次重做；票 60 的 `turn_context` 表与 `turn.prompt_blob`
-/// 列同样去掉（`buffer_decision.turn_id` 随表一起去掉）；票 61 的 `tool_step` 表、票 67 的 `verification_plan`／`verification_check` 表亦然。
+/// 列同样去掉（`buffer_decision.turn_id` 随表一起去掉）；票 61 的 `tool_step` 表、票 67 的 `verification_plan`／`verification_check` 表与票 68 的三张表亦然。
 #[test]
 fn upgrading_the_previous_core_store_keeps_its_runs_and_makes_up_no_baseline() {
     let previous = MIGRATIONS
@@ -243,7 +243,8 @@ fn upgrading_the_previous_core_store_keeps_its_runs_and_makes_up_no_baseline() {
     let mut old = fx();
     accept(&mut old, "old-run");
     old.store.inject_failure_for_test(&format!(
-        "DROP TABLE verification_check; DROP TABLE verification_plan;
+        "DROP TABLE repair_grant; DROP TABLE verification_gap_acceptance; DROP TABLE verification_confirmation;
+         DROP TABLE verification_check; DROP TABLE verification_plan;
          DROP TABLE tool_step; DROP TABLE terminal_instance; DROP TABLE terminal_session;
          DROP TABLE restore_item; DROP TABLE checkpoint_restore;
          ALTER TABLE run DROP COLUMN stop_requested_at; ALTER TABLE run DROP COLUMN stop_reason;

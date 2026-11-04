@@ -12,6 +12,7 @@
 //                媒体类型写作 `Text/Event-Stream; charset=utf-8`（大小写不敏感）
 //   sse-empty    SSE 头之后只有一条注释，随即正常结束（首帧前 EOF）
 //   sse-half     发出文本增量后写出半个事件帧，随即正常结束（不是断开连接）
+//   reply-only   与 ok 相同；排在所有场景之前，后续 Turn 用它覆盖历史输入里的其他标记
 //
 // 票 45 补充 shell 工具往返（见 TOOL_SCENARIOS）：请求里没有工具结果时，以 SSE 提出一次 `bash` 工具调用
 // （call_id 为 `call_synthetic_<场景>`）；后续请求必须以同一 call_id 带回符合该场景预期的工具结果，
@@ -117,6 +118,20 @@ const FILE_SCENARIOS = {
     reply: 'SYNTHETIC_UNREACHABLE',
   },
 };
+
+/** 票 68：运行计划中的检查命令 `sh durio-check.sh`；`next` 为链上的下一步。 */
+const repairSteps = (name, next, { accepts, held, reply = 'SYNTHETIC_UNREACHABLE' }) => ({
+  [name]: { command: 'sh durio-check.sh', accepts, next, reply, held },
+});
+/** 票 68：改写 src/a.js（`mark` 写进内容；含 FIXED 时检查通过）。 */
+const repairEdit = (name, mark, next) => ({
+  [name]: step(
+    'write',
+    { path: 'src/a.js', content: `export const a = 1; // ${mark}\n` },
+    has('Successfully wrote'),
+    next,
+  ),
+});
 
 /**
  * shell 工具场景：提出的命令（可带声明的资源 `access`、用途 `purpose` 与 Pi 的超时 `timeout`）、可接受的工具结果、
@@ -232,10 +247,31 @@ export const TOOL_SCENARIOS = {
   'verify-npm': { command: 'npm run test', accepts: () => true, reply: 'SYNTHETIC_VERIFIED' },
   'verify-pnpm': { command: 'pnpm run test', accepts: () => true, reply: 'SYNTHETIC_VERIFIED' },
   'verify-held': { command: 'sh durio-check.sh', accepts: () => true, reply: 'SYNTHETIC_VERIFIED', held: true },
+  // 票 68：有限修复。`repair-held` 先停在开头（测试在此期间把计划中的测试命令调整为 `sh durio-check.sh`），之后：检查
+  // （失败）→ 在相同输入上再查一次（宿主不运行）→ 三次「改 src/a.js 再复验」，失败一直没有减少，第三次复验宿主不运行。
+  // `repair-again`（同一 Task 的下一个 Turn）再改再复验，宿主仍不运行；`repair-resume`（用户延长预算后）改好并复验通过。
+  // 后续 Turn 的请求里带着此前 Turn 的输入（含其场景标记），按出现顺序取第一个，所以后来的场景写在前面。
+  ...repairEdit('repair-resume', 'FIXED', 'repair-resume-check'),
+  ...repairSteps('repair-resume-check', undefined, { accepts: has('# pass 1'), reply: 'SYNTHETIC_REPAIRED' }),
+  ...repairEdit('repair-again', 'try 4', 'repair-again-check'),
+  ...repairSteps('repair-again-check', undefined, {
+    accepts: has('没有减少'),
+    reply: 'SYNTHETIC_REPAIR_STILL_STOPPED',
+  }),
+  ...repairSteps('repair-held', 'repair-same', { accepts: () => true, held: true }),
+  ...repairSteps('repair-same', 'repair-edit-1', { accepts: has('相同的被测输入') }),
+  ...repairEdit('repair-edit-1', 'try 1', 'repair-check-1'),
+  ...repairSteps('repair-check-1', 'repair-edit-2', { accepts: has('not ok 1') }),
+  ...repairEdit('repair-edit-2', 'try 2', 'repair-check-2'),
+  ...repairSteps('repair-check-2', 'repair-edit-3', { accepts: has('not ok 1') }),
+  ...repairEdit('repair-edit-3', 'try 3', 'repair-check-3'),
+  ...repairSteps('repair-check-3', undefined, { accepts: has('没有减少'), reply: 'SYNTHETIC_REPAIR_STOPPED' }),
   ...FILE_SCENARIOS,
 };
 
+// `reply-only`（票 68）只给出文本回复：后续 Turn 的请求里带着此前 Turn 的场景标记时，用它让这一 Turn 不再提出工具调用。
 export const SCENARIOS = [
+  'reply-only',
   ...Object.keys(TOOL_SCENARIOS),
   'http-error',
   'no-usage',

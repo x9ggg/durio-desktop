@@ -8,10 +8,16 @@ import type {
   CheckKind,
   CheckOutcome,
   Conclusion,
+  ConfirmRequirement,
+  DecisionOutcome,
+  EndWithGaps,
+  ExtendRepair,
+  ItemJudgment,
   Necessity,
   PlanItem,
   PlanSource,
   ProblemState,
+  RepairBudget,
   VerificationProblem,
   VerificationView,
 } from '@durio/protocol';
@@ -262,5 +268,162 @@ export async function submitAdjust(
   const request = adjustRequest(view, itemKey, form);
   if ('error' in request) return request.error;
   const outcome = await adjust(request);
+  return outcome.kind === 'refused' ? outcome.reason : undefined;
+}
+
+// —— 票 68：VerifyReport、修复预算与用户决定 ——
+
+export const REPORT_NOTE =
+  'VerifyReport 与 Run 结束、改动接受分开表达：Run 已结束不等于通过，接受改动也不改变这里的结论。' +
+  '每次读取都按当前计划的必需条件重新核对；最近的证据只在被测输入、方法、工具链与需求仍匹配且其后没有恢复时复用。';
+
+export type ReportRow = {
+  key: string;
+  label: string;
+  conclusion: string;
+  tone: Tone;
+  basis: string;
+  stale: string[];
+  held: string;
+};
+
+export type ReportCell = {
+  heading: string;
+  tone: Tone;
+  gaps: string;
+  unsaved: string;
+  rows: ReportRow[];
+  acceptances: string[];
+  canEnd: boolean;
+  canConfirm: boolean;
+};
+
+const VERDICT: Record<Conclusion, [string, Tone]> = {
+  passed: ['全部必需条件通过', 'ok'],
+  failed: ['有必需条件失败，未完成', 'err'],
+  unverified: ['有必需条件未验证，未完成', 'active'],
+};
+
+const EMPTY_REPORT: Omit<ReportCell, 'heading'> = {
+  tone: 'muted',
+  gaps: '',
+  unsaved: '',
+  rows: [],
+  acceptances: [],
+  canEnd: false,
+  canConfirm: false,
+};
+
+/** 完成判断：整体结论、各条目的依据与失效原因、缺口、未保存缓冲与带缺口结束的记录。 */
+export function reportView(view: VerificationView | null): ReportCell {
+  if (!view) return { heading: 'VerifyReport：还没有 Run', ...EMPTY_REPORT };
+  const report = view.report;
+  if (!report) return { heading: 'VerifyReport：没有计划，无法判断完成', ...EMPTY_REPORT };
+  const [verdict, tone] = VERDICT[report.conclusion];
+  const requirement = report.items.find((i) => i.kind === 'requirement');
+  return {
+    heading: `VerifyReport（计划 v${report.planVersion}）：${verdict}`,
+    tone,
+    gaps: report.gaps.length ? `未通过的必需条件：${report.gaps.join('、')}` : '',
+    unsaved: report.unsaved.length ? `有未保存缓冲：${report.unsaved.join('、')}；结论只覆盖磁盘版本` : '',
+    rows: report.items.map(judgmentRow),
+    acceptances: view.acceptances.map(
+      (a) =>
+        `用户带缺口结束（计划 v${a.planVersion}，当时结论：${CONCLUSION[a.conclusion][0]}；理由：${a.reason}）。` +
+        `缺口：${a.gaps.map((g) => g.itemKey).join('、')}。这不是 Verification 通过，也不豁免 durio 的阶段门槛。`,
+    ),
+    canEnd: report.conclusion !== 'passed',
+    canConfirm: requirement !== undefined && requirement.conclusion !== 'passed',
+  };
+}
+
+function judgmentRow(j: ItemJudgment): ReportRow {
+  const [conclusion, tone] = CONCLUSION[j.conclusion];
+  return {
+    key: j.itemKey,
+    label: `${KIND[j.kind]} · ${NECESSITY[j.necessity]}`,
+    conclusion,
+    tone,
+    basis: j.basis,
+    stale: j.stale.map((r) => `证据已失效：${r}`),
+    held: j.held ? `不会重跑：${j.held}` : '',
+  };
+}
+
+export type RepairCell = { summary: string; stop: string; grants: string[]; canExtend: boolean };
+
+const budgetText = (b: RepairBudget, sign = '') =>
+  `${sign}${b.rounds} 轮／${sign}${b.minutes} 分钟／${sign}${b.modelRequests} 次 ModelRequest`;
+
+/** 修复预算：用量对限额、无进展轮数、停止原因与下一步、用户的延长。 */
+export function repairView(view: VerificationView | null): RepairCell {
+  if (!view) return { summary: '', stop: '', grants: [], canExtend: false };
+  const { startedAt, limit, used, stalled, stop, grants } = view.repair;
+  const summary =
+    startedAt === null
+      ? `修复尚未开始（限额 ${budgetText(limit)}，按 Task 累计，不因重试或新请求重置）`
+      : `修复：已用 ${used.rounds}／${limit.rounds} 轮 · ${used.minutes}／${limit.minutes} 分钟 · ` +
+        `${used.modelRequests}／${limit.modelRequests} 次 ModelRequest · 连续 ${stalled} 轮没有进展`;
+  return {
+    summary,
+    stop: stop ? `已停止：${stop.reason}。下一步：${stop.next}` : '',
+    grants: grants.map((g) => `用户延长 ${budgetText(g.added, '+')}：${g.reason}`),
+    canExtend: startedAt !== null,
+  };
+}
+
+export type Decision = 'end' | 'confirm' | 'extend';
+
+const COMMAND: Record<Decision, string> = {
+  end: 'end_with_gaps',
+  confirm: 'confirm_requirement',
+  extend: 'extend_repair',
+};
+
+export type DecisionForm = { kind: Decision; label: string; hint: string };
+
+/** 此刻可以做出的用户决定：需求未通过时确认需求，修复已开始时延长预算，有缺口时带缺口结束。 */
+export function decisionForms(view: VerificationView | null): DecisionForm[] {
+  const report = reportView(view);
+  const forms: [boolean, DecisionForm][] = [
+    [report.canConfirm, { kind: 'confirm', label: '确认需求已满足', hint: '确认了什么' }],
+    [repairView(view).canExtend, { kind: 'extend', label: '延长修复预算（+3 轮／+30 分钟／+20 次）', hint: '理由' }],
+    [report.canEnd, { kind: 'end', label: '带缺口结束任务', hint: '理由' }],
+  ];
+  return forms.filter(([available]) => available).map(([, form]) => form);
+}
+
+/** 用户决定的请求：带缺口结束与确认需求基于正在显示的计划版本；文本由宿主再核对。 */
+export function decisionRequest(
+  view: VerificationView,
+  kind: Decision,
+  text: string,
+): EndWithGaps | ConfirmRequirement | ExtendRepair | { error: string } {
+  if (!view.plan) return { error: '还没有 Verification Plan' };
+  const said = text.trim();
+  if (!said) return { error: '需要填写理由或说明' };
+  const { taskId } = view;
+  const basedOn = view.plan.version;
+  switch (kind) {
+    case 'end':
+      return { taskId, basedOn, reason: said };
+    case 'confirm':
+      return { taskId, basedOn, itemKey: 'requirement', note: said };
+    case 'extend':
+      return { taskId, reason: said };
+  }
+}
+
+/** 提交一项决定；返回要显示的问题（请求不成立或宿主拒绝的原因），记下时为 undefined。 */
+export async function submitDecision(
+  send: (command: string, request: unknown) => Promise<DecisionOutcome>,
+  view: VerificationView | null,
+  kind: Decision,
+  text: string,
+): Promise<string | undefined> {
+  if (!view) return '还没有 Verification Plan';
+  const request = decisionRequest(view, kind, text);
+  if ('error' in request) return request.error;
+  const outcome = await send(COMMAND[kind], request);
   return outcome.kind === 'refused' ? outcome.reason : undefined;
 }

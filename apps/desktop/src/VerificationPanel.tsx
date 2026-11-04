@@ -1,6 +1,7 @@
-// Verification（票 67）：当前 Workspace 最近一个 Task 的 Verification Plan——条目的来源、必需／补充／排除、按改动
+// Verification（票 67、68）：当前 Workspace 最近一个 Task 的 Verification Plan——条目的来源、必需／补充／排除、按改动
 // 影响的选择与最近的检查证据——可逐项调整（成为新版本，不需要审批）；以及问题面板中来自验证输出的条目，点击定位到
-// 文件。展示的一切都经宿主读回；判断都在 verificationView 的纯函数里。
+// 文件。票 68：VerifyReport（与 Run 结束、改动接受分开）、修复预算与停止原因，以及确认需求、延长预算与带缺口结束三个
+// 用户决定。展示的一切都经宿主读回；判断都在 verificationView 的纯函数里。
 import { invoke } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
 import { useCallback, useEffect, useMemo, useState } from 'react';
@@ -8,6 +9,7 @@ import {
   EVENT_FILE_WATCH,
   EVENT_RUN_CHANGED,
   type AdjustOutcome,
+  type DecisionOutcome,
   type Necessity,
   type VerificationView,
   type WorkspaceView,
@@ -17,9 +19,15 @@ import { composerTarget, latestOnly } from './runView.ts';
 import {
   itemRows,
   NECESSITY,
+  decisionForms,
   planHeading,
+  repairView,
+  REPORT_NOTE,
+  reportView,
   VERIFICATION_NOTE,
   submitAdjust,
+  submitDecision,
+  type Decision,
   verificationProblems,
   type AdjustForm,
   type ItemRow,
@@ -62,6 +70,10 @@ export function VerificationPanel({
     void submitAdjust((request) => invoke<AdjustOutcome>('adjust_verification', { request }), view, key, form)
       .then(setError, failed)
       .finally(refresh);
+  const decide = (kind: Decision, text: string) =>
+    void submitDecision((command, request) => invoke<DecisionOutcome>(command, { request }), view, kind, text)
+      .then(setError, failed)
+      .finally(refresh);
   const problems = verificationProblems(view);
   return (
     <section className="rounded-xl border border-line bg-raised p-5">
@@ -71,6 +83,7 @@ export function VerificationPanel({
       <p role="status" className="mt-1 text-sm break-all text-err empty:hidden">
         {error}
       </p>
+      <ReportSection view={view} decide={decide} />
       <ul className="mt-3 flex flex-col gap-3">
         {itemRows(view).map((row) => (
           <ItemView key={row.key} row={row} adjust={adjust} />
@@ -168,5 +181,70 @@ function ItemView({ row, adjust }: { row: ItemRow; adjust: (key: string, form: A
         </button>
       </form>
     </li>
+  );
+}
+
+type Decide = (kind: Decision, text: string) => void;
+
+/** VerifyReport：整体结论、逐项依据与失效原因、修复预算，以及用户决定。 */
+function ReportSection({ view, decide }: { view: VerificationView | null; decide: Decide }) {
+  const report = reportView(view);
+  const repair = repairView(view);
+  return (
+    <div className="mt-3 rounded-md border border-line p-3 text-xs">
+      <p className={`text-sm font-medium ${TONE[report.tone]}`}>{report.heading}</p>
+      <p className="text-muted">{REPORT_NOTE}</p>
+      <p className="text-err empty:hidden">{report.gaps}</p>
+      <p className="text-active empty:hidden">{report.unsaved}</p>
+      <ul className="mt-2 flex flex-col gap-1">
+        {report.rows.map((row) => (
+          <li key={row.key}>
+            <span className="text-primary">{row.label}</span> <span className={TONE[row.tone]}>{row.conclusion}</span>{' '}
+            <span className="text-muted">{row.basis}</span>
+            {[...row.stale, row.held].filter(Boolean).map((line) => (
+              <span key={line} className="block text-active">
+                {line}
+              </span>
+            ))}
+          </li>
+        ))}
+      </ul>
+      <p className="mt-2 text-body empty:hidden">{repair.summary}</p>
+      <p className="text-err empty:hidden">{repair.stop}</p>
+      {[...repair.grants, ...report.acceptances].map((line) => (
+        <p key={line} className="text-muted">
+          {line}
+        </p>
+      ))}
+      <div className="mt-2 flex flex-col gap-1">
+        {decisionForms(view).map((form) => (
+          <DecisionForm key={form.kind} {...form} decide={decide} />
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function DecisionForm({ kind, label, hint, decide }: { kind: Decision; label: string; hint: string; decide: Decide }) {
+  const [text, setText] = useState('');
+  return (
+    <form
+      className="flex flex-wrap items-center gap-2"
+      onSubmit={(event) => {
+        event.preventDefault();
+        decide(kind, text);
+      }}
+    >
+      <input
+        aria-label={`${label}：${hint}`}
+        placeholder={hint}
+        value={text}
+        onChange={(e) => setText(e.target.value)}
+        className="min-w-40 flex-1 rounded-md border border-line px-2 py-1"
+      />
+      <button type="submit" className={BUTTON}>
+        {label}
+      </button>
+    </form>
   );
 }

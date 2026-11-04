@@ -2397,15 +2397,13 @@ impl RunManager {
     /// 交出并等命令的结局。暂停在最后一次等待之后才生效时派发点不交出，等用户继续后重新核对授权再交出（票 58）。
     async fn run_tool(&self, request: &ToolRequest, prepared: PreparedTool) -> ToolExecResult {
         let key = (request.run_id.clone(), request.call_id.clone());
-        let exec = &prepared.exec;
         loop {
             let ready = match self.ready_tool(&key, &prepared).await {
                 Ok(ready) => ready,
                 Err(refused) => return refused,
             };
-            let check = self.check_started(request, &prepared, &ready);
-            let why = match self.dispatch(&key, &ready, exec) {
-                Ok(outcome) => {
+            let why = match self.dispatch_check(request, &prepared, &key, &ready) {
+                Ok((check, outcome)) => {
                     let outcome = outcome.await;
                     let process = process_of(&outcome);
                     let (end, output) = tool_state(outcome);
@@ -2426,16 +2424,37 @@ impl RunManager {
         }
     }
 
+    /// 票 67／68：记下检查开端（这次复验此刻不应运行时不交出，原因同派发点之前的停止），再交出命令。
+    fn dispatch_check(
+        &self,
+        request: &ToolRequest,
+        prepared: &PreparedTool,
+        key: &ToolKey,
+        ready: &ReadyTool,
+    ) -> Result<
+        (
+            Option<verification::Started>,
+            impl Future<Output = ExecOutcome> + use<>,
+        ),
+        Undispatched,
+    > {
+        let check = self
+            .check_started(request, prepared, ready)
+            .map_err(Undispatched::Halted)?;
+        Ok((check, self.dispatch(key, ready, &prepared.exec)?))
+    }
+
     /// 票 67：shell 命令是 Run 所属 Task 当前计划中某个条目的命令时，交出前记下检查开端（被测输入、未保存缓冲与
-    /// 宿主为它构造的环境）；文件工具与计划之外的命令为 None。
+    /// 宿主为它构造的环境）；文件工具与计划之外的命令为 None。票 68：这次复验此刻不应运行（修复已停止、相同输入上
+    /// 已有结果、上次结局未知）时为 Err（原因与下一步），命令不交出。
     fn check_started(
         &self,
         request: &ToolRequest,
         prepared: &PreparedTool,
         ready: &ReadyTool,
-    ) -> Option<verification::Started> {
+    ) -> Result<Option<verification::Started>, String> {
         if request.file.is_some() {
-            return None;
+            return Ok(None);
         }
         let redactor = &ready.redactor;
         let tools = self
@@ -2452,12 +2471,7 @@ impl RunManager {
                 .collect(),
             tools: tools
                 .iter()
-                .map(|t| {
-                    format!(
-                        "{:?} {} → {}",
-                        t.registered.kind, t.registered.command, t.registered.real_path
-                    )
-                })
+                .map(|t| verification::tool_line(&t.registered))
                 .collect(),
         };
         verification::start(
