@@ -3,7 +3,8 @@
 //! 回报该 Run 的执行事件。每个 Run 一条事件流、按序号编号：宿主按 (Run, 序号) 持久去重，提交后以
 //! [`HostFrame::RunEventsAcked`] 确认该流已持久化的累计序号（票 07、票 19 Q9）。
 //! Provider 的 shell ToolCall 由宿主执行（Host Tool Execution）：Gateway 发 [`RunEvent::ToolExecRequested`]，
-//! 宿主以 [`HostFrame::ToolExecFinished`] 回复同一 `call_id`。
+//! 宿主以 [`HostFrame::ToolExecFinished`] 回复同一 `call_id`。文件工具（票 61）的每一步同样由宿主执行：
+//! Gateway 发 [`RunEvent::FileOpRequested`]，宿主以同一帧回复；同一 ToolCall 的各步依次进行。
 //!
 //! 完整工具输出只以 Blob 引用出现在帧里（票 21：大对象不在帧内传内容）。Gateway 在同一 socket 地址上另开
 //! 短连接读取：首帧为 [`GatewayFrame::ReadToolOutput`]，宿主回一行 [`ToolOutputHeader`]，成功时随后是该 Blob
@@ -86,6 +87,18 @@ pub enum RunEvent {
         #[serde(default)]
         purpose: String,
     },
+    /// Provider 请宿主执行文件工具 ToolCall 的一步（票 61）：Pi 的 read／write／edit／ls 经 Operations 把文件动作
+    /// 交给宿主，grep／find 是宿主工具。宿主与 shell 命令一样登记、授权、保护写入并经执行监督器在边界内执行，结果
+    /// 以 [`HostFrame::ToolExecFinished`] 回复同一 `call_id`。同一 ToolCall 的步骤从 0 起依次编号，前一步有回复后才
+    /// 发下一步；`last` 的那一步有结局时 ToolCall 结束。路径是 Provider 按 Workspace 根解析出的绝对路径。
+    FileOpRequested {
+        call_id: String,
+        model_call_id: String,
+        tool: FileTool,
+        step: u32,
+        last: bool,
+        op: FileOp,
+    },
     /// Provider 不再等待该 ToolCall（中止或超时）；宿主停止对应命令，仍以 ToolExecFinished 回复。
     ToolExecCancelled { call_id: String },
     /// Gateway 没能完整读取宿主交回的工具输出（被拒、提前结束、长度或哈希不符），没有交给 Provider，
@@ -101,10 +114,73 @@ impl RunEvent {
             RunEvent::Output { .. } => "output",
             RunEvent::Finished { .. } => "finished",
             RunEvent::ToolExecRequested { .. } => "toolExecRequested",
+            RunEvent::FileOpRequested { .. } => "fileOpRequested",
             RunEvent::ToolExecCancelled { .. } => "toolExecCancelled",
             RunEvent::ToolOutputUnreadable { .. } => "toolOutputUnreadable",
         }
     }
+}
+
+/// Provider 的文件工具（票 61）：read／write／edit／ls 是 Pi 自己的工具（文件动作经宿主），grep／find 是宿主工具。
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub enum FileTool {
+    Read,
+    Write,
+    Edit,
+    Ls,
+    Grep,
+    Find,
+}
+
+impl FileTool {
+    /// 工具名（与线上相同），也是 ToolCall 记录的工具。
+    pub fn name(self) -> &'static str {
+        match self {
+            FileTool::Read => "read",
+            FileTool::Write => "write",
+            FileTool::Edit => "edit",
+            FileTool::Ls => "ls",
+            FileTool::Grep => "grep",
+            FileTool::Find => "find",
+        }
+    }
+}
+
+/// 文件工具的一步（票 61）。结果都是 [`ToolExecResult`]：退出码 0 为成功（`output` 是内容），非 0 为失败
+/// （`output` 是原因）。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(
+    tag = "kind",
+    rename_all = "camelCase",
+    rename_all_fields = "camelCase"
+)]
+pub enum FileOp {
+    /// 读出文件的全部内容。
+    Read { path: String },
+    /// 以 `content` 覆盖写入，父目录不存在时创建。edit 的写入由宿主核对文件仍是本 ToolCall 先前读到的内容，
+    /// 否则不写。
+    Write { path: String, content: String },
+    /// 列出目录的一层：每行一个名称，目录以 `/` 结尾。
+    List { path: String },
+    /// 在 `path`（目录或文件）中搜索内容：每行 `路径:行号:内容`，没有匹配时退出码 1。
+    Grep {
+        pattern: String,
+        path: String,
+        glob: Option<String>,
+        ignore_case: bool,
+        literal: bool,
+        context: u32,
+        limit: u32,
+    },
+    /// 在目录 `path` 中按 glob 查找文件：每行一个相对 `path` 的路径。
+    Find {
+        pattern: String,
+        path: String,
+        limit: u32,
+    },
+    /// Provider 在写入之前放弃（如 edit 找不到要替换的文本）：结束该 ToolCall，没有文件动作。
+    Abandon { detail: String },
 }
 
 /// 命令声明需要的一项资源：路径（相对路径按本 Run 的 Workspace 根解析）与动作（票 08、票 57）。
@@ -340,6 +416,15 @@ pub enum RejectReason {
 mod tests {
     use super::*;
 
+    /// 记入 ToolCall 的工具名与线上的值一致（票 61）。
+    #[test]
+    fn each_file_tool_name_is_its_wire_value() {
+        use FileTool::*;
+        for tool in [Read, Write, Edit, Ls, Grep, Find] {
+            assert_eq!(serde_json::to_value(tool).unwrap(), tool.name(), "{tool:?}");
+        }
+    }
+
     /// 持久记录用的类型名与线上的 `type` 一致。
     #[test]
     fn each_run_event_kind_is_its_wire_type() {
@@ -357,6 +442,16 @@ mod tests {
                 command: "true".into(),
                 access: vec![],
                 purpose: String::new(),
+            },
+            RunEvent::FileOpRequested {
+                call_id: call_id(),
+                model_call_id: "m".into(),
+                tool: FileTool::Read,
+                step: 0,
+                last: true,
+                op: FileOp::Read {
+                    path: "/w/a".into(),
+                },
             },
             RunEvent::ToolExecCancelled { call_id: call_id() },
             RunEvent::ToolOutputUnreadable {

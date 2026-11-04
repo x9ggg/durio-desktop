@@ -4,6 +4,7 @@ mod blob_store;
 mod buffers;
 mod data_area;
 mod editor;
+mod file_tools;
 mod file_watch;
 mod gateway;
 mod host;
@@ -179,6 +180,15 @@ fn record_gate_decision(host: State<'_, Host>, decision: GateDecision) -> Result
 #[tauri::command]
 fn answer_buffer_gate(host: State<'_, Host>, id: String, choice: GateChoice) -> Result<(), String> {
     host.buffers.answer(&id, choice)
+}
+
+/// durio 此刻正在修改的文件（票 52、票 61）：文件树的 busy 点与用户文件操作前的提示。
+#[tauri::command]
+fn busy_files(host: State<'_, Host>, workspace_id: String) -> durio_protocol::app::BusyFiles {
+    durio_protocol::app::BusyFiles {
+        paths: host.runs.busy_files(&workspace_id),
+        workspace_id,
+    }
 }
 
 /// 二进制信息卡与只读提示中的「用默认应用打开」「在访达中显示」。
@@ -543,6 +553,7 @@ fn main() {
             recover_drafts,
             record_gate_decision,
             answer_buffer_gate,
+            busy_files,
             list_directory,
             perform_file_operation,
             list_files,

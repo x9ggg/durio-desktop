@@ -1,77 +1,16 @@
 // Pi SDK adapter 直接对假上游运行真实 Pi SDK：这里核对 adapter 的帧与 Pi 的请求形状。
 // 经宿主中继的完整链路在宿主的端到端测试中验证。
 import { strict as assert } from 'node:assert';
-import { mkdtempSync, readdirSync, rmSync } from 'node:fs';
+import { mkdtempSync, readdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { afterEach, test } from 'node:test';
-import type { GatewayFrame, HostFrame, RunEvent, ToolExecResult, ToolOutputRef } from '@durio/protocol';
+import { test } from 'node:test';
+import type { GatewayFrame, ToolExecResult } from '@durio/protocol';
 import { startFakeModel } from '../../../scripts/fake-upstream/fake-model.mjs';
 import { PI_SDK_PACKAGE, createPiRuns, hostShell, outcomeOf, piSdkProvider, type ToolOutputs } from '../src/piRuns.ts';
 import { runStream } from '../src/runEvents.ts';
 import { OUTPUT_TOKEN, refOf, startOutputHost } from './fakeOutputHost.ts';
-
-const KEY = 'relay-token-standing-in-for-the-host';
-const dirs: string[] = [];
-afterEach(() => dirs.splice(0).forEach((d) => rmSync(d, { recursive: true, force: true })));
-
-/** 宿主的替身：收到工具请求时以给定结果回复（不执行任何命令）；`put` 保存一段输出并返回其引用。 */
-type HostReply = (
-  request: Extract<RunEvent, { type: 'toolExecRequested' }>,
-  put: (text: string) => ToolOutputRef,
-) => ToolExecResult;
-
-/** 帧里的 Run 事件，按到达顺序。 */
-const eventsOf = (frames: GatewayFrame[]) => frames.flatMap((f) => (f.type === 'runEvent' ? [f.event] : []));
-
-/** 宿主替身是否确认已记录的事件（真实宿主落库后确认）；`ackLimits` 缩短确认滞后的上限。 */
-type HostAcks = { acks: boolean; ackLimits?: { events: number; ms: number } };
-
-/** 宿主为本 Run 准备的上下文（票 60）；默认没有说明文件、项目事实与历史。 */
-const NO_CONTEXT: RunStart['context'] = { instructions: [], projectFacts: null, history: [] };
-
-async function runOnce(
-  input: string,
-  hostReply?: HostReply,
-  { acks, ackLimits }: HostAcks = { acks: true },
-  context: RunStart['context'] = NO_CONTEXT,
-) {
-  const fake = await startFakeModel({ upstreamKey: KEY });
-  const host = await startOutputHost();
-  const home = mkdtempSync(join(tmpdir(), 'durio-pi-'));
-  dirs.push(home);
-  const frames: GatewayFrame[] = [];
-  const runs = createPiRuns({ home, host: { socketPath: host.socketPath, instanceId: 'gateway-1' }, ackLimits });
-  const start: HostFrame = {
-    type: 'startRun',
-    runId: 'run-1',
-    provider: 'pi-sdk',
-    workspaceRoot: home,
-    input,
-    context,
-    model: { id: 'fake-model', api: 'openai-responses', baseUrl: `http://127.0.0.1:${fake.port}/v1`, relayToken: KEY },
-    toolOutputToken: OUTPUT_TOKEN,
-  };
-  const send = (frame: GatewayFrame) => {
-    frames.push(frame);
-    if (frame.type !== 'runEvent') return;
-    if (acks) runs.handle({ type: 'runEventsAcked', runId: frame.runId, seq: frame.seq }, send);
-    const event = frame.event;
-    if (event.type === 'toolExecRequested' && hostReply) {
-      const result = hostReply(event, host.put);
-      setImmediate(() =>
-        runs.handle({ type: 'toolExecFinished', runId: frame.runId, callId: event.callId, result }, send),
-      );
-    }
-  };
-  runs.handle(start as RunStart, send);
-  await runs.idle();
-  await fake.close();
-  await host.close();
-  return { frames, events: eventsOf(frames), requests: fake.state.requests, home, reads: host.requests };
-}
-
-type RunStart = Extract<HostFrame, { type: 'startRun' }>;
+import { KEY, NO_CONTEXT, dirs, eventsOf, runOnce, type RunStart } from './piHarness.ts';
 
 test('declares the Pi SDK version it actually loaded', () => {
   const provider = piSdkProvider();
@@ -101,8 +40,8 @@ test('a text run streams Pi output and finishes with the reply', async () => {
   assert.equal(body.stream, true);
   assert.deepEqual(
     body.tools.map((t: { name: string }) => t.name),
-    ['bash'],
-    'only the host-delegated shell tool is declared; no default file tools',
+    ['bash', 'read', 'write', 'edit', 'ls', 'grep', 'find'],
+    'only the host-delegated tools are declared (票 61), nothing else of Pi’s defaults',
   );
   assert.match(request!.body, /hello pi/);
   assert.deepEqual(readdirSync(home), [], 'nothing written under the provider home');
@@ -352,11 +291,13 @@ test('aborting or timing out asks the host to stop the command and reports it th
   assert.equal(aborted.waiters.size, 0);
 
   const timed = shellHarness();
-  const slow = timed.ops.exec('sleep 30', '/gateway/cwd', { onData: timed.onData, timeout: 0.01 });
-  await new Promise((r) => setTimeout(r, 30));
+  const slow = timed.ops.exec('sleep 30', '/gateway/cwd', { onData: timed.onData, timeout: 0.2 });
+  await new Promise((r) => setTimeout(r, 50));
+  assert.equal(timed.sent.at(-1)?.type, 'toolExecRequested', 'Pi’s timeout is in seconds: not yet');
+  await new Promise((r) => setTimeout(r, 300));
   assert.equal(timed.sent.at(-1)?.type, 'toolExecCancelled');
   timed.reply({ kind: 'exited', exitCode: 0, output: timed.put('') });
-  await assert.rejects(slow, /^Error: timeout:0.01$/);
+  await assert.rejects(slow, /^Error: timeout:0.2$/);
 });
 
 test('the host decides where and how the command runs: neither Pi cwd nor env is sent', async () => {

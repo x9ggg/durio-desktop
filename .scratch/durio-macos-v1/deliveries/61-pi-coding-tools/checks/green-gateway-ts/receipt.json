@@ -1,0 +1,125 @@
+{
+  "schemaVersion": 1,
+  "root": "/Users/nineofour/.codex/worktrees/durio-p1-t61/Durio-desktop",
+  "git": {
+    "head": "52ed75eb826f63e065278a1c3836725473f27935",
+    "branch": "codex/p1-61-pi-coding-tools"
+  },
+  "node": "v26.8.2",
+  "omittedEnvironment": [
+    "NODE_TEST_CONTEXT"
+  ],
+  "startedAt": "2026-11-03T23:39:27.674Z",
+  "finishedAt": "2026-11-03T23:39:35.951Z",
+  "plan": {
+    "argv": [
+      "apps/desktop/sidecars/node/bin/node",
+      "--test",
+      "--test-reporter=tap",
+      "packages/gateway/test/fileTools.test.ts",
+      "packages/gateway/test/piRuns.test.ts"
+    ],
+    "parser": "tap",
+    "phase": "green",
+    "inputs": [
+      "packages/gateway/src",
+      "packages/gateway/test",
+      "packages/protocol/src",
+      "scripts/fake-upstream"
+    ],
+    "expectedTests": [
+      "Pi builds and changes a small project one host step at a time and goes on from each actual result",
+      "an edit whose text is not in the file ends its call without a write and Pi gets the reason",
+      "a write the host refuses and a step the host fails both reach Pi as the failed result of that call",
+      "aborting a run mid-step asks the host to stop that step and nothing follows it",
+      "while the host has not confirmed recorded events no file step is handed to it",
+      "a text run streams Pi output and finishes with the reply",
+      "a bash call is handed to the host by its tool call id and Pi continues from the host result"
+    ],
+    "timeoutMs": 120000,
+    "environment": "macOS 27.2 arm64；固定 Node；Pi SDK 1.4.0 对假上游；实现后：read／write／edit／ls 经 Operations、grep／find 替换工具，逐步交给宿主替身"
+  },
+  "inputs": {
+    "packages/gateway/src/control.ts": "1ece130762e3728a8729c015135cc6b4ffd639b9bd01ad35f0d6edf47cecb415",
+    "packages/gateway/src/fileTools.ts": "1c190d161a7b2eac9373bb6a063cf6a6aa8cf8e70166e222ac2f3039df2e6c9b",
+    "packages/gateway/src/hostCall.ts": "51c2ee5d94ef5c05c8280c71ab6879c88888b1edecd57fb9dfe298e0ac6a2ab8",
+    "packages/gateway/src/hostFrame.ts": "dc49b51e8da95c64f67836112e366b26360f93cf3c046f16ca479a13529d0813",
+    "packages/gateway/src/main.ts": "d1267fac64c951486019c0227e3e4aa7db7d6336db87d0fe5eb77513ea250c95",
+    "packages/gateway/src/piRuns.ts": "0fc3879d0b29cd56fc44962e23d74542d6e9f8b9ccafb27f2a4f316062b1071f",
+    "packages/gateway/src/runEvents.ts": "83e0c91f3e7cc731d30cd908ce5662f0fb2b21d1019efa9117f4ff82223b5962",
+    "packages/gateway/src/toolOutput.ts": "0ebfa0d0a4c757afef43ffc17697a4c9255284de097e84b5c6cc38e51311b054",
+    "packages/gateway/test/control.test.ts": "62577b8b34835055bb4d547d46f02cdc799c01ad5ec92af718090865b7fa1325",
+    "packages/gateway/test/fakeOutputHost.ts": "5780f080af71815db67972713c67dc6a976a5788e83ea290c7df065e19f1f85c",
+    "packages/gateway/test/fileTools.test.ts": "e0508bce0db66df087c6098381ca98a4309612d1aaeebce0f6c0bfce99ffbe83",
+    "packages/gateway/test/piHarness.ts": "7e880610fc0867e5e4af892c9b523eee8f20976b62a0b5e8ce5a36c881daa289",
+    "packages/gateway/test/piRuns.test.ts": "16c1ef1cad531891c3826f4fc77a58063ad44adad86c51b3e07d24f4e85c0e32",
+    "packages/gateway/test/runEvents.test.ts": "ead6ec33980c07ea43ac85150bb24c604840d126b7254c84e9fc401503d83a27",
+    "packages/gateway/test/toolOutput.test.ts": "33330f50a5f14d632ed9d9b65e2d11568bebd32af7078533aa792fd4e27234a0",
+    "packages/protocol/src/index.ts": "24bd2ad489053042806585ee537054ceb66f7abdcd1b594c544635e24e441889",
+    "scripts/fake-upstream/fake-model.d.mts": "8e33d78e858269672e34f6dd64c24f45b2b700eab80c4ecc3b26eba7368cca6f",
+    "scripts/fake-upstream/fake-model.mjs": "53bbcd86993271b974f2e4b2c419a3db4bb9cfbda852d1a68d9f8c5af317d2bd",
+    "scripts/fake-upstream/fake-model.test.mjs": "3980eb1cb2125c50fdb8ce677627b12d19af4eca0b18edc08d8241a9cc253715",
+    "scripts/fake-upstream/serve.mjs": "1d792fe2c297142a722902bc61827301f57463734e6ef103a74669550c834dc7"
+  },
+  "inputsAfter": {
+    "packages/gateway/src/control.ts": "1ece130762e3728a8729c015135cc6b4ffd639b9bd01ad35f0d6edf47cecb415",
+    "packages/gateway/src/fileTools.ts": "1c190d161a7b2eac9373bb6a063cf6a6aa8cf8e70166e222ac2f3039df2e6c9b",
+    "packages/gateway/src/hostCall.ts": "51c2ee5d94ef5c05c8280c71ab6879c88888b1edecd57fb9dfe298e0ac6a2ab8",
+    "packages/gateway/src/hostFrame.ts": "dc49b51e8da95c64f67836112e366b26360f93cf3c046f16ca479a13529d0813",
+    "packages/gateway/src/main.ts": "d1267fac64c951486019c0227e3e4aa7db7d6336db87d0fe5eb77513ea250c95",
+    "packages/gateway/src/piRuns.ts": "0fc3879d0b29cd56fc44962e23d74542d6e9f8b9ccafb27f2a4f316062b1071f",
+    "packages/gateway/src/runEvents.ts": "83e0c91f3e7cc731d30cd908ce5662f0fb2b21d1019efa9117f4ff82223b5962",
+    "packages/gateway/src/toolOutput.ts": "0ebfa0d0a4c757afef43ffc17697a4c9255284de097e84b5c6cc38e51311b054",
+    "packages/gateway/test/control.test.ts": "62577b8b34835055bb4d547d46f02cdc799c01ad5ec92af718090865b7fa1325",
+    "packages/gateway/test/fakeOutputHost.ts": "5780f080af71815db67972713c67dc6a976a5788e83ea290c7df065e19f1f85c",
+    "packages/gateway/test/fileTools.test.ts": "e0508bce0db66df087c6098381ca98a4309612d1aaeebce0f6c0bfce99ffbe83",
+    "packages/gateway/test/piHarness.ts": "7e880610fc0867e5e4af892c9b523eee8f20976b62a0b5e8ce5a36c881daa289",
+    "packages/gateway/test/piRuns.test.ts": "16c1ef1cad531891c3826f4fc77a58063ad44adad86c51b3e07d24f4e85c0e32",
+    "packages/gateway/test/runEvents.test.ts": "ead6ec33980c07ea43ac85150bb24c604840d126b7254c84e9fc401503d83a27",
+    "packages/gateway/test/toolOutput.test.ts": "33330f50a5f14d632ed9d9b65e2d11568bebd32af7078533aa792fd4e27234a0",
+    "packages/protocol/src/index.ts": "24bd2ad489053042806585ee537054ceb66f7abdcd1b594c544635e24e441889",
+    "scripts/fake-upstream/fake-model.d.mts": "8e33d78e858269672e34f6dd64c24f45b2b700eab80c4ecc3b26eba7368cca6f",
+    "scripts/fake-upstream/fake-model.mjs": "53bbcd86993271b974f2e4b2c419a3db4bb9cfbda852d1a68d9f8c5af317d2bd",
+    "scripts/fake-upstream/fake-model.test.mjs": "3980eb1cb2125c50fdb8ce677627b12d19af4eca0b18edc08d8241a9cc253715",
+    "scripts/fake-upstream/serve.mjs": "1d792fe2c297142a722902bc61827301f57463734e6ef103a74669550c834dc7"
+  },
+  "snapshotError": null,
+  "process": {
+    "exitCode": 0,
+    "signal": null,
+    "timedOut": false,
+    "error": null
+  },
+  "verdict": "PASS",
+  "tests": {
+    "Pi builds and changes a small project one host step at a time and goes on from each actual result": "passed",
+    "an edit whose text is not in the file ends its call without a write and Pi gets the reason": "passed",
+    "a write the host refuses and a step the host fails both reach Pi as the failed result of that call": "passed",
+    "while the host has not confirmed recorded events no file step is handed to it": "passed",
+    "aborting a run mid-step asks the host to stop that step and nothing follows it": "passed",
+    "declares the Pi SDK version it actually loaded": "passed",
+    "a text run streams Pi output and finishes with the reply": "passed",
+    "the host-prepared context reaches Pi: instruction files, project facts and the earlier turns of the task": "passed",
+    "model failures are reported as failed at the model stage with what Pi saw": "passed",
+    "the outcome follows the last assistant message, keeping streamed text when Pi stops short": "passed",
+    "a bash call is handed to the host by its tool call id and Pi continues from the host result": "passed",
+    "a bash call that declares resources outside the workspace hands them and its purpose to the host as a request": "passed",
+    "a non-zero exit and a host failure both reach Pi as failed tool results": "passed",
+    "a bash call that is already aborted is never sent to the host": "passed",
+    "aborting or timing out asks the host to stop the command and reports it the way Pi expects, whatever its exit": "passed",
+    "the host decides where and how the command runs: neither Pi cwd nor env is sent": "passed",
+    "an output that cannot be read back in full never reaches Pi and is reported to the host": "passed",
+    "when the host refuses the output read the run stops without another model request": "passed",
+    "aborting a run mid-command asks the host to stop it and the run does not complete": "passed",
+    "a run numbers its events 1, 2, 3… in the order the host receives them": "passed",
+    "while the host has not confirmed recorded events no new command is handed to it and the run is told to stop": "passed",
+    "a run the host stops acknowledging is aborted instead of asking for its command": "passed",
+    "an acknowledgement for a run that has already ended or never ran here is ignored": "passed",
+    "a run whose adapter fails while the host lags still reports its failure": "passed"
+  },
+  "artifacts": {
+    "plan.json": "0aba16be6a65641061b8622c1eb5f016597d740c713ac0ba0f4d978fd7f96bf3",
+    "stdout.txt": "c12152708783727c0e2a1ca5e7f1514397913f8a091978b8eba8134eba73d358",
+    "stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  }
+}

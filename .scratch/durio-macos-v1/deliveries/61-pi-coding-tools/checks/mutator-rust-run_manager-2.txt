@@ -1,0 +1,65 @@
+# 第二轮：删去 hand_back 里多余的 parked=false、end_file_call 记 Provider 是否请求过停止、补 take_step 单元与「前一步在途时的后一步」「读取失败后的写入」「门控记不下来」「Run 结束时等下一步的调用」用例之后；mutator 默认（重跑存活与改动函数）--no-coverage --max-workers 2 --timeout-factor 5；测试命令：cargo test -q -p durio-desktop -- --test-threads=3 run_manager::tests::files run_manager::tests::controls run_manager::files:: file_tools::
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-t61/Durio-desktop/.metrics/mutate/durio_desktop/file_tools.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-t61/Durio-desktop/.metrics/mutate/durio_desktop/run_manager.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-t61/Durio-desktop/.metrics/mutate/durio_desktop/run_manager/DispatchGate.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-t61/Durio-desktop/.metrics/mutate/durio_desktop/run_manager/EventStream.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-t61/Durio-desktop/.metrics/mutate/durio_desktop/run_manager/HeldBatch.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-t61/Durio-desktop/.metrics/mutate/durio_desktop/run_manager/LiveRun.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-t61/Durio-desktop/.metrics/mutate/durio_desktop/run_manager/RunManager.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-t61/Durio-desktop/.metrics/mutate/durio_desktop/run_manager/Settle.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-t61/Durio-desktop/.metrics/mutate/durio_desktop/run_manager/ToolLife.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-t61/Durio-desktop/.metrics/mutate/durio_desktop/run_manager/UiEvent.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-t61/Durio-desktop/.metrics/mutate/durio_desktop/run_manager/files.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-t61/Durio-desktop/.metrics/mutate/durio_desktop/run_manager/files/Busy.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-t61/Durio-desktop/.metrics/mutate/durio_desktop/run_manager/files/RunManager.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-t61/Durio-desktop/.metrics/mutate/durio_desktop/run_manager/files/ToolLife.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-t61/Durio-desktop/.metrics/mutate/durio_desktop/store/tool_steps/CoreStore.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-t61/Durio-desktop/.metrics/mutate/fileTools.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-t61/Durio-desktop/.metrics/mutate/fileTools.HostSteps.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-t61/Durio-desktop/.metrics/mutate/fileTreeView.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-t61/Durio-desktop/.metrics/mutate/hostCall.edn
+KILLED    apps/desktop/src-tauri/src/run_manager/files.rs:54 false -> true
+KILLED    apps/desktop/src-tauri/src/run_manager/files.rs:56 || -> &&
+KILLED    apps/desktop/src-tauri/src/run_manager/files.rs:56 != -> ==
+KILLED    apps/desktop/src-tauri/src/run_manager/files.rs:56 + -> -
+KILLED    apps/desktop/src-tauri/src/run_manager/files.rs:56 1 -> 0
+KILLED    apps/desktop/src-tauri/src/run_manager/files.rs:57 false -> true
+KILLED    apps/desktop/src-tauri/src/run_manager/files.rs:62 true -> false
+KILLED    apps/desktop/src-tauri/src/run_manager/files.rs:63 true -> false
+KILLED    apps/desktop/src-tauri/src/run_manager/files.rs:102 == -> !=
+KILLED    apps/desktop/src-tauri/src/run_manager/files.rs:193 true -> false
+KILLED    apps/desktop/src-tauri/src/run_manager/files.rs:277 0 -> 1
+KILLED    apps/desktop/src-tauri/src/run_manager/files.rs:278 0 -> 1
+KILLED    apps/desktop/src-tauri/src/run_manager/files.rs:308 0 -> 1
+KILLED    apps/desktop/src-tauri/src/run_manager/files.rs:312 && -> ||
+KILLED    apps/desktop/src-tauri/src/run_manager/files.rs:328 delete !
+KILLED    apps/desktop/src-tauri/src/run_manager/files.rs:329 delete !
+KILLED    apps/desktop/src-tauri/src/run_manager/files.rs:333 0 -> 1
+KILLED    apps/desktop/src-tauri/src/run_manager/files.rs:341 false -> true
+KILLED    apps/desktop/src-tauri/src/run_manager/files.rs:353 0 -> 1
+KILLED    apps/desktop/src-tauri/src/run_manager/files.rs:353 == -> !=
+KILLED    apps/desktop/src-tauri/src/run_manager/files.rs:353 && -> ||
+KILLED    apps/desktop/src-tauri/src/run_manager/files.rs:353 delete !
+Function               Namespace                                      Killed  Survived  Uncovered  Sites   Score
+----------------------------------------------------------------------------------------------------------------
+announce               durio_desktop::run_manager::files::Busy             0         0          0      0    n/a
+begin_step             durio_desktop::run_manager::files::RunManager       0         0          0      0    n/a
+busy_files             durio_desktop::run_manager::files::RunManager       0         0          0      0    n/a
+busy_in                durio_desktop::run_manager::files                   0         0          0      0    n/a
+continued_call         durio_desktop::run_manager::files::RunManager       0         0          0      0    n/a
+end_file_call          durio_desktop::run_manager::files::RunManager       0         0          0      0    n/a
+exec_command           durio_desktop::run_manager::files::RunManager       0         0          0      0    n/a
+file_request           durio_desktop::run_manager::files::RunManager       0         0          0      0    n/a
+file_write             durio_desktop::run_manager::files::RunManager       0         0          0      0    n/a
+new                    durio_desktop::run_manager::files::Busy             0         0          0      0    n/a
+step_of                durio_desktop::run_manager::files::RunManager       0         0          0      0    n/a
+unopenable             durio_desktop::run_manager::files                   0         0          0      0    n/a
+buffer_gate            durio_desktop::run_manager::files::RunManager       2         0          0      2 100.0%
+drop                   durio_desktop::run_manager::files::Busy             1         0          0      1 100.0%
+end_waiting_file_calls durio_desktop::run_manager::files::RunManager       4         0          0      4 100.0%
+hand_back              durio_desktop::run_manager::files::RunManager       4         0          0      4 100.0%
+remember_read          durio_desktop::run_manager::files::RunManager       2         0          0      2 100.0%
+take_step              durio_desktop::run_manager::files::ToolLife         8         0          0      8 100.0%
+track_file_call        durio_desktop::run_manager::files::RunManager       1         0          0      1 100.0%
+----------------------------------------------------------------------------------------------------------------
+Total                                                                     22         0          0     22  100.0%

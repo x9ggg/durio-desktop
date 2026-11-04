@@ -848,6 +848,18 @@ pub struct GateDecision {
 /// Tauri 事件名：宿主写入前的未保存门控，载荷为 [`BufferGateEvent`]（票 51）。
 pub const EVENT_BUFFER_GATE: &str = "buffer-gate";
 
+/// Tauri 事件名：durio 正在修改的文件有变化，载荷为 [`BusyFiles`]（票 52、票 61）。
+pub const EVENT_FILES_BUSY: &str = "files-busy";
+
+/// 某个 Workspace 里此刻正被受管写入的文件（相对根目录）：从写入步开始（含等待未保存缓冲的选择）到它有结局。
+/// 文件树据此显示 busy 点，用户对这些文件的新建／重命名／删除先提示「durio 正在修改此文件」。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct BusyFiles {
+    pub workspace_id: String,
+    pub paths: Vec<String>,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(
     tag = "kind",

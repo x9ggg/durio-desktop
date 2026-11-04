@@ -27,6 +27,9 @@
 //!   用户停止同时关闭该 Run 的中继端点（模型发送的最终判定在中继，见 [`crate::relay`]）。生效之后不再交出新命令或
 //!   模型请求；已交出的命令先协作、宽限期满再强制终止，记下真实退出与进程组的收束结果，停止请求另记。收束未确认时
 //!   依赖它的写入归属保持，直到核对到组里已没有运行中的成员。
+//! - 文件工具（票 61，[`files`]）：Pi 的 read／write／edit／ls 经 Operations、替换的 grep／find 把文件动作一步一步交给
+//!   宿主；每一步与 shell 命令走同一条路径（登记、授权、暂停、写入保护、派发点、记录），交出的是宿主生成的固定程序
+//!   命令。写入步先经未保存缓冲的门控（票 51），期间该文件显示为 durio 正在修改（票 52），再取得写入归属与基线。
 //! - UI 读到的 Run、请求与响应全部来自核心库与 Blob 库。
 
 use std::collections::{HashMap, HashSet};
@@ -139,7 +142,7 @@ fn seq_range(from: u64, to: u64) -> String {
     }
 }
 
-fn sha256_hex(text: &str) -> String {
+pub(crate) fn sha256_hex(text: &str) -> String {
     use sha2::{Digest, Sha256};
     crate::blob_store::hex(&Sha256::digest(text))
 }
@@ -153,6 +156,8 @@ pub enum UiEvent {
     FileWatch(durio_protocol::app::FileWatchEvent),
     /// 宿主写入前的未保存门控（票 51）。
     BufferGate(durio_protocol::app::BufferGateEvent),
+    /// durio 正在修改的文件（票 52、票 61）。
+    FilesBusy(durio_protocol::app::BusyFiles),
     /// 终端会话或实例的状态变化与运行中的输出（票 64）。
     TerminalChanged(durio_protocol::terminal::TerminalChanged),
     TerminalOutput(durio_protocol::terminal::TerminalChunk),
@@ -170,6 +175,10 @@ impl UiEvent {
             ),
             UiEvent::BufferGate(p) => (
                 durio_protocol::app::EVENT_BUFFER_GATE,
+                serde_json::to_value(p),
+            ),
+            UiEvent::FilesBusy(p) => (
+                durio_protocol::app::EVENT_FILES_BUSY,
                 serde_json::to_value(p),
             ),
             UiEvent::TerminalChanged(p) => (
@@ -196,6 +205,8 @@ pub struct RunDeps {
     pub supervisors: Arc<SupervisorHub>,
     /// 项目工具链（票 54）：每条命令执行前核对，给出构造环境与授权的依据。
     pub toolchain: Arc<Toolchain>,
+    /// 未保存缓冲（票 51）：受管写入覆盖文件前的门控。
+    pub buffers: Arc<crate::buffers::Buffers>,
     pub notify: Box<dyn Fn(UiEvent) + Send + Sync>,
 }
 
@@ -214,6 +225,10 @@ pub struct RunManager {
     toolchain: Arc<Toolchain>,
     /// Workspace 写入归属（票 53）。
     writes: Arc<WriteCoordinator>,
+    /// 未保存缓冲的门控（票 51）。
+    buffers: Arc<crate::buffers::Buffers>,
+    /// durio 正在修改的文件，按 Workspace（票 52、票 61）。
+    busy: files::BusyMap,
     /// 中继每记下一次模型调用记录、或有 Run／ToolCall 被停止时加一；准备中的 ToolCall 等它后重新核对。
     progress: watch::Sender<u64>,
     notify: Notify,
@@ -463,6 +478,8 @@ struct ToolLife {
     sources: Vec<String>,
     /// 停在可继续边界上（票 58，[`pause::Parked`]）：等审批、等继续，或结果已记下等交还。
     parked: bool,
+    /// 文件工具 ToolCall 的步骤进度（票 61）；shell 命令没有。
+    file: Option<files::FileCall>,
 }
 
 impl ToolLife {
@@ -483,21 +500,28 @@ fn source_key(source: &AccessSource) -> String {
     }
 }
 
-/// Provider 请宿主执行的一次 shell ToolCall。
+/// Provider 请宿主执行的一次 shell ToolCall，或文件工具 ToolCall 的一步（票 61）。
 struct ToolRequest {
     run_id: String,
     call_id: String,
     model_call_id: String,
+    /// 记入 ToolCall 的工具。
+    tool: &'static str,
+    /// 记入 ToolCall 的命令：shell 为命令原文，文件工具为宿主给出的说明。
     command: String,
     /// 命令声明需要的、默认范围之外的资源（票 57）。
     access: Vec<RequestedAccess>,
     /// 模型给出的用途说明（只作展示）。
     purpose: String,
+    /// 文件工具的这一步；shell 命令为 None。
+    file: Option<files::FileStep>,
 }
 
 /// 要记下的 ToolCall 结束事实：实际结局、完整输出、Provider 是否请求过停止、宿主为何要求停止，以及命令进程组的
 /// 组长与收束结果。
 struct ToolFact<'a> {
+    /// 文件工具的哪一步（序号、是否最后一步）；shell 命令为 None。
+    step: Option<(u32, bool)>,
     end: &'a ToolEnd,
     output: Option<&'a str>,
     stop_requested: bool,
@@ -530,6 +554,10 @@ struct PreparedTool {
     /// 命令声明的资源（票 57），交出前再核对。
     declared: Vec<Resource>,
     write: WriteSlot,
+    /// 交给执行监督器的命令：shell 为命令原文，文件动作由宿主生成。
+    exec: String,
+    /// 写入步期间该文件显示为 durio 正在修改（票 52）；随这一步结束撤下。
+    _busy: Option<files::Busy>,
 }
 
 /// 派发点没有交出命令的原因。
@@ -625,6 +653,8 @@ impl RunManager {
             supervisors: deps.supervisors,
             toolchain: deps.toolchain,
             writes: WriteCoordinator::new(),
+            buffers: deps.buffers,
+            busy: Default::default(),
             progress: watch::channel(0).0,
             notify: Arc::from(deps.notify),
             runtime: tokio::runtime::Handle::current(),
@@ -1450,10 +1480,28 @@ impl RunManager {
                 run_id: run_id.to_owned(),
                 call_id,
                 model_call_id,
+                tool: SHELL_TOOL,
                 command,
                 access,
                 purpose,
+                file: None,
             }),
+            RunEvent::FileOpRequested {
+                call_id,
+                model_call_id,
+                tool,
+                step,
+                last,
+                op,
+            } => {
+                let step = files::FileStep {
+                    tool,
+                    step,
+                    last,
+                    op,
+                };
+                self.receive_tool(self.file_request(run_id, call_id, model_call_id, step));
+            }
             RunEvent::ToolExecCancelled { call_id } => self.cancel_tool(run_id, &call_id),
             RunEvent::ToolOutputUnreadable { call_id, detail } => {
                 self.on_unreadable_output(run_id, &call_id, &detail);
@@ -1469,15 +1517,26 @@ impl RunManager {
 
     /// 收到 ToolCall 请求即登记其生命周期（同步）：紧随其后的取消在准备阶段也能生效。
     /// 同一调用仍在处理时重复的请求不执行也不回复：Provider 按调用标识等待，回复只能有原来那一个。
+    /// 文件工具的后续步骤（票 61）只在前一步已交还、序号正是下一步时接受；该 ToolCall 已不在时回复它没有执行。
     fn receive_tool(self: &Arc<Self>, request: ToolRequest) {
         let key = (request.run_id.clone(), request.call_id.clone());
         let mut tools = unpoisoned(&self.gate.tools);
-        let std::collections::hash_map::Entry::Vacant(slot) = tools.entry(key) else {
-            return eprintln!("[durio] 忽略仍在处理中的同一 ToolCall 的重复请求");
+        let accepted = match request.file.as_ref().filter(|f| f.step > 0) {
+            None => match tools.entry(key) {
+                std::collections::hash_map::Entry::Vacant(slot) => {
+                    slot.insert(ToolLife::default());
+                    Some(true)
+                }
+                std::collections::hash_map::Entry::Occupied(_) => Some(false),
+            },
+            Some(step) => tools.get_mut(&key).map(|tool| tool.take_step(step)),
         };
-        slot.insert(ToolLife::default());
         drop(tools);
-        tokio::spawn(self.clone().answer_tool(request));
+        match accepted {
+            Some(true) => drop(tokio::spawn(self.clone().answer_tool(request))),
+            Some(false) => eprintln!("[durio] 忽略仍在处理中的同一 ToolCall 的重复请求"),
+            None => self.reply_tool(request, failed("该 ToolCall 已结束，这一步没有执行")),
+        }
     }
 
     /// Provider 没能取得完整结果：它已中止，宿主按缺口停止该 Run，不继续依赖它的动作。
@@ -1611,6 +1670,7 @@ impl RunManager {
                 .filter(|(key, tool)| key.0 == run_id && tool.exec.is_some());
             running.map(|(_, tool)| tool.stop(why)).count()
         };
+        self.end_waiting_file_calls(run_id, why);
         self.wake_tools();
         if let Some(Ok(supervisor)) = run.as_ref().and_then(|r| r.supervisor.get()) {
             if in_flight == 0 {
@@ -1669,36 +1729,22 @@ impl RunManager {
     }
 
     async fn prepare_tool(&self, request: &ToolRequest) -> Result<PreparedTool, ToolExecResult> {
-        let run_id = &request.run_id;
-        let (scope, redactor, slot) = {
-            let live = unpoisoned(&self.live);
-            let run = live
-                .get(run_id)
-                .ok_or_else(|| failed("Run 不在执行中，命令未执行"))?;
-            let scope = RunScope {
-                workspace_id: run.workspace_id.clone(),
-                workspace_root: run.workspace_root.clone(),
-            };
-            (scope, run.redactor.clone(), run.supervisor.clone())
-        };
-        let workspace_root = scope.workspace_root.clone();
-        let proposed_by = self
-            .wait_for_proposal(request)
-            .await
-            .map_err(|wait| match wait {
-                Waited::Halted(why) => failed(&why),
-                Waited::Unrecorded(detail) => self.refuse_for_gap(run_id, &detail),
-            })?;
-        let tool_call_id = self.register_tool(request, &workspace_root, &redactor, &proposed_by)?;
-        let key = (run_id.clone(), request.call_id.clone());
+        let (scope, redactor, slot) = self.run_scope(&request.run_id)?;
+        let key = (request.run_id.clone(), request.call_id.clone());
+        let tool_call_id = self.call_of(request, &key, &scope, &redactor).await?;
+        self.begin_step(request, &tool_call_id, &redactor)?;
         let declared = self
             .approve_access(request, &tool_call_id, &redactor, &scope)
             .await?;
+        let refuse = |why| self.not_started(&key, &tool_call_id, &redactor, why);
         // 暂停（票 58）：批准之后、取得写入归属之前等用户继续；等审批的操作不因暂停过时。
-        self.until_resumed(&key)
-            .await
-            .map_err(|why| self.not_started(&key, &tool_call_id, &redactor, why))?;
-        let write = self.write_batch(request, &tool_call_id, &redactor).await?;
+        self.until_resumed(&key).await.map_err(refuse)?;
+        let exec = self
+            .exec_command(&key, request)
+            .map_err(|why| refuse(redactor.redact(&why)))?;
+        let (write, busy) = self
+            .write_slot(request, &tool_call_id, &redactor, &scope)
+            .await?;
         Ok(PreparedTool {
             tool_call_id,
             scope,
@@ -1706,7 +1752,77 @@ impl RunManager {
             supervisor: slot,
             declared,
             write,
+            exec,
+            _busy: busy,
         })
+    }
+
+    /// 执行中的 Run 的范围、脱敏器与执行监督器；Run 不在执行中时命令不执行。
+    fn run_scope(
+        &self,
+        run_id: &str,
+    ) -> Result<(RunScope, Redactor, SupervisorSlot), ToolExecResult> {
+        let live = unpoisoned(&self.live);
+        let run = live
+            .get(run_id)
+            .ok_or_else(|| failed("Run 不在执行中，命令未执行"))?;
+        let scope = RunScope {
+            workspace_id: run.workspace_id.clone(),
+            workspace_root: run.workspace_root.clone(),
+        };
+        Ok((scope, run.redactor.clone(), run.supervisor.clone()))
+    }
+
+    /// 命令执行期间持有的写入归属：shell 命令都按受管写入处理（[`Self::write_batch`]）；文件工具按这一步
+    /// （[`Self::file_write`]）。
+    async fn write_slot(
+        &self,
+        request: &ToolRequest,
+        tool_call_id: &str,
+        redactor: &Redactor,
+        scope: &RunScope,
+    ) -> Result<(WriteSlot, Option<files::Busy>), ToolExecResult> {
+        match &request.file {
+            None => Ok((
+                self.write_batch(request, tool_call_id, redactor).await?,
+                None,
+            )),
+            Some(step) => {
+                self.file_write(request, step, tool_call_id, redactor, scope)
+                    .await
+            }
+        }
+    }
+
+    /// 这次请求所属的 ToolCall：文件工具的后续步骤沿用已登记的那一个，否则登记（[`Self::registered`]）。
+    async fn call_of(
+        &self,
+        request: &ToolRequest,
+        key: &ToolKey,
+        scope: &RunScope,
+        redactor: &Redactor,
+    ) -> Result<String, ToolExecResult> {
+        match self.continued_call(key) {
+            Some(tool_call_id) => Ok(tool_call_id),
+            None => self.registered(request, scope, redactor).await,
+        }
+    }
+
+    /// 首次收到的请求：等中继记下提出它的响应，再登记 ToolCall。
+    async fn registered(
+        &self,
+        request: &ToolRequest,
+        scope: &RunScope,
+        redactor: &Redactor,
+    ) -> Result<String, ToolExecResult> {
+        let proposed_by = self
+            .wait_for_proposal(request)
+            .await
+            .map_err(|wait| match wait {
+                Waited::Halted(why) => failed(&why),
+                Waited::Unrecorded(detail) => self.refuse_for_gap(&request.run_id, &detail),
+            })?;
+        self.register_tool(request, &scope.workspace_root, redactor, &proposed_by)
     }
 
     /// 交出前按此刻的有效授权核对（[`Self::authorize_tool`]），得到可以交出的 ToolCall。
@@ -1762,13 +1878,15 @@ impl RunManager {
         let basis = self.execution_basis().map_err(|why| {
             self.not_started(key, tool_call_id, redactor, format!("{why}，命令未执行"))
         })?;
-        // 等监督器握手期间停止、取消或缺口也立即生效：不等握手完成或超时。
+        // 等监督器握手期间停止、取消或缺口也立即生效：不等握手完成或超时。两者同时可见时以停止为准（先核对它）：
+        // 它已经生效，握手结局不能因为先被看到而盖过它。
         let spawned = tokio::select! {
-            spawned = slot.get_or_init(|| async { self.supervisors.spawn(run_id).await.map(Arc::new) }) => {
-                spawned.clone()
-            }
+            biased;
             why = self.until_halted(key) => {
                 return Err(self.not_started(key, tool_call_id, redactor, why));
+            }
+            spawned = slot.get_or_init(|| async { self.supervisors.spawn(run_id).await.map(Arc::new) }) => {
+                spawned.clone()
             }
         };
         let supervisor = spawned.map_err(|e| {
@@ -1875,7 +1993,7 @@ impl RunManager {
             .map_err(|e| self.refuse_for_gap(&request.run_id, &e))?;
         let root = std::path::Path::new(&scope.workspace_root);
         let declared = approvals::resolve(&request.access, root, &authorized.grant.denied)
-            .map_err(|why| refuse(format!("{why}，命令未执行")))?;
+            .map_err(|why| refuse(files::unopenable(request, why)))?;
         let needed: Vec<Resource> = declared
             .iter()
             .filter(|resource| !approvals::covered(&authorized.grant, resource))
@@ -2123,6 +2241,7 @@ impl RunManager {
     ) -> ToolExecResult {
         let end = ToolEnd::NotStarted { detail };
         let fact = ToolFact {
+            step: self.step_of(key),
             end: &end,
             output: None,
             stop_requested: self.stop_requested(key),
@@ -2233,7 +2352,7 @@ impl RunManager {
             run_id: &request.run_id,
             provider_call_id: &request.call_id,
             model_call_id: &request.model_call_id,
-            tool: SHELL_TOOL,
+            tool: request.tool,
             command: &command,
             workspace_root,
             executor: EXECUTOR,
@@ -2245,6 +2364,7 @@ impl RunManager {
             .register_tool_call(&new);
         let refused = match registered {
             Ok(id) => {
+                self.track_file_call(request, &id);
                 self.changed(&request.run_id);
                 return Ok(id);
             }
@@ -2259,12 +2379,13 @@ impl RunManager {
     /// 交出并等命令的结局。暂停在最后一次等待之后才生效时派发点不交出，等用户继续后重新核对授权再交出（票 58）。
     async fn run_tool(&self, request: &ToolRequest, prepared: PreparedTool) -> ToolExecResult {
         let key = (request.run_id.clone(), request.call_id.clone());
+        let exec = &prepared.exec;
         loop {
             let ready = match self.ready_tool(&key, &prepared).await {
                 Ok(ready) => ready,
                 Err(refused) => return refused,
             };
-            let why = match self.dispatch(&key, &ready, &request.command) {
+            let why = match self.dispatch(&key, &ready, exec) {
                 Ok(outcome) => {
                     let outcome = outcome.await;
                     let process = process_of(&outcome);
@@ -2294,6 +2415,7 @@ impl RunManager {
         process: &Option<(Option<u32>, ProcessCollection)>,
     ) -> ToolExecResult {
         let fact = ToolFact {
+            step: self.step_of(key),
             end: &end,
             output,
             stop_requested: self.stop_requested(key),
@@ -2301,7 +2423,10 @@ impl RunManager {
             process: process.as_ref(),
         };
         match self.record_tool_end(&key.0, &ready.tool_call_id, fact, &ready.redactor) {
-            Ok(saved) => tool_reply(end, saved.as_ref()),
+            Ok(saved) => {
+                self.remember_read(key, &end, saved.as_ref());
+                tool_reply(end, saved.as_ref())
+            }
             Err(gap) => gap,
         }
     }
@@ -2383,9 +2508,12 @@ impl RunManager {
                     .process
                     .map(|(leader, collection)| (*leader, collection)),
             };
-            self.store()?
-                .finish_tool_call(tool_call_id, &end)
-                .map_err(|e| format!("ToolCall 结果写入失败：{e}"))?;
+            let mut store = self.store()?;
+            match fact.step {
+                None => store.finish_tool_call(tool_call_id, &end),
+                Some((step, last)) => store.finish_tool_step(tool_call_id, step, &end, last),
+            }
+            .map_err(|e| format!("ToolCall 结果写入失败：{e}"))?;
             Ok(blob)
         });
         self.changed(run_id);
@@ -2515,9 +2643,11 @@ impl RunManager {
         let denied = |detail: &str| Err(ReadRefusal::Denied(detail.into()));
         match recorded {
             None => denied("该 Run 没有这个 ToolCall"),
-            Some(None) => denied("该 ToolCall 的结果尚未记录"),
-            Some(Some(output)) if output != blob_id => denied("请求的 Blob 不是该 ToolCall 的输出"),
-            Some(Some(_)) => Ok(()),
+            Some(outputs) if outputs.is_empty() => denied("该 ToolCall 的结果尚未记录"),
+            Some(outputs) if !outputs.iter().any(|o| o == blob_id) => {
+                denied("请求的 Blob 不是该 ToolCall 的输出")
+            }
+            Some(_) => Ok(()),
         }
     }
 
@@ -2783,6 +2913,7 @@ fn redact_status(status: &RunStatus, redactor: &Redactor) -> RunStatus {
     }
 }
 
+mod files;
 mod pause;
 use pause::Parked;
 

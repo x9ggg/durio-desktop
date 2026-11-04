@@ -1,0 +1,174 @@
+== ps
+  PID  PPID  PGID STAT STARTED                           TIME COMMAND
+75124 75122 57742 S    Wed Nov  4 09:12:40 2026       0:00.00 /Users/nineofour/.codex/worktrees/durio-p1-fix-flakes-2/Durio-desktop/target/debug/durio-supervisor
+75129 75124 75129 S    Wed Nov  4 09:12:40 2026       0:00.01 /bin/bash -c printf . >&0; exec 0</dev/null\012cat own.txt; echo made > made.txt && cat made.txt; /private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpARi22N/tools/bin/greet; echo x > /private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpARi22N/tools/bin/planted; /private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpARi22N/elsewhere/greet; cat /private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpARi22N/elsewhere/secret.txt; cat /private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpARi22N/home/projects/work/control/canary.txt; echo x > /private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpARi22N/home/projects/work/control/planted; exit 0
+80574 75129 75129 S    Wed Nov  4 09:12:51 2026       0:00.00 /bin/sh /private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpARi22N/elsewhere/greet
+83927 75122 57742 S    Wed Nov  4 09:13:00 2026       0:00.00 /bin/sh -c echo '== ps'; ps -axo pid,ppid,pgid,stat,lstart,time,command | awk -v p=75124 -v r='/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpARi22N' 'NR==1 || $1==p || $2==p || index($0, r)'; echo '== lsof'; lsof -p 75124; echo '== sample'; sample 75124 2 2>&1 | head -150; for c in $(pgrep -P 75124); do echo "== sample child $c"; sample $c 1 2>&1 | head -80; done
+== lsof
+COMMAND     PID      USER   FD     TYPE             DEVICE SIZE/OFF                NODE NAME
+durio-sup 75124 nineofour  cwd      DIR               1,14      160           205199043 /Users/nineofour/.codex/worktrees/durio-p1-fix-flakes-2/Durio-desktop/crates/supervisor
+durio-sup 75124 nineofour  txt      REG               1,14  4153536           205510987 /Users/nineofour/.codex/worktrees/durio-p1-fix-flakes-2/Durio-desktop/target/debug/durio-supervisor
+durio-sup 75124 nineofour  txt      REG               1,14  4129088 1152921500312613838 /usr/lib/dyld
+durio-sup 75124 nineofour    0r     CHR                3,2      0t0                 336 /dev/null
+durio-sup 75124 nineofour    1w     REG               1,14      256           205530554 /Users/nineofour/.codex/worktrees/durio-p1-fix-flakes-2/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-fix-flakes-2/repro/before-grant-under-firstexec-flood-k300-b/run-1.log
+durio-sup 75124 nineofour    2w     REG               1,14      256           205530554 /Users/nineofour/.codex/worktrees/durio-p1-fix-flakes-2/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-fix-flakes-2/repro/before-grant-under-firstexec-flood-k300-b/run-1.log
+durio-sup 75124 nineofour    3u  KQUEUE                                                 count=0, state=0xa
+durio-sup 75124 nineofour    4u  KQUEUE                                                 count=0, state=0xa
+durio-sup 75124 nineofour    5u  KQUEUE                                                 count=0, state=0xa
+durio-sup 75124 nineofour    6u    unix 0x28b45b9d8cbf17f6      0t0                     ->0x3e266a7033ff2471
+durio-sup 75124 nineofour    7u    unix 0x3e266a7033ff2471      0t0                     ->0x28b45b9d8cbf17f6
+durio-sup 75124 nineofour    8u    unix 0x28b45b9d8cbf17f6      0t0                     ->0x3e266a7033ff2471
+durio-sup 75124 nineofour    9u    unix 0x209f433f0b5f540b      0t0                     ->0xa4061ae514d61daa
+durio-sup 75124 nineofour   10     PIPE 0xf75959a02abef977    16384                     ->0x94ebf09674ce932
+durio-sup 75124 nineofour   13     PIPE 0x74ac97071abb0a4d    16384                     
+== sample
+Sampling process 75124 for 2 seconds with 1 millisecond of run time between samples
+Sampling completed, processing symbols...
+Sample analysis of process 75124 written to file /tmp/durio-supervisor_2026-11-04_091301_tAfa.sample.txt
+
+Analysis of sampling durio-supervisor (pid 75124) every 1 millisecond
+Process:         durio-supervisor [75124]
+Path:            /Users/USER/*/durio-supervisor
+Load Address:    0x100600000
+Identifier:      durio-supervisor
+Version:         0
+Code Type:       ARM64
+Platform:        macOS
+Parent Process:  sup-tests-diag [75122]
+Target Type:     live task
+
+Date/Time:       2026-11-04 09:13:01.020 +0800
+Launch Time:     2026-11-04 09:12:40.854 +0800
+OS Version:      macOS 27.2 (26B123)
+Report Version:  7
+Analysis Tool:   /usr/bin/sample
+
+Physical footprint:         1952K
+Physical footprint (peak):  1952K
+Idle exit:                  untracked
+----
+
+Call graph:
+    1590 Thread_37460854   DispatchQueue_1: com.apple.main-thread  (serial)
+    + 1590 start  (in dyld) + 6652  [0x18fb30d7c]
+    +   1590 main  (in durio-supervisor) + 36  [0x10062b0c4]
+    +     1590 _RINvNtCsdnanKjkF2cC_3std2rt10lang_startNtNtB4_7process8ExitCodeECscPJWngPHdpg_16durio_supervisor  (in durio-supervisor) + 84  [0x100645ae8]  rt.rs:205
+    +       1590 _RNvNtCsdnanKjkF2cC_3std2rt19lang_start_internal  (in durio-supervisor) + 936  [0x1007036e4]
+    +         1590 _RNCINvNtCsdnanKjkF2cC_3std2rt10lang_startNtNtB6_7process8ExitCodeE0CscPJWngPHdpg_16durio_supervisor  (in durio-supervisor) + 28  [0x100645b10]  rt.rs:206
+    +           1590 _RINvNtNtCsdnanKjkF2cC_3std3sys9backtrace28___rust_begin_short_backtraceFENtNtB6_7process8ExitCodeB19_ECscPJWngPHdpg_16durio_supervisor  (in durio-supervisor) + 24  [0x10062fbbc]  backtrace.rs:166
+    +             1590 _RNvYFENtNtCsdnanKjkF2cC_3std7process8ExitCodeINtNtNtCs3bJEMBXHbwl_4core3ops8function6FnOnceuE9call_onceCscPJWngPHdpg_16durio_supervisor  (in durio-supervisor) + 20  [0x100618eac]  function.rs:250
+    +               1590 _RNvCscPJWngPHdpg_16durio_supervisor4main  (in durio-supervisor) + 244  [0x10062a180]  main.rs:123
+    +                 1590 _RINvMNtNtCsikONleaXd0l_5tokio7runtime7runtimeNtB3_7Runtime8block_onNCNvCscPJWngPHdpg_16durio_supervisor4main0EB17_  (in durio-supervisor) + 192  [0x10062c2a4]  runtime.rs:348
+    +                   1590 _RINvMNtNtCsikONleaXd0l_5tokio7runtime7runtimeNtB3_7Runtime14block_on_innerNCNvCscPJWngPHdpg_16durio_supervisor4main0EB1e_  (in durio-supervisor) + 168  [0x10062c188]  runtime.rs:379
+    +                     1590 _RINvMNtNtNtCsikONleaXd0l_5tokio7runtime9scheduler14current_threadNtB3_13CurrentThread8block_onNCNvCscPJWngPHdpg_16durio_supervisor4main0EB1y_  (in durio-supervisor) + 160  [0x1006107b8]  mod.rs:204
+    +                       1590 _RINvNtNtNtCsikONleaXd0l_5tokio7runtime7context7runtime13enter_runtimeNCINvMNtNtB6_9scheduler14current_threadNtB1b_13CurrentThread8block_onNCNvCscPJWngPHdpg_16durio_supervisor4main0E0NtNtCsdnanKjkF2cC_3std7process8ExitCodeEB2g_  (in durio-supervisor) + 156  [0x100637ed8]  runtime.rs:65
+    +                         1590 _RNCINvMNtNtNtCsikONleaXd0l_5tokio7runtime9scheduler14current_threadNtB5_13CurrentThread8block_onNCNvCscPJWngPHdpg_16durio_supervisor4main0E0B1A_  (in durio-supervisor) + 396  [0x10061136c]  mod.rs:216
+    +                           1590 _RINvMs7_NtNtNtCsikONleaXd0l_5tokio7runtime9scheduler14current_threadNtB6_9CoreGuard8block_onNCNvCscPJWngPHdpg_16durio_supervisor4main0EB1w_  (in durio-supervisor) + 72  [0x100611198]  mod.rs:819
+    +                             1590 _RINvMs7_NtNtNtCsikONleaXd0l_5tokio7runtime9scheduler14current_threadNtB6_9CoreGuard5enterNCINvB2_8block_onNCNvCscPJWngPHdpg_16durio_supervisor4main0E0INtNtCs3bJEMBXHbwl_4core6option6OptionNtNtCsdnanKjkF2cC_3std7process8ExitCodeEEB1K_  (in durio-supervisor) + 356  [0x100610fb4]  mod.rs:906
+    +                               1590 _RINvNtNtCsikONleaXd0l_5tokio7runtime7context13set_schedulerTINtNtCs8Hh7wWMBHrQ_5alloc5boxed3BoxNtNtNtB4_9scheduler14current_thread4CoreEINtNtCs3bJEMBXHbwl_4core6option6OptionNtNtCsdnanKjkF2cC_3std7process8ExitCodeEENCINvMs7_B1x_NtB1x_9CoreGuard5enterNCINvB3w_8block_onNCNvCscPJWngPHdpg_16durio_supervisor4main0E0B2a_E0EB4m_  (in durio-supervisor) + 60  [0x100646f88]  context.rs:186
+    +                                 1590 _RINvMs2_NtNtCsdnanKjkF2cC_3std6thread5localINtB6_8LocalKeyNtNtNtCsikONleaXd0l_5tokio7runtime7context7ContextE4withNCINvBW_13set_schedulerTINtNtCs8Hh7wWMBHrQ_5alloc5boxed3BoxNtNtNtBY_9scheduler14current_thread4CoreEINtNtCs3bJEMBXHbwl_4core6option6OptionNtNtBa_7process8ExitCodeEENCINvMs7_B2N_NtB2N_9CoreGuard5enterNCINvB4x_8block_onNCNvCscPJWngPHdpg_16durio_supervisor4main0E0B3q_E0E0B2b_EB5n_  (in durio-supervisor) + 32  [0x10062e08c]  local.rs:427
+    +                                   1590 _RINvMs2_NtNtCsdnanKjkF2cC_3std6thread5localINtB6_8LocalKeyNtNtNtCsikONleaXd0l_5tokio7runtime7context7ContextE8try_withNCINvBW_13set_schedulerTINtNtCs8Hh7wWMBHrQ_5alloc5boxed3BoxNtNtNtBY_9scheduler14current_thread4CoreEINtNtCs3bJEMBXHbwl_4core6option6OptionNtNtBa_7process8ExitCodeEENCINvMs7_B2R_NtB2R_9CoreGuard5enterNCINvB4B_8block_onNCNvCscPJWngPHdpg_16durio_supervisor4main0E0B3u_E0E0B2f_EB5r_  (in durio-supervisor) + 176  [0x10062e1f0]  local.rs:463
+    +                                     1590 _RNCINvNtNtCsikONleaXd0l_5tokio7runtime7context13set_schedulerTINtNtCs8Hh7wWMBHrQ_5alloc5boxed3BoxNtNtNtB6_9scheduler14current_thread4CoreEINtNtCs3bJEMBXHbwl_4core6option6OptionNtNtCsdnanKjkF2cC_3std7process8ExitCodeEENCINvMs7_B1z_NtB1z_9CoreGuard5enterNCINvB3y_8block_onNCNvCscPJWngPHdpg_16durio_supervisor4main0E0B2c_E0E0B4o_  (in durio-supervisor) + 52  [0x100647028]  context.rs:186
+    +                                       1590 _RINvMNtNtNtCsikONleaXd0l_5tokio7runtime7context6scopedINtB3_6ScopedNtNtB7_9scheduler7ContextE3setNCINvMs7_NtB15_14current_threadNtB1G_9CoreGuard5enterNCINvB1C_8block_onNCNvCscPJWngPHdpg_16durio_supervisor4main0E0INtNtCs3bJEMBXHbwl_4core6option6OptionNtNtCsdnanKjkF2cC_3std7process8ExitCodeEE0TINtNtCs8Hh7wWMBHrQ_5alloc5boxed3BoxNtB1G_4CoreEB3o_EEB2K_  (in durio-supervisor) + 168  [0x1006338c0]  scoped.rs:40
+    +                                         1590 _RNCINvMs7_NtNtNtCsikONleaXd0l_5tokio7runtime9scheduler14current_threadNtB8_9CoreGuard5enterNCINvB4_8block_onNCNvCscPJWngPHdpg_16durio_supervisor4main0E0INtNtCs3bJEMBXHbwl_4core6option6OptionNtNtCsdnanKjkF2cC_3std7process8ExitCodeEE0B1M_  (in durio-supervisor) + 28  [0x1006114a8]  mod.rs:906
+    +                                           1590 _RNCINvMs7_NtNtNtCsikONleaXd0l_5tokio7runtime9scheduler14current_threadNtB8_9CoreGuard8block_onNCNvCscPJWngPHdpg_16durio_supervisor4main0E0B1y_  (in durio-supervisor) + 1580  [0x100611adc]  mod.rs:858
+    +                                             1590 _RNvMs1_NtNtNtCsikONleaXd0l_5tokio7runtime9scheduler14current_threadNtB5_7Context4park  (in durio-supervisor) + 732  [0x1006cb65c]
+    +                                               1590 _RNvMs1_NtNtNtCsikONleaXd0l_5tokio7runtime9scheduler14current_threadNtB5_7Context13park_internal  (in durio-supervisor) + 88  [0x1006cb2f4]
+    +                                                 1590 _RINvMs1_NtNtNtCsikONleaXd0l_5tokio7runtime9scheduler14current_threadNtB6_7Context5enteruNCNvB2_13park_internal0EBc_  (in durio-supervisor) + 284  [0x1006c69b4]
+    +                                                   1590 _RNCNvMs1_NtNtNtCsikONleaXd0l_5tokio7runtime9scheduler14current_threadNtB7_7Context13park_internal0Bd_  (in durio-supervisor) + 104  [0x1006c7b5c]
+    +                                                     1590 _RNvMNtNtCsikONleaXd0l_5tokio7runtime6driverNtB2_6Driver4park  (in durio-supervisor) + 32  [0x100688d74]
+    +                                                       1590 _RNvMs6_NtNtCsikONleaXd0l_5tokio7runtime6driverNtB5_10TimeDriver4park  (in durio-supervisor) + 92  [0x100689aac]
+    +                                                         1590 _RNvMNtNtCsikONleaXd0l_5tokio7runtime4timeNtB2_6Driver4park  (in durio-supervisor) + 36  [0x10069284c]
+    +                                                           1590 _RNvMNtNtCsikONleaXd0l_5tokio7runtime4timeNtB2_6Driver13park_internal  (in durio-supervisor) + 432  [0x1006924a0]
+    +                                                             1590 _RNvMs2_NtNtCsikONleaXd0l_5tokio7runtime6driverNtB5_7IoStack4park  (in durio-supervisor) + 100  [0x10068940c]
+    +                                                               1590 _RNvMNtNtCsikONleaXd0l_5tokio7runtime7processNtB2_6Driver4park  (in durio-supervisor) + 32  [0x1006a26cc]
+    +                                                                 1590 _RNvMNtNtCsikONleaXd0l_5tokio7runtime6signalNtB2_6Driver4park  (in durio-supervisor) + 36  [0x1006c8488]
+    +                                                                   1590 _RNvMNtNtNtCsikONleaXd0l_5tokio7runtime2io6driverNtB2_6Driver4park  (in durio-supervisor) + 76  [0x10068dadc]
+    +                                                                     1590 _RNvMNtNtNtCsikONleaXd0l_5tokio7runtime2io6driverNtB2_6Driver4turn  (in durio-supervisor) + 396  [0x10068dc74]
+    +                                                                       1590 _RNvMNtCs7d03vOXmfoP_3mio4pollNtB2_4Poll4poll  (in durio-supervisor) + 80  [0x1006de05c]
+    +                                                                         1590 _RNvMNtNtNtCs7d03vOXmfoP_3mio3sys4unix8selectorNtB2_8Selector6select  (in durio-supervisor) + 200  [0x1006de938]
+    +                                                                           1590 kevent  (in libsystem_kernel.dylib) + 8  [0x18fbc5fcc]
+    1590 Thread_37460865: tokio-rt-worker
+    + 1590 thread_start  (in libsystem_pthread.dylib) + 8  [0x18fbffcd0]
+    +   1590 _pthread_start  (in libsystem_pthread.dylib) + 136  [0x18fc04ce4]
+    +     1590 _RNvNvMs0_NtNtNtCsdnanKjkF2cC_3std3sys6thread4unixNtB7_6Thread3new12thread_start  (in durio-supervisor) + 392  [0x100709a88]
+    +       1590 _RNSNvYNCINvNtNtCsdnanKjkF2cC_3std6thread9lifecycle15spawn_uncheckedNCNvMs5_NtNtNtCsikONleaXd0l_5tokio7runtime8blocking4poolNtB1b_7Spawner12spawn_thread0uEs_0INtNtNtCs3bJEMBXHbwl_4core3ops8function6FnOnceuE9call_once6vtableB1h_  (in durio-supervisor) + 24  [0x1006856c0]
+    +         1590 _RNCINvNtNtCsdnanKjkF2cC_3std6thread9lifecycle15spawn_uncheckedNCNvMs5_NtNtNtCsikONleaXd0l_5tokio7runtime8blocking4poolNtB16_7Spawner12spawn_thread0uEs_0B1c_  (in durio-supervisor) + 192  [0x1006884a0]
+    +           1590 __rust_try  (in durio-supervisor) + 32  [0x10068bfd8]
+    +             1590 _RINvNvNtCsdnanKjkF2cC_3std9panicking12catch_unwind7do_callINtNtNtCs3bJEMBXHbwl_4core5panic11unwind_safe16AssertUnwindSafeNCNCINvNtNtB6_6thread9lifecycle15spawn_uncheckedNCNvMs5_NtNtNtCsikONleaXd0l_5tokio7runtime8blocking4poolNtB2P_7Spawner12spawn_thread0uEs_00EuEB2V_  (in durio-supervisor) + 48  [0x10068cf10]
+    +               1590 _RNvXsn_NtNtCs3bJEMBXHbwl_4core5panic11unwind_safeINtB5_16AssertUnwindSafeNCNCINvNtNtCsdnanKjkF2cC_3std6thread9lifecycle15spawn_uncheckedNCNvMs5_NtNtNtCsikONleaXd0l_5tokio7runtime8blocking4poolNtB2i_7Spawner12spawn_thread0uEs_00EINtNtNtB9_3ops8function6FnOnceuE9call_onceB2o_  (in durio-supervisor) + 44  [0x10068bf88]
+    +                 1590 _RNCNCINvNtNtCsdnanKjkF2cC_3std6thread9lifecycle15spawn_uncheckedNCNvMs5_NtNtNtCsikONleaXd0l_5tokio7runtime8blocking4poolNtB18_7Spawner12spawn_thread0uEs_00B1e_  (in durio-supervisor) + 116  [0x100688750]
+    +                   1590 _RINvNtNtCsdnanKjkF2cC_3std3sys9backtrace28___rust_begin_short_backtraceNCNvMs5_NtNtNtCsikONleaXd0l_5tokio7runtime8blocking4poolNtB1f_7Spawner12spawn_thread0uEB1l_  (in durio-supervisor) + 16  [0x10068cda0]
+    +                     1590 _RNCNvMs5_NtNtNtCsikONleaXd0l_5tokio7runtime8blocking4poolNtB7_7Spawner12spawn_thread0Bd_  (in durio-supervisor) + 164  [0x1006abb7c]
+    +                       1590 _RNvMs8_NtNtNtCsikONleaXd0l_5tokio7runtime8blocking4poolNtB5_5Inner3run  (in durio-supervisor) + 124  [0x1006ae75c]
+    +                         1590 _RNvMs6_NtNtNtCsikONleaXd0l_5tokio7runtime8blocking4poolNtB5_9InnerImpl10run_worker  (in durio-supervisor) + 156  [0x1006add5c]
+    +                           1092 _RNvMs7_NtNtNtCsikONleaXd0l_5tokio7runtime8blocking4poolNtB5_10LockedImpl10run_worker  (in durio-supervisor) + 364  [0x1006adf50]
+    +                           ! 1092 _RNvMs1_NtNtNtCsikONleaXd0l_5tokio7runtime8blocking4poolNtB5_4Task3run  (in durio-supervisor) + 28  [0x1006ad010]
+    +                           !   1092 _RNvMsc_NtNtCsikONleaXd0l_5tokio7runtime4taskINtB5_11UnownedTaskNtNtNtB7_8blocking8schedule16BlockingScheduleE3runB9_  (in durio-supervisor) + 64  [0x1006bf1b8]
+    +                           !     1092 _RNvMs_NtNtNtCsikONleaXd0l_5tokio7runtime4task3rawNtB4_7RawTask4poll  (in durio-supervisor) + 52  [0x10069e708]
+    +                           !       1092 _RINvNtNtNtCsikONleaXd0l_5tokio7runtime4task3raw4pollINtNtNtB6_8blocking4task12BlockingTaskNCNCNvCscPJWngPHdpg_16durio_supervisor7execute0s_0ENtNtBT_8schedule16BlockingScheduleEB1w_  (in durio-supervisor) + 36  [0x10062f67c]  raw.rs:337
+    +                           !         1092 _RNvMs0_NtNtNtCsikONleaXd0l_5tokio7runtime4task7harnessINtB5_7HarnessINtNtNtB9_8blocking4task12BlockingTaskNCNCNvCscPJWngPHdpg_16durio_supervisor7execute0s_0ENtNtB19_8schedule16BlockingScheduleE4pollB1M_  (in durio-supervisor) + 28  [0x10063fa38]  harness.rs:155
+    +                           !           1092 _RNvMs0_NtNtNtCsikONleaXd0l_5tokio7runtime4task7harnessINtB5_7HarnessINtNtNtB9_8blocking4task12BlockingTaskNCNCNvCscPJWngPHdpg_16durio_supervisor7execute0s_0ENtNtB19_8schedule16BlockingScheduleE10poll_innerB1M_  (in durio-supervisor) + 172  [0x10063f798]  harness.rs:210
+    +                           !             1092 _RINvNtNtNtCsikONleaXd0l_5tokio7runtime4task7harness11poll_futureINtNtNtB6_8blocking4task12BlockingTaskNCNCNvCscPJWngPHdpg_16durio_supervisor7execute0s_0ENtNtB15_8schedule16BlockingScheduleEB1I_  (in durio-supervisor) + 96  [0x10063ded8]  harness.rs:525
+    +                           !               1092 _RINvNtCsdnanKjkF2cC_3std5panic12catch_unwindINtNtNtCs3bJEMBXHbwl_4core5panic11unwind_safe16AssertUnwindSafeNCINvNtNtNtCsikONleaXd0l_5tokio7runtime4task7harness11poll_futureINtNtNtB1Q_8blocking4task12BlockingTaskNCNCNvCscPJWngPHdpg_16durio_supervisor7execute0s_0ENtNtB2P_8schedule16BlockingScheduleE0EINtNtNtBN_4task4poll4PollINtNtCs8Hh7wWMBHrQ_5alloc3vec3VechEEEB3t_  (in durio-supervisor) + 112  [0x100636230]  panic.rs:359
+    +                           !                 1092 __rust_try  (in durio-supervisor) + 32  [0x100636a58]
+    +                           !                   1092 _RINvNvNtCsdnanKjkF2cC_3std9panicking12catch_unwind7do_callINtNtNtCs3bJEMBXHbwl_4core5panic11unwind_safe16AssertUnwindSafeNCINvNtNtNtCsikONleaXd0l_5tokio7runtime4task7harness11poll_futureINtNtNtB24_8blocking4task12BlockingTaskNCNCNvCscPJWngPHdpg_16durio_supervisor7execute0s_0ENtNtB33_8schedule16BlockingScheduleE0EINtNtNtB11_4task4poll4PollINtNtCs8Hh7wWMBHrQ_5alloc3vec3VechEEEB3H_  (in durio-supervisor) + 60  [0x100635330]  panicking.rs:576
+    +                           !                     1092 _RNvXsn_NtNtCs3bJEMBXHbwl_4core5panic11unwind_safeINtB5_16AssertUnwindSafeNCINvNtNtNtCsikONleaXd0l_5tokio7runtime4task7harness11poll_futureINtNtNtB1i_8blocking4task12BlockingTaskNCNCNvCscPJWngPHdpg_16durio_supervisor7execute0s_0ENtNtB2h_8schedule16BlockingScheduleE0EINtNtNtB9_3ops8function6FnOnceuE9call_onceB2V_  (in durio-supervisor) + 52  [0x100613560]  unwind_safe.rs:275
+    +                           !                       1092 _RNCINvNtNtNtCsikONleaXd0l_5tokio7runtime4task7harness11poll_futureINtNtNtB8_8blocking4task12BlockingTaskNCNCNvCscPJWngPHdpg_16durio_supervisor7execute0s_0ENtNtB17_8schedule16BlockingScheduleE0B1K_  (in durio-supervisor) + 72  [0x10063e5d8]  harness.rs:537
+    +                           !                         1092 _RNvMs4_NtNtNtCsikONleaXd0l_5tokio7runtime4task4coreINtB5_4CoreINtNtNtB9_8blocking4task12BlockingTaskNCNCNvCscPJWngPHdpg_16durio_supervisor7execute0s_0ENtNtB13_8schedule16BlockingScheduleE4pollB1G_  (in durio-supervisor) + 84  [0x10063bf94]  core.rs:369
+    +                           !                           1092 _RNCNvMs4_NtNtNtCsikONleaXd0l_5tokio7runtime4task4coreINtB7_4CoreINtNtNtBb_8blocking4task12BlockingTaskNCNCNvCscPJWngPHdpg_16durio_supervisor7execute0s_0ENtNtB15_8schedule16BlockingScheduleE4poll0B1I_  (in durio-supervisor) + 200  [0x10063a248]  core.rs:380
+    +                           !                             1092 _RNvXs0_NtNtNtCsikONleaXd0l_5tokio7runtime8blocking4taskINtB5_12BlockingTaskNCNCNvCscPJWngPHdpg_16durio_supervisor7execute0s_0ENtNtNtCs3bJEMBXHbwl_4core6future6future6Future4pollB1h_  (in durio-supervisor) + 144  [0x10062df34]  task.rs:42
+    +                           !                               1092 _RNCNCNvCscPJWngPHdpg_16durio_supervisor7execute0s_0B5_  (in durio-supervisor) + 72  [0x10060bdd4]  main.rs:267
+    +                           !                                 1092 _RNvMNtNtNtCsdnanKjkF2cC_3std3sys2fd4unixNtB2_8FileDesc11read_to_end  (in durio-supervisor) + 388  [0x1006f1158]
+    +                           !                                   1092 read  (in libsystem_kernel.dylib) + 8  [0x18fbc0910]
+    +                           498 _RNvMs7_NtNtNtCsikONleaXd0l_5tokio7runtime8blocking4poolNtB5_10LockedImpl10run_worker  (in durio-supervisor) + 524  [0x1006adff0]
+    +                             498 _RINvMNtNtNtCsdnanKjkF2cC_3std4sync6poison7condvarNtB3_7Condvar12wait_timeoutNtNtNtNtCsikONleaXd0l_5tokio7runtime8blocking4pool11LockedInnerEB1k_  (in durio-supervisor) + 68  [0x1006c0440]
+    +                               498 _RNvMNtNtNtNtCsdnanKjkF2cC_3std3sys4sync7condvar7pthreadNtB2_7Condvar12wait_timeout  (in durio-supervisor) + 172  [0x1006f1718]
+    +                                 498 _pthread_cond_wait  (in libsystem_pthread.dylib) + 1024  [0x18fc051e0]
+    +                                   498 __psynch_cvwait  (in libsystem_kernel.dylib) + 8  [0x18fbc350c]
+    1590 Thread_37460866: tokio-rt-worker
+      1590 thread_start  (in libsystem_pthread.dylib) + 8  [0x18fbffcd0]
+        1590 _pthread_start  (in libsystem_pthread.dylib) + 136  [0x18fc04ce4]
+          1590 _RNvNvMs0_NtNtNtCsdnanKjkF2cC_3std3sys6thread4unixNtB7_6Thread3new12thread_start  (in durio-supervisor) + 392  [0x100709a88]
+            1590 _RNSNvYNCINvNtNtCsdnanKjkF2cC_3std6thread9lifecycle15spawn_uncheckedNCNvMs5_NtNtNtCsikONleaXd0l_5tokio7runtime8blocking4poolNtB1b_7Spawner12spawn_thread0uEs_0INtNtNtCs3bJEMBXHbwl_4core3ops8function6FnOnceuE9call_once6vtableB1h_  (in durio-supervisor) + 24  [0x1006856c0]
+              1590 _RNCINvNtNtCsdnanKjkF2cC_3std6thread9lifecycle15spawn_uncheckedNCNvMs5_NtNtNtCsikONleaXd0l_5tokio7runtime8blocking4poolNtB16_7Spawner12spawn_thread0uEs_0B1c_  (in durio-supervisor) + 192  [0x1006884a0]
+                1590 __rust_try  (in durio-supervisor) + 32  [0x10068bfd8]
+                  1590 _RINvNvNtCsdnanKjkF2cC_3std9panicking12catch_unwind7do_callINtNtNtCs3bJEMBXHbwl_4core5panic11unwind_safe16AssertUnwindSafeNCNCINvNtNtB6_6thread9lifecycle15spawn_uncheckedNCNvMs5_NtNtNtCsikONleaXd0l_5tokio7runtime8blocking4poolNtB2P_7Spawner12spawn_thread0uEs_00EuEB2V_  (in durio-supervisor) + 48  [0x10068cf10]
+                    1590 _RNvXsn_NtNtCs3bJEMBXHbwl_4core5panic11unwind_safeINtB5_16AssertUnwindSafeNCNCINvNtNtCsdnanKjkF2cC_3std6thread9lifecycle15spawn_uncheckedNCNvMs5_NtNtNtCsikONleaXd0l_5tokio7runtime8blocking4poolNtB2i_7Spawner12spawn_thread0uEs_00EINtNtNtB9_3ops8function6FnOnceuE9call_onceB2o_  (in durio-supervisor) + 44  [0x10068bf88]
+                      1590 _RNCNCINvNtNtCsdnanKjkF2cC_3std6thread9lifecycle15spawn_uncheckedNCNvMs5_NtNtNtCsikONleaXd0l_5tokio7runtime8blocking4poolNtB18_7Spawner12spawn_thread0uEs_00B1e_  (in durio-supervisor) + 116  [0x100688750]
+                        1590 _RINvNtNtCsdnanKjkF2cC_3std3sys9backtrace28___rust_begin_short_backtraceNCNvMs5_NtNtNtCsikONleaXd0l_5tokio7runtime8blocking4poolNtB1f_7Spawner12spawn_thread0uEB1l_  (in durio-supervisor) + 16  [0x10068cda0]
+                          1590 _RNCNvMs5_NtNtNtCsikONleaXd0l_5tokio7runtime8blocking4poolNtB7_7Spawner12spawn_thread0Bd_  (in durio-supervisor) + 164  [0x1006abb7c]
+                            1590 _RNvMs8_NtNtNtCsikONleaXd0l_5tokio7runtime8blocking4poolNtB5_5Inner3run  (in durio-supervisor) + 124  [0x1006ae75c]
+                              1590 _RNvMs6_NtNtNtCsikONleaXd0l_5tokio7runtime8blocking4poolNtB5_9InnerImpl10run_worker  (in durio-supervisor) + 156  [0x1006add5c]
+                                1092 _RNvMs7_NtNtNtCsikONleaXd0l_5tokio7runtime8blocking4poolNtB5_10LockedImpl10run_worker  (in durio-supervisor) + 364  [0x1006adf50]
+                                ! 1092 _RNvMs1_NtNtNtCsikONleaXd0l_5tokio7runtime8blocking4poolNtB5_4Task3run  (in durio-supervisor) + 28  [0x1006ad010]
+                                !   1092 _RNvMsc_NtNtCsikONleaXd0l_5tokio7runtime4taskINtB5_11UnownedTaskNtNtNtB7_8blocking8schedule16BlockingScheduleE3runB9_  (in durio-supervisor) + 64  [0x1006bf1b8]
+                                !     1092 _RNvMs_NtNtNtCsikONleaXd0l_5tokio7runtime4task3rawNtB4_7RawTask4poll  (in durio-supervisor) + 52  [0x10069e708]
+                                !       1092 _RINvNtNtNtCsikONleaXd0l_5tokio7runtime4task3raw4pollINtNtNtB6_8blocking4task12BlockingTaskNCNCNvCscPJWngPHdpg_16durio_supervisor7collect00ENtNtBT_8schedule16BlockingScheduleEB1w_  (in durio-supervisor) + 36  [0x10062f64c]  raw.rs:337
+                                !         1092 _RNvMs0_NtNtNtCsikONleaXd0l_5tokio7runtime4task7harnessINtB5_7HarnessINtNtNtB9_8blocking4task12BlockingTaskNCNCNvCscPJWngPHdpg_16durio_supervisor7collect00ENtNtB19_8schedule16BlockingScheduleE4pollB1M_  (in durio-supervisor) + 28  [0x10063f464]  harness.rs:155
+                                !           1092 _RNvMs0_NtNtNtCsikONleaXd0l_5tokio7runtime4task7harnessINtB5_7HarnessINtNtNtB9_8blocking4task12BlockingTaskNCNCNvCscPJWngPHdpg_16durio_supervisor7collect00ENtNtB19_8schedule16BlockingScheduleE10poll_innerB1M_  (in durio-supervisor) + 172  [0x10063f1bc]  harness.rs:210
+                                !             1092 _RINvNtNtNtCsikONleaXd0l_5tokio7runtime4task7harness11poll_futureINtNtNtB6_8blocking4task12BlockingTaskNCNCNvCscPJWngPHdpg_16durio_supervisor7collect00ENtNtB15_8schedule16BlockingScheduleEB1I_  (in durio-supervisor) + 96  [0x10063dd1c]  harness.rs:525
+                                !               1092 _RINvNtCsdnanKjkF2cC_3std5panic12catch_unwindINtNtNtCs3bJEMBXHbwl_4core5panic11unwind_safe16AssertUnwindSafeNCINvNtNtNtCsikONleaXd0l_5tokio7runtime4task7harness11poll_futureINtNtNtB1Q_8blocking4task12BlockingTaskNCNCNvCscPJWngPHdpg_16durio_supervisor7collect00ENtNtB2P_8schedule16BlockingScheduleE0EINtNtNtBN_4task4poll4PolluEEB3t_  (in durio-supervisor) + 108  [0x1006360c0]  panic.rs:359
+                                !                 1092 __rust_try  (in durio-supervisor) + 32  [0x100636a58]
+                                !                   1092 _RINvNvNtCsdnanKjkF2cC_3std9panicking12catch_unwind7do_callINtNtNtCs3bJEMBXHbwl_4core5panic11unwind_safe16AssertUnwindSafeNCINvNtNtNtCsikONleaXd0l_5tokio7runtime4task7harness11poll_futureINtNtNtB24_8blocking4task12BlockingTaskNCNCNvCscPJWngPHdpg_16durio_supervisor7collect00ENtNtB33_8schedule16BlockingScheduleE0EINtNtNtB11_4task4poll4PolluEEB3H_  (in durio-supervisor) + 56  [0x1006352a0]  panicking.rs:576
+                                !                     1092 _RNvXsn_NtNtCs3bJEMBXHbwl_4core5panic11unwind_safeINtB5_16AssertUnwindSafeNCINvNtNtNtCsikONleaXd0l_5tokio7runtime4task7harness11poll_futureINtNtNtB1i_8blocking4task12BlockingTaskNCNCNvCscPJWngPHdpg_16durio_supervisor7collect00ENtNtB2h_8schedule16BlockingScheduleE0EINtNtNtB9_3ops8function6FnOnceuE9call_onceB2V_  (in durio-supervisor) + 44  [0x1006134ec]  unwind_safe.rs:275
+                                !                       1092 _RNCINvNtNtNtCsikONleaXd0l_5tokio7runtime4task7harness11poll_futureINtNtNtB8_8blocking4task12BlockingTaskNCNCNvCscPJWngPHdpg_16durio_supervisor7collect00ENtNtB17_8schedule16BlockingScheduleE0B1K_  (in durio-supervisor) + 64  [0x10063e4dc]  harness.rs:537
+                                !                         1092 _RNvMs4_NtNtNtCsikONleaXd0l_5tokio7runtime4task4coreINtB5_4CoreINtNtNtB9_8blocking4task12BlockingTaskNCNCNvCscPJWngPHdpg_16durio_supervisor7collect00ENtNtB13_8schedule16BlockingScheduleE4pollB1G_  (in durio-supervisor) + 72  [0x10063bce4]  core.rs:369
+                                !                           1092 _RNCNvMs4_NtNtNtCsikONleaXd0l_5tokio7runtime4task4coreINtB7_4CoreINtNtNtBb_8blocking4task12BlockingTaskNCNCNvCscPJWngPHdpg_16durio_supervisor7collect00ENtNtB15_8schedule16BlockingScheduleE4poll0B1I_  (in durio-supervisor) + 192  [0x100639ec4]  core.rs:380
+                                !                             1092 _RNvXs0_NtNtNtCsikONleaXd0l_5tokio7runtime8blocking4taskINtB5_12BlockingTaskNCNCNvCscPJWngPHdpg_16durio_supervisor7collect00ENtNtNtCs3bJEMBXHbwl_4core6future6future6Future4pollB1h_  (in durio-supervisor) + 112  [0x10062de88]  task.rs:42
+                                !                               1092 _RNCNCNvCscPJWngPHdpg_16durio_supervisor7collect00B5_  (in durio-supervisor) + 36  [0x10060b804]  main.rs:333
+                                !                                 1092 _RNvXNtCsd2WJkEHX5b5_14durio_platform5macosNtB2_5MacOsNtB4_8Platform17wait_child_exited  (in durio-supervisor) + 68  [0x10067ecf0]
+                                !                                   1092 _RNvNtCsd2WJkEHX5b5_14durio_platform5macos13wait_unreaped  (in durio-supervisor) + 288  [0x10067e6cc]
+                                !                                     1092 waitid  (in libsystem_kernel.dylib) + 8  [0x18fbcf56c]
+                                498 _RNvMs7_NtNtNtCsikONleaXd0l_5tokio7runtime8blocking4poolNtB5_10LockedImpl10run_worker  (in durio-supervisor) + 524  [0x1006adff0]
+                                  498 _RINvMNtNtNtCsdnanKjkF2cC_3std4sync6poison7condvarNtB3_7Condvar12wait_timeoutNtNtNtNtCsikONleaXd0l_5tokio7runtime8blocking4pool11LockedInnerEB1k_  (in durio-supervisor) + 68  [0x1006c0440]
+                                    498 _RNvMNtNtNtNtCsdnanKjkF2cC_3std3sys4sync7condvar7pthreadNtB2_7Condvar12wait_timeout  (in durio-supervisor) + 172  [0x1006f1718]
+                                      498 _pthread_cond_wait  (in libsystem_pthread.dylib) + 1024  [0x18fc051e0]
+                                        498 __psynch_cvwait  (in libsystem_kernel.dylib) + 8  [0x18fbc350c]
+
+Total number in stack (recursive counted multiple, when >=5):
+
+Sort by top of stack, same collapsed (when >= 5):
+        kevent  (in libsystem_kernel.dylib)        1590
+        read  (in libsystem_kernel.dylib)        1092
+        waitid  (in libsystem_kernel.dylib)        1092

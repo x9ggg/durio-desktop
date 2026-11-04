@@ -2,7 +2,14 @@
 // 结果由测试设定；断言只看树的状态、发给宿主的请求与对编辑器的影响。
 import { strict as assert } from 'node:assert';
 import { test } from 'node:test';
-import type { EntryKind, FileOperation, FileOperationOutcome, ListDirectory, TreeEntry } from '@durio/protocol';
+import type {
+  BusyFiles,
+  EntryKind,
+  FileOperation,
+  FileOperationOutcome,
+  ListDirectory,
+  TreeEntry,
+} from '@durio/protocol';
 import {
   dialogView,
   filesPanelView,
@@ -43,6 +50,8 @@ function bench() {
   const results = {
     outcome: (op: FileOperation): FileOperationOutcome | Promise<FileOperationOutcome> => done(op),
     unsaved: [] as string[],
+    /** durio 此刻正在修改的文件（票 61）。 */
+    busy: [] as string[],
   };
   const states: TreeState[] = [];
   const tree = followTree(
@@ -55,6 +64,7 @@ function bench() {
         calls.operations.push(operation);
         return results.outcome(operation);
       },
+      busy: async (workspaceId): Promise<BusyFiles> => ({ workspaceId, paths: results.busy }),
     },
     {
       open: async (path) => void calls.opened.push(path),
@@ -68,7 +78,7 @@ function bench() {
   const rows = () => treeRows(last());
   const shown = () =>
     rows().map((r) => (r.kind === 'entry' ? `${'  '.repeat(r.depth)}${r.name}` : `${'  '.repeat(r.depth)}! ${r.text}`));
-  return { tree, dirs, calls, results, last, rows, shown };
+  return { tree, dirs, calls, results, last, rows, shown, states };
 }
 
 /** 新建、改名的完成结果：新位置（相对与绝对）；改名带原绝对路径。 */
@@ -186,6 +196,7 @@ test('creating a file in the selected folder lists it again, then selects and op
     title: '在 src 中新建文件',
     text: '',
     confirm: '新建',
+    cancel: '取消',
     value: '',
     role: 'dialog',
     input: true,
@@ -240,6 +251,7 @@ test('renaming sends the listed object, then open tabs and expanded folders foll
     title: '重命名 dir',
     text: '',
     confirm: '重命名',
+    cancel: '取消',
     value: 'dir',
     role: 'dialog',
     input: true,
@@ -405,6 +417,7 @@ test('the dialog confirms by its kind, Escape cancels, and only entries respond 
     tone: 'active',
     selected: false,
     expanded: undefined,
+    busy: false,
   });
   assert.equal(b.calls.lists.length, before, 'a note row does nothing');
 });
@@ -488,4 +501,100 @@ test('one unnamed entry is reported too, and note rows are never selected', asyn
   await b.tree.attach('w1', '/ws');
   assert.deepEqual(b.shown(), ['a.txt', '! 1 项的名称不是 UTF-8，未显示']);
   assert.equal(b.rows()[1]!.selected, false);
+});
+
+// —— durio 正在修改的文件（票 52 交接、票 61）——
+
+test('a file durio is writing carries a busy mark that follows the host, and only for the current workspace', async () => {
+  const b = bench();
+  b.dirs.set('', listed('', [entry('src', 'directory'), entry('a.txt')]));
+  b.dirs.set('src', listed('src', [entry('src/app.ts'), entry('src/util.ts')]));
+  b.results.busy = ['src/app.ts'];
+  await b.tree.attach('w1', '/ws');
+  await b.tree.toggle('src');
+  const busy = () => b.rows().flatMap((r) => (r.kind === 'entry' && r.busy ? [r.path] : []));
+
+  assert.deepEqual(busy(), ['src/app.ts'], 'what the host reports when the tree attaches');
+  b.tree.busyChanged({ workspaceId: 'w2', paths: ['a.txt'] });
+  assert.deepEqual(busy(), ['src/app.ts'], 'another workspace changes nothing here');
+  b.tree.busyChanged({ workspaceId: 'w1', paths: ['a.txt'] });
+  assert.deepEqual(busy(), ['a.txt']);
+  b.tree.busyChanged({ workspaceId: 'w1', paths: [] });
+  assert.deepEqual(busy(), []);
+});
+
+test('renaming, deleting or creating over a file durio is writing warns first; waiting does nothing, going ahead performs it', async () => {
+  const b = await attached();
+  await b.tree.toggle('src');
+  b.tree.busyChanged({ workspaceId: 'w1', paths: ['src/app.ts', 'src/new.ts'] });
+
+  b.tree.select('src/app.ts');
+  b.tree.startRename();
+  await b.tree.confirm('main.ts');
+  assert.deepEqual(b.calls.operations, [], 'nothing is renamed before the user decides');
+  const warned = dialogView(b.last())!;
+  assert.match(warned.text, /durio 正在修改此文件（src\/app\.ts）/);
+  assert.match(warned.text, /执行后 Agent 的下一步会重新核对/);
+  assert.equal(warned.confirm, '仍执行');
+  assert.equal(warned.cancel, '等待');
+  await b.tree.confirm('main.ts');
+  assert.deepEqual(b.calls.operations, [
+    { kind: 'rename', path: 'src/app.ts', object: 'obj:src/app.ts', name: 'main.ts' },
+  ]);
+
+  b.tree.select('src');
+  b.tree.startDelete();
+  await b.tree.confirm('');
+  assert.equal(b.calls.operations.length, 1, 'a folder holding a busy file warns too');
+  assert.match(dialogView(b.last())!.text, /^durio 正在修改此文件（src\/app\.ts）.*会移到废纸篓/);
+  b.tree.cancel();
+  assert.equal(dialogView(b.last()), undefined, 'waiting closes the dialog');
+  assert.equal(b.calls.operations.length, 1, 'and performs nothing');
+
+  b.tree.select('src/util.ts');
+  b.tree.startCreate('createFile');
+  await b.tree.confirm('new.ts');
+  assert.equal(b.calls.operations.length, 1, 'creating where durio is writing warns');
+  await b.tree.confirm('new.ts');
+  assert.deepEqual(b.calls.operations.at(-1), { kind: 'createFile', parent: 'src', name: 'new.ts' });
+
+  b.tree.select('a.txt');
+  b.tree.startRename();
+  await b.tree.confirm('b.txt');
+  assert.equal(b.calls.operations.length, 3, 'a file durio is not writing is renamed at once');
+  assert.equal(dialogView({ ...b.last(), dialog: { kind: 'rename', entry: entry('a.txt') } })!.cancel, '取消');
+});
+
+test('a busy list that cannot be read or answers for another workspace leaves the tree unmarked, and notes are never busy', async () => {
+  const b = bench();
+  b.dirs.set('', listed('', [entry('a.txt')], 3, 1));
+  const calls: string[] = [];
+  const failing = followTree(
+    {
+      list: async (path) => b.dirs.get(path) ?? listed(path, []),
+      perform: async (op) => done(op),
+      busy: async (workspaceId) => {
+        calls.push(workspaceId);
+        if (workspaceId === 'w1') throw new Error('host gone');
+        return { workspaceId: 'w-other', paths: ['a.txt'] };
+      },
+    },
+    { open: async () => {}, moved: async () => {}, removed: async () => {}, unsaved: () => [] },
+    (state) => b.states.push(state),
+  );
+
+  await failing.attach('w1', '/ws');
+  assert.deepEqual(b.states.at(-1)!.busy, [], 'a failed read marks nothing and the tree stays usable');
+  assert.equal(b.states.at(-1)!.listings['']?.kind, 'listed');
+  await failing.attach('w2', '/ws2');
+  assert.deepEqual(b.states.at(-1)!.busy, [], 'an answer for another workspace is not taken');
+  assert.deepEqual(calls, ['w1', 'w2']);
+
+  failing.busyChanged({ workspaceId: 'w2', paths: ['a.txt'] });
+  const notes = treeRows(b.states.at(-1)!).filter((r) => r.kind === 'note');
+  assert.equal(notes.length, 2);
+  assert.ok(
+    notes.every((r) => !r.busy),
+    'a note row never carries the busy mark',
+  );
 });

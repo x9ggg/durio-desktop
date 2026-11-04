@@ -1,0 +1,29 @@
+{
+  "argv": [
+    "cargo",
+    "test",
+    "-p",
+    "durio-desktop",
+    "--",
+    "--exact",
+    "run_manager::tests::a_cancel_received_while_the_supervisor_fails_its_handshake_stays_on_the_call",
+    "--color",
+    "never"
+  ],
+  "parser": "cargo",
+  "phase": "green",
+  "inputs": [
+    "apps/desktop/src-tauri/src",
+    "crates",
+    "packages/gateway/src",
+    "scripts/fake-upstream",
+    "Cargo.toml",
+    "Cargo.lock",
+    "pnpm-lock.yaml"
+  ],
+  "expectedTests": [
+    "run_manager::tests::a_cancel_received_while_the_supervisor_fails_its_handshake_stays_on_the_call"
+  ],
+  "timeoutMs": 600000,
+  "environment": "macOS arm64；本机固定 Node/Pi；假上游与合成凭证；GatedSupervisor（握手前退出）"
+}

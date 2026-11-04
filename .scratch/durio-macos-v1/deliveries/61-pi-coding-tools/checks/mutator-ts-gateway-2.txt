@@ -1,0 +1,87 @@
+# 第二轮：删去 end() 里不再需要的 open=false；grep 参数改为空 glob 即不过滤、布尔按 === true、limit 至少 1（同 Pi）；find limit 至少 1；补边界用例与 Pi 超时以秒计的用例之后。mutator 默认（重跑存活与改动函数）--no-coverage --max-workers 4 --timeout-factor 5，同一测试命令
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-t61/Durio-desktop/.metrics/mutate/fileTools.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-t61/Durio-desktop/.metrics/mutate/fileTools.HostSteps.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-t61/Durio-desktop/.metrics/mutate/fileTreeView.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-t61/Durio-desktop/.metrics/mutate/hostCall.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-t61/Durio-desktop/.metrics/mutate/fileTools.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-t61/Durio-desktop/.metrics/mutate/fileTools.HostSteps.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-t61/Durio-desktop/.metrics/mutate/fileTreeView.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-t61/Durio-desktop/.metrics/mutate/hostCall.edn
+KILLED    packages/gateway/src/fileTools.ts:57 !== -> ===
+KILLED    packages/gateway/src/fileTools.ts:57 0 -> 1
+KILLED    packages/gateway/src/fileTools.ts:57 || -> &&
+KILLED    packages/gateway/src/fileTools.ts:63 ?. -> .
+KILLED    packages/gateway/src/fileTools.ts:67 delete !
+KILLED    packages/gateway/src/fileTools.ts:68 === -> !==
+KILLED    packages/gateway/src/fileTools.ts:75 delete !
+KILLED    packages/gateway/src/fileTools.ts:76 true -> false
+KILLED    packages/gateway/src/fileTools.ts:145 true -> false
+KILLED    packages/gateway/src/fileTools.ts:156 false -> true
+KILLED    packages/gateway/src/fileTools.ts:159 true -> false
+KILLED    packages/gateway/src/fileTools.ts:167 true -> false
+KILLED    packages/gateway/src/fileTools.ts:179 true -> false
+KILLED    packages/gateway/src/fileTools.ts:184 delete !
+KILLED    packages/gateway/src/fileTools.ts:185 0 -> 1
+KILLED    packages/gateway/src/fileTools.ts:185 delete -
+KILLED    packages/gateway/src/fileTools.ts:185 1 -> 0
+KILLED    packages/gateway/src/fileTools.ts:186 0 -> 1
+KILLED    packages/gateway/src/fileTools.ts:186 delete -
+KILLED    packages/gateway/src/fileTools.ts:186 1 -> 0
+KILLED    packages/gateway/src/fileTools.ts:188 true -> false
+KILLED    packages/gateway/src/fileTools.ts:191 === -> !==
+KILLED    packages/gateway/src/fileTools.ts:191 || -> &&
+KILLED    packages/gateway/src/fileTools.ts:191 === -> !==
+KILLED    packages/gateway/src/fileTools.ts:191 && -> ||
+KILLED    packages/gateway/src/fileTools.ts:208 >= -> >
+KILLED    packages/gateway/src/fileTools.ts:208 * -> /
+KILLED    packages/gateway/src/fileTools.ts:227 true -> false
+KILLED    packages/gateway/src/fileTools.ts:229 === -> !==
+KILLED    packages/gateway/src/fileTools.ts:229 1 -> 0
+KILLED    packages/gateway/src/fileTools.ts:230 !== -> ===
+KILLED    packages/gateway/src/fileTools.ts:230 0 -> 1
+KILLED    packages/gateway/src/fileTools.ts:230 || -> &&
+KILLED    packages/gateway/src/fileTools.ts:240 || -> &&
+KILLED    packages/gateway/src/fileTools.ts:241 === -> !==
+KILLED    packages/gateway/src/fileTools.ts:241 true -> false
+KILLED    packages/gateway/src/fileTools.ts:242 === -> !==
+KILLED    packages/gateway/src/fileTools.ts:242 true -> false
+KILLED    packages/gateway/src/fileTools.ts:243 || -> &&
+KILLED    packages/gateway/src/fileTools.ts:243 0 -> 1
+KILLED    packages/gateway/src/fileTools.ts:244 1 -> 0
+KILLED    packages/gateway/src/fileTools.ts:244 ?? -> ||
+KILLED    packages/gateway/src/fileTools.ts:250 1 -> 0
+KILLED    packages/gateway/src/fileTools.ts:250 ?? -> ||
+KILLED    packages/gateway/src/fileTools.ts:252 true -> false
+KILLED    packages/gateway/src/fileTools.ts:262 || -> &&
+KILLED    packages/gateway/src/hostCall.ts:25 0 -> 1
+KILLED    packages/gateway/src/hostCall.ts:44 ?. -> .
+KILLED    packages/gateway/src/hostCall.ts:64 === -> !==
+KILLED    packages/gateway/src/hostCall.ts:64 * -> /
+KILLED    packages/gateway/src/hostCall.ts:65 ?. -> .
+SURVIVED  packages/gateway/src/hostCall.ts:65 true -> false
+KILLED    packages/gateway/src/hostCall.ts:68 ?. -> .
+Function      Namespace            Killed  Survived  Uncovered  Sites   Score
+-----------------------------------------------------------------------------
+ask           fileTools.HostSteps       0         0          0      0    n/a
+constructor   fileTools.HostSteps       0         0          0      0    n/a
+fetched       hostCall                  0         0          0      0    n/a
+hosted        fileTools                 0         0          0      0    n/a
+text          fileTools                 0         0          0      0    n/a
+waiterKey     hostCall                  0         0          0      0    n/a
+watchStop     hostCall                  4         1          0      5  80.0%
+askHost       hostCall                  1         0          0      1 100.0%
+editOps       fileTools                 2         0          0      2 100.0%
+end           fileTools.HostSteps       2         0          0      2 100.0%
+exited        fileTools.HostSteps       3         0          0      3 100.0%
+find          fileTools                 3         0          0      3 100.0%
+grep          fileTools                 6         0          0      6 100.0%
+grepOp        fileTools                 9         0          0      9 100.0%
+hostFileTools fileTools                 1         0          0      1 100.0%
+limited       fileTools                 2         0          0      2 100.0%
+lsOps         fileTools                13         0          0     13 100.0%
+modelCallId   hostCall                  1         0          0      1 100.0%
+readOps       fileTools                 1         0          0      1 100.0%
+run           fileTools.HostSteps       3         0          0      3 100.0%
+writeOps      fileTools                 1         0          0      1 100.0%
+-----------------------------------------------------------------------------
+Total                                  52         1          0     53   98.1%

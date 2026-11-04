@@ -1,0 +1,18 @@
+# 选择「让 durio 先写」之后的核心库只读回读（08:24:06）与磁盘内容
+id|status|output
+01a1a3ee-dbfc-7033-af6e-4f0804b50a9a|completed|SYNTHETIC_MODEL_REPLY
+01a1a3ef-c14a-707b-bd12-34ba3f7f8088|completed|SYNTHETIC_GATED_WRITE_DONE
+tool|command|state|exit_code|executor|supervised
+write|write durio-marker.txt|exited|0|executionSupervisor|1
+step|op|state|exit_code|target
+0|write|exited|0|/private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/n61/ws61/durio-marker.txt
+occasion|run_id|choice
+sendTask||diskOnly
+sendTask||diskOnly
+hostWrite|01a1a3ef-c14a-707b-bd12-34ba3f7f8088|writeFirst
+id|state|baseline_entries
+01a1a3f0-dd39-769e-ae05-9306f31caa66|released|4
+--- 磁盘 durio-marker.txt:
+WRITTEN_BY_DURIO
+--- 草稿仍在:
+/private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/n61/ws61/durio-marker.txt

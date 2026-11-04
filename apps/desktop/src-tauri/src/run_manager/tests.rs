@@ -38,6 +38,8 @@ struct Fx {
     frames: Arc<Mutex<Vec<GatewayFrame>>>,
     /// 置位后 Gateway 的 ToolExecCancelled 不交给宿主（模拟 Gateway 迟迟不响应 abortRun）。
     withhold_cancels: Arc<std::sync::atomic::AtomicBool>,
+    /// 宿主写入前门控所用的未保存缓冲（票 51）。
+    buffers: Arc<crate::buffers::Buffers>,
 }
 
 #[derive(Clone, Copy)]
@@ -172,11 +174,17 @@ async fn fx_supervised(
     supervisors.self_check().await;
     let tools = tempfile::tempdir().unwrap();
     let toolchain = registered_toolchain(tools.path(), &area, exec_area.path(), &store).await;
+    let gate_sink = events.clone();
+    let buffers = crate::buffers::Buffers::new(
+        store.clone(),
+        Arc::new(move |event| gate_sink.lock().unwrap().push(event)),
+    );
     let manager = RunManager::start(RunDeps {
         store: store.clone(),
         blobs: Arc::new(BlobStore::new(area)),
         supervisors: Arc::new(supervisors),
         toolchain,
+        buffers: buffers.clone(),
         model,
         gateway: gateway.link(),
         frames: frames_rx,
@@ -208,6 +216,7 @@ async fn fx_supervised(
         events,
         frames,
         withhold_cancels,
+        buffers,
     }
 }
 
@@ -1096,6 +1105,18 @@ fn ui_events_map_to_their_tauri_event_names_and_payloads() {
             serde_json::json!({ "runId": "r", "text": "t" })
         )
     );
+    let busy = UiEvent::FilesBusy(durio_protocol::app::BusyFiles {
+        workspace_id: "w".into(),
+        paths: vec!["a.txt".into()],
+    })
+    .into_event();
+    assert_eq!(
+        busy,
+        (
+            "files-busy",
+            serde_json::json!({ "workspaceId": "w", "paths": ["a.txt"] })
+        )
+    );
 }
 
 #[tokio::test]
@@ -1200,6 +1221,20 @@ async fn removed(path: &std::path::Path) -> bool {
         tokio::time::sleep(Duration::from_millis(25)).await;
     }
     false
+}
+
+/// 等 `dir` 下的进程号文件写出。
+async fn pid_in(dir: &std::path::Path, name: &str) -> u32 {
+    for _ in 0..400 {
+        if let Some(pid) = std::fs::read_to_string(dir.join(name))
+            .ok()
+            .and_then(|t| t.trim().parse().ok())
+        {
+            return pid;
+        }
+        tokio::time::sleep(Duration::from_millis(25)).await;
+    }
+    panic!("{name} never appeared in {}", dir.display());
 }
 
 async fn gone(pid: u32) -> bool {
@@ -1541,9 +1576,11 @@ impl GatedSupervisor {
         // 启动时的隔离自检不受闸门控制，直接交给真实监督器。
         let script = format!(
             "#!/bin/sh\ncase \"$DURIO_SUPERVISOR_RUN\" in self-check-*) exec '{}';; esac\n\
+             echo $$ > '{started}.tmp' && mv '{started}.tmp' '{started}'\n\
              while [ ! -e '{}' ]; do /bin/sleep 0.02; done\n{after_open}\n",
             supervisor_program().display(),
             dir.path().join("open").display(),
+            started = dir.path().join("started").display(),
         );
         std::fs::write(&program, script).unwrap();
         std::fs::set_permissions(
@@ -1560,6 +1597,11 @@ impl GatedSupervisor {
 
     fn open(&self) {
         std::fs::write(self.dir.path().join("open"), "").unwrap();
+    }
+
+    /// 等宿主为某个 Run 拉起它（此时宿主正在等它握手），返回它的 pid。
+    async fn started(&self) -> u32 {
+        pid_in(self.dir.path(), "started").await
     }
 }
 
@@ -1656,10 +1698,13 @@ async fn supervisor_exits_before_handshake(cancel: bool) -> durio_protocol::app:
 
     let run = fx.start("durio-fake:shell-ok");
     let tool = fx.tool_registered(&run.id).await;
+    let supervisor = gate.started().await;
     if cancel {
         fx.manager.cancel_tool(&run.id, &tool.provider_call_id);
     }
     gate.open();
+    // 宿主再看时监督器已退出（取消在先）：测试运行时是单线程，阻塞到它退出之前宿主看不到这两件事中的任何一件。
+    durio_platform::Platform::wait_child_exited(&durio_platform::current(), supervisor).unwrap();
     let ended = fx.tool_ended(&run.id, &tool.id).await;
     fx.finished(&run.id).await;
 
@@ -1686,11 +1731,14 @@ async fn supervisor_exits_before_handshake(cancel: bool) -> durio_protocol::app:
 
 #[tokio::test]
 async fn a_cancel_received_while_the_supervisor_fails_its_handshake_stays_on_the_call() {
-    let ended = supervisor_exits_before_handshake(true).await;
-    assert!(
-        ended.stop_requested,
-        "the Provider asked to stop this call before it was refused"
-    );
+    // 取消与握手失败同时可见时，结局不能取决于先看哪一个：重复几次，任一次报成握手失败即失败。
+    for _ in 0..6 {
+        let ended = supervisor_exits_before_handshake(true).await;
+        assert!(
+            ended.stop_requested,
+            "the Provider asked to stop this call before it was refused"
+        );
+    }
 }
 
 #[tokio::test]
@@ -3404,6 +3452,8 @@ async fn a_batch_result_is_recorded_before_the_next_overlapping_writer_takes_own
 }
 
 mod approvals;
+mod controls;
+mod files;
 mod pause;
 mod replay;
 mod stop;

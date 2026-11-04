@@ -11,7 +11,7 @@ pub mod supervisor;
 pub mod terminal;
 
 /// 控制通道协议版本；握手要求双方精确相等（票 21 启动序列 ④）。
-pub const PROTOCOL_VERSION: u32 = 6;
+pub const PROTOCOL_VERSION: u32 = 7;
 
 /// 控制通道上一帧的线上形式：一行 JSON（NDJSON）。
 pub fn frame_line<T: serde::Serialize>(frame: &T) -> Vec<u8> {
@@ -43,6 +43,7 @@ pub fn typescript() -> String {
         ("EVENT_RUN_OUTPUT", format!("{:?}", app::EVENT_RUN_OUTPUT)),
         ("EVENT_FILE_WATCH", format!("{:?}", app::EVENT_FILE_WATCH)),
         ("EVENT_BUFFER_GATE", format!("{:?}", app::EVENT_BUFFER_GATE)),
+        ("EVENT_FILES_BUSY", format!("{:?}", app::EVENT_FILES_BUSY)),
         ("PI_SDK_PROVIDER", format!("{:?}", control::PI_SDK_PROVIDER)),
         (
             "EVENT_TERMINAL_CHANGED",
@@ -61,6 +62,8 @@ pub fn typescript() -> String {
     for d in [
         decl::<control::GatewayFrame>(&cfg),
         decl::<control::RunEvent>(&cfg),
+        decl::<control::FileTool>(&cfg),
+        decl::<control::FileOp>(&cfg),
         decl::<control::RequestedAccess>(&cfg),
         decl::<control::AccessAction>(&cfg),
         decl::<control::Capabilities>(&cfg),
@@ -126,6 +129,7 @@ pub fn typescript() -> String {
         decl::<app::GateDecision>(&cfg),
         decl::<app::BufferGateEvent>(&cfg),
         decl::<app::BufferGateRequest>(&cfg),
+        decl::<app::BusyFiles>(&cfg),
         decl::<app::StartupReport>(&cfg),
         decl::<app::PreviousExit>(&cfg),
         decl::<app::StoreStartup>(&cfg),

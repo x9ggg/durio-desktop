@@ -1,0 +1,31 @@
+# 第三轮（只看复杂度）：prepare_tool 再拆出 call_of 之后；--no-coverage。第二轮 llvm-cov 中 prepare_tool 覆盖 100%，本轮只把其中的 match 原样移入 call_of，覆盖口径不变；最终覆盖以提交时的 pnpm check 全部通过为准
+CRAP Report
+===========
+Languages: rust
+
+Function                       Namespace                                       CC    Cov%     CRAP
+--------------------------------------------------------------------------------------------------
+refusal                        durio_desktop::run_manager                       9   N/A       N/A
+apply                          durio_desktop::run_manager::RunManager           9   N/A       N/A
+effective                      durio_desktop::run_manager::RunManager           9   N/A       N/A
+revoke_approval                durio_desktop::run_manager::RunManager           9   N/A       N/A
+run_tool                       durio_desktop::run_manager::RunManager           9   N/A       N/A
+command                        durio_desktop::file_tools                        8   N/A       N/A
+settled                        durio_desktop::run_manager                       8   N/A       N/A
+accept_new                     durio_desktop::run_manager::RunManager           8   N/A       N/A
+approve_access                 durio_desktop::run_manager::RunManager           8   N/A       N/A
+attempt_records                durio_desktop::run_manager::RunManager           8   N/A       N/A
+authorize_tool                 durio_desktop::run_manager::RunManager           8   N/A       N/A
+await_decision                 durio_desktop::run_manager::RunManager           8   N/A       N/A
+prepare_tool                   durio_desktop::run_manager::RunManager           8   N/A       N/A
+receive_tool                   durio_desktop::run_manager::RunManager           8   N/A       N/A
+stop_run                       durio_desktop::run_manager::RunManager           8   N/A       N/A
+finish_tool_step               durio_desktop::store::tool_steps::CoreStore      8   N/A       N/A
+declared                       durio_desktop::file_tools                        7   N/A       N/A
+op_name                        durio_desktop::file_tools                        7   N/A       N/A
+tool_state                     durio_desktop::run_manager                       7   N/A       N/A
+context_content                durio_desktop::run_manager::RunManager           7   N/A       N/A
+execution_basis                durio_desktop::run_manager::RunManager           7   N/A       N/A
+on_gateway_status              durio_desktop::run_manager::RunManager           7   N/A       N/A
+receipted                      durio_desktop::run_manager::RunManager           7   N/A       N/A
+release                        durio_desktop::run_manager::RunManager           7   N/A       N/A

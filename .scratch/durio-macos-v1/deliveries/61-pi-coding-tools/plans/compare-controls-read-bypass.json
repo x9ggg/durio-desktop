@@ -1,0 +1,6 @@
+{
+  "baseline": ".scratch/durio-macos-v1/deliveries/61-pi-coding-tools/checks/green-controls/receipt.json",
+  "mutant": ".scratch/durio-macos-v1/deliveries/61-pi-coding-tools/checks/mutant-controls-read-bypass/receipt.json",
+  "changedInputs": ["apps/desktop/src-tauri/src/run_manager.rs"],
+  "failureContains": ["Read was handed over"]
+}

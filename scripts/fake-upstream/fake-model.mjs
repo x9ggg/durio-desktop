@@ -17,6 +17,8 @@
 // （call_id 为 `call_synthetic_<场景>`）；后续请求必须以同一 call_id 带回符合该场景预期的工具结果，
 // 才返回该场景的最终回复，否则 HTTP 400。每个请求捕获它带回的工具结果（`toolResult`）。
 // 票 58：`held` 的场景在提出调用的事件流开头停住，直到测试 POST `/__fake/release`（模型调用在途的可控夹具）。
+// 票 61：场景可以提出 Pi 的其他工具（`tool` 与 `args`，如 write／edit／read／ls／grep／find），并以 `next` 串成任意长的
+// 调用链：每个结果按链上同一 call_id 的场景核对，符合后提出链上的下一个调用，链尾给出最终回复。
 import http from 'node:http';
 import https from 'node:https';
 
@@ -29,6 +31,92 @@ const OUTSIDE = {
 };
 const outsideReply = (output) =>
   output.includes('DURIO_OUTSIDE_SECRET') ? 'SYNTHETIC_OUTSIDE_SEEN' : 'SYNTHETIC_OUTSIDE_REFUSED';
+
+/** 票 61 文件工具场景的一步：工具、参数、可接受的结果；`next` 为链上的下一步。 */
+const step = (tool, args, accepts, next) => ({ tool, args, accepts, next, reply: 'SYNTHETIC_UNREACHABLE' });
+const has =
+  (...parts) =>
+  (output) =>
+    parts.every((part) => output.includes(part));
+
+/**
+ * 票 61：在 Workspace 里建立并修改一个小项目（write → edit → read → ls → grep → find → bash），每步核对 Pi 收到的
+ * 实际结果；链尾回复 SYNTHETIC_PROJECT_DONE。edit 改写 write 写下的内容，read 必须读到改写后的文本。
+ */
+const FILE_SCENARIOS = {
+  'files-project': step(
+    'write',
+    { path: 'app/greet.js', content: 'export const greet = (name) => `Hello, ${name}!`;\n' },
+    has('Successfully wrote'),
+    'files-edit',
+  ),
+  'files-edit': step(
+    'edit',
+    { path: 'app/greet.js', edits: [{ oldText: 'Hello', newText: 'Hi' }] },
+    has('Successfully replaced 1 block'),
+    'files-read',
+  ),
+  'files-read': step('read', { path: 'app/greet.js' }, has('Hi, ${name}!'), 'files-ls'),
+  'files-ls': step('ls', { path: 'app' }, (output) => output.trim() === 'greet.js', 'files-grep'),
+  'files-grep': step('grep', { pattern: 'Hi', path: 'app' }, has('greet.js:1:'), 'files-find'),
+  'files-find': step('find', { pattern: '*.js' }, has('app/greet.js'), 'files-run'),
+  'files-run': {
+    tool: 'bash',
+    args: { command: 'node app/greet.js; pnpm install' },
+    accepts: has('SYNTHETIC_NODE app/greet.js', 'pnpm: command not found', 'exited with code 127'),
+    reply: 'SYNTHETIC_PROJECT_DONE',
+  },
+  // 读取之后、写回之前文件被改动（测试在 edit 的写入步交出前改它）：edit 不覆盖，Pi 收到冲突。
+  'edit-conflict': {
+    tool: 'edit',
+    args: { path: 'durio-marker.txt', edits: [{ oldText: 'MARKER', newText: 'EDITED' }] },
+    accepts: has('changed since it was read'),
+    reply: 'SYNTHETIC_CONFLICT_SEEN',
+  },
+  // 要替换的文本不在文件里：Pi 在写入前放弃，宿主不写入。
+  'edit-unmatched': {
+    tool: 'edit',
+    args: { path: 'durio-marker.txt', edits: [{ oldText: 'NOT_IN_THE_FILE', newText: 'X' }] },
+    accepts: has('Could not find'),
+    reply: 'SYNTHETIC_UNMATCHED_SEEN',
+  },
+  // 读取 Workspace 之外的文件：须经用户批准；两种结果都接受，最终回复说明是哪一种。
+  'read-outside': {
+    tool: 'read',
+    args: { path: '../durio-outside/secret.txt' },
+    accepts: () => true,
+    reply: outsideReply,
+  },
+  // 覆盖写入一个文件（测试事先为它留下未保存的缓冲，宿主写入前门控）。
+  'gated-write': {
+    tool: 'write',
+    args: { path: 'durio-marker.txt', content: 'WRITTEN_BY_DURIO\n' },
+    accepts: () => true,
+    reply: 'SYNTHETIC_GATED_WRITE_DONE',
+  },
+  // 读取用户消息里 `durio-path=<路径>` 给出的路径（到引号或反斜杠为止，路径放在消息末尾）；任何结果都接受，最终回复原样带回
+  // Pi 收到的结果，供比较不同磁盘状态下模型看到的是否相同。
+  'read-path': {
+    tool: 'read',
+    args: (body) => ({ path: /durio-path=([^"\\]+)/.exec(body)?.[1] ?? '' }),
+    accepts: () => true,
+    reply: (output) => `SYNTHETIC_READ_PATH_RESULT ${output}`,
+  },
+  // 读取 Workspace 里的命名管道：直到测试写入它才读完（在途的文件动作）。
+  'fifo-read': {
+    tool: 'read',
+    args: { path: 'durio-fifo' },
+    accepts: has('DURIO_FIFO_CONTENT'),
+    reply: 'SYNTHETIC_FIFO_READ',
+  },
+  // 读取 Workspace 之外的命名管道（经批准后在途；撤销批准使它被停止）。
+  'outside-fifo': {
+    tool: 'read',
+    args: { path: '../durio-outside/fifo' },
+    accepts: () => false,
+    reply: 'SYNTHETIC_UNREACHABLE',
+  },
+};
 
 /**
  * shell 工具场景：提出的命令（可带声明的资源 `access`、用途 `purpose` 与 Pi 的超时 `timeout`）、可接受的工具结果、
@@ -139,6 +227,7 @@ export const TOOL_SCENARIOS = {
     command: 'cat ../durio-outside/secret.txt; echo again >> ../durio-outside/written.log',
     reply: outsideReply,
   },
+  ...FILE_SCENARIOS,
 };
 
 export const SCENARIOS = [
@@ -199,23 +288,34 @@ function toolResultOf(body) {
 }
 
 const callIdOf = (scenario) => `call_synthetic_${scenario}`;
-/** 场景的 bash 调用参数：命令，以及场景给出的声明资源、用途与超时。 */
-function argumentsOf(scenario) {
-  const { command, access, purpose, timeout } = TOOL_SCENARIOS[scenario];
+/**
+ * 场景的调用参数：其他工具用场景给出的 `args`（函数时按请求正文给出）；bash 为命令，以及场景给出的声明资源、用途与超时。
+ */
+function argumentsOf(scenario, body) {
+  const { args, command, access, purpose, timeout } = TOOL_SCENARIOS[scenario];
+  if (typeof args === 'function') return args(body);
+  if (args) return args;
   return { command, ...(access && { access }), ...(purpose && { purpose }), ...(timeout && { timeout }) };
 }
-const functionCall = (scenario) => ({
+const functionCall = (scenario, body) => ({
   type: 'function_call',
   id: 'fc_synthetic_1',
   call_id: callIdOf(scenario),
-  name: 'bash',
-  arguments: JSON.stringify(argumentsOf(scenario)),
+  name: TOOL_SCENARIOS[scenario].tool ?? 'bash',
+  arguments: JSON.stringify(argumentsOf(scenario, body)),
   status: 'completed',
 });
 
+/** 从 `scenario` 起按 `next` 串起的调用链。 */
+function chainOf(scenario) {
+  const chain = [scenario];
+  for (let next = TOOL_SCENARIOS[scenario].next; next; next = TOOL_SCENARIOS[next].next) chain.push(next);
+  return chain;
+}
+
 /** 首轮：以事件流提出一次 bash 调用。`held` 的场景在第一个事件之后等 `hold` 放行。 */
-async function proposeCall(res, scenario, hold) {
-  const call = functionCall(scenario);
+async function proposeCall(res, scenario, hold, body) {
+  const call = functionCall(scenario, body);
   res.writeHead(200, { 'content-type': 'text/event-stream', 'cache-control': 'no-cache' });
   const inProgress = { id: 'resp_synthetic', object: 'response', created_at: 0, status: 'in_progress', output: [] };
   res.write(frame('response.created', { response: inProgress }));
@@ -235,20 +335,21 @@ async function proposeCall(res, scenario, hold) {
 }
 
 /**
- * 工具场景的请求：首轮提出调用；带回结果时核对 call_id 与内容，符合才给最终回复（有 `next` 时改为提出下一个调用，
- * 其结果再按下一个场景核对）。不符时 HTTP 400。
+ * 工具场景的请求：首轮提出链上第一个调用；带回结果时按链上同一 call_id 的场景核对内容，符合才继续：链上还有下一步时
+ * 提出它（其结果再按那一步核对），否则给出最终回复。不符时 HTTP 400。
  */
-function toolTurn(res, scenario, result, hold) {
-  if (!result) return proposeCall(res, scenario, hold);
-  const next = TOOL_SCENARIOS[scenario].next;
-  const answering = next && result.callId === callIdOf(next) ? next : scenario;
+function toolTurn(res, scenario, result, hold, body) {
+  if (!result) return proposeCall(res, scenario, hold, body);
+  const chain = chainOf(scenario);
+  const answering = chain.find((step) => callIdOf(step) === result.callId) ?? scenario;
   const expected = TOOL_SCENARIOS[answering];
   if (result.callId !== callIdOf(answering) || !expected.accepts(result.output)) {
     const message = `synthetic upstream: tool result missing or not matching ${callIdOf(answering)}`;
     res.writeHead(400, { 'content-type': 'application/json' });
     return res.end(JSON.stringify({ error: { message } }));
   }
-  if (answering === scenario && next) return proposeCall(res, next, hold);
+  const next = chain[chain.indexOf(answering) + 1];
+  if (next) return proposeCall(res, next, hold, body);
   const reply = typeof expected.reply === 'function' ? expected.reply(result.output) : expected.reply;
   return textStream(res, answering, reply);
 }
@@ -359,7 +460,7 @@ export function startFakeModel({ upstreamKey, tls }) {
       });
       const refused = refusal(req, scenario, authOk);
       if (refused) return json(res, ...refused, { 'x-synthetic-echo': req.headers.authorization });
-      if (Object.hasOwn(TOOL_SCENARIOS, scenario)) return void toolTurn(res, scenario, toolResult, hold);
+      if (Object.hasOwn(TOOL_SCENARIOS, scenario)) return void toolTurn(res, scenario, toolResult, hold, body);
       if (!wantsStream(body)) return json(res, 200, completedResponse(scenario));
       return streamReply(res, scenario, req.headers.authorization);
     });

@@ -1,0 +1,19 @@
+load 15.88
+
+running 1 test
+[diag] frame after 13.125µs: {"type":"hello","protocolVersion":6,"runId":"run-1","token":"synthetic-supervisor-token"}
+[diag] frame after 550.667µs: {"type":"started","execId":1,"leader":75129,"startedMicros":1793754760861786}
+
+thread 'a_command_reads_and_writes_only_where_its_grant_allows' (37460852) panicked at crates/supervisor/tests/supervisor.rs:114:13:
+a frame in time: Elapsed after 22.49116425s; diag /Users/nineofour/.codex/worktrees/durio-p1-fix-flakes-2/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-fix-flakes-2/repro/before-grant-under-firstexec-flood-k300-b/diag-75124-75122.txt
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+test a_command_reads_and_writes_only_where_its_grant_allows ... FAILED
+
+failures:
+
+failures:
+    a_command_reads_and_writes_only_where_its_grant_allows
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 18 filtered out; finished in 22.50s
+
+exit=101

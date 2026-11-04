@@ -1,0 +1,19 @@
+
+running 1 test
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 90804 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway status: Failed { failure: HandshakeTimeout { seconds: 5 } }
+
+thread 'run_manager::tests::a_cancel_received_while_the_supervisor_fails_its_handshake_stays_on_the_call' (32265378) panicked at apps/desktop/src-tauri/src/run_manager/tests.rs:301:22:
+a new submission is accepted as a new run: Err("Gateway 未连接")
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+test run_manager::tests::a_cancel_received_while_the_supervisor_fails_its_handshake_stays_on_the_call ... FAILED
+
+failures:
+
+failures:
+    run_manager::tests::a_cancel_received_while_the_supervisor_fails_its_handshake_stays_on_the_call
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 518 filtered out; finished in 5.64s
+
+exit=101

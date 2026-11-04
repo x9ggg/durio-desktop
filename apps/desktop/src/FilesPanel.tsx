@@ -5,7 +5,9 @@ import { listen } from '@tauri-apps/api/event';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   EVENT_FILE_WATCH,
+  EVENT_FILES_BUSY,
   type AttachmentRequest,
+  type BusyFiles,
   type FileOperation,
   type FileOperationOutcome,
   type FileWatchEvent,
@@ -58,7 +60,7 @@ export function useFiles(
 ) {
   const latest = useRef(editorState);
   latest.current = editorState;
-  const [tree, setTree] = useState<TreeState>({ listings: {}, expanded: [''], working: false });
+  const [tree, setTree] = useState<TreeState>({ listings: {}, expanded: [''], working: false, busy: [] });
   const [search, setSearch] = useState<SearchState>({ running: false });
   const [quick, setQuick] = useState<QuickOpenState>({ shown: false, loading: false, query: '' });
   const control = useMemo(
@@ -67,6 +69,7 @@ export function useFiles(
         {
           list: (path) => invoke<ListDirectory>('list_directory', { path }),
           perform: (operation: FileOperation) => invoke<FileOperationOutcome>('perform_file_operation', { operation }),
+          busy: (workspaceId) => invoke<BusyFiles>('busy_files', { workspaceId }),
         },
         {
           open: (path) => editor.navigate(path),
@@ -107,7 +110,11 @@ function useFileEvents(control: Files['control']) {
       control.search.fileEvent(payload);
       control.quick.fileEvent(payload);
     });
-    return () => void subscription.then((unlisten) => unlisten());
+    const busy = listen<BusyFiles>(EVENT_FILES_BUSY, ({ payload }) => control.tree.busyChanged(payload));
+    return () => {
+      void subscription.then((unlisten) => unlisten());
+      void busy.then((unlisten) => unlisten());
+    };
   }, [control]);
 }
 
@@ -268,6 +275,11 @@ function TreeRow({ row, tree }: { row: Row; tree: Tree }) {
       >
         <span className="inline-block w-4 text-muted">{row.mark}</span>
         {row.text}
+        {row.busy && (
+          <span role="img" aria-label="durio 正在修改此文件" title="durio 正在修改此文件" className="ml-1 text-durio">
+            ●
+          </span>
+        )}
       </button>
     </li>
   );
@@ -309,7 +321,7 @@ function DialogBody({ view, working, tree }: { view: DialogView; working: boolea
           {view.confirm}
         </button>
         <button type="button" onClick={tree.cancel} className={BUTTON}>
-          取消
+          {view.cancel}
         </button>
       </div>
       <p className="break-all text-err empty:hidden">{view.problem}</p>

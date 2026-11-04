@@ -1,0 +1,43 @@
+{
+  "argv": [
+    "cargo",
+    "test",
+    "-p",
+    "durio-desktop",
+    "--",
+    "--color",
+    "never",
+    "file_tools::",
+    "store::tool_steps::",
+    "upgrading"
+  ],
+  "parser": "cargo",
+  "phase": "green",
+  "inputs": [
+    "apps/desktop/src-tauri/src",
+    "crates",
+    "Cargo.toml",
+    "Cargo.lock"
+  ],
+  "expectedTests": [
+    "file_tools::tests::a_read_gives_the_exact_content_and_a_missing_file_says_why",
+    "file_tools::tests::a_write_creates_missing_folders_and_writes_exactly_what_it_was_given",
+    "file_tools::tests::an_edit_write_checks_the_file_is_still_what_was_read_and_otherwise_writes_nothing",
+    "file_tools::tests::a_write_beyond_the_limit_is_refused_before_anything_runs",
+    "file_tools::tests::a_listing_marks_folders_shows_dotfiles_and_says_why_it_cannot_list",
+    "file_tools::tests::grep_finds_lines_skips_git_and_node_modules_and_keeps_to_its_limit",
+    "file_tools::tests::find_matches_names_or_paths_relative_to_where_it_looks_and_keeps_to_its_limit",
+    "file_tools::tests::a_name_with_quotes_and_shell_syntax_is_one_argument",
+    "file_tools::tests::only_what_lies_outside_the_workspace_is_declared_by_its_nearest_existing_location",
+    "file_tools::tests::a_write_target_is_its_real_location_and_its_path_in_the_workspace",
+    "file_tools::tests::each_step_is_recorded_by_what_it_does_and_where",
+    "store::tool_steps::tests::an_earlier_step_ends_on_its_own_and_the_last_ends_the_call_with_it",
+    "store::tool_steps::tests::a_step_is_registered_once_and_its_end_is_written_once",
+    "store::tool_steps::tests::when_the_call_cannot_end_the_last_step_does_not_end_either",
+    "store::batches::tests::upgrading_the_previous_core_store_keeps_its_runs_and_makes_up_no_baseline",
+    "store::turns::tests::upgrading_keeps_earlier_runs_as_tasks_with_unrecorded_context_that_can_still_be_continued",
+    "store::pauses::tests::upgrading_keeps_pause_and_control_records_and_the_one_open_pause_per_run_rule"
+  ],
+  "timeoutMs": 600000,
+  "environment": "macOS 27.2 arm64；命令语义在 /bin/bash 下核对（边界由端到端用例核对）；核心库单元与升级用例。与实现一同写成（非 RED），见责任票 TDD 偏差说明"
+}

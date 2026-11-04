@@ -1,6 +1,6 @@
 // 由 crates/protocol 生成，勿手改；更新请运行 `pnpm protocol:gen`。
 
-export const PROTOCOL_VERSION = 6;
+export const PROTOCOL_VERSION = 7;
 export const ENV_SOCKET = "DURIO_CONTROL_SOCKET";
 export const ENV_TOKEN = "DURIO_CONTROL_TOKEN";
 export const ENV_INSTANCE = "DURIO_GATEWAY_INSTANCE";
@@ -9,6 +9,7 @@ export const EVENT_RUN_CHANGED = "run-changed";
 export const EVENT_RUN_OUTPUT = "run-output";
 export const EVENT_FILE_WATCH = "file-watch";
 export const EVENT_BUFFER_GATE = "buffer-gate";
+export const EVENT_FILES_BUSY = "files-busy";
 export const PI_SDK_PROVIDER = "pi-sdk";
 export const EVENT_TERMINAL_CHANGED = "terminal-changed";
 export const EVENT_TERMINAL_OUTPUT = "terminal-output";
@@ -43,7 +44,18 @@ access: Array<RequestedAccess>,
 /**
  * 模型给出的用途说明，只作展示，不构成授权。
  */
-purpose: string, } | { "type": "toolExecCancelled", callId: string, } | { "type": "toolOutputUnreadable", callId: string, detail: string, };
+purpose: string, } | { "type": "fileOpRequested", callId: string, modelCallId: string, tool: FileTool, step: number, last: boolean, op: FileOp, } | { "type": "toolExecCancelled", callId: string, } | { "type": "toolOutputUnreadable", callId: string, detail: string, };
+
+/**
+ * Provider 的文件工具（票 61）：read／write／edit／ls 是 Pi 自己的工具（文件动作经宿主），grep／find 是宿主工具。
+ */
+export type FileTool = "read" | "write" | "edit" | "ls" | "grep" | "find";
+
+/**
+ * 文件工具的一步（票 61）。结果都是 [`ToolExecResult`]：退出码 0 为成功（`output` 是内容），非 0 为失败
+ * （`output` 是原因）。
+ */
+export type FileOp = { "kind": "read", path: string, } | { "kind": "write", path: string, content: string, } | { "kind": "list", path: string, } | { "kind": "grep", pattern: string, path: string, glob: string | null, ignoreCase: boolean, literal: boolean, context: number, limit: number, } | { "kind": "find", pattern: string, path: string, limit: number, } | { "kind": "abandon", detail: string, };
 
 /**
  * 命令声明需要的一项资源：路径（相对路径按本 Run 的 Workspace 根解析）与动作（票 08、票 57）。
@@ -472,6 +484,12 @@ export type GateDecision = { workspaceId: string, choice: GateChoice, files: Arr
 export type BufferGateEvent = { "kind": "asked", request: BufferGateRequest, } | { "kind": "withdrawn", id: string, };
 
 export type BufferGateRequest = { id: string, workspaceId: string, runId: string | null, files: Array<GateFile>, };
+
+/**
+ * 某个 Workspace 里此刻正被受管写入的文件（相对根目录）：从写入步开始（含等待未保存缓冲的选择）到它有结局。
+ * 文件树据此显示 busy 点，用户对这些文件的新建／重命名／删除先提示「durio 正在修改此文件」。
+ */
+export type BusyFiles = { workspaceId: string, paths: Array<string>, };
 
 /**
  * 本次启动时宿主对应用数据区与核心库实际做了什么（票 21 启动步骤 ①②、票 19 Q11／Q13）。

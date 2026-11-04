@@ -205,6 +205,7 @@ test('the file selected in the tree can be added to the next turn; a folder or n
     },
     expanded: [''],
     working: false,
+    busy: [],
     selected,
   });
   assert.deepEqual(treeAttachment(state('a.md')), { kind: 'file', path: 'a.md' });

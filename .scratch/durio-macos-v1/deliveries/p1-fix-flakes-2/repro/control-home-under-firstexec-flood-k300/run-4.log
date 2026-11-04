@@ -1,0 +1,11 @@
+load 70.23
+
+running 1 test
+[diag] frame after 12.042µs: {"type":"hello","protocolVersion":6,"runId":"run-1","token":"synthetic-supervisor-token"}
+[diag] frame after 2.831958ms: {"type":"started","execId":1,"leader":68043,"startedMicros":1793754407940665}
+[diag] frame after 47.093ms: {"type":"finished","execId":1,"exit":{"kind":"code","code":0},"output":"ls: /private/var/folders/2z/
+test the_home_is_invisible_except_for_the_granted_paths_beneath_it ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 18 filtered out; finished in 0.07s
+
+exit=0

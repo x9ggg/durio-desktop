@@ -23,20 +23,6 @@ fn stopping(answer: Result<StopAnswer, String>) -> RunSummary {
     }
 }
 
-/// 等 `dir` 下的进程号文件写出。
-async fn pid_in(dir: &std::path::Path, name: &str) -> u32 {
-    for _ in 0..400 {
-        if let Some(pid) = std::fs::read_to_string(dir.join(name))
-            .ok()
-            .and_then(|t| t.trim().parse().ok())
-        {
-            return pid;
-        }
-        tokio::time::sleep(Duration::from_millis(25)).await;
-    }
-    panic!("{name} never appeared in {}", dir.display());
-}
-
 impl Fx {
     /// 扣留 Gateway 的取消：Provider 对 abort 的回应不能替宿主撤回已交出的动作。
     fn withhold_cancels(&self) {

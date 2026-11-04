@@ -1,0 +1,34 @@
+{
+  "argv": [
+    "cargo",
+    "test",
+    "-p",
+    "durio-desktop",
+    "run_manager::tests::controls",
+    "--",
+    "--color",
+    "never",
+    "--test-threads=3"
+  ],
+  "parser": "cargo",
+  "phase": "green",
+  "inputs": [
+    "apps/desktop/src-tauri/src",
+    "crates",
+    "packages/gateway/src",
+    "scripts/fake-upstream",
+    "Cargo.toml",
+    "Cargo.lock"
+  ],
+  "expectedTests": [
+    "run_manager::tests::controls::a_stop_before_dispatch_keeps_every_tool_from_being_handed_over",
+    "run_manager::tests::controls::a_pause_before_dispatch_holds_every_tool_until_resumed",
+    "run_manager::tests::controls::revoking_the_approval_before_dispatch_keeps_every_tool_from_being_handed_over",
+    "run_manager::tests::controls::an_approval_left_waiting_when_the_run_stops_goes_stale_for_every_tool",
+    "run_manager::tests::controls::when_the_executor_cannot_be_recorded_no_tool_is_handed_over",
+    "run_manager::tests::controls::a_stop_at_the_write_boundary_writes_nothing_for_write_and_edit",
+    "run_manager::tests::controls::a_pause_at_the_write_boundary_holds_write_and_edit_before_any_write_ownership"
+  ],
+  "timeoutMs": 1200000,
+  "environment": "macOS 27.2 arm64；真实 Gateway／Pi（model-held 停在模型调用上）、监督器、Seatbelt；请求直接交给宿主（提议已登记），控制在 authorized_seam 处施加。表驱动用例与实现之后写成（覆盖证据，非 RED）"
+}
