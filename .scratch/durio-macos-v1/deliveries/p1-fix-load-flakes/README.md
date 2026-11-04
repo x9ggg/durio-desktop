@@ -105,3 +105,4 @@ P1 剩余票授权内的相关回归修复，无票号。分支 `codex/p1-fix-lo
 - **剩余 3**：`apps/desktop/src-tauri/src/gateway.rs` `terminate` 与 `toolchain.rs` `cut_off` 在 `stop_group` 之后用 `try_wait` 回收组长，同样会遇到「组长仍在退出」窗口，但它们不回报组长的退出状态，只是暂不回收（由 tokio 在之后回收）。本次没有改动。
 - 监督器测试的 `when_the_control_connection_ends_running_commands_stop…` 中的 `!alive(&shell)` 也是取样式判定，理论上有同类风险，本次没有观察到失败，也没有改动。
 - 建议：**重开票 59**，追加「Stop／收束后组长仍在退出时回报 exit None」这一产品缺陷事实及修复提交；票 44 不需要重开（只是测试缺陷）。2b 交协调者决定是否单独跟踪。
+- 整合（2026-11-04，merger）：把 `codex/p1-remaining`（`6d8cfe2e`，自 `b198eb9e` 起只有票 59 重开的记录提交）并入本分支，合并 `12428e66`，无冲突，无迁移或协议改动。合并树上 `cargo test --workspace` 通过（durio-desktop 505 通过／14 忽略；durio-supervisor `tests/supervisor.rs` 19 通过；负载约 24–56），见 `checks/merge-1/cargo-workspace-run-1.txt`。合并提交只暂存文档，pre-commit 只做了文档检查（`checks/merge-1/pre-commit.txt` PASS），因此在合并树上另跑 `pnpm check`，结果 PASS（`checks/merge-1/pnpm-check.txt`，负载约 47–134）。已知的两条偶发失败本次都没有出现。之后集成分支快进到本分支。
