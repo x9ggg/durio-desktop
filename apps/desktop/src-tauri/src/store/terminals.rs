@@ -254,17 +254,22 @@ fn parsed<T: serde::de::DeserializeOwned>(column: usize, text: &str) -> rusqlite
 fn record(row: &rusqlite::Row<'_>) -> rusqlite::Result<TerminalRecord> {
     let grant: String = row.get(7)?;
     Ok(TerminalRecord {
-        view: TerminalView {
-            session_id: row.get(0)?,
-            workspace_id: row.get(1)?,
-            command: row.get(2)?,
-            pty: row.get(3)?,
-            created_at: row.get(4)?,
-            instance: instance(row)?,
-            service: None,
-        },
+        view: view(row)?,
         grant: parsed(7, &grant)?,
         service: service(row)?,
+    })
+}
+
+/// 会话与最近实例；`service` 由宿主填写。
+fn view(row: &rusqlite::Row<'_>) -> rusqlite::Result<TerminalView> {
+    Ok(TerminalView {
+        session_id: row.get(0)?,
+        workspace_id: row.get(1)?,
+        command: row.get(2)?,
+        pty: row.get(3)?,
+        created_at: row.get(4)?,
+        instance: instance(row)?,
+        service: None,
     })
 }
 
