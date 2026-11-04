@@ -1122,4 +1122,13 @@ fn the_repair_budget_is_extended_only_with_a_reason_once_repair_has_started() {
         ),
         (None, REPAIR_DEFAULT, None, 0)
     );
+    assert_eq!(
+        repair.used,
+        durio_protocol::verification::RepairBudget {
+            rounds: 0,
+            minutes: 0,
+            model_requests: 0
+        },
+        "no ModelRequest is counted before repair starts"
+    );
 }

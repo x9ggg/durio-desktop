@@ -205,7 +205,6 @@ fn file_dependency_config_method_toolchain_and_restore_changes_each_make_the_evi
         .files
         .insert("src/b.js".into(), version("export const b = 2;"));
     let restored = [("src/a.js".to_owned(), 11)];
-    let restored_before = [("src/a.js".to_owned(), 9)];
     // (说明, 条目, 被测清单, 此刻清单, 工具链, 恢复, 原因中应有的词)。
     type Case<'a> = (
         &'a str,
@@ -319,14 +318,65 @@ fn file_dependency_config_method_toolchain_and_restore_changes_each_make_the_evi
         assert!(has(&reasons, words), "{what}: {reasons:?}");
     }
     let now = project();
-    let current = Current {
-        manifest: &now,
-        tools: &tools,
-        restored: &restored_before,
+    for (what, at) in [("before", 9), ("as it started", 10)] {
+        let restored = [("src/a.js".to_owned(), at)];
+        let current = Current {
+            manifest: &now,
+            tools: &tools,
+            restored: &restored,
+        };
+        assert!(
+            stale(&item, &evidence, Some(&tested), &current).is_empty(),
+            "a restore {what} the check is what the check tested"
+        );
+    }
+}
+
+#[test]
+fn changed_inputs_are_named_by_kind_and_long_lists_are_cut_short() {
+    let item = test_item("pnpm run test");
+    let evidence = evidence("script:test", "pnpm run test", passed(), 10, 0);
+    let tested = project();
+    let tools = tools();
+    let reason = |now: Manifest| {
+        let current = Current {
+            manifest: &now,
+            tools: &tools,
+            restored: &[],
+        };
+        stale(&item, &evidence, Some(&tested), &current)
     };
-    assert!(
-        stale(&item, &evidence, Some(&tested), &current).is_empty(),
-        "a restore before the check is what the check tested"
+    assert_eq!(
+        reason(with("pnpm-lock.yaml", Some("lockfileVersion: '9.1'"))),
+        ["相关输入已变：依赖 pnpm-lock.yaml"]
+    );
+    assert_eq!(
+        reason(with("package.json", Some("{}"))),
+        ["相关输入已变：配置 package.json"]
+    );
+    let mut mixed = with("src/a.js", Some("export const a = 2;"));
+    mixed.files.insert("tsconfig.json".into(), version("{}"));
+    mixed
+        .files
+        .insert("vite.config.ts".into(), version("export default {}"));
+    assert_eq!(
+        reason(mixed),
+        ["相关输入已变：配置 tsconfig.json、vite.config.ts；文件 src/a.js"]
+    );
+    let many = |n: usize| {
+        let mut m = project();
+        for i in 0..n {
+            m.files.insert(format!("src/n{i}.js"), version("x"));
+        }
+        m
+    };
+    assert_eq!(
+        reason(many(5)),
+        ["相关输入已变：文件 src/n0.js、src/n1.js、src/n2.js、src/n3.js、src/n4.js"]
+    );
+    assert_eq!(
+        reason(many(6)),
+        ["相关输入已变：文件 src/n0.js、src/n1.js、src/n2.js、src/n3.js、src/n4.js 等 6 项"]
     );
 }
 
@@ -619,6 +669,11 @@ fn repair_starts_at_the_first_unpassed_evidence_and_counts_rechecks_of_unpassed_
     let idle = state(&checks, &[], 0, MINUTE);
     assert_eq!((idle.started_at, idle.stop.clone()), (None, None));
     assert_eq!(idle.limit, REPAIR_DEFAULT);
+    assert_eq!(
+        idle.used,
+        budget(0, 0, 0),
+        "nothing used before repair starts"
+    );
 
     checks.extend(rechecks(&[2]));
     checks.push(evidence(
@@ -671,6 +726,18 @@ fn rounds_deadline_and_model_requests_stop_rechecks_and_a_grant_raises_the_limit
     let one = rechecks(&[2]);
     let late = state(&one, &[], 0, 31 * MINUTE);
     assert_eq!(late.stop.map(|s| s.kind), Some(RepairStopKind::Deadline));
+    let at_deadline = state(&one, &[], 0, 1 + 30 * MINUTE);
+    assert_eq!(
+        at_deadline.stop.map(|s| s.kind),
+        Some(RepairStopKind::Deadline),
+        "30 of 30 minutes used"
+    );
+    let skewed = state(&one, &[], 0, -MINUTE);
+    assert_eq!(
+        (skewed.used.minutes, skewed.stop),
+        (0, None),
+        "a clock that went back counts no time"
+    );
     let busy = state(&one, &[], 20, 2 * MINUTE);
     assert_eq!(
         busy.stop.map(|s| s.kind),
@@ -698,6 +765,21 @@ fn two_rechecks_without_fewer_failures_stop_for_no_progress_until_the_user_exten
     let after_grant = state(&stuck, &[grant(90_000)], 0, 3 * MINUTE);
     assert_eq!(after_grant.stalled, 1, "only rounds after the grant count");
     assert_eq!(after_grant.stop, None);
+    let same_moment = state(&stuck, &[grant(2 * MINUTE + 1)], 0, 3 * MINUTE);
+    assert_eq!(
+        same_moment.stalled, 0,
+        "a round that ended as the grant was made is before it"
+    );
+
+    let fixed = state(&rechecks(&[1, 0]), &[], 0, 3 * MINUTE);
+    assert_eq!(fixed.stalled, 0, "3 → 1 → passed is progress each time");
+    let mut unlocated = rechecks(&[1, 1]);
+    unlocated[2].result.problems.clear();
+    let s = state(&unlocated, &[], 0, 3 * MINUTE);
+    assert_eq!(
+        s.stalled, 1,
+        "a failure without located problems still counts as one"
+    );
 }
 
 #[test]
@@ -743,6 +825,11 @@ fn a_check_is_not_rerun_on_unchanged_inputs_after_a_known_result_or_while_its_la
     };
     let held_unknown = held(Some(&unknown), &["相关输入已变".into()], &quiet).expect("unknown");
     assert!(held_unknown.contains("结局未知"), "{held_unknown}");
+    let same_moment = state(&[], &[grant(unknown.ended_at)], 0, 30);
+    assert!(
+        held(Some(&unknown), &["相关输入已变".into()], &same_moment).is_some(),
+        "a grant made as it ended is not a continuation after it"
+    );
     let continued = state(&[], &[grant(20)], 0, 30);
     assert_eq!(
         held(Some(&unknown), &["相关输入已变".into()], &continued),

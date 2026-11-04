@@ -90,10 +90,11 @@ pub fn state(
         .take_while(|(_, progress)| !progress)
         .count() as u32;
     let started_at = started(checks);
-    let elapsed = started_at.map_or(0, |at| (now - at).max(0));
+    // 时钟回拨（此刻早于开始）时用时记为 0 分钟。
+    let elapsed = started_at.map(|at| now - at);
     let used = RepairBudget {
         rounds: rounds.len() as u32,
-        minutes: (elapsed / MINUTE_MS) as u32,
+        minutes: elapsed.map_or(0, |ms| u32::try_from(ms / MINUTE_MS).unwrap_or(0)),
         model_requests,
     };
     RepairState {
@@ -101,7 +102,7 @@ pub fn state(
         limit,
         used,
         stalled,
-        stop: started_at.and_then(|_| stop(&used, &limit, stalled, elapsed)),
+        stop: elapsed.and_then(|ms| stop(&used, &limit, stalled, ms)),
         grants: grants.to_vec(),
     }
 }

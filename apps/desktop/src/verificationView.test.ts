@@ -498,6 +498,16 @@ test('ending with gaps keeps the gaps and says it is neither a pass nor a stage 
   assert.equal(reportView(view({ report: report() })).canEnd, false, 'nothing to accept when all passed');
   assert.equal(ended.canConfirm, true);
   assert.equal(reportView(view({ report: report() })).canConfirm, false);
+  const confirmedOnly = report({
+    conclusion: 'unverified',
+    gaps: ['script:test'],
+    items: [report().items[0]!, judgment({ conclusion: 'unverified', evidence: null })],
+  });
+  assert.equal(
+    reportView(view({ report: confirmedOnly })).canConfirm,
+    false,
+    'the requirement is already confirmed; a check is what is missing',
+  );
 });
 
 test('only the decisions that hold are offered', () => {
