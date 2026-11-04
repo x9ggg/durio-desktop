@@ -100,6 +100,25 @@ async fn fx_checked(self_check: bool) -> Fx {
     }
 }
 
+/// 用例在停止进程之前失败时，测试的运行时随之丢弃，执行监督器随句柄被强制结束，交互会话来不及收束而成为孤儿
+/// （票 65 诊断）：夹具按记录的组长收回仍未结束的实例（组与会话里的进程）。用例被外部强杀时仍会残留。
+impl Drop for Fx {
+    fn drop(&mut self) {
+        let platform = durio_platform::current();
+        let store = self.store.lock().unwrap_or_else(|e| e.into_inner());
+        for record in store.terminals(&self.workspace_id).unwrap_or_default() {
+            let instance = record.view.instance;
+            let (None, Some(leader)) = (instance.ended_at, instance.leader) else {
+                continue;
+            };
+            let _ = platform.signal_process_group(leader, durio_platform::GroupSignal::Kill);
+            for pid in platform.session_members(leader).unwrap_or_default() {
+                let _ = platform.signal_process(pid, durio_platform::GroupSignal::Kill);
+            }
+        }
+    }
+}
+
 fn pty(command: &str) -> StartTerminal {
     StartTerminal {
         command: command.into(),
@@ -713,7 +732,7 @@ async fn an_instance_still_running_when_the_app_quits_is_lost_for_that_reason_no
         .leader
         .unwrap();
 
-    fx.terminals.close();
+    fx.terminals.close().await;
     let ended = fx.ended(&started.session_id).await;
 
     let TerminalState::Lost { detail } = &ended.instance.state else {
@@ -1370,4 +1389,53 @@ fn a_listener_beyond_the_exception_is_unconfirmed_at_once_and_a_missing_one_only
         conclude(Err(beyond()), false, false),
         Check::Unconfirmed("在 0.0.0.0:5173 上监听".into())
     );
+}
+
+/// 宿主运行时结束（应用退出时 `Host::shutdown` 之后进程退出，或测试结束）而开发服务器仍在运行：先按应用退出的
+/// 顺序关闭终端（`Terminals::close`），再丢弃运行时。返回服务的组长与之后它是否还在；仍在时测试按组收回它。
+fn leader_after_the_runtime_ends(close_first: bool) -> (u32, bool) {
+    let runtime = tokio::runtime::Runtime::new().unwrap();
+    let (leader, fx) = runtime.block_on(async {
+        let fx = fx().await;
+        fx.write_server();
+        let port = free_port();
+        let started = fx
+            .start(service(
+                &format!("exec /usr/bin/perl serve.pl 127.0.0.1 {port}"),
+                port,
+            ))
+            .await;
+        let ready = fx
+            .until_service(&started.session_id, |s| {
+                matches!(s, ServiceState::Ready { .. })
+            })
+            .await;
+        if close_first {
+            fx.terminals.close().await;
+        }
+        (ready.instance.leader.unwrap(), fx)
+    });
+    drop(runtime);
+    let mut survived = true;
+    for _ in 0..120 {
+        if !alive(leader) {
+            survived = false;
+            break;
+        }
+        std::thread::sleep(Duration::from_millis(25));
+    }
+    if survived {
+        // 测试夹具自己收回，不留孤儿。
+        let _ = durio_platform::current()
+            .signal_process_group(leader, durio_platform::GroupSignal::Kill);
+    }
+    drop(fx);
+    (leader, survived)
+}
+
+#[test]
+fn a_dev_server_still_running_when_the_app_quits_is_collected_not_orphaned() {
+    let (leader, survived) = leader_after_the_runtime_ends(true);
+
+    assert!(!survived, "the server {leader} outlived the host");
 }

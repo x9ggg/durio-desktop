@@ -340,10 +340,18 @@ impl Terminals {
     }
 
     /// 应用退出：关闭全部实例的执行监督器（它们终止仍在运行的命令后退出），仍在运行的实例以此为由记为丢失。
-    pub fn close(&self) {
-        let mut live = unpoisoned(&self.live);
-        live.values().for_each(|l| l.supervisor.close_for(APP_QUIT));
-        live.clear();
+    /// 等各实例记下结局（监督器终止命令、宿主核对进程组）再返回：应用随即退出、运行时丢弃，未完成的收束会被
+    /// 打断——监督器随句柄被强制结束，来不及收束的交互会话成为孤儿（票 65 诊断）。最多等一次停止的宽限与余量。
+    pub async fn close(&self) {
+        let ended: Vec<watch::Receiver<bool>> = {
+            let mut live = unpoisoned(&self.live);
+            live.values().for_each(|l| l.supervisor.close_for(APP_QUIT));
+            live.drain().map(|(_, l)| l.ended).collect()
+        };
+        let all = futures_util::future::join_all(ended.into_iter().map(|mut ended| async move {
+            let _ = ended.wait_for(|e| *e).await;
+        }));
+        let _ = tokio::time::timeout(STOP_GRACE + KILL_WAIT + RESTART_MARGIN, all).await;
     }
 
     #[cfg(test)]

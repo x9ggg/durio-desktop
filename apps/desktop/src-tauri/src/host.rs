@@ -250,7 +250,7 @@ impl Host {
             gateway.shutdown().await;
         }
         self.runs.close_supervisors();
-        self.terminals.close();
+        self.terminals.close().await;
         self.area.exit_cleanly();
     }
 }
