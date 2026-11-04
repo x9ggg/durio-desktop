@@ -1,0 +1,31 @@
+
+running 1 test
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 99349 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway status: Connected { gateway_instance_id: "01a1a404-df06-760a-89ba-e40fef8d6e14", pid: 99358, protocol_version: 6, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+[durio] gateway 进程组 99358 收束：OnTerminate
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 10444 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway status: Connected { gateway_instance_id: "01a1a404-f062-74bf-9dc9-6fa55688bfe6", pid: 10451, protocol_version: 6, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+[durio] gateway 进程组 10451 收束：OnTerminate
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 22457 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway status: Connected { gateway_instance_id: "01a1a405-0493-72b5-98a1-998ca82f8bb2", pid: 22458, protocol_version: 6, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+[durio] gateway 进程组 22458 收束：OnTerminate
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 32612 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway status: Connected { gateway_instance_id: "01a1a405-162d-7202-920f-f338479fb2f8", pid: 32618, protocol_version: 6, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+[durio] gateway 进程组 32618 收束：OnTerminate
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 43682 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway status: Connected { gateway_instance_id: "01a1a405-29b2-74c4-a70f-9ac725192f33", pid: 43686, protocol_version: 6, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+[durio] gateway 进程组 43686 收束：OnTerminate
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 54725 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway status: Connected { gateway_instance_id: "01a1a405-3d92-71a5-8fe5-18f9c579cfed", pid: 54729, protocol_version: 6, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+[durio] gateway 进程组 54729 收束：OnTerminate
+test run_manager::tests::a_cancel_received_while_the_supervisor_fails_its_handshake_stays_on_the_call ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 518 filtered out; finished in 29.20s
+
+exit=0

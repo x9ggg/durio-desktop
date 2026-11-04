@@ -1,0 +1,10 @@
+08:57:28 load1=126.5 sandboxed first=0.386s second=0.045s no-fresh-file=0.046s
+08:57:28 load1=128.9 sandboxed first=0.461s second=0.057s no-fresh-file=0.033s
+08:57:29 load1=128.9 sandboxed first=0.417s second=0.034s no-fresh-file=0.029s
+08:57:29 load1=128.9 sandboxed first=0.293s second=0.032s no-fresh-file=0.022s
+08:57:29 load1=128.9 sandboxed first=0.302s second=0.053s no-fresh-file=0.050s
+08:57:30 load1=128.9 sandboxed first=0.372s second=0.025s no-fresh-file=0.019s
+08:57:30 load1=128.9 sandboxed first=0.300s second=0.029s no-fresh-file=0.025s
+08:57:30 load1=128.9 sandboxed first=0.298s second=0.026s no-fresh-file=0.024s
+08:57:31 load1=128.9 sandboxed first=0.279s second=0.038s no-fresh-file=0.031s
+08:57:31 load1=128.9 sandboxed first=0.315s second=0.023s no-fresh-file=0.018s

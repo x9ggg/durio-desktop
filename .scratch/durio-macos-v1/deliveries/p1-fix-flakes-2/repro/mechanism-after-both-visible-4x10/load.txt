@@ -1,0 +1,11 @@
+ 8:43  up 4 days, 13:39, 8 users, load averages: 75.22 82.10 80.67
+ 8:43  up 4 days, 13:39, 8 users, load averages: 75.22 82.10 80.67
+ 8:43  up 4 days, 13:39, 8 users, load averages: 72.24 81.37 80.42
+ 8:43  up 4 days, 13:39, 8 users, load averages: 72.24 81.37 80.42
+ 8:43  up 4 days, 13:39, 8 users, load averages: 70.06 80.76 80.22
+ 8:44  up 4 days, 13:39, 8 users, load averages: 70.06 80.76 80.22
+ 8:44  up 4 days, 13:39, 8 users, load averages: 68.21 80.20 80.02
+ 8:44  up 4 days, 13:39, 8 users, load averages: 68.21 80.20 80.02
+ 8:44  up 4 days, 13:40, 8 users, load averages: 66.11 79.57 79.80
+ 8:44  up 4 days, 13:40, 8 users, load averages: 66.11 79.57 79.80
+ 8:44  up 4 days, 13:40, 8 users, load averages: 63.14 78.73 79.50
