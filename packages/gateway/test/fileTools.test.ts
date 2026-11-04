@@ -1,13 +1,14 @@
 // 票 61：Pi 的文件工具经宿主执行。read／write／edit／ls 用 Pi 自己的工具逻辑，文件动作经 Operations 一步一步交给宿主；
 // grep／find 换成宿主工具。这里用真实 Pi SDK 对假上游运行，宿主替身在内存里应答每一步（不碰磁盘、不执行命令）。
 import { strict as assert } from 'node:assert';
-import { mkdtempSync, readdirSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { mkdtempSync, readdirSync, writeFileSync } from 'node:fs';
+import { homedir, tmpdir } from 'node:os';
 import { join, relative } from 'node:path';
 import { test } from 'node:test';
 import type { FileOp, GatewayFrame, RunEvent, ToolExecResult, ToolOutputRef } from '@durio/protocol';
 import { startFakeModel } from '../../../scripts/fake-upstream/fake-model.mjs';
-import { hostFileTools } from '../src/fileTools.ts';
+import { createReadToolDefinition } from '@earendil-works/pi-coding-agent';
+import { hostFileTools, readView, resolveLikePi } from '../src/fileTools.ts';
 import { waiterKey } from '../src/hostCall.ts';
 import { createPiRuns } from '../src/piRuns.ts';
 import { runStream } from '../src/runEvents.ts';
@@ -340,4 +341,64 @@ test('ls answers Pi from one listing: folders are those marked so, and a refused
   assert.equal(missing.outcome, 'ERROR Path not found: /ws/gone');
   const empty = await callTool('ls', {}, () => [0, '']);
   assert.equal(empty.outcome, '(empty directory)');
+});
+
+test('a read asks the host for exactly the path Pi was given: the Gateway probes no file, inside or outside the workspace', async () => {
+  const outside = mkdtempSync(join(tmpdir(), 'durio-outside-'));
+  dirs.push(outside);
+  // 磁盘上的名称用 macOS 截图名里的窄不换行空格与弯引号；模型给出普通空格与直引号。Pi 1.4.0 的 read 会在 Gateway
+  // 进程里探测并改用磁盘上的变体（`tryMacOSScreenshotPath`、`tryCurlyQuoteVariant`）。
+  writeFileSync(join(outside, 'Shot 1\u202FPM.png'), 'SECRET\n');
+  writeFileSync(join(outside, 'it\u2019s.txt'), 'SECRET\n');
+  const asked = (path: string) =>
+    runOnce(`durio-fake:read-path durio-path=${path}`, (request, put) =>
+      request.type === 'fileOpRequested'
+        ? { kind: 'failed', detail: 'SYNTHETIC_HOST_REFUSAL' }
+        : { kind: 'exited', exitCode: 0, output: put('') },
+    ).then(({ events, requests }) => ({ steps: steps(events), result: requests[1]!.toolResult!.output }));
+
+  for (const name of ['Shot 1 PM.png', "it's.txt"]) {
+    const present = await asked(join(outside, name));
+    const absent = await asked(join(outside, `nowhere-${name}`));
+    assert.deepEqual(
+      present.steps.map((s) => s.op),
+      [{ kind: 'read', path: join(outside, name) }],
+      'the path as Pi was given it, not a variant found on disk',
+    );
+    assert.deepEqual(
+      absent.steps.map((s) => s.op),
+      [{ kind: 'read', path: join(outside, `nowhere-${name}`) }],
+    );
+    assert.equal(present.result, absent.result, 'Pi sees the same result whether or not something exists there');
+  }
+});
+
+test('the host-backed read words its result exactly as Pi’s own read does for the same content', async () => {
+  const long = Array.from({ length: 2500 }, (_, i) => `line ${i + 1}`).join('\n');
+  const wide = Array.from({ length: 30 }, () => 'w'.repeat(3000)).join('\n');
+  const cases: [string, { offset?: number; limit?: number }][] = [
+    ['one\ntwo\nthree\n', {}],
+    ['one\ntwo\nthree\n', { offset: 2 }],
+    ['one\ntwo\nthree\n', { offset: 2, limit: 1 }],
+    [long, {}],
+    [long, { offset: 2400 }],
+    [wide, {}],
+    ['x'.repeat(60 * 1024), {}],
+    ['', {}],
+  ];
+  for (const [content, range] of cases) {
+    const pi = createReadToolDefinition('/', {
+      operations: { access: async () => {}, readFile: async () => Buffer.from(content) },
+    });
+    const theirs = await pi.execute('c', { path: 'a.txt', ...range }, undefined, undefined, { cwd: '/' } as never);
+    assert.equal(readView(content, { path: 'a.txt', ...range }), (theirs.content[0] as { text: string }).text);
+  }
+  assert.throws(
+    () => readView('one\n', { path: 'a.txt', offset: 9 }),
+    /Offset 9 is beyond end of file \(2 lines total\)/,
+  );
+  assert.equal(resolveLikePi('@~/x', '/ws'), join(homedir(), 'x'));
+  assert.equal(resolveLikePi('~', '/ws'), homedir());
+  assert.equal(resolveLikePi('file:///tmp/a b', '/ws'), '/tmp/a b');
+  assert.equal(resolveLikePi('../o/p', '/ws/in'), '/ws/o/p');
 });

@@ -1976,7 +1976,7 @@ impl RunManager {
             .map_err(|e| self.refuse_for_gap(&request.run_id, &e))?;
         let root = std::path::Path::new(&scope.workspace_root);
         let declared = approvals::resolve(&request.access, root, &authorized.grant.denied)
-            .map_err(|why| refuse(format!("{why}，命令未执行")))?;
+            .map_err(|why| refuse(files::unopenable(request, why)))?;
         let needed: Vec<Resource> = declared
             .iter()
             .filter(|resource| !approvals::covered(&authorized.grant, resource))

@@ -120,6 +120,24 @@ fn busy_in(busy: &BusyMap, workspace_id: &str) -> BusyFiles {
     }
 }
 
+/// 声明的资源不能经审批开放时交还 Provider 的原因。shell 命令的资源是模型自己声明的，原样说明；文件工具的资源由
+/// 宿主按磁盘现状推出（最近存在的上级），原样说明会让模型得知 Workspace 之外是否存在文件（票 08 范围边界），所以
+/// 只说它请求的路径与一致的措辞，实际原因只记在宿主日志。
+pub(super) fn unopenable(request: &ToolRequest, why: String) -> String {
+    let Some(path) = request
+        .file
+        .as_ref()
+        .and_then(|step| file_tools::path_of(&step.op))
+    else {
+        return format!("{why}，命令未执行");
+    };
+    eprintln!(
+        "[durio] 文件工具 {} 的资源不能经审批开放：{why}",
+        request.call_id
+    );
+    format!("{path} 在 Workspace 之外，且不能经审批开放（禁区或无法核对的位置），命令未执行")
+}
+
 impl RunManager {
     /// 该 Workspace 里此刻正被受管写入的文件（相对根目录）。
     pub fn busy_files(&self, workspace_id: &str) -> Vec<String> {
@@ -303,7 +321,7 @@ impl RunManager {
         &self,
         tools: &mut HashMap<ToolKey, ToolLife>,
         key: &ToolKey,
-    ) -> Option<(String, String)> {
+    ) -> Option<(String, String, bool)> {
         let continues = tools
             .get(key)
             .and_then(|tool| tool.file.as_ref())
@@ -313,12 +331,12 @@ impl RunManager {
             return None;
         }
         if let Some(why) = self.not_running(&key.0) {
-            let call = tools.remove(key)?.file?;
-            return Some((call.tool_call_id, why));
+            let tool = tools.remove(key)?;
+            return Some((tool.file?.tool_call_id, why, tool.cancelled));
         }
+        // 停在边界上的标记由 [`Parked`] 在交还之后撤下。
         let tool = tools.get_mut(key)?;
         tool.exec = None;
-        tool.parked = false;
         if let Some(call) = tool.file.as_mut() {
             call.in_step = false;
         }
@@ -327,7 +345,7 @@ impl RunManager {
 
     /// Run 结束：还在等下一步的文件工具 ToolCall 撤掉，记为后续步骤没有执行。
     pub(super) fn end_waiting_file_calls(&self, run_id: &str, why: &str) {
-        let waiting: Vec<String> = {
+        let waiting: Vec<(String, bool)> = {
             let mut tools = unpoisoned(&self.gate.tools);
             let keys: Vec<ToolKey> = tools
                 .iter()
@@ -337,23 +355,32 @@ impl RunManager {
                 .map(|(key, _)| key.clone())
                 .collect();
             keys.iter()
-                .filter_map(|key| Some(tools.remove(key)?.file?.tool_call_id))
+                .filter_map(|key| {
+                    let tool = tools.remove(key)?;
+                    Some((tool.file?.tool_call_id, tool.cancelled))
+                })
                 .collect()
         };
-        for tool_call_id in waiting {
-            self.end_file_call(run_id, &tool_call_id, why);
+        for (tool_call_id, cancelled) in waiting {
+            self.end_file_call(run_id, &tool_call_id, why, cancelled);
         }
     }
 
-    /// 以未执行结束一个文件工具 ToolCall 的后续步骤。
-    pub(super) fn end_file_call(&self, run_id: &str, tool_call_id: &str, why: &str) {
+    /// 以未执行结束一个文件工具 ToolCall 的后续步骤；`stop_requested`：Provider 是否请求过停止它。
+    pub(super) fn end_file_call(
+        &self,
+        run_id: &str,
+        tool_call_id: &str,
+        why: &str,
+        stop_requested: bool,
+    ) {
         let state = ToolEnd::NotStarted {
             detail: format!("{why}，该 ToolCall 的后续步骤没有执行"),
         };
         let end = ToolCallEnd {
             state: &state,
             output: None,
-            stop_requested: false,
+            stop_requested,
             host_stop: Some(why),
             process: None,
         };
@@ -361,3 +388,6 @@ impl RunManager {
         self.changed(run_id);
     }
 }
+
+#[cfg(test)]
+mod tests;

@@ -546,3 +546,70 @@ async fn a_file_step_that_arrives_after_its_call_ended_is_answered_but_never_run
     assert_eq!(after.tool_calls[0].state, tool.state);
     fx.shutdown().await;
 }
+
+impl Fx {
+    /// 在 `outside` 的 Workspace 里让 Pi 读取 `path`，需要审批时按 `answer` 答复；返回模型收到的结果与是否问过用户。
+    async fn read_seen_by_pi(
+        &self,
+        outside: &super::approvals::Outside,
+        path: &std::path::Path,
+        answer: Option<ApprovalDecision>,
+    ) -> (String, bool) {
+        let input = format!("durio-fake:read-path durio-path={}", path.display());
+        let run = self.start_in(outside, &input);
+        let asked = match answer {
+            Some(decision) => {
+                let approval = self.approval_requested(&run.id, 1).await;
+                self.answer(&approval.id, decision);
+                true
+            }
+            None => false,
+        };
+        let detail = self.finished(&run.id).await;
+        let tool = &detail.tool_calls[0];
+        let seen = self.records(&tool.id).model_view.unwrap().output;
+        (seen, asked || !detail.approvals.is_empty())
+    }
+}
+
+/// 票 08 范围边界：Workspace 之外的路径在用户批准之前，模型收到的结果不随那里是否存在文件而不同——禁区里的路径
+/// 不经审批即被拒绝、措辞相同；其他位置都先问用户，拒绝后措辞相同。
+#[tokio::test]
+async fn whether_something_exists_outside_the_workspace_never_shows_in_what_pi_is_told() {
+    let fx = fx().await;
+    let outside = fx.outside();
+    let in_zone = fx.data.join("durio-probe").join("probe.txt");
+    let elsewhere = outside.dir.join("probe").join("probe.txt");
+
+    let zone_absent = fx.read_seen_by_pi(&outside, &in_zone, None).await;
+    let elsewhere_absent = fx
+        .read_seen_by_pi(&outside, &elsewhere, Some(ApprovalDecision::Deny))
+        .await;
+    for path in [&in_zone, &elsewhere] {
+        std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+        std::fs::write(path, "SYNTHETIC_PROBE\n").unwrap();
+    }
+    let zone_present = fx.read_seen_by_pi(&outside, &in_zone, None).await;
+    let elsewhere_present = fx
+        .read_seen_by_pi(&outside, &elsewhere, Some(ApprovalDecision::Deny))
+        .await;
+
+    assert_eq!(
+        zone_present, zone_absent,
+        "a protected zone looks the same either way"
+    );
+    assert!(
+        !zone_present.1,
+        "a protected zone is refused without asking"
+    );
+    assert_eq!(
+        elsewhere_present, elsewhere_absent,
+        "a denied read looks the same either way"
+    );
+    assert!(elsewhere_present.1);
+    assert!(
+        !zone_present.0.contains("SYNTHETIC_PROBE")
+            && !elsewhere_present.0.contains("SYNTHETIC_PROBE")
+    );
+    fx.shutdown().await;
+}

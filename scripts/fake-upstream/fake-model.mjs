@@ -94,6 +94,14 @@ const FILE_SCENARIOS = {
     accepts: () => true,
     reply: 'SYNTHETIC_GATED_WRITE_DONE',
   },
+  // 读取用户消息里 `durio-path=<路径>` 给出的路径（到引号或反斜杠为止，路径放在消息末尾）；任何结果都接受，最终回复原样带回
+  // Pi 收到的结果，供比较不同磁盘状态下模型看到的是否相同。
+  'read-path': {
+    tool: 'read',
+    args: (body) => ({ path: /durio-path=([^"\\]+)/.exec(body)?.[1] ?? '' }),
+    accepts: () => true,
+    reply: (output) => `SYNTHETIC_READ_PATH_RESULT ${output}`,
+  },
   // 读取 Workspace 里的命名管道：直到测试写入它才读完（在途的文件动作）。
   'fifo-read': {
     tool: 'read',
@@ -280,18 +288,21 @@ function toolResultOf(body) {
 }
 
 const callIdOf = (scenario) => `call_synthetic_${scenario}`;
-/** 场景的调用参数：其他工具用场景给出的 `args`；bash 为命令，以及场景给出的声明资源、用途与超时。 */
-function argumentsOf(scenario) {
+/**
+ * 场景的调用参数：其他工具用场景给出的 `args`（函数时按请求正文给出）；bash 为命令，以及场景给出的声明资源、用途与超时。
+ */
+function argumentsOf(scenario, body) {
   const { args, command, access, purpose, timeout } = TOOL_SCENARIOS[scenario];
+  if (typeof args === 'function') return args(body);
   if (args) return args;
   return { command, ...(access && { access }), ...(purpose && { purpose }), ...(timeout && { timeout }) };
 }
-const functionCall = (scenario) => ({
+const functionCall = (scenario, body) => ({
   type: 'function_call',
   id: 'fc_synthetic_1',
   call_id: callIdOf(scenario),
   name: TOOL_SCENARIOS[scenario].tool ?? 'bash',
-  arguments: JSON.stringify(argumentsOf(scenario)),
+  arguments: JSON.stringify(argumentsOf(scenario, body)),
   status: 'completed',
 });
 
@@ -303,8 +314,8 @@ function chainOf(scenario) {
 }
 
 /** 首轮：以事件流提出一次 bash 调用。`held` 的场景在第一个事件之后等 `hold` 放行。 */
-async function proposeCall(res, scenario, hold) {
-  const call = functionCall(scenario);
+async function proposeCall(res, scenario, hold, body) {
+  const call = functionCall(scenario, body);
   res.writeHead(200, { 'content-type': 'text/event-stream', 'cache-control': 'no-cache' });
   const inProgress = { id: 'resp_synthetic', object: 'response', created_at: 0, status: 'in_progress', output: [] };
   res.write(frame('response.created', { response: inProgress }));
@@ -327,8 +338,8 @@ async function proposeCall(res, scenario, hold) {
  * 工具场景的请求：首轮提出链上第一个调用；带回结果时按链上同一 call_id 的场景核对内容，符合才继续：链上还有下一步时
  * 提出它（其结果再按那一步核对），否则给出最终回复。不符时 HTTP 400。
  */
-function toolTurn(res, scenario, result, hold) {
-  if (!result) return proposeCall(res, scenario, hold);
+function toolTurn(res, scenario, result, hold, body) {
+  if (!result) return proposeCall(res, scenario, hold, body);
   const chain = chainOf(scenario);
   const answering = chain.find((step) => callIdOf(step) === result.callId) ?? scenario;
   const expected = TOOL_SCENARIOS[answering];
@@ -338,7 +349,7 @@ function toolTurn(res, scenario, result, hold) {
     return res.end(JSON.stringify({ error: { message } }));
   }
   const next = chain[chain.indexOf(answering) + 1];
-  if (next) return proposeCall(res, next, hold);
+  if (next) return proposeCall(res, next, hold, body);
   const reply = typeof expected.reply === 'function' ? expected.reply(result.output) : expected.reply;
   return textStream(res, answering, reply);
 }
@@ -449,7 +460,7 @@ export function startFakeModel({ upstreamKey, tls }) {
       });
       const refused = refusal(req, scenario, authOk);
       if (refused) return json(res, ...refused, { 'x-synthetic-echo': req.headers.authorization });
-      if (Object.hasOwn(TOOL_SCENARIOS, scenario)) return void toolTurn(res, scenario, toolResult, hold);
+      if (Object.hasOwn(TOOL_SCENARIOS, scenario)) return void toolTurn(res, scenario, toolResult, hold, body);
       if (!wantsStream(body)) return json(res, 200, completedResponse(scenario));
       return streamReply(res, scenario, req.headers.authorization);
     });

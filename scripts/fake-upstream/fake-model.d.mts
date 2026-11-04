@@ -6,7 +6,7 @@ export declare const TOOL_SCENARIOS: Record<
     /** Pi 的工具名；没有时为 bash（以 `command` 等组成参数）。 */
     tool?: string;
     /** 非 bash 工具的调用参数。 */
-    args?: Record<string, unknown>;
+    args?: Record<string, unknown> | ((body: string) => Record<string, unknown>);
     command?: string;
     access?: { path: string; action: 'read' | 'write' }[];
     purpose?: string;

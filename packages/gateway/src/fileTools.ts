@@ -4,8 +4,12 @@
 // - grep／find 整体换成宿主工具：Pi 1.4.0 的 grep 无条件调用本地 rg 且会下载，find 未给 glob 时调用本地 fd。
 // - 同一 ToolCall 的步骤依次编号，前一步有回复后才发下一步；最后一步标为 `last`，宿主据此结束该 ToolCall。
 //   edit 先读（不是最后一步）再写；Pi 在写之前放弃时补发 `abandon` 结束它，Pi 进入下一步之前宿主已记下结局。
-// - Pi 的 read 解析 macOS 文件名变体时会在 Gateway 进程里检查路径是否存在（只看存在，不读内容）；内容一律经宿主。
-import { basename, dirname, resolve as resolvePath } from 'node:path';
+// - read 不用 Pi 的执行：Pi 1.4.0 的 read 解析 macOS 文件名变体时会在 Gateway 进程里探测路径是否存在并改用磁盘上的
+//   变体，Workspace 之外也一样，模型可经宿主的答复得知那里有什么（票 08 范围边界）。这里按 Pi 的规则（`@` 前缀、
+//   Unicode 空格、`~`、`file://`）只在字符串上解析路径，原样交给宿主，再按 Pi 的规则分行、截断与提示续读。
+import { homedir } from 'node:os';
+import { basename, dirname, join, resolve as resolvePath } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import {
   DEFAULT_MAX_BYTES,
   createEditToolDefinition,
@@ -21,7 +25,7 @@ import {
   type AgentToolResult,
   type EditOperations,
   type LsOperations,
-  type ReadOperations,
+  type TruncationResult,
   type ToolDefinition,
   type WriteOperations,
 } from '@earendil-works/pi-coding-agent';
@@ -137,15 +141,50 @@ function hosted(
   });
 }
 
-/** read：一步读出全部内容，之后 Pi 自己截断、按行号给出。 */
-function readOps(steps: HostSteps): ReadOperations {
-  let content: Buffer | undefined;
-  return {
-    access: async (path) => {
-      content = await steps.run({ kind: 'read', path }, true);
-    },
-    readFile: async () => content!,
-  };
+/** 与 Pi 的 `resolveToCwd` 相同的字符串解析：去掉 `@` 前缀、Unicode 空格换成空格、展开 `~` 与 `file://`；不访问文件系统。 */
+export function resolveLikePi(path: string, cwd: string): string {
+  let normalized = path.replace(UNICODE_SPACES, ' ');
+  if (normalized.startsWith('@')) normalized = normalized.slice(1);
+  if (normalized === '~') return homedir();
+  if (normalized.startsWith('~/')) normalized = join(homedir(), normalized.slice(2));
+  if (normalized.startsWith('file://')) normalized = fileURLToPath(normalized);
+  return resolvePath(cwd, normalized);
+}
+
+const UNICODE_SPACES = /[\u00A0\u2000-\u200A\u202F\u205F\u3000]/g;
+
+type ReadInput = { path: string; offset?: number; limit?: number };
+
+/** read：一步读出全部内容（宿主执行），再按 Pi 1.4.0 read 的文本规则给出。 */
+async function read(steps: HostSteps, input: ReadInput, cwd: string) {
+  const bytes = await steps.run({ kind: 'read', path: resolveLikePi(input.path, cwd) }, true);
+  return text(readView(bytes.toString('utf8'), input));
+}
+
+/** 与 Pi 1.4.0 read 的文本分支相同：`offset`（从 1 起）与 `limit` 选行，按行数与字节上限截断并提示怎样续读。 */
+export function readView(content: string, { path, offset, limit }: ReadInput): string {
+  const lines = content.split('\n');
+  const start = offset ? Math.max(0, offset - 1) : 0;
+  if (start >= lines.length) throw new Error(`Offset ${offset} is beyond end of file (${lines.length} lines total)`);
+  const end = limit === undefined ? lines.length : Math.min(start + limit, lines.length);
+  const truncation = truncateHead(lines.slice(start, end).join('\n'));
+  const first = start + 1;
+  if (truncation.firstLineExceedsLimit) {
+    const size = formatSize(Buffer.byteLength(lines[start]!, 'utf-8'));
+    return `[Line ${first} is ${size}, exceeds ${formatSize(DEFAULT_MAX_BYTES)} limit. Use bash: sed -n '${first}p' ${path} | head -c ${DEFAULT_MAX_BYTES}]`;
+  }
+  if (truncation.truncated) return `${truncation.content}\n\n[${shown(first, truncation, lines.length)}]`;
+  if (end < lines.length) {
+    return `${truncation.content}\n\n[${lines.length - end} more lines in file. Use offset=${end + 1} to continue.]`;
+  }
+  return truncation.content;
+}
+
+/** 截断时的续读提示。 */
+function shown(first: number, truncation: TruncationResult, total: number): string {
+  const last = first + truncation.outputLines - 1;
+  const limit = truncation.truncatedBy === 'lines' ? '' : ` (${formatSize(DEFAULT_MAX_BYTES)} limit)`;
+  return `Showing lines ${first}-${last} of ${total}${limit}. Use offset=${last + 1} to continue.`;
 }
 
 /** edit：先读（不是最后一步），Pi 算出替换后的全文再写回（最后一步，宿主核对文件仍是读到的内容）。 */
@@ -259,7 +298,7 @@ async function find(steps: HostSteps, input: FindInput, resolve: (path: string |
  * `link` 与 bash 共用本 Run 的事件流、等待表与输出取回。
  */
 export function hostFileTools(cwd: string, link: HostLink): AnyTool[] {
-  const resolve = (path: string | undefined) => resolvePath(cwd, path || '.');
+  const resolve = (path: string | undefined) => resolveLikePi(path || '.', cwd);
   const pi =
     <Ops>(
       create: (cwd: string, options?: { operations?: Ops }) => Pick<AnyTool, 'execute'>,
@@ -270,7 +309,7 @@ export function hostFileTools(cwd: string, link: HostLink): AnyTool[] {
   const grepShape = createGrepToolDefinition(cwd);
   const findShape = createFindToolDefinition(cwd);
   return [
-    hosted(createReadToolDefinition(cwd), 'read', link, pi(createReadToolDefinition, readOps)),
+    hosted(createReadToolDefinition(cwd), 'read', link, (steps, [, input]) => read(steps, input as ReadInput, cwd)),
     hosted(createWriteToolDefinition(cwd), 'write', link, pi(createWriteToolDefinition, writeOps)),
     hosted(createEditToolDefinition(cwd), 'edit', link, pi(createEditToolDefinition, editOps)),
     hosted(createLsToolDefinition(cwd), 'ls', link, pi(createLsToolDefinition, lsOps)),

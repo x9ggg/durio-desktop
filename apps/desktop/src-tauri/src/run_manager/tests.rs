@@ -3469,6 +3469,7 @@ async fn a_batch_result_is_recorded_before_the_next_overlapping_writer_takes_own
 }
 
 mod approvals;
+mod controls;
 mod files;
 mod pause;
 mod replay;
