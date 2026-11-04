@@ -6,7 +6,8 @@
 //!   换端口要以新端口重新启动，新端口才有例外。
 //! - 就绪不凭端口上有人监听：监听要属于这个实例的会话里的进程、在 loopback 地址上，宿主再经该地址得到 HTTP
 //!   应答。Seatbelt 不能区分 loopback 与通配地址，监听在其他网络接口上由这里核对出来，不算就绪。
-//! - 核对期限内未就绪为启动中；之后、或就绪后核对不再成立时为未确认，并继续核对。首次就绪的实际地址记入核心库。
+//! - 核对期限内未就绪为启动中；之后、或就绪后核对不再成立时为未确认，并继续核对；监听越出例外立即为未确认。
+//!   就绪之后只核对监听归属，不再发 HTTP 请求。首次就绪的实际地址记入核心库。
 
 use std::net::{Ipv4Addr, Ipv6Addr, SocketAddr};
 use std::sync::{Arc, Mutex};
@@ -120,13 +121,8 @@ impl Watch {
         let since = Instant::now();
         let mut ready = false;
         loop {
-            let check = match probe(&platform, self.leader, self.port).await {
-                Ok(address) => Check::Ready(address),
-                Err(detail) if ready || since.elapsed() >= READY_DEADLINE => {
-                    Check::Unconfirmed(detail)
-                }
-                Err(_) => Check::Checking,
-            };
+            let found = probe(&platform, self.leader, self.port, ready).await;
+            let check = conclude(found, ready, since.elapsed() >= READY_DEADLINE);
             if let Check::Ready(address) = check
                 && !ready
             {
@@ -166,30 +162,66 @@ impl Watch {
     }
 }
 
-/// 本实例在 `port` 上的 loopback 监听，且经它得到了 HTTP 应答；否则为缺了哪一项。
-async fn probe(platform: &impl Platform, leader: u32, port: u16) -> Result<SocketAddr, String> {
+/// 核对不成立：缺了哪一项。`beyond`：监听已越出本机例外，不是还没起来。
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(super) struct NotReady {
+    pub detail: String,
+    pub beyond: bool,
+}
+
+impl NotReady {
+    fn missing(detail: String) -> Self {
+        Self {
+            detail,
+            beyond: false,
+        }
+    }
+}
+
+/// 一次核对的结论：`ready`——之前已就绪过；`overdue`——已过核对期限。
+pub(super) fn conclude(found: Result<SocketAddr, NotReady>, ready: bool, overdue: bool) -> Check {
+    match found {
+        Ok(address) => Check::Ready(address),
+        Err(not) if not.beyond || ready || overdue => Check::Unconfirmed(not.detail),
+        Err(_) => Check::Checking,
+    }
+}
+
+/// 本实例在 `port` 上的 loopback 监听，且经它得到了 HTTP 应答；否则为缺了哪一项。已就绪过（`answered`）
+/// 之后只核对监听仍属于本实例，不再向服务发请求。
+async fn probe(
+    platform: &impl Platform,
+    leader: u32,
+    port: u16,
+    answered: bool,
+) -> Result<SocketAddr, NotReady> {
     let address = owned(platform, leader, port)?;
-    answers(address).await?;
+    if !answered {
+        answers(address).await.map_err(NotReady::missing)?;
+    }
     Ok(address)
 }
 
 /// 本实例会话里的进程在 `port` 上的监听地址（同时有 v4 与 v6 时取 v4）。监听在 loopback 之外不算。
-fn owned(platform: &impl Platform, leader: u32, port: u16) -> Result<SocketAddr, String> {
-    let unseen = |e: std::io::Error| format!("无法查看本实例进程的监听：{e}");
+fn owned(platform: &impl Platform, leader: u32, port: u16) -> Result<SocketAddr, NotReady> {
+    let unseen = |e: std::io::Error| NotReady::missing(format!("无法查看本实例进程的监听：{e}"));
     let mut addresses = Vec::new();
     for pid in platform.session_members(leader).map_err(unseen)? {
         let listening = platform.listening_sockets(pid).map_err(unseen)?;
         addresses.extend(listening.into_iter().filter(|a| a.port() == port));
     }
     if let Some(open) = addresses.iter().find(|a| !a.ip().is_loopback()) {
-        return Err(format!(
-            "本实例在 {open} 上监听，超出本机例外（对其他网络接口开放）；请让它只监听 127.0.0.1 或 localhost"
-        ));
+        return Err(NotReady {
+            detail: format!(
+                "本实例在 {open} 上监听，超出本机例外（对其他网络接口开放）；请让它只监听 127.0.0.1 或 localhost"
+            ),
+            beyond: true,
+        });
     }
     addresses
         .into_iter()
         .min_by_key(SocketAddr::is_ipv6)
-        .ok_or_else(|| format!("本实例的进程没有在端口 {port} 上监听"))
+        .ok_or_else(|| NotReady::missing(format!("本实例的进程没有在端口 {port} 上监听")))
 }
 
 /// 经 `address` 发一个 HTTP 请求，应答以 `HTTP/` 开头。

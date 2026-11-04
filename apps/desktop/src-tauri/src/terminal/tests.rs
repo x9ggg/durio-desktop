@@ -861,8 +861,8 @@ async fn an_instance_that_never_started_does_not_occupy_its_session() {
 
 // ---- 开发服务器（票 65） ----
 
-/// 合成的开发服务器：在 `$1:$2` 监听，对每个连接回一个 HTTP 应答；Workspace 里出现 `stop-serving` 后，下一个
-/// 连接应答完即正常退出。只用系统自带的 perl，不联网、不装依赖。
+/// 合成的开发服务器：在 `$1:$2` 监听，对每个连接读一行请求、在 stdout 记一行 `request` 并回一个 HTTP 应答；
+/// Workspace 里出现 `stop-serving` 后，下一个连接应答完即正常退出。只用系统自带的 perl，不联网、不装依赖。
 const SERVE_PL: &str = r#"use IO::Socket::INET;
 my $s = IO::Socket::INET->new(LocalAddr => $ARGV[0], LocalPort => $ARGV[1], Listen => 5, ReuseAddr => 1)
     or die "listen: $!\n";
@@ -870,6 +870,8 @@ print "listening on $ARGV[0]:$ARGV[1]\n";
 STDOUT->flush;
 while (my $c = $s->accept) {
     my $request = <$c>;
+    print "request\n";
+    STDOUT->flush;
     print $c "HTTP/1.0 200 OK\r\nContent-Length: 2\r\n\r\nok";
     close $c;
     exit 0 if -e "stop-serving";
@@ -991,11 +993,31 @@ async fn a_dev_server_is_ready_only_once_its_own_listener_answers_and_the_browse
             .count()
     };
     let steady = changes();
+    let requests = || {
+        fx.text(&instance, OutputStream::Stdout)
+            .matches("request")
+            .count()
+    };
+    let asked = requests();
     tokio::time::sleep(Duration::from_millis(500)).await;
     assert_eq!(changes(), steady, "a steady ready check notified again");
+    // 就绪之后只核对监听归属，不再向服务发请求（否则开发服务器的日志被核对请求淹没）。
+    assert_eq!(requests(), asked, "the ready server kept being asked");
 
     // 就绪后自行退出：服务状态与实例的实际结局一致，记下的就绪地址仍在，浏览器不再为它打开。
     std::fs::write(fx.workspace.join("stop-serving"), "").unwrap();
+    // 像浏览器一样再请求一次：合成服务应答完这个请求就退出。
+    let last = tokio::task::spawn_blocking(move || {
+        use std::io::{Read, Write};
+        let mut stream = std::net::TcpStream::connect(("127.0.0.1", port)).unwrap();
+        stream.write_all(b"GET / HTTP/1.0\r\n\r\n").unwrap();
+        let mut text = String::new();
+        let _ = stream.read_to_string(&mut text);
+        text
+    })
+    .await
+    .unwrap();
+    assert!(last.ends_with("ok"), "{last}");
     let ended = fx.ended(&session).await;
     let after = fx.terminals.open_service(&instance);
 
@@ -1264,5 +1286,88 @@ fn the_service_state_follows_the_instances_real_end_before_any_check() {
         ServiceState::Unconfirmed {
             detail: "宿主已重新启动".into()
         }
+    );
+}
+
+/// 只应答一次就关掉监听、进程继续运行的服务。
+const SERVE_ONCE_PL: &str = r#"use IO::Socket::INET;
+my $s = IO::Socket::INET->new(LocalAddr => "127.0.0.1", LocalPort => $ARGV[0], Listen => 5, ReuseAddr => 1)
+    or die "listen: $!\n";
+my $c = $s->accept;
+my $request = <$c>;
+print $c "HTTP/1.0 200 OK\r\nContent-Length: 2\r\n\r\nok";
+close $c;
+close $s;
+sleep 30;
+"#;
+
+#[tokio::test]
+async fn a_ready_server_whose_listener_goes_away_is_unconfirmed_at_once_and_never_starting_again() {
+    let fx = fx().await;
+    std::fs::write(fx.workspace.join("serve-once.pl"), SERVE_ONCE_PL).unwrap();
+    let port = free_port();
+    let started = fx
+        .start(service(
+            &format!("exec /usr/bin/perl serve-once.pl {port}"),
+            port,
+        ))
+        .await;
+    let session = started.session_id.clone();
+
+    // 逐次读回状态，直到未确认：就绪之后不能再回到启动中（核对期限只管从未就绪的实例）。
+    let mut seen = Vec::new();
+    for _ in 0..4000 {
+        let state = fx.service_state(&session);
+        if seen.last() != Some(&state) {
+            seen.push(state.clone());
+        }
+        if matches!(state, ServiceState::Unconfirmed { .. }) {
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(5)).await;
+    }
+    fx.terminals.stop(&started.instance.instance_id);
+    fx.ended(&session).await;
+
+    let ready = seen
+        .iter()
+        .position(|s| matches!(s, ServiceState::Ready { .. }))
+        .unwrap_or_else(|| panic!("never ready: {seen:?}"));
+    assert!(
+        seen[ready..].iter().all(|s| *s != ServiceState::Starting),
+        "{seen:?}"
+    );
+    let Some(ServiceState::Unconfirmed { detail }) = seen.last() else {
+        panic!("{seen:?}")
+    };
+    assert!(detail.contains("没有在端口"), "{detail}");
+}
+
+#[test]
+fn a_listener_beyond_the_exception_is_unconfirmed_at_once_and_a_missing_one_only_when_overdue() {
+    use super::service::{Check, NotReady, conclude};
+    let address = "127.0.0.1:5173".parse().unwrap();
+    let missing = || NotReady {
+        detail: "没有监听".into(),
+        beyond: false,
+    };
+    let beyond = || NotReady {
+        detail: "在 0.0.0.0:5173 上监听".into(),
+        beyond: true,
+    };
+
+    assert_eq!(conclude(Ok(address), false, false), Check::Ready(address));
+    assert_eq!(conclude(Err(missing()), false, false), Check::Checking);
+    assert_eq!(
+        conclude(Err(missing()), false, true),
+        Check::Unconfirmed("没有监听".into())
+    );
+    assert_eq!(
+        conclude(Err(missing()), true, false),
+        Check::Unconfirmed("没有监听".into())
+    );
+    assert_eq!(
+        conclude(Err(beyond()), false, false),
+        Check::Unconfirmed("在 0.0.0.0:5173 上监听".into())
     );
 }
