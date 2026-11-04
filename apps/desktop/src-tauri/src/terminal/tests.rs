@@ -721,13 +721,29 @@ async fn a_collection_reported_while_its_session_still_runs_is_recorded_as_uncon
     let started = fx.start(pipes("exit 0")).await;
     let session = started.session_id.clone();
     fx.ended(&session).await;
-    // 会话首进程是测试自己拉起、开了新会话的进程；它还在运行，回报却说已收束。
+    // 会话首进程是测试自己拉起、开了新会话的 sh：它把一个 sleep 放进另一个进程组后自己退出。
+    // 组长的进程组已空，会话里却仍有进程在运行，回报却说已收束。
+    let dir = tempfile::tempdir().unwrap();
+    let marker = dir.path().join("job.pid");
+    let script = format!(
+        "/usr/bin/perl -e \"setpgrp(0,0); open(F,'>{}'); print F \\$\\$; close F; sleep 60\" &",
+        marker.display()
+    );
     let (_keep, pass) = std::io::pipe().unwrap();
-    let mut command = tokio::process::Command::new("/bin/sleep");
-    command.arg("60");
+    let mut command = tokio::process::Command::new("/bin/sh");
+    command.args(["-c", &script]);
     durio_platform::current().own_session(&mut command, false, pass.into());
-    let mut straggler = command.spawn().unwrap();
-    let leader = straggler.id().unwrap();
+    let mut first_of_session = command.spawn().unwrap();
+    let leader = first_of_session.id().unwrap();
+    first_of_session.wait().await.unwrap();
+    let job: u32 = loop {
+        if let Ok(text) = std::fs::read_to_string(&marker)
+            && !text.is_empty()
+        {
+            break text.trim().parse().unwrap();
+        }
+        tokio::time::sleep(Duration::from_millis(10)).await;
+    };
     let grant = fx
         .store
         .lock()
@@ -766,12 +782,20 @@ async fn a_collection_reported_while_its_session_still_runs_is_recorded_as_uncon
 
     let recorded = fx.view(&session).instance.collection;
     assert!(
-        matches!(&recorded, Some(ProcessCollection::Pending { running, .. }) if running.contains(&leader)),
+        matches!(&recorded, Some(ProcessCollection::Pending { running, .. }) if running.contains(&job)),
         "{recorded:?}"
     );
+    // 组长的进程组早已空了：只看进程组就会马上记为已收束。
+    tokio::time::sleep(SETTLE_PROBE * 6).await;
+    assert!(matches!(
+        fx.view(&session).instance.collection,
+        Some(ProcessCollection::Pending { .. })
+    ));
     assert!(fx.terminals.restart(&session, None).await.is_err());
 
-    straggler.kill().await.unwrap();
+    durio_platform::current()
+        .signal_process(job, durio_platform::GroupSignal::Kill)
+        .unwrap();
     fx.until(&session, |v| {
         matches!(
             v.instance.collection,
