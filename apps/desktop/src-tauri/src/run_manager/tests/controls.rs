@@ -92,15 +92,7 @@ impl Table {
 
     /// 一个停在模型调用上的 Run（Pi 在等响应），返回它与那次模型调用。
     async fn live_run(&self) -> (String, String) {
-        let run = self.fx.start_in(&self.outside, "durio-fake:model-held");
-        for _ in 0..400 {
-            let detail = self.fx.manager.run_detail(&run.id).unwrap().unwrap();
-            if let Some(request) = detail.model_requests.first() {
-                return (run.id, request.id.clone());
-            }
-            tokio::time::sleep(Duration::from_millis(25)).await;
-        }
-        panic!("the held model request was never recorded");
+        self.fx.held_run(&self.outside).await
     }
 
     /// 把 `tool` 的一次请求交给宿主（Workspace 内，或 `outside` 时在它之外）。

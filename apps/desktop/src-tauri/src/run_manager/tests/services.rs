@@ -282,15 +282,7 @@ impl<'a> Asking<'a> {
 
     /// 一个停在模型调用上的 Run，返回它与那次模型调用。
     async fn live_run(&self) -> (String, String) {
-        let run = self.fx.start_in(&self.outside, "durio-fake:model-held");
-        for _ in 0..400 {
-            let detail = self.fx.manager.run_detail(&run.id).unwrap().unwrap();
-            if let Some(request) = detail.model_requests.first() {
-                return (run.id, request.id.clone());
-            }
-            tokio::time::sleep(Duration::from_millis(25)).await;
-        }
-        panic!("the held model request was never recorded");
+        self.fx.held_run(&self.outside).await
     }
 
     /// 交给宿主一次 `dev_server` 请求，等它的 ToolCall 有结局。
@@ -467,6 +459,17 @@ async fn revoking_the_listen_approval_stops_the_runs_server() {
         ToolCallState::Exited { exit_code: 0, .. }
     ));
     assert!(serving(port));
+    // 批准的是开发服务器实例的监听：同一 Run 的 shell 命令不因此得到监听。
+    let shell = asking
+        .hand(&run, |call_id, model_call_id| {
+            shell(&run.0, call_id, model_call_id, "true", vec![])
+        })
+        .await;
+    assert!(
+        matches!(shell.state, ToolCallState::Exited { exit_code: 0, .. }),
+        "{shell:?}"
+    );
+    assert_eq!(shell.grant.unwrap().listen, Vec::<u16>::new());
 
     fx.manager.revoke_approval(&start.1).unwrap();
 
@@ -527,20 +530,13 @@ async fn a_shell_command_that_declares_a_listen_exception_is_not_run() {
     let run = asking.live_run().await;
     let trace = asking.outside.workspace.join("listened.txt");
     let command = format!("echo ran > '{}'", trace.display());
+    let listen = vec![durio_protocol::control::RequestedAccess {
+        path: "localhost:4173".into(),
+        action: AccessAction::Listen,
+    }];
     let tool = asking
-        .hand(&run, |call_id, model_call_id| ToolRequest {
-            run_id: run.0.clone(),
-            call_id,
-            model_call_id,
-            tool: SHELL_TOOL,
-            command,
-            access: vec![durio_protocol::control::RequestedAccess {
-                path: "localhost:4173".into(),
-                action: AccessAction::Listen,
-            }],
-            purpose: "serve".into(),
-            file: None,
-            service: None,
+        .hand(&run, |call_id, model_call_id| {
+            shell(&run.0, call_id, model_call_id, &command, listen)
         })
         .await;
 
@@ -560,5 +556,54 @@ async fn a_shell_command_that_declares_a_listen_exception_is_not_run() {
     );
     assert!(!trace.exists());
     fx.manager.stop_run(&run.0).unwrap();
+    fx.shutdown().await;
+}
+
+/// 一次 shell 命令的请求（提议已登记由调用方负责）。
+fn shell(
+    run_id: &str,
+    call_id: String,
+    model_call_id: String,
+    command: &str,
+    access: Vec<durio_protocol::control::RequestedAccess>,
+) -> ToolRequest {
+    ToolRequest {
+        run_id: run_id.to_owned(),
+        call_id,
+        model_call_id,
+        tool: SHELL_TOOL,
+        command: command.to_owned(),
+        access,
+        purpose: "serve".into(),
+        file: None,
+        service: None,
+    }
+}
+
+/// Gateway 断开时 Run 随之结束：它的开发服务器同样按原 Run 收束。
+#[tokio::test]
+async fn when_the_gateway_is_lost_the_runs_server_is_taken_down_with_it() {
+    let fx = fx().await;
+    let (workspace_id, run, port) = {
+        let asking = Asking::new(&fx);
+        let port = free_port();
+        asking.rule_for(port);
+        let run = asking.live_run().await;
+        asking.started(&run, port).await;
+        (asking.outside.workspace_id.clone(), run, port)
+    };
+    assert!(serving(port));
+
+    std::process::Command::new("/bin/kill")
+        .args(["-9", &fx.gateway_pid().to_string()])
+        .status()
+        .unwrap();
+
+    let stopped = fx.run_service(&workspace_id, &run.0, collected).await;
+    assert_eq!(
+        stopped.instance.stop_reason.as_deref(),
+        Some("Gateway 已断开")
+    );
+    assert!(!serving(port));
     fx.shutdown().await;
 }

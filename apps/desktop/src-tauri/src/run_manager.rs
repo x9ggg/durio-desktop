@@ -2058,15 +2058,6 @@ impl RunManager {
         }
         let key = (request.run_id.clone(), request.call_id.clone());
         let refuse = |why: String| self.not_started(&key, tool_call_id, redactor, why);
-        let listens = request
-            .access
-            .iter()
-            .any(|a| a.action == AccessAction::Listen);
-        if listens && request.service.is_none() {
-            return Err(refuse(
-                "监听例外只能经 dev_server 启动开发服务器时请求，命令未执行".into(),
-            ));
-        }
         let basis = self
             .execution_basis()
             .map_err(|why| refuse(format!("{why}，命令未执行")))?;
@@ -2081,14 +2072,27 @@ impl RunManager {
             .filter(|resource| !approvals::covered(&authorized.grant, resource))
             .cloned()
             .collect();
-        if needed.is_empty() {
-            return Ok(declared);
+        if !needed.is_empty() {
+            self.ask_user(request, tool_call_id, redactor, &needed)
+                .await?;
         }
+        Ok(declared)
+    }
+
+    /// 超出有效授权的资源登记审批，等用户答复（[`Self::await_decision`]）。登记失败按缺口停止 Run。
+    async fn ask_user(
+        &self,
+        request: &ToolRequest,
+        tool_call_id: &str,
+        redactor: &Redactor,
+        needed: &[Resource],
+    ) -> Result<(), ToolExecResult> {
+        let key = (request.run_id.clone(), request.call_id.clone());
         let expires_at = crate::shared::now_millis() + self.approval_ttl().as_millis() as i64;
         let new = NewApproval {
             run_id: &request.run_id,
             tool_call_id,
-            resources: &needed,
+            resources: needed,
             purpose: &redactor.redact(&request.purpose),
             expires_at,
         };
@@ -2098,8 +2102,7 @@ impl RunManager {
             .map_err(|e| self.refuse_for_gap(&request.run_id, &format!("审批登记失败：{e}")))?;
         self.changed(&request.run_id);
         self.await_decision(&key, tool_call_id, redactor, &approval_id)
-            .await?;
-        Ok(declared)
+            .await
     }
 
     /// 等用户答复：批准才继续；拒绝、超时、Provider 取消、Run 停止或结束都不交出原操作。到期时仍待批即记为超时

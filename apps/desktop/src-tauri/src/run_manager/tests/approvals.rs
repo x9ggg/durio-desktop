@@ -66,6 +66,19 @@ impl Fx {
         }
     }
 
+    /// 在 `outside` 的 Workspace 里开一个停在模型调用上的 Run（Pi 在等响应），返回它与那次模型调用。
+    pub(super) async fn held_run(&self, outside: &Outside) -> (String, String) {
+        let run = self.start_in(outside, "durio-fake:model-held");
+        for _ in 0..400 {
+            let detail = self.manager.run_detail(&run.id).unwrap().unwrap();
+            if let Some(request) = detail.model_requests.first() {
+                return (run.id, request.id.clone());
+            }
+            tokio::time::sleep(Duration::from_millis(25)).await;
+        }
+        panic!("the held model request was never recorded");
+    }
+
     /// 等该 Run 出现第 `n` 个审批（从 1 起）。
     pub(super) async fn approval_requested(&self, run_id: &str, n: usize) -> ApprovalView {
         for _ in 0..800 {
