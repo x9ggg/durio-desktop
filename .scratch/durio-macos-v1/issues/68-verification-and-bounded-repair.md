@@ -3,8 +3,9 @@
 ID: 68
 Type: task
 Status: ready-for-agent
-State: open
-Assignee: Claude Code 本地会话（2026-11-04 起由 P1 剩余票协调者派发 implementer 子 agent；分支 codex/p1-68-verification-and-bounded-repair，自集成分支 codex/p1-remaining 认领提交起）
+State: closed
+Resolution: completed（协调者在集成分支核对通过后本地关闭；属本轮授权的技术交付，不代表 P1 用户验收）
+Assignee: none
 Blocked by: 63, 67
 Implementation commits: cfac6631（实现）、2f4ebc90（变异整改的边界断言）；记录与证据另以 docs 提交
 Parent: 47
@@ -12,7 +13,7 @@ Stage: P1
 GitHub: none
 GitHub last known: not-created
 Sync: pending（仅本地发布；恢复后按真实映射同步正文、父子及阻塞关系）
-Updated: 2026-11-04（实施交付，待协调者整合核对）
+Updated: 2026-11-05（协调者整合核对通过，本地关闭）
 
 父规格：[47：P1 创建并运行](47-p1-create-and-run.md)。沿用其已确认范围、领域契约、验证规则与授权边界；编号为本地编号。
 
@@ -78,6 +79,15 @@ RED／green：`checks/red-host`（16 个预期失败，均为断言失败或桩�
 - 每次读取 Verification 都重算被测清单（读取并哈希 Workspace 内文件，上限同快速打开），大型仓库下有读取开销，未做性能验收（父规格不设）。
 - 原生界面观察（[native/](../deliveries/68-verification-and-bounded-repair/native/README.md)，ad-hoc debug 构建、提交 `2f4ebc90`）：真实 npm 在 Seatbelt 内运行计划检查后 VerifyReport「有必需条件失败，未完成」与「不会重跑」；外部改写 `src/a.js` 后证据失效而选择仍为「未选」；界面带缺口结束（结论不变、缺口保留）与延长预算（6／60／40）。修复停点、恢复后失效与需求确认后的完整通过只由自动测试覆盖。无待授权事项。
 
+## Closeout record（2026-11-05，本地关闭）
+
+- 整合：合并 `4b9e56ba`（仅 `main.rs` use 行冲突，`setup` 保持 CC 2），集成分支快进至 `4008abec`，迁移第 27 条，控制协议仍 v7。合并提交 pre-commit `pnpm check` PASS，`cargo test -p durio-desktop` 607 通过／14 忽略（`checks/merge-1/`）。前置 63、67 已关闭。
+- 协调者核对：验收 ①–⑥ 有单元、宿主端到端（真实 Pi＋假上游的修复停点 `repair_reruns_stop…`、Run 间用户保存失效 `a_user_save_between_runs…`、真实恢复入口后失效 `a_restore_after_the_check…`）、界面测试与原生观察（n01／n02 等：VerifyReport、外部保存后失效、带缺口结束、延长预算）；修复停点、恢复后失效、确认后完整通过只有自动证据。票 63 第 4 项的 Verification 部分、票 67 的「Run 间用户保存」交接均已落实。
+- 实现取舍（列入最终报告由用户判断）：每次延长修复预算另加 20 次 ModelRequest——票 12 只规定 +3 轮／+30 分钟，不加则延长后无法继续；「无进展」按可定位问题数判断（无定位按 1 计），偏向更早停止。
+- 发现：本票 mutator 在票 67 的 `verification.rs`（`draft` 的 Turn 序号、`problems`、`latest`、`impact`，`adjust` 首轮）发现真存活变异，手工施加后测试仍全过；已据此重开 [票 67](67-verification-plan.md)。
+- 保留：前端 `only the decisions that hold are offered` 与边界断言补在已有行为上（无单独 RED）等 TDD 偏差。限制：修复停止只拦复验命令、不中途停 Run，期限与 ModelRequest 限额到下一次复验才生效；每次读取 Verification 重算 Workspace 哈希清单。原生观察为 ad-hoc debug 构建，不代表 Tier A。
+- 本次关闭不改父票 47，不代表 P1 阶段或 18 行验收通过；未推送、未写 GitHub。
+
 ## Comments
 
 - 2026-11-03：用户确认 29 张纵向切片后，本票作为 47 的子票在本地发布；标题、范围与直接依赖沿用已确认方案。未认领、未实施、未提交、未推送或写 GitHub，父票 47 保持不变。
@@ -87,3 +97,4 @@ RED／green：`checks/red-host`（16 个预期失败，均为断言失败或桩�
 - 2026-11-04：前置 63、67 已关闭，认领实施；本票分支 `codex/p1-68-verification-and-bounded-repair`。未推送、未写 GitHub。
 - 2026-11-04：实施交付（本地提交 `cfac6631`、`2f4ebc90`，未推送、未写 GitHub）；记录见 Delivery record。State 保持 open，待协调者整合核对。
 - 2026-11-05：整合（merger）：合并提交 `4b9e56ba` 把 `codex/p1-remaining`（`f6a725e4`，含 setup CRAP 修复）并入本票；`main.rs` 只在 use 行冲突，保留本票三条决定命令与集成分支的 `Register`，`setup` 取集成分支版本（圈复杂度 2）；本票迁移为 `MIGRATIONS` 第 27 条（最后一条），前 26 条与集成分支逐字一致。合并前定向检查与提交 hook（`pnpm check` PASS，`cargo test -p durio-desktop` 607 passed／14 ignored）输出见 `deliveries/68-verification-and-bounded-repair/checks/merge-1/`。未推送、未写 GitHub。
+- 2026-11-05：协调者整合核对通过，本地 closed／completed，清除认领；见 Closeout record。

@@ -3,9 +3,8 @@
 ID: 67
 Type: task
 Status: ready-for-agent
-State: closed
-Resolution: completed（协调者在集成分支核对通过后本地关闭；属本轮授权的技术交付，不代表 P1 用户验收）
-Assignee: none
+State: open
+Assignee: Claude Code 本地会话（2026-11-05 起由 P1 剩余票协调者处理重开；修复分支 codex/p1-fix-67-mutants）
 Blocked by: 61
 Implementation commits: 42e60dae（实现）、3ad220b9（CRAP／变异整改）、76b1eefc（核对退回后：计划来源脱敏）；记录与证据另以 docs 提交
 Parent: 47
@@ -13,7 +12,7 @@ Stage: P1
 GitHub: none
 GitHub last known: not-created
 Sync: pending（仅本地发布；恢复后按真实映射同步正文、父子及阻塞关系）
-Updated: 2026-11-04（协调者整合核对通过，本地关闭）
+Updated: 2026-11-05（关闭后发现变异证据不成立，重开）
 
 父规格：[47：P1 创建并运行](47-p1-create-and-run.md)。沿用其已确认范围、领域契约、验证规则与授权边界；编号为本地编号。
 
@@ -98,3 +97,4 @@ RED／green：`checks/red-units`→`green-units`、`red-store`→`green-store`�
 - 2026-11-04：实施交付（本地提交 `42e60dae`、`3ad220b9`，未推送、未写 GitHub）；记录见 Delivery record。State 保持 open，待协调者整合核对。
 - 2026-11-04：协调者核对退回「检查输出脱敏无专门用例」；补端到端与单元用例，修复计划来源摘录未脱敏（`76b1eefc`），见 Delivery record 的更正与补充。
 - 2026-11-04：协调者整合核对通过，本地 closed／completed，清除认领；见 Closeout record。
+- 2026-11-05：**重开**（协调者）：票 68 的 mutator 在本票 `apps/desktop/src-tauri/src/verification.rs` 发现真存活变异——`draft`（Turn 序号 `i+1`）、`problems`、`latest`、`impact`，以及 `adjust` 首轮存活；前三处手工施加后全部测试仍通过。本票关闭时记录的 Rust mutator 107／107 KILLED 可能含高负载误报，关闭所依据的变异证据不再成立。原 Closeout record 与证据保留；修复（补用例杀死存活、等价者说明理由）并入后再核对关闭。
