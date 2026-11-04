@@ -1,0 +1,5 @@
+第 8 步与计划期望不符，协调者按用户规则停止（2026-11-05，B 第三轮）。
+- 已满足：假上游恰收到 1 条请求 /v1/responses，authOk: true；Trace「凭证来源」为「登录钥匙串 durio-acceptance-69（设置修订 1）」；Run 已完成，1 次模型调用，HTTP 200。
+- 不符：Run 记录的用户消息为 "Durio-fake:echo-key-stream"（首字母大写；输入框截图显示为小写），假上游未命中 echo-key-stream 场景（scenario 记为 ok），回复为 SYNTHETIC_MODEL_REPLY，未出现期望的 "echo Bearer [REDACTED]"。
+- 未执行：第 9 步（退出与关闭假上游）、第 10–13 步（归档、脱敏检查、钥匙串清理、删除隔离数据区）。
+- 现场：钥匙串条目 app.durio.desktop.dev.model-service / durio-acceptance-69 已确认由本轮创建（keychain/created-confirmed），保留；durio-desktop（pid 21895）与假上游（pid 12088，独立终端前台）仍在运行；/private/tmp/durio-t69-b-3 保留。只发送了一条测试消息，未重试。

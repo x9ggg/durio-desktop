@@ -15,7 +15,11 @@
 | `checks/pre-commit-*.txt` | 三个产品提交的 pre-commit（`pnpm check`）原始输出，均 PASS |
 | `checks/crapper-*`、`dryer-*`、`mutator-*` | 质量工具原始输出（crapper／mutator 在隔离副本上运行，首行注明输入） |
 | `screenshots/`、`desktop/` | 原生窗口观察与隔离数据区回读（不访问钥匙串） |
-| `keychain-acceptance/` | **待授权**的真实钥匙串验收计划与脚本 |
+| `keychain-acceptance/` | **待授权**的真实钥匙串验收计划（`README.md`）与执行前固定对象原始输出（`pinned-identities.txt`）；两个辅助脚本已移到 `scripts/keychain-acceptance/` |
+| `checks/red-login-target`、`green-login-target`、`-2` | 接缝查询只指向登录钥匙串文件：旧查询（无 search list／use keychain）下 3 项断言失败 → 通过 |
+| `checks/red-keychain-scripts`、`green-keychain-scripts` | 辅助脚本在假 `security` 上的分支：旧脚本 42 项失败 → 45 项通过 |
+| `checks/red-fake-port`、`green-fake-port`、`-2` | 假上游固定端口与占用即退出：2 项失败 → 通过 |
+| `checks/*-kc*`、`checks/pre-commit-kc/` | 本轮 crapper／dryer／mutator 原始输出与手工变异核对；两次产品提交的 pre-commit 输出（含失败尝试）与 B 构建输出 |
 
 ## 原生窗口观察（2026-11-03）
 

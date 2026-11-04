@@ -1,0 +1,3 @@
+   Compiling durio-platform v0.1.0 (/Users/nineofour/.codex/worktrees/durio-p1-t69/Durio-desktop/crates/platform)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.36s
+     Running unittests src/lib.rs (target/debug/deps/durio_platform-e80e347177e202fa)

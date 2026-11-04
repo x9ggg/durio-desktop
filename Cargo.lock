@@ -817,8 +817,10 @@ dependencies = [
 name = "durio-platform"
 version = "0.1.0"
 dependencies = [
+ "core-foundation",
  "libc",
  "security-framework",
+ "security-framework-sys",
  "tempfile",
  "tokio",
 ]

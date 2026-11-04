@@ -24,6 +24,7 @@ use crate::store::CoreStore;
 use crate::supervisor::{SupervisorHub, SupervisorLaunch};
 use crate::terminal::{TerminalDeps, Terminals};
 use crate::toolchain::{Locations, Toolchain};
+use crate::verification::Verification;
 use crate::workspace::{ProtectedDirs, Workbench};
 
 /// 启动结果：核心库就绪才有宿主；否则只有启动诊断，Gateway 与执行都未开始。
@@ -41,6 +42,31 @@ pub struct BlockedStartup {
 impl BlockedStartup {
     pub fn shutdown(&self) {
         self.area.exit_blocked();
+    }
+}
+
+/// 启动结果交给 UI 的去处（Tauri 的托管状态）。
+pub trait Register {
+    /// 启动诊断：两种结果都登记，启动被阻止时它是 UI 唯一可读的状态。
+    fn startup(&self, report: StartupReport);
+    /// 宿主就绪：登记宿主，并转发它观测到的 Gateway 状态。
+    fn host(&self, host: Box<Host>);
+    /// 启动被阻止：留住数据区直到应用退出，不注册宿主（依赖宿主的命令不可用）。
+    fn blocked(&self, blocked: BlockedStartup);
+}
+
+impl Launched {
+    pub fn register(self, to: &impl Register) {
+        match self {
+            Launched::Ready(host) => {
+                to.startup(host.startup.clone());
+                to.host(host);
+            }
+            Launched::Blocked(blocked) => {
+                to.startup(blocked.report.clone());
+                to.blocked(blocked);
+            }
+        }
     }
 }
 
@@ -69,6 +95,8 @@ pub struct Host {
     pub review: Arc<Review>,
     /// 拒绝改动：按检查点恢复（票 63），与 Run 共用写入归属。
     pub restore: Arc<Restore>,
+    /// Verification Plan 的查看与调整、检查证据与问题条目（票 67）。
+    pub verification: Arc<Verification>,
     pub gateway_status: watch::Receiver<GatewayStatusUpdate>,
     /// 本实例拉起的 Gateway；退出时取出并收束。
     pub gateway: Mutex<Option<Gateway>>,
@@ -164,6 +192,7 @@ impl Host {
         supervisors.self_check().await;
         let blobs = Arc::new(BlobStore::new(area.clone()));
         let review = Arc::new(Review::new(store.clone(), blobs.clone()));
+        let verification = Arc::new(Verification::new(store.clone(), blobs.clone()));
         let terminals = Terminals::new(TerminalDeps {
             store: store.clone(),
             supervisors: supervisors.clone(),
@@ -204,6 +233,7 @@ impl Host {
             toolchain,
             model: model_config,
             review,
+            verification,
             restore: Arc::new(Restore::new(
                 restore_parts.0,
                 restore_parts.1,
@@ -337,6 +367,96 @@ mod tests {
             logged, reports,
             "every start is appended; the first is kept"
         );
+    }
+
+    /// 记下启动结果登记到了哪里，代替 Tauri 的托管状态。
+    #[derive(Default)]
+    struct Registered {
+        startup: Mutex<Vec<StartupReport>>,
+        hosts: Mutex<Vec<Host>>,
+        blocked: Mutex<Vec<BlockedStartup>>,
+    }
+
+    impl Register for Registered {
+        fn startup(&self, report: StartupReport) {
+            self.startup.lock().unwrap().push(report);
+        }
+        fn host(&self, host: Box<Host>) {
+            self.hosts.lock().unwrap().push(*host);
+        }
+        fn blocked(&self, blocked: BlockedStartup) {
+            self.blocked.lock().unwrap().push(blocked);
+        }
+    }
+
+    #[tokio::test]
+    async fn a_ready_launch_registers_its_startup_report_and_the_host() {
+        let data = tempfile::tempdir().unwrap();
+        let registered = Registered::default();
+
+        Host::launch(
+            Ok(data.path().to_path_buf()),
+            Ok(data.path().join("cache")),
+            ModelSources::unconfigured(),
+            Box::new(|_| {}),
+        )
+        .await
+        .unwrap()
+        .register(&registered);
+
+        let hosts = std::mem::take(&mut *registered.hosts.lock().unwrap());
+        let [host] = &hosts[..] else {
+            panic!("exactly one host is registered, got {}", hosts.len());
+        };
+        assert_eq!(
+            *registered.startup.lock().unwrap(),
+            std::slice::from_ref(&host.startup)
+        );
+        assert!(registered.blocked.lock().unwrap().is_empty());
+        host.shutdown().await;
+    }
+
+    #[tokio::test]
+    async fn a_blocked_launch_registers_its_startup_report_and_keeps_the_data_area_without_a_host()
+    {
+        let data = tempfile::tempdir().unwrap();
+        {
+            let conn = rusqlite::Connection::open(data.path().join("core.db")).unwrap();
+            conn.pragma_update(None, "user_version", 99).unwrap();
+        }
+        let registered = Registered::default();
+
+        Host::launch(
+            Ok(data.path().to_path_buf()),
+            Ok(data.path().join("cache")),
+            ModelSources::unconfigured(),
+            Box::new(|_| {}),
+        )
+        .await
+        .unwrap()
+        .register(&registered);
+
+        let blocked = std::mem::take(&mut *registered.blocked.lock().unwrap());
+        let [blocked] = &blocked[..] else {
+            panic!(
+                "exactly one blocked start is registered, got {}",
+                blocked.len()
+            );
+        };
+        assert!(matches!(
+            blocked.report.store,
+            StoreStartup::NewerSchema { found: 99, .. }
+        ));
+        assert_eq!(
+            *registered.startup.lock().unwrap(),
+            std::slice::from_ref(&blocked.report)
+        );
+        assert!(registered.hosts.lock().unwrap().is_empty());
+        assert!(
+            AppDataArea::acquire(data.path()).is_err(),
+            "the registered blocked start still holds the data area"
+        );
+        blocked.shutdown();
     }
 
     #[tokio::test]

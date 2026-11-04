@@ -1,0 +1,63 @@
+# 第二轮（排除冷构建超时）：变异体工作副本 target/mutation-workers/ 不链接 target，第一轮每个副本从零编译、超过 基线×5 的时限即记 KILLED；本轮测试命令为 CARGO_TARGET_DIR=/Users/nineofour/.codex/worktrees/durio-p1-fix-67-mutants/Durio-desktop/target/mutator-target cargo test -q -p durio-desktop verification -- --test-threads=4（基线与变异体共用一个持久目标目录），--timeout-factor 60 --max-workers 1 --mutate-all --no-coverage --lines 76,593,607,633,639,680,695；基线 7aa35827；开始时  0:34  up 5 days,  5:30, 12 users, load averages: 2.49 6.56 7.38
++ (/Users/nineofour/.codex/worktrees/durio-p1-fix-67-mutants/Durio-desktop) CARGO_TARGET_DIR=/Users/nineofour/.codex/worktrees/durio-p1-fix-67-mutants/Durio-desktop/target/mutator-target cargo test -q -p durio-desktop verification -- --test-threads=4
+apps/desktop/src-tauri/src/verification.rs:76 1 -> 0
++ (/Users/nineofour/.codex/worktrees/durio-p1-fix-67-mutants/Durio-desktop/target/mutation-workers/run-b72364eb-91e9-4e2f-8760-c1b71473ba95/worker-0) CARGO_TARGET_DIR=/Users/nineofour/.codex/worktrees/durio-p1-fix-67-mutants/Durio-desktop/target/mutator-target cargo test -q -p durio-desktop verification -- --test-threads=4
+apps/desktop/src-tauri/src/verification.rs:593 == -> !=
++ (/Users/nineofour/.codex/worktrees/durio-p1-fix-67-mutants/Durio-desktop/target/mutation-workers/run-b72364eb-91e9-4e2f-8760-c1b71473ba95/worker-0) CARGO_TARGET_DIR=/Users/nineofour/.codex/worktrees/durio-p1-fix-67-mutants/Durio-desktop/target/mutator-target cargo test -q -p durio-desktop verification -- --test-threads=4
+apps/desktop/src-tauri/src/verification.rs:607 == -> !=
++ (/Users/nineofour/.codex/worktrees/durio-p1-fix-67-mutants/Durio-desktop/target/mutation-workers/run-b72364eb-91e9-4e2f-8760-c1b71473ba95/worker-0) CARGO_TARGET_DIR=/Users/nineofour/.codex/worktrees/durio-p1-fix-67-mutants/Durio-desktop/target/mutator-target cargo test -q -p durio-desktop verification -- --test-threads=4
+apps/desktop/src-tauri/src/verification.rs:633 != -> ==
++ (/Users/nineofour/.codex/worktrees/durio-p1-fix-67-mutants/Durio-desktop/target/mutation-workers/run-b72364eb-91e9-4e2f-8760-c1b71473ba95/worker-0) CARGO_TARGET_DIR=/Users/nineofour/.codex/worktrees/durio-p1-fix-67-mutants/Durio-desktop/target/mutator-target cargo test -q -p durio-desktop verification -- --test-threads=4
+apps/desktop/src-tauri/src/verification.rs:639 + -> -
++ (/Users/nineofour/.codex/worktrees/durio-p1-fix-67-mutants/Durio-desktop/target/mutation-workers/run-b72364eb-91e9-4e2f-8760-c1b71473ba95/worker-0) CARGO_TARGET_DIR=/Users/nineofour/.codex/worktrees/durio-p1-fix-67-mutants/Durio-desktop/target/mutator-target cargo test -q -p durio-desktop verification -- --test-threads=4
+apps/desktop/src-tauri/src/verification.rs:639 1 -> 0
++ (/Users/nineofour/.codex/worktrees/durio-p1-fix-67-mutants/Durio-desktop/target/mutation-workers/run-b72364eb-91e9-4e2f-8760-c1b71473ba95/worker-0) CARGO_TARGET_DIR=/Users/nineofour/.codex/worktrees/durio-p1-fix-67-mutants/Durio-desktop/target/mutator-target cargo test -q -p durio-desktop verification -- --test-threads=4
+apps/desktop/src-tauri/src/verification.rs:680 delete !
++ (/Users/nineofour/.codex/worktrees/durio-p1-fix-67-mutants/Durio-desktop/target/mutation-workers/run-b72364eb-91e9-4e2f-8760-c1b71473ba95/worker-0) CARGO_TARGET_DIR=/Users/nineofour/.codex/worktrees/durio-p1-fix-67-mutants/Durio-desktop/target/mutator-target cargo test -q -p durio-desktop verification -- --test-threads=4
+apps/desktop/src-tauri/src/verification.rs:680 == -> !=
++ (/Users/nineofour/.codex/worktrees/durio-p1-fix-67-mutants/Durio-desktop/target/mutation-workers/run-b72364eb-91e9-4e2f-8760-c1b71473ba95/worker-0) CARGO_TARGET_DIR=/Users/nineofour/.codex/worktrees/durio-p1-fix-67-mutants/Durio-desktop/target/mutator-target cargo test -q -p durio-desktop verification -- --test-threads=4
+apps/desktop/src-tauri/src/verification.rs:695 == -> !=
++ (/Users/nineofour/.codex/worktrees/durio-p1-fix-67-mutants/Durio-desktop/target/mutation-workers/run-b72364eb-91e9-4e2f-8760-c1b71473ba95/worker-0) CARGO_TARGET_DIR=/Users/nineofour/.codex/worktrees/durio-p1-fix-67-mutants/Durio-desktop/target/mutator-target cargo test -q -p durio-desktop verification -- --test-threads=4
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-fix-67-mutants/Durio-desktop/.metrics/mutate/durio_desktop/verification.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-fix-67-mutants/Durio-desktop/.metrics/mutate/durio_desktop/verification/Facts.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-fix-67-mutants/Durio-desktop/.metrics/mutate/durio_desktop/verification/Opening.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-fix-67-mutants/Durio-desktop/.metrics/mutate/durio_desktop/verification/Verification.edn
+SURVIVED  apps/desktop/src-tauri/src/verification.rs:76 1 -> 0
+SURVIVED  apps/desktop/src-tauri/src/verification.rs:593 == -> !=
+KILLED    apps/desktop/src-tauri/src/verification.rs:607 == -> !=
+KILLED    apps/desktop/src-tauri/src/verification.rs:633 != -> ==
+SURVIVED  apps/desktop/src-tauri/src/verification.rs:639 + -> -
+SURVIVED  apps/desktop/src-tauri/src/verification.rs:639 1 -> 0
+KILLED    apps/desktop/src-tauri/src/verification.rs:680 delete !
+SURVIVED  apps/desktop/src-tauri/src/verification.rs:680 == -> !=
+SURVIVED  apps/desktop/src-tauri/src/verification.rs:695 == -> !=
+Function            Namespace                                  Killed  Survived  Uncovered  Sites   Score
+---------------------------------------------------------------------------------------------------------
+confirm_requirement durio_desktop::verification::Verification       0         0          0      3    n/a
+decided_on          durio_desktop::verification::Verification       0         0          0      1    n/a
+end_with_gaps       durio_desktop::verification::Verification       0         0          0      0    n/a
+extend_repair       durio_desktop::verification::Verification       0         0          0      0    n/a
+finish              durio_desktop::verification                     0         0          0      0    n/a
+gate                durio_desktop::verification                     0         0          0      1    n/a
+keep                durio_desktop::verification::Opening            0         0          0      0    n/a
+new                 durio_desktop::verification::Verification       0         0          0      0    n/a
+read                durio_desktop::verification::Facts              0         0          0      1    n/a
+record_acceptance   durio_desktop::verification::Verification       0         0          0      0    n/a
+refused             durio_desktop::verification                     0         0          0      0    n/a
+report              durio_desktop::verification::Verification       0         0          0      1    n/a
+save                durio_desktop::verification                     0         0          0      0    n/a
+start               durio_desktop::verification                     0         0          0      0    n/a
+store               durio_desktop::verification::Verification       0         0          0      0    n/a
+tested              durio_desktop::verification                     0         0          0      0    n/a
+tool_line           durio_desktop::verification                     0         0          0      0    n/a
+unread              durio_desktop::verification                     0         0          0      0    n/a
+view                durio_desktop::verification::Verification       0         0          0      0    n/a
+draft               durio_desktop::verification                     0         1          0      1   0.0%
+impact              durio_desktop::verification                     0         1          0      1   0.0%
+adjust              durio_desktop::verification::Verification       1         2          0      3  33.3%
+latest              durio_desktop::verification                     1         1          0      2  50.0%
+problems            durio_desktop::verification::Verification       1         1          0      2  50.0%
+---------------------------------------------------------------------------------------------------------
+Total                                                               3         6          0     16   33.3%
+exit 3
+# 结束时  0:36  up 5 days,  5:32, 12 users, load averages: 8.21 7.25 7.53

@@ -1,0 +1,64 @@
+{
+  "schemaVersion": 1,
+  "root": "/Users/nineofour/.codex/worktrees/durio-p1-t69/Durio-desktop",
+  "git": {
+    "head": "bd10f59a4a2adcb04afa4d98793a37418f0bc2d8",
+    "branch": "codex/p1-69-model-settings-keychain"
+  },
+  "node": "v26.8.2",
+  "omittedEnvironment": [
+    "NODE_TEST_CONTEXT"
+  ],
+  "startedAt": "2026-11-03T12:42:44.036Z",
+  "finishedAt": "2026-11-03T12:42:44.216Z",
+  "plan": {
+    "argv": [
+      "apps/desktop/sidecars/node/bin/node",
+      "--test",
+      "--test-reporter=tap",
+      "scripts/fake-upstream/serve.test.mjs"
+    ],
+    "parser": "tap",
+    "phase": "red",
+    "inputs": [
+      "scripts/fake-upstream"
+    ],
+    "expectedTests": [
+      "the fake upstream listens on the port it is given",
+      "an occupied port stops the fake upstream instead of moving it to another port"
+    ],
+    "timeoutMs": 120000,
+    "environment": "macOS 27.2 arm64；随包 Node；本机 127.0.0.1 临时端口，合成上游密钥；serve.mjs 仍只监听系统分配的端口"
+  },
+  "inputs": {
+    "scripts/fake-upstream/fake-model.d.mts": "c905dc5613ed9c840e928d127d6f21698114e733eeb3be95d3912efa38ed18d7",
+    "scripts/fake-upstream/fake-model.mjs": "ba806e7e9ddef3b3cd0be10e73c2fde41d1816d9ee9b06573414bfdf6fb9f2b0",
+    "scripts/fake-upstream/fake-model.test.mjs": "2315d286a142cb8cd7200a8ccda2757753387603cc787d3f1300d13bed2e096e",
+    "scripts/fake-upstream/serve.mjs": "1d792fe2c297142a722902bc61827301f57463734e6ef103a74669550c834dc7",
+    "scripts/fake-upstream/serve.test.mjs": "3e7910e6ac4c6ce9c7175ec81d1c5cb28e1a488ed92de0e9c3975d93fdc500ad"
+  },
+  "inputsAfter": {
+    "scripts/fake-upstream/fake-model.d.mts": "c905dc5613ed9c840e928d127d6f21698114e733eeb3be95d3912efa38ed18d7",
+    "scripts/fake-upstream/fake-model.mjs": "ba806e7e9ddef3b3cd0be10e73c2fde41d1816d9ee9b06573414bfdf6fb9f2b0",
+    "scripts/fake-upstream/fake-model.test.mjs": "2315d286a142cb8cd7200a8ccda2757753387603cc787d3f1300d13bed2e096e",
+    "scripts/fake-upstream/serve.mjs": "1d792fe2c297142a722902bc61827301f57463734e6ef103a74669550c834dc7",
+    "scripts/fake-upstream/serve.test.mjs": "3e7910e6ac4c6ce9c7175ec81d1c5cb28e1a488ed92de0e9c3975d93fdc500ad"
+  },
+  "snapshotError": null,
+  "process": {
+    "exitCode": 1,
+    "signal": null,
+    "timedOut": false,
+    "error": null
+  },
+  "verdict": "TEST_FAILED",
+  "tests": {
+    "the fake upstream listens on the port it is given": "failed",
+    "an occupied port stops the fake upstream instead of moving it to another port": "failed"
+  },
+  "artifacts": {
+    "plan.json": "72e2e00130bc0f95a0d5e1e92c377695e28bc347a76b91ee905015acfa52fbfa",
+    "stdout.txt": "3a7cce32b31041934e08dc2618c6f0504a3d5fdf89fa64535f046e5b0feee977",
+    "stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  }
+}

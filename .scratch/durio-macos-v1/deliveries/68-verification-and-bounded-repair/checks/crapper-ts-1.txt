@@ -1,0 +1,34 @@
+# 第一轮：apps/desktop 下 c8 跑全部前端测试后 --use-existing-coverage；票 68 改动的 verificationView.ts 与 VerificationPanel.tsx（组件纳入）
+CRAP Report
+===========
+Languages: typescript
+
+Function                       Namespace                             CC    Cov%     CRAP
+----------------------------------------------------------------------------------------
+sourceText                     verificationView                       5  50.0%      8.1
+outcomeText                    verificationView                       8 100.0%      8.0
+itemRows                       verificationView                       6  91.7%      6.0
+useVerification                VerificationPanel                      2   0.0%      6.0
+decisionRequest                verificationView                       6 100.0%      6.0
+problemRow                     verificationView                       6 100.0%      6.0
+reportView                     verificationView                       6 100.0%      6.0
+executionText                  verificationView                       5  83.3%      5.1
+notes                          verificationView                       5 100.0%      5.0
+adjustRequest                  verificationView                       4 100.0%      4.0
+planHeading                    verificationView                       4 100.0%      4.0
+repairView                     verificationView                       4 100.0%      4.0
+submitAdjust                   verificationView                       4 100.0%      4.0
+submitDecision                 verificationView                       4 100.0%      4.0
+adjustmentText                 verificationView                       3  75.0%      3.1
+commandText                    verificationView                       3 100.0%      3.0
+DecisionForm                   VerificationPanel                      1   0.0%      2.0
+ItemView                       VerificationPanel                      1   0.0%      2.0
+ReportSection                  VerificationPanel                      1   0.0%      2.0
+VerificationPanel              VerificationPanel                      1   0.0%      2.0
+evidenceCell                   verificationView                       2 100.0%      2.0
+judgmentRow                    verificationView                       2 100.0%      2.0
+verificationProblems           verificationView                       2 100.0%      2.0
+budgetText                     verificationView                       1 100.0%      1.0
+decisionForms                  verificationView                       1 100.0%      1.0
+head                           verificationView                       1 100.0%      1.0
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-t68/Durio-desktop/.metrics/crap.edn

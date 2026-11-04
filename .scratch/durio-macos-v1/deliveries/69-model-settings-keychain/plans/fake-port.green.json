@@ -1,0 +1,12 @@
+{
+  "argv": ["apps/desktop/sidecars/node/bin/node", "--test", "--test-reporter=tap", "scripts/fake-upstream/serve.test.mjs"],
+  "parser": "tap",
+  "phase": "green",
+  "inputs": ["scripts/fake-upstream"],
+  "expectedTests": [
+    "the fake upstream listens on the port it is given",
+    "an occupied port stops the fake upstream instead of moving it to another port"
+  ],
+  "timeoutMs": 120000,
+  "environment": "macOS 27.2 arm64；随包 Node；本机 127.0.0.1 临时端口，合成上游密钥；serve.mjs 按 DURIO_FAKE_UPSTREAM_PORT 监听"
+}

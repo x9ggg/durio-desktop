@@ -39,7 +39,14 @@ impl Fx {
     }
 
     fn prepare(&self, input: &str, attachments: &[AttachmentRequest]) -> Result<Prepared, String> {
-        prepare(&self.root, input, attachments, &self.redactor, &self.blobs)
+        prepare(
+            &self.root,
+            input,
+            attachments,
+            &self.redactor,
+            &self.blobs,
+            None,
+        )
     }
 
     fn ready(&self, attachments: &[AttachmentRequest]) -> Prepared {
@@ -310,6 +317,45 @@ fn the_package_manager_comes_from_a_single_lockfile_and_several_leave_it_undeter
         of_role(&prepared, ContextRole::ProjectManifest),
         [(path("package.json"), "absent".into())]
     );
+}
+
+/// 票 67：宿主的 Verification Plan 摘要随项目事实交给模型，并作为项目事实的快照记下（交出的就是记下的）。
+#[test]
+fn the_verification_plan_reaches_the_model_with_the_project_facts_and_is_recorded_as_sent() {
+    let plan = "Verification plan from the durio host.\n- required · test: `npm run test`";
+    let fx = fx();
+    fx.write("package.json", r#"{"scripts":{"test":"node --test"}}"#);
+    let prepared = prepare(&fx.root, "go", &[], &fx.redactor, &fx.blobs, Some(plan)).unwrap();
+    let facts = prepared.project_facts.clone().unwrap();
+    assert!(facts.starts_with(FACTS_HEADER), "{facts}");
+    assert!(facts.contains("test: node --test"), "{facts}");
+    assert!(facts.ends_with(plan), "{facts}");
+    let record = |prepared: &Prepared| {
+        prepared
+            .records
+            .iter()
+            .find(|r| r.role == ContextRole::ProjectFacts)
+            .cloned()
+            .unwrap()
+    };
+    assert_eq!(fx.snapshot(&record(&prepared).outcome), facts);
+
+    let bare = self::fx();
+    let prepared = prepare(
+        &bare.root,
+        "go",
+        &[],
+        &bare.redactor,
+        &bare.blobs,
+        Some(plan),
+    )
+    .unwrap();
+    assert_eq!(
+        prepared.project_facts.as_deref(),
+        Some(plan),
+        "no manifest, the plan alone"
+    );
+    assert_eq!(bare.snapshot(&record(&prepared).outcome), plan);
 }
 
 fn file(p: &str) -> AttachmentRequest {

@@ -1,0 +1,6 @@
+Error in 6th command line argument: bad JSON path: '3.command'
+version|origin|item_key|reason|created_at
+1|discovered|||1793781189917
+2|adjusted|script:lint|use the strict lint mode|1793783592201
+tool_call_id|item_key|necessity|cwd|files|unsaved|result|command|state|exit_code|executor
+01a1a5b0-cdad-726d-b24c-ee68ce6b5056|script:test|required|/private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/n67/ws67|7|[]|{"outcome":{"kind":"assertionFailed","detail":"1 个用例失败（Tap，共 2）"},"conclusion":"failed","changedDuring":[],"createdDuring":[],"problems":[{"path":"src/a.js","line":2,"column":3,"message":""}]}|npm run test|exited|1|executionSupervisor

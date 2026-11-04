@@ -12,6 +12,7 @@
 //                媒体类型写作 `Text/Event-Stream; charset=utf-8`（大小写不敏感）
 //   sse-empty    SSE 头之后只有一条注释，随即正常结束（首帧前 EOF）
 //   sse-half     发出文本增量后写出半个事件帧，随即正常结束（不是断开连接）
+//   reply-only   与 ok 相同；排在所有场景之前，后续 Turn 用它覆盖历史输入里的其他标记
 //
 // 票 45 补充 shell 工具往返（见 TOOL_SCENARIOS）：请求里没有工具结果时，以 SSE 提出一次 `bash` 工具调用
 // （call_id 为 `call_synthetic_<场景>`）；后续请求必须以同一 call_id 带回符合该场景预期的工具结果，
@@ -148,6 +149,20 @@ const SERVICE_SCENARIOS = {
   },
 };
 
+/** 票 68：运行计划中的检查命令 `sh durio-check.sh`；`next` 为链上的下一步。 */
+const repairSteps = (name, next, { accepts, held, reply = 'SYNTHETIC_UNREACHABLE' }) => ({
+  [name]: { command: 'sh durio-check.sh', accepts, next, reply, held },
+});
+/** 票 68：改写 src/a.js（`mark` 写进内容；含 FIXED 时检查通过）。 */
+const repairEdit = (name, mark, next) => ({
+  [name]: step(
+    'write',
+    { path: 'src/a.js', content: `export const a = 1; // ${mark}\n` },
+    has('Successfully wrote'),
+    next,
+  ),
+});
+
 /**
  * shell 工具场景：提出的命令（可带声明的资源 `access`、用途 `purpose` 与 Pi 的超时 `timeout`）、可接受的工具结果、
  * 接受后的最终回复（可依结果而定）。有 `next` 时接受结果后改为提出该场景的调用。命令只在临时目录内读写。
@@ -257,11 +272,37 @@ export const TOOL_SCENARIOS = {
     command: 'cat ../durio-outside/secret.txt; echo again >> ../durio-outside/written.log',
     reply: outsideReply,
   },
+  // 票 67：运行 Verification Plan 中的检查命令（项目脚本在 Workspace 内，由测试写入）；任何结果都接受。`verify-held` 先停在
+  // 开头，测试在此期间把计划中的命令调整为它提出的命令。
+  'verify-npm': { command: 'npm run test', accepts: () => true, reply: 'SYNTHETIC_VERIFIED' },
+  'verify-pnpm': { command: 'pnpm run test', accepts: () => true, reply: 'SYNTHETIC_VERIFIED' },
+  'verify-held': { command: 'sh durio-check.sh', accepts: () => true, reply: 'SYNTHETIC_VERIFIED', held: true },
+  // 票 68：有限修复。`repair-held` 先停在开头（测试在此期间把计划中的测试命令调整为 `sh durio-check.sh`），之后：检查
+  // （失败）→ 在相同输入上再查一次（宿主不运行）→ 三次「改 src/a.js 再复验」，失败一直没有减少，第三次复验宿主不运行。
+  // `repair-again`（同一 Task 的下一个 Turn）再改再复验，宿主仍不运行；`repair-resume`（用户延长预算后）改好并复验通过。
+  // 后续 Turn 的请求里带着此前 Turn 的输入（含其场景标记），按出现顺序取第一个，所以后来的场景写在前面。
+  ...repairEdit('repair-resume', 'FIXED', 'repair-resume-check'),
+  ...repairSteps('repair-resume-check', undefined, { accepts: has('# pass 1'), reply: 'SYNTHETIC_REPAIRED' }),
+  ...repairEdit('repair-again', 'try 4', 'repair-again-check'),
+  ...repairSteps('repair-again-check', undefined, {
+    accepts: has('没有减少'),
+    reply: 'SYNTHETIC_REPAIR_STILL_STOPPED',
+  }),
+  ...repairSteps('repair-held', 'repair-same', { accepts: () => true, held: true }),
+  ...repairSteps('repair-same', 'repair-edit-1', { accepts: has('相同的被测输入') }),
+  ...repairEdit('repair-edit-1', 'try 1', 'repair-check-1'),
+  ...repairSteps('repair-check-1', 'repair-edit-2', { accepts: has('not ok 1') }),
+  ...repairEdit('repair-edit-2', 'try 2', 'repair-check-2'),
+  ...repairSteps('repair-check-2', 'repair-edit-3', { accepts: has('not ok 1') }),
+  ...repairEdit('repair-edit-3', 'try 3', 'repair-check-3'),
+  ...repairSteps('repair-check-3', undefined, { accepts: has('没有减少'), reply: 'SYNTHETIC_REPAIR_STOPPED' }),
   ...FILE_SCENARIOS,
   ...SERVICE_SCENARIOS,
 };
 
+// `reply-only`（票 68）只给出文本回复：后续 Turn 的请求里带着此前 Turn 的场景标记时，用它让这一 Turn 不再提出工具调用。
 export const SCENARIOS = [
+  'reply-only',
   ...Object.keys(TOOL_SCENARIOS),
   'http-error',
   'no-usage',
@@ -452,8 +493,34 @@ function textStream(res, scenario, text) {
   return res.end();
 }
 
-/** `tls`（PEM 证书与私钥）给出时，另开一个 https 监听，与 http 监听共用同一处理与捕获状态。 */
-export function startFakeModel({ upstreamKey, tls }) {
+/** 在 127.0.0.1 的 `port` 上监听，交回实际端口；端口被占用等错误时拒绝。 */
+function listen(server, port) {
+  return new Promise((resolve, reject) => {
+    server.once('error', reject);
+    server.listen(port, '127.0.0.1', () => resolve(server.address().port));
+  });
+}
+
+/**
+ * 以 `handle` 起 http 监听（`port`，不给时由系统分配；被占用时拒绝，不换端口），给出 `tls` 时另开 https
+ * 监听；交回实际端口与关闭方法。
+ */
+function serve(handle, tls, port) {
+  const servers = [http.createServer(handle), ...(tls ? [https.createServer(tls, handle)] : [])];
+  const [plain, ...secure] = servers;
+  const listening = [listen(plain, port), ...secure.map((server) => listen(server, 0))];
+  return Promise.all(listening).then(([httpPort, tlsPort]) => ({
+    port: httpPort,
+    ...(tlsPort && { tlsPort }),
+    close: () => Promise.all(servers.map((server) => new Promise((r) => server.close(() => r())))).then(() => {}),
+  }));
+}
+
+/**
+ * `tls`（PEM 证书与私钥）给出时，另开一个 https 监听，与 http 监听共用同一处理与捕获状态。
+ * `port` 指定 http 监听端口（不给时由系统分配）；端口被占用时拒绝，不换到别的端口。
+ */
+export function startFakeModel({ upstreamKey, tls, port }) {
   const state = { requests: [] };
   // 停住的响应流：每个等待者一个放行函数；`/__fake/release` 放行此刻全部等待者。
   const held = [];
@@ -496,15 +563,5 @@ export function startFakeModel({ upstreamKey, tls }) {
       return streamReply(res, scenario, req.headers.authorization);
     });
   };
-  const servers = [http.createServer(handle), ...(tls ? [https.createServer(tls, handle)] : [])];
-  const listening = servers.map(
-    (server) => new Promise((resolve) => server.listen(0, '127.0.0.1', () => resolve(server.address().port))),
-  );
-  return Promise.all(listening).then(([port, tlsPort]) => ({
-    port,
-    ...(tlsPort && { tlsPort }),
-    state,
-    usage,
-    close: () => Promise.all(servers.map((server) => new Promise((r) => server.close(() => r())))).then(() => {}),
-  }));
+  return serve(handle, tls, port).then((listening) => ({ ...listening, state, usage }));
 }

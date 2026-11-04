@@ -1,0 +1,28 @@
+# 票 69 执行前准备：隔离副本；mutator --no-coverage --timeout-factor 3 --test-command 'cargo test -p durio-platform --lib keychain::' crates/platform/src/keychain.rs
+Wrote /private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/t69/wt/.metrics/mutate/durio_desktop/model_settings.edn
+Wrote /private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/t69/wt/.metrics/mutate/durio_desktop/model_settings/ModelConfig.edn
+Wrote /private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/t69/wt/.metrics/mutate/durio_desktop/store/model_settings/CoreStore.edn
+Wrote /private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/t69/wt/.metrics/mutate/durio_platform/keychain.edn
+Wrote /private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/t69/wt/.metrics/mutate/durio_platform/keychain/LoginKeychain.edn
+Wrote /private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/t69/wt/.metrics/mutate/modelServiceView.edn
+KILLED    crates/platform/src/keychain.rs:69 != -> ==
+KILLED    crates/platform/src/keychain.rs:91 delete -
+KILLED    crates/platform/src/keychain.rs:163 == -> !=
+Function            Namespace                                Killed  Survived  Uncovered  Sites   Score
+-------------------------------------------------------------------------------------------------------
+add_query           durio_platform::keychain                      0         0          0      0    n/a
+copy_data           durio_platform::keychain                      0         0          0      0    n/a
+failure             durio_platform::keychain                      0         0          0      0    n/a
+in_only             durio_platform::keychain                      0         0          0      0    n/a
+item                durio_platform::keychain                      0         0          0      0    n/a
+item_query          durio_platform::keychain                      0         0          0      0    n/a
+key                 durio_platform::keychain                      0         0          0      0    n/a
+login_keychain_path durio_platform::keychain                      0         0          0      0    n/a
+read                durio_platform::keychain::LoginKeychain       0         0          0      0    n/a
+read_query          durio_platform::keychain                      0         0          0      0    n/a
+write               durio_platform::keychain::LoginKeychain       0         0          0      0    n/a
+add_or_update       durio_platform::keychain                      1         0          0      1 100.0%
+login_keychain      durio_platform::keychain                      1         0          0      1 100.0%
+status              durio_platform::keychain                      1         0          0      1 100.0%
+-------------------------------------------------------------------------------------------------------
+Total                                                             3         0          0      3  100.0%

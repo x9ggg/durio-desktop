@@ -1,0 +1,216 @@
+# 第一轮：mutator --no-coverage --max-workers 3 --timeout-factor 5；verification.rs、verification/{plan,outcome,inputs}.rs、store/verification.rs 全部位置；测试命令：cargo test -q -p durio-desktop verification -- --test-threads=4（纯函数、核心库、真实 Pi＋假上游的端到端与 turn_context 计划用例）；负载约 2–4
+KILLED    apps/desktop/src-tauri/src/store/verification.rs:46 0 -> 1
+KILLED    apps/desktop/src-tauri/src/store/verification.rs:61 == -> !=
+KILLED    apps/desktop/src-tauri/src/store/verification.rs:82 != -> ==
+KILLED    apps/desktop/src-tauri/src/store/verification.rs:146 0 -> 1
+KILLED    apps/desktop/src-tauri/src/store/verification.rs:146 1 -> 0
+KILLED    apps/desktop/src-tauri/src/store/verification.rs:168 1 -> 0
+KILLED    apps/desktop/src-tauri/src/store/verification.rs:168 + -> -
+KILLED    apps/desktop/src-tauri/src/store/verification.rs:168 1 -> 0
+KILLED    apps/desktop/src-tauri/src/store/verification.rs:203 0 -> 1
+KILLED    apps/desktop/src-tauri/src/store/verification.rs:204 1 -> 0
+KILLED    apps/desktop/src-tauri/src/store/verification.rs:285 0 -> 1
+KILLED    apps/desktop/src-tauri/src/store/verification.rs:286 1 -> 0
+KILLED    apps/desktop/src-tauri/src/verification.rs:62 1 -> 0
+KILLED    apps/desktop/src-tauri/src/verification.rs:255 == -> !=
+KILLED    apps/desktop/src-tauri/src/verification.rs:269 == -> !=
+KILLED    apps/desktop/src-tauri/src/verification.rs:295 != -> ==
+KILLED    apps/desktop/src-tauri/src/verification.rs:301 + -> -
+KILLED    apps/desktop/src-tauri/src/verification.rs:301 1 -> 0
+KILLED    apps/desktop/src-tauri/src/verification.rs:333 delete !
+KILLED    apps/desktop/src-tauri/src/verification.rs:333 == -> !=
+KILLED    apps/desktop/src-tauri/src/verification.rs:348 == -> !=
+KILLED    apps/desktop/src-tauri/src/verification/inputs.rs:52 != -> ==
+KILLED    apps/desktop/src-tauri/src/verification/inputs.rs:58 delete !
+KILLED    apps/desktop/src-tauri/src/verification/outcome.rs:82 == -> !=
+KILLED    apps/desktop/src-tauri/src/verification/outcome.rs:82 || -> &&
+KILLED    apps/desktop/src-tauri/src/verification/outcome.rs:82 == -> !=
+KILLED    apps/desktop/src-tauri/src/verification/outcome.rs:101 == -> !=
+KILLED    apps/desktop/src-tauri/src/verification/outcome.rs:101 0 -> 1
+KILLED    apps/desktop/src-tauri/src/verification/outcome.rs:115 > -> >=
+KILLED    apps/desktop/src-tauri/src/verification/outcome.rs:115 0 -> 1
+KILLED    apps/desktop/src-tauri/src/verification/outcome.rs:123 == -> !=
+KILLED    apps/desktop/src-tauri/src/verification/outcome.rs:123 0 -> 1
+KILLED    apps/desktop/src-tauri/src/verification/outcome.rs:128 != -> ==
+KILLED    apps/desktop/src-tauri/src/verification/outcome.rs:128 0 -> 1
+KILLED    apps/desktop/src-tauri/src/verification/outcome.rs:133 > -> >=
+KILLED    apps/desktop/src-tauri/src/verification/outcome.rs:133 0 -> 1
+KILLED    apps/desktop/src-tauri/src/verification/outcome.rs:133 && -> ||
+KILLED    apps/desktop/src-tauri/src/verification/outcome.rs:133 == -> !=
+KILLED    apps/desktop/src-tauri/src/verification/outcome.rs:145 != -> ==
+KILLED    apps/desktop/src-tauri/src/verification/outcome.rs:145 0 -> 1
+KILLED    apps/desktop/src-tauri/src/verification/outcome.rs:150 == -> !=
+KILLED    apps/desktop/src-tauri/src/verification/outcome.rs:161 delete !
+KILLED    apps/desktop/src-tauri/src/verification/outcome.rs:175 delete !
+KILLED    apps/desktop/src-tauri/src/verification/outcome.rs:192 false -> true
+KILLED    apps/desktop/src-tauri/src/verification/outcome.rs:193 0 -> 1
+KILLED    apps/desktop/src-tauri/src/verification/outcome.rs:193 0 -> 1
+KILLED    apps/desktop/src-tauri/src/verification/outcome.rs:193 0 -> 1
+KILLED    apps/desktop/src-tauri/src/verification/outcome.rs:196 true -> false
+KILLED    apps/desktop/src-tauri/src/verification/outcome.rs:197 1 -> 0
+KILLED    apps/desktop/src-tauri/src/verification/outcome.rs:209 + -> -
+KILLED    apps/desktop/src-tauri/src/verification/outcome.rs:209 + -> -
+KILLED    apps/desktop/src-tauri/src/verification/outcome.rs:215 delete !
+KILLED    apps/desktop/src-tauri/src/verification/outcome.rs:218 0 -> 1
+KILLED    apps/desktop/src-tauri/src/verification/outcome.rs:218 0 -> 1
+KILLED    apps/desktop/src-tauri/src/verification/outcome.rs:218 0 -> 1
+KILLED    apps/desktop/src-tauri/src/verification/outcome.rs:221 || -> &&
+KILLED    apps/desktop/src-tauri/src/verification/outcome.rs:222 1 -> 0
+KILLED    apps/desktop/src-tauri/src/verification/outcome.rs:223 1 -> 0
+KILLED    apps/desktop/src-tauri/src/verification/outcome.rs:224 1 -> 0
+KILLED    apps/desktop/src-tauri/src/verification/outcome.rs:226 1 -> 0
+KILLED    apps/desktop/src-tauri/src/verification/outcome.rs:234 + -> -
+KILLED    apps/desktop/src-tauri/src/verification/outcome.rs:234 + -> -
+KILLED    apps/desktop/src-tauri/src/verification/outcome.rs:241 0 -> 1
+KILLED    apps/desktop/src-tauri/src/verification/outcome.rs:241 0 -> 1
+KILLED    apps/desktop/src-tauri/src/verification/outcome.rs:241 0 -> 1
+KILLED    apps/desktop/src-tauri/src/verification/outcome.rs:242 1 -> 0
+KILLED    apps/desktop/src-tauri/src/verification/outcome.rs:243 1 -> 0
+KILLED    apps/desktop/src-tauri/src/verification/outcome.rs:270 delete !
+KILLED    apps/desktop/src-tauri/src/verification/outcome.rs:274 >= -> >
+KILLED    apps/desktop/src-tauri/src/verification/outcome.rs:285 1 -> 0
+KILLED    apps/desktop/src-tauri/src/verification/plan.rs:75 delete !
+KILLED    apps/desktop/src-tauri/src/verification/plan.rs:110 == -> !=
+KILLED    apps/desktop/src-tauri/src/verification/plan.rs:202 true -> false
+KILLED    apps/desktop/src-tauri/src/verification/plan.rs:203 false -> true
+KILLED    apps/desktop/src-tauri/src/verification/plan.rs:229 1 -> 0
+KILLED    apps/desktop/src-tauri/src/verification/plan.rs:234 == -> !=
+KILLED    apps/desktop/src-tauri/src/verification/plan.rs:238 delete !
+KILLED    apps/desktop/src-tauri/src/verification/plan.rs:238 && -> ||
+KILLED    apps/desktop/src-tauri/src/verification/plan.rs:238 delete !
+KILLED    apps/desktop/src-tauri/src/verification/plan.rs:278 == -> !=
+KILLED    apps/desktop/src-tauri/src/verification/plan.rs:278 && -> ||
+KILLED    apps/desktop/src-tauri/src/verification/plan.rs:319 || -> &&
+KILLED    apps/desktop/src-tauri/src/verification/plan.rs:349 == -> !=
+KILLED    apps/desktop/src-tauri/src/verification/plan.rs:368 == -> !=
+KILLED    apps/desktop/src-tauri/src/verification/plan.rs:383 0 -> 1
+KILLED    apps/desktop/src-tauri/src/verification/plan.rs:389 + -> -
+KILLED    apps/desktop/src-tauri/src/verification/plan.rs:389 1 -> 0
+KILLED    apps/desktop/src-tauri/src/verification/plan.rs:461 delete !
+KILLED    apps/desktop/src-tauri/src/verification/plan.rs:466 + -> -
+KILLED    apps/desktop/src-tauri/src/verification/plan.rs:466 1 -> 0
+KILLED    apps/desktop/src-tauri/src/verification/plan.rs:470 0 -> 1
+KILLED    apps/desktop/src-tauri/src/verification/plan.rs:538 == -> !=
+KILLED    apps/desktop/src-tauri/src/verification/plan.rs:540 == -> !=
+KILLED    apps/desktop/src-tauri/src/verification/plan.rs:541 && -> ||
+KILLED    apps/desktop/src-tauri/src/verification/plan.rs:541 != -> ==
+KILLED    apps/desktop/src-tauri/src/verification/plan.rs:541 || -> &&
+KILLED    apps/desktop/src-tauri/src/verification/plan.rs:571 true -> false
+KILLED    apps/desktop/src-tauri/src/verification/plan.rs:574 false -> true
+KILLED    apps/desktop/src-tauri/src/verification/plan.rs:575 false -> true
+KILLED    apps/desktop/src-tauri/src/verification/plan.rs:589 true -> false
+KILLED    apps/desktop/src-tauri/src/verification/plan.rs:593 false -> true
+KILLED    apps/desktop/src-tauri/src/verification/plan.rs:596 > -> >=
+KILLED    apps/desktop/src-tauri/src/verification/plan.rs:602 false -> true
+KILLED    apps/desktop/src-tauri/src/verification/plan.rs:604 true -> false
+KILLED    apps/desktop/src-tauri/src/verification/plan.rs:618 != -> ==
+KILLED    apps/desktop/src-tauri/src/verification/plan.rs:619 && -> ||
+KILLED    apps/desktop/src-tauri/src/verification/plan.rs:622 == -> !=
+Function             Namespace                                      Killed  Survived  Uncovered  Sites   Score
+--------------------------------------------------------------------------------------------------------------
+brief                durio_desktop::verification::plan                   0         0          0      0    n/a
+checks               durio_desktop::store::verification::CoreStore       0         0          0      0    n/a
+classify             durio_desktop::verification::outcome                0         0          0      0    n/a
+column               durio_desktop::store::verification                  0         0          0      0    n/a
+counts               durio_desktop::verification::outcome                0         0          0      0    n/a
+evidence             durio_desktop::store::verification                  0         0          0      0    n/a
+excerpt              durio_desktop::verification::plan                   0         0          0      0    n/a
+execution            durio_desktop::store::verification                  0         0          0      0    n/a
+finish               durio_desktop::verification                         0         0          0      0    n/a
+has                  durio_desktop::verification::plan::Material         0         0          0      0    n/a
+in_root              durio_desktop::verification::outcome                0         0          0      0    n/a
+is_document          durio_desktop::verification::plan                   0         0          0      0    n/a
+kind_word            durio_desktop::verification::plan                   0         0          0      0    n/a
+latest               durio_desktop::store::verification                  0         0          0      0    n/a
+latest_plan          durio_desktop::store::verification::CoreStore       0         0          0      0    n/a
+location             durio_desktop::verification::outcome                0         0          0      0    n/a
+manifest             durio_desktop::verification::inputs                 0         0          0      0    n/a
+necessity_word       durio_desktop::verification::plan                   0         0          0      0    n/a
+new                  durio_desktop::verification::Verification           0         0          0      0    n/a
+normalized           durio_desktop::verification::plan                   0         0          0      0    n/a
+origin               durio_desktop::store::verification                  0         0          0      0    n/a
+package              durio_desktop::verification::plan                   0         0          0      0    n/a
+plain                durio_desktop::verification::outcome                0         0          0      0    n/a
+pm                   durio_desktop::verification::plan                   0         0          0      0    n/a
+record_check         durio_desktop::store::verification::CoreStore       0         0          0      0    n/a
+recorded             durio_desktop::store::verification                  0         0          0      0    n/a
+requirement_item     durio_desktop::verification::plan                   0         0          0      0    n/a
+run                  durio_desktop::verification::plan::Pm               0         0          0      0    n/a
+save                 durio_desktop::verification                         0         0          0      0    n/a
+scripts              durio_desktop::verification::plan::Material         0         0          0      0    n/a
+source               durio_desktop::verification::plan::Mention          0         0          0      0    n/a
+start                durio_desktop::verification                         0         0          0      0    n/a
+store                durio_desktop::verification::Verification           0         0          0      0    n/a
+test_item            durio_desktop::verification::plan::Material         0         0          0      0    n/a
+tsc                  durio_desktop::verification::plan::Pm               0         0          0      0    n/a
+unread               durio_desktop::verification                         0         0          0      0    n/a
+view                 durio_desktop::verification::Verification           0         0          0      0    n/a
+adjust               durio_desktop::verification::Verification           3         0          0      3 100.0%
+adjust               durio_desktop::verification::plan                   5         0          0      5 100.0%
+by_counts            durio_desktop::verification::outcome               10         0          0     10 100.0%
+by_output            durio_desktop::verification::outcome                5         0          0      5 100.0%
+carry                durio_desktop::verification::plan                   1         0          0      1 100.0%
+changed_reason       durio_desktop::verification::plan                   5         0          0      5 100.0%
+conclusion           durio_desktop::verification::outcome                1         0          0      1 100.0%
+discover             durio_desktop::verification::plan                   1         0          0      1 100.0%
+draft                durio_desktop::verification                         1         0          0      1 100.0%
+drift                durio_desktop::verification::inputs                 2         0          0      2 100.0%
+first_line           durio_desktop::verification::outcome                1         0          0      1 100.0%
+identity             durio_desktop::store::verification                  2         0          0      2 100.0%
+impact               durio_desktop::verification                         1         0          0      1 100.0%
+insert               durio_desktop::store::verification                  3         0          0      3 100.0%
+items                durio_desktop::verification::plan::Material         5         0          0      5 100.0%
+latest               durio_desktop::verification                         2         0          0      2 100.0%
+latest_run_in        durio_desktop::store::verification::CoreStore       2         0          0      2 100.0%
+located              durio_desktop::verification::outcome                2         0          0      2 100.0%
+matching             durio_desktop::verification::plan                   3         0          0      3 100.0%
+mentions             durio_desktop::verification::plan                   4         0          0      4 100.0%
+mentions_of          durio_desktop::verification::plan::Material         1         0          0      1 100.0%
+missing_item         durio_desktop::verification::plan::Material         1         0          0      1 100.0%
+plan                 durio_desktop::store::verification                  2         0          0      2 100.0%
+plan_for_run         durio_desktop::store::verification::CoreStore       1         0          0      1 100.0%
+problems             durio_desktop::verification::Verification           2         0          0      2 100.0%
+read                 durio_desktop::verification::plan::Material         2         0          0      2 100.0%
+save_adjusted_plan   durio_desktop::store::verification::CoreStore       1         0          0      1 100.0%
+save_discovered_plan durio_desktop::store::verification::CoreStore       1         0          0      1 100.0%
+script_item          durio_desktop::verification::plan::Material         2         0          0      2 100.0%
+script_source        durio_desktop::verification::plan::Material         3         0          0      3 100.0%
+segments             durio_desktop::verification::outcome                5         0          0      5 100.0%
+select               durio_desktop::verification::plan                   3         0          0      3 100.0%
+silent               durio_desktop::verification::outcome                3         0          0      3 100.0%
+stylish_item         durio_desktop::verification::outcome                1         0          0      1 100.0%
+summary              durio_desktop::verification::outcome                8         0          0      8 100.0%
+tap_points           durio_desktop::verification::outcome               11         0          0     11 100.0%
+tsc_item             durio_desktop::verification::plan::Material         1         0          0      1 100.0%
+--------------------------------------------------------------------------------------------------------------
+Total                                                                  107         0          0    107  100.0%
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-t67/Durio-desktop/.metrics/mutate/durio_desktop/store/verification.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-t67/Durio-desktop/.metrics/mutate/durio_desktop/store/verification/CoreStore.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-t67/Durio-desktop/.metrics/mutate/durio_desktop/store/verification.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-t67/Durio-desktop/.metrics/mutate/durio_desktop/store/verification/CoreStore.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-t67/Durio-desktop/.metrics/mutate/durio_desktop/verification.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-t67/Durio-desktop/.metrics/mutate/durio_desktop/verification/Verification.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-t67/Durio-desktop/.metrics/mutate/durio_desktop/store/verification.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-t67/Durio-desktop/.metrics/mutate/durio_desktop/store/verification/CoreStore.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-t67/Durio-desktop/.metrics/mutate/durio_desktop/verification.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-t67/Durio-desktop/.metrics/mutate/durio_desktop/verification/Verification.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-t67/Durio-desktop/.metrics/mutate/durio_desktop/verification/inputs.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-t67/Durio-desktop/.metrics/mutate/durio_desktop/store/verification.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-t67/Durio-desktop/.metrics/mutate/durio_desktop/store/verification/CoreStore.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-t67/Durio-desktop/.metrics/mutate/durio_desktop/verification.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-t67/Durio-desktop/.metrics/mutate/durio_desktop/verification/Verification.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-t67/Durio-desktop/.metrics/mutate/durio_desktop/verification/inputs.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-t67/Durio-desktop/.metrics/mutate/durio_desktop/verification/outcome.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-t67/Durio-desktop/.metrics/mutate/verificationView.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-t67/Durio-desktop/.metrics/mutate/durio_desktop/store/verification.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-t67/Durio-desktop/.metrics/mutate/durio_desktop/store/verification/CoreStore.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-t67/Durio-desktop/.metrics/mutate/durio_desktop/verification.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-t67/Durio-desktop/.metrics/mutate/durio_desktop/verification/Verification.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-t67/Durio-desktop/.metrics/mutate/durio_desktop/verification/inputs.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-t67/Durio-desktop/.metrics/mutate/durio_desktop/verification/outcome.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-t67/Durio-desktop/.metrics/mutate/durio_desktop/verification/plan.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-t67/Durio-desktop/.metrics/mutate/durio_desktop/verification/plan/Material.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-t67/Durio-desktop/.metrics/mutate/durio_desktop/verification/plan/Mention.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-t67/Durio-desktop/.metrics/mutate/durio_desktop/verification/plan/Pm.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-t67/Durio-desktop/.metrics/mutate/verificationView.edn
+exit 0

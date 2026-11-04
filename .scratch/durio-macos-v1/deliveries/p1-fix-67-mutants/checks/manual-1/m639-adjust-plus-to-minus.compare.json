@@ -1,0 +1,10 @@
+{
+  "baseline": ".scratch/durio-macos-v1/deliveries/p1-fix-67-mutants/checks/manual-1/baseline/receipt.json",
+  "mutant": ".scratch/durio-macos-v1/deliveries/p1-fix-67-mutants/checks/manual-1/m639-adjust-plus-to-minus/receipt.json",
+  "changedInputs": [
+    "apps/desktop/src-tauri/src/verification.rs"
+  ],
+  "failureContains": [
+    "version"
+  ]
+}

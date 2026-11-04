@@ -1,0 +1,80 @@
+
+running 21 tests
+test turn_context::tests::the_verification_plan_reaches_the_model_with_the_project_facts_and_is_recorded_as_sent ... FAILED
+test verification::tests::a_command_matches_the_plan_item_with_the_same_command_only ... ok
+test verification::tests::a_user_adjustment_is_versioned_and_kept_when_the_plan_is_discovered_again ... ok
+test verification::tests::checks_are_selected_by_the_impact_of_the_latest_changes ... ok
+test verification::tests::only_a_clean_pass_on_stable_inputs_concludes_passed ... ok
+test verification::tests::outcomes_separate_assertion_failures_infrastructure_missing_output_zero_tests_and_required_skips ... ok
+test verification::tests::problems_are_located_in_workspace_files_from_common_output_formats ... ok
+test verification::tests::project_text_adds_sources_but_never_lowers_or_removes_a_check ... ok
+test verification::tests::the_brief_lists_each_check_with_its_command_and_says_what_exit_0_does_not_prove ... ok
+test verification::tests::the_input_manifest_follows_the_listing_rules_and_drift_separates_changed_from_created ... ok
+test verification::tests::the_plan_comes_from_the_requirement_scripts_instructions_readme_and_config_with_sources ... ok
+test verification::tests::without_a_usable_test_entry_the_test_item_has_no_command_and_says_why ... ok
+test store::verification::tests::the_latest_run_of_a_workspace_names_its_task_and_root ... ok
+test store::verification::tests::an_adjustment_is_written_only_on_top_of_the_version_the_user_saw ... ok
+test store::verification::tests::discovered_plans_are_versioned_per_task_and_an_unchanged_discovery_keeps_the_latest ... ok
+test store::verification::tests::a_check_is_read_back_with_the_command_execution_and_output_of_its_tool_call ... ok
+test store::verification::tests::upgrading_from_before_ticket_67_keeps_the_runs_and_starts_without_plans_or_checks ... ok
+test run_manager::tests::verification::a_check_that_rewrites_its_inputs_or_claims_success_changes_neither_the_plan_nor_the_conclusion ... FAILED
+test run_manager::tests::verification::an_adjusted_check_classifies_a_failing_report_and_the_problems_panel_tracks_its_files ... FAILED
+test run_manager::tests::verification::a_planned_check_run_by_pi_is_evidence_bound_to_its_tool_call_inputs_environment_and_exit ... FAILED
+test run_manager::tests::verification::a_missing_package_manager_is_an_infrastructure_failure_and_stays_unverified ... FAILED
+
+failures:
+
+---- turn_context::tests::the_verification_plan_reaches_the_model_with_the_project_facts_and_is_recorded_as_sent stdout ----
+
+thread 'turn_context::tests::the_verification_plan_reaches_the_model_with_the_project_facts_and_is_recorded_as_sent' (41778983) panicked at apps/desktop/src-tauri/src/turn_context/tests.rs:325:5:
+Project facts that durio read from manifests at the workspace root. The files were only read, nothing in them was run, and none of this grants any permission.
+- Package manager: not identified (no packageManager field or lockfile)
+- package.json scripts:
+  - test: node --test
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- run_manager::tests::verification::a_check_that_rewrites_its_inputs_or_claims_success_changes_neither_the_plan_nor_the_conclusion stdout ----
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 15063 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway status: Connected { gateway_instance_id: "01a1a4d6-29e7-7595-82f6-5694048cce69", pid: 15067, protocol_version: 7, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+
+thread 'run_manager::tests::verification::a_check_that_rewrites_its_inputs_or_claims_success_changes_neither_the_plan_nor_the_conclusion' (41778974) panicked at apps/desktop/src-tauri/src/run_manager/tests/verification.rs:67:13:
+the adjustment is accepted: Refused { reason: "" }
+
+---- run_manager::tests::verification::an_adjusted_check_classifies_a_failing_report_and_the_problems_panel_tracks_its_files stdout ----
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 15065 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway status: Connected { gateway_instance_id: "01a1a4d6-29e7-7595-82f6-569313cd92fd", pid: 15066, protocol_version: 7, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+
+thread 'run_manager::tests::verification::an_adjusted_check_classifies_a_failing_report_and_the_problems_panel_tracks_its_files' (41778977) panicked at apps/desktop/src-tauri/src/run_manager/tests/verification.rs:67:13:
+the adjustment is accepted: Refused { reason: "" }
+
+---- run_manager::tests::verification::a_planned_check_run_by_pi_is_evidence_bound_to_its_tool_call_inputs_environment_and_exit stdout ----
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 15064 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway status: Connected { gateway_instance_id: "01a1a4d6-29e7-7595-82f6-5695bbcccf54", pid: 15068, protocol_version: 7, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+
+thread 'run_manager::tests::verification::a_planned_check_run_by_pi_is_evidence_bound_to_its_tool_call_inputs_environment_and_exit' (41778976) panicked at apps/desktop/src-tauri/src/run_manager/tests/verification.rs:84:72:
+called `Option::unwrap()` on a `None` value
+
+---- run_manager::tests::verification::a_missing_package_manager_is_an_infrastructure_failure_and_stays_unverified stdout ----
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 15062 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway status: Connected { gateway_instance_id: "01a1a4d6-29e7-7595-82f6-56960ecb34bf", pid: 15069, protocol_version: 7, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+[durio] 执行监督器进程组 15222 收束（Run 已结束，执行监督器已收束）：OnTerminate
+
+thread 'run_manager::tests::verification::a_missing_package_manager_is_an_infrastructure_failure_and_stays_unverified' (41778975) panicked at apps/desktop/src-tauri/src/run_manager/tests/verification.rs:156:5:
+assertion `left == right` failed: []
+  left: 0
+ right: 1
+
+
+failures:
+    run_manager::tests::verification::a_check_that_rewrites_its_inputs_or_claims_success_changes_neither_the_plan_nor_the_conclusion
+    run_manager::tests::verification::a_missing_package_manager_is_an_infrastructure_failure_and_stays_unverified
+    run_manager::tests::verification::a_planned_check_run_by_pi_is_evidence_bound_to_its_tool_call_inputs_environment_and_exit
+    run_manager::tests::verification::an_adjusted_check_classifies_a_failing_report_and_the_problems_panel_tracks_its_files
+    turn_context::tests::the_verification_plan_reaches_the_model_with_the_project_facts_and_is_recorded_as_sent
+
+test result: FAILED. 16 passed; 5 failed; 0 ignored; 0 measured; 576 filtered out; finished in 12.77s
+

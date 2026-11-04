@@ -4,11 +4,14 @@
 //! - [`app`]：宿主经 Tauri 命令／事件交给 UI 的视图数据。
 //! - [`supervisor`]：宿主与每 Run 执行监督器之间的控制通道（两端都是 Rust；只有 UI 也用的少数类型生成 TS）。
 //! - [`terminal`]：宿主经 Tauri 命令／事件交给 UI 的终端视图与操作（票 64），含开发服务器的服务状态（票 65）。
+//! - [`verification`]：宿主经 Tauri 命令交给 UI 的 Verification Plan、检查证据与问题条目（票 67），完成判断、带缺口结束
+//!   与修复预算（票 68）。
 
 pub mod app;
 pub mod control;
 pub mod supervisor;
 pub mod terminal;
+pub mod verification;
 
 /// 控制通道协议版本；握手要求双方精确相等（票 21 启动序列 ④）。
 pub const PROTOCOL_VERSION: u32 = 8;
@@ -194,6 +197,41 @@ pub fn typescript() -> String {
         decl::<terminal::TerminalChunk>(&cfg),
         decl::<terminal::TerminalOutput>(&cfg),
         decl::<terminal::TerminalAnswer>(&cfg),
+        decl::<verification::CheckKind>(&cfg),
+        decl::<verification::Necessity>(&cfg),
+        decl::<verification::PlanSource>(&cfg),
+        decl::<verification::PlanAdjustment>(&cfg),
+        decl::<verification::PlanItem>(&cfg),
+        decl::<verification::PlanOrigin>(&cfg),
+        decl::<verification::VerificationPlan>(&cfg),
+        decl::<verification::AdjustPlan>(&cfg),
+        decl::<verification::AdjustOutcome>(&cfg),
+        decl::<verification::ItemSelection>(&cfg),
+        decl::<verification::CheckEnvironment>(&cfg),
+        decl::<verification::InputManifest>(&cfg),
+        decl::<verification::TestCounts>(&cfg),
+        decl::<verification::ReportFormat>(&cfg),
+        decl::<verification::CheckOutcome>(&cfg),
+        decl::<verification::Conclusion>(&cfg),
+        decl::<verification::CheckResult>(&cfg),
+        decl::<verification::LocatedProblem>(&cfg),
+        decl::<verification::CheckExecution>(&cfg),
+        decl::<verification::CheckEvidence>(&cfg),
+        decl::<verification::ProblemState>(&cfg),
+        decl::<verification::VerificationProblem>(&cfg),
+        decl::<verification::ItemJudgment>(&cfg),
+        decl::<verification::VerifyReport>(&cfg),
+        decl::<verification::GapAcceptance>(&cfg),
+        decl::<verification::EndWithGaps>(&cfg),
+        decl::<verification::ConfirmRequirement>(&cfg),
+        decl::<verification::ExtendRepair>(&cfg),
+        decl::<verification::DecisionOutcome>(&cfg),
+        decl::<verification::RepairBudget>(&cfg),
+        decl::<verification::RepairGrant>(&cfg),
+        decl::<verification::RepairStopKind>(&cfg),
+        decl::<verification::RepairStop>(&cfg),
+        decl::<verification::RepairState>(&cfg),
+        decl::<verification::VerificationView>(&cfg),
         decl::<app::GrantedAccess>(&cfg),
         decl::<app::AccessSource>(&cfg),
         decl::<app::ApprovalView>(&cfg),

@@ -1,0 +1,44 @@
+# 第一轮（复核）：mutator --no-coverage --mutate-all --max-workers 2 --timeout-factor 5 --lines 76,593,607,633,639,680,695 apps/desktop/src-tauri/src/verification.rs（票 67 的 draft／problems／adjust／latest／impact 全部位置）；测试命令：cargo test -q -p durio-desktop verification -- --test-threads=4；基线 7aa35827；开始时  0:26  up 5 days,  5:22, 12 users, load averages: 3.98 3.50 5.37
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-fix-67-mutants/Durio-desktop/.metrics/mutate/durio_desktop/verification.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-fix-67-mutants/Durio-desktop/.metrics/mutate/durio_desktop/verification/Facts.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-fix-67-mutants/Durio-desktop/.metrics/mutate/durio_desktop/verification/Opening.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-fix-67-mutants/Durio-desktop/.metrics/mutate/durio_desktop/verification/Verification.edn
+KILLED    apps/desktop/src-tauri/src/verification.rs:76 1 -> 0
+KILLED    apps/desktop/src-tauri/src/verification.rs:593 == -> !=
+KILLED    apps/desktop/src-tauri/src/verification.rs:607 == -> !=
+KILLED    apps/desktop/src-tauri/src/verification.rs:633 != -> ==
+KILLED    apps/desktop/src-tauri/src/verification.rs:639 + -> -
+KILLED    apps/desktop/src-tauri/src/verification.rs:639 1 -> 0
+KILLED    apps/desktop/src-tauri/src/verification.rs:680 delete !
+KILLED    apps/desktop/src-tauri/src/verification.rs:680 == -> !=
+SURVIVED  apps/desktop/src-tauri/src/verification.rs:695 == -> !=
+Function            Namespace                                  Killed  Survived  Uncovered  Sites   Score
+---------------------------------------------------------------------------------------------------------
+confirm_requirement durio_desktop::verification::Verification       0         0          0      3    n/a
+decided_on          durio_desktop::verification::Verification       0         0          0      1    n/a
+end_with_gaps       durio_desktop::verification::Verification       0         0          0      0    n/a
+extend_repair       durio_desktop::verification::Verification       0         0          0      0    n/a
+finish              durio_desktop::verification                     0         0          0      0    n/a
+gate                durio_desktop::verification                     0         0          0      1    n/a
+keep                durio_desktop::verification::Opening            0         0          0      0    n/a
+new                 durio_desktop::verification::Verification       0         0          0      0    n/a
+read                durio_desktop::verification::Facts              0         0          0      1    n/a
+record_acceptance   durio_desktop::verification::Verification       0         0          0      0    n/a
+refused             durio_desktop::verification                     0         0          0      0    n/a
+report              durio_desktop::verification::Verification       0         0          0      1    n/a
+save                durio_desktop::verification                     0         0          0      0    n/a
+start               durio_desktop::verification                     0         0          0      0    n/a
+store               durio_desktop::verification::Verification       0         0          0      0    n/a
+tested              durio_desktop::verification                     0         0          0      0    n/a
+tool_line           durio_desktop::verification                     0         0          0      0    n/a
+unread              durio_desktop::verification                     0         0          0      0    n/a
+view                durio_desktop::verification::Verification       0         0          0      0    n/a
+impact              durio_desktop::verification                     0         1          0      1   0.0%
+adjust              durio_desktop::verification::Verification       3         0          0      3 100.0%
+draft               durio_desktop::verification                     1         0          0      1 100.0%
+latest              durio_desktop::verification                     2         0          0      2 100.0%
+problems            durio_desktop::verification::Verification       2         0          0      2 100.0%
+---------------------------------------------------------------------------------------------------------
+Total                                                               8         1          0     16   88.9%
+exit 3
+# 结束时  0:28  up 5 days,  5:24, 12 users, load averages: 24.33 14.09 9.51

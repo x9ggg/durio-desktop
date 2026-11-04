@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "verdict": "SURVIVED",
+  "reason": "expected tests still passed",
+  "baseline": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-fix-67-mutants/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-fix-67-mutants/checks/manual-1/baseline/receipt.json",
+    "sha256": "9286d360bce57455ce0d24e89391efd7d725add86692d239e69eafcadf098056"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-fix-67-mutants/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-fix-67-mutants/checks/manual-1/m639-adjust-plus-to-minus/receipt.json",
+    "sha256": "dab55f1dc8796693d833893c0338883f101266c740d1f585c14c3671f21267fb"
+  },
+  "actualChanges": [
+    "apps/desktop/src-tauri/src/verification.rs"
+  ],
+  "failureContains": [
+    "version"
+  ],
+  "killedBy": []
+}

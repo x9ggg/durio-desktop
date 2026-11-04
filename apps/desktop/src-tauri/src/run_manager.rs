@@ -53,6 +53,7 @@ use durio_protocol::control::{
     ToolExecResult, ToolOutputRef,
 };
 use durio_protocol::supervisor::{ExecExit, ProcessCollection};
+use durio_protocol::verification::{CheckEnvironment, CheckExecution, PlanItem};
 use tokio::net::UnixStream;
 use tokio::sync::{OnceCell, mpsc, watch};
 
@@ -76,6 +77,7 @@ use crate::supervisor::{
 };
 use crate::toolchain::Toolchain;
 use crate::turn_context;
+use crate::verification;
 use crate::write_lease::{WriteCoordinator, WriteLease, WriteScope};
 
 /// 等待中继记下提出该工具调用的响应的上限。
@@ -789,16 +791,7 @@ impl RunManager {
             (root, identity),
         ) = self.admit(workspace_id, &status)?;
         let (continuation, history) = self.history(submission.task_id.as_deref())?;
-        // 上一个 Turn 之后有改动被拒绝（恢复）时，先告诉 Provider 哪些路径已过时（票 63）；记录的输入不变。
-        let notice = restore::provider_notice(&self.store, submission.task_id.as_deref())?;
-        let sent = notice.map_or_else(|| input.to_owned(), |notice| format!("{notice}\n\n{input}"));
-        let prepared = turn_context::prepare(
-            std::path::Path::new(&root),
-            &sent,
-            &submission.attachments,
-            &self.redactor,
-            &self.blobs,
-        )?;
+        let (prepared, plan) = self.prepare_turn(&root, submission, input)?;
         let run_id = uuid::Uuid::now_v7().to_string();
         let endpoint = relay.endpoint(&run_id);
         let binding = ProviderBinding {
@@ -834,6 +827,7 @@ impl RunManager {
                 .receipted(receipt)?
                 .ok_or_else(|| "幂等键已被占用，但读不到原提交".to_owned());
         };
+        verification::save(&self.store, &accepted.task_id, &accepted.turn_id, &plan);
         let token = relay.open_run(&run_id);
         let tool_output_token = mint_token();
         unpoisoned(&self.live).insert(
@@ -881,6 +875,30 @@ impl RunManager {
             run: self.summary(&run_id)?,
             replayed: false,
         })
+    }
+
+    /// 这个 Turn 交给 Provider 的上下文（票 60）与受理前发现的 Verification Plan（票 67，摘要随项目事实交给模型）。
+    fn prepare_turn(
+        &self,
+        root: &str,
+        submission: &TurnSubmission,
+        input: &str,
+    ) -> Result<(turn_context::Prepared, Vec<PlanItem>), String> {
+        let root = std::path::Path::new(root);
+        let task = submission.task_id.as_deref();
+        // 上一个 Turn 之后有改动被拒绝（恢复）时，先告诉 Provider 哪些路径已过时（票 63）；记录的输入不变。
+        let notice = restore::provider_notice(&self.store, task)?;
+        let sent = notice.map_or_else(|| input.to_owned(), |notice| format!("{notice}\n\n{input}"));
+        let plan = verification::draft(&self.store, root, task, input, &self.redactor)?;
+        let prepared = turn_context::prepare(
+            root,
+            &sent,
+            &submission.attachments,
+            &self.redactor,
+            &self.blobs,
+            Some(&verification::brief(&plan)),
+        )?;
+        Ok((prepared, plan))
     }
 
     /// 提交受理事务（Run 与回执）。幂等键已被同键的另一次提交占用时为 None。
@@ -2475,19 +2493,20 @@ impl RunManager {
     /// 交出并等命令的结局。暂停在最后一次等待之后才生效时派发点不交出，等用户继续后重新核对授权再交出（票 58）。
     async fn run_tool(&self, request: &ToolRequest, prepared: PreparedTool) -> ToolExecResult {
         let key = (request.run_id.clone(), request.call_id.clone());
-        let exec = &prepared.exec;
         loop {
             let ready = match self.ready_tool(&key, &prepared).await {
                 Ok(ready) => ready,
                 Err(refused) => return refused,
             };
-            let why = match self.dispatch(&key, &ready, exec) {
-                Ok(outcome) => {
+            let why = match self.dispatch_check(request, &prepared, &key, &ready) {
+                Ok((check, outcome)) => {
                     let outcome = outcome.await;
                     let process = process_of(&outcome);
                     let (end, output) = tool_state(outcome);
+                    let checked = check.map(|check| (check, execution_of(&end)));
                     let result =
                         self.finish_tool(&key, &ready.as_done(), end, output.as_deref(), &process);
+                    self.check_finished(checked, &ready, output.as_deref());
                     self.hold_if_unsettled(&key, &ready, process);
                     return result;
                 }
@@ -2500,6 +2519,89 @@ impl RunManager {
             let end = ToolEnd::NotStarted { detail: why };
             return self.finish_tool(&key, &ready.as_done(), end, None, &None);
         }
+    }
+
+    /// 票 67／68：记下检查开端（这次复验此刻不应运行时不交出，原因同派发点之前的停止），再交出命令。
+    fn dispatch_check(
+        &self,
+        request: &ToolRequest,
+        prepared: &PreparedTool,
+        key: &ToolKey,
+        ready: &ReadyTool,
+    ) -> Result<
+        (
+            Option<verification::Started>,
+            impl Future<Output = ExecOutcome> + use<>,
+        ),
+        Undispatched,
+    > {
+        let check = self
+            .check_started(request, prepared, ready)
+            .map_err(Undispatched::Halted)?;
+        Ok((check, self.dispatch(key, ready, &prepared.exec)?))
+    }
+
+    /// 票 67：shell 命令是 Run 所属 Task 当前计划中某个条目的命令时，交出前记下检查开端（被测输入、未保存缓冲与
+    /// 宿主为它构造的环境）；文件工具与计划之外的命令为 None。票 68：这次复验此刻不应运行（修复已停止、相同输入上
+    /// 已有结果、上次结局未知）时为 Err（原因与下一步），命令不交出。
+    fn check_started(
+        &self,
+        request: &ToolRequest,
+        prepared: &PreparedTool,
+        ready: &ReadyTool,
+    ) -> Result<Option<verification::Started>, String> {
+        if request.file.is_some() {
+            return Ok(None);
+        }
+        let redactor = &ready.redactor;
+        let tools = self
+            .toolchain
+            .view()
+            .map(|view| view.tools)
+            .unwrap_or_default();
+        let environment = CheckEnvironment {
+            variables: ready
+                .authorized
+                .env
+                .iter()
+                .map(|(name, value)| (name.clone(), redactor.redact(value)))
+                .collect(),
+            tools: tools
+                .iter()
+                .map(|t| verification::tool_line(&t.registered))
+                .collect(),
+        };
+        verification::start(
+            &self.store,
+            &self.blobs,
+            &request.run_id,
+            &prepared.scope.workspace_id,
+            std::path::Path::new(&ready.workspace_root),
+            &request.command,
+            environment,
+        )
+    }
+
+    /// 票 67：命令的结局记下之后，把检查开端连同执行事实与（已脱敏的）输出记为检查证据。
+    fn check_finished(
+        &self,
+        checked: Option<(verification::Started, CheckExecution)>,
+        ready: &ReadyTool,
+        output: Option<&str>,
+    ) {
+        let Some((check, execution)) = checked else {
+            return;
+        };
+        let output = output.map(|o| ready.redactor.redact(o));
+        let root = std::path::Path::new(&ready.workspace_root);
+        verification::finish(
+            &self.store,
+            root,
+            check,
+            &ready.tool_call_id,
+            execution,
+            output.as_deref(),
+        );
     }
 
     /// 记下命令的结局（含宿主为何要求停止、进程组的组长与收束结果）并得到交还 Provider 的结果（记不下来是缺口回复）。
@@ -2933,6 +3035,22 @@ fn tool_state(outcome: ExecOutcome) -> (ToolEnd, Option<String>) {
             },
             None,
         ),
+    }
+}
+
+/// 已记录的 ToolCall 结束状态 → 检查证据的执行事实（纯函数）。
+fn execution_of(end: &ToolEnd) -> CheckExecution {
+    match end {
+        ToolEnd::Exited { exit_code, signal } => CheckExecution::Exited {
+            exit_code: *exit_code,
+            signal: *signal,
+        },
+        ToolEnd::NotStarted { detail } => CheckExecution::NotStarted {
+            detail: detail.clone(),
+        },
+        ToolEnd::Unknown { detail } => CheckExecution::Unknown {
+            detail: detail.clone(),
+        },
     }
 }
 

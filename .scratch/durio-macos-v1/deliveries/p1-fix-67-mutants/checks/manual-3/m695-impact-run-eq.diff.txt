@@ -1,0 +1,13 @@
+diff --git a/apps/desktop/src-tauri/src/verification.rs b/apps/desktop/src-tauri/src/verification.rs
+index 4007550b..2814cf1a 100644
+--- a/apps/desktop/src-tauri/src/verification.rs
++++ b/apps/desktop/src-tauri/src/verification.rs
+@@ -692,7 +692,7 @@ fn impact(store: &CoreStore, workspace_id: &str, run_id: &str) -> Impact {
+         Err(e) => return Impact::Unknown(format!("读取改动失败：{e}")),
+     };
+     let mut paths = Vec::new();
+-    for batch in batches.iter().filter(|b| b.run_id == run_id) {
++    for batch in batches.iter().filter(|b| b.run_id != run_id) {
+         match crate::review::batch_changes(store, batch) {
+             Ok(Some((changes, _))) => paths.extend(changes.into_iter().map(|c| c.path)),
+             Ok(None) => return Impact::Unknown("写入者尚未收束".into()),

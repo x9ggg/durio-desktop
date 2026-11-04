@@ -38,6 +38,7 @@ mod tool_steps;
 mod toolchain;
 mod tools;
 mod turns;
+mod verification;
 pub use approvals::{ApprovalEnd, Decided, NewApproval};
 pub use batches::{BaselineEntry, BaselineObject};
 #[cfg(test)]
@@ -54,6 +55,7 @@ pub use terminals::{NewInstance, NewSession, TerminalEnd, TerminalRecord};
 pub use tool_steps::NewToolStep;
 pub use tools::{NewToolCall, RegisterError, ResultRequest, ToolCallBlobs, ToolCallEnd, ToolEnd};
 pub use turns::{ContextOutcome, ContextRecord, Continuation, PriorTurnRecord, TurnInput};
+pub use verification::NewCheck;
 
 /// 按顺序执行的 schema 迁移；`PRAGMA user_version` 记录已执行到第几条。启动时的执行方式见 [`startup`]。
 const MIGRATIONS: &[&str] = &["
@@ -755,6 +757,75 @@ const MIGRATIONS: &[&str] = &["
         CHECK ((state IN ('notStarted', 'unknown')) = (detail IS NOT NULL)),
         CHECK ((state = 'running') = (ended_at IS NULL)),
         CHECK (state <> 'exited' OR output_blob IS NOT NULL)
+    ) STRICT;
+", "
+    -- 票 67：Verification Plan 与检查证据（票 12、票 22「问题面板」、票 19）。计划属于 Task，按版本追加：Turn 受理时由
+    -- 宿主发现（内容有变才成新版本），或用户调整一项（记条目与理由）；条目是 JSON（PlanItem 数组），旧版本不改写。
+    -- 检查证据把一次 shell ToolCall 关联到当时计划的一个条目（ToolCall 结束后写入，每个 ToolCall 至多一份）：条目当时
+    -- 的必需性、cwd、环境描述（JSON）、开始时的被测输入清单（Blob：路径→磁盘版本；inputs 是它的摘要）、未保存缓冲的
+    -- 路径（JSON），以及按执行事实与输出得出的结果（JSON：分类、结论、检查期间变化的输入、可定位的问题）；命令、
+    -- 退出事实与完整输出在 ToolCall 上。旧库没有这些事实，升级后为空，不为已有 Task 补造计划或证据。
+    CREATE TABLE verification_plan (
+        id TEXT PRIMARY KEY,
+        task_id TEXT NOT NULL REFERENCES task(id),
+        version INTEGER NOT NULL CHECK (version > 0),
+        origin TEXT NOT NULL CHECK (origin IN ('discovered', 'adjusted')),
+        turn_id TEXT REFERENCES turn(id),
+        item_key TEXT,
+        reason TEXT,
+        items TEXT NOT NULL,
+        created_at INTEGER NOT NULL,
+        UNIQUE (task_id, version),
+        CHECK ((origin = 'discovered') = (turn_id IS NOT NULL)),
+        CHECK ((origin = 'adjusted') = (item_key IS NOT NULL)),
+        CHECK ((item_key IS NULL) = (reason IS NULL))
+    ) STRICT;
+    CREATE TABLE verification_check (
+        tool_call_id TEXT PRIMARY KEY REFERENCES tool_call(id),
+        plan_id TEXT NOT NULL REFERENCES verification_plan(id),
+        item_key TEXT NOT NULL,
+        necessity TEXT NOT NULL CHECK (necessity IN ('required', 'supplementary', 'excluded')),
+        cwd TEXT NOT NULL,
+        environment TEXT NOT NULL,
+        inputs_blob TEXT NOT NULL REFERENCES blob(id),
+        inputs TEXT NOT NULL,
+        unsaved TEXT NOT NULL,
+        started_at INTEGER NOT NULL,
+        ended_at INTEGER NOT NULL,
+        result TEXT NOT NULL
+    ) STRICT;
+", "
+    -- 票 68：完成判断中的用户决定与修复预算的延长（票 12「完成判定、人工条件与带缺口交付」「自动修复与停止条件」、
+    -- 票 19）。用户确认需求条目（人工验收）记当时的条目（JSON，含需求来源）、说明与磁盘清单（Blob），其后相关输入、
+    -- 需求变化或恢复时不再适用；带缺口结束记所针对的计划版本、理由、当时的整体结论（只能是失败或未验证）与未通过的
+    -- 条件（JSON），不改写结论；修复预算的延长按 Task 追加，限额只增不减、不重置。整体结论与修复用量每次从证据重算，
+    -- 不另存。旧库没有这些决定，升级后为空，不为已有 Task 补造确认或结束。
+    CREATE TABLE verification_confirmation (
+        id TEXT PRIMARY KEY,
+        task_id TEXT NOT NULL REFERENCES task(id),
+        plan_id TEXT NOT NULL REFERENCES verification_plan(id),
+        item TEXT NOT NULL,
+        note TEXT NOT NULL,
+        inputs_blob TEXT NOT NULL REFERENCES blob(id),
+        confirmed_at INTEGER NOT NULL
+    ) STRICT;
+    CREATE TABLE verification_gap_acceptance (
+        id TEXT PRIMARY KEY,
+        task_id TEXT NOT NULL REFERENCES task(id),
+        plan_id TEXT NOT NULL REFERENCES verification_plan(id),
+        reason TEXT NOT NULL,
+        conclusion TEXT NOT NULL CHECK (conclusion IN ('failed', 'unverified')),
+        gaps TEXT NOT NULL,
+        accepted_at INTEGER NOT NULL
+    ) STRICT;
+    CREATE TABLE repair_grant (
+        id TEXT PRIMARY KEY,
+        task_id TEXT NOT NULL REFERENCES task(id),
+        reason TEXT NOT NULL,
+        rounds INTEGER NOT NULL CHECK (rounds >= 0),
+        minutes INTEGER NOT NULL CHECK (minutes >= 0),
+        model_requests INTEGER NOT NULL CHECK (model_requests >= 0),
+        granted_at INTEGER NOT NULL
     ) STRICT;
 ", "
     -- 票 65：开发服务器（票 10 长期服务、票 25 本机例外）。终端会话可声明一个 loopback 端口（用户启动时指定）：

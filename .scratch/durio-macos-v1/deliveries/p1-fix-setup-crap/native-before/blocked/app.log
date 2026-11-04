@@ -1,0 +1,2 @@
+[durio] 核心库未就绪，启动已阻止：NewerSchema { integrity: NotRun, found: 99, supported: 25 }
+2026-11-04 15:05:47.615 durio-desktop[43982:43646609] error messaging the mach port for IMKCFRunLoopWakeUpReliable

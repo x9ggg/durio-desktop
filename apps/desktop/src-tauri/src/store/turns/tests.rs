@@ -441,7 +441,7 @@ fn a_send_gate_decision_is_bound_to_the_one_turn_it_let_through() {
 
 /// 上一版本的库（去掉本迁移新增的表与列）里已有的 Run 升级后保留 Session／Task 身份，上下文读作未记录，
 /// 不补造；它的 Task 仍可继续，此前的 Turn 交出的就是输入本身。其后票 59 的迁移新增的列一并去掉，升级时重做
-/// （它重建的 `run_pause`／`run_control` 原样保留，重做时再按原样重建）；票 61 的 `tool_step` 表亦然。
+/// （它重建的 `run_pause`／`run_control` 原样保留，重做时再按原样重建）；票 61 的 `tool_step` 表、票 67 的 `verification_plan`／`verification_check` 表与票 68 的三张表亦然。
 #[test]
 fn upgrading_keeps_earlier_runs_as_tasks_with_unrecorded_context_that_can_still_be_continued() {
     let previous = crate::store::MIGRATIONS
@@ -452,7 +452,9 @@ fn upgrading_keeps_earlier_runs_as_tasks_with_unrecorded_context_that_can_still_
     let earlier = accept(&mut old, "old-run");
     completed(&mut old, "old-run", "OLD_REPLY");
     old.store.inject_failure_for_test(&format!(
-        "DROP TABLE tool_step; DROP TABLE terminal_instance; DROP TABLE terminal_session;
+        "DROP TABLE repair_grant; DROP TABLE verification_gap_acceptance; DROP TABLE verification_confirmation;
+         DROP TABLE verification_check; DROP TABLE verification_plan;
+         DROP TABLE tool_step; DROP TABLE terminal_instance; DROP TABLE terminal_session;
          DROP TABLE restore_item; DROP TABLE checkpoint_restore;
          ALTER TABLE run DROP COLUMN stop_requested_at; ALTER TABLE run DROP COLUMN stop_reason;
          ALTER TABLE tool_call DROP COLUMN host_stop; ALTER TABLE tool_call DROP COLUMN process_leader;

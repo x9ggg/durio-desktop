@@ -1098,6 +1098,284 @@ export type TerminalOutput = { instanceId: string, chunks: Array<TerminalChunk>,
 export type TerminalAnswer = { "kind": "accepted" } | { "kind": "refused", detail: string, };
 
 /**
+ * 检查方法的种类。
+ */
+export type CheckKind = "requirement" | "test" | "typeCheck" | "build" | "lint" | "script";
+
+/**
+ * 计划条目的必需性。排除的条目记下理由，不执行，也不计为通过。
+ */
+export type Necessity = "required" | "supplementary" | "excluded";
+
+/**
+ * 计划条目的一项来源：从哪里发现、在哪一行、读取时的磁盘版本与原文摘录（已脱敏、截断）。
+ */
+export type PlanSource = { 
+/**
+ * 如 `package.json scripts.test`、`AGENTS.md`、`Turn 2 输入`。
+ */
+label: string, 
+/**
+ * 相对 Workspace 根目录；需求输入为 None。
+ */
+path: string | null, line: number | null, version: FileVersion | null, excerpt: string, };
+
+/**
+ * 用户对一个条目的调整：在哪个计划版本做出、调整后的必需性、改用的命令（None 为沿用发现的命令）与理由。
+ * 之后重新发现时沿用。
+ */
+export type PlanAdjustment = { version: number, necessity: Necessity, command: string | null, reason: string, };
+
+/**
+ * 计划中的一项检查。`command` 为 None 时这一项没有可执行的入口（需求条目，或未发现脚本），保持未验证。
+ */
+export type PlanItem = { 
+/**
+ * 同一 Task 的各版本中稳定的标识，如 `script:test`、`requirement`。
+ */
+key: string, kind: CheckKind, command: string | null, necessity: Necessity, 
+/**
+ * 为何是这个必需性、为何没有命令或为何排除。
+ */
+reason: string, sources: Array<PlanSource>, adjustment: PlanAdjustment | null, };
+
+/**
+ * 计划版本从何而来。
+ */
+export type PlanOrigin = { "kind": "discovered", turnId: string, } | { "kind": "adjusted", itemKey: string, reason: string, };
+
+/**
+ * Verification Plan 的一个版本。
+ */
+export type VerificationPlan = { planId: string, taskId: string, version: number, origin: PlanOrigin, createdAt: number, items: Array<PlanItem>, };
+
+/**
+ * 用户调整计划中的一项。`based_on` 是用户看到的版本：计划其后已有新版本时不调整。
+ */
+export type AdjustPlan = { taskId: string, basedOn: number, itemKey: string, necessity: Necessity, 
+/**
+ * 改用的命令；None 为沿用当前命令。
+ */
+command: string | null, reason: string, };
+
+export type AdjustOutcome = { "kind": "adjusted", plan: VerificationPlan, } | { "kind": "refused", reason: string, };
+
+/**
+ * 一项条目这次是否选入，及理由（依据最近一个 Run 的改动影响）。
+ */
+export type ItemSelection = { itemKey: string, selected: boolean, reason: string, };
+
+/**
+ * 检查运行时的环境描述（安全处理后）：宿主为命令构造的环境变量（已脱敏）与登记的工具链。执行授权记在 ToolCall 上。
+ */
+export type CheckEnvironment = { variables: Array<[string, string]>, 
+/**
+ * 每个登记工具：种类、命令路径与实际文件。
+ */
+tools: Array<string>, };
+
+/**
+ * 检查开始时的被测输入清单：Blob（JSON，路径→磁盘版本）、文件数与读不到的路径。范围与快速打开相同（Workspace
+ * 内的忽略规则与 `node_modules` 不在其中）。
+ */
+export type InputManifest = { blobId: string, files: number, unreadable: Array<string>, };
+
+/**
+ * 能解析出的测试报告：格式与用例数。
+ */
+export type TestCounts = { format: ReportFormat, passed: number, failed: number, skipped: number, total: number, };
+
+export type ReportFormat = "tap" | "nodeTest" | "vitest" | "jest";
+
+/**
+ * 按执行事实与输出得出的分类。
+ */
+export type CheckOutcome = { "kind": "passed", counts: TestCounts | null, } | { "kind": "assertionFailed", detail: string, } | { "kind": "infrastructureFailed", detail: string, } | { "kind": "missingOutput", detail: string, } | { "kind": "zeroTests", detail: string, } | { "kind": "requiredSkip", skipped: number, };
+
+/**
+ * 条件结论。
+ */
+export type Conclusion = "passed" | "failed" | "unverified";
+
+/**
+ * 检查结果：分类、结论、报告中的用例数，以及检查期间变化了的输入（新出现的文件另列，不影响结论）。
+ */
+export type CheckResult = { outcome: CheckOutcome, conclusion: Conclusion, 
+/**
+ * 检查期间内容改变或消失的被测输入：有它们时实际覆盖的版本不确定，结论不为通过。
+ */
+changedDuring: Array<string>, 
+/**
+ * 检查期间新出现的文件（构建产物、生成文件等）。
+ */
+createdDuring: Array<string>, problems: Array<LocatedProblem>, };
+
+/**
+ * 输出中能定位到 Workspace 内文件:行的一条问题。
+ */
+export type LocatedProblem = { path: string, line: number, column: number | null, message: string, };
+
+/**
+ * ToolCall 的执行事实。
+ */
+export type CheckExecution = { "kind": "exited", exitCode: number, signal: number | null, } | { "kind": "notStarted", detail: string, } | { "kind": "unknown", detail: string, };
+
+/**
+ * 一份检查证据：对应计划版本与条目、关联的 ToolCall、实际命令、cwd、环境、被测输入、未保存缓冲与执行事实及结果。
+ */
+export type CheckEvidence = { toolCallId: string, runId: string, planVersion: number, itemKey: string, 
+/**
+ * 检查时条目的必需性。
+ */
+necessity: Necessity, command: string, cwd: string, environment: CheckEnvironment, inputs: InputManifest, 
+/**
+ * 检查时有未保存缓冲的文件（相对 Workspace 根目录）：证据只覆盖磁盘版本。
+ */
+unsaved: Array<string>, execution: CheckExecution, 
+/**
+ * ToolCall 的完整输出（Blob）；没有输出时为 None。
+ */
+outputBlob: string | null, startedAt: number, endedAt: number, result: CheckResult, };
+
+/**
+ * 问题条目此刻的状态：被测版本仍是磁盘现在的版本、文件其后已变或已删除、编辑器里有未保存缓冲。
+ */
+export type ProblemState = "current" | "changed" | "removed" | "unsaved";
+
+/**
+ * 问题面板中来自验证输出的一条：来源命令、证据、被测版本与此刻状态。只有 `Current` 计入徽标。
+ */
+export type VerificationProblem = { problem: LocatedProblem, itemKey: string, kind: CheckKind, command: string, toolCallId: string, tested: FileVersion | null, state: ProblemState, };
+
+/**
+ * 完成判断中的一项：当前计划条目此刻的条件结论、依据，以及最近的证据为何不再适用。
+ */
+export type ItemJudgment = { itemKey: string, kind: CheckKind, 
+/**
+ * 当前计划中的必需性。
+ */
+necessity: Necessity, conclusion: Conclusion, 
+/**
+ * 结论的依据：复用的证据及理由、尚未检查、证据已失效、待用户验收等。
+ */
+basis: string, 
+/**
+ * 采用的证据（检查证据为 ToolCall，用户确认为确认记录）；没有适用的证据时为 None。
+ */
+evidence: string | null, 
+/**
+ * 最近的证据不再适用于当前对象的原因（相关文件、方法、依赖、配置、环境、需求变化或恢复）；仍适用时为空。
+ */
+stale: Array<string>, 
+/**
+ * 此刻重跑这一检查会被拒绝的原因与下一步（相同输入上的已知结果、结局未知、修复已停止）；可以运行时为 None。
+ */
+held: string | null, };
+
+/**
+ * VerifyReport：按当前计划的必需条件逐项重新核对的整体结论，每次读取时重算，不沿用旧的整体结论。与 Run 结束、
+ * 改动接受分别表达。
+ */
+export type VerifyReport = { planVersion: number, 
+/**
+ * 所有必需条件都有适用证据支持通过时为通过；任一失败为失败；其余未验证。
+ */
+conclusion: Conclusion, items: Array<ItemJudgment>, 
+/**
+ * 未通过的必需条件（条目 key）。
+ */
+gaps: Array<string>, 
+/**
+ * 此刻有未保存缓冲的文件（相对 Workspace 根目录）：结论只覆盖磁盘版本。
+ */
+unsaved: Array<string>, judgedAt: number, };
+
+/**
+ * 用户带缺口结束 Task：所针对的计划版本、理由、当时的整体结论与未通过的条件。它不是 Verification 通过，
+ * 不改写结论，也不豁免 durio 自身的阶段门槛。
+ */
+export type GapAcceptance = { taskId: string, planVersion: number, reason: string, conclusion: Conclusion, gaps: Array<ItemJudgment>, acceptedAt: number, };
+
+/**
+ * 用户明确带缺口结束 Task。`based_on` 是用户看到的计划版本。
+ */
+export type EndWithGaps = { taskId: string, basedOn: number, reason: string, };
+
+/**
+ * 用户确认需求条目已满足（人工验收），针对用户看到的计划版本与此刻的磁盘内容。
+ */
+export type ConfirmRequirement = { taskId: string, basedOn: number, itemKey: string, note: string, };
+
+/**
+ * 用户延长 Task 的修复预算（每次按固定增量）。
+ */
+export type ExtendRepair = { taskId: string, reason: string, };
+
+/**
+ * 用户在 Verification 面板上的决定（带缺口结束、确认需求、延长预算）：已记下，或拒绝及原因。
+ */
+export type DecisionOutcome = { "kind": "recorded" } | { "kind": "refused", reason: string, };
+
+/**
+ * 修复的限额或用量：复验轮数、自修复开始起的分钟数、ModelRequest 次数。
+ */
+export type RepairBudget = { rounds: number, minutes: number, modelRequests: number, };
+
+/**
+ * 用户的一次预算延长。
+ */
+export type RepairGrant = { reason: string, added: RepairBudget, grantedAt: number, };
+
+export type RepairStopKind = "rounds" | "deadline" | "modelRequests" | "noProgress";
+
+/**
+ * 修复为何停止与下一步。
+ */
+export type RepairStop = { kind: RepairStopKind, reason: string, next: string, };
+
+/**
+ * Task 的修复状态：从第一份未通过的证据开始计，跨 Run 与 Turn 累计，只有用户延长才增加限额。
+ */
+export type RepairState = { 
+/**
+ * 第一份未通过的证据结束的时刻；还没有时为 None（修复尚未开始）。
+ */
+startedAt: number | null, 
+/**
+ * 默认限额加上用户的延长。
+ */
+limit: RepairBudget, used: RepairBudget, 
+/**
+ * 最近一次延长之后连续没有进展（失败没有减少）的复验轮数。
+ */
+stalled: number, stop: RepairStop | null, grants: Array<RepairGrant>, };
+
+/**
+ * 一个 Task 的 Verification：当前计划、按改动影响的选择、各条目最近的证据与问题面板条目。
+ */
+export type VerificationView = { taskId: string, 
+/**
+ * 最近一个 Run（选择依据它的改动）。
+ */
+runId: string, 
+/**
+ * None：该 Task 还没有计划（早于票 67 的 Task，或计划没能保存）。
+ */
+plan: VerificationPlan | null, selection: Array<ItemSelection>, 
+/**
+ * 每个条目最近的一份证据（可能来自较早的计划版本或 Run）。
+ */
+latest: Array<CheckEvidence>, problems: Array<VerificationProblem>, 
+/**
+ * 票 68：按当前计划重新核对的完成判断；没有计划时为 None。
+ */
+report: VerifyReport | null, repair: RepairState, 
+/**
+ * 用户带缺口结束的记录（按时间）；保留缺口，不改写结论。
+ */
+acceptances: Array<GapAcceptance>, };
+
+/**
  * 命令授权中默认范围之外的一项资源及其来源（票 08「执行授权」、票 57）。
  */
 export type GrantedAccess = { 

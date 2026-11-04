@@ -1,0 +1,93 @@
+{
+  "schemaVersion": 1,
+  "root": "/Users/nineofour/.codex/worktrees/durio-p1-t69/Durio-desktop",
+  "git": {
+    "head": "bd10f59a4a2adcb04afa4d98793a37418f0bc2d8",
+    "branch": "codex/p1-69-model-settings-keychain"
+  },
+  "node": "v26.8.2",
+  "omittedEnvironment": [
+    "NODE_TEST_CONTEXT"
+  ],
+  "startedAt": "2026-11-03T12:52:36.843Z",
+  "finishedAt": "2026-11-03T12:52:36.983Z",
+  "plan": {
+    "argv": [
+      "cargo",
+      "test",
+      "-p",
+      "durio-platform",
+      "--lib",
+      "keychain::tests::",
+      "--",
+      "--color",
+      "never"
+    ],
+    "parser": "cargo",
+    "phase": "green",
+    "inputs": [
+      "crates/platform",
+      "Cargo.toml",
+      "Cargo.lock"
+    ],
+    "expectedTests": [
+      "keychain::tests::a_read_looks_only_in_the_login_keychain_file",
+      "keychain::tests::an_existing_item_is_updated_only_in_the_login_keychain_file",
+      "keychain::tests::a_new_item_is_added_to_the_login_keychain_file",
+      "keychain::tests::the_login_keychain_is_the_login_file_in_the_account_keychain_folder",
+      "keychain::tests::only_success_is_ok_and_any_other_status_is_classified"
+    ],
+    "timeoutMs": 600000,
+    "environment": "macOS 27.2 arm64；只检查查询字典，钥匙串引用指向临时目录中不存在的文件，不读写真实钥匙串；查询显式指定登录钥匙串文件；拆出 copy_data／add_or_update、补 status 用例后"
+  },
+  "inputs": {
+    "Cargo.lock": "3c368806acdf45951dc4ddf1b8ef92c1d2c2d84b181d2075baca415cb79b5ce1",
+    "Cargo.toml": "5676594850d39d97763d1cd1ec8016b687fda494806a24d2e451f96bdd76dcf7",
+    "crates/platform/Cargo.toml": "3e01866c86ff7c5aaf43559193fda51e8b1f3d54c54ed0c131beda314835df02",
+    "crates/platform/src/keychain.rs": "d17d3bcafb873e994338d6624f1e10c75c712fc2456eb26691ab5ead87c0a169",
+    "crates/platform/src/lib.rs": "ae07e1f589b099c973f036fc1a8d9fba5718835423253ef59c431272c4c8f699",
+    "crates/platform/src/macos.rs": "d18bc0d25819d68a172d0e223f770950b5bc839edf7bd564def3bec2a5e0ebf1",
+    "crates/platform/tests/account.rs": "774ec00fc4a6c5a0148e68b81babc57477b47fc1ca072fe88df0966bc2f106f1",
+    "crates/platform/tests/keychain.rs": "6371e3f784a10fb831c381d3423eb28fcb18194c398a1904e939592b9cc58ba3",
+    "crates/platform/tests/open_externally.rs": "97bf1e621ccf6843fe461c80e7a624b9dac20124b335e074289620c771e21fac",
+    "crates/platform/tests/process_group.rs": "589a2e48d98f56da7528e7d85128add82d649d8803623f2abb3c0defa1ca0c80",
+    "crates/platform/tests/workspace_roots.rs": "55992e975fbeee801909815d09b4002585c44c63be951f16c88fbecdea9bfeb8"
+  },
+  "inputsAfter": {
+    "Cargo.lock": "3c368806acdf45951dc4ddf1b8ef92c1d2c2d84b181d2075baca415cb79b5ce1",
+    "Cargo.toml": "5676594850d39d97763d1cd1ec8016b687fda494806a24d2e451f96bdd76dcf7",
+    "crates/platform/Cargo.toml": "3e01866c86ff7c5aaf43559193fda51e8b1f3d54c54ed0c131beda314835df02",
+    "crates/platform/src/keychain.rs": "d17d3bcafb873e994338d6624f1e10c75c712fc2456eb26691ab5ead87c0a169",
+    "crates/platform/src/lib.rs": "ae07e1f589b099c973f036fc1a8d9fba5718835423253ef59c431272c4c8f699",
+    "crates/platform/src/macos.rs": "d18bc0d25819d68a172d0e223f770950b5bc839edf7bd564def3bec2a5e0ebf1",
+    "crates/platform/tests/account.rs": "774ec00fc4a6c5a0148e68b81babc57477b47fc1ca072fe88df0966bc2f106f1",
+    "crates/platform/tests/keychain.rs": "6371e3f784a10fb831c381d3423eb28fcb18194c398a1904e939592b9cc58ba3",
+    "crates/platform/tests/open_externally.rs": "97bf1e621ccf6843fe461c80e7a624b9dac20124b335e074289620c771e21fac",
+    "crates/platform/tests/process_group.rs": "589a2e48d98f56da7528e7d85128add82d649d8803623f2abb3c0defa1ca0c80",
+    "crates/platform/tests/workspace_roots.rs": "55992e975fbeee801909815d09b4002585c44c63be951f16c88fbecdea9bfeb8"
+  },
+  "snapshotError": null,
+  "process": {
+    "exitCode": 0,
+    "signal": null,
+    "timedOut": false,
+    "error": null
+  },
+  "verdict": "PASS",
+  "tests": {
+    "keychain::tests::a_cancelled_or_refused_access_is_a_denial_with_its_status_kept": "passed",
+    "keychain::tests::any_other_status_is_kept_as_an_unclassified_failure": "passed",
+    "keychain::tests::a_missing_item_is_reported_as_missing": "passed",
+    "keychain::tests::a_keychain_that_cannot_be_used_is_unavailable_with_its_status_kept": "passed",
+    "keychain::tests::only_success_is_ok_and_any_other_status_is_classified": "passed",
+    "keychain::tests::the_login_keychain_is_the_login_file_in_the_account_keychain_folder": "passed",
+    "keychain::tests::a_new_item_is_added_to_the_login_keychain_file": "passed",
+    "keychain::tests::a_read_looks_only_in_the_login_keychain_file": "passed",
+    "keychain::tests::an_existing_item_is_updated_only_in_the_login_keychain_file": "passed"
+  },
+  "artifacts": {
+    "plan.json": "b624734547d6a23c61693ca251ebe6be2b1371736410b6b3dfe1ca9f6718775b",
+    "stdout.txt": "80074d92fefff31308ffb466b55a88d21d5ac4dddfdf922d0d4da14e5b11a465",
+    "stderr.txt": "54d8d812ff4cbd0c38511e6c0903f73bf47fbdc8da503e04937b854b71444e77"
+  }
+}

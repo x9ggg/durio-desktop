@@ -24,6 +24,7 @@ mod terminal;
 mod test_support;
 mod toolchain;
 mod turn_context;
+mod verification;
 mod workspace;
 mod write_lease;
 
@@ -41,7 +42,11 @@ use durio_protocol::app::{
 };
 use durio_protocol::supervisor::TermSize;
 use durio_protocol::terminal::{StartTerminal, TerminalAnswer, TerminalOutput, TerminalView};
-use host::{BlockedStartup, Host, Launched};
+use durio_protocol::verification::{
+    AdjustOutcome, AdjustPlan, ConfirmRequirement, DecisionOutcome, EndWithGaps, ExtendRepair,
+    VerificationView,
+};
+use host::{BlockedStartup, Host, Register};
 use model_service::ModelSources;
 use run_manager::UiEvent;
 use tauri::{AppHandle, Emitter, Manager, RunEvent, State};
@@ -461,6 +466,48 @@ async fn accept_changes(
     off_main(move || review.accept(&request)).await?
 }
 
+/// 当前 Workspace 最近一个 Task 的 Verification：计划、按改动影响的选择、各条目最近的证据与问题条目（票 67）。
+/// 读文件系统，不在主线程上做。
+#[tauri::command]
+async fn verification_view(
+    host: State<'_, Host>,
+    workspace_id: String,
+) -> Result<Option<VerificationView>, String> {
+    let verification = host.verification.clone();
+    off_main(move || verification.view(&workspace_id)).await?
+}
+
+/// 调整计划中的一项，成为新版本（票 67）；不需要审批，也不改变任何授权。
+#[tauri::command]
+fn adjust_verification(
+    host: State<'_, Host>,
+    request: AdjustPlan,
+) -> Result<AdjustOutcome, String> {
+    host.verification.adjust(&request)
+}
+
+/// 用户带缺口结束 Task（票 68）：记下缺口，不改写 Verification 结论。确认需求读取磁盘，不在主线程上做。
+#[tauri::command]
+fn end_with_gaps(host: State<'_, Host>, request: EndWithGaps) -> Result<DecisionOutcome, String> {
+    host.verification.end_with_gaps(&request)
+}
+
+/// 用户确认需求条目已满足（票 68，人工验收）。
+#[tauri::command]
+async fn confirm_requirement(
+    host: State<'_, Host>,
+    request: ConfirmRequirement,
+) -> Result<DecisionOutcome, String> {
+    let verification = host.verification.clone();
+    off_main(move || verification.confirm_requirement(&request)).await?
+}
+
+/// 用户延长 Task 的修复预算（票 68）。
+#[tauri::command]
+fn extend_repair(host: State<'_, Host>, request: ExtendRepair) -> Result<DecisionOutcome, String> {
+    host.verification.extend_repair(&request)
+}
+
 #[tauri::command]
 fn tool_call_records(
     host: State<'_, Host>,
@@ -485,25 +532,31 @@ fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
         },
         Box::new(move |event| emit_ui(&handle, event)),
     ))?;
-    match launched {
-        Launched::Ready(host) => {
-            tauri::async_runtime::spawn(forward_status(
-                host.gateway_status.clone(),
-                app.handle().clone(),
-            ));
-            app.manage(host.startup.clone());
-            app.manage(*host);
-        }
-        Launched::Blocked(blocked) => {
-            eprintln!(
-                "[durio] 核心库未就绪，启动已阻止：{:?}",
-                blocked.report.store
-            );
-            app.manage(blocked.report.clone());
-            app.manage(blocked);
-        }
-    }
+    launched.register(app);
     Ok(())
+}
+
+/// 启动结果登记为 Tauri 的托管状态，供命令与退出处理取用；登记哪些由 `Launched::register` 决定。
+impl Register for tauri::App {
+    fn startup(&self, report: StartupReport) {
+        self.manage(report);
+    }
+
+    fn host(&self, host: Box<Host>) {
+        tauri::async_runtime::spawn(forward_status(
+            host.gateway_status.clone(),
+            self.handle().clone(),
+        ));
+        self.manage(*host);
+    }
+
+    fn blocked(&self, blocked: BlockedStartup) {
+        eprintln!(
+            "[durio] 核心库未就绪，启动已阻止：{:?}",
+            blocked.report.store
+        );
+        self.manage(blocked);
+    }
 }
 
 fn emit_ui(app: &AppHandle, event: UiEvent) {
@@ -586,6 +639,11 @@ fn main() {
             turn_context_content,
             tool_call_records,
             review_batches,
+            verification_view,
+            adjust_verification,
+            end_with_gaps,
+            confirm_requirement,
+            extend_repair,
             review_diff,
             accept_changes,
             restore_changes

@@ -1,0 +1,24 @@
+
+running 7 tests
+test host::tests::a_blocked_launch_registers_its_startup_report_and_keeps_the_data_area_without_a_host ... FAILED
+test host::tests::a_store_from_a_newer_build_blocks_startup_before_anything_runs_and_says_why ... ok
+test host::tests::a_ready_launch_registers_its_startup_report_and_the_host ... ok
+test host::tests::a_launched_host_reports_the_missing_model_service_and_keeps_the_gateway ... ok
+test host::tests::a_launch_whose_keychain_credential_is_refused_blocks_runs_and_says_why ... ok
+test host::tests::a_pause_left_open_when_the_app_last_stopped_ends_on_restart_and_asks_for_a_rebuild ... ok
+test host::tests::a_launch_uses_the_saved_settings_with_their_credential_from_the_keychain_seam ... ok
+
+failures:
+
+---- host::tests::a_blocked_launch_registers_its_startup_report_and_keeps_the_data_area_without_a_host stdout ----
+
+thread 'host::tests::a_blocked_launch_registers_its_startup_report_and_keeps_the_data_area_without_a_host' (47363696) panicked at apps/desktop/src-tauri/src/host.rs:432:13:
+exactly one blocked start is registered, got 0
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    host::tests::a_blocked_launch_registers_its_startup_report_and_keeps_the_data_area_without_a_host
+
+test result: FAILED. 6 passed; 1 failed; 0 ignored; 0 measured; 571 filtered out; finished in 0.54s
+

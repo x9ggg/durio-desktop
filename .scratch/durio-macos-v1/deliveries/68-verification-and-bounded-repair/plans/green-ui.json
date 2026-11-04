@@ -1,0 +1,24 @@
+{
+  "argv": [
+    "apps/desktop/sidecars/node/bin/node",
+    "--test",
+    "--test-reporter=tap",
+    "apps/desktop/src/verificationView.test.ts"
+  ],
+  "parser": "tap",
+  "phase": "green",
+  "inputs": [
+    "apps/desktop/src",
+    "packages/protocol/src"
+  ],
+  "expectedTests": [
+    "the report is its own verdict, separate from Run end and acceptance, and only a full pass reads as done",
+    "each judgment shows its conclusion, basis, why older evidence no longer applies and why a rerun is held",
+    "the repair budget shows use against the limit, why it stopped and what can be done next",
+    "ending with gaps keeps the gaps and says it is neither a pass nor a stage waiver",
+    "decisions are based on the plan version shown and need text; the host refusal is shown",
+    "only the decisions that hold are offered"
+  ],
+  "timeoutMs": 120000,
+  "environment": "macOS arm64；随包固定 Node 的 node:test"
+}

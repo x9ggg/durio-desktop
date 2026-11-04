@@ -1,0 +1,50 @@
+warning: unused import: `verification::NewCheck`
+  --> apps/desktop/src-tauri/src/store.rs:58:9
+   |
+58 | pub use verification::NewCheck;
+   |         ^^^^^^^^^^^^^^^^^^^^^^
+   |
+   = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: unused import: `Manifest`
+  --> apps/desktop/src-tauri/src/verification.rs:18:18
+   |
+18 | pub use inputs::{Manifest, drift, manifest};
+   |                  ^^^^^^^^
+
+warning: multiple fields are never read
+  --> apps/desktop/src-tauri/src/store/verification.rs:17:9
+   |
+16 | pub struct NewCheck<'a> {
+   |            -------- fields in this struct
+17 |     pub tool_call_id: &'a str,
+   |         ^^^^^^^^^^^^
+18 |     pub plan_id: &'a str,
+   |         ^^^^^^^
+19 |     pub item_key: &'a str,
+   |         ^^^^^^^^
+20 |     pub necessity: Necessity,
+   |         ^^^^^^^^^
+21 |     pub cwd: &'a str,
+   |         ^^^
+22 |     pub environment: &'a CheckEnvironment,
+   |         ^^^^^^^^^^^
+23 |     pub inputs_blob: &'a BlobRef,
+   |         ^^^^^^^^^^^
+24 |     pub inputs: &'a InputManifest,
+   |         ^^^^^^
+25 |     pub unsaved: &'a [String],
+   |         ^^^^^^^
+26 |     pub started_at: i64,
+   |         ^^^^^^^^^^
+27 |     pub ended_at: i64,
+   |         ^^^^^^^^
+28 |     pub result: &'a CheckResult,
+   |         ^^^^^^
+   |
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: `durio-desktop` (bin "durio-desktop" test) generated 3 warnings (run `cargo fix --bin "durio-desktop" -p durio-desktop --tests` to apply 2 suggestions)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.18s
+     Running unittests src/main.rs (target/debug/deps/durio_desktop-90a560e97911c52e)
+error: test failed, to rerun pass `-p durio-desktop --bin durio-desktop`
