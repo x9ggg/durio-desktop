@@ -408,7 +408,7 @@ fn list_fds(pid: libc::c_int) -> io::Result<Vec<libc::proc_fdinfo>> {
             )
         };
         if filled <= 0 {
-            // 没有置 errno 的 0：没有描述符（如尚未回收的僵尸）。
+            // 没有置 errno 的 0：进程没有任何描述符（僵尸与已回收的进程置 ESRCH）。
             return match io::Error::last_os_error() {
                 e if matches!(e.raw_os_error(), Some(0 | libc::ESRCH)) => Ok(Vec::new()),
                 e => Err(e),

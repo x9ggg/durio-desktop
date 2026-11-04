@@ -204,7 +204,11 @@ async fn probe(
 }
 
 /// 本实例会话里的进程在 `port` 上的监听地址（同时有 v4 与 v6 时取 v4）。监听在 loopback 之外不算。
-fn owned(platform: &impl Platform, leader: u32, port: u16) -> Result<SocketAddr, NotReady> {
+pub(super) fn owned(
+    platform: &impl Platform,
+    leader: u32,
+    port: u16,
+) -> Result<SocketAddr, NotReady> {
     let unseen = |e: std::io::Error| NotReady::missing(format!("无法查看本实例进程的监听：{e}"));
     let mut addresses = Vec::new();
     for pid in platform.session_members(leader).map_err(unseen)? {

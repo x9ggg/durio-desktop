@@ -289,4 +289,5 @@ fn an_instance_started_for_a_run_reads_back_as_owned_by_that_run() {
         }
     );
     assert_eq!(latest(&fx, "mine").view.instance.owner, InstanceOwner::User);
+    assert_eq!(latest(&fx, "s1").view.workspace_id, workspace_id);
 }

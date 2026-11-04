@@ -153,6 +153,7 @@ async fn an_agent_starts_a_dev_server_on_an_approved_port_and_the_run_end_collec
     assert!(result.contains(&service.instance.instance_id), "{result}");
 
     // Run 结束、没有被接管：按原 Run 收束。
+    assert!(!service.pty, "the run's server runs through pipes");
     assert_eq!(service.service.as_ref().unwrap().port, port);
     assert_eq!(
         service.service.as_ref().unwrap().ready_address.as_deref(),

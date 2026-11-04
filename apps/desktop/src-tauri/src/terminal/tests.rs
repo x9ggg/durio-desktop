@@ -1154,6 +1154,9 @@ async fn a_server_listening_beyond_loopback_is_not_ready_and_says_so() {
             |s| matches!(s, ServiceState::Unconfirmed { detail } if detail.contains("0.0.0.0")),
         )
         .await;
+    // 核对本身把它判为越出例外（立即未确认），而不是没起来、等期限到了才未确认。
+    let leader = unconfirmed.instance.leader.expect("the server's leader");
+    let found = super::service::owned(&durio_platform::current(), leader, port);
     fx.terminals.stop(&started.instance.instance_id);
     fx.ended(&session).await;
 
@@ -1161,6 +1164,10 @@ async fn a_server_listening_beyond_loopback_is_not_ready_and_says_so() {
         unreachable!()
     };
     assert!(detail.contains(&format!("0.0.0.0:{port}")), "{detail}");
+    assert!(
+        found.is_err_and(|not| not.beyond),
+        "the wildcard listener is beyond the exception"
+    );
     assert!(fx.opened.lock().unwrap().is_empty());
 }
 

@@ -80,3 +80,42 @@ fn a_process_that_may_not_be_inspected_is_an_error_not_an_empty_list() {
 
     assert!(listed.is_err(), "{listed:?}");
 }
+
+#[test]
+fn a_running_process_without_any_descriptor_lists_nothing() {
+    // 关闭了全部描述符的进程：proc_pidinfo 返回 0 且不置 errno（僵尸与已回收的进程置 ESRCH）。
+    let mut child = std::process::Command::new("/bin/sh")
+        .args(["-c", "exec 0<&- 1>&- 2>&- /bin/sleep 5"])
+        .stdin(std::process::Stdio::null())
+        .stdout(std::process::Stdio::null())
+        .stderr(std::process::Stdio::null())
+        .spawn()
+        .unwrap();
+    let pid = child.id();
+    let descriptors = || {
+        let mut buffer = [0u8; 1024];
+        // SAFETY: 缓冲区有 1024 字节；只读取该进程的描述符列表。
+        unsafe {
+            libc::proc_pidinfo(
+                pid as libc::c_int,
+                libc::PROC_PIDLISTFDS,
+                0,
+                buffer.as_mut_ptr().cast(),
+                buffer.len() as libc::c_int,
+            )
+        }
+    };
+    for _ in 0..250 {
+        if descriptors() == 0 {
+            break;
+        }
+        std::thread::sleep(std::time::Duration::from_millis(20));
+    }
+    assert_eq!(descriptors(), 0, "the shell never closed its descriptors");
+
+    let listed = durio_platform::current().listening_sockets(pid);
+    let _ = child.kill();
+    child.wait().unwrap();
+
+    assert_eq!(listed.unwrap(), Vec::<SocketAddr>::new());
+}
