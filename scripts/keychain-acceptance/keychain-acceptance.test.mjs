@@ -393,3 +393,86 @@ test('a confirmed cleanup is not repeated', () => {
   assert.equal(fx.run(PRODUCT, ['delete', round]).status, 9);
   assert.equal(fx.calls().length, 4);
 });
+
+// ── 两个脚本都由 shebang 的 /bin/sh（macOS 上为 bash 3.2）解释。UTF-8 locale 下，紧跟变量名的全角标点
+// 首字节会被并入变量名，`set -u` 随即报 unbound variable（真实执行 B 第 2 步因此停止）。下面在 C 与 UTF-8
+// 两种 locale 下，走一遍每条「全角标点紧邻变量」的输出路径，退出码须与计划表一致；前置步骤仍在默认
+// locale 下完成，只有被测的那一步换 locale。──
+
+test('both helpers are interpreted by /bin/sh', () => {
+  for (const script of [PROBE, PRODUCT]) assert.equal(read(script).split('\n')[0], '#!/bin/sh');
+});
+
+const LOCALES = {
+  'the C locale': { LANG: 'C' },
+  'a UTF-8 locale': { LANG: 'en_US.UTF-8' },
+};
+const PRODUCT_NAME = 'app.durio.desktop.dev.model-service / durio-acceptance-69';
+
+for (const [locale, env] of Object.entries(LOCALES)) {
+  test(`in ${locale} a product precheck that finds nothing exits 0 and names the item and the login keychain`, () => {
+    const fx = fixture();
+    fx.reply(NOT_FOUND);
+    const result = fx.run(PRODUCT, ['precheck', join(fx.root, 'round')], env);
+    assert.equal(result.status, 0, result.stderr);
+    assert.equal(result.stdout, `明确不存在：${PRODUCT_NAME}（${fx.keychain}）\n`);
+  });
+
+  test(`in ${locale} a product precheck without the login keychain file exits 5 and names the path`, () => {
+    const fx = fixture();
+    const keychain = join(fx.root, 'nowhere.keychain-db');
+    const result = fx.run(PRODUCT, ['precheck', join(fx.root, 'round')], { ...env, DURIO_LOGIN_KEYCHAIN: keychain });
+    assert.equal(result.status, 5);
+    assert.equal(result.stderr, `登录钥匙串文件不存在：${keychain}\n`);
+  });
+
+  test(`in ${locale} verify-created without this round’s precheck exits 9 and names the marker`, () => {
+    const fx = fixture();
+    const result = fx.run(PRODUCT, ['verify-created', join(fx.root, 'round')], env);
+    assert.equal(result.status, 9);
+    assert.equal(result.stderr, '缺少本轮标记 precheck-missing：不操作\n');
+  });
+
+  test(`in ${locale} verify-created exits 0 and names the item and its creation time`, () => {
+    const fx = fixture();
+    const round = afterPrecheck(fx, found(fx.keychain));
+    const result = fx.run(PRODUCT, ['verify-created', round], env);
+    assert.equal(result.status, 0, result.stderr);
+    assert.equal(result.stdout, `已确认本轮新建：${PRODUCT_NAME}（创建于 20991231235959Z）\n`);
+  });
+
+  test(`in ${locale} an item created before the precheck exits 7 and names its creation time`, () => {
+    const fx = fixture();
+    const round = afterPrecheck(fx, found(fx.keychain, '20000101000000'));
+    const result = fx.run(PRODUCT, ['verify-created', round], env);
+    assert.equal(result.status, 7);
+    assert.equal(result.stderr, '创建时间（20000101000000）早于前置检查或无法读出：不当作本轮新建\n');
+  });
+
+  test(`in ${locale} delete exits 0 and names the item, and a second delete exits 9`, () => {
+    const fx = fixture();
+    const round = afterCreation(fx, { exit: 0 }, NOT_FOUND);
+    const result = fx.run(PRODUCT, ['delete', round], env);
+    assert.equal(result.status, 0, result.stderr);
+    assert.equal(result.stdout, `已删除并确认不存在：${PRODUCT_NAME}\n`);
+    assert.equal(fx.run(PRODUCT, ['delete', round], env).status, 9);
+  });
+
+  test(`in ${locale} the seam probe exits 0 after an explicit item-not-found before and after`, () => {
+    const fx = fixture();
+    fx.reply(NOT_FOUND, NOT_FOUND);
+    const result = fx.run(PROBE, [join(fx.root, 'out'), fx.probe, fx.probeSha], env);
+    assert.equal(result.status, 0, result.stderr);
+  });
+
+  test(`in ${locale} the seam probe without the login keychain file exits 5 and names the path`, () => {
+    const fx = fixture();
+    const keychain = join(fx.root, 'nowhere.keychain-db');
+    const result = fx.run(PROBE, [join(fx.root, 'out'), fx.probe, fx.probeSha], {
+      ...env,
+      DURIO_LOGIN_KEYCHAIN: keychain,
+    });
+    assert.equal(result.status, 5);
+    assert.equal(result.stderr, `登录钥匙串文件不存在：${keychain}\n`);
+  });
+}

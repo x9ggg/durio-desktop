@@ -53,7 +53,7 @@ case $command in
       failed) stop 6 "前置查询不是明确的不存在（见 precheck.*）：停止" ;;
     esac
     echo "$since" >"$round/precheck-missing"
-    echo "明确不存在：$service / $account（$keychain）"
+    echo "明确不存在：$service / ${account}（${keychain}）"
     ;;
   verify-created)
     need precheck-missing
@@ -67,7 +67,7 @@ case $command in
     [ -n "$created" ] && [ "$created" -ge "$(cat "$round/precheck-missing")" ] ||
       stop 7 "创建时间（${created:-无}）早于前置检查或无法读出：不当作本轮新建"
     echo "$created" >"$round/created-confirmed"
-    echo "已确认本轮新建：$service / $account（创建于 ${created}Z）"
+    echo "已确认本轮新建：$service / ${account}（创建于 ${created}Z）"
     ;;
   delete)
     need created-confirmed
