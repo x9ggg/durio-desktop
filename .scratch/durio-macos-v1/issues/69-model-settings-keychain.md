@@ -133,6 +133,26 @@ Implementation commits: e0708541, 5ddccae5, 2808c9c9；执行前准备 4f038a86,
 
 worktree：`/Users/nineofour/.codex/worktrees/durio-p1-t69/Durio-desktop`。记下本节的 docs 提交只改 `.scratch/`，所以执行时 `HEAD` 为该 docs 提交，其代码树与 `7d948865` 相同。任何重建（包括合并后 `pnpm check` 重编）都会覆盖上面两个二进制，SHA-256 或 CDHash 可能随之改变。不符时 A 脚本自动停止，B 按计划第 1 步停止；须重新固定并更新本节后才能执行。
 
+### 真实执行（2026-11-04，用户授权）
+
+协调者在用户授权下，按[计划](../deliveries/69-model-settings-keychain/keychain-acceptance/README.md)和上节固定对象执行了 A 与 B。本节依据证据目录与协调者告知的事实记入。记录本节的 implementer 没有执行任何真实钥匙串操作。两个证据目录原样入库，未改动任何文件。
+
+**A 接缝探测：通过**。证据：`keychain-acceptance/runs/A-20261104T115055Z/`。用户要求原样记入，不重跑。
+
+- 固定对象：`identity.txt` 记录测试二进制 `target/debug/deps/keychain-643df1256a011389`，SHA-256 为 `7f9d25d4…0efec`，与固定值一致。`security` 为 `/usr/bin/security`，登录钥匙串为 `/Users/nineofour/Library/Keychains/login.keychain-db`。
+- 前置与事后查询：`precheck.exit.txt`、`postcheck.exit.txt` 均为 44，stderr 恰为规定文本，stdout 为空。
+- 测试二进制：`probe.exit.txt` 为 0，`probe.stderr.txt` 为空。`probe.stdout.txt` 依次有 `LOGIN_KEYCHAIN /Users/nineofour/Library/Keychains/login.keychain-db`、`CREATED …/durio-probe`、`DELETED …/durio-probe`，结果 `1 passed`。
+- 清理与脱敏：`cleanup.txt` 为 `confirmed-missing`，`redaction.txt` 为「输出中没有合成值」，脚本退出 0。协调者告知执行中没有出现钥匙串授权或解锁对话框。
+- 证明范围（计划 A 表「证明范围」）：④ 接缝在真实 SecItem API 与登录钥匙串文件上的新建、覆盖（含重复项改为 update 的路径）、读回与 `Missing` 归类。不证明产品签名身份下的 ACL 行为，这属于票 74。
+
+**B 产品路径：在第 2 步停止，未完成**。证据：`keychain-acceptance/runs/B-20261104T115536Z/keychain/`。
+
+- 第 1 步核对通过后（协调者告知），执行第 2 步 `product-item.sh precheck`。查询结果为明确不存在：`precheck.exit.txt` 为 44，stderr 为规定文本，stdout 为空。脚本随后写下 `precheck-missing`（`20261104115536`）。
+- 脚本接着在第 56 行 `echo "明确不存在：$service / $account（$keychain）"` 以退出码 1 结束。原因是 `/bin/sh`（macOS 的 bash 3.2）在 UTF-8 locale 下，把紧跟 `$account` 的全角「（」的首字节并入了变量名，`set -u` 报 `account�: unbound variable`。退出码 1 不在计划的退出码表中。该 stderr 只出现在执行终端，没有写入本轮目录；`stop()` 没有被调用，所以也没有 `stopped.txt`。按停止规则，没有进入第 3 步。
+- 合成测试没有发现这个缺陷，因为测试启动脚本时的环境不含 `LANG`，相当于 C locale。在 C locale 下，多字节字符不会并入变量名。
+- 未产生副作用（协调者告知）：没有 seed，没有启动 durio 与假上游，没有建 `/private/tmp/durio-t69-b`。产品条目 `app.durio.desktop.dev.model-service`／`durio-acceptance-69` 事后只读查询，结果为明确不存在；该查询的输出没有存入本轮目录。2026-11-04 implementer 只读复核：`/private/tmp/durio-t69-b` 不存在，127.0.0.1:47069 没有监听，没有 `durio-desktop` 进程。钥匙串中没有本轮新建的条目，无需清理。
+- B 的证明范围仍未取得。该本轮目录已有 `precheck-missing`，不得复用。修复、计划附记与重新固定的对象由后续提交记入。
+
 ## Comments
 
 - 2026-11-03：用户确认 29 张纵向切片后，本票作为 47 的子票在本地发布；标题、范围与直接依赖沿用已确认方案。未认领、未实施、未提交、未推送或写 GitHub，父票 47 保持不变。
@@ -140,3 +160,4 @@ worktree：`/Users/nineofour/.codex/worktrees/durio-p1-t69/Durio-desktop`。记�
 - 2026-11-03：实施完成（提交 e0708541、5ddccae5、2808c9c9），记录见 Delivery record；真实 Keychain 验收待授权，State 保持 open。未推送、未写 GitHub。
 - 2026-11-03：合入集成分支 `codex/p1-remaining`（含票 54、53、50），合并提交 `2924af5c`。票 53 的 Change Batch 迁移保持第 12 条原位原文；本票迁移移到其后，最终为 `MIGRATIONS` 第 13 条（升级后 `user_version` 为 13）。本票升级用例按迁移注释定位，不受影响；票 54 的升级用例已写死 `before = 10`，保持不变（上文「含义漂移」一条随之不再成立）。票 53 的 `store::batches::tests::upgrading_the_previous_core_store_keeps_its_runs_and_makes_up_no_baseline` 原以 `MIGRATIONS.len() - 1` 表示「票 53 之前」，合并后会对已有 `model_settings` 的库重跑本票迁移而失败；改为按「-- 票 53」定位，并一并去掉本票的表与列，升级时依次重做两条迁移。`main.rs` 中票 50 的 `open_file`／`save_file`／`show_file` 与本票 `off_main` 合并前的命令体相同，改用 `off_main`（行为不变）；协议导入与 `App.tsx` 面板导入取并集；`pnpm protocol:gen` 无额外改动。合并 pre-commit `pnpm check` PASS（cargo desktop 294 通过／7 忽略，desktop 113、gateway 24、fixtures 36），见 [checks/merge-1](../deliveries/69-model-settings-keychain/checks/merge-1/pre-commit.txt)；此前两次 hook 只因 `gateway::tests::the_log_writer_finishes_once_both_streams_close` 在高负载下失败（日志缺 `out-line`；与票 50 记录的同一偶发，`gateway.rs` 与集成分支相同），原样保留于同目录。
 - 2026-11-03：完成真实登录钥匙串验收的执行前准备（提交 4f038a86、7d948865）：接缝显式指向登录钥匙串文件，辅助脚本只认明确不存在，并加了本轮创建标记，假上游固定端口为 47069。对象已固定，见 Delivery record「执行前固定对象」。未执行任何真实钥匙串读写；State 保持 open。
+- 2026-11-04：协调者在用户授权下执行真实钥匙串验收。A 通过（`runs/A-20261104T115055Z`）。B 在第 2 步停止：`product-item.sh` 一行输出在 UTF-8 locale 下报 `unbound variable`，未产生副作用（`runs/B-20261104T115536Z`）。证据原样入库，记录见 Delivery record「真实执行」；State 保持 open。
