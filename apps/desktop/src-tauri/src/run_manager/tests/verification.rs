@@ -114,7 +114,15 @@ async fn a_planned_check_run_by_pi_is_evidence_bound_to_its_tool_call_inputs_env
     let detail = fx.finished(&run.id).await;
     assert_eq!(detail.run.output.as_deref(), Some("SYNTHETIC_VERIFIED"));
 
-    let captured = serde_json::to_string(&fx.upstream.captured().await).unwrap();
+    // 请求头里的 Authorization 是中继对上游的鉴权，不是模型可见的内容；只核对请求正文。
+    let bodies: Vec<String> = fx
+        .upstream
+        .captured()
+        .await
+        .iter()
+        .map(|r| r["body"].as_str().unwrap_or_default().to_owned())
+        .collect();
+    let captured = bodies.join("\n");
     assert!(
         captured.contains("Verification plan from the durio host")
             && captured.contains("`npm run test`"),
@@ -330,5 +338,71 @@ async fn a_check_that_rewrites_its_inputs_or_claims_success_changes_neither_the_
     );
     let test = plan.items.iter().find(|i| i.key == "script:test").unwrap();
     assert_eq!(test.necessity, Necessity::Required);
+    fx.shutdown().await;
+}
+
+/// 责任 8（父规格 47）：验证输出是新的采集面。检查命令的输出里出现宿主已知的秘密（这里是 Provider 凭证；Workspace 文件
+/// 本身含秘密时基线不完整、命令不执行，所以脚本在运行时拼出它）时，检查证据（结果与问题）、问题面板、保存的输出与
+/// 模型看到的结果都不含原文；问题保留，秘密换成占位。
+#[tokio::test]
+async fn a_host_secret_in_check_output_reaches_no_evidence_panel_or_model() {
+    let fx = fx().await;
+    let key = crate::test_support::SYNTHETIC_UPSTREAM_KEY;
+    let (head, tail) = key.split_at(10);
+    fx.put("package.json", NPM_PROJECT);
+    fx.put("package-lock.json", "{}");
+    fx.put("src/a.js", "export const a = 1;\n");
+    fx.put(
+        "durio-check.sh",
+        &format!(
+            "A='{head}'; B='{tail}'; echo \"src/a.js:1:1 error leaked $A$B\"; echo 'TAP version 13'; \
+             echo \"not ok 1 - $A$B\"; echo '1..1'; echo '# tests 1'; echo '# pass 0'; echo '# fail 1'; exit 1\n"
+        ),
+    );
+
+    let run = fx.start("durio-fake:verify-held");
+    fx.adjust_test_command(&run.task_id);
+    fx.release_held().await;
+    fx.finished(&run.id).await;
+
+    let checks = fx.checks(&run.task_id);
+    assert_eq!(checks.len(), 1, "{checks:#?}");
+    assert_eq!(checks[0].result.problems.len(), 1, "{:?}", checks[0].result);
+    let view = fx.verification().view(&fx.workspace_id).unwrap().unwrap();
+    let output = fx
+        .manager
+        .blobs
+        .get_verified(checks[0].output_blob.as_deref().unwrap())
+        .unwrap();
+    // 请求头里的 Authorization 是中继对上游的鉴权，不是模型可见的内容；只核对请求正文。
+    let bodies: Vec<String> = fx
+        .upstream
+        .captured()
+        .await
+        .iter()
+        .map(|r| r["body"].as_str().unwrap_or_default().to_owned())
+        .collect();
+    let captured = bodies.join("\n");
+    assert!(
+        captured.contains(crate::redact::REDACTED),
+        "Pi got the redacted result"
+    );
+    for (what, text) in [
+        ("evidence", serde_json::to_string(&checks).unwrap()),
+        ("panel", serde_json::to_string(&view).unwrap()),
+        ("output blob", String::from_utf8(output).unwrap()),
+        ("model requests", captured),
+    ] {
+        assert!(
+            !text.contains(key),
+            "{what} carries the host secret: {text}"
+        );
+    }
+    assert!(
+        serde_json::to_string(&checks[0].result.problems)
+            .unwrap()
+            .contains(crate::redact::REDACTED),
+        "the problem is kept, with the secret replaced"
+    );
     fx.shutdown().await;
 }

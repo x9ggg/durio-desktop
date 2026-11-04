@@ -411,11 +411,24 @@ fn package(root: &Path, redactor: &Redactor) -> Package {
         Ok(Value::Object(object)) => Package::Parsed {
             text: redactor.redact(&String::from_utf8_lossy(&bytes)),
             version,
-            object,
+            object: redacted(object, redactor),
         },
         Ok(_) => Package::Problem("无法解析：不是 JSON 对象".into()),
         Err(e) => Package::Problem(format!("无法解析：{e}")),
     }
+}
+
+/// 清单中的键与字符串值换成脱敏后的文本：来源摘录、命令与交给模型的摘要都只取自它（父规格 47 责任 8）。
+fn redacted(object: Map<String, Value>, redactor: &Redactor) -> Map<String, Value> {
+    let value = |v: Value| match v {
+        Value::String(text) => Value::String(redactor.redact(&text)),
+        Value::Object(inner) => Value::Object(redacted(inner, redactor)),
+        other => other,
+    };
+    object
+        .into_iter()
+        .map(|(key, v)| (redactor.redact(&key), value(v)))
+        .collect()
 }
 
 /// 形成命令的包管理器（与交给模型的项目事实同一判断）。

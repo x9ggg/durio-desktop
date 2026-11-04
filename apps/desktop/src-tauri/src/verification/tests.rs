@@ -229,7 +229,7 @@ fn project_text_adds_sources_but_never_lowers_or_removes_a_check() {
     let s = sample();
     s.write(
         "package.json",
-        r#"{"scripts":{"test":"node --test","typecheck":"tsc --noEmit"}}"#,
+        &format!(r#"{{"scripts":{{"test":"node --test --token={SECRET}","typecheck":"tsc --noEmit"}}}}"#),
     )
     .write("package-lock.json", "{}")
     .write(
