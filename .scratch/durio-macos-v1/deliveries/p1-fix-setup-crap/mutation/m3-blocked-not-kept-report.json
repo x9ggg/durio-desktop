@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "verdict": "KILLED",
+  "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+  "baseline": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-fix-setup-crap/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-fix-setup-crap/mutation/baseline/receipt.json",
+    "sha256": "b4c074cdff59348a549dcb52879067ea23a30adc7c2595115265198787062f09"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-fix-setup-crap/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-fix-setup-crap/mutation/m3-blocked-not-kept/receipt.json",
+    "sha256": "b7f421efb1d6d12b55ba461182fdcbbe39945d63f9dd6b74025515b53b193ba6"
+  },
+  "actualChanges": [
+    "apps/desktop/src-tauri/src/host.rs"
+  ],
+  "failureContains": [
+    "exactly one blocked start is registered"
+  ],
+  "killedBy": [
+    "host::tests::a_blocked_launch_registers_its_startup_report_and_keeps_the_data_area_without_a_host"
+  ]
+}

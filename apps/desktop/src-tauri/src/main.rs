@@ -46,7 +46,7 @@ use durio_protocol::verification::{
     AdjustOutcome, AdjustPlan, ConfirmRequirement, DecisionOutcome, EndWithGaps, ExtendRepair,
     VerificationView,
 };
-use host::{BlockedStartup, Host, Launched};
+use host::{BlockedStartup, Host, Register};
 use model_service::ModelSources;
 use run_manager::UiEvent;
 use tauri::{AppHandle, Emitter, Manager, RunEvent, State};
@@ -526,25 +526,31 @@ fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
         },
         Box::new(move |event| emit_ui(&handle, event)),
     ))?;
-    match launched {
-        Launched::Ready(host) => {
-            tauri::async_runtime::spawn(forward_status(
-                host.gateway_status.clone(),
-                app.handle().clone(),
-            ));
-            app.manage(host.startup.clone());
-            app.manage(*host);
-        }
-        Launched::Blocked(blocked) => {
-            eprintln!(
-                "[durio] 核心库未就绪，启动已阻止：{:?}",
-                blocked.report.store
-            );
-            app.manage(blocked.report.clone());
-            app.manage(blocked);
-        }
-    }
+    launched.register(app);
     Ok(())
+}
+
+/// 启动结果登记为 Tauri 的托管状态，供命令与退出处理取用；登记哪些由 `Launched::register` 决定。
+impl Register for tauri::App {
+    fn startup(&self, report: StartupReport) {
+        self.manage(report);
+    }
+
+    fn host(&self, host: Box<Host>) {
+        tauri::async_runtime::spawn(forward_status(
+            host.gateway_status.clone(),
+            self.handle().clone(),
+        ));
+        self.manage(*host);
+    }
+
+    fn blocked(&self, blocked: BlockedStartup) {
+        eprintln!(
+            "[durio] 核心库未就绪，启动已阻止：{:?}",
+            blocked.report.store
+        );
+        self.manage(blocked);
+    }
 }
 
 fn emit_ui(app: &AppHandle, event: UiEvent) {

@@ -1,0 +1,16 @@
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-fix-setup-crap/Durio-desktop/.metrics/mutate/durio_desktop/host.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-fix-setup-crap/Durio-desktop/.metrics/mutate/durio_desktop/host/BlockedStartup.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-fix-setup-crap/Durio-desktop/.metrics/mutate/durio_desktop/host/Host.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-fix-setup-crap/Durio-desktop/.metrics/mutate/durio_desktop/host/Launched.edn
+UNCOVERED apps/desktop/src-tauri/src/host.rs:115 1 -> 0
+Function    Namespace                            Killed  Survived  Uncovered  Sites   Score
+-------------------------------------------------------------------------------------------
+launch      durio_desktop::host::Host                 0         0          1      1    n/a
+log_startup durio_desktop::host                       0         0          0      2    n/a
+register    durio_desktop::host::Launched             0         0          0      0    n/a
+shutdown    durio_desktop::host::BlockedStartup       0         0          0      0    n/a
+shutdown    durio_desktop::host::Host                 0         0          0      0    n/a
+start       durio_desktop::host::Host                 0         0          0      2    n/a
+-------------------------------------------------------------------------------------------
+Total                                                 0         0          1      5     n/a
+exit 0
