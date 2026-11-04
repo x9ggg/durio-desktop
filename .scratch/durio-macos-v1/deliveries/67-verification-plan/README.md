@@ -27,3 +27,7 @@
 - 方法与配置：证据关联 `plan_id`（版本）与 `item_key`；同一 key 在新版本中的 `command`／`necessity`／`adjustment` 可与证据时的比较（命令以 ToolCall.command 为准）。环境：`environment.variables`（宿主构造、已脱敏）与 `environment.tools`（登记工具的命令与实际文件）；执行授权在 ToolCall 的 executor 记录上。
 - 需求：计划条目 `requirement` 的 `sources` 是各 Turn 输入；Turn 受理时内容有变才成新版本。恢复（票 63）产生的新磁盘版本会直接反映在此刻清单与旧清单的差异上。
 - 本票没有做：证据复用与失效判断、整体完成结论、需求条目的通过（本切片中始终未验证）、用户带缺口结束、修复循环与停点。
+
+## 更正与补充（2026-11-04，协调者核对之后；上文原句保留）
+
+- 核对退回「检查输出脱敏」后新增 `checks/red-redaction*`、`checks/green-redaction*`、`checks/pre-commit-6.txt`（说明见责任票）。修复 `76b1eefc`：`verification::plan` 解析 `package.json` 时对键与字符串值统一脱敏。接口与协议未变。

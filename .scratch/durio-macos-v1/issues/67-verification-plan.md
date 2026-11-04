@@ -6,7 +6,7 @@ Status: ready-for-agent
 State: open
 Assignee: Claude Code 本地会话（2026-11-04 起由 P1 剩余票协调者派发 implementer 子 agent；分支 codex/p1-67-verification-plan，自集成分支 codex/p1-remaining 认领提交起）
 Blocked by: 61
-Implementation commits: 42e60dae（实现）、3ad220b9（CRAP／变异整改）；记录与证据另以 docs 提交
+Implementation commits: 42e60dae（实现）、3ad220b9（CRAP／变异整改）、76b1eefc（核对退回后：计划来源脱敏）；记录与证据另以 docs 提交
 Parent: 47
 Stage: P1
 GitHub: none
@@ -75,9 +75,15 @@ RED／green：`checks/red-units`→`green-units`、`red-store`→`green-store`�
 - 证据中的问题消息取自已脱敏的输出（与 ToolCall 输出同一脱敏器），没有专门用例。
 - 原生观察为 ad-hoc debug 构建，未覆盖未保存缓冲、检查期间输入变化、各失败分类的显示与问题条目点击定位（自动测试覆盖）。无待授权事项。
 
+### 更正与补充（2026-11-04，协调者核对退回一项之后；上文原句保留）
+
+- 退回项：上文缺口「证据中的问题消息取自已脱敏的输出……没有专门用例」。补用例后结论：**检查输出一侧原已脱敏**（证据结果与问题、问题面板、保存的输出、模型请求正文都不含宿主秘密），端到端用例 `run_manager::tests::verification::a_host_secret_in_check_output_reaches_no_evidence_panel_or_model` 在实现前即通过，不是 RED，原因是 `check_finished` 交给分类与问题提取的输出与 ToolCall 输出同一脱敏器；用例让脚本在运行时拼出 Provider 凭证（Workspace 文件本身含秘密时基线不完整、命令不执行，见 `red-redaction` 的无效首跑）。**发现一处缺陷**：`package.json` 脚本值原样进入计划来源摘录（核心库与 Verification 面板）。有效 RED `checks/red-redaction-3`（单元用例 `project_text_adds_sources_but_never_lowers_or_removes_a_check` 把秘密放进脚本值后失败）；修复 `76b1eefc`：解析 `package.json` 时对键与字符串值统一脱敏，摘录、命令与摘要只取脱敏后的文本；green `checks/green-redaction-2`，提交 hook `checks/pre-commit-6.txt` 通过。`checks/red-redaction`、`red-redaction-2` 分别为无效首跑（命令因基线不完整未执行）与把上游 Authorization 头算作模型可见内容的用例缺陷，保留原样。
+- 仍有的边界：项目清单含秘密时，交给模型的整份项目事实（含计划摘要）按票 60 的规则不发送；脚本名本身是秘密时命令变成占位、不可执行。
+
 ## Comments
 
 - 2026-11-03：用户确认 29 张纵向切片后，本票作为 47 的子票在本地发布；标题、范围与直接依赖沿用已确认方案。未认领、未实施、未提交、未推送或写 GitHub，父票 47 保持不变。
 - 2026-11-04：票 61 交接（协调者登记）：Pi 编码循环的工具为 read／write／edit／ls／grep／find／bash，均经宿主边界（`gate.tools` → `prepare_tool` → `run_tool` → `answer_tool`），逐步记录在 `tool_step`；验证命令应经同一 bash 工具与 ExecutionGrant／Seatbelt／审批路径执行，结果与 ToolCall 关联；Gateway 不访问文件系统、不执行项目程序。
 - 2026-11-04：前置 61 已关闭，认领实施；本票分支 `codex/p1-67-verification-plan`。未推送、未写 GitHub。
 - 2026-11-04：实施交付（本地提交 `42e60dae`、`3ad220b9`，未推送、未写 GitHub）；记录见 Delivery record。State 保持 open，待协调者整合核对。
+- 2026-11-04：协调者核对退回「检查输出脱敏无专门用例」；补端到端与单元用例，修复计划来源摘录未脱敏（`76b1eefc`），见 Delivery record 的更正与补充。

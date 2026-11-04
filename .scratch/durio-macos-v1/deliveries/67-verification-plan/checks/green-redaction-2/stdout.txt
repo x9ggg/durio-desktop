@@ -1,0 +1,7 @@
+
+running 2 tests
+test verification::tests::project_text_adds_sources_but_never_lowers_or_removes_a_check ... ok
+test run_manager::tests::verification::a_host_secret_in_check_output_reaches_no_evidence_panel_or_model ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 599 filtered out; finished in 1.10s
+
