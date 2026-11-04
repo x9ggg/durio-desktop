@@ -597,3 +597,7 @@ review-3 固定范围 `065b043b → 386451bf`，代码 `70b35333`；R1–R3 闭�
 ## 票 69 A 执行、68 关闭、67 重开（2026-11-05）
 
 票 69 经用户授权执行 A（通过、清理确认）；B 首次因 `product-item.sh` locale 缺陷、再次因协调者把假上游 stdin 接到 /dev/null 而停止，均无副作用，待用户再次授权。`codex/p1-fix-setup-crap` 经合并 `b831d6c0` 进入集成分支。票 68 经合并 `4b9e56ba` 进入集成分支（`4008abec`，迁移第 27 条）并本地 closed／completed；票 67 因变异证据不成立重开。仅本地记录，未推送、未写 GitHub。
+
+## Rust mutator 口径缺陷（2026-11-05）
+
+票 67 重开修复（`795aa5e6`）查明：Rust mutator 工作副本不链接 `target`、每个副本冷编译，时限约「基线 × 5」，超时一律记 KILLED，本轮各票以默认口径得到的 Rust 杀死率可能含误报（经手工复核的除外）。协调者安排按修正口径（共享 `CARGO_TARGET_DIR`、`--timeout-factor 60`、`--max-workers 1`）对本轮 Rust 改动做复核扫描，按结果对受影响的已关闭票追加事实并重开。票 67 保持 open。仅本地记录，未推送、未写 GitHub。
