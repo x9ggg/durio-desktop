@@ -264,16 +264,18 @@ fn record(row: &rusqlite::Row<'_>) -> rusqlite::Result<TerminalRecord> {
             service: None,
         },
         grant: parsed(7, &grant)?,
-        service: row
-            .get::<_, Option<u16>>(19)?
-            .map(|port| -> rusqlite::Result<StoredService> {
-                Ok(StoredService {
-                    port,
-                    ready_address: row.get(20)?,
-                })
-            })
-            .transpose()?,
+        service: service(row)?,
     })
+}
+
+fn service(row: &rusqlite::Row<'_>) -> rusqlite::Result<Option<StoredService>> {
+    let Some(port) = row.get(19)? else {
+        return Ok(None);
+    };
+    Ok(Some(StoredService {
+        port,
+        ready_address: row.get(20)?,
+    }))
 }
 
 fn instance(row: &rusqlite::Row<'_>) -> rusqlite::Result<TerminalInstanceView> {

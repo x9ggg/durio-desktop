@@ -77,13 +77,7 @@ pub(super) fn state(
 ) -> ServiceState {
     match &instance.state {
         TerminalState::Starting => ServiceState::Starting,
-        TerminalState::Running => match check {
-            Some(Check::Ready(address)) => ServiceState::Ready { url: url(*address) },
-            Some(Check::Unconfirmed(detail)) => ServiceState::Unconfirmed {
-                detail: detail.clone(),
-            },
-            Some(Check::Checking) | None => ServiceState::Starting,
-        },
+        TerminalState::Running => running(check),
         TerminalState::Exited { .. } if ready_address.is_some() => ServiceState::Exited,
         TerminalState::Exited { .. } => ServiceState::Failed {
             detail: "就绪之前已退出".into(),
@@ -94,6 +88,16 @@ pub(super) fn state(
         TerminalState::Lost { detail } => ServiceState::Unconfirmed {
             detail: detail.clone(),
         },
+    }
+}
+
+fn running(check: Option<&Check>) -> ServiceState {
+    match check {
+        Some(Check::Ready(address)) => ServiceState::Ready { url: url(*address) },
+        Some(Check::Unconfirmed(detail)) => ServiceState::Unconfirmed {
+            detail: detail.clone(),
+        },
+        Some(Check::Checking) | None => ServiceState::Starting,
     }
 }
 

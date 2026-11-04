@@ -188,14 +188,20 @@ export function followTerminals(
   };
   const refresh = async () => set({ terminals: await deps.list() });
   const guarded = (work: () => Promise<void>) => work().catch(onError);
+  const start = (request: StartTerminal) =>
+    guarded(async () => {
+      const started = await deps.start(request);
+      set({ open: started.sessionId, notice: '' });
+      await refresh();
+    });
   return {
     refresh: () => guarded(refresh),
-    start: (request: StartTerminal) =>
-      guarded(async () => {
-        const started = await deps.start(request);
-        set({ open: started.sessionId, notice: '' });
-        await refresh();
-      }),
+    start,
+    /** 运行表单：端口不合法时只显示说明，不交给宿主。 */
+    submit: (command: string, mode: TerminalMode, port: string) => {
+      const request = startRequest(command, mode, port);
+      return typeof request === 'string' ? Promise.resolve(set({ notice: request })) : start(request);
+    },
     restart: (sessionId: string, size: TermSize | undefined) =>
       guarded(async () => {
         await deps.restart(sessionId, size);

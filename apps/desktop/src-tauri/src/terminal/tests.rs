@@ -981,6 +981,18 @@ async fn a_dev_server_is_ready_only_once_its_own_listener_answers_and_the_browse
     assert_eq!(*fx.opened.lock().unwrap(), vec![url.clone()]);
     fx.until_output(&instance, OutputStream::Stdout, "listening on")
         .await;
+    // 核对结论不变时不再通知界面（每次核对都通知会让列表反复重读）。
+    let changes = || {
+        fx.events
+            .lock()
+            .unwrap()
+            .iter()
+            .filter(|e| matches!(e, UiEvent::TerminalChanged(c) if c.session_id == session))
+            .count()
+    };
+    let steady = changes();
+    tokio::time::sleep(Duration::from_millis(500)).await;
+    assert_eq!(changes(), steady, "a steady ready check notified again");
 
     // 就绪后自行退出：服务状态与实例的实际结局一致，记下的就绪地址仍在，浏览器不再为它打开。
     std::fs::write(fx.workspace.join("stop-serving"), "").unwrap();

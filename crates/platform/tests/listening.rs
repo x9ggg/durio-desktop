@@ -43,3 +43,40 @@ fn a_process_that_has_gone_lists_nothing() {
         Vec::<SocketAddr>::new()
     );
 }
+
+#[test]
+fn a_process_with_many_descriptors_lists_every_listener() {
+    let listeners: Vec<TcpListener> = (0..80)
+        .map(|_| TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).unwrap())
+        .collect();
+
+    let listening = durio_platform::current()
+        .listening_sockets(std::process::id())
+        .unwrap();
+
+    for listener in &listeners {
+        let address = listener.local_addr().unwrap();
+        assert!(listening.contains(&address), "{address} missing");
+    }
+}
+
+#[test]
+fn a_process_that_has_exited_but_is_not_reaped_lists_nothing() {
+    let platform = durio_platform::current();
+    let mut child = std::process::Command::new("/usr/bin/true").spawn().unwrap();
+    let pid = child.id();
+    platform.wait_child_exited(pid).unwrap();
+
+    let listed = platform.listening_sockets(pid);
+    child.wait().unwrap();
+
+    assert_eq!(listed.unwrap(), Vec::<SocketAddr>::new());
+}
+
+#[test]
+fn a_process_that_may_not_be_inspected_is_an_error_not_an_empty_list() {
+    // launchd（pid 1）属于 root：查看它的描述符被拒绝，不能当作没有监听。
+    let listed = durio_platform::current().listening_sockets(1);
+
+    assert!(listed.is_err(), "{listed:?}");
+}

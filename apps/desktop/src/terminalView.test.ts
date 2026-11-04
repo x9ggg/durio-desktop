@@ -420,3 +420,19 @@ test('opening the browser goes to the host for that instance; a refusal is shown
   assert.deepEqual(d.calls, ['open i1']);
   assert.equal(states.at(-1)?.notice, '未就绪');
 });
+
+test('the run form starts a dev server with its port; an invalid port is only shown and never sent', async () => {
+  const requests: unknown[] = [];
+  const d = deps({ start: async (request) => (requests.push(request), terminal()) });
+  const states: TerminalsState[] = [];
+  const panel = followTerminals(
+    d,
+    (s) => states.push(s),
+    (e) => assert.fail(String(e)),
+  );
+  await panel.submit('pnpm dev', { kind: 'pipes' }, '70000');
+  assert.equal(states.at(-1)?.notice, '端口须是 1–65535 的整数');
+  assert.deepEqual(requests, []);
+  await panel.submit('pnpm dev', { kind: 'pipes' }, '5173');
+  assert.deepEqual(requests, [{ command: 'pnpm dev', mode: { kind: 'pipes' }, servicePort: 5173 }]);
+});

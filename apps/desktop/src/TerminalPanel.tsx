@@ -10,8 +10,8 @@ import '@xterm/xterm/css/xterm.css';
 import {
   EVENT_TERMINAL_CHANGED,
   EVENT_TERMINAL_OUTPUT,
-  type StartTerminal,
   type TermSize,
+  type TerminalMode,
   type TerminalAnswer,
   type TerminalChunk,
   type TerminalOutput,
@@ -26,9 +26,9 @@ import {
   screenCaption,
   serviceStatus,
   shownTerminal,
-  startRequest,
   terminalControls,
   terminalStatus,
+  type ServiceStatus,
   type TerminalsState,
 } from './terminalView.ts';
 
@@ -73,8 +73,7 @@ export function TerminalPanel({ workspace }: { workspace: WorkspaceView | null |
       <StartForm
         size={size}
         onSize={setSize}
-        onStart={(request) => void panel.start(request)}
-        onInvalid={panel.notice}
+        onSubmit={(command, mode, port) => void panel.submit(command, mode, port)}
       />
       <p className="mt-2 text-sm text-err empty:hidden">{error}</p>
       <p className="mt-2 text-sm text-active empty:hidden">{state.notice}</p>
@@ -99,22 +98,18 @@ export function TerminalPanel({ workspace }: { workspace: WorkspaceView | null |
 function StartForm({
   size,
   onSize,
-  onStart,
-  onInvalid,
+  onSubmit,
 }: {
   size: TermSize;
   onSize: (size: TermSize) => void;
-  onStart: (request: StartTerminal) => void;
-  onInvalid: (text: string) => void;
+  onSubmit: (command: string, mode: TerminalMode, port: string) => void;
 }) {
   const [command, setCommand] = useState('');
   const [pty, setPty] = useState(true);
   const [port, setPort] = useState('');
   const submit = (event: React.FormEvent) => {
     event.preventDefault();
-    const request = startRequest(command, pty ? { kind: 'pty', size } : { kind: 'pipes' }, port);
-    if (typeof request === 'string') onInvalid(request);
-    else onStart(request);
+    onSubmit(command, pty ? { kind: 'pty', size } : { kind: 'pipes' }, port);
   };
   return (
     <form onSubmit={submit} className="flex flex-wrap items-center gap-2 text-sm">
@@ -188,14 +183,7 @@ function TerminalRow({
         <span className="font-medium text-primary">{status.label}</span> · {status.detail}
       </p>
       <p className="mt-1 text-xs text-active empty:hidden">{status.note}</p>
-      {service && (
-        <p className="mt-1 flex items-start gap-2 text-xs text-muted" aria-label="开发服务器状态">
-          <span className={`mt-1 size-2 shrink-0 rounded-full ${DOT[service.tone]}`} />
-          <span>
-            <span className="font-medium text-primary">开发服务器{service.label}</span> · {service.detail}
-          </span>
-        </p>
-      )}
+      <ServiceLine status={service} />
       <div className="mt-2 flex gap-2">
         <button type="button" className={BUTTON} onClick={onOpen}>
           {labels.view}
@@ -206,13 +194,32 @@ function TerminalRow({
         <button type="button" className={BUTTON} disabled={!controls.restart} onClick={onRestart}>
           重启
         </button>
-        {terminal.service && (
-          <button type="button" className={BUTTON} disabled={!controls.browser} onClick={onBrowser}>
-            在浏览器中打开
-          </button>
-        )}
+        <BrowserButton shown={service !== undefined} enabled={controls.browser} onClick={onBrowser} />
       </div>
     </li>
+  );
+}
+
+/** 开发服务器的服务状态行；普通终端没有。 */
+function ServiceLine({ status }: { status: ServiceStatus | undefined }) {
+  if (!status) return null;
+  return (
+    <p className="mt-1 flex items-start gap-2 text-xs text-muted" aria-label="开发服务器状态">
+      <span className={`mt-1 size-2 shrink-0 rounded-full ${DOT[status.tone]}`} />
+      <span>
+        <span className="font-medium text-primary">开发服务器{status.label}</span> · {status.detail}
+      </span>
+    </p>
+  );
+}
+
+/** 开发服务器才有：就绪时由宿主在外部浏览器打开实际地址。 */
+function BrowserButton({ shown, enabled, onClick }: { shown: boolean; enabled: boolean; onClick: () => void }) {
+  if (!shown) return null;
+  return (
+    <button type="button" className={BUTTON} disabled={!enabled} onClick={onClick}>
+      在浏览器中打开
+    </button>
   );
 }
 
