@@ -23,19 +23,42 @@ fn items(command: &str) -> Vec<PlanItem> {
 
 /// 在 Run 上登记一次已提出、已结束（退出码 1）的 bash ToolCall，返回其身份与输出 Blob。
 fn finished_call(fx: &mut Fx, run_id: &str, command: &str) -> (String, BlobRef) {
+    let output = fx
+        .blobs
+        .put(b"not ok 1 - keeps items\n", "text/plain")
+        .unwrap();
+    let end = ToolEnd::Exited {
+        exit_code: 1,
+        signal: None,
+    };
+    (
+        ended_call(fx, run_id, "call_v", command, &end, Some(&output)),
+        output,
+    )
+}
+
+/// 在 Run 上登记一次已提出的 bash ToolCall 并按 `end` 结束，返回其身份。
+fn ended_call(
+    fx: &mut Fx,
+    run_id: &str,
+    call: &str,
+    command: &str,
+    end: &ToolEnd,
+    output: Option<&BlobRef>,
+) -> String {
     fx.store
         .conn
         .execute_batch(&format!(
-            "INSERT INTO model_request VALUES ('{run_id}-q', '{run_id}', 1, 'agent', 1);
-             INSERT INTO tool_call_proposal VALUES ('{run_id}', 'call_v', '{run_id}-q');"
+            "INSERT OR IGNORE INTO model_request VALUES ('{run_id}-q', '{run_id}', 1, 'agent', 1);
+             INSERT INTO tool_call_proposal VALUES ('{run_id}', '{call}', '{run_id}-q');"
         ))
         .unwrap();
     let id = fx
         .store
         .register_tool_call(&NewToolCall {
             run_id,
-            provider_call_id: "call_v|fc",
-            model_call_id: "call_v",
+            provider_call_id: &format!("{call}|fc"),
+            model_call_id: call,
             tool: "bash",
             command,
             workspace_root: "/ws",
@@ -43,26 +66,19 @@ fn finished_call(fx: &mut Fx, run_id: &str, command: &str) -> (String, BlobRef) 
             proposed_by: &format!("{run_id}-q"),
         })
         .unwrap();
-    let output = fx
-        .blobs
-        .put(b"not ok 1 - keeps items\n", "text/plain")
-        .unwrap();
     fx.store
         .finish_tool_call(
             &id,
             &ToolCallEnd {
-                state: &ToolEnd::Exited {
-                    exit_code: 1,
-                    signal: None,
-                },
-                output: Some(&output),
+                state: end,
+                output,
                 stop_requested: false,
                 host_stop: None,
                 process: None,
             },
         )
         .unwrap();
-    (id, output)
+    id
 }
 
 #[test]
@@ -228,6 +244,84 @@ fn a_check_is_read_back_with_the_command_execution_and_output_of_its_tool_call()
     assert_eq!((evidence.started_at, evidence.ended_at), (10, 20));
     assert_eq!(evidence.result, result());
     assert!(fx.store.checks("other-task").unwrap().is_empty());
+}
+
+/// 交出了却没有启动、或结局未知的命令：证据保留 ToolCall 的这一事实与说明，不补造退出码。
+#[test]
+fn checks_on_commands_that_never_started_or_ended_unknown_keep_that_fact() {
+    let mut fx = fx();
+    let run = accept(&mut fx, "r1");
+    let plan = fx
+        .store
+        .save_discovered_plan(&run.task_id, &run.turn_id, &items("npm run test"))
+        .unwrap();
+    let manifest = fx.blobs.put(b"{}", "application/json").unwrap();
+    let environment = CheckEnvironment {
+        variables: vec![],
+        tools: vec![],
+    };
+    let inputs = InputManifest {
+        blob_id: manifest.id().to_owned(),
+        files: 0,
+        unreadable: vec![],
+    };
+    let ends = [
+        (
+            "call_n",
+            ToolEnd::NotStarted {
+                detail: "命令未能启动：x".into(),
+            },
+        ),
+        (
+            "call_u",
+            ToolEnd::Unknown {
+                detail: "结局未知：y".into(),
+            },
+        ),
+    ];
+    for (at, (call, end)) in ends.iter().enumerate() {
+        let id = ended_call(&mut fx, "r1", call, "npm run test", end, None);
+        fx.store
+            .record_check(&NewCheck {
+                tool_call_id: &id,
+                plan_id: &plan.plan_id,
+                item_key: "script:test",
+                necessity: Necessity::Required,
+                cwd: "/ws",
+                environment: &environment,
+                inputs_blob: &manifest,
+                inputs: &inputs,
+                unsaved: &[],
+                started_at: at as i64,
+                ended_at: at as i64,
+                result: &result(),
+            })
+            .unwrap();
+    }
+    let executions: Vec<_> = fx
+        .store
+        .checks(&run.task_id)
+        .unwrap()
+        .into_iter()
+        .map(|c| (c.execution, c.output_blob))
+        .collect();
+    assert_eq!(
+        executions,
+        [
+            (
+                CheckExecution::NotStarted {
+                    detail: "命令未能启动：x".into()
+                },
+                None
+            ),
+            (
+                CheckExecution::Unknown {
+                    detail: "结局未知：y".into()
+                },
+                None
+            ),
+        ]
+    );
 }
 
 #[test]

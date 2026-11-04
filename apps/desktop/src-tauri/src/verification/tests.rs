@@ -27,9 +27,7 @@ fn sample() -> Sample {
 
 impl Sample {
     fn write(&self, path: &str, text: &str) -> &Self {
-        let path = self.root.join(path);
-        std::fs::create_dir_all(path.parent().unwrap()).unwrap();
-        std::fs::write(path, text).unwrap();
+        crate::test_support::put_file(&self.root, path, text);
         self
     }
 
@@ -801,4 +799,158 @@ fn the_input_manifest_follows_the_listing_rules_and_drift_separates_changed_from
     );
     assert_eq!(drift(&after, &after), (vec![], vec![]));
     let _: &Path = &s.root;
+}
+
+#[test]
+fn tap_without_summary_comments_is_counted_from_its_test_points() {
+    let tap = "TAP version 14\nok 1 - adds\nnot ok 2 - keeps items\nok 3 - later # SKIP not yet\nok 4 - todo # TODO\n1..4\n";
+    assert_eq!(
+        classify(CheckKind::Test, Necessity::Required, &exited(1), Some(tap)),
+        CheckOutcome::AssertionFailed {
+            detail: "1 个用例失败（Tap，共 4）".into()
+        }
+    );
+    let skipped = "TAP version 13\nok 1 - adds\nok 2 - later # skip\n1..2\n";
+    assert_eq!(
+        classify(
+            CheckKind::Test,
+            Necessity::Required,
+            &exited(0),
+            Some(skipped)
+        ),
+        CheckOutcome::RequiredSkip { skipped: 1 }
+    );
+    assert_eq!(
+        classify(
+            CheckKind::Test,
+            Necessity::Supplementary,
+            &exited(0),
+            Some(skipped)
+        ),
+        CheckOutcome::Passed {
+            counts: counts(ReportFormat::Tap, 1, 0, 1)
+        }
+    );
+}
+
+// —— 界面入口：查看与调整 ——
+
+struct Service {
+    _data: tempfile::TempDir,
+    project: Sample,
+    store: std::sync::Arc<std::sync::Mutex<crate::store::CoreStore>>,
+    verification: Verification,
+    workspace_id: String,
+}
+
+fn service() -> Service {
+    let data = tempfile::tempdir().unwrap();
+    let area = std::sync::Arc::new(crate::data_area::AppDataArea::acquire(data.path()).unwrap());
+    let mut store = crate::store::CoreStore::open(area.clone()).unwrap().0;
+    let project = todo_sample();
+    let workspace_id = store
+        .register_workspace(project.root.to_str().unwrap())
+        .unwrap()
+        .id;
+    let store = std::sync::Arc::new(std::sync::Mutex::new(store));
+    let blobs = std::sync::Arc::new(crate::blob_store::BlobStore::new(area));
+    Service {
+        _data: data,
+        project,
+        verification: Verification::new(store.clone(), blobs),
+        store,
+        workspace_id,
+    }
+}
+
+impl Service {
+    /// 受理一个 Run，并记下按其输入发现的计划；返回 Task。
+    fn run(&self, run_id: &str) -> String {
+        let mut store = self.store.lock().unwrap();
+        let run = store
+            .accept_run(crate::store::NewRun {
+                run_id,
+                workspace_id: &self.workspace_id,
+                input: "Build a todo app",
+                binding: &durio_protocol::app::ProviderBinding {
+                    agent_provider: "pi-sdk".into(),
+                    sdk_package: "@earendil-works/pi-coding-agent".into(),
+                    sdk_version: "1.4.0".into(),
+                    adapter_version: "0.1.0".into(),
+                    model_service: "fake".into(),
+                    model_id: "fake-model".into(),
+                    protocol: "openai-responses".into(),
+                    upstream_base_url: "http://127.0.0.1:1/v1".into(),
+                    relay_endpoint: "http://127.0.0.1:2/v1".into(),
+                    credential_source: None,
+                },
+            })
+            .unwrap();
+        drop(store);
+        let items = self.project.plan(&[("Turn 1 输入", "Build a todo app")]);
+        save(&self.store, &run.task_id, &run.turn_id, &items);
+        run.task_id
+    }
+
+    fn adjust(&self, task_id: &str, based_on: u32, key: &str, reason: &str) -> AdjustOutcome {
+        self.verification
+            .adjust(&AdjustPlan {
+                task_id: task_id.into(),
+                based_on,
+                item_key: key.into(),
+                necessity: Necessity::Excluded,
+                command: None,
+                reason: reason.into(),
+            })
+            .unwrap()
+    }
+}
+
+fn refused(outcome: AdjustOutcome) -> String {
+    match outcome {
+        AdjustOutcome::Refused { reason } => reason,
+        other => panic!("not refused: {other:?}"),
+    }
+}
+
+#[test]
+fn an_adjustment_is_refused_without_a_plan_on_a_superseded_version_or_when_it_does_not_hold() {
+    let s = service();
+    assert_eq!(
+        s.verification.view(&s.workspace_id).unwrap(),
+        None,
+        "no run yet"
+    );
+    assert!(
+        refused(s.adjust("no-task", 1, "script:lint", "x")).contains("还没有 Verification Plan")
+    );
+    let task = s.run("r1");
+
+    let AdjustOutcome::Adjusted { plan } = s.adjust(&task, 1, "script:lint", "broken upstream")
+    else {
+        panic!("the first adjustment is made")
+    };
+    assert_eq!(plan.version, 2);
+    assert!(refused(s.adjust(&task, 1, "script:lint", "again")).contains("v2"));
+    assert!(refused(s.adjust(&task, 2, "nope", "x")).contains("没有这一项"));
+
+    let view = s.verification.view(&s.workspace_id).unwrap().unwrap();
+    assert_eq!(view.task_id, task);
+    assert_eq!(view.plan.map(|p| p.version), Some(2));
+    assert!(view.latest.is_empty() && view.problems.is_empty());
+    let lint = view
+        .selection
+        .iter()
+        .find(|s| s.item_key == "script:lint")
+        .unwrap();
+    assert!(!lint.selected && lint.reason.contains("已排除"), "{lint:?}");
+    let test = view
+        .selection
+        .iter()
+        .find(|s| s.item_key == "script:test")
+        .unwrap();
+    assert!(
+        !test.selected && test.reason.contains("没有改动"),
+        "{test:?}"
+    );
 }

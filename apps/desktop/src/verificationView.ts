@@ -1,6 +1,7 @@
 // Verification 面板（票 67）的纯视图：计划条目的来源、必需性、选择与最近的证据，问题面板中来自验证输出的条目，
 // 以及调整请求。展示的一切都来自宿主读回的 VerificationView；这里只决定怎样显示。
 import type {
+  AdjustOutcome,
   AdjustPlan,
   CheckEvidence,
   CheckExecution,
@@ -188,6 +189,8 @@ export type ProblemRow = {
   source: string;
   state: string;
   stale: boolean;
+  /** 过期条目以弱化颜色显示。 */
+  color: 'text-muted' | 'text-body';
   path: string;
   at: Position;
 };
@@ -198,7 +201,7 @@ export function verificationProblems(view: VerificationView | null): {
   note: string;
   items: ProblemRow[];
 } {
-  const items = (view?.problems ?? []).map(problemRow);
+  const items = (view ? view.problems : []).map(problemRow);
   return {
     heading: '问题 · 验证输出',
     badge: items.filter((i) => !i.stale).length,
@@ -217,8 +220,9 @@ function problemRow(p: VerificationProblem, index: number): ProblemRow {
     source: `${KIND[p.kind]} · ${p.command} · 被测版本 ${tested}`,
     state: PROBLEM_STATE[p.state],
     stale: p.state !== 'current',
+    color: p.state === 'current' ? 'text-body' : 'text-muted',
     path,
-    at: { line, column: column ?? 1, ...(p.tested && { version: p.tested }) },
+    at: { line, column: column === null ? 1 : column, ...(p.tested && { version: p.tested }) },
   };
 }
 
@@ -242,4 +246,21 @@ export function adjustRequest(
     command: command || null,
     reason,
   };
+}
+
+/**
+ * 提交一项调整：形成请求（显示中的计划版本）并交给宿主。返回要显示的问题（请求不成立或宿主拒绝的原因）；调整成功为
+ * undefined。
+ */
+export async function submitAdjust(
+  adjust: (request: AdjustPlan) => Promise<AdjustOutcome>,
+  view: VerificationView | null,
+  itemKey: string,
+  form: AdjustForm,
+): Promise<string | undefined> {
+  if (!view) return '还没有 Verification Plan';
+  const request = adjustRequest(view, itemKey, form);
+  if ('error' in request) return request.error;
+  const outcome = await adjust(request);
+  return outcome.kind === 'refused' ? outcome.reason : undefined;
 }

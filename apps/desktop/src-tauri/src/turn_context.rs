@@ -317,11 +317,8 @@ fn project_manifests(
     }
     let manifests =
         (package.is_some() || !locks.is_empty()).then(|| facts_text(package.as_ref(), &locks));
-    let text = match (manifests, plan) {
-        (Some(facts), Some(plan)) => format!("{facts}\n\n{plan}"),
-        (Some(facts), None) => facts,
-        (None, Some(plan)) => plan.to_owned(),
-        (None, None) => return (records, None),
+    let Some(text) = with_plan(manifests, plan) else {
+        return (records, None);
     };
     let outcome = match truncated(text) {
         (text, _) if redactor.redact(&text) != text => {
@@ -355,6 +352,15 @@ fn package_json(root: &Path) -> (Pending, Option<Map<String, Value>>) {
                 None,
             ),
         },
+    }
+}
+
+/// 交给模型的项目事实：清单得出的事实，其后是 Verification Plan 摘要（票 67）；两者都没有时为 None。
+fn with_plan(manifests: Option<String>, plan: Option<&str>) -> Option<String> {
+    match (manifests, plan) {
+        (Some(facts), Some(plan)) => Some(format!("{facts}\n\n{plan}")),
+        (facts, None) => facts,
+        (None, Some(plan)) => Some(plan.to_owned()),
     }
 }
 

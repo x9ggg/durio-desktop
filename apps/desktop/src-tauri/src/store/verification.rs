@@ -199,61 +199,107 @@ fn insert(
 }
 
 fn plan(row: &rusqlite::Row<'_>) -> rusqlite::Result<VerificationPlan> {
-    let origin: String = row.get(3)?;
-    let origin = match origin.as_str() {
-        "discovered" => PlanOrigin::Discovered {
-            turn_id: row.get(4)?,
-        },
-        _ => PlanOrigin::Adjusted {
-            item_key: row.get(5)?,
-            reason: row.get(6)?,
-        },
-    };
-    let items: String = row.get(7)?;
     Ok(VerificationPlan {
         plan_id: row.get(0)?,
         task_id: row.get(1)?,
         version: row.get(2)?,
-        origin,
+        origin: origin(row)?,
         created_at: row.get(8)?,
-        items: parsed(7, &items)?,
+        items: column(row, 7)?,
     })
+}
+
+/// 计划版本的来源（列 3–6：来源、Turn、条目、理由）。
+fn origin(row: &rusqlite::Row<'_>) -> rusqlite::Result<PlanOrigin> {
+    let (kind, turn_id, item_key, reason): (
+        String,
+        Option<String>,
+        Option<String>,
+        Option<String>,
+    ) = (row.get(3)?, row.get(4)?, row.get(5)?, row.get(6)?);
+    Ok(match (kind.as_str(), turn_id, item_key, reason) {
+        ("discovered", Some(turn_id), ..) => PlanOrigin::Discovered { turn_id },
+        // schema 的 CHECK 保证调整的条目与理由成对存在。
+        (_, _, item_key, reason) => PlanOrigin::Adjusted {
+            item_key: item_key.unwrap_or_default(),
+            reason: reason.unwrap_or_default(),
+        },
+    })
+}
+
+/// JSON 列。
+fn column<T: serde::de::DeserializeOwned>(
+    row: &rusqlite::Row<'_>,
+    at: usize,
+) -> rusqlite::Result<T> {
+    parsed(at, &row.get::<_, String>(at)?)
 }
 
 fn evidence(row: &rusqlite::Row<'_>) -> rusqlite::Result<CheckEvidence> {
-    let text = |i: usize| row.get::<_, String>(i);
+    let (tool_call_id, run_id, plan_version, item_key, command, cwd) = identity(row)?;
+    let (necessity, environment, inputs, unsaved, result) = recorded(row)?;
+    let (output_blob, started_at, ended_at) = (row.get(14)?, row.get(15)?, row.get(16)?);
     Ok(CheckEvidence {
-        tool_call_id: row.get(0)?,
-        run_id: row.get(1)?,
-        plan_version: row.get(2)?,
-        item_key: row.get(3)?,
-        necessity: parse_enum(&text(4)?)?,
-        command: row.get(5)?,
-        cwd: row.get(6)?,
-        environment: parsed(7, &text(7)?)?,
-        inputs: parsed(8, &text(8)?)?,
-        unsaved: parsed(9, &text(9)?)?,
+        tool_call_id,
+        run_id,
+        plan_version,
+        item_key,
+        necessity,
+        command,
+        cwd,
+        environment,
+        inputs,
+        unsaved,
         execution: execution(row)?,
-        output_blob: row.get(14)?,
-        started_at: row.get(15)?,
-        ended_at: row.get(16)?,
-        result: parsed(17, &text(17)?)?,
+        output_blob,
+        started_at,
+        ended_at,
+        result,
     })
 }
 
-/// ToolCall 的执行事实（列 10–13：状态、退出码、信号、说明）。
+type Recorded = (
+    Necessity,
+    CheckEnvironment,
+    InputManifest,
+    Vec<String>,
+    CheckResult,
+);
+
+/// 检查时记下的内容（列 4、7–9、17：必需性、环境、被测输入、未保存缓冲、结果）。
+fn recorded(row: &rusqlite::Row<'_>) -> rusqlite::Result<Recorded> {
+    Ok((
+        parse_enum(&row.get::<_, String>(4)?)?,
+        column(row, 7)?,
+        column(row, 8)?,
+        column(row, 9)?,
+        column(row, 17)?,
+    ))
+}
+
+type Identity = (String, String, u32, String, String, String);
+
+/// 证据的身份与对象（列 0–3、5–6：ToolCall、Run、计划版本、条目、命令、cwd）。
+fn identity(row: &rusqlite::Row<'_>) -> rusqlite::Result<Identity> {
+    Ok((
+        row.get(0)?,
+        row.get(1)?,
+        row.get(2)?,
+        row.get(3)?,
+        row.get(5)?,
+        row.get(6)?,
+    ))
+}
+
+/// ToolCall 的执行事实（列 10–13：状态、退出码、信号、说明）；仍在运行的记为未知。
 fn execution(row: &rusqlite::Row<'_>) -> rusqlite::Result<CheckExecution> {
-    let state: String = row.get(10)?;
-    let detail = || -> rusqlite::Result<String> {
-        Ok(row.get::<_, Option<String>>(13)?.unwrap_or_default())
-    };
-    Ok(match state.as_str() {
-        "exited" => CheckExecution::Exited {
-            exit_code: row.get(11)?,
-            signal: row.get(12)?,
-        },
-        "notStarted" => CheckExecution::NotStarted { detail: detail()? },
-        _ => CheckExecution::Unknown { detail: detail()? },
+    let (state, exit_code, signal, detail): (String, Option<i32>, Option<i32>, Option<String>) =
+        (row.get(10)?, row.get(11)?, row.get(12)?, row.get(13)?);
+    let detail = detail.unwrap_or_default();
+    Ok(match (state.as_str(), exit_code) {
+        ("exited", Some(exit_code)) => CheckExecution::Exited { exit_code, signal },
+        ("notStarted", _) => CheckExecution::NotStarted { detail },
+        _ => CheckExecution::Unknown { detail },
     })
 }
 

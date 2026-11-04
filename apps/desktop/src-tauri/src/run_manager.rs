@@ -48,7 +48,7 @@ use durio_protocol::control::{
     RequestedAccess, RunContext, RunEvent, RunModel, RunOutcome, ToolExecResult, ToolOutputRef,
 };
 use durio_protocol::supervisor::{ExecExit, ProcessCollection};
-use durio_protocol::verification::{CheckEnvironment, CheckExecution};
+use durio_protocol::verification::{CheckEnvironment, CheckExecution, PlanItem};
 use tokio::net::UnixStream;
 use tokio::sync::{OnceCell, mpsc, watch};
 
@@ -760,25 +760,7 @@ impl RunManager {
             (root, identity),
         ) = self.admit(workspace_id, &status)?;
         let (continuation, history) = self.history(submission.task_id.as_deref())?;
-        // 上一个 Turn 之后有改动被拒绝（恢复）时，先告诉 Provider 哪些路径已过时（票 63）；记录的输入不变。
-        let notice = restore::provider_notice(&self.store, submission.task_id.as_deref())?;
-        let sent = notice.map_or_else(|| input.to_owned(), |notice| format!("{notice}\n\n{input}"));
-        // 票 67：受理前由宿主发现 Verification Plan，摘要随项目事实交给模型；受理后记下该版本。
-        let plan = verification::draft(
-            &self.store,
-            std::path::Path::new(&root),
-            submission.task_id.as_deref(),
-            input,
-            &self.redactor,
-        )?;
-        let prepared = turn_context::prepare(
-            std::path::Path::new(&root),
-            &sent,
-            &submission.attachments,
-            &self.redactor,
-            &self.blobs,
-            Some(&verification::brief(&plan)),
-        )?;
+        let (prepared, plan) = self.prepare_turn(&root, submission, input)?;
         let run_id = uuid::Uuid::now_v7().to_string();
         let endpoint = relay.endpoint(&run_id);
         let binding = ProviderBinding {
@@ -862,6 +844,30 @@ impl RunManager {
             run: self.summary(&run_id)?,
             replayed: false,
         })
+    }
+
+    /// 这个 Turn 交给 Provider 的上下文（票 60）与受理前发现的 Verification Plan（票 67，摘要随项目事实交给模型）。
+    fn prepare_turn(
+        &self,
+        root: &str,
+        submission: &TurnSubmission,
+        input: &str,
+    ) -> Result<(turn_context::Prepared, Vec<PlanItem>), String> {
+        let root = std::path::Path::new(root);
+        let task = submission.task_id.as_deref();
+        // 上一个 Turn 之后有改动被拒绝（恢复）时，先告诉 Provider 哪些路径已过时（票 63）；记录的输入不变。
+        let notice = restore::provider_notice(&self.store, task)?;
+        let sent = notice.map_or_else(|| input.to_owned(), |notice| format!("{notice}\n\n{input}"));
+        let plan = verification::draft(&self.store, root, task, input, &self.redactor)?;
+        let prepared = turn_context::prepare(
+            root,
+            &sent,
+            &submission.attachments,
+            &self.redactor,
+            &self.blobs,
+            Some(&verification::brief(&plan)),
+        )?;
+        Ok((prepared, plan))
     }
 
     /// 提交受理事务（Run 与回执）。幂等键已被同键的另一次提交占用时为 None。
@@ -2405,18 +2411,7 @@ impl RunManager {
                     let (end, output) = tool_state(outcome);
                     let checked = check.map(|check| (check, execution_of(&end)));
                     let result = self.finish_tool(&key, &ready, end, output.as_deref(), &process);
-                    if let Some((check, execution)) = checked {
-                        let output = output.map(|o| ready.redactor.redact(&o));
-                        let root = std::path::Path::new(&ready.workspace_root);
-                        verification::finish(
-                            &self.store,
-                            root,
-                            check,
-                            &ready.tool_call_id,
-                            execution,
-                            output.as_deref(),
-                        );
-                    }
+                    self.check_finished(checked, &ready, output.as_deref());
                     self.hold_if_unsettled(&key, &ready, process);
                     return result;
                 }
@@ -2474,6 +2469,28 @@ impl RunManager {
             &request.command,
             environment,
         )
+    }
+
+    /// 票 67：命令的结局记下之后，把检查开端连同执行事实与（已脱敏的）输出记为检查证据。
+    fn check_finished(
+        &self,
+        checked: Option<(verification::Started, CheckExecution)>,
+        ready: &ReadyTool,
+        output: Option<&str>,
+    ) {
+        let Some((check, execution)) = checked else {
+            return;
+        };
+        let output = output.map(|o| ready.redactor.redact(o));
+        let root = std::path::Path::new(&ready.workspace_root);
+        verification::finish(
+            &self.store,
+            root,
+            check,
+            &ready.tool_call_id,
+            execution,
+            output.as_deref(),
+        );
     }
 
     /// 记下命令的结局（含宿主为何要求停止、进程组的组长与收束结果）并得到交还 Provider 的结果（记不下来是缺口回复）。

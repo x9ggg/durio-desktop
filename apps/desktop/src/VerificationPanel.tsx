@@ -15,12 +15,13 @@ import {
 import type { Editor } from './editorView.ts';
 import { composerTarget, latestOnly } from './runView.ts';
 import {
-  adjustRequest,
   itemRows,
   NECESSITY,
   planHeading,
   VERIFICATION_NOTE,
+  submitAdjust,
   verificationProblems,
+  type AdjustForm,
   type ItemRow,
 } from './verificationView.ts';
 
@@ -57,15 +58,10 @@ export function VerificationPanel({
   const [error, setError] = useState<string>();
   const failed = useCallback((e: unknown) => setError(String(e)), []);
   const { view, refresh } = useVerification(composerTarget(workspace).id, failed);
-  const adjust = (key: string, necessity: Necessity, command: string, reason: string) => {
-    if (!view) return;
-    const request = adjustRequest(view, key, { necessity, command, reason });
-    if ('error' in request) return setError(request.error);
-    void invoke<AdjustOutcome>('adjust_verification', { request }).then((outcome) => {
-      setError(outcome.kind === 'refused' ? outcome.reason : undefined);
-      refresh();
-    }, failed);
-  };
+  const adjust = (key: string, form: AdjustForm) =>
+    void submitAdjust((request) => invoke<AdjustOutcome>('adjust_verification', { request }), view, key, form)
+      .then(setError, failed)
+      .finally(refresh);
   const problems = verificationProblems(view);
   return (
     <section className="rounded-xl border border-line bg-raised p-5">
@@ -91,7 +87,7 @@ export function VerificationPanel({
               <button
                 type="button"
                 onClick={() => void editor.navigate(item.path, item.at)}
-                className={`text-left break-all ${item.stale ? 'text-muted' : 'text-body'}`}
+                className={`text-left break-all ${item.color}`}
               >
                 {item.where} {item.message}{' '}
                 <span className="text-muted">
@@ -106,13 +102,7 @@ export function VerificationPanel({
   );
 }
 
-function ItemView({
-  row,
-  adjust,
-}: {
-  row: ItemRow;
-  adjust: (key: string, necessity: Necessity, command: string, reason: string) => void;
-}) {
+function ItemView({ row, adjust }: { row: ItemRow; adjust: (key: string, form: AdjustForm) => void }) {
   const [necessity, setNecessity] = useState<Necessity>('required');
   const [command, setCommand] = useState('');
   const [reason, setReason] = useState('');
@@ -144,7 +134,7 @@ function ItemView({
         className="mt-2 flex flex-wrap items-center gap-2"
         onSubmit={(event) => {
           event.preventDefault();
-          adjust(row.key, necessity, command, reason);
+          adjust(row.key, { necessity, command, reason });
         }}
       >
         <select

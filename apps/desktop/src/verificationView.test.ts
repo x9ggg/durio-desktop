@@ -1,7 +1,14 @@
 import { strict as assert } from 'node:assert';
 import { test } from 'node:test';
-import type { CheckEvidence, PlanItem, VerificationProblem, VerificationView } from '@durio/protocol';
-import { adjustRequest, itemRows, planHeading, VERIFICATION_NOTE, verificationProblems } from './verificationView.ts';
+import type { AdjustPlan, CheckEvidence, PlanItem, VerificationProblem, VerificationView } from '@durio/protocol';
+import {
+  adjustRequest,
+  itemRows,
+  planHeading,
+  submitAdjust,
+  VERIFICATION_NOTE,
+  verificationProblems,
+} from './verificationView.ts';
 
 const sha = (s: string) => s.padEnd(64, '0');
 
@@ -124,6 +131,8 @@ test('the heading names the task and the plan version with where it came from', 
 });
 
 test('each item shows its sources, necessity, selection, adjustment and latest evidence', () => {
+  assert.deepEqual(itemRows(null), []);
+  assert.deepEqual(itemRows(view({ plan: null })), []);
   const rows = itemRows(view());
   assert.deepEqual(
     rows.map((r) => [r.key, r.kind, r.command, r.necessity]),
@@ -249,6 +258,10 @@ test('problems name their command and tested version, and only current ones coun
   assert.deepEqual(panel.items[0]!.at, { line: 2, column: 3, version: { sha256: sha('cafe5678'), size: 40 } });
   assert.deepEqual(panel.items[1]!.at, { line: 4, column: 1, version: { sha256: sha('cafe5678'), size: 40 } });
   assert.deepEqual(verificationProblems(null).items, []);
+  assert.deepEqual(
+    panel.items.map((i) => i.color),
+    ['text-body', 'text-muted', 'text-muted', 'text-muted'],
+  );
 });
 
 test('an adjustment is based on the version shown and needs a reason', () => {
@@ -283,4 +296,20 @@ test('an adjustment is based on the version shown and needs a reason', () => {
       error: '还没有 Verification Plan',
     },
   );
+});
+
+test('submitting an adjustment shows why it was not made and nothing once the host adjusted', async () => {
+  const sent: AdjustPlan[] = [];
+  const host = (kind: 'adjusted' | 'refused') => async (request: AdjustPlan) => {
+    sent.push(request);
+    return kind === 'refused'
+      ? ({ kind, reason: '计划已有新版本 v3' } as const)
+      : ({ kind, plan: view().plan! } as const);
+  };
+  const form = { necessity: 'excluded' as const, command: '', reason: 'broken upstream' };
+  assert.equal(await submitAdjust(host('adjusted'), view(), 'script:lint', form), undefined);
+  assert.equal(await submitAdjust(host('refused'), view(), 'script:lint', form), '计划已有新版本 v3');
+  assert.equal(await submitAdjust(host('adjusted'), view(), 'script:lint', { ...form, reason: '' }), '调整需要理由');
+  assert.equal(await submitAdjust(host('adjusted'), null, 'script:lint', form), '还没有 Verification Plan');
+  assert.equal(sent.length, 2, 'nothing is sent without a plan or a reason');
 });

@@ -13,9 +13,7 @@ use crate::verification::Verification;
 
 impl Fx {
     fn put(&self, path: &str, text: &str) {
-        let path = self.workspace.join(path);
-        std::fs::create_dir_all(path.parent().unwrap()).unwrap();
-        std::fs::write(path, text).unwrap();
+        crate::test_support::put_file(&self.workspace, path, text);
     }
 
     /// 为 Workspace 里的文件留下一份未保存缓冲的草稿（依据此刻的磁盘内容）。
