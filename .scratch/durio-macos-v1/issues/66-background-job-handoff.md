@@ -153,3 +153,4 @@ Implementation commits: a8c11147, 44f9f942；HITL 裁定实施 b8f3f206, bbd8ce2
 - 2026-11-05：前置 65 已关闭，认领实施；本票分支 `codex/p1-66-background-job-handoff`。未推送、未写 GitHub。
 - 2026-11-05：implementer 交付：提交 `a8c11147`、`44f9f942`（本地，未推送）；新增迁移 1 条；协议改动与待 HITL 的三个问题见 Delivery record。State 保持 open，待协调者整合核对。
 - 2026-11-05：HITL 裁定（Q1 采用 B、Q2 采用 A、Q3 修改）实施完毕：提交 `b8f3f206`、`bbd8ce22`、`6979bcff`（本地，未推送）；`PROTOCOL_VERSION` 8→9；见 Delivery record 的「HITL 裁定实施」一节。State 保持 open。
+- 2026-11-05：merger 把集成分支 `codex/p1-remaining`（`bb7876aa`）并入本票：合并提交 `ff874b24`，无文本冲突；`background_job` 迁移的最终序号为第 30 条（`MIGRATIONS` 末条），`PROTOCOL_VERSION` 最终为 9，`pnpm protocol:gen` 无差异、`protocol:check` 通过；pre-commit `pnpm check` PASS（`checks/merge-1105/pre-commit.txt`）。
