@@ -95,7 +95,8 @@ fn a_pending_approval_reads_back_with_its_operation_resources_purpose_deadline_a
         fx.store.approval_target(&id).unwrap(),
         Some(ApprovalTarget {
             run_id: run.id,
-            provider_call_id: "call_1|fc".into()
+            provider_call_id: "call_1|fc".into(),
+            keeps: false,
         })
     );
     assert_eq!(fx.store.approval_target("missing").unwrap(), None);

@@ -1,6 +1,6 @@
 // 由 crates/protocol 生成，勿手改；更新请运行 `pnpm protocol:gen`。
 
-export const PROTOCOL_VERSION = 8;
+export const PROTOCOL_VERSION = 9;
 export const ENV_SOCKET = "DURIO_CONTROL_SOCKET";
 export const ENV_TOKEN = "DURIO_CONTROL_TOKEN";
 export const ENV_INSTANCE = "DURIO_GATEWAY_INSTANCE";
@@ -60,7 +60,7 @@ export type FileOp = { "kind": "read", path: string, } | { "kind": "write", path
 /**
  * 开发服务器工具（票 65）的一次请求。`stop`／`status` 只作用于本 Run 启动的实例。
  */
-export type ServiceRequest = { "action": "start", command: string, port: number, purpose: string, } | { "action": "stop", instanceId: string, } | { "action": "status", instanceId: string, };
+export type ServiceRequest = { "action": "start", command: string, port: number, purpose: string, } | { "action": "stop", instanceId: string, } | { "action": "status", instanceId: string, } | { "action": "keep", instanceId: string, };
 
 /**
  * 命令声明需要的一项资源：路径（相对路径按本 Run 的 Workspace 根解析）与动作（票 08、票 57）。
@@ -71,7 +71,7 @@ export type RequestedAccess = { path: string, action: AccessAction, };
  * 对一项资源的动作：`read` 为只读＋执行，`write` 为读写（含其下内容）；`listen` 为在 loopback 端口上监听并接受
  * 入站连接（票 65，资源写作 `localhost:<端口>`，只由宿主为开发服务器提出）。
  */
-export type AccessAction = "read" | "write" | "listen";
+export type AccessAction = "read" | "write" | "listen" | "keep";
 
 /**
  * Gateway 当前实际具备的能力。没有接入的 Agent Provider 不出现在列表里。

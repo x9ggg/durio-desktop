@@ -15,7 +15,7 @@ test('dev_server is declared with its background semantics and its actions', asy
     parameters: { properties: Record<string, { enum?: string[] }>; required?: string[] };
   }[];
   const devServer = tools.find((t) => t.name === 'dev_server')!;
-  assert.deepEqual(devServer.parameters.properties.action!.enum, ['start', 'stop', 'status']);
+  assert.deepEqual(devServer.parameters.properties.action!.enum, ['start', 'stop', 'status', 'keep']);
   assert.deepEqual(Object.keys(devServer.parameters.properties).sort(), [
     'action',
     'command',
@@ -24,7 +24,7 @@ test('dev_server is declared with its background semantics and its actions', asy
     'purpose',
   ]);
   assert.deepEqual(devServer.parameters.required, ['action']);
-  for (const said of ['background', 'run ends', 'approve', 'ready', '60']) {
+  for (const said of ['background', 'run ends', 'approve', 'ready', '60', 'keep', 'background job']) {
     assert.match(devServer.description, new RegExp(said, 'i'), said);
   }
 });
@@ -98,4 +98,7 @@ test('each action takes only its own arguments, and a call missing one is refuse
   assert.equal(requestOf({ action: 'stop' }), 'stop needs `instanceId`');
   assert.equal(requestOf({ action: 'status' }), 'status needs `instanceId`');
   assert.equal(requestOf({ action: 'restart' }), 'unknown action restart');
+  // 票 66 裁定 Q1：Agent 请求把本 Run 的服务保留为后台作业，由用户在宿主审批。
+  assert.deepEqual(requestOf({ action: 'keep', instanceId: 'i1', port: 5173 }), { action: 'keep', instanceId: 'i1' });
+  assert.equal(requestOf({ action: 'keep' }), 'keep needs `instanceId`');
 });

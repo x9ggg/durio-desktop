@@ -6,7 +6,7 @@
 //! - 未接管或接管记录失败时按原 Run 收束；核心库连停止请求也写不下时，Run 结束仍停止它的服务（票 10 第 137 行：
 //!   收束已有活动在可用路径上仍要尝试），不留下只靠已到期临时授权存活的进程。
 
-use durio_protocol::app::{AccessSource, GrantedAccess};
+use durio_protocol::app::{AccessSource, GrantedAccess, ToolCallView};
 use durio_protocol::control::{AccessAction, ServiceRequest};
 use durio_protocol::supervisor::ProcessCollection;
 use durio_protocol::terminal::{InstanceOwner, ServiceState, TerminalAnswer, TerminalView};
@@ -163,12 +163,7 @@ async fn approved_service(
         matches!(tool.state, ToolCallState::Exited { exit_code: 0, .. }),
         "{tool:?}"
     );
-    let view = fx
-        .run_service(&asking.outside.workspace_id, &run.0, |v| {
-            v.instance.ended_at.is_none()
-        })
-        .await;
-    (view, approval)
+    (service_on(fx, asking, run, port).await, approval)
 }
 
 /// 验收 ①②：接管在原 Run 仍在执行时完成——作业自己的授权与实例启动时的边界相同，来源 Run 的批准改由作业授权；
@@ -569,6 +564,16 @@ async fn start_command(
         "{tool:?}: {}",
         asking.output(&tool).await
     );
+    service_on(fx, asking, run, port).await
+}
+
+/// 本 Run 在 `port` 上的服务实例，等它的命令进程已启动。
+async fn service_on(
+    fx: &Fx,
+    asking: &Asking<'_>,
+    run: &(String, String),
+    port: u16,
+) -> TerminalView {
     let owner = InstanceOwner::Run {
         run_id: run.0.clone(),
     };
@@ -621,5 +626,392 @@ async fn a_run_still_running_for_a_takeover_has_neither_a_stop_request_nor_a_gap
     marked(&fx.manager.gate.gaps, false);
     assert_eq!(fx.manager.still_running(&run.0), Ok(()));
     fx.manager.stop_run(&run.0).unwrap();
+    fx.shutdown().await;
+}
+
+/// 裁定 Q3：撤销连带的停止（删除 Workspace 规则、撤销批准）在停止请求写不下时也照样执行并报告缺口，与 Run 结束
+/// 一致：被撤销的授权不能让服务继续存活。
+#[tokio::test]
+async fn revoking_what_a_server_runs_on_stops_it_even_when_the_stop_cannot_be_recorded() {
+    let fx = fx().await;
+    let asking = Asking::new(&fx);
+    let (ruled, approved) = (free_port(), free_port());
+    asking.rule_for(ruled);
+    let run = asking.live_run().await;
+    let by_rule = started_on(&fx, &asking, &run, ruled).await;
+    let (by_approval, approval) = approved_service(&fx, &asking, &run, approved).await;
+    let exception = format!("localhost:{ruled}");
+    let rule = by_rule
+        .instance
+        .access
+        .iter()
+        .find_map(|a| match a.source {
+            AccessSource::Rule { rule_id, .. } if a.path == exception => Some(rule_id),
+            _ => None,
+        })
+        .expect("the server runs on the listen rule");
+    fx.store
+        .lock()
+        .unwrap()
+        .inject_failure_for_test(REFUSE_STOP_REQUESTS);
+
+    fx.manager.remove_workspace_rule(rule).unwrap();
+    fx.terminals.revoke_rule(rule);
+    let _ = fx.manager.revoke_approval(&approval);
+
+    for (view, port) in [(&by_rule, ruled), (&by_approval, approved)] {
+        let leader = view.instance.leader.expect("the server's leader");
+        assert!(
+            gone(leader).await,
+            "the server {leader} outlived the revocation of what it ran on"
+        );
+        assert!(!serving(port));
+    }
+    fx.manager.stop_run(&run.0).unwrap();
+    fx.shutdown().await;
+}
+
+// ---- 裁定 Q1：Agent 经 `dev_server keep` 请求保留，用户在审批卡片上批准后接管 ----
+
+fn keep(instance_id: &str) -> ServiceRequest {
+    ServiceRequest::Keep {
+        instance_id: instance_id.to_owned(),
+    }
+}
+
+/// 交给宿主一次 keep，同时等它的审批（第 `n` 个）出现并以 `decide` 答复；返回 ToolCall 与那次审批。
+async fn keep_answered(
+    fx: &Fx,
+    asking: &Asking<'_>,
+    run: &(String, String),
+    instance_id: &str,
+    n: usize,
+    decide: impl FnOnce(&durio_protocol::app::ApprovalView),
+) -> (ToolCallView, durio_protocol::app::ApprovalView) {
+    tokio::join!(asking.ask(run, keep(instance_id)), async {
+        let approval = fx.approval_requested(&run.0, n).await;
+        decide(&approval);
+        approval
+    })
+}
+
+/// keep 的审批写明作业将持有的授权与占用；端口已由 Workspace 规则放行时仍要审批（保留的是作业授权，不是监听例外），
+/// 也不能保存为规则。批准后同一接管入口成立：Run 结束后作业仍在服务；撤销这次批准即撤销作业的授权，作业随之停止。
+#[tokio::test]
+async fn an_agents_keep_is_approved_by_the_user_and_hands_the_server_over_as_a_job() {
+    let fx = fx().await;
+    let asking = Asking::new(&fx);
+    let port = free_port();
+    asking.rule_for(port);
+    let run = asking.live_run().await;
+    let server = started_on(&fx, &asking, &run, port).await;
+    let instance_id = server.instance.instance_id.clone();
+    assert!(
+        fx.manager
+            .run_detail(&run.0)
+            .unwrap()
+            .unwrap()
+            .approvals
+            .is_empty(),
+        "the port itself needed no approval"
+    );
+
+    let (tool, approval) = keep_answered(&fx, &asking, &run, &instance_id, 1, |approval| {
+        let saved = fx.manager.answer_approval(
+            &approval.id,
+            &durio_protocol::app::ApprovalDecision::Approve { save_as_rule: true },
+        );
+        assert!(
+            saved.as_ref().is_err_and(|e| e.contains("规则")),
+            "a keep is never saved as a rule: {saved:?}"
+        );
+        fx.answer(&approval.id, approve());
+    })
+    .await;
+
+    let [resource] = &approval.resources[..] else {
+        panic!("one resource: {:?}", approval.resources);
+    };
+    assert_eq!(resource.action, AccessAction::Keep);
+    assert_eq!(resource.requested, instance_id);
+    for said in [format!("localhost:{port}"), "写入归属".into()] {
+        assert!(
+            resource.resolved.contains(&said),
+            "{said}: {}",
+            resource.resolved
+        );
+    }
+    assert!(
+        matches!(tool.state, ToolCallState::Exited { exit_code: 0, .. }),
+        "{tool:?}"
+    );
+    let kept = fx.instance(&instance_id);
+    let (job_id, source, _) = job_of(&kept);
+    assert_eq!(source, run.0);
+    assert!(asking.output(&tool).await.contains(&job_id));
+
+    fx.manager.stop_run(&run.0).unwrap();
+    fx.run_ended(&run.0).await;
+    assert!(serving(port), "the job outlives its run");
+    assert_eq!(fx.instance(&instance_id).instance.ended_at, None);
+
+    fx.manager.revoke_approval(&approval.id).unwrap();
+    let revoked = fx.instance_until(&instance_id, collected).await;
+    assert_eq!(revoked.instance.stop_reason.as_deref(), Some("授权已撤销"));
+    assert!(!serving(port));
+    fx.shutdown().await;
+}
+
+/// 拒绝或审批超时：不接管，keep 以未执行结束，服务仍归属原 Run，Run 结束时随之收束。
+#[tokio::test]
+async fn a_denied_or_expired_keep_leaves_the_server_to_its_run() {
+    let fx = fx().await;
+    let asking = Asking::new(&fx);
+    let (denied, expired) = (free_port(), free_port());
+    asking.rule_for(denied);
+    asking.rule_for(expired);
+    let run = asking.live_run().await;
+    let first = started_on(&fx, &asking, &run, denied).await;
+    let second = started_on(&fx, &asking, &run, expired).await;
+
+    let (tool, _) = keep_answered(&fx, &asking, &run, &first.instance.instance_id, 1, |a| {
+        fx.answer(&a.id, durio_protocol::app::ApprovalDecision::Deny);
+    })
+    .await;
+    assert!(
+        matches!(tool.state, ToolCallState::NotStarted { .. }),
+        "{tool:?}"
+    );
+    *fx.manager.approval_ttl.lock().unwrap() = Duration::from_millis(300);
+    let late = asking.ask(&run, keep(&second.instance.instance_id)).await;
+    assert!(
+        matches!(late.state, ToolCallState::NotStarted { .. }),
+        "{late:?}"
+    );
+    for server in [&first, &second] {
+        assert_eq!(
+            fx.instance(&server.instance.instance_id).instance.owner,
+            InstanceOwner::Run {
+                run_id: run.0.clone()
+            }
+        );
+    }
+    assert!(
+        fx.store
+            .lock()
+            .unwrap()
+            .background_jobs_for_test()
+            .is_empty()
+    );
+
+    fx.manager.stop_run(&run.0).unwrap();
+    for (server, port) in [(&first, denied), (&second, expired)] {
+        fx.instance_until(&server.instance.instance_id, collected)
+            .await;
+        assert!(!serving(port));
+    }
+    fx.shutdown().await;
+}
+
+/// 等审批期间 Run 被停止：审批失效、不接管，服务随 Run 收束。
+#[tokio::test]
+async fn a_keep_still_waiting_when_the_run_stops_hands_nothing_over() {
+    let fx = fx().await;
+    let asking = Asking::new(&fx);
+    let port = free_port();
+    asking.rule_for(port);
+    let run = asking.live_run().await;
+    let server = started_on(&fx, &asking, &run, port).await;
+    let (tool, approval) =
+        keep_answered(&fx, &asking, &run, &server.instance.instance_id, 1, |_| {
+            fx.manager.stop_run(&run.0).unwrap();
+        })
+        .await;
+
+    assert!(
+        matches!(tool.state, ToolCallState::NotStarted { .. }),
+        "{tool:?}"
+    );
+    assert!(
+        matches!(
+            fx.approval(&run.0, &approval.id).state,
+            durio_protocol::app::ApprovalState::Stale { .. }
+        ),
+        "{:?}",
+        fx.approval(&run.0, &approval.id)
+    );
+    // 之后迟到的批准不再生效。
+    assert!(!matches!(
+        fx.manager.answer_approval(&approval.id, &approve()),
+        Ok(durio_protocol::app::ApprovalAnswer::Applied { .. })
+    ));
+    let collected_server = fx
+        .instance_until(&server.instance.instance_id, collected)
+        .await;
+    assert!(matches!(
+        collected_server.instance.owner,
+        InstanceOwner::Run { .. }
+    ));
+    assert!(!serving(port));
+    fx.shutdown().await;
+}
+
+/// 等审批期间 Gateway 断开：Run 随之结束，不接管，服务随 Run 收束。
+#[tokio::test]
+async fn a_keep_still_waiting_when_the_gateway_is_lost_hands_nothing_over() {
+    let fx = fx().await;
+    let asking = Asking::new(&fx);
+    let port = free_port();
+    asking.rule_for(port);
+    let run = asking.live_run().await;
+    let server = started_on(&fx, &asking, &run, port).await;
+    let instance_id = server.instance.instance_id.clone();
+    let asked = {
+        let fx = &fx;
+        let run = run.clone();
+        let instance_id = instance_id.clone();
+        async move {
+            fx.store.lock().unwrap().inject_failure_for_test(&format!(
+                "INSERT INTO tool_call_proposal VALUES ('{}', 'call_keep_lost', '{}')",
+                run.0, run.1
+            ));
+            fx.manager.receive_tool(fx.manager.service_request(
+                &run.0,
+                "call_keep_lost|fc_keep".into(),
+                "call_keep_lost".into(),
+                keep(&instance_id),
+            ));
+        }
+    };
+    asked.await;
+    fx.approval_requested(&run.0, 1).await;
+
+    std::process::Command::new("/bin/kill")
+        .args(["-9", &fx.gateway_pid().to_string()])
+        .status()
+        .unwrap();
+
+    let ended = fx.instance_until(&instance_id, collected).await;
+    assert_eq!(
+        ended.instance.stop_reason.as_deref(),
+        Some("Gateway 已断开")
+    );
+    assert!(matches!(ended.instance.owner, InstanceOwner::Run { .. }));
+    assert!(
+        fx.store
+            .lock()
+            .unwrap()
+            .background_jobs_for_test()
+            .is_empty()
+    );
+    assert!(!serving(port));
+    fx.shutdown().await;
+}
+
+/// keep 只作用于本 Run 启动的实例：别的 Run 的实例与不存在的实例都不发起审批、以未执行结束。已保留的再 keep 返回同一
+/// 个作业，不再审批。
+#[tokio::test]
+async fn keep_reaches_only_this_runs_servers_and_a_repeated_keep_returns_the_same_job() {
+    let fx = fx().await;
+    let dir = tempfile::tempdir().unwrap();
+    let there = Asking::elsewhere(&fx, dir.path());
+    // 本 Run 的 Workspace 最后登记，是当前 Workspace（终端列表读它）。
+    let asking = Asking::new(&fx);
+    let (mine, theirs) = (free_port(), free_port());
+    asking.rule_for(mine);
+    there.rule_for(theirs);
+    let run = asking.live_run().await;
+    let other = there.live_run().await;
+    let own = started_on(&fx, &asking, &run, mine).await;
+    let foreign = there.started(&other, theirs).await;
+
+    for instance_id in [foreign.instance.instance_id.as_str(), "no-such-instance"] {
+        let refused = asking.ask(&run, keep(instance_id)).await;
+        match &refused.state {
+            ToolCallState::NotStarted { detail } => {
+                assert!(detail.contains("不是本 Run 启动的"), "{detail}");
+            }
+            other => panic!("{instance_id}: {other:?}"),
+        }
+    }
+    assert!(
+        fx.manager
+            .run_detail(&run.0)
+            .unwrap()
+            .unwrap()
+            .approvals
+            .is_empty()
+    );
+
+    let own_id = own.instance.instance_id.clone();
+    let (first, _) = keep_answered(&fx, &asking, &run, &own_id, 1, |a| {
+        fx.answer(&a.id, approve());
+    })
+    .await;
+    assert!(
+        matches!(first.state, ToolCallState::Exited { exit_code: 0, .. }),
+        "{first:?}"
+    );
+    let job = job_of(&fx.instance(&own_id)).0;
+    let again = asking.ask(&run, keep(&own_id)).await;
+    assert!(
+        matches!(again.state, ToolCallState::Exited { exit_code: 0, .. }),
+        "{again:?}"
+    );
+    assert!(asking.output(&again).await.contains(&job));
+    assert_eq!(
+        fx.manager
+            .run_detail(&run.0)
+            .unwrap()
+            .unwrap()
+            .approvals
+            .len(),
+        1,
+        "a repeated keep asks nothing again"
+    );
+    assert_eq!(fx.store.lock().unwrap().background_jobs_for_test().len(), 1);
+    assert!(serving(theirs), "the other run's server was not touched");
+
+    fx.terminals.stop(&own_id);
+    fx.instance_until(&own_id, collected).await;
+    fx.manager.stop_run(&run.0).unwrap();
+    fx.manager.stop_run(&other.0).unwrap();
+    fx.run_service(&there.outside.workspace_id, &other.0, collected)
+        .await;
+    fx.shutdown().await;
+}
+
+/// 裁定 Q1 端到端：真实 Pi 经 `dev_server` 启动服务（端口由规则放行），再以 `keep` 请求保留；keep 仍要用户审批，批准
+/// 后 Run 正常完成，作业仍在服务，Pi 收到的结果写明已保留为后台作业。
+#[tokio::test]
+async fn through_real_pi_an_agent_keeps_its_server_after_approval_and_it_serves_after_the_run_completes()
+ {
+    let fx = fx().await;
+    std::fs::write(fx.workspace.join("serve.pl"), SERVE_PL).unwrap();
+    let port = free_port();
+    fx.listen_rule(&fx.workspace_id, port);
+    let run = fx.start(&format!(
+        "durio-fake:agent-keeps-dev-server durio-port={port}"
+    ));
+
+    let approval = fx.approval_requested(&run.id, 1).await;
+    assert_eq!(approval.resources[0].action, AccessAction::Keep);
+    fx.answer(&approval.id, approve());
+    let detail = fx.finished(&run.id).await;
+
+    assert_eq!(detail.run.status, RunStatus::Completed, "{:?}", detail.run);
+    let output = detail.run.output.unwrap_or_default();
+    assert!(output.contains("已保留为后台作业"), "{output}");
+    let record = fx
+        .terminal_records(&fx.workspace_id)
+        .into_iter()
+        .find(|r| matches!(r.view.instance.owner, InstanceOwner::Job { .. }))
+        .expect("the kept server");
+    assert_eq!(record.view.instance.ended_at, None);
+    assert!(serving(port), "the job outlives the completed run");
+    let instance_id = record.view.instance.instance_id;
+    assert_eq!(fx.terminals.stop(&instance_id), TerminalAnswer::Accepted);
+    fx.instance_until(&instance_id, collected).await;
+    assert!(!serving(port));
     fx.shutdown().await;
 }

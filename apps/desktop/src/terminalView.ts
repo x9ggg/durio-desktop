@@ -128,6 +128,7 @@ const JOB_ACTION: Record<AccessAction, string> = {
   read: '只读＋执行',
   write: '读写',
   listen: '入站监听（仅此端口）',
+  keep: '保留为后台作业',
 };
 
 /** 运行表单的请求：填了端口即开发服务器（1–65535 的整数），否则是普通终端；端口不合法时返回说明，不交给宿主。 */

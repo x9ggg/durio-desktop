@@ -118,7 +118,7 @@ fn within(path: &str, root: &str) -> bool {
 
 /// 资源此刻仍是解析时的那个对象：声明的路径仍解析到同一实际路径，对象身份相同。
 pub fn still_same(resource: &Resource, workspace_root: &Path) -> bool {
-    if resource.action == AccessAction::Listen {
+    if matches!(resource.action, AccessAction::Listen | AccessAction::Keep) {
         return true;
     }
     real_path(&workspace_root.join(&resource.requested)).is_ok_and(|real| {
@@ -126,8 +126,12 @@ pub fn still_same(resource: &Resource, workspace_root: &Path) -> bool {
     })
 }
 
-/// 授权是否覆盖该资源：`write` 只由读写范围覆盖，`read` 由读写或只读范围覆盖，`listen` 只由放行了同一端口的授权覆盖。
+/// 授权是否覆盖该资源：`write` 只由读写范围覆盖，`read` 由读写或只读范围覆盖，`listen` 只由放行了同一端口的授权覆盖；
+/// `keep`（票 66 裁定 Q1）不被任何授权或规则覆盖，每次都要用户批准。
 pub fn covered(grant: &ExecutionGrant, resource: &Resource) -> bool {
+    if resource.action == AccessAction::Keep {
+        return false;
+    }
     if resource.action == AccessAction::Listen {
         return listen_port(&resource.resolved).is_some_and(|port| grant.listen.contains(&port));
     }
@@ -144,6 +148,7 @@ pub fn extend(grant: &mut ExecutionGrant, path: &str, action: AccessAction) {
             grant.listen.extend(listen_port(path));
             return;
         }
+        AccessAction::Keep => return,
     };
     roots.push(path.to_owned());
 }

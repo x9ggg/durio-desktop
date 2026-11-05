@@ -378,6 +378,23 @@ impl Terminals {
         }
     }
 
+    /// Run 的 Agent 请求保留的实例（`dev_server keep`）：本 Run 的实例为它此刻的记录；已由本 Run 保留为作业时为 None
+    /// （不再审批）；其余（别的 Run 或用户的实例、不存在）为原因。
+    pub fn keepable(
+        &self,
+        instance_id: &str,
+        run_id: &str,
+    ) -> Result<Option<TerminalView>, String> {
+        let view = self
+            .instance_view(instance_id)
+            .map_err(|_| not_owned(instance_id))?;
+        match &view.instance.owner {
+            InstanceOwner::Run { run_id: owner } if owner == run_id => Ok(Some(view)),
+            InstanceOwner::Job { source_run_id, .. } if source_run_id == run_id => Ok(None),
+            _ => Err(not_owned(instance_id)),
+        }
+    }
+
     /// Run 的 Agent 停止本 Run 的服务实例，等它结束（最多一次停止的宽限与余量）；返回此刻的记录。
     pub async fn stop_for_run(
         &self,
@@ -395,11 +412,13 @@ impl Terminals {
     /// 把 Run 的服务实例接管为 Background Job（票 66）。`source` 核对来源 Run 仍在执行（它的临时授权尚未到期），
     /// 调用方在 Run 的派发锁内调用，与 Run 结束互斥。实例仍在运行、没有停止请求时，先写下作业与它自己的授权，再把
     /// 实例改归作业：之后 Run 结束、撤销那次 Run 的批准都不再停止它，写入归属仍由它持有到收束确认。已是作业时返回
-    /// 原作业；记录写不下时不接管，实例仍归属原 Run、随它收束。
+    /// 原作业；记录写不下时不接管，实例仍归属原 Run、随它收束。`granted_by` 是用户批准这次保留的审批（Agent 经
+    /// `dev_server keep` 请求时，票 66 裁定 Q1）：作业的授权依赖它，撤销它即停止作业；用户在工作台直接保留时为 None。
     pub fn hand_over(
         &self,
         instance_id: &str,
         source: impl FnOnce(&str) -> Result<(), String>,
+        granted_by: Option<&str>,
     ) -> Result<TerminalView, String> {
         let run_id = match self.instance_view(instance_id)?.instance.owner {
             InstanceOwner::Run { run_id } => run_id,
@@ -409,13 +428,18 @@ impl Terminals {
             }
         };
         source(&run_id)?;
-        let session_id = self.claim(instance_id, &run_id)?;
+        let session_id = self.claim(instance_id, &run_id, granted_by)?;
         (self.notify)(UiEvent::TerminalChanged(TerminalChanged { session_id }));
         self.instance_view(instance_id)
     }
 
     /// 在实例表的锁内接管（与停止互斥）：实例仍在运行且没有停止请求时写下作业，再改归作业。返回会话身份。
-    fn claim(&self, instance_id: &str, run_id: &str) -> Result<String, String> {
+    fn claim(
+        &self,
+        instance_id: &str,
+        run_id: &str,
+        granted_by: Option<&str>,
+    ) -> Result<String, String> {
         let mut live = unpoisoned(&self.live);
         let entry = live
             .get_mut(instance_id)
@@ -441,34 +465,32 @@ impl Terminals {
             format!("接管记录没能写下，服务仍归属 Run {run_id}、随该 Run 收束：{e}")
         })?;
         entry.run_id = None;
-        entry.approvals.clear();
+        entry.approvals = granted_by.map(str::to_owned).into_iter().collect();
         Ok(entry.session_id.clone())
     }
 
     /// Run 结束（或停止、Gateway 断开）且没有被接管：按原 Run 收束它仍在运行的服务实例（票 65、票 66 ③）。
     pub fn end_run(&self, run_id: &str, why: &str) {
-        let owned: Vec<String> = unpoisoned(&self.live)
-            .iter()
-            .filter(|(_, live)| live.run_id.as_deref() == Some(run_id))
-            .map(|(id, _)| id.clone())
-            .collect();
-        for instance_id in owned {
-            // 不再有 Run 的临时授权：停止请求记不下也照样停止（票 66 ③，票 10 第 137 行）。
-            let _ = self.stop_live(&instance_id, why, Unrecorded::StopAnyway);
-        }
+        self.stop_dependent(why, |live| live.run_id.as_deref() == Some(run_id));
     }
 
     /// 一次批准被撤销（票 59）：授权依赖它的运行中实例随即停止。
     pub fn revoke_approval(&self, approval_id: &str) {
+        self.stop_dependent(REVOKED, |live| {
+            live.approvals.iter().any(|a| a == approval_id)
+        });
+    }
+
+    /// 运行中实例赖以运行的授权已失效（Run 结束、批准撤销、规则删除）：`depends` 的实例随即停止，停止请求记不下也
+    /// 照样停止并报告缺口（票 66 ③与裁定 Q3，票 10 第 137 行），不让它靠已失效的授权继续存活。
+    fn stop_dependent(&self, why: &str, depends: impl Fn(&Live) -> bool) {
         let dependent: Vec<String> = unpoisoned(&self.live)
             .iter()
-            .filter(|(_, live)| live.approvals.iter().any(|a| a == approval_id))
+            .filter(|(_, live)| depends(live))
             .map(|(id, _)| id.clone())
             .collect();
         for instance_id in dependent {
-            if let Err(e) = self.stop_live(&instance_id, REVOKED, Unrecorded::Refuse) {
-                eprintln!("[durio] 终端实例 {instance_id} 的撤销停止没能记下：{e}");
-            }
+            let _ = self.stop_live(&instance_id, why, Unrecorded::StopAnyway);
         }
     }
 
@@ -556,16 +578,7 @@ impl Terminals {
 
     /// 一条 Workspace 规则已删除：授权依赖它的运行中实例随即停止。
     pub fn revoke_rule(&self, rule_id: i64) {
-        let dependent: Vec<String> = unpoisoned(&self.live)
-            .iter()
-            .filter(|(_, live)| live.rules.contains(&rule_id))
-            .map(|(id, _)| id.clone())
-            .collect();
-        for instance_id in dependent {
-            if let Err(e) = self.stop_live(&instance_id, REVOKED, Unrecorded::Refuse) {
-                eprintln!("[durio] 终端实例 {instance_id} 的撤销停止没能记下：{e}");
-            }
-        }
+        self.stop_dependent(REVOKED, |live| live.rules.contains(&rule_id));
     }
 
     /// 应用退出：关闭全部实例的执行监督器（它们终止仍在运行的命令后退出），仍在运行的实例以此为由记为丢失。
@@ -796,9 +809,9 @@ impl Terminals {
 /// 停止请求写不进核心库时怎么办。
 #[derive(Clone, Copy)]
 enum Unrecorded {
-    /// 不生效：返回原因（用户的停止与重启、撤销、Agent 的停止）。
+    /// 不生效：返回原因（用户的停止与重启、Agent 的停止）。
     Refuse,
-    /// 照样停止并报告缺口：实例赖以运行的 Run 已结束，不能让它靠已到期的临时授权继续存活。
+    /// 照样停止并报告缺口：实例赖以运行的授权已失效（Run 结束、撤销），不能让它继续存活。
     StopAnyway,
 }
 

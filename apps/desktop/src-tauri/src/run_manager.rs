@@ -1008,6 +1008,9 @@ impl RunManager {
             .approval_target(approval_id)
             .map_err(|e| format!("读取审批失败：{e}"))?
             .ok_or("审批不存在")?;
+        if matches!(decision, ApprovalDecision::Approve { save_as_rule: true }) && target.keeps {
+            return Err("保留为后台作业只对这一个实例生效，不能保存为 Workspace 规则".into());
+        }
         let key = (target.run_id, target.provider_call_id);
         let decided = self
             .decide_if_waiting(&key, approval_id, decision)
@@ -1203,7 +1206,7 @@ impl RunManager {
     pub fn keep_service(&self, instance_id: &str) -> Result<TerminalView, String> {
         self.gate.locked(|| {
             self.terminals
-                .hand_over(instance_id, |run_id| self.still_running(run_id))
+                .hand_over(instance_id, |run_id| self.still_running(run_id), None)
         })
     }
 
@@ -2060,9 +2063,10 @@ impl RunManager {
         let root = std::path::Path::new(&scope.workspace_root);
         let mut access = Vec::new();
         for (approval_id, resources) in approved {
+            // 保留为作业的批准（票 66 裁定 Q1）只是那个作业的授权，不进入本 Run 之后命令的授权。
             for resource in resources
                 .into_iter()
-                .filter(|r| approvals::still_same(r, root))
+                .filter(|r| r.action != AccessAction::Keep && approvals::still_same(r, root))
             {
                 let source = AccessSource::Approval {
                     approval_id: approval_id.clone(),
@@ -2108,7 +2112,8 @@ impl RunManager {
             .effective(&request.run_id, scope, &basis)
             .map_err(|e| self.refuse_for_gap(&request.run_id, &e))?;
         let root = std::path::Path::new(&scope.workspace_root);
-        let declared = services::declared(request, root, &authorized.grant.denied)
+        let declared = self
+            .declared(request, root, &authorized.grant.denied)
             .map_err(|why| refuse(files::unopenable(request, why)))?;
         let needed: Vec<Resource> = declared
             .iter()

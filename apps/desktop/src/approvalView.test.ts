@@ -245,3 +245,24 @@ test('票 59: only an approval in force, in a run that still runs, can be revoke
     text: '答复未生效：已撤销 · 之后的命令不再获得这些资源，依赖它的在途命令已要求停止',
   });
 });
+
+test('票 66: a keep asks to keep one server as a background job, says what the job will hold, and is never saved as a rule', () => {
+  const terms = '实例 i1 · 作业将持有的授权：默认范围＋listen localhost:5173 · 占用：端口 5173、Workspace 写入归属';
+  const keep = approval(
+    { state: 'pending' },
+    { command: 'dev_server keep i1', resources: [{ requested: 'i1', resolved: terms, action: 'keep' }] },
+  );
+  const shown = describeApproval(keep, []);
+  assert.equal(shown.label, '等你确认 · 保留为后台作业');
+  assert.deepEqual(shown.resources, [
+    `保留为后台作业（不随本 Run 结束，停止或撤销本批准时收束） · ${terms}（声明为 i1）`,
+  ]);
+  assert.equal(shown.savable, false, 'a keep is only for this one server');
+  assert.equal(describeApproval(approval({ state: 'pending' }), []).savable, true);
+  assert.equal(
+    describeApproval(approval({ state: 'approved', decidedAt: 1, savedAsRule: false }, { resources: keep.resources }), [
+      tool({ state: { state: 'exited', exitCode: 0, signal: null } }),
+    ]).label,
+    '已批准 · 已生效 · 作业的授权，撤销即停止作业',
+  );
+});

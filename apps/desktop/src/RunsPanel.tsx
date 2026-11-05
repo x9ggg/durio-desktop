@@ -609,7 +609,7 @@ function ApprovalCard({ approval, tools, run }: { approval: ApprovalView; tools:
       <PathList title="需要批准的资源（实际路径）" lines={shown.resources} />
       <p className="mt-2 text-body">{shown.purpose}</p>
       <Facts facts={shown.facts} />
-      <ApprovalActions open={shown.open} onAnswer={answer} />
+      <ApprovalActions open={shown.open} savable={shown.savable} onAnswer={answer} />
       {canRevoke(approval, run.status) ? (
         <button type="button" onClick={revoke} className="mt-2 rounded border border-line px-2 py-1 text-err">
           撤销批准（依赖它的在途命令会被停止）
@@ -628,8 +628,12 @@ function sendAnswer(approvalId: string, kind: 'approve' | 'deny', save: boolean)
   );
 }
 
-/** 仍在等待的审批的答复入口；保存为 Workspace 规则需要显式勾选，默认不保存。 */
-function ApprovalActions(props: { open: boolean; onAnswer: (kind: 'approve' | 'deny', save: boolean) => void }) {
+/** 仍在等待的审批的答复入口；保存为 Workspace 规则需要显式勾选，默认不保存；保留为后台作业不能保存（票 66）。 */
+function ApprovalActions(props: {
+  open: boolean;
+  savable: boolean;
+  onAnswer: (kind: 'approve' | 'deny', save: boolean) => void;
+}) {
   const [save, setSave] = useState(false);
   if (!props.open) return null;
   return (
@@ -648,11 +652,18 @@ function ApprovalActions(props: { open: boolean; onAnswer: (kind: 'approve' | 'd
       >
         拒绝
       </button>
-      <label className="flex items-center gap-1 text-muted">
-        <input type="checkbox" checked={save} onChange={(e) => setSave(e.target.checked)} />
-        同时保存为 Workspace 规则（之后的 Run 按实际资源重验后复用）
-      </label>
+      <SaveAsRule shown={props.savable} save={save} onSave={setSave} />
     </div>
+  );
+}
+
+function SaveAsRule(props: { shown: boolean; save: boolean; onSave: (save: boolean) => void }) {
+  if (!props.shown) return null;
+  return (
+    <label className="flex items-center gap-1 text-muted">
+      <input type="checkbox" checked={props.save} onChange={(e) => props.onSave(e.target.checked)} />
+      同时保存为 Workspace 规则（之后的 Run 按实际资源重验后复用）
+    </label>
   );
 }
 

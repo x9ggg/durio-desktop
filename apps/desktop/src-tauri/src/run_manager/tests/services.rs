@@ -259,7 +259,7 @@ impl<'a> Asking<'a> {
     }
 
     /// 另一个 Workspace（与 `fx` 的不重叠：两个 Run 的写入归属互不等待）。
-    fn elsewhere(fx: &'a Fx, dir: &std::path::Path) -> Self {
+    pub(super) fn elsewhere(fx: &'a Fx, dir: &std::path::Path) -> Self {
         let workspace = dir.canonicalize().unwrap();
         let workspace_id = fx
             .store
