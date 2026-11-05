@@ -1,0 +1,33 @@
+{
+  "parser": "cargo",
+  "phase": "green",
+  "inputs": [
+    "apps/desktop/src-tauri/src",
+    "crates",
+    "packages/gateway/src",
+    "packages/protocol/src",
+    "scripts/fake-upstream",
+    "Cargo.toml",
+    "Cargo.lock",
+    "pnpm-lock.yaml"
+  ],
+  "timeoutMs": 900000,
+  "environment": "macOS arm64；本机 Rust stable、钉住的 Node/Pi；假上游与凭证库替身（合成凭证），未访问真实钥匙串",
+  "argv": [
+    "cargo",
+    "test",
+    "-p",
+    "durio-desktop",
+    "run_manager::tests::model_policy::",
+    "--",
+    "--color",
+    "never"
+  ],
+  "expectedTests": [
+    "run_manager::tests::model_policy::a_revision_saved_while_a_run_is_in_flight_is_used_by_later_runs_and_not_by_that_run",
+    "run_manager::tests::model_policy::the_next_send_of_a_running_run_uses_the_rotated_credential",
+    "run_manager::tests::model_policy::disabling_the_service_refuses_the_next_send_of_a_running_run_and_any_new_run",
+    "run_manager::tests::model_policy::revoking_the_service_stops_its_running_runs",
+    "run_manager::tests::model_policy::deleting_the_service_keeps_its_history_and_leaves_nothing_for_new_runs"
+  ]
+}

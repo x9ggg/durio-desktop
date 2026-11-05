@@ -1,0 +1,27 @@
+
+running 5 tests
+test relay::tests::the_wait_before_a_retry_keeps_to_the_jitter_the_count_and_the_deadline ... ok
+test store::runs::tests::a_retry_is_the_next_attempt_of_the_same_model_request ... ok
+test store::model_settings::tests::service_changes_are_kept_in_order_and_the_latest_is_the_state ... ok
+test relay::tests::a_rotated_credential_is_used_by_the_next_send_of_the_same_run ... ok
+test run_manager::tests::model_policy::disabling_the_service_refuses_the_next_send_of_a_running_run_and_any_new_run ... FAILED
+
+failures:
+
+---- run_manager::tests::model_policy::disabling_the_service_refuses_the_next_send_of_a_running_run_and_any_new_run stdout ----
+[durio] gateway status: Connected { gateway_instance_id: "01a1ab2f-9cb1-75e0-b782-e4c1cc47c01a", pid: 23333, protocol_version: 9, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 23332 收束（Run 已结束，执行监督器已收束）：OnTerminate
+
+thread 'run_manager::tests::model_policy::disabling_the_service_refuses_the_next_send_of_a_running_run_and_any_new_run' (153610049) panicked at apps/desktop/src-tauri/src/run_manager/tests/model_policy.rs:171:5:
+assertion `left == right` failed
+  left: []
+ right: ["01a1ab2f-9fbc-72f1-b183-85dbd72d28c8"]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    run_manager::tests::model_policy::disabling_the_service_refuses_the_next_send_of_a_running_run_and_any_new_run
+
+test result: FAILED. 4 passed; 1 failed; 0 ignored; 0 measured; 667 filtered out; finished in 1.23s
+

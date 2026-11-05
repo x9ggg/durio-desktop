@@ -1,0 +1,40 @@
+{
+  "argv": [
+    "cargo",
+    "test",
+    "-p",
+    "durio-desktop",
+    "--",
+    "--color",
+    "never",
+    "--exact",
+    "relay::tests::a_connection_that_never_opened_is_retried_as_another_attempt_of_the_same_request",
+    "relay::tests::retries_share_one_limit_and_one_deadline",
+    "relay::tests::a_stop_a_disable_or_a_lost_credential_between_attempts_ends_the_retries",
+    "relay::tests::a_failure_after_the_connection_opened_is_never_resent",
+    "relay::tests::an_unreachable_upstream_is_recorded_as_such_without_leaking_the_address_credential",
+    "run_manager::tests::model_policy::pi_sends_each_call_once_and_only_the_relay_retries_a_connection_that_never_opened"
+  ],
+  "parser": "cargo",
+  "phase": "red",
+  "inputs": [
+    "apps/desktop/src-tauri/src",
+    "crates",
+    "packages/gateway/src",
+    "packages/protocol/src",
+    "scripts/fake-upstream",
+    "Cargo.toml",
+    "Cargo.lock",
+    "pnpm-lock.yaml"
+  ],
+  "expectedTests": [
+    "relay::tests::a_connection_that_never_opened_is_retried_as_another_attempt_of_the_same_request",
+    "relay::tests::retries_share_one_limit_and_one_deadline",
+    "relay::tests::a_stop_a_disable_or_a_lost_credential_between_attempts_ends_the_retries",
+    "relay::tests::a_failure_after_the_connection_opened_is_never_resent",
+    "relay::tests::an_unreachable_upstream_is_recorded_as_such_without_leaking_the_address_credential",
+    "run_manager::tests::model_policy::pi_sends_each_call_once_and_only_the_relay_retries_a_connection_that_never_opened"
+  ],
+  "timeoutMs": 900000,
+  "environment": "macOS arm64；本机 Rust stable、钉住的 Node/Pi；假上游与凭证库替身（合成凭证）"
+}

@@ -1,0 +1,274 @@
+TAP version 13
+# Subtest: the credential line names the reference and keeps the keychain status code
+ok 1 - the credential line names the reference and keeps the keychain status code
+  ---
+  duration_ms: 0.94325
+  type: 'test'
+  ...
+# Subtest: the active line says which source this launch uses, and why it cannot be used
+ok 2 - the active line says which source this launch uses, and why it cannot be used
+  ---
+  duration_ms: 0.197541
+  type: 'test'
+  ...
+# Subtest: a saved revision applies to new runs at once; only the development seam or a deleted service is explained
+ok 3 - a saved revision applies to new runs at once; only the development seam or a deleted service is explained
+  ---
+  duration_ms: 0.104292
+  type: 'test'
+  ...
+# Subtest: each refusal says what to fix and never claims the keychain changed when it did not
+ok 4 - each refusal says what to fix and never claims the keychain changed when it did not
+  ---
+  duration_ms: 0.124584
+  type: 'test'
+  ...
+# Subtest: until the settings are read the panel shows neither the current settings nor the form
+ok 5 - until the settings are read the panel shows neither the current settings nor the form
+  ---
+  duration_ms: 0.095583
+  type: 'test'
+  ...
+# Subtest: the read settings show what this launch uses, the saved revision with its credential, and when it applies
+ok 6 - the read settings show what this launch uses, the saved revision with its credential, and when it applies
+  ---
+  duration_ms: 12.124958
+  type: 'test'
+  ...
+# Subtest: the service line says what each state blocks, and only the changes that apply are offered
+ok 7 - the service line says what each state blocks, and only the changes that apply are offered
+  ---
+  duration_ms: 0.176
+  type: 'test'
+  ...
+# Subtest: the form keeps the draft, names the keychain service, disables saving while busy and shows the latest notice
+ok 8 - the form keeps the draft, names the keychain service, disables saving while busy and shows the latest notice
+  ---
+  duration_ms: 0.124584
+  type: 'test'
+  ...
+# Subtest: the form starts from the saved revision, or from defaults when nothing is saved
+ok 9 - the form starts from the saved revision, or from defaults when nothing is saved
+  ---
+  duration_ms: 0.324084
+  type: 'test'
+  ...
+# Subtest: saving sends the form, leaves an empty credential out, and clears the credential once saved
+ok 10 - saving sends the form, leaves an empty credential out, and clears the credential once saved
+  ---
+  duration_ms: 0.279167
+  type: 'test'
+  ...
+# Subtest: a refused save keeps the form and the shown settings and says why
+ok 11 - a refused save keeps the form and the shown settings and says why
+  ---
+  duration_ms: 0.108708
+  type: 'test'
+  ...
+# Subtest: a failing host call is reported and the panel can save again
+ok 12 - a failing host call is reported and the panel can save again
+  ---
+  duration_ms: 0.139583
+  type: 'test'
+  ...
+# Subtest: a service change shows the state the host reports and the running runs it affects
+ok 13 - a service change shows the state the host reports and the running runs it affects
+  ---
+  duration_ms: 0.267291
+  type: 'test'
+  ...
+# Subtest: run status names the stage and detail that the host recorded
+ok 14 - run status names the stage and detail that the host recorded
+  ---
+  duration_ms: 0.961958
+  type: 'test'
+  ...
+# Subtest: usage shows missing fields as not returned, never as zero
+ok 15 - usage shows missing fields as not returned, never as zero
+  ---
+  duration_ms: 0.216083
+  type: 'test'
+  ...
+# Subtest: an interrupted attempt shows its partial usage and says the final usage is unknown
+ok 16 - an interrupted attempt shows its partial usage and says the final usage is unknown
+  ---
+  duration_ms: 0.101083
+  type: 'test'
+  ...
+# Subtest: the final report wins field by field; a field it leaves out keeps the partial value, marked as such
+ok 17 - the final report wins field by field; a field it leaves out keeps the partial value, marked as such
+  ---
+  duration_ms: 0.074125
+  type: 'test'
+  ...
+# Subtest: trace state reports gaps and unfinished records instead of claiming completeness
+ok 18 - trace state reports gaps and unfinished records instead of claiming completeness
+  ---
+  duration_ms: 0.171125
+  type: 'test'
+  ...
+# Subtest: attempt labels carry the HTTP status and failure
+ok 19 - attempt labels carry the HTTP status and failure
+  ---
+  duration_ms: 0.082917
+  type: 'test'
+  ...
+# Subtest: output: live text while running, the stored output once the run has ended
+ok 20 - output: live text while running, the stored output once the run has ended
+  ---
+  duration_ms: 0.071041
+  type: 'test'
+  ...
+# Subtest: a reopened view shows the output the host recorded so far until live text arrives
+ok 21 - a reopened view shows the output the host recorded so far until live text arrives
+  ---
+  duration_ms: 0.061416
+  type: 'test'
+  ...
+# Subtest: a submission keeps its idempotency key until the host has received it, and changed content gets a new one
+ok 22 - a submission keeps its idempotency key until the host has received it, and changed content gets a new one
+  ---
+  duration_ms: 0.162292
+  type: 'test'
+  ...
+# Subtest: a submission to the host carries its content, key and the gate decision that let it through
+ok 23 - a submission to the host carries its content, key and the gate decision that let it through
+  ---
+  duration_ms: 0.118208
+  type: 'test'
+  ...
+# Subtest: the host’s reply to a submission: the received run, the original run of a repeat, or a conflict
+ok 24 - the host’s reply to a submission: the received run, the original run of a repeat, or a conflict
+  ---
+  duration_ms: 0.10675
+  type: 'test'
+  ...
+# Subtest: request bodies are shown as formatted JSON when they are JSON
+ok 25 - request bodies are shown as formatted JSON when they are JSON
+  ---
+  duration_ms: 0.095292
+  type: 'test'
+  ...
+# Subtest: only the latest of overlapping reads is applied
+ok 26 - only the latest of overlapping reads is applied
+  ---
+  duration_ms: 0.120416
+  type: 'test'
+  ...
+# Subtest: the composer sends only with input, an available current workspace and a host that can dispatch
+ok 27 - the composer sends only with input, an available current workspace and a host that can dispatch
+  ---
+  duration_ms: 0.062958
+  type: 'test'
+  ...
+# Subtest: the composer sends to the current workspace and says where, or that no folder is open
+ok 28 - the composer sends to the current workspace and says where, or that no folder is open
+  ---
+  duration_ms: 0.050125
+  type: 'test'
+  ...
+# Subtest: the binding facts show the chosen source and the parameters with where they came from
+ok 29 - the binding facts show the chosen source and the parameters with where they came from
+  ---
+  duration_ms: 0.151875
+  type: 'test'
+  ...
+# Subtest: the readiness line states why dispatch is blocked, or which model path is used
+ok 30 - the readiness line states why dispatch is blocked, or which model path is used
+  ---
+  duration_ms: 0.060792
+  type: 'test'
+  ...
+# Subtest: the isolation line says what the startup self-check found and what still works after a failure
+ok 31 - the isolation line says what the startup self-check found and what still works after a failure
+  ---
+  duration_ms: 0.059666
+  type: 'test'
+  ...
+# Subtest: a run row shows status, output and any trace gap
+ok 32 - a run row shows status, output and any trace gap
+  ---
+  duration_ms: 0.103084
+  type: 'test'
+  ...
+# Subtest: saved records render as the request payload and ordered response events
+ok 33 - saved records render as the request payload and ordered response events
+  ---
+  duration_ms: 0.129875
+  type: 'test'
+  ...
+# Subtest: trace details are shown only for the selected run
+ok 34 - trace details are shown only for the selected run
+  ---
+  duration_ms: 0.042584
+  type: 'test'
+  ...
+# Subtest: a tool call shows its command, executor, workspace and the requests it came from and went to
+ok 35 - a tool call shows its command, executor, workspace and the requests it came from and went to
+  ---
+  duration_ms: 0.200417
+  type: 'test'
+  ...
+# Subtest: a failed, unknown or unstarted command is never shown as a success
+ok 36 - a failed, unknown or unstarted command is never shown as a success
+  ---
+  duration_ms: 0.154417
+  type: 'test'
+  ...
+# Subtest: a stop request is shown next to how the command actually ended, never instead of it
+ok 37 - a stop request is shown next to how the command actually ended, never instead of it
+  ---
+  duration_ms: 0.111791
+  type: 'test'
+  ...
+# Subtest: 票 59: why the host stopped a command and how its process group was collected are shown beside its real end
+ok 38 - 票 59: why the host stopped a command and how its process group was collected are shown beside its real end
+  ---
+  duration_ms: 0.09425
+  type: 'test'
+  ...
+# Subtest: 票 59: a live run can be stopped once; stopping, ended-by-stop and unsettled collection read apart
+ok 39 - 票 59: a live run can be stopped once; stopping, ended-by-stop and unsettled collection read apart
+  ---
+  duration_ms: 0.115541
+  type: 'test'
+  ...
+# Subtest: a model request names the tool calls whose results it first carried
+ok 40 - a model request names the tool calls whose results it first carried
+  ---
+  duration_ms: 0.051792
+  type: 'test'
+  ...
+# Subtest: the full output and the model view are shown separately, with missing records said as missing
+ok 41 - the full output and the model view are shown separately, with missing records said as missing
+  ---
+  duration_ms: 0.074917
+  type: 'test'
+  ...
+# Subtest: a change batch shows its identity, baseline version and what is protected
+ok 42 - a change batch shows its identity, baseline version and what is protected
+  ---
+  duration_ms: 1.04575
+  type: 'test'
+  ...
+# Subtest: an incomplete baseline is shown as blocked with every unprotected path and why
+ok 43 - an incomplete baseline is shown as blocked with every unprotected path and why
+  ---
+  duration_ms: 0.147834
+  type: 'test'
+  ...
+# Subtest: a batch still capturing, or whose writer ended before its baseline was saved, claims no baseline
+ok 44 - a batch still capturing, or whose writer ended before its baseline was saved, claims no baseline
+  ---
+  duration_ms: 0.078875
+  type: 'test'
+  ...
+1..44
+# tests 44
+# suites 0
+# pass 44
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 100.373167

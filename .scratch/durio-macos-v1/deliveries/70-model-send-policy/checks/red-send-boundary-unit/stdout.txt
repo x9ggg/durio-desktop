@@ -1,0 +1,87 @@
+
+running 6 tests
+test model_service::tests::selection::a_selected_revision_freezes_its_address_and_credential_reference_for_the_run ... ok
+test model_service::tests::selection::a_disabled_or_revoked_service_is_not_selected_and_a_deleted_one_leaves_nothing ... FAILED
+test model_settings::tests::a_saved_revision_is_what_new_runs_select_without_restarting ... FAILED
+test relay::tests::a_service_disabled_revoked_or_deleted_after_the_run_opened_refuses_its_next_send ... FAILED
+test relay::tests::a_credential_that_cannot_be_read_at_send_time_is_not_replaced_and_nothing_is_sent ... FAILED
+test relay::tests::a_rotated_credential_is_used_by_the_next_send_of_the_same_run ... FAILED
+
+failures:
+
+---- model_service::tests::selection::a_disabled_or_revoked_service_is_not_selected_and_a_deleted_one_leaves_nothing stdout ----
+
+thread 'model_service::tests::selection::a_disabled_or_revoked_service_is_not_selected_and_a_deleted_one_leaves_nothing' (146928217) panicked at apps/desktop/src-tauri/src/model_service.rs:504:26:
+expected an unusable selection: Ready { source: Settings { revision: Some(3) }, service: ModelServiceView { label: "OpenDesign", model_id: "model-a", protocol: "openai-responses", base_url: "https://api.example.test/v1", credential_source: "登录钥匙串 opendesign（设置修订 3）" } }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- model_settings::tests::a_saved_revision_is_what_new_runs_select_without_restarting stdout ----
+
+thread 'model_settings::tests::a_saved_revision_is_what_new_runs_select_without_restarting' (146928219) panicked at apps/desktop/src-tauri/src/model_settings.rs:641:13:
+the saved revision is selected: NotConfigured
+
+---- relay::tests::a_service_disabled_revoked_or_deleted_after_the_run_opened_refuses_its_next_send stdout ----
+
+thread 'relay::tests::a_service_disabled_revoked_or_deleted_after_the_run_opened_refuses_its_next_send' (146928222) panicked at apps/desktop/src-tauri/src/relay/tests.rs:482:9:
+Disable: event: response.created
+data: {"type":"response.created","response":{"id":"resp_synthetic","object":"response","created_at":0,"status":"in_progress","output":[]}}
+
+event: response.in_progress
+data: {"type":"response.in_progress","response":{"id":"resp_synthetic","object":"response","created_at":0,"status":"in_progress","output":[],"usage":{"input_tokens":5,"output_tokens":1,"total_tokens":6}}}
+
+event: response.output_item.added
+data: {"type":"response.output_item.added","output_index":0,"item":{"type":"message","id":"msg_synthetic_1","status":"in_progress","role":"assistant","content":[]}}
+
+event: response.output_text.delta
+data: {"type":"response.output_text.delta","item_id":"msg_synthetic_1","output_index":0,"content_index":0,"delta":"SYNTHETIC_MODEL_REPLY"}
+
+event: response.output_item.done
+data: {"type":"response.output_item.done","output_index":0,"item":{"type":"message","id":"msg_synthetic_1","status":"completed","role":"assistant","content":[{"type":"output_text","text":"SYNTHETIC_MODEL_REPLY","annotations":[]}]}}
+
+event: response.completed
+data: {"type":"response.completed","response":{"id":"resp_synthetic","object":"response","created_at":0,"status":"completed","output":[{"type":"message","id":"msg_synthetic_1","status":"completed","role":"assistant","content":[{"type":"output_text","text":"SYNTHETIC_MODEL_REPLY","annotations":[]}]}],"usage":{"input_tokens":5,"input_tokens_details":{"cached_tokens":0},"output_tokens":3,"output_tokens_details":{"reasoning_tokens":0},"total_tokens":8}}}
+
+
+
+---- relay::tests::a_credential_that_cannot_be_read_at_send_time_is_not_replaced_and_nothing_is_sent stdout ----
+
+thread 'relay::tests::a_credential_that_cannot_be_read_at_send_time_is_not_replaced_and_nothing_is_sent' (146928220) panicked at apps/desktop/src-tauri/src/relay/tests.rs:434:5:
+assertion `left == right` failed: event: response.created
+data: {"type":"response.created","response":{"id":"resp_synthetic","object":"response","created_at":0,"status":"in_progress","output":[]}}
+
+event: response.in_progress
+data: {"type":"response.in_progress","response":{"id":"resp_synthetic","object":"response","created_at":0,"status":"in_progress","output":[],"usage":{"input_tokens":5,"output_tokens":1,"total_tokens":6}}}
+
+event: response.output_item.added
+data: {"type":"response.output_item.added","output_index":0,"item":{"type":"message","id":"msg_synthetic_1","status":"in_progress","role":"assistant","content":[]}}
+
+event: response.output_text.delta
+data: {"type":"response.output_text.delta","item_id":"msg_synthetic_1","output_index":0,"content_index":0,"delta":"SYNTHETIC_MODEL_REPLY"}
+
+event: response.output_item.done
+data: {"type":"response.output_item.done","output_index":0,"item":{"type":"message","id":"msg_synthetic_1","status":"completed","role":"assistant","content":[{"type":"output_text","text":"SYNTHETIC_MODEL_REPLY","annotations":[]}]}}
+
+event: response.completed
+data: {"type":"response.completed","response":{"id":"resp_synthetic","object":"response","created_at":0,"status":"completed","output":[{"type":"message","id":"msg_synthetic_1","status":"completed","role":"assistant","content":[{"type":"output_text","text":"SYNTHETIC_MODEL_REPLY","annotations":[]}]}],"usage":{"input_tokens":5,"input_tokens_details":{"cached_tokens":0},"output_tokens":3,"output_tokens_details":{"reasoning_tokens":0},"total_tokens":8}}}
+
+
+  left: 200
+ right: 503
+
+---- relay::tests::a_rotated_credential_is_used_by_the_next_send_of_the_same_run stdout ----
+
+thread 'relay::tests::a_rotated_credential_is_used_by_the_next_send_of_the_same_run' (146928221) panicked at apps/desktop/src-tauri/src/relay/tests.rs:388:5:
+assertion `left == right` failed
+  left: [(String("Bearer sk-synthetic-upstream-key-for-durio-tests"), Bool(true)), (String("Bearer sk-synthetic-upstream-key-for-durio-tests"), Bool(true))]
+ right: [(String("Bearer sk-synthetic-upstream-key-for-durio-tests"), Bool(true)), (String("Bearer sk-synthetic-rotated-key-for-durio-tests"), Bool(true))]
+
+
+failures:
+    model_service::tests::selection::a_disabled_or_revoked_service_is_not_selected_and_a_deleted_one_leaves_nothing
+    model_settings::tests::a_saved_revision_is_what_new_runs_select_without_restarting
+    relay::tests::a_credential_that_cannot_be_read_at_send_time_is_not_replaced_and_nothing_is_sent
+    relay::tests::a_rotated_credential_is_used_by_the_next_send_of_the_same_run
+    relay::tests::a_service_disabled_revoked_or_deleted_after_the_run_opened_refuses_its_next_send
+
+test result: FAILED. 1 passed; 5 failed; 0 ignored; 0 measured; 658 filtered out; finished in 0.41s
+

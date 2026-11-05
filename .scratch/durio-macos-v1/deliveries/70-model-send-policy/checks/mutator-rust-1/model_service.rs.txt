@@ -1,0 +1,33 @@
+# 口径：共享 CARGO_TARGET_DIR=/Users/nineofour/.codex/worktrees/durio-p1-t70/Durio-desktop/target（本 worktree 已有目标目录，不新建 mutator-target 以省磁盘），--timeout-factor 60 --max-workers 1 --mutate-all --no-coverage，只变异相对基线 bb7876aa 改动的行；测试命令：CARGO_TARGET_DIR=/Users/nineofour/.codex/worktrees/durio-p1-t70/Durio-desktop/target cargo test -q -p durio-desktop -- relay:: model_service model_settings store::model_settings store::runs run_manager::tests::model_policy redact host:: --test-threads=4
+# HEAD 5c36f3ce3c52442c41277765adb0fc95e41f33b7；开始 17:54  up 5 days, 22:50, 11 users, load averages: 5.37 3.89 3.37
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-t70/Durio-desktop/.metrics/mutate/durio_desktop/model_service.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-t70/Durio-desktop/.metrics/mutate/durio_desktop/model_service/ModelService.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-t70/Durio-desktop/.metrics/mutate/durio_desktop/model_service/ModelSources.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-t70/Durio-desktop/.metrics/mutate/durio_desktop/relay.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-t70/Durio-desktop/.metrics/mutate/durio_desktop/relay/Recorder.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-t70/Durio-desktop/.metrics/mutate/durio_desktop/relay/Relay.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-t70/Durio-desktop/.metrics/mutate/durio_desktop/relay/RetryPolicy.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-t70/Durio-desktop/.metrics/mutate/durio_desktop/relay/Shared.edn
+KILLED    apps/desktop/src-tauri/src/model_service.rs:68 delete !
+KILLED    apps/desktop/src-tauri/src/model_service.rs:124 == -> !=
+Function           Namespace                                   Killed  Survived  Uncovered  Sites   Score
+---------------------------------------------------------------------------------------------------------
+carrying           durio_desktop::model_service                     0         0          0      0    n/a
+chosen             durio_desktop::model_service                     0         0          0      0    n/a
+credential         durio_desktop::model_service::ModelService       0         0          0      0    n/a
+credential_problem durio_desktop::model_service                     0         0          0      0    n/a
+field_name         durio_desktop::model_service                     0         0          0      0    n/a
+from_env           durio_desktop::model_service::ModelService       0         0          0      1    n/a
+from_settings      durio_desktop::model_service::ModelService       0         0          0      0    n/a
+model_id           durio_desktop::model_service::ModelService       0         0          0      0    n/a
+new                durio_desktop::model_service::ModelService       0         0          0      0    n/a
+select             durio_desktop::model_service                     0         0          0      0    n/a
+unconfigured       durio_desktop::model_service::ModelSources       0         0          0      0    n/a
+unreadable         durio_desktop::model_service                     0         0          0      0    n/a
+unusable_state     durio_desktop::model_service                     0         0          0      0    n/a
+upstream           durio_desktop::model_service::ModelService       0         0          0      0    n/a
+credential         durio_desktop::model_service::ModelSources       1         0          0      1 100.0%
+from_saved         durio_desktop::model_service                     1         0          0      1 100.0%
+---------------------------------------------------------------------------------------------------------
+Total                                                               2         0          0      3  100.0%
+# 结束 17:55  up 5 days, 22:51, 11 users, load averages: 9.50 5.33 3.95

@@ -1,0 +1,94 @@
+{
+  "schemaVersion": 1,
+  "root": "/Users/nineofour/.codex/worktrees/durio-p1-t70/Durio-desktop",
+  "git": {
+    "head": "bb7876aa5751c4096ab6f636f55dd25b37f36047",
+    "branch": "codex/p1-70-model-send-policy"
+  },
+  "node": "v26.8.2",
+  "omittedEnvironment": [
+    "NODE_TEST_CONTEXT"
+  ],
+  "startedAt": "2026-11-05T08:01:20.726Z",
+  "finishedAt": "2026-11-05T08:01:21.254Z",
+  "plan": {
+    "argv": [
+      "apps/desktop/sidecars/node/bin/node",
+      "--test",
+      "--test-reporter=tap",
+      "--test-name-pattern=limits the host chose|run commands missing fields are protocol errors",
+      "packages/gateway/test/piRuns.test.ts",
+      "packages/gateway/test/control.test.ts"
+    ],
+    "parser": "tap",
+    "phase": "green",
+    "inputs": [
+      "packages/gateway/src",
+      "packages/gateway/test",
+      "packages/protocol/src"
+    ],
+    "expectedTests": [
+      "Pi describes the relayed model with the limits the host chose",
+      "run commands missing fields are protocol errors"
+    ],
+    "timeoutMs": 120000,
+    "environment": "macOS arm64；钉住的 Node；Pi SDK 1.4.0（锁文件）"
+  },
+  "inputs": {
+    "packages/gateway/src/control.ts": "1ece130762e3728a8729c015135cc6b4ffd639b9bd01ad35f0d6edf47cecb415",
+    "packages/gateway/src/devServer.ts": "3c4385cd6eb75ce6762335c95362c0b11841bd9acf069b149aed4d455bb498e7",
+    "packages/gateway/src/fileTools.ts": "f1d5fe9d6a878d2255925178102b519da9a41df9a607fc0076ab3cef2121a499",
+    "packages/gateway/src/hostCall.ts": "51c2ee5d94ef5c05c8280c71ab6879c88888b1edecd57fb9dfe298e0ac6a2ab8",
+    "packages/gateway/src/hostFrame.ts": "d60b535ea830a5f18d2a8f6c6665b6107b16fc6502445b0dd5e9169a3b9958a3",
+    "packages/gateway/src/main.ts": "d1267fac64c951486019c0227e3e4aa7db7d6336db87d0fe5eb77513ea250c95",
+    "packages/gateway/src/piRuns.ts": "fa21dac4c04b40b80f55ecaef1e9abf6f612e32310660e89217d76b177177b62",
+    "packages/gateway/src/runEvents.ts": "83e0c91f3e7cc731d30cd908ce5662f0fb2b21d1019efa9117f4ff82223b5962",
+    "packages/gateway/src/toolOutput.ts": "0ebfa0d0a4c757afef43ffc17697a4c9255284de097e84b5c6cc38e51311b054",
+    "packages/gateway/test/control.test.ts": "3b8bdd512262bfec3eac0c8c04477f3f17fda0d4978aad7f5f76d95977353995",
+    "packages/gateway/test/devServer.test.ts": "e4f64e2f5ff75db6f903c9b6bcb71d090610fdd327de8a8448d93c0da40f28a5",
+    "packages/gateway/test/fakeOutputHost.ts": "5780f080af71815db67972713c67dc6a976a5788e83ea290c7df065e19f1f85c",
+    "packages/gateway/test/fileTools.test.ts": "af729b3eb4b48fd95cf743b40f4fdaf27c8caf829402e79fba8318bfd7c929fc",
+    "packages/gateway/test/piHarness.ts": "11ecbda90334e01bb0c1257c1f96d7b9b496cb7dfe34aea0fc116daee253ae67",
+    "packages/gateway/test/piRuns.test.ts": "a0c339e17d0fdfa210a5c4539aa845074cbac4cb41c1af7234f827ce12ae0058",
+    "packages/gateway/test/runEvents.test.ts": "ead6ec33980c07ea43ac85150bb24c604840d126b7254c84e9fc401503d83a27",
+    "packages/gateway/test/toolOutput.test.ts": "33330f50a5f14d632ed9d9b65e2d11568bebd32af7078533aa792fd4e27234a0",
+    "packages/protocol/src/index.ts": "75fa6ef6ec561466fcd9e68c9763e4870ce1c9f57eed2873e5571ea273ac0108"
+  },
+  "inputsAfter": {
+    "packages/gateway/src/control.ts": "1ece130762e3728a8729c015135cc6b4ffd639b9bd01ad35f0d6edf47cecb415",
+    "packages/gateway/src/devServer.ts": "3c4385cd6eb75ce6762335c95362c0b11841bd9acf069b149aed4d455bb498e7",
+    "packages/gateway/src/fileTools.ts": "f1d5fe9d6a878d2255925178102b519da9a41df9a607fc0076ab3cef2121a499",
+    "packages/gateway/src/hostCall.ts": "51c2ee5d94ef5c05c8280c71ab6879c88888b1edecd57fb9dfe298e0ac6a2ab8",
+    "packages/gateway/src/hostFrame.ts": "d60b535ea830a5f18d2a8f6c6665b6107b16fc6502445b0dd5e9169a3b9958a3",
+    "packages/gateway/src/main.ts": "d1267fac64c951486019c0227e3e4aa7db7d6336db87d0fe5eb77513ea250c95",
+    "packages/gateway/src/piRuns.ts": "fa21dac4c04b40b80f55ecaef1e9abf6f612e32310660e89217d76b177177b62",
+    "packages/gateway/src/runEvents.ts": "83e0c91f3e7cc731d30cd908ce5662f0fb2b21d1019efa9117f4ff82223b5962",
+    "packages/gateway/src/toolOutput.ts": "0ebfa0d0a4c757afef43ffc17697a4c9255284de097e84b5c6cc38e51311b054",
+    "packages/gateway/test/control.test.ts": "3b8bdd512262bfec3eac0c8c04477f3f17fda0d4978aad7f5f76d95977353995",
+    "packages/gateway/test/devServer.test.ts": "e4f64e2f5ff75db6f903c9b6bcb71d090610fdd327de8a8448d93c0da40f28a5",
+    "packages/gateway/test/fakeOutputHost.ts": "5780f080af71815db67972713c67dc6a976a5788e83ea290c7df065e19f1f85c",
+    "packages/gateway/test/fileTools.test.ts": "af729b3eb4b48fd95cf743b40f4fdaf27c8caf829402e79fba8318bfd7c929fc",
+    "packages/gateway/test/piHarness.ts": "11ecbda90334e01bb0c1257c1f96d7b9b496cb7dfe34aea0fc116daee253ae67",
+    "packages/gateway/test/piRuns.test.ts": "a0c339e17d0fdfa210a5c4539aa845074cbac4cb41c1af7234f827ce12ae0058",
+    "packages/gateway/test/runEvents.test.ts": "ead6ec33980c07ea43ac85150bb24c604840d126b7254c84e9fc401503d83a27",
+    "packages/gateway/test/toolOutput.test.ts": "33330f50a5f14d632ed9d9b65e2d11568bebd32af7078533aa792fd4e27234a0",
+    "packages/protocol/src/index.ts": "75fa6ef6ec561466fcd9e68c9763e4870ce1c9f57eed2873e5571ea273ac0108"
+  },
+  "snapshotError": null,
+  "process": {
+    "exitCode": 0,
+    "signal": null,
+    "timedOut": false,
+    "error": null
+  },
+  "verdict": "PASS",
+  "tests": {
+    "run commands missing fields are protocol errors": "passed",
+    "Pi describes the relayed model with the limits the host chose": "passed"
+  },
+  "artifacts": {
+    "plan.json": "3a69c7413e1ef6323067b0a0e571671f9ad26fd58fca48ee45690f827a55a0ba",
+    "stdout.txt": "0977716af384c9aba02285612b1755a6ecb026244229b4dc57d973931b6e8a08",
+    "stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  }
+}

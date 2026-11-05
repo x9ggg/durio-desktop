@@ -1,0 +1,15 @@
+{
+  "argv": ["cargo", "test", "-p", "durio-desktop", "store::model_settings::tests::", "--", "--color", "never"],
+  "parser": "cargo",
+  "phase": "green",
+  "inputs": ["apps/desktop/src-tauri/src", "crates", "Cargo.toml", "Cargo.lock"],
+  "expectedTests": [
+    "store::model_settings::tests::service_changes_are_kept_in_order_and_the_latest_is_the_state",
+    "store::model_settings::tests::saving_after_a_delete_starts_another_service_and_the_deleted_one_stays_deleted",
+    "store::model_settings::tests::a_new_revision_of_a_disabled_service_stays_disabled",
+    "store::model_settings::tests::a_run_keeps_the_source_and_parameters_it_was_accepted_with",
+    "store::model_settings::tests::upgrading_a_store_from_before_service_states_puts_its_revisions_in_one_enabled_service"
+  ],
+  "timeoutMs": 600000,
+  "environment": "macOS arm64；本机 Rust stable；临时数据区"
+}

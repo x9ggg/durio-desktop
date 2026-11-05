@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "verdict": "KILLED",
+  "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+  "baseline": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-t70/Durio-desktop/.scratch/durio-macos-v1/deliveries/70-model-send-policy/checks/manual-mutants/baseline/receipt.json",
+    "sha256": "50e16abdea1b83b188461ebcd722aa9c2f53b0d20943f4dc201a40844627ec86"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-t70/Durio-desktop/.scratch/durio-macos-v1/deliveries/70-model-send-policy/checks/manual-mutants/runs-764-get0/receipt.json",
+    "sha256": "20126b459fbd6295aa01c6016830e8eff07d8cd185ef192576f41843e833439c"
+  },
+  "actualChanges": [
+    "apps/desktop/src-tauri/src/store/runs.rs"
+  ],
+  "failureContains": [
+    "assertion"
+  ],
+  "killedBy": [
+    "store::runs::tests::a_retry_is_the_next_attempt_of_the_same_model_request"
+  ]
+}

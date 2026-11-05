@@ -1,0 +1,40 @@
+{
+  "parser": "cargo",
+  "phase": "red",
+  "inputs": [
+    "apps/desktop/src-tauri/src",
+    "crates",
+    "packages/gateway/src",
+    "packages/protocol/src",
+    "scripts/fake-upstream",
+    "Cargo.toml",
+    "Cargo.lock",
+    "pnpm-lock.yaml"
+  ],
+  "timeoutMs": 900000,
+  "environment": "macOS arm64；本机 Rust stable、钉住的 Node/Pi；假上游与凭证库替身（合成凭证），未访问真实钥匙串",
+  "argv": [
+    "cargo",
+    "test",
+    "-p",
+    "durio-desktop",
+    "--",
+    "--color",
+    "never",
+    "--exact",
+    "relay::tests::a_rotated_credential_is_used_by_the_next_send_of_the_same_run",
+    "relay::tests::a_credential_that_cannot_be_read_at_send_time_is_not_replaced_and_nothing_is_sent",
+    "relay::tests::a_service_disabled_revoked_or_deleted_after_the_run_opened_refuses_its_next_send",
+    "model_service::tests::selection::a_disabled_or_revoked_service_is_not_selected_and_a_deleted_one_leaves_nothing",
+    "model_service::tests::selection::a_selected_revision_freezes_its_address_and_credential_reference_for_the_run",
+    "model_settings::tests::a_saved_revision_is_what_new_runs_select_without_restarting"
+  ],
+  "expectedTests": [
+    "relay::tests::a_rotated_credential_is_used_by_the_next_send_of_the_same_run",
+    "relay::tests::a_credential_that_cannot_be_read_at_send_time_is_not_replaced_and_nothing_is_sent",
+    "relay::tests::a_service_disabled_revoked_or_deleted_after_the_run_opened_refuses_its_next_send",
+    "model_service::tests::selection::a_disabled_or_revoked_service_is_not_selected_and_a_deleted_one_leaves_nothing",
+    "model_service::tests::selection::a_selected_revision_freezes_its_address_and_credential_reference_for_the_run",
+    "model_settings::tests::a_saved_revision_is_what_new_runs_select_without_restarting"
+  ]
+}

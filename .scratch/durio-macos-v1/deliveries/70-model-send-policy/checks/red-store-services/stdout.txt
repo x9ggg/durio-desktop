@@ -1,0 +1,53 @@
+
+running 10 tests
+test store::model_settings::tests::upgrading_a_store_from_before_service_states_puts_its_revisions_in_one_enabled_service ... FAILED
+test store::model_settings::tests::saving_after_a_delete_starts_another_service_and_the_deleted_one_stays_deleted ... FAILED
+test store::model_settings::tests::a_new_revision_of_a_disabled_service_stays_disabled ... FAILED
+test store::model_settings::tests::service_changes_are_kept_in_order_and_the_latest_is_the_state ... FAILED
+test store::model_settings::tests::each_save_adds_a_revision_and_the_latest_reads_back_after_reopening ... ok
+test store::model_settings::tests::there_is_no_service_to_change_before_anything_is_saved ... ok
+test store::model_settings::tests::a_store_that_never_saved_settings_has_none ... ok
+test store::model_settings::tests::upgrading_a_store_from_before_model_settings_keeps_its_runs_without_a_credential_source ... ok
+test store::model_settings::tests::a_run_keeps_the_credential_source_it_was_accepted_with_when_the_settings_change ... ok
+test store::model_settings::tests::a_run_keeps_the_source_and_parameters_it_was_accepted_with ... FAILED
+
+failures:
+
+---- store::model_settings::tests::upgrading_a_store_from_before_service_states_puts_its_revisions_in_one_enabled_service stdout ----
+
+thread 'store::model_settings::tests::upgrading_a_store_from_before_service_states_puts_its_revisions_in_one_enabled_service' (145783972) panicked at apps/desktop/src-tauri/src/store/model_settings.rs:378:14:
+called `Option::unwrap()` on a `None` value
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- store::model_settings::tests::saving_after_a_delete_starts_another_service_and_the_deleted_one_stays_deleted stdout ----
+
+thread 'store::model_settings::tests::saving_after_a_delete_starts_another_service_and_the_deleted_one_stays_deleted' (145783968) panicked at apps/desktop/src-tauri/src/store/model_settings.rs:260:14:
+called `Result::unwrap()` on an `Err` value: NotConfigured
+
+---- store::model_settings::tests::a_new_revision_of_a_disabled_service_stays_disabled stdout ----
+
+thread 'store::model_settings::tests::a_new_revision_of_a_disabled_service_stays_disabled' (145783963) panicked at apps/desktop/src-tauri/src/store/model_settings.rs:307:14:
+called `Result::unwrap()` on an `Err` value: NotConfigured
+
+---- store::model_settings::tests::service_changes_are_kept_in_order_and_the_latest_is_the_state stdout ----
+
+thread 'store::model_settings::tests::service_changes_are_kept_in_order_and_the_latest_is_the_state' (145783969) panicked at apps/desktop/src-tauri/src/store/model_settings.rs:221:75:
+called `Result::unwrap()` on an `Err` value: NotConfigured
+
+---- store::model_settings::tests::a_run_keeps_the_source_and_parameters_it_was_accepted_with stdout ----
+
+thread 'store::model_settings::tests::a_run_keeps_the_source_and_parameters_it_was_accepted_with' (145783965) panicked at apps/desktop/src-tauri/src/store/model_settings.rs:368:9:
+assertion `left == right` failed
+  left: ProviderBinding { agent_provider: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0", model_service: "first", model_id: "model-a", protocol: "openai-responses", upstream_base_url: "https://api.example.test/v1", relay_endpoint: "http://127.0.0.1:2/runs/r/v1", credential_source: Some("登录钥匙串 key-a（设置修订 1）"), model_source: None, parameters: None }
+ right: ProviderBinding { agent_provider: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0", model_service: "first", model_id: "model-a", protocol: "openai-responses", upstream_base_url: "https://api.example.test/v1", relay_endpoint: "http://127.0.0.1:2/runs/r/v1", credential_source: Some("登录钥匙串 key-a（设置修订 1）"), model_source: Some(Settings { revision: Some(1) }), parameters: Some(ModelParameters { limits: ModelLimits { context_window: 128000, max_output_tokens: 16384, reasoning: false }, source: AdapterDefault, rules_version: None }) }
+
+
+failures:
+    store::model_settings::tests::a_new_revision_of_a_disabled_service_stays_disabled
+    store::model_settings::tests::a_run_keeps_the_source_and_parameters_it_was_accepted_with
+    store::model_settings::tests::saving_after_a_delete_starts_another_service_and_the_deleted_one_stays_deleted
+    store::model_settings::tests::service_changes_are_kept_in_order_and_the_latest_is_the_state
+    store::model_settings::tests::upgrading_a_store_from_before_service_states_puts_its_revisions_in_one_enabled_service
+
+test result: FAILED. 5 passed; 5 failed; 0 ignored; 0 measured; 644 filtered out; finished in 0.62s
+

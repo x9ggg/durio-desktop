@@ -11,7 +11,8 @@ Stage: P1
 GitHub: none
 GitHub last known: not-created
 Sync: pending（仅本地发布；恢复后按真实映射同步正文、父子及阻塞关系）
-Updated: 2026-11-05（认领实施）
+Updated: 2026-11-05（实施完成，待协调者整合核对）
+Implementation commits: efdb93f2, 5c36f3ce, 45f9604c；记录见本票最后一个 docs 提交
 
 父规格：[47：P1 创建并运行](47-p1-create-and-run.md)。沿用其已确认范围、领域契约、验证规则与授权边界；编号为本地编号。
 
@@ -34,9 +35,87 @@ Updated: 2026-11-05（认领实施）
 
 验证沿用[父规格的 Testing Decisions](47-p1-create-and-run.md#testing-decisions)与[18 行验收映射](47-p1-create-and-run.md#18-行验收映射)；本票通过只证明本切片，不自动宣告整个 P1 通过。领域依据：[票 15](15-model-services.md)、[票 11](11-trace-and-usage.md)、[票 8](08-security-boundaries.md)、[票 10](10-execution-lifecycle.md)。以现行决议为准，原型与旧记录不覆盖父规格的收口顺序。
 
+## Delivery record（2026-11-05，本地提交、未推送；待协调者整合核对）
+
+实施者：Claude Code implementer 子 agent，worktree `/Users/nineofour/.codex/worktrees/durio-p1-t70/Durio-desktop`，分支 `codex/p1-70-model-send-policy`，基线 `bb7876aa`。只用了合成凭证、凭证库替身、临时数据区、真实 Gateway／Pi SDK 和假上游。**没有读写真实钥匙串，没有调用真实模型，没有运行 `#[ignore]` 探测，也没有设置 `DURIO_KEYCHAIN_PROBE`。** 交付材料：[deliveries/70-model-send-policy](../deliveries/70-model-send-policy/README.md)，设计分歧：[design-question.md](../deliveries/70-model-send-policy/design-question.md)。
+
+### 提交
+
+- `efdb93f2` feat(model)：受理时选用并冻结上游；发送边界重读凭证、核对服务状态；停用／启用／撤权／删除；只在连接从未建立时重试；参数与来源记入 Binding；界面。hook `pnpm check` PASS（`checks/pre-commit-1`）。
+- `5c36f3ce` refactor(model)：把改动函数降到 CRAP < 10，并放宽一处撤权用例的终态断言。其前一次 hook 失败，输出原样保留在 `checks/pre-commit-2`；修正后 PASS（`checks/pre-commit-3`）。
+- `45f9604c` test(model)：补用例杀死修正口径下的 3 个真存活。hook PASS（`checks/pre-commit-4`），这是最终代码提交上的 `pnpm check`。
+
+### 验收项
+
+1. **普通地址、模型与参数修订供后续 Run，在途 Binding 保持原选择；参数、限制与规则版本可追溯：已证明。**
+   - 端到端用例 `run_manager::tests::model_policy::a_revision_saved_while_a_run_is_in_flight_is_used_by_later_runs_and_not_by_that_run`：在途 Run 的两次调用都发往修订 1 的 `/v1` 与 `fake-model`，新 Run 发往修订 2 的 `/alt/v1` 与 `fake-model-2`。两者的 Binding 各自记下 `modelSource` 与 `parameters`。
+   - 参数来源为 `adapterDefault`，标明未经该模型验证；规则版本为无，因为 P1 没有参数调整规则。Gateway 改为使用宿主交来的限制，不再自行写死（`relayModel`；`checks/red|green-gateway-limits`）。
+   - 持久化与升级见 `store::model_settings::tests::*`（`red|green-store-services`）。界面行见 `bindingFacts`（`red|green-ui-service`）。
+2. **轮换在下一实际发送生效；停用阻止旧 Run 的后续发送与重试；撤权同时收束；删除保留历史：已证明。**
+   - 中继：`relay::tests::a_rotated_credential_is_used_by_the_next_send_of_the_same_run` 与 `a_service_disabled_revoked_or_deleted_after_the_run_opened_refuses_its_next_send`。
+   - 端到端：`the_next_send_of_a_running_run_uses_the_rotated_credential`、`disabling_the_service_refuses_the_next_send_of_a_running_run_and_any_new_run`、`revoking_the_service_stops_its_running_runs`、`deleting_the_service_keeps_its_history_and_leaves_nothing_for_new_runs`。
+   - 重试之间停用或停止：`a_stop_a_disable_or_a_lost_credential_between_attempts_ends_the_retries`。
+   - 证据：`red|green-send-boundary-unit`、`red|green-send-boundary-e2e`、`red|green-retry`。
+   - 删除不删除钥匙串条目，见 Q2。
+3. **配置状态、授权与凭证在最终发送边界重验，与停止／撤销一致；失败不换秘密：已证明。**
+   - 首次发送与重试共用 `Shared::decide`：端点表锁内核对端点，同一把核心库锁内核对服务状态，再登记 Attempt。凭证在判定前按冻结引用重读，读不到不登记、不发送，也不改用其他引用名（`a_credential_that_cannot_be_read_at_send_time_is_not_replaced_and_nothing_is_sent`）。
+   - SDK 缓存：Pi 只持有中继 token，端到端用例核对 Gateway 帧里没有新旧凭证；reqwest 客户端自身的重试关闭。
+4. **逻辑 ModelRequest 与 Attempt 关联；重试只限明确未执行，SDK 内部重试纳入次数与 deadline：已证明，SDK 部分以关闭实现。**
+   - 中继重试是同一 ModelRequest 的新 Attempt，至多再试 2 次，与 20 分钟总时限共用（`a_connection_that_never_opened_is_retried_as_another_attempt_of_the_same_request`、`retries_share_one_limit_and_one_deadline`、`the_wait_before_a_retry_keeps_to_the_jitter_the_count_and_the_deadline`）。
+   - Pi 的重试原本就关闭，reqwest 的 NACK 重试已以 `retry::never()` 关闭，所以不存在未计入的内部重试。端到端 `pi_sends_each_call_once_and_only_the_relay_retries_a_connection_that_never_opened` 证明一次 Pi 调用只有一个 ModelRequest：连不上时有 3 个 Attempt，HTTP 错误时只有 1 个。
+   - reqwest 关闭重试本身没有独立用例：HTTP/1 假上游无法产生协议 NACK。
+5. **部分流、未知效果、鉴权与参数错误不自动重发；终态缺失、首个失败、缺口与 usage 缺失保持原意：已证明。**
+   - `a_failure_after_the_connection_opened_is_never_resent`：HTTP 500、400、401、断流、半帧都只有 1 个 Attempt。这是不变量用例，旧代码下同样通过。
+   - 重试时每个 Attempt 各自保留记录，第一次的真实失败不被覆盖（同一 ModelRequest 下的编号 1、2、3）。分类函数未改动。
+6. **以假上游验证配置冻结、下一次发送轮换、停用旧 Run、取消／发送交错与重试边界：已证明。** 见上列用例。取消／发送交错沿用票 59 的 `stop_at_the_relay`，本票在重试路径上补了停止与停用交错。
+
+### 新增迁移、协议与可能冲突的文件
+
+- 迁移 1 条（`MIGRATIONS` 末尾，首行 `-- 票 70：…`），新增：
+  - 表 `model_service`、`model_service_change`；
+  - 列 `model_settings.service_id`（不带 REFERENCES，以便升级用例回退）、`run.model_source`、`run.model_parameters`（JSON）。
+  - 已有修订归入同一个启用中的服务。四个回退式升级用例（batches／pauses／turns／verification tests）的回退语句前加了本迁移的撤销。merger 合入票 66 迁移时，这些回退串需要同样处理。
+- 协议：`PROTOCOL_VERSION` 8 → 9（票 66 也会升到 9，由 merger 协调为 10）。
+  - 新增：`ModelServiceState`、`ModelServiceChange`、`ModelServiceChanged`、`ModelParameters`、`ParameterSource`、`ModelLimits`。
+  - 修改：`SavedModelSettings` 增 `serviceId`、`state`；`ProviderBinding` 增 `modelSource`、`parameters`；`RunModel` 增 `limits`；`HostFrame::StartRun.model` 改为 `Box<RunModel>`（clippy large_enum_variant，序列化不变）。
+  - 新 Tauri 命令 `change_model_service`。
+- 其他宿主接口：`RunDeps.model` 改为 `Arc<ModelSources>`，并增 `retry`；`RelayDeps` 去掉固定上游，改为 `sources`、`secrets`、`retry`；`Relay::open_run(run_id, Upstream)`；中继总是启动，accept 循环只持弱引用；`ModelConfig::new(store, Arc<ModelSources>)`。
+- 可能冲突：`run_manager.rs`、`relay.rs`、`store.rs`（迁移），以及上述四个升级用例、`main.rs`、`host.rs`、`test_support.rs`（假上游接受两把合成凭证）、各测试里的 `ProviderBinding` 字面量（新增两个字段）、`packages/protocol/src/index.ts`。
+
+### TDD 记录与偏差
+
+- RED／GREEN 见 deliveries README 表格。
+- 偏差 1：`a_selected_revision_freezes_its_address_and_credential_reference_for_the_run`、`a_service_change_through_the_host_returns_the_settings_it_left`、`the_wait_before_a_retry_keeps_to_the_jitter_the_count_and_the_deadline` 在实现之后补写，没有 RED。
+- 偏差 2：`a_stop_a_disable_or_a_lost_credential_between_attempts_ends_the_retries` 的 RED 无效：旧代码没有重试，失败在测试夹具。
+- 被替换的旧行为用例：`model_settings::tests::the_view_shows_the_selection_this_launch_made_next_to_a_later_revision`（保存不改变本次启动）。它与本票要求相反，已改为 `a_saved_revision_is_what_new_runs_select_without_restarting`。`relay::tests::an_unreachable_upstream_…` 的 Attempt 数由 1 改为 3。
+
+### 质量
+
+- **crapper**：Rust 用 cargo llvm-cov 跑全部测试。拆分前 7 个改动函数 ≥ 10（`checks/crapper-rust-1.txt`），拆分后全部 < 10（`crapper-rust-2.txt`，最高 `relay::Shared::handle` 9.1）。未改动的既有函数 `on_run_event`、`into_event`、`forward_status` 仍 ≥ 10，不在本票范围。TS 按全部前端测试的 c8 覆盖、组件纳入：`Current` 从 20 降到 6，其余改动函数 ≤ 9（`crapper-ts-desktop-2.txt`）。Gateway 的 `limitsValid` 为 5（`crapper-ts-gateway-1.txt`）。`startFakeModel` 在基线就是 CC 10，本票没有提高它（`crapper-ts-fixture-1.txt`）。
+- **dryer ≥ 0.8**（`dryer-1.txt`）：命中两处。一处是 `main.rs` 两个既有命令的重复，属基线代码。另一处是 `revision_row` 与 `workspace_row`（0.81）：两者读取不同表的列，结构相似而不是重复逻辑，保留。
+- **mutator**（`checks/mutator-rust-1/`）
+  - 口径：修正口径，`--timeout-factor 60 --max-workers 1 --mutate-all --no-coverage`，只变异相对 `bb7876aa` 改动的行。共享的 `CARGO_TARGET_DIR` 用本 worktree 已有的 `target`：磁盘约 10 GiB，不另建 `mutator-target`，也不写入其他 worktree。
+  - 结果：共 32 个，27 KILLED、5 SURVIVED。
+  - 3 个真存活已补用例杀死（提交 `45f9604c`）：`relay.rs:106` 的 `- → +` 与 `1 → 0`（后续重试的退避索引），以及 `store/runs.rs:764` 的 `get(0) → get(1)`（重试返回的调用序号）。
+  - 2 个按等价或不可观察处理：`relay.rs:110` 的 `<= → <`（退避带 ±25% 随机，恰好等于总时限的边界无法构造）；`store/runs.rs:778`（损坏 JSON 时转换错误里的列号，没有覆盖，也不改变结果）。
+  - KILLED 中有 2 个是变异体编译失败，判为无效：`redact.rs:83`、`:91` 的 `self.0 → self.1`。
+  - 另有 3 个因超时记为 KILLED：`relay.rs:108` 的 `/ → *` 和 `:416` 的 `1 → 0` 让退避或重试拉满 20 分钟，是真实的行为变化；`:502` 的 `delete !` 让每次发送都被拒，既有用例 `a_tool_call_proposed_by_a_response_that_could_not_be_saved_is_not_registered` 等待缺口事件时没有时限，因此挂起。
+- **手工复核**（`checks/manual-mutants/`，`check:evidence compare`）：在同一基线上施加 6 个变异，全部 KILLED。其中 3 个是补用例后的真存活，另 3 个是从工具报 KILLED 中的抽样：`store/model_settings.rs:73`、`run_manager.rs:757`、`redact.rs:84`。
+- **界面 mutator**（`checks/mutator-ts-1/`）：`modelServiceView.ts` 11／11 KILLED。`runView.ts` 有 2 个 `?? → ||` 存活，按等价处理：凭证来源描述不会是空串，设置修订号从 1 起。
+
+### 未覆盖项、人工／待授权缺口
+
+- **原生界面未验证。** 设置面板读到已保存的设置时会读取命名凭证，也就是真实登录钥匙串；没有设置时面板只显示「未配置」，看不到服务状态和操作按钮。所以在授权内无法有意义地在 Tauri 窗口里核对新按钮。
+  - 继续条件：获得读取登录钥匙串的授权，或协调者决定接受视图测试与组件 CRAP 证据。
+  - 计划：复用票 50 的 `desktop-check.sh seed/build/launch`，在隔离 HOME 中保存设置（会写钥匙串，须授权），依次点停用、启用、撤销授权、删除，截图核对状态行与说明。
+- 票 15 的其余时限（首字节、流空闲、单 Attempt、全局并发）未实现，见 Q4。
+- 开发接缝（`DURIO_MODEL_*`）没有服务身份，不能停用或撤权。它只是明确的开发入口。
+- 撤权不断开已发出的那次调用（Q1）；删除配置不删钥匙串条目（Q2）。
+
 ## Comments
 
 - 2026-11-03：用户确认 29 张纵向切片后，本票作为 47 的子票在本地发布；标题、范围与直接依赖沿用已确认方案。未认领、未实施、未提交、未推送或写 GitHub，父票 47 保持不变。
 - 2026-11-04：票 59 交接（协调者登记）：Provider 停用／撤权判定可加在中继 `begin` 的端点锁内，与停止、撤销同一最终发送边界；`halted` 依次看 Provider 取消 → `not_running` → 已撤销来源。
 - 2026-11-05：票 69 交接（协调者登记）：接口见票 69 Delivery record「给票 70 的接口」。设置是追加式修订，`revision` 可作 Binding 冻结的配置版本；凭证当前在启动时由 `model_service::select` 读取一次，需移到发送边界按 Binding 记录的引用名重读（`ModelSources.credentials: Arc<dyn CredentialStore>`）；`ProviderBinding.credential_source` 目前是文本。钥匙串接缝已有 `add_else_update`、`open_login_keychain` 注入点；真实钥匙串不在本票授权内，只用合成凭证库与假上游。
 - 2026-11-05：前置 59、69 已关闭，认领实施；本票分支 `codex/p1-70-model-send-policy`。未推送、未写 GitHub。
+- 2026-11-05：实施完成（提交 efdb93f2、5c36f3ce、45f9604c），记录见 Delivery record；设计分歧 Q1–Q4 在交付目录 `design-question.md`。State 保持 open。未推送、未写 GitHub。

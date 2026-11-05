@@ -1,0 +1,51 @@
+# 口径：共享 CARGO_TARGET_DIR=/Users/nineofour/.codex/worktrees/durio-p1-t70/Durio-desktop/target（本 worktree 已有目标目录，不新建 mutator-target 以省磁盘），--timeout-factor 60 --max-workers 1 --mutate-all --no-coverage，只变异相对基线 bb7876aa 改动的行；测试命令：CARGO_TARGET_DIR=/Users/nineofour/.codex/worktrees/durio-p1-t70/Durio-desktop/target cargo test -q -p durio-desktop -- relay:: model_service model_settings store::model_settings store::runs run_manager::tests::model_policy redact host:: --test-threads=4
+# HEAD 5c36f3ce3c52442c41277765adb0fc95e41f33b7；开始 17:59  up 5 days, 22:55, 11 users, load averages: 8.04 6.62 4.85
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-t70/Durio-desktop/.metrics/mutate/durio_desktop/model_service.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-t70/Durio-desktop/.metrics/mutate/durio_desktop/model_service/ModelService.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-t70/Durio-desktop/.metrics/mutate/durio_desktop/model_service/ModelSources.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-t70/Durio-desktop/.metrics/mutate/durio_desktop/redact.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-t70/Durio-desktop/.metrics/mutate/durio_desktop/redact/KnownSecrets.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-t70/Durio-desktop/.metrics/mutate/durio_desktop/redact/Redactor.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-t70/Durio-desktop/.metrics/mutate/durio_desktop/redact/StreamRedactor.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-t70/Durio-desktop/.metrics/mutate/durio_desktop/relay.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-t70/Durio-desktop/.metrics/mutate/durio_desktop/relay/Recorder.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-t70/Durio-desktop/.metrics/mutate/durio_desktop/relay/Relay.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-t70/Durio-desktop/.metrics/mutate/durio_desktop/relay/RetryPolicy.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-t70/Durio-desktop/.metrics/mutate/durio_desktop/relay/Shared.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-t70/Durio-desktop/.metrics/mutate/durio_desktop/run_manager.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-t70/Durio-desktop/.metrics/mutate/durio_desktop/run_manager/DispatchGate.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-t70/Durio-desktop/.metrics/mutate/durio_desktop/run_manager/EventStream.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-t70/Durio-desktop/.metrics/mutate/durio_desktop/run_manager/HeldBatch.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-t70/Durio-desktop/.metrics/mutate/durio_desktop/run_manager/LiveRun.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-t70/Durio-desktop/.metrics/mutate/durio_desktop/run_manager/ReadyTool.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-t70/Durio-desktop/.metrics/mutate/durio_desktop/run_manager/RunManager.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-t70/Durio-desktop/.metrics/mutate/durio_desktop/run_manager/Settle.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-t70/Durio-desktop/.metrics/mutate/durio_desktop/run_manager/ToolLife.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-t70/Durio-desktop/.metrics/mutate/durio_desktop/run_manager/UiEvent.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-t70/Durio-desktop/.metrics/mutate/durio_desktop/store/model_settings.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-t70/Durio-desktop/.metrics/mutate/durio_desktop/store/model_settings/CoreStore.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-t70/Durio-desktop/.metrics/mutate/durio_desktop/store/runs.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-t70/Durio-desktop/.metrics/mutate/durio_desktop/store/runs/BeginError.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-t70/Durio-desktop/.metrics/mutate/durio_desktop/store/runs/CoreStore.edn
+KILLED    apps/desktop/src-tauri/src/redact.rs:83 0 -> 1
+KILLED    apps/desktop/src-tauri/src/redact.rs:84 delete !
+KILLED    apps/desktop/src-tauri/src/redact.rs:84 == -> !=
+KILLED    apps/desktop/src-tauri/src/redact.rs:91 0 -> 1
+Function         Namespace                              Killed  Survived  Uncovered  Sites   Score
+--------------------------------------------------------------------------------------------------
+finish           durio_desktop::redact::StreamRedactor       0         0          0      0    n/a
+holdback         durio_desktop::redact::Redactor             0         0          0      4    n/a
+new              durio_desktop::redact::Redactor             0         0          0      1    n/a
+push             durio_desktop::redact::StreamRedactor       0         0          0      1    n/a
+redact           durio_desktop::redact::Redactor             0         0          0      0    n/a
+redact_bytes     durio_desktop::redact::Redactor             0         0          0      0    n/a
+redact_streaming durio_desktop::redact::Redactor             0         0          0      2    n/a
+replace          durio_desktop::redact                       0         0          0      2    n/a
+stream           durio_desktop::redact::Redactor             0         0          0      0    n/a
+with             durio_desktop::redact::Redactor             0         0          0      0    n/a
+with_all         durio_desktop::redact::Redactor             0         0          0      0    n/a
+learn            durio_desktop::redact::KnownSecrets         3         0          0      3 100.0%
+redactor         durio_desktop::redact::KnownSecrets         1         0          0      1 100.0%
+--------------------------------------------------------------------------------------------------
+Total                                                        4         0          0     14  100.0%
+# 结束 18:01  up 5 days, 22:57, 11 users, load averages: 9.25 7.32 5.27

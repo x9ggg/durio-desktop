@@ -1,0 +1,10 @@
+{
+  "baseline": "/Users/nineofour/.codex/worktrees/durio-p1-t70/Durio-desktop/.scratch/durio-macos-v1/deliveries/70-model-send-policy/checks/manual-mutants/baseline/receipt.json",
+  "mutant": "/Users/nineofour/.codex/worktrees/durio-p1-t70/Durio-desktop/.scratch/durio-macos-v1/deliveries/70-model-send-policy/checks/manual-mutants/relay-106-one-zero/receipt.json",
+  "changedInputs": [
+    "apps/desktop/src-tauri/src/relay.rs"
+  ],
+  "failureContains": [
+    "index out of bounds"
+  ]
+}

@@ -1,0 +1,29 @@
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-t70/Durio-desktop/apps/desktop/.metrics/mutate/modelServiceView.edn
+KILLED    src/modelServiceView.ts:145 === -> !==
+KILLED    src/modelServiceView.ts:145 0 -> 1
+KILLED    src/modelServiceView.ts:158 delete !
+KILLED    src/modelServiceView.ts:159 !== -> ===
+KILLED    src/modelServiceView.ts:159 && -> ||
+KILLED    src/modelServiceView.ts:159 === -> !==
+KILLED    src/modelServiceView.ts:162 !== -> ===
+KILLED    src/modelServiceView.ts:269 false -> true
+KILLED    src/modelServiceView.ts:279 true -> false
+KILLED    src/modelServiceView.ts:286 false -> true
+KILLED    src/modelServiceView.ts:288 false -> true
+Function            Namespace         Killed  Survived  Uncovered  Sites   Score
+--------------------------------------------------------------------------------
+activeLine          modelServiceView       0         0          0      2    n/a
+credentialLine      modelServiceView       0         0          0      0    n/a
+currentView         modelServiceView       0         0          0      2    n/a
+draftOf             modelServiceView       0         0          0      0    n/a
+modelServicePanel   modelServiceView       0         0          0      2    n/a
+notSavedText        modelServiceView       0         0          0      0    n/a
+problemText         modelServiceView       0         0          0      0    n/a
+serviceActions      modelServiceView       0         0          0      0    n/a
+serviceLine         modelServiceView       0         0          0      0    n/a
+sourceName          modelServiceView       0         0          0      2    n/a
+changedText         modelServiceView       2         0          0      2 100.0%
+followModelSettings modelServiceView       4         0          0     11 100.0%
+pendingText         modelServiceView       5         0          0      5 100.0%
+--------------------------------------------------------------------------------
+Total                                     11         0          0     26  100.0%
