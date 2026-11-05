@@ -2061,19 +2061,7 @@ impl RunManager {
             read().map_err(|e| format!("读取有效授权失败：{e}"))?
         };
         let root = std::path::Path::new(&scope.workspace_root);
-        let mut access = Vec::new();
-        for (approval_id, resources) in approved {
-            // 保留为作业的批准（票 66 裁定 Q1）只是那个作业的授权，不进入本 Run 之后命令的授权。
-            for resource in resources
-                .into_iter()
-                .filter(|r| r.action != AccessAction::Keep && approvals::still_same(r, root))
-            {
-                let source = AccessSource::Approval {
-                    approval_id: approval_id.clone(),
-                };
-                access.push(granted(resource.resolved, resource.action, source));
-            }
-        }
+        let mut access = approved_access(approved, root);
         let denied = authorized.grant.denied.clone();
         for rule in rules
             .into_iter()
@@ -2970,6 +2958,28 @@ fn answer_of((decided, approval): (Decided, durio_protocol::app::ApprovalView)) 
 }
 
 /// 一项补充授权及其来源。
+/// 本 Run 批准过、仍是同一对象的资源，各记其批准为来源。保留为作业的批准（票 66 裁定 Q1）只是那个作业的授权，
+/// 不进入本 Run 之后命令的授权。
+fn approved_access(
+    approved: Vec<(String, Vec<approvals::Resource>)>,
+    root: &std::path::Path,
+) -> Vec<GrantedAccess> {
+    approved
+        .into_iter()
+        .flat_map(|(approval_id, resources)| {
+            resources
+                .into_iter()
+                .filter(|r| r.action != AccessAction::Keep && approvals::still_same(r, root))
+                .map(move |r| {
+                    let source = AccessSource::Approval {
+                        approval_id: approval_id.clone(),
+                    };
+                    granted(r.resolved, r.action, source)
+                })
+        })
+        .collect()
+}
+
 fn granted(
     path: String,
     action: durio_protocol::control::AccessAction,
