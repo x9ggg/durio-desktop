@@ -3,15 +3,16 @@
 ID: 69
 Type: task
 Status: ready-for-agent
-State: open
-Assignee: Claude Code 本地会话（2026-11-03 起由 P1 剩余票协调者派发 implementer 子 agent；分支 codex/p1-69-model-settings-keychain，自集成分支 codex/p1-remaining 认领提交起）
+State: closed
+Resolution: completed（协调者在集成分支核对通过后本地关闭；属本轮授权的技术交付，不代表 P1 用户验收）
+Assignee: none
 Blocked by: 48, 49
 Parent: 47
 Stage: P1
 GitHub: none
 GitHub last known: not-created
 Sync: pending（仅本地发布；恢复后按真实映射同步正文、父子及阻塞关系）
-Updated: 2026-11-05（修正口径变异复核与修复完成，15 个位点全部 KILLED；State 保持 open，待协调者关闭）
+Updated: 2026-11-05（协调者整合核对通过，本地关闭）
 Implementation commits: e0708541, 5ddccae5, 2808c9c9；执行前准备 4f038a86, 7d948865；记录见本票最后一个 docs 提交；真实执行后修复 5fa5da57；修正口径变异修复 54b2a734
 
 父规格：[47：P1 创建并运行](47-p1-create-and-run.md)。沿用其已确认范围、领域契约、验证规则与授权边界；编号为本地编号。
@@ -244,6 +245,34 @@ worktree：`/Users/nineofour/.codex/worktrees/durio-p1-t69/Durio-desktop`。记�
 - crapper：keychain.rs 全部 ≤ 6.0，`add_else_update` 2.0，`open_login_keychain` 2.1（`crapper-keychain.txt`；第一次无效运行保留为 `-invalid-1`）。
 - dryer ≥ 0.8：无候选。
 
+## Closeout record（2026-11-05，本地关闭）
+
+- **整合**：
+  - 产品实现经合并 `2924af5c` 进入集成分支，迁移为第 13 条。
+  - 真实验收前的准备、脚本修复与真实执行记录经合并 `02dc52d8` 并入，集成分支 `211fa636`。
+  - 修正口径下的变异修复（`54b2a734`、`d68fe961`）经合并 `78561ae8` 并入，集成分支 `3e4bd17f`。
+  - 合并后两次完整运行 `pnpm check`：第一次因 `toolchain::tests` 两条登录 shell 用例在负载下偶发失败，第二次通过，desktop 633 通过、15 忽略，证据见 `checks/merge-3/`。
+- **协调者核对**：
+  - 验收 ①：合成用例证明，另有真实钥匙串 B 第三轮第 5–7 步的原生读回。
+  - 验收 ②③④：合成用例证明，凭证经中继到假上游、数据区扫描无明文。
+  - 验收 ⑤：A（`runs/A-20261104T115055Z/`）证明接缝写入、覆盖、读回与 Missing 判定，在真实登录钥匙串上成立。B 第三轮（`runs/B-20261104T162431Z/`）证明产品路径：保存、重开、可用、假上游闭环、脱敏、删除。用户 2026-11-05 确认 A、B 通过，无需重跑。
+  - 签名重建前后 Keychain 不重弹属票 74。
+  - Rust 变异按修正口径（共享 `CARGO_TARGET_DIR`、60 倍超时、单 worker）复核：
+    - 15 个位点在 `54b2a734` 上 15/15 KILLED。
+    - 按 `pick.py` 手工抽样 15 个，`compare` 全部 KILLED，没有证伪。
+    - 旧口径报告的 `model_settings.rs:149 || -> &&` 已证伪，现已补测杀死。
+    - 证据在 `checks/mutator-69-corrected/`。
+  - `keychain.rs` 的改动只增加注入接缝（`add_else_update`、`open_login_keychain`），FFI 调用与调用顺序不变，A、B 证据仍然适用。查询构造、FFI 调用本身、`SecKeychain::open` 成功路径没有变异位点、自动覆盖为 0，只有 A、B 的真实证据。
+- **保留**：
+  - 先改结构、后补测试，属 TDD 偏差，原因是原代码没有注入点。
+  - 多次无效运行与首次失败原样保留。
+  - 首字母被改写（B 第三轮第 8 步）交最终评审。
+  - 原生观察为 debug 构建，不代表 Tier A。
+- **交接**：
+  - [票 70](70-model-send-policy.md) 前置满足，沿用本票 Delivery record「给票 70 的接口」。
+  - 真实凭证（R2）与签名身份属票 74／76。
+- 本次关闭不改父票 47，不代表 P1 阶段或 18 行验收通过；未推送、未写 GitHub。
+
 ## Comments
 
 - 2026-11-03：用户确认 29 张纵向切片后，本票作为 47 的子票在本地发布；标题、范围与直接依赖沿用已确认方案。未认领、未实施、未提交、未推送或写 GitHub，父票 47 保持不变。
@@ -257,3 +286,4 @@ worktree：`/Users/nineofour/.codex/worktrees/durio-p1-t69/Durio-desktop`。记�
 - 2026-11-04：`setup` CRAP 20→6 的待修项已由 `codex/p1-fix-setup-crap` 完成并合入（合并提交 `b831d6c0`，并入的集成 tip `ffed8c55`；集成分支快进到包含本条的记录提交）。证据见 [deliveries/p1-fix-setup-crap](../deliveries/p1-fix-setup-crap/README.md)。State 保持 open。
 - 2026-11-05：协调者在用户授权下完成 B 第二轮（第 4 步因操作失误停止，无副作用）与第三轮（通过，含续发一条与清理），证据入库，见 Delivery record「B 第二、三轮执行」。本票 Rust mutator 结论按旧口径取得，等待全轮复核（`deliveries/p1-coordinator/mutator-sweep-1/`）后再决定关闭；State 保持 open。未推送、未写 GitHub。
 - 2026-11-05：修正口径变异复核与修复（分支 `codex/p1-fix-69-mutants`，提交 `54b2a734`）：3 个真存活已补测试杀死，15 个位点全部 KILLED，手工抽样未证伪；见 Delivery record「修正口径变异复核与修复」。未访问真实钥匙串，未推送、未写 GitHub；State 保持 open，由协调者关闭。
+- 2026-11-05：协调者整合核对通过，本地 closed／completed，清除认领；见 Closeout record。
