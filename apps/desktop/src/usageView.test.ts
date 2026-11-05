@@ -1,6 +1,7 @@
 import { strict as assert } from 'node:assert';
 import { test } from 'node:test';
-import type { AttemptView, ModelRequestView, ReportedUsage } from '@durio/protocol';
+import type { AttemptView, ModelRequestView, PriceBook, PriceRule, ReportedUsage } from '@durio/protocol';
+import type { CostScope } from './costView.ts';
 import { readTaskUsage, requestUsage, taskUsage } from './usageView.ts';
 
 const reported = (over: Partial<ReportedUsage>): ReportedUsage => ({
@@ -46,6 +47,22 @@ const request = (attempts: AttemptView[], seq = 1): ModelRequestView => ({
   sourceToolCallIds: [],
 });
 
+const SCOPE: CostScope = { modelService: 'OpenDesign', modelId: 'm1', protocol: 'openai-responses' };
+const NO_BOOK: PriceBook = { rules: [], rates: [] };
+const run = (requests: ModelRequestView[], scope: CostScope = SCOPE) => ({ scope, requests });
+const usdRule = (over: Partial<PriceRule> = {}): PriceRule => ({
+  ...SCOPE,
+  version: 1,
+  currency: 'USD',
+  inputPerMtok: '1000',
+  cachedInputPerMtok: '1000',
+  outputPerMtok: '1000',
+  effectiveAt: 0,
+  note: '',
+  savedAt: 0,
+  ...over,
+});
+
 const row = (summary: { rows: [string, string][] }, label: string) => summary.rows.find(([l]) => l === label)?.[1];
 
 test('票 75: a request whose attempts all reported every field shows complete totals; a reported zero stays 0', () => {
@@ -54,6 +71,8 @@ test('票 75: a request whose attempts all reported every field shows complete t
       attempt({ id: 'a1', state: 'httpError', usage: { finalReport: full(10, 0), snapshot: null, late: null } }),
       attempt({ id: 'a2', attemptNo: 2, usage: { finalReport: full(12, 5), snapshot: null, late: null } }),
     ]),
+    SCOPE,
+    NO_BOOK,
   );
   assert.equal(summary.scope, '请求 #1 · 2 次 Attempt（重试计入同一请求）');
   assert.equal(summary.coverage, '2 次 Attempt 都有最终 usage 报告');
@@ -86,6 +105,8 @@ test('票 75: missing usage is unknown, never zero; known values are a subtotal 
       attempt({ id: 'a3', attemptNo: 3, state: 'unrecorded' }),
       attempt({ id: 'a4', attemptNo: 4, state: 'inFlight' }),
     ]),
+    SCOPE,
+    NO_BOOK,
   );
   assert.equal(
     summary.coverage,
@@ -107,6 +128,8 @@ test('票 75: a final report that leaves a field out makes that field a subtotal
         usage: { finalReport: reported({ inputTokens: 4 }), snapshot: null, late: null },
       }),
     ]),
+    SCOPE,
+    NO_BOOK,
   );
   assert.equal(row(summary, '输入'), '7');
   assert.equal(row(summary, '输出'), '已知小计 1 · 另有 1 次 Attempt 未知');
@@ -123,37 +146,52 @@ test('票 75: late reports and partial snapshots are not added on top of the fin
         },
       }),
     ]),
+    SCOPE,
+    NO_BOOK,
   );
   assert.equal(row(summary, '输出'), '4');
   assert.equal(row(summary, '合计'), '14');
   assert.equal(summary.late, '1 次 Attempt 有迟到报告（未采用，不计入上面的值）');
   assert.equal(
-    requestUsage(request([attempt({ usage: { finalReport: full(1, 1), snapshot: null, late: null } })])).late,
+    requestUsage(request([attempt({ usage: { finalReport: full(1, 1), snapshot: null, late: null } })]), SCOPE, NO_BOOK)
+      .late,
     null,
   );
 });
 
 test('票 75: the reference cost is unknown without a price rule, never zero and never a share of the subscription', () => {
-  const summary = requestUsage(request([attempt({ usage: { finalReport: full(1, 1), snapshot: null, late: null } })]));
-  assert.equal(summary.cost, '参考费用：未知 · 没有适用的价格规则（不计为 0，不按订阅月费分摊）');
+  const summary = requestUsage(
+    request([attempt({ usage: { finalReport: full(1, 1), snapshot: null, late: null } })]),
+    SCOPE,
+    NO_BOOK,
+  );
+  assert.deepEqual(summary.cost, ['参考费用：未知 · 1 次 Attempt 均无法计价（不计为 0，不按订阅月费分摊）']);
 });
 
 test('票 75: the task scope adds every request of every run once, and says how many runs and requests it covers', () => {
   const runs = [
-    [request([attempt({ id: 'a1', usage: { finalReport: full(5, 1), snapshot: null, late: null } })], 1)],
-    [
-      request([attempt({ id: 'b1', usage: { finalReport: full(6, 2), snapshot: null, late: null } })], 1),
-      request([attempt({ id: 'b2', state: 'upstreamUnreachable', httpStatus: null })], 2),
-    ],
+    run([request([attempt({ id: 'a1', usage: { finalReport: full(5, 1), snapshot: null, late: null } })], 1)]),
+    run(
+      [
+        request([attempt({ id: 'b1', usage: { finalReport: full(6, 2), snapshot: null, late: null } })], 1),
+        request([attempt({ id: 'b2', state: 'upstreamUnreachable', httpStatus: null, sentAt: null })], 2),
+      ],
+      { ...SCOPE, modelId: 'm2' },
+    ),
   ];
-  const summary = taskUsage(runs);
+  const summary = taskUsage(runs, { rules: [usdRule()], rates: [] });
   assert.equal(summary.scope, 'Task 范围 · 2 个 Run · 3 次请求 · 3 次 Attempt');
   assert.equal(row(summary, '输入'), '已知小计 11 · 另有 1 次 Attempt 未知');
   assert.equal(summary.coverage, '3 次 Attempt 中 2 次有最终 usage 报告；1 次用量未知（1 次服务商未返回）');
+  // 每个 Run 按自己的 Binding 取价格规则：只有 m1 有规则，(5 + 1) × 1000 / 1e6 = 0.006。
+  assert.deepEqual(summary.cost, [
+    '参考费用（估算，非实际扣款）：USD 已知小计 0.006 · 另有 2 次 Attempt 无法计价（不计为 0，不按订阅月费分摊）',
+  ]);
 });
 
 test('票 75: a scope without any model call says so instead of showing zero usage', () => {
-  const summary = taskUsage([[]]);
+  const summary = taskUsage([run([])], NO_BOOK);
+  assert.deepEqual(summary.cost, ['参考费用：没有模型调用记录']);
   assert.equal(summary.coverage, '没有模型调用记录');
   assert.ok(summary.rows.every(([, value]) => value === '无记录'));
 });
@@ -170,11 +208,13 @@ test('票 75: the task scope is read from every run of the selected run’s task
       ] as T;
     }
     const usage = { finalReport: full(2, 1), snapshot: null, late: null };
-    return (args?.runId === 'r1' ? { modelRequests: [request([attempt({ usage })])] } : null) as T;
+    const binding = { modelService: SCOPE.modelService, modelId: SCOPE.modelId, protocol: SCOPE.protocol };
+    return (args?.runId === 'r1' ? { binding, modelRequests: [request([attempt({ usage })])] } : null) as T;
   };
-  const summary = await readTaskUsage('t1', call);
+  const summary = await readTaskUsage('t1', call, { rules: [usdRule()], rates: [] });
   assert.deepEqual(calls, ['list_runs', 'run_detail r1', 'run_detail r3']);
   // r3 读不到 Trace：仍计为一个 Run，但没有可汇总的请求。
   assert.equal(summary.scope, 'Task 范围 · 2 个 Run · 1 次请求 · 1 次 Attempt');
   assert.equal(row(summary, '合计'), '3');
+  assert.deepEqual(summary.cost, ['参考费用（估算，非实际扣款）：USD 0.003']);
 });

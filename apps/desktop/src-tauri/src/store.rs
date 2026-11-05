@@ -29,6 +29,7 @@ mod events;
 mod file_ops;
 mod model_settings;
 mod pauses;
+mod prices;
 mod restore;
 mod review;
 mod runs;
@@ -896,6 +897,37 @@ const MIGRATIONS: &[&str] = &["
     -- CHECK：后者要重建被多张表引用的 attempt 表。旧行两列为 NULL（没有迟到报告、不是遗留）。
     ALTER TABLE attempt ADD COLUMN late_usage TEXT;
     ALTER TABLE attempt ADD COLUMN abandoned_at INTEGER;
+", "
+    -- 票 75：用户维护的参考价格规则与汇率（票 15「价格、订阅额度与换算」，HITL Q1、Q2 采用 A）。每次保存追加一行，
+    -- 版本在作用范围内递增（价格：服务 + 实际 model ID + 协议；汇率：币种对），旧版本不改写。单价（每百万 token）与汇率
+    -- 按用户输入的十进制原文保存。来源都是用户配置，不是服务商账单。旧库没有价格与汇率，升级后为空。
+    CREATE TABLE price_rule (
+        seq INTEGER PRIMARY KEY AUTOINCREMENT,
+        model_service TEXT NOT NULL,
+        model_id TEXT NOT NULL,
+        protocol TEXT NOT NULL,
+        version INTEGER NOT NULL CHECK (version > 0),
+        currency TEXT NOT NULL,
+        input_per_mtok TEXT NOT NULL,
+        cached_input_per_mtok TEXT NOT NULL,
+        output_per_mtok TEXT NOT NULL,
+        effective_at INTEGER NOT NULL,
+        note TEXT NOT NULL,
+        saved_at INTEGER NOT NULL,
+        UNIQUE (model_service, model_id, protocol, version)
+    ) STRICT;
+    CREATE TABLE exchange_rate (
+        seq INTEGER PRIMARY KEY AUTOINCREMENT,
+        from_currency TEXT NOT NULL,
+        to_currency TEXT NOT NULL,
+        version INTEGER NOT NULL CHECK (version > 0),
+        rate TEXT NOT NULL,
+        effective_at INTEGER NOT NULL,
+        note TEXT NOT NULL,
+        saved_at INTEGER NOT NULL,
+        UNIQUE (from_currency, to_currency, version),
+        CHECK (from_currency <> to_currency)
+    ) STRICT;
 "];
 
 pub struct CoreStore {

@@ -307,6 +307,12 @@ pub fn typescript() -> String {
         decl::<app::RequestRecord>(&cfg),
         decl::<app::ResponseRecord>(&cfg),
         decl::<app::StreamEvent>(&cfg),
+        decl::<app::PriceRule>(&cfg),
+        decl::<app::ExchangeRate>(&cfg),
+        decl::<app::PriceBook>(&cfg),
+        decl::<app::NewPriceRule>(&cfg),
+        decl::<app::NewExchangeRate>(&cfg),
+        decl::<app::PriceBookAnswer>(&cfg),
     ] {
         out.push('\n');
         out.push_str(&d);

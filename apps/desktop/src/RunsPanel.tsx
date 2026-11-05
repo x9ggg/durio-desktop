@@ -12,6 +12,7 @@ import {
   type AttemptView,
   type ChangeBatchView,
   type ModelRequestView,
+  type PriceBook,
   type RunDetail,
   type RunAcceptance,
   type RunControlAnswer,
@@ -73,6 +74,8 @@ import {
   type ControlButton,
 } from './pauseView.ts';
 import { TOOLCHAIN_CHECKED } from './toolchainView.ts';
+import { attemptCost, attemptCostLines } from './costView.ts';
+import { PRICE_BOOK_CHANGED } from './PriceBookPanel.tsx';
 import { TaskUsageCard, UsageCard } from './UsageCard.tsx';
 import { requestUsage } from './usageView.ts';
 import {
@@ -395,9 +398,23 @@ function RunTrace({ runId, revision }: { runId?: string; revision: number }) {
   const read = useMemo(() => latestOnly<RunDetail | null>(), []);
 
   useEffect(() => void readDetail(runId, read, setDetail), [runId, revision, read]);
+  const book = usePriceBook(revision);
 
   const shown = traceFor(detail, runId);
-  return shown ? <TraceDetail detail={shown} revision={revision} /> : null;
+  return shown ? <TraceDetail detail={shown} revision={revision} book={book} /> : null;
+}
+
+/** 票 75：参考价格规则与汇率；Run 变化或模型服务面板保存了新版本时重新读取。 */
+function usePriceBook(revision: number): PriceBook {
+  const [book, setBook] = useState<PriceBook>({ rules: [], rates: [] });
+  const [saved, setSaved] = useState(0);
+  useEffect(() => {
+    const changed = () => setSaved((n) => n + 1);
+    window.addEventListener(PRICE_BOOK_CHANGED, changed);
+    return () => window.removeEventListener(PRICE_BOOK_CHANGED, changed);
+  }, []);
+  useEffect(() => void invoke<PriceBook>('price_book').then(setBook), [revision, saved]);
+  return book;
 }
 
 function readDetail(
@@ -408,14 +425,15 @@ function readDetail(
   if (runId) void read(() => invoke<RunDetail | null>('run_detail', { runId }), apply);
 }
 
-function TraceDetail({ detail, revision }: { detail: RunDetail; revision: number }) {
+function TraceDetail({ detail, revision, book }: { detail: RunDetail; revision: number; book: PriceBook }) {
   const attempts = detail.modelRequests.flatMap((r) => r.attempts);
+  const scope = detail.binding;
   return (
     <div className="mt-4 flex flex-col gap-3 border-t border-line pt-4">
       <RunControls run={detail.run} controls={detail.controls} />
       <h3 className="text-sm font-semibold text-primary">Trace · {traceState(detail.run, attempts)}</h3>
       <Facts facts={bindingFacts(detail.binding)} />
-      <TaskUsageCard run={detail.run} revision={revision} />
+      <TaskUsageCard run={detail.run} revision={revision} book={book} />
       <TurnContextCard runId={detail.run.id} turn={detail.turn} />
       {detail.approvals.map((approval) => (
         <ApprovalCard key={approval.id} approval={approval} tools={detail.toolCalls} run={detail.run} />
@@ -436,9 +454,13 @@ function TraceDetail({ detail, revision }: { detail: RunDetail; revision: number
           <p className="text-xs font-medium text-primary">
             模型调用 #{request.seq} <span className="text-muted">{requestSources(request, detail.toolCalls)}</span>
           </p>
-          <UsageCard summary={requestUsage(request)} />
+          <UsageCard summary={requestUsage(request, scope, book)} />
           {request.attempts.map((attempt) => (
-            <AttemptCard key={attempt.id} attempt={attempt} />
+            <AttemptCard
+              key={attempt.id}
+              attempt={attempt}
+              cost={attemptCostLines(attemptCost(attempt, scope, book))}
+            />
           ))}
         </div>
       ))}
@@ -770,7 +792,7 @@ export function Facts({ facts }: { facts: [string, string][] }) {
   );
 }
 
-function AttemptCard({ attempt }: { attempt: AttemptView }) {
+function AttemptCard({ attempt, cost }: { attempt: AttemptView; cost: string[] }) {
   const [records, setRecords] = useState<AttemptRecords>();
   const [error, setError] = useState<string>();
   const usage = usageRows(attempt.usage, attempt.state);
@@ -786,6 +808,11 @@ function AttemptCard({ attempt }: { attempt: AttemptView }) {
       <p className="mt-1 text-muted">usage · {usage.source}</p>
       <Facts facts={usage.rows} />
       <p className="mt-1 break-all text-muted empty:hidden">{usage.late}</p>
+      {cost.map((line) => (
+        <p key={line} className="mt-1 break-all text-muted">
+          {line}
+        </p>
+      ))}
       <button type="button" onClick={() => void open()} className="mt-2 text-brand underline">
         查看已保存的请求原文与响应流
       </button>
