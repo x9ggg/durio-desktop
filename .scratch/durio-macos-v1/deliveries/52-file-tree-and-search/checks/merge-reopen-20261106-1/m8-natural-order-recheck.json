@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "verdict": "KILLED",
+  "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+  "baseline": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-fix-52-sweep/Durio-desktop/.scratch/durio-macos-v1/deliveries/52-file-tree-and-search/sweep-fix-2026-11-06/checks/final/baseline/receipt.json",
+    "sha256": "bc11158778aeec82a42559a1544659805b4957613e5ed1db19b2be6a5524447a"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-fix-52-sweep/Durio-desktop/.scratch/durio-macos-v1/deliveries/52-file-tree-and-search/sweep-fix-2026-11-06/checks/final/m8-natural-order/receipt.json",
+    "sha256": "7b6c52cd3116413e34be894fb540d154f9075d39c1f0ae4d879fa43d2e1aa886"
+  },
+  "actualChanges": [
+    "apps/desktop/src-tauri/src/project_files.rs"
+  ],
+  "failureContains": [
+    "assertion `left == right` failed"
+  ],
+  "killedBy": [
+    "project_files::tests::the_tree_lists_one_level_with_folders_first_in_natural_order_showing_dotfiles_but_not_git"
+  ]
+}
