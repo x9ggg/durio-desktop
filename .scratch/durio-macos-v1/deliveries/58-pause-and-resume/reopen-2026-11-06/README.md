@@ -52,5 +52,6 @@
 - `mutator-current-scan.txt`：执行 `mutator --scan --no-coverage`，保留当前位点映射；未重跑外部工具整批。原修正口径的完整工具批次保留在冻结 `70c82114` 的 `checks/b3-58`（共享 target、timeout-factor 60、max-workers 1）。本轮 10 个争议位点以同一计划手工对照判断；其他旧 KILLED 标签不因此冒称已独立复核。
 - `orphans-before-hook.json`：本树 PPID=1 且 cwd 在本树内的孤儿为 0。完整 hook 后 `orphans-after-hook.json` 核验 1 个本树 `crates/platform` 下的孤儿 `sleep`，逐次回读 PID／PPID／启动时间／cwd 后，仅向正 PID 10337 发送 TERM，复查 0；未使用组信号、pkill 或 SIGKILL，未操作 `durio-probe.sh`。
 - 代码提交 **`5159b4ec146e887dbe67306b213e8e0fedd4330b`**；暂存树 **`acbc7161315ab0a0885059bc1ac16dbaf1bfdb57`**。`pre-commit-code-1.txt` 为该提交 hook 的原始输出：`pnpm check` PASS，含协议一致性、格式、类型、clippy、前端 320、Gateway 48、脚本 106，desktop Rust 688 通过／15 忽略，其余 workspace 测试通过。`RUST_TEST_THREADS=8`，复用本票 target；未声称 CI 或原生验收运行。
+- 证据与票据归档提交 `978ca1f3` 的文档 hook PASS。全量 diff check 仅在原始 cargo stdout 的尾空行与嵌套 `mutant.diff` 上报告 whitespace；为保持证据哈希保留原字节。排除这两类原始材料后的作者改动 diff check PASS。
 
 本轮没有新增迁移、协议、共享产品接口或原生验收。未重新运行原生观察；原生／Tier A 限制仍沿用原交付。主题 README、SYNC、父票 47 均保持不变。

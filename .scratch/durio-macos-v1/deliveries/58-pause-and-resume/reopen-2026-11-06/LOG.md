@@ -13,3 +13,4 @@
 - 代码以 `5159b4ec146e887dbe67306b213e8e0fedd4330b` 本地提交，暂存树 `acbc7161315ab0a0885059bc1ac16dbaf1bfdb57`。pre-commit `pnpm check` PASS（`RUST_TEST_THREADS=8`；desktop Rust 688 PASS／15 ignored，前端 320、Gateway 48、脚本 106；其余 workspace 检查通过）。没有签名／冒名 coauthor、推送或主线合并。
 - hook 后收尾仅发现本树 `crates/platform` cwd 下的孤儿 sleep PID 10337；复核同 PID／PPID=1／启动时间／cwd 后发送 TERM，复查本树孤儿为 0。记录在 `orphans-after-hook.json`；没有组信号、pkill、SIGKILL 或 `durio-probe.sh` 操作。
 - 更新责任票的本轮验收证据与剩余诊断边界，State 保持 open、Assignee 保留；不改主题 README／SYNC／其他票或父票 47。原生没有重跑，旧原生及 Tier A 限制继续保留。
+- 归档提交 `978ca1f3` 的文档 hook PASS。对全部新增材料运行 `git diff --cached --check` 时，只在原始 cargo stdout 的尾空行与嵌套 `mutant.diff` 的上下文空白上报告 whitespace；保留原字节，不改写证据。排除这两类原始产物后复核作者改动，diff check PASS。
