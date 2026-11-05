@@ -1,0 +1,7 @@
+{"status":"PASS","documents":{"status":"PASS","checked":[".scratch/durio-macos-v1/issues/59-revoke-and-stop-tree.md"],"failed":[],"excluded":[".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/README.md",".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/repair-2026-11-06/LOG.md",".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/repair-2026-11-06/README.md"]},"checks":"documents only"}
+[codex/p1-fix-59-sweep 8be9c1cb] docs(59): record verified collection repair and retained failures
+ 8 files changed, 1847 insertions(+), 4 deletions(-)
+ create mode 100644 .scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/repair-2026-11-06/checks/code-commit-2-input.json
+ create mode 100644 .scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/repair-2026-11-06/checks/code-commit-result.json
+ create mode 100644 .scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/repair-2026-11-06/checks/orphans-after-hook.json
+ create mode 100644 .scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/repair-2026-11-06/checks/pre-commit-2.txt

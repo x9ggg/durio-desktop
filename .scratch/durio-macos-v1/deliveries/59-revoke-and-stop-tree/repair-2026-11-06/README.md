@@ -67,7 +67,6 @@ macOS 对尚未回收的已退出成员也会报 EPERM。平台新增只读 `exi
 
 ## 本地提交与最终核对
 
-代码提交 `8187b0ac692c7c18e59d65b032d7d50c5d5fffec`。第二次最终 hook 的 [pnpm check 原始输出](checks/pre-commit-2.txt)通过；[提交回执](checks/code-commit-result.json)确认实际 commit tree 与检查前暂存树相同。完整 workspace Rust 测试包含 desktop 693 通过、平台 lib 32 通过、监督器原生 28 通过及其他包／集成测试；既有 ignored 人工用例保持 ignored，不冒充已验证。
+代码提交 `8187b0ac692c7c18e59d65b032d7d50c5d5fffec`。第二次最终 hook 的 [pnpm check 原始输出](checks/pre-commit-2.txt)通过；[提交回执](checks/code-commit-result.json)确认实际 commit tree 与检查前暂存树相同。[票据文档提交 hook](checks/docs-commit-hook.txt)也已通过。完整 workspace Rust 测试包含 desktop 693 通过、平台 lib 32 通过、监督器原生 28 通过及其他包／集成测试；既有 ignored 人工用例保持 ignored，不冒充已验证。
 
 [hook 后本树 PPID=1 / cwd 回读](checks/orphans-after-hook.json)为空；未清理任何未知进程，也未向孤儿发送组信号或 SIGKILL。未推送、未合主线、未写远端或总览。票 59 保持 open，等待协调者整合核对；本次没有待授权动作。
-
