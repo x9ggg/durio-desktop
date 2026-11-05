@@ -3,16 +3,15 @@
 ID: 58
 Type: task
 Status: ready-for-agent
-State: closed
-Resolution: completed（协调者在集成分支核对通过后本地关闭；属本轮授权的技术交付，不代表 P1 用户验收）
+State: open
 Assignee: none
 Blocked by: 57
 Parent: 47
 Stage: P1
 GitHub: none
 GitHub last known: not-created
-Sync: pending（仅本地发布；恢复后按真实映射同步正文、父子及阻塞关系）
-Updated: 2026-11-04（协调者整合核对通过，本地关闭）
+Sync: pending（同步原关闭记录、新复核结果及重开状态）
+Updated: 2026-11-06（按修正口径重开）
 Implementation commits: 1debd1c2, 57f8de58；记录见本票 Delivery record 所在 docs 提交
 
 父规格：[47：P1 创建并运行](47-p1-create-and-run.md)。沿用其已确认范围、领域契约、验证规则与授权边界；编号为本地编号。
@@ -82,3 +81,5 @@ TDD 偏差、首次失败（原生首击崩溃）与限制见 README「偏差、
 - 2026-11-04：整合登记（merger）：合并提交 `2511273` 并入集成分支 `d5fc37b8`（仅文档，无冲突）；本票迁移（`-- 票 58：`，`run_pause`／`run_pause_open`／`run_control`）最终为 `MIGRATIONS` 第 20 条（索引 19，`user_version` 20），位于末尾。
 - 2026-11-04：协调者整合核对通过，本地 closed／completed，清除认领；见 Closeout record。
 - 2026-11-04：关闭后追加事实（协调者）：票 60 合并时 `a_resume_whose_checks_fail_keeps_the_run_paused_until_they_pass` 首轮失败一次（Run Completed 但未写入）。诊断（`deliveries/p1-fix-pause-flake/`）确认根因在测试支撑：子测试进程各自 `cargo build` 监督器，替换父进程正在启动的 `target/debug/durio-supervisor`，命令记为 NotStarted；暂停保持、继续核对与 `write_batch` 先后均正确，不是产品缺陷。修复 `9a519748` 经 `0b2ea416` 并入集成分支（`0ff9ffaf`）。本票不重开。
+
+- 2026-11-06：已冻结批次 `70c82114` 的 `checks/b3-58/mutator-pause.txt` 及逐次输出记录了 `pause.rs:82` 的 `|| → &&` 存活。原基线 `65f557c6` 与当前实现该行相同：空键与超出上限是互斥条件，合并成 AND 会同时放过两类无效请求。应从真实暂停入口固定拒绝行为和边界，逐项判定同票剩余存活与超时标签；现有数据属于旧完整批次，尚未在新候选重新手工运行此变异。 原交付与 Closeout 保留。补测通过且整合核对后再关闭。
