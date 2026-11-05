@@ -1,0 +1,44 @@
+{
+  "argv": [
+    "cargo",
+    "test",
+    "-p",
+    "durio-desktop",
+    "--",
+    "--color",
+    "never",
+    "--exact",
+    "relay::tests::snapshots_merge_field_by_field_and_the_final_report_wins_without_being_added",
+    "relay::tests::classification_covers_whole_json_bodies_failed_streams_and_unreachable_upstreams",
+    "relay::tests::a_request_record_that_cannot_be_saved_is_never_sent_and_closes_the_run",
+    "relay::tests::a_response_that_cannot_be_recorded_leaves_a_gap_and_stops_further_requests",
+    "relay::tests::known_secrets_never_reach_the_core_store_blobs_or_error_summaries",
+    "store::runs::tests::a_finished_attempt_keeps_missing_usage_as_missing_and_reported_usage_as_reported",
+    "run_manager::tests::replay::when_an_event_cannot_be_recorded_no_command_or_model_request_depends_on_it",
+    "run_manager::tests::turns::follow_up_turns_keep_the_task_and_carry_instructions_history_and_frozen_attachments"
+  ],
+  "parser": "cargo",
+  "phase": "green",
+  "inputs": [
+    "apps/desktop/src-tauri/src",
+    "crates",
+    "packages/gateway/src",
+    "packages/protocol/src",
+    "scripts/fake-upstream",
+    "Cargo.toml",
+    "Cargo.lock",
+    "pnpm-lock.yaml"
+  ],
+  "expectedTests": [
+    "relay::tests::snapshots_merge_field_by_field_and_the_final_report_wins_without_being_added",
+    "relay::tests::classification_covers_whole_json_bodies_failed_streams_and_unreachable_upstreams",
+    "relay::tests::a_request_record_that_cannot_be_saved_is_never_sent_and_closes_the_run",
+    "relay::tests::a_response_that_cannot_be_recorded_leaves_a_gap_and_stops_further_requests",
+    "relay::tests::known_secrets_never_reach_the_core_store_blobs_or_error_summaries",
+    "store::runs::tests::a_finished_attempt_keeps_missing_usage_as_missing_and_reported_usage_as_reported",
+    "run_manager::tests::replay::when_an_event_cannot_be_recorded_no_command_or_model_request_depends_on_it",
+    "run_manager::tests::turns::follow_up_turns_keep_the_task_and_carry_instructions_history_and_frozen_attachments"
+  ],
+  "timeoutMs": 900000,
+  "environment": "macOS arm64；本机 Rust stable、钉住的 Node/Pi；假上游（合成凭证）。既有用例（票 44／45／56／60），在本票分支上复跑，作为 AC3／AC4／AC5 的现状证据"
+}

@@ -1,0 +1,32 @@
+{
+  "argv": [
+    "cargo",
+    "test",
+    "-p",
+    "durio-desktop",
+    "--",
+    "--color",
+    "never",
+    "--exact",
+    "run_manager::tests::a_damaged_record_that_still_reads_as_a_record_is_reported_not_shown",
+    "run_manager::tests::a_missing_record_reads_as_missing_but_a_damaged_one_is_reported"
+  ],
+  "parser": "cargo",
+  "phase": "red",
+  "inputs": [
+    "apps/desktop/src-tauri/src",
+    "crates",
+    "packages/gateway/src",
+    "packages/protocol/src",
+    "scripts/fake-upstream",
+    "Cargo.toml",
+    "Cargo.lock",
+    "pnpm-lock.yaml"
+  ],
+  "expectedTests": [
+    "run_manager::tests::a_damaged_record_that_still_reads_as_a_record_is_reported_not_shown",
+    "run_manager::tests::a_missing_record_reads_as_missing_but_a_damaged_one_is_reported"
+  ],
+  "timeoutMs": 900000,
+  "environment": "macOS arm64；本机 Rust stable、钉住的 Node/Pi；假上游（合成凭证）"
+}

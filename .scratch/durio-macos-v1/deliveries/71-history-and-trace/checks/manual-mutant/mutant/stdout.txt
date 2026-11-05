@@ -1,0 +1,32 @@
+
+running 2 tests
+test run_manager::tests::a_missing_record_reads_as_missing_but_a_damaged_one_is_reported ... FAILED
+test run_manager::tests::a_damaged_record_that_still_reads_as_a_record_is_reported_not_shown ... FAILED
+
+failures:
+
+---- run_manager::tests::a_missing_record_reads_as_missing_but_a_damaged_one_is_reported stdout ----
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 99358 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway status: Connected { gateway_instance_id: "01a1ac72-6981-732b-bdc1-c8ebc2f6c9dd", pid: 99372, protocol_version: 10, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+
+thread 'run_manager::tests::a_missing_record_reads_as_missing_but_a_damaged_one_is_reported' (288738069) panicked at apps/desktop/src-tauri/src/run_manager/tests.rs:1284:59:
+called `Result::unwrap()` on an `Err` value: "响应记录读取失败（Blob 4a8e04deb04fbbe36d0586170774e50808b62b79bf32e5ccdeb756ff07e531a8）：No such file or directory (os error 2)"
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- run_manager::tests::a_damaged_record_that_still_reads_as_a_record_is_reported_not_shown stdout ----
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 99548 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway status: Connected { gateway_instance_id: "01a1ac72-69b0-7663-bfa7-62d05dc62a09", pid: 99563, protocol_version: 10, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+[durio] 执行监督器进程组 15597 收束（Run 已结束，执行监督器已收束）：OnTerminate
+
+thread 'run_manager::tests::a_damaged_record_that_still_reads_as_a_record_is_reported_not_shown' (288738068) panicked at apps/desktop/src-tauri/src/run_manager/tests.rs:1320:5:
+a changed output is not shown as what the command printed: Ok(ToolCallRecords { output: None, model_view: Some(ModelViewRecord { model_request_id: "01a1ac72-767e-7400-b09f-74a56c98e33f", attempt_id: "01a1ac72-767e-7400-b09f-74a676862f88", output: "DURIO_WORKSPACE_MARKER\n/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpvsvgx3\nXDG_DATA_HOME=/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpMvhS0a/home/.local/share\nTMPDIR=/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpMvhS0a/tmp/01a1ac72-7464-7438-bedd-066a4d02a12e/\nZDOTDIR=/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpMvhS0a/home\nCOREPACK_HOME=/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpMvhS0a/home/.cache/node/corepack\nPATH=/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpemFymJ/brew/bin:/usr/bin:/bin:/usr/sbin:/sbin\nPWD=/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpvsvgx3\nXDG_STATE_HOME=/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpMvhS0a/home/.local/state\nSHLVL=1\nHOME=/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpMvhS0a/home\nXDG_CONFIG_HOME=/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpMvhS0a/home/.config\nXDG_CACHE_HOME=/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpMvhS0a/home/.cache\n_=/usr/bin/env\n" }) })
+
+
+failures:
+    run_manager::tests::a_damaged_record_that_still_reads_as_a_record_is_reported_not_shown
+    run_manager::tests::a_missing_record_reads_as_missing_but_a_damaged_one_is_reported
+
+test result: FAILED. 0 passed; 2 failed; 0 ignored; 0 measured; 687 filtered out; finished in 4.30s
+

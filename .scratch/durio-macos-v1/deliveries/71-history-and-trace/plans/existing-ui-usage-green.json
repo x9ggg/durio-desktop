@@ -1,0 +1,22 @@
+{
+  "argv": [
+    "apps/desktop/sidecars/node/bin/node",
+    "--test",
+    "--test-reporter=tap",
+    "apps/desktop/src/runView.test.ts"
+  ],
+  "parser": "tap",
+  "phase": "green",
+  "inputs": [
+    "apps/desktop/src",
+    "packages/protocol/src"
+  ],
+  "expectedTests": [
+    "usage shows missing fields as not returned, never as zero",
+    "an interrupted attempt shows its partial usage and says the final usage is unknown",
+    "the final report wins field by field; a field it leaves out keeps the partial value, marked as such",
+    "trace state reports gaps and unfinished records instead of claiming completeness"
+  ],
+  "timeoutMs": 120000,
+  "environment": "macOS arm64；钉住的 Node。既有用例（票 44），作为 AC4 的现状证据"
+}

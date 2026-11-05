@@ -1,0 +1,208 @@
+TAP version 13
+# Subtest: run status names the stage and detail that the host recorded
+ok 1 - run status names the stage and detail that the host recorded
+  ---
+  duration_ms: 23.849958
+  type: 'test'
+  ...
+# Subtest: usage shows missing fields as not returned, never as zero
+ok 2 - usage shows missing fields as not returned, never as zero
+  ---
+  duration_ms: 39.867667
+  type: 'test'
+  ...
+# Subtest: an interrupted attempt shows its partial usage and says the final usage is unknown
+ok 3 - an interrupted attempt shows its partial usage and says the final usage is unknown
+  ---
+  duration_ms: 0.128375
+  type: 'test'
+  ...
+# Subtest: the final report wins field by field; a field it leaves out keeps the partial value, marked as such
+ok 4 - the final report wins field by field; a field it leaves out keeps the partial value, marked as such
+  ---
+  duration_ms: 0.091333
+  type: 'test'
+  ...
+# Subtest: trace state reports gaps and unfinished records instead of claiming completeness
+ok 5 - trace state reports gaps and unfinished records instead of claiming completeness
+  ---
+  duration_ms: 5.877083
+  type: 'test'
+  ...
+# Subtest: attempt labels carry the HTTP status and failure
+ok 6 - attempt labels carry the HTTP status and failure
+  ---
+  duration_ms: 0.2105
+  type: 'test'
+  ...
+# Subtest: output: live text while running, the stored output once the run has ended
+ok 7 - output: live text while running, the stored output once the run has ended
+  ---
+  duration_ms: 6.758833
+  type: 'test'
+  ...
+# Subtest: a reopened view shows the output the host recorded so far until live text arrives
+ok 8 - a reopened view shows the output the host recorded so far until live text arrives
+  ---
+  duration_ms: 0.13575
+  type: 'test'
+  ...
+# Subtest: a submission keeps its idempotency key until the host has received it, and changed content gets a new one
+ok 9 - a submission keeps its idempotency key until the host has received it, and changed content gets a new one
+  ---
+  duration_ms: 0.199166
+  type: 'test'
+  ...
+# Subtest: a submission to the host carries its content, key and the gate decision that let it through
+ok 10 - a submission to the host carries its content, key and the gate decision that let it through
+  ---
+  duration_ms: 0.153625
+  type: 'test'
+  ...
+# Subtest: the host’s reply to a submission: the received run, the original run of a repeat, or a conflict
+ok 11 - the host’s reply to a submission: the received run, the original run of a repeat, or a conflict
+  ---
+  duration_ms: 0.120417
+  type: 'test'
+  ...
+# Subtest: request bodies are shown as formatted JSON when they are JSON
+ok 12 - request bodies are shown as formatted JSON when they are JSON
+  ---
+  duration_ms: 0.102542
+  type: 'test'
+  ...
+# Subtest: only the latest of overlapping reads is applied
+ok 13 - only the latest of overlapping reads is applied
+  ---
+  duration_ms: 0.125542
+  type: 'test'
+  ...
+# Subtest: the composer sends only with input, an available current workspace and a host that can dispatch
+ok 14 - the composer sends only with input, an available current workspace and a host that can dispatch
+  ---
+  duration_ms: 0.068125
+  type: 'test'
+  ...
+# Subtest: the composer sends to the current workspace and says where, or that no folder is open
+ok 15 - the composer sends to the current workspace and says where, or that no folder is open
+  ---
+  duration_ms: 0.075459
+  type: 'test'
+  ...
+# Subtest: the binding facts show the chosen source and the parameters with where they came from
+ok 16 - the binding facts show the chosen source and the parameters with where they came from
+  ---
+  duration_ms: 2.85725
+  type: 'test'
+  ...
+# Subtest: the readiness line states why dispatch is blocked, or which model path is used
+ok 17 - the readiness line states why dispatch is blocked, or which model path is used
+  ---
+  duration_ms: 0.190792
+  type: 'test'
+  ...
+# Subtest: the isolation line says what the startup self-check found and what still works after a failure
+ok 18 - the isolation line says what the startup self-check found and what still works after a failure
+  ---
+  duration_ms: 11.672292
+  type: 'test'
+  ...
+# Subtest: a run row shows status, output and any trace gap
+ok 19 - a run row shows status, output and any trace gap
+  ---
+  duration_ms: 7.470166
+  type: 'test'
+  ...
+# Subtest: saved records render as the request payload and ordered response events
+ok 20 - saved records render as the request payload and ordered response events
+  ---
+  duration_ms: 26.952125
+  type: 'test'
+  ...
+# Subtest: 票 71: a record whose content is gone, one still to come and one never saved read apart
+ok 21 - 票 71: a record whose content is gone, one still to come and one never saved read apart
+  ---
+  duration_ms: 3.544875
+  type: 'test'
+  ...
+# Subtest: trace details are shown only for the selected run
+ok 22 - trace details are shown only for the selected run
+  ---
+  duration_ms: 0.243416
+  type: 'test'
+  ...
+# Subtest: a tool call shows its command, executor, workspace and the requests it came from and went to
+ok 23 - a tool call shows its command, executor, workspace and the requests it came from and went to
+  ---
+  duration_ms: 0.314542
+  type: 'test'
+  ...
+# Subtest: a failed, unknown or unstarted command is never shown as a success
+ok 24 - a failed, unknown or unstarted command is never shown as a success
+  ---
+  duration_ms: 9.971584
+  type: 'test'
+  ...
+# Subtest: a stop request is shown next to how the command actually ended, never instead of it
+ok 25 - a stop request is shown next to how the command actually ended, never instead of it
+  ---
+  duration_ms: 4.805125
+  type: 'test'
+  ...
+# Subtest: 票 59: why the host stopped a command and how its process group was collected are shown beside its real end
+ok 26 - 票 59: why the host stopped a command and how its process group was collected are shown beside its real end
+  ---
+  duration_ms: 0.271875
+  type: 'test'
+  ...
+# Subtest: 票 59: a live run can be stopped once; stopping, ended-by-stop and unsettled collection read apart
+ok 27 - 票 59: a live run can be stopped once; stopping, ended-by-stop and unsettled collection read apart
+  ---
+  duration_ms: 12.922208
+  type: 'test'
+  ...
+# Subtest: a model request names the tool calls whose results it first carried
+ok 28 - a model request names the tool calls whose results it first carried
+  ---
+  duration_ms: 0.148666
+  type: 'test'
+  ...
+# Subtest: the full output and the model view are shown separately, with missing records said as missing
+ok 29 - the full output and the model view are shown separately, with missing records said as missing
+  ---
+  duration_ms: 2.6045
+  type: 'test'
+  ...
+# Subtest: 票 71: a saved output or a delivered result whose record is gone is a missing record, not unsaved or undelivered
+ok 30 - 票 71: a saved output or a delivered result whose record is gone is a missing record, not unsaved or undelivered
+  ---
+  duration_ms: 4.093208
+  type: 'test'
+  ...
+# Subtest: a change batch shows its identity, baseline version and what is protected
+ok 31 - a change batch shows its identity, baseline version and what is protected
+  ---
+  duration_ms: 28.238459
+  type: 'test'
+  ...
+# Subtest: an incomplete baseline is shown as blocked with every unprotected path and why
+ok 32 - an incomplete baseline is shown as blocked with every unprotected path and why
+  ---
+  duration_ms: 0.1605
+  type: 'test'
+  ...
+# Subtest: a batch still capturing, or whose writer ended before its baseline was saved, claims no baseline
+ok 33 - a batch still capturing, or whose writer ended before its baseline was saved, claims no baseline
+  ---
+  duration_ms: 0.080333
+  type: 'test'
+  ...
+1..33
+# tests 33
+# suites 0
+# pass 33
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1256.195416

@@ -1,0 +1,13 @@
+
+running 8 tests
+test relay::tests::classification_covers_whole_json_bodies_failed_streams_and_unreachable_upstreams ... ok
+test relay::tests::snapshots_merge_field_by_field_and_the_final_report_wins_without_being_added ... ok
+test store::runs::tests::a_finished_attempt_keeps_missing_usage_as_missing_and_reported_usage_as_reported ... ok
+test relay::tests::a_response_that_cannot_be_recorded_leaves_a_gap_and_stops_further_requests ... ok
+test relay::tests::a_request_record_that_cannot_be_saved_is_never_sent_and_closes_the_run ... ok
+test relay::tests::known_secrets_never_reach_the_core_store_blobs_or_error_summaries ... ok
+test run_manager::tests::replay::when_an_event_cannot_be_recorded_no_command_or_model_request_depends_on_it ... ok
+test run_manager::tests::turns::follow_up_turns_keep_the_task_and_carry_instructions_history_and_frozen_attachments ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 681 filtered out; finished in 5.10s
+

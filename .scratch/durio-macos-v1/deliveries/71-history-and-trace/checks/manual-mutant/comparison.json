@@ -1,0 +1,6 @@
+{
+  "baseline": ".scratch/durio-macos-v1/deliveries/71-history-and-trace/checks/manual-mutant/baseline-2/receipt.json",
+  "mutant": ".scratch/durio-macos-v1/deliveries/71-history-and-trace/checks/manual-mutant/mutant/receipt.json",
+  "changedInputs": ["apps/desktop/src-tauri/src/run_manager.rs"],
+  "failureContains": ["请求记录"]
+}

@@ -1,0 +1,25 @@
+
+running 2 tests
+test run_manager::tests::a_damaged_record_that_still_reads_as_a_record_is_reported_not_shown has been running for over 60 seconds
+test run_manager::tests::a_missing_record_reads_as_missing_but_a_damaged_one_is_reported has been running for over 60 seconds
+test run_manager::tests::a_damaged_record_that_still_reads_as_a_record_is_reported_not_shown ... FAILED
+test run_manager::tests::a_missing_record_reads_as_missing_but_a_damaged_one_is_reported ... ok
+
+failures:
+
+---- run_manager::tests::a_damaged_record_that_still_reads_as_a_record_is_reported_not_shown stdout ----
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 49602 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway status: Connected { gateway_instance_id: "01a1ac54-6e83-744b-b459-8b0716823db5", pid: 49622, protocol_version: 10, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+[durio] 执行监督器进程组 62841 收束（Run 已结束，执行监督器已收束）：OnTerminate
+
+thread 'run_manager::tests::a_damaged_record_that_still_reads_as_a_record_is_reported_not_shown' (274337607) panicked at apps/desktop/src-tauri/src/run_manager/tests.rs:1320:5:
+a changed output is not shown as what the command printed: Ok(ToolCallRecords { output: Some("TAMPERED OUTPUT"), model_view: Some(ModelViewRecord { model_request_id: "01a1ac54-7866-73ad-b5f0-bd235529e839", attempt_id: "01a1ac54-7866-73ad-b5f0-bd24a16e22a6", output: "DURIO_WORKSPACE_MARKER\n/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpGHp0OM\nXDG_DATA_HOME=/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpXcqm1C/home/.local/share\nTMPDIR=/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpXcqm1C/tmp/01a1ac54-75a8-701f-82ee-50d22fac8003/\nZDOTDIR=/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpXcqm1C/home\nCOREPACK_HOME=/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpXcqm1C/home/.cache/node/corepack\nPATH=/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpjyt3yn/brew/bin:/usr/bin:/bin:/usr/sbin:/sbin\nPWD=/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpGHp0OM\nXDG_STATE_HOME=/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpXcqm1C/home/.local/state\nSHLVL=1\nHOME=/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpXcqm1C/home\nXDG_CONFIG_HOME=/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpXcqm1C/home/.config\nXDG_CACHE_HOME=/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpXcqm1C/home/.cache\n_=/usr/bin/env\n" }) })
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    run_manager::tests::a_damaged_record_that_still_reads_as_a_record_is_reported_not_shown
+
+test result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 686 filtered out; finished in 101.59s
+
