@@ -5,8 +5,9 @@
 //! 每次经中继的模型调用登记一条 ModelRequest 与它的 Attempt；Attempt 只能引用已落盘的 Blob。
 
 use durio_protocol::app::{
-    AttemptState, AttemptUsage, AttemptView, ModelRequestView, ProviderBinding, ReportedUsage,
-    RunDetail, RunFailureStage, RunStatus, RunStopRequest, RunSummary,
+    AttemptState, AttemptUsage, AttemptView, ModelParameters, ModelRequestView, ModelSource,
+    ProviderBinding, ReportedUsage, RunDetail, RunFailureStage, RunStatus, RunStopRequest,
+    RunSummary,
 };
 use rusqlite::{OptionalExtension, params};
 
@@ -227,14 +228,13 @@ impl CoreStore {
     /// 登记同一模型调用的下一次 Attempt（票 70 重试）：编号接续，请求记录沿用第一次的（每次发送的正文相同）。
     pub fn retry_attempt(&mut self, model_request_id: &str) -> Result<AttemptIds, BeginError> {
         let tx = self.conn.transaction()?;
-        let (seq, attempt_no, method, path, request_blob): (i64, i64, String, String, String) = tx
-            .query_row(
-                "SELECT q.seq, a.attempt_no + 1, a.method, a.path, a.request_blob
-                 FROM model_request q JOIN attempt a ON a.model_request_id = q.id
-                 WHERE q.id = ?1 ORDER BY a.attempt_no DESC LIMIT 1",
-                [model_request_id],
-                |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?, r.get(4)?)),
-            )?;
+        let (seq, attempt_no, method, path, request_blob) = tx.query_row(
+            "SELECT q.seq, a.attempt_no + 1, a.method, a.path, a.request_blob
+             FROM model_request q JOIN attempt a ON a.model_request_id = q.id
+             WHERE q.id = ?1 ORDER BY a.attempt_no DESC LIMIT 1",
+            [model_request_id],
+            next_attempt,
+        )?;
         let attempt_id = uuid::Uuid::now_v7().to_string();
         tx.execute(
             "INSERT INTO attempt (id, model_request_id, attempt_no, method, path, state, request_blob, recorded_at)
@@ -651,6 +651,7 @@ fn binding(conn: &rusqlite::Connection, run_id: &str) -> rusqlite::Result<Provid
 
 fn binding_row(r: &rusqlite::Row<'_>) -> rusqlite::Result<ProviderBinding> {
     let (agent_provider, sdk_package, sdk_version, adapter_version) = leading_text_columns(r)?;
+    let (model_source, parameters) = chosen_columns(r)?;
     Ok(ProviderBinding {
         agent_provider,
         sdk_package,
@@ -662,9 +663,16 @@ fn binding_row(r: &rusqlite::Row<'_>) -> rusqlite::Result<ProviderBinding> {
         upstream_base_url: r.get(7)?,
         relay_endpoint: r.get(8)?,
         credential_source: r.get(9)?,
-        model_source: parsed_json(r.get(10)?)?,
-        parameters: parsed_json(r.get(11)?)?,
+        model_source,
+        parameters,
     })
+}
+
+/// Binding 查询的第 11、12 列：受理时选用的来源与交给 Provider 的参数（票 70，旧 Run 为缺失）。
+fn chosen_columns(
+    r: &rusqlite::Row<'_>,
+) -> rusqlite::Result<(Option<ModelSource>, Option<ModelParameters>)> {
+    Ok((parsed_json(r.get(10)?)?, parsed_json(r.get(11)?)?))
 }
 
 /// 该 Run 的模型调用（按序号）及各自的 Attempt。
@@ -751,6 +759,11 @@ fn parse_status(
 }
 
 /// 列里的枚举文本与协议的 serde 名称一致（camelCase）。
+/// 下一次 Attempt 的依据：调用序号、编号与第一次的方法、路径、请求记录。
+fn next_attempt(r: &rusqlite::Row<'_>) -> rusqlite::Result<(i64, i64, String, String, String)> {
+    Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?, r.get(4)?))
+}
+
 /// 记录里的一个结构化值（JSON 文本）。
 fn json<T: serde::Serialize>(value: &T) -> String {
     serde_json::to_string(value).expect("协议值可序列化")

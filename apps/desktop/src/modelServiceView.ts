@@ -67,7 +67,7 @@ function sourceName(source: ModelSource): string {
   return source.kind === 'environment' ? '开发接缝' : `设置修订 ${source.revision ?? '（读取失败）'}`;
 }
 
-/** 本次启动实际选用的模型服务。 */
+/** 新 Run 此刻会选用的模型服务。 */
 export function activeLine(active: ActiveModel): Line {
   switch (active.kind) {
     case 'notConfigured':

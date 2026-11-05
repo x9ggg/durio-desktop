@@ -504,12 +504,7 @@ impl Shared {
         }
         let mut store = self.store().map_err(Unsent::Unrecorded)?;
         if let Some(service_id) = service_id {
-            let state = store
-                .model_service_state(service_id)
-                .map_err(|e| Unsent::Unrecorded(format!("模型服务状态读取失败：{e}")))?;
-            if let Some(reason) = crate::model_service::unusable_state(state) {
-                return Err(Unsent::Refused(reason));
-            }
+            usable(&store, service_id)?;
         }
         let ids = register(&mut store).map_err(|e| {
             Unsent::Unrecorded(match e {
@@ -687,6 +682,17 @@ impl Shared {
 
     fn notify(&self, event: RelayEvent) {
         let _ = self.deps.events.send(event);
+    }
+}
+
+/// 服务此刻仍可发送（启用中）；否则是不发送的原因。
+fn usable(store: &CoreStore, service_id: i64) -> Result<(), Unsent> {
+    let state = store
+        .model_service_state(service_id)
+        .map_err(|e| Unsent::Unrecorded(format!("模型服务状态读取失败：{e}")))?;
+    match crate::model_service::unusable_state(state) {
+        Some(reason) => Err(Unsent::Refused(reason)),
+        None => Ok(()),
     }
 }
 

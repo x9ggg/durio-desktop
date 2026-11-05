@@ -262,7 +262,7 @@ async fn register_toolchain(
     off_main(move || toolchain.register(&selection)).await
 }
 
-/// 模型服务设置（票 69）：最新修订、其命名凭证此刻在钥匙串中的状态与本次启动实际选用的服务。
+/// 模型服务设置（票 69）：最新修订、其命名凭证此刻在钥匙串中的状态与新 Run 此刻会选用的服务（票 70）。
 /// 读钥匙串可能等待系统授权对话框，不在主线程上做。
 #[tauri::command]
 async fn model_settings(host: State<'_, Host>) -> Result<ModelSettingsView, String> {
@@ -289,14 +289,7 @@ async fn change_model_service(
     change: ModelServiceChange,
 ) -> Result<ModelServiceChanged, String> {
     let (runs, model) = (host.runs.clone(), host.model.clone());
-    off_main(move || {
-        let affected_runs = runs.change_model_service(change)?;
-        Ok(ModelServiceChanged {
-            view: model.view()?,
-            affected_runs,
-        })
-    })
-    .await?
+    off_main(move || Host::change_model_service(&runs, &model, change)).await?
 }
 
 #[tauri::command]

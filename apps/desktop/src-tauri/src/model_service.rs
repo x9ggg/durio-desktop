@@ -1,4 +1,5 @@
-//! 单路径模型服务（票 15）：本次启动选用哪个来源、解析出实际发送用的地址、模型与凭证。
+//! 单路径模型服务（票 15）：新 Run 选用哪个来源、解析出实际发送用的地址、模型与凭证引用（票 70：每次受理时选用，
+//! 凭证在每次实际发送前按引用重读）。
 //!
 //! - 已保存的设置（票 69）：非秘密设置在核心库，凭证按命名引用经 ④ 凭证库接缝（登录钥匙串）由宿主读取。
 //! - P0 的开发接缝：`DURIO_MODEL_*` 环境变量，只保存变量名，值只由宿主解析。设置了任何一项即选用它。
@@ -34,7 +35,7 @@ pub const ADAPTER_LIMITS: ModelLimits = ModelLimits {
 /// 开发接缝：读取一个环境变量。
 pub type Environment = Box<dyn Fn(&str) -> Option<String> + Send + Sync>;
 
-/// 本次启动选用模型服务所需的来源。
+/// 选用模型服务、读取凭证所需的来源。
 pub struct ModelSources {
     pub environment: Environment,
     /// ④ 凭证库接缝。
@@ -110,24 +111,30 @@ pub fn select(
             active: ActiveModel::NotConfigured,
             service: Ok(None),
         },
-        Ok(Some(saved)) if saved.state == ModelServiceState::Deleted => Selected {
-            active: ActiveModel::NotConfigured,
-            service: Ok(None),
-        },
-        Ok(Some(saved)) => chosen(
-            ModelSource::Settings {
-                revision: Some(saved.revision),
-            },
-            match unusable_state(saved.state) {
-                Some(reason) => Err(reason.to_owned()),
-                None => ModelService::from_settings(&saved, sources),
-            },
-        ),
+        Ok(Some(saved)) => from_saved(&saved, sources),
         Err(e) => chosen(
             ModelSource::Settings { revision: None },
             Err(format!("无法读取已保存的模型服务设置：{e}")),
         ),
     }
+}
+
+/// 已保存的最新修订：已删除的服务等同未配置；停用或撤权的不读凭证。
+fn from_saved(saved: &SavedModelSettings, sources: &ModelSources) -> Selected {
+    if saved.state == ModelServiceState::Deleted {
+        return Selected {
+            active: ActiveModel::NotConfigured,
+            service: Ok(None),
+        };
+    }
+    let service = match unusable_state(saved.state) {
+        Some(reason) => Err(reason.to_owned()),
+        None => ModelService::from_settings(saved, sources),
+    };
+    let source = ModelSource::Settings {
+        revision: Some(saved.revision),
+    };
+    chosen(source, service)
 }
 
 /// 服务的使用状态为何不能发送；启用时为 None。新 Run 的选用与中继的最终发送判定共用这一说明（票 70）。

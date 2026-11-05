@@ -69,12 +69,7 @@ impl CoreStore {
         if state == ModelServiceState::Deleted {
             return Ok(Err(ServiceUnchanged::Deleted));
         }
-        let (action, next) = match change {
-            ModelServiceChange::Disable => ("disable", ModelServiceState::Disabled),
-            ModelServiceChange::Enable => ("enable", ModelServiceState::Enabled),
-            ModelServiceChange::Revoke => ("revoke", ModelServiceState::Revoked),
-            ModelServiceChange::Delete => ("delete", ModelServiceState::Deleted),
-        };
+        let (action, next) = recorded_as(change);
         if next != state {
             tx.execute(
                 "INSERT INTO model_service_change (service_id, action, changed_at) VALUES (?1, ?2, ?3)",
@@ -92,6 +87,31 @@ impl CoreStore {
     }
 }
 
+/// 一次变更记下的动作与它带来的状态。
+fn recorded_as(change: ModelServiceChange) -> (&'static str, ModelServiceState) {
+    match change {
+        ModelServiceChange::Disable => ("disable", ModelServiceState::Disabled),
+        ModelServiceChange::Enable => ("enable", ModelServiceState::Enabled),
+        ModelServiceChange::Revoke => ("revoke", ModelServiceState::Revoked),
+        ModelServiceChange::Delete => ("delete", ModelServiceState::Deleted),
+    }
+}
+
+/// 修订行：（修订、保存时刻、服务）与设置。
+type RevisionRow = ((i64, i64, i64), ModelSettings);
+
+fn revision_row(r: &rusqlite::Row<'_>) -> rusqlite::Result<RevisionRow> {
+    Ok((
+        (r.get(0)?, r.get(1)?, r.get(6)?),
+        ModelSettings {
+            label: r.get(2)?,
+            base_url: r.get(3)?,
+            model_id: r.get(4)?,
+            credential_name: r.get(5)?,
+        },
+    ))
+}
+
 /// 最新修订及其服务的使用状态。
 fn latest(conn: &rusqlite::Connection) -> rusqlite::Result<Option<SavedModelSettings>> {
     let found = conn
@@ -99,17 +119,7 @@ fn latest(conn: &rusqlite::Connection) -> rusqlite::Result<Option<SavedModelSett
             "SELECT revision, saved_at, label, base_url, model_id, credential_name, service_id
              FROM model_settings ORDER BY revision DESC LIMIT 1",
             [],
-            |r| {
-                Ok((
-                    (r.get(0)?, r.get(1)?, r.get(6)?),
-                    ModelSettings {
-                        label: r.get(2)?,
-                        base_url: r.get(3)?,
-                        model_id: r.get(4)?,
-                        credential_name: r.get(5)?,
-                    },
-                ))
-            },
+            revision_row,
         )
         .optional()?;
     found

@@ -110,23 +110,36 @@ function Current(props: { view: NonNullable<Shown['current']>; onChange: (change
       <Line {...view.active} />
       <p className="mt-1 text-xs text-muted">{view.saved}</p>
       <Line {...view.credential} />
-      {view.service && <Line {...view.service} />}
+      <ServiceState line={view.service} />
       {view.pending && <p className="text-sm text-active">{view.pending}</p>}
-      {view.actions.length > 0 && (
-        <div className="flex flex-wrap gap-2">
-          {view.actions.map((action) => (
-            <button
-              key={action.change}
-              type="button"
-              disabled={action.disabled}
-              onClick={() => props.onChange(action.change)}
-              className="rounded-md border border-line px-3 py-1 text-sm text-primary disabled:opacity-50"
-            >
-              {action.label}
-            </button>
-          ))}
-        </div>
-      )}
+      <ServiceActions actions={view.actions} onChange={props.onChange} />
+    </div>
+  );
+}
+
+/** 服务的使用状态；从未保存设置时没有服务。 */
+function ServiceState({ line }: { line: NonNullable<Shown['current']>['service'] }) {
+  return line ? <Line {...line} /> : null;
+}
+
+/** 此刻可做的使用状态变更（票 70）；没有可做的变更时为空。 */
+function ServiceActions(props: {
+  actions: NonNullable<Shown['current']>['actions'];
+  onChange: (change: ModelServiceChange) => void;
+}) {
+  return (
+    <div className="flex flex-wrap gap-2 empty:hidden">
+      {props.actions.map((action) => (
+        <button
+          key={action.change}
+          type="button"
+          disabled={action.disabled}
+          onClick={() => props.onChange(action.change)}
+          className="rounded-md border border-line px-3 py-1 text-sm text-primary disabled:opacity-50"
+        >
+          {action.label}
+        </button>
+      ))}
     </div>
   );
 }

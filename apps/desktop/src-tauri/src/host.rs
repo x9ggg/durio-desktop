@@ -5,7 +5,9 @@ use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 
 use durio_platform::Platform;
-use durio_protocol::app::{GatewayStatusUpdate, StartupReport};
+use durio_protocol::app::{
+    GatewayStatusUpdate, ModelServiceChange, ModelServiceChanged, StartupReport,
+};
 use tokio::sync::watch;
 
 use crate::blob_store::BlobStore;
@@ -103,6 +105,19 @@ pub struct Host {
 }
 
 impl Host {
+    /// 变更模型服务的使用状态（票 70）：由 Run 编排在发送边界生效，再读回设置交给界面。
+    pub fn change_model_service(
+        runs: &Arc<RunManager>,
+        model: &ModelConfig,
+        change: ModelServiceChange,
+    ) -> Result<ModelServiceChanged, String> {
+        let affected_runs = runs.change_model_service(change)?;
+        Ok(ModelServiceChanged {
+            view: model.view()?,
+            affected_runs,
+        })
+    }
+
     /// 取得应用数据区独占权并启动宿主。另一个实例占用数据区时，本实例尚未打开核心库或拉起 Gateway，
     /// 打印原因后以退出码 1 退出（Tauri 会把 setup 返回的错误变成 abort，所以不经错误返回）。
     pub async fn launch(
@@ -647,6 +662,31 @@ mod tests {
                 path.display()
             );
         }
+    }
+
+    /// 票 70：界面的使用状态变更经宿主入口生效，交回变更后的设置；没有设置时不变更并说明原因。
+    #[tokio::test]
+    async fn a_service_change_through_the_host_returns_the_settings_it_left() {
+        use durio_protocol::app::{ActiveModel, ModelServiceState};
+        let data = tempfile::tempdir().unwrap();
+        let host = launch_after_saving(data.path(), Ok(SECRET)).await;
+
+        let changed =
+            Host::change_model_service(&host.runs, &host.model, ModelServiceChange::Disable)
+                .unwrap();
+
+        assert_eq!(changed.affected_runs, Vec::<String>::new());
+        assert_eq!(
+            changed.view.saved.as_ref().map(|s| s.state),
+            Some(ModelServiceState::Disabled)
+        );
+        assert!(matches!(changed.view.active, ActiveModel::Unusable { .. }));
+        Host::change_model_service(&host.runs, &host.model, ModelServiceChange::Delete).unwrap();
+        let refused =
+            Host::change_model_service(&host.runs, &host.model, ModelServiceChange::Enable)
+                .unwrap_err();
+        assert!(refused.contains("已删除"), "{refused}");
+        host.shutdown().await;
     }
 
     #[tokio::test]
