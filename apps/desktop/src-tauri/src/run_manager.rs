@@ -657,16 +657,21 @@ impl RunManager {
             retry: deps.retry,
         })
         .await?;
-        // 上次运行时仍待批的审批：原操作已不在等待，不转成批准（票 08、票 10）；仍未结束的暂停随原执行结束（票 58）。
+        // 上次运行时仍待批的审批：原操作已不在等待，不转成批准（票 08、票 10）；仍未结束的暂停随原执行结束（票 58）；
+        // 仍在进行的模型调用记为未记录（票 71）。
         let staled = CoreStore::lock(&deps.store).and_then(|mut s| {
             let mut stale = || -> rusqlite::Result<()> {
                 s.stale_pending_approvals(RESTARTED)?;
+                // 票 71：中继随上次进程结束，它仍在进行的模型调用记为未记录，不再显示为进行中。
+                s.abandon_attempts_left_by_last_run()?;
                 s.end_pauses_left_by_last_run()
             };
             stale().map_err(|e| e.to_string())
         });
         if let Err(e) = staled {
-            eprintln!("[durio] 没能把上次待批的审批记为过时、结束遗留的暂停：{e}");
+            eprintln!(
+                "[durio] 没能把上次待批的审批记为过时、遗留的模型调用记为未记录、结束遗留的暂停：{e}"
+            );
         }
         let status = deps.gateway.status();
         let manager = Arc::new(Self {
@@ -2876,11 +2881,11 @@ impl RunManager {
         tokio::spawn(answer_tool_read(stream, Err(refusal)));
     }
 
-    /// 交付已核对的输出：在阻塞线程上读出 Blob，再写给 Gateway。读不出来时结果无法交付：先回复拒绝原因，
-    /// 再按缺口停止该 Run（停止会收束本任务，所以先回复）。
+    /// 交付已核对的输出：在阻塞线程上读出 Blob 并核对内容与标识（票 71），再写给 Gateway。读不出来或内容不符时结果
+    /// 无法交付：先回复拒绝原因，再按缺口停止该 Run（停止会收束本任务，所以先回复）。
     async fn deliver_output(self: Arc<Self>, run_id: String, blob_id: String, stream: UnixStream) {
         let (blobs, id) = (self.blobs.clone(), blob_id.clone());
-        let read = tokio::task::spawn_blocking(move || blobs.get(&id))
+        let read = tokio::task::spawn_blocking(move || blobs.get_verified(&id))
             .await
             .expect("读取 Blob 的阻塞任务不会 panic");
         match read {

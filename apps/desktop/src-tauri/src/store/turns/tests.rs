@@ -452,7 +452,8 @@ fn upgrading_keeps_earlier_runs_as_tasks_with_unrecorded_context_that_can_still_
     let earlier = accept(&mut old, "old-run");
     completed(&mut old, "old-run", "OLD_REPLY");
     old.store.inject_failure_for_test(&format!(
-        "DROP TABLE model_service_change; DROP TABLE model_service; ALTER TABLE model_settings DROP COLUMN service_id;
+        "ALTER TABLE attempt DROP COLUMN late_usage; ALTER TABLE attempt DROP COLUMN abandoned_at;
+         DROP TABLE model_service_change; DROP TABLE model_service; ALTER TABLE model_settings DROP COLUMN service_id;
          ALTER TABLE run DROP COLUMN model_source; ALTER TABLE run DROP COLUMN model_parameters;
          DROP TABLE repair_grant; DROP TABLE verification_gap_acceptance; DROP TABLE verification_confirmation;
          DROP TABLE verification_check; DROP TABLE verification_plan;

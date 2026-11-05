@@ -809,6 +809,71 @@ mod tests {
         host.shutdown().await;
     }
 
+    /// 票 71（Q2）：上次运行时仍在进行的模型调用，中继已随宿主退出：重启后记为未记录，不再显示为进行中。
+    #[tokio::test]
+    async fn a_model_call_still_in_flight_when_the_app_last_stopped_reads_as_unrecorded_after_a_restart()
+     {
+        use durio_protocol::app::AttemptState;
+        let data = tempfile::tempdir().unwrap();
+        let project = tempfile::tempdir().unwrap();
+        {
+            let area = Arc::new(AppDataArea::acquire(data.path()).unwrap());
+            let (mut store, _) = CoreStore::open(area.clone()).unwrap();
+            let workspace = store
+                .register_workspace(project.path().to_str().unwrap())
+                .unwrap();
+            let binding = durio_protocol::app::ProviderBinding {
+                agent_provider: "pi-sdk".into(),
+                sdk_package: "pkg".into(),
+                sdk_version: "1".into(),
+                adapter_version: "1".into(),
+                model_service: "svc".into(),
+                model_id: "m".into(),
+                protocol: "openai-responses".into(),
+                upstream_base_url: "http://127.0.0.1:1/v1".into(),
+                relay_endpoint: "http://127.0.0.1:2/runs/r/v1".into(),
+                credential_source: None,
+                model_source: None,
+                parameters: None,
+            };
+            store
+                .accept_run(crate::store::NewRun {
+                    run_id: "r",
+                    workspace_id: &workspace.id,
+                    input: "hi",
+                    binding: &binding,
+                })
+                .unwrap();
+            let request = crate::blob_store::BlobStore::new(area.clone())
+                .put(b"{}", "application/json")
+                .unwrap();
+            let ids = store
+                .begin_attempt("r", "POST", "/responses", &request, &[])
+                .unwrap();
+            store.mark_attempt_sent(&ids.attempt_id).unwrap();
+            drop(store);
+            area.exit_cleanly();
+        }
+
+        let Launched::Ready(host) = Host::start(
+            Arc::new(AppDataArea::reacquire(data.path()).unwrap()),
+            GatewayLaunch::development,
+            SupervisorLaunch::development(data.path().join("cache/exec")),
+            ModelSources::unconfigured(),
+            Box::new(|_| {}),
+        )
+        .await
+        .unwrap() else {
+            panic!("a ready store starts the host");
+        };
+
+        let detail = host.runs.run_detail("r").unwrap().unwrap();
+        let attempt = &detail.model_requests[0].attempts[0];
+        assert_eq!(attempt.state, AttemptState::Unrecorded);
+        assert_eq!(attempt.ended_at, None, "no end is made up");
+        host.shutdown().await;
+    }
+
     /// 票 58：上次运行时仍未结束的暂停，原执行已随宿主退出：重启后不显示为已暂停，继续答复需要重建、不另建 Run。
     #[tokio::test]
     async fn a_pause_left_open_when_the_app_last_stopped_ends_on_restart_and_asks_for_a_rebuild() {

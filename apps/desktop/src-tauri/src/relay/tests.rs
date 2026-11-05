@@ -1253,6 +1253,80 @@ fn snapshots_merge_field_by_field_and_the_final_report_wins_without_being_added(
     assert_eq!(usage.snapshot.unwrap().output_tokens, Some(2));
 }
 
+/// 票 71（Q1 裁定 A）：首个终止事件是可信终值，状态也以它为准。之后到的 usage——重复的终止事件、修正过的终止事件、
+/// 其他带 usage 的事件——按收到顺序另存为迟到报告，不改写终值、不并入快照；与终值逐字段相同的重复不计入。
+#[test]
+fn usage_after_the_first_terminal_event_is_kept_apart_and_never_rewrites_the_final_report() {
+    let redactor = Redactor::default();
+    let first = r#"{"response":{"status":"completed","usage":{"input_tokens":5,"output_tokens":3,"total_tokens":8}}}"#;
+    let events = [
+        (
+            "response.in_progress",
+            r#"{"response":{"usage":{"input_tokens":5,"output_tokens":1}}}"#,
+        ),
+        ("response.completed", first),
+        ("response.completed", first),
+        (
+            "response.completed",
+            r#"{"response":{"status":"completed","usage":{"output_tokens":4,"total_tokens":9}}}"#,
+        ),
+        (
+            "response.in_progress",
+            r#"{"response":{"usage":{"output_tokens":6}}}"#,
+        ),
+        ("response.failed", r#"{"response":{"status":"failed"}}"#),
+    ];
+
+    let (state, usage, error) = classify(&record(Some(200), &events, None), true, &redactor);
+
+    assert_eq!(
+        (state, error),
+        (AttemptState::Completed, None),
+        "the first terminal event decides"
+    );
+    let last = usage.final_report.unwrap();
+    assert_eq!(
+        (
+            last.source.as_str(),
+            last.input_tokens,
+            last.output_tokens,
+            last.total_tokens
+        ),
+        ("response.completed", Some(5), Some(3), Some(8)),
+        "a later terminal event does not rewrite the trusted final report"
+    );
+    let snapshot = usage.snapshot.unwrap();
+    assert_eq!(
+        (snapshot.output_tokens, snapshot.input_tokens),
+        (Some(1), Some(5)),
+        "the snapshot is what came before the final report"
+    );
+    let late = usage.late.expect("late reports are kept");
+    let raw: serde_json::Value = serde_json::from_str(&late.raw).unwrap();
+    assert_eq!(
+        raw,
+        serde_json::json!([
+            { "source": "response.completed", "usage": { "output_tokens": 4, "total_tokens": 9 } },
+            { "source": "response.in_progress", "usage": { "output_tokens": 6 } }
+        ]),
+        "in arrival order with their sources; the repeat equal to the final report is not a revision"
+    );
+    assert_eq!(
+        (
+            late.source.as_str(),
+            late.input_tokens,
+            late.output_tokens,
+            late.total_tokens
+        ),
+        ("response.in_progress", None, Some(6), None),
+        "the last late report's own fields, merged with nothing"
+    );
+
+    // 只有与终值相同的重复：没有迟到报告。
+    let (_, usage, _) = classify(&record(Some(200), &events[1..3], None), true, &redactor);
+    assert_eq!(usage.late, None);
+}
+
 // ---- 票 45：工具调用的来源与结果门控 ----
 
 #[tokio::test]

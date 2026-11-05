@@ -2555,11 +2555,15 @@ async fn when_the_host_cannot_read_back_the_saved_output_nothing_follows_the_com
     assert!(gap.contains("injected blob read failure"), "{gap}");
 }
 
+/// 票 71（裁定）：宿主交出之前就核对内容与标识，不符时拒绝交出并记缺口，不靠 Gateway 事后发现。
 #[tokio::test]
 async fn output_that_does_not_match_its_blob_is_never_given_to_pi() {
     let gap =
         an_undeliverable_tool_output_stops_the_run(crate::blob_store::GetFault::Corrupt).await;
-    assert!(gap.contains("哈希"), "{gap}");
+    assert!(
+        gap.contains("工具输出读取失败") && gap.contains("内容与标识不符"),
+        "the host refuses it before handing it over: {gap}"
+    );
 }
 
 #[tokio::test]

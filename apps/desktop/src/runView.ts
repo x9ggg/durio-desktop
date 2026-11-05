@@ -72,7 +72,7 @@ const COUNTS: [string, Count][] = [
  * usage 各字段：以最终报告为准；最终报告没有的字段显示累计快照里的已知值并标为部分；都没有则「未返回」，不显示为 0。
  * 没有最终报告时说明最终用量未知，不把已知的部分值说成服务商未返回。
  */
-export function usageRows(usage: AttemptUsage): { source: string; rows: [string, string][] } {
+export function usageRows(usage: AttemptUsage): { source: string; rows: [string, string][]; late: string | null } {
   const { finalReport, snapshot } = usage;
   const value = (field: Count) => {
     const final = finalReport?.[field];
@@ -83,12 +83,19 @@ export function usageRows(usage: AttemptUsage): { source: string; rows: [string,
   let source = '服务商未返回 usage';
   if (finalReport) source = `最终 usage · 来源：${finalReport.source}`;
   else if (snapshot) source = `最终用量未知 · 已知部分值来自累计快照 ${snapshot.source}`;
-  return { source, rows: COUNTS.map(([label, field]) => [label, value(field)]) };
+  return { source, rows: COUNTS.map(([label, field]) => [label, value(field)]), late: lateLine(usage.late) };
+}
+
+/** 首个终止事件之后才到的 usage（票 71）：单列为未采用，原值与来源照录，不进入上面的各字段。 */
+function lateLine(late: ReportedUsage | null): string | null {
+  if (!late) return null;
+  return `迟到报告（未采用：不改写上面的值，不计入汇总）· 最后一次来自 ${late.source} · 原值 ${late.raw}`;
 }
 
 /** Trace 的记录状态：有缺口时先说缺口，不宣称完整。 */
 export function traceState(run: RunSummary, attempts: AttemptView[]): string {
   if (run.traceGap !== null) return `记录缺口：${run.traceGap}`;
+  if (attempts.some((a) => a.state === 'unrecorded')) return '记录缺口：有模型调用在宿主退出时仍在进行，结束事实未记录';
   if (attempts.some((a) => a.state === 'inFlight')) return '记录中';
   if (run.modelRequestCount === 0) return '没有模型调用记录';
   return `已记录 ${run.modelRequestCount} 次模型调用`;
@@ -101,6 +108,7 @@ const ATTEMPT: Record<AttemptState, string> = {
   httpError: 'HTTP 错误',
   streamInterrupted: '响应流中断',
   upstreamUnreachable: '无法连接上游',
+  unrecorded: '未记录：宿主退出时仍在进行，结束事实、响应与 usage 均未知',
 };
 
 export function attemptLabel(attempt: AttemptView): string {

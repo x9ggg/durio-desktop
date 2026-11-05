@@ -83,7 +83,7 @@ const attempt = (over: Partial<AttemptView> = {}): AttemptView => ({
   sentAt: 1,
   httpStatus: 200,
   endedAt: 2,
-  usage: { finalReport: null, snapshot: null },
+  usage: { finalReport: null, snapshot: null, late: null },
   error: null,
   hasResponseRecord: true,
   ...over,
@@ -103,14 +103,18 @@ test('run status names the stage and detail that the host recorded', () => {
 });
 
 test('usage shows missing fields as not returned, never as zero', () => {
-  const missing = usageRows({ finalReport: null, snapshot: null });
+  const missing = usageRows({ finalReport: null, snapshot: null, late: null });
   assert.equal(missing.source, '服务商未返回 usage');
   assert.ok(missing.rows.every(([, value]) => value === '未返回'));
 
-  const reported = usageRows({ finalReport: reportedUsage({ inputTokens: 5, outputTokens: 0 }), snapshot: null });
+  const reported = usageRows({
+    finalReport: reportedUsage({ inputTokens: 5, outputTokens: 0 }),
+    snapshot: null,
+    late: null,
+  });
   assert.equal(reported.source, '最终 usage · 来源：response.completed');
   assert.equal(
-    usageRows({ finalReport: reportedUsage({ source: 'response body' }), snapshot: null }).source,
+    usageRows({ finalReport: reportedUsage({ source: 'response body' }), snapshot: null, late: null }).source,
     '最终 usage · 来源：response body',
   );
   assert.deepEqual(reported.rows.slice(0, 3), [
@@ -124,6 +128,7 @@ test('an interrupted attempt shows its partial usage and says the final usage is
   const partial = usageRows({
     finalReport: null,
     snapshot: reportedUsage({ source: 'response.in_progress', inputTokens: 5, outputTokens: 1, totalTokens: 6 }),
+    late: null,
   });
   assert.equal(partial.source, '最终用量未知 · 已知部分值来自累计快照 response.in_progress');
   assert.deepEqual(partial.rows, [
@@ -139,6 +144,7 @@ test('the final report wins field by field; a field it leaves out keeps the part
   const merged = usageRows({
     finalReport: reportedUsage({ outputTokens: 3, totalTokens: 8, cachedInputTokens: 0 }),
     snapshot: reportedUsage({ source: 'response.in_progress', inputTokens: 5, outputTokens: 1, totalTokens: 6 }),
+    late: null,
   });
   assert.equal(merged.source, '最终 usage · 来源：response.completed');
   assert.deepEqual(merged.rows, [
@@ -148,6 +154,31 @@ test('the final report wins field by field; a field it leaves out keeps the part
     ['其中推理', '未返回'],
     ['合计', '8'],
   ]);
+});
+
+test('票 71: late reports are listed apart as not adopted and change none of the values', () => {
+  const finalReport = reportedUsage({ outputTokens: 3, totalTokens: 8 });
+  const late = reportedUsage({
+    source: 'response.in_progress',
+    raw: '[{"source":"response.completed","usage":{"output_tokens":4}}]',
+    outputTokens: 6,
+  });
+  const shown = usageRows({ finalReport, snapshot: null, late });
+  assert.deepEqual(shown.rows, usageRows({ finalReport, snapshot: null, late: null }).rows);
+  assert.equal(
+    shown.late,
+    '迟到报告（未采用：不改写上面的值，不计入汇总）· 最后一次来自 response.in_progress · 原值 [{"source":"response.completed","usage":{"output_tokens":4}}]',
+  );
+  assert.equal(usageRows({ finalReport, snapshot: null, late: null }).late, null);
+});
+
+test('票 71: a model call left in flight by the last run reads as unrecorded, never as still recording', () => {
+  const left = attempt({ state: 'unrecorded', httpStatus: null, endedAt: null, hasResponseRecord: false });
+  assert.equal(attemptLabel(left), '未记录：宿主退出时仍在进行，结束事实、响应与 usage 均未知');
+  assert.equal(
+    traceState(run({ status: { state: 'failed', stage: 'gateway', detail: 'x' } }), [left]),
+    '记录缺口：有模型调用在宿主退出时仍在进行，结束事实未记录',
+  );
 });
 
 test('trace state reports gaps and unfinished records instead of claiming completeness', () => {

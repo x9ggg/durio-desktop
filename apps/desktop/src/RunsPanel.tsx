@@ -781,6 +781,7 @@ function AttemptCard({ attempt }: { attempt: AttemptView }) {
       <ErrorLine error={attempt.error ?? undefined} />
       <p className="mt-1 text-muted">usage · {usage.source}</p>
       <Facts facts={usage.rows} />
+      <p className="mt-1 break-all text-muted empty:hidden">{usage.late}</p>
       <button type="button" onClick={() => void open()} className="mt-2 text-brand underline">
         查看已保存的请求原文与响应流
       </button>

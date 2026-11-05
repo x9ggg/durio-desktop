@@ -13,6 +13,8 @@
 //   sse-empty    SSE 头之后只有一条注释，随即正常结束（首帧前 EOF）
 //   sse-half     发出文本增量后写出半个事件帧，随即正常结束（不是断开连接）
 //   reply-only   与 ok 相同；排在所有场景之前，后续 Turn 用它覆盖历史输入里的其他标记
+//   late-usage   与 ok 相同，但 completed 之后再原样重复一次 completed，接着发出 usage 不同的 completed 与一条带 usage
+//                的 in_progress（票 71：首个终止事件之后迟到的 usage）
 //
 // 票 70：`upstreamKey` 可以是逗号分隔的几把合成凭证（凭证轮换的场景），任一把都通过认证。
 //
@@ -339,6 +341,7 @@ export const SCENARIOS = [
   'echo-key',
   'sse-empty',
   'sse-half',
+  'late-usage',
 ];
 
 const messageWith = (text) => ({
@@ -517,7 +520,14 @@ function textStream(res, scenario, text) {
   ev('response.output_text.delta', delta);
   if (scenario === 'sse-half') return res.end('event: response.output_text.delta\ndata: {"delta":"TRUNC');
   ev('response.output_item.done', { output_index: 0, item: reply });
-  ev('response.completed', { response: completedResponse(scenario, reply) });
+  const completed = { response: completedResponse(scenario, reply) };
+  ev('response.completed', completed);
+  if (scenario === 'late-usage') {
+    ev('response.completed', completed);
+    const revised = { ...completed.response, usage: { output_tokens: 4, total_tokens: 9 } };
+    ev('response.completed', { response: revised });
+    ev('response.in_progress', { response: { ...completed.response, usage: { output_tokens: 6 } } });
+  }
   return res.end();
 }
 

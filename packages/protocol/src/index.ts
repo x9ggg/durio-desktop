@@ -1,6 +1,6 @@
 // 由 crates/protocol 生成，勿手改；更新请运行 `pnpm protocol:gen`。
 
-export const PROTOCOL_VERSION = 10;
+export const PROTOCOL_VERSION = 11;
 export const ENV_SOCKET = "DURIO_CONTROL_SOCKET";
 export const ENV_TOKEN = "DURIO_CONTROL_TOKEN";
 export const ENV_INSTANCE = "DURIO_GATEWAY_INSTANCE";
@@ -935,7 +935,7 @@ error: string | null,
  */
 hasResponseRecord: boolean, };
 
-export type AttemptState = "inFlight" | "completed" | "upstreamFailed" | "httpError" | "streamInterrupted" | "upstreamUnreachable";
+export type AttemptState = "inFlight" | "completed" | "upstreamFailed" | "httpError" | "streamInterrupted" | "upstreamUnreachable" | "unrecorded";
 
 /**
  * 一次 shell ToolCall（Host Tool Execution），从核心库读取。
@@ -1946,7 +1946,13 @@ finalReport: ReportedUsage | null,
  * 最终报告之外的累计快照（如 `response.in_progress`），按收到顺序逐字段合并：
  * 后到的值覆盖先到的，未携带的字段保留先前的已知值。None 表示没有快照。
  */
-snapshot: ReportedUsage | null, };
+snapshot: ReportedUsage | null, 
+/**
+ * 票 71：首个终止事件之后才到的 usage（含重复的终止事件），未采用：不改写最终报告、不参与汇总。原值是各次报告
+ * `[{"source": …, "usage": …}]`，按收到顺序；与最终报告逐字段相同的不计入。计数为其中最后一次报告自身的字段
+ * （不与最终报告或彼此合并）。None 表示没有迟到报告。
+ */
+late: ReportedUsage | null, };
 
 /**
  * 服务商报告的 usage：原值与来源一并保留。单个字段为 None 表示服务商未返回该字段，不是 0。

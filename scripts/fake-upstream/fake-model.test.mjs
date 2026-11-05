@@ -90,6 +90,25 @@ test('the default stream ends with response.completed whose usage is final, afte
   }
 });
 
+test('票 71: the late-usage stream repeats its completion, then revises it and reports usage once more', async () => {
+  const fake = await startFakeModel({ upstreamKey: KEY });
+  try {
+    const events = sseEvents((await post(fake.port, ask('durio-fake:late-usage'))).text);
+    const first = events.findIndex((e) => e.type === 'response.completed');
+    assert.deepEqual(events[first].response.usage, fake.usage, 'the first completion carries the real usage');
+    const after = events.slice(first + 1);
+    assert.deepEqual(
+      after.map((e) => e.type),
+      ['response.completed', 'response.completed', 'response.in_progress'],
+    );
+    assert.deepEqual(after[0], events[first], 'an exact repeat');
+    assert.deepEqual(after[1].response.usage, { output_tokens: 4, total_tokens: 9 });
+    assert.deepEqual(after[2].response.usage, { output_tokens: 6 });
+  } finally {
+    await fake.close();
+  }
+});
+
 test('a wrong key is refused', async () => {
   const fake = await startFakeModel({ upstreamKey: KEY });
   try {

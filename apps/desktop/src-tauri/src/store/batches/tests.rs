@@ -243,7 +243,8 @@ fn upgrading_the_previous_core_store_keeps_its_runs_and_makes_up_no_baseline() {
     let mut old = fx();
     accept(&mut old, "old-run");
     old.store.inject_failure_for_test(&format!(
-        "DROP TABLE model_service_change; DROP TABLE model_service; ALTER TABLE model_settings DROP COLUMN service_id;
+        "ALTER TABLE attempt DROP COLUMN late_usage; ALTER TABLE attempt DROP COLUMN abandoned_at;
+         DROP TABLE model_service_change; DROP TABLE model_service; ALTER TABLE model_settings DROP COLUMN service_id;
          ALTER TABLE run DROP COLUMN model_source; ALTER TABLE run DROP COLUMN model_parameters;
          DROP TABLE repair_grant; DROP TABLE verification_gap_acceptance; DROP TABLE verification_confirmation;
          DROP TABLE verification_check; DROP TABLE verification_plan;

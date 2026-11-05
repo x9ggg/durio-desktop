@@ -279,8 +279,8 @@ impl CoreStore {
                 output_tokens = ?11, reasoning_tokens = ?12, total_tokens = ?13,
                 snapshot_raw = ?14, snapshot_source = ?15, snapshot_input_tokens = ?16,
                 snapshot_cached_input_tokens = ?17, snapshot_output_tokens = ?18,
-                snapshot_reasoning_tokens = ?19, snapshot_total_tokens = ?20
-             WHERE id = ?1 AND state = 'inFlight'",
+                snapshot_reasoning_tokens = ?19, snapshot_total_tokens = ?20, late_usage = ?21
+             WHERE id = ?1 AND state = 'inFlight' AND abandoned_at IS NULL",
             params![
                 attempt_id,
                 enum_text(&end.state),
@@ -301,7 +301,8 @@ impl CoreStore {
                 snap.2[1],
                 snap.2[2],
                 snap.2[3],
-                snap.2[4]
+                snap.2[4],
+                end.usage.late.as_ref().map(json::<ReportedUsage>)
             ],
         )?;
         // 提议以已保存的响应记录为依据：响应没能保存时不登记，ToolCall 不能以它为依据执行。
@@ -309,6 +310,21 @@ impl CoreStore {
             record_proposals(&tx, attempt_id, end.proposed_calls)?;
         }
         tx.commit()
+    }
+
+    /// 票 71（Q2）：上次进程留下的进行中 Attempt 记为未记录；返回本次记下的 Attempt。
+    pub fn abandon_attempts_left_by_last_run(&mut self) -> rusqlite::Result<Vec<String>> {
+        let tx = self.conn.transaction()?;
+        let ids: Vec<String> = tx
+            .prepare("SELECT id FROM attempt WHERE state = 'inFlight' AND abandoned_at IS NULL")?
+            .query_map([], |r| r.get(0))?
+            .collect::<rusqlite::Result<_>>()?;
+        tx.execute(
+            "UPDATE attempt SET abandoned_at = ?1 WHERE state = 'inFlight' AND abandoned_at IS NULL",
+            [now_millis()],
+        )?;
+        tx.commit()?;
+        Ok(ids)
     }
 
     /// 全部 Run，最近接受的在前。
@@ -367,7 +383,8 @@ const SUMMARY_SELECT: &str =
 const ATTEMPT_SELECT: &str = "SELECT id, attempt_no, method, path, state, recorded_at, sent_at, http_status,
     ended_at, usage_raw, usage_source, input_tokens, cached_input_tokens, output_tokens, reasoning_tokens,
     total_tokens, error, response_blob IS NOT NULL, snapshot_raw, snapshot_source, snapshot_input_tokens,
-    snapshot_cached_input_tokens, snapshot_output_tokens, snapshot_reasoning_tokens, snapshot_total_tokens
+    snapshot_cached_input_tokens, snapshot_output_tokens, snapshot_reasoning_tokens, snapshot_total_tokens,
+    late_usage, abandoned_at IS NOT NULL
     FROM attempt";
 
 fn run_summary(conn: &rusqlite::Connection, run_id: &str) -> rusqlite::Result<RunSummary> {
@@ -450,7 +467,7 @@ fn attempt_row(r: &rusqlite::Row<'_>) -> rusqlite::Result<AttemptView> {
         attempt_no,
         method,
         path,
-        state: parse_enum(&r.get::<_, String>(4)?)?,
+        state: attempt_state(r)?,
         recorded_at,
         sent_at,
         http_status,
@@ -458,10 +475,19 @@ fn attempt_row(r: &rusqlite::Row<'_>) -> rusqlite::Result<AttemptView> {
         usage: AttemptUsage {
             final_report: usage_columns(r, 9)?,
             snapshot: usage_columns(r, 18)?,
+            late: parsed_json(r.get(25)?)?,
         },
         error: r.get(16)?,
         has_response_record: r.get(17)?,
     })
+}
+
+/// [`ATTEMPT_SELECT`] 的第 4 列与第 26 列：上次进程留下、重开时记下的进行中 Attempt 读作未记录（票 71）。
+fn attempt_state(r: &rusqlite::Row<'_>) -> rusqlite::Result<AttemptState> {
+    if r.get(26)? {
+        return Ok(AttemptState::Unrecorded);
+    }
+    parse_enum(&r.get::<_, String>(4)?)
 }
 
 /// [`ATTEMPT_SELECT`] 的第 0–3 列。
@@ -1006,6 +1032,116 @@ pub(super) mod tests {
         );
     }
 
+    /// 票 71（Q1）：迟到报告与最终报告、快照分开保存并读回。
+    #[test]
+    fn late_reports_are_saved_apart_from_the_final_report_and_read_back() {
+        let mut fx = fx();
+        accept(&mut fx, "run-1");
+        let blob = fx.blobs.put(b"req", "application/json").unwrap();
+        let ids = fx
+            .store
+            .begin_attempt("run-1", "POST", "/responses", &blob, &[])
+            .unwrap();
+        let report = |raw: &str, source: &str, output: i64| ReportedUsage {
+            raw: raw.into(),
+            source: source.into(),
+            input_tokens: None,
+            cached_input_tokens: None,
+            output_tokens: Some(output),
+            reasoning_tokens: None,
+            total_tokens: None,
+        };
+        let usage = AttemptUsage {
+            final_report: Some(report(r#"{"output_tokens":3}"#, "response.completed", 3)),
+            snapshot: None,
+            late: Some(report(
+                r#"[{"source":"response.completed","usage":{"output_tokens":4}}]"#,
+                "response.completed",
+                4,
+            )),
+        };
+        fx.store
+            .finish_attempt(
+                &ids.attempt_id,
+                &AttemptEnd {
+                    state: AttemptState::Completed,
+                    http_status: Some(200),
+                    usage: &usage,
+                    error: None,
+                    response: None,
+                    proposed_calls: &[],
+                },
+            )
+            .unwrap();
+
+        let detail = fx.store.run_detail("run-1").unwrap().unwrap();
+        assert_eq!(detail.model_requests[0].attempts[0].usage, usage);
+    }
+
+    /// 票 71（Q2）：上次进程留下的进行中 Attempt 记为未记录（结束事实、响应与 usage 都未知），只记一次；已结束的
+    /// 不受影响；之后迟到的结束写入也不再改动它。
+    #[test]
+    fn attempts_left_in_flight_by_the_last_run_become_unrecorded_once() {
+        let mut fx = fx();
+        accept(&mut fx, "run-1");
+        let blob = fx.blobs.put(b"req", "application/json").unwrap();
+        let begin = |fx: &mut Fx| {
+            fx.store
+                .begin_attempt("run-1", "POST", "/responses", &blob, &[])
+                .unwrap()
+                .attempt_id
+        };
+        let (ended, left) = (begin(&mut fx), begin(&mut fx));
+        let none = AttemptUsage::default();
+        let end = |state| AttemptEnd {
+            state,
+            http_status: Some(200),
+            usage: &none,
+            error: None,
+            response: None,
+            proposed_calls: &[],
+        };
+        fx.store
+            .finish_attempt(&ended, &end(AttemptState::Completed))
+            .unwrap();
+        fx.store.mark_attempt_sent(&left).unwrap();
+
+        assert_eq!(
+            fx.store.abandon_attempts_left_by_last_run().unwrap(),
+            vec![left.clone()]
+        );
+        assert_eq!(
+            fx.store.abandon_attempts_left_by_last_run().unwrap(),
+            Vec::<String>::new(),
+            "only once"
+        );
+        fx.store
+            .finish_attempt(&left, &end(AttemptState::Completed))
+            .unwrap();
+
+        let detail = fx.store.run_detail("run-1").unwrap().unwrap();
+        let states: Vec<_> = detail
+            .model_requests
+            .iter()
+            .map(|r| {
+                let a = &r.attempts[0];
+                (a.id.clone(), a.state, a.ended_at.is_some(), a.usage.clone())
+            })
+            .collect();
+        assert_eq!(states[0].0, ended);
+        assert_eq!(states[0].1, AttemptState::Completed);
+        assert_eq!(
+            (states[1].0.as_str(), states[1].1, states[1].2, &states[1].3),
+            (
+                left.as_str(),
+                AttemptState::Unrecorded,
+                false,
+                &AttemptUsage::default()
+            ),
+            "no end, no usage is made up"
+        );
+    }
+
     #[test]
     fn a_finished_attempt_keeps_missing_usage_as_missing_and_reported_usage_as_reported() {
         let mut fx = fx();
@@ -1051,6 +1187,7 @@ pub(super) mod tests {
                     usage: &AttemptUsage {
                         final_report: Some(reported.clone()),
                         snapshot: None,
+                        late: None,
                     },
                     error: None,
                     response: Some(&response),
@@ -1067,6 +1204,7 @@ pub(super) mod tests {
                     usage: &AttemptUsage {
                         final_report: None,
                         snapshot: Some(snapshot.clone()),
+                        late: None,
                     },
                     error: Some("stream ended before a terminal event"),
                     response: None,
@@ -1087,7 +1225,8 @@ pub(super) mod tests {
             two.usage,
             AttemptUsage {
                 final_report: None,
-                snapshot: Some(snapshot)
+                snapshot: Some(snapshot),
+                late: None,
             },
             "a partial snapshot reads back as partial, its zero as zero"
         );

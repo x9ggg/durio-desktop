@@ -889,6 +889,13 @@ const MIGRATIONS: &[&str] = &["
     ) STRICT;
     ALTER TABLE run ADD COLUMN model_source TEXT;
     ALTER TABLE run ADD COLUMN model_parameters TEXT;
+", "
+    -- 票 71：Attempt 的迟到 usage 报告与「宿主退出时仍在进行」。迟到报告是首个终止事件之后才到的 usage（JSON：原值、
+    -- 来源与最后一次报告的计数），未采用，不改写最终报告的列。abandoned_at 是重开后启动时把上次进程留下的进行中
+    -- Attempt 记为未记录的时刻：此后它的结束事实、响应与 usage 都保持未知，不再接受结束写入。加列而不放宽 state 的
+    -- CHECK：后者要重建被多张表引用的 attempt 表。旧行两列为 NULL（没有迟到报告、不是遗留）。
+    ALTER TABLE attempt ADD COLUMN late_usage TEXT;
+    ALTER TABLE attempt ADD COLUMN abandoned_at INTEGER;
 "];
 
 pub struct CoreStore {

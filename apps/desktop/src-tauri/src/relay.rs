@@ -911,6 +911,7 @@ fn classify_whole(
             redactor,
         ),
         snapshot: None,
+        late: None,
     };
     match status.and_then(|s| Some((s, ending(s)?))) {
         Some((_, AttemptState::Completed)) => (AttemptState::Completed, usage(), None),
@@ -933,26 +934,23 @@ fn ending(status: &str) -> Option<AttemptState> {
     }
 }
 
-/// SSE 响应：以最后一个终止事件为准；没有终止事件即为中断。终止事件里的 usage 是最终报告，
-/// 其他事件里的 usage 是累计快照；中断时快照仍保留为部分值，不使 Attempt 变成成功。
+/// SSE 响应：以首个终止事件为准（票 71 Q1）；没有终止事件即为中断。它的 usage 是最终报告，之前事件里的 usage
+/// 是累计快照，之后到的 usage（含重复的终止事件）是迟到报告；中断时快照仍保留为部分值，不使 Attempt 变成成功。
 fn classify_stream(
     record: &ResponseRecord,
     redactor: &Redactor,
 ) -> (AttemptState, AttemptUsage, Option<String>) {
     let events = parsed(&record.events);
-    let terminal = events.iter().rev().find_map(|e| {
+    let terminal = events.iter().find_map(|e| {
         let state = ending(e.kind.strip_prefix("response.")?)?;
         Some((e, state))
     });
+    let ends_at = terminal.map_or(u64::MAX, |(t, _)| t.seq);
+    let last = terminal.and_then(|(t, _)| t.data["response"].get("usage"));
     let usage = AttemptUsage {
-        final_report: terminal
-            .and_then(|(t, _)| usage_from(t.data["response"].get("usage"), &t.kind, redactor)),
-        snapshot: snapshot(
-            events
-                .iter()
-                .filter(|e| Some(e.seq) != terminal.map(|(t, _)| t.seq)),
-            redactor,
-        ),
+        final_report: terminal.and_then(|(t, _)| usage_from(last, &t.kind, redactor)),
+        snapshot: snapshot(events.iter().filter(|e| e.seq < ends_at), redactor),
+        late: late(events.iter().filter(|e| e.seq > ends_at), last, redactor),
     };
     let Some((terminal, state)) = terminal else {
         let error = match &record.transport_error {
@@ -1085,6 +1083,36 @@ fn usage_from(
     ))
 }
 
+/// 多份报告的原值（已脱敏）：`[{"source": …, "usage": …}]`，按收到顺序。
+fn raw_reports(reports: &[(&str, &serde_json::Value)], redactor: &Redactor) -> String {
+    let raw: Vec<_> = reports
+        .iter()
+        .map(|(source, usage)| serde_json::json!({ "source": source, "usage": usage }))
+        .collect();
+    redactor.redact(&serde_json::Value::Array(raw).to_string())
+}
+
+/// 迟到报告（票 71 Q1）：首个终止事件之后各事件的 `response.usage`，按收到顺序保留原值与来源；与最终报告的 usage
+/// 逐字段相同的重复不计入。计数取最后一次报告自身的字段，不与最终报告或彼此合并。没有时为 None。
+fn late<'a>(
+    events: impl Iterator<Item = &'a ParsedEvent>,
+    last: Option<&serde_json::Value>,
+    redactor: &Redactor,
+) -> Option<ReportedUsage> {
+    let reports: Vec<(&str, &serde_json::Value)> = events
+        .filter_map(|e| {
+            let usage = e.data["response"].get("usage").filter(|u| u.is_object())?;
+            (Some(usage) != last).then_some((e.kind.as_str(), usage))
+        })
+        .collect();
+    let (source, usage) = reports.last()?;
+    Some(reported(
+        raw_reports(&reports, redactor),
+        source,
+        counts(usage),
+    ))
+}
+
 /// 累计快照：各事件的 `response.usage` 按收到顺序逐字段合并——后到的值覆盖先到的，
 /// 未携带的字段保留先前值（快照是同一测量的更新版本，不相加）。没有任何快照时为 None。
 fn snapshot<'a>(
@@ -1105,12 +1133,7 @@ fn snapshot<'a>(
         }
         next
     });
-    let raw: Vec<_> = reports
-        .iter()
-        .map(|(source, usage)| serde_json::json!({ "source": source, "usage": usage }))
-        .collect();
-    let raw = serde_json::Value::Array(raw).to_string();
-    Some(reported(redactor.redact(&raw), source, merged))
+    Some(reported(raw_reports(&reports, redactor), source, merged))
 }
 
 #[cfg(test)]

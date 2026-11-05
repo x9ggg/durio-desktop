@@ -1668,6 +1668,9 @@ pub enum AttemptState {
     StreamInterrupted,
     /// 无法连接上游。
     UpstreamUnreachable,
+    /// 票 71：宿主退出时仍在进行（中继随宿主进程结束），结束事实、响应与 usage 均未记录。不推定上游是否收到请求
+    /// 或是否计费；重开后启动时由上次进程留下的进行中 Attempt 记成。
+    Unrecorded,
 }
 
 /// 一次 Attempt 收到的服务商 usage。两项都为 None 表示服务商没有返回任何 usage（不是 0）。
@@ -1682,6 +1685,10 @@ pub struct AttemptUsage {
     /// 最终报告之外的累计快照（如 `response.in_progress`），按收到顺序逐字段合并：
     /// 后到的值覆盖先到的，未携带的字段保留先前的已知值。None 表示没有快照。
     pub snapshot: Option<ReportedUsage>,
+    /// 票 71：首个终止事件之后才到的 usage（含重复的终止事件），未采用：不改写最终报告、不参与汇总。原值是各次报告
+    /// `[{"source": …, "usage": …}]`，按收到顺序；与最终报告逐字段相同的不计入。计数为其中最后一次报告自身的字段
+    /// （不与最终报告或彼此合并）。None 表示没有迟到报告。
+    pub late: Option<ReportedUsage>,
 }
 
 /// 服务商报告的 usage：原值与来源一并保留。单个字段为 None 表示服务商未返回该字段，不是 0。

@@ -134,3 +134,34 @@ async fn history_reads_back_after_a_restart_while_offline_and_later_edits_change
     );
     host.shutdown().await;
 }
+
+/// 票 71（Q1 裁定 A）：经真实 Pi 与中继，上游在首个 `response.completed` 之后又重复、修正了它并再报一次 usage：
+/// Run 照常完成，终值与状态取首个终止事件，迟到的两份另存为迟到报告（与终值相同的重复不计）。
+#[tokio::test]
+async fn usage_arriving_after_the_first_completion_is_kept_as_late_reports_through_pi() {
+    let fx = fx().await;
+    let run = fx.start("durio-fake:late-usage");
+    let detail = fx.finished(&run.id).await;
+
+    assert_eq!(detail.run.status, RunStatus::Completed, "{detail:?}");
+    let [attempt] = &Fx::attempts(&detail)[..] else {
+        panic!("one attempt: {detail:?}");
+    };
+    assert_eq!(attempt.state, AttemptState::Completed);
+    let last = attempt.usage.final_report.clone().unwrap();
+    assert_eq!(
+        (last.output_tokens, last.total_tokens),
+        (Some(3), Some(8)),
+        "the first completion is the final report"
+    );
+    let late = attempt.usage.late.clone().expect("late reports are kept");
+    let raw: serde_json::Value = serde_json::from_str(&late.raw).unwrap();
+    assert_eq!(
+        raw,
+        serde_json::json!([
+            { "source": "response.completed", "usage": { "output_tokens": 4, "total_tokens": 9 } },
+            { "source": "response.in_progress", "usage": { "output_tokens": 6 } }
+        ])
+    );
+    fx.shutdown().await;
+}
