@@ -1,0 +1,14 @@
+{
+  "ticketHead": "1072151cf520dcd6069be1436269266369943423",
+  "mergeHead": "59bef0148fc3189129a661533e177ef9785439c9",
+  "stagedTree": "c8ad8427e5ff7a840fe08b4193d3f0eb456e872d",
+  "stagedCount": 234,
+  "productFiles": [
+    "apps/desktop/src-tauri/src/editor/tests.rs"
+  ],
+  "conflicts": [],
+  "newTicket58Migrations": 0,
+  "ticket58MigrationFinalNumber": 20,
+  "protocolChanged": false,
+  "totalMigrationCount": 33
+}

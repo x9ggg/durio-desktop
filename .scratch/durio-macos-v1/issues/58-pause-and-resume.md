@@ -103,3 +103,10 @@ TDD 偏差、首次失败（原生首击崩溃）与限制见 README「偏差、
 - `crapper`：生产代码未改，复用旧证据；本轮复杂度扫描生产函数 CC 最高 9、测试接缝 1，CRAP 为 N/A，不冒充新覆盖率度量。`dryer` 阈值 0.8 无重复候选；`mutator` 本轮只扫描位点映射并手工复核 10 个争议点，旧修正口径整批保留，其他旧工具 KILLED 标签未因此冒称已独立复核。
 - 剩余 **SURVIVED**：`store/pauses.rs:52` 的 `StatementChangedRows(0 → 1)` 只改变冲突错误附带的诊断数字，拒绝／事务回滚、原回执和暂停唯一性仍通过。当前生产调用在同一核心库 MutexGuard 内先检查回执，通常在进入此低层冲突分支前返回；CoreStore 错误载荷仍可被直接观察，因此不声称对所有调用者等价，也不增加只为杀死数字的断言。详见交付记录的调用范围证据，交协调者判断契约边界；**State 保持 open，Assignee 保留**。
 - 收尾：[孤儿检查](../deliveries/58-pause-and-resume/reopen-2026-11-06/checks/orphans-after-hook.json)中本树 1 个孤儿 `sleep` 经 PID、启动时间和 cwd 复核后仅 TERM，复查 0；未对未知进程、进程组或 `durio-probe.sh` 操作。未新增迁移／协议／共享产品接口；不推送、不合主线、不写 GitHub，不改主题 README／SYNC 或父票 47。
+
+## Reopen merge validation（2026-11-06，保持 open）
+
+- 在票树将集成分支 `59bef0148fc3189129a661533e177ef9785439c9` 并入候选 `1072151cf520dcd6069be1436269266369943423`，合并提交 `db68dea6f196ee8501b1593f750114a290c41033`。无文本冲突；票 58 源码、迁移与协议均未变化，既有迁移仍为第 20 条。其他票与主题索引只按集成分支原文并入，原接受、Closeout 与重开事实均保留。
+- [合并核验](../deliveries/58-pause-and-resume/checks/merge-reopen-1/README.md)：合并后暂停／暂停存储／编辑器定向检查 58 passed／2 ignored、11 个预期目标全命中；正常产品 hook 的 `pnpm check` PASS（desktop Rust 693 passed／15 ignored），原始输出和暂存树身份已归档。沿用仍适用的原生与自动证据，没有新原生或 Tier A 结论。
+- 原始 10 个争议变异重新 compare 为 **9 KILLED、1 SURVIVED**，逐项从当前源码重建的变异哈希均匹配原实际运行。唯一 `store/pauses.rs:52` 数值差异保留为质量残余；当前用户路径在同一核心库锁内先检查回执，不观察该冲突错误数字，因此本次不另列用户验收行为缺口。CoreStore 错误载荷仍可被直接观察，未来调用者不作等价承诺，不声称全部杀死；**State 保持 open，Assignee 保留**，契约边界交协调者裁定。
+- hook 后本树唯一孤儿 `sleep 60` 已核对 PID 77810、启动时间与 cwd，仅向该 PID TERM；未操作其他树进程或 `durio-probe.sh`。没有真实模型、默认开发数据、Keychain、签名或 TCC 操作，未推远端或合主线。

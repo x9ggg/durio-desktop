@@ -1,0 +1,1 @@
+{"verdict":"KILLED","out":"/Users/nineofour/.codex/worktrees/durio-p1-fix-58-sweep/Durio-desktop/.scratch/durio-macos-v1/deliveries/58-pause-and-resume/checks/merge-reopen-1/comparisons/ended-watcher-waits.report.json","reason":"passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning"}
