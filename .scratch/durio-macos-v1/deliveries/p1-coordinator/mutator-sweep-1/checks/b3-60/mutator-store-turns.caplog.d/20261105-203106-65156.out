@@ -1,0 +1,266 @@
+
+running 125 tests
+......i............. 20/125
+store::batches::tests::a_batch_is_recorded_before_its_baseline_and_reads_back_with_its_version_and_protection_scope --- FAILED
+restore::tests::the_next_turn_after_a_restore_tells_the_provider_what_was_restored --- FAILED
+.... 26/125
+store::approvals::tests::a_pending_approval_reads_back_with_its_operation_resources_purpose_deadline_and_rule_version --- FAILED
+.. 29/125
+store::batches::tests::an_incomplete_baseline_blocks_its_batch_and_keeps_every_gap --- FAILED
+store::events::tests::streamed_output_is_kept_while_the_run_is_live_and_its_final_output_wins --- FAILED
+. 32/125
+store::batches::tests::releasing_ends_open_and_capturing_batches_and_a_late_baseline_does_not_reopen_one --- FAILED
+.. 35/125
+store::batches::tests::a_baseline_that_cannot_be_written_leaves_the_batch_capturing_and_no_partial_checkpoint --- FAILED
+... 39/125
+store::model_settings::tests::a_run_keeps_the_credential_source_it_was_accepted_with_when_the_settings_change --- FAILED
+.. 42/125
+store::pauses::tests::every_control_request_is_kept_in_order_with_its_outcome --- FAILED
+. 44/125
+store::runs::tests::a_finished_attempt_keeps_missing_usage_as_missing_and_reported_usage_as_reported --- FAILED
+store::pauses::tests::a_run_has_at_most_one_open_pause_and_its_end_closes_it --- FAILED
+store::runs::tests::a_stop_request_is_kept_apart_from_how_the_run_ended_and_only_the_first_counts --- FAILED
+store::pauses::tests::a_pause_reads_back_as_pausing_then_paused_and_is_gone_once_resumed --- FAILED
+store::pauses::tests::a_stop_request_ends_the_open_pause_in_the_same_transaction --- FAILED
+store::batches::tests::upgrading_the_previous_core_store_keeps_its_runs_and_makes_up_no_baseline --- FAILED
+store::pauses::tests::pauses_left_by_the_last_run_of_the_host_end_when_it_starts_again --- FAILED
+. 52/125
+store::runs::tests::an_accepted_input_is_one_run_linked_to_its_own_session_task_turn_and_agent_instance --- FAILED
+... 56/125
+store::model_settings::tests::upgrading_a_store_from_before_model_settings_keeps_its_runs_without_a_credential_source --- FAILED
+.... 61/125
+store::runs::tests::model_requests_are_numbered_per_run_and_each_has_its_own_attempt --- FAILED
+..... 67/125
+store::pauses::tests::upgrading_keeps_pause_and_control_records_and_the_one_open_pause_per_run_rule --- FAILED
+ii 70/125
+store::startup::tests::a_host_killed_during_migration_reopens_the_original_version_and_keeps_the_first_snapshot --- FAILED
+.............. 85/125
+store::startup::tests::upgrading_keeps_p0_identities_and_relations_and_leaves_unknown_facts_missing --- FAILED
+.......... 96/125
+store::tests::a_command_killed_by_a_signal_reads_back_with_its_signal_and_full_output_size --- FAILED
+.. 99/125
+store::tests::tool_calls_from_before_execution_grants_read_back_without_one --- FAILED
+store::tests::upgrading_a_version_3_core_store_keeps_final_usage_and_adds_an_empty_snapshot --- FAILED
+.. 103/125
+store::tests::upgrading_a_version_4_core_store_keeps_its_runs_and_they_have_no_tool_calls --- FAILED
+store::tests::upgrading_a_version_2_core_store_keeps_its_runs_and_attempts --- FAILED
+... 108/125
+store::turns::tests::the_turn_context_and_its_prompt_read_back_with_versions_after_the_store_is_reopened --- FAILED
+. 110/125
+store::turns::tests::a_run_accepted_without_a_context_record_reads_as_unrecorded_not_as_empty --- FAILED
+. 112/125
+store::turns::tests::a_continued_run_reads_back_its_turn_pause_stop_and_unsettled_processes_from_their_own_columns --- FAILED
+store::tests::upgrading_keeps_old_cancelled_tool_calls_without_making_up_their_exit --- FAILED
+store::turns::tests::a_send_gate_decision_is_bound_to_the_one_turn_it_let_through --- FAILED
+......... 124/125
+store::turns::tests::upgrading_keeps_earlier_runs_as_tasks_with_unrecorded_context_that_can_still_be_continued --- FAILED
+
+failures:
+
+---- store::batches::tests::a_batch_is_recorded_before_its_baseline_and_reads_back_with_its_version_and_protection_scope stdout ----
+
+thread 'store::batches::tests::a_batch_is_recorded_before_its_baseline_and_reads_back_with_its_version_and_protection_scope' (196948360) panicked at apps/desktop/src-tauri/src/store/batches/tests.rs:24:33:
+called `Result::unwrap()` on an `Err` value: InvalidColumnType(1, "prompt_blob", Null)
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- restore::tests::the_next_turn_after_a_restore_tells_the_provider_what_was_restored stdout ----
+
+thread 'restore::tests::the_next_turn_after_a_restore_tells_the_provider_what_was_restored' (196943205) panicked at apps/desktop/src-tauri/src/restore/tests.rs:862:14:
+called `Result::unwrap()` on an `Err` value: InvalidColumnType(1, "prompt_blob", Null)
+
+---- store::approvals::tests::a_pending_approval_reads_back_with_its_operation_resources_purpose_deadline_and_rule_version stdout ----
+
+thread 'store::approvals::tests::a_pending_approval_reads_back_with_its_operation_resources_purpose_deadline_and_rule_version' (196943452) panicked at apps/desktop/src-tauri/src/store/approvals/tests.rs:55:33:
+called `Result::unwrap()` on an `Err` value: InvalidColumnType(1, "prompt_blob", Null)
+
+---- store::batches::tests::an_incomplete_baseline_blocks_its_batch_and_keeps_every_gap stdout ----
+
+thread 'store::batches::tests::an_incomplete_baseline_blocks_its_batch_and_keeps_every_gap' (196949468) panicked at apps/desktop/src-tauri/src/store/batches/tests.rs:24:33:
+called `Result::unwrap()` on an `Err` value: InvalidColumnType(1, "prompt_blob", Null)
+
+---- store::events::tests::streamed_output_is_kept_while_the_run_is_live_and_its_final_output_wins stdout ----
+
+thread 'store::events::tests::streamed_output_is_kept_while_the_run_is_live_and_its_final_output_wins' (196952860) panicked at apps/desktop/src-tauri/src/store/events.rs:335:32:
+called `Result::unwrap()` on an `Err` value: InvalidColumnType(1, "prompt_blob", Null)
+
+---- store::batches::tests::releasing_ends_open_and_capturing_batches_and_a_late_baseline_does_not_reopen_one stdout ----
+
+thread 'store::batches::tests::releasing_ends_open_and_capturing_batches_and_a_late_baseline_does_not_reopen_one' (196950880) panicked at apps/desktop/src-tauri/src/store/batches/tests.rs:24:33:
+called `Result::unwrap()` on an `Err` value: InvalidColumnType(1, "prompt_blob", Null)
+
+---- store::batches::tests::a_baseline_that_cannot_be_written_leaves_the_batch_capturing_and_no_partial_checkpoint stdout ----
+
+thread 'store::batches::tests::a_baseline_that_cannot_be_written_leaves_the_batch_capturing_and_no_partial_checkpoint' (196947769) panicked at apps/desktop/src-tauri/src/store/batches/tests.rs:24:33:
+called `Result::unwrap()` on an `Err` value: InvalidColumnType(1, "prompt_blob", Null)
+
+---- store::model_settings::tests::a_run_keeps_the_credential_source_it_was_accepted_with_when_the_settings_change stdout ----
+
+thread 'store::model_settings::tests::a_run_keeps_the_credential_source_it_was_accepted_with_when_the_settings_change' (196953719) panicked at apps/desktop/src-tauri/src/store/model_settings.rs:166:42:
+called `Result::unwrap()` on an `Err` value: InvalidColumnType(1, "prompt_blob", Null)
+
+---- store::pauses::tests::every_control_request_is_kept_in_order_with_its_outcome stdout ----
+
+thread 'store::pauses::tests::every_control_request_is_kept_in_order_with_its_outcome' (196959192) panicked at apps/desktop/src-tauri/src/store/pauses/tests.rs:21:33:
+called `Result::unwrap()` on an `Err` value: InvalidColumnType(1, "prompt_blob", Null)
+
+---- store::runs::tests::a_finished_attempt_keeps_missing_usage_as_missing_and_reported_usage_as_reported stdout ----
+
+thread 'store::runs::tests::a_finished_attempt_keeps_missing_usage_as_missing_and_reported_usage_as_reported' (196959714) panicked at apps/desktop/src-tauri/src/store/runs.rs:975:51:
+called `Result::unwrap()` on an `Err` value: InvalidColumnType(1, "prompt_blob", Null)
+
+---- store::pauses::tests::a_run_has_at_most_one_open_pause_and_its_end_closes_it stdout ----
+
+thread 'store::pauses::tests::a_run_has_at_most_one_open_pause_and_its_end_closes_it' (196958517) panicked at apps/desktop/src-tauri/src/store/pauses/tests.rs:21:33:
+called `Result::unwrap()` on an `Err` value: InvalidColumnType(1, "prompt_blob", Null)
+
+---- store::runs::tests::a_stop_request_is_kept_apart_from_how_the_run_ended_and_only_the_first_counts stdout ----
+
+thread 'store::runs::tests::a_stop_request_is_kept_apart_from_how_the_run_ended_and_only_the_first_counts' (196961503) panicked at apps/desktop/src-tauri/src/store/runs.rs:1052:48:
+called `Result::unwrap()` on an `Err` value: InvalidColumnType(1, "prompt_blob", Null)
+
+---- store::pauses::tests::a_pause_reads_back_as_pausing_then_paused_and_is_gone_once_resumed stdout ----
+
+thread 'store::pauses::tests::a_pause_reads_back_as_pausing_then_paused_and_is_gone_once_resumed' (196956602) panicked at apps/desktop/src-tauri/src/store/pauses/tests.rs:21:33:
+called `Result::unwrap()` on an `Err` value: InvalidColumnType(1, "prompt_blob", Null)
+
+---- store::pauses::tests::a_stop_request_ends_the_open_pause_in_the_same_transaction stdout ----
+
+thread 'store::pauses::tests::a_stop_request_ends_the_open_pause_in_the_same_transaction' (196958625) panicked at apps/desktop/src-tauri/src/store/pauses/tests.rs:21:33:
+called `Result::unwrap()` on an `Err` value: InvalidColumnType(1, "prompt_blob", Null)
+
+---- store::batches::tests::upgrading_the_previous_core_store_keeps_its_runs_and_makes_up_no_baseline stdout ----
+
+thread 'store::batches::tests::upgrading_the_previous_core_store_keeps_its_runs_and_makes_up_no_baseline' (196951296) panicked at apps/desktop/src-tauri/src/store/batches/tests.rs:284:44:
+called `Result::unwrap()` on an `Err` value: InvalidColumnType(1, "prompt_blob", Null)
+
+---- store::pauses::tests::pauses_left_by_the_last_run_of_the_host_end_when_it_starts_again stdout ----
+
+thread 'store::pauses::tests::pauses_left_by_the_last_run_of_the_host_end_when_it_starts_again' (196959276) panicked at apps/desktop/src-tauri/src/store/pauses/tests.rs:21:33:
+called `Result::unwrap()` on an `Err` value: InvalidColumnType(1, "prompt_blob", Null)
+
+---- store::runs::tests::an_accepted_input_is_one_run_linked_to_its_own_session_task_turn_and_agent_instance stdout ----
+
+thread 'store::runs::tests::an_accepted_input_is_one_run_linked_to_its_own_session_task_turn_and_agent_instance' (196962402) panicked at apps/desktop/src-tauri/src/store/runs.rs:827:51:
+called `Result::unwrap()` on an `Err` value: InvalidColumnType(1, "prompt_blob", Null)
+
+---- store::model_settings::tests::upgrading_a_store_from_before_model_settings_keeps_its_runs_without_a_credential_source stdout ----
+
+thread 'store::model_settings::tests::upgrading_a_store_from_before_model_settings_keeps_its_runs_without_a_credential_source' (196955162) panicked at apps/desktop/src-tauri/src/store/model_settings.rs:201:45:
+called `Result::unwrap()` on an `Err` value: InvalidColumnType(1, "prompt_blob", Null)
+
+---- store::runs::tests::model_requests_are_numbered_per_run_and_each_has_its_own_attempt stdout ----
+
+thread 'store::runs::tests::model_requests_are_numbered_per_run_and_each_has_its_own_attempt' (196963205) panicked at apps/desktop/src-tauri/src/store/runs.rs:879:51:
+called `Result::unwrap()` on an `Err` value: InvalidColumnType(1, "prompt_blob", Null)
+
+---- store::pauses::tests::upgrading_keeps_pause_and_control_records_and_the_one_open_pause_per_run_rule stdout ----
+
+thread 'store::pauses::tests::upgrading_keeps_pause_and_control_records_and_the_one_open_pause_per_run_rule' (196959612) panicked at apps/desktop/src-tauri/src/store/pauses/tests.rs:21:33:
+called `Result::unwrap()` on an `Err` value: InvalidColumnType(1, "prompt_blob", Null)
+
+---- store::startup::tests::a_host_killed_during_migration_reopens_the_original_version_and_keeps_the_first_snapshot stdout ----
+
+thread 'store::startup::tests::a_host_killed_during_migration_reopens_the_original_version_and_keeps_the_first_snapshot' (196964838) panicked at apps/desktop/src-tauri/src/store/startup/tests.rs:610:38:
+called `Result::unwrap()` on an `Err` value: InvalidColumnType(1, "prompt_blob", Null)
+
+---- store::startup::tests::upgrading_keeps_p0_identities_and_relations_and_leaves_unknown_facts_missing stdout ----
+
+thread 'store::startup::tests::upgrading_keeps_p0_identities_and_relations_and_leaves_unknown_facts_missing' (196976690) panicked at apps/desktop/src-tauri/src/store/startup/tests.rs:283:40:
+called `Result::unwrap()` on an `Err` value: InvalidColumnType(1, "prompt_blob", Null)
+
+---- store::tests::a_command_killed_by_a_signal_reads_back_with_its_signal_and_full_output_size stdout ----
+
+thread 'store::tests::a_command_killed_by_a_signal_reads_back_with_its_signal_and_full_output_size' (196981717) panicked at apps/desktop/src-tauri/src/store.rs:1728:42:
+called `Result::unwrap()` on an `Err` value: InvalidColumnType(1, "prompt_blob", Null)
+
+---- store::tests::tool_calls_from_before_execution_grants_read_back_without_one stdout ----
+
+thread 'store::tests::tool_calls_from_before_execution_grants_read_back_without_one' (196985697) panicked at apps/desktop/src-tauri/src/store.rs:1772:14:
+called `Result::unwrap()` on an `Err` value: InvalidColumnType(1, "prompt_blob", Null)
+
+---- store::tests::upgrading_a_version_3_core_store_keeps_final_usage_and_adds_an_empty_snapshot stdout ----
+
+thread 'store::tests::upgrading_a_version_3_core_store_keeps_final_usage_and_adds_an_empty_snapshot' (196987636) panicked at apps/desktop/src-tauri/src/store.rs:1549:45:
+called `Result::unwrap()` on an `Err` value: InvalidColumnType(1, "prompt_blob", Null)
+
+---- store::tests::upgrading_a_version_4_core_store_keeps_its_runs_and_they_have_no_tool_calls stdout ----
+
+thread 'store::tests::upgrading_a_version_4_core_store_keeps_its_runs_and_they_have_no_tool_calls' (196988084) panicked at apps/desktop/src-tauri/src/store.rs:1602:56:
+called `Result::unwrap()` on an `Err` value: InvalidColumnType(1, "prompt_blob", Null)
+
+---- store::tests::upgrading_a_version_2_core_store_keeps_its_runs_and_attempts stdout ----
+
+thread 'store::tests::upgrading_a_version_2_core_store_keeps_its_runs_and_attempts' (196987179) panicked at apps/desktop/src-tauri/src/store.rs:1496:44:
+called `Result::unwrap()` on an `Err` value: InvalidColumnType(1, "prompt_blob", Null)
+
+---- store::turns::tests::the_turn_context_and_its_prompt_read_back_with_versions_after_the_store_is_reopened stdout ----
+
+thread 'store::turns::tests::the_turn_context_and_its_prompt_read_back_with_versions_after_the_store_is_reopened' (196994845) panicked at apps/desktop/src-tauri/src/store/turns/tests.rs:280:5:
+assertion `left == right` failed
+  left: "79ddee4a370b7838e0948308b2b780dd19aafc0fbf037221f4499a6f0f1da9a6"
+ right: "01a1abb1-58ae-70ec-a4a4-a556d23bbbbf"
+
+---- store::turns::tests::a_run_accepted_without_a_context_record_reads_as_unrecorded_not_as_empty stdout ----
+
+thread 'store::turns::tests::a_run_accepted_without_a_context_record_reads_as_unrecorded_not_as_empty' (196993703) panicked at apps/desktop/src-tauri/src/store/turns/tests.rs:366:48:
+called `Result::unwrap()` on an `Err` value: InvalidColumnType(1, "prompt_blob", Null)
+
+---- store::turns::tests::a_continued_run_reads_back_its_turn_pause_stop_and_unsettled_processes_from_their_own_columns stdout ----
+
+thread 'store::turns::tests::a_continued_run_reads_back_its_turn_pause_stop_and_unsettled_processes_from_their_own_columns' (196993222) panicked at apps/desktop/src-tauri/src/store/turns/tests.rs:570:44:
+called `Result::unwrap()` on an `Err` value: InvalidColumnType(1, "prompt_blob", Null)
+
+---- store::tests::upgrading_keeps_old_cancelled_tool_calls_without_making_up_their_exit stdout ----
+
+thread 'store::tests::upgrading_keeps_old_cancelled_tool_calls_without_making_up_their_exit' (196989334) panicked at apps/desktop/src-tauri/src/store.rs:1788:14:
+called `Result::unwrap()` on an `Err` value: InvalidColumnType(1, "prompt_blob", Null)
+
+---- store::turns::tests::a_send_gate_decision_is_bound_to_the_one_turn_it_let_through stdout ----
+
+thread 'store::turns::tests::a_send_gate_decision_is_bound_to_the_one_turn_it_let_through' (196993959) panicked at apps/desktop/src-tauri/src/store/turns/tests.rs:396:35:
+called `Result::unwrap()` on an `Err` value: InvalidColumnType(1, "prompt_blob", Null)
+
+---- store::turns::tests::upgrading_keeps_earlier_runs_as_tasks_with_unrecorded_context_that_can_still_be_continued stdout ----
+
+thread 'store::turns::tests::upgrading_keeps_earlier_runs_as_tasks_with_unrecorded_context_that_can_still_be_continued' (196995561) panicked at apps/desktop/src-tauri/src/store/turns/tests.rs:485:47:
+called `Result::unwrap()` on an `Err` value: InvalidColumnType(1, "prompt_blob", Null)
+
+
+failures:
+    restore::tests::the_next_turn_after_a_restore_tells_the_provider_what_was_restored
+    store::approvals::tests::a_pending_approval_reads_back_with_its_operation_resources_purpose_deadline_and_rule_version
+    store::batches::tests::a_baseline_that_cannot_be_written_leaves_the_batch_capturing_and_no_partial_checkpoint
+    store::batches::tests::a_batch_is_recorded_before_its_baseline_and_reads_back_with_its_version_and_protection_scope
+    store::batches::tests::an_incomplete_baseline_blocks_its_batch_and_keeps_every_gap
+    store::batches::tests::releasing_ends_open_and_capturing_batches_and_a_late_baseline_does_not_reopen_one
+    store::batches::tests::upgrading_the_previous_core_store_keeps_its_runs_and_makes_up_no_baseline
+    store::events::tests::streamed_output_is_kept_while_the_run_is_live_and_its_final_output_wins
+    store::model_settings::tests::a_run_keeps_the_credential_source_it_was_accepted_with_when_the_settings_change
+    store::model_settings::tests::upgrading_a_store_from_before_model_settings_keeps_its_runs_without_a_credential_source
+    store::pauses::tests::a_pause_reads_back_as_pausing_then_paused_and_is_gone_once_resumed
+    store::pauses::tests::a_run_has_at_most_one_open_pause_and_its_end_closes_it
+    store::pauses::tests::a_stop_request_ends_the_open_pause_in_the_same_transaction
+    store::pauses::tests::every_control_request_is_kept_in_order_with_its_outcome
+    store::pauses::tests::pauses_left_by_the_last_run_of_the_host_end_when_it_starts_again
+    store::pauses::tests::upgrading_keeps_pause_and_control_records_and_the_one_open_pause_per_run_rule
+    store::runs::tests::a_finished_attempt_keeps_missing_usage_as_missing_and_reported_usage_as_reported
+    store::runs::tests::a_stop_request_is_kept_apart_from_how_the_run_ended_and_only_the_first_counts
+    store::runs::tests::an_accepted_input_is_one_run_linked_to_its_own_session_task_turn_and_agent_instance
+    store::runs::tests::model_requests_are_numbered_per_run_and_each_has_its_own_attempt
+    store::startup::tests::a_host_killed_during_migration_reopens_the_original_version_and_keeps_the_first_snapshot
+    store::startup::tests::upgrading_keeps_p0_identities_and_relations_and_leaves_unknown_facts_missing
+    store::tests::a_command_killed_by_a_signal_reads_back_with_its_signal_and_full_output_size
+    store::tests::tool_calls_from_before_execution_grants_read_back_without_one
+    store::tests::upgrading_a_version_2_core_store_keeps_its_runs_and_attempts
+    store::tests::upgrading_a_version_3_core_store_keeps_final_usage_and_adds_an_empty_snapshot
+    store::tests::upgrading_a_version_4_core_store_keeps_its_runs_and_they_have_no_tool_calls
+    store::tests::upgrading_keeps_old_cancelled_tool_calls_without_making_up_their_exit
+    store::turns::tests::a_continued_run_reads_back_its_turn_pause_stop_and_unsettled_processes_from_their_own_columns
+    store::turns::tests::a_run_accepted_without_a_context_record_reads_as_unrecorded_not_as_empty
+    store::turns::tests::a_send_gate_decision_is_bound_to_the_one_turn_it_let_through
+    store::turns::tests::the_turn_context_and_its_prompt_read_back_with_versions_after_the_store_is_reopened
+    store::turns::tests::upgrading_keeps_earlier_runs_as_tasks_with_unrecorded_context_that_can_still_be_continued
+
+test result: FAILED. 89 passed; 33 failed; 3 ignored; 0 measured; 538 filtered out; finished in 9.83s
+
+error: test failed, to rerun pass `-p durio-desktop --bin durio-desktop`

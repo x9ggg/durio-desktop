@@ -1,0 +1,50 @@
+warning: comparison is useless due to type limits
+   --> crates/supervisor/src/main.rs:287:80
+    |
+287 |     if status.is_some() && !entered.read_to_end(&mut Vec::new()).is_ok_and(|n| n >= 0) {
+    |                                                                                ^^^^^^
+    |
+    = note: `#[warn(unused_comparisons)]` on by default
+
+
+running 6 tests
+......
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.11s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+running 28 tests
+. 1/28
+a_boundary_that_cannot_be_entered_is_reported_as_never_started --- FAILED
+...[supervisor] Run run-1：宿主拒绝握手：token mismatch
+...[supervisor] Run run-1 控制通道结束（宿主已关闭控制通道），已终止仍在运行的命令
+.[supervisor] Run run-1 控制通道结束（宿主已关闭控制通道），已终止仍在运行的命令
+..[supervisor] Run run-1 控制通道结束（宿主已关闭控制通道），已终止仍在运行的命令
+.[supervisor] Run run-1 控制通道结束（宿主已关闭控制通道），已终止仍在运行的命令
+.[supervisor] Run run-1 控制通道结束（宿主已关闭控制通道），已终止仍在运行的命令
+..[supervisor] Run run-1 控制通道结束（宿主已关闭控制通道），已终止仍在运行的命令
+....[supervisor] Run run-1 控制通道结束（宿主已关闭控制通道），已终止仍在运行的命令
+..[supervisor] Run run-1 控制通道结束（宿主已关闭控制通道），已终止仍在运行的命令
+..[supervisor] Run run-1 控制通道结束（宿主已关闭控制通道），已终止仍在运行的命令
+[supervisor] Run run-1 控制通道结束（宿主已关闭控制通道），已终止仍在运行的命令
+[supervisor] Run run-1 控制通道结束（宿主已关闭控制通道），已终止仍在运行的命令
+.....
+failures:
+
+---- a_boundary_that_cannot_be_entered_is_reported_as_never_started stdout ----
+
+thread 'a_boundary_that_cannot_be_entered_is_reported_as_never_started' (159188270) panicked at crates/supervisor/tests/supervisor.rs:770:9:
+a command whose boundary cannot be entered never starts
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    a_boundary_that_cannot_be_entered_is_reported_as_never_started
+
+test result: FAILED. 27 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.17s
+
+error: test failed, to rerun pass `-p durio-supervisor --test supervisor`

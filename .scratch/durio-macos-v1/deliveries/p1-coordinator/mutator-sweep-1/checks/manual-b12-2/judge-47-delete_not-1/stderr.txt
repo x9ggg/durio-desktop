@@ -1,0 +1,4 @@
+   Compiling durio-desktop v0.1.0 (/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/apps/desktop/src-tauri)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 2.67s
+     Running unittests src/main.rs (target/mutator-target/debug/deps/durio_desktop-90a560e97911c52e)
+error: test failed, to rerun pass `-p durio-desktop --bin durio-desktop`

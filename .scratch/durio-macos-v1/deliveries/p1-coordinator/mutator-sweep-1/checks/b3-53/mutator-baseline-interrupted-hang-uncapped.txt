@@ -1,0 +1,6 @@
+# 票 53；apps/desktop/src-tauri/src/baseline.rs；HEAD ff82a86ad7fca4aab7303ed7f9d21056be0c6b52；17 个位置、13 行
+# 口径：mutator --no-coverage --mutate-all --timeout-factor 60 --max-workers 1 --lines 125,179,193,194,195,212,225,232,244,264,291,292,293 --test-command "CARGO_TARGET_DIR=/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target cargo test -q -p durio-desktop" apps/desktop/src-tauri/src/baseline.rs
+# 开始 2:10  up 5 days,  7:06, 11 users, load averages: 10.35 11.48 9.64
+exit -15
+# 结束 3:18  up 5 days,  8:14, 11 users, load averages: 3.75 11.77 17.93
+# 耗时 4066 s

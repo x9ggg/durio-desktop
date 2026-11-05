@@ -1,0 +1,13 @@
+diff --git a/apps/desktop/src-tauri/src/verification/inputs.rs b/apps/desktop/src-tauri/src/verification/inputs.rs
+index 1e04a519..e3dcee0c 100644
+--- a/apps/desktop/src-tauri/src/verification/inputs.rs
++++ b/apps/desktop/src-tauri/src/verification/inputs.rs
+@@ -49,7 +49,7 @@ pub fn drift(before: &Manifest, after: &Manifest) -> (Vec<String>, Vec<String>)
+     let changed = before
+         .files
+         .iter()
+-        .filter(|(path, v)| after.files.get(*path) != Some(v))
++        .filter(|(path, v)| after.files.get(*path) == Some(v))
+         .map(|(path, _)| path.clone())
+         .collect();
+     let created = after

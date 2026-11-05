@@ -1,0 +1,44 @@
+
+running 663 tests
+............................i......i...............................i.i................. 87/663
+...............i...kill: 16046: No such process
+.....kill: 16246: No such process
+.i.kill: 16307: No such process
+.kill: 16547: No such process
+..kill: 16471: No such process
+......................................................... 174/663
+......................................i................................................ 261/663
+....kill: 23745: No such process
+...............................i..................................... 334/663
+run_manager::tests::pause::a_pause_while_the_model_streams_waits_for_its_response_and_holds_the_command_it_proposes --- FAILED
+run_manager::tests::pause::a_pause_while_a_command_runs_waits_for_its_recorded_result_and_hands_nothing_back_until_resumed --- FAILED
+........i............................i................................................. 423/663
+.......................................................ii.............................. 510/663
+........................i.............................................................. 597/663
+...................................i..............i...............
+failures:
+
+---- run_manager::tests::pause::a_pause_while_the_model_streams_waits_for_its_response_and_holds_the_command_it_proposes stdout ----
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 30314 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway status: Connected { gateway_instance_id: "01a1ab43-947c-7470-a6e5-e259afc78d6b", pid: 30315, protocol_version: 9, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+
+thread 'run_manager::tests::pause::a_pause_while_the_model_streams_waits_for_its_response_and_holds_the_command_it_proposes' (154923498) panicked at apps/desktop/src-tauri/src/run_manager/tests/pause.rs:53:9:
+still pausing while work is in flight: Some(Paused { pause_id: "01a1ab43-96dd-713a-9653-8f852e016f30", requested_at: 1793874695901, paused_at: 1793874695902 })
+
+---- run_manager::tests::pause::a_pause_while_a_command_runs_waits_for_its_recorded_result_and_hands_nothing_back_until_resumed stdout ----
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 30308 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway status: Connected { gateway_instance_id: "01a1ab43-9471-7447-a224-85ef28e9f348", pid: 30309, protocol_version: 9, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+
+thread 'run_manager::tests::pause::a_pause_while_a_command_runs_waits_for_its_recorded_result_and_hands_nothing_back_until_resumed' (154923488) panicked at apps/desktop/src-tauri/src/run_manager/tests/pause.rs:53:9:
+still pausing while work is in flight: Some(Paused { pause_id: "01a1ab43-9711-7753-8816-e237ac6fb621", requested_at: 1793874695953, paused_at: 1793874695955 })
+
+
+failures:
+    run_manager::tests::pause::a_pause_while_a_command_runs_waits_for_its_recorded_result_and_hands_nothing_back_until_resumed
+    run_manager::tests::pause::a_pause_while_the_model_streams_waits_for_its_response_and_holds_the_command_it_proposes
+
+test result: FAILED. 646 passed; 2 failed; 15 ignored; 0 measured; 0 filtered out; finished in 75.55s
+
+error: test failed, to rerun pass `-p durio-desktop --bin durio-desktop`

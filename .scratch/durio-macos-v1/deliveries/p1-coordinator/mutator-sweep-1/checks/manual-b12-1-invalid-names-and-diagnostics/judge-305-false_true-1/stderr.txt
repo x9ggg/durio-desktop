@@ -1,0 +1,27 @@
+   Compiling durio-desktop v0.1.0 (/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/apps/desktop/src-tauri)
+warning: unreachable pattern
+   --> apps/desktop/src-tauri/src/verification/judge.rs:305:9
+    |
+304 |         true => "",
+    |         ---- matches all the relevant values
+305 |         true => "；检查期间被测输入有变化，覆盖的版本不确定",
+    |         ^^^^ no value can reach this
+    |
+    = note: `#[warn(unreachable_patterns)]` (part of `#[warn(unused)]`) on by default
+
+error[E0004]: non-exhaustive patterns: `false` not covered
+   --> apps/desktop/src-tauri/src/verification/judge.rs:303:27
+    |
+303 |     let uncertain = match evidence.result.changed_during.is_empty() {
+    |                           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ pattern `false` not covered
+    |
+    = note: the matched value is of type `bool`
+help: ensure that all possible cases are being handled by adding a match arm with a wildcard pattern or an explicit pattern as shown
+    |
+305 ~         true => "；检查期间被测输入有变化，覆盖的版本不确定",
+306 ~         false => todo!(),
+    |
+
+For more information about this error, try `rustc --explain E0004`.
+warning: `durio-desktop` (bin "durio-desktop" test) generated 1 warning
+error: could not compile `durio-desktop` (bin "durio-desktop" test) due to 1 previous error; 1 warning emitted

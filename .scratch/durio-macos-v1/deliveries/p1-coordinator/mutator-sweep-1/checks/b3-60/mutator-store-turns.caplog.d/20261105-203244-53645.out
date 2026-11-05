@@ -1,0 +1,21 @@
+
+running 125 tests
+......i.............................................................ii................. 87/125
+............................ 115/125
+store::turns::tests::the_turn_context_and_its_prompt_read_back_with_versions_after_the_store_is_reopened --- FAILED
+.........
+failures:
+
+---- store::turns::tests::the_turn_context_and_its_prompt_read_back_with_versions_after_the_store_is_reopened stdout ----
+
+thread 'store::turns::tests::the_turn_context_and_its_prompt_read_back_with_versions_after_the_store_is_reopened' (197666767) panicked at apps/desktop/src-tauri/src/store/turns/tests.rs:266:44:
+called `Result::unwrap()` on an `Err` value: InvalidColumnType(2, "path", Text)
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    store::turns::tests::the_turn_context_and_its_prompt_read_back_with_versions_after_the_store_is_reopened
+
+test result: FAILED. 121 passed; 1 failed; 3 ignored; 0 measured; 538 filtered out; finished in 9.99s
+
+error: test failed, to rerun pass `-p durio-desktop --bin durio-desktop`

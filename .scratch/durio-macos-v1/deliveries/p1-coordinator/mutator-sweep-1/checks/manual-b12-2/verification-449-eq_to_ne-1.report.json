@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "verdict": "KILLED",
+  "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+  "baseline": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/manual-b12-2/baseline/receipt.json",
+    "sha256": "bcbd8b4e59d547ddec9606861345a3b2ec76025d0545f5b9545f59596a89ef79"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/manual-b12-2/verification-449-eq_to_ne-1/receipt.json",
+    "sha256": "9bc8fea221024399decd606dec0866a2079b1e828a4795fb6a4eda7ad280be72"
+  },
+  "actualChanges": [
+    "apps/desktop/src-tauri/src/verification.rs"
+  ],
+  "failureContains": [
+    "ItemJudgment { item_key: \"script:test\", kind: Test, necessity: Required, conclusion: Unverified, basis: \"最近的证据（ToolCall "
+  ],
+  "killedBy": [
+    "run_manager::tests::verification::repair_reruns_stop_on_unchanged_inputs_and_without_progress_and_a_new_turn_does_not_reset_them"
+  ]
+}

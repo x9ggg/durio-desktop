@@ -1,0 +1,13 @@
+diff --git a/apps/desktop/src-tauri/src/verification/outcome.rs b/apps/desktop/src-tauri/src/verification/outcome.rs
+index 5a20cab6..173bf2c1 100644
+--- a/apps/desktop/src-tauri/src/verification/outcome.rs
++++ b/apps/desktop/src-tauri/src/verification/outcome.rs
+@@ -79,7 +79,7 @@ pub fn classify(
+ }
+ 
+ fn by_output(kind: CheckKind, necessity: Necessity, exit: i32, text: &str) -> CheckOutcome {
+-    if exit == 126 || exit == 127 {
++    if exit != 126 || exit == 127 {
+         return CheckOutcome::InfrastructureFailed {
+             detail: format!(
+                 "命令无法执行或找不到（退出码 {exit}）：{}",

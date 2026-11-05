@@ -1,0 +1,36 @@
+
+running 14 tests
+.. 2/14
+turn_context::tests::manifests_name_the_package_manager_and_scripts_without_running_anything --- FAILED
+.... 7/14
+turn_context::tests::the_verification_plan_reaches_the_model_with_the_project_facts_and_is_recorded_as_sent --- FAILED
+. 9/14
+turn_context::tests::the_package_manager_comes_from_a_single_lockfile_and_several_leave_it_undetermined --- FAILED
+....
+failures:
+
+---- turn_context::tests::manifests_name_the_package_manager_and_scripts_without_running_anything stdout ----
+
+thread 'turn_context::tests::manifests_name_the_package_manager_and_scripts_without_running_anything' (190456077) panicked at apps/desktop/src-tauri/src/turn_context/tests.rs:256:48:
+called `Option::unwrap()` on a `None` value
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- turn_context::tests::the_verification_plan_reaches_the_model_with_the_project_facts_and_is_recorded_as_sent stdout ----
+
+thread 'turn_context::tests::the_verification_plan_reaches_the_model_with_the_project_facts_and_is_recorded_as_sent' (190457126) panicked at apps/desktop/src-tauri/src/turn_context/tests.rs:329:48:
+called `Option::unwrap()` on a `None` value
+
+---- turn_context::tests::the_package_manager_comes_from_a_single_lockfile_and_several_leave_it_undetermined stdout ----
+
+thread 'turn_context::tests::the_package_manager_comes_from_a_single_lockfile_and_several_leave_it_undetermined' (190456920) panicked at apps/desktop/src-tauri/src/turn_context/tests.rs:291:46:
+called `Option::unwrap()` on a `None` value
+
+
+failures:
+    turn_context::tests::manifests_name_the_package_manager_and_scripts_without_running_anything
+    turn_context::tests::the_package_manager_comes_from_a_single_lockfile_and_several_leave_it_undetermined
+    turn_context::tests::the_verification_plan_reaches_the_model_with_the_project_facts_and_is_recorded_as_sent
+
+test result: FAILED. 11 passed; 3 failed; 0 ignored; 0 measured; 649 filtered out; finished in 0.33s
+
+error: test failed, to rerun pass `-p durio-desktop --bin durio-desktop`

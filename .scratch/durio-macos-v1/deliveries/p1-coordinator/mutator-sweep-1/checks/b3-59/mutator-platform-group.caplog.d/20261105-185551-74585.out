@@ -1,0 +1,50 @@
+
+running 18 tests
+.......... 10/18
+group::tests::without_a_grace_the_stop_is_a_kill_from_the_start --- FAILED
+group::tests::an_empty_listing_while_the_group_still_answers_is_not_taken_as_collected --- FAILED
+group::tests::a_member_still_running_when_the_kill_wait_ends_is_reported_not_collected --- FAILED
+. 14/18
+group::tests::a_member_that_moved_to_another_group_is_not_counted_as_running_in_this_one --- FAILED
+...
+failures:
+
+---- group::tests::without_a_grace_the_stop_is_a_kill_from_the_start stdout ----
+
+thread 'group::tests::without_a_grace_the_stop_is_a_kill_from_the_start' (157556825) panicked at crates/platform/src/group.rs:393:9:
+assertion `left == right` failed
+  left: Collected { forced: false }
+ right: Lingering([43])
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- group::tests::an_empty_listing_while_the_group_still_answers_is_not_taken_as_collected stdout ----
+
+thread 'group::tests::an_empty_listing_while_the_group_still_answers_is_not_taken_as_collected' (157556824) panicked at crates/platform/src/group.rs:375:9:
+assertion `left == right` failed
+  left: Collected { forced: false }
+ right: Lingering([43])
+
+---- group::tests::a_member_still_running_when_the_kill_wait_ends_is_reported_not_collected stdout ----
+
+thread 'group::tests::a_member_still_running_when_the_kill_wait_ends_is_reported_not_collected' (157556821) panicked at crates/platform/src/group.rs:356:9:
+assertion `left == right` failed
+  left: Collected { forced: false }
+ right: Lingering([43])
+
+---- group::tests::a_member_that_moved_to_another_group_is_not_counted_as_running_in_this_one stdout ----
+
+thread 'group::tests::a_member_that_moved_to_another_group_is_not_counted_as_running_in_this_one' (157556823) panicked at crates/platform/src/group.rs:437:9:
+assertion `left == right` failed
+  left: Lingering([43])
+ right: Collected { forced: false }
+
+
+failures:
+    group::tests::a_member_still_running_when_the_kill_wait_ends_is_reported_not_collected
+    group::tests::a_member_that_moved_to_another_group_is_not_counted_as_running_in_this_one
+    group::tests::an_empty_listing_while_the_group_still_answers_is_not_taken_as_collected
+    group::tests::without_a_grace_the_stop_is_a_kill_from_the_start
+
+test result: FAILED. 14 passed; 4 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.73s
+
+error: test failed, to rerun pass `-p durio-platform --lib`

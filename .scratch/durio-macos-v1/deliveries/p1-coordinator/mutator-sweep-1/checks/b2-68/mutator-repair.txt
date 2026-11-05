@@ -1,0 +1,57 @@
+# 票 68；apps/desktop/src-tauri/src/verification/repair.rs；HEAD ff82a86ad7fca4aab7303ed7f9d21056be0c6b52；22 个位置、16 行
+# 口径：mutator --no-coverage --mutate-all --timeout-factor 60 --max-workers 1 --lines 39,45,46,61,88,90,94,97,121,127,133,142,167,168,175,176 --test-command "CARGO_TARGET_DIR=/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target cargo test -q -p durio-desktop verification -- --test-threads=4" apps/desktop/src-tauri/src/verification/repair.rs
+# 开始 1:20  up 5 days,  6:16, 12 users, load averages: 4.17 3.94 4.37
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/.metrics/mutate/durio_desktop/store/verification.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/.metrics/mutate/durio_desktop/store/verification/CoreStore.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/.metrics/mutate/durio_desktop/turn_context.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/.metrics/mutate/durio_desktop/turn_context/Pending.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/.metrics/mutate/durio_desktop/verification.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/.metrics/mutate/durio_desktop/verification/Facts.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/.metrics/mutate/durio_desktop/verification/Opening.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/.metrics/mutate/durio_desktop/verification/Verification.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/.metrics/mutate/durio_desktop/verification/inputs.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/.metrics/mutate/durio_desktop/verification/judge.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/.metrics/mutate/durio_desktop/verification/outcome.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/.metrics/mutate/durio_desktop/verification/plan.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/.metrics/mutate/durio_desktop/verification/plan/Material.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/.metrics/mutate/durio_desktop/verification/plan/Mention.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/.metrics/mutate/durio_desktop/verification/plan/Pm.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/.metrics/mutate/durio_desktop/verification/repair.edn
+KILLED    apps/desktop/src-tauri/src/verification/repair.rs:39 != -> ==
+KILLED    apps/desktop/src-tauri/src/verification/repair.rs:45 true -> false
+KILLED    apps/desktop/src-tauri/src/verification/repair.rs:45 1 -> 0
+KILLED    apps/desktop/src-tauri/src/verification/repair.rs:46 false -> true
+KILLED    apps/desktop/src-tauri/src/verification/repair.rs:46 0 -> 1
+KILLED    apps/desktop/src-tauri/src/verification/repair.rs:61 < -> <=
+KILLED    apps/desktop/src-tauri/src/verification/repair.rs:88 > -> >=
+KILLED    apps/desktop/src-tauri/src/verification/repair.rs:90 delete !
+KILLED    apps/desktop/src-tauri/src/verification/repair.rs:94 - -> +
+KILLED    apps/desktop/src-tauri/src/verification/repair.rs:97 0 -> 1
+KILLED    apps/desktop/src-tauri/src/verification/repair.rs:97 / -> *
+KILLED    apps/desktop/src-tauri/src/verification/repair.rs:97 0 -> 1
+KILLED    apps/desktop/src-tauri/src/verification/repair.rs:121 >= -> >
+KILLED    apps/desktop/src-tauri/src/verification/repair.rs:127 >= -> >
+KILLED    apps/desktop/src-tauri/src/verification/repair.rs:127 * -> /
+KILLED    apps/desktop/src-tauri/src/verification/repair.rs:133 >= -> >
+KILLED    apps/desktop/src-tauri/src/verification/repair.rs:142 >= -> >
+KILLED    apps/desktop/src-tauri/src/verification/repair.rs:167 > -> >=
+KILLED    apps/desktop/src-tauri/src/verification/repair.rs:168 && -> ||
+KILLED    apps/desktop/src-tauri/src/verification/repair.rs:168 delete !
+KILLED    apps/desktop/src-tauri/src/verification/repair.rs:175 && -> ||
+KILLED    apps/desktop/src-tauri/src/verification/repair.rs:176 && -> ||
+Function      Namespace                            Killed  Survived  Uncovered  Sites   Score
+---------------------------------------------------------------------------------------------
+deterministic durio_desktop::verification::repair       0         0          0      0    n/a
+plus          durio_desktop::verification::repair       0         0          0      0    n/a
+started       durio_desktop::verification::repair       0         0          0      0    n/a
+failures      durio_desktop::verification::repair       4         0          0      4 100.0%
+held          durio_desktop::verification::repair       5         0          0      5 100.0%
+rounds        durio_desktop::verification::repair       1         0          0      1 100.0%
+state         durio_desktop::verification::repair       6         0          0      6 100.0%
+stop          durio_desktop::verification::repair       5         0          0      5 100.0%
+unpassed      durio_desktop::verification::repair       1         0          0      1 100.0%
+---------------------------------------------------------------------------------------------
+Total                                                  22         0          0     22  100.0%
+exit 0
+# 结束 1:23  up 5 days,  6:19, 12 users, load averages: 4.15 3.89 4.26
+# 耗时 163 s

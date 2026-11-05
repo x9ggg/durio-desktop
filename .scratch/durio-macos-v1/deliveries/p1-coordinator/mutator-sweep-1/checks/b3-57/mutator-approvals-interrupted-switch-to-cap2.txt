@@ -1,0 +1,5 @@
+# 票 57；apps/desktop/src-tauri/src/approvals.rs；HEAD 65f557c67b8ce65f8290762a600ee422b191238f；8 个位置、4 行
+# 进程组上限：900 s（cap.sh）
+# 口径：mutator --no-coverage --mutate-all --timeout-factor 60 --max-workers 1 --lines 110,125,139,166 --test-command "CARGO_TARGET_DIR=/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target /Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/scripts/cap.sh 900 cargo test -q -p durio-desktop -- --test-threads=4" apps/desktop/src-tauri/src/approvals.rs
+# 开始 16:15  up 5 days, 21:11, 11 users, load averages: 2.58 3.39 6.01
+# 中断：基线运行约 60 s 时由本人结束（改用逐次记录的 cap2.sh／run3.py 重启），无结果

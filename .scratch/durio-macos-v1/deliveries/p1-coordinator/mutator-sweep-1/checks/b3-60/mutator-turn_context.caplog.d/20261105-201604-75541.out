@@ -1,0 +1,33 @@
+
+running 14 tests
+..... 5/14
+turn_context::tests::manifests_name_the_package_manager_and_scripts_without_running_anything --- FAILED
+.. 8/14
+turn_context::tests::the_verification_plan_reaches_the_model_with_the_project_facts_and_is_recorded_as_sent --- FAILED
+.....
+failures:
+
+---- turn_context::tests::manifests_name_the_package_manager_and_scripts_without_running_anything stdout ----
+
+thread 'turn_context::tests::manifests_name_the_package_manager_and_scripts_without_running_anything' (190572911) panicked at apps/desktop/src-tauri/src/turn_context/tests.rs:262:5:
+Project facts that durio read from manifests at the workspace root. The files were only read, nothing in them was run, and none of this grants any permission.
+- Package manager: pnpm (package.json "packageManager": "pnpm@9.1.0")
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- turn_context::tests::the_verification_plan_reaches_the_model_with_the_project_facts_and_is_recorded_as_sent stdout ----
+
+thread 'turn_context::tests::the_verification_plan_reaches_the_model_with_the_project_facts_and_is_recorded_as_sent' (190574046) panicked at apps/desktop/src-tauri/src/turn_context/tests.rs:331:5:
+Project facts that durio read from manifests at the workspace root. The files were only read, nothing in them was run, and none of this grants any permission.
+- Package manager: not identified (no packageManager field or lockfile)
+
+Verification plan from the durio host.
+- required · test: `npm run test`
+
+
+failures:
+    turn_context::tests::manifests_name_the_package_manager_and_scripts_without_running_anything
+    turn_context::tests::the_verification_plan_reaches_the_model_with_the_project_facts_and_is_recorded_as_sent
+
+test result: FAILED. 12 passed; 2 failed; 0 ignored; 0 measured; 649 filtered out; finished in 0.35s
+
+error: test failed, to rerun pass `-p durio-desktop --bin durio-desktop`

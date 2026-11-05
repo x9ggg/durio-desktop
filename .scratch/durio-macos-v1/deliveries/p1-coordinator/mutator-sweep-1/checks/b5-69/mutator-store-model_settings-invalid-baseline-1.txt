@@ -1,0 +1,28 @@
+# 票 69；apps/desktop/src-tauri/src/store/model_settings.rs；HEAD f6fe8e5c0a6e69bab1b6345c40e85963c1f848fc；2 个位置、2 行
+# 进程组上限：900 s（cap.sh）
+# 口径：mutator --no-coverage --mutate-all --timeout-factor 60 --max-workers 1 --lines 44,45 --test-command "CARGO_TARGET_DIR=/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target /Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/scripts/cap.sh 900 cargo test -q -p durio-desktop -- --test-threads=4" apps/desktop/src-tauri/src/store/model_settings.rs
+# 开始 14:05  up 5 days, 19:01, 11 users, load averages: 22.23 29.52 22.51
+Baseline failed for apps/desktop/src-tauri/src/store/model_settings.rs: CARGO_TARGET_DIR=/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target /Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/scripts/cap.sh 900 cargo test -q -p durio-desktop -- --test-threads=4
+..........i............................................................................ 435/648
+............................ii......................................................i.. 522/648
+................................ 554/648
+toolchain::tests::a_hung_login_shell_whose_children_keep_forking_leaves_nothing_behind --- FAILED
+..............................................................i..............i......... 642/648
+......
+failures:
+
+---- toolchain::tests::a_hung_login_shell_whose_children_keep_forking_leaves_nothing_behind stdout ----
+
+thread 'toolchain::tests::a_hung_login_shell_whose_children_keep_forking_leaves_nothing_behind' (137504452) panicked at apps/desktop/src-tauri/src/toolchain/tests.rs:577:14:
+called `Result::unwrap()` on an `Err` value: Os { code: 2, kind: NotFound, message: "No such file or directory" }
+
+
+failures:
+    toolchain::tests::a_hung_login_shell_whose_children_keep_forking_leaves_nothing_behind
+
+test result: FAILED. 632 passed; 1 failed; 15 ignored; 0 measured; 0 filtered out; finished in 79.47s
+
+error: test failed, to rerun pass `-p durio-desktop --bin durio-desktop`
+exit 2
+# 结束 14:07  up 5 days, 19:02, 11 users, load averages: 15.22 24.92 21.52
+# 耗时 104 s

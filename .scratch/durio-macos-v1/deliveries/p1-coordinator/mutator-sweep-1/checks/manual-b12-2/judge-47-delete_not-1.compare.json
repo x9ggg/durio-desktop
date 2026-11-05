@@ -1,0 +1,10 @@
+{
+  "baseline": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/manual-b12-2/baseline/receipt.json",
+  "mutant": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/manual-b12-2/judge-47-delete_not-1/receipt.json",
+  "changedInputs": [
+    "apps/desktop/src-tauri/src/verification/judge.rs"
+  ],
+  "failureContains": [
+    "assertion `left == right` failed: ItemJudgment { item_key: \"script:test\", kind: Test, necessity: Required, conclusion: P"
+  ]
+}

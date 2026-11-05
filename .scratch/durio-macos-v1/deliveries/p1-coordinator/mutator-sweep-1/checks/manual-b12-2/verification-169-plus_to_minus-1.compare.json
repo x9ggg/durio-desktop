@@ -1,0 +1,10 @@
+{
+  "baseline": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/manual-b12-2/baseline/receipt.json",
+  "mutant": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/manual-b12-2/verification-169-plus_to_minus-1/receipt.json",
+  "changedInputs": [
+    "apps/desktop/src-tauri/src/store/verification.rs"
+  ],
+  "failureContains": [
+    "called `Result::unwrap()` on an `Err` value: \"计划调整没能记下：CHECK constraint failed: version > 0\""
+  ]
+}

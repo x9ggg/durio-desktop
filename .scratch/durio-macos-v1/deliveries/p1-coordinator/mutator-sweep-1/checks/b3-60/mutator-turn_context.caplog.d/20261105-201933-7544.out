@@ -1,0 +1,20 @@
+
+running 14 tests
+...... 6/14
+turn_context::tests::a_selection_may_span_the_first_to_the_last_line_or_a_single_one_but_not_run_backwards --- FAILED
+.......
+failures:
+
+---- turn_context::tests::a_selection_may_span_the_first_to_the_last_line_or_a_single_one_but_not_run_backwards stdout ----
+
+thread 'turn_context::tests::a_selection_may_span_the_first_to_the_last_line_or_a_single_one_but_not_run_backwards' (192113677) panicked at apps/desktop/src-tauri/src/turn_context/tests.rs:563:33:
+3-3: 附件 s.txt 的选区与磁盘上第 3–3 行的内容不符
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    turn_context::tests::a_selection_may_span_the_first_to_the_last_line_or_a_single_one_but_not_run_backwards
+
+test result: FAILED. 13 passed; 1 failed; 0 ignored; 0 measured; 649 filtered out; finished in 0.40s
+
+error: test failed, to rerun pass `-p durio-desktop --bin durio-desktop`
