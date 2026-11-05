@@ -3,15 +3,16 @@
 ID: 70
 Type: task
 Status: ready-for-agent
-State: open
-Assignee: Claude Code 本地会话（2026-11-05 起由 P1 剩余票协调者派发 implementer 子 agent；分支 codex/p1-70-model-send-policy，自集成分支 codex/p1-remaining 认领提交起）
+State: closed
+Resolution: completed（协调者在集成分支核对通过后本地关闭；属本轮授权的技术交付，不代表 P1 用户验收）
+Assignee: none
 Blocked by: 59, 69
 Parent: 47
 Stage: P1
 GitHub: none
 GitHub last known: not-created
 Sync: pending（仅本地发布；恢复后按真实映射同步正文、父子及阻塞关系）
-Updated: 2026-11-05（原生验收通过并清理，待合并与协调者核对）
+Updated: 2026-11-05（协调者整合核对通过，本地关闭）
 Implementation commits: efdb93f2, 5c36f3ce, 45f9604c, 94aba9ea；记录见本票最后一个 docs 提交
 
 父规格：[47：P1 创建并运行](47-p1-create-and-run.md)。沿用其已确认范围、领域契约、验证规则与授权边界；编号为本地编号。
@@ -144,6 +145,33 @@ Implementation commits: efdb93f2, 5c36f3ce, 45f9604c, 94aba9ea；记录见本票
   - cmux-cua 前台键入时多次吞掉首字符，属驱动层现象，每次都在提交前更正。
   - 方案第 7 步遗漏工具链登记前提。
 
+## Closeout record（2026-11-05，本地关闭）
+
+- **整合**：
+  - 实施提交：`efdb93f2`、`5c36f3ce`、`45f9604c`、`ad9ad560`。
+  - 协调者核对后补做的工作：`94aba9ea`（3 个只靠超时记为 KILLED 的变异，改为由断言杀死）、`221f95ec`（记录裁定与原生验收方案）、`66f249d4`（固定清单）、`a91853a9`（原生验收记录）。
+  - 经合并 `702f75f5` 进入集成分支，快进至 `319a5eed`。迁移为第 31 条，`PROTOCOL_VERSION` 为 10（与票 66 的 v9 取并集）。合并后 pre-commit `pnpm check` PASS（`checks/merge-1/`）。
+- **用户裁定**：
+  - Q1–Q3 确认 A：撤权与停止一致，不断开已发出的调用；删除配置不删钥匙串条目；只在连接从未建立时重试。
+  - Q4 首字节、流空闲、单 Attempt 时限与全局并发等时限，记为残留风险，不开票。
+  - 偏差：Q1–Q3 在裁定前已按推荐实现；结论一致，无需返工。
+- **协调者核对**：
+  - 验收 ①–⑥ 都有自动用例（`checks/red|green-*`）。
+  - 原生验收在构建提交 `221f95ec`（执行 HEAD `66f249d4`）上通过：停用、撤权后提交被拒；正对照 1 个上游请求，`authOk: true`；删除后历史 Trace 仍可读。证据见 `native-acceptance/runs/N-20261105T142710Z/`。
+  - 合并票 66 后的集成构建，由合并后的 `pnpm check` 覆盖。
+  - Rust 变异按修正口径复核：有效变异 30 个，28 个 KILLED，2 个等价；3 个只靠超时记为 KILLED 的已改为由断言杀死。
+  - CRAP：改动函数都低于 10。
+- **保留，交最终评审**：
+  - 停用、撤权后 Run 面板顶部 readiness 不刷新，仍显示「可派发」，拒绝发生在提交时。
+  - 原生验收方案第 7 步遗漏了工具链登记前提。
+  - 开发接缝不能停用。
+  - 3 个用例是实现后补写的，1 个 RED 无效，另有 1 次 hook FAIL，都已原样保留。
+  - 原生观察使用 debug 构建，不代表 Tier A。
+- **交接**：
+  - 给[票 71](71-history-and-trace.md)：ModelRequest 与 Attempt 的关联、Binding 记录的选用来源与参数。
+  - 真实凭证与签名身份属票 74／76。
+- 本次关闭不改父票 47，不代表 P1 阶段或 18 行验收通过；未推送、未写 GitHub。
+
 ## Comments
 
 - 2026-11-03：用户确认 29 张纵向切片后，本票作为 47 的子票在本地发布；标题、范围与直接依赖沿用已确认方案。未认领、未实施、未提交、未推送或写 GitHub，父票 47 保持不变。
@@ -154,3 +182,4 @@ Implementation commits: efdb93f2, 5c36f3ce, 45f9604c, 94aba9ea；记录见本票
 - 2026-11-05：协调者核对后续做（同一分支）：记录用户裁定（Q1–Q3 选 A，Q4 记为残留风险），补齐 3 个超时变异的修正口径复核并补测（`94aba9ea`），准备原生验收方案（只准备、未执行，待授权）。State 保持 open。未推送、未写 GitHub。
 - 2026-11-05：协调者在用户授权下完成原生验收（第一次在第 7 步因工具链未登记停止，续跑后通过并清理），证据见 Delivery record「原生验收执行」。State 保持 open，待合并与整合核对。未推送、未写 GitHub。
 - 2026-11-05：merger 把集成分支 `codex/p1-remaining`（`65f557c6`）并入本票分支：本票迁移移到票 66 之后，最终为 `MIGRATIONS` 第 31 条（升级后 `user_version` 31）；四个回退式升级用例同时撤掉票 66 与本票的表和列。`PROTOCOL_VERSION` 与票 66 取并集定为 10。检查记录见交付目录 `checks/merge-1/`。未推送、未写 GitHub。
+- 2026-11-05：协调者整合核对通过，本地 closed／completed，清除认领；见 Closeout record。
