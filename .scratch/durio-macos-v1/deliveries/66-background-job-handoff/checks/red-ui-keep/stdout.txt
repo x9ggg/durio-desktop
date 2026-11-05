@@ -1,0 +1,81 @@
+TAP version 13
+# Subtest: a waiting approval shows the actual resources, purpose, run, deadline and rule version, and can be answered
+ok 1 - a waiting approval shows the actual resources, purpose, run, deadline and rule version, and can be answered
+  ---
+  duration_ms: 2.840375
+  type: 'test'
+  ...
+# Subtest: an answered, expired or stale approval shows its real state and can no longer be answered
+ok 2 - an answered, expired or stale approval shows its real state and can no longer be answered
+  ---
+  duration_ms: 0.345375
+  type: 'test'
+  ...
+# Subtest: an answer is sent as the decision the user chose, and the host reply says whether it took effect
+ok 3 - an answer is sent as the decision the user chose, and the host reply says whether it took effect
+  ---
+  duration_ms: 0.176042
+  type: 'test'
+  ...
+# Subtest: a command shows the access granted beyond the default scope and where each came from
+ok 4 - a command shows the access granted beyond the default scope and where each came from
+  ---
+  duration_ms: 0.1975
+  type: 'test'
+  ...
+# Subtest: a running command whose run gained access after it started is marked as needing a restart for it
+ok 5 - a running command whose run gained access after it started is marked as needing a restart for it
+  ---
+  duration_ms: 0.166708
+  type: 'test'
+  ...
+# Subtest: saved workspace rules show their version and whether each still applies
+ok 6 - saved workspace rules show their version and whether each still applies
+  ---
+  duration_ms: 0.149667
+  type: 'test'
+  ...
+# Subtest: 票 59: only an approval in force, in a run that still runs, can be revoked, and the reply says what happened
+ok 7 - 票 59: only an approval in force, in a run that still runs, can be revoked, and the reply says what happened
+  ---
+  duration_ms: 0.123834
+  type: 'test'
+  ...
+# Subtest: 票 66: a keep asks to keep one server as a background job, says what the job will hold, and is never saved as a rule
+not ok 8 - 票 66: a keep asks to keep one server as a background job, says what the job will hold, and is never saved as a rule
+  ---
+  duration_ms: 0.6995
+  type: 'test'
+  location: '/Users/nineofour/.codex/worktrees/durio-p1-t66/Durio-desktop/apps/desktop/src/approvalView.test.ts:249:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    + actual - expected
+    
+    + '等你确认 · 越界访问'
+    - '等你确认 · 保留为后台作业'
+              ^
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: '等你确认 · 保留为后台作业'
+  actual: '等你确认 · 越界访问'
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-t66/Durio-desktop/apps/desktop/src/approvalView.test.ts:256:10)
+    Test.runInAsyncScope (node:async_hooks:226:14)
+    Test.run (node:internal/test_runner/test:1402:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+    Test.postRun (node:internal/test_runner/test:1542:19)
+    Test.run (node:internal/test_runner/test:1467:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+1..8
+# tests 8
+# suites 0
+# pass 7
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 92.313875

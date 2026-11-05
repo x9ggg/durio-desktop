@@ -72,3 +72,50 @@
 
 - 原生未观察的项：接管记录失败、重复接管、撤销规则、收束未决。它们都有自动用例，真实进程，经产品入口。
 - 应用退出时作业的处理（票 73）、重启后的核对（票 72）都不在本票。
+
+## HITL 裁定实施（2026-11-05，用户裁定见 `design-question.md` 末节）
+
+### 设计
+
+- **Q1 采用 B**：Agent 用 `dev_server keep {instanceId}` 请求保留。
+  - **协议**：新增 `ServiceRequest::Keep`、`AccessAction::Keep`；`PROTOCOL_VERSION` 从 8 升到 9。依据是项目惯例：控制帧形状一变就升版本，票 61（6→7）、票 65（7→8）都是这样做的；握手要求两端版本精确相等。
+  - **审批资源**：宿主把这个实例声明为 `keep` 资源。`resolved` 写明作业将持有的授权（默认范围加上实例启动时的补充授权）和占用（端口、写入归属），不含命令原文，以免泄露秘密。
+  - **永远要审批**：任何授权或规则都不覆盖 `keep`（`approvals::covered`），所以端口已由规则放行时仍要审批；`keep` 也不能保存为规则，宿主会拒绝这样的答复。
+  - **不发起审批的情形**：别的 Run 的实例、不存在的实例，直接以未执行结束；已由本 Run 保留过的实例，直接返回原作业。
+  - **接管**：批准后在派发点、派发锁内调用同一个 `hand_over`，作业的授权依赖这次批准。因此撤销这次批准就会停止作业，这是作业授权的撤销入口。
+  - **不接管的情形**：拒绝、超时、Run 停止、缺口、Gateway 断开，都按票 57 的既有路径给出确定结局（未执行、审批失效），服务按原 Run 收束。
+  - **与后续命令隔离**：`keep` 批准不进入本 Run 之后命令的授权（`effective` 过滤掉）。
+  - **界面与假上游**：审批卡片标为「保留为后台作业」，不显示「保存为规则」。假上游新增场景 `agent-keeps-dev-server`。
+- **Q2 采用 A**：没有改动。原生观察 `66-12` 中批次显示「尚未记录」，与此一致。
+- **Q3**：Run 结束、撤销批准、删除规则三条路径合并为同一个 `stop_dependent`，停止请求写不进去时照样停止，并报告缺口。
+
+### 证据
+
+| 目录或文件 | 内容 |
+| --- | --- |
+| `red-revoke-unrecorded` → `green-revoke-unrecorded` | Q3：用触发器让停止请求写不进去后，删除规则或撤销批准都不能让服务停下（RED）→ 照样停止 |
+| `red-gateway-keep` → `green-gateway-keep` | Pi 的 `dev_server` 工具：schema 增加 `keep`，`requestOf` 支持 keep（RED 时 schema 中还没有 keep） |
+| `red-keep` → `green-keep` | 宿主 5 个用例。RED 时宿主的 keep 是返回「尚未实现」的桩：其中 4 个用例等不到审批，1 个得到退出码 1 而不是未执行 |
+| `red-ui-keep` → `green-ui-keep` | 审批卡片。RED 后修过一处夹具：用例中的 `approval(…, keep)` 展开时把状态覆盖成了 pending，后改为只传 resources；产品文案没有改 |
+| `pre-commit-3-failed-flake`、`pre-commit-4`；`pre-commit-5`（`bbd8ce22`）；`pre-commit-6-failed-unformatted-ticket`、`pre-commit-7`（`6979bcff`） | `b8f3f206` 的 pre-commit。第一次因负载下（load 约 50）`toolchain::tests::a_hung_login_shell…` 偶发失败（该用例单独运行通过，与本票无关），原样保留；重试 PASS |
+| `crapper-rust-2`、`crapper-ts-3`、`dryer-3`、`mutator-66-hitl/` | 质量工具原始输出 |
+| `native/66-11-keep-approval-card.png` | 真实 Pi 经假上游：先批准监听例外；`dev_server keep` 的卡片标为「等你确认 · 保留为后台作业」，写明作业的授权与占用，没有「保存为规则」 |
+| `native/66-12-agent-kept-job-after-run-completed.png` | 批准后 Run completed，终端行是后台作业，仍在服务、就绪；批次「尚未记录」（Q2） |
+| `native/66-13-keep-core-store-readback.txt` | 回读：两次审批（listen、keep）；作业行的来源为 `job`，`listen [65091]`；停止后 `collected`，批次结果已记录。第一次 Run 的输入因首字符被键入合成吞掉，按默认场景回复，原样记录 |
+
+另外，`jobs::through_real_pi_an_agent_keeps_its_server_after_approval_and_it_serves_after_the_run_completes`（真实 Pi 端到端）是在实现之后补写的用例，没有 RED。
+
+### 指标（裁定实施）
+
+- **crapper**：`crapper-rust-2`（`b8f3f206`）中 `effective` 为 10，`bbd8ce22` 拆出 `approved_access` 后降到 7（`crapper-rust-3-cc`；因当时磁盘写满，只量了圈复杂度）。其余本次函数都低于 10。TS 见 `crapper-ts-3`。
+- **dryer**：`dryer-3` 唯一的候选是 `run_manager.rs` 的 `failed()` 与测试辅助函数 `keep()`，两者都是 3 行构造函数，但构造的类型不同，属结构误报。
+- **mutator**：输出在 `mutator-66-hitl/`，修正口径。
+  - 中断与重跑：第一次运行跑完 `services.rs` 后，全机磁盘写满，`terminal.rs` 的输出保存为 `*-disk-full.txt`。清理本 worktree 的 target 后，用 `scripts/mutator-66-hitl-2.sh` 在 `bbd8ce22` 上重跑其余文件。
+  - 结果：共 15 个变异点，14 KILLED、1 SURVIVED。存活的是 `run_manager.rs:2972 &&→||`，已由 `6979bcff` 的断言杀死（`compare-m66h-approved-access-or.json`）。
+- **手工变异**：基线为 `green-jobs-hitl`，全部 KILLED。
+  - `m66h-approved-access-or`：keep 批准进入之后命令的授权。
+  - `m66h-granted-by-ignored`：作业授权不依赖 keep 批准，撤销批准不再停止作业。
+  - `m66h-kept-job-refused`：已保留的实例再 keep 被拒。
+  - `m66h-revocation-refuses-unrecorded`：规则撤销改回「记不下就不生效」。
+  - `m66h-keep-saved-as-rule`：keep 可以保存为规则。
+  - `m66h-keep-covered`：keep 被授权覆盖，不再审批。

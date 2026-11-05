@@ -1,0 +1,10 @@
+file: apps/desktop/src-tauri/src/approvals.rs
+old:     if resource.action == AccessAction::Keep {
+        return false;
+    }
+
+new:     if resource.action == AccessAction::Keep {
+        return true;
+    }
+
+sha256 before: d4ff696f15c7cee6b0e77bb748c2343a31ece6ece7e4dd75a46002b54fa8eace

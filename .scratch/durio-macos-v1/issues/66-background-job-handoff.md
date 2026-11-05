@@ -11,8 +11,8 @@ Stage: P1
 GitHub: none
 GitHub last known: not-created
 Sync: pending（仅本地发布；恢复后按真实映射同步正文、父子及阻塞关系）
-Updated: 2026-11-05（implementer 交付，待协调者整合核对）
-Implementation commits: a8c11147, 44f9f942；记录见本票 Delivery record 与[交付 README](../deliveries/66-background-job-handoff/README.md)
+Updated: 2026-11-05（HITL 裁定实施交付，待协调者整合核对）
+Implementation commits: a8c11147, 44f9f942；HITL 裁定实施 b8f3f206, bbd8ce22, 6979bcff；记录见本票 Delivery record 与[交付 README](../deliveries/66-background-job-handoff/README.md)
 
 父规格：[47：P1 创建并运行](47-p1-create-and-run.md)。沿用其已确认范围、领域契约、验证规则与授权边界；编号为本地编号。
 
@@ -87,6 +87,52 @@ Implementation commits: a8c11147, 44f9f942；记录见本票 Delivery record 与
 - 未实施：作业重启；「Background Job ≤ 10」预算；退出协调中的作业处理（票 73）；重启后核对（票 72）。
 - 原生未观察：接管记录失败、重复接管、撤销规则、收束未决（均有自动用例）。原生观察为 ad-hoc debug 构建，不代表 Tier A。
 
+### HITL 裁定实施（2026-11-05，用户裁定见 [`design-question.md`](../deliveries/66-background-job-handoff/design-question.md) 末节；本地提交、未推送）
+
+**提交：**
+
+- `b8f3f206` Q1：`dev_server keep` 与「保留为后台作业」审批；Q3：撤销连带的停止在停止请求写不下时照样执行。pre-commit：`checks/pre-commit-3-failed-flake` 失败在负载下的 `toolchain::tests::a_hung_login_shell…`（单独运行通过，与本票无关，原样保留），`pre-commit-4` 重试 PASS。
+- `bbd8ce22` 把 `effective` 中的批准循环拆成 `approved_access`。原因是加入 keep 过滤后 `effective` 的 CRAP 到 10（`crapper-rust-2`），拆分后为 7（`crapper-rust-3-cc`）。pre-commit PASS（`pre-commit-5`）。
+- `6979bcff` 补断言：keep 批准不进入之后命令的授权（杀死 mutator 存活变异）。`pre-commit-6-failed-unformatted-ticket` 因工作区中未格式化的票据使 `docs:check` 失败，提交没有发生，原样保留；`pre-commit-7` PASS。
+
+**迁移：** 无新增，仍是本票原有的 1 条。
+
+**协议与共享接口：**
+
+- `PROTOCOL_VERSION` 8→9。依据是控制帧形状变化即升版本的惯例（票 61 6→7、票 65 7→8）；握手要求两端精确相等。
+- `ServiceRequest::Keep { instanceId }`、`AccessAction::Keep`（TS `"keep"`）。
+- Pi 的 `dev_server` 工具：schema 增加 `keep`，说明文字写明需要用户批准、拒绝时服务留在本 Run。
+- 假上游新增场景 `agent-keeps-dev-server`。
+- 内部接口：`ApprovalTarget.keeps`；`Terminals::hand_over` 增加参数 `granted_by`；新增 `Terminals::keepable`；`RunManager::declared` 改为方法。
+- 可能冲突的文件：在原有冲突面之外，新增 `approvals.rs`、`store/approvals.rs`、`RunsPanel.tsx`、`packages/gateway/src/devServer.ts`、`crates/protocol/src/{control,lib}.rs`。
+
+| 裁定项                                                                                      | 结论                 | 证据                                                                                                                                                                                                                                                                                                                               |
+| ------------------------------------------------------------------------------------------- | -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Q1 批准后接管成功（端口已由规则放行时 keep 仍要审批，不能存为规则；撤销这次批准即停止作业） | 已证明（自动＋原生） | `jobs::an_agents_keep_is_approved_by_the_user_and_hands_the_server_over_as_a_job`；`jobs::through_real_pi_an_agent_keeps_its_server_after_approval_and_it_serves_after_the_run_completes`（真实 Pi，补测，无 RED）；`red-keep`→`green-keep`；原生 `native/66-11`（卡片）、`66-12`（Run completed 后作业仍在服务）、`66-13`（回读） |
+| Q1 拒绝或超时后服务按原 Run 收束                                                            | 已证明（自动）       | `jobs::a_denied_or_expired_keep_leaves_the_server_to_its_run`                                                                                                                                                                                                                                                                      |
+| Q1 等审批期间 Run 被停止、Gateway 断开                                                      | 已证明（自动）       | `jobs::a_keep_still_waiting_when_the_run_stops_hands_nothing_over`（审批失效，迟到的批准不再生效）；`jobs::a_keep_still_waiting_when_the_gateway_is_lost_hands_nothing_over`。Run 的其他结束方式也走同一条 `halted` 路径                                                                                                           |
+| Q1 重复 keep；keep 别的 Run 的实例或不存在的实例                                            | 已证明（自动）       | `jobs::keep_reaches_only_this_runs_servers_and_a_repeated_keep_returns_the_same_job`（不发起审批，以未执行结束；重复 keep 返回同一作业、不再审批）                                                                                                                                                                                 |
+| Q1 Pi 工具与审批卡片                                                                        | 已证明（自动＋原生） | `red-gateway-keep`→`green-gateway-keep`；`red-ui-keep`→`green-ui-keep`（RED 之后修过一处用例夹具，见交付 README）；原生 `66-11`                                                                                                                                                                                                    |
+| Q2 维持现状                                                                                 | 未改动               | 原生 `66-12` 中批次显示「尚未记录」；作业停止后有结果（`66-13`）                                                                                                                                                                                                                                                                   |
+| Q3 撤销路径上停止请求写不下时照样停止                                                       | 已证明（自动）       | `jobs::revoking_what_a_server_runs_on_stops_it_even_when_the_stop_cannot_be_recorded`（`red-revoke-unrecorded`→`green-revoke-unrecorded`；删除规则、撤销批准两条路径）                                                                                                                                                             |
+
+**指标：**
+
+- crapper：TS（含组件）本次函数都低于 10（`crapper-ts-3`，`approvalStatus` 6）。Rust 在 `bbd8ce22` 之后都低于 10（`keep_approved` 8.3、`answer_approval` 8）。`bbd8ce22` 只用 `--no-coverage` 量了圈复杂度：当时磁盘曾写满，没有重跑 llvm-cov；`effective` 在 `crapper-rust-2` 中覆盖率 100%，CRAP 等于圈复杂度。
+- dryer（`dryer-3`）：唯一候选是 `run_manager.rs` 的 `failed()` 与测试辅助函数 `keep()`，两者都是 3 行构造函数，结构相同但构造的类型不同，属误报。
+- mutator：按修正口径运行（`checks/mutator-66-hitl/`），变异行为相对 `a25fa476` 的改动行。
+  - 第一次运行在跑完 `services.rs` 后，因全机磁盘写满而中断，`terminal.rs` 的输出保存为 `*-disk-full.txt`。清理本 worktree 的 target 后，在 `bbd8ce22` 上重跑其余文件。
+  - 结果：共 15 个变异点，14 KILLED、1 SURVIVED。存活的是 `run_manager.rs:2972 &&→||`（`approved_access` 的 keep 过滤），提交 `6979bcff` 补了「keep 批准不进入之后命令的授权」的断言，手工变异 `m66h-approved-access-or` 已判 KILLED。
+  - 补充手工变异 5 个，覆盖 mutator 找不到变异点的逻辑，`check:evidence compare` 全部 KILLED：
+    - 作业授权不依赖 keep 批准；
+    - 已保留的再 keep 被拒；
+    - 规则撤销改回「记不下就不生效」；
+    - keep 可以保存为规则；
+    - keep 被授权覆盖（不再审批）。
+  - 基线为 `green-jobs-hitl`。
+
+**新增残余：** 作业授权依赖的那次 keep 批准只记在内存（`Live.approvals`）。应用重启后作业实例照旧记为丢失，由票 72 核对；`background_job` 表没有记录批准 id。
+
 ## Comments
 
 - 2026-11-03：用户确认 29 张纵向切片后，本票作为 47 的子票在本地发布；标题、范围与直接依赖沿用已确认方案。未认领、未实施、未提交、未推送或写 GitHub，父票 47 保持不变。
@@ -94,3 +140,4 @@ Implementation commits: a8c11147, 44f9f942；记录见本票 Delivery record 与
 - 2026-11-05：票 65 交接（协调者登记）：65 不提供保留／接管入口，Run 结束一律按原 Run 收束；实例 `owner` 为 `Run`（`terminal_instance.run_id`，迁移第 29 条），接管时改为 `Job` 并建立 Job 自己的授权；`dev_server` 结果中的实例身份即接管对象；工作台对 Run 的实例拒绝重启；监听例外按端口走票 57 审批，可存为 Workspace 规则。核心库写不下停止请求时 Run 结束不停止服务（票 64「先记下再生效」）。
 - 2026-11-05：前置 65 已关闭，认领实施；本票分支 `codex/p1-66-background-job-handoff`。未推送、未写 GitHub。
 - 2026-11-05：implementer 交付：提交 `a8c11147`、`44f9f942`（本地，未推送）；新增迁移 1 条；协议改动与待 HITL 的三个问题见 Delivery record。State 保持 open，待协调者整合核对。
+- 2026-11-05：HITL 裁定（Q1 采用 B、Q2 采用 A、Q3 修改）实施完毕：提交 `b8f3f206`、`bbd8ce22`、`6979bcff`（本地，未推送）；`PROTOCOL_VERSION` 8→9；见 Delivery record 的「HITL 裁定实施」一节。State 保持 open。

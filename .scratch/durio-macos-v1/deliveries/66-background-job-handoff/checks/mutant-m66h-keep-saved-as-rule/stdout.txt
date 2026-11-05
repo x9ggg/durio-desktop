@@ -1,0 +1,35 @@
+
+running 15 tests
+test run_manager::tests::jobs::a_run_still_running_for_a_takeover_has_neither_a_stop_request_nor_a_gap ... ok
+test run_manager::tests::jobs::an_agents_keep_is_approved_by_the_user_and_hands_the_server_over_as_a_job ... FAILED
+test run_manager::tests::jobs::a_keep_still_waiting_when_the_gateway_is_lost_hands_nothing_over ... ok
+test run_manager::tests::jobs::a_takeover_that_cannot_be_recorded_leaves_the_server_to_its_run_which_collects_it ... ok
+test run_manager::tests::jobs::a_keep_still_waiting_when_the_run_stops_hands_nothing_over ... ok
+test run_manager::tests::jobs::a_server_kept_while_its_run_works_on_keeps_serving_after_the_run_completes ... ok
+test run_manager::tests::jobs::a_server_is_kept_once_and_only_while_its_run_still_runs ... ok
+test run_manager::tests::jobs::a_kept_server_becomes_a_background_job_with_its_own_grant_and_outlives_its_run ... ok
+test run_manager::tests::jobs::a_job_whose_tree_is_not_confirmed_gone_stays_pending_and_keeps_its_write_ownership ... ok
+test run_manager::tests::jobs::a_denied_or_expired_keep_leaves_the_server_to_its_run ... ok
+test run_manager::tests::jobs::when_the_stop_of_a_runs_server_cannot_be_recorded_the_run_end_still_takes_it_down ... ok
+test run_manager::tests::jobs::through_real_pi_an_agent_keeps_its_server_after_approval_and_it_serves_after_the_run_completes ... ok
+test run_manager::tests::jobs::revoking_what_a_server_runs_on_stops_it_even_when_the_stop_cannot_be_recorded ... ok
+test run_manager::tests::jobs::keep_reaches_only_this_runs_servers_and_a_repeated_keep_returns_the_same_job ... ok
+test run_manager::tests::jobs::stopping_a_job_or_removing_its_rule_collects_its_own_tree_and_spares_another_listener_on_the_port ... ok
+
+failures:
+
+---- run_manager::tests::jobs::an_agents_keep_is_approved_by_the_user_and_hands_the_server_over_as_a_job stdout ----
+[durio] gateway status: Connected { gateway_instance_id: "01a1aa74-4597-7167-ac16-b9cf2730401a", pid: 79150, protocol_version: 9, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 79148 收束（Run 已结束，执行监督器已收束）：OnTerminate
+
+thread 'run_manager::tests::jobs::an_agents_keep_is_approved_by_the_user_and_hands_the_server_over_as_a_job' (142792885) panicked at apps/desktop/src-tauri/src/run_manager/tests/jobs.rs:724:9:
+a keep is never saved as a rule: Err("审批答复没能记下，未生效：CHECK constraint failed: action IN ('read', 'write', 'listen')")
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    run_manager::tests::jobs::an_agents_keep_is_approved_by_the_user_and_hands_the_server_over_as_a_job
+
+test result: FAILED. 14 passed; 1 failed; 0 ignored; 0 measured; 648 filtered out; finished in 5.11s
+

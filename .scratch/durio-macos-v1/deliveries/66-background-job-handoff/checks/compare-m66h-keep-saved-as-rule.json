@@ -1,0 +1,10 @@
+{
+  "baseline": ".scratch/durio-macos-v1/deliveries/66-background-job-handoff/checks/green-jobs-hitl/receipt.json",
+  "mutant": ".scratch/durio-macos-v1/deliveries/66-background-job-handoff/checks/mutant-m66h-keep-saved-as-rule/receipt.json",
+  "changedInputs": [
+    "apps/desktop/src-tauri/src/run_manager.rs"
+  ],
+  "failureContains": [
+    "a keep is never saved as a rule"
+  ]
+}
