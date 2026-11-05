@@ -3,16 +3,17 @@
 ID: 51
 Type: task
 Status: ready-for-agent
-State: open
-Assignee: P1 协调者与票 51 修复 implementer（codex/p1-fix-51-sweep）
+State: closed
+Resolution: completed（重开修复整合后再次本地关闭）
+Assignee: none
 Blocked by: 48, 50
 Parent: 47
 Stage: P1
 GitHub: none
 GitHub last known: not-created
-Sync: pending（同步原关闭记录、修正口径复核及本轮补测交付；待整合后裁定关闭）
+Sync: pending（同步原关闭、重开、修复和再次关闭记录）
 Implementation commits: 5a57ba8f（宿主＋协议＋界面：监听、核对、另存为、保存意图与结果记录、草稿与恢复、两种未保存门控）、d511238f（提示语气、并排比较、变异补测；最终代码）；记录 ce2a19e1；合并 caed4949、合并树检查记录 8b8f8ab8（集成分支快进至此）；重开修复 17f1f7cc9b65d686f88c97b2b32553e64daf1ac5（恢复／另存为／监听入口补测，删除无用草稿删除返回值）
-Updated: 2026-11-06（补测交付，待整合核对；State 保持 open）
+Updated: 2026-11-06（修正口径复核后再次关闭）
 
 父规格：[47：P1 创建并运行](47-p1-create-and-run.md)。沿用其已确认范围、领域契约、验证规则与授权边界；编号为本地编号。
 
@@ -113,3 +114,10 @@ Codex implementer 在 `codex/p1-fix-51-sweep`、独立树 `/Users/nineofour/.cod
 代码提交的第二次 hook 完整 `pnpm check` PASS（宿主 695 passed／15 默认 ignored，前端 320、Gateway 48、工具夹具 106）；原始输出 `repair-sweep-1/checks/pre-commit-code-2.txt`，输入暂存树 `0dbc37cb8dc65692ddc6ab6af56013ef076439cb`。首次 hook 的未改动 Gateway 收束断言失败保留在 `pre-commit-code.txt`，失败后 PID 已不存在、聚焦复跑 PASS；未证明根因，未改 Gateway。收尾一个本树 `sleep 60` 夹具在逐 PID 身份复核前自然退出，未发清理信号，最终孤儿审计为 0。
 
 本轮没有启动原生应用、触碰默认开发数据区或真实模型／凭证／Keychain／签名／TCC；签名分类样例不证明图片体解码，规范化草稿样例不替代本轮 Monaco／WebView 观察。原生、系统面板、真实事件丢失、完整草稿管理等既有适用限制继续保留；本轮无待授权操作。
+
+## Closeout record（2026-11-06，重开后再次本地关闭）
+
+修复提交 `17f1f7cc` 和证据交付 `f4006884` 经合并 `fd60f000` 进入集成，核对记录为 `a92b22cd`。五项验收沿用原生观察并补充受影响的宿主入口自动证据。[修复报告](../deliveries/51-buffer-and-external-changes/repair-sweep-1/RESULT.md)。
+
+- 原 7 个存活中的 5 个行为差异均由有效断言捕获。另 2 个只改变所有调用方都丢弃的 `drop_draft` 返回值；保留原 SURVIVED，并删除了冗余返回值。对监听的两个同位点比较另加了逐次观察，最终 7 份手工 compare 全部 KILLED。
+- 首次代码 hook 的 Gateway 退出断言失败，原始日志保留；该进程已退出，定向用例通过，同一暂存树的完整重试通过，根因未证明。合并 hook 的完整 `pnpm check` 通过，包括 desktop Rust 698 项通过、15 项默认忽略。没有迁移、协议或现有 UI 行为变化。[合并证据](../deliveries/51-buffer-and-external-changes/checks/merge-repair-20261106-1/RESULT.md)。
