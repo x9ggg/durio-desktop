@@ -4,7 +4,7 @@ ID: 58
 Type: task
 Status: ready-for-agent
 State: open
-Assignee: none
+Assignee: P1 协调者与票 58 修复 implementer（codex/p1-fix-58-sweep）
 Blocked by: 57
 Parent: 47
 Stage: P1
@@ -83,3 +83,5 @@ TDD 偏差、首次失败（原生首击崩溃）与限制见 README「偏差、
 - 2026-11-04：关闭后追加事实（协调者）：票 60 合并时 `a_resume_whose_checks_fail_keeps_the_run_paused_until_they_pass` 首轮失败一次（Run Completed 但未写入）。诊断（`deliveries/p1-fix-pause-flake/`）确认根因在测试支撑：子测试进程各自 `cargo build` 监督器，替换父进程正在启动的 `target/debug/durio-supervisor`，命令记为 NotStarted；暂停保持、继续核对与 `write_batch` 先后均正确，不是产品缺陷。修复 `9a519748` 经 `0b2ea416` 并入集成分支（`0ff9ffaf`）。本票不重开。
 
 - 2026-11-06：已冻结批次 `70c82114` 的 `checks/b3-58/mutator-pause.txt` 及逐次输出记录了 `pause.rs:82` 的 `|| → &&` 存活。原基线 `65f557c6` 与当前实现该行相同：空键与超出上限是互斥条件，合并成 AND 会同时放过两类无效请求。应从真实暂停入口固定拒绝行为和边界，逐项判定同票剩余存活与超时标签；现有数据属于旧完整批次，尚未在新候选重新手工运行此变异。 原交付与 Closeout 保留。补测通过且整合核对后再关闭。
+
+- 2026-11-06：前置 57 已本地关闭，认领修复。在 `70c82114` 已冻结的 6 个存活及 4 条 900 s 超时记录上复核；源报告位于[58 批次盘点](../deliveries/p1-coordinator/mutator-sweep-1/summary/resume-1/58.md)。
