@@ -3,8 +3,9 @@
 ID: 67
 Type: task
 Status: ready-for-agent
-State: open
-Assignee: Claude Code 本地会话（2026-11-05 起由 P1 剩余票协调者处理重开；修复分支 codex/p1-fix-67-mutants）
+State: closed
+Resolution: completed（协调者在集成分支核对通过后本地关闭；属本轮授权的技术交付，不代表 P1 用户验收）
+Assignee: none
 Blocked by: 61
 Implementation commits: 42e60dae（实现）、3ad220b9（CRAP／变异整改）、76b1eefc（核对退回后：计划来源脱敏）；记录与证据另以 docs 提交
 Parent: 47
@@ -12,7 +13,7 @@ Stage: P1
 GitHub: none
 GitHub last known: not-created
 Sync: pending（仅本地发布；恢复后按真实映射同步正文、父子及阻塞关系）
-Updated: 2026-11-05（关闭后发现变异证据不成立，重开）
+Updated: 2026-11-05（修正口径变异修复整合后，协调者核对通过，再次本地关闭）
 
 父规格：[47：P1 创建并运行](47-p1-create-and-run.md)。沿用其已确认范围、领域契约、验证规则与授权边界；编号为本地编号。
 
@@ -99,6 +100,24 @@ RED／green：`checks/red-units`→`green-units`、`red-store`→`green-store`�
 - 保留：`pre-commit-1` 无 cargo 无效、`pre-commit-2` 夹具缺计划摘要首次失败、`verify-held` 夹具在 RED 后暴露的放行时机缺陷、`red-redaction` 基线不完整无效首跑与 `red-redaction-2` 用例缺陷等记录。限制：不解析 JUnit／JSON 报告、证据只认与计划命令逐字相同（归一空白）、项目清单含秘密时整份项目事实不发给模型（票 60 规则）。原生观察为 ad-hoc debug 构建，不代表 Tier A。
 - 本次关闭不改父票 47，不代表 P1 阶段或 18 行验收通过；未推送、未写 GitHub。
 
+## Closeout record（2026-11-05，重开后再次本地关闭；2026-11-04 的原 Closeout 保留）
+
+- **重开原因与处理**：
+  - 关闭后发现，旧口径下的变异证据不成立。
+  - 第一轮：`p1-fix-67-mutants`（`795aa5e6`）为 `verification.rs` 补测，9/9 KILLED。
+  - 修正口径（共享 `CARGO_TARGET_DIR`、60 倍超时、单 worker）全轮复核：本票 109 个位点中 12 个真存活，原报告为 107/107。复核事实见 `72ec8c84` 追加的 Comment。
+  - 第二轮：`p1-fix-67-mutants-2`（`0a795dc7` 只改 `verification/tests.rs`，`6b62f0e2` 为记录）。12 个都不是产品缺陷：11 个补断言后 KILLED，每个都写明失败的用例与断言；`outcome.rs` 242 `1 -> 0` 为等价变异。
+  - 经合并 `6aeae9ef` 进入集成分支（`333a11f5`），合并后的 pre-commit `pnpm check` PASS（`checks/merge-1/`）。
+- **协调者核对**：
+  - 等价理由已核对：vitest／jest 整段匹配比第 1 组多出的只有 `Tests`／`Tests:` 前缀，以及 `(N)`／`N total` 后缀，都无法构成 `SEGMENT`（数字后接 failed／passed／skipped／todo）的匹配。
+  - 补测后重跑：`outcome.rs` 46/47（剩下的就是 242），`plan.rs` 37/37，没有超时；`pick.py` 抽样的 6 个 KILLED 全部成立。
+  - CRAP：产品函数最高 9.0。
+  - 证据目录：`checks/mutator-67-corrected/`。
+- **保留，交最终评审**：
+  - 退出码 126／127 与含已知错误标记的分支，把输出中第一个非空行作为失败说明。经 `npm run`／`pnpm run` 运行时，这一行常是包管理器的横幅。规格没有规定取哪一行，本票未改。
+  - 原报告的 107/107 与两轮证伪、修复记录都原样保留。
+- 本次关闭不改父票 47，不代表 P1 阶段或 18 行验收通过；未推送、未写 GitHub。
+
 ## Comments
 
 - 2026-11-03：用户确认 29 张纵向切片后，本票作为 47 的子票在本地发布；标题、范围与直接依赖沿用已确认方案。未认领、未实施、未提交、未推送或写 GitHub，父票 47 保持不变。
@@ -111,3 +130,4 @@ RED／green：`checks/red-units`→`green-units`、`red-store`→`green-store`�
 - 2026-11-05：重开修复合入（协调者）：`codex/p1-fix-67-mutants`（`eb48da53` 只改两个测试文件补 5 处行为断言）快进并入集成分支（`795aa5e6`），提交 hook `pnpm check` PASS。`verification.rs` 中本票函数 9 个变异位置：补用例前 6 个真存活、3 个真杀死，补用例后手工复核与修正口径的 mutator 均 9／9 KILLED，未发现产品缺陷（`deliveries/p1-fix-67-mutants/`）。**口径缺陷**：mutator 工作副本不链接 `target`、每个副本冷编译，时限仅约「基线 × 5」，超时一律记 KILLED——本票原记录的 107／107 正是此口径，不能作为杀死率证据。本票其余约 98 个位置（`plan`／`outcome`／`inputs`／`store/verification.rs`）尚未按修正口径（共享 `CARGO_TARGET_DIR`、`--timeout-factor 60`、`--max-workers 1`）复核，复核完成前本票保持 open。
 - 2026-11-05：修正口径全轮复核（协调者派发，只测量；产出在 `durio-p1-mutator-sweep` worktree 的 `deliveries/p1-coordinator/mutator-sweep-1/`：`checks/b1-67/`，基线 `ff82a86a`，这些文件到 `f6fe8e5c` 未改；`checks/b6-67/`，基线 `f6fe8e5c`）。本票 109 个位点，97 KILLED、12 SURVIVED、超时 0；原报告 107/107 KILLED。`verification.rs` 的 9 个位点经 `795aa5e6` 补测后 9/9 KILLED。真存活经前任手工复核（`manual-b12-2`）确认。`verification/outcome.rs`：82 `|| -> &&`（退出码 126／127 不再判为基础设施失败）、175 `delete !`（首行诊断取空串）、196 `true -> false`（node／TAP 汇总计数被丢弃）、209 第 2 个 `+ -> -`（缺 `tests` 行时总数算错）、242 `1 -> 0`（vitest／jest 汇总段改从整段匹配取）、274 `>= -> >`（问题条数上限多 1）。`verification/plan.rs`：203 `false -> true`（README 提及被当成项目说明）、278 `&& -> ||`（非说明中的同名提及也使脚本成为必需）、383 `0 -> 1`（无 scripts 行时来源行号起点偏移）、483 `0 -> 1`（记录的命令只剩第 1 捕获组）、588 `false -> true`（无可执行命令的条目被选中）、609 `> -> >=`（恰好 5 项改动时多显示「等 5 项」）。抽查的 KILLED 全部成立。本票保持 open，待派修复 implementer。未推送、未写 GitHub。
 - 2026-11-05：重开修复 2（`codex/p1-fix-67-mutants-2`，本地提交 `0a795dc7`，未推送、未写 GitHub）：修正口径的 12 个真存活核对后无产品缺陷，11 个补断言后 KILLED，1 个等价；补测后 `outcome.rs` 46／47（余下 1 个为等价）、`plan.rs` 37／37 KILLED。见 Delivery record「修正口径变异复核与修复」。State 保持 open，待协调者核对。
+- 2026-11-05：协调者整合核对通过，再次本地 closed／completed，清除认领；见第二份 Closeout record。
