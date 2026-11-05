@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "verdict": "KILLED",
+  "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+  "baseline": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-fix-67-mutants-2/Durio-desktop/.scratch/durio-macos-v1/deliveries/67-verification-plan/checks/mutator-67-corrected/manual-1/baseline/receipt.json",
+    "sha256": "726b1c5378e9673c38262c9ee73efdfdf67c6a80c9d6bd6bcda79a3f8ba13030"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-fix-67-mutants-2/Durio-desktop/.scratch/durio-macos-v1/deliveries/67-verification-plan/checks/mutator-67-corrected/manual-1/plan-483-0_to_1-1/receipt.json",
+    "sha256": "d55fce7548930ab2dcafdb094b0badea45ef33d70a82101a449c76ffaa9e6688"
+  },
+  "actualChanges": [
+    "apps/desktop/src-tauri/src/verification/plan.rs"
+  ],
+  "failureContains": [
+    "the reason quotes the whole mentioned command: README.md:7 提到 pnpm，但 package.json 没有 e2e 脚本：不执行，来源分歧待核对"
+  ],
+  "killedBy": [
+    "verification::tests::the_plan_comes_from_the_requirement_scripts_instructions_readme_and_config_with_sources"
+  ]
+}

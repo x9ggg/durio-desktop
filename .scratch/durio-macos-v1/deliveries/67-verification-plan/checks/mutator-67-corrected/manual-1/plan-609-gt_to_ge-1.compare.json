@@ -1,0 +1,10 @@
+{
+  "baseline": ".scratch/durio-macos-v1/deliveries/67-verification-plan/checks/mutator-67-corrected/manual-1/baseline/receipt.json",
+  "mutant": ".scratch/durio-macos-v1/deliveries/67-verification-plan/checks/mutator-67-corrected/manual-1/plan-609-gt_to_ge-1/receipt.json",
+  "changedInputs": [
+    "apps/desktop/src-tauri/src/verification/plan.rs"
+  ],
+  "failureContains": [
+    "assertion `left == right` failed: five changes are all shown, with no count"
+  ]
+}

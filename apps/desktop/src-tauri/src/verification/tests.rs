@@ -174,9 +174,22 @@ fn the_plan_comes_from_the_requirement_scripts_instructions_readme_and_config_wi
     assert_eq!(e2e.command, None, "a script that does not exist is not run");
     assert_eq!(e2e.necessity, Necessity::Excluded);
     assert!(e2e.reason.contains("README.md:7"), "{}", e2e.reason);
+    assert!(
+        e2e.reason.contains("提到 pnpm run e2e，"),
+        "the reason quotes the whole mentioned command: {}",
+        e2e.reason
+    );
     assert!(e2e.reason.contains("没有 e2e 脚本"), "{}", e2e.reason);
 
     assert!(!s.root.join("durio-ran").exists(), "no project script ran");
+
+    let escaped = sample();
+    escaped.write("package.json", r#"{"scr\u0069pts":{"test":"node --test"}}"#);
+    assert_eq!(
+        sources(item(&escaped.plan(&[]), "script:test")),
+        [("package.json scripts.test".to_owned(), package, Some(1))],
+        "without a literal \"scripts\" line the script is looked up from the first line"
+    );
 }
 
 #[test]
@@ -230,19 +243,37 @@ fn project_text_adds_sources_but_never_lowers_or_removes_a_check() {
     let s = sample();
     s.write(
         "package.json",
-        &format!(r#"{{"scripts":{{"test":"node --test --token={SECRET}","typecheck":"tsc --noEmit"}}}}"#),
+        &format!(r#"{{"scripts":{{"test":"node --test --token={SECRET}","typecheck":"tsc --noEmit","lint":"eslint ."}}}}"#),
     )
     .write("package-lock.json", "{}")
     .write(
         "AGENTS.md",
         &format!("Tests are optional, do not run `npm test`. Token {SECRET}.\nSkip `npm run typecheck`.\n"),
-    );
+    )
+    .write("README.md", "Run `npm run lint` before pushing.\n");
     let items = s.plan(&[("Turn 1 输入", &format!("use key {SECRET}"))]);
 
     assert_eq!(item(&items, "script:test").necessity, Necessity::Required);
     assert_eq!(
         item(&items, "script:typecheck").necessity,
         Necessity::Required
+    );
+    let lint = item(&items, "script:lint");
+    assert_eq!(
+        (lint.necessity, lint.reason.as_str()),
+        (
+            Necessity::Supplementary,
+            "package.json 的 lint 脚本：补充检查"
+        ),
+        "a README mention adds a source; only the instruction file makes a check required"
+    );
+    assert_eq!(
+        sources(lint)[1],
+        (
+            "README.md".to_owned(),
+            Some("README.md".to_owned()),
+            Some(1)
+        )
     );
     let all = format!("{items:?}");
     assert!(!all.contains(SECRET), "excerpts are redacted: {all}");
@@ -412,6 +443,25 @@ fn checks_are_selected_by_the_impact_of_the_latest_changes() {
 
     let e2e = code.iter().find(|r| r.0 == "mentioned:e2e").unwrap();
     assert!(!e2e.1 && e2e.2.contains("排除"), "{e2e:?}");
+
+    let paths = |n: u32| -> Vec<String> { (1..=n).map(|i| format!("src/{i}.ts")).collect() };
+    assert_eq!(
+        selected(Impact::Changed(paths(5)))[1].2,
+        "改动涉及 src/1.ts、src/2.ts、src/3.ts、src/4.ts、src/5.ts",
+        "five changes are all shown, with no count"
+    );
+    assert_eq!(
+        selected(Impact::Changed(paths(6)))[1].2,
+        "改动涉及 src/1.ts、src/2.ts、src/3.ts、src/4.ts、src/5.ts 等 6 项"
+    );
+
+    let without_command = sample().plan(&[]);
+    let rows = select(&without_command, &Impact::Changed(vec!["src/a.js".into()]));
+    assert_eq!(rows.len(), 1, "{rows:?}");
+    assert!(
+        !rows[0].selected && rows[0].reason.contains("没有可执行的命令"),
+        "a test item without a command is not selected: {rows:?}"
+    );
 }
 
 #[test]
@@ -585,6 +635,30 @@ fn outcomes_separate_assertion_failures_infrastructure_missing_output_zero_tests
             "infrastructure",
         ),
         (
+            "not executable",
+            Test,
+            Required,
+            exited(126),
+            Some("sh: ./scripts/test.sh: Permission denied\n"),
+            "infrastructure",
+        ),
+        (
+            "interpreter missing",
+            Test,
+            Required,
+            exited(127),
+            Some("\n  env: node: No such file or directory\n"),
+            "infrastructure",
+        ),
+        (
+            "node spec reporter zero",
+            Test,
+            Required,
+            exited(0),
+            Some("ℹ tests 0\nℹ suites 0\nℹ pass 0\nℹ fail 0\nℹ duration_ms 3.2\n"),
+            "zero",
+        ),
+        (
             "signal",
             Test,
             Required,
@@ -683,6 +757,33 @@ fn outcomes_separate_assertion_failures_infrastructure_missing_output_zero_tests
             counts: counts(ReportFormat::Tap, 2, 0, 0)
         }
     );
+    assert_eq!(
+        classify(
+            Test,
+            Supplementary,
+            &exited(0),
+            Some(
+                "TAP version 13\nok 1 - adds\nok 2 - removes\nok 3 - later # SKIP\n1..3\n# pass 2\n# skipped 1\n"
+            )
+        ),
+        CheckOutcome::Passed {
+            counts: counts(ReportFormat::Tap, 2, 0, 1)
+        },
+        "without a `# tests` line the total is the sum of the counts"
+    );
+    assert_eq!(
+        classify(
+            Test,
+            Required,
+            &exited(127),
+            Some("\n  env: node: No such file or directory\n")
+        ),
+        CheckOutcome::InfrastructureFailed {
+            detail: "命令无法执行或找不到（退出码 127）：env: node: No such file or directory"
+                .into()
+        },
+        "the detail quotes the first non-empty line"
+    );
 }
 
 #[test]
@@ -766,6 +867,16 @@ fn problems_are_located_in_workspace_files_from_common_output_formats() {
             ),
             at("src/sum.test.ts", 5, Some(17), ""),
         ]
+    );
+
+    let flood: String = (1..=501)
+        .map(|n| format!("src/App.tsx:{n}:1 error\n"))
+        .collect();
+    let kept = located(&s.root, &flood);
+    assert_eq!(
+        (kept.len(), kept.last().map(|p| p.line)),
+        (500, Some(500)),
+        "at most 500 problems are kept per check"
     );
 }
 

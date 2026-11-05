@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "verdict": "KILLED",
+  "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+  "baseline": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-fix-67-mutants-2/Durio-desktop/.scratch/durio-macos-v1/deliveries/67-verification-plan/checks/mutator-67-corrected/manual-2/baseline/receipt.json",
+    "sha256": "61f9bb539e51e7a1152c5338ffeb1e00060e41eb564bd23cd8672190b69c4695"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-fix-67-mutants-2/Durio-desktop/.scratch/durio-macos-v1/deliveries/67-verification-plan/checks/mutator-67-corrected/manual-2/outcome-285-1_to_0-1/receipt.json",
+    "sha256": "e261c87cccdd7e4bb3d8b831b95b7442574801283e0ab2936774f4235f0c0f64"
+  },
+  "actualChanges": [
+    "apps/desktop/src-tauri/src/verification/outcome.rs"
+  ],
+  "failureContains": [
+    "assertion `left == right` failed"
+  ],
+  "killedBy": [
+    "verification::tests::problems_are_located_in_workspace_files_from_common_output_formats"
+  ]
+}

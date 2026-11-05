@@ -1,0 +1,10 @@
+{
+  "baseline": ".scratch/durio-macos-v1/deliveries/67-verification-plan/checks/mutator-67-corrected/manual-2/baseline/receipt.json",
+  "mutant": ".scratch/durio-macos-v1/deliveries/67-verification-plan/checks/mutator-67-corrected/manual-2/plan-75-delete_not-1/receipt.json",
+  "changedInputs": [
+    "apps/desktop/src-tauri/src/verification/plan.rs"
+  ],
+  "failureContains": [
+    "assertion `left == right` failed: VerifyReport {"
+  ]
+}

@@ -1,0 +1,13 @@
+diff --git a/apps/desktop/src-tauri/src/verification/outcome.rs b/apps/desktop/src-tauri/src/verification/outcome.rs
+index 5a20cab6..f46b13cf 100644
+--- a/apps/desktop/src-tauri/src/verification/outcome.rs
++++ b/apps/desktop/src-tauri/src/verification/outcome.rs
+@@ -190,7 +190,7 @@ fn counts(text: &str) -> Option<TestCounts> {
+ /// `名称 数目` 形式的汇总行（node spec 与 TAP 注释）。
+ fn summary(pattern: &Regex, text: &str, format: ReportFormat) -> Option<TestCounts> {
+     let mut found = false;
+-    let (mut tests, mut passed, mut failed, mut skipped) = (None, 0, 0, 0);
++    let (mut tests, mut passed, mut failed, mut skipped) = (None, 0, 0, 1);
+     for capture in pattern.captures_iter(text) {
+         let n: u32 = capture[2].parse().ok()?;
+         found = true;
