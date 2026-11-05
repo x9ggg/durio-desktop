@@ -1,0 +1,6 @@
+file: apps/desktop/src-tauri/src/terminal.rs
+old:         self.stop_dependent(REVOKED, |live| live.rules.contains(&rule_id));
+new:         let _ = self.stop_dependent(REVOKED, |_| false);
+        let dependent: Vec<String> = unpoisoned(&self.live).iter().filter(|(_, l)| l.rules.contains(&rule_id)).map(|(id, _)| id.clone()).collect();
+        for id in dependent { let _ = self.stop_live(&id, REVOKED, Unrecorded::Refuse); }
+sha256 before: 672f0a65e60bbc16a3d243a6ffe0a982bfe8ec4c3aa6668b1db51a0185afafaa

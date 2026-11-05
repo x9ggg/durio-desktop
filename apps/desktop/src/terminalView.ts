@@ -1,6 +1,7 @@
 // 终端的展示与控制（票 64；开发服务器的服务状态与打开浏览器，票 65）：状态、可用操作、输出接续与界面控制器。全部来自宿主记录；界面不判断进程是否在运行，
 // 输入、尺寸与停止都带上当前显示的实例身份，由宿主决定是否交给它。关闭视图只是不再显示，不停止进程。
 import type {
+  AccessAction,
   StartTerminal,
   TermSize,
   TerminalAnswer,
@@ -11,6 +12,7 @@ import type {
   TerminalView,
   ServiceView,
 } from '@durio/protocol';
+import { sourceText } from './approvalView.ts';
 import type { Tone } from './runView.ts';
 
 export const RESTART_NOTE = '授权在此实例启动后扩大：它仍按启动时的边界运行，新授权待重启生效';
@@ -71,13 +73,20 @@ export function serviceStatus(view: TerminalView): ServiceStatus | undefined {
   const service = view.service;
   if (!service) return undefined;
   const [tone, label, detail] = serviceText(service);
+  return { tone, label, detail: `端口 ${service.port} · 本机监听例外：入站，仅此端口，${until(view)} · ${detail}` };
+}
+
+/** 监听例外到何时为止，以及由谁放行。 */
+function until(view: TerminalView): string {
   const owner = view.instance.owner;
-  const exception =
-    owner.kind === 'run'
-      ? `端口 ${service.port} · 本机监听例外：入站，仅此端口，至 Run ${owner.runId} 结束 · ` +
-        `由 Run ${owner.runId} 的 Agent 启动，Run 结束且未被接管时随之收束`
-      : `端口 ${service.port} · 本机监听例外：入站，仅此端口，至本实例结束`;
-  return { tone, label, detail: `${exception} · ${detail}` };
+  switch (owner.kind) {
+    case 'run':
+      return `至 Run ${owner.runId} 结束 · 由 Run ${owner.runId} 的 Agent 启动，Run 结束且未被接管时随之收束`;
+    case 'job':
+      return `由后台作业 ${owner.jobId} 自己的授权放行，至作业停止`;
+    case 'user':
+      return '至本实例结束';
+  }
 }
 
 function serviceText(service: ServiceView): [Tone, string, string] {
@@ -96,6 +105,32 @@ function serviceText(service: ServiceView): [Tone, string, string] {
   }
 }
 
+export type JobStatus = { label: string; detail: string };
+
+/**
+ * 接管为 Background Job 的实例（票 66）：作业身份与来源 Run、作业自己的授权，以及它此刻的资源占用（端口与写入
+ * 归属，进程组收束确认后才释放）。其他实例为 undefined。全部来自宿主记录。
+ */
+export function jobStatus(view: TerminalView): JobStatus | undefined {
+  const owner = view.instance.owner;
+  if (owner.kind !== 'job') return undefined;
+  const collected = view.instance.collection?.state === 'collected';
+  const port = view.service ? `端口 ${view.service.port}、` : '';
+  const held = collected ? '已收束，占用已释放' : `占用：${port}Workspace 写入归属（进程组收束确认后释放）`;
+  const grant = owner.access.map((a) => `${JOB_ACTION[a.action]} ${a.path}（${sourceText(a.source)}）`).join('；');
+  return {
+    label: `后台作业 ${owner.jobId}`,
+    detail: [`接管自 Run ${owner.sourceRunId}，不随它结束`, `独立授权：${grant || '默认范围'}`, held].join(' · '),
+  };
+}
+
+const JOB_ACTION: Record<AccessAction, string> = {
+  read: '只读＋执行',
+  write: '读写',
+  listen: '入站监听（仅此端口）',
+  keep: '保留为后台作业',
+};
+
 /** 运行表单的请求：填了端口即开发服务器（1–65535 的整数），否则是普通终端；端口不合法时返回说明，不交给宿主。 */
 export function startRequest(command: string, mode: TerminalMode, port: string): StartTerminal | string {
   const text = port.trim();
@@ -107,7 +142,8 @@ export function startRequest(command: string, mode: TerminalMode, port: string):
 
 /**
  * 可用操作：输入只对仍在运行的实例；停止只发一次；重启要等旧实例的进程组确认收束（运行中的由宿主先停止）；
- * Run 的 Agent 启动的实例不在这里重启（那等于从 Run 接管，票 66）；打开浏览器只对仍在运行、已就绪的开发服务器。
+ * Run 的 Agent 启动的实例与后台作业不在这里重启（前者等于从 Run 接管，后者按作业自己的授权，票 66）；打开浏览器只对
+ * 仍在运行、已就绪的开发服务器。
  */
 export function terminalControls(view: TerminalView) {
   const instance = view.instance;
@@ -119,6 +155,8 @@ export function terminalControls(view: TerminalView) {
     restart: instance.owner.kind === 'user' && (live ? !stopping : instance.collection?.state === 'collected'),
     /** 开发服务器仍在运行且就绪时，由宿主在外部浏览器打开它的实际地址。 */
     browser: live && view.service?.state.state === 'ready',
+    /** Run 的服务仍在运行、尚未在收束时，可保留为 Background Job（票 66；来源 Run 是否仍在执行由宿主核对）。 */
+    keep: live && !stopping && instance.owner.kind === 'run',
   };
 }
 
@@ -178,6 +216,7 @@ export type TerminalDeps = {
   restart: (sessionId: string, size: TermSize | undefined) => Promise<TerminalView>;
   stop: (instanceId: string) => Promise<TerminalAnswer>;
   openService: (instanceId: string) => Promise<TerminalAnswer>;
+  keep: (instanceId: string) => Promise<TerminalView>;
 };
 
 /** 终端面板的控制器：列表从宿主读回；打开／关闭视图只改显示。 */
@@ -220,6 +259,13 @@ export function followTerminals(
       }),
     openService: (instanceId: string) =>
       guarded(async () => set({ notice: answerNotice(await deps.openService(instanceId)) })),
+    /** 保留为后台作业：宿主拒绝时显示原因（例如来源 Run 已结束），列表不变。 */
+    keep: (instanceId: string) =>
+      guarded(async () => {
+        await deps.keep(instanceId);
+        set({ notice: '' });
+        await refresh();
+      }),
     open: (sessionId: string) => set({ open: sessionId }),
     close: () => set({ open: undefined }),
     toggle: (sessionId: string) => set({ open: state.open === sessionId ? undefined : sessionId }),

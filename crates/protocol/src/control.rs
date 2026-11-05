@@ -153,6 +153,11 @@ pub enum ServiceRequest {
     Status {
         instance_id: String,
     },
+    /// 请用户把本 Run 启动的服务实例保留为 Background Job（票 66 裁定 Q1）：宿主登记审批，用户批准后接管，
+    /// 拒绝、超时、Run 停止或结束时不接管、服务按原 Run 收束。
+    Keep {
+        instance_id: String,
+    },
 }
 
 /// Provider 的文件工具（票 61）：read／write／edit／ls 是 Pi 自己的工具（文件动作经宿主），grep／find 是宿主工具。
@@ -233,6 +238,9 @@ pub enum AccessAction {
     Read,
     Write,
     Listen,
+    /// 把本 Run 的一个服务实例保留为 Background Job（票 66 裁定 Q1，资源写作实例身份，只由宿主为 `dev_server keep`
+    /// 提出）。不被任何授权或规则覆盖：每次都要用户批准，不能保存为 Workspace 规则。
+    Keep,
 }
 
 /// Gateway 当前实际具备的能力。没有接入的 Agent Provider 不出现在列表里。

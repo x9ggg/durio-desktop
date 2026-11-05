@@ -1,0 +1,92 @@
+TAP version 13
+# Subtest: dev_server is declared with its background semantics and its actions
+not ok 1 - dev_server is declared with its background semantics and its actions
+  ---
+  duration_ms: 96.852709
+  type: 'test'
+  location: '/Users/nineofour/.codex/worktrees/durio-p1-t66/Durio-desktop/packages/gateway/test/devServer.test.ts:10:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      [
+        'start',
+        'stop',
+        'status',
+    -   'keep'
+      ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: 'start'
+    1: 'stop'
+    2: 'status'
+    3: 'keep'
+  actual:
+    0: 'start'
+    1: 'stop'
+    2: 'status'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-t66/Durio-desktop/packages/gateway/test/devServer.test.ts:18:10)
+    process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    async Test.run (node:internal/test_runner/test:1409:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3)
+  ...
+# Subtest: a start is handed to the host as a service request and Pi goes on from the host’s result
+ok 2 - a start is handed to the host as a service request and Pi goes on from the host’s result
+  ---
+  duration_ms: 22.298833
+  type: 'test'
+  ...
+# Subtest: a start the host could not confirm and a host failure both reach Pi as failed results
+ok 3 - a start the host could not confirm and a host failure both reach Pi as failed results
+  ---
+  duration_ms: 29.38925
+  type: 'test'
+  ...
+# Subtest: each action takes only its own arguments, and a call missing one is refused before the host
+not ok 4 - each action takes only its own arguments, and a call missing one is refused before the host
+  ---
+  duration_ms: 0.41425
+  type: 'test'
+  location: '/Users/nineofour/.codex/worktrees/durio-p1-t66/Durio-desktop/packages/gateway/test/devServer.test.ts:87:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+    + 'unknown action keep'
+    - {
+    -   action: 'keep',
+    -   instanceId: 'i1'
+    - }
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    action: 'keep'
+    instanceId: 'i1'
+  actual: 'unknown action keep'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-t66/Durio-desktop/packages/gateway/test/devServer.test.ts:102:10)
+    Test.runInAsyncScope (node:async_hooks:226:14)
+    Test.run (node:internal/test_runner/test:1402:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+    Test.postRun (node:internal/test_runner/test:1542:19)
+    Test.run (node:internal/test_runner/test:1467:12)
+    process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+1..4
+# tests 4
+# suites 0
+# pass 2
+# fail 2
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 662.48025

@@ -1,0 +1,7 @@
+apps/desktop/src-tauri/src/verification/outcome.rs:242:1 -> 0:1
+apps/desktop/src-tauri/src/verification/outcome.rs:82:== -> !=:1
+apps/desktop/src-tauri/src/verification/outcome.rs:193:0 -> 1:3
+apps/desktop/src-tauri/src/verification/outcome.rs:285:1 -> 0:1
+apps/desktop/src-tauri/src/verification/plan.rs:75:delete !:1
+apps/desktop/src-tauri/src/verification/plan.rs:479:+ -> -:1
+apps/desktop/src-tauri/src/verification/plan.rs:635:== -> !=:1

@@ -153,3 +153,4 @@ Implementation commits: efdb93f2, 5c36f3ce, 45f9604c, 94aba9ea；记录见本票
 - 2026-11-05：实施完成（提交 efdb93f2、5c36f3ce、45f9604c），记录见 Delivery record；设计分歧 Q1–Q4 在交付目录 `design-question.md`。State 保持 open。未推送、未写 GitHub。
 - 2026-11-05：协调者核对后续做（同一分支）：记录用户裁定（Q1–Q3 选 A，Q4 记为残留风险），补齐 3 个超时变异的修正口径复核并补测（`94aba9ea`），准备原生验收方案（只准备、未执行，待授权）。State 保持 open。未推送、未写 GitHub。
 - 2026-11-05：协调者在用户授权下完成原生验收（第一次在第 7 步因工具链未登记停止，续跑后通过并清理），证据见 Delivery record「原生验收执行」。State 保持 open，待合并与整合核对。未推送、未写 GitHub。
+- 2026-11-05：merger 把集成分支 `codex/p1-remaining`（`65f557c6`）并入本票分支：本票迁移移到票 66 之后，最终为 `MIGRATIONS` 第 31 条（升级后 `user_version` 31）；四个回退式升级用例同时撤掉票 66 与本票的表和列。`PROTOCOL_VERSION` 与票 66 取并集定为 10。检查记录见交付目录 `checks/merge-1/`。未推送、未写 GitHub。

@@ -1,0 +1,6 @@
+# 输入：提交 b8f3f206；阈值 0.8
+# 命令：dryer --threshold 0.8 apps/desktop/src-tauri/src/terminal.rs apps/desktop/src-tauri/src/run_manager.rs apps/desktop/src-tauri/src/run_manager/services.rs apps/desktop/src-tauri/src/approvals.rs apps/desktop/src-tauri/src/store/approvals.rs apps/desktop/src-tauri/src/run_manager/tests/jobs.rs apps/desktop/src/approvalView.ts apps/desktop/src/RunsPanel.tsx apps/desktop/src/terminalView.ts apps/desktop/src/approvalView.test.ts packages/gateway/src/devServer.ts
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-t66/Durio-desktop/.metrics/dry.edn
+DUPLICATE score=1.00
+  apps/desktop/src-tauri/src/run_manager.rs:3029-3033
+  apps/desktop/src-tauri/src/run_manager/tests/jobs.rs:676-680

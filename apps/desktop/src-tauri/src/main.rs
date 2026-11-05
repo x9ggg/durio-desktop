@@ -417,6 +417,12 @@ fn stop_terminal(host: State<'_, Host>, instance_id: String) -> TerminalAnswer {
     host.terminals.stop(&instance_id)
 }
 
+/// 把 Run 的开发服务器保留为 Background Job（票 66）：只在来源 Run 仍在执行时成立。
+#[tauri::command]
+fn keep_service(host: State<'_, Host>, instance_id: String) -> Result<TerminalView, String> {
+    host.runs.keep_service(&instance_id)
+}
+
 /// 在外部浏览器打开开发服务器实例的实际地址（只对仍在运行且已就绪的实例，票 65）。
 #[tauri::command]
 fn open_service(host: State<'_, Host>, instance_id: String) -> TerminalAnswer {
@@ -646,6 +652,7 @@ fn main() {
             resize_terminal,
             stop_terminal,
             open_service,
+            keep_service,
             list_terminals,
             terminal_output,
             attempt_records,

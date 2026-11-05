@@ -1,0 +1,114 @@
+
+running 43 tests
+test run_manager::tests::verification::a_missing_package_manager_is_an_infrastructure_failure_and_stays_unverified ... ok
+test run_manager::tests::verification::a_check_that_rewrites_its_inputs_or_claims_success_changes_neither_the_plan_nor_the_conclusion ... ok
+test run_manager::tests::verification::a_host_secret_in_check_output_reaches_no_evidence_panel_or_model ... ok
+test run_manager::tests::verification::a_planned_check_run_by_pi_is_evidence_bound_to_its_tool_call_inputs_environment_and_exit ... ok
+test run_manager::tests::verification::a_restore_after_the_check_makes_its_evidence_stale_even_when_the_content_matches_again ... ok
+test store::verification::tests::a_check_is_read_back_with_the_command_execution_and_output_of_its_tool_call ... ok
+test run_manager::tests::verification::an_adjusted_check_classifies_a_failing_report_and_the_problems_panel_tracks_its_files ... ok
+test store::verification::tests::an_adjustment_is_written_only_on_top_of_the_version_the_user_saw ... ok
+test run_manager::tests::verification::a_user_save_between_runs_makes_the_evidence_stale_while_a_document_change_keeps_it_reusable ... ok
+test store::verification::tests::checks_on_commands_that_never_started_or_ended_unknown_keep_that_fact ... ok
+test store::verification::tests::confirmations_gap_acceptances_and_repair_grants_are_appended_and_read_back_per_task ... ok
+test store::verification::tests::discovered_plans_are_versioned_per_task_and_an_unchanged_discovery_keeps_the_latest ... ok
+test store::verification::tests::model_requests_restored_paths_and_the_task_scope_are_read_for_the_judgment ... ok
+test store::verification::tests::the_latest_run_of_a_workspace_names_its_task_and_root ... ok
+test turn_context::tests::the_verification_plan_reaches_the_model_with_the_project_facts_and_is_recorded_as_sent ... ok
+test verification::judgment_tests::a_check_is_not_rerun_on_unchanged_inputs_after_a_known_result_or_while_its_last_outcome_is_unknown ... ok
+test verification::judgment_tests::a_requirement_confirmation_goes_stale_when_any_file_the_requirement_or_a_restore_changes ... ok
+test verification::judgment_tests::changed_inputs_are_named_by_kind_and_long_lists_are_cut_short ... ok
+test verification::judgment_tests::evidence_is_reused_while_its_inputs_method_and_toolchain_match_and_documents_do_not_count ... ok
+test verification::judgment_tests::file_dependency_config_method_toolchain_and_restore_changes_each_make_the_evidence_stale ... ok
+test verification::judgment_tests::repair_starts_at_the_first_unpassed_evidence_and_counts_rechecks_of_unpassed_items ... ok
+test verification::judgment_tests::rounds_deadline_and_model_requests_stop_rechecks_and_a_grant_raises_the_limit_without_resetting_use ... ok
+test verification::judgment_tests::the_report_passes_only_when_every_required_item_has_applicable_passing_evidence ... ok
+test verification::judgment_tests::two_rechecks_without_fewer_failures_stop_for_no_progress_until_the_user_extends ... ok
+test verification::tests::a_command_matches_the_plan_item_with_the_same_command_only ... FAILED
+test verification::tests::a_requirement_is_confirmed_only_for_requirement_items_on_the_version_the_user_saw ... FAILED
+test verification::tests::a_user_adjustment_is_versioned_and_kept_when_the_plan_is_discovered_again ... FAILED
+test store::verification::tests::upgrading_from_before_ticket_67_keeps_the_runs_and_starts_without_plans_or_checks ... ok
+test verification::tests::checks_are_selected_by_the_impact_of_the_latest_changes ... FAILED
+test store::verification::tests::upgrading_from_before_ticket_68_keeps_the_plans_and_starts_without_decisions ... ok
+test verification::tests::only_a_clean_pass_on_stable_inputs_concludes_passed ... ok
+test verification::tests::outcomes_separate_assertion_failures_infrastructure_missing_output_zero_tests_and_required_skips ... ok
+test verification::tests::problems_are_located_in_workspace_files_from_common_output_formats ... ok
+test verification::tests::project_text_adds_sources_but_never_lowers_or_removes_a_check ... FAILED
+test verification::tests::tap_without_summary_comments_is_counted_from_its_test_points ... ok
+test verification::tests::the_brief_lists_each_check_with_its_command_and_says_what_exit_0_does_not_prove ... FAILED
+test verification::tests::the_input_manifest_follows_the_listing_rules_and_drift_separates_changed_from_created ... ok
+test verification::tests::the_plan_comes_from_the_requirement_scripts_instructions_readme_and_config_with_sources ... FAILED
+test verification::tests::an_adjustment_is_refused_without_a_plan_on_a_superseded_version_or_when_it_does_not_hold ... FAILED
+test verification::tests::without_a_usable_test_entry_the_test_item_has_no_command_and_says_why ... ok
+test verification::tests::ending_with_gaps_is_refused_until_it_holds_and_keeps_the_gaps_without_turning_them_into_a_pass ... FAILED
+test verification::tests::the_repair_budget_is_extended_only_with_a_reason_once_repair_has_started ... FAILED
+test run_manager::tests::verification::repair_reruns_stop_on_unchanged_inputs_and_without_progress_and_a_new_turn_does_not_reset_them ... ok
+
+failures:
+
+---- verification::tests::a_command_matches_the_plan_item_with_the_same_command_only stdout ----
+
+thread 'verification::tests::a_command_matches_the_plan_item_with_the_same_command_only' (146066726) panicked at apps/desktop/src-tauri/src/verification/plan.rs:479:23:
+attempt to subtract with overflow
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- verification::tests::a_requirement_is_confirmed_only_for_requirement_items_on_the_version_the_user_saw stdout ----
+
+thread 'verification::tests::a_requirement_is_confirmed_only_for_requirement_items_on_the_version_the_user_saw' (146066729) panicked at apps/desktop/src-tauri/src/verification/plan.rs:479:23:
+attempt to subtract with overflow
+
+---- verification::tests::a_user_adjustment_is_versioned_and_kept_when_the_plan_is_discovered_again stdout ----
+
+thread 'verification::tests::a_user_adjustment_is_versioned_and_kept_when_the_plan_is_discovered_again' (146066800) panicked at apps/desktop/src-tauri/src/verification/plan.rs:479:23:
+attempt to subtract with overflow
+
+---- verification::tests::checks_are_selected_by_the_impact_of_the_latest_changes stdout ----
+
+thread 'verification::tests::checks_are_selected_by_the_impact_of_the_latest_changes' (146066822) panicked at apps/desktop/src-tauri/src/verification/plan.rs:479:23:
+attempt to subtract with overflow
+
+---- verification::tests::project_text_adds_sources_but_never_lowers_or_removes_a_check stdout ----
+
+thread 'verification::tests::project_text_adds_sources_but_never_lowers_or_removes_a_check' (146066859) panicked at apps/desktop/src-tauri/src/verification/plan.rs:479:23:
+attempt to subtract with overflow
+
+---- verification::tests::the_brief_lists_each_check_with_its_command_and_says_what_exit_0_does_not_prove stdout ----
+
+thread 'verification::tests::the_brief_lists_each_check_with_its_command_and_says_what_exit_0_does_not_prove' (146066868) panicked at apps/desktop/src-tauri/src/verification/plan.rs:479:23:
+attempt to subtract with overflow
+
+---- verification::tests::the_plan_comes_from_the_requirement_scripts_instructions_readme_and_config_with_sources stdout ----
+
+thread 'verification::tests::the_plan_comes_from_the_requirement_scripts_instructions_readme_and_config_with_sources' (146066878) panicked at apps/desktop/src-tauri/src/verification/plan.rs:479:23:
+attempt to subtract with overflow
+
+---- verification::tests::an_adjustment_is_refused_without_a_plan_on_a_superseded_version_or_when_it_does_not_hold stdout ----
+
+thread 'verification::tests::an_adjustment_is_refused_without_a_plan_on_a_superseded_version_or_when_it_does_not_hold' (146066802) panicked at apps/desktop/src-tauri/src/verification/plan.rs:479:23:
+attempt to subtract with overflow
+
+---- verification::tests::ending_with_gaps_is_refused_until_it_holds_and_keeps_the_gaps_without_turning_them_into_a_pass stdout ----
+
+thread 'verification::tests::ending_with_gaps_is_refused_until_it_holds_and_keeps_the_gaps_without_turning_them_into_a_pass' (146066830) panicked at apps/desktop/src-tauri/src/verification/plan.rs:479:23:
+attempt to subtract with overflow
+
+---- verification::tests::the_repair_budget_is_extended_only_with_a_reason_once_repair_has_started stdout ----
+
+thread 'verification::tests::the_repair_budget_is_extended_only_with_a_reason_once_repair_has_started' (146066880) panicked at apps/desktop/src-tauri/src/verification/plan.rs:479:23:
+attempt to subtract with overflow
+
+
+failures:
+    verification::tests::a_command_matches_the_plan_item_with_the_same_command_only
+    verification::tests::a_requirement_is_confirmed_only_for_requirement_items_on_the_version_the_user_saw
+    verification::tests::a_user_adjustment_is_versioned_and_kept_when_the_plan_is_discovered_again
+    verification::tests::an_adjustment_is_refused_without_a_plan_on_a_superseded_version_or_when_it_does_not_hold
+    verification::tests::checks_are_selected_by_the_impact_of_the_latest_changes
+    verification::tests::ending_with_gaps_is_refused_until_it_holds_and_keeps_the_gaps_without_turning_them_into_a_pass
+    verification::tests::project_text_adds_sources_but_never_lowers_or_removes_a_check
+    verification::tests::the_brief_lists_each_check_with_its_command_and_says_what_exit_0_does_not_prove
+    verification::tests::the_plan_comes_from_the_requirement_scripts_instructions_readme_and_config_with_sources
+    verification::tests::the_repair_budget_is_extended_only_with_a_reason_once_repair_has_started
+
+test result: FAILED. 33 passed; 10 failed; 0 ignored; 0 measured; 605 filtered out; finished in 3.66s
+

@@ -1,0 +1,10 @@
+{
+  "baseline": ".scratch/durio-macos-v1/deliveries/66-background-job-handoff/checks/green-jobs-hitl/receipt.json",
+  "mutant": ".scratch/durio-macos-v1/deliveries/66-background-job-handoff/checks/mutant-m66h-approved-access-or/receipt.json",
+  "changedInputs": [
+    "apps/desktop/src-tauri/src/run_manager.rs"
+  ],
+  "failureContains": [
+    "作业将持有的授权"
+  ]
+}

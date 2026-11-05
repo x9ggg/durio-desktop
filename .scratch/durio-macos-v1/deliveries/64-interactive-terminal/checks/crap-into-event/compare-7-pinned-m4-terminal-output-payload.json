@@ -1,0 +1,6 @@
+{
+  "baseline": ".scratch/durio-macos-v1/deliveries/64-interactive-terminal/checks/crap-into-event/6-green-pinned/receipt.json",
+  "mutant": ".scratch/durio-macos-v1/deliveries/64-interactive-terminal/checks/crap-into-event/7-pinned-m4-terminal-output-payload/receipt.json",
+  "changedInputs": ["apps/desktop/src-tauri/src/run_manager.rs"],
+  "failureContains": ["the terminal panel receives the whole output chunk on terminal-output"]
+}

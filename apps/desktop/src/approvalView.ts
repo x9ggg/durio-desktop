@@ -20,12 +20,15 @@ export type ApprovalShown = {
   purpose: string;
   /** 仍在等待，可以答复。 */
   open: boolean;
+  /** 批准时可以同时保存为 Workspace 规则；保留为后台作业（票 66）只对那一个实例，不能保存。 */
+  savable: boolean;
 };
 
 const ACTION: Record<AccessAction, string> = {
   read: '只读＋执行',
   write: '读写',
   listen: '入站监听（仅此端口，至 Run 结束）',
+  keep: '保留为后台作业（不随本 Run 结束，停止或撤销本批准时收束）',
 };
 
 /** 一行带语气的文字；`TEXT` 是各语气的文字颜色类。 */
@@ -34,13 +37,16 @@ export const TEXT: Record<Tone, string> = { ok: 'text-body', err: 'text-err', ac
 
 /** 一次审批的展示：等待中可答复；其余按真实结局，批准还要看原操作是否已交出。 */
 export function describeApproval(approval: ApprovalView, tools: ToolCallView[]): ApprovalShown {
+  const keeps = approval.resources.some((r) => r.action === 'keep');
   const status = approvalStatus(
     approval.state,
     tools.find((t) => t.id === approval.toolCallId),
+    keeps,
   );
   return {
     ...status,
     open: approval.state.state === 'pending',
+    savable: !keeps,
     facts: [
       ['Run', approval.runId],
       ['命令', approval.command],
@@ -56,20 +62,27 @@ export function describeApproval(approval: ApprovalView, tools: ToolCallView[]):
   };
 }
 
-function approvalStatus(state: ApprovalState, tool: ToolCallView | undefined): { tone: Tone; label: string } {
+function approvalStatus(
+  state: ApprovalState,
+  tool: ToolCallView | undefined,
+  keeps: boolean,
+): { tone: Tone; label: string } {
   switch (state.state) {
     case 'pending':
-      return { tone: 'active', label: '等你确认 · 越界访问' };
+      return { tone: 'active', label: keeps ? '等你确认 · 保留为后台作业' : '等你确认 · 越界访问' };
     case 'approved':
-      return approvedStatus(state.savedAsRule, tool);
+      return approvedStatus(keeps ? ' · 作业的授权，撤销即停止作业' : scopeText(state.savedAsRule), tool);
     default:
       return { tone: 'err', label: endedText(state) };
   }
 }
 
+function scopeText(saved: boolean): string {
+  return saved ? ' · 已保存为 Workspace 规则' : ' · 只在本 Run 有效';
+}
+
 /** 已批准：原操作已交出即已生效；未执行如实说明原因；尚未交出为等待交出；读不到原操作时不声称已生效。 */
-function approvedStatus(saved: boolean, tool: ToolCallView | undefined): { tone: Tone; label: string } {
-  const scope = saved ? ' · 已保存为 Workspace 规则' : ' · 只在本 Run 有效';
+function approvedStatus(scope: string, tool: ToolCallView | undefined): { tone: Tone; label: string } {
   if (tool === undefined) return { tone: 'active', label: `已批准${scope}` };
   if (tool.state.state === 'notStarted') {
     return { tone: 'err', label: `已批准 · 原操作未执行：${tool.state.detail}${scope}` };
@@ -130,10 +143,16 @@ export function accessFact(tool: ToolCallView): string {
   return tool.access.map((a) => `${ACTION[a.action]} ${a.path}（${sourceText(a.source)}）`).join('；');
 }
 
-function sourceText(source: AccessSource): string {
-  return source.kind === 'approval'
-    ? `本 Run 的批准 ${source.approvalId}`
-    : `Workspace 规则 #${source.ruleId} · v${source.ruleVersion}`;
+/** 补充授权的来源。 */
+export function sourceText(source: AccessSource): string {
+  switch (source.kind) {
+    case 'approval':
+      return `本 Run 的批准 ${source.approvalId}`;
+    case 'rule':
+      return `Workspace 规则 #${source.ruleId} · v${source.ruleVersion}`;
+    case 'job':
+      return `后台作业 ${source.jobId} 的授权`;
+  }
 }
 
 /**

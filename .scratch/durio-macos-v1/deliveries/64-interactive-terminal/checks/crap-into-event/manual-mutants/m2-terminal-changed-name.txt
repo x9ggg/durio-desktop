@@ -1,0 +1,15 @@
+file: apps/desktop/src-tauri/src/run_manager.rs
+line: 193
+old: EVENT_TERMINAL_CHANGED
+new: EVENT_TERMINAL_OUTPUT
+sha256 before: 5219119b5d149c8a9bc99e8ef9a06d7e1edc954016ddd86ec0392438e2531efe
+sha256 mutant: df5d01cc4201c9c04c16a108aaccd38ad6cb56f5ecedf634665811a0cbaa33bc
+diff --git a/apps/desktop/src-tauri/src/run_manager.rs b/apps/desktop/src-tauri/src/run_manager.rs
+index 638e8a99..8b40bb40 100644
+--- a/apps/desktop/src-tauri/src/run_manager.rs
++++ b/apps/desktop/src-tauri/src/run_manager.rs
+@@ -192,3 +192,3 @@ impl UiEvent {
+             UiEvent::TerminalChanged(p) => (
+-                durio_protocol::terminal::EVENT_TERMINAL_CHANGED,
++                durio_protocol::terminal::EVENT_TERMINAL_OUTPUT,
+                 serde_json::to_value(p),

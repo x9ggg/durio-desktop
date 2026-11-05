@@ -12,8 +12,8 @@ Stage: P1
 GitHub: none
 GitHub last known: not-created
 Sync: pending（仅本地发布；恢复后按真实映射同步正文、父子及阻塞关系）
-Updated: 2026-11-04（协调者整合核对通过，本地关闭）
-Implementation commits: c3f13c3e, ffa043b2, 1ae25c57；复审修复 6dfb1342, 8e93594d, 3753b9ce, 7096b130；记录见本票 Delivery record 与[交付 README](../deliveries/64-interactive-terminal/README.md)
+Updated: 2026-11-05（CRAP 重开修复整合后，协调者核对通过，再次本地关闭）
+Implementation commits: c3f13c3e, ffa043b2, 1ae25c57；复审修复 6dfb1342, 8e93594d, 3753b9ce, 7096b130；CRAP 重开修复 f63024cd；记录见本票 Delivery record 与[交付 README](../deliveries/64-interactive-terminal/README.md)
 
 父规格：[47：P1 创建并运行](47-p1-create-and-run.md)。沿用其已确认范围、领域契约、验证规则与授权边界；编号为本地编号。
 
@@ -80,12 +80,48 @@ Implementation commits: c3f13c3e, ffa043b2, 1ae25c57；复审修复 6dfb1342, 8e
 - TDD 偏差：存储层实现先于其用例；收束占用用例为实现后补测（无 RED）。首次失败与已修缺陷（授权在临时目录建立前形成导致待重启误报）、伪终端内 `tty` 打印 `not a tty`、`bash -i` 作业控制组不在收束范围、退出时丢失原因文本沿用 `Run 已结束` 的问题见 README。
 - 已知偶发用例本次未出现；无待授权项。
 
+### CRAP 重开修复（2026-11-05，本地提交、未推送；待协调者复核）
+
+实施者：Claude Code implementer 子 agent，worktree `/Users/nineofour/.codex/worktrees/durio-p1-fix-64-crap/Durio-desktop`，分支 `codex/p1-fix-64-crap`，基线 `b91ed320`。提交 `f63024cd`（只改测试）。证据目录 `deliveries/64-interactive-terminal/checks/crap-into-event/`（下文简称 `crap/`）；计划 `plans/into-event-{green,mutant}.json`，手工变异脚本 `scripts/into-event-mutant.sh`。
+
+- **复测（确认 14.3）：** HEAD `b91ed320` 上全部 durio-desktop 用例的 llvm-cov 覆盖率加 crapper：`into_event` CC 8、53.8%、CRAP 14.3（`crap/2-baseline-b91ed320.txt`）。第 1 次运行中，`gateway::tests::after_the_handshake_the_socket_only_opens_tool_output_reads_of_this_instance` 在负载 18.9 下握手超时（`HandshakeTimeout { seconds: 5 }`），crapper 因此把覆盖率记为 0%。该输出原样保留在 `crap/1-baseline-…-failed-gateway-handshake-under-load.txt`，第 2 次 648 passed。
+- **原因：行为未被测到，不是结构问题。** 逐行命中（`crap/2-baseline-into_event-line-hits.txt`）显示，没被执行的是 `FileWatch`（票 51）、`TerminalChanged`、`TerminalOutput`（票 64）三个分支，即 26 行里的 12 行。`terminal.rs` 的用例在 `UiEvent` 转成 Tauri 事件之前就截取了它，没有经过 `into_event`。补测前施加四个手工变异，旧用例全部 SURVIVED（`crap/compare-4-before-pinning-*-report.json`）：三个分支各自改成错误的事件名（例如终端输出发到 `terminal-changed`，界面会收不到输出），以及把 `TerminalOutput` 的载荷缩成只剩 `data` 字符串。
+- **修复：钉住行为，不拆分。** 在既有用例 `run_manager::tests::ui_events_map_to_their_tauri_event_names_and_payloads` 中，按面板实际监听的事件名和读取的字段补了三条断言：`file-watch`（带 `kind`）、`terminal-changed`（`sessionId`）、`terminal-output`（整段 `instanceId`／`index`／`stream`／`data`）。产品代码未改，match 保持 7 个分支：分支全被覆盖后 CC 8 低于 10，拆分只会增加间接层。GREEN 见 `crap/6-green-pinned`。`crap/5-invalid-edit-not-applied-same-as-3` 是一次无效运行：编辑没有生效，跑的仍是旧用例，保留但不作证据。
+- **复测（修复后）：** 全量用例 648 passed，`into_event` 覆盖率 100%、CRAP 8.0，各行均有命中（`crap/10-after-pinning.txt`、`crap/10-after-pinning-into_event-line-hits.txt`）。
+- **变异：**
+  - mutator 用修正口径运行：`CARGO_TARGET_DIR=/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target`（共享）、`--timeout-factor 60`、`--max-workers 1`、`--no-coverage --mutate-all`，行 176–202。`into_event` 的变异点为 0（`crap/8-mutator-into_event.txt`），工具不会对 match 分支或常量路径做变异，因此改用手工变异。
+  - 同样四个手工变异在补测后全部 KILLED（`crap/compare-7-pinned-*-report.json`，`check:evidence compare` 退出 0），失败都来自该用例的对应断言：
+    - m1（`FileWatch` → `buffer-gate`）："the files panel hears a watched change on file-watch"
+    - m2（`TerminalChanged` → `terminal-output`）："the terminal panel hears its session change on terminal-changed"
+    - m3（`TerminalOutput` → `terminal-changed`）与 m4（载荷只剩 `"boom\n"`）："the terminal panel receives the whole output chunk on terminal-output"
+  - 变异记录在 `crap/manual-mutants/`。补测前后施加的是同一组变异，第二轮的记录覆盖了同名文件，内容相同。
+- **dryer：** 改动文件中只有一处 1.00 重复，位于 `run_manager/tests.rs:2489–2499`，是既有代码，不在本次改动内（`crap/9-dryer.txt`）。
+- **票 64 改过的其他函数：** 在 `run_manager.rs` 中，票 64 的提交 `c3f13c3e` 除 `into_event` 外，只改了 `UiEvent` 枚举的变体，以及 `RunDeps`／`RunManager` 的 `supervisors` 字段类型，不涉及其他函数。修复后全文件最高的是 `revoke_approval`／`refusal`／`run_tool`，都是 9.0，没有 ≥ 10 的函数。
+- **检查：** 提交 `f63024cd` 时 pre-commit `pnpm check` PASS（`crap/11-pre-commit-1.txt`，输入为暂存树）。
+- **偏差：** 这是钉住既有行为，没有 RED；以补测前存活、补测后被杀死的手工变异代替。未调用模型，未读写 Keychain，未推送，未写 GitHub。
+
 ## Closeout record（2026-11-04，本地关闭）
 
 - 整合：协调者核对后退回五项（`bash -i` 作业控制进程组不在收束范围——确定缺陷；PTY 内 `tty` 失败诊断；`enter_session` CRAP 30；监督器／平台改动行未跑 mutator 与超时式手工变异；终端丢失原因文本），均在 `review-1/` 修复并给出 RED／GREEN 或原始输出（会话收束 `stop_session`＋宿主会话核对；Seatbelt 只放行交互进程读取 `/dev` 目录以使 ttyname 可用；拆分后各函数 CRAP ≤ 6；m1 改为断言失败）；复审另修两处竞态。经合并 `af3ef993` 并入集成分支，快进至 `4b6af8a0`，迁移最终第 24 条，`PROTOCOL_VERSION` 保持 6（只改监督器协议与 terminal 模块）。合并时为 clippy `large_enum_variant` 改为 `Launched::Ready(Box<Host>)`；交互收束经同一 `collect`，带负载修复的组长回收等待。合并提交 pre-commit `pnpm check` 第 2 次 PASS（第 1 次 clippy 失败与两次负载下全量失败输出均保留于 `checks/merge-1/`）。
 - 协调者核对：验收 ①③④⑤ 有监督器真实进程（sandbox-exec）、宿主与界面测试及原生观察（`screenshots/64-01`..`64-09`，xterm.js 6.0.0 在真实 WebView 可用，票 57「待重启生效」原生可见）；② 旧实例输入被拒、收束未确认时重启被拒、宿主重启后实例记为丢失只有自动证据。原生观察构建早于 `review-1` 修复；修复集中在监督器／平台进程边界（由真实 Seatbelt 进程用例证明）与一处原因文本，协调者判定不需重做原生观察。设计判断「用户终端不取 Agent 的 Workspace 写入归属、不建 Change Batch」协调者接受，依据票 09 第 46／172 行。
 - 交接：[票 65](65-development-server.md) 复用终端实例、监督器 `Spawn`／`Stop`／`stop_session` 与会话收束；[票 72](72-crash-reconciliation.md) 宿主重启后终端实例记为丢失的核对。
 - 保留：存储层先于用例、收束占用用例与「刚启动即停止」竞态修复 `3753b9ce` 用例事后补写（无 RED）等 TDD 偏差；首次宿主测试死锁未留证据目录；mutator 在 `terminal.rs` 两次崩溃改用手工变异 m2–m4、`macos.rs` 11 个等价存活（理由在 README）、`seatbelt.rs`／宿主 `supervisor.rs` 改动行无变异点。限制：再次 `setsid` 脱离会话的进程不在收束范围；系统键入会把引号换成弯引号（原生驱动现象，非产品）。原生观察为 ad-hoc debug 构建，不代表 Tier A。流程：本票 mutator 工作副本遗留 fork 风暴夹具（PGID 84318，PPID 1，忽略 TERM），持续约 1 h 抬高负载，由协调者按 PGID 结束。
+- 本次关闭不改父票 47，不代表 P1 阶段或 18 行验收通过；未推送、未写 GitHub。
+
+## Closeout record（2026-11-05，重开后再次本地关闭；2026-11-04 的原 Closeout 保留）
+
+- **重开原因**：`run_manager.rs` 中 `UiEvent::into_event` 的 CRAP 为 14.3（CC 8，覆盖率 53.8%）。本票提交改动了该函数。
+- **修复**：
+  - 原因是行为没测到。`FileWatch`（票 51）、`TerminalChanged`、`TerminalOutput` 三个分支从未执行，因为 `terminal.rs` 的用例在事件转换之前就截取了 `UiEvent`。
+  - 修复分支 `p1-fix-64-crap` 只补测试：`f63024cd` 在既有用例 `ui_events_map_to_their_tauri_event_names_and_payloads` 中，补上面板实际监听的事件名与字段断言；`064eff52` 为记录。
+  - 修复后 CRAP 降到 8.0（CC 8，覆盖率 100%）。`run_manager.rs` 中最高为 9.0，本票改过的函数没有 ≥ 10 的。
+  - 经合并 `ec506b5a` 进入集成分支（`fb006f5a`），pre-commit `pnpm check` PASS（`checks/merge-2/`）。
+- **协调者核对**：
+  - mutator 在 `into_event` 上没有变异点，改用 4 个手工变异：补测前都存活，补测后都 KILLED（`check:evidence compare`）。
+  - 证据目录：`checks/crap-into-event/`。
+  - 这是钉住既有行为，没有 RED，以补测前后的变异结果代替。
+  - 首次基线运行因 `gateway::tests` 握手在负载下超时而无效，原样保留。
+- 本票其余 Rust 改动行的修正口径变异复核，仍在待排的全轮复核批次中。
 - 本次关闭不改父票 47，不代表 P1 阶段或 18 行验收通过；未推送、未写 GitHub。
 
 ## Comments
@@ -98,3 +134,6 @@ Implementation commits: c3f13c3e, ffa043b2, 1ae25c57；复审修复 6dfb1342, 8e
 - 2026-11-04：按协调者退回五项修复（会话收束、ttyname、`enter_session` 拆分、mutator／m1、退出原因），另修两处竞态；仍在本分支，未并入集成分支。
 - 2026-11-04：merger 整合：合并提交 `af3ef993`（`codex/p1-remaining` 5e74db47 并入本分支）；本票迁移移到票 63 之后，为第 24 条（`-- 票 64：`，`MIGRATIONS.len()` = 24），三个升级夹具同时撤掉 63 与 64 的表；监督器 `collect` 保留负载修复的组长可回收等待，交互路径经同一 `collect`；合并引入的 clippy `large_enum_variant` 改为 `Launched::Ready(Box<Host>)`；`PROTOCOL_VERSION` 保持 6；检查输出见 `deliveries/64-interactive-terminal/checks/merge-1/`。
 - 2026-11-04：协调者整合核对通过，本地 closed／completed，清除认领；见 Closeout record。
+- 2026-11-05：协调者重开（原 Closeout record 保留不改）。票 66 补测 CRAP 时查出，`run_manager.rs` 的 `UiEvent::into_event` 带覆盖率测得 CRAP 14.3（圈复杂度 8，覆盖率 53.8%），见 `deliveries/66-background-job-handoff/checks/crapper-rust-hitl-cov.txt`。同一函数的历次测量：票 61 关闭时 6.4（6／77.8%，`61-pi-coding-tools/checks/crapper-rust-2.txt`）；票 62、63 时 5.6；票 67、68 的测量（`67-verification-plan/checks/crapper-rust-3.txt`、`68-verification-and-bounded-repair/checks/crapper-rust-2.txt`）都是 14.3，但两票不改该函数，未处理。`git blame` 显示该函数中有 9 行来自本票提交「feat(64): run workbench commands in an interactive terminal…」，另有 2 行来自票 65。按简报「改动过的既有函数 ≥ 10 也要处理」，以及票 54 因 CRAP 重开的先例，本票指标不成立。待派修复，修复后由协调者复核再关闭。未推送、未写 GitHub。
+- 2026-11-05：implementer 交付 CRAP 重开修复：提交 `f63024cd` 只补测试，`into_event` 由 CRAP 14.3（53.8%）降到 8.0（100%），手工变异 m1–m4 在补测前存活、补测后被杀死；见 Delivery record「CRAP 重开修复」。State 保持 open，待协调者复核；未推送、未写 GitHub。
+- 2026-11-05：CRAP 修复经合并 `ec506b5a` 进入集成分支（`fb006f5a`）；协调者核对通过，再次本地 closed／completed，清除认领；见第二份 Closeout record。

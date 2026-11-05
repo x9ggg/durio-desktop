@@ -1,0 +1,15 @@
+file: apps/desktop/src-tauri/src/run_manager.rs
+line: 198
+old: serde_json::to_value(p)
+new: serde_json::to_value(&p.data)
+sha256 before: 5219119b5d149c8a9bc99e8ef9a06d7e1edc954016ddd86ec0392438e2531efe
+sha256 mutant: 3f2f7f6a43db4aedc73ee239c787a2f7465daf7724681bd614e0532dd0c1febb
+diff --git a/apps/desktop/src-tauri/src/run_manager.rs b/apps/desktop/src-tauri/src/run_manager.rs
+index 638e8a99..c204b346 100644
+--- a/apps/desktop/src-tauri/src/run_manager.rs
++++ b/apps/desktop/src-tauri/src/run_manager.rs
+@@ -197,3 +197,3 @@ impl UiEvent {
+                 durio_protocol::terminal::EVENT_TERMINAL_OUTPUT,
+-                serde_json::to_value(p),
++                serde_json::to_value(&p.data),
+             ),

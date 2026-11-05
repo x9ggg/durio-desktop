@@ -1,0 +1,6 @@
+# 输入：dryer 显式点名改动文件（含测试文件）；提交 b91ed32021cadf13c34fa589f52b46c372a992b6 ＋ 工作区未提交的 run_manager/tests.rs 补测
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-fix-64-crap/Durio-desktop/.metrics/dry.edn
+DUPLICATE score=1.00
+  apps/desktop/src-tauri/src/run_manager/tests.rs:2489-2492
+  apps/desktop/src-tauri/src/run_manager/tests.rs:2495-2499
+exit=0

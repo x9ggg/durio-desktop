@@ -1169,6 +1169,45 @@ fn ui_events_map_to_their_tauri_event_names_and_payloads() {
             serde_json::json!({ "workspaceId": "w", "paths": ["a.txt"] })
         )
     );
+    // 文件面板、编辑器与验证面板都在 file-watch 上重新核对。
+    let watch = UiEvent::FileWatch(durio_protocol::app::FileWatchEvent::Changed {
+        workspace_id: "w".into(),
+        paths: vec!["/w/a.txt".into()],
+    })
+    .into_event();
+    assert_eq!(
+        watch,
+        (
+            "file-watch",
+            serde_json::json!({ "kind": "changed", "workspaceId": "w", "paths": ["/w/a.txt"] })
+        ),
+        "the files panel hears a watched change on file-watch"
+    );
+    // 终端面板在 terminal-changed 上重读会话，在 terminal-output 上把整段输出交给 xterm。
+    let terminal = UiEvent::TerminalChanged(durio_protocol::terminal::TerminalChanged {
+        session_id: "s".into(),
+    })
+    .into_event();
+    assert_eq!(
+        terminal,
+        ("terminal-changed", serde_json::json!({ "sessionId": "s" })),
+        "the terminal panel hears its session change on terminal-changed"
+    );
+    let chunk = UiEvent::TerminalOutput(durio_protocol::terminal::TerminalChunk {
+        instance_id: "i".into(),
+        index: 3,
+        stream: durio_protocol::supervisor::OutputStream::Stderr,
+        data: "boom\n".into(),
+    })
+    .into_event();
+    assert_eq!(
+        chunk,
+        (
+            "terminal-output",
+            serde_json::json!({ "instanceId": "i", "index": 3, "stream": "stderr", "data": "boom\n" })
+        ),
+        "the terminal panel receives the whole output chunk on terminal-output"
+    );
 }
 
 #[tokio::test]
@@ -3503,6 +3542,7 @@ async fn a_batch_result_is_recorded_before_the_next_overlapping_writer_takes_own
 mod approvals;
 mod controls;
 mod files;
+mod jobs;
 mod model_policy;
 mod pause;
 mod replay;

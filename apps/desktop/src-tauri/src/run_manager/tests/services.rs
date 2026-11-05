@@ -31,12 +31,12 @@ impl Fx {
     }
 
     /// 该 Workspace 里的终端记录（含 Agent 启动的服务实例）。
-    fn terminal_records(&self, workspace_id: &str) -> Vec<TerminalRecord> {
+    pub(super) fn terminal_records(&self, workspace_id: &str) -> Vec<TerminalRecord> {
         self.store.lock().unwrap().terminals(workspace_id).unwrap()
     }
 
     /// 等该 Run 启动的服务实例满足 `done`。
-    async fn run_service(
+    pub(super) async fn run_service(
         &self,
         workspace_id: &str,
         run_id: &str,
@@ -75,7 +75,7 @@ impl Fx {
     }
 }
 
-fn collected(view: &TerminalView) -> bool {
+pub(super) fn collected(view: &TerminalView) -> bool {
     matches!(
         view.instance.collection,
         Some(ProcessCollection::Collected { .. })
@@ -83,7 +83,7 @@ fn collected(view: &TerminalView) -> bool {
 }
 
 /// 端口上此刻有没有进程接受连接。
-fn serving(port: u16) -> bool {
+pub(super) fn serving(port: u16) -> bool {
     std::net::TcpStream::connect(("127.0.0.1", port)).is_ok()
 }
 
@@ -247,19 +247,19 @@ async fn a_server_listening_beyond_loopback_is_reported_unconfirmed_to_the_agent
 }
 
 /// 直接交给宿主的 `dev_server` 请求（提议已登记）。
-struct Asking<'a> {
+pub(super) struct Asking<'a> {
     fx: &'a Fx,
-    outside: Outside,
+    pub(super) outside: Outside,
     next: std::sync::atomic::AtomicUsize,
 }
 
 impl<'a> Asking<'a> {
-    fn new(fx: &'a Fx) -> Self {
+    pub(super) fn new(fx: &'a Fx) -> Self {
         Self::with(fx, fx.outside())
     }
 
     /// 另一个 Workspace（与 `fx` 的不重叠：两个 Run 的写入归属互不等待）。
-    fn elsewhere(fx: &'a Fx, dir: &std::path::Path) -> Self {
+    pub(super) fn elsewhere(fx: &'a Fx, dir: &std::path::Path) -> Self {
         let workspace = dir.canonicalize().unwrap();
         let workspace_id = fx
             .store
@@ -285,17 +285,21 @@ impl<'a> Asking<'a> {
         }
     }
 
-    fn rule_for(&self, port: u16) {
+    pub(super) fn rule_for(&self, port: u16) {
         self.fx.listen_rule(&self.outside.workspace_id, port);
     }
 
     /// 一个停在模型调用上的 Run，返回它与那次模型调用。
-    async fn live_run(&self) -> (String, String) {
+    pub(super) async fn live_run(&self) -> (String, String) {
         self.fx.held_run(&self.outside).await
     }
 
     /// 交给宿主一次 `dev_server` 请求，等它的 ToolCall 有结局。
-    async fn ask(&self, run: &(String, String), request: ServiceRequest) -> ToolCallView {
+    pub(super) async fn ask(
+        &self,
+        run: &(String, String),
+        request: ServiceRequest,
+    ) -> ToolCallView {
         self.hand(run, |call_id, model_call_id| {
             self.fx
                 .manager
@@ -305,7 +309,7 @@ impl<'a> Asking<'a> {
     }
 
     /// 交给宿主 `make` 给出的一次请求（提议已登记），等它的 ToolCall 有结局。
-    async fn hand(
+    pub(super) async fn hand(
         &self,
         (run_id, proposed_by): &(String, String),
         make: impl FnOnce(String, String) -> ToolRequest,
@@ -334,12 +338,12 @@ impl<'a> Asking<'a> {
         panic!("the dev_server call {call_id} never ended");
     }
 
-    async fn output(&self, tool: &ToolCallView) -> String {
+    pub(super) async fn output(&self, tool: &ToolCallView) -> String {
         let records = self.fx.manager.tool_call_records(&tool.id).unwrap();
         records.output.expect("the call's output")
     }
 
-    fn start(port: u16) -> ServiceRequest {
+    pub(super) fn start(port: u16) -> ServiceRequest {
         ServiceRequest::Start {
             command: format!("exec /usr/bin/perl serve.pl 127.0.0.1 {port}"),
             port: std::num::NonZeroU16::new(port).unwrap(),
@@ -347,7 +351,7 @@ impl<'a> Asking<'a> {
         }
     }
 
-    async fn started(&self, run: &(String, String), port: u16) -> TerminalView {
+    pub(super) async fn started(&self, run: &(String, String), port: u16) -> TerminalView {
         let tool = self.ask(run, Self::start(port)).await;
         assert!(
             matches!(tool.state, ToolCallState::Exited { exit_code: 0, .. }),
@@ -674,7 +678,7 @@ async fn a_shell_command_that_declares_a_listen_exception_is_not_run() {
 }
 
 /// 一次 shell 命令的请求（提议已登记由调用方负责）。
-fn shell(
+pub(super) fn shell(
     run_id: &str,
     call_id: String,
     model_call_id: String,
