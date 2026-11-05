@@ -1,0 +1,6 @@
+{
+  "baseline": ".scratch/durio-macos-v1/deliveries/64-interactive-terminal/checks/crap-into-event/3-green-before-pinning/receipt.json",
+  "mutant": ".scratch/durio-macos-v1/deliveries/64-interactive-terminal/checks/crap-into-event/4-before-pinning-m2-terminal-changed-name/receipt.json",
+  "changedInputs": ["apps/desktop/src-tauri/src/run_manager.rs"],
+  "failureContains": []
+}

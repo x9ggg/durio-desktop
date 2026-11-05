@@ -1,0 +1,9 @@
+{
+  "argv": ["cargo", "test", "-p", "durio-desktop", "--bin", "durio-desktop", "--", "--color", "never", "run_manager::tests::ui_events_map_to_their_tauri_event_names_and_payloads"],
+  "parser": "cargo",
+  "phase": "mutant",
+  "inputs": ["apps/desktop/src-tauri/src", "crates", "Cargo.toml", "Cargo.lock"],
+  "expectedTests": ["run_manager::tests::ui_events_map_to_their_tauri_event_names_and_payloads"],
+  "timeoutMs": 900000,
+  "environment": "macOS arm64；纯函数用例（UiEvent → Tauri 事件名与载荷），不起进程、不联网；手工变异的基线与变异体共用本计划（phase 除外）"
+}

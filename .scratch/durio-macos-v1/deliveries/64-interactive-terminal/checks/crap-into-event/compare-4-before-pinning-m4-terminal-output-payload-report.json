@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "verdict": "SURVIVED",
+  "reason": "expected tests still passed",
+  "baseline": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-fix-64-crap/Durio-desktop/.scratch/durio-macos-v1/deliveries/64-interactive-terminal/checks/crap-into-event/3-green-before-pinning/receipt.json",
+    "sha256": "c1081db6064e478bab2a48d915881761a0776de2d62ecca7a2fa54215d4af204"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-fix-64-crap/Durio-desktop/.scratch/durio-macos-v1/deliveries/64-interactive-terminal/checks/crap-into-event/4-before-pinning-m4-terminal-output-payload/receipt.json",
+    "sha256": "cdf7ec2525581fcb34bd48036b21557e240cc715f30cd0b65c025d2df3853f30"
+  },
+  "actualChanges": [
+    "apps/desktop/src-tauri/src/run_manager.rs"
+  ],
+  "failureContains": [],
+  "killedBy": []
+}

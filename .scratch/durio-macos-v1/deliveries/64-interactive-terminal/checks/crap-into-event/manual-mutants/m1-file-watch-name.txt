@@ -1,0 +1,15 @@
+file: apps/desktop/src-tauri/src/run_manager.rs
+line: 181
+old: EVENT_FILE_WATCH
+new: EVENT_BUFFER_GATE
+sha256 before: 5219119b5d149c8a9bc99e8ef9a06d7e1edc954016ddd86ec0392438e2531efe
+sha256 mutant: eb1dcae72dc46cf737cfc76e01c18d2600dd982bb0dcaca3aef210d54746d1d5
+diff --git a/apps/desktop/src-tauri/src/run_manager.rs b/apps/desktop/src-tauri/src/run_manager.rs
+index 638e8a99..163ff79b 100644
+--- a/apps/desktop/src-tauri/src/run_manager.rs
++++ b/apps/desktop/src-tauri/src/run_manager.rs
+@@ -180,3 +180,3 @@ impl UiEvent {
+             UiEvent::FileWatch(p) => (
+-                durio_protocol::app::EVENT_FILE_WATCH,
++                durio_protocol::app::EVENT_BUFFER_GATE,
+                 serde_json::to_value(p),

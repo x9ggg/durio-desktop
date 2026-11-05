@@ -1,0 +1,20 @@
+
+running 1 test
+test run_manager::tests::ui_events_map_to_their_tauri_event_names_and_payloads ... FAILED
+
+failures:
+
+---- run_manager::tests::ui_events_map_to_their_tauri_event_names_and_payloads stdout ----
+
+thread 'run_manager::tests::ui_events_map_to_their_tauri_event_names_and_payloads' (146631646) panicked at apps/desktop/src-tauri/src/run_manager/tests.rs:1172:5:
+assertion `left == right` failed: the terminal panel hears its session change on terminal-changed
+  left: ("terminal-output", Object {"sessionId": String("s")})
+ right: ("terminal-changed", Object {"sessionId": String("s")})
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    run_manager::tests::ui_events_map_to_their_tauri_event_names_and_payloads
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 662 filtered out; finished in 0.00s
+
