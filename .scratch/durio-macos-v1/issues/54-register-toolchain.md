@@ -4,7 +4,7 @@ ID: 54
 Type: task
 Status: ready-for-agent
 State: open
-Assignee: none
+Assignee: P1 协调者与票 54 修复 implementer（codex/p1-fix-54-sweep）
 Blocked by: 48, 49
 Parent: 47
 Stage: P1
@@ -106,3 +106,5 @@ Implementation commits: be9c1279, 5f823f3a, fda4e8d0, 81edd161；记录 3ad5c9fa
 - 2026-11-03（协调者，再次关闭）：指标修复分支 `codex/p1-fix-panel-crap`（`f5f7d68b`）经合并 `a9e7a76a` 进入集成分支（`acd6ad9c`，合并树 `pnpm check` PASS）；协调者按同一口径复扫（`deliveries/p1-coordinator/metrics-sweep-2/crapper-ts.txt`）：`ToolchainPanel` 6、`Discovery` 6，本票全部函数 < 10。原关闭、重新打开与修复记录均保留；本票再次 closed／completed。
 
 - 2026-11-06：候选 `1d17fb81` 的 toolchain 批次在 155 个实际匹配用例的基线上，将 `toolchain.rs:167` 的两个 starts_with 条件从 OR 改为 AND 后仍全过。这会使只在一个方向包含控制路径的候选安装目录不能被该门控拒绝，原位置应同时拒绝包含控制区及位于控制区内部的授权。当前观察是覆盖缺口；尚未观察未变异产品实际放行。原始结果见独立 sweep 的 `mutator-sweep-1/summary/resume-4/toolchain-progress-1.json` 与该项 JSONL 原始输出；等完整批次一并复核。 原交付与 Closeout 保留。补测通过且整合核对后再关闭。
+
+- 2026-11-06：按已冻结的工具链复核认领修复。`27029387` 的完整 30 位点中有两个存活：控制路径包含检查、子进程 drop 时的收束。见[对应结论](../deliveries/p1-coordinator/mutator-sweep-1/summary/resume-4/README.md)。平台位点另行分清信号失败和有效断言。
