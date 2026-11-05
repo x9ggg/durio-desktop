@@ -18,6 +18,8 @@ import type {
   PlanSource,
   ProblemState,
   RepairBudget,
+  TaskOutcome,
+  TaskResults,
   VerificationProblem,
   VerificationView,
 } from '@durio/protocol';
@@ -426,4 +428,52 @@ export async function submitDecision(
   if ('error' in request) return request.error;
   const outcome = await send(COMMAND[kind], request);
   return outcome.kind === 'refused' ? outcome.reason : undefined;
+}
+
+/** 票 75：Task 结果率。分子、分母与缺口都来自宿主按 Verification 重算的归类（票 15「用量、响应时间与成功率」）。 */
+export interface ResultRateCell {
+  heading: string;
+  scope: string;
+  basis: string;
+  gaps: string[];
+}
+
+const RESULT_BASIS = '分子：此刻 VerifyReport 通过的 Task；分母：通过或失败的 Task（Run 完成、HTTP 200 不计为通过）';
+
+const EXCLUDED: [TaskOutcome, string][] = [
+  ['unverified', '待验证'],
+  ['noPlan', '缺 Verification'],
+  ['inProgress', '未完成'],
+];
+
+/** 分母为 0 时说无可用结果，不显示 0% 或 100%；未计入分母的 Task 与带缺口结束的 Task 分别说明。 */
+export function resultRate(results: TaskResults | null): ResultRateCell {
+  if (!results) return { heading: 'Task 结果率：尚未读取', scope: '', basis: RESULT_BASIS, gaps: [] };
+  const { tasks } = results;
+  const count = (outcome: TaskOutcome) => tasks.filter((t) => t.outcome === outcome).length;
+  const passed = count('passed');
+  const denominator = passed + count('failed');
+  const heading =
+    denominator === 0
+      ? 'Task 结果率：无可用结果（分母为 0）'
+      : `Task 结果率：${passed} / ${denominator}（${Math.round((passed / denominator) * 100)}%）`;
+  const excluded = EXCLUDED.flatMap(([outcome, label]) =>
+    count(outcome) === 0 ? [] : [`${count(outcome)} 个${label}`],
+  );
+  const ended = tasks.filter((t) => t.endedWithGaps).length;
+  const gaps = [
+    ...(excluded.length === 0 ? [] : [`未计入分母：${excluded.join('、')}`]),
+    ...(ended === 0 ? [] : [`${ended} 个 Task 带缺口结束：仍按其结论归类，不计为通过`]),
+  ];
+  return { heading, scope: resultScope(results), basis: RESULT_BASIS, gaps };
+}
+
+function resultScope({ tasks, judgedAt }: TaskResults): string {
+  if (tasks.length === 0) return '对象：当前 Workspace 还没有 Task';
+  const at = (ms: number) => new Date(ms).toISOString();
+  const times = tasks.map((t) => t.createdAt);
+  return (
+    `对象：当前 Workspace 的 ${tasks.length} 个 Task，每个 Task 计一次，不按 Run 数计 · ` +
+    `时间：受理于 ${at(Math.min(...times))} 至 ${at(Math.max(...times))} · 判断于 ${at(judgedAt)}`
+  );
 }

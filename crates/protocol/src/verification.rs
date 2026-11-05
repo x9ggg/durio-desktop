@@ -455,3 +455,41 @@ pub struct VerificationView {
     /// 用户带缺口结束的记录（按时间）；保留缺口，不改写结论。
     pub acceptances: Vec<GapAcceptance>,
 }
+
+// —— 票 75：Task 结果率 ——
+
+/// 一个 Task 在结果率里的归类：有 Run 仍在受理或执行中为未完成；没有计划为缺 Verification；其余按此刻重算的
+/// VerifyReport 结论。Run 完成、HTTP 成功或 Run 的次数都不参与归类。
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub enum TaskOutcome {
+    InProgress,
+    NoPlan,
+    Passed,
+    Failed,
+    Unverified,
+}
+
+/// 结果率中的一个 Task：受理时刻、Run 数、归类及其依据的计划版本，以及用户是否带缺口结束过（不改变归类）。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct TaskResult {
+    pub task_id: String,
+    #[ts(type = "number")]
+    pub created_at: i64,
+    pub run_count: u32,
+    pub outcome: TaskOutcome,
+    /// 归类依据的计划版本；没有计划时为 None。
+    pub plan_version: Option<u32>,
+    pub ended_with_gaps: bool,
+}
+
+/// 一个 Workspace 全部 Task 的结果（按受理时间），在 `judged_at` 重算。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct TaskResults {
+    pub workspace_id: String,
+    pub tasks: Vec<TaskResult>,
+    #[ts(type = "number")]
+    pub judged_at: i64,
+}

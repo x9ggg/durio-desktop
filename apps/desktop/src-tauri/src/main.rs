@@ -45,7 +45,7 @@ use durio_protocol::supervisor::TermSize;
 use durio_protocol::terminal::{StartTerminal, TerminalAnswer, TerminalOutput, TerminalView};
 use durio_protocol::verification::{
     AdjustOutcome, AdjustPlan, ConfirmRequirement, DecisionOutcome, EndWithGaps, ExtendRepair,
-    VerificationView,
+    TaskResults, VerificationView,
 };
 use host::{BlockedStartup, Host, Register};
 use model_service::ModelSources;
@@ -495,6 +495,13 @@ async fn verification_view(
     off_main(move || verification.view(&workspace_id)).await?
 }
 
+/// 当前 Workspace 全部 Task 按 Verification 的结果归类（票 75），供结果率使用。逐个重算判断要读文件系统。
+#[tauri::command]
+async fn task_results(host: State<'_, Host>, workspace_id: String) -> Result<TaskResults, String> {
+    let verification = host.verification.clone();
+    off_main(move || verification.task_results(&workspace_id)).await?
+}
+
 /// 调整计划中的一项，成为新版本（票 67）；不需要审批，也不改变任何授权。
 #[tauri::command]
 fn adjust_verification(
@@ -660,6 +667,7 @@ fn main() {
             tool_call_records,
             review_batches,
             verification_view,
+            task_results,
             adjust_verification,
             end_with_gaps,
             confirm_requirement,

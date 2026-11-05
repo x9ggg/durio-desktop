@@ -1448,6 +1448,26 @@ report: VerifyReport | null, repair: RepairState,
 acceptances: Array<GapAcceptance>, };
 
 /**
+ * 一个 Task 在结果率里的归类：有 Run 仍在受理或执行中为未完成；没有计划为缺 Verification；其余按此刻重算的
+ * VerifyReport 结论。Run 完成、HTTP 成功或 Run 的次数都不参与归类。
+ */
+export type TaskOutcome = "inProgress" | "noPlan" | "passed" | "failed" | "unverified";
+
+/**
+ * 结果率中的一个 Task：受理时刻、Run 数、归类及其依据的计划版本，以及用户是否带缺口结束过（不改变归类）。
+ */
+export type TaskResult = { taskId: string, createdAt: number, runCount: number, outcome: TaskOutcome, 
+/**
+ * 归类依据的计划版本；没有计划时为 None。
+ */
+planVersion: number | null, endedWithGaps: boolean, };
+
+/**
+ * 一个 Workspace 全部 Task 的结果（按受理时间），在 `judged_at` 重算。
+ */
+export type TaskResults = { workspaceId: string, tasks: Array<TaskResult>, judgedAt: number, };
+
+/**
  * 命令授权中默认范围之外的一项资源及其来源（票 08「执行授权」、票 57）。
  */
 export type GrantedAccess = { 

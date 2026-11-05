@@ -1,0 +1,180 @@
+import { strict as assert } from 'node:assert';
+import { test } from 'node:test';
+import type { AttemptView, ModelRequestView, ReportedUsage } from '@durio/protocol';
+import { readTaskUsage, requestUsage, taskUsage } from './usageView.ts';
+
+const reported = (over: Partial<ReportedUsage>): ReportedUsage => ({
+  raw: '{}',
+  source: 'response.completed',
+  inputTokens: null,
+  cachedInputTokens: null,
+  outputTokens: null,
+  reasoningTokens: null,
+  totalTokens: null,
+  ...over,
+});
+
+const full = (input: number, output: number) =>
+  reported({
+    inputTokens: input,
+    cachedInputTokens: 0,
+    outputTokens: output,
+    reasoningTokens: 0,
+    totalTokens: input + output,
+  });
+
+const attempt = (over: Partial<AttemptView> = {}): AttemptView => ({
+  id: 'a1',
+  attemptNo: 1,
+  method: 'POST',
+  path: '/responses',
+  state: 'completed',
+  recordedAt: 1,
+  sentAt: 1,
+  httpStatus: 200,
+  endedAt: 2,
+  usage: { finalReport: null, snapshot: null, late: null },
+  error: null,
+  hasResponseRecord: true,
+  ...over,
+});
+
+const request = (attempts: AttemptView[], seq = 1): ModelRequestView => ({
+  id: `m${seq}`,
+  seq,
+  attempts,
+  sourceToolCallIds: [],
+});
+
+const row = (summary: { rows: [string, string][] }, label: string) => summary.rows.find(([l]) => l === label)?.[1];
+
+test('票 75: a request whose attempts all reported every field shows complete totals; a reported zero stays 0', () => {
+  const summary = requestUsage(
+    request([
+      attempt({ id: 'a1', state: 'httpError', usage: { finalReport: full(10, 0), snapshot: null, late: null } }),
+      attempt({ id: 'a2', attemptNo: 2, usage: { finalReport: full(12, 5), snapshot: null, late: null } }),
+    ]),
+  );
+  assert.equal(summary.scope, '请求 #1 · 2 次 Attempt（重试计入同一请求）');
+  assert.equal(summary.coverage, '2 次 Attempt 都有最终 usage 报告');
+  assert.deepEqual(summary.rows, [
+    ['输入', '22'],
+    ['其中缓存', '0'],
+    ['输出', '5'],
+    ['其中推理', '0'],
+    ['合计', '27'],
+  ]);
+});
+
+test('票 75: missing usage is unknown, never zero; known values are a subtotal that names what it lacks', () => {
+  const summary = requestUsage(
+    request([
+      attempt({
+        id: 'a1',
+        usage: { finalReport: reported({ inputTokens: 7, outputTokens: 2 }), snapshot: null, late: null },
+      }),
+      attempt({
+        id: 'a2',
+        attemptNo: 2,
+        state: 'streamInterrupted',
+        usage: {
+          finalReport: null,
+          snapshot: reported({ source: 'response.in_progress', inputTokens: 9 }),
+          late: null,
+        },
+      }),
+      attempt({ id: 'a3', attemptNo: 3, state: 'unrecorded' }),
+      attempt({ id: 'a4', attemptNo: 4, state: 'inFlight' }),
+    ]),
+  );
+  assert.equal(
+    summary.coverage,
+    '4 次 Attempt 中 1 次有最终 usage 报告；3 次用量未知（1 次只有部分值，未计入；1 次进行中；1 次宿主退出时未记录）',
+  );
+  // 部分值（快照里的 9）不进小计；只有一次报告了输入，小计不冒充完整总量。
+  assert.equal(row(summary, '输入'), '已知小计 7 · 另有 3 次 Attempt 未知');
+  assert.equal(row(summary, '其中缓存'), '未知');
+  assert.equal(row(summary, '合计'), '未知');
+});
+
+test('票 75: a final report that leaves a field out makes that field a subtotal even when every attempt reported', () => {
+  const summary = requestUsage(
+    request([
+      attempt({ id: 'a1', usage: { finalReport: full(3, 1), snapshot: null, late: null } }),
+      attempt({
+        id: 'a2',
+        attemptNo: 2,
+        usage: { finalReport: reported({ inputTokens: 4 }), snapshot: null, late: null },
+      }),
+    ]),
+  );
+  assert.equal(row(summary, '输入'), '7');
+  assert.equal(row(summary, '输出'), '已知小计 1 · 另有 1 次 Attempt 未知');
+});
+
+test('票 75: late reports and partial snapshots are not added on top of the final values', () => {
+  const summary = requestUsage(
+    request([
+      attempt({
+        usage: {
+          finalReport: full(10, 4),
+          snapshot: reported({ source: 'response.in_progress', inputTokens: 10, outputTokens: 2 }),
+          late: reported({ source: 'response.completed', outputTokens: 6 }),
+        },
+      }),
+    ]),
+  );
+  assert.equal(row(summary, '输出'), '4');
+  assert.equal(row(summary, '合计'), '14');
+  assert.equal(summary.late, '1 次 Attempt 有迟到报告（未采用，不计入上面的值）');
+  assert.equal(
+    requestUsage(request([attempt({ usage: { finalReport: full(1, 1), snapshot: null, late: null } })])).late,
+    null,
+  );
+});
+
+test('票 75: the reference cost is unknown without a price rule, never zero and never a share of the subscription', () => {
+  const summary = requestUsage(request([attempt({ usage: { finalReport: full(1, 1), snapshot: null, late: null } })]));
+  assert.equal(summary.cost, '参考费用：未知 · 没有适用的价格规则（不计为 0，不按订阅月费分摊）');
+});
+
+test('票 75: the task scope adds every request of every run once, and says how many runs and requests it covers', () => {
+  const runs = [
+    [request([attempt({ id: 'a1', usage: { finalReport: full(5, 1), snapshot: null, late: null } })], 1)],
+    [
+      request([attempt({ id: 'b1', usage: { finalReport: full(6, 2), snapshot: null, late: null } })], 1),
+      request([attempt({ id: 'b2', state: 'upstreamUnreachable', httpStatus: null })], 2),
+    ],
+  ];
+  const summary = taskUsage(runs);
+  assert.equal(summary.scope, 'Task 范围 · 2 个 Run · 3 次请求 · 3 次 Attempt');
+  assert.equal(row(summary, '输入'), '已知小计 11 · 另有 1 次 Attempt 未知');
+  assert.equal(summary.coverage, '3 次 Attempt 中 2 次有最终 usage 报告；1 次用量未知（1 次服务商未返回）');
+});
+
+test('票 75: a scope without any model call says so instead of showing zero usage', () => {
+  const summary = taskUsage([[]]);
+  assert.equal(summary.coverage, '没有模型调用记录');
+  assert.ok(summary.rows.every(([, value]) => value === '无记录'));
+});
+
+test('票 75: the task scope is read from every run of the selected run’s task and no other', async () => {
+  const calls: string[] = [];
+  const call = async <T>(command: string, args?: Record<string, unknown>): Promise<T> => {
+    calls.push(args ? `${command} ${String(args.runId)}` : command);
+    if (command === 'list_runs') {
+      return [
+        { id: 'r1', taskId: 't1' },
+        { id: 'r2', taskId: 't2' },
+        { id: 'r3', taskId: 't1' },
+      ] as T;
+    }
+    const usage = { finalReport: full(2, 1), snapshot: null, late: null };
+    return (args?.runId === 'r1' ? { modelRequests: [request([attempt({ usage })])] } : null) as T;
+  };
+  const summary = await readTaskUsage('t1', call);
+  assert.deepEqual(calls, ['list_runs', 'run_detail r1', 'run_detail r3']);
+  // r3 读不到 Trace：仍计为一个 Run，但没有可汇总的请求。
+  assert.equal(summary.scope, 'Task 范围 · 2 个 Run · 1 次请求 · 1 次 Attempt');
+  assert.equal(row(summary, '合计'), '3');
+});

@@ -73,6 +73,8 @@ import {
   type ControlButton,
 } from './pauseView.ts';
 import { TOOLCHAIN_CHECKED } from './toolchainView.ts';
+import { TaskUsageCard, UsageCard } from './UsageCard.tsx';
+import { requestUsage } from './usageView.ts';
 import {
   attachmentLabel,
   composerTask,
@@ -395,7 +397,7 @@ function RunTrace({ runId, revision }: { runId?: string; revision: number }) {
   useEffect(() => void readDetail(runId, read, setDetail), [runId, revision, read]);
 
   const shown = traceFor(detail, runId);
-  return shown ? <TraceDetail detail={shown} /> : null;
+  return shown ? <TraceDetail detail={shown} revision={revision} /> : null;
 }
 
 function readDetail(
@@ -406,13 +408,14 @@ function readDetail(
   if (runId) void read(() => invoke<RunDetail | null>('run_detail', { runId }), apply);
 }
 
-function TraceDetail({ detail }: { detail: RunDetail }) {
+function TraceDetail({ detail, revision }: { detail: RunDetail; revision: number }) {
   const attempts = detail.modelRequests.flatMap((r) => r.attempts);
   return (
     <div className="mt-4 flex flex-col gap-3 border-t border-line pt-4">
       <RunControls run={detail.run} controls={detail.controls} />
       <h3 className="text-sm font-semibold text-primary">Trace · {traceState(detail.run, attempts)}</h3>
       <Facts facts={bindingFacts(detail.binding)} />
+      <TaskUsageCard run={detail.run} revision={revision} />
       <TurnContextCard runId={detail.run.id} turn={detail.turn} />
       {detail.approvals.map((approval) => (
         <ApprovalCard key={approval.id} approval={approval} tools={detail.toolCalls} run={detail.run} />
@@ -433,6 +436,7 @@ function TraceDetail({ detail }: { detail: RunDetail }) {
           <p className="text-xs font-medium text-primary">
             模型调用 #{request.seq} <span className="text-muted">{requestSources(request, detail.toolCalls)}</span>
           </p>
+          <UsageCard summary={requestUsage(request)} />
           {request.attempts.map((attempt) => (
             <AttemptCard key={attempt.id} attempt={attempt} />
           ))}

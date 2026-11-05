@@ -1253,3 +1253,203 @@ fn the_repair_budget_is_extended_only_with_a_reason_once_repair_has_started() {
         "no ModelRequest is counted before repair starts"
     );
 }
+
+// —— 票 75：Task 结果率的归类 ——
+
+impl Service {
+    /// 在 `workspace_id` 上受理一个 Run（`after` 给出时继续它所在的 Task），不记计划。
+    fn bare_run(
+        &self,
+        workspace_id: &str,
+        run_id: &str,
+        after: Option<&durio_protocol::app::RunSummary>,
+    ) -> durio_protocol::app::RunSummary {
+        let binding = durio_protocol::app::ProviderBinding {
+            agent_provider: "pi-sdk".into(),
+            sdk_package: "@earendil-works/pi-coding-agent".into(),
+            sdk_version: "1.4.0".into(),
+            adapter_version: "0.1.0".into(),
+            model_service: "fake".into(),
+            model_id: "fake-model".into(),
+            protocol: "openai-responses".into(),
+            upstream_base_url: "http://127.0.0.1:1/v1".into(),
+            relay_endpoint: "http://127.0.0.1:2/v1".into(),
+            credential_source: None,
+            model_source: None,
+            parameters: None,
+        };
+        let turn = crate::store::TurnInput {
+            task: after.map(|r| crate::store::Continuation {
+                task_id: &r.task_id,
+                last_turn: &r.turn_id,
+            }),
+            ..crate::store::TurnInput::default()
+        };
+        self.store
+            .lock()
+            .unwrap()
+            .accept_run_once(
+                crate::store::NewRun {
+                    run_id,
+                    workspace_id,
+                    input: "Build a todo app",
+                    binding: &binding,
+                },
+                &turn,
+                &crate::store::CommandReceipt {
+                    scope: "startRun",
+                    key: run_id,
+                    content_sha256: run_id,
+                },
+            )
+            .unwrap()
+    }
+
+    /// 排除计划中除需求条目外的全部必需条目，再确认需求：此后 VerifyReport 通过。
+    fn pass(&self, task_id: &str) {
+        loop {
+            let plan = self
+                .store
+                .lock()
+                .unwrap()
+                .latest_plan(task_id)
+                .unwrap()
+                .unwrap();
+            let Some(key) = plan
+                .items
+                .iter()
+                .find(|i| i.necessity == Necessity::Required && i.kind != CheckKind::Requirement)
+                .map(|i| i.key.clone())
+            else {
+                assert_eq!(
+                    self.confirm(task_id, plan.version, "requirement", "tried it"),
+                    DecisionOutcome::Recorded
+                );
+                return;
+            };
+            assert!(matches!(
+                self.adjust(task_id, plan.version, &key, "not this time"),
+                AdjustOutcome::Adjusted { .. }
+            ));
+        }
+    }
+
+    fn results(&self) -> Vec<(String, u32, TaskOutcome, Option<u32>, bool)> {
+        self.verification
+            .task_results(&self.workspace_id)
+            .unwrap()
+            .tasks
+            .into_iter()
+            .map(|t| {
+                (
+                    t.task_id,
+                    t.run_count,
+                    t.outcome,
+                    t.plan_version,
+                    t.ended_with_gaps,
+                )
+            })
+            .collect()
+    }
+}
+
+#[test]
+fn every_task_of_the_workspace_is_counted_once_by_its_verification_never_by_its_runs() {
+    let s = service();
+    let empty = s.verification.task_results(&s.workspace_id).unwrap();
+    assert_eq!(empty.workspace_id, s.workspace_id);
+    assert!(empty.tasks.is_empty());
+
+    let running = s.run("r1");
+    let bare = s.bare_run(&s.workspace_id, "r2", None);
+    s.finish("r2");
+    let gaps = s.run("r3");
+    s.finish("r3");
+    assert_eq!(s.end(&gaps, 1, "ship it"), DecisionOutcome::Recorded);
+    let passed = s.run("r4");
+    s.finish("r4");
+    s.pass(&passed);
+    let first = s
+        .store
+        .lock()
+        .unwrap()
+        .runs()
+        .unwrap()
+        .into_iter()
+        .find(|r| r.id == "r4")
+        .unwrap();
+    s.bare_run(&s.workspace_id, "r5", Some(&first));
+    s.finish("r5");
+
+    let elsewhere = tempfile::tempdir().unwrap();
+    let other = s
+        .store
+        .lock()
+        .unwrap()
+        .register_workspace(elsewhere.path().to_str().unwrap())
+        .unwrap()
+        .id;
+    s.bare_run(&other, "r6", None);
+
+    let plan_version = |task: &str| {
+        s.store
+            .lock()
+            .unwrap()
+            .latest_plan(task)
+            .unwrap()
+            .map(|p| p.version)
+    };
+    assert_eq!(
+        s.results(),
+        [
+            (running.clone(), 1, TaskOutcome::InProgress, Some(1), false),
+            (bare.task_id.clone(), 1, TaskOutcome::NoPlan, None, false),
+            (gaps.clone(), 1, TaskOutcome::Unverified, Some(1), true),
+            (
+                passed.clone(),
+                2,
+                TaskOutcome::Passed,
+                plan_version(&passed),
+                false
+            ),
+        ],
+        "one entry per task of this workspace, in the order they were accepted"
+    );
+
+    s.project.write("src/app.js", "export const app = 3;\n");
+    assert_eq!(
+        s.results()[3].2,
+        TaskOutcome::Unverified,
+        "a pass whose evidence no longer applies is not counted as a pass"
+    );
+}
+
+#[test]
+fn a_task_outcome_follows_its_report_and_an_active_run_holds_it_open() {
+    let report = |conclusion| VerifyReport {
+        plan_version: 1,
+        conclusion,
+        items: vec![],
+        gaps: vec![],
+        unsaved: vec![],
+        judged_at: 1,
+    };
+    assert_eq!(task_outcome(false, None), TaskOutcome::NoPlan);
+    assert_eq!(task_outcome(true, None), TaskOutcome::InProgress);
+    assert_eq!(
+        task_outcome(true, Some(&report(Conclusion::Passed))),
+        TaskOutcome::InProgress
+    );
+    assert_eq!(
+        task_outcome(false, Some(&report(Conclusion::Passed))),
+        TaskOutcome::Passed
+    );
+    assert_eq!(
+        task_outcome(false, Some(&report(Conclusion::Failed))),
+        TaskOutcome::Failed
+    );
+    assert_eq!(
+        task_outcome(false, Some(&report(Conclusion::Unverified))),
+        TaskOutcome::Unverified
+    );
+}

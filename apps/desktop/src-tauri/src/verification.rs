@@ -40,9 +40,9 @@ use std::sync::{Arc, Mutex, MutexGuard};
 use durio_protocol::app::ToolCandidate;
 use durio_protocol::verification::{
     AdjustOutcome, AdjustPlan, CheckEnvironment, CheckEvidence, CheckExecution, CheckKind,
-    CheckResult, ConfirmRequirement, DecisionOutcome, EndWithGaps, ExtendRepair, GapAcceptance,
-    InputManifest, PlanItem, ProblemState, RepairGrant, RepairState, VerificationPlan,
-    VerificationProblem, VerificationView, VerifyReport,
+    CheckResult, Conclusion, ConfirmRequirement, DecisionOutcome, EndWithGaps, ExtendRepair,
+    GapAcceptance, InputManifest, PlanItem, ProblemState, RepairGrant, RepairState, TaskOutcome,
+    TaskResult, TaskResults, VerificationPlan, VerificationProblem, VerificationView, VerifyReport,
 };
 
 use crate::blob_store::{BlobRef, BlobStore};
@@ -655,8 +655,55 @@ impl Verification {
         }
     }
 
+    /// 票 75：Workspace 全部 Task 的结果归类（按受理时间）。每个 Task 计一次；结论按当前计划、此刻的磁盘与工具链
+    /// 重算（与 [`Self::view`] 同一判断），Run 完成、HTTP 成功或 Run 的次数都不参与。
+    pub fn task_results(&self, workspace_id: &str) -> Result<TaskResults, String> {
+        let store = self.store()?;
+        let tasks = store.workspace_tasks(workspace_id).map_err(unread)?;
+        let unsaved: HashSet<String> = store
+            .drafts(workspace_id)
+            .map_err(unread)?
+            .into_iter()
+            .map(|d| d.target)
+            .collect();
+        drop(store);
+        let mut results = Vec::with_capacity(tasks.len());
+        for task in tasks {
+            let plan = self.store()?.latest_plan(&task.id).map_err(unread)?;
+            let facts = Facts::read(&self.store, &task.id, workspace_id)?;
+            let report = plan
+                .as_ref()
+                .map(|plan| self.report(plan, &facts, Path::new(&task.root), &unsaved))
+                .transpose()?;
+            results.push(TaskResult {
+                outcome: task_outcome(task.active, report.as_ref()),
+                plan_version: plan.map(|p| p.version),
+                ended_with_gaps: !facts.acceptances.is_empty(),
+                task_id: task.id,
+                created_at: task.created_at,
+                run_count: task.runs,
+            });
+        }
+        Ok(TaskResults {
+            workspace_id: workspace_id.to_owned(),
+            tasks: results,
+            judged_at: now_millis(),
+        })
+    }
+
     fn store(&self) -> Result<MutexGuard<'_, CoreStore>, String> {
         CoreStore::lock(&self.store)
+    }
+}
+
+/// 票 75：Task 的归类。有 Run 仍在受理或执行中时结论还会变，计为未完成；没有计划（因而没有判断）为缺 Verification。
+fn task_outcome(active: bool, report: Option<&VerifyReport>) -> TaskOutcome {
+    match (active, report.map(|r| r.conclusion)) {
+        (true, _) => TaskOutcome::InProgress,
+        (false, None) => TaskOutcome::NoPlan,
+        (false, Some(Conclusion::Passed)) => TaskOutcome::Passed,
+        (false, Some(Conclusion::Failed)) => TaskOutcome::Failed,
+        (false, Some(Conclusion::Unverified)) => TaskOutcome::Unverified,
     }
 }
 

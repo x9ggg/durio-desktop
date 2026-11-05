@@ -58,9 +58,9 @@ export function describeRun(status: RunStatus): { tone: Tone; label: string; det
 
 const NOT_RETURNED = '未返回';
 
-type Count = Exclude<keyof ReportedUsage, 'raw' | 'source'>;
+export type Count = Exclude<keyof ReportedUsage, 'raw' | 'source'>;
 
-const COUNTS: [string, Count][] = [
+export const COUNTS: [string, Count][] = [
   ['输入', 'inputTokens'],
   ['其中缓存', 'cachedInputTokens'],
   ['输出', 'outputTokens'],

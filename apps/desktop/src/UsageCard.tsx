@@ -1,0 +1,31 @@
+// 票 75：请求与 Task 范围的 usage 汇总及参考费用。数值与未知的口径见 usageView.ts。
+import { invoke } from '@tauri-apps/api/core';
+import { useEffect, useMemo, useState } from 'react';
+import type { RunSummary } from '@durio/protocol';
+import { Facts } from './RunsPanel.tsx';
+import { latestOnly } from './runView.ts';
+import { readTaskUsage, type UsageSummary } from './usageView.ts';
+
+export function UsageCard({ summary }: { summary: UsageSummary }) {
+  return (
+    <div className="rounded-md border border-line p-3 text-xs">
+      <p className="text-primary">usage 汇总 · {summary.scope}</p>
+      <p className="mt-1 text-muted">{summary.coverage}</p>
+      <Facts facts={summary.rows} />
+      <p className="mt-1 text-muted empty:hidden">{summary.late}</p>
+      <p className="mt-1 text-muted">{summary.cost}</p>
+    </div>
+  );
+}
+
+/** 选中 Run 所属 Task 的全部 Run：逐个从宿主读取 Trace 后汇总。 */
+export function TaskUsageCard({ run, revision }: { run: RunSummary; revision: number }) {
+  const [summary, setSummary] = useState<UsageSummary>();
+  const read = useMemo(() => latestOnly<UsageSummary>(), []);
+
+  useEffect(() => {
+    void read(() => readTaskUsage(run.taskId, invoke), setSummary);
+  }, [run.taskId, revision, read]);
+
+  return summary ? <UsageCard summary={summary} /> : null;
+}
