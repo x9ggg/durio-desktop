@@ -3,16 +3,15 @@
 ID: 63
 Type: task
 Status: ready-for-agent
-State: closed
-Resolution: completed（协调者在集成分支核对通过后本地关闭；属本轮授权的技术交付，不代表 P1 用户验收）
+State: open
 Assignee: none
 Blocked by: 59, 62
 Parent: 47
 Stage: P1
 GitHub: none
 GitHub last known: not-created
-Sync: pending（仅本地发布；恢复后按真实映射同步正文、父子及阻塞关系）
-Updated: 2026-11-04（协调者整合核对通过，本地关闭）
+Sync: pending（同步原关闭记录、新复核结果及重开状态）
+Updated: 2026-11-06（按修正口径重开）
 Implementation commits: fa5887a9（宿主＋界面）、9b826429（补杀变异的用例，最终代码）；记录见其后的 docs 提交
 
 父规格：[47：P1 创建并运行](47-p1-create-and-run.md)。沿用其已确认范围、领域契约、验证规则与授权边界；编号为本地编号。
@@ -88,3 +87,5 @@ Implementation commits: fa5887a9（宿主＋界面）、9b826429（补杀变异�
 - 2026-11-04：实施完成（`fa5887a9`、`9b826429`），Delivery record 与交付目录已记录；State 保持 open，待协调者整合核对。未推送、未写 GitHub。
 - 2026-11-04：整合（merger 登记）：合并提交 `b604df72`（`codex/p1-remaining` 52ed75eb 并入本票，无文本冲突）；最终迁移序号为第 23 条（`-- 票 63：` checkpoint_restore、restore_item），集成分支原有 22 条原位不动。验证：`cargo test -p durio-desktop` 505 通过／14 忽略、`pnpm -r typecheck`、`pnpm protocol:check`、desktop 前端 254/254，hook `pnpm check` 通过，见 `deliveries/63-checkpoint-restore/checks/merge-1/pre-commit.txt`。
 - 2026-11-04：协调者整合核对通过，本地 closed／completed，清除认领；见 Closeout record。
+
+- 2026-11-06：针对产品 `1d17fb81` 的 `mutator-review-retry1` 合成批次，基线与 `review.rs:474` 的 `ended_at >= captured_at → >` 变异均 39 项通过。此处使用整数毫秒，恢复记录与捕获时间相同且磁盘版本也相同时，严格大于会跳过最近写入者，影响恢复来源的显示；当前证据未显示文件内容恢复错误。详见独立 sweep 的 `summary/resume-2/review-progress-4.json` 与其原始输出。前置 62 已重开；等同批数据收齐后按入口补证。 原交付与 Closeout 保留。补测通过且整合核对后再关闭。
