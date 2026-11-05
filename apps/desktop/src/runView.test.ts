@@ -619,6 +619,13 @@ test('票 71: a saved output or a delivered result whose record is gone is a mis
     modelView: '已交给模型调用 #2，但该请求的记录缺失，取不出模型实际收到的结果',
     modelViewTitle: '模型实际收到的结果',
   });
+  // 读到的空输出就是空输出，不是缺失。
+  const empty = toolRecordsText(
+    { output: '', modelView: { modelRequestId: 'q2', attemptId: 'a2', output: '' } },
+    tool(),
+    requests,
+  );
+  assert.deepEqual([empty.output, empty.modelView], ['', '']);
 });
 
 // 票 53：Change Batch 的身份、基线版本与保护状态。
