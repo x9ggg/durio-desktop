@@ -4,7 +4,7 @@ ID: 50
 Type: task
 Status: ready-for-agent
 State: open
-Assignee: none
+Assignee: P1 协调者与票 50 修复 implementer（codex/p1-fix-50-sweep）
 Blocked by: 49
 Parent: 47
 Stage: P1
@@ -106,3 +106,5 @@ Updated: 2026-11-06（按修正口径重开）
 - 2026-11-03：协调者整合核对通过，本地 closed／completed，清除认领；见 Closeout record。
 
 - 2026-11-06：修正口径复核在固定候选 `1d17fb81` 上重现了缺口：WebP 的 `WEBP` 标记比较反转、无 BOM 二进制的 NUL 分类由 0 改成 1 后，原先通过的测试仍然通过。对照目录 `deliveries/p1-coordinator/mutator-sweep-1/checks/manual-50-51-resume1-valid/`（原始材料当前保存在独立 sweep worktree），报告 `editor-526-eq_to_ne-1.report.json` 和 `editor-550-0_to_1-1.report.json` 均为 SURVIVED，只有 `editor.rs` 改变。其余位点逐项复核。 原交付与 Closeout 保留。补测通过且整合核对后再关闭。
+
+- 2026-11-06：认领复核修复，起始于已整合的 sweep 首批材料。7 个存活、3 个有效杀死抽样及原始对照已冻结在 `70c82114`；集成分支 `a0b5bd0e` 可回读[50／51 手工复核](../deliveries/p1-coordinator/mutator-sweep-1/summary/resume-1/50-51-manual.md)。
