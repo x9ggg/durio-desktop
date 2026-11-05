@@ -309,7 +309,7 @@ impl<'a> Asking<'a> {
     }
 
     /// 交给宿主 `make` 给出的一次请求（提议已登记），等它的 ToolCall 有结局。
-    async fn hand(
+    pub(super) async fn hand(
         &self,
         (run_id, proposed_by): &(String, String),
         make: impl FnOnce(String, String) -> ToolRequest,
@@ -678,7 +678,7 @@ async fn a_shell_command_that_declares_a_listen_exception_is_not_run() {
 }
 
 /// 一次 shell 命令的请求（提议已登记由调用方负责）。
-fn shell(
+pub(super) fn shell(
     run_id: &str,
     call_id: String,
     model_call_id: String,

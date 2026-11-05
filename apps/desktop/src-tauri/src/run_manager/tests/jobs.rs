@@ -749,6 +749,17 @@ async fn an_agents_keep_is_approved_by_the_user_and_hands_the_server_over_as_a_j
     let (job_id, source, _) = job_of(&kept);
     assert_eq!(source, run.0);
     assert!(asking.output(&tool).await.contains(&job_id));
+    // 这次批准只是作业的授权：本 Run 之后的命令不因它获得任何东西。
+    let later = asking
+        .hand(&run, |call_id, model_call_id| {
+            super::services::shell(&run.0, call_id, model_call_id, "true", vec![])
+        })
+        .await;
+    assert!(
+        later.access.iter().all(|a| a.action != AccessAction::Keep),
+        "{:?}",
+        later.access
+    );
 
     fx.manager.stop_run(&run.0).unwrap();
     fx.run_ended(&run.0).await;
