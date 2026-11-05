@@ -1,0 +1,144 @@
+TAP version 13
+# Subtest: captures the full request body and headers it actually received
+ok 1 - captures the full request body and headers it actually received
+  ---
+  duration_ms: 77.540417
+  type: 'test'
+  ...
+# Subtest: accepts each of several comma-separated synthetic keys and refuses any other
+ok 2 - accepts each of several comma-separated synthetic keys and refuses any other
+  ---
+  duration_ms: 20.57625
+  type: 'test'
+  ...
+# Subtest: the default stream ends with response.completed whose usage is final, after a cumulative decoy
+ok 3 - the default stream ends with response.completed whose usage is final, after a cumulative decoy
+  ---
+  duration_ms: 6.242542
+  type: 'test'
+  ...
+# Subtest: 票 71: the late-usage stream repeats its completion, then revises it and reports usage once more
+not ok 4 - 票 71: the late-usage stream repeats its completion, then revises it and reports usage once more
+  ---
+  duration_ms: 3.283625
+  type: 'test'
+  location: '/Users/nineofour/.codex/worktrees/durio-p1-t71/Durio-desktop/scripts/fake-upstream/fake-model.test.mjs:93:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+    + []
+    - [
+    -   'response.completed',
+    -   'response.completed',
+    -   'response.in_progress'
+    - ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: 'response.completed'
+    1: 'response.completed'
+    2: 'response.in_progress'
+  actual:
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-t71/Durio-desktop/scripts/fake-upstream/fake-model.test.mjs:100:12)
+    process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    async Test.run (node:internal/test_runner/test:1409:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+# Subtest: a wrong key is refused
+ok 5 - a wrong key is refused
+  ---
+  duration_ms: 7.03625
+  type: 'test'
+  ...
+# Subtest: scenario markers in the request select a controlled fault
+ok 6 - scenario markers in the request select a controlled fault
+  ---
+  duration_ms: 13.854667
+  type: 'test'
+  ...
+# Subtest: the observation endpoint returns captured requests without capturing itself
+ok 7 - the observation endpoint returns captured requests without capturing itself
+  ---
+  duration_ms: 4.418375
+  type: 'test'
+  ...
+# Subtest: a non-streaming request gets the whole JSON response, and unknown routes are 404
+ok 8 - a non-streaming request gets the whole JSON response, and unknown routes are 404
+  ---
+  duration_ms: 76.677917
+  type: 'test'
+  ...
+# Subtest: only POST /responses is answered, and a body that is not JSON gets the whole response
+ok 9 - only POST /responses is answered, and a body that is not JSON gets the whole response
+  ---
+  duration_ms: 5.691125
+  type: 'test'
+  ...
+# Subtest: the default stream is a fixed, well-formed Responses event sequence
+ok 10 - the default stream is a fixed, well-formed Responses event sequence
+  ---
+  duration_ms: 3.771542
+  type: 'test'
+  ...
+# Subtest: echo scenarios put the received credential in a header, an event name and across transport chunks
+ok 11 - echo scenarios put the received credential in a header, an event name and across transport chunks
+  ---
+  duration_ms: 42.687458
+  type: 'test'
+  ...
+# Subtest: stream endings without a terminal event: an empty stream and a half frame both end normally
+ok 12 - stream endings without a terminal event: an empty stream and a half frame both end normally
+  ---
+  duration_ms: 65.297
+  type: 'test'
+  ...
+# Subtest: a query string does not change the route
+ok 13 - a query string does not change the route
+  ---
+  duration_ms: 51.3405
+  type: 'test'
+  ...
+# Subtest: a shell scenario first proposes one bash call whose arguments and call id are in the stream
+ok 14 - a shell scenario first proposes one bash call whose arguments and call id are in the stream
+  ---
+  duration_ms: 7.323292
+  type: 'test'
+  ...
+# Subtest: the final reply comes only after the matching call id carries the expected tool result
+ok 15 - the final reply comes only after the matching call id carries the expected tool result
+  ---
+  duration_ms: 74.284584
+  type: 'test'
+  ...
+# Subtest: the failing and long-output scenarios each accept only their own kind of result
+ok 16 - the failing and long-output scenarios each accept only their own kind of result
+  ---
+  duration_ms: 195.799208
+  type: 'test'
+  ...
+# Subtest: a held scenario stops its stream after the first event until it is released
+ok 17 - a held scenario stops its stream after the first event until it is released
+  ---
+  duration_ms: 284.339792
+  type: 'test'
+  ...
+# Subtest: the pause scenario accepts only the result of the command that wrote its file
+ok 18 - the pause scenario accepts only the result of the command that wrote its file
+  ---
+  duration_ms: 38.710833
+  type: 'test'
+  ...
+1..18
+# tests 18
+# suites 0
+# pass 17
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1250.867333

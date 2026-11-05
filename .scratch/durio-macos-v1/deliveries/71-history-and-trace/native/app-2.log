@@ -1,0 +1,5 @@
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 56179 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway status: Connected { gateway_instance_id: "01a1acb7-03bf-72d8-9776-d517f21ce3a5", pid: 56181, protocol_version: 11, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+[durio] gateway 进程组 56181 收束：OnTerminate
+launch-exit=0

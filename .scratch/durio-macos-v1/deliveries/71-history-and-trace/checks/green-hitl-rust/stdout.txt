@@ -1,0 +1,11 @@
+
+running 6 tests
+test relay::tests::usage_after_the_first_terminal_event_is_kept_apart_and_never_rewrites_the_final_report ... ok
+test store::runs::tests::late_reports_are_saved_apart_from_the_final_report_and_read_back ... ok
+test store::runs::tests::attempts_left_in_flight_by_the_last_run_become_unrecorded_once ... ok
+test host::tests::a_model_call_still_in_flight_when_the_app_last_stopped_reads_as_unrecorded_after_a_restart ... ok
+test run_manager::tests::history::usage_arriving_after_the_first_completion_is_kept_as_late_reports_through_pi ... ok
+test run_manager::tests::output_that_does_not_match_its_blob_is_never_given_to_pi ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 688 filtered out; finished in 4.20s
+

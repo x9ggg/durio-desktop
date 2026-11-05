@@ -1,0 +1,19 @@
+   Compiling durio-protocol v0.1.0 (/Users/nineofour/.codex/worktrees/durio-p1-t71/Durio-desktop/crates/protocol)
+   Compiling durio-supervisor v0.1.0 (/Users/nineofour/.codex/worktrees/durio-p1-t71/Durio-desktop/crates/supervisor)
+   Compiling durio-desktop v0.1.0 (/Users/nineofour/.codex/worktrees/durio-p1-t71/Durio-desktop/apps/desktop/src-tauri)
+error[E0515]: cannot return value referencing temporary value
+    --> apps/desktop/src-tauri/src/store/runs.rs:1075:27
+     |
+1075 |           let end = |state| AttemptEnd {
+     |  ___________________________^
+1076 | |             state,
+1077 | |             http_status: Some(200),
+1078 | |             usage: &AttemptUsage::default(),
+     | |                     ----------------------- temporary value created here
+...    |
+1081 | |             proposed_calls: &[],
+1082 | |         };
+     | |_________^ returns a value referencing data owned by the current function
+
+For more information about this error, try `rustc --explain E0515`.
+error: could not compile `durio-desktop` (bin "durio-desktop" test) due to 1 previous error

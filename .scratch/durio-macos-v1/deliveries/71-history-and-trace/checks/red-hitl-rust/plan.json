@@ -1,0 +1,40 @@
+{
+  "parser": "cargo",
+  "inputs": [
+    "apps/desktop/src-tauri/src",
+    "crates",
+    "packages/gateway/src",
+    "packages/protocol/src",
+    "scripts/fake-upstream",
+    "Cargo.toml",
+    "Cargo.lock",
+    "pnpm-lock.yaml"
+  ],
+  "timeoutMs": 1200000,
+  "environment": "macOS arm64；本机 Rust stable、钉住的 Node/Pi；假上游（合成凭证）。HITL 裁定（Q1 A、Q2 A、deliver_output）",
+  "argv": [
+    "cargo",
+    "test",
+    "-p",
+    "durio-desktop",
+    "--",
+    "--color",
+    "never",
+    "--exact",
+    "relay::tests::usage_after_the_first_terminal_event_is_kept_apart_and_never_rewrites_the_final_report",
+    "store::runs::tests::late_reports_are_saved_apart_from_the_final_report_and_read_back",
+    "store::runs::tests::attempts_left_in_flight_by_the_last_run_become_unrecorded_once",
+    "host::tests::a_model_call_still_in_flight_when_the_app_last_stopped_reads_as_unrecorded_after_a_restart",
+    "run_manager::tests::output_that_does_not_match_its_blob_is_never_given_to_pi",
+    "run_manager::tests::history::usage_arriving_after_the_first_completion_is_kept_as_late_reports_through_pi"
+  ],
+  "phase": "red",
+  "expectedTests": [
+    "relay::tests::usage_after_the_first_terminal_event_is_kept_apart_and_never_rewrites_the_final_report",
+    "store::runs::tests::late_reports_are_saved_apart_from_the_final_report_and_read_back",
+    "store::runs::tests::attempts_left_in_flight_by_the_last_run_become_unrecorded_once",
+    "host::tests::a_model_call_still_in_flight_when_the_app_last_stopped_reads_as_unrecorded_after_a_restart",
+    "run_manager::tests::output_that_does_not_match_its_blob_is_never_given_to_pi",
+    "run_manager::tests::history::usage_arriving_after_the_first_completion_is_kept_as_late_reports_through_pi"
+  ]
+}

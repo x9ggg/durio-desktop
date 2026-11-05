@@ -11,8 +11,8 @@ Stage: P1
 GitHub: none
 GitHub last known: not-created
 Sync: pending（仅本地发布；恢复后按真实映射同步正文、父子及阻塞关系）
-Updated: 2026-11-06（实施交付，待设计裁定与协调者整合核对）
-Implementation commits: e531f4b8, 468c1cfe；记录见本票最后一个 docs 提交
+Updated: 2026-11-06（HITL 裁定已实施，待协调者整合核对）
+Implementation commits: e531f4b8, 468c1cfe, a15231df, 682feb94；记录见本票最后一个 docs 提交
 
 父规格：[47：P1 创建并运行](47-p1-create-and-run.md)。沿用其已确认范围、领域契约、验证规则与授权边界；编号为本地编号。
 
@@ -87,9 +87,80 @@ Implementation commits: e531f4b8, 468c1cfe；记录见本票最后一个 docs �
 
 ### 未覆盖与继续条件
 
-- Q1、Q2 待裁定；裁定后按 TDD 实施。两项都可能需要协议升版与迁移。
-- 原生界面没有另做验证：本票的界面变化只有文案分支，已由纯函数单测覆盖；没有取 GUI 锁。是否需要 Tier A 截图，由协调者判断。
-- 观察：`deliver_output`（Gateway 取工具输出交给模型）仍用不校验的 `blobs.get`，不属于历史读取，本票未改；已列入 design-question。
+- Q1、Q2 已裁定并实施，见下节「HITL 裁定实施」。
+- 原生观察已按裁定补做，见下节。
+- `deliver_output` 已按裁定改为校验读取，见下节。
+
+## HITL 裁定实施（2026-11-06）
+
+用户裁定（经协调者 HITL 转达，原文追加在 [design-question.md](../deliveries/71-history-and-trace/design-question.md) 末尾）：Q1 采用 A、Q2 采用 A、`deliver_output` 一并改用校验读取（超出验收原文，按裁定记入）、补一次原生观察。以下各项均先取得 RED，再写实现。
+
+### 提交
+
+- `a15231df` feat(trace)：Q1、Q2、`deliver_output` 与假上游 `late-usage` 场景，hook `pnpm check` PASS（`checks/pre-commit-4`）。
+- `682feb94` fix(trace)：原生观察发现，未记录 Attempt 的 usage 行写着「服务商未返回」，实际应为未知，已改正；同时把 `attempt_row` 的 usage 读取拆出，使其 CRAP 降到 10 以下。hook PASS（`checks/pre-commit-5`），这是最终代码提交上的 `pnpm check`。
+
+### 实现与证据
+
+- **Q1 迟到 usage**：中继以首个终止事件为可信终值，状态也以它为准。之后到的 usage（重复的终止事件、修正过的终止事件、其他带 usage 的事件）按收到顺序另存为迟到报告，保留各自的来源与原值；与终值逐字段相同的重复不计入；迟到报告不并入快照。计数取最后一次报告自身的字段。界面单列「迟到报告（未采用：不改写上面的值，不计入汇总）」。
+  - 本票没有任何汇总。「不参与汇总」由「不改写终值字段、不并入快照」以及 UI 用例「有无迟到报告时各字段相同」来保证。
+  - 用例：
+    - `relay::tests::usage_after_the_first_terminal_event_is_kept_apart_and_never_rewrites_the_final_report`：重复的 completed、修正的 completed、之后的 in_progress、更晚到的 failed 都不改变首个终止事件定下的状态与终值；只有与终值相同的重复时，没有迟到报告。
+    - `store::runs::tests::late_reports_are_saved_apart_from_the_final_report_and_read_back`。
+    - 端到端 `run_manager::tests::history::usage_arriving_after_the_first_completion_is_kept_as_late_reports_through_pi`：经真实 Pi，Run 照常完成。
+    - 假上游用例 `票 71: the late-usage stream …`。
+    - UI 用例 `票 71: late reports are listed apart …`。
+- **Q2 遗留进行中的 Attempt**：启动时，在把待批审批记为过时、结束遗留暂停的同一处，把上次进程留下的 `inFlight` Attempt 记为未记录（协议新状态 `AttemptState::Unrecorded`），不推定上游是否收到请求或是否计费。之后再到的结束写入不生效。第二次启动不重复处理：原生核对中，第二次启动后 `abandoned_at` 不变。Run 级的核对仍归票 72：原生观察里该 Run 重开后仍显示「运行中」。Trace 标题显示「记录缺口：有模型调用在宿主退出时仍在进行，结束事实未记录」，usage 各行显示「未知」。
+  - **表达方式选加列 `attempt.abandoned_at`，没有放宽 `state` 的 CHECK。** 理由：放宽 CHECK 要在 SQLite 里重建 `attempt` 表，而它被 `tool_call_proposal`、`tool_call` 等表引用，重建风险大，也容易与并行票的迁移冲突；加列是纯追加，四个回退式升级用例只需在回退串前加两条 `DROP COLUMN`。
+  - 用例：
+    - `store::runs::tests::attempts_left_in_flight_by_the_last_run_become_unrecorded_once`：覆盖幂等、已结束的 Attempt 不受影响、迟到的结束写入不生效、不补造结束时间与 usage。
+    - `host::tests::a_model_call_still_in_flight_when_the_app_last_stopped_reads_as_unrecorded_after_a_restart`：走真实启动路径。
+    - UI 用例 `票 71: a model call left in flight …`。
+- **`deliver_output`**：交给 Gateway 之前用 `get_verified` 校验内容，不符时拒绝交出，并按缺口停止 Run。
+  - 用例：既有的 `run_manager::tests::output_that_does_not_match_its_blob_is_never_given_to_pi` 改为断言缺口来自宿主（「工具输出读取失败」「内容与标识不符」）。改之前缺口来自 Gateway 事后核对哈希（RED 原文：`工具结果没能完整交给 Provider…内容哈希与 Blob 标识不符`）。
+- 证据目录：
+  - RED：`checks/red-hitl-rust`（6 例全部按预期失败）、`red-hitl-ui`、`red-hitl-fake`、`red-hitl-ui-unrecorded-usage`。
+  - green：`checks/green-hitl-rust`、`green-hitl-ui`、`green-hitl-fake`、`green-hitl-ui-unrecorded-usage`。
+  - `checks/red-hitl-rust-compile-error` 是第一次 RED 运行，因测试代码借用错误而编译失败，属无效运行。这个目录是事后由 `red-hitl-rust` 改名而来，内容未改。
+
+### 原生观察（`native/`）
+
+隔离 HOME（会话 scratchpad 的 `t71-own/native`），按简报取得并释放了 GUI 锁。用开发接缝 `DURIO_MODEL_*` 指向本机假上游（合成凭证），没有碰钥匙串。工具链经产品「发现工具链」→「确认登记所选」登记在隔离数据区里。宿主以 `desktop-check.sh` 构建的 debug 版运行。
+
+- `1-late-report.png`：发送 `durio-fake:late-usage` 后的 Trace。终值为 5／0／3／0／8，下方单列「迟到报告（未采用…）」及其原值；与终值相同的重复 completed 没有出现在原值里。
+- 遗留 Attempt：发送 `durio-fake:model-held`，假上游在流开头停住，核心库里该 Attempt 为 `inFlight`。随后 `kill -9` 宿主并重新启动。
+  - `2a-unrecorded-first-look-usage-says-not-returned.png`：首次观察。Attempt 显示为「未记录：宿主退出时仍在进行…」，但 usage 行写着「服务商未返回」，这是缺陷，由 `682feb94` 修正。
+  - `2b-unrecorded-after-second-restart.png`：修正后再次启动，usage 行为「未知」。
+  - `2c-unrecorded-records.png`：重开后仍能读回该 Attempt 的请求原文。
+  - `core-db-attempts-after-second-restart.txt`：第二次启动后 `abandoned_at` 仍为第一次记下的值。
+- `3-history-after-reopen-late-usage-run.png`：两次重开后，原 late-usage Run 的 Trace、迟到报告与 Binding 原样回读。
+- `app-1.log`、`app-2.log`、`app.log`：三次启动的宿主日志，已核对不含合成凭证值。
+- 操作中第一次输入被吞掉首字符，发出的是 `urio-fake:late-usage`，落到默认场景，也留在了列表里。之后在输入前加空格规避。
+
+### 质量检查（HITL 改动）
+
+- crapper：
+  - TS：`usageRows` 9、`lateLine` 2、`traceState` 5、`attemptLabel` 2、`AttemptCard` 6（`checks/crapper-ts-2.txt`）。
+  - Rust：首测 `attempt_row` 为 10（`checks/crapper-rust-4.txt`），拆分后为 7（`attempt_usage` 5，`checks/crapper-rust-5.txt`）。其余 `classify_stream` 6、`late` 3、`raw_reports` 1、`abandon_attempts_left_by_last_run` 7、`finish_attempt` 7、`attempt_state` 4、`deliver_output` 3。
+- dryer：HITL 改动文件之间没有相似度 ≥ 0.8 的重复（`checks/dryer-2.txt`）。快照与迟到报告的原值序列化已合并为 `raw_reports`。
+- mutator TS：改动行 2 个变异点，均 KILLED（`checks/mutator-ts-3.txt`）。
+- mutator Rust：口径同首轮，共享本 worktree 的 `target`，`--timeout-factor 60 --max-workers 1`（`checks/mutator-rust-2/`）。
+  - relay：`952 < -> <=` 与 `1105 != -> ==` 均 KILLED。`953 > -> >=` 存活，是等价变异：把首个终止事件本身纳入迟到报告的候选，它的 usage 恰好等于终值，会被去重规则滤掉；终值为空时它本身就不带 usage。
+  - store：`320 0 -> 1` KILLED。SQL 字符串里的条件不是 mutator 的变异点，由上列 store 用例覆盖。
+  - run_manager：两行没有可变异的位置。
+  - 手工施加 `952 < -> <=`，`check:evidence compare` 判 KILLED（`checks/manual-mutant-hitl/report.json`）。
+
+### 协议、迁移与冲突
+
+- 协议 v10 → v11（`pnpm protocol:gen`）：新增 `AttemptState::Unrecorded`，`AttemptUsage` 新增 `late: Option<ReportedUsage>`（TS 为 `late: ReportedUsage | null`）。
+- 迁移 1 条，追加在第 31 条（票 70）之后，首行 `-- 票 71：…`：`attempt.late_usage`（迟到报告 JSON）、`attempt.abandoned_at`。测试里没有写死序号。四个回退式升级用例（batches／pauses／turns／verification tests）的回退串前加了这两列的 `DROP COLUMN`，合入其他票的迁移时需要同样处理。
+- 可能冲突的文件：`crates/protocol/src/{app,lib}.rs`、`packages/protocol/src/index.ts`、`store.rs`、`store/runs.rs`、`relay.rs`、`run_manager.rs`（启动与 `deliver_output`）、`host.rs`（测试）、`scripts/fake-upstream/fake-model.mjs`、`apps/desktop/src/{runView.ts,RunsPanel.tsx}`。
+
+### 事故记录（手工变异）
+
+首轮手工变异时，脚本在 scratchpad 根目录用 `run_manager.rs.orig` 作备份名，而那里已有他人会话 11-04 留下的同名旧文件。命令链里 `cp` 因前一步失败没有执行，随后的还原步骤用这份旧文件覆盖了工作区的 `run_manager.rs`。发现后已用 `git show HEAD:` 还原并 `touch`，当时该文件的改动已经提交，没有内容损失。
+
+此后手工变异的备份一律放在本 agent 自己的唯一目录（scratchpad 下的 `t71-own/`），还原一律用 `git show HEAD:<path>`。本轮手工变异按此执行。另外，几条等待循环用 `pgrep -f <模式>` 等待进程结束时会匹配到自身，导致永不退出；已按 PID 或 TaskStop 停掉，改为等待标志文件。
 
 ## Comments
 

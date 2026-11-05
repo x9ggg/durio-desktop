@@ -1,0 +1,70 @@
+
+running 6 tests
+test relay::tests::usage_after_the_first_terminal_event_is_kept_apart_and_never_rewrites_the_final_report ... FAILED
+test store::runs::tests::late_reports_are_saved_apart_from_the_final_report_and_read_back ... FAILED
+test store::runs::tests::attempts_left_in_flight_by_the_last_run_become_unrecorded_once ... FAILED
+test host::tests::a_model_call_still_in_flight_when_the_app_last_stopped_reads_as_unrecorded_after_a_restart ... FAILED
+test run_manager::tests::history::usage_arriving_after_the_first_completion_is_kept_as_late_reports_through_pi ... FAILED
+test run_manager::tests::output_that_does_not_match_its_blob_is_never_given_to_pi ... FAILED
+
+failures:
+
+---- relay::tests::usage_after_the_first_terminal_event_is_kept_apart_and_never_rewrites_the_final_report stdout ----
+
+thread 'relay::tests::usage_after_the_first_terminal_event_is_kept_apart_and_never_rewrites_the_final_report' (307962605) panicked at apps/desktop/src-tauri/src/relay/tests.rs:1282:5:
+assertion `left == right` failed: the first terminal event decides
+  left: (UpstreamFailed, Some("上游以 response.failed 结束"))
+ right: (Completed, None)
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- store::runs::tests::late_reports_are_saved_apart_from_the_final_report_and_read_back stdout ----
+
+thread 'store::runs::tests::late_reports_are_saved_apart_from_the_final_report_and_read_back' (307962609) panicked at apps/desktop/src-tauri/src/store/runs.rs:1058:9:
+assertion `left == right` failed
+  left: AttemptUsage { final_report: Some(ReportedUsage { raw: "{\"output_tokens\":3}", source: "response.completed", input_tokens: None, cached_input_tokens: None, output_tokens: Some(3), reasoning_tokens: None, total_tokens: None }), snapshot: None, late: None }
+ right: AttemptUsage { final_report: Some(ReportedUsage { raw: "{\"output_tokens\":3}", source: "response.completed", input_tokens: None, cached_input_tokens: None, output_tokens: Some(3), reasoning_tokens: None, total_tokens: None }), snapshot: None, late: Some(ReportedUsage { raw: "[{\"source\":\"response.completed\",\"usage\":{\"output_tokens\":4}}]", source: "response.completed", input_tokens: None, cached_input_tokens: None, output_tokens: Some(4), reasoning_tokens: None, total_tokens: None }) }
+
+---- store::runs::tests::attempts_left_in_flight_by_the_last_run_become_unrecorded_once stdout ----
+
+thread 'store::runs::tests::attempts_left_in_flight_by_the_last_run_become_unrecorded_once' (307962608) panicked at apps/desktop/src-tauri/src/store/runs.rs:1089:9:
+assertion `left == right` failed
+  left: []
+ right: ["01a1ac9b-2cc3-7419-9af8-40251b534602"]
+
+---- host::tests::a_model_call_still_in_flight_when_the_app_last_stopped_reads_as_unrecorded_after_a_restart stdout ----
+[durio] 隔离自检：Failed { detail: "无法启动执行监督器 /Users/nineofour/.codex/worktrees/durio-p1-t71/Durio-desktop/target/debug/deps/durio-supervisor：No such file or directory (os error 2)" }
+
+thread 'host::tests::a_model_call_still_in_flight_when_the_app_last_stopped_reads_as_unrecorded_after_a_restart' (307962604) panicked at apps/desktop/src-tauri/src/host.rs:871:9:
+assertion `left == right` failed
+  left: InFlight
+ right: Unrecorded
+
+---- run_manager::tests::history::usage_arriving_after_the_first_completion_is_kept_as_late_reports_through_pi stdout ----
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 4278 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway status: Connected { gateway_instance_id: "01a1ac9b-979f-70f7-a4c7-8f051505b5f4", pid: 4292, protocol_version: 11, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+
+thread 'run_manager::tests::history::usage_arriving_after_the_first_completion_is_kept_as_late_reports_through_pi' (307962606) panicked at apps/desktop/src-tauri/src/run_manager/tests/history.rs:157:43:
+late reports are kept
+
+---- run_manager::tests::output_that_does_not_match_its_blob_is_never_given_to_pi stdout ----
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 5170 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway status: Connected { gateway_instance_id: "01a1ac9b-9838-7602-a6a3-3833dd2aa0c9", pid: 5203, protocol_version: 11, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+[durio] 执行监督器进程组 22643 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway 进程组 5203 收束：OnTerminate
+
+thread 'run_manager::tests::output_that_does_not_match_its_blob_is_never_given_to_pi' (307962607) panicked at apps/desktop/src-tauri/src/run_manager/tests.rs:2563:5:
+the host refuses it before handing it over: 工具结果没能完整交给 Provider（call_synthetic_shell-ok|fc_synthetic_1）：内容哈希与 Blob 标识不符
+
+
+failures:
+    host::tests::a_model_call_still_in_flight_when_the_app_last_stopped_reads_as_unrecorded_after_a_restart
+    relay::tests::usage_after_the_first_terminal_event_is_kept_apart_and_never_rewrites_the_final_report
+    run_manager::tests::history::usage_arriving_after_the_first_completion_is_kept_as_late_reports_through_pi
+    run_manager::tests::output_that_does_not_match_its_blob_is_never_given_to_pi
+    store::runs::tests::attempts_left_in_flight_by_the_last_run_become_unrecorded_once
+    store::runs::tests::late_reports_are_saved_apart_from_the_final_report_and_read_back
+
+test result: FAILED. 0 passed; 6 failed; 0 ignored; 0 measured; 688 filtered out; finished in 31.32s
+
