@@ -3,16 +3,15 @@
 ID: 62
 Type: task
 Status: ready-for-agent
-State: closed
-Resolution: completed（协调者在集成分支核对通过后本地关闭；属本轮授权的技术交付，不代表 P1 用户验收）
+State: open
 Assignee: none
 Blocked by: 51, 55
 Parent: 47
 Stage: P1
 GitHub: none
 GitHub last known: not-created
-Sync: pending（仅本地发布；恢复后按真实映射同步正文、父子及阻塞关系）
-Updated: 2026-11-03（整合核对通过，本地 closed／completed，认领已清除）
+Sync: pending（同步原关闭记录、新复核结果及重开状态）
+Updated: 2026-11-06（按修正口径重开）
 Implementation commits: b03a0323（宿主）、6814626c（界面；最终代码）；记录 6c7b939a；合并 cfcb63f0、记录 e9e95edd（集成分支快进至此）
 
 父规格：[47：P1 创建并运行](47-p1-create-and-run.md)。沿用其已确认范围、领域契约、验证规则与授权边界；编号为本地编号。
@@ -84,3 +83,5 @@ Implementation commits: b03a0323（宿主）、6814626c（界面；最终代码�
 - 2026-11-03：实施完成（`b03a0323`、`6814626c`），Delivery record 与交付目录已记录；State 保持 open，待协调者整合核对。未推送、未写 GitHub。
 - 2026-11-03：合入集成分支 `codex/p1-remaining`（`0841b7a3`，含票 52 文件树／用户文件操作／快速打开／项目搜索、协调者 CRAP 清理与文档），合并提交 `cfcb63f0`。`store.rs` 迁移冲突：集成分支票 52 的 `file_operation` 保持第 16 条原位原文，本票 `change_batch_result`／`change_acceptance` 迁移移到其后，为 `MIGRATIONS` 第 17 条（升级后 `user_version` 为 17）；`store::batches::tests` 升级用例自动合并为两边各自多撤的表（`change_acceptance`、`change_batch_result`；`file_operation`）都撤，第 12–17 条依次重做。`host.rs`（`ProjectFiles`、`Review` 两个导入）与 `main.rs`（协议导入取并集）的文本冲突按双方保留；`run_manager.rs`、`store/batches.rs`、协议、`App.tsx`、`RunsPanel.tsx`、`runView.ts` 无冲突自动合并；`pnpm protocol:gen` 无变化、`protocol:check` 通过。合并 pre-commit `pnpm check` 第一次因与本合并无关的 `durio-supervisor` 用例 `when_the_control_connection_ends_running_commands_stop_and_the_supervisor_exits` 在高负载（load ≈ 78）下超时失败（单独重跑 3 次均通过，见 [attempt1](../deliveries/62-version-bound-review/checks/merge-1/pre-commit-attempt1-fail.txt)），第二次 PASS（cargo desktop 377 通过／9 忽略，desktop 216、gateway 24、fixtures 36），见 [checks/merge-1](../deliveries/62-version-bound-review/checks/merge-1/pre-commit.txt)。
 - 2026-11-03：协调者整合核对通过，本地 closed／completed，清除认领；见 Closeout record。
+
+- 2026-11-06：sweep 针对产品 `1d17fb81` 使用 39 个实际通过的用例复核。将 `review.rs:184` 的 `files.is_empty() || single` 变为 AND 后，同一组 39 个用例仍通过，原始记录为 sweep 树 `mutator-sweep-1/checks/resume2-62-63/mutator-review-retry1.jsonl.d/20261105T222716Z-19d3b8d1.out`；阶段投影见 `summary/resume-2/review-progress-2.json`。变异会放行空 Batch 请求或带多个文件的 File 范围请求。其余位点尚在复核；须按既有前置 51、55 及正常审阅入口处理。 原交付与 Closeout 保留。补测通过且整合核对后再关闭。
