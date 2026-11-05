@@ -3,17 +3,16 @@
 ID: 52
 Type: task
 Status: ready-for-agent
-State: closed
-Resolution: completed（协调者在集成分支核对通过后本地关闭；属本轮授权的技术交付，不代表 P1 用户验收）
-Assignee: none
+State: open
+Assignee: P1 协调者与票 52 修复 implementer（codex/p1-fix-52-sweep）
 Blocked by: 51
 Parent: 47
 Stage: P1
 GitHub: none
 GitHub last known: not-created
-Sync: pending（仅本地发布；恢复后按真实映射同步正文、父子及阻塞关系）
+Sync: pending（同步既有关闭、修正口径复核与本地重开）
 Implementation commits: ce7e289b（宿主＋平台＋协议＋迁移）、c5ba33d2（界面与编辑器导航）、eb41a77c（变异补测；最终代码）；记录 9048c71b；合并 7e616a46、记录 e9307f59／25be35f7（集成分支快进至此）
-Updated: 2026-11-03（整合核对通过，本地 closed／completed，认领已清除）
+Updated: 2026-11-06（按修正口径变异复核重开，保留首次关闭记录）
 
 父规格：[47：P1 创建并运行](47-p1-create-and-run.md)。沿用其已确认范围、领域契约、验证规则与授权边界；编号为本地编号。
 
@@ -88,3 +87,5 @@ Updated: 2026-11-03（整合核对通过，本地 closed／completed，认领已
 - 2026-11-03：实施提交 `ce7e289b`、`c5ba33d2`、`eb41a77c`（最终代码，hook `pnpm check` 通过）；记录见 Delivery record。State 保持 open，待协调者整合核对；未推送、未写 GitHub。
 - 2026-11-03：合入集成分支 `codex/p1-remaining`（`357b892e`，含 Gateway 日志 flush 修复、面板 CRAP 修复、票 53／55 原生补证），合并提交 `7e616a46`，无文本冲突。集成分支自本票基线 `f5f9bd17` 起未新增迁移，本票 `file_operation` 迁移保持 `MIGRATIONS` 第 16 条（升级后 `user_version` 为 16）；`store::batches::tests` 升级用例多撤 `file_operation` 一张表的写法不变。`gateway.rs` 自动合并：集成分支的 `write_log` flush 与其测试，和本票测试替身 `ProbeDenied` 的 `rename_exclusive`／`move_to_trash` 并存；`workspaceView.ts`（`noticeView`）与两个面板只来自集成分支，本票 `App.tsx` 改动与之独立。`Cargo.lock` 相对集成分支只多出 `bstr`、`crossbeam-deque`、`crossbeam-epoch`、`globset`、`ignore`；`pnpm protocol:check` 通过。合并 pre-commit `pnpm check` 一次 PASS（cargo desktop 359 通过／9 忽略，desktop 206、gateway 24、fixtures 36），见 [checks/merge-1](../deliveries/52-file-tree-and-search/checks/merge-1/pre-commit.txt)。
 - 2026-11-03：协调者整合核对通过，本地 closed／completed，清除认领；见 Closeout record。
+
+- 2026-11-06：协调者重开。修正口径批次 `mutator-sweep-1/checks/b3-52/mutator-project_files.txt` 已完成。例：`project_files.rs` 中 `files.len() > limit` 判定是否截断；恰好取满且没有更多文件时，替换为 `>=` 会误报截断，旧用例没有捕获。将原始 sweep 基线 `ff82a86a` 与集成 `1d17fb81` 比较，该文件、搜索实现及测试没有变化。8 处文件树／快速打开及 2 处搜索存活需按当前入口区分有效与等价，保存定向回执。原 Closeout 和原始运行均保留。
