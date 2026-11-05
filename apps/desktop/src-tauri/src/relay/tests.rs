@@ -177,7 +177,11 @@ impl Fx {
             "stream": stream,
             "input": [{ "role": "user", "content": text }],
         });
-        let response = reqwest::Client::new()
+        // 有时限：中继卡住（例如一次退避拉满总时限）时用例失败，而不是一直等下去（票 70 变异复核）。
+        let response = reqwest::Client::builder()
+            .timeout(std::time::Duration::from_secs(60))
+            .build()
+            .unwrap()
             .post(format!("{}{path}", self.relay.endpoint(run_id)))
             .bearer_auth(token)
             .header("x-client-request-id", "provider-request-1")
@@ -249,6 +253,13 @@ impl Fx {
             tokio::time::sleep(std::time::Duration::from_millis(25)).await;
         }
         panic!("attempt still in flight: {:?}", self.attempts(run_id));
+    }
+
+    /// 中继的下一个事件；30 秒内没有就让用例失败（不一直等，票 70 变异复核）。
+    async fn next_event(&mut self) -> Option<RelayEvent> {
+        tokio::time::timeout(std::time::Duration::from_secs(30), self.events.recv())
+            .await
+            .expect("no relay event within 30 s")
     }
 
     fn trace_gaps(&mut self) -> Vec<(String, String)> {
@@ -1252,7 +1263,7 @@ async fn a_proposed_tool_call_is_recorded_and_its_result_is_not_forwarded_until_
     let (status, _) = fx.ask("run-1", &token, "durio-fake:shell-ok").await;
     assert_eq!(status, 200);
     let first = loop {
-        if let Some(RelayEvent::Recorded { .. }) = fx.events.recv().await
+        if let Some(RelayEvent::Recorded { .. }) = fx.next_event().await
             && let Some(id) = fx
                 .store
                 .lock()
@@ -1285,7 +1296,7 @@ async fn a_proposed_tool_call_is_recorded_and_its_result_is_not_forwarded_until_
     assert_eq!(refused.status().as_u16(), 503);
     assert_eq!(fx.upstream.captured().await.len(), 1, "never forwarded");
     let gap = loop {
-        if let Some(RelayEvent::TraceGap { detail, .. }) = fx.events.recv().await {
+        if let Some(RelayEvent::TraceGap { detail, .. }) = fx.next_event().await {
             break detail;
         }
     };
@@ -1304,7 +1315,7 @@ async fn a_tool_call_proposed_by_a_response_that_could_not_be_saved_is_not_regis
 
     let (status, _) = fx.ask("run-1", &token, "durio-fake:shell-ok").await;
     let gap = loop {
-        if let Some(RelayEvent::TraceGap { detail, .. }) = fx.events.recv().await {
+        if let Some(RelayEvent::TraceGap { detail, .. }) = fx.next_event().await {
             break detail;
         }
     };
@@ -1461,7 +1472,12 @@ async fn a_connection_that_never_opened_is_retried_as_another_attempt_of_the_sam
 #[tokio::test]
 async fn retries_share_one_limit_and_one_deadline() {
     let port = closed_port();
-    let mut fx = fx_upstream(|_| format!("http://127.0.0.1:{port}/v1")).await;
+    // 总时限留出几秒：停下来的是次数，而不是时限（次数不累加时会一直试到时限，Attempt 远多于 3 个）。
+    let counted = RetryPolicy {
+        deadline: std::time::Duration::from_secs(3),
+        ..TEST_RETRY
+    };
+    let mut fx = fx_retrying(|_| format!("http://127.0.0.1:{port}/v1"), counted).await;
     let token = fx.run("run-1");
 
     let (status, _) = fx.ask("run-1", &token, "hi").await;

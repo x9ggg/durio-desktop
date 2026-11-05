@@ -1,7 +1,9 @@
 #!/bin/sh
 # 票 69 待授权验收 B 的辅助：核对并清理验收专用的产品钥匙串项（计划：交付目录 keychain-acceptance/README.md）。
 # 对象：当前用户登录钥匙串文件中 service=app.durio.desktop.dev.model-service、account=durio-acceptance-69
-#       （合成值）。不读取值（不加 -g／-w），不碰其他项。
+#       （合成值）；票 70 的原生验收以 DURIO_ACCEPTANCE_ACCOUNT=durio-acceptance-70 指向它自己的条目
+#       （计划：deliveries/70-model-send-policy/native-acceptance/README.md），其他值一律退出 64。
+#       不读取值（不加 -g／-w），不碰其他项。
 # 用法：DURIO_KEYCHAIN_PROBE=authorized product-item.sh <子命令> <本轮目录>
 #   precheck       本轮目录须尚不存在；确认该项「明确不存在」，记下时间（precheck-missing）
 #   verify-created 须有 precheck-missing；确认该项在登录钥匙串文件里且创建时间不早于前置检查（created-confirmed）
@@ -19,7 +21,11 @@ round=${2:?用法：product-item.sh precheck|verify-created|delete <本轮目录
 security=${DURIO_SECURITY:-/usr/bin/security}
 keychain=${DURIO_LOGIN_KEYCHAIN:-$(dscl . -read "/Users/$(id -un)" NFSHomeDirectory | sed 's/^NFSHomeDirectory: //')/Library/Keychains/login.keychain-db}
 service=app.durio.desktop.dev.model-service
-account=durio-acceptance-69
+account=${DURIO_ACCEPTANCE_ACCOUNT-durio-acceptance-69}
+case $account in
+  durio-acceptance-69 | durio-acceptance-70) ;;
+  *) echo "只接受 durio-acceptance-69 或 durio-acceptance-70：${account}" >&2; exit 64 ;;
+esac
 not_found='security: SecKeychainSearchCopyNext: The specified item could not be found in the keychain.'
 
 stop() { # 退出码 说明

@@ -476,3 +476,40 @@ for (const [locale, env] of Object.entries(LOCALES)) {
     assert.equal(result.stderr, `登录钥匙串文件不存在：${keychain}\n`);
   });
 }
+
+// ── 票 70：同一辅助脚本按 DURIO_ACCEPTANCE_ACCOUNT 指向票 70 的合成条目；只接受两张票各自的固定引用名。──
+
+const T70_ITEM = ['-s', 'app.durio.desktop.dev.model-service', '-a', 'durio-acceptance-70'];
+const T70 = { DURIO_ACCEPTANCE_ACCOUNT: 'durio-acceptance-70' };
+
+test('the product item helper can be pointed at ticket 70’s item for the whole round', () => {
+  const fx = fixture();
+  fx.reply(NOT_FOUND, found(fx.keychain), { exit: 0 }, NOT_FOUND);
+  const round = join(fx.root, 'round');
+  const precheck = fx.run(PRODUCT, ['precheck', round], T70);
+  assert.equal(precheck.status, 0, precheck.stderr);
+  assert.equal(
+    precheck.stdout,
+    `明确不存在：app.durio.desktop.dev.model-service / durio-acceptance-70（${fx.keychain}）\n`,
+  );
+  assert.equal(fx.run(PRODUCT, ['verify-created', round], T70).status, 0);
+  const deleted = fx.run(PRODUCT, ['delete', round], T70);
+  assert.equal(deleted.status, 0, deleted.stderr);
+  assert.deepEqual(fx.calls(), [
+    ['find-generic-password', ...T70_ITEM, fx.keychain],
+    ['find-generic-password', ...T70_ITEM, fx.keychain],
+    ['delete-generic-password', ...T70_ITEM, fx.keychain],
+    ['find-generic-password', ...T70_ITEM, fx.keychain],
+  ]);
+});
+
+test('any other account is refused before the round starts or security runs', () => {
+  for (const account of ['opendesign', 'durio-probe', 'durio-acceptance-76', 'durio-acceptance-70x', '']) {
+    const fx = fixture();
+    const round = join(fx.root, 'round');
+    const result = fx.run(PRODUCT, ['precheck', round], { DURIO_ACCEPTANCE_ACCOUNT: account });
+    assert.equal(result.status, 64, `${account}: ${result.stderr}`);
+    assert.equal(existsSync(round), false, account);
+    assert.deepEqual(fx.calls(), [], account);
+  }
+});
