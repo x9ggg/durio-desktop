@@ -62,3 +62,8 @@
 - 用例（先写，RED `checks/red-stop-ends-pause` → GREEN `checks/green-stop-ends-pause-2`；首次 GREEN `green-stop-ends-pause` 为 COMPILE_ERROR，原样保留）：`store::pauses::tests::a_stop_request_ends_the_open_pause_in_the_same_transaction`、`run_manager::tests::stop::stopping_a_paused_run_ends_its_pause…`、`…stopping_a_run_still_pausing_ends_its_pause…`。后两条以钉住的 Node 对宿主给出的 `RunSummary` 运行界面的 `runRow`（`test_support::node_run_row`）：停止生效时显示「正在停止」、不显示暂停，收束后「已按请求停止」。「已停止的暂停继续答复需要重建」一条断言写在 RED 之后（随新增的结束方式一起）。
 - 由此 7164ee38 删去的「stop_run 移除内存中的暂停」重新加回，但它现在是持久状态的内存镜像（与核心库同一锁内改变），不是第二套判定；`pause_holds` 仍经 `not_running` 看到停止。
 - 检查：`crapper-rust-4.txt`（改动函数 `stop_run` 8、`begin_stop` 2、`after_stop` 5、`request_run_stop` 6、`resume_outcome` 9；首次覆盖率运行 `crapper-rust-4-flaky-coverage-run.txt` 中既有用例 `when_the_host_cannot_record_run_status…` 在负载约 108 时失败——它在假 Gateway 刚建好探针文件、尚未写入时读取，与本次改动无关），mutator `mutator-rust-stop-pause-*.txt`（结论见票据），pre-commit `checks/pre-commit-stop-ends-pause.txt`。
+
+
+## 2026-11-06 收束修复
+
+[拒绝探测、显式 zombie 证明与监督器退出窗口修复](repair-2026-11-06/README.md)：代码 `8187b0ac`，最终 hook PASS，票 59 保持 open 待整合；历史失败、无效变异与原 Closeout 不改写。

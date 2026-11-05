@@ -19,3 +19,4 @@
 - 发现原生测试 drop 的强杀令监督器插桩数据没有写出（collect 覆盖显示0%）；改为 hang_up 正常退出后补测，collect 实测100%，CRAP1.0。最终触及函数最高仍9.0，无指标例外。仅在 cfg(test) 中进一步加强 Recorded 在协作/强制前都不发信号且 forced=false 的断言；产品行/函数哈希不变，复用其覆盖率。
 - 追加修复的7个平台位点、1个监督器等待位点定向 mutator 均工具 KILLED，无存活；仅纯合成脚本，保持绝对 mutator-target、1 worker、60×。手工 kill-fact、owned-group-proof、supervisor-wait、supervisor-recheck 均 compare KILLED；后两项通过真实监督器原生入口失败。
 - 最终 crapper 产品触及函数最高9.0（collect100%/CRAP1.0），改动原生测试函数也测得 CRAP2.0；dryer0.8无重复。源码恢复后 touch；准备重跑最终 hook，新日志另存，首轮 pre-commit.txt 不覆盖。
+- 第二次最终 hook pnpm check 全部通过，代码提交 `8187b0ac692c7c18e59d65b032d7d50c5d5fffec`。code-commit-result.json 验证实际树与 code-commit-2-input.json 暂存树相同；首轮失败和所有无效记录保留。hook后本树 PPID=1/cwd清单为空，无清理信号。追加责任票与交付记录后仅做 docs 提交，保持open。

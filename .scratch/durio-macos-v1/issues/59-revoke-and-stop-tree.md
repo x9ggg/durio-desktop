@@ -10,9 +10,9 @@ Parent: 47
 Stage: P1
 GitHub: none
 GitHub last known: not-created
-Sync: pending（同步原关闭记录、新复核结果及重开状态）
-Updated: 2026-11-06（按修正口径重开）
-Implementation commits: a3c82d38, 63d9c8a5, 7164ee38；合并 c8280db7（并入 codex/p1-remaining 408f7630，含票 58 交叉修复）；记录见最后一个 docs 提交
+Sync: pending（同步原关闭记录、收束修复、复核与待整合状态）
+Updated: 2026-11-06（收束修复已本地交付，待整合核对）
+Implementation commits: a3c82d38, 63d9c8a5, 7164ee38；修复 8187b0ac；合并 c8280db7（并入 codex/p1-remaining 408f7630，含票 58 交叉修复）；记录见最后一个 docs 提交
 
 父规格：[47：P1 创建并运行](47-p1-create-and-run.md)。沿用其已确认范围、领域契约、验证规则与授权边界；编号为本地编号。
 
@@ -103,3 +103,21 @@ README 限制里「停止后暂停记录保持到 Run 结束、界面仍显示�
 - 2026-11-06：协调者在固定产品 `0280ecfd` 的隔离副本复用了 `Stubborn` 平台夹具。首次成员列表短暂为空，探测返回 PermissionDenied，随后列表中仍有运行成员 43；没有发出任何信号，真实 `stop_group` 却返回 `Collected { forced: false }`。新测试预期未确认，RED 实际命中此断言；证据见 `deliveries/p1-coordinator/group-probe-59/`。这是产品逻辑的合成复现，没有向真实进程发信号。另需判定原 sweep 的四个存活、两处编译失败和一处超时。处理临时僵尸时须区分已知退出与无法确认，避免误放行 Workspace 或误杀其他进程。 原交付与 Closeout 保留。补测通过且整合核对后再关闭。
 
 - 2026-11-06：前置 57 已关闭，按 [首次 RED](../deliveries/p1-coordinator/group-probe-59/README.md) 和修正口径 sweep 新认领；检查实际权限拒绝与仅剩已退出成员的区别。
+
+## Repair record（2026-11-06，保持 open，待协调者整合）
+
+分支 `codex/p1-fix-59-sweep`；起点 `fa42f7f84f08097c69e219026a9c002cb1751423`。代码提交 `8187b0ac692c7c18e59d65b032d7d50c5d5fffec`；无远端或主线操作。完整记录、行动日志、原始输出及固定 XNU 来源见 [本轮交付](../deliveries/59-revoke-and-stop-tree/repair-2026-11-06/README.md)。
+
+| 验收项                               | 本轮结论与证据                                                                                                                                                                                                                                                                                                                                    |
+| ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1 停止／撤销与派发／发送一致         | 沿用原 Delivery 真实入口证据；未改 RunManager／relay 的生效边界，最终 hook 回归通过。历史 relay 超时位点现以假上游单用例手工 compare KILLED，原超时不作有效杀死                                                                                                                                                                                   |
+| 2 协作、强制与实际退出分别记录       | 合成模拟时钟确认精确宽限／强制截止；EINTR 重试；强杀前观察失败 forced=false、确实尝试 Kill 后才为 true。监督器真实内核退出窗口 RED→GREEN，独立等待2秒上限与已观察 exit 不重复等待有合成证据                                                                                                                                                       |
+| 3 不以空列表、组长或信号证明所有退出 | 首次正式 RED 保存旧 stop_group 误报 Collected 而 43 仍活；现在拒绝／缺失观测保留未决。仅两次相同身份集合且逐成员显式同组 zombie 才证明正常收束；实际 macOS / SDK 27.2 受控实验和原生用例通过                                                                                                                                                      |
+| 4 结果未知不误杀，保持写入占用       | EPERM/EACCES 与 ESRCH 分开；成员消失、移组、新活成员、身份变化、其他错误均不误放行。Recorded 在协作或强制前未核实身份都不发信号。Owned 重核在回收 leader 前，仅确认两层事实后收束；有 exit 仍有活成员／不可观察则保留 Pending。宿主 hold_until_settled／终端 settled 的 Err→继续占用契约核对，原孤儿 writer 阻塞 Workspace 用例在最终 hook 中通过 |
+| 5 真实入口与迟到／缺口行为           | 沿用原 Delivery，本次最终 pnpm check 包含既有停止、撤销、握手、迟到和缺口回归；新增监督器等待与重核调用的手工删除变异均由真实原生入口断言 KILLED                                                                                                                                                                                                  |
+
+四个冻结存活均已处理：精确 grace/kill 边界、旧 OR/AND 观察逻辑、EINTR 重试有有效手工 KILLED；原 gateway 两个布尔模式变异为编译 INVALID，非 KILLED；原 relay 超时保留为无效，另有新的有效 KILLED。新 group 扫描里的两个布尔模式变异也明确归类为编译 INVALID。没有新存活需要其他票裁定。指标：触及产品函数 CRAP 最高9，原生改动测试函数 CRAP2；dryer0.8无重复。变异使用独立绝对 target、单 worker、60×，未对 fork 风暴运行 mutator。
+
+首次最终 hook 的监督器退出窗口失败与定向 RED 均保留；修复后第二次最终 hook [pnpm check](../deliveries/59-revoke-and-stop-tree/repair-2026-11-06/checks/pre-commit-2.txt)通过，实际提交树与暂存输入核对一致。覆盖率原生夹具改为正常 hang_up，以保留插桩退出数据。hook后本树 cwd 下 PPID=1 清单为空，无清理信号。
+
+新增迁移0条，Gateway／ProcessCollection协议不变。Rust平台接口新增 exited_member、confirm_owned_group；Unconfirmed新增实际 forced 事实，调用者以 .. 匹配保持兼容，监督器单元构造补字段。潜在合入冲突集中在 crates/platform 与 crates/supervisor；未改总览、SYNC、其他票或父票47。未运行真实模型、真实 Keychain、签名或TCC动作，未触碰默认应用数据区；无待授权动作。State保持open，Assignee保持，最终关闭由协调者整合核对后处理。
