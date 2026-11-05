@@ -66,13 +66,13 @@ impl CoreStore {
         Ok(())
     }
 
-    /// 删除一份草稿；返回是否原来有。
-    pub fn drop_draft(&mut self, workspace_id: &str, target: &str) -> rusqlite::Result<bool> {
-        let removed = self.conn.execute(
+    /// 删除一份草稿；原来没有时也成功。
+    pub fn drop_draft(&mut self, workspace_id: &str, target: &str) -> rusqlite::Result<()> {
+        self.conn.execute(
             "DELETE FROM buffer_draft WHERE workspace_id = ?1 AND target = ?2",
             params![workspace_id, target],
         )?;
-        Ok(removed > 0)
+        Ok(())
     }
 
     /// 某个 Workspace 的全部草稿，按真实路径排序。内容按登记的摘要核对，不符或不可识别时为损坏。

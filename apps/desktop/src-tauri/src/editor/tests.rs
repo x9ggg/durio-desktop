@@ -1039,6 +1039,28 @@ async fn save_as_creates_a_new_file_in_the_workspace_with_the_buffer_encoding_an
 }
 
 #[tokio::test]
+async fn save_as_classifies_an_image_header_like_opening_the_written_file() {
+    let fx = fx().await;
+    let path = fx.ws.join("copy.txt");
+    let SaveAsOutcome::Saved { file } =
+        fx.save_as("copy.txt", "GIF89a", TextEncoding::Utf8, LineEnding::Lf)
+    else {
+        panic!("a new file inside the workspace is created");
+    };
+    assert_eq!(std::fs::read(&path).unwrap(), b"GIF89a");
+    assert_eq!(
+        file.content,
+        FileContent::Image {
+            mime: "image/gif".to_owned(),
+            data: "R0lGODlh".to_owned(),
+        },
+        "save as reports the image preview selected by the written bytes"
+    );
+    assert_eq!(file, fx.opened("copy.txt"));
+    assert_eq!(file.version, version(b"GIF89a"));
+}
+
+#[tokio::test]
 async fn save_as_never_overwrites_and_never_leaves_the_workspace_or_enters_control_data() {
     let fx = fx().await;
     let existing = fx.put("taken.txt", b"keep me\n");

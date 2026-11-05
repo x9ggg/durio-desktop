@@ -169,6 +169,142 @@ async fn a_draft_follows_the_latest_edit_and_is_gone_once_the_buffer_is_saved_or
         .drop_draft(&fx.workspace_id, &file.target)
         .unwrap();
     assert_eq!(fx.recover(), vec![]);
+    fx.buffers
+        .drop_draft(&fx.workspace_id, &file.target)
+        .unwrap();
+    assert_eq!(fx.recover(), vec![], "forgetting a draft is idempotent");
+}
+
+#[tokio::test]
+async fn a_draft_that_cannot_be_deleted_is_reported_and_remains_recoverable() {
+    let fx = fx().await;
+    let path = fx.put("notes.md", b"disk\n");
+    let file = fx.opened("notes.md");
+    fx.buffers.put_draft(&fx.draft(&file, "mine\n")).unwrap();
+    fx.store().inject_failure_for_test(
+        "CREATE TRIGGER no_drop BEFORE DELETE ON buffer_draft
+         BEGIN SELECT RAISE(ABORT, 'injected: draft not deleted'); END;",
+    );
+
+    let failed = fx.buffers.drop_draft(&fx.workspace_id, &file.target);
+
+    assert!(failed.unwrap_err().contains("injected: draft not deleted"));
+    let [draft] = &fx.recover()[..] else {
+        panic!("a failed deletion keeps the draft");
+    };
+    assert_eq!(text_of(intact(draft)), "mine\n");
+    assert_eq!(std::fs::read(&path).unwrap(), b"disk\n");
+}
+
+#[tokio::test]
+async fn a_draft_restores_the_normalized_buffer_line_endings_and_keeps_its_encoding() {
+    let fx = fx().await;
+    let disk = b"\xEF\xBB\xBFone\r\ntwo\nthree\r\n";
+    let path = fx.put("mixed.md", disk);
+    let file = fx.opened("mixed.md");
+    assert!(matches!(
+        file.content,
+        FileContent::Text {
+            mixed_eol: true,
+            ..
+        }
+    ));
+
+    // Monaco normalizes the model to its selected EOL before getValue() supplies the draft.
+    for (eol, normalized) in [
+        (LineEnding::Lf, "one\ntwo\nthree\nedited\n"),
+        (LineEnding::Crlf, "one\r\ntwo\r\nthree\r\nedited\r\n"),
+    ] {
+        fx.buffers
+            .put_draft(&BufferDraft {
+                encoding: TextEncoding::Utf8Bom,
+                eol,
+                ..fx.draft(&file, normalized)
+            })
+            .unwrap();
+        let [draft] = &fx.recover()[..] else {
+            panic!("one draft per file");
+        };
+        assert_eq!(
+            intact(draft).content,
+            FileContent::Text {
+                text: normalized.to_owned(),
+                encoding: Some(TextEncoding::Utf8Bom),
+                eol,
+                mixed_eol: false,
+                read_only: None,
+            },
+            "the restored buffer has its selected EOL, not the disk's mixed EOL warning"
+        );
+        assert_eq!(intact(draft).version, file.version);
+        assert_eq!(
+            draft.disk,
+            DiskState::Present {
+                version: file.version.clone()
+            }
+        );
+        assert_eq!(std::fs::read(&path).unwrap(), disk, "recovery is read-only");
+    }
+}
+
+#[tokio::test]
+async fn a_draft_opened_through_a_link_keeps_its_path_and_target_when_the_link_moves() {
+    let fx = fx().await;
+    let original = fx.put("original.md", b"original\n");
+    let other = fx.put("other.md", b"other\n");
+    let link = fx.ws.join("alias.md");
+    std::os::unix::fs::symlink(&original, &link).unwrap();
+    let file = fx.opened("alias.md");
+    assert_eq!(file.path, link.to_str().unwrap());
+    assert_eq!(file.target, original.to_str().unwrap());
+    fx.buffers
+        .put_draft(&fx.draft(&file, "my unsaved changes\n"))
+        .unwrap();
+
+    assert_linked_draft(
+        &fx,
+        &file,
+        DiskState::Present {
+            version: file.version.clone(),
+        },
+    );
+    std::fs::remove_file(&link).unwrap();
+    std::os::unix::fs::symlink(&other, &link).unwrap();
+    assert_linked_draft(
+        &fx,
+        &file,
+        DiskState::Retargeted {
+            now: other.to_str().unwrap().to_owned(),
+        },
+    );
+    assert_eq!(std::fs::read(&original).unwrap(), b"original\n");
+    assert_eq!(std::fs::read(&other).unwrap(), b"other\n");
+
+    fx.buffers
+        .drop_draft(&fx.workspace_id, &file.target)
+        .unwrap();
+    assert_eq!(fx.recover(), vec![], "forget uses the original real target");
+}
+
+fn assert_linked_draft(fx: &Fx, file: &OpenedFile, disk: DiskState) {
+    let [draft] = &fx.recover()[..] else {
+        panic!("the linked file has one draft");
+    };
+    assert_eq!(
+        draft.path, file.path,
+        "recovery keeps the opened symlink path"
+    );
+    assert_eq!(
+        draft.target, file.target,
+        "recovery keeps the original target"
+    );
+    let restored = intact(draft);
+    assert_eq!(restored.path, file.path);
+    assert_eq!(restored.target, file.target);
+    assert_eq!(restored.in_workspace.as_deref(), Some("original.md"));
+    assert_eq!(restored.version, file.version);
+    assert_eq!(text_of(restored), "my unsaved changes\n");
+    assert_eq!(draft.disk, disk, "recovery checks the opened link again");
 }
 
 /// 子进程：保存一份草稿后以 SIGKILL 结束自己（强制退出，没有任何退出处理）。
