@@ -12,7 +12,7 @@ GitHub: none
 GitHub last known: not-created
 Sync: pending（仅本地发布；恢复后按真实映射同步正文、父子及阻塞关系）
 Updated: 2026-11-06（补原生／变异证据，解除入口仍待裁定，待协调者整合核对）
-Implementation commits: bc170bf2, 133309bc；记录见本票最后一个 docs 提交
+Implementation commits: bc170bf2, 133309bc；原实施记录 f8ecb20c；续做纯文档／证据 e6d48b95（无新产品实现）
 
 父规格：[47：P1 创建并运行](47-p1-create-and-run.md)。沿用其已确认范围、领域契约、验证规则与授权边界；编号为本地编号。
 
@@ -126,3 +126,5 @@ Implementation commits: bc170bf2, 133309bc；记录见本票最后一个 docs �
 原 26 分钟强停的变异仍按无效保留，身份无法从历史反推。新一轮对同 12 个点逐点 `--verbose --mutate-all`，以 8 个精确 Gateway 用例、单 worker／timeout-factor 60／共享本树 target 运行，全部自然结束，没有人工终止或超时；11 KILLED、1 日志等待常量 SURVIVED。手工 `:220 false→true` 的同一目标捕获到真实失败，`gateway-220-continued-compare-2.json` 为 KILLED；首个 compare 因选择了未到达的后续断言诊断而为 INVALID，保留。恢复副本源码后 PASS，产品源码未改。范围、原始输出与局限见 [continued-validation](../deliveries/72-crash-reconciliation/continued-validation.md)。
 
 旧全体 `gateway::tests` 卡住的根因没有定位，本轮不把精确用例范围全部自然结束说成修复了历史全套卡顿。当前无归属本树的 PPID=1 孤儿（`checks/continued-orphan-audit.json`），未发清理信号。
+
+本轮证据提交 `e6d48b95` 的 pre-commit 为 PASS／documents only，原输出在 `checks/pre-commit-continued-evidence.txt`；受维护票据格式检查通过。随后仅归档该检查输出并登记提交来源，不新增产品变更。
