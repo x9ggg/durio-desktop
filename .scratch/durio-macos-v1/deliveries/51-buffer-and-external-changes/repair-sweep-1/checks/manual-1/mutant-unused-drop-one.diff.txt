@@ -1,0 +1,11 @@
+--- apps/desktop/src-tauri/src/store/buffers.rs
++++ apps/desktop/src-tauri/src/store/buffers.rs
+@@ -72,7 +72,7 @@
+             "DELETE FROM buffer_draft WHERE workspace_id = ?1 AND target = ?2",
+             params![workspace_id, target],
+         )?;
+-        Ok(removed > 0)
++        Ok(removed > 1)
+     }
+ 
+     /// 某个 Workspace 的全部草稿，按真实路径排序。内容按登记的摘要核对，不符或不可识别时为损坏。

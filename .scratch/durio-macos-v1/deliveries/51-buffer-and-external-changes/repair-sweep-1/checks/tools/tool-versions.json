@@ -1,0 +1,15 @@
+{
+  "mutator": "0.1.0",
+  "crapper": "0.1.0",
+  "dryer": "0.1.0",
+  "cargo": "cargo 1.99.1 (5f94df478 2026-08-27)",
+  "rustc": "rustc 1.99.1 (58cf8f9c3 2026-10-13)",
+  "node": "v26.13.0",
+  "pnpm": "12.16.1",
+  "CARGO_TARGET_DIR": "/Users/nineofour/.codex/worktrees/durio-p1-fix-51-sweep/Durio-desktop/target",
+  "mutatorPolicy": {
+    "maxWorkers": 1,
+    "timeoutFactor": 60,
+    "forkStormFixture": false
+  }
+}

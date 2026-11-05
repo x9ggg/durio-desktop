@@ -1,0 +1,49 @@
+{
+  "environment": {
+    "CARGO_TARGET_DIR": "/Users/nineofour/.codex/worktrees/durio-p1-fix-51-sweep/Durio-desktop/target"
+  },
+  "runs": [
+    {
+      "argv": [
+        "mutator",
+        "--no-coverage",
+        "--mutate-all",
+        "--timeout-factor",
+        "60",
+        "--max-workers",
+        "1",
+        "--test-command",
+        "cargo test -p durio-desktop -- editor:: buffers:: file_watch:: --test-threads=4 --color never --skip forced_exit_child_process --skip save_cut_short_child_process --skip seed_a_current_workspace_for_a_desktop_check",
+        "--lines",
+        "204,289,50,88,89",
+        "apps/desktop/src-tauri/src/buffers.rs",
+        "apps/desktop/src-tauri/src/editor.rs",
+        "apps/desktop/src-tauri/src/file_watch.rs",
+        "apps/desktop/src-tauri/src/store/buffers.rs"
+      ],
+      "exitCode": 3,
+      "stdout": "mutator-final.stdout.txt",
+      "stderr": "mutator-final.stderr.txt"
+    },
+    {
+      "argv": [
+        "mutator",
+        "--no-coverage",
+        "--mutate-all",
+        "--timeout-factor",
+        "60",
+        "--max-workers",
+        "1",
+        "--test-command",
+        "cargo test -p durio-desktop -- editor:: buffers:: file_watch:: --test-threads=4 --color never --skip forced_exit_child_process --skip save_cut_short_child_process --skip seed_a_current_workspace_for_a_desktop_check",
+        "--lines",
+        "50",
+        "--verbose",
+        "apps/desktop/src-tauri/src/file_watch.rs"
+      ],
+      "exitCode": 0,
+      "stdout": "mutator-watch-final-2.stdout.txt",
+      "stderr": "mutator-watch-final-2.stderr.txt"
+    }
+  ]
+}
