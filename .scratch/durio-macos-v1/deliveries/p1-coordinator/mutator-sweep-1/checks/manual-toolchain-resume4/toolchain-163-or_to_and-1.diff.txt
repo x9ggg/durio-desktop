@@ -1,0 +1,13 @@
+diff --git a/apps/desktop/src-tauri/src/toolchain.rs b/apps/desktop/src-tauri/src/toolchain.rs
+index c63e67e9..7d14688e 100644
+--- a/apps/desktop/src-tauri/src/toolchain.rs
++++ b/apps/desktop/src-tauri/src/toolchain.rs
+@@ -160,7 +160,7 @@ impl Locations {
+     /// 只读访问 `dir` 是否过宽。
+     fn too_broad(&self, dir: &Path) -> bool {
+         self.home.starts_with(dir)
+-            || self.temp_roots.iter().any(|temp| temp.starts_with(dir))
++            && self.temp_roots.iter().any(|temp| temp.starts_with(dir))
+             || self
+                 .control
+                 .iter()

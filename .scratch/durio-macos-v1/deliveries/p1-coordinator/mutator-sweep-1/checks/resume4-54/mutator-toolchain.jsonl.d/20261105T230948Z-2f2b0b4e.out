@@ -1,0 +1,556 @@
+
+running 157 tests
+..................................................................................ii... 87/157
+.............................................. 133/157
+toolchain::tests::a_candidate_that_changed_or_vanished_after_discovery_is_refused_and_nothing_changes --- FAILED
+toolchain::tests::a_command_reached_through_a_linked_directory_is_listed_once_at_its_real_directory --- FAILED
+toolchain::tests::a_confirmed_selection_is_saved_with_its_identity_and_reads_back_after_a_restart --- FAILED
+toolchain::tests::a_failed_save_keeps_the_previous_registration --- FAILED
+. 138/157
+toolchain::tests::a_file_that_is_not_executable_or_a_dangling_link_is_reported_not_offered --- FAILED
+toolchain::tests::a_registered_command_that_now_leads_to_another_file_shows_where --- FAILED
+toolchain::tests::a_registered_install_directory_that_was_replaced_is_reported --- FAILED
+toolchain::tests::a_registered_tool_that_can_no_longer_be_read_is_reported_with_the_error --- FAILED
+toolchain::tests::a_registered_tool_that_disappears_shows_missing_although_it_matched_before --- FAILED
+toolchain::tests::a_selection_without_node_or_a_package_manager_or_with_two_of_a_kind_is_refused --- FAILED
+. 145/157
+toolchain::tests::a_tool_replaced_at_the_same_path_or_changed_in_place_is_reported --- FAILED
+toolchain::tests::a_tool_that_would_need_the_whole_home_or_a_temporary_root_is_not_offered --- FAILED
+toolchain::tests::confirming_again_replaces_the_whole_registration --- FAILED
+toolchain::tests::discovery_lists_tools_on_the_login_path_and_in_known_install_roots_with_their_real_files --- FAILED
+. 150/157
+toolchain::tests::the_bundled_node_and_its_npm_are_never_offered_as_the_project_toolchain --- FAILED
+. 152/157
+toolchain::tests::the_execution_basis_holds_only_the_registered_resources_command_line_tools_and_the_pnpm_lock --- FAILED
+. 154/157
+toolchain::tests::there_is_no_execution_basis_while_nothing_is_registered_or_a_tool_no_longer_matches --- FAILED
+toolchain::tests::without_pnpm_or_command_line_tools_the_basis_grants_neither --- FAILED
+toolchain::tests::a_login_shell_that_hangs_is_cut_off_with_its_children_and_known_roots_are_still_searched --- FAILED
+
+failures:
+
+---- toolchain::tests::a_candidate_that_changed_or_vanished_after_discovery_is_refused_and_nothing_changes stdout ----
+
+thread 'toolchain::tests::a_candidate_that_changed_or_vanished_after_discovery_is_refused_and_nothing_changes' (446328101) panicked at apps/desktop/src-tauri/src/toolchain/tests.rs:195:28:
+no Node candidate in ToolchainDiscovery {
+    login_path: Read {
+        shell: "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpTi4k8o/bin/fake-login-shell",
+        entries: [
+            "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpTi4k8o/brew/bin",
+        ],
+    },
+    candidates: [],
+    unusable: [
+        UnusableTool {
+            kind: Node,
+            command: "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpTi4k8o/brew/bin/node",
+            problem: NotExecutable,
+        },
+        UnusableTool {
+            kind: Npm,
+            command: "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpTi4k8o/brew/bin/npm",
+            problem: NotExecutable,
+        },
+        UnusableTool {
+            kind: Pnpm,
+            command: "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpTi4k8o/brew/bin/pnpm",
+            problem: NotExecutable,
+        },
+    ],
+    missing: [
+        Node,
+        Npm,
+        Pnpm,
+    ],
+}
+
+---- toolchain::tests::a_command_reached_through_a_linked_directory_is_listed_once_at_its_real_directory stdout ----
+
+thread 'toolchain::tests::a_command_reached_through_a_linked_directory_is_listed_once_at_its_real_directory' (446328288) panicked at apps/desktop/src-tauri/src/toolchain/tests.rs:342:5:
+assertion `left == right` failed
+  left: []
+ right: ["/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpSvM4Ad/brew/bin/node"]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- toolchain::tests::a_confirmed_selection_is_saved_with_its_identity_and_reads_back_after_a_restart stdout ----
+
+thread 'toolchain::tests::a_confirmed_selection_is_saved_with_its_identity_and_reads_back_after_a_restart' (446328804) panicked at apps/desktop/src-tauri/src/toolchain/tests.rs:195:28:
+no Node candidate in ToolchainDiscovery {
+    login_path: Read {
+        shell: "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpAYUvbQ/bin/fake-login-shell",
+        entries: [
+            "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpAYUvbQ/brew/bin",
+        ],
+    },
+    candidates: [],
+    unusable: [
+        UnusableTool {
+            kind: Node,
+            command: "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpAYUvbQ/brew/bin/node",
+            problem: NotExecutable,
+        },
+        UnusableTool {
+            kind: Npm,
+            command: "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpAYUvbQ/brew/bin/npm",
+            problem: NotExecutable,
+        },
+        UnusableTool {
+            kind: Pnpm,
+            command: "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpAYUvbQ/brew/bin/pnpm",
+            problem: NotExecutable,
+        },
+    ],
+    missing: [
+        Node,
+        Npm,
+        Pnpm,
+    ],
+}
+
+---- toolchain::tests::a_failed_save_keeps_the_previous_registration stdout ----
+
+thread 'toolchain::tests::a_failed_save_keeps_the_previous_registration' (446328895) panicked at apps/desktop/src-tauri/src/toolchain/tests.rs:195:28:
+no Node candidate in ToolchainDiscovery {
+    login_path: Read {
+        shell: "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpoHP0l0/bin/fake-login-shell",
+        entries: [
+            "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpoHP0l0/brew/bin",
+        ],
+    },
+    candidates: [],
+    unusable: [
+        UnusableTool {
+            kind: Node,
+            command: "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpoHP0l0/brew/bin/node",
+            problem: NotExecutable,
+        },
+        UnusableTool {
+            kind: Npm,
+            command: "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpoHP0l0/brew/bin/npm",
+            problem: NotExecutable,
+        },
+        UnusableTool {
+            kind: Pnpm,
+            command: "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpoHP0l0/brew/bin/pnpm",
+            problem: NotExecutable,
+        },
+    ],
+    missing: [
+        Node,
+        Npm,
+        Pnpm,
+    ],
+}
+
+---- toolchain::tests::a_file_that_is_not_executable_or_a_dangling_link_is_reported_not_offered stdout ----
+
+thread 'toolchain::tests::a_file_that_is_not_executable_or_a_dangling_link_is_reported_not_offered' (446329296) panicked at apps/desktop/src-tauri/src/toolchain/tests.rs:431:5:
+assertion failed: found.candidates.is_empty()
+
+---- toolchain::tests::a_registered_command_that_now_leads_to_another_file_shows_where stdout ----
+
+thread 'toolchain::tests::a_registered_command_that_now_leads_to_another_file_shows_where' (446329496) panicked at apps/desktop/src-tauri/src/toolchain/tests.rs:195:28:
+no Node candidate in ToolchainDiscovery {
+    login_path: Read {
+        shell: "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpihuPdc/bin/fake-login-shell",
+        entries: [
+            "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpihuPdc/brew/bin",
+        ],
+    },
+    candidates: [],
+    unusable: [
+        UnusableTool {
+            kind: Node,
+            command: "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpihuPdc/brew/bin/node",
+            problem: NotExecutable,
+        },
+        UnusableTool {
+            kind: Npm,
+            command: "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpihuPdc/brew/bin/npm",
+            problem: NotExecutable,
+        },
+        UnusableTool {
+            kind: Pnpm,
+            command: "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpihuPdc/brew/bin/pnpm",
+            problem: NotExecutable,
+        },
+    ],
+    missing: [
+        Node,
+        Npm,
+        Pnpm,
+    ],
+}
+
+---- toolchain::tests::a_registered_install_directory_that_was_replaced_is_reported stdout ----
+
+thread 'toolchain::tests::a_registered_install_directory_that_was_replaced_is_reported' (446329880) panicked at apps/desktop/src-tauri/src/toolchain/tests.rs:195:28:
+no Node candidate in ToolchainDiscovery {
+    login_path: Read {
+        shell: "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpaTz4ga/bin/fake-login-shell",
+        entries: [],
+    },
+    candidates: [],
+    unusable: [
+        UnusableTool {
+            kind: Node,
+            command: "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpaTz4ga/home/.nvm/versions/node/v24.11.0/bin/node",
+            problem: NotExecutable,
+        },
+        UnusableTool {
+            kind: Npm,
+            command: "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpaTz4ga/home/.nvm/versions/node/v24.11.0/bin/npm",
+            problem: NotExecutable,
+        },
+    ],
+    missing: [
+        Node,
+        Npm,
+        Pnpm,
+    ],
+}
+
+---- toolchain::tests::a_registered_tool_that_can_no_longer_be_read_is_reported_with_the_error stdout ----
+
+thread 'toolchain::tests::a_registered_tool_that_can_no_longer_be_read_is_reported_with_the_error' (446329989) panicked at apps/desktop/src-tauri/src/toolchain/tests.rs:195:28:
+no Node candidate in ToolchainDiscovery {
+    login_path: Read {
+        shell: "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpEPCIGG/bin/fake-login-shell",
+        entries: [
+            "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpEPCIGG/brew/bin",
+        ],
+    },
+    candidates: [],
+    unusable: [
+        UnusableTool {
+            kind: Node,
+            command: "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpEPCIGG/brew/bin/node",
+            problem: NotExecutable,
+        },
+        UnusableTool {
+            kind: Npm,
+            command: "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpEPCIGG/brew/bin/npm",
+            problem: NotExecutable,
+        },
+        UnusableTool {
+            kind: Pnpm,
+            command: "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpEPCIGG/brew/bin/pnpm",
+            problem: NotExecutable,
+        },
+    ],
+    missing: [
+        Node,
+        Npm,
+        Pnpm,
+    ],
+}
+
+---- toolchain::tests::a_registered_tool_that_disappears_shows_missing_although_it_matched_before stdout ----
+
+thread 'toolchain::tests::a_registered_tool_that_disappears_shows_missing_although_it_matched_before' (446330269) panicked at apps/desktop/src-tauri/src/toolchain/tests.rs:195:28:
+no Node candidate in ToolchainDiscovery {
+    login_path: Read {
+        shell: "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmprb5WNi/bin/fake-login-shell",
+        entries: [
+            "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmprb5WNi/brew/bin",
+        ],
+    },
+    candidates: [],
+    unusable: [
+        UnusableTool {
+            kind: Node,
+            command: "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmprb5WNi/brew/bin/node",
+            problem: NotExecutable,
+        },
+        UnusableTool {
+            kind: Npm,
+            command: "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmprb5WNi/brew/bin/npm",
+            problem: NotExecutable,
+        },
+        UnusableTool {
+            kind: Pnpm,
+            command: "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmprb5WNi/brew/bin/pnpm",
+            problem: NotExecutable,
+        },
+    ],
+    missing: [
+        Node,
+        Npm,
+        Pnpm,
+    ],
+}
+
+---- toolchain::tests::a_selection_without_node_or_a_package_manager_or_with_two_of_a_kind_is_refused stdout ----
+
+thread 'toolchain::tests::a_selection_without_node_or_a_package_manager_or_with_two_of_a_kind_is_refused' (446330328) panicked at apps/desktop/src-tauri/src/toolchain/tests.rs:195:28:
+no Node candidate in ToolchainDiscovery {
+    login_path: Read {
+        shell: "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpD2QeQl/bin/fake-login-shell",
+        entries: [
+            "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpD2QeQl/brew/bin",
+        ],
+    },
+    candidates: [],
+    unusable: [
+        UnusableTool {
+            kind: Node,
+            command: "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpD2QeQl/brew/bin/node",
+            problem: NotExecutable,
+        },
+        UnusableTool {
+            kind: Npm,
+            command: "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpD2QeQl/brew/bin/npm",
+            problem: NotExecutable,
+        },
+        UnusableTool {
+            kind: Pnpm,
+            command: "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpD2QeQl/brew/bin/pnpm",
+            problem: NotExecutable,
+        },
+        UnusableTool {
+            kind: Node,
+            command: "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpD2QeQl/home/.nvm/versions/node/v24.11.0/bin/node",
+            problem: NotExecutable,
+        },
+        UnusableTool {
+            kind: Npm,
+            command: "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpD2QeQl/home/.nvm/versions/node/v24.11.0/bin/npm",
+            problem: NotExecutable,
+        },
+    ],
+    missing: [
+        Node,
+        Npm,
+        Pnpm,
+    ],
+}
+
+---- toolchain::tests::a_tool_replaced_at_the_same_path_or_changed_in_place_is_reported stdout ----
+
+thread 'toolchain::tests::a_tool_replaced_at_the_same_path_or_changed_in_place_is_reported' (446330657) panicked at apps/desktop/src-tauri/src/toolchain/tests.rs:195:28:
+no Node candidate in ToolchainDiscovery {
+    login_path: Read {
+        shell: "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpBBYQWP/bin/fake-login-shell",
+        entries: [
+            "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpBBYQWP/brew/bin",
+        ],
+    },
+    candidates: [],
+    unusable: [
+        UnusableTool {
+            kind: Node,
+            command: "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpBBYQWP/brew/bin/node",
+            problem: NotExecutable,
+        },
+        UnusableTool {
+            kind: Npm,
+            command: "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpBBYQWP/brew/bin/npm",
+            problem: NotExecutable,
+        },
+        UnusableTool {
+            kind: Pnpm,
+            command: "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpBBYQWP/brew/bin/pnpm",
+            problem: NotExecutable,
+        },
+    ],
+    missing: [
+        Node,
+        Npm,
+        Pnpm,
+    ],
+}
+
+---- toolchain::tests::a_tool_that_would_need_the_whole_home_or_a_temporary_root_is_not_offered stdout ----
+
+thread 'toolchain::tests::a_tool_that_would_need_the_whole_home_or_a_temporary_root_is_not_offered' (446330830) panicked at apps/desktop/src-tauri/src/toolchain/tests.rs:395:5:
+assertion `left == right` failed
+  left: [(Node, NotExecutable), (Pnpm, NotExecutable), (Npm, NotExecutable)]
+ right: [(Node, BroadResource { path: "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmptMkTFM/home" }), (Pnpm, BroadResource { path: "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmptMkTFM/tmp" }), (Npm, BroadResource { path: "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmptMkTFM/durio-data" })]
+
+---- toolchain::tests::confirming_again_replaces_the_whole_registration stdout ----
+
+thread 'toolchain::tests::confirming_again_replaces_the_whole_registration' (446331049) panicked at apps/desktop/src-tauri/src/toolchain/tests.rs:195:28:
+no Node candidate in ToolchainDiscovery {
+    login_path: Read {
+        shell: "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpaC2H6B/bin/fake-login-shell",
+        entries: [
+            "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpaC2H6B/brew/bin",
+        ],
+    },
+    candidates: [],
+    unusable: [
+        UnusableTool {
+            kind: Node,
+            command: "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpaC2H6B/brew/bin/node",
+            problem: NotExecutable,
+        },
+        UnusableTool {
+            kind: Npm,
+            command: "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpaC2H6B/brew/bin/npm",
+            problem: NotExecutable,
+        },
+        UnusableTool {
+            kind: Pnpm,
+            command: "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpaC2H6B/brew/bin/pnpm",
+            problem: NotExecutable,
+        },
+        UnusableTool {
+            kind: Node,
+            command: "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpaC2H6B/home/.nvm/versions/node/v24.11.0/bin/node",
+            problem: NotExecutable,
+        },
+        UnusableTool {
+            kind: Npm,
+            command: "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpaC2H6B/home/.nvm/versions/node/v24.11.0/bin/npm",
+            problem: NotExecutable,
+        },
+    ],
+    missing: [
+        Node,
+        Npm,
+        Pnpm,
+    ],
+}
+
+---- toolchain::tests::discovery_lists_tools_on_the_login_path_and_in_known_install_roots_with_their_real_files stdout ----
+
+thread 'toolchain::tests::discovery_lists_tools_on_the_login_path_and_in_known_install_roots_with_their_real_files' (446331269) panicked at apps/desktop/src-tauri/src/toolchain/tests.rs:244:5:
+assertion `left == right` failed: login PATH first, Homebrew found once although it is also a known root, nvm last
+  left: []
+ right: [(Node, "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpsd5jDN/usr-local/bin/node", "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpsd5jDN/usr-local/bin/node", LoginPath, ["/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpsd5jDN/usr-local"]), (Node, "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpsd5jDN/brew/bin/node", "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpsd5jDN/brew/Cellar/node/26.1.0/bin/node", Homebrew, ["/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpsd5jDN/brew"]), (Npm, "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpsd5jDN/brew/bin/npm", "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpsd5jDN/brew/lib/node_modules/npm/bin/npm-cli.js", Homebrew, ["/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpsd5jDN/brew"]), (Pnpm, "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpsd5jDN/brew/bin/pnpm", "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpsd5jDN/brew/lib/node_modules/pnpm/bin/pnpm.cjs", Homebrew, ["/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpsd5jDN/brew"]), (Node, "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpsd5jDN/home/.nvm/versions/node/v24.11.0/bin/node", "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpsd5jDN/home/.nvm/versions/node/v24.11.0/bin/node", Nvm, ["/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpsd5jDN/home/.nvm/versions/node/v24.11.0"]), (Npm, "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpsd5jDN/home/.nvm/versions/node/v24.11.0/bin/npm", "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpsd5jDN/home/.nvm/versions/node/v24.11.0/lib/node_modules/npm/bin/npm-cli.js", Nvm, ["/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpsd5jDN/home/.nvm/versions/node/v24.11.0"])]
+
+---- toolchain::tests::the_bundled_node_and_its_npm_are_never_offered_as_the_project_toolchain stdout ----
+
+thread 'toolchain::tests::the_bundled_node_and_its_npm_are_never_offered_as_the_project_toolchain' (446331656) panicked at apps/desktop/src-tauri/src/toolchain/tests.rs:355:5:
+assertion `left == right` failed
+  left: [(Node, NotExecutable), (Npm, NotExecutable)]
+ right: [(Node, BundledRuntime { root: "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpOAmggN/app/sidecars/node" }), (Npm, BundledRuntime { root: "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpOAmggN/app/sidecars/node" })]
+
+---- toolchain::tests::the_execution_basis_holds_only_the_registered_resources_command_line_tools_and_the_pnpm_lock stdout ----
+
+thread 'toolchain::tests::the_execution_basis_holds_only_the_registered_resources_command_line_tools_and_the_pnpm_lock' (446331869) panicked at apps/desktop/src-tauri/src/toolchain/tests.rs:1003:10:
+called `Option::unwrap()` on a `None` value
+
+---- toolchain::tests::there_is_no_execution_basis_while_nothing_is_registered_or_a_tool_no_longer_matches stdout ----
+
+thread 'toolchain::tests::there_is_no_execution_basis_while_nothing_is_registered_or_a_tool_no_longer_matches' (446332276) panicked at apps/desktop/src-tauri/src/toolchain/tests.rs:195:28:
+no Node candidate in ToolchainDiscovery {
+    login_path: Read {
+        shell: "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmp2jBJpD/bin/fake-login-shell",
+        entries: [
+            "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmp2jBJpD/brew/bin",
+        ],
+    },
+    candidates: [],
+    unusable: [
+        UnusableTool {
+            kind: Node,
+            command: "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmp2jBJpD/brew/bin/node",
+            problem: NotExecutable,
+        },
+        UnusableTool {
+            kind: Npm,
+            command: "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmp2jBJpD/brew/bin/npm",
+            problem: NotExecutable,
+        },
+        UnusableTool {
+            kind: Pnpm,
+            command: "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmp2jBJpD/brew/bin/pnpm",
+            problem: NotExecutable,
+        },
+    ],
+    missing: [
+        Node,
+        Npm,
+        Pnpm,
+    ],
+}
+
+---- toolchain::tests::without_pnpm_or_command_line_tools_the_basis_grants_neither stdout ----
+
+thread 'toolchain::tests::without_pnpm_or_command_line_tools_the_basis_grants_neither' (446332504) panicked at apps/desktop/src-tauri/src/toolchain/tests.rs:195:28:
+no Node candidate in ToolchainDiscovery {
+    login_path: Read {
+        shell: "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpHat1FK/bin/fake-login-shell",
+        entries: [
+            "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpHat1FK/brew/bin",
+        ],
+    },
+    candidates: [],
+    unusable: [
+        UnusableTool {
+            kind: Node,
+            command: "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpHat1FK/brew/bin/node",
+            problem: NotExecutable,
+        },
+        UnusableTool {
+            kind: Npm,
+            command: "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpHat1FK/brew/bin/npm",
+            problem: NotExecutable,
+        },
+        UnusableTool {
+            kind: Pnpm,
+            command: "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpHat1FK/brew/bin/pnpm",
+            problem: NotExecutable,
+        },
+    ],
+    missing: [
+        Node,
+        Npm,
+        Pnpm,
+    ],
+}
+
+---- toolchain::tests::a_login_shell_that_hangs_is_cut_off_with_its_children_and_known_roots_are_still_searched stdout ----
+
+thread 'toolchain::tests::a_login_shell_that_hangs_is_cut_off_with_its_children_and_known_roots_are_still_searched' (446329456) panicked at apps/desktop/src-tauri/src/toolchain/tests.rs:195:28:
+no Node candidate in ToolchainDiscovery {
+    login_path: Failed {
+        shell: "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpijh7sV/bin/fake-login-shell",
+        detail: "登录 shell 2.5 s 内没有报告 PATH，已终止",
+    },
+    candidates: [],
+    unusable: [
+        UnusableTool {
+            kind: Node,
+            command: "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpijh7sV/home/.nvm/versions/node/v22.0.0/bin/node",
+            problem: NotExecutable,
+        },
+        UnusableTool {
+            kind: Npm,
+            command: "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpijh7sV/home/.nvm/versions/node/v22.0.0/bin/npm",
+            problem: NotExecutable,
+        },
+    ],
+    missing: [
+        Node,
+        Npm,
+        Pnpm,
+    ],
+}
+
+
+failures:
+    toolchain::tests::a_candidate_that_changed_or_vanished_after_discovery_is_refused_and_nothing_changes
+    toolchain::tests::a_command_reached_through_a_linked_directory_is_listed_once_at_its_real_directory
+    toolchain::tests::a_confirmed_selection_is_saved_with_its_identity_and_reads_back_after_a_restart
+    toolchain::tests::a_failed_save_keeps_the_previous_registration
+    toolchain::tests::a_file_that_is_not_executable_or_a_dangling_link_is_reported_not_offered
+    toolchain::tests::a_login_shell_that_hangs_is_cut_off_with_its_children_and_known_roots_are_still_searched
+    toolchain::tests::a_registered_command_that_now_leads_to_another_file_shows_where
+    toolchain::tests::a_registered_install_directory_that_was_replaced_is_reported
+    toolchain::tests::a_registered_tool_that_can_no_longer_be_read_is_reported_with_the_error
+    toolchain::tests::a_registered_tool_that_disappears_shows_missing_although_it_matched_before
+    toolchain::tests::a_selection_without_node_or_a_package_manager_or_with_two_of_a_kind_is_refused
+    toolchain::tests::a_tool_replaced_at_the_same_path_or_changed_in_place_is_reported
+    toolchain::tests::a_tool_that_would_need_the_whole_home_or_a_temporary_root_is_not_offered
+    toolchain::tests::confirming_again_replaces_the_whole_registration
+    toolchain::tests::discovery_lists_tools_on_the_login_path_and_in_known_install_roots_with_their_real_files
+    toolchain::tests::the_bundled_node_and_its_npm_are_never_offered_as_the_project_toolchain
+    toolchain::tests::the_execution_basis_holds_only_the_registered_resources_command_line_tools_and_the_pnpm_lock
+    toolchain::tests::there_is_no_execution_basis_while_nothing_is_registered_or_a_tool_no_longer_matches
+    toolchain::tests::without_pnpm_or_command_line_tools_the_basis_grants_neither
+
+test result: FAILED. 136 passed; 19 failed; 2 ignored; 0 measured; 543 filtered out; finished in 12.03s
+
+error: test failed, to rerun pass `-p durio-desktop --bin durio-desktop`
