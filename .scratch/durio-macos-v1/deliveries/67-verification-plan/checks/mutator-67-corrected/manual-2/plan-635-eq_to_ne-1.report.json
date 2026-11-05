@@ -1,0 +1,26 @@
+{
+  "schemaVersion": 1,
+  "verdict": "KILLED",
+  "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+  "baseline": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-fix-67-mutants-2/Durio-desktop/.scratch/durio-macos-v1/deliveries/67-verification-plan/checks/mutator-67-corrected/manual-2/baseline/receipt.json",
+    "sha256": "61f9bb539e51e7a1152c5338ffeb1e00060e41eb564bd23cd8672190b69c4695"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-fix-67-mutants-2/Durio-desktop/.scratch/durio-macos-v1/deliveries/67-verification-plan/checks/mutator-67-corrected/manual-2/plan-635-eq_to_ne-1/receipt.json",
+    "sha256": "59415065abf3c0b355fd8040845dda7defa9f1e77ee2cdc5a3afe315d277416f"
+  },
+  "actualChanges": [
+    "apps/desktop/src-tauri/src/verification/plan.rs"
+  ],
+  "failureContains": [
+    "assertion `left == right` failed: []"
+  ],
+  "killedBy": [
+    "run_manager::tests::verification::a_check_that_rewrites_its_inputs_or_claims_success_changes_neither_the_plan_nor_the_conclusion",
+    "run_manager::tests::verification::a_host_secret_in_check_output_reaches_no_evidence_panel_or_model",
+    "run_manager::tests::verification::a_missing_package_manager_is_an_infrastructure_failure_and_stays_unverified",
+    "run_manager::tests::verification::a_planned_check_run_by_pi_is_evidence_bound_to_its_tool_call_inputs_environment_and_exit",
+    "run_manager::tests::verification::an_adjusted_check_classifies_a_failing_report_and_the_problems_panel_tracks_its_files"
+  ]
+}

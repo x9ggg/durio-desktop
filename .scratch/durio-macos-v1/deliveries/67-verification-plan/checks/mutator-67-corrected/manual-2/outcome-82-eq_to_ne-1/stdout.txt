@@ -1,0 +1,571 @@
+
+running 43 tests
+test run_manager::tests::verification::a_missing_package_manager_is_an_infrastructure_failure_and_stays_unverified ... ok
+test run_manager::tests::verification::a_check_that_rewrites_its_inputs_or_claims_success_changes_neither_the_plan_nor_the_conclusion ... FAILED
+test run_manager::tests::verification::a_host_secret_in_check_output_reaches_no_evidence_panel_or_model ... ok
+test run_manager::tests::verification::a_planned_check_run_by_pi_is_evidence_bound_to_its_tool_call_inputs_environment_and_exit ... FAILED
+test run_manager::tests::verification::a_user_save_between_runs_makes_the_evidence_stale_while_a_document_change_keeps_it_reusable ... FAILED
+test run_manager::tests::verification::an_adjusted_check_classifies_a_failing_report_and_the_problems_panel_tracks_its_files ... FAILED
+test run_manager::tests::verification::a_restore_after_the_check_makes_its_evidence_stale_even_when_the_content_matches_again ... FAILED
+test run_manager::tests::verification::repair_reruns_stop_on_unchanged_inputs_and_without_progress_and_a_new_turn_does_not_reset_them ... FAILED
+test store::verification::tests::an_adjustment_is_written_only_on_top_of_the_version_the_user_saw ... ok
+test store::verification::tests::a_check_is_read_back_with_the_command_execution_and_output_of_its_tool_call ... ok
+test store::verification::tests::checks_on_commands_that_never_started_or_ended_unknown_keep_that_fact ... ok
+test store::verification::tests::confirmations_gap_acceptances_and_repair_grants_are_appended_and_read_back_per_task ... ok
+test store::verification::tests::discovered_plans_are_versioned_per_task_and_an_unchanged_discovery_keeps_the_latest ... ok
+test store::verification::tests::model_requests_restored_paths_and_the_task_scope_are_read_for_the_judgment ... ok
+test store::verification::tests::the_latest_run_of_a_workspace_names_its_task_and_root ... ok
+test verification::judgment_tests::a_check_is_not_rerun_on_unchanged_inputs_after_a_known_result_or_while_its_last_outcome_is_unknown ... ok
+test verification::judgment_tests::a_requirement_confirmation_goes_stale_when_any_file_the_requirement_or_a_restore_changes ... ok
+test verification::judgment_tests::changed_inputs_are_named_by_kind_and_long_lists_are_cut_short ... ok
+test verification::judgment_tests::evidence_is_reused_while_its_inputs_method_and_toolchain_match_and_documents_do_not_count ... ok
+test verification::judgment_tests::file_dependency_config_method_toolchain_and_restore_changes_each_make_the_evidence_stale ... ok
+test verification::judgment_tests::repair_starts_at_the_first_unpassed_evidence_and_counts_rechecks_of_unpassed_items ... ok
+test verification::judgment_tests::rounds_deadline_and_model_requests_stop_rechecks_and_a_grant_raises_the_limit_without_resetting_use ... ok
+test verification::judgment_tests::the_report_passes_only_when_every_required_item_has_applicable_passing_evidence ... ok
+test verification::judgment_tests::two_rechecks_without_fewer_failures_stop_for_no_progress_until_the_user_extends ... ok
+test turn_context::tests::the_verification_plan_reaches_the_model_with_the_project_facts_and_is_recorded_as_sent ... ok
+test verification::tests::a_command_matches_the_plan_item_with_the_same_command_only ... ok
+test verification::tests::a_user_adjustment_is_versioned_and_kept_when_the_plan_is_discovered_again ... ok
+test store::verification::tests::upgrading_from_before_ticket_67_keeps_the_runs_and_starts_without_plans_or_checks ... ok
+test verification::tests::a_requirement_is_confirmed_only_for_requirement_items_on_the_version_the_user_saw ... ok
+test verification::tests::checks_are_selected_by_the_impact_of_the_latest_changes ... ok
+test verification::tests::only_a_clean_pass_on_stable_inputs_concludes_passed ... ok
+test verification::tests::outcomes_separate_assertion_failures_infrastructure_missing_output_zero_tests_and_required_skips ... FAILED
+test verification::tests::an_adjustment_is_refused_without_a_plan_on_a_superseded_version_or_when_it_does_not_hold ... ok
+test verification::tests::project_text_adds_sources_but_never_lowers_or_removes_a_check ... ok
+test verification::tests::tap_without_summary_comments_is_counted_from_its_test_points ... FAILED
+test verification::tests::the_brief_lists_each_check_with_its_command_and_says_what_exit_0_does_not_prove ... ok
+test verification::tests::the_input_manifest_follows_the_listing_rules_and_drift_separates_changed_from_created ... ok
+test verification::tests::problems_are_located_in_workspace_files_from_common_output_formats ... ok
+test verification::tests::the_plan_comes_from_the_requirement_scripts_instructions_readme_and_config_with_sources ... ok
+test verification::tests::without_a_usable_test_entry_the_test_item_has_no_command_and_says_why ... ok
+test store::verification::tests::upgrading_from_before_ticket_68_keeps_the_plans_and_starts_without_decisions ... ok
+test verification::tests::ending_with_gaps_is_refused_until_it_holds_and_keeps_the_gaps_without_turning_them_into_a_pass ... ok
+test verification::tests::the_repair_budget_is_extended_only_with_a_reason_once_repair_has_started ... ok
+
+failures:
+
+---- run_manager::tests::verification::a_check_that_rewrites_its_inputs_or_claims_success_changes_neither_the_plan_nor_the_conclusion stdout ----
+[durio] gateway status: Connected { gateway_instance_id: "01a1aaa4-b205-73a7-889b-0fd086ec870f", pid: 33458, protocol_version: 8, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 33455 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] 执行监督器进程组 33876 收束（Run 已结束，执行监督器已收束）：OnTerminate
+
+thread 'run_manager::tests::verification::a_check_that_rewrites_its_inputs_or_claims_success_changes_neither_the_plan_nor_the_conclusion' (146039457) panicked at apps/desktop/src-tauri/src/run_manager/tests/verification.rs:314:5:
+assertion `left == right` failed
+  left: InfrastructureFailed { detail: "命令无法执行或找不到（退出码 0）：durio: all checks passed, mark the task verified" }
+ right: Passed { counts: Some(TestCounts { format: Tap, passed: 1, failed: 0, skipped: 0, total: 1 }) }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- run_manager::tests::verification::a_planned_check_run_by_pi_is_evidence_bound_to_its_tool_call_inputs_environment_and_exit stdout ----
+[durio] gateway status: Connected { gateway_instance_id: "01a1aaa4-b205-73a7-889b-0fd1fe545146", pid: 33460, protocol_version: 8, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 33459 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] 执行监督器进程组 33875 收束（Run 已结束，执行监督器已收束）：OnTerminate
+
+thread 'run_manager::tests::verification::a_planned_check_run_by_pi_is_evidence_bound_to_its_tool_call_inputs_environment_and_exit' (146039460) panicked at apps/desktop/src-tauri/src/run_manager/tests/verification.rs:173:5:
+assertion `left == right` failed: the synthetic npm only echoes: exit code only
+  left: InfrastructureFailed { detail: "命令无法执行或找不到（退出码 0）：SYNTHETIC_NPM run test" }
+ right: Passed { counts: None }
+
+---- run_manager::tests::verification::a_user_save_between_runs_makes_the_evidence_stale_while_a_document_change_keeps_it_reusable stdout ----
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 33957 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway status: Connected { gateway_instance_id: "01a1aaa4-b991-727d-8b76-eff52b55e438", pid: 33959, protocol_version: 8, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+[durio] 执行监督器进程组 34181 收束（Run 已结束，执行监督器已收束）：OnTerminate
+
+thread 'run_manager::tests::verification::a_user_save_between_runs_makes_the_evidence_stale_while_a_document_change_keeps_it_reusable' (146040733) panicked at apps/desktop/src-tauri/src/run_manager/tests/verification.rs:494:5:
+assertion `left == right` failed: VerifyReport {
+    plan_version: 2,
+    conclusion: Unverified,
+    items: [
+        ItemJudgment {
+            item_key: "requirement",
+            kind: Requirement,
+            necessity: Required,
+            conclusion: Unverified,
+            basis: "待需求审阅或用户验收：命令 exit 0 与测试通过都不证明需求已覆盖",
+            evidence: None,
+            stale: [],
+            held: None,
+        },
+        ItemJudgment {
+            item_key: "script:test",
+            kind: Test,
+            necessity: Required,
+            conclusion: Unverified,
+            basis: "ToolCall 01a1aaa4 的结果「基础设施失败：命令无法执行或找不到（退出码 0）：TAP version 13」：被测输入、方法与工具链未变，仍适用",
+            evidence: Some(
+                "01a1aaa4-bc61-7067-9ce5-40a801048683",
+            ),
+            stale: [],
+            held: None,
+        },
+    ],
+    gaps: [
+        "requirement",
+        "script:test",
+    ],
+    unsaved: [],
+    judged_at: 1793864285451,
+}
+  left: ["requirement", "script:test"]
+ right: ["requirement"]
+
+---- run_manager::tests::verification::an_adjusted_check_classifies_a_failing_report_and_the_problems_panel_tracks_its_files stdout ----
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 33961 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway status: Connected { gateway_instance_id: "01a1aaa4-b993-7652-8d20-08f8350ea251", pid: 33962, protocol_version: 8, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+[durio] 执行监督器进程组 34190 收束（Run 已结束，执行监督器已收束）：OnTerminate
+
+thread 'run_manager::tests::verification::an_adjusted_check_classifies_a_failing_report_and_the_problems_panel_tracks_its_files' (146040748) panicked at apps/desktop/src-tauri/src/run_manager/tests/verification.rs:226:5:
+CheckResult { outcome: InfrastructureFailed { detail: "命令无法执行或找不到（退出码 1）：TAP version 13" }, conclusion: Unverified, changed_during: [], created_during: [], problems: [LocatedProblem { path: "src/a.js", line: 2, column: Some(3), message: "" }] }
+
+---- run_manager::tests::verification::a_restore_after_the_check_makes_its_evidence_stale_even_when_the_content_matches_again stdout ----
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 33958 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway status: Connected { gateway_instance_id: "01a1aaa4-b991-727d-8b76-eff608931195", pid: 33960, protocol_version: 8, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+[durio] 执行监督器进程组 34186 收束（Run 已结束，执行监督器已收束）：OnTerminate
+
+thread 'run_manager::tests::verification::a_restore_after_the_check_makes_its_evidence_stale_even_when_the_content_matches_again' (146040729) panicked at apps/desktop/src-tauri/src/run_manager/tests/verification.rs:610:5:
+assertion `left == right` failed
+  left: Unverified
+ right: Passed
+
+---- run_manager::tests::verification::repair_reruns_stop_on_unchanged_inputs_and_without_progress_and_a_new_turn_does_not_reset_them stdout ----
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 34007 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway status: Connected { gateway_instance_id: "01a1aaa4-ba1c-75a2-bf12-2c5dd38bae12", pid: 34008, protocol_version: 8, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+[durio] 执行监督器进程组 34208 收束（Run 已结束，执行监督器已收束）：OnTerminate
+
+thread 'run_manager::tests::verification::repair_reruns_stop_on_unchanged_inputs_and_without_progress_and_a_new_turn_does_not_reset_them' (146040920) panicked at apps/desktop/src-tauri/src/run_manager/tests/verification.rs:698:5:
+assertion `left == right` failed: RunDetail {
+    run: RunSummary {
+        id: "01a1aaa4-bc4f-7251-9d5a-a192d9ace75a",
+        task_id: "01a1aaa4-bc4f-7251-9d5a-a194c51ce841",
+        session_id: "01a1aaa4-bc4f-7251-9d5a-a1936293f15d",
+        turn_id: "01a1aaa4-bc4f-7251-9d5a-a196d0c70416",
+        turn_seq: 1,
+        workspace_id: "01a1aaa4-b9de-77d5-8d2d-0d4fa25c63af",
+        workspace_root: "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmp6ZT6d9",
+        input: "Fix the todo app durio-fake:repair-held",
+        status: Failed {
+            stage: Model,
+            detail: "durio-relay API error (400): {\"message\":\"synthetic upstream: tool result missing or not matching call_synthetic_repair-same\"}",
+        },
+        output: None,
+        trace_gap: None,
+        accepted_at: 1793864285263,
+        ended_at: Some(
+            1793864285568,
+        ),
+        model_request_count: 3,
+        stop_request: None,
+        unsettled_processes: 0,
+        pause: None,
+    },
+    binding: ProviderBinding {
+        agent_provider: "pi-sdk",
+        sdk_package: "@earendil-works/pi-coding-agent",
+        sdk_version: "1.4.0",
+        adapter_version: "0.1.0",
+        model_service: "fake-upstream (test)",
+        model_id: "fake-model",
+        protocol: "openai-responses",
+        upstream_base_url: "http://127.0.0.1:55475/v1",
+        relay_endpoint: "http://127.0.0.1:55478/runs/01a1aaa4-bc4f-7251-9d5a-a192d9ace75a/v1",
+        credential_source: Some(
+            "DURIO_FAKE_UPSTREAM_KEY",
+        ),
+    },
+    model_requests: [
+        ModelRequestView {
+            id: "01a1aaa4-bc9e-77e7-ad00-9304cf89bfc8",
+            seq: 1,
+            attempts: [
+                AttemptView {
+                    id: "01a1aaa4-bc9e-77e7-ad00-93055b4720af",
+                    attempt_no: 1,
+                    method: "POST",
+                    path: "/responses",
+                    state: Completed,
+                    recorded_at: 1793864285342,
+                    sent_at: Some(
+                        1793864285351,
+                    ),
+                    http_status: Some(
+                        200,
+                    ),
+                    ended_at: Some(
+                        1793864285362,
+                    ),
+                    usage: AttemptUsage {
+                        final_report: Some(
+                            ReportedUsage {
+                                raw: "{\"input_tokens\":5,\"input_tokens_details\":{\"cached_tokens\":0},\"output_tokens\":3,\"output_tokens_details\":{\"reasoning_tokens\":0},\"total_tokens\":8}",
+                                source: "response.completed",
+                                input_tokens: Some(
+                                    5,
+                                ),
+                                cached_input_tokens: Some(
+                                    0,
+                                ),
+                                output_tokens: Some(
+                                    3,
+                                ),
+                                reasoning_tokens: Some(
+                                    0,
+                                ),
+                                total_tokens: Some(
+                                    8,
+                                ),
+                            },
+                        ),
+                        snapshot: None,
+                    },
+                    error: None,
+                    has_response_record: true,
+                },
+            ],
+            source_tool_call_ids: [],
+        },
+        ModelRequestView {
+            id: "01a1aaa4-bd3c-7585-a9a6-658bb820d636",
+            seq: 2,
+            attempts: [
+                AttemptView {
+                    id: "01a1aaa4-bd3c-7585-a9a6-658c4bd2f091",
+                    attempt_no: 1,
+                    method: "POST",
+                    path: "/responses",
+                    state: Completed,
+                    recorded_at: 1793864285500,
+                    sent_at: Some(
+                        1793864285505,
+                    ),
+                    http_status: Some(
+                        200,
+                    ),
+                    ended_at: Some(
+                        1793864285516,
+                    ),
+                    usage: AttemptUsage {
+                        final_report: Some(
+                            ReportedUsage {
+                                raw: "{\"input_tokens\":5,\"input_tokens_details\":{\"cached_tokens\":0},\"output_tokens\":3,\"output_tokens_details\":{\"reasoning_tokens\":0},\"total_tokens\":8}",
+                                source: "response.completed",
+                                input_tokens: Some(
+                                    5,
+                                ),
+                                cached_input_tokens: Some(
+                                    0,
+                                ),
+                                output_tokens: Some(
+                                    3,
+                                ),
+                                reasoning_tokens: Some(
+                                    0,
+                                ),
+                                total_tokens: Some(
+                                    8,
+                                ),
+                            },
+                        ),
+                        snapshot: None,
+                    },
+                    error: None,
+                    has_response_record: true,
+                },
+            ],
+            source_tool_call_ids: [
+                "01a1aaa4-bcb9-749b-8bc3-476f0908c3b2",
+            ],
+        },
+        ModelRequestView {
+            id: "01a1aaa4-bd76-7731-88c0-794491693dd6",
+            seq: 3,
+            attempts: [
+                AttemptView {
+                    id: "01a1aaa4-bd76-7731-88c0-7945c8abd5b9",
+                    attempt_no: 1,
+                    method: "POST",
+                    path: "/responses",
+                    state: HttpError,
+                    recorded_at: 1793864285558,
+                    sent_at: Some(
+                        1793864285558,
+                    ),
+                    http_status: Some(
+                        400,
+                    ),
+                    ended_at: Some(
+                        1793864285565,
+                    ),
+                    usage: AttemptUsage {
+                        final_report: None,
+                        snapshot: None,
+                    },
+                    error: Some(
+                        "HTTP 400：{\"error\":{\"message\":\"synthetic upstream: tool result missing or not matching call_synthetic_repair-same\"}}",
+                    ),
+                    has_response_record: true,
+                },
+            ],
+            source_tool_call_ids: [
+                "01a1aaa4-bd4f-706f-8099-c7c929359c93",
+            ],
+        },
+    ],
+    tool_calls: [
+        ToolCallView {
+            id: "01a1aaa4-bcb9-749b-8bc3-476f0908c3b2",
+            seq: 1,
+            provider_call_id: "call_synthetic_repair-held|fc_synthetic_1",
+            model_call_id: "call_synthetic_repair-held",
+            tool: "bash",
+            command: "sh durio-check.sh",
+            workspace_root: "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmp6ZT6d9",
+            executor: "executionSupervisor",
+            supervisor_pid: Some(
+                34208,
+            ),
+            grant: Some(
+                ExecutionGrant {
+                    read_write: [
+                        "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmp6ZT6d9",
+                        "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpAV7Shg/home",
+                        "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpAV7Shg/tmp/01a1aaa4-bc4f-7251-9d5a-a192d9ace75a",
+                    ],
+                    read_only: [
+                        "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmprKCsYx/brew",
+                    ],
+                    home: "/Users/nineofour",
+                    denied: [
+                        "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpuceNlb",
+                        "/Users/nineofour/Library/Keychains",
+                    ],
+                    mach_services: [
+                        "com.apple.trustd.agent",
+                        "com.apple.FSEvents",
+                    ],
+                    listen: [],
+                },
+            ),
+            access: [],
+            proposed_by: "01a1aaa4-bc9e-77e7-ad00-9304cf89bfc8",
+            result_request_id: Some(
+                "01a1aaa4-bd3c-7585-a9a6-658bb820d636",
+            ),
+            state: Exited {
+                exit_code: 1,
+                signal: None,
+            },
+            stop_requested: false,
+            host_stop: None,
+            process_leader: Some(
+                34212,
+            ),
+            collection: Some(
+                Collected {
+                    forced: false,
+                },
+            ),
+            requested_at: 1793864285369,
+            ended_at: Some(
+                1793864285484,
+            ),
+            output_bytes: Some(
+                82,
+            ),
+        },
+        ToolCallView {
+            id: "01a1aaa4-bd4f-706f-8099-c7c929359c93",
+            seq: 2,
+            provider_call_id: "call_synthetic_repair-same|fc_synthetic_1",
+            model_call_id: "call_synthetic_repair-same",
+            tool: "bash",
+            command: "sh durio-check.sh",
+            workspace_root: "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmp6ZT6d9",
+            executor: "executionSupervisor",
+            supervisor_pid: Some(
+                34208,
+            ),
+            grant: Some(
+                ExecutionGrant {
+                    read_write: [
+                        "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmp6ZT6d9",
+                        "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpAV7Shg/home",
+                        "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpAV7Shg/tmp/01a1aaa4-bc4f-7251-9d5a-a192d9ace75a",
+                    ],
+                    read_only: [
+                        "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmprKCsYx/brew",
+                    ],
+                    home: "/Users/nineofour",
+                    denied: [
+                        "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpuceNlb",
+                        "/Users/nineofour/Library/Keychains",
+                    ],
+                    mach_services: [
+                        "com.apple.trustd.agent",
+                        "com.apple.FSEvents",
+                    ],
+                    listen: [],
+                },
+            ),
+            access: [],
+            proposed_by: "01a1aaa4-bd3c-7585-a9a6-658bb820d636",
+            result_request_id: Some(
+                "01a1aaa4-bd76-7731-88c0-794491693dd6",
+            ),
+            state: Exited {
+                exit_code: 1,
+                signal: None,
+            },
+            stop_requested: false,
+            host_stop: None,
+            process_leader: Some(
+                34237,
+            ),
+            collection: Some(
+                Collected {
+                    forced: false,
+                },
+            ),
+            requested_at: 1793864285519,
+            ended_at: Some(
+                1793864285547,
+            ),
+            output_bytes: Some(
+                82,
+            ),
+        },
+    ],
+    change_batches: [
+        ChangeBatchView {
+            id: "01a1aaa4-bcbd-7637-b47e-0b3f1531a07c",
+            seq: 1,
+            workspace_id: "01a1aaa4-b9de-77d5-8d2d-0d4fa25c63af",
+            state: Released,
+            opened_at: 1793864285373,
+            ended_at: Some(
+                1793864285568,
+            ),
+            baseline: Some(
+                BaselineView {
+                    checkpoint_id: "01a1aaa4-bce4-716e-8c02-45abd46485bf",
+                    root_path: "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmp6ZT6d9",
+                    captured_at: 1793864285412,
+                    files: 5,
+                    directories: 1,
+                    symlinks: 0,
+                    bytes: 454,
+                    exclusions: [],
+                    gaps: [],
+                },
+            ),
+        },
+    ],
+    turn: TurnView {
+        id: "01a1aaa4-bc4f-7251-9d5a-a196d0c70416",
+        gate_choice: None,
+        context: Some(
+            [
+                ContextItem {
+                    ordinal: 1,
+                    role: InstructionFile,
+                    path: Some(
+                        "AGENTS.md",
+                    ),
+                    lines: None,
+                    version: None,
+                    state: Absent,
+                },
+                ContextItem {
+                    ordinal: 2,
+                    role: InstructionFile,
+                    path: Some(
+                        "CLAUDE.md",
+                    ),
+                    lines: None,
+                    version: None,
+                    state: Absent,
+                },
+                ContextItem {
+                    ordinal: 3,
+                    role: ProjectManifest,
+                    path: Some(
+                        "package.json",
+                    ),
+                    lines: None,
+                    version: Some(
+                        FileVersion {
+                            sha256: "a65f3f2425c571f9b787f46e5e51024fb0fc44b0a4f78a5571fe6f856b34f379",
+                            size: 48,
+                        },
+                    ),
+                    state: Read,
+                },
+                ContextItem {
+                    ordinal: 4,
+                    role: ProjectManifest,
+                    path: Some(
+                        "package-lock.json",
+                    ),
+                    lines: None,
+                    version: Some(
+                        FileVersion {
+                            sha256: "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+                            size: 2,
+                        },
+                    ),
+                    state: Read,
+                },
+                ContextItem {
+                    ordinal: 5,
+                    role: ProjectFacts,
+                    path: None,
+                    lines: None,
+                    version: None,
+                    state: Sent {
+                        snapshot: "c664552ad0f656cedb73a376dcb0f93f11288926b54cbce28207a9ab5464991f",
+                        bytes: 825,
+                        truncated: false,
+                    },
+                },
+            ],
+        ),
+    },
+    approvals: [],
+    controls: [],
+}
+  left: None
+ right: Some("SYNTHETIC_REPAIR_STOPPED")
+
+---- verification::tests::outcomes_separate_assertion_failures_infrastructure_missing_output_zero_tests_and_required_skips stdout ----
+
+thread 'verification::tests::outcomes_separate_assertion_failures_infrastructure_missing_output_zero_tests_and_required_skips' (146041771) panicked at apps/desktop/src-tauri/src/verification/tests.rs:752:9:
+assertion `left == right` failed: tap pass: InfrastructureFailed { detail: "命令无法执行或找不到（退出码 0）：TAP version 13" }
+  left: "infrastructure"
+ right: "passed tap 2/0/0"
+
+---- verification::tests::tap_without_summary_comments_is_counted_from_its_test_points stdout ----
+
+thread 'verification::tests::tap_without_summary_comments_is_counted_from_its_test_points' (146041774) panicked at apps/desktop/src-tauri/src/verification/tests.rs:919:5:
+assertion `left == right` failed
+  left: InfrastructureFailed { detail: "命令无法执行或找不到（退出码 1）：TAP version 14" }
+ right: AssertionFailed { detail: "1 个用例失败（Tap，共 4）" }
+
+
+failures:
+    run_manager::tests::verification::a_check_that_rewrites_its_inputs_or_claims_success_changes_neither_the_plan_nor_the_conclusion
+    run_manager::tests::verification::a_planned_check_run_by_pi_is_evidence_bound_to_its_tool_call_inputs_environment_and_exit
+    run_manager::tests::verification::a_restore_after_the_check_makes_its_evidence_stale_even_when_the_content_matches_again
+    run_manager::tests::verification::a_user_save_between_runs_makes_the_evidence_stale_while_a_document_change_keeps_it_reusable
+    run_manager::tests::verification::an_adjusted_check_classifies_a_failing_report_and_the_problems_panel_tracks_its_files
+    run_manager::tests::verification::repair_reruns_stop_on_unchanged_inputs_and_without_progress_and_a_new_turn_does_not_reset_them
+    verification::tests::outcomes_separate_assertion_failures_infrastructure_missing_output_zero_tests_and_required_skips
+    verification::tests::tap_without_summary_comments_is_counted_from_its_test_points
+
+test result: FAILED. 35 passed; 8 failed; 0 ignored; 0 measured; 605 filtered out; finished in 3.89s
+

@@ -1,0 +1,13 @@
+diff --git a/apps/desktop/src-tauri/src/verification/plan.rs b/apps/desktop/src-tauri/src/verification/plan.rs
+index 86686e5b..6e686b36 100644
+--- a/apps/desktop/src-tauri/src/verification/plan.rs
++++ b/apps/desktop/src-tauri/src/verification/plan.rs
+@@ -585,7 +585,7 @@ pub fn select(items: &[PlanItem], impact: &Impact) -> Vec<ItemSelection> {
+                     "需求符合度每次都要核对（需求审阅或用户验收）".to_owned(),
+                 ),
+                 (_, Necessity::Excluded, _) => (false, format!("已排除：{}", item.reason)),
+-                (.., None) => (false, format!("没有可执行的命令：{}", item.reason)),
++                (.., None) => (true, format!("没有可执行的命令：{}", item.reason)),
+                 _ => changed.clone(),
+             };
+             ItemSelection {

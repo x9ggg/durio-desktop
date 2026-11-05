@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "verdict": "KILLED",
+  "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+  "baseline": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-fix-67-mutants-2/Durio-desktop/.scratch/durio-macos-v1/deliveries/67-verification-plan/checks/mutator-67-corrected/manual-1/baseline/receipt.json",
+    "sha256": "726b1c5378e9673c38262c9ee73efdfdf67c6a80c9d6bd6bcda79a3f8ba13030"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-fix-67-mutants-2/Durio-desktop/.scratch/durio-macos-v1/deliveries/67-verification-plan/checks/mutator-67-corrected/manual-1/plan-588-false_to_true-1/receipt.json",
+    "sha256": "daa33b5ae3f4c38d4d073f642ab85205226957c2f24021274b12c3ff51ef45a7"
+  },
+  "actualChanges": [
+    "apps/desktop/src-tauri/src/verification/plan.rs"
+  ],
+  "failureContains": [
+    "a test item without a command is not selected: [ItemSelection { item_key: \"script:test\", selected: true, reason: \"没有可执行的"
+  ],
+  "killedBy": [
+    "verification::tests::checks_are_selected_by_the_impact_of_the_latest_changes"
+  ]
+}
