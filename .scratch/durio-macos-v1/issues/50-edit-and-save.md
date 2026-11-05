@@ -3,16 +3,17 @@
 ID: 50
 Type: task
 Status: ready-for-agent
-State: open
-Assignee: P1 协调者与票 50 修复 implementer（codex/p1-fix-50-sweep）
+State: closed
+Resolution: completed（修正口径重开后，协调者再次本地关闭）
+Assignee: none
 Blocked by: 49
 Parent: 47
 Stage: P1
 GitHub: none
 GitHub last known: not-created
-Sync: pending（同步原关闭记录、新复核结果及重开状态）
+Sync: pending（同步原关闭记录、修正口径复核、重开修复与再次关闭）
 Implementation commits: 88aeb5e8（修正口径存活补测，最终代码；hook `pnpm check` PASS）；4c60415c（宿主：协议、打开分类、版本核对保存、平台接缝）、12f9979b（界面：Monaco 编辑器面板）、ae0ea6c4（变异引出的边界测试；最终代码）；记录 fd4d9239；合并 1a3e8de7、合并树检查记录 1e5a75e0（集成分支快进至此）
-Updated: 2026-11-06（按修正口径重开）
+Updated: 2026-11-06（整合复核完成，再次关闭）
 
 父规格：[47：P1 创建并运行](47-p1-create-and-run.md)。沿用其已确认范围、领域契约、验证规则与授权边界；编号为本地编号。
 
@@ -147,3 +148,10 @@ Updated: 2026-11-06（按修正口径重开）
 - 2026-11-06：认领复核修复，起始于已整合的 sweep 首批材料。7 个存活、3 个有效杀死抽样及原始对照已冻结在 `70c82114`；集成分支 `a0b5bd0e` 可回读[50／51 手工复核](../deliveries/p1-coordinator/mutator-sweep-1/summary/resume-1/50-51-manual.md)。
 
 - 2026-11-06：修正口径补测交付：代码 `88aeb5e8`，7 个原 SURVIVED 全部有效 KILLED，61 项未变异基线 PASS，最终代码 hook `pnpm check` PASS。详见 Reopen repair record；不改本票关闭状态。
+
+## Closeout record（2026-11-06，重开后再次本地关闭）
+
+原关闭、重开以及首次 SURVIVED 证据均保留。补测提交 `88aeb5e8`、票分支交付 `8ab803c0` 经合并 `67c1a074` 进入集成，核对记录 `574a185d`。唯一的代码变化是 `editor/tests.rs`。产品实现、迁移和控制协议没有变化。
+
+- 正常宿主入口已覆盖打开与可编辑字节数上限、图片显式文本打开与保存保护、WebP 头分类、NUL 与 0x01 的区分。61 个基线用例通过，7 个原存活均由对应断言杀死。[逐项结果](../deliveries/50-edit-and-save/checks/sweep-fix-1/RESULT.md)。
+- Merger 回读 7 份 compare 和 145 个输入的哈希；最终代码 hook 的完整 `pnpm check` 通过。原生编辑和保存验收沿用同一产品实现的既有证据；图片头夹具证明分类，不扩展为图像解码验收。[合并核对](../deliveries/50-edit-and-save/checks/merge-sweep-fix-1/merge-result.json)。

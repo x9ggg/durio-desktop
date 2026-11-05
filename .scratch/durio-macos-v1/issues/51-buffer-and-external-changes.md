@@ -4,7 +4,7 @@ ID: 51
 Type: task
 Status: ready-for-agent
 State: open
-Assignee: none
+Assignee: P1 协调者与票 51 修复 implementer（codex/p1-fix-51-sweep）
 Blocked by: 48, 50
 Parent: 47
 Stage: P1
@@ -91,3 +91,5 @@ RED／GREEN、crapper、dryer、mutator 与手工变异的结论见交付 README
 - 2026-11-03：协调者整合核对通过，本地 closed／completed，清除认领；见 Closeout record。
 
 - 2026-11-06：候选 `1d17fb81` 的有效基线运行后，旧用例允许恢复草稿的混合换行标志由 false 变成 true，也允许监听器在仅 Workspace id 或仅根路径相同时跳过重建。对照目录 `deliveries/p1-coordinator/mutator-sweep-1/checks/manual-50-51-resume1-valid/`（原始材料当前保存在独立 sweep worktree），报告 `buffers-205-false_to_true-1.report.json` 和 `file_watch-50-and_to_or-1.report.json` 均为 SURVIVED。复核各自真实入口与可达性；相邻票 50 重开，按原依赖推进。 原交付与 Closeout 保留。补测通过且整合核对后再关闭。
+
+- 2026-11-06：50 再次本地关闭后，按依赖认领修复。7 个存活及 3 个真杀抽样已冻结在 `70c82114`（集成 `a0b5bd0e`）；逐点依据见[原始对照](../deliveries/p1-coordinator/mutator-sweep-1/summary/resume-1/50-51-manual.md)。
