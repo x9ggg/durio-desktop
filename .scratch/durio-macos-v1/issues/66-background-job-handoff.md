@@ -131,6 +131,18 @@ Implementation commits: a8c11147, 44f9f942；HITL 裁定实施 b8f3f206, bbd8ce2
     - keep 被授权覆盖（不再审批）。
   - 基线为 `green-jobs-hitl`。
 
+**CRAP 补测（协调者核对要求，在 `867e0a6e` 上测量，工作区干净）：**
+
+- Rust：`crapper` 自带 `cargo llvm-cov`，跑全部 durio-desktop 用例（648 passed），原始输出 `checks/crapper-rust-hitl-cov.txt`。
+- TS：在 `apps/desktop` 下用 c8 跑全部前端测试（293 pass），之后 `crapper --use-existing-coverage`，`.tsx` 组件纳入，原始输出 `checks/crapper-ts-hitl-cov.txt`。
+- 本票 HITL 改动的函数和改过的既有函数都低于 10，不需要拆分或补测：
+  - 最高的几个：`run_service_tool` 9.2（加了 keep 分支）、`keep_approved` 8.3、`answer_approval` 8.0、`effective` 7.0、`hand_over`／`claim` 7.0、`still_running` 5.0、`action_text` 5.1；
+  - TS：`terminalControls` 9.0、`approvalStatus` 6.0，组件 `ApprovalActions`／`SaveAsRule` 6.0。
+- 各文件最高值：
+  - Rust：`run_manager/services.rs` 9.2（`run_service_tool`）、`terminal.rs` 9.0（`settled`，票 64 既有）、`store/approvals.rs` 9.0（`revoke_approval`，票 59 既有）、`store/terminals.rs` 9.0（`instance`，既有）、`approvals.rs` 5.0（`extend`）。`run_manager.rs` 最高为 `UiEvent::into_event` 14.3，不是本票改动（票 61），除它之外为 9.0。
+  - TS：`terminalView.ts` 9.0、`approvalView.ts` 6.0、`RunsPanel.tsx` 6.0、`TerminalPanel.tsx` 6.0。
+- 前文「`bbd8ce22` 只量了圈复杂度」一句保留，以本次带覆盖率的测量为准。测后已删除本 worktree 的 `llvm-cov-target`。
+
 **新增残余：** 作业授权依赖的那次 keep 批准只记在内存（`Live.approvals`）。应用重启后作业实例照旧记为丢失，由票 72 核对；`background_job` 表没有记录批准 id。
 
 ## Comments
