@@ -1,0 +1,25 @@
+# 票 70 原生验收的固定对象（2026-11-05T11:09:13Z）；构建提交 221f95ec0fbdbb29cd4f5cedd60dd7b020a501a2；构建后工作区干净（git status --short 只列出本文件自身，即写入时的 1 行）；只做本地构建与 codesign 显示，未运行 security
+## debug 宿主：desktop-check.sh build（前端 build＋durio-supervisor＋durio-desktop --features tauri/custom-protocol）
+a9d5dfb5155aad583f3c47e3745ac549396b5c05044ac4e0d20ce7e913051f7a  target/debug/durio-desktop
+603691cff0e31a80094cf99f9d4acad271b67902bd98c8d03cf997a0a598fb43  target/debug/durio-supervisor
+## 计划与脚本
+a29eb9741bf543594d23f1d2169c0ea0af7bbbed96c8ae55a27ceeab30a8878d  .scratch/durio-macos-v1/deliveries/70-model-send-policy/native-acceptance/README.md
+ba4e6d04a3843b2db3bf8bff80f373fb81b93c46d41da86985228eaf1ea95679  scripts/keychain-acceptance/product-item.sh
+22119af1e94651cc7df8aba4a6c6b48190aa1329f6776f6268aa2c6d457d7812  .scratch/durio-macos-v1/deliveries/50-edit-and-save/scripts/desktop-check.sh
+671a7b6b338f6a0554704480fd26943fad0f3afa6859b9a4e654c77b06f4d8a4  scripts/fake-upstream/serve.mjs
+3e3694d12419c8285574143f2f015ad16ed06c8f7ad862d9ffdca6245b487e91  scripts/fake-upstream/fake-model.mjs
+## codesign -dvvv 的 CDHash 行（-dv 不显示 CDHash）
+target/debug/durio-desktop
+Identifier=durio_desktop-74b1af8d41cba609
+CodeDirectory v=20400 size=559543 flags=0x20002(adhoc,linker-signed) hashes=17482+0 location=embedded
+CandidateCDHash sha256=b8d41861fd0c5e298d205dc692de52763de1b0ef
+CandidateCDHashFull sha256=b8d41861fd0c5e298d205dc692de52763de1b0efa9234f23a41a43bbfba091cc
+CDHash=b8d41861fd0c5e298d205dc692de52763de1b0ef
+TeamIdentifier=not set
+target/debug/durio-supervisor
+Identifier=durio_supervisor-12aa498bdf5f6bea
+CodeDirectory v=20400 size=37562 flags=0x20002(adhoc,linker-signed) hashes=1170+0 location=embedded
+CandidateCDHash sha256=3212cc6d690e4f0ae8982062908b52d5d887376d
+CandidateCDHashFull sha256=3212cc6d690e4f0ae8982062908b52d5d887376d8973c5d18ef65643cf27437f
+CDHash=3212cc6d690e4f0ae8982062908b52d5d887376d
+TeamIdentifier=not set
