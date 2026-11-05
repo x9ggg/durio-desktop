@@ -72,7 +72,15 @@ const COUNTS: [string, Count][] = [
  * usage 各字段：以最终报告为准；最终报告没有的字段显示累计快照里的已知值并标为部分；都没有则「未返回」，不显示为 0。
  * 没有最终报告时说明最终用量未知，不把已知的部分值说成服务商未返回。
  */
-export function usageRows(usage: AttemptUsage): { source: string; rows: [string, string][]; late: string | null } {
+export function usageRows(
+  usage: AttemptUsage,
+  state?: AttemptState,
+): { source: string; rows: [string, string][]; late: string | null } {
+  // 宿主退出时仍在进行的调用（票 71）：usage 没有记录下来，不是服务商未返回。
+  if (state === 'unrecorded') {
+    const source = 'usage 未记录：宿主退出时这次调用仍在进行，不知道服务商是否返回';
+    return { source, rows: COUNTS.map(([label]) => [label, '未知']), late: null };
+  }
   const { finalReport, snapshot } = usage;
   const value = (field: Count) => {
     const final = finalReport?.[field];

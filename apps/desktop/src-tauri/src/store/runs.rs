@@ -472,13 +472,18 @@ fn attempt_row(r: &rusqlite::Row<'_>) -> rusqlite::Result<AttemptView> {
         sent_at,
         http_status,
         ended_at,
-        usage: AttemptUsage {
-            final_report: usage_columns(r, 9)?,
-            snapshot: usage_columns(r, 18)?,
-            late: parsed_json(r.get(25)?)?,
-        },
+        usage: attempt_usage(r)?,
         error: r.get(16)?,
         has_response_record: r.get(17)?,
+    })
+}
+
+/// [`ATTEMPT_SELECT`] 中的最终报告（第 9 列起）、累计快照（第 18 列起）与迟到报告（第 25 列，票 71）。
+fn attempt_usage(r: &rusqlite::Row<'_>) -> rusqlite::Result<AttemptUsage> {
+    Ok(AttemptUsage {
+        final_report: usage_columns(r, 9)?,
+        snapshot: usage_columns(r, 18)?,
+        late: parsed_json(r.get(25)?)?,
     })
 }
 

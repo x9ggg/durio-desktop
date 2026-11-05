@@ -769,7 +769,7 @@ export function Facts({ facts }: { facts: [string, string][] }) {
 function AttemptCard({ attempt }: { attempt: AttemptView }) {
   const [records, setRecords] = useState<AttemptRecords>();
   const [error, setError] = useState<string>();
-  const usage = usageRows(attempt.usage);
+  const usage = usageRows(attempt.usage, attempt.state);
   const open = () =>
     invoke<AttemptRecords>('attempt_records', { attemptId: attempt.id }).then(setRecords, (e) => setError(String(e)));
 

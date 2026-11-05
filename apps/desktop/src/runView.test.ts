@@ -175,6 +175,10 @@ test('票 71: late reports are listed apart as not adopted and change none of th
 test('票 71: a model call left in flight by the last run reads as unrecorded, never as still recording', () => {
   const left = attempt({ state: 'unrecorded', httpStatus: null, endedAt: null, hasResponseRecord: false });
   assert.equal(attemptLabel(left), '未记录：宿主退出时仍在进行，结束事实、响应与 usage 均未知');
+  // 原生观察发现：usage 不是「服务商未返回」，而是没有记录下来。
+  const usage = usageRows(left.usage, left.state);
+  assert.equal(usage.source, 'usage 未记录：宿主退出时这次调用仍在进行，不知道服务商是否返回');
+  assert.ok(usage.rows.every(([, value]) => value === '未知'));
   assert.equal(
     traceState(run({ status: { state: 'failed', stage: 'gateway', detail: 'x' } }), [left]),
     '记录缺口：有模型调用在宿主退出时仍在进行，结束事实未记录',
