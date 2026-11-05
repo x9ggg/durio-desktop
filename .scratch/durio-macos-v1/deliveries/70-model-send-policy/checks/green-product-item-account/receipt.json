@@ -1,0 +1,122 @@
+{
+  "schemaVersion": 1,
+  "root": "/Users/nineofour/.codex/worktrees/durio-p1-t70/Durio-desktop",
+  "git": {
+    "head": "ad9ad560c1f3ba0de4dd8d9b1d4505d4abb7b95b",
+    "branch": "codex/p1-70-model-send-policy"
+  },
+  "node": "v26.8.2",
+  "omittedEnvironment": [
+    "NODE_TEST_CONTEXT"
+  ],
+  "startedAt": "2026-11-05T10:23:36.259Z",
+  "finishedAt": "2026-11-05T10:23:46.529Z",
+  "plan": {
+    "argv": [
+      "apps/desktop/sidecars/node/bin/node",
+      "--test",
+      "--test-reporter=tap",
+      "scripts/keychain-acceptance/keychain-acceptance.test.mjs"
+    ],
+    "parser": "tap",
+    "phase": "green",
+    "inputs": [
+      "scripts/keychain-acceptance"
+    ],
+    "expectedTests": [
+      "the product item helper can be pointed at ticket 70’s item for the whole round",
+      "any other account is refused before the round starts or security runs"
+    ],
+    "timeoutMs": 120000,
+    "environment": "macOS arm64；钉住的 Node；假 security（合成结果），不访问真实钥匙串"
+  },
+  "inputs": {
+    "scripts/keychain-acceptance/keychain-acceptance.test.mjs": "1153c419652cf1e58b2e43669d2e94e40e0d96fc6fb6a2cf9061583db6383a47",
+    "scripts/keychain-acceptance/product-item.sh": "973f0809b44bcffd12b6fa4e930fbe3add4bef5a6850561ec55b450098dface3",
+    "scripts/keychain-acceptance/run-seam-probe.sh": "d13ae0bbd5abae5897de2a8b6cdd0523cf9a842d771a1364497211ceaac60549"
+  },
+  "inputsAfter": {
+    "scripts/keychain-acceptance/keychain-acceptance.test.mjs": "1153c419652cf1e58b2e43669d2e94e40e0d96fc6fb6a2cf9061583db6383a47",
+    "scripts/keychain-acceptance/product-item.sh": "973f0809b44bcffd12b6fa4e930fbe3add4bef5a6850561ec55b450098dface3",
+    "scripts/keychain-acceptance/run-seam-probe.sh": "d13ae0bbd5abae5897de2a8b6cdd0523cf9a842d771a1364497211ceaac60549"
+  },
+  "snapshotError": null,
+  "process": {
+    "exitCode": 1,
+    "signal": null,
+    "timedOut": false,
+    "error": null
+  },
+  "verdict": "TEST_FAILED",
+  "tests": {
+    "the seam probe does nothing without authorization": "passed",
+    "an explicit item-not-found before and after lets the fixed probe run in the login keychain only": "passed",
+    "an existing probe item stops the seam probe before it runs": "passed",
+    "a precheck that ends in an authorization failure (-25293) stops the seam probe and keeps the security output": "passed",
+    "a precheck that ends in a cancelled prompt (-128) stops the seam probe and keeps the security output": "passed",
+    "a precheck that ends in no user interaction allowed (-25308) stops the seam probe and keeps the security output": "passed",
+    "a precheck that ends in a failed unlock stops the seam probe and keeps the security output": "passed",
+    "a precheck that ends in an unknown status stops the seam probe and keeps the security output": "passed",
+    "a precheck that ends in a missing keychain reported with 44 stops the seam probe and keeps the security output": "passed",
+    "a precheck that ends in a 44 without its message stops the seam probe and keeps the security output": "passed",
+    "a probe binary other than the fixed one is not run and nothing is queried": "passed",
+    "a missing login keychain file stops the seam probe before any query": "passed",
+    "an existing output directory stops the seam probe before any query": "passed",
+    "a probe item still there afterwards is reported and left in place": "passed",
+    "a cleanup check that is not an explicit item-not-found leaves cleanup unconfirmed with its output": "passed",
+    "the probe failure is passed on once cleanup is confirmed": "passed",
+    "a synthetic value in the probe output fails the redaction check": "passed",
+    "the product item helper does nothing without authorization": "failed",
+    "precheck accepts only an explicit item-not-found in the login keychain and marks the round": "failed",
+    "precheck stops on an existing product item": "failed",
+    "a product precheck that ends in an authorization failure (-25293) stops and keeps the security output": "failed",
+    "a product precheck that ends in a cancelled prompt (-128) stops and keeps the security output": "failed",
+    "a product precheck that ends in no user interaction allowed (-25308) stops and keeps the security output": "failed",
+    "a product precheck that ends in a failed unlock stops and keeps the security output": "failed",
+    "a product precheck that ends in an unknown status stops and keeps the security output": "failed",
+    "a product precheck that ends in a missing keychain reported with 44 stops and keeps the security output": "failed",
+    "a product precheck that ends in a 44 without its message stops and keeps the security output": "failed",
+    "verify-created needs this round’s precheck": "failed",
+    "verify-created confirms an item in the login keychain created after the precheck": "failed",
+    "an item created before the precheck is not taken as this round’s": "failed",
+    "an item reported from another keychain is not taken as this round’s": "failed",
+    "an item that is still missing is not confirmed as created": "failed",
+    "a creation check that is refused stops and keeps the security output": "failed",
+    "delete is refused until this round’s creation is confirmed": "failed",
+    "delete removes only the confirmed item in the login keychain and confirms it is gone": "failed",
+    "a delete that ends in an authorization failure (-25293) stops without retrying and keeps the security output": "failed",
+    "a delete that ends in a cancelled prompt (-128) stops without retrying and keeps the security output": "failed",
+    "a delete that ends in no user interaction allowed (-25308) stops without retrying and keeps the security output": "failed",
+    "a delete that ends in a failed unlock stops without retrying and keeps the security output": "failed",
+    "a delete that ends in an unknown status stops without retrying and keeps the security output": "failed",
+    "a delete that ends in a missing keychain reported with 44 stops without retrying and keeps the security output": "failed",
+    "a delete that ends in a 44 without its message stops without retrying and keeps the security output": "failed",
+    "a product item still there after delete is reported": "failed",
+    "a check after delete that is not an explicit item-not-found leaves cleanup unconfirmed": "failed",
+    "a confirmed cleanup is not repeated": "failed",
+    "both helpers are interpreted by /bin/sh": "passed",
+    "in the C locale a product precheck that finds nothing exits 0 and names the item and the login keychain": "failed",
+    "in the C locale a product precheck without the login keychain file exits 5 and names the path": "failed",
+    "in the C locale verify-created without this round’s precheck exits 9 and names the marker": "failed",
+    "in the C locale verify-created exits 0 and names the item and its creation time": "failed",
+    "in the C locale an item created before the precheck exits 7 and names its creation time": "failed",
+    "in the C locale delete exits 0 and names the item, and a second delete exits 9": "failed",
+    "in the C locale the seam probe exits 0 after an explicit item-not-found before and after": "passed",
+    "in the C locale the seam probe without the login keychain file exits 5 and names the path": "passed",
+    "in a UTF-8 locale a product precheck that finds nothing exits 0 and names the item and the login keychain": "failed",
+    "in a UTF-8 locale a product precheck without the login keychain file exits 5 and names the path": "failed",
+    "in a UTF-8 locale verify-created without this round’s precheck exits 9 and names the marker": "failed",
+    "in a UTF-8 locale verify-created exits 0 and names the item and its creation time": "failed",
+    "in a UTF-8 locale an item created before the precheck exits 7 and names its creation time": "failed",
+    "in a UTF-8 locale delete exits 0 and names the item, and a second delete exits 9": "failed",
+    "in a UTF-8 locale the seam probe exits 0 after an explicit item-not-found before and after": "passed",
+    "in a UTF-8 locale the seam probe without the login keychain file exits 5 and names the path": "passed",
+    "the product item helper can be pointed at ticket 70’s item for the whole round": "failed",
+    "any other account is refused before the round starts or security runs": "passed"
+  },
+  "artifacts": {
+    "plan.json": "d2759d13a708fbff2e7e07db1e573919ae9d3344c9cc236d4826232b03c95000",
+    "stdout.txt": "9879e62ba1ea1a8f1657c19f47520abec201d00b0a109f7c97f10c11b097a633",
+    "stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  }
+}

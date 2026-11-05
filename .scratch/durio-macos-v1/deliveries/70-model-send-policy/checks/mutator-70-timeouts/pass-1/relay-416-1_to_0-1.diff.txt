@@ -1,0 +1,13 @@
+diff --git a/apps/desktop/src-tauri/src/relay.rs b/apps/desktop/src-tauri/src/relay.rs
+index e701e930..b7b33924 100644
+--- a/apps/desktop/src-tauri/src/relay.rs
++++ b/apps/desktop/src-tauri/src/relay.rs
+@@ -413,7 +413,7 @@ impl Shared {
+                 Some((next, now)) => (attempt, credential) = (next, now),
+                 None => return response,
+             }
+-            retries += 1;
++            retries += 0;
+         }
+     }
+ 

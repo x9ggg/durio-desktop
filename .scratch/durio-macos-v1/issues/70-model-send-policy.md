@@ -12,7 +12,7 @@ GitHub: none
 GitHub last known: not-created
 Sync: pending（仅本地发布；恢复后按真实映射同步正文、父子及阻塞关系）
 Updated: 2026-11-05（实施完成，待协调者整合核对）
-Implementation commits: efdb93f2, 5c36f3ce, 45f9604c；记录见本票最后一个 docs 提交
+Implementation commits: efdb93f2, 5c36f3ce, 45f9604c, 94aba9ea；记录见本票最后一个 docs 提交
 
 父规格：[47：P1 创建并运行](47-p1-create-and-run.md)。沿用其已确认范围、领域契约、验证规则与授权边界；编号为本地编号。
 
@@ -43,7 +43,8 @@ Implementation commits: efdb93f2, 5c36f3ce, 45f9604c；记录见本票最后一�
 
 - `efdb93f2` feat(model)：受理时选用并冻结上游；发送边界重读凭证、核对服务状态；停用／启用／撤权／删除；只在连接从未建立时重试；参数与来源记入 Binding；界面。hook `pnpm check` PASS（`checks/pre-commit-1`）。
 - `5c36f3ce` refactor(model)：把改动函数降到 CRAP < 10，并放宽一处撤权用例的终态断言。其前一次 hook 失败，输出原样保留在 `checks/pre-commit-2`；修正后 PASS（`checks/pre-commit-3`）。
-- `45f9604c` test(model)：补用例杀死修正口径下的 3 个真存活。hook PASS（`checks/pre-commit-4`），这是最终代码提交上的 `pnpm check`。
+- `45f9604c` test(model)：补用例杀死修正口径下的 3 个真存活。hook PASS（`checks/pre-commit-4`）。
+- `94aba9ea` test(model)：把 3 个只靠超时记为 KILLED 的变异改为由断言杀死；`product-item.sh` 增 `DURIO_ACCEPTANCE_ACCOUNT` 白名单及其合成测试。hook PASS（`checks/pre-commit-5`），这是最终代码提交上的 `pnpm check`。
 
 ### 验收项
 
@@ -82,6 +83,11 @@ Implementation commits: efdb93f2, 5c36f3ce, 45f9604c；记录见本票最后一�
 - 其他宿主接口：`RunDeps.model` 改为 `Arc<ModelSources>`，并增 `retry`；`RelayDeps` 去掉固定上游，改为 `sources`、`secrets`、`retry`；`Relay::open_run(run_id, Upstream)`；中继总是启动，accept 循环只持弱引用；`ModelConfig::new(store, Arc<ModelSources>)`。
 - 可能冲突：`run_manager.rs`、`relay.rs`、`store.rs`（迁移），以及上述四个升级用例、`main.rs`、`host.rs`、`test_support.rs`（假上游接受两把合成凭证）、各测试里的 `ProviderBinding` 字面量（新增两个字段）、`packages/protocol/src/index.ts`。
 
+### 设计分歧的裁定与偏差
+
+- 用户裁定（2026-11-05，经协调者 HITL）：Q1–Q3 确认 A，现有实现不改；Q4 记为残留风险，不开票，是否另开票留到 P1 验收之后再定。原文追加在 `design-question.md` 末尾。
+- **偏差**：派发要求先完成不依赖裁定的部分，再交 HITL。实际上 Q1–Q3 在裁定前就已按推荐实现。裁定结论一致，无需返工。
+
 ### TDD 记录与偏差
 
 - RED／GREEN 见 deliveries README 表格。
@@ -100,12 +106,20 @@ Implementation commits: efdb93f2, 5c36f3ce, 45f9604c；记录见本票最后一�
   - 2 个按等价或不可观察处理：`relay.rs:110` 的 `<= → <`（退避带 ±25% 随机，恰好等于总时限的边界无法构造）；`store/runs.rs:778`（损坏 JSON 时转换错误里的列号，没有覆盖，也不改变结果）。
   - KILLED 中有 2 个是变异体编译失败，判为无效：`redact.rs:83`、`:91` 的 `self.0 → self.1`。
   - 另有 3 个因超时记为 KILLED：`relay.rs:108` 的 `/ → *` 和 `:416` 的 `1 → 0` 让退避或重试拉满 20 分钟，是真实的行为变化；`:502` 的 `delete !` 让每次发送都被拒，既有用例 `a_tool_call_proposed_by_a_response_that_could_not_be_saved_is_not_registered` 等待缺口事件时没有时限，因此挂起。
+- **修正口径补齐**（2026-11-05，协调者核对后，`checks/mutator-70-timeouts/`）：
+  - 3 个只因超时记为 KILLED 的变异是 `relay.rs:108 / → *`、`:416 1 → 0`、`:502 delete !`。用票 69 的 `manual.py` 逐个手工施加，测试集与 mutator 相同，各运行 10 分钟上限。
+  - pass-1：三者都 TIMEOUT，compare 为 INVALID，「已杀死」被**证伪**。原因是用例在中继卡住时没有时限：Provider 请求、事件等待都会一直等，次数用例的 20 分钟时限也把「次数不增长」掩盖成长时间重试。
+  - 补测（提交 `94aba9ea`）：relay 测试的 Provider 请求加 60 s 客户端时限，事件等待改为 30 s 时限，次数用例的总时限改为 3 s。
+  - pass-2：三者都在 70 s 内由断言失败杀死，compare KILLED。
+  - 编译失败的 `redact.rs:83`、`:91` 判为无效，不计入 KILLED。
+  - **最终**：有效变异 30 个，28 KILLED（mutator 直接 22 个，手工复核 6 个：3 个原存活加 3 个原超时），2 个按等价存活（`relay.rs:110 <= → <`、`store/runs.rs:778`）。
 - **手工复核**（`checks/manual-mutants/`，`check:evidence compare`）：在同一基线上施加 6 个变异，全部 KILLED。其中 3 个是补用例后的真存活，另 3 个是从工具报 KILLED 中的抽样：`store/model_settings.rs:73`、`run_manager.rs:757`、`redact.rs:84`。
 - **界面 mutator**（`checks/mutator-ts-1/`）：`modelServiceView.ts` 11／11 KILLED。`runView.ts` 有 2 个 `?? → ||` 存活，按等价处理：凭证来源描述不会是空串，设置修订号从 1 起。
 
 ### 未覆盖项、人工／待授权缺口
 
-- **原生界面未验证。** 设置面板读到已保存的设置时会读取命名凭证，也就是真实登录钥匙串；没有设置时面板只显示「未配置」，看不到服务状态和操作按钮。所以在授权内无法有意义地在 Tauri 窗口里核对新按钮。
+- **原生界面验收：已准备，待授权。** 方案见 `deliveries/70-model-send-policy/native-acceptance/README.md`，固定对象见同目录 `pinned-identities.txt`。该方案仿照票 69 的 B，使用合成条目 `durio-acceptance-70` 和假上游 47069，至多发送 3 条消息、产生 1 个上游请求。本轮没有执行，也没有运行任何 `security` 命令。下面一条是原记录：
+- **原生界面未验证（原记录）。** 设置面板读到已保存的设置时会读取命名凭证，也就是真实登录钥匙串；没有设置时面板只显示「未配置」，看不到服务状态和操作按钮。所以在授权内无法有意义地在 Tauri 窗口里核对新按钮。
   - 继续条件：获得读取登录钥匙串的授权，或协调者决定接受视图测试与组件 CRAP 证据。
   - 计划：复用票 50 的 `desktop-check.sh seed/build/launch`，在隔离 HOME 中保存设置（会写钥匙串，须授权），依次点停用、启用、撤销授权、删除，截图核对状态行与说明。
 - 票 15 的其余时限（首字节、流空闲、单 Attempt、全局并发）未实现，见 Q4。
@@ -119,3 +133,4 @@ Implementation commits: efdb93f2, 5c36f3ce, 45f9604c；记录见本票最后一�
 - 2026-11-05：票 69 交接（协调者登记）：接口见票 69 Delivery record「给票 70 的接口」。设置是追加式修订，`revision` 可作 Binding 冻结的配置版本；凭证当前在启动时由 `model_service::select` 读取一次，需移到发送边界按 Binding 记录的引用名重读（`ModelSources.credentials: Arc<dyn CredentialStore>`）；`ProviderBinding.credential_source` 目前是文本。钥匙串接缝已有 `add_else_update`、`open_login_keychain` 注入点；真实钥匙串不在本票授权内，只用合成凭证库与假上游。
 - 2026-11-05：前置 59、69 已关闭，认领实施；本票分支 `codex/p1-70-model-send-policy`。未推送、未写 GitHub。
 - 2026-11-05：实施完成（提交 efdb93f2、5c36f3ce、45f9604c），记录见 Delivery record；设计分歧 Q1–Q4 在交付目录 `design-question.md`。State 保持 open。未推送、未写 GitHub。
+- 2026-11-05：协调者核对后续做（同一分支）：记录用户裁定（Q1–Q3 选 A，Q4 记为残留风险），补齐 3 个超时变异的修正口径复核并补测（`94aba9ea`），准备原生验收方案（只准备、未执行，待授权）。State 保持 open。未推送、未写 GitHub。

@@ -1,0 +1,1254 @@
+TAP version 13
+# Subtest: the seam probe does nothing without authorization
+ok 1 - the seam probe does nothing without authorization
+  ---
+  duration_ms: 9.797209
+  type: 'test'
+  ...
+# Subtest: an explicit item-not-found before and after lets the fixed probe run in the login keychain only
+ok 2 - an explicit item-not-found before and after lets the fixed probe run in the login keychain only
+  ---
+  duration_ms: 1168.297708
+  type: 'test'
+  ...
+# Subtest: an existing probe item stops the seam probe before it runs
+ok 3 - an existing probe item stops the seam probe before it runs
+  ---
+  duration_ms: 275.846125
+  type: 'test'
+  ...
+# Subtest: a precheck that ends in an authorization failure (-25293) stops the seam probe and keeps the security output
+ok 4 - a precheck that ends in an authorization failure (-25293) stops the seam probe and keeps the security output
+  ---
+  duration_ms: 278.08975
+  type: 'test'
+  ...
+# Subtest: a precheck that ends in a cancelled prompt (-128) stops the seam probe and keeps the security output
+ok 5 - a precheck that ends in a cancelled prompt (-128) stops the seam probe and keeps the security output
+  ---
+  duration_ms: 296.988666
+  type: 'test'
+  ...
+# Subtest: a precheck that ends in no user interaction allowed (-25308) stops the seam probe and keeps the security output
+ok 6 - a precheck that ends in no user interaction allowed (-25308) stops the seam probe and keeps the security output
+  ---
+  duration_ms: 275.916375
+  type: 'test'
+  ...
+# Subtest: a precheck that ends in a failed unlock stops the seam probe and keeps the security output
+ok 7 - a precheck that ends in a failed unlock stops the seam probe and keeps the security output
+  ---
+  duration_ms: 367.903333
+  type: 'test'
+  ...
+# Subtest: a precheck that ends in an unknown status stops the seam probe and keeps the security output
+ok 8 - a precheck that ends in an unknown status stops the seam probe and keeps the security output
+  ---
+  duration_ms: 304.517625
+  type: 'test'
+  ...
+# Subtest: a precheck that ends in a missing keychain reported with 44 stops the seam probe and keeps the security output
+ok 9 - a precheck that ends in a missing keychain reported with 44 stops the seam probe and keeps the security output
+  ---
+  duration_ms: 292.101708
+  type: 'test'
+  ...
+# Subtest: a precheck that ends in a 44 without its message stops the seam probe and keeps the security output
+ok 10 - a precheck that ends in a 44 without its message stops the seam probe and keeps the security output
+  ---
+  duration_ms: 279.035084
+  type: 'test'
+  ...
+# Subtest: a probe binary other than the fixed one is not run and nothing is queried
+ok 11 - a probe binary other than the fixed one is not run and nothing is queried
+  ---
+  duration_ms: 33.019459
+  type: 'test'
+  ...
+# Subtest: a missing login keychain file stops the seam probe before any query
+ok 12 - a missing login keychain file stops the seam probe before any query
+  ---
+  duration_ms: 31.4255
+  type: 'test'
+  ...
+# Subtest: an existing output directory stops the seam probe before any query
+ok 13 - an existing output directory stops the seam probe before any query
+  ---
+  duration_ms: 10.195958
+  type: 'test'
+  ...
+# Subtest: a probe item still there afterwards is reported and left in place
+ok 14 - a probe item still there afterwards is reported and left in place
+  ---
+  duration_ms: 1134.819708
+  type: 'test'
+  ...
+# Subtest: a cleanup check that is not an explicit item-not-found leaves cleanup unconfirmed with its output
+ok 15 - a cleanup check that is not an explicit item-not-found leaves cleanup unconfirmed with its output
+  ---
+  duration_ms: 859.044542
+  type: 'test'
+  ...
+# Subtest: the probe failure is passed on once cleanup is confirmed
+ok 16 - the probe failure is passed on once cleanup is confirmed
+  ---
+  duration_ms: 1093.903459
+  type: 'test'
+  ...
+# Subtest: a synthetic value in the probe output fails the redaction check
+ok 17 - a synthetic value in the probe output fails the redaction check
+  ---
+  duration_ms: 625.610083
+  type: 'test'
+  ...
+# Subtest: the product item helper does nothing without authorization
+not ok 18 - the product item helper does nothing without authorization
+  ---
+  duration_ms: 12.84275
+  type: 'test'
+  location: '/Users/nineofour/.codex/worktrees/durio-p1-t70/Durio-desktop/scripts/keychain-acceptance/keychain-acceptance.test.mjs:246:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    precheck
+    
+    64 !== 2
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 2
+  actual: 64
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-t70/Durio-desktop/scripts/keychain-acceptance/keychain-acceptance.test.mjs:250:12)
+    Test.runInAsyncScope (node:async_hooks:226:14)
+    Test.run (node:internal/test_runner/test:1402:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+    Test.postRun (node:internal/test_runner/test:1542:19)
+    Test.run (node:internal/test_runner/test:1467:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+# Subtest: precheck accepts only an explicit item-not-found in the login keychain and marks the round
+not ok 19 - precheck accepts only an explicit item-not-found in the login keychain and marks the round
+  ---
+  duration_ms: 7.002625
+  type: 'test'
+  location: '/Users/nineofour/.codex/worktrees/durio-p1-t70/Durio-desktop/scripts/keychain-acceptance/keychain-acceptance.test.mjs:255:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    只接受 durio-acceptance-69 或 durio-acceptance-70：
+    
+    
+    64 !== 0
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 0
+  actual: 64
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-t70/Durio-desktop/scripts/keychain-acceptance/keychain-acceptance.test.mjs:260:10)
+    Test.runInAsyncScope (node:async_hooks:226:14)
+    Test.run (node:internal/test_runner/test:1402:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+    Test.postRun (node:internal/test_runner/test:1542:19)
+    Test.run (node:internal/test_runner/test:1467:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+# Subtest: precheck stops on an existing product item
+not ok 20 - precheck stops on an existing product item
+  ---
+  duration_ms: 14.404417
+  type: 'test'
+  location: '/Users/nineofour/.codex/worktrees/durio-p1-t70/Durio-desktop/scripts/keychain-acceptance/keychain-acceptance.test.mjs:265:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    
+    64 !== 3
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 3
+  actual: 64
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-t70/Durio-desktop/scripts/keychain-acceptance/keychain-acceptance.test.mjs:269:10)
+    Test.runInAsyncScope (node:async_hooks:226:14)
+    Test.run (node:internal/test_runner/test:1402:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+    Test.postRun (node:internal/test_runner/test:1542:19)
+    Test.run (node:internal/test_runner/test:1467:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+# Subtest: a product precheck that ends in an authorization failure (-25293) stops and keeps the security output
+not ok 21 - a product precheck that ends in an authorization failure (-25293) stops and keeps the security output
+  ---
+  duration_ms: 7.635666
+  type: 'test'
+  location: '/Users/nineofour/.codex/worktrees/durio-p1-t70/Durio-desktop/scripts/keychain-acceptance/keychain-acceptance.test.mjs:274:3'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    
+    64 !== 6
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 6
+  actual: 64
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-t70/Durio-desktop/scripts/keychain-acceptance/keychain-acceptance.test.mjs:278:12)
+    Test.runInAsyncScope (node:async_hooks:226:14)
+    Test.run (node:internal/test_runner/test:1402:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+    Test.postRun (node:internal/test_runner/test:1542:19)
+    Test.run (node:internal/test_runner/test:1467:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+# Subtest: a product precheck that ends in a cancelled prompt (-128) stops and keeps the security output
+not ok 22 - a product precheck that ends in a cancelled prompt (-128) stops and keeps the security output
+  ---
+  duration_ms: 12.691333
+  type: 'test'
+  location: '/Users/nineofour/.codex/worktrees/durio-p1-t70/Durio-desktop/scripts/keychain-acceptance/keychain-acceptance.test.mjs:274:3'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    
+    64 !== 6
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 6
+  actual: 64
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-t70/Durio-desktop/scripts/keychain-acceptance/keychain-acceptance.test.mjs:278:12)
+    Test.runInAsyncScope (node:async_hooks:226:14)
+    Test.run (node:internal/test_runner/test:1402:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+    Test.postRun (node:internal/test_runner/test:1542:19)
+    Test.run (node:internal/test_runner/test:1467:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+# Subtest: a product precheck that ends in no user interaction allowed (-25308) stops and keeps the security output
+not ok 23 - a product precheck that ends in no user interaction allowed (-25308) stops and keeps the security output
+  ---
+  duration_ms: 10.593709
+  type: 'test'
+  location: '/Users/nineofour/.codex/worktrees/durio-p1-t70/Durio-desktop/scripts/keychain-acceptance/keychain-acceptance.test.mjs:274:3'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    
+    64 !== 6
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 6
+  actual: 64
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-t70/Durio-desktop/scripts/keychain-acceptance/keychain-acceptance.test.mjs:278:12)
+    Test.runInAsyncScope (node:async_hooks:226:14)
+    Test.run (node:internal/test_runner/test:1402:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+    Test.postRun (node:internal/test_runner/test:1542:19)
+    Test.run (node:internal/test_runner/test:1467:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+# Subtest: a product precheck that ends in a failed unlock stops and keeps the security output
+not ok 24 - a product precheck that ends in a failed unlock stops and keeps the security output
+  ---
+  duration_ms: 10.67825
+  type: 'test'
+  location: '/Users/nineofour/.codex/worktrees/durio-p1-t70/Durio-desktop/scripts/keychain-acceptance/keychain-acceptance.test.mjs:274:3'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    
+    64 !== 6
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 6
+  actual: 64
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-t70/Durio-desktop/scripts/keychain-acceptance/keychain-acceptance.test.mjs:278:12)
+    Test.runInAsyncScope (node:async_hooks:226:14)
+    Test.run (node:internal/test_runner/test:1402:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+    Test.postRun (node:internal/test_runner/test:1542:19)
+    Test.run (node:internal/test_runner/test:1467:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+# Subtest: a product precheck that ends in an unknown status stops and keeps the security output
+not ok 25 - a product precheck that ends in an unknown status stops and keeps the security output
+  ---
+  duration_ms: 6.511916
+  type: 'test'
+  location: '/Users/nineofour/.codex/worktrees/durio-p1-t70/Durio-desktop/scripts/keychain-acceptance/keychain-acceptance.test.mjs:274:3'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    
+    64 !== 6
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 6
+  actual: 64
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-t70/Durio-desktop/scripts/keychain-acceptance/keychain-acceptance.test.mjs:278:12)
+    Test.runInAsyncScope (node:async_hooks:226:14)
+    Test.run (node:internal/test_runner/test:1402:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+    Test.postRun (node:internal/test_runner/test:1542:19)
+    Test.run (node:internal/test_runner/test:1467:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+# Subtest: a product precheck that ends in a missing keychain reported with 44 stops and keeps the security output
+not ok 26 - a product precheck that ends in a missing keychain reported with 44 stops and keeps the security output
+  ---
+  duration_ms: 6.359833
+  type: 'test'
+  location: '/Users/nineofour/.codex/worktrees/durio-p1-t70/Durio-desktop/scripts/keychain-acceptance/keychain-acceptance.test.mjs:274:3'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    
+    64 !== 6
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 6
+  actual: 64
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-t70/Durio-desktop/scripts/keychain-acceptance/keychain-acceptance.test.mjs:278:12)
+    Test.runInAsyncScope (node:async_hooks:226:14)
+    Test.run (node:internal/test_runner/test:1402:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+    Test.postRun (node:internal/test_runner/test:1542:19)
+    Test.run (node:internal/test_runner/test:1467:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+# Subtest: a product precheck that ends in a 44 without its message stops and keeps the security output
+not ok 27 - a product precheck that ends in a 44 without its message stops and keeps the security output
+  ---
+  duration_ms: 6.534209
+  type: 'test'
+  location: '/Users/nineofour/.codex/worktrees/durio-p1-t70/Durio-desktop/scripts/keychain-acceptance/keychain-acceptance.test.mjs:274:3'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    
+    64 !== 6
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 6
+  actual: 64
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-t70/Durio-desktop/scripts/keychain-acceptance/keychain-acceptance.test.mjs:278:12)
+    Test.runInAsyncScope (node:async_hooks:226:14)
+    Test.run (node:internal/test_runner/test:1402:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+    Test.postRun (node:internal/test_runner/test:1542:19)
+    Test.run (node:internal/test_runner/test:1467:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+# Subtest: verify-created needs this round’s precheck
+not ok 28 - verify-created needs this round’s precheck
+  ---
+  duration_ms: 11.071291
+  type: 'test'
+  location: '/Users/nineofour/.codex/worktrees/durio-p1-t70/Durio-desktop/scripts/keychain-acceptance/keychain-acceptance.test.mjs:292:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    
+    64 !== 9
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 9
+  actual: 64
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-t70/Durio-desktop/scripts/keychain-acceptance/keychain-acceptance.test.mjs:295:10)
+    Test.runInAsyncScope (node:async_hooks:226:14)
+    Test.run (node:internal/test_runner/test:1402:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+    Test.postRun (node:internal/test_runner/test:1542:19)
+    Test.run (node:internal/test_runner/test:1467:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+# Subtest: verify-created confirms an item in the login keychain created after the precheck
+not ok 29 - verify-created confirms an item in the login keychain created after the precheck
+  ---
+  duration_ms: 6.875167
+  type: 'test'
+  location: '/Users/nineofour/.codex/worktrees/durio-p1-t70/Durio-desktop/scripts/keychain-acceptance/keychain-acceptance.test.mjs:299:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    
+    64 !== 0
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 0
+  actual: 64
+  operator: 'strictEqual'
+  stack: |-
+    afterPrecheck (file:///Users/nineofour/.codex/worktrees/durio-p1-t70/Durio-desktop/scripts/keychain-acceptance/keychain-acceptance.test.mjs:288:10)
+    TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-t70/Durio-desktop/scripts/keychain-acceptance/keychain-acceptance.test.mjs:301:17)
+    Test.runInAsyncScope (node:async_hooks:226:14)
+    Test.run (node:internal/test_runner/test:1402:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+    Test.postRun (node:internal/test_runner/test:1542:19)
+    Test.run (node:internal/test_runner/test:1467:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+# Subtest: an item created before the precheck is not taken as this round’s
+not ok 30 - an item created before the precheck is not taken as this round’s
+  ---
+  duration_ms: 9.371417
+  type: 'test'
+  location: '/Users/nineofour/.codex/worktrees/durio-p1-t70/Durio-desktop/scripts/keychain-acceptance/keychain-acceptance.test.mjs:309:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    
+    64 !== 0
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 0
+  actual: 64
+  operator: 'strictEqual'
+  stack: |-
+    afterPrecheck (file:///Users/nineofour/.codex/worktrees/durio-p1-t70/Durio-desktop/scripts/keychain-acceptance/keychain-acceptance.test.mjs:288:10)
+    TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-t70/Durio-desktop/scripts/keychain-acceptance/keychain-acceptance.test.mjs:311:17)
+    Test.runInAsyncScope (node:async_hooks:226:14)
+    Test.run (node:internal/test_runner/test:1402:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+    Test.postRun (node:internal/test_runner/test:1542:19)
+    Test.run (node:internal/test_runner/test:1467:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+# Subtest: an item reported from another keychain is not taken as this round’s
+not ok 31 - an item reported from another keychain is not taken as this round’s
+  ---
+  duration_ms: 7.6475
+  type: 'test'
+  location: '/Users/nineofour/.codex/worktrees/durio-p1-t70/Durio-desktop/scripts/keychain-acceptance/keychain-acceptance.test.mjs:316:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    
+    64 !== 0
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 0
+  actual: 64
+  operator: 'strictEqual'
+  stack: |-
+    afterPrecheck (file:///Users/nineofour/.codex/worktrees/durio-p1-t70/Durio-desktop/scripts/keychain-acceptance/keychain-acceptance.test.mjs:288:10)
+    TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-t70/Durio-desktop/scripts/keychain-acceptance/keychain-acceptance.test.mjs:318:17)
+    Test.runInAsyncScope (node:async_hooks:226:14)
+    Test.run (node:internal/test_runner/test:1402:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+    Test.postRun (node:internal/test_runner/test:1542:19)
+    Test.run (node:internal/test_runner/test:1467:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+# Subtest: an item that is still missing is not confirmed as created
+not ok 32 - an item that is still missing is not confirmed as created
+  ---
+  duration_ms: 6.269958
+  type: 'test'
+  location: '/Users/nineofour/.codex/worktrees/durio-p1-t70/Durio-desktop/scripts/keychain-acceptance/keychain-acceptance.test.mjs:322:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    
+    64 !== 0
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 0
+  actual: 64
+  operator: 'strictEqual'
+  stack: |-
+    afterPrecheck (file:///Users/nineofour/.codex/worktrees/durio-p1-t70/Durio-desktop/scripts/keychain-acceptance/keychain-acceptance.test.mjs:288:10)
+    TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-t70/Durio-desktop/scripts/keychain-acceptance/keychain-acceptance.test.mjs:324:17)
+    Test.runInAsyncScope (node:async_hooks:226:14)
+    Test.run (node:internal/test_runner/test:1402:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+    Test.postRun (node:internal/test_runner/test:1542:19)
+    Test.run (node:internal/test_runner/test:1467:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+# Subtest: a creation check that is refused stops and keeps the security output
+not ok 33 - a creation check that is refused stops and keeps the security output
+  ---
+  duration_ms: 6.727708
+  type: 'test'
+  location: '/Users/nineofour/.codex/worktrees/durio-p1-t70/Durio-desktop/scripts/keychain-acceptance/keychain-acceptance.test.mjs:328:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    
+    64 !== 0
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 0
+  actual: 64
+  operator: 'strictEqual'
+  stack: |-
+    afterPrecheck (file:///Users/nineofour/.codex/worktrees/durio-p1-t70/Durio-desktop/scripts/keychain-acceptance/keychain-acceptance.test.mjs:288:10)
+    TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-t70/Durio-desktop/scripts/keychain-acceptance/keychain-acceptance.test.mjs:331:17)
+    Test.runInAsyncScope (node:async_hooks:226:14)
+    Test.run (node:internal/test_runner/test:1402:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+    Test.postRun (node:internal/test_runner/test:1542:19)
+    Test.run (node:internal/test_runner/test:1467:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+# Subtest: delete is refused until this round’s creation is confirmed
+not ok 34 - delete is refused until this round’s creation is confirmed
+  ---
+  duration_ms: 10.106042
+  type: 'test'
+  location: '/Users/nineofour/.codex/worktrees/durio-p1-t70/Durio-desktop/scripts/keychain-acceptance/keychain-acceptance.test.mjs:336:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    
+    64 !== 0
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 0
+  actual: 64
+  operator: 'strictEqual'
+  stack: |-
+    afterPrecheck (file:///Users/nineofour/.codex/worktrees/durio-p1-t70/Durio-desktop/scripts/keychain-acceptance/keychain-acceptance.test.mjs:288:10)
+    TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-t70/Durio-desktop/scripts/keychain-acceptance/keychain-acceptance.test.mjs:338:17)
+    Test.runInAsyncScope (node:async_hooks:226:14)
+    Test.run (node:internal/test_runner/test:1402:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+    Test.postRun (node:internal/test_runner/test:1542:19)
+    Test.run (node:internal/test_runner/test:1467:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+# Subtest: delete removes only the confirmed item in the login keychain and confirms it is gone
+not ok 35 - delete removes only the confirmed item in the login keychain and confirms it is gone
+  ---
+  duration_ms: 12.032
+  type: 'test'
+  location: '/Users/nineofour/.codex/worktrees/durio-p1-t70/Durio-desktop/scripts/keychain-acceptance/keychain-acceptance.test.mjs:350:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    
+    64 !== 0
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 0
+  actual: 64
+  operator: 'strictEqual'
+  stack: |-
+    afterPrecheck (file:///Users/nineofour/.codex/worktrees/durio-p1-t70/Durio-desktop/scripts/keychain-acceptance/keychain-acceptance.test.mjs:288:10)
+    afterCreation (file:///Users/nineofour/.codex/worktrees/durio-p1-t70/Durio-desktop/scripts/keychain-acceptance/keychain-acceptance.test.mjs:345:17)
+    TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-t70/Durio-desktop/scripts/keychain-acceptance/keychain-acceptance.test.mjs:352:17)
+    Test.runInAsyncScope (node:async_hooks:226:14)
+    Test.run (node:internal/test_runner/test:1402:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+    Test.postRun (node:internal/test_runner/test:1542:19)
+    Test.run (node:internal/test_runner/test:1467:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+# Subtest: a delete that ends in an authorization failure (-25293) stops without retrying and keeps the security output
+not ok 36 - a delete that ends in an authorization failure (-25293) stops without retrying and keeps the security output
+  ---
+  duration_ms: 7.836875
+  type: 'test'
+  location: '/Users/nineofour/.codex/worktrees/durio-p1-t70/Durio-desktop/scripts/keychain-acceptance/keychain-acceptance.test.mjs:363:3'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    
+    64 !== 0
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 0
+  actual: 64
+  operator: 'strictEqual'
+  stack: |-
+    afterPrecheck (file:///Users/nineofour/.codex/worktrees/durio-p1-t70/Durio-desktop/scripts/keychain-acceptance/keychain-acceptance.test.mjs:288:10)
+    afterCreation (file:///Users/nineofour/.codex/worktrees/durio-p1-t70/Durio-desktop/scripts/keychain-acceptance/keychain-acceptance.test.mjs:345:17)
+    TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-t70/Durio-desktop/scripts/keychain-acceptance/keychain-acceptance.test.mjs:365:19)
+    Test.runInAsyncScope (node:async_hooks:226:14)
+    Test.run (node:internal/test_runner/test:1402:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+    Test.postRun (node:internal/test_runner/test:1542:19)
+    Test.run (node:internal/test_runner/test:1467:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+# Subtest: a delete that ends in a cancelled prompt (-128) stops without retrying and keeps the security output
+not ok 37 - a delete that ends in a cancelled prompt (-128) stops without retrying and keeps the security output
+  ---
+  duration_ms: 15.478208
+  type: 'test'
+  location: '/Users/nineofour/.codex/worktrees/durio-p1-t70/Durio-desktop/scripts/keychain-acceptance/keychain-acceptance.test.mjs:363:3'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    
+    64 !== 0
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 0
+  actual: 64
+  operator: 'strictEqual'
+  stack: |-
+    afterPrecheck (file:///Users/nineofour/.codex/worktrees/durio-p1-t70/Durio-desktop/scripts/keychain-acceptance/keychain-acceptance.test.mjs:288:10)
+    afterCreation (file:///Users/nineofour/.codex/worktrees/durio-p1-t70/Durio-desktop/scripts/keychain-acceptance/keychain-acceptance.test.mjs:345:17)
+    TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-t70/Durio-desktop/scripts/keychain-acceptance/keychain-acceptance.test.mjs:365:19)
+    Test.runInAsyncScope (node:async_hooks:226:14)
+    Test.run (node:internal/test_runner/test:1402:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+    Test.postRun (node:internal/test_runner/test:1542:19)
+    Test.run (node:internal/test_runner/test:1467:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+# Subtest: a delete that ends in no user interaction allowed (-25308) stops without retrying and keeps the security output
+not ok 38 - a delete that ends in no user interaction allowed (-25308) stops without retrying and keeps the security output
+  ---
+  duration_ms: 6.507583
+  type: 'test'
+  location: '/Users/nineofour/.codex/worktrees/durio-p1-t70/Durio-desktop/scripts/keychain-acceptance/keychain-acceptance.test.mjs:363:3'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    
+    64 !== 0
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 0
+  actual: 64
+  operator: 'strictEqual'
+  stack: |-
+    afterPrecheck (file:///Users/nineofour/.codex/worktrees/durio-p1-t70/Durio-desktop/scripts/keychain-acceptance/keychain-acceptance.test.mjs:288:10)
+    afterCreation (file:///Users/nineofour/.codex/worktrees/durio-p1-t70/Durio-desktop/scripts/keychain-acceptance/keychain-acceptance.test.mjs:345:17)
+    TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-t70/Durio-desktop/scripts/keychain-acceptance/keychain-acceptance.test.mjs:365:19)
+    Test.runInAsyncScope (node:async_hooks:226:14)
+    Test.run (node:internal/test_runner/test:1402:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+    Test.postRun (node:internal/test_runner/test:1542:19)
+    Test.run (node:internal/test_runner/test:1467:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+# Subtest: a delete that ends in a failed unlock stops without retrying and keeps the security output
+not ok 39 - a delete that ends in a failed unlock stops without retrying and keeps the security output
+  ---
+  duration_ms: 6.814208
+  type: 'test'
+  location: '/Users/nineofour/.codex/worktrees/durio-p1-t70/Durio-desktop/scripts/keychain-acceptance/keychain-acceptance.test.mjs:363:3'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    
+    64 !== 0
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 0
+  actual: 64
+  operator: 'strictEqual'
+  stack: |-
+    afterPrecheck (file:///Users/nineofour/.codex/worktrees/durio-p1-t70/Durio-desktop/scripts/keychain-acceptance/keychain-acceptance.test.mjs:288:10)
+    afterCreation (file:///Users/nineofour/.codex/worktrees/durio-p1-t70/Durio-desktop/scripts/keychain-acceptance/keychain-acceptance.test.mjs:345:17)
+    TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-t70/Durio-desktop/scripts/keychain-acceptance/keychain-acceptance.test.mjs:365:19)
+    Test.runInAsyncScope (node:async_hooks:226:14)
+    Test.run (node:internal/test_runner/test:1402:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+    Test.postRun (node:internal/test_runner/test:1542:19)
+    Test.run (node:internal/test_runner/test:1467:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+# Subtest: a delete that ends in an unknown status stops without retrying and keeps the security output
+not ok 40 - a delete that ends in an unknown status stops without retrying and keeps the security output
+  ---
+  duration_ms: 8.808083
+  type: 'test'
+  location: '/Users/nineofour/.codex/worktrees/durio-p1-t70/Durio-desktop/scripts/keychain-acceptance/keychain-acceptance.test.mjs:363:3'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    
+    64 !== 0
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 0
+  actual: 64
+  operator: 'strictEqual'
+  stack: |-
+    afterPrecheck (file:///Users/nineofour/.codex/worktrees/durio-p1-t70/Durio-desktop/scripts/keychain-acceptance/keychain-acceptance.test.mjs:288:10)
+    afterCreation (file:///Users/nineofour/.codex/worktrees/durio-p1-t70/Durio-desktop/scripts/keychain-acceptance/keychain-acceptance.test.mjs:345:17)
+    TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-t70/Durio-desktop/scripts/keychain-acceptance/keychain-acceptance.test.mjs:365:19)
+    Test.runInAsyncScope (node:async_hooks:226:14)
+    Test.run (node:internal/test_runner/test:1402:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+    Test.postRun (node:internal/test_runner/test:1542:19)
+    Test.run (node:internal/test_runner/test:1467:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+# Subtest: a delete that ends in a missing keychain reported with 44 stops without retrying and keeps the security output
+not ok 41 - a delete that ends in a missing keychain reported with 44 stops without retrying and keeps the security output
+  ---
+  duration_ms: 6.95475
+  type: 'test'
+  location: '/Users/nineofour/.codex/worktrees/durio-p1-t70/Durio-desktop/scripts/keychain-acceptance/keychain-acceptance.test.mjs:363:3'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    
+    64 !== 0
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 0
+  actual: 64
+  operator: 'strictEqual'
+  stack: |-
+    afterPrecheck (file:///Users/nineofour/.codex/worktrees/durio-p1-t70/Durio-desktop/scripts/keychain-acceptance/keychain-acceptance.test.mjs:288:10)
+    afterCreation (file:///Users/nineofour/.codex/worktrees/durio-p1-t70/Durio-desktop/scripts/keychain-acceptance/keychain-acceptance.test.mjs:345:17)
+    TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-t70/Durio-desktop/scripts/keychain-acceptance/keychain-acceptance.test.mjs:365:19)
+    Test.runInAsyncScope (node:async_hooks:226:14)
+    Test.run (node:internal/test_runner/test:1402:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+    Test.postRun (node:internal/test_runner/test:1542:19)
+    Test.run (node:internal/test_runner/test:1467:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+# Subtest: a delete that ends in a 44 without its message stops without retrying and keeps the security output
+not ok 42 - a delete that ends in a 44 without its message stops without retrying and keeps the security output
+  ---
+  duration_ms: 7.332541
+  type: 'test'
+  location: '/Users/nineofour/.codex/worktrees/durio-p1-t70/Durio-desktop/scripts/keychain-acceptance/keychain-acceptance.test.mjs:363:3'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    
+    64 !== 0
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 0
+  actual: 64
+  operator: 'strictEqual'
+  stack: |-
+    afterPrecheck (file:///Users/nineofour/.codex/worktrees/durio-p1-t70/Durio-desktop/scripts/keychain-acceptance/keychain-acceptance.test.mjs:288:10)
+    afterCreation (file:///Users/nineofour/.codex/worktrees/durio-p1-t70/Durio-desktop/scripts/keychain-acceptance/keychain-acceptance.test.mjs:345:17)
+    TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-t70/Durio-desktop/scripts/keychain-acceptance/keychain-acceptance.test.mjs:365:19)
+    Test.runInAsyncScope (node:async_hooks:226:14)
+    Test.run (node:internal/test_runner/test:1402:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+    Test.postRun (node:internal/test_runner/test:1542:19)
+    Test.run (node:internal/test_runner/test:1467:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+# Subtest: a product item still there after delete is reported
+not ok 43 - a product item still there after delete is reported
+  ---
+  duration_ms: 14.778333
+  type: 'test'
+  location: '/Users/nineofour/.codex/worktrees/durio-p1-t70/Durio-desktop/scripts/keychain-acceptance/keychain-acceptance.test.mjs:373:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    
+    64 !== 0
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 0
+  actual: 64
+  operator: 'strictEqual'
+  stack: |-
+    afterPrecheck (file:///Users/nineofour/.codex/worktrees/durio-p1-t70/Durio-desktop/scripts/keychain-acceptance/keychain-acceptance.test.mjs:288:10)
+    afterCreation (file:///Users/nineofour/.codex/worktrees/durio-p1-t70/Durio-desktop/scripts/keychain-acceptance/keychain-acceptance.test.mjs:345:17)
+    TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-t70/Durio-desktop/scripts/keychain-acceptance/keychain-acceptance.test.mjs:375:17)
+    Test.runInAsyncScope (node:async_hooks:226:14)
+    Test.run (node:internal/test_runner/test:1402:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+    Test.postRun (node:internal/test_runner/test:1542:19)
+    Test.run (node:internal/test_runner/test:1467:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+# Subtest: a check after delete that is not an explicit item-not-found leaves cleanup unconfirmed
+not ok 44 - a check after delete that is not an explicit item-not-found leaves cleanup unconfirmed
+  ---
+  duration_ms: 7.091625
+  type: 'test'
+  location: '/Users/nineofour/.codex/worktrees/durio-p1-t70/Durio-desktop/scripts/keychain-acceptance/keychain-acceptance.test.mjs:380:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    
+    64 !== 0
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 0
+  actual: 64
+  operator: 'strictEqual'
+  stack: |-
+    afterPrecheck (file:///Users/nineofour/.codex/worktrees/durio-p1-t70/Durio-desktop/scripts/keychain-acceptance/keychain-acceptance.test.mjs:288:10)
+    afterCreation (file:///Users/nineofour/.codex/worktrees/durio-p1-t70/Durio-desktop/scripts/keychain-acceptance/keychain-acceptance.test.mjs:345:17)
+    TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-t70/Durio-desktop/scripts/keychain-acceptance/keychain-acceptance.test.mjs:383:17)
+    Test.runInAsyncScope (node:async_hooks:226:14)
+    Test.run (node:internal/test_runner/test:1402:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+    Test.postRun (node:internal/test_runner/test:1542:19)
+    Test.run (node:internal/test_runner/test:1467:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+# Subtest: a confirmed cleanup is not repeated
+not ok 45 - a confirmed cleanup is not repeated
+  ---
+  duration_ms: 7.260458
+  type: 'test'
+  location: '/Users/nineofour/.codex/worktrees/durio-p1-t70/Durio-desktop/scripts/keychain-acceptance/keychain-acceptance.test.mjs:389:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    
+    64 !== 0
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 0
+  actual: 64
+  operator: 'strictEqual'
+  stack: |-
+    afterPrecheck (file:///Users/nineofour/.codex/worktrees/durio-p1-t70/Durio-desktop/scripts/keychain-acceptance/keychain-acceptance.test.mjs:288:10)
+    afterCreation (file:///Users/nineofour/.codex/worktrees/durio-p1-t70/Durio-desktop/scripts/keychain-acceptance/keychain-acceptance.test.mjs:345:17)
+    TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-t70/Durio-desktop/scripts/keychain-acceptance/keychain-acceptance.test.mjs:391:17)
+    Test.runInAsyncScope (node:async_hooks:226:14)
+    Test.run (node:internal/test_runner/test:1402:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+    Test.postRun (node:internal/test_runner/test:1542:19)
+    Test.run (node:internal/test_runner/test:1467:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+# Subtest: both helpers are interpreted by /bin/sh
+ok 46 - both helpers are interpreted by /bin/sh
+  ---
+  duration_ms: 0.21775
+  type: 'test'
+  ...
+# Subtest: in the C locale a product precheck that finds nothing exits 0 and names the item and the login keychain
+not ok 47 - in the C locale a product precheck that finds nothing exits 0 and names the item and the login keychain
+  ---
+  duration_ms: 6.951416
+  type: 'test'
+  location: '/Users/nineofour/.codex/worktrees/durio-p1-t70/Durio-desktop/scripts/keychain-acceptance/keychain-acceptance.test.mjs:413:3'
+  failureType: 'testCodeFailure'
+  error: |-
+    只接受 durio-acceptance-69 或 durio-acceptance-70：
+    
+    
+    64 !== 0
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 0
+  actual: 64
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-t70/Durio-desktop/scripts/keychain-acceptance/keychain-acceptance.test.mjs:417:12)
+    Test.runInAsyncScope (node:async_hooks:226:14)
+    Test.run (node:internal/test_runner/test:1402:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+    Test.postRun (node:internal/test_runner/test:1542:19)
+    Test.run (node:internal/test_runner/test:1467:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+# Subtest: in the C locale a product precheck without the login keychain file exits 5 and names the path
+not ok 48 - in the C locale a product precheck without the login keychain file exits 5 and names the path
+  ---
+  duration_ms: 6.1405
+  type: 'test'
+  location: '/Users/nineofour/.codex/worktrees/durio-p1-t70/Durio-desktop/scripts/keychain-acceptance/keychain-acceptance.test.mjs:421:3'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    
+    64 !== 5
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 5
+  actual: 64
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-t70/Durio-desktop/scripts/keychain-acceptance/keychain-acceptance.test.mjs:425:12)
+    Test.runInAsyncScope (node:async_hooks:226:14)
+    Test.run (node:internal/test_runner/test:1402:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+    Test.postRun (node:internal/test_runner/test:1542:19)
+    Test.run (node:internal/test_runner/test:1467:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+# Subtest: in the C locale verify-created without this round’s precheck exits 9 and names the marker
+not ok 49 - in the C locale verify-created without this round’s precheck exits 9 and names the marker
+  ---
+  duration_ms: 6.800041
+  type: 'test'
+  location: '/Users/nineofour/.codex/worktrees/durio-p1-t70/Durio-desktop/scripts/keychain-acceptance/keychain-acceptance.test.mjs:429:3'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    
+    64 !== 9
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 9
+  actual: 64
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-t70/Durio-desktop/scripts/keychain-acceptance/keychain-acceptance.test.mjs:432:12)
+    Test.runInAsyncScope (node:async_hooks:226:14)
+    Test.run (node:internal/test_runner/test:1402:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+    Test.postRun (node:internal/test_runner/test:1542:19)
+    Test.run (node:internal/test_runner/test:1467:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+# Subtest: in the C locale verify-created exits 0 and names the item and its creation time
+not ok 50 - in the C locale verify-created exits 0 and names the item and its creation time
+  ---
+  duration_ms: 7.828916
+  type: 'test'
+  location: '/Users/nineofour/.codex/worktrees/durio-p1-t70/Durio-desktop/scripts/keychain-acceptance/keychain-acceptance.test.mjs:436:3'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    
+    64 !== 0
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 0
+  actual: 64
+  operator: 'strictEqual'
+  stack: |-
+    afterPrecheck (file:///Users/nineofour/.codex/worktrees/durio-p1-t70/Durio-desktop/scripts/keychain-acceptance/keychain-acceptance.test.mjs:288:10)
+    TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-t70/Durio-desktop/scripts/keychain-acceptance/keychain-acceptance.test.mjs:438:19)
+    Test.runInAsyncScope (node:async_hooks:226:14)
+    Test.run (node:internal/test_runner/test:1402:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+    Test.postRun (node:internal/test_runner/test:1542:19)
+    Test.run (node:internal/test_runner/test:1467:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+# Subtest: in the C locale an item created before the precheck exits 7 and names its creation time
+not ok 51 - in the C locale an item created before the precheck exits 7 and names its creation time
+  ---
+  duration_ms: 10.747667
+  type: 'test'
+  location: '/Users/nineofour/.codex/worktrees/durio-p1-t70/Durio-desktop/scripts/keychain-acceptance/keychain-acceptance.test.mjs:444:3'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    
+    64 !== 0
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 0
+  actual: 64
+  operator: 'strictEqual'
+  stack: |-
+    afterPrecheck (file:///Users/nineofour/.codex/worktrees/durio-p1-t70/Durio-desktop/scripts/keychain-acceptance/keychain-acceptance.test.mjs:288:10)
+    TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-t70/Durio-desktop/scripts/keychain-acceptance/keychain-acceptance.test.mjs:446:19)
+    Test.runInAsyncScope (node:async_hooks:226:14)
+    Test.run (node:internal/test_runner/test:1402:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+    Test.postRun (node:internal/test_runner/test:1542:19)
+    Test.run (node:internal/test_runner/test:1467:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+# Subtest: in the C locale delete exits 0 and names the item, and a second delete exits 9
+not ok 52 - in the C locale delete exits 0 and names the item, and a second delete exits 9
+  ---
+  duration_ms: 6.748375
+  type: 'test'
+  location: '/Users/nineofour/.codex/worktrees/durio-p1-t70/Durio-desktop/scripts/keychain-acceptance/keychain-acceptance.test.mjs:452:3'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    
+    64 !== 0
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 0
+  actual: 64
+  operator: 'strictEqual'
+  stack: |-
+    afterPrecheck (file:///Users/nineofour/.codex/worktrees/durio-p1-t70/Durio-desktop/scripts/keychain-acceptance/keychain-acceptance.test.mjs:288:10)
+    afterCreation (file:///Users/nineofour/.codex/worktrees/durio-p1-t70/Durio-desktop/scripts/keychain-acceptance/keychain-acceptance.test.mjs:345:17)
+    TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-t70/Durio-desktop/scripts/keychain-acceptance/keychain-acceptance.test.mjs:454:19)
+    Test.runInAsyncScope (node:async_hooks:226:14)
+    Test.run (node:internal/test_runner/test:1402:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+    Test.postRun (node:internal/test_runner/test:1542:19)
+    Test.run (node:internal/test_runner/test:1467:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+# Subtest: in the C locale the seam probe exits 0 after an explicit item-not-found before and after
+ok 53 - in the C locale the seam probe exits 0 after an explicit item-not-found before and after
+  ---
+  duration_ms: 1127.9075
+  type: 'test'
+  ...
+# Subtest: in the C locale the seam probe without the login keychain file exits 5 and names the path
+ok 54 - in the C locale the seam probe without the login keychain file exits 5 and names the path
+  ---
+  duration_ms: 31.846792
+  type: 'test'
+  ...
+# Subtest: in a UTF-8 locale a product precheck that finds nothing exits 0 and names the item and the login keychain
+not ok 55 - in a UTF-8 locale a product precheck that finds nothing exits 0 and names the item and the login keychain
+  ---
+  duration_ms: 7.452916
+  type: 'test'
+  location: '/Users/nineofour/.codex/worktrees/durio-p1-t70/Durio-desktop/scripts/keychain-acceptance/keychain-acceptance.test.mjs:413:3'
+  failureType: 'testCodeFailure'
+  error: |-
+    只接受 durio-acceptance-69 或 durio-acceptance-70：
+    
+    
+    64 !== 0
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 0
+  actual: 64
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-t70/Durio-desktop/scripts/keychain-acceptance/keychain-acceptance.test.mjs:417:12)
+    Test.runInAsyncScope (node:async_hooks:226:14)
+    Test.run (node:internal/test_runner/test:1402:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+    Test.postRun (node:internal/test_runner/test:1542:19)
+    Test.run (node:internal/test_runner/test:1467:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+# Subtest: in a UTF-8 locale a product precheck without the login keychain file exits 5 and names the path
+not ok 56 - in a UTF-8 locale a product precheck without the login keychain file exits 5 and names the path
+  ---
+  duration_ms: 6.518083
+  type: 'test'
+  location: '/Users/nineofour/.codex/worktrees/durio-p1-t70/Durio-desktop/scripts/keychain-acceptance/keychain-acceptance.test.mjs:421:3'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    
+    64 !== 5
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 5
+  actual: 64
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-t70/Durio-desktop/scripts/keychain-acceptance/keychain-acceptance.test.mjs:425:12)
+    Test.runInAsyncScope (node:async_hooks:226:14)
+    Test.run (node:internal/test_runner/test:1402:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+    Test.postRun (node:internal/test_runner/test:1542:19)
+    Test.run (node:internal/test_runner/test:1467:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+# Subtest: in a UTF-8 locale verify-created without this round’s precheck exits 9 and names the marker
+not ok 57 - in a UTF-8 locale verify-created without this round’s precheck exits 9 and names the marker
+  ---
+  duration_ms: 7.186833
+  type: 'test'
+  location: '/Users/nineofour/.codex/worktrees/durio-p1-t70/Durio-desktop/scripts/keychain-acceptance/keychain-acceptance.test.mjs:429:3'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    
+    64 !== 9
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 9
+  actual: 64
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-t70/Durio-desktop/scripts/keychain-acceptance/keychain-acceptance.test.mjs:432:12)
+    Test.runInAsyncScope (node:async_hooks:226:14)
+    Test.run (node:internal/test_runner/test:1402:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+    Test.postRun (node:internal/test_runner/test:1542:19)
+    Test.run (node:internal/test_runner/test:1467:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+# Subtest: in a UTF-8 locale verify-created exits 0 and names the item and its creation time
+not ok 58 - in a UTF-8 locale verify-created exits 0 and names the item and its creation time
+  ---
+  duration_ms: 6.790125
+  type: 'test'
+  location: '/Users/nineofour/.codex/worktrees/durio-p1-t70/Durio-desktop/scripts/keychain-acceptance/keychain-acceptance.test.mjs:436:3'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    
+    64 !== 0
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 0
+  actual: 64
+  operator: 'strictEqual'
+  stack: |-
+    afterPrecheck (file:///Users/nineofour/.codex/worktrees/durio-p1-t70/Durio-desktop/scripts/keychain-acceptance/keychain-acceptance.test.mjs:288:10)
+    TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-t70/Durio-desktop/scripts/keychain-acceptance/keychain-acceptance.test.mjs:438:19)
+    Test.runInAsyncScope (node:async_hooks:226:14)
+    Test.run (node:internal/test_runner/test:1402:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+    Test.postRun (node:internal/test_runner/test:1542:19)
+    Test.run (node:internal/test_runner/test:1467:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+# Subtest: in a UTF-8 locale an item created before the precheck exits 7 and names its creation time
+not ok 59 - in a UTF-8 locale an item created before the precheck exits 7 and names its creation time
+  ---
+  duration_ms: 6.643166
+  type: 'test'
+  location: '/Users/nineofour/.codex/worktrees/durio-p1-t70/Durio-desktop/scripts/keychain-acceptance/keychain-acceptance.test.mjs:444:3'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    
+    64 !== 0
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 0
+  actual: 64
+  operator: 'strictEqual'
+  stack: |-
+    afterPrecheck (file:///Users/nineofour/.codex/worktrees/durio-p1-t70/Durio-desktop/scripts/keychain-acceptance/keychain-acceptance.test.mjs:288:10)
+    TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-t70/Durio-desktop/scripts/keychain-acceptance/keychain-acceptance.test.mjs:446:19)
+    Test.runInAsyncScope (node:async_hooks:226:14)
+    Test.run (node:internal/test_runner/test:1402:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+    Test.postRun (node:internal/test_runner/test:1542:19)
+    Test.run (node:internal/test_runner/test:1467:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+# Subtest: in a UTF-8 locale delete exits 0 and names the item, and a second delete exits 9
+not ok 60 - in a UTF-8 locale delete exits 0 and names the item, and a second delete exits 9
+  ---
+  duration_ms: 6.615709
+  type: 'test'
+  location: '/Users/nineofour/.codex/worktrees/durio-p1-t70/Durio-desktop/scripts/keychain-acceptance/keychain-acceptance.test.mjs:452:3'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    
+    64 !== 0
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 0
+  actual: 64
+  operator: 'strictEqual'
+  stack: |-
+    afterPrecheck (file:///Users/nineofour/.codex/worktrees/durio-p1-t70/Durio-desktop/scripts/keychain-acceptance/keychain-acceptance.test.mjs:288:10)
+    afterCreation (file:///Users/nineofour/.codex/worktrees/durio-p1-t70/Durio-desktop/scripts/keychain-acceptance/keychain-acceptance.test.mjs:345:17)
+    TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-t70/Durio-desktop/scripts/keychain-acceptance/keychain-acceptance.test.mjs:454:19)
+    Test.runInAsyncScope (node:async_hooks:226:14)
+    Test.run (node:internal/test_runner/test:1402:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+    Test.postRun (node:internal/test_runner/test:1542:19)
+    Test.run (node:internal/test_runner/test:1467:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+# Subtest: in a UTF-8 locale the seam probe exits 0 after an explicit item-not-found before and after
+ok 61 - in a UTF-8 locale the seam probe exits 0 after an explicit item-not-found before and after
+  ---
+  duration_ms: 1253.54425
+  type: 'test'
+  ...
+# Subtest: in a UTF-8 locale the seam probe without the login keychain file exits 5 and names the path
+ok 62 - in a UTF-8 locale the seam probe without the login keychain file exits 5 and names the path
+  ---
+  duration_ms: 29.554375
+  type: 'test'
+  ...
+# Subtest: the product item helper can be pointed at ticket 70’s item for the whole round
+not ok 63 - the product item helper can be pointed at ticket 70’s item for the whole round
+  ---
+  duration_ms: 7.12675
+  type: 'test'
+  location: '/Users/nineofour/.codex/worktrees/durio-p1-t70/Durio-desktop/scripts/keychain-acceptance/keychain-acceptance.test.mjs:485:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    只接受 durio-acceptance-69 或 durio-acceptance-70：
+    
+    
+    64 !== 0
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 0
+  actual: 64
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-t70/Durio-desktop/scripts/keychain-acceptance/keychain-acceptance.test.mjs:490:10)
+    Test.runInAsyncScope (node:async_hooks:226:14)
+    Test.run (node:internal/test_runner/test:1402:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+    Test.postRun (node:internal/test_runner/test:1542:19)
+    Test.run (node:internal/test_runner/test:1467:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+# Subtest: any other account is refused before the round starts or security runs
+ok 64 - any other account is refused before the round starts or security runs
+  ---
+  duration_ms: 32.906167
+  type: 'test'
+  ...
+1..64
+# tests 64
+# suites 0
+# pass 23
+# fail 41
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 10227.425833

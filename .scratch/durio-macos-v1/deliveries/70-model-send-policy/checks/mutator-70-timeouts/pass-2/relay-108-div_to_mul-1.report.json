@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "verdict": "KILLED",
+  "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+  "baseline": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-t70/Durio-desktop/.scratch/durio-macos-v1/deliveries/70-model-send-policy/checks/mutator-70-timeouts/pass-2/baseline/receipt.json",
+    "sha256": "ecec2f0667a31688a2feec8ab07f629f41b8633fa6a06ded06f486e99b5ac645"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-t70/Durio-desktop/.scratch/durio-macos-v1/deliveries/70-model-send-policy/checks/mutator-70-timeouts/pass-2/relay-108-div_to_mul-1/receipt.json",
+    "sha256": "26db65243652f09e9fc19bac9441683771b8a3fae1c760f23a6c7ab1ecbd8e69"
+  },
+  "actualChanges": [
+    "apps/desktop/src-tauri/src/relay.rs"
+  ],
+  "failureContains": [
+    "assertion `left == right` failed"
+  ],
+  "killedBy": [
+    "relay::tests::retries_share_one_limit_and_one_deadline"
+  ]
+}

@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "verdict": "KILLED",
+  "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+  "baseline": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-t70/Durio-desktop/.scratch/durio-macos-v1/deliveries/70-model-send-policy/checks/mutator-70-timeouts/pass-2/baseline/receipt.json",
+    "sha256": "ecec2f0667a31688a2feec8ab07f629f41b8633fa6a06ded06f486e99b5ac645"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-t70/Durio-desktop/.scratch/durio-macos-v1/deliveries/70-model-send-policy/checks/mutator-70-timeouts/pass-2/relay-502-delete_not-1/receipt.json",
+    "sha256": "38440d1f24bb77b3628b32f684ee16b30e49cb7cd69d16bc549ab1b84c01995a"
+  },
+  "actualChanges": [
+    "apps/desktop/src-tauri/src/relay.rs"
+  ],
+  "failureContains": [
+    "assertion `left == right` failed: {\"error\":{\"message\":\"durio relay: Run 已停止或已结束，请求未发送\",\"type\":\"durio_relay\"}}"
+  ],
+  "killedBy": [
+    "relay::tests::a_connection_that_never_opened_is_retried_as_another_attempt_of_the_same_request",
+    "relay::tests::a_relayed_request_reaches_an_https_upstream_and_streams_back_completed"
+  ]
+}

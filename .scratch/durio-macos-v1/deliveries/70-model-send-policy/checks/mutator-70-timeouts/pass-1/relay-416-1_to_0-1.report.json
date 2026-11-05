@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "verdict": "INVALID",
+  "reason": "mutant run is TIMEOUT, not a test assertion failure",
+  "baseline": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-t70/Durio-desktop/.scratch/durio-macos-v1/deliveries/70-model-send-policy/checks/mutator-70-timeouts/pass-1/baseline/receipt.json",
+    "sha256": "db991653ac0461459aba47b490dc5f84d25c21931ae232a5ce3871069d995ee8"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-t70/Durio-desktop/.scratch/durio-macos-v1/deliveries/70-model-send-policy/checks/mutator-70-timeouts/pass-1/relay-416-1_to_0-1/receipt.json",
+    "sha256": "1aac6b7fb1548ec89eaa3554b475d5315b56979820aeba685727271dfd6fb8d9"
+  },
+  "actualChanges": [
+    "apps/desktop/src-tauri/src/relay.rs"
+  ],
+  "failureContains": [
+    "<no captured panic>"
+  ],
+  "killedBy": []
+}

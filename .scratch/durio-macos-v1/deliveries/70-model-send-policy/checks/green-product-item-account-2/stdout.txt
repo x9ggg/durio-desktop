@@ -1,0 +1,394 @@
+TAP version 13
+# Subtest: the seam probe does nothing without authorization
+ok 1 - the seam probe does nothing without authorization
+  ---
+  duration_ms: 12.0425
+  type: 'test'
+  ...
+# Subtest: an explicit item-not-found before and after lets the fixed probe run in the login keychain only
+ok 2 - an explicit item-not-found before and after lets the fixed probe run in the login keychain only
+  ---
+  duration_ms: 1545.150416
+  type: 'test'
+  ...
+# Subtest: an existing probe item stops the seam probe before it runs
+ok 3 - an existing probe item stops the seam probe before it runs
+  ---
+  duration_ms: 290.749459
+  type: 'test'
+  ...
+# Subtest: a precheck that ends in an authorization failure (-25293) stops the seam probe and keeps the security output
+ok 4 - a precheck that ends in an authorization failure (-25293) stops the seam probe and keeps the security output
+  ---
+  duration_ms: 276.569708
+  type: 'test'
+  ...
+# Subtest: a precheck that ends in a cancelled prompt (-128) stops the seam probe and keeps the security output
+ok 5 - a precheck that ends in a cancelled prompt (-128) stops the seam probe and keeps the security output
+  ---
+  duration_ms: 290.578416
+  type: 'test'
+  ...
+# Subtest: a precheck that ends in no user interaction allowed (-25308) stops the seam probe and keeps the security output
+ok 6 - a precheck that ends in no user interaction allowed (-25308) stops the seam probe and keeps the security output
+  ---
+  duration_ms: 442.081792
+  type: 'test'
+  ...
+# Subtest: a precheck that ends in a failed unlock stops the seam probe and keeps the security output
+ok 7 - a precheck that ends in a failed unlock stops the seam probe and keeps the security output
+  ---
+  duration_ms: 292.345791
+  type: 'test'
+  ...
+# Subtest: a precheck that ends in an unknown status stops the seam probe and keeps the security output
+ok 8 - a precheck that ends in an unknown status stops the seam probe and keeps the security output
+  ---
+  duration_ms: 268.777042
+  type: 'test'
+  ...
+# Subtest: a precheck that ends in a missing keychain reported with 44 stops the seam probe and keeps the security output
+ok 9 - a precheck that ends in a missing keychain reported with 44 stops the seam probe and keeps the security output
+  ---
+  duration_ms: 509.9635
+  type: 'test'
+  ...
+# Subtest: a precheck that ends in a 44 without its message stops the seam probe and keeps the security output
+ok 10 - a precheck that ends in a 44 without its message stops the seam probe and keeps the security output
+  ---
+  duration_ms: 325.980667
+  type: 'test'
+  ...
+# Subtest: a probe binary other than the fixed one is not run and nothing is queried
+ok 11 - a probe binary other than the fixed one is not run and nothing is queried
+  ---
+  duration_ms: 32.66075
+  type: 'test'
+  ...
+# Subtest: a missing login keychain file stops the seam probe before any query
+ok 12 - a missing login keychain file stops the seam probe before any query
+  ---
+  duration_ms: 34.698167
+  type: 'test'
+  ...
+# Subtest: an existing output directory stops the seam probe before any query
+ok 13 - an existing output directory stops the seam probe before any query
+  ---
+  duration_ms: 19.007959
+  type: 'test'
+  ...
+# Subtest: a probe item still there afterwards is reported and left in place
+ok 14 - a probe item still there afterwards is reported and left in place
+  ---
+  duration_ms: 713.337125
+  type: 'test'
+  ...
+# Subtest: a cleanup check that is not an explicit item-not-found leaves cleanup unconfirmed with its output
+ok 15 - a cleanup check that is not an explicit item-not-found leaves cleanup unconfirmed with its output
+  ---
+  duration_ms: 693.711666
+  type: 'test'
+  ...
+# Subtest: the probe failure is passed on once cleanup is confirmed
+ok 16 - the probe failure is passed on once cleanup is confirmed
+  ---
+  duration_ms: 580.92025
+  type: 'test'
+  ...
+# Subtest: a synthetic value in the probe output fails the redaction check
+ok 17 - a synthetic value in the probe output fails the redaction check
+  ---
+  duration_ms: 633.514041
+  type: 'test'
+  ...
+# Subtest: the product item helper does nothing without authorization
+ok 18 - the product item helper does nothing without authorization
+  ---
+  duration_ms: 1655.152625
+  type: 'test'
+  ...
+# Subtest: precheck accepts only an explicit item-not-found in the login keychain and marks the round
+ok 19 - precheck accepts only an explicit item-not-found in the login keychain and marks the round
+  ---
+  duration_ms: 1355.293041
+  type: 'test'
+  ...
+# Subtest: precheck stops on an existing product item
+ok 20 - precheck stops on an existing product item
+  ---
+  duration_ms: 481.505875
+  type: 'test'
+  ...
+# Subtest: a product precheck that ends in an authorization failure (-25293) stops and keeps the security output
+ok 21 - a product precheck that ends in an authorization failure (-25293) stops and keeps the security output
+  ---
+  duration_ms: 780.438458
+  type: 'test'
+  ...
+# Subtest: a product precheck that ends in a cancelled prompt (-128) stops and keeps the security output
+ok 22 - a product precheck that ends in a cancelled prompt (-128) stops and keeps the security output
+  ---
+  duration_ms: 254.558292
+  type: 'test'
+  ...
+# Subtest: a product precheck that ends in no user interaction allowed (-25308) stops and keeps the security output
+ok 23 - a product precheck that ends in no user interaction allowed (-25308) stops and keeps the security output
+  ---
+  duration_ms: 256.799375
+  type: 'test'
+  ...
+# Subtest: a product precheck that ends in a failed unlock stops and keeps the security output
+ok 24 - a product precheck that ends in a failed unlock stops and keeps the security output
+  ---
+  duration_ms: 252.449875
+  type: 'test'
+  ...
+# Subtest: a product precheck that ends in an unknown status stops and keeps the security output
+ok 25 - a product precheck that ends in an unknown status stops and keeps the security output
+  ---
+  duration_ms: 245.703125
+  type: 'test'
+  ...
+# Subtest: a product precheck that ends in a missing keychain reported with 44 stops and keeps the security output
+ok 26 - a product precheck that ends in a missing keychain reported with 44 stops and keeps the security output
+  ---
+  duration_ms: 307.337625
+  type: 'test'
+  ...
+# Subtest: a product precheck that ends in a 44 without its message stops and keeps the security output
+ok 27 - a product precheck that ends in a 44 without its message stops and keeps the security output
+  ---
+  duration_ms: 500.269
+  type: 'test'
+  ...
+# Subtest: verify-created needs this round’s precheck
+ok 28 - verify-created needs this round’s precheck
+  ---
+  duration_ms: 7.306125
+  type: 'test'
+  ...
+# Subtest: verify-created confirms an item in the login keychain created after the precheck
+ok 29 - verify-created confirms an item in the login keychain created after the precheck
+  ---
+  duration_ms: 298.665708
+  type: 'test'
+  ...
+# Subtest: an item created before the precheck is not taken as this round’s
+ok 30 - an item created before the precheck is not taken as this round’s
+  ---
+  duration_ms: 304.938791
+  type: 'test'
+  ...
+# Subtest: an item reported from another keychain is not taken as this round’s
+ok 31 - an item reported from another keychain is not taken as this round’s
+  ---
+  duration_ms: 518.607792
+  type: 'test'
+  ...
+# Subtest: an item that is still missing is not confirmed as created
+ok 32 - an item that is still missing is not confirmed as created
+  ---
+  duration_ms: 1224.699083
+  type: 'test'
+  ...
+# Subtest: a creation check that is refused stops and keeps the security output
+ok 33 - a creation check that is refused stops and keeps the security output
+  ---
+  duration_ms: 1462.761417
+  type: 'test'
+  ...
+# Subtest: delete is refused until this round’s creation is confirmed
+ok 34 - delete is refused until this round’s creation is confirmed
+  ---
+  duration_ms: 918.720625
+  type: 'test'
+  ...
+# Subtest: delete removes only the confirmed item in the login keychain and confirms it is gone
+ok 35 - delete removes only the confirmed item in the login keychain and confirms it is gone
+  ---
+  duration_ms: 328.94475
+  type: 'test'
+  ...
+# Subtest: a delete that ends in an authorization failure (-25293) stops without retrying and keeps the security output
+ok 36 - a delete that ends in an authorization failure (-25293) stops without retrying and keeps the security output
+  ---
+  duration_ms: 325.012041
+  type: 'test'
+  ...
+# Subtest: a delete that ends in a cancelled prompt (-128) stops without retrying and keeps the security output
+ok 37 - a delete that ends in a cancelled prompt (-128) stops without retrying and keeps the security output
+  ---
+  duration_ms: 310.961041
+  type: 'test'
+  ...
+# Subtest: a delete that ends in no user interaction allowed (-25308) stops without retrying and keeps the security output
+ok 38 - a delete that ends in no user interaction allowed (-25308) stops without retrying and keeps the security output
+  ---
+  duration_ms: 327.309084
+  type: 'test'
+  ...
+# Subtest: a delete that ends in a failed unlock stops without retrying and keeps the security output
+ok 39 - a delete that ends in a failed unlock stops without retrying and keeps the security output
+  ---
+  duration_ms: 765.847208
+  type: 'test'
+  ...
+# Subtest: a delete that ends in an unknown status stops without retrying and keeps the security output
+ok 40 - a delete that ends in an unknown status stops without retrying and keeps the security output
+  ---
+  duration_ms: 315.302083
+  type: 'test'
+  ...
+# Subtest: a delete that ends in a missing keychain reported with 44 stops without retrying and keeps the security output
+ok 41 - a delete that ends in a missing keychain reported with 44 stops without retrying and keeps the security output
+  ---
+  duration_ms: 329.076291
+  type: 'test'
+  ...
+# Subtest: a delete that ends in a 44 without its message stops without retrying and keeps the security output
+ok 42 - a delete that ends in a 44 without its message stops without retrying and keeps the security output
+  ---
+  duration_ms: 301.851833
+  type: 'test'
+  ...
+# Subtest: a product item still there after delete is reported
+ok 43 - a product item still there after delete is reported
+  ---
+  duration_ms: 405.535583
+  type: 'test'
+  ...
+# Subtest: a check after delete that is not an explicit item-not-found leaves cleanup unconfirmed
+ok 44 - a check after delete that is not an explicit item-not-found leaves cleanup unconfirmed
+  ---
+  duration_ms: 328.02925
+  type: 'test'
+  ...
+# Subtest: a confirmed cleanup is not repeated
+ok 45 - a confirmed cleanup is not repeated
+  ---
+  duration_ms: 333.90775
+  type: 'test'
+  ...
+# Subtest: both helpers are interpreted by /bin/sh
+ok 46 - both helpers are interpreted by /bin/sh
+  ---
+  duration_ms: 0.200459
+  type: 'test'
+  ...
+# Subtest: in the C locale a product precheck that finds nothing exits 0 and names the item and the login keychain
+ok 47 - in the C locale a product precheck that finds nothing exits 0 and names the item and the login keychain
+  ---
+  duration_ms: 345.4035
+  type: 'test'
+  ...
+# Subtest: in the C locale a product precheck without the login keychain file exits 5 and names the path
+ok 48 - in the C locale a product precheck without the login keychain file exits 5 and names the path
+  ---
+  duration_ms: 10.375417
+  type: 'test'
+  ...
+# Subtest: in the C locale verify-created without this round’s precheck exits 9 and names the marker
+ok 49 - in the C locale verify-created without this round’s precheck exits 9 and names the marker
+  ---
+  duration_ms: 7.051959
+  type: 'test'
+  ...
+# Subtest: in the C locale verify-created exits 0 and names the item and its creation time
+ok 50 - in the C locale verify-created exits 0 and names the item and its creation time
+  ---
+  duration_ms: 292.0925
+  type: 'test'
+  ...
+# Subtest: in the C locale an item created before the precheck exits 7 and names its creation time
+ok 51 - in the C locale an item created before the precheck exits 7 and names its creation time
+  ---
+  duration_ms: 528.92175
+  type: 'test'
+  ...
+# Subtest: in the C locale delete exits 0 and names the item, and a second delete exits 9
+ok 52 - in the C locale delete exits 0 and names the item, and a second delete exits 9
+  ---
+  duration_ms: 329.825667
+  type: 'test'
+  ...
+# Subtest: in the C locale the seam probe exits 0 after an explicit item-not-found before and after
+ok 53 - in the C locale the seam probe exits 0 after an explicit item-not-found before and after
+  ---
+  duration_ms: 1124.049333
+  type: 'test'
+  ...
+# Subtest: in the C locale the seam probe without the login keychain file exits 5 and names the path
+ok 54 - in the C locale the seam probe without the login keychain file exits 5 and names the path
+  ---
+  duration_ms: 27.130292
+  type: 'test'
+  ...
+# Subtest: in a UTF-8 locale a product precheck that finds nothing exits 0 and names the item and the login keychain
+ok 55 - in a UTF-8 locale a product precheck that finds nothing exits 0 and names the item and the login keychain
+  ---
+  duration_ms: 320.524875
+  type: 'test'
+  ...
+# Subtest: in a UTF-8 locale a product precheck without the login keychain file exits 5 and names the path
+ok 56 - in a UTF-8 locale a product precheck without the login keychain file exits 5 and names the path
+  ---
+  duration_ms: 10.296375
+  type: 'test'
+  ...
+# Subtest: in a UTF-8 locale verify-created without this round’s precheck exits 9 and names the marker
+ok 57 - in a UTF-8 locale verify-created without this round’s precheck exits 9 and names the marker
+  ---
+  duration_ms: 6.259166
+  type: 'test'
+  ...
+# Subtest: in a UTF-8 locale verify-created exits 0 and names the item and its creation time
+ok 58 - in a UTF-8 locale verify-created exits 0 and names the item and its creation time
+  ---
+  duration_ms: 1058.525875
+  type: 'test'
+  ...
+# Subtest: in a UTF-8 locale an item created before the precheck exits 7 and names its creation time
+ok 59 - in a UTF-8 locale an item created before the precheck exits 7 and names its creation time
+  ---
+  duration_ms: 788.649667
+  type: 'test'
+  ...
+# Subtest: in a UTF-8 locale delete exits 0 and names the item, and a second delete exits 9
+ok 60 - in a UTF-8 locale delete exits 0 and names the item, and a second delete exits 9
+  ---
+  duration_ms: 329.895958
+  type: 'test'
+  ...
+# Subtest: in a UTF-8 locale the seam probe exits 0 after an explicit item-not-found before and after
+ok 61 - in a UTF-8 locale the seam probe exits 0 after an explicit item-not-found before and after
+  ---
+  duration_ms: 812.224959
+  type: 'test'
+  ...
+# Subtest: in a UTF-8 locale the seam probe without the login keychain file exits 5 and names the path
+ok 62 - in a UTF-8 locale the seam probe without the login keychain file exits 5 and names the path
+  ---
+  duration_ms: 28.55325
+  type: 'test'
+  ...
+# Subtest: the product item helper can be pointed at ticket 70’s item for the whole round
+ok 63 - the product item helper can be pointed at ticket 70’s item for the whole round
+  ---
+  duration_ms: 332.039083
+  type: 'test'
+  ...
+# Subtest: any other account is refused before the round starts or security runs
+ok 64 - any other account is refused before the round starts or security runs
+  ---
+  duration_ms: 32.531583
+  type: 'test'
+  ...
+1..64
+# tests 64
+# suites 0
+# pass 64
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 28309.25425

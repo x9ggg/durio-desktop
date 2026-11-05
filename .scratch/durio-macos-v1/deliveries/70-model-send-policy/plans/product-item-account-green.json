@@ -1,0 +1,9 @@
+{
+  "argv": ["apps/desktop/sidecars/node/bin/node", "--test", "--test-reporter=tap", "scripts/keychain-acceptance/keychain-acceptance.test.mjs"],
+  "parser": "tap",
+  "phase": "green",
+  "inputs": ["scripts/keychain-acceptance"],
+  "expectedTests": ["the product item helper can be pointed at ticket 70’s item for the whole round", "any other account is refused before the round starts or security runs"],
+  "timeoutMs": 120000,
+  "environment": "macOS arm64；钉住的 Node；假 security（合成结果），不访问真实钥匙串"
+}

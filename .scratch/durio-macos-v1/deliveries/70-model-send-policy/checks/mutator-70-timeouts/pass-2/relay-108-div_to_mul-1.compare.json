@@ -1,0 +1,10 @@
+{
+  "baseline": ".scratch/durio-macos-v1/deliveries/70-model-send-policy/checks/mutator-70-timeouts/pass-2/baseline/receipt.json",
+  "mutant": ".scratch/durio-macos-v1/deliveries/70-model-send-policy/checks/mutator-70-timeouts/pass-2/relay-108-div_to_mul-1/receipt.json",
+  "changedInputs": [
+    "apps/desktop/src-tauri/src/relay.rs"
+  ],
+  "failureContains": [
+    "assertion `left == right` failed"
+  ]
+}
