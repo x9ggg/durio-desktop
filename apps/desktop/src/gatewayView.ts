@@ -45,6 +45,16 @@ export function viewGateway(status: GatewayStatus): GatewayView {
       };
     case 'disconnected':
       return { tone: 'err', label: '已断开', detail: status.detail, facts: [], agent: NOT_CONNECTED };
+    case 'restarting':
+      return {
+        tone: 'active',
+        label: '重启中',
+        detail:
+          `${status.detail}；${Math.round(status.delayMs / 1000)} 秒后以新实例重启（第 ${status.attempt} 次崩溃）。` +
+          '断开时执行中的 Run 已结束，重启后不会恢复',
+        facts: [],
+        agent: NOT_CONNECTED,
+      };
   }
 }
 
@@ -68,6 +78,8 @@ function describeFailure(failure: GatewayFailure): string {
       return `Gateway ${failure.seconds} 秒内未完成握手`;
     case 'rejected':
       return describeRejection(failure.reason);
+    case 'restartsExhausted':
+      return `${failure.windowMinutes} 分钟内崩溃 ${failure.crashes} 次，不再重启（最后一次：${failure.last}）`;
   }
 }
 

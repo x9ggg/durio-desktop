@@ -40,6 +40,14 @@ pub enum GatewayStatus {
     Failed { failure: GatewayFailure },
     /// 曾连接，之后控制通道关闭或进程退出。
     Disconnected { detail: String },
+    /// 运行中断开（或重启后没能连上）之后，按退避等待下一次拉起（票 21 启动序列 ④、票 72）。`detail` 是这次
+    /// 断开或失败的原因，`attempt` 是窗口内第几次崩溃。重启得到的是新实例，原执行不随之恢复。
+    Restarting {
+        detail: String,
+        attempt: u32,
+        #[ts(type = "number")]
+        delay_ms: u64,
+    },
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
@@ -70,6 +78,12 @@ pub enum GatewayFailure {
     /// 宿主拒绝了 Gateway 的握手。
     Rejected {
         reason: RejectReason,
+    },
+    /// 窗口期内崩溃次数达到上限，不再重启（票 21：5 分钟内第 6 次崩溃停止重启并降级）。`last` 是最后一次的原因。
+    RestartsExhausted {
+        crashes: u32,
+        window_minutes: u32,
+        last: String,
     },
 }
 

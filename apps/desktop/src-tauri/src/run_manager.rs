@@ -1452,6 +1452,12 @@ impl RunManager {
                         return;
                     }
                     let current = status.borrow_and_update().status.clone();
+                    // 同一连接上断开之前已收到的帧先生效（票 56 交接）：事件循环可能先看到断开。
+                    if !matches!(current, GatewayStatus::Connected { .. }) {
+                        while let Ok(frame) = frames.try_recv() {
+                            self.on_frame(frame);
+                        }
+                    }
                     self.on_gateway_status(&current);
                 }
             }
@@ -1735,7 +1741,9 @@ impl RunManager {
 
     fn on_gateway_status(&self, status: &GatewayStatus) {
         let detail = match status {
-            GatewayStatus::Disconnected { detail } => format!("Gateway 已断开：{detail}"),
+            GatewayStatus::Disconnected { detail } | GatewayStatus::Restarting { detail, .. } => {
+                format!("Gateway 已断开：{detail}")
+            }
             GatewayStatus::Failed { .. } => "Gateway 不可用".to_owned(),
             GatewayStatus::Starting | GatewayStatus::Connected { .. } => return,
         };

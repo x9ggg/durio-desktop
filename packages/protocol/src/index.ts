@@ -227,9 +227,9 @@ export type GatewayStatus = { "state": "starting" } | { "state": "connected", ga
 /**
  * 宿主拉起的 Gateway 进程号。
  */
-pid: number, protocolVersion: number, nodeVersion: string, capabilities: Capabilities, } | { "state": "failed", failure: GatewayFailure, } | { "state": "disconnected", detail: string, };
+pid: number, protocolVersion: number, nodeVersion: string, capabilities: Capabilities, } | { "state": "failed", failure: GatewayFailure, } | { "state": "disconnected", detail: string, } | { "state": "restarting", detail: string, attempt: number, delayMs: number, };
 
-export type GatewayFailure = { "kind": "controlChannel", detail: string, } | { "kind": "runtimeMissing", path: string, } | { "kind": "spawnFailed", detail: string, } | { "kind": "exitedBeforeHandshake", exit: string, } | { "kind": "handshakeTimeout", seconds: number, } | { "kind": "rejected", reason: RejectReason, };
+export type GatewayFailure = { "kind": "controlChannel", detail: string, } | { "kind": "runtimeMissing", path: string, } | { "kind": "spawnFailed", detail: string, } | { "kind": "exitedBeforeHandshake", exit: string, } | { "kind": "handshakeTimeout", seconds: number, } | { "kind": "rejected", reason: RejectReason, } | { "kind": "restartsExhausted", crashes: number, windowMinutes: number, last: string, };
 
 export type Workspace = { id: string, projectId: string, 
 /**
