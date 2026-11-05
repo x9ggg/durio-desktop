@@ -1,0 +1,151 @@
+{
+  "raw": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/resume5-54/mutator-platform-account.txt",
+  "raw_sha256": "69a841910eba86940eacc1404ecfd676965c7956fba12f0a96bd02556c16cb8a",
+  "head": "27029387c43a5cb34c102968fe01c4891917bb95",
+  "product_candidate": "1d17fb81",
+  "file": "crates/platform/src/macos.rs",
+  "tickets": [
+    "54"
+  ],
+  "selected_count": 5,
+  "baseline": {
+    "id": "20261105T233536Z-d4adeea8",
+    "verdict": "PASS",
+    "passed": 4,
+    "failed": 0,
+    "failedTests": [],
+    "output": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/resume5-54/mutator-platform-account.jsonl.d/20261105T233536Z-d4adeea8.out",
+    "end": {
+      "event": "end",
+      "id": "20261105T233536Z-d4adeea8",
+      "seconds": 6.930021582986228,
+      "rc": 0,
+      "timed_out": false,
+      "output_sha256": "f70975e8f9467056d326e4aa4161a34bd06306930f797c589c01165b49d89884"
+    }
+  },
+  "batch_finished": true,
+  "blocked": false,
+  "runs": [
+    {
+      "id": "20261105T233544Z-46e36d28",
+      "verdict": "SURVIVED",
+      "passed": 4,
+      "failed": 0,
+      "failedTests": [],
+      "output": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/resume5-54/mutator-platform-account.jsonl.d/20261105T233544Z-46e36d28.out",
+      "end": {
+        "event": "end",
+        "id": "20261105T233544Z-46e36d28",
+        "seconds": 4.626282042008825,
+        "rc": 0,
+        "timed_out": false,
+        "output_sha256": "f70975e8f9467056d326e4aa4161a34bd06306930f797c589c01165b49d89884"
+      },
+      "ticket": "54",
+      "line": 599,
+      "desc": "0 -> 1",
+      "nth": 1,
+      "function": "account_field",
+      "diff": "--- /Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/crates/platform/src/macos.rs\n+++ /Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutation-workers/run-7027c4a9-66db-407a-b1a3-81a0155d810c/worker-0/crates/platform/src/macos.rs\n@@ -599 +599 @@\n-        let mut buf = vec![0 as libc::c_char; 16 * 1024];\n+        let mut buf = vec![1 as libc::c_char; 16 * 1024];\n"
+    },
+    {
+      "id": "20261105T233548Z-3c91bca7",
+      "verdict": "TEST_FAILED",
+      "passed": 2,
+      "failed": 2,
+      "failedTests": [
+        "the_login_shell_is_the_one_in_the_account_record",
+        "the_login_shell_ignores_the_shell_variable"
+      ],
+      "output": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/resume5-54/mutator-platform-account.jsonl.d/20261105T233548Z-3c91bca7.out",
+      "end": {
+        "event": "end",
+        "id": "20261105T233548Z-3c91bca7",
+        "seconds": 5.198027250007726,
+        "rc": 101,
+        "timed_out": false,
+        "output_sha256": "a1af3d5d81e2827a9f7ac2fb47ef34d0b669f5fdce7f262a5698231ddb441a70"
+      },
+      "ticket": "54",
+      "line": 607,
+      "desc": "!= -> ==",
+      "nth": 1,
+      "function": "account_field",
+      "diff": "--- /Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/crates/platform/src/macos.rs\n+++ /Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutation-workers/run-7027c4a9-66db-407a-b1a3-81a0155d810c/worker-0/crates/platform/src/macos.rs\n@@ -607 +607 @@\n-        if rc != 0 {\n+        if rc == 0 {\n"
+    },
+    {
+      "id": "20261105T233554Z-4970c9f1",
+      "verdict": "TEST_FAILED",
+      "passed": 2,
+      "failed": 2,
+      "failedTests": [
+        "the_login_shell_is_the_one_in_the_account_record",
+        "the_login_shell_ignores_the_shell_variable"
+      ],
+      "output": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/resume5-54/mutator-platform-account.jsonl.d/20261105T233554Z-4970c9f1.out",
+      "end": {
+        "event": "end",
+        "id": "20261105T233554Z-4970c9f1",
+        "seconds": 5.242139125009999,
+        "rc": 101,
+        "timed_out": false,
+        "output_sha256": "9867ef12ccc2412dff3247ca46df1b7840cf4db3b5a1075c3da6877d5fdb1f56"
+      },
+      "ticket": "54",
+      "line": 607,
+      "desc": "0 -> 1",
+      "nth": 1,
+      "function": "account_field",
+      "diff": "--- /Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/crates/platform/src/macos.rs\n+++ /Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutation-workers/run-7027c4a9-66db-407a-b1a3-81a0155d810c/worker-0/crates/platform/src/macos.rs\n@@ -607 +607 @@\n-        if rc != 0 {\n+        if rc != 1 {\n"
+    },
+    {
+      "id": "20261105T233559Z-b85c41c1",
+      "verdict": "TEST_FAILED",
+      "passed": 2,
+      "failed": 2,
+      "failedTests": [
+        "the_login_shell_is_the_one_in_the_account_record",
+        "the_login_shell_ignores_the_shell_variable"
+      ],
+      "output": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/resume5-54/mutator-platform-account.jsonl.d/20261105T233559Z-b85c41c1.out",
+      "end": {
+        "event": "end",
+        "id": "20261105T233559Z-b85c41c1",
+        "seconds": 5.1908679999178275,
+        "rc": 101,
+        "timed_out": false,
+        "output_sha256": "4ae31d5191c1963d16a91b565506be579451d9613f75f1d7bf2f30c0fcca7257"
+      },
+      "ticket": "54",
+      "line": 610,
+      "desc": "delete !",
+      "nth": 1,
+      "function": "account_field",
+      "diff": "--- /Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/crates/platform/src/macos.rs\n+++ /Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutation-workers/run-7027c4a9-66db-407a-b1a3-81a0155d810c/worker-0/crates/platform/src/macos.rs\n@@ -610 +610 @@\n-        let field = (!found.is_null()).then(|| pick(&entry).cast_const());\n+        let field = (found.is_null()).then(|| pick(&entry).cast_const());\n"
+    },
+    {
+      "id": "20261105T233604Z-85fd3e28",
+      "verdict": "INVALID_RUNNER",
+      "passed": 0,
+      "failed": 0,
+      "failedTests": [],
+      "output": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/resume5-54/mutator-platform-account.jsonl.d/20261105T233604Z-85fd3e28.out",
+      "end": {
+        "event": "end",
+        "id": "20261105T233604Z-85fd3e28",
+        "seconds": 3.4784706250065938,
+        "rc": 101,
+        "timed_out": false,
+        "output_sha256": "30c3ba451847b58d6d6ce70b4e93f51837f8213784b0f0cb04bac4807272a5c5"
+      },
+      "ticket": "54",
+      "line": 623,
+      "desc": "delete !",
+      "nth": 1,
+      "function": "account_path",
+      "diff": "--- /Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/crates/platform/src/macos.rs\n+++ /Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutation-workers/run-7027c4a9-66db-407a-b1a3-81a0155d810c/worker-0/crates/platform/src/macos.rs\n@@ -623 +623 @@\n-    let Some(field) = field.filter(|field| !field.is_null()) else {\n+    let Some(field) = field.filter(|field| field.is_null()) else {\n"
+    }
+  ],
+  "not_started": []
+}
