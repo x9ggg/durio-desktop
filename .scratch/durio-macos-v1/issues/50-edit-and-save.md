@@ -11,7 +11,7 @@ Stage: P1
 GitHub: none
 GitHub last known: not-created
 Sync: pending（同步原关闭记录、新复核结果及重开状态）
-Implementation commits: 4c60415c（宿主：协议、打开分类、版本核对保存、平台接缝）、12f9979b（界面：Monaco 编辑器面板）、ae0ea6c4（变异引出的边界测试；最终代码）；记录 fd4d9239；合并 1a3e8de7、合并树检查记录 1e5a75e0（集成分支快进至此）
+Implementation commits: 88aeb5e8（修正口径存活补测，最终代码；hook `pnpm check` PASS）；4c60415c（宿主：协议、打开分类、版本核对保存、平台接缝）、12f9979b（界面：Monaco 编辑器面板）、ae0ea6c4（变异引出的边界测试；最终代码）；记录 fd4d9239；合并 1a3e8de7、合并树检查记录 1e5a75e0（集成分支快进至此）
 Updated: 2026-11-06（按修正口径重开）
 
 父规格：[47：P1 创建并运行](47-p1-create-and-run.md)。沿用其已确认范围、领域契约、验证规则与授权边界；编号为本地编号。
@@ -98,6 +98,43 @@ Updated: 2026-11-06（按修正口径重开）
 - 可复用：`deliveries/50-edit-and-save/scripts/desktop-check.sh`（`seed`／`build`／`launch`）经产品打开流程在隔离数据区预置当前 Workspace，原生验证无需系统面板。
 - 本次关闭不改父票 47，不代表 P1 阶段或 18 行验收通过；未推送、未写 GitHub。
 
+## Reopen repair record（2026-11-06；本地提交，待协调者整合）
+
+修复分支 `codex/p1-fix-50-sweep`，起点 `5e585528231a3370c1f1d8e11fb2e3d473f4ff8e`。代码提交 `88aeb5e840939cda643dd722d65546d55ba63807` 只调整 `editor/tests.rs`：新增 5 个用例并扩展既有 NUL 分类用例；产品实现不变。本次是覆盖缺口修复，未变异实现直接通过新增断言，没有新增行为，也没有以事后变异追造 RED。详细报告和操作日志见 [RESULT.md](../deliveries/50-edit-and-save/checks/sweep-fix-1/RESULT.md) 与 [LOG.md](../deliveries/50-edit-and-save/checks/sweep-fix-1/LOG.md)。
+
+### 七个原 SURVIVED 的结论
+
+| 原 editor.rs 位置与变异 | 新增正常入口观察                                     | 有效比较报告（均为 KILLED）                            |
+| ----------------------- | ---------------------------------------------------- | ------------------------------------------------------ |
+| 354 `> → >=`            | 100 MiB 文件恰等于打开阈值仍打开                     | `checks/sweep-fix-1/mutant-opening-limit.report.json`  |
+| 365 `false → true`      | GIF 文件头即使能解码为 UTF-8，文本保存也不得覆盖图片 | `checks/sweep-fix-1/mutant-save-image.report.json`     |
+| 488 `&& → \|\|`         | 强制文本请求和超过 20 MiB 的图片不进入预览           | `checks/sweep-fix-1/mutant-preview-filter.report.json` |
+| 526 `>= → >`            | 完整 12 字节 WebP 头按图片分类                       | `checks/sweep-fix-1/mutant-webp-length.report.json`    |
+| 526 `== → !=`           | WebP 与其他 RIFF／缺失尾标记区分                     | `checks/sweep-fix-1/mutant-webp-marker.report.json`    |
+| 550 `0 → 1`             | NUL 样例不同时带 0x01；独立 0x01 文本仍可编辑        | `checks/sweep-fix-1/mutant-nul-byte.report.json`       |
+| 575 `> → >=`            | 20 MiB 文本恰等于编辑阈值仍可编辑且实际保存          | `checks/sweep-fix-1/mutant-editing-limit.report.json`  |
+
+报告路径均相对本票 `deliveries/50-edit-and-save/`。七份比较都来自同一未变异通过基线（61 个预期测试），只改变声明的 `editor.rs`，命中对应失败断言；没有超时、编译失败、零命中或运行中改源码的无效结果。源码恢复 SHA-256 为 `687775d9553eccf2e20007ec99c36ad8d4b09c10464eac575c747f7032161455`，与基线原字节一致。图片夹具只证明宿主按文件头分类和保存保护，不证明图片体可解码或真实 WebView 渲染。所有字节文件均在 Editor 输入域内，因此本轮七处无等价／不可测排除。
+
+### 验收项与复用
+
+| 验收项                     | 本轮结论与证据                                                                                                                         |
+| -------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| 1 打开文本、修改与保存状态 | 沿用原宿主／前端／原生证据；新增 `a_file_at_the_editing_byte_limit_remains_editable_and_can_be_saved` 证明恰等于字节阈值的打开与保存。 |
+| 2 版本核对及失败保留缓冲   | 原有冲突、权限与短写证据继续适用；新增 `an_image_header_cannot_be_overwritten_by_a_text_save` 证明宿主入口拒绝覆盖图片，磁盘字节不变。 |
+| 3 文件分类、只读或拒绝     | 本轮七处均有正常 Editor 入口与有效变异比较，基线 61 项 PASS；原 Workspace 外与禁区证据复用。                                           |
+| 4 本地诊断、键盘与焦点     | 未改前端，复用原 Delivery record；保留原有焦点环／无障碍观察边界。                                                                     |
+| 5 宿主入口与真实 WebView   | 新增断言经正常 Editor::open/save；真实 Monaco 可编辑仍复用原 `50-01～21` 观察，本轮按限制不重开原生 app。                              |
+
+### 检查、指标与边界
+
+- 最终代码提交 `88aeb5e8` 的 pre-commit 一次运行完整 `pnpm check` PASS，原始输出为 `checks/sweep-fix-1/pre-commit-code.txt`。前端 320、Gateway 48、工具夹具 106 全通过，宿主 690 passed／15 默认 ignored，其他 workspace 检查通过。恢复后的受影响检查复用这次 hook，不另跑同范围。
+- 冻结 `70c82114` 的原修正口径自动 sweep 与 3 个有效 KILLED 抽样继续保留；本轮用 `mutator --scan` 的真实位点解析，串行手工施加 7 个原存活变异，使用本票专用 clone `target/mutator-target` 和 `pnpm check:evidence run/compare`。没有采用自动工具的超时即 KILLED 标签，也不把旧 25 个工具标签全算作新手工证明。
+- dryer 对测试文件按阈值 0.8 检查，无重复候选。crapper 检查本轮修改的 6 个测试函数，CC 最大 2；无新增 Rust llvm-cov 报告时保守按 0% 覆盖评分，CRAP 上界最大 6，均 < 10。原文件 4 个未修改 helper 在该保守口径为 12，未改动它们；没有产品函数变化，不继承其他票的指标例外。
+- 首次格式检查的一处断行在基线前修正；没有失败的行为基线或无效变异运行。完整检查后一个本票 `platform/session` 的 `sleep 60` 夹具在逐 PID 身份复核前自然退出，未发送信号；`orphans-final.json` 确认本票及其工作副本无 PPID 1 进程。保留收尾原始记录。
+- 新增迁移 0 条，协议／共享接口改动 0；与票 51 的潜在文本合并点为 `editor/tests.rs`。未开启真实 app，未访问真实模型、真实 Keychain、签名或 TCC，未写主线／GitHub／README／SYNC。原生与 Tier A 的原有边界保留，无本轮新增待授权事项。
+- `State` 保持 open，`Assignee` 保留；由协调者整合核对后决定关闭。
+
 ## Comments
 
 - 2026-11-03：用户确认 29 张纵向切片后，本票作为 47 的子票在本地发布；标题、范围与直接依赖沿用已确认方案。未认领、未实施、未提交、未推送或写 GitHub，父票 47 保持不变。
@@ -108,3 +145,5 @@ Updated: 2026-11-06（按修正口径重开）
 - 2026-11-06：修正口径复核在固定候选 `1d17fb81` 上重现了缺口：WebP 的 `WEBP` 标记比较反转、无 BOM 二进制的 NUL 分类由 0 改成 1 后，原先通过的测试仍然通过。对照目录 `deliveries/p1-coordinator/mutator-sweep-1/checks/manual-50-51-resume1-valid/`（原始材料当前保存在独立 sweep worktree），报告 `editor-526-eq_to_ne-1.report.json` 和 `editor-550-0_to_1-1.report.json` 均为 SURVIVED，只有 `editor.rs` 改变。其余位点逐项复核。 原交付与 Closeout 保留。补测通过且整合核对后再关闭。
 
 - 2026-11-06：认领复核修复，起始于已整合的 sweep 首批材料。7 个存活、3 个有效杀死抽样及原始对照已冻结在 `70c82114`；集成分支 `a0b5bd0e` 可回读[50／51 手工复核](../deliveries/p1-coordinator/mutator-sweep-1/summary/resume-1/50-51-manual.md)。
+
+- 2026-11-06：修正口径补测交付：代码 `88aeb5e8`，7 个原 SURVIVED 全部有效 KILLED，61 项未变异基线 PASS，最终代码 hook `pnpm check` PASS。详见 Reopen repair record；不改本票关闭状态。
