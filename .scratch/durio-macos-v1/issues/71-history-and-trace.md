@@ -3,15 +3,16 @@
 ID: 71
 Type: task
 Status: ready-for-agent
-State: open
-Assignee: Claude Code 本地会话（2026-11-05 起由 P1 剩余票协调者派发 implementer 子 agent；分支 codex/p1-71-history-and-trace，自集成分支 codex/p1-remaining 认领提交起）
+State: closed
+Resolution: completed（协调者在集成分支核对通过后本地关闭；属本轮授权的技术交付，不代表 P1 用户验收）
+Assignee: none
 Blocked by: 60, 70
 Parent: 47
 Stage: P1
 GitHub: none
 GitHub last known: not-created
 Sync: pending（仅本地发布；恢复后按真实映射同步正文、父子及阻塞关系）
-Updated: 2026-11-06（HITL 裁定已实施，待协调者整合核对）
+Updated: 2026-11-06（协调者整合核对通过，本地关闭）
 Implementation commits: e531f4b8, 468c1cfe, a15231df, 682feb94；记录见本票最后一个 docs 提交
 
 父规格：[47：P1 创建并运行](47-p1-create-and-run.md)。沿用其已确认范围、领域契约、验证规则与授权边界；编号为本地编号。
@@ -162,9 +163,37 @@ Implementation commits: e531f4b8, 468c1cfe, a15231df, 682feb94；记录见本票
 
 此后手工变异的备份一律放在本 agent 自己的唯一目录（scratchpad 下的 `t71-own/`），还原一律用 `git show HEAD:<path>`。本轮手工变异按此执行。另外，几条等待循环用 `pgrep -f <模式>` 等待进程结束时会匹配到自身，导致永不退出；已按 PID 或 TaskStop 停掉，改为等待标志文件。
 
+## Closeout record（2026-11-06，本地关闭）
+
+- **整合**：
+  - 首次交付为 `e531f4b8`、`468c1cfe`、`c09836c8`：历史读取改为 `get_verified`，Trace 分开显示记录缺失、未结束、采集缺口与读不到。
+  - 用户 2026-11-06 对 HITL 作出裁定：Q1 采用 A，迟到 usage 单列；Q2 采用 A，启动时把遗留 inFlight 记为未记录；`deliver_output` 一并改为校验读取（超出验收原文）；补一次原生观察。
+  - 裁定的实施提交为 `a15231df`、`682feb94`、`ce845980`。
+  - 票分支基于集成分支当时的 tip `80123e33`，之后集成分支没有新提交，因此由协调者直接快进集成分支到 `ce845980`。最终代码提交 `682feb94` 的 pre-commit `pnpm check` PASS（`checks/pre-commit-5`）。
+  - 本票新增迁移 1 条，为第 32 条（`attempt.late_usage`、`attempt.abandoned_at`）；`PROTOCOL_VERSION` 为 11。
+- **协调者核对**：
+  - 验收 ①–⑤ 都有自动用例。HITL 三项都先取得真实 RED（`red-hitl-*`），再到 GREEN。
+  - 原生观察在隔离 HOME 下进行，开发接缝指向本机假上游，没有碰钥匙串（`native/`）：
+    - 迟到报告的显示；
+    - 强杀后重开，遗留 Attempt 显示为未记录，请求原文仍可回读；
+    - 重开后历史回读。
+  - 原生观察中查出并修正一处缺陷：未记录调用的 usage 原先显示为「服务商未返回」，现显示为「未知」（`682feb94`）。
+  - Rust 变异按修正口径复核，使用本 worktree 已建好的共享 target：3 个 KILLED；1 个等价（`relay.rs:953`），理由写在票内；另有 1 个手工变异 KILLED。TS 变异 2/2 KILLED。
+  - CRAP：所有改动函数都低于 10。
+- **保留，交最终评审**：
+  - 重开后 Run 仍显示「运行中」，属票 72 的 Run 级核对。
+  - 手工变异时，曾用 scratchpad 里的旧备份文件覆盖工作区文件，已从 HEAD 还原，没有内容损失，事故记录在票内。
+  - AC1 的刻画用例首次运行即通过，没有 RED。
+  - 原生观察为 debug 构建，不代表 Tier A。
+- **交接**：
+  - 给[票 72](72-crash-reconciliation.md)：启动时已有遗留 Attempt 的处理（`abandoned_at`），Run、进程与授权的崩溃核对由 72 接入。
+  - 给[票 75](75-usage-cost-and-results.md)：迟到报告不参与汇总，可信终值只取首个终止事件；usage 未知与 0 分开显示。
+- 本次关闭不改父票 47，不代表 P1 阶段或 18 行验收通过；未推送、未写 GitHub。
+
 ## Comments
 
 - 2026-11-03：用户确认 29 张纵向切片后，本票作为 47 的子票在本地发布；标题、范围与直接依赖沿用已确认方案。未认领、未实施、未提交、未推送或写 GitHub，父票 47 保持不变。
 - 2026-11-04：票 60 交接（协调者登记）：Turn 上下文由宿主 `turn_context.rs` 准备，`HostFrame::StartRun.context`（`RunContext`、`InstructionText`、`PriorTurn`）交给 Pi；历史只含此前各 Turn 交出的用户消息与 Run 回复，此前工具调用不进入后续 Run 上下文；快照读回缺失为 `null`、损坏报错。接口摘要见 `deliveries/60-turn-context-snapshots/README.md`。 Trace「Turn 上下文」卡已展示说明来源、附件版本与门控决定。
 - 2026-11-05：票 70 交接（协调者登记）：逻辑 ModelRequest 与每次 Attempt 已关联（中继 `Shared::decide` 为首发与重试共用的最终发送边界；只重试连接从未建立的失败）；Binding 记录选用来源（设置修订，受理时冻结）、参数与限制（`ProviderBinding.modelSource`／`parameters`、`RunModel.limits`）；服务状态变更表 `model_service_change`（迁移第 31 条）。Trace 已显示选用来源、凭证来源与参数行。原生观察到停用／撤权后 Run 面板 readiness 不刷新（交最终评审，不属本票）。
 - 2026-11-05：前置 60、70 已关闭，认领实施；本票分支 `codex/p1-71-history-and-trace`。未推送、未写 GitHub。
+- 2026-11-06：协调者快进集成分支至 `ce845980`（迁移第 32 条，协议 v11），整合核对通过，本地 closed／completed，清除认领；见 Closeout record。
