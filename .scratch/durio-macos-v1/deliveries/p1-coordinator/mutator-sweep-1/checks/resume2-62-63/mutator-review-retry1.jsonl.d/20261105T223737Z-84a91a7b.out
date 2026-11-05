@@ -1,0 +1,60 @@
+
+running 39 tests
+restore::tests::a_rename_out_of_a_deleted_directory_is_restored_after_the_directory --- FAILED
+restore::tests::a_rename_restore_that_fails_half_way_is_reported_as_unknown --- FAILED
+. 3/39
+restore::tests::a_failure_part_way_reports_each_item_as_it_really_ended --- FAILED
+.... 8/39
+restore::tests::rejecting_a_whole_batch_restores_its_baseline_exactly_and_leaves_everything_else --- FAILED
+..... 14/39
+review::tests::a_directory_replaced_by_a_link_is_not_read_through_the_link --- FAILED
+........................
+failures:
+
+---- restore::tests::a_rename_out_of_a_deleted_directory_is_restored_after_the_directory stdout ----
+
+thread 'restore::tests::a_rename_out_of_a_deleted_directory_is_restored_after_the_directory' (442766646) panicked at apps/desktop/src-tauri/src/restore/tests.rs:998:5:
+assertion `left == right` failed: [("zdir", Some(Restored)), ("a-new.txt", Some(Unknown { detail: "写入中失败，磁盘已不是恢复前的版本：写入后读回的版本不是基线版本" }))]
+  left: Partial
+ right: Restored
+
+---- restore::tests::a_rename_restore_that_fails_half_way_is_reported_as_unknown stdout ----
+
+thread 'restore::tests::a_rename_restore_that_fails_half_way_is_reported_as_unknown' (442766647) panicked at apps/desktop/src-tauri/src/restore/tests.rs:911:5:
+assertion `left == right` failed
+  left: Held
+ right: NothingRestored
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- restore::tests::a_failure_part_way_reports_each_item_as_it_really_ended stdout ----
+
+thread 'restore::tests::a_failure_part_way_reports_each_item_as_it_really_ended' (442766644) panicked at apps/desktop/src-tauri/src/restore/tests.rs:508:5:
+assertion `left == right` failed: [("a.txt", Some(Untouched { detail: "同批有冲突，整批暂缓" })), ("c.txt", Some(Untouched { detail: "同批有冲突，整批暂缓" })), ("locked/b.txt", Some(Conflict { conflict: ChangedSince { now: Read { version: Absent } } }))]
+  left: Held
+ right: Partial
+
+---- restore::tests::rejecting_a_whole_batch_restores_its_baseline_exactly_and_leaves_everything_else stdout ----
+
+thread 'restore::tests::rejecting_a_whole_batch_restores_its_baseline_exactly_and_leaves_everything_else' (442770909) panicked at apps/desktop/src-tauri/src/restore/tests.rs:208:5:
+assertion `left == right` failed: RestoreRecord { id: "01a1addd-0401-741f-a4cd-e2f861213f34", batch_id: "01a1addd-0393-76f9-86bc-8a487f8b1ed5", scope: Batch, on_conflict: HoldBatch, basis_checkpoint: "01a1addd-03e9-75d8-8ec4-6f3675d56eba", requested_at: 1793918305281, ended_at: Some(1793918305289), state: Held, items: [RestoreItem { path: "docs", change: Deleted, target: Directory, before: Read { version: Absent }, outcome: Some(Untouched { detail: "同批有冲突，整批暂缓" }) }, RestoreItem { path: "docs/a.md", change: Deleted, target: File { sha256: "30a4ab973ef8fd561d930d55502df855108ca0b081454b0e761d5141f3778780", size: 4 }, before: Read { version: Absent }, outcome: Some(Untouched { detail: "同批有冲突，整批暂缓" }) }, RestoreItem { path: "edit.txt", change: Modified, target: File { sha256: "2d27fbdf4e8ca207afbfa388ca9172fbcc6c70e534af2476b3b704f87debadcf", size: 3 }, before: Read { version: File { sha256: "81db67b6a5702b9b68f0016f061c409bf3fb16d062fc854d1b424bb4e9c28c56", size: 3 } }, outcome: Some(Untouched { detail: "同批有冲突，整批暂缓" }) }, RestoreItem { path: "gone.txt", change: Deleted, target: File { sha256: "4b9f2c32577beb1ebc8ab2a1e226faaa9176a81cd4eedbaa22f8a0db919972b5", size: 5 }, before: Read { version: Absent }, outcome: Some(Untouched { detail: "同批有冲突，整批暂缓" }) }, RestoreItem { path: "link", change: Modified, target: Symlink { target: "edit.txt" }, before: Read { version: Symlink { target: "made.txt" } }, outcome: Some(Untouched { detail: "同批有冲突，整批暂缓" }) }, RestoreItem { path: "newdir", change: Created, target: Absent, before: Read { version: Directory }, outcome: Some(Conflict { conflict: DirectoryNotEmpty }) }, RestoreItem { path: "newdir/x.txt", change: Created, target: Absent, before: Read { version: Absent }, outcome: Some(Conflict { conflict: ChangedSince { now: Read { version: Absent } } }) }, RestoreItem { path: "new.txt", change: Renamed { from: "old.txt" }, target: File { sha256: "2c85ab0700b597297552509665d1f5a95111d16c5416fdc88d5bb85fcf4d0017", size: 6 }, before: Read { version: File { sha256: "2c85ab0700b597297552509665d1f5a95111d16c5416fdc88d5bb85fcf4d0017", size: 6 } }, outcome: Some(Untouched { detail: "同批有冲突，整批暂缓" }) }, RestoreItem { path: "made.txt", change: Created, target: Absent, before: Read { version: File { sha256: "9ccbd3f1b19a1cdfd8d7c6ae48e9e822e2345f5be1a6187b19e41486c6941004", size: 5 } }, outcome: Some(Untouched { detail: "同批有冲突，整批暂缓" }) }] }
+  left: Held
+ right: Restored
+
+---- review::tests::a_directory_replaced_by_a_link_is_not_read_through_the_link stdout ----
+
+thread 'review::tests::a_directory_replaced_by_a_link_is_not_read_through_the_link' (442773259) panicked at apps/desktop/src-tauri/src/review/tests.rs:788:5:
+assertion `left == right` failed: the file outside the Workspace is not read as lib/x.txt
+  left: Read { version: File { sha256: "92a214fa61579091222f97eaf8e9bf11c1a728af5a077a3b5568231b6dc5be43", size: 8 } }
+ right: Read { version: Absent }
+
+
+failures:
+    restore::tests::a_failure_part_way_reports_each_item_as_it_really_ended
+    restore::tests::a_rename_out_of_a_deleted_directory_is_restored_after_the_directory
+    restore::tests::a_rename_restore_that_fails_half_way_is_reported_as_unknown
+    restore::tests::rejecting_a_whole_batch_restores_its_baseline_exactly_and_leaves_everything_else
+    review::tests::a_directory_replaced_by_a_link_is_not_read_through_the_link
+
+test result: FAILED. 34 passed; 5 failed; 0 ignored; 0 measured; 661 filtered out; finished in 4.59s
+
+error: test failed, to rerun pass `-p durio-desktop --bin durio-desktop`

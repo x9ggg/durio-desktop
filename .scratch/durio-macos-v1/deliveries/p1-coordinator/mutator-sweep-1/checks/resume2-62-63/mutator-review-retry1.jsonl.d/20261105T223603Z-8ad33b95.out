@@ -1,0 +1,50 @@
+
+running 39 tests
+..... 5/39
+restore::tests::a_restore_makes_earlier_acceptances_history_even_for_the_same_content --- FAILED
+.......... 16/39
+review::tests::a_save_after_acceptance_makes_the_file_pending_again_with_your_edits --- FAILED
+...... 23/39
+review::tests::an_unexplained_change_after_acceptance_is_pending_with_uncertain_attribution --- FAILED
+............. 37/39
+run_manager::tests::what_a_command_left_on_disk_becomes_its_batch_result_and_is_reviewed_by_version --- FAILED
+.
+failures:
+
+---- restore::tests::a_restore_makes_earlier_acceptances_history_even_for_the_same_content stdout ----
+
+thread 'restore::tests::a_restore_makes_earlier_acceptances_history_even_for_the_same_content' (442555118) panicked at apps/desktop/src-tauri/src/restore/tests.rs:795:5:
+the acceptance from before the restore does not carry over: Accepted { acceptance: Acceptance { version: File { sha256: "81db67b6a5702b9b68f0016f061c409bf3fb16d062fc854d1b424bb4e9c28c56", size: 3 }, scope: File, accepted_at: 1793918187623 } }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- review::tests::a_save_after_acceptance_makes_the_file_pending_again_with_your_edits stdout ----
+
+thread 'review::tests::a_save_after_acceptance_makes_the_file_pending_again_with_your_edits' (442556370) panicked at apps/desktop/src-tauri/src/review/tests.rs:514:5:
+assertion `left == right` failed: the old acceptance does not carry over to the new content
+  left: Accepted { acceptance: Acceptance { version: File { sha256: "81db67b6a5702b9b68f0016f061c409bf3fb16d062fc854d1b424bb4e9c28c56", size: 3 }, scope: File, accepted_at: 1793918188240 } }
+ right: Pending { superseded: Some(Acceptance { version: File { sha256: "81db67b6a5702b9b68f0016f061c409bf3fb16d062fc854d1b424bb4e9c28c56", size: 3 }, scope: File, accepted_at: 1793918188240 }) }
+
+---- review::tests::an_unexplained_change_after_acceptance_is_pending_with_uncertain_attribution stdout ----
+
+thread 'review::tests::an_unexplained_change_after_acceptance_is_pending_with_uncertain_attribution' (442557131) panicked at apps/desktop/src-tauri/src/review/tests.rs:553:5:
+ReviewFile { path: "edit.txt", change: Modified, baseline: File { sha256: "2d27fbdf4e8ca207afbfa388ca9172fbcc6c70e534af2476b3b704f87debadcf", size: 3 }, result: Some(File { sha256: "81db67b6a5702b9b68f0016f061c409bf3fb16d062fc854d1b424bb4e9c28c56", size: 3 }), current: Read { version: File { sha256: "2ba10ac1b28045229189db9db1c74c19c54807c861d9ee70360c6eadb11b97f3", size: 27 } }, sources: [AttributionUncertain], review: Accepted { acceptance: Acceptance { version: File { sha256: "81db67b6a5702b9b68f0016f061c409bf3fb16d062fc854d1b424bb4e9c28c56", size: 3 }, scope: File, accepted_at: 1793918188663 } } }
+
+---- run_manager::tests::what_a_command_left_on_disk_becomes_its_batch_result_and_is_reviewed_by_version stdout ----
+[durio] 隔离自检：Passed
+[durio] gateway status: Connected { gateway_instance_id: "01a1addb-3e9d-743d-bc8c-e0068e006d7f", pid: 41013, protocol_version: 11, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+[durio] 执行监督器进程组 41012 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] 执行监督器进程组 42363 收束（Run 已结束，执行监督器已收束）：OnTerminate
+
+thread 'run_manager::tests::what_a_command_left_on_disk_becomes_its_batch_result_and_is_reviewed_by_version' (442557899) panicked at apps/desktop/src-tauri/src/run_manager/tests.rs:3529:5:
+ReviewFile { path: "edit.txt", change: Modified, baseline: File { sha256: "2d27fbdf4e8ca207afbfa388ca9172fbcc6c70e534af2476b3b704f87debadcf", size: 3 }, result: Some(File { sha256: "81db67b6a5702b9b68f0016f061c409bf3fb16d062fc854d1b424bb4e9c28c56", size: 3 }), current: Read { version: File { sha256: "3fd4a64338b108cb6e16d910a60593c9e65a392fa3b3299db1e759cbe3aeaeb0", size: 18 } }, sources: [AttributionUncertain], review: Accepted { acceptance: Acceptance { version: File { sha256: "81db67b6a5702b9b68f0016f061c409bf3fb16d062fc854d1b424bb4e9c28c56", size: 3 }, scope: Batch, accepted_at: 1793918190752 } } }
+
+
+failures:
+    restore::tests::a_restore_makes_earlier_acceptances_history_even_for_the_same_content
+    review::tests::a_save_after_acceptance_makes_the_file_pending_again_with_your_edits
+    review::tests::an_unexplained_change_after_acceptance_is_pending_with_uncertain_attribution
+    run_manager::tests::what_a_command_left_on_disk_becomes_its_batch_result_and_is_reviewed_by_version
+
+test result: FAILED. 35 passed; 4 failed; 0 ignored; 0 measured; 661 filtered out; finished in 3.90s
+
+error: test failed, to rerun pass `-p durio-desktop --bin durio-desktop`

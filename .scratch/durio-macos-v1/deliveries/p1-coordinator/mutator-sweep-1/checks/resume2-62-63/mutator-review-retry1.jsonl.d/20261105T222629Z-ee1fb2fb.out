@@ -1,0 +1,97 @@
+
+running 39 tests
+..... 5/39
+restore::tests::a_restore_makes_earlier_acceptances_history_even_for_the_same_content --- FAILED
+...... 12/39
+restore::tests::rejecting_a_whole_batch_restores_its_baseline_exactly_and_leaves_everything_else --- FAILED
+.. 15/39
+review::tests::a_result_that_could_not_be_captured_is_unconfirmed_and_cannot_be_accepted --- FAILED
+review::tests::a_save_after_acceptance_makes_the_file_pending_again_with_your_edits --- FAILED
+.. 19/39
+review::tests::a_view_older_than_the_disk_records_no_acceptance --- FAILED
+review::tests::accepting_a_file_binds_the_decision_to_the_version_shown --- FAILED
+. 22/39
+review::tests::an_acceptance_that_cannot_be_recorded_is_an_error_not_an_acceptance --- FAILED
+. 24/39
+review::tests::an_unexplained_change_after_acceptance_is_pending_with_uncertain_attribution --- FAILED
+. 26/39
+review::tests::only_the_batchs_own_changes_can_be_accepted --- FAILED
+review::tests::while_the_writer_holds_the_batch_there_is_nothing_to_accept --- FAILED
+...........
+failures:
+
+---- restore::tests::a_restore_makes_earlier_acceptances_history_even_for_the_same_content stdout ----
+
+thread 'restore::tests::a_restore_makes_earlier_acceptances_history_even_for_the_same_content' (441497819) panicked at apps/desktop/src-tauri/src/restore/tests.rs:773:5:
+assertion failed: matches!(fx.r.file("a.txt").review, ReviewState::Accepted { .. })
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- restore::tests::rejecting_a_whole_batch_restores_its_baseline_exactly_and_leaves_everything_else stdout ----
+
+thread 'restore::tests::rejecting_a_whole_batch_restores_its_baseline_exactly_and_leaves_everything_else' (441498438) panicked at apps/desktop/src-tauri/src/restore/tests.rs:199:5:
+assertion failed: matches!(accepted, durio_protocol::app::AcceptOutcome::Accepted { .. })
+
+---- review::tests::a_result_that_could_not_be_captured_is_unconfirmed_and_cannot_be_accepted stdout ----
+
+thread 'review::tests::a_result_that_could_not_be_captured_is_unconfirmed_and_cannot_be_accepted' (441498838) panicked at apps/desktop/src-tauri/src/review/tests.rs:673:5:
+assertion `left == right` failed
+  left: Refused { reason: InvalidRequest }
+ right: Refused { reason: Unconfirmed { path: "notes.txt" } }
+
+---- review::tests::a_save_after_acceptance_makes_the_file_pending_again_with_your_edits stdout ----
+
+thread 'review::tests::a_save_after_acceptance_makes_the_file_pending_again_with_your_edits' (441498846) panicked at apps/desktop/src-tauri/src/review/tests.rs:508:9:
+accepted
+
+---- review::tests::a_view_older_than_the_disk_records_no_acceptance stdout ----
+
+thread 'review::tests::a_view_older_than_the_disk_records_no_acceptance' (441499273) panicked at apps/desktop/src-tauri/src/review/tests.rs:425:5:
+assertion `left == right` failed
+  left: Refused { reason: InvalidRequest }
+ right: Stale { files: [StaleFile { path: "edit.txt", shown: Some(File { sha256: "81db67b6a5702b9b68f0016f061c409bf3fb16d062fc854d1b424bb4e9c28c56", size: 3 }), now: Read { version: File { sha256: "3fd4a64338b108cb6e16d910a60593c9e65a392fa3b3299db1e759cbe3aeaeb0", size: 18 } } }] }
+
+---- review::tests::accepting_a_file_binds_the_decision_to_the_version_shown stdout ----
+
+thread 'review::tests::accepting_a_file_binds_the_decision_to_the_version_shown' (441499340) panicked at apps/desktop/src-tauri/src/review/tests.rs:389:9:
+Refused { reason: InvalidRequest }
+
+---- review::tests::an_acceptance_that_cannot_be_recorded_is_an_error_not_an_acceptance stdout ----
+
+thread 'review::tests::an_acceptance_that_cannot_be_recorded_is_an_error_not_an_acceptance' (441499546) panicked at apps/desktop/src-tauri/src/review/tests.rs:743:5:
+Ok(Refused { reason: InvalidRequest })
+
+---- review::tests::an_unexplained_change_after_acceptance_is_pending_with_uncertain_attribution stdout ----
+
+thread 'review::tests::an_unexplained_change_after_acceptance_is_pending_with_uncertain_attribution' (441499605) panicked at apps/desktop/src-tauri/src/review/tests.rs:553:5:
+ReviewFile { path: "edit.txt", change: Modified, baseline: File { sha256: "2d27fbdf4e8ca207afbfa388ca9172fbcc6c70e534af2476b3b704f87debadcf", size: 3 }, result: Some(File { sha256: "81db67b6a5702b9b68f0016f061c409bf3fb16d062fc854d1b424bb4e9c28c56", size: 3 }), current: Read { version: File { sha256: "2ba10ac1b28045229189db9db1c74c19c54807c861d9ee70360c6eadb11b97f3", size: 27 } }, sources: [AttributionUncertain], review: Pending { superseded: None } }
+
+---- review::tests::only_the_batchs_own_changes_can_be_accepted stdout ----
+
+thread 'review::tests::only_the_batchs_own_changes_can_be_accepted' (441499927) panicked at apps/desktop/src-tauri/src/review/tests.rs:697:5:
+assertion `left == right` failed
+  left: Refused { reason: InvalidRequest }
+ right: Refused { reason: NotInBatch { path: "keep.txt" } }
+
+---- review::tests::while_the_writer_holds_the_batch_there_is_nothing_to_accept stdout ----
+
+thread 'review::tests::while_the_writer_holds_the_batch_there_is_nothing_to_accept' (441500098) panicked at apps/desktop/src-tauri/src/review/tests.rs:367:5:
+assertion `left == right` failed
+  left: Refused { reason: InvalidRequest }
+ right: Refused { reason: NotSettled }
+
+
+failures:
+    restore::tests::a_restore_makes_earlier_acceptances_history_even_for_the_same_content
+    restore::tests::rejecting_a_whole_batch_restores_its_baseline_exactly_and_leaves_everything_else
+    review::tests::a_result_that_could_not_be_captured_is_unconfirmed_and_cannot_be_accepted
+    review::tests::a_save_after_acceptance_makes_the_file_pending_again_with_your_edits
+    review::tests::a_view_older_than_the_disk_records_no_acceptance
+    review::tests::accepting_a_file_binds_the_decision_to_the_version_shown
+    review::tests::an_acceptance_that_cannot_be_recorded_is_an_error_not_an_acceptance
+    review::tests::an_unexplained_change_after_acceptance_is_pending_with_uncertain_attribution
+    review::tests::only_the_batchs_own_changes_can_be_accepted
+    review::tests::while_the_writer_holds_the_batch_there_is_nothing_to_accept
+
+test result: FAILED. 29 passed; 10 failed; 0 ignored; 0 measured; 661 filtered out; finished in 3.77s
+
+error: test failed, to rerun pass `-p durio-desktop --bin durio-desktop`

@@ -1,0 +1,82 @@
+
+running 39 tests
+.... 4/39
+restore::tests::a_restore_makes_earlier_acceptances_history_even_for_the_same_content --- FAILED
+.......... 15/39
+review::tests::a_result_that_could_not_be_captured_is_unconfirmed_and_cannot_be_accepted --- FAILED
+review::tests::a_save_after_acceptance_makes_the_file_pending_again_with_your_edits --- FAILED
+.. 19/39
+review::tests::a_view_older_than_the_disk_records_no_acceptance --- FAILED
+.. 22/39
+review::tests::an_acceptance_that_cannot_be_recorded_is_an_error_not_an_acceptance --- FAILED
+review::tests::an_unexplained_change_after_acceptance_is_pending_with_uncertain_attribution --- FAILED
+.. 26/39
+review::tests::only_the_batchs_own_changes_can_be_accepted --- FAILED
+. 28/39
+review::tests::the_inline_diff_compares_the_baseline_with_what_is_on_disk_now --- FAILED
+..........
+failures:
+
+---- restore::tests::a_restore_makes_earlier_acceptances_history_even_for_the_same_content stdout ----
+
+thread 'restore::tests::a_restore_makes_earlier_acceptances_history_even_for_the_same_content' (441275724) panicked at apps/desktop/src-tauri/src/restore/tests.rs:773:5:
+assertion failed: matches!(fx.r.file("a.txt").review, ReviewState::Accepted { .. })
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- review::tests::a_result_that_could_not_be_captured_is_unconfirmed_and_cannot_be_accepted stdout ----
+
+thread 'review::tests::a_result_that_could_not_be_captured_is_unconfirmed_and_cannot_be_accepted' (441276997) panicked at apps/desktop/src-tauri/src/review/tests.rs:673:5:
+assertion `left == right` failed
+  left: Refused { reason: NotInBatch { path: "notes.txt" } }
+ right: Refused { reason: Unconfirmed { path: "notes.txt" } }
+
+---- review::tests::a_save_after_acceptance_makes_the_file_pending_again_with_your_edits stdout ----
+
+thread 'review::tests::a_save_after_acceptance_makes_the_file_pending_again_with_your_edits' (441277025) panicked at apps/desktop/src-tauri/src/review/tests.rs:508:9:
+accepted
+
+---- review::tests::a_view_older_than_the_disk_records_no_acceptance stdout ----
+
+thread 'review::tests::a_view_older_than_the_disk_records_no_acceptance' (441277431) panicked at apps/desktop/src-tauri/src/review/tests.rs:425:5:
+assertion `left == right` failed
+  left: Refused { reason: NotInBatch { path: "edit.txt" } }
+ right: Stale { files: [StaleFile { path: "edit.txt", shown: Some(File { sha256: "81db67b6a5702b9b68f0016f061c409bf3fb16d062fc854d1b424bb4e9c28c56", size: 3 }), now: Read { version: File { sha256: "3fd4a64338b108cb6e16d910a60593c9e65a392fa3b3299db1e759cbe3aeaeb0", size: 18 } } }] }
+
+---- review::tests::an_acceptance_that_cannot_be_recorded_is_an_error_not_an_acceptance stdout ----
+
+thread 'review::tests::an_acceptance_that_cannot_be_recorded_is_an_error_not_an_acceptance' (441277846) panicked at apps/desktop/src-tauri/src/review/tests.rs:743:5:
+Ok(Refused { reason: NotInBatch { path: "edit.txt" } })
+
+---- review::tests::an_unexplained_change_after_acceptance_is_pending_with_uncertain_attribution stdout ----
+
+thread 'review::tests::an_unexplained_change_after_acceptance_is_pending_with_uncertain_attribution' (441277866) panicked at apps/desktop/src-tauri/src/review/tests.rs:553:5:
+ReviewFile { path: "edit.txt", change: Modified, baseline: File { sha256: "2d27fbdf4e8ca207afbfa388ca9172fbcc6c70e534af2476b3b704f87debadcf", size: 3 }, result: Some(File { sha256: "81db67b6a5702b9b68f0016f061c409bf3fb16d062fc854d1b424bb4e9c28c56", size: 3 }), current: Read { version: File { sha256: "2ba10ac1b28045229189db9db1c74c19c54807c861d9ee70360c6eadb11b97f3", size: 27 } }, sources: [AttributionUncertain], review: Pending { superseded: None } }
+
+---- review::tests::only_the_batchs_own_changes_can_be_accepted stdout ----
+
+thread 'review::tests::only_the_batchs_own_changes_can_be_accepted' (441278098) panicked at apps/desktop/src-tauri/src/review/tests.rs:697:5:
+assertion `left == right` failed
+  left: Accepted { accepted_at: 1793917489104 }
+ right: Refused { reason: NotInBatch { path: "keep.txt" } }
+
+---- review::tests::the_inline_diff_compares_the_baseline_with_what_is_on_disk_now stdout ----
+
+thread 'review::tests::the_inline_diff_compares_the_baseline_with_what_is_on_disk_now' (441278157) panicked at apps/desktop/src-tauri/src/review/tests.rs:605:5:
+assertion `left == right` failed
+  left: Text { version: Absent, text: "" }
+ right: Text { version: File { sha256: "9060554863a62b9db5f726216876654e561896071d2e6480f2048b70e0fdadb9", size: 14 }, text: "line 1\nline 2\n" }
+
+
+failures:
+    restore::tests::a_restore_makes_earlier_acceptances_history_even_for_the_same_content
+    review::tests::a_result_that_could_not_be_captured_is_unconfirmed_and_cannot_be_accepted
+    review::tests::a_save_after_acceptance_makes_the_file_pending_again_with_your_edits
+    review::tests::a_view_older_than_the_disk_records_no_acceptance
+    review::tests::an_acceptance_that_cannot_be_recorded_is_an_error_not_an_acceptance
+    review::tests::an_unexplained_change_after_acceptance_is_pending_with_uncertain_attribution
+    review::tests::only_the_batchs_own_changes_can_be_accepted
+    review::tests::the_inline_diff_compares_the_baseline_with_what_is_on_disk_now
+
+test result: FAILED. 31 passed; 8 failed; 0 ignored; 0 measured; 661 filtered out; finished in 3.92s
+
+error: test failed, to rerun pass `-p durio-desktop --bin durio-desktop`

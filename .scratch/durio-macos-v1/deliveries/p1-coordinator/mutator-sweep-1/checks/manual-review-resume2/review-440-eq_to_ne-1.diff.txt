@@ -1,0 +1,13 @@
+diff --git a/apps/desktop/src-tauri/src/review.rs b/apps/desktop/src-tauri/src/review.rs
+index 20a2940a..9abb0efa 100644
+--- a/apps/desktop/src-tauri/src/review.rs
++++ b/apps/desktop/src-tauri/src/review.rs
+@@ -437,7 +437,7 @@ fn pair_renames(changes: Vec<Change>) -> Vec<Change> {
+ /// `kind`（删除或创建）的文件中，内容只出现一次的：内容摘要 → 路径。
+ fn unique_files(changes: &[Change], kind: &ChangeKind) -> BTreeMap<String, String> {
+     let mut seen: BTreeMap<String, Vec<&String>> = BTreeMap::new();
+-    for change in changes.iter().filter(|c| c.kind == *kind) {
++    for change in changes.iter().filter(|c| c.kind != *kind) {
+         let version = match kind {
+             ChangeKind::Deleted => Some(&change.baseline),
+             _ => change.result.as_ref(),
