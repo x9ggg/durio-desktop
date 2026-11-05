@@ -1,0 +1,9 @@
+{
+  "commit": "5159b4ec146e887dbe67306b213e8e0fedd4330b",
+  "tree": "acbc7161315ab0a0885059bc1ac16dbaf1bfdb57",
+  "hookLog": "pre-commit-code-1.txt",
+  "hookLogSha256": "6925b45d5e8411cd35febda80d1dd4606437e5cd380f020bde878980ac21dc34",
+  "check": "pnpm check",
+  "result": "PASS",
+  "environment": "RUST_TEST_THREADS=8; this worktree target; fixed Node/Pi; isolated synthetic fixtures"
+}

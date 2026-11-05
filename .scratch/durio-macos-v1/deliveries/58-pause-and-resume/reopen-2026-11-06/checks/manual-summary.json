@@ -1,0 +1,78 @@
+[
+  {
+    "name": "parked-drop-stays-true",
+    "verdict": "KILLED",
+    "killedBy": [
+      "run_manager::tests::pause::an_approval_given_while_paused_only_updates_the_approval_and_the_run_stays_paused"
+    ],
+    "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning"
+  },
+  {
+    "name": "invalid-key-and",
+    "verdict": "KILLED",
+    "killedBy": [
+      "run_manager::tests::pause::pause_keys_reject_empty_and_overlong_values_but_accept_the_maximum_length"
+    ],
+    "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning"
+  },
+  {
+    "name": "maximum-key-refused",
+    "verdict": "KILLED",
+    "killedBy": [
+      "run_manager::tests::pause::pause_keys_reject_empty_and_overlong_values_but_accept_the_maximum_length"
+    ],
+    "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning"
+  },
+  {
+    "name": "live-is-ended",
+    "verdict": "INVALID",
+    "killedBy": [],
+    "reason": "expected diagnostics are absent from the failing target; Cargo comparisons require captured test output"
+  },
+  {
+    "name": "pause-holds-or",
+    "verdict": "KILLED",
+    "killedBy": [
+      "run_manager::tests::pause::the_step_wait_is_ready_without_a_pause_pending_while_paused_and_ready_after_resume"
+    ],
+    "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning"
+  },
+  {
+    "name": "wait-inverted",
+    "verdict": "KILLED",
+    "killedBy": [
+      "run_manager::tests::pause::the_step_wait_is_ready_without_a_pause_pending_while_paused_and_ready_after_resume"
+    ],
+    "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning"
+  },
+  {
+    "name": "wait-uses-call-id",
+    "verdict": "KILLED",
+    "killedBy": [
+      "run_manager::tests::pause::the_step_wait_is_ready_without_a_pause_pending_while_paused_and_ready_after_resume"
+    ],
+    "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning"
+  },
+  {
+    "name": "ended-watcher-waits",
+    "verdict": "KILLED",
+    "killedBy": [
+      "run_manager::tests::pause::pause_watchers_finish_when_the_boundary_is_recorded_or_the_pause_has_ended"
+    ],
+    "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning"
+  },
+  {
+    "name": "settled-watcher-waits",
+    "verdict": "KILLED",
+    "killedBy": [
+      "run_manager::tests::pause::pause_watchers_finish_when_the_boundary_is_recorded_or_the_pause_has_ended"
+    ],
+    "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning"
+  },
+  {
+    "name": "receipt-conflict-error-count",
+    "verdict": "SURVIVED",
+    "killedBy": [],
+    "reason": "expected tests still passed"
+  }
+]
