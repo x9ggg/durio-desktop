@@ -1,0 +1,44 @@
+CRAP Report
+===========
+Languages: typescript
+
+Function                       Namespace                             CC    Cov%     CRAP
+----------------------------------------------------------------------------------------
+describeFailure                gatewayView                            8 100.0%      8.0
+ApprovalActions                RunsPanel                              2   0.0%      6.0
+ApprovalCard                   RunsPanel                              2   0.0%      6.0
+AttemptCard                    RunsPanel                              2   0.0%      6.0
+Composer                       RunsPanel                              2   0.0%      6.0
+ErrorLine                      RunsPanel                              2   0.0%      6.0
+IsolationLine                  RunsPanel                              2   0.0%      6.0
+PathList                       RunsPanel                              2   0.0%      6.0
+PauseState                     RunsPanel                              2   0.0%      6.0
+RebuildNote                    RunsPanel                              2   0.0%      6.0
+RecordsView                    RunsPanel                              2   0.0%      6.0
+RulesList                      RunsPanel                              2   0.0%      6.0
+RunTrace                       RunsPanel                              2   0.0%      6.0
+RunsPanel                      RunsPanel                              2   0.0%      6.0
+SaveAsRule                     RunsPanel                              2   0.0%      6.0
+SendGate                       RunsPanel                              2   0.0%      6.0
+StopButton                     RunsPanel                              2   0.0%      6.0
+ToolRecordsView                RunsPanel                              2   0.0%      6.0
+readDetail                     RunsPanel                              2   0.0%      6.0
+readRules                      RunsPanel                              2   0.0%      6.0
+submitRun                      RunsPanel                              2   0.0%      6.0
+viewGateway                    gatewayView                            6 100.0%      6.0
+describeRejection              gatewayView                            5 100.0%      5.0
+reconciledNote                 recoveryView                           3 100.0%      3.0
+ChangeBatchCard                RunsPanel                              1   0.0%      2.0
+ContextRowView                 RunsPanel                              1   0.0%      2.0
+Facts                          RunsPanel                              1   0.0%      2.0
+NextTurnLine                   RunsPanel                              1   0.0%      2.0
+RunControls                    RunsPanel                              1   0.0%      2.0
+RunRow                         RunsPanel                              1   0.0%      2.0
+ToolCallCard                   RunsPanel                              1   0.0%      2.0
+TraceDetail                    RunsPanel                              1   0.0%      2.0
+TurnContextCard                RunsPanel                              1   0.0%      2.0
+sendAnswer                     RunsPanel                              1   0.0%      2.0
+sendControl                    RunsPanel                              1   0.0%      2.0
+useHostRuns                    RunsPanel                              1   0.0%      2.0
+describeProviders              gatewayView                            2 100.0%      2.0
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-t72/Durio-desktop/.metrics/crap.edn

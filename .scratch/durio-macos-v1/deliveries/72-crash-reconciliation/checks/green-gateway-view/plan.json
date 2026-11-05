@@ -1,0 +1,21 @@
+{
+  "argv": [
+    "apps/desktop/sidecars/node/bin/node",
+    "--test",
+    "--test-reporter=tap",
+    "apps/desktop/src/gatewayView.test.ts"
+  ],
+  "parser": "tap",
+  "phase": "green",
+  "inputs": [
+    "apps/desktop/src",
+    "packages/protocol/src"
+  ],
+  "expectedTests": [
+    "the gateway panel never claims Run dispatch by itself; it names what the gateway declared",
+    "each failure names its cause with the observed details",
+    "a restart after a crash says when it comes and that the earlier runs are not resumed by it"
+  ],
+  "timeoutMs": 120000,
+  "environment": "macOS arm64；钉住的 Node；纯视图函数"
+}
