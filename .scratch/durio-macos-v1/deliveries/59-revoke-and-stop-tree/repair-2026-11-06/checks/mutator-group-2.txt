@@ -1,0 +1,50 @@
++ (/Users/nineofour/.codex/worktrees/durio-p1-fix-59-sweep/Durio-desktop) bash .scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/repair-2026-11-06/scripts/safe-platform-tests.sh
+crates/platform/src/group.rs:133 true -> false
++ (/Users/nineofour/.codex/worktrees/durio-p1-fix-59-sweep/Durio-desktop/target/mutation-workers/run-d187d637-d9ee-409d-a43f-55c90041e0fb/worker-0) bash .scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/repair-2026-11-06/scripts/safe-platform-tests.sh
+crates/platform/src/group.rs:149 true -> false
++ (/Users/nineofour/.codex/worktrees/durio-p1-fix-59-sweep/Durio-desktop/target/mutation-workers/run-d187d637-d9ee-409d-a43f-55c90041e0fb/worker-0) bash .scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/repair-2026-11-06/scripts/safe-platform-tests.sh
+crates/platform/src/group.rs:244 != -> ==
++ (/Users/nineofour/.codex/worktrees/durio-p1-fix-59-sweep/Durio-desktop/target/mutation-workers/run-d187d637-d9ee-409d-a43f-55c90041e0fb/worker-0) bash .scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/repair-2026-11-06/scripts/safe-platform-tests.sh
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-fix-59-sweep/Durio-desktop/.metrics/mutate/durio_platform/group.edn
+KILLED    crates/platform/src/group.rs:112 || -> &&
+KILLED    crates/platform/src/group.rs:113 false -> true
+KILLED    crates/platform/src/group.rs:126 false -> true
+KILLED    crates/platform/src/group.rs:129 + -> -
+KILLED    crates/platform/src/group.rs:130 < -> <=
+KILLED    crates/platform/src/group.rs:133 true -> false
+KILLED    crates/platform/src/group.rs:136 false -> true
+KILLED    crates/platform/src/group.rs:145 + -> -
+KILLED    crates/platform/src/group.rs:149 true -> false
+KILLED    crates/platform/src/group.rs:151 >= -> >
+KILLED    crates/platform/src/group.rs:166 delete !
+KILLED    crates/platform/src/group.rs:170 false -> true
+KILLED    crates/platform/src/group.rs:171 true -> false
+KILLED    crates/platform/src/group.rs:172 == -> !=
+KILLED    crates/platform/src/group.rs:172 && -> ||
+KILLED    crates/platform/src/group.rs:181 delete !
+KILLED    crates/platform/src/group.rs:181 || -> &&
+KILLED    crates/platform/src/group.rs:191 false -> true
+KILLED    crates/platform/src/group.rs:193 == -> !=
+KILLED    crates/platform/src/group.rs:220 == -> !=
+KILLED    crates/platform/src/group.rs:244 != -> ==
+Function               Namespace              Killed  Survived  Uncovered  Sites   Score
+----------------------------------------------------------------------------------------
+exited_snapshot        durio_platform::group       0         0          0      0    n/a
+running_or_unconfirmed durio_platform::group       0         0          0      0    n/a
+session_running        durio_platform::group       0         0          0      0    n/a
+session_within         durio_platform::group       0         0          0      0    n/a
+signal_session         durio_platform::group       0         0          0      0    n/a
+stop_group             durio_platform::group       0         0          0      0    n/a
+stop_session           durio_platform::group       0         0          0      0    n/a
+stop_within            durio_platform::group       0         0          0      0    n/a
+unconfirmed            durio_platform::group       0         0          0      0    n/a
+cooperated             durio_platform::group       5         0          0      5 100.0%
+exited_group           durio_platform::group       2         0          0      2 100.0%
+forced                 durio_platform::group       3         0          0      3 100.0%
+listed_running         durio_platform::group       1         0          0      1 100.0%
+observed_running       durio_platform::group       2         0          0      2 100.0%
+running_members        durio_platform::group       5         0          0      5 100.0%
+signal                 durio_platform::group       1         0          0      1 100.0%
+stopped_within         durio_platform::group       2         0          0      2 100.0%
+----------------------------------------------------------------------------------------
+Total                                             21         0          0     21  100.0%

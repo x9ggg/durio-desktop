@@ -1,0 +1,95 @@
+{
+  "schemaVersion": 1,
+  "root": "/Users/nineofour/.codex/worktrees/durio-p1-fix-59-sweep/Durio-desktop",
+  "git": {
+    "head": "fa42f7f84f08097c69e219026a9c002cb1751423",
+    "branch": "codex/p1-fix-59-sweep"
+  },
+  "node": "v26.8.2",
+  "omittedEnvironment": [
+    "NODE_TEST_CONTEXT"
+  ],
+  "startedAt": "2026-11-05T23:43:21.890Z",
+  "finishedAt": "2026-11-05T23:43:25.033Z",
+  "plan": {
+    "argv": [
+      "bash",
+      ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/repair-2026-11-06/scripts/coverage-supervisor-finish.sh"
+    ],
+    "inputs": [
+      "crates/platform",
+      "crates/supervisor",
+      "Cargo.toml",
+      "Cargo.lock",
+      ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/repair-2026-11-06/scripts/coverage-supervisor-finish.sh"
+    ],
+    "parser": "command",
+    "phase": "check",
+    "timeoutMs": 600000,
+    "environment": "macOS arm64；隔离绝对 target；单 worker；纯合成 lib 与两个受控 unreaped 测试；不运行 fork 风暴、不使用真实凭证"
+  },
+  "inputs": {
+    ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/repair-2026-11-06/scripts/coverage-supervisor-finish.sh": "51084255aec14c3d9c2184bb1724595644972e8719a5198985d57eef460cc3fe",
+    "Cargo.lock": "f50ae0c02889ca99cd6b113a64e34a66f3631cb4ee6ef666dee92d0c739c63fa",
+    "Cargo.toml": "5676594850d39d97763d1cd1ec8016b687fda494806a24d2e451f96bdd76dcf7",
+    "crates/platform/Cargo.toml": "484ff8d453b6474f52caf542ee0769d30e83d1e70469de8324016811c2e94a63",
+    "crates/platform/src/group.rs": "afea3acac6918465635d68b0e8d51eff1c3c1e47abbf6c7a50a336d4eafdff1d",
+    "crates/platform/src/keychain.rs": "5ae025b187a7d4c1ab351bbed294b77e7c518b64289119c26c4cd59db69ffdfe",
+    "crates/platform/src/lib.rs": "d2079bdefd99a48ac8f3ce639a12dac2bd02b9f6d3700cd02736d133d39b12ae",
+    "crates/platform/src/macos.rs": "083e543467306adcb864124845533472045a767daab8e74e51c11d51ac992a8f",
+    "crates/platform/tests/account.rs": "774ec00fc4a6c5a0148e68b81babc57477b47fc1ca072fe88df0966bc2f106f1",
+    "crates/platform/tests/file_operations.rs": "c6c4df66bc78c5da701299e6db362b161c66176c63b4f30dac43d96284362d04",
+    "crates/platform/tests/keychain.rs": "6371e3f784a10fb831c381d3423eb28fcb18194c398a1904e939592b9cc58ba3",
+    "crates/platform/tests/listening.rs": "f37e5b6450ad06859761a265fd76c8900510516e150b9a73408afd8b940b3601",
+    "crates/platform/tests/open_externally.rs": "97bf1e621ccf6843fe461c80e7a624b9dac20124b335e074289620c771e21fac",
+    "crates/platform/tests/process_group.rs": "41aac45a3b79fe65460333eaf0f7904fb6e69d633573300a65fcbb1923ffe257",
+    "crates/platform/tests/session.rs": "bda860b2d7dbdb2e6b8af632585efee64462af9541bd56c53d4819817f3b006a",
+    "crates/platform/tests/terminal.rs": "f3ee1cda6b7cfb9de90db43e88e22935c77788b8ed56d7b3180a43174ae2ac9d",
+    "crates/platform/tests/workspace_roots.rs": "55992e975fbeee801909815d09b4002585c44c63be951f16c88fbecdea9bfeb8",
+    "crates/supervisor/Cargo.toml": "ff7a4186b3ab7849fde3134fe937d6c8062162e2252fd2d44cef97e58cac4d88",
+    "crates/supervisor/src/interactive.rs": "1aae39b07a1eed8de4314bfcb2c2b43db6f9ebbbebe5e9189f23be96cea0248d",
+    "crates/supervisor/src/lib.rs": "61e6ac66cc58b25a9eff09bf8d74c4412e674a69ff0b58c338568dd060411478",
+    "crates/supervisor/src/main.rs": "ca39f861d1addee07bc3989f5add105984b1f163a4bc2a103142b486ec181813",
+    "crates/supervisor/src/seatbelt.rs": "7db5766334d281bad9448d7267fe602371dbd6f91eea311b3cd2a9c50cf1a5c6",
+    "crates/supervisor/tests/supervisor.rs": "04bf216663ce0ba74cacd6f8419918ae11de29de8a3304c5d84fdba0db17f648"
+  },
+  "inputsAfter": {
+    ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/repair-2026-11-06/scripts/coverage-supervisor-finish.sh": "51084255aec14c3d9c2184bb1724595644972e8719a5198985d57eef460cc3fe",
+    "Cargo.lock": "f50ae0c02889ca99cd6b113a64e34a66f3631cb4ee6ef666dee92d0c739c63fa",
+    "Cargo.toml": "5676594850d39d97763d1cd1ec8016b687fda494806a24d2e451f96bdd76dcf7",
+    "crates/platform/Cargo.toml": "484ff8d453b6474f52caf542ee0769d30e83d1e70469de8324016811c2e94a63",
+    "crates/platform/src/group.rs": "afea3acac6918465635d68b0e8d51eff1c3c1e47abbf6c7a50a336d4eafdff1d",
+    "crates/platform/src/keychain.rs": "5ae025b187a7d4c1ab351bbed294b77e7c518b64289119c26c4cd59db69ffdfe",
+    "crates/platform/src/lib.rs": "d2079bdefd99a48ac8f3ce639a12dac2bd02b9f6d3700cd02736d133d39b12ae",
+    "crates/platform/src/macos.rs": "083e543467306adcb864124845533472045a767daab8e74e51c11d51ac992a8f",
+    "crates/platform/tests/account.rs": "774ec00fc4a6c5a0148e68b81babc57477b47fc1ca072fe88df0966bc2f106f1",
+    "crates/platform/tests/file_operations.rs": "c6c4df66bc78c5da701299e6db362b161c66176c63b4f30dac43d96284362d04",
+    "crates/platform/tests/keychain.rs": "6371e3f784a10fb831c381d3423eb28fcb18194c398a1904e939592b9cc58ba3",
+    "crates/platform/tests/listening.rs": "f37e5b6450ad06859761a265fd76c8900510516e150b9a73408afd8b940b3601",
+    "crates/platform/tests/open_externally.rs": "97bf1e621ccf6843fe461c80e7a624b9dac20124b335e074289620c771e21fac",
+    "crates/platform/tests/process_group.rs": "41aac45a3b79fe65460333eaf0f7904fb6e69d633573300a65fcbb1923ffe257",
+    "crates/platform/tests/session.rs": "bda860b2d7dbdb2e6b8af632585efee64462af9541bd56c53d4819817f3b006a",
+    "crates/platform/tests/terminal.rs": "f3ee1cda6b7cfb9de90db43e88e22935c77788b8ed56d7b3180a43174ae2ac9d",
+    "crates/platform/tests/workspace_roots.rs": "55992e975fbeee801909815d09b4002585c44c63be951f16c88fbecdea9bfeb8",
+    "crates/supervisor/Cargo.toml": "ff7a4186b3ab7849fde3134fe937d6c8062162e2252fd2d44cef97e58cac4d88",
+    "crates/supervisor/src/interactive.rs": "1aae39b07a1eed8de4314bfcb2c2b43db6f9ebbbebe5e9189f23be96cea0248d",
+    "crates/supervisor/src/lib.rs": "61e6ac66cc58b25a9eff09bf8d74c4412e674a69ff0b58c338568dd060411478",
+    "crates/supervisor/src/main.rs": "ca39f861d1addee07bc3989f5add105984b1f163a4bc2a103142b486ec181813",
+    "crates/supervisor/src/seatbelt.rs": "7db5766334d281bad9448d7267fe602371dbd6f91eea311b3cd2a9c50cf1a5c6",
+    "crates/supervisor/tests/supervisor.rs": "04bf216663ce0ba74cacd6f8419918ae11de29de8a3304c5d84fdba0db17f648"
+  },
+  "snapshotError": null,
+  "process": {
+    "exitCode": 0,
+    "signal": null,
+    "timedOut": false,
+    "error": null
+  },
+  "verdict": "PASS",
+  "tests": {},
+  "artifacts": {
+    "plan.json": "18982943db48c91d892fdcb21ad5b564eb1f062e3a8dbd2be361b153d9adaffd",
+    "stdout.txt": "d87485026adb019aa2c3101e7fdf79364801d1c5658c2a39612897af3b102146",
+    "stderr.txt": "450e26c8ac943bd349ebca1a09475cced91b77b4e093653d22b5065681332a5b"
+  }
+}

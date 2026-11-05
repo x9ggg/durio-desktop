@@ -1,0 +1,11 @@
+--- a/crates/platform/src/group.rs
++++ b/crates/platform/src/group.rs
+@@ -186,7 +186,7 @@
+     if !platform.child_exited(group).is_ok_and(|exited| exited) {
+         return stopped;
+     }
+-    if running_members(platform, group).is_ok_and(|running| running.is_empty()) {
++    if true {
+         GroupStop::Collected { forced }
+     } else {
+         stopped

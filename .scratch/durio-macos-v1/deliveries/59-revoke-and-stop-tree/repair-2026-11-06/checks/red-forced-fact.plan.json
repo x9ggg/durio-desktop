@@ -1,0 +1,28 @@
+{
+  "argv": [
+    "cargo",
+    "test",
+    "--offline",
+    "-p",
+    "durio-platform",
+    "--lib",
+    "group::tests::an_unconfirmed_stop_keeps_only_a_kill_that_was_actually_attempted",
+    "--",
+    "--exact",
+    "--color",
+    "never"
+  ],
+  "inputs": [
+    "crates/platform",
+    "crates/supervisor",
+    "Cargo.toml",
+    "Cargo.lock"
+  ],
+  "parser": "cargo",
+  "phase": "red",
+  "expectedTests": [
+    "group::tests::an_unconfirmed_stop_keeps_only_a_kill_that_was_actually_attempted"
+  ],
+  "timeoutMs": 180000,
+  "environment": "macOS arm64；纯合成 Stubborn；新增信号事实字段先记录默认 false，尚未实现 forced 阶段跟踪；无真实进程信号；隔离绝对 target，单 build job"
+}

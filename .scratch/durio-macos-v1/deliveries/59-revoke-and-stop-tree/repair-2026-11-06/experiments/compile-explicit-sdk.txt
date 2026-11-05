@@ -1,0 +1,7 @@
+.scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/repair-2026-11-06/experiments/zombie-proof.c:35:92: error: comparison of integers of different signs: 'uint32_t' (aka 'unsigned int') and 'pid_t' (aka 'int') [-Werror,-Wsign-compare]
+   35 |         ok &= zombie_bytes == sizeof(zombie) && zombie.pbi_pid == child && zombie.pbi_pgid == child && zombie.pbi_status == SZOMB;
+      |                                                                            ~~~~~~~~~~~~~~~ ^  ~~~~~
+.scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/repair-2026-11-06/experiments/zombie-proof.c:35:64: error: comparison of integers of different signs: 'uint32_t' (aka 'unsigned int') and 'pid_t' (aka 'int') [-Werror,-Wsign-compare]
+   35 |         ok &= zombie_bytes == sizeof(zombie) && zombie.pbi_pid == child && zombie.pbi_pgid == child && zombie.pbi_status == SZOMB;
+      |                                                 ~~~~~~~~~~~~~~ ^  ~~~~~
+2 errors generated.

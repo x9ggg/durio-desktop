@@ -1,0 +1,21 @@
+# 票 59 修复行动记录
+
+- 2026-11-06：核对干净起点 `fa42f7f84f08097c69e219026a9c002cb1751423`；按指定脚本创建独立树 `codex/p1-fix-59-sweep`。读取责任票、47 相关决议与 testing／ub-mode／tdd；沿用父任务授权及额外进程清理限制。
+- 在产品代码仍未修改时，复用 `Stubborn`，使首次枚举为空而 killpg(0) 探测拒绝，经过真实 `stop_group` 断言未确认、后续成员 43 仍可枚举且未发信号。准备保存正式 RED。
+- 正式 RED 已保存：`checks/red-visibility`，实际用例命中旧实现返回 `Collected { forced: false }`。协调核对指出：枚举中一位已消失成员不等于全组已退出；将核对真实 macOS 的显式 zombie 状态并加组合缺口用例，再选择最小可证明方案。
+- 加两条边界 RED（`red-boundaries`）：正探测后二次列表仍空，以及列表中已消失成员遮住活成员，两者旧实现均误报收束。
+- 受控 C 实验 `experiments/zombie-proof-3.txt` 在 macOS 27.2／SDK 27.2 证明显式 zombie 读取；前两次编译与缺失程序记录保留（显式 sysroot、修复 C signed 比较后成功）。
+- 最小实现：探测失败原样保持未知；仅 EPERM/EACCES 对应的 PermissionDenied 可用两次非空的同组、同身份 zombie 快照证明已退出；正常探测仍存活而列表不能证明退出也保持未知。平台新增默认不给证明的只读 `exited_member`；BSD→身份／组号共用一处。
+- 复核旧 EINTR 存活：提取同义重试接缝，纯合成序列确认中断重试、其他错误立即返回；模拟 Tokio 时钟确认宽限和强制截止恰到时不延长。
+- GREEN：`green-platform-lib`、`green-native-zombies` 通过；后者经过真实受控子进程，涵盖活进程／同组 zombie／错组／回收后，以及自有僵尸正常收束。
+- relay 原超时位点 `delete !` 单用例复核有效 KILLED：`manual-relay-final-check.report.json`，失败为开放 Run 请求被拒（预期 200，实际 409）；原超时不追认为有效杀死。
+- 第一轮 group 工具输出 18 KILLED、0 SURVIVED、3 UNCOVERED；补了合成正常协作／强制收束、记录组长无法核实不发信号，定向复核后 group 合计 21／21 KILLED。
+- macOS 本次改动行定向 13 个变异全部工具 KILLED；其他行未跑，未把全文件统计当成本票结论。测量为独立绝对 `target/mutator-target`、单 worker、60×，仅安全测试脚本。手工抽样保留对照。
+- 首次手工 grace 比较为 INVALID/INCOMPLETE，虽然时间断言真实失败，但安全脚本 set -e 导致后续两个预期 native 用例未运行；保留完整原始记录。改为各子命令都执行并汇总失败码，建立新基线后新目录复核，不把它追认为有效 KILLED。
+- 更正工具数字口径：group 的 21 个工具 KILLED 标签中，Ok(false)/Ok(true) 模式翻转两项静态上造成非穷尽匹配，应计编译 INVALID，非有效杀死；README 已逐项列明，原标签不改写。
+- 首次最终 hook 在既有监督器大内存退出窗口用例失败，未提交；原始 pre-commit.txt 保留。定向 red-supervisor-exit 和 red-supervisor-exit-2 均为实际断言失败，确认 Pending/EPERM 与 exit None 的窗口。
+- 按协调者确认的最小方案：Unconfirmed 增 forced，记录真实对核实身份尝试 Kill；新 forced-fact 先 RED 后实现。监督器独立限时等 leader，回收前用集中平台只读重核；仅 PermissionDenied + own child exit + 整组退出证明才确认，不改变身份不符、其他错误或未知事实。
+- green-collection-facts、green-leader-wait、green-supervisor-exit 通过；新用例覆盖强杀前/后失去观察、已有 exit 但组仍活/未知、已核实消失/稳定 zombie、身份/其他错误不被改写、等待2秒上限与已消费 exit 不重复等待。
+- 发现原生测试 drop 的强杀令监督器插桩数据没有写出（collect 覆盖显示0%）；改为 hang_up 正常退出后补测，collect 实测100%，CRAP1.0。最终触及函数最高仍9.0，无指标例外。仅在 cfg(test) 中进一步加强 Recorded 在协作/强制前都不发信号且 forced=false 的断言；产品行/函数哈希不变，复用其覆盖率。
+- 追加修复的7个平台位点、1个监督器等待位点定向 mutator 均工具 KILLED，无存活；仅纯合成脚本，保持绝对 mutator-target、1 worker、60×。手工 kill-fact、owned-group-proof、supervisor-wait、supervisor-recheck 均 compare KILLED；后两项通过真实监督器原生入口失败。
+- 最终 crapper 产品触及函数最高9.0（collect100%/CRAP1.0），改动原生测试函数也测得 CRAP2.0；dryer0.8无重复。源码恢复后 touch；准备重跑最终 hook，新日志另存，首轮 pre-commit.txt 不覆盖。

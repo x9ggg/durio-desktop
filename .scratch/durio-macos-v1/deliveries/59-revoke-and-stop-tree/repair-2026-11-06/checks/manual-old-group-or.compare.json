@@ -1,0 +1,10 @@
+{
+  "baseline": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/repair-2026-11-06/checks/baseline-safe-3/receipt.json",
+  "mutant": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/repair-2026-11-06/checks/manual-old-group-or/receipt.json",
+  "changedInputs": [
+    "crates/platform/src/group.rs"
+  ],
+  "failureContains": [
+    "owned group member 43 is still running after a denied probe"
+  ]
+}

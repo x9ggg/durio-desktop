@@ -13,4 +13,4 @@ tokio = { version = "1", features = ["io-util", "macros", "net", "process", "rt"
 
 [dev-dependencies]
 tempfile = "3"
-tokio = { version = "1", features = ["io-util", "macros", "net", "process", "rt", "sync", "time"] }
+tokio = { version = "1", features = ["io-util", "macros", "net", "process", "rt", "sync", "time", "test-util"] }

@@ -1,0 +1,27 @@
+{
+  "argv": [
+    "cargo",
+    "test",
+    "--offline",
+    "-p",
+    "durio-platform",
+    "--lib",
+    "group::tests::visibility_gap_with_a_denied_probe_does_not_confirm_collection",
+    "--",
+    "--exact",
+    "--color",
+    "never"
+  ],
+  "inputs": [
+    "crates/platform",
+    "Cargo.toml",
+    "Cargo.lock"
+  ],
+  "expectedTests": [
+    "group::tests::visibility_gap_with_a_denied_probe_does_not_confirm_collection"
+  ],
+  "phase": "red",
+  "parser": "cargo",
+  "timeoutMs": 180000,
+  "environment": "macOS arm64；纯合成 Stubborn Platform；无真实信号或默认应用数据；CARGO_TARGET_DIR 为本 worktree 隔离绝对 target，CARGO_BUILD_JOBS=1"
+}
