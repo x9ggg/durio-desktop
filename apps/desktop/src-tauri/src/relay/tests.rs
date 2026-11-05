@@ -1608,6 +1608,15 @@ fn the_wait_before_a_retry_keeps_to_the_jitter_the_count_and_the_deadline() {
         assert!((3000..=5000).contains(&second), "{second}");
     }
     assert_eq!(policy.next_wait(2, Duration::ZERO), None);
+    // 次数更多的策略：之后的重试沿用最后一项退避。
+    let longer = RetryPolicy {
+        max_retries: 3,
+        ..policy
+    };
+    for _ in 0..50 {
+        let third = ms(longer.next_wait(2, Duration::ZERO).unwrap());
+        assert!((3000..=5000).contains(&third), "{third}");
+    }
     let deadline = Duration::from_secs(20 * 60);
     assert_eq!(
         policy.next_wait(0, deadline - Duration::from_millis(700)),

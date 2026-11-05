@@ -916,6 +916,46 @@ pub(super) mod tests {
         assert_eq!(rows, 0);
     }
 
+    /// 票 70：重试是同一模型调用的下一个 Attempt，编号接续，请求记录沿用第一次的。
+    #[test]
+    fn a_retry_is_the_next_attempt_of_the_same_model_request() {
+        let mut fx = fx();
+        accept(&mut fx, "run-1");
+        let blob = fx.blobs.put(b"{}", "application/json").unwrap();
+        fx.store
+            .begin_attempt("run-1", "POST", "/responses", &blob, &[])
+            .unwrap();
+        let first = fx
+            .store
+            .begin_attempt("run-1", "POST", "/responses", &blob, &[])
+            .unwrap();
+
+        let retry = fx.store.retry_attempt(&first.model_request_id).unwrap();
+        let again = fx.store.retry_attempt(&first.model_request_id).unwrap();
+
+        assert_eq!(
+            (retry.seq, &retry.model_request_id),
+            (2, &first.model_request_id)
+        );
+        assert_eq!(again.seq, 2);
+        let detail = fx.store.run_detail("run-1").unwrap().unwrap();
+        let numbers: Vec<_> = detail.model_requests[1]
+            .attempts
+            .iter()
+            .map(|a| (a.id.clone(), a.attempt_no))
+            .collect();
+        assert_eq!(
+            numbers,
+            [
+                (first.attempt_id, 1),
+                (retry.attempt_id.clone(), 2),
+                (again.attempt_id, 3)
+            ]
+        );
+        let (request, _) = fx.store.attempt_blobs(&retry.attempt_id).unwrap().unwrap();
+        assert_eq!(request, blob.id());
+    }
+
     #[test]
     fn model_requests_are_numbered_per_run_and_each_has_its_own_attempt() {
         let mut fx = fx();
