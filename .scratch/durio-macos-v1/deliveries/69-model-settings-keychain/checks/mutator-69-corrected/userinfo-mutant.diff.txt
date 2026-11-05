@@ -1,0 +1,4 @@
+第 149 行（mutator 位点 `|| -> &&`）：
+-    if !url.username().is_empty() || url.password().is_some() {
++    if !url.username().is_empty() && url.password().is_some() {
+（变异施加在已加入两条新用例的工作区上；测试改动见本提交的 diff，不属于变异）

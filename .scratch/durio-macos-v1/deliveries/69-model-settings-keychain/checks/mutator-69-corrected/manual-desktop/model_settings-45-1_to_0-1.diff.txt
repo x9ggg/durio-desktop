@@ -1,0 +1,13 @@
+diff --git a/apps/desktop/src-tauri/src/store/model_settings.rs b/apps/desktop/src-tauri/src/store/model_settings.rs
+index 13360f25..dfba997e 100644
+--- a/apps/desktop/src-tauri/src/store/model_settings.rs
++++ b/apps/desktop/src-tauri/src/store/model_settings.rs
+@@ -42,7 +42,7 @@ impl CoreStore {
+                 |r| {
+                     Ok(SavedModelSettings {
+                         revision: r.get(0)?,
+-                        saved_at: r.get(1)?,
++                        saved_at: r.get(0)?,
+                         settings: ModelSettings {
+                             label: r.get(2)?,
+                             base_url: r.get(3)?,

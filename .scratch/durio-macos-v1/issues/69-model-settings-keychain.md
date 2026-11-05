@@ -11,8 +11,8 @@ Stage: P1
 GitHub: none
 GitHub last known: not-created
 Sync: pending（仅本地发布；恢复后按真实映射同步正文、父子及阻塞关系）
-Updated: 2026-11-05（B 第三轮通过并清理；Rust 变异结论待全轮复核，State 保持 open）
-Implementation commits: e0708541, 5ddccae5, 2808c9c9；执行前准备 4f038a86, 7d948865；记录见本票最后一个 docs 提交；真实执行后修复 5fa5da57
+Updated: 2026-11-05（修正口径变异复核与修复完成，15 个位点全部 KILLED；State 保持 open，待协调者关闭）
+Implementation commits: e0708541, 5ddccae5, 2808c9c9；执行前准备 4f038a86, 7d948865；记录见本票最后一个 docs 提交；真实执行后修复 5fa5da57；修正口径变异修复 54b2a734
 
 父规格：[47：P1 创建并运行](47-p1-create-and-run.md)。沿用其已确认范围、领域契约、验证规则与授权边界；编号为本地编号。
 
@@ -218,6 +218,32 @@ worktree：`/Users/nineofour/.codex/worktrees/durio-p1-t69/Durio-desktop`。记�
 - 验收第 5 条的真实 Keychain 部分：A 证明接缝，B 第三轮证明产品路径（保存 → 重开 → 可用 → 假上游闭环 → 脱敏 → 删除）。拒绝诊断不在本轮。签名重建前后的稳定性属票 74。
 - 真实证据绑定构建提交 `9327dc6d`（执行 HEAD `60a6a52b`），不是集成分支的构建；集成分支后续改动由 `pnpm check` 中的合成用例覆盖。Tier A 签名身份下的真实凭证属票 74／76。
 
+### 修正口径变异复核与修复（2026-11-05；分支 `codex/p1-fix-69-mutants`，基线 `f6fe8e5c`）
+
+实施者：Claude Code implementer 子 agent，worktree `/Users/nineofour/.codex/worktrees/durio-p1-fix-69-mutants/Durio-desktop`。本轮未访问真实钥匙串：没有运行被忽略的探测，没有设置 `DURIO_KEYCHAIN_PROBE`，也没有调用 `security`。没有调用模型，没有推送。原始输出与总结见 [checks/mutator-69-corrected/summary.md](../deliveries/69-model-settings-keychain/checks/mutator-69-corrected/summary.md)。
+
+**提交：** `54b2a734`。补 URL 用户信息用例；keychain 抽出 `add_else_update`、`open_login_keychain` 两个接缝，补 3 个测试；行为不变。
+
+**口径：** mutator `--timeout-factor 60 --max-workers 1`，共享 `CARGO_TARGET_DIR`（协调者复核 worktree 的 `target/mutator-target`），进程组上限 900 s（本轮未触发）。位点沿用协调者 `attrib-69.json` 的 15 个；keychain.rs 行号随接缝换算为 69→88、91→109、163→181。
+
+**结论：** 在 `54b2a734` 上复跑，15/15 KILLED（`mutator-platform-keychain.txt`、`mutator-store-model_settings.txt`、`mutator-model_settings.txt`）。
+
+**复核时的 3 个真存活：**
+
+- `check_base_url` 149 `|| -> &&`：在拒绝表里补「只带用户名」「只带密码」两条，「两者同时」那条原样保留。先存通过基线，再施加变异，compare 判 KILLED（`userinfo-report.json`）。另做了一个手工变异，删去密码条件，证明只带密码的用例能独立杀死它（`password-only-report.json`）。
+- `add_or_update` 69 `!= -> ==`、`login_keychain` 91 `delete -`：原代码没有可注入点，不碰真实钥匙串就写不出诚实的测试。于是先抽接缝：FFI 调用以闭包传入，主目录结果以参数传入。结构改动前后 keychain 单元测试都通过（`keychain-before-seam`、`manual-keychain/baseline`），之后补测试；手工 compare 判 KILLED（`manual-keychain`）。
+- 只有真实证据覆盖的部分：查询构造与 FFI 调用本身、`SecKeychain::open` 的成功路径，没有 mutator 位点，自动覆盖率为 0。这部分由 A（`keychain-acceptance/runs/A-20261104T115055Z/`，包含重复项改为 update 的覆盖路径）和 B 第三轮覆盖。没有写伪测试。
+
+**手工抽样：** 按 `pick.py` 对复核结果抽样，model_settings 9+1、store 2、keychain 3，共 15 个，全部 KILLED，没有证伪。
+
+**与原报告的差异：** 原 `mutator-rust-1.txt`（旧口径）把 149 `|| -> &&` 记为 KILLED，这条已被证伪。原 `mutator-kc-rust.txt` 把 69、91 记为 KILLED，与同期手工记录 `mutator-kc-rust-manual.txt` 矛盾，现以修正口径为准。
+
+**检查：**
+
+- pre-commit `pnpm check` PASS，cargo desktop 633 通过、15 忽略（`pre-commit-code/output.txt`）。
+- crapper：keychain.rs 全部 ≤ 6.0，`add_else_update` 2.0，`open_login_keychain` 2.1（`crapper-keychain.txt`；第一次无效运行保留为 `-invalid-1`）。
+- dryer ≥ 0.8：无候选。
+
 ## Comments
 
 - 2026-11-03：用户确认 29 张纵向切片后，本票作为 47 的子票在本地发布；标题、范围与直接依赖沿用已确认方案。未认领、未实施、未提交、未推送或写 GitHub，父票 47 保持不变。
@@ -230,3 +256,4 @@ worktree：`/Users/nineofour/.codex/worktrees/durio-p1-t69/Durio-desktop`。记�
 - 2026-11-04：`product-item.sh` 的 locale 缺陷先补 RED 回归测试再修复（`5fa5da57`），计划追加附记（`9327dc6d`），并在构建提交 `9327dc6d` 上重建、重新固定对象（`pinned-identities-2.txt`，Delivery record「重新固定的对象」）。B 的下一次执行使用新的 `runs/B-<UTC>` 目录。未执行任何真实钥匙串操作；State 保持 open。
 - 2026-11-04：`setup` CRAP 20→6 的待修项已由 `codex/p1-fix-setup-crap` 完成并合入（合并提交 `b831d6c0`，并入的集成 tip `ffed8c55`；集成分支快进到包含本条的记录提交）。证据见 [deliveries/p1-fix-setup-crap](../deliveries/p1-fix-setup-crap/README.md)。State 保持 open。
 - 2026-11-05：协调者在用户授权下完成 B 第二轮（第 4 步因操作失误停止，无副作用）与第三轮（通过，含续发一条与清理），证据入库，见 Delivery record「B 第二、三轮执行」。本票 Rust mutator 结论按旧口径取得，等待全轮复核（`deliveries/p1-coordinator/mutator-sweep-1/`）后再决定关闭；State 保持 open。未推送、未写 GitHub。
+- 2026-11-05：修正口径变异复核与修复（分支 `codex/p1-fix-69-mutants`，提交 `54b2a734`）：3 个真存活已补测试杀死，15 个位点全部 KILLED，手工抽样未证伪；见 Delivery record「修正口径变异复核与修复」。未访问真实钥匙串，未推送、未写 GitHub；State 保持 open，由协调者关闭。

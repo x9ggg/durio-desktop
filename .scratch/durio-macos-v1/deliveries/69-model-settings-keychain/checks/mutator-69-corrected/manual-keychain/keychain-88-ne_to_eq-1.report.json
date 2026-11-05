@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "verdict": "KILLED",
+  "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+  "baseline": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-fix-69-mutants/Durio-desktop/.scratch/durio-macos-v1/deliveries/69-model-settings-keychain/checks/mutator-69-corrected/manual-keychain/baseline/receipt.json",
+    "sha256": "b15bbedd6734402389f02e738c1c10ce91e178cfcc1e365a22e627a460471284"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-fix-69-mutants/Durio-desktop/.scratch/durio-macos-v1/deliveries/69-model-settings-keychain/checks/mutator-69-corrected/manual-keychain/keychain-88-ne_to_eq-1/receipt.json",
+    "sha256": "4c87ba78c78ad6d145060ef191067122fcbc25879b3fe9787d7498a11542bb15"
+  },
+  "actualChanges": [
+    "crates/platform/src/keychain.rs"
+  ],
+  "failureContains": [
+    "assertion `left == right` failed"
+  ],
+  "killedBy": [
+    "keychain::tests::an_item_that_already_exists_is_overwritten_and_the_overwrite_decides_the_result"
+  ]
+}

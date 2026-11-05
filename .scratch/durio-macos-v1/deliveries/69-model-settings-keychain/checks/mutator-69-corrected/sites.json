@@ -1,0 +1,126 @@
+{
+ "_meta": {
+  "source": "mutator-sweep-1/checks/attrib-69.json（HEAD f6fe8e5c）",
+  "note": "keychain.rs 行号按本分支抽出接缝后的位置换算：69→88、91→109、163→181；其余文件位点行号不变"
+ },
+ "apps/desktop/src-tauri/src/model_settings.rs": {
+  "sites": [
+   {
+    "line": 149,
+    "mutation": "delete !",
+    "form": "defn-/check_base_url",
+    "commit": "5ddccae5",
+    "ticket": "69"
+   },
+   {
+    "line": 149,
+    "mutation": "|| -> &&",
+    "form": "defn-/check_base_url",
+    "commit": "5ddccae5",
+    "ticket": "69"
+   },
+   {
+    "line": 165,
+    "mutation": "== -> !=",
+    "form": "defn-/loopback",
+    "commit": "5ddccae5",
+    "ticket": "69"
+   },
+   {
+    "line": 166,
+    "mutation": "|| -> &&",
+    "form": "defn-/loopback",
+    "commit": "5ddccae5",
+    "ticket": "69"
+   },
+   {
+    "line": 181,
+    "mutation": "|| -> &&",
+    "form": "defn-/check_token",
+    "commit": "5ddccae5",
+    "ticket": "69"
+   },
+   {
+    "line": 189,
+    "mutation": "|| -> &&",
+    "form": "defn-/check_credential_name",
+    "commit": "5ddccae5",
+    "ticket": "69"
+   },
+   {
+    "line": 190,
+    "mutation": "|| -> &&",
+    "form": "defn-/check_credential_name",
+    "commit": "5ddccae5",
+    "ticket": "69"
+   },
+   {
+    "line": 190,
+    "mutation": "> -> >=",
+    "form": "defn-/check_credential_name",
+    "commit": "5ddccae5",
+    "ticket": "69"
+   },
+   {
+    "line": 190,
+    "mutation": "|| -> &&",
+    "form": "defn-/check_credential_name",
+    "commit": "5ddccae5",
+    "ticket": "69"
+   },
+   {
+    "line": 190,
+    "mutation": "delete !",
+    "form": "defn-/check_credential_name",
+    "commit": "5ddccae5",
+    "ticket": "69"
+   }
+  ]
+ },
+ "apps/desktop/src-tauri/src/store/model_settings.rs": {
+  "sites": [
+   {
+    "line": 44,
+    "mutation": "0 -> 1",
+    "form": "defn/model_settings",
+    "commit": "5ddccae5",
+    "ticket": "69"
+   },
+   {
+    "line": 45,
+    "mutation": "1 -> 0",
+    "form": "defn/model_settings",
+    "commit": "5ddccae5",
+    "ticket": "69"
+   }
+  ]
+ },
+ "crates/platform/src/keychain.rs": {
+  "sites": [
+   {
+    "line": 88,
+    "mutation": "!= -> ==",
+    "form": "defn-/add_or_update",
+    "commit": "4f038a86",
+    "ticket": "69",
+    "sweep_line": 69
+   },
+   {
+    "line": 109,
+    "mutation": "delete -",
+    "form": "defn-/login_keychain",
+    "commit": "4f038a86",
+    "ticket": "69",
+    "sweep_line": 91
+   },
+   {
+    "line": 181,
+    "mutation": "== -> !=",
+    "form": "defn-/status",
+    "commit": "4f038a86",
+    "ticket": "69",
+    "sweep_line": 163
+   }
+  ]
+ }
+}

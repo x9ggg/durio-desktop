@@ -1,0 +1,37 @@
+
+running 12 tests
+test keychain::tests::a_cancelled_or_refused_access_is_a_denial_with_its_status_kept ... ok
+test keychain::tests::a_keychain_that_cannot_be_used_is_unavailable_with_its_status_kept ... ok
+test keychain::tests::a_missing_item_is_reported_as_missing ... ok
+test keychain::tests::any_other_status_is_kept_as_an_unclassified_failure ... ok
+test keychain::tests::only_success_is_ok_and_any_other_status_is_classified ... ok
+test keychain::tests::without_an_account_home_the_login_keychain_is_unavailable_as_no_such_keychain ... ok
+test keychain::tests::an_item_that_already_exists_is_overwritten_and_the_overwrite_decides_the_result ... FAILED
+test keychain::tests::any_other_add_result_is_the_write_result_without_an_overwrite ... FAILED
+test keychain::tests::the_login_keychain_is_the_login_file_in_the_account_keychain_folder ... ok
+test keychain::tests::a_read_looks_only_in_the_login_keychain_file ... ok
+test keychain::tests::an_existing_item_is_updated_only_in_the_login_keychain_file ... ok
+test keychain::tests::a_new_item_is_added_to_the_login_keychain_file ... ok
+
+failures:
+
+---- keychain::tests::an_item_that_already_exists_is_overwritten_and_the_overwrite_decides_the_result stdout ----
+
+thread 'keychain::tests::an_item_that_already_exists_is_overwritten_and_the_overwrite_decides_the_result' (141319789) panicked at crates/platform/src/keychain.rs:310:9:
+assertion `left == right` failed
+  left: Err(Failed { code: -25299 })
+ right: Ok(())
+
+---- keychain::tests::any_other_add_result_is_the_write_result_without_an_overwrite stdout ----
+
+thread 'keychain::tests::any_other_add_result_is_the_write_result_without_an_overwrite' (141319790) panicked at crates/platform/src/keychain.rs:337:13:
+0：不是「已有同名项」时不覆盖
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    keychain::tests::an_item_that_already_exists_is_overwritten_and_the_overwrite_decides_the_result
+    keychain::tests::any_other_add_result_is_the_write_result_without_an_overwrite
+
+test result: FAILED. 10 passed; 2 failed; 0 ignored; 0 measured; 6 filtered out; finished in 0.53s
+

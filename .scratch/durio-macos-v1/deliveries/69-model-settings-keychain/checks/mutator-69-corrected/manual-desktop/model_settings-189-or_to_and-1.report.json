@@ -1,0 +1,32 @@
+{
+  "schemaVersion": 1,
+  "verdict": "KILLED",
+  "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+  "baseline": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-fix-69-mutants/Durio-desktop/.scratch/durio-macos-v1/deliveries/69-model-settings-keychain/checks/mutator-69-corrected/manual-desktop/baseline/receipt.json",
+    "sha256": "b6cc01d33a5ce04dba8606f10a9adce4d5ad8c1bcb26221778377372c62c0dcb"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-fix-69-mutants/Durio-desktop/.scratch/durio-macos-v1/deliveries/69-model-settings-keychain/checks/mutator-69-corrected/manual-desktop/model_settings-189-or_to_and-1/receipt.json",
+    "sha256": "a5ae4f6eb245c495f615864ee6ae4b9fd28a59115a15f4b851c86dda76e964c7"
+  },
+  "actualChanges": [
+    "apps/desktop/src-tauri/src/model_settings.rs"
+  ],
+  "failureContains": [
+    "Invalid { field: CredentialName, detail: \"凭证引用名须为 1–64 个字母、数字或 . _ -\" }"
+  ],
+  "killedBy": [
+    "model_settings::tests::a_credential_name_may_have_64_characters_but_not_65",
+    "model_settings::tests::a_failed_keychain_write_saves_nothing",
+    "model_settings::tests::a_failed_store_write_keeps_the_settings_and_says_the_credential_was_written",
+    "model_settings::tests::invalid_settings_are_refused_with_the_field_and_nothing_is_written",
+    "model_settings::tests::plain_http_is_accepted_only_for_a_loopback_address",
+    "model_settings::tests::saving_puts_the_credential_in_the_keychain_and_only_its_reference_in_the_store",
+    "model_settings::tests::saving_without_a_credential_keeps_the_one_already_in_the_keychain",
+    "model_settings::tests::settings_that_carry_the_credential_already_in_the_keychain_are_refused_too",
+    "model_settings::tests::settings_that_carry_the_credential_are_refused_before_anything_is_written",
+    "model_settings::tests::the_view_reports_a_reference_the_keychain_cannot_give",
+    "model_settings::tests::the_view_shows_the_selection_this_launch_made_next_to_a_later_revision"
+  ]
+}

@@ -1,0 +1,10 @@
+{
+  "baseline": ".scratch/durio-macos-v1/deliveries/69-model-settings-keychain/checks/mutator-69-corrected/manual-desktop/baseline/receipt.json",
+  "mutant": ".scratch/durio-macos-v1/deliveries/69-model-settings-keychain/checks/mutator-69-corrected/manual-desktop/model_settings-166-or_to_and-1/receipt.json",
+  "changedInputs": [
+    "apps/desktop/src-tauri/src/model_settings.rs"
+  ],
+  "failureContains": [
+    "expected the settings to be saved: NotSaved { reason: Invalid { field: BaseUrl, detail: \"只接受 https 地址；http 只用于本机回环地址\" } "
+  ]
+}

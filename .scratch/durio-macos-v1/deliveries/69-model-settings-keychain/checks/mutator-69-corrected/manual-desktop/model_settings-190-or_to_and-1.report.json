@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "verdict": "KILLED",
+  "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+  "baseline": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-fix-69-mutants/Durio-desktop/.scratch/durio-macos-v1/deliveries/69-model-settings-keychain/checks/mutator-69-corrected/manual-desktop/baseline/receipt.json",
+    "sha256": "b6cc01d33a5ce04dba8606f10a9adce4d5ad8c1bcb26221778377372c62c0dcb"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-fix-69-mutants/Durio-desktop/.scratch/durio-macos-v1/deliveries/69-model-settings-keychain/checks/mutator-69-corrected/manual-desktop/model_settings-190-or_to_and-1/receipt.json",
+    "sha256": "9a6e84059ce89c94f100ea30646c5e9dc8361fb409dde819b0d49d198e3a2bf8"
+  },
+  "actualChanges": [
+    "apps/desktop/src-tauri/src/model_settings.rs"
+  ],
+  "failureContains": [
+    "expected the settings to be refused: Saved { view: ModelSettingsView { saved: Some(SavedModelSettings { revision: 2, sav"
+  ],
+  "killedBy": [
+    "model_settings::tests::a_credential_name_may_have_64_characters_but_not_65"
+  ]
+}
