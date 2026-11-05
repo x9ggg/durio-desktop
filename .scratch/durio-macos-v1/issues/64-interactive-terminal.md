@@ -3,7 +3,8 @@
 ID: 64
 Type: task
 Status: ready-for-agent
-State: open
+State: closed
+Resolution: completed（协调者在集成分支核对通过后本地关闭；属本轮授权的技术交付，不代表 P1 用户验收）
 Assignee: none
 Blocked by: 59
 Parent: 47
@@ -11,7 +12,7 @@ Stage: P1
 GitHub: none
 GitHub last known: not-created
 Sync: pending（仅本地发布；恢复后按真实映射同步正文、父子及阻塞关系）
-Updated: 2026-11-05（重开：`UiEvent::into_event` CRAP 14.3，原 Closeout 保留；补测修复 `f63024cd`，待协调者复核）
+Updated: 2026-11-05（CRAP 重开修复整合后，协调者核对通过，再次本地关闭）
 Implementation commits: c3f13c3e, ffa043b2, 1ae25c57；复审修复 6dfb1342, 8e93594d, 3753b9ce, 7096b130；CRAP 重开修复 f63024cd；记录见本票 Delivery record 与[交付 README](../deliveries/64-interactive-terminal/README.md)
 
 父规格：[47：P1 创建并运行](47-p1-create-and-run.md)。沿用其已确认范围、领域契约、验证规则与授权边界；编号为本地编号。
@@ -107,6 +108,22 @@ Implementation commits: c3f13c3e, ffa043b2, 1ae25c57；复审修复 6dfb1342, 8e
 - 保留：存储层先于用例、收束占用用例与「刚启动即停止」竞态修复 `3753b9ce` 用例事后补写（无 RED）等 TDD 偏差；首次宿主测试死锁未留证据目录；mutator 在 `terminal.rs` 两次崩溃改用手工变异 m2–m4、`macos.rs` 11 个等价存活（理由在 README）、`seatbelt.rs`／宿主 `supervisor.rs` 改动行无变异点。限制：再次 `setsid` 脱离会话的进程不在收束范围；系统键入会把引号换成弯引号（原生驱动现象，非产品）。原生观察为 ad-hoc debug 构建，不代表 Tier A。流程：本票 mutator 工作副本遗留 fork 风暴夹具（PGID 84318，PPID 1，忽略 TERM），持续约 1 h 抬高负载，由协调者按 PGID 结束。
 - 本次关闭不改父票 47，不代表 P1 阶段或 18 行验收通过；未推送、未写 GitHub。
 
+## Closeout record（2026-11-05，重开后再次本地关闭；2026-11-04 的原 Closeout 保留）
+
+- **重开原因**：`run_manager.rs` 中 `UiEvent::into_event` 的 CRAP 为 14.3（CC 8，覆盖率 53.8%）。本票提交改动了该函数。
+- **修复**：
+  - 原因是行为没测到。`FileWatch`（票 51）、`TerminalChanged`、`TerminalOutput` 三个分支从未执行，因为 `terminal.rs` 的用例在事件转换之前就截取了 `UiEvent`。
+  - 修复分支 `p1-fix-64-crap` 只补测试：`f63024cd` 在既有用例 `ui_events_map_to_their_tauri_event_names_and_payloads` 中，补上面板实际监听的事件名与字段断言；`064eff52` 为记录。
+  - 修复后 CRAP 降到 8.0（CC 8，覆盖率 100%）。`run_manager.rs` 中最高为 9.0，本票改过的函数没有 ≥ 10 的。
+  - 经合并 `ec506b5a` 进入集成分支（`fb006f5a`），pre-commit `pnpm check` PASS（`checks/merge-2/`）。
+- **协调者核对**：
+  - mutator 在 `into_event` 上没有变异点，改用 4 个手工变异：补测前都存活，补测后都 KILLED（`check:evidence compare`）。
+  - 证据目录：`checks/crap-into-event/`。
+  - 这是钉住既有行为，没有 RED，以补测前后的变异结果代替。
+  - 首次基线运行因 `gateway::tests` 握手在负载下超时而无效，原样保留。
+- 本票其余 Rust 改动行的修正口径变异复核，仍在待排的全轮复核批次中。
+- 本次关闭不改父票 47，不代表 P1 阶段或 18 行验收通过；未推送、未写 GitHub。
+
 ## Comments
 
 - 2026-11-03：用户确认 29 张纵向切片后，本票作为 47 的子票在本地发布；标题、范围与直接依赖沿用已确认方案。未认领、未实施、未提交、未推送或写 GitHub，父票 47 保持不变。
@@ -119,3 +136,4 @@ Implementation commits: c3f13c3e, ffa043b2, 1ae25c57；复审修复 6dfb1342, 8e
 - 2026-11-04：协调者整合核对通过，本地 closed／completed，清除认领；见 Closeout record。
 - 2026-11-05：协调者重开（原 Closeout record 保留不改）。票 66 补测 CRAP 时查出，`run_manager.rs` 的 `UiEvent::into_event` 带覆盖率测得 CRAP 14.3（圈复杂度 8，覆盖率 53.8%），见 `deliveries/66-background-job-handoff/checks/crapper-rust-hitl-cov.txt`。同一函数的历次测量：票 61 关闭时 6.4（6／77.8%，`61-pi-coding-tools/checks/crapper-rust-2.txt`）；票 62、63 时 5.6；票 67、68 的测量（`67-verification-plan/checks/crapper-rust-3.txt`、`68-verification-and-bounded-repair/checks/crapper-rust-2.txt`）都是 14.3，但两票不改该函数，未处理。`git blame` 显示该函数中有 9 行来自本票提交「feat(64): run workbench commands in an interactive terminal…」，另有 2 行来自票 65。按简报「改动过的既有函数 ≥ 10 也要处理」，以及票 54 因 CRAP 重开的先例，本票指标不成立。待派修复，修复后由协调者复核再关闭。未推送、未写 GitHub。
 - 2026-11-05：implementer 交付 CRAP 重开修复：提交 `f63024cd` 只补测试，`into_event` 由 CRAP 14.3（53.8%）降到 8.0（100%），手工变异 m1–m4 在补测前存活、补测后被杀死；见 Delivery record「CRAP 重开修复」。State 保持 open，待协调者复核；未推送、未写 GitHub。
+- 2026-11-05：CRAP 修复经合并 `ec506b5a` 进入集成分支（`fb006f5a`）；协调者核对通过，再次本地 closed／completed，清除认领；见第二份 Closeout record。
