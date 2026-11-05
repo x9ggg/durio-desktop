@@ -7,6 +7,8 @@ use durio_platform::Platform;
 use tokio::io::{AsyncBufReadExt, BufReader};
 
 pub const SYNTHETIC_UPSTREAM_KEY: &str = "sk-synthetic-upstream-key-for-durio-tests";
+/// 轮换后的合成凭证（票 70）：假上游同样接受它。
+pub const SYNTHETIC_ROTATED_KEY: &str = "sk-synthetic-rotated-key-for-durio-tests";
 
 pub fn repo_root() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("../../..")
@@ -139,7 +141,10 @@ impl FakeUpstream {
         let mut child = tokio::process::Command::new(pinned_node())
             .arg(repo_root().join("scripts/fake-upstream/serve.mjs"))
             .env_clear()
-            .env("DURIO_FAKE_UPSTREAM_KEY", SYNTHETIC_UPSTREAM_KEY)
+            .env(
+                "DURIO_FAKE_UPSTREAM_KEY",
+                format!("{SYNTHETIC_UPSTREAM_KEY},{SYNTHETIC_ROTATED_KEY}"),
+            )
             .env("DURIO_FAKE_UPSTREAM_TLS_CERT", &test_tls().server_cert_pem)
             .env("DURIO_FAKE_UPSTREAM_TLS_KEY", &test_tls().server_key_pem)
             .stdin(Stdio::piped())

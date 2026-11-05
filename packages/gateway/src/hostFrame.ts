@@ -42,6 +42,17 @@ function contextValid(context: unknown): boolean {
   );
 }
 
+/** 宿主交给 Provider 的模型限制（票 70）：非负整数的上下文与输出上限、布尔的推理开关。 */
+function limitsValid(limits: unknown): boolean {
+  const count = (n: unknown) => Number.isSafeInteger(n) && (n as number) >= 0;
+  return (
+    isFields(limits) &&
+    count(limits.contextWindow) &&
+    count(limits.maxOutputTokens) &&
+    typeof limits.reasoning === 'boolean'
+  );
+}
+
 /** 每种 HostFrame 的校验；返回 undefined 表示通过，否则返回原因。 */
 const frameProblem = {
   welcome: (f: Fields, instanceId: string) => {
@@ -60,7 +71,7 @@ const frameProblem = {
     if (!allStrings(f, ['runId', 'provider', 'workspaceRoot', 'input', 'toolOutputToken'])) return 'startRun 缺少字段';
     if (!contextValid(f.context)) return 'startRun 的上下文缺少字段';
     const model = f.model;
-    return isFields(model) && allStrings(model, ['id', 'api', 'baseUrl', 'relayToken'])
+    return isFields(model) && allStrings(model, ['id', 'api', 'baseUrl', 'relayToken']) && limitsValid(model.limits)
       ? undefined
       : 'startRun 的模型路径缺少字段';
   },

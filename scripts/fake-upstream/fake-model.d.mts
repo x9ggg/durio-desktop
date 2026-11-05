@@ -31,6 +31,7 @@ export type CapturedRequest = {
   toolResult?: { callId: string; output: string };
 };
 export declare function startFakeModel(options: {
+  /** 合成凭证；逗号分隔的几把都通过认证（票 70 凭证轮换）。 */
   upstreamKey: string;
   /** PEM 证书与私钥：另开一个共用处理与捕获状态的 https 监听。 */
   tls?: { cert: string; key: string };

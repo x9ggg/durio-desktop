@@ -34,11 +34,12 @@ use durio_protocol::app::{
     AcceptChanges, AcceptOutcome, ApprovalAnswer, ApprovalDecision, AttemptRecords, BatchReview,
     BufferDraft, CheckFile, DiskState, EVENT_GATEWAY_STATUS, FileDiff, FileOperation,
     FileOperationOutcome, GateChoice, GateDecision, GatewayStatusUpdate, ListDirectory, ListFiles,
-    ModelSettings, ModelSettingsView, OpenFile, OpenWorkspace, RecoveredDraft, RegisterToolchain,
-    RestoreChanges, RestoreOutcome, RunAcceptance, RunControlAnswer, RunDetail, RunReadiness,
-    RunSummary, SaveAs, SaveAsOutcome, SaveFile, SaveModelSettings, SaveOutcome, SearchOutcome,
-    SearchQuery, StartupReport, StopAnswer, ToolCallRecords, ToolCandidate, ToolchainDiscovery,
-    ToolchainView, TurnSubmission, WatchState, Workspace, WorkspaceRules, WorkspaceView,
+    ModelServiceChange, ModelServiceChanged, ModelSettings, ModelSettingsView, OpenFile,
+    OpenWorkspace, RecoveredDraft, RegisterToolchain, RestoreChanges, RestoreOutcome,
+    RunAcceptance, RunControlAnswer, RunDetail, RunReadiness, RunSummary, SaveAs, SaveAsOutcome,
+    SaveFile, SaveModelSettings, SaveOutcome, SearchOutcome, SearchQuery, StartupReport,
+    StopAnswer, ToolCallRecords, ToolCandidate, ToolchainDiscovery, ToolchainView, TurnSubmission,
+    WatchState, Workspace, WorkspaceRules, WorkspaceView,
 };
 use durio_protocol::supervisor::TermSize;
 use durio_protocol::terminal::{StartTerminal, TerminalAnswer, TerminalOutput, TerminalView};
@@ -269,7 +270,7 @@ async fn model_settings(host: State<'_, Host>) -> Result<ModelSettingsView, Stri
     off_main(move || model.view()).await?
 }
 
-/// 保存一个设置修订；`credential` 非空时由宿主写入登录钥匙串，之后不再交回界面。下次启动生效。
+/// 保存一个设置修订；`credential` 非空时由宿主写入登录钥匙串，之后不再交回界面。之后受理的新 Run 使用它（票 70）。
 #[tauri::command]
 async fn save_model_settings(
     host: State<'_, Host>,
@@ -278,6 +279,24 @@ async fn save_model_settings(
 ) -> Result<SaveModelSettings, String> {
     let model = host.model.clone();
     off_main(move || model.save(settings, credential)).await
+}
+
+/// 停用、启用、撤权或删除模型服务（票 70）：在最终发送边界生效，撤权同时停止依赖它的进行中 Run。读写核心库与
+/// 钥匙串，不在主线程上做。
+#[tauri::command]
+async fn change_model_service(
+    host: State<'_, Host>,
+    change: ModelServiceChange,
+) -> Result<ModelServiceChanged, String> {
+    let (runs, model) = (host.runs.clone(), host.model.clone());
+    off_main(move || {
+        let affected_runs = runs.change_model_service(change)?;
+        Ok(ModelServiceChanged {
+            view: model.view()?,
+            affected_runs,
+        })
+    })
+    .await?
 }
 
 #[tauri::command]
@@ -616,6 +635,7 @@ fn main() {
             register_toolchain,
             model_settings,
             save_model_settings,
+            change_model_service,
             run_readiness,
             start_run,
             list_runs,

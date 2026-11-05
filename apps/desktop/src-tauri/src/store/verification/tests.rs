@@ -347,7 +347,9 @@ fn upgrading_from_before_ticket_67_keeps_the_runs_and_starts_without_plans_or_ch
     let mut old = fx();
     let run = accept(&mut old, "r1");
     old.store.inject_failure_for_test(&format!(
-        "DROP TABLE repair_grant; DROP TABLE verification_gap_acceptance; DROP TABLE verification_confirmation; DROP TABLE verification_check; DROP TABLE verification_plan; ALTER TABLE terminal_instance DROP COLUMN run_id; ALTER TABLE terminal_instance DROP COLUMN service_ready_at; ALTER TABLE terminal_instance DROP COLUMN service_address; ALTER TABLE terminal_session DROP COLUMN service_port; PRAGMA user_version = {previous};"
+        "DROP TABLE model_service_change; DROP TABLE model_service; ALTER TABLE model_settings DROP COLUMN service_id;
+         ALTER TABLE run DROP COLUMN model_source; ALTER TABLE run DROP COLUMN model_parameters;
+         DROP TABLE repair_grant; DROP TABLE verification_gap_acceptance; DROP TABLE verification_confirmation; DROP TABLE verification_check; DROP TABLE verification_plan; ALTER TABLE terminal_instance DROP COLUMN run_id; ALTER TABLE terminal_instance DROP COLUMN service_ready_at; ALTER TABLE terminal_instance DROP COLUMN service_address; ALTER TABLE terminal_session DROP COLUMN service_port; PRAGMA user_version = {previous};"
     ));
     let Fx {
         _data: data,
@@ -590,7 +592,9 @@ fn upgrading_from_before_ticket_68_keeps_the_plans_and_starts_without_decisions(
         .save_discovered_plan(&run.task_id, &run.turn_id, &[requirement_item()])
         .unwrap();
     old.store.inject_failure_for_test(&format!(
-        "DROP TABLE repair_grant; DROP TABLE verification_gap_acceptance; DROP TABLE verification_confirmation; ALTER TABLE terminal_instance DROP COLUMN run_id; ALTER TABLE terminal_instance DROP COLUMN service_ready_at; ALTER TABLE terminal_instance DROP COLUMN service_address; ALTER TABLE terminal_session DROP COLUMN service_port; PRAGMA user_version = {previous};"
+        "DROP TABLE model_service_change; DROP TABLE model_service; ALTER TABLE model_settings DROP COLUMN service_id;
+         ALTER TABLE run DROP COLUMN model_source; ALTER TABLE run DROP COLUMN model_parameters;
+         DROP TABLE repair_grant; DROP TABLE verification_gap_acceptance; DROP TABLE verification_confirmation; ALTER TABLE terminal_instance DROP COLUMN run_id; ALTER TABLE terminal_instance DROP COLUMN service_ready_at; ALTER TABLE terminal_instance DROP COLUMN service_address; ALTER TABLE terminal_session DROP COLUMN service_port; PRAGMA user_version = {previous};"
     ));
     let Fx {
         _data: data,

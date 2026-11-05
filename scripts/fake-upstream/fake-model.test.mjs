@@ -56,6 +56,24 @@ test('captures the full request body and headers it actually received', async ()
   }
 });
 
+// 票 70：凭证轮换的合成场景——同一假上游接受逗号分隔的几把合成凭证，其他的仍是 401。
+test('accepts each of several comma-separated synthetic keys and refuses any other', async () => {
+  const fake = await startFakeModel({ upstreamKey: `${KEY},${KEY}-rotated` });
+  try {
+    const statuses = [];
+    for (const key of [KEY, `${KEY}-rotated`, `${KEY}-other`, `${KEY},${KEY}-rotated`]) {
+      statuses.push((await post(fake.port, ask('hello'), key)).status);
+    }
+    assert.deepEqual(statuses, [200, 200, 401, 401]);
+    assert.deepEqual(
+      fake.state.requests.map((r) => r.authOk),
+      [true, true, false, false],
+    );
+  } finally {
+    await fake.close();
+  }
+});
+
 test('the default stream ends with response.completed whose usage is final, after a cumulative decoy', async () => {
   const fake = await startFakeModel({ upstreamKey: KEY });
   try {

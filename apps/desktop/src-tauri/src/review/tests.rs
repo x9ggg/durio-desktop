@@ -94,6 +94,8 @@ pub(crate) fn accept_run(store: &Mutex<CoreStore>, workspace_id: &str, run_id: &
         upstream_base_url: "http://127.0.0.1:1/v1".into(),
         relay_endpoint: format!("http://127.0.0.1:2/runs/{run_id}/v1"),
         credential_source: None,
+        model_source: None,
+        parameters: None,
     };
     store
         .lock()

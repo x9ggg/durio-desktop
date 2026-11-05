@@ -622,6 +622,8 @@ fn binding() -> ProviderBinding {
         upstream_base_url: "http://127.0.0.1:9/v1".into(),
         relay_endpoint: "http://127.0.0.1:9/runs/r/v1".into(),
         credential_source: None,
+        model_source: None,
+        parameters: None,
     }
 }
 

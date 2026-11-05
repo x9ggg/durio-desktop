@@ -7,10 +7,18 @@ import { join } from 'node:path';
 import { test } from 'node:test';
 import type { GatewayFrame, ToolExecResult } from '@durio/protocol';
 import { startFakeModel } from '../../../scripts/fake-upstream/fake-model.mjs';
-import { PI_SDK_PACKAGE, createPiRuns, hostShell, outcomeOf, piSdkProvider, type ToolOutputs } from '../src/piRuns.ts';
+import {
+  PI_SDK_PACKAGE,
+  createPiRuns,
+  hostShell,
+  outcomeOf,
+  piSdkProvider,
+  relayModel,
+  type ToolOutputs,
+} from '../src/piRuns.ts';
 import { runStream } from '../src/runEvents.ts';
 import { OUTPUT_TOKEN, refOf, startOutputHost } from './fakeOutputHost.ts';
-import { KEY, NO_CONTEXT, dirs, eventsOf, runOnce, type RunStart } from './piHarness.ts';
+import { KEY, LIMITS, NO_CONTEXT, dirs, eventsOf, runOnce, type RunStart } from './piHarness.ts';
 
 test('declares the Pi SDK version it actually loaded', () => {
   const provider = piSdkProvider();
@@ -18,6 +26,21 @@ test('declares the Pi SDK version it actually loaded', () => {
   assert.equal(provider.sdkPackage, PI_SDK_PACKAGE);
   assert.equal(provider.sdkVersion, '1.4.0');
   assert.match(provider.adapterVersion, /^\d+\.\d+\.\d+$/);
+});
+
+// 票 70：Pi 描述模型用的上下文、输出上限与推理开关只来自宿主（宿主把它们连同来源记入 Binding），Gateway 不另行假定。
+test('Pi describes the relayed model with the limits the host chose', () => {
+  const model = relayModel({
+    id: 'fake-model',
+    api: 'openai-responses',
+    baseUrl: 'http://127.0.0.1:1/v1',
+    relayToken: KEY,
+    limits: { contextWindow: 1000, maxOutputTokens: 77, reasoning: true },
+  });
+  assert.deepEqual(
+    { id: model.id, contextWindow: model.contextWindow, maxTokens: model.maxTokens, reasoning: model.reasoning },
+    { id: 'fake-model', contextWindow: 1000, maxTokens: 77, reasoning: true },
+  );
 });
 
 test('a text run streams Pi output and finishes with the reply', async () => {
@@ -384,6 +407,7 @@ test('aborting a run mid-command asks the host to stop it and the run does not c
         api: 'openai-responses',
         baseUrl: `http://127.0.0.1:${fake.port}/v1`,
         relayToken: KEY,
+        limits: LIMITS,
       },
       toolOutputToken: OUTPUT_TOKEN,
     },
@@ -477,7 +501,7 @@ test('a run whose adapter fails while the host lags still reports its failure', 
       context: NO_CONTEXT,
       workspaceRoot: home,
       input: 'hi',
-      model: { id: 'm', api: 'unsupported-api', baseUrl: 'http://127.0.0.1:1/v1', relayToken: KEY },
+      model: { id: 'm', api: 'unsupported-api', baseUrl: 'http://127.0.0.1:1/v1', relayToken: KEY, limits: LIMITS },
       toolOutputToken: OUTPUT_TOKEN,
     },
     (frame) => frames.push(frame),

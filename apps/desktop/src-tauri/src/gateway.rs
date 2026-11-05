@@ -1397,12 +1397,13 @@ mod tests {
                     project_facts: None,
                     history: vec![],
                 },
-                model: durio_protocol::control::RunModel {
+                model: Box::new(durio_protocol::control::RunModel {
                     id: "m".into(),
                     api: "openai-responses".into(),
                     base_url: "http://127.0.0.1:1/runs/run-1/v1".into(),
                     relay_token: "t".into(),
-                },
+                    limits: crate::model_service::ADAPTER_LIMITS,
+                }),
                 tool_output_token: "r".into(),
             })
             .unwrap();

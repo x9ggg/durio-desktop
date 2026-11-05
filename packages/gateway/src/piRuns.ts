@@ -203,6 +203,23 @@ function hostResources({ instructions, projectFacts }: RunContext): ResourceLoad
   };
 }
 
+/**
+ * 向 Pi 描述中继后面的模型（票 70）：上下文、输出上限与推理开关只用宿主交来的限制（宿主连同来源记入 Binding）。
+ * 价格填 0 只因 Pi 要求有值：durio 的用量与费用只来自中继记录，不用 Pi 的估算。
+ */
+export function relayModel({ id, limits }: StartRun['model']) {
+  return {
+    type: 'chat' as const,
+    id,
+    name: id,
+    reasoning: limits.reasoning,
+    input: ['text' as const],
+    cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
+    contextWindow: limits.contextWindow,
+    maxTokens: limits.maxOutputTokens,
+  };
+}
+
 async function createSession(command: StartRun, home: string, link: HostLink): Promise<AgentSession> {
   const { model: route, workspaceRoot: cwd } = command;
   if (route.api !== SUPPORTED_API) throw new Error(`不支持的模型协议：${route.api}`);
@@ -216,18 +233,7 @@ async function createSession(command: StartRun, home: string, link: HostLink): P
     baseUrl: route.baseUrl,
     apiKey: route.relayToken,
     api: SUPPORTED_API,
-    models: [
-      {
-        type: 'chat',
-        id: route.id,
-        name: route.id,
-        reasoning: false,
-        input: ['text'],
-        cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
-        contextWindow: 128000,
-        maxTokens: 16384,
-      },
-    ],
+    models: [relayModel(route)],
   });
   const model = modelRuntime.getModel(RELAY_PROVIDER, route.id);
   if (!model) throw new Error(`中继模型未注册：${route.id}`);

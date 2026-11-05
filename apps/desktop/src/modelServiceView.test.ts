@@ -2,6 +2,9 @@ import { strict as assert } from 'node:assert';
 import { test } from 'node:test';
 import type {
   ActiveModel,
+  ModelServiceChange,
+  ModelServiceChanged,
+  ModelServiceState,
   ModelServiceView,
   ModelSettings,
   ModelSettingsView,
@@ -15,6 +18,8 @@ import {
   modelServicePanel,
   notSavedText,
   pendingText,
+  serviceActions,
+  serviceLine,
   type ModelSettingsState,
 } from './modelServiceView.ts';
 
@@ -36,8 +41,12 @@ const fromSettings = (revision: number): ActiveModel => ({
   source: { kind: 'settings', revision },
   service: service(`登录钥匙串 opendesign（设置修订 ${revision}）`),
 });
-const view = (revision: number | null, active: ActiveModel): ModelSettingsView => ({
-  saved: revision === null ? null : { revision, savedAt: 1, settings },
+const view = (
+  revision: number | null,
+  active: ActiveModel,
+  state: ModelServiceState = 'enabled',
+): ModelSettingsView => ({
+  saved: revision === null ? null : { revision, savedAt: 1, settings, serviceId: 1, state },
   credential: revision === null ? { state: 'notConfigured' } : { state: 'available' },
   active,
   keychainService: 'app.durio.desktop.dev.model-service',
@@ -75,7 +84,7 @@ test('the active line says which source this launch uses, and why it cannot be u
   assert.deepEqual(activeLine({ kind: 'notConfigured' }), {
     tone: 'active',
     label: '未配置',
-    detail: '本次启动没有模型服务；保存设置后重启 durio 生效。',
+    detail: '没有可用的模型服务；保存设置后新 Run 即可使用。',
   });
   assert.deepEqual(activeLine(fromSettings(2)), {
     tone: 'ok',
@@ -96,11 +105,14 @@ test('the active line says which source this launch uses, and why it cannot be u
   assert.equal(activeLine({ kind: 'unusable', source: { kind: 'environment' }, reason: 'r' }).label, '开发接缝不可用');
 });
 
-test('a saved revision that this launch does not use says when it takes effect', () => {
+// 票 70：保存的修订立即供新 Run 使用，不再有「重启后生效」；只说明开发接缝与已删除服务的情形。
+test('a saved revision applies to new runs at once; only the development seam or a deleted service is explained', () => {
   assert.equal(pendingText(view(null, { kind: 'notConfigured' })), undefined);
   assert.equal(pendingText(view(2, fromSettings(2))), undefined);
-  assert.equal(pendingText(view(3, fromSettings(2))), '已保存设置修订 3，重启 durio 后生效。');
-  assert.equal(pendingText(view(1, { kind: 'notConfigured' })), '已保存设置修订 1，重启 durio 后生效。');
+  assert.equal(
+    pendingText(view(1, { kind: 'notConfigured' }, 'deleted')),
+    '设置修订 1 所属的服务已删除；保存新的设置会建立另一个服务，已删除服务的旧 Run 不会恢复发送。',
+  );
   assert.equal(
     pendingText(view(1, { kind: 'ready', source: { kind: 'environment' }, service: service('环境变量 K') })),
     '本次启动使用开发接缝（DURIO_MODEL_* 环境变量）；设置修订 1 在不设置这些变量的启动中使用。',
@@ -137,7 +149,9 @@ test('the read settings show what this launch uses, the saved revision with its 
     active: activeLine(saved.active),
     saved: `已保存设置修订 3（${new Date(1).toLocaleString('zh-CN')}）的命名凭证`,
     credential: { tone: 'ok', label: '可用', detail: '登录钥匙串中有命名凭证「opendesign」；值不显示。' },
-    pending: '已保存设置修订 3，重启 durio 后生效。',
+    pending: undefined,
+    service: serviceLine('enabled'),
+    actions: serviceActions('enabled', false),
   });
 
   const never = modelServicePanel({
@@ -148,6 +162,40 @@ test('the read settings show what this launch uses, the saved revision with its 
   assert.equal(never.current?.saved, '已保存的设置');
   assert.deepEqual(never.current?.credential, credentialLine({ state: 'problem', problem: { kind: 'missing' } }, ''));
   assert.equal(never.current?.pending, undefined);
+  assert.equal(never.current?.service, undefined);
+  assert.deepEqual(never.current?.actions, []);
+});
+
+// 票 70：服务的使用状态与可做的变更。
+test('the service line says what each state blocks, and only the changes that apply are offered', () => {
+  assert.deepEqual(serviceLine('enabled'), {
+    tone: 'ok',
+    label: '启用',
+    detail: '新 Run 与进行中 Run 的后续模型调用照常发送；每次发送前重读凭证。',
+  });
+  const disabled = serviceLine('disabled');
+  assert.equal(disabled.label, '已停用');
+  assert.match(disabled.detail, /进行中 Run 的后续调用与重试/);
+  assert.match(disabled.detail, /不被停止/);
+  const revoked = serviceLine('revoked');
+  assert.equal(revoked.tone, 'err');
+  assert.match(revoked.detail, /已被请求停止/);
+  assert.match(revoked.detail, /不代表服务商已撤销凭证/);
+  const deleted = serviceLine('deleted');
+  assert.match(deleted.detail, /历史保留/);
+  assert.match(deleted.detail, /钥匙串中的凭证没有删除/);
+
+  const offered = (state: ModelServiceState) => serviceActions(state, false).map((a) => a.change);
+  assert.deepEqual(offered('enabled'), ['disable', 'revoke', 'delete']);
+  assert.deepEqual(offered('disabled'), ['enable', 'revoke', 'delete']);
+  assert.deepEqual(offered('revoked'), ['enable', 'delete']);
+  assert.deepEqual(offered('deleted'), []);
+  assert.deepEqual(
+    serviceActions('enabled', false).map((a) => a.label),
+    ['停用', '撤销授权并停止相关 Run', '删除配置'],
+  );
+  assert.ok(serviceActions('disabled', true).every((a) => a.disabled));
+  assert.ok(serviceActions('disabled', false).every((a) => !a.disabled));
 });
 
 test('the form keeps the draft, names the keychain service, disables saving while busy and shows the latest notice', () => {
@@ -170,11 +218,17 @@ function fixture() {
   const reads: Array<(v: ModelSettingsView) => void> = [];
   const saves: Array<{ settings: ModelSettings; credential: string | null; resolve: (o: SaveModelSettings) => void }> =
     [];
+  const changes: Array<{
+    change: ModelServiceChange;
+    resolve: (o: ModelServiceChanged) => void;
+    reject: (e: unknown) => void;
+  }> = [];
   const states: ModelSettingsState[] = [];
   const panel = followModelSettings(
     {
       read: () => new Promise((resolve) => reads.push(resolve)),
       save: (settings, credential) => new Promise((resolve) => saves.push({ settings, credential, resolve })),
+      change: (change) => new Promise((resolve, reject) => changes.push({ change, resolve, reject })),
     },
     (s) => states.push(s),
     () => {},
@@ -193,7 +247,7 @@ function fixture() {
     assert.ok(saves[i], `the host was asked to save ${i + 1} time(s)`);
     return saves[i];
   };
-  return { panel, reads, saves, last, read, saved };
+  return { panel, reads, saves, changes, last, read, saved };
 }
 
 test('the form starts from the saved revision, or from defaults when nothing is saved', async () => {
@@ -231,7 +285,10 @@ test('saving sends the form, leaves an empty credential out, and clears the cred
   assert.equal(f.saved(0).credential, null, 'an empty credential keeps the one in the keychain');
   f.saved(0).resolve({ outcome: 'saved', view: view(2, fromSettings(1)) });
   await unchanged;
-  assert.deepEqual(f.last().notice, { tone: 'ok', text: '已保存设置修订 2，重启 durio 后生效。' });
+  assert.deepEqual(f.last().notice, {
+    tone: 'ok',
+    text: '已保存设置修订 2：之后的新 Run 使用它，进行中的 Run 保持受理时的选择。',
+  });
 
   f.panel.edit('credential', 'sk-synthetic-ui');
   const rotated = f.panel.save();
@@ -272,6 +329,7 @@ test('a failing host call is reported and the panel can save again', async () =>
     {
       read: () => Promise.resolve(view(1, fromSettings(1))),
       save: () => Promise.reject(new Error('ipc down')),
+      change: () => Promise.reject(new Error('ipc down')),
     },
     (s) => states.push(s),
     () => {},
@@ -283,4 +341,45 @@ test('a failing host call is reported and the panel can save again', async () =>
   assert.ok(states.length > 0, 'the panel rendered');
   assert.deepEqual(states.at(-1)!.notice, { tone: 'err', text: '无法保存模型服务设置：Error: ipc down' });
   assert.equal(states.at(-1)!.busy, false);
+});
+
+// 票 70：停用、启用、撤权与删除由宿主生效；面板显示宿主交回的设置、受影响的进行中 Run，以及没有生效的原因。
+test('a service change shows the state the host reports and the running runs it affects', async () => {
+  const f = fixture();
+  const read = f.panel.refresh();
+  f.read(0, view(1, fromSettings(1)));
+  await read;
+
+  const disabling = f.panel.change('disable');
+  assert.equal(f.changes[0]?.change, 'disable');
+  assert.equal(f.last().busy, true);
+  f.panel.change('revoke');
+  assert.equal(f.changes.length, 1, 'no second change while one is in progress');
+  f.changes[0]!.resolve({ view: view(1, { kind: 'notConfigured' }, 'disabled'), affectedRuns: ['r1', 'r2'] });
+  await disabling;
+  assert.equal(f.last().view?.saved?.state, 'disabled');
+  assert.equal(f.last().busy, false);
+  assert.deepEqual(f.last().notice, {
+    tone: 'ok',
+    text: '已停用：2 个进行中的 Run 之后的模型调用不会发送（它们没有被停止）。',
+  });
+
+  const texts: Array<[ModelServiceChange, string[], string]> = [
+    ['enable', [], '已启用：新 Run 与进行中 Run 的后续调用照常发送。'],
+    ['revoke', ['r1'], '已撤销使用授权：已请求停止 1 个依赖它的进行中 Run。'],
+    ['delete', [], '已删除配置：修订与 Trace 历史保留，钥匙串中的凭证没有删除。'],
+    ['disable', [], '已停用：没有进行中的 Run 受影响。'],
+  ];
+  for (const [i, [change, affectedRuns, text]] of texts.entries()) {
+    const changing = f.panel.change(change);
+    f.changes[i + 1]!.resolve({ view: view(1, { kind: 'notConfigured' }), affectedRuns });
+    await changing;
+    assert.deepEqual(f.last().notice, { tone: 'ok', text }, change);
+  }
+
+  const refused = f.panel.change('enable');
+  f.changes[5]!.reject('模型服务已删除，不能再变更');
+  await refused;
+  assert.deepEqual(f.last().notice, { tone: 'err', text: '没有变更：模型服务已删除，不能再变更' });
+  assert.equal(f.last().busy, false);
 });

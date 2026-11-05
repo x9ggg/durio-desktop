@@ -1,39 +1,32 @@
 //! 模型服务设置（票 69）：查看与保存单路径模型服务的非秘密设置和命名凭证引用。
 //!
 //! - 设置每次保存追加一个修订；凭证随保存写入登录钥匙串（④ 凭证库接缝），核心库只记引用名。
-//! - 本次启动实际选用的服务在启动时确定（[`crate::model_service::select`]）；保存的修订下次启动生效。
+//! - 新 Run 选用哪个服务在每次受理时确定（[`crate::model_service::select`]，票 70）：保存的修订立即供之后的 Run 使用，
+//!   进行中的 Run 保持受理时的选择；界面看到的「新 Run 会选用」也是此刻的结果。
 //! - 界面读到的凭证状态是此刻读取钥匙串的结果；秘密不交给界面。
 
 use std::sync::{Arc, Mutex};
 
-use durio_platform::{CredentialFailure, CredentialStore};
+use durio_platform::CredentialFailure;
 use durio_protocol::app::{
-    ActiveModel, CredentialState, ModelSettings, ModelSettingsField, ModelSettingsView,
-    NotSavedReason, SaveModelSettings, SavedModelSettings,
+    CredentialState, ModelSettings, ModelSettingsField, ModelSettingsView, NotSavedReason,
+    SaveModelSettings, SavedModelSettings,
 };
 
-use crate::model_service::{ModelSources, carrying, credential_problem, field_name};
+use crate::model_service::{ModelSources, carrying, credential_problem, field_name, select};
 use crate::store::CoreStore;
 
 pub struct ModelConfig {
     store: Arc<Mutex<CoreStore>>,
-    credentials: Arc<dyn CredentialStore>,
-    keychain_service: String,
-    /// 本次启动实际选用的模型服务。
-    active: ActiveModel,
+    sources: Arc<ModelSources>,
 }
 
 impl ModelConfig {
-    pub fn new(store: Arc<Mutex<CoreStore>>, sources: &ModelSources, active: ActiveModel) -> Self {
-        Self {
-            store,
-            credentials: sources.credentials.clone(),
-            keychain_service: sources.keychain_service.clone(),
-            active,
-        }
+    pub fn new(store: Arc<Mutex<CoreStore>>, sources: Arc<ModelSources>) -> Self {
+        Self { store, sources }
     }
 
-    /// 最新的设置修订、其命名凭证此刻的状态与本次启动实际选用的服务。
+    /// 最新的设置修订、其命名凭证此刻的状态与新 Run 此刻会选用的服务。
     pub fn view(&self) -> Result<ModelSettingsView, String> {
         let saved = CoreStore::lock(&self.store)?
             .model_settings()
@@ -51,16 +44,19 @@ impl ModelConfig {
                 },
             },
         };
+        let active = select(&self.sources, Ok(saved.clone())).active;
         ModelSettingsView {
             saved,
             credential,
-            active: self.active.clone(),
-            keychain_service: self.keychain_service.clone(),
+            active,
+            keychain_service: self.sources.keychain_service.clone(),
         }
     }
 
     fn read(&self, name: &str) -> Result<String, CredentialFailure> {
-        self.credentials.read(&self.keychain_service, name)
+        self.sources
+            .credentials
+            .read(&self.sources.keychain_service, name)
     }
 
     /// 保存一个设置修订；`credential` 非空时先写入钥匙串（引用名为设置里的命名凭证）。
@@ -91,8 +87,13 @@ impl ModelConfig {
             return Err(NotSavedReason::CarriesCredential { field });
         }
         if let Some(secret) = &credential {
-            self.credentials
-                .write(&self.keychain_service, &settings.credential_name, secret)
+            self.sources
+                .credentials
+                .write(
+                    &self.sources.keychain_service,
+                    &settings.credential_name,
+                    secret,
+                )
                 .map_err(|failure| NotSavedReason::Keychain {
                     problem: credential_problem(failure),
                 })?;
@@ -199,7 +200,7 @@ fn check_credential_name(name: &str) -> Result<(), NotSavedReason> {
 #[cfg(test)]
 mod tests {
     use durio_platform::CredentialFailure;
-    use durio_protocol::app::{CredentialProblem, ModelSource};
+    use durio_protocol::app::{ActiveModel, CredentialProblem, ModelSource};
 
     use super::*;
     use crate::data_area::AppDataArea;
@@ -225,7 +226,7 @@ mod tests {
             credentials: credentials.clone(),
             keychain_service: SERVICE.into(),
         };
-        let config = ModelConfig::new(store.clone(), &sources, ActiveModel::NotConfigured);
+        let config = ModelConfig::new(store.clone(), Arc::new(sources));
         Fx {
             data,
             credentials,
@@ -629,26 +630,36 @@ mod tests {
         }
     }
 
+    /// 票 70：保存的修订不必重启，新 Run 此刻就会选用它；停用之后此刻不能选用。
     #[test]
-    fn the_view_shows_the_selection_this_launch_made_next_to_a_later_revision() {
+    fn a_saved_revision_is_what_new_runs_select_without_restarting() {
         let fx = fx();
-        let active = ActiveModel::Unusable {
-            source: ModelSource::Settings { revision: Some(1) },
-            reason: "登录钥匙串中没有命名凭证「opendesign」".into(),
-        };
-        let sources = ModelSources {
-            environment: Box::new(|_| None),
-            credentials: fx.credentials.clone(),
-            keychain_service: SERVICE.into(),
-        };
-        let config = ModelConfig::new(fx.store.clone(), &sources, active.clone());
 
-        let view = saved_view(config.save(input(), Some(SECRET.into())));
+        let view = saved_view(fx.config.save(input(), Some(SECRET.into())));
 
+        let revision = view.saved.as_ref().unwrap().revision;
+        let ActiveModel::Ready { source, service } = &view.active else {
+            panic!("the saved revision is selected: {:?}", view.active)
+        };
         assert_eq!(
-            view.active, active,
-            "a saved revision does not change this launch"
+            source,
+            &ModelSource::Settings {
+                revision: Some(revision)
+            }
         );
-        assert_eq!(view.credential, CredentialState::Available);
+        assert_eq!(
+            (service.base_url.as_str(), service.model_id.as_str()),
+            ("https://api.example.test/v1", "model-a")
+        );
+        fx.store
+            .lock()
+            .unwrap()
+            .change_model_service(durio_protocol::app::ModelServiceChange::Disable)
+            .unwrap()
+            .unwrap();
+        let ActiveModel::Unusable { reason, .. } = fx.config.view().unwrap().active else {
+            panic!("a disabled service is not selected")
+        };
+        assert!(reason.contains("已停用"), "{reason}");
     }
 }

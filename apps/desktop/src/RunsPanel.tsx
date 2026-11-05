@@ -43,6 +43,7 @@ import type { MonacoBinding } from './monacoBinding.ts';
 import {
   acceptanceOutcome,
   attemptLabel,
+  bindingFacts,
   canSend,
   composerTarget,
   describeChangeBatch,
@@ -407,20 +408,11 @@ function readDetail(
 
 function TraceDetail({ detail }: { detail: RunDetail }) {
   const attempts = detail.modelRequests.flatMap((r) => r.attempts);
-  const b = detail.binding;
   return (
     <div className="mt-4 flex flex-col gap-3 border-t border-line pt-4">
       <RunControls run={detail.run} controls={detail.controls} />
       <h3 className="text-sm font-semibold text-primary">Trace · {traceState(detail.run, attempts)}</h3>
-      <Facts
-        facts={[
-          ['Provider', `${b.agentProvider} · ${b.sdkPackage} ${b.sdkVersion} · adapter ${b.adapterVersion}`],
-          ['模型服务', `${b.modelService} · ${b.modelId} · ${b.protocol}`],
-          ['上游', b.upstreamBaseUrl],
-          ['凭证来源', b.credentialSource ?? '缺失（此 Run 受理时未记录）'],
-          ['中继端点', b.relayEndpoint],
-        ]}
-      />
+      <Facts facts={bindingFacts(detail.binding)} />
       <TurnContextCard runId={detail.run.id} turn={detail.turn} />
       {detail.approvals.map((approval) => (
         <ApprovalCard key={approval.id} approval={approval} tools={detail.toolCalls} run={detail.run} />

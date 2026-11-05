@@ -7,8 +7,16 @@ use durio_protocol::app::{AttemptView, ProviderBinding, ResponseRecord};
 
 use super::*;
 use crate::data_area::AppDataArea;
+use crate::model_service::CredentialRef;
 use crate::store::NewRun;
-use crate::test_support::{FakeUpstream, SYNTHETIC_UPSTREAM_KEY, all_file_bytes, contains};
+use crate::test_support::{
+    FakeCredentials, FakeUpstream, SYNTHETIC_ROTATED_KEY, SYNTHETIC_UPSTREAM_KEY, all_file_bytes,
+    contains,
+};
+
+/// 中继读取凭证的命名引用（凭证库替身中，service 固定）。
+const CREDENTIAL_NAME: &str = "fake-upstream";
+const KEYCHAIN_SERVICE: &str = "app.durio.desktop.test.model-service";
 
 struct Fx {
     _data: tempfile::TempDir,
@@ -20,6 +28,10 @@ struct Fx {
     events: mpsc::UnboundedReceiver<RelayEvent>,
     upstream: FakeUpstream,
     workspace_id: String,
+    /// 中继发送时为 Run 冻结的上游地址。
+    base_url: String,
+    /// 凭证库替身：命名凭证 `fake-upstream`（轮换时改写它）。
+    credentials: Arc<FakeCredentials>,
 }
 
 struct Reply {
@@ -28,12 +40,29 @@ struct Reply {
     body: String,
 }
 
+/// 测试用的重试策略：次数与总时限同产品默认值，退避缩短。
+const TEST_RETRY: RetryPolicy = RetryPolicy {
+    max_retries: 2,
+    deadline: std::time::Duration::from_secs(20 * 60),
+    backoff: [
+        std::time::Duration::from_millis(10),
+        std::time::Duration::from_millis(40),
+    ],
+};
+
 async fn fx() -> Fx {
     fx_upstream(FakeUpstream::base_url).await
 }
 
 /// 中继的上游地址由假上游进程决定（默认是它的 http 监听）。
 async fn fx_upstream(upstream_base_url: impl FnOnce(&FakeUpstream) -> String) -> Fx {
+    fx_retrying(upstream_base_url, TEST_RETRY).await
+}
+
+async fn fx_retrying(
+    upstream_base_url: impl FnOnce(&FakeUpstream) -> String,
+    retry: RetryPolicy,
+) -> Fx {
     let data = tempfile::tempdir().unwrap();
     let project = tempfile::tempdir().unwrap();
     let area = Arc::new(AppDataArea::acquire(data.path()).unwrap());
@@ -46,13 +75,26 @@ async fn fx_upstream(upstream_base_url: impl FnOnce(&FakeUpstream) -> String) ->
     let blobs = Arc::new(BlobStore::new(area));
     let upstream = FakeUpstream::start().await;
     let (tx, events) = mpsc::unbounded_channel();
+    let credentials = Arc::new(FakeCredentials::default());
+    credentials.set(
+        KEYCHAIN_SERVICE,
+        CREDENTIAL_NAME,
+        Ok(SYNTHETIC_UPSTREAM_KEY),
+    );
+    let sources = Arc::new(ModelSources {
+        environment: Box::new(|_| None),
+        credentials: credentials.clone(),
+        keychain_service: KEYCHAIN_SERVICE.into(),
+    });
+    let base_url = upstream_base_url(&upstream);
     let relay = Relay::start(RelayDeps {
         store: store.clone(),
         blobs: blobs.clone(),
-        upstream_base_url: upstream_base_url(&upstream),
-        upstream_credential: SYNTHETIC_UPSTREAM_KEY.into(),
+        sources,
+        secrets: KnownSecrets::default(),
         events: tx,
         halt: Box::new(|_, _| {}),
+        retry,
     })
     .await
     .unwrap();
@@ -66,12 +108,20 @@ async fn fx_upstream(upstream_base_url: impl FnOnce(&FakeUpstream) -> String) ->
         events,
         upstream,
         workspace_id,
+        base_url,
+        credentials,
     }
 }
 
 impl Fx {
     /// 登记一个 Run 并开放其中继端点，返回 token。
     fn run(&self, run_id: &str) -> String {
+        self.run_record(run_id);
+        self.relay.open_run(run_id, self.upstream_for(None))
+    }
+
+    /// 只在核心库登记 Run（不开放端点）。
+    fn run_record(&self, run_id: &str) {
         let binding = ProviderBinding {
             agent_provider: "pi-sdk".into(),
             sdk_package: "test".into(),
@@ -83,6 +133,8 @@ impl Fx {
             upstream_base_url: self.upstream.base_url(),
             relay_endpoint: self.relay.endpoint(run_id),
             credential_source: None,
+            model_source: None,
+            parameters: None,
         };
         self.store
             .lock()
@@ -94,7 +146,15 @@ impl Fx {
                 binding: &binding,
             })
             .unwrap();
-        self.relay.open_run(run_id)
+    }
+
+    /// 本 fixture 的上游：凭证经命名引用读取；`service_id` 为设置修订所属的服务。
+    fn upstream_for(&self, service_id: Option<i64>) -> Upstream {
+        Upstream {
+            base_url: self.base_url.clone(),
+            credential: CredentialRef::Keychain(CREDENTIAL_NAME.into()),
+            service_id,
+        }
     }
 
     /// 以 Provider 的身份向本 Run 端点发一次 Responses 请求，返回状态与收到的全部字节（断流时为已收到部分）。
@@ -209,7 +269,7 @@ async fn a_wrong_or_missing_token_is_refused_without_reaching_the_upstream() {
     fx.run("run-2");
 
     let (wrong, _) = fx.ask("run-1", "guessed", "hi").await;
-    let other_run = fx.relay.open_run("run-2");
+    let other_run = fx.relay.open_run("run-2", fx.upstream_for(None));
     let (crossed, _) = fx.ask("run-1", &other_run, "hi").await;
     let (unknown, _) = fx.ask("run-9", &token, "hi").await;
     fx.relay.close_run("run-1");
@@ -320,6 +380,163 @@ async fn a_relayed_request_reaches_the_upstream_with_the_host_credential_and_is_
         "the cumulative snapshot is kept beside the final report, not added to it"
     );
     assert!(fx.trace_gaps().is_empty());
+}
+
+// ---- 票 70：发送边界按 Run 冻结的引用重读凭证、核对服务的使用状态 ----
+
+/// 轮换后，同一 Run 的下一次发送采用钥匙串里此刻的凭证；新凭证同样不交给 Provider、不进记录。
+#[tokio::test]
+async fn a_rotated_credential_is_used_by_the_next_send_of_the_same_run() {
+    let mut fx = fx().await;
+    let token = fx.run("run-1");
+    let (before, _) = fx.ask("run-1", &token, "before rotation").await;
+    fx.credentials
+        .set(KEYCHAIN_SERVICE, CREDENTIAL_NAME, Ok(SYNTHETIC_ROTATED_KEY));
+
+    let after = fx
+        .exchange(
+            "run-1",
+            &token,
+            "/responses",
+            "durio-fake:echo-key-stream",
+            true,
+        )
+        .await;
+    let attempts = fx.settled("run-1").await;
+
+    assert_eq!((before, after.status), (200, 200));
+    let captured = fx.upstream.captured().await;
+    let sent: Vec<_> = captured
+        .iter()
+        .map(|c| (c["headers"]["authorization"].clone(), c["authOk"].clone()))
+        .collect();
+    assert_eq!(
+        sent,
+        [
+            (
+                format!("Bearer {SYNTHETIC_UPSTREAM_KEY}").into(),
+                true.into()
+            ),
+            (
+                format!("Bearer {SYNTHETIC_ROTATED_KEY}").into(),
+                true.into()
+            ),
+        ]
+    );
+    assert_eq!(
+        fx.credentials.reads().len(),
+        2,
+        "the credential is read once per send"
+    );
+    assert!(
+        !after.body.contains(SYNTHETIC_ROTATED_KEY)
+            && after
+                .headers
+                .iter()
+                .all(|(k, v)| !k.contains(SYNTHETIC_ROTATED_KEY)
+                    && !v.contains(SYNTHETIC_ROTATED_KEY)),
+        "the rotated credential reached the provider: {:?}",
+        after.headers
+    );
+    assert_eq!(attempts.len(), 2);
+    for (path, bytes) in all_file_bytes(&fx.data) {
+        assert!(
+            !contains(&bytes, SYNTHETIC_ROTATED_KEY),
+            "rotated key leaked into {}",
+            path.display()
+        );
+    }
+}
+
+/// 发送时读不到冻结引用的凭证：不改用另一个引用名下的凭证，不登记、不发往上游，Provider 得到原因。
+#[tokio::test]
+async fn a_credential_that_cannot_be_read_at_send_time_is_not_replaced_and_nothing_is_sent() {
+    let fx = fx().await;
+    let token = fx.run("run-1");
+    fx.credentials.set(
+        KEYCHAIN_SERVICE,
+        CREDENTIAL_NAME,
+        Err(durio_platform::CredentialFailure::Denied { code: -128 }),
+    );
+    fx.credentials
+        .set(KEYCHAIN_SERVICE, "other", Ok(SYNTHETIC_ROTATED_KEY));
+
+    let (status, body) = fx.ask("run-1", &token, "hi").await;
+
+    assert_eq!(status, 503, "{body}");
+    assert!(
+        body.contains("被拒绝（OSStatus -128）") && body.contains("不会改用其他凭证"),
+        "{body}"
+    );
+    assert!(fx.upstream.captured().await.is_empty());
+    assert!(fx.attempts("run-1").is_empty(), "nothing was registered");
+    assert!(
+        fx.credentials
+            .reads()
+            .iter()
+            .all(|(_, account)| account == CREDENTIAL_NAME),
+        "{:?}",
+        fx.credentials.reads()
+    );
+}
+
+/// 停用、撤权与删除对已开放 Run 的下一次发送都在最终发送判定处生效：不登记、不发往上游；重新启用后照常发送。
+#[tokio::test]
+async fn a_service_disabled_revoked_or_deleted_after_the_run_opened_refuses_its_next_send() {
+    use durio_protocol::app::{ModelServiceChange, ModelSettings};
+    let fx = fx().await;
+    let service_id = {
+        let mut store = fx.store.lock().unwrap();
+        store
+            .save_model_settings(&ModelSettings {
+                label: "fake".into(),
+                base_url: fx.base_url.clone(),
+                model_id: "fake-model".into(),
+                credential_name: CREDENTIAL_NAME.into(),
+            })
+            .unwrap()
+            .service_id
+    };
+    let token = fx
+        .relay
+        .open_run("run-1", fx.upstream_for(Some(service_id)));
+    fx.run_record("run-1");
+    let mut refused = Vec::new();
+    for (change, reason) in [
+        (ModelServiceChange::Disable, "已停用"),
+        (ModelServiceChange::Revoke, "使用授权已撤销"),
+    ] {
+        fx.store
+            .lock()
+            .unwrap()
+            .change_model_service(change)
+            .unwrap()
+            .unwrap();
+        let (status, body) = fx.ask("run-1", &token, "hi").await;
+        assert!(body.contains(reason), "{change:?}: {body}");
+        refused.push(status);
+    }
+    assert!(fx.upstream.captured().await.is_empty());
+    assert!(fx.attempts("run-1").is_empty(), "nothing was registered");
+
+    fx.store
+        .lock()
+        .unwrap()
+        .change_model_service(ModelServiceChange::Enable)
+        .unwrap()
+        .unwrap();
+    let (enabled, _) = fx.ask("run-1", &token, "hi").await;
+    fx.store
+        .lock()
+        .unwrap()
+        .change_model_service(ModelServiceChange::Delete)
+        .unwrap()
+        .unwrap();
+    let (deleted, body) = fx.ask("run-1", &token, "hi").await;
+
+    assert_eq!((refused, enabled, deleted), (vec![403, 403], 200, 403));
+    assert!(body.contains("已删除"), "{body}");
+    assert_eq!(fx.upstream.captured().await.len(), 1);
 }
 
 #[tokio::test]
@@ -643,9 +860,14 @@ async fn an_unreachable_upstream_is_recorded_as_such_without_leaking_the_address
 
     assert_eq!(reply.status, 502);
     assert!(!reply.body.contains(SYNTHETIC_UPSTREAM_KEY));
-    let [attempt] = attempts.as_slice() else {
-        panic!("{attempts:?}")
-    };
+    // 连接从未建立：按策略重试（票 70），每次都如实记下。
+    assert_eq!(attempts.len(), 3, "{attempts:?}");
+    let attempt = &attempts[0];
+    assert!(
+        attempts
+            .iter()
+            .all(|a| a.state == AttemptState::UpstreamUnreachable && a.error == attempt.error)
+    );
     assert_eq!(attempt.state, AttemptState::UpstreamUnreachable);
     assert_eq!(attempt.http_status, None);
     let error = attempt.error.as_deref().unwrap();
@@ -1112,4 +1334,288 @@ impl Fx {
             .id
             .clone()
     }
+}
+
+// ---- 票 70：单路径重试——只在连接从未建立（请求没有离开本机）时，同一 ModelRequest 的新 Attempt ----
+
+/// 此刻没有监听的本机端口。
+fn closed_port() -> u16 {
+    crate::test_support::free_port()
+}
+
+/// 测试中途才在固定端口启动的假上游（同步启动，可在中继的测试接缝里调用）。
+#[derive(Clone)]
+struct LateUpstream {
+    port: u16,
+    child: Arc<Mutex<Option<std::process::Child>>>,
+}
+
+impl LateUpstream {
+    fn new(port: u16) -> Self {
+        Self {
+            port,
+            child: Arc::default(),
+        }
+    }
+
+    fn start_now(&self) {
+        use std::io::BufRead;
+        let mut child = std::process::Command::new(crate::test_support::pinned_node())
+            .arg(crate::test_support::repo_root().join("scripts/fake-upstream/serve.mjs"))
+            .env_clear()
+            .env(
+                "DURIO_FAKE_UPSTREAM_KEY",
+                format!("{SYNTHETIC_UPSTREAM_KEY},{SYNTHETIC_ROTATED_KEY}"),
+            )
+            .env("DURIO_FAKE_UPSTREAM_PORT", self.port.to_string())
+            .stdin(std::process::Stdio::piped())
+            .stdout(std::process::Stdio::piped())
+            .stderr(std::process::Stdio::null())
+            .spawn()
+            .unwrap();
+        let mut line = String::new();
+        std::io::BufReader::new(child.stdout.take().unwrap())
+            .read_line(&mut line)
+            .unwrap();
+        assert!(line.contains(&self.port.to_string()), "{line}");
+        *self.child.lock().unwrap() = Some(child);
+    }
+
+    async fn captured(&self) -> Vec<serde_json::Value> {
+        reqwest::get(format!("http://127.0.0.1:{}/__fake/requests", self.port))
+            .await
+            .unwrap()
+            .bytes()
+            .await
+            .map(|b| serde_json::from_slice(&b).unwrap())
+            .unwrap()
+    }
+}
+
+impl Drop for LateUpstream {
+    fn drop(&mut self) {
+        if Arc::strong_count(&self.child) == 1
+            && let Some(mut child) = self.child.lock().unwrap().take()
+        {
+            let _ = child.kill();
+            let _ = child.wait();
+        }
+    }
+}
+
+impl Fx {
+    /// 本 Run 的模型调用与各自的 Attempt（编号、状态）。
+    fn requests(&self, run_id: &str) -> Vec<Vec<(i64, AttemptState)>> {
+        let detail = self
+            .store
+            .lock()
+            .unwrap()
+            .run_detail(run_id)
+            .unwrap()
+            .unwrap();
+        detail
+            .model_requests
+            .iter()
+            .map(|r| r.attempts.iter().map(|a| (a.attempt_no, a.state)).collect())
+            .collect()
+    }
+}
+
+/// 第一次连不上上游；重试前上游起来、凭证也轮换了：第二次是同一 ModelRequest 的 Attempt 2，发往冻结的地址、用此刻的
+/// 凭证。首个失败如实保留。
+#[tokio::test]
+async fn a_connection_that_never_opened_is_retried_as_another_attempt_of_the_same_request() {
+    let port = closed_port();
+    let mut fx = fx_upstream(|_| format!("http://127.0.0.1:{port}/v1")).await;
+    let token = fx.run("run-1");
+    let late = LateUpstream::new(port);
+    let (starting, credentials) = (late.clone(), fx.credentials.clone());
+    fx.relay.set_send_seam(
+        SendSeam::BeforeRetry,
+        Box::new(move |_| {
+            credentials.set(KEYCHAIN_SERVICE, CREDENTIAL_NAME, Ok(SYNTHETIC_ROTATED_KEY));
+            starting.start_now();
+        }),
+    );
+
+    let (status, body) = fx.ask("run-1", &token, "hi").await;
+    fx.settled("run-1").await;
+
+    assert_eq!(status, 200, "{body}");
+    assert_eq!(
+        fx.requests("run-1"),
+        [vec![
+            (1, AttemptState::UpstreamUnreachable),
+            (2, AttemptState::Completed)
+        ]]
+    );
+    let captured = late.captured().await;
+    assert_eq!(captured.len(), 1);
+    assert_eq!(
+        captured[0]["headers"]["authorization"],
+        format!("Bearer {SYNTHETIC_ROTATED_KEY}")
+    );
+}
+
+/// 次数与总时限由同一 ModelRequest 的全部 Attempt 共用：连不上时至多再试 2 次；剩余时限不够等下一次退避时不再试。
+#[tokio::test]
+async fn retries_share_one_limit_and_one_deadline() {
+    let port = closed_port();
+    let mut fx = fx_upstream(|_| format!("http://127.0.0.1:{port}/v1")).await;
+    let token = fx.run("run-1");
+
+    let (status, _) = fx.ask("run-1", &token, "hi").await;
+    fx.settled("run-1").await;
+
+    assert_eq!(status, 502);
+    assert_eq!(
+        fx.requests("run-1"),
+        [vec![
+            (1, AttemptState::UpstreamUnreachable),
+            (2, AttemptState::UpstreamUnreachable),
+            (3, AttemptState::UpstreamUnreachable)
+        ]]
+    );
+
+    let short = RetryPolicy {
+        deadline: std::time::Duration::from_millis(30),
+        backoff: [std::time::Duration::from_millis(60); 2],
+        ..TEST_RETRY
+    };
+    let mut fx = fx_retrying(|_| format!("http://127.0.0.1:{port}/v1"), short).await;
+    let token = fx.run("run-2");
+
+    let (status, _) = fx.ask("run-2", &token, "hi").await;
+    fx.settled("run-2").await;
+
+    assert_eq!(status, 502);
+    assert_eq!(
+        fx.requests("run-2"),
+        [vec![(1, AttemptState::UpstreamUnreachable)]],
+        "the deadline left no room for a retry"
+    );
+}
+
+/// 两次 Attempt 之间停止 Run、停用服务或凭证变得不可读：重试经同一最终发送判定，不再发出；保留第一次的真实失败。
+#[tokio::test]
+async fn a_stop_a_disable_or_a_lost_credential_between_attempts_ends_the_retries() {
+    use durio_protocol::app::{ModelServiceChange, ModelSettings};
+    for case in ["stop", "disable", "credential"] {
+        let port = closed_port();
+        let mut fx = fx_upstream(|_| format!("http://127.0.0.1:{port}/v1")).await;
+        let service_id = fx
+            .store
+            .lock()
+            .unwrap()
+            .save_model_settings(&ModelSettings {
+                label: "fake".into(),
+                base_url: fx.base_url.clone(),
+                model_id: "fake-model".into(),
+                credential_name: CREDENTIAL_NAME.into(),
+            })
+            .unwrap()
+            .service_id;
+        fx.run_record("run-1");
+        let token = fx
+            .relay
+            .open_run("run-1", fx.upstream_for(Some(service_id)));
+        let late = LateUpstream::new(port);
+        let (relay, store, credentials, starting) = (
+            Arc::downgrade(&fx.relay.shared),
+            fx.store.clone(),
+            fx.credentials.clone(),
+            late.clone(),
+        );
+        fx.relay.set_send_seam(
+            SendSeam::BeforeRetry,
+            Box::new(move |run_id| {
+                starting.start_now();
+                match case {
+                    "stop" => {
+                        relay.upgrade().unwrap().grants().remove(run_id);
+                    }
+                    "disable" => {
+                        store
+                            .lock()
+                            .unwrap()
+                            .change_model_service(ModelServiceChange::Disable)
+                            .unwrap()
+                            .unwrap();
+                    }
+                    _ => credentials.set(
+                        KEYCHAIN_SERVICE,
+                        CREDENTIAL_NAME,
+                        Err(durio_platform::CredentialFailure::Missing),
+                    ),
+                }
+            }),
+        );
+
+        let (status, body) = fx.ask("run-1", &token, "hi").await;
+        fx.settled("run-1").await;
+
+        assert_eq!(status, 502, "{case}: {body}");
+        assert_eq!(
+            fx.requests("run-1"),
+            [vec![(1, AttemptState::UpstreamUnreachable)]],
+            "{case}"
+        );
+        assert!(late.captured().await.is_empty(), "{case}");
+    }
+}
+
+/// 连接建立之后的失败——HTTP 错误、鉴权或参数错误、部分流——效果未知或不是暂态：不重发，只有一个 Attempt。
+#[tokio::test]
+async fn a_failure_after_the_connection_opened_is_never_resent() {
+    let mut fx = fx().await;
+    let cases = [
+        ("durio-fake:http-error", AttemptState::HttpError),
+        ("durio-fake:echo-key", AttemptState::HttpError),
+        ("durio-fake:stream-cut", AttemptState::StreamInterrupted),
+        ("durio-fake:sse-half", AttemptState::StreamInterrupted),
+    ];
+    for (i, (input, state)) in cases.iter().enumerate() {
+        let run_id = format!("run-{i}");
+        let token = fx.run(&run_id);
+        fx.ask(&run_id, &token, input).await;
+        fx.settled(&run_id).await;
+        assert_eq!(fx.requests(&run_id), [vec![(1, *state)]], "{input}");
+    }
+    let token = fx.run("run-auth");
+    fx.credentials
+        .set(KEYCHAIN_SERVICE, CREDENTIAL_NAME, Ok("sk-synthetic-wrong"));
+    let (status, _) = fx.ask("run-auth", &token, "hi").await;
+    fx.settled("run-auth").await;
+
+    assert_eq!(status, 401);
+    assert_eq!(
+        fx.requests("run-auth"),
+        [vec![(1, AttemptState::HttpError)]]
+    );
+    assert_eq!(fx.upstream.captured().await.len(), cases.len() + 1);
+}
+
+/// 默认策略（票 15）：重试前退避 1 s、4 s，各 ±25%；至多 2 次；等完会超出 20 分钟总时限时不再试。
+#[test]
+fn the_wait_before_a_retry_keeps_to_the_jitter_the_count_and_the_deadline() {
+    use std::time::Duration;
+    let policy = RetryPolicy::DEFAULT;
+    let ms = |d: Duration| d.as_millis();
+    for _ in 0..200 {
+        let first = ms(policy.next_wait(0, Duration::ZERO).unwrap());
+        let second = ms(policy.next_wait(1, Duration::ZERO).unwrap());
+        assert!((750..=1250).contains(&first), "{first}");
+        assert!((3000..=5000).contains(&second), "{second}");
+    }
+    assert_eq!(policy.next_wait(2, Duration::ZERO), None);
+    let deadline = Duration::from_secs(20 * 60);
+    assert_eq!(
+        policy.next_wait(0, deadline - Duration::from_millis(700)),
+        None
+    );
+    assert!(
+        policy
+            .next_wait(0, deadline - Duration::from_millis(1300))
+            .is_some()
+    );
 }

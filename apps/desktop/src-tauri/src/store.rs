@@ -47,10 +47,11 @@ pub use buffers::{Occasion, SaveKind, StoredDraft};
 #[cfg(test)]
 pub use events::RunEvents;
 pub use events::{CommandReceipt, EventRecord, Receipted};
+pub use model_settings::ServiceUnchanged;
 pub use pauses::PauseEnd;
 pub use restore::{NewRestoreItem, RestoredWrite};
 pub use review::{ReviewBatch, WrittenSave};
-pub use runs::{AcceptError, AttemptEnd, BeginError, NewRun};
+pub use runs::{AcceptError, AttemptEnd, AttemptIds, BeginError, NewRun};
 pub use terminals::{NewInstance, NewSession, TerminalEnd, TerminalRecord};
 pub use tool_steps::NewToolStep;
 pub use tools::{NewToolCall, RegisterError, ResultRequest, ToolCallBlobs, ToolCallEnd, ToolEnd};
@@ -854,6 +855,27 @@ const MIGRATIONS: &[&str] = &["
         SELECT id, workspace_id, path, action, purpose, approval_id, saved_at, removed_at FROM workspace_rule;
     DROP TABLE workspace_rule;
     ALTER TABLE workspace_rule_v65 RENAME TO workspace_rule;
+", "
+    -- 票 70：模型服务的身份与使用状态，以及 Run 受理时冻结的选择（票 15「轮换、停用、撤权与删除」「普通配置修订与
+    -- 在途运行」）。设置修订归属一个服务；删除之后再保存建立另一个服务，已删除服务的旧 Run 不随新设置恢复发送。
+    -- 停用、启用、撤权与删除逐次追加，最新一次即该服务的使用状态，旧记录不改写。升级前已保存的修订都归入同一个
+    -- 启用中的服务（升级前没有删除）。Run 另记受理时选用的来源（JSON：开发接缝或设置修订）与交给 Provider 的参数
+    -- （JSON，含来源与规则版本）；旧 Run 没有这些事实，保持 NULL，不按升级时的设置补造。
+    CREATE TABLE model_service (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        created_at INTEGER NOT NULL
+    ) STRICT;
+    INSERT INTO model_service (id, created_at) SELECT 1, min(saved_at) FROM model_settings HAVING count(*) > 0;
+    ALTER TABLE model_settings ADD COLUMN service_id INTEGER;
+    UPDATE model_settings SET service_id = 1;
+    CREATE TABLE model_service_change (
+        seq INTEGER PRIMARY KEY AUTOINCREMENT,
+        service_id INTEGER NOT NULL REFERENCES model_service(id),
+        action TEXT NOT NULL CHECK (action IN ('disable', 'enable', 'revoke', 'delete')),
+        changed_at INTEGER NOT NULL
+    ) STRICT;
+    ALTER TABLE run ADD COLUMN model_source TEXT;
+    ALTER TABLE run ADD COLUMN model_parameters TEXT;
 "];
 
 pub struct CoreStore {

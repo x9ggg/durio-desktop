@@ -14,6 +14,8 @@
 //   sse-half     发出文本增量后写出半个事件帧，随即正常结束（不是断开连接）
 //   reply-only   与 ok 相同；排在所有场景之前，后续 Turn 用它覆盖历史输入里的其他标记
 //
+// 票 70：`upstreamKey` 可以是逗号分隔的几把合成凭证（凭证轮换的场景），任一把都通过认证。
+//
 // 票 45 补充 shell 工具往返（见 TOOL_SCENARIOS）：请求里没有工具结果时，以 SSE 提出一次 `bash` 工具调用
 // （call_id 为 `call_synthetic_<场景>`）；后续请求必须以同一 call_id 带回符合该场景预期的工具结果，
 // 才返回该场景的最终回复，否则 HTTP 400。每个请求捕获它带回的工具结果（`toolResult`）。
@@ -541,7 +543,7 @@ export function startFakeModel({ upstreamKey, tls, port }) {
         const released = held.splice(0).map((resolve) => resolve());
         return json(res, 200, { released: released.length });
       }
-      const authOk = req.headers.authorization === `Bearer ${upstreamKey}`;
+      const authOk = upstreamKey.split(',').some((key) => req.headers.authorization === `Bearer ${key}`);
       const scenario = SCENARIOS.find((name) => body.includes(`durio-fake:${name}`)) ?? 'ok';
       const toolResult = toolResultOf(body);
       state.requests.push({

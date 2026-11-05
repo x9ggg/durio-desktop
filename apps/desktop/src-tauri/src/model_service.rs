@@ -10,9 +10,10 @@ use std::sync::Arc;
 
 use durio_platform::{CredentialFailure, CredentialStore};
 use durio_protocol::app::{
-    ActiveModel, CredentialProblem, ModelServiceView, ModelSettings, ModelSettingsField,
-    ModelSource, SavedModelSettings,
+    ActiveModel, CredentialProblem, ModelServiceState, ModelServiceView, ModelSettings,
+    ModelSettingsField, ModelSource, SavedModelSettings,
 };
+use durio_protocol::control::ModelLimits;
 
 use crate::redact::Redactor;
 
@@ -22,6 +23,13 @@ pub const ENV_MODEL_ID: &str = "DURIO_MODEL_ID";
 pub const ENV_CREDENTIAL_VAR: &str = "DURIO_MODEL_CREDENTIAL_ENV";
 pub const ENV_LABEL: &str = "DURIO_MODEL_SERVICE";
 const PROTOCOL: &str = "openai-responses";
+
+/// Pi adapter 描述所选模型用的固定默认值（票 70）：没有针对任何模型验证过，记入 Binding 时如实标为 adapter 默认。
+pub const ADAPTER_LIMITS: ModelLimits = ModelLimits {
+    context_window: 128_000,
+    max_output_tokens: 16_384,
+    reasoning: false,
+};
 
 /// 开发接缝：读取一个环境变量。
 pub type Environment = Box<dyn Fn(&str) -> Option<String> + Send + Sync>;
@@ -47,13 +55,47 @@ impl ModelSources {
     }
 }
 
+impl ModelSources {
+    /// 按引用读取此刻的凭证（票 70：每次实际发送前重读）；读不到时说明原因，不改用其他凭证。
+    pub fn credential(&self, reference: &CredentialRef) -> Result<String, String> {
+        match reference {
+            CredentialRef::Keychain(name) => self
+                .credentials
+                .read(&self.keychain_service, name)
+                .map_err(|failure| unreadable(failure, name, &self.keychain_service)),
+            CredentialRef::Environment(var) => (self.environment)(var)
+                .filter(|value| !value.is_empty())
+                .ok_or_else(|| format!("凭证环境变量 {var} 未设置或为空")),
+        }
+    }
+}
+
+/// 凭证引用（票 70）：Run 冻结的是引用而不是值，每次实际发送前按它重读。
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum CredentialRef {
+    /// 登录钥匙串中的命名凭证（generic password 的账户名）。
+    Keychain(String),
+    /// 开发接缝：存放凭证的环境变量名。
+    Environment(String),
+}
+
+/// Run 冻结的上游（票 70）：地址、凭证引用与服务身份，不含凭证值。中继按它发送这个 Run 的每一次请求。
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Upstream {
+    pub base_url: String,
+    pub credential: CredentialRef,
+    /// 设置修订所属的服务；开发接缝没有服务身份，为 None。
+    pub service_id: Option<i64>,
+}
+
 /// 选用的结果：给界面看的事实，以及交给 Run 编排的服务（`Ok(None)` 为未配置）。
 pub struct Selected {
     pub active: ActiveModel,
     pub service: Result<Option<ModelService>, String>,
 }
 
-/// 选用本次启动的模型服务：有开发接缝就只看它，否则看最新的设置修订。只读一次凭证；失败不改用其他来源。
+/// 选用新 Run 的模型服务（票 70：每次受理都按此刻的来源与最新修订选用）：有开发接缝就只看它，否则看最新的设置
+/// 修订及其服务的使用状态。停用或撤权的服务不读凭证；已删除的服务等同未配置。失败不改用其他来源。
 pub fn select(
     sources: &ModelSources,
     saved: Result<Option<SavedModelSettings>, String>,
@@ -68,16 +110,33 @@ pub fn select(
             active: ActiveModel::NotConfigured,
             service: Ok(None),
         },
+        Ok(Some(saved)) if saved.state == ModelServiceState::Deleted => Selected {
+            active: ActiveModel::NotConfigured,
+            service: Ok(None),
+        },
         Ok(Some(saved)) => chosen(
             ModelSource::Settings {
                 revision: Some(saved.revision),
             },
-            ModelService::from_settings(&saved, sources),
+            match unusable_state(saved.state) {
+                Some(reason) => Err(reason.to_owned()),
+                None => ModelService::from_settings(&saved, sources),
+            },
         ),
         Err(e) => chosen(
             ModelSource::Settings { revision: None },
             Err(format!("无法读取已保存的模型服务设置：{e}")),
         ),
+    }
+}
+
+/// 服务的使用状态为何不能发送；启用时为 None。新 Run 的选用与中继的最终发送判定共用这一说明（票 70）。
+pub fn unusable_state(state: ModelServiceState) -> Option<&'static str> {
+    match state {
+        ModelServiceState::Enabled => None,
+        ModelServiceState::Disabled => Some("模型服务已停用；在「模型服务」中重新启用后才会发送"),
+        ModelServiceState::Revoked => Some("模型服务的使用授权已撤销；重新启用前不会发送"),
+        ModelServiceState::Deleted => Some("模型服务已删除；不会再向它发送"),
     }
 }
 
@@ -160,8 +219,11 @@ fn unreadable(failure: CredentialFailure, name: &str, service: &str) -> String {
 /// 只交给 UI、Provider Binding 与核心库，不拿去发送。
 pub struct ModelService {
     pub view: ModelServiceView,
-    base_url: String,
+    /// 选用的来源，受理 Run 时记入 Binding。
+    pub source: ModelSource,
     model_id: String,
+    upstream: Upstream,
+    /// 选用时读到的凭证（受理时的可用性核对与脱敏）；实际发送前另按引用重读。
     credential: String,
 }
 
@@ -173,7 +235,7 @@ impl ModelService {
         base_url: &str,
         model_id: &str,
         credential_source: &str,
-        credential: String,
+        (reference, credential): (CredentialRef, String),
     ) -> Result<Self, String> {
         let redactor = Redactor::new([credential.clone()]);
         if model_id.contains(&credential) {
@@ -189,8 +251,13 @@ impl ModelService {
                 base_url: redactor.redact(base_url),
                 credential_source: redactor.redact(credential_source),
             },
-            base_url: base_url.to_owned(),
+            source: ModelSource::Environment,
             model_id: model_id.to_owned(),
+            upstream: Upstream {
+                base_url: base_url.to_owned(),
+                credential: reference,
+                service_id: None,
+            },
             credential,
         })
     }
@@ -199,9 +266,9 @@ impl ModelService {
         &self.credential
     }
 
-    /// 实际发送的上游地址（未脱敏，只在宿主中继内使用）。
-    pub fn base_url(&self) -> &str {
-        &self.base_url
+    /// 本服务冻结给 Run 的上游。
+    pub fn upstream(&self) -> &Upstream {
+        &self.upstream
     }
 
     /// 实际发送的模型 ID。
@@ -213,11 +280,8 @@ impl ModelService {
     /// 非秘密设置以明文存在核心库里，不能成为凭证的旁路。
     fn from_settings(saved: &SavedModelSettings, sources: &ModelSources) -> Result<Self, String> {
         let settings = &saved.settings;
-        let service = &sources.keychain_service;
-        let credential = sources
-            .credentials
-            .read(service, &settings.credential_name)
-            .map_err(|failure| unreadable(failure, &settings.credential_name, service))?;
+        let reference = CredentialRef::Keychain(settings.credential_name.clone());
+        let credential = sources.credential(&reference)?;
         if let Some(field) = carrying(settings, &credential) {
             return Err(format!(
                 "设置修订 {} 的{}含有凭证值，已拒绝；凭证只能经命名引用保存在钥匙串中",
@@ -225,7 +289,7 @@ impl ModelService {
                 field_name(field)
             ));
         }
-        Self::new(
+        let mut service = Self::new(
             &settings.label,
             &settings.base_url,
             &settings.model_id,
@@ -233,8 +297,13 @@ impl ModelService {
                 "登录钥匙串 {}（设置修订 {}）",
                 settings.credential_name, saved.revision
             ),
-            credential,
-        )
+            (reference, credential),
+        )?;
+        service.source = ModelSource::Settings {
+            revision: Some(saved.revision),
+        };
+        service.upstream.service_id = Some(saved.service_id);
+        Ok(service)
     }
 
     /// 从环境读取配置。三项都未设置为「未配置」（Ok(None)）；只设了一部分或凭证变量为空则报告原因。
@@ -266,7 +335,10 @@ impl ModelService {
             &base_url,
             &model_id,
             &format!("环境变量 {credential_var}"),
-            credential,
+            (
+                CredentialRef::Environment(credential_var.clone()),
+                credential,
+            ),
         )
         .map(Some)
     }
@@ -338,7 +410,10 @@ mod tests {
         assert!(!format!("{:?}", service.view).contains("sk-synthetic"));
         assert_eq!(service.view.base_url, "http://127.0.0.1:9/k/[REDACTED]/v1");
         assert_eq!(service.view.label, "svc [REDACTED]");
-        assert_eq!(service.base_url(), "http://127.0.0.1:9/k/sk-synthetic/v1");
+        assert_eq!(
+            service.upstream().base_url,
+            "http://127.0.0.1:9/k/sk-synthetic/v1"
+        );
         assert_eq!(service.model_id(), "fake-model");
 
         // 未设名称时以地址作名称，同样脱敏。
@@ -422,6 +497,8 @@ mod tests {
                 revision,
                 saved_at: 1,
                 settings,
+                service_id: 1,
+                state: durio_protocol::app::ModelServiceState::Enabled,
             }))
         }
 
@@ -466,7 +543,7 @@ mod tests {
 
             let service = selected.service.unwrap().unwrap();
             assert_eq!(service.credential(), SECRET);
-            assert_eq!(service.base_url(), "https://api.example.test/v1");
+            assert_eq!(service.upstream().base_url, "https://api.example.test/v1");
             assert_eq!(service.model_id(), "model-a");
             assert_eq!(
                 service.view.credential_source,
@@ -605,6 +682,62 @@ mod tests {
                 assert!(!reason.contains(SECRET), "{reason}");
                 assert!(selected.service.is_err());
             }
+        }
+
+        /// 票 70：停用或撤权的服务不被选用，也不读取其凭证；已删除的服务不再是可选的配置。
+        #[test]
+        fn a_disabled_or_revoked_service_is_not_selected_and_a_deleted_one_leaves_nothing() {
+            use durio_protocol::app::ModelServiceState;
+            for (state, expected) in [
+                (ModelServiceState::Disabled, "已停用"),
+                (ModelServiceState::Revoked, "使用授权已撤销"),
+            ] {
+                let credentials = keychain("opendesign", Ok(SECRET));
+                let saved = Ok(Some(SavedModelSettings {
+                    state,
+                    ..saved(3, opendesign()).unwrap().unwrap()
+                }));
+
+                let selected = select(&sources(&credentials, &[]), saved);
+
+                let (source, reason) = unusable(&selected);
+                assert_eq!(source, &ModelSource::Settings { revision: Some(3) });
+                assert!(reason.contains(expected), "{state:?}: {reason}");
+                assert!(selected.service.is_err());
+                assert!(credentials.reads().is_empty(), "{state:?}");
+            }
+            let credentials = keychain("opendesign", Ok(SECRET));
+            let deleted = Ok(Some(SavedModelSettings {
+                state: ModelServiceState::Deleted,
+                ..saved(3, opendesign()).unwrap().unwrap()
+            }));
+
+            let selected = select(&sources(&credentials, &[]), deleted);
+
+            assert_eq!(selected.active, ActiveModel::NotConfigured);
+            assert!(matches!(selected.service, Ok(None)));
+            assert!(credentials.reads().is_empty());
+        }
+
+        /// 票 70：选用设置修订时记下来源与服务身份，冻结给 Run 的是凭证引用而不是值。
+        #[test]
+        fn a_selected_revision_freezes_its_address_and_credential_reference_for_the_run() {
+            let credentials = keychain("opendesign", Ok(SECRET));
+
+            let service = select(&sources(&credentials, &[]), saved(3, opendesign()))
+                .service
+                .unwrap()
+                .unwrap();
+
+            assert_eq!(service.source, ModelSource::Settings { revision: Some(3) });
+            assert_eq!(
+                service.upstream(),
+                &Upstream {
+                    base_url: "https://api.example.test/v1".into(),
+                    credential: CredentialRef::Keychain("opendesign".into()),
+                    service_id: Some(1),
+                }
+            );
         }
 
         #[test]

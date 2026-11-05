@@ -42,10 +42,10 @@ use std::sync::{Arc, Mutex, MutexGuard};
 use durio_protocol::app::{
     AccessSource, ApprovalAnswer, ApprovalDecision, ApprovalState, AttemptRecords, ContextState,
     DirectoryState, EVENT_RUN_CHANGED, EVENT_RUN_OUTPUT, ExecutionBasis, GatewayStatus,
-    GatewayStatusUpdate, GrantedAccess, IsolationCheck, ModelViewRecord, ProviderBinding,
-    RunAcceptance, RunChanged, RunDetail, RunFailureStage, RunOutputUpdate, RunReadiness,
-    RunStatus, RunSummary, StopAnswer, ToolCallRecords, ToolCheck, TurnSubmission,
-    WorkspaceRuleView, WorkspaceRules,
+    GatewayStatusUpdate, GrantedAccess, IsolationCheck, ModelParameters, ModelServiceChange,
+    ModelViewRecord, ParameterSource, ProviderBinding, RunAcceptance, RunChanged, RunDetail,
+    RunFailureStage, RunOutputUpdate, RunReadiness, RunStatus, RunSummary, StopAnswer,
+    ToolCallRecords, ToolCheck, TurnSubmission, WorkspaceRuleView, WorkspaceRules,
 };
 use durio_protocol::control::{
     AccessAction, AgentProvider, GatewayFrame, HostFrame, PI_SDK_PROVIDER, PriorTurn,
@@ -61,12 +61,15 @@ use crate::approvals::{self, Resource};
 use crate::baseline;
 use crate::blob_store::{BlobRef, BlobStore};
 use crate::gateway::{GatewayLink, ToolOutputRead, answer_tool_read, mint_token};
-use crate::model_service::{ENV_BASE_URL, ENV_CREDENTIAL_VAR, ENV_MODEL_ID, ModelService};
-use crate::redact::Redactor;
+use crate::model_service::{
+    ADAPTER_LIMITS, ENV_BASE_URL, ENV_CREDENTIAL_VAR, ENV_MODEL_ID, ModelService, ModelSources,
+};
+use crate::redact::{KnownSecrets, Redactor};
 use crate::relay::{Relay, RelayDeps, RelayEvent, tool_results};
 use crate::restore;
 use crate::review;
 use crate::shared::{constant_time_eq, unpoisoned};
+use crate::store::ServiceUnchanged;
 use crate::store::{
     AcceptError, ApprovalEnd, CommandReceipt, Continuation, CoreStore, Decided, EventRecord,
     NewApproval, NewRun, NewToolCall, PriorTurnRecord, Receipted, RegisterError, ResultRequest,
@@ -95,6 +98,8 @@ const RESTARTED: &str = "宿主已重新启动，原操作不再等待";
 /// 宿主为何要求停止（票 59）：用户停止 Run、撤销授权、Run 结束、Gateway 断开。
 const USER_STOP: &str = "用户请求停止";
 const REVOKED: &str = "授权已撤销";
+/// 撤销模型服务的使用授权时，依赖它的进行中 Run 的停止原因（票 70）。
+const SERVICE_REVOKED: &str = "模型服务的使用授权已撤销";
 const RUN_ENDED: &str = "Run 已结束";
 const GATEWAY_LOST: &str = "Gateway 已断开";
 /// 用户停止后等 Provider 确认的宽限；到期仍未结束，宿主自己结束该 Run（实现默认值）。
@@ -204,7 +209,10 @@ impl UiEvent {
 pub struct RunDeps {
     pub store: Arc<Mutex<CoreStore>>,
     pub blobs: Arc<BlobStore>,
-    pub model: Result<Option<ModelService>, String>,
+    /// 模型服务的来源（票 70）：每次受理新 Run 时按此刻的来源与设置选用。
+    pub model: Arc<ModelSources>,
+    /// 中继的单路径重试策略（票 70）。
+    pub retry: crate::relay::RetryPolicy,
     pub gateway: GatewayLink,
     pub frames: mpsc::UnboundedReceiver<GatewayFrame>,
     /// Gateway 打开的工具输出读取（[`crate::gateway::Gateway::take_tool_reads`]）。
@@ -222,11 +230,13 @@ pub struct RunDeps {
 pub struct RunManager {
     store: Arc<Mutex<CoreStore>>,
     blobs: Arc<BlobStore>,
-    /// 模型服务配置：配置了服务才有为它开的中继，二者同生同灭。
-    model: Result<Option<ModelPath>, String>,
+    /// 模型服务的来源（票 70）：每次受理按此刻的来源与最新设置修订选用，不在启动时固定。
+    sources: Arc<ModelSources>,
+    /// 宿主中继：每个 Run 一个端点，按受理时冻结的上游发送。
+    relay: Relay,
     gateway: GatewayLink,
-    /// 上游凭证等宿主已知秘密。
-    redactor: Redactor,
+    /// 宿主已知的上游凭证（与中继共用，票 70：轮换后读到的新值也在其中）。
+    secrets: KnownSecrets,
     live: Mutex<HashMap<String, LiveRun>>,
     /// 派发资格（与中继共用）。
     gate: Arc<DispatchGate>,
@@ -266,21 +276,14 @@ pub struct RunManager {
 #[cfg(test)]
 type DispatchChecked = Box<dyn Fn(&ToolKey) + Send + Sync>;
 
-/// 已配置的模型服务与宿主为它开的中继。
-struct ModelPath {
-    service: ModelService,
-    relay: Relay,
-}
-
 /// 继续的 Task：它的身份与准备历史时读到的最后一个 Turn（票 60）。
 struct Continued {
     task_id: String,
     last_turn: String,
 }
 
-/// 一次派发所需的全部前提：中继、模型服务与 Gateway 声明的 Pi Provider。
+/// 一次派发所需的全部前提：模型服务与 Gateway 声明的 Pi Provider。
 struct Route<'a> {
-    relay: &'a Relay,
     service: &'a ModelService,
     provider: &'a AgentProvider,
 }
@@ -299,6 +302,8 @@ struct LiveRun {
     reads: Vec<tokio::task::AbortHandle>,
     /// Gateway 事件流在宿主侧的位置。
     events: EventStream,
+    /// 受理时选用的设置修订所属的模型服务（票 70）；开发接缝为 None。撤权时据此停止依赖它的 Run。
+    service_id: Option<i64>,
 }
 
 /// 一个执行中 Run 的 Gateway 事件流在宿主侧的位置（票 07、票 19 Q9）：下一个应生效的序号、先到的后续事件，
@@ -636,32 +641,20 @@ impl RunManager {
     pub async fn start(deps: RunDeps) -> std::io::Result<Arc<Self>> {
         let (relay_tx, relay_events) = mpsc::unbounded_channel();
         let gate = Arc::new(DispatchGate::default());
-        let redactor = Redactor::new(
-            deps.model
-                .as_ref()
-                .ok()
-                .and_then(Option::as_ref)
-                .map(|m| m.credential().to_owned()),
-        );
-        let model = match deps.model {
-            Ok(Some(service)) => {
-                let relay = Relay::start(RelayDeps {
-                    store: deps.store.clone(),
-                    blobs: deps.blobs.clone(),
-                    upstream_base_url: service.base_url().to_owned(),
-                    upstream_credential: service.credential().to_owned(),
-                    events: relay_tx,
-                    halt: {
-                        let gate = gate.clone();
-                        Box::new(move |run_id, detail| gate.revoke_for_gap(run_id, detail))
-                    },
-                })
-                .await?;
-                Ok(Some(ModelPath { service, relay }))
-            }
-            Ok(None) => Ok(None),
-            Err(e) => Err(e),
-        };
+        let secrets = KnownSecrets::default();
+        let relay = Relay::start(RelayDeps {
+            store: deps.store.clone(),
+            blobs: deps.blobs.clone(),
+            sources: deps.model.clone(),
+            secrets: secrets.clone(),
+            events: relay_tx,
+            halt: {
+                let gate = gate.clone();
+                Box::new(move |run_id, detail| gate.revoke_for_gap(run_id, detail))
+            },
+            retry: deps.retry,
+        })
+        .await?;
         // 上次运行时仍待批的审批：原操作已不在等待，不转成批准（票 08、票 10）；仍未结束的暂停随原执行结束（票 58）。
         let staled = CoreStore::lock(&deps.store).and_then(|mut s| {
             let mut stale = || -> rusqlite::Result<()> {
@@ -677,9 +670,10 @@ impl RunManager {
         let manager = Arc::new(Self {
             store: deps.store,
             blobs: deps.blobs,
-            model,
+            sources: deps.model,
+            relay,
             gateway: deps.gateway,
-            redactor,
+            secrets,
             live: Mutex::new(HashMap::new()),
             gate,
             supervisors: deps.supervisors,
@@ -718,19 +712,59 @@ impl RunManager {
 
     pub fn readiness(&self) -> RunReadiness {
         let status = self.gateway.status().borrow().status.clone();
-        let blocked = route(&self.model, &status)
+        let model = self.model_now();
+        let blocked = route(&model, &status)
             .err()
             .or_else(|| self.execution_basis().err());
         RunReadiness {
             blocked,
             isolation: self.supervisors.isolation(),
-            model_service: self
-                .model
-                .as_ref()
-                .ok()
-                .and_then(Option::as_ref)
-                .map(|m| m.service.view.clone()),
+            model_service: model.ok().flatten().map(|m| m.view),
         }
+    }
+
+    /// 新 Run 此刻会选用的模型服务（票 70）：按此刻的来源、最新设置修订与服务的使用状态，读取一次凭证。
+    fn model_now(&self) -> Result<Option<ModelService>, String> {
+        let saved = self
+            .store()
+            .and_then(|s| s.model_settings().map_err(|e| e.to_string()));
+        let service = crate::model_service::select(&self.sources, saved).service;
+        if let Ok(Some(service)) = &service {
+            self.secrets.learn(service.credential());
+        }
+        service
+    }
+
+    /// 用户变更模型服务的使用状态（票 70）。状态先记入核心库：中继的最终发送判定在同一把核心库锁内读它，所以
+    /// 之后的发送（含在途 Run 的后续调用与重试）一律不发出。撤权另以 [`SERVICE_REVOKED`] 停止依赖该服务的进行中
+    /// Run。返回变更时仍在进行、依赖该服务的 Run；记不下时不生效。
+    pub fn change_model_service(
+        self: &Arc<Self>,
+        change: ModelServiceChange,
+    ) -> Result<Vec<String>, String> {
+        let changed = self
+            .store()?
+            .change_model_service(change)
+            .map_err(|e| format!("使用状态没能记下，未生效：{e}"))?
+            .map_err(|unchanged| match unchanged {
+                ServiceUnchanged::NotConfigured => "还没有保存模型服务设置".to_owned(),
+                ServiceUnchanged::Deleted => {
+                    "模型服务已删除，不能再变更；保存新的设置会建立另一个服务".to_owned()
+                }
+            })?;
+        let affected: Vec<String> = unpoisoned(&self.live)
+            .iter()
+            .filter(|(_, run)| run.service_id == Some(changed.service_id))
+            .map(|(id, _)| id.clone())
+            .collect();
+        if change == ModelServiceChange::Revoke {
+            for run_id in &affected {
+                if let Err(e) = self.stop_for(run_id, SERVICE_REVOKED) {
+                    eprintln!("[durio] 撤权停止 Run {run_id}：{e}");
+                }
+            }
+        }
+        Ok(affected)
     }
 
     /// 受理一次输入。返回时 Run 已在核心库登记（Accepted）；派发失败也如实记在该 Run 上。
@@ -746,7 +780,7 @@ impl RunManager {
         if key.is_empty() || key.len() > MAX_IDEMPOTENCY_KEY {
             return Err("提交缺少有效的幂等键".into());
         }
-        let content = start_content(submission, input, &self.redactor);
+        let content = start_content(submission, input, &self.redactor());
         let receipt = CommandReceipt {
             scope: START_RUN,
             key,
@@ -782,14 +816,15 @@ impl RunManager {
     ) -> Result<RunAcceptance, String> {
         let workspace_id = submission.workspace_id.as_str();
         let status = self.gateway.status().borrow().status.clone();
+        let selected = self.model_now();
         let (
             Route {
-                relay,
                 service: model,
                 provider,
             },
             (root, identity),
-        ) = self.admit(workspace_id, &status)?;
+        ) = self.admit(&selected, workspace_id, &status)?;
+        let relay = &self.relay;
         let (continuation, history) = self.history(submission.task_id.as_deref())?;
         let (prepared, plan) = self.prepare_turn(&root, submission, input)?;
         let run_id = uuid::Uuid::now_v7().to_string();
@@ -805,11 +840,17 @@ impl RunManager {
             upstream_base_url: model.view.base_url.clone(),
             relay_endpoint: endpoint.clone(),
             credential_source: Some(model.view.credential_source.clone()),
+            model_source: Some(model.source.clone()),
+            parameters: Some(ModelParameters {
+                limits: ADAPTER_LIMITS,
+                source: ParameterSource::AdapterDefault,
+                rules_version: None,
+            }),
         };
         let new = NewRun {
             run_id: &run_id,
             workspace_id,
-            input: &self.redactor.redact(input),
+            input: &self.redactor().redact(input),
             binding: &binding,
         };
         let turn = TurnInput {
@@ -828,13 +869,13 @@ impl RunManager {
                 .ok_or_else(|| "幂等键已被占用，但读不到原提交".to_owned());
         };
         verification::save(&self.store, &accepted.task_id, &accepted.turn_id, &plan);
-        let token = relay.open_run(&run_id);
+        let token = relay.open_run(&run_id, model.upstream().clone());
         let tool_output_token = mint_token();
         unpoisoned(&self.live).insert(
             run_id.clone(),
             LiveRun {
                 output: String::new(),
-                redactor: self.redactor.with(&token).with(&tool_output_token),
+                redactor: self.redactor().with(&token).with(&tool_output_token),
                 workspace_id: workspace_id.to_owned(),
                 workspace_root: accepted.workspace_root.clone(),
                 write_scope: WriteScope::new(&accepted.workspace_root, identity),
@@ -843,6 +884,7 @@ impl RunManager {
                 tool_output_token: tool_output_token.clone(),
                 reads: Vec::new(),
                 events: EventStream::new(),
+                service_id: model.upstream().service_id,
             },
         );
         let frame = HostFrame::StartRun {
@@ -855,12 +897,13 @@ impl RunManager {
                 project_facts: prepared.project_facts,
                 history,
             },
-            model: RunModel {
+            model: Box::new(RunModel {
                 id: model.model_id().to_owned(),
                 api: model.view.protocol.clone(),
                 base_url: endpoint,
                 relay_token: self.token_for_gateway(token),
-            },
+                limits: ADAPTER_LIMITS,
+            }),
             tool_output_token,
         };
         if let Err(reason) = self.gateway.send(frame) {
@@ -889,12 +932,13 @@ impl RunManager {
         // 上一个 Turn 之后有改动被拒绝（恢复）时，先告诉 Provider 哪些路径已过时（票 63）；记录的输入不变。
         let notice = restore::provider_notice(&self.store, task)?;
         let sent = notice.map_or_else(|| input.to_owned(), |notice| format!("{notice}\n\n{input}"));
-        let plan = verification::draft(&self.store, root, task, input, &self.redactor)?;
+        let redactor = self.redactor();
+        let plan = verification::draft(&self.store, root, task, input, &redactor)?;
         let prepared = turn_context::prepare(
             root,
             &sent,
             &submission.attachments,
-            &self.redactor,
+            &redactor,
             &self.blobs,
             Some(&verification::brief(&plan)),
         )?;
@@ -960,7 +1004,8 @@ impl RunManager {
 
     /// 开始新 Run 的前提：派发路径、执行条件（隔离自检与项目工具链）与 Workspace 目录，缺一不受理。
     fn admit<'a>(
-        &'a self,
+        &self,
+        model: &'a Result<Option<ModelService>, String>,
         workspace_id: &str,
         status: &'a GatewayStatus,
     ) -> Result<
@@ -970,7 +1015,7 @@ impl RunManager {
         ),
         String,
     > {
-        let route = route(&self.model, status)?;
+        let route = route(model, status)?;
         self.execution_basis()?;
         Ok((route, self.workspace_usable(workspace_id)?))
     }
@@ -1041,17 +1086,22 @@ impl RunManager {
     /// 再请 Provider 停止，宽限期内它没有结束该 Run 时宿主自己结束。停止请求写不进去时停止照样有效，按缺口显示并
     /// 报错，不返回已受理。重复的请求不再生效；已结束的 Run 没有可停止的执行。
     pub fn stop_run(self: &Arc<Self>, run_id: &str) -> Result<StopAnswer, String> {
+        self.stop_for(run_id, USER_STOP)
+    }
+
+    /// 以 `reason` 停止 Run（用户停止与撤权共用，票 70），语义同 [`Self::stop_run`]。
+    fn stop_for(self: &Arc<Self>, run_id: &str, reason: &str) -> Result<StopAnswer, String> {
         let stopped = {
             let mut tools = unpoisoned(&self.gate.tools);
             if !self.is_live(run_id) {
                 None
             } else if unpoisoned(&self.gate.stops)
-                .insert(run_id.to_owned(), USER_STOP.to_owned())
+                .insert(run_id.to_owned(), reason.to_owned())
                 .is_some()
             {
                 Some(None)
             } else {
-                Some(Some(self.begin_stop(&mut tools, run_id)))
+                Some(Some(self.begin_stop(&mut tools, run_id, reason)))
             }
         };
         match stopped {
@@ -1061,7 +1111,7 @@ impl RunManager {
             Some(None) => Ok(StopAnswer::Repeated {
                 run: self.summary(run_id)?,
             }),
-            Some(Some(recorded)) => self.after_stop(run_id, recorded),
+            Some(Some(recorded)) => self.after_stop(run_id, reason, recorded),
         }
     }
 
@@ -1071,16 +1121,17 @@ impl RunManager {
         &self,
         tools: &mut HashMap<ToolKey, ToolLife>,
         run_id: &str,
+        reason: &str,
     ) -> Result<(), String> {
         tools
             .iter_mut()
             .filter(|(key, _)| key.0 == run_id)
-            .for_each(|(_, tool)| tool.stop(USER_STOP));
+            .for_each(|(_, tool)| tool.stop(reason));
         unpoisoned(&self.gate.pauses).remove(run_id);
         self.close_endpoint(run_id);
         let mut store = self.store()?;
         store
-            .request_run_stop(run_id, USER_STOP)
+            .request_run_stop(run_id, reason)
             .map(drop)
             .map_err(|e| e.to_string())
     }
@@ -1089,6 +1140,7 @@ impl RunManager {
     fn after_stop(
         self: &Arc<Self>,
         run_id: &str,
+        reason: &str,
         recorded: Result<(), String>,
     ) -> Result<StopAnswer, String> {
         if let Some(run) = unpoisoned(&self.live).get_mut(run_id) {
@@ -1097,7 +1149,7 @@ impl RunManager {
         self.wake_tools();
         let abort = HostFrame::AbortRun {
             run_id: run_id.to_owned(),
-            reason: USER_STOP.to_owned(),
+            reason: reason.to_owned(),
         };
         if let Err(e) = self.gateway.send(abort) {
             eprintln!("[durio] 无法请 Gateway 停止 Run {run_id}：{e}");
@@ -1507,9 +1559,10 @@ impl RunManager {
 
     /// 脱敏事件内容所用的脱敏器：执行中的 Run 用含其 token 的那个。
     fn redactor_for(&self, run_id: &str) -> Redactor {
-        unpoisoned(&self.live)
-            .get(run_id)
-            .map_or_else(|| self.redactor.clone(), |run| run.redactor.clone())
+        unpoisoned(&self.live).get(run_id).map_or_else(
+            || self.redactor(),
+            |run| run.redactor.with_all(&self.redactor()),
+        )
     }
 
     /// 按序生效的一条事件。
@@ -1623,7 +1676,9 @@ impl RunManager {
                 return;
             };
             run.output.push_str(delta);
-            run.redactor.redact_streaming(&run.output, false)
+            run.redactor
+                .with_all(&self.redactor())
+                .redact_streaming(&run.output, false)
         };
         // 界面重新打开后据此恢复至今的输出；写不进核心库按缺口停止。
         self.write(run_id, |store| store.record_streamed_output(run_id, &text));
@@ -1714,9 +1769,10 @@ impl RunManager {
         let run = self.gate.locked(|| unpoisoned(&self.live).remove(run_id));
         // 本 Run 的开发服务器在 Run 记为终态之前开始收束（票 65）；收束确认之前它们持有本 Run 的写入归属。
         self.terminals.end_run(run_id, RUN_ENDED);
-        let redactor = run
-            .as_ref()
-            .map_or_else(|| self.redactor.clone(), |run| run.redactor.clone());
+        let redactor = run.as_ref().map_or_else(
+            || self.redactor(),
+            |run| run.redactor.with_all(&self.redactor()),
+        );
         let status = redact_status(status, &redactor);
         let output = output.map(|text| redactor.redact(text));
         self.write(run_id, |store| {
@@ -1847,7 +1903,11 @@ impl RunManager {
             workspace_id: run.workspace_id.clone(),
             workspace_root: run.workspace_root.clone(),
         };
-        Ok((scope, run.redactor.clone(), run.supervisor.clone()))
+        Ok((
+            scope,
+            run.redactor.with_all(&self.redactor()),
+            run.supervisor.clone(),
+        ))
     }
 
     /// 命令执行期间持有的写入归属：shell 命令都按受管写入处理（[`Self::write_batch`]）；文件工具按这一步
@@ -2851,9 +2911,12 @@ impl RunManager {
     }
 
     fn close_endpoint(&self, run_id: &str) {
-        if let Ok(Some(path)) = &self.model {
-            path.relay.close_run(run_id);
-        }
+        self.relay.close_run(run_id);
+    }
+
+    /// 宿主此刻已知全部上游凭证的脱敏器。
+    pub(crate) fn redactor(&self) -> Redactor {
+        self.secrets.redactor()
     }
 
     fn write(&self, run_id: &str, op: impl FnOnce(&mut CoreStore) -> rusqlite::Result<()>) {
@@ -2954,18 +3017,18 @@ fn granted(
 
 /// 派发前提的唯一判定：缺任何一项都返回不能派发的原因。
 fn route<'a>(
-    model: &'a Result<Option<ModelPath>, String>,
+    model: &'a Result<Option<ModelService>, String>,
     status: &'a GatewayStatus,
 ) -> Result<Route<'a>, String> {
-    let path = match model {
-        Err(e) => return Err(format!("模型服务配置无效：{e}")),
+    let service = match model {
+        Err(e) => return Err(format!("模型服务不可用：{e}")),
         Ok(None) => {
             return Err(format!(
-                "未配置模型服务：在「模型服务」中保存设置后重启 durio（开发时也可设置 {ENV_BASE_URL}、\
+                "未配置模型服务：在「模型服务」中保存设置（开发时也可设置 {ENV_BASE_URL}、\
                  {ENV_MODEL_ID}、{ENV_CREDENTIAL_VAR}）"
             ));
         }
-        Ok(Some(path)) => path,
+        Ok(Some(service)) => service,
     };
     let GatewayStatus::Connected { capabilities, .. } = status else {
         return Err("Gateway 未连接".into());
@@ -2975,11 +3038,7 @@ fn route<'a>(
         .iter()
         .find(|p| p.id == PI_SDK_PROVIDER)
         .ok_or("Gateway 未声明 Pi SDK Provider")?;
-    Ok(Route {
-        relay: &path.relay,
-        service: &path.service,
-        provider,
-    })
+    Ok(Route { service, provider })
 }
 
 /// 不受理一次输入的原因（给用户看）。

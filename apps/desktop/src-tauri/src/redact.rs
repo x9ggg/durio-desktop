@@ -23,6 +23,11 @@ impl Redactor {
         Self::new(self.secrets.iter().cloned().chain([secret.to_owned()]))
     }
 
+    /// 两个集合的并集。
+    pub fn with_all(&self, other: &Redactor) -> Self {
+        Self::new(self.secrets.iter().chain(&other.secrets).cloned())
+    }
+
     pub fn redact(&self, text: &str) -> String {
         // 按字节替换 UTF-8 秘密不会切断字符（UTF-8 自同步），结果仍是合法 UTF-8。
         String::from_utf8(self.redact_bytes(text.as_bytes())).expect("替换不切断 UTF-8 字符")
@@ -65,6 +70,25 @@ impl Redactor {
             })
             .max()
             .unwrap_or(0)
+    }
+}
+
+/// 宿主运行期间得知的上游凭证（票 70）：凭证在每次发送前重读，轮换后读到的新值随即加入。只增不减——轮换前的
+/// 旧值仍可能出现在迟到的内容里。宿主各处共用同一份。
+#[derive(Debug, Clone, Default)]
+pub struct KnownSecrets(std::sync::Arc<std::sync::Mutex<Redactor>>);
+
+impl KnownSecrets {
+    pub fn learn(&self, secret: &str) {
+        let mut known = crate::shared::unpoisoned(&self.0);
+        if !known.secrets.iter().any(|s| s == secret) {
+            *known = known.with(secret);
+        }
+    }
+
+    /// 此刻已知全部凭证的脱敏器。
+    pub fn redactor(&self) -> Redactor {
+        crate::shared::unpoisoned(&self.0).clone()
     }
 }
 

@@ -251,11 +251,8 @@ async fn stopping_one_run_leaves_the_command_of_another_run_running() {
 async fn stop_at_the_relay(seam: SendSeam) -> (RunDetail, usize) {
     let fx = fx().await;
     fx.withhold_cancels();
-    let Ok(Some(path)) = &fx.manager.model else {
-        panic!("a model service is configured");
-    };
     let manager = Arc::downgrade(&fx.manager);
-    path.relay.set_send_seam(
+    fx.manager.relay.set_send_seam(
         seam,
         Box::new(move |run_id| {
             stopping(manager.upgrade().unwrap().stop_run(run_id));

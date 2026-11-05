@@ -313,7 +313,8 @@ pub enum HostFrame {
         input: String,
         /// 宿主为本 Run 准备的上下文（票 60）。
         context: RunContext,
-        model: RunModel,
+        /// 装箱只为让各帧大小相近（clippy large_enum_variant）；序列化与 RunModel 相同。
+        model: Box<RunModel>,
         /// 本 Run 读取工具输出的 token（[`GatewayFrame::ReadToolOutput`]）。只在宿主与 Gateway 的内存里；
         /// Run 结束、停止、出现记录缺口或 Gateway 断开即失效。
         tool_output_token: String,
@@ -428,6 +429,17 @@ pub struct RunModel {
     pub base_url: String,
     /// 本 Run 的中继 token；只对该端点有效，Run 结束即失效。
     pub relay_token: String,
+    /// 交给 Provider 的模型限制（票 70）：由宿主决定并记入 Binding，Gateway 照此描述模型，不另行假定。
+    pub limits: ModelLimits,
+}
+
+/// Provider 描述所选模型时用的上下文、输出上限与推理开关（票 70）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct ModelLimits {
+    pub context_window: u32,
+    pub max_output_tokens: u32,
+    pub reasoning: bool,
 }
 
 /// 宿主拒绝 Gateway 握手的原因。

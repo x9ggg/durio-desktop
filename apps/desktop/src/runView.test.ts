@@ -5,6 +5,7 @@ import type {
   AttemptView,
   BaselineView,
   ChangeBatchView,
+  ProviderBinding,
   ReportedUsage,
   RunDetail,
   RunReadiness,
@@ -16,6 +17,7 @@ import type {
 import {
   acceptanceOutcome,
   attemptLabel,
+  bindingFacts,
   canSend,
   composerTarget,
   describeChangeBatch,
@@ -275,6 +277,46 @@ test('the composer sends to the current workspace and says where, or that no fol
   assert.deepEqual(composerTarget(gone), { id: 'w1', line: '/ws' });
   assert.deepEqual(composerTarget(null), { id: undefined, line: '尚未打开文件夹' });
   assert.deepEqual(composerTarget(undefined), { id: undefined, line: '尚未打开文件夹' });
+});
+
+// 票 70：Binding 显示受理时选用的来源与交给 Provider 的参数及其来源；旧 Run 没有记录时如实写缺失，不按此刻的设置补。
+test('the binding facts show the chosen source and the parameters with where they came from', () => {
+  const binding: ProviderBinding = {
+    agentProvider: 'pi-sdk',
+    sdkPackage: '@earendil-works/pi-coding-agent',
+    sdkVersion: '1.4.0',
+    adapterVersion: '0.1.0',
+    modelService: 'OpenDesign',
+    modelId: 'model-a',
+    protocol: 'openai-responses',
+    upstreamBaseUrl: 'https://api.example.test/v1',
+    relayEndpoint: 'http://127.0.0.1:2/runs/r/v1',
+    credentialSource: '登录钥匙串 opendesign（设置修订 3）',
+    modelSource: { kind: 'settings', revision: 3 },
+    parameters: {
+      limits: { contextWindow: 128000, maxOutputTokens: 16384, reasoning: false },
+      source: 'adapterDefault',
+      rulesVersion: null,
+    },
+  };
+  assert.deepEqual(bindingFacts(binding), [
+    ['Provider', 'pi-sdk · @earendil-works/pi-coding-agent 1.4.0 · adapter 0.1.0'],
+    ['模型服务', 'OpenDesign · model-a · openai-responses'],
+    ['选用来源', '设置修订 3（受理时冻结，之后的修订不影响本 Run）'],
+    ['上游', 'https://api.example.test/v1'],
+    ['凭证来源', '登录钥匙串 opendesign（设置修订 3）'],
+    ['参数', '上下文 128000 · 输出上限 16384 · 推理关闭（adapter 默认值，未经该模型验证；没有参数调整规则）'],
+    ['中继端点', 'http://127.0.0.1:2/runs/r/v1'],
+  ]);
+  const env = bindingFacts({ ...binding, modelSource: { kind: 'environment' } });
+  assert.equal(env[2]![1], '开发接缝（DURIO_MODEL_* 环境变量）');
+  const ruled = bindingFacts({ ...binding, parameters: { ...binding.parameters!, rulesVersion: 4 } });
+  assert.match(ruled[5]![1], /参数调整规则版本 4/);
+  const old = bindingFacts({ ...binding, credentialSource: null, modelSource: null, parameters: null });
+  assert.deepEqual(
+    [old[2]![1], old[4]![1], old[5]![1]],
+    ['缺失（此 Run 受理时未记录）', '缺失（此 Run 受理时未记录）', '缺失（此 Run 受理时未记录）'],
+  );
 });
 
 test('the readiness line states why dispatch is blocked, or which model path is used', () => {

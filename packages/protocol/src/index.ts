@@ -1,6 +1,6 @@
 // 由 crates/protocol 生成，勿手改；更新请运行 `pnpm protocol:gen`。
 
-export const PROTOCOL_VERSION = 8;
+export const PROTOCOL_VERSION = 9;
 export const ENV_SOCKET = "DURIO_CONTROL_SOCKET";
 export const ENV_TOKEN = "DURIO_CONTROL_TOKEN";
 export const ENV_INSTANCE = "DURIO_GATEWAY_INSTANCE";
@@ -117,7 +117,11 @@ input: string,
 /**
  * 宿主为本 Run 准备的上下文（票 60）。
  */
-context: RunContext, model: RunModel, 
+context: RunContext, 
+/**
+ * 装箱只为让各帧大小相近（clippy large_enum_variant）；序列化与 RunModel 相同。
+ */
+model: RunModel, 
 /**
  * 本 Run 读取工具输出的 token（[`GatewayFrame::ReadToolOutput`]）。只在宿主与 Gateway 的内存里；
  * Run 结束、停止、出现记录缺口或 Gateway 断开即失效。
@@ -183,7 +187,16 @@ baseUrl: string,
 /**
  * 本 Run 的中继 token；只对该端点有效，Run 结束即失效。
  */
-relayToken: string, };
+relayToken: string, 
+/**
+ * 交给 Provider 的模型限制（票 70）：由宿主决定并记入 Binding，Gateway 照此描述模型，不另行假定。
+ */
+limits: ModelLimits, };
+
+/**
+ * Provider 描述所选模型时用的上下文、输出上限与推理开关（票 70）。
+ */
+export type ModelLimits = { contextWindow: number, maxOutputTokens: number, reasoning: boolean, };
 
 /**
  * 宿主执行一次 shell ToolCall 的结果。
@@ -609,7 +622,45 @@ export type SavedModelSettings = { revision: number,
 /**
  * UTC 毫秒。
  */
-savedAt: number, settings: ModelSettings, };
+savedAt: number, settings: ModelSettings, 
+/**
+ * 修订所属的模型服务（票 70）：删除之后再保存的是另一个服务，已删除服务的旧 Run 不随新设置恢复发送。
+ */
+serviceId: number, 
+/**
+ * 该服务此刻的使用状态。
+ */
+state: ModelServiceState, };
+
+/**
+ * 模型服务的使用状态（票 15、票 70）。停用、撤权与删除对新 Run 和旧 Run 的后续发送（含重试）都在最终发送边界生效；
+ * 已经发出的请求照常收尾并如实记录。本地状态不代表服务商已撤销凭证。
+ */
+export type ModelServiceState = "enabled" | "disabled" | "revoked" | "deleted";
+
+/**
+ * 用户对模型服务使用状态的一次变更（票 70）。
+ */
+export type ModelServiceChange = "disable" | "enable" | "revoke" | "delete";
+
+/**
+ * 一次使用状态变更生效后的设置，以及变更时仍在进行、依赖该服务的 Run（撤权时它们已被请求停止）。
+ */
+export type ModelServiceChanged = { view: ModelSettingsView, affectedRuns: Array<string>, };
+
+/**
+ * Run 受理时交给 Provider 的模型参数与限制（票 15、票 70）：实际值、来源与参数调整规则版本。
+ */
+export type ModelParameters = { limits: ModelLimits, source: ParameterSource, 
+/**
+ * 参数调整规则的版本；P1 没有调整规则，为空。
+ */
+rulesVersion: number | null, };
+
+/**
+ * 模型参数的来源。
+ */
+export type ParameterSource = "adapterDefault";
 
 /**
  * 读写钥匙串中命名凭证失败的原因；`code` 是系统给出的原始 OSStatus。
@@ -622,12 +673,12 @@ export type CredentialProblem = { "kind": "missing" } | { "kind": "denied", code
 export type CredentialState = { "state": "notConfigured" } | { "state": "available" } | { "state": "problem", problem: CredentialProblem, };
 
 /**
- * 本次启动实际选用模型服务的来源。
+ * 模型服务的来源：新 Run 受理时选用的，或 Run 的 Binding 记下的。
  */
 export type ModelSource = { "kind": "environment" } | { "kind": "settings", revision: number | null, };
 
 /**
- * 本次启动实际选用的模型服务。启动时解析一次；之后保存的修订在下次启动生效。
+ * 新 Run 此刻会选用的模型服务（票 70）：每次受理按此刻的来源、最新设置修订与服务状态解析；进行中的 Run 不受影响。
  */
 export type ActiveModel = { "kind": "notConfigured" } | { "kind": "ready", source: ModelSource, service: ModelServiceView, } | { "kind": "unusable", source: ModelSource, reason: string, };
 
@@ -845,7 +896,16 @@ relayEndpoint: string,
 /**
  * 受理时实际使用的凭证来源描述（不含值）；早于票 69 的 Run 没有记录，为空（缺失）。
  */
-credentialSource: string | null, };
+credentialSource: string | null, 
+/**
+ * 受理时选用的来源（开发接缝或设置修订，票 70）：本 Run 之后的每次发送都按它冻结的地址、模型与凭证引用；
+ * 早于票 70 的 Run 没有记录，为空。
+ */
+modelSource: ModelSource | null, 
+/**
+ * 受理时交给 Provider 的参数与限制（票 70）；早于票 70 的 Run 没有记录，为空。
+ */
+parameters: ModelParameters | null, };
 
 export type ModelRequestView = { id: string, 
 /**

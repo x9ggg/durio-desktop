@@ -82,7 +82,13 @@ const startRun: Extract<HostFrame, { type: 'startRun' }> = {
     projectFacts: 'facts',
     history: [{ prompt: 'earlier', reply: null }],
   },
-  model: { id: 'fake-model', api: 'openai-responses', baseUrl: 'http://127.0.0.1:1/runs/run-1/v1', relayToken: 't' },
+  model: {
+    id: 'fake-model',
+    api: 'openai-responses',
+    baseUrl: 'http://127.0.0.1:1/runs/run-1/v1',
+    relayToken: 't',
+    limits: { contextWindow: 128000, maxOutputTokens: 16384, reasoning: false },
+  },
   toolOutputToken: 'r',
 };
 
@@ -164,6 +170,10 @@ test('after the handshake run commands reach the handler and its events reach th
 test('run commands missing fields are protocol errors', async () => {
   for (const bad of [
     { ...startRun, model: { ...startRun.model, relayToken: undefined } },
+    { ...startRun, model: { ...startRun.model, limits: undefined } },
+    { ...startRun, model: { ...startRun.model, limits: { ...startRun.model.limits, contextWindow: '128000' } } },
+    { ...startRun, model: { ...startRun.model, limits: { ...startRun.model.limits, maxOutputTokens: -1 } } },
+    { ...startRun, model: { ...startRun.model, limits: { ...startRun.model.limits, reasoning: 'off' } } },
     { ...startRun, input: 7 },
     { ...startRun, toolOutputToken: undefined },
     { ...startRun, context: undefined },

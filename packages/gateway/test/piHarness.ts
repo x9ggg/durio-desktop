@@ -9,6 +9,8 @@ import { createPiRuns } from '../src/piRuns.ts';
 import { OUTPUT_TOKEN, startOutputHost } from './fakeOutputHost.ts';
 
 export const KEY = 'relay-token-standing-in-for-the-host';
+/** 宿主交给 Provider 的模型限制（票 70）。 */
+export const LIMITS = { contextWindow: 128000, maxOutputTokens: 16384, reasoning: false };
 export const dirs: string[] = [];
 afterEach(() => dirs.splice(0).forEach((d) => rmSync(d, { recursive: true, force: true })));
 
@@ -49,7 +51,13 @@ export async function runOnce(
     workspaceRoot: home,
     input,
     context,
-    model: { id: 'fake-model', api: 'openai-responses', baseUrl: `http://127.0.0.1:${fake.port}/v1`, relayToken: KEY },
+    model: {
+      id: 'fake-model',
+      api: 'openai-responses',
+      baseUrl: `http://127.0.0.1:${fake.port}/v1`,
+      relayToken: KEY,
+      limits: LIMITS,
+    },
     toolOutputToken: OUTPUT_TOKEN,
   };
   const send = (frame: GatewayFrame) => {

@@ -16,6 +16,11 @@
 //! 最终发送判定（票 59）：请求正文读完、请求记录落盘之后，在端点表的锁内再核对一次端点仍开放，并在同一把锁内
 //! 登记 ModelRequest／Attempt 为发送中；宿主停止 Run 时在这把锁内关闭端点。所以停止之前判定发出的请求照常发往
 //! 上游并记录真实结果，停止之后的请求不登记、不发出（入口的 token 核对之后、正文读完之前停止的也一样）。
+//! 发送边界（票 70）：每个 Run 按受理时冻结的上游（地址、凭证引用、服务身份）发送；每次实际发送前按引用重读凭证
+//! （轮换后的下一次发送即用新值，读不到不改用别的），并在最终发送判定的核心库锁内核对服务的使用状态（停用、撤权、
+//! 删除之后不再发出，含在途 Run 的后续调用与重试）。重试只在连接从未建立时进行，是同一 ModelRequest 的新 Attempt，
+//! 次数与总时限共用（[`RetryPolicy`]）；连接建立之后的失败、部分流、鉴权与参数错误一律不重发。
+//!
 //! 上游凭证只在这里使用，不交给 UI 或 Gateway。记录（路径与查询串、头、事件名与数据、正文）另按
 //! 上游凭证与本 Run token 脱敏。
 
@@ -39,9 +44,10 @@ use tokio::sync::mpsc;
 use tokio::task::JoinHandle;
 
 use crate::blob_store::BlobStore;
-use crate::redact::{REDACTED, Redactor};
+use crate::model_service::{ModelSources, Upstream};
+use crate::redact::{KnownSecrets, REDACTED, Redactor};
 use crate::shared::{constant_time_eq, now_millis, unpoisoned};
-use crate::store::{AttemptEnd, BeginError, CoreStore};
+use crate::store::{AttemptEnd, AttemptIds, BeginError, CoreStore};
 
 /// 单个请求正文上限（票 11 默认值：单 Turn ≤ 100 MB 附件；这里只有文本请求）。
 const MAX_REQUEST_BYTES: usize = 32 * 1024 * 1024;
@@ -71,10 +77,47 @@ const HOP_HEADERS: [&str; 10] = [
 pub struct RelayDeps {
     pub store: Arc<Mutex<CoreStore>>,
     pub blobs: Arc<BlobStore>,
-    pub upstream_base_url: String,
-    pub upstream_credential: String,
+    /// 凭证按 Run 冻结的引用从这里读取（票 70）。
+    pub sources: Arc<ModelSources>,
+    /// 宿主已知的上游凭证（与 Run 编排共用）；中继读到的凭证加入其中。
+    pub secrets: KnownSecrets,
     pub events: mpsc::UnboundedSender<RelayEvent>,
     pub halt: Halt,
+    /// 单路径重试策略（票 70）。
+    pub retry: RetryPolicy,
+}
+
+/// 单路径重试策略（票 15 默认值、票 70）：只在连接从未建立、请求没有离开本机时重试；同一 ModelRequest 的全部
+/// Attempt 共用次数与总时限（自第一次登记算起）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct RetryPolicy {
+    pub max_retries: u32,
+    pub deadline: std::time::Duration,
+    /// 第 1、2 次重试前的退避；更多次沿用最后一项。实际等待在 ±25% 内随机。
+    pub backoff: [std::time::Duration; 2],
+}
+
+impl RetryPolicy {
+    /// 已重试 `retries` 次、自第一次登记已过 `elapsed` 时，下一次重试前的等待；次数用完或等完已超出总时限时为 None。
+    fn next_wait(&self, retries: u32, elapsed: std::time::Duration) -> Option<std::time::Duration> {
+        if retries >= self.max_retries {
+            return None;
+        }
+        let base = self.backoff[(retries as usize).min(self.backoff.len() - 1)];
+        // ±25%：UUID v7 末字节是随机位，给出 [0.75, 1.25] 之间的系数。
+        let factor = 0.75 + f64::from(uuid::Uuid::now_v7().as_bytes()[15]) / 510.0;
+        let wait = base.mul_f64(factor);
+        (elapsed + wait <= self.deadline).then_some(wait)
+    }
+
+    pub const DEFAULT: Self = Self {
+        max_retries: 2,
+        deadline: std::time::Duration::from_secs(20 * 60),
+        backoff: [
+            std::time::Duration::from_secs(1),
+            std::time::Duration::from_secs(4),
+        ],
+    };
 }
 
 /// 检测到缺口时同步调用（Run, 缺口）：撤销宿主依赖该 Run 记录的新动作。先于缺口写入核心库与通知，
@@ -91,7 +134,7 @@ pub enum RelayEvent {
 
 pub struct Relay {
     port: u16,
-    shared: Arc<Shared>,
+    pub(crate) shared: Arc<Shared>,
     accept: JoinHandle<()>,
 }
 
@@ -101,21 +144,27 @@ pub struct Relay {
 pub enum SendSeam {
     BeforeDecision,
     AfterDecision,
+    /// 一次重试的退避之后、它重读凭证与最终发送判定之前。
+    BeforeRetry,
 }
 
 #[cfg(test)]
 type SendHook = Box<dyn Fn(&str) + Send + Sync>;
 
-struct Shared {
+pub(crate) struct Shared {
     /// 测试接缝：在 [`SendSeam`] 处以 Run 身份调用一次（不持有任何锁）。
     #[cfg(test)]
     send_seam: Mutex<Option<(SendSeam, SendHook)>>,
     deps: RelayDeps,
-    /// 仍开放的 Run 与其 token。
-    grants: Mutex<HashMap<String, String>>,
+    /// 仍开放的 Run：token 与它冻结的上游。
+    grants: Mutex<HashMap<String, Grant>>,
     client: reqwest::Client,
-    /// 只含上游凭证：用于流向 Gateway 的响应（Gateway 本就持有本 Run token）。
-    redactor: Redactor,
+}
+
+/// 一个开放的 Run：token 与受理时冻结的上游（票 70）。
+pub(crate) struct Grant {
+    token: String,
+    upstream: Upstream,
 }
 
 type Body = BoxBody<Bytes, std::io::Error>;
@@ -124,6 +173,8 @@ type Body = BoxBody<Bytes, std::io::Error>;
 enum Unsent {
     /// 最终发送判定时端点已关闭（Run 已停止或已结束）：不是记录缺口。
     Closed,
+    /// 最终发送判定时服务已停用、撤权或删除（票 70）：不是记录缺口。
+    Refused(&'static str),
     /// 必要记录失败：按 Trace 缺口处理。
     Unrecorded(String),
 }
@@ -135,12 +186,11 @@ impl Relay {
         let shared = Arc::new(Shared {
             #[cfg(test)]
             send_seam: Mutex::new(None),
-            redactor: Redactor::new([deps.upstream_credential.clone()]),
             deps,
             grants: Mutex::new(HashMap::new()),
             client: upstream_client(),
         });
-        let accept = tokio::spawn(accept_loop(listener, shared.clone()));
+        let accept = tokio::spawn(accept_loop(listener, Arc::downgrade(&shared)));
         Ok(Self {
             port,
             shared,
@@ -153,12 +203,16 @@ impl Relay {
         format!("http://127.0.0.1:{}/runs/{run_id}/v1", self.port)
     }
 
-    /// 为 Run 开放端点并返回其 token。
-    pub fn open_run(&self, run_id: &str) -> String {
+    /// 为 Run 开放端点并返回其 token；之后这个 Run 的请求都发往 `upstream`。
+    pub fn open_run(&self, run_id: &str, upstream: Upstream) -> String {
         let token = crate::gateway::mint_token();
-        self.shared
-            .grants()
-            .insert(run_id.to_owned(), token.clone());
+        self.shared.grants().insert(
+            run_id.to_owned(),
+            Grant {
+                token: token.clone(),
+                upstream,
+            },
+        );
         token
     }
 
@@ -176,13 +230,17 @@ impl Relay {
     /// 测试接缝：Run 仍开放时的 token，让测试以该 Run 的 Provider 身份发请求。
     #[cfg(test)]
     pub fn token_for_test(&self, run_id: &str) -> Option<String> {
-        self.shared.grants().get(run_id).cloned()
+        self.shared.grants().get(run_id).map(|g| g.token.clone())
     }
 }
 
 /// 转发上游用的客户端：按系统信任库校验上游证书。测试构建另外信任测试 CA（假上游的 https 监听）。
+/// 客户端自己不重试（票 70：重试只由中继按 [`RetryPolicy`] 做，每次都是记下的 Attempt）；连接阶段至多等 10 秒
+/// （票 15 默认值），超时仍属连接从未建立。
 fn upstream_client() -> reqwest::Client {
-    let builder = reqwest::Client::builder();
+    let builder = reqwest::Client::builder()
+        .retry(reqwest::retry::never())
+        .connect_timeout(std::time::Duration::from_secs(10));
     #[cfg(test)]
     let builder = builder.tls_certs_merge([reqwest::Certificate::from_pem(
         crate::test_support::test_tls().ca_pem.as_bytes(),
@@ -197,9 +255,12 @@ impl Drop for Relay {
     }
 }
 
-async fn accept_loop(listener: TcpListener, shared: Arc<Shared>) {
+/// 接受连接。只持有弱引用：中继随宿主释放时，核心库等依赖随之释放，不等这个任务被取消。
+async fn accept_loop(listener: TcpListener, shared: std::sync::Weak<Shared>) {
     while let Ok((stream, _)) = listener.accept().await {
-        let shared = shared.clone();
+        let Some(shared) = shared.upgrade() else {
+            return;
+        };
         tokio::spawn(async move {
             let service = hyper::service::service_fn(move |req| {
                 let shared = shared.clone();
@@ -213,18 +274,23 @@ async fn accept_loop(listener: TcpListener, shared: Arc<Shared>) {
 }
 
 impl Shared {
-    fn grants(&self) -> std::sync::MutexGuard<'_, HashMap<String, String>> {
+    pub(crate) fn grants(&self) -> std::sync::MutexGuard<'_, HashMap<String, Grant>> {
         unpoisoned(&self.grants)
+    }
+
+    /// 只含宿主已知上游凭证的脱敏器：用于流向 Gateway 的内容（Gateway 本就持有本 Run token）。
+    fn redactor(&self) -> Redactor {
+        self.deps.secrets.redactor()
     }
 
     async fn handle(self: Arc<Self>, req: Request<Incoming>) -> Response<Body> {
         let Some((run_id, path)) = route(req.uri()) else {
             return error_response(StatusCode::NOT_FOUND, "durio relay: 未知端点");
         };
-        let token = match self.authorize(&run_id, req.headers()) {
-            Ok(token) => token,
+        let (token, upstream) = match self.authorize(&run_id, req.headers()) {
+            Ok(granted) => granted,
             Err(reason) => {
-                let run_id = self.redactor.redact(&run_id);
+                let run_id = self.redactor().redact(&run_id);
                 eprintln!("[durio] relay 拒绝 Run {run_id} 的请求：{reason}");
                 return error_response(StatusCode::UNAUTHORIZED, "durio relay: Run token 无效");
             }
@@ -241,42 +307,133 @@ impl Shared {
         };
         #[cfg(test)]
         self.seam(SendSeam::BeforeDecision, &run_id);
-        let redactor = self.redactor.with(&token);
+        // 每次发送前按 Run 冻结的引用重读凭证（票 70）：轮换后的下一次发送就用新值；读不到时不发送、不改用别的。
+        let credential = match self.credential(&upstream) {
+            Ok(credential) => credential,
+            Err(reason) => {
+                return error_response(
+                    StatusCode::SERVICE_UNAVAILABLE,
+                    &format!("durio relay: 凭证不可用，请求未发送：{reason}"),
+                );
+            }
+        };
+        let redactor = self.redactor().with(&token);
         let record = RequestRecord {
             method: parts.method.to_string(),
             path: redactor.redact(&path),
             headers: recorded_headers(&parts.headers, &redactor),
             body: redactor.redact(&String::from_utf8_lossy(&body)),
         };
-        let attempt_id = match self.begin(&run_id, &record) {
-            Ok(id) => id,
-            Err(Unsent::Closed) => {
-                return error_response(
-                    StatusCode::CONFLICT,
-                    "durio relay: Run 已停止或已结束，请求未发送",
-                );
-            }
-            Err(Unsent::Unrecorded(detail)) => {
-                self.trace_gap(&run_id, detail);
-                return error_response(
-                    StatusCode::SERVICE_UNAVAILABLE,
-                    "durio relay: Trace 记录失败，请求未发送",
-                );
-            }
+        let ids = match self.begin(&run_id, &record, upstream.service_id) {
+            Ok(ids) => ids,
+            Err(unsent) => return self.unsent(&run_id, unsent),
         };
         #[cfg(test)]
         self.seam(SendSeam::AfterDecision, &run_id);
         let attempt = Attempt {
+            run_id: run_id.clone(),
+            id: ids.attempt_id,
+            redactor: redactor.clone(),
+            outgoing: self.redactor(),
+        };
+        let call = Call {
             run_id,
-            id: attempt_id,
             redactor,
+            model_request_id: ids.model_request_id,
+            upstream,
+            started: std::time::Instant::now(),
+        };
+        let outgoing = Outgoing {
+            headers: parts.headers,
+            path,
+            body,
         };
         // 已判定发出：与上游的交换和记录放在独立任务里。Provider 中途断开（例如停止后中止）时这里的 future 随连接
         // 被丢弃，已发出的请求仍记下它的真实结果（票 59）。
-        let exchange = tokio::spawn(self.forward(attempt, parts.headers, path, body));
+        let exchange = tokio::spawn(self.exchange(call, attempt, credential, outgoing));
         exchange.await.unwrap_or_else(|_| {
             error_response(StatusCode::BAD_GATEWAY, "durio relay: 转发任务异常结束")
         })
+    }
+
+    /// 按 Run 冻结的引用读取此刻的凭证并记为已知秘密；读不到时为原因。
+    fn credential(&self, upstream: &Upstream) -> Result<String, String> {
+        let credential = self.deps.sources.credential(&upstream.credential)?;
+        self.deps.secrets.learn(&credential);
+        Ok(credential)
+    }
+
+    /// 没有发出的请求给 Provider 的答复；记录失败按 Trace 缺口处理。
+    fn unsent(&self, run_id: &str, unsent: Unsent) -> Response<Body> {
+        match unsent {
+            Unsent::Closed => error_response(
+                StatusCode::CONFLICT,
+                "durio relay: Run 已停止或已结束，请求未发送",
+            ),
+            Unsent::Refused(reason) => error_response(
+                StatusCode::FORBIDDEN,
+                &format!("durio relay: {reason}，请求未发送"),
+            ),
+            Unsent::Unrecorded(detail) => {
+                self.trace_gap(run_id, detail);
+                error_response(
+                    StatusCode::SERVICE_UNAVAILABLE,
+                    "durio relay: Trace 记录失败，请求未发送",
+                )
+            }
+        }
+    }
+
+    /// 一次逻辑调用与上游的全部交换（票 70）：连接从未建立时按策略退避后重试，每次重试都重读凭证、经同一最终发送
+    /// 判定登记为同一 ModelRequest 的下一个 Attempt；次数与总时限共用，不因重试重置。重试没能发出时，Provider 得到
+    /// 最后一次实际发送的结果。
+    async fn exchange(
+        self: Arc<Self>,
+        call: Call,
+        mut attempt: Attempt,
+        mut credential: String,
+        outgoing: Outgoing,
+    ) -> Response<Body> {
+        let mut retries = 0;
+        loop {
+            let (response, connected) = self
+                .clone()
+                .forward(attempt, &call.upstream.base_url, &credential, &outgoing)
+                .await;
+            let Some(wait) = (!connected)
+                .then(|| self.deps.retry.next_wait(retries, call.started.elapsed()))
+                .flatten()
+            else {
+                return response;
+            };
+            tokio::time::sleep(wait).await;
+            #[cfg(test)]
+            self.seam(SendSeam::BeforeRetry, &call.run_id);
+            match self.retry(&call) {
+                Some((next, now)) => (attempt, credential) = (next, now),
+                None => return response,
+            }
+            retries += 1;
+        }
+    }
+
+    /// 同一 ModelRequest 的下一个 Attempt：重读凭证，再经最终发送判定登记。不能发出时为 None。
+    fn retry(&self, call: &Call) -> Option<(Attempt, String)> {
+        let run_id = &call.run_id;
+        let credential = self.credential(&call.upstream).ok()?;
+        let ids = self
+            .decide(run_id, call.upstream.service_id, |store| {
+                store.retry_attempt(&call.model_request_id)
+            })
+            .map_err(|unsent| self.unsent(run_id, unsent))
+            .ok()?;
+        let attempt = Attempt {
+            run_id: run_id.clone(),
+            id: ids.attempt_id,
+            redactor: call.redactor.with(&credential),
+            outgoing: self.redactor(),
+        };
+        Some((attempt, credential))
     }
 
     #[cfg(test)]
@@ -289,24 +446,34 @@ impl Shared {
         }
     }
 
-    fn authorize(&self, run_id: &str, headers: &HeaderMap) -> Result<String, &'static str> {
+    fn authorize(
+        &self,
+        run_id: &str,
+        headers: &HeaderMap,
+    ) -> Result<(String, Upstream), &'static str> {
         let grants = self.grants();
-        let token = grants.get(run_id).ok_or("未知或已结束的 Run")?;
+        let grant = grants.get(run_id).ok_or("未知或已结束的 Run")?;
+        let token = &grant.token;
         let presented = headers
             .get(AUTHORIZATION)
             .and_then(|v| v.to_str().ok())
             .and_then(|v| v.strip_prefix("Bearer "))
             .ok_or("缺少 Bearer token")?;
         if constant_time_eq(presented.as_bytes(), token.as_bytes()) {
-            Ok(token.clone())
+            Ok((token.clone(), grant.upstream.clone()))
         } else {
             Err("token 与该 Run 不符")
         }
     }
 
-    /// 先存请求记录，再做最终发送判定（端点仍开放）并在同一把锁内登记 ModelRequest／Attempt、标记为发送中。
-    /// 失败或端点已关闭时不得发往上游。
-    fn begin(&self, run_id: &str, record: &RequestRecord) -> Result<String, Unsent> {
+    /// 先存请求记录，再经最终发送判定登记 ModelRequest 与它的第一个 Attempt。失败、端点已关闭或服务不再启用时
+    /// 不得发往上游。
+    fn begin(
+        &self,
+        run_id: &str,
+        record: &RequestRecord,
+        service_id: Option<i64>,
+    ) -> Result<AttemptIds, Unsent> {
         let json = serde_json::to_vec(record).expect("请求记录可序列化");
         let blob = self
             .deps
@@ -317,65 +484,68 @@ impl Shared {
             .into_iter()
             .map(|(call_id, _)| call_id)
             .collect();
+        self.decide(run_id, service_id, |store| {
+            store.begin_attempt(run_id, &record.method, &record.path, &blob, &carried)
+        })
+    }
+
+    /// 最终发送判定：在端点表的锁内核对端点仍开放，在同一把核心库锁内核对服务的使用状态、登记 Attempt 并标记为发送
+    /// 中。停止（关端点）与停用、撤权或删除（记入核心库）先生效的，这次不发送；之后才生效的，这次已判定发出，照常
+    /// 收尾并如实记录（票 59、票 70）。首次发送与重试共用这一判定。
+    fn decide(
+        &self,
+        run_id: &str,
+        service_id: Option<i64>,
+        register: impl FnOnce(&mut CoreStore) -> Result<AttemptIds, BeginError>,
+    ) -> Result<AttemptIds, Unsent> {
         let open = self.grants();
         if !open.contains_key(run_id) {
             return Err(Unsent::Closed);
         }
-        let ids = self.register(run_id, record, &blob, &carried)?;
-        drop(open);
+        let mut store = self.store().map_err(Unsent::Unrecorded)?;
+        if let Some(service_id) = service_id {
+            let state = store
+                .model_service_state(service_id)
+                .map_err(|e| Unsent::Unrecorded(format!("模型服务状态读取失败：{e}")))?;
+            if let Some(reason) = crate::model_service::unusable_state(state) {
+                return Err(Unsent::Refused(reason));
+            }
+        }
+        let ids = register(&mut store).map_err(|e| {
+            Unsent::Unrecorded(match e {
+                BeginError::UnrecordedToolResult(call_id) => {
+                    format!("请求携带的工具结果 {call_id} 没有已记录的 ToolCall 结果")
+                }
+                BeginError::Store(e) => format!("模型调用登记失败：{e}"),
+            })
+        })?;
+        store
+            .mark_attempt_sent(&ids.attempt_id)
+            .map_err(|e| Unsent::Unrecorded(format!("模型调用发送状态写入失败：{e}")))?;
+        drop((store, open));
         self.notify(RelayEvent::Recorded {
             run_id: run_id.to_owned(),
         });
         Ok(ids)
     }
 
-    /// 登记 ModelRequest／Attempt 并标记为发送中（调用方持有端点表的锁）。
-    fn register(
-        &self,
-        run_id: &str,
-        record: &RequestRecord,
-        blob: &crate::blob_store::BlobRef,
-        carried: &[String],
-    ) -> Result<String, Unsent> {
-        let mut store = self.store().map_err(Unsent::Unrecorded)?;
-        let ids = store
-            .begin_attempt(run_id, &record.method, &record.path, blob, carried)
-            .map_err(|e| {
-                Unsent::Unrecorded(match e {
-                    BeginError::UnrecordedToolResult(call_id) => {
-                        format!("请求携带的工具结果 {call_id} 没有已记录的 ToolCall 结果")
-                    }
-                    BeginError::Store(e) => format!("模型调用登记失败：{e}"),
-                })
-            })?;
-        store
-            .mark_attempt_sent(&ids.attempt_id)
-            .map_err(|e| Unsent::Unrecorded(format!("模型调用发送状态写入失败：{e}")))?;
-        Ok(ids.attempt_id)
-    }
-
+    /// 一次实际发送。返回给 Provider 的答复，以及连接是否建立过（没有建立时请求没有离开本机，可以重试）。
     async fn forward(
         self: Arc<Self>,
         attempt: Attempt,
-        headers: HeaderMap,
-        path: String,
-        body: Bytes,
-    ) -> Response<Body> {
-        let url = format!(
-            "{}{path}",
-            self.deps.upstream_base_url.trim_end_matches('/')
-        );
-        let mut request = self
-            .client
-            .post(url)
-            .bearer_auth(&self.deps.upstream_credential);
-        for (name, value) in &headers {
+        base_url: &str,
+        credential: &str,
+        outgoing: &Outgoing,
+    ) -> (Response<Body>, bool) {
+        let url = format!("{}{}", base_url.trim_end_matches('/'), outgoing.path);
+        let mut request = self.client.post(url).bearer_auth(credential);
+        for (name, value) in &outgoing.headers {
             if !is_credential(name.as_str()) && !HOP_HEADERS.contains(&name.as_str()) {
                 request = request.header(name, value);
             }
         }
-        match request.body(body).send().await {
-            Ok(upstream) => self.stream_back(attempt, upstream),
+        match request.body(outgoing.body.clone()).send().await {
+            Ok(upstream) => (self.stream_back(attempt, upstream), true),
             Err(e) => {
                 let record = ResponseRecord {
                     status: None,
@@ -385,7 +555,8 @@ impl Shared {
                     transport_error: Some(attempt.redactor.redact(&with_causes(&e))),
                 };
                 self.finish(&attempt, record, false);
-                error_response(StatusCode::BAD_GATEWAY, "durio relay: 无法连接上游")
+                let response = error_response(StatusCode::BAD_GATEWAY, "durio relay: 无法连接上游");
+                (response, !e.is_connect())
             }
         }
     }
@@ -400,10 +571,11 @@ impl Shared {
         let mut builder = Response::builder().status(status.as_u16());
         for (name, value) in upstream.headers() {
             // 头名不能放替换标记（方括号不是合法 token）：名字含上游凭证的头不转发。
-            let name_carries_secret = self.redactor.redact(name.as_str()) != name.as_str();
+            let name_carries_secret = attempt.outgoing.redact(name.as_str()) != name.as_str();
             if !HOP_HEADERS.contains(&name.as_str()) && !name_carries_secret {
-                let value = HeaderValue::from_bytes(&self.redactor.redact_bytes(value.as_bytes()))
-                    .expect("替换标记是可见 ASCII，头值仍合法");
+                let value =
+                    HeaderValue::from_bytes(&attempt.outgoing.redact_bytes(value.as_bytes()))
+                        .expect("替换标记是可见 ASCII，头值仍合法");
                 builder = builder.header(name, value);
             }
         }
@@ -433,7 +605,7 @@ impl Shared {
             .and_then(|v| v.split(';').next())
             .is_some_and(|v| v.trim().eq_ignore_ascii_case("text/event-stream"));
         let mut recorder = Recorder::new(sse, attempt.redactor.clone());
-        let mut outgoing = self.redactor.stream();
+        let mut outgoing = attempt.outgoing.stream();
         // Provider 收到的字节＝记录收到的字节：上游凭证已替换。Provider 已断开时继续读完上游，记录不因此缺失。
         let relay = async |bytes: Vec<u8>, recorder: &mut Recorder| {
             if !bytes.is_empty() {
@@ -522,8 +694,27 @@ impl Shared {
 struct Attempt {
     run_id: String,
     id: String,
-    /// 含本 Run token 与上游凭证的脱敏器。
+    /// 含本 Run token 与上游凭证的脱敏器（记录用）。
     redactor: Redactor,
+    /// 只含上游凭证的脱敏器：流向 Provider 的响应头与正文。
+    outgoing: Redactor,
+}
+
+/// 一次逻辑调用（ModelRequest）：所属 Run、记录用的脱敏器（含本 Run token）、Run 冻结的上游与第一次登记的时刻
+/// （总时限由此算起）。
+struct Call {
+    run_id: String,
+    redactor: Redactor,
+    model_request_id: String,
+    upstream: Upstream,
+    started: std::time::Instant,
+}
+
+/// 发往上游的请求：Provider 发来的头、路径与正文（每次 Attempt 相同）。
+struct Outgoing {
+    headers: HeaderMap,
+    path: String,
+    body: Bytes,
 }
 
 /// `/runs/<run-id>/v1<rest>` → (run-id, rest＋查询串)。

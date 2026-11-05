@@ -224,6 +224,31 @@ impl CoreStore {
         Ok(ids)
     }
 
+    /// 登记同一模型调用的下一次 Attempt（票 70 重试）：编号接续，请求记录沿用第一次的（每次发送的正文相同）。
+    pub fn retry_attempt(&mut self, model_request_id: &str) -> Result<AttemptIds, BeginError> {
+        let tx = self.conn.transaction()?;
+        let (seq, attempt_no, method, path, request_blob): (i64, i64, String, String, String) = tx
+            .query_row(
+                "SELECT q.seq, a.attempt_no + 1, a.method, a.path, a.request_blob
+                 FROM model_request q JOIN attempt a ON a.model_request_id = q.id
+                 WHERE q.id = ?1 ORDER BY a.attempt_no DESC LIMIT 1",
+                [model_request_id],
+                |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?, r.get(4)?)),
+            )?;
+        let attempt_id = uuid::Uuid::now_v7().to_string();
+        tx.execute(
+            "INSERT INTO attempt (id, model_request_id, attempt_no, method, path, state, request_blob, recorded_at)
+             VALUES (?1, ?2, ?3, ?4, ?5, 'inFlight', ?6, ?7)",
+            params![attempt_id, model_request_id, attempt_no, method, path, request_blob, now_millis()],
+        )?;
+        tx.commit()?;
+        Ok(AttemptIds {
+            model_request_id: model_request_id.to_owned(),
+            attempt_id,
+            seq,
+        })
+    }
+
     /// 中继已开始向上游发送该 Attempt。
     pub fn mark_attempt_sent(&mut self, attempt_id: &str) -> rusqlite::Result<()> {
         self.conn.execute(
@@ -600,12 +625,15 @@ fn insert_turn_and_run(
     tx.execute(
         "INSERT INTO run (id, task_id, turn_id, agent_instance_id, project_id, workspace_id, workspace_root,
             agent_provider, sdk_package, sdk_version, adapter_version, model_service, model_id, protocol,
-            upstream_base_url, relay_endpoint, credential_source, status, accepted_at)
-         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, 'accepted', ?18)",
+            upstream_base_url, relay_endpoint, credential_source, status, accepted_at, model_source,
+            model_parameters)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, 'accepted', ?18,
+            ?19, ?20)",
         params![
             new.run_id, chain.task, turn_id, chain.agent, project_id, new.workspace_id, root,
             b.agent_provider, b.sdk_package, b.sdk_version, b.adapter_version, b.model_service,
-            b.model_id, b.protocol, b.upstream_base_url, b.relay_endpoint, b.credential_source, now
+            b.model_id, b.protocol, b.upstream_base_url, b.relay_endpoint, b.credential_source, now,
+            b.model_source.as_ref().map(json), b.parameters.as_ref().map(json)
         ],
     )?;
     Ok(turn_id)
@@ -614,7 +642,8 @@ fn insert_turn_and_run(
 fn binding(conn: &rusqlite::Connection, run_id: &str) -> rusqlite::Result<ProviderBinding> {
     conn.query_row(
         "SELECT agent_provider, sdk_package, sdk_version, adapter_version, model_service, model_id,
-            protocol, upstream_base_url, relay_endpoint, credential_source FROM run WHERE id = ?1",
+            protocol, upstream_base_url, relay_endpoint, credential_source, model_source, model_parameters
+         FROM run WHERE id = ?1",
         [run_id],
         binding_row,
     )
@@ -633,6 +662,8 @@ fn binding_row(r: &rusqlite::Row<'_>) -> rusqlite::Result<ProviderBinding> {
         upstream_base_url: r.get(7)?,
         relay_endpoint: r.get(8)?,
         credential_source: r.get(9)?,
+        model_source: parsed_json(r.get(10)?)?,
+        parameters: parsed_json(r.get(11)?)?,
     })
 }
 
@@ -720,6 +751,23 @@ fn parse_status(
 }
 
 /// 列里的枚举文本与协议的 serde 名称一致（camelCase）。
+/// 记录里的一个结构化值（JSON 文本）。
+fn json<T: serde::Serialize>(value: &T) -> String {
+    serde_json::to_string(value).expect("协议值可序列化")
+}
+
+/// 读回 [`json`] 写下的值；列为 NULL（旧记录没有这项事实）时为 None。
+fn parsed_json<T: serde::de::DeserializeOwned>(
+    text: Option<String>,
+) -> rusqlite::Result<Option<T>> {
+    text.map(|text| {
+        serde_json::from_str(&text).map_err(|e| {
+            rusqlite::Error::FromSqlConversionFailure(0, rusqlite::types::Type::Text, Box::new(e))
+        })
+    })
+    .transpose()
+}
+
 pub(super) fn enum_text<T: serde::Serialize>(value: &T) -> String {
     match serde_json::to_value(value) {
         Ok(serde_json::Value::String(text)) => text,
@@ -781,6 +829,8 @@ pub(super) mod tests {
             upstream_base_url: "http://127.0.0.1:1/v1".into(),
             relay_endpoint: format!("http://127.0.0.1:2/runs/{run_id}/v1"),
             credential_source: Some("环境变量 DURIO_FAKE_UPSTREAM_KEY".into()),
+            model_source: None,
+            parameters: None,
         }
     }
 

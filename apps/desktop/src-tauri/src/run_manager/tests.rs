@@ -42,6 +42,8 @@ struct Fx {
     buffers: Arc<crate::buffers::Buffers>,
     /// 终端实例（票 64）；Agent 经 `dev_server` 启动的服务实例也在其中（票 65）。
     terminals: Arc<crate::terminal::Terminals>,
+    /// 凭证库替身：`Model::Keychain` 的命名凭证 `fake-upstream`（票 70 轮换时改写它）。
+    credentials: Arc<crate::test_support::FakeCredentials>,
 }
 
 #[derive(Clone, Copy)]
@@ -84,27 +86,40 @@ async fn fx_supervised(
     let gateway = Gateway::start(launch(area.clone()));
     let events = Arc::new(Mutex::new(Vec::new()));
     let sink = events.clone();
-    let model = match model {
-        Model::Fake => ModelService::new(
-            "fake-upstream (test)",
-            &upstream.base_url(),
-            "fake-model",
-            "DURIO_FAKE_UPSTREAM_KEY",
-            SYNTHETIC_UPSTREAM_KEY.into(),
-        )
-        .map(Some),
-        Model::CredentialInMetadata => ModelService::new(
-            &format!("fake {SYNTHETIC_UPSTREAM_KEY}"),
-            &format!(
-                "http://127.0.0.1:{}/k/{SYNTHETIC_UPSTREAM_KEY}/v1",
-                upstream.port
-            ),
-            "fake-model",
-            "DURIO_FAKE_UPSTREAM_KEY",
-            SYNTHETIC_UPSTREAM_KEY.into(),
-        )
-        .map(Some),
-        Model::CredentialInModelId => ModelService::from_env(|name| {
+    let credentials = Arc::new(crate::test_support::FakeCredentials::default());
+    credentials.set(
+        KEYCHAIN_SERVICE,
+        "fake-upstream",
+        Ok(SYNTHETIC_UPSTREAM_KEY),
+    );
+    let base_url = upstream.base_url();
+    let port = upstream.port;
+    let environment: crate::model_service::Environment = match model {
+        Model::Fake => Box::new(move |name| {
+            let value = match name {
+                "DURIO_MODEL_SERVICE" => "fake-upstream (test)".to_owned(),
+                "DURIO_MODEL_BASE_URL" => base_url.clone(),
+                "DURIO_MODEL_ID" => "fake-model".to_owned(),
+                "DURIO_MODEL_CREDENTIAL_ENV" => "DURIO_FAKE_UPSTREAM_KEY".to_owned(),
+                "DURIO_FAKE_UPSTREAM_KEY" => SYNTHETIC_UPSTREAM_KEY.to_owned(),
+                _ => return None,
+            };
+            Some(value)
+        }),
+        Model::CredentialInMetadata => Box::new(move |name| {
+            let value = match name {
+                "DURIO_MODEL_SERVICE" => format!("fake {SYNTHETIC_UPSTREAM_KEY}"),
+                "DURIO_MODEL_BASE_URL" => {
+                    format!("http://127.0.0.1:{port}/k/{SYNTHETIC_UPSTREAM_KEY}/v1")
+                }
+                "DURIO_MODEL_ID" => "fake-model".to_owned(),
+                "DURIO_MODEL_CREDENTIAL_ENV" => "DURIO_FAKE_UPSTREAM_KEY".to_owned(),
+                "DURIO_FAKE_UPSTREAM_KEY" => SYNTHETIC_UPSTREAM_KEY.to_owned(),
+                _ => return None,
+            };
+            Some(value)
+        }),
+        Model::CredentialInModelId => Box::new(|name| {
             let value = match name {
                 "DURIO_MODEL_BASE_URL" => "http://127.0.0.1:9/v1",
                 "DURIO_MODEL_CREDENTIAL_ENV" => "KEY_SYNTHETIC_SECRET",
@@ -115,8 +130,9 @@ async fn fx_supervised(
             Some(value.to_owned())
         }),
         Model::Keychain => {
-            let mut store = store.lock().unwrap();
-            let saved = store
+            store
+                .lock()
+                .unwrap()
                 .save_model_settings(&durio_protocol::app::ModelSettings {
                     label: "OpenDesign (fake)".into(),
                     base_url: upstream.base_url(),
@@ -124,21 +140,15 @@ async fn fx_supervised(
                     credential_name: "fake-upstream".into(),
                 })
                 .unwrap();
-            let credentials = Arc::new(crate::test_support::FakeCredentials::default());
-            credentials.set(
-                KEYCHAIN_SERVICE,
-                "fake-upstream",
-                Ok(SYNTHETIC_UPSTREAM_KEY),
-            );
-            let sources = crate::model_service::ModelSources {
-                environment: Box::new(|_| None),
-                credentials,
-                keychain_service: KEYCHAIN_SERVICE.into(),
-            };
-            crate::model_service::select(&sources, Ok(Some(saved))).service
+            Box::new(|_| None)
         }
-        Model::Unconfigured => Ok(None),
+        Model::Unconfigured => Box::new(|_| None),
     };
+    let model = Arc::new(crate::model_service::ModelSources {
+        environment,
+        credentials: credentials.clone(),
+        keychain_service: KEYCHAIN_SERVICE.into(),
+    });
     let frames = Arc::new(Mutex::new(Vec::new()));
     let (frames_tx, frames_rx) = mpsc::unbounded_channel();
     let mut from_gateway = gateway.take_frames().unwrap();
@@ -204,6 +214,7 @@ async fn fx_supervised(
         buffers: buffers.clone(),
         terminals: terminals.clone(),
         model,
+        retry: TEST_RETRY,
         gateway: gateway.link(),
         frames: frames_rx,
         tool_reads: gateway.take_tool_reads().unwrap(),
@@ -236,6 +247,7 @@ async fn fx_supervised(
         withhold_cancels,
         buffers,
         terminals,
+        credentials,
     }
 }
 
@@ -292,7 +304,7 @@ impl Fx {
             &self.workspace,
             None,
             input,
-            &self.manager.redactor,
+            &self.manager.redactor(),
         )
         .unwrap();
         for text in [input.to_owned(), crate::verification::brief(&plan)] {
@@ -504,6 +516,13 @@ async fn the_gateway_never_receives_the_upstream_credential_and_shown_metadata_i
 }
 
 const KEYCHAIN_SERVICE: &str = "app.durio.desktop.test.model-service";
+
+/// 端到端测试的重试策略：次数与总时限同产品默认值，退避缩短（票 70）。
+const TEST_RETRY: crate::relay::RetryPolicy = crate::relay::RetryPolicy {
+    max_retries: 2,
+    deadline: Duration::from_secs(20 * 60),
+    backoff: [Duration::from_millis(10), Duration::from_millis(40)],
+};
 
 /// 票 69：凭证按已保存设置的命名引用由宿主从凭证库读取，经中继注入；Gateway 与核心库都拿不到它，
 /// Run 记下受理时实际使用的凭证来源。
@@ -1946,9 +1965,6 @@ const RELAY_FAILURE: &str = "模型调用登记失败：injected relay record fa
 /// （`gap_saved` 为 false 时缺口也写不进核心库）。阻塞到中继回复为止，返回状态码。
 fn a_relay_record_failure(manager: &RunManager, run_id: &str, gap_saved: bool) -> u16 {
     use std::io::{Read, Write};
-    let Ok(Some(path)) = &manager.model else {
-        panic!("a model service is configured");
-    };
     {
         let store = manager.store.lock().unwrap();
         store.inject_failure_for_test(
@@ -1962,11 +1978,11 @@ fn a_relay_record_failure(manager: &RunManager, run_id: &str, gap_saved: bool) -
             );
         }
     }
-    let token = path
+    let token = manager
         .relay
         .token_for_test(run_id)
         .expect("the run's endpoint is open");
-    let endpoint = path.relay.endpoint(run_id);
+    let endpoint = manager.relay.endpoint(run_id);
     let (host, base) = endpoint
         .strip_prefix("http://")
         .and_then(|rest| rest.split_once('/'))
@@ -3487,6 +3503,7 @@ async fn a_batch_result_is_recorded_before_the_next_overlapping_writer_takes_own
 mod approvals;
 mod controls;
 mod files;
+mod model_policy;
 mod pause;
 mod replay;
 mod services;

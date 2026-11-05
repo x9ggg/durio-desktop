@@ -13,7 +13,7 @@ import { waiterKey } from '../src/hostCall.ts';
 import { createPiRuns } from '../src/piRuns.ts';
 import { runStream } from '../src/runEvents.ts';
 import { OUTPUT_TOKEN, refOf, startOutputHost } from './fakeOutputHost.ts';
-import { KEY, NO_CONTEXT, dirs, eventsOf, runOnce, type HostReply, type ToolRequest } from './piHarness.ts';
+import { KEY, LIMITS, NO_CONTEXT, dirs, eventsOf, runOnce, type HostReply, type ToolRequest } from './piHarness.ts';
 
 type FileStep = Extract<RunEvent, { type: 'fileOpRequested' }>;
 
@@ -221,6 +221,7 @@ test('aborting a run mid-step asks the host to stop that step and nothing follow
         api: 'openai-responses',
         baseUrl: `http://127.0.0.1:${fake.port}/v1`,
         relayToken: KEY,
+        limits: LIMITS,
       },
       toolOutputToken: OUTPUT_TOKEN,
     },

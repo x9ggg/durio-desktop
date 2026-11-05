@@ -1,4 +1,4 @@
-// 模型服务设置面板的展示规则与读取／保存顺序（票 69）。显示的设置、凭证状态与选用结果全部来自宿主；
+// 模型服务设置面板的展示规则与读取／保存／使用状态变更的顺序（票 69、票 70）。显示的设置、凭证状态与选用结果全部来自宿主；
 // 凭证只随保存交给宿主写入登录钥匙串，宿主不交回。
 import type {
   ActiveModel,
@@ -6,6 +6,9 @@ import type {
   CredentialState,
   ModelSettings,
   ModelSettingsField,
+  ModelServiceChange,
+  ModelServiceChanged,
+  ModelServiceState,
   ModelSettingsView,
   ModelSource,
   NotSavedReason,
@@ -68,7 +71,7 @@ function sourceName(source: ModelSource): string {
 export function activeLine(active: ActiveModel): Line {
   switch (active.kind) {
     case 'notConfigured':
-      return { tone: 'active', label: '未配置', detail: '本次启动没有模型服务；保存设置后重启 durio 生效。' };
+      return { tone: 'active', label: '未配置', detail: '没有可用的模型服务；保存设置后新 Run 即可使用。' };
     case 'unusable':
       return {
         tone: 'err',
@@ -87,16 +90,77 @@ export function activeLine(active: ActiveModel): Line {
   }
 }
 
-/** 已保存的修订与本次启动所用的不同时，说明它何时生效。 */
-export function pendingText(view: ModelSettingsView): string | undefined {
-  const saved = view.saved?.revision;
-  if (saved === undefined) return undefined;
-  const source = view.active.kind === 'notConfigured' ? undefined : view.active.source;
-  if (source?.kind === 'environment') {
-    return `本次启动使用开发接缝（DURIO_MODEL_* 环境变量）；设置修订 ${saved} 在不设置这些变量的启动中使用。`;
+const SERVICE_LINE: Record<ModelServiceState, Line> = {
+  enabled: { tone: 'ok', label: '启用', detail: '新 Run 与进行中 Run 的后续模型调用照常发送；每次发送前重读凭证。' },
+  disabled: {
+    tone: 'active',
+    label: '已停用',
+    detail: '新 Run 不受理；进行中 Run 的后续调用与重试都不发送，这些 Run 不被停止。',
+  },
+  revoked: {
+    tone: 'err',
+    label: '已撤销使用授权',
+    detail: '不发送任何新的模型调用；依赖它的进行中 Run 已被请求停止。本地撤权不代表服务商已撤销凭证。',
+  },
+  deleted: {
+    tone: 'active',
+    label: '已删除',
+    detail: '不再供新 Run 选择，也不再发送；修订、Trace 与用量历史保留，钥匙串中的凭证没有删除。',
+  },
+};
+
+/** 模型服务此刻的使用状态（票 70）。 */
+export function serviceLine(state: ModelServiceState): Line {
+  return SERVICE_LINE[state];
+}
+
+const CHANGE_LABEL: Record<ModelServiceChange, string> = {
+  disable: '停用',
+  enable: '启用',
+  revoke: '撤销授权并停止相关 Run',
+  delete: '删除配置',
+};
+
+const OFFERED: Record<ModelServiceState, ModelServiceChange[]> = {
+  enabled: ['disable', 'revoke', 'delete'],
+  disabled: ['enable', 'revoke', 'delete'],
+  revoked: ['enable', 'delete'],
+  deleted: [],
+};
+
+/** 此刻可做的使用状态变更；变更进行中时都不可用。 */
+export function serviceActions(
+  state: ModelServiceState,
+  busy: boolean,
+): Array<{ change: ModelServiceChange; label: string; disabled: boolean }> {
+  return OFFERED[state].map((change) => ({ change, label: CHANGE_LABEL[change], disabled: busy }));
+}
+
+/** 一次变更生效后的说明：受影响的是变更时仍在进行、依赖该服务的 Run。 */
+function changedText(change: ModelServiceChange, affected: number): string {
+  switch (change) {
+    case 'enable':
+      return '已启用：新 Run 与进行中 Run 的后续调用照常发送。';
+    case 'disable':
+      return affected === 0
+        ? '已停用：没有进行中的 Run 受影响。'
+        : `已停用：${affected} 个进行中的 Run 之后的模型调用不会发送（它们没有被停止）。`;
+    case 'revoke':
+      return `已撤销使用授权：已请求停止 ${affected} 个依赖它的进行中 Run。`;
+    case 'delete':
+      return '已删除配置：修订与 Trace 历史保留，钥匙串中的凭证没有删除。';
   }
-  if (source?.revision === saved) return undefined;
-  return `已保存设置修订 ${saved}，重启 durio 后生效。`;
+}
+
+/** 已保存的修订不被新 Run 选用的原因：本次启动使用开发接缝，或它所属的服务已删除（票 70：修订保存即生效）。 */
+export function pendingText(view: ModelSettingsView): string | undefined {
+  const saved = view.saved;
+  if (!saved) return undefined;
+  if (view.active.kind !== 'notConfigured' && view.active.source.kind === 'environment') {
+    return `本次启动使用开发接缝（DURIO_MODEL_* 环境变量）；设置修订 ${saved.revision} 在不设置这些变量的启动中使用。`;
+  }
+  if (saved.state !== 'deleted') return undefined;
+  return `设置修订 ${saved.revision} 所属的服务已删除；保存新的设置会建立另一个服务，已删除服务的旧 Run 不会恢复发送。`;
 }
 
 /** 设置没有保存的原因。 */
@@ -128,7 +192,7 @@ export type ModelSettingsState = {
 export function modelServicePanel(state: ModelSettingsState | undefined) {
   if (!state?.view) return { current: undefined, form: undefined };
   return {
-    current: currentView(state.view),
+    current: currentView(state.view, state.busy),
     form: {
       draft: state.draft,
       keychainService: state.view.keychainService,
@@ -138,8 +202,8 @@ export function modelServicePanel(state: ModelSettingsState | undefined) {
   };
 }
 
-/** 本次启动实际选用、已保存修订的命名凭证状态，以及修订何时生效。 */
-function currentView(view: ModelSettingsView) {
+/** 新 Run 此刻会选用的服务、已保存修订的命名凭证与服务状态、可做的变更，以及修订为何不被选用。 */
+function currentView(view: ModelSettingsView, busy: boolean) {
   return {
     active: activeLine(view.active),
     saved: view.saved
@@ -147,12 +211,15 @@ function currentView(view: ModelSettingsView) {
       : '已保存的设置',
     credential: credentialLine(view.credential, view.saved?.settings.credentialName ?? ''),
     pending: pendingText(view),
+    service: view.saved ? serviceLine(view.saved.state) : undefined,
+    actions: view.saved ? serviceActions(view.saved.state, busy) : [],
   };
 }
 
 export type ModelSettingsHost = {
   read: () => Promise<ModelSettingsView>;
   save: (settings: ModelSettings, credential: string | null) => Promise<SaveModelSettings>;
+  change: (change: ModelServiceChange) => Promise<ModelServiceChanged>;
 };
 
 /** 从未保存时的表单：OpenDesign Responses 单路径。 */
@@ -198,7 +265,8 @@ export function followModelSettings(
           (view) => update({ view, draft: draftOf(view) }),
         );
         const revision = outcome.view.saved?.revision;
-        update({ busy: false, notice: { tone: 'ok', text: `已保存设置修订 ${revision}，重启 durio 后生效。` } });
+        const text = `已保存设置修订 ${revision}：之后的新 Run 使用它，进行中的 Run 保持受理时的选择。`;
+        update({ busy: false, notice: { tone: 'ok', text } });
       } else {
         update({ busy: false, notice: { tone: 'err', text: `没有保存：${notSavedText(outcome.reason)}` } });
       }
@@ -206,5 +274,19 @@ export function followModelSettings(
       update({ busy: false, notice: { tone: 'err', text: `无法保存模型服务设置：${String(error)}` } });
     }
   };
-  return { refresh, edit, save };
+  const change = async (change: ModelServiceChange) => {
+    if (state.busy) return;
+    update({ busy: true, notice: undefined });
+    try {
+      const changed = await host.change(change);
+      await show(
+        async () => changed.view,
+        (view) => update({ view }),
+      );
+      update({ busy: false, notice: { tone: 'ok', text: changedText(change, changed.affectedRuns.length) } });
+    } catch (error) {
+      update({ busy: false, notice: { tone: 'err', text: `没有变更：${String(error)}` } });
+    }
+  };
+  return { refresh, edit, save, change };
 }

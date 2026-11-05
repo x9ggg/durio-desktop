@@ -1,8 +1,9 @@
-// 模型服务设置（票 69）：本次启动实际选用的服务、已保存的设置修订与命名凭证状态，以及保存新修订。
+// 模型服务设置（票 69、票 70）：新 Run 此刻会选用的服务、已保存的设置修订与命名凭证状态、服务的使用状态及其变更，
+// 以及保存新修订（保存即供之后的新 Run 使用）。
 // 判断都在 modelServiceView.ts；凭证输入只随保存交给宿主写入登录钥匙串。
 import { invoke } from '@tauri-apps/api/core';
 import { useEffect, useMemo, useState } from 'react';
-import type { ModelSettingsView, SaveModelSettings } from '@durio/protocol';
+import type { ModelServiceChange, ModelServiceChanged, ModelSettingsView, SaveModelSettings } from '@durio/protocol';
 import { Line } from './ToolchainPanel.tsx';
 import { followModelSettings, modelServicePanel, type Draft, type ModelSettingsState } from './modelServiceView.ts';
 
@@ -25,6 +26,7 @@ export function ModelServicePanel() {
         {
           read: () => invoke<ModelSettingsView>('model_settings'),
           save: (settings, credential) => invoke<SaveModelSettings>('save_model_settings', { settings, credential }),
+          change: (change) => invoke<ModelServiceChanged>('change_model_service', { change }),
         },
         (next) => {
           setState(next);
@@ -41,7 +43,11 @@ export function ModelServicePanel() {
   return (
     <section className="rounded-xl border border-line bg-raised p-5">
       <h2 className="mb-3 text-[15px] font-semibold text-primary">模型服务</h2>
-      {shown.current ? <Current view={shown.current} /> : <p className="text-sm text-muted">正在读取模型服务设置…</p>}
+      {shown.current ? (
+        <Current view={shown.current} onChange={(change) => void panel.change(change)} />
+      ) : (
+        <p className="text-sm text-muted">正在读取模型服务设置…</p>
+      )}
       <p className="mt-2 text-sm text-err empty:hidden">{error}</p>
       <SettingsForm form={shown.form} onEdit={panel.edit} onSave={() => void panel.save()} />
     </section>
@@ -79,7 +85,8 @@ function SettingsForm(props: {
       ))}
       <p className="text-xs text-muted">
         凭证由宿主写入登录钥匙串（service {form.keychainService}，账户为凭证引用名），之后不再显示；
-        设置只保存地址、model ID 与引用名。保存的修订在下次启动 durio 时生效。
+        设置只保存地址、model ID 与引用名。保存的修订供之后的新 Run 使用，进行中的 Run
+        保持受理时的选择；凭证在每次发送前重读， 轮换后下一次发送即采用新值。
       </p>
       <div className="flex items-center gap-3">
         <button
@@ -95,14 +102,31 @@ function SettingsForm(props: {
   );
 }
 
-function Current({ view }: { view: NonNullable<Shown['current']> }) {
+function Current(props: { view: NonNullable<Shown['current']>; onChange: (change: ModelServiceChange) => void }) {
+  const { view } = props;
   return (
     <div className="flex flex-col gap-2">
-      <p className="text-xs text-muted">本次启动实际选用</p>
+      <p className="text-xs text-muted">新 Run 此刻会选用</p>
       <Line {...view.active} />
       <p className="mt-1 text-xs text-muted">{view.saved}</p>
       <Line {...view.credential} />
+      {view.service && <Line {...view.service} />}
       {view.pending && <p className="text-sm text-active">{view.pending}</p>}
+      {view.actions.length > 0 && (
+        <div className="flex flex-wrap gap-2">
+          {view.actions.map((action) => (
+            <button
+              key={action.change}
+              type="button"
+              disabled={action.disabled}
+              onClick={() => props.onChange(action.change)}
+              className="rounded-md border border-line px-3 py-1 text-sm text-primary disabled:opacity-50"
+            >
+              {action.label}
+            </button>
+          ))}
+        </div>
+      )}
     </div>
   );
 }

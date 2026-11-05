@@ -10,7 +10,10 @@ import type {
   ChangeBatchView,
   ExclusionRule,
   GapReason,
+  ModelParameters,
   ModelRequestView,
+  ModelSource,
+  ProviderBinding,
   ReportedUsage,
   RunDetail,
   RunFailureStage,
@@ -172,6 +175,34 @@ export function canSend(
 /** 发送的目标：当前 Workspace 的身份与显示的路径。 */
 export function composerTarget(workspace: WorkspaceView | null | undefined): { id: string | undefined; line: string } {
   return { id: workspace?.workspace.id, line: workspace?.workspace.rootPath ?? '尚未打开文件夹' };
+}
+
+/** Run 受理时固定的 Provider Binding 与模型路径，逐项显示。 */
+export function bindingFacts(b: ProviderBinding): Array<[string, string]> {
+  return [
+    ['Provider', `${b.agentProvider} · ${b.sdkPackage} ${b.sdkVersion} · adapter ${b.adapterVersion}`],
+    ['模型服务', `${b.modelService} · ${b.modelId} · ${b.protocol}`],
+    ['选用来源', b.modelSource ? sourceText(b.modelSource) : UNRECORDED],
+    ['上游', b.upstreamBaseUrl],
+    ['凭证来源', b.credentialSource ?? UNRECORDED],
+    ['参数', b.parameters ? parametersText(b.parameters) : UNRECORDED],
+    ['中继端点', b.relayEndpoint],
+  ];
+}
+
+const UNRECORDED = '缺失（此 Run 受理时未记录）';
+
+function sourceText(source: ModelSource): string {
+  return source.kind === 'environment'
+    ? '开发接缝（DURIO_MODEL_* 环境变量）'
+    : `设置修订 ${source.revision ?? '（读取失败）'}（受理时冻结，之后的修订不影响本 Run）`;
+}
+
+/** 交给 Provider 的参数：值、来源与调整规则版本（票 70）。 */
+function parametersText({ limits, rulesVersion }: ModelParameters): string {
+  const values = `上下文 ${limits.contextWindow} · 输出上限 ${limits.maxOutputTokens} · 推理${limits.reasoning ? '开启' : '关闭'}`;
+  const rules = rulesVersion === null ? '没有参数调整规则' : `参数调整规则版本 ${rulesVersion}`;
+  return `${values}（adapter 默认值，未经该模型验证；${rules}）`;
 }
 
 export function readinessLine(readiness: RunReadiness | undefined): string {

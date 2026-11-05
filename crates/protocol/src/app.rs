@@ -1089,6 +1089,63 @@ pub struct SavedModelSettings {
     #[ts(type = "number")]
     pub saved_at: i64,
     pub settings: ModelSettings,
+    /// 修订所属的模型服务（票 70）：删除之后再保存的是另一个服务，已删除服务的旧 Run 不随新设置恢复发送。
+    #[ts(type = "number")]
+    pub service_id: i64,
+    /// 该服务此刻的使用状态。
+    pub state: ModelServiceState,
+}
+
+/// 模型服务的使用状态（票 15、票 70）。停用、撤权与删除对新 Run 和旧 Run 的后续发送（含重试）都在最终发送边界生效；
+/// 已经发出的请求照常收尾并如实记录。本地状态不代表服务商已撤销凭证。
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub enum ModelServiceState {
+    Enabled,
+    /// 停用：阻止新发送，进行中的 Run 不被停止（之后的模型调用被拒绝）。
+    Disabled,
+    /// 撤销使用授权：阻止新发送，并停止依赖该服务的进行中 Run。
+    Revoked,
+    /// 删除：阻止新发送、不再作为新 Run 的选择；修订、Trace 与旧 Run 的历史保留，钥匙串中的凭证不随之删除。
+    Deleted,
+}
+
+/// 用户对模型服务使用状态的一次变更（票 70）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub enum ModelServiceChange {
+    Disable,
+    /// 重新启用已停用或已撤权的服务；已删除的服务不能启用。
+    Enable,
+    Revoke,
+    Delete,
+}
+
+/// 一次使用状态变更生效后的设置，以及变更时仍在进行、依赖该服务的 Run（撤权时它们已被请求停止）。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct ModelServiceChanged {
+    pub view: ModelSettingsView,
+    pub affected_runs: Vec<String>,
+}
+
+/// Run 受理时交给 Provider 的模型参数与限制（票 15、票 70）：实际值、来源与参数调整规则版本。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct ModelParameters {
+    pub limits: crate::control::ModelLimits,
+    pub source: ParameterSource,
+    /// 参数调整规则的版本；P1 没有调整规则，为空。
+    #[ts(type = "number | null")]
+    pub rules_version: Option<i64>,
+}
+
+/// 模型参数的来源。
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub enum ParameterSource {
+    /// 宿主为 Pi adapter 固定的默认值，没有针对所选模型验证过上下文、输出上限或推理能力。
+    AdapterDefault,
 }
 
 /// 读写钥匙串中命名凭证失败的原因；`code` 是系统给出的原始 OSStatus。
@@ -1128,7 +1185,7 @@ pub enum CredentialState {
     },
 }
 
-/// 本次启动实际选用模型服务的来源。
+/// 模型服务的来源：新 Run 受理时选用的，或 Run 的 Binding 记下的。
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(
     tag = "kind",
@@ -1145,7 +1202,7 @@ pub enum ModelSource {
     },
 }
 
-/// 本次启动实际选用的模型服务。启动时解析一次；之后保存的修订在下次启动生效。
+/// 新 Run 此刻会选用的模型服务（票 70）：每次受理按此刻的来源、最新设置修订与服务状态解析；进行中的 Run 不受影响。
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(
     tag = "kind",
@@ -1552,6 +1609,11 @@ pub struct ProviderBinding {
     pub relay_endpoint: String,
     /// 受理时实际使用的凭证来源描述（不含值）；早于票 69 的 Run 没有记录，为空（缺失）。
     pub credential_source: Option<String>,
+    /// 受理时选用的来源（开发接缝或设置修订，票 70）：本 Run 之后的每次发送都按它冻结的地址、模型与凭证引用；
+    /// 早于票 70 的 Run 没有记录，为空。
+    pub model_source: Option<ModelSource>,
+    /// 受理时交给 Provider 的参数与限制（票 70）；早于票 70 的 Run 没有记录，为空。
+    pub parameters: Option<ModelParameters>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]

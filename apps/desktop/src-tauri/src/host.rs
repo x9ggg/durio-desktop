@@ -14,7 +14,7 @@ use crate::data_area::AppDataArea;
 use crate::editor::Editor;
 use crate::file_watch::FileWatch;
 use crate::gateway::{Gateway, GatewayLaunch};
-use crate::model_service::{ModelSources, select};
+use crate::model_service::ModelSources;
 use crate::model_settings::ModelConfig;
 use crate::project_files::ProjectFiles;
 use crate::restore::Restore;
@@ -86,7 +86,7 @@ pub struct Host {
     pub project: Arc<ProjectFiles>,
     /// 项目工具链的发现、登记与核对（票 54）；随包 Node 不在其中。
     pub toolchain: Arc<Toolchain>,
-    /// 模型服务设置与本次启动实际选用的服务（票 69）。
+    /// 模型服务设置与新 Run 此刻会选用的服务（票 69、票 70）。
     pub model: Arc<ModelConfig>,
     pub runs: Arc<RunManager>,
     /// 用户在工作台运行的终端（票 64）。
@@ -131,7 +131,7 @@ impl Host {
         .await
     }
 
-    /// 在当前 Tokio 运行时上启动宿主的各部分。模型服务在核心库就绪后按已保存的设置（或开发接缝）选用一次。
+    /// 在当前 Tokio 运行时上启动宿主的各部分。模型服务在每次受理新 Run 时按已保存的设置（或开发接缝）选用（票 70）。
     pub async fn start(
         area: Arc<AppDataArea>,
         launch: fn(Arc<AppDataArea>) -> GatewayLaunch,
@@ -156,9 +156,9 @@ impl Host {
                 area,
             }));
         };
-        let selected = select(&model, store.model_settings().map_err(|e| e.to_string()));
+        let model = Arc::new(model);
         let store = Arc::new(Mutex::new(store));
-        let model_config = Arc::new(ModelConfig::new(store.clone(), &model, selected.active));
+        let model_config = Arc::new(ModelConfig::new(store.clone(), model.clone()));
         // 禁区按账户记录中的主目录与本数据区核对（票 49），不受 HOME 环境变量影响。
         let home = durio_platform::current()
             .user_home()
@@ -211,7 +211,8 @@ impl Host {
             toolchain: toolchain.clone(),
             buffers: buffers.clone(),
             terminals: terminals.clone(),
-            model: selected.service,
+            model,
+            retry: crate::relay::RetryPolicy::DEFAULT,
             gateway: gateway.link(),
             frames,
             tool_reads,
@@ -696,6 +697,8 @@ mod tests {
                 upstream_base_url: "http://127.0.0.1:1/v1".into(),
                 relay_endpoint: "http://127.0.0.1:2/runs/r/v1".into(),
                 credential_source: None,
+                model_source: None,
+                parameters: None,
             };
             let new = crate::store::NewRun {
                 run_id: "r",
@@ -789,6 +792,8 @@ mod tests {
                 upstream_base_url: "http://127.0.0.1:1/v1".into(),
                 relay_endpoint: "http://127.0.0.1:2/runs/r/v1".into(),
                 credential_source: None,
+                model_source: None,
+                parameters: None,
             };
             store
                 .accept_run(crate::store::NewRun {
