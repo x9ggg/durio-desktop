@@ -35,7 +35,7 @@ fn fx() -> Fx {
     let root = base.path().canonicalize().unwrap();
     let home = root.join("home");
     std::fs::create_dir_all(home.join("Library/Keychains")).unwrap();
-    let data = root.join("durio-data");
+    let data = root.join("durio/durio-data");
     let area = Arc::new(AppDataArea::acquire(&data).unwrap());
     let store = Arc::new(Mutex::new(CoreStore::open(area.clone()).unwrap().0));
     Fx {
@@ -418,6 +418,62 @@ async fn a_tool_that_would_need_the_whole_home_or_a_temporary_root_is_not_offere
 }
 
 #[tokio::test]
+async fn installation_resources_inside_or_containing_control_data_are_refused() {
+    let mut fx = fx();
+    fx.install_homebrew();
+    let before = fx.register(&[ToolKind::Node, ToolKind::Npm]).await;
+    let controls = [&fx.data, &fx.home.join("Library/Keychains")];
+    let roots: Vec<_> = controls
+        .into_iter()
+        .flat_map(|control| {
+            [
+                control.parent().unwrap().to_path_buf(),
+                control.join("project-tools"),
+            ]
+        })
+        .collect();
+    for root in &roots {
+        tool(&root.join("bin/node"));
+    }
+    fx.login_path = roots.iter().map(|root| root.join("bin")).collect();
+    let toolchain = fx.toolchain();
+
+    let found = toolchain.discover().await;
+
+    assert!(
+        found
+            .candidates
+            .iter()
+            .all(|c| c.source == ToolSource::Homebrew),
+        "control data must not become a toolchain resource: {:?}",
+        found.candidates
+    );
+    let node = first(&found, ToolKind::Node);
+    let npm = first(&found, ToolKind::Npm);
+    for root in roots {
+        let command = text(&root.join("bin/node"));
+        let problem = ToolProblem::BroadResource { path: text(&root) };
+        assert!(
+            found
+                .unusable
+                .iter()
+                .any(|tool| { tool.command == command && tool.problem == problem }),
+            "missing control data refusal for {command}: {:?}",
+            found.unusable
+        );
+        // 即使确认请求直接交回这条路径，宿主也重新检查资源，不写入或替换已有登记。
+        let mut chosen = node.clone();
+        chosen.command = command.clone();
+        assert_eq!(
+            outcome(toolchain.register(&[chosen, npm.clone()])),
+            Err(NotRegisteredReason::Unusable { command, problem }),
+            "confirmation must refuse the control data resource"
+        );
+        assert_eq!(toolchain.view().unwrap(), before);
+    }
+}
+
+#[tokio::test]
 async fn a_file_that_is_not_executable_or_a_dangling_link_is_reported_not_offered() {
     let mut fx = fx();
     let dir = fx.root.join("odd/bin");
@@ -468,6 +524,66 @@ async fn kinds_without_a_candidate_are_missing_and_nothing_is_installed() {
 }
 
 // ---- 登录 shell 探测 ----
+
+async fn login_shell_exited(identity: durio_platform::ProcessIdentity) -> bool {
+    let platform = durio_platform::current();
+    tokio::time::timeout(Duration::from_secs(5), async {
+        while platform
+            .running_process(identity.pid)
+            .expect("the owned login shell must be observable")
+            .map(|process| process.identity)
+            == Some(identity)
+        {
+            tokio::time::sleep(Duration::from_millis(25)).await;
+        }
+    })
+    .await
+    .is_ok()
+}
+
+#[tokio::test]
+async fn cancelling_discovery_reaps_the_single_login_shell_process() {
+    let fx = fx();
+    let pid_file = fx.root.join("cancelled-shell.pid");
+    // exec 保持同一 PID，只有一个有界 sleep，无后代、fork 循环或忽略 TERM 的行为。
+    let shell = fx.login_shell(&format!(
+        "echo $$ > '{}'\nexec /bin/sleep 30",
+        pid_file.display()
+    ));
+    let toolchain = Toolchain::new(
+        fx.store.clone(),
+        fx.locations_with(Ok(shell), Duration::from_secs(60)),
+    );
+    let discovery = tokio::spawn(async move { toolchain.discover().await });
+    let pid: u32 = tokio::time::timeout(Duration::from_secs(10), async {
+        loop {
+            if let Ok(pid) = std::fs::read_to_string(&pid_file)
+                && let Ok(pid) = pid.trim().parse()
+            {
+                break pid;
+            }
+            tokio::time::sleep(Duration::from_millis(25)).await;
+        }
+    })
+    .await
+    .expect("the login shell must start before discovery is cancelled");
+    let platform = durio_platform::current();
+    let identity = platform.running_process(pid).unwrap().unwrap().identity;
+
+    discovery.abort();
+    let cancelled = discovery.await;
+    let exited = login_shell_exited(identity).await;
+
+    // 即使变异移除了 drop 保护，也只清理这个已捕获身份的 PID，先收回夹具再报告断言。
+    if !exited && platform.running_process(pid).unwrap().map(|p| p.identity) == Some(identity) {
+        platform
+            .signal_process(pid, durio_platform::GroupSignal::Terminate)
+            .unwrap();
+        assert!(login_shell_exited(identity).await, "fixture cleanup failed");
+    }
+    assert!(cancelled.unwrap_err().is_cancelled());
+    assert!(exited, "cancelled discovery left its login shell running");
+}
 
 #[tokio::test]
 async fn the_login_shell_is_asked_for_its_path_as_a_login_shell_without_the_host_environment() {
