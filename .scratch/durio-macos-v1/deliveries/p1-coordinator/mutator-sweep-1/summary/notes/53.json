@@ -1,0 +1,5 @@
+{
+ "behaviour": {
+  "apps/desktop/src-tauri/src/store/batches.rs:329:1 -> 0:1": "parse_json 失败时 FromSqlConversionFailure 报告的列号 1 → 0（只影响错误值）"
+ }
+}

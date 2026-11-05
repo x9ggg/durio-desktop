@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "verdict": "KILLED",
+  "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+  "baseline": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/manual-b1-turn_context/baseline/receipt.json",
+    "sha256": "20c7968c798e086314dbb087f369c7cf4ef6ffd9af6cda7f48ea8b6a8e2d0f71"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/manual-b1-turn_context/turn_context-319-or_to_and-1/receipt.json",
+    "sha256": "a8f9bb9bc9bbcba9ed36407d093495b9aa60066aca381d8346dff799d6e610c5"
+  },
+  "actualChanges": [
+    "apps/desktop/src-tauri/src/turn_context.rs"
+  ],
+  "failureContains": [
+    "Verification plan from the durio host."
+  ],
+  "killedBy": [
+    "turn_context::tests::the_verification_plan_reaches_the_model_with_the_project_facts_and_is_recorded_as_sent"
+  ]
+}

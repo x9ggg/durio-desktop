@@ -1,0 +1,13 @@
+diff --git a/apps/desktop/src-tauri/src/verification/plan.rs b/apps/desktop/src-tauri/src/verification/plan.rs
+index 86686e5b..4e487482 100644
+--- a/apps/desktop/src-tauri/src/verification/plan.rs
++++ b/apps/desktop/src-tauri/src/verification/plan.rs
+@@ -480,7 +480,7 @@ fn mentions(
+                 version: version.clone(),
+                 excerpt: excerpt(line, redactor),
+                 name: name.to_owned(),
+-                command: redactor.redact(&capture[0]),
++                command: redactor.redact(&capture[1]),
+                 instruction,
+             });
+         }

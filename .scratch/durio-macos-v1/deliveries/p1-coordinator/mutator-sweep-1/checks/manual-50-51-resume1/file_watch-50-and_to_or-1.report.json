@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "verdict": "INVALID",
+  "reason": "baseline is not a passing test run",
+  "baseline": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/manual-50-51-resume1/baseline/receipt.json",
+    "sha256": "6c86f3d31ec28bade2a6453ff72c018cd5b189533b1a45bcaa64c4f9cc320363"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/manual-50-51-resume1/file_watch-50-and_to_or-1/receipt.json",
+    "sha256": "cf27b20d6191bd59a2a96d462a5b1910197ab1cf159b8dce21885bf609442eed"
+  },
+  "actualChanges": [
+    "apps/desktop/src-tauri/src/file_watch.rs"
+  ],
+  "failureContains": [
+    "<no captured panic>"
+  ],
+  "killedBy": []
+}

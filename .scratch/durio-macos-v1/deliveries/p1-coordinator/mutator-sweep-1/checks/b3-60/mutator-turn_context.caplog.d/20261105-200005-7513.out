@@ -1,0 +1,20 @@
+
+running 14 tests
+. 1/14
+turn_context::tests::an_instruction_file_over_the_limit_is_cut_at_a_character_boundary_and_marked_truncated --- FAILED
+............
+failures:
+
+---- turn_context::tests::an_instruction_file_over_the_limit_is_cut_at_a_character_boundary_and_marked_truncated stdout ----
+
+thread 'turn_context::tests::an_instruction_file_over_the_limit_is_cut_at_a_character_boundary_and_marked_truncated' (183477447) panicked at apps/desktop/src-tauri/src/turn_context.rs:283:10:
+assertion failed: self.is_char_boundary(new_len)
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    turn_context::tests::an_instruction_file_over_the_limit_is_cut_at_a_character_boundary_and_marked_truncated
+
+test result: FAILED. 13 passed; 1 failed; 0 ignored; 0 measured; 649 filtered out; finished in 0.39s
+
+error: test failed, to rerun pass `-p durio-desktop --bin durio-desktop`

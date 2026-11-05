@@ -1,0 +1,33 @@
+
+running 125 tests
+......i.............................................................ii................. 87/125
+................ 103/125
+store::turns::tests::a_follow_up_input_continues_the_task_in_its_session_as_a_new_turn_and_run --- FAILED
+.................... 124/125
+store::turns::tests::upgrading_keeps_earlier_runs_as_tasks_with_unrecorded_context_that_can_still_be_continued --- FAILED
+
+failures:
+
+---- store::turns::tests::a_follow_up_input_continues_the_task_in_its_session_as_a_new_turn_and_run stdout ----
+
+thread 'store::turns::tests::a_follow_up_input_continues_the_task_in_its_session_as_a_new_turn_and_run' (194755564) panicked at apps/desktop/src-tauri/src/store/turns/tests.rs:92:5:
+assertion `left == right` failed
+  left: [PriorTurnRecord { turn_id: "build a todo app", input: "build a todo app", prompt_blob: None, reply: Some("SYNTHETIC_REPLY_1") }, PriorTurnRecord { turn_id: "now add a delete button", input: "now add a delete button", prompt_blob: None, reply: None }]
+ right: [PriorTurnRecord { turn_id: "01a1abac-67cf-7618-94e7-08e9029fb39d", input: "build a todo app", prompt_blob: None, reply: Some("SYNTHETIC_REPLY_1") }, PriorTurnRecord { turn_id: "01a1abac-67f1-7535-bc93-b67376621c97", input: "now add a delete button", prompt_blob: None, reply: None }]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- store::turns::tests::upgrading_keeps_earlier_runs_as_tasks_with_unrecorded_context_that_can_still_be_continued stdout ----
+
+thread 'store::turns::tests::upgrading_keeps_earlier_runs_as_tasks_with_unrecorded_context_that_can_still_be_continued' (194758414) panicked at apps/desktop/src-tauri/src/store/turns/tests.rs:491:5:
+assertion `left == right` failed
+  left: PriorTurnRecord { turn_id: "say hi", input: "say hi", prompt_blob: None, reply: Some("OLD_REPLY") }
+ right: PriorTurnRecord { turn_id: "01a1abac-6bf0-7578-9e1c-b1bd2b2c718c", input: "say hi", prompt_blob: None, reply: Some("OLD_REPLY") }
+
+
+failures:
+    store::turns::tests::a_follow_up_input_continues_the_task_in_its_session_as_a_new_turn_and_run
+    store::turns::tests::upgrading_keeps_earlier_runs_as_tasks_with_unrecorded_context_that_can_still_be_continued
+
+test result: FAILED. 120 passed; 2 failed; 3 ignored; 0 measured; 538 filtered out; finished in 10.40s
+
+error: test failed, to rerun pass `-p durio-desktop --bin durio-desktop`

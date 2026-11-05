@@ -1,0 +1,214 @@
+
+running 663 tests
+............................i......i...............................i.i................. 87/663
+...............i..kill: 97152: No such process
+......kill: 97465: No such process
+.i.kill: 97557: No such process
+.kill: 97909: No such process
+..kill: 97804: No such process
+.......... 127/663
+host::tests::a_pause_left_open_when_the_app_last_stopped_ends_on_restart_and_asks_for_a_rebuild --- FAILED
+....................................................................................i.. 215/663
+..................................................kill: 9629: No such process
+....................... 288/663
+run_manager::tests::controls::a_later_step_that_arrives_while_the_earlier_one_is_in_progress_is_not_taken --- FAILED
+run_manager::tests::controls::a_pause_at_the_write_boundary_holds_write_and_edit_before_any_write_ownership --- FAILED
+. 291/663
+run_manager::tests::controls::a_pause_before_dispatch_holds_every_tool_until_resumed --- FAILED
+....i.... 301/663
+run_manager::tests::files::a_pause_during_a_read_keeps_its_recorded_result_back_until_resumed --- FAILED
+.............................. 332/663
+run_manager::tests::pause::a_gap_while_paused_stops_the_run_and_the_pause_can_only_be_rebuilt --- FAILED
+run_manager::tests::pause::a_pause_requested_from_outside_the_async_runtime_is_accepted_and_settles --- FAILED
+run_manager::tests::pause::a_pause_landing_after_the_last_wait_but_before_dispatch_keeps_the_command_back --- FAILED
+run_manager::tests::pause::a_resume_while_still_pausing_lifts_the_pause_and_the_run_carries_on --- FAILED
+run_manager::tests::pause::a_resume_that_cannot_continue_the_original_run_asks_for_a_rebuild_and_starts_nothing --- FAILED
+run_manager::tests::pause::a_pause_while_the_model_streams_waits_for_its_response_and_holds_the_command_it_proposes --- FAILED
+run_manager::tests::pause::a_pause_while_a_command_runs_waits_for_its_recorded_result_and_hands_nothing_back_until_resumed --- FAILED
+run_manager::tests::pause::a_resume_whose_checks_fail_keeps_the_run_paused_until_they_pass --- FAILED
+....i 345/663
+run_manager::tests::pause::an_approval_given_while_paused_only_updates_the_approval_and_the_run_stays_paused --- FAILED
+...........................i.... 378/663
+run_manager::tests::stop::revoking_an_approval_given_while_paused_refuses_the_held_call_and_the_pause_stays --- FAILED
+. 380/663
+run_manager::tests::stop::stopping_a_paused_run_ends_its_pause_and_it_reads_as_stopping_then_stopped --- FAILED
+. 382/663
+run_manager::tests::stop::stopping_a_run_still_pausing_ends_its_pause_and_it_reads_as_stopping_then_stopped --- FAILED
+................................................................. 448/663
+store::pauses::tests::a_pause_reads_back_as_pausing_then_paused_and_is_gone_once_resumed --- FAILED
+.............................ii......................................................i. 536/663
+....................................................................................... 623/663
+.........i..............i...............
+failures:
+
+---- host::tests::a_pause_left_open_when_the_app_last_stopped_ends_on_restart_and_asks_for_a_rebuild stdout ----
+[durio] 隔离自检：Failed { detail: "无法启动执行监督器 /Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/deps/durio-supervisor：No such file or directory (os error 2)" }
+
+thread 'host::tests::a_pause_left_open_when_the_app_last_stopped_ends_on_restart_and_asks_for_a_rebuild' (155522690) panicked at apps/desktop/src-tauri/src/host.rs:826:54:
+called `Result::unwrap()` on an `Err` value: "该 Run 没有这次暂停"
+
+---- run_manager::tests::controls::a_later_step_that_arrives_while_the_earlier_one_is_in_progress_is_not_taken stdout ----
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 12486 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway status: Connected { gateway_instance_id: "01a1ab4a-269f-7427-b307-ebf35b546711", pid: 12487, protocol_version: 9, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+[durio] 忽略仍在处理中的同一 ToolCall 的重复请求
+
+thread 'run_manager::tests::controls::a_later_step_that_arrives_while_the_earlier_one_is_in_progress_is_not_taken' (155547087) panicked at apps/desktop/src-tauri/src/run_manager/tests/pause.rs:23:51:
+called `Result::unwrap()` on an `Err` value: "读取暂停记录失败：Invalid column type Null at index: 1, name: end_kind"
+
+---- run_manager::tests::controls::a_pause_at_the_write_boundary_holds_write_and_edit_before_any_write_ownership stdout ----
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 12594 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway status: Connected { gateway_instance_id: "01a1ab4a-2765-76bf-b5a2-891868a7b791", pid: 12595, protocol_version: 9, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+
+thread 'run_manager::tests::controls::a_pause_at_the_write_boundary_holds_write_and_edit_before_any_write_ownership' (155547327) panicked at apps/desktop/src-tauri/src/run_manager/tests/pause.rs:23:51:
+called `Result::unwrap()` on an `Err` value: "读取暂停记录失败：Invalid column type Null at index: 1, name: end_kind"
+
+---- run_manager::tests::controls::a_pause_before_dispatch_holds_every_tool_until_resumed stdout ----
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 12943 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway status: Connected { gateway_instance_id: "01a1ab4a-29f3-7770-abc5-e25e057241d0", pid: 12947, protocol_version: 9, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+
+thread 'run_manager::tests::controls::a_pause_before_dispatch_holds_every_tool_until_resumed' (155548068) panicked at apps/desktop/src-tauri/src/run_manager/tests/pause.rs:23:51:
+called `Result::unwrap()` on an `Err` value: "读取暂停记录失败：Invalid column type Null at index: 1, name: end_kind"
+
+---- run_manager::tests::files::a_pause_during_a_read_keeps_its_recorded_result_back_until_resumed stdout ----
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 14436 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway status: Connected { gateway_instance_id: "01a1ab4a-34bd-7256-95f4-6498c4f36536", pid: 14437, protocol_version: 9, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+
+thread 'run_manager::tests::files::a_pause_during_a_read_keeps_its_recorded_result_back_until_resumed' (155551273) panicked at apps/desktop/src-tauri/src/run_manager/tests/pause.rs:23:51:
+called `Result::unwrap()` on an `Err` value: "读取暂停记录失败：Invalid column type Null at index: 1, name: end_kind"
+
+---- run_manager::tests::pause::a_gap_while_paused_stops_the_run_and_the_pause_can_only_be_rebuilt stdout ----
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 18683 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway status: Connected { gateway_instance_id: "01a1ab4a-52ec-7526-8782-0fbf57ed4a13", pid: 18684, protocol_version: 9, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+
+thread 'run_manager::tests::pause::a_gap_while_paused_stops_the_run_and_the_pause_can_only_be_rebuilt' (155560454) panicked at apps/desktop/src-tauri/src/run_manager/tests/pause.rs:23:51:
+called `Result::unwrap()` on an `Err` value: "读取暂停记录失败：Invalid column type Null at index: 1, name: end_kind"
+
+---- run_manager::tests::pause::a_pause_requested_from_outside_the_async_runtime_is_accepted_and_settles stdout ----
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 19142 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway status: Connected { gateway_instance_id: "01a1ab4a-565a-7490-a998-485d87f94979", pid: 19141, protocol_version: 9, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+
+thread 'run_manager::tests::pause::a_pause_requested_from_outside_the_async_runtime_is_accepted_and_settles' (155561386) panicked at apps/desktop/src-tauri/src/run_manager/tests/pause.rs:23:51:
+called `Result::unwrap()` on an `Err` value: "读取暂停记录失败：Invalid column type Null at index: 1, name: end_kind"
+
+---- run_manager::tests::pause::a_pause_landing_after_the_last_wait_but_before_dispatch_keeps_the_command_back stdout ----
+[durio] gateway status: Connected { gateway_instance_id: "01a1ab4a-5485-7200-b668-ad8576ebe2ef", pid: 18898, protocol_version: 9, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 18896 收束（Run 已结束，执行监督器已收束）：OnTerminate
+
+thread 'run_manager::tests::pause::a_pause_landing_after_the_last_wait_but_before_dispatch_keeps_the_command_back' (155560966) panicked at apps/desktop/src-tauri/src/run_manager/tests/pause.rs:23:51:
+called `Result::unwrap()` on an `Err` value: "读取暂停记录失败：Invalid column type Null at index: 1, name: end_kind"
+
+---- run_manager::tests::pause::a_resume_while_still_pausing_lifts_the_pause_and_the_run_carries_on stdout ----
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 19602 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway status: Connected { gateway_instance_id: "01a1ab4a-599c-72ba-adc7-738a6256fa53", pid: 19603, protocol_version: 9, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+
+thread 'run_manager::tests::pause::a_resume_while_still_pausing_lifts_the_pause_and_the_run_carries_on' (155562486) panicked at apps/desktop/src-tauri/src/run_manager/tests/pause.rs:23:51:
+called `Result::unwrap()` on an `Err` value: "读取暂停记录失败：Invalid column type Null at index: 1, name: end_kind"
+
+---- run_manager::tests::pause::a_resume_that_cannot_continue_the_original_run_asks_for_a_rebuild_and_starts_nothing stdout ----
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 19583 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway status: Connected { gateway_instance_id: "01a1ab4a-5985-7098-822a-1049fbb513e3", pid: 19585, protocol_version: 9, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+[durio] gateway status: Disconnected { detail: "控制通道已关闭" }
+[durio] gateway 进程组 19585 收束：OnTerminate
+[durio] 无法把工具结果交还 Gateway：Gateway 未连接
+
+thread 'run_manager::tests::pause::a_resume_that_cannot_continue_the_original_run_asks_for_a_rebuild_and_starts_nothing' (155562454) panicked at apps/desktop/src-tauri/src/run_manager/tests/pause.rs:23:51:
+called `Result::unwrap()` on an `Err` value: "该 Run 没有这次暂停"
+
+---- run_manager::tests::pause::a_pause_while_the_model_streams_waits_for_its_response_and_holds_the_command_it_proposes stdout ----
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 19150 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway status: Connected { gateway_instance_id: "01a1ab4a-5664-74bd-bde3-e5d5677ec809", pid: 19151, protocol_version: 9, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+
+thread 'run_manager::tests::pause::a_pause_while_the_model_streams_waits_for_its_response_and_holds_the_command_it_proposes' (155561430) panicked at apps/desktop/src-tauri/src/run_manager/tests/pause.rs:23:51:
+called `Result::unwrap()` on an `Err` value: "读取暂停记录失败：Invalid column type Null at index: 1, name: end_kind"
+
+---- run_manager::tests::pause::a_pause_while_a_command_runs_waits_for_its_recorded_result_and_hands_nothing_back_until_resumed stdout ----
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 19143 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway status: Connected { gateway_instance_id: "01a1ab4a-565b-7016-89b1-90bbf4bf1fb9", pid: 19145, protocol_version: 9, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+
+thread 'run_manager::tests::pause::a_pause_while_a_command_runs_waits_for_its_recorded_result_and_hands_nothing_back_until_resumed' (155561387) panicked at apps/desktop/src-tauri/src/run_manager/tests/pause.rs:23:51:
+called `Result::unwrap()` on an `Err` value: "读取暂停记录失败：Invalid column type Null at index: 1, name: end_kind"
+
+---- run_manager::tests::pause::a_resume_whose_checks_fail_keeps_the_run_paused_until_they_pass stdout ----
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 19978 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway status: Connected { gateway_instance_id: "01a1ab4a-5c5f-7772-9fbe-e9e6e97e4054", pid: 19979, protocol_version: 9, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+
+thread 'run_manager::tests::pause::a_resume_whose_checks_fail_keeps_the_run_paused_until_they_pass' (155563316) panicked at apps/desktop/src-tauri/src/run_manager/tests/pause.rs:23:51:
+called `Result::unwrap()` on an `Err` value: "读取暂停记录失败：Invalid column type Null at index: 1, name: end_kind"
+
+---- run_manager::tests::pause::an_approval_given_while_paused_only_updates_the_approval_and_the_run_stays_paused stdout ----
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 20017 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway status: Connected { gateway_instance_id: "01a1ab4a-5c9b-7209-91a0-eb479f22e1f7", pid: 20018, protocol_version: 9, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+
+thread 'run_manager::tests::pause::an_approval_given_while_paused_only_updates_the_approval_and_the_run_stays_paused' (155563379) panicked at apps/desktop/src-tauri/src/run_manager/tests/pause.rs:23:51:
+called `Result::unwrap()` on an `Err` value: "读取暂停记录失败：Invalid column type Null at index: 1, name: end_kind"
+
+---- run_manager::tests::stop::revoking_an_approval_given_while_paused_refuses_the_held_call_and_the_pause_stays stdout ----
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 24649 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway status: Connected { gateway_instance_id: "01a1ab4a-7ddf-7724-a58c-4834857111fd", pid: 24651, protocol_version: 9, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+
+thread 'run_manager::tests::stop::revoking_an_approval_given_while_paused_refuses_the_held_call_and_the_pause_stays' (155573533) panicked at apps/desktop/src-tauri/src/run_manager/tests/pause.rs:23:51:
+called `Result::unwrap()` on an `Err` value: "读取暂停记录失败：Invalid column type Null at index: 1, name: end_kind"
+
+---- run_manager::tests::stop::stopping_a_paused_run_ends_its_pause_and_it_reads_as_stopping_then_stopped stdout ----
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 25079 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway status: Connected { gateway_instance_id: "01a1ab4a-80b8-742f-b178-63cf563a9564", pid: 25080, protocol_version: 9, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+[durio] 执行监督器进程组 25411 收束（Run 已结束，执行监督器已收束）：OnTerminate
+
+thread 'run_manager::tests::stop::stopping_a_paused_run_ends_its_pause_and_it_reads_as_stopping_then_stopped' (155574409) panicked at apps/desktop/src-tauri/src/run_manager/tests/pause.rs:23:51:
+called `Result::unwrap()` on an `Err` value: "该 Run 没有这次暂停"
+
+---- run_manager::tests::stop::stopping_a_run_still_pausing_ends_its_pause_and_it_reads_as_stopping_then_stopped stdout ----
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 25383 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway status: Connected { gateway_instance_id: "01a1ab4a-82f6-752c-8a59-c6944fb8f97d", pid: 25385, protocol_version: 9, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+[durio] 执行监督器进程组 25745 收束（Run 已结束，执行监督器已收束）：OnTerminate
+
+thread 'run_manager::tests::stop::stopping_a_run_still_pausing_ends_its_pause_and_it_reads_as_stopping_then_stopped' (155575074) panicked at apps/desktop/src-tauri/src/run_manager/tests/pause.rs:23:51:
+called `Result::unwrap()` on an `Err` value: "该 Run 没有这次暂停"
+
+---- store::pauses::tests::a_pause_reads_back_as_pausing_then_paused_and_is_gone_once_resumed stdout ----
+
+thread 'store::pauses::tests::a_pause_reads_back_as_pausing_then_paused_and_is_gone_once_resumed' (155586205) panicked at apps/desktop/src-tauri/src/store/pauses/tests.rs:74:5:
+assertion `left == right` failed
+  left: Some(PauseRecord { run_id: "resumed", end: Some(Resumed) })
+ right: Some(PauseRecord { run_id: "r1", end: Some(Resumed) })
+
+
+failures:
+    host::tests::a_pause_left_open_when_the_app_last_stopped_ends_on_restart_and_asks_for_a_rebuild
+    run_manager::tests::controls::a_later_step_that_arrives_while_the_earlier_one_is_in_progress_is_not_taken
+    run_manager::tests::controls::a_pause_at_the_write_boundary_holds_write_and_edit_before_any_write_ownership
+    run_manager::tests::controls::a_pause_before_dispatch_holds_every_tool_until_resumed
+    run_manager::tests::files::a_pause_during_a_read_keeps_its_recorded_result_back_until_resumed
+    run_manager::tests::pause::a_gap_while_paused_stops_the_run_and_the_pause_can_only_be_rebuilt
+    run_manager::tests::pause::a_pause_landing_after_the_last_wait_but_before_dispatch_keeps_the_command_back
+    run_manager::tests::pause::a_pause_requested_from_outside_the_async_runtime_is_accepted_and_settles
+    run_manager::tests::pause::a_pause_while_a_command_runs_waits_for_its_recorded_result_and_hands_nothing_back_until_resumed
+    run_manager::tests::pause::a_pause_while_the_model_streams_waits_for_its_response_and_holds_the_command_it_proposes
+    run_manager::tests::pause::a_resume_that_cannot_continue_the_original_run_asks_for_a_rebuild_and_starts_nothing
+    run_manager::tests::pause::a_resume_while_still_pausing_lifts_the_pause_and_the_run_carries_on
+    run_manager::tests::pause::a_resume_whose_checks_fail_keeps_the_run_paused_until_they_pass
+    run_manager::tests::pause::an_approval_given_while_paused_only_updates_the_approval_and_the_run_stays_paused
+    run_manager::tests::stop::revoking_an_approval_given_while_paused_refuses_the_held_call_and_the_pause_stays
+    run_manager::tests::stop::stopping_a_paused_run_ends_its_pause_and_it_reads_as_stopping_then_stopped
+    run_manager::tests::stop::stopping_a_run_still_pausing_ends_its_pause_and_it_reads_as_stopping_then_stopped
+    store::pauses::tests::a_pause_reads_back_as_pausing_then_paused_and_is_gone_once_resumed
+
+test result: FAILED. 630 passed; 18 failed; 15 ignored; 0 measured; 0 filtered out; finished in 77.28s
+
+error: test failed, to rerun pass `-p durio-desktop --bin durio-desktop`

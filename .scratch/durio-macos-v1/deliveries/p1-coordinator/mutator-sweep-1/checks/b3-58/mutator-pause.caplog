@@ -1,0 +1,107 @@
+=== start 20261105-170226-9269 2026-11-05 17:02:26 cwd=/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop
+=== end 20261105-170226-9269 2026-11-05 17:04:01 95s rc=0 compile_errors=0 panicked=[]
+=== start 20261105-170401-76175 2026-11-05 17:04:01 cwd=/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutation-workers/run-4c85045c-6936-43ad-ae31-3f3399d9bfc3/worker-0
+    @@ -34 +34 @@
+    -        manager.set_parked(key, true);
+    +        manager.set_parked(key, false);
+=== end 20261105-170401-76175 2026-11-05 17:06:14 133s rc=101 compile_errors=0 panicked=[run_manager::tests::files::a_pause_during_a_read_keeps_its_recorded_result_back_until_resumed run_manager::tests::pause::a_gap_while_paused_stops_the_run_and_the_pause_can_only_be_rebuilt run_manager::tests::pause::a_pause_landing_after_the_last_wait_but_before_dispatch_keeps_the_command_back run_manager::tests::pause::a_pause_requested_from_outside_the_async_runtime_is_accepted_and_settles run_manager::tests::pause::a_pause_while_a_command_runs_waits_for_its_recorded_result_and_hands_nothing_back_until_resumed run_manager::tests::pause::a_pause_while_the_model_streams_waits_for_its_response_and_holds_the_command_it_proposes run_manager::tests::pause::a_resume_that_cannot_continue_the_original_run_asks_for_a_rebuild_and_starts_nothing run_manager::tests::pause::a_resume_whose_checks_fail_keeps_the_run_paused_until_they_pass ]
+=== start 20261105-170615-52864 2026-11-05 17:06:15 cwd=/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutation-workers/run-4c85045c-6936-43ad-ae31-3f3399d9bfc3/worker-0
+    @@ -43 +43 @@
+    -        self.manager.set_parked(self.key, false);
+    +        self.manager.set_parked(self.key, true);
+=== end 20261105-170615-52864 2026-11-05 17:07:37 82s rc=0 compile_errors=0 panicked=[]
+=== start 20261105-170737-17270 2026-11-05 17:07:37 cwd=/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutation-workers/run-4c85045c-6936-43ad-ae31-3f3399d9bfc3/worker-0
+    @@ -82 +82 @@
+    -        if idempotency_key.is_empty() || idempotency_key.len() > MAX_IDEMPOTENCY_KEY {
+    +        if idempotency_key.is_empty() && idempotency_key.len() > MAX_IDEMPOTENCY_KEY {
+=== end 20261105-170737-17270 2026-11-05 17:09:00 83s rc=0 compile_errors=0 panicked=[]
+=== start 20261105-170900-80577 2026-11-05 17:09:00 cwd=/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutation-workers/run-4c85045c-6936-43ad-ae31-3f3399d9bfc3/worker-0
+    @@ -82 +82 @@
+    -        if idempotency_key.is_empty() || idempotency_key.len() > MAX_IDEMPOTENCY_KEY {
+    +        if idempotency_key.is_empty() || idempotency_key.len() >= MAX_IDEMPOTENCY_KEY {
+=== end 20261105-170900-80577 2026-11-05 17:10:21 81s rc=0 compile_errors=0 panicked=[]
+=== start 20261105-171021-43435 2026-11-05 17:10:21 cwd=/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutation-workers/run-4c85045c-6936-43ad-ae31-3f3399d9bfc3/worker-0
+    @@ -137 +137 @@
+    -            .filter(|record| record.run_id == run_id)
+    +            .filter(|record| record.run_id != run_id)
+=== end 20261105-171021-43435 2026-11-05 17:11:41 80s rc=101 compile_errors=0 panicked=[host::tests::a_pause_left_open_when_the_app_last_stopped_ends_on_restart_and_asks_for_a_rebuild run_manager::tests::controls::a_later_step_that_arrives_while_the_earlier_one_is_in_progress_is_not_taken run_manager::tests::controls::a_pause_at_the_write_boundary_holds_write_and_edit_before_any_write_ownership run_manager::tests::controls::a_pause_before_dispatch_holds_every_tool_until_resumed run_manager::tests::files::a_pause_during_a_read_keeps_its_recorded_result_back_until_resumed run_manager::tests::pause::a_gap_while_paused_stops_the_run_and_the_pause_can_only_be_rebuilt run_manager::tests::pause::a_pause_landing_after_the_last_wait_but_before_dispatch_keeps_the_command_back run_manager::tests::pause::a_pause_requested_from_outside_the_async_runtime_is_accepted_and_settles ]
+=== start 20261105-171142-10802 2026-11-05 17:11:42 cwd=/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutation-workers/run-4c85045c-6936-43ad-ae31-3f3399d9bfc3/worker-0
+    @@ -140 +140 @@
+    -        if outcome != RunControlOutcome::Applied {
+    +        if outcome == RunControlOutcome::Applied {
+=== end 20261105-171142-10802 2026-11-05 17:13:01 79s rc=101 compile_errors=0 panicked=[host::tests::a_pause_left_open_when_the_app_last_stopped_ends_on_restart_and_asks_for_a_rebuild run_manager::tests::pause::a_pause_while_a_command_runs_waits_for_its_recorded_result_and_hands_nothing_back_until_resumed run_manager::tests::pause::a_resume_that_cannot_continue_the_original_run_asks_for_a_rebuild_and_starts_nothing ]
+=== start 20261105-171301-75744 2026-11-05 17:13:01 cwd=/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutation-workers/run-4c85045c-6936-43ad-ae31-3f3399d9bfc3/worker-0
+    @@ -192 +192 @@
+    -        if !resumed {
+    +        if resumed {
+=== end 20261105-171301-75744 2026-11-05 17:14:40 99s rc=101 compile_errors=0 panicked=[run_manager::tests::controls::a_later_step_that_arrives_while_the_earlier_one_is_in_progress_is_not_taken run_manager::tests::controls::a_pause_at_the_write_boundary_holds_write_and_edit_before_any_write_ownership run_manager::tests::controls::a_pause_before_dispatch_holds_every_tool_until_resumed run_manager::tests::files::a_pause_during_a_read_keeps_its_recorded_result_back_until_resumed run_manager::tests::pause::a_pause_landing_after_the_last_wait_but_before_dispatch_keeps_the_command_back run_manager::tests::pause::a_pause_requested_from_outside_the_async_runtime_is_accepted_and_settles run_manager::tests::pause::a_pause_while_a_command_runs_waits_for_its_recorded_result_and_hands_nothing_back_until_resumed run_manager::tests::pause::a_pause_while_the_model_streams_waits_for_its_response_and_holds_the_command_it_proposes ]
+=== start 20261105-171441-46590 2026-11-05 17:14:41 cwd=/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutation-workers/run-4c85045c-6936-43ad-ae31-3f3399d9bfc3/worker-0
+    @@ -209 +209 @@
+    -        if !self.is_live(run_id) {
+    +        if self.is_live(run_id) {
+=== cap-hit 20261105-171441-46590 2026-11-05 17:29:50 900s 上限已到，结束进程组 46590
+=== start 20261105-172950-35029 2026-11-05 17:29:50 cwd=/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutation-workers/run-4c85045c-6936-43ad-ae31-3f3399d9bfc3/worker-0
+    @@ -218 +218 @@
+    -        unpoisoned(&self.gate.pauses).contains_key(run_id) && self.not_running(run_id).is_none()
+    +        unpoisoned(&self.gate.pauses).contains_key(run_id) || self.not_running(run_id).is_none()
+=== cap-hit 20261105-172950-35029 2026-11-05 17:44:58 900s 上限已到，结束进程组 35029
+=== start 20261105-174458-24608 2026-11-05 17:44:58 cwd=/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutation-workers/run-4c85045c-6936-43ad-ae31-3f3399d9bfc3/worker-0
+    @@ -225 +225 @@
+    -            None => (!self.pause_holds(&key.0)).then_some(Ok(())),
+    +            None => (self.pause_holds(&key.0)).then_some(Ok(())),
+=== cap-hit 20261105-174458-24608 2026-11-05 18:00:06 900s 上限已到，结束进程组 24608
+=== start 20261105-180006-69465 2026-11-05 18:00:06 cwd=/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutation-workers/run-4c85045c-6936-43ad-ae31-3f3399d9bfc3/worker-0
+    @@ -225 +225 @@
+    -            None => (!self.pause_holds(&key.0)).then_some(Ok(())),
+    +            None => (!self.pause_holds(&key.1)).then_some(Ok(())),
+=== cap-hit 20261105-180006-69465 2026-11-05 18:15:16 900s 上限已到，结束进程组 69465
+=== start 20261105-181516-58084 2026-11-05 18:15:16 cwd=/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutation-workers/run-4c85045c-6936-43ad-ae31-3f3399d9bfc3/worker-0
+    @@ -272 +272 @@
+    -        while !self.settle_pause(&run_id, &pause_id) {
+    +        while self.settle_pause(&run_id, &pause_id) {
+=== end 20261105-181516-58084 2026-11-05 18:16:59 103s rc=101 compile_errors=0 panicked=[run_manager::tests::files::a_pause_during_a_read_keeps_its_recorded_result_back_until_resumed run_manager::tests::pause::a_pause_landing_after_the_last_wait_but_before_dispatch_keeps_the_command_back run_manager::tests::pause::a_pause_while_a_command_runs_waits_for_its_recorded_result_and_hands_nothing_back_until_resumed run_manager::tests::pause::a_pause_while_the_model_streams_waits_for_its_response_and_holds_the_command_it_proposes run_manager::tests::stop::stopping_a_paused_run_ends_its_pause_and_it_reads_as_stopping_then_stopped run_manager::tests::stop::stopping_a_run_paused_at_the_dispatch_point_answers_the_held_call_without_dispatching_it run_manager::tests::stop::stopping_a_run_whose_finished_result_is_held_by_the_pause_hands_it_over_and_ends ]
+=== start 20261105-181659-28687 2026-11-05 18:16:59 cwd=/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutation-workers/run-4c85045c-6936-43ad-ae31-3f3399d9bfc3/worker-0
+    @@ -283 +283 @@
+    -                .is_some_and(|id| id == pause_id);
+    +                .is_some_and(|id| id != pause_id);
+=== end 20261105-181659-28687 2026-11-05 18:18:57 117s rc=101 compile_errors=0 panicked=[run_manager::tests::files::a_pause_during_a_read_keeps_its_recorded_result_back_until_resumed run_manager::tests::pause::a_gap_while_paused_stops_the_run_and_the_pause_can_only_be_rebuilt run_manager::tests::pause::a_pause_landing_after_the_last_wait_but_before_dispatch_keeps_the_command_back run_manager::tests::pause::a_pause_requested_from_outside_the_async_runtime_is_accepted_and_settles run_manager::tests::pause::a_pause_while_a_command_runs_waits_for_its_recorded_result_and_hands_nothing_back_until_resumed run_manager::tests::pause::a_pause_while_the_model_streams_waits_for_its_response_and_holds_the_command_it_proposes run_manager::tests::pause::a_resume_that_cannot_continue_the_original_run_asks_for_a_rebuild_and_starts_nothing run_manager::tests::pause::a_resume_whose_checks_fail_keeps_the_run_paused_until_they_pass ]
+=== start 20261105-181858-99718 2026-11-05 18:18:58 cwd=/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutation-workers/run-4c85045c-6936-43ad-ae31-3f3399d9bfc3/worker-0
+    @@ -284 +284 @@
+    -            if !current {
+    +            if current {
+=== end 20261105-181858-99718 2026-11-05 18:20:54 116s rc=101 compile_errors=0 panicked=[run_manager::tests::files::a_pause_during_a_read_keeps_its_recorded_result_back_until_resumed run_manager::tests::pause::a_gap_while_paused_stops_the_run_and_the_pause_can_only_be_rebuilt run_manager::tests::pause::a_pause_landing_after_the_last_wait_but_before_dispatch_keeps_the_command_back run_manager::tests::pause::a_pause_requested_from_outside_the_async_runtime_is_accepted_and_settles run_manager::tests::pause::a_pause_while_a_command_runs_waits_for_its_recorded_result_and_hands_nothing_back_until_resumed run_manager::tests::pause::a_pause_while_the_model_streams_waits_for_its_response_and_holds_the_command_it_proposes run_manager::tests::pause::a_resume_that_cannot_continue_the_original_run_asks_for_a_rebuild_and_starts_nothing run_manager::tests::pause::a_resume_whose_checks_fail_keeps_the_run_paused_until_they_pass ]
+=== start 20261105-182054-77370 2026-11-05 18:20:54 cwd=/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutation-workers/run-4c85045c-6936-43ad-ae31-3f3399d9bfc3/worker-0
+    @@ -285 +285 @@
+    -                return true;
+    +                return false;
+=== end 20261105-182054-77370 2026-11-05 18:22:17 83s rc=0 compile_errors=0 panicked=[]
+=== start 20261105-182218-35886 2026-11-05 18:22:18 cwd=/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutation-workers/run-4c85045c-6936-43ad-ae31-3f3399d9bfc3/worker-0
+    @@ -287 +287 @@
+    -            if !self.at_boundary(&tools, run_id) {
+    +            if self.at_boundary(&tools, run_id) {
+=== end 20261105-182218-35886 2026-11-05 18:23:55 97s rc=101 compile_errors=0 panicked=[run_manager::tests::pause::a_gap_while_paused_stops_the_run_and_the_pause_can_only_be_rebuilt run_manager::tests::pause::a_pause_requested_from_outside_the_async_runtime_is_accepted_and_settles run_manager::tests::pause::a_pause_while_a_command_runs_waits_for_its_recorded_result_and_hands_nothing_back_until_resumed run_manager::tests::pause::a_pause_while_the_model_streams_waits_for_its_response_and_holds_the_command_it_proposes run_manager::tests::pause::a_resume_that_cannot_continue_the_original_run_asks_for_a_rebuild_and_starts_nothing run_manager::tests::pause::a_resume_whose_checks_fail_keeps_the_run_paused_until_they_pass run_manager::tests::pause::an_approval_given_while_paused_only_updates_the_approval_and_the_run_stays_paused run_manager::tests::stop::revoking_an_approval_given_while_paused_refuses_the_held_call_and_the_pause_stays ]
+=== start 20261105-182355-11925 2026-11-05 18:23:55 cwd=/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutation-workers/run-4c85045c-6936-43ad-ae31-3f3399d9bfc3/worker-0
+    @@ -288 +288 @@
+    -                return false;
+    +                return true;
+=== end 20261105-182355-11925 2026-11-05 18:25:35 100s rc=101 compile_errors=0 panicked=[run_manager::tests::files::a_pause_during_a_read_keeps_its_recorded_result_back_until_resumed run_manager::tests::pause::a_pause_landing_after_the_last_wait_but_before_dispatch_keeps_the_command_back run_manager::tests::pause::a_pause_while_a_command_runs_waits_for_its_recorded_result_and_hands_nothing_back_until_resumed run_manager::tests::pause::a_pause_while_the_model_streams_waits_for_its_response_and_holds_the_command_it_proposes run_manager::tests::stop::stopping_a_paused_run_ends_its_pause_and_it_reads_as_stopping_then_stopped run_manager::tests::stop::stopping_a_run_paused_at_the_dispatch_point_answers_the_held_call_without_dispatching_it run_manager::tests::stop::stopping_a_run_whose_finished_result_is_held_by_the_pause_hands_it_over_and_ends ]
+=== start 20261105-182536-85173 2026-11-05 18:25:36 cwd=/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutation-workers/run-4c85045c-6936-43ad-ae31-3f3399d9bfc3/worker-0
+    @@ -293 +293 @@
+    -        true
+    +        false
+=== end 20261105-182536-85173 2026-11-05 18:26:56 80s rc=0 compile_errors=0 panicked=[]
+=== start 20261105-182656-55431 2026-11-05 18:26:56 cwd=/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutation-workers/run-4c85045c-6936-43ad-ae31-3f3399d9bfc3/worker-0
+    @@ -299 +299 @@
+    -        let mut calls = tools.iter().filter(|(key, _)| key.0 == run_id).peekable();
+    +        let mut calls = tools.iter().filter(|(key, _)| key.1 == run_id).peekable();
+=== end 20261105-182656-55431 2026-11-05 18:28:52 116s rc=101 compile_errors=0 panicked=[run_manager::tests::files::a_pause_during_a_read_keeps_its_recorded_result_back_until_resumed run_manager::tests::pause::a_gap_while_paused_stops_the_run_and_the_pause_can_only_be_rebuilt run_manager::tests::pause::a_pause_landing_after_the_last_wait_but_before_dispatch_keeps_the_command_back run_manager::tests::pause::a_pause_requested_from_outside_the_async_runtime_is_accepted_and_settles run_manager::tests::pause::a_pause_while_a_command_runs_waits_for_its_recorded_result_and_hands_nothing_back_until_resumed run_manager::tests::pause::a_pause_while_the_model_streams_waits_for_its_response_and_holds_the_command_it_proposes run_manager::tests::pause::a_resume_that_cannot_continue_the_original_run_asks_for_a_rebuild_and_starts_nothing run_manager::tests::pause::a_resume_whose_checks_fail_keeps_the_run_paused_until_they_pass ]
+=== start 20261105-182852-34440 2026-11-05 18:28:52 cwd=/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutation-workers/run-4c85045c-6936-43ad-ae31-3f3399d9bfc3/worker-0
+    @@ -299 +299 @@
+    -        let mut calls = tools.iter().filter(|(key, _)| key.0 == run_id).peekable();
+    +        let mut calls = tools.iter().filter(|(key, _)| key.0 != run_id).peekable();
+=== end 20261105-182852-34440 2026-11-05 18:30:48 116s rc=101 compile_errors=0 panicked=[run_manager::tests::files::a_pause_during_a_read_keeps_its_recorded_result_back_until_resumed run_manager::tests::pause::a_gap_while_paused_stops_the_run_and_the_pause_can_only_be_rebuilt run_manager::tests::pause::a_pause_landing_after_the_last_wait_but_before_dispatch_keeps_the_command_back run_manager::tests::pause::a_pause_requested_from_outside_the_async_runtime_is_accepted_and_settles run_manager::tests::pause::a_pause_while_a_command_runs_waits_for_its_recorded_result_and_hands_nothing_back_until_resumed run_manager::tests::pause::a_pause_while_the_model_streams_waits_for_its_response_and_holds_the_command_it_proposes run_manager::tests::pause::a_resume_that_cannot_continue_the_original_run_asks_for_a_rebuild_and_starts_nothing run_manager::tests::pause::a_resume_whose_checks_fail_keeps_the_run_paused_until_they_pass ]
+=== start 20261105-183048-13264 2026-11-05 18:30:48 cwd=/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutation-workers/run-4c85045c-6936-43ad-ae31-3f3399d9bfc3/worker-0
+    @@ -300 +300 @@
+    -        calls.peek().is_some() && calls.all(|(_, tool)| tool.parked)
+    +        calls.peek().is_some() || calls.all(|(_, tool)| tool.parked)
+=== end 20261105-183048-13264 2026-11-05 18:32:08 80s rc=101 compile_errors=0 panicked=[run_manager::tests::pause::a_pause_while_a_command_runs_waits_for_its_recorded_result_and_hands_nothing_back_until_resumed run_manager::tests::pause::a_pause_while_the_model_streams_waits_for_its_response_and_holds_the_command_it_proposes ]

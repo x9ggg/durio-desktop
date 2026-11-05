@@ -1,0 +1,40 @@
+
+running 663 tests
+............................i......i...............................i.i................. 87/663
+...............i....kill: 44698: No such process
+....kill: 44976: No such process
+.i.kill: 45082: No such process
+.kill: 45447: No such process
+...kill: 45323: No such process
+........................................................ 174/663
+......................................i................................................ 261/663
+....kill: 56544: No such process
+...............................i...............................................i... 348/663
+.........................i............................................................. 435/663
+............. 448/663
+store::pauses::tests::a_pause_reads_back_as_pausing_then_paused_and_is_gone_once_resumed --- FAILED
+. 450/663
+store::pauses::tests::a_run_has_at_most_one_open_pause_and_its_end_closes_it --- FAILED
+...........................ii......................................................i... 538/663
+....................................................................................... 625/663
+.......i..............i...............
+failures:
+
+---- store::pauses::tests::a_pause_reads_back_as_pausing_then_paused_and_is_gone_once_resumed stdout ----
+
+thread 'store::pauses::tests::a_pause_reads_back_as_pausing_then_paused_and_is_gone_once_resumed' (155997515) panicked at apps/desktop/src-tauri/src/store/pauses/tests.rs:73:5:
+resumed only once
+
+---- store::pauses::tests::a_run_has_at_most_one_open_pause_and_its_end_closes_it stdout ----
+
+thread 'store::pauses::tests::a_run_has_at_most_one_open_pause_and_its_end_closes_it' (155997563) panicked at apps/desktop/src-tauri/src/store/pauses/tests.rs:130:5:
+assertion failed: !fx.store.resume_pause(&first).unwrap()
+
+
+failures:
+    store::pauses::tests::a_pause_reads_back_as_pausing_then_paused_and_is_gone_once_resumed
+    store::pauses::tests::a_run_has_at_most_one_open_pause_and_its_end_closes_it
+
+test result: FAILED. 646 passed; 2 failed; 15 ignored; 0 measured; 0 filtered out; finished in 78.78s
+
+error: test failed, to rerun pass `-p durio-desktop --bin durio-desktop`

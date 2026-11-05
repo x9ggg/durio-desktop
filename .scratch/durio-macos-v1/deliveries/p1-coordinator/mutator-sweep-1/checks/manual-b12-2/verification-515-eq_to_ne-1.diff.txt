@@ -1,0 +1,13 @@
+diff --git a/apps/desktop/src-tauri/src/verification.rs b/apps/desktop/src-tauri/src/verification.rs
+index 4007550b..f1d63938 100644
+--- a/apps/desktop/src-tauri/src/verification.rs
++++ b/apps/desktop/src-tauri/src/verification.rs
+@@ -512,7 +512,7 @@ impl Verification {
+         let Some(item) = plan
+             .items
+             .iter()
+-            .find(|i| i.key == request.item_key && i.kind == CheckKind::Requirement)
++            .find(|i| i.key != request.item_key && i.kind == CheckKind::Requirement)
+         else {
+             return refused("只有需求条目由用户确认；命令检查要有实际运行的证据");
+         };

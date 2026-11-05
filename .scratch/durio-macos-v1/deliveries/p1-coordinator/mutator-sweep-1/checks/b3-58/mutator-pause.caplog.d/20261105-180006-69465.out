@@ -1,0 +1,15 @@
+
+running 663 tests
+............................i......i...............................i.i................. 87/663
+...............i...kill: 73499: No such process
+.....kill: 73716: No such process
+.i.kill: 73755: No such process
+.kill: 74009: No such process
+..kill: 73952: No such process
+......................................................... 174/663
+......................................i................................................ 261/663
+....kill: 80100: No such process
+...............................i.................................test run_manager::tests::controls::a_later_step_that_arrives_while_the_earlier_one_is_in_progress_is_not_taken has been running for over 60 seconds
+test run_manager::tests::controls::a_pause_at_the_write_boundary_holds_write_and_edit_before_any_write_ownership has been running for over 60 seconds
+test run_manager::tests::controls::a_pause_before_dispatch_holds_every_tool_until_resumed has been running for over 60 seconds
+test run_manager::tests::pause::a_pause_landing_after_the_last_wait_but_before_dispatch_keeps_the_command_back has been running for over 60 seconds

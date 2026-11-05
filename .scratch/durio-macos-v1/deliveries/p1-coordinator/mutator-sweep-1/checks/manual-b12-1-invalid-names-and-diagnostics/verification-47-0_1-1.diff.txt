@@ -1,0 +1,13 @@
+diff --git a/apps/desktop/src-tauri/src/store/verification.rs b/apps/desktop/src-tauri/src/store/verification.rs
+index f737cd06..2ffc2f5c 100644
+--- a/apps/desktop/src-tauri/src/store/verification.rs
++++ b/apps/desktop/src-tauri/src/store/verification.rs
+@@ -44,7 +44,7 @@ impl CoreStore {
+         let task: Option<String> = self
+             .conn
+             .query_row("SELECT task_id FROM run WHERE id = ?1", [run_id], |r| {
+-                r.get(0)
++                r.get(1)
+             })
+             .optional()?;
+         task.map_or(Ok(None), |task| latest(&self.conn, &task))

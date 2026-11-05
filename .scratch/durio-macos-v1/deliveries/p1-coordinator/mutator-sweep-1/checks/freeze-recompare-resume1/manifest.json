@@ -1,0 +1,142 @@
+[
+  {
+    "original_report": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/manual-50-51-resume1-valid/buffers-133-delete_not-1.report.json",
+    "original_report_sha256": "c83e59d9855cc26d8988fdb44ca0bbaebd0f35e0a300155fb1f0728f6ee78051",
+    "recompare_report": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/freeze-recompare-resume1/buffers-133-delete_not-1.report.json",
+    "verdict": "KILLED",
+    "exitCode": 0
+  },
+  {
+    "original_report": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/manual-50-51-resume1-valid/buffers-205-false_to_true-1.report.json",
+    "original_report_sha256": "38028bd340749369e84c8208f92221d865756ad732a096a6e687c00e92c503c6",
+    "recompare_report": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/freeze-recompare-resume1/buffers-205-false_to_true-1.report.json",
+    "verdict": "SURVIVED",
+    "exitCode": 1
+  },
+  {
+    "original_report": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/manual-50-51-resume1-valid/buffers-208-ne_to_eq-1.report.json",
+    "original_report_sha256": "42b940ef662802a518980dff86bca43709cac81e79a60157300362c0df55cef9",
+    "recompare_report": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/freeze-recompare-resume1/buffers-208-ne_to_eq-1.report.json",
+    "verdict": "KILLED",
+    "exitCode": 0
+  },
+  {
+    "original_report": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/manual-50-51-resume1-valid/buffers-75-0_to_1-1.report.json",
+    "original_report_sha256": "2e2c9f7b686a75c3f0f74aae6beefbd1e417099e7fa7b836e39aacd11c062971",
+    "recompare_report": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/freeze-recompare-resume1/buffers-75-0_to_1-1.report.json",
+    "verdict": "SURVIVED",
+    "exitCode": 1
+  },
+  {
+    "original_report": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/manual-50-51-resume1-valid/buffers-75-gt_to_ge-1.report.json",
+    "original_report_sha256": "815db504fdc0805b69b27ec5d97f372312730845cfc7b59ca795aa81e34abf13",
+    "recompare_report": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/freeze-recompare-resume1/buffers-75-gt_to_ge-1.report.json",
+    "verdict": "SURVIVED",
+    "exitCode": 1
+  },
+  {
+    "original_report": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/manual-50-51-resume1-valid/buffers-88-0_to_1-1.report.json",
+    "original_report_sha256": "66e3c790000d441d0a72521ce6376825f78ee3cba8ee3fef6c508c979132854f",
+    "recompare_report": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/freeze-recompare-resume1/buffers-88-0_to_1-1.report.json",
+    "verdict": "SURVIVED",
+    "exitCode": 1
+  },
+  {
+    "original_report": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/manual-50-51-resume1-valid/buffers-89-1_to_0-1.report.json",
+    "original_report_sha256": "0f681c55e78144f9c1e498e68eef592823f47f859ab4642470db2dab1f197400",
+    "recompare_report": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/freeze-recompare-resume1/buffers-89-1_to_0-1.report.json",
+    "verdict": "SURVIVED",
+    "exitCode": 1
+  },
+  {
+    "original_report": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/manual-50-51-resume1-valid/editor-178-ne_to_eq-1.report.json",
+    "original_report_sha256": "2dbdaee3bf012b192ba980eb21c38b57844e29533cdadc1b956bd0d406c80d24",
+    "recompare_report": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/freeze-recompare-resume1/editor-178-ne_to_eq-1.report.json",
+    "verdict": "KILLED",
+    "exitCode": 0
+  },
+  {
+    "original_report": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/manual-50-51-resume1-valid/editor-289-false_to_true-1.report.json",
+    "original_report_sha256": "e1a28a425ea9b63ff8e49c2b0c4b1a3748949cb933a69cd5a51744a5ab483fc3",
+    "recompare_report": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/freeze-recompare-resume1/editor-289-false_to_true-1.report.json",
+    "verdict": "SURVIVED",
+    "exitCode": 1
+  },
+  {
+    "original_report": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/manual-50-51-resume1-valid/editor-354-gt_to_ge-1.report.json",
+    "original_report_sha256": "3a4aaf69d6bfe4c643dd760987a1ad55cfb1b5ee6100b9c72a9b9cdddf7fbbcb",
+    "recompare_report": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/freeze-recompare-resume1/editor-354-gt_to_ge-1.report.json",
+    "verdict": "SURVIVED",
+    "exitCode": 1
+  },
+  {
+    "original_report": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/manual-50-51-resume1-valid/editor-365-false_to_true-1.report.json",
+    "original_report_sha256": "2199b9e70511d61bfdaaa9df6803fafde2bf263315bd15eded37509b54542ae1",
+    "recompare_report": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/freeze-recompare-resume1/editor-365-false_to_true-1.report.json",
+    "verdict": "SURVIVED",
+    "exitCode": 1
+  },
+  {
+    "original_report": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/manual-50-51-resume1-valid/editor-488-and_to_or-1.report.json",
+    "original_report_sha256": "fd6998d5c6993c22cf00a27f747aee2e90992c51a98d404777253c7d20c0c6e8",
+    "recompare_report": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/freeze-recompare-resume1/editor-488-and_to_or-1.report.json",
+    "verdict": "SURVIVED",
+    "exitCode": 1
+  },
+  {
+    "original_report": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/manual-50-51-resume1-valid/editor-526-eq_to_ne-1.report.json",
+    "original_report_sha256": "f6e1cad41b5d5fe1aec4d5bc68aa2ac7a5258471d8edb6bfb24823464f9dc937",
+    "recompare_report": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/freeze-recompare-resume1/editor-526-eq_to_ne-1.report.json",
+    "verdict": "SURVIVED",
+    "exitCode": 1
+  },
+  {
+    "original_report": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/manual-50-51-resume1-valid/editor-526-ge_to_gt-1.report.json",
+    "original_report_sha256": "fb6dc9a38c97efb48a601ac09d0807799cfd6e2c839bcaa379c99893d9aebb28",
+    "recompare_report": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/freeze-recompare-resume1/editor-526-ge_to_gt-1.report.json",
+    "verdict": "SURVIVED",
+    "exitCode": 1
+  },
+  {
+    "original_report": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/manual-50-51-resume1-valid/editor-550-0_to_1-1.report.json",
+    "original_report_sha256": "7dc55ea537d33322179f4a3cbfa6bd691142fa151c996368ba6564098113ae81",
+    "recompare_report": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/freeze-recompare-resume1/editor-550-0_to_1-1.report.json",
+    "verdict": "SURVIVED",
+    "exitCode": 1
+  },
+  {
+    "original_report": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/manual-50-51-resume1-valid/editor-575-gt_to_ge-1.report.json",
+    "original_report_sha256": "11645777f1318c2c9d22fc2875489c62f841fbeffa5a8b768ece6b3ff94f115d",
+    "recompare_report": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/freeze-recompare-resume1/editor-575-gt_to_ge-1.report.json",
+    "verdict": "SURVIVED",
+    "exitCode": 1
+  },
+  {
+    "original_report": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/manual-50-51-resume1-valid/editor-578-gt_to_ge-1.report.json",
+    "original_report_sha256": "e50c59f5b1548be737d9602aa592af23dd75b453242de3f7e798c772c45676d4",
+    "recompare_report": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/freeze-recompare-resume1/editor-578-gt_to_ge-1.report.json",
+    "verdict": "KILLED",
+    "exitCode": 0
+  },
+  {
+    "original_report": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/manual-50-51-resume1-valid/editor-596-0_to_1-3.report.json",
+    "original_report_sha256": "ee64e71dfe591b1ae6274c42d516a15c2608b8dd394c71ce492ab40ac0d2cd4f",
+    "recompare_report": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/freeze-recompare-resume1/editor-596-0_to_1-3.report.json",
+    "verdict": "KILLED",
+    "exitCode": 0
+  },
+  {
+    "original_report": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/manual-50-51-resume1-valid/file_watch-50-and_to_or-1.report.json",
+    "original_report_sha256": "b356b3b8c072c5a3768fb71250a17ea170569933597f88748bb9d4800e4acc42",
+    "recompare_report": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/freeze-recompare-resume1/file_watch-50-and_to_or-1.report.json",
+    "verdict": "SURVIVED",
+    "exitCode": 1
+  },
+  {
+    "original_report": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/manual-50-51-resume1-valid/file_watch-50-eq_to_ne-1.report.json",
+    "original_report_sha256": "8525913b035acfbfb879bc2c8c1ac0145e36c32fe70152d5fb83448ba1ebd0dc",
+    "recompare_report": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/freeze-recompare-resume1/file_watch-50-eq_to_ne-1.report.json",
+    "verdict": "KILLED",
+    "exitCode": 0
+  }
+]

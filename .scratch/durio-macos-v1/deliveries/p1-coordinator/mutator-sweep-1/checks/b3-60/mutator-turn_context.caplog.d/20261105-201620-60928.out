@@ -1,0 +1,20 @@
+
+running 14 tests
+...... 6/14
+turn_context::tests::a_selection_may_span_the_first_to_the_last_line_or_a_single_one_but_not_run_backwards --- FAILED
+.......
+failures:
+
+---- turn_context::tests::a_selection_may_span_the_first_to_the_last_line_or_a_single_one_but_not_run_backwards stdout ----
+
+thread 'turn_context::tests::a_selection_may_span_the_first_to_the_last_line_or_a_single_one_but_not_run_backwards' (190675275) panicked at apps/desktop/src-tauri/src/turn_context/tests.rs:569:13:
+1-1: Sent { snapshot: BlobRef { id: "880553fca8fcea94e325ee2cfb48e5a985cc797f39a14cc6d3cedecfeb2ae4d2", byte_len: 6, media_type: "text/plain; charset=utf-8" }, truncated: true }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    turn_context::tests::a_selection_may_span_the_first_to_the_last_line_or_a_single_one_but_not_run_backwards
+
+test result: FAILED. 13 passed; 1 failed; 0 ignored; 0 measured; 649 filtered out; finished in 0.36s
+
+error: test failed, to rerun pass `-p durio-desktop --bin durio-desktop`

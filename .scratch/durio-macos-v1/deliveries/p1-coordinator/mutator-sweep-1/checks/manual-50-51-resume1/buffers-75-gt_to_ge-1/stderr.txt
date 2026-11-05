@@ -1,0 +1,12 @@
+   Compiling durio-desktop v0.1.0 (/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/apps/desktop/src-tauri)
+warning: comparison is useless due to type limits
+  --> apps/desktop/src-tauri/src/store/buffers.rs:75:12
+   |
+75 |         Ok(removed >= 0)
+   |            ^^^^^^^^^^^^
+   |
+   = note: `#[warn(unused_comparisons)]` on by default
+
+warning: `durio-desktop` (bin "durio-desktop" test) generated 1 warning
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 3.49s
+     Running unittests src/main.rs (target/mutator-target/debug/deps/durio_desktop-259892bbead69c5d)

@@ -1,0 +1,42 @@
+
+running 18 tests
+..................
+test result: ok. 18 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.82s
+
+
+running 4 tests
+i...
+test result: ok. 3 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.12s
+
+
+running 4 tests
+....
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.12s
+
+
+running 1 test
+i
+test result: ok. 0 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+test: the_login_keychain_keeps_what_the_seam_writes_and_reports_a_missing_item, ignore_message: 读写真实登录钥匙串，须授权后经 run-seam-probe.sh 运行
+
+
+running 6 tests
+.... 4/6
+a_process_that_has_exited_but_is_not_reaped_lists_nothing --- FAILED
+.
+failures:
+
+---- a_process_that_has_exited_but_is_not_reaped_lists_nothing stdout ----
+
+thread 'a_process_that_has_exited_but_is_not_reaped_lists_nothing' (158690938) panicked at crates/platform/tests/listening.rs:68:37:
+called `Result::unwrap()` on an `Err` value: Os { code: 0, kind: Uncategorized, message: "Undefined error: 0" }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    a_process_that_has_exited_but_is_not_reaped_lists_nothing
+
+test result: FAILED. 5 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+error: test failed, to rerun pass `-p durio-platform --test listening`

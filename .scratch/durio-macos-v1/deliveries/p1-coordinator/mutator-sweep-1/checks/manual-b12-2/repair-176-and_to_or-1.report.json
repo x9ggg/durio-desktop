@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "verdict": "KILLED",
+  "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+  "baseline": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/manual-b12-2/baseline/receipt.json",
+    "sha256": "bcbd8b4e59d547ddec9606861345a3b2ec76025d0545f5b9545f59596a89ef79"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/manual-b12-2/repair-176-and_to_or-1/receipt.json",
+    "sha256": "524129dbc89ad4212d32bec13afe6eaa43a579b834e9ccb100a7297e5107550b"
+  },
+  "actualChanges": [
+    "apps/desktop/src-tauri/src/verification/repair.rs"
+  ],
+  "failureContains": [
+    "assertion `left == right` failed: changed inputs make the recheck worth running"
+  ],
+  "killedBy": [
+    "verification::judgment_tests::a_check_is_not_rerun_on_unchanged_inputs_after_a_known_result_or_while_its_last_outcome_is_unknown"
+  ]
+}

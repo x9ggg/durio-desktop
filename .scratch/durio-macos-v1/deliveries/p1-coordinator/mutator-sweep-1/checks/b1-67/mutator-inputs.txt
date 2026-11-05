@@ -1,0 +1,20 @@
+# 票 67；apps/desktop/src-tauri/src/verification/inputs.rs；HEAD ff82a86ad7fca4aab7303ed7f9d21056be0c6b52；2 个位置、2 行
+# 口径：mutator --no-coverage --mutate-all --timeout-factor 60 --max-workers 1 --lines 52,58 --test-command "CARGO_TARGET_DIR=/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target cargo test -q -p durio-desktop verification -- --test-threads=4" apps/desktop/src-tauri/src/verification/inputs.rs
+# 开始 1:12  up 5 days,  6:08, 12 users, load averages: 2.82 3.81 4.74
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/.metrics/mutate/durio_desktop/verification/inputs.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/.metrics/mutate/durio_desktop/verification/outcome.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/.metrics/mutate/durio_desktop/verification/plan.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/.metrics/mutate/durio_desktop/verification/plan/Material.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/.metrics/mutate/durio_desktop/verification/plan/Mention.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/.metrics/mutate/durio_desktop/verification/plan/Pm.edn
+KILLED    apps/desktop/src-tauri/src/verification/inputs.rs:52 != -> ==
+KILLED    apps/desktop/src-tauri/src/verification/inputs.rs:58 delete !
+Function Namespace                            Killed  Survived  Uncovered  Sites   Score
+----------------------------------------------------------------------------------------
+manifest durio_desktop::verification::inputs       0         0          0      0    n/a
+drift    durio_desktop::verification::inputs       2         0          0      2 100.0%
+----------------------------------------------------------------------------------------
+Total                                              2         0          0      2  100.0%
+exit 0
+# 结束 1:13  up 5 days,  6:09, 12 users, load averages: 2.42 3.57 4.60
+# 耗时 45 s

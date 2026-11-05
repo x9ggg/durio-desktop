@@ -1,0 +1,23 @@
+
+running 125 tests
+......i.............................................................ii................. 87/125
+........................ 111/125
+store::turns::tests::a_task_that_cannot_take_the_next_turn_refuses_it_and_leaves_nothing_behind --- FAILED
+.............
+failures:
+
+---- store::turns::tests::a_task_that_cannot_take_the_next_turn_refuses_it_and_leaves_nothing_behind stdout ----
+
+thread 'store::turns::tests::a_task_that_cannot_take_the_next_turn_refuses_it_and_leaves_nothing_behind' (195673409) panicked at apps/desktop/src-tauri/src/store/turns/tests.rs:121:5:
+assertion `left == right` failed: the task's run has not ended
+  left: Err(Store("Invalid column index: 1"))
+ right: Err(TaskBusy("r1"))
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    store::turns::tests::a_task_that_cannot_take_the_next_turn_refuses_it_and_leaves_nothing_behind
+
+test result: FAILED. 121 passed; 1 failed; 3 ignored; 0 measured; 538 filtered out; finished in 10.24s
+
+error: test failed, to rerun pass `-p durio-desktop --bin durio-desktop`

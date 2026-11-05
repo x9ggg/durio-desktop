@@ -1,0 +1,13 @@
+diff --git a/apps/desktop/src-tauri/src/verification/repair.rs b/apps/desktop/src-tauri/src/verification/repair.rs
+index 77a7c826..0ab5c2cc 100644
+--- a/apps/desktop/src-tauri/src/verification/repair.rs
++++ b/apps/desktop/src-tauri/src/verification/repair.rs
+@@ -36,7 +36,7 @@ const NEXT_NO_PROGRESS: &str = "停止重复同样的修复，说明失败原因
+ 继续，或带缺口结束任务";
+ 
+ fn unpassed(evidence: &CheckEvidence) -> bool {
+-    evidence.result.conclusion != Conclusion::Passed
++    evidence.result.conclusion == Conclusion::Passed
+ }
+ 
+ /// 一份证据的失败计数：通过为 0，否则为可定位问题数（至少 1）。

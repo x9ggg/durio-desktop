@@ -1,0 +1,69 @@
+
+running 663 tests
+.... 4/663
+approvals::tests::write_is_covered_only_by_a_writable_root_and_read_by_either --- FAILED
+.......................i......i...............................i.i...................... 92/663
+..........i..kill: 54670: No such process
+......kill: 54839: No such process
+.i.kill: 54885: No such process
+.kill: 55083: No such process
+..kill: 55019: No such process
+.............................................................. 179/663
+.................................i..................................................... 266/663
+kill: 60863: No such process
+............................ 294/663
+run_manager::tests::controls::revoking_the_approval_before_dispatch_keeps_every_tool_from_being_handed_over --- FAILED
+.i...... 303/663
+run_manager::tests::files::a_read_outside_the_workspace_waits_for_approval_and_reads_only_once_approved --- FAILED
+....................... 327/663
+run_manager::tests::files::revoking_the_approval_stops_an_outside_read_in_flight --- FAILED
+................i............................i......................................... 415/663
+...............................................................ii...................... 502/663
+................................i...................................................... 589/663
+...........................................i..............i...............
+failures:
+
+---- approvals::tests::write_is_covered_only_by_a_writable_root_and_read_by_either stdout ----
+
+thread 'approvals::tests::write_is_covered_only_by_a_writable_root_and_read_by_either' (148599718) panicked at apps/desktop/src-tauri/src/approvals/tests.rs:164:5:
+assertion failed: !covered(&grant(&[], &[&fx.outside]), &write)
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- run_manager::tests::controls::revoking_the_approval_before_dispatch_keeps_every_tool_from_being_handed_over stdout ----
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 63726 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway status: Connected { gateway_instance_id: "01a1aad2-ddac-7735-aea6-3ae6a24aab74", pid: 63729, protocol_version: 9, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+
+thread 'run_manager::tests::controls::revoking_the_approval_before_dispatch_keeps_every_tool_from_being_handed_over' (148622599) panicked at apps/desktop/src-tauri/src/run_manager/tests/controls.rs:306:17:
+Read: 声明的资源 /private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpGWZDTN/durio-outside/secret.txt 已变化或不在有效授权内，命令未执行
+
+---- run_manager::tests::files::a_read_outside_the_workspace_waits_for_approval_and_reads_only_once_approved stdout ----
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 64502 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway status: Connected { gateway_instance_id: "01a1aad2-e70b-778c-a711-fdbd2989457b", pid: 64503, protocol_version: 9, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+[durio] 执行监督器进程组 64881 收束（Run 已结束，执行监督器已收束）：OnTerminate
+
+thread 'run_manager::tests::files::a_read_outside_the_workspace_waits_for_approval_and_reads_only_once_approved' (148624404) panicked at apps/desktop/src-tauri/src/run_manager/tests/files.rs:277:5:
+assertion `left == right` failed
+  left: Some("SYNTHETIC_OUTSIDE_REFUSED")
+ right: Some("SYNTHETIC_OUTSIDE_SEEN")
+
+---- run_manager::tests::files::revoking_the_approval_stops_an_outside_read_in_flight stdout ----
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 65172 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway status: Connected { gateway_instance_id: "01a1aad2-ef2a-7696-9692-485369b697b9", pid: 65173, protocol_version: 9, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+[durio] 执行监督器进程组 65596 收束（Run 已结束，执行监督器已收束）：OnTerminate
+
+thread 'run_manager::tests::files::revoking_the_approval_stops_an_outside_read_in_flight' (148626049) panicked at apps/desktop/src-tauri/src/run_manager/tests/files.rs:34:9:
+nobody ever read /private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmp6VOO3X/durio-outside/fifo
+
+
+failures:
+    approvals::tests::write_is_covered_only_by_a_writable_root_and_read_by_either
+    run_manager::tests::controls::revoking_the_approval_before_dispatch_keeps_every_tool_from_being_handed_over
+    run_manager::tests::files::a_read_outside_the_workspace_waits_for_approval_and_reads_only_once_approved
+    run_manager::tests::files::revoking_the_approval_stops_an_outside_read_in_flight
+
+test result: FAILED. 644 passed; 4 failed; 15 ignored; 0 measured; 0 filtered out; finished in 98.88s
+
+error: test failed, to rerun pass `-p durio-desktop --bin durio-desktop`

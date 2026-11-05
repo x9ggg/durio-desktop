@@ -1,0 +1,89 @@
+{
+  "at": "2026-11-05T22:18:17.434014+00:00",
+  "scope": "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop",
+  "ps_ppid1_count": 967,
+  "observed_cwd_count": 649,
+  "batches": [
+    {
+      "requested": 80,
+      "exitCode": 1,
+      "seen_cwd_count": 2,
+      "stderr": ""
+    },
+    {
+      "requested": 80,
+      "exitCode": 1,
+      "seen_cwd_count": 3,
+      "stderr": ""
+    },
+    {
+      "requested": 80,
+      "exitCode": 1,
+      "seen_cwd_count": 69,
+      "stderr": ""
+    },
+    {
+      "requested": 80,
+      "exitCode": 1,
+      "seen_cwd_count": 72,
+      "stderr": ""
+    },
+    {
+      "requested": 80,
+      "exitCode": 1,
+      "seen_cwd_count": 71,
+      "stderr": ""
+    },
+    {
+      "requested": 80,
+      "exitCode": 1,
+      "seen_cwd_count": 48,
+      "stderr": ""
+    },
+    {
+      "requested": 80,
+      "exitCode": 1,
+      "seen_cwd_count": 45,
+      "stderr": ""
+    },
+    {
+      "requested": 80,
+      "exitCode": 1,
+      "seen_cwd_count": 70,
+      "stderr": ""
+    },
+    {
+      "requested": 80,
+      "exitCode": 1,
+      "seen_cwd_count": 61,
+      "stderr": ""
+    },
+    {
+      "requested": 80,
+      "exitCode": 1,
+      "seen_cwd_count": 71,
+      "stderr": ""
+    },
+    {
+      "requested": 80,
+      "exitCode": 1,
+      "seen_cwd_count": 67,
+      "stderr": ""
+    },
+    {
+      "requested": 80,
+      "exitCode": 1,
+      "seen_cwd_count": 67,
+      "stderr": ""
+    },
+    {
+      "requested": 7,
+      "exitCode": 1,
+      "seen_cwd_count": 3,
+      "stderr": ""
+    }
+  ],
+  "owned_scope_ppid1": [],
+  "signals_sent": [],
+  "limits": "cwd unreadable for system/other-user processes; no ownership inferred from unreadable cwd"
+}

@@ -1,0 +1,13 @@
+diff --git a/apps/desktop/src-tauri/src/verification/plan.rs b/apps/desktop/src-tauri/src/verification/plan.rs
+index 86686e5b..3a1bf951 100644
+--- a/apps/desktop/src-tauri/src/verification/plan.rs
++++ b/apps/desktop/src-tauri/src/verification/plan.rs
+@@ -200,7 +200,7 @@ impl Material {
+             _ => AGENTS,
+         };
+         let mut found = mentions(root, instruction, true, redactor);
+-        found.extend(mentions(root, README, false, redactor));
++        found.extend(mentions(root, README, true, redactor));
+         let tsconfig = match read_in(root, TSCONFIG) {
+             Found::Bytes(_, version) => Some(version),
+             _ => None,

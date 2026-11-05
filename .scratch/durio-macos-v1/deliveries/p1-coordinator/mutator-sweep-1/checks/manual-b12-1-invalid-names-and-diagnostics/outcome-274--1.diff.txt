@@ -1,0 +1,13 @@
+diff --git a/apps/desktop/src-tauri/src/verification/outcome.rs b/apps/desktop/src-tauri/src/verification/outcome.rs
+index 5a20cab6..365b0c7c 100644
+--- a/apps/desktop/src-tauri/src/verification/outcome.rs
++++ b/apps/desktop/src-tauri/src/verification/outcome.rs
+@@ -271,7 +271,7 @@ pub fn located(root: &Path, output: &str) -> Vec<LocatedProblem> {
+             Some(_) => {}
+             None => stylish = in_root(root, line.trim()),
+         }
+-        if found.len() >= PROBLEM_LIMIT {
++        if found.len() > PROBLEM_LIMIT {
+             break;
+         }
+     }
