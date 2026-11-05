@@ -1384,6 +1384,10 @@ pub struct RunSummary {
     pub unsettled_processes: i64,
     /// 尚未结束的暂停（票 58）；没有时为 None。与结束状态、待批审批与控制请求分别表达。
     pub pause: Option<Box<RunPause>>,
+    /// 宿主重开后启动时把它结束的时刻（票 72）：上次退出时它仍未结束，原执行已随之结束，不能重连；需要继续时由用户
+    /// 在该 Task 中发送，宿主创建新 Run。正常结束的 Run 为 None。
+    #[ts(type = "number | null")]
+    pub reconciled_at: Option<i64>,
 }
 
 /// 用户对一个 Run 的停止请求：请求事实与它实际让哪些东西停下分开记录。

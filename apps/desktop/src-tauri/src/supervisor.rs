@@ -522,7 +522,7 @@ async fn forward<W: AsyncWriteExt + Unpin>(
     write: &mut W,
     waiting: &mut Waiting,
 ) -> std::io::Result<()> {
-    let (exec_id, command, cwd, authorized, reply) = match op {
+    let (exec_id, command, cwd, authorized, reply, started) = match op {
         Op::Stop { exec_id, grace } => {
             let grace_ms = grace.as_millis() as u64;
             return send(write, &SupervisorCommand::Stop { exec_id, grace_ms }).await;
@@ -535,7 +535,8 @@ async fn forward<W: AsyncWriteExt + Unpin>(
             cwd,
             authorized,
             reply,
-        } => (exec_id, command, cwd, authorized, reply),
+            started,
+        } => (exec_id, command, cwd, authorized, reply, started),
     };
     let Authorized { env, grant } = authorized;
     let frame = SupervisorCommand::Exec {
@@ -548,6 +549,9 @@ async fn forward<W: AsyncWriteExt + Unpin>(
     match send(write, &frame).await {
         Ok(()) => {
             waiting.results.insert(exec_id, reply);
+            if let Some(started) = started {
+                waiting.started.insert(exec_id, started);
+            }
             Ok(())
         }
         Err(e) => {
@@ -597,6 +601,8 @@ async fn forward_spawn<W: AsyncWriteExt + Unpin>(
 struct Waiting {
     results: HashMap<u64, oneshot::Sender<ExecOutcome>>,
     streams: HashMap<u64, mpsc::UnboundedSender<Interactive>>,
+    /// 一次性命令的启动回报交给谁（票 72：宿主在结局之前记下进程身份）。
+    started: HashMap<u64, oneshot::Sender<ExecProcess>>,
 }
 
 struct SpawnOp {
@@ -618,6 +624,7 @@ enum Op {
         cwd: String,
         authorized: Authorized,
         reply: oneshot::Sender<ExecOutcome>,
+        started: Option<oneshot::Sender<ExecProcess>>,
     },
     Stop {
         exec_id: u64,
@@ -671,6 +678,18 @@ impl Supervisor {
         cwd: &str,
         authorized: &Authorized,
     ) -> impl Future<Output = ExecOutcome> + use<> {
+        self.exec_observed(exec_id, command, cwd, authorized, None)
+    }
+
+    /// 同 [`Supervisor::exec`]；`started` 在监督器回报命令进程启动时收到它的身份（不等结局，票 72）。
+    pub fn exec_observed(
+        &self,
+        exec_id: u64,
+        command: &str,
+        cwd: &str,
+        authorized: &Authorized,
+        started: Option<oneshot::Sender<ExecProcess>>,
+    ) -> impl Future<Output = ExecOutcome> + use<> {
         let (reply, outcome) = oneshot::channel();
         let op = Op::Exec {
             exec_id,
@@ -678,6 +697,7 @@ impl Supervisor {
             cwd: cwd.to_owned(),
             authorized: authorized.clone(),
             reply,
+            started,
         };
         let queued = self.ops.send(op).is_ok();
         async move {
@@ -866,6 +886,9 @@ fn deliver(
                 started_micros,
             };
             started.insert(exec_id, process);
+            if let Some(observer) = waiting.started.remove(&exec_id) {
+                let _ = observer.send(process);
+            }
             waiting.event(exec_id, Interactive::Started(process));
         }
         SupervisorFrame::Output {

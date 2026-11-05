@@ -452,7 +452,9 @@ fn upgrading_keeps_earlier_runs_as_tasks_with_unrecorded_context_that_can_still_
     let earlier = accept(&mut old, "old-run");
     completed(&mut old, "old-run", "OLD_REPLY");
     old.store.inject_failure_for_test(&format!(
-        "ALTER TABLE attempt DROP COLUMN late_usage; ALTER TABLE attempt DROP COLUMN abandoned_at;
+        "ALTER TABLE tool_call DROP COLUMN process_started; ALTER TABLE tool_call DROP COLUMN handed_over_at;
+         ALTER TABLE run DROP COLUMN reconciled_at;
+         ALTER TABLE attempt DROP COLUMN late_usage; ALTER TABLE attempt DROP COLUMN abandoned_at;
          DROP TABLE model_service_change; DROP TABLE model_service; ALTER TABLE model_settings DROP COLUMN service_id;
          ALTER TABLE run DROP COLUMN model_source; ALTER TABLE run DROP COLUMN model_parameters;
          DROP TABLE repair_grant; DROP TABLE verification_gap_acceptance; DROP TABLE verification_confirmation;
@@ -567,6 +569,7 @@ fn a_continued_run_reads_back_its_turn_pause_stop_and_unsettled_processes_from_t
         status: RunStatus::Running,
         model_request_count: 1,
         unsettled_processes: 1,
+        reconciled_at: None,
         ..second.clone()
     };
 

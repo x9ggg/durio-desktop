@@ -29,6 +29,7 @@ mod events;
 mod file_ops;
 mod model_settings;
 mod pauses;
+mod recovery;
 mod restore;
 mod review;
 mod runs;
@@ -49,6 +50,9 @@ pub use events::RunEvents;
 pub use events::{CommandReceipt, EventRecord, Receipted};
 pub use model_settings::ServiceUnchanged;
 pub use pauses::PauseEnd;
+#[cfg(test)]
+pub use recovery::{COLLECTION_CHECKING, IDENTITY_UNKNOWN, OUTCOME_UNKNOWN, RUN_INTERRUPTED};
+pub use recovery::{Holder, LeftBatch, LeftProcess, Leftovers};
 pub use restore::{NewRestoreItem, RestoredWrite};
 pub use review::{ReviewBatch, WrittenSave};
 pub use runs::{AcceptError, AttemptEnd, AttemptIds, BeginError, NewRun};
@@ -896,6 +900,17 @@ const MIGRATIONS: &[&str] = &["
     -- CHECK：后者要重建被多张表引用的 attempt 表。旧行两列为 NULL（没有迟到报告、不是遗留）。
     ALTER TABLE attempt ADD COLUMN late_usage TEXT;
     ALTER TABLE attempt ADD COLUMN abandoned_at INTEGER;
+", "
+    -- 票 72：崩溃与重启核对。ToolCall 与终端实例另记命令进程组长的启动时刻（微秒）：启动回报到达即与组长一起写下，
+    -- 重开后据此确认遗留的组长仍是原进程才收束，pid 已被复用时不当作原进程。ToolCall 另记交出时刻：交给执行监督器
+    -- 之前写下（暂停而没有交出时清除），重开后既没有它也没有组长的命令确定没有执行。Run 另记重开后启动时宿主把它
+    -- 结束的时刻（上次进程留下的未结束 Run；需要继续时以新 Run 重建）。旧行为 NULL，不补造；只有升级时仍在执行的
+    -- 旧 ToolCall 例外：升级前没有交出记录，不能断定没有执行，交出时刻按登记时刻记，重开后读作结局未知、身份不明。
+    ALTER TABLE tool_call ADD COLUMN process_started INTEGER;
+    ALTER TABLE tool_call ADD COLUMN handed_over_at INTEGER;
+    UPDATE tool_call SET handed_over_at = requested_at WHERE state = 'running';
+    ALTER TABLE terminal_instance ADD COLUMN process_started INTEGER;
+    ALTER TABLE run ADD COLUMN reconciled_at INTEGER;
 "];
 
 pub struct CoreStore {

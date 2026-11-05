@@ -258,6 +258,50 @@ async fn supervise(
     }
 }
 
+/// 拉起的进程组：子进程、它的 pid（即组号）与 stdio 日志写入者。
+type Spawned = (Child, u32, JoinHandle<()>);
+
+/// 一次拉起的准备：确认运行时存在、建控制 socket、铸造本实例的身份、拉起进程组。
+fn prepare(
+    platform: &impl Platform,
+    launch: &GatewayLaunch,
+) -> Result<(ControlSocket, ExpectedPeer, Spawned), GatewayFailure> {
+    if !launch.program.is_file() {
+        return Err(GatewayFailure::RuntimeMissing {
+            path: launch.program.display().to_string(),
+        });
+    }
+    let socket = ControlSocket::bind(platform, &launch.area).map_err(|e| {
+        GatewayFailure::ControlChannel {
+            detail: e.to_string(),
+        }
+    })?;
+    let peer = ExpectedPeer {
+        token: mint_token(),
+        instance_id: uuid::Uuid::now_v7().to_string(),
+    };
+    let spawned =
+        spawn(platform, launch, &socket.path, &peer).map_err(|e| GatewayFailure::SpawnFailed {
+            detail: e.to_string(),
+        })?;
+    Ok((socket, peer, spawned))
+}
+
+/// 写不进去之后，把连接里余下的帧读完交给宿主：读到结尾、不合协议的帧或 [`EXIT_AFTER_CLOSE`] 内没有新内容为止。
+async fn read_rest<R: tokio::io::AsyncBufRead + Unpin>(
+    lines: &mut tokio::io::Lines<R>,
+    channel: &Channel,
+) {
+    while let Ok(Ok(Some(line))) = tokio::time::timeout(EXIT_AFTER_CLOSE, lines.next_line()).await {
+        match serde_json::from_str::<GatewayFrame>(&line) {
+            Ok(GatewayFrame::Hello { .. } | GatewayFrame::ReadToolOutput { .. }) | Err(_) => return,
+            Ok(frame) => {
+                let _ = channel.frames.send(frame);
+            }
+        }
+    }
+}
+
 /// 控制通道关闭之后等进程退出状态的上限（只为写清断开原因，不影响收束）。
 const EXIT_AFTER_CLOSE: Duration = Duration::from_millis(300);
 
@@ -284,33 +328,10 @@ async fn launch_once(
         Ended::Failed(detail)
     };
     let platform = durio_platform::current();
-
-    if !launch.program.is_file() {
-        return failed(GatewayFailure::RuntimeMissing {
-            path: launch.program.display().to_string(),
-        });
-    }
-    let socket = match ControlSocket::bind(&platform, &launch.area) {
-        Ok(socket) => socket,
-        Err(e) => {
-            return failed(GatewayFailure::ControlChannel {
-                detail: e.to_string(),
-            });
-        }
-    };
-
-    let peer = ExpectedPeer {
-        token: mint_token(),
-        instance_id: uuid::Uuid::now_v7().to_string(),
-    };
     // 启动失败返回时 `socket` 被丢弃，socket 文件随之移除。
-    let (mut child, pid, log) = match spawn(&platform, launch, &socket.path, &peer) {
-        Ok(spawned) => spawned,
-        Err(e) => {
-            return failed(GatewayFailure::SpawnFailed {
-                detail: e.to_string(),
-            });
-        }
+    let (socket, peer, (mut child, pid, log)) = match prepare(&platform, launch) {
+        Ok(prepared) => prepared,
+        Err(failure) => return failed(failure),
     };
     let instance_id = peer.instance_id.clone();
     let reader_instance = peer.instance_id.clone();
@@ -355,7 +376,7 @@ async fn launch_once(
             // 通道关闭往往是进程退出的结果：稍等它的退出状态，原因写成实际的退出。
             Some(detail) => match tokio::time::timeout(EXIT_AFTER_CLOSE, child.wait()).await {
                 Ok(exit) => gone(format!(
-                    "Gateway 进程已退出（{}）",
+                    "Gateway 进程已退出（{}）：{detail}",
                     describe_exit(&platform, exit)
                 )),
                 Err(_) => gone(detail),
@@ -384,7 +405,7 @@ fn spawn(
     launch: &GatewayLaunch,
     socket_path: &Path,
     peer: &ExpectedPeer,
-) -> std::io::Result<(Child, u32, JoinHandle<()>)> {
+) -> std::io::Result<Spawned> {
     // Gateway 不继承宿主环境：宿主环境里可能有模型凭证或其他秘密（票 25 凭证流向）。
     let home = launch.area.gateway_home();
     platform.create_private_dir(&home)?;
@@ -586,8 +607,10 @@ async fn serve_channel(connection: Connection, channel: &mut Channel) -> String 
     loop {
         tokio::select! {
             line = lines.next_line() => {
-                let Ok(Some(line)) = line else {
-                    return "控制通道已关闭".into();
+                let line = match line {
+                    Ok(Some(line)) => line,
+                    Ok(None) => return "控制通道已关闭".into(),
+                    Err(e) => return format!("控制通道读取失败：{e}"),
                 };
                 match serde_json::from_str::<GatewayFrame>(&line) {
                     Ok(GatewayFrame::Hello { .. }) => return "Gateway 发来不合协议的帧：握手后再次发送 Hello".into(),
@@ -600,6 +623,8 @@ async fn serve_channel(connection: Connection, channel: &mut Channel) -> String 
                 let mut line = serde_json::to_vec(&frame).expect("协议帧可序列化");
                 line.push(b'\n');
                 if let Err(e) = write.write_all(&line).await {
+                    // Gateway 关闭了连接：它在关闭前写出、还在 socket 里的帧照样交给宿主（票 72）。
+                    read_rest(&mut lines, channel).await;
                     return format!("向 Gateway 写入失败：{e}");
                 }
             }
@@ -2422,5 +2447,34 @@ mod tests {
         );
         assert_ne!(second, first);
         gateway.shutdown().await;
+    }
+
+    /// 写给 Gateway 失败（它已关闭连接）之后，它在关闭前写出、仍在连接里的帧照样交给宿主；读到不合协议的帧即止。
+    #[tokio::test]
+    async fn frames_left_in_the_connection_after_a_failed_write_still_reach_the_host() {
+        let finished = r#"{"type":"runEvent","runId":"r","seq":2,"event":{"type":"finished","outcome":{"kind":"completed","text":"DONE"}}}"#;
+        let input = format!(
+            "{}\n{finished}\nnot a frame\n{finished}\n",
+            r#"{"type":"runEvent","runId":"r","seq":1,"event":{"type":"started"}}"#
+        );
+        let mut lines = BufReader::new(input.as_bytes()).lines();
+        let (frames_tx, mut frames) = mpsc::unbounded_channel();
+        let channel = Channel {
+            outgoing: mpsc::unbounded_channel().1,
+            frames: frames_tx,
+            tool_reads: mpsc::unbounded_channel().0,
+        };
+
+        read_rest(&mut lines, &channel).await;
+
+        let mut seqs = Vec::new();
+        while let Ok(GatewayFrame::RunEvent { seq, .. }) = frames.try_recv() {
+            seqs.push(seq);
+        }
+        assert_eq!(
+            seqs,
+            [1, 2],
+            "read up to the frame that breaks the protocol"
+        );
     }
 }

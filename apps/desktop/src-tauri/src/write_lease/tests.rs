@@ -120,3 +120,22 @@ fn waiters_are_served_in_order_nobody_overtakes_an_overlapping_waiter_and_one_wh
     drop(earlier);
     assert!(poll(&mut later).is_some());
 }
+
+/// 票 72：申请在提出时就排进队列，不等第一次轮询：重开后为遗留写入者先提出的申请，排在之后才轮询到的申请前面。
+#[test]
+fn an_ask_takes_its_place_in_the_queue_when_made_not_when_first_polled() {
+    let writes = WriteCoordinator::new();
+    let mut earlier = Box::pin(writes.acquire(scope("/w")));
+
+    let mut later = ask(&writes, scope("/w"));
+    assert!(
+        poll(&mut later).is_none(),
+        "the earlier ask is ahead although never polled"
+    );
+    let held = earlier
+        .as_mut()
+        .now_or_never()
+        .expect("the earlier ask is first");
+    drop(held);
+    assert!(poll(&mut later).is_some());
+}

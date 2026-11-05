@@ -72,6 +72,7 @@ import {
   pauseLine,
   type ControlButton,
 } from './pauseView.ts';
+import { reconciledNote } from './recoveryView.ts';
 import { TOOLCHAIN_CHECKED } from './toolchainView.ts';
 import {
   attachmentLabel,
@@ -359,8 +360,14 @@ function RunRow(props: { row: ReturnType<typeof runRow>; run: RunSummary; onSele
       </p>
       <p className="mt-1 whitespace-pre-wrap text-sm text-body">{row.output}</p>
       <p className="mt-1 text-xs text-muted">{row.note}</p>
+      <RebuildNote text={reconciledNote(run, row.selected)} />
     </li>
   );
+}
+
+/** 票 72：宿主重开后结束的 Run——原执行不能重连，继续即以新 Run 重建。 */
+function RebuildNote({ text }: { text: string | null }) {
+  return text ? <p className="mt-1 text-xs text-active">{text}</p> : null;
 }
 
 /** 票 59：停止执行中的 Run；结果以宿主答复为准，Run 的实际状态随后从宿主重新读取。 */

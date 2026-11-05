@@ -367,7 +367,8 @@ impl CoreStore {
 }
 
 /// 列按 0 起计：第 12–15 列：Task、Session、Turn 与它在 Task 中的序号（每个 Turn 触发一个 Run，按受理顺序）；
-/// 第 16–18 列：未结束的暂停（票 58）；第 19–20 列：停止请求；第 21 列：收束未确认的 ToolCall 数（票 59）。
+/// 第 16–18 列：未结束的暂停（票 58）；第 19–20 列：停止请求；第 21 列：收束未确认的 ToolCall 数（票 59）；
+/// 第 22 列：重开后启动时宿主把它结束的时刻（票 72）。
 const SUMMARY_SELECT: &str =
     "SELECT r.id, r.workspace_id, r.workspace_root, t.input, r.status, r.failure_stage,
     r.status_detail, r.output, r.trace_gap, r.accepted_at, r.ended_at,
@@ -376,7 +377,7 @@ const SUMMARY_SELECT: &str =
     (SELECT count(*) FROM run e WHERE e.task_id = r.task_id AND e.rowid <= r.rowid),
     p.id, p.requested_at, p.paused_at, r.stop_requested_at, r.stop_reason,
     (SELECT count(*) FROM tool_call c WHERE c.run_id = r.id
-        AND json_extract(c.collection, '$.state') = 'pending')
+        AND json_extract(c.collection, '$.state') = 'pending'), r.reconciled_at
     FROM run r JOIN turn t ON t.id = r.turn_id
     LEFT JOIN run_pause p ON p.run_id = r.id AND p.ended_at IS NULL";
 
@@ -417,6 +418,7 @@ fn summary_row(r: &rusqlite::Row<'_>) -> rusqlite::Result<RunSummary> {
         pause: super::pauses::pause_columns(r, 16)?,
         stop_request: stop_request(r)?,
         unsettled_processes: unsettled(r)?,
+        reconciled_at: r.get(22)?,
     })
 }
 
