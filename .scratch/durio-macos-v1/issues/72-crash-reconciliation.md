@@ -4,14 +4,14 @@ ID: 72
 Type: task
 Status: ready-for-agent
 State: open
-Assignee: none
+Assignee: Claude Code 本地会话（2026-11-06 起由 P1 剩余票协调者派发 implementer 子 agent；分支 codex/p1-72-crash-reconciliation，自集成分支 codex/p1-remaining 认领提交起）
 Blocked by: 66, 71
 Parent: 47
 Stage: P1
 GitHub: none
 GitHub last known: not-created
 Sync: pending（仅本地发布；恢复后按真实映射同步正文、父子及阻塞关系）
-Updated: 2026-11-03
+Updated: 2026-11-06（认领实施）
 
 父规格：[47：P1 创建并运行](47-p1-create-and-run.md)。沿用其已确认范围、领域契约、验证规则与授权边界；编号为本地编号。
 
@@ -41,3 +41,5 @@ Updated: 2026-11-03
 - 2026-11-04：票 58 交接（协调者登记）：继续核对不通过时宿主答复 `needsRebuild`，不建新 Run、不交出结果；以新 Run 重建的入口由本票承接。宿主崩溃时未结束的暂停在重启后由 `a_pause_left_open_when_the_app_last_stopped…` 核对，但 Run 仍显示「运行中」，属本票重启核对。
 - 2026-11-04：票 59 交接（协调者登记）：监督器丢失前没收到 `Started` 的命令身份不明，当前永久保持 Workspace 占用，须由本票在重启后核对。
 - 2026-11-04：票 64 交接（协调者登记）：宿主重启后终端实例记为丢失（实例丢失原因为「应用退出，终端实例的执行监督器已关闭」），其进程实际存活与否须由本票重启核对，不得自动重启终端进程。
+- 2026-11-06：票 65／66／71 交接（协调者登记）：65——应用退出时 Run 的一次性 bash 命令存活 5 s 以上（`close_supervisors` 只关不等，退出协调属 73，重启后核对属本票）；Run 的服务实例 `terminal_instance.run_id`。66——Background Job（`background_job` 表，迁移第 30 条）持有作业授权与写入归属，作业依赖的 keep 批准只在内存、作业表未记批准 id，重启后作业实例记为丢失；作业重启沿用作业授权未实施。71——启动时遗留 `inFlight` Attempt 已记为未记录（`attempt.abandoned_at`，迁移第 32 条），重开后 Run 仍显示「运行中」由本票核对。
+- 2026-11-06：前置已关闭，认领实施；本票分支 `codex/p1-72-crash-reconciliation`。未推送、未写 GitHub。
