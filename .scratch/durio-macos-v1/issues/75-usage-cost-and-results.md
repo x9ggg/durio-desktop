@@ -2,7 +2,7 @@
 
 ID: 75
 Type: task
-Status: ready-for-agent
+Status: ready-for-human
 State: open
 Assignee: Claude Code 本地会话（2026-11-06 起由 P1 剩余票协调者派发 implementer 子 agent；分支 codex/p1-75-usage-cost-and-results，自集成分支 codex/p1-remaining 认领提交起）
 Blocked by: 68, 71
@@ -11,7 +11,7 @@ Stage: P1
 GitHub: none
 GitHub last known: not-created
 Sync: pending（仅本地发布；恢复后按真实映射同步正文、父子及阻塞关系）
-Updated: 2026-11-06（认领实施）
+Updated: 2026-11-06（实施交付；价格来源与换算待 HITL 裁定）
 
 父规格：[47：P1 创建并运行](47-p1-create-and-run.md)。沿用其已确认范围、领域契约、验证规则与授权边界；编号为本地编号。
 
@@ -33,8 +33,82 @@ Updated: 2026-11-06（认领实施）
 
 验证沿用[父规格的 Testing Decisions](47-p1-create-and-run.md#testing-decisions)与[18 行验收映射](47-p1-create-and-run.md#18-行验收映射)；本票通过只证明本切片，不自动宣告整个 P1 通过。领域依据：[票 15](15-model-services.md)、[票 11](11-trace-and-usage.md)、[票 12](12-verification.md)。以现行决议为准，原型与旧记录不覆盖父规格的收口顺序。
 
+## 实施记录（2026-11-06）
+
+Implementation commits:
+
+- `0a5c33f4` feat(75)：请求与 Task 范围的 usage 汇总，以及按 Verification 计算的 Task 结果率。hook 通过（`checks/pre-commit-2.txt`）；这次就是最终代码提交上的 `pnpm check`。首次提交时 hook 的环境里没有 cargo，失败记录保留在 `checks/pre-commit-1-failed-no-cargo-env.txt`。
+
+交付目录：[deliveries/75-usage-cost-and-results](../deliveries/75-usage-cost-and-results/README.md)。
+
+### 设计分歧（待裁定，未实现）
+
+价格从哪里来、换算汇率从哪里来、改价后如何重估，验收原文都没有指定。代码里也没有任何价格或汇率入口。按协调者要求，这三项写入了 [design-question.md](../deliveries/75-usage-cost-and-results/design-question.md)，每项附推荐与选项：
+
+- **Q1 参考价格**：推荐用户在模型服务面板手工维护追加式的价格规则（A）。不推荐内置价格表（B），因为那会冒充 OpenDesign 的单价。C 是 P1 不提供。
+- **Q2 换算**：推荐用户手工录入汇率（A）。B 是 P1 不提供；C 外部汇率 API 不推荐。
+- **Q3 改价重估**：推荐只按发送时有效的价格版本计价，另提示已修订（A）。
+
+裁定前，参考费用一律显示「未知 · 没有适用的价格规则（不计为 0，不按订阅月费分摊）」。
+
+### 验收项
+
+1. **部分证明。** 用量部分已证明，参考费用部分在裁定前只显示未知。
+   - 实现：Trace 中每个模型请求、以及选中 Run 所属的 Task，各有一张 usage 汇总卡片（`usageView.ts`、`UsageCard.tsx`）。逐字段只累加最终报告；某字段不是每个 Attempt 都报告时显示「已知小计 N · 另有 k 次 Attempt 未知」，一次都没有报告时显示「未知」。真实的 0 照常显示为 0。原始值、来源与各 Attempt 的明细沿用票 44／71 的 Attempt 卡片。
+   - 测试：`usageView.test.ts` 的 8 个「票 75」用例。RED 见 `checks/red-usage-ui`、`checks/red-task-read-ui`，green 见 `checks/green-usage-ui`、`checks/green-task-read-ui`。
+   - 原生观察：`native/ax-1…`、`ax-2…`，截图 `native/2-task-scope-subtotal-and-unknown-cost.png`。
+   - 价格规则版本无法展示，因为还没有价格来源（Q1）。
+2. **未实施。** 可选币种换算等 Q2 裁定。
+3. **已证明。** Task 结果率取自 Verification 事实。
+   - 宿主：`Verification::task_results` 把当前 Workspace 的每个 Task 计一次。有 Run 在受理或执行中的计为「未完成」；没有计划的计为「缺 Verification」；其余按此刻重算的 VerifyReport 归为通过、失败或待验证。带缺口结束的 Task 另行标注，但不改变归类。
+   - 界面：显示分子与分母（通过 / 通过 + 失败）、对象和时间范围、未计入分母的各类数量。分母为 0 时显示「无可用结果」。
+   - Rust 测试：`verification::tests::every_task_of_the_workspace_is_counted_once_by_its_verification_never_by_its_runs` 覆盖两个 Run 的 Task 只计一次、其他 Workspace 的 Task 不计入、证据过期后通过变为待验证。`a_task_outcome_follows_its_report_and_an_active_run_holds_it_open` 覆盖各归类。RED 见 `checks/red-results-rust`，green 见 `checks/green-results-rust`。
+   - TS 测试：`verificationView.test.ts` 的 2 个「票 75」用例。RED 见 `checks/red-results-ui`，green 见 `checks/green-results-ui`。
+   - 原生观察：`native/3-result-rate-two-tasks-pending.png` 和 `ax-5…`。界面显示 2 个 Task 都待验证、分母为 0。
+4. **部分证明。** 迟到 usage 与重复累加部分已证明，价格修订部分待 Q1、Q3。
+   - 按票 71 的裁定，迟到报告不参与汇总，范围汇总只显示「k 次 Attempt 有迟到报告（未采用…）」。
+   - 部分快照与迟到报告都不会叠加到最终值上。用例「late reports and partial snapshots are not added…」覆盖这一点；原生观察见 `native/ax-4…`：终值 5／3／8 不变，迟到报告单列。
+   - 估算类 usage 目前不存在，没有可叠加的对象。
+5. **部分证明。** 已覆盖：缺失与零值、迟到用量、不同 Verification 结果对分母的影响、不分摊订阅月费。未覆盖：价格修订与可选换算，等 Q1–Q3 裁定。
+
+### 实施时自行确定的口径（可推翻，已写入 design-question.md 末节）
+
+- 请求范围包含同一 ModelRequest 下的全部 Attempt，重试也计入（票 70）。Task 范围包含该 Task 全部 Run 的全部请求，每个 Attempt 只计一次。
+- 结果率的对象范围是当前 Workspace 的全部 Task；时间范围是这些 Task 的受理时间，从最早到最晚，截至判断时刻。暂不提供时间筛选。
+
+### 检查与质量
+
+- 每个行为变化都先取得 RED，再写实现。`readTaskUsage` 是因为 crapper 指出 `TaskUsageCard` 的 CRAP 为 20，才从组件中移出；移出时同样先取 RED（`red-task-read-ui`）。
+- crapper：
+  - TS：新函数都低于 10（`checks/crapper-ts-2.txt`），其中 `summarize` 7、`resultRate` 6、`coverage` 5、`TaskUsageCard` 2、`ResultRateSection` 6。`usageRows` 为 10，属于既有函数；本票只给它所在模块加了导出，没有修改它。
+  - Rust：`task_results` 9、`workspace_tasks` 8、`task_outcome` 6（`checks/crapper-rust-1.txt`）。`main.rs` 中的 `on_run_event` 20、`forward_status` 12 是既有函数，本票未改。
+- dryer：改动的 TS 文件之间没有重复（`checks/dryer-ts-1.txt`）。
+- mutator TS（`checks/mutator-ts-1.txt`）：42 个 KILLED，1 个存活。存活的是 `usageView.ts:87` `?? -> ||`，属于等价变异：`modelRequests` 总是数组，`||` 与 `??` 结果相同。
+- mutator Rust（`checks/mutator-rust-1/`）：口径为共享本 worktree 的 `target`、`--timeout-factor 60 --max-workers 1`、只变异改动行。报告全部 KILLED。手工抽样复核如下：
+  - `verification.rs:681 delete !`：KILLED（`manual-compare-1b.json`）。第一次比较因计划里的环境说明不同，判为 INVALID，原样保留为 `manual-compare-1.json`。
+  - `verification.rs:702 true -> false`：mutator 报 KILLED，实际是编译失败（match 不完整），比较判为 INVALID（`manual-compare-2.json`）。`task_outcome` 的 702–706 各变异都属此类，这些分支由单元测试逐一覆盖。
+  - 另施加两个语义变异：Passed 映射为 Failed，KILLED（`manual-compare-3b.json`；首次比较的诊断串不对，判为 INVALID，保留为 `manual-compare-3.json`）；SQL 不把 `accepted` 计为进行中，KILLED（`manual-compare-4.json`）。
+- 原生观察（`native/`）：
+  - 环境：隔离 HOME（会话 scratchpad 的 `t75/native`），按简报取得并已释放 GUI 锁。开发接缝 `DURIO_MODEL_*` 指向本机假上游，使用合成凭证。工具链经产品「发现工具链」登记在隔离数据区。宿主是 `desktop-check.sh` 构建的 debug 版。宿主日志已核对，不含合成凭证值。
+  - 第三轮在同一 Task 内发送 `durio-fake:late-usage`，落到的却是 no-usage 场景。原因在假上游：它按整个请求体匹配场景，而请求体里含有前一轮的 `durio-fake:no-usage`。这不是产品缺陷。之后改为在新 Task 中发送 late-usage。
+  - 结果率没有在原生界面上做出「通过」：把 `script:test` 改为排除需要操作原生下拉框，自动化没能选中选项。那次提交的调整没有改变必需性，在隔离数据区留下了一个 v2 计划版本。「通过」与「失败」的归类由 Rust 测试证明。
+- 收尾：没有遗留的孤儿进程（按 cwd 检查本 worktree 与 scratchpad）；已删除 `target/llvm-cov-target` 与 `target/mutation-workers`。
+
+### 接口与冲突面
+
+- 没有新迁移。
+- 协议新增 `TaskOutcome`、`TaskResult`、`TaskResults`；它们不是控制帧，`PROTOCOL_VERSION` 仍为 11。新增 Tauri 命令 `task_results`。
+- 可能与并行票冲突的文件：`RunsPanel.tsx`（`TraceDetail` 新增 `revision` 参数和两张卡片，约 8 行）、`runView.ts`（只加了两个 `export`）、`main.rs`（新增命令）、`crates/protocol/src/{lib,verification}.rs`、`packages/protocol/src/index.ts`、`store/verification.rs`、`verification.rs`。
+- 没有改 `store.rs` 和 `run_manager.rs`。
+
+### 未覆盖与继续条件
+
+- 验收 1 的价格部分、验收 2、验收 4 的价格修订部分、验收 5 的价格与换算部分：等 design-question.md 中 Q1–Q3 的 HITL 裁定后，按 TDD 实施。
+- 没有用到需要授权的操作：真实模型、钥匙串、签名、TCC 都未涉及。
+
 ## Comments
 
 - 2026-11-03：用户确认 29 张纵向切片后，本票作为 47 的子票在本地发布；标题、范围与直接依赖沿用已确认方案。未认领、未实施、未提交、未推送或写 GitHub，父票 47 保持不变。
 - 2026-11-06：票 68／70／71 交接（协调者登记）：71——Attempt 的可信终值只取首个终止事件，迟到报告单列（`attempt.late_usage`）且不参与汇总；usage 未知与 0 分开显示（未记录 Attempt 的 usage 为「未知」）。70——逻辑 ModelRequest 关联各次 Attempt，重试计入同一请求。68／67——Verification 计划、VerifyReport 与修复事实在核心库（`store/verification*`），Task 结果率的分子分母须取自这些事实。票 15：订阅制不按请求摊月费。
 - 2026-11-06：前置已关闭，认领实施；本票分支 `codex/p1-75-usage-cost-and-results`。未推送、未写 GitHub。
+- 2026-11-06：implementer 交付 `0a5c33f4`。用量汇总与结果率已实现；价格来源、换算与重估待 HITL 裁定（交付目录 design-question.md）。State 保持 open。
