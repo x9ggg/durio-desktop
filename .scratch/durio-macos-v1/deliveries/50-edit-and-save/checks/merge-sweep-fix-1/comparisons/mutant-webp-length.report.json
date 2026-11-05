@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "verdict": "KILLED",
+  "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+  "baseline": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-fix-50-sweep/Durio-desktop/.scratch/durio-macos-v1/deliveries/50-edit-and-save/checks/sweep-fix-1/baseline/receipt.json",
+    "sha256": "28d4af8a2f9ed7c0cfc1e11f0bc641627b8447dcf06dd75071cde552fd6c5b6d"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-fix-50-sweep/Durio-desktop/.scratch/durio-macos-v1/deliveries/50-edit-and-save/checks/sweep-fix-1/mutant-webp-length/receipt.json",
+    "sha256": "1370920fb12e56dfaf49f815bfb89a6c2542f3acd9a2749a189382413758dceb"
+  },
+  "actualChanges": [
+    "apps/desktop/src-tauri/src/editor.rs"
+  ],
+  "failureContains": [
+    "the complete 12-byte WebP header is recognized"
+  ],
+  "killedBy": [
+    "editor::tests::a_webp_preview_requires_the_complete_header_and_the_webp_marker"
+  ]
+}

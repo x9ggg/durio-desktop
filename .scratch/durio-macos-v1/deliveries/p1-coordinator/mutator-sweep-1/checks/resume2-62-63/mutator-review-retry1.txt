@@ -1,0 +1,152 @@
+# 票 62,63；apps/desktop/src-tauri/src/review.rs；HEAD 70c82114aa2b51816fa6c7869c6d4fb71677f214；33 个位置、27 行
+# 产品源码候选 1d17fb81；Rust mutator 原算法，CommandRunner 只逐 PID TERM，不调用组信号/KILL
+# 环境 CARGO_TARGET_DIR=/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target CARGO_INCREMENTAL=0；有新基线；逐次上限 min(60×baseline,900s)；超时不算有效杀死
+# 口径：/Users/nineofour/.local/share/uv/tools/mutator/bin/python /Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/scripts/mutator-safe-resume1.py --no-coverage --mutate-all --timeout-factor 60 --max-workers 1 --lines 85,141,162,183,184,264,296,298,313,406,424,440,473,474,475,479,482,485,497,498,499,506,523,577,583,613,620 --test-command 'cargo test -q -p durio-desktop -- review:: restore:: store::batches store::review what_a_command_left a_batch_result_is_recorded --test-threads=4 --skip seed_' apps/desktop/src-tauri/src/review.rs
+# 开始 2026-11-06 06:23:01
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/.metrics/mutate/durio_desktop/approvals.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/.metrics/mutate/durio_desktop/blob_store.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/.metrics/mutate/durio_desktop/blob_store/BlobRef.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/.metrics/mutate/durio_desktop/blob_store/BlobStore.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/.metrics/mutate/durio_desktop/buffers.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/.metrics/mutate/durio_desktop/buffers/Buffers.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/.metrics/mutate/durio_desktop/buffers/Waiting.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/.metrics/mutate/durio_desktop/editor.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/.metrics/mutate/durio_desktop/editor/Classified.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/.metrics/mutate/durio_desktop/editor/Editor.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/.metrics/mutate/durio_desktop/file_watch.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/.metrics/mutate/durio_desktop/file_watch/FileWatch.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/.metrics/mutate/durio_desktop/gateway.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/.metrics/mutate/durio_desktop/gateway/ControlSocket.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/.metrics/mutate/durio_desktop/gateway/Gateway.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/.metrics/mutate/durio_desktop/gateway/GatewayLaunch.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/.metrics/mutate/durio_desktop/gateway/GatewayLink.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/.metrics/mutate/durio_desktop/model_settings.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/.metrics/mutate/durio_desktop/model_settings/ModelConfig.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/.metrics/mutate/durio_desktop/project_files.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/.metrics/mutate/durio_desktop/project_files/ProjectFiles.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/.metrics/mutate/durio_desktop/project_files/search.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/.metrics/mutate/durio_desktop/project_files/search/Search.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/.metrics/mutate/durio_desktop/relay.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/.metrics/mutate/durio_desktop/relay/Recorder.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/.metrics/mutate/durio_desktop/relay/Relay.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/.metrics/mutate/durio_desktop/relay/Shared.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/.metrics/mutate/durio_desktop/review.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/.metrics/mutate/durio_desktop/review/Review.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/.metrics/mutate/durio_desktop/review/Settled.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/.metrics/mutate/durio_desktop/run_manager/pause.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/.metrics/mutate/durio_desktop/run_manager/pause/Parked.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/.metrics/mutate/durio_desktop/run_manager/pause/RunManager.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/.metrics/mutate/durio_desktop/store/approvals.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/.metrics/mutate/durio_desktop/store/approvals/CoreStore.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/.metrics/mutate/durio_desktop/store/batches.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/.metrics/mutate/durio_desktop/store/batches/CoreStore.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/.metrics/mutate/durio_desktop/store/buffers.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/.metrics/mutate/durio_desktop/store/buffers/CoreStore.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/.metrics/mutate/durio_desktop/store/model_settings/CoreStore.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/.metrics/mutate/durio_desktop/store/pauses.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/.metrics/mutate/durio_desktop/store/pauses/CoreStore.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/.metrics/mutate/durio_desktop/store/runs.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/.metrics/mutate/durio_desktop/store/runs/BeginError.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/.metrics/mutate/durio_desktop/store/runs/CoreStore.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/.metrics/mutate/durio_desktop/store/turns.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/.metrics/mutate/durio_desktop/store/turns/CoreStore.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/.metrics/mutate/durio_desktop/store/turns/Refused.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/.metrics/mutate/durio_desktop/store/verification.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/.metrics/mutate/durio_desktop/store/verification/CoreStore.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/.metrics/mutate/durio_desktop/store/verification/decisions.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/.metrics/mutate/durio_desktop/store/verification/decisions/CoreStore.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/.metrics/mutate/durio_desktop/turn_context.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/.metrics/mutate/durio_desktop/turn_context/Pending.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/.metrics/mutate/durio_desktop/verification.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/.metrics/mutate/durio_desktop/verification/Facts.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/.metrics/mutate/durio_desktop/verification/Opening.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/.metrics/mutate/durio_desktop/verification/Verification.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/.metrics/mutate/durio_desktop/verification/inputs.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/.metrics/mutate/durio_desktop/verification/judge.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/.metrics/mutate/durio_desktop/verification/outcome.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/.metrics/mutate/durio_desktop/verification/plan.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/.metrics/mutate/durio_desktop/verification/plan/Material.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/.metrics/mutate/durio_desktop/verification/plan/Mention.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/.metrics/mutate/durio_desktop/verification/plan/Pm.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/.metrics/mutate/durio_desktop/verification/repair.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/.metrics/mutate/durio_platform/group.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/.metrics/mutate/durio_platform/keychain.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/.metrics/mutate/durio_platform/keychain/LoginKeychain.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/.metrics/mutate/durio_platform/macos.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/.metrics/mutate/durio_platform/macos/MacOs.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/.metrics/mutate/durio_supervisor.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/.metrics/mutate/durio_supervisor/Exec.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/.metrics/mutate/durio_supervisor/Running.edn
+KILLED    apps/desktop/src-tauri/src/review.rs:85 == -> !=
+KILLED    apps/desktop/src-tauri/src/review.rs:141 delete !
+KILLED    apps/desktop/src-tauri/src/review.rs:162 delete !
+KILLED    apps/desktop/src-tauri/src/review.rs:183 == -> !=
+KILLED    apps/desktop/src-tauri/src/review.rs:183 && -> ||
+KILLED    apps/desktop/src-tauri/src/review.rs:183 != -> ==
+KILLED    apps/desktop/src-tauri/src/review.rs:183 1 -> 0
+SURVIVED  apps/desktop/src-tauri/src/review.rs:184 || -> &&
+KILLED    apps/desktop/src-tauri/src/review.rs:264 == -> !=
+KILLED    apps/desktop/src-tauri/src/review.rs:296 == -> !=
+KILLED    apps/desktop/src-tauri/src/review.rs:298 delete !
+KILLED    apps/desktop/src-tauri/src/review.rs:313 != -> ==
+KILLED    apps/desktop/src-tauri/src/review.rs:406 == -> !=
+KILLED    apps/desktop/src-tauri/src/review.rs:424 delete !
+KILLED    apps/desktop/src-tauri/src/review.rs:440 == -> !=
+KILLED    apps/desktop/src-tauri/src/review.rs:473 != -> ==
+SURVIVED  apps/desktop/src-tauri/src/review.rs:474 >= -> >
+KILLED    apps/desktop/src-tauri/src/review.rs:475 || -> &&
+KILLED    apps/desktop/src-tauri/src/review.rs:479 || -> &&
+KILLED    apps/desktop/src-tauri/src/review.rs:479 == -> !=
+KILLED    apps/desktop/src-tauri/src/review.rs:482 == -> !=
+KILLED    apps/desktop/src-tauri/src/review.rs:485 && -> ||
+SURVIVED  apps/desktop/src-tauri/src/review.rs:497 >= -> >
+SURVIVED  apps/desktop/src-tauri/src/review.rs:498 >= -> >
+SURVIVED  apps/desktop/src-tauri/src/review.rs:499 >= -> >
+KILLED    apps/desktop/src-tauri/src/review.rs:506 == -> !=
+KILLED    apps/desktop/src-tauri/src/review.rs:523 == -> !=
+KILLED    apps/desktop/src-tauri/src/review.rs:523 && -> ||
+SURVIVED  apps/desktop/src-tauri/src/review.rs:523 > -> >=
+KILLED    apps/desktop/src-tauri/src/review.rs:577 == -> !=
+KILLED    apps/desktop/src-tauri/src/review.rs:583 delete !
+SURVIVED  apps/desktop/src-tauri/src/review.rs:613 > -> >=
+KILLED    apps/desktop/src-tauri/src/review.rs:620 delete !
+Function        Namespace                       Killed  Survived  Uncovered  Sites   Score
+------------------------------------------------------------------------------------------
+accepted_change durio_desktop::review                0         0          0      0    n/a
+batch           durio_desktop::review::Review        0         0          0      0    n/a
+batch_changes   durio_desktop::review                0         0          0      0    n/a
+batches         durio_desktop::review::Review        0         0          0      0    n/a
+changes         durio_desktop::review                0         0          0      0    n/a
+current_side    durio_desktop::review                0         0          0      0    n/a
+diff            durio_desktop::review::Review        0         0          0      0    n/a
+disk            durio_desktop::review                0         0          0      0    n/a
+new             durio_desktop::review::Review        0         0          0      0    n/a
+object_side     durio_desktop::review                0         0          0      0    n/a
+read_object     durio_desktop::review                0         0          0      0    n/a
+record_result   durio_desktop::review                0         0          0      0    n/a
+review          durio_desktop::review::Review        0         0          0      0    n/a
+saved_path      durio_desktop::review                0         0          0      0    n/a
+settled         durio_desktop::review::Review        0         0          0      0    n/a
+store           durio_desktop::review::Review        0         0          0      0    n/a
+unread          durio_desktop::review                0         0          0      0    n/a
+version_of      durio_desktop::review                0         0          0      0    n/a
+versions        durio_desktop::review                0         0          0      0    n/a
+latest_writer   durio_desktop::review                1         3          0      4  25.0%
+text_side       durio_desktop::review                1         1          0      2  50.0%
+review_state    durio_desktop::review                2         1          0      3  66.7%
+checked         durio_desktop::review::Review        4         1          0      5  80.0%
+sources         durio_desktop::review                6         1          0      7  85.7%
+accept          durio_desktop::review::Review        1         0          0      1 100.0%
+baseline_side   durio_desktop::review::Review        1         0          0      1 100.0%
+change          durio_desktop::review::Settled       1         0          0      1 100.0%
+change_kind     durio_desktop::review                1         0          0      1 100.0%
+files           durio_desktop::review                1         0          0      1 100.0%
+object_at       durio_desktop::review                2         0          0      2 100.0%
+pair_renames    durio_desktop::review                1         0          0      1 100.0%
+stale_files     durio_desktop::review                3         0          0      3 100.0%
+unique_files    durio_desktop::review                1         0          0      1 100.0%
+------------------------------------------------------------------------------------------
+Total                                               26         7          0     33   78.8%
+exit 3
+# 源码 sha256 6eb10daef54d5139d783d988f7099fe9474bf7d8b50742a9f209c4c4bfdbc880
+# 耗时 977 s

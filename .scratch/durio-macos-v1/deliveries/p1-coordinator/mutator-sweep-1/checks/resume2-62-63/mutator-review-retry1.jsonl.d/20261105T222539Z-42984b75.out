@@ -1,0 +1,34 @@
+
+running 39 tests
+..................... 21/39
+review::tests::accepting_the_whole_batch_takes_every_change_at_its_shown_version_or_nothing --- FAILED
+............... 37/39
+run_manager::tests::what_a_command_left_on_disk_becomes_its_batch_result_and_is_reviewed_by_version --- FAILED
+.
+failures:
+
+---- review::tests::accepting_the_whole_batch_takes_every_change_at_its_shown_version_or_nothing stdout ----
+
+thread 'review::tests::accepting_the_whole_batch_takes_every_change_at_its_shown_version_or_nothing' (441408990) panicked at apps/desktop/src-tauri/src/review/tests.rs:452:5:
+assertion `left == right` failed: a view without every change is not the batch
+  left: Refused { reason: InvalidRequest }
+ right: Stale { files: [StaleFile { path: "c.txt", shown: None, now: Read { version: File { sha256: "a3a5e715f0cc574a73c3f9bebb6bc24f32ffd5b67b387244c2c909da779a1478", size: 2 } } }] }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- run_manager::tests::what_a_command_left_on_disk_becomes_its_batch_result_and_is_reviewed_by_version stdout ----
+[durio] 隔离自检：Passed
+[durio] gateway status: Connected { gateway_instance_id: "01a1add1-aa3f-773c-8595-9a0a2658f9ea", pid: 77350, protocol_version: 11, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+[durio] 执行监督器进程组 77347 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] 执行监督器进程组 78743 收束（Run 已结束，执行监督器已收束）：OnTerminate
+
+thread 'run_manager::tests::what_a_command_left_on_disk_becomes_its_batch_result_and_is_reviewed_by_version' (441409854) panicked at apps/desktop/src-tauri/src/run_manager/tests.rs:3521:5:
+Refused { reason: InvalidRequest }
+
+
+failures:
+    review::tests::accepting_the_whole_batch_takes_every_change_at_its_shown_version_or_nothing
+    run_manager::tests::what_a_command_left_on_disk_becomes_its_batch_result_and_is_reviewed_by_version
+
+test result: FAILED. 37 passed; 2 failed; 0 ignored; 0 measured; 661 filtered out; finished in 3.69s
+
+error: test failed, to rerun pass `-p durio-desktop --bin durio-desktop`

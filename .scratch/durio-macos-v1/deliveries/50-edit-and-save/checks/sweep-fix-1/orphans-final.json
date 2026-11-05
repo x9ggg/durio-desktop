@@ -1,0 +1,8 @@
+{
+  "scope": "/Users/nineofour/.codex/worktrees/durio-p1-fix-50-sweep/Durio-desktop",
+  "processes": [],
+  "signalsSent": [],
+  "priorFixturePid": 73957,
+  "priorFixtureStillExists": false,
+  "note": "platform/session.rs 的 sleep 60 夹具在逐 PID TERM 的身份复核前自然退出；身份守卫中止动作，没有发出信号。"
+}

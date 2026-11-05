@@ -1,0 +1,26 @@
+{
+  "mergeExitCode": 0,
+  "conflicts": [],
+  "stagedFiles": [
+    ".scratch/durio-macos-v1/README.md",
+    ".scratch/durio-macos-v1/SYNC.md",
+    ".scratch/durio-macos-v1/deliveries/p1-coordinator/72-native-incident/README.md",
+    ".scratch/durio-macos-v1/deliveries/p1-coordinator/72-native-incident/copy-bridge-result.txt",
+    ".scratch/durio-macos-v1/deliveries/p1-coordinator/group-probe-59/README.md",
+    ".scratch/durio-macos-v1/deliveries/p1-coordinator/group-probe-59/probe-test.diff",
+    ".scratch/durio-macos-v1/deliveries/p1-coordinator/group-probe-59/red-plan.json",
+    ".scratch/durio-macos-v1/deliveries/p1-coordinator/group-probe-59/red-receipt/plan.json",
+    ".scratch/durio-macos-v1/deliveries/p1-coordinator/group-probe-59/red-receipt/receipt.json",
+    ".scratch/durio-macos-v1/deliveries/p1-coordinator/group-probe-59/red-receipt/stderr.txt",
+    ".scratch/durio-macos-v1/deliveries/p1-coordinator/group-probe-59/red-receipt/stdout.txt",
+    ".scratch/durio-macos-v1/issues/58-pause-and-resume.md",
+    ".scratch/durio-macos-v1/issues/59-revoke-and-stop-tree.md",
+    ".scratch/durio-macos-v1/issues/62-version-bound-review.md",
+    ".scratch/durio-macos-v1/issues/63-checkpoint-restore.md"
+  ],
+  "allStagedContentEqualsIntegrationOriginal": true,
+  "baselineInputCount": 145,
+  "baselineInputHashesMatchMergedTree": true,
+  "migrationsAdded": 0,
+  "expectedHookScope": "documents only; integration divergence contains records only; pnpm check PASS from 88aeb5e8 reused"
+}

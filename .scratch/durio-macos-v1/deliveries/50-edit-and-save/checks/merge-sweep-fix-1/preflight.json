@@ -1,0 +1,47 @@
+{
+  "checkedAt": "2026-11-05T22:45:34.493909+00:00",
+  "ticket": {
+    "branch": "codex/p1-fix-50-sweep",
+    "head": "8ab803c04942f66411416069f1827e74644a07db",
+    "clean": true
+  },
+  "integration": {
+    "branch": "codex/p1-remaining",
+    "head": "8b6257ec3690c0546eadc13afc17e8700eef56e5",
+    "clean": true
+  },
+  "mergeTree": {
+    "exitCode": 0,
+    "tree": "7447b1e118318354d39ed305903134481f3b167e"
+  },
+  "baselineInputCount": 145,
+  "baselineInputHashesMatchCurrent": true,
+  "baselineTests": 61,
+  "sourceSHA256": "687775d9553eccf2e20007ec99c36ad8d4b09c10464eac575c747f7032161455",
+  "testSHA256": "51c870a0fdb0cadd65991a0184bb52eea12340e6476a95e4863c55d7a5d7d2ed",
+  "sharedCheckFiles": {
+    "AGENTS.md": "cd481ac4859aea8ef1b6db8b8b31898c0ca60dab7770f554d7e8d0e283c8d718",
+    "docs/agents/testing.md": "816d5c45934205fe1c4e50c127cca2844984a772e111d34dc9b7f8b5707eb171",
+    ".githooks/pre-commit": "8b504c663ac10df70420d2669e07a2b0dd2aca45f45b705e40d607fddead703d",
+    "scripts/agent-checks/pre-commit.mjs": "3f831d8a3558b1230a0ce462a928d12cf0ac42aa9d909b1c3b0cb00be3a3d798",
+    "scripts/agent-checks/documents.mjs": "356b3cf50895dd98506bb33cf57c16cbf92621eba5e0e6f18a4ba241f48bc8ac",
+    "scripts/agent-checks/evidence.mjs": "4afe582cb6364d6c48255ee193988e27420663a9246fad2d7b27bad5c1d71ff3",
+    "package.json": "d41a84169dddd5843322fc85e1893de521bdc6dde6a2cf5fad2f91b696d5f3b6",
+    "pnpm-lock.yaml": "2a2d0ad9a0437af284a29e38c4162da8a8ee675237872f2dea49a2870da1b7e1",
+    "pnpm-workspace.yaml": "db3807a16fa35ffa727ad171bebf96fe13f57d01550d78809ace0aec9e4bbe93",
+    ".prettierrc.json": "3fe5097c99332a687b34277b7e330b7cadd8de8bce1ce99281822f340adb4f3d",
+    "Cargo.toml": "5676594850d39d97763d1cd1ec8016b687fda494806a24d2e451f96bdd76dcf7",
+    "Cargo.lock": "f50ae0c02889ca99cd6b113a64e34a66f3631cb4ee6ef666dee92d0c739c63fa"
+  },
+  "hookBinding": {
+    "both": ".githooks",
+    "preCommitExecutable": true,
+    "pinnedNodeExecutable": true
+  },
+  "reusedCheck": {
+    "codeCommit": "88aeb5e840939cda643dd722d65546d55ba63807",
+    "originalLog": "/Users/nineofour/.codex/worktrees/durio-p1-fix-50-sweep/Durio-desktop/.scratch/durio-macos-v1/deliveries/50-edit-and-save/checks/sweep-fix-1/pre-commit-code.txt",
+    "sha256": "8df26709534f6773c39b59a3fbe864f89f9ab4be6462c23d92c40a2e418041ac",
+    "reason": "Integration divergence changes records only; all baseline input hashes and shared check files match current."
+  }
+}

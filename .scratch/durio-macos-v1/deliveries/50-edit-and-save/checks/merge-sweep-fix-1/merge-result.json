@@ -1,0 +1,50 @@
+{
+  "recordedAt": "2026-11-05T22:46:45.915494+00:00",
+  "mergeCommit": "67c1a0741df5466da7be82ed8e3ec9d592fd02d9",
+  "parents": [
+    "8ab803c04942f66411416069f1827e74644a07db",
+    "8b6257ec3690c0546eadc13afc17e8700eef56e5"
+  ],
+  "conflicts": [],
+  "migrationsAdded": 0,
+  "protocolChanges": 0,
+  "ticketState": "open; unchanged from ticket tip",
+  "productChangesComparedWithIntegration": [
+    "apps/desktop/src-tauri/src/editor/tests.rs"
+  ],
+  "ticketRecordsOutside50ChangedByMerger": false,
+  "integrationRecordBytesPreserved": true,
+  "mutationComparisons": {
+    "revalidated": 7,
+    "KILLED": 7,
+    "details": "comparisons.json"
+  },
+  "codeChecks": {
+    "reusedFrom": "88aeb5e840939cda643dd722d65546d55ba63807",
+    "command": "pnpm check",
+    "result": "PASS",
+    "reason": "145 baseline inputs and shared check files unchanged; opposite branch carries records only"
+  },
+  "mergeHook": {
+    "status": "PASS",
+    "documents": {
+      "status": "PASS",
+      "checked": [
+        ".scratch/durio-macos-v1/README.md",
+        ".scratch/durio-macos-v1/SYNC.md",
+        ".scratch/durio-macos-v1/issues/58-pause-and-resume.md",
+        ".scratch/durio-macos-v1/issues/59-revoke-and-stop-tree.md",
+        ".scratch/durio-macos-v1/issues/62-version-bound-review.md",
+        ".scratch/durio-macos-v1/issues/63-checkpoint-restore.md"
+      ],
+      "failed": [],
+      "excluded": [
+        ".scratch/durio-macos-v1/deliveries/p1-coordinator/72-native-incident/README.md",
+        ".scratch/durio-macos-v1/deliveries/p1-coordinator/group-probe-59/README.md"
+      ]
+    },
+    "checks": "documents only"
+  },
+  "hookRawOutput": "pre-commit.txt",
+  "scope": "No remote, mainline, real app/model/Keychain/signing/TCC/default data operations."
+}
