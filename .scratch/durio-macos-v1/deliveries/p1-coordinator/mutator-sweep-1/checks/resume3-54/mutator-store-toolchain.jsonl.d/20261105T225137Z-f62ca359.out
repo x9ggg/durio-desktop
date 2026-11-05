@@ -1,0 +1,95 @@
+
+running 157 tests
+..................................................................................ii... 87/157
+................................................ 135/157
+toolchain::tests::a_confirmed_selection_is_saved_with_its_identity_and_reads_back_after_a_restart --- FAILED
+toolchain::tests::a_failed_save_keeps_the_previous_registration --- FAILED
+.. 139/157
+toolchain::tests::a_registered_install_directory_that_was_replaced_is_reported --- FAILED
+toolchain::tests::a_registered_tool_that_can_no_longer_be_read_is_reported_with_the_error --- FAILED
+toolchain::tests::a_registered_command_that_now_leads_to_another_file_shows_where --- FAILED
+toolchain::tests::a_tool_replaced_at_the_same_path_or_changed_in_place_is_reported --- FAILED
+toolchain::tests::a_registered_tool_that_disappears_shows_missing_although_it_matched_before --- FAILED
+... 147/157
+toolchain::tests::confirming_again_replaces_the_whole_registration --- FAILED
+.... 152/157
+toolchain::tests::the_execution_basis_holds_only_the_registered_resources_command_line_tools_and_the_pnpm_lock --- FAILED
+. 154/157
+toolchain::tests::there_is_no_execution_basis_while_nothing_is_registered_or_a_tool_no_longer_matches --- FAILED
+toolchain::tests::without_pnpm_or_command_line_tools_the_basis_grants_neither --- FAILED
+.
+failures:
+
+---- toolchain::tests::a_confirmed_selection_is_saved_with_its_identity_and_reads_back_after_a_restart stdout ----
+
+thread 'toolchain::tests::a_confirmed_selection_is_saved_with_its_identity_and_reads_back_after_a_restart' (444329411) panicked at apps/desktop/src-tauri/src/toolchain/tests.rs:653:58:
+called `Result::unwrap()` on an `Err` value: Store { detail: "读取工具链登记失败：Invalid column type Text at index: 2, name: real_path" }
+
+---- toolchain::tests::a_failed_save_keeps_the_previous_registration stdout ----
+
+thread 'toolchain::tests::a_failed_save_keeps_the_previous_registration' (444329494) panicked at apps/desktop/src-tauri/src/toolchain/tests.rs:186:53:
+called `Result::unwrap()` on an `Err` value: Store { detail: "读取工具链登记失败：Invalid column type Text at index: 2, name: real_path" }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- toolchain::tests::a_registered_install_directory_that_was_replaced_is_reported stdout ----
+
+thread 'toolchain::tests::a_registered_install_directory_that_was_replaced_is_reported' (444330329) panicked at apps/desktop/src-tauri/src/toolchain/tests.rs:186:53:
+called `Result::unwrap()` on an `Err` value: Store { detail: "读取工具链登记失败：Invalid column type Text at index: 2, name: real_path" }
+
+---- toolchain::tests::a_registered_tool_that_can_no_longer_be_read_is_reported_with_the_error stdout ----
+
+thread 'toolchain::tests::a_registered_tool_that_can_no_longer_be_read_is_reported_with_the_error' (444330384) panicked at apps/desktop/src-tauri/src/toolchain/tests.rs:186:53:
+called `Result::unwrap()` on an `Err` value: Store { detail: "读取工具链登记失败：Invalid column type Text at index: 2, name: real_path" }
+
+---- toolchain::tests::a_registered_command_that_now_leads_to_another_file_shows_where stdout ----
+
+thread 'toolchain::tests::a_registered_command_that_now_leads_to_another_file_shows_where' (444330211) panicked at apps/desktop/src-tauri/src/toolchain/tests.rs:186:53:
+called `Result::unwrap()` on an `Err` value: Store { detail: "读取工具链登记失败：Invalid column type Text at index: 2, name: real_path" }
+
+---- toolchain::tests::a_tool_replaced_at_the_same_path_or_changed_in_place_is_reported stdout ----
+
+thread 'toolchain::tests::a_tool_replaced_at_the_same_path_or_changed_in_place_is_reported' (444331241) panicked at apps/desktop/src-tauri/src/toolchain/tests.rs:186:53:
+called `Result::unwrap()` on an `Err` value: Store { detail: "读取工具链登记失败：Invalid column type Text at index: 2, name: real_path" }
+
+---- toolchain::tests::a_registered_tool_that_disappears_shows_missing_although_it_matched_before stdout ----
+
+thread 'toolchain::tests::a_registered_tool_that_disappears_shows_missing_although_it_matched_before' (444331219) panicked at apps/desktop/src-tauri/src/toolchain/tests.rs:186:53:
+called `Result::unwrap()` on an `Err` value: Store { detail: "读取工具链登记失败：Invalid column type Text at index: 2, name: real_path" }
+
+---- toolchain::tests::confirming_again_replaces_the_whole_registration stdout ----
+
+thread 'toolchain::tests::confirming_again_replaces_the_whole_registration' (444332139) panicked at apps/desktop/src-tauri/src/toolchain/tests.rs:186:53:
+called `Result::unwrap()` on an `Err` value: Store { detail: "读取工具链登记失败：Invalid column type Text at index: 2, name: real_path" }
+
+---- toolchain::tests::the_execution_basis_holds_only_the_registered_resources_command_line_tools_and_the_pnpm_lock stdout ----
+
+thread 'toolchain::tests::the_execution_basis_holds_only_the_registered_resources_command_line_tools_and_the_pnpm_lock' (444333148) panicked at apps/desktop/src-tauri/src/toolchain/tests.rs:1009:6:
+called `Result::unwrap()` on an `Err` value: Store { detail: "读取工具链登记失败：Invalid column type Text at index: 2, name: real_path" }
+
+---- toolchain::tests::there_is_no_execution_basis_while_nothing_is_registered_or_a_tool_no_longer_matches stdout ----
+
+thread 'toolchain::tests::there_is_no_execution_basis_while_nothing_is_registered_or_a_tool_no_longer_matches' (444333847) panicked at apps/desktop/src-tauri/src/toolchain/tests.rs:186:53:
+called `Result::unwrap()` on an `Err` value: Store { detail: "读取工具链登记失败：Invalid column type Text at index: 2, name: real_path" }
+
+---- toolchain::tests::without_pnpm_or_command_line_tools_the_basis_grants_neither stdout ----
+
+thread 'toolchain::tests::without_pnpm_or_command_line_tools_the_basis_grants_neither' (444333871) panicked at apps/desktop/src-tauri/src/toolchain/tests.rs:186:53:
+called `Result::unwrap()` on an `Err` value: Store { detail: "读取工具链登记失败：Invalid column type Text at index: 2, name: real_path" }
+
+
+failures:
+    toolchain::tests::a_confirmed_selection_is_saved_with_its_identity_and_reads_back_after_a_restart
+    toolchain::tests::a_failed_save_keeps_the_previous_registration
+    toolchain::tests::a_registered_command_that_now_leads_to_another_file_shows_where
+    toolchain::tests::a_registered_install_directory_that_was_replaced_is_reported
+    toolchain::tests::a_registered_tool_that_can_no_longer_be_read_is_reported_with_the_error
+    toolchain::tests::a_registered_tool_that_disappears_shows_missing_although_it_matched_before
+    toolchain::tests::a_tool_replaced_at_the_same_path_or_changed_in_place_is_reported
+    toolchain::tests::confirming_again_replaces_the_whole_registration
+    toolchain::tests::the_execution_basis_holds_only_the_registered_resources_command_line_tools_and_the_pnpm_lock
+    toolchain::tests::there_is_no_execution_basis_while_nothing_is_registered_or_a_tool_no_longer_matches
+    toolchain::tests::without_pnpm_or_command_line_tools_the_basis_grants_neither
+
+test result: FAILED. 144 passed; 11 failed; 2 ignored; 0 measured; 543 filtered out; finished in 11.65s
+
+error: test failed, to rerun pass `-p durio-desktop --bin durio-desktop`

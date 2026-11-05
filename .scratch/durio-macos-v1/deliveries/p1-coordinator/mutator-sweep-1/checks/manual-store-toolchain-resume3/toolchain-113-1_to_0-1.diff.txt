@@ -1,0 +1,13 @@
+diff --git a/apps/desktop/src-tauri/src/store/toolchain.rs b/apps/desktop/src-tauri/src/store/toolchain.rs
+index 7792863d..08197629 100644
+--- a/apps/desktop/src-tauri/src/store/toolchain.rs
++++ b/apps/desktop/src-tauri/src/store/toolchain.rs
+@@ -110,7 +110,7 @@ fn file_identity(row: &rusqlite::Row<'_>, first: usize) -> rusqlite::Result<File
+ fn tool_row(row: &rusqlite::Row<'_>) -> rusqlite::Result<(Inspected, i64)> {
+     let tool = Inspected {
+         kind: parse(0, row.get(0)?)?,
+-        command: row.get(1)?,
++        command: row.get(0)?,
+         real_path: row.get(2)?,
+         source: parse(3, row.get(3)?)?,
+         file: file_identity(row, 4)?,

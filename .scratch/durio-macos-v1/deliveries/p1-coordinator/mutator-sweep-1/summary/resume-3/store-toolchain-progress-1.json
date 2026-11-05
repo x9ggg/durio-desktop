@@ -1,0 +1,266 @@
+{
+  "raw": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/resume3-54/mutator-store-toolchain.txt",
+  "raw_sha256": "ac593e5fcc916ab97fea89af4db257104babbaa69eab3f870460ad1dc71bdbbb",
+  "head": "f94cb3d255d7542d817950b3c2ed0900ba9aea18",
+  "product_candidate": "1d17fb81",
+  "file": "apps/desktop/src-tauri/src/store/toolchain.rs",
+  "tickets": [
+    "54"
+  ],
+  "selected_count": 9,
+  "baseline": {
+    "id": "20261105T224855Z-5b036153",
+    "verdict": "PASS",
+    "passed": 155,
+    "failed": 0,
+    "failedTests": [],
+    "output": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/resume3-54/mutator-store-toolchain.jsonl.d/20261105T224855Z-5b036153.out",
+    "end": {
+      "event": "end",
+      "id": "20261105T224855Z-5b036153",
+      "seconds": 13.719875790993683,
+      "rc": 0,
+      "timed_out": false,
+      "output_sha256": "c78c21c31e2e540e5b83c9b75014b79e3a41acc0bf7121990928db33e3133d58"
+    }
+  },
+  "batch_finished": false,
+  "blocked": false,
+  "runs": [
+    {
+      "id": "20261105T224910Z-f6ed9068",
+      "verdict": "TEST_FAILED",
+      "passed": 144,
+      "failed": 11,
+      "failedTests": [
+        "toolchain::tests::a_failed_save_keeps_the_previous_registration",
+        "toolchain::tests::a_confirmed_selection_is_saved_with_its_identity_and_reads_back_after_a_restart",
+        "toolchain::tests::a_registered_install_directory_that_was_replaced_is_reported",
+        "toolchain::tests::a_registered_command_that_now_leads_to_another_file_shows_where",
+        "toolchain::tests::a_registered_tool_that_can_no_longer_be_read_is_reported_with_the_error",
+        "toolchain::tests::a_registered_tool_that_disappears_shows_missing_although_it_matched_before",
+        "toolchain::tests::a_tool_replaced_at_the_same_path_or_changed_in_place_is_reported",
+        "toolchain::tests::confirming_again_replaces_the_whole_registration",
+        "toolchain::tests::the_execution_basis_holds_only_the_registered_resources_command_line_tools_and_the_pnpm_lock",
+        "toolchain::tests::there_is_no_execution_basis_while_nothing_is_registered_or_a_tool_no_longer_matches",
+        "toolchain::tests::without_pnpm_or_command_line_tools_the_basis_grants_neither"
+      ],
+      "output": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/resume3-54/mutator-store-toolchain.jsonl.d/20261105T224910Z-f6ed9068.out",
+      "end": {
+        "event": "end",
+        "id": "20261105T224910Z-f6ed9068",
+        "seconds": 34.31183320900891,
+        "rc": 101,
+        "timed_out": false,
+        "output_sha256": "318bda30f327cef2bcb7c0346d2a6d6f361aaa2dbf351cea759f0726d2e70c49"
+      },
+      "ticket": "54",
+      "line": 86,
+      "desc": "0 -> 1",
+      "nth": 1,
+      "function": "toolchain_resources",
+      "diff": "--- /Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/apps/desktop/src-tauri/src/store/toolchain.rs\n+++ /Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutation-workers/run-c4524803-68dc-49a3-9ac6-d09e037e2238/worker-0/apps/desktop/src-tauri/src/store/toolchain.rs\n@@ -86 +86 @@\n-            .query_map([kind], |row| Ok((row.get(0)?, object(row, 1)?)))?\n+            .query_map([kind], |row| Ok((row.get(1)?, object(row, 1)?)))?\n"
+    },
+    {
+      "id": "20261105T224944Z-ca5cc499",
+      "verdict": "TEST_FAILED",
+      "passed": 144,
+      "failed": 11,
+      "failedTests": [
+        "toolchain::tests::a_failed_save_keeps_the_previous_registration",
+        "toolchain::tests::a_confirmed_selection_is_saved_with_its_identity_and_reads_back_after_a_restart",
+        "toolchain::tests::a_registered_command_that_now_leads_to_another_file_shows_where",
+        "toolchain::tests::a_registered_install_directory_that_was_replaced_is_reported",
+        "toolchain::tests::a_registered_tool_that_can_no_longer_be_read_is_reported_with_the_error",
+        "toolchain::tests::a_registered_tool_that_disappears_shows_missing_although_it_matched_before",
+        "toolchain::tests::a_tool_replaced_at_the_same_path_or_changed_in_place_is_reported",
+        "toolchain::tests::confirming_again_replaces_the_whole_registration",
+        "toolchain::tests::the_execution_basis_holds_only_the_registered_resources_command_line_tools_and_the_pnpm_lock",
+        "toolchain::tests::without_pnpm_or_command_line_tools_the_basis_grants_neither",
+        "toolchain::tests::there_is_no_execution_basis_while_nothing_is_registered_or_a_tool_no_longer_matches"
+      ],
+      "output": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/resume3-54/mutator-store-toolchain.jsonl.d/20261105T224944Z-ca5cc499.out",
+      "end": {
+        "event": "end",
+        "id": "20261105T224944Z-ca5cc499",
+        "seconds": 46.6509410419967,
+        "rc": 101,
+        "timed_out": false,
+        "output_sha256": "8aa7caa7c245952bc3be433d0160d6578ea4448753a997613350d6526f40ea6f"
+      },
+      "ticket": "54",
+      "line": 86,
+      "desc": "1 -> 0",
+      "nth": 1,
+      "function": "toolchain_resources",
+      "diff": "--- /Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/apps/desktop/src-tauri/src/store/toolchain.rs\n+++ /Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutation-workers/run-c4524803-68dc-49a3-9ac6-d09e037e2238/worker-0/apps/desktop/src-tauri/src/store/toolchain.rs\n@@ -86 +86 @@\n-            .query_map([kind], |row| Ok((row.get(0)?, object(row, 1)?)))?\n+            .query_map([kind], |row| Ok((row.get(0)?, object(row, 0)?)))?\n"
+    },
+    {
+      "id": "20261105T225031Z-046b17f6",
+      "verdict": "TEST_FAILED",
+      "passed": 144,
+      "failed": 11,
+      "failedTests": [
+        "toolchain::tests::a_confirmed_selection_is_saved_with_its_identity_and_reads_back_after_a_restart",
+        "toolchain::tests::a_failed_save_keeps_the_previous_registration",
+        "toolchain::tests::a_registered_command_that_now_leads_to_another_file_shows_where",
+        "toolchain::tests::a_registered_install_directory_that_was_replaced_is_reported",
+        "toolchain::tests::a_registered_tool_that_can_no_longer_be_read_is_reported_with_the_error",
+        "toolchain::tests::a_registered_tool_that_disappears_shows_missing_although_it_matched_before",
+        "toolchain::tests::a_tool_replaced_at_the_same_path_or_changed_in_place_is_reported",
+        "toolchain::tests::confirming_again_replaces_the_whole_registration",
+        "toolchain::tests::the_execution_basis_holds_only_the_registered_resources_command_line_tools_and_the_pnpm_lock",
+        "toolchain::tests::there_is_no_execution_basis_while_nothing_is_registered_or_a_tool_no_longer_matches",
+        "toolchain::tests::without_pnpm_or_command_line_tools_the_basis_grants_neither"
+      ],
+      "output": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/resume3-54/mutator-store-toolchain.jsonl.d/20261105T225031Z-046b17f6.out",
+      "end": {
+        "event": "end",
+        "id": "20261105T225031Z-046b17f6",
+        "seconds": 33.35260850004852,
+        "rc": 101,
+        "timed_out": false,
+        "output_sha256": "f6d1bbedf7ba3ffcd5af7cca7d5419498395802bae14ecec2ef5f5331caa3966"
+      },
+      "ticket": "54",
+      "line": 93,
+      "desc": "+ -> -",
+      "nth": 1,
+      "function": "object",
+      "diff": "--- /Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/apps/desktop/src-tauri/src/store/toolchain.rs\n+++ /Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutation-workers/run-c4524803-68dc-49a3-9ac6-d09e037e2238/worker-0/apps/desktop/src-tauri/src/store/toolchain.rs\n@@ -93 +93 @@\n-    let object: i64 = row.get(first + 1)?;\n+    let object: i64 = row.get(first - 1)?;\n"
+    },
+    {
+      "id": "20261105T225104Z-7a2ed169",
+      "verdict": "TEST_FAILED",
+      "passed": 144,
+      "failed": 11,
+      "failedTests": [
+        "toolchain::tests::a_confirmed_selection_is_saved_with_its_identity_and_reads_back_after_a_restart",
+        "toolchain::tests::a_failed_save_keeps_the_previous_registration",
+        "toolchain::tests::a_registered_install_directory_that_was_replaced_is_reported",
+        "toolchain::tests::a_registered_command_that_now_leads_to_another_file_shows_where",
+        "toolchain::tests::a_registered_tool_that_can_no_longer_be_read_is_reported_with_the_error",
+        "toolchain::tests::a_tool_replaced_at_the_same_path_or_changed_in_place_is_reported",
+        "toolchain::tests::a_registered_tool_that_disappears_shows_missing_although_it_matched_before",
+        "toolchain::tests::confirming_again_replaces_the_whole_registration",
+        "toolchain::tests::the_execution_basis_holds_only_the_registered_resources_command_line_tools_and_the_pnpm_lock",
+        "toolchain::tests::there_is_no_execution_basis_while_nothing_is_registered_or_a_tool_no_longer_matches",
+        "toolchain::tests::without_pnpm_or_command_line_tools_the_basis_grants_neither"
+      ],
+      "output": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/resume3-54/mutator-store-toolchain.jsonl.d/20261105T225104Z-7a2ed169.out",
+      "end": {
+        "event": "end",
+        "id": "20261105T225104Z-7a2ed169",
+        "seconds": 32.70137720904313,
+        "rc": 101,
+        "timed_out": false,
+        "output_sha256": "72a589f8261289167dddb1472a24a09421cee1afae2a2ad2bf42da035d6dc340"
+      },
+      "ticket": "54",
+      "line": 93,
+      "desc": "1 -> 0",
+      "nth": 1,
+      "function": "object",
+      "diff": "--- /Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/apps/desktop/src-tauri/src/store/toolchain.rs\n+++ /Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutation-workers/run-c4524803-68dc-49a3-9ac6-d09e037e2238/worker-0/apps/desktop/src-tauri/src/store/toolchain.rs\n@@ -93 +93 @@\n-    let object: i64 = row.get(first + 1)?;\n+    let object: i64 = row.get(first + 0)?;\n"
+    },
+    {
+      "id": "20261105T225137Z-f62ca359",
+      "verdict": "TEST_FAILED",
+      "passed": 144,
+      "failed": 11,
+      "failedTests": [
+        "toolchain::tests::a_confirmed_selection_is_saved_with_its_identity_and_reads_back_after_a_restart",
+        "toolchain::tests::a_failed_save_keeps_the_previous_registration",
+        "toolchain::tests::a_registered_install_directory_that_was_replaced_is_reported",
+        "toolchain::tests::a_registered_tool_that_can_no_longer_be_read_is_reported_with_the_error",
+        "toolchain::tests::a_registered_command_that_now_leads_to_another_file_shows_where",
+        "toolchain::tests::a_tool_replaced_at_the_same_path_or_changed_in_place_is_reported",
+        "toolchain::tests::a_registered_tool_that_disappears_shows_missing_although_it_matched_before",
+        "toolchain::tests::confirming_again_replaces_the_whole_registration",
+        "toolchain::tests::the_execution_basis_holds_only_the_registered_resources_command_line_tools_and_the_pnpm_lock",
+        "toolchain::tests::there_is_no_execution_basis_while_nothing_is_registered_or_a_tool_no_longer_matches",
+        "toolchain::tests::without_pnpm_or_command_line_tools_the_basis_grants_neither"
+      ],
+      "output": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/resume3-54/mutator-store-toolchain.jsonl.d/20261105T225137Z-f62ca359.out",
+      "end": {
+        "event": "end",
+        "id": "20261105T225137Z-f62ca359",
+        "seconds": 32.68326550000347,
+        "rc": 101,
+        "timed_out": false,
+        "output_sha256": "58d849821047d98b4a0bf16c8e86571b62d141ac0218fd9fdaabaebd4e9b26f4"
+      },
+      "ticket": "54",
+      "line": 102,
+      "desc": "+ -> -",
+      "nth": 1,
+      "function": "file_identity",
+      "diff": "--- /Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/apps/desktop/src-tauri/src/store/toolchain.rs\n+++ /Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutation-workers/run-c4524803-68dc-49a3-9ac6-d09e037e2238/worker-0/apps/desktop/src-tauri/src/store/toolchain.rs\n@@ -102 +102 @@\n-    let size: i64 = row.get(first + 2)?;\n+    let size: i64 = row.get(first - 2)?;\n"
+    },
+    {
+      "id": "20261105T225209Z-9d41c106",
+      "verdict": "TEST_FAILED",
+      "passed": 144,
+      "failed": 11,
+      "failedTests": [
+        "toolchain::tests::a_confirmed_selection_is_saved_with_its_identity_and_reads_back_after_a_restart",
+        "toolchain::tests::a_failed_save_keeps_the_previous_registration",
+        "toolchain::tests::a_registered_command_that_now_leads_to_another_file_shows_where",
+        "toolchain::tests::a_registered_install_directory_that_was_replaced_is_reported",
+        "toolchain::tests::a_registered_tool_that_can_no_longer_be_read_is_reported_with_the_error",
+        "toolchain::tests::a_registered_tool_that_disappears_shows_missing_although_it_matched_before",
+        "toolchain::tests::a_tool_replaced_at_the_same_path_or_changed_in_place_is_reported",
+        "toolchain::tests::confirming_again_replaces_the_whole_registration",
+        "toolchain::tests::the_execution_basis_holds_only_the_registered_resources_command_line_tools_and_the_pnpm_lock",
+        "toolchain::tests::there_is_no_execution_basis_while_nothing_is_registered_or_a_tool_no_longer_matches",
+        "toolchain::tests::without_pnpm_or_command_line_tools_the_basis_grants_neither"
+      ],
+      "output": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/resume3-54/mutator-store-toolchain.jsonl.d/20261105T225209Z-9d41c106.out",
+      "end": {
+        "event": "end",
+        "id": "20261105T225209Z-9d41c106",
+        "seconds": 32.018475000048056,
+        "rc": 101,
+        "timed_out": false,
+        "output_sha256": "441f38e3e48850999c0ebad02e540a43b3163fa700c1640ad27a555a879f941b"
+      },
+      "ticket": "54",
+      "line": 106,
+      "desc": "+ -> -",
+      "nth": 1,
+      "function": "file_identity",
+      "diff": "--- /Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/apps/desktop/src-tauri/src/store/toolchain.rs\n+++ /Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutation-workers/run-c4524803-68dc-49a3-9ac6-d09e037e2238/worker-0/apps/desktop/src-tauri/src/store/toolchain.rs\n@@ -106 +106 @@\n-        modified_ns: row.get(first + 3)?,\n+        modified_ns: row.get(first - 3)?,\n"
+    },
+    {
+      "id": "20261105T225241Z-8a508881",
+      "verdict": "RUNNING",
+      "passed": 0,
+      "failed": 0,
+      "failedTests": [],
+      "output": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/resume3-54/mutator-store-toolchain.jsonl.d/20261105T225241Z-8a508881.out",
+      "end": null,
+      "ticket": "54",
+      "line": 112,
+      "desc": "0 -> 1",
+      "nth": 1,
+      "function": "tool_row",
+      "diff": "--- /Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/apps/desktop/src-tauri/src/store/toolchain.rs\n+++ /Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutation-workers/run-c4524803-68dc-49a3-9ac6-d09e037e2238/worker-0/apps/desktop/src-tauri/src/store/toolchain.rs\n@@ -112 +112 @@\n-        kind: parse(0, row.get(0)?)?,\n+        kind: parse(1, row.get(0)?)?,\n"
+    }
+  ],
+  "not_started": [
+    {
+      "ticket": "54",
+      "line": 112,
+      "desc": "0 -> 1",
+      "nth": 2,
+      "function": "tool_row"
+    },
+    {
+      "ticket": "54",
+      "line": 113,
+      "desc": "1 -> 0",
+      "nth": 1,
+      "function": "tool_row"
+    }
+  ]
+}

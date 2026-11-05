@@ -1,0 +1,13 @@
+diff --git a/apps/desktop/src-tauri/src/store/toolchain.rs b/apps/desktop/src-tauri/src/store/toolchain.rs
+index 7792863d..a9f88676 100644
+--- a/apps/desktop/src-tauri/src/store/toolchain.rs
++++ b/apps/desktop/src-tauri/src/store/toolchain.rs
+@@ -83,7 +83,7 @@ impl CoreStore {
+                 "SELECT path, dir_volume, dir_object FROM toolchain_resource
+                  WHERE kind = ?1 ORDER BY position",
+             )?
+-            .query_map([kind], |row| Ok((row.get(0)?, object(row, 1)?)))?
++            .query_map([kind], |row| Ok((row.get(1)?, object(row, 1)?)))?
+             .collect()
+     }
+ }
