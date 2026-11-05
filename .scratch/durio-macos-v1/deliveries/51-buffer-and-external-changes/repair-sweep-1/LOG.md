@@ -21,3 +21,4 @@
 - 第二次同暂存树 hook 完整 `pnpm check` PASS，代码提交 `17f1f7cc9b65d686f88c97b2b32553e64daf1ac5`。宿主 695 passed / 0 failed / 15 ignored，前端 320、Gateway 48、工具夹具 106，其他 Rust workspace 检查通过；首次失败的 Gateway 用例这次完整检查通过。
 - 最后曾在自有 `crates/platform` cwd 查到 PID 34019（PPID 1、uid 501、sleep 60）；按原身份再次核对前已自然退出，`orphan-individual-term.json` 记录 signal=null，无清理信号。再次全范围审计为 0；保留第一份发现与最终零孤儿记录，不覆盖旧结果。
 - 只更新责任票 51 与本票 repair-sweep-1 交付目录，补齐逐验收项、原始失败、工具结论和适用限制；State 保持 open，Assignee 保留，等待协调者整合复核。不改 README／SYNC、其他票或父规格，不推送，不添加伪造 coauthor。
+- 归档暂存差异检查提示原始 stdout 的末尾空行与 unified diff 的上下文空格；这些属于要求原字节保存的证据，未清洗或改写。此前五个产品／测试文件及维护票 51 的差异检查通过，记录提交的 docs hook 通过。另将票内表格的逻辑或记法写成文字，避免转义影响显示。
