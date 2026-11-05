@@ -3,15 +3,16 @@
 ID: 75
 Type: task
 Status: ready-for-agent
-State: open
-Assignee: Claude Code 本地会话（2026-11-06 起由 P1 剩余票协调者派发 implementer 子 agent；分支 codex/p1-75-usage-cost-and-results，自集成分支 codex/p1-remaining 认领提交起）
+State: closed
+Resolution: completed（协调者核对通过，本地关闭）
+Assignee: none
 Blocked by: 68, 71
 Parent: 47
 Stage: P1
 GitHub: none
 GitHub last known: not-created
-Sync: pending（仅本地发布；恢复后按真实映射同步正文、父子及阻塞关系）
-Updated: 2026-11-06（HITL 裁定 Q1–Q3 A 已实施）
+Sync: pending（恢复后同步交付、依赖和本地关闭记录）
+Updated: 2026-11-06（集成分支已快进，协调者核对后本地关闭）
 
 父规格：[47：P1 创建并运行](47-p1-create-and-run.md)。沿用其已确认范围、领域契约、验证规则与授权边界；编号为本地编号。
 
@@ -183,6 +184,20 @@ Implementation commits（续）：
 - 协议新增 `PriceRule`、`ExchangeRate`、`PriceBook`、`NewPriceRule`、`NewExchangeRate`、`PriceBookAnswer`，都在 `crates/protocol/src/app.rs`。它们是 Tauri 视图类型，不是控制帧，`PROTOCOL_VERSION` 保持 11。
 - 新增 Tauri 命令 `price_book`、`save_price_rule`、`save_exchange_rate`。
 - 可能与并行票冲突的文件：`store.rs`（迁移末尾）、`host.rs`（`prices` 字段，3 行）、`main.rs`（三个命令）、`RunsPanel.tsx`（`usePriceBook`、`AttemptCard` 的费用行）、`ModelServicePanel.tsx`（1 行），以及 `store/{batches,pauses,turns,verification}/tests.rs` 的旧库夹具（各 1 行）。
+
+## Closeout record（2026-11-06，本地关闭）
+
+集成分支从 `056f99be` 快进到 `1d17fb81b577c2037f75a1b58d2f0882b292b362`。代码提交为 `0a5c33f4` 和 `0c7be74b`。原有 32 条迁移保留，价格和汇率为第 33 条，控制协议 v11。
+
+| 验收项        | 协调者复核的证据                                                                                                                       |
+| ------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| 1 用量与费用  | `green-usage-ui`、`green-cost-ui-2`、`green-usage-cost-ui`。原生 `hitl-1` 显示两个 Run 按各自发送时有效的价格计价，合计 USD 0.000078。 |
+| 2 可选换算    | `hitl-2` 和 `hitl-3` 将原额、汇率版本与 CNY 参考估算并列；相应测试覆盖缺汇率。                                                         |
+| 3 Task 结果率 | `green-results-rust`、`green-results-ui` 和 `hitl-4`。确认必需条目后显示 1 / 1，另有待验证和缺口用例。                                 |
+| 4 迟到与改价  | 71 的迟到报告单列，`green-usage-ui` 验证无重复累计；`hitl-3` 保留 v1 依据并显示 v2 修订提示；`hitl-ax-5` 记录回溯生效的修订被拒。      |
+| 5 边界        | `green-price-book-rust`、`green-cost-ui-2` 及上述分母用例覆盖真实零、缺失、价格修订、换算与多 Run。                                    |
+
+原始结果见[交付目录](../deliveries/75-usage-cost-and-results/)。Merger 核对了 28 份 receipt 的产物哈希。`checks/pre-commit-3.txt` 的 `pnpm check` 通过，暂存树与最终代码提交一致；后续提交仅含交付材料。保留旧库夹具首次失败和首次原生启动缺监督器的记录。原生观察使用隔离数据、debug 构建和本机假上游。最终评审仍需核对同名服务的价格范围、需求条目显示及上文列出的既有指标。票 76 的另一前置仍为 74。
 
 ## Comments
 

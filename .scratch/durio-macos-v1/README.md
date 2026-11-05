@@ -1,19 +1,19 @@
 # durio macOS 初版本地进度跟踪
 
-更新时间：2026-11-03。GitHub 尚未同步；本地编号不预占远端编号。
+更新时间：2026-11-06。GitHub 尚未同步；本地编号不预占远端编号。
 
 ## 当前状态
 
 | 项目           | 当前事实与入口                                                                                                                                                                                                                                                                                                                    |
 | -------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | 产品阶段       | P0 子票 43–46 与 P1 票 48／49 已本地接受关闭；父规格 42／47 保持开放。                                                                                                                                                                                                                                                            |
-| 下一项产品工作 | 50–64、68 已本地关闭；67 重开待变异补测；69 A 已执行通过、B 待再次授权；65 方案 A 实施中断待接手；76 方案已按用户裁定修订（`deliveries/76-p1-stage-acceptance/plan/`），真实动作待 74 候选与授权。                                                                                                                                |
+| 下一项产品工作 | 50–71、75 已本地关闭；72 续做崩溃恢复核对，73 待 72、74 待 73。76 已有[阶段验证方案](deliveries/76-p1-stage-acceptance/plan/README.md)，待 74 候选与具体授权。                                                                                                                                                                    |
 | 规范与范围     | P1 基线 `ea2f5b47`；[票 40 现行收口](issues/40-scope-and-acceptance-consolidation.md#answer) → [责任票](map.md) → [P1 规格](issues/47-p1-create-and-run.md)；既有 18 行验收不变                                                                                                                                                   |
 | 工作区         | P1 剩余票集成分支 `codex/p1-remaining`，独立 worktree `/Users/nineofour/.codex/worktrees/durio-p1-remaining/Durio-desktop`，基线 `d8b8edea`（48／49 已接受整合）；每票独立分支／worktree，经 merger 串行合入。48／49 来源与原工作区保留。                                                                                         |
 | 环境工具       | retro 已本地提交 `048e195a`；[维护记录](../retro-2026-11-03/README.md)及[本地提交说明](../retro-2026-11-03/local-commit.md)保留检查、失败、限制和安装快照                                                                                                                                                                         |
-| 负责人         | 票 65、67、69 由本地协调会话认领；其他票按逐票元数据。                                                                                                                                                                                                                                                                            |
+| 负责人         | 72 由 P1 协调者与专属 implementer 续做；历史 Rust 变异在独立 sweep worktree 复核。                                                                                                                                                                                                                                                |
 | 授权           | 2026-11-03 用户授权 50–76 的实现、本地提交与子分支／集成分支本地合并，50–75 满足条件后可本地关闭；不推送、不合并主线、不写 GitHub；真实 OpenDesign、Keychain、证书／签名、TCC 调整须按具体方案另行授权；47 与 76 的接受和关闭交用户。                                                                                             |
-| 下一步         | 按依赖图推进前沿；每票合入后更新本表与 SYNC。                                                                                                                                                                                                                                                                                     |
+| 下一步         | 核对 72 原生重启、身份不明进程的处理与变异复核结果；按责任票前置继续 73、74、76。                                                                                                                                                                                                                                                 |
 | 原始证据       | [票 43](issues/43-desktop-gateway-connection.md)、[44 收尾](issues/44-pi-reply-and-trace.md)、[45 收尾](issues/45-host-shell-tool-roundtrip.md#closeout-record2026-11-02本地接受与关闭)、[46 收尾](issues/46-opendesign-p0-acceptance.md#closeout-record2026-11-03本地接受与关闭)；各轮失败、评审、候选与限制仍在责任票／交付目录 |
 | 同步与历史     | [SYNC](SYNC.md)、[导入说明](IMPORT.md)、[决策地图](map.md)；本地完成不代表远端发布                                                                                                                                                                                                                                                |
 
@@ -67,10 +67,10 @@
 | [72：崩溃后核对活动并明确恢复](issues/72-crash-reconciliation.md)                | [66](issues/66-background-job-handoff.md)、[71](issues/71-history-and-trace.md)                                         | 核对已接受操作、进程、授权和未知效果；先落实停止意图，重建须用户明确继续，不自动重放副作用。                                                                                                     |
 | [73：关窗继续与协调退出](issues/73-window-and-quit.md)                           | [72](issues/72-crash-reconciliation.md)                                                                                 | 重开窗口恢复真实视图；退出协调缓冲、Run、终端和后台作业，强退留下可核对记录。                                                                                                                    |
 | [74：交付可双击的 Tier A 开发构建](issues/74-tier-a-development-build.md)        | [73](issues/73-window-and-quit.md)                                                                                      | 打包运行时及界面资产，完成启动诊断、二次启动聚焦；验证稳定签名重建后的 Keychain／TCC 行为。                                                                                                      |
-| [75：展示有来源的费用与结果率](issues/75-usage-cost-and-results.md)              | [68](issues/68-verification-and-bounded-repair.md)、[71](issues/71-history-and-trace.md)                                | 参考价格、换算和用量保留来源与未知；Task 结果率使用 Verification 及明确分母。                                                                                                                    |
+| [75：展示有来源的费用与结果率](issues/75-usage-cost-and-results.md)              | [68](issues/68-verification-and-bounded-repair.md)、[71](issues/71-history-and-trace.md)                                | **本地 closed／completed**（集成 `1d17fb81`，迁移第 33 条）；已验证按发送时刻计价、汇率并列和 Task 结果率。                                                                                      |
 | [76：完成 P1 固定样本与阶段验收](issues/76-p1-stage-acceptance.md)               | [74](issues/74-tier-a-development-build.md)、[75](issues/75-usage-cost-and-results.md)                                  | 以具体构建完成空目录生成待办应用、安装、测试、构建、运行、实际操作、审阅恢复与请求查询，汇总既有 18 行门槛。                                                                                     |
 
-票 48／49 已完成本地接受与关闭，依赖边保留用于追溯；后续票须核对其余前置、实际候选与独立开工授权，本轮不启动票 50。终票 76 经传递依赖覆盖其余 28 张票。两票关闭不宣告 P1 阶段或既有 18 行验收整体通过；未推送、未写 GitHub。
+票 48／49 已完成本地接受与关闭，依赖边保留用于追溯；50–76 按 2026-11-03 的续做授权和各票前置推进。终票 76 经传递依赖覆盖其余 28 张票。两票关闭不宣告 P1 阶段或既有 18 行验收整体通过；未推送、未写 GitHub。
 
 ### 既有 18 行验收的子票覆盖
 
