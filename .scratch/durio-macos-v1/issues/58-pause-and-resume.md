@@ -3,15 +3,16 @@
 ID: 58
 Type: task
 Status: ready-for-agent
-State: open
-Assignee: P1 协调者与票 58 修复 implementer（codex/p1-fix-58-sweep）
+State: closed
+Resolution: completed（重开修复整合后再次本地关闭）
+Assignee: none
 Blocked by: 57
 Parent: 47
 Stage: P1
 GitHub: none
 GitHub last known: not-created
-Sync: pending（同步原关闭记录、新复核结果及重开状态）
-Updated: 2026-11-06（重开补测与 10 个争议位点复核；保留 1 个诊断变异存活）
+Sync: pending（保留原关闭、重开及本轮再次关闭事实）
+Updated: 2026-11-06（重开修复经整合核对，再次关闭）
 Implementation commits: 1debd1c2, 57f8de58, 5159b4ec；记录见本票 Delivery record 与 Reopen validation 所在 docs 提交
 
 父规格：[47：P1 创建并运行](47-p1-create-and-run.md)。沿用其已确认范围、领域契约、验证规则与授权边界；编号为本地编号。
@@ -110,3 +111,10 @@ TDD 偏差、首次失败（原生首击崩溃）与限制见 README「偏差、
 - [合并核验](../deliveries/58-pause-and-resume/checks/merge-reopen-1/README.md)：合并后暂停／暂停存储／编辑器定向检查 58 passed／2 ignored、11 个预期目标全命中；正常产品 hook 的 `pnpm check` PASS（desktop Rust 693 passed／15 ignored），原始输出和暂存树身份已归档。沿用仍适用的原生与自动证据，没有新原生或 Tier A 结论。
 - 原始 10 个争议变异重新 compare 为 **9 KILLED、1 SURVIVED**，逐项从当前源码重建的变异哈希均匹配原实际运行。唯一 `store/pauses.rs:52` 数值差异保留为质量残余；当前用户路径在同一核心库锁内先检查回执，不观察该冲突错误数字，因此本次不另列用户验收行为缺口。CoreStore 错误载荷仍可被直接观察，未来调用者不作等价承诺，不声称全部杀死；**State 保持 open，Assignee 保留**，契约边界交协调者裁定。
 - hook 后本树唯一孤儿 `sleep 60` 已核对 PID 77810、启动时间与 cwd，仅向该 PID TERM；未操作其他树进程或 `durio-probe.sh`。没有真实模型、默认开发数据、Keychain、签名或 TCC 操作，未推远端或合主线。
+
+## Closeout record（2026-11-06，重开后再次本地关闭）
+
+`5159b4ec` 补测，分支交付 `1072151c`；合并 `db68dea6` 后的集成记录为 `b7e6d1f9`。已有暂停逻辑未改变。测试通过真实暂停入口验证空键、超长键、最大合法键和再次暂停，用可终止的观察证明等待任务的完成／待定状态。原 6 个存活和 4 个被误标为 KILLED 的超时均有逐点手工对照。[修复报告](../deliveries/58-pause-and-resume/reopen-2026-11-06/README.md)。
+
+- 9 个变异由有效行为断言杀死，含原 4 个超时；另一个仍存活。它只把直接调用核心库时的 `StatementChangedRows(0)` 诊断计数改成 1，事务拒绝并回滚。本次核对确认生产入口在同一个核心库锁内已先查回执，当前票的用户路径不能观察到该计数差异；未来加入直接调用者需要重新判断。这一项作为诊断质量残余保留。
+- Merger 复核了全部 10 份比较，定向合并检查 58 项通过、2 项默认忽略；实际合并 hook 的 `pnpm check` 通过，其中 desktop Rust 693 项通过、15 项默认忽略。沿用相同产品行为的既有原生证据。原关闭、首次失败及 INVALID 对照保留。[合并核对](../deliveries/58-pause-and-resume/checks/merge-reopen-1/README.md)。
