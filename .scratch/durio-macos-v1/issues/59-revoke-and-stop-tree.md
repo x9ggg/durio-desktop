@@ -4,7 +4,7 @@ ID: 59
 Type: task
 Status: ready-for-agent
 State: open
-Assignee: none
+Assignee: P1 协调者与票 59 修复 implementer（codex/p1-fix-59-sweep）
 Blocked by: 57
 Parent: 47
 Stage: P1
@@ -101,3 +101,5 @@ README 限制里「停止后暂停记录保持到 Run 结束、界面仍显示�
 - 2026-11-04：协调者核对第二处回归修复后**再次关闭**（closed／completed，清除认领）：`c93ea168` 经合并 `5e6f79db` 并入集成分支（`5c0f6882`），合并提交 pre-commit `pnpm check` PASS，合并树 `cargo test --workspace` 0 失败（`deliveries/p1-fix-flakes-2/checks/merge-1/`）。merger 核对票 64 新路径无同类「握手 × 停止」无 `biased` 的 `select!`；另记两点交最终评审判断：监督器 `collect` 中组长退出与停止请求同时可见时 `requested` 随机（两事件同时发生，实际退出状态照实记录）；终端实例 `begin()` 握手期间到达的停止答复「不在运行」，实例随后进入运行。
 
 - 2026-11-06：协调者在固定产品 `0280ecfd` 的隔离副本复用了 `Stubborn` 平台夹具。首次成员列表短暂为空，探测返回 PermissionDenied，随后列表中仍有运行成员 43；没有发出任何信号，真实 `stop_group` 却返回 `Collected { forced: false }`。新测试预期未确认，RED 实际命中此断言；证据见 `deliveries/p1-coordinator/group-probe-59/`。这是产品逻辑的合成复现，没有向真实进程发信号。另需判定原 sweep 的四个存活、两处编译失败和一处超时。处理临时僵尸时须区分已知退出与无法确认，避免误放行 Workspace 或误杀其他进程。 原交付与 Closeout 保留。补测通过且整合核对后再关闭。
+
+- 2026-11-06：前置 57 已关闭，按 [首次 RED](../deliveries/p1-coordinator/group-probe-59/README.md) 和修正口径 sweep 新认领；检查实际权限拒绝与仅剩已退出成员的区别。

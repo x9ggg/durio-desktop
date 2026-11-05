@@ -1,0 +1,79 @@
+{
+  "basis": "Reconstruct each declared mutation from the merged source without changing the working tree, then match recorded before/after input hashes.",
+  "originalBaselineInputsChangedAtMerge": [
+    "apps/desktop/src-tauri/src/editor/tests.rs"
+  ],
+  "reason": "Only integrated editor tests changed; pause behavior, dependency bytes and focused fixture sources remain identical.",
+  "mutations": [
+    {
+      "name": "parked-drop-stays-true",
+      "path": "apps/desktop/src-tauri/src/run_manager/pause.rs",
+      "baselineSha256": "3fd4660495e5d1b9474e7995a7eee10cd3a04e7c3842c32fa311b98c751d1cb3",
+      "reconstructedMutantSha256": "b29980dd2b1393b14fba6627af2cd3647963837de2ebfa028fe2732f6902e3de",
+      "recordedInputMatches": true
+    },
+    {
+      "name": "invalid-key-and",
+      "path": "apps/desktop/src-tauri/src/run_manager/pause.rs",
+      "baselineSha256": "3fd4660495e5d1b9474e7995a7eee10cd3a04e7c3842c32fa311b98c751d1cb3",
+      "reconstructedMutantSha256": "940ff5f3d93237e2b184dfc5121ad38b8ea580494f11ff3f310d2e80939f6d30",
+      "recordedInputMatches": true
+    },
+    {
+      "name": "maximum-key-refused",
+      "path": "apps/desktop/src-tauri/src/run_manager/pause.rs",
+      "baselineSha256": "3fd4660495e5d1b9474e7995a7eee10cd3a04e7c3842c32fa311b98c751d1cb3",
+      "reconstructedMutantSha256": "266dacb05ae184c12082c958618d03278bd1820930e7234ea3583ff1631c0b4c",
+      "recordedInputMatches": true
+    },
+    {
+      "name": "live-is-ended",
+      "path": "apps/desktop/src-tauri/src/run_manager/pause.rs",
+      "baselineSha256": "3fd4660495e5d1b9474e7995a7eee10cd3a04e7c3842c32fa311b98c751d1cb3",
+      "reconstructedMutantSha256": "529e02cb2763a7f25970212ee43d716dae8e8ff1276d847af005e99e055b9992",
+      "recordedInputMatches": true
+    },
+    {
+      "name": "pause-holds-or",
+      "path": "apps/desktop/src-tauri/src/run_manager/pause.rs",
+      "baselineSha256": "3fd4660495e5d1b9474e7995a7eee10cd3a04e7c3842c32fa311b98c751d1cb3",
+      "reconstructedMutantSha256": "9566ffd4729f78218a5944e8847908e0157ae88bf6f18445f3df12f004c7b248",
+      "recordedInputMatches": true
+    },
+    {
+      "name": "wait-inverted",
+      "path": "apps/desktop/src-tauri/src/run_manager/pause.rs",
+      "baselineSha256": "3fd4660495e5d1b9474e7995a7eee10cd3a04e7c3842c32fa311b98c751d1cb3",
+      "reconstructedMutantSha256": "1b566c389440974c56ada6f3d517ad50d1587d9840b5427d5210a58ab7877b78",
+      "recordedInputMatches": true
+    },
+    {
+      "name": "wait-uses-call-id",
+      "path": "apps/desktop/src-tauri/src/run_manager/pause.rs",
+      "baselineSha256": "3fd4660495e5d1b9474e7995a7eee10cd3a04e7c3842c32fa311b98c751d1cb3",
+      "reconstructedMutantSha256": "bb661d6835b6595d0c7a0f0811310756c0f1dc935a4dc859331eb46e7b1b8a42",
+      "recordedInputMatches": true
+    },
+    {
+      "name": "ended-watcher-waits",
+      "path": "apps/desktop/src-tauri/src/run_manager/pause.rs",
+      "baselineSha256": "3fd4660495e5d1b9474e7995a7eee10cd3a04e7c3842c32fa311b98c751d1cb3",
+      "reconstructedMutantSha256": "5ac29ddfc3f1f2dab7ee488366a6e967b8cee653771d3a8c4d4bd374904bc395",
+      "recordedInputMatches": true
+    },
+    {
+      "name": "settled-watcher-waits",
+      "path": "apps/desktop/src-tauri/src/run_manager/pause.rs",
+      "baselineSha256": "3fd4660495e5d1b9474e7995a7eee10cd3a04e7c3842c32fa311b98c751d1cb3",
+      "reconstructedMutantSha256": "53fbf269d9ed7d40baec09e55e6656b4b6fb9d36dff9207b22dc6c1f613a18e8",
+      "recordedInputMatches": true
+    },
+    {
+      "name": "receipt-conflict-error-count",
+      "path": "apps/desktop/src-tauri/src/store/pauses.rs",
+      "baselineSha256": "008f53177ff8e90f1f74da4cd9b58da7fe1d81b3301be8f15e3b90d8adebd250",
+      "reconstructedMutantSha256": "b0809515e2b32dac652880c3d98d3dc4904fccac8b954d7f4f6181219d715c47",
+      "recordedInputMatches": true
+    }
+  ]
+}

@@ -3,16 +3,17 @@
 ID: 58
 Type: task
 Status: ready-for-agent
-State: open
-Assignee: P1 协调者与票 58 修复 implementer（codex/p1-fix-58-sweep）
+State: closed
+Resolution: completed（重开修复整合后再次本地关闭）
+Assignee: none
 Blocked by: 57
 Parent: 47
 Stage: P1
 GitHub: none
 GitHub last known: not-created
-Sync: pending（同步原关闭记录、新复核结果及重开状态）
-Updated: 2026-11-06（按修正口径重开）
-Implementation commits: 1debd1c2, 57f8de58；记录见本票 Delivery record 所在 docs 提交
+Sync: pending（保留原关闭、重开及本轮再次关闭事实）
+Updated: 2026-11-06（重开修复经整合核对，再次关闭）
+Implementation commits: 1debd1c2, 57f8de58, 5159b4ec；记录见本票 Delivery record 与 Reopen validation 所在 docs 提交
 
 父规格：[47：P1 创建并运行](47-p1-create-and-run.md)。沿用其已确认范围、领域契约、验证规则与授权边界；编号为本地编号。
 
@@ -85,3 +86,35 @@ TDD 偏差、首次失败（原生首击崩溃）与限制见 README「偏差、
 - 2026-11-06：已冻结批次 `70c82114` 的 `checks/b3-58/mutator-pause.txt` 及逐次输出记录了 `pause.rs:82` 的 `|| → &&` 存活。原基线 `65f557c6` 与当前实现该行相同：空键与超出上限是互斥条件，合并成 AND 会同时放过两类无效请求。应从真实暂停入口固定拒绝行为和边界，逐项判定同票剩余存活与超时标签；现有数据属于旧完整批次，尚未在新候选重新手工运行此变异。 原交付与 Closeout 保留。补测通过且整合核对后再关闭。
 
 - 2026-11-06：前置 57 已本地关闭，认领修复。在 `70c82114` 已冻结的 6 个存活及 4 条 900 s 超时记录上复核；源报告位于[58 批次盘点](../deliveries/p1-coordinator/mutator-sweep-1/summary/resume-1/58.md)。
+
+## Reopen validation（2026-11-06，补测与逐位点复核）
+
+- 独占树 `/Users/nineofour/.codex/worktrees/durio-p1-fix-58-sweep/Durio-desktop`，分支 `codex/p1-fix-58-sweep`，基线 `d134ef5a`；代码提交 `5159b4ec146e887dbe67306b213e8e0fedd4330b`。本轮未改生产行为，仅扩展测试与一个 `cfg(test)` 的原 watcher Future 接缝；[源字节核对](../deliveries/58-pause-and-resume/reopen-2026-11-06/checks/source-restoration.json)证明其余生产源码逐字不变，全部变异已恢复并 touch。
+- [逐项记录](../deliveries/58-pause-and-resume/reopen-2026-11-06/README.md)、[行动日志](../deliveries/58-pause-and-resume/reopen-2026-11-06/LOG.md)与[最终变异摘要](../deliveries/58-pause-and-resume/reopen-2026-11-06/checks/manual-final-summary.json)：旧 6 个存活与 4 个超时位点共 10 个，**9 个有效 KILLED、1 个 SURVIVED**。不再以旧全杀表述判定当前候选；旧结果、原始 RED／无效运行及 Closeout 均保留。
+
+| 验收项                                | 本轮可复核结论与证据                                                                                                                                                                                                                                                                                                              |
+| ------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1：阻新、正在暂停与边界               | 自动证据已证明：`pause_keys_reject_empty_and_overlong_values_but_accept_the_maximum_length` 固定空键、129／128 字节边界与受理记录；扩展 `an_approval_given_while_paused_only_updates_the_approval_and_the_run_stays_paused`，在明确离开旧审批边界、等待监督器握手时再次暂停必须为 Pausing；离开边界标记变异有效 KILLED。          |
+| 2：阶段、等待与控制分别表达           | 沿用原宿主／视图证据；当前完整 hook 通过原有视图检查。新增 watcher 的实际 Future 单次 poll，证明边界记下或暂停结束后 watcher 终止；两个内部终止返回值变异有效 KILLED。没有新增原生或 Tier A 结论。                                                                                                                                |
+| 3：批准不自动继续，重复不派发         | 扩展既有真实 Pi／审批／监督器用例，批准后仍保持暂停且无写入归属；两次明确继续后才执行一次。`the_step_wait_is_ready_without_a_pause_pending_while_paused_and_ready_after_resume` 在真实 Run／ToolCall 上固定 Ready → Pending → Ready，三个旧等待条件变异均由单次 poll 断言杀死，不依赖外层超时。原重复／迟到控制用例经 hook 通过。 |
+| 4：继续核对与重建                     | 沿用当前实现和既有用例，完整 hook 覆盖继续核对失败、原执行已结束、记录缺口等情况；旧 `not_running` 的否定变异由真实摘要仍 Running 却拒绝“Run 已结束，不能暂停”的入口断言杀死。没有隐式新 Run 或重放的行为改动。                                                                                                                   |
+| 5：真实模型／工具／文件路径的可控夹具 | 自动证据已证明：固定 Pi SDK、假上游、真实 RunManager／监督器／Seatbelt、临时 AppDataArea／Workspace 与合成凭证；本轮未打开原生产品、未访问默认开发数据区或真实模型／凭证。原生观察沿用原交付，未重新运行。                                                                                                                        |
+
+- 检查：[基线](../deliveries/58-pause-and-resume/reopen-2026-11-06/checks/green-focused-1/receipt.json) 5/5、[恢复后](../deliveries/58-pause-and-resume/reopen-2026-11-06/checks/green-restored/receipt.json) 5/5；代码提交的 [pre-commit 原始输出](../deliveries/58-pause-and-resume/reopen-2026-11-06/checks/pre-commit-code-1.txt) 中 `pnpm check` PASS。首次 `live-is-ended` 比较因预写诊断不符为 INVALID，保留并按同一失败目标的实际诊断另存 `-2` KILLED，不重跑、不以等待失败追认。
+- `crapper`：生产代码未改，复用旧证据；本轮复杂度扫描生产函数 CC 最高 9、测试接缝 1，CRAP 为 N/A，不冒充新覆盖率度量。`dryer` 阈值 0.8 无重复候选；`mutator` 本轮只扫描位点映射并手工复核 10 个争议点，旧修正口径整批保留，其他旧工具 KILLED 标签未因此冒称已独立复核。
+- 剩余 **SURVIVED**：`store/pauses.rs:52` 的 `StatementChangedRows(0 → 1)` 只改变冲突错误附带的诊断数字，拒绝／事务回滚、原回执和暂停唯一性仍通过。当前生产调用在同一核心库 MutexGuard 内先检查回执，通常在进入此低层冲突分支前返回；CoreStore 错误载荷仍可被直接观察，因此不声称对所有调用者等价，也不增加只为杀死数字的断言。详见交付记录的调用范围证据，交协调者判断契约边界；**State 保持 open，Assignee 保留**。
+- 收尾：[孤儿检查](../deliveries/58-pause-and-resume/reopen-2026-11-06/checks/orphans-after-hook.json)中本树 1 个孤儿 `sleep` 经 PID、启动时间和 cwd 复核后仅 TERM，复查 0；未对未知进程、进程组或 `durio-probe.sh` 操作。未新增迁移／协议／共享产品接口；不推送、不合主线、不写 GitHub，不改主题 README／SYNC 或父票 47。
+
+## Reopen merge validation（2026-11-06，保持 open）
+
+- 在票树将集成分支 `59bef0148fc3189129a661533e177ef9785439c9` 并入候选 `1072151cf520dcd6069be1436269266369943423`，合并提交 `db68dea6f196ee8501b1593f750114a290c41033`。无文本冲突；票 58 源码、迁移与协议均未变化，既有迁移仍为第 20 条。其他票与主题索引只按集成分支原文并入，原接受、Closeout 与重开事实均保留。
+- [合并核验](../deliveries/58-pause-and-resume/checks/merge-reopen-1/README.md)：合并后暂停／暂停存储／编辑器定向检查 58 passed／2 ignored、11 个预期目标全命中；正常产品 hook 的 `pnpm check` PASS（desktop Rust 693 passed／15 ignored），原始输出和暂存树身份已归档。沿用仍适用的原生与自动证据，没有新原生或 Tier A 结论。
+- 原始 10 个争议变异重新 compare 为 **9 KILLED、1 SURVIVED**，逐项从当前源码重建的变异哈希均匹配原实际运行。唯一 `store/pauses.rs:52` 数值差异保留为质量残余；当前用户路径在同一核心库锁内先检查回执，不观察该冲突错误数字，因此本次不另列用户验收行为缺口。CoreStore 错误载荷仍可被直接观察，未来调用者不作等价承诺，不声称全部杀死；**State 保持 open，Assignee 保留**，契约边界交协调者裁定。
+- hook 后本树唯一孤儿 `sleep 60` 已核对 PID 77810、启动时间与 cwd，仅向该 PID TERM；未操作其他树进程或 `durio-probe.sh`。没有真实模型、默认开发数据、Keychain、签名或 TCC 操作，未推远端或合主线。
+
+## Closeout record（2026-11-06，重开后再次本地关闭）
+
+`5159b4ec` 补测，分支交付 `1072151c`；合并 `db68dea6` 后的集成记录为 `b7e6d1f9`。已有暂停逻辑未改变。测试通过真实暂停入口验证空键、超长键、最大合法键和再次暂停，用可终止的观察证明等待任务的完成／待定状态。原 6 个存活和 4 个被误标为 KILLED 的超时均有逐点手工对照。[修复报告](../deliveries/58-pause-and-resume/reopen-2026-11-06/README.md)。
+
+- 9 个变异由有效行为断言杀死，含原 4 个超时；另一个仍存活。它只把直接调用核心库时的 `StatementChangedRows(0)` 诊断计数改成 1，事务拒绝并回滚。本次核对确认生产入口在同一个核心库锁内已先查回执，当前票的用户路径不能观察到该计数差异；未来加入直接调用者需要重新判断。这一项作为诊断质量残余保留。
+- Merger 复核了全部 10 份比较，定向合并检查 58 项通过、2 项默认忽略；实际合并 hook 的 `pnpm check` 通过，其中 desktop Rust 693 项通过、15 项默认忽略。沿用相同产品行为的既有原生证据。原关闭、首次失败及 INVALID 对照保留。[合并核对](../deliveries/58-pause-and-resume/checks/merge-reopen-1/README.md)。

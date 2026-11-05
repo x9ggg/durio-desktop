@@ -1,0 +1,150 @@
+[
+  {
+    "name": "parked-drop-stays-true",
+    "verdict": "KILLED",
+    "report": ".scratch/durio-macos-v1/deliveries/58-pause-and-resume/reopen-2026-11-06/checks/parked-drop-stays-true.report.json",
+    "killedBy": [
+      "run_manager::tests::pause::an_approval_given_while_paused_only_updates_the_approval_and_the_run_stays_paused"
+    ],
+    "process": {
+      "exitCode": 101,
+      "signal": null,
+      "timedOut": false,
+      "error": null
+    },
+    "runVerdict": "TEST_FAILED"
+  },
+  {
+    "name": "invalid-key-and",
+    "verdict": "KILLED",
+    "report": ".scratch/durio-macos-v1/deliveries/58-pause-and-resume/reopen-2026-11-06/checks/invalid-key-and.report.json",
+    "killedBy": [
+      "run_manager::tests::pause::pause_keys_reject_empty_and_overlong_values_but_accept_the_maximum_length"
+    ],
+    "process": {
+      "exitCode": 101,
+      "signal": null,
+      "timedOut": false,
+      "error": null
+    },
+    "runVerdict": "TEST_FAILED"
+  },
+  {
+    "name": "maximum-key-refused",
+    "verdict": "KILLED",
+    "report": ".scratch/durio-macos-v1/deliveries/58-pause-and-resume/reopen-2026-11-06/checks/maximum-key-refused.report.json",
+    "killedBy": [
+      "run_manager::tests::pause::pause_keys_reject_empty_and_overlong_values_but_accept_the_maximum_length"
+    ],
+    "process": {
+      "exitCode": 101,
+      "signal": null,
+      "timedOut": false,
+      "error": null
+    },
+    "runVerdict": "TEST_FAILED"
+  },
+  {
+    "name": "live-is-ended",
+    "verdict": "KILLED",
+    "report": ".scratch/durio-macos-v1/deliveries/58-pause-and-resume/reopen-2026-11-06/checks/live-is-ended-2.report.json",
+    "killedBy": [
+      "run_manager::tests::pause::pause_keys_reject_empty_and_overlong_values_but_accept_the_maximum_length"
+    ],
+    "process": {
+      "exitCode": 101,
+      "signal": null,
+      "timedOut": false,
+      "error": null
+    },
+    "runVerdict": "TEST_FAILED"
+  },
+  {
+    "name": "pause-holds-or",
+    "verdict": "KILLED",
+    "report": ".scratch/durio-macos-v1/deliveries/58-pause-and-resume/reopen-2026-11-06/checks/pause-holds-or.report.json",
+    "killedBy": [
+      "run_manager::tests::pause::the_step_wait_is_ready_without_a_pause_pending_while_paused_and_ready_after_resume"
+    ],
+    "process": {
+      "exitCode": 101,
+      "signal": null,
+      "timedOut": false,
+      "error": null
+    },
+    "runVerdict": "TEST_FAILED"
+  },
+  {
+    "name": "wait-inverted",
+    "verdict": "KILLED",
+    "report": ".scratch/durio-macos-v1/deliveries/58-pause-and-resume/reopen-2026-11-06/checks/wait-inverted.report.json",
+    "killedBy": [
+      "run_manager::tests::pause::the_step_wait_is_ready_without_a_pause_pending_while_paused_and_ready_after_resume"
+    ],
+    "process": {
+      "exitCode": 101,
+      "signal": null,
+      "timedOut": false,
+      "error": null
+    },
+    "runVerdict": "TEST_FAILED"
+  },
+  {
+    "name": "wait-uses-call-id",
+    "verdict": "KILLED",
+    "report": ".scratch/durio-macos-v1/deliveries/58-pause-and-resume/reopen-2026-11-06/checks/wait-uses-call-id.report.json",
+    "killedBy": [
+      "run_manager::tests::pause::the_step_wait_is_ready_without_a_pause_pending_while_paused_and_ready_after_resume"
+    ],
+    "process": {
+      "exitCode": 101,
+      "signal": null,
+      "timedOut": false,
+      "error": null
+    },
+    "runVerdict": "TEST_FAILED"
+  },
+  {
+    "name": "ended-watcher-waits",
+    "verdict": "KILLED",
+    "report": ".scratch/durio-macos-v1/deliveries/58-pause-and-resume/reopen-2026-11-06/checks/ended-watcher-waits.report.json",
+    "killedBy": [
+      "run_manager::tests::pause::pause_watchers_finish_when_the_boundary_is_recorded_or_the_pause_has_ended"
+    ],
+    "process": {
+      "exitCode": 101,
+      "signal": null,
+      "timedOut": false,
+      "error": null
+    },
+    "runVerdict": "TEST_FAILED"
+  },
+  {
+    "name": "settled-watcher-waits",
+    "verdict": "KILLED",
+    "report": ".scratch/durio-macos-v1/deliveries/58-pause-and-resume/reopen-2026-11-06/checks/settled-watcher-waits.report.json",
+    "killedBy": [
+      "run_manager::tests::pause::pause_watchers_finish_when_the_boundary_is_recorded_or_the_pause_has_ended"
+    ],
+    "process": {
+      "exitCode": 101,
+      "signal": null,
+      "timedOut": false,
+      "error": null
+    },
+    "runVerdict": "TEST_FAILED"
+  },
+  {
+    "name": "receipt-conflict-error-count",
+    "verdict": "SURVIVED",
+    "report": ".scratch/durio-macos-v1/deliveries/58-pause-and-resume/reopen-2026-11-06/checks/receipt-conflict-error-count.report.json",
+    "killedBy": [],
+    "process": {
+      "exitCode": 0,
+      "signal": null,
+      "timedOut": false,
+      "error": null
+    },
+    "runVerdict": "PASS"
+  }
+]

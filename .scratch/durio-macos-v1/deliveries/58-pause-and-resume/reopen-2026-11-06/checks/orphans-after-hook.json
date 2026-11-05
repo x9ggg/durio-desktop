@@ -1,0 +1,27 @@
+{
+  "root": "/Users/nineofour/.codex/worktrees/durio-p1-fix-58-sweep/Durio-desktop",
+  "before": [
+    {
+      "pid": 10337,
+      "ppid": 1,
+      "start": "Fri Nov 6 06:45:52 2026",
+      "command": "sleep",
+      "cwd": "/Users/nineofour/.codex/worktrees/durio-p1-fix-58-sweep/Durio-desktop/crates/platform"
+    }
+  ],
+  "actions": [
+    {
+      "pid": 10337,
+      "action": "TERM",
+      "verified": {
+        "pid": 10337,
+        "ppid": 1,
+        "start": "Fri Nov 6 06:45:52 2026",
+        "command": "sleep",
+        "cwd": "/Users/nineofour/.codex/worktrees/durio-p1-fix-58-sweep/Durio-desktop/crates/platform"
+      }
+    }
+  ],
+  "after": [],
+  "signalPolicy": "positive verified PID SIGTERM only; no group signals, pkill, SIGKILL or durio-probe.sh action"
+}

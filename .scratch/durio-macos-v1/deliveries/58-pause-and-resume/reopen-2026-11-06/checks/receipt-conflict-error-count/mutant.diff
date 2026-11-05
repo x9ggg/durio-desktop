@@ -1,0 +1,13 @@
+diff --git a/apps/desktop/src-tauri/src/store/pauses.rs b/apps/desktop/src-tauri/src/store/pauses.rs
+index 2e81880d..ddd9f678 100644
+--- a/apps/desktop/src-tauri/src/store/pauses.rs
++++ b/apps/desktop/src-tauri/src/store/pauses.rs
+@@ -49,7 +49,7 @@ impl CoreStore {
+             params![id, run_id, now_millis()],
+         )?;
+         if !insert_receipt(&tx, receipt, &id)? {
+-            return Err(rusqlite::Error::StatementChangedRows(0));
++            return Err(rusqlite::Error::StatementChangedRows(1));
+         }
+         insert_control(
+             &tx,

@@ -1,0 +1,14 @@
+{
+  "ticket": {
+    "path": "/Users/nineofour/.codex/worktrees/durio-p1-fix-58-sweep/Durio-desktop",
+    "head": "1072151cf520dcd6069be1436269266369943423",
+    "branch": "codex/p1-fix-58-sweep",
+    "status": ""
+  },
+  "integration": {
+    "path": "/Users/nineofour/.codex/worktrees/durio-p1-remaining/Durio-desktop",
+    "head": "59bef0148fc3189129a661533e177ef9785439c9",
+    "branch": "codex/p1-remaining",
+    "status": ""
+  }
+}
