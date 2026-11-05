@@ -1,0 +1,29 @@
+--- a/crates/platform/src/group.rs
++++ b/crates/platform/src/group.rs
+@@ -299,7 +299,7 @@
+             unreachable!()
+         }
+         fn process_group_alive(&self, _: u32) -> io::Result<bool> {
+-            Ok(matches!(&self.member, Ok(Some(m)) if m.group == 42))
++            Err(io::Error::from(io::ErrorKind::PermissionDenied))
+         }
+         fn exit_cause(&self, _: std::process::ExitStatus) -> ExitCause {
+             unreachable!()
+@@ -340,6 +340,17 @@
+         fn move_to_trash(&self, _: &Path) -> io::Result<()> {
+             unreachable!()
+         }
++    }
++
++    #[tokio::test]
++    async fn visibility_gap_with_a_denied_probe_does_not_confirm_collection() {
++        let platform = Stubborn::running();
++        platform.hidden.set(1);
++        let stopped = stop_group(&platform, 42, Leader::Owned, BRIEF).await;
++        assert_eq!(platform.process_group_members(42).unwrap(), vec![43]);
++        assert!(platform.signals.borrow().is_empty());
++        assert!(matches!(stopped, GroupStop::Unconfirmed { .. }),
++            "owned group member 43 is still running after a denied probe; returned {stopped:?}");
+     }
+ 
+     const BRIEF: StopPlan = StopPlan {

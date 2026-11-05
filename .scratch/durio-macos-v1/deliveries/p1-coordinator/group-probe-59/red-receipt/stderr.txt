@@ -1,0 +1,27 @@
+   Compiling libc v0.2.191
+   Compiling proc-macro2 v1.0.107
+   Compiling quote v1.0.47
+   Compiling unicode-ident v1.0.27
+   Compiling bitflags v2.13.2
+   Compiling rustix v1.1.6
+   Compiling getrandom v0.4.3
+   Compiling core-foundation-sys v0.8.7
+   Compiling cfg-if v1.0.5
+   Compiling pin-project-lite v0.2.17
+   Compiling bytes v1.12.1
+   Compiling once_cell v1.21.4
+   Compiling fastrand v2.5.0
+   Compiling syn v3.0.9
+   Compiling errno v0.3.14
+   Compiling mio v1.2.4
+   Compiling core-foundation v0.10.1
+   Compiling security-framework-sys v2.17.0
+   Compiling signal-hook-registry v1.4.8
+   Compiling security-framework v3.7.0
+   Compiling tempfile v3.27.0
+   Compiling tokio-macros v2.7.2
+   Compiling tokio v1.54.1
+   Compiling durio-platform v0.1.0 (/private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/group-probe-59/crates/platform)
+    Finished `test` profile [unoptimized] target(s) in 6.61s
+     Running unittests src/lib.rs (target/debug/deps/durio_platform-98c94cbc62251448)
+error: test failed, to rerun pass `-p durio-platform --lib`
