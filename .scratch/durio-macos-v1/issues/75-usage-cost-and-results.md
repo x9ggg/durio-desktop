@@ -2,7 +2,7 @@
 
 ID: 75
 Type: task
-Status: ready-for-human
+Status: ready-for-agent
 State: open
 Assignee: Claude Code 本地会话（2026-11-06 起由 P1 剩余票协调者派发 implementer 子 agent；分支 codex/p1-75-usage-cost-and-results，自集成分支 codex/p1-remaining 认领提交起）
 Blocked by: 68, 71
@@ -11,7 +11,7 @@ Stage: P1
 GitHub: none
 GitHub last known: not-created
 Sync: pending（仅本地发布；恢复后按真实映射同步正文、父子及阻塞关系）
-Updated: 2026-11-06（实施交付；价格来源与换算待 HITL 裁定）
+Updated: 2026-11-06（HITL 裁定 Q1–Q3 A 已实施）
 
 父规格：[47：P1 创建并运行](47-p1-create-and-run.md)。沿用其已确认范围、领域契约、验证规则与授权边界；编号为本地编号。
 
@@ -37,7 +37,7 @@ Updated: 2026-11-06（实施交付；价格来源与换算待 HITL 裁定）
 
 Implementation commits:
 
-- `0a5c33f4` feat(75)：请求与 Task 范围的 usage 汇总，以及按 Verification 计算的 Task 结果率。hook 通过（`checks/pre-commit-2.txt`）；这次就是最终代码提交上的 `pnpm check`。首次提交时 hook 的环境里没有 cargo，失败记录保留在 `checks/pre-commit-1-failed-no-cargo-env.txt`。
+- `0a5c33f4` feat(75)：请求与 Task 范围的 usage 汇总，以及按 Verification 计算的 Task 结果率。hook 通过（`checks/pre-commit-2.txt`），这是首轮代码提交上的 `pnpm check`；最终代码提交见下文「HITL 裁定实施」。首次提交时 hook 的环境里没有 cargo，失败记录保留在 `checks/pre-commit-1-failed-no-cargo-env.txt`。
 
 交付目录：[deliveries/75-usage-cost-and-results](../deliveries/75-usage-cost-and-results/README.md)。
 
@@ -106,9 +106,88 @@ Implementation commits:
 - 验收 1 的价格部分、验收 2、验收 4 的价格修订部分、验收 5 的价格与换算部分：等 design-question.md 中 Q1–Q3 的 HITL 裁定后，按 TDD 实施。
 - 没有用到需要授权的操作：真实模型、钥匙串、签名、TCC 都未涉及。
 
+### HITL 裁定实施（2026-11-06）
+
+用户裁定 Q1–Q3 全部采用 A（经协调者转达，原文追加在 [design-question.md](../deliveries/75-usage-cost-and-results/design-question.md) 末尾）。超出验收原文的入口按裁定记入。所有行为变化都先取得 RED，再写实现。
+
+Implementation commits（续）：
+
+- `0c7be74b` feat(75)：价格规则与汇率的录入、按发送时刻计价、换算并列与改价提示。hook 通过（`checks/pre-commit-3.txt`），这是最终代码提交上的 `pnpm check`。
+
+实现：
+
+- **价格规则与汇率**：模型服务面板新增「参考价格与换算」（`PriceBookPanel.tsx`、`priceBookView.ts`）。
+  - 宿主 `prices.rs` 在系统边界校验：服务、model ID、协议不能为空；币种为三位大写字母；单价与汇率为十进制数，汇率大于 0，原币种与目标币种不能相同。
+  - 只追加：版本在作用范围内递增（价格按服务 + model ID + 协议，汇率按币种对），旧版本不改写。
+  - 已有版本时，新版本的生效时刻不能早于保存时刻。这保证已按旧版本计价的 Attempt 不被改写；第一个版本可以从过去生效。
+  - 新迁移 1 条（`price_rule`、`exchange_rate` 两张表），追加在末尾，首行注释 `-- 票 75：…`。
+  - 新增 Tauri 命令 `price_book`、`save_price_rule`、`save_exchange_rate`。
+- **计价**（`costView.ts`）：
+  - 每个 Attempt 只用最终 usage 报告的输入、缓存输入、输出与发送时刻，按当时生效的规则版本计价：(输入 − 缓存) × 输入单价 + 缓存 × 缓存单价 + 输出 × 输出单价，除以 10⁶。推理 token 按 Responses 口径计在输出内。
+  - 显示规则版本、生效时刻和来源「用户配置」。有更新版本时提示「此后价格已修订为 vN，未重估」。
+  - 缺少字段、没有发送时刻或没有生效规则时显示未知，不计为 0，不按订阅月费分摊。迟到报告与部分快照不计价。
+- **换算**：对汇率中出现过的每个其他币种，按发送时刻适用的版本换算，与原额并列并标为参考估算；没有适用汇率时为未知。
+- **范围汇总**：请求与 Task 范围按币种列出已知小计和无法计价的 Attempt 数；不同币种分列不相加；按币种对汇总换算。Task 范围按各 Run 自己的 Binding 匹配规则。
+
+验收项（更新上文）：
+
+- AC1 **已证明**：请求与 Task 范围的参考费用，带规则版本、单位（每百万 token）、来源；缺价为未知。
+  - 测试：`costView.test.ts` 5 个用例，RED `checks/red-cost-ui`，green `green-cost-ui`、`green-cost-ui-2`；`usageView.test.ts` 4 个用例，RED `red-usage-cost-ui`，green `green-usage-cost-ui`。
+  - 原生观察：`native/hitl-2…`、`hitl-3…`、`hitl-ax-1…`。
+- AC2 **已证明**：换算与原额并列、标参考估算；缺少适用汇率时为未知。
+  - 测试：用例「conversion sits beside…」与 scope 汇总用例。
+  - 原生观察：`hitl-2`、`hitl-3`。
+- AC4 **已证明**：改价后旧 Attempt 仍按旧版本计价并提示修订；后续版本不能回溯生效，宿主拒绝。
+  - Rust 测试：`prices::tests::a_later_price_version_cannot_take_effect_before_it_is_saved` 等 4 个，RED `red-price-book-rust`，green `green-price-book-rust`。
+  - 原生观察：`hitl-3`；回溯保存汇率被拒，见 `hitl-ax-5…`。
+- AC5 **已证明**：缺价、规则只按发送时刻生效（含恰好等于生效时刻、列表顺序、同一时刻取大版本）、改价、Task 汇总、部分有价部分未知、换算缺汇率、不摊月费、迟到报告不计价，都有用例。
+
+原生观察（`native/hitl-*`）：
+
+- 环境：隔离 HOME（scratchpad `t75/native2`），按简报取得并已释放 GUI 锁；开发接缝 `DURIO_MODEL_*` 指向本机假上游，合成凭证；工具链经产品「发现工具链」登记在隔离数据区。宿主日志已核对，不含合成凭证值。
+- 运行的宿主：同一时间 Rust 变异在本 worktree 的 `target` 里重建测试二进制，所以我把 `desktop-check.sh build` 产出的二进制连同 `durio-supervisor` 复制到 scratchpad 再启动。第一次只复制了宿主，隔离自检失败（找不到监督器），日志见 `hitl-app-1-no-supervisor.log`；补上后正常。
+- 经界面录入：价格 v1（2026-01-01 起生效，输入 2 / 缓存 0.5 / 输出 8 USD）和汇率 USD→CNY 7.1。
+  - 第 1 轮：USD 0.000034，换算 CNY 0.0002414。
+  - 再录入价格 v2（输入 4，从保存时刻生效）后，第 1 轮的 Attempt 仍按 v1 计价，并提示「此后价格已修订为 v2，未重估」（`hitl-3`）。
+  - 第 2 轮按 v2 计价：USD 0.000044（`hitl-2`）。
+  - Task 汇总为 USD 0.000078、CNY 0.0005538（`hitl-1`）。
+  - 价格表与表单见 `hitl-0`。
+- 结果率「通过」这次做出来了。cmux 的 `set_value` 对 WKWebView 的 `<select>` 仍然报错（没有 AX 子元素），但用 `press_key down` 聚焦并展开原生菜单后，菜单项出现在 AX 树里，按下「排除」即选中。
+  - 随后填理由并调整，计划到 v3；再确认需求条目。
+  - VerifyReport 变为「全部必需条件通过」，结果率显示「1 / 1（100%）」（`hitl-4`、`hitl-ax-4…`）。
+- 顺带观察（不属本票，未处理）：需求条目卡片在确认后仍写着「未验证 · 需要需求审阅或用户验收」，而 VerifyReport 已据确认判为通过。这一处卡片文案属于票 67／68 的条目视图。
+
+检查与质量（HITL 改动）：
+
+- crapper TS（`checks/crapper-ts-5.txt`）：新函数都低于 10。
+  - 首测 `PriceBookPanel` CRAP 56，`attemptCost` CC 13（`crapper-ts-3.txt`）。之后做了三处拆分：保存逻辑移入可测的 `savePrice`（先取 RED `red-price-save-ui`），计价拆出 `billable` 与 `convert`，答复处理拆出 `applySaved`。
+  - 拆分后 `PriceBookPanel` 为 2，`applySaved` 6，`readTaskUsage` 由 9 降到更低。
+  - `usageRows` 为 10，不是本票引起：本票对它只把 `COUNTS`／`Count` 改为导出。它的最后一次修改是 `682feb94`（票 71 原生观察的修正：未记录调用的 usage 显示为未知），复杂度由那次增加。
+- crapper Rust（`checks/crapper-rust-4.txt`）：
+  - `price_book` 原为 CC 25：`?` 太多（`crapper-rust-3.txt`），改为用 rusqlite 的元组转换读行（`rule_row`／`rate_row`）。
+  - `save_rule`／`save_rate` 8，`rule_problem`／`rate_problem` 6。
+  - `main.rs` 的 `on_run_event`（CRAP 20）与 `forward_status`（12）不是本票改的，只记录出处：最近一次修改分别是 `92cfd743`（票 48）与 `19266db1`（票 43）。
+  - `host.rs` 的 `Host::start`（CC 6，覆盖 19%，CRAP 24.8）在本票中只多了一行无分支的 `Prices::new` 构造，复杂度没有变；它的覆盖不足属于既有状况，未处理。同文件的 `change_model_service`、`register`（各 12）本票未改。
+- 第一次 Rust 覆盖率运行时，5 个旧库升级用例失败（`crapper-rust-2-invalid-upgrade-fixtures-failed.txt`）。原因：这些夹具逐条撤销后来的迁移来造旧库，本票新增的两张表没有被撤销。已在 5 个夹具里补上 `DROP TABLE exchange_rate; DROP TABLE price_rule;`。
+- dryer：没有重复（`checks/dryer-ts-4.txt`）。首测发现 `priceRuleRequest` 与 `rateRequest` 重复，已合并为 `timed`。
+- mutator TS：
+  - 首轮 `mutator-ts-2.txt` 存活 8 个：生效时刻边界、排序与平局各缺用例；`?? null` 与 `rate && amount` 为等价写法；`usageView` 中两处 `??` 为等价变异。
+  - 补了边界、顺序、平局用例，并改为判别联合与三元，消除等价写法。复跑 `mutator-ts-3.txt` 56 个全部 KILLED。
+- mutator Rust（`checks/mutator-rust-2/`）：口径为共享本 worktree 的 `target`、`--timeout-factor 60 --max-workers 1`，整文件变异，负载约 100。
+  - 结果 23 个 KILLED，2 个存活。存活的是 `prices.rs:37`／`69` 的 `0 -> 1`：交给核心库前的占位版本号，核心库会重算，属于等价变异。
+  - 手工抽样两个 KILLED 复核，比较结果均为 KILLED：`54 < -> <=`（`hitl-manual-compare-1.json`）、`133 && -> ||`（`hitl-manual-compare-2.json`）。
+
+接口与冲突面（HITL）：
+
+- 新迁移 1 条（价格规则与汇率两张表）。
+- 协议新增 `PriceRule`、`ExchangeRate`、`PriceBook`、`NewPriceRule`、`NewExchangeRate`、`PriceBookAnswer`，都在 `crates/protocol/src/app.rs`。它们是 Tauri 视图类型，不是控制帧，`PROTOCOL_VERSION` 保持 11。
+- 新增 Tauri 命令 `price_book`、`save_price_rule`、`save_exchange_rate`。
+- 可能与并行票冲突的文件：`store.rs`（迁移末尾）、`host.rs`（`prices` 字段，3 行）、`main.rs`（三个命令）、`RunsPanel.tsx`（`usePriceBook`、`AttemptCard` 的费用行）、`ModelServicePanel.tsx`（1 行），以及 `store/{batches,pauses,turns,verification}/tests.rs` 的旧库夹具（各 1 行）。
+
 ## Comments
 
 - 2026-11-03：用户确认 29 张纵向切片后，本票作为 47 的子票在本地发布；标题、范围与直接依赖沿用已确认方案。未认领、未实施、未提交、未推送或写 GitHub，父票 47 保持不变。
 - 2026-11-06：票 68／70／71 交接（协调者登记）：71——Attempt 的可信终值只取首个终止事件，迟到报告单列（`attempt.late_usage`）且不参与汇总；usage 未知与 0 分开显示（未记录 Attempt 的 usage 为「未知」）。70——逻辑 ModelRequest 关联各次 Attempt，重试计入同一请求。68／67——Verification 计划、VerifyReport 与修复事实在核心库（`store/verification*`），Task 结果率的分子分母须取自这些事实。票 15：订阅制不按请求摊月费。
 - 2026-11-06：前置已关闭，认领实施；本票分支 `codex/p1-75-usage-cost-and-results`。未推送、未写 GitHub。
 - 2026-11-06：implementer 交付 `0a5c33f4`。用量汇总与结果率已实现；价格来源、换算与重估待 HITL 裁定（交付目录 design-question.md）。State 保持 open。
+- 2026-11-06：HITL 裁定 Q1–Q3 全部采用 A（经协调者转达），已在同一分支实施价格规则、汇率、按发送时刻计价与改价提示；State 保持 open。

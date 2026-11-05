@@ -1,0 +1,512 @@
+0 AXWindow durio
+1 AXWebArea durio
+2 AXHeading durio
+3 AXStaticText durio
+4 AXHeading 启动
+5 AXStaticText 启动
+6 AXStaticText 核心库已就绪
+7 AXStaticText 核心库 v33，无需迁移
+8 AXStaticText !
+9 AXStaticText 上次退出
+10 AXStaticText 上次未正常退出（退出标记 77168）
+11 AXStaticText ✓
+12 AXStaticText 完整性核对
+13 AXStaticText quick_check 通过
+14 AXStaticText ✓
+15 AXStaticText 核心库版本
+16 AXStaticText 已是 v33
+17 AXStaticText –
+18 AXStaticText 迁移前快照
+19 AXStaticText 无需迁移，不做快照
+20 AXStaticText –
+21 AXStaticText 迁移
+22 AXStaticText 无需迁移
+23 AXStaticText ✓
+24 AXStaticText Gateway 与执行
+25 AXStaticText 核心库已就绪，继续启动
+26 AXHeading Gateway 连接
+27 AXStaticText Gateway 连接
+28 AXStaticText 已连接
+29 AXStaticText 控制通道握手成功
+30 AXList 
+31 AXStaticText 实例
+32 AXStaticText 01a1ad5e-99e2-73bd-a563-5535a90690c2
+33 AXStaticText 进程
+34 AXStaticText pid 34717
+35 AXStaticText Node
+36 AXStaticText v26.13.0
+37 AXStaticText 协议
+38 AXStaticText v11
+39 AXStaticText Agent 执行 · 已声明 pi-sdk（@earendil-works/pi-coding-agent 1.4.0，adapter 0.1.0）；能否派发见 Run 面板
+40 AXHeading 模型服务
+41 AXStaticText 模型服务
+42 AXStaticText 新 Run 此刻会选用
+43 AXStaticText 开发接缝
+44 AXStaticText 本次启动使用 DURIO_MODEL_* 环境变量：fake-upstream (t75 price) · fake-model（凭证：环境变量 DURIO_FAKE_UPSTREAM_KEY）
+45 AXStaticText 已保存的设置
+46 AXStaticText 未设置
+47 AXStaticText 保存设置后才有命名凭证。
+48 AXStaticText 服务名称
+49 AXTextField 服务名称
+50 AXStaticText 地址
+51 AXTextField 地址
+52 AXStaticText model ID
+53 AXTextField model ID
+54 AXStaticText 凭证引用名
+55 AXTextField 凭证引用名
+56 AXStaticText 凭证
+57 AXTextField 凭证
+58 AXStaticText 凭证由宿主写入登录钥匙串（service app.durio.desktop.dev.model-service，账户为凭证引用名），之后不再显示； 设置只保存地址、model ID 与引用名。保存的修订供之后的新 Run 使用，进行中的 Run 保持受理时的选择；凭证在每次发送前重读， 轮换后下一次发送即采用新值。
+59 AXButton 保存设置
+60 AXHeading 参考价格与换算
+61 AXStaticText 参考价格与换算
+62 AXStaticText 由你维护的参考价格，只用于估算，不是服务商账单或实际扣款；订阅月费不分摊到请求。每次保存都追加新版本，旧版本不改写； 每次调用按发送时刻生效的版本计价，之后改价不重估。
+63 AXStaticText v1 · fake-upstream (t75 price) · fake-model · openai-responses · 每百万 token：输入 2 / 缓存输入 0.5 / 输出 8 USD · 生效于 2026-01-01T00:00:00.000Z · 来源：用户配置 · synthetic price v1
+64 AXStaticText v2 · fake-upstream (t75 price) · fake-model · openai-responses · 每百万 token：输入 4 / 缓存输入 0.5 / 输出 8 USD · 生效于 2026-11-05T20:23:19.553Z · 来源：用户配置 · synthetic price v2
+65 AXStaticText 服务名称（与 Trace 一致）
+66 AXTextField 服务名称（与 Trace 一致）
+67 AXStaticText model ID
+68 AXTextField model ID
+69 AXStaticText 协议
+70 AXTextField 协议
+71 AXStaticText 币种（如 USD）
+72 AXTextField 币种（如 USD）
+73 AXStaticText 输入 / 百万 token
+74 AXTextField 输入 / 百万 token
+75 AXStaticText 缓存输入 / 百万 token
+76 AXTextField 缓存输入 / 百万 token
+77 AXStaticText 输出 / 百万 token
+78 AXTextField 输出 / 百万 token
+79 AXStaticText 生效时刻（留空为现在）
+80 AXTextField 生效时刻（留空为现在）
+81 AXStaticText 依据说明
+82 AXTextField 依据说明
+83 AXButton 保存价格规则
+84 AXStaticText v1 · 1 USD = 7.1 CNY · 适用于 2026-01-01T00:00:00.000Z · 来源说明：synthetic rate
+85 AXStaticText 原币种
+86 AXTextField 原币种
+87 AXStaticText 目标币种
+88 AXTextField 目标币种
+89 AXStaticText 汇率（1 原币种 = ? 目标币种）
+90 AXTextField 汇率（1 原币种 = ? 目标币种）
+91 AXStaticText 适用时刻（留空为现在）
+92 AXTextField 适用时刻（留空为现在）
+93 AXStaticText 来源说明
+94 AXTextField 来源说明
+95 AXButton 保存汇率
+96 AXStaticText 已记下新版本；旧版本保持不变
+97 AXHeading 项目工具链
+98 AXStaticText 项目工具链
+99 AXStaticText 已登记
+100 AXStaticText 路径与身份与登记时一致；功能核对尚未执行。
+101 AXStaticText Node · 运行项目的 JavaScript／TypeScript 工具、测试与开发服务器
+102 AXStaticText 与登记一致
+103 AXStaticText 路径与身份已核对；尚未在受限环境中运行，能否运行由首次项目命令确认。
+104 AXList 
+105 AXStaticText 命令
+106 AXStaticText /opt/homebrew/bin/node
+107 AXStaticText 实际文件
+108 AXStaticText /opt/homebrew/Cellar/node/26.8.2/bin/node
+109 AXStaticText 来源
+110 AXStaticText Homebrew
+111 AXStaticText 只读目录
+112 AXStaticText /opt/homebrew
+113 AXStaticText 身份
+114 AXStaticText f0e8e7be39e04898b759639de23b9cb9/67758628 size=50288 mtime=1789313070882361446
+115 AXStaticText 登记于
+116 AXStaticText 2026/11/6 04:22:13
+117 AXStaticText npm · 安装依赖、运行 package.json 里的脚本
+118 AXStaticText 与登记一致
+119 AXStaticText 路径与身份已核对；尚未在受限环境中运行，能否运行由首次项目命令确认。
+120 AXList 
+121 AXStaticText 命令
+122 AXStaticText /opt/homebrew/bin/npm
+123 AXStaticText 实际文件
+124 AXStaticText /opt/homebrew/lib/node_modules/npm/bin/npm-cli.js
+125 AXStaticText 来源
+126 AXStaticText Homebrew
+127 AXStaticText 只读目录
+128 AXStaticText /opt/homebrew
+129 AXStaticText 身份
+130 AXStaticText f0e8e7be39e04898b759639de23b9cb9/67806857 size=54 mtime=1789313072229652670
+131 AXStaticText 登记于
+132 AXStaticText 2026/11/6 04:22:13
+133 AXStaticText Command Line Tools：/Library/Developer/CommandLineTools（git 与编译器使用其中的实际程序）
+134 AXStaticText 受限执行将使用
+135 AXList 
+136 AXStaticText PATH
+137 AXStaticText /opt/homebrew/bin:/Library/Developer/CommandLineTools/usr/bin:/usr/bin:/bin:/usr/sbin:/sbin
+138 AXStaticText 只读执行
+139 AXStaticText /opt/homebrew，/Library/Developer/CommandLineTools
+140 AXStaticText 另可写
+141 AXStaticText 无
+142 AXStaticText 平台服务
+143 AXStaticText com.apple.trustd.agent，com.apple.FSEvents
+144 AXStaticText 环境
+145 AXStaticText SDKROOT=/Library/Developer/CommandLineTools/SDKs/MacOSX.sdk，COREPACK_HOME=/tmp/durio-check-t75b/home/Library/Caches/app.durio.desktop.dev/exec/home/.cache/node/corepack
+146 AXStaticText 随包的 Node 只供 durio 自身使用，不作为项目工具链；缺少工具时请自行安装，durio 不代装。
+147 AXButton 发现工具链
+148 AXStaticText 已登记所选工具链。
+149 AXHeading 工作台
+150 AXStaticText 工作台
+151 AXButton 打开文件夹…
+152 AXStaticText /private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/t75/project2
+153 AXStaticText 可用
+154 AXStaticText 文件夹非空
+155 AXList 
+156 AXStaticText Workspace
+157 AXStaticText 01a1ad5d-c17d-70cb-ae61-1b4ecf6adbf0
+158 AXStaticText Project
+159 AXStaticText 01a1ad5d-c17d-70cb-ae61-1b4f219fbea6
+160 AXStaticText 登记于
+161 AXStaticText 2026/11/6 04:19:25
+162 AXHeading 文件
+163 AXStaticText 文件
+164 AXRadioButton 文件树
+165 AXRadioButton 搜索
+166 AXButton 快速打开（⌘P）
+167 AXButton 新建文件
+168 AXButton 新建文件夹
+169 AXButton 重命名
+170 AXButton 删除
+171 AXButton 在访达中显示
+172 AXButton 复制路径
+173 AXButton 加入下一 Turn
+174 AXOutline 文件树
+175 AXRow README.md
+176 AXButton README.md
+177 AXHeading 编辑器
+178 AXStaticText 编辑器
+179 AXStaticText 外部修改监听中
+180 AXTextField 文件路径
+181 AXButton 打开文件
+182 AXTabGroup 打开的文件
+183 AXHeading 发送一句话
+184 AXStaticText 发送一句话
+185 AXStaticText 可派发 · Pi SDK 经宿主中继 · fake-upstream (t75 price) · fake-model · openai-responses（凭证：环境变量 DURIO_FAKE_UPSTREAM_KEY）
+186 AXStaticText 隔离自检通过 · 命令只在 Seatbelt 边界内运行：Workspace 可读写，应用数据区、主目录与 loopback 被拒
+187 AXStaticText 工作目录 · /private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/t75/project2
+188 AXStaticText 继续任务「write a priced note」· 这次是第 3 轮
+189 AXButton 新任务
+190 AXButton 加入编辑器选区
+191 AXTextField 对 Pi 说一句话
+192 AXButton 发送
+193 AXStaticText Workspace 规则 · v0
+194 AXStaticText 没有保存的规则：越界访问逐 Run 批准
+195 AXStaticText 已完成
+196 AXStaticText 第 2 轮
+197 AXStaticText another priced note
+198 AXStaticText SYNTHETIC_MODEL_REPLY
+199 AXStaticText 已完成
+200 AXStaticText 第 1 轮
+201 AXStaticText write a priced note
+202 AXStaticText SYNTHETIC_MODEL_REPLY
+203 AXHeading Trace · 已记录 1 次模型调用
+204 AXStaticText Trace · 已记录 1 次模型调用
+205 AXList 
+206 AXStaticText Provider
+207 AXStaticText pi-sdk · @earendil-works/pi-coding-agent 1.4.0 · adapter 0.1.0
+208 AXStaticText 模型服务
+209 AXStaticText fake-upstream (t75 price) · fake-model · openai-responses
+210 AXStaticText 选用来源
+211 AXStaticText 开发接缝（DURIO_MODEL_* 环境变量）
+212 AXStaticText 上游
+213 AXStaticText http://127.0.0.1:55221/v1
+214 AXStaticText 凭证来源
+215 AXStaticText 环境变量 DURIO_FAKE_UPSTREAM_KEY
+216 AXStaticText 参数
+217 AXStaticText 上下文 128000 · 输出上限 16384 · 推理关闭（adapter 默认值，未经该模型验证；没有参数调整规则）
+218 AXStaticText 中继端点
+219 AXStaticText http://127.0.0.1:55338/runs/01a1ad61-a89b-732e-ab69-8dad8d985ede/v1
+220 AXStaticText usage 汇总 · Task 范围 · 2 个 Run · 2 次请求 · 2 次 Attempt
+221 AXStaticText 2 次 Attempt 都有最终 usage 报告
+222 AXList 
+223 AXStaticText 输入
+224 AXStaticText 10
+225 AXStaticText 其中缓存
+226 AXStaticText 0
+227 AXStaticText 输出
+228 AXStaticText 6
+229 AXStaticText 其中推理
+230 AXStaticText 0
+231 AXStaticText 合计
+232 AXStaticText 16
+233 AXStaticText 参考费用（估算，非实际扣款）：USD 0.000078
+234 AXStaticText 换算（参考估算）：USD→CNY 0.0005538
+235 AXStaticText Turn 上下文
+236 AXStaticText 说明文件 · AGENTS.md
+237 AXStaticText Workspace 根目录没有这个文件
+238 AXStaticText 说明文件 · CLAUDE.md
+239 AXStaticText Workspace 根目录没有这个文件
+240 AXStaticText 项目清单 · package.json
+241 AXStaticText Workspace 根目录没有这个文件
+242 AXStaticText 项目事实
+243 AXStaticText 已交给模型 · 648 字节
+244 AXButton 查看交给模型的内容
+245 AXStaticText 模型调用 #1
+246 AXStaticText usage 汇总 · 请求 #1 · 1 次 Attempt（重试计入同一请求）
+247 AXStaticText 1 次 Attempt 都有最终 usage 报告
+248 AXList 
+249 AXStaticText 输入
+250 AXStaticText 5
+251 AXStaticText 其中缓存
+252 AXStaticText 0
+253 AXStaticText 输出
+254 AXStaticText 3
+255 AXStaticText 其中推理
+256 AXStaticText 0
+257 AXStaticText 合计
+258 AXStaticText 8
+259 AXStaticText 参考费用（估算，非实际扣款）：USD 0.000044
+260 AXStaticText 换算（参考估算）：USD→CNY 0.0003124
+261 AXStaticText Attempt 1 · POST /responses · 完成 · HTTP 200
+262 AXStaticText usage · 最终 usage · 来源：response.completed
+263 AXList 
+264 AXStaticText 输入
+265 AXStaticText 5
+266 AXStaticText 其中缓存
+267 AXStaticText 0
+268 AXStaticText 输出
+269 AXStaticText 3
+270 AXStaticText 其中推理
+271 AXStaticText 0
+272 AXStaticText 合计
+273 AXStaticText 8
+274 AXStaticText 参考费用（估算，非实际扣款）：USD 0.000044
+275 AXStaticText 价格规则 v2（fake-upstream (t75 price) · fake-model · openai-responses，生效于 2026-11-05T20:23:19.553Z，来源：用户配置 · synthetic price v2）
+276 AXStaticText 换算（参考估算）：CNY 0.0003124 · 汇率 v1：1 USD = 7.1 CNY（适用于 2026-01-01T00:00:00.000Z，来源说明：synthetic rate）
+277 AXButton 查看已保存的请求原文与响应流
+278 AXHeading 终端
+279 AXStaticText 终端
+280 AXTextField 终端命令
+281 AXTextField 开发服务器端口
+282 AXCheckBox 伪终端
+283 AXStaticText 伪终端
+284 AXPopUpButton 终端尺寸
+285 AXButton 运行
+286 AXHeading 改动审阅
+287 AXStaticText 改动审阅
+288 AXStaticText 改动已在磁盘上。接受是对所展示版本的审阅决定：不写入任何文件，也不代表 Run 结束或验证通过；内容之后再变，旧接受不作用于新内容。
+289 AXStaticText 当前 Workspace 还没有可审阅的 Change Batch。
+290 AXHeading Verification
+291 AXStaticText Verification
+292 AXStaticText 计划由宿主从当前需求、说明文件、README、package.json 与配置生成，不需要审批；项目文本、脚本输出与报告不能改变权限或验收规则。检查由 Agent 经同一 bash 工具、授权与隔离路径执行，命令与计划一致时记为证据。exit 0 不证明需求已覆盖。
+293 AXStaticText Task 01a1ad60 · 计划 v2（受理 Turn 时由宿主发现）
+294 AXStaticText VerifyReport（计划 v2）：有必需条件未验证，未完成
+295 AXStaticText VerifyReport 与 Run 结束、改动接受分开表达：Run 已结束不等于通过，接受改动也不改变这里的结论。每次读取都按当前计划的必需条件重新核对；最近的证据只在被测输入、方法、工具链与需求仍匹配且其后没有恢复时复用。
+296 AXStaticText 未通过的必需条件：requirement、script:test
+297 AXStaticText 需求符合度 · 必需 未验证 待需求审阅或用户验收：命令 exit 0 与测试通过都不证明需求已覆盖
+298 AXStaticText 测试 · 必需 未验证 没有 package.json：未发现测试入口，行为条件保持未验证
+299 AXStaticText 修复尚未开始（限额 3 轮／30 分钟／20 次 ModelRequest，按 Task 累计，不因重试或新请求重置）
+300 AXTextField 确认需求已满足：确认了什么
+301 AXButton 确认需求已满足
+302 AXTextField 带缺口结束任务：理由
+303 AXButton 带缺口结束任务
+304 AXStaticText Task 结果率：无可用结果（分母为 0）
+305 AXStaticText 对象：当前 Workspace 的 1 个 Task，每个 Task 计一次，不按 Run 数计 · 时间：受理于 2026-11-05T20:22:32.356Z 至 2026-11-05T20:22:32.356Z · 判断于 2026-11-05T20:23:41.114Z
+306 AXStaticText 分子：此刻 VerifyReport 通过的 Task；分母：通过或失败的 Task（Run 完成、HTTP 200 不计为通过）
+307 AXStaticText 未计入分母：1 个待验证
+308 AXStaticText 需求符合度
+309 AXStaticText 必需
+310 AXStaticText 没有命令（需求审阅或用户验收）
+311 AXStaticText 原始需求符合度：命令 exit 0 不证明需求已覆盖，需要需求审阅或用户验收
+312 AXStaticText 选入：需求符合度每次都要核对（需求审阅或用户验收）
+313 AXStaticText 来源 Turn 1 输入 · write a priced note
+314 AXStaticText 来源 Turn 2 输入 · another priced note
+315 AXStaticText 未验证 · 需要需求审阅或用户验收；exit 0 不证明需求覆盖
+316 AXPopUpButton requirement 的必需性
+317 AXTextField requirement 改用的命令
+318 AXTextField requirement 调整理由
+319 AXButton 调整
+320 AXStaticText 测试
+321 AXStaticText 必需
+322 AXStaticText 没有可执行的命令
+323 AXStaticText 没有 package.json：未发现测试入口，行为条件保持未验证
+324 AXStaticText 未选：没有可执行的命令：没有 package.json：未发现测试入口，行为条件保持未验证
+325 AXStaticText 未验证 · 还没有检查证据
+326 AXPopUpButton script:test 的必需性
+327 AXTextField script:test 改用的命令
+328 AXTextField script:test 调整理由
+329 AXButton 调整
+330 AXStaticText 问题 · 验证输出（0）
+331 AXStaticText 来自各检查最近一次的输出中能定位到文件:行的条目，不是持续运行的语言服务；文件其后改变或有未保存缓冲的条目标为过期，不计入徽标。
+332 AXScrollBar 0.575040340423584
+333 AXButton 
+334 AXButton 
+335 AXButton 
+null AXStaticText durio
+336 AXMenuBar 
+337 AXMenuBarItem Apple
+338 AXMenu 
+339 AXMenuItem 关于本机
+340 AXMenuItem 系统信息
+341 AXMenuItem 
+342 AXMenuItem 系统设置…, 1项更新
+343 AXMenuItem App Store…, 1项更新
+344 AXMenuItem 
+345 AXMenuItem 最近使用的项目
+346 AXMenu 
+347 AXMenuItem 应用程序
+348 AXMenuItem 系统设置
+349 AXMenuItem 在访达中显示“系统设置”
+350 AXMenuItem 终端
+351 AXMenuItem 在访达中显示“终端”
+352 AXMenuItem ChatGPT
+353 AXMenuItem 在访达中显示“ChatGPT”
+354 AXMenuItem Clash Verge
+355 AXMenuItem 在访达中显示“Clash Verge”
+356 AXMenuItem Cockpit Tools
+357 AXMenuItem 在访达中显示“Cockpit Tools”
+358 AXMenuItem durio
+359 AXMenuItem 在访达中显示“durio”
+360 AXMenuItem durio
+361 AXMenuItem 在访达中显示“durio”
+362 AXMenuItem DurioWebViewFacts
+363 AXMenuItem 在访达中显示“DurioWebViewFacts”
+364 AXMenuItem Google Chrome
+365 AXMenuItem 在访达中显示“Google Chrome”
+366 AXMenuItem QQ
+367 AXMenuItem 在访达中显示“QQ”
+368 AXMenuItem 
+369 AXMenuItem 文稿
+370 AXMenuItem .env.opendesign.local
+371 AXMenuItem 在访达中显示“.env.opendesign.local”
+372 AXMenuItem 0001-local-execution-and-recovery-boundary.md
+373 AXMenuItem 在访达中显示“0001-local-execution-and-recovery-boundary.md”
+374 AXMenuItem 05-disposition-1-native
+375 AXMenuItem 在访达中显示“05-disposition-1-native”
+376 AXMenuItem 024-before-stationary-press-release-1.jpg
+377 AXMenuItem 在访达中显示“024-before-stationary-press-release-1.jpg”
+378 AXMenuItem demo.html
+379 AXMenuItem 在访达中显示“demo.html”
+380 AXMenuItem pi-durio TUI.dc.html
+381 AXMenuItem 在访达中显示“pi-durio TUI.dc.html”
+382 AXMenuItem REVIEW.html
+383 AXMenuItem 在访达中显示“REVIEW.html”
+384 AXMenuItem RUNBOOK-92.md
+385 AXMenuItem 在访达中显示“RUNBOOK-92.md”
+386 AXMenuItem t69-B3-fake-upstream.command
+387 AXMenuItem 在访达中显示“t69-B3-fake-upstream.command”
+388 AXMenuItem t70N-fake-upstream.command
+389 AXMenuItem 在访达中显示“t70N-fake-upstream.command”
+390 AXMenuItem 
+391 AXMenuItem 服务器
+392 AXMenuItem backup
+393 AXMenuItem Docker
+394 AXMenuItem Downloads
+395 AXMenuItem Hermes
+396 AXMenuItem Macintosh HD
+397 AXMenuItem something
+398 AXMenuItem TimeMachine
+399 AXMenuItem TimeMachine
+400 AXMenuItem TimeMachine
+401 AXMenuItem Video
+402 AXMenuItem 
+403 AXMenuItem 清除菜单
+404 AXMenuItem 
+405 AXMenuItem 强制退出…
+406 AXMenuItem 强制退出“durio-desktop”
+407 AXMenuItem 
+408 AXMenuItem 睡眠
+409 AXMenuItem 重启…
+410 AXMenuItem 重启
+411 AXMenuItem 关机…
+412 AXMenuItem 关机
+413 AXMenuItem 
+414 AXMenuItem 锁屏
+415 AXMenuItem 退出登录“904”…
+416 AXMenuItem 退出登录“904”
+417 AXMenuItem 
+418 AXMenuBarItem durio-desktop
+419 AXMenu 
+420 AXMenuItem About durio-desktop
+421 AXMenuItem 
+422 AXMenuItem Services
+423 AXMenu 
+424 AXMenuItem Activity Monitor
+425 AXMenuItem Allocations & Leaks
+426 AXMenuItem File Activity
+427 AXMenuItem System Trace
+428 AXMenuItem Time Profile Active Application
+429 AXMenuItem Time Profile App Under Mouse
+430 AXMenuItem Time Profile Entire System
+431 AXMenuItem Toggle Instruments Recording
+432 AXMenuItem Services Settings…
+433 AXMenuItem 
+434 AXMenuItem Hide durio-desktop
+435 AXMenuItem Hide Others
+436 AXMenuItem 
+437 AXMenuItem Quit durio-desktop
+438 AXMenuBarItem File
+439 AXMenu 
+440 AXMenuItem Close Window
+441 AXMenuItem Close All
+442 AXMenuBarItem Edit
+443 AXMenu 
+444 AXMenuItem Undo
+445 AXMenuItem Redo
+446 AXMenuItem 
+447 AXMenuItem Cut
+448 AXMenuItem Copy
+449 AXMenuItem Paste
+450 AXMenuItem Select All
+451 AXMenuItem 
+452 AXMenuItem AutoFill
+453 AXMenu 
+454 AXMenuItem Contact…
+455 AXMenuItem Passwords…
+456 AXMenuItem Credit Card…
+457 AXMenuItem Start Dictation…
+458 AXMenuItem Emoji & Symbols
+459 AXMenuBarItem View
+460 AXMenu 
+461 AXMenuItem Toggle Full Screen
+462 AXMenuBarItem Window
+463 AXMenu 
+464 AXMenuItem Minimize
+465 AXMenuItem Minimize All
+466 AXMenuItem Zoom
+467 AXMenuItem Zoom All
+468 AXMenuItem Fill
+469 AXMenuItem Center
+470 AXMenuItem 
+471 AXMenuItem Move & Resize
+472 AXMenu 
+473 AXMenuItem Halves
+474 AXMenuItem Left
+475 AXMenuItem Right
+476 AXMenuItem Top
+477 AXMenuItem Bottom
+478 AXMenuItem 
+479 AXMenuItem Quarters
+480 AXMenuItem Top Left
+481 AXMenuItem Top Right
+482 AXMenuItem Bottom Left
+483 AXMenuItem Bottom Right
+484 AXMenuItem 
+485 AXMenuItem Arrange
+486 AXMenuItem Left & Right
+487 AXMenuItem Left & Quarters
+488 AXMenuItem Right & Left
+489 AXMenuItem Right & Quarters
+490 AXMenuItem Top & Bottom
+491 AXMenuItem Top & Quarters
+492 AXMenuItem Bottom & Top
+493 AXMenuItem Bottom & Quarters
+494 AXMenuItem Quarters
+495 AXMenuItem 
+496 AXMenuItem Return to Previous Size
+497 AXMenuItem Full Screen Tile
+498 AXMenu 
+499 AXMenuItem Left of Screen
+500 AXMenuItem Right of Screen
+501 AXMenuItem 
+502 AXMenuItem Remove Window from Set
+503 AXMenuItem 
+504 AXMenuItem Close Window
+505 AXMenuItem 
+506 AXMenuItem durio
+507 AXMenuBarItem Help
+508 AXMenu 
+509 AXMenuItem Send durio-desktop Feedback
+510 AXMenuItem 
