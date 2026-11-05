@@ -3,17 +3,16 @@
 ID: 51
 Type: task
 Status: ready-for-agent
-State: closed
-Resolution: completed（协调者在集成分支核对通过后本地关闭；属本轮授权的技术交付，不代表 P1 用户验收）
+State: open
 Assignee: none
 Blocked by: 48, 50
 Parent: 47
 Stage: P1
 GitHub: none
 GitHub last known: not-created
-Sync: pending（仅本地发布；恢复后按真实映射同步正文、父子及阻塞关系）
+Sync: pending（同步原关闭记录、新复核结果及重开状态）
 Implementation commits: 5a57ba8f（宿主＋协议＋界面：监听、核对、另存为、保存意图与结果记录、草稿与恢复、两种未保存门控）、d511238f（提示语气、并排比较、变异补测；最终代码）；记录 ce2a19e1；合并 caed4949、合并树检查记录 8b8f8ab8（集成分支快进至此）
-Updated: 2026-11-03（整合核对通过，本地 closed／completed，认领已清除）
+Updated: 2026-11-06（按修正口径重开）
 
 父规格：[47：P1 创建并运行](47-p1-create-and-run.md)。沿用其已确认范围、领域契约、验证规则与授权边界；编号为本地编号。
 
@@ -90,3 +89,5 @@ RED／GREEN、crapper、dryer、mutator 与手工变异的结论见交付 README
 - 2026-11-03：实施提交 `5a57ba8f`、`d511238f`（最终代码，hook `pnpm check` 通过）；记录见 Delivery record。State 保持 open，待协调者整合核对；未推送、未写 GitHub。
 - 2026-11-03：合入集成分支 `codex/p1-remaining`（含票 50、53、54、69、55），合并提交 `caed4949`。票 69（第 13 条）、票 55（第 14 条）的迁移保持原位原文；本票迁移移到其后，最终为 `MIGRATIONS` 第 15 条（升级后 `user_version` 为 15）。票 53 的升级用例 `store::batches::tests::upgrading_the_previous_core_store_keeps_its_runs_and_makes_up_no_baseline` 采用集成分支的写法（按「-- 票 53：」定位，显式撤掉其后各迁移的表与列），再加撤 `file_save`、`buffer_decision`、`buffer_draft`，升级时第 12–15 条依次重做；其余升级用例按序号前缀或迁移注释定位，不受影响。`main.rs` 协议导入取并集，本票的阻塞命令 `check_files`／`save_file_as`／`watch_workspace`／`recover_drafts` 改用集成分支的 `off_main`（行为不变）；`App.tsx` 同时保留 `useEditor` 与 `ModelServicePanel`；`Cargo.lock` 自动合并，只多出 notify 8.2.1 及其依赖，`--locked` 构建通过；`pnpm protocol:gen` 无额外改动。合并 pre-commit `pnpm check` 一次 PASS（cargo desktop 338 通过／9 忽略，desktop 152、gateway 24、fixtures 36），见 [checks/merge-1](../deliveries/51-buffer-and-external-changes/checks/merge-1/pre-commit.txt)。
 - 2026-11-03：协调者整合核对通过，本地 closed／completed，清除认领；见 Closeout record。
+
+- 2026-11-06：候选 `1d17fb81` 的有效基线运行后，旧用例允许恢复草稿的混合换行标志由 false 变成 true，也允许监听器在仅 Workspace id 或仅根路径相同时跳过重建。对照目录 `deliveries/p1-coordinator/mutator-sweep-1/checks/manual-50-51-resume1-valid/`（原始材料当前保存在独立 sweep worktree），报告 `buffers-205-false_to_true-1.report.json` 和 `file_watch-50-and_to_or-1.report.json` 均为 SURVIVED。复核各自真实入口与可达性；相邻票 50 重开，按原依赖推进。 原交付与 Closeout 保留。补测通过且整合核对后再关闭。

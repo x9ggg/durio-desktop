@@ -3,17 +3,16 @@
 ID: 50
 Type: task
 Status: ready-for-agent
-State: closed
-Resolution: completed（协调者在集成分支核对通过后本地关闭；属本轮授权的技术交付，不代表 P1 用户验收）
+State: open
 Assignee: none
 Blocked by: 49
 Parent: 47
 Stage: P1
 GitHub: none
 GitHub last known: not-created
-Sync: pending（仅本地发布；恢复后按真实映射同步正文、父子及阻塞关系）
+Sync: pending（同步原关闭记录、新复核结果及重开状态）
 Implementation commits: 4c60415c（宿主：协议、打开分类、版本核对保存、平台接缝）、12f9979b（界面：Monaco 编辑器面板）、ae0ea6c4（变异引出的边界测试；最终代码）；记录 fd4d9239；合并 1a3e8de7、合并树检查记录 1e5a75e0（集成分支快进至此）
-Updated: 2026-11-03（整合核对通过，本地 closed／completed，认领已清除）
+Updated: 2026-11-06（按修正口径重开）
 
 父规格：[47：P1 创建并运行](47-p1-create-and-run.md)。沿用其已确认范围、领域契约、验证规则与授权边界；编号为本地编号。
 
@@ -105,3 +104,5 @@ Updated: 2026-11-03（整合核对通过，本地 closed／completed，认领已
 - 2026-11-03：P1 剩余票 50–76 授权下认领实施；集成分支 `codex/p1-remaining`（基线 `d8b8edea`），本票分支 `codex/p1-50-edit-and-save`。未推送、未写 GitHub，父票 47 不改。
 - 2026-11-03：实施提交 `4c60415c`、`12f9979b`、`ae0ea6c4`（最终代码，hook `pnpm check` 通过）；记录见 Delivery record。State 保持 open，待协调者整合核对；未推送、未写 GitHub。
 - 2026-11-03：协调者整合核对通过，本地 closed／completed，清除认领；见 Closeout record。
+
+- 2026-11-06：修正口径复核在固定候选 `1d17fb81` 上重现了缺口：WebP 的 `WEBP` 标记比较反转、无 BOM 二进制的 NUL 分类由 0 改成 1 后，原先通过的测试仍然通过。对照目录 `deliveries/p1-coordinator/mutator-sweep-1/checks/manual-50-51-resume1-valid/`（原始材料当前保存在独立 sweep worktree），报告 `editor-526-eq_to_ne-1.report.json` 和 `editor-550-0_to_1-1.report.json` 均为 SURVIVED，只有 `editor.rs` 改变。其余位点逐项复核。 原交付与 Closeout 保留。补测通过且整合核对后再关闭。
