@@ -1,0 +1,17 @@
+{
+  "id": "01a1adc8-1d42-715e-8435-a7ab74efd50e",
+  "state": "running",
+  "process_leader": 78776,
+  "process_started": 1793916960611566,
+  "handed_over_at": 1793916960610,
+  "observedProcess": "78776 78750 Fri Nov  6 06:16:00 2026     /bin/bash -c printf . >&0; exec 0</dev/null\\012trap 'echo SYNTHETIC_TERMINATED; exit 6' TERM; echo ran >> durio-ran.log; echo $$ > durio-shell.pid; while :; do sleep 0.05; done",
+  "snapshot": "/private/tmp/durio-t72-native-20261106-1/home/Library/Application Support/app.durio.desktop.dev.native72/backups/native72-old-authorized.db",
+  "snapshotSha256": "b55c76ebfa2034cf9885710ea7b8b8421be04831efbe54cc703e6751b87ea84a",
+  "rules": [
+    {
+      "id": 1,
+      "path": "/private/tmp/durio-t72-native-20261106-1/durio-outside",
+      "removed_at": null
+    }
+  ]
+}

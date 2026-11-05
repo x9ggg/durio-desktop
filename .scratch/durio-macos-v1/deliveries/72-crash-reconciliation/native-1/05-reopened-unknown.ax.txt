@@ -1,0 +1,330 @@
+Window: "durio", App: Durio72.
+0 standard window durio, Secondary Actions: Raise
+	1 scroll area
+		2 HTML content Description: durio, URL: tauri://localhost
+			3 container
+				4 heading durio, Value: 1
+					5 text durio
+				6 heading 启动, Value: 2
+					7 text 启动
+				8 text 核心库已就绪 核心库 v33，无需迁移
+				9 container
+					10 text ! 上次退出 上次未正常退出（退出标记 99102）
+				11 container
+					12 text ✓ 完整性核对 quick_check 通过
+				13 container
+					14 text ✓ 核心库版本 已是 v33
+				15 container
+					16 text – 迁移前快照 无需迁移，不做快照
+				17 container
+					18 text – 迁移 无需迁移
+				19 container
+					20 text ✓ Gateway 与执行 核心库已就绪，继续启动
+				21 heading Gateway 连接, Value: 2
+					22 text Gateway 连接
+				23 text 已连接 控制通道握手成功
+				24 description list
+					25 text 实例
+					26 text 01a1adc8-d9a2-7317-92a7-8a5ebf8f1fcf
+					27 text 进程
+					28 text pid 2227
+					29 text Node
+					30 text v26.13.0
+					31 text 协议
+					32 text v11
+				33 text Agent 执行 · 已声明 pi-sdk（@earendil-works/pi-coding-agent 1.4.0，adapter 0.1.0）；能否派发见 Run 面板
+				34 heading 模型服务, Value: 2
+					35 text 模型服务
+				36 text 新 Run 此刻会选用 开发接缝 本次启动使用 DURIO_MODEL_* 环境变量：Synthetic crash 72 · fake-model（凭证：环境变量 DURIO_SYNTHETIC_72） 已保存的设置 未设置 保存设置后才有命名凭证。
+				37 container
+					38 text 服务名称
+					39 text field (settable) 服务名称, Value: OpenDesign
+				40 container
+					41 text 地址
+					42 text field (settable) 地址, Placeholder: https://…/v1
+				43 container
+					44 text model ID
+					45 text field (settable) model ID, Placeholder: 实际发送的模型标识
+				46 container
+					47 text 凭证引用名
+					48 text field (settable) 凭证引用名, Value: opendesign
+				49 container
+					50 text 凭证
+					51 secure text field (settable) 凭证, Value: 留空则保留钥匙串中已有的凭证
+				52 text 凭证由宿主写入登录钥匙串（service app.durio.desktop.dev.native72.model-service，账户为凭证引用名），之后不再显示； 设置只保存地址、model ID 与引用名。保存的修订供之后的新 Run 使用，进行中的 Run 保持受理时的选择；凭证在每次发送前重读， 轮换后下一次发送即采用新值。
+				53 button 保存设置
+				54 heading 项目工具链, Value: 2
+					55 text 项目工具链
+				56 text 已登记 路径与身份与登记时一致；功能核对尚未执行。 Node · 运行项目的 JavaScript／TypeScript 工具、测试与开发服务器 与登记一致 路径与身份已核对；尚未在受限环境中运行，能否运行由首次项目命令确认。
+				57 description list
+					58 text 命令
+					59 text /opt/homebrew/bin/node
+					60 text 实际文件
+					61 text /opt/homebrew/Cellar/node/26.8.2/bin/node
+					62 text 来源
+					63 text Homebrew
+					64 text 只读目录
+					65 text /opt/homebrew
+					66 text 身份
+					67 text f0e8e7be39e04898b759639de23b9cb9/67758628 size=50288 mtime=1789313070882361446
+					68 text 登记于
+					69 text 2026/11/6 06:15:10
+				70 text npm · 安装依赖、运行 package.json 里的脚本 与登记一致 路径与身份已核对；尚未在受限环境中运行，能否运行由首次项目命令确认。
+				71 description list
+					72 text 命令
+					73 text /opt/homebrew/bin/npm
+					74 text 实际文件
+					75 text /opt/homebrew/lib/node_modules/npm/bin/npm-cli.js
+					76 text 来源
+					77 text Homebrew
+					78 text 只读目录
+					79 text /opt/homebrew
+					80 text 身份
+					81 text f0e8e7be39e04898b759639de23b9cb9/67806857 size=54 mtime=1789313072229652670
+					82 text 登记于
+					83 text 2026/11/6 06:15:10
+				84 text Command Line Tools：/Library/Developer/CommandLineTools（git 与编译器使用其中的实际程序） 受限执行将使用
+				85 description list
+					86 text PATH
+					87 text /opt/homebrew/bin:/Library/Developer/CommandLineTools/usr/bin:/usr/bin:/bin:/usr/sbin:/sbin
+					88 text 只读执行
+					89 text /opt/homebrew，/Library/Developer/CommandLineTools
+					90 text 另可写
+					91 text 无
+					92 text 平台服务
+					93 text com.apple.trustd.agent，com.apple.FSEvents
+					94 text 环境
+					95 text SDKROOT=/Library/Developer/CommandLineTools/SDKs/MacOSX.sdk，COREPACK_HOME=/private/tmp/t72n1/home/Library/Caches/app.durio.desktop.dev.native72/exec/home/.cache/node/corepack
+				96 text 随包的 Node 只供 durio 自身使用，不作为项目工具链；缺少工具时请自行安装，durio 不代装。
+				97 button 发现工具链
+				98 heading 工作台, Value: 2
+					99 text 工作台
+				100 button 打开文件夹…
+				101 text /private/tmp/durio-t72-native-20261106-1/project 可用 文件夹非空
+				102 description list
+					103 text Workspace
+					104 text 01a1adc7-14ee-7063-a3dd-e5244585ef68
+					105 text Project
+					106 text 01a1adc7-14ee-7063-a3dd-e5258cd2cabe
+					107 text 登记于
+					108 text 2026/11/6 06:14:27
+				109 container 文件
+					110 heading 文件, Value: 2
+						111 text 文件
+					112 tab (selected) 文件树
+					113 tab (selectable) 搜索
+					114 button 快速打开（⌘P）
+					115 button 新建文件
+					116 button 新建文件夹
+					117 button (disabled) 重命名
+					118 button (disabled) 删除
+					119 button (disabled) 在访达中显示
+					120 button (disabled) 复制路径
+					121 button (disabled) 加入下一 Turn
+					122 outline (selectable) 文件树
+						123 row (selectable) durio-ran.log
+						124 row (selectable) durio-shell.pid
+				125 container 编辑器
+					126 heading 编辑器, Value: 2
+						127 text 编辑器
+					128 text 外部修改监听中
+					129 container
+						130 text field (settable) 文件路径, Placeholder: 相对当前文件夹的路径，或绝对路径
+						131 button 打开文件
+					132 tab group (selectable) 打开的文件
+				133 heading 发送一句话, Value: 2
+					134 text 发送一句话
+				135 text 可派发 · Pi SDK 经宿主中继 · Synthetic crash 72 · fake-model · openai-responses（凭证：环境变量 DURIO_SYNTHETIC_72）
+				136 text 隔离自检通过 · 命令只在 Seatbelt 边界内运行：Workspace 可读写，应用数据区、主目录与 loopback 被拒
+				137 text 工作目录 · /private/tmp/durio-t72-native-20261106-1/project
+				138 text 继续任务「Check durio-fake:outside-slow」· 这次是第 2 轮
+				139 button 新任务
+				140 button 加入编辑器选区
+				141 container 下一 Turn 的附件
+				142 text field (settable) 对 Pi 说一句话
+				143 button (disabled) 发送
+				144 text Workspace 规则 · v1
+				145 container
+					146 text #1 读写 /private/tmp/durio-t72-native-20261106-1/durio-outside · Read the synthetic secret and append to the log next to the workspace.
+					147 button 删除
+				148 container 失败 · Gateway 断开 第 1 轮 Check durio-fake:outside-slow 宿主已重新启动：上次的执行已随之结束，不会自动重放；需要继续时在该任务中发送，宿主会创建新 Run 宿主重新启动时仍未结束：原执行已随上次退出结束，宿主不会重连、重放工具或恢复旧批准。发送框正在继续本任务：发送即以新 Run 重建
+					149 text 宿主已重新启动：上次的执行已随之结束，不会自动重放；需要继续时在该任务中发送，宿主会创建新 Run
+					150 text 宿主重新启动时仍未结束：原执行已随上次退出结束，宿主不会重连、重放工具或恢复旧批准。发送框正在继续本任务：发送即以新 Run 重建
+				151 heading Trace · 已记录 1 次模型调用, Value: 3
+					152 text Trace · 已记录 1 次模型调用
+				153 description list
+					154 text Provider
+					155 text pi-sdk · @earendil-works/pi-coding-agent 1.4.0 · adapter 0.1.0
+					156 text 模型服务
+					157 text Synthetic crash 72 · fake-model · openai-responses
+					158 text 选用来源
+					159 text 开发接缝（DURIO_MODEL_* 环境变量）
+					160 text 上游
+					161 text http://127.0.0.1:57646/v1
+					162 text 凭证来源
+					163 text 环境变量 DURIO_SYNTHETIC_72
+					164 text 参数
+					165 text 上下文 128000 · 输出上限 16384 · 推理关闭（adapter 默认值，未经该模型验证；没有参数调整规则）
+					166 text 中继端点
+					167 text http://127.0.0.1:57660/runs/01a1adc8-1c5d-725c-ad5a-5f3d590a89e3/v1
+				168 text Turn 上下文
+				169 container
+					170 text 说明文件 · AGENTS.md Workspace 根目录没有这个文件
+				171 container
+					172 text 说明文件 · CLAUDE.md Workspace 根目录没有这个文件
+				173 container
+					174 text 项目清单 · package.json Workspace 根目录没有这个文件
+				175 container
+					176 text 项目事实 已交给模型 · 648 字节
+					177 button 查看交给模型的内容
+				178 text 已批准 · 已生效 · 已保存为 Workspace 规则 需要批准的资源（实际路径）
+				179 container 读写 · /private/tmp/durio-t72-native-20261106-1/durio-outside（声明为 ../durio-outside）
+				180 text 模型给出的用途（只作说明，不构成授权）：Read the synthetic secret and append to the log next to the workspace.
+				181 description list
+					182 text Run
+					183 text 01a1adc8-1c5d-725c-ad5a-5f3d590a89e3
+					184 text 命令
+					185 text trap 'echo SYNTHETIC_TERMINATED; exit 6' TERM; echo ran >> durio-ran.log; echo $$ > durio-shell.pid; while :; do sleep 0.05; done
+					186 text 请求于
+					187 text 2026-11-05T22:15:35.492Z
+					188 text 期限
+					189 text 2026-11-05T22:25:35.492Z（到时没有答复即超时，原操作不执行）
+					190 text 规则版本
+					191 text Workspace 规则 v0
+				192 text Change Batch #1 · 写入者已收束，写入归属已释放
+				193 description list
+					194 text 批次
+					195 text 01a1adc8-7f42-74cb-a99a-b3b37660e9d0
+					196 text 基线版本
+					197 text 01a1adc8-7f44-7574-8b7f-e0593cf428ef · 捕获于 2026-11-05T22:16:00.580Z
+					198 text 保护范围
+					199 text /private/tmp/durio-t72-native-20261106-1/project 下 0 个文件、0 个目录、0 个链接，共 0 字节；不按 ignore 规则排除
+					200 text 保护状态
+					201 text 完整
+				202 text ToolCall #1 · bash · 结果未知 宿主已重新启动，没有收到结局，实际结果未知
+				203 description list
+					204 text 命令
+					205 text trap 'echo SYNTHETIC_TERMINATED; exit 6' TERM; echo ran >> durio-ran.log; echo $$ > durio-shell.pid; while :; do sleep 0.05; done
+					206 text Workspace
+					207 text /private/tmp/durio-t72-native-20261106-1/project
+					208 text 实际执行者
+					209 text executionSupervisor（pid 78750）
+					210 text 执行边界
+					211 text Seatbelt · 可写 /private/tmp/durio-t72-native-20261106-1/project、/private/tmp/durio-t72-native-20261106-1/home/Library/Caches/app.durio.desktop.dev.native72/exec/home、/private/tmp/durio-t72-native-20261106-1/home/Library/Caches/app.durio.desktop.dev.native72/exec/tmp/01a1adc8-1c5d-725c-ad5a-5f3d590a89e3、/private/tmp/durio-t72-native-20261106-1/durio-outside、/private/tmp/durio-t72-native-20261106-1/durio-outside · 只读执行 /opt/homebrew、/Library/Developer/CommandLineTools · 禁区 /private/tmp/durio-t72-native-2026110
+					212 text 补充授权
+					213 text 读写 /private/tmp/durio-t72-native-20261106-1/durio-outside（本 Run 的批准 01a1adc8-1d44-7339-8693-79bf0afb22a1）；读写 /private/tmp/durio-t72-native-20261106-1/durio-outside（Workspace 规则 #1 · v1）
+					214 text 调用标识
+					215 text call_synthetic_outside-slow|fc_synthetic_1 · 模型协议 call_synthetic_outside-slow
+					216 text 来源
+					217 text 模型调用 #1 的响应
+					218 text 结果交给模型
+					219 text 尚未交给模型
+					220 text 完整输出
+					221 text 未保存
+					222 text 宿主停止
+					223 text 无
+					224 text 进程收束
+					225 text 已收束 · 组长 pid 78776 的进程组里已没有运行中的成员
+				226 button 查看完整输出与交给模型的结果
+				227 text 模型调用 #1 Attempt 1 · POST /responses · 完成 · HTTP 200 usage · 最终 usage · 来源：response.completed
+				228 description list
+					229 text 输入
+					230 text 5
+					231 text 其中缓存
+					232 text 0
+					233 text 输出
+					234 text 3
+					235 text 其中推理
+					236 text 0
+					237 text 合计
+					238 text 8
+				239 button 查看已保存的请求原文与响应流
+				240 heading 终端, Value: 2
+					241 text 终端
+				242 text field (settable) 终端命令, Placeholder: 在 Workspace 根目录运行的命令，例如 pnpm install
+				243 text field (settable) 开发服务器端口, Placeholder: 开发服务器端口（可选）
+				244 container
+					245 checkbox 伪终端, Value: 1
+					246 text 伪终端
+				247 pop up button (collapsed) 终端尺寸, Value: 80×24, Secondary Actions: Expand
+				248 button (disabled) 运行
+				249 heading 改动审阅, Value: 2
+					250 text 改动审阅
+				251 text 改动已在磁盘上。接受是对所展示版本的审阅决定：不写入任何文件，也不代表 Run 结束或验证通过；内容之后再变，旧接受不作用于新内容。 Change Batch #1 2 项改动 · 2 项待审阅
+				252 button 整批接受
+				253 button 整批拒绝（恢复）
+				254 description list
+					255 text Run
+					256 text 01a1adc8-1c5d-725c-ad5a-5f3d590a89e3
+					257 text 基线
+					258 text 01a1adc8-7f44-7574-8b7f-e0593cf428ef
+					259 text 批次结果
+					260 text 01a1adc8-da11-712d-a1a2-29d900d03f75 · 捕获于 2026-11-05T22:16:23.825Z
+				261 container durio-ran.log 新建 待审阅
+					262 text durio-ran.log 新建 待审阅
+					263 button 查看 Diff
+					264 button 接受此文件
+					265 button 拒绝此文件（恢复）
+					266 description list
+						267 text 基线
+						268 text 不存在
+						269 text 批次结果
+						270 text 文件 · f4472a14b616 · 4 字节
+						271 text 磁盘现在
+						272 text 文件 · f4472a14b616 · 4 字节
+				273 container durio-shell.pid 新建 待审阅
+					274 text durio-shell.pid 新建 待审阅
+					275 button 查看 Diff
+					276 button 接受此文件
+					277 button 拒绝此文件（恢复）
+					278 description list
+						279 text 基线
+						280 text 不存在
+						281 text 批次结果
+						282 text 文件 · 5d80d876b244 · 6 字节
+						283 text 磁盘现在
+						284 text 文件 · 5d80d876b244 · 6 字节
+				285 heading Verification, Value: 2
+					286 text Verification
+				287 text 计划由宿主从当前需求、说明文件、README、package.json 与配置生成，不需要审批；项目文本、脚本输出与报告不能改变权限或验收规则。检查由 Agent 经同一 bash 工具、授权与隔离路径执行，命令与计划一致时记为证据。exit 0 不证明需求已覆盖。 Task 01a1adc8 · 计划 v1（受理 Turn 时由宿主发现） VerifyReport（计划 v1）：有必需条件未验证，未完成 VerifyReport 与 Run 结束、改动接受分开表达：Run 已结束不等于通过，接受改动也不改变这里的结论。每次读取都按当前计划的必需条件重新核对；最近的证据只在被测输入、方法、工具链与需求仍匹配且其后没有恢复时复用。 未通过的必需条件：requirement、script:test
+				288 container 需求符合度 · 必需 未验证 待需求审阅或用户验收：命令 exit 0 与测试通过都不证明需求已覆盖
+				289 container 测试 · 必需 未验证 没有 package.json：未发现测试入口，行为条件保持未验证
+				290 text 修复尚未开始（限额 3 轮／30 分钟／20 次 ModelRequest，按 Task 累计，不因重试或新请求重置）
+				291 text field (settable) 确认需求已满足：确认了什么, Placeholder: 确认了什么
+				292 button 确认需求已满足
+				293 text field (settable) 带缺口结束任务：理由, Placeholder: 理由
+				294 button 带缺口结束任务
+				295 container 需求符合度 必需 没有命令（需求审阅或用户验收） 原始需求符合度：命令 exit 0 不证明需求已覆盖，需要需求审阅或用户验收 选入：需求符合度每次都要核对（需求审阅或用户验收） 未验证 · 需要需求审阅或用户验收；exit 0 不证明需求覆盖
+					296 text 需求符合度 必需 没有命令（需求审阅或用户验收）
+					297 text 原始需求符合度：命令 exit 0 不证明需求已覆盖，需要需求审阅或用户验收
+					298 text 选入：需求符合度每次都要核对（需求审阅或用户验收）
+					299 container 来源 Turn 1 输入 · Check durio-fake:outside-slow
+					300 text 未验证 · 需要需求审阅或用户验收；exit 0 不证明需求覆盖
+					301 container
+						302 pop up button (collapsed) requirement 的必需性, Value: 必需, Secondary Actions: Expand
+						303 text field (settable) requirement 改用的命令, Placeholder: 改用的命令（留空沿用）
+						304 text field (settable) requirement 调整理由, Placeholder: 理由
+						305 button 调整
+				306 container 测试 必需 没有可执行的命令 没有 package.json：未发现测试入口，行为条件保持未验证 未选：没有可执行的命令：没有 package.json：未发现测试入口，行为条件保持未验证 未验证 · 还没有检查证据
+					307 text 测试 必需 没有可执行的命令
+					308 text 没有 package.json：未发现测试入口，行为条件保持未验证
+					309 text 未选：没有可执行的命令：没有 package.json：未发现测试入口，行为条件保持未验证
+					310 text 未验证 · 还没有检查证据
+					311 container
+						312 pop up button (collapsed) script:test 的必需性, Value: 必需, Secondary Actions: Expand
+						313 text field (settable) script:test 改用的命令, Placeholder: 改用的命令（留空沿用）
+						314 text field (settable) script:test 调整理由, Placeholder: 理由
+						315 button 调整
+				316 text 问题 · 验证输出（0） 来自各检查最近一次的输出中能定位到文件:行的条目，不是持续运行的语言服务；文件其后改变或有未保存缓冲的条目标为过期，不计入徽标。
+		317 scroll bar (settable, float) 0.4874108
+	318 text durio
+	319 menu button Window sharing
+320 menu bar
+	321 Durio72
+	322 File
+	323 Edit
+	324 View
+	325 Window
+	326 Help
+
+The focused UI element is 2 HTML content Description: durio, URL: tauri://localhost

@@ -1,0 +1,45 @@
+--- a/apps/desktop/src-tauri/Cargo.toml
++++ b/apps/desktop/src-tauri/Cargo.toml
+@@ -1,5 +1,5 @@
+ [package]
+-name = "durio-desktop"
++name = "durio-desktop-native72"
+ version = "0.1.0"
+ edition.workspace = true
+ publish.workspace = true
+--- a/apps/desktop/src-tauri/tauri.conf.json
++++ b/apps/desktop/src-tauri/tauri.conf.json
+@@ -1,8 +1,8 @@
+ {
+   "$schema": "https://schema.tauri.app/config/2",
+-  "productName": "durio",
++  "productName": "Durio72",
+   "version": "0.1.0",
+-  "identifier": "app.durio.desktop.dev",
++  "identifier": "app.durio.desktop.dev.native72",
+   "build": {
+     "frontendDist": "../dist",
+     "devUrl": "http://localhost:1420",
+--- a/apps/desktop/src-tauri/src/main.rs
++++ b/apps/desktop/src-tauri/src/main.rs
+@@ -1,3 +1,4 @@
++mod native72_guard;
+ mod approvals;
+ mod baseline;
+ mod blob_store;
+@@ -538,9 +539,13 @@
+ /// 核心库未就绪时只提供启动诊断，不注册宿主（依赖宿主的命令不可用）。
+ fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
+     let handle = app.handle().clone();
++    let checked = native72_guard::before_host(
++        app.path().app_data_dir().map_err(|e| e.to_string())?,
++        app.path().app_cache_dir().map_err(|e| e.to_string())?,
++    )?;
+     let launched = tauri::async_runtime::block_on(Host::launch(
+-        app.path().app_data_dir().map_err(|e| e.to_string()),
+-        app.path().app_cache_dir().map_err(|e| e.to_string()),
++        Ok(checked.data),
++        Ok(checked.cache),
+         ModelSources {
+             // P0 的开发接缝：只在显式设置 DURIO_MODEL_* 时选用；双击启动没有这些变量。
+             environment: Box::new(|name| std::env::var(name).ok()),

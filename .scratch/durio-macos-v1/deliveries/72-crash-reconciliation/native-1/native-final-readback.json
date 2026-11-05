@@ -1,0 +1,52 @@
+{
+  "runs": [
+    {
+      "id": "01a1adc8-1c5d-725c-ad5a-5f3d590a89e3",
+      "task_id": "01a1adc8-1c5d-725c-ad5a-5f3fd0778035",
+      "turn_id": "01a1adc8-1c5d-725c-ad5a-5f414cc03fe8",
+      "input": "Check durio-fake:outside-slow",
+      "status": "failed",
+      "reconciled_at": 1793916983811
+    },
+    {
+      "id": "01a1adca-34ce-7079-8043-ed684f155b48",
+      "task_id": "01a1adca-34ce-7079-8043-ed6a9a4c1b58",
+      "turn_id": "01a1adca-34ce-7079-8043-ed6cf529e4d2",
+      "input": "Check durio-fake:outside-write",
+      "status": "failed",
+      "reconciled_at": 1793917092476
+    },
+    {
+      "id": "01a1adca-d360-728c-82fd-41a1793d7ecc",
+      "task_id": "01a1adca-34ce-7079-8043-ed6a9a4c1b58",
+      "turn_id": "01a1adca-d360-728c-82fd-41a2db7660e4",
+      "input": "Check durio-fake:reply-only",
+      "status": "completed",
+      "reconciled_at": null
+    }
+  ],
+  "approvals": [
+    {
+      "id": "01a1adc8-1d44-7339-8693-79bf0afb22a1",
+      "run_id": "01a1adc8-1c5d-725c-ad5a-5f3d590a89e3",
+      "state": "approved",
+      "revoked_at": null
+    },
+    {
+      "id": "01a1adca-357a-7316-9700-e090bbf8f173",
+      "run_id": "01a1adca-34ce-7079-8043-ed684f155b48",
+      "state": "stale",
+      "revoked_at": null
+    }
+  ],
+  "workspaceRules": [
+    {
+      "id": 1,
+      "path": "/private/tmp/durio-t72-native-20261106-1/durio-outside",
+      "removed_at": 1793916996217
+    }
+  ],
+  "snapshotSha256": "b55c76ebfa2034cf9885710ea7b8b8421be04831efbe54cc703e6751b87ea84a",
+  "newOutsideWriteExists": false,
+  "workspaceRunLog": "ran\n"
+}

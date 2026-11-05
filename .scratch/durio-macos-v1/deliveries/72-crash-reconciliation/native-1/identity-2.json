@@ -1,0 +1,9 @@
+{
+  "pid": 44115,
+  "identity": "Fri Nov  6 06:06:45 2026     /private/tmp/durio-t72-native-20261106-1/Durio72.app/Contents/MacOS/durio-desktop",
+  "executable": "/private/tmp/durio-t72-native-20261106-1/Durio72.app/Contents/MacOS/durio-desktop",
+  "sha256": "ebfd037e37885a6d0276f3c86ef56e1737966a702f7dd948b40984903fd8bd06",
+  "startedAt": "2026-11-05T22:06:45.407637+00:00",
+  "home": "/private/tmp/t72n1/home",
+  "data": "/private/tmp/durio-t72-native-20261106-1/home/Library/Application Support/app.durio.desktop.dev"
+}

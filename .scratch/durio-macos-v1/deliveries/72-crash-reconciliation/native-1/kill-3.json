@@ -1,0 +1,7 @@
+{
+  "pid": 99102,
+  "identityRechecked": "Fri Nov  6 06:14:37 2026     /private/tmp/durio-t72-native-20261106-1/Durio72.app/Contents/MacOS/durio-desktop",
+  "signal": "SIGKILL",
+  "at": "2026-11-05T22:16:22.757648+00:00",
+  "scope": "only debug app started by this helper"
+}

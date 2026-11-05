@@ -1,0 +1,1 @@
+The first final readback query used obsolete run.input (the current schema keeps text in turn.input) and returned sqlite3.OperationalError: no such column: input. No final JSON was written; the corrected query joins run.turn_id to turn.id, matching the current owning SUMMARY_SELECT. This was read-only against the isolated test database.
