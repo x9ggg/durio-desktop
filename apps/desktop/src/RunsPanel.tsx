@@ -727,14 +727,22 @@ function ToolCallCard({
         查看完整输出与交给模型的结果
       </button>
       <ErrorLine error={error} />
-      <ToolRecordsView records={records} requests={requests} />
+      <ToolRecordsView records={records} tool={tool} requests={requests} />
     </div>
   );
 }
 
-function ToolRecordsView({ records, requests }: { records?: ToolCallRecords; requests: ModelRequestView[] }) {
+function ToolRecordsView({
+  records,
+  tool,
+  requests,
+}: {
+  records?: ToolCallRecords;
+  tool: ToolCallView;
+  requests: ModelRequestView[];
+}) {
   if (!records) return null;
-  const text = toolRecordsText(records, requests);
+  const text = toolRecordsText(records, tool, requests);
   return (
     <div className="mt-2 flex flex-col gap-2">
       <p className="font-medium text-primary">完整输出（宿主记录，stdout／stderr 合并，已脱敏）</p>
@@ -777,14 +785,14 @@ function AttemptCard({ attempt }: { attempt: AttemptView }) {
         查看已保存的请求原文与响应流
       </button>
       <ErrorLine error={error} />
-      <RecordsView records={records} sentAt={attempt.sentAt} />
+      <RecordsView records={records} attempt={attempt} />
     </div>
   );
 }
 
-function RecordsView({ records, sentAt }: { records?: AttemptRecords; sentAt: number | null }) {
+function RecordsView({ records, attempt }: { records?: AttemptRecords; attempt: AttemptView }) {
   if (!records) return null;
-  const text = recordsText(records, sentAt);
+  const text = recordsText(records, attempt);
   return (
     <div className="mt-2 flex flex-col gap-2">
       <p className="font-medium text-primary">请求（中继收到的应用协议 payload，已脱敏）</p>

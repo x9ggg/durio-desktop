@@ -259,13 +259,27 @@ export function traceFor(detail: RunDetail | null | undefined, runId: string | u
   return detail && detail.run.id === runId ? detail : undefined;
 }
 
-/** 已保存的请求与响应记录的文本；有发送时间时事件时间相对发送时间，否则显示接收时刻。 */
-export function recordsText(records: AttemptRecords, sentAt: number | null): { request: string; response: string } {
+/** 登记过、但 Blob 库中已读不到的记录（票 71）：与尚未结束、从未保存分开说明。 */
+const GONE = '的内容缺失：Blob 库中已没有这份记录';
+
+/**
+ * 已保存的请求与响应记录的文本；有发送时间时事件时间相对发送时间，否则显示接收时刻。没有响应记录时按 Attempt
+ * 区分：已登记而内容缺失、响应尚未结束、结束了却没有保存（采集缺口）。请求记录总在登记 Attempt 之前保存。
+ */
+export function recordsText(
+  records: AttemptRecords,
+  attempt: Pick<AttemptView, 'sentAt' | 'state' | 'hasResponseRecord'>,
+): { request: string; response: string } {
   const { request, response } = records;
   return {
-    request: request ? prettyBody(request.body) : '请求记录缺失',
-    response: response ? responseText(response, sentAt) : '响应记录缺失',
+    request: request ? prettyBody(request.body) : `请求记录${GONE}`,
+    response: response ? responseText(response, attempt.sentAt) : noResponse(attempt),
   };
+}
+
+function noResponse({ state, hasResponseRecord }: Pick<AttemptView, 'state' | 'hasResponseRecord'>): string {
+  if (hasResponseRecord) return `响应记录${GONE}`;
+  return state === 'inFlight' ? '响应尚未结束：结束后才保存响应记录' : '采集缺口：这次响应的记录没有保存';
 }
 
 function responseText(response: NonNullable<AttemptRecords['response']>, sentAt: number | null): string {
@@ -342,12 +356,25 @@ export function requestSources(request: ModelRequestView, tools: ToolCallView[])
   return seqs.length === 0 ? '' : `来源 ToolCall ${seqs.join('、')}`;
 }
 
-/** 完整输出与模型实际收到的结果视图，分别显示；缺失如实说明。 */
-export function toolRecordsText(records: ToolCallRecords, requests: ModelRequestView[]) {
+/**
+ * 完整输出与模型实际收到的结果视图，分别显示；缺失如实说明：登记过的输出或已交出的结果读不到时是记录缺失，
+ * 不说成未保存或尚未交给模型（票 71）。
+ */
+export function toolRecordsText(
+  records: ToolCallRecords,
+  tool: Pick<ToolCallView, 'outputBytes' | 'resultRequestId'>,
+  requests: ModelRequestView[],
+) {
   const view = records.modelView;
+  const saved = tool.outputBytes === null ? '完整输出未保存' : `完整输出${GONE}（登记时 ${tool.outputBytes} 字节）`;
+  const given = tool.resultRequestId;
+  const unread =
+    given === null
+      ? '尚未交给模型'
+      : `已交给${requestName(requests, given)}，但该请求的记录缺失，取不出模型实际收到的结果`;
   return {
-    output: records.output ?? '完整输出未保存',
-    modelView: view?.output ?? '尚未交给模型',
+    output: records.output ?? saved,
+    modelView: view?.output ?? unread,
     modelViewTitle: view
       ? `模型实际收到的结果 · ${requestName(requests, view.modelRequestId)}（Attempt ${view.attemptId}）请求原文中的工具结果`
       : '模型实际收到的结果',

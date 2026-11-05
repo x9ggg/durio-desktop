@@ -373,16 +373,30 @@ test('saved records render as the request payload and ordered response events', 
       transportError: 'reset',
     },
   };
-  const text = recordsText(records, 100);
+  const text = recordsText(records, attempt({ sentAt: 100 }));
   assert.equal(text.request, '{\n  "a": 1\n}');
   assert.equal(text.response, 'HTTP 200 · 传输错误：reset\n#1 +5ms response.created {}\n#2 +12ms  x\ntail');
-  const unsent = recordsText(records, null);
+  const unsent = recordsText(records, attempt({ sentAt: null }));
   assert.equal(
     unsent.response,
     'HTTP 200 · 传输错误：reset · 发送时间未记录，以下为接收时刻（UTC 毫秒）\n#1 @105 response.created {}\n#2 @112  x\ntail',
   );
-  const missing = recordsText({ request: null, response: null }, null);
-  assert.deepEqual(missing, { request: '请求记录缺失', response: '响应记录缺失' });
+});
+
+test('票 71: a record whose content is gone, one still to come and one never saved read apart', () => {
+  const none = { request: null, response: null };
+  assert.deepEqual(recordsText(none, attempt()), {
+    request: '请求记录的内容缺失：Blob 库中已没有这份记录',
+    response: '响应记录的内容缺失：Blob 库中已没有这份记录',
+  });
+  assert.equal(
+    recordsText(none, attempt({ state: 'inFlight', hasResponseRecord: false, endedAt: null })).response,
+    '响应尚未结束：结束后才保存响应记录',
+  );
+  assert.equal(
+    recordsText(none, attempt({ state: 'completed', hasResponseRecord: false })).response,
+    '采集缺口：这次响应的记录没有保存',
+  );
 });
 
 test('trace details are shown only for the selected run', () => {
@@ -580,16 +594,29 @@ test('a model request names the tool calls whose results it first carried', () =
 
 test('the full output and the model view are shown separately, with missing records said as missing', () => {
   assert.deepEqual(
-    toolRecordsText({ output: 'a\nb\n', modelView: { modelRequestId: 'q2', attemptId: 'a2', output: 'b' } }, requests),
+    toolRecordsText(
+      { output: 'a\nb\n', modelView: { modelRequestId: 'q2', attemptId: 'a2', output: 'b' } },
+      tool(),
+      requests,
+    ),
     {
       output: 'a\nb\n',
       modelView: 'b',
       modelViewTitle: '模型实际收到的结果 · 模型调用 #2（Attempt a2）请求原文中的工具结果',
     },
   );
-  assert.deepEqual(toolRecordsText({ output: null, modelView: null }, requests), {
+  const unsaved = tool({ outputBytes: null, resultRequestId: null });
+  assert.deepEqual(toolRecordsText({ output: null, modelView: null }, unsaved, requests), {
     output: '完整输出未保存',
     modelView: '尚未交给模型',
+    modelViewTitle: '模型实际收到的结果',
+  });
+});
+
+test('票 71: a saved output or a delivered result whose record is gone is a missing record, not unsaved or undelivered', () => {
+  assert.deepEqual(toolRecordsText({ output: null, modelView: null }, tool(), requests), {
+    output: '完整输出的内容缺失：Blob 库中已没有这份记录（登记时 3 字节）',
+    modelView: '已交给模型调用 #2，但该请求的记录缺失，取不出模型实际收到的结果',
     modelViewTitle: '模型实际收到的结果',
   });
 });

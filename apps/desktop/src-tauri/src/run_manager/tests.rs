@@ -1293,6 +1293,54 @@ async fn a_missing_record_reads_as_missing_but_a_damaged_one_is_reported() {
     fx.shutdown().await;
 }
 
+/// 票 71：历史读取核对内容与标识。被改动的记录即使仍能解析（另一份请求记录、任意的工具输出文本），也如实报告损坏，
+/// 不当作当时的记录展示。
+#[tokio::test]
+async fn a_damaged_record_that_still_reads_as_a_record_is_reported_not_shown() {
+    let fx = fx().await;
+    let run = fx.start("durio-fake:shell-ok");
+    let detail = fx.finished(&run.id).await;
+    let [tool] = &detail.tool_calls[..] else {
+        panic!("one ToolCall: {detail:?}");
+    };
+    let after = &detail.model_requests[1].attempts[0];
+    let blobs = fx.store.lock().unwrap().tool_call_blobs(&tool.id).unwrap();
+    let output = blobs.unwrap().output_blob.unwrap();
+    let (request, _) = fx
+        .store
+        .lock()
+        .unwrap()
+        .attempt_blobs(&after.id)
+        .unwrap()
+        .unwrap();
+    let path = |id: &str| fx.manager.blobs.path_for_test(id);
+
+    std::fs::write(path(&output), "TAMPERED OUTPUT").unwrap();
+    let records = fx.manager.tool_call_records(&tool.id);
+    assert!(
+        records
+            .as_ref()
+            .is_err_and(|e| e.contains("工具输出") && e.contains(&output)),
+        "a changed output is not shown as what the command printed: {records:?}"
+    );
+
+    let forged = durio_protocol::app::RequestRecord {
+        method: "POST".into(),
+        path: "/responses".into(),
+        headers: Vec::new(),
+        body: "{\"input\":[]}".into(),
+    };
+    std::fs::write(path(&request), serde_json::to_vec(&forged).unwrap()).unwrap();
+    let attempt = fx.manager.attempt_records(&after.id);
+    assert!(
+        attempt
+            .as_ref()
+            .is_err_and(|e| e.contains("请求记录") && e.contains(&request)),
+        "another record under the same identity is damage: {attempt:?}"
+    );
+    fx.shutdown().await;
+}
+
 // ---- 票 45：shell 工具往返 ----
 
 fn alive(pid: u32) -> bool {
@@ -3542,6 +3590,7 @@ async fn a_batch_result_is_recorded_before_the_next_overlapping_writer_takes_own
 mod approvals;
 mod controls;
 mod files;
+mod history;
 mod jobs;
 mod model_policy;
 mod pause;

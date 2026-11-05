@@ -1417,11 +1417,12 @@ impl RunManager {
         }))
     }
 
+    /// 历史记录只交出与标识一致的字节（票 71）：内容被改动即使仍能解析也报告损坏，不当作当时的记录。
     fn read_blob(&self, blob_id: &str, what: &str) -> Result<Option<Vec<u8>>, String> {
-        match self.blobs.get(blob_id) {
+        match self.blobs.get_verified(blob_id) {
             Ok(bytes) => Ok(Some(bytes)),
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(None),
-            Err(e) => Err(format!("{what}读取失败：{e}")),
+            Err(e) => Err(format!("{what}读取失败（Blob {blob_id}）：{e}")),
         }
     }
 
