@@ -3,8 +3,7 @@
 ID: 64
 Type: task
 Status: ready-for-agent
-State: closed
-Resolution: completed（协调者在集成分支核对通过后本地关闭；属本轮授权的技术交付，不代表 P1 用户验收）
+State: open
 Assignee: none
 Blocked by: 59
 Parent: 47
@@ -12,7 +11,7 @@ Stage: P1
 GitHub: none
 GitHub last known: not-created
 Sync: pending（仅本地发布；恢复后按真实映射同步正文、父子及阻塞关系）
-Updated: 2026-11-04（协调者整合核对通过，本地关闭）
+Updated: 2026-11-05（重开：`UiEvent::into_event` CRAP 14.3，原 Closeout 保留）
 Implementation commits: c3f13c3e, ffa043b2, 1ae25c57；复审修复 6dfb1342, 8e93594d, 3753b9ce, 7096b130；记录见本票 Delivery record 与[交付 README](../deliveries/64-interactive-terminal/README.md)
 
 父规格：[47：P1 创建并运行](47-p1-create-and-run.md)。沿用其已确认范围、领域契约、验证规则与授权边界；编号为本地编号。
@@ -98,3 +97,4 @@ Implementation commits: c3f13c3e, ffa043b2, 1ae25c57；复审修复 6dfb1342, 8e
 - 2026-11-04：按协调者退回五项修复（会话收束、ttyname、`enter_session` 拆分、mutator／m1、退出原因），另修两处竞态；仍在本分支，未并入集成分支。
 - 2026-11-04：merger 整合：合并提交 `af3ef993`（`codex/p1-remaining` 5e74db47 并入本分支）；本票迁移移到票 63 之后，为第 24 条（`-- 票 64：`，`MIGRATIONS.len()` = 24），三个升级夹具同时撤掉 63 与 64 的表；监督器 `collect` 保留负载修复的组长可回收等待，交互路径经同一 `collect`；合并引入的 clippy `large_enum_variant` 改为 `Launched::Ready(Box<Host>)`；`PROTOCOL_VERSION` 保持 6；检查输出见 `deliveries/64-interactive-terminal/checks/merge-1/`。
 - 2026-11-04：协调者整合核对通过，本地 closed／completed，清除认领；见 Closeout record。
+- 2026-11-05：协调者重开（原 Closeout record 保留不改）。票 66 补测 CRAP 时查出，`run_manager.rs` 的 `UiEvent::into_event` 带覆盖率测得 CRAP 14.3（圈复杂度 8，覆盖率 53.8%），见 `deliveries/66-background-job-handoff/checks/crapper-rust-hitl-cov.txt`。同一函数的历次测量：票 61 关闭时 6.4（6／77.8%，`61-pi-coding-tools/checks/crapper-rust-2.txt`）；票 62、63 时 5.6；票 67、68 的测量（`67-verification-plan/checks/crapper-rust-3.txt`、`68-verification-and-bounded-repair/checks/crapper-rust-2.txt`）都是 14.3，但两票不改该函数，未处理。`git blame` 显示该函数中有 9 行来自本票提交「feat(64): run workbench commands in an interactive terminal…」，另有 2 行来自票 65。按简报「改动过的既有函数 ≥ 10 也要处理」，以及票 54 因 CRAP 重开的先例，本票指标不成立。待派修复，修复后由协调者复核再关闭。未推送、未写 GitHub。

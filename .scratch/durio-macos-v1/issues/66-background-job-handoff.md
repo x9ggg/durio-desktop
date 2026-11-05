@@ -3,15 +3,16 @@
 ID: 66
 Type: task
 Status: ready-for-agent
-State: open
-Assignee: Claude Code 本地会话（2026-11-05 起由 P1 剩余票协调者派发 implementer 子 agent；分支 codex/p1-66-background-job-handoff，自集成分支 codex/p1-remaining 认领提交起）
+State: closed
+Resolution: completed（协调者在集成分支核对通过后本地关闭；属本轮授权的技术交付，不代表 P1 用户验收）
+Assignee: none
 Blocked by: 65
 Parent: 47
 Stage: P1
 GitHub: none
 GitHub last known: not-created
 Sync: pending（仅本地发布；恢复后按真实映射同步正文、父子及阻塞关系）
-Updated: 2026-11-05（HITL 裁定实施交付，待协调者整合核对）
+Updated: 2026-11-05（协调者整合核对通过，本地关闭）
 Implementation commits: a8c11147, 44f9f942；HITL 裁定实施 b8f3f206, bbd8ce22, 6979bcff；记录见本票 Delivery record 与[交付 README](../deliveries/66-background-job-handoff/README.md)
 
 父规格：[47：P1 创建并运行](47-p1-create-and-run.md)。沿用其已确认范围、领域契约、验证规则与授权边界；编号为本地编号。
@@ -145,6 +146,29 @@ Implementation commits: a8c11147, 44f9f942；HITL 裁定实施 b8f3f206, bbd8ce2
 
 **新增残余：** 作业授权依赖的那次 keep 批准只记在内存（`Live.approvals`）。应用重启后作业实例照旧记为丢失，由票 72 核对；`background_job` 表没有记录批准 id。
 
+## Closeout record（2026-11-05，本地关闭）
+
+- **整合**：
+  - 首次交付（`a8c11147`、`44f9f942`、`a25fa476`）提出 3 个设计问题。用户 2026-11-05 HITL 裁定：Q1 采用 B（`dev_server keep` 加审批卡片），Q2 维持现状，Q3 改为撤销时也照样停止。
+  - 裁定的实施提交为 `b8f3f206`、`bbd8ce22`、`6979bcff`、`867e0a6e`。协调者退回补测带覆盖率的 CRAP，补测提交为 `764bb32b`。
+  - 经合并 `ff874b24` 进入集成分支，快进至 `040bf626`。迁移为第 30 条，`PROTOCOL_VERSION` 为 9，合并时的 pre-commit PASS（`checks/merge-1105/`）。
+- **协调者核对**：
+  - 验收 ①–⑤ 都有自动用例。①②④ 另有原生观察（`native/66-01`..`66-05`），裁定 Q1 也有原生观察（`66-11`..`66-13`：卡片写明作业的授权与占用，Run completed 后作业仍在服务）。
+  - 以下情形只有自动证据：接管失败、重复接管、撤销规则、收束未决。协调者判定足够：它们由真实进程用例证明，且与已原生观察的路径共用同一宿主入口。
+  - Rust 变异按修正口径复核：`checks/mutator-66/` 与 `mutator-66-hitl/`，存活的已补测杀死，手工变异全部 KILLED。
+  - CRAP 带覆盖率测量（`crapper-*-hitl-cov.txt`），本票函数都低于 10。
+  - 顺带修正了票 65 的缺陷：Run 实例的「待重启」原先恒为 true。
+- **交接**：
+  - 给[票 72](72-crash-reconciliation.md)：作业依赖的 keep 批准只存在内存，作业表没有记录批准 id，重启后作业实例记为丢失；作业重启沿用作业自己的授权，这一点未实施。
+  - 给[票 73](73-window-and-quit.md)：退出时如何处理作业。
+  - 票 10 的「Background Job ≤ 10」预算未实施，验收也没有要求，列入最终评审。
+- **保留**：
+  - 真实 Pi 端到端用例是实现后补写的，没有 RED。
+  - 磁盘写满时中断的 mutator 输出（`*-disk-full.txt`）与几次无效运行原样保留。
+  - 原生观察时第一次 Run 的输入首字符被键入吞掉，已如实记录。
+  - 原生观察为 debug 构建，不代表 Tier A。
+- 本次关闭不改父票 47，不代表 P1 阶段或 18 行验收通过；未推送、未写 GitHub。
+
 ## Comments
 
 - 2026-11-03：用户确认 29 张纵向切片后，本票作为 47 的子票在本地发布；标题、范围与直接依赖沿用已确认方案。未认领、未实施、未提交、未推送或写 GitHub，父票 47 保持不变。
@@ -154,3 +178,4 @@ Implementation commits: a8c11147, 44f9f942；HITL 裁定实施 b8f3f206, bbd8ce2
 - 2026-11-05：implementer 交付：提交 `a8c11147`、`44f9f942`（本地，未推送）；新增迁移 1 条；协议改动与待 HITL 的三个问题见 Delivery record。State 保持 open，待协调者整合核对。
 - 2026-11-05：HITL 裁定（Q1 采用 B、Q2 采用 A、Q3 修改）实施完毕：提交 `b8f3f206`、`bbd8ce22`、`6979bcff`（本地，未推送）；`PROTOCOL_VERSION` 8→9；见 Delivery record 的「HITL 裁定实施」一节。State 保持 open。
 - 2026-11-05：merger 把集成分支 `codex/p1-remaining`（`bb7876aa`）并入本票：合并提交 `ff874b24`，无文本冲突；`background_job` 迁移的最终序号为第 30 条（`MIGRATIONS` 末条），`PROTOCOL_VERSION` 最终为 9，`pnpm protocol:gen` 无差异、`protocol:check` 通过；pre-commit `pnpm check` PASS（`checks/merge-1105/pre-commit.txt`）。
+- 2026-11-05：协调者整合核对通过，本地 closed／completed，清除认领；见 Closeout record。
