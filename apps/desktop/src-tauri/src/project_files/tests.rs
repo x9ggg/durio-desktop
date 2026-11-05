@@ -251,6 +251,7 @@ async fn the_tree_lists_one_level_with_folders_first_in_natural_order_showing_do
     for rel in [
         "b10.txt",
         "b2.txt",
+        "0.txt",
         "A.txt",
         ".env",
         ".gitignore",
@@ -275,13 +276,14 @@ async fn the_tree_lists_one_level_with_folders_first_in_natural_order_showing_do
             "src",
             ".env",
             ".gitignore",
+            "0.txt",
             "A.txt",
             "b2.txt",
             "b10.txt",
             "out"
         ]
     );
-    assert_eq!((total, unnamed), (10, 0));
+    assert_eq!((total, unnamed), (11, 0));
     let kind = |name: &str| entries.iter().find(|e| e.name == name).unwrap().kind;
     assert_eq!(kind("src"), EntryKind::Directory);
     assert_eq!(kind("A.txt"), EntryKind::File);
@@ -307,6 +309,7 @@ async fn ignored_entries_are_listed_but_marked_and_rules_apply_inside_folders() 
     fx.put("node_modules/pkg/index.js", b"x");
     fx.put("src/.gitignore", b"gen/\n");
     fx.put("src/gen/out.ts", b"x");
+    fx.put("other/gen/kept.ts", b"x");
     fx.put("src/app.ts", b"x");
     fx.put("src/trace.log", b"x");
 
@@ -706,12 +709,16 @@ async fn an_operation_whose_intent_cannot_be_recorded_changes_nothing() {
 async fn quick_open_lists_files_by_walking_the_folder_and_follows_the_ignore_rules() {
     let fx = fx().await;
     fx.put(".gitignore", b"dist/\n");
+    fx.put(".ignore", b"private/\n");
+    fx.put(".git/info/exclude", b"local-only.txt\n");
     for rel in [
         "src/a.ts",
         "src/deep/b.ts",
         ".env",
         "README.md",
         "dist/x.js",
+        "private/note.txt",
+        "local-only.txt",
         "node_modules/m/i.js",
         ".git/HEAD",
     ] {
@@ -727,6 +734,7 @@ async fn quick_open_lists_files_by_walking_the_folder_and_follows_the_ignore_rul
         [
             ".env",
             ".gitignore",
+            ".ignore",
             "README.md",
             "readme-link",
             "src/a.ts",
@@ -735,6 +743,41 @@ async fn quick_open_lists_files_by_walking_the_folder_and_follows_the_ignore_rul
     );
     assert!(!truncated);
     assert!(unreadable.is_empty());
+}
+
+#[tokio::test]
+async fn quick_open_only_reports_truncation_when_another_file_exists() {
+    let fx = fx().await;
+    let empty = fx.files_listed(0);
+    fx.put("a.txt", b"x");
+    fx.put("b.txt", b"x");
+    assert_eq!(
+        fx.files_listed(2),
+        (
+            vec!["a.txt".to_owned(), "b.txt".to_owned()],
+            false,
+            Vec::new()
+        ),
+        "a complete quick-open list is not truncated"
+    );
+    assert_eq!(
+        empty,
+        (Vec::new(), false, Vec::new()),
+        "an empty quick-open list is complete even with a zero limit"
+    );
+    assert_eq!(
+        fx.files_listed(3),
+        (
+            vec!["a.txt".to_owned(), "b.txt".to_owned()],
+            false,
+            Vec::new()
+        )
+    );
+    assert_eq!(
+        fx.files_listed(1),
+        (vec!["a.txt".to_owned()], true, Vec::new()),
+        "an omitted file makes the quick-open list truncated"
+    );
 }
 
 #[tokio::test]
@@ -759,6 +802,87 @@ async fn quick_open_reports_folders_it_cannot_read_and_stops_at_its_limit() {
     );
     assert_eq!(first, ["a.txt", "b.txt"]);
     assert!(cut);
+}
+
+/// 全局忽略配置影响进程级环境；只对子测试设置 HOME，不修改并发测试的环境。
+#[tokio::test]
+async fn workspace_traversal_does_not_use_parent_or_global_ignore_rules() {
+    let home = tempfile::tempdir().unwrap();
+    let config = home.path().join(".gitconfig");
+    let global = home.path().join("global-ignore");
+    std::fs::write(&global, b"global-only.txt\n").unwrap();
+    std::fs::write(
+        &config,
+        format!("[core]\nexcludesFile = {}\n", global.display()),
+    )
+    .unwrap();
+    let mut command = std::process::Command::new(std::env::current_exe().unwrap());
+    command
+        .args([
+            "--exact",
+            "project_files::tests::outside_ignore_rules_child",
+            "--ignored",
+        ])
+        .env_clear()
+        .env("HOME", home.path())
+        .env("XDG_CONFIG_HOME", home.path().join(".config"))
+        .env("GIT_CONFIG_GLOBAL", &config)
+        .env("GIT_CONFIG_SYSTEM", "/dev/null")
+        .env("GIT_CONFIG_NOSYSTEM", "1")
+        .env("DURIO_TEST_IGNORE_HOME", home.path())
+        .stdin(std::process::Stdio::null());
+    if let Some(profile) = std::env::var_os("LLVM_PROFILE_FILE") {
+        command.env("LLVM_PROFILE_FILE", profile);
+    }
+    let child = command.output().unwrap();
+    let stdout = String::from_utf8_lossy(&child.stdout);
+    assert!(
+        child.status.success(),
+        "isolated ignore-rule check: Workspace traversal ignores parent and global rules; {:?}\n{}\n{}",
+        child.status,
+        stdout,
+        String::from_utf8_lossy(&child.stderr)
+    );
+    assert!(
+        stdout.contains("test result: ok. 1 passed; 0 failed;"),
+        "the isolated helper must run once: {stdout}"
+    );
+}
+
+#[tokio::test]
+#[ignore = "由 workspace_traversal_does_not_use_parent_or_global_ignore_rules 在隔离 HOME 中运行"]
+async fn outside_ignore_rules_child() {
+    let home = std::env::var_os("DURIO_TEST_IGNORE_HOME").expect("isolated child only");
+    assert_eq!(std::env::var_os("HOME"), Some(home));
+    let fx = fx().await;
+    std::fs::write(
+        fx.ws.parent().unwrap().join(".gitignore"),
+        b"parent-only.txt\n",
+    )
+    .unwrap();
+    fx.put("parent-only.txt", b"needle\n");
+    fx.put("global-only.txt", b"needle\n");
+    let expected = ["global-only.txt", "parent-only.txt"];
+    let (listed, ..) = fx.listed("");
+    assert_eq!(
+        names(&listed),
+        expected,
+        "Workspace traversal ignores parent and global rules"
+    );
+    assert!(
+        ignored(&listed).is_empty(),
+        "Workspace traversal ignores parent and global rules: {listed:?}"
+    );
+    assert_eq!(
+        fx.files_listed(FILE_LIST_LIMIT).0,
+        expected,
+        "Workspace traversal ignores parent and global rules"
+    );
+    assert_eq!(
+        paths(&fx.search(query("needle")).0),
+        expected,
+        "Workspace traversal ignores parent and global rules"
+    );
 }
 
 // —— 全局搜索 ——
@@ -872,9 +996,13 @@ async fn case_whole_word_regex_and_globs_narrow_the_matches() {
 async fn search_follows_the_ignore_rules_unless_asked_and_never_reads_git() {
     let fx = fx().await;
     fx.put(".gitignore", b"dist/\n");
+    fx.put(".ignore", b"private/\n");
+    fx.put(".git/info/exclude", b"local-only.txt\n");
     for rel in [
         "src/a.ts",
         "dist/b.js",
+        "private/note.txt",
+        "local-only.txt",
         "node_modules/m/c.js",
         ".git/config",
         ".env",
@@ -891,7 +1019,14 @@ async fn search_follows_the_ignore_rules_unless_asked_and_never_reads_git() {
     assert_eq!(paths(&default), [".env", "src/a.ts"]);
     assert_eq!(
         paths(&all),
-        [".env", "dist/b.js", "node_modules/m/c.js", "src/a.ts"]
+        [
+            ".env",
+            "dist/b.js",
+            "local-only.txt",
+            "node_modules/m/c.js",
+            "private/note.txt",
+            "src/a.ts"
+        ]
     );
 }
 
@@ -942,6 +1077,28 @@ async fn binary_large_unreadable_and_linked_files_are_counted_but_not_searched()
         "{stats:?}"
     );
     assert_eq!(stats.searched, 2);
+}
+
+#[tokio::test]
+async fn search_reads_text_at_the_editable_size_limit_and_skips_larger_files() {
+    let fx = fx().await;
+    let mut text = vec![b' '; crate::editor::EDIT_BYTES as usize];
+    text[..4].copy_from_slice(b"hit\n");
+    fx.put("exact.txt", &text);
+    text.push(b' ');
+    fx.put("over.txt", &text);
+
+    let (files, stats) = fx.search(query("hit"));
+
+    assert_eq!(
+        paths(&files),
+        ["exact.txt"],
+        "text at the editable byte limit remains searchable"
+    );
+    assert_eq!(files[0].matches[0].line, 1);
+    assert_eq!(files[0].matches[0].text, "hit");
+    assert_eq!((stats.searched, stats.matches, stats.too_large), (1, 1, 1));
+    assert!(stats.unreadable.is_empty());
 }
 
 #[tokio::test]
