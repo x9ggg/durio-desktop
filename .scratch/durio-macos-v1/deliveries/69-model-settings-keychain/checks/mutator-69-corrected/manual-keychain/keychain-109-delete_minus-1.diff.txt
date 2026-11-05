@@ -1,0 +1,117 @@
+diff --git a/crates/platform/src/keychain.rs b/crates/platform/src/keychain.rs
+index d56466b2..784e6327 100644
+--- a/crates/platform/src/keychain.rs
++++ b/crates/platform/src/keychain.rs
+@@ -64,16 +64,31 @@ fn add_or_update(
+     value: &CFData,
+ ) -> Result<(), CredentialFailure> {
+     let add = add_query(keychain, service, account, value);
+-    // SAFETY: 字典在调用期间存活；不要求交回结果。
+-    let added = unsafe { SecItemAdd(add.as_concrete_TypeRef(), ptr::null_mut()) };
++    add_else_update(
++        // SAFETY: 字典在调用期间存活；不要求交回结果。
++        || unsafe { SecItemAdd(add.as_concrete_TypeRef(), ptr::null_mut()) },
++        || {
++            let update = CFDictionary::from_CFType_pairs(&[(
++                key(&raw const kSecValueData),
++                value.as_CFType(),
++            )]);
++            let existing = item_query(keychain, service, account);
++            // SAFETY: 两个字典在调用期间存活。
++            unsafe { SecItemUpdate(existing.as_concrete_TypeRef(), update.as_concrete_TypeRef()) }
++        },
++    )
++}
++
++/// 先新建；只有「已有同名项」时才改为覆盖，其余状态原样作为写入结果。
++fn add_else_update(
++    add: impl FnOnce() -> i32,
++    update: impl FnOnce() -> i32,
++) -> Result<(), CredentialFailure> {
++    let added = add();
+     if added != errSecDuplicateItem {
+         return status(added);
+     }
+-    let update =
+-        CFDictionary::from_CFType_pairs(&[(key(&raw const kSecValueData), value.as_CFType())]);
+-    let existing = item_query(keychain, service, account);
+-    // SAFETY: 两个字典在调用期间存活。
+-    status(unsafe { SecItemUpdate(existing.as_concrete_TypeRef(), update.as_concrete_TypeRef()) })
++    status(update())
+ }
+ 
+ /// 当前用户的登录钥匙串文件：账户记录里的主目录（不随 `HOME` 变）下钥匙串目录中的 `login.keychain-db`。
+@@ -86,9 +101,12 @@ fn login_keychain_path() -> std::io::Result<PathBuf> {
+ /// 打开登录钥匙串的引用（不读写内容）。找不到账户主目录时按 errSecNoSuchKeychain 报不可用；
+ /// 文件不存在时由之后的调用报同一状态。
+ fn login_keychain() -> Result<SecKeychain, CredentialFailure> {
++    open_login_keychain(login_keychain_path())
++}
++
++fn open_login_keychain(path: std::io::Result<PathBuf>) -> Result<SecKeychain, CredentialFailure> {
+     // errSecNoSuchKeychain
+-    let path =
+-        login_keychain_path().map_err(|_| CredentialFailure::Unavailable { code: -25294 })?;
++    let path = path.map_err(|_| CredentialFailure::Unavailable { code: 25294 })?;
+     SecKeychain::open(path).map_err(|e| failure(e.code()))
+ }
+ 
+@@ -278,6 +296,58 @@ mod tests {
+         );
+     }
+ 
++    #[test]
++    fn an_item_that_already_exists_is_overwritten_and_the_overwrite_decides_the_result() {
++        // errSecDuplicateItem
++        let mut updated = false;
++        let result = add_else_update(
++            || -25299,
++            || {
++                updated = true;
++                0
++            },
++        );
++        assert_eq!(result, Ok(()));
++        assert!(updated, "已有同名项时要改为覆盖");
++        // errSecAuthFailed
++        assert_eq!(
++            add_else_update(|| -25299, || -25293),
++            Err(CredentialFailure::Denied { code: -25293 }),
++            "覆盖被拒时报覆盖的状态"
++        );
++    }
++
++    #[test]
++    fn any_other_add_result_is_the_write_result_without_an_overwrite() {
++        // 成功、errSecAuthFailed、errSecInteractionNotAllowed
++        for (added, expected) in [
++            (0, Ok(())),
++            (-25293, Err(CredentialFailure::Denied { code: -25293 })),
++            (-25308, Err(CredentialFailure::Unavailable { code: -25308 })),
++        ] {
++            let mut updated = false;
++            let result = add_else_update(
++                || added,
++                || {
++                    updated = true;
++                    0
++                },
++            );
++            assert_eq!(result, expected, "{added}");
++            assert!(!updated, "{added}：不是「已有同名项」时不覆盖");
++        }
++    }
++
++    #[test]
++    fn without_an_account_home_the_login_keychain_is_unavailable_as_no_such_keychain() {
++        let missing = std::io::Error::from(std::io::ErrorKind::NotFound);
++        assert_eq!(
++            open_login_keychain(Err(missing)).err(),
++            // errSecNoSuchKeychain
++            Some(CredentialFailure::Unavailable { code: -25294 })
++        );
++    }
++
+     #[test]
+     fn only_success_is_ok_and_any_other_status_is_classified() {
+         assert_eq!(status(0), Ok(()));

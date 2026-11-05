@@ -1,0 +1,47 @@
+diff --git a/apps/desktop/src-tauri/src/model_settings.rs b/apps/desktop/src-tauri/src/model_settings.rs
+index 201eeb71..8e83a257 100644
+--- a/apps/desktop/src-tauri/src/model_settings.rs
++++ b/apps/desktop/src-tauri/src/model_settings.rs
+@@ -187,7 +187,7 @@ fn check_token(field: ModelSettingsField, value: &str) -> Result<(), NotSavedRea
+ /// 引用名即钥匙串项的账户名：限定为字母、数字与 `.`、`_`、`-`，最长 64 个字符。
+ fn check_credential_name(name: &str) -> Result<(), NotSavedReason> {
+     let allowed = |c: char| c.is_ascii_alphanumeric() || matches!(c, '.' | '_' | '-');
+-    if name.is_empty() || name.chars().count() > 64 || !name.chars().all(allowed) {
++    if name.is_empty() && name.chars().count() > 64 || !name.chars().all(allowed) {
+         return Err(invalid(
+             ModelSettingsField::CredentialName,
+             "凭证引用名须为 1–64 个字母、数字或 . _ -",
+@@ -455,7 +455,7 @@ mod tests {
+ 
+     #[test]
+     fn invalid_settings_are_refused_with_the_field_and_nothing_is_written() {
+-        let cases: [(ModelSettings, Option<&str>, ModelSettingsField, &str); 10] = [
++        let cases: [(ModelSettings, Option<&str>, ModelSettingsField, &str); 12] = [
+             (
+                 ModelSettings {
+                     label: "  ".into(),
+@@ -501,6 +501,24 @@ mod tests {
+                 ModelSettingsField::BaseUrl,
+                 "用户名或密码",
+             ),
++            (
++                ModelSettings {
++                    base_url: "https://user@api.example.test/v1".into(),
++                    ..trimmed()
++                },
++                None,
++                ModelSettingsField::BaseUrl,
++                "用户名或密码",
++            ),
++            (
++                ModelSettings {
++                    base_url: "https://:pw@api.example.test/v1".into(),
++                    ..trimmed()
++                },
++                None,
++                ModelSettingsField::BaseUrl,
++                "用户名或密码",
++            ),
+             (
+                 ModelSettings {
+                     model_id: "".into(),

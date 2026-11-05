@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "verdict": "KILLED",
+  "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+  "baseline": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-fix-69-mutants/Durio-desktop/.scratch/durio-macos-v1/deliveries/69-model-settings-keychain/checks/mutator-69-corrected/manual-desktop/baseline/receipt.json",
+    "sha256": "b6cc01d33a5ce04dba8606f10a9adce4d5ad8c1bcb26221778377372c62c0dcb"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-fix-69-mutants/Durio-desktop/.scratch/durio-macos-v1/deliveries/69-model-settings-keychain/checks/mutator-69-corrected/manual-desktop/model_settings-45-1_to_0-1/receipt.json",
+    "sha256": "24eb0a16053b3c4d32eac873623b7433869dede396b3bf907c8508812bbca95e"
+  },
+  "actualChanges": [
+    "apps/desktop/src-tauri/src/store/model_settings.rs"
+  ],
+  "failureContains": [
+    "assertion `left == right` failed: the view reads back what was saved"
+  ],
+  "killedBy": [
+    "model_settings::tests::saving_puts_the_credential_in_the_keychain_and_only_its_reference_in_the_store"
+  ]
+}

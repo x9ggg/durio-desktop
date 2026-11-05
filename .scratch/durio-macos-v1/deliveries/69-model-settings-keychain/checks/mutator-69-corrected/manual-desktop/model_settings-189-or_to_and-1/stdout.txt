@@ -1,0 +1,99 @@
+
+running 16 tests
+test model_settings::tests::a_failed_store_write_keeps_the_settings_and_says_the_credential_was_written ... FAILED
+test model_settings::tests::a_failed_keychain_write_saves_nothing ... FAILED
+test model_settings::tests::saving_puts_the_credential_in_the_keychain_and_only_its_reference_in_the_store ... FAILED
+test model_settings::tests::before_anything_is_saved_the_view_says_so_and_shows_what_this_launch_uses ... ok
+test model_settings::tests::plain_http_is_accepted_only_for_a_loopback_address ... FAILED
+test model_settings::tests::settings_that_carry_the_credential_are_refused_before_anything_is_written ... FAILED
+test model_settings::tests::a_credential_name_may_have_64_characters_but_not_65 ... FAILED
+test model_settings::tests::settings_that_carry_the_credential_already_in_the_keychain_are_refused_too ... FAILED
+test model_settings::tests::saving_without_a_credential_keeps_the_one_already_in_the_keychain ... FAILED
+test model_settings::tests::the_view_shows_the_selection_this_launch_made_next_to_a_later_revision ... FAILED
+test model_settings::tests::the_view_reports_a_reference_the_keychain_cannot_give ... FAILED
+test store::model_settings::tests::a_store_that_never_saved_settings_has_none ... ok
+test store::model_settings::tests::upgrading_a_store_from_before_model_settings_keeps_its_runs_without_a_credential_source ... ok
+test store::model_settings::tests::a_run_keeps_the_credential_source_it_was_accepted_with_when_the_settings_change ... ok
+test store::model_settings::tests::each_save_adds_a_revision_and_the_latest_reads_back_after_reopening ... ok
+test model_settings::tests::invalid_settings_are_refused_with_the_field_and_nothing_is_written ... FAILED
+
+failures:
+
+---- model_settings::tests::a_failed_store_write_keeps_the_settings_and_says_the_credential_was_written stdout ----
+
+thread 'model_settings::tests::a_failed_store_write_keeps_the_settings_and_says_the_credential_was_written' (141489089) panicked at apps/desktop/src-tauri/src/model_settings.rs:390:9:
+Invalid { field: CredentialName, detail: "凭证引用名须为 1–64 个字母、数字或 . _ -" }
+
+---- model_settings::tests::a_failed_keychain_write_saves_nothing stdout ----
+
+thread 'model_settings::tests::a_failed_keychain_write_saves_nothing' (141489088) panicked at apps/desktop/src-tauri/src/model_settings.rs:371:9:
+assertion `left == right` failed
+  left: Invalid { field: CredentialName, detail: "凭证引用名须为 1–64 个字母、数字或 . _ -" }
+ right: Keychain { problem: Denied { code: -61 } }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- model_settings::tests::saving_puts_the_credential_in_the_keychain_and_only_its_reference_in_the_store stdout ----
+
+thread 'model_settings::tests::saving_puts_the_credential_in_the_keychain_and_only_its_reference_in_the_store' (141489093) panicked at apps/desktop/src-tauri/src/model_settings.rs:258:22:
+expected the settings to be saved: NotSaved { reason: Invalid { field: CredentialName, detail: "凭证引用名须为 1–64 个字母、数字或 . _ -" } }
+
+---- model_settings::tests::plain_http_is_accepted_only_for_a_loopback_address stdout ----
+
+thread 'model_settings::tests::plain_http_is_accepted_only_for_a_loopback_address' (141489092) panicked at apps/desktop/src-tauri/src/model_settings.rs:258:22:
+expected the settings to be saved: NotSaved { reason: Invalid { field: CredentialName, detail: "凭证引用名须为 1–64 个字母、数字或 . _ -" } }
+
+---- model_settings::tests::settings_that_carry_the_credential_are_refused_before_anything_is_written stdout ----
+
+thread 'model_settings::tests::settings_that_carry_the_credential_are_refused_before_anything_is_written' (141489096) panicked at apps/desktop/src-tauri/src/model_settings.rs:428:13:
+assertion `left == right` failed
+  left: Invalid { field: CredentialName, detail: "凭证引用名须为 1–64 个字母、数字或 . _ -" }
+ right: CarriesCredential { field: BaseUrl }
+
+---- model_settings::tests::a_credential_name_may_have_64_characters_but_not_65 stdout ----
+
+thread 'model_settings::tests::a_credential_name_may_have_64_characters_but_not_65' (141489087) panicked at apps/desktop/src-tauri/src/model_settings.rs:258:22:
+expected the settings to be saved: NotSaved { reason: Invalid { field: CredentialName, detail: "凭证引用名须为 1–64 个字母、数字或 . _ -" } }
+
+---- model_settings::tests::settings_that_carry_the_credential_already_in_the_keychain_are_refused_too stdout ----
+
+thread 'model_settings::tests::settings_that_carry_the_credential_already_in_the_keychain_are_refused_too' (141489095) panicked at apps/desktop/src-tauri/src/model_settings.rs:447:9:
+assertion `left == right` failed
+  left: Invalid { field: CredentialName, detail: "凭证引用名须为 1–64 个字母、数字或 . _ -" }
+ right: CarriesCredential { field: ModelId }
+
+---- model_settings::tests::saving_without_a_credential_keeps_the_one_already_in_the_keychain stdout ----
+
+thread 'model_settings::tests::saving_without_a_credential_keeps_the_one_already_in_the_keychain' (141489094) panicked at apps/desktop/src-tauri/src/model_settings.rs:258:22:
+expected the settings to be saved: NotSaved { reason: Invalid { field: CredentialName, detail: "凭证引用名须为 1–64 个字母、数字或 . _ -" } }
+
+---- model_settings::tests::the_view_shows_the_selection_this_launch_made_next_to_a_later_revision stdout ----
+
+thread 'model_settings::tests::the_view_shows_the_selection_this_launch_made_next_to_a_later_revision' (141490519) panicked at apps/desktop/src-tauri/src/model_settings.rs:258:22:
+expected the settings to be saved: NotSaved { reason: Invalid { field: CredentialName, detail: "凭证引用名须为 1–64 个字母、数字或 . _ -" } }
+
+---- model_settings::tests::the_view_reports_a_reference_the_keychain_cannot_give stdout ----
+
+thread 'model_settings::tests::the_view_reports_a_reference_the_keychain_cannot_give' (141490518) panicked at apps/desktop/src-tauri/src/model_settings.rs:258:22:
+expected the settings to be saved: NotSaved { reason: Invalid { field: CredentialName, detail: "凭证引用名须为 1–64 个字母、数字或 . _ -" } }
+
+---- model_settings::tests::invalid_settings_are_refused_with_the_field_and_nothing_is_written stdout ----
+
+thread 'model_settings::tests::invalid_settings_are_refused_with_the_field_and_nothing_is_written' (141489091) panicked at apps/desktop/src-tauri/src/model_settings.rs:570:13:
+ModelSettings { label: "OpenDesign", base_url: "https://api.example.test/v1", model_id: "model-a", credential_name: "opendesign" } Some(""): Invalid { field: CredentialName, detail: "凭证引用名须为 1–64 个字母、数字或 . _ -" }
+
+
+failures:
+    model_settings::tests::a_credential_name_may_have_64_characters_but_not_65
+    model_settings::tests::a_failed_keychain_write_saves_nothing
+    model_settings::tests::a_failed_store_write_keeps_the_settings_and_says_the_credential_was_written
+    model_settings::tests::invalid_settings_are_refused_with_the_field_and_nothing_is_written
+    model_settings::tests::plain_http_is_accepted_only_for_a_loopback_address
+    model_settings::tests::saving_puts_the_credential_in_the_keychain_and_only_its_reference_in_the_store
+    model_settings::tests::saving_without_a_credential_keeps_the_one_already_in_the_keychain
+    model_settings::tests::settings_that_carry_the_credential_already_in_the_keychain_are_refused_too
+    model_settings::tests::settings_that_carry_the_credential_are_refused_before_anything_is_written
+    model_settings::tests::the_view_reports_a_reference_the_keychain_cannot_give
+    model_settings::tests::the_view_shows_the_selection_this_launch_made_next_to_a_later_revision
+
+test result: FAILED. 5 passed; 11 failed; 0 ignored; 0 measured; 632 filtered out; finished in 1.49s
+

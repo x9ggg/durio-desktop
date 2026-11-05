@@ -1,0 +1,10 @@
+{
+  "baseline": ".scratch/durio-macos-v1/deliveries/69-model-settings-keychain/checks/mutator-69-corrected/manual-desktop/baseline/receipt.json",
+  "mutant": ".scratch/durio-macos-v1/deliveries/69-model-settings-keychain/checks/mutator-69-corrected/manual-desktop/model_settings-45-1_to_0-1/receipt.json",
+  "changedInputs": [
+    "apps/desktop/src-tauri/src/store/model_settings.rs"
+  ],
+  "failureContains": [
+    "assertion `left == right` failed: the view reads back what was saved"
+  ]
+}
