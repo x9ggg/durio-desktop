@@ -1,0 +1,37 @@
+
+running 39 tests
+........... 11/39
+restore::tests::rejecting_a_whole_batch_restores_its_baseline_exactly_and_leaves_everything_else --- FAILED
+........ 20/39
+review::tests::accepting_a_file_binds_the_decision_to_the_version_shown --- FAILED
+review::tests::accepting_the_whole_batch_takes_every_change_at_its_shown_version_or_nothing --- FAILED
+.................
+failures:
+
+---- restore::tests::rejecting_a_whole_batch_restores_its_baseline_exactly_and_leaves_everything_else stdout ----
+
+thread 'restore::tests::rejecting_a_whole_batch_restores_its_baseline_exactly_and_leaves_everything_else' (441695881) panicked at apps/desktop/src-tauri/src/restore/tests.rs:199:5:
+assertion failed: matches!(accepted, durio_protocol::app::AcceptOutcome::Accepted { .. })
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- review::tests::accepting_a_file_binds_the_decision_to_the_version_shown stdout ----
+
+thread 'review::tests::accepting_a_file_binds_the_decision_to_the_version_shown' (441697022) panicked at apps/desktop/src-tauri/src/review/tests.rs:389:9:
+Stale { files: [StaleFile { path: "other.txt", shown: None, now: Read { version: File { sha256: "0387674a29eb0e949d9fdc63faf7f6fd46c7fd26ad2b7b894dacff746dfad9ee", size: 3 } } }] }
+
+---- review::tests::accepting_the_whole_batch_takes_every_change_at_its_shown_version_or_nothing stdout ----
+
+thread 'review::tests::accepting_the_whole_batch_takes_every_change_at_its_shown_version_or_nothing' (441697119) panicked at apps/desktop/src-tauri/src/review/tests.rs:452:5:
+assertion `left == right` failed: a view without every change is not the batch
+  left: Accepted { accepted_at: 1793917716677 }
+ right: Stale { files: [StaleFile { path: "c.txt", shown: None, now: Read { version: File { sha256: "a3a5e715f0cc574a73c3f9bebb6bc24f32ffd5b67b387244c2c909da779a1478", size: 2 } } }] }
+
+
+failures:
+    restore::tests::rejecting_a_whole_batch_restores_its_baseline_exactly_and_leaves_everything_else
+    review::tests::accepting_a_file_binds_the_decision_to_the_version_shown
+    review::tests::accepting_the_whole_batch_takes_every_change_at_its_shown_version_or_nothing
+
+test result: FAILED. 36 passed; 3 failed; 0 ignored; 0 measured; 661 filtered out; finished in 3.96s
+
+error: test failed, to rerun pass `-p durio-desktop --bin durio-desktop`

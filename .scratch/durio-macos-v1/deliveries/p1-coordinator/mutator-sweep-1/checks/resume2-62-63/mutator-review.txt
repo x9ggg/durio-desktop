@@ -1,0 +1,12 @@
+# 票 62,63；apps/desktop/src-tauri/src/review.rs；HEAD 70c82114aa2b51816fa6c7869c6d4fb71677f214；33 个位置、27 行
+# 产品源码候选 1d17fb81；Rust mutator 原算法，CommandRunner 只逐 PID TERM，不调用组信号/KILL
+# 环境 CARGO_TARGET_DIR=/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target CARGO_INCREMENTAL=0；有新基线；逐次上限 min(60×baseline,900s)；超时不算有效杀死
+# 口径：/opt/homebrew/opt/python@3.14/bin/python3.14 /Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/scripts/mutator-safe-resume1.py --no-coverage --mutate-all --timeout-factor 60 --max-workers 1 --lines 85,141,162,183,184,264,296,298,313,406,424,440,473,474,475,479,482,485,497,498,499,506,523,577,583,613,620 --test-command 'cargo test -q -p durio-desktop -- review:: restore:: store::batches store::review what_a_command_left a_batch_result_is_recorded --test-threads=4 --skip seed_' apps/desktop/src-tauri/src/review.rs
+# 开始 2026-11-06 06:22:49
+Traceback (most recent call last):
+  File "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/scripts/mutator-safe-resume1.py", line 19, in <module>
+    import mutator.runner as runner
+ModuleNotFoundError: No module named 'mutator'
+exit 1
+# 源码 sha256 6eb10daef54d5139d783d988f7099fe9474bf7d8b50742a9f209c4c4bfdbc880
+# 耗时 0 s
