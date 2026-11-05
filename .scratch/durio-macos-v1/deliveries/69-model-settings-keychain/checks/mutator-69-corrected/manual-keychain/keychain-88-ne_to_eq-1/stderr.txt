@@ -1,0 +1,4 @@
+   Compiling durio-platform v0.1.0 (/Users/nineofour/.codex/worktrees/durio-p1-fix-69-mutants/Durio-desktop/crates/platform)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.46s
+     Running unittests src/lib.rs (/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/deps/durio_platform-e80e347177e202fa)
+error: test failed, to rerun pass `-p durio-platform --lib`

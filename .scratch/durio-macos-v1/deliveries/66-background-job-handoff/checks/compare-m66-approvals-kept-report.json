@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "verdict": "INVALID",
+  "reason": "expected diagnostics are absent from the failing target; Cargo comparisons require captured test output",
+  "baseline": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-t66/Durio-desktop/.scratch/durio-macos-v1/deliveries/66-background-job-handoff/checks/green-jobs-all/receipt.json",
+    "sha256": "0791594fefdb0e0416b73823dae079320278f8af4ff8c18c01843ae5194f9807"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-t66/Durio-desktop/.scratch/durio-macos-v1/deliveries/66-background-job-handoff/checks/mutant-m66-approvals-kept/receipt.json",
+    "sha256": "29de924cf4e55834717cb397e3d27c58dd16a48d948116e9d95d6e4c2283e3bd"
+  },
+  "actualChanges": [
+    "apps/desktop/src-tauri/src/terminal.rs"
+  ],
+  "failureContains": [
+    "用户请求停止"
+  ],
+  "killedBy": []
+}

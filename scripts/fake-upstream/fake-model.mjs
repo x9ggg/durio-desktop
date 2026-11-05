@@ -21,6 +21,8 @@
 // 票 61：场景可以提出 Pi 的其他工具（`tool` 与 `args`，如 write／edit／read／ls／grep／find），并以 `next` 串成任意长的
 // 调用链：每个结果按链上同一 call_id 的场景核对，符合后提出链上的下一个调用，链尾给出最终回复。
 // 票 65：`dev_server` 场景在用户消息 `durio-port=<端口>` 给出的端口上启动 Workspace 里的合成服务 `serve.pl`。
+// 票 66：`kept-dev-server` 在服务就绪后停在下一次模型调用上，供保留为后台作业；`agent-keeps-dev-server` 由 Agent
+// 经 `dev_server keep` 请求保留。
 import http from 'node:http';
 import https from 'node:https';
 
@@ -139,6 +141,30 @@ const SERVICE_SCENARIOS = {
     args: serving(),
     accepts: has('已就绪', 'http://127.0.0.1:'),
     reply: 'SYNTHETIC_DEV_SERVER_READY',
+  },
+  // 票 66：服务就绪后停在下一次模型调用上（此间测试或用户把服务保留为后台作业），放行后以一次 shell 调用结束 Run。
+  'kept-dev-server': {
+    tool: 'dev_server',
+    args: serving(),
+    accepts: has('已就绪', 'http://127.0.0.1:'),
+    next: 'kept-dev-server-end',
+    reply: 'SYNTHETIC_UNREACHABLE',
+  },
+  'kept-dev-server-end': { command: 'true', accepts: () => true, reply: 'SYNTHETIC_DEV_SERVER_KEPT', held: true },
+  // 票 66 裁定 Q1：Agent 启动服务后经 `dev_server keep` 请求保留为后台作业（用户在宿主审批）；任何结果都接受，
+  // 最终回复带回 Pi 收到的结果（批准时含「已保留为后台作业」）。
+  'agent-keeps-dev-server': {
+    tool: 'dev_server',
+    args: serving(),
+    accepts: has('已就绪', 'http://127.0.0.1:'),
+    next: 'agent-keeps-dev-server-keep',
+    reply: 'SYNTHETIC_UNREACHABLE',
+  },
+  'agent-keeps-dev-server-keep': {
+    tool: 'dev_server',
+    args: (body) => ({ action: 'keep', instanceId: /实例 ([0-9a-f-]{36}) 已就绪/.exec(body)?.[1] ?? '' }),
+    accepts: () => true,
+    reply: (output) => `SYNTHETIC_KEEP_RESULT ${output}`,
   },
   // 服务监听在通配地址（超出本机例外）：宿主不认它就绪。任何结果都接受，最终回复原样带回 Pi 收到的结果。
   'unready-dev-server': {

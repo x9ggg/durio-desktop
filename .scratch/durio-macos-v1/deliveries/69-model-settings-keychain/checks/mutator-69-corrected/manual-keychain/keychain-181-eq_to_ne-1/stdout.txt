@@ -1,0 +1,47 @@
+
+running 12 tests
+test keychain::tests::a_keychain_that_cannot_be_used_is_unavailable_with_its_status_kept ... ok
+test keychain::tests::a_cancelled_or_refused_access_is_a_denial_with_its_status_kept ... ok
+test keychain::tests::a_missing_item_is_reported_as_missing ... ok
+test keychain::tests::an_item_that_already_exists_is_overwritten_and_the_overwrite_decides_the_result ... FAILED
+test keychain::tests::any_other_status_is_kept_as_an_unclassified_failure ... ok
+test keychain::tests::any_other_add_result_is_the_write_result_without_an_overwrite ... FAILED
+test keychain::tests::without_an_account_home_the_login_keychain_is_unavailable_as_no_such_keychain ... ok
+test keychain::tests::only_success_is_ok_and_any_other_status_is_classified ... FAILED
+test keychain::tests::the_login_keychain_is_the_login_file_in_the_account_keychain_folder ... ok
+test keychain::tests::an_existing_item_is_updated_only_in_the_login_keychain_file ... ok
+test keychain::tests::a_read_looks_only_in_the_login_keychain_file ... ok
+test keychain::tests::a_new_item_is_added_to_the_login_keychain_file ... ok
+
+failures:
+
+---- keychain::tests::an_item_that_already_exists_is_overwritten_and_the_overwrite_decides_the_result stdout ----
+
+thread 'keychain::tests::an_item_that_already_exists_is_overwritten_and_the_overwrite_decides_the_result' (141333195) panicked at crates/platform/src/keychain.rs:310:9:
+assertion `left == right` failed
+  left: Err(Failed { code: 0 })
+ right: Ok(())
+
+---- keychain::tests::any_other_add_result_is_the_write_result_without_an_overwrite stdout ----
+
+thread 'keychain::tests::any_other_add_result_is_the_write_result_without_an_overwrite' (141333196) panicked at crates/platform/src/keychain.rs:336:13:
+assertion `left == right` failed: 0
+  left: Err(Failed { code: 0 })
+ right: Ok(())
+
+---- keychain::tests::only_success_is_ok_and_any_other_status_is_classified stdout ----
+
+thread 'keychain::tests::only_success_is_ok_and_any_other_status_is_classified' (141333198) panicked at crates/platform/src/keychain.rs:353:9:
+assertion `left == right` failed
+  left: Err(Failed { code: 0 })
+ right: Ok(())
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    keychain::tests::an_item_that_already_exists_is_overwritten_and_the_overwrite_decides_the_result
+    keychain::tests::any_other_add_result_is_the_write_result_without_an_overwrite
+    keychain::tests::only_success_is_ok_and_any_other_status_is_classified
+
+test result: FAILED. 9 passed; 3 failed; 0 ignored; 0 measured; 6 filtered out; finished in 0.46s
+

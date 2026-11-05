@@ -1,0 +1,47 @@
+# 口径：CARGO_TARGET_DIR=/Users/nineofour/.codex/worktrees/durio-p1-t66/Durio-desktop/target/mutator-target（共享），--timeout-factor 60，--max-workers 1，--no-coverage，--mutate-all；测试命令外包 600 s
+# 输入：提交 b8f3f206841f97d3a77867f7b7be534cf22e4cda；文件 apps/desktop/src-tauri/src/terminal.rs；行 381,382,383,384,385,386,387,388,389,390,391,392,393,394,395,396,397,415,416,421,431,437,438,439,440,441,442,468,474,479,480,481,482,483,484,485,486,489,493,581,812,814
+# 测试命令：/Users/nineofour/.codex/worktrees/durio-p1-t66/Durio-desktop/.scratch/durio-macos-v1/deliveries/66-background-job-handoff/scripts/t-run.pl cargo test -p durio-desktop --bin durio-desktop -- --color never run_manager::tests::jobs:: run_manager::tests::services:: terminal:: store::terminals:: store::approvals:: approvals::
+# 开始：2026-11-05 14:22:00
+Traceback (most recent call last):
+  File "/Users/nineofour/.local/bin/mutator", line 10, in <module>
+    sys.exit(main())
+             ^^^^^^
+  File "/Users/nineofour/.local/share/uv/tools/mutator/lib/python3.12/site-packages/mutator/cli.py", line 591, in main
+    sys.exit(run(argv))
+             ^^^^^^^^^
+  File "/Users/nineofour/.local/share/uv/tools/mutator/lib/python3.12/site-packages/mutator/cli.py", line 587, in run
+    return _mutate_files(options, root, files)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/nineofour/.local/share/uv/tools/mutator/lib/python3.12/site-packages/mutator/cli.py", line 537, in _mutate_files
+    result = mutate_file(
+             ^^^^^^^^^^^^
+  File "/Users/nineofour/.local/share/uv/tools/mutator/lib/python3.12/site-packages/mutator/engine.py", line 299, in mutate_file
+    failure = _apply_selected(
+              ^^^^^^^^^^^^^^^^
+  File "/Users/nineofour/.local/share/uv/tools/mutator/lib/python3.12/site-packages/mutator/engine.py", line 232, in _apply_selected
+    run_mutants(
+  File "/Users/nineofour/.local/share/uv/tools/mutator/lib/python3.12/site-packages/mutator/workers.py", line 432, in run_mutants
+    _run_all(
+  File "/Users/nineofour/.local/share/uv/tools/mutator/lib/python3.12/site-packages/mutator/workers.py", line 406, in _run_all
+    future.result()
+  File "/Users/nineofour/.local/share/uv/python/cpython-3.12.13-macos-aarch64-none/lib/python3.12/concurrent/futures/_base.py", line 456, in result
+    return self.__get_result()
+           ^^^^^^^^^^^^^^^^^^^
+  File "/Users/nineofour/.local/share/uv/python/cpython-3.12.13-macos-aarch64-none/lib/python3.12/concurrent/futures/_base.py", line 401, in __get_result
+    raise self._exception
+  File "/Users/nineofour/.local/share/uv/python/cpython-3.12.13-macos-aarch64-none/lib/python3.12/concurrent/futures/thread.py", line 59, in run
+    result = self.fn(*self.args, **self.kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/nineofour/.local/share/uv/tools/mutator/lib/python3.12/site-packages/mutator/workers.py", line 349, in _drain
+    status = _execute(
+             ^^^^^^^^^
+  File "/Users/nineofour/.local/share/uv/tools/mutator/lib/python3.12/site-packages/mutator/workers.py", line 321, in _execute
+    destination.write_bytes(original)
+  File "/Users/nineofour/.local/share/uv/python/cpython-3.12.13-macos-aarch64-none/lib/python3.12/pathlib.py", line 1036, in write_bytes
+    with self.open(mode='wb') as f:
+         ^^^^^^^^^^^^^^^^^^^^
+  File "/Users/nineofour/.local/share/uv/python/cpython-3.12.13-macos-aarch64-none/lib/python3.12/pathlib.py", line 1013, in open
+    return io.open(self, mode, buffering, encoding, errors, newline)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+OSError: [Errno 28] No space left on device: '/Users/nineofour/.codex/worktrees/durio-p1-t66/Durio-desktop/target/mutation-workers/run-8bd9d0ff-fac6-4c86-ad80-e2f1f2e21637/worker-0/apps/desktop/src-tauri/src/terminal.rs'
+# 结束：2026-11-05 14:23:29

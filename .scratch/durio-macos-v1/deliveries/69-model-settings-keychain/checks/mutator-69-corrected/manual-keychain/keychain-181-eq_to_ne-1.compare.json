@@ -1,0 +1,10 @@
+{
+  "baseline": ".scratch/durio-macos-v1/deliveries/69-model-settings-keychain/checks/mutator-69-corrected/manual-keychain/baseline/receipt.json",
+  "mutant": ".scratch/durio-macos-v1/deliveries/69-model-settings-keychain/checks/mutator-69-corrected/manual-keychain/keychain-181-eq_to_ne-1/receipt.json",
+  "changedInputs": [
+    "crates/platform/src/keychain.rs"
+  ],
+  "failureContains": [
+    "assertion `left == right` failed"
+  ]
+}

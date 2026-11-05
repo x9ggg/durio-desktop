@@ -4,14 +4,14 @@ ID: 70
 Type: task
 Status: ready-for-agent
 State: open
-Assignee: none
+Assignee: Claude Code 本地会话（2026-11-05 起由 P1 剩余票协调者派发 implementer 子 agent；分支 codex/p1-70-model-send-policy，自集成分支 codex/p1-remaining 认领提交起）
 Blocked by: 59, 69
 Parent: 47
 Stage: P1
 GitHub: none
 GitHub last known: not-created
 Sync: pending（仅本地发布；恢复后按真实映射同步正文、父子及阻塞关系）
-Updated: 2026-11-03
+Updated: 2026-11-05（认领实施）
 
 父规格：[47：P1 创建并运行](47-p1-create-and-run.md)。沿用其已确认范围、领域契约、验证规则与授权边界；编号为本地编号。
 
@@ -38,3 +38,5 @@ Updated: 2026-11-03
 
 - 2026-11-03：用户确认 29 张纵向切片后，本票作为 47 的子票在本地发布；标题、范围与直接依赖沿用已确认方案。未认领、未实施、未提交、未推送或写 GitHub，父票 47 保持不变。
 - 2026-11-04：票 59 交接（协调者登记）：Provider 停用／撤权判定可加在中继 `begin` 的端点锁内，与停止、撤销同一最终发送边界；`halted` 依次看 Provider 取消 → `not_running` → 已撤销来源。
+- 2026-11-05：票 69 交接（协调者登记）：接口见票 69 Delivery record「给票 70 的接口」。设置是追加式修订，`revision` 可作 Binding 冻结的配置版本；凭证当前在启动时由 `model_service::select` 读取一次，需移到发送边界按 Binding 记录的引用名重读（`ModelSources.credentials: Arc<dyn CredentialStore>`）；`ProviderBinding.credential_source` 目前是文本。钥匙串接缝已有 `add_else_update`、`open_login_keychain` 注入点；真实钥匙串不在本票授权内，只用合成凭证库与假上游。
+- 2026-11-05：前置 59、69 已关闭，认领实施；本票分支 `codex/p1-70-model-send-policy`。未推送、未写 GitHub。

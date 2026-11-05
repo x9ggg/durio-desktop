@@ -337,7 +337,7 @@ fn the_latest_run_of_a_workspace_names_its_task_and_root() {
     assert_eq!(fx.store.latest_run_in("elsewhere").unwrap(), None);
 }
 
-/// 上一版本的库由当前库撤掉票 67 的迁移得到（其后票 68 的三张表、票 65 给终端表加的列一并去掉；票 65 重建的 `workspace_rule` 原样保留，重做时再重建）：升级后已有记录不变，计划与证据为空，不补造。
+/// 上一版本的库由当前库撤掉票 67 的迁移得到（其后票 68 的三张表、票 65 给终端表加的列、票 66 的作业表一并去掉；票 65 重建的 `workspace_rule` 原样保留，重做时再重建）：升级后已有记录不变，计划与证据为空，不补造。
 #[test]
 fn upgrading_from_before_ticket_67_keeps_the_runs_and_starts_without_plans_or_checks() {
     let previous = crate::store::MIGRATIONS
@@ -347,7 +347,7 @@ fn upgrading_from_before_ticket_67_keeps_the_runs_and_starts_without_plans_or_ch
     let mut old = fx();
     let run = accept(&mut old, "r1");
     old.store.inject_failure_for_test(&format!(
-        "DROP TABLE repair_grant; DROP TABLE verification_gap_acceptance; DROP TABLE verification_confirmation; DROP TABLE verification_check; DROP TABLE verification_plan; ALTER TABLE terminal_instance DROP COLUMN run_id; ALTER TABLE terminal_instance DROP COLUMN service_ready_at; ALTER TABLE terminal_instance DROP COLUMN service_address; ALTER TABLE terminal_session DROP COLUMN service_port; PRAGMA user_version = {previous};"
+        "DROP TABLE repair_grant; DROP TABLE verification_gap_acceptance; DROP TABLE verification_confirmation; DROP TABLE verification_check; DROP TABLE verification_plan; DROP TABLE background_job; ALTER TABLE terminal_instance DROP COLUMN run_id; ALTER TABLE terminal_instance DROP COLUMN service_ready_at; ALTER TABLE terminal_instance DROP COLUMN service_address; ALTER TABLE terminal_session DROP COLUMN service_port; PRAGMA user_version = {previous};"
     ));
     let Fx {
         _data: data,
@@ -590,7 +590,7 @@ fn upgrading_from_before_ticket_68_keeps_the_plans_and_starts_without_decisions(
         .save_discovered_plan(&run.task_id, &run.turn_id, &[requirement_item()])
         .unwrap();
     old.store.inject_failure_for_test(&format!(
-        "DROP TABLE repair_grant; DROP TABLE verification_gap_acceptance; DROP TABLE verification_confirmation; ALTER TABLE terminal_instance DROP COLUMN run_id; ALTER TABLE terminal_instance DROP COLUMN service_ready_at; ALTER TABLE terminal_instance DROP COLUMN service_address; ALTER TABLE terminal_session DROP COLUMN service_port; PRAGMA user_version = {previous};"
+        "DROP TABLE repair_grant; DROP TABLE verification_gap_acceptance; DROP TABLE verification_confirmation; DROP TABLE background_job; ALTER TABLE terminal_instance DROP COLUMN run_id; ALTER TABLE terminal_instance DROP COLUMN service_ready_at; ALTER TABLE terminal_instance DROP COLUMN service_address; ALTER TABLE terminal_session DROP COLUMN service_port; PRAGMA user_version = {previous};"
     ));
     let Fx {
         _data: data,

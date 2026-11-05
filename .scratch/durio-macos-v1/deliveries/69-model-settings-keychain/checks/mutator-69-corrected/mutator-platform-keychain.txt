@@ -1,0 +1,32 @@
+# 票 69；crates/platform/src/keychain.rs；HEAD 54b2a734d166a9a518f421f55e3fd274bde5c1ea；3 个位置、3 行
+# 进程组上限：900 s（cap.sh）
+# 口径：mutator --no-coverage --mutate-all --timeout-factor 60 --max-workers 1 --lines 88,109,181 --test-command "CARGO_TARGET_DIR=/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target /Users/nineofour/.codex/worktrees/durio-p1-fix-69-mutants/Durio-desktop/.scratch/durio-macos-v1/deliveries/69-model-settings-keychain/checks/mutator-69-corrected/scripts/cap.sh 900 cargo test -q -p durio-platform" crates/platform/src/keychain.rs
+# 开始 14:41  up 5 days, 19:37, 11 users, load averages: 26.52 25.93 23.10
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-fix-69-mutants/Durio-desktop/.metrics/mutate/durio_platform/keychain.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-fix-69-mutants/Durio-desktop/.metrics/mutate/durio_platform/keychain/LoginKeychain.edn
+KILLED    crates/platform/src/keychain.rs:88 != -> ==
+KILLED    crates/platform/src/keychain.rs:109 delete -
+KILLED    crates/platform/src/keychain.rs:181 == -> !=
+Function            Namespace                                Killed  Survived  Uncovered  Sites   Score
+-------------------------------------------------------------------------------------------------------
+add_or_update       durio_platform::keychain                      0         0          0      0    n/a
+add_query           durio_platform::keychain                      0         0          0      0    n/a
+copy_data           durio_platform::keychain                      0         0          0      0    n/a
+failure             durio_platform::keychain                      0         0          0      0    n/a
+in_only             durio_platform::keychain                      0         0          0      0    n/a
+item                durio_platform::keychain                      0         0          0      0    n/a
+item_query          durio_platform::keychain                      0         0          0      0    n/a
+key                 durio_platform::keychain                      0         0          0      0    n/a
+login_keychain      durio_platform::keychain                      0         0          0      0    n/a
+login_keychain_path durio_platform::keychain                      0         0          0      0    n/a
+read                durio_platform::keychain::LoginKeychain       0         0          0      0    n/a
+read_query          durio_platform::keychain                      0         0          0      0    n/a
+write               durio_platform::keychain::LoginKeychain       0         0          0      0    n/a
+add_else_update     durio_platform::keychain                      1         0          0      1 100.0%
+open_login_keychain durio_platform::keychain                      1         0          0      1 100.0%
+status              durio_platform::keychain                      1         0          0      1 100.0%
+-------------------------------------------------------------------------------------------------------
+Total                                                             3         0          0      3  100.0%
+exit 0
+# 结束 14:43  up 5 days, 19:39, 11 users, load averages: 14.26 21.67 21.72
+# 耗时 90 s

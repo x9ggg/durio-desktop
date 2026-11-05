@@ -53,6 +53,7 @@ use durio_protocol::control::{
     ToolExecResult, ToolOutputRef,
 };
 use durio_protocol::supervisor::{ExecExit, ProcessCollection};
+use durio_protocol::terminal::TerminalView;
 use durio_protocol::verification::{CheckEnvironment, CheckExecution, PlanItem};
 use tokio::net::UnixStream;
 use tokio::sync::{OnceCell, mpsc, watch};
@@ -508,6 +509,7 @@ fn source_key(source: &AccessSource) -> String {
     match source {
         AccessSource::Approval { approval_id } => format!("批准 {approval_id}"),
         AccessSource::Rule { rule_id, .. } => format!("规则 {rule_id}"),
+        AccessSource::Job { job_id } => format!("作业 {job_id}"),
     }
 }
 
@@ -1006,6 +1008,9 @@ impl RunManager {
             .approval_target(approval_id)
             .map_err(|e| format!("读取审批失败：{e}"))?
             .ok_or("审批不存在")?;
+        if matches!(decision, ApprovalDecision::Approve { save_as_rule: true }) && target.keeps {
+            return Err("保留为后台作业只对这一个实例生效，不能保存为 Workspace 规则".into());
+        }
         let key = (target.run_id, target.provider_call_id);
         let decided = self
             .decide_if_waiting(&key, approval_id, decision)
@@ -1193,6 +1198,29 @@ impl RunManager {
             .filter(|tool| tool.sources.contains(&key))
             .for_each(|tool| tool.stop(REVOKED));
         unpoisoned(&self.gate.revoked).insert(key);
+    }
+
+    /// 用户把 Run 的开发服务器保留为 Background Job（票 66）：在派发锁内核对来源 Run 仍在执行、没有停止请求或缺口
+    /// （它的临时授权尚未到期）再接管。Run 结束先在同一把锁内移出执行中的 Run，两者互斥：接管在前则 Run 结束不再收束
+    /// 它，结束在前则不再接管、服务按原 Run 收束。
+    pub fn keep_service(&self, instance_id: &str) -> Result<TerminalView, String> {
+        self.gate.locked(|| {
+            self.terminals
+                .hand_over(instance_id, |run_id| self.still_running(run_id), None)
+        })
+    }
+
+    /// 该 Run 仍在执行，没有停止请求或缺口。
+    fn still_running(&self, run_id: &str) -> Result<(), String> {
+        let running = unpoisoned(&self.live).contains_key(run_id)
+            && !unpoisoned(&self.gate.stops).contains_key(run_id)
+            && !unpoisoned(&self.gate.gaps).contains_key(run_id);
+        match running {
+            true => Ok(()),
+            false => Err(format!(
+                "Run {run_id} 已结束或正在停止：它的临时授权已到期，服务按原 Run 收束，不能再接管"
+            )),
+        }
     }
 
     /// 该 Workspace 保存的权限规则与此刻按实际资源重验的结果（票 57）。
@@ -2033,18 +2061,7 @@ impl RunManager {
             read().map_err(|e| format!("读取有效授权失败：{e}"))?
         };
         let root = std::path::Path::new(&scope.workspace_root);
-        let mut access = Vec::new();
-        for (approval_id, resources) in approved {
-            for resource in resources
-                .into_iter()
-                .filter(|r| approvals::still_same(r, root))
-            {
-                let source = AccessSource::Approval {
-                    approval_id: approval_id.clone(),
-                };
-                access.push(granted(resource.resolved, resource.action, source));
-            }
-        }
+        let mut access = approved_access(approved, root);
         let denied = authorized.grant.denied.clone();
         for rule in rules
             .into_iter()
@@ -2083,7 +2100,8 @@ impl RunManager {
             .effective(&request.run_id, scope, &basis)
             .map_err(|e| self.refuse_for_gap(&request.run_id, &e))?;
         let root = std::path::Path::new(&scope.workspace_root);
-        let declared = services::declared(request, root, &authorized.grant.denied)
+        let declared = self
+            .declared(request, root, &authorized.grant.denied)
             .map_err(|why| refuse(files::unopenable(request, why)))?;
         let needed: Vec<Resource> = declared
             .iter()
@@ -2940,6 +2958,28 @@ fn answer_of((decided, approval): (Decided, durio_protocol::app::ApprovalView)) 
 }
 
 /// 一项补充授权及其来源。
+/// 本 Run 批准过、仍是同一对象的资源，各记其批准为来源。保留为作业的批准（票 66 裁定 Q1）只是那个作业的授权，
+/// 不进入本 Run 之后命令的授权。
+fn approved_access(
+    approved: Vec<(String, Vec<approvals::Resource>)>,
+    root: &std::path::Path,
+) -> Vec<GrantedAccess> {
+    approved
+        .into_iter()
+        .flat_map(|(approval_id, resources)| {
+            resources
+                .into_iter()
+                .filter(|r| r.action != AccessAction::Keep && approvals::still_same(r, root))
+                .map(move |r| {
+                    let source = AccessSource::Approval {
+                        approval_id: approval_id.clone(),
+                    };
+                    granted(r.resolved, r.action, source)
+                })
+        })
+        .collect()
+}
+
 fn granted(
     path: String,
     action: durio_protocol::control::AccessAction,

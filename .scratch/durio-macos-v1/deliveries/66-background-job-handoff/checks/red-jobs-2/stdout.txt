@@ -1,0 +1,62 @@
+
+running 6 tests
+test run_manager::tests::jobs::stopping_a_job_or_removing_its_rule_collects_its_own_tree_and_spares_another_listener_on_the_port ... FAILED
+test run_manager::tests::jobs::a_job_whose_tree_is_not_confirmed_gone_stays_pending_and_keeps_its_write_ownership ... FAILED
+test run_manager::tests::jobs::a_takeover_that_cannot_be_recorded_leaves_the_server_to_its_run_which_collects_it ... FAILED
+test run_manager::tests::jobs::a_kept_server_becomes_a_background_job_with_its_own_grant_and_outlives_its_run ... FAILED
+test run_manager::tests::jobs::when_the_stop_of_a_runs_server_cannot_be_recorded_the_run_end_still_takes_it_down ... ok
+test run_manager::tests::jobs::a_server_is_kept_once_and_only_while_its_run_still_runs ... FAILED
+
+failures:
+
+---- run_manager::tests::jobs::stopping_a_job_or_removing_its_rule_collects_its_own_tree_and_spares_another_listener_on_the_port stdout ----
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 77563 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway status: Connected { gateway_instance_id: "01a1a88c-22ef-7651-b77b-8174fb3821e2", pid: 77566, protocol_version: 8, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+
+thread 'run_manager::tests::jobs::stopping_a_job_or_removing_its_rule_collects_its_own_tree_and_spares_another_listener_on_the_port' (73961205) panicked at apps/desktop/src-tauri/src/run_manager/tests/jobs.rs:417:18:
+kept: "尚未实现"
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- run_manager::tests::jobs::a_job_whose_tree_is_not_confirmed_gone_stays_pending_and_keeps_its_write_ownership stdout ----
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 77554 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway status: Connected { gateway_instance_id: "01a1a88c-22ec-77bb-9f83-1fee1a2210ac", pid: 77555, protocol_version: 8, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+
+thread 'run_manager::tests::jobs::a_job_whose_tree_is_not_confirmed_gone_stays_pending_and_keeps_its_write_ownership' (73961201) panicked at apps/desktop/src-tauri/src/run_manager/tests/jobs.rs:494:43:
+kept: "尚未实现"
+
+---- run_manager::tests::jobs::a_takeover_that_cannot_be_recorded_leaves_the_server_to_its_run_which_collects_it stdout ----
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 77570 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway status: Connected { gateway_instance_id: "01a1a88c-22f4-74a7-b8e7-36acc2166268", pid: 77572, protocol_version: 8, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+
+thread 'run_manager::tests::jobs::a_takeover_that_cannot_be_recorded_leaves_the_server_to_its_run_which_collects_it' (73961204) panicked at apps/desktop/src-tauri/src/run_manager/tests/jobs.rs:348:5:
+Err("尚未实现")
+
+---- run_manager::tests::jobs::a_kept_server_becomes_a_background_job_with_its_own_grant_and_outlives_its_run stdout ----
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 77557 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway status: Connected { gateway_instance_id: "01a1a88c-22ee-73db-851e-7f7ea221d4db", pid: 77561, protocol_version: 8, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+
+thread 'run_manager::tests::jobs::a_kept_server_becomes_a_background_job_with_its_own_grant_and_outlives_its_run' (73961202) panicked at apps/desktop/src-tauri/src/run_manager/tests/jobs.rs:177:10:
+kept as a job: "尚未实现"
+
+---- run_manager::tests::jobs::a_server_is_kept_once_and_only_while_its_run_still_runs stdout ----
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 77551 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway status: Connected { gateway_instance_id: "01a1a88c-22e8-71ca-92eb-6f76c991cdcf", pid: 77552, protocol_version: 8, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+
+thread 'run_manager::tests::jobs::a_server_is_kept_once_and_only_while_its_run_still_runs' (73961203) panicked at apps/desktop/src-tauri/src/run_manager/tests/jobs.rs:272:52:
+kept: "尚未实现"
+
+
+failures:
+    run_manager::tests::jobs::a_job_whose_tree_is_not_confirmed_gone_stays_pending_and_keeps_its_write_ownership
+    run_manager::tests::jobs::a_kept_server_becomes_a_background_job_with_its_own_grant_and_outlives_its_run
+    run_manager::tests::jobs::a_server_is_kept_once_and_only_while_its_run_still_runs
+    run_manager::tests::jobs::a_takeover_that_cannot_be_recorded_leaves_the_server_to_its_run_which_collects_it
+    run_manager::tests::jobs::stopping_a_job_or_removing_its_rule_collects_its_own_tree_and_spares_another_listener_on_the_port
+
+test result: FAILED. 1 passed; 5 failed; 0 ignored; 0 measured; 648 filtered out; finished in 1.88s
+

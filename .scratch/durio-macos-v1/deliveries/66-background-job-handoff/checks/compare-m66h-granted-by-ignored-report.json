@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "verdict": "KILLED",
+  "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+  "baseline": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-t66/Durio-desktop/.scratch/durio-macos-v1/deliveries/66-background-job-handoff/checks/green-jobs-hitl/receipt.json",
+    "sha256": "6f31e1052bfda1574b49b764d5074cc76be4645834381f2617502ece59e69cbc"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-t66/Durio-desktop/.scratch/durio-macos-v1/deliveries/66-background-job-handoff/checks/mutant-m66h-granted-by-ignored/receipt.json",
+    "sha256": "c0d9f37797fb7d4d0d935567dee76321640cef2e4dfb74b70d8d3267199e6fd6"
+  },
+  "actualChanges": [
+    "apps/desktop/src-tauri/src/terminal.rs"
+  ],
+  "failureContains": [
+    "the instance never got there"
+  ],
+  "killedBy": [
+    "run_manager::tests::jobs::an_agents_keep_is_approved_by_the_user_and_hands_the_server_over_as_a_job"
+  ]
+}

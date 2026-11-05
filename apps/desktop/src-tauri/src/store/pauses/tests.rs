@@ -367,7 +367,7 @@ fn upgrading_keeps_pause_and_control_records_and_the_one_open_pause_per_run_rule
     old.store.inject_failure_for_test(&format!(
         "DROP TABLE repair_grant; DROP TABLE verification_gap_acceptance; DROP TABLE verification_confirmation;
          DROP TABLE verification_check; DROP TABLE verification_plan;
-         DROP TABLE tool_step; DROP TABLE terminal_instance; DROP TABLE terminal_session;
+         DROP TABLE tool_step; DROP TABLE background_job; DROP TABLE terminal_instance; DROP TABLE terminal_session;
          DROP TABLE restore_item; DROP TABLE checkpoint_restore;
          ALTER TABLE run DROP COLUMN stop_requested_at; ALTER TABLE run DROP COLUMN stop_reason;
          ALTER TABLE tool_call DROP COLUMN host_stop; ALTER TABLE tool_call DROP COLUMN process_leader;

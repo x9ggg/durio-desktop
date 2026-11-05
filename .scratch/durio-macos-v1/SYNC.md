@@ -609,3 +609,11 @@ review-3 固定范围 `065b043b → 386451bf`，代码 `70b35333`；R1–R3 闭�
 ## 票 65 关闭（2026-11-05）
 
 票 65 由接手 implementer 完成方案 A 的补测与记录，经合并 `de90a83d` 进入集成分支（`53b2474f`），迁移为第 28、29 条，`PROTOCOL_VERSION` 为 8。协调者核对通过，票 65 本地 closed／completed。票 66 的前置已满足。应用退出时 Run 的一次性命令会残留，此事实交给票 73。仅本地记录，未推送、未写 GitHub。
+
+## 票 69 关闭、夹具孤儿清理（2026-11-05）
+
+票 69 的修正口径变异修复经合并 `78561ae8` 进入集成分支（`3e4bd17f`）：15/15 KILLED，手工抽样全部成立。协调者核对通过，票 69 本地 closed／completed，票 70 的前置已满足。经用户授权，逐 PID 用 TERM 结束了 28 个已确认的 Durio 测试夹具孤儿；7 个 `bash durio-probe.sh` 身份不明，予以保留。`toolchain::tests` 的两条登录 shell 用例在高负载下偶发失败，记入最终评审。仅本地记录，未推送、未写 GitHub。
+
+## 票 66 关闭、票 64 重开（2026-11-05）
+
+票 66 已实施 HITL 裁定（`dev_server keep` 审批卡片；撤销时停止请求写不下也照样停止），经合并 `ff874b24` 进入集成分支（`040bf626`）。迁移为第 30 条，`PROTOCOL_VERSION` 为 9。协调者核对通过，票 66 本地 closed／completed。票 64 重开：`run_manager.rs` 的 `UiEvent::into_event` 带覆盖率测得 CRAP 14.3，原因是票 64 提交改动了该函数；原 Closeout 保留，待修复。仅本地记录，未推送、未写 GitHub。

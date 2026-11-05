@@ -1,0 +1,10 @@
+# 输入：提交 a8c11147（工作区产品代码与提交相同）；阈值 0.8
+# 命令：dryer --threshold 0.8 apps/desktop/src-tauri/src/terminal.rs apps/desktop/src-tauri/src/run_manager.rs apps/desktop/src-tauri/src/store/terminals.rs apps/desktop/src-tauri/src/main.rs apps/desktop/src-tauri/src/run_manager/tests/jobs.rs apps/desktop/src-tauri/src/run_manager/tests/services.rs apps/desktop/src/terminalView.ts apps/desktop/src/TerminalPanel.tsx apps/desktop/src/approvalView.ts apps/desktop/src/terminalView.test.ts
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-t66/Durio-desktop/.metrics/dry.edn
+DUPLICATE score=1.00
+  apps/desktop/src-tauri/src/main.rs:242-245
+  apps/desktop/src-tauri/src/main.rs:267-270
+
+DUPLICATE score=1.00
+  apps/desktop/src/approvalView.ts:133-142
+  apps/desktop/src/terminalView.ts:133-142

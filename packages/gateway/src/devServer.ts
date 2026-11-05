@@ -1,6 +1,7 @@
 // 宿主内置工具 `dev_server`（票 65 方案 A；票 16「工具定义声明取消、超时、等待输入与后台语义」）。
 // Gateway 不启动、停止或探测任何进程：请求原样交给宿主（`serviceRequested`），宿主以同一 toolCallId 回复。
 // 宿主在服务就绪、失败或核对期限（60 s）到达时回复；服务在后台继续运行，归属本 Run，Run 结束且未被接管时由宿主收束。
+// 票 66 裁定 Q1：`keep` 请用户把本 Run 的服务保留为后台作业，宿主在用户答复后回复。
 import { defineTool, type AgentToolResult, type ToolDefinition } from '@earendil-works/pi-coding-agent';
 import type { ServiceRequest } from '@durio/protocol';
 import { askHost, fetched, modelCallId, type HostLink } from './hostCall.ts';
@@ -12,16 +13,19 @@ const DESCRIPTION =
   'server keeps running in the background after `start` returns, owned by this run; the host stops it when the run ' +
   'ends. Listening on a port is outside the default scope: the user must approve that port, so say why in ' +
   '`purpose`. `stop` and `status` take the `instanceId` that `start` returned and only reach servers this run ' +
-  'started. Do not use `bash` for servers: a bash command is stopped when it ends or times out.';
+  'started. To keep a server running after this run ends (for example so the user can keep using it in a ' +
+  'browser), call `keep` with its `instanceId`: the user is asked to approve keeping it as a background job with ' +
+  'its own grant; if they approve it is no longer stopped when the run ends, otherwise it stays with this run. ' +
+  'Do not use `bash` for servers: a bash command is stopped when it ends or times out.';
 
 const PARAMETERS = {
   type: 'object',
   properties: {
-    action: { type: 'string', enum: ['start', 'stop', 'status'] },
+    action: { type: 'string', enum: ['start', 'stop', 'status', 'keep'] },
     command: { type: 'string', description: 'start: the shell command that runs the server in the foreground.' },
     port: { type: 'integer', minimum: 1, maximum: 65535, description: 'start: the loopback port it listens on.' },
     purpose: { type: 'string', description: 'start: why the server is needed; shown to the user.' },
-    instanceId: { type: 'string', description: 'stop / status: the instance id returned by start.' },
+    instanceId: { type: 'string', description: 'stop / status / keep: the instance id returned by start.' },
   },
   required: ['action'],
 } as unknown as ToolDefinition['parameters'];
@@ -34,7 +38,7 @@ export function requestOf({ action, command, port, purpose = '', instanceId }: P
     if (!command || !port) return 'start needs `command` and `port`';
     return { action, command, port, purpose };
   }
-  if (action === 'stop' || action === 'status') {
+  if (action === 'stop' || action === 'status' || action === 'keep') {
     if (!instanceId) return `${action} needs \`instanceId\``;
     return { action, instanceId };
   }

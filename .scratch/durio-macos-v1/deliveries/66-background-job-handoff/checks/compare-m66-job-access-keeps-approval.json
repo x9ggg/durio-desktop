@@ -1,0 +1,10 @@
+{
+  "baseline": ".scratch/durio-macos-v1/deliveries/66-background-job-handoff/checks/green-jobs-all/receipt.json",
+  "mutant": ".scratch/durio-macos-v1/deliveries/66-background-job-handoff/checks/mutant-m66-job-access-keeps-approval/receipt.json",
+  "changedInputs": [
+    "apps/desktop/src-tauri/src/terminal.rs"
+  ],
+  "failureContains": [
+    "the run's temporary approval is replaced by the job's own grant"
+  ]
+}

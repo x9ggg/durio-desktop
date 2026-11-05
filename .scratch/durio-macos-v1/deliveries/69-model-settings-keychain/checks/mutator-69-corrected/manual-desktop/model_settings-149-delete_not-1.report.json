@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 1,
+  "verdict": "KILLED",
+  "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+  "baseline": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-fix-69-mutants/Durio-desktop/.scratch/durio-macos-v1/deliveries/69-model-settings-keychain/checks/mutator-69-corrected/manual-desktop/baseline/receipt.json",
+    "sha256": "b6cc01d33a5ce04dba8606f10a9adce4d5ad8c1bcb26221778377372c62c0dcb"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-fix-69-mutants/Durio-desktop/.scratch/durio-macos-v1/deliveries/69-model-settings-keychain/checks/mutator-69-corrected/manual-desktop/model_settings-149-delete_not-1/receipt.json",
+    "sha256": "c2c870670ab8466fb1cef42715511487e80fd52f7a426072969c03dbb3da3657"
+  },
+  "actualChanges": [
+    "apps/desktop/src-tauri/src/model_settings.rs"
+  ],
+  "failureContains": [
+    "assertion `left == right` failed"
+  ],
+  "killedBy": [
+    "model_settings::tests::a_failed_keychain_write_saves_nothing",
+    "model_settings::tests::settings_that_carry_the_credential_already_in_the_keychain_are_refused_too",
+    "model_settings::tests::settings_that_carry_the_credential_are_refused_before_anything_is_written"
+  ]
+}

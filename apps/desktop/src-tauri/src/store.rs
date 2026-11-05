@@ -51,7 +51,7 @@ pub use pauses::PauseEnd;
 pub use restore::{NewRestoreItem, RestoredWrite};
 pub use review::{ReviewBatch, WrittenSave};
 pub use runs::{AcceptError, AttemptEnd, BeginError, NewRun};
-pub use terminals::{NewInstance, NewSession, TerminalEnd, TerminalRecord};
+pub use terminals::{NewInstance, NewJob, NewSession, TerminalEnd, TerminalRecord};
 pub use tool_steps::NewToolStep;
 pub use tools::{NewToolCall, RegisterError, ResultRequest, ToolCallBlobs, ToolCallEnd, ToolEnd};
 pub use turns::{ContextOutcome, ContextRecord, Continuation, PriorTurnRecord, TurnInput};
@@ -854,6 +854,19 @@ const MIGRATIONS: &[&str] = &["
         SELECT id, workspace_id, path, action, purpose, approval_id, saved_at, removed_at FROM workspace_rule;
     DROP TABLE workspace_rule;
     ALTER TABLE workspace_rule_v65 RENAME TO workspace_rule;
+", "
+    -- 票 66：把 Run 的开发服务器接管为 Background Job（票 10「后台作业的登记、授权和接管」、票 25 第 146 行）。一行即
+    -- 一次接管，在来源 Run 仍在执行时与改变实例的监督归属一同成立：被接管的实例（只能接管一次）、来源 Run、接管时刻、
+    -- 作业自己的授权（等于该实例启动时的实际边界，Seatbelt profile 随进程固定）及其中默认范围之外部分的来源（来源
+    -- Run 的批准改由作业授权，Workspace 规则仍依赖该规则）。实例的归属据此读作该作业。旧库没有作业。
+    CREATE TABLE background_job (
+        id TEXT PRIMARY KEY,
+        instance_id TEXT NOT NULL UNIQUE REFERENCES terminal_instance(id),
+        source_run_id TEXT NOT NULL REFERENCES run(id),
+        execution_grant TEXT NOT NULL,
+        access_sources TEXT NOT NULL,
+        handed_over_at INTEGER NOT NULL
+    ) STRICT;
 "];
 
 pub struct CoreStore {

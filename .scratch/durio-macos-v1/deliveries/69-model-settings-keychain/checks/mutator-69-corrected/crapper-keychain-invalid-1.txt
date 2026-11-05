@@ -1,0 +1,39 @@
+# HEAD 54b2a734；cd crates/platform && cargo llvm-cov --lcov --output-path /Users/nineofour/.codex/worktrees/durio-p1-fix-69-mutants/Durio-desktop/target/coverage/rust/crates__platform/lcov.info（不设 DURIO_KEYCHAIN_PROBE，被忽略的真实探测不运行）；随后 crapper --use-existing-coverage crates/platform/src/keychain.rs
+test macos::tests::a_missing_account_field_is_an_error_and_a_present_one_is_that_path ... ok
+test result: ok. 18 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.10s
+test result: ok. 3 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.06s
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
+test result: ok. 0 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test a_process_that_may_not_be_inspected_is_an_error_not_an_empty_list ... ok
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.23s
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.34s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test access_failures_are_told_apart_by_the_os_error ... ok
+test result: ok. 11 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.44s
+error: failed to generate report: failed to create file `/Users/nineofour/.codex/worktrees/durio-p1-fix-69-mutants/Durio-desktop/target/coverage/rust/crates__platform/lcov.info`: No such file or directory (os error 2)
+CRAP Report
+===========
+Languages: rust
+
+Function                       Namespace                                 CC    Cov%     CRAP
+--------------------------------------------------------------------------------------------
+failure                        durio_platform::keychain                   5   0.0%     30.0
+add_else_update                durio_platform::keychain                   2   0.0%      6.0
+copy_data                      durio_platform::keychain                   2   0.0%      6.0
+login_keychain_path            durio_platform::keychain                   2   0.0%      6.0
+open_login_keychain            durio_platform::keychain                   2   0.0%      6.0
+status                         durio_platform::keychain                   2   0.0%      6.0
+read                           durio_platform::keychain::LoginKeychain    2   0.0%      6.0
+write                          durio_platform::keychain::LoginKeychain    2   0.0%      6.0
+add_or_update                  durio_platform::keychain                   1   0.0%      2.0
+add_query                      durio_platform::keychain                   1   0.0%      2.0
+in_only                        durio_platform::keychain                   1   0.0%      2.0
+item                           durio_platform::keychain                   1   0.0%      2.0
+item_query                     durio_platform::keychain                   1   0.0%      2.0
+key                            durio_platform::keychain                   1   0.0%      2.0
+login_keychain                 durio_platform::keychain                   1   0.0%      2.0
+read_query                     durio_platform::keychain                   1   0.0%      2.0
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-fix-69-mutants/Durio-desktop/.metrics/crap.edn
+exit 0

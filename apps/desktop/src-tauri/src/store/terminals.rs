@@ -5,6 +5,8 @@
 //! - 收束结果随结局记下；未确认的之后核对到已收束时才改写为已收束。
 //! - 开发服务器（票 65）：会话记声明的端口；实例只记首次就绪的实际监听地址，之后不改写；Agent 经 `dev_server`
 //!   启动的实例记它属于哪个 Run。
+//! - Background Job（票 66）：接管另记一行（作业、来源 Run、作业自己的授权），实例的记录不改写；实例的归属据此读作
+//!   该作业。
 
 use durio_protocol::app::GrantedAccess;
 use durio_protocol::supervisor::{ExecExit, ExecutionGrant, ProcessCollection};
@@ -35,6 +37,15 @@ pub struct NewInstance<'a> {
     pub run_id: Option<&'a str>,
 }
 
+/// 要登记的一次接管（票 66）：作业自己的授权等于实例启动时的实际边界。
+pub struct NewJob<'a> {
+    pub id: &'a str,
+    pub instance_id: &'a str,
+    pub source_run_id: &'a str,
+    pub grant: &'a ExecutionGrant,
+    pub access: &'a [GrantedAccess],
+}
+
 /// 实例的实际结局。
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum TerminalEnd {
@@ -63,8 +74,10 @@ pub struct StoredService {
 const SELECT: &str = "SELECT s.id, s.workspace_id, s.command, s.pty, s.created_at,
         i.id, i.seq, i.execution_grant, i.access_sources, i.started_at, i.process_leader,
         i.stop_requested_at, i.stop_reason, i.ended_at, i.end_state, i.exit_code, i.signal,
-        i.detail, i.collection, s.service_port, i.service_address, i.run_id
+        i.detail, i.collection, s.service_port, i.service_address, i.run_id,
+        j.id, j.source_run_id, j.handed_over_at, j.access_sources
     FROM terminal_session s JOIN terminal_instance i ON i.session_id = s.id
+        LEFT JOIN background_job j ON j.instance_id = i.id
     WHERE i.seq = (SELECT MAX(seq) FROM terminal_instance WHERE session_id = s.id)";
 
 impl CoreStore {
@@ -111,6 +124,24 @@ impl CoreStore {
             "UPDATE terminal_instance SET service_address = ?2, service_ready_at = ?3
              WHERE id = ?1 AND service_address IS NULL",
             params![instance_id, address, now_millis()],
+        )?;
+        Ok(())
+    }
+
+    /// 登记一次接管：之后该实例读作这个作业的（票 66）。
+    pub fn hand_over_instance(&mut self, job: &NewJob<'_>) -> rusqlite::Result<()> {
+        self.conn.execute(
+            "INSERT INTO background_job
+                 (id, instance_id, source_run_id, execution_grant, access_sources, handed_over_at)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
+            params![
+                job.id,
+                job.instance_id,
+                job.source_run_id,
+                json(job.grant),
+                json(job.access),
+                now_millis()
+            ],
         )?;
         Ok(())
     }
@@ -236,6 +267,23 @@ impl CoreStore {
             .unwrap()
     }
 
+    /// 测试用：全部 Background Job 的（作业、实例、作业自己的授权）。
+    #[cfg(test)]
+    pub fn background_jobs_for_test(&self) -> Vec<(String, String, ExecutionGrant)> {
+        let mut statement = self
+            .conn
+            .prepare("SELECT id, instance_id, execution_grant FROM background_job ORDER BY id")
+            .unwrap();
+        statement
+            .query_map([], |r| {
+                let grant: String = r.get(2)?;
+                Ok((r.get(0)?, r.get(1)?, parsed(2, &grant)?))
+            })
+            .unwrap()
+            .collect::<rusqlite::Result<_>>()
+            .unwrap()
+    }
+
     /// 宿主启动时仍未记下结局的实例：上次的执行监督器已随宿主结束，结局未知。返回记下的个数。
     pub fn end_terminals_left_by_last_run(&mut self, detail: &str) -> rusqlite::Result<usize> {
         self.conn.execute(
@@ -328,9 +376,23 @@ fn instance(row: &rusqlite::Row<'_>) -> rusqlite::Result<TerminalInstanceView> {
         collection: ended.collection,
         access: parsed(8, &access)?,
         restart_pending: false,
-        owner: row
+        owner: owner(row)?,
+    })
+}
+
+/// 接管为作业的实例归属该作业（票 66）；否则是启动它的 Run，或用户。
+fn owner(row: &rusqlite::Row<'_>) -> rusqlite::Result<InstanceOwner> {
+    let Some(job_id) = row.get::<_, Option<String>>(22)? else {
+        return Ok(row
             .get::<_, Option<String>>(21)?
-            .map_or(InstanceOwner::User, |run_id| InstanceOwner::Run { run_id }),
+            .map_or(InstanceOwner::User, |run_id| InstanceOwner::Run { run_id }));
+    };
+    let access: String = row.get(25)?;
+    Ok(InstanceOwner::Job {
+        job_id,
+        source_run_id: row.get(23)?,
+        handed_over_at: row.get(24)?,
+        access: parsed(25, &access)?,
     })
 }
 

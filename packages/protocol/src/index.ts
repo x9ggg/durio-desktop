@@ -1,6 +1,6 @@
 // 由 crates/protocol 生成，勿手改；更新请运行 `pnpm protocol:gen`。
 
-export const PROTOCOL_VERSION = 8;
+export const PROTOCOL_VERSION = 9;
 export const ENV_SOCKET = "DURIO_CONTROL_SOCKET";
 export const ENV_TOKEN = "DURIO_CONTROL_TOKEN";
 export const ENV_INSTANCE = "DURIO_GATEWAY_INSTANCE";
@@ -60,7 +60,7 @@ export type FileOp = { "kind": "read", path: string, } | { "kind": "write", path
 /**
  * 开发服务器工具（票 65）的一次请求。`stop`／`status` 只作用于本 Run 启动的实例。
  */
-export type ServiceRequest = { "action": "start", command: string, port: number, purpose: string, } | { "action": "stop", instanceId: string, } | { "action": "status", instanceId: string, };
+export type ServiceRequest = { "action": "start", command: string, port: number, purpose: string, } | { "action": "stop", instanceId: string, } | { "action": "status", instanceId: string, } | { "action": "keep", instanceId: string, };
 
 /**
  * 命令声明需要的一项资源：路径（相对路径按本 Run 的 Workspace 根解析）与动作（票 08、票 57）。
@@ -71,7 +71,7 @@ export type RequestedAccess = { path: string, action: AccessAction, };
  * 对一项资源的动作：`read` 为只读＋执行，`write` 为读写（含其下内容）；`listen` 为在 loopback 端口上监听并接受
  * 入站连接（票 65，资源写作 `localhost:<端口>`，只由宿主为开发服务器提出）。
  */
-export type AccessAction = "read" | "write" | "listen";
+export type AccessAction = "read" | "write" | "listen" | "keep";
 
 /**
  * Gateway 当前实际具备的能力。没有接入的 Agent Provider 不出现在列表里。
@@ -1074,10 +1074,22 @@ restartPending: boolean,
 owner: InstanceOwner, };
 
 /**
- * 进程实例归属谁（票 65；票 66 再加 Background Job）。Run 的实例在该 Run 结束且未被接管时随之收束，不能在工作台
- * 重启；监听例外与写入归属都属于该 Run。
+ * 进程实例归属谁（票 65、票 66）。Run 的实例在该 Run 结束且未被接管时随之收束，不能在工作台重启；监听例外与写入
+ * 归属都属于该 Run。接管为 Background Job 的实例不再随来源 Run 收束，按作业自己的授权运行，持有原来的写入归属直到
+ * 收束确认。
  */
-export type InstanceOwner = { "kind": "user" } | { "kind": "run", runId: string, };
+export type InstanceOwner = { "kind": "user" } | { "kind": "run", runId: string, } | { "kind": "job", jobId: string, 
+/**
+ * 接管自哪个 Run（Agent 经 `dev_server` 启动它的那个）。
+ */
+sourceRunId: string, handedOverAt: number, 
+/**
+ * 作业自己的授权中默认范围之外的部分及来源：来源 Run 的批准改由作业授权（[`AccessSource::Job`]），
+ * 重验通过的 Workspace 规则仍依赖该规则。它与启动时的边界相同（Seatbelt profile 随进程固定）。
+ *
+ * [`AccessSource::Job`]: crate::app::AccessSource::Job
+ */
+access: Array<GrantedAccess>, };
 
 export type TerminalState = { "state": "starting" } | { "state": "running" } | { "state": "exited", exit: ExecExit | null, } | { "state": "startFailed", detail: string, } | { "state": "lost", detail: string, };
 
@@ -1385,13 +1397,14 @@ export type GrantedAccess = {
 path: string, action: AccessAction, source: AccessSource, };
 
 /**
- * 补充授权的来源：本 Run 内的一次批准（临时，只在该 Run 有效），或该 Workspace 保存的规则（已重验）。
+ * 补充授权的来源：本 Run 内的一次批准（临时，只在该 Run 有效）、该 Workspace 保存的规则（已重验），或一个
+ * Background Job 自己的授权（票 66：用户接管服务时确认，不随来源 Run 到期）。
  */
 export type AccessSource = { "kind": "approval", approvalId: string, } | { "kind": "rule", ruleId: number, 
 /**
  * 使用时该 Workspace 规则集的版本。
  */
-ruleVersion: number, };
+ruleVersion: number, } | { "kind": "job", jobId: string, };
 
 /**
  * 一次越界审批（票 08、票 20、票 57）：绑定一个具体 ToolCall 的实际资源、动作、用途、Run、期限与规则版本。

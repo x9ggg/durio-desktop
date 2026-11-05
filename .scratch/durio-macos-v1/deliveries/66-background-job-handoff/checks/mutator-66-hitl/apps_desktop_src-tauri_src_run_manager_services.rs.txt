@@ -1,0 +1,47 @@
+# 口径：CARGO_TARGET_DIR=/Users/nineofour/.codex/worktrees/durio-p1-t66/Durio-desktop/target/mutator-target（共享），--timeout-factor 60，--max-workers 1，--no-coverage，--mutate-all；测试命令外包 600 s
+# 输入：提交 b8f3f206841f97d3a77867f7b7be534cf22e4cda；文件 apps/desktop/src-tauri/src/run_manager/services.rs；行 49,53,54,55,56,57,62,63,64,65,66,67,68,69,70,71,72,73,74,75,76,77,78,79,80,81,82,83,84,85,86,87,88,89,90,91,92,93,94,95,96,97,98,99,100,101,102,103,104,105,106,107,108,109,110,111,112,113,114,115,116,117,118,119,120,121,122,155,156,157,158,159,160,161,162,198,199,200,201,202,203,204,205,206,370,371,372,373,374,375,376,377,378,379,380,381,382,383,384,385,386,387,388,389,390,391,392,393,394,395,396,397,398,399,400,401,402,403,404,405,406,407,408,409,410,411
+# 测试命令：/Users/nineofour/.codex/worktrees/durio-p1-t66/Durio-desktop/.scratch/durio-macos-v1/deliveries/66-background-job-handoff/scripts/t-run.pl cargo test -p durio-desktop --bin durio-desktop -- --color never run_manager::tests::jobs:: run_manager::tests::services:: terminal:: store::terminals:: store::approvals:: approvals::
+# 开始：2026-11-05 14:16:30
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-t66/Durio-desktop/.metrics/mutate/durio_desktop/run_manager.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-t66/Durio-desktop/.metrics/mutate/durio_desktop/run_manager/DispatchGate.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-t66/Durio-desktop/.metrics/mutate/durio_desktop/run_manager/EventStream.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-t66/Durio-desktop/.metrics/mutate/durio_desktop/run_manager/HeldBatch.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-t66/Durio-desktop/.metrics/mutate/durio_desktop/run_manager/LiveRun.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-t66/Durio-desktop/.metrics/mutate/durio_desktop/run_manager/ReadyTool.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-t66/Durio-desktop/.metrics/mutate/durio_desktop/run_manager/RunManager.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-t66/Durio-desktop/.metrics/mutate/durio_desktop/run_manager/Settle.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-t66/Durio-desktop/.metrics/mutate/durio_desktop/run_manager/ToolLife.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-t66/Durio-desktop/.metrics/mutate/durio_desktop/run_manager/UiEvent.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-t66/Durio-desktop/.metrics/mutate/durio_desktop/run_manager/services.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-t66/Durio-desktop/.metrics/mutate/durio_desktop/run_manager/services/RunManager.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-t66/Durio-desktop/.metrics/mutate/durio_desktop/store/terminals.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-t66/Durio-desktop/.metrics/mutate/durio_desktop/store/terminals/CoreStore.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-t66/Durio-desktop/.metrics/mutate/durio_desktop/terminal.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-t66/Durio-desktop/.metrics/mutate/durio_desktop/terminal/Follow.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-t66/Durio-desktop/.metrics/mutate/durio_desktop/terminal/Output.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-t66/Durio-desktop/.metrics/mutate/durio_desktop/terminal/Terminals.edn
+KILLED    apps/desktop/src-tauri/src/run_manager/services.rs:78 == -> !=
+KILLED    apps/desktop/src-tauri/src/run_manager/services.rs:79 && -> ||
+KILLED    apps/desktop/src-tauri/src/run_manager/services.rs:92 0 -> 1
+KILLED    apps/desktop/src-tauri/src/run_manager/services.rs:119 == -> !=
+Function           Namespace                                         Killed  Survived  Uncovered  Sites   Score
+---------------------------------------------------------------------------------------------------------------
+answer_instance    durio_desktop::run_manager::services::RunManager       0         0          0      2    n/a
+keep_resource      durio_desktop::run_manager::services                   0         0          0      0    n/a
+kept_answer        durio_desktop::run_manager::services                   0         0          0      0    n/a
+output_tail        durio_desktop::run_manager::services::RunManager       0         0          0      0    n/a
+run_service        durio_desktop::run_manager::services                   0         0          0      1    n/a
+run_service_tool   durio_desktop::run_manager::services::RunManager       0         0          0      1    n/a
+service_request    durio_desktop::run_manager::services::RunManager       0         0          0      0    n/a
+start_service      durio_desktop::run_manager::services::RunManager       0         0          0      2    n/a
+started_answer     durio_desktop::run_manager::services::RunManager       0         0          0      0    n/a
+state_text         durio_desktop::run_manager::services                   0         0          0      0    n/a
+supervisor_for     durio_desktop::run_manager::services                   0         0          0      0    n/a
+until_dispatchable durio_desktop::run_manager::services::RunManager       0         0          0      0    n/a
+writes             durio_desktop::run_manager::services                   0         0          0      1    n/a
+declared           durio_desktop::run_manager::services::RunManager       2         0          0      2 100.0%
+keep_approval      durio_desktop::run_manager::services::RunManager       1         0          0      1 100.0%
+keep_approved      durio_desktop::run_manager::services::RunManager       1         0          0      1 100.0%
+---------------------------------------------------------------------------------------------------------------
+Total                                                                     4         0          0     11  100.0%
+# 结束：2026-11-05 14:22:00

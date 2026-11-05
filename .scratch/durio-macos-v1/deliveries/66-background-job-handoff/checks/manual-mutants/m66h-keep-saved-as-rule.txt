@@ -1,0 +1,4 @@
+file: apps/desktop/src-tauri/src/run_manager.rs
+old: save_as_rule: true }) && target.keeps {
+new: save_as_rule: true }) && false {
+sha256 before: 5219119b5d149c8a9bc99e8ef9a06d7e1edc954016ddd86ec0392438e2531efe

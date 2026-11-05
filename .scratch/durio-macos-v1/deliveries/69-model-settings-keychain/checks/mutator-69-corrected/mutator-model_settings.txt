@@ -1,0 +1,39 @@
+# 票 69；apps/desktop/src-tauri/src/model_settings.rs；HEAD 54b2a734d166a9a518f421f55e3fd274bde5c1ea；10 个位置、6 行
+# 进程组上限：900 s（cap.sh）
+# 口径：mutator --no-coverage --mutate-all --timeout-factor 60 --max-workers 1 --lines 149,165,166,181,189,190 --test-command "CARGO_TARGET_DIR=/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target /Users/nineofour/.codex/worktrees/durio-p1-fix-69-mutants/Durio-desktop/.scratch/durio-macos-v1/deliveries/69-model-settings-keychain/checks/mutator-69-corrected/scripts/cap.sh 900 cargo test -q -p durio-desktop -- --test-threads=4" apps/desktop/src-tauri/src/model_settings.rs
+# 开始 14:48  up 5 days, 19:44, 11 users, load averages: 59.45 32.09 25.31
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-fix-69-mutants/Durio-desktop/.metrics/mutate/durio_desktop/model_settings.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-fix-69-mutants/Durio-desktop/.metrics/mutate/durio_desktop/model_settings/ModelConfig.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-fix-69-mutants/Durio-desktop/.metrics/mutate/durio_desktop/store/model_settings/CoreStore.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-fix-69-mutants/Durio-desktop/.metrics/mutate/durio_platform/keychain.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-fix-69-mutants/Durio-desktop/.metrics/mutate/durio_platform/keychain/LoginKeychain.edn
+KILLED    apps/desktop/src-tauri/src/model_settings.rs:149 delete !
+KILLED    apps/desktop/src-tauri/src/model_settings.rs:149 || -> &&
+KILLED    apps/desktop/src-tauri/src/model_settings.rs:165 == -> !=
+KILLED    apps/desktop/src-tauri/src/model_settings.rs:166 || -> &&
+KILLED    apps/desktop/src-tauri/src/model_settings.rs:181 || -> &&
+KILLED    apps/desktop/src-tauri/src/model_settings.rs:189 || -> &&
+KILLED    apps/desktop/src-tauri/src/model_settings.rs:190 || -> &&
+KILLED    apps/desktop/src-tauri/src/model_settings.rs:190 > -> >=
+KILLED    apps/desktop/src-tauri/src/model_settings.rs:190 || -> &&
+KILLED    apps/desktop/src-tauri/src/model_settings.rs:190 delete !
+Function              Namespace                                   Killed  Survived  Uncovered  Sites   Score
+------------------------------------------------------------------------------------------------------------
+check_label           durio_desktop::model_settings                    0         0          0      0    n/a
+invalid               durio_desktop::model_settings                    0         0          0      0    n/a
+new                   durio_desktop::model_settings::ModelConfig       0         0          0      0    n/a
+read                  durio_desktop::model_settings::ModelConfig       0         0          0      0    n/a
+save                  durio_desktop::model_settings::ModelConfig       0         0          0      0    n/a
+validate              durio_desktop::model_settings                    0         0          0      0    n/a
+view                  durio_desktop::model_settings::ModelConfig       0         0          0      0    n/a
+view_of               durio_desktop::model_settings::ModelConfig       0         0          0      0    n/a
+write                 durio_desktop::model_settings::ModelConfig       0         0          0      0    n/a
+check_base_url        durio_desktop::model_settings                    2         0          0      2 100.0%
+check_credential_name durio_desktop::model_settings                    5         0          0      5 100.0%
+check_token           durio_desktop::model_settings                    1         0          0      1 100.0%
+loopback              durio_desktop::model_settings                    2         0          0      2 100.0%
+------------------------------------------------------------------------------------------------------------
+Total                                                                 10         0          0     10  100.0%
+exit 0
+# 结束 15:04  up 5 days, 19:59, 11 users, load averages: 6.18 7.51 13.13
+# 耗时 913 s

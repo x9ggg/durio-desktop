@@ -28,6 +28,8 @@ pub struct NewApproval<'a> {
 pub struct ApprovalTarget {
     pub run_id: String,
     pub provider_call_id: String,
+    /// 批准的是保留为后台作业（票 66 裁定 Q1）：不能保存为规则。
+    pub keeps: bool,
 }
 
 /// 一次答复的结论。
@@ -88,13 +90,15 @@ impl CoreStore {
     pub fn approval_target(&self, approval_id: &str) -> rusqlite::Result<Option<ApprovalTarget>> {
         self.conn
             .query_row(
-                "SELECT a.run_id, t.provider_call_id FROM approval a JOIN tool_call t ON t.id = a.tool_call_id
-                 WHERE a.id = ?1",
+                "SELECT a.run_id, t.provider_call_id, a.resources FROM approval a
+                 JOIN tool_call t ON t.id = a.tool_call_id WHERE a.id = ?1",
                 [approval_id],
                 |r| {
+                    let resources: Vec<Resource> = from_json(r, 2)?;
                     Ok(ApprovalTarget {
                         run_id: r.get(0)?,
                         provider_call_id: r.get(1)?,
+                        keeps: resources.iter().any(|x| x.action == AccessAction::Keep),
                     })
                 },
             )
@@ -424,6 +428,7 @@ fn action_text(action: AccessAction) -> &'static str {
         AccessAction::Read => "read",
         AccessAction::Write => "write",
         AccessAction::Listen => "listen",
+        AccessAction::Keep => "keep",
     }
 }
 
