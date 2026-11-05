@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "verdict": "SURVIVED",
+  "reason": "expected tests still passed",
+  "baseline": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-fix-52-sweep/Durio-desktop/.scratch/durio-macos-v1/deliveries/52-file-tree-and-search/sweep-fix-2026-11-06/checks/old/baseline/receipt.json",
+    "sha256": "c3285a1c95421173353dbc12ba4b620df585964b51d22f6e7124fc666576970e"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-fix-52-sweep/Durio-desktop/.scratch/durio-macos-v1/deliveries/52-file-tree-and-search/sweep-fix-2026-11-06/checks/old/m5-ignore-toggle/receipt.json",
+    "sha256": "c5068a14ce16d9acb0f494f594cb09b8aa8491a7ad23507b2a09949d0c2604d2"
+  },
+  "actualChanges": [
+    "apps/desktop/src-tauri/src/project_files.rs"
+  ],
+  "failureContains": [
+    "assertion `left == right` failed"
+  ],
+  "killedBy": []
+}

@@ -1,0 +1,10 @@
+{
+  "baseline": "/Users/nineofour/.codex/worktrees/durio-p1-fix-52-sweep/Durio-desktop/.scratch/durio-macos-v1/deliveries/52-file-tree-and-search/sweep-fix-2026-11-06/checks/new/baseline/receipt.json",
+  "mutant": "/Users/nineofour/.codex/worktrees/durio-p1-fix-52-sweep/Durio-desktop/.scratch/durio-macos-v1/deliveries/52-file-tree-and-search/sweep-fix-2026-11-06/checks/new/m8-natural-order/receipt.json",
+  "changedInputs": [
+    "apps/desktop/src-tauri/src/project_files.rs"
+  ],
+  "failureContains": [
+    "assertion `left == right` failed"
+  ]
+}

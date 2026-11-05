@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "verdict": "KILLED",
+  "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+  "baseline": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-fix-52-sweep/Durio-desktop/.scratch/durio-macos-v1/deliveries/52-file-tree-and-search/sweep-fix-2026-11-06/checks/new/baseline/receipt.json",
+    "sha256": "2ccd8a0925046d9f01372a9953f394b9e92aaca0a2da3111c9cdd7904685bdbb"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-fix-52-sweep/Durio-desktop/.scratch/durio-macos-v1/deliveries/52-file-tree-and-search/sweep-fix-2026-11-06/checks/new/m7-exact-file-limit/receipt.json",
+    "sha256": "fbc2be99dcf580595f7b531eab6835d8d4fcd216b71edbbd5ad77da932fcb663"
+  },
+  "actualChanges": [
+    "apps/desktop/src-tauri/src/project_files.rs"
+  ],
+  "failureContains": [
+    "quick-open list"
+  ],
+  "killedBy": [
+    "project_files::tests::quick_open_only_reports_truncation_when_another_file_exists"
+  ]
+}

@@ -1,0 +1,13 @@
+diff --git a/apps/desktop/src-tauri/src/project_files/search.rs b/apps/desktop/src-tauri/src/project_files/search.rs
+index 862ea0b9..a8285682 100644
+--- a/apps/desktop/src-tauri/src/project_files/search.rs
++++ b/apps/desktop/src-tauri/src/project_files/search.rs
+@@ -126,7 +126,7 @@ impl Search<'_> {
+             Some(SearchLimit::Matches)
+         } else if self.files.len() >= self.limits.files {
+             Some(SearchLimit::Files)
+-        } else if self.started.elapsed() >= self.limits.time {
++        } else if self.started.elapsed() > self.limits.time {
+             Some(SearchLimit::Time)
+         } else {
+             None
