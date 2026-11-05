@@ -1,0 +1,10 @@
+{
+  "baseline": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/manual-toolchain-resume4/baseline/receipt.json",
+  "mutant": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/manual-toolchain-resume4/toolchain-163-or_to_and-1/receipt.json",
+  "changedInputs": [
+    "apps/desktop/src-tauri/src/toolchain.rs"
+  ],
+  "failureContains": [
+    "[ToolCandidate { kind: Pnpm, command: \"/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpT3Tkjy/tmp/bin/pnpm\""
+  ]
+}

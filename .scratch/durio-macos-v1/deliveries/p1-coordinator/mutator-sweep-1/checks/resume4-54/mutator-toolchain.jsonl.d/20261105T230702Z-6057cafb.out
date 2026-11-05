@@ -1,0 +1,21 @@
+
+running 157 tests
+..................................................................................ii... 87/157
+........................................................... 146/157
+toolchain::tests::a_tool_that_would_need_the_whole_home_or_a_temporary_root_is_not_offered --- FAILED
+..........
+failures:
+
+---- toolchain::tests::a_tool_that_would_need_the_whole_home_or_a_temporary_root_is_not_offered stdout ----
+
+thread 'toolchain::tests::a_tool_that_would_need_the_whole_home_or_a_temporary_root_is_not_offered' (446023909) panicked at apps/desktop/src-tauri/src/toolchain/tests.rs:389:5:
+[ToolCandidate { kind: Pnpm, command: "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpKoKQii/tmp/bin/pnpm", real_path: "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpKoKQii/tmp/bin/pnpm", identity: "f0e8e7be39e04898b759639de23b9cb9/217396000 size=17 mtime=1793920053243626473", source: LoginPath, resources: [ToolResource { path: "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpKoKQii/tmp", identity: "f0e8e7be39e04898b759639de23b9cb9/217395998" }] }, ToolCandidate { kind: Npm, command: "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpKoKQii/durio-data/bin/npm", real_path: "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpKoKQii/durio-data/bin/npm", identity: "f0e8e7be39e04898b759639de23b9cb9/217396002 size=17 mtime=1793920053243802264", source: LoginPath, resources: [ToolResource { path: "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpKoKQii/durio-data", identity: "f0e8e7be39e04898b759639de23b9cb9/217395978" }] }]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    toolchain::tests::a_tool_that_would_need_the_whole_home_or_a_temporary_root_is_not_offered
+
+test result: FAILED. 154 passed; 1 failed; 2 ignored; 0 measured; 543 filtered out; finished in 11.86s
+
+error: test failed, to rerun pass `-p durio-desktop --bin durio-desktop`

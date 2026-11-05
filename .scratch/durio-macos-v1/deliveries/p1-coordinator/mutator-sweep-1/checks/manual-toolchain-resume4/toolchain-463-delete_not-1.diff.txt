@@ -1,0 +1,13 @@
+diff --git a/apps/desktop/src-tauri/src/toolchain.rs b/apps/desktop/src-tauri/src/toolchain.rs
+index c63e67e9..5c428848 100644
+--- a/apps/desktop/src-tauri/src/toolchain.rs
++++ b/apps/desktop/src-tauri/src/toolchain.rs
+@@ -460,7 +460,7 @@ fn scan(dirs: &[PathBuf], locations: &Locations) -> (Vec<ToolCandidate>, Vec<Unu
+     for dir in dirs {
+         for (kind, name) in KINDS {
+             let command = dir.join(name);
+-            if std::fs::symlink_metadata(&command).is_err() || !seen.insert(normalized(&command)) {
++            if std::fs::symlink_metadata(&command).is_err() || seen.insert(normalized(&command)) {
+                 continue;
+             }
+             match inspect(kind, &command, locations) {

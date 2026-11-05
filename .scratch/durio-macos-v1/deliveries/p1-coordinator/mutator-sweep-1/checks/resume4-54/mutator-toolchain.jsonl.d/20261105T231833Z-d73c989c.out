@@ -1,0 +1,111 @@
+
+running 157 tests
+..................................................................................ii... 87/157
+.............................................. 133/157
+toolchain::tests::a_candidate_that_changed_or_vanished_after_discovery_is_refused_and_nothing_changes --- FAILED
+. 135/157
+toolchain::tests::a_confirmed_selection_is_saved_with_its_identity_and_reads_back_after_a_restart --- FAILED
+toolchain::tests::a_failed_save_keeps_the_previous_registration --- FAILED
+.. 139/157
+toolchain::tests::a_registered_install_directory_that_was_replaced_is_reported --- FAILED
+toolchain::tests::a_registered_command_that_now_leads_to_another_file_shows_where --- FAILED
+toolchain::tests::a_registered_tool_that_can_no_longer_be_read_is_reported_with_the_error --- FAILED
+toolchain::tests::a_registered_tool_that_disappears_shows_missing_although_it_matched_before --- FAILED
+toolchain::tests::a_selection_without_node_or_a_package_manager_or_with_two_of_a_kind_is_refused --- FAILED
+toolchain::tests::a_tool_replaced_at_the_same_path_or_changed_in_place_is_reported --- FAILED
+.. 147/157
+toolchain::tests::confirming_again_replaces_the_whole_registration --- FAILED
+..... 153/157
+toolchain::tests::the_execution_basis_holds_only_the_registered_resources_command_line_tools_and_the_pnpm_lock --- FAILED
+toolchain::tests::there_is_no_execution_basis_while_nothing_is_registered_or_a_tool_no_longer_matches --- FAILED
+toolchain::tests::without_pnpm_or_command_line_tools_the_basis_grants_neither --- FAILED
+.
+failures:
+
+---- toolchain::tests::a_candidate_that_changed_or_vanished_after_discovery_is_refused_and_nothing_changes stdout ----
+
+thread 'toolchain::tests::a_candidate_that_changed_or_vanished_after_discovery_is_refused_and_nothing_changes' (447347894) panicked at apps/desktop/src-tauri/src/toolchain/tests.rs:784:5:
+assertion `left == right` failed
+  left: NoNode
+ right: Changed { command: "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpS0xljZ/brew/bin/node" }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- toolchain::tests::a_confirmed_selection_is_saved_with_its_identity_and_reads_back_after_a_restart stdout ----
+
+thread 'toolchain::tests::a_confirmed_selection_is_saved_with_its_identity_and_reads_back_after_a_restart' (447348756) panicked at apps/desktop/src-tauri/src/toolchain/tests.rs:653:58:
+called `Result::unwrap()` on an `Err` value: NoNode
+
+---- toolchain::tests::a_failed_save_keeps_the_previous_registration stdout ----
+
+thread 'toolchain::tests::a_failed_save_keeps_the_previous_registration' (447348757) panicked at apps/desktop/src-tauri/src/toolchain/tests.rs:186:53:
+called `Result::unwrap()` on an `Err` value: NoNode
+
+---- toolchain::tests::a_registered_install_directory_that_was_replaced_is_reported stdout ----
+
+thread 'toolchain::tests::a_registered_install_directory_that_was_replaced_is_reported' (447349610) panicked at apps/desktop/src-tauri/src/toolchain/tests.rs:186:53:
+called `Result::unwrap()` on an `Err` value: NoNode
+
+---- toolchain::tests::a_registered_command_that_now_leads_to_another_file_shows_where stdout ----
+
+thread 'toolchain::tests::a_registered_command_that_now_leads_to_another_file_shows_where' (447349550) panicked at apps/desktop/src-tauri/src/toolchain/tests.rs:186:53:
+called `Result::unwrap()` on an `Err` value: NoNode
+
+---- toolchain::tests::a_registered_tool_that_can_no_longer_be_read_is_reported_with_the_error stdout ----
+
+thread 'toolchain::tests::a_registered_tool_that_can_no_longer_be_read_is_reported_with_the_error' (447349690) panicked at apps/desktop/src-tauri/src/toolchain/tests.rs:186:53:
+called `Result::unwrap()` on an `Err` value: NoNode
+
+---- toolchain::tests::a_registered_tool_that_disappears_shows_missing_although_it_matched_before stdout ----
+
+thread 'toolchain::tests::a_registered_tool_that_disappears_shows_missing_although_it_matched_before' (447350323) panicked at apps/desktop/src-tauri/src/toolchain/tests.rs:186:53:
+called `Result::unwrap()` on an `Err` value: NoNode
+
+---- toolchain::tests::a_selection_without_node_or_a_package_manager_or_with_two_of_a_kind_is_refused stdout ----
+
+thread 'toolchain::tests::a_selection_without_node_or_a_package_manager_or_with_two_of_a_kind_is_refused' (447350541) panicked at apps/desktop/src-tauri/src/toolchain/tests.rs:735:65:
+called `Result::unwrap_err()` on an `Ok` value: ToolchainView { tools: [RegisteredTool { registered: ToolCandidate { kind: Npm, command: "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpvaxWDE/brew/bin/npm", real_path: "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpvaxWDE/brew/lib/node_modules/npm/bin/npm-cli.js", identity: "f0e8e7be39e04898b759639de23b9cb9/217551350 size=17 mtime=1793920742964543021", source: Homebrew, resources: [ToolResource { path: "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpvaxWDE/brew", identity: "f0e8e7be39e04898b759639de23b9cb9/217551340" }] }, registered_at: 1793920743229, check: Matches }], command_line_tools: Missing { root: "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpvaxWDE/CommandLineTools" }, execution: Some(ExecutionBasis { path: ["/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpvaxWDE/brew/bin", "/usr/bin", "/bin", "/usr/sbin", "/sbin"], read_only: ["/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpvaxWDE/brew"], writable: [], mach_services: ["com.apple.trustd.agent", "com.apple.FSEvents"], env: [("COREPACK_HOME", "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpvaxWDE/exec/home/.cache/node/corepack")] }) }
+
+---- toolchain::tests::a_tool_replaced_at_the_same_path_or_changed_in_place_is_reported stdout ----
+
+thread 'toolchain::tests::a_tool_replaced_at_the_same_path_or_changed_in_place_is_reported' (447350542) panicked at apps/desktop/src-tauri/src/toolchain/tests.rs:186:53:
+called `Result::unwrap()` on an `Err` value: NoNode
+
+---- toolchain::tests::confirming_again_replaces_the_whole_registration stdout ----
+
+thread 'toolchain::tests::confirming_again_replaces_the_whole_registration' (447351264) panicked at apps/desktop/src-tauri/src/toolchain/tests.rs:186:53:
+called `Result::unwrap()` on an `Err` value: NoNode
+
+---- toolchain::tests::the_execution_basis_holds_only_the_registered_resources_command_line_tools_and_the_pnpm_lock stdout ----
+
+thread 'toolchain::tests::the_execution_basis_holds_only_the_registered_resources_command_line_tools_and_the_pnpm_lock' (447352045) panicked at apps/desktop/src-tauri/src/toolchain/tests.rs:1009:6:
+called `Result::unwrap()` on an `Err` value: NoNode
+
+---- toolchain::tests::there_is_no_execution_basis_while_nothing_is_registered_or_a_tool_no_longer_matches stdout ----
+
+thread 'toolchain::tests::there_is_no_execution_basis_while_nothing_is_registered_or_a_tool_no_longer_matches' (447352586) panicked at apps/desktop/src-tauri/src/toolchain/tests.rs:186:53:
+called `Result::unwrap()` on an `Err` value: NoNode
+
+---- toolchain::tests::without_pnpm_or_command_line_tools_the_basis_grants_neither stdout ----
+
+thread 'toolchain::tests::without_pnpm_or_command_line_tools_the_basis_grants_neither' (447352772) panicked at apps/desktop/src-tauri/src/toolchain/tests.rs:186:53:
+called `Result::unwrap()` on an `Err` value: NoNode
+
+
+failures:
+    toolchain::tests::a_candidate_that_changed_or_vanished_after_discovery_is_refused_and_nothing_changes
+    toolchain::tests::a_confirmed_selection_is_saved_with_its_identity_and_reads_back_after_a_restart
+    toolchain::tests::a_failed_save_keeps_the_previous_registration
+    toolchain::tests::a_registered_command_that_now_leads_to_another_file_shows_where
+    toolchain::tests::a_registered_install_directory_that_was_replaced_is_reported
+    toolchain::tests::a_registered_tool_that_can_no_longer_be_read_is_reported_with_the_error
+    toolchain::tests::a_registered_tool_that_disappears_shows_missing_although_it_matched_before
+    toolchain::tests::a_selection_without_node_or_a_package_manager_or_with_two_of_a_kind_is_refused
+    toolchain::tests::a_tool_replaced_at_the_same_path_or_changed_in_place_is_reported
+    toolchain::tests::confirming_again_replaces_the_whole_registration
+    toolchain::tests::the_execution_basis_holds_only_the_registered_resources_command_line_tools_and_the_pnpm_lock
+    toolchain::tests::there_is_no_execution_basis_while_nothing_is_registered_or_a_tool_no_longer_matches
+    toolchain::tests::without_pnpm_or_command_line_tools_the_basis_grants_neither
+
+test result: FAILED. 142 passed; 13 failed; 2 ignored; 0 measured; 543 filtered out; finished in 11.64s
+
+error: test failed, to rerun pass `-p durio-desktop --bin durio-desktop`
