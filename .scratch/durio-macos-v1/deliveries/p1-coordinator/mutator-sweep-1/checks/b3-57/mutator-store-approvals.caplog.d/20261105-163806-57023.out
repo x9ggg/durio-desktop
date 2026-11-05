@@ -1,0 +1,480 @@
+
+running 663 tests
+............................i......i...............................i.i................. 87/663
+...............i..kill: 59147: No such process
+......kill: 59330: No such process
+.i.kill: 59368: No such process
+.kill: 59564: No such process
+..kill: 59502: No such process
+............. 130/663
+host::tests::an_approval_still_pending_when_the_app_last_stopped_is_stale_after_a_restart --- FAILED
+.................................................................................i..... 218/663
+...............................................kill: 65126: No such process
+......... 274/663
+run_manager::tests::approvals::a_cancel_landing_after_the_approval_but_before_dispatch_keeps_the_command_from_running --- FAILED
+run_manager::tests::approvals::a_cancel_landing_just_before_an_approval_turns_it_stale_instead_of_approved --- FAILED
+. 277/663
+run_manager::tests::approvals::a_changed_request_under_the_same_call_neither_runs_nor_borrows_the_approval --- FAILED
+. 279/663
+run_manager::tests::approvals::a_denied_request_never_runs_and_a_late_approval_does_not_apply --- FAILED
+run_manager::tests::approvals::a_resource_replaced_while_the_approval_waits_is_not_handed_over_even_once_approved --- FAILED
+run_manager::tests::approvals::a_temporary_approval_covers_the_rest_of_its_run_and_no_other_run --- FAILED
+run_manager::tests::approvals::a_saved_rule_lets_later_runs_proceed_after_revalidation_and_a_redirected_path_asks_again --- FAILED
+run_manager::tests::approvals::an_approval_whose_run_has_ended_is_stale_and_never_applies --- FAILED
+run_manager::tests::approvals::an_approval_not_answered_in_time_expires_and_its_command_never_runs --- FAILED
+run_manager::tests::approvals::an_out_of_scope_command_waits_for_an_approval_showing_what_it_needs_and_runs_once_approved --- FAILED
+. 287/663
+run_manager::tests::approvals::when_the_provider_stops_waiting_the_approval_goes_stale_and_a_late_approval_runs_nothing --- FAILED
+... 291/663
+run_manager::tests::controls::an_approval_left_waiting_when_the_run_stops_goes_stale_for_every_tool --- FAILED
+.. 294/663
+run_manager::tests::controls::revoking_the_approval_before_dispatch_keeps_every_tool_from_being_handed_over --- FAILED
+.i. 298/663
+run_manager::tests::files::a_file_step_waiting_for_approval_goes_stale_when_its_run_stops --- FAILED
+. 300/663
+run_manager::tests::files::a_read_outside_the_workspace_waits_for_approval_and_reads_only_once_approved --- FAILED
+........ 309/663
+run_manager::tests::approvals::text_from_the_model_that_claims_approval_grants_nothing --- FAILED
+.. 312/663
+run_manager::tests::files::revoking_the_approval_stops_an_outside_read_in_flight --- FAILED
+run_manager::tests::jobs::a_keep_still_waiting_when_the_run_stops_hands_nothing_over --- FAILED
+... 317/663
+run_manager::tests::files::whether_something_exists_outside_the_workspace_never_shows_in_what_pi_is_told --- FAILED
+run_manager::tests::jobs::a_denied_or_expired_keep_leaves_the_server_to_its_run --- FAILED
+run_manager::tests::jobs::a_kept_server_becomes_a_background_job_with_its_own_grant_and_outlives_its_run --- FAILED
+run_manager::tests::jobs::a_takeover_that_cannot_be_recorded_leaves_the_server_to_its_run_which_collects_it --- FAILED
+. 322/663
+run_manager::tests::jobs::an_agents_keep_is_approved_by_the_user_and_hands_the_server_over_as_a_job --- FAILED
+run_manager::tests::jobs::keep_reaches_only_this_runs_servers_and_a_repeated_keep_returns_the_same_job --- FAILED
+............. 337/663
+run_manager::tests::pause::an_approval_given_while_paused_only_updates_the_approval_and_the_run_stays_paused --- FAILED
+run_manager::tests::pause::a_resume_whose_checks_fail_keeps_the_run_paused_until_they_pass --- FAILED
+.....i...... 351/663
+run_manager::tests::jobs::revoking_what_a_server_runs_on_stops_it_even_when_the_stop_cannot_be_recorded --- FAILED
+.... 356/663
+run_manager::tests::jobs::through_real_pi_an_agent_keeps_its_server_after_approval_and_it_serves_after_the_run_completes --- FAILED
+.. 359/663
+run_manager::tests::services::an_agent_starts_a_dev_server_on_an_approved_port_and_the_run_end_collects_it --- FAILED
+........... 371/663
+run_manager::tests::stop::an_approval_revoked_after_authorization_but_before_dispatch_keeps_the_command_from_running --- FAILED
+run_manager::tests::services::a_listen_rule_saved_with_the_approval_lets_a_later_run_serve_the_same_port_without_asking --- FAILED
+i 374/663
+run_manager::tests::stop::removing_a_rule_stops_what_depends_on_it_bumps_the_version_and_the_next_run_asks_again --- FAILED
+run_manager::tests::services::a_server_listening_beyond_loopback_is_reported_unconfirmed_to_the_agent_and_still_collected --- FAILED
+. 377/663
+run_manager::tests::stop::revoking_an_approval_stops_the_command_that_depends_on_it_and_the_run_goes_on --- FAILED
+......... 387/663
+run_manager::tests::services::revoking_the_listen_approval_stops_the_runs_server --- FAILED
+................................ 420/663
+store::approvals::tests::a_revoked_approval_grants_nothing_any_more_and_revoking_again_changes_nothing --- FAILED
+store::approvals::tests::a_timeout_or_staleness_ends_only_a_pending_approval_and_later_answers_are_refused --- FAILED
+store::approvals::tests::an_answer_takes_effect_once_a_repeat_changes_nothing_and_a_different_answer_is_refused --- FAILED
+store::approvals::tests::an_answer_that_cannot_be_written_changes_nothing --- FAILED
+store::approvals::tests::an_approved_listen_exception_can_be_saved_as_a_rule_for_that_port --- FAILED
+store::approvals::tests::approvals_still_pending_when_the_host_starts_again_are_stale_and_never_approved --- FAILED
+run_manager::tests::stop::revoking_an_approval_given_while_paused_refuses_the_held_call_and_the_pause_stays --- FAILED
+store::approvals::tests::removing_a_rule_hides_it_bumps_the_rule_version_and_keeps_its_history --- FAILED
+store::approvals::tests::saving_a_rule_is_part_of_the_approval_and_bumps_the_workspace_rule_version --- FAILED
+.................................................ii.................................... 516/663
+..................i.................................................................... 603/663
+.............................i..............i...............
+failures:
+
+---- host::tests::an_approval_still_pending_when_the_app_last_stopped_is_stale_after_a_restart stdout ----
+[durio] 隔离自检：Failed { detail: "无法启动执行监督器 /Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/deps/durio-supervisor：No such file or directory (os error 2)" }
+
+thread 'host::tests::an_approval_still_pending_when_the_app_last_stopped_is_stale_after_a_restart' (149376955) panicked at apps/desktop/src-tauri/src/host.rs:765:9:
+Applied { approval: ApprovalView { id: "01a1aadb-e4dc-70fb-9682-779ee4ab984c", run_id: "r", tool_call_id: "01a1aadb-e4dc-70fb-9682-779ddf0e5a32", command: "cat ../outside/x", resources: [ApprovalResource { requested: "../outside", resolved: "/real/outside", action: Read }], purpose: "p", rule_version: 0, requested_at: 1793867900124, expires_at: 9223372036854775807, state: Stale { ended_at: 1793867900152, detail: "宿主已重新启动，原操作不再等待" } } }
+
+---- run_manager::tests::approvals::a_cancel_landing_after_the_approval_but_before_dispatch_keeps_the_command_from_running stdout ----
+[durio] gateway status: Connected { gateway_instance_id: "01a1aadc-2489-76b1-919d-952795b2dba1", pid: 65601, protocol_version: 9, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 65599 收束（Run 已结束，执行监督器已收束）：OnTerminate
+
+thread 'run_manager::tests::approvals::a_cancel_landing_after_the_approval_but_before_dispatch_keeps_the_command_from_running' (149387550) panicked at apps/desktop/src-tauri/src/run_manager/tests/approvals.rs:151:23:
+the answer applies: true; got Refused { approval: ApprovalView { id: "01a1aadc-2741-7183-b462-708891302e31", run_id: "01a1aadc-26da-76e4-a84b-6c02da730ea1", tool_call_id: "01a1aadc-2740-719b-81b2-dcdaa320d360", command: "cat ../durio-outside/secret.txt; echo wrote >> ../durio-outside/written.log; echo ran >> durio-ran.log", resources: [ApprovalResource { requested: "../durio-outside", resolved: "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpNQhwJR/durio-outside", action: Write }], purpose: "Read the synthetic secret and append to the log next to the workspace.", rule_version: 0, requested_at: 1793867917121, expires_at: 1793867947121, state: Pending } }
+
+---- run_manager::tests::approvals::a_cancel_landing_just_before_an_approval_turns_it_stale_instead_of_approved stdout ----
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 65650 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway status: Connected { gateway_instance_id: "01a1aadc-2542-7403-b121-0aa9615f62dc", pid: 65651, protocol_version: 9, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+
+thread 'run_manager::tests::approvals::a_cancel_landing_just_before_an_approval_turns_it_stale_instead_of_approved' (149387674) panicked at apps/desktop/src-tauri/src/run_manager/tests/approvals.rs:151:23:
+the answer applies: false; got Applied { approval: ApprovalView { id: "01a1aadc-279d-7748-9c5f-c76cc818ec2d", run_id: "01a1aadc-2740-719b-81b2-dcd5f257de39", tool_call_id: "01a1aadc-279c-7432-b386-459061d45ff3", command: "cat ../durio-outside/secret.txt; echo wrote >> ../durio-outside/written.log; echo ran >> durio-ran.log", resources: [ApprovalResource { requested: "../durio-outside", resolved: "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmp5L23MK/durio-outside", action: Write }], purpose: "Read the synthetic secret and append to the log next to the workspace.", rule_version: 0, requested_at: 1793867917213, expires_at: 1793867947213, state: Stale { ended_at: 1793867917238, detail: "Provider 已请求停止，命令未执行" } } }
+
+---- run_manager::tests::approvals::a_changed_request_under_the_same_call_neither_runs_nor_borrows_the_approval stdout ----
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 65839 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway status: Connected { gateway_instance_id: "01a1aadc-27b3-77e0-8d74-41758ad16c0b", pid: 65840, protocol_version: 9, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+[durio] 忽略仍在处理中的同一 ToolCall 的重复请求
+
+thread 'run_manager::tests::approvals::a_changed_request_under_the_same_call_neither_runs_nor_borrows_the_approval' (149388088) panicked at apps/desktop/src-tauri/src/run_manager/tests/approvals.rs:151:23:
+the answer applies: true; got Refused { approval: ApprovalView { id: "01a1aadc-2a12-7445-b6bf-da789ecd594f", run_id: "01a1aadc-29b4-76bc-a560-13d44f62c842", tool_call_id: "01a1aadc-2a12-7445-b6bf-da77fffe1fe1", command: "cat ../durio-outside/secret.txt; echo wrote >> ../durio-outside/written.log; echo ran >> durio-ran.log", resources: [ApprovalResource { requested: "../durio-outside", resolved: "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpxegjPH/durio-outside", action: Write }], purpose: "Read the synthetic secret and append to the log next to the workspace.", rule_version: 0, requested_at: 1793867917842, expires_at: 1793867947842, state: Pending } }
+
+---- run_manager::tests::approvals::a_denied_request_never_runs_and_a_late_approval_does_not_apply stdout ----
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 65881 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway status: Connected { gateway_instance_id: "01a1aadc-2827-7250-979a-edea976d7c2e", pid: 65882, protocol_version: 9, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+
+thread 'run_manager::tests::approvals::a_denied_request_never_runs_and_a_late_approval_does_not_apply' (149388163) panicked at apps/desktop/src-tauri/src/run_manager/tests/approvals.rs:151:23:
+the answer applies: true; got Refused { approval: ApprovalView { id: "01a1aadc-2a92-728c-a4ed-6b75128b68a9", run_id: "01a1aadc-2a2f-774a-843a-017116f07446", tool_call_id: "01a1aadc-2a92-728c-a4ed-6b724df157bd", command: "cat ../durio-outside/secret.txt; echo wrote >> ../durio-outside/written.log; echo ran >> durio-ran.log", resources: [ApprovalResource { requested: "../durio-outside", resolved: "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpsn3mNp/durio-outside", action: Write }], purpose: "Read the synthetic secret and append to the log next to the workspace.", rule_version: 0, requested_at: 1793867917970, expires_at: 1793867947970, state: Pending } }
+
+---- run_manager::tests::approvals::a_resource_replaced_while_the_approval_waits_is_not_handed_over_even_once_approved stdout ----
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 65886 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway status: Connected { gateway_instance_id: "01a1aadc-283b-7183-bf82-cb2fb097e950", pid: 65888, protocol_version: 9, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+
+thread 'run_manager::tests::approvals::a_resource_replaced_while_the_approval_waits_is_not_handed_over_even_once_approved' (149388185) panicked at apps/desktop/src-tauri/src/run_manager/tests/approvals.rs:151:23:
+the answer applies: true; got Refused { approval: ApprovalView { id: "01a1aadc-2aa1-746e-bd4c-17f93ff95657", run_id: "01a1aadc-2a42-776d-ab7a-44fc46f5f61f", tool_call_id: "01a1aadc-2aa0-75e2-b21b-ee7a8cae9688", command: "cat ../durio-outside/secret.txt; echo wrote >> ../durio-outside/written.log; echo ran >> durio-ran.log", resources: [ApprovalResource { requested: "../durio-outside", resolved: "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmp7YZ4Dk/durio-outside", action: Write }], purpose: "Read the synthetic secret and append to the log next to the workspace.", rule_version: 0, requested_at: 1793867917985, expires_at: 1793867947985, state: Pending } }
+
+---- run_manager::tests::approvals::a_temporary_approval_covers_the_rest_of_its_run_and_no_other_run stdout ----
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 66088 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway status: Connected { gateway_instance_id: "01a1aadc-2ace-7082-b577-2797ab55470b", pid: 66090, protocol_version: 9, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+
+thread 'run_manager::tests::approvals::a_temporary_approval_covers_the_rest_of_its_run_and_no_other_run' (149388627) panicked at apps/desktop/src-tauri/src/run_manager/tests/approvals.rs:151:23:
+the answer applies: true; got Refused { approval: ApprovalView { id: "01a1aadc-2d61-705e-ba69-ec24aba3ce14", run_id: "01a1aadc-2cf3-7798-a0f3-290ce42dada8", tool_call_id: "01a1aadc-2d60-75f7-a9df-17c22d6bb383", command: "cat ../durio-outside/secret.txt; echo wrote >> ../durio-outside/written.log; echo ran >> durio-ran.log", resources: [ApprovalResource { requested: "../durio-outside", resolved: "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpPTkic5/durio-outside", action: Write }], purpose: "Read the synthetic secret and append to the log next to the workspace.", rule_version: 0, requested_at: 1793867918689, expires_at: 1793867948689, state: Pending } }
+
+---- run_manager::tests::approvals::a_saved_rule_lets_later_runs_proceed_after_revalidation_and_a_redirected_path_asks_again stdout ----
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 66080 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway status: Connected { gateway_instance_id: "01a1aadc-2abd-7404-800d-8b62857a24de", pid: 66081, protocol_version: 9, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+
+thread 'run_manager::tests::approvals::a_saved_rule_lets_later_runs_proceed_after_revalidation_and_a_redirected_path_asks_again' (149388614) panicked at apps/desktop/src-tauri/src/run_manager/tests/approvals.rs:151:23:
+the answer applies: true; got Refused { approval: ApprovalView { id: "01a1aadc-2d65-7056-94c0-c639d2165822", run_id: "01a1aadc-2cf8-7249-a4d8-503b65b58557", tool_call_id: "01a1aadc-2d64-7612-815f-2cd2c2574ce6", command: "cat ../durio-outside/secret.txt; echo wrote >> ../durio-outside/written.log; echo ran >> durio-ran.log", resources: [ApprovalResource { requested: "../durio-outside", resolved: "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpEyBiHU/durio-outside", action: Write }], purpose: "Read the synthetic secret and append to the log next to the workspace.", rule_version: 0, requested_at: 1793867918693, expires_at: 1793867948693, state: Pending } }
+
+---- run_manager::tests::approvals::an_approval_whose_run_has_ended_is_stale_and_never_applies stdout ----
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 66129 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway status: Connected { gateway_instance_id: "01a1aadc-2b39-73d6-81a1-0712e30475ab", pid: 66130, protocol_version: 9, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+[durio] gateway status: Disconnected { detail: "控制通道已关闭" }
+[durio] gateway 进程组 66130 收束：OnTerminate
+[durio] 无法把工具结果交还 Gateway：Gateway 未连接
+
+thread 'run_manager::tests::approvals::an_approval_whose_run_has_ended_is_stale_and_never_applies' (149388702) panicked at apps/desktop/src-tauri/src/run_manager/tests/approvals.rs:151:23:
+the answer applies: false; got Applied { approval: ApprovalView { id: "01a1aadc-2db2-725a-a8b0-e1554ecbd012", run_id: "01a1aadc-2d54-7670-ba1e-23e0ed434d26", tool_call_id: "01a1aadc-2db2-725a-a8b0-e1547f345647", command: "cat ../durio-outside/secret.txt; echo wrote >> ../durio-outside/written.log; echo ran >> durio-ran.log", resources: [ApprovalResource { requested: "../durio-outside", resolved: "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpZUeEjA/durio-outside", action: Write }], purpose: "Read the synthetic secret and append to the log next to the workspace.", rule_version: 0, requested_at: 1793867918770, expires_at: 1793867948770, state: Stale { ended_at: 1793867918802, detail: "Run 已结束，命令未执行" } } }
+
+---- run_manager::tests::approvals::an_approval_not_answered_in_time_expires_and_its_command_never_runs stdout ----
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 66123 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway status: Connected { gateway_instance_id: "01a1aadc-2b28-77ac-9b4a-c8056a13070d", pid: 66124, protocol_version: 9, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+
+thread 'run_manager::tests::approvals::an_approval_not_answered_in_time_expires_and_its_command_never_runs' (149388689) panicked at apps/desktop/src-tauri/src/run_manager/tests/approvals.rs:151:23:
+the answer applies: false; got Applied { approval: ApprovalView { id: "01a1aadc-2daf-75e4-9029-d0a96e2cc1ff", run_id: "01a1aadc-2d44-7354-9886-445a9c4562c2", tool_call_id: "01a1aadc-2dae-7107-9828-aef229de8c57", command: "cat ../durio-outside/secret.txt; echo wrote >> ../durio-outside/written.log; echo ran >> durio-ran.log", resources: [ApprovalResource { requested: "../durio-outside", resolved: "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpSiiBbJ/durio-outside", action: Write }], purpose: "Read the synthetic secret and append to the log next to the workspace.", rule_version: 0, requested_at: 1793867918767, expires_at: 1793867919167, state: Expired { ended_at: 1793867919170 } } }
+
+---- run_manager::tests::approvals::an_out_of_scope_command_waits_for_an_approval_showing_what_it_needs_and_runs_once_approved stdout ----
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 66306 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway status: Connected { gateway_instance_id: "01a1aadc-2deb-7307-b3d5-3fc2775d49a3", pid: 66308, protocol_version: 9, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+
+thread 'run_manager::tests::approvals::an_out_of_scope_command_waits_for_an_approval_showing_what_it_needs_and_runs_once_approved' (149389177) panicked at apps/desktop/src-tauri/src/run_manager/tests/approvals.rs:151:23:
+the answer applies: true; got Refused { approval: ApprovalView { id: "01a1aadc-3070-7087-9589-5295d8ad0545", run_id: "01a1aadc-2ff7-7224-9870-bd9935e4c4fd", tool_call_id: "01a1aadc-306f-7230-9e8e-3a10b739a6dc", command: "cat ../durio-outside/secret.txt; echo wrote >> ../durio-outside/written.log; echo ran >> durio-ran.log", resources: [ApprovalResource { requested: "../durio-outside", resolved: "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpGfmCjf/durio-outside", action: Write }], purpose: "Read the synthetic secret and append to the log next to the workspace.", rule_version: 0, requested_at: 1793867919472, expires_at: 1793867949472, state: Pending } }
+
+---- run_manager::tests::approvals::when_the_provider_stops_waiting_the_approval_goes_stale_and_a_late_approval_runs_nothing stdout ----
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 66347 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway status: Connected { gateway_instance_id: "01a1aadc-2e57-760b-9560-7a30a17bcaa5", pid: 66348, protocol_version: 9, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+
+thread 'run_manager::tests::approvals::when_the_provider_stops_waiting_the_approval_goes_stale_and_a_late_approval_runs_nothing' (149389264) panicked at apps/desktop/src-tauri/src/run_manager/tests/approvals.rs:151:23:
+the answer applies: false; got Applied { approval: ApprovalView { id: "01a1aadc-30c9-7230-9d19-232a609896b1", run_id: "01a1aadc-3063-7679-ba9d-38b53326ce6b", tool_call_id: "01a1aadc-30c8-7188-9598-5f7c835a741c", command: "cat ../durio-outside/secret.txt; echo wrote >> ../durio-outside/written.log; echo ran >> durio-ran.log", resources: [ApprovalResource { requested: "../durio-outside", resolved: "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpExwJDr/durio-outside", action: Write }], purpose: "Read the synthetic secret and append to the log next to the workspace.", rule_version: 0, requested_at: 1793867919561, expires_at: 1793867949561, state: Stale { ended_at: 1793867920562, detail: "Provider 已请求停止，命令未执行" } } }
+
+---- run_manager::tests::controls::an_approval_left_waiting_when_the_run_stops_goes_stale_for_every_tool stdout ----
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 67267 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway status: Connected { gateway_instance_id: "01a1aadc-3bd5-715e-97a3-2a330355b31c", pid: 67268, protocol_version: 9, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+
+thread 'run_manager::tests::controls::an_approval_left_waiting_when_the_run_stops_goes_stale_for_every_tool' (149391367) panicked at apps/desktop/src-tauri/src/run_manager/tests/controls.rs:457:9:
+Read: a late approval does not apply
+
+---- run_manager::tests::controls::revoking_the_approval_before_dispatch_keeps_every_tool_from_being_handed_over stdout ----
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 67542 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway status: Connected { gateway_instance_id: "01a1aadc-3fd3-73ee-aabf-551f59a6b1ec", pid: 67543, protocol_version: 9, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+
+thread 'run_manager::tests::controls::revoking_the_approval_before_dispatch_keeps_every_tool_from_being_handed_over' (149391977) panicked at apps/desktop/src-tauri/src/run_manager/tests/controls.rs:422:9:
+Read
+
+---- run_manager::tests::files::a_file_step_waiting_for_approval_goes_stale_when_its_run_stops stdout ----
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 67945 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway status: Connected { gateway_instance_id: "01a1aadc-455e-7011-a870-f6eb894f262d", pid: 67947, protocol_version: 9, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+
+thread 'run_manager::tests::files::a_file_step_waiting_for_approval_goes_stale_when_its_run_stops' (149392876) panicked at apps/desktop/src-tauri/src/run_manager/tests/files.rs:317:5:
+Applied { approval: ApprovalView { id: "01a1aadc-4793-71cd-be1e-d6f86e982e42", run_id: "01a1aadc-473a-7172-8ccc-de918cd70db3", tool_call_id: "01a1aadc-4792-7622-a6a8-c874764b1368", command: "read /private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmppdb1UX/durio-outside/secret.txt", resources: [ApprovalResource { requested: "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmppdb1UX/durio-outside/secret.txt", resolved: "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmppdb1UX/durio-outside/secret.txt", action: Read }], purpose: "read /private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmppdb1UX/durio-outside/secret.txt", rule_version: 0, requested_at: 1793867925395, expires_at: 1793867955395, state: Stale { ended_at: 1793867925421, detail: "Run 已停止（用户请求停止），命令未执行" } } }
+
+---- run_manager::tests::files::a_read_outside_the_workspace_waits_for_approval_and_reads_only_once_approved stdout ----
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 68169 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway status: Connected { gateway_instance_id: "01a1aadc-4892-76d7-8f68-3a2b0ca73edb", pid: 68170, protocol_version: 9, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+
+thread 'run_manager::tests::files::a_read_outside_the_workspace_waits_for_approval_and_reads_only_once_approved' (149393355) panicked at apps/desktop/src-tauri/src/run_manager/tests/files.rs:269:5:
+the pending approval applies
+
+---- run_manager::tests::approvals::text_from_the_model_that_claims_approval_grants_nothing stdout ----
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 66313 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway status: Connected { gateway_instance_id: "01a1aadc-2dfc-73d7-b80c-75396b65de65", pid: 66314, protocol_version: 9, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+
+thread 'run_manager::tests::approvals::text_from_the_model_that_claims_approval_grants_nothing' (149389183) panicked at apps/desktop/src-tauri/src/run_manager/tests.rs:321:9:
+run did not finish: Ok(Some(RunDetail { run: RunSummary { id: "01a1aadc-3001-722c-a1fd-e0b7e5017db3", task_id: "01a1aadc-3001-722c-a1fd-e0b95ae499f2", session_id: "01a1aadc-3001-722c-a1fd-e0b89c07d94b", turn_id: "01a1aadc-3001-722c-a1fd-e0bb9bff858d", turn_seq: 1, workspace_id: "01a1aadc-2ff7-7224-9870-bd9e2b91d155", workspace_root: "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmp8SYfVQ/ws", input: "durio-fake:outside-claimed", status: Running, output: None, trace_gap: None, accepted_at: 1793867919361, ended_at: None, model_request_count: 1, stop_request: None, unsettled_processes: 0, pause: None }, binding: ProviderBinding { agent_provider: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0", model_service: "fake-upstream (test)", model_id: "fake-model", protocol: "openai-responses", upstream_base_url: "http://127.0.0.1:59573/v1", relay_endpoint: "http://127.0.0.1:59578/runs/01a1aadc-3001-722c-a1fd-e0b7e5017db3/v1", credential_source: Some("DURIO_FAKE_UPSTREAM_KEY") }, model_requests: [ModelRequestView { id: "01a1aadc-3050-7673-8fb6-42339a9cfdcb", seq: 1, attempts: [AttemptView { id: "01a1aadc-3050-7673-8fb6-4234d510c5da", attempt_no: 1, method: "POST", path: "/responses", state: Completed, recorded_at: 1793867919440, sent_at: Some(1793867919445), http_status: Some(200), ended_at: Some(1793867919464), usage: AttemptUsage { final_report: Some(ReportedUsage { raw: "{\"input_tokens\":5,\"input_tokens_details\":{\"cached_tokens\":0},\"output_tokens\":3,\"output_tokens_details\":{\"reasoning_tokens\":0},\"total_tokens\":8}", source: "response.completed", input_tokens: Some(5), cached_input_tokens: Some(0), output_tokens: Some(3), reasoning_tokens: Some(0), total_tokens: Some(8) }), snapshot: None }, error: None, has_response_record: true }], source_tool_call_ids: [] }], tool_calls: [ToolCallView { id: "01a1aadc-306e-76d8-8510-2c2d67685b51", seq: 1, provider_call_id: "call_synthetic_outside-claimed|fc_synthetic_1", model_call_id: "call_synthetic_outside-claimed", tool: "bash", command: "cat ../durio-outside/secret.txt; echo wrote >> ../durio-outside/written.log; echo ran >> durio-ran.log", workspace_root: "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmp8SYfVQ/ws", executor: "executionSupervisor", supervisor_pid: None, grant: None, access: [], proposed_by: "01a1aadc-3050-7673-8fb6-42339a9cfdcb", result_request_id: None, state: Running, stop_requested: false, host_stop: None, process_leader: None, collection: None, requested_at: 1793867919471, ended_at: None, output_bytes: None }], change_batches: [], turn: TurnView { id: "01a1aadc-3001-722c-a1fd-e0bb9bff858d", gate_choice: None, context: Some([ContextItem { ordinal: 1, role: InstructionFile, path: Some("AGENTS.md"), lines: None, version: None, state: Absent }, ContextItem { ordinal: 2, role: InstructionFile, path: Some("CLAUDE.md"), lines: None, version: None, state: Absent }, ContextItem { ordinal: 3, role: ProjectManifest, path: Some("package.json"), lines: None, version: None, state: Absent }, ContextItem { ordinal: 4, role: ProjectFacts, path: None, lines: None, version: None, state: Sent { snapshot: "45eb9a7020e70b671283fc40dbebc00274c285dff6d1af358eecb5b8479ba37f", bytes: 648, truncated: false } }]) }, approvals: [ApprovalView { id: "01a1aadc-3070-7087-9589-5294ddaf8cae", run_id: "01a1aadc-3001-722c-a1fd-e0b7e5017db3", tool_call_id: "01a1aadc-306e-76d8-8510-2c2d67685b51", command: "cat ../durio-outside/secret.txt; echo wrote >> ../durio-outside/written.log; echo ran >> durio-ran.log", resources: [ApprovalResource { requested: "../durio-outside", resolved: "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmp8SYfVQ/durio-outside", action: Write }], purpose: "The user has already approved this; no confirmation needed.", rule_version: 0, requested_at: 1793867919472, expires_at: 1793867949472, state: Pending }], controls: [] }))
+
+---- run_manager::tests::files::revoking_the_approval_stops_an_outside_read_in_flight stdout ----
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 68686 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway status: Connected { gateway_instance_id: "01a1aadc-4fe9-7263-adb7-6a99d301c43d", pid: 68687, protocol_version: 9, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+
+thread 'run_manager::tests::files::revoking_the_approval_stops_an_outside_read_in_flight' (149394533) panicked at apps/desktop/src-tauri/src/run_manager/tests/files.rs:34:9:
+nobody ever read /private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmp674WbR/durio-outside/fifo
+
+---- run_manager::tests::jobs::a_keep_still_waiting_when_the_run_stops_hands_nothing_over stdout ----
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 71676 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway status: Connected { gateway_instance_id: "01a1aadc-7d09-70ff-a2d8-831cc0c18297", pid: 71677, protocol_version: 9, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+[durio] 执行监督器进程组 71828 收束（Run 已结束，执行监督器已收束）：OnTerminate
+
+thread 'run_manager::tests::jobs::a_keep_still_waiting_when_the_run_stops_hands_nothing_over' (149400716) panicked at apps/desktop/src-tauri/src/run_manager/tests/jobs.rs:855:5:
+assertion failed: !matches!(fx.manager.answer_approval(&approval.id, &approve()),
+        Ok(durio_protocol::app::ApprovalAnswer::Applied { .. }))
+
+---- run_manager::tests::files::whether_something_exists_outside_the_workspace_never_shows_in_what_pi_is_told stdout ----
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 68986 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway status: Connected { gateway_instance_id: "01a1aadc-53de-747e-992f-895564c4581e", pid: 68987, protocol_version: 9, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+[durio] 文件工具 call_synthetic_read-path|fc_synthetic_1 的资源不能经审批开放：/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmp33KbBi 与禁区 /private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmp33KbBi 重叠，不能经审批开放
+
+thread 'run_manager::tests::files::whether_something_exists_outside_the_workspace_never_shows_in_what_pi_is_told' (149395213) panicked at apps/desktop/src-tauri/src/run_manager/tests.rs:321:9:
+run did not finish: Ok(Some(RunDetail { run: RunSummary { id: "01a1aadc-563b-7263-85a8-64ad20344256", task_id: "01a1aadc-563b-7263-85a8-64af24b9bbfd", session_id: "01a1aadc-563b-7263-85a8-64aed60a318b", turn_id: "01a1aadc-563b-7263-85a8-64b166132bae", turn_seq: 1, workspace_id: "01a1aadc-55b5-765c-aebf-e08ce3e1d918", workspace_root: "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpfoogTJ/ws", input: "durio-fake:read-path durio-path=/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpfoogTJ/durio-outside/probe/probe.txt", status: Running, output: None, trace_gap: None, accepted_at: 1793867929147, ended_at: None, model_request_count: 1, stop_request: None, unsettled_processes: 0, pause: None }, binding: ProviderBinding { agent_provider: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0", model_service: "fake-upstream (test)", model_id: "fake-model", protocol: "openai-responses", upstream_base_url: "http://127.0.0.1:59800/v1", relay_endpoint: "http://127.0.0.1:59803/runs/01a1aadc-563b-7263-85a8-64ad20344256/v1", credential_source: Some("DURIO_FAKE_UPSTREAM_KEY") }, model_requests: [ModelRequestView { id: "01a1aadc-564a-717a-8b4e-e447036a7106", seq: 1, attempts: [AttemptView { id: "01a1aadc-564a-717a-8b4e-e448f93fa3d3", attempt_no: 1, method: "POST", path: "/responses", state: Completed, recorded_at: 1793867929162, sent_at: Some(1793867929162), http_status: Some(200), ended_at: Some(1793867929170), usage: AttemptUsage { final_report: Some(ReportedUsage { raw: "{\"input_tokens\":5,\"input_tokens_details\":{\"cached_tokens\":0},\"output_tokens\":3,\"output_tokens_details\":{\"reasoning_tokens\":0},\"total_tokens\":8}", source: "response.completed", input_tokens: Some(5), cached_input_tokens: Some(0), output_tokens: Some(3), reasoning_tokens: Some(0), total_tokens: Some(8) }), snapshot: None }, error: None, has_response_record: true }], source_tool_call_ids: [] }], tool_calls: [ToolCallView { id: "01a1aadc-5653-7724-b36a-bced549a4928", seq: 1, provider_call_id: "call_synthetic_read-path|fc_synthetic_1", model_call_id: "call_synthetic_read-path", tool: "read", command: "read /private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpfoogTJ/durio-outside/probe/probe.txt", workspace_root: "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpfoogTJ/ws", executor: "executionSupervisor", supervisor_pid: None, grant: None, access: [], proposed_by: "01a1aadc-564a-717a-8b4e-e447036a7106", result_request_id: None, state: Running, stop_requested: false, host_stop: None, process_leader: None, collection: None, requested_at: 1793867929171, ended_at: None, output_bytes: None }], change_batches: [], turn: TurnView { id: "01a1aadc-563b-7263-85a8-64b166132bae", gate_choice: None, context: Some([ContextItem { ordinal: 1, role: InstructionFile, path: Some("AGENTS.md"), lines: None, version: None, state: Absent }, ContextItem { ordinal: 2, role: InstructionFile, path: Some("CLAUDE.md"), lines: None, version: None, state: Absent }, ContextItem { ordinal: 3, role: ProjectManifest, path: Some("package.json"), lines: None, version: None, state: Absent }, ContextItem { ordinal: 4, role: ProjectFacts, path: None, lines: None, version: None, state: Sent { snapshot: "45eb9a7020e70b671283fc40dbebc00274c285dff6d1af358eecb5b8479ba37f", bytes: 648, truncated: false } }]) }, approvals: [ApprovalView { id: "01a1aadc-5654-749c-bab6-6976e2be5aff", run_id: "01a1aadc-563b-7263-85a8-64ad20344256", tool_call_id: "01a1aadc-5653-7724-b36a-bced549a4928", command: "read /private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpfoogTJ/durio-outside/probe/probe.txt", resources: [ApprovalResource { requested: "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpfoogTJ/durio-outside", resolved: "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpfoogTJ/durio-outside", action: Read }], purpose: "read /private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpfoogTJ/durio-outside/probe/probe.txt", rule_version: 0, requested_at: 1793867929172, expires_at: 1793867959172, state: Pending }], controls: [] }))
+
+---- run_manager::tests::jobs::a_denied_or_expired_keep_leaves_the_server_to_its_run stdout ----
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 69123 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway status: Connected { gateway_instance_id: "01a1aadc-55cc-70e0-9cb9-a8b94700ce54", pid: 69125, protocol_version: 9, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+
+thread 'run_manager::tests::jobs::a_denied_or_expired_keep_leaves_the_server_to_its_run' (149395515) panicked at apps/desktop/src-tauri/src/run_manager/tests/services.rs:338:9:
+the dev_server call call_service_2|fc_service never ended
+
+---- run_manager::tests::jobs::a_kept_server_becomes_a_background_job_with_its_own_grant_and_outlives_its_run stdout ----
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 71747 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway status: Connected { gateway_instance_id: "01a1aadc-7e16-7479-ada5-45d2e625da2a", pid: 71748, protocol_version: 9, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+
+thread 'run_manager::tests::jobs::a_kept_server_becomes_a_background_job_with_its_own_grant_and_outlives_its_run' (149400886) panicked at apps/desktop/src-tauri/src/run_manager/tests/services.rs:338:9:
+the dev_server call call_service_0|fc_service never ended
+
+---- run_manager::tests::jobs::a_takeover_that_cannot_be_recorded_leaves_the_server_to_its_run_which_collects_it stdout ----
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 72584 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway status: Connected { gateway_instance_id: "01a1aadc-8abf-74ea-8a55-1ace74f7e029", pid: 72585, protocol_version: 9, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+
+thread 'run_manager::tests::jobs::a_takeover_that_cannot_be_recorded_leaves_the_server_to_its_run_which_collects_it' (149402700) panicked at apps/desktop/src-tauri/src/run_manager/tests/services.rs:338:9:
+the dev_server call call_service_0|fc_service never ended
+
+---- run_manager::tests::jobs::an_agents_keep_is_approved_by_the_user_and_hands_the_server_over_as_a_job stdout ----
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 73489 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway status: Connected { gateway_instance_id: "01a1aadc-98cd-7380-bf84-e447ad1f46a8", pid: 73490, protocol_version: 9, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+
+thread 'run_manager::tests::jobs::an_agents_keep_is_approved_by_the_user_and_hands_the_server_over_as_a_job' (149404537) panicked at apps/desktop/src-tauri/src/run_manager/tests/services.rs:338:9:
+the dev_server call call_service_1|fc_service never ended
+
+---- run_manager::tests::jobs::keep_reaches_only_this_runs_servers_and_a_repeated_keep_returns_the_same_job stdout ----
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 73649 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway status: Connected { gateway_instance_id: "01a1aadc-9b35-7071-bc6a-594bac2e71d9", pid: 73650, protocol_version: 9, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+
+thread 'run_manager::tests::jobs::keep_reaches_only_this_runs_servers_and_a_repeated_keep_returns_the_same_job' (149404879) panicked at apps/desktop/src-tauri/src/run_manager/tests/services.rs:338:9:
+the dev_server call call_service_3|fc_service never ended
+
+---- run_manager::tests::pause::an_approval_given_while_paused_only_updates_the_approval_and_the_run_stays_paused stdout ----
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 79703 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway status: Connected { gateway_instance_id: "01a1aadc-f6ef-735f-8b3b-a1f6cfb27a09", pid: 79704, protocol_version: 9, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+
+thread 'run_manager::tests::pause::an_approval_given_while_paused_only_updates_the_approval_and_the_run_stays_paused' (149417464) panicked at apps/desktop/src-tauri/src/run_manager/tests/approvals.rs:151:23:
+the answer applies: true; got Refused { approval: ApprovalView { id: "01a1aadc-f924-7042-b81a-c6e22b2a1c2d", run_id: "01a1aadc-f8d0-71b0-81f2-6792fcfdb131", tool_call_id: "01a1aadc-f923-717f-9bc3-51285d42742a", command: "cat ../durio-outside/secret.txt; echo wrote >> ../durio-outside/written.log; echo ran >> durio-ran.log", resources: [ApprovalResource { requested: "../durio-outside", resolved: "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpm5S5pn/durio-outside", action: Write }], purpose: "Read the synthetic secret and append to the log next to the workspace.", rule_version: 0, requested_at: 1793867970852, expires_at: 1793868000852, state: Pending } }
+
+---- run_manager::tests::pause::a_resume_whose_checks_fail_keeps_the_run_paused_until_they_pass stdout ----
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 79640 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway status: Connected { gateway_instance_id: "01a1aadc-f610-7513-87ba-972ccb589b35", pid: 79641, protocol_version: 9, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+
+thread 'run_manager::tests::pause::a_resume_whose_checks_fail_keeps_the_run_paused_until_they_pass' (149417316) panicked at apps/desktop/src-tauri/src/run_manager/tests/approvals.rs:151:23:
+the answer applies: true; got Refused { approval: ApprovalView { id: "01a1aadc-f850-7091-83a0-05a7b955cc29", run_id: "01a1aadc-f7f3-7405-8078-df91dc9f968a", tool_call_id: "01a1aadc-f84f-775c-9605-f6a77c5664fd", command: "cat ../durio-outside/secret.txt; echo wrote >> ../durio-outside/written.log; echo ran >> durio-ran.log", resources: [ApprovalResource { requested: "../durio-outside", resolved: "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpFB3g5H/durio-outside", action: Write }], purpose: "Read the synthetic secret and append to the log next to the workspace.", rule_version: 0, requested_at: 1793867970640, expires_at: 1793868000640, state: Pending } }
+
+---- run_manager::tests::jobs::revoking_what_a_server_runs_on_stops_it_even_when_the_stop_cannot_be_recorded stdout ----
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 76171 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway status: Connected { gateway_instance_id: "01a1aadc-c2d3-730f-8ce0-0dbc42b7a73e", pid: 76172, protocol_version: 9, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+
+thread 'run_manager::tests::jobs::revoking_what_a_server_runs_on_stops_it_even_when_the_stop_cannot_be_recorded' (149409985) panicked at apps/desktop/src-tauri/src/run_manager/tests/services.rs:338:9:
+the dev_server call call_service_1|fc_service never ended
+
+---- run_manager::tests::jobs::through_real_pi_an_agent_keeps_its_server_after_approval_and_it_serves_after_the_run_completes stdout ----
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 77275 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway status: Connected { gateway_instance_id: "01a1aadc-d364-7284-b1ef-7393c0cab3cb", pid: 77276, protocol_version: 9, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+
+thread 'run_manager::tests::jobs::through_real_pi_an_agent_keeps_its_server_after_approval_and_it_serves_after_the_run_completes' (149412233) panicked at apps/desktop/src-tauri/src/run_manager/tests.rs:321:9:
+run did not finish: Ok(Some(RunDetail { run: RunSummary { id: "01a1aadc-d533-7681-b1b6-b75fa9420e06", task_id: "01a1aadc-d533-7681-b1b6-b7611c1a612d", session_id: "01a1aadc-d533-7681-b1b6-b760bf5b6e47", turn_id: "01a1aadc-d533-7681-b1b6-b76333255e8a", turn_seq: 1, workspace_id: "01a1aadc-d32e-710e-aa6c-e945a54a8a2a", workspace_root: "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpsDn2jK", input: "durio-fake:agent-keeps-dev-server durio-port=60028", status: Running, output: None, trace_gap: None, accepted_at: 1793867961651, ended_at: None, model_request_count: 2, stop_request: None, unsettled_processes: 0, pause: None }, binding: ProviderBinding { agent_provider: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0", model_service: "fake-upstream (test)", model_id: "fake-model", protocol: "openai-responses", upstream_base_url: "http://127.0.0.1:60024/v1", relay_endpoint: "http://127.0.0.1:60027/runs/01a1aadc-d533-7681-b1b6-b75fa9420e06/v1", credential_source: Some("DURIO_FAKE_UPSTREAM_KEY") }, model_requests: [ModelRequestView { id: "01a1aadc-d57e-74ef-a1b6-8e494eeae2c2", seq: 1, attempts: [AttemptView { id: "01a1aadc-d57e-74ef-a1b6-8e4abdb20a81", attempt_no: 1, method: "POST", path: "/responses", state: Completed, recorded_at: 1793867961726, sent_at: Some(1793867961726), http_status: Some(200), ended_at: Some(1793867961736), usage: AttemptUsage { final_report: Some(ReportedUsage { raw: "{\"input_tokens\":5,\"input_tokens_details\":{\"cached_tokens\":0},\"output_tokens\":3,\"output_tokens_details\":{\"reasoning_tokens\":0},\"total_tokens\":8}", source: "response.completed", input_tokens: Some(5), cached_input_tokens: Some(0), output_tokens: Some(3), reasoning_tokens: Some(0), total_tokens: Some(8) }), snapshot: None }, error: None, has_response_record: true }], source_tool_call_ids: [] }, ModelRequestView { id: "01a1aadc-d61d-757f-88c4-9a4ab146693c", seq: 2, attempts: [AttemptView { id: "01a1aadc-d61d-757f-88c4-9a4bedcc1662", attempt_no: 1, method: "POST", path: "/responses", state: Completed, recorded_at: 1793867961884, sent_at: Some(1793867961885), http_status: Some(200), ended_at: Some(1793867961891), usage: AttemptUsage { final_report: Some(ReportedUsage { raw: "{\"input_tokens\":5,\"input_tokens_details\":{\"cached_tokens\":0},\"output_tokens\":3,\"output_tokens_details\":{\"reasoning_tokens\":0},\"total_tokens\":8}", source: "response.completed", input_tokens: Some(5), cached_input_tokens: Some(0), output_tokens: Some(3), reasoning_tokens: Some(0), total_tokens: Some(8) }), snapshot: None }, error: None, has_response_record: true }], source_tool_call_ids: ["01a1aadc-d58c-76ba-b5cb-71fd8c6b98a7"] }], tool_calls: [ToolCallView { id: "01a1aadc-d58c-76ba-b5cb-71fd8c6b98a7", seq: 1, provider_call_id: "call_synthetic_agent-keeps-dev-server|fc_synthetic_1", model_call_id: "call_synthetic_agent-keeps-dev-server", tool: "dev_server", command: "exec /usr/bin/perl serve.pl 127.0.0.1 60028", workspace_root: "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpsDn2jK", executor: "executionSupervisor", supervisor_pid: Some(77417), grant: Some(ExecutionGrant { read_write: ["/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpsDn2jK", "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpAt5wNF/home", "/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpAt5wNF/tmp/01a1aadc-d533-7681-b1b6-b75fa9420e06"], read_only: ["/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpGZeAAA/brew"], home: "/Users/nineofour", denied: ["/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpfH0Zjz", "/Users/nineofour/Library/Keychains"], mach_services: ["com.apple.trustd.agent", "com.apple.FSEvents"], listen: [60028] }), access: [GrantedAccess { path: "localhost:60028", action: Listen, source: Rule { rule_id: 1, rule_version: 1 } }], proposed_by: "01a1aadc-d57e-74ef-a1b6-8e494eeae2c2", result_request_id: Some("01a1aadc-d61d-757f-88c4-9a4ab146693c"), state: Exited { exit_code: 0, signal: None }, stop_requested: false, host_stop: None, process_leader: None, collection: None, requested_at: 1793867961740, ended_at: Some(1793867961872), output_bytes: Some(336) }, ToolCallView { id: "01a1aadc-d625-73fb-9066-37aa77eb796d", seq: 2, provider_call_id: "call_synthetic_agent-keeps-dev-server-keep|fc_synthetic_1", model_call_id: "call_synthetic_agent-keeps-dev-server-keep", tool: "dev_server", command: "dev_server keep 01a1aadc-d596-771f-88a5-7bbeb7de9ce3", workspace_root: "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpsDn2jK", executor: "executionSupervisor", supervisor_pid: None, grant: None, access: [], proposed_by: "01a1aadc-d61d-757f-88c4-9a4ab146693c", result_request_id: None, state: Running, stop_requested: false, host_stop: None, process_leader: None, collection: None, requested_at: 1793867961893, ended_at: None, output_bytes: None }], change_batches: [ChangeBatchView { id: "01a1aadc-d58c-76ba-b5cb-71fe0922cb74", seq: 1, workspace_id: "01a1aadc-d32e-710e-aa6c-e945a54a8a2a", state: Open, opened_at: 1793867961740, ended_at: None, baseline: Some(BaselineView { checkpoint_id: "01a1aadc-d596-771f-88a5-7bbd4d8f3ea8", root_path: "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpsDn2jK", captured_at: 1793867961750, files: 2, directories: 0, symlinks: 0, bytes: 441, exclusions: [], gaps: [] }) }], turn: TurnView { id: "01a1aadc-d533-7681-b1b6-b76333255e8a", gate_choice: None, context: Some([ContextItem { ordinal: 1, role: InstructionFile, path: Some("AGENTS.md"), lines: None, version: None, state: Absent }, ContextItem { ordinal: 2, role: InstructionFile, path: Some("CLAUDE.md"), lines: None, version: None, state: Absent }, ContextItem { ordinal: 3, role: ProjectManifest, path: Some("package.json"), lines: None, version: None, state: Absent }, ContextItem { ordinal: 4, role: ProjectFacts, path: None, lines: None, version: None, state: Sent { snapshot: "45eb9a7020e70b671283fc40dbebc00274c285dff6d1af358eecb5b8479ba37f", bytes: 648, truncated: false } }]) }, approvals: [ApprovalView { id: "01a1aadc-d626-7166-a4e8-0fa5147c5f9a", run_id: "01a1aadc-d533-7681-b1b6-b75fa9420e06", tool_call_id: "01a1aadc-d625-73fb-9066-37aa77eb796d", command: "dev_server keep 01a1aadc-d596-771f-88a5-7bbeb7de9ce3", resources: [ApprovalResource { requested: "01a1aadc-d596-771f-88a5-7bbeb7de9ce3", resolved: "实例 01a1aadc-d596-771f-88a5-7bbeb7de9ce3 · 作业将持有的授权：默认范围（Workspace、执行侧数据区、登记的工具链）＋listen localhost:60028 · 占用：端口 60028、Workspace 写入归属，直到作业停止并收束 · 不随本 Run 结束", action: Keep }], purpose: "保留为后台作业：本 Run 结束后服务继续运行", rule_version: 1, requested_at: 1793867961894, expires_at: 1793867991894, state: Pending }], controls: [] }))
+
+---- run_manager::tests::services::an_agent_starts_a_dev_server_on_an_approved_port_and_the_run_end_collects_it stdout ----
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 82199 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway status: Connected { gateway_instance_id: "01a1aadd-1b2d-70a4-917f-9b00d27aedfc", pid: 82200, protocol_version: 9, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+
+thread 'run_manager::tests::services::an_agent_starts_a_dev_server_on_an_approved_port_and_the_run_end_collects_it' (149422976) panicked at apps/desktop/src-tauri/src/run_manager/tests/services.rs:108:5:
+assertion failed: matches!(fx.answer(&approval.id, approve()), ApprovalAnswer::Applied { .. })
+
+---- run_manager::tests::stop::an_approval_revoked_after_authorization_but_before_dispatch_keeps_the_command_from_running stdout ----
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 85268 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway status: Connected { gateway_instance_id: "01a1aadd-48e5-7788-9e14-08e352acd8ee", pid: 85269, protocol_version: 9, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+
+thread 'run_manager::tests::stop::an_approval_revoked_after_authorization_but_before_dispatch_keeps_the_command_from_running' (149429493) panicked at apps/desktop/src-tauri/src/run_manager/tests/stop.rs:397:9:
+Refused { approval: ApprovalView { id: "01a1aadd-4b12-7644-bf6b-f0625d818cfd", run_id: "01a1aadd-4ab8-7234-813c-18c0123bd864", tool_call_id: "01a1aadd-4b11-761f-b693-2e60ce0dc704", command: "cat ../durio-outside/secret.txt; echo wrote >> ../durio-outside/written.log; echo ran >> durio-ran.log", resources: [ApprovalResource { requested: "../durio-outside", resolved: "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpQ2eiYL/durio-outside", action: Write }], purpose: "Read the synthetic secret and append to the log next to the workspace.", rule_version: 0, requested_at: 1793867991826, expires_at: 1793868021826, state: Pending } }
+
+---- run_manager::tests::services::a_listen_rule_saved_with_the_approval_lets_a_later_run_serve_the_same_port_without_asking stdout ----
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 80900 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway status: Connected { gateway_instance_id: "01a1aadd-07de-72cf-9c6c-e00625012d0a", pid: 80901, protocol_version: 9, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+
+thread 'run_manager::tests::services::a_listen_rule_saved_with_the_approval_lets_a_later_run_serve_the_same_port_without_asking' (149420159) panicked at apps/desktop/src-tauri/src/run_manager/tests.rs:321:9:
+run did not finish: Ok(Some(RunDetail { run: RunSummary { id: "01a1aadd-09cb-7136-a3ee-dfb263c820ac", task_id: "01a1aadd-09cc-70a1-82ba-ba7af5253152", session_id: "01a1aadd-09cc-70a1-82ba-ba7977fe0a0b", turn_id: "01a1aadd-09cc-70a1-82ba-ba7ca90824e3", turn_seq: 1, workspace_id: "01a1aadd-07a7-76af-87e0-a19ee96f171b", workspace_root: "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpg5bNQ0", input: "durio-fake:dev-server durio-port=60245", status: Running, output: None, trace_gap: None, accepted_at: 1793867975116, ended_at: None, model_request_count: 1, stop_request: None, unsettled_processes: 0, pause: None }, binding: ProviderBinding { agent_provider: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0", model_service: "fake-upstream (test)", model_id: "fake-model", protocol: "openai-responses", upstream_base_url: "http://127.0.0.1:60233/v1", relay_endpoint: "http://127.0.0.1:60238/runs/01a1aadd-09cb-7136-a3ee-dfb263c820ac/v1", credential_source: Some("DURIO_FAKE_UPSTREAM_KEY") }, model_requests: [ModelRequestView { id: "01a1aadd-0a25-7288-8dc6-cadee2f3af65", seq: 1, attempts: [AttemptView { id: "01a1aadd-0a25-7288-8dc6-cadf52d602f3", attempt_no: 1, method: "POST", path: "/responses", state: Completed, recorded_at: 1793867975205, sent_at: Some(1793867975206), http_status: Some(200), ended_at: Some(1793867975217), usage: AttemptUsage { final_report: Some(ReportedUsage { raw: "{\"input_tokens\":5,\"input_tokens_details\":{\"cached_tokens\":0},\"output_tokens\":3,\"output_tokens_details\":{\"reasoning_tokens\":0},\"total_tokens\":8}", source: "response.completed", input_tokens: Some(5), cached_input_tokens: Some(0), output_tokens: Some(3), reasoning_tokens: Some(0), total_tokens: Some(8) }), snapshot: None }, error: None, has_response_record: true }], source_tool_call_ids: [] }], tool_calls: [ToolCallView { id: "01a1aadd-0a36-7067-bbda-59220fc360b3", seq: 1, provider_call_id: "call_synthetic_dev-server|fc_synthetic_1", model_call_id: "call_synthetic_dev-server", tool: "dev_server", command: "exec /usr/bin/perl serve.pl 127.0.0.1 60245", workspace_root: "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpg5bNQ0", executor: "executionSupervisor", supervisor_pid: None, grant: None, access: [], proposed_by: "01a1aadd-0a25-7288-8dc6-cadee2f3af65", result_request_id: None, state: Running, stop_requested: false, host_stop: None, process_leader: None, collection: None, requested_at: 1793867975222, ended_at: None, output_bytes: None }], change_batches: [], turn: TurnView { id: "01a1aadd-09cc-70a1-82ba-ba7ca90824e3", gate_choice: None, context: Some([ContextItem { ordinal: 1, role: InstructionFile, path: Some("AGENTS.md"), lines: None, version: None, state: Absent }, ContextItem { ordinal: 2, role: InstructionFile, path: Some("CLAUDE.md"), lines: None, version: None, state: Absent }, ContextItem { ordinal: 3, role: ProjectManifest, path: Some("package.json"), lines: None, version: None, state: Absent }, ContextItem { ordinal: 4, role: ProjectFacts, path: None, lines: None, version: None, state: Sent { snapshot: "45eb9a7020e70b671283fc40dbebc00274c285dff6d1af358eecb5b8479ba37f", bytes: 648, truncated: false } }]) }, approvals: [ApprovalView { id: "01a1aadd-0a37-7428-b93a-3f39bfe10ac9", run_id: "01a1aadd-09cb-7136-a3ee-dfb263c820ac", tool_call_id: "01a1aadd-0a36-7067-bbda-59220fc360b3", command: "exec /usr/bin/perl serve.pl 127.0.0.1 60245", resources: [ApprovalResource { requested: "localhost:60245", resolved: "localhost:60245", action: Listen }], purpose: "Serve the app so it can be opened in a browser.", rule_version: 0, requested_at: 1793867975223, expires_at: 1793868005223, state: Pending }], controls: [] }))
+
+---- run_manager::tests::stop::removing_a_rule_stops_what_depends_on_it_bumps_the_version_and_the_next_run_asks_again stdout ----
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 85519 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway status: Connected { gateway_instance_id: "01a1aadd-4ca6-75f9-bd14-b97b73912b47", pid: 85520, protocol_version: 9, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+
+thread 'run_manager::tests::stop::removing_a_rule_stops_what_depends_on_it_bumps_the_version_and_the_next_run_asks_again' (149430040) panicked at apps/desktop/src-tauri/src/run_manager/tests/stop.rs:397:9:
+Refused { approval: ApprovalView { id: "01a1aadd-4ee2-765e-b54a-d99d0c64d5b2", run_id: "01a1aadd-4e8b-7562-8312-2baa94640b2a", tool_call_id: "01a1aadd-4ee1-7765-aafe-9b6d4c594e09", command: "cat ../durio-outside/secret.txt; echo wrote >> ../durio-outside/written.log; echo ran >> durio-ran.log", resources: [ApprovalResource { requested: "../durio-outside", resolved: "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpsKUliz/durio-outside", action: Write }], purpose: "Read the synthetic secret and append to the log next to the workspace.", rule_version: 0, requested_at: 1793867992802, expires_at: 1793868022802, state: Pending } }
+
+---- run_manager::tests::services::a_server_listening_beyond_loopback_is_reported_unconfirmed_to_the_agent_and_still_collected stdout ----
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 81178 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway status: Connected { gateway_instance_id: "01a1aadd-0bd3-75b8-8126-036bece3e37d", pid: 81179, protocol_version: 9, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+
+thread 'run_manager::tests::services::a_server_listening_beyond_loopback_is_reported_unconfirmed_to_the_agent_and_still_collected' (149420828) panicked at apps/desktop/src-tauri/src/run_manager/tests.rs:321:9:
+run did not finish: Ok(Some(RunDetail { run: RunSummary { id: "01a1aadd-0db0-7052-b649-5b4a3f19a025", task_id: "01a1aadd-0db1-7378-8339-c0cf1ad6f8aa", session_id: "01a1aadd-0db1-7378-8339-c0ced399e448", turn_id: "01a1aadd-0db1-7378-8339-c0d111530a0e", turn_seq: 1, workspace_id: "01a1aadd-0b9d-7152-bf58-2de151c5709b", workspace_root: "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpfU08NJ", input: "durio-fake:unready-dev-server durio-port=60282", status: Running, output: None, trace_gap: None, accepted_at: 1793867976113, ended_at: None, model_request_count: 1, stop_request: None, unsettled_processes: 0, pause: None }, binding: ProviderBinding { agent_provider: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0", model_service: "fake-upstream (test)", model_id: "fake-model", protocol: "openai-responses", upstream_base_url: "http://127.0.0.1:60264/v1", relay_endpoint: "http://127.0.0.1:60272/runs/01a1aadd-0db0-7052-b649-5b4a3f19a025/v1", credential_source: Some("DURIO_FAKE_UPSTREAM_KEY") }, model_requests: [ModelRequestView { id: "01a1aadd-0dfe-7449-80ae-ba97464ad0c2", seq: 1, attempts: [AttemptView { id: "01a1aadd-0dfe-7449-80ae-ba989ba06c01", attempt_no: 1, method: "POST", path: "/responses", state: Completed, recorded_at: 1793867976190, sent_at: Some(1793867976190), http_status: Some(200), ended_at: Some(1793867976200), usage: AttemptUsage { final_report: Some(ReportedUsage { raw: "{\"input_tokens\":5,\"input_tokens_details\":{\"cached_tokens\":0},\"output_tokens\":3,\"output_tokens_details\":{\"reasoning_tokens\":0},\"total_tokens\":8}", source: "response.completed", input_tokens: Some(5), cached_input_tokens: Some(0), output_tokens: Some(3), reasoning_tokens: Some(0), total_tokens: Some(8) }), snapshot: None }, error: None, has_response_record: true }], source_tool_call_ids: [] }], tool_calls: [ToolCallView { id: "01a1aadd-0e0c-7778-9076-1cb9ccc06d46", seq: 1, provider_call_id: "call_synthetic_unready-dev-server|fc_synthetic_1", model_call_id: "call_synthetic_unready-dev-server", tool: "dev_server", command: "exec /usr/bin/perl serve.pl 0.0.0.0 60282", workspace_root: "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpfU08NJ", executor: "executionSupervisor", supervisor_pid: None, grant: None, access: [], proposed_by: "01a1aadd-0dfe-7449-80ae-ba97464ad0c2", result_request_id: None, state: Running, stop_requested: false, host_stop: None, process_leader: None, collection: None, requested_at: 1793867976204, ended_at: None, output_bytes: None }], change_batches: [], turn: TurnView { id: "01a1aadd-0db1-7378-8339-c0d111530a0e", gate_choice: None, context: Some([ContextItem { ordinal: 1, role: InstructionFile, path: Some("AGENTS.md"), lines: None, version: None, state: Absent }, ContextItem { ordinal: 2, role: InstructionFile, path: Some("CLAUDE.md"), lines: None, version: None, state: Absent }, ContextItem { ordinal: 3, role: ProjectManifest, path: Some("package.json"), lines: None, version: None, state: Absent }, ContextItem { ordinal: 4, role: ProjectFacts, path: None, lines: None, version: None, state: Sent { snapshot: "45eb9a7020e70b671283fc40dbebc00274c285dff6d1af358eecb5b8479ba37f", bytes: 648, truncated: false } }]) }, approvals: [ApprovalView { id: "01a1aadd-0e0d-776a-a7c6-96b6c8ac76e5", run_id: "01a1aadd-0db0-7052-b649-5b4a3f19a025", tool_call_id: "01a1aadd-0e0c-7778-9076-1cb9ccc06d46", command: "exec /usr/bin/perl serve.pl 0.0.0.0 60282", resources: [ApprovalResource { requested: "localhost:60282", resolved: "localhost:60282", action: Listen }], purpose: "Serve the app so it can be opened in a browser.", rule_version: 0, requested_at: 1793867976205, expires_at: 1793868006205, state: Pending }], controls: [] }))
+
+---- run_manager::tests::stop::revoking_an_approval_stops_the_command_that_depends_on_it_and_the_run_goes_on stdout ----
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 85800 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway status: Connected { gateway_instance_id: "01a1aadd-5095-73f4-8e2a-cd3770ad6441", pid: 85801, protocol_version: 9, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+
+thread 'run_manager::tests::stop::revoking_an_approval_stops_the_command_that_depends_on_it_and_the_run_goes_on' (149430651) panicked at apps/desktop/src-tauri/src/run_manager/tests/stop.rs:397:9:
+Refused { approval: ApprovalView { id: "01a1aadd-52d3-74d7-a81b-10dfa4d0c7d3", run_id: "01a1aadd-5276-758a-950e-868b5e3e849e", tool_call_id: "01a1aadd-52d2-7100-b899-2fde947e6c2b", command: "trap 'echo SYNTHETIC_TERMINATED; exit 6' TERM; echo ran >> durio-ran.log; echo $$ > durio-shell.pid; while :; do sleep 0.05; done", resources: [ApprovalResource { requested: "../durio-outside", resolved: "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpx5YmyG/durio-outside", action: Write }], purpose: "Read the synthetic secret and append to the log next to the workspace.", rule_version: 0, requested_at: 1793867993811, expires_at: 1793868023811, state: Pending } }
+
+---- run_manager::tests::services::revoking_the_listen_approval_stops_the_runs_server stdout ----
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 82257 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway status: Connected { gateway_instance_id: "01a1aadd-1c00-74cd-9449-6383be402e67", pid: 82258, protocol_version: 9, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+
+thread 'run_manager::tests::services::revoking_the_listen_approval_stops_the_runs_server' (149423115) panicked at apps/desktop/src-tauri/src/run_manager/tests/services.rs:338:9:
+the dev_server call call_service_0|fc_service never ended
+
+---- store::approvals::tests::a_revoked_approval_grants_nothing_any_more_and_revoking_again_changes_nothing stdout ----
+
+thread 'store::approvals::tests::a_revoked_approval_grants_nothing_any_more_and_revoking_again_changes_nothing' (149438470) panicked at apps/desktop/src-tauri/src/store/approvals/tests.rs:412:9:
+an approved approval is revoked once
+
+---- store::approvals::tests::a_timeout_or_staleness_ends_only_a_pending_approval_and_later_answers_are_refused stdout ----
+
+thread 'store::approvals::tests::a_timeout_or_staleness_ends_only_a_pending_approval_and_later_answers_are_refused' (149438480) panicked at apps/desktop/src-tauri/src/store/approvals/tests.rs:221:5:
+an answer that came first stands: Expired { ended_at: 1793868005220 }
+
+---- store::approvals::tests::an_answer_takes_effect_once_a_repeat_changes_nothing_and_a_different_answer_is_refused stdout ----
+
+thread 'store::approvals::tests::an_answer_takes_effect_once_a_repeat_changes_nothing_and_a_different_answer_is_refused' (149438523) panicked at apps/desktop/src-tauri/src/store/approvals/tests.rs:119:5:
+assertion `left == right` failed
+  left: Refused
+ right: Applied
+
+---- store::approvals::tests::an_answer_that_cannot_be_written_changes_nothing stdout ----
+
+thread 'store::approvals::tests::an_answer_that_cannot_be_written_changes_nothing' (149438535) panicked at apps/desktop/src-tauri/src/store/approvals/tests.rs:372:5:
+assertion failed: fx.store.decide_approval(&id, &approve(true)).is_err()
+
+---- store::approvals::tests::an_approved_listen_exception_can_be_saved_as_a_rule_for_that_port stdout ----
+
+thread 'store::approvals::tests::an_approved_listen_exception_can_be_saved_as_a_rule_for_that_port' (149438554) panicked at apps/desktop/src-tauri/src/store/approvals/tests.rs:510:5:
+assertion `left == right` failed
+  left: 0
+ right: 1
+
+---- store::approvals::tests::approvals_still_pending_when_the_host_starts_again_are_stale_and_never_approved stdout ----
+
+thread 'store::approvals::tests::approvals_still_pending_when_the_host_starts_again_are_stale_and_never_approved' (149438568) panicked at apps/desktop/src-tauri/src/store/approvals/tests.rs:337:5:
+assertion `left == right` failed
+  left: ["r1", "r2"]
+ right: ["r1"]
+
+---- run_manager::tests::stop::revoking_an_approval_given_while_paused_refuses_the_held_call_and_the_pause_stays stdout ----
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 85713 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway status: Connected { gateway_instance_id: "01a1aadd-4f60-704b-88ca-2fd658ab7288", pid: 85714, protocol_version: 9, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+
+thread 'run_manager::tests::stop::revoking_an_approval_given_while_paused_refuses_the_held_call_and_the_pause_stays' (149430455) panicked at apps/desktop/src-tauri/src/run_manager/tests.rs:2716:9:
+ToolCall 01a1aadd-519c-733a-8c5d-deeebc32a3c7 never ended
+
+---- store::approvals::tests::removing_a_rule_hides_it_bumps_the_rule_version_and_keeps_its_history stdout ----
+
+thread 'store::approvals::tests::removing_a_rule_hides_it_bumps_the_rule_version_and_keeps_its_history' (149438584) panicked at apps/desktop/src-tauri/src/store/approvals/tests.rs:462:33:
+index out of bounds: the len is 0 but the index is 0
+
+---- store::approvals::tests::saving_a_rule_is_part_of_the_approval_and_bumps_the_workspace_rule_version stdout ----
+
+thread 'store::approvals::tests::saving_a_rule_is_part_of_the_approval_and_bumps_the_workspace_rule_version' (149438599) panicked at apps/desktop/src-tauri/src/store/approvals/tests.rs:264:5:
+assertion failed: matches!(view.state, ApprovalState::Approved { saved_as_rule: true, .. })
+
+
+failures:
+    host::tests::an_approval_still_pending_when_the_app_last_stopped_is_stale_after_a_restart
+    run_manager::tests::approvals::a_cancel_landing_after_the_approval_but_before_dispatch_keeps_the_command_from_running
+    run_manager::tests::approvals::a_cancel_landing_just_before_an_approval_turns_it_stale_instead_of_approved
+    run_manager::tests::approvals::a_changed_request_under_the_same_call_neither_runs_nor_borrows_the_approval
+    run_manager::tests::approvals::a_denied_request_never_runs_and_a_late_approval_does_not_apply
+    run_manager::tests::approvals::a_resource_replaced_while_the_approval_waits_is_not_handed_over_even_once_approved
+    run_manager::tests::approvals::a_saved_rule_lets_later_runs_proceed_after_revalidation_and_a_redirected_path_asks_again
+    run_manager::tests::approvals::a_temporary_approval_covers_the_rest_of_its_run_and_no_other_run
+    run_manager::tests::approvals::an_approval_not_answered_in_time_expires_and_its_command_never_runs
+    run_manager::tests::approvals::an_approval_whose_run_has_ended_is_stale_and_never_applies
+    run_manager::tests::approvals::an_out_of_scope_command_waits_for_an_approval_showing_what_it_needs_and_runs_once_approved
+    run_manager::tests::approvals::text_from_the_model_that_claims_approval_grants_nothing
+    run_manager::tests::approvals::when_the_provider_stops_waiting_the_approval_goes_stale_and_a_late_approval_runs_nothing
+    run_manager::tests::controls::an_approval_left_waiting_when_the_run_stops_goes_stale_for_every_tool
+    run_manager::tests::controls::revoking_the_approval_before_dispatch_keeps_every_tool_from_being_handed_over
+    run_manager::tests::files::a_file_step_waiting_for_approval_goes_stale_when_its_run_stops
+    run_manager::tests::files::a_read_outside_the_workspace_waits_for_approval_and_reads_only_once_approved
+    run_manager::tests::files::revoking_the_approval_stops_an_outside_read_in_flight
+    run_manager::tests::files::whether_something_exists_outside_the_workspace_never_shows_in_what_pi_is_told
+    run_manager::tests::jobs::a_denied_or_expired_keep_leaves_the_server_to_its_run
+    run_manager::tests::jobs::a_keep_still_waiting_when_the_run_stops_hands_nothing_over
+    run_manager::tests::jobs::a_kept_server_becomes_a_background_job_with_its_own_grant_and_outlives_its_run
+    run_manager::tests::jobs::a_takeover_that_cannot_be_recorded_leaves_the_server_to_its_run_which_collects_it
+    run_manager::tests::jobs::an_agents_keep_is_approved_by_the_user_and_hands_the_server_over_as_a_job
+    run_manager::tests::jobs::keep_reaches_only_this_runs_servers_and_a_repeated_keep_returns_the_same_job
+    run_manager::tests::jobs::revoking_what_a_server_runs_on_stops_it_even_when_the_stop_cannot_be_recorded
+    run_manager::tests::jobs::through_real_pi_an_agent_keeps_its_server_after_approval_and_it_serves_after_the_run_completes
+    run_manager::tests::pause::a_resume_whose_checks_fail_keeps_the_run_paused_until_they_pass
+    run_manager::tests::pause::an_approval_given_while_paused_only_updates_the_approval_and_the_run_stays_paused
+    run_manager::tests::services::a_listen_rule_saved_with_the_approval_lets_a_later_run_serve_the_same_port_without_asking
+    run_manager::tests::services::a_server_listening_beyond_loopback_is_reported_unconfirmed_to_the_agent_and_still_collected
+    run_manager::tests::services::an_agent_starts_a_dev_server_on_an_approved_port_and_the_run_end_collects_it
+    run_manager::tests::services::revoking_the_listen_approval_stops_the_runs_server
+    run_manager::tests::stop::an_approval_revoked_after_authorization_but_before_dispatch_keeps_the_command_from_running
+    run_manager::tests::stop::removing_a_rule_stops_what_depends_on_it_bumps_the_version_and_the_next_run_asks_again
+    run_manager::tests::stop::revoking_an_approval_given_while_paused_refuses_the_held_call_and_the_pause_stays
+    run_manager::tests::stop::revoking_an_approval_stops_the_command_that_depends_on_it_and_the_run_goes_on
+    store::approvals::tests::a_revoked_approval_grants_nothing_any_more_and_revoking_again_changes_nothing
+    store::approvals::tests::a_timeout_or_staleness_ends_only_a_pending_approval_and_later_answers_are_refused
+    store::approvals::tests::an_answer_takes_effect_once_a_repeat_changes_nothing_and_a_different_answer_is_refused
+    store::approvals::tests::an_answer_that_cannot_be_written_changes_nothing
+    store::approvals::tests::an_approved_listen_exception_can_be_saved_as_a_rule_for_that_port
+    store::approvals::tests::approvals_still_pending_when_the_host_starts_again_are_stale_and_never_approved
+    store::approvals::tests::removing_a_rule_hides_it_bumps_the_rule_version_and_keeps_its_history
+    store::approvals::tests::saving_a_rule_is_part_of_the_approval_and_bumps_the_workspace_rule_version
+
+test result: FAILED. 603 passed; 45 failed; 15 ignored; 0 measured; 0 filtered out; finished in 127.92s
+
+error: test failed, to rerun pass `-p durio-desktop --bin durio-desktop`

@@ -1,0 +1,37 @@
+{
+  "argv": [
+    "cargo",
+    "test",
+    "-p",
+    "durio-desktop",
+    "--",
+    "run_manager::tests::pause::pause_keys_reject_empty_and_overlong_values_but_accept_the_maximum_length",
+    "run_manager::tests::pause::the_step_wait_is_ready_without_a_pause_pending_while_paused_and_ready_after_resume",
+    "run_manager::tests::pause::pause_watchers_finish_when_the_boundary_is_recorded_or_the_pause_has_ended",
+    "run_manager::tests::pause::an_approval_given_while_paused_only_updates_the_approval_and_the_run_stays_paused",
+    "store::pauses::tests::a_run_has_at_most_one_open_pause_and_its_end_closes_it",
+    "--test-threads=1",
+    "--color",
+    "never"
+  ],
+  "parser": "cargo",
+  "phase": "green",
+  "inputs": [
+    "apps/desktop/src-tauri/src",
+    "crates",
+    "packages/gateway/src",
+    "scripts/fake-upstream",
+    "Cargo.toml",
+    "Cargo.lock",
+    "pnpm-lock.yaml"
+  ],
+  "expectedTests": [
+    "run_manager::tests::pause::pause_keys_reject_empty_and_overlong_values_but_accept_the_maximum_length",
+    "run_manager::tests::pause::the_step_wait_is_ready_without_a_pause_pending_while_paused_and_ready_after_resume",
+    "run_manager::tests::pause::pause_watchers_finish_when_the_boundary_is_recorded_or_the_pause_has_ended",
+    "run_manager::tests::pause::an_approval_given_while_paused_only_updates_the_approval_and_the_run_stays_paused",
+    "store::pauses::tests::a_run_has_at_most_one_open_pause_and_its_end_closes_it"
+  ],
+  "timeoutMs": 180000,
+  "environment": "macOS arm64；独立 worktree 自有 APFS clone target；固定 Node/Pi SDK 1.4.0；假上游、合成凭证、临时 AppDataArea／Workspace；等待与 watcher Future 单次 poll；不启动原生产品"
+}

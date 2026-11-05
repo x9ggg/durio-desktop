@@ -1,0 +1,27 @@
+=== start 20261105-190022-94716 2026-11-05 19:00:22 cwd=/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop
+=== end 20261105-190022-94716 2026-11-05 19:00:39 17s rc=0 compile_errors=0 panicked=[]
+=== start 20261105-190041-98429 2026-11-05 19:00:41 cwd=/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutation-workers/run-1b05abc8-c341-4e8d-ae7f-5d8774db8a66/worker-0
+    @@ -282 +282 @@
+    -        Ok(true) => Some(child.wait().await),
+    +        Ok(false) => Some(child.wait().await),
+=== end 20261105-190041-98429 2026-11-05 19:00:52 11s rc=101 compile_errors=0 panicked=[a_background_writer_that_ignores_the_stop_is_killed_after_the_grace_while_the_leader_is_held a_boundary_that_cannot_be_entered_is_reported_as_never_started a_command_reads_and_writes_only_where_its_grant_allows a_command_runs_in_its_cwd_with_only_the_given_environment_and_reports_output_and_exit a_command_that_ends_while_its_background_children_fork_leaves_nothing_behind a_command_that_exits_on_the_stop_within_the_grace_keeps_its_own_exit a_hardlink_from_outside_the_writable_roots_is_refused_and_one_inside_is_not a_leader_still_exiting_when_its_group_is_empty_reports_its_real_exit ]
+=== start 20261105-190052-63847 2026-11-05 19:00:52 cwd=/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutation-workers/run-1b05abc8-c341-4e8d-ae7f-5d8774db8a66/worker-0
+    @@ -287 +287 @@
+    -    if status.is_some() && !entered.read_to_end(&mut Vec::new()).is_ok_and(|n| n > 0) {
+    +    if status.is_some() || !entered.read_to_end(&mut Vec::new()).is_ok_and(|n| n > 0) {
+=== end 20261105-190052-63847 2026-11-05 19:01:01 9s rc=101 compile_errors=0 panicked=[a_background_writer_that_ignores_the_stop_is_killed_after_the_grace_while_the_leader_is_held a_command_reads_and_writes_only_where_its_grant_allows a_command_runs_in_its_cwd_with_only_the_given_environment_and_reports_output_and_exit a_command_that_ends_while_its_background_children_fork_leaves_nothing_behind a_command_that_exits_on_the_stop_within_the_grace_keeps_its_own_exit a_hardlink_from_outside_the_writable_roots_is_refused_and_one_inside_is_not a_leader_still_exiting_when_its_group_is_empty_reports_its_real_exit a_started_command_reports_its_leader_and_start_before_its_result ]
+=== start 20261105-190101-19394 2026-11-05 19:01:01 cwd=/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutation-workers/run-1b05abc8-c341-4e8d-ae7f-5d8774db8a66/worker-0
+    @@ -287 +287 @@
+    -    if status.is_some() && !entered.read_to_end(&mut Vec::new()).is_ok_and(|n| n > 0) {
+    +    if status.is_some() && entered.read_to_end(&mut Vec::new()).is_ok_and(|n| n > 0) {
+=== end 20261105-190101-19394 2026-11-05 19:01:10 9s rc=101 compile_errors=0 panicked=[a_background_writer_that_ignores_the_stop_is_killed_after_the_grace_while_the_leader_is_held a_boundary_that_cannot_be_entered_is_reported_as_never_started a_command_reads_and_writes_only_where_its_grant_allows a_command_runs_in_its_cwd_with_only_the_given_environment_and_reports_output_and_exit a_command_that_ends_while_its_background_children_fork_leaves_nothing_behind a_command_that_exits_on_the_stop_within_the_grace_keeps_its_own_exit a_hardlink_from_outside_the_writable_roots_is_refused_and_one_inside_is_not a_leader_still_exiting_when_its_group_is_empty_reports_its_real_exit ]
+=== start 20261105-190110-74109 2026-11-05 19:01:10 cwd=/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutation-workers/run-1b05abc8-c341-4e8d-ae7f-5d8774db8a66/worker-0
+    @@ -287 +287 @@
+    -    if status.is_some() && !entered.read_to_end(&mut Vec::new()).is_ok_and(|n| n > 0) {
+    +    if status.is_some() && !entered.read_to_end(&mut Vec::new()).is_ok_and(|n| n >= 0) {
+=== end 20261105-190110-74109 2026-11-05 19:01:20 10s rc=101 compile_errors=0 panicked=[a_boundary_that_cannot_be_entered_is_reported_as_never_started ]
+=== start 20261105-190121-36534 2026-11-05 19:01:21 cwd=/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutation-workers/run-1b05abc8-c341-4e8d-ae7f-5d8774db8a66/worker-0
+    @@ -287 +287 @@
+    -    if status.is_some() && !entered.read_to_end(&mut Vec::new()).is_ok_and(|n| n > 0) {
+    +    if status.is_some() && !entered.read_to_end(&mut Vec::new()).is_ok_and(|n| n > 1) {
+=== end 20261105-190121-36534 2026-11-05 19:01:29 8s rc=101 compile_errors=0 panicked=[a_background_writer_that_ignores_the_stop_is_killed_after_the_grace_while_the_leader_is_held a_command_reads_and_writes_only_where_its_grant_allows a_command_runs_in_its_cwd_with_only_the_given_environment_and_reports_output_and_exit a_command_that_ends_while_its_background_children_fork_leaves_nothing_behind a_command_that_exits_on_the_stop_within_the_grace_keeps_its_own_exit a_hardlink_from_outside_the_writable_roots_is_refused_and_one_inside_is_not a_leader_still_exiting_when_its_group_is_empty_reports_its_real_exit a_started_command_reports_its_leader_and_start_before_its_result ]

@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "verdict": "KILLED",
+  "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+  "baseline": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-fix-51-sweep/Durio-desktop/.scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/repair-sweep-1/checks/manual-1/baseline/receipt.json",
+    "sha256": "c1c21b119a27a6e5cc0dcabd2e15e4e1b094cc1f4407973b978b830a6912dbae"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-fix-51-sweep/Durio-desktop/.scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/repair-sweep-1/checks/manual-1/mutant-draft-path/receipt.json",
+    "sha256": "deeef65c31b2550181293c6c32d0801b0054a9ddeeb41d3697b8d96196d6b1dc"
+  },
+  "actualChanges": [
+    "apps/desktop/src-tauri/src/store/buffers.rs"
+  ],
+  "failureContains": [
+    "recovery keeps the opened symlink path"
+  ],
+  "killedBy": [
+    "buffers::tests::a_draft_opened_through_a_link_keeps_its_path_and_target_when_the_link_moves"
+  ]
+}

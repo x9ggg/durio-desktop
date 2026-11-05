@@ -1,0 +1,15 @@
+# 票 54；apps/desktop/src-tauri/src/store/toolchain.rs；HEAD ff82a86ad7fca4aab7303ed7f9d21056be0c6b52；9 个位置、6 行
+# 口径：mutator --no-coverage --mutate-all --timeout-factor 60 --max-workers 1 --lines 86,93,102,106,112,113 --test-command "CARGO_TARGET_DIR=/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target cargo test -q -p durio-desktop -- toolchain:: store::" apps/desktop/src-tauri/src/store/toolchain.rs
+# 开始 3:52  up 5 days,  8:48, 11 users, load averages: 19.59 25.69 21.70
+Baseline failed for apps/desktop/src-tauri/src/store/toolchain.rs: CARGO_TARGET_DIR=/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target cargo test -q -p durio-desktop -- toolchain:: store::
+error: failed to link or copy `/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/build/crossbeam-utils-53f3592807ded34d/build_script_build-53f3592807ded34d` to `/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/build/crossbeam-utils-53f3592807ded34d/build-script-build`
+
+Caused by:
+  No space left on device (os error 28)
+error: failed to link or copy `/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/build/crc32fast-29eeddcbbc98b4a5/build_script_build-29eeddcbbc98b4a5` to `/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/build/crc32fast-29eeddcbbc98b4a5/build-script-build`
+
+Caused by:
+  No space left on device (os error 28)
+exit 2
+# 结束 3:52  up 5 days,  8:48, 11 users, load averages: 19.59 25.69 21.70
+# 耗时 0 s

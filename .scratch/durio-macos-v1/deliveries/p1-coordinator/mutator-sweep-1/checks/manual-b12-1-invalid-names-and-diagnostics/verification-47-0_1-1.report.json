@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "verdict": "INVALID",
+  "reason": "expected diagnostics are absent from the failing target; Cargo comparisons require captured test output",
+  "baseline": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/manual-b12/baseline/receipt.json",
+    "sha256": "4d84fe9af339f4a1d43436b1ca8cbeac71eb2ddee55e3db8ab9c554d3f4b9816"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/manual-b12/verification-47-0_1-1/receipt.json",
+    "sha256": "5e3b4d3a1e1319f3afacf3022b92887b0dbffb2f2cf07b3a0b5498d68a8fc8f8"
+  },
+  "actualChanges": [
+    "apps/desktop/src-tauri/src/store/verification.rs"
+  ],
+  "failureContains": [
+    "panicked at"
+  ],
+  "killedBy": []
+}

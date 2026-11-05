@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "verdict": "KILLED",
+  "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+  "baseline": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/manual-b12-2/baseline/receipt.json",
+    "sha256": "bcbd8b4e59d547ddec9606861345a3b2ec76025d0545f5b9545f59596a89ef79"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/manual-b12-2/repair-97-0_to_1-2/receipt.json",
+    "sha256": "c303c35ae83c9b9e77ef48ba85737f8abc995ccacb5028cf0e83bdc25be5f00a"
+  },
+  "actualChanges": [
+    "apps/desktop/src-tauri/src/verification/repair.rs"
+  ],
+  "failureContains": [
+    "assertion `left == right` failed: a clock that went back counts no time"
+  ],
+  "killedBy": [
+    "verification::judgment_tests::rounds_deadline_and_model_requests_stop_rechecks_and_a_grant_raises_the_limit_without_resetting_use"
+  ]
+}

@@ -1,0 +1,44 @@
+# 票 67；apps/desktop/src-tauri/src/turn_context.rs；HEAD ff82a86ad7fca4aab7303ed7f9d21056be0c6b52；2 个位置、1 行
+# 口径：mutator --no-coverage --mutate-all --timeout-factor 60 --max-workers 1 --lines 319 --test-command "CARGO_TARGET_DIR=/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target cargo test -q -p durio-desktop -- --test-threads=4 turn_context:: verification" apps/desktop/src-tauri/src/turn_context.rs
+# 开始 1:14  up 5 days,  6:10, 12 users, load averages: 4.52 3.99 4.65
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/.metrics/mutate/durio_desktop/store/verification.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/.metrics/mutate/durio_desktop/store/verification/CoreStore.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/.metrics/mutate/durio_desktop/turn_context.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/.metrics/mutate/durio_desktop/turn_context/Pending.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/.metrics/mutate/durio_desktop/verification/inputs.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/.metrics/mutate/durio_desktop/verification/outcome.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/.metrics/mutate/durio_desktop/verification/plan.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/.metrics/mutate/durio_desktop/verification/plan/Material.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/.metrics/mutate/durio_desktop/verification/plan/Mention.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/.metrics/mutate/durio_desktop/verification/plan/Pm.edn
+KILLED    apps/desktop/src-tauri/src/turn_context.rs:319 || -> &&
+KILLED    apps/desktop/src-tauri/src/turn_context.rs:319 delete !
+Function          Namespace                             Killed  Survived  Uncovered  Sites   Score
+--------------------------------------------------------------------------------------------------
+at                durio_desktop::turn_context::Pending       0         0          0      0    n/a
+attachment        durio_desktop::turn_context                0         0          0      1    n/a
+compose           durio_desktop::turn_context                0         0          0      0    n/a
+covers            durio_desktop::turn_context                0         0          0      9    n/a
+existing          durio_desktop::turn_context                0         0          0      0    n/a
+facts_text        durio_desktop::turn_context                0         0          0      1    n/a
+instruction       durio_desktop::turn_context                0         0          0      0    n/a
+instruction_files durio_desktop::turn_context                0         0          0      0    n/a
+manager           durio_desktop::turn_context                0         0          0      0    n/a
+package_json      durio_desktop::turn_context                0         0          0      0    n/a
+package_manager   durio_desktop::turn_context                0         0          0      0    n/a
+prepare           durio_desktop::turn_context                0         0          0      1    n/a
+read_file         durio_desktop::turn_context                0         0          0      2    n/a
+read_in           durio_desktop::turn_context                0         0          0      2    n/a
+save              durio_desktop::turn_context::Pending       0         0          0      0    n/a
+save              durio_desktop::turn_context                0         0          0      0    n/a
+selection         durio_desktop::turn_context                0         0          0      3    n/a
+sent_text         durio_desktop::turn_context::Pending       0         0          0      0    n/a
+text_of           durio_desktop::turn_context                0         0          0      1    n/a
+truncated         durio_desktop::turn_context                0         0          0      5    n/a
+with_plan         durio_desktop::turn_context                0         0          0      0    n/a
+project_manifests durio_desktop::turn_context                2         0          0      3 100.0%
+--------------------------------------------------------------------------------------------------
+Total                                                        2         0          0     28  100.0%
+exit 0
+# 结束 1:15  up 5 days,  6:11, 12 users, load averages: 3.64 3.82 4.55
+# 耗时 46 s

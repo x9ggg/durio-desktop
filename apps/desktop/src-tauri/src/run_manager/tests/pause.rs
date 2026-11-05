@@ -127,6 +127,111 @@ fn reason<'a>(outcome: &'a RunControlOutcome, expected: &str) -> &'a str {
     }
 }
 
+/// 空键与超长键不受理、不留下控制记录；最大长度仍可受理且重复请求指向原暂停。
+#[tokio::test]
+async fn pause_keys_reject_empty_and_overlong_values_but_accept_the_maximum_length() {
+    let fx = fx().await;
+    let run = fx.start("durio-fake:model-held");
+    fx.model_streaming().await;
+
+    for invalid in [String::new(), "x".repeat(129)] {
+        let answer = fx.manager.pause_run(&run.id, &invalid);
+        assert!(
+            matches!(answer, Err(ref why) if why.contains("暂停请求缺少有效的幂等键")),
+            "an invalid pause key is rejected before acceptance: {answer:?}"
+        );
+        assert_eq!(fx.pause_now(&run.id), None);
+        assert!(fx.controls(&run.id).is_empty());
+    }
+
+    let maximum = "x".repeat(128);
+    let pause = pausing(fx.pause_with(&run.id, &maximum));
+    let repeated = fx.pause_with(&run.id, &maximum);
+    assert_eq!(repeated.outcome, RunControlOutcome::Repeated);
+    assert_eq!(repeated.run.pause.as_deref().map(pause_id), Some(&*pause));
+    assert_eq!(fx.controls(&run.id).len(), 2);
+
+    assert_eq!(
+        fx.resume(&run.id, &pause).outcome,
+        RunControlOutcome::Applied
+    );
+    assert_eq!(fx.upstream.release().await, 1);
+    assert_eq!(fx.finished(&run.id).await.run.status, RunStatus::Completed);
+    fx.shutdown().await;
+}
+
+/// 用真实 Run／ToolCall 驱动等待契约；一次 poll 即判定就绪或待继续，不把外层测试超时当作行为失败。
+#[tokio::test]
+async fn the_step_wait_is_ready_without_a_pause_pending_while_paused_and_ready_after_resume() {
+    use std::task::Poll;
+
+    let fx = fx().await;
+    let outside = fx.outside();
+    let run = fx.start_in(&outside, OUTSIDE_WRITE);
+    fx.approval_requested(&run.id, 1).await;
+    let tool = fx.only_tool(&run.id);
+    let tool_key = (run.id.clone(), tool.provider_call_id);
+
+    let mut unpaused = Box::pin(fx.manager.until_resumed(&tool_key));
+    assert_eq!(
+        futures_util::poll!(unpaused.as_mut()),
+        Poll::Ready(Ok(())),
+        "a live unpaused step does not wait for a resume"
+    );
+    drop(unpaused);
+
+    let pause = pausing(fx.pause(&run.id));
+    let mut waiting = Box::pin(fx.manager.until_resumed(&tool_key));
+    assert!(
+        futures_util::poll!(waiting.as_mut()).is_pending(),
+        "a paused step waits for its run, not its tool-call id"
+    );
+    assert_eq!(
+        fx.resume(&run.id, &pause).outcome,
+        RunControlOutcome::Applied
+    );
+    assert_eq!(
+        futures_util::poll!(waiting.as_mut()),
+        Poll::Ready(Ok(())),
+        "the explicit resume releases the same waiting step"
+    );
+    drop(waiting);
+
+    assert_eq!((outside.written(), outside.ran()), (None, false));
+    fx.shutdown().await;
+}
+
+/// watcher 的终止是独立的生命周期条件：已到达边界或暂停已结束时，不再持有一个等不到后续变化的任务。
+#[tokio::test]
+async fn pause_watchers_finish_when_the_boundary_is_recorded_or_the_pause_has_ended() {
+    let fx = fx().await;
+    let outside = fx.outside();
+    let run = fx.start_in(&outside, OUTSIDE_WRITE);
+    fx.approval_requested(&run.id, 1).await;
+    let pause = pausing(fx.pause(&run.id));
+
+    let mut boundary = Box::pin(fx.manager.clone().pause_watcher_for_test(&run.id, &pause));
+    assert!(
+        futures_util::poll!(boundary.as_mut()).is_ready(),
+        "the pause watcher finishes after recording the resumable boundary"
+    );
+    assert!(matches!(
+        fx.pause_now(&run.id),
+        Some(RunPause::Paused { .. })
+    ));
+
+    assert_eq!(
+        fx.resume(&run.id, &pause).outcome,
+        RunControlOutcome::Applied
+    );
+    let mut ended = Box::pin(fx.manager.clone().pause_watcher_for_test(&run.id, &pause));
+    assert!(
+        futures_util::poll!(ended.as_mut()).is_ready(),
+        "the pause watcher finishes when its pause has already ended"
+    );
+    fx.shutdown().await;
+}
+
 /// 派发在暂停之前：在途命令照常跑完、结果先记下，但不交还 Provider（不开启下一次模型调用）；继续之后才交还。
 #[tokio::test]
 async fn a_pause_while_a_command_runs_waits_for_its_recorded_result_and_hands_nothing_back_until_resumed()
@@ -257,7 +362,8 @@ async fn a_pause_while_the_model_streams_waits_for_its_response_and_holds_the_co
 /// 等待审批时暂停即已到达边界；暂停期间批准只更新审批，Run 保持已暂停，命令不交出；继续之后才执行一次。
 #[tokio::test]
 async fn an_approval_given_while_paused_only_updates_the_approval_and_the_run_stays_paused() {
-    let fx = fx().await;
+    let gate = GatedSupervisor::new();
+    let fx = fx_supervised(Model::Fake, GatewayLaunch::development, gate.program()).await;
     let outside = fx.outside();
     let run = fx.start_in(&outside, OUTSIDE_WRITE);
     let asked = fx.approval_requested(&run.id, 1).await;
@@ -286,6 +392,17 @@ async fn an_approval_given_while_paused_only_updates_the_approval_and_the_run_st
 
     assert_eq!(
         fx.resume(&run.id, &pause).outcome,
+        RunControlOutcome::Applied
+    );
+    // 批准后已离开等待审批／继续的边界，正在等监督器握手。再次暂停不能沿用先前的 parked 状态。
+    gate.started().await;
+    let next_pause = pausing(fx.pause(&run.id));
+    fx.still_pausing(&run.id).await;
+    gate.open();
+    fx.until_paused(&run.id).await;
+    assert_eq!((outside.written(), outside.ran()), (None, false));
+    assert_eq!(
+        fx.resume(&run.id, &next_pause).outcome,
         RunControlOutcome::Applied
     );
     let detail = fx.finished(&run.id).await;

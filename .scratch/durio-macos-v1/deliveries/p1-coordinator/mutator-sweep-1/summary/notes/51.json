@@ -1,0 +1,11 @@
+{
+ "behaviour": {
+  "apps/desktop/src-tauri/src/buffers.rs:205:false -> true:1": "从草稿恢复的缓冲内容固定报告 mixed_eol=false → true",
+  "apps/desktop/src-tauri/src/editor.rs:289:false -> true:1": "另存为写入后重读新文件时以 as_text=true 分类",
+  "apps/desktop/src-tauri/src/file_watch.rs:50:&& -> ||:1": "「已在监听当前 Workspace」的判断：同 id 且同根路径 → 任一相同即视为已在监听（换根后不重建监听）",
+  "apps/desktop/src-tauri/src/store/buffers.rs:75:> -> >=:1": "drop_draft 返回「原来是否有草稿」：removed > 0 → >= 0（恒为 true）",
+  "apps/desktop/src-tauri/src/store/buffers.rs:75:0 -> 1:1": "drop_draft 返回「原来是否有草稿」：removed > 0 → > 1",
+  "apps/desktop/src-tauri/src/store/buffers.rs:88:0 -> 1:1": "读回草稿时 path 取第 1 列（target）而非第 0 列（path）",
+  "apps/desktop/src-tauri/src/store/buffers.rs:89:1 -> 0:1": "读回草稿时 target 取第 0 列（path）而非第 1 列"
+ }
+}

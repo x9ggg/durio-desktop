@@ -1,0 +1,1155 @@
+
+running 43 tests
+test run_manager::tests::verification::a_missing_package_manager_is_an_infrastructure_failure_and_stays_unverified ... ok
+test run_manager::tests::verification::a_check_that_rewrites_its_inputs_or_claims_success_changes_neither_the_plan_nor_the_conclusion ... ok
+test run_manager::tests::verification::a_host_secret_in_check_output_reaches_no_evidence_panel_or_model ... ok
+test run_manager::tests::verification::a_planned_check_run_by_pi_is_evidence_bound_to_its_tool_call_inputs_environment_and_exit ... ok
+test run_manager::tests::verification::an_adjusted_check_classifies_a_failing_report_and_the_problems_panel_tracks_its_files ... ok
+test run_manager::tests::verification::a_restore_after_the_check_makes_its_evidence_stale_even_when_the_content_matches_again ... ok
+test run_manager::tests::verification::a_user_save_between_runs_makes_the_evidence_stale_while_a_document_change_keeps_it_reusable ... ok
+test store::verification::tests::an_adjustment_is_written_only_on_top_of_the_version_the_user_saw ... ok
+test store::verification::tests::a_check_is_read_back_with_the_command_execution_and_output_of_its_tool_call ... ok
+test store::verification::tests::checks_on_commands_that_never_started_or_ended_unknown_keep_that_fact ... ok
+test store::verification::tests::confirmations_gap_acceptances_and_repair_grants_are_appended_and_read_back_per_task ... ok
+test store::verification::tests::discovered_plans_are_versioned_per_task_and_an_unchanged_discovery_keeps_the_latest ... ok
+test store::verification::tests::model_requests_restored_paths_and_the_task_scope_are_read_for_the_judgment ... ok
+test store::verification::tests::the_latest_run_of_a_workspace_names_its_task_and_root ... ok
+test turn_context::tests::the_verification_plan_reaches_the_model_with_the_project_facts_and_is_recorded_as_sent ... ok
+test verification::judgment_tests::a_check_is_not_rerun_on_unchanged_inputs_after_a_known_result_or_while_its_last_outcome_is_unknown ... FAILED
+test verification::judgment_tests::a_requirement_confirmation_goes_stale_when_any_file_the_requirement_or_a_restore_changes ... ok
+test verification::judgment_tests::changed_inputs_are_named_by_kind_and_long_lists_are_cut_short ... ok
+test verification::judgment_tests::evidence_is_reused_while_its_inputs_method_and_toolchain_match_and_documents_do_not_count ... ok
+test verification::judgment_tests::file_dependency_config_method_toolchain_and_restore_changes_each_make_the_evidence_stale ... ok
+test verification::judgment_tests::repair_starts_at_the_first_unpassed_evidence_and_counts_rechecks_of_unpassed_items ... FAILED
+test verification::judgment_tests::rounds_deadline_and_model_requests_stop_rechecks_and_a_grant_raises_the_limit_without_resetting_use ... FAILED
+test verification::judgment_tests::the_report_passes_only_when_every_required_item_has_applicable_passing_evidence ... ok
+test verification::judgment_tests::two_rechecks_without_fewer_failures_stop_for_no_progress_until_the_user_extends ... FAILED
+test verification::tests::a_command_matches_the_plan_item_with_the_same_command_only ... ok
+test store::verification::tests::upgrading_from_before_ticket_67_keeps_the_runs_and_starts_without_plans_or_checks ... ok
+test verification::tests::a_user_adjustment_is_versioned_and_kept_when_the_plan_is_discovered_again ... ok
+test store::verification::tests::upgrading_from_before_ticket_68_keeps_the_plans_and_starts_without_decisions ... ok
+test verification::tests::checks_are_selected_by_the_impact_of_the_latest_changes ... ok
+test verification::tests::a_requirement_is_confirmed_only_for_requirement_items_on_the_version_the_user_saw ... ok
+test verification::tests::only_a_clean_pass_on_stable_inputs_concludes_passed ... ok
+test verification::tests::outcomes_separate_assertion_failures_infrastructure_missing_output_zero_tests_and_required_skips ... ok
+test verification::tests::problems_are_located_in_workspace_files_from_common_output_formats ... ok
+test verification::tests::project_text_adds_sources_but_never_lowers_or_removes_a_check ... ok
+test verification::tests::an_adjustment_is_refused_without_a_plan_on_a_superseded_version_or_when_it_does_not_hold ... ok
+test verification::tests::tap_without_summary_comments_is_counted_from_its_test_points ... ok
+test verification::tests::the_brief_lists_each_check_with_its_command_and_says_what_exit_0_does_not_prove ... ok
+test verification::tests::the_input_manifest_follows_the_listing_rules_and_drift_separates_changed_from_created ... ok
+test verification::tests::the_plan_comes_from_the_requirement_scripts_instructions_readme_and_config_with_sources ... ok
+test verification::tests::without_a_usable_test_entry_the_test_item_has_no_command_and_says_why ... ok
+test verification::tests::ending_with_gaps_is_refused_until_it_holds_and_keeps_the_gaps_without_turning_them_into_a_pass ... ok
+test verification::tests::the_repair_budget_is_extended_only_with_a_reason_once_repair_has_started ... ok
+test run_manager::tests::verification::repair_reruns_stop_on_unchanged_inputs_and_without_progress_and_a_new_turn_does_not_reset_them ... FAILED
+
+failures:
+
+---- verification::judgment_tests::a_check_is_not_rerun_on_unchanged_inputs_after_a_known_result_or_while_its_last_outcome_is_unknown stdout ----
+
+thread 'verification::judgment_tests::a_check_is_not_rerun_on_unchanged_inputs_after_a_known_result_or_while_its_last_outcome_is_unknown' (51372633) panicked at apps/desktop/src-tauri/src/verification/judgment_tests.rs:842:78:
+stopped
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- verification::judgment_tests::repair_starts_at_the_first_unpassed_evidence_and_counts_rechecks_of_unpassed_items stdout ----
+
+thread 'verification::judgment_tests::repair_starts_at_the_first_unpassed_evidence_and_counts_rechecks_of_unpassed_items' (51372638) panicked at apps/desktop/src-tauri/src/verification/judgment_tests.rs:668:5:
+assertion `left == right` failed
+  left: Some(1)
+ right: None
+
+---- verification::judgment_tests::rounds_deadline_and_model_requests_stop_rechecks_and_a_grant_raises_the_limit_without_resetting_use stdout ----
+
+thread 'verification::judgment_tests::rounds_deadline_and_model_requests_stop_rechecks_and_a_grant_raises_the_limit_without_resetting_use' (51372639) panicked at apps/desktop/src-tauri/src/verification/judgment_tests.rs:709:5:
+assertion `left == right` failed
+  left: 0
+ right: 3
+
+---- verification::judgment_tests::two_rechecks_without_fewer_failures_stop_for_no_progress_until_the_user_extends stdout ----
+
+thread 'verification::judgment_tests::two_rechecks_without_fewer_failures_stop_for_no_progress_until_the_user_extends' (51372643) panicked at apps/desktop/src-tauri/src/verification/judgment_tests.rs:753:5:
+assertion `left == right` failed
+  left: 0
+ right: 2
+
+---- run_manager::tests::verification::repair_reruns_stop_on_unchanged_inputs_and_without_progress_and_a_new_turn_does_not_reset_them stdout ----
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 30550 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway status: Connected { gateway_instance_id: "01a1a79c-0fd7-763c-9134-d46d126012d9", pid: 30551, protocol_version: 7, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+[durio] 执行监督器进程组 30563 收束（Run 已结束，执行监督器已收束）：OnTerminate
+
+thread 'run_manager::tests::verification::repair_reruns_stop_on_unchanged_inputs_and_without_progress_and_a_new_turn_does_not_reset_them' (51372510) panicked at apps/desktop/src-tauri/src/run_manager/tests/verification.rs:698:5:
+assertion `left == right` failed: RunDetail {
+    run: RunSummary {
+        id: "01a1a79c-11cc-70d0-8020-aa314e80c063",
+        task_id: "01a1a79c-11cc-70d0-8020-aa3361624c90",
+        session_id: "01a1a79c-11cc-70d0-8020-aa32448f5c81",
+        turn_id: "01a1a79c-11cc-70d0-8020-aa35712fca0c",
+        turn_seq: 1,
+        workspace_id: "01a1a79c-0fa1-74f5-917d-7a5ec27b409b",
+        workspace_root: "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpHXKZsK",
+        input: "Fix the todo app durio-fake:repair-held",
+        status: Failed {
+            stage: Model,
+            detail: "durio-relay API error (400): {\"message\":\"synthetic upstream: tool result missing or not matching call_synthetic_repair-check-3\"}",
+        },
+        output: None,
+        trace_gap: None,
+        accepted_at: 1793813385676,
+        ended_at: Some(
+            1793813386304,
+        ),
+        model_request_count: 9,
+        stop_request: None,
+        unsettled_processes: 0,
+        pause: None,
+    },
+    binding: ProviderBinding {
+        agent_provider: "pi-sdk",
+        sdk_package: "@earendil-works/pi-coding-agent",
+        sdk_version: "1.4.0",
+        adapter_version: "0.1.0",
+        model_service: "fake-upstream (test)",
+        model_id: "fake-model",
+        protocol: "openai-responses",
+        upstream_base_url: "http://127.0.0.1:57995/v1",
+        relay_endpoint: "http://127.0.0.1:57998/runs/01a1a79c-11cc-70d0-8020-aa314e80c063/v1",
+        credential_source: Some(
+            "DURIO_FAKE_UPSTREAM_KEY",
+        ),
+    },
+    model_requests: [
+        ModelRequestView {
+            id: "01a1a79c-121d-7027-b217-18d469e8e350",
+            seq: 1,
+            attempts: [
+                AttemptView {
+                    id: "01a1a79c-121d-7027-b217-18d51a656576",
+                    attempt_no: 1,
+                    method: "POST",
+                    path: "/responses",
+                    state: Completed,
+                    recorded_at: 1793813385757,
+                    sent_at: Some(
+                        1793813385758,
+                    ),
+                    http_status: Some(
+                        200,
+                    ),
+                    ended_at: Some(
+                        1793813385782,
+                    ),
+                    usage: AttemptUsage {
+                        final_report: Some(
+                            ReportedUsage {
+                                raw: "{\"input_tokens\":5,\"input_tokens_details\":{\"cached_tokens\":0},\"output_tokens\":3,\"output_tokens_details\":{\"reasoning_tokens\":0},\"total_tokens\":8}",
+                                source: "response.completed",
+                                input_tokens: Some(
+                                    5,
+                                ),
+                                cached_input_tokens: Some(
+                                    0,
+                                ),
+                                output_tokens: Some(
+                                    3,
+                                ),
+                                reasoning_tokens: Some(
+                                    0,
+                                ),
+                                total_tokens: Some(
+                                    8,
+                                ),
+                            },
+                        ),
+                        snapshot: None,
+                    },
+                    error: None,
+                    has_response_record: true,
+                },
+            ],
+            source_tool_call_ids: [],
+        },
+        ModelRequestView {
+            id: "01a1a79c-12b7-77c7-996f-5b9d012ac394",
+            seq: 2,
+            attempts: [
+                AttemptView {
+                    id: "01a1a79c-12b7-77c7-996f-5b9e56fd2f9c",
+                    attempt_no: 1,
+                    method: "POST",
+                    path: "/responses",
+                    state: Completed,
+                    recorded_at: 1793813385911,
+                    sent_at: Some(
+                        1793813385912,
+                    ),
+                    http_status: Some(
+                        200,
+                    ),
+                    ended_at: Some(
+                        1793813385929,
+                    ),
+                    usage: AttemptUsage {
+                        final_report: Some(
+                            ReportedUsage {
+                                raw: "{\"input_tokens\":5,\"input_tokens_details\":{\"cached_tokens\":0},\"output_tokens\":3,\"output_tokens_details\":{\"reasoning_tokens\":0},\"total_tokens\":8}",
+                                source: "response.completed",
+                                input_tokens: Some(
+                                    5,
+                                ),
+                                cached_input_tokens: Some(
+                                    0,
+                                ),
+                                output_tokens: Some(
+                                    3,
+                                ),
+                                reasoning_tokens: Some(
+                                    0,
+                                ),
+                                total_tokens: Some(
+                                    8,
+                                ),
+                            },
+                        ),
+                        snapshot: None,
+                    },
+                    error: None,
+                    has_response_record: true,
+                },
+            ],
+            source_tool_call_ids: [
+                "01a1a79c-123b-71c8-9e9b-3fa22a1c0f7b",
+            ],
+        },
+        ModelRequestView {
+            id: "01a1a79c-12e0-733d-a35d-e3dc0425a087",
+            seq: 3,
+            attempts: [
+                AttemptView {
+                    id: "01a1a79c-12e0-733d-a35d-e3ddd308d353",
+                    attempt_no: 1,
+                    method: "POST",
+                    path: "/responses",
+                    state: Completed,
+                    recorded_at: 1793813385952,
+                    sent_at: Some(
+                        1793813385956,
+                    ),
+                    http_status: Some(
+                        200,
+                    ),
+                    ended_at: Some(
+                        1793813385967,
+                    ),
+                    usage: AttemptUsage {
+                        final_report: Some(
+                            ReportedUsage {
+                                raw: "{\"input_tokens\":5,\"input_tokens_details\":{\"cached_tokens\":0},\"output_tokens\":3,\"output_tokens_details\":{\"reasoning_tokens\":0},\"total_tokens\":8}",
+                                source: "response.completed",
+                                input_tokens: Some(
+                                    5,
+                                ),
+                                cached_input_tokens: Some(
+                                    0,
+                                ),
+                                output_tokens: Some(
+                                    3,
+                                ),
+                                reasoning_tokens: Some(
+                                    0,
+                                ),
+                                total_tokens: Some(
+                                    8,
+                                ),
+                            },
+                        ),
+                        snapshot: None,
+                    },
+                    error: None,
+                    has_response_record: true,
+                },
+            ],
+            source_tool_call_ids: [
+                "01a1a79c-12cb-719f-a3b7-dbc5eb46bfed",
+            ],
+        },
+        ModelRequestView {
+            id: "01a1a79c-1318-745a-b49a-bb047f2f4dc0",
+            seq: 4,
+            attempts: [
+                AttemptView {
+                    id: "01a1a79c-1318-745a-b49a-bb05d2a7f85c",
+                    attempt_no: 1,
+                    method: "POST",
+                    path: "/responses",
+                    state: Completed,
+                    recorded_at: 1793813386007,
+                    sent_at: Some(
+                        1793813386008,
+                    ),
+                    http_status: Some(
+                        200,
+                    ),
+                    ended_at: Some(
+                        1793813386020,
+                    ),
+                    usage: AttemptUsage {
+                        final_report: Some(
+                            ReportedUsage {
+                                raw: "{\"input_tokens\":5,\"input_tokens_details\":{\"cached_tokens\":0},\"output_tokens\":3,\"output_tokens_details\":{\"reasoning_tokens\":0},\"total_tokens\":8}",
+                                source: "response.completed",
+                                input_tokens: Some(
+                                    5,
+                                ),
+                                cached_input_tokens: Some(
+                                    0,
+                                ),
+                                output_tokens: Some(
+                                    3,
+                                ),
+                                reasoning_tokens: Some(
+                                    0,
+                                ),
+                                total_tokens: Some(
+                                    8,
+                                ),
+                            },
+                        ),
+                        snapshot: None,
+                    },
+                    error: None,
+                    has_response_record: true,
+                },
+            ],
+            source_tool_call_ids: [
+                "01a1a79c-12f2-74c6-8e15-87a5e93feac8",
+            ],
+        },
+        ModelRequestView {
+            id: "01a1a79c-135c-76e9-8f05-87bc5659b992",
+            seq: 5,
+            attempts: [
+                AttemptView {
+                    id: "01a1a79c-135c-76e9-8f05-87bde25c367a",
+                    attempt_no: 1,
+                    method: "POST",
+                    path: "/responses",
+                    state: Completed,
+                    recorded_at: 1793813386076,
+                    sent_at: Some(
+                        1793813386081,
+                    ),
+                    http_status: Some(
+                        200,
+                    ),
+                    ended_at: Some(
+                        1793813386101,
+                    ),
+                    usage: AttemptUsage {
+                        final_report: Some(
+                            ReportedUsage {
+                                raw: "{\"input_tokens\":5,\"input_tokens_details\":{\"cached_tokens\":0},\"output_tokens\":3,\"output_tokens_details\":{\"reasoning_tokens\":0},\"total_tokens\":8}",
+                                source: "response.completed",
+                                input_tokens: Some(
+                                    5,
+                                ),
+                                cached_input_tokens: Some(
+                                    0,
+                                ),
+                                output_tokens: Some(
+                                    3,
+                                ),
+                                reasoning_tokens: Some(
+                                    0,
+                                ),
+                                total_tokens: Some(
+                                    8,
+                                ),
+                            },
+                        ),
+                        snapshot: None,
+                    },
+                    error: None,
+                    has_response_record: true,
+                },
+            ],
+            source_tool_call_ids: [
+                "01a1a79c-132b-75d5-8e57-74bc16d8e0a6",
+            ],
+        },
+        ModelRequestView {
+            id: "01a1a79c-139e-70f5-891d-bc3fd442b2ee",
+            seq: 6,
+            attempts: [
+                AttemptView {
+                    id: "01a1a79c-139f-72c6-b777-4ec94bb4ce3a",
+                    attempt_no: 1,
+                    method: "POST",
+                    path: "/responses",
+                    state: Completed,
+                    recorded_at: 1793813386142,
+                    sent_at: Some(
+                        1793813386143,
+                    ),
+                    http_status: Some(
+                        200,
+                    ),
+                    ended_at: Some(
+                        1793813386150,
+                    ),
+                    usage: AttemptUsage {
+                        final_report: Some(
+                            ReportedUsage {
+                                raw: "{\"input_tokens\":5,\"input_tokens_details\":{\"cached_tokens\":0},\"output_tokens\":3,\"output_tokens_details\":{\"reasoning_tokens\":0},\"total_tokens\":8}",
+                                source: "response.completed",
+                                input_tokens: Some(
+                                    5,
+                                ),
+                                cached_input_tokens: Some(
+                                    0,
+                                ),
+                                output_tokens: Some(
+                                    3,
+                                ),
+                                reasoning_tokens: Some(
+                                    0,
+                                ),
+                                total_tokens: Some(
+                                    8,
+                                ),
+                            },
+                        ),
+                        snapshot: None,
+                    },
+                    error: None,
+                    has_response_record: true,
+                },
+            ],
+            source_tool_call_ids: [
+                "01a1a79c-1378-7226-b39e-a6ad5fcbd31b",
+            ],
+        },
+        ModelRequestView {
+            id: "01a1a79c-13df-75a3-bf7f-bf086eaa68ba",
+            seq: 7,
+            attempts: [
+                AttemptView {
+                    id: "01a1a79c-13df-75a3-bf7f-bf09b2e5536b",
+                    attempt_no: 1,
+                    method: "POST",
+                    path: "/responses",
+                    state: Completed,
+                    recorded_at: 1793813386207,
+                    sent_at: Some(
+                        1793813386207,
+                    ),
+                    http_status: Some(
+                        200,
+                    ),
+                    ended_at: Some(
+                        1793813386214,
+                    ),
+                    usage: AttemptUsage {
+                        final_report: Some(
+                            ReportedUsage {
+                                raw: "{\"input_tokens\":5,\"input_tokens_details\":{\"cached_tokens\":0},\"output_tokens\":3,\"output_tokens_details\":{\"reasoning_tokens\":0},\"total_tokens\":8}",
+                                source: "response.completed",
+                                input_tokens: Some(
+                                    5,
+                                ),
+                                cached_input_tokens: Some(
+                                    0,
+                                ),
+                                output_tokens: Some(
+                                    3,
+                                ),
+                                reasoning_tokens: Some(
+                                    0,
+                                ),
+                                total_tokens: Some(
+                                    8,
+                                ),
+                            },
+                        ),
+                        snapshot: None,
+                    },
+                    error: None,
+                    has_response_record: true,
+                },
+            ],
+            source_tool_call_ids: [
+                "01a1a79c-13a7-7252-9e03-fc063309f14a",
+            ],
+        },
+        ModelRequestView {
+            id: "01a1a79c-140a-7262-aa3f-60d577577d53",
+            seq: 8,
+            attempts: [
+                AttemptView {
+                    id: "01a1a79c-140a-7262-aa3f-60d6b1dfa959",
+                    attempt_no: 1,
+                    method: "POST",
+                    path: "/responses",
+                    state: Completed,
+                    recorded_at: 1793813386250,
+                    sent_at: Some(
+                        1793813386250,
+                    ),
+                    http_status: Some(
+                        200,
+                    ),
+                    ended_at: Some(
+                        1793813386256,
+                    ),
+                    usage: AttemptUsage {
+                        final_report: Some(
+                            ReportedUsage {
+                                raw: "{\"input_tokens\":5,\"input_tokens_details\":{\"cached_tokens\":0},\"output_tokens\":3,\"output_tokens_details\":{\"reasoning_tokens\":0},\"total_tokens\":8}",
+                                source: "response.completed",
+                                input_tokens: Some(
+                                    5,
+                                ),
+                                cached_input_tokens: Some(
+                                    0,
+                                ),
+                                output_tokens: Some(
+                                    3,
+                                ),
+                                reasoning_tokens: Some(
+                                    0,
+                                ),
+                                total_tokens: Some(
+                                    8,
+                                ),
+                            },
+                        ),
+                        snapshot: None,
+                    },
+                    error: None,
+                    has_response_record: true,
+                },
+            ],
+            source_tool_call_ids: [
+                "01a1a79c-13e8-767c-b6a1-4159bf787f7f",
+            ],
+        },
+        ModelRequestView {
+            id: "01a1a79c-1438-73b9-830a-07a81b6fd5f8",
+            seq: 9,
+            attempts: [
+                AttemptView {
+                    id: "01a1a79c-1438-73b9-830a-07a92dbe1b22",
+                    attempt_no: 1,
+                    method: "POST",
+                    path: "/responses",
+                    state: HttpError,
+                    recorded_at: 1793813386296,
+                    sent_at: Some(
+                        1793813386297,
+                    ),
+                    http_status: Some(
+                        400,
+                    ),
+                    ended_at: Some(
+                        1793813386301,
+                    ),
+                    usage: AttemptUsage {
+                        final_report: None,
+                        snapshot: None,
+                    },
+                    error: Some(
+                        "HTTP 400：{\"error\":{\"message\":\"synthetic upstream: tool result missing or not matching call_synthetic_repair-check-3\"}}",
+                    ),
+                    has_response_record: true,
+                },
+            ],
+            source_tool_call_ids: [
+                "01a1a79c-1412-72ef-b341-83ffaaf9f24a",
+            ],
+        },
+    ],
+    tool_calls: [
+        ToolCallView {
+            id: "01a1a79c-123b-71c8-9e9b-3fa22a1c0f7b",
+            seq: 1,
+            provider_call_id: "call_synthetic_repair-held|fc_synthetic_1",
+            model_call_id: "call_synthetic_repair-held",
+            tool: "bash",
+            command: "sh durio-check.sh",
+            workspace_root: "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpHXKZsK",
+            executor: "executionSupervisor",
+            supervisor_pid: Some(
+                30563,
+            ),
+            grant: Some(
+                ExecutionGrant {
+                    read_write: [
+                        "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpHXKZsK",
+                        "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpDD70Gn/home",
+                        "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpDD70Gn/tmp/01a1a79c-11cc-70d0-8020-aa314e80c063",
+                    ],
+                    read_only: [
+                        "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpsDUWLq/brew",
+                    ],
+                    home: "/Users/nineofour",
+                    denied: [
+                        "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmp6h8qvS",
+                        "/Users/nineofour/Library/Keychains",
+                    ],
+                    mach_services: [
+                        "com.apple.trustd.agent",
+                        "com.apple.FSEvents",
+                    ],
+                },
+            ),
+            access: [],
+            proposed_by: "01a1a79c-121d-7027-b217-18d469e8e350",
+            result_request_id: Some(
+                "01a1a79c-12b7-77c7-996f-5b9d012ac394",
+            ),
+            state: Exited {
+                exit_code: 1,
+                signal: None,
+            },
+            stop_requested: false,
+            host_stop: None,
+            process_leader: Some(
+                30564,
+            ),
+            collection: Some(
+                Collected {
+                    forced: false,
+                },
+            ),
+            requested_at: 1793813385787,
+            ended_at: Some(
+                1793813385886,
+            ),
+            output_bytes: Some(
+                82,
+            ),
+        },
+        ToolCallView {
+            id: "01a1a79c-12cb-719f-a3b7-dbc5eb46bfed",
+            seq: 2,
+            provider_call_id: "call_synthetic_repair-same|fc_synthetic_1",
+            model_call_id: "call_synthetic_repair-same",
+            tool: "bash",
+            command: "sh durio-check.sh",
+            workspace_root: "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpHXKZsK",
+            executor: "executionSupervisor",
+            supervisor_pid: Some(
+                30563,
+            ),
+            grant: Some(
+                ExecutionGrant {
+                    read_write: [
+                        "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpHXKZsK",
+                        "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpDD70Gn/home",
+                        "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpDD70Gn/tmp/01a1a79c-11cc-70d0-8020-aa314e80c063",
+                    ],
+                    read_only: [
+                        "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpsDUWLq/brew",
+                    ],
+                    home: "/Users/nineofour",
+                    denied: [
+                        "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmp6h8qvS",
+                        "/Users/nineofour/Library/Keychains",
+                    ],
+                    mach_services: [
+                        "com.apple.trustd.agent",
+                        "com.apple.FSEvents",
+                    ],
+                },
+            ),
+            access: [],
+            proposed_by: "01a1a79c-12b7-77c7-996f-5b9d012ac394",
+            result_request_id: Some(
+                "01a1a79c-12e0-733d-a35d-e3dc0425a087",
+            ),
+            state: NotStarted {
+                detail: "durio 没有运行这一检查：这一检查在相同的被测输入、方法与工具链上已经得出「断言失败：1 个用例失败（Tap，共 1）」（ToolCall 01a1a79c），重跑不会改变结论。下一步：先修改相关输入，再复验",
+            },
+            stop_requested: false,
+            host_stop: None,
+            process_leader: None,
+            collection: None,
+            requested_at: 1793813385931,
+            ended_at: Some(
+                1793813385937,
+            ),
+            output_bytes: None,
+        },
+        ToolCallView {
+            id: "01a1a79c-12f2-74c6-8e15-87a5e93feac8",
+            seq: 3,
+            provider_call_id: "call_synthetic_repair-edit-1|fc_synthetic_1",
+            model_call_id: "call_synthetic_repair-edit-1",
+            tool: "write",
+            command: "write src/a.js",
+            workspace_root: "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpHXKZsK",
+            executor: "executionSupervisor",
+            supervisor_pid: Some(
+                30563,
+            ),
+            grant: Some(
+                ExecutionGrant {
+                    read_write: [
+                        "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpHXKZsK",
+                        "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpDD70Gn/home",
+                        "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpDD70Gn/tmp/01a1a79c-11cc-70d0-8020-aa314e80c063",
+                    ],
+                    read_only: [
+                        "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpsDUWLq/brew",
+                    ],
+                    home: "/Users/nineofour",
+                    denied: [
+                        "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmp6h8qvS",
+                        "/Users/nineofour/Library/Keychains",
+                    ],
+                    mach_services: [
+                        "com.apple.trustd.agent",
+                        "com.apple.FSEvents",
+                    ],
+                },
+            ),
+            access: [],
+            proposed_by: "01a1a79c-12e0-733d-a35d-e3dc0425a087",
+            result_request_id: Some(
+                "01a1a79c-1318-745a-b49a-bb047f2f4dc0",
+            ),
+            state: Exited {
+                exit_code: 0,
+                signal: None,
+            },
+            stop_requested: false,
+            host_stop: None,
+            process_leader: Some(
+                30567,
+            ),
+            collection: Some(
+                Collected {
+                    forced: false,
+                },
+            ),
+            requested_at: 1793813385970,
+            ended_at: Some(
+                1793813385998,
+            ),
+            output_bytes: Some(
+                0,
+            ),
+        },
+        ToolCallView {
+            id: "01a1a79c-132b-75d5-8e57-74bc16d8e0a6",
+            seq: 4,
+            provider_call_id: "call_synthetic_repair-check-1|fc_synthetic_1",
+            model_call_id: "call_synthetic_repair-check-1",
+            tool: "bash",
+            command: "sh durio-check.sh",
+            workspace_root: "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpHXKZsK",
+            executor: "executionSupervisor",
+            supervisor_pid: Some(
+                30563,
+            ),
+            grant: Some(
+                ExecutionGrant {
+                    read_write: [
+                        "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpHXKZsK",
+                        "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpDD70Gn/home",
+                        "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpDD70Gn/tmp/01a1a79c-11cc-70d0-8020-aa314e80c063",
+                    ],
+                    read_only: [
+                        "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpsDUWLq/brew",
+                    ],
+                    home: "/Users/nineofour",
+                    denied: [
+                        "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmp6h8qvS",
+                        "/Users/nineofour/Library/Keychains",
+                    ],
+                    mach_services: [
+                        "com.apple.trustd.agent",
+                        "com.apple.FSEvents",
+                    ],
+                },
+            ),
+            access: [],
+            proposed_by: "01a1a79c-1318-745a-b49a-bb047f2f4dc0",
+            result_request_id: Some(
+                "01a1a79c-135c-76e9-8f05-87bc5659b992",
+            ),
+            state: Exited {
+                exit_code: 1,
+                signal: None,
+            },
+            stop_requested: false,
+            host_stop: None,
+            process_leader: Some(
+                30572,
+            ),
+            collection: Some(
+                Collected {
+                    forced: false,
+                },
+            ),
+            requested_at: 1793813386027,
+            ended_at: Some(
+                1793813386061,
+            ),
+            output_bytes: Some(
+                82,
+            ),
+        },
+        ToolCallView {
+            id: "01a1a79c-1378-7226-b39e-a6ad5fcbd31b",
+            seq: 5,
+            provider_call_id: "call_synthetic_repair-edit-2|fc_synthetic_1",
+            model_call_id: "call_synthetic_repair-edit-2",
+            tool: "write",
+            command: "write src/a.js",
+            workspace_root: "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpHXKZsK",
+            executor: "executionSupervisor",
+            supervisor_pid: Some(
+                30563,
+            ),
+            grant: Some(
+                ExecutionGrant {
+                    read_write: [
+                        "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpHXKZsK",
+                        "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpDD70Gn/home",
+                        "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpDD70Gn/tmp/01a1a79c-11cc-70d0-8020-aa314e80c063",
+                    ],
+                    read_only: [
+                        "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpsDUWLq/brew",
+                    ],
+                    home: "/Users/nineofour",
+                    denied: [
+                        "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmp6h8qvS",
+                        "/Users/nineofour/Library/Keychains",
+                    ],
+                    mach_services: [
+                        "com.apple.trustd.agent",
+                        "com.apple.FSEvents",
+                    ],
+                },
+            ),
+            access: [],
+            proposed_by: "01a1a79c-135c-76e9-8f05-87bc5659b992",
+            result_request_id: Some(
+                "01a1a79c-139e-70f5-891d-bc3fd442b2ee",
+            ),
+            state: Exited {
+                exit_code: 0,
+                signal: None,
+            },
+            stop_requested: false,
+            host_stop: None,
+            process_leader: Some(
+                30575,
+            ),
+            collection: Some(
+                Collected {
+                    forced: false,
+                },
+            ),
+            requested_at: 1793813386104,
+            ended_at: Some(
+                1793813386130,
+            ),
+            output_bytes: Some(
+                0,
+            ),
+        },
+        ToolCallView {
+            id: "01a1a79c-13a7-7252-9e03-fc063309f14a",
+            seq: 6,
+            provider_call_id: "call_synthetic_repair-check-2|fc_synthetic_1",
+            model_call_id: "call_synthetic_repair-check-2",
+            tool: "bash",
+            command: "sh durio-check.sh",
+            workspace_root: "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpHXKZsK",
+            executor: "executionSupervisor",
+            supervisor_pid: Some(
+                30563,
+            ),
+            grant: Some(
+                ExecutionGrant {
+                    read_write: [
+                        "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpHXKZsK",
+                        "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpDD70Gn/home",
+                        "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpDD70Gn/tmp/01a1a79c-11cc-70d0-8020-aa314e80c063",
+                    ],
+                    read_only: [
+                        "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpsDUWLq/brew",
+                    ],
+                    home: "/Users/nineofour",
+                    denied: [
+                        "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmp6h8qvS",
+                        "/Users/nineofour/Library/Keychains",
+                    ],
+                    mach_services: [
+                        "com.apple.trustd.agent",
+                        "com.apple.FSEvents",
+                    ],
+                },
+            ),
+            access: [],
+            proposed_by: "01a1a79c-139e-70f5-891d-bc3fd442b2ee",
+            result_request_id: Some(
+                "01a1a79c-13df-75a3-bf7f-bf086eaa68ba",
+            ),
+            state: Exited {
+                exit_code: 1,
+                signal: None,
+            },
+            stop_requested: false,
+            host_stop: None,
+            process_leader: Some(
+                30580,
+            ),
+            collection: Some(
+                Collected {
+                    forced: false,
+                },
+            ),
+            requested_at: 1793813386151,
+            ended_at: Some(
+                1793813386193,
+            ),
+            output_bytes: Some(
+                82,
+            ),
+        },
+        ToolCallView {
+            id: "01a1a79c-13e8-767c-b6a1-4159bf787f7f",
+            seq: 7,
+            provider_call_id: "call_synthetic_repair-edit-3|fc_synthetic_1",
+            model_call_id: "call_synthetic_repair-edit-3",
+            tool: "write",
+            command: "write src/a.js",
+            workspace_root: "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpHXKZsK",
+            executor: "executionSupervisor",
+            supervisor_pid: Some(
+                30563,
+            ),
+            grant: Some(
+                ExecutionGrant {
+                    read_write: [
+                        "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpHXKZsK",
+                        "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpDD70Gn/home",
+                        "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpDD70Gn/tmp/01a1a79c-11cc-70d0-8020-aa314e80c063",
+                    ],
+                    read_only: [
+                        "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpsDUWLq/brew",
+                    ],
+                    home: "/Users/nineofour",
+                    denied: [
+                        "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmp6h8qvS",
+                        "/Users/nineofour/Library/Keychains",
+                    ],
+                    mach_services: [
+                        "com.apple.trustd.agent",
+                        "com.apple.FSEvents",
+                    ],
+                },
+            ),
+            access: [],
+            proposed_by: "01a1a79c-13df-75a3-bf7f-bf086eaa68ba",
+            result_request_id: Some(
+                "01a1a79c-140a-7262-aa3f-60d577577d53",
+            ),
+            state: Exited {
+                exit_code: 0,
+                signal: None,
+            },
+            stop_requested: false,
+            host_stop: None,
+            process_leader: Some(
+                30587,
+            ),
+            collection: Some(
+                Collected {
+                    forced: false,
+                },
+            ),
+            requested_at: 1793813386216,
+            ended_at: Some(
+                1793813386240,
+            ),
+            output_bytes: Some(
+                0,
+            ),
+        },
+        ToolCallView {
+            id: "01a1a79c-1412-72ef-b341-83ffaaf9f24a",
+            seq: 8,
+            provider_call_id: "call_synthetic_repair-check-3|fc_synthetic_1",
+            model_call_id: "call_synthetic_repair-check-3",
+            tool: "bash",
+            command: "sh durio-check.sh",
+            workspace_root: "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpHXKZsK",
+            executor: "executionSupervisor",
+            supervisor_pid: Some(
+                30563,
+            ),
+            grant: Some(
+                ExecutionGrant {
+                    read_write: [
+                        "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpHXKZsK",
+                        "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpDD70Gn/home",
+                        "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpDD70Gn/tmp/01a1a79c-11cc-70d0-8020-aa314e80c063",
+                    ],
+                    read_only: [
+                        "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpsDUWLq/brew",
+                    ],
+                    home: "/Users/nineofour",
+                    denied: [
+                        "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmp6h8qvS",
+                        "/Users/nineofour/Library/Keychains",
+                    ],
+                    mach_services: [
+                        "com.apple.trustd.agent",
+                        "com.apple.FSEvents",
+                    ],
+                },
+            ),
+            access: [],
+            proposed_by: "01a1a79c-140a-7262-aa3f-60d577577d53",
+            result_request_id: Some(
+                "01a1a79c-1438-73b9-830a-07a81b6fd5f8",
+            ),
+            state: Exited {
+                exit_code: 1,
+                signal: None,
+            },
+            stop_requested: false,
+            host_stop: None,
+            process_leader: Some(
+                30592,
+            ),
+            collection: Some(
+                Collected {
+                    forced: false,
+                },
+            ),
+            requested_at: 1793813386258,
+            ended_at: Some(
+                1793813386286,
+            ),
+            output_bytes: Some(
+                82,
+            ),
+        },
+    ],
+    change_batches: [
+        ChangeBatchView {
+            id: "01a1a79c-123b-71c8-9e9b-3fa3502b4814",
+            seq: 1,
+            workspace_id: "01a1a79c-0fa1-74f5-917d-7a5ec27b409b",
+            state: Released,
+            opened_at: 1793813385787,
+            ended_at: Some(
+                1793813386304,
+            ),
+            baseline: Some(
+                BaselineView {
+                    checkpoint_id: "01a1a79c-1268-7379-801a-b55bb7b5630a",
+                    root_path: "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpHXKZsK",
+                    captured_at: 1793813385832,
+                    files: 5,
+                    directories: 1,
+                    symlinks: 0,
+                    bytes: 454,
+                    exclusions: [],
+                    gaps: [],
+                },
+            ),
+        },
+    ],
+    turn: TurnView {
+        id: "01a1a79c-11cc-70d0-8020-aa35712fca0c",
+        gate_choice: None,
+        context: Some(
+            [
+                ContextItem {
+                    ordinal: 1,
+                    role: InstructionFile,
+                    path: Some(
+                        "AGENTS.md",
+                    ),
+                    lines: None,
+                    version: None,
+                    state: Absent,
+                },
+                ContextItem {
+                    ordinal: 2,
+                    role: InstructionFile,
+                    path: Some(
+                        "CLAUDE.md",
+                    ),
+                    lines: None,
+                    version: None,
+                    state: Absent,
+                },
+                ContextItem {
+                    ordinal: 3,
+                    role: ProjectManifest,
+                    path: Some(
+                        "package.json",
+                    ),
+                    lines: None,
+                    version: Some(
+                        FileVersion {
+                            sha256: "a65f3f2425c571f9b787f46e5e51024fb0fc44b0a4f78a5571fe6f856b34f379",
+                            size: 48,
+                        },
+                    ),
+                    state: Read,
+                },
+                ContextItem {
+                    ordinal: 4,
+                    role: ProjectManifest,
+                    path: Some(
+                        "package-lock.json",
+                    ),
+                    lines: None,
+                    version: Some(
+                        FileVersion {
+                            sha256: "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+                            size: 2,
+                        },
+                    ),
+                    state: Read,
+                },
+                ContextItem {
+                    ordinal: 5,
+                    role: ProjectFacts,
+                    path: None,
+                    lines: None,
+                    version: None,
+                    state: Sent {
+                        snapshot: "c664552ad0f656cedb73a376dcb0f93f11288926b54cbce28207a9ab5464991f",
+                        bytes: 825,
+                        truncated: false,
+                    },
+                },
+            ],
+        ),
+    },
+    approvals: [],
+    controls: [],
+}
+  left: None
+ right: Some("SYNTHETIC_REPAIR_STOPPED")
+
+
+failures:
+    run_manager::tests::verification::repair_reruns_stop_on_unchanged_inputs_and_without_progress_and_a_new_turn_does_not_reset_them
+    verification::judgment_tests::a_check_is_not_rerun_on_unchanged_inputs_after_a_known_result_or_while_its_last_outcome_is_unknown
+    verification::judgment_tests::repair_starts_at_the_first_unpassed_evidence_and_counts_rechecks_of_unpassed_items
+    verification::judgment_tests::rounds_deadline_and_model_requests_stop_rechecks_and_a_grant_raises_the_limit_without_resetting_use
+    verification::judgment_tests::two_rechecks_without_fewer_failures_stop_for_no_progress_until_the_user_extends
+
+test result: FAILED. 38 passed; 5 failed; 0 ignored; 0 measured; 578 filtered out; finished in 3.37s
+

@@ -1,0 +1,37 @@
+{
+  "mergeCommit": "db68dea6f196ee8501b1593f750114a290c41033",
+  "parents": [
+    "1072151cf520dcd6069be1436269266369943423",
+    "59bef0148fc3189129a661533e177ef9785439c9"
+  ],
+  "tree": "c8ad8427e5ff7a840fe08b4193d3f0eb456e872d",
+  "conflicts": [],
+  "migrationChange": false,
+  "ticket58Migration": 20,
+  "protocolChange": false,
+  "focused": {
+    "verdict": "PASS",
+    "passed": 58,
+    "ignored": 2,
+    "expectedTargets": 11
+  },
+  "preCommit": {
+    "check": "pnpm check",
+    "status": "PASS",
+    "sha256": "4c4b35beb6d305da7883d307f793a739ec2f6d8c57d4b82184801d3cf2b06720",
+    "desktopPassed": 693,
+    "desktopIgnored": 15,
+    "frontEndPassed": 320,
+    "gatewayPassed": 48,
+    "scriptPassed": 106
+  },
+  "recomparedMutants": {
+    "killed": 9,
+    "survived": 1,
+    "invalid": 0
+  },
+  "residual": "store/pauses.rs:52 StatementChangedRows diagnostic payload; no current user-path observation; preserve as quality residual and keep ticket open",
+  "finalScopedOrphans": 0,
+  "ticketState": "open",
+  "readyForFastForward": true
+}

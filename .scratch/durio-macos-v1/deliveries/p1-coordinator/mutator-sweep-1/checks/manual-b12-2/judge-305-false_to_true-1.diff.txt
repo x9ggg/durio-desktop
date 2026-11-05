@@ -1,0 +1,13 @@
+diff --git a/apps/desktop/src-tauri/src/verification/judge.rs b/apps/desktop/src-tauri/src/verification/judge.rs
+index bc0599e6..85b8aed7 100644
+--- a/apps/desktop/src-tauri/src/verification/judge.rs
++++ b/apps/desktop/src-tauri/src/verification/judge.rs
+@@ -302,7 +302,7 @@ fn checked(
+     }
+     let uncertain = match evidence.result.changed_during.is_empty() {
+         true => "",
+-        false => "；检查期间被测输入有变化，覆盖的版本不确定",
++        true => "；检查期间被测输入有变化，覆盖的版本不确定",
+     };
+     ItemJudgment {
+         evidence: Some(evidence.tool_call_id.clone()),

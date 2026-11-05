@@ -1,0 +1,76 @@
+
+running 663 tests
+............................i......i...............................i.i................. 87/663
+...............i...kill: 50213: No such process
+.....kill: 50408: No such process
+.i.kill: 50452: No such process
+.kill: 50656: No such process
+...kill: 50599: No such process
+........................................................ 174/663
+......................................i................................................ 261/663
+....kill: 56545: No such process
+.. 267/663
+run_manager::tests::a_trace_gap_asks_the_gateway_to_stop_the_run --- FAILED
+............................i...............................................i.......... 355/663
+..................i.............................................. 420/663
+store::approvals::tests::a_timeout_or_staleness_ends_only_a_pending_approval_and_later_answers_are_refused --- FAILED
+store::approvals::tests::an_answer_takes_effect_once_a_repeat_changes_nothing_and_a_different_answer_is_refused --- FAILED
+store::approvals::tests::an_answer_that_cannot_be_written_changes_nothing --- FAILED
+.......................................................ii.............................. 510/663
+........................i.............................................................. 597/663
+...................................i..............i.............. 662/663
+terminal::tests::a_server_listening_beyond_loopback_is_not_ready_and_says_so --- FAILED
+
+failures:
+
+---- run_manager::tests::a_trace_gap_asks_the_gateway_to_stop_the_run stdout ----
+[durio] gateway status: Connected { gateway_instance_id: "01a1aae5-fc4c-7442-88fb-5a942f706ba7", pid: 56622, protocol_version: 9, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "fake", sdk_version: "0", adapter_version: "0" }] } }
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 56621 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] Run 01a1aae5-fca2-75cb-88f2-aa8c14701bf9 Trace 缺口：响应记录保存失败：Permission denied (os error 13)
+
+thread 'run_manager::tests::a_trace_gap_asks_the_gateway_to_stop_the_run' (150015238) panicked at apps/desktop/src-tauri/src/run_manager/tests.rs:1029:5:
+assertion `left == right` failed
+  left: "200\n"
+ right: "503\n"
+
+---- store::approvals::tests::a_timeout_or_staleness_ends_only_a_pending_approval_and_later_answers_are_refused stdout ----
+
+thread 'store::approvals::tests::a_timeout_or_staleness_ends_only_a_pending_approval_and_later_answers_are_refused' (150041780) panicked at apps/desktop/src-tauri/src/store/approvals/tests.rs:245:5:
+assertion `left == right` failed
+  left: 1
+ right: 0
+
+---- store::approvals::tests::an_answer_takes_effect_once_a_repeat_changes_nothing_and_a_different_answer_is_refused stdout ----
+
+thread 'store::approvals::tests::an_answer_takes_effect_once_a_repeat_changes_nothing_and_a_different_answer_is_refused' (150041809) panicked at apps/desktop/src-tauri/src/store/approvals/tests.rs:143:5:
+assertion `left == right` failed: nothing saved without the explicit choice
+  left: (1, [])
+ right: (0, [])
+
+---- store::approvals::tests::an_answer_that_cannot_be_written_changes_nothing stdout ----
+
+thread 'store::approvals::tests::an_answer_that_cannot_be_written_changes_nothing' (150041852) panicked at apps/desktop/src-tauri/src/store/approvals/tests.rs:379:5:
+assertion `left == right` failed
+  left: (1, [])
+ right: (0, [])
+
+---- terminal::tests::a_server_listening_beyond_loopback_is_not_ready_and_says_so stdout ----
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 69597 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] 执行监督器进程组 69623 收束（Run 已结束，执行监督器已收束）：OnTerminate
+
+thread 'terminal::tests::a_server_listening_beyond_loopback_is_not_ready_and_says_so' (150045316) panicked at apps/desktop/src-tauri/src/terminal/tests.rs:167:9:
+"listening on" never appeared; got ""
+
+
+failures:
+    run_manager::tests::a_trace_gap_asks_the_gateway_to_stop_the_run
+    store::approvals::tests::a_timeout_or_staleness_ends_only_a_pending_approval_and_later_answers_are_refused
+    store::approvals::tests::an_answer_takes_effect_once_a_repeat_changes_nothing_and_a_different_answer_is_refused
+    store::approvals::tests::an_answer_that_cannot_be_written_changes_nothing
+    terminal::tests::a_server_listening_beyond_loopback_is_not_ready_and_says_so
+
+test result: FAILED. 643 passed; 5 failed; 15 ignored; 0 measured; 0 filtered out; finished in 89.51s
+
+error: test failed, to rerun pass `-p durio-desktop --bin durio-desktop`

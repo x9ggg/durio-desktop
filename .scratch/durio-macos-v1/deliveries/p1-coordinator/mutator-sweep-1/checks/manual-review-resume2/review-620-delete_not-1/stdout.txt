@@ -1,0 +1,58 @@
+
+running 39 tests
+test restore::tests::a_rename_out_of_a_deleted_directory_is_restored_after_the_directory ... ok
+test restore::tests::a_rename_restore_that_fails_half_way_is_reported_as_unknown ... ok
+test restore::tests::a_later_object_at_the_same_name_is_neither_overwritten_nor_deleted ... ok
+test restore::tests::a_failure_part_way_reports_each_item_as_it_really_ended ... ok
+test restore::tests::a_restore_does_not_start_while_any_writer_still_holds_the_workspace ... ok
+test restore::tests::a_restore_makes_earlier_acceptances_history_even_for_the_same_content ... ok
+test restore::tests::an_unconfirmed_result_cannot_be_restored ... ok
+test restore::tests::an_interrupted_restore_reads_back_as_interrupted_with_unknown_items ... ok
+test restore::tests::missing_restore_material_is_a_conflict_not_a_guess ... ok
+test restore::tests::one_later_change_holds_the_whole_batch_until_the_user_restores_only_the_clean_items ... ok
+test restore::tests::an_unsaved_buffer_on_a_target_is_asked_about_before_anything_is_written ... ok
+test restore::tests::rejecting_a_whole_batch_restores_its_baseline_exactly_and_leaves_everything_else ... ok
+test restore::tests::the_next_turn_after_a_restore_tells_the_provider_what_was_restored ... ok
+test review::tests::a_batch_keeps_its_first_result ... ok
+test review::tests::a_directory_replaced_by_a_link_is_not_read_through_the_link ... ok
+test review::tests::a_result_that_could_not_be_captured_is_unconfirmed_and_cannot_be_accepted ... ok
+test review::tests::a_save_after_acceptance_makes_the_file_pending_again_with_your_edits ... ok
+test review::tests::a_save_during_the_batch_marks_its_result_as_including_your_edits ... ok
+test review::tests::a_settled_batch_shows_what_was_created_modified_deleted_and_renamed_against_its_baseline ... ok
+test review::tests::a_view_older_than_the_disk_records_no_acceptance ... ok
+test review::tests::accepting_a_file_binds_the_decision_to_the_version_shown ... ok
+test review::tests::accepting_the_whole_batch_takes_every_change_at_its_shown_version_or_nothing ... ok
+test review::tests::an_acceptance_that_cannot_be_recorded_is_an_error_not_an_acceptance ... ok
+test review::tests::an_unexplained_change_after_acceptance_is_pending_with_uncertain_attribution ... ok
+test review::tests::batches_of_other_workspaces_and_blocked_batches_are_not_listed ... ok
+test review::tests::files_moved_to_identical_contents_at_once_stay_deletions_and_creations ... ok
+test review::tests::only_the_batchs_own_changes_can_be_accepted ... ok
+test review::tests::while_the_writer_holds_the_batch_there_is_nothing_to_accept ... ok
+test review::tests::the_inline_diff_compares_the_baseline_with_what_is_on_disk_now ... FAILED
+test store::batches::tests::a_baseline_that_cannot_be_written_leaves_the_batch_capturing_and_no_partial_checkpoint ... ok
+test store::batches::tests::a_batch_is_recorded_before_its_baseline_and_reads_back_with_its_version_and_protection_scope ... ok
+test store::batches::tests::a_batch_needs_a_recorded_run ... ok
+test store::batches::tests::an_incomplete_baseline_blocks_its_batch_and_keeps_every_gap ... ok
+test store::batches::tests::an_unreadable_gap_record_is_an_error_not_a_complete_baseline ... ok
+test store::batches::tests::baseline_content_reads_back_only_while_it_matches_its_recorded_identity ... ok
+test store::batches::tests::releasing_ends_open_and_capturing_batches_and_a_late_baseline_does_not_reopen_one ... ok
+test store::batches::tests::upgrading_the_previous_core_store_keeps_its_runs_and_makes_up_no_baseline ... ok
+test run_manager::tests::what_a_command_left_on_disk_becomes_its_batch_result_and_is_reviewed_by_version ... ok
+test run_manager::tests::a_batch_result_is_recorded_before_the_next_overlapping_writer_takes_ownership ... ok
+
+failures:
+
+---- review::tests::the_inline_diff_compares_the_baseline_with_what_is_on_disk_now stdout ----
+
+thread 'review::tests::the_inline_diff_compares_the_baseline_with_what_is_on_disk_now' (443244530) panicked at apps/desktop/src-tauri/src/review/tests.rs:605:5:
+assertion `left == right` failed
+  left: NotText { version: File { sha256: "9060554863a62b9db5f726216876654e561896071d2e6480f2048b70e0fdadb9", size: 14 }, reason: Binary }
+ right: Text { version: File { sha256: "9060554863a62b9db5f726216876654e561896071d2e6480f2048b70e0fdadb9", size: 14 }, text: "line 1\nline 2\n" }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    review::tests::the_inline_diff_compares_the_baseline_with_what_is_on_disk_now
+
+test result: FAILED. 38 passed; 1 failed; 0 ignored; 0 measured; 661 filtered out; finished in 3.71s
+

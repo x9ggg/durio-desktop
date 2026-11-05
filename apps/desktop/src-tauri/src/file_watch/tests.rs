@@ -190,9 +190,37 @@ fn following_the_same_workspace_again_does_not_restart_and_switching_restarts_wi
     let (watch, seen) = watcher();
     let first_root = first.path().canonicalize().unwrap();
     let second_root = second.path().canonicalize().unwrap();
+    let started = || {
+        seen.lock()
+            .unwrap()
+            .iter()
+            .filter(|e| {
+                matches!(
+                    e,
+                    FileWatchEvent::Resync {
+                        cause: ResyncCause::Started,
+                        ..
+                    }
+                )
+            })
+            .cloned()
+            .collect::<Vec<_>>()
+    };
 
     watch.follow(Some(&available("w1", &first_root)));
     watch.follow(Some(&available("w1", &first_root)));
+    assert_eq!(
+        started(),
+        vec![resync(ResyncCause::Started)],
+        "following the same Workspace and root keeps the existing watch"
+    );
+    // A root change must restart even if the Workspace identity stays the same.
+    watch.follow(Some(&available("w1", &second_root)));
+    assert_eq!(
+        started().len(),
+        2,
+        "a different root restarts the same Workspace watch"
+    );
     let state = watch.follow(Some(&available("w2", &second_root)));
 
     assert_eq!(
@@ -201,16 +229,10 @@ fn following_the_same_workspace_again_does_not_restart_and_switching_restarts_wi
             workspace_id: "w2".to_owned()
         }
     );
-    let resyncs: Vec<_> = seen
-        .lock()
-        .unwrap()
-        .iter()
-        .filter(|e| matches!(e, FileWatchEvent::Resync { .. }))
-        .cloned()
-        .collect();
     assert_eq!(
-        resyncs,
+        started(),
         vec![
+            resync(ResyncCause::Started),
             resync(ResyncCause::Started),
             FileWatchEvent::Resync {
                 workspace_id: "w2".to_owned(),
@@ -226,6 +248,69 @@ fn following_the_same_workspace_again_does_not_restart_and_switching_restarts_wi
     let events = wait(&seen, |events| events.iter().any(|e| names(e, &new)));
     assert!(events.iter().any(|e| names(e, &new)), "{events:?}");
     assert!(!events.iter().any(|e| names(e, &old)), "{events:?}");
+}
+
+#[tokio::test]
+async fn reopening_a_replaced_directory_watches_its_new_workspace_identity_at_the_same_path() {
+    use crate::data_area::AppDataArea;
+    use crate::store::CoreStore;
+    use crate::workspace::{ProtectedDirs, Workbench};
+    use durio_protocol::app::OpenWorkspace;
+
+    let base = tempfile::tempdir().unwrap();
+    let base = base.path().canonicalize().unwrap();
+    let root = base.join("projects/ws");
+    let home = base.join("home");
+    std::fs::create_dir_all(&root).unwrap();
+    std::fs::create_dir_all(home.join("Library/Keychains")).unwrap();
+    let area = Arc::new(AppDataArea::acquire(&base.join("data")).unwrap());
+    let store = Arc::new(Mutex::new(CoreStore::open(area.clone()).unwrap().0));
+    let workbench = Workbench::new(store, ProtectedDirs::new(&home, area.root()));
+    let OpenWorkspace::Opened { view: first, .. } =
+        workbench.open(async { Ok(Some(root.clone())) }).await
+    else {
+        panic!("the original directory opens");
+    };
+    let (watch, seen) = watcher();
+    watch.follow(Some(&first));
+
+    std::fs::rename(&root, base.join("projects/retired")).unwrap();
+    std::fs::create_dir(&root).unwrap();
+    let OpenWorkspace::Opened {
+        view: next,
+        reused: false,
+    } = workbench.open(async { Ok(Some(root.clone())) }).await
+    else {
+        panic!("the replacement directory opens as a new Workspace");
+    };
+    assert_ne!(next.workspace.id, first.workspace.id);
+    assert_eq!(next.workspace.root_path, first.workspace.root_path);
+    let current = workbench.current().unwrap();
+    assert_eq!(
+        watch.follow(current.as_ref()),
+        WatchState::Watching {
+            workspace_id: next.workspace.id.clone()
+        }
+    );
+    assert!(
+        seen.lock().unwrap().contains(&FileWatchEvent::Resync {
+            workspace_id: next.workspace.id.clone(),
+            cause: ResyncCause::Started,
+        }),
+        "a new identity at the same path starts a fresh watch and requests resync"
+    );
+
+    let file = root.join("new.md");
+    std::fs::write(&file, b"changed after replacement\n").unwrap();
+    let belongs_to_new_workspace = |event: &FileWatchEvent| {
+        names(event, &file)
+            && matches!(event, FileWatchEvent::Changed { workspace_id, .. } if workspace_id == &next.workspace.id)
+    };
+    let events = wait(&seen, |events| events.iter().any(belongs_to_new_workspace));
+    assert!(
+        events.iter().any(belongs_to_new_workspace),
+        "changes in the replacement reach the current Workspace: {events:?}"
+    );
 }
 
 #[test]

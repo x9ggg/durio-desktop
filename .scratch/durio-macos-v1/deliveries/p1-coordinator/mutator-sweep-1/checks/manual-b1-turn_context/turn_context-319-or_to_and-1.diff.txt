@@ -1,0 +1,13 @@
+diff --git a/apps/desktop/src-tauri/src/turn_context.rs b/apps/desktop/src-tauri/src/turn_context.rs
+index 0a9776d2..40d3a0f4 100644
+--- a/apps/desktop/src-tauri/src/turn_context.rs
++++ b/apps/desktop/src-tauri/src/turn_context.rs
+@@ -316,7 +316,7 @@ fn project_manifests(
+         }
+     }
+     let manifests =
+-        (package.is_some() || !locks.is_empty()).then(|| facts_text(package.as_ref(), &locks));
++        (package.is_some() && !locks.is_empty()).then(|| facts_text(package.as_ref(), &locks));
+     let Some(text) = with_plan(manifests, plan) else {
+         return (records, None);
+     };

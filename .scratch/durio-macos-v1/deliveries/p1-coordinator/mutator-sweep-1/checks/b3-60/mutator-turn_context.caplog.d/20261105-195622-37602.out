@@ -1,0 +1,20 @@
+
+running 14 tests
+.... 4/14
+turn_context::tests::attachments_may_reach_the_limits_exactly_but_not_go_one_byte_over --- FAILED
+.........
+failures:
+
+---- turn_context::tests::attachments_may_reach_the_limits_exactly_but_not_go_one_byte_over stdout ----
+
+thread 'turn_context::tests::attachments_may_reach_the_limits_exactly_but_not_go_one_byte_over' (182646834) panicked at apps/desktop/src-tauri/src/turn_context/tests.rs:516:5:
+exactly at both limits
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    turn_context::tests::attachments_may_reach_the_limits_exactly_but_not_go_one_byte_over
+
+test result: FAILED. 13 passed; 1 failed; 0 ignored; 0 measured; 649 filtered out; finished in 0.37s
+
+error: test failed, to rerun pass `-p durio-desktop --bin durio-desktop`

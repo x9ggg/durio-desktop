@@ -1,0 +1,30 @@
+diff --git a/apps/desktop/src-tauri/src/run_manager/pause.rs b/apps/desktop/src-tauri/src/run_manager/pause.rs
+index 631b5361..7fd9b12a 100644
+--- a/apps/desktop/src-tauri/src/run_manager/pause.rs
++++ b/apps/desktop/src-tauri/src/run_manager/pause.rs
+@@ -222,7 +222,7 @@ impl RunManager {
+     pub(super) async fn until_resumed(&self, key: &ToolKey) -> Result<(), String> {
+         self.while_paused(key, |tools| match self.halted(tools, key) {
+             Some(why) => Some(Err(why)),
+-            None => (!self.pause_holds(&key.0)).then_some(Ok(())),
++            None => (!self.pause_holds(&key.1)).then_some(Ok(())),
+         })
+         .await
+     }
+@@ -274,6 +274,16 @@ impl RunManager {
+         }
+     }
+ 
++    /// 测试接缝：驱动实际 watcher 的 Future，核对暂停到达边界或已结束时它会终止；不用计时推断任务退出。
++    #[cfg(test)]
++    pub(super) fn pause_watcher_for_test(
++        self: Arc<Self>,
++        run_id: &str,
++        pause_id: &str,
++    ) -> impl Future<Output = ()> + use<> {
++        self.watch_pause(run_id.to_owned(), pause_id.to_owned())
++    }
++
+     /// 一次判定：到达边界时记下（只记一次）并通知界面。返回是否不必再等。
+     fn settle_pause(&self, run_id: &str, pause_id: &str) -> bool {
+         {

@@ -1,0 +1,229 @@
+
+running 663 tests
+............................i......i...............................i.i................. 87/663
+...............i..kill: 79214: No such process
+......kill: 79523: No such process
+.i.kill: 79615: No such process
+.kill: 79960: No such process
+...kill: 79863: No such process
+......... 127/663
+host::tests::a_pause_left_open_when_the_app_last_stopped_ends_on_restart_and_asks_for_a_rebuild --- FAILED
+....................................................................................i.. 215/663
+..................................................kill: 90799: No such process
+....................... 288/663
+run_manager::tests::controls::a_later_step_that_arrives_while_the_earlier_one_is_in_progress_is_not_taken --- FAILED
+run_manager::tests::controls::a_pause_at_the_write_boundary_holds_write_and_edit_before_any_write_ownership --- FAILED
+. 291/663
+run_manager::tests::controls::a_pause_before_dispatch_holds_every_tool_until_resumed --- FAILED
+....i... 300/663
+run_manager::tests::files::a_pause_during_a_read_keeps_its_recorded_result_back_until_resumed --- FAILED
+.............................. 331/663
+run_manager::tests::pause::a_gap_while_paused_stops_the_run_and_the_pause_can_only_be_rebuilt --- FAILED
+. 333/663
+run_manager::tests::pause::a_pause_requested_from_outside_the_async_runtime_is_accepted_and_settles --- FAILED
+run_manager::tests::pause::a_pause_landing_after_the_last_wait_but_before_dispatch_keeps_the_command_back --- FAILED
+run_manager::tests::pause::a_resume_that_cannot_continue_the_original_run_asks_for_a_rebuild_and_starts_nothing --- FAILED
+run_manager::tests::pause::a_resume_while_still_pausing_lifts_the_pause_and_the_run_carries_on --- FAILED
+run_manager::tests::pause::a_pause_while_the_model_streams_waits_for_its_response_and_holds_the_command_it_proposes --- FAILED
+run_manager::tests::pause::a_pause_while_a_command_runs_waits_for_its_recorded_result_and_hands_nothing_back_until_resumed --- FAILED
+run_manager::tests::pause::a_resume_whose_checks_fail_keeps_the_run_paused_until_they_pass --- FAILED
+....i 345/663
+run_manager::tests::pause::an_approval_given_while_paused_only_updates_the_approval_and_the_run_stays_paused --- FAILED
+...........................i.... 378/663
+run_manager::tests::stop::revoking_an_approval_given_while_paused_refuses_the_held_call_and_the_pause_stays --- FAILED
+. 380/663
+run_manager::tests::stop::stopping_a_paused_run_ends_its_pause_and_it_reads_as_stopping_then_stopped --- FAILED
+. 382/663
+run_manager::tests::stop::stopping_a_run_still_pausing_ends_its_pause_and_it_reads_as_stopping_then_stopped --- FAILED
+................................................................. 448/663
+store::pauses::tests::a_pause_reads_back_as_pausing_then_paused_and_is_gone_once_resumed --- FAILED
+. 450/663
+store::pauses::tests::a_run_has_at_most_one_open_pause_and_its_end_closes_it --- FAILED
+.. 453/663
+store::pauses::tests::pauses_left_by_the_last_run_of_the_host_end_when_it_starts_again --- FAILED
+........................ii......................................................i...... 541/663
+....................................................................................... 628/663
+....i..............i...............
+failures:
+
+---- host::tests::a_pause_left_open_when_the_app_last_stopped_ends_on_restart_and_asks_for_a_rebuild stdout ----
+[durio] 隔离自检：Failed { detail: "无法启动执行监督器 /Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/deps/durio-supervisor：No such file or directory (os error 2)" }
+
+thread 'host::tests::a_pause_left_open_when_the_app_last_stopped_ends_on_restart_and_asks_for_a_rebuild' (155658059) panicked at apps/desktop/src-tauri/src/host.rs:826:54:
+called `Result::unwrap()` on an `Err` value: "读取暂停记录失败：Conversion error from type Text at index: 0, unknown variant `r`, expected one of `resumed`, `runEnded`, `hostRestarted`, `stopped`"
+
+---- run_manager::tests::controls::a_later_step_that_arrives_while_the_earlier_one_is_in_progress_is_not_taken stdout ----
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 93716 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway status: Connected { gateway_instance_id: "01a1ab4b-659a-76f4-bd61-12d675efd97c", pid: 93719, protocol_version: 9, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+[durio] 忽略仍在处理中的同一 ToolCall 的重复请求
+
+thread 'run_manager::tests::controls::a_later_step_that_arrives_while_the_earlier_one_is_in_progress_is_not_taken' (155682337) panicked at apps/desktop/src-tauri/src/run_manager/tests/pause.rs:23:51:
+called `Result::unwrap()` on an `Err` value: "读取暂停记录失败：Conversion error from type Text at index: 0, unknown variant `01a1ab4b-6796-7789-bbca-20115ef73902`, expected one of `resumed`, `runEnded`, `hostRestarted`, `stopped`"
+
+---- run_manager::tests::controls::a_pause_at_the_write_boundary_holds_write_and_edit_before_any_write_ownership stdout ----
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 93822 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway status: Connected { gateway_instance_id: "01a1ab4b-6651-71b3-8296-0cffb43fae25", pid: 93823, protocol_version: 9, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+
+thread 'run_manager::tests::controls::a_pause_at_the_write_boundary_holds_write_and_edit_before_any_write_ownership' (155682565) panicked at apps/desktop/src-tauri/src/run_manager/tests/pause.rs:23:51:
+called `Result::unwrap()` on an `Err` value: "读取暂停记录失败：Conversion error from type Text at index: 0, unknown variant `01a1ab4b-6846-7698-b40a-d5ca0287ea72`, expected one of `resumed`, `runEnded`, `hostRestarted`, `stopped`"
+
+---- run_manager::tests::controls::a_pause_before_dispatch_holds_every_tool_until_resumed stdout ----
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 94108 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway status: Connected { gateway_instance_id: "01a1ab4b-6868-75c4-a3fd-ddcaddea24ea", pid: 94109, protocol_version: 9, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+
+thread 'run_manager::tests::controls::a_pause_before_dispatch_holds_every_tool_until_resumed' (155683157) panicked at apps/desktop/src-tauri/src/run_manager/tests/pause.rs:23:51:
+called `Result::unwrap()` on an `Err` value: "读取暂停记录失败：Conversion error from type Text at index: 0, unknown variant `01a1ab4b-6a5b-70be-bbbd-6074dd5fe39d`, expected one of `resumed`, `runEnded`, `hostRestarted`, `stopped`"
+
+---- run_manager::tests::files::a_pause_during_a_read_keeps_its_recorded_result_back_until_resumed stdout ----
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 95547 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway status: Connected { gateway_instance_id: "01a1ab4b-72f8-7253-8752-a4fc6e2bbd96", pid: 95549, protocol_version: 9, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+
+thread 'run_manager::tests::files::a_pause_during_a_read_keeps_its_recorded_result_back_until_resumed' (155686231) panicked at apps/desktop/src-tauri/src/run_manager/tests/pause.rs:23:51:
+called `Result::unwrap()` on an `Err` value: "读取暂停记录失败：Conversion error from type Text at index: 0, unknown variant `01a1ab4b-7505-779b-b0c1-28cc6d65d178`, expected one of `resumed`, `runEnded`, `hostRestarted`, `stopped`"
+
+---- run_manager::tests::pause::a_gap_while_paused_stops_the_run_and_the_pause_can_only_be_rebuilt stdout ----
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 99825 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway status: Connected { gateway_instance_id: "01a1ab4b-9176-749e-9c7b-c2666b7b54ee", pid: 99826, protocol_version: 9, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+
+thread 'run_manager::tests::pause::a_gap_while_paused_stops_the_run_and_the_pause_can_only_be_rebuilt' (155695560) panicked at apps/desktop/src-tauri/src/run_manager/tests/pause.rs:23:51:
+called `Result::unwrap()` on an `Err` value: "读取暂停记录失败：Conversion error from type Text at index: 0, unknown variant `01a1ab4b-9390-74a1-a284-e426bfc716f0`, expected one of `resumed`, `runEnded`, `hostRestarted`, `stopped`"
+
+---- run_manager::tests::pause::a_pause_requested_from_outside_the_async_runtime_is_accepted_and_settles stdout ----
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 292 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway status: Connected { gateway_instance_id: "01a1ab4b-941e-762a-993c-ff177c688cd8", pid: 290, protocol_version: 9, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+
+thread 'run_manager::tests::pause::a_pause_requested_from_outside_the_async_runtime_is_accepted_and_settles' (155696349) panicked at apps/desktop/src-tauri/src/run_manager/tests/pause.rs:23:51:
+called `Result::unwrap()` on an `Err` value: "读取暂停记录失败：Conversion error from type Text at index: 0, unknown variant `01a1ab4b-963f-7629-971e-7ceee91ce6a5`, expected one of `resumed`, `runEnded`, `hostRestarted`, `stopped`"
+
+---- run_manager::tests::pause::a_pause_landing_after_the_last_wait_but_before_dispatch_keeps_the_command_back stdout ----
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 117 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway status: Connected { gateway_instance_id: "01a1ab4b-92e8-73ca-bddc-23af947b5f1e", pid: 118, protocol_version: 9, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+
+thread 'run_manager::tests::pause::a_pause_landing_after_the_last_wait_but_before_dispatch_keeps_the_command_back' (155695997) panicked at apps/desktop/src-tauri/src/run_manager/tests/pause.rs:23:51:
+called `Result::unwrap()` on an `Err` value: "读取暂停记录失败：Conversion error from type Text at index: 0, unknown variant `01a1ab4b-950e-76da-a810-2aaf49d3c2e0`, expected one of `resumed`, `runEnded`, `hostRestarted`, `stopped`"
+
+---- run_manager::tests::pause::a_resume_that_cannot_continue_the_original_run_asks_for_a_rebuild_and_starts_nothing stdout ----
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 1342 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway status: Connected { gateway_instance_id: "01a1ab4b-9735-7474-a853-e48fc71d4a50", pid: 1343, protocol_version: 9, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+[durio] gateway status: Disconnected { detail: "控制通道已关闭" }
+[durio] gateway 进程组 1343 收束：OnTerminate
+[durio] 无法把工具结果交还 Gateway：Gateway 未连接
+
+thread 'run_manager::tests::pause::a_resume_that_cannot_continue_the_original_run_asks_for_a_rebuild_and_starts_nothing' (155697284) panicked at apps/desktop/src-tauri/src/run_manager/tests/pause.rs:23:51:
+called `Result::unwrap()` on an `Err` value: "读取暂停记录失败：Conversion error from type Text at index: 0, unknown variant `01a1ab4b-9936-7314-9180-5cb4eda6c5a4`, expected one of `resumed`, `runEnded`, `hostRestarted`, `stopped`"
+
+---- run_manager::tests::pause::a_resume_while_still_pausing_lifts_the_pause_and_the_run_carries_on stdout ----
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 1435 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway status: Connected { gateway_instance_id: "01a1ab4b-97bc-765d-8893-ddf5d7b90849", pid: 1436, protocol_version: 9, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+
+thread 'run_manager::tests::pause::a_resume_while_still_pausing_lifts_the_pause_and_the_run_carries_on' (155697474) panicked at apps/desktop/src-tauri/src/run_manager/tests/pause.rs:23:51:
+called `Result::unwrap()` on an `Err` value: "读取暂停记录失败：Conversion error from type Text at index: 0, unknown variant `01a1ab4b-99b0-71bb-9c8c-c208563f76cd`, expected one of `resumed`, `runEnded`, `hostRestarted`, `stopped`"
+
+---- run_manager::tests::pause::a_pause_while_the_model_streams_waits_for_its_response_and_holds_the_command_it_proposes stdout ----
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 458 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway status: Connected { gateway_instance_id: "01a1ab4b-94bd-728d-911d-4f9550be3f09", pid: 459, protocol_version: 9, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+
+thread 'run_manager::tests::pause::a_pause_while_the_model_streams_waits_for_its_response_and_holds_the_command_it_proposes' (155696550) panicked at apps/desktop/src-tauri/src/run_manager/tests/pause.rs:23:51:
+called `Result::unwrap()` on an `Err` value: "读取暂停记录失败：Conversion error from type Text at index: 0, unknown variant `01a1ab4b-96d8-7196-8d8d-1f8fc77ac96b`, expected one of `resumed`, `runEnded`, `hostRestarted`, `stopped`"
+
+---- run_manager::tests::pause::a_pause_while_a_command_runs_waits_for_its_recorded_result_and_hands_nothing_back_until_resumed stdout ----
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 447 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway status: Connected { gateway_instance_id: "01a1ab4b-94b3-73ce-ae0b-ae58fd2c309e", pid: 450, protocol_version: 9, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+
+thread 'run_manager::tests::pause::a_pause_while_a_command_runs_waits_for_its_recorded_result_and_hands_nothing_back_until_resumed' (155696514) panicked at apps/desktop/src-tauri/src/run_manager/tests/pause.rs:23:51:
+called `Result::unwrap()` on an `Err` value: "读取暂停记录失败：Conversion error from type Text at index: 0, unknown variant `01a1ab4b-96df-736a-9467-99341667bd07`, expected one of `resumed`, `runEnded`, `hostRestarted`, `stopped`"
+
+---- run_manager::tests::pause::a_resume_whose_checks_fail_keeps_the_run_paused_until_they_pass stdout ----
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 1800 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway status: Connected { gateway_instance_id: "01a1ab4b-9a58-774c-bbb7-6ce9172194ea", pid: 1801, protocol_version: 9, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+
+thread 'run_manager::tests::pause::a_resume_whose_checks_fail_keeps_the_run_paused_until_they_pass' (155698238) panicked at apps/desktop/src-tauri/src/run_manager/tests/pause.rs:23:51:
+called `Result::unwrap()` on an `Err` value: "读取暂停记录失败：Conversion error from type Text at index: 0, unknown variant `01a1ab4b-9c85-72af-8df0-f79de4c56336`, expected one of `resumed`, `runEnded`, `hostRestarted`, `stopped`"
+
+---- run_manager::tests::pause::an_approval_given_while_paused_only_updates_the_approval_and_the_run_stays_paused stdout ----
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 1820 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway status: Connected { gateway_instance_id: "01a1ab4b-9a73-76e4-bd02-4f7acbc4711f", pid: 1821, protocol_version: 9, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+
+thread 'run_manager::tests::pause::an_approval_given_while_paused_only_updates_the_approval_and_the_run_stays_paused' (155698267) panicked at apps/desktop/src-tauri/src/run_manager/tests/pause.rs:23:51:
+called `Result::unwrap()` on an `Err` value: "读取暂停记录失败：Conversion error from type Text at index: 0, unknown variant `01a1ab4b-9c93-7073-bddd-df6d96297b42`, expected one of `resumed`, `runEnded`, `hostRestarted`, `stopped`"
+
+---- run_manager::tests::stop::revoking_an_approval_given_while_paused_refuses_the_held_call_and_the_pause_stays stdout ----
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 6487 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway status: Connected { gateway_instance_id: "01a1ab4b-bc20-7098-a637-ca4b48eebe58", pid: 6488, protocol_version: 9, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+
+thread 'run_manager::tests::stop::revoking_an_approval_given_while_paused_refuses_the_held_call_and_the_pause_stays' (155708550) panicked at apps/desktop/src-tauri/src/run_manager/tests/pause.rs:23:51:
+called `Result::unwrap()` on an `Err` value: "读取暂停记录失败：Conversion error from type Text at index: 0, unknown variant `01a1ab4b-be1e-7551-b2f0-dbac9e9f60a5`, expected one of `resumed`, `runEnded`, `hostRestarted`, `stopped`"
+
+---- run_manager::tests::stop::stopping_a_paused_run_ends_its_pause_and_it_reads_as_stopping_then_stopped stdout ----
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 6866 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway status: Connected { gateway_instance_id: "01a1ab4b-bebe-7131-8511-9f66583b160f", pid: 6868, protocol_version: 9, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+[durio] 执行监督器进程组 7188 收束（Run 已结束，执行监督器已收束）：OnTerminate
+
+thread 'run_manager::tests::stop::stopping_a_paused_run_ends_its_pause_and_it_reads_as_stopping_then_stopped' (155709326) panicked at apps/desktop/src-tauri/src/run_manager/tests/pause.rs:23:51:
+called `Result::unwrap()` on an `Err` value: "读取暂停记录失败：Conversion error from type Text at index: 0, unknown variant `01a1ab4b-c0ba-74d4-b853-b0219eccd61d`, expected one of `resumed`, `runEnded`, `hostRestarted`, `stopped`"
+
+---- run_manager::tests::stop::stopping_a_run_still_pausing_ends_its_pause_and_it_reads_as_stopping_then_stopped stdout ----
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 7204 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway status: Connected { gateway_instance_id: "01a1ab4b-c13b-7200-b9a2-9f135dcb8d81", pid: 7205, protocol_version: 9, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+[durio] 执行监督器进程组 7564 收束（Run 已结束，执行监督器已收束）：OnTerminate
+
+thread 'run_manager::tests::stop::stopping_a_run_still_pausing_ends_its_pause_and_it_reads_as_stopping_then_stopped' (155710062) panicked at apps/desktop/src-tauri/src/run_manager/tests/pause.rs:23:51:
+called `Result::unwrap()` on an `Err` value: "读取暂停记录失败：Conversion error from type Text at index: 0, unknown variant `01a1ab4b-c367-71c9-98c1-80394fb2490f`, expected one of `resumed`, `runEnded`, `hostRestarted`, `stopped`"
+
+---- store::pauses::tests::a_pause_reads_back_as_pausing_then_paused_and_is_gone_once_resumed stdout ----
+
+thread 'store::pauses::tests::a_pause_reads_back_as_pausing_then_paused_and_is_gone_once_resumed' (155721387) panicked at apps/desktop/src-tauri/src/store/pauses/tests.rs:75:36:
+called `Result::unwrap()` on an `Err` value: FromSqlConversionFailure(0, Text, Error("unknown variant `r1`, expected one of `resumed`, `runEnded`, `hostRestarted`, `stopped`", line: 0, column: 0))
+
+---- store::pauses::tests::a_run_has_at_most_one_open_pause_and_its_end_closes_it stdout ----
+
+thread 'store::pauses::tests::a_run_has_at_most_one_open_pause_and_its_end_closes_it' (155721434) panicked at apps/desktop/src-tauri/src/store/pauses/tests.rs:127:39:
+called `Result::unwrap()` on an `Err` value: FromSqlConversionFailure(0, Text, Error("unknown variant `r1`, expected one of `resumed`, `runEnded`, `hostRestarted`, `stopped`", line: 0, column: 0))
+
+---- store::pauses::tests::pauses_left_by_the_last_run_of_the_host_end_when_it_starts_again stdout ----
+
+thread 'store::pauses::tests::pauses_left_by_the_last_run_of_the_host_end_when_it_starts_again' (155721619) panicked at apps/desktop/src-tauri/src/store/pauses/tests.rs:156:36:
+called `Result::unwrap()` on an `Err` value: FromSqlConversionFailure(0, Text, Error("unknown variant `r1`, expected one of `resumed`, `runEnded`, `hostRestarted`, `stopped`", line: 0, column: 0))
+
+
+failures:
+    host::tests::a_pause_left_open_when_the_app_last_stopped_ends_on_restart_and_asks_for_a_rebuild
+    run_manager::tests::controls::a_later_step_that_arrives_while_the_earlier_one_is_in_progress_is_not_taken
+    run_manager::tests::controls::a_pause_at_the_write_boundary_holds_write_and_edit_before_any_write_ownership
+    run_manager::tests::controls::a_pause_before_dispatch_holds_every_tool_until_resumed
+    run_manager::tests::files::a_pause_during_a_read_keeps_its_recorded_result_back_until_resumed
+    run_manager::tests::pause::a_gap_while_paused_stops_the_run_and_the_pause_can_only_be_rebuilt
+    run_manager::tests::pause::a_pause_landing_after_the_last_wait_but_before_dispatch_keeps_the_command_back
+    run_manager::tests::pause::a_pause_requested_from_outside_the_async_runtime_is_accepted_and_settles
+    run_manager::tests::pause::a_pause_while_a_command_runs_waits_for_its_recorded_result_and_hands_nothing_back_until_resumed
+    run_manager::tests::pause::a_pause_while_the_model_streams_waits_for_its_response_and_holds_the_command_it_proposes
+    run_manager::tests::pause::a_resume_that_cannot_continue_the_original_run_asks_for_a_rebuild_and_starts_nothing
+    run_manager::tests::pause::a_resume_while_still_pausing_lifts_the_pause_and_the_run_carries_on
+    run_manager::tests::pause::a_resume_whose_checks_fail_keeps_the_run_paused_until_they_pass
+    run_manager::tests::pause::an_approval_given_while_paused_only_updates_the_approval_and_the_run_stays_paused
+    run_manager::tests::stop::revoking_an_approval_given_while_paused_refuses_the_held_call_and_the_pause_stays
+    run_manager::tests::stop::stopping_a_paused_run_ends_its_pause_and_it_reads_as_stopping_then_stopped
+    run_manager::tests::stop::stopping_a_run_still_pausing_ends_its_pause_and_it_reads_as_stopping_then_stopped
+    store::pauses::tests::a_pause_reads_back_as_pausing_then_paused_and_is_gone_once_resumed
+    store::pauses::tests::a_run_has_at_most_one_open_pause_and_its_end_closes_it
+    store::pauses::tests::pauses_left_by_the_last_run_of_the_host_end_when_it_starts_again
+
+test result: FAILED. 628 passed; 20 failed; 15 ignored; 0 measured; 0 filtered out; finished in 76.39s
+
+error: test failed, to rerun pass `-p durio-desktop --bin durio-desktop`

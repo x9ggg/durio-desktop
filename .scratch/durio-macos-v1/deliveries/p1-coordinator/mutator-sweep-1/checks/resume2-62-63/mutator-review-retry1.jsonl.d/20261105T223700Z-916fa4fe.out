@@ -1,0 +1,81 @@
+
+running 39 tests
+. 1/39
+restore::tests::a_rename_out_of_a_deleted_directory_is_restored_after_the_directory --- FAILED
+restore::tests::a_rename_restore_that_fails_half_way_is_reported_as_unknown --- FAILED
+........ 11/39
+restore::tests::rejecting_a_whole_batch_restores_its_baseline_exactly_and_leaves_everything_else --- FAILED
+.. 14/39
+restore::tests::the_next_turn_after_a_restore_tells_the_provider_what_was_restored --- FAILED
+.. 17/39
+review::tests::a_settled_batch_shows_what_was_created_modified_deleted_and_renamed_against_its_baseline --- FAILED
+.... 22/39
+review::tests::accepting_the_whole_batch_takes_every_change_at_its_shown_version_or_nothing --- FAILED
+.............. 37/39
+run_manager::tests::what_a_command_left_on_disk_becomes_its_batch_result_and_is_reviewed_by_version --- FAILED
+.
+failures:
+
+---- restore::tests::a_rename_out_of_a_deleted_directory_is_restored_after_the_directory stdout ----
+
+thread 'restore::tests::a_rename_out_of_a_deleted_directory_is_restored_after_the_directory' (442668686) panicked at apps/desktop/src-tauri/src/restore/tests.rs:998:5:
+assertion `left == right` failed: [("a-new.txt", Some(Conflict { conflict: Occupied { path: "zdir/old.txt", now: Unreadable { detail: "No such file or directory (os error 2)" } } })), ("zdir", Some(Conflict { conflict: ChangedSince { now: Unreadable { detail: "No such file or directory (os error 2)" } } }))]
+  left: Held
+ right: Restored
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- restore::tests::a_rename_restore_that_fails_half_way_is_reported_as_unknown stdout ----
+
+thread 'restore::tests::a_rename_restore_that_fails_half_way_is_reported_as_unknown' (442668687) panicked at apps/desktop/src-tauri/src/restore/tests.rs:911:5:
+assertion `left == right` failed
+  left: Held
+ right: NothingRestored
+
+---- restore::tests::rejecting_a_whole_batch_restores_its_baseline_exactly_and_leaves_everything_else stdout ----
+
+thread 'restore::tests::rejecting_a_whole_batch_restores_its_baseline_exactly_and_leaves_everything_else' (442670300) panicked at apps/desktop/src-tauri/src/restore/tests.rs:208:5:
+assertion `left == right` failed: RestoreRecord { id: "01a1addc-345d-721b-972a-8541a40df54c", batch_id: "01a1addc-33c9-756d-a1d2-4be5f8841d08", scope: Batch, on_conflict: HoldBatch, basis_checkpoint: "01a1addc-343a-7619-8d71-c466d877f087", requested_at: 1793918252125, ended_at: Some(1793918252133), state: Held, items: [RestoreItem { path: "docs", change: Deleted, target: Directory, before: Unreadable { detail: "No such file or directory (os error 2)" }, outcome: Some(Conflict { conflict: ChangedSince { now: Unreadable { detail: "No such file or directory (os error 2)" } } }) }, RestoreItem { path: "docs/a.md", change: Deleted, target: File { sha256: "30a4ab973ef8fd561d930d55502df855108ca0b081454b0e761d5141f3778780", size: 4 }, before: Unreadable { detail: "No such file or directory (os error 2)" }, outcome: Some(Conflict { conflict: ChangedSince { now: Unreadable { detail: "No such file or directory (os error 2)" } } }) }, RestoreItem { path: "edit.txt", change: Modified, target: File { sha256: "2d27fbdf4e8ca207afbfa388ca9172fbcc6c70e534af2476b3b704f87debadcf", size: 3 }, before: Read { version: File { sha256: "81db67b6a5702b9b68f0016f061c409bf3fb16d062fc854d1b424bb4e9c28c56", size: 3 } }, outcome: Some(Untouched { detail: "同批有冲突，整批暂缓" }) }, RestoreItem { path: "gone.txt", change: Deleted, target: File { sha256: "4b9f2c32577beb1ebc8ab2a1e226faaa9176a81cd4eedbaa22f8a0db919972b5", size: 5 }, before: Unreadable { detail: "No such file or directory (os error 2)" }, outcome: Some(Conflict { conflict: ChangedSince { now: Unreadable { detail: "No such file or directory (os error 2)" } } }) }, RestoreItem { path: "link", change: Modified, target: Symlink { target: "edit.txt" }, before: Read { version: Symlink { target: "made.txt" } }, outcome: Some(Untouched { detail: "同批有冲突，整批暂缓" }) }, RestoreItem { path: "new.txt", change: Renamed { from: "old.txt" }, target: File { sha256: "2c85ab0700b597297552509665d1f5a95111d16c5416fdc88d5bb85fcf4d0017", size: 6 }, before: Read { version: File { sha256: "2c85ab0700b597297552509665d1f5a95111d16c5416fdc88d5bb85fcf4d0017", size: 6 } }, outcome: Some(Conflict { conflict: Occupied { path: "old.txt", now: Unreadable { detail: "No such file or directory (os error 2)" } } }) }, RestoreItem { path: "newdir/x.txt", change: Created, target: Absent, before: Read { version: File { sha256: "73cb3858a687a8494ca3323053016282f3dad39d42cf62ca4e79dda2aac7d9ac", size: 2 } }, outcome: Some(Untouched { detail: "同批有冲突，整批暂缓" }) }, RestoreItem { path: "newdir", change: Created, target: Absent, before: Read { version: Directory }, outcome: Some(Untouched { detail: "同批有冲突，整批暂缓" }) }, RestoreItem { path: "made.txt", change: Created, target: Absent, before: Read { version: File { sha256: "9ccbd3f1b19a1cdfd8d7c6ae48e9e822e2345f5be1a6187b19e41486c6941004", size: 5 } }, outcome: Some(Untouched { detail: "同批有冲突，整批暂缓" }) }] }
+  left: Held
+ right: Restored
+
+---- restore::tests::the_next_turn_after_a_restore_tells_the_provider_what_was_restored stdout ----
+
+thread 'restore::tests::the_next_turn_after_a_restore_tells_the_provider_what_was_restored' (442670558) panicked at apps/desktop/src-tauri/src/restore/tests.rs:878:9:
+made.txt in Note from durio (not from the user): since the previous turn the user rejected changes, and durio restored these paths in the workspace to their checkpoint versions from before the change:
+- a.txt: restored to its content before the change
+Anything earlier in this conversation about their contents is out of date; read them again before relying on them.
+
+---- review::tests::a_settled_batch_shows_what_was_created_modified_deleted_and_renamed_against_its_baseline stdout ----
+
+thread 'review::tests::a_settled_batch_shows_what_was_created_modified_deleted_and_renamed_against_its_baseline' (442671276) panicked at apps/desktop/src-tauri/src/review/tests.rs:316:9:
+assertion `left == right` failed: nothing changed after the batch: ReviewFile { path: "gone.txt", change: Deleted, baseline: File { sha256: "abc6fd595fc079d3114d4b71a4d84b1d1d0f79df1e70f8813212f2a65d8916df", size: 4 }, result: Some(Absent), current: Unreadable { detail: "No such file or directory (os error 2)" }, sources: [], review: Pending { superseded: None } }
+  left: Unreadable { detail: "No such file or directory (os error 2)" }
+ right: Read { version: Absent }
+
+---- review::tests::accepting_the_whole_batch_takes_every_change_at_its_shown_version_or_nothing stdout ----
+
+thread 'review::tests::accepting_the_whole_batch_takes_every_change_at_its_shown_version_or_nothing' (442671791) panicked at apps/desktop/src-tauri/src/review/tests.rs:167:13:
+b.txt reads
+
+---- run_manager::tests::what_a_command_left_on_disk_becomes_its_batch_result_and_is_reviewed_by_version stdout ----
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 95682 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway status: Connected { gateway_instance_id: "01a1addc-3c88-77cb-89f2-901d168157c3", pid: 95685, protocol_version: 11, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+[durio] 执行监督器进程组 97649 收束（Run 已结束，执行监督器已收束）：OnTerminate
+
+thread 'run_manager::tests::what_a_command_left_on_disk_becomes_its_batch_result_and_is_reviewed_by_version' (442672993) panicked at apps/desktop/src-tauri/src/run_manager/tests.rs:3505:17:
+ReviewFile { path: "gone.txt", change: Deleted, baseline: File { sha256: "abc6fd595fc079d3114d4b71a4d84b1d1d0f79df1e70f8813212f2a65d8916df", size: 4 }, result: Some(Absent), current: Unreadable { detail: "No such file or directory (os error 2)" }, sources: [], review: Pending { superseded: None } }
+
+
+failures:
+    restore::tests::a_rename_out_of_a_deleted_directory_is_restored_after_the_directory
+    restore::tests::a_rename_restore_that_fails_half_way_is_reported_as_unknown
+    restore::tests::rejecting_a_whole_batch_restores_its_baseline_exactly_and_leaves_everything_else
+    restore::tests::the_next_turn_after_a_restore_tells_the_provider_what_was_restored
+    review::tests::a_settled_batch_shows_what_was_created_modified_deleted_and_renamed_against_its_baseline
+    review::tests::accepting_the_whole_batch_takes_every_change_at_its_shown_version_or_nothing
+    run_manager::tests::what_a_command_left_on_disk_becomes_its_batch_result_and_is_reviewed_by_version
+
+test result: FAILED. 32 passed; 7 failed; 0 ignored; 0 measured; 661 filtered out; finished in 6.42s
+
+error: test failed, to rerun pass `-p durio-desktop --bin durio-desktop`

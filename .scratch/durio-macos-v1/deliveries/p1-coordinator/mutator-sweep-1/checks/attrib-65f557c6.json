@@ -1,0 +1,7067 @@
+{
+ "apps/desktop/src-tauri/src/approvals.rs": {
+  "p1_lines": 170,
+  "lines_by_ticket": {
+   "57": 123,
+   "65": 40,
+   "UNMAPPED:b8f3f206 feat(jobs): let the agent ask to keep a server; revocation stops even unrecorded": 7
+  },
+  "sites": [
+   {
+    "line": 40,
+    "mutation": "== -> !=",
+    "form": "defn/resolve",
+    "commit": "62ff1f5f",
+    "ticket": "65"
+   },
+   {
+    "line": 67,
+    "mutation": "> -> >=",
+    "form": "defn/listen_port",
+    "commit": "62ff1f5f",
+    "ticket": "65"
+   },
+   {
+    "line": 67,
+    "mutation": "0 -> 1",
+    "form": "defn/listen_port",
+    "commit": "62ff1f5f",
+    "ticket": "65"
+   },
+   {
+    "line": 110,
+    "mutation": "|| -> &&",
+    "form": "defn-/overlapping",
+    "commit": "e762715d",
+    "ticket": "57"
+   },
+   {
+    "line": 122,
+    "mutation": "true -> false",
+    "form": "defn/still_same",
+    "commit": "62ff1f5f",
+    "ticket": "65"
+   },
+   {
+    "line": 125,
+    "mutation": "== -> !=",
+    "form": "defn/still_same",
+    "commit": "e762715d",
+    "ticket": "57"
+   },
+   {
+    "line": 125,
+    "mutation": "&& -> ||",
+    "form": "defn/still_same",
+    "commit": "e762715d",
+    "ticket": "57"
+   },
+   {
+    "line": 125,
+    "mutation": "== -> !=",
+    "form": "defn/still_same",
+    "commit": "e762715d",
+    "ticket": "57"
+   },
+   {
+    "line": 132,
+    "mutation": "== -> !=",
+    "form": "defn/covered",
+    "commit": "b8f3f206",
+    "ticket": "UNMAPPED:b8f3f206 feat(jobs): let the agent ask to keep a server; revocation stops even unrecorded"
+   },
+   {
+    "line": 133,
+    "mutation": "false -> true",
+    "form": "defn/covered",
+    "commit": "b8f3f206",
+    "ticket": "UNMAPPED:b8f3f206 feat(jobs): let the agent ask to keep a server; revocation stops even unrecorded"
+   },
+   {
+    "line": 135,
+    "mutation": "== -> !=",
+    "form": "defn/covered",
+    "commit": "62ff1f5f",
+    "ticket": "65"
+   },
+   {
+    "line": 139,
+    "mutation": "|| -> &&",
+    "form": "defn/covered",
+    "commit": "e762715d",
+    "ticket": "57"
+   },
+   {
+    "line": 139,
+    "mutation": "== -> !=",
+    "form": "defn/covered",
+    "commit": "e762715d",
+    "ticket": "57"
+   },
+   {
+    "line": 139,
+    "mutation": "&& -> ||",
+    "form": "defn/covered",
+    "commit": "e762715d",
+    "ticket": "57"
+   },
+   {
+    "line": 166,
+    "mutation": "!= -> ==",
+    "form": "defn/rule_problem",
+    "commit": "e762715d",
+    "ticket": "57"
+   }
+  ]
+ },
+ "apps/desktop/src-tauri/src/baseline.rs": {
+  "p1_lines": 321,
+  "lines_by_ticket": {
+   "53": 321
+  },
+  "sites": [
+   {
+    "line": 125,
+    "mutation": "delete !",
+    "form": "defn-/directory",
+    "commit": "b5510963",
+    "ticket": "53"
+   },
+   {
+    "line": 179,
+    "mutation": "> -> >=",
+    "form": "defn-/file",
+    "commit": "b5510963",
+    "ticket": "53"
+   },
+   {
+    "line": 193,
+    "mutation": "&& -> ||",
+    "form": "defn-/file",
+    "commit": "b5510963",
+    "ticket": "53"
+   },
+   {
+    "line": 194,
+    "mutation": "&& -> ||",
+    "form": "defn-/file",
+    "commit": "b5510963",
+    "ticket": "53"
+   },
+   {
+    "line": 194,
+    "mutation": "== -> !=",
+    "form": "defn-/file",
+    "commit": "b5510963",
+    "ticket": "53"
+   },
+   {
+    "line": 195,
+    "mutation": "delete !",
+    "form": "defn-/file",
+    "commit": "b5510963",
+    "ticket": "53"
+   },
+   {
+    "line": 212,
+    "mutation": "delete !",
+    "form": "defn-/symlink",
+    "commit": "b5510963",
+    "ticket": "53"
+   },
+   {
+    "line": 225,
+    "mutation": "!= -> ==",
+    "form": "defn-/holds_secret",
+    "commit": "b5510963",
+    "ticket": "53"
+   },
+   {
+    "line": 232,
+    "mutation": "* -> /",
+    "form": "defn-/push",
+    "commit": "b5510963",
+    "ticket": "53"
+   },
+   {
+    "line": 232,
+    "mutation": "+ -> -",
+    "form": "defn-/push",
+    "commit": "b5510963",
+    "ticket": "53"
+   },
+   {
+    "line": 244,
+    "mutation": "== -> !=",
+    "form": "defn-/vanished_or_unreadable",
+    "commit": "b5510963",
+    "ticket": "53"
+   },
+   {
+    "line": 264,
+    "mutation": "delete !",
+    "form": "defn-/exclusion",
+    "commit": "b5510963",
+    "ticket": "53"
+   },
+   {
+    "line": 291,
+    "mutation": "== -> !=",
+    "form": "defn-/same_version",
+    "commit": "b5510963",
+    "ticket": "53"
+   },
+   {
+    "line": 292,
+    "mutation": "&& -> ||",
+    "form": "defn-/same_version",
+    "commit": "b5510963",
+    "ticket": "53"
+   },
+   {
+    "line": 292,
+    "mutation": "== -> !=",
+    "form": "defn-/same_version",
+    "commit": "b5510963",
+    "ticket": "53"
+   },
+   {
+    "line": 293,
+    "mutation": "&& -> ||",
+    "form": "defn-/same_version",
+    "commit": "b5510963",
+    "ticket": "53"
+   },
+   {
+    "line": 293,
+    "mutation": "== -> !=",
+    "form": "defn-/same_version",
+    "commit": "b5510963",
+    "ticket": "53"
+   }
+  ]
+ },
+ "apps/desktop/src-tauri/src/blob_store.rs": {
+  "p1_lines": 15,
+  "lines_by_ticket": {
+   "53": 14,
+   "50": 1
+  },
+  "sites": [
+   {
+    "line": 126,
+    "mutation": "!= -> ==",
+    "form": "defn/get_verified",
+    "commit": "b5510963",
+    "ticket": "53"
+   }
+  ]
+ },
+ "apps/desktop/src-tauri/src/buffers.rs": {
+  "p1_lines": 220,
+  "lines_by_ticket": {
+   "51": 220
+  },
+  "sites": [
+   {
+    "line": 133,
+    "mutation": "delete !",
+    "form": "defn/answer",
+    "commit": "5a57ba8f",
+    "ticket": "51"
+   },
+   {
+    "line": 140,
+    "mutation": "delete !",
+    "form": "defn/answer",
+    "commit": "5a57ba8f",
+    "ticket": "51"
+   },
+   {
+    "line": 205,
+    "mutation": "false -> true",
+    "form": "defn-/recovered",
+    "commit": "5a57ba8f",
+    "ticket": "51"
+   }
+  ]
+ },
+ "apps/desktop/src-tauri/src/editor.rs": {
+  "p1_lines": 620,
+  "lines_by_ticket": {
+   "50": 418,
+   "52": 11,
+   "51": 191
+  },
+  "sites": [
+   {
+    "line": 178,
+    "mutation": "!= -> ==",
+    "form": "defn-/verified",
+    "commit": "4c60415c",
+    "ticket": "50"
+   },
+   {
+    "line": 197,
+    "mutation": "delete !",
+    "form": "defn-/resolve",
+    "commit": "4c60415c",
+    "ticket": "50"
+   },
+   {
+    "line": 209,
+    "mutation": "!= -> ==",
+    "form": "defn-/resolve",
+    "commit": "5a57ba8f",
+    "ticket": "51"
+   },
+   {
+    "line": 280,
+    "mutation": "== -> !=",
+    "form": "defn-/create",
+    "commit": "5a57ba8f",
+    "ticket": "51"
+   },
+   {
+    "line": 289,
+    "mutation": "false -> true",
+    "form": "defn-/create",
+    "commit": "5a57ba8f",
+    "ticket": "51"
+   },
+   {
+    "line": 333,
+    "mutation": "delete !",
+    "form": "defn/show",
+    "commit": "4c60415c",
+    "ticket": "50"
+   },
+   {
+    "line": 351,
+    "mutation": "delete !",
+    "form": "defn-/read_file",
+    "commit": "4c60415c",
+    "ticket": "50"
+   },
+   {
+    "line": 354,
+    "mutation": "> -> >=",
+    "form": "defn-/read_file",
+    "commit": "4c60415c",
+    "ticket": "50"
+   },
+   {
+    "line": 365,
+    "mutation": "false -> true",
+    "form": "defn-/editable_encoding",
+    "commit": "4c60415c",
+    "ticket": "50"
+   },
+   {
+    "line": 394,
+    "mutation": "true -> false",
+    "form": "defn-/write_in_place",
+    "commit": "4c60415c",
+    "ticket": "50"
+   },
+   {
+    "line": 395,
+    "mutation": "true -> false",
+    "form": "defn-/write_in_place",
+    "commit": "4c60415c",
+    "ticket": "50"
+   },
+   {
+    "line": 404,
+    "mutation": "true -> false",
+    "form": "defn-/write_new",
+    "commit": "5a57ba8f",
+    "ticket": "51"
+   },
+   {
+    "line": 405,
+    "mutation": "true -> false",
+    "form": "defn-/write_new",
+    "commit": "5a57ba8f",
+    "ticket": "51"
+   },
+   {
+    "line": 488,
+    "mutation": "delete !",
+    "form": "defn-/classify",
+    "commit": "4c60415c",
+    "ticket": "50"
+   },
+   {
+    "line": 488,
+    "mutation": "&& -> ||",
+    "form": "defn-/classify",
+    "commit": "4c60415c",
+    "ticket": "50"
+   },
+   {
+    "line": 488,
+    "mutation": "<= -> <",
+    "form": "defn-/classify",
+    "commit": "4c60415c",
+    "ticket": "50"
+   },
+   {
+    "line": 512,
+    "mutation": "delete !",
+    "form": "defn-/classify",
+    "commit": "4c60415c",
+    "ticket": "50"
+   },
+   {
+    "line": 526,
+    "mutation": ">= -> >",
+    "form": "defn-/image",
+    "commit": "4c60415c",
+    "ticket": "50"
+   },
+   {
+    "line": 526,
+    "mutation": "&& -> ||",
+    "form": "defn-/image",
+    "commit": "4c60415c",
+    "ticket": "50"
+   },
+   {
+    "line": 526,
+    "mutation": "&& -> ||",
+    "form": "defn-/image",
+    "commit": "4c60415c",
+    "ticket": "50"
+   },
+   {
+    "line": 526,
+    "mutation": "== -> !=",
+    "form": "defn-/image",
+    "commit": "4c60415c",
+    "ticket": "50"
+   },
+   {
+    "line": 550,
+    "mutation": "0 -> 1",
+    "form": "defn-/decode",
+    "commit": "4c60415c",
+    "ticket": "50"
+   },
+   {
+    "line": 565,
+    "mutation": "delete !",
+    "form": "defn-/from_utf16",
+    "commit": "4c60415c",
+    "ticket": "50"
+   },
+   {
+    "line": 575,
+    "mutation": "> -> >=",
+    "form": "defn-/large",
+    "commit": "4c60415c",
+    "ticket": "50"
+   },
+   {
+    "line": 578,
+    "mutation": "> -> >=",
+    "form": "defn-/large",
+    "commit": "4c60415c",
+    "ticket": "50"
+   },
+   {
+    "line": 582,
+    "mutation": "> -> >=",
+    "form": "defn-/large",
+    "commit": "4c60415c",
+    "ticket": "50"
+   },
+   {
+    "line": 589,
+    "mutation": "- -> +",
+    "form": "defn-/line_endings",
+    "commit": "4c60415c",
+    "ticket": "50"
+   },
+   {
+    "line": 590,
+    "mutation": "- -> +",
+    "form": "defn-/line_endings",
+    "commit": "4c60415c",
+    "ticket": "50"
+   },
+   {
+    "line": 591,
+    "mutation": "> -> >=",
+    "form": "defn-/line_endings",
+    "commit": "4c60415c",
+    "ticket": "50"
+   },
+   {
+    "line": 596,
+    "mutation": "> -> >=",
+    "form": "defn-/line_endings",
+    "commit": "4c60415c",
+    "ticket": "50"
+   },
+   {
+    "line": 596,
+    "mutation": "0 -> 1",
+    "form": "defn-/line_endings",
+    "commit": "4c60415c",
+    "ticket": "50"
+   },
+   {
+    "line": 596,
+    "mutation": "|| -> &&",
+    "form": "defn-/line_endings",
+    "commit": "4c60415c",
+    "ticket": "50"
+   },
+   {
+    "line": 596,
+    "mutation": "> -> >=",
+    "form": "defn-/line_endings",
+    "commit": "4c60415c",
+    "ticket": "50"
+   },
+   {
+    "line": 596,
+    "mutation": "0 -> 1",
+    "form": "defn-/line_endings",
+    "commit": "4c60415c",
+    "ticket": "50"
+   },
+   {
+    "line": 596,
+    "mutation": "&& -> ||",
+    "form": "defn-/line_endings",
+    "commit": "4c60415c",
+    "ticket": "50"
+   },
+   {
+    "line": 596,
+    "mutation": "> -> >=",
+    "form": "defn-/line_endings",
+    "commit": "4c60415c",
+    "ticket": "50"
+   },
+   {
+    "line": 596,
+    "mutation": "0 -> 1",
+    "form": "defn-/line_endings",
+    "commit": "4c60415c",
+    "ticket": "50"
+   }
+  ]
+ },
+ "apps/desktop/src-tauri/src/file_tools.rs": {
+  "p1_lines": 233,
+  "lines_by_ticket": {
+   "61": 233
+  },
+  "sites": [
+   {
+    "line": 97,
+    "mutation": "delete !",
+    "form": "defn/declared",
+    "commit": "fae5f3d4",
+    "ticket": "61"
+   },
+   {
+    "line": 146,
+    "mutation": "> -> >=",
+    "form": "defn-/write_command",
+    "commit": "fae5f3d4",
+    "ticket": "61"
+   }
+  ]
+ },
+ "apps/desktop/src-tauri/src/file_watch.rs": {
+  "p1_lines": 124,
+  "lines_by_ticket": {
+   "51": 124
+  },
+  "sites": [
+   {
+    "line": 50,
+    "mutation": "== -> !=",
+    "form": "defn/follow",
+    "commit": "5a57ba8f",
+    "ticket": "51"
+   },
+   {
+    "line": 50,
+    "mutation": "&& -> ||",
+    "form": "defn/follow",
+    "commit": "5a57ba8f",
+    "ticket": "51"
+   },
+   {
+    "line": 50,
+    "mutation": "== -> !=",
+    "form": "defn/follow",
+    "commit": "5a57ba8f",
+    "ticket": "51"
+   },
+   {
+    "line": 107,
+    "mutation": "== -> !=",
+    "form": "defn-/signal",
+    "commit": "5a57ba8f",
+    "ticket": "51"
+   }
+  ]
+ },
+ "apps/desktop/src-tauri/src/gateway.rs": {
+  "p1_lines": 31,
+  "lines_by_ticket": {
+   "59": 16,
+   "coord:gateway-shutdown-log": 9,
+   "coord:supervisor-stop-flake": 2,
+   "coord:gateway-log-flush": 4
+  },
+  "sites": [
+   {
+    "line": 244,
+    "mutation": "1 -> 0",
+    "form": "defn-/supervise",
+    "commit": "2ee85347",
+    "ticket": "coord:gateway-shutdown-log"
+   },
+   {
+    "line": 598,
+    "mutation": "false -> true",
+    "form": "defn-/terminate",
+    "commit": "a3c82d38",
+    "ticket": "59"
+   },
+   {
+    "line": 599,
+    "mutation": "true -> false",
+    "form": "defn-/terminate",
+    "commit": "a3c82d38",
+    "ticket": "59"
+   }
+  ]
+ },
+ "apps/desktop/src-tauri/src/host.rs": {
+  "p1_lines": 120,
+  "lines_by_ticket": {
+   "51": 12,
+   "50": 4,
+   "69": 11,
+   "52": 7,
+   "63": 10,
+   "62": 7,
+   "64": 15,
+   "54": 15,
+   "67": 5,
+   "coord:fix-setup-crap": 25,
+   "55": 3,
+   "UNMAPPED:34c79249 feat(dev-server): start a dev server as a terminal with its own port and confirm it is ready": 3,
+   "61": 1,
+   "65": 1,
+   "UNMAPPED:482671cc fix(terminal): wait for terminal instances to be collected before the app exits": 1
+  },
+  "sites": [
+   {
+    "line": 203,
+    "mutation": "false -> true",
+    "form": "defn/start",
+    "commit": "34c79249",
+    "ticket": "UNMAPPED:34c79249 feat(dev-server): start a dev server as a terminal with its own port and confirm it is ready"
+   },
+   {
+    "line": 238,
+    "mutation": "0 -> 1",
+    "form": "defn/start",
+    "commit": "fa5887a9",
+    "ticket": "63"
+   },
+   {
+    "line": 239,
+    "mutation": "1 -> 0",
+    "form": "defn/start",
+    "commit": "fa5887a9",
+    "ticket": "63"
+   }
+  ]
+ },
+ "apps/desktop/src-tauri/src/main.rs": {
+  "p1_lines": 495,
+  "lines_by_ticket": {
+   "57": 21,
+   "53": 2,
+   "51": 67,
+   "50": 23,
+   "61": 11,
+   "69": 45,
+   "52": 39,
+   "63": 16,
+   "62": 35,
+   "64": 62,
+   "54": 26,
+   "60": 18,
+   "67": 23,
+   "68": 29,
+   "coord:fix-setup-crap": 25,
+   "56": 1,
+   "58": 20,
+   "59": 18,
+   "UNMAPPED:a8c11147 feat(jobs): keep a run's dev server as a Background Job (ticket 66)": 7,
+   "UNMAPPED:34c79249 feat(dev-server): start a dev server as a terminal with its own port and confirm it is ready": 7
+  },
+  "sites": []
+ },
+ "apps/desktop/src-tauri/src/model_service.rs": {
+  "p1_lines": 174,
+  "lines_by_ticket": {
+   "69": 174
+  },
+  "sites": []
+ },
+ "apps/desktop/src-tauri/src/model_settings.rs": {
+  "p1_lines": 198,
+  "lines_by_ticket": {
+   "69": 198
+  },
+  "sites": [
+   {
+    "line": 149,
+    "mutation": "delete !",
+    "form": "defn-/check_base_url",
+    "commit": "5ddccae5",
+    "ticket": "69"
+   },
+   {
+    "line": 149,
+    "mutation": "|| -> &&",
+    "form": "defn-/check_base_url",
+    "commit": "5ddccae5",
+    "ticket": "69"
+   },
+   {
+    "line": 165,
+    "mutation": "== -> !=",
+    "form": "defn-/loopback",
+    "commit": "5ddccae5",
+    "ticket": "69"
+   },
+   {
+    "line": 166,
+    "mutation": "|| -> &&",
+    "form": "defn-/loopback",
+    "commit": "5ddccae5",
+    "ticket": "69"
+   },
+   {
+    "line": 181,
+    "mutation": "|| -> &&",
+    "form": "defn-/check_token",
+    "commit": "5ddccae5",
+    "ticket": "69"
+   },
+   {
+    "line": 189,
+    "mutation": "|| -> &&",
+    "form": "defn-/check_credential_name",
+    "commit": "5ddccae5",
+    "ticket": "69"
+   },
+   {
+    "line": 190,
+    "mutation": "|| -> &&",
+    "form": "defn-/check_credential_name",
+    "commit": "5ddccae5",
+    "ticket": "69"
+   },
+   {
+    "line": 190,
+    "mutation": "> -> >=",
+    "form": "defn-/check_credential_name",
+    "commit": "5ddccae5",
+    "ticket": "69"
+   },
+   {
+    "line": 190,
+    "mutation": "|| -> &&",
+    "form": "defn-/check_credential_name",
+    "commit": "5ddccae5",
+    "ticket": "69"
+   },
+   {
+    "line": 190,
+    "mutation": "delete !",
+    "form": "defn-/check_credential_name",
+    "commit": "5ddccae5",
+    "ticket": "69"
+   }
+  ]
+ },
+ "apps/desktop/src-tauri/src/project_files.rs": {
+  "p1_lines": 540,
+  "lines_by_ticket": {
+   "52": 537,
+   "67": 3
+  },
+  "sites": [
+   {
+    "line": 188,
+    "mutation": "== -> !=",
+    "form": "defn-/existing",
+    "commit": "ce7e289b",
+    "ticket": "52"
+   },
+   {
+    "line": 214,
+    "mutation": "delete !",
+    "form": "defn-/inside",
+    "commit": "ce7e289b",
+    "ticket": "52"
+   },
+   {
+    "line": 273,
+    "mutation": "== -> !=",
+    "form": "defn-/execute",
+    "commit": "ce7e289b",
+    "ticket": "52"
+   },
+   {
+    "line": 300,
+    "mutation": "true -> false",
+    "form": "defn-/create_file",
+    "commit": "ce7e289b",
+    "ticket": "52"
+   },
+   {
+    "line": 301,
+    "mutation": "true -> false",
+    "form": "defn-/create_file",
+    "commit": "ce7e289b",
+    "ticket": "52"
+   },
+   {
+    "line": 310,
+    "mutation": "delete !",
+    "form": "defn-/single_name",
+    "commit": "ce7e289b",
+    "ticket": "52"
+   },
+   {
+    "line": 340,
+    "mutation": "0 -> 1",
+    "form": "defn-/list",
+    "commit": "ce7e289b",
+    "ticket": "52"
+   },
+   {
+    "line": 345,
+    "mutation": "1 -> 0",
+    "form": "defn-/list",
+    "commit": "ce7e289b",
+    "ticket": "52"
+   },
+   {
+    "line": 348,
+    "mutation": "== -> !=",
+    "form": "defn-/list",
+    "commit": "ce7e289b",
+    "ticket": "52"
+   },
+   {
+    "line": 356,
+    "mutation": "delete !",
+    "form": "defn-/list",
+    "commit": "ce7e289b",
+    "ticket": "52"
+   },
+   {
+    "line": 371,
+    "mutation": "!= -> ==",
+    "form": "defn-/folder",
+    "commit": "c5ba33d2",
+    "ticket": "52"
+   },
+   {
+    "line": 374,
+    "mutation": "delete !",
+    "form": "defn-/folder",
+    "commit": "c5ba33d2",
+    "ticket": "52"
+   },
+   {
+    "line": 397,
+    "mutation": "false -> true",
+    "form": "defn-/visible",
+    "commit": "ce7e289b",
+    "ticket": "52"
+   },
+   {
+    "line": 398,
+    "mutation": "> -> >=",
+    "form": "defn-/visible",
+    "commit": "ce7e289b",
+    "ticket": "52"
+   },
+   {
+    "line": 398,
+    "mutation": "|| -> &&",
+    "form": "defn-/visible",
+    "commit": "ce7e289b",
+    "ticket": "52"
+   },
+   {
+    "line": 400,
+    "mutation": "+ -> -",
+    "form": "defn-/visible",
+    "commit": "ce7e289b",
+    "ticket": "52"
+   },
+   {
+    "line": 400,
+    "mutation": "1 -> 0",
+    "form": "defn-/visible",
+    "commit": "ce7e289b",
+    "ticket": "52"
+   },
+   {
+    "line": 404,
+    "mutation": "== -> !=",
+    "form": "defn-/visible",
+    "commit": "ce7e289b",
+    "ticket": "52"
+   },
+   {
+    "line": 404,
+    "mutation": "+ -> -",
+    "form": "defn-/visible",
+    "commit": "ce7e289b",
+    "ticket": "52"
+   },
+   {
+    "line": 404,
+    "mutation": "1 -> 0",
+    "form": "defn-/visible",
+    "commit": "ce7e289b",
+    "ticket": "52"
+   },
+   {
+    "line": 419,
+    "mutation": "false -> true",
+    "form": "defn-/walker",
+    "commit": "ce7e289b",
+    "ticket": "52"
+   },
+   {
+    "line": 420,
+    "mutation": "false -> true",
+    "form": "defn-/walker",
+    "commit": "ce7e289b",
+    "ticket": "52"
+   },
+   {
+    "line": 421,
+    "mutation": "false -> true",
+    "form": "defn-/walker",
+    "commit": "ce7e289b",
+    "ticket": "52"
+   },
+   {
+    "line": 422,
+    "mutation": "false -> true",
+    "form": "defn-/walker",
+    "commit": "ce7e289b",
+    "ticket": "52"
+   },
+   {
+    "line": 423,
+    "mutation": "false -> true",
+    "form": "defn-/walker",
+    "commit": "ce7e289b",
+    "ticket": "52"
+   },
+   {
+    "line": 424,
+    "mutation": "delete !",
+    "form": "defn-/walker",
+    "commit": "ce7e289b",
+    "ticket": "52"
+   },
+   {
+    "line": 425,
+    "mutation": "delete !",
+    "form": "defn-/walker",
+    "commit": "ce7e289b",
+    "ticket": "52"
+   },
+   {
+    "line": 426,
+    "mutation": "delete !",
+    "form": "defn-/walker",
+    "commit": "ce7e289b",
+    "ticket": "52"
+   },
+   {
+    "line": 430,
+    "mutation": "!= -> ==",
+    "form": "defn-/walker",
+    "commit": "ce7e289b",
+    "ticket": "52"
+   },
+   {
+    "line": 430,
+    "mutation": "&& -> ||",
+    "form": "defn-/walker",
+    "commit": "ce7e289b",
+    "ticket": "52"
+   },
+   {
+    "line": 430,
+    "mutation": "|| -> &&",
+    "form": "defn-/walker",
+    "commit": "ce7e289b",
+    "ticket": "52"
+   },
+   {
+    "line": 430,
+    "mutation": "!= -> ==",
+    "form": "defn-/walker",
+    "commit": "ce7e289b",
+    "ticket": "52"
+   },
+   {
+    "line": 430,
+    "mutation": "&& -> ||",
+    "form": "defn-/walker",
+    "commit": "ce7e289b",
+    "ticket": "52"
+   },
+   {
+    "line": 439,
+    "mutation": "false -> true",
+    "form": "defn-/files",
+    "commit": "ce7e289b",
+    "ticket": "52"
+   },
+   {
+    "line": 439,
+    "mutation": "true -> false",
+    "form": "defn-/files",
+    "commit": "ce7e289b",
+    "ticket": "52"
+   },
+   {
+    "line": 440,
+    "mutation": "> -> >=",
+    "form": "defn-/files",
+    "commit": "ce7e289b",
+    "ticket": "52"
+   },
+   {
+    "line": 449,
+    "mutation": "> -> >=",
+    "form": "defn-/files",
+    "commit": "ce7e289b",
+    "ticket": "52"
+   },
+   {
+    "line": 461,
+    "mutation": "|| -> &&",
+    "form": "defn-/is_listed_file",
+    "commit": "ce7e289b",
+    "ticket": "52"
+   },
+   {
+    "line": 497,
+    "mutation": "!= -> ==",
+    "form": "defn-/tree_order",
+    "commit": "ce7e289b",
+    "ticket": "52"
+   },
+   {
+    "line": 524,
+    "mutation": "!= -> ==",
+    "form": "defn-/chunks",
+    "commit": "ce7e289b",
+    "ticket": "52"
+   },
+   {
+    "line": 534,
+    "mutation": "&& -> ||",
+    "form": "defn-/compare_chunk",
+    "commit": "ce7e289b",
+    "ticket": "52"
+   }
+  ]
+ },
+ "apps/desktop/src-tauri/src/project_files/search.rs": {
+  "p1_lines": 232,
+  "lines_by_ticket": {
+   "52": 232
+  },
+  "sites": [
+   {
+    "line": 47,
+    "mutation": "0 -> 1",
+    "form": "defn-/run",
+    "commit": "ce7e289b",
+    "ticket": "52"
+   },
+   {
+    "line": 48,
+    "mutation": "0 -> 1",
+    "form": "defn-/run",
+    "commit": "ce7e289b",
+    "ticket": "52"
+   },
+   {
+    "line": 50,
+    "mutation": "0 -> 1",
+    "form": "defn-/run",
+    "commit": "ce7e289b",
+    "ticket": "52"
+   },
+   {
+    "line": 51,
+    "mutation": "0 -> 1",
+    "form": "defn-/run",
+    "commit": "ce7e289b",
+    "ticket": "52"
+   },
+   {
+    "line": 52,
+    "mutation": "0 -> 1",
+    "form": "defn-/run",
+    "commit": "ce7e289b",
+    "ticket": "52"
+   },
+   {
+    "line": 53,
+    "mutation": "0 -> 1",
+    "form": "defn-/run",
+    "commit": "ce7e289b",
+    "ticket": "52"
+   },
+   {
+    "line": 57,
+    "mutation": "true -> false",
+    "form": "defn-/run",
+    "commit": "ce7e289b",
+    "ticket": "52"
+   },
+   {
+    "line": 90,
+    "mutation": "delete !",
+    "form": "defn-/pattern",
+    "commit": "ce7e289b",
+    "ticket": "52"
+   },
+   {
+    "line": 125,
+    "mutation": ">= -> >",
+    "form": "defn-/reached",
+    "commit": "ce7e289b",
+    "ticket": "52"
+   },
+   {
+    "line": 127,
+    "mutation": ">= -> >",
+    "form": "defn-/reached",
+    "commit": "ce7e289b",
+    "ticket": "52"
+   },
+   {
+    "line": 129,
+    "mutation": ">= -> >",
+    "form": "defn-/reached",
+    "commit": "ce7e289b",
+    "ticket": "52"
+   },
+   {
+    "line": 137,
+    "mutation": "delete !",
+    "form": "defn-/entry",
+    "commit": "ce7e289b",
+    "ticket": "52"
+   },
+   {
+    "line": 141,
+    "mutation": "|| -> &&",
+    "form": "defn-/entry",
+    "commit": "ce7e289b",
+    "ticket": "52"
+   },
+   {
+    "line": 142,
+    "mutation": "delete !",
+    "form": "defn-/entry",
+    "commit": "ce7e289b",
+    "ticket": "52"
+   },
+   {
+    "line": 142,
+    "mutation": "|| -> &&",
+    "form": "defn-/entry",
+    "commit": "ce7e289b",
+    "ticket": "52"
+   },
+   {
+    "line": 158,
+    "mutation": "1 -> 0",
+    "form": "defn-/link",
+    "commit": "ce7e289b",
+    "ticket": "52"
+   },
+   {
+    "line": 160,
+    "mutation": "1 -> 0",
+    "form": "defn-/link",
+    "commit": "ce7e289b",
+    "ticket": "52"
+   },
+   {
+    "line": 166,
+    "mutation": "> -> >=",
+    "form": "defn-/file",
+    "commit": "ce7e289b",
+    "ticket": "52"
+   },
+   {
+    "line": 174,
+    "mutation": "1 -> 0",
+    "form": "defn-/file",
+    "commit": "ce7e289b",
+    "ticket": "52"
+   },
+   {
+    "line": 186,
+    "mutation": "1 -> 0",
+    "form": "defn-/file",
+    "commit": "ce7e289b",
+    "ticket": "52"
+   },
+   {
+    "line": 188,
+    "mutation": "1 -> 0",
+    "form": "defn-/file",
+    "commit": "ce7e289b",
+    "ticket": "52"
+   },
+   {
+    "line": 190,
+    "mutation": "delete !",
+    "form": "defn-/file",
+    "commit": "ce7e289b",
+    "ticket": "52"
+   },
+   {
+    "line": 204,
+    "mutation": "delete !",
+    "form": "defn-/scan",
+    "commit": "ce7e289b",
+    "ticket": "52"
+   },
+   {
+    "line": 205,
+    "mutation": ">= -> >",
+    "form": "defn-/scan",
+    "commit": "ce7e289b",
+    "ticket": "52"
+   },
+   {
+    "line": 208,
+    "mutation": "1 -> 0",
+    "form": "defn-/scan",
+    "commit": "ce7e289b",
+    "ticket": "52"
+   },
+   {
+    "line": 221,
+    "mutation": "+ -> -",
+    "form": "defn-/text_match",
+    "commit": "ce7e289b",
+    "ticket": "52"
+   },
+   {
+    "line": 221,
+    "mutation": "1 -> 0",
+    "form": "defn-/text_match",
+    "commit": "ce7e289b",
+    "ticket": "52"
+   },
+   {
+    "line": 222,
+    "mutation": "+ -> -",
+    "form": "defn-/text_match",
+    "commit": "ce7e289b",
+    "ticket": "52"
+   },
+   {
+    "line": 222,
+    "mutation": "1 -> 0",
+    "form": "defn-/text_match",
+    "commit": "ce7e289b",
+    "ticket": "52"
+   }
+  ]
+ },
+ "apps/desktop/src-tauri/src/relay.rs": {
+  "p1_lines": 70,
+  "lines_by_ticket": {
+   "59": 70
+  },
+  "sites": [
+   {
+    "line": 321,
+    "mutation": "delete !",
+    "form": "defn-/begin",
+    "commit": "a3c82d38",
+    "ticket": "59"
+   }
+  ]
+ },
+ "apps/desktop/src-tauri/src/restore.rs": {
+  "p1_lines": 658,
+  "lines_by_ticket": {
+   "63": 658
+  },
+  "sites": [
+   {
+    "line": 165,
+    "mutation": "== -> !=",
+    "form": "defn-/admitted",
+    "commit": "fa5887a9",
+    "ticket": "63"
+   },
+   {
+    "line": 165,
+    "mutation": "&& -> ||",
+    "form": "defn-/admitted",
+    "commit": "fa5887a9",
+    "ticket": "63"
+   },
+   {
+    "line": 165,
+    "mutation": "!= -> ==",
+    "form": "defn-/admitted",
+    "commit": "fa5887a9",
+    "ticket": "63"
+   },
+   {
+    "line": 165,
+    "mutation": "1 -> 0",
+    "form": "defn-/admitted",
+    "commit": "fa5887a9",
+    "ticket": "63"
+   },
+   {
+    "line": 166,
+    "mutation": "== -> !=",
+    "form": "defn-/admitted",
+    "commit": "fa5887a9",
+    "ticket": "63"
+   },
+   {
+    "line": 166,
+    "mutation": "&& -> ||",
+    "form": "defn-/admitted",
+    "commit": "fa5887a9",
+    "ticket": "63"
+   },
+   {
+    "line": 166,
+    "mutation": "delete !",
+    "form": "defn-/admitted",
+    "commit": "fa5887a9",
+    "ticket": "63"
+   },
+   {
+    "line": 167,
+    "mutation": "|| -> &&",
+    "form": "defn-/admitted",
+    "commit": "fa5887a9",
+    "ticket": "63"
+   },
+   {
+    "line": 245,
+    "mutation": "== -> !=",
+    "form": "defn-/selected",
+    "commit": "fa5887a9",
+    "ticket": "63"
+   },
+   {
+    "line": 252,
+    "mutation": "0 -> 1",
+    "form": "defn-/selected",
+    "commit": "fa5887a9",
+    "ticket": "63"
+   },
+   {
+    "line": 255,
+    "mutation": "== -> !=",
+    "form": "defn-/selected",
+    "commit": "fa5887a9",
+    "ticket": "63"
+   },
+   {
+    "line": 281,
+    "mutation": "|| -> &&",
+    "form": "defn-/preflight",
+    "commit": "fa5887a9",
+    "ticket": "63"
+   },
+   {
+    "line": 306,
+    "mutation": "!= -> ==",
+    "form": "defn-/check",
+    "commit": "fa5887a9",
+    "ticket": "63"
+   },
+   {
+    "line": 319,
+    "mutation": "!= -> ==",
+    "form": "defn-/check",
+    "commit": "fa5887a9",
+    "ticket": "63"
+   },
+   {
+    "line": 425,
+    "mutation": "== -> !=",
+    "form": "defn-/finish",
+    "commit": "fa5887a9",
+    "ticket": "63"
+   },
+   {
+    "line": 437,
+    "mutation": "!= -> ==",
+    "form": "defn-/write",
+    "commit": "fa5887a9",
+    "ticket": "63"
+   },
+   {
+    "line": 448,
+    "mutation": "!= -> ==",
+    "form": "defn-/write",
+    "commit": "fa5887a9",
+    "ticket": "63"
+   },
+   {
+    "line": 469,
+    "mutation": "false -> true",
+    "form": "defn-/write_order",
+    "commit": "fa5887a9",
+    "ticket": "63"
+   },
+   {
+    "line": 469,
+    "mutation": "false -> true",
+    "form": "defn-/write_order",
+    "commit": "fa5887a9",
+    "ticket": "63"
+   },
+   {
+    "line": 470,
+    "mutation": "true -> false",
+    "form": "defn-/write_order",
+    "commit": "fa5887a9",
+    "ticket": "63"
+   },
+   {
+    "line": 470,
+    "mutation": "true -> false",
+    "form": "defn-/write_order",
+    "commit": "fa5887a9",
+    "ticket": "63"
+   },
+   {
+    "line": 477,
+    "mutation": "== -> !=",
+    "form": "defn-/held",
+    "commit": "fa5887a9",
+    "ticket": "63"
+   },
+   {
+    "line": 477,
+    "mutation": "&& -> ||",
+    "form": "defn-/held",
+    "commit": "fa5887a9",
+    "ticket": "63"
+   },
+   {
+    "line": 503,
+    "mutation": "!= -> ==",
+    "form": "defn-/placement",
+    "commit": "fa5887a9",
+    "ticket": "63"
+   },
+   {
+    "line": 503,
+    "mutation": "0 -> 1",
+    "form": "defn-/placement",
+    "commit": "fa5887a9",
+    "ticket": "63"
+   },
+   {
+    "line": 504,
+    "mutation": "delete !",
+    "form": "defn-/placement",
+    "commit": "fa5887a9",
+    "ticket": "63"
+   },
+   {
+    "line": 509,
+    "mutation": "&& -> ||",
+    "form": "defn-/placement",
+    "commit": "fa5887a9",
+    "ticket": "63"
+   },
+   {
+    "line": 510,
+    "mutation": "== -> !=",
+    "form": "defn-/placement",
+    "commit": "fa5887a9",
+    "ticket": "63"
+   },
+   {
+    "line": 513,
+    "mutation": "&& -> ||",
+    "form": "defn-/placement",
+    "commit": "fa5887a9",
+    "ticket": "63"
+   },
+   {
+    "line": 513,
+    "mutation": "delete !",
+    "form": "defn-/placement",
+    "commit": "fa5887a9",
+    "ticket": "63"
+   },
+   {
+    "line": 537,
+    "mutation": "== -> !=",
+    "form": "defn-/settle_outcome",
+    "commit": "fa5887a9",
+    "ticket": "63"
+   },
+   {
+    "line": 559,
+    "mutation": "== -> !=",
+    "form": "defn-/at_target",
+    "commit": "fa5887a9",
+    "ticket": "63"
+   },
+   {
+    "line": 559,
+    "mutation": "&& -> ||",
+    "form": "defn-/at_target",
+    "commit": "fa5887a9",
+    "ticket": "63"
+   },
+   {
+    "line": 559,
+    "mutation": "== -> !=",
+    "form": "defn-/at_target",
+    "commit": "fa5887a9",
+    "ticket": "63"
+   },
+   {
+    "line": 561,
+    "mutation": "== -> !=",
+    "form": "defn-/at_target",
+    "commit": "fa5887a9",
+    "ticket": "63"
+   },
+   {
+    "line": 566,
+    "mutation": "== -> !=",
+    "form": "defn-/is_untouched",
+    "commit": "fa5887a9",
+    "ticket": "63"
+   },
+   {
+    "line": 568,
+    "mutation": "&& -> ||",
+    "form": "defn-/is_untouched",
+    "commit": "fa5887a9",
+    "ticket": "63"
+   },
+   {
+    "line": 568,
+    "mutation": "== -> !=",
+    "form": "defn-/is_untouched",
+    "commit": "fa5887a9",
+    "ticket": "63"
+   },
+   {
+    "line": 614,
+    "mutation": "+ -> -",
+    "form": "defn-/stage",
+    "commit": "fa5887a9",
+    "ticket": "63"
+   }
+  ]
+ },
+ "apps/desktop/src-tauri/src/review.rs": {
+  "p1_lines": 627,
+  "lines_by_ticket": {
+   "62": 531,
+   "63": 96
+  },
+  "sites": [
+   {
+    "line": 85,
+    "mutation": "== -> !=",
+    "form": "defn-/change",
+    "commit": "b03a0323",
+    "ticket": "62"
+   },
+   {
+    "line": 141,
+    "mutation": "delete !",
+    "form": "defn-/baseline_side",
+    "commit": "b03a0323",
+    "ticket": "62"
+   },
+   {
+    "line": 162,
+    "mutation": "delete !",
+    "form": "defn/accept",
+    "commit": "b03a0323",
+    "ticket": "62"
+   },
+   {
+    "line": 183,
+    "mutation": "== -> !=",
+    "form": "defn-/checked",
+    "commit": "6814626c",
+    "ticket": "62"
+   },
+   {
+    "line": 183,
+    "mutation": "&& -> ||",
+    "form": "defn-/checked",
+    "commit": "6814626c",
+    "ticket": "62"
+   },
+   {
+    "line": 183,
+    "mutation": "!= -> ==",
+    "form": "defn-/checked",
+    "commit": "6814626c",
+    "ticket": "62"
+   },
+   {
+    "line": 183,
+    "mutation": "1 -> 0",
+    "form": "defn-/checked",
+    "commit": "6814626c",
+    "ticket": "62"
+   },
+   {
+    "line": 184,
+    "mutation": "|| -> &&",
+    "form": "defn-/checked",
+    "commit": "6814626c",
+    "ticket": "62"
+   },
+   {
+    "line": 264,
+    "mutation": "== -> !=",
+    "form": "defn-/files",
+    "commit": "b03a0323",
+    "ticket": "62"
+   },
+   {
+    "line": 296,
+    "mutation": "== -> !=",
+    "form": "defn-/stale_files",
+    "commit": "b03a0323",
+    "ticket": "62"
+   },
+   {
+    "line": 298,
+    "mutation": "delete !",
+    "form": "defn-/stale_files",
+    "commit": "b03a0323",
+    "ticket": "62"
+   },
+   {
+    "line": 313,
+    "mutation": "!= -> ==",
+    "form": "defn-/stale_files",
+    "commit": "b03a0323",
+    "ticket": "62"
+   },
+   {
+    "line": 406,
+    "mutation": "== -> !=",
+    "form": "defn-/change_kind",
+    "commit": "b03a0323",
+    "ticket": "62"
+   },
+   {
+    "line": 424,
+    "mutation": "delete !",
+    "form": "defn-/pair_renames",
+    "commit": "b03a0323",
+    "ticket": "62"
+   },
+   {
+    "line": 440,
+    "mutation": "== -> !=",
+    "form": "defn-/unique_files",
+    "commit": "b03a0323",
+    "ticket": "62"
+   },
+   {
+    "line": 473,
+    "mutation": "!= -> ==",
+    "form": "defn-/sources",
+    "commit": "b03a0323",
+    "ticket": "62"
+   },
+   {
+    "line": 474,
+    "mutation": ">= -> >",
+    "form": "defn-/sources",
+    "commit": "fa5887a9",
+    "ticket": "63"
+   },
+   {
+    "line": 475,
+    "mutation": "|| -> &&",
+    "form": "defn-/sources",
+    "commit": "fa5887a9",
+    "ticket": "63"
+   },
+   {
+    "line": 479,
+    "mutation": "|| -> &&",
+    "form": "defn-/sources",
+    "commit": "fa5887a9",
+    "ticket": "63"
+   },
+   {
+    "line": 479,
+    "mutation": "== -> !=",
+    "form": "defn-/sources",
+    "commit": "fa5887a9",
+    "ticket": "63"
+   },
+   {
+    "line": 482,
+    "mutation": "== -> !=",
+    "form": "defn-/sources",
+    "commit": "fa5887a9",
+    "ticket": "63"
+   },
+   {
+    "line": 485,
+    "mutation": "&& -> ||",
+    "form": "defn-/sources",
+    "commit": "fa5887a9",
+    "ticket": "63"
+   },
+   {
+    "line": 497,
+    "mutation": ">= -> >",
+    "form": "defn-/latest_writer",
+    "commit": "fa5887a9",
+    "ticket": "63"
+   },
+   {
+    "line": 498,
+    "mutation": ">= -> >",
+    "form": "defn-/latest_writer",
+    "commit": "fa5887a9",
+    "ticket": "63"
+   },
+   {
+    "line": 499,
+    "mutation": ">= -> >",
+    "form": "defn-/latest_writer",
+    "commit": "fa5887a9",
+    "ticket": "63"
+   },
+   {
+    "line": 506,
+    "mutation": "== -> !=",
+    "form": "defn-/latest_writer",
+    "commit": "fa5887a9",
+    "ticket": "63"
+   },
+   {
+    "line": 523,
+    "mutation": "== -> !=",
+    "form": "defn-/review_state",
+    "commit": "fa5887a9",
+    "ticket": "63"
+   },
+   {
+    "line": 523,
+    "mutation": "&& -> ||",
+    "form": "defn-/review_state",
+    "commit": "fa5887a9",
+    "ticket": "63"
+   },
+   {
+    "line": 523,
+    "mutation": "> -> >=",
+    "form": "defn-/review_state",
+    "commit": "fa5887a9",
+    "ticket": "63"
+   },
+   {
+    "line": 577,
+    "mutation": "== -> !=",
+    "form": "defn-/object_at",
+    "commit": "b03a0323",
+    "ticket": "62"
+   },
+   {
+    "line": 583,
+    "mutation": "delete !",
+    "form": "defn-/object_at",
+    "commit": "b03a0323",
+    "ticket": "62"
+   },
+   {
+    "line": 613,
+    "mutation": "> -> >=",
+    "form": "defn-/text_side",
+    "commit": "b03a0323",
+    "ticket": "62"
+   },
+   {
+    "line": 620,
+    "mutation": "delete !",
+    "form": "defn-/text_side",
+    "commit": "b03a0323",
+    "ticket": "62"
+   }
+  ]
+ },
+ "apps/desktop/src-tauri/src/run_manager.rs": {
+  "p1_lines": 2079,
+  "lines_by_ticket": {
+   "56": 337,
+   "53": 116,
+   "62": 66,
+   "57": 308,
+   "58": 105,
+   "59": 381,
+   "61": 164,
+   "65": 164,
+   "60": 147,
+   "UNMAPPED:a8c11147 feat(jobs): keep a run's dev server as a Background Job (ticket 66)": 24,
+   "67": 104,
+   "63": 5,
+   "55": 69,
+   "51": 12,
+   "64": 13,
+   "69": 3,
+   "UNMAPPED:b8f3f206 feat(jobs): let the agent ask to keep a server; revocation stops even unrecorded": 6,
+   "coord:flakes-2": 5,
+   "UNMAPPED:bbd8ce22 refactor(runs): take the approved-access loop out of effective": 23,
+   "68": 27
+  },
+  "sites": [
+   {
+    "line": 146,
+    "mutation": "== -> !=",
+    "form": "defn-/seq_range",
+    "commit": "5d02b49b",
+    "ticket": "56"
+   },
+   {
+    "line": 316,
+    "mutation": "1 -> 0",
+    "form": "defn-/new",
+    "commit": "5d02b49b",
+    "ticket": "56"
+   },
+   {
+    "line": 318,
+    "mutation": "false -> true",
+    "form": "defn-/new",
+    "commit": "5d02b49b",
+    "ticket": "56"
+   },
+   {
+    "line": 326,
+    "mutation": "< -> <=",
+    "form": "defn-/receive",
+    "commit": "5d02b49b",
+    "ticket": "56"
+   },
+   {
+    "line": 337,
+    "mutation": "!= -> ==",
+    "form": "defn-/skip_missing",
+    "commit": "5d02b49b",
+    "ticket": "56"
+   },
+   {
+    "line": 342,
+    "mutation": "true -> false",
+    "form": "defn-/skip_missing",
+    "commit": "5d02b49b",
+    "ticket": "56"
+   },
+   {
+    "line": 344,
+    "mutation": "- -> +",
+    "form": "defn-/skip_missing",
+    "commit": "88b563b1",
+    "ticket": "56"
+   },
+   {
+    "line": 344,
+    "mutation": "1 -> 0",
+    "form": "defn-/skip_missing",
+    "commit": "88b563b1",
+    "ticket": "56"
+   },
+   {
+    "line": 351,
+    "mutation": "1 -> 0",
+    "form": "defn-/release",
+    "commit": "5d02b49b",
+    "ticket": "56"
+   },
+   {
+    "line": 358,
+    "mutation": "delete !",
+    "form": "defn-/waiting_for",
+    "commit": "88b563b1",
+    "ticket": "56"
+   },
+   {
+    "line": 366,
+    "mutation": "> -> >=",
+    "form": "defn-/missing",
+    "commit": "5d02b49b",
+    "ticket": "56"
+   },
+   {
+    "line": 367,
+    "mutation": "- -> +",
+    "form": "defn-/missing",
+    "commit": "5d02b49b",
+    "ticket": "56"
+   },
+   {
+    "line": 367,
+    "mutation": "1 -> 0",
+    "form": "defn-/missing",
+    "commit": "5d02b49b",
+    "ticket": "56"
+   },
+   {
+    "line": 369,
+    "mutation": "+ -> -",
+    "form": "defn-/missing",
+    "commit": "5d02b49b",
+    "ticket": "56"
+   },
+   {
+    "line": 369,
+    "mutation": "1 -> 0",
+    "form": "defn-/missing",
+    "commit": "5d02b49b",
+    "ticket": "56"
+   },
+   {
+    "line": 375,
+    "mutation": "true -> false",
+    "form": "defn-/stop_acks",
+    "commit": "5d02b49b",
+    "ticket": "56"
+   },
+   {
+    "line": 379,
+    "mutation": "delete !",
+    "form": "defn-/acked",
+    "commit": "5d02b49b",
+    "ticket": "56"
+   },
+   {
+    "line": 379,
+    "mutation": "&& -> ||",
+    "form": "defn-/acked",
+    "commit": "5d02b49b",
+    "ticket": "56"
+   },
+   {
+    "line": 379,
+    "mutation": "> -> >=",
+    "form": "defn-/acked",
+    "commit": "5d02b49b",
+    "ticket": "56"
+   },
+   {
+    "line": 379,
+    "mutation": "1 -> 0",
+    "form": "defn-/acked",
+    "commit": "5d02b49b",
+    "ticket": "56"
+   },
+   {
+    "line": 379,
+    "mutation": "- -> +",
+    "form": "defn-/acked",
+    "commit": "5d02b49b",
+    "ticket": "56"
+   },
+   {
+    "line": 379,
+    "mutation": "1 -> 0",
+    "form": "defn-/acked",
+    "commit": "5d02b49b",
+    "ticket": "56"
+   },
+   {
+    "line": 436,
+    "mutation": "0 -> 1",
+    "form": "defn-/drop",
+    "commit": "b03a0323",
+    "ticket": "62"
+   },
+   {
+    "line": 748,
+    "mutation": "|| -> &&",
+    "form": "defn/start_run",
+    "commit": "8b4fb4e3",
+    "ticket": "60"
+   },
+   {
+    "line": 748,
+    "mutation": "> -> >=",
+    "form": "defn/start_run",
+    "commit": "8b4fb4e3",
+    "ticket": "60"
+   },
+   {
+    "line": 773,
+    "mutation": "true -> false",
+    "form": "defn-/receipted",
+    "commit": "5d02b49b",
+    "ticket": "56"
+   },
+   {
+    "line": 878,
+    "mutation": "false -> true",
+    "form": "defn-/accept_new",
+    "commit": "5d02b49b",
+    "ticket": "56"
+   },
+   {
+    "line": 959,
+    "mutation": "delete !",
+    "form": "defn-/prior_turn",
+    "commit": "8b4fb4e3",
+    "ticket": "60"
+   },
+   {
+    "line": 1011,
+    "mutation": "true -> false",
+    "form": "defn/answer_approval",
+    "commit": "b8f3f206",
+    "ticket": "UNMAPPED:b8f3f206 feat(jobs): let the agent ask to keep a server; revocation stops even unrecorded"
+   },
+   {
+    "line": 1011,
+    "mutation": "&& -> ||",
+    "form": "defn/answer_approval",
+    "commit": "b8f3f206",
+    "ticket": "UNMAPPED:b8f3f206 feat(jobs): let the agent ask to keep a server; revocation stops even unrecorded"
+   },
+   {
+    "line": 1020,
+    "mutation": "0 -> 1",
+    "form": "defn/answer_approval",
+    "commit": "e762715d",
+    "ticket": "57"
+   },
+   {
+    "line": 1051,
+    "mutation": "delete !",
+    "form": "defn/stop_run",
+    "commit": "a3c82d38",
+    "ticket": "59"
+   },
+   {
+    "line": 1082,
+    "mutation": "0 -> 1",
+    "form": "defn-/begin_stop",
+    "commit": "13d1c63b",
+    "ticket": "59"
+   },
+   {
+    "line": 1082,
+    "mutation": "== -> !=",
+    "form": "defn-/begin_stop",
+    "commit": "13d1c63b",
+    "ticket": "59"
+   },
+   {
+    "line": 1128,
+    "mutation": "delete !",
+    "form": "defn-/end_unconfirmed_stop",
+    "commit": "a3c82d38",
+    "ticket": "59"
+   },
+   {
+    "line": 1154,
+    "mutation": "0 -> 1",
+    "form": "defn/revoke_approval",
+    "commit": "a3c82d38",
+    "ticket": "59"
+   },
+   {
+    "line": 1154,
+    "mutation": "== -> !=",
+    "form": "defn/revoke_approval",
+    "commit": "a3c82d38",
+    "ticket": "59"
+   },
+   {
+    "line": 1169,
+    "mutation": "1 -> 0",
+    "form": "defn/revoke_approval",
+    "commit": "a3c82d38",
+    "ticket": "59"
+   },
+   {
+    "line": 1185,
+    "mutation": "0 -> 1",
+    "form": "defn/remove_workspace_rule",
+    "commit": "a3c82d38",
+    "ticket": "59"
+   },
+   {
+    "line": 1216,
+    "mutation": "&& -> ||",
+    "form": "defn-/still_running",
+    "commit": "a8c11147",
+    "ticket": "UNMAPPED:a8c11147 feat(jobs): keep a run's dev server as a Background Job (ticket 66)"
+   },
+   {
+    "line": 1216,
+    "mutation": "delete !",
+    "form": "defn-/still_running",
+    "commit": "a8c11147",
+    "ticket": "UNMAPPED:a8c11147 feat(jobs): keep a run's dev server as a Background Job (ticket 66)"
+   },
+   {
+    "line": 1217,
+    "mutation": "&& -> ||",
+    "form": "defn-/still_running",
+    "commit": "a8c11147",
+    "ticket": "UNMAPPED:a8c11147 feat(jobs): keep a run's dev server as a Background Job (ticket 66)"
+   },
+   {
+    "line": 1217,
+    "mutation": "delete !",
+    "form": "defn-/still_running",
+    "commit": "a8c11147",
+    "ticket": "UNMAPPED:a8c11147 feat(jobs): keep a run's dev server as a Background Job (ticket 66)"
+   },
+   {
+    "line": 1219,
+    "mutation": "true -> false",
+    "form": "defn-/still_running",
+    "commit": "a8c11147",
+    "ticket": "UNMAPPED:a8c11147 feat(jobs): keep a run's dev server as a Background Job (ticket 66)"
+   },
+   {
+    "line": 1220,
+    "mutation": "false -> true",
+    "form": "defn-/still_running",
+    "commit": "a8c11147",
+    "ticket": "UNMAPPED:a8c11147 feat(jobs): keep a run's dev server as a Background Job (ticket 66)"
+   },
+   {
+    "line": 1278,
+    "mutation": "== -> !=",
+    "form": "defn/context_content",
+    "commit": "8b4fb4e3",
+    "ticket": "60"
+   },
+   {
+    "line": 1285,
+    "mutation": "== -> !=",
+    "form": "defn/context_content",
+    "commit": "8b4fb4e3",
+    "ticket": "60"
+   },
+   {
+    "line": 1503,
+    "mutation": "true -> false",
+    "form": "defn-/event_fault",
+    "commit": "5d02b49b",
+    "ticket": "56"
+   },
+   {
+    "line": 1505,
+    "mutation": "false -> true",
+    "form": "defn-/event_fault",
+    "commit": "5d02b49b",
+    "ticket": "56"
+   },
+   {
+    "line": 1620,
+    "mutation": "> -> >=",
+    "form": "defn-/receive_tool",
+    "commit": "fae5f3d4",
+    "ticket": "61"
+   },
+   {
+    "line": 1620,
+    "mutation": "0 -> 1",
+    "form": "defn-/receive_tool",
+    "commit": "fae5f3d4",
+    "ticket": "61"
+   },
+   {
+    "line": 1624,
+    "mutation": "true -> false",
+    "form": "defn-/receive_tool",
+    "commit": "fae5f3d4",
+    "ticket": "61"
+   },
+   {
+    "line": 1626,
+    "mutation": "false -> true",
+    "form": "defn-/receive_tool",
+    "commit": "fae5f3d4",
+    "ticket": "61"
+   },
+   {
+    "line": 1632,
+    "mutation": "true -> false",
+    "form": "defn-/receive_tool",
+    "commit": "fae5f3d4",
+    "ticket": "61"
+   },
+   {
+    "line": 1633,
+    "mutation": "false -> true",
+    "form": "defn-/receive_tool",
+    "commit": "fae5f3d4",
+    "ticket": "61"
+   },
+   {
+    "line": 1768,
+    "mutation": "0 -> 1",
+    "form": "defn-/release",
+    "commit": "a3c82d38",
+    "ticket": "59"
+   },
+   {
+    "line": 1768,
+    "mutation": "== -> !=",
+    "form": "defn-/release",
+    "commit": "a3c82d38",
+    "ticket": "59"
+   },
+   {
+    "line": 1768,
+    "mutation": "&& -> ||",
+    "form": "defn-/release",
+    "commit": "a3c82d38",
+    "ticket": "59"
+   },
+   {
+    "line": 1776,
+    "mutation": "== -> !=",
+    "form": "defn-/release",
+    "commit": "a3c82d38",
+    "ticket": "59"
+   },
+   {
+    "line": 1776,
+    "mutation": "0 -> 1",
+    "form": "defn-/release",
+    "commit": "a3c82d38",
+    "ticket": "59"
+   },
+   {
+    "line": 1781,
+    "mutation": "+ -> -",
+    "form": "defn-/release",
+    "commit": "a3c82d38",
+    "ticket": "59"
+   },
+   {
+    "line": 1781,
+    "mutation": "+ -> -",
+    "form": "defn-/release",
+    "commit": "a3c82d38",
+    "ticket": "59"
+   },
+   {
+    "line": 1988,
+    "mutation": "0 -> 1",
+    "form": "defn-/authorize_tool",
+    "commit": "f05d322b",
+    "ticket": "55"
+   },
+   {
+    "line": 2019,
+    "mutation": "delete !",
+    "form": "defn-/authorize_tool",
+    "commit": "e762715d",
+    "ticket": "57"
+   },
+   {
+    "line": 2020,
+    "mutation": "|| -> &&",
+    "form": "defn-/authorize_tool",
+    "commit": "e762715d",
+    "ticket": "57"
+   },
+   {
+    "line": 2020,
+    "mutation": "delete !",
+    "form": "defn-/authorize_tool",
+    "commit": "e762715d",
+    "ticket": "57"
+   },
+   {
+    "line": 2030,
+    "mutation": "== -> !=",
+    "form": "defn-/authorize_tool",
+    "commit": "62ff1f5f",
+    "ticket": "65"
+   },
+   {
+    "line": 2108,
+    "mutation": "delete !",
+    "form": "defn-/approve_access",
+    "commit": "e762715d",
+    "ticket": "57"
+   },
+   {
+    "line": 2111,
+    "mutation": "delete !",
+    "form": "defn-/approve_access",
+    "commit": "9d35ab40",
+    "ticket": "65"
+   },
+   {
+    "line": 2127,
+    "mutation": "+ -> -",
+    "form": "defn-/ask_user",
+    "commit": "e762715d",
+    "ticket": "57"
+   },
+   {
+    "line": 2154,
+    "mutation": "+ -> -",
+    "form": "defn-/await_decision",
+    "commit": "e762715d",
+    "ticket": "57"
+   },
+   {
+    "line": 2160,
+    "mutation": "0 -> 1",
+    "form": "defn-/await_decision",
+    "commit": "e762715d",
+    "ticket": "57"
+   },
+   {
+    "line": 2175,
+    "mutation": "0 -> 1",
+    "form": "defn-/await_decision",
+    "commit": "e762715d",
+    "ticket": "57"
+   },
+   {
+    "line": 2176,
+    "mutation": "0 -> 1",
+    "form": "defn-/await_decision",
+    "commit": "e762715d",
+    "ticket": "57"
+   },
+   {
+    "line": 2189,
+    "mutation": "0 -> 1",
+    "form": "defn-/decision",
+    "commit": "11dc5e27",
+    "ticket": "57"
+   },
+   {
+    "line": 2242,
+    "mutation": "!= -> ==",
+    "form": "defn-/execution_basis",
+    "commit": "14e5c6ea",
+    "ticket": "55"
+   },
+   {
+    "line": 2296,
+    "mutation": "0 -> 1",
+    "form": "defn-/open_batch",
+    "commit": "b5510963",
+    "ticket": "53"
+   },
+   {
+    "line": 2423,
+    "mutation": "delete !",
+    "form": "defn-/halted",
+    "commit": "a3c82d38",
+    "ticket": "59"
+   },
+   {
+    "line": 2426,
+    "mutation": "0 -> 1",
+    "form": "defn-/halted",
+    "commit": "1debd1c2",
+    "ticket": "58"
+   },
+   {
+    "line": 2463,
+    "mutation": "0 -> 1",
+    "form": "defn-/dispatch_with",
+    "commit": "1debd1c2",
+    "ticket": "58"
+   },
+   {
+    "line": 2642,
+    "mutation": "0 -> 1",
+    "form": "defn-/finish_tool",
+    "commit": "62ff1f5f",
+    "ticket": "65"
+   },
+   {
+    "line": 2660,
+    "mutation": "0 -> 1",
+    "form": "defn-/hold_if_unsettled",
+    "commit": "c8280db7",
+    "ticket": "59"
+   },
+   {
+    "line": 2663,
+    "mutation": "delete !",
+    "form": "defn-/hold_if_unsettled",
+    "commit": "a3c82d38",
+    "ticket": "59"
+   },
+   {
+    "line": 2678,
+    "mutation": "delete !",
+    "form": "defn-/hold_until_settled",
+    "commit": "a3c82d38",
+    "ticket": "59"
+   },
+   {
+    "line": 2864,
+    "mutation": "delete !",
+    "form": "defn-/owns_output",
+    "commit": "fae5f3d4",
+    "ticket": "61"
+   },
+   {
+    "line": 2864,
+    "mutation": "== -> !=",
+    "form": "defn-/owns_output",
+    "commit": "fae5f3d4",
+    "ticket": "61"
+   },
+   {
+    "line": 2972,
+    "mutation": "!= -> ==",
+    "form": "defn-/approved_access",
+    "commit": "bbd8ce22",
+    "ticket": "UNMAPPED:bbd8ce22 refactor(runs): take the approved-access loop out of effective"
+   },
+   {
+    "line": 2972,
+    "mutation": "&& -> ||",
+    "form": "defn-/approved_access",
+    "commit": "bbd8ce22",
+    "ticket": "UNMAPPED:bbd8ce22 refactor(runs): take the approved-access loop out of effective"
+   }
+  ]
+ },
+ "apps/desktop/src-tauri/src/run_manager/files.rs": {
+  "p1_lines": 392,
+  "lines_by_ticket": {
+   "61": 391,
+   "65": 1
+  },
+  "sites": [
+   {
+    "line": 54,
+    "mutation": "false -> true",
+    "form": "defn-/take_step",
+    "commit": "fae5f3d4",
+    "ticket": "61"
+   },
+   {
+    "line": 56,
+    "mutation": "|| -> &&",
+    "form": "defn-/take_step",
+    "commit": "fae5f3d4",
+    "ticket": "61"
+   },
+   {
+    "line": 56,
+    "mutation": "!= -> ==",
+    "form": "defn-/take_step",
+    "commit": "fae5f3d4",
+    "ticket": "61"
+   },
+   {
+    "line": 56,
+    "mutation": "+ -> -",
+    "form": "defn-/take_step",
+    "commit": "fae5f3d4",
+    "ticket": "61"
+   },
+   {
+    "line": 56,
+    "mutation": "1 -> 0",
+    "form": "defn-/take_step",
+    "commit": "fae5f3d4",
+    "ticket": "61"
+   },
+   {
+    "line": 57,
+    "mutation": "false -> true",
+    "form": "defn-/take_step",
+    "commit": "fae5f3d4",
+    "ticket": "61"
+   },
+   {
+    "line": 62,
+    "mutation": "true -> false",
+    "form": "defn-/take_step",
+    "commit": "fae5f3d4",
+    "ticket": "61"
+   },
+   {
+    "line": 63,
+    "mutation": "true -> false",
+    "form": "defn-/take_step",
+    "commit": "fae5f3d4",
+    "ticket": "61"
+   },
+   {
+    "line": 102,
+    "mutation": "== -> !=",
+    "form": "defn-/drop",
+    "commit": "fae5f3d4",
+    "ticket": "61"
+   },
+   {
+    "line": 194,
+    "mutation": "true -> false",
+    "form": "defn-/track_file_call",
+    "commit": "fae5f3d4",
+    "ticket": "61"
+   },
+   {
+    "line": 278,
+    "mutation": "0 -> 1",
+    "form": "defn-/buffer_gate",
+    "commit": "fae5f3d4",
+    "ticket": "61"
+   },
+   {
+    "line": 279,
+    "mutation": "0 -> 1",
+    "form": "defn-/buffer_gate",
+    "commit": "fae5f3d4",
+    "ticket": "61"
+   },
+   {
+    "line": 309,
+    "mutation": "0 -> 1",
+    "form": "defn-/remember_read",
+    "commit": "fae5f3d4",
+    "ticket": "61"
+   },
+   {
+    "line": 313,
+    "mutation": "&& -> ||",
+    "form": "defn-/remember_read",
+    "commit": "fae5f3d4",
+    "ticket": "61"
+   },
+   {
+    "line": 329,
+    "mutation": "delete !",
+    "form": "defn-/hand_back",
+    "commit": "fae5f3d4",
+    "ticket": "61"
+   },
+   {
+    "line": 330,
+    "mutation": "delete !",
+    "form": "defn-/hand_back",
+    "commit": "fae5f3d4",
+    "ticket": "61"
+   },
+   {
+    "line": 334,
+    "mutation": "0 -> 1",
+    "form": "defn-/hand_back",
+    "commit": "fae5f3d4",
+    "ticket": "61"
+   },
+   {
+    "line": 342,
+    "mutation": "false -> true",
+    "form": "defn-/hand_back",
+    "commit": "fae5f3d4",
+    "ticket": "61"
+   },
+   {
+    "line": 354,
+    "mutation": "0 -> 1",
+    "form": "defn-/end_waiting_file_calls",
+    "commit": "fae5f3d4",
+    "ticket": "61"
+   },
+   {
+    "line": 354,
+    "mutation": "== -> !=",
+    "form": "defn-/end_waiting_file_calls",
+    "commit": "fae5f3d4",
+    "ticket": "61"
+   },
+   {
+    "line": 354,
+    "mutation": "&& -> ||",
+    "form": "defn-/end_waiting_file_calls",
+    "commit": "fae5f3d4",
+    "ticket": "61"
+   },
+   {
+    "line": 354,
+    "mutation": "delete !",
+    "form": "defn-/end_waiting_file_calls",
+    "commit": "fae5f3d4",
+    "ticket": "61"
+   }
+  ]
+ },
+ "apps/desktop/src-tauri/src/run_manager/pause.rs": {
+  "p1_lines": 328,
+  "lines_by_ticket": {
+   "58": 310,
+   "59": 7,
+   "61": 11
+  },
+  "sites": [
+   {
+    "line": 34,
+    "mutation": "true -> false",
+    "form": "defn-/new",
+    "commit": "1debd1c2",
+    "ticket": "58"
+   },
+   {
+    "line": 43,
+    "mutation": "false -> true",
+    "form": "defn-/drop",
+    "commit": "1debd1c2",
+    "ticket": "58"
+   },
+   {
+    "line": 82,
+    "mutation": "|| -> &&",
+    "form": "defn/pause_run",
+    "commit": "1debd1c2",
+    "ticket": "58"
+   },
+   {
+    "line": 82,
+    "mutation": "> -> >=",
+    "form": "defn/pause_run",
+    "commit": "1debd1c2",
+    "ticket": "58"
+   },
+   {
+    "line": 137,
+    "mutation": "== -> !=",
+    "form": "defn/resume_run",
+    "commit": "1debd1c2",
+    "ticket": "58"
+   },
+   {
+    "line": 140,
+    "mutation": "!= -> ==",
+    "form": "defn/resume_run",
+    "commit": "1debd1c2",
+    "ticket": "58"
+   },
+   {
+    "line": 192,
+    "mutation": "delete !",
+    "form": "defn-/finish_resume",
+    "commit": "1debd1c2",
+    "ticket": "58"
+   },
+   {
+    "line": 209,
+    "mutation": "delete !",
+    "form": "defn-/not_running",
+    "commit": "1debd1c2",
+    "ticket": "58"
+   },
+   {
+    "line": 218,
+    "mutation": "&& -> ||",
+    "form": "defn-/pause_holds",
+    "commit": "1debd1c2",
+    "ticket": "58"
+   },
+   {
+    "line": 225,
+    "mutation": "delete !",
+    "form": "defn-/until_resumed",
+    "commit": "1debd1c2",
+    "ticket": "58"
+   },
+   {
+    "line": 225,
+    "mutation": "0 -> 1",
+    "form": "defn-/until_resumed",
+    "commit": "1debd1c2",
+    "ticket": "58"
+   },
+   {
+    "line": 236,
+    "mutation": "delete !",
+    "form": "defn-/until_result_may_go",
+    "commit": "fae5f3d4",
+    "ticket": "61"
+   },
+   {
+    "line": 236,
+    "mutation": "0 -> 1",
+    "form": "defn-/until_result_may_go",
+    "commit": "fae5f3d4",
+    "ticket": "61"
+   },
+   {
+    "line": 240,
+    "mutation": "0 -> 1",
+    "form": "defn-/until_result_may_go",
+    "commit": "43102f74",
+    "ticket": "61"
+   },
+   {
+    "line": 272,
+    "mutation": "delete !",
+    "form": "defn-/watch_pause",
+    "commit": "1debd1c2",
+    "ticket": "58"
+   },
+   {
+    "line": 283,
+    "mutation": "== -> !=",
+    "form": "defn-/settle_pause",
+    "commit": "1debd1c2",
+    "ticket": "58"
+   },
+   {
+    "line": 284,
+    "mutation": "delete !",
+    "form": "defn-/settle_pause",
+    "commit": "1debd1c2",
+    "ticket": "58"
+   },
+   {
+    "line": 285,
+    "mutation": "true -> false",
+    "form": "defn-/settle_pause",
+    "commit": "1debd1c2",
+    "ticket": "58"
+   },
+   {
+    "line": 287,
+    "mutation": "delete !",
+    "form": "defn-/settle_pause",
+    "commit": "1debd1c2",
+    "ticket": "58"
+   },
+   {
+    "line": 288,
+    "mutation": "false -> true",
+    "form": "defn-/settle_pause",
+    "commit": "1debd1c2",
+    "ticket": "58"
+   },
+   {
+    "line": 293,
+    "mutation": "true -> false",
+    "form": "defn-/settle_pause",
+    "commit": "1debd1c2",
+    "ticket": "58"
+   },
+   {
+    "line": 299,
+    "mutation": "0 -> 1",
+    "form": "defn-/at_boundary",
+    "commit": "1debd1c2",
+    "ticket": "58"
+   },
+   {
+    "line": 299,
+    "mutation": "== -> !=",
+    "form": "defn-/at_boundary",
+    "commit": "1debd1c2",
+    "ticket": "58"
+   },
+   {
+    "line": 300,
+    "mutation": "&& -> ||",
+    "form": "defn-/at_boundary",
+    "commit": "1debd1c2",
+    "ticket": "58"
+   }
+  ]
+ },
+ "apps/desktop/src-tauri/src/run_manager/services.rs": {
+  "p1_lines": 411,
+  "lines_by_ticket": {
+   "65": 285,
+   "UNMAPPED:b8f3f206 feat(jobs): let the agent ask to keep a server; revocation stops even unrecorded": 126
+  },
+  "sites": [
+   {
+    "line": 51,
+    "mutation": "delete !",
+    "form": "defn-/writes",
+    "commit": "62ff1f5f",
+    "ticket": "65"
+   },
+   {
+    "line": 78,
+    "mutation": "== -> !=",
+    "form": "defn-/declared",
+    "commit": "b8f3f206",
+    "ticket": "UNMAPPED:b8f3f206 feat(jobs): let the agent ask to keep a server; revocation stops even unrecorded"
+   },
+   {
+    "line": 79,
+    "mutation": "&& -> ||",
+    "form": "defn-/declared",
+    "commit": "b8f3f206",
+    "ticket": "UNMAPPED:b8f3f206 feat(jobs): let the agent ask to keep a server; revocation stops even unrecorded"
+   },
+   {
+    "line": 92,
+    "mutation": "0 -> 1",
+    "form": "defn-/keep_approved",
+    "commit": "b8f3f206",
+    "ticket": "UNMAPPED:b8f3f206 feat(jobs): let the agent ask to keep a server; revocation stops even unrecorded"
+   },
+   {
+    "line": 119,
+    "mutation": "== -> !=",
+    "form": "defn-/keep_approval",
+    "commit": "b8f3f206",
+    "ticket": "UNMAPPED:b8f3f206 feat(jobs): let the agent ask to keep a server; revocation stops even unrecorded"
+   },
+   {
+    "line": 213,
+    "mutation": "0 -> 1",
+    "form": "defn-/run_service_tool",
+    "commit": "62ff1f5f",
+    "ticket": "65"
+   },
+   {
+    "line": 259,
+    "mutation": "0 -> 1",
+    "form": "defn-/start_service",
+    "commit": "62ff1f5f",
+    "ticket": "65"
+   },
+   {
+    "line": 264,
+    "mutation": "0 -> 1",
+    "form": "defn-/start_service",
+    "commit": "62ff1f5f",
+    "ticket": "65"
+   },
+   {
+    "line": 304,
+    "mutation": "true -> false",
+    "form": "defn-/answer_instance",
+    "commit": "62ff1f5f",
+    "ticket": "65"
+   },
+   {
+    "line": 305,
+    "mutation": "false -> true",
+    "form": "defn-/answer_instance",
+    "commit": "62ff1f5f",
+    "ticket": "65"
+   },
+   {
+    "line": 349,
+    "mutation": "0 -> 1",
+    "form": "defn-/run_service",
+    "commit": "62ff1f5f",
+    "ticket": "65"
+   }
+  ]
+ },
+ "apps/desktop/src-tauri/src/store.rs": {
+  "p1_lines": 561,
+  "lines_by_ticket": {
+   "53": 56,
+   "55": 6,
+   "51": 49,
+   "56": 33,
+   "58": 26,
+   "60": 33,
+   "64": 38,
+   "UNMAPPED:34c79249 feat(dev-server): start a dev server as a terminal with its own port and confirm it is ready": 8,
+   "57": 40,
+   "52": 14,
+   "69": 15,
+   "63": 28,
+   "62": 20,
+   "61": 26,
+   "54": 25,
+   "67": 38,
+   "UNMAPPED:a8c11147 feat(jobs): keep a run's dev server as a Background Job (ticket 66)": 14,
+   "59": 39,
+   "68": 33,
+   "65": 20
+  },
+  "sites": []
+ },
+ "apps/desktop/src-tauri/src/store/approvals.rs": {
+  "p1_lines": 456,
+  "lines_by_ticket": {
+   "57": 380,
+   "UNMAPPED:b8f3f206 feat(jobs): let the agent ask to keep a server; revocation stops even unrecorded": 7,
+   "59": 67,
+   "65": 2
+  },
+  "sites": [
+   {
+    "line": 99,
+    "mutation": "0 -> 1",
+    "form": "defn/approval_target",
+    "commit": "e762715d",
+    "ticket": "57"
+   },
+   {
+    "line": 100,
+    "mutation": "1 -> 0",
+    "form": "defn/approval_target",
+    "commit": "e762715d",
+    "ticket": "57"
+   },
+   {
+    "line": 101,
+    "mutation": "== -> !=",
+    "form": "defn/approval_target",
+    "commit": "b8f3f206",
+    "ticket": "UNMAPPED:b8f3f206 feat(jobs): let the agent ask to keep a server; revocation stops even unrecorded"
+   },
+   {
+    "line": 124,
+    "mutation": "== -> !=",
+    "form": "defn/decide_approval",
+    "commit": "11dc5e27",
+    "ticket": "57"
+   },
+   {
+    "line": 189,
+    "mutation": "0 -> 1",
+    "form": "defn/remove_workspace_rule",
+    "commit": "a3c82d38",
+    "ticket": "59"
+   },
+   {
+    "line": 209,
+    "mutation": "0 -> 1",
+    "form": "defn/stale_pending_approvals",
+    "commit": "e762715d",
+    "ticket": "57"
+   },
+   {
+    "line": 230,
+    "mutation": "0 -> 1",
+    "form": "defn/approved_resources",
+    "commit": "e762715d",
+    "ticket": "57"
+   },
+   {
+    "line": 230,
+    "mutation": "1 -> 0",
+    "form": "defn/approved_resources",
+    "commit": "e762715d",
+    "ticket": "57"
+   },
+   {
+    "line": 241,
+    "mutation": "0 -> 1",
+    "form": "defn/workspace_rules",
+    "commit": "e762715d",
+    "ticket": "57"
+   },
+   {
+    "line": 252,
+    "mutation": "0 -> 1",
+    "form": "defn/workspace_rules",
+    "commit": "11dc5e27",
+    "ticket": "57"
+   },
+   {
+    "line": 262,
+    "mutation": "== -> !=",
+    "form": "defn-/repeated_or_refused",
+    "commit": "11dc5e27",
+    "ticket": "57"
+   },
+   {
+    "line": 270,
+    "mutation": "0 -> 1",
+    "form": "defn-/rule_row",
+    "commit": "11dc5e27",
+    "ticket": "57"
+   },
+   {
+    "line": 270,
+    "mutation": "1 -> 0",
+    "form": "defn-/rule_row",
+    "commit": "11dc5e27",
+    "ticket": "57"
+   },
+   {
+    "line": 290,
+    "mutation": "false -> true",
+    "form": "defn-/record_decision",
+    "commit": "e762715d",
+    "ticket": "57"
+   },
+   {
+    "line": 306,
+    "mutation": "0 -> 1",
+    "form": "defn-/save_rules",
+    "commit": "e762715d",
+    "ticket": "57"
+   },
+   {
+    "line": 378,
+    "mutation": "0 -> 1",
+    "form": "defn-/texts",
+    "commit": "11dc5e27",
+    "ticket": "57"
+   },
+   {
+    "line": 378,
+    "mutation": "1 -> 0",
+    "form": "defn-/texts",
+    "commit": "11dc5e27",
+    "ticket": "57"
+   }
+  ]
+ },
+ "apps/desktop/src-tauri/src/store/batches.rs": {
+  "p1_lines": 325,
+  "lines_by_ticket": {
+   "53": 315,
+   "62": 10
+  },
+  "sites": [
+   {
+    "line": 52,
+    "mutation": "== -> !=",
+    "form": "defn/begin_change_batch",
+    "commit": "b5510963",
+    "ticket": "53"
+   },
+   {
+    "line": 52,
+    "mutation": "0 -> 1",
+    "form": "defn/begin_change_batch",
+    "commit": "b5510963",
+    "ticket": "53"
+   },
+   {
+    "line": 149,
+    "mutation": "!= -> ==",
+    "form": "defn-/settle_batch",
+    "commit": "b5510963",
+    "ticket": "53"
+   },
+   {
+    "line": 149,
+    "mutation": "1 -> 0",
+    "form": "defn-/settle_batch",
+    "commit": "b5510963",
+    "ticket": "53"
+   },
+   {
+    "line": 211,
+    "mutation": "1 -> 0",
+    "form": "defn-/entry_row",
+    "commit": "b5510963",
+    "ticket": "53"
+   },
+   {
+    "line": 218,
+    "mutation": "0 -> 1",
+    "form": "defn-/entry_object",
+    "commit": "b5510963",
+    "ticket": "53"
+   },
+   {
+    "line": 252,
+    "mutation": "0 -> 1",
+    "form": "defn-/batch_row",
+    "commit": "b5510963",
+    "ticket": "53"
+   },
+   {
+    "line": 253,
+    "mutation": "1 -> 0",
+    "form": "defn-/batch_row",
+    "commit": "b5510963",
+    "ticket": "53"
+   },
+   {
+    "line": 270,
+    "mutation": "0 -> 1",
+    "form": "defn-/baseline_view",
+    "commit": "b5510963",
+    "ticket": "53"
+   },
+   {
+    "line": 270,
+    "mutation": "1 -> 0",
+    "form": "defn-/baseline_view",
+    "commit": "b5510963",
+    "ticket": "53"
+   },
+   {
+    "line": 293,
+    "mutation": "0 -> 1",
+    "form": "defn-/counts_row",
+    "commit": "b5510963",
+    "ticket": "53"
+   },
+   {
+    "line": 293,
+    "mutation": "1 -> 0",
+    "form": "defn-/counts_row",
+    "commit": "b5510963",
+    "ticket": "53"
+   },
+   {
+    "line": 305,
+    "mutation": "0 -> 1",
+    "form": "defn-/exclusions",
+    "commit": "b5510963",
+    "ticket": "53"
+   },
+   {
+    "line": 306,
+    "mutation": "1 -> 0",
+    "form": "defn-/exclusions",
+    "commit": "b5510963",
+    "ticket": "53"
+   },
+   {
+    "line": 319,
+    "mutation": "0 -> 1",
+    "form": "defn-/gaps",
+    "commit": "b5510963",
+    "ticket": "53"
+   },
+   {
+    "line": 320,
+    "mutation": "1 -> 0",
+    "form": "defn-/gaps",
+    "commit": "6814626c",
+    "ticket": "62"
+   },
+   {
+    "line": 329,
+    "mutation": "1 -> 0",
+    "form": "defn-/parse_json",
+    "commit": "b5510963",
+    "ticket": "53"
+   }
+  ]
+ },
+ "apps/desktop/src-tauri/src/store/buffers.rs": {
+  "p1_lines": 224,
+  "lines_by_ticket": {
+   "51": 224
+  },
+  "sites": [
+   {
+    "line": 75,
+    "mutation": "> -> >=",
+    "form": "defn/drop_draft",
+    "commit": "5a57ba8f",
+    "ticket": "51"
+   },
+   {
+    "line": 75,
+    "mutation": "0 -> 1",
+    "form": "defn/drop_draft",
+    "commit": "5a57ba8f",
+    "ticket": "51"
+   },
+   {
+    "line": 88,
+    "mutation": "0 -> 1",
+    "form": "defn/drafts",
+    "commit": "5a57ba8f",
+    "ticket": "51"
+   },
+   {
+    "line": 89,
+    "mutation": "1 -> 0",
+    "form": "defn/drafts",
+    "commit": "5a57ba8f",
+    "ticket": "51"
+   },
+   {
+    "line": 113,
+    "mutation": "0 -> 1",
+    "form": "defn/drafted",
+    "commit": "5a57ba8f",
+    "ticket": "51"
+   },
+   {
+    "line": 165,
+    "mutation": "> -> >=",
+    "form": "defn/decide",
+    "commit": "5a57ba8f",
+    "ticket": "51"
+   },
+   {
+    "line": 165,
+    "mutation": "0 -> 1",
+    "form": "defn/decide",
+    "commit": "5a57ba8f",
+    "ticket": "51"
+   },
+   {
+    "line": 208,
+    "mutation": "!= -> ==",
+    "form": "defn-/draft_content",
+    "commit": "5a57ba8f",
+    "ticket": "51"
+   }
+  ]
+ },
+ "apps/desktop/src-tauri/src/store/events.rs": {
+  "p1_lines": 156,
+  "lines_by_ticket": {
+   "56": 156
+  },
+  "sites": [
+   {
+    "line": 49,
+    "mutation": "0 -> 1",
+    "form": "defn/receipted",
+    "commit": "5d02b49b",
+    "ticket": "56"
+   },
+   {
+    "line": 49,
+    "mutation": "1 -> 0",
+    "form": "defn/receipted",
+    "commit": "5d02b49b",
+    "ticket": "56"
+   },
+   {
+    "line": 53,
+    "mutation": "== -> !=",
+    "form": "defn/receipted",
+    "commit": "5d02b49b",
+    "ticket": "56"
+   },
+   {
+    "line": 76,
+    "mutation": "0 -> 1",
+    "form": "defn/record_run_event",
+    "commit": "5d02b49b",
+    "ticket": "56"
+   },
+   {
+    "line": 80,
+    "mutation": "== -> !=",
+    "form": "defn/record_run_event",
+    "commit": "5d02b49b",
+    "ticket": "56"
+   },
+   {
+    "line": 177,
+    "mutation": "== -> !=",
+    "form": "defn-/insert_receipt",
+    "commit": "5d02b49b",
+    "ticket": "56"
+   },
+   {
+    "line": 177,
+    "mutation": "1 -> 0",
+    "form": "defn-/insert_receipt",
+    "commit": "5d02b49b",
+    "ticket": "56"
+   }
+  ]
+ },
+ "apps/desktop/src-tauri/src/store/file_ops.rs": {
+  "p1_lines": 40,
+  "lines_by_ticket": {
+   "52": 40
+  },
+  "sites": []
+ },
+ "apps/desktop/src-tauri/src/store/model_settings.rs": {
+  "p1_lines": 58,
+  "lines_by_ticket": {
+   "69": 58
+  },
+  "sites": [
+   {
+    "line": 44,
+    "mutation": "0 -> 1",
+    "form": "defn/model_settings",
+    "commit": "5ddccae5",
+    "ticket": "69"
+   },
+   {
+    "line": 45,
+    "mutation": "1 -> 0",
+    "form": "defn/model_settings",
+    "commit": "5ddccae5",
+    "ticket": "69"
+   }
+  ]
+ },
+ "apps/desktop/src-tauri/src/store/pauses.rs": {
+  "p1_lines": 224,
+  "lines_by_ticket": {
+   "58": 220,
+   "59": 4
+  },
+  "sites": [
+   {
+    "line": 51,
+    "mutation": "delete !",
+    "form": "defn/begin_pause",
+    "commit": "1debd1c2",
+    "ticket": "58"
+   },
+   {
+    "line": 52,
+    "mutation": "0 -> 1",
+    "form": "defn/begin_pause",
+    "commit": "1debd1c2",
+    "ticket": "58"
+   },
+   {
+    "line": 71,
+    "mutation": "0 -> 1",
+    "form": "defn/open_pause",
+    "commit": "1debd1c2",
+    "ticket": "58"
+   },
+   {
+    "line": 83,
+    "mutation": "0 -> 1",
+    "form": "defn/pause_record",
+    "commit": "1debd1c2",
+    "ticket": "58"
+   },
+   {
+    "line": 83,
+    "mutation": "1 -> 0",
+    "form": "defn/pause_record",
+    "commit": "1debd1c2",
+    "ticket": "58"
+   },
+   {
+    "line": 113,
+    "mutation": "0 -> 1",
+    "form": "defn/resume_pause",
+    "commit": "1debd1c2",
+    "ticket": "58"
+   },
+   {
+    "line": 117,
+    "mutation": "false -> true",
+    "form": "defn/resume_pause",
+    "commit": "1debd1c2",
+    "ticket": "58"
+   },
+   {
+    "line": 128,
+    "mutation": "true -> false",
+    "form": "defn/resume_pause",
+    "commit": "1debd1c2",
+    "ticket": "58"
+   },
+   {
+    "line": 201,
+    "mutation": "+ -> -",
+    "form": "defn-/pause_columns",
+    "commit": "1debd1c2",
+    "ticket": "58"
+   },
+   {
+    "line": 201,
+    "mutation": "1 -> 0",
+    "form": "defn-/pause_columns",
+    "commit": "1debd1c2",
+    "ticket": "58"
+   },
+   {
+    "line": 202,
+    "mutation": "+ -> -",
+    "form": "defn-/pause_columns",
+    "commit": "1debd1c2",
+    "ticket": "58"
+   },
+   {
+    "line": 226,
+    "mutation": "0 -> 1",
+    "form": "defn-/run_controls",
+    "commit": "1debd1c2",
+    "ticket": "58"
+   },
+   {
+    "line": 227,
+    "mutation": "1 -> 0",
+    "form": "defn-/run_controls",
+    "commit": "1debd1c2",
+    "ticket": "58"
+   }
+  ]
+ },
+ "apps/desktop/src-tauri/src/store/restore.rs": {
+  "p1_lines": 277,
+  "lines_by_ticket": {
+   "63": 277
+  },
+  "sites": [
+   {
+    "line": 60,
+    "mutation": "0 -> 1",
+    "form": "defn-/one_text",
+    "commit": "fa5887a9",
+    "ticket": "63"
+   },
+   {
+    "line": 116,
+    "mutation": "!= -> ==",
+    "form": "defn/end_restore_item",
+    "commit": "fa5887a9",
+    "ticket": "63"
+   },
+   {
+    "line": 116,
+    "mutation": "1 -> 0",
+    "form": "defn/end_restore_item",
+    "commit": "fa5887a9",
+    "ticket": "63"
+   },
+   {
+    "line": 199,
+    "mutation": "0 -> 1",
+    "form": "defn/restored_since_task",
+    "commit": "fa5887a9",
+    "ticket": "63"
+   },
+   {
+    "line": 199,
+    "mutation": "1 -> 0",
+    "form": "defn/restored_since_task",
+    "commit": "fa5887a9",
+    "ticket": "63"
+   },
+   {
+    "line": 208,
+    "mutation": "0 -> 1",
+    "form": "defn-/restore_head",
+    "commit": "fa5887a9",
+    "ticket": "63"
+   },
+   {
+    "line": 209,
+    "mutation": "1 -> 0",
+    "form": "defn-/restore_head",
+    "commit": "fa5887a9",
+    "ticket": "63"
+   },
+   {
+    "line": 223,
+    "mutation": "0 -> 1",
+    "form": "defn-/restore_item",
+    "commit": "fa5887a9",
+    "ticket": "63"
+   },
+   {
+    "line": 224,
+    "mutation": "1 -> 0",
+    "form": "defn-/restore_item",
+    "commit": "fa5887a9",
+    "ticket": "63"
+   },
+   {
+    "line": 249,
+    "mutation": "0 -> 1",
+    "form": "defn-/restored_write",
+    "commit": "fa5887a9",
+    "ticket": "63"
+   },
+   {
+    "line": 250,
+    "mutation": "1 -> 0",
+    "form": "defn-/restored_write",
+    "commit": "fa5887a9",
+    "ticket": "63"
+   },
+   {
+    "line": 251,
+    "mutation": "== -> !=",
+    "form": "defn-/restored_write",
+    "commit": "fa5887a9",
+    "ticket": "63"
+   },
+   {
+    "line": 251,
+    "mutation": "&& -> ||",
+    "form": "defn-/restored_write",
+    "commit": "fa5887a9",
+    "ticket": "63"
+   },
+   {
+    "line": 253,
+    "mutation": "true -> false",
+    "form": "defn-/restored_write",
+    "commit": "fa5887a9",
+    "ticket": "63"
+   },
+   {
+    "line": 254,
+    "mutation": "false -> true",
+    "form": "defn-/restored_write",
+    "commit": "fa5887a9",
+    "ticket": "63"
+   },
+   {
+    "line": 272,
+    "mutation": "== -> !=",
+    "form": "defn-/state_of",
+    "commit": "fa5887a9",
+    "ticket": "63"
+   },
+   {
+    "line": 272,
+    "mutation": "&& -> ||",
+    "form": "defn-/state_of",
+    "commit": "fa5887a9",
+    "ticket": "63"
+   }
+  ]
+ },
+ "apps/desktop/src-tauri/src/store/review.rs": {
+  "p1_lines": 199,
+  "lines_by_ticket": {
+   "62": 199
+  },
+  "sites": [
+   {
+    "line": 65,
+    "mutation": "!= -> ==",
+    "form": "defn/record_batch_result",
+    "commit": "b03a0323",
+    "ticket": "62"
+   },
+   {
+    "line": 65,
+    "mutation": "1 -> 0",
+    "form": "defn/record_batch_result",
+    "commit": "b03a0323",
+    "ticket": "62"
+   },
+   {
+    "line": 121,
+    "mutation": "0 -> 1",
+    "form": "defn/written_saves",
+    "commit": "b03a0323",
+    "ticket": "62"
+   },
+   {
+    "line": 122,
+    "mutation": "1 -> 0",
+    "form": "defn/written_saves",
+    "commit": "b03a0323",
+    "ticket": "62"
+   },
+   {
+    "line": 158,
+    "mutation": "1 -> 0",
+    "form": "defn/acceptances",
+    "commit": "6814626c",
+    "ticket": "62"
+   },
+   {
+    "line": 162,
+    "mutation": "0 -> 1",
+    "form": "defn/acceptances",
+    "commit": "b03a0323",
+    "ticket": "62"
+   },
+   {
+    "line": 186,
+    "mutation": "0 -> 1",
+    "form": "defn-/batch_identity",
+    "commit": "6814626c",
+    "ticket": "62"
+   },
+   {
+    "line": 187,
+    "mutation": "1 -> 0",
+    "form": "defn-/batch_identity",
+    "commit": "6814626c",
+    "ticket": "62"
+   }
+  ]
+ },
+ "apps/desktop/src-tauri/src/store/runs.rs": {
+  "p1_lines": 201,
+  "lines_by_ticket": {
+   "60": 113,
+   "59": 58,
+   "56": 17,
+   "53": 3,
+   "57": 1,
+   "58": 4,
+   "69": 5
+  },
+  "sites": [
+   {
+    "line": 148,
+    "mutation": "== -> !=",
+    "form": "defn/request_run_stop",
+    "commit": "13d1c63b",
+    "ticket": "59"
+   },
+   {
+    "line": 148,
+    "mutation": "1 -> 0",
+    "form": "defn/request_run_stop",
+    "commit": "13d1c63b",
+    "ticket": "59"
+   },
+   {
+    "line": 155,
+    "mutation": "== -> !=",
+    "form": "defn/request_run_stop",
+    "commit": "a3c82d38",
+    "ticket": "59"
+   },
+   {
+    "line": 155,
+    "mutation": "1 -> 0",
+    "form": "defn/request_run_stop",
+    "commit": "a3c82d38",
+    "ticket": "59"
+   },
+   {
+    "line": 530,
+    "mutation": "true -> false",
+    "form": "defn-/claim_key",
+    "commit": "9e3b5ce7",
+    "ticket": "60"
+   },
+   {
+    "line": 531,
+    "mutation": "false -> true",
+    "form": "defn-/claim_key",
+    "commit": "9e3b5ce7",
+    "ticket": "60"
+   }
+  ]
+ },
+ "apps/desktop/src-tauri/src/store/terminals.rs": {
+  "p1_lines": 413,
+  "lines_by_ticket": {
+   "64": 288,
+   "65": 18,
+   "UNMAPPED:a8c11147 feat(jobs): keep a run's dev server as a Background Job (ticket 66)": 50,
+   "UNMAPPED:34c79249 feat(dev-server): start a dev server as a terminal with its own port and confirm it is ready": 27,
+   "67": 5,
+   "UNMAPPED:42cb370d refactor(store): read a terminal view apart from its record to keep CRAP under 10": 14,
+   "UNMAPPED:ff107689 refactor(dev-server): keep each function under CRAP 10 and pin the checks mutator found loose": 11
+  },
+  "sites": [
+   {
+    "line": 160,
+    "mutation": "== -> !=",
+    "form": "defn/request_terminal_stop",
+    "commit": "c3f13c3e",
+    "ticket": "64"
+   },
+   {
+    "line": 160,
+    "mutation": "1 -> 0",
+    "form": "defn/request_terminal_stop",
+    "commit": "c3f13c3e",
+    "ticket": "64"
+   },
+   {
+    "line": 344,
+    "mutation": "0 -> 1",
+    "form": "defn-/view",
+    "commit": "42cb370d",
+    "ticket": "UNMAPPED:42cb370d refactor(store): read a terminal view apart from its record to keep CRAP under 10"
+   },
+   {
+    "line": 345,
+    "mutation": "1 -> 0",
+    "form": "defn-/view",
+    "commit": "42cb370d",
+    "ticket": "UNMAPPED:42cb370d refactor(store): read a terminal view apart from its record to keep CRAP under 10"
+   },
+   {
+    "line": 378,
+    "mutation": "false -> true",
+    "form": "defn-/instance",
+    "commit": "ffa043b2",
+    "ticket": "64"
+   }
+  ]
+ },
+ "apps/desktop/src-tauri/src/store/tool_steps.rs": {
+  "p1_lines": 71,
+  "lines_by_ticket": {
+   "61": 71
+  },
+  "sites": [
+   {
+    "line": 62,
+    "mutation": "!= -> ==",
+    "form": "defn/finish_tool_step",
+    "commit": "fae5f3d4",
+    "ticket": "61"
+   },
+   {
+    "line": 62,
+    "mutation": "1 -> 0",
+    "form": "defn/finish_tool_step",
+    "commit": "fae5f3d4",
+    "ticket": "61"
+   }
+  ]
+ },
+ "apps/desktop/src-tauri/src/store/toolchain.rs": {
+  "p1_lines": 120,
+  "lines_by_ticket": {
+   "54": 120
+  },
+  "sites": [
+   {
+    "line": 86,
+    "mutation": "0 -> 1",
+    "form": "defn-/toolchain_resources",
+    "commit": "be9c1279",
+    "ticket": "54"
+   },
+   {
+    "line": 86,
+    "mutation": "1 -> 0",
+    "form": "defn-/toolchain_resources",
+    "commit": "be9c1279",
+    "ticket": "54"
+   },
+   {
+    "line": 93,
+    "mutation": "+ -> -",
+    "form": "defn-/object",
+    "commit": "be9c1279",
+    "ticket": "54"
+   },
+   {
+    "line": 93,
+    "mutation": "1 -> 0",
+    "form": "defn-/object",
+    "commit": "be9c1279",
+    "ticket": "54"
+   },
+   {
+    "line": 102,
+    "mutation": "+ -> -",
+    "form": "defn-/file_identity",
+    "commit": "fda4e8d0",
+    "ticket": "54"
+   },
+   {
+    "line": 106,
+    "mutation": "+ -> -",
+    "form": "defn-/file_identity",
+    "commit": "fda4e8d0",
+    "ticket": "54"
+   },
+   {
+    "line": 112,
+    "mutation": "0 -> 1",
+    "form": "defn-/tool_row",
+    "commit": "fda4e8d0",
+    "ticket": "54"
+   },
+   {
+    "line": 112,
+    "mutation": "0 -> 1",
+    "form": "defn-/tool_row",
+    "commit": "fda4e8d0",
+    "ticket": "54"
+   },
+   {
+    "line": 113,
+    "mutation": "1 -> 0",
+    "form": "defn-/tool_row",
+    "commit": "be9c1279",
+    "ticket": "54"
+   }
+  ]
+ },
+ "apps/desktop/src-tauri/src/store/tools.rs": {
+  "p1_lines": 123,
+  "lines_by_ticket": {
+   "57": 16,
+   "59": 36,
+   "55": 10,
+   "61": 61
+  },
+  "sites": [
+   {
+    "line": 189,
+    "mutation": "0 -> 1",
+    "form": "defn/recorded_tool_output",
+    "commit": "fae5f3d4",
+    "ticket": "61"
+   },
+   {
+    "line": 189,
+    "mutation": "1 -> 0",
+    "form": "defn/recorded_tool_output",
+    "commit": "fae5f3d4",
+    "ticket": "61"
+   },
+   {
+    "line": 201,
+    "mutation": "0 -> 1",
+    "form": "defn/recorded_tool_output",
+    "commit": "fae5f3d4",
+    "ticket": "61"
+   },
+   {
+    "line": 267,
+    "mutation": "!= -> ==",
+    "form": "defn-/finish_call",
+    "commit": "fae5f3d4",
+    "ticket": "61"
+   },
+   {
+    "line": 267,
+    "mutation": "1 -> 0",
+    "form": "defn-/finish_call",
+    "commit": "fae5f3d4",
+    "ticket": "61"
+   }
+  ]
+ },
+ "apps/desktop/src-tauri/src/store/turns.rs": {
+  "p1_lines": 362,
+  "lines_by_ticket": {
+   "60": 362
+  },
+  "sites": [
+   {
+    "line": 81,
+    "mutation": "0 -> 1",
+    "form": "defn/task_turns",
+    "commit": "8b4fb4e3",
+    "ticket": "60"
+   },
+   {
+    "line": 82,
+    "mutation": "1 -> 0",
+    "form": "defn/task_turns",
+    "commit": "8b4fb4e3",
+    "ticket": "60"
+   },
+   {
+    "line": 130,
+    "mutation": "0 -> 1",
+    "form": "defn-/task_session",
+    "commit": "8b4fb4e3",
+    "ticket": "60"
+   },
+   {
+    "line": 130,
+    "mutation": "1 -> 0",
+    "form": "defn-/task_session",
+    "commit": "8b4fb4e3",
+    "ticket": "60"
+   },
+   {
+    "line": 135,
+    "mutation": "!= -> ==",
+    "form": "defn-/task_session",
+    "commit": "8b4fb4e3",
+    "ticket": "60"
+   },
+   {
+    "line": 162,
+    "mutation": "0 -> 1",
+    "form": "defn-/can_take_next_turn",
+    "commit": "8b4fb4e3",
+    "ticket": "60"
+   },
+   {
+    "line": 172,
+    "mutation": "0 -> 1",
+    "form": "defn-/can_take_next_turn",
+    "commit": "8b4fb4e3",
+    "ticket": "60"
+   },
+   {
+    "line": 175,
+    "mutation": "== -> !=",
+    "form": "defn-/can_take_next_turn",
+    "commit": "9e3b5ce7",
+    "ticket": "60"
+   },
+   {
+    "line": 176,
+    "mutation": "true -> false",
+    "form": "defn-/can_take_next_turn",
+    "commit": "9e3b5ce7",
+    "ticket": "60"
+   },
+   {
+    "line": 177,
+    "mutation": "false -> true",
+    "form": "defn-/can_take_next_turn",
+    "commit": "9e3b5ce7",
+    "ticket": "60"
+   },
+   {
+    "line": 192,
+    "mutation": "0 -> 1",
+    "form": "defn-/agent_for",
+    "commit": "8b4fb4e3",
+    "ticket": "60"
+   },
+   {
+    "line": 213,
+    "mutation": "1 -> 0",
+    "form": "defn-/record_turn",
+    "commit": "8b4fb4e3",
+    "ticket": "60"
+   },
+   {
+    "line": 225,
+    "mutation": "== -> !=",
+    "form": "defn-/record_turn",
+    "commit": "8b4fb4e3",
+    "ticket": "60"
+   },
+   {
+    "line": 225,
+    "mutation": "0 -> 1",
+    "form": "defn-/record_turn",
+    "commit": "8b4fb4e3",
+    "ticket": "60"
+   },
+   {
+    "line": 288,
+    "mutation": "0 -> 1",
+    "form": "defn-/turn_view",
+    "commit": "8b4fb4e3",
+    "ticket": "60"
+   },
+   {
+    "line": 288,
+    "mutation": "1 -> 0",
+    "form": "defn-/turn_view",
+    "commit": "8b4fb4e3",
+    "ticket": "60"
+   },
+   {
+    "line": 314,
+    "mutation": "0 -> 1",
+    "form": "defn-/context_row",
+    "commit": "8b4fb4e3",
+    "ticket": "60"
+   },
+   {
+    "line": 315,
+    "mutation": "1 -> 0",
+    "form": "defn-/context_row",
+    "commit": "8b4fb4e3",
+    "ticket": "60"
+   },
+   {
+    "line": 330,
+    "mutation": "+ -> -",
+    "form": "defn-/paired",
+    "commit": "9e3b5ce7",
+    "ticket": "60"
+   },
+   {
+    "line": 330,
+    "mutation": "1 -> 0",
+    "form": "defn-/paired",
+    "commit": "9e3b5ce7",
+    "ticket": "60"
+   }
+  ]
+ },
+ "apps/desktop/src-tauri/src/store/verification.rs": {
+  "p1_lines": 308,
+  "lines_by_ticket": {
+   "67": 305,
+   "68": 3
+  },
+  "sites": [
+   {
+    "line": 47,
+    "mutation": "0 -> 1",
+    "form": "defn/plan_for_run",
+    "commit": "42e60dae",
+    "ticket": "67"
+   },
+   {
+    "line": 62,
+    "mutation": "== -> !=",
+    "form": "defn/save_discovered_plan",
+    "commit": "42e60dae",
+    "ticket": "67"
+   },
+   {
+    "line": 83,
+    "mutation": "!= -> ==",
+    "form": "defn/save_adjusted_plan",
+    "commit": "42e60dae",
+    "ticket": "67"
+   },
+   {
+    "line": 147,
+    "mutation": "0 -> 1",
+    "form": "defn/latest_run_in",
+    "commit": "42e60dae",
+    "ticket": "67"
+   },
+   {
+    "line": 147,
+    "mutation": "1 -> 0",
+    "form": "defn/latest_run_in",
+    "commit": "42e60dae",
+    "ticket": "67"
+   },
+   {
+    "line": 169,
+    "mutation": "1 -> 0",
+    "form": "defn-/insert",
+    "commit": "42e60dae",
+    "ticket": "67"
+   },
+   {
+    "line": 169,
+    "mutation": "+ -> -",
+    "form": "defn-/insert",
+    "commit": "42e60dae",
+    "ticket": "67"
+   },
+   {
+    "line": 169,
+    "mutation": "1 -> 0",
+    "form": "defn-/insert",
+    "commit": "42e60dae",
+    "ticket": "67"
+   },
+   {
+    "line": 204,
+    "mutation": "0 -> 1",
+    "form": "defn-/plan",
+    "commit": "42e60dae",
+    "ticket": "67"
+   },
+   {
+    "line": 205,
+    "mutation": "1 -> 0",
+    "form": "defn-/plan",
+    "commit": "42e60dae",
+    "ticket": "67"
+   },
+   {
+    "line": 286,
+    "mutation": "0 -> 1",
+    "form": "defn-/identity",
+    "commit": "3ad220b9",
+    "ticket": "67"
+   },
+   {
+    "line": 287,
+    "mutation": "1 -> 0",
+    "form": "defn-/identity",
+    "commit": "3ad220b9",
+    "ticket": "67"
+   }
+  ]
+ },
+ "apps/desktop/src-tauri/src/store/verification/decisions.rs": {
+  "p1_lines": 210,
+  "lines_by_ticket": {
+   "68": 210
+  },
+  "sites": [
+   {
+    "line": 68,
+    "mutation": "0 -> 1",
+    "form": "defn/confirmations",
+    "commit": "cfac6631",
+    "ticket": "68"
+   },
+   {
+    "line": 69,
+    "mutation": "1 -> 0",
+    "form": "defn/confirmations",
+    "commit": "cfac6631",
+    "ticket": "68"
+   },
+   {
+    "line": 69,
+    "mutation": "1 -> 0",
+    "form": "defn/confirmations",
+    "commit": "cfac6631",
+    "ticket": "68"
+   },
+   {
+    "line": 143,
+    "mutation": "0 -> 1",
+    "form": "defn/repair_grants",
+    "commit": "cfac6631",
+    "ticket": "68"
+   },
+   {
+    "line": 145,
+    "mutation": "1 -> 0",
+    "form": "defn/repair_grants",
+    "commit": "cfac6631",
+    "ticket": "68"
+   },
+   {
+    "line": 161,
+    "mutation": "0 -> 1",
+    "form": "defn/model_requests_since",
+    "commit": "cfac6631",
+    "ticket": "68"
+   },
+   {
+    "line": 183,
+    "mutation": "0 -> 1",
+    "form": "defn/restored_paths",
+    "commit": "cfac6631",
+    "ticket": "68"
+   },
+   {
+    "line": 183,
+    "mutation": "1 -> 0",
+    "form": "defn/restored_paths",
+    "commit": "cfac6631",
+    "ticket": "68"
+   },
+   {
+    "line": 194,
+    "mutation": "0 -> 1",
+    "form": "defn/task_scope",
+    "commit": "cfac6631",
+    "ticket": "68"
+   },
+   {
+    "line": 194,
+    "mutation": "1 -> 0",
+    "form": "defn/task_scope",
+    "commit": "cfac6631",
+    "ticket": "68"
+   },
+   {
+    "line": 201,
+    "mutation": "0 -> 1",
+    "form": "defn-/acceptance",
+    "commit": "cfac6631",
+    "ticket": "68"
+   },
+   {
+    "line": 201,
+    "mutation": "1 -> 0",
+    "form": "defn-/acceptance",
+    "commit": "cfac6631",
+    "ticket": "68"
+   }
+  ]
+ },
+ "apps/desktop/src-tauri/src/supervisor.rs": {
+  "p1_lines": 574,
+  "lines_by_ticket": {
+   "55": 227,
+   "59": 128,
+   "64": 201,
+   "57": 12,
+   "UNMAPPED:34c79249 feat(dev-server): start a dev server as a terminal with its own port and confirm it is ready": 1,
+   "54": 5
+  },
+  "sites": [
+   {
+    "line": 218,
+    "mutation": "true -> false",
+    "form": "defn-/probe",
+    "commit": "14e5c6ea",
+    "ticket": "55"
+   },
+   {
+    "line": 324,
+    "mutation": "true -> false",
+    "form": "defn-/launch_supervisor",
+    "commit": "a3c82d38",
+    "ticket": "59"
+   },
+   {
+    "line": 407,
+    "mutation": "0 -> 1",
+    "form": "defn-/allowed",
+    "commit": "a3c82d38",
+    "ticket": "59"
+   },
+   {
+    "line": 410,
+    "mutation": "&& -> ||",
+    "form": "defn-/allowed",
+    "commit": "f05d322b",
+    "ticket": "55"
+   },
+   {
+    "line": 410,
+    "mutation": "== -> !=",
+    "form": "defn-/allowed",
+    "commit": "f05d322b",
+    "ticket": "55"
+   },
+   {
+    "line": 440,
+    "mutation": "!= -> ==",
+    "form": "defn-/refused",
+    "commit": "a3c82d38",
+    "ticket": "59"
+   },
+   {
+    "line": 440,
+    "mutation": "0 -> 1",
+    "form": "defn-/refused",
+    "commit": "a3c82d38",
+    "ticket": "59"
+   },
+   {
+    "line": 440,
+    "mutation": "&& -> ||",
+    "form": "defn-/refused",
+    "commit": "a3c82d38",
+    "ticket": "59"
+   },
+   {
+    "line": 440,
+    "mutation": "delete !",
+    "form": "defn-/refused",
+    "commit": "a3c82d38",
+    "ticket": "59"
+   }
+  ]
+ },
+ "apps/desktop/src-tauri/src/terminal.rs": {
+  "p1_lines": 1046,
+  "lines_by_ticket": {
+   "64": 575,
+   "65": 221,
+   "UNMAPPED:a8c11147 feat(jobs): keep a run's dev server as a Background Job (ticket 66)": 112,
+   "UNMAPPED:34c79249 feat(dev-server): start a dev server as a terminal with its own port and confirm it is ready": 84,
+   "UNMAPPED:b8f3f206 feat(jobs): let the agent ask to keep a server; revocation stops even unrecorded": 42,
+   "UNMAPPED:482671cc fix(terminal): wait for terminal instances to be collected before the app exits": 12
+  },
+  "sites": [
+   {
+    "line": 135,
+    "mutation": "1 -> 0",
+    "form": "defn-/push",
+    "commit": "c3f13c3e",
+    "ticket": "64"
+   },
+   {
+    "line": 138,
+    "mutation": "> -> >=",
+    "form": "defn-/push",
+    "commit": "c3f13c3e",
+    "ticket": "64"
+   },
+   {
+    "line": 253,
+    "mutation": "+ -> -",
+    "form": "defn-/settled",
+    "commit": "c3f13c3e",
+    "ticket": "64"
+   },
+   {
+    "line": 253,
+    "mutation": "+ -> -",
+    "form": "defn-/settled",
+    "commit": "c3f13c3e",
+    "ticket": "64"
+   },
+   {
+    "line": 301,
+    "mutation": "true -> false",
+    "form": "defn/port_free",
+    "commit": "62ff1f5f",
+    "ticket": "65"
+   },
+   {
+    "line": 302,
+    "mutation": "false -> true",
+    "form": "defn/port_free",
+    "commit": "62ff1f5f",
+    "ticket": "65"
+   },
+   {
+    "line": 325,
+    "mutation": "false -> true",
+    "form": "defn/launch_for_run",
+    "commit": "62ff1f5f",
+    "ticket": "65"
+   },
+   {
+    "line": 360,
+    "mutation": "delete !",
+    "form": "defn/service_concluded",
+    "commit": "62ff1f5f",
+    "ticket": "65"
+   },
+   {
+    "line": 376,
+    "mutation": "== -> !=",
+    "form": "defn/run_instance",
+    "commit": "62ff1f5f",
+    "ticket": "65"
+   },
+   {
+    "line": 392,
+    "mutation": "== -> !=",
+    "form": "defn/keepable",
+    "commit": "b8f3f206",
+    "ticket": "UNMAPPED:b8f3f206 feat(jobs): let the agent ask to keep a server; revocation stops even unrecorded"
+   },
+   {
+    "line": 393,
+    "mutation": "== -> !=",
+    "form": "defn/keepable",
+    "commit": "b8f3f206",
+    "ticket": "UNMAPPED:b8f3f206 feat(jobs): let the agent ask to keep a server; revocation stops even unrecorded"
+   },
+   {
+    "line": 406,
+    "mutation": "+ -> -",
+    "form": "defn/stop_for_run",
+    "commit": "62ff1f5f",
+    "ticket": "65"
+   },
+   {
+    "line": 406,
+    "mutation": "+ -> -",
+    "form": "defn/stop_for_run",
+    "commit": "62ff1f5f",
+    "ticket": "65"
+   },
+   {
+    "line": 474,
+    "mutation": "== -> !=",
+    "form": "defn/end_run",
+    "commit": "b8f3f206",
+    "ticket": "UNMAPPED:b8f3f206 feat(jobs): let the agent ask to keep a server; revocation stops even unrecorded"
+   },
+   {
+    "line": 480,
+    "mutation": "== -> !=",
+    "form": "defn/revoke_approval",
+    "commit": "b8f3f206",
+    "ticket": "UNMAPPED:b8f3f206 feat(jobs): let the agent ask to keep a server; revocation stops even unrecorded"
+   },
+   {
+    "line": 518,
+    "mutation": "delete !",
+    "form": "defn/resize",
+    "commit": "c3f13c3e",
+    "ticket": "64"
+   },
+   {
+    "line": 575,
+    "mutation": "0 -> 1",
+    "form": "defn/output",
+    "commit": "c3f13c3e",
+    "ticket": "64"
+   },
+   {
+    "line": 596,
+    "mutation": "+ -> -",
+    "form": "defn/close",
+    "commit": "482671cc",
+    "ticket": "UNMAPPED:482671cc fix(terminal): wait for terminal instances to be collected before the app exits"
+   },
+   {
+    "line": 596,
+    "mutation": "+ -> -",
+    "form": "defn/close",
+    "commit": "482671cc",
+    "ticket": "UNMAPPED:482671cc fix(terminal): wait for terminal instances to be collected before the app exits"
+   },
+   {
+    "line": 666,
+    "mutation": "false -> true",
+    "form": "defn-/launch",
+    "commit": "c3f13c3e",
+    "ticket": "64"
+   },
+   {
+    "line": 718,
+    "mutation": "true -> false",
+    "form": "defn-/launch",
+    "commit": "c3f13c3e",
+    "ticket": "64"
+   },
+   {
+    "line": 798,
+    "mutation": "&& -> ||",
+    "form": "defn-/noted",
+    "commit": "c3f13c3e",
+    "ticket": "64"
+   },
+   {
+    "line": 900,
+    "mutation": "delete !",
+    "form": "defn-/widened",
+    "commit": "c3f13c3e",
+    "ticket": "64"
+   },
+   {
+    "line": 902,
+    "mutation": "|| -> &&",
+    "form": "defn-/widened",
+    "commit": "c3f13c3e",
+    "ticket": "64"
+   },
+   {
+    "line": 903,
+    "mutation": "|| -> &&",
+    "form": "defn-/widened",
+    "commit": "c3f13c3e",
+    "ticket": "64"
+   },
+   {
+    "line": 910,
+    "mutation": "delete !",
+    "form": "defn-/with_session",
+    "commit": "6dfb1342",
+    "ticket": "64"
+   },
+   {
+    "line": 923,
+    "mutation": "&& -> ||",
+    "form": "defn-/settled",
+    "commit": "6dfb1342",
+    "ticket": "64"
+   },
+   {
+    "line": 1007,
+    "mutation": "delete !",
+    "form": "defn-/end",
+    "commit": "62ff1f5f",
+    "ticket": "65"
+   },
+   {
+    "line": 1023,
+    "mutation": "delete !",
+    "form": "defn-/settle",
+    "commit": "6dfb1342",
+    "ticket": "64"
+   }
+  ]
+ },
+ "apps/desktop/src-tauri/src/terminal/service.rs": {
+  "p1_lines": 243,
+  "lines_by_ticket": {
+   "UNMAPPED:34c79249 feat(dev-server): start a dev server as a terminal with its own port and confirm it is ready": 177,
+   "UNMAPPED:fe3a4c25 fix(dev-server): stop polling a ready server over HTTP and report a wildcard listener at once": 48,
+   "65": 7,
+   "UNMAPPED:ff107689 refactor(dev-server): keep each function under CRAP 10 and pin the checks mutator found loose": 11
+  },
+  "sites": [
+   {
+    "line": 57,
+    "mutation": "true -> false",
+    "form": "defn-/port_taken",
+    "commit": "34c79249",
+    "ticket": "UNMAPPED:34c79249 feat(dev-server): start a dev server as a terminal with its own port and confirm it is ready"
+   },
+   {
+    "line": 60,
+    "mutation": "false -> true",
+    "form": "defn-/port_taken",
+    "commit": "34c79249",
+    "ticket": "UNMAPPED:34c79249 feat(dev-server): start a dev server as a terminal with its own port and confirm it is ready"
+   },
+   {
+    "line": 123,
+    "mutation": "false -> true",
+    "form": "defn-/run",
+    "commit": "34c79249",
+    "ticket": "UNMAPPED:34c79249 feat(dev-server): start a dev server as a terminal with its own port and confirm it is ready"
+   },
+   {
+    "line": 126,
+    "mutation": ">= -> >",
+    "form": "defn-/run",
+    "commit": "fe3a4c25",
+    "ticket": "UNMAPPED:fe3a4c25 fix(dev-server): stop polling a ready server over HTTP and report a wildcard listener at once"
+   },
+   {
+    "line": 128,
+    "mutation": "delete !",
+    "form": "defn-/run",
+    "commit": "34c79249",
+    "ticket": "UNMAPPED:34c79249 feat(dev-server): start a dev server as a terminal with its own port and confirm it is ready"
+   },
+   {
+    "line": 130,
+    "mutation": "true -> false",
+    "form": "defn-/run",
+    "commit": "34c79249",
+    "ticket": "UNMAPPED:34c79249 feat(dev-server): start a dev server as a terminal with its own port and confirm it is ready"
+   },
+   {
+    "line": 158,
+    "mutation": "!= -> ==",
+    "form": "defn-/publish",
+    "commit": "34c79249",
+    "ticket": "UNMAPPED:34c79249 feat(dev-server): start a dev server as a terminal with its own port and confirm it is ready"
+   },
+   {
+    "line": 177,
+    "mutation": "false -> true",
+    "form": "defn-/missing",
+    "commit": "fe3a4c25",
+    "ticket": "UNMAPPED:fe3a4c25 fix(dev-server): stop polling a ready server over HTTP and report a wildcard listener at once"
+   },
+   {
+    "line": 186,
+    "mutation": "|| -> &&",
+    "form": "defn-/conclude",
+    "commit": "fe3a4c25",
+    "ticket": "UNMAPPED:fe3a4c25 fix(dev-server): stop polling a ready server over HTTP and report a wildcard listener at once"
+   },
+   {
+    "line": 186,
+    "mutation": "|| -> &&",
+    "form": "defn-/conclude",
+    "commit": "fe3a4c25",
+    "ticket": "UNMAPPED:fe3a4c25 fix(dev-server): stop polling a ready server over HTTP and report a wildcard listener at once"
+   },
+   {
+    "line": 200,
+    "mutation": "delete !",
+    "form": "defn-/probe",
+    "commit": "fe3a4c25",
+    "ticket": "UNMAPPED:fe3a4c25 fix(dev-server): stop polling a ready server over HTTP and report a wildcard listener at once"
+   },
+   {
+    "line": 216,
+    "mutation": "== -> !=",
+    "form": "defn-/owned",
+    "commit": "34c79249",
+    "ticket": "UNMAPPED:34c79249 feat(dev-server): start a dev server as a terminal with its own port and confirm it is ready"
+   },
+   {
+    "line": 218,
+    "mutation": "delete !",
+    "form": "defn-/owned",
+    "commit": "34c79249",
+    "ticket": "UNMAPPED:34c79249 feat(dev-server): start a dev server as a terminal with its own port and confirm it is ready"
+   },
+   {
+    "line": 223,
+    "mutation": "true -> false",
+    "form": "defn-/owned",
+    "commit": "fe3a4c25",
+    "ticket": "UNMAPPED:fe3a4c25 fix(dev-server): stop polling a ready server over HTTP and report a wildcard listener at once"
+   },
+   {
+    "line": 240,
+    "mutation": "== -> !=",
+    "form": "defn-/answers",
+    "commit": "34c79249",
+    "ticket": "UNMAPPED:34c79249 feat(dev-server): start a dev server as a terminal with its own port and confirm it is ready"
+   }
+  ]
+ },
+ "apps/desktop/src-tauri/src/toolchain.rs": {
+  "p1_lines": 646,
+  "lines_by_ticket": {
+   "54": 608,
+   "59": 38
+  },
+  "sites": [
+   {
+    "line": 163,
+    "mutation": "|| -> &&",
+    "form": "defn-/too_broad",
+    "commit": "be9c1279",
+    "ticket": "54"
+   },
+   {
+    "line": 164,
+    "mutation": "|| -> &&",
+    "form": "defn-/too_broad",
+    "commit": "be9c1279",
+    "ticket": "54"
+   },
+   {
+    "line": 167,
+    "mutation": "|| -> &&",
+    "form": "defn-/too_broad",
+    "commit": "be9c1279",
+    "ticket": "54"
+   },
+   {
+    "line": 175,
+    "mutation": "== -> !=",
+    "form": "defn-/prefix_of",
+    "commit": "be9c1279",
+    "ticket": "54"
+   },
+   {
+    "line": 287,
+    "mutation": "delete !",
+    "form": "defn-/inspect",
+    "commit": "be9c1279",
+    "ticket": "54"
+   },
+   {
+    "line": 287,
+    "mutation": "|| -> &&",
+    "form": "defn-/inspect",
+    "commit": "be9c1279",
+    "ticket": "54"
+   },
+   {
+    "line": 287,
+    "mutation": "== -> !=",
+    "form": "defn-/inspect",
+    "commit": "be9c1279",
+    "ticket": "54"
+   },
+   {
+    "line": 287,
+    "mutation": "0 -> 1",
+    "form": "defn-/inspect",
+    "commit": "be9c1279",
+    "ticket": "54"
+   },
+   {
+    "line": 309,
+    "mutation": "* -> /",
+    "form": "defn-/inspect",
+    "commit": "be9c1279",
+    "ticket": "54"
+   },
+   {
+    "line": 309,
+    "mutation": "+ -> -",
+    "form": "defn-/inspect",
+    "commit": "be9c1279",
+    "ticket": "54"
+   },
+   {
+    "line": 344,
+    "mutation": "!= -> ==",
+    "form": "defn-/check",
+    "commit": "be9c1279",
+    "ticket": "54"
+   },
+   {
+    "line": 348,
+    "mutation": "!= -> ==",
+    "form": "defn-/check",
+    "commit": "be9c1279",
+    "ticket": "54"
+   },
+   {
+    "line": 350,
+    "mutation": "!= -> ==",
+    "form": "defn-/check",
+    "commit": "be9c1279",
+    "ticket": "54"
+   },
+   {
+    "line": 358,
+    "mutation": "delete !",
+    "form": "defn-/check",
+    "commit": "fda4e8d0",
+    "ticket": "54"
+   },
+   {
+    "line": 419,
+    "mutation": "true -> false",
+    "form": "defn-/probe_login_path",
+    "commit": "be9c1279",
+    "ticket": "54"
+   },
+   {
+    "line": 463,
+    "mutation": "|| -> &&",
+    "form": "defn-/scan",
+    "commit": "be9c1279",
+    "ticket": "54"
+   },
+   {
+    "line": 463,
+    "mutation": "delete !",
+    "form": "defn-/scan",
+    "commit": "be9c1279",
+    "ticket": "54"
+   },
+   {
+    "line": 507,
+    "mutation": "delete !",
+    "form": "defn/discover",
+    "commit": "be9c1279",
+    "ticket": "54"
+   },
+   {
+    "line": 507,
+    "mutation": "== -> !=",
+    "form": "defn/discover",
+    "commit": "be9c1279",
+    "ticket": "54"
+   },
+   {
+    "line": 542,
+    "mutation": "delete !",
+    "form": "defn-/confirm",
+    "commit": "be9c1279",
+    "ticket": "54"
+   },
+   {
+    "line": 545,
+    "mutation": "delete !",
+    "form": "defn-/confirm",
+    "commit": "be9c1279",
+    "ticket": "54"
+   },
+   {
+    "line": 548,
+    "mutation": "delete !",
+    "form": "defn-/confirm",
+    "commit": "be9c1279",
+    "ticket": "54"
+   },
+   {
+    "line": 548,
+    "mutation": "&& -> ||",
+    "form": "defn-/confirm",
+    "commit": "be9c1279",
+    "ticket": "54"
+   },
+   {
+    "line": 548,
+    "mutation": "delete !",
+    "form": "defn-/confirm",
+    "commit": "be9c1279",
+    "ticket": "54"
+   },
+   {
+    "line": 560,
+    "mutation": "!= -> ==",
+    "form": "defn-/confirm",
+    "commit": "be9c1279",
+    "ticket": "54"
+   },
+   {
+    "line": 585,
+    "mutation": "delete !",
+    "form": "defn/view",
+    "commit": "be9c1279",
+    "ticket": "54"
+   },
+   {
+    "line": 585,
+    "mutation": "&& -> ||",
+    "form": "defn/view",
+    "commit": "be9c1279",
+    "ticket": "54"
+   },
+   {
+    "line": 585,
+    "mutation": "== -> !=",
+    "form": "defn/view",
+    "commit": "be9c1279",
+    "ticket": "54"
+   },
+   {
+    "line": 626,
+    "mutation": "== -> !=",
+    "form": "defn-/basis",
+    "commit": "be9c1279",
+    "ticket": "54"
+   },
+   {
+    "line": 642,
+    "mutation": "delete !",
+    "form": "defn-/push_new",
+    "commit": "be9c1279",
+    "ticket": "54"
+   }
+  ]
+ },
+ "apps/desktop/src-tauri/src/turn_context.rs": {
+  "p1_lines": 543,
+  "lines_by_ticket": {
+   "60": 473,
+   "67": 70
+  },
+  "sites": [
+   {
+    "line": 87,
+    "mutation": "> -> >=",
+    "form": "defn/prepare",
+    "commit": "8b4fb4e3",
+    "ticket": "60"
+   },
+   {
+    "line": 198,
+    "mutation": "== -> !=",
+    "form": "defn-/read_in",
+    "commit": "8b4fb4e3",
+    "ticket": "60"
+   },
+   {
+    "line": 201,
+    "mutation": "delete !",
+    "form": "defn-/read_in",
+    "commit": "8b4fb4e3",
+    "ticket": "60"
+   },
+   {
+    "line": 211,
+    "mutation": "delete !",
+    "form": "defn-/read_file",
+    "commit": "9e3b5ce7",
+    "ticket": "60"
+   },
+   {
+    "line": 214,
+    "mutation": "> -> >=",
+    "form": "defn-/read_file",
+    "commit": "9e3b5ce7",
+    "ticket": "60"
+   },
+   {
+    "line": 227,
+    "mutation": "!= -> ==",
+    "form": "defn-/text_of",
+    "commit": "8b4fb4e3",
+    "ticket": "60"
+   },
+   {
+    "line": 276,
+    "mutation": "<= -> <",
+    "form": "defn-/truncated",
+    "commit": "8b4fb4e3",
+    "ticket": "60"
+   },
+   {
+    "line": 277,
+    "mutation": "false -> true",
+    "form": "defn-/truncated",
+    "commit": "8b4fb4e3",
+    "ticket": "60"
+   },
+   {
+    "line": 280,
+    "mutation": "delete !",
+    "form": "defn-/truncated",
+    "commit": "8b4fb4e3",
+    "ticket": "60"
+   },
+   {
+    "line": 281,
+    "mutation": "1 -> 0",
+    "form": "defn-/truncated",
+    "commit": "8b4fb4e3",
+    "ticket": "60"
+   },
+   {
+    "line": 284,
+    "mutation": "true -> false",
+    "form": "defn-/truncated",
+    "commit": "8b4fb4e3",
+    "ticket": "60"
+   },
+   {
+    "line": 319,
+    "mutation": "|| -> &&",
+    "form": "defn-/project_manifests",
+    "commit": "42e60dae",
+    "ticket": "67"
+   },
+   {
+    "line": 319,
+    "mutation": "delete !",
+    "form": "defn-/project_manifests",
+    "commit": "42e60dae",
+    "ticket": "67"
+   },
+   {
+    "line": 324,
+    "mutation": "!= -> ==",
+    "form": "defn-/project_manifests",
+    "commit": "8b4fb4e3",
+    "ticket": "60"
+   },
+   {
+    "line": 375,
+    "mutation": "delete !",
+    "form": "defn-/facts_text",
+    "commit": "8b4fb4e3",
+    "ticket": "60"
+   },
+   {
+    "line": 456,
+    "mutation": "false -> true",
+    "form": "defn-/attachment",
+    "commit": "8b4fb4e3",
+    "ticket": "60"
+   },
+   {
+    "line": 494,
+    "mutation": "!= -> ==",
+    "form": "defn-/selection",
+    "commit": "8b4fb4e3",
+    "ticket": "60"
+   },
+   {
+    "line": 498,
+    "mutation": "delete !",
+    "form": "defn-/selection",
+    "commit": "8b4fb4e3",
+    "ticket": "60"
+   },
+   {
+    "line": 506,
+    "mutation": "false -> true",
+    "form": "defn-/selection",
+    "commit": "8b4fb4e3",
+    "ticket": "60"
+   },
+   {
+    "line": 518,
+    "mutation": "== -> !=",
+    "form": "defn-/covers",
+    "commit": "8b4fb4e3",
+    "ticket": "60"
+   },
+   {
+    "line": 518,
+    "mutation": "0 -> 1",
+    "form": "defn-/covers",
+    "commit": "8b4fb4e3",
+    "ticket": "60"
+   },
+   {
+    "line": 518,
+    "mutation": "|| -> &&",
+    "form": "defn-/covers",
+    "commit": "8b4fb4e3",
+    "ticket": "60"
+   },
+   {
+    "line": 518,
+    "mutation": "> -> >=",
+    "form": "defn-/covers",
+    "commit": "8b4fb4e3",
+    "ticket": "60"
+   },
+   {
+    "line": 518,
+    "mutation": "|| -> &&",
+    "form": "defn-/covers",
+    "commit": "8b4fb4e3",
+    "ticket": "60"
+   },
+   {
+    "line": 518,
+    "mutation": "> -> >=",
+    "form": "defn-/covers",
+    "commit": "8b4fb4e3",
+    "ticket": "60"
+   },
+   {
+    "line": 519,
+    "mutation": "false -> true",
+    "form": "defn-/covers",
+    "commit": "8b4fb4e3",
+    "ticket": "60"
+   },
+   {
+    "line": 521,
+    "mutation": "- -> +",
+    "form": "defn-/covers",
+    "commit": "8b4fb4e3",
+    "ticket": "60"
+   },
+   {
+    "line": 521,
+    "mutation": "1 -> 0",
+    "form": "defn-/covers",
+    "commit": "8b4fb4e3",
+    "ticket": "60"
+   }
+  ]
+ },
+ "apps/desktop/src-tauri/src/verification.rs": {
+  "p1_lines": 699,
+  "lines_by_ticket": {
+   "67": 309,
+   "68": 390
+  },
+  "sites": [
+   {
+    "line": 76,
+    "mutation": "1 -> 0",
+    "form": "defn/draft",
+    "commit": "42e60dae",
+    "ticket": "67"
+   },
+   {
+    "line": 177,
+    "mutation": "== -> !=",
+    "form": "defn-/gate",
+    "commit": "cfac6631",
+    "ticket": "68"
+   },
+   {
+    "line": 263,
+    "mutation": "0 -> 1",
+    "form": "defn-/read",
+    "commit": "cfac6631",
+    "ticket": "68"
+   },
+   {
+    "line": 449,
+    "mutation": "== -> !=",
+    "form": "defn-/report",
+    "commit": "cfac6631",
+    "ticket": "68"
+   },
+   {
+    "line": 515,
+    "mutation": "== -> !=",
+    "form": "defn/confirm_requirement",
+    "commit": "cfac6631",
+    "ticket": "68"
+   },
+   {
+    "line": 515,
+    "mutation": "&& -> ||",
+    "form": "defn/confirm_requirement",
+    "commit": "cfac6631",
+    "ticket": "68"
+   },
+   {
+    "line": 515,
+    "mutation": "== -> !=",
+    "form": "defn/confirm_requirement",
+    "commit": "cfac6631",
+    "ticket": "68"
+   },
+   {
+    "line": 574,
+    "mutation": "!= -> ==",
+    "form": "defn-/decided_on",
+    "commit": "cfac6631",
+    "ticket": "68"
+   },
+   {
+    "line": 593,
+    "mutation": "== -> !=",
+    "form": "defn-/problems",
+    "commit": "42e60dae",
+    "ticket": "67"
+   },
+   {
+    "line": 607,
+    "mutation": "== -> !=",
+    "form": "defn-/problems",
+    "commit": "42e60dae",
+    "ticket": "67"
+   },
+   {
+    "line": 633,
+    "mutation": "!= -> ==",
+    "form": "defn/adjust",
+    "commit": "42e60dae",
+    "ticket": "67"
+   },
+   {
+    "line": 639,
+    "mutation": "+ -> -",
+    "form": "defn/adjust",
+    "commit": "42e60dae",
+    "ticket": "67"
+   },
+   {
+    "line": 639,
+    "mutation": "1 -> 0",
+    "form": "defn/adjust",
+    "commit": "42e60dae",
+    "ticket": "67"
+   },
+   {
+    "line": 680,
+    "mutation": "delete !",
+    "form": "defn-/latest",
+    "commit": "42e60dae",
+    "ticket": "67"
+   },
+   {
+    "line": 680,
+    "mutation": "== -> !=",
+    "form": "defn-/latest",
+    "commit": "42e60dae",
+    "ticket": "67"
+   },
+   {
+    "line": 695,
+    "mutation": "== -> !=",
+    "form": "defn-/impact",
+    "commit": "42e60dae",
+    "ticket": "67"
+   }
+  ]
+ },
+ "apps/desktop/src-tauri/src/verification/inputs.rs": {
+  "p1_lines": 62,
+  "lines_by_ticket": {
+   "67": 62
+  },
+  "sites": [
+   {
+    "line": 52,
+    "mutation": "!= -> ==",
+    "form": "defn/drift",
+    "commit": "42e60dae",
+    "ticket": "67"
+   },
+   {
+    "line": 58,
+    "mutation": "delete !",
+    "form": "defn/drift",
+    "commit": "42e60dae",
+    "ticket": "67"
+   }
+  ]
+ },
+ "apps/desktop/src-tauri/src/verification/judge.rs": {
+  "p1_lines": 318,
+  "lines_by_ticket": {
+   "68": 318
+  },
+  "sites": [
+   {
+    "line": 47,
+    "mutation": "delete !",
+    "form": "defn/stale",
+    "commit": "cfac6631",
+    "ticket": "68"
+   },
+   {
+    "line": 49,
+    "mutation": "!= -> ==",
+    "form": "defn/stale",
+    "commit": "cfac6631",
+    "ticket": "68"
+   },
+   {
+    "line": 62,
+    "mutation": "!= -> ==",
+    "form": "defn/stale",
+    "commit": "cfac6631",
+    "ticket": "68"
+   },
+   {
+    "line": 75,
+    "mutation": "true -> false",
+    "form": "defn/confirmation_stale",
+    "commit": "cfac6631",
+    "ticket": "68"
+   },
+   {
+    "line": 77,
+    "mutation": "!= -> ==",
+    "form": "defn/confirmation_stale",
+    "commit": "cfac6631",
+    "ticket": "68"
+   },
+   {
+    "line": 110,
+    "mutation": "delete !",
+    "form": "defn-/changes",
+    "commit": "cfac6631",
+    "ticket": "68"
+   },
+   {
+    "line": 117,
+    "mutation": "&& -> ||",
+    "form": "defn-/changes",
+    "commit": "cfac6631",
+    "ticket": "68"
+   },
+   {
+    "line": 117,
+    "mutation": "delete !",
+    "form": "defn-/changes",
+    "commit": "cfac6631",
+    "ticket": "68"
+   },
+   {
+    "line": 119,
+    "mutation": "delete !",
+    "form": "defn-/changes",
+    "commit": "cfac6631",
+    "ticket": "68"
+   },
+   {
+    "line": 130,
+    "mutation": "> -> >=",
+    "form": "defn-/restored",
+    "commit": "cfac6631",
+    "ticket": "68"
+   },
+   {
+    "line": 130,
+    "mutation": "&& -> ||",
+    "form": "defn-/restored",
+    "commit": "cfac6631",
+    "ticket": "68"
+   },
+   {
+    "line": 134,
+    "mutation": "delete !",
+    "form": "defn-/restored",
+    "commit": "cfac6631",
+    "ticket": "68"
+   },
+   {
+    "line": 146,
+    "mutation": "delete !",
+    "form": "defn-/described",
+    "commit": "cfac6631",
+    "ticket": "68"
+   },
+   {
+    "line": 148,
+    "mutation": "== -> !=",
+    "form": "defn-/described",
+    "commit": "cfac6631",
+    "ticket": "68"
+   },
+   {
+    "line": 149,
+    "mutation": "== -> !=",
+    "form": "defn-/described",
+    "commit": "cfac6631",
+    "ticket": "68"
+   },
+   {
+    "line": 149,
+    "mutation": "|| -> &&",
+    "form": "defn-/described",
+    "commit": "cfac6631",
+    "ticket": "68"
+   },
+   {
+    "line": 149,
+    "mutation": "|| -> &&",
+    "form": "defn-/described",
+    "commit": "cfac6631",
+    "ticket": "68"
+   },
+   {
+    "line": 153,
+    "mutation": "delete !",
+    "form": "defn-/described",
+    "commit": "cfac6631",
+    "ticket": "68"
+   },
+   {
+    "line": 153,
+    "mutation": "&& -> ||",
+    "form": "defn-/described",
+    "commit": "cfac6631",
+    "ticket": "68"
+   },
+   {
+    "line": 153,
+    "mutation": "delete !",
+    "form": "defn-/described",
+    "commit": "cfac6631",
+    "ticket": "68"
+   },
+   {
+    "line": 169,
+    "mutation": "> -> >=",
+    "form": "defn-/listed",
+    "commit": "cfac6631",
+    "ticket": "68"
+   },
+   {
+    "line": 203,
+    "mutation": "!= -> ==",
+    "form": "defn/report",
+    "commit": "cfac6631",
+    "ticket": "68"
+   },
+   {
+    "line": 211,
+    "mutation": "== -> !=",
+    "form": "defn/report",
+    "commit": "cfac6631",
+    "ticket": "68"
+   },
+   {
+    "line": 215,
+    "mutation": "!= -> ==",
+    "form": "defn/report",
+    "commit": "cfac6631",
+    "ticket": "68"
+   },
+   {
+    "line": 218,
+    "mutation": "== -> !=",
+    "form": "defn/report",
+    "commit": "cfac6631",
+    "ticket": "68"
+   },
+   {
+    "line": 220,
+    "mutation": "|| -> &&",
+    "form": "defn/report",
+    "commit": "cfac6631",
+    "ticket": "68"
+   },
+   {
+    "line": 220,
+    "mutation": "delete !",
+    "form": "defn/report",
+    "commit": "cfac6631",
+    "ticket": "68"
+   },
+   {
+    "line": 250,
+    "mutation": "== -> !=",
+    "form": "defn-/confirmed",
+    "commit": "cfac6631",
+    "ticket": "68"
+   },
+   {
+    "line": 258,
+    "mutation": "delete !",
+    "form": "defn-/confirmed",
+    "commit": "cfac6631",
+    "ticket": "68"
+   },
+   {
+    "line": 284,
+    "mutation": "== -> !=",
+    "form": "defn-/checked",
+    "commit": "cfac6631",
+    "ticket": "68"
+   },
+   {
+    "line": 293,
+    "mutation": "delete !",
+    "form": "defn-/checked",
+    "commit": "cfac6631",
+    "ticket": "68"
+   },
+   {
+    "line": 304,
+    "mutation": "true -> false",
+    "form": "defn-/checked",
+    "commit": "cfac6631",
+    "ticket": "68"
+   },
+   {
+    "line": 305,
+    "mutation": "false -> true",
+    "form": "defn-/checked",
+    "commit": "cfac6631",
+    "ticket": "68"
+   }
+  ]
+ },
+ "apps/desktop/src-tauri/src/verification/outcome.rs": {
+  "p1_lines": 312,
+  "lines_by_ticket": {
+   "67": 312
+  },
+  "sites": [
+   {
+    "line": 82,
+    "mutation": "== -> !=",
+    "form": "defn-/by_output",
+    "commit": "42e60dae",
+    "ticket": "67"
+   },
+   {
+    "line": 82,
+    "mutation": "|| -> &&",
+    "form": "defn-/by_output",
+    "commit": "42e60dae",
+    "ticket": "67"
+   },
+   {
+    "line": 82,
+    "mutation": "== -> !=",
+    "form": "defn-/by_output",
+    "commit": "42e60dae",
+    "ticket": "67"
+   },
+   {
+    "line": 101,
+    "mutation": "== -> !=",
+    "form": "defn-/by_output",
+    "commit": "42e60dae",
+    "ticket": "67"
+   },
+   {
+    "line": 101,
+    "mutation": "0 -> 1",
+    "form": "defn-/by_output",
+    "commit": "42e60dae",
+    "ticket": "67"
+   },
+   {
+    "line": 115,
+    "mutation": "> -> >=",
+    "form": "defn-/by_counts",
+    "commit": "42e60dae",
+    "ticket": "67"
+   },
+   {
+    "line": 115,
+    "mutation": "0 -> 1",
+    "form": "defn-/by_counts",
+    "commit": "42e60dae",
+    "ticket": "67"
+   },
+   {
+    "line": 123,
+    "mutation": "== -> !=",
+    "form": "defn-/by_counts",
+    "commit": "42e60dae",
+    "ticket": "67"
+   },
+   {
+    "line": 123,
+    "mutation": "0 -> 1",
+    "form": "defn-/by_counts",
+    "commit": "42e60dae",
+    "ticket": "67"
+   },
+   {
+    "line": 128,
+    "mutation": "!= -> ==",
+    "form": "defn-/by_counts",
+    "commit": "42e60dae",
+    "ticket": "67"
+   },
+   {
+    "line": 128,
+    "mutation": "0 -> 1",
+    "form": "defn-/by_counts",
+    "commit": "42e60dae",
+    "ticket": "67"
+   },
+   {
+    "line": 133,
+    "mutation": "> -> >=",
+    "form": "defn-/by_counts",
+    "commit": "42e60dae",
+    "ticket": "67"
+   },
+   {
+    "line": 133,
+    "mutation": "0 -> 1",
+    "form": "defn-/by_counts",
+    "commit": "42e60dae",
+    "ticket": "67"
+   },
+   {
+    "line": 133,
+    "mutation": "&& -> ||",
+    "form": "defn-/by_counts",
+    "commit": "42e60dae",
+    "ticket": "67"
+   },
+   {
+    "line": 133,
+    "mutation": "== -> !=",
+    "form": "defn-/by_counts",
+    "commit": "42e60dae",
+    "ticket": "67"
+   },
+   {
+    "line": 145,
+    "mutation": "!= -> ==",
+    "form": "defn-/silent",
+    "commit": "42e60dae",
+    "ticket": "67"
+   },
+   {
+    "line": 145,
+    "mutation": "0 -> 1",
+    "form": "defn-/silent",
+    "commit": "42e60dae",
+    "ticket": "67"
+   },
+   {
+    "line": 150,
+    "mutation": "== -> !=",
+    "form": "defn-/silent",
+    "commit": "42e60dae",
+    "ticket": "67"
+   },
+   {
+    "line": 161,
+    "mutation": "delete !",
+    "form": "defn/conclusion",
+    "commit": "42e60dae",
+    "ticket": "67"
+   },
+   {
+    "line": 175,
+    "mutation": "delete !",
+    "form": "defn-/first_line",
+    "commit": "42e60dae",
+    "ticket": "67"
+   },
+   {
+    "line": 192,
+    "mutation": "false -> true",
+    "form": "defn-/summary",
+    "commit": "42e60dae",
+    "ticket": "67"
+   },
+   {
+    "line": 193,
+    "mutation": "0 -> 1",
+    "form": "defn-/summary",
+    "commit": "42e60dae",
+    "ticket": "67"
+   },
+   {
+    "line": 193,
+    "mutation": "0 -> 1",
+    "form": "defn-/summary",
+    "commit": "42e60dae",
+    "ticket": "67"
+   },
+   {
+    "line": 193,
+    "mutation": "0 -> 1",
+    "form": "defn-/summary",
+    "commit": "42e60dae",
+    "ticket": "67"
+   },
+   {
+    "line": 196,
+    "mutation": "true -> false",
+    "form": "defn-/summary",
+    "commit": "42e60dae",
+    "ticket": "67"
+   },
+   {
+    "line": 197,
+    "mutation": "1 -> 0",
+    "form": "defn-/summary",
+    "commit": "42e60dae",
+    "ticket": "67"
+   },
+   {
+    "line": 209,
+    "mutation": "+ -> -",
+    "form": "defn-/summary",
+    "commit": "42e60dae",
+    "ticket": "67"
+   },
+   {
+    "line": 209,
+    "mutation": "+ -> -",
+    "form": "defn-/summary",
+    "commit": "42e60dae",
+    "ticket": "67"
+   },
+   {
+    "line": 215,
+    "mutation": "delete !",
+    "form": "defn-/tap_points",
+    "commit": "42e60dae",
+    "ticket": "67"
+   },
+   {
+    "line": 218,
+    "mutation": "0 -> 1",
+    "form": "defn-/tap_points",
+    "commit": "42e60dae",
+    "ticket": "67"
+   },
+   {
+    "line": 218,
+    "mutation": "0 -> 1",
+    "form": "defn-/tap_points",
+    "commit": "42e60dae",
+    "ticket": "67"
+   },
+   {
+    "line": 218,
+    "mutation": "0 -> 1",
+    "form": "defn-/tap_points",
+    "commit": "42e60dae",
+    "ticket": "67"
+   },
+   {
+    "line": 221,
+    "mutation": "|| -> &&",
+    "form": "defn-/tap_points",
+    "commit": "42e60dae",
+    "ticket": "67"
+   },
+   {
+    "line": 222,
+    "mutation": "1 -> 0",
+    "form": "defn-/tap_points",
+    "commit": "42e60dae",
+    "ticket": "67"
+   },
+   {
+    "line": 223,
+    "mutation": "1 -> 0",
+    "form": "defn-/tap_points",
+    "commit": "42e60dae",
+    "ticket": "67"
+   },
+   {
+    "line": 224,
+    "mutation": "1 -> 0",
+    "form": "defn-/tap_points",
+    "commit": "42e60dae",
+    "ticket": "67"
+   },
+   {
+    "line": 226,
+    "mutation": "1 -> 0",
+    "form": "defn-/tap_points",
+    "commit": "42e60dae",
+    "ticket": "67"
+   },
+   {
+    "line": 234,
+    "mutation": "+ -> -",
+    "form": "defn-/tap_points",
+    "commit": "42e60dae",
+    "ticket": "67"
+   },
+   {
+    "line": 234,
+    "mutation": "+ -> -",
+    "form": "defn-/tap_points",
+    "commit": "42e60dae",
+    "ticket": "67"
+   },
+   {
+    "line": 241,
+    "mutation": "0 -> 1",
+    "form": "defn-/segments",
+    "commit": "42e60dae",
+    "ticket": "67"
+   },
+   {
+    "line": 241,
+    "mutation": "0 -> 1",
+    "form": "defn-/segments",
+    "commit": "42e60dae",
+    "ticket": "67"
+   },
+   {
+    "line": 241,
+    "mutation": "0 -> 1",
+    "form": "defn-/segments",
+    "commit": "42e60dae",
+    "ticket": "67"
+   },
+   {
+    "line": 242,
+    "mutation": "1 -> 0",
+    "form": "defn-/segments",
+    "commit": "42e60dae",
+    "ticket": "67"
+   },
+   {
+    "line": 243,
+    "mutation": "1 -> 0",
+    "form": "defn-/segments",
+    "commit": "42e60dae",
+    "ticket": "67"
+   },
+   {
+    "line": 270,
+    "mutation": "delete !",
+    "form": "defn/located",
+    "commit": "42e60dae",
+    "ticket": "67"
+   },
+   {
+    "line": 274,
+    "mutation": ">= -> >",
+    "form": "defn/located",
+    "commit": "42e60dae",
+    "ticket": "67"
+   },
+   {
+    "line": 285,
+    "mutation": "1 -> 0",
+    "form": "defn-/stylish_item",
+    "commit": "42e60dae",
+    "ticket": "67"
+   }
+  ]
+ },
+ "apps/desktop/src-tauri/src/verification/plan.rs": {
+  "p1_lines": 641,
+  "lines_by_ticket": {
+   "67": 639,
+   "68": 2
+  },
+  "sites": [
+   {
+    "line": 75,
+    "mutation": "delete !",
+    "form": "defn/discover",
+    "commit": "42e60dae",
+    "ticket": "67"
+   },
+   {
+    "line": 110,
+    "mutation": "== -> !=",
+    "form": "defn-/carry",
+    "commit": "42e60dae",
+    "ticket": "67"
+   },
+   {
+    "line": 202,
+    "mutation": "true -> false",
+    "form": "defn-/read",
+    "commit": "42e60dae",
+    "ticket": "67"
+   },
+   {
+    "line": 203,
+    "mutation": "false -> true",
+    "form": "defn-/read",
+    "commit": "42e60dae",
+    "ticket": "67"
+   },
+   {
+    "line": 229,
+    "mutation": "1 -> 0",
+    "form": "defn-/items",
+    "commit": "42e60dae",
+    "ticket": "67"
+   },
+   {
+    "line": 234,
+    "mutation": "== -> !=",
+    "form": "defn-/items",
+    "commit": "42e60dae",
+    "ticket": "67"
+   },
+   {
+    "line": 238,
+    "mutation": "delete !",
+    "form": "defn-/items",
+    "commit": "42e60dae",
+    "ticket": "67"
+   },
+   {
+    "line": 238,
+    "mutation": "&& -> ||",
+    "form": "defn-/items",
+    "commit": "42e60dae",
+    "ticket": "67"
+   },
+   {
+    "line": 238,
+    "mutation": "delete !",
+    "form": "defn-/items",
+    "commit": "42e60dae",
+    "ticket": "67"
+   },
+   {
+    "line": 278,
+    "mutation": "== -> !=",
+    "form": "defn-/script_item",
+    "commit": "42e60dae",
+    "ticket": "67"
+   },
+   {
+    "line": 278,
+    "mutation": "&& -> ||",
+    "form": "defn-/script_item",
+    "commit": "42e60dae",
+    "ticket": "67"
+   },
+   {
+    "line": 319,
+    "mutation": "|| -> &&",
+    "form": "defn-/tsc_item",
+    "commit": "42e60dae",
+    "ticket": "67"
+   },
+   {
+    "line": 349,
+    "mutation": "== -> !=",
+    "form": "defn-/missing_item",
+    "commit": "42e60dae",
+    "ticket": "67"
+   },
+   {
+    "line": 368,
+    "mutation": "== -> !=",
+    "form": "defn-/mentions_of",
+    "commit": "42e60dae",
+    "ticket": "67"
+   },
+   {
+    "line": 383,
+    "mutation": "0 -> 1",
+    "form": "defn-/script_source",
+    "commit": "42e60dae",
+    "ticket": "67"
+   },
+   {
+    "line": 389,
+    "mutation": "+ -> -",
+    "form": "defn-/script_source",
+    "commit": "42e60dae",
+    "ticket": "67"
+   },
+   {
+    "line": 389,
+    "mutation": "1 -> 0",
+    "form": "defn-/script_source",
+    "commit": "42e60dae",
+    "ticket": "67"
+   },
+   {
+    "line": 474,
+    "mutation": "delete !",
+    "form": "defn-/mentions",
+    "commit": "42e60dae",
+    "ticket": "67"
+   },
+   {
+    "line": 479,
+    "mutation": "+ -> -",
+    "form": "defn-/mentions",
+    "commit": "42e60dae",
+    "ticket": "67"
+   },
+   {
+    "line": 479,
+    "mutation": "1 -> 0",
+    "form": "defn-/mentions",
+    "commit": "42e60dae",
+    "ticket": "67"
+   },
+   {
+    "line": 483,
+    "mutation": "0 -> 1",
+    "form": "defn-/mentions",
+    "commit": "42e60dae",
+    "ticket": "67"
+   },
+   {
+    "line": 551,
+    "mutation": "== -> !=",
+    "form": "defn/adjust",
+    "commit": "42e60dae",
+    "ticket": "67"
+   },
+   {
+    "line": 553,
+    "mutation": "== -> !=",
+    "form": "defn/adjust",
+    "commit": "42e60dae",
+    "ticket": "67"
+   },
+   {
+    "line": 554,
+    "mutation": "&& -> ||",
+    "form": "defn/adjust",
+    "commit": "42e60dae",
+    "ticket": "67"
+   },
+   {
+    "line": 554,
+    "mutation": "!= -> ==",
+    "form": "defn/adjust",
+    "commit": "42e60dae",
+    "ticket": "67"
+   },
+   {
+    "line": 554,
+    "mutation": "|| -> &&",
+    "form": "defn/adjust",
+    "commit": "42e60dae",
+    "ticket": "67"
+   },
+   {
+    "line": 584,
+    "mutation": "true -> false",
+    "form": "defn/select",
+    "commit": "42e60dae",
+    "ticket": "67"
+   },
+   {
+    "line": 587,
+    "mutation": "false -> true",
+    "form": "defn/select",
+    "commit": "42e60dae",
+    "ticket": "67"
+   },
+   {
+    "line": 588,
+    "mutation": "false -> true",
+    "form": "defn/select",
+    "commit": "42e60dae",
+    "ticket": "67"
+   },
+   {
+    "line": 602,
+    "mutation": "true -> false",
+    "form": "defn-/changed_reason",
+    "commit": "42e60dae",
+    "ticket": "67"
+   },
+   {
+    "line": 606,
+    "mutation": "false -> true",
+    "form": "defn-/changed_reason",
+    "commit": "42e60dae",
+    "ticket": "67"
+   },
+   {
+    "line": 609,
+    "mutation": "> -> >=",
+    "form": "defn-/changed_reason",
+    "commit": "42e60dae",
+    "ticket": "67"
+   },
+   {
+    "line": 615,
+    "mutation": "false -> true",
+    "form": "defn-/changed_reason",
+    "commit": "42e60dae",
+    "ticket": "67"
+   },
+   {
+    "line": 617,
+    "mutation": "true -> false",
+    "form": "defn-/changed_reason",
+    "commit": "42e60dae",
+    "ticket": "67"
+   },
+   {
+    "line": 631,
+    "mutation": "!= -> ==",
+    "form": "defn/matching",
+    "commit": "42e60dae",
+    "ticket": "67"
+   },
+   {
+    "line": 632,
+    "mutation": "&& -> ||",
+    "form": "defn/matching",
+    "commit": "42e60dae",
+    "ticket": "67"
+   },
+   {
+    "line": 635,
+    "mutation": "== -> !=",
+    "form": "defn/matching",
+    "commit": "42e60dae",
+    "ticket": "67"
+   }
+  ]
+ },
+ "apps/desktop/src-tauri/src/verification/repair.rs": {
+  "p1_lines": 189,
+  "lines_by_ticket": {
+   "68": 189
+  },
+  "sites": [
+   {
+    "line": 39,
+    "mutation": "!= -> ==",
+    "form": "defn-/unpassed",
+    "commit": "cfac6631",
+    "ticket": "68"
+   },
+   {
+    "line": 45,
+    "mutation": "true -> false",
+    "form": "defn-/failures",
+    "commit": "cfac6631",
+    "ticket": "68"
+   },
+   {
+    "line": 45,
+    "mutation": "1 -> 0",
+    "form": "defn-/failures",
+    "commit": "cfac6631",
+    "ticket": "68"
+   },
+   {
+    "line": 46,
+    "mutation": "false -> true",
+    "form": "defn-/failures",
+    "commit": "cfac6631",
+    "ticket": "68"
+   },
+   {
+    "line": 46,
+    "mutation": "0 -> 1",
+    "form": "defn-/failures",
+    "commit": "cfac6631",
+    "ticket": "68"
+   },
+   {
+    "line": 61,
+    "mutation": "< -> <=",
+    "form": "defn-/rounds",
+    "commit": "cfac6631",
+    "ticket": "68"
+   },
+   {
+    "line": 88,
+    "mutation": "> -> >=",
+    "form": "defn/state",
+    "commit": "cfac6631",
+    "ticket": "68"
+   },
+   {
+    "line": 90,
+    "mutation": "delete !",
+    "form": "defn/state",
+    "commit": "cfac6631",
+    "ticket": "68"
+   },
+   {
+    "line": 94,
+    "mutation": "- -> +",
+    "form": "defn/state",
+    "commit": "2f4ebc90",
+    "ticket": "68"
+   },
+   {
+    "line": 97,
+    "mutation": "0 -> 1",
+    "form": "defn/state",
+    "commit": "2f4ebc90",
+    "ticket": "68"
+   },
+   {
+    "line": 97,
+    "mutation": "/ -> *",
+    "form": "defn/state",
+    "commit": "2f4ebc90",
+    "ticket": "68"
+   },
+   {
+    "line": 97,
+    "mutation": "0 -> 1",
+    "form": "defn/state",
+    "commit": "2f4ebc90",
+    "ticket": "68"
+   },
+   {
+    "line": 121,
+    "mutation": ">= -> >",
+    "form": "defn-/stop",
+    "commit": "cfac6631",
+    "ticket": "68"
+   },
+   {
+    "line": 127,
+    "mutation": ">= -> >",
+    "form": "defn-/stop",
+    "commit": "cfac6631",
+    "ticket": "68"
+   },
+   {
+    "line": 127,
+    "mutation": "* -> /",
+    "form": "defn-/stop",
+    "commit": "cfac6631",
+    "ticket": "68"
+   },
+   {
+    "line": 133,
+    "mutation": ">= -> >",
+    "form": "defn-/stop",
+    "commit": "cfac6631",
+    "ticket": "68"
+   },
+   {
+    "line": 142,
+    "mutation": ">= -> >",
+    "form": "defn-/stop",
+    "commit": "cfac6631",
+    "ticket": "68"
+   },
+   {
+    "line": 167,
+    "mutation": "> -> >=",
+    "form": "defn/held",
+    "commit": "cfac6631",
+    "ticket": "68"
+   },
+   {
+    "line": 168,
+    "mutation": "&& -> ||",
+    "form": "defn/held",
+    "commit": "cfac6631",
+    "ticket": "68"
+   },
+   {
+    "line": 168,
+    "mutation": "delete !",
+    "form": "defn/held",
+    "commit": "cfac6631",
+    "ticket": "68"
+   },
+   {
+    "line": 175,
+    "mutation": "&& -> ||",
+    "form": "defn/held",
+    "commit": "cfac6631",
+    "ticket": "68"
+   },
+   {
+    "line": 176,
+    "mutation": "&& -> ||",
+    "form": "defn/held",
+    "commit": "cfac6631",
+    "ticket": "68"
+   }
+  ]
+ },
+ "apps/desktop/src-tauri/src/workspace.rs": {
+  "p1_lines": 48,
+  "lines_by_ticket": {
+   "52": 22,
+   "50": 21,
+   "51": 5
+  },
+  "sites": []
+ },
+ "apps/desktop/src-tauri/src/write_lease.rs": {
+  "p1_lines": 163,
+  "lines_by_ticket": {
+   "53": 163
+  },
+  "sites": [
+   {
+    "line": 39,
+    "mutation": "|| -> &&",
+    "form": "defn-/overlaps",
+    "commit": "b5510963",
+    "ticket": "53"
+   },
+   {
+    "line": 40,
+    "mutation": "|| -> &&",
+    "form": "defn-/overlaps",
+    "commit": "b5510963",
+    "ticket": "53"
+   },
+   {
+    "line": 40,
+    "mutation": "&& -> ||",
+    "form": "defn-/overlaps",
+    "commit": "b5510963",
+    "ticket": "53"
+   },
+   {
+    "line": 40,
+    "mutation": "== -> !=",
+    "form": "defn-/overlaps",
+    "commit": "b5510963",
+    "ticket": "53"
+   },
+   {
+    "line": 57,
+    "mutation": "delete !",
+    "form": "defn-/grantable",
+    "commit": "b5510963",
+    "ticket": "53"
+   },
+   {
+    "line": 58,
+    "mutation": "&& -> ||",
+    "form": "defn-/grantable",
+    "commit": "b5510963",
+    "ticket": "53"
+   },
+   {
+    "line": 73,
+    "mutation": "0 -> 1",
+    "form": "defn/new",
+    "commit": "b5510963",
+    "ticket": "53"
+   },
+   {
+    "line": 94,
+    "mutation": "1 -> 0",
+    "form": "defn-/enqueue",
+    "commit": "b5510963",
+    "ticket": "53"
+   },
+   {
+    "line": 104,
+    "mutation": "delete !",
+    "form": "defn-/try_grant",
+    "commit": "b5510963",
+    "ticket": "53"
+   },
+   {
+    "line": 142,
+    "mutation": "false -> true",
+    "form": "defn-/drop",
+    "commit": "b5510963",
+    "ticket": "53"
+   },
+   {
+    "line": 160,
+    "mutation": "true -> false",
+    "form": "defn-/drop",
+    "commit": "b5510963",
+    "ticket": "53"
+   }
+  ]
+ },
+ "crates/platform/src/group.rs": {
+  "p1_lines": 218,
+  "lines_by_ticket": {
+   "59": 157,
+   "64": 61
+  },
+  "sites": [
+   {
+    "line": 112,
+    "mutation": "|| -> &&",
+    "form": "defn-/stopped_within",
+    "commit": "6dfb1342",
+    "ticket": "64"
+   },
+   {
+    "line": 113,
+    "mutation": "false -> true",
+    "form": "defn-/stopped_within",
+    "commit": "a3c82d38",
+    "ticket": "59"
+   },
+   {
+    "line": 126,
+    "mutation": "false -> true",
+    "form": "defn-/cooperated",
+    "commit": "63d9c8a5",
+    "ticket": "59"
+   },
+   {
+    "line": 129,
+    "mutation": "+ -> -",
+    "form": "defn-/cooperated",
+    "commit": "63d9c8a5",
+    "ticket": "59"
+   },
+   {
+    "line": 130,
+    "mutation": "< -> <=",
+    "form": "defn-/cooperated",
+    "commit": "63d9c8a5",
+    "ticket": "59"
+   },
+   {
+    "line": 133,
+    "mutation": "true -> false",
+    "form": "defn-/cooperated",
+    "commit": "63d9c8a5",
+    "ticket": "59"
+   },
+   {
+    "line": 136,
+    "mutation": "false -> true",
+    "form": "defn-/cooperated",
+    "commit": "63d9c8a5",
+    "ticket": "59"
+   },
+   {
+    "line": 145,
+    "mutation": "+ -> -",
+    "form": "defn-/forced",
+    "commit": "63d9c8a5",
+    "ticket": "59"
+   },
+   {
+    "line": 149,
+    "mutation": "true -> false",
+    "form": "defn-/forced",
+    "commit": "a3c82d38",
+    "ticket": "59"
+   },
+   {
+    "line": 151,
+    "mutation": ">= -> >",
+    "form": "defn-/forced",
+    "commit": "a3c82d38",
+    "ticket": "59"
+   },
+   {
+    "line": 166,
+    "mutation": "delete !",
+    "form": "defn/running_members",
+    "commit": "a3c82d38",
+    "ticket": "59"
+   },
+   {
+    "line": 166,
+    "mutation": "|| -> &&",
+    "form": "defn/running_members",
+    "commit": "a3c82d38",
+    "ticket": "59"
+   },
+   {
+    "line": 166,
+    "mutation": "delete !",
+    "form": "defn/running_members",
+    "commit": "a3c82d38",
+    "ticket": "59"
+   },
+   {
+    "line": 166,
+    "mutation": "true -> false",
+    "form": "defn/running_members",
+    "commit": "a3c82d38",
+    "ticket": "59"
+   },
+   {
+    "line": 177,
+    "mutation": "== -> !=",
+    "form": "defn-/listed_running",
+    "commit": "a3c82d38",
+    "ticket": "59"
+   },
+   {
+    "line": 201,
+    "mutation": "!= -> ==",
+    "form": "defn-/signal",
+    "commit": "a3c82d38",
+    "ticket": "59"
+   }
+  ]
+ },
+ "crates/platform/src/keychain.rs": {
+  "p1_lines": 203,
+  "lines_by_ticket": {
+   "69": 58,
+   "UNMAPPED:4f038a86 fix(platform): pin the keychain seam to the login keychain file": 145
+  },
+  "sites": [
+   {
+    "line": 181,
+    "mutation": "== -> !=",
+    "form": "defn-/status",
+    "commit": "4f038a86",
+    "ticket": "UNMAPPED:4f038a86 fix(platform): pin the keychain seam to the login keychain file"
+   }
+  ]
+ },
+ "crates/platform/src/lib.rs": {
+  "p1_lines": 122,
+  "lines_by_ticket": {
+   "69": 35,
+   "59": 29,
+   "64": 37,
+   "UNMAPPED:34c79249 feat(dev-server): start a dev server as a terminal with its own port and confirm it is ready": 4,
+   "54": 6,
+   "50": 4,
+   "52": 7
+  },
+  "sites": []
+ },
+ "crates/platform/src/macos.rs": {
+  "p1_lines": 457,
+  "lines_by_ticket": {
+   "59": 80,
+   "64": 183,
+   "UNMAPPED:34c79249 feat(dev-server): start a dev server as a terminal with its own port and confirm it is ready": 105,
+   "54": 42,
+   "50": 18,
+   "52": 28,
+   "65": 1
+  },
+  "sites": [
+   {
+    "line": 49,
+    "mutation": "delete -",
+    "form": "defn-/open_terminal",
+    "commit": "c3f13c3e",
+    "ticket": "64"
+   },
+   {
+    "line": 49,
+    "mutation": "1 -> 0",
+    "form": "defn-/open_terminal",
+    "commit": "c3f13c3e",
+    "ticket": "64"
+   },
+   {
+    "line": 49,
+    "mutation": "delete -",
+    "form": "defn-/open_terminal",
+    "commit": "c3f13c3e",
+    "ticket": "64"
+   },
+   {
+    "line": 49,
+    "mutation": "1 -> 0",
+    "form": "defn-/open_terminal",
+    "commit": "c3f13c3e",
+    "ticket": "64"
+   },
+   {
+    "line": 50,
+    "mutation": "0 -> 1",
+    "form": "defn-/open_terminal",
+    "commit": "c3f13c3e",
+    "ticket": "64"
+   },
+   {
+    "line": 134,
+    "mutation": "0 -> 1",
+    "form": "defn-/running_process",
+    "commit": "a3c82d38",
+    "ticket": "59"
+   },
+   {
+    "line": 139,
+    "mutation": "== -> !=",
+    "form": "defn-/running_process",
+    "commit": "a3c82d38",
+    "ticket": "59"
+   },
+   {
+    "line": 143,
+    "mutation": "* -> /",
+    "form": "defn-/running_process",
+    "commit": "a3c82d38",
+    "ticket": "59"
+   },
+   {
+    "line": 143,
+    "mutation": "+ -> -",
+    "form": "defn-/running_process",
+    "commit": "a3c82d38",
+    "ticket": "59"
+   },
+   {
+    "line": 150,
+    "mutation": "== -> !=",
+    "form": "defn-/running_process",
+    "commit": "a3c82d38",
+    "ticket": "59"
+   },
+   {
+    "line": 165,
+    "mutation": "0 -> 1",
+    "form": "defn-/session_members",
+    "commit": "6dfb1342",
+    "ticket": "64"
+   },
+   {
+    "line": 167,
+    "mutation": "== -> !=",
+    "form": "defn-/session_members",
+    "commit": "6dfb1342",
+    "ticket": "64"
+   },
+   {
+    "line": 168,
+    "mutation": "&& -> ||",
+    "form": "defn-/session_members",
+    "commit": "6dfb1342",
+    "ticket": "64"
+   },
+   {
+    "line": 196,
+    "mutation": "== -> !=",
+    "form": "defn-/signal_process",
+    "commit": "6dfb1342",
+    "ticket": "64"
+   },
+   {
+    "line": 196,
+    "mutation": "0 -> 1",
+    "form": "defn-/signal_process",
+    "commit": "6dfb1342",
+    "ticket": "64"
+   },
+   {
+    "line": 197,
+    "mutation": "true -> false",
+    "form": "defn-/signal_process",
+    "commit": "6dfb1342",
+    "ticket": "64"
+   },
+   {
+    "line": 200,
+    "mutation": "== -> !=",
+    "form": "defn-/signal_process",
+    "commit": "6dfb1342",
+    "ticket": "64"
+   },
+   {
+    "line": 200,
+    "mutation": "false -> true",
+    "form": "defn-/signal_process",
+    "commit": "6dfb1342",
+    "ticket": "64"
+   },
+   {
+    "line": 209,
+    "mutation": "!= -> ==",
+    "form": "defn-/child_exited",
+    "commit": "a3c82d38",
+    "ticket": "59"
+   },
+   {
+    "line": 209,
+    "mutation": "0 -> 1",
+    "form": "defn-/child_exited",
+    "commit": "a3c82d38",
+    "ticket": "59"
+   },
+   {
+    "line": 214,
+    "mutation": "0 -> 1",
+    "form": "defn-/wait_child_exited",
+    "commit": "a3c82d38",
+    "ticket": "59"
+   },
+   {
+    "line": 215,
+    "mutation": "== -> !=",
+    "form": "defn-/wait_child_exited",
+    "commit": "a3c82d38",
+    "ticket": "59"
+   },
+   {
+    "line": 310,
+    "mutation": "== -> !=",
+    "form": "defn-/rename_exclusive",
+    "commit": "ce7e289b",
+    "ticket": "52"
+   },
+   {
+    "line": 310,
+    "mutation": "0 -> 1",
+    "form": "defn-/rename_exclusive",
+    "commit": "ce7e289b",
+    "ticket": "52"
+   },
+   {
+    "line": 376,
+    "mutation": "0 -> 1",
+    "form": "defn-/list_pids",
+    "commit": "6dfb1342",
+    "ticket": "64"
+   },
+   {
+    "line": 377,
+    "mutation": "* -> /",
+    "form": "defn-/list_pids",
+    "commit": "6dfb1342",
+    "ticket": "64"
+   },
+   {
+    "line": 380,
+    "mutation": "< -> <=",
+    "form": "defn-/list_pids",
+    "commit": "6dfb1342",
+    "ticket": "64"
+   },
+   {
+    "line": 380,
+    "mutation": "0 -> 1",
+    "form": "defn-/list_pids",
+    "commit": "6dfb1342",
+    "ticket": "64"
+   },
+   {
+    "line": 383,
+    "mutation": "< -> <=",
+    "form": "defn-/list_pids",
+    "commit": "6dfb1342",
+    "ticket": "64"
+   },
+   {
+    "line": 384,
+    "mutation": "/ -> *",
+    "form": "defn-/list_pids",
+    "commit": "6dfb1342",
+    "ticket": "64"
+   },
+   {
+    "line": 507,
+    "mutation": "delete !",
+    "form": "defn-/take_terminal",
+    "commit": "6dfb1342",
+    "ticket": "64"
+   },
+   {
+    "line": 508,
+    "mutation": "0 -> 1",
+    "form": "defn-/take_terminal",
+    "commit": "6dfb1342",
+    "ticket": "64"
+   },
+   {
+    "line": 511,
+    "mutation": "1 -> 0",
+    "form": "defn-/take_terminal",
+    "commit": "6dfb1342",
+    "ticket": "64"
+   },
+   {
+    "line": 511,
+    "mutation": "0 -> 1",
+    "form": "defn-/take_terminal",
+    "commit": "6dfb1342",
+    "ticket": "64"
+   },
+   {
+    "line": 521,
+    "mutation": "== -> !=",
+    "form": "defn-/pass_fd",
+    "commit": "6dfb1342",
+    "ticket": "64"
+   },
+   {
+    "line": 522,
+    "mutation": "0 -> 1",
+    "form": "defn-/pass_fd",
+    "commit": "6dfb1342",
+    "ticket": "64"
+   },
+   {
+    "line": 530,
+    "mutation": "< -> <=",
+    "form": "defn-/syscall",
+    "commit": "ffa043b2",
+    "ticket": "64"
+   },
+   {
+    "line": 530,
+    "mutation": "0 -> 1",
+    "form": "defn-/syscall",
+    "commit": "ffa043b2",
+    "ticket": "64"
+   },
+   {
+    "line": 540,
+    "mutation": "0 -> 1",
+    "form": "defn-/window_size",
+    "commit": "c3f13c3e",
+    "ticket": "64"
+   },
+   {
+    "line": 541,
+    "mutation": "0 -> 1",
+    "form": "defn-/window_size",
+    "commit": "c3f13c3e",
+    "ticket": "64"
+   },
+   {
+    "line": 599,
+    "mutation": "0 -> 1",
+    "form": "defn-/account_field",
+    "commit": "be9c1279",
+    "ticket": "54"
+   },
+   {
+    "line": 607,
+    "mutation": "!= -> ==",
+    "form": "defn-/account_field",
+    "commit": "be9c1279",
+    "ticket": "54"
+   },
+   {
+    "line": 607,
+    "mutation": "0 -> 1",
+    "form": "defn-/account_field",
+    "commit": "be9c1279",
+    "ticket": "54"
+   },
+   {
+    "line": 610,
+    "mutation": "delete !",
+    "form": "defn-/account_field",
+    "commit": "fda4e8d0",
+    "ticket": "54"
+   },
+   {
+    "line": 623,
+    "mutation": "delete !",
+    "form": "defn-/account_path",
+    "commit": "be9c1279",
+    "ticket": "54"
+   },
+   {
+    "line": 677,
+    "mutation": "!= -> ==",
+    "form": "defn-/wait_unreaped",
+    "commit": "a3c82d38",
+    "ticket": "59"
+   },
+   {
+    "line": 677,
+    "mutation": "0 -> 1",
+    "form": "defn-/wait_unreaped",
+    "commit": "a3c82d38",
+    "ticket": "59"
+   }
+  ]
+ },
+ "crates/protocol/src/app.rs": {
+  "p1_lines": 2036,
+  "lines_by_ticket": {
+   "57": 159,
+   "59": 48,
+   "50": 228,
+   "51": 224,
+   "52": 233,
+   "61": 12,
+   "55": 23,
+   "69": 162,
+   "60": 117,
+   "56": 16,
+   "58": 74,
+   "53": 115,
+   "UNMAPPED:a8c11147 feat(jobs): keep a run's dev server as a Background Job (ticket 66)": 5,
+   "62": 257,
+   "63": 152,
+   "54": 211
+  },
+  "sites": []
+ },
+ "crates/protocol/src/control.rs": {
+  "p1_lines": 242,
+  "lines_by_ticket": {
+   "56": 63,
+   "61": 76,
+   "65": 38,
+   "57": 22,
+   "UNMAPPED:b8f3f206 feat(jobs): let the agent ask to keep a server; revocation stops even unrecorded": 8,
+   "60": 35
+  },
+  "sites": []
+ },
+ "crates/protocol/src/lib.rs": {
+  "p1_lines": 205,
+  "lines_by_ticket": {
+   "64": 22,
+   "UNMAPPED:34c79249 feat(dev-server): start a dev server as a terminal with its own port and confirm it is ready": 3,
+   "68": 14,
+   "67": 24,
+   "UNMAPPED:b8f3f206 feat(jobs): let the agent ask to keep a server; revocation stops even unrecorded": 1,
+   "51": 17,
+   "61": 4,
+   "56": 2,
+   "65": 2,
+   "57": 11,
+   "60": 10,
+   "50": 13,
+   "52": 13,
+   "55": 2,
+   "69": 10,
+   "59": 3,
+   "58": 5,
+   "53": 7,
+   "62": 18,
+   "63": 9,
+   "54": 15
+  },
+  "sites": []
+ },
+ "crates/protocol/src/supervisor.rs": {
+  "p1_lines": 119,
+  "lines_by_ticket": {
+   "59": 33,
+   "55": 23,
+   "64": 57,
+   "UNMAPPED:34c79249 feat(dev-server): start a dev server as a terminal with its own port and confirm it is ready": 6
+  },
+  "sites": []
+ },
+ "crates/protocol/src/terminal.rs": {
+  "p1_lines": 207,
+  "lines_by_ticket": {
+   "64": 141,
+   "UNMAPPED:34c79249 feat(dev-server): start a dev server as a terminal with its own port and confirm it is ready": 36,
+   "65": 12,
+   "UNMAPPED:a8c11147 feat(jobs): keep a run's dev server as a Background Job (ticket 66)": 18
+  },
+  "sites": []
+ },
+ "crates/protocol/src/verification.rs": {
+  "p1_lines": 457,
+  "lines_by_ticket": {
+   "67": 304,
+   "68": 153
+  },
+  "sites": []
+ },
+ "crates/supervisor/src/interactive.rs": {
+  "p1_lines": 323,
+  "lines_by_ticket": {
+   "64": 323
+  },
+  "sites": [
+   {
+    "line": 55,
+    "mutation": "0 -> 1",
+    "form": "defn/handle",
+    "commit": "ffa043b2",
+    "ticket": "64"
+   },
+   {
+    "line": 75,
+    "mutation": "0 -> 1",
+    "form": "defn/handle",
+    "commit": "ffa043b2",
+    "ticket": "64"
+   },
+   {
+    "line": 78,
+    "mutation": "0 -> 1",
+    "form": "defn/handle",
+    "commit": "ffa043b2",
+    "ticket": "64"
+   },
+   {
+    "line": 155,
+    "mutation": "true -> false",
+    "form": "defn-/execute",
+    "commit": "c3f13c3e",
+    "ticket": "64"
+   },
+   {
+    "line": 160,
+    "mutation": "> -> >=",
+    "form": "defn-/execute",
+    "commit": "3753b9ce",
+    "ticket": "64"
+   },
+   {
+    "line": 160,
+    "mutation": "0 -> 1",
+    "form": "defn-/execute",
+    "commit": "3753b9ce",
+    "ticket": "64"
+   },
+   {
+    "line": 161,
+    "mutation": "&& -> ||",
+    "form": "defn-/execute",
+    "commit": "3753b9ce",
+    "ticket": "64"
+   },
+   {
+    "line": 161,
+    "mutation": "delete !",
+    "form": "defn-/execute",
+    "commit": "3753b9ce",
+    "ticket": "64"
+   },
+   {
+    "line": 161,
+    "mutation": "&& -> ||",
+    "form": "defn-/execute",
+    "commit": "3753b9ce",
+    "ticket": "64"
+   },
+   {
+    "line": 161,
+    "mutation": "delete !",
+    "form": "defn-/execute",
+    "commit": "3753b9ce",
+    "ticket": "64"
+   },
+   {
+    "line": 264,
+    "mutation": "0 -> 1",
+    "form": "defn-/relay",
+    "commit": "c3f13c3e",
+    "ticket": "64"
+   },
+   {
+    "line": 265,
+    "mutation": "1 -> 0",
+    "form": "defn-/relay",
+    "commit": "c3f13c3e",
+    "ticket": "64"
+   },
+   {
+    "line": 293,
+    "mutation": "delete !",
+    "form": "defn-/feed",
+    "commit": "c3f13c3e",
+    "ticket": "64"
+   }
+  ]
+ },
+ "crates/supervisor/src/lib.rs": {
+  "p1_lines": 32,
+  "lines_by_ticket": {
+   "55": 3,
+   "59": 19,
+   "64": 10
+  },
+  "sites": [
+   {
+    "line": 27,
+    "mutation": "|| -> &&",
+    "form": "defn/combined",
+    "commit": "6dfb1342",
+    "ticket": "64"
+   }
+  ]
+ },
+ "crates/supervisor/src/main.rs": {
+  "p1_lines": 220,
+  "lines_by_ticket": {
+   "55": 63,
+   "59": 128,
+   "64": 18,
+   "coord:supervisor-stop-flake": 5,
+   "coord:load-flakes": 6
+  },
+  "sites": [
+   {
+    "line": 282,
+    "mutation": "true -> false",
+    "form": "defn-/execute",
+    "commit": "a3c82d38",
+    "ticket": "59"
+   },
+   {
+    "line": 287,
+    "mutation": "&& -> ||",
+    "form": "defn-/execute",
+    "commit": "a3c82d38",
+    "ticket": "59"
+   },
+   {
+    "line": 287,
+    "mutation": "delete !",
+    "form": "defn-/execute",
+    "commit": "a3c82d38",
+    "ticket": "59"
+   },
+   {
+    "line": 287,
+    "mutation": "> -> >=",
+    "form": "defn-/execute",
+    "commit": "a3c82d38",
+    "ticket": "59"
+   },
+   {
+    "line": 287,
+    "mutation": "0 -> 1",
+    "form": "defn-/execute",
+    "commit": "a3c82d38",
+    "ticket": "59"
+   },
+   {
+    "line": 346,
+    "mutation": "false -> true",
+    "form": "defn-/collect",
+    "commit": "3753b9ce",
+    "ticket": "64"
+   },
+   {
+    "line": 356,
+    "mutation": "&& -> ||",
+    "form": "defn-/collect",
+    "commit": "85a3a812",
+    "ticket": "coord:load-flakes"
+   },
+   {
+    "line": 356,
+    "mutation": "delete !",
+    "form": "defn-/collect",
+    "commit": "85a3a812",
+    "ticket": "coord:load-flakes"
+   }
+  ]
+ },
+ "crates/supervisor/src/seatbelt.rs": {
+  "p1_lines": 191,
+  "lines_by_ticket": {
+   "55": 164,
+   "UNMAPPED:34c79249 feat(dev-server): start a dev server as a terminal with its own port and confirm it is ready": 15,
+   "64": 12
+  },
+  "sites": []
+ }
+}

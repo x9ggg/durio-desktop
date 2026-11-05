@@ -1,0 +1,13 @@
+diff --git a/apps/desktop/src-tauri/src/verification/judge.rs b/apps/desktop/src-tauri/src/verification/judge.rs
+index bc0599e6..ca680225 100644
+--- a/apps/desktop/src-tauri/src/verification/judge.rs
++++ b/apps/desktop/src-tauri/src/verification/judge.rs
+@@ -146,7 +146,7 @@ fn described(paths: &[String]) -> String {
+         (!picked.is_empty()).then(|| format!("{word} {}", listed(&picked)))
+     };
+     let dependency = |p: &str| LOCKFILES.iter().any(|(name, _)| *name == p);
+-    let config = |p: &str| p == PACKAGE_JSON || p.starts_with("tsconfig") || p.contains(".config.");
++    let config = |p: &str| p == PACKAGE_JSON || p.starts_with("tsconfig") && p.contains(".config.");
+     [
+         group("依赖", &dependency),
+         group("配置", &config),

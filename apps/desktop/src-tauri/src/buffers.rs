@@ -50,7 +50,6 @@ impl Buffers {
     pub fn drop_draft(&self, workspace_id: &str, target: &str) -> Result<(), String> {
         CoreStore::lock(&self.store)?
             .drop_draft(workspace_id, target)
-            .map(|_| ())
             .map_err(|e| format!("没能删除草稿：{e}"))
     }
 

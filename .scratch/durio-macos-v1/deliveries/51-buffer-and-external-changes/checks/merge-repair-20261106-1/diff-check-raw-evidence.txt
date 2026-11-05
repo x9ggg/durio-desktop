@@ -1,0 +1,58 @@
+.scratch/durio-macos-v1/deliveries/58-pause-and-resume/checks/merge-reopen-1/focused/stdout.txt:65: new blank line at EOF.
+.scratch/durio-macos-v1/deliveries/58-pause-and-resume/reopen-2026-11-06/checks/ended-watcher-waits/mutant.diff:8: trailing whitespace.
++ 
+.scratch/durio-macos-v1/deliveries/58-pause-and-resume/reopen-2026-11-06/checks/ended-watcher-waits/stdout.txt:25: new blank line at EOF.
+.scratch/durio-macos-v1/deliveries/58-pause-and-resume/reopen-2026-11-06/checks/green-focused-1/stdout.txt:10: new blank line at EOF.
+.scratch/durio-macos-v1/deliveries/58-pause-and-resume/reopen-2026-11-06/checks/green-restored/stdout.txt:10: new blank line at EOF.
+.scratch/durio-macos-v1/deliveries/58-pause-and-resume/reopen-2026-11-06/checks/invalid-key-and/mutant.diff:17: trailing whitespace.
++ 
+.scratch/durio-macos-v1/deliveries/58-pause-and-resume/reopen-2026-11-06/checks/invalid-key-and/stdout.txt:25: new blank line at EOF.
+.scratch/durio-macos-v1/deliveries/58-pause-and-resume/reopen-2026-11-06/checks/live-is-ended/mutant.diff:17: trailing whitespace.
++ 
+.scratch/durio-macos-v1/deliveries/58-pause-and-resume/reopen-2026-11-06/checks/live-is-ended/stdout.txt:57: new blank line at EOF.
+.scratch/durio-macos-v1/deliveries/58-pause-and-resume/reopen-2026-11-06/checks/maximum-key-refused/mutant.diff:17: trailing whitespace.
++ 
+.scratch/durio-macos-v1/deliveries/58-pause-and-resume/reopen-2026-11-06/checks/maximum-key-refused/stdout.txt:25: new blank line at EOF.
+.scratch/durio-macos-v1/deliveries/58-pause-and-resume/reopen-2026-11-06/checks/parked-drop-stays-true/mutant.diff:6: trailing whitespace.
++ 
+.scratch/durio-macos-v1/deliveries/58-pause-and-resume/reopen-2026-11-06/checks/parked-drop-stays-true/mutant.diff:13: trailing whitespace.
++ 
+.scratch/durio-macos-v1/deliveries/58-pause-and-resume/reopen-2026-11-06/checks/parked-drop-stays-true/mutant.diff:17: trailing whitespace.
++ 
+.scratch/durio-macos-v1/deliveries/58-pause-and-resume/reopen-2026-11-06/checks/parked-drop-stays-true/stdout.txt:25: new blank line at EOF.
+.scratch/durio-macos-v1/deliveries/58-pause-and-resume/reopen-2026-11-06/checks/pause-holds-or/mutant.diff:12: trailing whitespace.
++ 
+.scratch/durio-macos-v1/deliveries/58-pause-and-resume/reopen-2026-11-06/checks/pause-holds-or/mutant.diff:17: trailing whitespace.
++ 
+.scratch/durio-macos-v1/deliveries/58-pause-and-resume/reopen-2026-11-06/checks/pause-holds-or/stdout.txt:45: new blank line at EOF.
+.scratch/durio-macos-v1/deliveries/58-pause-and-resume/reopen-2026-11-06/checks/receipt-conflict-error-count/stdout.txt:10: new blank line at EOF.
+.scratch/durio-macos-v1/deliveries/58-pause-and-resume/reopen-2026-11-06/checks/settled-watcher-waits/mutant.diff:8: trailing whitespace.
++ 
+.scratch/durio-macos-v1/deliveries/58-pause-and-resume/reopen-2026-11-06/checks/settled-watcher-waits/mutant.diff:29: trailing whitespace.
++ 
+.scratch/durio-macos-v1/deliveries/58-pause-and-resume/reopen-2026-11-06/checks/settled-watcher-waits/stdout.txt:25: new blank line at EOF.
+.scratch/durio-macos-v1/deliveries/58-pause-and-resume/reopen-2026-11-06/checks/wait-inverted/mutant.diff:17: trailing whitespace.
++ 
+.scratch/durio-macos-v1/deliveries/58-pause-and-resume/reopen-2026-11-06/checks/wait-inverted/stdout.txt:47: new blank line at EOF.
+.scratch/durio-macos-v1/deliveries/58-pause-and-resume/reopen-2026-11-06/checks/wait-uses-call-id/mutant.diff:17: trailing whitespace.
++ 
+.scratch/durio-macos-v1/deliveries/58-pause-and-resume/reopen-2026-11-06/checks/wait-uses-call-id/stdout.txt:36: new blank line at EOF.
+.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/manual-store-toolchain-resume3.log:1: trailing whitespace.
++baseline | 8.09 11.02 14.94 | 35s | :"PASS","out":"/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/manual-store-toolchain-resume3/baseline"} 
+.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/manual-store-toolchain-resume3.log:2: trailing whitespace.
++toolchain-86-0_to_1-1 | 10.79 11.45 14.94 | 36s | :"/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/manual-store-toolchain-resume3/toolchain-86-0_to_1-1"} 
+.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/manual-store-toolchain-resume3.log:4: trailing whitespace.
++toolchain-102-plus_to_minus-1 | 12.84 11.83 14.93 | 57s | /nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/manual-store-toolchain-resume3/toolchain-102-plus_to_minus-1"} 
+.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/manual-store-toolchain-resume3.log:6: trailing whitespace.
++toolchain-113-1_to_0-1 | 26.63 15.84 16.21 | 39s | "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/manual-store-toolchain-resume3/toolchain-113-1_to_0-1"} 
+.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/manual-store-toolchain-resume3/baseline/stdout.txt:160: new blank line at EOF.
+.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/manual-store-toolchain-resume3/toolchain-102-plus_to_minus-1.diff.txt:6: trailing whitespace.
++ 
+.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/manual-store-toolchain-resume3/toolchain-102-plus_to_minus-1/stdout.txt:232: new blank line at EOF.
+.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/manual-store-toolchain-resume3/toolchain-113-1_to_0-1/stdout.txt:238: new blank line at EOF.
+.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/manual-store-toolchain-resume3/toolchain-86-0_to_1-1/stdout.txt:232: new blank line at EOF.
+.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/restored-store-toolchain-resume3.log:1: trailing whitespace.
++baseline | 10.76 14.23 15.58 | 13s | PASS","out":"/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/restored-store-toolchain-resume3/baseline"} 
+.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/restored-store-toolchain-resume3/baseline/stdout.txt:160: new blank line at EOF.
+.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/resume3-54/mutator-store-toolchain.jsonl.d/20261105T224855Z-5b036153.out:6: new blank line at EOF.
+.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/resume3-54/mutator-store-toolchain.jsonl.d/20261105T225241Z-8a508881.out:6: new blank line at EOF.

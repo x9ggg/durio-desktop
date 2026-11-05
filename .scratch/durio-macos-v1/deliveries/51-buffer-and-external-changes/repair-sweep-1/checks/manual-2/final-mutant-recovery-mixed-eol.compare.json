@@ -1,0 +1,10 @@
+{
+  "baseline": ".scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/repair-sweep-1/checks/manual-2/final/receipt.json",
+  "mutant": ".scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/repair-sweep-1/checks/manual-2/final-mutant-recovery-mixed-eol/receipt.json",
+  "changedInputs": [
+    "apps/desktop/src-tauri/src/buffers.rs"
+  ],
+  "failureContains": [
+    "the restored buffer has its selected EOL, not the disk's mixed EOL warning"
+  ]
+}

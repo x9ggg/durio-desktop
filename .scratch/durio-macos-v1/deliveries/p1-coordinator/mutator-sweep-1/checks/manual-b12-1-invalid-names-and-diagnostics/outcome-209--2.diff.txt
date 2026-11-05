@@ -1,0 +1,13 @@
+diff --git a/apps/desktop/src-tauri/src/verification/outcome.rs b/apps/desktop/src-tauri/src/verification/outcome.rs
+index 5a20cab6..fd86cc2c 100644
+--- a/apps/desktop/src-tauri/src/verification/outcome.rs
++++ b/apps/desktop/src-tauri/src/verification/outcome.rs
+@@ -206,7 +206,7 @@ fn summary(pattern: &Regex, text: &str, format: ReportFormat) -> Option<TestCoun
+         passed,
+         failed,
+         skipped,
+-        total: tests.unwrap_or(passed + failed + skipped),
++        total: tests.unwrap_or(passed + failed - skipped),
+     })
+ }
+ 

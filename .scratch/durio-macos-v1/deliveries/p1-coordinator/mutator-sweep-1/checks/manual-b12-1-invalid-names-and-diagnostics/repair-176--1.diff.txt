@@ -1,0 +1,13 @@
+diff --git a/apps/desktop/src-tauri/src/verification/repair.rs b/apps/desktop/src-tauri/src/verification/repair.rs
+index 77a7c826..67be59a4 100644
+--- a/apps/desktop/src-tauri/src/verification/repair.rs
++++ b/apps/desktop/src-tauri/src/verification/repair.rs
+@@ -173,7 +173,7 @@ pub fn held(
+     }
+     if stale.is_empty()
+         && latest.result.changed_during.is_empty()
+-        && deterministic(&latest.result.outcome)
++        || deterministic(&latest.result.outcome)
+     {
+         return Some(format!(
+             "{DECLINED}这一检查在相同的被测输入、方法与工具链上已经得出「{}」（ToolCall {call}），重跑不会改变结论。\

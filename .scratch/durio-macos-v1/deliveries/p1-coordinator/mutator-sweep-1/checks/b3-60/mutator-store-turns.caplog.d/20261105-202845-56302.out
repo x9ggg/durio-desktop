@@ -1,0 +1,46 @@
+
+running 125 tests
+......i.............................................................ii................. 87/125
+................... 106/125
+store::turns::tests::a_continued_run_reads_back_its_turn_pause_stop_and_unsettled_processes_from_their_own_columns --- FAILED
+store::turns::tests::a_follow_up_input_continues_the_task_in_its_session_as_a_new_turn_and_run --- FAILED
+... 111/125
+store::turns::tests::a_task_that_cannot_take_the_next_turn_refuses_it_and_leaves_nothing_behind --- FAILED
+........... 123/125
+store::turns::tests::upgrading_keeps_earlier_runs_as_tasks_with_unrecorded_context_that_can_still_be_continued --- FAILED
+.
+failures:
+
+---- store::turns::tests::a_continued_run_reads_back_its_turn_pause_stop_and_unsettled_processes_from_their_own_columns stdout ----
+
+thread 'store::turns::tests::a_continued_run_reads_back_its_turn_pause_stop_and_unsettled_processes_from_their_own_columns' (196032182) panicked at apps/desktop/src-tauri/src/store/turns/tests.rs:513:87:
+called `Result::unwrap()` on an `Err` value: TaskMoved
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- store::turns::tests::a_follow_up_input_continues_the_task_in_its_session_as_a_new_turn_and_run stdout ----
+
+thread 'store::turns::tests::a_follow_up_input_continues_the_task_in_its_session_as_a_new_turn_and_run' (196032336) panicked at apps/desktop/src-tauri/src/store/turns/tests.rs:84:87:
+called `Result::unwrap()` on an `Err` value: TaskMoved
+
+---- store::turns::tests::a_task_that_cannot_take_the_next_turn_refuses_it_and_leaves_nothing_behind stdout ----
+
+thread 'store::turns::tests::a_task_that_cannot_take_the_next_turn_refuses_it_and_leaves_nothing_behind' (196034108) panicked at apps/desktop/src-tauri/src/store/turns/tests.rs:134:5:
+assertion `left == right` failed: the history was prepared against another last turn
+  left: Ok(RunSummary { id: "r2", task_id: "01a1abaf-3add-74ae-b42a-57d3fb050f47", session_id: "01a1abaf-3add-74ae-b42a-57d251b7bf56", turn_id: "01a1abaf-3aeb-7795-8b8d-401b85b5f060", turn_seq: 2, workspace_id: "01a1abaf-3ad7-73c7-b953-71ca4cfb482c", workspace_root: "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpyr5pa3", input: "more", status: Accepted, output: None, trace_gap: None, accepted_at: 1793881750251, ended_at: None, model_request_count: 0, stop_request: None, unsettled_processes: 0, pause: None })
+ right: Err(TaskMoved)
+
+---- store::turns::tests::upgrading_keeps_earlier_runs_as_tasks_with_unrecorded_context_that_can_still_be_continued stdout ----
+
+thread 'store::turns::tests::upgrading_keeps_earlier_runs_as_tasks_with_unrecorded_context_that_can_still_be_continued' (196035037) panicked at apps/desktop/src-tauri/src/store/turns/tests.rs:489:80:
+called `Result::unwrap()` on an `Err` value: TaskMoved
+
+
+failures:
+    store::turns::tests::a_continued_run_reads_back_its_turn_pause_stop_and_unsettled_processes_from_their_own_columns
+    store::turns::tests::a_follow_up_input_continues_the_task_in_its_session_as_a_new_turn_and_run
+    store::turns::tests::a_task_that_cannot_take_the_next_turn_refuses_it_and_leaves_nothing_behind
+    store::turns::tests::upgrading_keeps_earlier_runs_as_tasks_with_unrecorded_context_that_can_still_be_continued
+
+test result: FAILED. 118 passed; 4 failed; 3 ignored; 0 measured; 538 filtered out; finished in 10.34s
+
+error: test failed, to rerun pass `-p durio-desktop --bin durio-desktop`

@@ -1,0 +1,45 @@
+
+running 5 tests
+test run_manager::tests::pause::an_approval_given_while_paused_only_updates_the_approval_and_the_run_stays_paused ... FAILED
+test run_manager::tests::pause::pause_keys_reject_empty_and_overlong_values_but_accept_the_maximum_length ... FAILED
+test run_manager::tests::pause::pause_watchers_finish_when_the_boundary_is_recorded_or_the_pause_has_ended ... ok
+test run_manager::tests::pause::the_step_wait_is_ready_without_a_pause_pending_while_paused_and_ready_after_resume ... FAILED
+test store::pauses::tests::a_run_has_at_most_one_open_pause_and_its_end_closes_it ... ok
+
+failures:
+
+---- run_manager::tests::pause::an_approval_given_while_paused_only_updates_the_approval_and_the_run_stays_paused stdout ----
+[durio] gateway status: Connected { gateway_instance_id: "01a1adde-4315-7038-89c0-89838fac775c", pid: 40129, protocol_version: 11, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 40128 收束（Run 已结束，执行监督器已收束）：OnTerminate
+
+thread 'run_manager::tests::pause::an_approval_given_while_paused_only_updates_the_approval_and_the_run_stays_paused' (442941209) panicked at apps/desktop/src-tauri/src/run_manager/tests.rs:1376:5:
+started never appeared in /var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpstYruP
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- run_manager::tests::pause::pause_keys_reject_empty_and_overlong_values_but_accept_the_maximum_length stdout ----
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 51023 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway status: Connected { gateway_instance_id: "01a1adde-7455-7140-9b1a-807940765287", pid: 51024, protocol_version: 11, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+
+thread 'run_manager::tests::pause::pause_keys_reject_empty_and_overlong_values_but_accept_the_maximum_length' (442963199) panicked at apps/desktop/src-tauri/src/run_manager/tests.rs:333:9:
+run did not finish: Ok(Some(RunDetail { run: RunSummary { id: "01a1adde-7678-7139-9fc1-7c499e8bfb91", task_id: "01a1adde-7678-7139-9fc1-7c4b62b9e510", session_id: "01a1adde-7678-7139-9fc1-7c4a10990c83", turn_id: "01a1adde-7678-7139-9fc1-7c4d30b740db", turn_seq: 1, workspace_id: "01a1adde-7418-76ce-a2e5-db93e0f39bc7", workspace_root: "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpKWuA0i", input: "durio-fake:model-held", status: Running, output: None, trace_gap: None, accepted_at: 1793918400120, ended_at: None, model_request_count: 1, stop_request: None, unsettled_processes: 0, pause: None }, binding: ProviderBinding { agent_provider: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0", model_service: "fake-upstream (test)", model_id: "fake-model", protocol: "openai-responses", upstream_base_url: "http://127.0.0.1:52009/v1", relay_endpoint: "http://127.0.0.1:52012/runs/01a1adde-7678-7139-9fc1-7c499e8bfb91/v1", credential_source: Some("环境变量 DURIO_FAKE_UPSTREAM_KEY"), model_source: Some(Environment), parameters: Some(ModelParameters { limits: ModelLimits { context_window: 128000, max_output_tokens: 16384, reasoning: false }, source: AdapterDefault, rules_version: None }) }, model_requests: [ModelRequestView { id: "01a1adde-76cb-742e-ab79-ee412bacf7ba", seq: 1, attempts: [AttemptView { id: "01a1adde-76cb-742e-ab79-ee42e9fde265", attempt_no: 1, method: "POST", path: "/responses", state: Completed, recorded_at: 1793918400203, sent_at: Some(1793918400203), http_status: Some(200), ended_at: Some(1793918400226), usage: AttemptUsage { final_report: Some(ReportedUsage { raw: "{\"input_tokens\":5,\"input_tokens_details\":{\"cached_tokens\":0},\"output_tokens\":3,\"output_tokens_details\":{\"reasoning_tokens\":0},\"total_tokens\":8}", source: "response.completed", input_tokens: Some(5), cached_input_tokens: Some(0), output_tokens: Some(3), reasoning_tokens: Some(0), total_tokens: Some(8) }), snapshot: None, late: None }, error: None, has_response_record: true }], source_tool_call_ids: [] }], tool_calls: [ToolCallView { id: "01a1adde-76e6-7528-9d26-08e38b55fdfe", seq: 1, provider_call_id: "call_synthetic_model-held|fc_synthetic_1", model_call_id: "call_synthetic_model-held", tool: "bash", command: "echo ran >> durio-ran.log; cat durio-marker.txt", workspace_root: "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpKWuA0i", executor: "executionSupervisor", supervisor_pid: None, grant: None, access: [], proposed_by: "01a1adde-76cb-742e-ab79-ee412bacf7ba", result_request_id: None, state: Running, stop_requested: false, host_stop: None, process_leader: None, collection: None, requested_at: 1793918400230, ended_at: None, output_bytes: None }], change_batches: [], turn: TurnView { id: "01a1adde-7678-7139-9fc1-7c4d30b740db", gate_choice: None, context: Some([ContextItem { ordinal: 1, role: InstructionFile, path: Some("AGENTS.md"), lines: None, version: None, state: Absent }, ContextItem { ordinal: 2, role: InstructionFile, path: Some("CLAUDE.md"), lines: None, version: None, state: Absent }, ContextItem { ordinal: 3, role: ProjectManifest, path: Some("package.json"), lines: None, version: None, state: Absent }, ContextItem { ordinal: 4, role: ProjectFacts, path: None, lines: None, version: None, state: Sent { snapshot: "45eb9a7020e70b671283fc40dbebc00274c285dff6d1af358eecb5b8479ba37f", bytes: 648, truncated: false } }]) }, approvals: [], controls: [RunControlView { kind: Pause, pause_id: Some("01a1adde-76d7-70a1-beb8-5be1d292cf12"), requested_at: 1793918400215, outcome: Applied }, RunControlView { kind: Pause, pause_id: Some("01a1adde-76d7-70a1-beb8-5be1d292cf12"), requested_at: 1793918400216, outcome: Repeated }, RunControlView { kind: Resume, pause_id: Some("01a1adde-76d7-70a1-beb8-5be1d292cf12"), requested_at: 1793918400217, outcome: Applied }] }))
+
+---- run_manager::tests::pause::the_step_wait_is_ready_without_a_pause_pending_while_paused_and_ready_after_resume stdout ----
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 67697 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway status: Connected { gateway_instance_id: "01a1adde-bf09-714e-be12-dc535c55e96a", pid: 67698, protocol_version: 11, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+
+thread 'run_manager::tests::pause::the_step_wait_is_ready_without_a_pause_pending_while_paused_and_ready_after_resume' (442996679) panicked at apps/desktop/src-tauri/src/run_manager/tests/pause.rs:176:5:
+assertion `left == right` failed: a live unpaused step does not wait for a resume
+  left: Pending
+ right: Ready(Ok(()))
+
+
+failures:
+    run_manager::tests::pause::an_approval_given_while_paused_only_updates_the_approval_and_the_run_stays_paused
+    run_manager::tests::pause::pause_keys_reject_empty_and_overlong_values_but_accept_the_maximum_length
+    run_manager::tests::pause::the_step_wait_is_ready_without_a_pause_pending_while_paused_and_ready_after_resume
+
+test result: FAILED. 2 passed; 3 failed; 0 ignored; 0 measured; 698 filtered out; finished in 32.70s
+

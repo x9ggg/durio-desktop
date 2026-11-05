@@ -3,16 +3,15 @@
 ID: 59
 Type: task
 Status: ready-for-agent
-State: closed
-Resolution: completed（协调者在集成分支核对通过后本地关闭；属本轮授权的技术交付，不代表 P1 用户验收）
-Assignee: none
+State: open
+Assignee: P1 协调者与票 59 修复 implementer（codex/p1-fix-59-sweep）
 Blocked by: 57
 Parent: 47
 Stage: P1
 GitHub: none
 GitHub last known: not-created
-Sync: pending（仅本地发布；恢复后按真实映射同步正文、父子及阻塞关系）
-Updated: 2026-11-04（第二处回归修复合入后再次关闭）
+Sync: pending（同步原关闭记录、新复核结果及重开状态）
+Updated: 2026-11-06（按修正口径重开）
 Implementation commits: a3c82d38, 63d9c8a5, 7164ee38；合并 c8280db7（并入 codex/p1-remaining 408f7630，含票 58 交叉修复）；记录见最后一个 docs 提交
 
 父规格：[47：P1 创建并运行](47-p1-create-and-run.md)。沿用其已确认范围、领域契约、验证规则与授权边界；编号为本地编号。
@@ -100,3 +99,7 @@ README 限制里「停止后暂停记录保持到 Run 结束、界面仍显示�
 - 2026-11-04：**第二次重开**（协调者）：第二轮偶发诊断（`deliveries/p1-fix-flakes-2/`）确认本票 `a3c82d38` 引入的轻度产品缺陷——`authorize_tool` 以不带 `biased` 的 `tokio::select!` 同时等监督器握手与 `until_halted`，取消与监督器退出同一轮询可见时随机选支，约一半概率把未执行原因记为「握手前退出」而非取消（命令未执行、`stop_requested` 正确），违背本票「等握手期间收到的取消立即生效」。修复 `c93ea168`（`biased`，停止分支在前），RED `checks/red-cancel-handshake/` → GREEN `checks/green-cancel-handshake/`，自然复现 7/503 → 0/258、机制放大 24/40 → 0/40，交换分支变异 KILLED。同提交修票 55 测试缺陷（新脚本首次 exec 的 syspolicyd 登记延迟，先在边界外执行一次）。原关闭记录保留；修复并入后再核对关闭。
 - 2026-11-04：merger 把修复分支 `codex/p1-fix-flakes-2`（含 `c93ea168`）与集成分支 `38a88554` 合并为 `5e6f79db`，无冲突；合并树上 `cargo test --workspace` 0 失败、pre-commit `pnpm check` PASS，证据见 `deliveries/p1-fix-flakes-2/checks/merge-1/`；票 64 新路径未发现同类无 `biased` 的握手×停止 `select!`。State 未改，等协调者核对。未推送、未写 GitHub。
 - 2026-11-04：协调者核对第二处回归修复后**再次关闭**（closed／completed，清除认领）：`c93ea168` 经合并 `5e6f79db` 并入集成分支（`5c0f6882`），合并提交 pre-commit `pnpm check` PASS，合并树 `cargo test --workspace` 0 失败（`deliveries/p1-fix-flakes-2/checks/merge-1/`）。merger 核对票 64 新路径无同类「握手 × 停止」无 `biased` 的 `select!`；另记两点交最终评审判断：监督器 `collect` 中组长退出与停止请求同时可见时 `requested` 随机（两事件同时发生，实际退出状态照实记录）；终端实例 `begin()` 握手期间到达的停止答复「不在运行」，实例随后进入运行。
+
+- 2026-11-06：协调者在固定产品 `0280ecfd` 的隔离副本复用了 `Stubborn` 平台夹具。首次成员列表短暂为空，探测返回 PermissionDenied，随后列表中仍有运行成员 43；没有发出任何信号，真实 `stop_group` 却返回 `Collected { forced: false }`。新测试预期未确认，RED 实际命中此断言；证据见 `deliveries/p1-coordinator/group-probe-59/`。这是产品逻辑的合成复现，没有向真实进程发信号。另需判定原 sweep 的四个存活、两处编译失败和一处超时。处理临时僵尸时须区分已知退出与无法确认，避免误放行 Workspace 或误杀其他进程。 原交付与 Closeout 保留。补测通过且整合核对后再关闭。
+
+- 2026-11-06：前置 57 已关闭，按 [首次 RED](../deliveries/p1-coordinator/group-probe-59/README.md) 和修正口径 sweep 新认领；检查实际权限拒绝与仅剩已退出成员的区别。

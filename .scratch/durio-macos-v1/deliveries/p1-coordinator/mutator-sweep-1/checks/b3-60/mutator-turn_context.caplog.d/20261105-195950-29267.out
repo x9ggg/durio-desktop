@@ -1,0 +1,40 @@
+
+running 14 tests
+.... 4/14
+turn_context::tests::an_instruction_file_exactly_at_the_limit_is_injected_whole --- FAILED
+turn_context::tests::agents_md_is_loaded_and_a_claude_md_beside_it_is_recorded_as_not_loaded --- FAILED
+.... 10/14
+turn_context::tests::without_agents_md_claude_md_is_loaded_and_without_either_both_are_recorded_absent --- FAILED
+...
+failures:
+
+---- turn_context::tests::an_instruction_file_exactly_at_the_limit_is_injected_whole stdout ----
+
+thread 'turn_context::tests::an_instruction_file_exactly_at_the_limit_is_injected_whole' (183383402) panicked at apps/desktop/src-tauri/src/turn_context/tests.rs:540:5:
+assertion failed: matches!(prepared.records[0].outcome, ContextOutcome::Sent
+    { truncated: false, .. })
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- turn_context::tests::agents_md_is_loaded_and_a_claude_md_beside_it_is_recorded_as_not_loaded stdout ----
+
+thread 'turn_context::tests::agents_md_is_loaded_and_a_claude_md_beside_it_is_recorded_as_not_loaded' (183383400) panicked at apps/desktop/src-tauri/src/turn_context/tests.rs:108:5:
+assertion `left == right` failed
+  left: (Some("AGENTS.md"), "sent truncated=true")
+ right: (Some("AGENTS.md"), "sent truncated=false")
+
+---- turn_context::tests::without_agents_md_claude_md_is_loaded_and_without_either_both_are_recorded_absent stdout ----
+
+thread 'turn_context::tests::without_agents_md_claude_md_is_loaded_and_without_either_both_are_recorded_absent' (183384483) panicked at apps/desktop/src-tauri/src/turn_context/tests.rs:135:5:
+assertion `left == right` failed
+  left: [(Some("AGENTS.md"), "absent"), (Some("CLAUDE.md"), "sent truncated=true")]
+ right: [(Some("AGENTS.md"), "absent"), (Some("CLAUDE.md"), "sent truncated=false")]
+
+
+failures:
+    turn_context::tests::agents_md_is_loaded_and_a_claude_md_beside_it_is_recorded_as_not_loaded
+    turn_context::tests::an_instruction_file_exactly_at_the_limit_is_injected_whole
+    turn_context::tests::without_agents_md_claude_md_is_loaded_and_without_either_both_are_recorded_absent
+
+test result: FAILED. 11 passed; 3 failed; 0 ignored; 0 measured; 649 filtered out; finished in 0.38s
+
+error: test failed, to rerun pass `-p durio-desktop --bin durio-desktop`
