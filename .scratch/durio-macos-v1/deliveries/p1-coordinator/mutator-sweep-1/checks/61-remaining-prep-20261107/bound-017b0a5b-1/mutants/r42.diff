@@ -1,0 +1,11 @@
+--- a/apps/desktop/src-tauri/src/run_manager/pause.rs
++++ b/apps/desktop/src-tauri/src/run_manager/pause.rs
+@@ -237,7 +237,7 @@
+             })
+             .await;
+         if let Some((tool_call_id, why, cancelled)) = unfinished {
+-            self.end_file_call(&key.0, &tool_call_id, &why, cancelled);
++            self.end_file_call(&key.1, &tool_call_id, &why, cancelled);
+         }
+     }
+ 
