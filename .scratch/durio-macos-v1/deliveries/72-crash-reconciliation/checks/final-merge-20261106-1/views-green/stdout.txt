@@ -1,0 +1,160 @@
+TAP version 13
+# Subtest: 票 75: without an applicable price rule the cost is unknown, never 0 and never a share of the subscription
+ok 1 - 票 75: without an applicable price rule the cost is unknown, never 0 and never a share of the subscription
+  ---
+  duration_ms: 0.964084
+  type: 'test'
+  ...
+# Subtest: 票 75: an attempt is priced by the rule in effect when it was sent, with the version, time and source shown
+ok 2 - 票 75: an attempt is priced by the rule in effect when it was sent, with the version, time and source shown
+  ---
+  duration_ms: 4.674042
+  type: 'test'
+  ...
+# Subtest: 票 75: a late usage report is never priced and does not change the cost of the final report
+ok 3 - 票 75: a late usage report is never priced and does not change the cost of the final report
+  ---
+  duration_ms: 0.120125
+  type: 'test'
+  ...
+# Subtest: 票 75: conversion sits beside the original amount as an estimate, and is unknown without a rate in effect
+ok 4 - 票 75: conversion sits beside the original amount as an estimate, and is unknown without a rate in effect
+  ---
+  duration_ms: 0.195125
+  type: 'test'
+  ...
+# Subtest: 票 75: a scope adds known costs per currency and names the attempts it could not price
+ok 5 - 票 75: a scope adds known costs per currency and names the attempts it could not price
+  ---
+  duration_ms: 0.9825
+  type: 'test'
+  ...
+# Subtest: the gateway panel never claims Run dispatch by itself; it names what the gateway declared
+ok 6 - the gateway panel never claims Run dispatch by itself; it names what the gateway declared
+  ---
+  duration_ms: 0.698292
+  type: 'test'
+  ...
+# Subtest: a connection shows what the host observed about the gateway process
+ok 7 - a connection shows what the host observed about the gateway process
+  ---
+  duration_ms: 0.354833
+  type: 'test'
+  ...
+# Subtest: each failure names its cause with the observed details
+ok 8 - each failure names its cause with the observed details
+  ---
+  duration_ms: 0.221167
+  type: 'test'
+  ...
+# Subtest: a restart after a crash says when it comes and that the earlier runs are not resumed by it
+ok 9 - a restart after a crash says when it comes and that the earlier runs are not resumed by it
+  ---
+  duration_ms: 0.078709
+  type: 'test'
+  ...
+# Subtest: 票 75: the price rule form becomes a request; a blank time means from now and a bad time is not sent
+ok 10 - 票 75: the price rule form becomes a request; a blank time means from now and a bad time is not sent
+  ---
+  duration_ms: 0.794125
+  type: 'test'
+  ...
+# Subtest: 票 75: the exchange rate form becomes a request the same way
+ok 11 - 票 75: the exchange rate form becomes a request the same way
+  ---
+  duration_ms: 0.133584
+  type: 'test'
+  ...
+# Subtest: 票 75: every saved version is listed with its scope, unit prices, time and user-configured source
+ok 12 - 票 75: every saved version is listed with its scope, unit prices, time and user-configured source
+  ---
+  duration_ms: 4.854666
+  type: 'test'
+  ...
+# Subtest: 票 75: the host answer is shown as recorded or as the reason it was refused
+ok 13 - 票 75: the host answer is shown as recorded or as the reason it was refused
+  ---
+  duration_ms: 0.259625
+  type: 'test'
+  ...
+# Subtest: 票 75: a form is sent only when it parses; the answer, the new book or the failure comes back to show
+ok 14 - 票 75: a form is sent only when it parses; the answer, the new book or the failure comes back to show
+  ---
+  duration_ms: 0.275167
+  type: 'test'
+  ...
+# Subtest: a run the host ended on restart says its execution is gone and how to rebuild it with a new run
+ok 15 - a run the host ended on restart says its execution is gone and how to rebuild it with a new run
+  ---
+  duration_ms: 1.156833
+  type: 'test'
+  ...
+# Subtest: once selected the note says the composer is continuing this task with a new run
+ok 16 - once selected the note says the composer is continuing this task with a new run
+  ---
+  duration_ms: 0.162708
+  type: 'test'
+  ...
+# Subtest: a run that ended on its own has no rebuild note
+ok 17 - a run that ended on its own has no rebuild note
+  ---
+  duration_ms: 0.154084
+  type: 'test'
+  ...
+# Subtest: 票 75: a request whose attempts all reported every field shows complete totals; a reported zero stays 0
+ok 18 - 票 75: a request whose attempts all reported every field shows complete totals; a reported zero stays 0
+  ---
+  duration_ms: 1.05625
+  type: 'test'
+  ...
+# Subtest: 票 75: missing usage is unknown, never zero; known values are a subtotal that names what it lacks
+ok 19 - 票 75: missing usage is unknown, never zero; known values are a subtotal that names what it lacks
+  ---
+  duration_ms: 0.190541
+  type: 'test'
+  ...
+# Subtest: 票 75: a final report that leaves a field out makes that field a subtotal even when every attempt reported
+ok 20 - 票 75: a final report that leaves a field out makes that field a subtotal even when every attempt reported
+  ---
+  duration_ms: 0.09975
+  type: 'test'
+  ...
+# Subtest: 票 75: late reports and partial snapshots are not added on top of the final values
+ok 21 - 票 75: late reports and partial snapshots are not added on top of the final values
+  ---
+  duration_ms: 0.111416
+  type: 'test'
+  ...
+# Subtest: 票 75: the reference cost is unknown without a price rule, never zero and never a share of the subscription
+ok 22 - 票 75: the reference cost is unknown without a price rule, never zero and never a share of the subscription
+  ---
+  duration_ms: 0.086083
+  type: 'test'
+  ...
+# Subtest: 票 75: the task scope adds every request of every run once, and says how many runs and requests it covers
+ok 23 - 票 75: the task scope adds every request of every run once, and says how many runs and requests it covers
+  ---
+  duration_ms: 1.121917
+  type: 'test'
+  ...
+# Subtest: 票 75: a scope without any model call says so instead of showing zero usage
+ok 24 - 票 75: a scope without any model call says so instead of showing zero usage
+  ---
+  duration_ms: 0.158708
+  type: 'test'
+  ...
+# Subtest: 票 75: the task scope is read from every run of the selected run’s task and no other
+ok 25 - 票 75: the task scope is read from every run of the selected run’s task and no other
+  ---
+  duration_ms: 0.282333
+  type: 'test'
+  ...
+1..25
+# tests 25
+# suites 0
+# pass 25
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 120.672584

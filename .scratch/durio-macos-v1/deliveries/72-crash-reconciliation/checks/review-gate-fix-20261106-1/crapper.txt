@@ -1,0 +1,71 @@
+CRAP Report
+===========
+Languages: rust
+
+Function                       Namespace                             CC    Cov%     CRAP
+----------------------------------------------------------------------------------------
+placement                      durio_desktop::restore                 9  81.2%      9.5
+sources                        durio_desktop::review                  9  96.7%      9.0
+admitted                       durio_desktop::restore::Restore        9 100.0%      9.0
+stale_files                    durio_desktop::review                  9 100.0%      9.0
+put                            durio_desktop::restore                 8  90.5%      8.1
+read_object                    durio_desktop::review                  8  94.1%      8.0
+check                          durio_desktop::restore::Restore        8 100.0%      8.0
+material                       durio_desktop::restore::Restore        8 100.0%      8.0
+settled_batch                  durio_desktop::restore::Restore        8 100.0%      8.0
+write                          durio_desktop::restore::Restore        7  80.0%      7.4
+object_at                      durio_desktop::review                  7  88.2%      7.1
+stage                          durio_desktop::restore                 7  92.3%      7.0
+provider_notice                durio_desktop::restore                 7  96.3%      7.0
+restore                        durio_desktop::restore::Restore        7 100.0%      7.0
+unique_files                   durio_desktop::review                  7 100.0%      7.0
+accept                         durio_desktop::review::Review          7 100.0%      7.0
+settled                        durio_desktop::review::Review          7 100.0%      7.0
+settle_outcome                 durio_desktop::restore                 6  76.5%      6.5
+review_state                   durio_desktop::review                  6  94.4%      6.0
+batch_changes                  durio_desktop::review                  6 100.0%      6.0
+record_result                  durio_desktop::review                  6 100.0%      6.0
+checked                        durio_desktop::review::Review          6 100.0%      6.0
+diff                           durio_desktop::review::Review          6 100.0%      6.0
+review                         durio_desktop::review::Review          6 100.0%      6.0
+baseline_side                  durio_desktop::review::Review          5  84.6%      5.1
+selected                       durio_desktop::restore::Restore        5  95.0%      5.0
+carry_out                      durio_desktop::restore::Restore        5 100.0%      5.0
+change_kind                    durio_desktop::review                  5 100.0%      5.0
+current_side                   durio_desktop::review                  4  83.3%      4.1
+preflight                      durio_desktop::restore::Restore        4  96.6%      4.0
+at_target                      durio_desktop::restore                 4 100.0%      4.0
+is_untouched                   durio_desktop::restore                 4 100.0%      4.0
+write_order                    durio_desktop::restore                 4 100.0%      4.0
+finish                         durio_desktop::restore::Restore        4 100.0%      4.0
+gated                          durio_desktop::restore::Restore        4 100.0%      4.0
+outcome                        durio_desktop::restore::Restore        4 100.0%      4.0
+changes                        durio_desktop::review                  4 100.0%      4.0
+latest_writer                  durio_desktop::review                  4 100.0%      4.0
+text_side                      durio_desktop::review                  4 100.0%      4.0
+version_of                     durio_desktop::review                  4 100.0%      4.0
+disk                           durio_desktop::review                  3  80.0%      3.1
+remove                         durio_desktop::restore                 3 100.0%      3.0
+target                         durio_desktop::restore::Planned        3 100.0%      3.0
+written                        durio_desktop::restore::Planned        3 100.0%      3.0
+accepted_change                durio_desktop::review                  3 100.0%      3.0
+object_side                    durio_desktop::review                  3 100.0%      3.0
+pair_renames                   durio_desktop::review                  3 100.0%      3.0
+batches                        durio_desktop::review::Review          3 100.0%      3.0
+held                           durio_desktop::restore                 2 100.0%      2.0
+unread                         durio_desktop::restore                 1   0.0%      2.0
+begin                          durio_desktop::restore::Restore        2 100.0%      2.0
+unread                         durio_desktop::review                  1   0.0%      2.0
+batch                          durio_desktop::review::Review          2 100.0%      2.0
+absent                         durio_desktop::restore                 1 100.0%      1.0
+only_leaving                   durio_desktop::restore                 1 100.0%      1.0
+read                           durio_desktop::restore                 1 100.0%      1.0
+removes                        durio_desktop::restore::Planned        1 100.0%      1.0
+new                            durio_desktop::restore::Restore        1 100.0%      1.0
+files                          durio_desktop::review                  1 100.0%      1.0
+saved_path                     durio_desktop::review                  1 100.0%      1.0
+versions                       durio_desktop::review                  1 100.0%      1.0
+new                            durio_desktop::review::Review          1 100.0%      1.0
+store                          durio_desktop::review::Review          1 100.0%      1.0
+change                         durio_desktop::review::Settled         1 100.0%      1.0
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-t72/Durio-desktop/.scratch/durio-macos-v1/deliveries/72-crash-reconciliation/checks/review-gate-fix-20261106-1/metrics/.metrics/crap.edn

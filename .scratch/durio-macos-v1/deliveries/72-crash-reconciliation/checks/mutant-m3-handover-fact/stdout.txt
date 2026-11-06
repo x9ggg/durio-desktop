@@ -1,0 +1,30 @@
+
+running 5 tests
+test store::recovery::tests::instances_left_unended_are_lost_with_their_process_to_check_and_only_run_or_job_ones_hold_writes ... ok
+test store::recovery::tests::unfinished_runs_end_on_restart_a_recorded_stop_first_and_ended_runs_keep_their_outcome ... ok
+test store::recovery::tests::a_call_that_was_never_handed_over_did_not_run_and_one_handed_over_is_unknown_with_its_process_to_check ... FAILED
+test store::recovery::tests::batches_without_a_result_whose_writers_were_left_running_are_released_and_kept_for_their_result ... ok
+test store::recovery::tests::a_call_still_running_in_a_store_from_before_this_ticket_reads_as_unknown_not_as_never_run ... FAILED
+
+failures:
+
+---- store::recovery::tests::a_call_that_was_never_handed_over_did_not_run_and_one_handed_over_is_unknown_with_its_process_to_check stdout ----
+
+thread 'store::recovery::tests::a_call_that_was_never_handed_over_did_not_run_and_one_handed_over_is_unknown_with_its_process_to_check' (389969969) panicked at apps/desktop/src-tauri/src/store/recovery/tests.rs:210:5:
+assertion `left == right` failed
+  left: [LeftProcess { holder: ToolCall("01a1ad50-6d3b-7648-b9c5-7098d8a19864"), run_id: Some("r1"), process: Some((4242, Some(77))) }]
+ right: [LeftProcess { holder: ToolCall("01a1ad50-6d3b-7648-b9c5-7097679afdc9"), run_id: Some("r1"), process: None }, LeftProcess { holder: ToolCall("01a1ad50-6d3b-7648-b9c5-7098d8a19864"), run_id: Some("r1"), process: Some((4242, Some(77))) }]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- store::recovery::tests::a_call_still_running_in_a_store_from_before_this_ticket_reads_as_unknown_not_as_never_run stdout ----
+
+thread 'store::recovery::tests::a_call_still_running_in_a_store_from_before_this_ticket_reads_as_unknown_not_as_never_run' (389969968) panicked at apps/desktop/src-tauri/src/store/recovery/tests.rs:411:30:
+index out of bounds: the len is 0 but the index is 0
+
+
+failures:
+    store::recovery::tests::a_call_still_running_in_a_store_from_before_this_ticket_reads_as_unknown_not_as_never_run
+    store::recovery::tests::a_call_that_was_never_handed_over_did_not_run_and_one_handed_over_is_unknown_with_its_process_to_check
+
+test result: FAILED. 3 passed; 2 failed; 0 ignored; 0 measured; 709 filtered out; finished in 0.98s
+

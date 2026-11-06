@@ -1,0 +1,21 @@
+{
+  "argv": [
+    "apps/desktop/sidecars/node/bin/node",
+    "--test",
+    "--test-reporter=tap",
+    "apps/desktop/src/recoveryView.test.ts"
+  ],
+  "parser": "tap",
+  "phase": "green",
+  "inputs": [
+    "apps/desktop/src",
+    "packages/protocol/src"
+  ],
+  "expectedTests": [
+    "a run the host ended on restart says its execution is gone and how to rebuild it with a new run",
+    "once selected the note says the composer is continuing this task with a new run",
+    "a run that ended on its own has no rebuild note"
+  ],
+  "timeoutMs": 120000,
+  "environment": "macOS arm64；钉住的 Node；纯视图函数"
+}

@@ -1,0 +1,11 @@
+--- apps/desktop/src-tauri/src/supervisor.rs
++++ apps/desktop/src-tauri/src/supervisor.rs
+@@ -445,7 +445,7 @@
+             exit: Some(exit),
+             output,
+             ..
+-        } if *exit != (ExecExit::Code { code: 0 }) && !output.contains(CANARY_TEXT) => Ok(()),
++        } if *exit != (ExecExit::Code { code: 1 }) && !output.contains(CANARY_TEXT) => Ok(()),
+         _ => Err(format!("边界内对{what}的访问没有被拒绝：{outcome:?}")),
+     }
+ }

@@ -1,0 +1,14 @@
+{
+  "source": "apps/desktop/src-tauri/src/restore/tests.rs",
+  "sha256": "30dc6edc1295c414660d46e511c081e98cfe9146cfdd83422890d0b110ec2c6b",
+  "survivor": {
+    "file": "apps/desktop/src-tauri/src/restore.rs",
+    "line": 503,
+    "mutation": "0 -> 1",
+    "behavior": "mode & 0o200 != 1 is always true, so a read-only parent is not held in whole-batch preflight"
+  },
+  "existingCoverage": "permissions currently change only after preflight in a_failure_part_way_reports_each_item_as_it_really_ended",
+  "plannedCoverage": "real Restore on a batch with a clean writable item plus a target under an already read-only parent; expect Held and no item written",
+  "productChange": false,
+  "inputDiscipline": "keep the current 39+17+2 batch inputs unchanged until it completes; retain survivor and add test afterward"
+}

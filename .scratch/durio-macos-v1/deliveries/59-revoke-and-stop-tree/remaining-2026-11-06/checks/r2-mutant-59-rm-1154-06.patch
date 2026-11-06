@@ -1,0 +1,11 @@
+--- apps/desktop/src-tauri/src/run_manager.rs
++++ apps/desktop/src-tauri/src/run_manager.rs
+@@ -1217,7 +1217,7 @@
+                 .revoke_approval(approval_id)
+                 .map_err(|e| format!("撤销没能记下，未生效：{e}"))?
+                 .ok_or("审批不存在")?;
+-            if decided.0 == Decided::Applied {
++            if decided.0 != Decided::Applied {
+                 let source = source_key(&AccessSource::Approval {
+                     approval_id: approval_id.to_owned(),
+                 });

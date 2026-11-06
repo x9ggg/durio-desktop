@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "verdict": "KILLED",
+  "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+  "baseline": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-fix-63-sweep/Durio-desktop/.scratch/durio-macos-v1/deliveries/63-checkpoint-restore/sweep-2026-11-06/checks/manual-followup-2/supervision.jsonl.d/baseline/receipt.json",
+    "sha256": "0470861d7c098c48ec18809d6ca7d666e58e1c9cca2555ad1596ce0bf1a73b0b"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-fix-63-sweep/Durio-desktop/.scratch/durio-macos-v1/deliveries/63-checkpoint-restore/sweep-2026-11-06/checks/manual-followup-2/supervision.jsonl.d/restore-512-1/receipt.json",
+    "sha256": "2623d890845567966d370419fcdca74ad377891fce66d54fd099835fb23f7dd4"
+  },
+  "actualChanges": [
+    "apps/desktop/src-tauri/src/restore.rs"
+  ],
+  "failureContains": [
+    "assertion `left == right` failed: a read-only parent holds every item before any write"
+  ],
+  "killedBy": [
+    "restore::tests::a_read_only_parent_holds_the_whole_batch_before_other_files_are_restored"
+  ]
+}

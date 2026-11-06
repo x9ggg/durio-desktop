@@ -1,0 +1,9 @@
+--- apps/desktop/src-tauri/src/restore.rs
++++ apps/desktop/src-tauri/src/restore.rs
+@@ -621,5 +621,5 @@
+             let file = fs::File::create_new(temp)?;
+             io::Write::write_all(&mut &file, bytes)?;
+-            let at = SystemTime::UNIX_EPOCH + Duration::from_nanos(*modified_ns as u64);
++            let at = SystemTime::UNIX_EPOCH - Duration::from_nanos(*modified_ns as u64);
+             file.set_modified(at)?;
+             file.set_permissions(fs::Permissions::from_mode(*mode))

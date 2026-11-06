@@ -1,0 +1,10 @@
+{
+  "crates/supervisor/Cargo.toml": "e3464b10b4a5922af784bbcc9458172fa974c4b4a58b122ad8b1b467505fd19f",
+  "apps/desktop/src-tauri/tauri.conf.json": "1fd01d3001526c37385a1c2f959de9f5a37d2e0c50f2a6d4f0500d13702ee024",
+  "crates/platform/Cargo.toml": "9a10c013836fe134c0dc2890c72aa967f514751cbdcf917d386a5ad2d9490332",
+  "crates/protocol/Cargo.toml": "147da1a5d7b2f4f526fc38c62cf6e19eaffc318b0955df47b7f5c219b4e5ed6f",
+  "Cargo.toml": "5676594850d39d97763d1cd1ec8016b687fda494806a24d2e451f96bdd76dcf7",
+  "apps/desktop/src-tauri/Cargo.toml": "3f5e50a0f757c53743c5e0fd06bb53d1fd6cff502bfd4b0ca435003980a6e7d8",
+  "apps/desktop/src-tauri/src/main.rs": "92f2b7333f268506829580a17727217fdadba37c8fa00e9a533a5b686a224277",
+  "apps/desktop/src-tauri/src/native72_guard.rs": "fede00559fb4146d24547ebe5aeffbfa89855fd40a1c14c4bb90e6bf23b36348"
+}

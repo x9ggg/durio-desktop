@@ -1,0 +1,45 @@
+{"head": "81d567df9ff66d88989f32e5e519c63c28eb76df", "source": "apps/desktop/src-tauri/src/store/restore.rs", "source_sha256": "f849aa4101c8efeff6e55aa56d6c717b5e1940d2da469204d2f0b63c15cd00dd", "expectedSites": 17, "sites": [{"line": 60, "mutation": "0 -> 1", "form": "one_text", "commit": "fa5887a9", "ticket": "63"}, {"line": 116, "mutation": "!= -> ==", "form": "end_restore_item", "commit": "fa5887a9", "ticket": "63"}, {"line": 116, "mutation": "1 -> 0", "form": "end_restore_item", "commit": "fa5887a9", "ticket": "63"}, {"line": 199, "mutation": "0 -> 1", "form": "restored_since_task", "commit": "fa5887a9", "ticket": "63"}, {"line": 199, "mutation": "1 -> 0", "form": "restored_since_task", "commit": "fa5887a9", "ticket": "63"}, {"line": 208, "mutation": "0 -> 1", "form": "restore_head", "commit": "fa5887a9", "ticket": "63"}, {"line": 209, "mutation": "1 -> 0", "form": "restore_head", "commit": "fa5887a9", "ticket": "63"}, {"line": 223, "mutation": "0 -> 1", "form": "restore_item", "commit": "fa5887a9", "ticket": "63"}, {"line": 224, "mutation": "1 -> 0", "form": "restore_item", "commit": "fa5887a9", "ticket": "63"}, {"line": 249, "mutation": "0 -> 1", "form": "restored_write", "commit": "fa5887a9", "ticket": "63"}, {"line": 250, "mutation": "1 -> 0", "form": "restored_write", "commit": "fa5887a9", "ticket": "63"}, {"line": 251, "mutation": "== -> !=", "form": "restored_write", "commit": "fa5887a9", "ticket": "63"}, {"line": 251, "mutation": "&& -> ||", "form": "restored_write", "commit": "fa5887a9", "ticket": "63"}, {"line": 253, "mutation": "true -> false", "form": "restored_write", "commit": "fa5887a9", "ticket": "63"}, {"line": 254, "mutation": "false -> true", "form": "restored_write", "commit": "fa5887a9", "ticket": "63"}, {"line": 272, "mutation": "== -> !=", "form": "state_of", "commit": "fa5887a9", "ticket": "63"}, {"line": 272, "mutation": "&& -> ||", "form": "state_of", "commit": "fa5887a9", "ticket": "63"}], "mutatorVersion": "0.1.0", "target": "/Users/nineofour/.codex/worktrees/durio-p1-fix-63-sweep/Durio-desktop/target", "factor": 60, "maxWorkers": 1, "minimumCompileSeconds": 180, "maxSeconds": 900, "command": ["/Users/nineofour/.local/share/uv/tools/mutator/bin/python", "/Users/nineofour/.codex/worktrees/durio-p1-fix-63-sweep/Durio-desktop/.scratch/durio-macos-v1/deliveries/63-checkpoint-restore/sweep-2026-11-06/scripts/safe-mutator.py", "--no-coverage", "--mutate-all", "--timeout-factor", "60", "--max-workers", "1", "--lines", "60,116,199,208,209,223,224,249,250,251,253,254,272", "--test-command", "cargo test -p durio-desktop -- restore:: review:: --test-threads=1 --color never --skip seed_a_settled_batch_for_a_desktop_check", "apps/desktop/src-tauri/src/store/restore.rs"]}
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-fix-63-sweep/Durio-desktop/.metrics/mutate/durio_desktop/restore.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-fix-63-sweep/Durio-desktop/.metrics/mutate/durio_desktop/restore/Planned.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-fix-63-sweep/Durio-desktop/.metrics/mutate/durio_desktop/restore/Restore.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-fix-63-sweep/Durio-desktop/.metrics/mutate/durio_desktop/store/restore.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-fix-63-sweep/Durio-desktop/.metrics/mutate/durio_desktop/store/restore/CoreStore.edn
+KILLED    apps/desktop/src-tauri/src/store/restore.rs:60 0 -> 1
+KILLED    apps/desktop/src-tauri/src/store/restore.rs:116 != -> ==
+KILLED    apps/desktop/src-tauri/src/store/restore.rs:116 1 -> 0
+KILLED    apps/desktop/src-tauri/src/store/restore.rs:199 0 -> 1
+KILLED    apps/desktop/src-tauri/src/store/restore.rs:199 1 -> 0
+KILLED    apps/desktop/src-tauri/src/store/restore.rs:208 0 -> 1
+KILLED    apps/desktop/src-tauri/src/store/restore.rs:209 1 -> 0
+KILLED    apps/desktop/src-tauri/src/store/restore.rs:223 0 -> 1
+KILLED    apps/desktop/src-tauri/src/store/restore.rs:224 1 -> 0
+KILLED    apps/desktop/src-tauri/src/store/restore.rs:249 0 -> 1
+KILLED    apps/desktop/src-tauri/src/store/restore.rs:250 1 -> 0
+KILLED    apps/desktop/src-tauri/src/store/restore.rs:251 == -> !=
+KILLED    apps/desktop/src-tauri/src/store/restore.rs:251 && -> ||
+KILLED    apps/desktop/src-tauri/src/store/restore.rs:253 true -> false
+KILLED    apps/desktop/src-tauri/src/store/restore.rs:254 false -> true
+KILLED    apps/desktop/src-tauri/src/store/restore.rs:272 == -> !=
+KILLED    apps/desktop/src-tauri/src/store/restore.rs:272 && -> ||
+Function            Namespace                                 Killed  Survived  Uncovered  Sites   Score
+--------------------------------------------------------------------------------------------------------
+batch_workspace     durio_desktop::store::restore::CoreStore       0         0          0      0    n/a
+begin_restore       durio_desktop::store::restore::CoreStore       0         0          0      0    n/a
+end_restore         durio_desktop::store::restore::CoreStore       0         0          0      0    n/a
+enum_col            durio_desktop::store::restore                  0         0          0      0    n/a
+json                durio_desktop::store::restore                  0         0          0      0    n/a
+json_col            durio_desktop::store::restore                  0         0          0      0    n/a
+restore_items       durio_desktop::store::restore::CoreStore       0         0          0      0    n/a
+restored_writes     durio_desktop::store::restore::CoreStore       0         0          0      0    n/a
+restores            durio_desktop::store::restore::CoreStore       0         0          0      0    n/a
+unsettled_run       durio_desktop::store::restore::CoreStore       0         0          0      0    n/a
+end_restore_item    durio_desktop::store::restore::CoreStore       2         0          0      2 100.0%
+one_text            durio_desktop::store::restore::CoreStore       1         0          0      1 100.0%
+restore_head        durio_desktop::store::restore                  2         0          0      2 100.0%
+restore_item        durio_desktop::store::restore                  2         0          0      2 100.0%
+restored_since_task durio_desktop::store::restore::CoreStore       2         0          0      2 100.0%
+restored_write      durio_desktop::store::restore                  6         0          0      6 100.0%
+state_of            durio_desktop::store::restore                  2         0          0      2 100.0%
+--------------------------------------------------------------------------------------------------------
+Total                                                             17         0          0     17  100.0%
+{"finished": true, "exit": 0, "seconds": 450.4414226250956, "restored_sha256": "f849aa4101c8efeff6e55aa56d6c717b5e1940d2da469204d2f0b63c15cd00dd"}

@@ -1,0 +1,29 @@
+{
+  "argv": [
+    "cargo",
+    "test",
+    "-p",
+    "durio-desktop",
+    "gateway::tests::an_exit_",
+    "--",
+    "--color",
+    "never"
+  ],
+  "parser": "cargo",
+  "phase": "red",
+  "inputs": [
+    "apps/desktop/src-tauri/src",
+    "crates",
+    "packages/gateway/src",
+    "scripts/fake-upstream",
+    "Cargo.toml",
+    "Cargo.lock",
+    "pnpm-lock.yaml"
+  ],
+  "expectedTests": [
+    "gateway::tests::an_exit_before_handshake_collects_its_finite_descendant",
+    "gateway::tests::an_exit_after_channel_close_collects_its_finite_descendant"
+  ],
+  "timeoutMs": 180000,
+  "environment": "macOS arm64；bundled Node；独立临时 AppDataArea；有限后代12秒截止与失败标记；正常文件释放，不接触GUI或真实默认数据区"
+}

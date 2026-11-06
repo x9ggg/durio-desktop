@@ -1,0 +1,10 @@
+票 72 断开前帧先生效：并发压力下的手工对照（修正测试竞态之后）。
+测试：run_manager::tests::recovery::events_received_before_a_disconnect_take_effect_before_the_disconnect_is_handled
+方式：同一测试二进制并发 6 个进程 × 3 轮（共 18 次），CARGO_TARGET_DIR=<worktree>/target。
+- 测试修正：每轮先等到一个新的 Gateway 实例（connected_after）。此前的 RED（red-gateway-crash-runs）与 llvm-cov-1/-3 中的失败
+  至少部分来自测试自身的竞态：上一轮刚结束时状态仍是将要退出的旧实例，在它上面受理的 Run 随它断开而失败（宿主行为正确）。
+- 修正后，现行实现（断开前排空帧通道）：18/18 通过。
+- 手工变异（删去 drive 中断开时排空帧通道的三行）：9/18 失败，其中 7 次「控制通道已关闭」、2 次「写入失败：Broken pipe」，
+  失败均为 left: Failed { stage: Gateway, ... }，right: Completed。还原后 touch 源文件。
+结论：排空帧通道是该行为的必要条件；原 RED 记录保留但不单独作为有效 RED 的证明。
+（上述 9/18 与 18/18 为从终端输出转录的计数，原始逐行输出未经 check:evidence 保存。）

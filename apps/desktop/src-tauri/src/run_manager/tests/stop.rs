@@ -13,6 +13,8 @@ use super::pause::pausing;
 use super::*;
 use crate::relay::SendSeam;
 
+mod bounded;
+
 const USER_STOP: &str = "用户请求停止";
 const STOP_REFUSAL: &str = "Run 已停止（用户请求停止），命令未执行";
 

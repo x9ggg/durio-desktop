@@ -1,0 +1,19 @@
+{
+  "root": "/Users/nineofour/.codex/worktrees/durio-p1-t72/Durio-desktop",
+  "copy": "/Users/nineofour/.codex/worktrees/durio-p1-t72/Durio-desktop/target/restart-fix-manual-copy",
+  "sources": {
+    "apps/desktop/src-tauri/src/store/recovery.rs": "207f158bea73d81b081c0621e828e4dc69be79c4b2950e7888cfb5351e621290",
+    "apps/desktop/src-tauri/src/review.rs": "b015aaebfefa45dbf9a835427047a24e73ce5563e5662050bd00281e1c1fa72d"
+  },
+  "excluded": [
+    ".DS_Store",
+    ".git",
+    ".metrics",
+    ".scratch",
+    "build",
+    "dist",
+    "node_modules",
+    "sidecars",
+    "target"
+  ]
+}

@@ -1,0 +1,73 @@
+TAP version 13
+# Subtest: the gateway panel never claims Run dispatch by itself; it names what the gateway declared
+not ok 1 - the gateway panel never claims Run dispatch by itself; it names what the gateway declared
+  ---
+  duration_ms: 8.485208
+  type: 'test'
+  location: '/Users/nineofour/.codex/worktrees/durio-p1-t72/Durio-desktop/apps/desktop/src/gatewayView.test.ts:22:1'
+  failureType: 'testCodeFailure'
+  error: "Cannot read properties of undefined (reading 'agent')"
+  code: 'ERR_TEST_FAILURE'
+  name: 'TypeError'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-t72/Durio-desktop/apps/desktop/src/gatewayView.test.ts:30:37)
+    Test.runInAsyncScope (node:async_hooks:226:14)
+    Test.run (node:internal/test_runner/test:1402:25)
+    Test.start (node:internal/test_runner/test:1262:17)
+    startSubtestAfterBootstrap (node:internal/test_runner/harness:387:17)
+  ...
+# Subtest: a connection shows what the host observed about the gateway process
+ok 2 - a connection shows what the host observed about the gateway process
+  ---
+  duration_ms: 6.774833
+  type: 'test'
+  ...
+# Subtest: each failure names its cause with the observed details
+not ok 3 - each failure names its cause with the observed details
+  ---
+  duration_ms: 8.51475
+  type: 'test'
+  location: '/Users/nineofour/.codex/worktrees/durio-p1-t72/Durio-desktop/apps/desktop/src/gatewayView.test.ts:51:1'
+  failureType: 'testCodeFailure'
+  error: 'The "string" argument must be of type string. Received type undefined (undefined)'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  operator: 'match'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-t72/Durio-desktop/apps/desktop/src/gatewayView.test.ts:79:12)
+    Test.runInAsyncScope (node:async_hooks:226:14)
+    Test.run (node:internal/test_runner/test:1402:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+    Test.postRun (node:internal/test_runner/test:1542:19)
+    Test.run (node:internal/test_runner/test:1467:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+# Subtest: a restart after a crash says when it comes and that the earlier runs are not resumed by it
+not ok 4 - a restart after a crash says when it comes and that the earlier runs are not resumed by it
+  ---
+  duration_ms: 0.228708
+  type: 'test'
+  location: '/Users/nineofour/.codex/worktrees/durio-p1-t72/Durio-desktop/apps/desktop/src/gatewayView.test.ts:83:1'
+  failureType: 'testCodeFailure'
+  error: "Cannot read properties of undefined (reading 'tone')"
+  code: 'ERR_TEST_FAILURE'
+  name: 'TypeError'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-t72/Durio-desktop/apps/desktop/src/gatewayView.test.ts:86:21)
+    Test.runInAsyncScope (node:async_hooks:226:14)
+    Test.run (node:internal/test_runner/test:1402:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+    Test.postRun (node:internal/test_runner/test:1542:19)
+    Test.run (node:internal/test_runner/test:1467:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+1..4
+# tests 4
+# suites 0
+# pass 1
+# fail 3
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 450.5735

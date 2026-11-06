@@ -1,0 +1,24 @@
+
+running 5 tests
+test store::recovery::tests::batches_without_a_result_whose_writers_were_left_running_are_released_and_kept_for_their_result ... ok
+test store::recovery::tests::a_call_that_was_never_handed_over_did_not_run_and_one_handed_over_is_unknown_with_its_process_to_check ... ok
+test store::recovery::tests::instances_left_unended_are_lost_with_their_process_to_check_and_only_run_or_job_ones_hold_writes ... ok
+test store::recovery::tests::unfinished_runs_end_on_restart_a_recorded_stop_first_and_ended_runs_keep_their_outcome ... ok
+test store::recovery::tests::a_call_still_running_in_a_store_from_before_this_ticket_reads_as_unknown_not_as_never_run ... FAILED
+
+failures:
+
+---- store::recovery::tests::a_call_still_running_in_a_store_from_before_this_ticket_reads_as_unknown_not_as_never_run stdout ----
+
+thread 'store::recovery::tests::a_call_still_running_in_a_store_from_before_this_ticket_reads_as_unknown_not_as_never_run' (389621635) panicked at apps/desktop/src-tauri/src/store/recovery/tests.rs:402:5:
+assertion `left == right` failed
+  left: (NotStarted { detail: "宿主重新启动前命令没有交给执行监督器，未执行" }, None)
+ right: (Unknown { detail: "宿主已重新启动，没有收到结局，实际结果未知" }, Some(Pending { running: [], detail: "命令进程的身份不明，无法核对它的进程组" }))
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    store::recovery::tests::a_call_still_running_in_a_store_from_before_this_ticket_reads_as_unknown_not_as_never_run
+
+test result: FAILED. 4 passed; 1 failed; 0 ignored; 0 measured; 709 filtered out; finished in 0.94s
+

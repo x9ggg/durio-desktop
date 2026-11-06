@@ -1,0 +1,14 @@
+{
+  "parent": "ba1c29bf12844447f220ae22a6a67538f1574988",
+  "indexTree": "2eb90daf502c270ee028e096dbc0eee04f27c69f",
+  "staged": [
+    "apps/desktop/src-tauri/src/run_manager/tests/stop.rs",
+    "apps/desktop/src-tauri/src/run_manager/tests/stop/bounded.rs",
+    "apps/desktop/src-tauri/src/supervisor.rs"
+  ],
+  "sha256": {
+    "apps/desktop/src-tauri/src/run_manager/tests/stop.rs": "eba16c710d8b2dab2ccfe8cc3b9d3790c24add9cd5b7f4cecad98ac5c0903e60",
+    "apps/desktop/src-tauri/src/run_manager/tests/stop/bounded.rs": "4aeaca6ea5aba612838153db511a57c1b1f66c86b971038b333f0800fe2b04f9",
+    "apps/desktop/src-tauri/src/supervisor.rs": "9167a4e342d27ca213799ae13fa80b832085e061429fe0d6a7940e45b1aaec2c"
+  }
+}

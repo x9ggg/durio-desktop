@@ -1,0 +1,22 @@
+
+running 1 test
+test run_manager::tests::recovery::an_unidentified_command_still_holds_the_workspace_after_a_second_host_restart ... FAILED
+
+failures:
+
+---- run_manager::tests::recovery::an_unidentified_command_still_holds_the_workspace_after_a_second_host_restart stdout ----
+[durio] 隔离自检：Failed { detail: "无法启动执行监督器 /Users/nineofour/.codex/worktrees/durio-p1-t72/Durio-desktop/target/debug/deps/durio-supervisor：No such file or directory (os error 2)" }
+[durio] gateway 进程组 97433 收束：OnTerminate
+[durio] 隔离自检：Failed { detail: "无法启动执行监督器 /Users/nineofour/.codex/worktrees/durio-p1-t72/Durio-desktop/target/debug/deps/durio-supervisor：No such file or directory (os error 2)" }
+[durio] gateway 进程组 97799 收束：OnTerminate
+
+thread 'run_manager::tests::recovery::an_unidentified_command_still_holds_the_workspace_after_a_second_host_restart' (455484471) panicked at apps/desktop/src-tauri/src/run_manager/tests/recovery.rs:475:9:
+restart 2: the UI still says held but the pending command no longer holds Workspace writes: 失败 · Gateway 断开 · 宿主已重新启动：上次的执行已随之结束，不会自动重放；需要继续时在该任务中发送，宿主会创建新 Run · 停止未决：1 个命令的进程收束未确认，Workspace 写入占用保持
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    run_manager::tests::recovery::an_unidentified_command_still_holds_the_workspace_after_a_second_host_restart
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 739 filtered out; finished in 0.71s
+

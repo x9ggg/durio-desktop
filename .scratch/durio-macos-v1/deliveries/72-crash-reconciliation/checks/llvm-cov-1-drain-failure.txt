@@ -1,0 +1,7 @@
+   Compiling thiserror v2.0.21
+   Compiling thiserror-impl v2.0.21
+test result: FAILED. 98 passed; 1 failed; 4 ignored; 0 measured; 610 filtered out; finished in 82.49s
+error: test failed, to rerun pass `--bin durio-desktop`
+error: process didn't exit successfully: `/Users/nineofour/.rustup/toolchains/stable-aarch64-apple-darwin/bin/cargo test --tests --manifest-path /Users/nineofour/.codex/worktrees/durio-p1-t72/Durio-desktop/apps/desktop/src-tauri/Cargo.toml --target-dir /Users/nineofour/.codex/worktrees/durio-p1-t72/Durio-desktop/target/llvm-cov-target -- 'gateway::tests' 'store::recovery' 'store::terminals' 'store::tools' write_lease 'run_manager::tests::recovery' 'run_manager::tests::stop' 'run_manager::tests::pause' 'host::tests'` (exit status: 101)
+
+[exited with code 0]

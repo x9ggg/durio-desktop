@@ -1,0 +1,11 @@
+--- apps/desktop/src-tauri/src/run_manager.rs
++++ apps/desktop/src-tauri/src/run_manager.rs
+@@ -2598,7 +2598,7 @@
+         if let Some(why) = self.halted(&tools, key) {
+             return Err(Undispatched::Halted(why));
+         }
+-        if self.pause_holds(&key.0) {
++        if self.pause_holds(&key.1) {
+             return Err(Undispatched::Paused);
+         }
+         #[cfg(test)]

@@ -1,0 +1,71 @@
+[
+  {
+    "baseline": "r2-baseline-core",
+    "currentDifferences": [
+      "apps/desktop/src-tauri/src/run_manager/tests/stop/bounded.rs"
+    ],
+    "note": "r2只差bounded测试文件：提取等价sleep配置helper并增加无Change Batch的通知用例；被测生产函数与其输入/依赖未变。r3/r4/restored当前输入应逐字节一致。"
+  },
+  {
+    "baseline": "r2-baseline-hold",
+    "currentDifferences": [
+      "apps/desktop/src-tauri/src/run_manager/tests/stop/bounded.rs"
+    ],
+    "note": "r2只差bounded测试文件：提取等价sleep配置helper并增加无Change Batch的通知用例；被测生产函数与其输入/依赖未变。r3/r4/restored当前输入应逐字节一致。"
+  },
+  {
+    "baseline": "r2-baseline-approve",
+    "currentDifferences": [
+      "apps/desktop/src-tauri/src/run_manager/tests/stop/bounded.rs"
+    ],
+    "note": "r2只差bounded测试文件：提取等价sleep配置helper并增加无Change Batch的通知用例；被测生产函数与其输入/依赖未变。r3/r4/restored当前输入应逐字节一致。"
+  },
+  {
+    "baseline": "r2-baseline-rule",
+    "currentDifferences": [
+      "apps/desktop/src-tauri/src/run_manager/tests/stop/bounded.rs"
+    ],
+    "note": "r2只差bounded测试文件：提取等价sleep配置helper并增加无Change Batch的通知用例；被测生产函数与其输入/依赖未变。r3/r4/restored当前输入应逐字节一致。"
+  },
+  {
+    "baseline": "r2-baseline-pause",
+    "currentDifferences": [
+      "apps/desktop/src-tauri/src/run_manager/tests/stop/bounded.rs"
+    ],
+    "note": "r2只差bounded测试文件：提取等价sleep配置helper并增加无Change Batch的通知用例；被测生产函数与其输入/依赖未变。r3/r4/restored当前输入应逐字节一致。"
+  },
+  {
+    "baseline": "r2-baseline-probe",
+    "currentDifferences": [
+      "apps/desktop/src-tauri/src/run_manager/tests/stop/bounded.rs"
+    ],
+    "note": "r2只差bounded测试文件：提取等价sleep配置helper并增加无Change Batch的通知用例；被测生产函数与其输入/依赖未变。r3/r4/restored当前输入应逐字节一致。"
+  },
+  {
+    "baseline": "r2-baseline-cancel",
+    "currentDifferences": [
+      "apps/desktop/src-tauri/src/run_manager/tests/stop/bounded.rs"
+    ],
+    "note": "r2只差bounded测试文件：提取等价sleep配置helper并增加无Change Batch的通知用例；被测生产函数与其输入/依赖未变。r3/r4/restored当前输入应逐字节一致。"
+  },
+  {
+    "baseline": "r3-baseline-notify",
+    "currentDifferences": [],
+    "note": "当前声明输入逐字节相同"
+  },
+  {
+    "baseline": "r3-baseline-probe",
+    "currentDifferences": [],
+    "note": "当前声明输入逐字节相同"
+  },
+  {
+    "baseline": "r4-baseline-probe",
+    "currentDifferences": [],
+    "note": "当前声明输入逐字节相同"
+  },
+  {
+    "baseline": "restored-final",
+    "currentDifferences": [],
+    "note": "当前声明输入逐字节相同"
+  }
+]

@@ -1,0 +1,11 @@
+{
+  "baseline": ".scratch/durio-macos-v1/deliveries/72-crash-reconciliation/checks/gateway-220-continued-baseline/receipt.json",
+  "mutant": ".scratch/durio-macos-v1/deliveries/72-crash-reconciliation/checks/gateway-220-continued-mutant/receipt.json",
+  "changedInputs": [
+    "target/native72-source/apps/desktop/src-tauri/src/gateway.rs"
+  ],
+  "failureContains": [
+    "assertion failed: matches!(next_status",
+    "GatewayFailure::ExitedBeforeHandshake"
+  ]
+}

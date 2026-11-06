@@ -1,0 +1,17 @@
+[
+  {
+    "url": "/v1/responses",
+    "authOk": true,
+    "scenario": "outside-slow"
+  },
+  {
+    "url": "/v1/responses",
+    "authOk": true,
+    "scenario": "outside-write"
+  },
+  {
+    "url": "/v1/responses",
+    "authOk": true,
+    "scenario": "reply-only"
+  }
+]

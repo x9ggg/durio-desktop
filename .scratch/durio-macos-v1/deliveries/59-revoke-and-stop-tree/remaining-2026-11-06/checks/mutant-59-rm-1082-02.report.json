@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "verdict": "INVALID",
+  "reason": "test command, scope, environment or baseline identity differs",
+  "baseline": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-fix-59-remaining/Durio-desktop/.scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/remaining-2026-11-06/checks/baseline-core/receipt.json",
+    "sha256": "32dcd8765fed02d950e516d287a1e5726106b5f90d4d268c5686d68881acdde5"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-fix-59-remaining/Durio-desktop/.scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/remaining-2026-11-06/checks/mutant-59-rm-1082-02/receipt.json",
+    "sha256": "baad53a228742deb3126b884e99f45aa40b0b2b1c8d9553a3127c6f82854f615"
+  },
+  "actualChanges": [
+    "apps/desktop/src-tauri/src/run_manager.rs"
+  ],
+  "failureContains": [
+    "no captured target panic"
+  ],
+  "killedBy": []
+}

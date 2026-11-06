@@ -1,0 +1,14 @@
+.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/platform-readonly-runs/20261106T021344Z-3ed14acf/readonly-tests.stdout:33: new blank line at EOF.
+.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/platform-readonly-runs/20261106T021732Z-c659f5f5/readonly-tests.stdout:34: new blank line at EOF.
+.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/platform-readonly-runs/20261106T022110Z-8dcbfd9d/readonly-tests.stdout:37: new blank line at EOF.
+.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/platform-readonly-runs/20261106T023201Z-d831b9cb/readonly-tests.stdout:27: new blank line at EOF.
+.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/platform-readonly-runs/20261106T023210Z-1fa7f5b1/readonly-tests.stdout:16: new blank line at EOF.
+.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/readonly-probe-baseline-0/stdout.txt:34: new blank line at EOF.
+.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/readonly-probe-baseline-1/stdout.txt:35: new blank line at EOF.
+.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/readonly-probe-child-baseline-0/stdout.txt:17: new blank line at EOF.
+.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/readonly-probe-diagnosis-0/stdout.txt:38: new blank line at EOF.
+.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/readonly-probe-diagnosis-1/stdout.txt:28: new blank line at EOF.
+.scratch/durio-macos-v1/deliveries/p1-coordinator/review-preflight-2026-11-06/requirement-row-red/stdout.txt:11: trailing whitespace.
++    
+.scratch/durio-macos-v1/deliveries/p1-coordinator/review-preflight-2026-11-06/requirement-row-red/stdout.txt:13: trailing whitespace.
++    

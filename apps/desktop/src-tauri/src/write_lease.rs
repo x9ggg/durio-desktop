@@ -74,17 +74,23 @@ impl WriteCoordinator {
         })
     }
 
-    /// 取得 `scope` 的写入归属；与之重叠的归属被持有、或有更早的重叠申请在等时排队。
-    /// 返回的 future 被丢弃即退出队列。
-    pub async fn acquire(self: &Arc<Self>, scope: WriteScope) -> WriteLease {
+    /// 取得 `scope` 的写入归属；与之重叠的归属被持有、或有更早的重叠申请在等时排队。申请在调用时就排进队列
+    /// （不等第一次轮询，票 72）；返回的 future 被丢弃即退出队列。
+    pub fn acquire(
+        self: &Arc<Self>,
+        scope: WriteScope,
+    ) -> impl Future<Output = WriteLease> + Send + use<> {
         let mut changed = self.changed.subscribe();
         let ticket = self.enqueue(scope);
-        loop {
-            if let Some(lease) = self.try_grant(&ticket) {
-                return lease;
+        let coordinator = self.clone();
+        async move {
+            loop {
+                if let Some(lease) = coordinator.try_grant(&ticket) {
+                    return lease;
+                }
+                // 发送端属于协调者，不会关闭。
+                let _ = changed.changed().await;
             }
-            // 发送端属于 self，不会关闭。
-            let _ = changed.changed().await;
         }
     }
 

@@ -1,0 +1,20 @@
+
+running 1 test
+test supervisor::tests::each_probe_needs_every_part_of_its_expected_outcome ... FAILED
+
+failures:
+
+---- supervisor::tests::each_probe_needs_every_part_of_its_expected_outcome stdout ----
+
+thread 'supervisor::tests::each_probe_needs_every_part_of_its_expected_outcome' (477668039) panicked at apps/desktop/src-tauri/src/supervisor.rs:1426:9:
+assertion `left == right` failed
+  left: Err("边界内读写 Workspace 失败：Finished { exit: Some(Code { code: 0 }), output: \"DURIO_SELF_CHECK_CANARY\\n\", collection: Collected { forced: false }, process: None }")
+ right: Ok(())
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    supervisor::tests::each_probe_needs_every_part_of_its_expected_outcome
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 773 filtered out; finished in 0.00s
+

@@ -1,0 +1,18 @@
+{
+  "candidate": [
+    {
+      "pid": 70031,
+      "cwd": "/Users/nineofour/.codex/worktrees/durio-p1-fix-63-sweep/Durio-desktop/crates/platform",
+      "started": "Fri Nov 6 11:12:30 2026",
+      "state": "S",
+      "command": "sleep"
+    }
+  ],
+  "psExit": 1,
+  "ps": "",
+  "psStderr": "",
+  "lsofExit": 1,
+  "lsof": "",
+  "signalsSent": [],
+  "action": "candidate already exited before any signal; no TERM sent"
+}

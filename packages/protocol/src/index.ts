@@ -227,9 +227,9 @@ export type GatewayStatus = { "state": "starting" } | { "state": "connected", ga
 /**
  * 宿主拉起的 Gateway 进程号。
  */
-pid: number, protocolVersion: number, nodeVersion: string, capabilities: Capabilities, } | { "state": "failed", failure: GatewayFailure, } | { "state": "disconnected", detail: string, };
+pid: number, protocolVersion: number, nodeVersion: string, capabilities: Capabilities, } | { "state": "failed", failure: GatewayFailure, } | { "state": "disconnected", detail: string, } | { "state": "restarting", detail: string, attempt: number, delayMs: number, };
 
-export type GatewayFailure = { "kind": "controlChannel", detail: string, } | { "kind": "runtimeMissing", path: string, } | { "kind": "spawnFailed", detail: string, } | { "kind": "exitedBeforeHandshake", exit: string, } | { "kind": "handshakeTimeout", seconds: number, } | { "kind": "rejected", reason: RejectReason, };
+export type GatewayFailure = { "kind": "controlChannel", detail: string, } | { "kind": "runtimeMissing", path: string, } | { "kind": "spawnFailed", detail: string, } | { "kind": "exitedBeforeHandshake", exit: string, } | { "kind": "handshakeTimeout", seconds: number, } | { "kind": "rejected", reason: RejectReason, } | { "kind": "restartsExhausted", crashes: number, windowMinutes: number, last: string, };
 
 export type Workspace = { id: string, projectId: string, 
 /**
@@ -777,7 +777,12 @@ unsettledProcesses: number,
 /**
  * 尚未结束的暂停（票 58）；没有时为 None。与结束状态、待批审批与控制请求分别表达。
  */
-pause: RunPause | null, };
+pause: RunPause | null, 
+/**
+ * 宿主重开后启动时把它结束的时刻（票 72）：上次退出时它仍未结束，原执行已随之结束，不能重连；需要继续时由用户
+ * 在该 Task 中发送，宿主创建新 Run。正常结束的 Run 为 None。
+ */
+reconciledAt: number | null, };
 
 /**
  * 用户对一个 Run 的停止请求：请求事实与它实际让哪些东西停下分开记录。

@@ -1,0 +1,78 @@
+{
+  "schemaVersion": 1,
+  "root": "/Users/nineofour/.codex/worktrees/durio-p1-t72/Durio-desktop",
+  "git": {
+    "head": "f8ecb20c86a952441f12d9086d426b230f5d8861",
+    "branch": "codex/p1-72-crash-reconciliation"
+  },
+  "node": "v26.8.2",
+  "omittedEnvironment": [
+    "NODE_TEST_CONTEXT"
+  ],
+  "startedAt": "2026-11-05T22:24:14.990Z",
+  "finishedAt": "2026-11-05T22:24:22.866Z",
+  "plan": {
+    "argv": [
+      "cargo",
+      "test",
+      "--manifest-path",
+      "target/native72-source/Cargo.toml",
+      "--target-dir",
+      "target",
+      "-p",
+      "durio-desktop-native72",
+      "gateway::tests::a_gateway_that_never_connected_is_not_restarted",
+      "--",
+      "--exact",
+      "--color",
+      "never"
+    ],
+    "parser": "cargo",
+    "phase": "mutant",
+    "inputs": [
+      "target/native72-source/apps/desktop/src-tauri/src/gateway.rs",
+      "target/native72-source/apps/desktop/src-tauri/src/main.rs",
+      "target/native72-source/apps/desktop/src-tauri/src/native72_guard.rs",
+      "target/native72-source/apps/desktop/src-tauri/Cargo.toml",
+      "target/native72-source/apps/desktop/src-tauri/tauri.conf.json",
+      "Cargo.lock"
+    ],
+    "expectedTests": [
+      "gateway::tests::a_gateway_that_never_connected_is_not_restarted"
+    ],
+    "timeoutMs": 180000,
+    "environment": "macOS arm64; same Gateway source in isolated test-shell copy; shared CARGO_TARGET_DIR=<worktree>/target; fake Gateway, no real data or provider"
+  },
+  "inputs": {
+    "Cargo.lock": "f50ae0c02889ca99cd6b113a64e34a66f3631cb4ee6ef666dee92d0c739c63fa",
+    "target/native72-source/apps/desktop/src-tauri/Cargo.toml": "3f5e50a0f757c53743c5e0fd06bb53d1fd6cff502bfd4b0ca435003980a6e7d8",
+    "target/native72-source/apps/desktop/src-tauri/src/gateway.rs": "c38ad83fe21585c9f651dc968a2b71b3592c68462431c8b4496ab91eeded8336",
+    "target/native72-source/apps/desktop/src-tauri/src/main.rs": "92f2b7333f268506829580a17727217fdadba37c8fa00e9a533a5b686a224277",
+    "target/native72-source/apps/desktop/src-tauri/src/native72_guard.rs": "fede00559fb4146d24547ebe5aeffbfa89855fd40a1c14c4bb90e6bf23b36348",
+    "target/native72-source/apps/desktop/src-tauri/tauri.conf.json": "1fd01d3001526c37385a1c2f959de9f5a37d2e0c50f2a6d4f0500d13702ee024"
+  },
+  "inputsAfter": {
+    "Cargo.lock": "f50ae0c02889ca99cd6b113a64e34a66f3631cb4ee6ef666dee92d0c739c63fa",
+    "target/native72-source/apps/desktop/src-tauri/Cargo.toml": "3f5e50a0f757c53743c5e0fd06bb53d1fd6cff502bfd4b0ca435003980a6e7d8",
+    "target/native72-source/apps/desktop/src-tauri/src/gateway.rs": "c38ad83fe21585c9f651dc968a2b71b3592c68462431c8b4496ab91eeded8336",
+    "target/native72-source/apps/desktop/src-tauri/src/main.rs": "92f2b7333f268506829580a17727217fdadba37c8fa00e9a533a5b686a224277",
+    "target/native72-source/apps/desktop/src-tauri/src/native72_guard.rs": "fede00559fb4146d24547ebe5aeffbfa89855fd40a1c14c4bb90e6bf23b36348",
+    "target/native72-source/apps/desktop/src-tauri/tauri.conf.json": "1fd01d3001526c37385a1c2f959de9f5a37d2e0c50f2a6d4f0500d13702ee024"
+  },
+  "snapshotError": null,
+  "process": {
+    "exitCode": 101,
+    "signal": null,
+    "timedOut": false,
+    "error": null
+  },
+  "verdict": "TEST_FAILED",
+  "tests": {
+    "gateway::tests::a_gateway_that_never_connected_is_not_restarted": "failed"
+  },
+  "artifacts": {
+    "plan.json": "376dfaf06ce73c559d2b2e7c34d888a401ae8ec863ed2e6a996b530194e51263",
+    "stdout.txt": "f325f86829b43a0de9b7b846c9588e0a0044d175040fb209081a6bfe7edeeb5f",
+    "stderr.txt": "4c7154de255e1eb22e84aaa0833fb589b955aba16ac42429f079e2a19bfb2a0b"
+  }
+}

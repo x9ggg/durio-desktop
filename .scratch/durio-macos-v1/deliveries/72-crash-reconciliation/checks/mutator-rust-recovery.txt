@@ -1,0 +1,50 @@
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-t72/Durio-desktop/.metrics/mutate/durio_desktop/gateway.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-t72/Durio-desktop/.metrics/mutate/durio_desktop/gateway/ControlSocket.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-t72/Durio-desktop/.metrics/mutate/durio_desktop/gateway/Gateway.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-t72/Durio-desktop/.metrics/mutate/durio_desktop/gateway/GatewayLaunch.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-t72/Durio-desktop/.metrics/mutate/durio_desktop/gateway/GatewayLink.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-t72/Durio-desktop/.metrics/mutate/durio_desktop/gateway/RestartPolicy.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-t72/Durio-desktop/.metrics/mutate/durio_desktop/run_manager/recovery.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-t72/Durio-desktop/.metrics/mutate/durio_desktop/run_manager/recovery/RunManager.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-t72/Durio-desktop/.metrics/mutate/gatewayView.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-t72/Durio-desktop/.metrics/mutate/recoveryView.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-t72/Durio-desktop/.metrics/mutate/durio_desktop/gateway.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-t72/Durio-desktop/.metrics/mutate/durio_desktop/gateway/ControlSocket.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-t72/Durio-desktop/.metrics/mutate/durio_desktop/gateway/Gateway.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-t72/Durio-desktop/.metrics/mutate/durio_desktop/gateway/GatewayLaunch.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-t72/Durio-desktop/.metrics/mutate/durio_desktop/gateway/GatewayLink.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-t72/Durio-desktop/.metrics/mutate/durio_desktop/gateway/RestartPolicy.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-t72/Durio-desktop/.metrics/mutate/durio_desktop/run_manager/recovery.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-t72/Durio-desktop/.metrics/mutate/durio_desktop/run_manager/recovery/RunManager.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-t72/Durio-desktop/.metrics/mutate/durio_desktop/store/recovery.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-t72/Durio-desktop/.metrics/mutate/durio_desktop/store/recovery/CoreStore.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-t72/Durio-desktop/.metrics/mutate/gatewayView.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-t72/Durio-desktop/.metrics/mutate/recoveryView.edn
+KILLED    apps/desktop/src-tauri/src/run_manager/recovery.rs:100 delete !
+KILLED    apps/desktop/src-tauri/src/run_manager/recovery.rs:106 delete !
+KILLED    apps/desktop/src-tauri/src/store/recovery.rs:89 0 -> 1
+KILLED    apps/desktop/src-tauri/src/store/recovery.rs:108 0 -> 1
+KILLED    apps/desktop/src-tauri/src/store/recovery.rs:109 1 -> 0
+KILLED    apps/desktop/src-tauri/src/store/recovery.rs:207 0 -> 1
+KILLED    apps/desktop/src-tauri/src/store/recovery.rs:207 1 -> 0
+Function           Namespace                                         Killed  Survived  Uncovered  Sites   Score
+---------------------------------------------------------------------------------------------------------------
+checking           durio_desktop::store::recovery                         0         0          0      0    n/a
+end_calls          durio_desktop::store::recovery                         0         0          0      0    n/a
+end_instances      durio_desktop::store::recovery                         0         0          0      0    n/a
+end_runs           durio_desktop::store::recovery                         0         0          0      0    n/a
+hold_batch         durio_desktop::run_manager::recovery::RunManager       0         0          0      0    n/a
+notify_left        durio_desktop::run_manager::recovery                   0         0          0      0    n/a
+pending            durio_desktop::store::recovery                         0         0          0      0    n/a
+process            durio_desktop::store::recovery                         0         0          0      0    n/a
+reconcile_last_run durio_desktop::store::recovery::CoreStore              0         0          0      0    n/a
+record             durio_desktop::run_manager::recovery                   0         0          0      0    n/a
+recover            durio_desktop::run_manager::recovery::RunManager       0         0          0      0    n/a
+unidentified       durio_desktop::store::recovery                         0         0          0      0    n/a
+left_processes     durio_desktop::store::recovery                         2         0          0      2 100.0%
+settle_left        durio_desktop::run_manager::recovery::RunManager       2         0          0      2 100.0%
+texts              durio_desktop::store::recovery                         1         0          0      1 100.0%
+unsettled_batches  durio_desktop::store::recovery                         2         0          0      2 100.0%
+---------------------------------------------------------------------------------------------------------------
+Total                                                                     7         0          0      7  100.0%
+done

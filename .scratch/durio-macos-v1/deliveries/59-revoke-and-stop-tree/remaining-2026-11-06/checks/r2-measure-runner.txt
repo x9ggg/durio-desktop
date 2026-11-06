@@ -1,0 +1,37 @@
+r2-baseline-core PASS
+r2-baseline-hold PASS
+r2-baseline-approve PASS
+r2-baseline-rule PASS
+r2-baseline-pause PASS
+r2-baseline-probe PASS
+r2-baseline-cancel PASS
+59-rm-1051-01 TEST_FAILED KILLED
+59-rm-1082-02 TEST_FAILED KILLED
+59-rm-1082-03 TEST_FAILED KILLED
+59-rm-1128-04 TEST_FAILED KILLED
+59-rm-1154-05 COMPILE_ERROR INVALID
+59-rm-1154-06 TEST_FAILED KILLED
+59-rm-1169-07 COMPILE_ERROR INVALID
+59-rm-1185-08 PASS SURVIVED
+59-rm-1768-09 TEST_FAILED KILLED
+59-rm-1768-10 TEST_FAILED KILLED
+59-rm-1768-11 TEST_FAILED KILLED
+59-rm-1776-12 TEST_FAILED KILLED
+59-rm-1776-13 TEST_FAILED KILLED
+59-rm-1781-14 TEST_FAILED KILLED
+59-rm-1781-15 TEST_FAILED KILLED
+59-rm-2423-16 TEST_FAILED KILLED
+58-rm-2426-17 TEST_FAILED KILLED
+58-rm-2463-18 TEST_FAILED KILLED
+59-rm-2660-19 PASS SURVIVED
+59-rm-2663-20 TEST_FAILED KILLED
+59-rm-2678-21 TEST_FAILED KILLED
+59-sup-324-22 TEST_FAILED KILLED
+59-sup-407-23 TEST_FAILED KILLED
+Traceback (most recent call last):
+  File "/Users/nineofour/.codex/worktrees/durio-p1-fix-59-remaining/Durio-desktop/.scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/remaining-2026-11-06/scripts/measure.py", line 137, in <module>
+    main()
+    ~~~~^^
+  File "/Users/nineofour/.codex/worktrees/durio-p1-fix-59-remaining/Durio-desktop/.scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/remaining-2026-11-06/scripts/measure.py", line 99, in main
+    raise RuntimeError("source coordinate changed: " + site["id"])
+RuntimeError: source coordinate changed: 59-sup-440-24

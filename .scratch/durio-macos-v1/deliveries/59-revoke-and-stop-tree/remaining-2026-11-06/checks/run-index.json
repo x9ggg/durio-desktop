@@ -1,0 +1,1190 @@
+[
+  {
+    "path": "checks/baseline-1/receipt.json",
+    "sha256": "6f01eecb507351bdc1d507b5421324e1f11ef775b42642fffbeaa53355566ab7",
+    "phase": "green",
+    "verdict": "PASS",
+    "argv": [
+      "cargo",
+      "test",
+      "-p",
+      "durio-desktop",
+      "--",
+      "run_manager::tests::stop::bounded::",
+      "run_manager::tests::stop::a_provider_that_never_confirms",
+      "supervisor::tests::each_probe_needs",
+      "supervisor::tests::abandoning_a_handshake",
+      "--test-threads=4",
+      "--color",
+      "never"
+    ],
+    "tests": {
+      "run_manager::tests::stop::a_provider_that_never_confirms_the_stop_is_ended_by_the_host_after_its_grace": "passed",
+      "run_manager::tests::stop::bounded::a_stopped_run_preserves_its_late_result_and_leaves_another_run_untouched": "passed",
+      "supervisor::tests::each_probe_needs_every_part_of_its_expected_outcome": "passed",
+      "supervisor::tests::abandoning_a_handshake_ends_only_the_owned_finite_supervisor": "passed",
+      "run_manager::tests::stop::bounded::a_nonanswering_supervisor_is_closed_after_the_stop_grace": "passed",
+      "run_manager::tests::stop::bounded::a_pending_collection_holds_the_workspace_until_the_known_group_exits": "passed"
+    }
+  },
+  {
+    "path": "checks/baseline-approve/receipt.json",
+    "sha256": "74f3456f0246853a2fb221a150f736dc7dc6fa526b167c07205d5bbc776c249e",
+    "phase": "green",
+    "verdict": "PASS",
+    "argv": [
+      "cargo",
+      "test",
+      "-p",
+      "durio-desktop",
+      "--",
+      "run_manager::tests::stop::an_approval_revoked_after_authorization_but_before_dispatch_keeps_the_command_from_running",
+      "--test-threads=4",
+      "--color",
+      "never"
+    ],
+    "tests": {
+      "run_manager::tests::stop::an_approval_revoked_after_authorization_but_before_dispatch_keeps_the_command_from_running": "passed"
+    }
+  },
+  {
+    "path": "checks/baseline-cancel/receipt.json",
+    "sha256": "7d0d2f9b595d40657fbe7a7450abfa53c50583dbae3ef8fed409afb53e8c4b2a",
+    "phase": "green",
+    "verdict": "PASS",
+    "argv": [
+      "cargo",
+      "test",
+      "-p",
+      "durio-desktop",
+      "--",
+      "supervisor::tests::abandoning_a_handshake_ends_only_the_owned_finite_supervisor",
+      "--test-threads=4",
+      "--color",
+      "never"
+    ],
+    "tests": {
+      "supervisor::tests::abandoning_a_handshake_ends_only_the_owned_finite_supervisor": "passed"
+    }
+  },
+  {
+    "path": "checks/baseline-core/receipt.json",
+    "sha256": "32dcd8765fed02d950e516d287a1e5726106b5f90d4d268c5686d68881acdde5",
+    "phase": "green",
+    "verdict": "PASS",
+    "argv": [
+      "cargo",
+      "test",
+      "-p",
+      "durio-desktop",
+      "--",
+      "run_manager::tests::stop::bounded::a_stopped_run_preserves_its_late_result_and_leaves_another_run_untouched",
+      "run_manager::tests::stop::bounded::a_nonanswering_supervisor_is_closed_after_the_stop_grace",
+      "run_manager::tests::stop::a_provider_that_never_confirms_the_stop_is_ended_by_the_host_after_its_grace",
+      "--test-threads=4",
+      "--color",
+      "never"
+    ],
+    "tests": {
+      "run_manager::tests::stop::a_provider_that_never_confirms_the_stop_is_ended_by_the_host_after_its_grace": "passed",
+      "run_manager::tests::stop::bounded::a_stopped_run_preserves_its_late_result_and_leaves_another_run_untouched": "passed",
+      "run_manager::tests::stop::bounded::a_nonanswering_supervisor_is_closed_after_the_stop_grace": "passed"
+    }
+  },
+  {
+    "path": "checks/baseline-hold/receipt.json",
+    "sha256": "57b902d3861534a802a4975dcd09092d6ea9834dd2b5fd31919fd3273bf5eb9e",
+    "phase": "green",
+    "verdict": "PASS",
+    "argv": [
+      "cargo",
+      "test",
+      "-p",
+      "durio-desktop",
+      "--",
+      "run_manager::tests::stop::bounded::a_pending_collection_holds_the_workspace_until_the_known_group_exits",
+      "--test-threads=4",
+      "--color",
+      "never"
+    ],
+    "tests": {
+      "run_manager::tests::stop::bounded::a_pending_collection_holds_the_workspace_until_the_known_group_exits": "passed"
+    }
+  },
+  {
+    "path": "checks/baseline-pause/receipt.json",
+    "sha256": "038e6e44b4d5b804c436acf62d46bd91383a79fc0356e17f91c9c7bf34332ea0",
+    "phase": "green",
+    "verdict": "PASS",
+    "argv": [
+      "cargo",
+      "test",
+      "-p",
+      "durio-desktop",
+      "--",
+      "run_manager::tests::pause::a_pause_landing_after_the_last_wait_but_before_dispatch_keeps_the_command_back",
+      "--test-threads=4",
+      "--color",
+      "never"
+    ],
+    "tests": {
+      "run_manager::tests::pause::a_pause_landing_after_the_last_wait_but_before_dispatch_keeps_the_command_back": "passed"
+    }
+  },
+  {
+    "path": "checks/baseline-probe/receipt.json",
+    "sha256": "c7e9a98f7789b361fc4b760f91c1e1f72588227d4e7d418cd78cce2f302936a0",
+    "phase": "green",
+    "verdict": "PASS",
+    "argv": [
+      "cargo",
+      "test",
+      "-p",
+      "durio-desktop",
+      "--",
+      "supervisor::tests::each_probe_needs_every_part_of_its_expected_outcome",
+      "--test-threads=4",
+      "--color",
+      "never"
+    ],
+    "tests": {
+      "supervisor::tests::each_probe_needs_every_part_of_its_expected_outcome": "passed"
+    }
+  },
+  {
+    "path": "checks/baseline-rule/receipt.json",
+    "sha256": "0f6ebbba6fb275ab4ff758eb0b828d79099909eb93f5687389b932999c711586",
+    "phase": "green",
+    "verdict": "PASS",
+    "argv": [
+      "cargo",
+      "test",
+      "-p",
+      "durio-desktop",
+      "--",
+      "run_manager::tests::stop::removing_a_rule_stops_what_depends_on_it_bumps_the_version_and_the_next_run_asks_again",
+      "--test-threads=4",
+      "--color",
+      "never"
+    ],
+    "tests": {
+      "run_manager::tests::stop::removing_a_rule_stops_what_depends_on_it_bumps_the_version_and_the_next_run_asks_again": "passed"
+    }
+  },
+  {
+    "path": "checks/coverage-harness/receipt.json",
+    "sha256": "35f25c7dc5cf5efe0e484ecd24248aa0546b3e5abd85a55109b87da7433b8e23",
+    "phase": "green",
+    "verdict": "COMPILE_ERROR",
+    "argv": [
+      "python3",
+      "/Users/nineofour/.codex/worktrees/durio-p1-fix-59-remaining/Durio-desktop/.scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/remaining-2026-11-06/scripts/coverage.py"
+    ],
+    "tests": {}
+  },
+  {
+    "path": "checks/coverage-harness-2/receipt.json",
+    "sha256": "5aa43925b66ed5d917eaf108d094794a4e67357683e2f20037072a677d6ace93",
+    "phase": "green",
+    "verdict": "PASS",
+    "argv": [
+      "python3",
+      "/Users/nineofour/.codex/worktrees/durio-p1-fix-59-remaining/Durio-desktop/.scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/remaining-2026-11-06/scripts/coverage.py"
+    ],
+    "tests": {
+      "supervisor::tests::each_probe_needs_every_part_of_its_expected_outcome": "passed"
+    }
+  },
+  {
+    "path": "checks/green-unknown-exit/receipt.json",
+    "sha256": "9a2c3e43c68830a8cd8488f5b2107913178237e526a4b3c8fcef230276d18b2b",
+    "phase": "green",
+    "verdict": "PASS",
+    "argv": [
+      "cargo",
+      "test",
+      "-p",
+      "durio-desktop",
+      "supervisor::tests::each_probe_needs_every_part_of_its_expected_outcome",
+      "--",
+      "--exact",
+      "--color",
+      "never"
+    ],
+    "tests": {
+      "supervisor::tests::each_probe_needs_every_part_of_its_expected_outcome": "passed"
+    }
+  },
+  {
+    "path": "checks/manual-missing-exit-guard/receipt.json",
+    "sha256": "1981d8d696470161066a7a04f28abe9ed7fb48f5f0c3b8e4d96b290a83601216",
+    "phase": "mutant",
+    "verdict": "TEST_FAILED",
+    "argv": [
+      "cargo",
+      "test",
+      "-p",
+      "durio-desktop",
+      "--",
+      "supervisor::tests::each_probe_needs_every_part_of_its_expected_outcome",
+      "--test-threads=4",
+      "--color",
+      "never"
+    ],
+    "tests": {
+      "supervisor::tests::each_probe_needs_every_part_of_its_expected_outcome": "failed"
+    }
+  },
+  {
+    "path": "checks/mutant-59-rm-1051-01/receipt.json",
+    "sha256": "adbf6128021b24e0a9d387ec335dc5984374b56f776c6e050d297de6bc609236",
+    "phase": "mutant",
+    "verdict": "TEST_FAILED",
+    "argv": [
+      "cargo",
+      "test",
+      "-p",
+      "durio-desktop",
+      "--",
+      "run_manager::tests::stop::bounded::a_stopped_run_preserves_its_late_result_and_leaves_another_run_untouched",
+      "run_manager::tests::stop::bounded::a_nonanswering_supervisor_is_closed_after_the_stop_grace",
+      "run_manager::tests::stop::a_provider_that_never_confirms_the_stop_is_ended_by_the_host_after_its_grace",
+      "--test-threads=4",
+      "--color",
+      "never"
+    ],
+    "tests": {
+      "run_manager::tests::stop::a_provider_that_never_confirms_the_stop_is_ended_by_the_host_after_its_grace": "failed",
+      "run_manager::tests::stop::bounded::a_nonanswering_supervisor_is_closed_after_the_stop_grace": "failed",
+      "run_manager::tests::stop::bounded::a_stopped_run_preserves_its_late_result_and_leaves_another_run_untouched": "failed"
+    }
+  },
+  {
+    "path": "checks/mutant-59-rm-1082-02/receipt.json",
+    "sha256": "baad53a228742deb3126b884e99f45aa40b0b2b1c8d9553a3127c6f82854f615",
+    "phase": "mutant",
+    "verdict": "PASS",
+    "argv": [
+      "cargo",
+      "test",
+      "-p",
+      "durio-desktop",
+      "--",
+      "run_manager::tests::stop::bounded::a_stopped_run_preserves_its_late_result_and_leaves_another_run_untouched",
+      "run_manager::tests::stop::bounded::a_nonanswering_supervisor_is_closed_after_the_stop_grace",
+      "run_manager::tests::stop::a_provider_that_never_confirms_the_stop_is_ended_by_the_host_after_its_grace",
+      "--test-threads=4",
+      "--color",
+      "never"
+    ],
+    "tests": {
+      "run_manager::tests::stop::a_provider_that_never_confirms_the_stop_is_ended_by_the_host_after_its_grace": "passed",
+      "run_manager::tests::stop::bounded::a_stopped_run_preserves_its_late_result_and_leaves_another_run_untouched": "passed",
+      "run_manager::tests::stop::bounded::a_nonanswering_supervisor_is_closed_after_the_stop_grace": "passed"
+    }
+  },
+  {
+    "path": "checks/mutant-59-rm-1082-03/receipt.json",
+    "sha256": "9d61d00533dcfd8910a4472b7cbd88670f836801630eb18fd5b127615d991318",
+    "phase": "mutant",
+    "verdict": "TEST_FAILED",
+    "argv": [
+      "cargo",
+      "test",
+      "-p",
+      "durio-desktop",
+      "--",
+      "run_manager::tests::stop::bounded::a_stopped_run_preserves_its_late_result_and_leaves_another_run_untouched",
+      "run_manager::tests::stop::bounded::a_nonanswering_supervisor_is_closed_after_the_stop_grace",
+      "run_manager::tests::stop::a_provider_that_never_confirms_the_stop_is_ended_by_the_host_after_its_grace",
+      "--test-threads=4",
+      "--color",
+      "never"
+    ],
+    "tests": {
+      "run_manager::tests::stop::a_provider_that_never_confirms_the_stop_is_ended_by_the_host_after_its_grace": "passed",
+      "run_manager::tests::stop::bounded::a_stopped_run_preserves_its_late_result_and_leaves_another_run_untouched": "failed",
+      "run_manager::tests::stop::bounded::a_nonanswering_supervisor_is_closed_after_the_stop_grace": "passed"
+    }
+  },
+  {
+    "path": "checks/r2-baseline-approve/receipt.json",
+    "sha256": "e262ed3a04497a01e0800e8524cdd4c3eb4083e5072ebfd55bdbb2cf0aa3606b",
+    "phase": "green",
+    "verdict": "PASS",
+    "argv": [
+      "cargo",
+      "test",
+      "-p",
+      "durio-desktop",
+      "--",
+      "run_manager::tests::stop::an_approval_revoked_after_authorization_but_before_dispatch_keeps_the_command_from_running",
+      "--test-threads=4",
+      "--color",
+      "never"
+    ],
+    "tests": {
+      "run_manager::tests::stop::an_approval_revoked_after_authorization_but_before_dispatch_keeps_the_command_from_running": "passed"
+    }
+  },
+  {
+    "path": "checks/r2-baseline-cancel/receipt.json",
+    "sha256": "c96420cf21a48a964f77c4311870de48f7831865b0caa7c35c1fac0d10022eb2",
+    "phase": "green",
+    "verdict": "PASS",
+    "argv": [
+      "cargo",
+      "test",
+      "-p",
+      "durio-desktop",
+      "--",
+      "supervisor::tests::abandoning_a_handshake_ends_only_the_owned_finite_supervisor",
+      "--test-threads=4",
+      "--color",
+      "never"
+    ],
+    "tests": {
+      "supervisor::tests::abandoning_a_handshake_ends_only_the_owned_finite_supervisor": "passed"
+    }
+  },
+  {
+    "path": "checks/r2-baseline-core/receipt.json",
+    "sha256": "58ca13d72bb7b693c2d686b32fd22f7649cd57098367c3bc95d701aa433037d6",
+    "phase": "green",
+    "verdict": "PASS",
+    "argv": [
+      "cargo",
+      "test",
+      "-p",
+      "durio-desktop",
+      "--",
+      "run_manager::tests::stop::bounded::a_stopped_run_preserves_its_late_result_and_leaves_another_run_untouched",
+      "run_manager::tests::stop::bounded::a_nonanswering_supervisor_is_closed_after_the_stop_grace",
+      "run_manager::tests::stop::a_provider_that_never_confirms_the_stop_is_ended_by_the_host_after_its_grace",
+      "--test-threads=4",
+      "--color",
+      "never"
+    ],
+    "tests": {
+      "run_manager::tests::stop::a_provider_that_never_confirms_the_stop_is_ended_by_the_host_after_its_grace": "passed",
+      "run_manager::tests::stop::bounded::a_stopped_run_preserves_its_late_result_and_leaves_another_run_untouched": "passed",
+      "run_manager::tests::stop::bounded::a_nonanswering_supervisor_is_closed_after_the_stop_grace": "passed"
+    }
+  },
+  {
+    "path": "checks/r2-baseline-hold/receipt.json",
+    "sha256": "a91725eb2ad7a441e2a836a546d9017e3cb72539f1038bd8b695d366716c1ca3",
+    "phase": "green",
+    "verdict": "PASS",
+    "argv": [
+      "cargo",
+      "test",
+      "-p",
+      "durio-desktop",
+      "--",
+      "run_manager::tests::stop::bounded::a_pending_collection_holds_the_workspace_until_the_known_group_exits",
+      "--test-threads=4",
+      "--color",
+      "never"
+    ],
+    "tests": {
+      "run_manager::tests::stop::bounded::a_pending_collection_holds_the_workspace_until_the_known_group_exits": "passed"
+    }
+  },
+  {
+    "path": "checks/r2-baseline-pause/receipt.json",
+    "sha256": "405459d39de01c52f9381432d9324f4aeaa981e8701bca4f5eb10e8f7301e2a7",
+    "phase": "green",
+    "verdict": "PASS",
+    "argv": [
+      "cargo",
+      "test",
+      "-p",
+      "durio-desktop",
+      "--",
+      "run_manager::tests::pause::a_pause_landing_after_the_last_wait_but_before_dispatch_keeps_the_command_back",
+      "--test-threads=4",
+      "--color",
+      "never"
+    ],
+    "tests": {
+      "run_manager::tests::pause::a_pause_landing_after_the_last_wait_but_before_dispatch_keeps_the_command_back": "passed"
+    }
+  },
+  {
+    "path": "checks/r2-baseline-probe/receipt.json",
+    "sha256": "4236ef375170c7825b6cca5600f27a5e8dbeaf9882e34072778164188074ac69",
+    "phase": "green",
+    "verdict": "PASS",
+    "argv": [
+      "cargo",
+      "test",
+      "-p",
+      "durio-desktop",
+      "--",
+      "supervisor::tests::each_probe_needs_every_part_of_its_expected_outcome",
+      "--test-threads=4",
+      "--color",
+      "never"
+    ],
+    "tests": {
+      "supervisor::tests::each_probe_needs_every_part_of_its_expected_outcome": "passed"
+    }
+  },
+  {
+    "path": "checks/r2-baseline-rule/receipt.json",
+    "sha256": "e0bdaf038226cf04402403d8eaf84a5c03ea28b4226570eeca4b6f58cfc46116",
+    "phase": "green",
+    "verdict": "PASS",
+    "argv": [
+      "cargo",
+      "test",
+      "-p",
+      "durio-desktop",
+      "--",
+      "run_manager::tests::stop::removing_a_rule_stops_what_depends_on_it_bumps_the_version_and_the_next_run_asks_again",
+      "--test-threads=4",
+      "--color",
+      "never"
+    ],
+    "tests": {
+      "run_manager::tests::stop::removing_a_rule_stops_what_depends_on_it_bumps_the_version_and_the_next_run_asks_again": "passed"
+    }
+  },
+  {
+    "path": "checks/r2-mutant-58-rm-2426-17/receipt.json",
+    "sha256": "4f6d241a9d528bab4874de31fbce515e129ccfc74cd54fe9f0b47143abcf192d",
+    "phase": "mutant",
+    "verdict": "TEST_FAILED",
+    "argv": [
+      "cargo",
+      "test",
+      "-p",
+      "durio-desktop",
+      "--",
+      "run_manager::tests::stop::bounded::a_stopped_run_preserves_its_late_result_and_leaves_another_run_untouched",
+      "run_manager::tests::stop::bounded::a_nonanswering_supervisor_is_closed_after_the_stop_grace",
+      "run_manager::tests::stop::a_provider_that_never_confirms_the_stop_is_ended_by_the_host_after_its_grace",
+      "--test-threads=4",
+      "--color",
+      "never"
+    ],
+    "tests": {
+      "run_manager::tests::stop::a_provider_that_never_confirms_the_stop_is_ended_by_the_host_after_its_grace": "passed",
+      "run_manager::tests::stop::bounded::a_nonanswering_supervisor_is_closed_after_the_stop_grace": "failed",
+      "run_manager::tests::stop::bounded::a_stopped_run_preserves_its_late_result_and_leaves_another_run_untouched": "failed"
+    }
+  },
+  {
+    "path": "checks/r2-mutant-58-rm-2463-18/receipt.json",
+    "sha256": "8cee9e8b0e7253f9232052401052ed0c813cfbdc663c813da171e77a99d4569e",
+    "phase": "mutant",
+    "verdict": "TEST_FAILED",
+    "argv": [
+      "cargo",
+      "test",
+      "-p",
+      "durio-desktop",
+      "--",
+      "run_manager::tests::pause::a_pause_landing_after_the_last_wait_but_before_dispatch_keeps_the_command_back",
+      "--test-threads=4",
+      "--color",
+      "never"
+    ],
+    "tests": {
+      "run_manager::tests::pause::a_pause_landing_after_the_last_wait_but_before_dispatch_keeps_the_command_back": "failed"
+    }
+  },
+  {
+    "path": "checks/r2-mutant-59-rm-1051-01/receipt.json",
+    "sha256": "b55681938379ff68ec24414eb7de74b67e47e05eda460e1fa0203b49bb754c05",
+    "phase": "mutant",
+    "verdict": "TEST_FAILED",
+    "argv": [
+      "cargo",
+      "test",
+      "-p",
+      "durio-desktop",
+      "--",
+      "run_manager::tests::stop::bounded::a_stopped_run_preserves_its_late_result_and_leaves_another_run_untouched",
+      "run_manager::tests::stop::bounded::a_nonanswering_supervisor_is_closed_after_the_stop_grace",
+      "run_manager::tests::stop::a_provider_that_never_confirms_the_stop_is_ended_by_the_host_after_its_grace",
+      "--test-threads=4",
+      "--color",
+      "never"
+    ],
+    "tests": {
+      "run_manager::tests::stop::a_provider_that_never_confirms_the_stop_is_ended_by_the_host_after_its_grace": "failed",
+      "run_manager::tests::stop::bounded::a_nonanswering_supervisor_is_closed_after_the_stop_grace": "failed",
+      "run_manager::tests::stop::bounded::a_stopped_run_preserves_its_late_result_and_leaves_another_run_untouched": "failed"
+    }
+  },
+  {
+    "path": "checks/r2-mutant-59-rm-1082-02/receipt.json",
+    "sha256": "ac087ae306c27dadb2168f78f2bc3622a7c09153708f80524cb51c5747aa7c6c",
+    "phase": "mutant",
+    "verdict": "TEST_FAILED",
+    "argv": [
+      "cargo",
+      "test",
+      "-p",
+      "durio-desktop",
+      "--",
+      "run_manager::tests::stop::bounded::a_stopped_run_preserves_its_late_result_and_leaves_another_run_untouched",
+      "run_manager::tests::stop::bounded::a_nonanswering_supervisor_is_closed_after_the_stop_grace",
+      "run_manager::tests::stop::a_provider_that_never_confirms_the_stop_is_ended_by_the_host_after_its_grace",
+      "--test-threads=4",
+      "--color",
+      "never"
+    ],
+    "tests": {
+      "run_manager::tests::stop::a_provider_that_never_confirms_the_stop_is_ended_by_the_host_after_its_grace": "passed",
+      "run_manager::tests::stop::bounded::a_nonanswering_supervisor_is_closed_after_the_stop_grace": "passed",
+      "run_manager::tests::stop::bounded::a_stopped_run_preserves_its_late_result_and_leaves_another_run_untouched": "failed"
+    }
+  },
+  {
+    "path": "checks/r2-mutant-59-rm-1082-03/receipt.json",
+    "sha256": "869a3d37ae0148c35bf6f0062d0e680a32305191112bb09eacf789f6d0ac538c",
+    "phase": "mutant",
+    "verdict": "TEST_FAILED",
+    "argv": [
+      "cargo",
+      "test",
+      "-p",
+      "durio-desktop",
+      "--",
+      "run_manager::tests::stop::bounded::a_stopped_run_preserves_its_late_result_and_leaves_another_run_untouched",
+      "run_manager::tests::stop::bounded::a_nonanswering_supervisor_is_closed_after_the_stop_grace",
+      "run_manager::tests::stop::a_provider_that_never_confirms_the_stop_is_ended_by_the_host_after_its_grace",
+      "--test-threads=4",
+      "--color",
+      "never"
+    ],
+    "tests": {
+      "run_manager::tests::stop::a_provider_that_never_confirms_the_stop_is_ended_by_the_host_after_its_grace": "passed",
+      "run_manager::tests::stop::bounded::a_nonanswering_supervisor_is_closed_after_the_stop_grace": "passed",
+      "run_manager::tests::stop::bounded::a_stopped_run_preserves_its_late_result_and_leaves_another_run_untouched": "failed"
+    }
+  },
+  {
+    "path": "checks/r2-mutant-59-rm-1128-04/receipt.json",
+    "sha256": "5a5c199f19bec5c466b4bb4ff96385622d672392f8f6d644f1b0fbc60e91f2db",
+    "phase": "mutant",
+    "verdict": "TEST_FAILED",
+    "argv": [
+      "cargo",
+      "test",
+      "-p",
+      "durio-desktop",
+      "--",
+      "run_manager::tests::stop::bounded::a_stopped_run_preserves_its_late_result_and_leaves_another_run_untouched",
+      "run_manager::tests::stop::bounded::a_nonanswering_supervisor_is_closed_after_the_stop_grace",
+      "run_manager::tests::stop::a_provider_that_never_confirms_the_stop_is_ended_by_the_host_after_its_grace",
+      "--test-threads=4",
+      "--color",
+      "never"
+    ],
+    "tests": {
+      "run_manager::tests::stop::a_provider_that_never_confirms_the_stop_is_ended_by_the_host_after_its_grace": "failed",
+      "run_manager::tests::stop::bounded::a_stopped_run_preserves_its_late_result_and_leaves_another_run_untouched": "failed",
+      "run_manager::tests::stop::bounded::a_nonanswering_supervisor_is_closed_after_the_stop_grace": "failed"
+    }
+  },
+  {
+    "path": "checks/r2-mutant-59-rm-1154-05/receipt.json",
+    "sha256": "9cfa20280ff10e46097cdf6ec25e6207c708ba2a537a333a2d53ce1a8c8b2b76",
+    "phase": "mutant",
+    "verdict": "COMPILE_ERROR",
+    "argv": [
+      "cargo",
+      "test",
+      "-p",
+      "durio-desktop",
+      "--",
+      "run_manager::tests::stop::an_approval_revoked_after_authorization_but_before_dispatch_keeps_the_command_from_running",
+      "--test-threads=4",
+      "--color",
+      "never"
+    ],
+    "tests": {}
+  },
+  {
+    "path": "checks/r2-mutant-59-rm-1154-06/receipt.json",
+    "sha256": "0925bbaf54ed9484c492789efad0f6bd12e3ec3b404119bb6c7bf77684dbbb90",
+    "phase": "mutant",
+    "verdict": "TEST_FAILED",
+    "argv": [
+      "cargo",
+      "test",
+      "-p",
+      "durio-desktop",
+      "--",
+      "run_manager::tests::stop::an_approval_revoked_after_authorization_but_before_dispatch_keeps_the_command_from_running",
+      "--test-threads=4",
+      "--color",
+      "never"
+    ],
+    "tests": {
+      "run_manager::tests::stop::an_approval_revoked_after_authorization_but_before_dispatch_keeps_the_command_from_running": "failed"
+    }
+  },
+  {
+    "path": "checks/r2-mutant-59-rm-1169-07/receipt.json",
+    "sha256": "da880fc4eac126410ac4a24b1fd5150c0d0349747416debb16050ff2e11dc36e",
+    "phase": "mutant",
+    "verdict": "COMPILE_ERROR",
+    "argv": [
+      "cargo",
+      "test",
+      "-p",
+      "durio-desktop",
+      "--",
+      "run_manager::tests::stop::an_approval_revoked_after_authorization_but_before_dispatch_keeps_the_command_from_running",
+      "--test-threads=4",
+      "--color",
+      "never"
+    ],
+    "tests": {}
+  },
+  {
+    "path": "checks/r2-mutant-59-rm-1185-08/receipt.json",
+    "sha256": "6233c134863f59252d5323af2ff753c7e85537c3cbac71ee52ecbc3105a27974",
+    "phase": "mutant",
+    "verdict": "PASS",
+    "argv": [
+      "cargo",
+      "test",
+      "-p",
+      "durio-desktop",
+      "--",
+      "run_manager::tests::stop::removing_a_rule_stops_what_depends_on_it_bumps_the_version_and_the_next_run_asks_again",
+      "--test-threads=4",
+      "--color",
+      "never"
+    ],
+    "tests": {
+      "run_manager::tests::stop::removing_a_rule_stops_what_depends_on_it_bumps_the_version_and_the_next_run_asks_again": "passed"
+    }
+  },
+  {
+    "path": "checks/r2-mutant-59-rm-1768-09/receipt.json",
+    "sha256": "3fd8e5263fc4164cc1a87271a7bd72df9d5deab79a652aa1018a1d0b972cc6fa",
+    "phase": "mutant",
+    "verdict": "TEST_FAILED",
+    "argv": [
+      "cargo",
+      "test",
+      "-p",
+      "durio-desktop",
+      "--",
+      "run_manager::tests::stop::bounded::a_stopped_run_preserves_its_late_result_and_leaves_another_run_untouched",
+      "run_manager::tests::stop::bounded::a_nonanswering_supervisor_is_closed_after_the_stop_grace",
+      "run_manager::tests::stop::a_provider_that_never_confirms_the_stop_is_ended_by_the_host_after_its_grace",
+      "--test-threads=4",
+      "--color",
+      "never"
+    ],
+    "tests": {
+      "run_manager::tests::stop::a_provider_that_never_confirms_the_stop_is_ended_by_the_host_after_its_grace": "passed",
+      "run_manager::tests::stop::bounded::a_stopped_run_preserves_its_late_result_and_leaves_another_run_untouched": "failed",
+      "run_manager::tests::stop::bounded::a_nonanswering_supervisor_is_closed_after_the_stop_grace": "passed"
+    }
+  },
+  {
+    "path": "checks/r2-mutant-59-rm-1768-10/receipt.json",
+    "sha256": "5b55a8675253b474110273bff7397312f2aaa9784a453a024f787d5fe3c6d696",
+    "phase": "mutant",
+    "verdict": "TEST_FAILED",
+    "argv": [
+      "cargo",
+      "test",
+      "-p",
+      "durio-desktop",
+      "--",
+      "run_manager::tests::stop::bounded::a_stopped_run_preserves_its_late_result_and_leaves_another_run_untouched",
+      "run_manager::tests::stop::bounded::a_nonanswering_supervisor_is_closed_after_the_stop_grace",
+      "run_manager::tests::stop::a_provider_that_never_confirms_the_stop_is_ended_by_the_host_after_its_grace",
+      "--test-threads=4",
+      "--color",
+      "never"
+    ],
+    "tests": {
+      "run_manager::tests::stop::a_provider_that_never_confirms_the_stop_is_ended_by_the_host_after_its_grace": "passed",
+      "run_manager::tests::stop::bounded::a_stopped_run_preserves_its_late_result_and_leaves_another_run_untouched": "failed",
+      "run_manager::tests::stop::bounded::a_nonanswering_supervisor_is_closed_after_the_stop_grace": "passed"
+    }
+  },
+  {
+    "path": "checks/r2-mutant-59-rm-1768-11/receipt.json",
+    "sha256": "5710f0e4c4cf6542daf4f77b1418671d3f6e63b9a8ad0ace34ec24bd57f66795",
+    "phase": "mutant",
+    "verdict": "TEST_FAILED",
+    "argv": [
+      "cargo",
+      "test",
+      "-p",
+      "durio-desktop",
+      "--",
+      "run_manager::tests::stop::bounded::a_stopped_run_preserves_its_late_result_and_leaves_another_run_untouched",
+      "run_manager::tests::stop::bounded::a_nonanswering_supervisor_is_closed_after_the_stop_grace",
+      "run_manager::tests::stop::a_provider_that_never_confirms_the_stop_is_ended_by_the_host_after_its_grace",
+      "--test-threads=4",
+      "--color",
+      "never"
+    ],
+    "tests": {
+      "run_manager::tests::stop::a_provider_that_never_confirms_the_stop_is_ended_by_the_host_after_its_grace": "passed",
+      "run_manager::tests::stop::bounded::a_stopped_run_preserves_its_late_result_and_leaves_another_run_untouched": "failed",
+      "run_manager::tests::stop::bounded::a_nonanswering_supervisor_is_closed_after_the_stop_grace": "passed"
+    }
+  },
+  {
+    "path": "checks/r2-mutant-59-rm-1776-12/receipt.json",
+    "sha256": "6184f56c1ccb0a52d84504716cb7a829f98e023064acbeb41073519b1bd4fe6a",
+    "phase": "mutant",
+    "verdict": "TEST_FAILED",
+    "argv": [
+      "cargo",
+      "test",
+      "-p",
+      "durio-desktop",
+      "--",
+      "run_manager::tests::stop::bounded::a_stopped_run_preserves_its_late_result_and_leaves_another_run_untouched",
+      "run_manager::tests::stop::bounded::a_nonanswering_supervisor_is_closed_after_the_stop_grace",
+      "run_manager::tests::stop::a_provider_that_never_confirms_the_stop_is_ended_by_the_host_after_its_grace",
+      "--test-threads=4",
+      "--color",
+      "never"
+    ],
+    "tests": {
+      "run_manager::tests::stop::a_provider_that_never_confirms_the_stop_is_ended_by_the_host_after_its_grace": "passed",
+      "run_manager::tests::stop::bounded::a_stopped_run_preserves_its_late_result_and_leaves_another_run_untouched": "failed",
+      "run_manager::tests::stop::bounded::a_nonanswering_supervisor_is_closed_after_the_stop_grace": "passed"
+    }
+  },
+  {
+    "path": "checks/r2-mutant-59-rm-1776-13/receipt.json",
+    "sha256": "2882156d851c1afa04b78008853b7b48d89e6bfed63387112e5f7006ebe14382",
+    "phase": "mutant",
+    "verdict": "TEST_FAILED",
+    "argv": [
+      "cargo",
+      "test",
+      "-p",
+      "durio-desktop",
+      "--",
+      "run_manager::tests::stop::bounded::a_stopped_run_preserves_its_late_result_and_leaves_another_run_untouched",
+      "run_manager::tests::stop::bounded::a_nonanswering_supervisor_is_closed_after_the_stop_grace",
+      "run_manager::tests::stop::a_provider_that_never_confirms_the_stop_is_ended_by_the_host_after_its_grace",
+      "--test-threads=4",
+      "--color",
+      "never"
+    ],
+    "tests": {
+      "run_manager::tests::stop::a_provider_that_never_confirms_the_stop_is_ended_by_the_host_after_its_grace": "passed",
+      "run_manager::tests::stop::bounded::a_stopped_run_preserves_its_late_result_and_leaves_another_run_untouched": "failed",
+      "run_manager::tests::stop::bounded::a_nonanswering_supervisor_is_closed_after_the_stop_grace": "passed"
+    }
+  },
+  {
+    "path": "checks/r2-mutant-59-rm-1781-14/receipt.json",
+    "sha256": "5332dd3781962d16c604f86d29a25904e2bd009750dbfdfa0e3d95fd694d09b0",
+    "phase": "mutant",
+    "verdict": "TEST_FAILED",
+    "argv": [
+      "cargo",
+      "test",
+      "-p",
+      "durio-desktop",
+      "--",
+      "run_manager::tests::stop::bounded::a_stopped_run_preserves_its_late_result_and_leaves_another_run_untouched",
+      "run_manager::tests::stop::bounded::a_nonanswering_supervisor_is_closed_after_the_stop_grace",
+      "run_manager::tests::stop::a_provider_that_never_confirms_the_stop_is_ended_by_the_host_after_its_grace",
+      "--test-threads=4",
+      "--color",
+      "never"
+    ],
+    "tests": {
+      "run_manager::tests::stop::a_provider_that_never_confirms_the_stop_is_ended_by_the_host_after_its_grace": "passed",
+      "run_manager::tests::stop::bounded::a_stopped_run_preserves_its_late_result_and_leaves_another_run_untouched": "passed",
+      "run_manager::tests::stop::bounded::a_nonanswering_supervisor_is_closed_after_the_stop_grace": "failed"
+    }
+  },
+  {
+    "path": "checks/r2-mutant-59-rm-1781-15/receipt.json",
+    "sha256": "8883d54469f49e4ad4bf29f940f1b0888cdc07131a4d5840faec3653a0056352",
+    "phase": "mutant",
+    "verdict": "TEST_FAILED",
+    "argv": [
+      "cargo",
+      "test",
+      "-p",
+      "durio-desktop",
+      "--",
+      "run_manager::tests::stop::bounded::a_stopped_run_preserves_its_late_result_and_leaves_another_run_untouched",
+      "run_manager::tests::stop::bounded::a_nonanswering_supervisor_is_closed_after_the_stop_grace",
+      "run_manager::tests::stop::a_provider_that_never_confirms_the_stop_is_ended_by_the_host_after_its_grace",
+      "--test-threads=4",
+      "--color",
+      "never"
+    ],
+    "tests": {
+      "run_manager::tests::stop::a_provider_that_never_confirms_the_stop_is_ended_by_the_host_after_its_grace": "passed",
+      "run_manager::tests::stop::bounded::a_stopped_run_preserves_its_late_result_and_leaves_another_run_untouched": "failed",
+      "run_manager::tests::stop::bounded::a_nonanswering_supervisor_is_closed_after_the_stop_grace": "passed"
+    }
+  },
+  {
+    "path": "checks/r2-mutant-59-rm-2423-16/receipt.json",
+    "sha256": "2bb8b94056280148aa56320c3dedadfe34d635c1a305e34880f547cc35d16f83",
+    "phase": "mutant",
+    "verdict": "TEST_FAILED",
+    "argv": [
+      "cargo",
+      "test",
+      "-p",
+      "durio-desktop",
+      "--",
+      "run_manager::tests::stop::bounded::a_stopped_run_preserves_its_late_result_and_leaves_another_run_untouched",
+      "run_manager::tests::stop::bounded::a_nonanswering_supervisor_is_closed_after_the_stop_grace",
+      "run_manager::tests::stop::a_provider_that_never_confirms_the_stop_is_ended_by_the_host_after_its_grace",
+      "--test-threads=4",
+      "--color",
+      "never"
+    ],
+    "tests": {
+      "run_manager::tests::stop::a_provider_that_never_confirms_the_stop_is_ended_by_the_host_after_its_grace": "passed",
+      "run_manager::tests::stop::bounded::a_nonanswering_supervisor_is_closed_after_the_stop_grace": "failed",
+      "run_manager::tests::stop::bounded::a_stopped_run_preserves_its_late_result_and_leaves_another_run_untouched": "failed"
+    }
+  },
+  {
+    "path": "checks/r2-mutant-59-rm-2660-19/receipt.json",
+    "sha256": "6430945736c8384bf2df3961d76be30cc5f7a178e45c177eb00f905f0ad4892c",
+    "phase": "mutant",
+    "verdict": "PASS",
+    "argv": [
+      "cargo",
+      "test",
+      "-p",
+      "durio-desktop",
+      "--",
+      "run_manager::tests::stop::bounded::a_pending_collection_holds_the_workspace_until_the_known_group_exits",
+      "--test-threads=4",
+      "--color",
+      "never"
+    ],
+    "tests": {
+      "run_manager::tests::stop::bounded::a_pending_collection_holds_the_workspace_until_the_known_group_exits": "passed"
+    }
+  },
+  {
+    "path": "checks/r2-mutant-59-rm-2663-20/receipt.json",
+    "sha256": "d3ba3fc15a170454576c4efb3c3e14c165e10078dbed4a4e347a44905d0cd56c",
+    "phase": "mutant",
+    "verdict": "TEST_FAILED",
+    "argv": [
+      "cargo",
+      "test",
+      "-p",
+      "durio-desktop",
+      "--",
+      "run_manager::tests::stop::bounded::a_pending_collection_holds_the_workspace_until_the_known_group_exits",
+      "--test-threads=4",
+      "--color",
+      "never"
+    ],
+    "tests": {
+      "run_manager::tests::stop::bounded::a_pending_collection_holds_the_workspace_until_the_known_group_exits": "failed"
+    }
+  },
+  {
+    "path": "checks/r2-mutant-59-rm-2678-21/receipt.json",
+    "sha256": "e553783681e72d06fb5e983973c33d595c3251712f66eb153752e5b794fc2bd8",
+    "phase": "mutant",
+    "verdict": "TEST_FAILED",
+    "argv": [
+      "cargo",
+      "test",
+      "-p",
+      "durio-desktop",
+      "--",
+      "run_manager::tests::stop::bounded::a_pending_collection_holds_the_workspace_until_the_known_group_exits",
+      "--test-threads=4",
+      "--color",
+      "never"
+    ],
+    "tests": {
+      "run_manager::tests::stop::bounded::a_pending_collection_holds_the_workspace_until_the_known_group_exits": "failed"
+    }
+  },
+  {
+    "path": "checks/r2-mutant-59-sup-324-22/receipt.json",
+    "sha256": "288cbb3d03ed0acc69bc3589615153acfb3fbe0be68fbe4a1669e50cdb4a3c10",
+    "phase": "mutant",
+    "verdict": "TEST_FAILED",
+    "argv": [
+      "cargo",
+      "test",
+      "-p",
+      "durio-desktop",
+      "--",
+      "supervisor::tests::abandoning_a_handshake_ends_only_the_owned_finite_supervisor",
+      "--test-threads=4",
+      "--color",
+      "never"
+    ],
+    "tests": {
+      "supervisor::tests::abandoning_a_handshake_ends_only_the_owned_finite_supervisor": "failed"
+    }
+  },
+  {
+    "path": "checks/r2-mutant-59-sup-407-23/receipt.json",
+    "sha256": "7e09e14d9bb4f3e4262a022a3b537e7fd75a42cc98d49e92b89a56c528eb499b",
+    "phase": "mutant",
+    "verdict": "TEST_FAILED",
+    "argv": [
+      "cargo",
+      "test",
+      "-p",
+      "durio-desktop",
+      "--",
+      "supervisor::tests::each_probe_needs_every_part_of_its_expected_outcome",
+      "--test-threads=4",
+      "--color",
+      "never"
+    ],
+    "tests": {
+      "supervisor::tests::each_probe_needs_every_part_of_its_expected_outcome": "failed"
+    }
+  },
+  {
+    "path": "checks/r3-baseline-notify/receipt.json",
+    "sha256": "1d51d7a1af6a98386bf06c85ab7611ce8ce7754a6e8099b47e41125e631de643",
+    "phase": "green",
+    "verdict": "PASS",
+    "argv": [
+      "cargo",
+      "test",
+      "-p",
+      "durio-desktop",
+      "--",
+      "run_manager::tests::stop::bounded::settling_a_read_only_command_refreshes_its_originating_run_without_a_change_batch",
+      "--test-threads=4",
+      "--color",
+      "never"
+    ],
+    "tests": {
+      "run_manager::tests::stop::bounded::settling_a_read_only_command_refreshes_its_originating_run_without_a_change_batch": "passed"
+    }
+  },
+  {
+    "path": "checks/r3-baseline-probe/receipt.json",
+    "sha256": "e80d8a987fbe2e80d7743e244d45bcb44e1224aa204fc5da430b29fb1771de20",
+    "phase": "green",
+    "verdict": "PASS",
+    "argv": [
+      "cargo",
+      "test",
+      "-p",
+      "durio-desktop",
+      "--",
+      "supervisor::tests::each_probe_needs_every_part_of_its_expected_outcome",
+      "--test-threads=4",
+      "--color",
+      "never"
+    ],
+    "tests": {
+      "supervisor::tests::each_probe_needs_every_part_of_its_expected_outcome": "passed"
+    }
+  },
+  {
+    "path": "checks/r3-mutant-59-rm-2660-19/receipt.json",
+    "sha256": "3092a3223715249cfdcb6b8f7bee4b1b444a4db9aeef24d488514917149d6daa",
+    "phase": "mutant",
+    "verdict": "TEST_FAILED",
+    "argv": [
+      "cargo",
+      "test",
+      "-p",
+      "durio-desktop",
+      "--",
+      "run_manager::tests::stop::bounded::settling_a_read_only_command_refreshes_its_originating_run_without_a_change_batch",
+      "--test-threads=4",
+      "--color",
+      "never"
+    ],
+    "tests": {
+      "run_manager::tests::stop::bounded::settling_a_read_only_command_refreshes_its_originating_run_without_a_change_batch": "failed"
+    }
+  },
+  {
+    "path": "checks/r3-mutant-59-sup-440-24/receipt.json",
+    "sha256": "68bf63f2313065221fe6c7f312f076bb2f93e04ec2215858602293f179498adf",
+    "phase": "mutant",
+    "verdict": "TEST_FAILED",
+    "argv": [
+      "cargo",
+      "test",
+      "-p",
+      "durio-desktop",
+      "--",
+      "supervisor::tests::each_probe_needs_every_part_of_its_expected_outcome",
+      "--test-threads=4",
+      "--color",
+      "never"
+    ],
+    "tests": {
+      "supervisor::tests::each_probe_needs_every_part_of_its_expected_outcome": "failed"
+    }
+  },
+  {
+    "path": "checks/r3-mutant-59-sup-440-25/receipt.json",
+    "sha256": "d923cd7362cf5ce9ab158b272301e691a248dab4681e3e4c9c441ea4b0c17367",
+    "phase": "mutant",
+    "verdict": "TEST_FAILED",
+    "argv": [
+      "cargo",
+      "test",
+      "-p",
+      "durio-desktop",
+      "--",
+      "supervisor::tests::each_probe_needs_every_part_of_its_expected_outcome",
+      "--test-threads=4",
+      "--color",
+      "never"
+    ],
+    "tests": {
+      "supervisor::tests::each_probe_needs_every_part_of_its_expected_outcome": "failed"
+    }
+  },
+  {
+    "path": "checks/r3-mutant-59-sup-440-26/receipt.json",
+    "sha256": "1ca5e71f66a5fe45076363ee05f20684658543840e82b82ef6a2ba9289cd4a1c",
+    "phase": "mutant",
+    "verdict": "TEST_FAILED",
+    "argv": [
+      "cargo",
+      "test",
+      "-p",
+      "durio-desktop",
+      "--",
+      "supervisor::tests::each_probe_needs_every_part_of_its_expected_outcome",
+      "--test-threads=4",
+      "--color",
+      "never"
+    ],
+    "tests": {
+      "supervisor::tests::each_probe_needs_every_part_of_its_expected_outcome": "failed"
+    }
+  },
+  {
+    "path": "checks/r3-mutant-59-sup-440-27/receipt.json",
+    "sha256": "6cb1e86fbafac63539dfe1fc17a37164b63b08aaec988a1e4ac39bc8f72472c7",
+    "phase": "mutant",
+    "verdict": "COMPILE_ERROR",
+    "argv": [
+      "cargo",
+      "test",
+      "-p",
+      "durio-desktop",
+      "--",
+      "supervisor::tests::each_probe_needs_every_part_of_its_expected_outcome",
+      "--test-threads=4",
+      "--color",
+      "never"
+    ],
+    "tests": {}
+  },
+  {
+    "path": "checks/r4-baseline-probe/receipt.json",
+    "sha256": "cd13b23f97deb8bb16ba7b3e624f9111c39eb23451eb2f5041e6a6e5e1f7843e",
+    "phase": "green",
+    "verdict": "PASS",
+    "argv": [
+      "cargo",
+      "test",
+      "-p",
+      "durio-desktop",
+      "--",
+      "supervisor::tests::each_probe_needs_every_part_of_its_expected_outcome",
+      "--test-threads=4",
+      "--color",
+      "never"
+    ],
+    "tests": {
+      "supervisor::tests::each_probe_needs_every_part_of_its_expected_outcome": "passed"
+    }
+  },
+  {
+    "path": "checks/r4-mutant-59-sup-440-27/receipt.json",
+    "sha256": "9c069f95940facadd77d1d33dccecc85e6643343316fedf8db0e6e9a9a3ee8f6",
+    "phase": "mutant",
+    "verdict": "TEST_FAILED",
+    "argv": [
+      "cargo",
+      "test",
+      "-p",
+      "durio-desktop",
+      "--",
+      "supervisor::tests::each_probe_needs_every_part_of_its_expected_outcome",
+      "--test-threads=4",
+      "--color",
+      "never"
+    ],
+    "tests": {
+      "supervisor::tests::each_probe_needs_every_part_of_its_expected_outcome": "failed"
+    }
+  },
+  {
+    "path": "checks/red-unknown-exit/receipt.json",
+    "sha256": "0def06a1deafbefe0d44af674fb990e597aeede3e1d5a74f7c96d6591de05676",
+    "phase": "red",
+    "verdict": "TEST_FAILED",
+    "argv": [
+      "cargo",
+      "test",
+      "-p",
+      "durio-desktop",
+      "supervisor::tests::each_probe_needs_every_part_of_its_expected_outcome",
+      "--",
+      "--exact",
+      "--color",
+      "never"
+    ],
+    "tests": {
+      "supervisor::tests::each_probe_needs_every_part_of_its_expected_outcome": "failed"
+    }
+  },
+  {
+    "path": "checks/restored-final/receipt.json",
+    "sha256": "1a8eb265b28648c53dfcd284049190eaabf45aa8fda9225e9461f2d780abce6d",
+    "phase": "green",
+    "verdict": "PASS",
+    "argv": [
+      "cargo",
+      "test",
+      "-p",
+      "durio-desktop",
+      "--",
+      "run_manager::tests::stop::bounded::",
+      "run_manager::tests::stop::a_provider_that_never_confirms",
+      "run_manager::tests::stop::bounded::settling_a_read_only_command_refreshes_its_originating_run_without_a_change_batch",
+      "supervisor::tests::each_probe_needs",
+      "supervisor::tests::abandoning_a_handshake",
+      "--test-threads=4",
+      "--color",
+      "never"
+    ],
+    "tests": {
+      "run_manager::tests::stop::a_provider_that_never_confirms_the_stop_is_ended_by_the_host_after_its_grace": "passed",
+      "run_manager::tests::stop::bounded::a_stopped_run_preserves_its_late_result_and_leaves_another_run_untouched": "passed",
+      "run_manager::tests::stop::bounded::a_nonanswering_supervisor_is_closed_after_the_stop_grace": "passed",
+      "supervisor::tests::each_probe_needs_every_part_of_its_expected_outcome": "passed",
+      "run_manager::tests::stop::bounded::settling_a_read_only_command_refreshes_its_originating_run_without_a_change_batch": "passed",
+      "supervisor::tests::abandoning_a_handshake_ends_only_the_owned_finite_supervisor": "passed",
+      "run_manager::tests::stop::bounded::a_pending_collection_holds_the_workspace_until_the_known_group_exits": "passed"
+    }
+  }
+]

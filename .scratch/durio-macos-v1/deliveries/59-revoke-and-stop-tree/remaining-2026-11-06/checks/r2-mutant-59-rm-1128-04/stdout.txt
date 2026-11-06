@@ -1,0 +1,51 @@
+
+running 3 tests
+test run_manager::tests::stop::a_provider_that_never_confirms_the_stop_is_ended_by_the_host_after_its_grace ... FAILED
+test run_manager::tests::stop::bounded::a_stopped_run_preserves_its_late_result_and_leaves_another_run_untouched ... FAILED
+test run_manager::tests::stop::bounded::a_nonanswering_supervisor_is_closed_after_the_stop_grace ... FAILED
+
+failures:
+
+---- run_manager::tests::stop::a_provider_that_never_confirms_the_stop_is_ended_by_the_host_after_its_grace stdout ----
+[durio] gateway status: Connected { gateway_instance_id: "01a1aedb-6a28-733b-b5ad-1f9d4ce23ca7", pid: 15721, protocol_version: 11, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "fake", sdk_version: "0", adapter_version: "0" }] } }
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 15720 收束（Run 已结束，执行监督器已收束）：OnTerminate
+
+thread 'run_manager::tests::stop::a_provider_that_never_confirms_the_stop_is_ended_by_the_host_after_its_grace' (477140889) panicked at apps/desktop/src-tauri/src/run_manager/tests.rs:337:9:
+run did not finish: Ok(Some(RunDetail { run: RunSummary { id: "01a1aedb-6ca9-73a0-b181-44e965bc47fa", task_id: "01a1aedb-6ca9-73a0-b181-44eb6e0726c6", session_id: "01a1aedb-6ca9-73a0-b181-44ea09dc7058", turn_id: "01a1aedb-6ca9-73a0-b181-44eddd30990a", turn_seq: 1, workspace_id: "01a1aedb-69e3-7708-afb9-8a73c73a7063", workspace_root: "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpbyqMX3", input: "hello", status: Running, output: None, trace_gap: None, accepted_at: 1793934978217, ended_at: None, model_request_count: 0, stop_request: Some(RunStopRequest { requested_at: 1793934978225, reason: "用户请求停止" }), unsettled_processes: 0, pause: None, reconciled_at: None }, binding: ProviderBinding { agent_provider: "pi-sdk", sdk_package: "fake", sdk_version: "0", adapter_version: "0", model_service: "fake-upstream (test)", model_id: "fake-model", protocol: "openai-responses", upstream_base_url: "http://127.0.0.1:61936/v1", relay_endpoint: "http://127.0.0.1:61947/runs/01a1aedb-6ca9-73a0-b181-44e965bc47fa/v1", credential_source: Some("环境变量 DURIO_FAKE_UPSTREAM_KEY"), model_source: Some(Environment), parameters: Some(ModelParameters { limits: ModelLimits { context_window: 128000, max_output_tokens: 16384, reasoning: false }, source: AdapterDefault, rules_version: None }) }, model_requests: [], tool_calls: [], change_batches: [], turn: TurnView { id: "01a1aedb-6ca9-73a0-b181-44eddd30990a", gate_choice: None, context: Some([ContextItem { ordinal: 1, role: InstructionFile, path: Some("AGENTS.md"), lines: None, version: None, state: Absent }, ContextItem { ordinal: 2, role: InstructionFile, path: Some("CLAUDE.md"), lines: None, version: None, state: Absent }, ContextItem { ordinal: 3, role: ProjectManifest, path: Some("package.json"), lines: None, version: None, state: Absent }, ContextItem { ordinal: 4, role: ProjectFacts, path: None, lines: None, version: None, state: Sent { snapshot: "45eb9a7020e70b671283fc40dbebc00274c285dff6d1af358eecb5b8479ba37f", bytes: 648, truncated: false } }]) }, approvals: [], controls: [] }))
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- run_manager::tests::stop::bounded::a_stopped_run_preserves_its_late_result_and_leaves_another_run_untouched stdout ----
+[durio] 隔离自检：Passed
+[durio] gateway status: Connected { gateway_instance_id: "01a1aedb-6a28-733b-b5ad-1f9ca67de30d", pid: 15722, protocol_version: 11, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+[durio] 执行监督器进程组 15719 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] 执行监督器进程组 16576 收束（执行监督器控制通道已关闭）：OnTerminate
+[durio] 执行监督器进程组 16581 收束（执行监督器控制通道已关闭）：OnTerminate
+[durio] gateway 进程组 15722 收束：OnTerminate
+
+thread 'run_manager::tests::stop::bounded::a_stopped_run_preserves_its_late_result_and_leaves_another_run_untouched' (477140891) panicked at apps/desktop/src-tauri/src/run_manager/tests/stop/bounded.rs:158:5:
+assertion `left == right` failed: keep the command's actual result after the Run ended
+  left: Unknown { detail: "执行监督器控制通道已关闭；命令结果未知；不会自动重新执行" }
+ right: Exited { exit_code: 5, signal: None }
+[durio] Change Batch 01a1aedb-6d29-711f-859f-a2710a5ca215 的结果没有记下：写入者收束尚未确认，批次结果继续等待核对
+[durio] Change Batch 01a1aedb-6d2f-74b5-9241-0a4293670c99 的结果没有记下：写入者收束尚未确认，批次结果继续等待核对
+
+---- run_manager::tests::stop::bounded::a_nonanswering_supervisor_is_closed_after_the_stop_grace stdout ----
+[durio] 隔离自检：Passed
+[durio] gateway status: Connected { gateway_instance_id: "01a1aedb-6a2d-70fb-bceb-bed976ec9283", pid: 15729, protocol_version: 11, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+[durio] 执行监督器进程组 15728 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] 执行监督器进程组 16552 收束（执行监督器控制通道已关闭）：OnTerminate
+[durio] gateway 进程组 15729 收束：OnTerminate
+
+thread 'run_manager::tests::stop::bounded::a_nonanswering_supervisor_is_closed_after_the_stop_grace' (477140890) panicked at apps/desktop/src-tauri/src/run_manager/tests/stop/bounded.rs:192:5:
+the safety net must close a supervisor that never answers the stop
+[durio] Change Batch 01a1aedb-6d19-745e-a703-f5f3dd3a2e9c 的结果没有记下：写入者收束尚未确认，批次结果继续等待核对
+
+
+failures:
+    run_manager::tests::stop::a_provider_that_never_confirms_the_stop_is_ended_by_the_host_after_its_grace
+    run_manager::tests::stop::bounded::a_nonanswering_supervisor_is_closed_after_the_stop_grace
+    run_manager::tests::stop::bounded::a_stopped_run_preserves_its_late_result_and_leaves_another_run_untouched
+
+test result: FAILED. 0 passed; 3 failed; 0 ignored; 0 measured; 771 filtered out; finished in 21.27s
+

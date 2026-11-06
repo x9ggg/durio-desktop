@@ -663,22 +663,19 @@ impl RunManager {
             retry: deps.retry,
         })
         .await?;
-        // 上次运行时仍待批的审批：原操作已不在等待，不转成批准（票 08、票 10）；仍未结束的暂停随原执行结束（票 58）；
-        // 仍在进行的模型调用记为未记录（票 71）。
-        let staled = CoreStore::lock(&deps.store).and_then(|mut s| {
-            let mut stale = || -> rusqlite::Result<()> {
+        // 重开后先恢复记录（票 72）：上次的 Run、命令与终端实例按已记下的事实结束（停止意图先落实，结局未知的保持
+        // 未知）；仍待批的审批过时，不转成批准（票 08、票 10）；仍在进行的模型调用记为未记录（票 71）；仍未结束的
+        // 暂停随原执行结束（票 58）。遗留进程在宿主建好后核对（[`Self::recover`]）。
+        let left = CoreStore::lock(&deps.store).and_then(|mut s| {
+            let mut reconcile = || -> rusqlite::Result<crate::store::Leftovers> {
+                let left = s.reconcile_last_run(crate::terminal::RESTARTED)?;
                 s.stale_pending_approvals(RESTARTED)?;
-                // 票 71：中继随上次进程结束，它仍在进行的模型调用记为未记录，不再显示为进行中。
                 s.abandon_attempts_left_by_last_run()?;
-                s.end_pauses_left_by_last_run()
+                s.end_pauses_left_by_last_run()?;
+                Ok(left)
             };
-            stale().map_err(|e| e.to_string())
+            reconcile().map_err(|e| e.to_string())
         });
-        if let Err(e) = staled {
-            eprintln!(
-                "[durio] 没能把上次待批的审批记为过时、遗留的模型调用记为未记录、结束遗留的暂停：{e}"
-            );
-        }
         let status = deps.gateway.status();
         let manager = Arc::new(Self {
             store: deps.store,
@@ -712,6 +709,10 @@ impl RunManager {
             #[cfg(test)]
             baseline_after_read: Default::default(),
         });
+        match left {
+            Ok(left) => manager.recover(left),
+            Err(e) => eprintln!("[durio] 没能核对上次退出时留下的 Run、命令、审批与暂停：{e}"),
+        }
         tokio::spawn(
             manager
                 .clone()
@@ -1460,6 +1461,12 @@ impl RunManager {
                         return;
                     }
                     let current = status.borrow_and_update().status.clone();
+                    // 同一连接上断开之前已收到的帧先生效（票 56 交接）：事件循环可能先看到断开。
+                    if !matches!(current, GatewayStatus::Connected { .. }) {
+                        while let Ok(frame) = frames.try_recv() {
+                            self.on_frame(frame);
+                        }
+                    }
                     self.on_gateway_status(&current);
                 }
             }
@@ -1743,7 +1750,9 @@ impl RunManager {
 
     fn on_gateway_status(&self, status: &GatewayStatus) {
         let detail = match status {
-            GatewayStatus::Disconnected { detail } => format!("Gateway 已断开：{detail}"),
+            GatewayStatus::Disconnected { detail } | GatewayStatus::Restarting { detail, .. } => {
+                format!("Gateway 已断开：{detail}")
+            }
             GatewayStatus::Failed { .. } => "Gateway 不可用".to_owned(),
             GatewayStatus::Starting | GatewayStatus::Connected { .. } => return,
         };
@@ -2522,13 +2531,61 @@ impl RunManager {
         command: &str,
     ) -> Result<impl Future<Output = ExecOutcome> + use<>, Undispatched> {
         let supervisor = &ready.supervisor;
-        self.dispatch_with(key, |tool| {
+        let tool_call_id = &ready.tool_call_id;
+        // 票 72：交出之前记下交出，重开后据此区分「确定未执行」与「已交出、结局未知」；记不下时不交出。
+        self.store()
+            .and_then(|mut s| {
+                s.mark_tool_handed_over(tool_call_id, true)
+                    .map_err(|e| e.to_string())
+            })
+            .map_err(|e| {
+                Undispatched::Halted(format!("交出记录没能写入核心库，命令未执行：{e}"))
+            })?;
+        let (started, process) = tokio::sync::oneshot::channel();
+        let dispatched = self.dispatch_with(key, |tool| {
             let exec_id = supervisor.next_exec_id();
-            let outcome =
-                supervisor.exec(exec_id, command, &ready.workspace_root, &ready.authorized);
+            let outcome = supervisor.exec_observed(
+                exec_id,
+                command,
+                &ready.workspace_root,
+                &ready.authorized,
+                Some(started),
+            );
             tool.exec = Some((supervisor.clone(), exec_id));
             outcome
-        })
+        });
+        match &dispatched {
+            Ok(_) => self.record_process(tool_call_id, process),
+            // 暂停而没有交出：清除交出记录（继续之后重新交出时再记）。
+            Err(Undispatched::Paused) => {
+                if let Ok(mut s) = self.store() {
+                    let _ = s.mark_tool_handed_over(tool_call_id, false);
+                }
+            }
+            Err(Undispatched::Halted(_)) => {}
+        }
+        dispatched
+    }
+
+    /// 票 72：监督器回报命令进程启动时记下它的身份（组长与启动时刻），重开后据此核对遗留的进程组。
+    fn record_process(
+        &self,
+        tool_call_id: &str,
+        process: tokio::sync::oneshot::Receiver<crate::supervisor::ExecProcess>,
+    ) {
+        let (store, tool_call_id) = (self.store.clone(), tool_call_id.to_owned());
+        self.runtime.spawn(async move {
+            let Ok(process) = process.await else {
+                return;
+            };
+            let recorded = CoreStore::lock(&store).and_then(|mut s| {
+                s.set_tool_call_process(&tool_call_id, process.leader, process.started_micros)
+                    .map_err(|e| e.to_string())
+            });
+            if let Err(e) = recorded {
+                eprintln!("[durio] ToolCall {tool_call_id} 的进程身份没能记下：{e}");
+            }
+        });
     }
 
     /// 派发点的核对：在派发锁内确认该 ToolCall 仍可继续、Run 没有暂停，再执行 `act`（同在锁内）。
@@ -3250,6 +3307,7 @@ fn redact_status(status: &RunStatus, redactor: &Redactor) -> RunStatus {
 
 mod files;
 mod pause;
+mod recovery;
 mod services;
 use pause::Parked;
 

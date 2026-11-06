@@ -1,0 +1,7 @@
+{
+  "stagedTree": "9ff97a9e77fb2e68b552dff477ac5f4722d52e55",
+  "head": "084229309cff95746755e0ede323e79fe64674ef",
+  "mergeHead": "8810cc9bb2a304d3d4acfd815a26a357221e28e9",
+  "unstaged": [],
+  "changeSinceFirstHook": "test read lock is released in a lexical scope before shutdown await; product implementation unchanged"
+}

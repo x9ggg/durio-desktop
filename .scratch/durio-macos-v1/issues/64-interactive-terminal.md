@@ -4,7 +4,7 @@ ID: 64
 Type: task
 Status: ready-for-agent
 State: open
-Assignee: none
+Assignee: Codex fix64_session（独立枚举修复与覆盖；完整关闭仍待 59）
 Blocked by: 59
 Parent: 47
 Stage: P1
@@ -138,5 +138,7 @@ Implementation commits: c3f13c3e, ffa043b2, 1ae25c57；复审修复 6dfb1342, 8e
 - 2026-11-05：CRAP 修复经合并 `ec506b5a` 进入集成分支（`fb006f5a`）；协调者核对通过，再次本地 closed／completed，清除认领；见第二份 Closeout record。
 
 - 2026-11-06：未施加变异的 `1122a57c` 平台代码在独立新 session 中查询自身会话，实际返回 PermissionDenied。只读原始 `PROC_ALL_PIDS` 缓冲确认内核返回了 PID 0；`getsid(0)` 的特殊语义指向当前调用者，而 `running_process(0)` 被拒绝。已用父调用者查询自己创建的有限寿命子 session 作阳性对照，正确返回已知子 PID 并自然退出，无任何信号。证据在独立 sweep 的 `mutator-sweep-1/checks/readonly-probe-*` 与即将冻结的 phase12。当前只证明成员枚举错误，不声称发生过错误终止或控制进程。修复后再在通过的只读入口上复核相关位点，不能在失败基线上开始变异。 原交付与 Closeout 保留。补测通过且整合核对后再关闭。
+
+- 2026-11-06：第 12 批原始证据已冻结于 `299672ad` 并归入集成 `9cad3565`。fresh implementer 在 `codex/p1-fix-64-session`、独立工作树 `/Users/nineofour/.codex/worktrees/durio-p1-fix-64-session/Durio-desktop` 认领枚举修复和剩余 49 位点。59 仍开放，当前工作限于可独立证明的平台与终端部分，整票关闭继续等待前置。枚举变异只运行只读探针，禁止把发现的成员交给信号或清理。已完成和剩余精确索引见 `deliveries/p1-coordinator/mutator-sweep-1/summary/resume-12/`。
 - 2026-11-06：fresh Codex 实现者在 `codex/p1-fix-64-session`、基线 `9cad3565b1cd4028cb279db9a361f3eb57559e14` 修复自身 session 枚举：在 libproc 返回边界过滤非正 PID，保留合法 PID 1 与原权限错误。公开 API 回归先真实 EPERM RED 后 GREEN；旧四份 RED 及阳性对照原字节保留。余 49 旧位点为 37 个实际测试失败、9 个存活、3 个 E0609 编译 INVALID；新增过滤两个位点另计。13 个标准 compare 有效 KILLED；保留首次信号／INCOMPLETE 与夹具失败。存活含一个未安全证明的 ESRCH 返回值分支，不称全杀死或全域等价。详见[本轮交付](../deliveries/64-interactive-terminal/session-enumeration-2026-11-06/README.md)。CRAP `list_pids` 为 4.0，未新增迁移或协议；最终提交与正常门禁绑定见该目录 `checks/commit-binding.json`。64、59 保持 open，完整收口由协调者负责；未推送、未写 GitHub，未操作原生 GUI、真实模型、Keychain、签名、TCC 或默认宿主数据。
 - 2026-11-06：本轮代码提交 `dea92606a714015561c2ea230957da99335e366a` 已经正常 pre-commit `pnpm check` PASS，暂存树与提交树 `a3436a3d01bc6ac211bfa77b89214bc7d665b3c6` 一致；Rust847 passed／0 failed／19 ignored。最终源码逐文件与提交核对一致，PPID1/cwd只读审计无本树残留。后续纯记录提交复用该门禁；本票保持open，待独立整合者核对，ESRCH安全覆盖缺口及限定存活范围见本轮交付。

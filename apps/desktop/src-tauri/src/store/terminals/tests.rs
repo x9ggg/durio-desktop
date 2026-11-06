@@ -55,7 +55,7 @@ fn a_session_reads_back_with_its_latest_instance_and_a_restart_adds_the_next_one
     assert_eq!(first.view.instance.state, TerminalState::Starting);
     assert_eq!(first.grant, grant("/w"));
 
-    fx.store.set_terminal_leader("i1", 4242).unwrap();
+    fx.store.set_terminal_process("i1", 4242, None).unwrap();
     assert_eq!(
         latest(&fx, "s1").view.instance.state,
         TerminalState::Running
@@ -99,7 +99,7 @@ fn a_session_reads_back_with_its_latest_instance_and_a_restart_adds_the_next_one
 fn the_stop_request_and_the_real_end_are_kept_apart_and_each_is_recorded_once() {
     let mut fx = fx();
     begin(&mut fx, "s1", "i1");
-    fx.store.set_terminal_leader("i1", 4242).unwrap();
+    fx.store.set_terminal_process("i1", 4242, None).unwrap();
 
     assert!(
         fx.store
@@ -185,8 +185,10 @@ fn instances_left_without_an_end_by_the_last_run_are_recorded_as_lost_and_others
 
     assert_eq!(
         fx.store
-            .end_terminals_left_by_last_run("宿主已重新启动")
-            .unwrap(),
+            .reconcile_last_run("宿主已重新启动")
+            .unwrap()
+            .processes
+            .len(),
         1
     );
 

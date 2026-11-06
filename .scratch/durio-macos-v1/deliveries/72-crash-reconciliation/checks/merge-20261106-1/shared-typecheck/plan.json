@@ -1,0 +1,17 @@
+{
+  "argv": [
+    "pnpm",
+    "-r",
+    "typecheck"
+  ],
+  "parser": "command",
+  "phase": "check",
+  "inputs": [
+    "apps/desktop/src",
+    "packages",
+    "crates/protocol",
+    "pnpm-lock.yaml"
+  ],
+  "timeoutMs": 180000,
+  "environment": "macOS arm64; local workspace TypeScript; no app launch/provider/default application data"
+}

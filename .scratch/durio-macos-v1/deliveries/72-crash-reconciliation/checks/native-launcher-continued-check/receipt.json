@@ -1,0 +1,50 @@
+{
+  "schemaVersion": 1,
+  "root": "/Users/nineofour/.codex/worktrees/durio-p1-t72/Durio-desktop",
+  "git": {
+    "head": "f8ecb20c86a952441f12d9086d426b230f5d8861",
+    "branch": "codex/p1-72-crash-reconciliation"
+  },
+  "node": "v26.8.2",
+  "omittedEnvironment": [
+    "NODE_TEST_CONTEXT"
+  ],
+  "startedAt": "2026-11-05T22:22:00.371Z",
+  "finishedAt": "2026-11-05T22:22:00.504Z",
+  "plan": {
+    "argv": [
+      "python3",
+      ".scratch/durio-macos-v1/deliveries/72-crash-reconciliation/native-1/test_fail_closed_launcher.py"
+    ],
+    "parser": "command",
+    "phase": "check",
+    "inputs": [
+      ".scratch/durio-macos-v1/deliveries/72-crash-reconciliation/native-1/fail_closed_launcher.py",
+      ".scratch/durio-macos-v1/deliveries/72-crash-reconciliation/native-1/test_fail_closed_launcher.py"
+    ],
+    "timeoutMs": 30000,
+    "environment": "macOS arm64; temporary stub files, no native app; no credentials or real data"
+  },
+  "inputs": {
+    ".scratch/durio-macos-v1/deliveries/72-crash-reconciliation/native-1/fail_closed_launcher.py": "5e90a76b309f25d5f1a947291fa7513bf3fa27a738d816cfc6f152226d54533b",
+    ".scratch/durio-macos-v1/deliveries/72-crash-reconciliation/native-1/test_fail_closed_launcher.py": "4c92d1c6f00c60490453e824b96a46051c0b77ac806e2b69fe212c86f156fcce"
+  },
+  "inputsAfter": {
+    ".scratch/durio-macos-v1/deliveries/72-crash-reconciliation/native-1/fail_closed_launcher.py": "5e90a76b309f25d5f1a947291fa7513bf3fa27a738d816cfc6f152226d54533b",
+    ".scratch/durio-macos-v1/deliveries/72-crash-reconciliation/native-1/test_fail_closed_launcher.py": "4c92d1c6f00c60490453e824b96a46051c0b77ac806e2b69fe212c86f156fcce"
+  },
+  "snapshotError": null,
+  "process": {
+    "exitCode": 0,
+    "signal": null,
+    "timedOut": false,
+    "error": null
+  },
+  "verdict": "PASS",
+  "tests": {},
+  "artifacts": {
+    "plan.json": "2d79b37408dec2336157aa016325e9ce3a411b32872db9a07329f31ad4d78301",
+    "stdout.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "stderr.txt": "7ef4385d457c67ebbc9b70845e276b1458ab754b5290b2ae07457cdc9602c13e"
+  }
+}

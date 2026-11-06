@@ -1,0 +1,5 @@
+docs: archive ticket 59 remaining merge verification
+
+Bind normal full hook PASS and 72 targeted checks to merge cefdc7b4,
+retain original invalid/surviving evidence and read-only orphan observations,
+and record that ticket acceptance remains with the coordinator.

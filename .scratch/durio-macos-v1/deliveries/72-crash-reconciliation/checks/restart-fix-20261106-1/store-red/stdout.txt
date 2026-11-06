@@ -1,0 +1,41 @@
+
+running 6 tests
+test store::recovery::tests::a_call_that_was_never_handed_over_did_not_run_and_one_handed_over_is_unknown_with_its_process_to_check ... ok
+test store::recovery::tests::instances_left_unended_are_lost_with_their_process_to_check_and_only_run_or_job_ones_hold_writes ... FAILED
+test store::recovery::tests::batches_without_a_result_whose_writers_were_left_running_are_released_and_kept_for_their_result ... FAILED
+test store::recovery::tests::an_exited_instance_keeps_its_outcome_while_pending_collection_is_rechecked_until_recorded_settled ... FAILED
+test store::recovery::tests::unfinished_runs_end_on_restart_a_recorded_stop_first_and_ended_runs_keep_their_outcome ... ok
+test store::recovery::tests::a_call_still_running_in_a_store_from_before_this_ticket_reads_as_unknown_not_as_never_run ... ok
+
+failures:
+
+---- store::recovery::tests::instances_left_unended_are_lost_with_their_process_to_check_and_only_run_or_job_ones_hold_writes stdout ----
+
+thread 'store::recovery::tests::instances_left_unended_are_lost_with_their_process_to_check_and_only_run_or_job_ones_hold_writes' (456983002) panicked at apps/desktop/src-tauri/src/store/recovery/tests.rs:316:5:
+assertion `left == right` failed: lost instances remain pending on every restart, including jobs and user terminals
+  left: []
+ right: [LeftProcess { holder: Instance { instance: "i-user", session: "s-user" }, run_id: None, process: Some((11, Some(5))) }, LeftProcess { holder: Instance { instance: "i-run", session: "s-run" }, run_id: Some("r1"), process: None }, LeftProcess { holder: Instance { instance: "i-job", session: "s-job" }, run_id: Some("r0"), process: Some((12, None)) }]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- store::recovery::tests::batches_without_a_result_whose_writers_were_left_running_are_released_and_kept_for_their_result stdout ----
+
+thread 'store::recovery::tests::batches_without_a_result_whose_writers_were_left_running_are_released_and_kept_for_their_result' (456983001) panicked at apps/desktop/src-tauri/src/store/recovery/tests.rs:370:5:
+assertion `left == right` failed: the lost job still owns its source Run's batch
+  left: []
+ right: [LeftBatch { batch_id: "01a1ae4e-33c2-754e-b3d5-8c6bf2f7da16", run_id: "r0", workspace_id: "01a1ae4e-33bc-7291-856b-39926044bae0", root: "/w-root" }]
+
+---- store::recovery::tests::an_exited_instance_keeps_its_outcome_while_pending_collection_is_rechecked_until_recorded_settled stdout ----
+
+thread 'store::recovery::tests::an_exited_instance_keeps_its_outcome_while_pending_collection_is_rechecked_until_recorded_settled' (456983000) panicked at apps/desktop/src-tauri/src/store/recovery/tests.rs:405:9:
+assertion `left == right` failed: an exit does not prove collection
+  left: 0
+ right: 1
+
+
+failures:
+    store::recovery::tests::an_exited_instance_keeps_its_outcome_while_pending_collection_is_rechecked_until_recorded_settled
+    store::recovery::tests::batches_without_a_result_whose_writers_were_left_running_are_released_and_kept_for_their_result
+    store::recovery::tests::instances_left_unended_are_lost_with_their_process_to_check_and_only_run_or_job_ones_hold_writes
+
+test result: FAILED. 3 passed; 3 failed; 0 ignored; 0 measured; 741 filtered out; finished in 0.70s
+

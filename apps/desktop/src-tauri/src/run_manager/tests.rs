@@ -3716,6 +3716,7 @@ mod history;
 mod jobs;
 mod model_policy;
 mod pause;
+mod recovery;
 mod replay;
 mod services;
 mod stop;

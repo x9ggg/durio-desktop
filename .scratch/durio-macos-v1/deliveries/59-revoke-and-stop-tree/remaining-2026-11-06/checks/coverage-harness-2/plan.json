@@ -1,0 +1,23 @@
+{
+  "argv": [
+    "python3",
+    "/Users/nineofour/.codex/worktrees/durio-p1-fix-59-remaining/Durio-desktop/.scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/remaining-2026-11-06/scripts/coverage.py"
+  ],
+  "parser": "cargo",
+  "phase": "green",
+  "inputs": [
+    "apps/desktop/src-tauri/src",
+    "crates",
+    "packages/gateway/src",
+    "scripts/fake-upstream",
+    "Cargo.toml",
+    "Cargo.lock",
+    "pnpm-lock.yaml",
+    ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/remaining-2026-11-06/scripts/coverage.py"
+  ],
+  "expectedTests": [
+    "supervisor::tests::each_probe_needs_every_part_of_its_expected_outcome"
+  ],
+  "timeoutMs": 900000,
+  "environment": "macOS arm64；固定Node/Pi、合成凭证；RUST_TEST_THREADS=4；协议夹具无fork/忽略TERM，实际sleep只自然退出；本树共享target串行；仅本包实际test harness插桩，LLVM_PROFILE_FILE独立目录，依赖不插桩"
+}

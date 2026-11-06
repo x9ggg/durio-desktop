@@ -348,6 +348,8 @@ fn upgrading_from_before_ticket_67_keeps_the_runs_and_starts_without_plans_or_ch
     let run = accept(&mut old, "r1");
     old.store.inject_failure_for_test(&format!(
         "DROP TABLE exchange_rate; DROP TABLE price_rule;
+         ALTER TABLE tool_call DROP COLUMN process_started; ALTER TABLE tool_call DROP COLUMN handed_over_at;
+         ALTER TABLE run DROP COLUMN reconciled_at; ALTER TABLE terminal_instance DROP COLUMN process_started;
          ALTER TABLE attempt DROP COLUMN late_usage; ALTER TABLE attempt DROP COLUMN abandoned_at;
          DROP TABLE model_service_change; DROP TABLE model_service; ALTER TABLE model_settings DROP COLUMN service_id;
          ALTER TABLE run DROP COLUMN model_source; ALTER TABLE run DROP COLUMN model_parameters;
@@ -595,6 +597,8 @@ fn upgrading_from_before_ticket_68_keeps_the_plans_and_starts_without_decisions(
         .unwrap();
     old.store.inject_failure_for_test(&format!(
         "DROP TABLE exchange_rate; DROP TABLE price_rule;
+         ALTER TABLE tool_call DROP COLUMN process_started; ALTER TABLE tool_call DROP COLUMN handed_over_at;
+         ALTER TABLE run DROP COLUMN reconciled_at; ALTER TABLE terminal_instance DROP COLUMN process_started;
          ALTER TABLE attempt DROP COLUMN late_usage; ALTER TABLE attempt DROP COLUMN abandoned_at;
          DROP TABLE model_service_change; DROP TABLE model_service; ALTER TABLE model_settings DROP COLUMN service_id;
          ALTER TABLE run DROP COLUMN model_source; ALTER TABLE run DROP COLUMN model_parameters;

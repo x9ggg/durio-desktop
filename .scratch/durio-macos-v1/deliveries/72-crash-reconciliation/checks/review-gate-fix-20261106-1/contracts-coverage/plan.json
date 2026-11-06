@@ -1,0 +1,43 @@
+{
+  "argv": [
+    "cargo",
+    "llvm-cov",
+    "--no-report",
+    "-p",
+    "durio-desktop",
+    "--",
+    "review::",
+    "restore::",
+    "recovery::",
+    "what_a_command_left_on_disk_becomes_its_batch_result_and_is_reviewed_by_version",
+    "a_batch_result_is_recorded_before_the_next_overlapping_writer_takes_ownership",
+    "--color",
+    "never"
+  ],
+  "parser": "cargo",
+  "phase": "green",
+  "inputs": [
+    "apps/desktop/src-tauri/src",
+    "crates",
+    "packages/gateway/src",
+    "scripts/fake-upstream",
+    "Cargo.toml",
+    "Cargo.lock",
+    "pnpm-lock.yaml"
+  ],
+  "expectedTests": [
+    "run_manager::tests::recovery::a_prior_result_cannot_be_accepted_while_its_recovered_writer_is_pending",
+    "run_manager::tests::recovery::a_prior_result_cannot_be_accepted_while_its_exited_run_terminal_is_pending",
+    "run_manager::tests::recovery::a_prior_result_cannot_be_accepted_while_its_exited_tool_call_is_pending",
+    "run_manager::tests::recovery::a_prior_result_with_a_pending_job_cannot_prepare_restore_without_an_in_memory_lease",
+    "run_manager::tests::recovery::a_prior_result_can_be_reviewed_accepted_and_restored_after_its_writer_is_collected",
+    "review::tests::accepting_a_file_binds_the_decision_to_the_version_shown",
+    "review::tests::while_the_writer_holds_the_batch_there_is_nothing_to_accept",
+    "restore::tests::a_restore_does_not_start_while_any_writer_still_holds_the_workspace",
+    "run_manager::tests::recovery::a_gone_job_group_releases_its_batch_and_stays_released_across_restarts",
+    "run_manager::tests::what_a_command_left_on_disk_becomes_its_batch_result_and_is_reviewed_by_version",
+    "run_manager::tests::a_batch_result_is_recorded_before_the_next_overlapping_writer_takes_ownership"
+  ],
+  "timeoutMs": 600000,
+  "environment": "macOS arm64; separate tempfile AppDataArea/Workspace/execution cache; terminal ToolCall/Run instance/Job with Pending and historical result; real Host, Review and Restore; confirmed-empty positive uses own normally exited and waited /usr/bin/true group; no GUI/default app data/real models or credentials; current LLVM coverage; workspace-only llvm-cov clean before run; product dependencies and normal target retained"
+}

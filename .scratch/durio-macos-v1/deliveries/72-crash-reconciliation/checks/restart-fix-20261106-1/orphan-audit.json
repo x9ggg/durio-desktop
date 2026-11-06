@@ -1,0 +1,13 @@
+{
+  "scope": "/Users/nineofour/.codex/worktrees/durio-p1-t72/Durio-desktop",
+  "ppid1ByCommandOrCwd": [],
+  "knownLeadersFromMutantFailure": [
+    {
+      "pid": 92091,
+      "presentNow": false,
+      "observation": ""
+    }
+  ],
+  "cleanupSignals": [],
+  "limitations": "Only ticket worktree/copy cwd or exact command path, plus concrete leaders printed by the controlled host-crash mutant. No default app data, unrelated process or durio-probe.sh was accessed or signalled."
+}

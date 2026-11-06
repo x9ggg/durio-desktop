@@ -1,0 +1,32 @@
+{
+  "argv": [
+    "cargo",
+    "test",
+    "--manifest-path",
+    "target/native72-source/Cargo.toml",
+    "--target-dir",
+    "target",
+    "-p",
+    "durio-desktop-native72",
+    "gateway::tests::a_gateway_that_never_connected_is_not_restarted",
+    "--",
+    "--exact",
+    "--color",
+    "never"
+  ],
+  "parser": "cargo",
+  "phase": "mutant",
+  "inputs": [
+    "target/native72-source/apps/desktop/src-tauri/src/gateway.rs",
+    "target/native72-source/apps/desktop/src-tauri/src/main.rs",
+    "target/native72-source/apps/desktop/src-tauri/src/native72_guard.rs",
+    "target/native72-source/apps/desktop/src-tauri/Cargo.toml",
+    "target/native72-source/apps/desktop/src-tauri/tauri.conf.json",
+    "Cargo.lock"
+  ],
+  "expectedTests": [
+    "gateway::tests::a_gateway_that_never_connected_is_not_restarted"
+  ],
+  "timeoutMs": 180000,
+  "environment": "macOS arm64; same Gateway source in isolated test-shell copy; shared CARGO_TARGET_DIR=<worktree>/target; fake Gateway, no real data or provider"
+}

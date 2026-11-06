@@ -1,0 +1,30 @@
+{
+  "argv": [
+    "cargo",
+    "test",
+    "-p",
+    "durio-desktop",
+    "store::recovery::tests",
+    "--",
+    "--color",
+    "never"
+  ],
+  "parser": "cargo",
+  "phase": "red",
+  "inputs": [
+    "apps/desktop/src-tauri/src",
+    "apps/desktop/src/runView.ts",
+    "crates",
+    "packages/gateway/src",
+    "scripts/fake-upstream",
+    "Cargo.toml",
+    "Cargo.lock"
+  ],
+  "expectedTests": [
+    "store::recovery::tests::instances_left_unended_are_lost_with_their_process_to_check_and_only_run_or_job_ones_hold_writes",
+    "store::recovery::tests::batches_without_a_result_whose_writers_were_left_running_are_released_and_kept_for_their_result",
+    "store::recovery::tests::an_exited_instance_keeps_its_outcome_while_pending_collection_is_rechecked_until_recorded_settled"
+  ],
+  "timeoutMs": 300000,
+  "environment": "macOS arm64; synthetic tempfile AppDataArea / Workspace / execution cache only; built supervisor; no GUI/default app data or real credentials; CARGO_TARGET_DIR=<ticket worktree>/target"
+}

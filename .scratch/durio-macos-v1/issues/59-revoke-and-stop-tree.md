@@ -4,15 +4,15 @@ ID: 59
 Type: task
 Status: ready-for-agent
 State: open
-Assignee: P1 协调者与票 59 修复 implementer（codex/p1-fix-59-sweep；本轮 Gateway：codex/p1-fix-gateway-collection）
+Assignee: P1 协调者与票 59 修复 implementer（codex/p1-fix-59-remaining；既有修复分支见交付记录）
 Blocked by: 57
 Parent: 47
 Stage: P1
 GitHub: none
 GitHub last known: not-created
-Sync: pending（同步原关闭记录、收束修复与整合检查；保持 open）
-Updated: 2026-11-06（收束修复已本地整合，保持 open，待协调者核对）
-Implementation commits: a3c82d38, 63d9c8a5, 7164ee38；修复 8187b0ac；Gateway 与共享调用者修复 e1c985de；合并 c8280db7（并入 codex/p1-remaining 408f7630，含票 58 交叉修复）；记录见最后一个 docs 提交
+Sync: pending（追加剩余归属覆盖与阴性自检修复；保持 open）
+Updated: 2026-11-06（剩余归属覆盖与阴性自检修复已本地提交，保持 open，待独立整合）
+Implementation commits: a3c82d38, 63d9c8a5, 7164ee38；修复 8187b0ac；Gateway 与共享调用者修复 e1c985de；合并 c8280db7（并入 codex/p1-remaining 408f7630，含票 58 交叉修复）；记录见最后一个 docs 提交；剩余覆盖与阴性自检修复 cd2aa44
 
 父规格：[47：P1 创建并运行](47-p1-create-and-run.md)。沿用其已确认范围、领域契约、验证规则与授权边界；编号为本地编号。
 
@@ -151,3 +151,29 @@ README 限制里「停止后暂停记录保持到 Run 结束、界面仍显示�
 - 2026-11-06：首个完整 hook 有一次服务启动结果非 exit 0，但原断言未保存 start 具体值；带完整状态／输出的定向与 725 项并发范围均得到 Exited 0、实际 ready，历史原因仍未定。terminate 共享调用审计另确认监督器两处提前回收；cleanup 自然 exit 7 的正式 RED 得到 Unconfirmed(NotFound)，修正后及两个 caller 的回退变异均通过核对。原失败和诊断均在本轮交付目录，保持 open，不据复跑追认失败已解释。
 
 - 2026-11-06：Gateway 独立代码提交 `e1c985dee03639f87eac8db78f701918eaaa7574`，正常第二次 pre-commit 的 pnpm check PASS（desktop 712/0/16 ignored、platform lib 32/0、supervisor native 28/0）。提交树与被检暂存树一致；9 份有效手工比较、最终 CRAP 最高7.1及 dryer 无候选；hook 后 cwd／命令路径孤儿清单均空。原服务首次启动失败仍未定，保持 open；票62未提交测试未纳入此结论，票72整合须接非回收等待。
+
+- 2026-11-06：72 完成独立整合核对后，从 `ba1c29bf` 在 `codex/p1-fix-59-remaining` 创建独立树，fresh implementer 继续 run_manager／supervisor 剩余位点和旧存活／无效结果的精确对账。已适用的两轮收束修复与 72 检查复用。禁止危险 fork 变异夹具和组信号清理，完整关闭待后续整合核对。
+
+## Remaining ownership coverage（2026-11-06，保持 open，待独立整合）
+
+分支 `codex/p1-fix-59-remaining`，基线 `ba1c29bf12844447f220ae22a6a67538f1574988`（含最新 72），代码提交 `cd2aa4493e594f78d90a2025cb2042a8fcd111cb`。只写本票、本交付目录及必要源码；完整[结果](../deliveries/59-revoke-and-stop-tree/remaining-2026-11-06/RESULT.md)、[逐点表](../deliveries/59-revoke-and-stop-tree/remaining-2026-11-06/remaining-points.md)、[行动日志](../deliveries/59-revoke-and-stop-tree/remaining-2026-11-06/LOG.md)与原始回执保留。
+
+新增实际缺陷：59 将退出改为 Option 后，`supervisor::refused` 的 `None != Some(Code0)` 会让缺失实际退出的阴性自检通过。既有 each_probe 先取得有效 RED，再要求明确 `Some(exit)`；Code0 拒绝，非零 Code／明确 Signal 保持原有语义，None 拒绝，canary 检查不变。回退 guard 的 canonical compare KILLED。此共享自检也服务票 55，整合时同步影响；没有新迁移或协议／共享接口变更。
+
+| 验收项                         | 本轮补测与复用范围                                                                                                                                                                       |
+| ------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1 停止／撤销与最终派发一致     | 真实 stop_run 入口在冻结 Provider 宽限时必须立即交出 Stop；两个 Run 的命令互不误停，批准撤销既有真实入口补测有效 K；原最终派发／中继两种顺序证据复用                                     |
+| 2 协作／强制与实际退出分别记录 | 有效宽限内保留监督器协议回报，迟迟不答复的监督器按安全网上限关闭；两个旧时间加法“等价”存活均被有效 K 推翻。真实 OS 退出／后代收束复用既有有限进程证据与本次正常 hook                     |
+| 3 声明范围真实状态             | 自有有限 sleep 组在 Pending 时只读观察，未自然退出前不释放；不从组长退出或 socket 结束推断整组成功；平台源码与最终 8187b0ac 逐字节相同                                                   |
+| 4 未决保持占用与真实视图       | Pending 阻止后续 Workspace 写入，真实组自然消失才释放；空／非空 running 的 force 事实保留。无 Change Batch 的只读入口独立验证收束刷新原 Run，不被批次自身通知掩盖                        |
+| 5 真实入口、迟到与缺口         | 有限协议夹具经 RunManager／真实 Pi＋假上游入口，含宽限内迟到回报、只读通知及取消握手；原始握手／迟到／缺口／孤儿 writer 用例在正常 hook 通过。没有把模拟协议退出称为新的实际 OS 退出证据 |
+
+精确归属为本票 RM19＋host supervisor6 共25点：22 canonical K、2审批元组互换编译 INVALID、1规则版本占位等价 S。该 S 只经按规则身份、忽略版本的 source_key 消费，0/1 不影响权限／持久记录／通知。58 的两个旧 RM 遗漏点也有效 K，只有本目录记录，不改58 tracker或产品行为。旧四存活及 relay timeout 的后续有效 K、Gateway 两个 pattern 编译 INVALID、既有10＋9手工 K均复用，不重写历史。
+
+最终恢复7测 PASS；当前实际 test harness 单独插桩的 refused 覆盖100%、CRAP4.0，dryer0.8无候选。正常 pre-commit 的 pnpm check PASS：desktop757／0／18ignored、platform lib32／0、supervisor native28／0，其余workspace零失败；被检暂存树与实际代码提交树一致。hook后本树cwd／命令路径PPID1清单为空，无清理信号。
+
+首轮预算元数据不一致的 INVALID、首存活、两次坐标安全停机、误删一元否定的编译 INVALID、首次多target指标命令失败与所有原输出都保留。安全网首个时间点的额外 compare 因工具只解析首个 panic 而 INVALID；主测试的用户可观察断言实际也失败，完整说明在交付结果，不把额外 INVALID 计作 K。
+
+未开原生 GUI、未访问默认宿主数据区，未调用真实模型／Keychain／签名／TCC；未推送、未合主线、未写GitHub、未加虚假coauthor。既有进程组外setsid范围限制保留。无新增待授权动作；State保持open，Assignee保留，整票接受与关闭交独立merger／协调者。
+
+- 2026-11-06：fresh 独立 merger 将 integration `2c413e4304068066192eb3e117cd327b1c0e883a` 合入本票候选 `77ee1c939981503e3dd5d5f1503a5ea6034825fe`，仅保留两边记录解决本票文本冲突，产品无冲突。合并提交 `cefdc7b4b69d026311b214eaac8a34a1fe5edf63`；当前 72 项定向检查及正常 hook 的 pnpm check PASS（desktop 764／0／18 ignored，platform lib 32／0，supervisor native 28／0）。原 59 目录 1440 件字节不变，64 个旧点按 39＋25 精确对齐；完整[独立整合结果](../deliveries/59-revoke-and-stop-tree/checks/merge-remaining-20261106-1/RESULT.md)保留所有原比较、首失败与限制。State 保持 open，接受与关闭仍交协调者；71 候选两次既有测试首失败的独立修复不纳入本次修改。

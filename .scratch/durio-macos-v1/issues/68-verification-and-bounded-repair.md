@@ -3,8 +3,7 @@
 ID: 68
 Type: task
 Status: ready-for-agent
-State: closed
-Resolution: completed（协调者在集成分支核对通过后本地关闭；属本轮授权的技术交付，不代表 P1 用户验收）
+State: open
 Assignee: none
 Blocked by: 63, 67
 Implementation commits: cfac6631（实现）、2f4ebc90（变异整改的边界断言）；记录与证据另以 docs 提交
@@ -12,8 +11,8 @@ Parent: 47
 Stage: P1
 GitHub: none
 GitHub last known: not-created
-Sync: pending（仅本地发布；恢复后按真实映射同步正文、父子及阻塞关系）
-Updated: 2026-11-05（协调者整合核对通过，本地关闭）
+Sync: pending（同步原关闭记录、本次核对及重开状态）
+Updated: 2026-11-06（定向核对后重开）
 
 父规格：[47：P1 创建并运行](47-p1-create-and-run.md)。沿用其已确认范围、领域契约、验证规则与授权边界；编号为本地编号。
 
@@ -98,3 +97,5 @@ RED／green：`checks/red-host`（16 个预期失败，均为断言失败或桩�
 - 2026-11-04：实施交付（本地提交 `cfac6631`、`2f4ebc90`，未推送、未写 GitHub）；记录见 Delivery record。State 保持 open，待协调者整合核对。
 - 2026-11-05：整合（merger）：合并提交 `4b9e56ba` 把 `codex/p1-remaining`（`f6a725e4`，含 setup CRAP 修复）并入本票；`main.rs` 只在 use 行冲突，保留本票三条决定命令与集成分支的 `Register`，`setup` 取集成分支版本（圈复杂度 2）；本票迁移为 `MIGRATIONS` 第 27 条（最后一条），前 26 条与集成分支逐字一致。合并前定向检查与提交 hook（`pnpm check` PASS，`cargo test -p durio-desktop` 607 passed／14 ignored）输出见 `deliveries/68-verification-and-bounded-repair/checks/merge-1/`。未推送、未写 GitHub。
 - 2026-11-05：协调者整合核对通过，本地 closed／completed，清除认领；见 Closeout record。
+
+- 2026-11-06：协调者定向核对后重开，原 Closeout 保留。需求确认后的计划条目仍显示未验证。候选 `c7ec88d0` 的具体证据和修复边界见 `deliveries/p1-coordinator/review-preflight-2026-11-06/README.md`。待 fresh implementer 修复、独立 merger 整合核对后再关闭。
