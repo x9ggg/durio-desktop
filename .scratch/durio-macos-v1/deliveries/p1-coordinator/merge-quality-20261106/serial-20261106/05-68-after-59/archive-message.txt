@@ -1,0 +1,5 @@
+docs: archive verified requirement view integration
+
+Bind the normal merge hook to its exact staged and commit tree, preserve
+all source and prior failure evidence, and record byte-applicable reuse.
+Keep ticket 68 open and all root tracker states for coordinator closeout.

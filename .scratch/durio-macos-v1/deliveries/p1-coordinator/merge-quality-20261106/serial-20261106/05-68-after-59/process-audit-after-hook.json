@@ -1,0 +1,10 @@
+{
+  "recordedAt": "2026-11-06T10:33:58.183429+00:00",
+  "scope": "/Users/nineofour/.codex/worktrees/durio-p1-fix-68-requirement-view/Durio-desktop",
+  "filter": "PPID=1 processes whose open cwd is this worktree or a child directory",
+  "psPpidOneCandidates": 934,
+  "lsofExitCode": 1,
+  "ownCwdPpidOneProcesses": [],
+  "signalsSent": false,
+  "limitation": "Read-only cwd-scoped audit; does not claim global process ownership."
+}
