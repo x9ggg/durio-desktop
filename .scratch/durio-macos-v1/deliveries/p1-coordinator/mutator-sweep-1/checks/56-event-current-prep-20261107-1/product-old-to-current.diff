@@ -1,0 +1,1817 @@
+diff --git a/apps/desktop/src-tauri/src/buffers/frontend-owner.fixture.ts b/apps/desktop/src-tauri/src/buffers/frontend-owner.fixture.ts
+index 17ebbdc2..2dadc221 100644
+--- a/apps/desktop/src-tauri/src/buffers/frontend-owner.fixture.ts
++++ b/apps/desktop/src-tauri/src/buffers/frontend-owner.fixture.ts
+@@ -28,16 +28,21 @@ const editor = followEditor(
+     state = next;
+   },
+ );
+-const snapshot = (text: string) => ({ text, revision: 2, eol: 'lf' as const });
++const snapshot = (key: string, text: string) => ({
++  generation: state.tabs.find((t) => t.key === key)!.generation,
++  text,
++  revision: 2,
++  eol: 'lf' as const,
++});
+ await editor.attach(input.workspaceId);
+ for (const file of input.files) {
+   await editor.open(file.path);
+   editor.loaded(file.target, state.tabs.find((t) => t.key === file.target)!.generation, { revision: 1, eol: 'lf' });
+-  editor.edited(file.target, 2, 'lf');
+-  await editor.persist(file.target, snapshot('first edit\n'));
++  editor.edited(file.target, state.tabs.find((t) => t.key === file.target)!.generation, { revision: 2, eol: 'lf' });
++  await editor.persist(file.target, snapshot(file.target, 'first edit\n'));
+ }
+ await editor.attach(input.otherId);
+-await editor.persist(input.files[0]!.target, snapshot('latest edit\n'));
++await editor.persist(input.files[0]!.target, snapshot(input.files[0]!.target, 'latest edit\n'));
+ editor.close(input.files[1]!.target);
+-await editor.resolveClose('discard', snapshot('discarded edit\n'));
++await editor.resolveClose('discard', snapshot(input.files[1]!.target, 'discarded edit\n'));
+ console.log(JSON.stringify(commands));
+diff --git a/apps/desktop/src/bufferView.test.ts b/apps/desktop/src/bufferView.test.ts
+index def3f804..9995353c 100644
+--- a/apps/desktop/src/bufferView.test.ts
++++ b/apps/desktop/src/bufferView.test.ts
+@@ -24,6 +24,7 @@ import {
+   noticeView,
+   externalView,
+   followEditor,
++  modelPlan,
+   hostGateView,
+   isDirty,
+   recoveryView,
+@@ -54,7 +55,6 @@ const file = (target: string, version = v('aaa'), body = 'a\n'): OpenedFile => (
+   version,
+   content: text(body),
+ });
+-const snap = (body: string, revision = 2): Snapshot => ({ text: body, revision, eol: 'lf' });
+ const present = (version: FileVersion): DiskState => ({ state: 'present', version });
+ 
+ function deferred<T>() {
+@@ -163,8 +163,14 @@ function bench() {
+     editor.loaded(f.target, tab(f.target).generation, { revision: 1, eol: 'lf' });
+   };
+   /** 在 f 的缓冲上编辑一次（修订号 2）。 */
+-  const edit = (key: string) => editor.edited(key, 2, 'lf');
+-  return { editor, disk, files, calls, results, last, tab, load, edit };
++  const edit = (key: string) => editor.edited(key, tab(key).generation, { revision: 2, eol: 'lf' });
++  const snapshot = (key: string, text: string, revision = 2): Snapshot => ({
++    generation: last().tabs.find((t) => t.key === key)?.generation ?? -1,
++    text,
++    revision,
++    eol: 'lf',
++  });
++  return { snapshot, editor, disk, files, calls, results, last, tab, load, edit };
+ }
+ 
+ async function attached(b = bench()) {
+@@ -172,15 +178,123 @@ async function attached(b = bench()) {
+   return b;
+ }
+ 
++for (const owner of ['w1', 'w2']) {
++  test(`coalesced same-path reopen replaces the previous model for ${owner}`, async () => {
++    const b = await attached();
++    await b.load(file('/shared/a.ts', v('old'), 'OLD_MODEL_TEXT\n'));
++    const existing = new Map([[b.tab('/shared/a.ts').key, b.tab('/shared/a.ts').generation]]);
++    b.editor.close('/shared/a.ts');
++    await b.editor.attach(owner);
++    b.files.set('/shared/a.ts', file('/shared/a.ts', v('fresh'), 'FRESH_OPEN_TEXT\n'));
++    await b.editor.open('/shared/a.ts');
++    const plan = modelPlan(b.last().tabs, existing, []);
++    assert.deepEqual(
++      plan.create.map((model) => model.text),
++      ['FRESH_OPEN_TEXT\n'],
++      'the reopened file must replace the prior model even if render skipped the closed state',
++    );
++    assert.deepEqual(plan.dispose, ['/shared/a.ts']);
++  });
++}
++
++for (const pause of ['drop', 'check'] as const) {
++  test(`a save waiting for ${pause} cannot approve a same-owner reopened buffer`, async () => {
++    const b = await attached();
++    await b.load(file('/ws/a.ts'));
++    b.edit('/ws/a.ts');
++    await b.editor.persist('/ws/a.ts', b.snapshot('/ws/a.ts', 'earlier\n'));
++    const entered = deferred<void>();
++    const resume = deferred<void>();
++    const wait = async () => {
++      entered.resolve();
++      await resume.promise;
++    };
++    if (pause === 'drop') b.results.drop = wait;
++    else
++      b.results.check = async (states) => {
++        await wait();
++        return states;
++      };
++    b.editor.askSend();
++    const choosing = b.editor.resolveSend('save', (key) => b.snapshot(key, 'earlier\n'));
++    const started = await Promise.race([entered.promise.then(() => true), choosing.then(() => false)]);
++    assert.equal(started, true, 'the choice must reach the real saved-buffer wait before reopening');
++    b.editor.close('/ws/a.ts');
++    await b.load(file('/ws/a.ts', v('fresh'), 'fresh\n'));
++    b.edit('/ws/a.ts');
++    resume.resolve();
++    assert.equal(await choosing, false, 'the pending save cannot authorize sending a newly reopened buffer');
++    assert.equal(isDirty(b.tab('/ws/a.ts')), true, 'the new edit remains unsaved');
++  });
++}
++
++test('restoring a draft after close replaces the old model and ignores its late loaded report', async () => {
++  const b = await attached();
++  await b.load(file('/shared/a.ts', v('old'), 'OLD_MODEL_TEXT\n'));
++  const old = b.tab('/shared/a.ts');
++  b.editor.close(old.key);
++  await b.editor.attach('w2');
++  b.results.recover = async () => [
++    {
++      path: old.key,
++      target: old.key,
++      savedAt: 1,
++      content: { state: 'intact', file: file(old.key, v('restored'), 'RECOVERED_DRAFT\n') },
++      disk: present(v('restored')),
++    },
++  ];
++  await b.editor.attach('w1');
++  const plan = modelPlan(b.last().tabs, new Map([[old.key, old.generation]]), []);
++  assert.deepEqual(
++    plan.create.map((model) => model.text),
++    ['RECOVERED_DRAFT\n'],
++  );
++  b.editor.loaded(old.key, old.generation, { revision: 99, eol: 'crlf' });
++  assert.equal(
++    b.tab(old.key).current,
++    undefined,
++    'a late old-model loaded report cannot initialize the restored draft',
++  );
++  assert.equal(isDirty(b.tab(old.key)), true, 'recovery remains unsaved before the new model reports');
++});
++
++test('saving still succeeds when its own disk check reloads the saved buffer', async () => {
++  const b = await attached();
++  await b.load(file('/ws/a.ts'));
++  b.edit('/ws/a.ts');
++  b.files.set('/ws/a.ts', file('/ws/a.ts', v('after-save'), 'after save\r\n'));
++  assert.equal(await b.editor.save('/ws/a.ts', b.snapshot('/ws/a.ts', 'mine\n')), true);
++  const { content } = b.tab('/ws/a.ts').file;
++  assert.equal(content.kind === 'text' && content.text, 'after save\r\n');
++});
++
++test('renaming onto a recently closed path replaces the old destination model', async () => {
++  const b = await attached();
++  await b.load(file('/ws/a.ts', v('a'), 'RENAMED_TEXT\n'));
++  await b.load(file('/ws/b.ts', v('b'), 'OLD_DESTINATION_TEXT\n'));
++  const existing = new Map(b.last().tabs.map((tab) => [tab.key, tab.generation]));
++  b.editor.close('/ws/b.ts');
++  b.files.set('/ws/b.ts', file('/ws/b.ts', v('a'), 'RENAMED_TEXT\n'));
++  await b.editor.moved({ from: '/ws/a.ts', to: '/ws/b.ts', fromPath: 'a.ts', toPath: 'b.ts' }, (key) =>
++    b.snapshot(key, 'RENAMED_TEXT\n', 1),
++  );
++  const plan = modelPlan(b.last().tabs, existing, []);
++  assert.deepEqual(
++    plan.create.map((model) => model.text),
++    ['RENAMED_TEXT\n'],
++  );
++  assert.deepEqual(plan.dispose, ['/ws/a.ts', '/ws/b.ts']);
++});
++
+ test('switching Workspace keeps the original owner when persisting and discarding an existing buffer', async () => {
+   const b = await attached();
+   await b.load(file('/ws/a.ts'));
+   b.edit('/ws/a.ts');
+-  await b.editor.persist('/ws/a.ts', snap('mine\n'));
++  await b.editor.persist('/ws/a.ts', b.snapshot('/ws/a.ts', 'mine\n'));
+   await b.editor.attach('w2');
+-  await b.editor.persist('/ws/a.ts', snap('mine\n'));
++  await b.editor.persist('/ws/a.ts', b.snapshot('/ws/a.ts', 'mine\n'));
+   b.editor.close('/ws/a.ts');
+-  await b.editor.resolveClose('discard', snap('mine\n'));
++  await b.editor.resolveClose('discard', b.snapshot(b.last().closing ?? '', 'mine\n'));
+   assert.deepEqual(
+     { putOwner: b.calls.puts.at(-1)?.workspaceId, dropOwners: b.calls.dropOwners, drops: b.calls.drops },
+     { putOwner: 'w1', dropOwners: ['w1'], drops: ['/ws/a.ts'] },
+@@ -195,9 +309,9 @@ test('a late draft acknowledgement cannot mark a new buffer at the same path as
+     b.edit('/shared/a.ts');
+     const written = deferred<void>();
+     b.results.put = () => written.promise;
+-    const persisting = b.editor.persist('/shared/a.ts', snap('old owner\n'));
++    const persisting = b.editor.persist('/shared/a.ts', b.snapshot('/shared/a.ts', 'old owner\n'));
+     b.editor.close('/shared/a.ts');
+-    await b.editor.resolveClose('discard', snap('old owner\n'));
++    await b.editor.resolveClose('discard', b.snapshot(b.last().closing ?? '', 'old owner\n'));
+     await b.editor.attach(workspaceId);
+     await b.load(file('/shared/a.ts'));
+     written.resolve();
+@@ -212,16 +326,16 @@ test('a late save cannot change the base or delete the draft of a new Workspace
+   const b = await attached();
+   await b.load(file('/shared/a.ts'));
+   b.edit('/shared/a.ts');
+-  await b.editor.persist('/shared/a.ts', snap('old owner\n'));
++  await b.editor.persist('/shared/a.ts', b.snapshot('/shared/a.ts', 'old owner\n'));
+   const written = deferred<SaveOutcome>();
+   b.results.save = () => written.promise;
+-  const saving = b.editor.save('/shared/a.ts', snap('old owner\n'));
++  const saving = b.editor.save('/shared/a.ts', b.snapshot('/shared/a.ts', 'old owner\n'));
+   b.editor.close('/shared/a.ts');
+-  await b.editor.resolveClose('discard', snap('old owner\n'));
++  await b.editor.resolveClose('discard', b.snapshot(b.last().closing ?? '', 'old owner\n'));
+   await b.editor.attach('w2');
+   await b.load(file('/shared/a.ts', v('new-base')));
+   b.edit('/shared/a.ts');
+-  await b.editor.persist('/shared/a.ts', snap('new owner\n'));
++  await b.editor.persist('/shared/a.ts', b.snapshot('/shared/a.ts', 'new owner\n'));
+   written.resolve({ outcome: 'saved', version: v('old-save-result') });
+   await saving;
+   assert.deepEqual(b.tab('/shared/a.ts').base, v('new-base'), 'a stale save must not replace the new buffer base');
+@@ -233,11 +347,11 @@ test('a save-as completion after changing Workspace keeps the original buffer an
+   const b = await attached();
+   await b.load(file('/ws/a.ts'));
+   b.edit('/ws/a.ts');
+-  await b.editor.persist('/ws/a.ts', snap('mine\n'));
++  await b.editor.persist('/ws/a.ts', b.snapshot('/ws/a.ts', 'mine\n'));
+   const written = deferred<SaveAsOutcome>();
+   b.results.saveAs = () => written.promise;
+   b.editor.startSaveAs('/ws/a.ts');
+-  const saving = b.editor.saveAs('copy.ts', snap('mine\n'));
++  const saving = b.editor.saveAs('copy.ts', b.snapshot(b.last().savingAs?.key ?? '', 'mine\n'));
+   await b.editor.attach('w2');
+   await b.editor.attach('w1');
+   written.resolve({ outcome: 'saved', file: file('/ws/copy.ts', v('copy'), 'mine\n') });
+@@ -256,13 +370,13 @@ test('new edits made while save as is pending keep their original buffer and rec
+   const b = await attached();
+   await b.load(file('/ws/a.ts'));
+   b.edit('/ws/a.ts');
+-  await b.editor.persist('/ws/a.ts', snap('earlier contents\n'));
++  await b.editor.persist('/ws/a.ts', b.snapshot('/ws/a.ts', 'earlier contents\n'));
+   const written = deferred<SaveAsOutcome>();
+   b.results.saveAs = () => written.promise;
+   b.editor.startSaveAs('/ws/a.ts');
+-  const saving = b.editor.saveAs('copy.ts', snap('earlier contents\n'));
+-  b.editor.edited('/ws/a.ts', 3, 'crlf');
+-  await b.editor.persist('/ws/a.ts', { text: 'new contents\r\n', eol: 'crlf', revision: 3 });
++  const saving = b.editor.saveAs('copy.ts', b.snapshot(b.last().savingAs?.key ?? '', 'earlier contents\n'));
++  b.editor.edited('/ws/a.ts', b.tab('/ws/a.ts').generation, { revision: 3, eol: 'crlf' });
++  await b.editor.persist('/ws/a.ts', { ...b.snapshot('/ws/a.ts', 'new contents\r\n', 3), eol: 'crlf' });
+   written.resolve({ outcome: 'saved', file: file('/ws/copy.ts', v('copy'), 'earlier contents\n') });
+   await saving;
+   assert.deepEqual(
+@@ -280,7 +394,7 @@ test('save as into the selected Workspace captures its owner before deleting the
+   const b = await attached();
+   await b.load(file('/ws/a.ts'));
+   b.edit('/ws/a.ts');
+-  await b.editor.persist('/ws/a.ts', snap('mine\n'));
++  await b.editor.persist('/ws/a.ts', b.snapshot('/ws/a.ts', 'mine\n'));
+   await b.editor.attach('w2');
+   const started = deferred<void>();
+   const dropped = deferred<void>();
+@@ -289,14 +403,18 @@ test('save as into the selected Workspace captures its owner before deleting the
+     return dropped.promise;
+   };
+   b.editor.startSaveAs('/ws/a.ts');
+-  const saving = b.editor.saveAs('copy.ts', snap('mine\n'));
+-  await started.promise;
++  const saving = b.editor.saveAs('copy.ts', b.snapshot(b.last().savingAs?.key ?? '', 'mine\n'));
++  assert.equal(
++    await Promise.race([started.promise.then(() => true), saving.then(() => false)]),
++    true,
++    'save as must reach the real old-draft deletion before changing selection',
++  );
+   await b.editor.attach('w3');
+   dropped.resolve();
+   await saving;
+   b.editor.loaded('/ws/copy.ts', b.tab('/ws/copy.ts').generation, { revision: 1, eol: 'lf' });
+   b.edit('/ws/copy.ts');
+-  await b.editor.persist('/ws/copy.ts', snap('new edit\n'));
++  await b.editor.persist('/ws/copy.ts', b.snapshot('/ws/copy.ts', 'new edit\n'));
+   assert.deepEqual(b.calls.dropOwners, ['w1']);
+   assert.equal(
+     b.calls.puts.at(-1)?.workspaceId,
+@@ -368,7 +486,7 @@ test('a file deleted on disk keeps its tab and content, and can be recreated or
+   assert.equal(tabsView(b.last())[0]!.mark, '已在磁盘删除');
+   assert.deepEqual(externalView(b.tab('/ws/a.ts'))!.actions, ['recreate', 'saveAs']);
+ 
+-  await b.editor.recreate('/ws/a.ts', snap('a\n', 1));
++  await b.editor.recreate('/ws/a.ts', b.snapshot('/ws/a.ts', 'a\n', 1));
+ 
+   assert.deepEqual(b.calls.saveAs[0], {
+     path: '/ws/a.ts',
+@@ -427,7 +545,7 @@ test('a check answered while the tab is saving is not applied, and the tab is ch
+   b.edit('/ws/a.ts');
+   let finish!: (o: SaveOutcome) => void;
+   b.results.save = () => new Promise<SaveOutcome>((resolve) => (finish = resolve));
+-  const pending = b.editor.save('/ws/a.ts', snap('mine\n'));
++  const pending = b.editor.save('/ws/a.ts', b.snapshot('/ws/a.ts', 'mine\n'));
+   b.disk.set('/ws/a.ts', present(v('mine')));
+ 
+   const before = b.calls.checks.length;
+@@ -459,7 +577,7 @@ test('compare reads the disk version for a side-by-side view; overwriting uses t
+   assert.deepEqual(b.calls.asText, [false, false], 'the disk version is read as it is, not forced to text');
+   assert.equal(b.last().opening, false);
+   b.disk.set('/ws/a.ts', present(v('saved:mine\n')));
+-  await b.editor.overwrite('/ws/a.ts', snap('mine\n'));
++  await b.editor.overwrite('/ws/a.ts', b.snapshot('/ws/a.ts', 'mine\n'));
+ 
+   assert.equal(b.calls.saves[0]!.base, 'bbb', 'the overwrite is based on the compared disk version');
+   assert.equal(b.tab('/ws/a.ts').external, undefined);
+@@ -470,7 +588,7 @@ test('replacing with the disk version reloads the tab and forgets its draft', as
+   const b = await attached();
+   await b.load(file('/ws/a.ts'));
+   b.edit('/ws/a.ts');
+-  await b.editor.persist('/ws/a.ts', snap('mine\n'));
++  await b.editor.persist('/ws/a.ts', b.snapshot('/ws/a.ts', 'mine\n'));
+   b.files.set('/ws/a.ts', file('/ws/a.ts', v('bbb'), 'theirs\n'));
+ 
+   await b.editor.reload('/ws/a.ts');
+@@ -486,7 +604,7 @@ test('save as never overwrites: an existing target is reported and the tab is un
+   b.results.saveAs = () => ({ outcome: 'exists', path: '/ws/b.ts' });
+ 
+   b.editor.startSaveAs('/ws/a.ts');
+-  await b.editor.saveAs('b.ts', snap('mine\n'));
++  await b.editor.saveAs('b.ts', b.snapshot(b.last().savingAs?.key ?? '', 'mine\n'));
+ 
+   assert.match(b.last().savingAs!.problem!, /已存在.*没有覆盖/);
+   assert.equal(isDirty(b.tab('/ws/a.ts')), true);
+@@ -496,10 +614,10 @@ test('save as moves the buffer to the new file and leaves the original on disk a
+   const b = await attached();
+   await b.load(file('/ws/a.ts'));
+   b.edit('/ws/a.ts');
+-  await b.editor.persist('/ws/a.ts', snap('mine\n'));
++  await b.editor.persist('/ws/a.ts', b.snapshot('/ws/a.ts', 'mine\n'));
+ 
+   b.editor.startSaveAs('/ws/a.ts');
+-  await b.editor.saveAs('copy.ts', snap('mine\n'));
++  await b.editor.saveAs('copy.ts', b.snapshot(b.last().savingAs?.key ?? '', 'mine\n'));
+ 
+   assert.equal(b.calls.saveAs[0]!.path, 'copy.ts');
+   assert.equal(b.calls.saves.length, 0, 'the original file is not written');
+@@ -519,7 +637,7 @@ test('an unsaved buffer is kept as a draft with its base version, and the draft
+   await b.load(file('/ws/a.ts'));
+   b.edit('/ws/a.ts');
+ 
+-  await b.editor.persist('/ws/a.ts', snap('mine\n'));
++  await b.editor.persist('/ws/a.ts', b.snapshot('/ws/a.ts', 'mine\n'));
+   assert.deepEqual(b.calls.puts[0], {
+     workspaceId: 'w1',
+     path: '/ws/a.ts',
+@@ -530,21 +648,21 @@ test('an unsaved buffer is kept as a draft with its base version, and the draft
+     text: 'mine\n',
+   });
+ 
+-  await b.editor.save('/ws/a.ts', snap('mine\n'));
++  await b.editor.save('/ws/a.ts', b.snapshot('/ws/a.ts', 'mine\n'));
+   assert.deepEqual(b.calls.drops, ['/ws/a.ts']);
+ });
+ 
+ test('undoing back to the saved text drops the draft; a clean tab never writes one', async () => {
+   const b = await attached();
+   await b.load(file('/ws/a.ts'));
+-  await b.editor.persist('/ws/a.ts', snap('a\n', 1));
++  await b.editor.persist('/ws/a.ts', b.snapshot('/ws/a.ts', 'a\n', 1));
+   assert.deepEqual(b.calls.puts, []);
+   assert.deepEqual(b.calls.drops, [], 'nothing to drop yet');
+ 
+   b.edit('/ws/a.ts');
+-  await b.editor.persist('/ws/a.ts', snap('mine\n'));
+-  b.editor.edited('/ws/a.ts', 1, 'lf');
+-  await b.editor.persist('/ws/a.ts', snap('a\n', 1));
++  await b.editor.persist('/ws/a.ts', b.snapshot('/ws/a.ts', 'mine\n'));
++  b.editor.edited('/ws/a.ts', b.tab('/ws/a.ts').generation, { revision: 1, eol: 'lf' });
++  await b.editor.persist('/ws/a.ts', b.snapshot('/ws/a.ts', 'a\n', 1));
+ 
+   assert.deepEqual(b.calls.drops, ['/ws/a.ts']);
+ });
+@@ -557,7 +675,7 @@ test('a draft that cannot be kept is reported: the buffer would not survive a fo
+   await b.load(file('/ws/a.ts'));
+   b.edit('/ws/a.ts');
+ 
+-  await b.editor.persist('/ws/a.ts', snap('mine\n'));
++  await b.editor.persist('/ws/a.ts', b.snapshot('/ws/a.ts', 'mine\n'));
+ 
+   assert.match(b.last().notice!.text, /没能保存为草稿.*disk full/);
+ });
+@@ -641,7 +759,7 @@ test('after a forced exit, drafts come back as unsaved recovered tabs without wr
+   assert.equal(tabsView(b.last())[0]!.mark, '未保存的恢复内容');
+   assert.deepEqual([b.calls.saves, b.calls.saveAs], [[], []], 'nothing is written');
+   await b.editor.attach('w2');
+-  await b.editor.persist('/ws/same.ts', snap('edited after recovery\n'));
++  await b.editor.persist('/ws/same.ts', b.snapshot('/ws/same.ts', 'edited after recovery\n'));
+   assert.equal(
+     b.calls.puts.at(-1)?.workspaceId,
+     'w1',
+@@ -696,7 +814,7 @@ test('with unsaved buffers sending waits for a choice; cancelling records the de
+   assert.equal(b.editor.askSend(), false);
+   assert.deepEqual(sendGateView(b.last())!.files, [{ key: '/ws/a.ts', name: 'a.ts' }]);
+ 
+-  assert.equal(await b.editor.resolveSend('cancel', () => snap('mine\n')), false);
++  assert.equal(await b.editor.resolveSend('cancel', (key) => b.snapshot(key, 'mine\n')), false);
+   assert.deepEqual(b.calls.decisions[0], {
+     workspaceId: 'w1',
+     choice: 'cancel',
+@@ -713,7 +831,7 @@ test('using only the disk version sends, keeps the buffer and keeps saying the t
+   b.edit('/ws/a.ts');
+   b.editor.askSend();
+ 
+-  assert.equal(await b.editor.resolveSend('diskOnly', () => snap('mine\n')), true);
++  assert.equal(await b.editor.resolveSend('diskOnly', (key) => b.snapshot(key, 'mine\n')), true);
+ 
+   assert.equal(b.calls.decisions[0]!.choice, 'diskOnly');
+   assert.deepEqual(b.calls.saves, []);
+@@ -729,7 +847,7 @@ test('saving before sending saves every unsaved buffer under the recorded decisi
+   b.edit('/ws/b.ts');
+   b.editor.askSend();
+ 
+-  assert.equal(await b.editor.resolveSend('save', (key) => snap(`mine ${key}\n`)), true);
++  assert.equal(await b.editor.resolveSend('save', (key) => b.snapshot(key, `mine ${key}\n`)), true);
+ 
+   assert.deepEqual(
+     b.calls.saves.map((s) => [s.target, s.decision]),
+@@ -748,7 +866,7 @@ test('a save that fails before sending does not send and keeps the gate open wit
+   b.results.save = () => ({ outcome: 'conflict', conflict: { kind: 'changed', current: v('bbb') } });
+   b.editor.askSend();
+ 
+-  assert.equal(await b.editor.resolveSend('save', () => snap('mine\n')), false);
++  assert.equal(await b.editor.resolveSend('save', (key) => b.snapshot(key, 'mine\n')), false);
+ 
+   assert.match(b.last().sendGate!.problem!, /没有发送/);
+   assert.equal(isDirty(b.tab('/ws/a.ts')), true);
+@@ -763,7 +881,7 @@ test('a decision that cannot be recorded sends nothing and saves nothing', async
+   };
+   b.editor.askSend();
+ 
+-  assert.equal(await b.editor.resolveSend('save', () => snap('mine\n')), false);
++  assert.equal(await b.editor.resolveSend('save', (key) => b.snapshot(key, 'mine\n')), false);
+ 
+   assert.deepEqual(b.calls.saves, []);
+   assert.match(b.last().sendGate!.problem!, /store locked/);
+@@ -782,7 +900,7 @@ test('sending in a Workspace gates only its own buffers and records no other Wor
+     sendGateView(b.last())!.files.map((f) => f.key),
+     ['/other/b.ts'],
+   );
+-  await b.editor.resolveSend('diskOnly', () => snap('mine\n'));
++  await b.editor.resolveSend('diskOnly', (key) => b.snapshot(key, 'mine\n'));
+   assert.deepEqual(b.calls.decisions[0], {
+     workspaceId: 'w2',
+     choice: 'diskOnly',
+@@ -801,7 +919,7 @@ test('a send decision answered after changing Workspace neither saves old files
+   await b.editor.send(async () => {
+     sent.push('old task');
+   });
+-  const choosing = b.editor.resolveSend('save', () => snap('mine\n'));
++  const choosing = b.editor.resolveSend('save', (key) => b.snapshot(key, 'mine\n'));
+   await b.editor.attach('w2');
+   decision.resolve('old-decision');
+   assert.equal(await choosing, false);
+@@ -822,11 +940,11 @@ test('a send choice cannot approve a newly reopened buffer while an earlier file
+   await b.editor.send(async () => {
+     sent.push('task');
+   });
+-  const choosing = b.editor.resolveSend('save', () => snap('mine\n'));
++  const choosing = b.editor.resolveSend('save', (key) => b.snapshot(key, 'mine\n'));
+   // 决定登记完成且第一份保存已经交出，再替换其后的缓冲。
+   await new Promise<void>((resolve) => setImmediate(resolve));
+   b.editor.close('/ws/b.ts');
+-  await b.editor.resolveClose('discard', snap('mine\n'));
++  await b.editor.resolveClose('discard', b.snapshot(b.last().closing ?? '', 'mine\n'));
+   await b.load(file('/ws/b.ts'));
+   b.edit('/ws/b.ts');
+   written.resolve({ outcome: 'saved', version: v('saved') });
+@@ -873,12 +991,12 @@ test('save and continue saves under the request before answering; a failed save
+   b.editor.gateEvent(asked());
+   b.results.save = () => ({ outcome: 'conflict', conflict: { kind: 'deleted' } });
+ 
+-  await b.editor.resolveHostGate('save', () => snap('mine\n'));
++  await b.editor.resolveHostGate('save', (key) => b.snapshot(key, 'mine\n'));
+   assert.deepEqual(b.calls.answers, []);
+   assert.match(b.last().hostGate!.problem!, /没有保存/);
+ 
+   b.results.save = (request) => ({ outcome: 'saved', version: v(`saved:${request.text}`) });
+-  await b.editor.resolveHostGate('save', () => snap('mine\n'));
++  await b.editor.resolveHostGate('save', (key) => b.snapshot(key, 'mine\n'));
+   assert.equal(b.calls.saves.at(-1)!.decision, 'g1');
+   assert.deepEqual(b.calls.answers, [['g1', 'save']]);
+   assert.equal(b.last().hostGate, undefined);
+@@ -890,7 +1008,7 @@ test('discarding reloads the buffer from disk before answering; writing first ke
+   b.edit('/ws/a.ts');
+   b.editor.gateEvent(asked());
+ 
+-  await b.editor.resolveHostGate('discard', () => snap('mine\n'));
++  await b.editor.resolveHostGate('discard', (key) => b.snapshot(key, 'mine\n'));
+   assert.equal(isDirty(b.tab('/ws/a.ts')), false);
+   assert.deepEqual(b.calls.answers, [['g1', 'discard']]);
+ 
+@@ -898,7 +1016,7 @@ test('discarding reloads the buffer from disk before answering; writing first ke
+   b.editor.loaded('/ws/a.ts', b.tab('/ws/a.ts').generation, { revision: 1, eol: 'lf' });
+   b.edit('/ws/a.ts');
+   b.editor.gateEvent(asked());
+-  await b.editor.resolveHostGate('writeFirst', () => snap('mine\n'));
++  await b.editor.resolveHostGate('writeFirst', (key) => b.snapshot(key, 'mine\n'));
+   assert.deepEqual(b.calls.answers.at(-1), ['g1', 'writeFirst']);
+   assert.equal(isDirty(b.tab('/ws/a.ts')), true);
+ });
+@@ -912,13 +1030,13 @@ test('a host gate for one Workspace cannot save or discard a buffer owned by ano
+     kind: 'asked',
+     request: { id: 'g2', workspaceId: 'w2', runId: null, files: [{ target: '/shared/a.ts', base: 'aaa' }] },
+   });
+-  await b.editor.resolveHostGate('save', () => snap('mine\n'));
+-  await b.editor.resolveHostGate('discard', () => snap('mine\n'));
++  await b.editor.resolveHostGate('save', (key) => b.snapshot(key, 'mine\n'));
++  await b.editor.resolveHostGate('discard', (key) => b.snapshot(key, 'mine\n'));
+   b.editor.gateEvent({
+     kind: 'asked',
+     request: { id: 'g3', workspaceId: 'w2', runId: null, files: [{ target: '/other/missing.ts', base: 'aaa' }] },
+   });
+-  await b.editor.resolveHostGate('save', () => snap('mine\n'));
++  await b.editor.resolveHostGate('save', (key) => b.snapshot(key, 'mine\n'));
+   assert.deepEqual(b.calls.answers, [], 'without its owned buffer the host request must keep waiting');
+   assert.deepEqual(b.calls.saves, []);
+   assert.equal(isDirty(b.tab('/shared/a.ts')), true, 'another Workspace buffer must not be discarded');
+@@ -938,7 +1056,7 @@ test('changing Workspace during a host-gate save stops before saving another buf
+       { target: '/ws/b.ts', base: 'aaa' },
+     ]),
+   );
+-  const choosing = b.editor.resolveHostGate('save', () => snap('mine\n'));
++  const choosing = b.editor.resolveHostGate('save', (key) => b.snapshot(key, 'mine\n'));
+   await b.editor.attach('w2');
+   written.resolve({ outcome: 'saved', version: v('saved') });
+   await choosing;
+@@ -949,7 +1067,7 @@ test('changing Workspace during a host-gate save stops before saving another buf
+   );
+   assert.deepEqual(b.calls.answers, []);
+   assert.equal(isDirty(b.tab('/ws/b.ts')), true);
+-  await b.editor.resolveHostGate('discard', () => snap('mine\n'));
++  await b.editor.resolveHostGate('discard', (key) => b.snapshot(key, 'mine\n'));
+   assert.equal(isDirty(b.tab('/ws/b.ts')), true, 'the old request cannot discard while another Workspace is selected');
+ });
+ 
+@@ -962,16 +1080,21 @@ test('a disk check from an old Workspace cannot reload a new owner buffer at the
+   b.editor.close('/shared/a.ts');
+   await b.editor.attach('w2');
+   await b.load(file('/shared/a.ts'));
++  const freshGeneration = b.tab('/shared/a.ts').generation;
+   checked.resolve([present(v('old-workspace-change'))]);
+   await checking;
+-  assert.equal(b.tab('/shared/a.ts').generation, 1, 'an obsolete check must not replace the new owner model');
++  assert.equal(
++    b.tab('/shared/a.ts').generation,
++    freshGeneration,
++    'an obsolete check must not replace the new owner model',
++  );
+   assert.equal(b.calls.opens.length, 2);
+ });
+ 
+ test('a withdrawn host write closes its question', async () => {
+   const b = await attached();
+   b.editor.gateEvent({ kind: 'withdrawn', id: 'nothing-open' });
+-  await b.editor.resolveHostGate('save', () => snap('x'));
++  await b.editor.resolveHostGate('save', (key) => b.snapshot(key, 'x'));
+   assert.deepEqual(b.calls.answers, [], 'nothing to answer without a question');
+   b.editor.gateEvent(asked());
+   b.editor.gateEvent({ kind: 'withdrawn', id: 'another' });
+@@ -1003,11 +1126,11 @@ test('a task waiting at the gate is sent only after a choice that allows it', as
+ 
+   await b.editor.send(async () => void sent.push('task'));
+   assert.equal(sent.length, 0, 'nothing is sent while the gate is open');
+-  await b.editor.resolveSend('cancel', () => snap('mine\n'));
++  await b.editor.resolveSend('cancel', (key) => b.snapshot(key, 'mine\n'));
+   assert.equal(sent.length, 0);
+ 
+   await b.editor.send(async () => void sent.push('task'));
+-  await b.editor.resolveSend('diskOnly', () => snap('mine\n'));
++  await b.editor.resolveSend('diskOnly', (key) => b.snapshot(key, 'mine\n'));
+   assert.deepEqual(sent, ['task']);
+ 
+   const clean = await attached();
+@@ -1024,7 +1147,7 @@ test('the gate decision that let a task through is handed to the send, and none
+   const sent: (string | undefined)[] = [];
+ 
+   await b.editor.send(async (decision) => void sent.push(decision));
+-  await b.editor.resolveSend('diskOnly', () => snap('mine\n'));
++  await b.editor.resolveSend('diskOnly', (key) => b.snapshot(key, 'mine\n'));
+   assert.deepEqual(sent, ['d1'], 'the recorded decision goes with the turn it let through');
+ 
+   const clean = await attached();
+@@ -1059,7 +1182,7 @@ test('save as from the send gate is recorded as that choice for that file', asyn
+   b.editor.askSend();
+ 
+   await b.editor.gateSaveAs('/ws/a.ts');
+-  await b.editor.saveAs('copy.ts', snap('mine\n'));
++  await b.editor.saveAs('copy.ts', b.snapshot(b.last().savingAs?.key ?? '', 'mine\n'));
+ 
+   assert.deepEqual(b.calls.decisions[0], {
+     workspaceId: 'w1',
+@@ -1081,7 +1204,7 @@ test('every save-as outcome other than saved has its own message and keeps the b
+     b.edit('/ws/a.ts');
+     b.results.saveAs = () => outcome;
+     b.editor.startSaveAs('/ws/a.ts');
+-    await b.editor.saveAs('x', snap('mine\n'));
++    await b.editor.saveAs('x', b.snapshot(b.last().savingAs?.key ?? '', 'mine\n'));
+     assert.match(b.last().savingAs!.problem!, message);
+     assert.equal(isDirty(b.tab('/ws/a.ts')), true);
+   }
+@@ -1091,7 +1214,7 @@ test('every save-as outcome other than saved has its own message and keeps the b
+     throw new Error('ipc closed');
+   };
+   b.editor.startSaveAs('/ws/a.ts');
+-  await b.editor.saveAs('x', snap('a\n'));
++  await b.editor.saveAs('x', b.snapshot(b.last().savingAs?.key ?? '', 'a\n'));
+   assert.match(b.last().savingAs!.problem!, /无法联系宿主.*ipc closed/);
+   b.editor.cancelSaveAs();
+   assert.equal(b.last().savingAs, undefined);
+@@ -1153,7 +1276,7 @@ test('a recovered tab that is saved forgets its draft; duplicate and excess draf
+   assert.equal(b.last().tabs.length, 50, 'the tab limit holds for recovered tabs too');
+   assert.equal(b.last().active, '/ws/f0.ts');
+ 
+-  await b.editor.save('/ws/f0.ts', snap('mine\n'));
++  await b.editor.save('/ws/f0.ts', b.snapshot('/ws/f0.ts', 'mine\n'));
+   assert.deepEqual(b.calls.drops, ['/ws/f0.ts']);
+   assert.equal(b.tab('/ws/f0.ts').recovered, undefined);
+ });
+@@ -1176,18 +1299,18 @@ test('a check answer that arrives after the tab started saving or moved to a new
+   const checking = b.editor.fileEvent({ kind: 'changed', workspaceId: 'w1', paths: ['/ws/a.ts'] });
+   b.results.check = async (now) => now;
+   b.disk.set('/ws/a.ts', present(v('saved:mine\n')));
+-  await b.editor.save('/ws/a.ts', snap('mine\n'));
++  await b.editor.save('/ws/a.ts', b.snapshot('/ws/a.ts', 'mine\n'));
+   answer([present(v('stale'))]);
+   await checking;
+   assert.equal(b.tab('/ws/a.ts').external, undefined, 'the answer was about the old base');
+ 
+-  b.editor.edited('/ws/a.ts', 3, 'lf');
++  b.editor.edited('/ws/a.ts', b.tab('/ws/a.ts').generation, { revision: 3, eol: 'lf' });
+   assert.equal(isDirty(b.tab('/ws/a.ts')), true);
+   b.results.check = () => new Promise((resolve) => (answer = resolve));
+   const again = b.editor.fileEvent({ kind: 'changed', workspaceId: 'w1', paths: ['/ws/a.ts'] });
+   let finish!: (o: SaveOutcome) => void;
+   b.results.save = () => new Promise<SaveOutcome>((resolve) => (finish = resolve));
+-  const saving = b.editor.save('/ws/a.ts', snap('more\n'));
++  const saving = b.editor.save('/ws/a.ts', b.snapshot('/ws/a.ts', 'more\n'));
+   answer([present(v('stale'))]);
+   await again;
+   assert.equal(b.tab('/ws/a.ts').external, undefined, 'a tab being saved is not marked from an old check');
+@@ -1201,7 +1324,7 @@ test('drafts are only kept for editable tabs of the current workspace', async ()
+   const before = bench();
+   await before.load(file('/ws/a.ts'));
+   before.edit('/ws/a.ts');
+-  await before.editor.persist('/ws/a.ts', snap('mine\n'));
++  await before.editor.persist('/ws/a.ts', before.snapshot('/ws/a.ts', 'mine\n'));
+   assert.deepEqual(before.calls.puts, [], 'no workspace yet');
+ 
+   const b = await attached();
+@@ -1210,13 +1333,13 @@ test('drafts are only kept for editable tabs of the current workspace', async ()
+     content: { kind: 'text', text: 'x', encoding: null, eol: 'lf', mixedEol: false, readOnly: { kind: 'undecodable' } },
+   });
+   b.edit('/ws/ro.txt');
+-  await b.editor.persist('/ws/ro.txt', snap('mine\n'));
++  await b.editor.persist('/ws/ro.txt', b.snapshot('/ws/ro.txt', 'mine\n'));
+   assert.deepEqual(b.calls.puts, [], 'a read-only tab has no draft');
+ 
+   b.editor.startSaveAs('/ws/ro.txt');
+-  await b.editor.saveAs('copy.txt', snap('x'));
++  await b.editor.saveAs('copy.txt', b.snapshot(b.last().savingAs?.key ?? '', 'x'));
+   assert.deepEqual(b.calls.saveAs, [], 'content without a reliable encoding is not saved as a new file');
+-  await b.editor.recreate('/ws/missing.ts', snap('x'));
++  await b.editor.recreate('/ws/missing.ts', b.snapshot('/ws/missing.ts', 'x'));
+   assert.deepEqual(b.calls.saveAs, []);
+ });
+ 
+@@ -1231,7 +1354,7 @@ test('saving as the path of another open tab replaces that tab, and closes a com
+   await b.editor.compare('/ws/a.ts');
+ 
+   b.editor.startSaveAs('/ws/a.ts');
+-  await b.editor.saveAs('b.ts', snap('a\n', 1));
++  await b.editor.saveAs('b.ts', b.snapshot(b.last().savingAs?.key ?? '', 'a\n', 1));
+ 
+   assert.deepEqual(
+     b.last().tabs.map((t) => t.key),
+@@ -1320,15 +1443,16 @@ test('renaming in the tree moves open tabs to the new path and keeps unsaved buf
+   await b.load(file('/ws/dir/a.ts'));
+   await b.load(file('/ws/dir/b.ts', v('bbb'), 'b\n'));
+   await b.load(file('/ws/other.ts'));
++  const previousGeneration = b.tab('/ws/dir/b.ts').generation;
+   b.edit('/ws/dir/b.ts');
+-  await b.editor.persist('/ws/dir/b.ts', snap('mine\n'));
++  await b.editor.persist('/ws/dir/b.ts', b.snapshot('/ws/dir/b.ts', 'mine\n'));
+   b.editor.activate('/ws/dir/b.ts');
+   b.files.set('/ws/lib/a.ts', file('/ws/lib/a.ts'));
+   b.files.set('/ws/lib/b.ts', file('/ws/lib/b.ts', v('bbb'), 'b\n'));
+   await b.editor.attach('w2');
+ 
+   await b.editor.moved({ from: '/ws/dir', to: '/ws/lib', fromPath: 'dir', toPath: 'lib' }, (key) =>
+-    key === '/ws/dir/b.ts' ? snap('mine\n') : snap('not the disk text', 1),
++    key === '/ws/dir/b.ts' ? b.snapshot(key, 'mine\n') : b.snapshot(key, 'not the disk text', 1),
+   );
+ 
+   assert.deepEqual(
+@@ -1346,7 +1470,7 @@ test('renaming in the tree moves open tabs to the new path and keeps unsaved buf
+   b.editor.loaded('/ws/lib/a.ts', a.generation, { revision: 1, eol: 'lf' });
+   assert.equal(isDirty(b.tab('/ws/lib/a.ts')), false);
+   const moved = b.tab('/ws/lib/b.ts');
+-  assert.equal(moved.generation, 2, 'the model is rebuilt under the new name');
++  assert.notEqual(moved.generation, previousGeneration, 'the model is rebuilt under the new name');
+   assert.equal(moved.file.content.kind === 'text' && moved.file.content.text, 'mine\n');
+   b.editor.loaded('/ws/lib/b.ts', moved.generation, { revision: 1, eol: 'lf' });
+   assert.equal(isDirty(b.tab('/ws/lib/b.ts')), true, 'the carried buffer is still unsaved');
+@@ -1366,7 +1490,7 @@ test('renaming in the tree moves open tabs to the new path and keeps unsaved buf
+   );
+ 
+   await b.editor.attach('w1');
+-  await b.editor.save('/ws/lib/b.ts', snap('mine\n', 1));
++  await b.editor.save('/ws/lib/b.ts', b.snapshot('/ws/lib/b.ts', 'mine\n', 1));
+   assert.equal(isDirty(b.tab('/ws/lib/b.ts')), false, 'saving ends the carried state');
+ });
+ 
+@@ -1374,23 +1498,27 @@ test('a delayed rename redraft cannot persist an old snapshot into a new Workspa
+   const b = await attached();
+   await b.load(file('/ws/a.ts'));
+   b.edit('/ws/a.ts');
+-  await b.editor.persist('/ws/a.ts', snap('old buffer\n'));
++  await b.editor.persist('/ws/a.ts', b.snapshot('/ws/a.ts', 'old buffer\n'));
+   const started = deferred<void>();
+   const dropped = deferred<void>();
+   b.results.drop = () => {
+     started.resolve();
+     return dropped.promise;
+   };
+-  const moving = b.editor.moved({ from: '/ws/a.ts', to: '/ws/new.ts', fromPath: 'a.ts', toPath: 'new.ts' }, () =>
+-    snap('old buffer\n'),
++  const moving = b.editor.moved({ from: '/ws/a.ts', to: '/ws/new.ts', fromPath: 'a.ts', toPath: 'new.ts' }, (key) =>
++    b.snapshot(key, 'old buffer\n'),
++  );
++  assert.equal(
++    await Promise.race([started.promise.then(() => true), moving.then(() => false)]),
++    true,
++    'rename must reach the real old-draft deletion before replacing the destination buffer',
+   );
+-  await started.promise;
+   b.editor.close('/ws/new.ts');
+-  await b.editor.resolveClose('discard', snap('old buffer\n'));
++  await b.editor.resolveClose('discard', b.snapshot(b.last().closing ?? '', 'old buffer\n'));
+   await b.editor.attach('w2');
+   await b.load(file('/ws/new.ts'));
+   b.edit('/ws/new.ts');
+-  await b.editor.persist('/ws/new.ts', snap('new buffer\n'));
++  await b.editor.persist('/ws/new.ts', b.snapshot('/ws/new.ts', 'new buffer\n'));
+   dropped.resolve();
+   await moving;
+   assert.deepEqual(
+@@ -1405,7 +1533,7 @@ test('a rename elsewhere or of a sibling with a common prefix leaves tabs alone'
+   const b = await attached();
+   await b.load(file('/ws/dx/a.ts'));
+ 
+-  await b.editor.moved({ from: '/ws/d', to: '/ws/e', fromPath: 'd', toPath: 'e' }, () => snap('a\n', 1));
++  await b.editor.moved({ from: '/ws/d', to: '/ws/e', fromPath: 'd', toPath: 'e' }, (key) => b.snapshot(key, 'a\n', 1));
+ 
+   assert.deepEqual(
+     b.last().tabs.map((t) => t.key),
+diff --git a/apps/desktop/src/editorView.test.ts b/apps/desktop/src/editorView.test.ts
+index 0dbf1813..f29437e0 100644
+--- a/apps/desktop/src/editorView.test.ts
++++ b/apps/desktop/src/editorView.test.ts
+@@ -102,11 +102,15 @@ function host() {
+     const t = tab(f.target);
+     editor.loaded(f.target, t.generation, { revision: 1, eol: f.content.kind === 'text' ? f.content.eol : 'lf' });
+   };
+-  return { editor, opens, saves, states, last, tab, opened, saved, load };
++  const snapshot = (key: string, text: string, revision: number, eol: Snapshot['eol'] = 'lf'): Snapshot => ({
++    generation: last().tabs.find((t) => t.key === key)?.generation ?? -1,
++    text,
++    revision,
++    eol,
++  });
++  return { snapshot, editor, opens, saves, states, last, tab, opened, saved, load };
+ }
+ 
+-const snap = (text: string, revision: number, eol: Snapshot['eol'] = 'lf'): Snapshot => ({ text, revision, eol });
+-
+ test('an opened file becomes the active tab with the content the host read', async () => {
+   const h = host();
+   const f = file('/ws/src/a.ts');
+@@ -144,7 +148,7 @@ test('an open answered after leaving and returning to its Workspace does not rep
+ test('opening the same file again, even through another path, switches to its tab and keeps the buffer', async () => {
+   const h = host();
+   await h.load(file('/ws/a.ts'));
+-  h.editor.edited('/ws/a.ts', 2, 'lf');
++  h.editor.edited('/ws/a.ts', h.tab('/ws/a.ts').generation, { revision: 2, eol: 'lf' });
+   await h.load(file('/ws/b.ts'));
+ 
+   const again = h.editor.open('link-to-a.ts');
+@@ -186,20 +190,20 @@ test('a refused open leaves the tabs as they were and says why', async () => {
+ test('an edit makes the tab unsaved, undoing back to the saved revision or line ending makes it clean again', async () => {
+   const h = host();
+   await h.load(file('/ws/a.ts'));
+-  h.editor.edited('/ws/a.ts', 2, 'lf');
++  h.editor.edited('/ws/a.ts', h.tab('/ws/a.ts').generation, { revision: 2, eol: 'lf' });
+   assert.equal(isDirty(h.tab('/ws/a.ts')), true);
+-  h.editor.edited('/ws/a.ts', 1, 'lf');
++  h.editor.edited('/ws/a.ts', h.tab('/ws/a.ts').generation, { revision: 1, eol: 'lf' });
+   assert.equal(isDirty(h.tab('/ws/a.ts')), false);
+-  h.editor.edited('/ws/a.ts', 1, 'crlf');
++  h.editor.edited('/ws/a.ts', h.tab('/ws/a.ts').generation, { revision: 1, eol: 'crlf' });
+   assert.equal(isDirty(h.tab('/ws/a.ts')), true, 'switching the line ending is an unsaved change');
+ });
+ 
+ test('a save sends the buffer with the version it is based on and then shows the disk version it wrote', async () => {
+   const h = host();
+   await h.load(file('/ws/a.ts', v('aaa'), textContent('a\n'), '/ws/link.ts'));
+-  h.editor.edited('/ws/a.ts', 2, 'lf');
++  h.editor.edited('/ws/a.ts', h.tab('/ws/a.ts').generation, { revision: 2, eol: 'lf' });
+ 
+-  const saving = h.editor.save('/ws/a.ts', snap('a\nb\n', 2));
++  const saving = h.editor.save('/ws/a.ts', h.snapshot('/ws/a.ts', 'a\nb\n', 2));
+   assert.equal(h.tab('/ws/a.ts').saving, true);
+   assert.deepEqual(h.saved(0).request, {
+     path: '/ws/link.ts',
+@@ -210,7 +214,7 @@ test('a save sends the buffer with the version it is based on and then shows the
+     decision: null,
+   });
+   // 保存进行中又有编辑。
+-  h.editor.edited('/ws/a.ts', 3, 'lf');
++  h.editor.edited('/ws/a.ts', h.tab('/ws/a.ts').generation, { revision: 3, eol: 'lf' });
+   h.saved(0).resolve({ outcome: 'saved', version: v('bbb', 4) });
+   await saving;
+ 
+@@ -218,7 +222,7 @@ test('a save sends the buffer with the version it is based on and then shows the
+   assert.equal(t.saving, false);
+   assert.deepEqual(t.base, v('bbb', 4));
+   assert.equal(isDirty(t), true, 'the edit made during the save is still unsaved');
+-  h.editor.edited('/ws/a.ts', 2, 'lf');
++  h.editor.edited('/ws/a.ts', h.tab('/ws/a.ts').generation, { revision: 2, eol: 'lf' });
+   assert.equal(isDirty(h.tab('/ws/a.ts')), false, 'the saved revision is the one that was sent');
+   assert.ok(statusItems(h.tab('/ws/a.ts'), 'TypeScript', 'typescript').some((s) => s.includes('bbb')));
+ });
+@@ -226,8 +230,8 @@ test('a save sends the buffer with the version it is based on and then shows the
+ test('a conflict keeps the buffer unsaved on its old version and offers overwriting that disk version or reloading', async () => {
+   const h = host();
+   await h.load(file('/ws/a.ts'));
+-  h.editor.edited('/ws/a.ts', 2, 'lf');
+-  const saving = h.editor.save('/ws/a.ts', snap('mine', 2));
++  h.editor.edited('/ws/a.ts', h.tab('/ws/a.ts').generation, { revision: 2, eol: 'lf' });
++  const saving = h.editor.save('/ws/a.ts', h.snapshot('/ws/a.ts', 'mine', 2));
+   h.saved(0).resolve({ outcome: 'conflict', conflict: { kind: 'changed', current: v('theirs') } });
+   await saving;
+ 
+@@ -239,7 +243,7 @@ test('a conflict keeps the buffer unsaved on its old version and offers overwrit
+   assert.match(t.problem?.text ?? '', /仍在编辑器中/);
+   assert.deepEqual(t.problem?.actions, ['overwrite', 'reload']);
+ 
+-  const overwriting = h.editor.overwrite('/ws/a.ts', snap('mine', 2));
++  const overwriting = h.editor.overwrite('/ws/a.ts', h.snapshot('/ws/a.ts', 'mine', 2));
+   assert.equal(h.saved(1).request.base, 'theirs', 'overwriting is bound to the version the conflict showed');
+   h.saved(1).resolve({ outcome: 'saved', version: v('mine') });
+   await overwriting;
+@@ -250,7 +254,7 @@ test('a conflict keeps the buffer unsaved on its old version and offers overwrit
+ test('reloading replaces the buffer with what the disk holds now', async () => {
+   const h = host();
+   await h.load(file('/ws/a.ts'));
+-  h.editor.edited('/ws/a.ts', 2, 'lf');
++  h.editor.edited('/ws/a.ts', h.tab('/ws/a.ts').generation, { revision: 2, eol: 'lf' });
+   const generation = h.tab('/ws/a.ts').generation;
+ 
+   const reloading = h.editor.reload('/ws/a.ts');
+@@ -288,8 +292,8 @@ test('write failures, refusals and host errors are never shown as saved', async
+   for (const [outcome, message] of cases) {
+     const h = host();
+     await h.load(file('/ws/a.ts'));
+-    h.editor.edited('/ws/a.ts', 2, 'lf');
+-    const saving = h.editor.save('/ws/a.ts', snap('mine', 2));
++    h.editor.edited('/ws/a.ts', h.tab('/ws/a.ts').generation, { revision: 2, eol: 'lf' });
++    const saving = h.editor.save('/ws/a.ts', h.snapshot('/ws/a.ts', 'mine', 2));
+     if (outcome instanceof Error) h.saved(0).reject(outcome);
+     else h.saved(0).resolve(outcome);
+     await saving;
+@@ -306,8 +310,8 @@ test('read-only and binary tabs are never sent to the host to save', async () =>
+   const h = host();
+   await h.load(file('/ws/x.txt', v('x'), textContent('x', { encoding: null, readOnly: { kind: 'undecodable' } })));
+   await h.load(file('/ws/x.bin', v('y'), { kind: 'binary' }));
+-  await h.editor.save('/ws/x.txt', snap('x', 2));
+-  await h.editor.save('/ws/x.bin', snap('', 2));
++  await h.editor.save('/ws/x.txt', h.snapshot('/ws/x.txt', 'x', 2));
++  await h.editor.save('/ws/x.bin', h.snapshot('/ws/x.bin', '', 2));
+   assert.equal(h.saves.length, 0);
+ });
+ 
+@@ -319,33 +323,36 @@ test('closing an unsaved tab asks first: cancel keeps it, discard closes it, sav
+   assert.equal(h.last().tabs.length, 1, 'a clean tab closes at once');
+   assert.equal(h.last().active, '/ws/a.ts', 'the remaining tab becomes active');
+ 
+-  h.editor.edited('/ws/a.ts', 2, 'lf');
++  h.editor.edited('/ws/a.ts', h.tab('/ws/a.ts').generation, { revision: 2, eol: 'lf' });
+   h.editor.close('/ws/a.ts');
+   assert.equal(h.last().closing, '/ws/a.ts');
+-  await h.editor.resolveClose('cancel', snap('mine', 2));
++  const cancelling = h.editor.resolveClose('cancel', h.snapshot(h.last().closing ?? '', 'mine', 2));
++  assert.equal(h.saves.length, 0, 'cancelling must not send a save request');
++  await cancelling;
+   assert.equal(h.last().closing, undefined);
+   assert.equal(h.last().tabs.length, 1);
+ 
+   h.editor.close('/ws/a.ts');
+-  const failing = h.editor.resolveClose('save', snap('mine', 2));
++  const failing = h.editor.resolveClose('save', h.snapshot(h.last().closing ?? '', 'mine', 2));
+   h.saved(0).resolve({ outcome: 'conflict', conflict: { kind: 'deleted' } });
+   await failing;
+   assert.equal(h.last().tabs.length, 1, 'a failed save keeps the tab and its buffer');
+   assert.equal(h.last().closing, undefined);
+ 
+   h.editor.close('/ws/a.ts');
+-  const saving = h.editor.resolveClose('save', snap('mine', 2));
++  const saving = h.editor.resolveClose('save', h.snapshot(h.last().closing ?? '', 'mine', 2));
+   h.saved(1).resolve({ outcome: 'saved', version: v('new') });
+   await saving;
+   assert.equal(h.last().tabs.length, 0);
+   assert.equal(h.last().active, undefined);
+ 
+   await h.load(file('/ws/b.ts'));
+-  h.editor.edited('/ws/b.ts', 5, 'lf');
++  h.editor.edited('/ws/b.ts', h.tab('/ws/b.ts').generation, { revision: 5, eol: 'lf' });
+   h.editor.close('/ws/b.ts');
+-  await h.editor.resolveClose('discard', snap('mine', 5));
++  const discarding = h.editor.resolveClose('discard', h.snapshot(h.last().closing ?? '', 'mine', 5));
++  assert.equal(h.saves.length, 2, 'discarding must not send a save request');
++  await discarding;
+   assert.equal(h.last().tabs.length, 0);
+-  assert.equal(h.saves.length, 2, 'discarding does not save');
+ });
+ 
+ test('a binary tab can be reopened as read-only text in place', async () => {
+@@ -423,7 +430,7 @@ test('the status bar names the encoding, line ending, disk version and whether t
+     'CRLF（原文件混用行尾，保存时统一）',
+     '磁盘版本 01234567 · 2.0 KB',
+   ]);
+-  h.editor.edited('/ws/a.ts', 2, 'crlf');
++  h.editor.edited('/ws/a.ts', h.tab('/ws/a.ts').generation, { revision: 2, eol: 'crlf' });
+   assert.equal(statusItems(h.tab('/ws/a.ts'), 'TypeScript', 'typescript').at(-1), '未保存 · 依据磁盘版本 01234567');
+   const outside = file('/ws/x', v('x'), textContent('a', { encoding: null, readOnly: { kind: 'undecodable' } }));
+   outside.inWorkspace = null;
+@@ -471,7 +478,7 @@ test('the tab strip names each file, marks the active and the unsaved ones and l
+   const h = host();
+   await h.load(file('/ws/src/a.ts'));
+   await h.load(file('/ws/b.py'));
+-  h.editor.edited('/ws/src/a.ts', 2, 'lf');
++  h.editor.edited('/ws/src/a.ts', h.tab('/ws/src/a.ts').generation, { revision: 2, eol: 'lf' });
+   assert.deepEqual(tabsView(h.last()), [
+     { key: '/ws/src/a.ts', name: 'a.ts', selected: false, dirty: true, mark: '', closeLabel: '关闭 a.ts' },
+     { key: '/ws/b.py', name: 'b.py', selected: true, dirty: false, mark: '', closeLabel: '关闭 b.py' },
+@@ -491,7 +498,7 @@ test('the file header says where the file is, how it was reached, what can be do
+   assert.deepEqual(editable.status, statusItems(h.tab('/ws/a.ts'), 'TypeScript', 'typescript'));
+   assert.equal(editable.problem, undefined);
+ 
+-  h.editor.edited('/ws/a.ts', 2, 'crlf');
++  h.editor.edited('/ws/a.ts', h.tab('/ws/a.ts').generation, { revision: 2, eol: 'crlf' });
+   assert.equal(headerView(h.tab('/ws/a.ts'), LANGUAGES).nextEol, 'lf');
+ 
+   const outside = file('/elsewhere/x.txt', v('x'), textContent('x', { readOnly: { kind: 'outsideWorkspace' } }));
+@@ -538,7 +545,9 @@ test('models are made for each new text tab or new content and released for clos
+   ]);
+   assert.deepEqual(modelPlan(h.last().tabs, existing, LANGUAGES), {
+     dispose: ['/ws/gone.ts', '/ws/x.bin'],
+-    create: [{ key: '/ws/b.py', generation: 1, text: 'b', eol: 'lf', language: 'plaintext' }],
++    create: [
++      { key: '/ws/b.py', generation: h.tab('/ws/b.py').generation, text: 'b', eol: 'lf', language: 'plaintext' },
++    ],
+   });
+   assert.deepEqual(modelPlan(h.last().tabs, new Map([['/ws/a.ts', 0]]), LANGUAGES).create[0], {
+     key: '/ws/a.ts',
+@@ -608,7 +617,7 @@ test('every refusal, file problem and read-only reason has its own message', ()
+ test('a reload that cannot read the file, or finds the path now leads elsewhere, keeps the buffer and says why', async () => {
+   const h = host();
+   await h.load(file('/ws/a.ts', v('aaa'), textContent('a\n'), '/ws/link.ts'));
+-  h.editor.edited('/ws/a.ts', 2, 'lf');
++  h.editor.edited('/ws/a.ts', h.tab('/ws/a.ts').generation, { revision: 2, eol: 'lf' });
+ 
+   const elsewhere = h.editor.reload('/ws/a.ts');
+   h.opened(1).resolve({ outcome: 'opened', file: file('/ws/b.ts', v('b')) });
+@@ -630,8 +639,8 @@ test('a reload that cannot read the file, or finds the path now leads elsewhere,
+ test('the status bar says when a save is in flight and when binary content is shown as text', async () => {
+   const h = host();
+   await h.load(file('/ws/a.ts'));
+-  h.editor.edited('/ws/a.ts', 2, 'lf');
+-  void h.editor.save('/ws/a.ts', snap('x', 2));
++  h.editor.edited('/ws/a.ts', h.tab('/ws/a.ts').generation, { revision: 2, eol: 'lf' });
++  void h.editor.save('/ws/a.ts', h.snapshot('/ws/a.ts', 'x', 2));
+   assert.equal(statusItems(h.tab('/ws/a.ts'), 'TypeScript', 'typescript').at(-1), '保存中… · 依据磁盘版本 aaa');
+   await h.load(file('/ws/x.bin', v('b'), textContent('\u0000', { encoding: null, readOnly: { kind: 'binary' } })));
+   assert.deepEqual(statusItems(h.tab('/ws/x.bin'), '纯文本', 'plaintext').slice(1, 2), ['二进制内容（只读）']);
+@@ -709,12 +718,16 @@ test('opening is never left in progress, whatever the outcome', async () => {
+ test('a save that is not possible reports false, and a successful one says it was saved', async () => {
+   const h = host();
+   await h.load(file('/ws/r.txt', v('r'), textContent('r', { readOnly: { kind: 'outsideWorkspace' } })));
+-  assert.equal(await h.editor.save('/ws/r.txt', snap('r', 2)), false);
+-  assert.equal(await h.editor.save('/ws/unknown', snap('r', 2)), false);
++  assert.equal(await h.editor.save('/ws/r.txt', h.snapshot('/ws/r.txt', 'r', 2)), false);
++  assert.equal(await h.editor.save('/ws/unknown', h.snapshot('/ws/unknown', 'r', 2)), false);
+   await h.load(file('/ws/a.ts'));
+-  h.editor.edited('/ws/a.ts', 2, 'lf');
+-  const saving = h.editor.save('/ws/a.ts', snap('a', 2));
+-  assert.equal(await h.editor.save('/ws/a.ts', snap('a', 2)), false, 'a second save waits for the first');
++  h.editor.edited('/ws/a.ts', h.tab('/ws/a.ts').generation, { revision: 2, eol: 'lf' });
++  const saving = h.editor.save('/ws/a.ts', h.snapshot('/ws/a.ts', 'a', 2));
++  assert.equal(
++    await h.editor.save('/ws/a.ts', h.snapshot('/ws/a.ts', 'a', 2)),
++    false,
++    'a second save waits for the first',
++  );
+   h.saved(0).resolve({ outcome: 'saved', version: v('ok', 1) });
+   assert.equal(await saving, true);
+   assert.equal(statusItems(h.tab('/ws/a.ts'), 'TypeScript', 'typescript').at(-1), '已保存 · 磁盘版本 ok · 1 B');
+@@ -733,8 +746,8 @@ test('closing the active tab in the middle makes the next one active, closing an
+ test('overwriting is only possible after a conflict that named the disk version', async () => {
+   const h = host();
+   await h.load(file('/ws/a.ts'));
+-  h.editor.edited('/ws/a.ts', 2, 'lf');
+-  await h.editor.overwrite('/ws/a.ts', snap('a', 2));
+-  await h.editor.overwrite('/ws/unknown', snap('a', 2));
++  h.editor.edited('/ws/a.ts', h.tab('/ws/a.ts').generation, { revision: 2, eol: 'lf' });
++  await h.editor.overwrite('/ws/a.ts', h.snapshot('/ws/a.ts', 'a', 2));
++  await h.editor.overwrite('/ws/unknown', h.snapshot('/ws/unknown', 'a', 2));
+   assert.equal(h.saves.length, 0);
+ });
+diff --git a/apps/desktop/src/editorView.ts b/apps/desktop/src/editorView.ts
+index d72c94c9..47fb855e 100644
+--- a/apps/desktop/src/editorView.ts
++++ b/apps/desktop/src/editorView.ts
+@@ -32,7 +32,7 @@ import { problemText } from './workspaceView.ts';
+ export const MAX_TABS = 50;
+ 
+ /** 编辑缓冲此刻的内容：文本、行尾与模型修订号（撤销回到同一内容时修订号也回到原值）。 */
+-export type Snapshot = { text: string; eol: LineEnding; revision: number };
++export type Snapshot = { generation: number; text: string; eol: LineEnding; revision: number };
+ export type BufferMark = { revision: number; eol: LineEnding };
+ /** 发送一个任务；`decision` 是放行它的未保存门控决定（没有未保存缓冲时为 undefined）。 */
+ export type Send = (decision: string | undefined) => Promise<void>;
+@@ -46,7 +46,7 @@ export type Tab = {
+   /** 打开／恢复这个缓冲的 Workspace；切换当前工作目录不改变草稿的归属。 */
+   workspaceId: string | undefined;
+   file: OpenedFile;
+-  /** 内容从磁盘替换（重新读取、以文本打开）时加一，组件据此重建模型。 */
++  /** 控制器内不重复的模型生命周期身份；打开、恢复与替换内容都分配新值。 */
+   generation: number;
+   /** 缓冲所依据的磁盘版本。 */
+   base: FileVersion;
+@@ -320,8 +320,12 @@ export function problemsView(markers: Marker[]) {
+   };
+ }
+ 
+-function fresh(file: OpenedFile, generation: number, workspaceId: string | undefined): Omit<Tab, 'key'> {
+-  return { file, generation, workspaceId, base: file.version, saving: false, savedHere: false };
++function fresh(s: Session, file: OpenedFile, workspaceId: string | undefined): Omit<Tab, 'key'> {
++  return { file, generation: newGeneration(s), workspaceId, base: file.version, saving: false, savedHere: false };
++}
++
++function newGeneration(s: Session): number {
++  return ++s.generation;
+ }
+ 
+ /** 编辑器状态的唯一写入处：宿主替身或 Tauri 调用由 `host` 提供，每次变化交给 `render`。 */
+@@ -331,6 +335,8 @@ type Session = {
+   render: (state: EditorState) => void;
+   /** 一次 Workspace 选择的代数；离开再回来也不能采用上一次选择的迟到读取。 */
+   workspaceEpoch: number;
++  /** 已分配的模型身份；关闭标签或切换 Workspace 都不重置。 */
++  generation: number;
+   /** 门控打开时等着发送的任务。 */
+   pendingSend?: Send;
+ };
+@@ -354,6 +360,12 @@ export function update<S>(s: { state: S; render: (state: S) => void }, change: P
+ 
+ const find = (s: Session, key: string) => s.state.tabs.find((t) => t.key === key);
+ 
++/** 模型交回的事实只能用于创建它的那次内容生命周期。 */
++function modelTab(s: Session, key: string, generation: number): Tab | undefined {
++  const tab = find(s, key);
++  return tab?.generation === generation ? tab : undefined;
++}
++
+ /** 异步回包只属于受理时的缓冲；同路径的新标签、重新载入或改名后的内容都有独立身份。 */
+ function currentTab(s: Session, before: Tab): Tab | undefined {
+   const now = find(s, before.key);
+@@ -394,7 +406,7 @@ async function openFile(s: Session, path: string, asText: boolean): Promise<stri
+ function admit(s: Session, file: OpenedFile, asText: boolean, workspaceId: string | undefined): boolean {
+   const existing = find(s, file.target);
+   if (existing && asText && existing.file.content.kind === 'binary') {
+-    patch(s, file.target, fresh(file, existing.generation + 1, existing.workspaceId));
++    patch(s, file.target, fresh(s, file, existing.workspaceId));
+   }
+   if (existing) {
+     update(s, { opening: false, active: file.target });
+@@ -406,7 +418,7 @@ function admit(s: Session, file: OpenedFile, asText: boolean, workspaceId: strin
+   }
+   update(s, {
+     opening: false,
+-    tabs: [...s.state.tabs, { key: file.target, ...fresh(file, 1, workspaceId) }],
++    tabs: [...s.state.tabs, { key: file.target, ...fresh(s, file, workspaceId) }],
+     active: file.target,
+   });
+   return true;
+@@ -418,23 +430,27 @@ async function saveTab(
+   snapshot: Snapshot,
+   base?: string,
+   decision?: string,
+-): Promise<boolean> {
+-  const tab = find(s, key);
+-  if (!tab || !editable(tab) || tab.saving) return false;
++): Promise<Tab | undefined> {
++  const tab = modelTab(s, key, snapshot.generation);
++  if (!tab || !editable(tab) || tab.saving) return undefined;
+   patch(s, key, { saving: true });
+   const request = saveRequest(tab, snapshot, base, decision);
+   const problem = await send(s, tab, request, snapshot.revision);
+-  if (!currentTab(s, tab)) return false;
++  if (!currentTab(s, tab)) return undefined;
+   if (problem) {
+     patch(s, key, { saving: false, problem });
+-    return false;
++    return undefined;
+   }
+   if (s.state.comparing?.key === key) update(s, { comparing: undefined });
+-  await forget(s, key);
+-  // 保存期间收到的核对结果没有采用：保存后再核对一次。
+-  await verify(s, [key]);
+-  // 核对可以静默重载已保存的标签；这不改变本次写入成功的事实。
+-  return find(s, key)?.workspaceId === tab.workspaceId;
++  return savedBuffer(s, tab);
++}
++
++/** 保存后的异步清理与核对仍要绑定缓冲；本次核对确实重载的新模型可以接续成功结果。 */
++async function savedBuffer(s: Session, tab: Tab): Promise<Tab | undefined> {
++  await forget(s, tab.key);
++  if (!currentTab(s, tab)) return undefined;
++  for (const after of await verify(s, [tab.key])) return currentTab(s, after);
++  return currentTab(s, tab);
+ }
+ 
+ function saveRequest(tab: Tab, snapshot: Snapshot, base?: string, decision?: string): SaveFile {
+@@ -480,24 +496,25 @@ function removeTab(s: Session, key: string) {
+   update(s, { tabs, active });
+ }
+ 
+-async function reloadTab(s: Session, key: string) {
++async function reloadTab(s: Session, key: string): Promise<Tab | undefined> {
+   const tab = find(s, key);
+   const file = tab && (await read(s, tab.file.path, false));
+-  if (!tab || !file || !currentTab(s, tab)) return false;
++  if (!tab || !file || !currentTab(s, tab)) return undefined;
+   if (file.target !== key) {
+     fail(s, `${tab.file.path} 现在指向 ${file.target}，没有替换这个标签的内容。`);
+-    return false;
++    return undefined;
+   }
+   patch(s, key, {
+-    ...fresh(file, tab.generation + 1, tab.workspaceId),
++    ...fresh(s, file, tab.workspaceId),
+     ...CLEARED,
+     saved: undefined,
+     current: undefined,
+     problem: undefined,
+   });
+   update(s, { opening: false, comparing: s.state.comparing?.key === key ? undefined : s.state.comparing });
++  const replacement = find(s, key)!;
+   await forget(s, key);
+-  return true;
++  return currentTab(s, replacement);
+ }
+ 
+ function closeTab(s: Session, key: string) {
+@@ -508,14 +525,17 @@ function closeTab(s: Session, key: string) {
+ 
+ async function resolveClose(s: Session, choice: 'save' | 'discard' | 'cancel', snapshot: Snapshot) {
+   const key = s.state.closing;
++  if (!key || choice === 'cancel') return update(s, { closing: undefined });
++  const tab = modelTab(s, key, snapshot.generation);
++  if (!tab) return;
+   update(s, { closing: undefined });
+-  if (!key || choice === 'cancel') return;
+-  if (choice === 'discard' || (await saveTab(s, key, snapshot))) removeTab(s, key);
++  const closing = choice === 'discard' ? tab : await saveTab(s, key, snapshot);
++  if (closing && currentTab(s, closing)) removeTab(s, key);
+ }
+ 
+ function loaded(s: Session, key: string, generation: number, mark: BufferMark) {
+-  const tab = find(s, key);
+-  if (tab?.generation === generation && !tab.saved) patch(s, key, { saved: mark, current: mark });
++  const tab = modelTab(s, key, generation);
++  if (tab && !tab.saved) patch(s, key, { saved: mark, current: mark });
+ }
+ 
+ /**
+@@ -523,19 +543,19 @@ function loaded(s: Session, key: string, generation: number, mark: BufferMark) {
+  * 冲突、拒绝、写入失败与宿主错误都保留缓冲与原依据，并给出说明。保存期间的编辑仍是未保存。
+  */
+ export function followEditor(host: EditorHost, render: (state: EditorState) => void) {
+-  const s: Session = { host, render, state: { tabs: [], opening: false }, workspaceEpoch: 0 };
+-  const save = (key: string, snapshot: Snapshot, base?: string) => saveTab(s, key, snapshot, base);
++  const s: Session = { host, render, state: { tabs: [], opening: false }, workspaceEpoch: 0, generation: 0 };
++  const save = async (key: string, snapshot: Snapshot, base?: string) => !!(await saveTab(s, key, snapshot, base));
+   return {
+     open: async (path: string, asText = false) => void (await openFile(s, path, asText)),
+     /** 组件为某一代内容建好模型后报告其初始状态；这就是与依据版本相同的缓冲。 */
+     loaded: (key: string, generation: number, mark: BufferMark) => loaded(s, key, generation, mark),
+-    edited: (key: string, revision: number, eol: LineEnding) =>
+-      find(s, key) && patch(s, key, { current: { revision, eol } }),
++    edited: (key: string, generation: number, mark: BufferMark) =>
++      modelTab(s, key, generation) && patch(s, key, { current: mark }),
+     save: (key: string, snapshot: Snapshot) => save(key, snapshot),
+     /** 冲突后用户选择覆盖：以冲突时看到的磁盘版本为依据再保存。 */
+     overwrite: (key: string, snapshot: Snapshot) => overwrite(s, key, snapshot),
+     /** 放弃缓冲，重新读取磁盘版本。 */
+-    reload: (key: string) => reloadTab(s, key),
++    reload: async (key: string) => !!(await reloadTab(s, key)),
+     activate: (key: string) => update(s, { active: key }),
+     /** 关闭标签；未保存时先询问（保存／不保存／取消）。 */
+     close: (key: string) => closeTab(s, key),
+@@ -611,10 +631,7 @@ function follow(path: string, from: string, to: string): string | undefined {
+ }
+ 
+ async function moved(s: Session, move: Move, snapshot: (key: string) => Snapshot) {
+-  const carried = s.state.tabs.flatMap((tab) => {
+-    const key = follow(tab.key, move.from, move.to);
+-    return key ? [{ before: tab, after: carry(tab, key, move, snapshot(tab.key)), buffer: snapshot(tab.key) }] : [];
+-  });
++  const carried = s.state.tabs.flatMap((tab) => carryMove(s, tab, move, snapshot));
+   const replaced = new Map(carried.map((c) => [c.before.key, c.after]));
+   const rekey = (key: string | undefined) => (key && replaced.get(key)?.key) ?? key;
+   const comparing = s.state.comparing && replaced.has(s.state.comparing.key) ? undefined : s.state.comparing;
+@@ -631,8 +648,20 @@ async function moved(s: Session, move: Move, snapshot: (key: string) => Snapshot
+   );
+ }
+ 
++/** 只搬运这个标签自己的模型内容；模型同步尚未完成时保留原标签，避免带入旧实例文本。 */
++function carryMove(s: Session, tab: Tab, move: Move, snapshot: (key: string) => Snapshot) {
++  const key = follow(tab.key, move.from, move.to);
++  if (!key) return [];
++  const buffer = snapshot(tab.key);
++  if (tab.file.content.kind === 'text' && !modelTab(s, tab.key, buffer.generation)) {
++    fail(s, '标签内容已变化，改名后的缓冲仍保留在原标签中；请重新核对。');
++    return [];
++  }
++  return [{ before: tab, after: carry(s, tab, key, move, buffer), buffer }];
++}
++
+ /** 标签换到新位置：模型按新名称重建；未保存的缓冲作为内容带过去，依据的磁盘版本不变。 */
+-function carry(tab: Tab, key: string, move: Move, buffer: Snapshot): Tab {
++function carry(s: Session, tab: Tab, key: string, move: Move, buffer: Snapshot): Tab {
+   const dirty = isDirty(tab);
+   const { content, inWorkspace, path } = tab.file;
+   const file: OpenedFile = {
+@@ -642,7 +671,7 @@ function carry(tab: Tab, key: string, move: Move, buffer: Snapshot): Tab {
+     inWorkspace: inWorkspace === null ? null : (follow(inWorkspace, move.fromPath, move.toPath) ?? inWorkspace),
+     content: dirty && content.kind === 'text' ? { ...content, text: buffer.text, eol: buffer.eol } : content,
+   };
+-  const generation = tab.generation + 1;
++  const generation = newGeneration(s);
+   return {
+     ...tab,
+     key,
+@@ -663,7 +692,7 @@ async function redraft(s: Session, before: Tab, after: Tab, buffer: Snapshot) {
+       update(s, { notice: { tone: 'err', text: `没能删除 ${baseName(before.key)} 的旧草稿（${String(error)}）。` } });
+     });
+   }
+-  if (currentTab(s, after)) await persist(s, after.key, buffer);
++  if (currentTab(s, after)) await persist(s, after.key, { ...buffer, generation: after.generation });
+ }
+ 
+ async function removed(s: Session, absolute: string) {
+@@ -855,7 +884,7 @@ function restore(s: Session, workspaceId: string, file: OpenedFile, disk: DiskSt
+   if (find(s, file.target) || s.state.tabs.length >= MAX_TABS) return;
+   const tab: Tab = {
+     key: file.target,
+-    ...fresh(file, 1, workspaceId),
++    ...fresh(s, file, workspaceId),
+     recovered: true,
+     drafted: true,
+     external: externalOf(disk, file.version),
+@@ -887,19 +916,23 @@ async function fileEvent(s: Session, event: FileWatchEvent) {
+ }
+ 
+ /** 按真实读取核对这些标签；正在保存的标签不核对（保存结束后会再核对）。 */
+-async function verify(s: Session, keys: string[]) {
++async function verify(s: Session, keys: string[]): Promise<Tab[]> {
+   const tabs = keys.map((k) => find(s, k)).filter((t): t is Tab => !!t && !t.saving);
+-  if (tabs.length === 0) return;
++  if (tabs.length === 0) return [];
+   let states: DiskState[];
+   try {
+     states = await s.host.check(tabs.map((t) => ({ path: t.file.path, target: t.file.target })));
+   } catch (error) {
+-    return update(s, { notice: { tone: 'err', text: `无法核对磁盘上的文件：${String(error)}` } });
++    update(s, { notice: { tone: 'err', text: `无法核对磁盘上的文件：${String(error)}` } });
++    return [];
+   }
++  const applied: Tab[] = [];
+   for (const [i, before] of tabs.entries()) {
+     const disk = states[i];
+-    if (disk) await apply(s, before, disk);
++    const tab = disk && (await apply(s, before, disk));
++    if (tab) applied.push(tab);
+   }
++  return applied;
+ }
+ 
+ /** 采用一次核对结果：干净缓冲静默重载，其余只标出，缓冲不动。期间开始保存或依据已变的标签不采用。 */
+@@ -909,13 +942,15 @@ async function apply(s: Session, before: Tab, disk: DiskState) {
+   const external = externalOf(disk, tab.base);
+   if (external?.kind === 'changed' && !isDirty(tab)) return reloadChanged(s, tab);
+   patch(s, tab.key, { external });
++  return find(s, tab.key);
+ }
+ 
+ async function reloadChanged(s: Session, tab: Tab) {
+-  await reloadTab(s, tab.key);
+-  if (find(s, tab.key)?.generation !== tab.generation) {
++  const reloaded = await reloadTab(s, tab.key);
++  if (reloaded) {
+     update(s, { notice: { tone: 'ok', text: `已重新读取 ${baseName(tab.key)}（外部修改）` } });
+   }
++  return reloaded;
+ }
+ 
+ async function compare(s: Session, key: string) {
+@@ -938,7 +973,7 @@ async function forget(s: Session, key: string) {
+ }
+ 
+ async function persist(s: Session, key: string, snapshot: Snapshot) {
+-  const tab = find(s, key);
++  const tab = modelTab(s, key, snapshot.generation);
+   const workspaceId = tab?.workspaceId;
+   if (!tab || !workspaceId || !editable(tab)) return;
+   if (!isDirty(tab)) return forget(s, key);
+@@ -977,7 +1012,7 @@ async function saveAsFrom(s: Session, path: string, snapshot: Snapshot) {
+ 
+ /** 把标签的缓冲另存到 `path`；成功后标签换成新文件，原文件不动。 */
+ async function saveAsAt(s: Session, key: string, path: string, snapshot: Snapshot, decision?: string) {
+-  const tab = find(s, key);
++  const tab = modelTab(s, key, snapshot.generation);
+   const encoding = tab && textOf(tab.file.content)?.encoding;
+   if (!tab || !encoding) return;
+   const workspaceId = s.state.workspaceId;
+@@ -1025,7 +1060,7 @@ async function sendSaveAs(s: Session, request: SaveAs): Promise<OpenedFile | str
+ 
+ /** 标签换成另存得到的新文件（在原位置时就是重新创建的文件）。 */
+ function moveTab(s: Session, tab: Tab, file: OpenedFile, workspaceId: string | undefined) {
+-  const replacement: Tab = { key: file.target, ...fresh(file, tab.generation + 1, workspaceId) };
++  const replacement: Tab = { key: file.target, ...fresh(s, file, workspaceId) };
+   const tabs = s.state.tabs
+     .filter((t) => t.key === tab.key || t.key !== replacement.key)
+     .map((t) => (t.key === tab.key ? replacement : t));
+@@ -1097,7 +1132,7 @@ async function saveAll(s: Session, tabs: Tab[], snapshot: (key: string) => Snaps
+   let all = true;
+   for (const tab of tabs) {
+     if (epoch !== s.workspaceEpoch || !currentTab(s, tab)) return false;
+-    all = (await saveTab(s, tab.key, snapshot(tab.key), undefined, decision)) && all;
++    all = !!(await saveTab(s, tab.key, snapshot(tab.key), undefined, decision)) && all;
+   }
+   return all;
+ }
+diff --git a/apps/desktop/src/fixtures/monaco.fixture.ts b/apps/desktop/src/fixtures/monaco.fixture.ts
+new file mode 100644
+index 00000000..51d386b6
+--- /dev/null
++++ b/apps/desktop/src/fixtures/monaco.fixture.ts
+@@ -0,0 +1,89 @@
++// Node 接线测试的外部 Monaco 替身：保留真实 Binding、控制器和模型规划。
++export class TextModel {
++  private revision = 1;
++  private eol = '\n';
++  private report = () => {};
++  disposed = false;
++  private text: string;
++  readonly uri: string;
++  private language: string;
++  constructor(text: string, uri: string, language: string) {
++    this.text = text;
++    this.uri = uri;
++    this.language = language;
++  }
++  getValue() {
++    return this.text;
++  }
++  getEOL() {
++    return this.eol;
++  }
++  getAlternativeVersionId() {
++    return this.revision;
++  }
++  getLanguageId() {
++    return this.language;
++  }
++  getValueInRange() {
++    return this.text;
++  }
++  setEOL(eol: number) {
++    this.eol = eol === 1 ? '\n' : '\r\n';
++  }
++  pushEOL(eol: number) {
++    this.setEOL(eol);
++    this.revision++;
++    this.report();
++  }
++  onDidChangeContent(report: () => void) {
++    this.report = report;
++    return { dispose() {} };
++  }
++  edit(text: string, revision = 2) {
++    this.text = text;
++    this.revision = revision;
++    this.report();
++  }
++  dispose() {
++    this.disposed = true;
++  }
++}
++
++export const made: TextModel[] = [];
++let shown: TextModel | null = null;
++const instance = {
++  updateOptions() {},
++  addCommand() {},
++  saveViewState() {
++    return null;
++  },
++  restoreViewState() {},
++  setModel(model: TextModel | null) {
++    shown = model;
++  },
++  getModel() {
++    return shown;
++  },
++  getSelection() {
++    return { startLineNumber: 1, endLineNumber: 1, endColumn: 2, isEmpty: () => false };
++  },
++  dispose() {},
++};
++
++export const monaco = {
++  KeyMod: { CtrlCmd: 1 },
++  KeyCode: { KeyS: 1 },
++  Uri: { file: (key: string) => key },
++  languages: { getLanguages: () => [] },
++  editor: {
++    EndOfLineSequence: { LF: 1, CRLF: 2 },
++    create: () => instance,
++    createModel(text: string, language: string, uri: string) {
++      const model = new TextModel(text, uri, language);
++      made.push(model);
++      return model;
++    },
++    onDidChangeMarkers: () => ({ dispose() {} }),
++    getModelMarkers: () => [],
++  },
++};
+diff --git a/apps/desktop/src/monacoBinding.test.ts b/apps/desktop/src/monacoBinding.test.ts
+new file mode 100644
+index 00000000..cd6e5fc3
+--- /dev/null
++++ b/apps/desktop/src/monacoBinding.test.ts
+@@ -0,0 +1,199 @@
++import { strict as assert } from 'node:assert';
++import { registerHooks } from 'node:module';
++import { test } from 'node:test';
++import ts from 'typescript';
++import type { BufferDraft, OpenedFile, SaveAs, SaveFile } from '@durio/protocol';
++import { followEditor, type EditorState } from './editorView.ts';
++import { pickSelection } from './turnContextView.ts';
++import { made } from './fixtures/monaco.fixture.ts';
++
++// 只替换浏览器 Monaco 外部依赖，执行产品 Binding 的真实 follow/回调/snapshot/selection。
++registerHooks({
++  resolve(specifier, context, next) {
++    if (specifier === './monaco.ts' && context.parentURL?.endsWith('/monacoBinding.ts')) {
++      return { url: new URL('./fixtures/monaco.fixture.ts', import.meta.url).href, shortCircuit: true };
++    }
++    return next(specifier, context);
++  },
++  load(url, context, next) {
++    const loaded = next(url, context);
++    if (!url.endsWith('/monacoBinding.ts')) return loaded;
++    return {
++      ...loaded,
++      format: 'module',
++      source: ts.transpileModule(String(loaded.source), {
++        fileName: url,
++        compilerOptions: {
++          target: ts.ScriptTarget.ESNext,
++          module: ts.ModuleKind.ESNext,
++          inlineSourceMap: true,
++          inlineSources: true,
++        },
++      }).outputText,
++    };
++  },
++});
++const { MonacoBinding } = await import('./monacoBinding.ts');
++
++const file = (text: string): OpenedFile => ({
++  path: '/shared/a.ts',
++  target: '/shared/a.ts',
++  inWorkspace: 'a.ts',
++  version: { sha256: text, size: text.length },
++  content: { kind: 'text', text, eol: 'lf', encoding: 'utf8', mixedEol: false, readOnly: null },
++});
++
++async function bound() {
++  let state: EditorState = { tabs: [], opening: false };
++  let opened = file('OLD_MODEL_TEXT\n');
++  const saves: SaveFile[] = [];
++  const puts: BufferDraft[] = [];
++  const saveAs: SaveAs[] = [];
++  const editor = followEditor(
++    {
++      open: async () => ({ outcome: 'opened', file: opened }),
++      save: async (request) => {
++        saves.push(request);
++        return { outcome: 'saved', version: opened.version };
++      },
++      saveAs: async (request) => {
++        saveAs.push(request);
++        return { outcome: 'outsideWorkspace', path: '/outside' };
++      },
++      check: async () => [],
++      putDraft: async (draft) => {
++        puts.push(draft);
++      },
++      dropDraft: async () => {},
++      recover: async () => [],
++      recordDecision: async () => 'd1',
++      answerGate: async () => {},
++    },
++    (next) => {
++      state = next;
++    },
++  );
++  const binding = new MonacoBinding(editor);
++  // font.ts 的浏览器边界；本测试不声称真实 DOM/WebView 行为。
++  Reflect.set(globalThis, 'document', { documentElement: {} });
++  Reflect.set(globalThis, 'getComputedStyle', () => ({ getPropertyValue: () => 'monospace' }));
++  const unmount = binding.mount({} as HTMLElement, () => {});
++  await editor.attach('w1');
++  await editor.open('/shared/a.ts');
++  binding.follow(state);
++  const old = made.at(-1)!;
++  const reopen = async () => {
++    editor.close('/shared/a.ts');
++    opened = file('FRESH_OPEN_TEXT\n');
++    await editor.open('/shared/a.ts');
++  };
++  const now = () => state;
++  return { editor, binding, old, reopen, now, saves, saveAs, puts, unmount };
++}
++
++test('a delayed old model edit cannot initialize or dirty the same-path reopened buffer', async (t) => {
++  t.mock.timers.enable({ apis: ['setTimeout'] });
++  const b = await bound();
++  t.after(b.unmount);
++  await b.reopen();
++  b.old.edit('LATE_OLD_EDIT\r\n', 9);
++  assert.equal(b.now().tabs[0]!.current, undefined, 'an old model must not report edits for the reopened buffer');
++});
++
++test('a snapshot taken before model synchronization cannot save old bytes through the reopened tab', async (t) => {
++  const b = await bound();
++  t.after(b.unmount);
++  await b.reopen();
++  await b.editor.save('/shared/a.ts', b.binding.snapshot('/shared/a.ts'));
++  assert.equal(b.saves.length, 0, 'the old model snapshot must not be sent using the fresh file base');
++  b.binding.follow(b.now());
++  await b.editor.save('/shared/a.ts', b.binding.snapshot('/shared/a.ts'));
++  assert.equal(b.saves.at(-1)?.text, 'FRESH_OPEN_TEXT\n');
++  assert.equal(b.old.disposed, true);
++});
++
++test('an old displayed model selection cannot be attached with the reopened file version', async (t) => {
++  const b = await bound();
++  t.after(b.unmount);
++  await b.reopen();
++  const picked = pickSelection(b.now(), b.binding.selection());
++  assert.equal(picked.attachment, undefined, 'the old model text must not become a fresh-version selection');
++  b.binding.follow(b.now());
++  assert.equal(pickSelection(b.now(), b.binding.selection()).attachment?.kind, 'selection');
++});
++
++test('an old model snapshot cannot discard a new dirty buffer through the close dialog', async (t) => {
++  const b = await bound();
++  t.after(b.unmount);
++  await b.reopen();
++  const tab = b.now().tabs[0]!;
++  b.editor.loaded(tab.key, tab.generation, { revision: 1, eol: 'lf' });
++  b.editor.edited(tab.key, tab.generation, { revision: 2, eol: 'lf' });
++  b.editor.close(tab.key);
++  await b.editor.resolveClose('discard', b.binding.snapshot(tab.key));
++  assert.equal(b.now().tabs.length, 1, 'an old snapshot cannot authorize discarding the reopened buffer');
++  b.binding.follow(b.now());
++  await b.editor.resolveClose('discard', b.binding.snapshot(tab.key));
++  assert.equal(b.now().tabs.length, 0, 'a snapshot from the current model can authorize the choice');
++});
++
++test('model replacement cancels the old draft timer and ignores edits from the disposed model', async (t) => {
++  t.mock.timers.enable({ apis: ['setTimeout'] });
++  const b = await bound();
++  t.after(b.unmount);
++  b.old.edit('OLD_MODEL_TEXT\n', 1);
++  await b.reopen();
++  b.binding.follow(b.now());
++  b.old.edit('DISPOSED_MODEL_EDIT\n', 9);
++  t.mock.timers.tick(401);
++  assert.equal(b.puts.length, 0, 'the old timer and disposed-model callback must not persist a replacement');
++  const current = made.at(-1)!;
++  current.edit('fresh edited\r\n');
++  b.binding.switchEol('/shared/a.ts', 'crlf');
++  b.old.edit('LATE_DISPOSED_EDIT\n', 10);
++  t.mock.timers.tick(401);
++  assert.deepEqual(
++    b.puts.map(({ text, eol, workspaceId }) => ({ text, eol, workspaceId })),
++    [{ text: 'fresh edited\r\n', eol: 'crlf', workspaceId: 'w1' }],
++    'the replacement model still persists its actual text and line ending to its owner',
++  );
++  b.editor.close('/shared/a.ts');
++  await b.editor.resolveClose('discard', b.binding.snapshot('/shared/a.ts'));
++  b.binding.follow(b.now());
++  assert.doesNotThrow(() => b.old.edit('CLOSED_MODEL_EDIT\n', 11));
++  assert.equal(b.binding.selection(), undefined);
++});
++
++test('an obsolete snapshot cannot persist a draft or start save as for the fresh dirty buffer', async (t) => {
++  const b = await bound();
++  t.after(b.unmount);
++  await b.reopen();
++  const tab = b.now().tabs[0]!;
++  b.editor.loaded(tab.key, tab.generation, { revision: 1, eol: 'lf' });
++  b.editor.edited(tab.key, tab.generation, { revision: 2, eol: 'lf' });
++  const obsolete = b.binding.snapshot(tab.key);
++  await b.editor.persist(tab.key, obsolete);
++  await b.editor.recreate(tab.key, obsolete);
++  b.editor.startSaveAs(tab.key);
++  await b.editor.saveAs('copy.ts', obsolete);
++  assert.equal(b.puts.length, 0, 'an obsolete snapshot cannot replace the new buffer recovery draft');
++  assert.equal(b.saveAs.length, 0, 'an obsolete snapshot cannot create a file using the new buffer identity');
++});
++
++test('a tree move cannot carry text from an obsolete model into the fresh buffer', async (t) => {
++  const b = await bound();
++  t.after(b.unmount);
++  await b.reopen();
++  const tab = b.now().tabs[0]!;
++  b.editor.loaded(tab.key, tab.generation, { revision: 1, eol: 'lf' });
++  b.editor.edited(tab.key, tab.generation, { revision: 2, eol: 'lf' });
++  await b.editor.moved({ from: tab.key, to: '/shared/b.ts', fromPath: 'a.ts', toPath: 'b.ts' }, (key) =>
++    b.binding.snapshot(key),
++  );
++  assert.deepEqual(
++    b.now().tabs.map((tab) => tab.key),
++    ['/shared/a.ts'],
++    'a rename must keep the fresh buffer when its model snapshot is obsolete',
++  );
++  assert.equal(b.puts.length, 0);
++});
+diff --git a/apps/desktop/src/monacoBinding.ts b/apps/desktop/src/monacoBinding.ts
+index 80cb30f7..02a86421 100644
+--- a/apps/desktop/src/monacoBinding.ts
++++ b/apps/desktop/src/monacoBinding.ts
+@@ -28,10 +28,11 @@ export const languages = (): Language[] => monaco.languages.getLanguages();
+ 
+ const eolOf = (model: monaco.editor.ITextModel): LineEnding => (model.getEOL() === '\r\n' ? 'crlf' : 'lf');
+ 
+-/** 没有模型时的快照：修订号 -1 不会与任何模型的修订号相同，保存只会被宿主或状态拒绝。 */
+-const EMPTY: Snapshot = { text: '', eol: 'lf', revision: -1 };
++/** 没有模型时的快照：身份 -1 不属于任何标签，控制器在写入前拒绝。 */
++const EMPTY: Snapshot = { generation: -1, text: '', eol: 'lf', revision: -1 };
+ 
+-const snapshotOf = (model: monaco.editor.ITextModel): Snapshot => ({
++const snapshotOf = ({ generation, model }: Model): Snapshot => ({
++  generation,
+   text: model.getValue(),
+   eol: eolOf(model),
+   revision: model.getAlternativeVersionId(),
+@@ -87,13 +88,16 @@ export class MonacoBinding {
+   /** 标签缓冲此刻的内容；没有模型时修订号为 -1，不会与任何已保存的修订号相同。 */
+   snapshot(key: string): Snapshot {
+     const entry = this.models.get(key);
+-    return entry ? snapshotOf(entry.model) : EMPTY;
++    return entry ? snapshotOf(entry) : EMPTY;
+   }
+ 
+   /** 当前标签的选区（票 60：加入下一 Turn）；没有显示文本或选区为空时为 undefined。 */
+   selection(): Selection | undefined {
+     const ed = this.instance!;
+-    return selectionFrom(ed.getSelection(), (range) => ed.getModel()!.getValueInRange(range));
++    const entry = this.models.get(this.active);
++    if (!entry || ed.getModel() !== entry.model) return undefined;
++    const selection = selectionFrom(ed.getSelection(), (range) => entry.model.getValueInRange(range));
++    return selection && { ...selection, generation: entry.generation };
+   }
+ 
+   save(key: string) {
+@@ -141,21 +145,23 @@ export class MonacoBinding {
+     const model = monaco.editor.createModel(spec.text, spec.language, monaco.Uri.file(spec.key));
+     model.setEOL(EOL[spec.eol]);
+     const report = () => {
+-      this.editor.edited(spec.key, model.getAlternativeVersionId(), eolOf(model));
+-      this.scheduleDraft(spec.key);
++      if (this.models.get(spec.key)?.generation !== spec.generation) return;
++      this.editor.edited(spec.key, spec.generation, { revision: model.getAlternativeVersionId(), eol: eolOf(model) });
++      this.scheduleDraft(spec.key, spec.generation);
+     };
+     this.models.set(spec.key, { generation: spec.generation, model, listener: model.onDidChangeContent(report) });
+     this.editor.loaded(spec.key, spec.generation, { revision: model.getAlternativeVersionId(), eol: eolOf(model) });
+   }
+ 
+   /** 编辑停下 DRAFT_DELAY 毫秒后把缓冲交给草稿（票 51）；之间的强制退出会丢掉这段时间的编辑。 */
+-  private scheduleDraft(key: string) {
++  private scheduleDraft(key: string, generation: number) {
+     clearTimeout(this.drafts.get(key));
+     this.drafts.set(
+       key,
+       setTimeout(() => {
+         this.drafts.delete(key);
+-        void this.editor.persist(key, this.snapshot(key));
++        const snapshot = this.snapshot(key);
++        if (snapshot.generation === generation) void this.editor.persist(key, snapshot);
+       }, DRAFT_DELAY),
+     );
+   }
+@@ -163,6 +169,8 @@ export class MonacoBinding {
+   /** 释放 `modelPlan` 列出的模型；它们都在这里登记过。 */
+   private release(key: string) {
+     const entry = this.models.get(key)!;
++    clearTimeout(this.drafts.get(key));
++    this.drafts.delete(key);
+     entry.listener.dispose();
+     entry.model.dispose();
+     this.models.delete(key);
+diff --git a/apps/desktop/src/turnContextView.test.ts b/apps/desktop/src/turnContextView.test.ts
+index 891a7e1c..bb2a08df 100644
+--- a/apps/desktop/src/turnContextView.test.ts
++++ b/apps/desktop/src/turnContextView.test.ts
+@@ -64,18 +64,24 @@ const tab = (over: { inWorkspace?: string | null; dirty?: boolean } = {}): Tab =
+ };
+ 
+ test('a selection in a saved buffer becomes an attachment bound to the disk version the buffer shows', () => {
+-  assert.deepEqual(selectionAttachment(tab(), { startLine: 2, endLine: 3, endColumn: 2, text: 'b\nc' }), {
+-    attachment: { kind: 'selection', path: 'src/a.ts', startLine: 2, endLine: 3, text: 'b\nc', base: 'disk-sha' },
+-  });
++  assert.deepEqual(
++    selectionAttachment(tab(), { generation: 0, startLine: 2, endLine: 3, endColumn: 2, text: 'b\nc' }),
++    {
++      attachment: { kind: 'selection', path: 'src/a.ts', startLine: 2, endLine: 3, text: 'b\nc', base: 'disk-sha' },
++    },
++  );
+   // 选到下一行行首：那一行没有选中任何字符，不算在范围里。
+-  assert.deepEqual(selectionAttachment(tab(), { startLine: 1, endLine: 3, endColumn: 1, text: 'a\nb\n' }), {
+-    attachment: { kind: 'selection', path: 'src/a.ts', startLine: 1, endLine: 2, text: 'a\nb', base: 'disk-sha' },
+-  });
++  assert.deepEqual(
++    selectionAttachment(tab(), { generation: 0, startLine: 1, endLine: 3, endColumn: 1, text: 'a\nb\n' }),
++    {
++      attachment: { kind: 'selection', path: 'src/a.ts', startLine: 1, endLine: 2, text: 'a\nb', base: 'disk-sha' },
++    },
++  );
+ });
+ 
+ test('a selection that the host could not match to a disk version is not added, with the reason', () => {
+   const problem = (t: Tab, s?: Parameters<typeof selectionAttachment>[1]) => selectionAttachment(t, s).problem ?? '';
+-  const some = { startLine: 1, endLine: 1, endColumn: 2, text: 'a' };
++  const some = { generation: 0, startLine: 1, endLine: 1, endColumn: 2, text: 'a' };
+   assert.match(problem(tab({ dirty: true }), some), /未保存/);
+   assert.match(problem(tab({ inWorkspace: null }), some), /Workspace/);
+   assert.match(problem(tab(), undefined), /选中/);
+@@ -238,7 +244,7 @@ test('an editor selection reads its range and text; no range or an empty one is
+ 
+ test('adding the editor selection uses the active tab, and without one says there is nothing to add', () => {
+   const state = { tabs: [tab()], active: '/ws/src/a.ts', opening: false };
+-  const picked = pickSelection(state, { startLine: 1, endLine: 1, endColumn: 2, text: 'a' });
++  const picked = pickSelection(state, { generation: 0, startLine: 1, endLine: 1, endColumn: 2, text: 'a' });
+   assert.equal(picked.attachment?.kind, 'selection');
+   assert.match(pickSelection({ ...state, active: undefined }, undefined).problem ?? '', /没有打开/);
+   assert.deepEqual(addAttachment([file('a.md')], undefined), [file('a.md')], 'nothing picked, nothing added');
+diff --git a/apps/desktop/src/turnContextView.ts b/apps/desktop/src/turnContextView.ts
+index dbfab10c..0383e85d 100644
+--- a/apps/desktop/src/turnContextView.ts
++++ b/apps/desktop/src/turnContextView.ts
+@@ -14,7 +14,7 @@ export type NextTurn = {
+ };
+ 
+ /** 编辑器里的一段选区（行列从 1 开始，结束列不含）。 */
+-export type Selection = { startLine: number; endLine: number; endColumn: number; text: string };
++export type Selection = { generation: number; startLine: number; endLine: number; endColumn: number; text: string };
+ 
+ const same = (a: AttachmentRequest, b: AttachmentRequest) => JSON.stringify(a) === JSON.stringify(b);
+ 
+@@ -41,7 +41,7 @@ export type EditorRange = { startLineNumber: number; endLineNumber: number; endC
+ export function selectionFrom<R extends EditorRange>(
+   range: R | null | undefined,
+   text: (range: R) => string,
+-): Selection | undefined {
++): Omit<Selection, 'generation'> | undefined {
+   if (!range || range.isEmpty()) return undefined;
+   return {
+     startLine: range.startLineNumber,
+@@ -78,6 +78,7 @@ export function selectionAttachment(
+   if (path === null) return { problem: '不在当前 Workspace 内的文件不能加入下一 Turn' };
+   if (isDirty(tab)) return { problem: '选区来自未保存的修改：保存后再加入，任务只读取磁盘上的版本' };
+   if (!selection || selection.text === '') return { problem: '先在编辑器中选中一段文字' };
++  if (selection.generation !== tab.generation) return { problem: '标签内容已变化，请重新选择要加入的文字' };
+   // 非空选区结束在第 1 列时一定跨到了下一行。
+   const atLineStart = selection.endColumn === 1;
+   const endLine = atLineStart ? selection.endLine - 1 : selection.endLine;

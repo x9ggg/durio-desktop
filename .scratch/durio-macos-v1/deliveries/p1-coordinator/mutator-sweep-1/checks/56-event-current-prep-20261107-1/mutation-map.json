@@ -1,0 +1,74 @@
+{
+  "source_pin": "017b0a5b1eb6da79bf5c81d1f42c77198632d477",
+  "runtime_authorized": false,
+  "points": [
+    {
+      "point": "m50",
+      "ticket": 56,
+      "legacy_site_ordinal": 50,
+      "current_ordinal_claimed": false,
+      "source_pin": "017b0a5b1eb6da79bf5c81d1f42c77198632d477",
+      "file": "apps/desktop/src-tauri/src/run_manager.rs",
+      "namespace": "durio_desktop::run_manager::RunManager",
+      "function": "event_fault",
+      "branch": "Some(run)",
+      "original_token": "true",
+      "replacement_token": "false",
+      "current_line": 1571,
+      "column_zero_based": 16,
+      "byte_range": [
+        70922,
+        70926
+      ],
+      "function_text_byte_range": [
+        70721,
+        71057
+      ],
+      "function_text_sha256": "dbeaa0ca17b91ff8c18d1edbc45862105edbaeb38337577612c84f80db30bd16",
+      "function_full_lines_sha256": "7ab826eba94acd44f88134f1cbdcf0f6aeae8a137e816ed22b3d33117d34f171",
+      "source_sha256": "b1fc5fd31376b881875338c90199eb8b15e0eb2f1552aab4c6ca216b35ac43f7",
+      "mutant_source_sha256": "a1d42424bb2c9d47cd6db6128a91dbc0df8ee5754dfc5b7abc094d47e7f1d5f8",
+      "mutant_function_text_sha256": "99e8a015f3ab1a3233685c9dc8727b6864e5bad7d790babc9a83b8a2d839dfcf",
+      "mutant_function_full_lines_sha256": "660917570d5d8781a16561af0c138ff4798db6f6d97eae7bb268365243ae8f94",
+      "mutation_diff_sha256": "dab2e57cf12e777d4a665f78f747014a937f88b088384002c3a3a8998aef081b",
+      "scenario": "live",
+      "baseline_run": false,
+      "mutant_run": false,
+      "restored_run": false
+    },
+    {
+      "point": "m51",
+      "ticket": 56,
+      "legacy_site_ordinal": 51,
+      "current_ordinal_claimed": false,
+      "source_pin": "017b0a5b1eb6da79bf5c81d1f42c77198632d477",
+      "file": "apps/desktop/src-tauri/src/run_manager.rs",
+      "namespace": "durio_desktop::run_manager::RunManager",
+      "function": "event_fault",
+      "branch": "None",
+      "original_token": "false",
+      "replacement_token": "true",
+      "current_line": 1573,
+      "column_zero_based": 20,
+      "byte_range": [
+        70961,
+        70966
+      ],
+      "function_text_byte_range": [
+        70721,
+        71057
+      ],
+      "function_text_sha256": "dbeaa0ca17b91ff8c18d1edbc45862105edbaeb38337577612c84f80db30bd16",
+      "function_full_lines_sha256": "7ab826eba94acd44f88134f1cbdcf0f6aeae8a137e816ed22b3d33117d34f171",
+      "source_sha256": "b1fc5fd31376b881875338c90199eb8b15e0eb2f1552aab4c6ca216b35ac43f7",
+      "mutant_source_sha256": "484c9ac45ff215edbae27616393825a2a6b165f4d737926a5856ed70bf8d2ee1",
+      "mutant_function_text_sha256": "306f931d8d793801b49b17c94eb778401c43b1f81da20e93795b597dc87975ec",
+      "mutant_function_full_lines_sha256": "b33695b78e44c03396b91ba2d0ec76a0fee348828a692ca5f4a466fe04615acb",
+      "mutation_diff_sha256": "8bb4b9e2b394ecbaeade01e3a369f203d565b420e6b78146997283e290aa6087",
+      "scenario": "completed",
+      "baseline_run": false,
+      "mutant_run": false,
+      "restored_run": false
+    }
+  ]
+}

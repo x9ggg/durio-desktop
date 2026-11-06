@@ -1,0 +1,11 @@
+--- a/apps/desktop/src-tauri/src/run_manager.rs
++++ b/apps/desktop/src-tauri/src/run_manager.rs
+@@ -1568,7 +1568,7 @@
+         let live = match unpoisoned(&self.live).get_mut(run_id) {
+             Some(run) => {
+                 run.events.stop_acks();
+-                true
++                false
+             }
+             None => false,
+         };

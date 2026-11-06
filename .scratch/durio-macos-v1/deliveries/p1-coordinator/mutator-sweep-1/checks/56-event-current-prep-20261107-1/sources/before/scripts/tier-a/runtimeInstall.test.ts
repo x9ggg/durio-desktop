@@ -1,0 +1,216 @@
+import { strict as assert } from 'node:assert';
+import { spawnSync } from 'node:child_process';
+import { chmodSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { dirname, join, resolve } from 'node:path';
+import { test } from 'node:test';
+import { fetchRuntimes, verifyRuntimes, type AssetTransport } from './runtimeAssets.ts';
+import { assetServer, binary, digest, license, notice } from './fixtures/assets.ts';
+
+test('verified local archives install executable bytes and licenses, repair replacement, and reuse cache offline', async () => {
+  const fixture = await assetServer();
+  const sidecars = join(fixture.work, 'path with spaces/nested/sidecars');
+  const source = { catalog: fixture.catalog, transport: fixture.transport };
+  try {
+    fetchRuntimes(sidecars, undefined, source);
+    const installed = join(sidecars, 'fixture');
+    assert.equal(readFileSync(join(installed, 'bin/node'), 'utf8'), 'SYNTHETIC_RUNTIME_BYTES\n');
+    assert.equal(readFileSync(join(installed, 'LICENSE'), 'utf8'), 'SYNTHETIC_RUNTIME_LICENSE\n');
+    assert.equal(readFileSync(join(installed, 'NOTICE'), 'utf8'), 'SYNTHETIC_RUNTIME_NOTICE\n');
+    assert.ok(statSync(join(installed, 'bin/node')).mode & 0o111);
+    assert.equal(statSync(join(installed, 'LICENSE')).mode & 0o111, 0);
+    const provenance = JSON.parse(readFileSync(join(sidecars, 'runtime-provenance.json'), 'utf8'));
+    assert.equal(provenance.archives[0].version, '1.0.0');
+    writeFileSync(join(installed, 'bin/node'), 'replaced bytes');
+    fetchRuntimes(sidecars, undefined, source);
+    assert.deepEqual(readFileSync(join(installed, 'bin/node')), binary);
+    assert.deepEqual(fixture.requests(), ['/archive', '/notice', '/archive', '/notice']);
+    await fixture.stop();
+    fetchRuntimes(sidecars, undefined, source);
+    verifyRuntimes(sidecars, undefined, fixture.catalog);
+  } finally {
+    await fixture.close();
+  }
+});
+
+test('HTTP errors, truncated transfers, wrong digests and invalid archives leave no installed or temporary runtime', async () => {
+  const fixture = await assetServer();
+  try {
+    const badArchive = Buffer.from('not a tar archive');
+    const cases = [
+      { body: fixture.archive, status: 500, truncated: 0, expected: /500/ },
+      {
+        body: fixture.archive.subarray(0, 20),
+        status: 200,
+        truncated: fixture.archive.length - 20,
+        expected: /transfer closed|bytes.*remaining/,
+      },
+      { body: Buffer.from('changed bytes'), status: 200, truncated: 0, expected: /sha256 mismatch/ },
+      {
+        body: badArchive,
+        status: 200,
+        truncated: 0,
+        expected: /Unrecognized archive format/,
+        archiveDigest: digest(badArchive),
+      },
+      {
+        body: fixture.archive,
+        status: 200,
+        truncated: 0,
+        expected: /extracted runtime: sha256 mismatch/,
+        binaryDigest: '0'.repeat(64),
+      },
+    ];
+    for (const [index, item] of cases.entries()) {
+      const sidecars = join(fixture.work, `failure-${index}`);
+      const catalog = structuredClone(fixture.catalog);
+      if (item.archiveDigest) catalog.archives[0]!.sha256 = item.archiveDigest;
+      if (item.binaryDigest) catalog.archives[0]!.files[0]!.sha256 = item.binaryDigest;
+      fixture.update('/archive', item.body, item.status, item.truncated);
+      assert.throws(() => fetchRuntimes(sidecars, undefined, { catalog, transport: fixture.transport }), item.expected);
+      assert.deepEqual(
+        readdirSync(sidecars),
+        [],
+        'a failed attempt cannot leave an installed runtime or partial download',
+      );
+    }
+  } finally {
+    await fixture.close();
+  }
+});
+
+test('license download and rename failures preserve verified runtime bytes and remove the temporary license', async () => {
+  const fixture = await assetServer();
+  const sidecars = join(fixture.work, 'sidecars');
+  const source = { catalog: fixture.catalog, transport: fixture.transport };
+  try {
+    fetchRuntimes(sidecars, undefined, source);
+    const installed = join(sidecars, 'fixture');
+    const target = join(installed, 'NOTICE');
+    rmSync(target);
+    fixture.update('/notice', notice, 500);
+    assert.throws(() => fetchRuntimes(sidecars, undefined, source), /500/);
+    assert.equal(existsSync(`${target}.download`), false);
+    fixture.update('/notice', Buffer.from('wrong notice'));
+    assert.throws(() => fetchRuntimes(sidecars, undefined, source), /Fixture NOTICE: sha256 mismatch/);
+    assert.equal(existsSync(`${target}.download`), false);
+    mkdirSync(target);
+    writeFileSync(join(target, 'owner'), 'keep this existing directory');
+    fixture.update('/notice', notice);
+    assert.throws(() => fetchRuntimes(sidecars, undefined, source), /EISDIR|ENOTDIR|ENOTEMPTY/);
+    assert.equal(existsSync(`${target}.download`), false);
+    assert.equal(readFileSync(join(target, 'owner'), 'utf8'), 'keep this existing directory');
+    assert.deepEqual(readFileSync(join(installed, 'bin/node')), binary);
+    assert.deepEqual(readFileSync(join(installed, 'LICENSE')), license);
+    rmSync(target, { recursive: true });
+    fetchRuntimes(sidecars, undefined, source);
+    assert.deepEqual(readFileSync(target), notice);
+  } finally {
+    await fixture.close();
+  }
+});
+
+test('an installation replacement failure is explicit, cleans incoming files and can be retried after permission repair', async () => {
+  const fixture = await assetServer();
+  const sidecars = join(fixture.work, 'sidecars');
+  const source = { catalog: fixture.catalog, transport: fixture.transport };
+  const locked = join(sidecars, 'fixture/locked');
+  try {
+    fetchRuntimes(sidecars, undefined, source);
+    writeFileSync(join(sidecars, 'fixture/bin/node'), 'replaced bytes');
+    mkdirSync(join(locked, 'child'), { recursive: true });
+    writeFileSync(join(locked, 'child/bytes'), 'old temporary bytes');
+    chmodSync(locked, 0o000);
+    assert.throws(() => fetchRuntimes(sidecars, undefined, source), /ENOTEMPTY|EACCES|EPERM/);
+    assert.ok(readdirSync(sidecars).every((path) => !path.startsWith('.download-')));
+    chmodSync(locked, 0o755);
+    fetchRuntimes(sidecars, undefined, source);
+    assert.deepEqual(readFileSync(join(sidecars, 'fixture/bin/node')), binary);
+    assert.equal(existsSync(locked), false);
+  } finally {
+    if (existsSync(locked)) chmodSync(locked, 0o755);
+    await fixture.close();
+  }
+});
+
+test('the production CLI rejects catalog overrides and its default curl refuses local HTTP', async () => {
+  const fixture = await assetServer();
+  try {
+    const result = spawnSync(process.execPath, [resolve('scripts/fetch-sidecars.mjs'), '--catalog', 'synthetic.json'], {
+      encoding: 'utf8',
+      env: { PATH: '/usr/bin:/bin', HOME: fixture.work },
+    });
+    assert.notEqual(result.status, 0);
+    assert.match(result.stderr, /Unknown option.*catalog/);
+    assert.throws(
+      () => fetchRuntimes(join(fixture.work, 'official transport'), undefined, { catalog: fixture.catalog }),
+      /Protocol.*http|Unsupported protocol/,
+    );
+    assert.deepEqual(fixture.requests(), [], 'official HTTPS transport must reject the HTTP fixture before connecting');
+  } finally {
+    await fixture.close();
+  }
+});
+
+test('a failed download preserves its first HTTP error when temporary cleanup also fails', async () => {
+  const fixture = await assetServer();
+  const sidecars = join(fixture.work, 'sidecars');
+  let locked: string | undefined;
+  try {
+    fixture.update('/archive', Buffer.from('HTTP failure'), 500);
+    const transport: AssetTransport = {
+      downloadTo(url, path) {
+        try {
+          fixture.transport.downloadTo(url, path);
+        } finally {
+          locked = join(dirname(path), 'locked');
+          mkdirSync(join(locked, 'child'), { recursive: true });
+          writeFileSync(join(locked, 'child/bytes'), 'temporary bytes');
+          chmodSync(locked, 0o000);
+        }
+      },
+    };
+    assert.throws(
+      () => fetchRuntimes(sidecars, undefined, { catalog: fixture.catalog, transport }),
+      (error: Error) => {
+        assert.match(error.message, /500/);
+        assert.match(error.message, /cleanup failed/);
+        return true;
+      },
+    );
+    assert.equal(existsSync(join(sidecars, 'fixture')), false);
+  } finally {
+    if (locked && existsSync(locked)) chmodSync(locked, 0o755);
+    rmSync(sidecars, { recursive: true, force: true });
+    await fixture.close();
+  }
+});
+
+test('a successful transfer with failed cleanup is reported as incomplete and never writes completion provenance', async () => {
+  const fixture = await assetServer();
+  const sidecars = join(fixture.work, 'sidecars');
+  let locked: string | undefined;
+  try {
+    const transport: AssetTransport = {
+      downloadTo(url, path) {
+        fixture.transport.downloadTo(url, path);
+        locked = join(dirname(path), 'locked');
+        mkdirSync(join(locked, 'child'), { recursive: true });
+        writeFileSync(join(locked, 'child/bytes'), 'temporary bytes');
+        chmodSync(locked, 0o000);
+      },
+    };
+    assert.throws(
+      () => fetchRuntimes(sidecars, undefined, { catalog: fixture.catalog, transport }),
+      (error: Error) => {
+        assert.match(error.message, /^cleanup failed for /);
+        assert.ok(error.cause instanceof Error);
+        return true;
+      },
+    );
+    assert.deepEqual(readFileSync(join(sidecars, 'fixture/bin/node')), binary);
+    assert.equal(existsSync(join(sidecars, 'runtime-provenance.json')), false);
+  } finally {
+    if (locked && existsSync(locked)) chmodSync(locked, 0o755);
+    await fixture.close();
+  }
+});

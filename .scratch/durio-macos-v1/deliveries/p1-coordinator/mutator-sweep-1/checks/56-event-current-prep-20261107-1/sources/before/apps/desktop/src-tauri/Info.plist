@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+  <key>NSDesktopFolderUsageDescription</key><string>durio 需要访问你选择的桌面项目目录，以浏览、编辑文件及执行已授权的开发操作。</string>
+  <key>NSDocumentsFolderUsageDescription</key><string>durio 需要访问你选择的文稿项目目录，以浏览、编辑文件及执行已授权的开发操作。</string>
+  <key>NSDownloadsFolderUsageDescription</key><string>durio 需要访问你选择的下载项目目录，以浏览、编辑文件及执行已授权的开发操作。</string>
+  <key>NSRemovableVolumesUsageDescription</key><string>durio 需要访问你选择的可移动卷项目目录，以浏览、编辑文件及执行已授权的开发操作。</string>
+  <key>NSNetworkVolumesUsageDescription</key><string>durio 需要访问你选择的网络卷项目目录，以浏览、编辑文件及执行已授权的开发操作。</string>
+</dict></plist>

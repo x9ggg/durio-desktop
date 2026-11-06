@@ -1,0 +1,7 @@
+{
+  "stage": "retained static tail after actual plans/hook setup",
+  "exit_code": 1,
+  "reason": "socket_paths not included in resume globals; retained all source/harness/plans already generated; finish only remaining socket/ABI/old-original records",
+  "runtime_authorized": false,
+  "rust_or_fixture_run": false
+}

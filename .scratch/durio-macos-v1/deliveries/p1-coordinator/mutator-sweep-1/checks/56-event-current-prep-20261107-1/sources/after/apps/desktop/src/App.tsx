@@ -1,0 +1,254 @@
+import { invoke } from '@tauri-apps/api/core';
+import { listen } from '@tauri-apps/api/event';
+import { Fragment, useEffect, useMemo, useState } from 'react';
+import {
+  EVENT_GATEWAY_STATUS,
+  type AttachmentRequest,
+  type GatewayStatus,
+  type GatewayStatusUpdate,
+  type OpenWorkspace,
+  type StartupReport,
+  type WorkspaceView,
+} from '@durio/protocol';
+import { followGatewayStatus } from './gatewayStatusFeed.ts';
+import { viewGateway, type GatewayView } from './gatewayView.ts';
+import { EditorPanel, useEditor } from './EditorPanel.tsx';
+import { FilesPanel, useFiles } from './FilesPanel.tsx';
+import { ModelServicePanel } from './ModelServicePanel.tsx';
+import { ReviewPanel } from './ReviewPanel.tsx';
+import { RunsPanel } from './RunsPanel.tsx';
+import { TerminalPanel } from './TerminalPanel.tsx';
+import { ToolchainPanel } from './ToolchainPanel.tsx';
+import { VerificationPanel } from './VerificationPanel.tsx';
+import { addAttachment, removeAttachment, type NextTurn } from './turnContextView.ts';
+import { viewStartup, type StartupView, type StepState } from './startupView.ts';
+import { followWorkbench, workbenchPanel, type CurrentView, type WorkbenchState } from './workspaceView.ts';
+
+export function App() {
+  const [startup, setStartup] = useState<StartupView>();
+  const [error, setError] = useState<string>();
+
+  useEffect(() => {
+    invoke<StartupReport>('startup_report').then(
+      (report) => setStartup(viewStartup(report)),
+      (e: unknown) => setError(`无法读取启动结果：${String(e)}`),
+    );
+  }, []);
+
+  return (
+    <div className="flex min-h-screen flex-col">
+      <DevelopmentBanner />
+      <main className="mx-auto flex w-full max-w-3xl flex-col gap-6 p-8">
+        <h1 className="text-2xl font-semibold text-primary">durio</h1>
+        <p className="text-sm text-err empty:hidden">{error}</p>
+        {startup && <Started view={startup} />}
+      </main>
+    </div>
+  );
+}
+
+function DevelopmentBanner() {
+  if (!import.meta.env.DEV) return null;
+  return (
+    <div className="bg-durio px-4 py-1 text-center text-xs font-medium text-on-durio">
+      开发模式 · tauri dev 未签名运行，不代表开发构建的 Keychain／TCC 行为
+    </div>
+  );
+}
+
+/** 读到启动结果之后：启动诊断，以及宿主就绪时依赖它的面板。 */
+function Started({ view }: { view: StartupView }) {
+  return (
+    <>
+      <StartupPanel view={view} />
+      {/* 核心库未就绪时宿主没有启动，依赖它的面板不显示（票 21 启动步骤 ②）。 */}
+      {!view.blocked && (
+        <>
+          <GatewayPanel />
+          <ModelServicePanel />
+          <ToolchainPanel />
+          <Workbench />
+        </>
+      )}
+    </>
+  );
+}
+
+function Panel({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <section className="rounded-xl border border-line bg-raised p-5">
+      <h2 className="mb-3 text-[15px] font-semibold text-primary">{title}</h2>
+      {children}
+    </section>
+  );
+}
+
+const STEP_MARK: Record<StepState, { mark: string; color: string }> = {
+  done: { mark: '✓', color: 'text-ok' },
+  warn: { mark: '!', color: 'text-active' },
+  failed: { mark: '✕', color: 'text-err' },
+  skipped: { mark: '–', color: 'text-muted' },
+  notReached: { mark: '·', color: 'text-muted' },
+};
+
+function StartupPanel({ view }: { view: StartupView }) {
+  return (
+    <Panel title="启动">
+      <StatusLine tone={view.blocked ? 'err' : 'ok'} label={view.title} detail={view.summary} />
+      <ol className="mt-3 flex flex-col gap-1 text-sm">
+        {view.steps.map((step) => (
+          <li key={step.label} className="grid grid-cols-[1rem_7rem_1fr] gap-2">
+            <span className={STEP_MARK[step.state].color}>{STEP_MARK[step.state].mark}</span>
+            <span className="text-primary">{step.label}</span>
+            <span className="break-all text-muted">{step.detail}</span>
+          </li>
+        ))}
+      </ol>
+    </Panel>
+  );
+}
+
+function GatewayPanel() {
+  const [status, setStatus] = useState<GatewayStatus>();
+  const [error, setError] = useState<string>();
+
+  useEffect(
+    () =>
+      followGatewayStatus(
+        {
+          subscribe: (onEvent) => listen<GatewayStatusUpdate>(EVENT_GATEWAY_STATUS, (event) => onEvent(event.payload)),
+          snapshot: () => invoke<GatewayStatusUpdate>('gateway_status'),
+        },
+        (update) => setStatus(update.status),
+        (e) => setError(`无法读取宿主状态：${String(e)}`),
+      ),
+    [],
+  );
+
+  return (
+    <Panel title="Gateway 连接">
+      {error && <p className="mb-2 text-sm text-err">{error}</p>}
+      {status ? <GatewayDetail status={status} /> : <p className="text-sm text-muted">正在读取宿主状态…</p>}
+    </Panel>
+  );
+}
+
+function GatewayDetail({ status }: { status: GatewayStatus }) {
+  const view = viewGateway(status);
+  return (
+    <div className="flex flex-col gap-3">
+      <StatusLine tone={view.tone} label={view.label} detail={view.detail} />
+      {view.facts.length > 0 && (
+        <dl className="grid grid-cols-[max-content_1fr] gap-x-4 gap-y-1 font-mono text-xs text-muted">
+          {view.facts.map(([term, value]) => (
+            <Fragment key={term}>
+              <dt>{term}</dt>
+              <dd>{value}</dd>
+            </Fragment>
+          ))}
+        </dl>
+      )}
+      <p className="rounded-md bg-subtle px-3 py-2 text-sm text-body">Agent 执行 · {view.agent}</p>
+    </div>
+  );
+}
+
+function StatusLine({ tone, label, detail }: Pick<GatewayView, 'tone' | 'label' | 'detail'>) {
+  const color = { ok: 'bg-ok', err: 'bg-err', active: 'bg-active' }[tone];
+  return (
+    <p className="flex items-start gap-2 text-sm">
+      <span className={`mt-1.5 size-2 shrink-0 rounded-full ${color}`} />
+      <span className="shrink-0 font-medium text-primary">{label}</span>
+      <span className="text-muted">{detail}</span>
+    </p>
+  );
+}
+
+/** 工作台：当前 Workspace（宿主读回）、「打开文件夹」，以及发往当前 Workspace 的 Run。 */
+function Workbench() {
+  const [state, setState] = useState<WorkbenchState>({ current: undefined, opening: false });
+  const [error, setError] = useState<string>();
+  const bench = useMemo(
+    () =>
+      followWorkbench(
+        {
+          current: () => invoke<WorkspaceView | null>('current_workspace'),
+          open: () => invoke<OpenWorkspace>('open_workspace'),
+        },
+        (next) => {
+          setState(next);
+          setError(undefined);
+        },
+        (e) => setError(`无法读取当前 Workspace：${String(e)}`),
+      ),
+    [],
+  );
+
+  useEffect(() => {
+    void bench.refresh();
+    // 回到窗口时重新读取目录：在访达里移动或删除后，这里随即显示目录不可用。
+    const refresh = () => void bench.refresh();
+    window.addEventListener('focus', refresh);
+    return () => window.removeEventListener('focus', refresh);
+  }, [bench]);
+
+  const editor = useEditor(state.current);
+  const files = useFiles(state.current, editor.state, editor.editor, editor.binding);
+  const next = useNextTurn(state.current?.workspace.id);
+  const panel = workbenchPanel(state, error);
+  return (
+    <>
+      <Panel title="工作台">
+        <div className="flex items-center gap-3">
+          <button
+            type="button"
+            onClick={() => void bench.open()}
+            disabled={panel.button.disabled}
+            className="shrink-0 rounded-md bg-durio px-4 py-1.5 text-sm font-medium text-on-durio disabled:opacity-50"
+          >
+            {panel.button.label}
+          </button>
+          <p className={`text-sm break-all empty:hidden ${panel.notice.className}`}>{panel.notice.text}</p>
+        </div>
+        <p className="mt-2 text-sm text-err empty:hidden">{panel.error}</p>
+        <CurrentWorkspace view={panel.current} />
+      </Panel>
+      <FilesPanel files={files} editor={editor.editor} onAttach={next.attach} />
+      <EditorPanel workspace={state.current} {...editor} />
+      <RunsPanel workspace={state.current} buffers={editor} next={next} onRefused={() => void bench.refresh()} />
+      <TerminalPanel workspace={state.current} />
+      <ReviewPanel workspace={state.current} />
+      <VerificationPanel workspace={state.current} editor={editor.editor} />
+    </>
+  );
+}
+
+/** 加入下一 Turn 的附件（票 60），随当前 Workspace 清空。 */
+function useNextTurn(workspaceId: string | undefined): NextTurn {
+  const [attachments, setAttachments] = useState<AttachmentRequest[]>([]);
+  useEffect(() => setAttachments([]), [workspaceId]);
+  return {
+    attachments,
+    attach: (attachment: AttachmentRequest | undefined) => setAttachments((list) => addAttachment(list, attachment)),
+    remove: (index: number) => setAttachments((list) => removeAttachment(list, index)),
+    clear: () => setAttachments([]),
+  };
+}
+
+function CurrentWorkspace({ view }: { view: CurrentView }) {
+  if (!view.shown) return <p className="mt-4 text-sm text-muted">{view.message}</p>;
+  return (
+    <div className="mt-4 flex flex-col gap-2 rounded-md bg-subtle px-3 py-2">
+      <p className="font-mono text-sm break-all text-primary">{view.root}</p>
+      <StatusLine tone={view.status.tone} label={view.status.label} detail={view.status.detail} />
+      <dl className="grid grid-cols-[max-content_1fr] gap-x-4 gap-y-1 font-mono text-xs text-muted">
+        {view.facts.map(([term, value]) => (
+          <Fragment key={term}>
+            <dt>{term}</dt>
+            <dd>{value}</dd>
+          </Fragment>
+        ))}
+      </dl>
+    </div>
+  );
+}

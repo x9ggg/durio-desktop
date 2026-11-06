@@ -1,0 +1,42 @@
+{
+  "state": "STATIC_BUILTIN_CLOSURE_CONFIRMED",
+  "exact_fqns": {
+    "live": "run_manager::tests::replay::a_changed_repeat_of_an_event_is_a_conflict_and_never_takes_effect",
+    "completed": "run_manager::tests::replay::a_changed_repeat_after_completion_keeps_the_completed_run_and_its_output_without_a_new_gap"
+  },
+  "gateway": {
+    "entry": "Node -e measurement_gateway inline script; GatewayLaunch::development args replaced, restart=None",
+    "builtins": [
+      "node:fs",
+      "node:net",
+      "node:readline",
+      "node:path"
+    ],
+    "source_sha256": "ec5cc0a76f643ceae5cddfc6993b1209fade28b18209eed91258729dd01d3432"
+  },
+  "fake_upstream": {
+    "entry": "scripts/fake-upstream/serve.mjs -> ./fake-model.mjs",
+    "builtins": [
+      "node:http",
+      "node:https"
+    ],
+    "source_files": {
+      "scripts/fake-upstream/serve.mjs": "671a7b6b338f6a0554704480fd26943fad0f3afa6859b9a4e654c77b06f4d8a4",
+      "scripts/fake-upstream/fake-model.mjs": "54041755e9e80bb9951688755529c55fc3a583c9fabb179957741225bb4a1737"
+    }
+  },
+  "not_called": [
+    "packages/gateway/src/main.ts",
+    "piRuns.ts",
+    "Pi SDK/npm imports",
+    "node_run_row",
+    "other test FQNs"
+  ],
+  "copies": {
+    "private_node": "/Users/nineofour/.codex/worktrees/durio-p1-56-event-measurement/Durio-desktop/target/mutation-workers/56-event-current/apps/desktop/sidecars/node/bin/node",
+    "method": "APFS cp -c",
+    "sha256": "533bd644c5ae0e0ea3a80e433aad16b817447ccba1e1eea701875eac80cb75d4",
+    "pi_or_npm_package_files": 0
+  },
+  "limits": "Selected test runtime graph only; separate commit hook uses read-only existing Prettier. No fixture executed."
+}

@@ -1,0 +1,2013 @@
+//! 核心库（票 19、ADR 0001）：只由宿主进程打开，WAL＋synchronous=FULL。
+//! 票 43 建 Project／Workspace；票 44 加 Run 领域链与模型调用记录（见 [`runs`]）；
+//! 票 45 加 shell ToolCall 及其与模型调用的来源关联（见 [`tools`]）；票 49 加当前 Workspace；
+//! 票 54 加项目工具链登记（见 [`toolchain`]）；
+//! 票 53 加 Change Batch 与写入前基线（见 [`batches`]）；票 69 加模型服务设置修订（见 [`model_settings`]）；
+//! 票 55 在 ToolCall 上记下执行它的有效授权；
+//! 票 51 加缓冲草稿、未保存门控决定与用户保存结果（见 [`buffers`]）；
+//! 票 62 加 Change Batch 的结果与改动接受（见 [`review`]）；
+//! 票 56 加命令受理回执与 Gateway 事件流（见 [`events`]）；票 57 加越界审批与 Workspace 权限规则（见 [`approvals`]）；
+//! 票 58 加 Run 的暂停与控制请求（见 [`pauses`]）；
+//! 票 60 加同一 Task 的多个 Turn 与每个 Turn 的上下文记录（见 [`turns`]）；
+//! 票 64 加用户在工作台运行的终端会话与进程实例（见 [`terminals`]）；票 65 让终端会话可以是开发服务器。
+
+use std::sync::{Arc, Mutex, MutexGuard};
+
+use durio_platform::DirectoryIdentity;
+use durio_protocol::app::{StoreStartup, Workspace};
+
+use crate::data_area::AppDataArea;
+use crate::shared::now_millis;
+use crate::workspace::WorkspaceRoot;
+
+use rusqlite::{Connection, OptionalExtension, params};
+
+mod approvals;
+mod batches;
+mod buffers;
+mod events;
+mod file_ops;
+mod model_settings;
+mod pauses;
+mod prices;
+mod process_release;
+mod recovery;
+mod restore;
+mod review;
+mod runs;
+mod startup;
+mod terminals;
+mod tool_steps;
+mod toolchain;
+mod tools;
+mod turns;
+mod verification;
+pub use approvals::{ApprovalEnd, Decided, NewApproval};
+pub use batches::{BaselineEntry, BaselineObject};
+#[cfg(test)]
+pub use buffers::SaveRow;
+pub use buffers::{Occasion, SaveKind, StoredDraft};
+#[cfg(test)]
+pub use events::RunEvents;
+pub use events::{CommandReceipt, EventRecord, Receipted};
+pub use model_settings::ServiceUnchanged;
+pub use pauses::PauseEnd;
+#[cfg(test)]
+pub use recovery::{COLLECTION_CHECKING, IDENTITY_UNKNOWN, OUTCOME_UNKNOWN, RUN_INTERRUPTED};
+pub use recovery::{Holder, LeftBatch, LeftProcess, Leftovers};
+pub use restore::{NewRestoreItem, RestoredWrite};
+pub use review::{ReviewBatch, WrittenSave};
+pub use runs::{AcceptError, AttemptEnd, AttemptIds, BeginError, NewRun};
+pub use terminals::{NewInstance, NewJob, NewSession, TerminalEnd, TerminalRecord};
+pub use tool_steps::NewToolStep;
+pub use tools::{NewToolCall, RegisterError, ResultRequest, ToolCallBlobs, ToolCallEnd, ToolEnd};
+pub use turns::{ContextOutcome, ContextRecord, Continuation, PriorTurnRecord, TurnInput};
+pub use verification::NewCheck;
+
+/// 按顺序执行的 schema 迁移；`PRAGMA user_version` 记录已执行到第几条。启动时的执行方式见 [`startup`]。
+const MIGRATIONS: &[&str] = &["
+    CREATE TABLE project (
+        id TEXT PRIMARY KEY,
+        created_at INTEGER NOT NULL
+    ) STRICT;
+    CREATE TABLE workspace (
+        id TEXT PRIMARY KEY,
+        project_id TEXT NOT NULL REFERENCES project(id),
+        root_path TEXT NOT NULL UNIQUE,
+        registered_at INTEGER NOT NULL
+    ) STRICT;
+", "
+    -- 票 44：一次已接受输入的领域链（票 03）与经中继的模型调用记录（票 11）。
+    CREATE TABLE session (
+        id TEXT PRIMARY KEY,
+        project_id TEXT NOT NULL REFERENCES project(id),
+        created_at INTEGER NOT NULL
+    ) STRICT;
+    CREATE TABLE task (
+        id TEXT PRIMARY KEY,
+        project_id TEXT NOT NULL REFERENCES project(id),
+        workspace_id TEXT NOT NULL REFERENCES workspace(id),
+        session_id TEXT NOT NULL REFERENCES session(id),
+        created_at INTEGER NOT NULL
+    ) STRICT;
+    CREATE TABLE turn (
+        id TEXT PRIMARY KEY,
+        session_id TEXT NOT NULL REFERENCES session(id),
+        input TEXT NOT NULL,
+        accepted_at INTEGER NOT NULL
+    ) STRICT;
+    CREATE TABLE agent_instance (
+        id TEXT PRIMARY KEY,
+        task_id TEXT NOT NULL REFERENCES task(id),
+        agent_provider TEXT NOT NULL,
+        created_at INTEGER NOT NULL
+    ) STRICT;
+    CREATE TABLE run (
+        id TEXT PRIMARY KEY,
+        task_id TEXT NOT NULL REFERENCES task(id),
+        turn_id TEXT NOT NULL REFERENCES turn(id),
+        agent_instance_id TEXT NOT NULL REFERENCES agent_instance(id),
+        project_id TEXT NOT NULL REFERENCES project(id),
+        workspace_id TEXT NOT NULL REFERENCES workspace(id),
+        workspace_root TEXT NOT NULL,
+        agent_provider TEXT NOT NULL,
+        sdk_package TEXT NOT NULL,
+        sdk_version TEXT NOT NULL,
+        adapter_version TEXT NOT NULL,
+        model_service TEXT NOT NULL,
+        model_id TEXT NOT NULL,
+        protocol TEXT NOT NULL,
+        upstream_base_url TEXT NOT NULL,
+        relay_endpoint TEXT NOT NULL,
+        status TEXT NOT NULL CHECK (status IN ('accepted', 'running', 'completed', 'failed', 'aborted')),
+        failure_stage TEXT CHECK (failure_stage IN ('dispatch', 'gateway', 'adapter', 'model')),
+        status_detail TEXT,
+        output TEXT,
+        trace_gap TEXT,
+        accepted_at INTEGER NOT NULL,
+        ended_at INTEGER,
+        CHECK ((status = 'failed') = (failure_stage IS NOT NULL)),
+        CHECK ((status IN ('failed', 'aborted')) = (status_detail IS NOT NULL)),
+        CHECK ((status IN ('completed', 'failed', 'aborted')) = (ended_at IS NOT NULL))
+    ) STRICT;
+    CREATE TABLE blob (
+        id TEXT PRIMARY KEY,
+        byte_len INTEGER NOT NULL,
+        media_type TEXT NOT NULL,
+        created_at INTEGER NOT NULL
+    ) STRICT;
+    CREATE TABLE model_request (
+        id TEXT PRIMARY KEY,
+        run_id TEXT NOT NULL REFERENCES run(id),
+        seq INTEGER NOT NULL,
+        purpose TEXT NOT NULL,
+        created_at INTEGER NOT NULL,
+        UNIQUE (run_id, seq)
+    ) STRICT;
+    CREATE TABLE attempt (
+        id TEXT PRIMARY KEY,
+        model_request_id TEXT NOT NULL REFERENCES model_request(id),
+        attempt_no INTEGER NOT NULL,
+        method TEXT NOT NULL,
+        path TEXT NOT NULL,
+        state TEXT NOT NULL CHECK (state IN ('inFlight', 'completed', 'httpError', 'streamInterrupted', 'upstreamUnreachable')),
+        request_blob TEXT NOT NULL REFERENCES blob(id),
+        response_blob TEXT REFERENCES blob(id),
+        recorded_at INTEGER NOT NULL,
+        sent_at INTEGER,
+        http_status INTEGER,
+        ended_at INTEGER,
+        usage_raw TEXT,
+        usage_source TEXT,
+        input_tokens INTEGER,
+        cached_input_tokens INTEGER,
+        output_tokens INTEGER,
+        reasoning_tokens INTEGER,
+        total_tokens INTEGER,
+        error TEXT,
+        UNIQUE (model_request_id, attempt_no)
+    ) STRICT;
+", "
+    -- 票 44：上游以 failed／incomplete 终止的 Attempt 不记为完成；usage 原值、来源与各字段成对出现。
+    -- SQLite 不能修改 CHECK，按官方步骤重建表并保留已有记录（attempt 不被其他表引用）。
+    CREATE TABLE attempt_v3 (
+        id TEXT PRIMARY KEY,
+        model_request_id TEXT NOT NULL REFERENCES model_request(id),
+        attempt_no INTEGER NOT NULL,
+        method TEXT NOT NULL,
+        path TEXT NOT NULL,
+        state TEXT NOT NULL CHECK (state IN ('inFlight', 'completed', 'upstreamFailed', 'httpError', 'streamInterrupted', 'upstreamUnreachable')),
+        request_blob TEXT NOT NULL REFERENCES blob(id),
+        response_blob TEXT REFERENCES blob(id),
+        recorded_at INTEGER NOT NULL,
+        sent_at INTEGER,
+        http_status INTEGER,
+        ended_at INTEGER,
+        usage_raw TEXT,
+        usage_source TEXT,
+        input_tokens INTEGER,
+        cached_input_tokens INTEGER,
+        output_tokens INTEGER,
+        reasoning_tokens INTEGER,
+        total_tokens INTEGER,
+        error TEXT,
+        UNIQUE (model_request_id, attempt_no),
+        CHECK ((usage_raw IS NULL) = (usage_source IS NULL)),
+        CHECK (usage_raw IS NOT NULL OR coalesce(input_tokens, cached_input_tokens, output_tokens,
+            reasoning_tokens, total_tokens) IS NULL)
+    ) STRICT;
+    INSERT INTO attempt_v3 SELECT * FROM attempt;
+    DROP TABLE attempt;
+    ALTER TABLE attempt_v3 RENAME TO attempt;
+", "
+    -- 票 44 评审 R3：最终报告之外的累计 usage 快照另存，不与最终值相加；已有行的 usage 列仍是最终报告。
+    ALTER TABLE attempt ADD COLUMN snapshot_raw TEXT;
+    ALTER TABLE attempt ADD COLUMN snapshot_source TEXT
+        CHECK ((snapshot_raw IS NULL) = (snapshot_source IS NULL));
+    ALTER TABLE attempt ADD COLUMN snapshot_input_tokens INTEGER
+        CHECK (snapshot_raw IS NOT NULL OR snapshot_input_tokens IS NULL);
+    ALTER TABLE attempt ADD COLUMN snapshot_cached_input_tokens INTEGER
+        CHECK (snapshot_raw IS NOT NULL OR snapshot_cached_input_tokens IS NULL);
+    ALTER TABLE attempt ADD COLUMN snapshot_output_tokens INTEGER
+        CHECK (snapshot_raw IS NOT NULL OR snapshot_output_tokens IS NULL);
+    ALTER TABLE attempt ADD COLUMN snapshot_reasoning_tokens INTEGER
+        CHECK (snapshot_raw IS NOT NULL OR snapshot_reasoning_tokens IS NULL);
+    ALTER TABLE attempt ADD COLUMN snapshot_total_tokens INTEGER
+        CHECK (snapshot_raw IS NOT NULL OR snapshot_total_tokens IS NULL);
+", "
+    -- 票 45：shell ToolCall（Host Tool Execution）。来源关联都按模型协议里的工具调用标识（call_id）：
+    -- 中继在保存响应时登记该响应提出的调用（tool_call_proposal）；ToolCall 只能由已登记的提议产生；
+    -- 首个携带其结果的模型请求记为 result_request_id。已结束的命令必有完整输出 Blob。
+    CREATE TABLE tool_call_proposal (
+        run_id TEXT NOT NULL REFERENCES run(id),
+        model_call_id TEXT NOT NULL,
+        model_request_id TEXT NOT NULL REFERENCES model_request(id),
+        PRIMARY KEY (run_id, model_call_id)
+    ) STRICT;
+    CREATE TABLE tool_call (
+        id TEXT PRIMARY KEY,
+        run_id TEXT NOT NULL REFERENCES run(id),
+        seq INTEGER NOT NULL,
+        provider_call_id TEXT NOT NULL,
+        model_call_id TEXT NOT NULL,
+        tool TEXT NOT NULL,
+        command TEXT NOT NULL,
+        workspace_root TEXT NOT NULL,
+        executor TEXT NOT NULL,
+        supervisor_pid INTEGER,
+        proposed_by TEXT NOT NULL REFERENCES model_request(id),
+        result_request_id TEXT REFERENCES model_request(id),
+        state TEXT NOT NULL CHECK (state IN ('running', 'exited', 'cancelled', 'notStarted', 'unknown')),
+        exit_code INTEGER,
+        detail TEXT,
+        output_blob TEXT REFERENCES blob(id),
+        requested_at INTEGER NOT NULL,
+        ended_at INTEGER,
+        UNIQUE (run_id, seq),
+        UNIQUE (run_id, provider_call_id),
+        UNIQUE (run_id, model_call_id),
+        FOREIGN KEY (run_id, model_call_id) REFERENCES tool_call_proposal(run_id, model_call_id),
+        CHECK ((state = 'exited') = (exit_code IS NOT NULL)),
+        CHECK ((state IN ('notStarted', 'unknown')) = (detail IS NOT NULL)),
+        CHECK ((state = 'running') = (ended_at IS NULL)),
+        CHECK ((state IN ('exited', 'cancelled')) = (output_blob IS NOT NULL))
+    ) STRICT;
+", "
+    -- 票 45：被信号终止的命令另存信号值（exit_code 按 128＋信号值记录）。
+    ALTER TABLE tool_call ADD COLUMN signal INTEGER CHECK (signal IS NULL OR state = 'exited');
+", "
+    -- 票 45 评审 R2：Provider 的停止请求与命令的实际结局分开记录。不再有 cancelled 状态；stop_requested
+    -- 只表示请求过停止，退出码／信号仍按实际记录。旧的 cancelled 行当时没有保存退出事实：改记 unknown
+    -- 并保留其输出与「请求过停止」，不补造退出码。CHECK 不能修改，只能重建表：没有其他表引用 tool_call，
+    -- 原表也没有另建索引，所以直接建新表、复制、删旧表、改名。
+    CREATE TABLE tool_call_v7 (
+        id TEXT PRIMARY KEY,
+        run_id TEXT NOT NULL REFERENCES run(id),
+        seq INTEGER NOT NULL,
+        provider_call_id TEXT NOT NULL,
+        model_call_id TEXT NOT NULL,
+        tool TEXT NOT NULL,
+        command TEXT NOT NULL,
+        workspace_root TEXT NOT NULL,
+        executor TEXT NOT NULL,
+        supervisor_pid INTEGER,
+        proposed_by TEXT NOT NULL REFERENCES model_request(id),
+        result_request_id TEXT REFERENCES model_request(id),
+        state TEXT NOT NULL CHECK (state IN ('running', 'exited', 'notStarted', 'unknown')),
+        exit_code INTEGER,
+        detail TEXT,
+        output_blob TEXT REFERENCES blob(id),
+        requested_at INTEGER NOT NULL,
+        ended_at INTEGER,
+        signal INTEGER CHECK (signal IS NULL OR state = 'exited'),
+        stop_requested INTEGER NOT NULL DEFAULT 0 CHECK (stop_requested IN (0, 1)),
+        UNIQUE (run_id, seq),
+        UNIQUE (run_id, provider_call_id),
+        UNIQUE (run_id, model_call_id),
+        FOREIGN KEY (run_id, model_call_id) REFERENCES tool_call_proposal(run_id, model_call_id),
+        CHECK ((state = 'exited') = (exit_code IS NOT NULL)),
+        CHECK ((state IN ('notStarted', 'unknown')) = (detail IS NOT NULL)),
+        CHECK ((state = 'running') = (ended_at IS NULL)),
+        CHECK (state <> 'exited' OR output_blob IS NOT NULL),
+        CHECK (state IN ('exited', 'unknown') OR output_blob IS NULL)
+    ) STRICT;
+    INSERT INTO tool_call_v7 (id, run_id, seq, provider_call_id, model_call_id, tool, command, workspace_root,
+        executor, supervisor_pid, proposed_by, result_request_id, state, exit_code, detail, output_blob,
+        requested_at, ended_at, signal, stop_requested)
+    SELECT id, run_id, seq, provider_call_id, model_call_id, tool, command, workspace_root,
+        executor, supervisor_pid, proposed_by, result_request_id,
+        CASE state WHEN 'cancelled' THEN 'unknown' ELSE state END, exit_code,
+        CASE state WHEN 'cancelled'
+            THEN '迁移前的记录：Provider 请求停止后命令已结束，退出码与信号当时未保存'
+            ELSE detail END,
+        output_blob, requested_at, ended_at, signal, state = 'cancelled'
+    FROM tool_call;
+    DROP TABLE tool_call;
+    ALTER TABLE tool_call_v7 RENAME TO tool_call;
+", "
+    -- 票 49：工作台当前打开的 Workspace，至多一行；打开文件夹时与登记在同一事务里写入。
+    -- 旧库没有「打开」的事实，升级后为空，不按登记时间猜造。
+    CREATE TABLE current_workspace (
+        id INTEGER PRIMARY KEY CHECK (id = 1),
+        workspace_id TEXT NOT NULL REFERENCES workspace(id),
+        opened_at INTEGER NOT NULL
+    ) STRICT;
+", "
+    -- 票 49 复审 F1：只比较路径字符串分不清「同一个目录」与「原路径上新建的另一个目录」（票 22、票 03）。
+    -- 登记时另存目录对象的身份（平台接缝：inode 与创建时间）；同一路径可以先后登记不同目录，
+    -- 所以去掉 root_path 的 UNIQUE，改为同一路径上的同一目录只登记一次。
+    -- 旧记录当时没有保存身份，保留为 NULL（未知），不按升级时路径上的目录补造。
+    -- workspace 被 task、run、current_workspace 引用，而迁移在开启外键的事务里执行：先延迟外键检查，
+    -- 复制原表（保留 rowid，即登记顺序）、删除、按新结构重建并写回；提交时核对全部引用仍然成立。
+    PRAGMA defer_foreign_keys = ON;
+    CREATE TABLE workspace_v8 AS
+        SELECT rowid AS old_rowid, id, project_id, root_path, registered_at FROM workspace;
+    DROP TABLE workspace;
+    CREATE TABLE workspace (
+        id TEXT PRIMARY KEY,
+        project_id TEXT NOT NULL REFERENCES project(id),
+        root_path TEXT NOT NULL,
+        registered_at INTEGER NOT NULL,
+        root_inode INTEGER,
+        root_born_ns INTEGER,
+        CHECK ((root_inode IS NULL) = (root_born_ns IS NULL)),
+        UNIQUE (root_path, root_inode, root_born_ns)
+    ) STRICT;
+    INSERT INTO workspace (rowid, id, project_id, root_path, registered_at)
+        SELECT old_rowid, id, project_id, root_path, registered_at FROM workspace_v8;
+    DROP TABLE workspace_v8;
+", "
+    -- 票 49 复审 R1／R2：迁移 9 的目录身份（对象编号＋创建时间）不含卷，同一挂载路径上换成另一个卷
+    -- 会被认成同一个目录；创建时间又会被只改时间的操作（touch -t）回拨，同一个目录被认成另一个。
+    -- 改为卷 UUID（16 字节）＋卷内对象编号，只在对象编号可靠的卷上记录（平台接缝）。
+    -- 迁移 9 的两列保留原值，作为当时记下的事实，不再用于匹配：它们没有卷，无法确认，这些记录与更早的
+    -- 记录一样为「无法确认」；不按升级时路径上的目录补造卷。只加列，不重建表：行、rowid（登记顺序）
+    -- 与 task、run、current_workspace 的引用都不动。
+    ALTER TABLE workspace ADD COLUMN root_volume BLOB
+        CHECK (root_volume IS NULL OR length(root_volume) = 16);
+    ALTER TABLE workspace ADD COLUMN root_object INTEGER
+        CHECK ((root_object IS NULL) = (root_volume IS NULL));
+    CREATE UNIQUE INDEX workspace_root_object ON workspace (root_path, root_volume, root_object);
+", "
+    -- 票 54：用户确认登记的项目工具链（票 21、票 25），每种工具至多一个；确认时整体替换。保存命令路径、
+    -- 实际文件与其身份（卷 UUID＋卷内对象编号、大小、修改时间），以及只读执行所需的目录与其身份。
+    -- 没有「核对通过」之类的列：可用与否每次读取时按文件系统现状核对，旧结果不保存。
+    -- 旧库没有登记的事实，升级后为空，不按升级时的 PATH 猜造。
+    CREATE TABLE toolchain_tool (
+        kind TEXT PRIMARY KEY CHECK (kind IN ('node', 'npm', 'pnpm')),
+        command_path TEXT NOT NULL,
+        real_path TEXT NOT NULL,
+        source TEXT NOT NULL,
+        file_volume BLOB NOT NULL CHECK (length(file_volume) = 16),
+        file_object INTEGER NOT NULL,
+        file_size INTEGER NOT NULL,
+        file_modified_ns INTEGER NOT NULL,
+        registered_at INTEGER NOT NULL
+    ) STRICT;
+    CREATE TABLE toolchain_resource (
+        kind TEXT NOT NULL REFERENCES toolchain_tool(kind) ON DELETE CASCADE,
+        position INTEGER NOT NULL,
+        path TEXT NOT NULL,
+        dir_volume BLOB NOT NULL CHECK (length(dir_volume) = 16),
+        dir_object INTEGER NOT NULL,
+        PRIMARY KEY (kind, position)
+    ) STRICT;
+", "
+    -- 票 53：写入前基线与 Change Batch（票 09、票 19 Q3／Q10）。Run 取得 Workspace 写入归属后、首次受管写入前
+    -- 登记批次（capturing），捕获完成后写入基线并改为 open（基线完整）或 blocked（不完整，不开始写入）；
+    -- 写入者收束时改为 released。基线是代码检查点：文件版本集合，内容按 SHA-256 引用 Blob 库，这里记路径、
+    -- 类型、权限位、修改时间与链接目标；保护范围的排除项与缺口一并记录。不使用影子 Git。
+    -- 旧库没有任何批次或检查点的事实，升级后为空，不为已有 Run 补造基线。
+    CREATE TABLE code_checkpoint (
+        id TEXT PRIMARY KEY,
+        workspace_id TEXT NOT NULL REFERENCES workspace(id),
+        root_path TEXT NOT NULL,
+        captured_at INTEGER NOT NULL
+    ) STRICT;
+    CREATE TABLE checkpoint_entry (
+        checkpoint_id TEXT NOT NULL REFERENCES code_checkpoint(id),
+        path TEXT NOT NULL,
+        kind TEXT NOT NULL CHECK (kind IN ('file', 'directory', 'symlink')),
+        mode INTEGER NOT NULL,
+        modified_ns INTEGER NOT NULL,
+        content_blob TEXT REFERENCES blob(id),
+        byte_len INTEGER,
+        link_target TEXT,
+        PRIMARY KEY (checkpoint_id, path),
+        CHECK ((kind = 'file') = (content_blob IS NOT NULL)),
+        CHECK ((kind = 'file') = (byte_len IS NOT NULL)),
+        CHECK ((kind = 'symlink') = (link_target IS NOT NULL))
+    ) STRICT;
+    CREATE TABLE checkpoint_exclusion (
+        checkpoint_id TEXT NOT NULL REFERENCES code_checkpoint(id),
+        path TEXT NOT NULL,
+        rule TEXT NOT NULL CHECK (rule IN ('gitMetadata', 'dependencies')),
+        PRIMARY KEY (checkpoint_id, path)
+    ) STRICT;
+    CREATE TABLE checkpoint_gap (
+        checkpoint_id TEXT NOT NULL REFERENCES code_checkpoint(id),
+        path TEXT NOT NULL,
+        reason TEXT NOT NULL,
+        PRIMARY KEY (checkpoint_id, path)
+    ) STRICT;
+    CREATE TABLE change_batch (
+        id TEXT PRIMARY KEY,
+        run_id TEXT NOT NULL REFERENCES run(id),
+        seq INTEGER NOT NULL,
+        workspace_id TEXT NOT NULL REFERENCES workspace(id),
+        state TEXT NOT NULL CHECK (state IN ('capturing', 'open', 'blocked', 'released')),
+        baseline_id TEXT UNIQUE REFERENCES code_checkpoint(id),
+        opened_at INTEGER NOT NULL,
+        ended_at INTEGER,
+        UNIQUE (run_id, seq),
+        CHECK ((state IN ('capturing', 'open')) = (ended_at IS NULL)),
+        CHECK (state <> 'capturing' OR baseline_id IS NULL),
+        CHECK (state NOT IN ('open', 'blocked') OR baseline_id IS NOT NULL)
+    ) STRICT;
+", "
+    -- 票 69：单路径模型服务的非秘密设置（票 15）。每次保存追加一个修订，最新修订即当前设置，旧修订不改写。
+    -- 凭证只以命名引用（登录钥匙串 generic password 的账户名）出现，明文不入核心库。
+    -- Run 另记受理时实际使用的凭证来源描述；早于本迁移的 Run 没有这项事实，保持 NULL（缺失），
+    -- 不按升级时的设置补造。
+    CREATE TABLE model_settings (
+        revision INTEGER PRIMARY KEY AUTOINCREMENT,
+        label TEXT NOT NULL,
+        base_url TEXT NOT NULL,
+        model_id TEXT NOT NULL,
+        credential_name TEXT NOT NULL,
+        saved_at INTEGER NOT NULL
+    ) STRICT;
+    ALTER TABLE run ADD COLUMN credential_source TEXT;
+", "
+    -- 票 55：宿主为每条命令下发的有效授权（Seatbelt profile 的依据，票 25）以 JSON 记在 ToolCall 上，与执行
+    -- 监督器进程一同写入，作为该命令的执行身份；命令没有交给监督器时为空。旧库已有的 ToolCall 没有这项事实，
+    -- 升级后为空，不按此刻的授权补造。
+    ALTER TABLE tool_call ADD COLUMN execution_grant TEXT;
+", "
+    -- 票 51：未保存缓冲的草稿、未保存门控的决定与用户保存的实际结果（票 22「退出与崩溃」「双向同步」、
+    -- 票 09、票 19）。草稿在应用数据区（不在 Workspace），每个 Workspace 的每个真实路径至多一份，随编辑替换；
+    -- 内容另存 SHA-256，恢复时核对，不符即为损坏、不恢复。依据版本是缓冲打开时的磁盘版本，恢复时与此刻的
+    -- 磁盘比较，不自动写盘。门控决定与保存结果分开：决定只说明用户选了什么（宿主写入的门控在用户选择前
+    -- choice 为空）；保存先登记意图（outcome 为空）再记录实际结果，结果没能记下时保持为空（未知），
+    -- 不把决定或意图当作已落盘。旧库没有这些事实，升级后为空。
+    CREATE TABLE buffer_draft (
+        workspace_id TEXT NOT NULL REFERENCES workspace(id),
+        target TEXT NOT NULL,
+        path TEXT NOT NULL,
+        base_sha256 TEXT NOT NULL,
+        base_size INTEGER NOT NULL,
+        encoding TEXT NOT NULL,
+        eol TEXT NOT NULL,
+        content TEXT NOT NULL,
+        content_sha256 TEXT NOT NULL,
+        saved_at INTEGER NOT NULL,
+        PRIMARY KEY (workspace_id, target)
+    ) STRICT;
+    CREATE TABLE buffer_decision (
+        id TEXT PRIMARY KEY,
+        workspace_id TEXT NOT NULL REFERENCES workspace(id),
+        occasion TEXT NOT NULL CHECK (occasion IN ('sendTask', 'hostWrite')),
+        run_id TEXT REFERENCES run(id),
+        files TEXT NOT NULL,
+        choice TEXT CHECK (choice IN
+            ('save', 'saveAs', 'diskOnly', 'discard', 'writeFirst', 'cancel', 'withdrawn')),
+        asked_at INTEGER NOT NULL,
+        decided_at INTEGER,
+        CHECK ((choice IS NULL) = (decided_at IS NULL))
+    ) STRICT;
+    CREATE TABLE file_save (
+        id INTEGER PRIMARY KEY,
+        kind TEXT NOT NULL CHECK (kind IN ('save', 'saveAs')),
+        path TEXT NOT NULL,
+        base_sha256 TEXT,
+        decision_id TEXT REFERENCES buffer_decision(id),
+        requested_at INTEGER NOT NULL,
+        outcome TEXT,
+        written_sha256 TEXT,
+        ended_at INTEGER,
+        CHECK ((kind = 'save') = (base_sha256 IS NOT NULL)),
+        CHECK ((outcome IS NULL) = (ended_at IS NULL)),
+        CHECK (written_sha256 IS NULL OR outcome IS NOT NULL)
+    ) STRICT;
+", "
+    -- 票 52：用户在文件树中的文件操作（新建文件／文件夹、重命名、移到废纸篓；票 22「用户文件操作」）。
+    -- 用户动作，不属于 Agent 改动批次。先登记意图（outcome 为空）再记录实际结果；结果没能记下时保持为空
+    -- （未知），不把意图当作已完成。操作与结果按协议的 JSON 原样保存。旧库没有这项事实，升级后为空。
+    CREATE TABLE file_operation (
+        id INTEGER PRIMARY KEY,
+        workspace_id TEXT NOT NULL REFERENCES workspace(id),
+        operation TEXT NOT NULL,
+        requested_at INTEGER NOT NULL,
+        outcome TEXT,
+        ended_at INTEGER,
+        CHECK ((outcome IS NULL) = (ended_at IS NULL))
+    ) STRICT;
+", "
+    -- 票 62：Change Batch 的结果与改动接受（票 09、票 20、票 22）。写入者收束（最后一个在途命令有结局）之后、
+    -- 释放写入归属之前，按与基线相同的保护范围再捕获一次 Workspace，作为批次的结果检查点；基线与结果比较即
+    -- 批次的创建、修改、删除与重命名。每个批次至多一个结果。改动接受是对某个已落盘版本（ObjectVersion 的 JSON）
+    -- 的审阅决定，只追加不改写：内容之后变了，旧接受保留为历史，但不作用于新内容。旧库没有这些事实，升级后为空，
+    -- 不为已有批次补造结果或接受。
+    CREATE TABLE change_batch_result (
+        batch_id TEXT PRIMARY KEY REFERENCES change_batch(id),
+        checkpoint_id TEXT NOT NULL UNIQUE REFERENCES code_checkpoint(id)
+    ) STRICT;
+    CREATE TABLE change_acceptance (
+        id INTEGER PRIMARY KEY,
+        batch_id TEXT NOT NULL REFERENCES change_batch(id),
+        path TEXT NOT NULL,
+        version TEXT NOT NULL,
+        scope TEXT NOT NULL CHECK (scope IN ('file', 'batch')),
+        accepted_at INTEGER NOT NULL
+    ) STRICT;
+", "
+    -- 票 56：命令受理与 Gateway 事件流（票 07「Accepted、幂等、流与错误语义」、票 19 Q9）。客户端提交的
+    -- 幂等键按作用范围唯一，与它受理的操作在同一事务里写入；内容只存摘要（已脱敏内容的 SHA-256），同键同内容
+    -- 返回原操作，同键异内容是冲突。Gateway 的每个 Run 一条事件流，按 (run_id, seq) 唯一，只存类型与摘要
+    -- （事实本身在各自的表里）；等不到的序号写显式缺口，不按快照补造。旧库没有这些记录，升级后为空。
+    CREATE TABLE command_receipt (
+        scope TEXT NOT NULL,
+        idempotency_key TEXT NOT NULL,
+        content_sha256 TEXT NOT NULL,
+        operation_id TEXT NOT NULL,
+        accepted_at INTEGER NOT NULL,
+        PRIMARY KEY (scope, idempotency_key)
+    ) STRICT;
+    CREATE TABLE run_event (
+        run_id TEXT NOT NULL REFERENCES run(id),
+        seq INTEGER NOT NULL CHECK (seq > 0),
+        kind TEXT NOT NULL,
+        digest TEXT NOT NULL,
+        received_at INTEGER NOT NULL,
+        PRIMARY KEY (run_id, seq)
+    ) STRICT;
+    CREATE TABLE run_event_gap (
+        run_id TEXT NOT NULL REFERENCES run(id),
+        from_seq INTEGER NOT NULL CHECK (from_seq > 0),
+        to_seq INTEGER NOT NULL CHECK (to_seq >= from_seq),
+        detail TEXT NOT NULL,
+        recorded_at INTEGER NOT NULL,
+        PRIMARY KEY (run_id, from_seq)
+    ) STRICT;
+", "
+    -- 票 57：越界审批与 Workspace 权限规则（票 08「执行授权与生命周期」、票 20「过时审批」）。审批绑定一个已登记的
+    -- ToolCall：超出有效授权的实际资源（JSON：声明的路径、实际路径、动作与对象身份）、模型给出的用途（已脱敏，
+    -- 不构成授权）、请求时该 Workspace 的规则集版本与期限。状态只从 pending 转出一次（批准、拒绝、超时或过时），
+    -- 之后的答复不改写它。规则只在用户批准时显式选择保存，每次保存使该 Workspace 的规则集版本加一；之后的 Run
+    -- 按实际资源重验后才复用。ToolCall 另记授权中默认范围之外的部分及其来源（JSON）。旧库没有这些事实，升级后
+    -- 为空，不补造审批、规则或来源。
+    CREATE TABLE approval (
+        id TEXT PRIMARY KEY,
+        run_id TEXT NOT NULL REFERENCES run(id),
+        tool_call_id TEXT NOT NULL UNIQUE REFERENCES tool_call(id),
+        resources TEXT NOT NULL,
+        purpose TEXT NOT NULL,
+        rule_version INTEGER NOT NULL CHECK (rule_version >= 0),
+        requested_at INTEGER NOT NULL,
+        expires_at INTEGER NOT NULL,
+        state TEXT NOT NULL CHECK (state IN ('pending', 'approved', 'denied', 'expired', 'stale')),
+        saved_as_rule INTEGER NOT NULL DEFAULT 0 CHECK (saved_as_rule IN (0, 1)),
+        detail TEXT,
+        ended_at INTEGER,
+        CHECK ((state = 'pending') = (ended_at IS NULL)),
+        CHECK (saved_as_rule = 0 OR state = 'approved'),
+        CHECK ((state = 'stale') = (detail IS NOT NULL))
+    ) STRICT;
+    CREATE TABLE workspace_rule_set (
+        workspace_id TEXT PRIMARY KEY REFERENCES workspace(id),
+        version INTEGER NOT NULL CHECK (version > 0)
+    ) STRICT;
+    CREATE TABLE workspace_rule (
+        id INTEGER PRIMARY KEY,
+        workspace_id TEXT NOT NULL REFERENCES workspace(id),
+        path TEXT NOT NULL,
+        action TEXT NOT NULL CHECK (action IN ('read', 'write')),
+        purpose TEXT NOT NULL,
+        approval_id TEXT NOT NULL REFERENCES approval(id),
+        saved_at INTEGER NOT NULL
+    ) STRICT;
+    ALTER TABLE tool_call ADD COLUMN access_sources TEXT;
+", "
+    -- 票 58：暂停与明确继续（票 10「暂停、停止与控制范围」「继续、重连、重建和重试」）。暂停记受理时间、到达可继续
+    -- 边界的时间与结束方式（用户继续、Run 结束、宿主重启）；每个 Run 同时至多一个未结束的暂停。暂停经幂等键受理
+    -- （command_receipt，作用范围 pauseRun），与回执同一事务写入。每次暂停／继续请求及其结果（JSON）另记一行，
+    -- 重复、迟到与未生效的请求也记下。旧库没有这些事实，升级后为空，不为已有 Run 补造暂停。
+    CREATE TABLE run_pause (
+        id TEXT PRIMARY KEY,
+        run_id TEXT NOT NULL REFERENCES run(id),
+        requested_at INTEGER NOT NULL,
+        paused_at INTEGER,
+        ended_at INTEGER,
+        end_kind TEXT CHECK (end_kind IN ('resumed', 'runEnded', 'hostRestarted')),
+        CHECK ((ended_at IS NULL) = (end_kind IS NULL))
+    ) STRICT;
+    CREATE UNIQUE INDEX run_pause_open ON run_pause (run_id) WHERE ended_at IS NULL;
+    CREATE TABLE run_control (
+        id INTEGER PRIMARY KEY,
+        run_id TEXT NOT NULL REFERENCES run(id),
+        kind TEXT NOT NULL CHECK (kind IN ('pause', 'resume')),
+        pause_id TEXT REFERENCES run_pause(id),
+        requested_at INTEGER NOT NULL,
+        outcome TEXT NOT NULL
+    ) STRICT;
+", "
+    -- 票 60：同一 Task 的多个 Turn 与每个 Turn 的上下文（票 03、票 11「附件与外部引用」、票 22「说明文件」）。
+    -- turn.prompt_blob 是该 Turn 实际交给 Provider 的用户消息（用户输入及其附件快照），后续 Turn 据此重建历史；
+    -- 旧库的 Turn 交出的就是输入本身，升级后为空，不补造。turn_context 逐项记下 Run 开始时加载的说明文件、
+    -- 读取的项目清单、得出的项目事实与用户加入的附件：来源路径（选区另记行范围）、读取时的磁盘版本，以及交给
+    -- 模型的内容快照（Blob）或没有交出的原因（未加载、不存在、读取失败）。快照之后不随文件变化改写。
+    -- buffer_decision.turn_id 把发送前未保存门控的决定（票 51，受理前登记）绑定到它放行的 Turn，只绑定一次；
+    -- 旧决定没有可证明的 Turn，升级后为空。
+    ALTER TABLE turn ADD COLUMN prompt_blob TEXT REFERENCES blob(id);
+    ALTER TABLE buffer_decision ADD COLUMN turn_id TEXT REFERENCES turn(id);
+    CREATE TABLE turn_context (
+        turn_id TEXT NOT NULL REFERENCES turn(id),
+        ordinal INTEGER NOT NULL CHECK (ordinal > 0),
+        role TEXT NOT NULL CHECK (role IN ('instructionFile', 'projectManifest', 'projectFacts', 'attachment')),
+        path TEXT,
+        start_line INTEGER,
+        end_line INTEGER,
+        sha256 TEXT,
+        size INTEGER,
+        state TEXT NOT NULL CHECK (state IN ('sent', 'read', 'notLoaded', 'absent', 'missing')),
+        snapshot_blob TEXT REFERENCES blob(id),
+        truncated INTEGER,
+        detail TEXT,
+        PRIMARY KEY (turn_id, ordinal),
+        CHECK ((state = 'sent') = (snapshot_blob IS NOT NULL)),
+        CHECK ((state = 'sent') = (truncated IS NOT NULL)),
+        CHECK ((state IN ('notLoaded', 'missing')) = (detail IS NOT NULL)),
+        CHECK ((sha256 IS NULL) = (size IS NULL)),
+        CHECK ((start_line IS NULL) = (end_line IS NULL))
+    ) STRICT;
+", "
+    -- 票 59：停止请求、撤销授权与进程收束（票 10「暂停、停止与控制范围」、票 08）。Run 另记用户的停止请求（时刻与
+    -- 原因），与它的结局分开。ToolCall 另记宿主为何要求停止它（与 Provider 的停止请求、实际结局都分开）、命令
+    -- 进程组的组长，以及该组的收束结果（JSON：已收束／未确认）；未确认时依赖它的资源保持占用。批准可被撤销
+    -- （撤销时刻），撤销后不再授权任何命令；规则可被删除（删除时刻，记录保留），删除使规则集版本加一。
+    -- 旧库没有这些事实，升级后为空，不补造停止请求、收束结果或撤销。
+    -- 停止请求与它结束的暂停同一事务写入：暂停的结束方式加 stopped（票 58 的表按原样重建、记录原样搬过去；
+    -- 控制记录一并重建，使它引用新表）。
+    ALTER TABLE run ADD COLUMN stop_requested_at INTEGER;
+    CREATE TABLE run_pause_59 (
+        id TEXT PRIMARY KEY,
+        run_id TEXT NOT NULL REFERENCES run(id),
+        requested_at INTEGER NOT NULL,
+        paused_at INTEGER,
+        ended_at INTEGER,
+        end_kind TEXT CHECK (end_kind IN ('resumed', 'runEnded', 'hostRestarted', 'stopped')),
+        CHECK ((ended_at IS NULL) = (end_kind IS NULL))
+    ) STRICT;
+    INSERT INTO run_pause_59 SELECT id, run_id, requested_at, paused_at, ended_at, end_kind FROM run_pause;
+    CREATE TABLE run_control_59 (
+        id INTEGER PRIMARY KEY,
+        run_id TEXT NOT NULL REFERENCES run(id),
+        kind TEXT NOT NULL CHECK (kind IN ('pause', 'resume')),
+        pause_id TEXT REFERENCES run_pause_59(id),
+        requested_at INTEGER NOT NULL,
+        outcome TEXT NOT NULL
+    ) STRICT;
+    INSERT INTO run_control_59 SELECT id, run_id, kind, pause_id, requested_at, outcome FROM run_control;
+    DROP TABLE run_control;
+    DROP TABLE run_pause;
+    ALTER TABLE run_pause_59 RENAME TO run_pause;
+    ALTER TABLE run_control_59 RENAME TO run_control;
+    CREATE UNIQUE INDEX run_pause_open ON run_pause (run_id) WHERE ended_at IS NULL;
+    ALTER TABLE run ADD COLUMN stop_reason TEXT;
+    ALTER TABLE tool_call ADD COLUMN host_stop TEXT;
+    ALTER TABLE tool_call ADD COLUMN process_leader INTEGER;
+    ALTER TABLE tool_call ADD COLUMN collection TEXT;
+    ALTER TABLE approval ADD COLUMN revoked_at INTEGER;
+    ALTER TABLE workspace_rule ADD COLUMN removed_at INTEGER;
+", "
+    -- 票 63：按检查点拒绝与恢复改动（票 09「恢复、冲突与跨批次行为」、票 19）。一次恢复针对一个批次的选定改动，
+    -- 恢复前依据是批次结果检查点（只在磁盘仍是结果版本时才写入，内容已在 Blob 库）。两段式：先在一个事务里记下
+    -- 恢复与每一项的目标版本、恢复前此刻的对象（JSON），再逐项写入并记下实际结局；进程中断时没有结局的项保持
+    -- NULL（效果未知），不补造。恢复只追加记录，不删改批次、检查点或改动接受。旧库没有恢复，升级后为空。
+    CREATE TABLE checkpoint_restore (
+        id TEXT PRIMARY KEY,
+        batch_id TEXT NOT NULL REFERENCES change_batch(id),
+        scope TEXT NOT NULL CHECK (scope IN ('file', 'batch')),
+        on_conflict TEXT NOT NULL CHECK (on_conflict IN ('holdBatch', 'cleanOnly')),
+        basis_checkpoint TEXT NOT NULL REFERENCES code_checkpoint(id),
+        requested_at INTEGER NOT NULL,
+        ended_at INTEGER
+    ) STRICT;
+    CREATE TABLE restore_item (
+        restore_id TEXT NOT NULL REFERENCES checkpoint_restore(id),
+        seq INTEGER NOT NULL,
+        path TEXT NOT NULL,
+        change TEXT NOT NULL,
+        target TEXT NOT NULL,
+        before TEXT NOT NULL,
+        outcome TEXT,
+        ended_at INTEGER,
+        PRIMARY KEY (restore_id, seq),
+        CHECK ((outcome IS NULL) = (ended_at IS NULL))
+    ) STRICT;
+", "
+    -- 票 64：用户在工作台运行的终端（票 10「终端、Shell 与进程控制」）。Terminal Session 记命令、运行方式与所属
+    -- Workspace，独立于对话 Session 与 Run；每次运行是一个进程实例（重启追加一个，序号从 1 起）。实例记启动时的
+    -- 有效授权（JSON，Seatbelt profile 的依据）及其中默认范围之外的部分与来源（JSON），命令进程组的组长、宿主的
+    -- 停止请求（时刻与原因）与实际结局（退出码或信号、未启动或丢失的原因）分开记录，另记进程组的收束结果（JSON；
+    -- 未确认时该会话保持占用，不能重启）。输出不在核心库里。旧库没有终端，升级后为空。
+    CREATE TABLE terminal_session (
+        id TEXT PRIMARY KEY,
+        workspace_id TEXT NOT NULL REFERENCES workspace(id),
+        command TEXT NOT NULL,
+        pty INTEGER NOT NULL CHECK (pty IN (0, 1)),
+        created_at INTEGER NOT NULL
+    ) STRICT;
+    CREATE TABLE terminal_instance (
+        id TEXT PRIMARY KEY,
+        session_id TEXT NOT NULL REFERENCES terminal_session(id),
+        seq INTEGER NOT NULL CHECK (seq > 0),
+        execution_grant TEXT NOT NULL,
+        access_sources TEXT NOT NULL,
+        started_at INTEGER NOT NULL,
+        process_leader INTEGER,
+        stop_requested_at INTEGER,
+        stop_reason TEXT,
+        ended_at INTEGER,
+        end_state TEXT CHECK (end_state IN ('exited', 'startFailed', 'lost')),
+        exit_code INTEGER,
+        signal INTEGER,
+        detail TEXT,
+        collection TEXT,
+        UNIQUE (session_id, seq),
+        CHECK ((ended_at IS NULL) = (end_state IS NULL)),
+        CHECK ((stop_requested_at IS NULL) = (stop_reason IS NULL)),
+        CHECK (end_state = 'exited' OR (exit_code IS NULL AND signal IS NULL)),
+        CHECK (exit_code IS NULL OR signal IS NULL),
+        CHECK ((end_state IN ('startFailed', 'lost')) = (detail IS NOT NULL))
+    ) STRICT;
+", "
+    -- 票 61：文件工具 ToolCall 的逐步记录（票 11 工具过程、票 22「双向同步」的逐文件写入事实、票 19 两段式）。
+    -- Pi 的 read／write／edit／ls 经 Operations 把文件动作一步一步交给宿主，grep／find 是宿主工具；每一步交出前先
+    -- 登记（运行中：动作与目标的真实路径），有结局后记下实际结果（状态、退出码、说明与完整输出 Blob）。同一 ToolCall
+    -- 的步骤从 0 起编号；最后一步的结局同时是 ToolCall 的结局，前面各步（edit 的读取）只在这里。abandon 是 Provider
+    -- 在写入之前放弃：没有文件动作。旧库没有文件工具，升级后为空。
+    CREATE TABLE tool_step (
+        tool_call_id TEXT NOT NULL REFERENCES tool_call(id),
+        step INTEGER NOT NULL CHECK (step >= 0),
+        op TEXT NOT NULL CHECK (op IN ('read', 'write', 'list', 'grep', 'find', 'abandon')),
+        target TEXT,
+        state TEXT NOT NULL CHECK (state IN ('running', 'exited', 'notStarted', 'unknown')),
+        exit_code INTEGER,
+        signal INTEGER CHECK (signal IS NULL OR state = 'exited'),
+        detail TEXT,
+        output_blob TEXT REFERENCES blob(id),
+        requested_at INTEGER NOT NULL,
+        ended_at INTEGER,
+        PRIMARY KEY (tool_call_id, step),
+        CHECK ((state = 'exited') = (exit_code IS NOT NULL)),
+        CHECK ((state IN ('notStarted', 'unknown')) = (detail IS NOT NULL)),
+        CHECK ((state = 'running') = (ended_at IS NULL)),
+        CHECK (state <> 'exited' OR output_blob IS NOT NULL)
+    ) STRICT;
+", "
+    -- 票 67：Verification Plan 与检查证据（票 12、票 22「问题面板」、票 19）。计划属于 Task，按版本追加：Turn 受理时由
+    -- 宿主发现（内容有变才成新版本），或用户调整一项（记条目与理由）；条目是 JSON（PlanItem 数组），旧版本不改写。
+    -- 检查证据把一次 shell ToolCall 关联到当时计划的一个条目（ToolCall 结束后写入，每个 ToolCall 至多一份）：条目当时
+    -- 的必需性、cwd、环境描述（JSON）、开始时的被测输入清单（Blob：路径→磁盘版本；inputs 是它的摘要）、未保存缓冲的
+    -- 路径（JSON），以及按执行事实与输出得出的结果（JSON：分类、结论、检查期间变化的输入、可定位的问题）；命令、
+    -- 退出事实与完整输出在 ToolCall 上。旧库没有这些事实，升级后为空，不为已有 Task 补造计划或证据。
+    CREATE TABLE verification_plan (
+        id TEXT PRIMARY KEY,
+        task_id TEXT NOT NULL REFERENCES task(id),
+        version INTEGER NOT NULL CHECK (version > 0),
+        origin TEXT NOT NULL CHECK (origin IN ('discovered', 'adjusted')),
+        turn_id TEXT REFERENCES turn(id),
+        item_key TEXT,
+        reason TEXT,
+        items TEXT NOT NULL,
+        created_at INTEGER NOT NULL,
+        UNIQUE (task_id, version),
+        CHECK ((origin = 'discovered') = (turn_id IS NOT NULL)),
+        CHECK ((origin = 'adjusted') = (item_key IS NOT NULL)),
+        CHECK ((item_key IS NULL) = (reason IS NULL))
+    ) STRICT;
+    CREATE TABLE verification_check (
+        tool_call_id TEXT PRIMARY KEY REFERENCES tool_call(id),
+        plan_id TEXT NOT NULL REFERENCES verification_plan(id),
+        item_key TEXT NOT NULL,
+        necessity TEXT NOT NULL CHECK (necessity IN ('required', 'supplementary', 'excluded')),
+        cwd TEXT NOT NULL,
+        environment TEXT NOT NULL,
+        inputs_blob TEXT NOT NULL REFERENCES blob(id),
+        inputs TEXT NOT NULL,
+        unsaved TEXT NOT NULL,
+        started_at INTEGER NOT NULL,
+        ended_at INTEGER NOT NULL,
+        result TEXT NOT NULL
+    ) STRICT;
+", "
+    -- 票 68：完成判断中的用户决定与修复预算的延长（票 12「完成判定、人工条件与带缺口交付」「自动修复与停止条件」、
+    -- 票 19）。用户确认需求条目（人工验收）记当时的条目（JSON，含需求来源）、说明与磁盘清单（Blob），其后相关输入、
+    -- 需求变化或恢复时不再适用；带缺口结束记所针对的计划版本、理由、当时的整体结论（只能是失败或未验证）与未通过的
+    -- 条件（JSON），不改写结论；修复预算的延长按 Task 追加，限额只增不减、不重置。整体结论与修复用量每次从证据重算，
+    -- 不另存。旧库没有这些决定，升级后为空，不为已有 Task 补造确认或结束。
+    CREATE TABLE verification_confirmation (
+        id TEXT PRIMARY KEY,
+        task_id TEXT NOT NULL REFERENCES task(id),
+        plan_id TEXT NOT NULL REFERENCES verification_plan(id),
+        item TEXT NOT NULL,
+        note TEXT NOT NULL,
+        inputs_blob TEXT NOT NULL REFERENCES blob(id),
+        confirmed_at INTEGER NOT NULL
+    ) STRICT;
+    CREATE TABLE verification_gap_acceptance (
+        id TEXT PRIMARY KEY,
+        task_id TEXT NOT NULL REFERENCES task(id),
+        plan_id TEXT NOT NULL REFERENCES verification_plan(id),
+        reason TEXT NOT NULL,
+        conclusion TEXT NOT NULL CHECK (conclusion IN ('failed', 'unverified')),
+        gaps TEXT NOT NULL,
+        accepted_at INTEGER NOT NULL
+    ) STRICT;
+    CREATE TABLE repair_grant (
+        id TEXT PRIMARY KEY,
+        task_id TEXT NOT NULL REFERENCES task(id),
+        reason TEXT NOT NULL,
+        rounds INTEGER NOT NULL CHECK (rounds >= 0),
+        minutes INTEGER NOT NULL CHECK (minutes >= 0),
+        model_requests INTEGER NOT NULL CHECK (model_requests >= 0),
+        granted_at INTEGER NOT NULL
+    ) STRICT;
+", "
+    -- 票 65：开发服务器（票 10 长期服务、票 25 本机例外）。终端会话可声明一个 loopback 端口（用户启动时指定）：
+    -- 该会话每个实例的 Seatbelt profile 只放行这一个端口的 listen 与入站，记在实例的有效授权里，随实例结束失效。
+    -- 实例记首次核对到就绪时的实际监听地址与时刻；启动中、未确认等核对过程不落库。旧库的终端都不是开发服务器。
+    ALTER TABLE terminal_session ADD COLUMN service_port INTEGER CHECK (service_port BETWEEN 1 AND 65535);
+    ALTER TABLE terminal_instance ADD COLUMN service_address TEXT;
+    ALTER TABLE terminal_instance ADD COLUMN service_ready_at INTEGER;
+", "
+    -- 票 65：Agent 经宿主内置工具 dev_server 在 Run 内启动的开发服务器（方案 A）。实例记它属于哪个 Run（用户在
+    -- 工作台启动的为 NULL）：该 Run 结束且未被接管时随之收束。监听例外按端口审批，可保存为 Workspace 规则，规则的
+    -- 动作因此多一种 listen（路径写作 localhost:<端口>）。SQLite 不能修改 CHECK：按原结构重建 workspace_rule，
+    -- 保留每条规则的 id 与全部列。旧库的实例都是用户启动的，旧规则不变。
+    ALTER TABLE terminal_instance ADD COLUMN run_id TEXT REFERENCES run(id);
+    CREATE TABLE workspace_rule_v65 (
+        id INTEGER PRIMARY KEY,
+        workspace_id TEXT NOT NULL REFERENCES workspace(id),
+        path TEXT NOT NULL,
+        action TEXT NOT NULL CHECK (action IN ('read', 'write', 'listen')),
+        purpose TEXT NOT NULL,
+        approval_id TEXT NOT NULL REFERENCES approval(id),
+        saved_at INTEGER NOT NULL,
+        removed_at INTEGER
+    ) STRICT;
+    INSERT INTO workspace_rule_v65 (id, workspace_id, path, action, purpose, approval_id, saved_at, removed_at)
+        SELECT id, workspace_id, path, action, purpose, approval_id, saved_at, removed_at FROM workspace_rule;
+    DROP TABLE workspace_rule;
+    ALTER TABLE workspace_rule_v65 RENAME TO workspace_rule;
+", "
+    -- 票 66：把 Run 的开发服务器接管为 Background Job（票 10「后台作业的登记、授权和接管」、票 25 第 146 行）。一行即
+    -- 一次接管，在来源 Run 仍在执行时与改变实例的监督归属一同成立：被接管的实例（只能接管一次）、来源 Run、接管时刻、
+    -- 作业自己的授权（等于该实例启动时的实际边界，Seatbelt profile 随进程固定）及其中默认范围之外部分的来源（来源
+    -- Run 的批准改由作业授权，Workspace 规则仍依赖该规则）。实例的归属据此读作该作业。旧库没有作业。
+    CREATE TABLE background_job (
+        id TEXT PRIMARY KEY,
+        instance_id TEXT NOT NULL UNIQUE REFERENCES terminal_instance(id),
+        source_run_id TEXT NOT NULL REFERENCES run(id),
+        execution_grant TEXT NOT NULL,
+        access_sources TEXT NOT NULL,
+        handed_over_at INTEGER NOT NULL
+    ) STRICT;
+", "
+    -- 票 70：模型服务的身份与使用状态，以及 Run 受理时冻结的选择（票 15「轮换、停用、撤权与删除」「普通配置修订与
+    -- 在途运行」）。设置修订归属一个服务；删除之后再保存建立另一个服务，已删除服务的旧 Run 不随新设置恢复发送。
+    -- 停用、启用、撤权与删除逐次追加，最新一次即该服务的使用状态，旧记录不改写。升级前已保存的修订都归入同一个
+    -- 启用中的服务（升级前没有删除）。Run 另记受理时选用的来源（JSON：开发接缝或设置修订）与交给 Provider 的参数
+    -- （JSON，含来源与规则版本）；旧 Run 没有这些事实，保持 NULL，不按升级时的设置补造。
+    CREATE TABLE model_service (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        created_at INTEGER NOT NULL
+    ) STRICT;
+    INSERT INTO model_service (id, created_at) SELECT 1, min(saved_at) FROM model_settings HAVING count(*) > 0;
+    ALTER TABLE model_settings ADD COLUMN service_id INTEGER;
+    UPDATE model_settings SET service_id = 1;
+    CREATE TABLE model_service_change (
+        seq INTEGER PRIMARY KEY AUTOINCREMENT,
+        service_id INTEGER NOT NULL REFERENCES model_service(id),
+        action TEXT NOT NULL CHECK (action IN ('disable', 'enable', 'revoke', 'delete')),
+        changed_at INTEGER NOT NULL
+    ) STRICT;
+    ALTER TABLE run ADD COLUMN model_source TEXT;
+    ALTER TABLE run ADD COLUMN model_parameters TEXT;
+", "
+    -- 票 71：Attempt 的迟到 usage 报告与「宿主退出时仍在进行」。迟到报告是首个终止事件之后才到的 usage（JSON：原值、
+    -- 来源与最后一次报告的计数），未采用，不改写最终报告的列。abandoned_at 是重开后启动时把上次进程留下的进行中
+    -- Attempt 记为未记录的时刻：此后它的结束事实、响应与 usage 都保持未知，不再接受结束写入。加列而不放宽 state 的
+    -- CHECK：后者要重建被多张表引用的 attempt 表。旧行两列为 NULL（没有迟到报告、不是遗留）。
+    ALTER TABLE attempt ADD COLUMN late_usage TEXT;
+    ALTER TABLE attempt ADD COLUMN abandoned_at INTEGER;
+", "
+    -- 票 75：用户维护的参考价格规则与汇率（票 15「价格、订阅额度与换算」，HITL Q1、Q2 采用 A）。每次保存追加一行，
+    -- 版本在作用范围内递增（价格：服务 + 实际 model ID + 协议；汇率：币种对），旧版本不改写。单价（每百万 token）与汇率
+    -- 按用户输入的十进制原文保存。来源都是用户配置，不是服务商账单。旧库没有价格与汇率，升级后为空。
+    CREATE TABLE price_rule (
+        seq INTEGER PRIMARY KEY AUTOINCREMENT,
+        model_service TEXT NOT NULL,
+        model_id TEXT NOT NULL,
+        protocol TEXT NOT NULL,
+        version INTEGER NOT NULL CHECK (version > 0),
+        currency TEXT NOT NULL,
+        input_per_mtok TEXT NOT NULL,
+        cached_input_per_mtok TEXT NOT NULL,
+        output_per_mtok TEXT NOT NULL,
+        effective_at INTEGER NOT NULL,
+        note TEXT NOT NULL,
+        saved_at INTEGER NOT NULL,
+        UNIQUE (model_service, model_id, protocol, version)
+    ) STRICT;
+    CREATE TABLE exchange_rate (
+        seq INTEGER PRIMARY KEY AUTOINCREMENT,
+        from_currency TEXT NOT NULL,
+        to_currency TEXT NOT NULL,
+        version INTEGER NOT NULL CHECK (version > 0),
+        rate TEXT NOT NULL,
+        effective_at INTEGER NOT NULL,
+        note TEXT NOT NULL,
+        saved_at INTEGER NOT NULL,
+        UNIQUE (from_currency, to_currency, version),
+        CHECK (from_currency <> to_currency)
+    ) STRICT;
+", "
+    -- 票 72：崩溃与重启核对。ToolCall 与终端实例另记命令进程组长的启动时刻（微秒）：启动回报到达即与组长一起写下，
+    -- 重开后据此确认遗留的组长仍是原进程才收束，pid 已被复用时不当作原进程。ToolCall 另记交出时刻：交给执行监督器
+    -- 之前写下（暂停而没有交出时清除），重开后既没有它也没有组长的命令确定没有执行。Run 另记重开后启动时宿主把它
+    -- 结束的时刻（上次进程留下的未结束 Run；需要继续时以新 Run 重建）。旧行为 NULL，不补造；只有升级时仍在执行的
+    -- 旧 ToolCall 例外：升级前没有交出记录，不能断定没有执行，交出时刻按登记时刻记，重开后读作结局未知、身份不明。
+    ALTER TABLE tool_call ADD COLUMN process_started INTEGER;
+    ALTER TABLE tool_call ADD COLUMN handed_over_at INTEGER;
+    UPDATE tool_call SET handed_over_at = requested_at WHERE state = 'running';
+    ALTER TABLE terminal_instance ADD COLUMN process_started INTEGER;
+    ALTER TABLE run ADD COLUMN reconciled_at INTEGER;
+", "
+    -- 票 75：参考价格与 Run 绑定复用模型配置的稳定服务身份。旧名称价格没有选择身份的证据，保留全部原值为未绑定；
+    -- 旧 Run 仅从其持久设置修订精确回填，不按名称、地址或时间猜配。开发接缝和缺失来源继续为空。
+    ALTER TABLE run ADD COLUMN model_service_id INTEGER REFERENCES model_service(id);
+    UPDATE run SET model_service_id = (
+        SELECT service_id FROM model_settings WHERE revision = json_extract(run.model_source, '$.revision')
+    ) WHERE CASE WHEN json_valid(model_source) THEN
+        json_extract(model_source, '$.kind') = 'settings' AND json_type(model_source, '$.revision') = 'integer'
+    ELSE 0 END;
+    ALTER TABLE price_rule RENAME TO price_rule_without_identity;
+    CREATE TABLE price_rule (
+        seq INTEGER PRIMARY KEY AUTOINCREMENT,
+        service_id INTEGER REFERENCES model_service(id),
+        model_service TEXT NOT NULL,
+        model_id TEXT NOT NULL,
+        protocol TEXT NOT NULL,
+        version INTEGER NOT NULL CHECK (version > 0),
+        currency TEXT NOT NULL,
+        input_per_mtok TEXT NOT NULL,
+        cached_input_per_mtok TEXT NOT NULL,
+        output_per_mtok TEXT NOT NULL,
+        effective_at INTEGER NOT NULL,
+        note TEXT NOT NULL,
+        saved_at INTEGER NOT NULL,
+        UNIQUE (service_id, model_id, protocol, version)
+    ) STRICT;
+    INSERT INTO price_rule (seq, model_service, model_id, protocol, version, currency, input_per_mtok,
+        cached_input_per_mtok, output_per_mtok, effective_at, note, saved_at)
+    SELECT seq, model_service, model_id, protocol, version, currency, input_per_mtok,
+        cached_input_per_mtok, output_per_mtok, effective_at, note, saved_at FROM price_rule_without_identity;
+    DROP TABLE price_rule_without_identity;
+", "
+    -- 票 72：用户针对原宿主遗留、已交出但身份无法核实的 writer 明确确认停止后解除占用；原结局和 collection 不改写。
+    -- binding 固定原 Run、ToolCall/实例与当时命令、目录、身份、交出/结局时刻和 Pending；变化后的对象不沿用裁定。
+    CREATE TABLE process_recovery (
+        id TEXT PRIMARY KEY,
+        kind TEXT NOT NULL CHECK (kind IN ('toolCall', 'instance')),
+        holder_id TEXT NOT NULL,
+        binding TEXT NOT NULL CHECK (json_valid(binding)),
+        recorded_at INTEGER NOT NULL,
+        confirmed_at INTEGER,
+        note TEXT,
+        UNIQUE (kind, holder_id),
+        CHECK ((confirmed_at IS NULL) = (note IS NULL)),
+        CHECK (note IS NULL OR length(trim(note)) BETWEEN 1 AND 1000)
+    ) STRICT;
+    CREATE VIEW recovery_process_source AS
+        SELECT 'toolCall' AS kind, c.id AS holder_id, c.run_id, NULL AS session_id,
+               c.command, c.workspace_root, c.process_leader, c.process_started, c.collection,
+               c.ended_at, c.handed_over_at, c.requested_at AS registered_at, r.ended_at AS run_ended_at,
+               (c.handed_over_at IS NOT NULL OR c.process_leader IS NOT NULL) AS handed_over
+        FROM tool_call c JOIN run r ON r.id = c.run_id
+        UNION ALL
+        SELECT 'instance', i.id, coalesce(j.source_run_id, i.run_id), i.session_id,
+               s.command, w.root_path, i.process_leader, i.process_started, i.collection,
+               i.ended_at, i.started_at, i.started_at, r.ended_at, 1
+        FROM terminal_instance i JOIN terminal_session s ON s.id = i.session_id
+        JOIN workspace w ON w.id = s.workspace_id
+        LEFT JOIN background_job j ON j.instance_id = i.id
+        JOIN run r ON r.id = coalesce(j.source_run_id, i.run_id);
+    CREATE VIEW recovery_process_current AS
+        SELECT *, json_object('run_id', run_id, 'session_id', session_id,
+                   'command', command, 'workspace_root', workspace_root,
+                   'process_leader', process_leader, 'process_started', process_started,
+                   'collection', collection, 'ended_at', ended_at, 'handed_over_at', handed_over_at,
+                   'registered_at', registered_at, 'run_ended_at', run_ended_at) AS binding,
+               (run_ended_at IS NOT NULL AND ended_at IS NOT NULL AND handed_over
+                 AND (process_leader IS NULL OR process_started IS NULL)
+                 AND json_extract(collection, '$.state') = 'pending') AS eligible
+        FROM recovery_process_source;
+    CREATE VIEW recovery_process_release AS
+        SELECT p.kind, p.holder_id FROM process_recovery p
+        JOIN recovery_process_current c ON c.kind = p.kind AND c.holder_id = p.holder_id
+        WHERE p.confirmed_at IS NOT NULL AND c.eligible AND c.binding = p.binding;
+    CREATE VIEW recovery_process_release_fact AS
+        SELECT p.kind, p.holder_id,
+               json_object('confirmedAt', p.confirmed_at, 'note', p.note, 'applies',
+                 json(CASE WHEN c.eligible AND c.binding = p.binding THEN 'true' ELSE 'false' END)) AS fact
+        FROM process_recovery p LEFT JOIN recovery_process_current c ON c.kind = p.kind AND c.holder_id = p.holder_id
+        WHERE p.confirmed_at IS NOT NULL;
+"];
+
+pub struct CoreStore {
+    conn: Connection,
+    /// 核心库连接存在期间，本进程一直持有应用数据区独占权（票 19 Q1）。
+    _area: Arc<AppDataArea>,
+}
+
+impl CoreStore {
+    /// 打开核心库：新数据区建库；旧版本先保存迁移前快照再前向迁移；较新版本拒绝（票 19 Q11／Q13）。
+    /// 成功时附带的结果总是 [`StoreStartup::Ready`]；失败时核心库保持打开前的内容，启动应被阻止。
+    pub fn open(area: Arc<AppDataArea>) -> Result<(Self, StoreStartup), StoreStartup> {
+        Self::open_migrating(area, MIGRATIONS)
+    }
+
+    fn open_migrating(
+        area: Arc<AppDataArea>,
+        migrations: &[&str],
+    ) -> Result<(Self, StoreStartup), StoreStartup> {
+        let (conn, ready) = startup::open(&area, migrations)?;
+        Ok((Self { conn, _area: area }, ready))
+    }
+
+    /// 「打开文件夹」的持久部分（票 49）：同一真实路径上的同一个目录沿用已有记录，否则为它建立
+    /// Project 与 Workspace；再把它设为当前 Workspace。没有保存目录身份的旧记录不与任何目录匹配。
+    /// 全部在一个事务里，失败时什么都不留下。返回记录与是否沿用。
+    pub fn open_workspace(&mut self, root: &WorkspaceRoot) -> rusqlite::Result<(Workspace, bool)> {
+        let tx = self.conn.transaction()?;
+        let (volume, object) = identity_columns(root.identity());
+        let existing = tx
+            .query_row(
+                "SELECT id, project_id, root_path, registered_at FROM workspace
+                 WHERE root_path = ?1 AND root_volume = ?2 AND root_object = ?3",
+                params![root.path(), volume, object],
+                workspace_row,
+            )
+            .optional()?;
+        let reused = existing.is_some();
+        let workspace = match existing {
+            Some(found) => found,
+            None => insert_workspace(&tx, root)?,
+        };
+        tx.execute(
+            "INSERT INTO current_workspace (id, workspace_id, opened_at) VALUES (1, ?1, ?2)
+             ON CONFLICT (id) DO UPDATE SET workspace_id = excluded.workspace_id, opened_at = excluded.opened_at",
+            params![workspace.id, now_millis()],
+        )?;
+        tx.commit()?;
+        Ok((workspace, reused))
+    }
+
+    /// 工作台当前打开的 Workspace 及其登记时的目录身份（旧记录为 None）；还没有打开过时为 None。
+    pub fn current_workspace(
+        &self,
+    ) -> rusqlite::Result<Option<(Workspace, Option<DirectoryIdentity>)>> {
+        self.conn
+            .query_row(
+                "SELECT w.id, w.project_id, w.root_path, w.registered_at, w.root_volume, w.root_object
+                 FROM current_workspace c JOIN workspace w ON w.id = c.workspace_id",
+                [],
+                |row| Ok((workspace_row(row)?, recorded_identity(row, 4)?)),
+            )
+            .optional()
+    }
+
+    /// 某个 Workspace 登记的根目录与目录身份；没有这个 Workspace 时为 None。
+    pub fn workspace_root(
+        &self,
+        workspace_id: &str,
+    ) -> rusqlite::Result<Option<(String, Option<DirectoryIdentity>)>> {
+        self.conn
+            .query_row(
+                "SELECT root_path, root_volume, root_object FROM workspace WHERE id = ?1",
+                [workspace_id],
+                |row| Ok((row.get(0)?, recorded_identity(row, 1)?)),
+            )
+            .optional()
+    }
+
+    /// 测试用：经与「打开文件夹」相同的核对登记目录并设为当前 Workspace（禁区按本机用户的主目录与本数据区）。
+    #[cfg(test)]
+    pub fn register_workspace(&mut self, input: &str) -> Result<Workspace, String> {
+        use durio_platform::Platform;
+        let home = durio_platform::current()
+            .user_home()
+            .map_err(|e| e.to_string())?;
+        let protected = crate::workspace::ProtectedDirs::new(&home, self._area.root());
+        let root = crate::workspace::check(std::path::Path::new(input), &protected)
+            .map_err(|refused| format!("{refused:?}"))?;
+        self.open_workspace(&root)
+            .map(|(workspace, _)| workspace)
+            .map_err(|e| e.to_string())
+    }
+
+    /// 测试用的持久化故障注入接缝：在核心库上执行给定 SQL（例如让某类写入失败的触发器）。
+    #[cfg(test)]
+    pub fn inject_failure_for_test(&self, sql: &str) {
+        self.conn.execute_batch(sql).unwrap();
+    }
+
+    /// 旧库升级夹具从当前空价格库构造旧版本时，先撤去票 75 的身份列并恢复原价格表。
+    /// 只允许没有价格/汇率的测试夹具，不能把真实绑定价格降成旧名称规则。
+    #[cfg(test)]
+    pub(in crate::store) fn revert_service_price_identity_for_test(&self) {
+        self.revert_user_process_recovery_for_test();
+        assert_eq!(self.row_count_for_test("price_rule"), 0);
+        assert_eq!(self.row_count_for_test("exchange_rate"), 0);
+        self.inject_failure_for_test(
+            "ALTER TABLE run DROP COLUMN model_service_id; DROP TABLE price_rule; DROP TABLE exchange_rate;",
+        );
+        let old = MIGRATIONS
+            .iter()
+            .find(|sql| sql.contains("-- 票 75：用户维护的参考价格规则与汇率"))
+            .unwrap();
+        self.inject_failure_for_test(old);
+    }
+
+    /// 旧 schema 夹具撤掉后追加的用户确认表/视图；只能用于尚未生成任何恢复/用户裁定的合成库。
+    #[cfg(test)]
+    pub(in crate::store) fn revert_user_process_recovery_for_test(&self) {
+        let exists: bool = self.conn.query_row("SELECT EXISTS (SELECT 1 FROM sqlite_schema WHERE type = 'table' AND name = 'process_recovery')", [], |row| row.get(0)).unwrap();
+        if exists {
+            assert_eq!(self.row_count_for_test("process_recovery"), 0);
+        }
+        self.inject_failure_for_test("DROP VIEW IF EXISTS recovery_process_release_fact; DROP VIEW IF EXISTS recovery_process_release; DROP VIEW IF EXISTS recovery_process_current; DROP VIEW IF EXISTS recovery_process_source; DROP TABLE IF EXISTS process_recovery;");
+    }
+
+    /// 测试用：某张表现有的行数。
+    #[cfg(test)]
+    pub fn row_count_for_test(&self, table: &str) -> i64 {
+        self.conn
+            .query_row(&format!("SELECT count(*) FROM {table}"), [], |r| r.get(0))
+            .unwrap()
+    }
+
+    /// 取得多处共享的核心库连接；持锁者曾 panic 时不再使用（可能停在写到一半的状态）。
+    pub fn lock(shared: &Mutex<Self>) -> Result<MutexGuard<'_, Self>, String> {
+        shared
+            .lock()
+            .map_err(|_| "核心库连接不可用（锁已损坏）".to_owned())
+    }
+
+    /// 全部已登记 Workspace，最近登记的在前。
+    pub fn workspaces(&self) -> rusqlite::Result<Vec<Workspace>> {
+        self.conn
+            .prepare("SELECT id, project_id, root_path, registered_at FROM workspace ORDER BY rowid DESC")?
+            .query_map([], workspace_row)?
+            .collect()
+    }
+}
+
+fn workspace_row(row: &rusqlite::Row<'_>) -> rusqlite::Result<Workspace> {
+    Ok(Workspace {
+        id: row.get(0)?,
+        project_id: row.get(1)?,
+        root_path: row.get(2)?,
+        registered_at: row.get(3)?,
+    })
+}
+
+/// 目录身份在核心库中的两列。对象编号按位存进 SQLite 的有符号整数，读回时原样还原。
+fn identity_columns(identity: DirectoryIdentity) -> ([u8; 16], i64) {
+    (identity.volume, identity.object as i64)
+}
+
+/// 从第 `first` 列起读登记时的目录身份；旧记录两列都为 NULL。
+fn recorded_identity(
+    row: &rusqlite::Row<'_>,
+    first: usize,
+) -> rusqlite::Result<Option<DirectoryIdentity>> {
+    let volume: Option<[u8; 16]> = row.get(first)?;
+    let object: Option<i64> = row.get(first + 1)?;
+    Ok(volume
+        .zip(object)
+        .map(|(volume, object)| DirectoryIdentity {
+            volume,
+            object: object as u64,
+        }))
+}
+
+/// 为一个新目录建立 Project 与它的首个 Workspace，连同目录身份。
+fn insert_workspace(
+    tx: &rusqlite::Transaction<'_>,
+    root: &WorkspaceRoot,
+) -> rusqlite::Result<Workspace> {
+    let now = now_millis();
+    let workspace = Workspace {
+        id: uuid::Uuid::now_v7().to_string(),
+        project_id: uuid::Uuid::now_v7().to_string(),
+        root_path: root.path().to_owned(),
+        registered_at: now,
+    };
+    let (volume, object) = identity_columns(root.identity());
+    tx.execute(
+        "INSERT INTO project (id, created_at) VALUES (?1, ?2)",
+        params![workspace.project_id, now],
+    )?;
+    tx.execute(
+        "INSERT INTO workspace (id, project_id, root_path, registered_at, root_volume, root_object)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
+        params![
+            workspace.id,
+            workspace.project_id,
+            workspace.root_path,
+            now,
+            volume,
+            object
+        ],
+    )?;
+    Ok(workspace)
+}
+
+#[cfg(test)]
+mod tests {
+    use std::path::Path;
+
+    use super::*;
+
+    /// 取得数据区独占权并打开核心库。每个测试只取一次独占权；跨进程重启见 data_area 测试。
+    fn open(dir: &Path) -> CoreStore {
+        CoreStore::open(Arc::new(AppDataArea::acquire(dir).unwrap()))
+            .unwrap()
+            .0
+    }
+
+    fn path(p: &Path) -> &str {
+        p.to_str().unwrap()
+    }
+
+    #[test]
+    fn registered_workspace_reads_back_after_reopening_the_core_store() {
+        let data = tempfile::tempdir().unwrap();
+        let project_dir = tempfile::tempdir().unwrap();
+
+        let area = Arc::new(AppDataArea::acquire(data.path()).unwrap());
+
+        let registered = CoreStore::open(area.clone())
+            .unwrap()
+            .0
+            .register_workspace(path(project_dir.path()))
+            .unwrap(); // 第一个连接在此关闭
+        let reopened = CoreStore::open(area).unwrap().0.workspaces().unwrap();
+
+        assert_eq!(reopened, vec![registered.clone()]);
+        assert_eq!(
+            Path::new(&registered.root_path),
+            project_dir.path().canonicalize().unwrap()
+        );
+        assert_ne!(registered.id, registered.project_id);
+    }
+
+    #[test]
+    fn registering_the_same_directory_again_returns_the_original_workspace() {
+        let data = tempfile::tempdir().unwrap();
+        let project_dir = tempfile::tempdir().unwrap();
+        std::fs::create_dir(project_dir.path().join("sub")).unwrap();
+        let mut store = open(data.path());
+
+        let first = store.register_workspace(path(project_dir.path())).unwrap();
+        let again = store
+            .register_workspace(path(&project_dir.path().join("sub/..")))
+            .unwrap();
+
+        assert_eq!(again, first);
+        assert_eq!(store.workspaces().unwrap(), vec![first]);
+    }
+
+    #[test]
+    fn different_directories_get_their_own_project() {
+        let data = tempfile::tempdir().unwrap();
+        let (a, b) = (tempfile::tempdir().unwrap(), tempfile::tempdir().unwrap());
+        let mut store = open(data.path());
+
+        let first = store.register_workspace(path(a.path())).unwrap();
+        let second = store.register_workspace(path(b.path())).unwrap();
+
+        assert_ne!(first.project_id, second.project_id);
+        let listed: Vec<String> = store
+            .workspaces()
+            .unwrap()
+            .into_iter()
+            .map(|w| w.id)
+            .collect();
+        assert_eq!(listed, vec![second.id, first.id]);
+    }
+
+    #[test]
+    fn core_store_uses_wal_with_full_sync() {
+        let data = tempfile::tempdir().unwrap();
+        let store = open(data.path());
+
+        let mode: String = store
+            .conn
+            .query_row("PRAGMA journal_mode", [], |r| r.get(0))
+            .unwrap();
+        let sync: i64 = store
+            .conn
+            .query_row("PRAGMA synchronous", [], |r| r.get(0))
+            .unwrap();
+        assert_eq!((mode.as_str(), sync), ("wal", 2));
+    }
+
+    #[test]
+    fn a_workspace_cannot_reference_a_missing_project() {
+        let data = tempfile::tempdir().unwrap();
+        let store = open(data.path());
+
+        let orphan = store.conn.execute(
+            "INSERT INTO workspace (id, project_id, root_path, registered_at) VALUES ('w', 'missing', '/x', 0)",
+            [],
+        );
+
+        assert!(orphan.is_err());
+    }
+
+    #[test]
+    fn the_current_workspace_is_a_single_row_naming_a_registered_workspace() {
+        let data = tempfile::tempdir().unwrap();
+        let project = tempfile::tempdir().unwrap();
+        let mut store = open(data.path());
+        let registered = store.register_workspace(path(project.path())).unwrap();
+
+        let dangling = store.conn.execute(
+            "UPDATE current_workspace SET workspace_id = 'missing' WHERE id = 1",
+            [],
+        );
+        let second = store.conn.execute(
+            "INSERT INTO current_workspace (id, workspace_id, opened_at) VALUES (2, ?1, 0)",
+            [&registered.id],
+        );
+
+        assert!(dangling.is_err(), "it names a registered workspace");
+        assert!(second.is_err(), "there is at most one current workspace");
+        assert_eq!(
+            store
+                .current_workspace()
+                .unwrap()
+                .map(|(current, _)| current),
+            Some(registered)
+        );
+    }
+
+    #[test]
+    fn upgrading_a_version_7_core_store_keeps_its_workspaces_and_makes_none_current() {
+        let data = tempfile::tempdir().unwrap();
+        {
+            let conn = Connection::open(data.path().join("core.db")).unwrap();
+            for sql in &MIGRATIONS[..7] {
+                conn.execute_batch(sql).unwrap();
+            }
+            conn.pragma_update(None, "user_version", 7).unwrap();
+            conn.execute_batch(
+                "INSERT INTO project VALUES ('p1', 1), ('p2', 2);
+                 INSERT INTO workspace VALUES ('w1', 'p1', '/ws1', 1), ('w2', 'p2', '/ws2', 2);",
+            )
+            .unwrap();
+        }
+
+        // 两个登记的目录都已不存在，也都没有 Run；经宿主「打开文件夹」所在的 Workbench 查询。
+        let home = tempfile::tempdir().unwrap();
+        let area = Arc::new(AppDataArea::acquire(data.path()).unwrap());
+        let store = Arc::new(Mutex::new(CoreStore::open(area.clone()).unwrap().0));
+        let workbench = crate::workspace::Workbench::new(
+            store.clone(),
+            crate::workspace::ProtectedDirs::new(home.path(), area.root()),
+        );
+        let rows = || {
+            let store = store.lock().unwrap();
+            ["project", "workspace", "current_workspace", "run"]
+                .map(|t| store.row_count_for_test(t))
+        };
+        let before = rows();
+
+        let listed = workbench.registrations().unwrap();
+
+        let registered = |id: &str, project: &str, root: &str, at| Workspace {
+            id: id.into(),
+            project_id: project.into(),
+            root_path: root.into(),
+            registered_at: at,
+        };
+        assert_eq!(
+            listed,
+            vec![
+                registered("w2", "p2", "/ws2", 2),
+                registered("w1", "p1", "/ws1", 1)
+            ],
+            "the earlier registrations stay listed, most recent first"
+        );
+        assert_eq!(
+            workbench.current().unwrap(),
+            None,
+            "the old store never recorded which folder was open, and listing does not pick one"
+        );
+        assert_eq!(rows(), before, "listing changes nothing");
+        assert_eq!(before, [2, 2, 0, 0]);
+    }
+
+    #[test]
+    fn upgrading_a_ticket_43_core_store_keeps_its_registered_workspace() {
+        let data = tempfile::tempdir().unwrap();
+        let project = tempfile::tempdir().unwrap();
+        let root = project.path().canonicalize().unwrap();
+        {
+            // 票 43 交付的核心库：只执行过第 1 条迁移，已登记一个 Workspace。
+            let conn = Connection::open(data.path().join("core.db")).unwrap();
+            conn.execute_batch(MIGRATIONS[0]).unwrap();
+            conn.pragma_update(None, "user_version", 1).unwrap();
+            conn.execute("INSERT INTO project (id, created_at) VALUES ('p', 1)", [])
+                .unwrap();
+            conn.execute(
+                "INSERT INTO workspace (id, project_id, root_path, registered_at) VALUES ('w', 'p', ?1, 1)",
+                [root.to_str().unwrap()],
+            )
+            .unwrap();
+        }
+
+        let store = open(data.path());
+
+        let version: usize = store
+            .conn
+            .pragma_query_value(None, "user_version", |r| r.get(0))
+            .unwrap();
+        assert_eq!(version, MIGRATIONS.len());
+        assert!(MIGRATIONS.len() > 1);
+        let kept = store.workspaces().unwrap();
+        assert_eq!(kept.len(), 1);
+        assert_eq!(
+            (kept[0].id.as_str(), kept[0].root_path.as_str()),
+            ("w", root.to_str().unwrap())
+        );
+    }
+
+    /// 票 54 之前的核心库没有工具链登记的事实：升级后既有记录不变，登记为空，不按此刻的 PATH 补造。
+    #[test]
+    fn upgrading_a_store_from_before_the_toolchain_keeps_its_records_and_registers_nothing() {
+        let data = tempfile::tempdir().unwrap();
+        // 第 11 条迁移是票 54 的工具链登记；其后还有票 53 的 Change Batch。
+        let before = 10;
+        {
+            let conn = Connection::open(data.path().join("core.db")).unwrap();
+            for sql in &MIGRATIONS[..before] {
+                conn.execute_batch(sql).unwrap();
+            }
+            conn.pragma_update(None, "user_version", before).unwrap();
+            conn.execute("INSERT INTO project VALUES ('p', 1)", [])
+                .unwrap();
+            conn.execute(
+                "INSERT INTO workspace (id, project_id, root_path, registered_at) VALUES ('w', 'p', '/ws', 1)",
+                [],
+            )
+            .unwrap();
+        }
+
+        let store = open(data.path());
+
+        assert_eq!(store.toolchain().unwrap(), vec![]);
+        let kept = store.workspaces().unwrap();
+        assert_eq!(
+            (kept.len(), kept[0].id.as_str(), kept[0].root_path.as_str()),
+            (1, "w", "/ws")
+        );
+        assert_eq!(store.row_count_for_test("toolchain_resource"), 0);
+    }
+
+    /// 版本 8 的记录没有目录身份：升级后不按此刻路径上的目录补造，也就不能确认那里仍是原目录。
+    #[tokio::test]
+    async fn a_workspace_recorded_without_its_directory_identity_is_not_taken_as_the_folder_now_there()
+     {
+        use durio_protocol::app::{DirectoryProblem, DirectoryState, OpenWorkspace};
+        let data = tempfile::tempdir().unwrap();
+        let base = tempfile::tempdir().unwrap();
+        let base = base.path().canonicalize().unwrap();
+        let (home, project) = (base.join("home"), base.join("project"));
+        std::fs::create_dir(&home).unwrap();
+        std::fs::create_dir(&project).unwrap();
+        {
+            let conn = Connection::open(data.path().join("core.db")).unwrap();
+            for sql in &MIGRATIONS[..8] {
+                conn.execute_batch(sql).unwrap();
+            }
+            conn.pragma_update(None, "user_version", 8).unwrap();
+            conn.execute("INSERT INTO project VALUES ('p', 1)", [])
+                .unwrap();
+            conn.execute(
+                "INSERT INTO workspace VALUES ('w', 'p', ?1, 1)",
+                [project.to_str().unwrap()],
+            )
+            .unwrap();
+            conn.execute("INSERT INTO current_workspace VALUES (1, 'w', 2)", [])
+                .unwrap();
+        }
+        let area = Arc::new(AppDataArea::acquire(data.path()).unwrap());
+        let store = Arc::new(Mutex::new(CoreStore::open(area.clone()).unwrap().0));
+        let workbench = crate::workspace::Workbench::new(
+            store.clone(),
+            crate::workspace::ProtectedDirs::new(&home, area.root()),
+        );
+
+        let current = workbench.current().unwrap().unwrap();
+        assert_eq!(
+            current.workspace.id, "w",
+            "the earlier record stays current"
+        );
+        assert_eq!(
+            current.directory,
+            DirectoryState::Unavailable {
+                problem: DirectoryProblem::Unverified
+            }
+        );
+
+        let chosen = project.clone();
+        let reopened = workbench.open(async move { Ok(Some(chosen)) }).await;
+        let OpenWorkspace::Opened { view, reused } = reopened else {
+            panic!("expected the folder to open: {reopened:?}");
+        };
+        assert!(!reused, "an unrecorded identity is never matched");
+        assert_ne!(view.workspace.id, "w");
+        assert_eq!(store.lock().unwrap().row_count_for_test("workspace"), 2);
+    }
+
+    /// 版本 9 记下的是对象编号与创建时间，没有卷：哪怕与此刻路径上的目录一致，也无法确认是同一个卷上的
+    /// 同一个目录。升级只加列：原有两列、登记顺序、引用与当前项都保留，不补造卷。
+    #[tokio::test]
+    async fn upgrading_a_version_9_core_store_keeps_its_records_and_confirms_none_of_them() {
+        use durio_protocol::app::{DirectoryProblem, DirectoryState, OpenWorkspace};
+        use std::os::macos::fs::MetadataExt;
+        let data = tempfile::tempdir().unwrap();
+        let base = tempfile::tempdir().unwrap();
+        let base = base.path().canonicalize().unwrap();
+        let (home, project) = (base.join("home"), base.join("project"));
+        std::fs::create_dir(&home).unwrap();
+        std::fs::create_dir(&project).unwrap();
+        let seen = std::fs::metadata(&project).unwrap();
+        let v9 = (
+            seen.st_ino() as i64,
+            seen.st_birthtime() * 1_000_000_000 + seen.st_birthtime_nsec(),
+        );
+        {
+            let conn = Connection::open(data.path().join("core.db")).unwrap();
+            for sql in &MIGRATIONS[..9] {
+                conn.execute_batch(sql).unwrap();
+            }
+            conn.pragma_update(None, "user_version", 9).unwrap();
+            conn.execute_batch(
+                "INSERT INTO project VALUES ('p1', 1);
+                 INSERT INTO project VALUES ('p2', 2);
+                 INSERT INTO session VALUES ('s', 'p1', 3);",
+            )
+            .unwrap();
+            conn.execute(
+                "INSERT INTO workspace VALUES ('w1', 'p1', ?1, 1, ?2, ?3)",
+                rusqlite::params![project.to_str().unwrap(), v9.0, v9.1],
+            )
+            .unwrap();
+            conn.execute(
+                "INSERT INTO workspace VALUES ('w2', 'p2', '/gone', 2, NULL, NULL)",
+                [],
+            )
+            .unwrap();
+            conn.execute_batch(
+                "INSERT INTO task VALUES ('t', 'p1', 'w1', 's', 4);
+                 INSERT INTO current_workspace VALUES (1, 'w1', 5);",
+            )
+            .unwrap();
+        }
+        let area = Arc::new(AppDataArea::acquire(data.path()).unwrap());
+        let store = Arc::new(Mutex::new(CoreStore::open(area.clone()).unwrap().0));
+        let workbench = crate::workspace::Workbench::new(
+            store.clone(),
+            crate::workspace::ProtectedDirs::new(&home, area.root()),
+        );
+
+        let ids = |list: Vec<Workspace>| list.into_iter().map(|w| w.id).collect::<Vec<_>>();
+        assert_eq!(ids(workbench.registrations().unwrap()), ["w2", "w1"]);
+        let current = workbench.current().unwrap().unwrap();
+        assert_eq!(
+            current.workspace.id, "w1",
+            "the current record stays current"
+        );
+        assert_eq!(
+            current.directory,
+            DirectoryState::Unavailable {
+                problem: DirectoryProblem::Unverified
+            }
+        );
+        let chosen = project.clone();
+        let reopened = workbench.open(async move { Ok(Some(chosen)) }).await;
+        let OpenWorkspace::Opened { view, reused } = reopened else {
+            panic!("expected the folder to open: {reopened:?}");
+        };
+        assert!(!reused, "a record without its volume is never matched");
+        assert_ne!(view.workspace.id, "w1");
+
+        let store = store.lock().unwrap();
+        let kept: (i64, i64, Option<Vec<u8>>, Option<i64>) = store
+            .conn
+            .query_row(
+                "SELECT root_inode, root_born_ns, root_volume, root_object FROM workspace WHERE id = 'w1'",
+                [],
+                |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?)),
+            )
+            .unwrap();
+        assert_eq!(
+            kept,
+            (v9.0, v9.1, None, None),
+            "what version 9 saw is kept, nothing is made up"
+        );
+        let task: String = store
+            .conn
+            .query_row("SELECT workspace_id FROM task WHERE id = 't'", [], |r| {
+                r.get(0)
+            })
+            .unwrap();
+        assert_eq!(task, "w1");
+        let version: usize = store
+            .conn
+            .pragma_query_value(None, "user_version", |r| r.get(0))
+            .unwrap();
+        assert_eq!(version, MIGRATIONS.len());
+    }
+
+    #[test]
+    fn upgrading_a_version_2_core_store_keeps_its_runs_and_attempts() {
+        let data = tempfile::tempdir().unwrap();
+        {
+            let conn = Connection::open(data.path().join("core.db")).unwrap();
+            conn.execute_batch(MIGRATIONS[0]).unwrap();
+            conn.execute_batch(MIGRATIONS[1]).unwrap();
+            conn.pragma_update(None, "user_version", 2).unwrap();
+            conn.execute_batch(
+                "INSERT INTO project VALUES ('p', 1);
+                 INSERT INTO workspace VALUES ('w', 'p', '/ws', 1);
+                 INSERT INTO session VALUES ('s', 'p', 1);
+                 INSERT INTO task VALUES ('t', 'p', 'w', 's', 1);
+                 INSERT INTO turn VALUES ('u', 's', 'hi', 1);
+                 INSERT INTO agent_instance VALUES ('a', 't', 'pi-sdk', 1);
+                 INSERT INTO run (id, task_id, turn_id, agent_instance_id, project_id, workspace_id, workspace_root,
+                   agent_provider, sdk_package, sdk_version, adapter_version, model_service, model_id, protocol,
+                   upstream_base_url, relay_endpoint, status, output, accepted_at, ended_at)
+                   VALUES ('r', 't', 'u', 'a', 'p', 'w', '/ws', 'pi-sdk', 'pkg', '1.4.0', '0.1.0', 'svc', 'm',
+                   'openai-responses', 'http://x/v1', 'http://y/runs/r/v1', 'completed', 'reply', 1, 2);
+                 INSERT INTO blob VALUES ('b', 2, 'application/json', 1);
+                 INSERT INTO model_request VALUES ('q', 'r', 1, 'agent', 1);
+                 INSERT INTO attempt (id, model_request_id, attempt_no, method, path, state, request_blob,
+                   recorded_at, usage_raw, usage_source, input_tokens, output_tokens, total_tokens)
+                   VALUES ('at', 'q', 1, 'POST', '/responses', 'completed', 'b', 1, '{}', 'response.completed', 5, 3, 8);",
+            )
+            .unwrap();
+        }
+
+        let store = open(data.path());
+
+        let detail = store.run_detail("r").unwrap().unwrap();
+        assert_eq!(detail.run.output.as_deref(), Some("reply"));
+        let usage = detail.model_requests[0].attempts[0]
+            .usage
+            .final_report
+            .clone()
+            .unwrap();
+        assert_eq!(
+            (usage.input_tokens, usage.output_tokens, usage.total_tokens),
+            (Some(5), Some(3), Some(8))
+        );
+        let orphan_tokens = store.conn.execute(
+            "UPDATE attempt SET usage_raw = NULL, usage_source = NULL WHERE id = 'at'",
+            [],
+        );
+        assert!(
+            orphan_tokens.is_err(),
+            "token counts cannot outlive the reported usage"
+        );
+    }
+
+    #[test]
+    fn upgrading_a_version_3_core_store_keeps_final_usage_and_adds_an_empty_snapshot() {
+        let data = tempfile::tempdir().unwrap();
+        {
+            let conn = Connection::open(data.path().join("core.db")).unwrap();
+            for sql in &MIGRATIONS[..3] {
+                conn.execute_batch(sql).unwrap();
+            }
+            conn.pragma_update(None, "user_version", 3).unwrap();
+            conn.execute_batch(
+                "INSERT INTO project VALUES ('p', 1);
+                 INSERT INTO workspace VALUES ('w', 'p', '/ws', 1);
+                 INSERT INTO session VALUES ('s', 'p', 1);
+                 INSERT INTO task VALUES ('t', 'p', 'w', 's', 1);
+                 INSERT INTO turn VALUES ('u', 's', 'hi', 1);
+                 INSERT INTO agent_instance VALUES ('a', 't', 'pi-sdk', 1);
+                 INSERT INTO run (id, task_id, turn_id, agent_instance_id, project_id, workspace_id, workspace_root,
+                   agent_provider, sdk_package, sdk_version, adapter_version, model_service, model_id, protocol,
+                   upstream_base_url, relay_endpoint, status, failure_stage, status_detail, output, accepted_at, ended_at)
+                   VALUES ('r', 't', 'u', 'a', 'p', 'w', '/ws', 'pi-sdk', 'pkg', '1.4.0', '0.1.0', 'svc', 'm',
+                   'openai-responses', 'http://x/v1', 'http://y/runs/r/v1', 'failed', 'model', 'cut', 'part', 1, 2);
+                 INSERT INTO blob VALUES ('b', 2, 'application/json', 1);
+                 INSERT INTO model_request VALUES ('q', 'r', 1, 'agent', 1);
+                 INSERT INTO attempt (id, model_request_id, attempt_no, method, path, state, request_blob,
+                   recorded_at, usage_raw, usage_source, input_tokens, output_tokens, total_tokens)
+                   VALUES ('at', 'q', 1, 'POST', '/responses', 'upstreamFailed', 'b', 1, '{}', 'response.failed', 5, 0, 5);",
+            )
+            .unwrap();
+        }
+
+        let store = open(data.path());
+
+        let attempt = store.run_detail("r").unwrap().unwrap().model_requests[0].attempts[0].clone();
+        assert_eq!(
+            attempt.state,
+            durio_protocol::app::AttemptState::UpstreamFailed
+        );
+        let kept = attempt.usage.final_report.unwrap();
+        assert_eq!(
+            (kept.source.as_str(), kept.input_tokens, kept.output_tokens),
+            ("response.failed", Some(5), Some(0))
+        );
+        assert_eq!(attempt.usage.snapshot, None);
+        let orphan_snapshot = store.conn.execute(
+            "UPDATE attempt SET snapshot_output_tokens = 1 WHERE id = 'at'",
+            [],
+        );
+        assert!(
+            orphan_snapshot.is_err(),
+            "snapshot counts cannot exist without the reported snapshot"
+        );
+    }
+
+    /// 票 44 的 v4 核心库：一个已结束的 Run 与它的模型调用。
+    fn version_4_store(data: &Path) {
+        let conn = Connection::open(data.join("core.db")).unwrap();
+        for sql in &MIGRATIONS[..4] {
+            conn.execute_batch(sql).unwrap();
+        }
+        conn.pragma_update(None, "user_version", 4).unwrap();
+        conn.execute_batch(
+            "INSERT INTO project VALUES ('p', 1);
+             INSERT INTO workspace VALUES ('w', 'p', '/ws', 1);
+             INSERT INTO session VALUES ('s', 'p', 1);
+             INSERT INTO task VALUES ('t', 'p', 'w', 's', 1);
+             INSERT INTO turn VALUES ('u', 's', 'hi', 1);
+             INSERT INTO agent_instance VALUES ('a', 't', 'pi-sdk', 1);
+             INSERT INTO run (id, task_id, turn_id, agent_instance_id, project_id, workspace_id, workspace_root,
+               agent_provider, sdk_package, sdk_version, adapter_version, model_service, model_id, protocol,
+               upstream_base_url, relay_endpoint, status, output, accepted_at, ended_at)
+               VALUES ('r', 't', 'u', 'a', 'p', 'w', '/ws', 'pi-sdk', 'pkg', '1.4.0', '0.1.0', 'svc', 'm',
+               'openai-responses', 'http://x/v1', 'http://y/runs/r/v1', 'completed', 'reply', 1, 2);
+             INSERT INTO blob VALUES ('b', 2, 'application/json', 1);
+             INSERT INTO model_request VALUES ('q', 'r', 1, 'agent', 1);
+             INSERT INTO attempt (id, model_request_id, attempt_no, method, path, state, request_blob, recorded_at)
+               VALUES ('at', 'q', 1, 'POST', '/responses', 'completed', 'b', 1);",
+        )
+        .unwrap();
+    }
+
+    #[test]
+    fn upgrading_a_version_4_core_store_keeps_its_runs_and_they_have_no_tool_calls() {
+        let data = tempfile::tempdir().unwrap();
+        version_4_store(data.path());
+
+        let detail = open(data.path()).run_detail("r").unwrap().unwrap();
+
+        assert_eq!(detail.run.output.as_deref(), Some("reply"));
+        assert_eq!(detail.model_requests[0].attempts[0].id, "at");
+        assert_eq!(
+            detail.model_requests[0].source_tool_call_ids,
+            Vec::<String>::new()
+        );
+        assert_eq!(detail.tool_calls, vec![]);
+    }
+
+    #[test]
+    fn a_tool_call_needs_a_recorded_proposal_runs_once_per_call_id_and_ends_once() {
+        let data = tempfile::tempdir().unwrap();
+        version_4_store(data.path());
+        let mut store = open(data.path());
+        let new = |provider_call_id| NewToolCall {
+            run_id: "r",
+            provider_call_id,
+            model_call_id: "call_1",
+            tool: "bash",
+            command: "true",
+            workspace_root: "/ws",
+            executor: "executionSupervisor",
+            proposed_by: "q",
+        };
+
+        assert!(
+            matches!(
+                store.register_tool_call(&new("call_1|fc")),
+                Err(RegisterError::Store(_))
+            ),
+            "a call no recorded response proposed cannot be registered"
+        );
+        store
+            .conn
+            .execute(
+                "INSERT INTO tool_call_proposal VALUES ('r', 'call_1', 'q')",
+                [],
+            )
+            .unwrap();
+        let id = store.register_tool_call(&new("call_1|fc")).unwrap();
+        assert!(matches!(
+            store.register_tool_call(&new("call_1|fc")),
+            Err(RegisterError::Duplicate)
+        ));
+
+        let state = ToolEnd::Unknown {
+            detail: "lost".into(),
+        };
+        let signal_without_exit = store
+            .conn
+            .execute("UPDATE tool_call SET signal = 9 WHERE id = ?1", [&id]);
+        assert!(
+            signal_without_exit.is_err(),
+            "only an exited command carries a signal"
+        );
+        let end = ToolCallEnd {
+            state: &state,
+            output: None,
+            stop_requested: false,
+            host_stop: None,
+            process: None,
+        };
+        store.finish_tool_call(&id, &end).unwrap();
+        assert!(
+            store.finish_tool_call(&id, &end).is_err(),
+            "an ended call ends once"
+        );
+        let no_output = store.conn.execute(
+            "UPDATE tool_call SET state = 'exited', exit_code = 0 WHERE id = ?1",
+            [&id],
+        );
+        assert!(
+            no_output.is_err(),
+            "an exited command must reference its full output"
+        );
+    }
+
+    #[test]
+    fn a_command_killed_by_a_signal_reads_back_with_its_signal_and_full_output_size() {
+        let data = tempfile::tempdir().unwrap();
+        version_4_store(data.path());
+        let area = Arc::new(AppDataArea::acquire(data.path()).unwrap());
+        let mut store = CoreStore::open(area.clone()).unwrap().0;
+        let blobs = crate::blob_store::BlobStore::new(area);
+        store
+            .conn
+            .execute(
+                "INSERT INTO tool_call_proposal VALUES ('r', 'call_1', 'q')",
+                [],
+            )
+            .unwrap();
+        let id = store
+            .register_tool_call(&NewToolCall {
+                run_id: "r",
+                provider_call_id: "call_1|fc",
+                model_call_id: "call_1",
+                tool: "bash",
+                command: "sleep 30",
+                workspace_root: "/ws",
+                executor: "executionSupervisor",
+                proposed_by: "q",
+            })
+            .unwrap();
+        let output = blobs
+            .put(b"partial\n", "text/plain; charset=utf-8")
+            .unwrap();
+
+        let killed = ToolEnd::Exited {
+            exit_code: 137,
+            signal: Some(9),
+        };
+        store
+            .finish_tool_call(
+                &id,
+                &ToolCallEnd {
+                    state: &killed,
+                    output: Some(&output),
+                    stop_requested: false,
+                    host_stop: None,
+                    process: None,
+                },
+            )
+            .unwrap();
+
+        let tool = store.run_detail("r").unwrap().unwrap().tool_calls.remove(0);
+        assert_eq!(
+            tool.state,
+            durio_protocol::app::ToolCallState::Exited {
+                exit_code: 137,
+                signal: Some(9)
+            }
+        );
+        assert_eq!(tool.output_bytes, Some(8));
+    }
+
+    /// 票 45 第 6 条迁移后的核心库：一个旧语义下记为 cancelled 的 ToolCall（退出事实未保存）
+    /// 与一个正常结束的 ToolCall。
+    fn version_6_store_with_tool_calls(data: &Path) {
+        let conn = Connection::open(data.join("core.db")).unwrap();
+        version_4_store(data);
+        for sql in &MIGRATIONS[4..6] {
+            conn.execute_batch(sql).unwrap();
+        }
+        conn.pragma_update(None, "user_version", 6).unwrap();
+        conn.execute_batch(
+            "INSERT INTO blob VALUES ('out', 8, 'text/plain; charset=utf-8', 3);
+             INSERT INTO tool_call_proposal VALUES ('r', 'call_1', 'q'), ('r', 'call_2', 'q');
+             INSERT INTO tool_call (id, run_id, seq, provider_call_id, model_call_id, tool, command,
+               workspace_root, executor, supervisor_pid, proposed_by, state, output_blob, requested_at, ended_at)
+               VALUES ('tc1', 'r', 1, 'call_1|fc', 'call_1', 'bash', 'sleep 30', '/ws',
+               'executionSupervisor', 7, 'q', 'cancelled', 'out', 3, 4);
+             INSERT INTO tool_call (id, run_id, seq, provider_call_id, model_call_id, tool, command,
+               workspace_root, executor, supervisor_pid, proposed_by, state, exit_code, signal, output_blob,
+               requested_at, ended_at)
+               VALUES ('tc2', 'r', 2, 'call_2|fc', 'call_2', 'bash', 'kill -9 $$', '/ws',
+               'executionSupervisor', 7, 'q', 'exited', 137, 9, 'out', 5, 6);",
+        )
+        .unwrap();
+    }
+
+    /// 票 55 之前记下的 ToolCall 没有执行授权的事实：升级后为空，不按此刻的授权补造。
+    #[test]
+    fn tool_calls_from_before_execution_grants_read_back_without_one() {
+        let data = tempfile::tempdir().unwrap();
+        version_6_store_with_tool_calls(data.path());
+
+        let tools = open(data.path())
+            .run_detail("r")
+            .unwrap()
+            .unwrap()
+            .tool_calls;
+
+        assert_eq!(tools.len(), 2);
+        assert!(tools.iter().all(|tool| tool.grant.is_none()), "{tools:?}");
+        assert!(tools.iter().all(|tool| tool.supervisor_pid == Some(7)));
+    }
+
+    #[test]
+    fn upgrading_keeps_old_cancelled_tool_calls_without_making_up_their_exit() {
+        let data = tempfile::tempdir().unwrap();
+        version_6_store_with_tool_calls(data.path());
+
+        let tools = open(data.path())
+            .run_detail("r")
+            .unwrap()
+            .unwrap()
+            .tool_calls;
+
+        let [cancelled, exited] = &tools[..] else {
+            panic!("both tool calls are kept: {tools:?}");
+        };
+        let durio_protocol::app::ToolCallState::Unknown { detail } = &cancelled.state else {
+            panic!("the old record never kept the exit: {:?}", cancelled.state);
+        };
+        assert!(detail.contains("未保存"), "{detail}");
+        assert_eq!(cancelled.output_bytes, Some(8), "its saved output is kept");
+        assert_eq!(
+            exited.state,
+            durio_protocol::app::ToolCallState::Exited {
+                exit_code: 137,
+                signal: Some(9)
+            }
+        );
+    }
+
+    #[test]
+    fn only_an_existing_absolute_directory_can_be_registered() {
+        let dir = tempfile::tempdir().unwrap();
+        let file = dir.path().join("file.txt");
+        std::fs::write(&file, "x").unwrap();
+        let mut store = open(dir.path());
+
+        for bad in [
+            "relative/path",
+            "",
+            path(&dir.path().join("missing")),
+            path(&file),
+        ] {
+            assert!(
+                store.register_workspace(bad).is_err(),
+                "{bad:?} should be rejected"
+            );
+        }
+        assert_eq!(store.workspaces().unwrap(), vec![]);
+    }
+}

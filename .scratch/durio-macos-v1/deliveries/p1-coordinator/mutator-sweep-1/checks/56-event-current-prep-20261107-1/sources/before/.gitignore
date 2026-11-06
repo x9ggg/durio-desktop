@@ -1,0 +1,14 @@
+# 原型实验生成的嵌套 git 仓库夹具，不纳入版本控制
+**/fakerepo/
+
+# 构建产物与依赖
+/target/
+node_modules/
+apps/desktop/dist/
+apps/desktop/src-tauri/gen/
+# 构建时按校验和拉取的随包运行时（票 21），不入 git
+apps/desktop/sidecars/
+# ub-mode 度量工具（crapper／dryer／mutator）产物
+.metrics/
+# 覆盖率运行（cargo llvm-cov）中，清空环境启动的监督器在其工作目录写出的原始覆盖数据
+*.profraw
