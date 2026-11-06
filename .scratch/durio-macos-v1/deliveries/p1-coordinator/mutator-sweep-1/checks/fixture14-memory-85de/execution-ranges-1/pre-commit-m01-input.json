@@ -1,0 +1,6 @@
+{
+  "head": "4cd01d61c3a08265c4baa4b0586e9baca78e25f3",
+  "staged_tree": "44679f1838344d22f336d51356ebdab8e746aa64",
+  "only_runtime_archive": true,
+  "rust_check_in_hook_expected": false
+}
