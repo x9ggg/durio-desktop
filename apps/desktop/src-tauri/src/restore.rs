@@ -39,7 +39,7 @@ use crate::store::{BaselineObject, CoreStore, NewRestoreItem, ReviewBatch};
 use crate::write_lease::{WriteCoordinator, WriteScope};
 
 #[cfg(test)]
-type BeforeWrite = Box<dyn Fn(&str) + Send + Sync>;
+type WriteProbe = Box<dyn Fn(&str) + Send + Sync>;
 
 /// 恢复的宿主入口。
 pub struct Restore {
@@ -49,7 +49,10 @@ pub struct Restore {
     writes: Arc<WriteCoordinator>,
     /// 测试接缝：每一项写入前（预检之后）以该项的路径调用。
     #[cfg(test)]
-    before_write: std::sync::OnceLock<BeforeWrite>,
+    before_write: std::sync::OnceLock<WriteProbe>,
+    /// 测试接缝：实际写入之后、读回判定结局之前以该项的路径调用。
+    #[cfg(test)]
+    after_write: std::sync::OnceLock<WriteProbe>,
 }
 
 /// 基线中要恢复出来的对象。
@@ -131,6 +134,8 @@ impl Restore {
             writes,
             #[cfg(test)]
             before_write: Default::default(),
+            #[cfg(test)]
+            after_write: Default::default(),
         }
     }
 
@@ -461,6 +466,10 @@ impl Restore {
                 put(root, from, material).and_then(|()| remove(&root.join(path)))
             }
         };
+        #[cfg(test)]
+        if let Some(seam) = self.after_write.get() {
+            seam(&item.change.path);
+        }
         settle_outcome(root, item, written)
     }
 }

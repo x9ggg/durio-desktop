@@ -1,0 +1,2067 @@
+{
+  "scope": "ticket 63 remaining 39+17+2 sites; test failures do not include compilation/timeouts/signals",
+  "batches": [
+    {
+      "file": "apps/desktop/src-tauri/src/restore.rs",
+      "expectedSites": 39,
+      "runs": [
+        {
+          "id": "20261106T022648Z-347fb5e4",
+          "verdict": "PASS",
+          "passed": 36,
+          "failedTests": [],
+          "output": ".scratch/durio-macos-v1/deliveries/63-checkpoint-restore/sweep-2026-11-06/checks/mutator-restore.jsonl.d/20261106T022648Z-347fb5e4.out",
+          "outputSha256": "afb23c1b24e1d8bbf7c812b9325a92c556b0cc8ecf0cfedea94ebeaea47e4359",
+          "hashVerified": true,
+          "budget": {
+            "timeout": null,
+            "limit": 900.0,
+            "minimum_compile_budget": 180.0,
+            "budget_reason": "subsecond Rust tests do not budget incremental compilation: minimum 180 seconds, 60x baseline, max 900; timeout/compile error/signal are not assertion kills"
+          },
+          "end": {
+            "event": "end",
+            "id": "20261106T022648Z-347fb5e4",
+            "seconds": 28.855177625082433,
+            "rc": 0,
+            "timed_out": false,
+            "output_sha256": "afb23c1b24e1d8bbf7c812b9325a92c556b0cc8ecf0cfedea94ebeaea47e4359"
+          },
+          "baseline": true
+        },
+        {
+          "id": "20261106T022717Z-1f448de7",
+          "verdict": "TEST_FAILED",
+          "passed": 20,
+          "failedTests": [
+            "restore::tests::a_failure_part_way_reports_each_item_as_it_really_ended",
+            "restore::tests::a_later_object_at_the_same_name_is_neither_overwritten_nor_deleted",
+            "restore::tests::a_rename_out_of_a_deleted_directory_is_restored_after_the_directory",
+            "restore::tests::a_rename_restore_that_fails_half_way_is_reported_as_unknown",
+            "restore::tests::a_restore_does_not_start_while_any_writer_still_holds_the_workspace",
+            "restore::tests::a_same_millisecond_acceptance_before_restore_stays_history",
+            "restore::tests::a_same_millisecond_restore_explains_the_changed_current_version",
+            "restore::tests::a_same_millisecond_restore_is_visible_even_when_the_result_content_matches",
+            "restore::tests::a_same_millisecond_save_after_restore_keeps_its_known_source",
+            "restore::tests::a_same_millisecond_save_and_restore_tie_prefers_the_user_save",
+            "restore::tests::an_unconfirmed_result_cannot_be_restored",
+            "restore::tests::an_unsaved_buffer_on_a_target_is_asked_about_before_anything_is_written",
+            "restore::tests::missing_restore_material_is_a_conflict_not_a_guess",
+            "restore::tests::one_later_change_holds_the_whole_batch_until_the_user_restores_only_the_clean_items",
+            "restore::tests::rejecting_a_whole_batch_restores_its_baseline_exactly_and_leaves_everything_else",
+            "restore::tests::the_next_turn_after_a_restore_tells_the_provider_what_was_restored"
+          ],
+          "output": ".scratch/durio-macos-v1/deliveries/63-checkpoint-restore/sweep-2026-11-06/checks/mutator-restore.jsonl.d/20261106T022717Z-1f448de7.out",
+          "outputSha256": "a76b3baf1dd23489f4a115064ef7b6773843b21206f7f03d643449d4f225034b",
+          "hashVerified": true,
+          "budget": {
+            "timeout": 1731.3267425447702,
+            "limit": 900.0,
+            "minimum_compile_budget": 180.0,
+            "budget_reason": "subsecond Rust tests do not budget incremental compilation: minimum 180 seconds, 60x baseline, max 900; timeout/compile error/signal are not assertion kills"
+          },
+          "end": {
+            "event": "end",
+            "id": "20261106T022717Z-1f448de7",
+            "seconds": 35.16611704102252,
+            "rc": 101,
+            "timed_out": false,
+            "output_sha256": "a76b3baf1dd23489f4a115064ef7b6773843b21206f7f03d643449d4f225034b"
+          },
+          "line": 165,
+          "mutation": "== -> !=",
+          "nth": 1,
+          "function": "admitted"
+        },
+        {
+          "id": "20261106T022752Z-bd4d4e30",
+          "verdict": "TEST_FAILED",
+          "passed": 19,
+          "failedTests": [
+            "restore::tests::a_failure_part_way_reports_each_item_as_it_really_ended",
+            "restore::tests::a_later_object_at_the_same_name_is_neither_overwritten_nor_deleted",
+            "restore::tests::a_rename_out_of_a_deleted_directory_is_restored_after_the_directory",
+            "restore::tests::a_rename_restore_that_fails_half_way_is_reported_as_unknown",
+            "restore::tests::a_restore_does_not_start_while_any_writer_still_holds_the_workspace",
+            "restore::tests::a_restore_makes_earlier_acceptances_history_even_for_the_same_content",
+            "restore::tests::a_same_millisecond_acceptance_before_restore_stays_history",
+            "restore::tests::a_same_millisecond_restore_explains_the_changed_current_version",
+            "restore::tests::a_same_millisecond_restore_is_visible_even_when_the_result_content_matches",
+            "restore::tests::a_same_millisecond_save_after_restore_keeps_its_known_source",
+            "restore::tests::a_same_millisecond_save_and_restore_tie_prefers_the_user_save",
+            "restore::tests::an_unconfirmed_result_cannot_be_restored",
+            "restore::tests::an_unsaved_buffer_on_a_target_is_asked_about_before_anything_is_written",
+            "restore::tests::missing_restore_material_is_a_conflict_not_a_guess",
+            "restore::tests::one_later_change_holds_the_whole_batch_until_the_user_restores_only_the_clean_items",
+            "restore::tests::rejecting_a_whole_batch_restores_its_baseline_exactly_and_leaves_everything_else",
+            "restore::tests::the_next_turn_after_a_restore_tells_the_provider_what_was_restored"
+          ],
+          "output": ".scratch/durio-macos-v1/deliveries/63-checkpoint-restore/sweep-2026-11-06/checks/mutator-restore.jsonl.d/20261106T022752Z-bd4d4e30.out",
+          "outputSha256": "fc1a7e9cb27ecc6e6896832dd1459e546b833726cf99f88210d4ef4907e163b3",
+          "hashVerified": true,
+          "budget": {
+            "timeout": 1731.3267425447702,
+            "limit": 900.0,
+            "minimum_compile_budget": 180.0,
+            "budget_reason": "subsecond Rust tests do not budget incremental compilation: minimum 180 seconds, 60x baseline, max 900; timeout/compile error/signal are not assertion kills"
+          },
+          "end": {
+            "event": "end",
+            "id": "20261106T022752Z-bd4d4e30",
+            "seconds": 34.76766829099506,
+            "rc": 101,
+            "timed_out": false,
+            "output_sha256": "fc1a7e9cb27ecc6e6896832dd1459e546b833726cf99f88210d4ef4907e163b3"
+          },
+          "line": 165,
+          "mutation": "&& -> ||",
+          "nth": 1,
+          "function": "admitted"
+        },
+        {
+          "id": "20261106T022827Z-c0a549aa",
+          "verdict": "TEST_FAILED",
+          "passed": 32,
+          "failedTests": [
+            "restore::tests::a_restore_does_not_start_while_any_writer_still_holds_the_workspace",
+            "restore::tests::a_restore_makes_earlier_acceptances_history_even_for_the_same_content",
+            "restore::tests::an_unsaved_buffer_on_a_target_is_asked_about_before_anything_is_written",
+            "restore::tests::missing_restore_material_is_a_conflict_not_a_guess"
+          ],
+          "output": ".scratch/durio-macos-v1/deliveries/63-checkpoint-restore/sweep-2026-11-06/checks/mutator-restore.jsonl.d/20261106T022827Z-c0a549aa.out",
+          "outputSha256": "9c81066cf57527f25a129d44e6d9c4a2f583245d4736e8bf933156684d78fd7c",
+          "hashVerified": true,
+          "budget": {
+            "timeout": 1731.3267425447702,
+            "limit": 900.0,
+            "minimum_compile_budget": 180.0,
+            "budget_reason": "subsecond Rust tests do not budget incremental compilation: minimum 180 seconds, 60x baseline, max 900; timeout/compile error/signal are not assertion kills"
+          },
+          "end": {
+            "event": "end",
+            "id": "20261106T022827Z-c0a549aa",
+            "seconds": 33.857265625032596,
+            "rc": 101,
+            "timed_out": false,
+            "output_sha256": "9c81066cf57527f25a129d44e6d9c4a2f583245d4736e8bf933156684d78fd7c"
+          },
+          "line": 165,
+          "mutation": "!= -> ==",
+          "nth": 1,
+          "function": "admitted"
+        },
+        {
+          "id": "20261106T022901Z-db9e319e",
+          "verdict": "TEST_FAILED",
+          "passed": 32,
+          "failedTests": [
+            "restore::tests::a_restore_does_not_start_while_any_writer_still_holds_the_workspace",
+            "restore::tests::a_restore_makes_earlier_acceptances_history_even_for_the_same_content",
+            "restore::tests::an_unsaved_buffer_on_a_target_is_asked_about_before_anything_is_written",
+            "restore::tests::missing_restore_material_is_a_conflict_not_a_guess"
+          ],
+          "output": ".scratch/durio-macos-v1/deliveries/63-checkpoint-restore/sweep-2026-11-06/checks/mutator-restore.jsonl.d/20261106T022901Z-db9e319e.out",
+          "outputSha256": "a714ac9a607cd8b6ed00860e099618d94caed930efdb08bdc3acfa901bef61a9",
+          "hashVerified": true,
+          "budget": {
+            "timeout": 1731.3267425447702,
+            "limit": 900.0,
+            "minimum_compile_budget": 180.0,
+            "budget_reason": "subsecond Rust tests do not budget incremental compilation: minimum 180 seconds, 60x baseline, max 900; timeout/compile error/signal are not assertion kills"
+          },
+          "end": {
+            "event": "end",
+            "id": "20261106T022901Z-db9e319e",
+            "seconds": 34.748879624996334,
+            "rc": 101,
+            "timed_out": false,
+            "output_sha256": "a714ac9a607cd8b6ed00860e099618d94caed930efdb08bdc3acfa901bef61a9"
+          },
+          "line": 165,
+          "mutation": "1 -> 0",
+          "nth": 1,
+          "function": "admitted"
+        },
+        {
+          "id": "20261106T022936Z-e053332c",
+          "verdict": "TEST_FAILED",
+          "passed": 32,
+          "failedTests": [
+            "restore::tests::a_restore_does_not_start_while_any_writer_still_holds_the_workspace",
+            "restore::tests::a_restore_makes_earlier_acceptances_history_even_for_the_same_content",
+            "restore::tests::an_unsaved_buffer_on_a_target_is_asked_about_before_anything_is_written",
+            "restore::tests::missing_restore_material_is_a_conflict_not_a_guess"
+          ],
+          "output": ".scratch/durio-macos-v1/deliveries/63-checkpoint-restore/sweep-2026-11-06/checks/mutator-restore.jsonl.d/20261106T022936Z-e053332c.out",
+          "outputSha256": "6508509add1126c771d24650a0efad0ecaa4df4523b0fa53c0e3dea3b1c912fa",
+          "hashVerified": true,
+          "budget": {
+            "timeout": 1731.3267425447702,
+            "limit": 900.0,
+            "minimum_compile_budget": 180.0,
+            "budget_reason": "subsecond Rust tests do not budget incremental compilation: minimum 180 seconds, 60x baseline, max 900; timeout/compile error/signal are not assertion kills"
+          },
+          "end": {
+            "event": "end",
+            "id": "20261106T022936Z-e053332c",
+            "seconds": 32.64910437492654,
+            "rc": 101,
+            "timed_out": false,
+            "output_sha256": "6508509add1126c771d24650a0efad0ecaa4df4523b0fa53c0e3dea3b1c912fa"
+          },
+          "line": 166,
+          "mutation": "== -> !=",
+          "nth": 1,
+          "function": "admitted"
+        },
+        {
+          "id": "20261106T023008Z-d2044256",
+          "verdict": "TEST_FAILED",
+          "passed": 19,
+          "failedTests": [
+            "restore::tests::a_failure_part_way_reports_each_item_as_it_really_ended",
+            "restore::tests::a_later_object_at_the_same_name_is_neither_overwritten_nor_deleted",
+            "restore::tests::a_rename_out_of_a_deleted_directory_is_restored_after_the_directory",
+            "restore::tests::a_rename_restore_that_fails_half_way_is_reported_as_unknown",
+            "restore::tests::a_restore_does_not_start_while_any_writer_still_holds_the_workspace",
+            "restore::tests::a_restore_makes_earlier_acceptances_history_even_for_the_same_content",
+            "restore::tests::a_same_millisecond_acceptance_before_restore_stays_history",
+            "restore::tests::a_same_millisecond_restore_explains_the_changed_current_version",
+            "restore::tests::a_same_millisecond_restore_is_visible_even_when_the_result_content_matches",
+            "restore::tests::a_same_millisecond_save_after_restore_keeps_its_known_source",
+            "restore::tests::a_same_millisecond_save_and_restore_tie_prefers_the_user_save",
+            "restore::tests::an_unconfirmed_result_cannot_be_restored",
+            "restore::tests::an_unsaved_buffer_on_a_target_is_asked_about_before_anything_is_written",
+            "restore::tests::missing_restore_material_is_a_conflict_not_a_guess",
+            "restore::tests::one_later_change_holds_the_whole_batch_until_the_user_restores_only_the_clean_items",
+            "restore::tests::rejecting_a_whole_batch_restores_its_baseline_exactly_and_leaves_everything_else",
+            "restore::tests::the_next_turn_after_a_restore_tells_the_provider_what_was_restored"
+          ],
+          "output": ".scratch/durio-macos-v1/deliveries/63-checkpoint-restore/sweep-2026-11-06/checks/mutator-restore.jsonl.d/20261106T023008Z-d2044256.out",
+          "outputSha256": "bc8384d0ea557675c21d076f800930a493fefac3660dfa4923d6855f7cb5e5b5",
+          "hashVerified": true,
+          "budget": {
+            "timeout": 1731.3267425447702,
+            "limit": 900.0,
+            "minimum_compile_budget": 180.0,
+            "budget_reason": "subsecond Rust tests do not budget incremental compilation: minimum 180 seconds, 60x baseline, max 900; timeout/compile error/signal are not assertion kills"
+          },
+          "end": {
+            "event": "end",
+            "id": "20261106T023008Z-d2044256",
+            "seconds": 33.18433233303949,
+            "rc": 101,
+            "timed_out": false,
+            "output_sha256": "bc8384d0ea557675c21d076f800930a493fefac3660dfa4923d6855f7cb5e5b5"
+          },
+          "line": 166,
+          "mutation": "&& -> ||",
+          "nth": 1,
+          "function": "admitted"
+        },
+        {
+          "id": "20261106T023042Z-12b0f58b",
+          "verdict": "TEST_FAILED",
+          "passed": 20,
+          "failedTests": [
+            "restore::tests::a_failure_part_way_reports_each_item_as_it_really_ended",
+            "restore::tests::a_later_object_at_the_same_name_is_neither_overwritten_nor_deleted",
+            "restore::tests::a_rename_out_of_a_deleted_directory_is_restored_after_the_directory",
+            "restore::tests::a_rename_restore_that_fails_half_way_is_reported_as_unknown",
+            "restore::tests::a_restore_does_not_start_while_any_writer_still_holds_the_workspace",
+            "restore::tests::a_same_millisecond_acceptance_before_restore_stays_history",
+            "restore::tests::a_same_millisecond_restore_explains_the_changed_current_version",
+            "restore::tests::a_same_millisecond_restore_is_visible_even_when_the_result_content_matches",
+            "restore::tests::a_same_millisecond_save_after_restore_keeps_its_known_source",
+            "restore::tests::a_same_millisecond_save_and_restore_tie_prefers_the_user_save",
+            "restore::tests::an_unconfirmed_result_cannot_be_restored",
+            "restore::tests::an_unsaved_buffer_on_a_target_is_asked_about_before_anything_is_written",
+            "restore::tests::missing_restore_material_is_a_conflict_not_a_guess",
+            "restore::tests::one_later_change_holds_the_whole_batch_until_the_user_restores_only_the_clean_items",
+            "restore::tests::rejecting_a_whole_batch_restores_its_baseline_exactly_and_leaves_everything_else",
+            "restore::tests::the_next_turn_after_a_restore_tells_the_provider_what_was_restored"
+          ],
+          "output": ".scratch/durio-macos-v1/deliveries/63-checkpoint-restore/sweep-2026-11-06/checks/mutator-restore.jsonl.d/20261106T023042Z-12b0f58b.out",
+          "outputSha256": "d6da5884394ed9834a54ca7d7d61375e89c744fb423b717059af062012f5f9d7",
+          "hashVerified": true,
+          "budget": {
+            "timeout": 1731.3267425447702,
+            "limit": 900.0,
+            "minimum_compile_budget": 180.0,
+            "budget_reason": "subsecond Rust tests do not budget incremental compilation: minimum 180 seconds, 60x baseline, max 900; timeout/compile error/signal are not assertion kills"
+          },
+          "end": {
+            "event": "end",
+            "id": "20261106T023042Z-12b0f58b",
+            "seconds": 33.20058312499896,
+            "rc": 101,
+            "timed_out": false,
+            "output_sha256": "d6da5884394ed9834a54ca7d7d61375e89c744fb423b717059af062012f5f9d7"
+          },
+          "line": 166,
+          "mutation": "delete !",
+          "nth": 1,
+          "function": "admitted"
+        },
+        {
+          "id": "20261106T023115Z-c639c560",
+          "verdict": "TEST_FAILED",
+          "passed": 35,
+          "failedTests": [
+            "restore::tests::a_restore_does_not_start_while_any_writer_still_holds_the_workspace"
+          ],
+          "output": ".scratch/durio-macos-v1/deliveries/63-checkpoint-restore/sweep-2026-11-06/checks/mutator-restore.jsonl.d/20261106T023115Z-c639c560.out",
+          "outputSha256": "87be366303878be87e9c76656602ac08fcb209aed2e2ee37c5c59c305705f9d8",
+          "hashVerified": true,
+          "budget": {
+            "timeout": 1731.3267425447702,
+            "limit": 900.0,
+            "minimum_compile_budget": 180.0,
+            "budget_reason": "subsecond Rust tests do not budget incremental compilation: minimum 180 seconds, 60x baseline, max 900; timeout/compile error/signal are not assertion kills"
+          },
+          "end": {
+            "event": "end",
+            "id": "20261106T023115Z-c639c560",
+            "seconds": 25.780286416993476,
+            "rc": 101,
+            "timed_out": false,
+            "output_sha256": "87be366303878be87e9c76656602ac08fcb209aed2e2ee37c5c59c305705f9d8"
+          },
+          "line": 167,
+          "mutation": "|| -> &&",
+          "nth": 1,
+          "function": "admitted"
+        },
+        {
+          "id": "20261106T023141Z-45d0ff91",
+          "verdict": "TEST_FAILED",
+          "passed": 20,
+          "failedTests": [
+            "restore::tests::a_failure_part_way_reports_each_item_as_it_really_ended",
+            "restore::tests::a_later_object_at_the_same_name_is_neither_overwritten_nor_deleted",
+            "restore::tests::a_rename_out_of_a_deleted_directory_is_restored_after_the_directory",
+            "restore::tests::a_rename_restore_that_fails_half_way_is_reported_as_unknown",
+            "restore::tests::a_restore_does_not_start_while_any_writer_still_holds_the_workspace",
+            "restore::tests::a_same_millisecond_acceptance_before_restore_stays_history",
+            "restore::tests::a_same_millisecond_restore_explains_the_changed_current_version",
+            "restore::tests::a_same_millisecond_restore_is_visible_even_when_the_result_content_matches",
+            "restore::tests::a_same_millisecond_save_after_restore_keeps_its_known_source",
+            "restore::tests::a_same_millisecond_save_and_restore_tie_prefers_the_user_save",
+            "restore::tests::an_unconfirmed_result_cannot_be_restored",
+            "restore::tests::an_unsaved_buffer_on_a_target_is_asked_about_before_anything_is_written",
+            "restore::tests::missing_restore_material_is_a_conflict_not_a_guess",
+            "restore::tests::one_later_change_holds_the_whole_batch_until_the_user_restores_only_the_clean_items",
+            "restore::tests::rejecting_a_whole_batch_restores_its_baseline_exactly_and_leaves_everything_else",
+            "restore::tests::the_next_turn_after_a_restore_tells_the_provider_what_was_restored"
+          ],
+          "output": ".scratch/durio-macos-v1/deliveries/63-checkpoint-restore/sweep-2026-11-06/checks/mutator-restore.jsonl.d/20261106T023141Z-45d0ff91.out",
+          "outputSha256": "7644fc19396b1e9c68dbef423354476a42152c1b35f1d4d20d6fb57c533cc49f",
+          "hashVerified": true,
+          "budget": {
+            "timeout": 1731.3267425447702,
+            "limit": 900.0,
+            "minimum_compile_budget": 180.0,
+            "budget_reason": "subsecond Rust tests do not budget incremental compilation: minimum 180 seconds, 60x baseline, max 900; timeout/compile error/signal are not assertion kills"
+          },
+          "end": {
+            "event": "end",
+            "id": "20261106T023141Z-45d0ff91",
+            "seconds": 33.69986695796251,
+            "rc": 101,
+            "timed_out": false,
+            "output_sha256": "7644fc19396b1e9c68dbef423354476a42152c1b35f1d4d20d6fb57c533cc49f"
+          },
+          "line": 245,
+          "mutation": "== -> !=",
+          "nth": 1,
+          "function": "selected"
+        },
+        {
+          "id": "20261106T023214Z-478c7a0b",
+          "verdict": "TEST_FAILED",
+          "passed": 32,
+          "failedTests": [
+            "restore::tests::a_restore_does_not_start_while_any_writer_still_holds_the_workspace",
+            "restore::tests::a_restore_makes_earlier_acceptances_history_even_for_the_same_content",
+            "restore::tests::an_unsaved_buffer_on_a_target_is_asked_about_before_anything_is_written",
+            "restore::tests::missing_restore_material_is_a_conflict_not_a_guess"
+          ],
+          "output": ".scratch/durio-macos-v1/deliveries/63-checkpoint-restore/sweep-2026-11-06/checks/mutator-restore.jsonl.d/20261106T023214Z-478c7a0b.out",
+          "outputSha256": "706af45de4abd78d1a715f08e74c7fa008592c0e40faa4387aa118d0fc078a37",
+          "hashVerified": true,
+          "budget": {
+            "timeout": 1731.3267425447702,
+            "limit": 900.0,
+            "minimum_compile_budget": 180.0,
+            "budget_reason": "subsecond Rust tests do not budget incremental compilation: minimum 180 seconds, 60x baseline, max 900; timeout/compile error/signal are not assertion kills"
+          },
+          "end": {
+            "event": "end",
+            "id": "20261106T023214Z-478c7a0b",
+            "seconds": 33.67113491601776,
+            "rc": 101,
+            "timed_out": false,
+            "output_sha256": "706af45de4abd78d1a715f08e74c7fa008592c0e40faa4387aa118d0fc078a37"
+          },
+          "line": 252,
+          "mutation": "0 -> 1",
+          "nth": 1,
+          "function": "selected"
+        },
+        {
+          "id": "20261106T023248Z-86def796",
+          "verdict": "TEST_FAILED",
+          "passed": 32,
+          "failedTests": [
+            "restore::tests::a_restore_does_not_start_while_any_writer_still_holds_the_workspace",
+            "restore::tests::a_restore_makes_earlier_acceptances_history_even_for_the_same_content",
+            "restore::tests::an_unsaved_buffer_on_a_target_is_asked_about_before_anything_is_written",
+            "restore::tests::missing_restore_material_is_a_conflict_not_a_guess"
+          ],
+          "output": ".scratch/durio-macos-v1/deliveries/63-checkpoint-restore/sweep-2026-11-06/checks/mutator-restore.jsonl.d/20261106T023248Z-86def796.out",
+          "outputSha256": "ec1f3e0e0e67a92c94b273fd2f288b448b94622d7d0a894e492ff79c03e83300",
+          "hashVerified": true,
+          "budget": {
+            "timeout": 1731.3267425447702,
+            "limit": 900.0,
+            "minimum_compile_budget": 180.0,
+            "budget_reason": "subsecond Rust tests do not budget incremental compilation: minimum 180 seconds, 60x baseline, max 900; timeout/compile error/signal are not assertion kills"
+          },
+          "end": {
+            "event": "end",
+            "id": "20261106T023248Z-86def796",
+            "seconds": 33.12800587504171,
+            "rc": 101,
+            "timed_out": false,
+            "output_sha256": "ec1f3e0e0e67a92c94b273fd2f288b448b94622d7d0a894e492ff79c03e83300"
+          },
+          "line": 255,
+          "mutation": "== -> !=",
+          "nth": 1,
+          "function": "selected"
+        },
+        {
+          "id": "20261106T023321Z-03db95e8",
+          "verdict": "TEST_FAILED",
+          "passed": 35,
+          "failedTests": [
+            "restore::tests::rejecting_a_whole_batch_restores_its_baseline_exactly_and_leaves_everything_else"
+          ],
+          "output": ".scratch/durio-macos-v1/deliveries/63-checkpoint-restore/sweep-2026-11-06/checks/mutator-restore.jsonl.d/20261106T023321Z-03db95e8.out",
+          "outputSha256": "19fb8873242160b2a43f30045236b77714179e911bf89eb99ae70419d49e29f1",
+          "hashVerified": true,
+          "budget": {
+            "timeout": 1731.3267425447702,
+            "limit": 900.0,
+            "minimum_compile_budget": 180.0,
+            "budget_reason": "subsecond Rust tests do not budget incremental compilation: minimum 180 seconds, 60x baseline, max 900; timeout/compile error/signal are not assertion kills"
+          },
+          "end": {
+            "event": "end",
+            "id": "20261106T023321Z-03db95e8",
+            "seconds": 26.651542583014816,
+            "rc": 101,
+            "timed_out": false,
+            "output_sha256": "19fb8873242160b2a43f30045236b77714179e911bf89eb99ae70419d49e29f1"
+          },
+          "line": 281,
+          "mutation": "|| -> &&",
+          "nth": 1,
+          "function": "preflight"
+        },
+        {
+          "id": "20261106T023348Z-7a4a009d",
+          "verdict": "TEST_FAILED",
+          "passed": 23,
+          "failedTests": [
+            "restore::tests::a_failure_part_way_reports_each_item_as_it_really_ended",
+            "restore::tests::a_later_object_at_the_same_name_is_neither_overwritten_nor_deleted",
+            "restore::tests::a_rename_out_of_a_deleted_directory_is_restored_after_the_directory",
+            "restore::tests::a_rename_restore_that_fails_half_way_is_reported_as_unknown",
+            "restore::tests::a_restore_makes_earlier_acceptances_history_even_for_the_same_content",
+            "restore::tests::a_same_millisecond_acceptance_before_restore_stays_history",
+            "restore::tests::a_same_millisecond_restore_explains_the_changed_current_version",
+            "restore::tests::a_same_millisecond_restore_is_visible_even_when_the_result_content_matches",
+            "restore::tests::an_unsaved_buffer_on_a_target_is_asked_about_before_anything_is_written",
+            "restore::tests::missing_restore_material_is_a_conflict_not_a_guess",
+            "restore::tests::one_later_change_holds_the_whole_batch_until_the_user_restores_only_the_clean_items",
+            "restore::tests::rejecting_a_whole_batch_restores_its_baseline_exactly_and_leaves_everything_else",
+            "restore::tests::the_next_turn_after_a_restore_tells_the_provider_what_was_restored"
+          ],
+          "output": ".scratch/durio-macos-v1/deliveries/63-checkpoint-restore/sweep-2026-11-06/checks/mutator-restore.jsonl.d/20261106T023348Z-7a4a009d.out",
+          "outputSha256": "e6e7ae3ac217403e48c7a6bbc961a3095a98f8a7d33ea73099a13b64a5af4f7a",
+          "hashVerified": true,
+          "budget": {
+            "timeout": 1731.3267425447702,
+            "limit": 900.0,
+            "minimum_compile_budget": 180.0,
+            "budget_reason": "subsecond Rust tests do not budget incremental compilation: minimum 180 seconds, 60x baseline, max 900; timeout/compile error/signal are not assertion kills"
+          },
+          "end": {
+            "event": "end",
+            "id": "20261106T023348Z-7a4a009d",
+            "seconds": 33.19742329104338,
+            "rc": 101,
+            "timed_out": false,
+            "output_sha256": "e6e7ae3ac217403e48c7a6bbc961a3095a98f8a7d33ea73099a13b64a5af4f7a"
+          },
+          "line": 306,
+          "mutation": "!= -> ==",
+          "nth": 1,
+          "function": "check"
+        },
+        {
+          "id": "20261106T023421Z-61ba4346",
+          "verdict": "TEST_FAILED",
+          "passed": 33,
+          "failedTests": [
+            "restore::tests::a_rename_out_of_a_deleted_directory_is_restored_after_the_directory",
+            "restore::tests::a_rename_restore_that_fails_half_way_is_reported_as_unknown",
+            "restore::tests::rejecting_a_whole_batch_restores_its_baseline_exactly_and_leaves_everything_else"
+          ],
+          "output": ".scratch/durio-macos-v1/deliveries/63-checkpoint-restore/sweep-2026-11-06/checks/mutator-restore.jsonl.d/20261106T023421Z-61ba4346.out",
+          "outputSha256": "73dd575103242f84254543a57bc4098c838e5494afcc09440fd081841f162e00",
+          "hashVerified": true,
+          "budget": {
+            "timeout": 1731.3267425447702,
+            "limit": 900.0,
+            "minimum_compile_budget": 180.0,
+            "budget_reason": "subsecond Rust tests do not budget incremental compilation: minimum 180 seconds, 60x baseline, max 900; timeout/compile error/signal are not assertion kills"
+          },
+          "end": {
+            "event": "end",
+            "id": "20261106T023421Z-61ba4346",
+            "seconds": 25.90840437496081,
+            "rc": 101,
+            "timed_out": false,
+            "output_sha256": "73dd575103242f84254543a57bc4098c838e5494afcc09440fd081841f162e00"
+          },
+          "line": 319,
+          "mutation": "!= -> ==",
+          "nth": 1,
+          "function": "check"
+        },
+        {
+          "id": "20261106T023447Z-c53a4e84",
+          "verdict": "TEST_FAILED",
+          "passed": 20,
+          "failedTests": [
+            "restore::tests::a_failure_part_way_reports_each_item_as_it_really_ended",
+            "restore::tests::a_later_object_at_the_same_name_is_neither_overwritten_nor_deleted",
+            "restore::tests::a_rename_out_of_a_deleted_directory_is_restored_after_the_directory",
+            "restore::tests::a_rename_restore_that_fails_half_way_is_reported_as_unknown",
+            "restore::tests::a_restore_makes_earlier_acceptances_history_even_for_the_same_content",
+            "restore::tests::a_same_millisecond_acceptance_before_restore_stays_history",
+            "restore::tests::a_same_millisecond_restore_explains_the_changed_current_version",
+            "restore::tests::a_same_millisecond_restore_is_visible_even_when_the_result_content_matches",
+            "restore::tests::a_same_millisecond_save_after_restore_keeps_its_known_source",
+            "restore::tests::a_same_millisecond_save_and_restore_tie_prefers_the_user_save",
+            "restore::tests::an_unconfirmed_result_cannot_be_restored",
+            "restore::tests::an_unsaved_buffer_on_a_target_is_asked_about_before_anything_is_written",
+            "restore::tests::missing_restore_material_is_a_conflict_not_a_guess",
+            "restore::tests::one_later_change_holds_the_whole_batch_until_the_user_restores_only_the_clean_items",
+            "restore::tests::rejecting_a_whole_batch_restores_its_baseline_exactly_and_leaves_everything_else",
+            "restore::tests::the_next_turn_after_a_restore_tells_the_provider_what_was_restored"
+          ],
+          "output": ".scratch/durio-macos-v1/deliveries/63-checkpoint-restore/sweep-2026-11-06/checks/mutator-restore.jsonl.d/20261106T023447Z-c53a4e84.out",
+          "outputSha256": "01d133f86607c2bf3aea7b31e458b3b6e6a579699bd8002af13e69e4e9e311e5",
+          "hashVerified": true,
+          "budget": {
+            "timeout": 1731.3267425447702,
+            "limit": 900.0,
+            "minimum_compile_budget": 180.0,
+            "budget_reason": "subsecond Rust tests do not budget incremental compilation: minimum 180 seconds, 60x baseline, max 900; timeout/compile error/signal are not assertion kills"
+          },
+          "end": {
+            "event": "end",
+            "id": "20261106T023447Z-c53a4e84",
+            "seconds": 25.46274774998892,
+            "rc": 101,
+            "timed_out": false,
+            "output_sha256": "01d133f86607c2bf3aea7b31e458b3b6e6a579699bd8002af13e69e4e9e311e5"
+          },
+          "line": 425,
+          "mutation": "== -> !=",
+          "nth": 1,
+          "function": "finish"
+        },
+        {
+          "id": "20261106T023512Z-200d0ecb",
+          "verdict": "TEST_FAILED",
+          "passed": 25,
+          "failedTests": [
+            "restore::tests::a_failure_part_way_reports_each_item_as_it_really_ended",
+            "restore::tests::a_rename_out_of_a_deleted_directory_is_restored_after_the_directory",
+            "restore::tests::a_rename_restore_that_fails_half_way_is_reported_as_unknown",
+            "restore::tests::a_restore_makes_earlier_acceptances_history_even_for_the_same_content",
+            "restore::tests::a_same_millisecond_acceptance_before_restore_stays_history",
+            "restore::tests::a_same_millisecond_restore_explains_the_changed_current_version",
+            "restore::tests::a_same_millisecond_restore_is_visible_even_when_the_result_content_matches",
+            "restore::tests::an_unsaved_buffer_on_a_target_is_asked_about_before_anything_is_written",
+            "restore::tests::one_later_change_holds_the_whole_batch_until_the_user_restores_only_the_clean_items",
+            "restore::tests::rejecting_a_whole_batch_restores_its_baseline_exactly_and_leaves_everything_else",
+            "restore::tests::the_next_turn_after_a_restore_tells_the_provider_what_was_restored"
+          ],
+          "output": ".scratch/durio-macos-v1/deliveries/63-checkpoint-restore/sweep-2026-11-06/checks/mutator-restore.jsonl.d/20261106T023512Z-200d0ecb.out",
+          "outputSha256": "839b958858dfc39a2244f1bcde50ebaac5dd5c66dddcd8a7b8ae1531b09839f8",
+          "hashVerified": true,
+          "budget": {
+            "timeout": 1731.3267425447702,
+            "limit": 900.0,
+            "minimum_compile_budget": 180.0,
+            "budget_reason": "subsecond Rust tests do not budget incremental compilation: minimum 180 seconds, 60x baseline, max 900; timeout/compile error/signal are not assertion kills"
+          },
+          "end": {
+            "event": "end",
+            "id": "20261106T023512Z-200d0ecb",
+            "seconds": 25.826172500033863,
+            "rc": 101,
+            "timed_out": false,
+            "output_sha256": "839b958858dfc39a2244f1bcde50ebaac5dd5c66dddcd8a7b8ae1531b09839f8"
+          },
+          "line": 437,
+          "mutation": "!= -> ==",
+          "nth": 1,
+          "function": "write"
+        },
+        {
+          "id": "20261106T023538Z-44ef479d",
+          "verdict": "TEST_FAILED",
+          "passed": 33,
+          "failedTests": [
+            "restore::tests::a_rename_out_of_a_deleted_directory_is_restored_after_the_directory",
+            "restore::tests::a_rename_restore_that_fails_half_way_is_reported_as_unknown",
+            "restore::tests::rejecting_a_whole_batch_restores_its_baseline_exactly_and_leaves_everything_else"
+          ],
+          "output": ".scratch/durio-macos-v1/deliveries/63-checkpoint-restore/sweep-2026-11-06/checks/mutator-restore.jsonl.d/20261106T023538Z-44ef479d.out",
+          "outputSha256": "2a496147e3eb095453db241d4017be6afe558d32d89af62b0e780417dc8459fd",
+          "hashVerified": true,
+          "budget": {
+            "timeout": 1731.3267425447702,
+            "limit": 900.0,
+            "minimum_compile_budget": 180.0,
+            "budget_reason": "subsecond Rust tests do not budget incremental compilation: minimum 180 seconds, 60x baseline, max 900; timeout/compile error/signal are not assertion kills"
+          },
+          "end": {
+            "event": "end",
+            "id": "20261106T023538Z-44ef479d",
+            "seconds": 25.755836124997586,
+            "rc": 101,
+            "timed_out": false,
+            "output_sha256": "2a496147e3eb095453db241d4017be6afe558d32d89af62b0e780417dc8459fd"
+          },
+          "line": 448,
+          "mutation": "!= -> ==",
+          "nth": 1,
+          "function": "write"
+        },
+        {
+          "id": "20261106T023604Z-91360065",
+          "verdict": "TEST_FAILED",
+          "passed": 35,
+          "failedTests": [
+            "restore::tests::a_rename_out_of_a_deleted_directory_is_restored_after_the_directory"
+          ],
+          "output": ".scratch/durio-macos-v1/deliveries/63-checkpoint-restore/sweep-2026-11-06/checks/mutator-restore.jsonl.d/20261106T023604Z-91360065.out",
+          "outputSha256": "0430662ed53f714fe163c6608e639cff77c28d2ac74646d49d065651ea79aa3c",
+          "hashVerified": true,
+          "budget": {
+            "timeout": 1731.3267425447702,
+            "limit": 900.0,
+            "minimum_compile_budget": 180.0,
+            "budget_reason": "subsecond Rust tests do not budget incremental compilation: minimum 180 seconds, 60x baseline, max 900; timeout/compile error/signal are not assertion kills"
+          },
+          "end": {
+            "event": "end",
+            "id": "20261106T023604Z-91360065",
+            "seconds": 25.94587708299514,
+            "rc": 101,
+            "timed_out": false,
+            "output_sha256": "0430662ed53f714fe163c6608e639cff77c28d2ac74646d49d065651ea79aa3c"
+          },
+          "line": 469,
+          "mutation": "false -> true",
+          "nth": 1,
+          "function": "write_order"
+        },
+        {
+          "id": "20261106T023630Z-03957ba6",
+          "verdict": "TEST_FAILED",
+          "passed": 35,
+          "failedTests": [
+            "restore::tests::a_rename_out_of_a_deleted_directory_is_restored_after_the_directory"
+          ],
+          "output": ".scratch/durio-macos-v1/deliveries/63-checkpoint-restore/sweep-2026-11-06/checks/mutator-restore.jsonl.d/20261106T023630Z-03957ba6.out",
+          "outputSha256": "af040afc1ad7ef87a23e300c9534ff3e3b5e833122bf498b1af9871cf50a126a",
+          "hashVerified": true,
+          "budget": {
+            "timeout": 1731.3267425447702,
+            "limit": 900.0,
+            "minimum_compile_budget": 180.0,
+            "budget_reason": "subsecond Rust tests do not budget incremental compilation: minimum 180 seconds, 60x baseline, max 900; timeout/compile error/signal are not assertion kills"
+          },
+          "end": {
+            "event": "end",
+            "id": "20261106T023630Z-03957ba6",
+            "seconds": 26.71954983402975,
+            "rc": 101,
+            "timed_out": false,
+            "output_sha256": "af040afc1ad7ef87a23e300c9534ff3e3b5e833122bf498b1af9871cf50a126a"
+          },
+          "line": 469,
+          "mutation": "false -> true",
+          "nth": 2,
+          "function": "write_order"
+        },
+        {
+          "id": "20261106T023657Z-a8862465",
+          "verdict": "TEST_FAILED",
+          "passed": 35,
+          "failedTests": [
+            "restore::tests::rejecting_a_whole_batch_restores_its_baseline_exactly_and_leaves_everything_else"
+          ],
+          "output": ".scratch/durio-macos-v1/deliveries/63-checkpoint-restore/sweep-2026-11-06/checks/mutator-restore.jsonl.d/20261106T023657Z-a8862465.out",
+          "outputSha256": "39a09036160bf03065d2550e19320dd36c0bce78f72be886cbf892f6f7dc3b87",
+          "hashVerified": true,
+          "budget": {
+            "timeout": 1731.3267425447702,
+            "limit": 900.0,
+            "minimum_compile_budget": 180.0,
+            "budget_reason": "subsecond Rust tests do not budget incremental compilation: minimum 180 seconds, 60x baseline, max 900; timeout/compile error/signal are not assertion kills"
+          },
+          "end": {
+            "event": "end",
+            "id": "20261106T023657Z-a8862465",
+            "seconds": 29.27378037502058,
+            "rc": 101,
+            "timed_out": false,
+            "output_sha256": "39a09036160bf03065d2550e19320dd36c0bce78f72be886cbf892f6f7dc3b87"
+          },
+          "line": 470,
+          "mutation": "true -> false",
+          "nth": 1,
+          "function": "write_order"
+        },
+        {
+          "id": "20261106T023726Z-213120ff",
+          "verdict": "TEST_FAILED",
+          "passed": 35,
+          "failedTests": [
+            "restore::tests::rejecting_a_whole_batch_restores_its_baseline_exactly_and_leaves_everything_else"
+          ],
+          "output": ".scratch/durio-macos-v1/deliveries/63-checkpoint-restore/sweep-2026-11-06/checks/mutator-restore.jsonl.d/20261106T023726Z-213120ff.out",
+          "outputSha256": "4edeb79cdf8d970b4ada1a41e3eb56a7a5f57941288b57e09deeb6eda1a10548",
+          "hashVerified": true,
+          "budget": {
+            "timeout": 1731.3267425447702,
+            "limit": 900.0,
+            "minimum_compile_budget": 180.0,
+            "budget_reason": "subsecond Rust tests do not budget incremental compilation: minimum 180 seconds, 60x baseline, max 900; timeout/compile error/signal are not assertion kills"
+          },
+          "end": {
+            "event": "end",
+            "id": "20261106T023726Z-213120ff",
+            "seconds": 25.27498033293523,
+            "rc": 101,
+            "timed_out": false,
+            "output_sha256": "4edeb79cdf8d970b4ada1a41e3eb56a7a5f57941288b57e09deeb6eda1a10548"
+          },
+          "line": 470,
+          "mutation": "true -> false",
+          "nth": 2,
+          "function": "write_order"
+        },
+        {
+          "id": "20261106T023751Z-6522db48",
+          "verdict": "TEST_FAILED",
+          "passed": 34,
+          "failedTests": [
+            "restore::tests::missing_restore_material_is_a_conflict_not_a_guess",
+            "restore::tests::one_later_change_holds_the_whole_batch_until_the_user_restores_only_the_clean_items"
+          ],
+          "output": ".scratch/durio-macos-v1/deliveries/63-checkpoint-restore/sweep-2026-11-06/checks/mutator-restore.jsonl.d/20261106T023751Z-6522db48.out",
+          "outputSha256": "8906fca9eeb176812cced762d409eea3531ce3678aebe43c6fa9027fb392d890",
+          "hashVerified": true,
+          "budget": {
+            "timeout": 1731.3267425447702,
+            "limit": 900.0,
+            "minimum_compile_budget": 180.0,
+            "budget_reason": "subsecond Rust tests do not budget incremental compilation: minimum 180 seconds, 60x baseline, max 900; timeout/compile error/signal are not assertion kills"
+          },
+          "end": {
+            "event": "end",
+            "id": "20261106T023751Z-6522db48",
+            "seconds": 25.813480791053735,
+            "rc": 101,
+            "timed_out": false,
+            "output_sha256": "8906fca9eeb176812cced762d409eea3531ce3678aebe43c6fa9027fb392d890"
+          },
+          "line": 477,
+          "mutation": "== -> !=",
+          "nth": 1,
+          "function": "held"
+        },
+        {
+          "id": "20261106T023817Z-55513573",
+          "verdict": "TEST_FAILED",
+          "passed": 25,
+          "failedTests": [
+            "restore::tests::a_failure_part_way_reports_each_item_as_it_really_ended",
+            "restore::tests::a_rename_out_of_a_deleted_directory_is_restored_after_the_directory",
+            "restore::tests::a_rename_restore_that_fails_half_way_is_reported_as_unknown",
+            "restore::tests::a_restore_makes_earlier_acceptances_history_even_for_the_same_content",
+            "restore::tests::a_same_millisecond_acceptance_before_restore_stays_history",
+            "restore::tests::a_same_millisecond_restore_explains_the_changed_current_version",
+            "restore::tests::a_same_millisecond_restore_is_visible_even_when_the_result_content_matches",
+            "restore::tests::an_unsaved_buffer_on_a_target_is_asked_about_before_anything_is_written",
+            "restore::tests::one_later_change_holds_the_whole_batch_until_the_user_restores_only_the_clean_items",
+            "restore::tests::rejecting_a_whole_batch_restores_its_baseline_exactly_and_leaves_everything_else",
+            "restore::tests::the_next_turn_after_a_restore_tells_the_provider_what_was_restored"
+          ],
+          "output": ".scratch/durio-macos-v1/deliveries/63-checkpoint-restore/sweep-2026-11-06/checks/mutator-restore.jsonl.d/20261106T023817Z-55513573.out",
+          "outputSha256": "bd47d04e7d7a63e8542c6515bf5298e77f4835b525b9956946b9495e052f2bb8",
+          "hashVerified": true,
+          "budget": {
+            "timeout": 1731.3267425447702,
+            "limit": 900.0,
+            "minimum_compile_budget": 180.0,
+            "budget_reason": "subsecond Rust tests do not budget incremental compilation: minimum 180 seconds, 60x baseline, max 900; timeout/compile error/signal are not assertion kills"
+          },
+          "end": {
+            "event": "end",
+            "id": "20261106T023817Z-55513573",
+            "seconds": 34.882767166011035,
+            "rc": 101,
+            "timed_out": false,
+            "output_sha256": "bd47d04e7d7a63e8542c6515bf5298e77f4835b525b9956946b9495e052f2bb8"
+          },
+          "line": 477,
+          "mutation": "&& -> ||",
+          "nth": 1,
+          "function": "held"
+        },
+        {
+          "id": "20261106T023852Z-b8feedf5",
+          "verdict": "TEST_FAILED",
+          "passed": 25,
+          "failedTests": [
+            "restore::tests::a_failure_part_way_reports_each_item_as_it_really_ended",
+            "restore::tests::a_rename_out_of_a_deleted_directory_is_restored_after_the_directory",
+            "restore::tests::a_rename_restore_that_fails_half_way_is_reported_as_unknown",
+            "restore::tests::a_restore_makes_earlier_acceptances_history_even_for_the_same_content",
+            "restore::tests::a_same_millisecond_acceptance_before_restore_stays_history",
+            "restore::tests::a_same_millisecond_restore_explains_the_changed_current_version",
+            "restore::tests::a_same_millisecond_restore_is_visible_even_when_the_result_content_matches",
+            "restore::tests::an_unsaved_buffer_on_a_target_is_asked_about_before_anything_is_written",
+            "restore::tests::one_later_change_holds_the_whole_batch_until_the_user_restores_only_the_clean_items",
+            "restore::tests::rejecting_a_whole_batch_restores_its_baseline_exactly_and_leaves_everything_else",
+            "restore::tests::the_next_turn_after_a_restore_tells_the_provider_what_was_restored"
+          ],
+          "output": ".scratch/durio-macos-v1/deliveries/63-checkpoint-restore/sweep-2026-11-06/checks/mutator-restore.jsonl.d/20261106T023852Z-b8feedf5.out",
+          "outputSha256": "91a19f1af2408dde68c0cc7b32a5e3b6da0218f724338279bfe7a13f0e8d557c",
+          "hashVerified": true,
+          "budget": {
+            "timeout": 1731.3267425447702,
+            "limit": 900.0,
+            "minimum_compile_budget": 180.0,
+            "budget_reason": "subsecond Rust tests do not budget incremental compilation: minimum 180 seconds, 60x baseline, max 900; timeout/compile error/signal are not assertion kills"
+          },
+          "end": {
+            "event": "end",
+            "id": "20261106T023852Z-b8feedf5",
+            "seconds": 34.5350706250174,
+            "rc": 101,
+            "timed_out": false,
+            "output_sha256": "91a19f1af2408dde68c0cc7b32a5e3b6da0218f724338279bfe7a13f0e8d557c"
+          },
+          "line": 503,
+          "mutation": "!= -> ==",
+          "nth": 1,
+          "function": "placement"
+        },
+        {
+          "id": "20261106T023926Z-b165497a",
+          "verdict": "SURVIVED",
+          "passed": 36,
+          "failedTests": [],
+          "output": ".scratch/durio-macos-v1/deliveries/63-checkpoint-restore/sweep-2026-11-06/checks/mutator-restore.jsonl.d/20261106T023926Z-b165497a.out",
+          "outputSha256": "baebd5dd6ae7defe2321d40f34612e58ac912f6d24f0501f6058d3973066ba3c",
+          "hashVerified": true,
+          "budget": {
+            "timeout": 1731.3267425447702,
+            "limit": 900.0,
+            "minimum_compile_budget": 180.0,
+            "budget_reason": "subsecond Rust tests do not budget incremental compilation: minimum 180 seconds, 60x baseline, max 900; timeout/compile error/signal are not assertion kills"
+          },
+          "end": {
+            "event": "end",
+            "id": "20261106T023926Z-b165497a",
+            "seconds": 25.869516666978598,
+            "rc": 0,
+            "timed_out": false,
+            "output_sha256": "baebd5dd6ae7defe2321d40f34612e58ac912f6d24f0501f6058d3973066ba3c"
+          },
+          "line": 503,
+          "mutation": "0 -> 1",
+          "nth": 1,
+          "function": "placement"
+        },
+        {
+          "id": "20261106T023952Z-fdb3d832",
+          "verdict": "TEST_FAILED",
+          "passed": 25,
+          "failedTests": [
+            "restore::tests::a_failure_part_way_reports_each_item_as_it_really_ended",
+            "restore::tests::a_rename_out_of_a_deleted_directory_is_restored_after_the_directory",
+            "restore::tests::a_rename_restore_that_fails_half_way_is_reported_as_unknown",
+            "restore::tests::a_restore_makes_earlier_acceptances_history_even_for_the_same_content",
+            "restore::tests::a_same_millisecond_acceptance_before_restore_stays_history",
+            "restore::tests::a_same_millisecond_restore_explains_the_changed_current_version",
+            "restore::tests::a_same_millisecond_restore_is_visible_even_when_the_result_content_matches",
+            "restore::tests::an_unsaved_buffer_on_a_target_is_asked_about_before_anything_is_written",
+            "restore::tests::one_later_change_holds_the_whole_batch_until_the_user_restores_only_the_clean_items",
+            "restore::tests::rejecting_a_whole_batch_restores_its_baseline_exactly_and_leaves_everything_else",
+            "restore::tests::the_next_turn_after_a_restore_tells_the_provider_what_was_restored"
+          ],
+          "output": ".scratch/durio-macos-v1/deliveries/63-checkpoint-restore/sweep-2026-11-06/checks/mutator-restore.jsonl.d/20261106T023952Z-fdb3d832.out",
+          "outputSha256": "6685bfb52575381b0ec1261cc889f90e987427a76456dc03730057f8a57c9677",
+          "hashVerified": true,
+          "budget": {
+            "timeout": 1731.3267425447702,
+            "limit": 900.0,
+            "minimum_compile_budget": 180.0,
+            "budget_reason": "subsecond Rust tests do not budget incremental compilation: minimum 180 seconds, 60x baseline, max 900; timeout/compile error/signal are not assertion kills"
+          },
+          "end": {
+            "event": "end",
+            "id": "20261106T023952Z-fdb3d832",
+            "seconds": 33.13877850002609,
+            "rc": 101,
+            "timed_out": false,
+            "output_sha256": "6685bfb52575381b0ec1261cc889f90e987427a76456dc03730057f8a57c9677"
+          },
+          "line": 504,
+          "mutation": "delete !",
+          "nth": 1,
+          "function": "placement"
+        },
+        {
+          "id": "20261106T024025Z-87d8b73c",
+          "verdict": "TEST_FAILED",
+          "passed": 34,
+          "failedTests": [
+            "restore::tests::rejecting_a_whole_batch_restores_its_baseline_exactly_and_leaves_everything_else",
+            "restore::tests::the_next_turn_after_a_restore_tells_the_provider_what_was_restored"
+          ],
+          "output": ".scratch/durio-macos-v1/deliveries/63-checkpoint-restore/sweep-2026-11-06/checks/mutator-restore.jsonl.d/20261106T024025Z-87d8b73c.out",
+          "outputSha256": "dcfbf9ac8ef65ff7d86890326d53caa2f23b0e64ee2922c8e1ec47ca50f89968",
+          "hashVerified": true,
+          "budget": {
+            "timeout": 1731.3267425447702,
+            "limit": 900.0,
+            "minimum_compile_budget": 180.0,
+            "budget_reason": "subsecond Rust tests do not budget incremental compilation: minimum 180 seconds, 60x baseline, max 900; timeout/compile error/signal are not assertion kills"
+          },
+          "end": {
+            "event": "end",
+            "id": "20261106T024025Z-87d8b73c",
+            "seconds": 25.781453749979846,
+            "rc": 101,
+            "timed_out": false,
+            "output_sha256": "dcfbf9ac8ef65ff7d86890326d53caa2f23b0e64ee2922c8e1ec47ca50f89968"
+          },
+          "line": 509,
+          "mutation": "&& -> ||",
+          "nth": 1,
+          "function": "placement"
+        },
+        {
+          "id": "20261106T024051Z-02255b95",
+          "verdict": "TEST_FAILED",
+          "passed": 34,
+          "failedTests": [
+            "restore::tests::rejecting_a_whole_batch_restores_its_baseline_exactly_and_leaves_everything_else",
+            "restore::tests::the_next_turn_after_a_restore_tells_the_provider_what_was_restored"
+          ],
+          "output": ".scratch/durio-macos-v1/deliveries/63-checkpoint-restore/sweep-2026-11-06/checks/mutator-restore.jsonl.d/20261106T024051Z-02255b95.out",
+          "outputSha256": "d442bb5d04b26ecadd25315e37a8259a98e00e63ba0b8d58e95d7cbfb55ee541",
+          "hashVerified": true,
+          "budget": {
+            "timeout": 1731.3267425447702,
+            "limit": 900.0,
+            "minimum_compile_budget": 180.0,
+            "budget_reason": "subsecond Rust tests do not budget incremental compilation: minimum 180 seconds, 60x baseline, max 900; timeout/compile error/signal are not assertion kills"
+          },
+          "end": {
+            "event": "end",
+            "id": "20261106T024051Z-02255b95",
+            "seconds": 25.805832667043433,
+            "rc": 101,
+            "timed_out": false,
+            "output_sha256": "d442bb5d04b26ecadd25315e37a8259a98e00e63ba0b8d58e95d7cbfb55ee541"
+          },
+          "line": 510,
+          "mutation": "== -> !=",
+          "nth": 1,
+          "function": "placement"
+        },
+        {
+          "id": "20261106T024117Z-858f407a",
+          "verdict": "TEST_FAILED",
+          "passed": 25,
+          "failedTests": [
+            "restore::tests::a_failure_part_way_reports_each_item_as_it_really_ended",
+            "restore::tests::a_rename_out_of_a_deleted_directory_is_restored_after_the_directory",
+            "restore::tests::a_rename_restore_that_fails_half_way_is_reported_as_unknown",
+            "restore::tests::a_restore_makes_earlier_acceptances_history_even_for_the_same_content",
+            "restore::tests::a_same_millisecond_acceptance_before_restore_stays_history",
+            "restore::tests::a_same_millisecond_restore_explains_the_changed_current_version",
+            "restore::tests::a_same_millisecond_restore_is_visible_even_when_the_result_content_matches",
+            "restore::tests::an_unsaved_buffer_on_a_target_is_asked_about_before_anything_is_written",
+            "restore::tests::one_later_change_holds_the_whole_batch_until_the_user_restores_only_the_clean_items",
+            "restore::tests::rejecting_a_whole_batch_restores_its_baseline_exactly_and_leaves_everything_else",
+            "restore::tests::the_next_turn_after_a_restore_tells_the_provider_what_was_restored"
+          ],
+          "output": ".scratch/durio-macos-v1/deliveries/63-checkpoint-restore/sweep-2026-11-06/checks/mutator-restore.jsonl.d/20261106T024117Z-858f407a.out",
+          "outputSha256": "893db047884abc1ad0d537b88bb8dde60396429fc314148245e435793101869c",
+          "hashVerified": true,
+          "budget": {
+            "timeout": 1731.3267425447702,
+            "limit": 900.0,
+            "minimum_compile_budget": 180.0,
+            "budget_reason": "subsecond Rust tests do not budget incremental compilation: minimum 180 seconds, 60x baseline, max 900; timeout/compile error/signal are not assertion kills"
+          },
+          "end": {
+            "event": "end",
+            "id": "20261106T024117Z-858f407a",
+            "seconds": 34.905110290972516,
+            "rc": 101,
+            "timed_out": false,
+            "output_sha256": "893db047884abc1ad0d537b88bb8dde60396429fc314148245e435793101869c"
+          },
+          "line": 513,
+          "mutation": "&& -> ||",
+          "nth": 1,
+          "function": "placement"
+        },
+        {
+          "id": "20261106T024152Z-a5ad1123",
+          "verdict": "TEST_FAILED",
+          "passed": 35,
+          "failedTests": [
+            "restore::tests::rejecting_a_whole_batch_restores_its_baseline_exactly_and_leaves_everything_else"
+          ],
+          "output": ".scratch/durio-macos-v1/deliveries/63-checkpoint-restore/sweep-2026-11-06/checks/mutator-restore.jsonl.d/20261106T024152Z-a5ad1123.out",
+          "outputSha256": "ef38a3898716985df2778590f3ad1e9a531aa775917ab3a306bd8a4f5ed78ea2",
+          "hashVerified": true,
+          "budget": {
+            "timeout": 1731.3267425447702,
+            "limit": 900.0,
+            "minimum_compile_budget": 180.0,
+            "budget_reason": "subsecond Rust tests do not budget incremental compilation: minimum 180 seconds, 60x baseline, max 900; timeout/compile error/signal are not assertion kills"
+          },
+          "end": {
+            "event": "end",
+            "id": "20261106T024152Z-a5ad1123",
+            "seconds": 27.56150308297947,
+            "rc": 101,
+            "timed_out": false,
+            "output_sha256": "ef38a3898716985df2778590f3ad1e9a531aa775917ab3a306bd8a4f5ed78ea2"
+          },
+          "line": 513,
+          "mutation": "delete !",
+          "nth": 1,
+          "function": "placement"
+        },
+        {
+          "id": "20261106T024219Z-0cd2a626",
+          "verdict": "TEST_FAILED",
+          "passed": 34,
+          "failedTests": [
+            "restore::tests::a_failure_part_way_reports_each_item_as_it_really_ended",
+            "restore::tests::a_rename_restore_that_fails_half_way_is_reported_as_unknown"
+          ],
+          "output": ".scratch/durio-macos-v1/deliveries/63-checkpoint-restore/sweep-2026-11-06/checks/mutator-restore.jsonl.d/20261106T024219Z-0cd2a626.out",
+          "outputSha256": "846f77d07833256efcbb14cdfbd6eb2aa007b4cf7fe02b1772d734ae50ca2bed",
+          "hashVerified": true,
+          "budget": {
+            "timeout": 1731.3267425447702,
+            "limit": 900.0,
+            "minimum_compile_budget": 180.0,
+            "budget_reason": "subsecond Rust tests do not budget incremental compilation: minimum 180 seconds, 60x baseline, max 900; timeout/compile error/signal are not assertion kills"
+          },
+          "end": {
+            "event": "end",
+            "id": "20261106T024219Z-0cd2a626",
+            "seconds": 28.313938374980353,
+            "rc": 101,
+            "timed_out": false,
+            "output_sha256": "846f77d07833256efcbb14cdfbd6eb2aa007b4cf7fe02b1772d734ae50ca2bed"
+          },
+          "line": 537,
+          "mutation": "== -> !=",
+          "nth": 1,
+          "function": "settle_outcome"
+        },
+        {
+          "id": "20261106T024248Z-84cb392f",
+          "verdict": "TEST_FAILED",
+          "passed": 34,
+          "failedTests": [
+            "restore::tests::a_rename_out_of_a_deleted_directory_is_restored_after_the_directory",
+            "restore::tests::rejecting_a_whole_batch_restores_its_baseline_exactly_and_leaves_everything_else"
+          ],
+          "output": ".scratch/durio-macos-v1/deliveries/63-checkpoint-restore/sweep-2026-11-06/checks/mutator-restore.jsonl.d/20261106T024248Z-84cb392f.out",
+          "outputSha256": "a8aac1f715ab955b726d7edbc4413767cf0ed3c42e836ef5cfa6d85af564c673",
+          "hashVerified": true,
+          "budget": {
+            "timeout": 1731.3267425447702,
+            "limit": 900.0,
+            "minimum_compile_budget": 180.0,
+            "budget_reason": "subsecond Rust tests do not budget incremental compilation: minimum 180 seconds, 60x baseline, max 900; timeout/compile error/signal are not assertion kills"
+          },
+          "end": {
+            "event": "end",
+            "id": "20261106T024248Z-84cb392f",
+            "seconds": 27.92462883295957,
+            "rc": 101,
+            "timed_out": false,
+            "output_sha256": "a8aac1f715ab955b726d7edbc4413767cf0ed3c42e836ef5cfa6d85af564c673"
+          },
+          "line": 559,
+          "mutation": "== -> !=",
+          "nth": 1,
+          "function": "at_target"
+        },
+        {
+          "id": "20261106T024316Z-1f5d4009",
+          "verdict": "SURVIVED",
+          "passed": 36,
+          "failedTests": [],
+          "output": ".scratch/durio-macos-v1/deliveries/63-checkpoint-restore/sweep-2026-11-06/checks/mutator-restore.jsonl.d/20261106T024316Z-1f5d4009.out",
+          "outputSha256": "8532f04a9fa412efbf4b79aa2fd13d65ce133b847455a94fcdf740eccb77b459",
+          "hashVerified": true,
+          "budget": {
+            "timeout": 1731.3267425447702,
+            "limit": 900.0,
+            "minimum_compile_budget": 180.0,
+            "budget_reason": "subsecond Rust tests do not budget incremental compilation: minimum 180 seconds, 60x baseline, max 900; timeout/compile error/signal are not assertion kills"
+          },
+          "end": {
+            "event": "end",
+            "id": "20261106T024316Z-1f5d4009",
+            "seconds": 35.20685987500474,
+            "rc": 0,
+            "timed_out": false,
+            "output_sha256": "8532f04a9fa412efbf4b79aa2fd13d65ce133b847455a94fcdf740eccb77b459"
+          },
+          "line": 559,
+          "mutation": "&& -> ||",
+          "nth": 1,
+          "function": "at_target"
+        },
+        {
+          "id": "20261106T024351Z-15c4d369",
+          "verdict": "TEST_FAILED",
+          "passed": 34,
+          "failedTests": [
+            "restore::tests::a_rename_out_of_a_deleted_directory_is_restored_after_the_directory",
+            "restore::tests::rejecting_a_whole_batch_restores_its_baseline_exactly_and_leaves_everything_else"
+          ],
+          "output": ".scratch/durio-macos-v1/deliveries/63-checkpoint-restore/sweep-2026-11-06/checks/mutator-restore.jsonl.d/20261106T024351Z-15c4d369.out",
+          "outputSha256": "e5cc6bdfc36e38cf5ae192bd258e5327f5c27fbd99db7ac6fb4379553f8029bc",
+          "hashVerified": true,
+          "budget": {
+            "timeout": 1731.3267425447702,
+            "limit": 900.0,
+            "minimum_compile_budget": 180.0,
+            "budget_reason": "subsecond Rust tests do not budget incremental compilation: minimum 180 seconds, 60x baseline, max 900; timeout/compile error/signal are not assertion kills"
+          },
+          "end": {
+            "event": "end",
+            "id": "20261106T024351Z-15c4d369",
+            "seconds": 69.21075658302289,
+            "rc": 101,
+            "timed_out": false,
+            "output_sha256": "e5cc6bdfc36e38cf5ae192bd258e5327f5c27fbd99db7ac6fb4379553f8029bc"
+          },
+          "line": 559,
+          "mutation": "== -> !=",
+          "nth": 2,
+          "function": "at_target"
+        },
+        {
+          "id": "20261106T024500Z-14e55672",
+          "verdict": "TEST_FAILED",
+          "passed": 26,
+          "failedTests": [
+            "restore::tests::a_failure_part_way_reports_each_item_as_it_really_ended",
+            "restore::tests::a_rename_out_of_a_deleted_directory_is_restored_after_the_directory",
+            "restore::tests::a_restore_makes_earlier_acceptances_history_even_for_the_same_content",
+            "restore::tests::a_same_millisecond_acceptance_before_restore_stays_history",
+            "restore::tests::a_same_millisecond_restore_explains_the_changed_current_version",
+            "restore::tests::a_same_millisecond_restore_is_visible_even_when_the_result_content_matches",
+            "restore::tests::an_unsaved_buffer_on_a_target_is_asked_about_before_anything_is_written",
+            "restore::tests::one_later_change_holds_the_whole_batch_until_the_user_restores_only_the_clean_items",
+            "restore::tests::rejecting_a_whole_batch_restores_its_baseline_exactly_and_leaves_everything_else",
+            "restore::tests::the_next_turn_after_a_restore_tells_the_provider_what_was_restored"
+          ],
+          "output": ".scratch/durio-macos-v1/deliveries/63-checkpoint-restore/sweep-2026-11-06/checks/mutator-restore.jsonl.d/20261106T024500Z-14e55672.out",
+          "outputSha256": "8e9b6e5246ea1934df8312b3a644f23cd27746694d4469a26646061402f30996",
+          "hashVerified": true,
+          "budget": {
+            "timeout": 1731.3267425447702,
+            "limit": 900.0,
+            "minimum_compile_budget": 180.0,
+            "budget_reason": "subsecond Rust tests do not budget incremental compilation: minimum 180 seconds, 60x baseline, max 900; timeout/compile error/signal are not assertion kills"
+          },
+          "end": {
+            "event": "end",
+            "id": "20261106T024500Z-14e55672",
+            "seconds": 33.23431479197461,
+            "rc": 101,
+            "timed_out": false,
+            "output_sha256": "8e9b6e5246ea1934df8312b3a644f23cd27746694d4469a26646061402f30996"
+          },
+          "line": 561,
+          "mutation": "== -> !=",
+          "nth": 1,
+          "function": "at_target"
+        },
+        {
+          "id": "20261106T024533Z-85679b2b",
+          "verdict": "TEST_FAILED",
+          "passed": 35,
+          "failedTests": [
+            "restore::tests::a_failure_part_way_reports_each_item_as_it_really_ended"
+          ],
+          "output": ".scratch/durio-macos-v1/deliveries/63-checkpoint-restore/sweep-2026-11-06/checks/mutator-restore.jsonl.d/20261106T024533Z-85679b2b.out",
+          "outputSha256": "06b13abbd943f3d31c1a787f04d04aba91e87b4b4512d2cef420b8c9be32f996",
+          "hashVerified": true,
+          "budget": {
+            "timeout": 1731.3267425447702,
+            "limit": 900.0,
+            "minimum_compile_budget": 180.0,
+            "budget_reason": "subsecond Rust tests do not budget incremental compilation: minimum 180 seconds, 60x baseline, max 900; timeout/compile error/signal are not assertion kills"
+          },
+          "end": {
+            "event": "end",
+            "id": "20261106T024533Z-85679b2b",
+            "seconds": 25.772719209082425,
+            "rc": 101,
+            "timed_out": false,
+            "output_sha256": "06b13abbd943f3d31c1a787f04d04aba91e87b4b4512d2cef420b8c9be32f996"
+          },
+          "line": 566,
+          "mutation": "== -> !=",
+          "nth": 1,
+          "function": "is_untouched"
+        },
+        {
+          "id": "20261106T024559Z-46a4970e",
+          "verdict": "TEST_FAILED",
+          "passed": 35,
+          "failedTests": [
+            "restore::tests::a_rename_restore_that_fails_half_way_is_reported_as_unknown"
+          ],
+          "output": ".scratch/durio-macos-v1/deliveries/63-checkpoint-restore/sweep-2026-11-06/checks/mutator-restore.jsonl.d/20261106T024559Z-46a4970e.out",
+          "outputSha256": "95c1dc57233a337aaa1d3ca0e312d427924c16907d890ed1f8165d24c0e3e413",
+          "hashVerified": true,
+          "budget": {
+            "timeout": 1731.3267425447702,
+            "limit": 900.0,
+            "minimum_compile_budget": 180.0,
+            "budget_reason": "subsecond Rust tests do not budget incremental compilation: minimum 180 seconds, 60x baseline, max 900; timeout/compile error/signal are not assertion kills"
+          },
+          "end": {
+            "event": "end",
+            "id": "20261106T024559Z-46a4970e",
+            "seconds": 26.515641540987417,
+            "rc": 101,
+            "timed_out": false,
+            "output_sha256": "95c1dc57233a337aaa1d3ca0e312d427924c16907d890ed1f8165d24c0e3e413"
+          },
+          "line": 568,
+          "mutation": "&& -> ||",
+          "nth": 1,
+          "function": "is_untouched"
+        },
+        {
+          "id": "20261106T024626Z-935fb35d",
+          "verdict": "TEST_FAILED",
+          "passed": 35,
+          "failedTests": [
+            "restore::tests::a_rename_restore_that_fails_half_way_is_reported_as_unknown"
+          ],
+          "output": ".scratch/durio-macos-v1/deliveries/63-checkpoint-restore/sweep-2026-11-06/checks/mutator-restore.jsonl.d/20261106T024626Z-935fb35d.out",
+          "outputSha256": "b6e01080dee3c0c56d1cb28f156467dfe9e9da71d49fc3ee42414eb02b6ec6ea",
+          "hashVerified": true,
+          "budget": {
+            "timeout": 1731.3267425447702,
+            "limit": 900.0,
+            "minimum_compile_budget": 180.0,
+            "budget_reason": "subsecond Rust tests do not budget incremental compilation: minimum 180 seconds, 60x baseline, max 900; timeout/compile error/signal are not assertion kills"
+          },
+          "end": {
+            "event": "end",
+            "id": "20261106T024626Z-935fb35d",
+            "seconds": 25.84960779105313,
+            "rc": 101,
+            "timed_out": false,
+            "output_sha256": "b6e01080dee3c0c56d1cb28f156467dfe9e9da71d49fc3ee42414eb02b6ec6ea"
+          },
+          "line": 568,
+          "mutation": "== -> !=",
+          "nth": 1,
+          "function": "is_untouched"
+        },
+        {
+          "id": "20261106T024651Z-2c63511e",
+          "verdict": "TEST_FAILED",
+          "passed": 35,
+          "failedTests": [
+            "restore::tests::rejecting_a_whole_batch_restores_its_baseline_exactly_and_leaves_everything_else"
+          ],
+          "output": ".scratch/durio-macos-v1/deliveries/63-checkpoint-restore/sweep-2026-11-06/checks/mutator-restore.jsonl.d/20261106T024651Z-2c63511e.out",
+          "outputSha256": "e6eea1c08941277f4a3251f8343399b55efe26a0492fa954c073e78f22bd1420",
+          "hashVerified": true,
+          "budget": {
+            "timeout": 1731.3267425447702,
+            "limit": 900.0,
+            "minimum_compile_budget": 180.0,
+            "budget_reason": "subsecond Rust tests do not budget incremental compilation: minimum 180 seconds, 60x baseline, max 900; timeout/compile error/signal are not assertion kills"
+          },
+          "end": {
+            "event": "end",
+            "id": "20261106T024651Z-2c63511e",
+            "seconds": 25.832726125023328,
+            "rc": 101,
+            "timed_out": false,
+            "output_sha256": "e6eea1c08941277f4a3251f8343399b55efe26a0492fa954c073e78f22bd1420"
+          },
+          "line": 614,
+          "mutation": "+ -> -",
+          "nth": 1,
+          "function": "stage"
+        }
+      ],
+      "counts": {
+        "TEST_FAILED": 37,
+        "SURVIVED": 2
+      },
+      "safetyEvents": []
+    },
+    {
+      "file": "apps/desktop/src-tauri/src/store/restore.rs",
+      "expectedSites": 17,
+      "runs": [
+        {
+          "id": "20261106T024717Z-94e4be91",
+          "verdict": "PASS",
+          "passed": 36,
+          "failedTests": [],
+          "output": ".scratch/durio-macos-v1/deliveries/63-checkpoint-restore/sweep-2026-11-06/checks/mutator-store-restore.jsonl.d/20261106T024717Z-94e4be91.out",
+          "outputSha256": "82f9f47cad07679d5bb1bb438946e0070321ece81e58583fe219b0165548f864",
+          "hashVerified": true,
+          "budget": {
+            "timeout": null,
+            "limit": 900.0,
+            "minimum_compile_budget": 180.0,
+            "budget_reason": "subsecond Rust tests do not budget incremental compilation: minimum 180 seconds, 60x baseline, max 900; timeout/compile error/signal are not assertion kills"
+          },
+          "end": {
+            "event": "end",
+            "id": "20261106T024717Z-94e4be91",
+            "seconds": 26.913812957936898,
+            "rc": 0,
+            "timed_out": false,
+            "output_sha256": "82f9f47cad07679d5bb1bb438946e0070321ece81e58583fe219b0165548f864"
+          },
+          "baseline": true
+        },
+        {
+          "id": "20261106T024745Z-3e374c92",
+          "verdict": "TEST_FAILED",
+          "passed": 19,
+          "failedTests": [
+            "restore::tests::a_failure_part_way_reports_each_item_as_it_really_ended",
+            "restore::tests::a_later_object_at_the_same_name_is_neither_overwritten_nor_deleted",
+            "restore::tests::a_rename_out_of_a_deleted_directory_is_restored_after_the_directory",
+            "restore::tests::a_rename_restore_that_fails_half_way_is_reported_as_unknown",
+            "restore::tests::a_restore_does_not_start_while_any_writer_still_holds_the_workspace",
+            "restore::tests::a_restore_makes_earlier_acceptances_history_even_for_the_same_content",
+            "restore::tests::a_same_millisecond_acceptance_before_restore_stays_history",
+            "restore::tests::a_same_millisecond_restore_explains_the_changed_current_version",
+            "restore::tests::a_same_millisecond_restore_is_visible_even_when_the_result_content_matches",
+            "restore::tests::a_same_millisecond_save_after_restore_keeps_its_known_source",
+            "restore::tests::a_same_millisecond_save_and_restore_tie_prefers_the_user_save",
+            "restore::tests::an_unconfirmed_result_cannot_be_restored",
+            "restore::tests::an_unsaved_buffer_on_a_target_is_asked_about_before_anything_is_written",
+            "restore::tests::missing_restore_material_is_a_conflict_not_a_guess",
+            "restore::tests::one_later_change_holds_the_whole_batch_until_the_user_restores_only_the_clean_items",
+            "restore::tests::rejecting_a_whole_batch_restores_its_baseline_exactly_and_leaves_everything_else",
+            "restore::tests::the_next_turn_after_a_restore_tells_the_provider_what_was_restored"
+          ],
+          "output": ".scratch/durio-macos-v1/deliveries/63-checkpoint-restore/sweep-2026-11-06/checks/mutator-store-restore.jsonl.d/20261106T024745Z-3e374c92.out",
+          "outputSha256": "dc07f97d1c95f62f8ecbec1ccc9ab7d978c1550c1bcdc184ac112187c63a2a12",
+          "hashVerified": true,
+          "budget": {
+            "timeout": 1614.8408149788156,
+            "limit": 900.0,
+            "minimum_compile_budget": 180.0,
+            "budget_reason": "subsecond Rust tests do not budget incremental compilation: minimum 180 seconds, 60x baseline, max 900; timeout/compile error/signal are not assertion kills"
+          },
+          "end": {
+            "event": "end",
+            "id": "20261106T024745Z-3e374c92",
+            "seconds": 34.82694862491917,
+            "rc": 101,
+            "timed_out": false,
+            "output_sha256": "dc07f97d1c95f62f8ecbec1ccc9ab7d978c1550c1bcdc184ac112187c63a2a12"
+          },
+          "line": 60,
+          "mutation": "0 -> 1",
+          "nth": 1,
+          "function": "one_text"
+        },
+        {
+          "id": "20261106T024820Z-b0015c12",
+          "verdict": "TEST_FAILED",
+          "passed": 20,
+          "failedTests": [
+            "restore::tests::a_failure_part_way_reports_each_item_as_it_really_ended",
+            "restore::tests::a_later_object_at_the_same_name_is_neither_overwritten_nor_deleted",
+            "restore::tests::a_rename_out_of_a_deleted_directory_is_restored_after_the_directory",
+            "restore::tests::a_rename_restore_that_fails_half_way_is_reported_as_unknown",
+            "restore::tests::a_restore_makes_earlier_acceptances_history_even_for_the_same_content",
+            "restore::tests::a_same_millisecond_acceptance_before_restore_stays_history",
+            "restore::tests::a_same_millisecond_restore_explains_the_changed_current_version",
+            "restore::tests::a_same_millisecond_restore_is_visible_even_when_the_result_content_matches",
+            "restore::tests::a_same_millisecond_save_after_restore_keeps_its_known_source",
+            "restore::tests::a_same_millisecond_save_and_restore_tie_prefers_the_user_save",
+            "restore::tests::an_unconfirmed_result_cannot_be_restored",
+            "restore::tests::an_unsaved_buffer_on_a_target_is_asked_about_before_anything_is_written",
+            "restore::tests::missing_restore_material_is_a_conflict_not_a_guess",
+            "restore::tests::one_later_change_holds_the_whole_batch_until_the_user_restores_only_the_clean_items",
+            "restore::tests::rejecting_a_whole_batch_restores_its_baseline_exactly_and_leaves_everything_else",
+            "restore::tests::the_next_turn_after_a_restore_tells_the_provider_what_was_restored"
+          ],
+          "output": ".scratch/durio-macos-v1/deliveries/63-checkpoint-restore/sweep-2026-11-06/checks/mutator-store-restore.jsonl.d/20261106T024820Z-b0015c12.out",
+          "outputSha256": "009ca6962d95e380ae004cd49b5acac29a9998d2dcc47a170b28e57e4af03df5",
+          "hashVerified": true,
+          "budget": {
+            "timeout": 1614.8408149788156,
+            "limit": 900.0,
+            "minimum_compile_budget": 180.0,
+            "budget_reason": "subsecond Rust tests do not budget incremental compilation: minimum 180 seconds, 60x baseline, max 900; timeout/compile error/signal are not assertion kills"
+          },
+          "end": {
+            "event": "end",
+            "id": "20261106T024820Z-b0015c12",
+            "seconds": 26.630575665971264,
+            "rc": 101,
+            "timed_out": false,
+            "output_sha256": "009ca6962d95e380ae004cd49b5acac29a9998d2dcc47a170b28e57e4af03df5"
+          },
+          "line": 116,
+          "mutation": "!= -> ==",
+          "nth": 1,
+          "function": "end_restore_item"
+        },
+        {
+          "id": "20261106T024847Z-3dafca2e",
+          "verdict": "TEST_FAILED",
+          "passed": 20,
+          "failedTests": [
+            "restore::tests::a_failure_part_way_reports_each_item_as_it_really_ended",
+            "restore::tests::a_later_object_at_the_same_name_is_neither_overwritten_nor_deleted",
+            "restore::tests::a_rename_out_of_a_deleted_directory_is_restored_after_the_directory",
+            "restore::tests::a_rename_restore_that_fails_half_way_is_reported_as_unknown",
+            "restore::tests::a_restore_makes_earlier_acceptances_history_even_for_the_same_content",
+            "restore::tests::a_same_millisecond_acceptance_before_restore_stays_history",
+            "restore::tests::a_same_millisecond_restore_explains_the_changed_current_version",
+            "restore::tests::a_same_millisecond_restore_is_visible_even_when_the_result_content_matches",
+            "restore::tests::a_same_millisecond_save_after_restore_keeps_its_known_source",
+            "restore::tests::a_same_millisecond_save_and_restore_tie_prefers_the_user_save",
+            "restore::tests::an_unconfirmed_result_cannot_be_restored",
+            "restore::tests::an_unsaved_buffer_on_a_target_is_asked_about_before_anything_is_written",
+            "restore::tests::missing_restore_material_is_a_conflict_not_a_guess",
+            "restore::tests::one_later_change_holds_the_whole_batch_until_the_user_restores_only_the_clean_items",
+            "restore::tests::rejecting_a_whole_batch_restores_its_baseline_exactly_and_leaves_everything_else",
+            "restore::tests::the_next_turn_after_a_restore_tells_the_provider_what_was_restored"
+          ],
+          "output": ".scratch/durio-macos-v1/deliveries/63-checkpoint-restore/sweep-2026-11-06/checks/mutator-store-restore.jsonl.d/20261106T024847Z-3dafca2e.out",
+          "outputSha256": "b629463d0399630ccebfe94e67e66c31a837207f738e39259ad85848792dc252",
+          "hashVerified": true,
+          "budget": {
+            "timeout": 1614.8408149788156,
+            "limit": 900.0,
+            "minimum_compile_budget": 180.0,
+            "budget_reason": "subsecond Rust tests do not budget incremental compilation: minimum 180 seconds, 60x baseline, max 900; timeout/compile error/signal are not assertion kills"
+          },
+          "end": {
+            "event": "end",
+            "id": "20261106T024847Z-3dafca2e",
+            "seconds": 26.40260891697835,
+            "rc": 101,
+            "timed_out": false,
+            "output_sha256": "b629463d0399630ccebfe94e67e66c31a837207f738e39259ad85848792dc252"
+          },
+          "line": 116,
+          "mutation": "1 -> 0",
+          "nth": 1,
+          "function": "end_restore_item"
+        },
+        {
+          "id": "20261106T024913Z-0c9d6030",
+          "verdict": "TEST_FAILED",
+          "passed": 35,
+          "failedTests": [
+            "restore::tests::the_next_turn_after_a_restore_tells_the_provider_what_was_restored"
+          ],
+          "output": ".scratch/durio-macos-v1/deliveries/63-checkpoint-restore/sweep-2026-11-06/checks/mutator-store-restore.jsonl.d/20261106T024913Z-0c9d6030.out",
+          "outputSha256": "363a86c9fd97bfa5fbaad8ac5a263f99cfe3a7a6bc994d1f6cac8f178794b445",
+          "hashVerified": true,
+          "budget": {
+            "timeout": 1614.8408149788156,
+            "limit": 900.0,
+            "minimum_compile_budget": 180.0,
+            "budget_reason": "subsecond Rust tests do not budget incremental compilation: minimum 180 seconds, 60x baseline, max 900; timeout/compile error/signal are not assertion kills"
+          },
+          "end": {
+            "event": "end",
+            "id": "20261106T024913Z-0c9d6030",
+            "seconds": 29.121005291002803,
+            "rc": 101,
+            "timed_out": false,
+            "output_sha256": "363a86c9fd97bfa5fbaad8ac5a263f99cfe3a7a6bc994d1f6cac8f178794b445"
+          },
+          "line": 199,
+          "mutation": "0 -> 1",
+          "nth": 1,
+          "function": "restored_since_task"
+        },
+        {
+          "id": "20261106T024942Z-d955a2b0",
+          "verdict": "TEST_FAILED",
+          "passed": 35,
+          "failedTests": [
+            "restore::tests::the_next_turn_after_a_restore_tells_the_provider_what_was_restored"
+          ],
+          "output": ".scratch/durio-macos-v1/deliveries/63-checkpoint-restore/sweep-2026-11-06/checks/mutator-store-restore.jsonl.d/20261106T024942Z-d955a2b0.out",
+          "outputSha256": "e7c617b9f627f4b4e652cfdab672cda8b0d42e7ed6cbdb0fcf74996b5450a06a",
+          "hashVerified": true,
+          "budget": {
+            "timeout": 1614.8408149788156,
+            "limit": 900.0,
+            "minimum_compile_budget": 180.0,
+            "budget_reason": "subsecond Rust tests do not budget incremental compilation: minimum 180 seconds, 60x baseline, max 900; timeout/compile error/signal are not assertion kills"
+          },
+          "end": {
+            "event": "end",
+            "id": "20261106T024942Z-d955a2b0",
+            "seconds": 26.38077958393842,
+            "rc": 101,
+            "timed_out": false,
+            "output_sha256": "e7c617b9f627f4b4e652cfdab672cda8b0d42e7ed6cbdb0fcf74996b5450a06a"
+          },
+          "line": 199,
+          "mutation": "1 -> 0",
+          "nth": 1,
+          "function": "restored_since_task"
+        },
+        {
+          "id": "20261106T025009Z-e6dfad86",
+          "verdict": "TEST_FAILED",
+          "passed": 19,
+          "failedTests": [
+            "restore::tests::a_failure_part_way_reports_each_item_as_it_really_ended",
+            "restore::tests::a_later_object_at_the_same_name_is_neither_overwritten_nor_deleted",
+            "restore::tests::a_rename_out_of_a_deleted_directory_is_restored_after_the_directory",
+            "restore::tests::a_rename_restore_that_fails_half_way_is_reported_as_unknown",
+            "restore::tests::a_restore_makes_earlier_acceptances_history_even_for_the_same_content",
+            "restore::tests::a_same_millisecond_acceptance_before_restore_stays_history",
+            "restore::tests::a_same_millisecond_restore_explains_the_changed_current_version",
+            "restore::tests::a_same_millisecond_restore_is_visible_even_when_the_result_content_matches",
+            "restore::tests::a_same_millisecond_save_after_restore_keeps_its_known_source",
+            "restore::tests::a_same_millisecond_save_and_restore_tie_prefers_the_user_save",
+            "restore::tests::an_interrupted_restore_reads_back_as_interrupted_with_unknown_items",
+            "restore::tests::an_unconfirmed_result_cannot_be_restored",
+            "restore::tests::an_unsaved_buffer_on_a_target_is_asked_about_before_anything_is_written",
+            "restore::tests::missing_restore_material_is_a_conflict_not_a_guess",
+            "restore::tests::one_later_change_holds_the_whole_batch_until_the_user_restores_only_the_clean_items",
+            "restore::tests::rejecting_a_whole_batch_restores_its_baseline_exactly_and_leaves_everything_else",
+            "restore::tests::the_next_turn_after_a_restore_tells_the_provider_what_was_restored"
+          ],
+          "output": ".scratch/durio-macos-v1/deliveries/63-checkpoint-restore/sweep-2026-11-06/checks/mutator-store-restore.jsonl.d/20261106T025009Z-e6dfad86.out",
+          "outputSha256": "37219e4be06c31a7ac08568240790e2c590a4aad10a45278db065553a12788df",
+          "hashVerified": true,
+          "budget": {
+            "timeout": 1614.8408149788156,
+            "limit": 900.0,
+            "minimum_compile_budget": 180.0,
+            "budget_reason": "subsecond Rust tests do not budget incremental compilation: minimum 180 seconds, 60x baseline, max 900; timeout/compile error/signal are not assertion kills"
+          },
+          "end": {
+            "event": "end",
+            "id": "20261106T025009Z-e6dfad86",
+            "seconds": 25.20812591596041,
+            "rc": 101,
+            "timed_out": false,
+            "output_sha256": "37219e4be06c31a7ac08568240790e2c590a4aad10a45278db065553a12788df"
+          },
+          "line": 208,
+          "mutation": "0 -> 1",
+          "nth": 1,
+          "function": "restore_head"
+        },
+        {
+          "id": "20261106T025034Z-788e8665",
+          "verdict": "TEST_FAILED",
+          "passed": 35,
+          "failedTests": [
+            "restore::tests::rejecting_a_whole_batch_restores_its_baseline_exactly_and_leaves_everything_else"
+          ],
+          "output": ".scratch/durio-macos-v1/deliveries/63-checkpoint-restore/sweep-2026-11-06/checks/mutator-store-restore.jsonl.d/20261106T025034Z-788e8665.out",
+          "outputSha256": "fb3a59ca9f451eb1488ae2f55bc8bb69cac52f83cd9294391a341da6193c6376",
+          "hashVerified": true,
+          "budget": {
+            "timeout": 1614.8408149788156,
+            "limit": 900.0,
+            "minimum_compile_budget": 180.0,
+            "budget_reason": "subsecond Rust tests do not budget incremental compilation: minimum 180 seconds, 60x baseline, max 900; timeout/compile error/signal are not assertion kills"
+          },
+          "end": {
+            "event": "end",
+            "id": "20261106T025034Z-788e8665",
+            "seconds": 26.393154917052016,
+            "rc": 101,
+            "timed_out": false,
+            "output_sha256": "fb3a59ca9f451eb1488ae2f55bc8bb69cac52f83cd9294391a341da6193c6376"
+          },
+          "line": 209,
+          "mutation": "1 -> 0",
+          "nth": 1,
+          "function": "restore_head"
+        },
+        {
+          "id": "20261106T025100Z-30642b03",
+          "verdict": "TEST_FAILED",
+          "passed": 28,
+          "failedTests": [
+            "restore::tests::a_failure_part_way_reports_each_item_as_it_really_ended",
+            "restore::tests::a_later_object_at_the_same_name_is_neither_overwritten_nor_deleted",
+            "restore::tests::a_rename_restore_that_fails_half_way_is_reported_as_unknown",
+            "restore::tests::an_interrupted_restore_reads_back_as_interrupted_with_unknown_items",
+            "restore::tests::an_unconfirmed_result_cannot_be_restored",
+            "restore::tests::an_unsaved_buffer_on_a_target_is_asked_about_before_anything_is_written",
+            "restore::tests::missing_restore_material_is_a_conflict_not_a_guess",
+            "restore::tests::one_later_change_holds_the_whole_batch_until_the_user_restores_only_the_clean_items"
+          ],
+          "output": ".scratch/durio-macos-v1/deliveries/63-checkpoint-restore/sweep-2026-11-06/checks/mutator-store-restore.jsonl.d/20261106T025100Z-30642b03.out",
+          "outputSha256": "9217c00e6e46d2be42e639c115fb252bf304ab479cc753007c18804ba9fa5178",
+          "hashVerified": true,
+          "budget": {
+            "timeout": 1614.8408149788156,
+            "limit": 900.0,
+            "minimum_compile_budget": 180.0,
+            "budget_reason": "subsecond Rust tests do not budget incremental compilation: minimum 180 seconds, 60x baseline, max 900; timeout/compile error/signal are not assertion kills"
+          },
+          "end": {
+            "event": "end",
+            "id": "20261106T025100Z-30642b03",
+            "seconds": 26.555625999928452,
+            "rc": 101,
+            "timed_out": false,
+            "output_sha256": "9217c00e6e46d2be42e639c115fb252bf304ab479cc753007c18804ba9fa5178"
+          },
+          "line": 223,
+          "mutation": "0 -> 1",
+          "nth": 1,
+          "function": "restore_item"
+        },
+        {
+          "id": "20261106T025127Z-29a2f823",
+          "verdict": "TEST_FAILED",
+          "passed": 19,
+          "failedTests": [
+            "restore::tests::a_failure_part_way_reports_each_item_as_it_really_ended",
+            "restore::tests::a_later_object_at_the_same_name_is_neither_overwritten_nor_deleted",
+            "restore::tests::a_rename_out_of_a_deleted_directory_is_restored_after_the_directory",
+            "restore::tests::a_rename_restore_that_fails_half_way_is_reported_as_unknown",
+            "restore::tests::a_restore_makes_earlier_acceptances_history_even_for_the_same_content",
+            "restore::tests::a_same_millisecond_acceptance_before_restore_stays_history",
+            "restore::tests::a_same_millisecond_restore_explains_the_changed_current_version",
+            "restore::tests::a_same_millisecond_restore_is_visible_even_when_the_result_content_matches",
+            "restore::tests::a_same_millisecond_save_after_restore_keeps_its_known_source",
+            "restore::tests::a_same_millisecond_save_and_restore_tie_prefers_the_user_save",
+            "restore::tests::an_interrupted_restore_reads_back_as_interrupted_with_unknown_items",
+            "restore::tests::an_unconfirmed_result_cannot_be_restored",
+            "restore::tests::an_unsaved_buffer_on_a_target_is_asked_about_before_anything_is_written",
+            "restore::tests::missing_restore_material_is_a_conflict_not_a_guess",
+            "restore::tests::one_later_change_holds_the_whole_batch_until_the_user_restores_only_the_clean_items",
+            "restore::tests::rejecting_a_whole_batch_restores_its_baseline_exactly_and_leaves_everything_else",
+            "restore::tests::the_next_turn_after_a_restore_tells_the_provider_what_was_restored"
+          ],
+          "output": ".scratch/durio-macos-v1/deliveries/63-checkpoint-restore/sweep-2026-11-06/checks/mutator-store-restore.jsonl.d/20261106T025127Z-29a2f823.out",
+          "outputSha256": "b29f4bcd45d6cfd750f80227d211094178afdb78a7a92ad8735b8f834fa584dd",
+          "hashVerified": true,
+          "budget": {
+            "timeout": 1614.8408149788156,
+            "limit": 900.0,
+            "minimum_compile_budget": 180.0,
+            "budget_reason": "subsecond Rust tests do not budget incremental compilation: minimum 180 seconds, 60x baseline, max 900; timeout/compile error/signal are not assertion kills"
+          },
+          "end": {
+            "event": "end",
+            "id": "20261106T025127Z-29a2f823",
+            "seconds": 25.734505374915898,
+            "rc": 101,
+            "timed_out": false,
+            "output_sha256": "b29f4bcd45d6cfd750f80227d211094178afdb78a7a92ad8735b8f834fa584dd"
+          },
+          "line": 224,
+          "mutation": "1 -> 0",
+          "nth": 1,
+          "function": "restore_item"
+        },
+        {
+          "id": "20261106T025153Z-5ef05fe2",
+          "verdict": "TEST_FAILED",
+          "passed": 35,
+          "failedTests": [
+            "restore::tests::rejecting_a_whole_batch_restores_its_baseline_exactly_and_leaves_everything_else"
+          ],
+          "output": ".scratch/durio-macos-v1/deliveries/63-checkpoint-restore/sweep-2026-11-06/checks/mutator-store-restore.jsonl.d/20261106T025153Z-5ef05fe2.out",
+          "outputSha256": "b60ded5156c4c17b8e81fc111a5b8b7470efe5850deb372af092441efd2a4b56",
+          "hashVerified": true,
+          "budget": {
+            "timeout": 1614.8408149788156,
+            "limit": 900.0,
+            "minimum_compile_budget": 180.0,
+            "budget_reason": "subsecond Rust tests do not budget incremental compilation: minimum 180 seconds, 60x baseline, max 900; timeout/compile error/signal are not assertion kills"
+          },
+          "end": {
+            "event": "end",
+            "id": "20261106T025153Z-5ef05fe2",
+            "seconds": 25.749585749930702,
+            "rc": 101,
+            "timed_out": false,
+            "output_sha256": "b60ded5156c4c17b8e81fc111a5b8b7470efe5850deb372af092441efd2a4b56"
+          },
+          "line": 249,
+          "mutation": "0 -> 1",
+          "nth": 1,
+          "function": "restored_write"
+        },
+        {
+          "id": "20261106T025218Z-fcc728b4",
+          "verdict": "TEST_FAILED",
+          "passed": 27,
+          "failedTests": [
+            "restore::tests::a_failure_part_way_reports_each_item_as_it_really_ended",
+            "restore::tests::a_restore_makes_earlier_acceptances_history_even_for_the_same_content",
+            "restore::tests::a_same_millisecond_acceptance_before_restore_stays_history",
+            "restore::tests::a_same_millisecond_restore_explains_the_changed_current_version",
+            "restore::tests::a_same_millisecond_restore_is_visible_even_when_the_result_content_matches",
+            "restore::tests::a_same_millisecond_save_after_restore_keeps_its_known_source",
+            "restore::tests::a_same_millisecond_save_and_restore_tie_prefers_the_user_save",
+            "restore::tests::one_later_change_holds_the_whole_batch_until_the_user_restores_only_the_clean_items",
+            "restore::tests::rejecting_a_whole_batch_restores_its_baseline_exactly_and_leaves_everything_else"
+          ],
+          "output": ".scratch/durio-macos-v1/deliveries/63-checkpoint-restore/sweep-2026-11-06/checks/mutator-store-restore.jsonl.d/20261106T025218Z-fcc728b4.out",
+          "outputSha256": "86b14ab62479365f1efd72e295169b2acbe3913c33123794bf31df9beddf265c",
+          "hashVerified": true,
+          "budget": {
+            "timeout": 1614.8408149788156,
+            "limit": 900.0,
+            "minimum_compile_budget": 180.0,
+            "budget_reason": "subsecond Rust tests do not budget incremental compilation: minimum 180 seconds, 60x baseline, max 900; timeout/compile error/signal are not assertion kills"
+          },
+          "end": {
+            "event": "end",
+            "id": "20261106T025218Z-fcc728b4",
+            "seconds": 26.334870915976353,
+            "rc": 101,
+            "timed_out": false,
+            "output_sha256": "86b14ab62479365f1efd72e295169b2acbe3913c33123794bf31df9beddf265c"
+          },
+          "line": 250,
+          "mutation": "1 -> 0",
+          "nth": 1,
+          "function": "restored_write"
+        },
+        {
+          "id": "20261106T025245Z-1b34d1d5",
+          "verdict": "TEST_FAILED",
+          "passed": 35,
+          "failedTests": [
+            "restore::tests::rejecting_a_whole_batch_restores_its_baseline_exactly_and_leaves_everything_else"
+          ],
+          "output": ".scratch/durio-macos-v1/deliveries/63-checkpoint-restore/sweep-2026-11-06/checks/mutator-store-restore.jsonl.d/20261106T025245Z-1b34d1d5.out",
+          "outputSha256": "ff55d607336e9272c74da8594259613789464e3e99c7ef7b3112c5f6707df9a0",
+          "hashVerified": true,
+          "budget": {
+            "timeout": 1614.8408149788156,
+            "limit": 900.0,
+            "minimum_compile_budget": 180.0,
+            "budget_reason": "subsecond Rust tests do not budget incremental compilation: minimum 180 seconds, 60x baseline, max 900; timeout/compile error/signal are not assertion kills"
+          },
+          "end": {
+            "event": "end",
+            "id": "20261106T025245Z-1b34d1d5",
+            "seconds": 25.830274958978407,
+            "rc": 101,
+            "timed_out": false,
+            "output_sha256": "ff55d607336e9272c74da8594259613789464e3e99c7ef7b3112c5f6707df9a0"
+          },
+          "line": 251,
+          "mutation": "== -> !=",
+          "nth": 1,
+          "function": "restored_write"
+        },
+        {
+          "id": "20261106T025311Z-5f57bf80",
+          "verdict": "TEST_FAILED",
+          "passed": 32,
+          "failedTests": [
+            "restore::tests::a_restore_makes_earlier_acceptances_history_even_for_the_same_content",
+            "restore::tests::a_same_millisecond_restore_explains_the_changed_current_version",
+            "restore::tests::a_same_millisecond_restore_is_visible_even_when_the_result_content_matches",
+            "restore::tests::rejecting_a_whole_batch_restores_its_baseline_exactly_and_leaves_everything_else"
+          ],
+          "output": ".scratch/durio-macos-v1/deliveries/63-checkpoint-restore/sweep-2026-11-06/checks/mutator-store-restore.jsonl.d/20261106T025311Z-5f57bf80.out",
+          "outputSha256": "75fe244d4ffe20f8dcbb7867a2820ce5367d6980d37f43d6699620171e91a6b8",
+          "hashVerified": true,
+          "budget": {
+            "timeout": 1614.8408149788156,
+            "limit": 900.0,
+            "minimum_compile_budget": 180.0,
+            "budget_reason": "subsecond Rust tests do not budget incremental compilation: minimum 180 seconds, 60x baseline, max 900; timeout/compile error/signal are not assertion kills"
+          },
+          "end": {
+            "event": "end",
+            "id": "20261106T025311Z-5f57bf80",
+            "seconds": 25.758056749938987,
+            "rc": 101,
+            "timed_out": false,
+            "output_sha256": "75fe244d4ffe20f8dcbb7867a2820ce5367d6980d37f43d6699620171e91a6b8"
+          },
+          "line": 251,
+          "mutation": "&& -> ||",
+          "nth": 1,
+          "function": "restored_write"
+        },
+        {
+          "id": "20261106T025336Z-3bde501c",
+          "verdict": "COMPILE_FAILED",
+          "passed": 0,
+          "failedTests": [],
+          "output": ".scratch/durio-macos-v1/deliveries/63-checkpoint-restore/sweep-2026-11-06/checks/mutator-store-restore.jsonl.d/20261106T025336Z-3bde501c.out",
+          "outputSha256": "3fde5f78b4865b75936f170b33189aa663f222fff8c2fec49fabdf1cb5f0dfbb",
+          "hashVerified": true,
+          "budget": {
+            "timeout": 1614.8408149788156,
+            "limit": 900.0,
+            "minimum_compile_budget": 180.0,
+            "budget_reason": "subsecond Rust tests do not budget incremental compilation: minimum 180 seconds, 60x baseline, max 900; timeout/compile error/signal are not assertion kills"
+          },
+          "end": {
+            "event": "end",
+            "id": "20261106T025336Z-3bde501c",
+            "seconds": 9.769817291991785,
+            "rc": 101,
+            "timed_out": false,
+            "output_sha256": "3fde5f78b4865b75936f170b33189aa663f222fff8c2fec49fabdf1cb5f0dfbb"
+          },
+          "line": 253,
+          "mutation": "true -> false",
+          "nth": 1,
+          "function": "restored_write"
+        },
+        {
+          "id": "20261106T025346Z-263d74c4",
+          "verdict": "COMPILE_FAILED",
+          "passed": 0,
+          "failedTests": [],
+          "output": ".scratch/durio-macos-v1/deliveries/63-checkpoint-restore/sweep-2026-11-06/checks/mutator-store-restore.jsonl.d/20261106T025346Z-263d74c4.out",
+          "outputSha256": "06cb06adea198fec21542f39f41002f042e8cac5d351e51b663aed2bf4e838c6",
+          "hashVerified": true,
+          "budget": {
+            "timeout": 1614.8408149788156,
+            "limit": 900.0,
+            "minimum_compile_budget": 180.0,
+            "budget_reason": "subsecond Rust tests do not budget incremental compilation: minimum 180 seconds, 60x baseline, max 900; timeout/compile error/signal are not assertion kills"
+          },
+          "end": {
+            "event": "end",
+            "id": "20261106T025346Z-263d74c4",
+            "seconds": 9.73780700005591,
+            "rc": 101,
+            "timed_out": false,
+            "output_sha256": "06cb06adea198fec21542f39f41002f042e8cac5d351e51b663aed2bf4e838c6"
+          },
+          "line": 254,
+          "mutation": "false -> true",
+          "nth": 1,
+          "function": "restored_write"
+        },
+        {
+          "id": "20261106T025356Z-a4dfe296",
+          "verdict": "TEST_FAILED",
+          "passed": 32,
+          "failedTests": [
+            "restore::tests::a_later_object_at_the_same_name_is_neither_overwritten_nor_deleted",
+            "restore::tests::an_unsaved_buffer_on_a_target_is_asked_about_before_anything_is_written",
+            "restore::tests::missing_restore_material_is_a_conflict_not_a_guess",
+            "restore::tests::one_later_change_holds_the_whole_batch_until_the_user_restores_only_the_clean_items"
+          ],
+          "output": ".scratch/durio-macos-v1/deliveries/63-checkpoint-restore/sweep-2026-11-06/checks/mutator-store-restore.jsonl.d/20261106T025356Z-a4dfe296.out",
+          "outputSha256": "0cbed49f2312760b39a448e4b4fd4a0c65b8e90555a8ffe35f8ef271870cd3f1",
+          "hashVerified": true,
+          "budget": {
+            "timeout": 1614.8408149788156,
+            "limit": 900.0,
+            "minimum_compile_budget": 180.0,
+            "budget_reason": "subsecond Rust tests do not budget incremental compilation: minimum 180 seconds, 60x baseline, max 900; timeout/compile error/signal are not assertion kills"
+          },
+          "end": {
+            "event": "end",
+            "id": "20261106T025356Z-a4dfe296",
+            "seconds": 26.287287832936272,
+            "rc": 101,
+            "timed_out": false,
+            "output_sha256": "0cbed49f2312760b39a448e4b4fd4a0c65b8e90555a8ffe35f8ef271870cd3f1"
+          },
+          "line": 272,
+          "mutation": "== -> !=",
+          "nth": 1,
+          "function": "state_of"
+        },
+        {
+          "id": "20261106T025422Z-263fb91f",
+          "verdict": "TEST_FAILED",
+          "passed": 34,
+          "failedTests": [
+            "restore::tests::a_later_object_at_the_same_name_is_neither_overwritten_nor_deleted",
+            "restore::tests::a_rename_restore_that_fails_half_way_is_reported_as_unknown"
+          ],
+          "output": ".scratch/durio-macos-v1/deliveries/63-checkpoint-restore/sweep-2026-11-06/checks/mutator-store-restore.jsonl.d/20261106T025422Z-263fb91f.out",
+          "outputSha256": "1130710919cc0b8b711eb26fb9bb965585895a7aa091be406e0aada232c77f22",
+          "hashVerified": true,
+          "budget": {
+            "timeout": 1614.8408149788156,
+            "limit": 900.0,
+            "minimum_compile_budget": 180.0,
+            "budget_reason": "subsecond Rust tests do not budget incremental compilation: minimum 180 seconds, 60x baseline, max 900; timeout/compile error/signal are not assertion kills"
+          },
+          "end": {
+            "event": "end",
+            "id": "20261106T025422Z-263fb91f",
+            "seconds": 25.684715708019212,
+            "rc": 101,
+            "timed_out": false,
+            "output_sha256": "1130710919cc0b8b711eb26fb9bb965585895a7aa091be406e0aada232c77f22"
+          },
+          "line": 272,
+          "mutation": "&& -> ||",
+          "nth": 1,
+          "function": "state_of"
+        }
+      ],
+      "counts": {
+        "TEST_FAILED": 15,
+        "COMPILE_FAILED": 2
+      },
+      "safetyEvents": []
+    },
+    {
+      "file": "apps/desktop/src-tauri/src/host.rs",
+      "expectedSites": 2,
+      "runs": [
+        {
+          "id": "20261106T025448Z-83e7ba52",
+          "verdict": "PASS",
+          "passed": 36,
+          "failedTests": [],
+          "output": ".scratch/durio-macos-v1/deliveries/63-checkpoint-restore/sweep-2026-11-06/checks/mutator-host.jsonl.d/20261106T025448Z-83e7ba52.out",
+          "outputSha256": "bfb9da780f0e76b4ab93e2bb186c87452c72724956a27efba2b88027369c2531",
+          "hashVerified": true,
+          "budget": {
+            "timeout": null,
+            "limit": 900.0,
+            "minimum_compile_budget": 180.0,
+            "budget_reason": "subsecond Rust tests do not budget incremental compilation: minimum 180 seconds, 60x baseline, max 900; timeout/compile error/signal are not assertion kills"
+          },
+          "end": {
+            "event": "end",
+            "id": "20261106T025448Z-83e7ba52",
+            "seconds": 26.946471165982075,
+            "rc": 0,
+            "timed_out": false,
+            "output_sha256": "bfb9da780f0e76b4ab93e2bb186c87452c72724956a27efba2b88027369c2531"
+          },
+          "baseline": true
+        },
+        {
+          "id": "20261106T025515Z-5c24caea",
+          "verdict": "COMPILE_FAILED",
+          "passed": 0,
+          "failedTests": [],
+          "output": ".scratch/durio-macos-v1/deliveries/63-checkpoint-restore/sweep-2026-11-06/checks/mutator-host.jsonl.d/20261106T025515Z-5c24caea.out",
+          "outputSha256": "c2de8f37b32fbe3bfe8d4d33d6c38d6ad2c0e6cec527be0af7e0a5d76624a58f",
+          "hashVerified": true,
+          "budget": {
+            "timeout": 1616.8026225012727,
+            "limit": 900.0,
+            "minimum_compile_budget": 180.0,
+            "budget_reason": "subsecond Rust tests do not budget incremental compilation: minimum 180 seconds, 60x baseline, max 900; timeout/compile error/signal are not assertion kills"
+          },
+          "end": {
+            "event": "end",
+            "id": "20261106T025515Z-5c24caea",
+            "seconds": 10.345252624945715,
+            "rc": 101,
+            "timed_out": false,
+            "output_sha256": "c2de8f37b32fbe3bfe8d4d33d6c38d6ad2c0e6cec527be0af7e0a5d76624a58f"
+          },
+          "line": 259,
+          "mutation": "0 -> 1",
+          "nth": 1,
+          "function": "start"
+        },
+        {
+          "id": "20261106T025526Z-029f6885",
+          "verdict": "COMPILE_FAILED",
+          "passed": 0,
+          "failedTests": [],
+          "output": ".scratch/durio-macos-v1/deliveries/63-checkpoint-restore/sweep-2026-11-06/checks/mutator-host.jsonl.d/20261106T025526Z-029f6885.out",
+          "outputSha256": "b4896b45b5120f3f51e8cbaa905f49523e99dea3a3cfe1a60c11ed0b9669b215",
+          "hashVerified": true,
+          "budget": {
+            "timeout": 1616.8026225012727,
+            "limit": 900.0,
+            "minimum_compile_budget": 180.0,
+            "budget_reason": "subsecond Rust tests do not budget incremental compilation: minimum 180 seconds, 60x baseline, max 900; timeout/compile error/signal are not assertion kills"
+          },
+          "end": {
+            "event": "end",
+            "id": "20261106T025526Z-029f6885",
+            "seconds": 9.756727084051818,
+            "rc": 101,
+            "timed_out": false,
+            "output_sha256": "b4896b45b5120f3f51e8cbaa905f49523e99dea3a3cfe1a60c11ed0b9669b215"
+          },
+          "line": 260,
+          "mutation": "1 -> 0",
+          "nth": 1,
+          "function": "start"
+        }
+      ],
+      "counts": {
+        "COMPILE_FAILED": 2
+      },
+      "safetyEvents": []
+    }
+  ]
+}

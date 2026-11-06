@@ -1,0 +1,23 @@
+   Compiling durio-desktop v0.1.0 (/Users/nineofour/.codex/worktrees/durio-p1-fix-63-sweep/Durio-desktop/target/mutation-workers/run-55a0de06-47d5-4ba0-93db-700b819b349f/worker-0/apps/desktop/src-tauri)
+error[E0308]: mismatched types
+   --> apps/desktop/src-tauri/src/host.rs:260:17
+    |
+258 |             restore: Arc::new(Restore::new(
+    |                               ------------ arguments to this function are incorrect
+259 |                 restore_parts.0,
+260 |                 restore_parts.0,
+    |                 ^^^^^^^^^^^^^^^ expected `Arc<BlobStore>`, found `Arc<Mutex<CoreStore>>`
+    |
+    = note: expected struct `Arc<blob_store::BlobStore>`
+               found struct `Arc<std::sync::Mutex<store::CoreStore>>`
+note: associated function defined here
+   --> apps/desktop/src-tauri/src/restore.rs:121:12
+    |
+121 |     pub fn new(
+    |            ^^^
+122 |         store: Arc<Mutex<CoreStore>>,
+123 |         blobs: Arc<BlobStore>,
+    |         ---------------------
+
+For more information about this error, try `rustc --explain E0308`.
+error: could not compile `durio-desktop` (bin "durio-desktop" test) due to 1 previous error

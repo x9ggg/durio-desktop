@@ -1,0 +1,935 @@
+{
+  "ticketReference": "07414f612696400e2de56d7e529c9144fa6d4a7f",
+  "integrationReference": "d49a88b35402f8fe55654873a58efb5885a90157",
+  "preserved": {
+    "prior63": {
+      "count": 344,
+      "changed": []
+    },
+    "prior72": {
+      "count": 742,
+      "changed": []
+    },
+    "original98": {
+      "count": 98,
+      "changed": []
+    }
+  },
+  "siteCount": 71,
+  "allMutatedLinesUnchanged": true,
+  "sites": [
+    {
+      "file": "apps/desktop/src-tauri/src/review.rs",
+      "originalLine": 474,
+      "line": 474,
+      "mutation": ">= -> >",
+      "nth": 1,
+      "originalLineUnchanged": true,
+      "candidateLine": 484,
+      "sameLineBytes": true
+    },
+    {
+      "file": "apps/desktop/src-tauri/src/review.rs",
+      "originalLine": 475,
+      "line": 475,
+      "mutation": "|| -> &&",
+      "nth": 1,
+      "originalLineUnchanged": true,
+      "candidateLine": 485,
+      "sameLineBytes": true
+    },
+    {
+      "file": "apps/desktop/src-tauri/src/review.rs",
+      "originalLine": 479,
+      "line": 479,
+      "mutation": "|| -> &&",
+      "nth": 1,
+      "originalLineUnchanged": true,
+      "candidateLine": 489,
+      "sameLineBytes": true
+    },
+    {
+      "file": "apps/desktop/src-tauri/src/review.rs",
+      "originalLine": 479,
+      "line": 479,
+      "mutation": "== -> !=",
+      "nth": 1,
+      "originalLineUnchanged": true,
+      "candidateLine": 489,
+      "sameLineBytes": true
+    },
+    {
+      "file": "apps/desktop/src-tauri/src/review.rs",
+      "originalLine": 482,
+      "line": 482,
+      "mutation": "== -> !=",
+      "nth": 1,
+      "originalLineUnchanged": true,
+      "candidateLine": 492,
+      "sameLineBytes": true
+    },
+    {
+      "file": "apps/desktop/src-tauri/src/review.rs",
+      "originalLine": 485,
+      "line": 485,
+      "mutation": "&& -> ||",
+      "nth": 1,
+      "originalLineUnchanged": true,
+      "candidateLine": 495,
+      "sameLineBytes": true
+    },
+    {
+      "file": "apps/desktop/src-tauri/src/review.rs",
+      "originalLine": 497,
+      "line": 497,
+      "mutation": ">= -> >",
+      "nth": 1,
+      "originalLineUnchanged": true,
+      "candidateLine": 507,
+      "sameLineBytes": true
+    },
+    {
+      "file": "apps/desktop/src-tauri/src/review.rs",
+      "originalLine": 498,
+      "line": 498,
+      "mutation": ">= -> >",
+      "nth": 1,
+      "originalLineUnchanged": true,
+      "candidateLine": 508,
+      "sameLineBytes": true
+    },
+    {
+      "file": "apps/desktop/src-tauri/src/review.rs",
+      "originalLine": 499,
+      "line": 499,
+      "mutation": ">= -> >",
+      "nth": 1,
+      "originalLineUnchanged": true,
+      "candidateLine": 509,
+      "sameLineBytes": true
+    },
+    {
+      "file": "apps/desktop/src-tauri/src/review.rs",
+      "originalLine": 506,
+      "line": 506,
+      "mutation": "== -> !=",
+      "nth": 1,
+      "originalLineUnchanged": true,
+      "candidateLine": 516,
+      "sameLineBytes": true
+    },
+    {
+      "file": "apps/desktop/src-tauri/src/review.rs",
+      "originalLine": 523,
+      "line": 523,
+      "mutation": "== -> !=",
+      "nth": 1,
+      "originalLineUnchanged": true,
+      "candidateLine": 533,
+      "sameLineBytes": true
+    },
+    {
+      "file": "apps/desktop/src-tauri/src/review.rs",
+      "originalLine": 523,
+      "line": 523,
+      "mutation": "&& -> ||",
+      "nth": 1,
+      "originalLineUnchanged": true,
+      "candidateLine": 533,
+      "sameLineBytes": true
+    },
+    {
+      "file": "apps/desktop/src-tauri/src/review.rs",
+      "originalLine": 523,
+      "line": 523,
+      "mutation": "> -> >=",
+      "nth": 1,
+      "originalLineUnchanged": true,
+      "candidateLine": 533,
+      "sameLineBytes": true
+    },
+    {
+      "file": "apps/desktop/src-tauri/src/restore.rs",
+      "originalLine": 165,
+      "line": 170,
+      "mutation": "== -> !=",
+      "nth": 1,
+      "originalLineUnchanged": true,
+      "candidateLine": 170,
+      "sameLineBytes": true
+    },
+    {
+      "file": "apps/desktop/src-tauri/src/restore.rs",
+      "originalLine": 165,
+      "line": 170,
+      "mutation": "&& -> ||",
+      "nth": 1,
+      "originalLineUnchanged": true,
+      "candidateLine": 170,
+      "sameLineBytes": true
+    },
+    {
+      "file": "apps/desktop/src-tauri/src/restore.rs",
+      "originalLine": 165,
+      "line": 170,
+      "mutation": "!= -> ==",
+      "nth": 1,
+      "originalLineUnchanged": true,
+      "candidateLine": 170,
+      "sameLineBytes": true
+    },
+    {
+      "file": "apps/desktop/src-tauri/src/restore.rs",
+      "originalLine": 165,
+      "line": 170,
+      "mutation": "1 -> 0",
+      "nth": 1,
+      "originalLineUnchanged": true,
+      "candidateLine": 170,
+      "sameLineBytes": true
+    },
+    {
+      "file": "apps/desktop/src-tauri/src/restore.rs",
+      "originalLine": 166,
+      "line": 171,
+      "mutation": "== -> !=",
+      "nth": 1,
+      "originalLineUnchanged": true,
+      "candidateLine": 171,
+      "sameLineBytes": true
+    },
+    {
+      "file": "apps/desktop/src-tauri/src/restore.rs",
+      "originalLine": 166,
+      "line": 171,
+      "mutation": "&& -> ||",
+      "nth": 1,
+      "originalLineUnchanged": true,
+      "candidateLine": 171,
+      "sameLineBytes": true
+    },
+    {
+      "file": "apps/desktop/src-tauri/src/restore.rs",
+      "originalLine": 166,
+      "line": 171,
+      "mutation": "delete !",
+      "nth": 1,
+      "originalLineUnchanged": true,
+      "candidateLine": 171,
+      "sameLineBytes": true
+    },
+    {
+      "file": "apps/desktop/src-tauri/src/restore.rs",
+      "originalLine": 167,
+      "line": 172,
+      "mutation": "|| -> &&",
+      "nth": 1,
+      "originalLineUnchanged": true,
+      "candidateLine": 172,
+      "sameLineBytes": true
+    },
+    {
+      "file": "apps/desktop/src-tauri/src/restore.rs",
+      "originalLine": 245,
+      "line": 250,
+      "mutation": "== -> !=",
+      "nth": 1,
+      "originalLineUnchanged": true,
+      "candidateLine": 252,
+      "sameLineBytes": true
+    },
+    {
+      "file": "apps/desktop/src-tauri/src/restore.rs",
+      "originalLine": 252,
+      "line": 257,
+      "mutation": "0 -> 1",
+      "nth": 1,
+      "originalLineUnchanged": true,
+      "candidateLine": 259,
+      "sameLineBytes": true
+    },
+    {
+      "file": "apps/desktop/src-tauri/src/restore.rs",
+      "originalLine": 255,
+      "line": 260,
+      "mutation": "== -> !=",
+      "nth": 1,
+      "originalLineUnchanged": true,
+      "candidateLine": 262,
+      "sameLineBytes": true
+    },
+    {
+      "file": "apps/desktop/src-tauri/src/restore.rs",
+      "originalLine": 281,
+      "line": 286,
+      "mutation": "|| -> &&",
+      "nth": 1,
+      "originalLineUnchanged": true,
+      "candidateLine": 288,
+      "sameLineBytes": true
+    },
+    {
+      "file": "apps/desktop/src-tauri/src/restore.rs",
+      "originalLine": 306,
+      "line": 311,
+      "mutation": "!= -> ==",
+      "nth": 1,
+      "originalLineUnchanged": true,
+      "candidateLine": 313,
+      "sameLineBytes": true
+    },
+    {
+      "file": "apps/desktop/src-tauri/src/restore.rs",
+      "originalLine": 319,
+      "line": 324,
+      "mutation": "!= -> ==",
+      "nth": 1,
+      "originalLineUnchanged": true,
+      "candidateLine": 326,
+      "sameLineBytes": true
+    },
+    {
+      "file": "apps/desktop/src-tauri/src/restore.rs",
+      "originalLine": 425,
+      "line": 430,
+      "mutation": "== -> !=",
+      "nth": 1,
+      "originalLineUnchanged": true,
+      "candidateLine": 432,
+      "sameLineBytes": true
+    },
+    {
+      "file": "apps/desktop/src-tauri/src/restore.rs",
+      "originalLine": 437,
+      "line": 442,
+      "mutation": "!= -> ==",
+      "nth": 1,
+      "originalLineUnchanged": true,
+      "candidateLine": 444,
+      "sameLineBytes": true
+    },
+    {
+      "file": "apps/desktop/src-tauri/src/restore.rs",
+      "originalLine": 448,
+      "line": 453,
+      "mutation": "!= -> ==",
+      "nth": 1,
+      "originalLineUnchanged": true,
+      "candidateLine": 455,
+      "sameLineBytes": true
+    },
+    {
+      "file": "apps/desktop/src-tauri/src/restore.rs",
+      "originalLine": 469,
+      "line": 478,
+      "mutation": "false -> true",
+      "nth": 1,
+      "originalLineUnchanged": true,
+      "candidateLine": 480,
+      "sameLineBytes": true
+    },
+    {
+      "file": "apps/desktop/src-tauri/src/restore.rs",
+      "originalLine": 469,
+      "line": 478,
+      "mutation": "false -> true",
+      "nth": 2,
+      "originalLineUnchanged": true,
+      "candidateLine": 480,
+      "sameLineBytes": true
+    },
+    {
+      "file": "apps/desktop/src-tauri/src/restore.rs",
+      "originalLine": 470,
+      "line": 479,
+      "mutation": "true -> false",
+      "nth": 1,
+      "originalLineUnchanged": true,
+      "candidateLine": 481,
+      "sameLineBytes": true
+    },
+    {
+      "file": "apps/desktop/src-tauri/src/restore.rs",
+      "originalLine": 470,
+      "line": 479,
+      "mutation": "true -> false",
+      "nth": 2,
+      "originalLineUnchanged": true,
+      "candidateLine": 481,
+      "sameLineBytes": true
+    },
+    {
+      "file": "apps/desktop/src-tauri/src/restore.rs",
+      "originalLine": 477,
+      "line": 486,
+      "mutation": "== -> !=",
+      "nth": 1,
+      "originalLineUnchanged": true,
+      "candidateLine": 488,
+      "sameLineBytes": true
+    },
+    {
+      "file": "apps/desktop/src-tauri/src/restore.rs",
+      "originalLine": 477,
+      "line": 486,
+      "mutation": "&& -> ||",
+      "nth": 1,
+      "originalLineUnchanged": true,
+      "candidateLine": 488,
+      "sameLineBytes": true
+    },
+    {
+      "file": "apps/desktop/src-tauri/src/restore.rs",
+      "originalLine": 503,
+      "line": 512,
+      "mutation": "!= -> ==",
+      "nth": 1,
+      "originalLineUnchanged": true,
+      "candidateLine": 514,
+      "sameLineBytes": true
+    },
+    {
+      "file": "apps/desktop/src-tauri/src/restore.rs",
+      "originalLine": 503,
+      "line": 512,
+      "mutation": "0 -> 1",
+      "nth": 1,
+      "originalLineUnchanged": true,
+      "candidateLine": 514,
+      "sameLineBytes": true
+    },
+    {
+      "file": "apps/desktop/src-tauri/src/restore.rs",
+      "originalLine": 504,
+      "line": 513,
+      "mutation": "delete !",
+      "nth": 1,
+      "originalLineUnchanged": true,
+      "candidateLine": 515,
+      "sameLineBytes": true
+    },
+    {
+      "file": "apps/desktop/src-tauri/src/restore.rs",
+      "originalLine": 509,
+      "line": 518,
+      "mutation": "&& -> ||",
+      "nth": 1,
+      "originalLineUnchanged": true,
+      "candidateLine": 520,
+      "sameLineBytes": true
+    },
+    {
+      "file": "apps/desktop/src-tauri/src/restore.rs",
+      "originalLine": 510,
+      "line": 519,
+      "mutation": "== -> !=",
+      "nth": 1,
+      "originalLineUnchanged": true,
+      "candidateLine": 521,
+      "sameLineBytes": true
+    },
+    {
+      "file": "apps/desktop/src-tauri/src/restore.rs",
+      "originalLine": 513,
+      "line": 522,
+      "mutation": "&& -> ||",
+      "nth": 1,
+      "originalLineUnchanged": true,
+      "candidateLine": 524,
+      "sameLineBytes": true
+    },
+    {
+      "file": "apps/desktop/src-tauri/src/restore.rs",
+      "originalLine": 513,
+      "line": 522,
+      "mutation": "delete !",
+      "nth": 1,
+      "originalLineUnchanged": true,
+      "candidateLine": 524,
+      "sameLineBytes": true
+    },
+    {
+      "file": "apps/desktop/src-tauri/src/restore.rs",
+      "originalLine": 537,
+      "line": 546,
+      "mutation": "== -> !=",
+      "nth": 1,
+      "originalLineUnchanged": true,
+      "candidateLine": 548,
+      "sameLineBytes": true
+    },
+    {
+      "file": "apps/desktop/src-tauri/src/restore.rs",
+      "originalLine": 559,
+      "line": 568,
+      "mutation": "== -> !=",
+      "nth": 1,
+      "originalLineUnchanged": true,
+      "candidateLine": 570,
+      "sameLineBytes": true
+    },
+    {
+      "file": "apps/desktop/src-tauri/src/restore.rs",
+      "originalLine": 559,
+      "line": 568,
+      "mutation": "&& -> ||",
+      "nth": 1,
+      "originalLineUnchanged": true,
+      "candidateLine": 570,
+      "sameLineBytes": true
+    },
+    {
+      "file": "apps/desktop/src-tauri/src/restore.rs",
+      "originalLine": 559,
+      "line": 568,
+      "mutation": "== -> !=",
+      "nth": 2,
+      "originalLineUnchanged": true,
+      "candidateLine": 570,
+      "sameLineBytes": true
+    },
+    {
+      "file": "apps/desktop/src-tauri/src/restore.rs",
+      "originalLine": 561,
+      "line": 570,
+      "mutation": "== -> !=",
+      "nth": 1,
+      "originalLineUnchanged": true,
+      "candidateLine": 572,
+      "sameLineBytes": true
+    },
+    {
+      "file": "apps/desktop/src-tauri/src/restore.rs",
+      "originalLine": 566,
+      "line": 575,
+      "mutation": "== -> !=",
+      "nth": 1,
+      "originalLineUnchanged": true,
+      "candidateLine": 577,
+      "sameLineBytes": true
+    },
+    {
+      "file": "apps/desktop/src-tauri/src/restore.rs",
+      "originalLine": 568,
+      "line": 577,
+      "mutation": "&& -> ||",
+      "nth": 1,
+      "originalLineUnchanged": true,
+      "candidateLine": 579,
+      "sameLineBytes": true
+    },
+    {
+      "file": "apps/desktop/src-tauri/src/restore.rs",
+      "originalLine": 568,
+      "line": 577,
+      "mutation": "== -> !=",
+      "nth": 1,
+      "originalLineUnchanged": true,
+      "candidateLine": 579,
+      "sameLineBytes": true
+    },
+    {
+      "file": "apps/desktop/src-tauri/src/restore.rs",
+      "originalLine": 614,
+      "line": 623,
+      "mutation": "+ -> -",
+      "nth": 1,
+      "originalLineUnchanged": true,
+      "candidateLine": 625,
+      "sameLineBytes": true
+    },
+    {
+      "file": "apps/desktop/src-tauri/src/store/restore.rs",
+      "originalLine": 60,
+      "line": 60,
+      "mutation": "0 -> 1",
+      "nth": 1,
+      "originalLineUnchanged": true,
+      "candidateLine": 60,
+      "sameLineBytes": true
+    },
+    {
+      "file": "apps/desktop/src-tauri/src/store/restore.rs",
+      "originalLine": 116,
+      "line": 116,
+      "mutation": "!= -> ==",
+      "nth": 1,
+      "originalLineUnchanged": true,
+      "candidateLine": 116,
+      "sameLineBytes": true
+    },
+    {
+      "file": "apps/desktop/src-tauri/src/store/restore.rs",
+      "originalLine": 116,
+      "line": 116,
+      "mutation": "1 -> 0",
+      "nth": 1,
+      "originalLineUnchanged": true,
+      "candidateLine": 116,
+      "sameLineBytes": true
+    },
+    {
+      "file": "apps/desktop/src-tauri/src/store/restore.rs",
+      "originalLine": 199,
+      "line": 199,
+      "mutation": "0 -> 1",
+      "nth": 1,
+      "originalLineUnchanged": true,
+      "candidateLine": 199,
+      "sameLineBytes": true
+    },
+    {
+      "file": "apps/desktop/src-tauri/src/store/restore.rs",
+      "originalLine": 199,
+      "line": 199,
+      "mutation": "1 -> 0",
+      "nth": 1,
+      "originalLineUnchanged": true,
+      "candidateLine": 199,
+      "sameLineBytes": true
+    },
+    {
+      "file": "apps/desktop/src-tauri/src/store/restore.rs",
+      "originalLine": 208,
+      "line": 208,
+      "mutation": "0 -> 1",
+      "nth": 1,
+      "originalLineUnchanged": true,
+      "candidateLine": 208,
+      "sameLineBytes": true
+    },
+    {
+      "file": "apps/desktop/src-tauri/src/store/restore.rs",
+      "originalLine": 209,
+      "line": 209,
+      "mutation": "1 -> 0",
+      "nth": 1,
+      "originalLineUnchanged": true,
+      "candidateLine": 209,
+      "sameLineBytes": true
+    },
+    {
+      "file": "apps/desktop/src-tauri/src/store/restore.rs",
+      "originalLine": 223,
+      "line": 223,
+      "mutation": "0 -> 1",
+      "nth": 1,
+      "originalLineUnchanged": true,
+      "candidateLine": 223,
+      "sameLineBytes": true
+    },
+    {
+      "file": "apps/desktop/src-tauri/src/store/restore.rs",
+      "originalLine": 224,
+      "line": 224,
+      "mutation": "1 -> 0",
+      "nth": 1,
+      "originalLineUnchanged": true,
+      "candidateLine": 224,
+      "sameLineBytes": true
+    },
+    {
+      "file": "apps/desktop/src-tauri/src/store/restore.rs",
+      "originalLine": 249,
+      "line": 249,
+      "mutation": "0 -> 1",
+      "nth": 1,
+      "originalLineUnchanged": true,
+      "candidateLine": 249,
+      "sameLineBytes": true
+    },
+    {
+      "file": "apps/desktop/src-tauri/src/store/restore.rs",
+      "originalLine": 250,
+      "line": 250,
+      "mutation": "1 -> 0",
+      "nth": 1,
+      "originalLineUnchanged": true,
+      "candidateLine": 250,
+      "sameLineBytes": true
+    },
+    {
+      "file": "apps/desktop/src-tauri/src/store/restore.rs",
+      "originalLine": 251,
+      "line": 251,
+      "mutation": "== -> !=",
+      "nth": 1,
+      "originalLineUnchanged": true,
+      "candidateLine": 251,
+      "sameLineBytes": true
+    },
+    {
+      "file": "apps/desktop/src-tauri/src/store/restore.rs",
+      "originalLine": 251,
+      "line": 251,
+      "mutation": "&& -> ||",
+      "nth": 1,
+      "originalLineUnchanged": true,
+      "candidateLine": 251,
+      "sameLineBytes": true
+    },
+    {
+      "file": "apps/desktop/src-tauri/src/store/restore.rs",
+      "originalLine": 253,
+      "line": 253,
+      "mutation": "true -> false",
+      "nth": 1,
+      "originalLineUnchanged": true,
+      "candidateLine": 253,
+      "sameLineBytes": true
+    },
+    {
+      "file": "apps/desktop/src-tauri/src/store/restore.rs",
+      "originalLine": 254,
+      "line": 254,
+      "mutation": "false -> true",
+      "nth": 1,
+      "originalLineUnchanged": true,
+      "candidateLine": 254,
+      "sameLineBytes": true
+    },
+    {
+      "file": "apps/desktop/src-tauri/src/store/restore.rs",
+      "originalLine": 272,
+      "line": 272,
+      "mutation": "== -> !=",
+      "nth": 1,
+      "originalLineUnchanged": true,
+      "candidateLine": 272,
+      "sameLineBytes": true
+    },
+    {
+      "file": "apps/desktop/src-tauri/src/store/restore.rs",
+      "originalLine": 272,
+      "line": 272,
+      "mutation": "&& -> ||",
+      "nth": 1,
+      "originalLineUnchanged": true,
+      "candidateLine": 272,
+      "sameLineBytes": true
+    },
+    {
+      "file": "apps/desktop/src-tauri/src/host.rs",
+      "originalLine": 259,
+      "line": 259,
+      "mutation": "0 -> 1",
+      "nth": 1,
+      "originalLineUnchanged": true,
+      "candidateLine": 259,
+      "sameLineBytes": true
+    },
+    {
+      "file": "apps/desktop/src-tauri/src/host.rs",
+      "originalLine": 260,
+      "line": 260,
+      "mutation": "1 -> 0",
+      "nth": 1,
+      "originalLineUnchanged": true,
+      "candidateLine": 260,
+      "sameLineBytes": true
+    }
+  ],
+  "unchangedTicketFiles": {
+    "apps/desktop/src-tauri/src/restore/tests.rs": true,
+    "apps/desktop/src-tauri/src/review/tests.rs": true,
+    "apps/desktop/src-tauri/src/store/restore.rs": true,
+    "apps/desktop/src-tauri/src/host.rs": true
+  },
+  "unchangedIntegrationFiles": {
+    ".scratch/durio-macos-v1/README.md": true,
+    ".scratch/durio-macos-v1/SYNC.md": true,
+    "apps/desktop/src-tauri/src/review.rs": true,
+    "apps/desktop/src-tauri/src/gateway.rs": true,
+    "apps/desktop/src-tauri/src/store.rs": true,
+    "apps/desktop/src-tauri/src/run_manager/tests/recovery.rs": true
+  },
+  "canonicalReports": [
+    {
+      "report": ".scratch/durio-macos-v1/deliveries/63-checkpoint-restore/sweep-2026-11-06/checks/manual/supervision.jsonl.d/review-474-1.report.json",
+      "verdict": "KILLED",
+      "killedBy": [
+        "restore::tests::a_same_millisecond_restore_is_visible_even_when_the_result_content_matches"
+      ],
+      "testStatusMatches": true,
+      "receipts": {
+        "baseline": {
+          "receiptShaMatches": true,
+          "verdict": "PASS",
+          "artifactsMatch": true
+        },
+        "mutant": {
+          "receiptShaMatches": true,
+          "verdict": "TEST_FAILED",
+          "artifactsMatch": true
+        }
+      }
+    },
+    {
+      "report": ".scratch/durio-macos-v1/deliveries/63-checkpoint-restore/sweep-2026-11-06/checks/manual/supervision.jsonl.d/review-497-1.report.json",
+      "verdict": "KILLED",
+      "killedBy": [
+        "restore::tests::a_same_millisecond_save_after_restore_keeps_its_known_source"
+      ],
+      "testStatusMatches": true,
+      "receipts": {
+        "baseline": {
+          "receiptShaMatches": true,
+          "verdict": "PASS",
+          "artifactsMatch": true
+        },
+        "mutant": {
+          "receiptShaMatches": true,
+          "verdict": "TEST_FAILED",
+          "artifactsMatch": true
+        }
+      }
+    },
+    {
+      "report": ".scratch/durio-macos-v1/deliveries/63-checkpoint-restore/sweep-2026-11-06/checks/manual/supervision.jsonl.d/review-498-1.report.json",
+      "verdict": "KILLED",
+      "killedBy": [
+        "restore::tests::a_same_millisecond_restore_explains_the_changed_current_version"
+      ],
+      "testStatusMatches": true,
+      "receipts": {
+        "baseline": {
+          "receiptShaMatches": true,
+          "verdict": "PASS",
+          "artifactsMatch": true
+        },
+        "mutant": {
+          "receiptShaMatches": true,
+          "verdict": "TEST_FAILED",
+          "artifactsMatch": true
+        }
+      }
+    },
+    {
+      "report": ".scratch/durio-macos-v1/deliveries/63-checkpoint-restore/sweep-2026-11-06/checks/manual/supervision.jsonl.d/review-499-1.report-tie.json",
+      "verdict": "KILLED",
+      "killedBy": [
+        "restore::tests::a_same_millisecond_save_and_restore_tie_prefers_the_user_save"
+      ],
+      "testStatusMatches": true,
+      "receipts": {
+        "baseline": {
+          "receiptShaMatches": true,
+          "verdict": "PASS",
+          "artifactsMatch": true
+        },
+        "mutant": {
+          "receiptShaMatches": true,
+          "verdict": "TEST_FAILED",
+          "artifactsMatch": true
+        }
+      }
+    },
+    {
+      "report": ".scratch/durio-macos-v1/deliveries/63-checkpoint-restore/sweep-2026-11-06/checks/manual/supervision.jsonl.d/review-523-1.report.json",
+      "verdict": "KILLED",
+      "killedBy": [
+        "restore::tests::a_same_millisecond_acceptance_before_restore_stays_history"
+      ],
+      "testStatusMatches": true,
+      "receipts": {
+        "baseline": {
+          "receiptShaMatches": true,
+          "verdict": "PASS",
+          "artifactsMatch": true
+        },
+        "mutant": {
+          "receiptShaMatches": true,
+          "verdict": "TEST_FAILED",
+          "artifactsMatch": true
+        }
+      }
+    },
+    {
+      "report": ".scratch/durio-macos-v1/deliveries/63-checkpoint-restore/sweep-2026-11-06/checks/manual-followup-2/supervision.jsonl.d/restore-512-1.report.json",
+      "verdict": "KILLED",
+      "killedBy": [
+        "restore::tests::a_read_only_parent_holds_the_whole_batch_before_other_files_are_restored"
+      ],
+      "testStatusMatches": true,
+      "receipts": {
+        "baseline": {
+          "receiptShaMatches": true,
+          "verdict": "PASS",
+          "artifactsMatch": true
+        },
+        "mutant": {
+          "receiptShaMatches": true,
+          "verdict": "TEST_FAILED",
+          "artifactsMatch": true
+        }
+      }
+    },
+    {
+      "report": ".scratch/durio-macos-v1/deliveries/63-checkpoint-restore/sweep-2026-11-06/checks/manual-final-table/supervision.jsonl.d/restore-568-1.report.json",
+      "verdict": "KILLED",
+      "killedBy": [
+        "restore::tests::a_successful_rename_write_is_unknown_when_either_path_changes_before_readback"
+      ],
+      "testStatusMatches": true,
+      "receipts": {
+        "baseline": {
+          "receiptShaMatches": true,
+          "verdict": "PASS",
+          "artifactsMatch": true
+        },
+        "mutant": {
+          "receiptShaMatches": true,
+          "verdict": "TEST_FAILED",
+          "artifactsMatch": true
+        }
+      }
+    },
+    {
+      "report": ".scratch/durio-macos-v1/deliveries/63-checkpoint-restore/sweep-2026-11-06/checks/manual-followup-2/supervision.jsonl.d/restore-623-1.report.json",
+      "verdict": "KILLED",
+      "killedBy": [
+        "restore::tests::rejecting_a_whole_batch_restores_its_baseline_exactly_and_leaves_everything_else"
+      ],
+      "testStatusMatches": true,
+      "receipts": {
+        "baseline": {
+          "receiptShaMatches": true,
+          "verdict": "PASS",
+          "artifactsMatch": true
+        },
+        "mutant": {
+          "receiptShaMatches": true,
+          "verdict": "TEST_FAILED",
+          "artifactsMatch": true
+        }
+      }
+    },
+    {
+      "report": ".scratch/durio-macos-v1/deliveries/63-checkpoint-restore/sweep-2026-11-06/checks/manual-followup-2/supervision.jsonl.d/restore-251-1.report.json",
+      "verdict": "KILLED",
+      "killedBy": [
+        "restore::tests::rejecting_a_whole_batch_restores_its_baseline_exactly_and_leaves_everything_else"
+      ],
+      "testStatusMatches": true,
+      "receipts": {
+        "baseline": {
+          "receiptShaMatches": true,
+          "verdict": "PASS",
+          "artifactsMatch": true
+        },
+        "mutant": {
+          "receiptShaMatches": true,
+          "verdict": "TEST_FAILED",
+          "artifactsMatch": true
+        }
+      }
+    }
+  ],
+  "migrations": {
+    "count": 34,
+    "ticket75Version": 33,
+    "ticket72Version": 34
+  },
+  "reuseScope": "Historical 67 actual-failure-covered sites and 4 compile INVALIDs retain their verdicts. Seven canonical boundary kills and extra representative comparisons retain original artifacts. Current candidate receives a new 46-test real-entry check and normal full hook; historical pass counts are not the candidate result.",
+  "semanticApplicability": "Integration adds persistent unsettled-writer guards before batch result capture/selection; settled synthetic Review/Restore fixtures have no unsettled writer. Existing mutation lines and all relevant version/store fixtures are unchanged. The new Host regression checks Pending refusal and Collected re-admission separately. No original mutant is reapplied."
+}

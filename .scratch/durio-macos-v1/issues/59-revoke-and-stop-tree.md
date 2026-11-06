@@ -152,6 +152,8 @@ README 限制里「停止后暂停记录保持到 Run 结束、界面仍显示�
 
 - 2026-11-06：Gateway 独立代码提交 `e1c985dee03639f87eac8db78f701918eaaa7574`，正常第二次 pre-commit 的 pnpm check PASS（desktop 712/0/16 ignored、platform lib 32/0、supervisor native 28/0）。提交树与被检暂存树一致；9 份有效手工比较、最终 CRAP 最高7.1及 dryer 无候选；hook 后 cwd／命令路径孤儿清单均空。原服务首次启动失败仍未定，保持 open；票62未提交测试未纳入此结论，票72整合须接非回收等待。
 
+- 2026-11-06：72 完成独立整合核对后，从 `ba1c29bf` 在 `codex/p1-fix-59-remaining` 创建独立树，fresh implementer 继续 run_manager／supervisor 剩余位点和旧存活／无效结果的精确对账。已适用的两轮收束修复与 72 检查复用。禁止危险 fork 变异夹具和组信号清理，完整关闭待后续整合核对。
+
 ## Remaining ownership coverage（2026-11-06，保持 open，待独立整合）
 
 分支 `codex/p1-fix-59-remaining`，基线 `ba1c29bf12844447f220ae22a6a67538f1574988`（含最新 72），代码提交 `cd2aa4493e594f78d90a2025cb2042a8fcd111cb`。只写本票、本交付目录及必要源码；完整[结果](../deliveries/59-revoke-and-stop-tree/remaining-2026-11-06/RESULT.md)、[逐点表](../deliveries/59-revoke-and-stop-tree/remaining-2026-11-06/remaining-points.md)、[行动日志](../deliveries/59-revoke-and-stop-tree/remaining-2026-11-06/LOG.md)与原始回执保留。

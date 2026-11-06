@@ -1,0 +1,6 @@
+{
+  "sha256": "a57f1626976e2cce027a4da9ef283f516a9172e802ff73a616511ae829b99fc9",
+  "source": "checks/coverage-export",
+  "productSourceHash": "523b137a105a6bcff004fc51252d8aa991a9ba9b512dbd4264b3f401295ca4bc",
+  "scope": "product restore.rs unchanged by the later test-case table refactor; tests module lcov is from pre-table source, so final test functions use static CC bounds rather than claiming new measured coverage"
+}

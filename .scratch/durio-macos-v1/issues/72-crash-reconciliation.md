@@ -180,3 +180,5 @@ Implementation commits: bc170bf2, 133309bc；原实施记录 f8ecb20c；续做�
 独立核对真实 Host 的连续重开／实际写锁，Review 展示、Diff、文件与整批接受的拒绝，Restore 的 StopPending／WriterActive 原因顺序与无内存 lease 时安全 NotSettled，以及空组核实后允许展示、接受和恢复；旧授权不复活沿用双路径守卫 debug 壳的原始记录，不扩大为 Tier A 或备份恢复验收。最终 5 联测与 58 契约的 242 份输入均匹配当前候选，复用 `593148ee` 正常 hook 的完整检查（desktop Rust 752 PASS／18 ignored）；未因进入 merger 重跑全量或全部变异。729 份已有本票交付文件原字节不变，87 份回执的原始产物哈希全部吻合。具体绑定、双轴核对和本轮正常提交 hook 见 [final-review-merge-20261106-1](../deliveries/72-crash-reconciliation/checks/final-review-merge-20261106-1/RESULT.md)。
 
 这只完成现有修复的本地整合，不关闭本票。身份不明解除入口 A/B 仍未裁定，未实现手动或按时释放，73 仍不可启动。真实默认开发数据区此前误从 v7 迁移到旧票 72/v33 的事故、完整影响未知和禁止自行恢复的说明保持；本轮没有读取／枚举／修改该区，没有 GUI、真实模型／Keychain、签名、TCC、推送、主线或 GitHub 操作，也没有回收工作树或 target。
+
+- 2026-11-06：fresh merger 完成最终核对，合并 `abbde65d`，集成 FF 至 `ba1c29bf`。产品／测试／配置／协议与 `593148ee` 相同，复用 752 PASS／18 ignored 完整 hook 与 5／58 项定向契约、3 个有效 KILLED；729 份旧交付原字节保留，87 份 receipt 产物 hash 吻合。新增检查为文档与正常 docs-only merge hook。迁移 75=v33、72=v34，Pending 下的历史结果接受缺口已修复。证据 `checks/final-review-merge-20261106-1/RESULT.md`。A/B 裁定仍待用户，本票继续 open，73 前置不解除。

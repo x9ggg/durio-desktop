@@ -1,0 +1,11 @@
+merge: integrate codex/p1-remaining into ticket 59
+
+Preserve ticket 63 restore seams and boundary coverage, ticket 72 persistent
+Pending guards, Gateway WNOWAIT ownership, and migrations 75 v33 / 72 v34.
+Resolve only the ticket 59 assignee/comment conflict while retaining both
+delivery and coordinator records. No production conflict or new migration.
+
+Validation: 72 targeted real-entry checks pass; normal pre-commit runs
+pnpm check. Reuse audit verifies 64 old sites = 39 historical + 25 remaining,
+47 comparisons, 56 receipts, and all 1440 preserved ticket artifacts.
+Keep ticket 59 open for coordinator acceptance.
