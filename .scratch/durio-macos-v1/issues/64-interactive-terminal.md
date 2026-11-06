@@ -4,14 +4,14 @@ ID: 64
 Type: task
 Status: ready-for-agent
 State: open
-Assignee: none
+Assignee: Codex fix64_session（独立枚举修复与覆盖；完整关闭仍待 59）
 Blocked by: 59
 Parent: 47
 Stage: P1
 GitHub: none
 GitHub last known: not-created
 Sync: pending（同步原关闭记录、新复核结果及重开状态）
-Updated: 2026-11-06（按修正口径重开）
+Updated: 2026-11-06（已认领独立枚举修复与覆盖）
 Implementation commits: c3f13c3e, ffa043b2, 1ae25c57；复审修复 6dfb1342, 8e93594d, 3753b9ce, 7096b130；CRAP 重开修复 f63024cd；记录见本票 Delivery record 与[交付 README](../deliveries/64-interactive-terminal/README.md)
 
 父规格：[47：P1 创建并运行](47-p1-create-and-run.md)。沿用其已确认范围、领域契约、验证规则与授权边界；编号为本地编号。
@@ -138,3 +138,5 @@ Implementation commits: c3f13c3e, ffa043b2, 1ae25c57；复审修复 6dfb1342, 8e
 - 2026-11-05：CRAP 修复经合并 `ec506b5a` 进入集成分支（`fb006f5a`）；协调者核对通过，再次本地 closed／completed，清除认领；见第二份 Closeout record。
 
 - 2026-11-06：未施加变异的 `1122a57c` 平台代码在独立新 session 中查询自身会话，实际返回 PermissionDenied。只读原始 `PROC_ALL_PIDS` 缓冲确认内核返回了 PID 0；`getsid(0)` 的特殊语义指向当前调用者，而 `running_process(0)` 被拒绝。已用父调用者查询自己创建的有限寿命子 session 作阳性对照，正确返回已知子 PID 并自然退出，无任何信号。证据在独立 sweep 的 `mutator-sweep-1/checks/readonly-probe-*` 与即将冻结的 phase12。当前只证明成员枚举错误，不声称发生过错误终止或控制进程。修复后再在通过的只读入口上复核相关位点，不能在失败基线上开始变异。 原交付与 Closeout 保留。补测通过且整合核对后再关闭。
+
+- 2026-11-06：第 12 批原始证据已冻结于 `299672ad` 并归入集成 `9cad3565`。fresh implementer 在 `codex/p1-fix-64-session`、独立工作树 `/Users/nineofour/.codex/worktrees/durio-p1-fix-64-session/Durio-desktop` 认领枚举修复和剩余 49 位点。59 仍开放，当前工作限于可独立证明的平台与终端部分，整票关闭继续等待前置。枚举变异只运行只读探针，禁止把发现的成员交给信号或清理。已完成和剩余精确索引见 `deliveries/p1-coordinator/mutator-sweep-1/summary/resume-12/`。
