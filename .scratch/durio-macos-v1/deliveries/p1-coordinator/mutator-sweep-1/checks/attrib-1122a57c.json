@@ -1,0 +1,113 @@
+{
+  "_meta": {
+    "pin": "1122a57c2a84b2b304b2d9baa2090496240826bb",
+    "scope": "Only selected whole source files exactly unchanged since1d17fb81; historical attribution reused only here.",
+    "checks": [
+      {
+        "file": "apps/desktop/src-tauri/src/file_tools.rs",
+        "whole_source_unchanged": true,
+        "sha256": "a95af751f2ece84dc6c11f4403092fd10742600abbb75895788339316f75da43"
+      },
+      {
+        "file": "apps/desktop/src-tauri/src/store/tool_steps.rs",
+        "whole_source_unchanged": true,
+        "sha256": "9d9ae89a42d74298321bbc2fec15e4fe9e4a2bdde04661021519a8b95a43c1b6"
+      },
+      {
+        "file": "apps/desktop/src-tauri/src/store/tools.rs",
+        "whole_source_unchanged": true,
+        "sha256": "96568ccef13df67e9ea09bbfcea273099496f7af02336028003e741dfc592ce3"
+      }
+    ]
+  },
+  "apps/desktop/src-tauri/src/file_tools.rs": {
+    "p1_lines": 233,
+    "lines_by_ticket": {
+      "61": 233
+    },
+    "sites": [
+      {
+        "line": 97,
+        "mutation": "delete !",
+        "form": "declared",
+        "commit": "fae5f3d4",
+        "ticket": "61"
+      },
+      {
+        "line": 146,
+        "mutation": "> -> >=",
+        "form": "write_command",
+        "commit": "fae5f3d4",
+        "ticket": "61"
+      }
+    ]
+  },
+  "apps/desktop/src-tauri/src/store/tool_steps.rs": {
+    "p1_lines": 71,
+    "lines_by_ticket": {
+      "61": 71
+    },
+    "sites": [
+      {
+        "line": 62,
+        "mutation": "!= -> ==",
+        "form": "finish_tool_step",
+        "commit": "fae5f3d4",
+        "ticket": "61"
+      },
+      {
+        "line": 62,
+        "mutation": "1 -> 0",
+        "form": "finish_tool_step",
+        "commit": "fae5f3d4",
+        "ticket": "61"
+      }
+    ]
+  },
+  "apps/desktop/src-tauri/src/store/tools.rs": {
+    "p1_lines": 123,
+    "lines_by_ticket": {
+      "57": 16,
+      "59": 36,
+      "55": 10,
+      "61": 61
+    },
+    "sites": [
+      {
+        "line": 189,
+        "mutation": "0 -> 1",
+        "form": "recorded_tool_output",
+        "commit": "fae5f3d4",
+        "ticket": "61"
+      },
+      {
+        "line": 189,
+        "mutation": "1 -> 0",
+        "form": "recorded_tool_output",
+        "commit": "fae5f3d4",
+        "ticket": "61"
+      },
+      {
+        "line": 201,
+        "mutation": "0 -> 1",
+        "form": "recorded_tool_output",
+        "commit": "fae5f3d4",
+        "ticket": "61"
+      },
+      {
+        "line": 267,
+        "mutation": "!= -> ==",
+        "form": "finish_call",
+        "commit": "fae5f3d4",
+        "ticket": "61"
+      },
+      {
+        "line": 267,
+        "mutation": "1 -> 0",
+        "form": "finish_call",
+        "commit": "fae5f3d4",
+        "ticket": "61"
+      }
+    ]
+  }
+}

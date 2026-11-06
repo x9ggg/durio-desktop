@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "verdict": "KILLED",
+  "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+  "baseline": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/manual-61-resume8/baseline/receipt.json",
+    "sha256": "c622fa343c69a3f86bea0a8f36389d502bb5155865921b22ad135fcd01094755"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/manual-61-resume8/tools-201-0_to_1-1/receipt.json",
+    "sha256": "14a75a54b02f71fcd297e5603c497f47e268598b892ea49a9b7b6fd53185d210"
+  },
+  "actualChanges": [
+    "apps/desktop/src-tauri/src/store/tools.rs"
+  ],
+  "failureContains": [
+    "called `Result::unwrap()` on an `Err` value: InvalidColumnIndex(1)"
+  ],
+  "killedBy": [
+    "store::tool_steps::tests::an_earlier_step_ends_on_its_own_and_the_last_ends_the_call_with_it"
+  ]
+}
