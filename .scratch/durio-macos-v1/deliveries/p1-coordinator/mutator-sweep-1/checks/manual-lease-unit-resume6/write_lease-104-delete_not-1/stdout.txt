@@ -1,0 +1,39 @@
+
+running 4 tests
+test write_lease::tests::a_second_writer_in_the_same_workspace_waits_until_the_first_releases ... FAILED
+test write_lease::tests::separate_directories_are_written_at_the_same_time ... FAILED
+test write_lease::tests::waiters_are_served_in_order_nobody_overtakes_an_overlapping_waiter_and_one_who_gives_up_leaves ... FAILED
+test write_lease::tests::nested_workspaces_and_one_directory_registered_twice_share_one_write_ownership ... FAILED
+
+failures:
+
+---- write_lease::tests::a_second_writer_in_the_same_workspace_waits_until_the_first_releases stdout ----
+
+thread 'write_lease::tests::a_second_writer_in_the_same_workspace_waits_until_the_first_releases' (456091122) panicked at apps/desktop/src-tauri/src/write_lease/tests.rs:28:58:
+nobody holds /w/app
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- write_lease::tests::separate_directories_are_written_at_the_same_time stdout ----
+
+thread 'write_lease::tests::separate_directories_are_written_at_the_same_time' (456091124) panicked at apps/desktop/src-tauri/src/write_lease/tests.rs:82:80:
+called `Option::unwrap()` on a `None` value
+
+---- write_lease::tests::waiters_are_served_in_order_nobody_overtakes_an_overlapping_waiter_and_one_who_gives_up_leaves stdout ----
+
+thread 'write_lease::tests::waiters_are_served_in_order_nobody_overtakes_an_overlapping_waiter_and_one_who_gives_up_leaves' (456091125) panicked at apps/desktop/src-tauri/src/write_lease/tests.rs:98:59:
+called `Option::unwrap()` on a `None` value
+
+---- write_lease::tests::nested_workspaces_and_one_directory_registered_twice_share_one_write_ownership stdout ----
+
+thread 'write_lease::tests::nested_workspaces_and_one_directory_registered_twice_share_one_write_ownership' (456091123) panicked at apps/desktop/src-tauri/src/write_lease/tests.rs:49:59:
+called `Option::unwrap()` on a `None` value
+
+
+failures:
+    write_lease::tests::a_second_writer_in_the_same_workspace_waits_until_the_first_releases
+    write_lease::tests::nested_workspaces_and_one_directory_registered_twice_share_one_write_ownership
+    write_lease::tests::separate_directories_are_written_at_the_same_time
+    write_lease::tests::waiters_are_served_in_order_nobody_overtakes_an_overlapping_waiter_and_one_who_gives_up_leaves
+
+test result: FAILED. 0 passed; 4 failed; 0 ignored; 0 measured; 696 filtered out; finished in 0.00s
+

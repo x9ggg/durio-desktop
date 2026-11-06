@@ -1,0 +1,381 @@
+
+running 57 tests
+test baseline::tests::a_workspace_root_that_cannot_be_read_is_a_gap_on_the_root ... ok
+test baseline::tests::a_blob_store_that_cannot_save_is_an_error_not_a_gap ... FAILED
+test baseline::tests::a_link_whose_target_is_not_utf8_is_a_gap ... FAILED
+test baseline::tests::a_file_changed_while_it_was_read_leaves_a_gap_and_no_saved_version ... FAILED
+test baseline::tests::entries_added_or_removed_while_a_directory_was_captured_leave_a_gap_on_that_directory ... FAILED
+test baseline::tests::content_names_and_link_targets_holding_a_known_secret_are_never_saved_and_leave_gaps ... FAILED
+test baseline::tests::existing_content_is_captured_byte_for_byte_with_its_metadata_and_nothing_is_written_to_the_workspace ... FAILED
+test baseline::tests::ignored_files_are_protected_and_only_git_metadata_and_dependencies_are_excluded ... FAILED
+test baseline::tests::oversized_special_and_unreadable_objects_are_gaps_not_silently_skipped ... FAILED
+test restore::tests::a_failure_part_way_reports_each_item_as_it_really_ended ... FAILED
+test restore::tests::a_later_object_at_the_same_name_is_neither_overwritten_nor_deleted ... FAILED
+test restore::tests::a_rename_restore_that_fails_half_way_is_reported_as_unknown ... FAILED
+test restore::tests::a_rename_out_of_a_deleted_directory_is_restored_after_the_directory ... FAILED
+test restore::tests::a_restore_does_not_start_while_any_writer_still_holds_the_workspace ... FAILED
+test restore::tests::an_interrupted_restore_reads_back_as_interrupted_with_unknown_items ... FAILED
+test restore::tests::an_unconfirmed_result_cannot_be_restored ... FAILED
+test restore::tests::a_restore_makes_earlier_acceptances_history_even_for_the_same_content ... FAILED
+test restore::tests::an_unsaved_buffer_on_a_target_is_asked_about_before_anything_is_written ... FAILED
+test restore::tests::one_later_change_holds_the_whole_batch_until_the_user_restores_only_the_clean_items ... FAILED
+test restore::tests::missing_restore_material_is_a_conflict_not_a_guess ... FAILED
+test restore::tests::rejecting_a_whole_batch_restores_its_baseline_exactly_and_leaves_everything_else ... FAILED
+test restore::tests::the_next_turn_after_a_restore_tells_the_provider_what_was_restored ... FAILED
+test review::tests::a_batch_keeps_its_first_result ... FAILED
+test review::tests::a_save_after_acceptance_makes_the_file_pending_again_with_your_edits ... FAILED
+test review::tests::a_directory_replaced_by_a_link_is_not_read_through_the_link ... FAILED
+test review::tests::a_result_that_could_not_be_captured_is_unconfirmed_and_cannot_be_accepted ... FAILED
+test review::tests::a_save_during_the_batch_marks_its_result_as_including_your_edits ... FAILED
+test review::tests::a_settled_batch_shows_what_was_created_modified_deleted_and_renamed_against_its_baseline ... FAILED
+test review::tests::a_view_older_than_the_disk_records_no_acceptance ... FAILED
+test review::tests::accepting_the_whole_batch_takes_every_change_at_its_shown_version_or_nothing ... FAILED
+test review::tests::accepting_a_file_binds_the_decision_to_the_version_shown ... FAILED
+test review::tests::an_acceptance_that_cannot_be_recorded_is_an_error_not_an_acceptance ... FAILED
+test review::tests::an_unexplained_change_after_acceptance_is_pending_with_uncertain_attribution ... FAILED
+test review::tests::batches_of_other_workspaces_and_blocked_batches_are_not_listed ... FAILED
+test review::tests::only_the_batchs_own_changes_can_be_accepted ... FAILED
+test review::tests::the_inline_diff_compares_the_baseline_with_what_is_on_disk_now ... FAILED
+test review::tests::files_moved_to_identical_contents_at_once_stay_deletions_and_creations ... FAILED
+test review::tests::while_the_writer_holds_the_batch_there_is_nothing_to_accept ... FAILED
+test run_manager::tests::an_incomplete_baseline_blocks_the_batch_and_the_command_never_runs ... FAILED
+test run_manager::tests::the_first_command_runs_only_after_a_change_batch_holds_a_complete_baseline_of_what_was_there ... FAILED
+test run_manager::tests::when_the_baseline_cannot_be_recorded_the_command_never_runs_and_the_batch_shows_no_baseline ... ok
+test run_manager::tests::when_the_change_batch_cannot_be_recorded_the_command_never_runs ... ok
+test store::batches::tests::a_baseline_that_cannot_be_written_leaves_the_batch_capturing_and_no_partial_checkpoint ... ok
+test store::batches::tests::a_batch_is_recorded_before_its_baseline_and_reads_back_with_its_version_and_protection_scope ... FAILED
+test store::batches::tests::a_batch_needs_a_recorded_run ... ok
+test store::batches::tests::an_incomplete_baseline_blocks_its_batch_and_keeps_every_gap ... FAILED
+test store::batches::tests::an_unreadable_gap_record_is_an_error_not_a_complete_baseline ... ok
+test store::batches::tests::baseline_content_reads_back_only_while_it_matches_its_recorded_identity ... FAILED
+test store::batches::tests::releasing_ends_open_and_capturing_batches_and_a_late_baseline_does_not_reopen_one ... FAILED
+test store::batches::tests::upgrading_the_previous_core_store_keeps_its_runs_and_makes_up_no_baseline ... ok
+test write_lease::tests::a_second_writer_in_the_same_workspace_waits_until_the_first_releases ... ok
+test write_lease::tests::nested_workspaces_and_one_directory_registered_twice_share_one_write_ownership ... ok
+test write_lease::tests::separate_directories_are_written_at_the_same_time ... ok
+test write_lease::tests::waiters_are_served_in_order_nobody_overtakes_an_overlapping_waiter_and_one_who_gives_up_leaves ... ok
+test run_manager::tests::a_queued_command_whose_call_is_cancelled_leaves_the_queue_and_never_runs ... FAILED
+test run_manager::tests::a_run_in_an_overlapping_workspace_waits_for_write_ownership_then_takes_the_first_runs_result_as_its_baseline ... FAILED
+test run_manager::tests::a_second_command_in_the_same_run_reuses_its_open_batch_instead_of_waiting_for_itself ... FAILED
+
+failures:
+
+---- baseline::tests::a_blob_store_that_cannot_save_is_an_error_not_a_gap stdout ----
+
+thread 'baseline::tests::a_blob_store_that_cannot_save_is_an_error_not_a_gap' (455327308) panicked at apps/desktop/src-tauri/src/baseline/tests.rs:382:5:
+Ok(Capture { entries: [], exclusions: [], gaps: [ProtectionGap { path: "a.txt", reason: ChangedDuringCapture }, ProtectionGap { path: ".", reason: ChangedDuringCapture }] })
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- baseline::tests::a_link_whose_target_is_not_utf8_is_a_gap stdout ----
+
+thread 'baseline::tests::a_link_whose_target_is_not_utf8_is_a_gap' (455327310) panicked at apps/desktop/src-tauri/src/baseline/tests.rs:371:5:
+assertion `left == right` failed
+  left: [("odd-link", ChangedDuringCapture), (".", ChangedDuringCapture)]
+ right: [("odd-link", NonUtf8Name)]
+
+---- baseline::tests::a_file_changed_while_it_was_read_leaves_a_gap_and_no_saved_version stdout ----
+
+thread 'baseline::tests::a_file_changed_while_it_was_read_leaves_a_gap_and_no_saved_version' (455327309) panicked at apps/desktop/src-tauri/src/baseline/tests.rs:221:5:
+assertion `left == right` failed
+  left: [("src/app.ts", ChangedDuringCapture), ("src/other.ts", ChangedDuringCapture), ("src", ChangedDuringCapture), (".", ChangedDuringCapture)]
+ right: [("src/app.ts", ChangedDuringCapture)]
+
+---- baseline::tests::entries_added_or_removed_while_a_directory_was_captured_leave_a_gap_on_that_directory stdout ----
+
+thread 'baseline::tests::entries_added_or_removed_while_a_directory_was_captured_leave_a_gap_on_that_directory' (455327370) panicked at apps/desktop/src-tauri/src/baseline/tests.rs:256:5:
+assertion `left == right` failed
+  left: [("src/a.ts", ChangedDuringCapture), ("src/b.ts", ChangedDuringCapture), ("src", ChangedDuringCapture), (".", ChangedDuringCapture)]
+ right: [("src/b.ts", ChangedDuringCapture), ("src", ChangedDuringCapture)]
+
+---- baseline::tests::content_names_and_link_targets_holding_a_known_secret_are_never_saved_and_leave_gaps stdout ----
+
+thread 'baseline::tests::content_names_and_link_targets_holding_a_known_secret_are_never_saved_and_leave_gaps' (455327369) panicked at apps/desktop/src-tauri/src/baseline/tests.rs:337:5:
+assertion `left == right` failed
+  left: [(".env", ChangedDuringCapture), ("app.ts", ChangedDuringCapture), ("key-link", ChangedDuringCapture), ("keys/[REDACTED].txt", SecretContent), ("keys", ChangedDuringCapture), (".", ChangedDuringCapture)]
+ right: [(".env", SecretContent), ("key-link", SecretContent), ("keys/[REDACTED].txt", SecretContent)]
+
+---- baseline::tests::existing_content_is_captured_byte_for_byte_with_its_metadata_and_nothing_is_written_to_the_workspace stdout ----
+
+thread 'baseline::tests::existing_content_is_captured_byte_for_byte_with_its_metadata_and_nothing_is_written_to_the_workspace' (455327375) panicked at apps/desktop/src-tauri/src/baseline/tests.rs:105:5:
+Capture { entries: [Entry { path: "assets", mode: 493, modified_ns: 1793924938352446897, kind: Directory }, Entry { path: "bin", mode: 493, modified_ns: 1793924938356919955, kind: Directory }, Entry { path: "empty-dir", mode: 493, modified_ns: 1793924938358095448, kind: Directory }], exclusions: [], gaps: [ProtectionGap { path: "README.md", reason: ChangedDuringCapture }, ProtectionGap { path: "assets/logo.bin", reason: ChangedDuringCapture }, ProtectionGap { path: "assets", reason: ChangedDuringCapture }, ProtectionGap { path: "bin/run.sh", reason: ChangedDuringCapture }, ProtectionGap { path: "bin", reason: ChangedDuringCapture }, ProtectionGap { path: "empty-dir", reason: ChangedDuringCapture }, ProtectionGap { path: "empty.txt", reason: ChangedDuringCapture }, ProtectionGap { path: "link", reason: ChangedDuringCapture }, ProtectionGap { path: "same-inode.md", reason: ChangedDuringCapture }, ProtectionGap { path: ".", reason: ChangedDuringCapture }] }
+
+---- baseline::tests::ignored_files_are_protected_and_only_git_metadata_and_dependencies_are_excluded stdout ----
+
+thread 'baseline::tests::ignored_files_are_protected_and_only_git_metadata_and_dependencies_are_excluded' (455327376) panicked at apps/desktop/src-tauri/src/baseline/tests.rs:173:5:
+Capture { entries: [Entry { path: "build", mode: 493, modified_ns: 1793924938357626034, kind: Directory }, Entry { path: "packages", mode: 493, modified_ns: 1793924938358640987, kind: Directory }, Entry { path: "packages/web", mode: 493, modified_ns: 1793924938360500101, kind: Directory }, Entry { path: "packages/web/src", mode: 493, modified_ns: 1793924938360574268, kind: Directory }], exclusions: [ProtectionExclusion { path: ".git", rule: GitMetadata }, ProtectionExclusion { path: "node_modules", rule: Dependencies }, ProtectionExclusion { path: "packages/web/.git", rule: GitMetadata }, ProtectionExclusion { path: "packages/web/node_modules", rule: Dependencies }], gaps: [ProtectionGap { path: ".env.local", reason: ChangedDuringCapture }, ProtectionGap { path: ".gitignore", reason: ChangedDuringCapture }, ProtectionGap { path: "build/out.js", reason: ChangedDuringCapture }, ProtectionGap { path: "build", reason: ChangedDuringCapture }, ProtectionGap { path: "notes.txt", reason: ChangedDuringCapture }, ProtectionGap { path: "packages/web/src/node_modules", reason: ChangedDuringCapture }, ProtectionGap { path: "packages/web/src", reason: ChangedDuringCapture }, ProtectionGap { path: "packages/web", reason: ChangedDuringCapture }, ProtectionGap { path: "packages", reason: ChangedDuringCapture }, ProtectionGap { path: ".", reason: ChangedDuringCapture }] }
+
+---- baseline::tests::oversized_special_and_unreadable_objects_are_gaps_not_silently_skipped stdout ----
+
+thread 'baseline::tests::oversized_special_and_unreadable_objects_are_gaps_not_silently_skipped' (455327447) panicked at apps/desktop/src-tauri/src/baseline/tests.rs:287:5:
+assertion `left == right` failed
+  left: [("fits.bin", ChangedDuringCapture), ("locked.txt", Unreadable { detail: "Permission denied (os error 13)" }), ("pipe", SpecialFile { file_type: "fifo" }), ("private", Unreadable { detail: "Permission denied (os error 13)" }), ("video.mov", TooLarge { bytes: 50000001, limit: 50000000 }), (".", ChangedDuringCapture)]
+ right: [("locked.txt", Unreadable { detail: "Permission denied (os error 13)" }), ("pipe", SpecialFile { file_type: "fifo" }), ("private", Unreadable { detail: "Permission denied (os error 13)" }), ("video.mov", TooLarge { bytes: 50000001, limit: 50000000 })]
+
+---- restore::tests::a_failure_part_way_reports_each_item_as_it_really_ended stdout ----
+
+thread 'restore::tests::a_failure_part_way_reports_each_item_as_it_really_ended' (455327448) panicked at apps/desktop/src-tauri/src/review/tests.rs:125:9:
+[ProtectionGap { path: "a.txt", reason: ChangedDuringCapture }, ProtectionGap { path: "c.txt", reason: ChangedDuringCapture }, ProtectionGap { path: "locked/b.txt", reason: ChangedDuringCapture }, ProtectionGap { path: "locked", reason: ChangedDuringCapture }, ProtectionGap { path: ".", reason: ChangedDuringCapture }]
+
+---- restore::tests::a_later_object_at_the_same_name_is_neither_overwritten_nor_deleted stdout ----
+
+thread 'restore::tests::a_later_object_at_the_same_name_is_neither_overwritten_nor_deleted' (455327499) panicked at apps/desktop/src-tauri/src/review/tests.rs:125:9:
+[ProtectionGap { path: "gone.txt", reason: ChangedDuringCapture }, ProtectionGap { path: "old.txt", reason: ChangedDuringCapture }, ProtectionGap { path: ".", reason: ChangedDuringCapture }]
+
+---- restore::tests::a_rename_restore_that_fails_half_way_is_reported_as_unknown stdout ----
+
+thread 'restore::tests::a_rename_restore_that_fails_half_way_is_reported_as_unknown' (455327522) panicked at apps/desktop/src-tauri/src/review/tests.rs:125:9:
+[ProtectionGap { path: "old.txt", reason: ChangedDuringCapture }, ProtectionGap { path: "sub", reason: ChangedDuringCapture }, ProtectionGap { path: ".", reason: ChangedDuringCapture }]
+
+---- restore::tests::a_rename_out_of_a_deleted_directory_is_restored_after_the_directory stdout ----
+
+thread 'restore::tests::a_rename_out_of_a_deleted_directory_is_restored_after_the_directory' (455327504) panicked at apps/desktop/src-tauri/src/review/tests.rs:125:9:
+[ProtectionGap { path: "zdir/old.txt", reason: ChangedDuringCapture }, ProtectionGap { path: "zdir", reason: ChangedDuringCapture }, ProtectionGap { path: ".", reason: ChangedDuringCapture }]
+
+---- restore::tests::a_restore_does_not_start_while_any_writer_still_holds_the_workspace stdout ----
+
+thread 'restore::tests::a_restore_does_not_start_while_any_writer_still_holds_the_workspace' (455327951) panicked at apps/desktop/src-tauri/src/review/tests.rs:125:9:
+[ProtectionGap { path: "a.txt", reason: ChangedDuringCapture }, ProtectionGap { path: ".", reason: ChangedDuringCapture }]
+
+---- restore::tests::an_interrupted_restore_reads_back_as_interrupted_with_unknown_items stdout ----
+
+thread 'restore::tests::an_interrupted_restore_reads_back_as_interrupted_with_unknown_items' (455328056) panicked at apps/desktop/src-tauri/src/review/tests.rs:125:9:
+[ProtectionGap { path: "a.txt", reason: ChangedDuringCapture }, ProtectionGap { path: ".", reason: ChangedDuringCapture }]
+
+---- restore::tests::an_unconfirmed_result_cannot_be_restored stdout ----
+
+thread 'restore::tests::an_unconfirmed_result_cannot_be_restored' (455328061) panicked at apps/desktop/src-tauri/src/review/tests.rs:125:9:
+[ProtectionGap { path: "a.txt", reason: ChangedDuringCapture }, ProtectionGap { path: ".", reason: ChangedDuringCapture }]
+
+---- restore::tests::a_restore_makes_earlier_acceptances_history_even_for_the_same_content stdout ----
+
+thread 'restore::tests::a_restore_makes_earlier_acceptances_history_even_for_the_same_content' (455327970) panicked at apps/desktop/src-tauri/src/review/tests.rs:125:9:
+[ProtectionGap { path: "a.txt", reason: ChangedDuringCapture }, ProtectionGap { path: ".", reason: ChangedDuringCapture }]
+
+---- restore::tests::an_unsaved_buffer_on_a_target_is_asked_about_before_anything_is_written stdout ----
+
+thread 'restore::tests::an_unsaved_buffer_on_a_target_is_asked_about_before_anything_is_written' (455328328) panicked at apps/desktop/src-tauri/src/review/tests.rs:125:9:
+[ProtectionGap { path: "a.txt", reason: ChangedDuringCapture }, ProtectionGap { path: "b.txt", reason: ChangedDuringCapture }, ProtectionGap { path: ".", reason: ChangedDuringCapture }]
+
+---- restore::tests::one_later_change_holds_the_whole_batch_until_the_user_restores_only_the_clean_items stdout ----
+
+thread 'restore::tests::one_later_change_holds_the_whole_batch_until_the_user_restores_only_the_clean_items' (455328466) panicked at apps/desktop/src-tauri/src/review/tests.rs:125:9:
+[ProtectionGap { path: "a.txt", reason: ChangedDuringCapture }, ProtectionGap { path: "b.txt", reason: ChangedDuringCapture }, ProtectionGap { path: ".", reason: ChangedDuringCapture }]
+
+---- restore::tests::missing_restore_material_is_a_conflict_not_a_guess stdout ----
+
+thread 'restore::tests::missing_restore_material_is_a_conflict_not_a_guess' (455328459) panicked at apps/desktop/src-tauri/src/review/tests.rs:125:9:
+[ProtectionGap { path: "a.txt", reason: ChangedDuringCapture }, ProtectionGap { path: "b.txt", reason: ChangedDuringCapture }, ProtectionGap { path: ".", reason: ChangedDuringCapture }]
+
+---- restore::tests::rejecting_a_whole_batch_restores_its_baseline_exactly_and_leaves_everything_else stdout ----
+
+thread 'restore::tests::rejecting_a_whole_batch_restores_its_baseline_exactly_and_leaves_everything_else' (455328526) panicked at apps/desktop/src-tauri/src/review/tests.rs:125:9:
+[ProtectionGap { path: "docs/a.md", reason: ChangedDuringCapture }, ProtectionGap { path: "docs", reason: ChangedDuringCapture }, ProtectionGap { path: "edit.txt", reason: ChangedDuringCapture }, ProtectionGap { path: "gone.txt", reason: ChangedDuringCapture }, ProtectionGap { path: "link", reason: ChangedDuringCapture }, ProtectionGap { path: "old.txt", reason: ChangedDuringCapture }, ProtectionGap { path: ".", reason: ChangedDuringCapture }]
+
+---- restore::tests::the_next_turn_after_a_restore_tells_the_provider_what_was_restored stdout ----
+
+thread 'restore::tests::the_next_turn_after_a_restore_tells_the_provider_what_was_restored' (455328681) panicked at apps/desktop/src-tauri/src/review/tests.rs:125:9:
+[ProtectionGap { path: "a.txt", reason: ChangedDuringCapture }, ProtectionGap { path: ".", reason: ChangedDuringCapture }]
+
+---- review::tests::a_batch_keeps_its_first_result stdout ----
+
+thread 'review::tests::a_batch_keeps_its_first_result' (455328927) panicked at apps/desktop/src-tauri/src/review/tests.rs:125:9:
+[ProtectionGap { path: "edit.txt", reason: ChangedDuringCapture }, ProtectionGap { path: ".", reason: ChangedDuringCapture }]
+
+---- review::tests::a_save_after_acceptance_makes_the_file_pending_again_with_your_edits stdout ----
+
+thread 'review::tests::a_save_after_acceptance_makes_the_file_pending_again_with_your_edits' (455329231) panicked at apps/desktop/src-tauri/src/review/tests.rs:125:9:
+[ProtectionGap { path: "edit.txt", reason: ChangedDuringCapture }, ProtectionGap { path: ".", reason: ChangedDuringCapture }]
+
+---- review::tests::a_directory_replaced_by_a_link_is_not_read_through_the_link stdout ----
+
+thread 'review::tests::a_directory_replaced_by_a_link_is_not_read_through_the_link' (455328972) panicked at apps/desktop/src-tauri/src/review/tests.rs:125:9:
+[ProtectionGap { path: "lib/x.txt", reason: ChangedDuringCapture }, ProtectionGap { path: "lib", reason: ChangedDuringCapture }, ProtectionGap { path: ".", reason: ChangedDuringCapture }]
+
+---- review::tests::a_result_that_could_not_be_captured_is_unconfirmed_and_cannot_be_accepted stdout ----
+
+thread 'review::tests::a_result_that_could_not_be_captured_is_unconfirmed_and_cannot_be_accepted' (455329046) panicked at apps/desktop/src-tauri/src/review/tests.rs:125:9:
+[ProtectionGap { path: "notes.txt", reason: ChangedDuringCapture }, ProtectionGap { path: ".", reason: ChangedDuringCapture }]
+
+---- review::tests::a_save_during_the_batch_marks_its_result_as_including_your_edits stdout ----
+
+thread 'review::tests::a_save_during_the_batch_marks_its_result_as_including_your_edits' (455329351) panicked at apps/desktop/src-tauri/src/review/tests.rs:125:9:
+[ProtectionGap { path: "agent.txt", reason: ChangedDuringCapture }, ProtectionGap { path: "edit.txt", reason: ChangedDuringCapture }, ProtectionGap { path: ".", reason: ChangedDuringCapture }]
+
+---- review::tests::a_settled_batch_shows_what_was_created_modified_deleted_and_renamed_against_its_baseline stdout ----
+
+thread 'review::tests::a_settled_batch_shows_what_was_created_modified_deleted_and_renamed_against_its_baseline' (455329457) panicked at apps/desktop/src-tauri/src/review/tests.rs:125:9:
+[ProtectionGap { path: "docs/a.md", reason: ChangedDuringCapture }, ProtectionGap { path: "docs", reason: ChangedDuringCapture }, ProtectionGap { path: "edit.txt", reason: ChangedDuringCapture }, ProtectionGap { path: "gone.txt", reason: ChangedDuringCapture }, ProtectionGap { path: "keep.txt", reason: ChangedDuringCapture }, ProtectionGap { path: "old.txt", reason: ChangedDuringCapture }, ProtectionGap { path: ".", reason: ChangedDuringCapture }]
+
+---- review::tests::a_view_older_than_the_disk_records_no_acceptance stdout ----
+
+thread 'review::tests::a_view_older_than_the_disk_records_no_acceptance' (455329585) panicked at apps/desktop/src-tauri/src/review/tests.rs:125:9:
+[ProtectionGap { path: "edit.txt", reason: ChangedDuringCapture }, ProtectionGap { path: ".", reason: ChangedDuringCapture }]
+
+---- review::tests::accepting_the_whole_batch_takes_every_change_at_its_shown_version_or_nothing stdout ----
+
+thread 'review::tests::accepting_the_whole_batch_takes_every_change_at_its_shown_version_or_nothing' (455329703) panicked at apps/desktop/src-tauri/src/review/tests.rs:125:9:
+[ProtectionGap { path: "a.txt", reason: ChangedDuringCapture }, ProtectionGap { path: "b.txt", reason: ChangedDuringCapture }, ProtectionGap { path: ".", reason: ChangedDuringCapture }]
+
+---- review::tests::accepting_a_file_binds_the_decision_to_the_version_shown stdout ----
+
+thread 'review::tests::accepting_a_file_binds_the_decision_to_the_version_shown' (455329651) panicked at apps/desktop/src-tauri/src/review/tests.rs:125:9:
+[ProtectionGap { path: "edit.txt", reason: ChangedDuringCapture }, ProtectionGap { path: "other.txt", reason: ChangedDuringCapture }, ProtectionGap { path: ".", reason: ChangedDuringCapture }]
+
+---- review::tests::an_acceptance_that_cannot_be_recorded_is_an_error_not_an_acceptance stdout ----
+
+thread 'review::tests::an_acceptance_that_cannot_be_recorded_is_an_error_not_an_acceptance' (455329904) panicked at apps/desktop/src-tauri/src/review/tests.rs:125:9:
+[ProtectionGap { path: "edit.txt", reason: ChangedDuringCapture }, ProtectionGap { path: ".", reason: ChangedDuringCapture }]
+
+---- review::tests::an_unexplained_change_after_acceptance_is_pending_with_uncertain_attribution stdout ----
+
+thread 'review::tests::an_unexplained_change_after_acceptance_is_pending_with_uncertain_attribution' (455330019) panicked at apps/desktop/src-tauri/src/review/tests.rs:125:9:
+[ProtectionGap { path: "edit.txt", reason: ChangedDuringCapture }, ProtectionGap { path: ".", reason: ChangedDuringCapture }]
+
+---- review::tests::batches_of_other_workspaces_and_blocked_batches_are_not_listed stdout ----
+
+thread 'review::tests::batches_of_other_workspaces_and_blocked_batches_are_not_listed' (455330155) panicked at apps/desktop/src-tauri/src/review/tests.rs:125:9:
+[ProtectionGap { path: "edit.txt", reason: ChangedDuringCapture }, ProtectionGap { path: ".", reason: ChangedDuringCapture }]
+
+---- review::tests::only_the_batchs_own_changes_can_be_accepted stdout ----
+
+thread 'review::tests::only_the_batchs_own_changes_can_be_accepted' (455330388) panicked at apps/desktop/src-tauri/src/review/tests.rs:125:9:
+[ProtectionGap { path: "edit.txt", reason: ChangedDuringCapture }, ProtectionGap { path: "keep.txt", reason: ChangedDuringCapture }, ProtectionGap { path: ".", reason: ChangedDuringCapture }]
+
+---- review::tests::the_inline_diff_compares_the_baseline_with_what_is_on_disk_now stdout ----
+
+thread 'review::tests::the_inline_diff_compares_the_baseline_with_what_is_on_disk_now' (455330453) panicked at apps/desktop/src-tauri/src/review/tests.rs:125:9:
+[ProtectionGap { path: "edit.txt", reason: ChangedDuringCapture }, ProtectionGap { path: "old.txt", reason: ChangedDuringCapture }, ProtectionGap { path: "pic.bin", reason: ChangedDuringCapture }, ProtectionGap { path: ".", reason: ChangedDuringCapture }]
+
+---- review::tests::files_moved_to_identical_contents_at_once_stay_deletions_and_creations stdout ----
+
+thread 'review::tests::files_moved_to_identical_contents_at_once_stay_deletions_and_creations' (455330160) panicked at apps/desktop/src-tauri/src/review/tests.rs:125:9:
+[ProtectionGap { path: "a.txt", reason: ChangedDuringCapture }, ProtectionGap { path: "b.txt", reason: ChangedDuringCapture }, ProtectionGap { path: ".", reason: ChangedDuringCapture }]
+
+---- review::tests::while_the_writer_holds_the_batch_there_is_nothing_to_accept stdout ----
+
+thread 'review::tests::while_the_writer_holds_the_batch_there_is_nothing_to_accept' (455330815) panicked at apps/desktop/src-tauri/src/review/tests.rs:125:9:
+[ProtectionGap { path: "edit.txt", reason: ChangedDuringCapture }, ProtectionGap { path: ".", reason: ChangedDuringCapture }]
+
+---- run_manager::tests::an_incomplete_baseline_blocks_the_batch_and_the_command_never_runs stdout ----
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 10504 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway status: Connected { gateway_instance_id: "01a1ae42-435f-7669-a6c2-58cebde19507", pid: 10512, protocol_version: 11, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+
+thread 'run_manager::tests::an_incomplete_baseline_blocks_the_batch_and_the_command_never_runs' (455330955) panicked at apps/desktop/src-tauri/src/run_manager/tests.rs:3197:5:
+assertion `left == right` failed
+  left: [ProtectionGap { path: ".", reason: ChangedDuringCapture }, ProtectionGap { path: ".env", reason: ChangedDuringCapture }, ProtectionGap { path: "durio-marker.txt", reason: ChangedDuringCapture }]
+ right: [ProtectionGap { path: ".env", reason: SecretContent }]
+
+---- run_manager::tests::the_first_command_runs_only_after_a_change_batch_holds_a_complete_baseline_of_what_was_there stdout ----
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 11893 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway status: Connected { gateway_instance_id: "01a1ae42-4a26-71c8-a3f6-086bd9b00a7e", pid: 11896, protocol_version: 11, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+
+thread 'run_manager::tests::the_first_command_runs_only_after_a_change_batch_holds_a_complete_baseline_of_what_was_there' (455334485) panicked at apps/desktop/src-tauri/src/run_manager/tests.rs:3018:5:
+assertion `left == right` failed: RunDetail { run: RunSummary { id: "01a1ae42-4cf0-775d-b438-631491eedb45", task_id: "01a1ae42-4cf1-75b4-903c-47cd86b3062b", session_id: "01a1ae42-4cf1-75b4-903c-47cccd216721", turn_id: "01a1ae42-4cf1-75b4-903c-47cfee4d18df", turn_seq: 1, workspace_id: "01a1ae42-49c6-74d9-884e-40051a01822b", workspace_root: "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpIPeMvX", input: "durio-fake:shell-ok", status: Failed { stage: Model, detail: "durio-relay API error (400): {\"message\":\"synthetic upstream: tool result missing or not matching call_synthetic_shell-ok\"}" }, output: None, trace_gap: None, accepted_at: 1793924943089, ended_at: Some(1793924943239), model_request_count: 2, stop_request: None, unsettled_processes: 0, pause: None }, binding: ProviderBinding { agent_provider: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0", model_service: "fake-upstream (test)", model_id: "fake-model", protocol: "openai-responses", upstream_base_url: "http://127.0.0.1:65348/v1", relay_endpoint: "http://127.0.0.1:65361/runs/01a1ae42-4cf0-775d-b438-631491eedb45/v1", credential_source: Some("环境变量 DURIO_FAKE_UPSTREAM_KEY"), model_source: Some(Environment), parameters: Some(ModelParameters { limits: ModelLimits { context_window: 128000, max_output_tokens: 16384, reasoning: false }, source: AdapterDefault, rules_version: None }) }, model_requests: [ModelRequestView { id: "01a1ae42-4d59-731e-8220-d930c7c8cfa9", seq: 1, attempts: [AttemptView { id: "01a1ae42-4d59-731e-8220-d931274c5404", attempt_no: 1, method: "POST", path: "/responses", state: Completed, recorded_at: 1793924943193, sent_at: Some(1793924943194), http_status: Some(200), ended_at: Some(1793924943205), usage: AttemptUsage { final_report: Some(ReportedUsage { raw: "{\"input_tokens\":5,\"input_tokens_details\":{\"cached_tokens\":0},\"output_tokens\":3,\"output_tokens_details\":{\"reasoning_tokens\":0},\"total_tokens\":8}", source: "response.completed", input_tokens: Some(5), cached_input_tokens: Some(0), output_tokens: Some(3), reasoning_tokens: Some(0), total_tokens: Some(8) }), snapshot: None, late: None }, error: None, has_response_record: true }], source_tool_call_ids: [] }, ModelRequestView { id: "01a1ae42-4d7a-7168-8e0d-b7de6e4488c0", seq: 2, attempts: [AttemptView { id: "01a1ae42-4d7a-7168-8e0d-b7df37247ed1", attempt_no: 1, method: "POST", path: "/responses", state: HttpError, recorded_at: 1793924943225, sent_at: Some(1793924943226), http_status: Some(400), ended_at: Some(1793924943235), usage: AttemptUsage { final_report: None, snapshot: None, late: None }, error: Some("HTTP 400：{\"error\":{\"message\":\"synthetic upstream: tool result missing or not matching call_synthetic_shell-ok\"}}"), has_response_record: true }], source_tool_call_ids: ["01a1ae42-4d6b-744b-a7ed-370e5d1abb79"] }], tool_calls: [ToolCallView { id: "01a1ae42-4d6b-744b-a7ed-370e5d1abb79", seq: 1, provider_call_id: "call_synthetic_shell-ok|fc_synthetic_1", model_call_id: "call_synthetic_shell-ok", tool: "bash", command: "echo ran >> durio-ran.log; cat durio-marker.txt; pwd; env", workspace_root: "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpIPeMvX", executor: "executionSupervisor", supervisor_pid: None, grant: None, access: [], proposed_by: "01a1ae42-4d59-731e-8220-d930c7c8cfa9", result_request_id: Some("01a1ae42-4d7a-7168-8e0d-b7de6e4488c0"), state: NotStarted { detail: "写入前基线不完整（5 项未能保护），未开始写入，命令未执行" }, stop_requested: false, host_stop: None, process_leader: None, collection: None, requested_at: 1793924943211, ended_at: Some(1793924943213), output_bytes: None }], change_batches: [ChangeBatchView { id: "01a1ae42-4d6b-744b-a7ed-370f39241fec", seq: 1, workspace_id: "01a1ae42-49c6-74d9-884e-40051a01822b", state: Blocked, opened_at: 1793924943212, ended_at: Some(1793924943213), baseline: Some(BaselineView { checkpoint_id: "01a1ae42-4d6d-74fe-a01c-fe374d5ef0d5", root_path: "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpIPeMvX", captured_at: 1793924943213, files: 0, directories: 1, symlinks: 0, bytes: 0, exclusions: [], gaps: [ProtectionGap { path: ".", reason: ChangedDuringCapture }, ProtectionGap { path: "durio-marker.txt", reason: ChangedDuringCapture }, ProtectionGap { path: "durio-ran.log", reason: ChangedDuringCapture }, ProtectionGap { path: "notes", reason: ChangedDuringCapture }, ProtectionGap { path: "notes/todo.md", reason: ChangedDuringCapture }] }) }], turn: TurnView { id: "01a1ae42-4cf1-75b4-903c-47cfee4d18df", gate_choice: None, context: Some([ContextItem { ordinal: 1, role: InstructionFile, path: Some("AGENTS.md"), lines: None, version: None, state: Absent }, ContextItem { ordinal: 2, role: InstructionFile, path: Some("CLAUDE.md"), lines: None, version: None, state: Absent }, ContextItem { ordinal: 3, role: ProjectManifest, path: Some("package.json"), lines: None, version: None, state: Absent }, ContextItem { ordinal: 4, role: ProjectFacts, path: None, lines: None, version: None, state: Sent { snapshot: "45eb9a7020e70b671283fc40dbebc00274c285dff6d1af358eecb5b8479ba37f", bytes: 648, truncated: false } }]) }, approvals: [], controls: [] }
+  left: Failed { stage: Model, detail: "durio-relay API error (400): {\"message\":\"synthetic upstream: tool result missing or not matching call_synthetic_shell-ok\"}" }
+ right: Completed
+
+---- store::batches::tests::a_batch_is_recorded_before_its_baseline_and_reads_back_with_its_version_and_protection_scope stdout ----
+
+thread 'store::batches::tests::a_batch_is_recorded_before_its_baseline_and_reads_back_with_its_version_and_protection_scope' (455340762) panicked at apps/desktop/src-tauri/src/store/batches/tests.rs:56:5:
+assertion `left == right` failed
+  left: (Blocked, Some(1793924945565))
+ right: (Open, None)
+
+---- store::batches::tests::an_incomplete_baseline_blocks_its_batch_and_keeps_every_gap stdout ----
+
+thread 'store::batches::tests::an_incomplete_baseline_blocks_its_batch_and_keeps_every_gap' (455341031) panicked at apps/desktop/src-tauri/src/store/batches/tests.rs:137:5:
+assertion `left == right` failed
+  left: [ProtectionGap { path: ".", reason: ChangedDuringCapture }, ProtectionGap { path: ".env", reason: ChangedDuringCapture }, ProtectionGap { path: "ok.txt", reason: ChangedDuringCapture }]
+ right: [ProtectionGap { path: ".env", reason: SecretContent }]
+
+---- store::batches::tests::baseline_content_reads_back_only_while_it_matches_its_recorded_identity stdout ----
+
+thread 'store::batches::tests::baseline_content_reads_back_only_while_it_matches_its_recorded_identity' (455341275) panicked at apps/desktop/src-tauri/src/store/batches/tests.rs:326:5:
+assertion `left == right` failed
+  left: None
+ right: Some([111, 114, 105, 103, 105, 110, 97, 108, 32, 98, 121, 116, 101, 115])
+
+---- store::batches::tests::releasing_ends_open_and_capturing_batches_and_a_late_baseline_does_not_reopen_one stdout ----
+
+thread 'store::batches::tests::releasing_ends_open_and_capturing_batches_and_a_late_baseline_does_not_reopen_one' (455341399) panicked at apps/desktop/src-tauri/src/store/batches/tests.rs:168:5:
+assertion `left == right` failed
+  left: [Blocked, Released]
+ right: [Released, Released]
+
+---- run_manager::tests::a_queued_command_whose_call_is_cancelled_leaves_the_queue_and_never_runs stdout ----
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 10516 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway status: Connected { gateway_instance_id: "01a1ae42-436c-742c-8307-5a55f7b5bf37", pid: 10517, protocol_version: 11, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+
+thread 'run_manager::tests::a_queued_command_whose_call_is_cancelled_leaves_the_queue_and_never_runs' (455330820) panicked at apps/desktop/src-tauri/src/run_manager/tests.rs:3260:5:
+assertion failed: fx.appears(&fx.workspace.join("durio-shell.pid")).await
+
+---- run_manager::tests::a_run_in_an_overlapping_workspace_waits_for_write_ownership_then_takes_the_first_runs_result_as_its_baseline stdout ----
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 10519 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway status: Connected { gateway_instance_id: "01a1ae42-436e-7725-bb0f-9a379d8edf81", pid: 10522, protocol_version: 11, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+
+thread 'run_manager::tests::a_run_in_an_overlapping_workspace_waits_for_write_ownership_then_takes_the_first_runs_result_as_its_baseline' (455330892) panicked at apps/desktop/src-tauri/src/run_manager/tests.rs:3071:5:
+assertion failed: fx.appears(&fx.workspace.join("durio-shell.pid")).await
+
+---- run_manager::tests::a_second_command_in_the_same_run_reuses_its_open_batch_instead_of_waiting_for_itself stdout ----
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 10548 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway status: Connected { gateway_instance_id: "01a1ae42-438f-7201-9738-88c3284d7d8b", pid: 10549, protocol_version: 11, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+
+thread 'run_manager::tests::a_second_command_in_the_same_run_reuses_its_open_batch_instead_of_waiting_for_itself' (455330901) panicked at apps/desktop/src-tauri/src/run_manager/tests.rs:3131:5:
+assertion failed: fx.appears(&fx.workspace.join("durio-shell.pid")).await
+
+
+failures:
+    baseline::tests::a_blob_store_that_cannot_save_is_an_error_not_a_gap
+    baseline::tests::a_file_changed_while_it_was_read_leaves_a_gap_and_no_saved_version
+    baseline::tests::a_link_whose_target_is_not_utf8_is_a_gap
+    baseline::tests::content_names_and_link_targets_holding_a_known_secret_are_never_saved_and_leave_gaps
+    baseline::tests::entries_added_or_removed_while_a_directory_was_captured_leave_a_gap_on_that_directory
+    baseline::tests::existing_content_is_captured_byte_for_byte_with_its_metadata_and_nothing_is_written_to_the_workspace
+    baseline::tests::ignored_files_are_protected_and_only_git_metadata_and_dependencies_are_excluded
+    baseline::tests::oversized_special_and_unreadable_objects_are_gaps_not_silently_skipped
+    restore::tests::a_failure_part_way_reports_each_item_as_it_really_ended
+    restore::tests::a_later_object_at_the_same_name_is_neither_overwritten_nor_deleted
+    restore::tests::a_rename_out_of_a_deleted_directory_is_restored_after_the_directory
+    restore::tests::a_rename_restore_that_fails_half_way_is_reported_as_unknown
+    restore::tests::a_restore_does_not_start_while_any_writer_still_holds_the_workspace
+    restore::tests::a_restore_makes_earlier_acceptances_history_even_for_the_same_content
+    restore::tests::an_interrupted_restore_reads_back_as_interrupted_with_unknown_items
+    restore::tests::an_unconfirmed_result_cannot_be_restored
+    restore::tests::an_unsaved_buffer_on_a_target_is_asked_about_before_anything_is_written
+    restore::tests::missing_restore_material_is_a_conflict_not_a_guess
+    restore::tests::one_later_change_holds_the_whole_batch_until_the_user_restores_only_the_clean_items
+    restore::tests::rejecting_a_whole_batch_restores_its_baseline_exactly_and_leaves_everything_else
+    restore::tests::the_next_turn_after_a_restore_tells_the_provider_what_was_restored
+    review::tests::a_batch_keeps_its_first_result
+    review::tests::a_directory_replaced_by_a_link_is_not_read_through_the_link
+    review::tests::a_result_that_could_not_be_captured_is_unconfirmed_and_cannot_be_accepted
+    review::tests::a_save_after_acceptance_makes_the_file_pending_again_with_your_edits
+    review::tests::a_save_during_the_batch_marks_its_result_as_including_your_edits
+    review::tests::a_settled_batch_shows_what_was_created_modified_deleted_and_renamed_against_its_baseline
+    review::tests::a_view_older_than_the_disk_records_no_acceptance
+    review::tests::accepting_a_file_binds_the_decision_to_the_version_shown
+    review::tests::accepting_the_whole_batch_takes_every_change_at_its_shown_version_or_nothing
+    review::tests::an_acceptance_that_cannot_be_recorded_is_an_error_not_an_acceptance
+    review::tests::an_unexplained_change_after_acceptance_is_pending_with_uncertain_attribution
+    review::tests::batches_of_other_workspaces_and_blocked_batches_are_not_listed
+    review::tests::files_moved_to_identical_contents_at_once_stay_deletions_and_creations
+    review::tests::only_the_batchs_own_changes_can_be_accepted
+    review::tests::the_inline_diff_compares_the_baseline_with_what_is_on_disk_now
+    review::tests::while_the_writer_holds_the_batch_there_is_nothing_to_accept
+    run_manager::tests::a_queued_command_whose_call_is_cancelled_leaves_the_queue_and_never_runs
+    run_manager::tests::a_run_in_an_overlapping_workspace_waits_for_write_ownership_then_takes_the_first_runs_result_as_its_baseline
+    run_manager::tests::a_second_command_in_the_same_run_reuses_its_open_batch_instead_of_waiting_for_itself
+    run_manager::tests::an_incomplete_baseline_blocks_the_batch_and_the_command_never_runs
+    run_manager::tests::the_first_command_runs_only_after_a_change_batch_holds_a_complete_baseline_of_what_was_there
+    store::batches::tests::a_batch_is_recorded_before_its_baseline_and_reads_back_with_its_version_and_protection_scope
+    store::batches::tests::an_incomplete_baseline_blocks_its_batch_and_keeps_every_gap
+    store::batches::tests::baseline_content_reads_back_only_while_it_matches_its_recorded_identity
+    store::batches::tests::releasing_ends_open_and_capturing_batches_and_a_late_baseline_does_not_reopen_one
+
+test result: FAILED. 11 passed; 46 failed; 0 ignored; 0 measured; 643 filtered out; finished in 14.89s
+

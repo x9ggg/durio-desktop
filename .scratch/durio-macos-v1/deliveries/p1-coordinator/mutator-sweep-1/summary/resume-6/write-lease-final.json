@@ -1,0 +1,342 @@
+{
+  "raw": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/resume6-53/mutator-write_lease.txt",
+  "raw_sha256": "ae715dd851eb27957f26aad421f441a7eb13a4a6902efbb3a7d6701345c574da",
+  "head": "9f9551317f76a5b96f3dc8b5694d232bce97dfb8",
+  "product_candidate": "1d17fb81",
+  "file": "apps/desktop/src-tauri/src/write_lease.rs",
+  "tickets": [
+    "53"
+  ],
+  "selected_count": 11,
+  "baseline": {
+    "id": "20261106T000253Z-9b9a6cbb",
+    "verdict": "PASS",
+    "passed": 57,
+    "failed": 0,
+    "failedTests": [],
+    "output": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/resume6-53/mutator-write_lease.jsonl.d/20261106T000253Z-9b9a6cbb.out",
+    "end": {
+      "event": "end",
+      "id": "20261106T000253Z-9b9a6cbb",
+      "seconds": 25.748466999968514,
+      "rc": 0,
+      "timed_out": false,
+      "output_sha256": "5227ba9a4ac59b6fd49bacf557acab207850aba31745e71428c8ba5323845e8d"
+    }
+  },
+  "batch_finished": true,
+  "blocked": false,
+  "runs": [
+    {
+      "id": "20261106T000320Z-1b791139",
+      "verdict": "TEST_FAILED",
+      "passed": 54,
+      "failed": 3,
+      "failedTests": [
+        "run_manager::tests::a_run_in_an_overlapping_workspace_waits_for_write_ownership_then_takes_the_first_runs_result_as_its_baseline",
+        "write_lease::tests::nested_workspaces_and_one_directory_registered_twice_share_one_write_ownership",
+        "write_lease::tests::waiters_are_served_in_order_nobody_overtakes_an_overlapping_waiter_and_one_who_gives_up_leaves"
+      ],
+      "output": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/resume6-53/mutator-write_lease.jsonl.d/20261106T000320Z-1b791139.out",
+      "end": {
+        "event": "end",
+        "id": "20261106T000320Z-1b791139",
+        "seconds": 26.76863166608382,
+        "rc": 101,
+        "timed_out": false,
+        "output_sha256": "a6219814404aec59f3cc874ab1e03049da881867220bcc00e7565616891c6f4c"
+      },
+      "ticket": "53",
+      "line": 39,
+      "desc": "|| -> &&",
+      "nth": 1,
+      "function": "overlaps",
+      "diff": "--- /Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/apps/desktop/src-tauri/src/write_lease.rs\n+++ /Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutation-workers/run-d13e6649-1b18-4dcc-811e-f4c57eb7aa4a/worker-0/apps/desktop/src-tauri/src/write_lease.rs\n@@ -39 +39 @@\n-            || other.root.starts_with(&self.root)\n+            && other.root.starts_with(&self.root)\n"
+    },
+    {
+      "id": "20261106T000346Z-6192cd25",
+      "verdict": "TEST_FAILED",
+      "passed": 56,
+      "failed": 1,
+      "failedTests": [
+        "write_lease::tests::nested_workspaces_and_one_directory_registered_twice_share_one_write_ownership"
+      ],
+      "output": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/resume6-53/mutator-write_lease.jsonl.d/20261106T000346Z-6192cd25.out",
+      "end": {
+        "event": "end",
+        "id": "20261106T000346Z-6192cd25",
+        "seconds": 26.015898625017144,
+        "rc": 101,
+        "timed_out": false,
+        "output_sha256": "c4d833fa597ef05e1883d8810184b221409050bbdcba75b9abe1bb5a447bdae0"
+      },
+      "ticket": "53",
+      "line": 40,
+      "desc": "|| -> &&",
+      "nth": 1,
+      "function": "overlaps",
+      "diff": "--- /Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/apps/desktop/src-tauri/src/write_lease.rs\n+++ /Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutation-workers/run-d13e6649-1b18-4dcc-811e-f4c57eb7aa4a/worker-0/apps/desktop/src-tauri/src/write_lease.rs\n@@ -40 +40 @@\n-            || self.identity.is_some() && self.identity == other.identity\n+            && self.identity.is_some() && self.identity == other.identity\n"
+    },
+    {
+      "id": "20261106T000412Z-497d4d80",
+      "verdict": "TEST_FAILED",
+      "passed": 55,
+      "failed": 2,
+      "failedTests": [
+        "write_lease::tests::separate_directories_are_written_at_the_same_time",
+        "write_lease::tests::waiters_are_served_in_order_nobody_overtakes_an_overlapping_waiter_and_one_who_gives_up_leaves"
+      ],
+      "output": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/resume6-53/mutator-write_lease.jsonl.d/20261106T000412Z-497d4d80.out",
+      "end": {
+        "event": "end",
+        "id": "20261106T000412Z-497d4d80",
+        "seconds": 25.925468792091124,
+        "rc": 101,
+        "timed_out": false,
+        "output_sha256": "62653d6d40abb7f0bb519d1d7d7ab21a2d845aaa1ad9cb5108eff6db2d147509"
+      },
+      "ticket": "53",
+      "line": 40,
+      "desc": "&& -> ||",
+      "nth": 1,
+      "function": "overlaps",
+      "diff": "--- /Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/apps/desktop/src-tauri/src/write_lease.rs\n+++ /Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutation-workers/run-d13e6649-1b18-4dcc-811e-f4c57eb7aa4a/worker-0/apps/desktop/src-tauri/src/write_lease.rs\n@@ -40 +40 @@\n-            || self.identity.is_some() && self.identity == other.identity\n+            || self.identity.is_some() || self.identity == other.identity\n"
+    },
+    {
+      "id": "20261106T000438Z-93067298",
+      "verdict": "TEST_FAILED",
+      "passed": 55,
+      "failed": 2,
+      "failedTests": [
+        "write_lease::tests::nested_workspaces_and_one_directory_registered_twice_share_one_write_ownership",
+        "write_lease::tests::separate_directories_are_written_at_the_same_time"
+      ],
+      "output": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/resume6-53/mutator-write_lease.jsonl.d/20261106T000438Z-93067298.out",
+      "end": {
+        "event": "end",
+        "id": "20261106T000438Z-93067298",
+        "seconds": 35.67838574992493,
+        "rc": 101,
+        "timed_out": false,
+        "output_sha256": "790f5cb4689a8284a9c7cc9f284219b01a3bafcfdf9628413605fca300ef33fc"
+      },
+      "ticket": "53",
+      "line": 40,
+      "desc": "== -> !=",
+      "nth": 1,
+      "function": "overlaps",
+      "diff": "--- /Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/apps/desktop/src-tauri/src/write_lease.rs\n+++ /Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutation-workers/run-d13e6649-1b18-4dcc-811e-f4c57eb7aa4a/worker-0/apps/desktop/src-tauri/src/write_lease.rs\n@@ -40 +40 @@\n-            || self.identity.is_some() && self.identity == other.identity\n+            || self.identity.is_some() && self.identity != other.identity\n"
+    },
+    {
+      "id": "20261106T000514Z-4c4c5db3",
+      "verdict": "TEST_FAILED",
+      "passed": 50,
+      "failed": 7,
+      "failedTests": [
+        "restore::tests::a_restore_does_not_start_while_any_writer_still_holds_the_workspace",
+        "run_manager::tests::a_queued_command_whose_call_is_cancelled_leaves_the_queue_and_never_runs",
+        "run_manager::tests::a_run_in_an_overlapping_workspace_waits_for_write_ownership_then_takes_the_first_runs_result_as_its_baseline",
+        "write_lease::tests::a_second_writer_in_the_same_workspace_waits_until_the_first_releases",
+        "write_lease::tests::nested_workspaces_and_one_directory_registered_twice_share_one_write_ownership",
+        "write_lease::tests::separate_directories_are_written_at_the_same_time",
+        "write_lease::tests::waiters_are_served_in_order_nobody_overtakes_an_overlapping_waiter_and_one_who_gives_up_leaves"
+      ],
+      "output": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/resume6-53/mutator-write_lease.jsonl.d/20261106T000514Z-4c4c5db3.out",
+      "end": {
+        "event": "end",
+        "id": "20261106T000514Z-4c4c5db3",
+        "seconds": 46.76046591694467,
+        "rc": 101,
+        "timed_out": false,
+        "output_sha256": "476ef4c517276c5267bb553fcebccdef35f51d13276873838af79db5cb577821"
+      },
+      "ticket": "53",
+      "line": 57,
+      "desc": "delete !",
+      "nth": 1,
+      "function": "grantable",
+      "diff": "--- /Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/apps/desktop/src-tauri/src/write_lease.rs\n+++ /Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutation-workers/run-d13e6649-1b18-4dcc-811e-f4c57eb7aa4a/worker-0/apps/desktop/src-tauri/src/write_lease.rs\n@@ -57 +57 @@\n-        let clear = |other: &WriteScope| !scope.overlaps(other);\n+        let clear = |other: &WriteScope| scope.overlaps(other);\n"
+    },
+    {
+      "id": "20261106T000601Z-11a20fb3",
+      "verdict": "TEST_FAILED",
+      "passed": 51,
+      "failed": 6,
+      "failedTests": [
+        "restore::tests::a_restore_does_not_start_while_any_writer_still_holds_the_workspace",
+        "run_manager::tests::a_queued_command_whose_call_is_cancelled_leaves_the_queue_and_never_runs",
+        "run_manager::tests::a_run_in_an_overlapping_workspace_waits_for_write_ownership_then_takes_the_first_runs_result_as_its_baseline",
+        "write_lease::tests::a_second_writer_in_the_same_workspace_waits_until_the_first_releases",
+        "write_lease::tests::nested_workspaces_and_one_directory_registered_twice_share_one_write_ownership",
+        "write_lease::tests::waiters_are_served_in_order_nobody_overtakes_an_overlapping_waiter_and_one_who_gives_up_leaves"
+      ],
+      "output": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/resume6-53/mutator-write_lease.jsonl.d/20261106T000601Z-11a20fb3.out",
+      "end": {
+        "event": "end",
+        "id": "20261106T000601Z-11a20fb3",
+        "seconds": 27.944892417057417,
+        "rc": 101,
+        "timed_out": false,
+        "output_sha256": "8c6f15d1aae382e43e8bf0ba326b089adce5281773d39ad65c6bbfef5b3f1064"
+      },
+      "ticket": "53",
+      "line": 58,
+      "desc": "&& -> ||",
+      "nth": 1,
+      "function": "grantable",
+      "diff": "--- /Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/apps/desktop/src-tauri/src/write_lease.rs\n+++ /Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutation-workers/run-d13e6649-1b18-4dcc-811e-f4c57eb7aa4a/worker-0/apps/desktop/src-tauri/src/write_lease.rs\n@@ -58 +58 @@\n-        self.held.values().all(clear) && self.waiting.range(..id).map(|(_, s)| s).all(clear)\n+        self.held.values().all(clear) || self.waiting.range(..id).map(|(_, s)| s).all(clear)\n"
+    },
+    {
+      "id": "20261106T000629Z-02fa00c5",
+      "verdict": "INVALID_COMPILE",
+      "passed": 0,
+      "failed": 0,
+      "failedTests": [],
+      "output": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/resume6-53/mutator-write_lease.jsonl.d/20261106T000629Z-02fa00c5.out",
+      "end": {
+        "event": "end",
+        "id": "20261106T000629Z-02fa00c5",
+        "seconds": 9.140533040976152,
+        "rc": 101,
+        "timed_out": false,
+        "output_sha256": "ccc2fa3ccf4badaf454389fe7c7aa0767977edeb1e9b9bdaea13b94c56266aa1"
+      },
+      "ticket": "53",
+      "line": 73,
+      "desc": "0 -> 1",
+      "nth": 1,
+      "function": "new",
+      "diff": "--- /Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/apps/desktop/src-tauri/src/write_lease.rs\n+++ /Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutation-workers/run-d13e6649-1b18-4dcc-811e-f4c57eb7aa4a/worker-0/apps/desktop/src-tauri/src/write_lease.rs\n@@ -73 +73 @@\n-            changed: watch::channel(()).0,\n+            changed: watch::channel(()).1,\n"
+    },
+    {
+      "id": "20261106T000638Z-3cdef439",
+      "verdict": "TEST_FAILED",
+      "passed": 56,
+      "failed": 1,
+      "failedTests": [
+        "write_lease::tests::waiters_are_served_in_order_nobody_overtakes_an_overlapping_waiter_and_one_who_gives_up_leaves"
+      ],
+      "output": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/resume6-53/mutator-write_lease.jsonl.d/20261106T000638Z-3cdef439.out",
+      "end": {
+        "event": "end",
+        "id": "20261106T000638Z-3cdef439",
+        "seconds": 25.868514000088908,
+        "rc": 101,
+        "timed_out": false,
+        "output_sha256": "7eeb303c4d701ca9b18d9e46e8c15d6bab8350784b6f80c216dd44f7fb211f0f"
+      },
+      "ticket": "53",
+      "line": 94,
+      "desc": "1 -> 0",
+      "nth": 1,
+      "function": "enqueue",
+      "diff": "--- /Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/apps/desktop/src-tauri/src/write_lease.rs\n+++ /Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutation-workers/run-d13e6649-1b18-4dcc-811e-f4c57eb7aa4a/worker-0/apps/desktop/src-tauri/src/write_lease.rs\n@@ -94 +94 @@\n-        queue.next += 1;\n+        queue.next += 0;\n"
+    },
+    {
+      "id": "20261106T000704Z-3e16f053",
+      "verdict": "INVALID_TIMEOUT",
+      "passed": 0,
+      "failed": 0,
+      "failedTests": [
+        "restore::tests::a_failure_part_way_reports_each_item_as_it_really_ended",
+        "restore::tests::a_later_object_at_the_same_name_is_neither_overwritten_nor_deleted",
+        "restore::tests::a_rename_out_of_a_deleted_directory_is_restored_after_the_directory",
+        "restore::tests::a_rename_restore_that_fails_half_way_is_reported_as_unknown",
+        "restore::tests::a_restore_makes_earlier_acceptances_history_even_for_the_same_content",
+        "restore::tests::an_unconfirmed_result_cannot_be_restored",
+        "restore::tests::missing_restore_material_is_a_conflict_not_a_guess",
+        "restore::tests::one_later_change_holds_the_whole_batch_until_the_user_restores_only_the_clean_items",
+        "restore::tests::the_next_turn_after_a_restore_tells_the_provider_what_was_restored",
+        "restore::tests::rejecting_a_whole_batch_restores_its_baseline_exactly_and_leaves_everything_else",
+        "restore::tests::an_unsaved_buffer_on_a_target_is_asked_about_before_anything_is_written",
+        "run_manager::tests::a_run_in_an_overlapping_workspace_waits_for_write_ownership_then_takes_the_first_runs_result_as_its_baseline",
+        "run_manager::tests::a_queued_command_whose_call_is_cancelled_leaves_the_queue_and_never_runs",
+        "run_manager::tests::a_second_command_in_the_same_run_reuses_its_open_batch_instead_of_waiting_for_itself",
+        "run_manager::tests::the_first_command_runs_only_after_a_change_batch_holds_a_complete_baseline_of_what_was_there",
+        "run_manager::tests::an_incomplete_baseline_blocks_the_batch_and_the_command_never_runs",
+        "write_lease::tests::a_second_writer_in_the_same_workspace_waits_until_the_first_releases",
+        "write_lease::tests::nested_workspaces_and_one_directory_registered_twice_share_one_write_ownership",
+        "write_lease::tests::separate_directories_are_written_at_the_same_time",
+        "write_lease::tests::waiters_are_served_in_order_nobody_overtakes_an_overlapping_waiter_and_one_who_gives_up_leaves",
+        "run_manager::tests::when_the_baseline_cannot_be_recorded_the_command_never_runs_and_the_batch_shows_no_baseline",
+        "run_manager::tests::when_the_change_batch_cannot_be_recorded_the_command_never_runs"
+      ],
+      "output": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/resume6-53/mutator-write_lease.jsonl.d/20261106T000704Z-3e16f053.out",
+      "end": {
+        "event": "end",
+        "id": "20261106T000704Z-3e16f053",
+        "seconds": 900.4710745000048,
+        "rc": 101,
+        "timed_out": true,
+        "output_sha256": "aa68dcc754c7477cdc3586263d50fd013ac004a0aa90ff2f94079c9a6ffe00d4"
+      },
+      "ticket": "53",
+      "line": 104,
+      "desc": "delete !",
+      "nth": 1,
+      "function": "try_grant",
+      "diff": "--- /Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/apps/desktop/src-tauri/src/write_lease.rs\n+++ /Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutation-workers/run-d13e6649-1b18-4dcc-811e-f4c57eb7aa4a/worker-0/apps/desktop/src-tauri/src/write_lease.rs\n@@ -104 +104 @@\n-        if !queue.grantable(ticket.id) {\n+        if queue.grantable(ticket.id) {\n"
+    },
+    {
+      "id": "20261106T002204Z-18656795",
+      "verdict": "TEST_FAILED",
+      "passed": 51,
+      "failed": 6,
+      "failedTests": [
+        "restore::tests::a_restore_does_not_start_while_any_writer_still_holds_the_workspace",
+        "run_manager::tests::a_queued_command_whose_call_is_cancelled_leaves_the_queue_and_never_runs",
+        "run_manager::tests::a_run_in_an_overlapping_workspace_waits_for_write_ownership_then_takes_the_first_runs_result_as_its_baseline",
+        "write_lease::tests::a_second_writer_in_the_same_workspace_waits_until_the_first_releases",
+        "write_lease::tests::nested_workspaces_and_one_directory_registered_twice_share_one_write_ownership",
+        "write_lease::tests::waiters_are_served_in_order_nobody_overtakes_an_overlapping_waiter_and_one_who_gives_up_leaves"
+      ],
+      "output": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/resume6-53/mutator-write_lease.jsonl.d/20261106T002204Z-18656795.out",
+      "end": {
+        "event": "end",
+        "id": "20261106T002204Z-18656795",
+        "seconds": 38.47541708301287,
+        "rc": 101,
+        "timed_out": false,
+        "output_sha256": "5c74e8315a913a686506cabd0746bc3ec179b6a2eaa77192b349b347db37a66a"
+      },
+      "ticket": "53",
+      "line": 142,
+      "desc": "false -> true",
+      "nth": 1,
+      "function": "drop",
+      "diff": "--- /Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/apps/desktop/src-tauri/src/write_lease.rs\n+++ /Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutation-workers/run-d13e6649-1b18-4dcc-811e-f4c57eb7aa4a/worker-0/apps/desktop/src-tauri/src/write_lease.rs\n@@ -142 +142 @@\n-        self.coordinator.leave(self.id, false);\n+        self.coordinator.leave(self.id, true);\n"
+    },
+    {
+      "id": "20261106T002243Z-8db16166",
+      "verdict": "TEST_FAILED",
+      "passed": 49,
+      "failed": 8,
+      "failedTests": [
+        "restore::tests::a_restore_does_not_start_while_any_writer_still_holds_the_workspace",
+        "restore::tests::missing_restore_material_is_a_conflict_not_a_guess",
+        "restore::tests::one_later_change_holds_the_whole_batch_until_the_user_restores_only_the_clean_items",
+        "write_lease::tests::a_second_writer_in_the_same_workspace_waits_until_the_first_releases",
+        "write_lease::tests::nested_workspaces_and_one_directory_registered_twice_share_one_write_ownership",
+        "write_lease::tests::waiters_are_served_in_order_nobody_overtakes_an_overlapping_waiter_and_one_who_gives_up_leaves",
+        "restore::tests::an_unsaved_buffer_on_a_target_is_asked_about_before_anything_is_written",
+        "run_manager::tests::a_run_in_an_overlapping_workspace_waits_for_write_ownership_then_takes_the_first_runs_result_as_its_baseline"
+      ],
+      "output": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/resume6-53/mutator-write_lease.jsonl.d/20261106T002243Z-8db16166.out",
+      "end": {
+        "event": "end",
+        "id": "20261106T002243Z-8db16166",
+        "seconds": 41.89061062503606,
+        "rc": 101,
+        "timed_out": false,
+        "output_sha256": "3ded347eab5855b8fc4cc96ec4bf8dfd886e491e09f9e8093a66119f22f7a175"
+      },
+      "ticket": "53",
+      "line": 160,
+      "desc": "true -> false",
+      "nth": 1,
+      "function": "drop",
+      "diff": "--- /Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/apps/desktop/src-tauri/src/write_lease.rs\n+++ /Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutation-workers/run-d13e6649-1b18-4dcc-811e-f4c57eb7aa4a/worker-0/apps/desktop/src-tauri/src/write_lease.rs\n@@ -160 +160 @@\n-        self.coordinator.leave(self.id, true);\n+        self.coordinator.leave(self.id, false);\n"
+    }
+  ],
+  "not_started": []
+}

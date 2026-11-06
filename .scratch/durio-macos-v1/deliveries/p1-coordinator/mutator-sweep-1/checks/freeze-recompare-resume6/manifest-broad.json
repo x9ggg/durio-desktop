@@ -1,0 +1,57 @@
+[
+  {
+    "report": "checks/manual-53-resume6/baseline-125-delete_not-1.report.json",
+    "sha256": "d95409170cdfbfd7a585092603c6d8d8a74c54371457cfa2a50af60088970766",
+    "verdict": "KILLED"
+  },
+  {
+    "report": "checks/manual-53-resume6/baseline-232-mul_to_div-1.report.json",
+    "sha256": "e34ba0e37083dae841d5fa7a87c40ea5b818780fe47be61b25ab3a25be8f6a43",
+    "verdict": "KILLED"
+  },
+  {
+    "report": "checks/manual-53-resume6/baseline-293-eq_to_ne-1.report.json",
+    "sha256": "5a77fc07190b8dd7e79d3c3f5d084648d610fa3162fecfb33332db6122f7a852",
+    "verdict": "KILLED"
+  },
+  {
+    "report": "checks/manual-53-resume6/batches-253-1_to_0-1.report.json",
+    "sha256": "bbbe83965b8c94acd5d188af84f0d7882f3123cea6d5e6e532d1e37ea783a751",
+    "verdict": "KILLED"
+  },
+  {
+    "report": "checks/manual-53-resume6/batches-319-0_to_1-1.report.json",
+    "sha256": "038c0e1be16ad7ba2d3cce119b6f7e94842745e0d78174289ff9909831f78ea1",
+    "verdict": "KILLED"
+  },
+  {
+    "report": "checks/manual-53-resume6/batches-52-eq_to_ne-1.report.json",
+    "sha256": "cc2bc5fd40372ba6204f2ac6150dd5226da76340c06c6bc68598c009d8f0b7ce",
+    "verdict": "KILLED"
+  },
+  {
+    "report": "checks/manual-53-resume6/blob_store-126-ne_to_eq-1.report.json",
+    "sha256": "6c9fc628bfd322098bc4e984645771e463df94ae3934e375fbb541bf9bba37ff",
+    "verdict": "KILLED"
+  },
+  {
+    "report": "checks/manual-53-resume6/run_manager-2362-0_to_1-1.report.json",
+    "sha256": "ac681cb434963f73507d1d0b3df8446799dfd987065728824ebbbe70c1a25a84",
+    "verdict": "KILLED"
+  },
+  {
+    "report": "checks/manual-53-resume6/write_lease-160-true_to_false-1.report.json",
+    "sha256": "fec7d19413329783c1976e47dba004eec66904e4d8f9a1b5a7a178f23f81ef00",
+    "verdict": "KILLED"
+  },
+  {
+    "report": "checks/manual-53-resume6/write_lease-39-or_to_and-1.report.json",
+    "sha256": "074796c4985728727c2f5e8a380d877b7b62140d2edf8db05fa33244081564c6",
+    "verdict": "KILLED"
+  },
+  {
+    "report": "checks/manual-53-resume6/write_lease-94-1_to_0-1.report.json",
+    "sha256": "56093e136c2108cf6897706e500ba63dc53bb21253f4252904a95b51ad9e85bf",
+    "verdict": "KILLED"
+  }
+]

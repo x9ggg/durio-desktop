@@ -1,0 +1,2 @@
+$ node scripts/agent-checks/documents.mjs
+{"status":"SKIP","checked":[],"failed":[],"excluded":[".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/summary/resume-6/64-safety-preflight.md",".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/summary/resume-6/README.md",".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/summary/resume-6/baseline-progress-2.md",".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/summary/resume-6/log.md"]}

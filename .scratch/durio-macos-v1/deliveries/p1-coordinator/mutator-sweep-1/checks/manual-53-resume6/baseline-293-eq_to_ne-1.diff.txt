@@ -1,0 +1,13 @@
+diff --git a/apps/desktop/src-tauri/src/baseline.rs b/apps/desktop/src-tauri/src/baseline.rs
+index 18e65f37..4a225287 100644
+--- a/apps/desktop/src-tauri/src/baseline.rs
++++ b/apps/desktop/src-tauri/src/baseline.rs
+@@ -290,7 +290,7 @@ fn same_version(before: &Metadata, after: Option<&Metadata>) -> bool {
+     after.is_some_and(|after| {
+         (before.dev(), before.ino(), before.size()) == (after.dev(), after.ino(), after.size())
+             && (before.mtime(), before.mtime_nsec()) == (after.mtime(), after.mtime_nsec())
+-            && (before.ctime(), before.ctime_nsec()) == (after.ctime(), after.ctime_nsec())
++            && (before.ctime(), before.ctime_nsec()) != (after.ctime(), after.ctime_nsec())
+     })
+ }
+ 
