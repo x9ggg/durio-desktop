@@ -88,10 +88,17 @@ export function usageRows(
     const partial = snapshot?.[field];
     return partial === null || partial === undefined ? NOT_RETURNED : `${partial}（部分）`;
   };
-  let source = '服务商未返回 usage';
-  if (finalReport) source = `最终 usage · 来源：${finalReport.source}`;
-  else if (snapshot) source = `最终用量未知 · 已知部分值来自累计快照 ${snapshot.source}`;
-  return { source, rows: COUNTS.map(([label, field]) => [label, value(field)]), late: lateLine(usage.late) };
+  return {
+    source: usageSource(usage),
+    rows: COUNTS.map(([label, field]) => [label, value(field)]),
+    late: lateLine(usage.late),
+  };
+}
+
+function usageSource({ finalReport, snapshot }: AttemptUsage): string {
+  if (finalReport) return `最终 usage · 来源：${finalReport.source}`;
+  if (snapshot) return `最终用量未知 · 已知部分值来自累计快照 ${snapshot.source}`;
+  return '服务商未返回 usage';
 }
 
 /** 首个终止事件之后才到的 usage（票 71）：单列为未采用，原值与来源照录，不进入上面的各字段。 */
