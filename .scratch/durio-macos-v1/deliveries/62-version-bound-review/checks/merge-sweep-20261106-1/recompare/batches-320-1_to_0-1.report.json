@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "verdict": "KILLED",
+  "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+  "baseline": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-fix-62-sweep/Durio-desktop/.scratch/durio-macos-v1/deliveries/62-version-bound-review/sweep-fix-2026-11-06/checks/remaining-manual/baseline/receipt.json",
+    "sha256": "467c1e10274f505ba6bc04e585aecd6284fea4b5a4e38bfed6f0d053b87858da"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-fix-62-sweep/Durio-desktop/.scratch/durio-macos-v1/deliveries/62-version-bound-review/sweep-fix-2026-11-06/checks/remaining-manual/batches-320-1_to_0-1/receipt.json",
+    "sha256": "535a2740b20904774aabcfbd36e6efc8a276a4723b21c4285fd7528dddee4674"
+  },
+  "actualChanges": [
+    "apps/desktop/src-tauri/src/store/batches.rs"
+  ],
+  "failureContains": [
+    "called `Result::unwrap()` on an `Err` value: \"读取审阅记录失败：Conversion error from type Text at index: 1, expected value at li"
+  ],
+  "killedBy": [
+    "restore::tests::an_unconfirmed_result_cannot_be_restored"
+  ]
+}

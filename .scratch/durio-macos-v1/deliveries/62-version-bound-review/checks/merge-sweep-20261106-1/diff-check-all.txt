@@ -1,0 +1,57 @@
+.scratch/durio-macos-v1/deliveries/53-change-batch-baseline/checks/merge-sweep-20261106-1/diff-check-all.txt:3: trailing whitespace.
+++ 
+.scratch/durio-macos-v1/deliveries/53-change-batch-baseline/checks/merge-sweep-20261106-1/diff-check-all.txt:5: trailing whitespace.
+++ 
+.scratch/durio-macos-v1/deliveries/53-change-batch-baseline/checks/merge-sweep-20261106-1/diff-check-all.txt:27: trailing whitespace.
+++ 
+.scratch/durio-macos-v1/deliveries/53-change-batch-baseline/checks/merge-sweep-20261106-1/diff-check-all.txt:49: trailing whitespace.
+++baseline | 8.50 9.23 12.86 | 3s | t":"PASS","out":"/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/manual-platform-pty-resume10/baseline"} 
+.scratch/durio-macos-v1/deliveries/53-change-batch-baseline/checks/merge-sweep-20261106-1/diff-check-all.txt:51: trailing whitespace.
+++macos-555-lt_to_le-1 | 8.50 9.23 12.86 | 3s | ut":"/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/manual-platform-pty-resume10/macos-555-lt_to_le-1"} 
+.scratch/durio-macos-v1/deliveries/53-change-batch-baseline/checks/merge-sweep-20261106-1/diff-check-all.txt:54: trailing whitespace.
+++ 
+.scratch/durio-macos-v1/deliveries/53-change-batch-baseline/checks/merge-sweep-20261106-1/diff-check-all.txt:57: trailing whitespace.
+++baseline | 7.34 13.29 16.05 | 1s | ":"PASS","out":"/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/restored-event-stream-resume9/baseline"} 
+.scratch/durio-macos-v1/deliveries/53-change-batch-baseline/checks/merge-sweep-20261106-1/diff-check-all.txt:60: trailing whitespace.
+++baseline | 62.58 25.41 18.51 | 3s | :"PASS","out":"/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/restored-platform-pty-resume10/baseline"} 
+.scratch/durio-macos-v1/deliveries/53-change-batch-baseline/checks/merge-sweep-20261106-1/diff-check-all.txt:70: trailing whitespace.
+++baseline | 10.93 16.61 17.53 | 22s | ict":"PASS","out":"/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/retry-event-stream-resume9/baseline"} 
+.scratch/durio-macos-v1/deliveries/53-change-batch-baseline/checks/merge-sweep-20261106-1/diff-check-all.txt:72: trailing whitespace.
+++run_manager-331-lt_to_le-1 | 9.10 15.82 17.23 | 22s | "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/retry-event-stream-resume9/run_manager-331-lt_to_le-1"} 
+.scratch/durio-macos-v1/deliveries/53-change-batch-baseline/checks/merge-sweep-20261106-1/diff-check-all.txt:74: trailing whitespace.
+++run_manager-342-ne_to_eq-1 | 9.92 15.47 17.06 | 22s | "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/retry-event-stream-resume9/run_manager-342-ne_to_eq-1"} 
+.scratch/durio-macos-v1/deliveries/53-change-batch-baseline/checks/merge-sweep-20261106-1/diff-check-all.txt:76: trailing whitespace.
+++run_manager-363-delete_not-1 | 11.06 15.36 16.98 | 23s | Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/retry-event-stream-resume9/run_manager-363-delete_not-1"} 
+.scratch/durio-macos-v1/deliveries/53-change-batch-baseline/checks/merge-sweep-20261106-1/diff-check-all.txt:81: trailing whitespace.
+++ 
+.scratch/durio-macos-v1/deliveries/53-change-batch-baseline/checks/merge-sweep-20261106-1/diff-check-all.txt:83: trailing whitespace.
+++ 
+.scratch/durio-macos-v1/deliveries/53-change-batch-baseline/checks/merge-sweep-20261106-1/targeted/stdout.txt:59: new blank line at EOF.
+.scratch/durio-macos-v1/deliveries/53-change-batch-baseline/sweep-fix-20261106/checks/baseline-corrected/stdout.txt:7: new blank line at EOF.
+.scratch/durio-macos-v1/deliveries/53-change-batch-baseline/sweep-fix-20261106/checks/coverage-tests/stdout.txt:7: new blank line at EOF.
+.scratch/durio-macos-v1/deliveries/53-change-batch-baseline/sweep-fix-20261106/checks/ctime-or/stdout.txt:25: new blank line at EOF.
+.scratch/durio-macos-v1/deliveries/53-change-batch-baseline/sweep-fix-20261106/checks/exact-limit-ge/stdout.txt:24: new blank line at EOF.
+.scratch/durio-macos-v1/deliveries/53-change-batch-baseline/sweep-fix-20261106/checks/final/baseline/stdout.txt:7: new blank line at EOF.
+.scratch/durio-macos-v1/deliveries/53-change-batch-baseline/sweep-fix-20261106/checks/final/coverage-tests/stdout.txt:7: new blank line at EOF.
+.scratch/durio-macos-v1/deliveries/53-change-batch-baseline/sweep-fix-20261106/checks/final/ctime-or/stdout.txt:25: new blank line at EOF.
+.scratch/durio-macos-v1/deliveries/53-change-batch-baseline/sweep-fix-20261106/checks/final/exact-limit-ge/stdout.txt:24: new blank line at EOF.
+.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/manual-pure-group-resume11.log:1: trailing whitespace.
++baseline | 13.87 12.82 14.34 | 4s | ict":"PASS","out":"/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/manual-pure-group-resume11/baseline"} 
+.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/manual-pure-group-resume11.log:2: trailing whitespace.
++group-126-or_to_and-1 | 14.76 13.02 14.41 | 4s | out":"/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/manual-pure-group-resume11/group-126-or_to_and-1"} 
+.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/manual-pure-group-resume11/baseline/stdout.txt:22: new blank line at EOF.
+.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/manual-pure-group-resume11/group-126-or_to_and-1/stdout.txt:74: new blank line at EOF.
+.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/restored-pure-desktop-resume11.log:1: trailing whitespace.
++baseline | 9.36 12.26 13.92 | 1s | :"PASS","out":"/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/restored-pure-desktop-resume11/baseline"} 
+.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/restored-pure-desktop-resume11/baseline/stdout.txt:12: new blank line at EOF.
+.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/restored-pure-group-resume11.log:1: trailing whitespace.
++baseline | 9.32 12.47 14.04 | 1s | t":"PASS","out":"/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/restored-pure-group-resume11/baseline"} 
+.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/restored-pure-group-resume11/baseline/stdout.txt:22: new blank line at EOF.
+.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/restored-pure-lib-resume11.log:1: trailing whitespace.
++baseline | 10.90 12.74 14.12 | 0s | ict":"PASS","out":"/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/restored-pure-lib-resume11/baseline"} 
+.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/restored-pure-lib-resume11/baseline/stdout.txt:7: new blank line at EOF.
+.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/resume11-pure/mutator-group.jsonl.d/20261106T013703Z-a8e527ed.out:5: new blank line at EOF.
+.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/resume11-pure/mutator-store-terminals.jsonl.d/20261106T013820Z-fec11d46.out:5: new blank line at EOF.
+.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/resume11-pure/mutator-store-terminals.jsonl.d/20261106T013940Z-074b7fc1.out:5: new blank line at EOF.
+.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/resume11-pure/mutator-supervisor-allowed.jsonl.d/20261106T014008Z-030f8ade.out:5: new blank line at EOF.
+.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/resume11-pure/mutator-supervisor-lib.jsonl.d/20261106T013808Z-6402c503.out:5: new blank line at EOF.

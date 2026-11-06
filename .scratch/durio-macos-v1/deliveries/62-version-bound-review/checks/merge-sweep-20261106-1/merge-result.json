@@ -1,0 +1,69 @@
+{
+  "time": "2026-11-06T02:11:30.226002+00:00",
+  "mergeCommit": "4ee7f211ebee855148cc58f3837cde3e26753ff1",
+  "parents": [
+    "0a43a894be4edf75da21fdf42e015e924ad848da",
+    "2f77766b76b659c6124ac7ab4b141c4e683e441c"
+  ],
+  "checkedStagedTree": "22beae8f366e4a76aec3763f0149c607781ca295",
+  "actualCommitTree": "22beae8f366e4a76aec3763f0149c607781ca295",
+  "matches": true,
+  "normalHookPass": true,
+  "rawHook": "pre-commit.txt",
+  "rawHookSha256": "68c71f8835558aacdf37e7fe80a0c1f614c62d15cda1fc7229d39cc461430d4c",
+  "requiredTestsAllPassed": [
+    "review::tests::an_acceptance_requires_one_file_or_a_nonempty_batch",
+    "review::tests::a_five_mib_text_still_has_an_inline_diff_but_one_more_byte_does_not",
+    "run_manager::tests::a_write_batch_accepts_a_file_of_exactly_fifty_million_bytes",
+    "run_manager::tests::a_write_batch_rejects_a_same_size_edit_with_its_mtime_restored",
+    "run_manager::tests::what_a_command_left_on_disk_becomes_its_batch_result_and_is_reviewed_by_version",
+    "run_manager::tests::a_batch_result_is_recorded_before_the_next_overlapping_writer_takes_ownership",
+    "gateway::tests::terminate_kills_only_a_group_that_ignores_terminate"
+  ],
+  "rustResultLines": [
+    "test result: ok. 716 passed; 0 failed; 16 ignored; 0 measured; 0 filtered out; finished in 103.14s",
+    "test result: ok. 32 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.15s",
+    "test result: ok. 3 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.03s",
+    "test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s",
+    "test result: ok. 0 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+    "test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s",
+    "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s",
+    "test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.23s",
+    "test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.32s",
+    "test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+    "test result: ok. 11 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.25s",
+    "test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+    "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+    "test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.37s",
+    "test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.08s",
+    "test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+    "test result: ok. 28 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.75s",
+    "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+    "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+    "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s"
+  ],
+  "desktopFrontend": "320 passed",
+  "gatewayFrontend": "48 passed",
+  "scriptFixtures": "106 passed",
+  "environment": {
+    "CARGO_TARGET_DIR": "/Users/nineofour/.codex/worktrees/durio-p1-fix-62-sweep/Durio-desktop/target",
+    "CARGO_INCREMENTAL": "0",
+    "CARGO_BUILD_JOBS": "1",
+    "RUST_TEST_THREADS": "4"
+  },
+  "all354InputPathsPreserved": true,
+  "postHookSourceMatchesTargeted": true,
+  "ticketState": "open",
+  "ticketDocumentUnchanged": true,
+  "protectedBlobs": {
+    ".scratch/durio-macos-v1/README.md": "2403e8f3b2ebc128e75011c486cd62aa049cb3fe",
+    ".scratch/durio-macos-v1/SYNC.md": "615cbda17e2d28d27bdeee02e53dab82af409b6d",
+    ".scratch/durio-macos-v1/map.md": "57f63231e3d3a32c6884b54ad93e25b3a7dfa092",
+    ".scratch/durio-macos-v1/issues/62-version-bound-review.md": "b977ad15b6bf7d2960de7cca70fccc3a058bd9b1"
+  },
+  "noFakeCoauthor": true,
+  "noMigrationProtocolChange": true,
+  "orphanFinalCandidates": 0,
+  "cleanupSignalsSent": [],
+  "naturalExitPid": 8380
+}
