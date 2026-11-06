@@ -1,0 +1,137 @@
+{
+  "candidate": "85defb3ad6492353170bc7bbddfbba4379a80fb9",
+  "rust_compiles": 0,
+  "runtime_tests": 0,
+  "python_AST": "PASS",
+  "rust_syntax": [
+    {
+      "file": "apps/desktop/src-tauri/src/run_manager.rs",
+      "kind": "fixture",
+      "syntax_error_nodes": 0
+    },
+    {
+      "file": "apps/desktop/src-tauri/src/run_manager/files.rs",
+      "kind": "fixture",
+      "syntax_error_nodes": 0
+    },
+    {
+      "file": "apps/desktop/src-tauri/src/turn_context.rs",
+      "kind": "fixture",
+      "syntax_error_nodes": 0
+    },
+    {
+      "id": "m01-run_manager-151",
+      "kind": "mutant-text-only",
+      "syntax_error_nodes": 0
+    },
+    {
+      "id": "m02-files-54",
+      "kind": "mutant-text-only",
+      "syntax_error_nodes": 0
+    },
+    {
+      "id": "m03-files-56",
+      "kind": "mutant-text-only",
+      "syntax_error_nodes": 0
+    },
+    {
+      "id": "m04-files-56",
+      "kind": "mutant-text-only",
+      "syntax_error_nodes": 0
+    },
+    {
+      "id": "m05-files-56",
+      "kind": "mutant-text-only",
+      "syntax_error_nodes": 0
+    },
+    {
+      "id": "m06-files-56",
+      "kind": "mutant-text-only",
+      "syntax_error_nodes": 0
+    },
+    {
+      "id": "m07-files-57",
+      "kind": "mutant-text-only",
+      "syntax_error_nodes": 0
+    },
+    {
+      "id": "m08-files-62",
+      "kind": "mutant-text-only",
+      "syntax_error_nodes": 0
+    },
+    {
+      "id": "m09-files-63",
+      "kind": "mutant-text-only",
+      "syntax_error_nodes": 0
+    },
+    {
+      "id": "m10-files-102",
+      "kind": "mutant-text-only",
+      "syntax_error_nodes": 0
+    },
+    {
+      "id": "m11-turn_context-281",
+      "kind": "mutant-text-only",
+      "syntax_error_nodes": 0
+    }
+  ],
+  "root_product_hashes": "PASS",
+  "worker_hashes": "PASS",
+  "original_function_bytes_unchanged": [
+    {
+      "file": "apps/desktop/src-tauri/src/run_manager.rs",
+      "candidate_sha256": "563e010552881f4e09f2d5b18be1167c114eb037441a953cd213b4757a5fae73",
+      "fixture_sha256": "beb1633ca7dd6ae5f1d08e83bdfeeb7c3083e03c68c31bee4fe6244d1053269a",
+      "existing_function_count": 151,
+      "existing_function_bytes_unchanged": true
+    },
+    {
+      "file": "apps/desktop/src-tauri/src/run_manager/files.rs",
+      "candidate_sha256": "14e602cb377ee94159cb57bd709f48849683a3c66d52dbf415147c2eb338dfb9",
+      "fixture_sha256": "befcbfe4e6a87fcccb281ed149ce8979edaa18a1a7b0da446939616b2730dbaf",
+      "existing_function_count": 19,
+      "existing_function_bytes_unchanged": true
+    }
+  ],
+  "plans": {
+    "ranges": {
+      "expectedTests": [
+        "run_manager::sweep_memory_ranges::one_sequence_is_a_number_and_a_range_keeps_both_ends"
+      ],
+      "same_baseline_mutant": true,
+      "exact_filter": true
+    },
+    "refused": {
+      "expectedTests": [
+        "run_manager::files::sweep_memory_files::only_a_file_call_with_a_finished_previous_step_accepts_the_next_number"
+      ],
+      "same_baseline_mutant": true,
+      "exact_filter": true
+    },
+    "accepted": {
+      "expectedTests": [
+        "run_manager::files::sweep_memory_files::accepted_steps_keep_their_number_kind_and_completion_boundary"
+      ],
+      "same_baseline_mutant": true,
+      "exact_filter": true
+    },
+    "busy": {
+      "expectedTests": [
+        "run_manager::files::sweep_memory_files::finishing_one_writer_keeps_the_other_writers_busy_and_announces_the_remaining_paths"
+      ],
+      "same_baseline_mutant": true,
+      "exact_filter": true
+    },
+    "blob": {
+      "expectedTests": [
+        "turn_context::tests::an_instruction_file_over_the_limit_is_cut_at_a_character_boundary_and_marked_truncated"
+      ],
+      "same_baseline_mutant": true,
+      "exact_filter": true
+    }
+  },
+  "pure_memory_apply_check_exit_code": 0,
+  "ordinary_pilot_applied": false,
+  "wrapper_runtime_proof": "NOT_RUN",
+  "target_mutator_target_touched": false
+}

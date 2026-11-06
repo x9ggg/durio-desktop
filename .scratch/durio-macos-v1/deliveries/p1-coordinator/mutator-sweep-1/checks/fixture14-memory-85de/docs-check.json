@@ -1,0 +1,9 @@
+{
+  "argv": [
+    "pnpm",
+    "docs:check"
+  ],
+  "exit_code": 0,
+  "scope": "automatically selected changed files; delivery archive excluded; no maintained documents changed",
+  "rust_runs": 0
+}

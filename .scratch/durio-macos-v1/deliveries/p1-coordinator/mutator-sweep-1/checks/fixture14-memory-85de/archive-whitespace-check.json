@@ -1,0 +1,23 @@
+{
+  "first_argv": [
+    "git",
+    "diff",
+    "--cached",
+    "--check"
+  ],
+  "first_exit_code": 2,
+  "first_reason": "archived unified-diff context blank lines are literal space-prefixed lines; preserve patch bytes",
+  "followup_argv": [
+    "git",
+    "diff",
+    "--cached",
+    "--check",
+    "--",
+    ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/fixture14-memory-85de",
+    ":(exclude)**/*.diff"
+  ],
+  "followup_exit_code": 0,
+  "followup_stdout": "",
+  "followup_stderr": "",
+  "patch_bytes_unchanged": true
+}
