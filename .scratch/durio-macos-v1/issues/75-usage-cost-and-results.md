@@ -4,7 +4,7 @@ ID: 75
 Type: task
 Status: ready-for-agent
 State: open
-Resolution: reopened（稳定服务身份串价缺陷修复中，待独立整合核对）
+Resolution: reopened（稳定服务身份修复已交付，待独立整合核对）
 Assignee: Codex fix75_service_prices（codex/p1-fix-75-service-prices）
 Blocked by: 68, 71
 Parent: 47
@@ -12,7 +12,7 @@ Stage: P1
 GitHub: none
 GitHub last known: not-created
 Sync: pending（同步原关闭记录、稳定服务身份缺陷、重开及本轮交付）
-Updated: 2026-11-06（稳定服务身份修复，待最终完整 hook 与独立整合核对）
+Updated: 2026-11-06（稳定服务身份修复，完整 hook 已通过，待独立整合核对）
 
 父规格：[47：P1 创建并运行](47-p1-create-and-run.md)。沿用其已确认范围、领域契约、验证规则与授权边界；编号为本地编号。
 
@@ -228,3 +228,5 @@ TDD 偏差：Run 的新增列及旧 revision 回填先于专门迁移 RED 实施
 按协调者授权，最终检查前本树 FF 到 `8c9e81a00f19a1c167088d0aaafa78875e9c81a0`，继承就绪/PID 夹具修复，不重复计为本票实施。FF 前完整备份源文件/记录与索引，票文本三方合回双方 comments 和 open 状态，其余本票文件/索引字节保留；见交付的 `pre-int-backup.json`、`post-int-ff.json`。最终完整 hook 待串行窗口，未在失败后无变更自动重跑。
 
 第二次完整 hook 的 Desktop 775/0/18 通过，继承平台测试出现环境会话 `EPERM`；原 `pre-commit-2.txt` 保留，由 64 独立修复并整合。按协调者授权，本树再次安全 FF 到固定 `53d57777a195e6f1924ca6bcd086ab0056dea18e`，本次零重叠，639 个受保护文件和索引 blob 原字节不变（`post-int64-ff.json`）。继承修复不算本票实现，正常完整 hook 使用原测试范围与 4/0/2 新窗口；票仍保持 open。
+
+第三次正常完整 hook 全 PASS，代码提交 `468f1a29a1667c57f0f1e4e71e8070a0f50805d9`：Rust 904 passed/0 failed/22 ignored（Desktop 775/0/18），Desktop/Gateway/脚本 Node 用例 326/48/106 均过，协议/格式/文档/类型/Clippy 全过。提交 tree `686882163f161c0ee3837f35572495e9ed1ec368` 精确等于检查前固定索引；38 个源文件与提交 blob 核对一致，原始输出和输入绑定见 `service-identity-fix/checks/pre-commit-3.txt`、`fullhook-result-3.json`、`fullhook-input-3-bound.json`。普通 git commit 使用项目正常 hook，没有 evidence runner 包裹；原失败记录与 TDD 偏差保留。只本地交付，未触碰默认数据、GUI、真实模型或真实 Keychain；等待独立 merger 核对后再决定关闭。

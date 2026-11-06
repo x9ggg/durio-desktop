@@ -1,6 +1,6 @@
 # 75：价格作用范围使用稳定服务身份
 
-分支 `codex/p1-fix-75-service-prices`，初始基线 `5f48b50fc7c59b00c722a27407930c65f76bc388`。最终完整检查前按协调者授权 FF 吸收 `8c9e81a00f19a1c167088d0aaafa78875e9c81a0` 的既有就绪/停止修复，继承内容不算本票实施。本票保持 open，交独立 merger 整合核对；只本地实现、检查与提交。
+分支 `codex/p1-fix-75-service-prices`，初始基线 `5f48b50fc7c59b00c722a27407930c65f76bc388`。按协调者授权，先后 FF 吸收 `8c9e81a00f19a1c167088d0aaafa78875e9c81a0` 和固定 `53d57777a195e6f1924ca6bcd086ab0056dea18e` 的既有修复，继承内容不算本票实施。正常完整 hook 已通过，代码提交 `468f1a29a1667c57f0f1e4e71e8070a0f50805d9`。本票保持 open，交独立 merger 整合核对；只本地实现、检查与提交。
 
 ## 变更与旧数据
 
@@ -35,7 +35,7 @@
 
 8 个 Rust 手工变异全部 KILLED，见 `checks/rust-mutation-summary.json` 及对应 `manual-*.report.json`/原始回执：身份门禁、SQL 按名称编号/唯一约束、旧 Run 回填、历史读取、价格返回及 Run 受理/持久列的身份丢失。每体固定 300s，先正常 baseline，普通依赖与 `CARGO_TARGET_DIR=<本树>/target` 共用，单个串行运行；所有失效均 `TEST_FAILED`，无编译失败、超时或信号。SQL/字段赋值没有自动变异点，因此复用 mutator 扫描并手工施加；没有运行危险 fork 的变异器范围。2 个 Binding 变异只用 `say hello`：先获得历史、正常 `Fx::shutdown(self)`，再确认没有 ToolCall/Terminal 并断言身份；失败不触发 fixture 的异常清理路径。全部源码哈希恢复并 touch，自有 PPID=1 孤儿为 0（`checks/own-orphans-after-mutations.json`），未发送清理信号。
 
-最终 hook 与提交身份将在同一交付中追加实际结果。完整行动日志见 [LOG.md](LOG.md)。
+最终 hook、输入绑定及代码提交身份见 `checks/fullhook-result-3.json`，完整行动日志见 [LOG.md](LOG.md)。
 
 ## 完整 hook 的夹具修正与整合基线
 
@@ -49,6 +49,10 @@ P1 票 70 的启用路径冻结 Run 的服务/地址/模型/协议：`run_manage
 
 真实门禁 `a_revision_saved_while_a_run_is_in_flight_is_used_by_later_runs_and_not_by_that_run` 在首次完整 hook 中明确 PASS：旧 Run 两次仍发原 `fake-model`/原地址，新 Run 才用 `fake-model-2`/新地址；停用、撤权和删除门禁亦 PASS（原日志约 1002–1006 行）。本轮跨层用例另验证各 Run/重试的稳定 ID。这里只说明已启用的 P1 路径，不声明 Relay 会替任意外部/未来路由猜配身份。
 
-第二次正常完整 hook（`checks/pre-commit-2.txt`）：Desktop 775 passed/0 failed/18 ignored，六个旧库夹具及本票全过；前序平台目标通过，停在继承的 `crates/platform/tests/session_members.rs::the_callers_session_lists_the_caller_as_a_positive_process`，查询 Codex 继承会话时返回 `EPERM`。该测试/实现均从 `8c9e81a0` 继承，75 未改动；原件保留并交所属修复，未跳过或盲重试。当前尚无本票提交，完整 hook 待协调者给出继承修复和新窗口。
+第二次正常完整 hook（`checks/pre-commit-2.txt`）：Desktop 775 passed/0 failed/18 ignored，六个旧库夹具及本票全过；前序平台目标通过，停在继承的 `crates/platform/tests/session_members.rs::the_callers_session_lists_the_caller_as_a_positive_process`，查询 Codex 继承会话时返回 `EPERM`。该测试/实现均从 `8c9e81a0` 继承，75 未改动；原件保留并交所属修复，未跳过或盲重试。当次没有产生本票提交。
 
 随后协调者交回已独立整合的 64 修复，本树按授权 FF 到固定 `53d57777a195e6f1924ca6bcd086ab0056dea18e`。本次 237 个 incoming 路径零重叠；639 个受保护文件及对应索引 blob 逐项未变，完整备份在 `/private/tmp/durio75-before-int64-gke_sqoe`，核对见 `checks/post-int64-ff.json`。平台修复为继承内容，不计本票实现。第三次正常完整 hook 使用原范围、`RUST_TEST_THREADS=4 CARGO_INCREMENTAL=0 CARGO_BUILD_JOBS=2`，不重跑仍适用的指标或变异。
+
+第三次正常完整 hook 全部通过：协议、格式、文档、类型、Clippy、Desktop 326、Gateway 48、脚本夹具 106；完整 Rust 904 passed/0 failed/22 ignored，其中 Desktop 775/0/18。`checks/pre-commit-3.txt` 保留完整原始输出和成功提交尾部，`checks/fullhook-result-3.json` 记录 SHA256 与退出状态。原本失败的会话成员测试此次明确通过，真实 Keychain/手工原生探针仍沿用既有 ignored 边界。
+
+代码提交 `468f1a29a1667c57f0f1e4e71e8070a0f50805d9` 的 tree 为 `686882163f161c0ee3837f35572495e9ed1ec368`，精确等于启动前固定索引；`checks/fullhook-input-3-bound.json` 绑定 38 个源文件 SHA，结束后与工作文件及提交 blob 逐项一致。提交通过原生 `.githooks/pre-commit` 执行，没有用 `check:evidence` 包裹 git commit。外层自然退出 0；只读 PPID=1/cwd 核对为 0，未发送清理信号。后续文档提交仅归档该轮记录并更新本票交付，不改变产品源码或测试。
