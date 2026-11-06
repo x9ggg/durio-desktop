@@ -1,0 +1,18 @@
+{
+  "mergeCommit": "f31fa8b90eb6637b6dc452e303a8b9e9bc6890cf",
+  "parents": [
+    "e0fa445bd12d3aaf8b54512d2687606a57f7e8d5",
+    "062ea4c00eab7b55fedb7de1b7aa0282866a8a88"
+  ],
+  "tree": "c69bef4dcecd7c9d424070ccc26ef72c9cf9ce86",
+  "status": "clean",
+  "startedAt": "2026-11-06T13:39:41.870764+00:00",
+  "finishedAt": "2026-11-06T13:39:42.435667+00:00",
+  "hookStatus": "SKIP",
+  "hookChecks": "no maintained content to check",
+  "checkedDocuments": 0,
+  "excludedDocuments": 2,
+  "stdoutSha256": "96f448da0c0938982aeaf49bfe98e0fd1ae38801963fb643486d8333e8197947",
+  "stderrSha256": "d6ea79933abdfd81338956bb73e0e2a6434aa8ef5ead6e6fc753e7052a9ca3fe",
+  "runtimeTestsRunByMerger": 0
+}

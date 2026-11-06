@@ -1,0 +1,15 @@
+{
+  "base": "e0fa445bd12d3aaf8b54512d2687606a57f7e8d5",
+  "source": "062ea4c00eab7b55fedb7de1b7aa0282866a8a88",
+  "candidateBranch": "codex/p1-merge-context-turn-evidence",
+  "oldBranchRetained": "codex/p1-merge-sweep-pilot",
+  "oldRef": "71b52b948c84cbb06d8adf51d2bf6d02aae034fb",
+  "indexTree": "c69bef4dcecd7c9d424070ccc26ef72c9cf9ce86",
+  "matchesIndependentExpectedTree": true,
+  "stagedAdditions": 134,
+  "allStagedPathsAreArchiveOnly": true,
+  "unstagedAndUntracked": [],
+  "hookPath": ".githooks",
+  "expectedHook": "SKIP; no maintained content to check",
+  "runtimeTestsRunByMerger": 0
+}

@@ -1,0 +1,11 @@
+{
+  "checkedAt": "2026-11-06T13:40:45.646242+00:00",
+  "integrationBranch": "codex/p1-remaining",
+  "integrationHead": "e0fa445bd12d3aaf8b54512d2687606a57f7e8d5",
+  "integrationStatus": "clean",
+  "mergeCommit": "f31fa8b90eb6637b6dc452e303a8b9e9bc6890cf",
+  "candidateBranch": "codex/p1-merge-context-turn-evidence",
+  "oldBranchRetained": "codex/p1-merge-sweep-pilot",
+  "oldRef": "71b52b948c84cbb06d8adf51d2bf6d02aae034fb",
+  "nextAction": "Normal archive documentation commit, then recheck integration head/clean and ff-only the candidate. No tests executed."
+}
