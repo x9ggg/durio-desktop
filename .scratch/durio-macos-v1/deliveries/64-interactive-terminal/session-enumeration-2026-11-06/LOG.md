@@ -16,3 +16,6 @@
 - 最终旧49点：37实际测试失败、9存活、3E0609编译INVALID；两个新增正PID过滤点另有实际失败。风险抽样标准比较13个有效KILLED，另保留1个INCOMPLETE。读取每个失败的捕获段复核命中目标行为；3个编译错误与原信号无效记录均未当K。
 - 运行6项公开平台测试的llvm-cov，PASS；保存LCOV。crapper改动函数list_pids为CC4、94.4%、CRAP4.0，相关session_members CRAP7.0。dryer阈值0.8仅剩两组未改既有重复；消除本轮控制会话夹具重复。
 - 将四类最初夹具字节版本与旧回执输入SHA核对后归档；旧sweep五份回执15份原始产物哈希核对一致。记录完整源码恢复SHA、69次原始／标准运行及13个有效比较。仅保留ESRCH存活的实际安全缺口，不向未知或可能复用PID发信号。
+
+- 正常本地提交 `dea92606a714015561c2ea230957da99335e366a` 经 pre-commit `pnpm check` PASS（Rust847 passed／0 failed／19 ignored），未绕过hook。暂存树与提交树同为 `a3436a3d01bc6ac211bfa77b89214bc7d665b3c6`，原始完整输出与SHA、开始结束时间均存入commit-binding。提交后逐文件比对当前源码、源码绑定与commit内容完全相同。
+- 最终只读PPID1/cwd审计在本树及worker范围为0存活；没有清理信号。只补交门禁原始记录、源码／进程核对与归档清单，不重复已适用的检查；保留工作树供独立merger，未推送或合并主线。

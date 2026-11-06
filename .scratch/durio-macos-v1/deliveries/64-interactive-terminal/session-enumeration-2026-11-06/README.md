@@ -71,6 +71,8 @@ mutator 使用共享本树暖 `target`、`CARGO_INCREMENTAL=0`、`--no-coverage 
 
 ## 提交门禁与范围
 
-最终正常 pre-commit `pnpm check` 及暂存树／提交绑定见 `checks/commit-binding.json`（由提交完成后补入）。原始门禁输出独立保留，失败也保留；不重复已适用的确定性检查。
+代码提交 `dea92606a714015561c2ea230957da99335e366a` 的正常 pre-commit `pnpm check` PASS；Rust 汇总 847 passed、0 failed、19 ignored（ignored 不算通过）。暂存树与提交树同为 `a3436a3d01bc6ac211bfa77b89214bc7d665b3c6`，见 [commit-binding.json](checks/commit-binding.json) 和 [原始完整输出](checks/pre-commit-code.txt)。[提交源码核对](checks/commit-source-match.json) 确认全部受影响源码与该提交一致；后续仅补交归档与记录，复用这次确定性门禁，不重复全量检查。
+
+[最终只读进程审计](checks/final-process-audit.json) 未发现本树或其 worker 路径下存活的 PPID 1 进程，没有发清理信号。完整归档的 [SHA 清单](checks/bundle-manifest.json) 可由 `scripts/verify-bundle.py` 复核。
 
 没有迁移、协议类型或共享接口变更。未运行原生 GUI、真实模型、真实 Keychain、签名或 TCC 操作，未访问默认宿主数据，未处理遗留 durio-probe 或其他进程。当前明确剩余的是 ESRCH 分支安全覆盖与上述限定存活范围；本次不宣称整票或 P1 通过。
