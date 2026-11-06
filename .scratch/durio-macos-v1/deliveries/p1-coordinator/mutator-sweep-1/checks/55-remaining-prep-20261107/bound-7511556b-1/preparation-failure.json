@@ -1,0 +1,11 @@
+{
+  "state": "STATIC_PREPARATION_FAILED",
+  "exit_code": 1,
+  "reason": "prepare.py treated full-binding.links resolved destinations as raw readlink bytes; the source uses valid relative pnpm links",
+  "first_error": "AssertionError: ('frozen link drift', 'apps/desktop/node_modules/@durio/protocol')",
+  "source_runtime_drift_demonstrated": false,
+  "runtime_clone_created": false,
+  "cargo_rustc_rustfmt_fixture_run": false,
+  "shared_target_accessed": false,
+  "retained": "Partial source snapshot, fixture diff and single-point map remain unchanged; corrected preparation uses a new bound/worker/runtime directory."
+}

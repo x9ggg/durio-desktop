@@ -1,0 +1,40 @@
+{
+  "state": "STATIC_CHECKS_PASS_NOT_RUNTIME_EVIDENCE",
+  "source_pin": "7511556b0ad9dca8beea66c043e0fa7a6c8e6989",
+  "bound": "/Users/nineofour/.codex/worktrees/durio-p1-55-remaining-measurement/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/bound-7511556b-3",
+  "source_files": 293,
+  "syntax_parsed_changed_rust": [
+    "apps/desktop/src-tauri/src/run_manager.rs",
+    "apps/desktop/src-tauri/src/run_manager/tests.rs",
+    "apps/desktop/src-tauri/src/run_manager/tests/measurement55.rs",
+    "apps/desktop/src-tauri/src/supervisor.rs",
+    "apps/desktop/src-tauri/src/write_lease.rs"
+  ],
+  "single_point_roundtrips": [
+    {
+      "point": "a66",
+      "in_memory_byte_roundtrip": true,
+      "syntax_only": true,
+      "fixture_or_compiler_run": false
+    },
+    {
+      "point": "a79",
+      "in_memory_byte_roundtrip": true,
+      "syntax_only": true,
+      "fixture_or_compiler_run": false
+    },
+    {
+      "point": "p01",
+      "in_memory_byte_roundtrip": true,
+      "syntax_only": true,
+      "fixture_or_compiler_run": false
+    }
+  ],
+  "exact_case_plans": 6,
+  "execution_refusal_exit": 125,
+  "execution_refusal_stdout": "measurement55_execution_refused: static preparation is not root authorization or a sole Rust lease\n",
+  "rust_typechecked": false,
+  "cargo_rustc_rustfmt_fixture_run": false,
+  "shared_target_accessed": false,
+  "runtime_authorized": false
+}

@@ -1,0 +1,12 @@
+{
+  "argv": [
+    "/Users/nineofour/.codex/worktrees/durio-p1-55-remaining-measurement/Durio-desktop/.metrics/measurement55/runtime-7511556b-2/apps/desktop/sidecars/node/bin/node",
+    "--version"
+  ],
+  "exit_code": 0,
+  "stdout": "v26.13.0\n",
+  "stderr": "",
+  "sha256": "533bd644c5ae0e0ea3a80e433aad16b817447ccba1e1eea701875eac80cb75d4",
+  "environment": "cleared, private tool HOME/TMPDIR; no fixture",
+  "rust_run": false
+}
