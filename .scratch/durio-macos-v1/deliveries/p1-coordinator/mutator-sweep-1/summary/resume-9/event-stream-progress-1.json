@@ -1,0 +1,335 @@
+{
+  "raw": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/resume9-56/mutator-event-stream.txt",
+  "raw_sha256": "f732461393a636e20c022f4617cfa2b2d252cbdca3fa7b018d2e008fd5f9038c",
+  "head": "da603fd430ee0b8ee621cf4d5686e0837fa27875",
+  "product_candidate": "1122a57c",
+  "file": "apps/desktop/src-tauri/src/run_manager.rs",
+  "tickets": [
+    "56"
+  ],
+  "selected_count": 21,
+  "baseline": {
+    "id": "20261106T010626Z-b0202e9c",
+    "verdict": "PASS",
+    "passed": 1,
+    "failed": 0,
+    "failedTests": [],
+    "output": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/resume9-56/mutator-event-stream.jsonl.d/20261106T010626Z-b0202e9c.out",
+    "end": {
+      "event": "end",
+      "id": "20261106T010626Z-b0202e9c",
+      "seconds": 0.6586935409577563,
+      "rc": 0,
+      "timed_out": false,
+      "output_sha256": "fa73010e0e624a59baf642bd09a27545a3bab1150b734220468869818bba5a69"
+    }
+  },
+  "batch_finished": false,
+  "blocked": false,
+  "runs": [
+    {
+      "id": "20261106T010628Z-0a3ac1e2",
+      "verdict": "TEST_FAILED",
+      "passed": 0,
+      "failed": 1,
+      "failedTests": [
+        "run_manager::tests::replay::an_event_stream_acks_only_its_contiguous_prefix_and_lists_what_is_still_missing"
+      ],
+      "output": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/resume9-56/mutator-event-stream.jsonl.d/20261106T010628Z-0a3ac1e2.out",
+      "end": {
+        "event": "end",
+        "id": "20261106T010628Z-0a3ac1e2",
+        "seconds": 23.526485834037885,
+        "rc": 101,
+        "timed_out": false,
+        "output_sha256": "4393fe03a7385abb6e710762fbd26840f6493cd9b94630a4e91ca2835429970c"
+      },
+      "ticket": "56",
+      "line": 321,
+      "desc": "1 -> 0",
+      "nth": 1,
+      "function": "new",
+      "diff": "--- /Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/apps/desktop/src-tauri/src/run_manager.rs\n+++ /Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutation-workers/run-d920d214-0df8-4477-b400-462e75c5e655/worker-0/apps/desktop/src-tauri/src/run_manager.rs\n@@ -321 +321 @@\n-            next: 1,\n+            next: 0,\n"
+    },
+    {
+      "id": "20261106T010652Z-cfb0f6bd",
+      "verdict": "TEST_FAILED",
+      "passed": 0,
+      "failed": 1,
+      "failedTests": [
+        "run_manager::tests::replay::an_event_stream_acks_only_its_contiguous_prefix_and_lists_what_is_still_missing"
+      ],
+      "output": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/resume9-56/mutator-event-stream.jsonl.d/20261106T010652Z-cfb0f6bd.out",
+      "end": {
+        "event": "end",
+        "id": "20261106T010652Z-cfb0f6bd",
+        "seconds": 26.883377540973015,
+        "rc": 101,
+        "timed_out": false,
+        "output_sha256": "6360e80f6f84dc27201a30393de0d024ba35882fb8c8c3ec30d38563fe37ac1d"
+      },
+      "ticket": "56",
+      "line": 323,
+      "desc": "false -> true",
+      "nth": 1,
+      "function": "new",
+      "diff": "--- /Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/apps/desktop/src-tauri/src/run_manager.rs\n+++ /Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutation-workers/run-d920d214-0df8-4477-b400-462e75c5e655/worker-0/apps/desktop/src-tauri/src/run_manager.rs\n@@ -323 +323 @@\n-            acks_stopped: false,\n+            acks_stopped: true,\n"
+    },
+    {
+      "id": "20261106T010719Z-8a503ffb",
+      "verdict": "INVALID_TIMEOUT",
+      "passed": 0,
+      "failed": 0,
+      "failedTests": [],
+      "output": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/resume9-56/mutator-event-stream.jsonl.d/20261106T010719Z-8a503ffb.out",
+      "end": {
+        "event": "end",
+        "id": "20261106T010719Z-8a503ffb",
+        "seconds": 40.49292312504258,
+        "rc": 101,
+        "timed_out": true,
+        "output_sha256": "f98784cf341178681fc26331d3ca62c6b5a221657cf66f2df8775f55c5471c2d"
+      },
+      "ticket": "56",
+      "line": 331,
+      "desc": "< -> <=",
+      "nth": 1,
+      "function": "receive",
+      "diff": "--- /Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/apps/desktop/src-tauri/src/run_manager.rs\n+++ /Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutation-workers/run-d920d214-0df8-4477-b400-462e75c5e655/worker-0/apps/desktop/src-tauri/src/run_manager.rs\n@@ -331 +331 @@\n-        if seq < self.next {\n+        if seq <= self.next {\n"
+    },
+    {
+      "id": "20261106T010759Z-025d89fa",
+      "verdict": "INVALID_TIMEOUT",
+      "passed": 0,
+      "failed": 0,
+      "failedTests": [],
+      "output": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/resume9-56/mutator-event-stream.jsonl.d/20261106T010759Z-025d89fa.out",
+      "end": {
+        "event": "end",
+        "id": "20261106T010759Z-025d89fa",
+        "seconds": 40.449675749987364,
+        "rc": 101,
+        "timed_out": true,
+        "output_sha256": "f98784cf341178681fc26331d3ca62c6b5a221657cf66f2df8775f55c5471c2d"
+      },
+      "ticket": "56",
+      "line": 342,
+      "desc": "!= -> ==",
+      "nth": 1,
+      "function": "skip_missing",
+      "diff": "--- /Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/apps/desktop/src-tauri/src/run_manager.rs\n+++ /Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutation-workers/run-d920d214-0df8-4477-b400-462e75c5e655/worker-0/apps/desktop/src-tauri/src/run_manager.rs\n@@ -342 +342 @@\n-        if self.next != missing {\n+        if self.next == missing {\n"
+    },
+    {
+      "id": "20261106T010840Z-ac2ad37e",
+      "verdict": "TEST_FAILED",
+      "passed": 0,
+      "failed": 1,
+      "failedTests": [
+        "run_manager::tests::replay::an_event_stream_acks_only_its_contiguous_prefix_and_lists_what_is_still_missing"
+      ],
+      "output": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/resume9-56/mutator-event-stream.jsonl.d/20261106T010840Z-ac2ad37e.out",
+      "end": {
+        "event": "end",
+        "id": "20261106T010840Z-ac2ad37e",
+        "seconds": 24.546500666998327,
+        "rc": 101,
+        "timed_out": false,
+        "output_sha256": "97f03167e4ca727c4be11ed1bbce11236e4994ed4c3206f65978d7e034a33ab2"
+      },
+      "ticket": "56",
+      "line": 347,
+      "desc": "true -> false",
+      "nth": 1,
+      "function": "skip_missing",
+      "diff": "--- /Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/apps/desktop/src-tauri/src/run_manager.rs\n+++ /Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutation-workers/run-d920d214-0df8-4477-b400-462e75c5e655/worker-0/apps/desktop/src-tauri/src/run_manager.rs\n@@ -347 +347 @@\n-        self.acks_stopped = true;\n+        self.acks_stopped = false;\n"
+    },
+    {
+      "id": "20261106T010904Z-78ac37e4",
+      "verdict": "TEST_FAILED",
+      "passed": 0,
+      "failed": 1,
+      "failedTests": [
+        "run_manager::tests::replay::an_event_stream_acks_only_its_contiguous_prefix_and_lists_what_is_still_missing"
+      ],
+      "output": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/resume9-56/mutator-event-stream.jsonl.d/20261106T010904Z-78ac37e4.out",
+      "end": {
+        "event": "end",
+        "id": "20261106T010904Z-78ac37e4",
+        "seconds": 21.253730416996405,
+        "rc": 101,
+        "timed_out": false,
+        "output_sha256": "e516bb2d746977283338a1b0993f0976dea17363a213e27e972e3110f43bc7b6"
+      },
+      "ticket": "56",
+      "line": 349,
+      "desc": "- -> +",
+      "nth": 1,
+      "function": "skip_missing",
+      "diff": "--- /Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/apps/desktop/src-tauri/src/run_manager.rs\n+++ /Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutation-workers/run-d920d214-0df8-4477-b400-462e75c5e655/worker-0/apps/desktop/src-tauri/src/run_manager.rs\n@@ -349 +349 @@\n-        Some((first - 1, ready, self.waiting_for()))\n+        Some((first + 1, ready, self.waiting_for()))\n"
+    },
+    {
+      "id": "20261106T010926Z-04200ae6",
+      "verdict": "TEST_FAILED",
+      "passed": 0,
+      "failed": 1,
+      "failedTests": [
+        "run_manager::tests::replay::an_event_stream_acks_only_its_contiguous_prefix_and_lists_what_is_still_missing"
+      ],
+      "output": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/resume9-56/mutator-event-stream.jsonl.d/20261106T010926Z-04200ae6.out",
+      "end": {
+        "event": "end",
+        "id": "20261106T010926Z-04200ae6",
+        "seconds": 21.257580583915114,
+        "rc": 101,
+        "timed_out": false,
+        "output_sha256": "11fe9ba96db3bea989e5605e5e07e0fd95a23b88926918d3c9f4412c38d6da1e"
+      },
+      "ticket": "56",
+      "line": 349,
+      "desc": "1 -> 0",
+      "nth": 1,
+      "function": "skip_missing",
+      "diff": "--- /Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/apps/desktop/src-tauri/src/run_manager.rs\n+++ /Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutation-workers/run-d920d214-0df8-4477-b400-462e75c5e655/worker-0/apps/desktop/src-tauri/src/run_manager.rs\n@@ -349 +349 @@\n-        Some((first - 1, ready, self.waiting_for()))\n+        Some((first - 0, ready, self.waiting_for()))\n"
+    },
+    {
+      "id": "20261106T010947Z-52edd019",
+      "verdict": "TEST_FAILED",
+      "passed": 0,
+      "failed": 1,
+      "failedTests": [
+        "run_manager::tests::replay::an_event_stream_acks_only_its_contiguous_prefix_and_lists_what_is_still_missing"
+      ],
+      "output": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/resume9-56/mutator-event-stream.jsonl.d/20261106T010947Z-52edd019.out",
+      "end": {
+        "event": "end",
+        "id": "20261106T010947Z-52edd019",
+        "seconds": 27.070561542059295,
+        "rc": 101,
+        "timed_out": false,
+        "output_sha256": "8af61d3ce944f0111f39c6e6beeacc6c65d57e84095df86f72ba6ac82865d47b"
+      },
+      "ticket": "56",
+      "line": 356,
+      "desc": "1 -> 0",
+      "nth": 1,
+      "function": "release",
+      "diff": "--- /Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/apps/desktop/src-tauri/src/run_manager.rs\n+++ /Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutation-workers/run-d920d214-0df8-4477-b400-462e75c5e655/worker-0/apps/desktop/src-tauri/src/run_manager.rs\n@@ -356 +356 @@\n-            self.next += 1;\n+            self.next += 0;\n"
+    },
+    {
+      "id": "20261106T011014Z-69d2b84e",
+      "verdict": "INVALID_TIMEOUT",
+      "passed": 0,
+      "failed": 0,
+      "failedTests": [],
+      "output": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/resume9-56/mutator-event-stream.jsonl.d/20261106T011014Z-69d2b84e.out",
+      "end": {
+        "event": "end",
+        "id": "20261106T011014Z-69d2b84e",
+        "seconds": 40.29864141601138,
+        "rc": 101,
+        "timed_out": true,
+        "output_sha256": "f98784cf341178681fc26331d3ca62c6b5a221657cf66f2df8775f55c5471c2d"
+      },
+      "ticket": "56",
+      "line": 363,
+      "desc": "delete !",
+      "nth": 1,
+      "function": "waiting_for",
+      "diff": "--- /Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/apps/desktop/src-tauri/src/run_manager.rs\n+++ /Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutation-workers/run-d920d214-0df8-4477-b400-462e75c5e655/worker-0/apps/desktop/src-tauri/src/run_manager.rs\n@@ -363 +363 @@\n-        (!self.held.is_empty()).then_some(self.next)\n+        (self.held.is_empty()).then_some(self.next)\n"
+    },
+    {
+      "id": "20261106T011054Z-e62f19ad",
+      "verdict": "RUNNING",
+      "passed": 0,
+      "failed": 0,
+      "failedTests": [],
+      "output": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/resume9-56/mutator-event-stream.jsonl.d/20261106T011054Z-e62f19ad.out",
+      "end": null,
+      "ticket": "56",
+      "line": 371,
+      "desc": "> -> >=",
+      "nth": 1,
+      "function": "missing",
+      "diff": "--- /Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/apps/desktop/src-tauri/src/run_manager.rs\n+++ /Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutation-workers/run-d920d214-0df8-4477-b400-462e75c5e655/worker-0/apps/desktop/src-tauri/src/run_manager.rs\n@@ -371 +371 @@\n-            if seq > from {\n+            if seq >= from {\n"
+    }
+  ],
+  "not_started": [
+    {
+      "ticket": "56",
+      "line": 372,
+      "desc": "- -> +",
+      "nth": 1,
+      "function": "missing"
+    },
+    {
+      "ticket": "56",
+      "line": 372,
+      "desc": "1 -> 0",
+      "nth": 1,
+      "function": "missing"
+    },
+    {
+      "ticket": "56",
+      "line": 374,
+      "desc": "+ -> -",
+      "nth": 1,
+      "function": "missing"
+    },
+    {
+      "ticket": "56",
+      "line": 374,
+      "desc": "1 -> 0",
+      "nth": 1,
+      "function": "missing"
+    },
+    {
+      "ticket": "56",
+      "line": 380,
+      "desc": "true -> false",
+      "nth": 1,
+      "function": "stop_acks"
+    },
+    {
+      "ticket": "56",
+      "line": 384,
+      "desc": "delete !",
+      "nth": 1,
+      "function": "acked"
+    },
+    {
+      "ticket": "56",
+      "line": 384,
+      "desc": "&& -> ||",
+      "nth": 1,
+      "function": "acked"
+    },
+    {
+      "ticket": "56",
+      "line": 384,
+      "desc": "> -> >=",
+      "nth": 1,
+      "function": "acked"
+    },
+    {
+      "ticket": "56",
+      "line": 384,
+      "desc": "1 -> 0",
+      "nth": 1,
+      "function": "acked"
+    },
+    {
+      "ticket": "56",
+      "line": 384,
+      "desc": "- -> +",
+      "nth": 1,
+      "function": "acked"
+    },
+    {
+      "ticket": "56",
+      "line": 384,
+      "desc": "1 -> 0",
+      "nth": 2,
+      "function": "acked"
+    }
+  ]
+}

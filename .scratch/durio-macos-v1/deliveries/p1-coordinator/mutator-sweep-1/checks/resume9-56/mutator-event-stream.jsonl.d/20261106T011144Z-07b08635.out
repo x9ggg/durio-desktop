@@ -1,0 +1,21 @@
+
+running 1 test
+run_manager::tests::replay::an_event_stream_acks_only_its_contiguous_prefix_and_lists_what_is_still_missing --- FAILED
+
+failures:
+
+---- run_manager::tests::replay::an_event_stream_acks_only_its_contiguous_prefix_and_lists_what_is_still_missing stdout ----
+
+thread 'run_manager::tests::replay::an_event_stream_acks_only_its_contiguous_prefix_and_lists_what_is_still_missing' (460888188) panicked at apps/desktop/src-tauri/src/run_manager/tests/replay.rs:609:5:
+assertion `left == right` failed
+  left: [(3, 4), (6, 7)]
+ right: [(3, 3), (6, 6)]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    run_manager::tests::replay::an_event_stream_acks_only_its_contiguous_prefix_and_lists_what_is_still_missing
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 718 filtered out; finished in 0.00s
+
+error: test failed, to rerun pass `-p durio-desktop --bin durio-desktop`
