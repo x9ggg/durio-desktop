@@ -133,3 +133,5 @@ README 限制里「停止后暂停记录保持到 Run 结束、界面仍显示�
 组长真实退出与整组收束继续分别记录；不能观察、身份不明或仍有成员时保留 Pending／Workspace 占用。进程组外 `setsid` 的范围限制保留；本次未做原生界面、真实模型、Keychain、默认应用数据、签名或 TCC 操作。未推送、未合主线、未写 GitHub；本票保持 open，等待协调者整合核对，不以本次合并宣告接受或关闭。
 
 - 2026-11-06：修复 `8187b0ac` 在 `b97881e5` 合入，集成证据 `ded0cc42`。权限拒绝时保留未决；自有组长退出状态与组收束分开确认，真正尝试过的强杀单独记录。Merger 核对原 RED、10 份手工 compare、原生 zombie 2/2、监督器真实 exit 1/1 及合并 hook（desktop 701/16 ignored）。未变异产品的已知误报已修复；仍需按修正口径补全尚未有效执行的 `run_manager.rs` 等归属位点，保持 open。详见[合并结果](../deliveries/59-revoke-and-stop-tree/repair-2026-11-06/checks/merge-1/RESULT.md)。
+
+- 2026-11-06：票 62 在含 `ded0cc42` 平台修复的完整 hook 中新增一次实际失败：`gateway::tests::terminate_kills_only_a_group_that_ignores_terminate` 应得到 `(OnTerminate, AfterKill)`，实际为 `(OnTerminate, Unconfirmed(PermissionDenied))`。监督器分支已用保留组长身份的最终只读核对；Gateway 的 `terminate` 在 `stop_group` 后直接映射 Unconfirmed。该处可能缺少相同核对，须以有终止条件的夹具或确定性观测验证；不能把真实权限不确定改报成功。首个失败原始材料在票 62 独立树 `deliveries/62-version-bound-review/sweep-fix-2026-11-06/checks/code-hook-attempt1.txt`。
