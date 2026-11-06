@@ -1,0 +1,21 @@
+{
+  "allPaths": {
+    "exit": 2,
+    "output": "diff-check-all.txt",
+    "note": "历史原始日志/patch的空白诊断原样保留，不格式化归档"
+  },
+  "productAndMaintainedPaths": {
+    "argv": [
+      "git",
+      "diff",
+      "--cached",
+      "--check",
+      "--",
+      ".",
+      ":(exclude).scratch/**"
+    ],
+    "exit": 0,
+    "stdout": "",
+    "stderr": ""
+  }
+}

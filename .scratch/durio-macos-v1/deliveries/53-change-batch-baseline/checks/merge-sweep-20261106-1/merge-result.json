@@ -1,0 +1,22 @@
+{
+  "finishedAt": "2026-11-06T01:54:39.702344+00:00",
+  "commitExit": 0,
+  "teeExit": 0,
+  "mergeCommit": "a4fd975e1f166245455a6f92a804861f8b02dcc7",
+  "tree": "8801ef742f25cd7e7b6a48f81d921ca7b1fe019c",
+  "expectedStagedTree": "8801ef742f25cd7e7b6a48f81d921ca7b1fe019c",
+  "treeMatches": true,
+  "parents": [
+    "2cd6b804ac0e5952f20c2bbf5f0c417e934c0f3e",
+    "ce9b7fcb4c67d29f9a2abe9935ef225fd44b1710"
+  ],
+  "parentsMatch": true,
+  "environment": {
+    "CARGO_TARGET_DIR": "/Users/nineofour/.codex/worktrees/durio-p1-fix-53-sweep/Durio-desktop/target",
+    "CARGO_INCREMENTAL": "0",
+    "CARGO_BUILD_JOBS": "1",
+    "RUST_TEST_THREADS": "4"
+  },
+  "rawHookOutput": "pre-commit.txt",
+  "rawHookSha256": "858b8c5ea8356fb6aac06fd2f72a1f706c1afc8fa3b1f0318b4bf560bbf13bea"
+}

@@ -1,0 +1,23 @@
+{
+  "time": "2026-11-06T01:46:40.145109+00:00",
+  "file": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/summary/resume-6/53-site-matrix.json",
+  "sha256": "1f5c6161ed2b65951d718638d66bfa954d26863bef666942865bb32d05ccb288",
+  "sameAsTicketBefore": true,
+  "sameAsIntegrationBefore": true,
+  "topLevelKeys": [
+    "product_candidate",
+    "counts",
+    "rows"
+  ],
+  "siteCount": 46,
+  "siteConclusions": {
+    "TEST_FAILED": 25,
+    "SURVIVED": 2,
+    "INVALID_COMPILE": 1,
+    "TEST_FAILED_UNIT_SCOPE": 1,
+    "LEGACY_KILLED_CONFIRMED_BY_SAMPLE": 4,
+    "LEGACY_KILLED_TAG_ONLY": 12,
+    "EQUIVALENT_DIAGNOSTIC": 1
+  },
+  "caveat": "30 位点有冻结可归属失败（含 write_lease:104 的独立4测scope），12仅旧K工具标签；两个原存活在本票新增对应canonical K，不改冻结矩阵；1等价诊断元数据；1编译无效。104原57测scope仍INVALID_TIMEOUT。"
+}

@@ -1,0 +1,7 @@
+{
+  "selectedRustReport": "/Users/nineofour/.codex/worktrees/durio-p1-fix-53-sweep/Durio-desktop/target/coverage/rust/53-sweep-final/lcov.info",
+  "temporarilyHiddenThenRestored": [
+    "/Users/nineofour/.codex/worktrees/durio-p1-fix-53-sweep/Durio-desktop/target/coverage/rust/53-sweep/lcov.info"
+  ],
+  "reason": "同一源码有历史 LCOV，避免自动合并时用旧行号覆盖本轮覆盖。"
+}

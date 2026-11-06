@@ -1,0 +1,36 @@
+{
+  "frozenProductCandidate": "1d17fb81b577c2037f75a1b58d2f0882b292b362",
+  "matrix": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/summary/resume-6/53-site-matrix.json",
+  "matrixSha256": "1f5c6161ed2b65951d718638d66bfa954d26863bef666942865bb32d05ccb288",
+  "unchangedOwningSources": [
+    {
+      "path": "apps/desktop/src-tauri/src/baseline.rs",
+      "candidateSha256": "f2ab13d522c800191db9ea2dfc8a2e0095551eb28e56d386c0a5b682df890a47",
+      "currentSha256": "f2ab13d522c800191db9ea2dfc8a2e0095551eb28e56d386c0a5b682df890a47",
+      "identical": true
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/write_lease.rs",
+      "candidateSha256": "8970539b5803d486170f4abb274ca3441891096b75f3eabb49c3d244e0964376",
+      "currentSha256": "8970539b5803d486170f4abb274ca3441891096b75f3eabb49c3d244e0964376",
+      "identical": true
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/blob_store.rs",
+      "candidateSha256": "9854640134c60979fdd8680e88bf527b1da6ab57030466ed2c5f5e796d8a1103",
+      "currentSha256": "9854640134c60979fdd8680e88bf527b1da6ab57030466ed2c5f5e796d8a1103",
+      "identical": true
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/store/batches.rs",
+      "candidateSha256": "1910e365d3698d8f9203d10a52ab543de996a40dc3be7c1fa61b2b7ef80192f4",
+      "currentSha256": "1910e365d3698d8f9203d10a52ab543de996a40dc3be7c1fa61b2b7ef80192f4",
+      "identical": true
+    }
+  ],
+  "runManagerDelta": "Only a cfg(test) per-instance after_read hook and the callback that is empty in production; no product comparison changed.",
+  "executionMethod": "mutator --scan for the two source lines, then exactly two sequential manual source mutations and canonical check:evidence comparisons; no repeated 46-site run.",
+  "manualEvidenceTimeoutMs": 180000,
+  "automaticMutatorWorkers": null,
+  "automaticMutatorTimeoutFactor": null
+}

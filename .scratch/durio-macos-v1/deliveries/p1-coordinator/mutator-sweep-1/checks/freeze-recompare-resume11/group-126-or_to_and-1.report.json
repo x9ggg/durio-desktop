@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "verdict": "KILLED",
+  "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+  "baseline": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/manual-pure-group-resume11/baseline/receipt.json",
+    "sha256": "a3ae1a1910e8f12357c82cf0276a10ecd6ffc1a8d1f34cf4edb92510bb866a78"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/manual-pure-group-resume11/group-126-or_to_and-1/receipt.json",
+    "sha256": "5c6e4ffbb40be38a55f12487c837b365ee80e8c56aa61b0110947caf0ecadb75"
+  },
+  "actualChanges": [
+    "crates/platform/src/group.rs"
+  ],
+  "failureContains": [
+    "assertion `left == right` failed: cooperative first"
+  ],
+  "killedBy": [
+    "group::tests::a_member_still_running_when_the_kill_wait_ends_is_reported_not_collected"
+  ]
+}

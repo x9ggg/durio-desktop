@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "verdict": "KILLED",
+  "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+  "baseline": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-fix-53-sweep/Durio-desktop/.scratch/durio-macos-v1/deliveries/53-change-batch-baseline/sweep-fix-20261106/checks/final/baseline/receipt.json",
+    "sha256": "1b80d14f4fc470eacaa941d3976eb5876b1d1aacddbd677ea52d927446bcce57"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-fix-53-sweep/Durio-desktop/.scratch/durio-macos-v1/deliveries/53-change-batch-baseline/sweep-fix-20261106/checks/final/ctime-or/receipt.json",
+    "sha256": "d0e5f49b7a6c499c50e97ee6b466058c73099c82347b1ef889e15a3f444d4567"
+  },
+  "actualChanges": [
+    "apps/desktop/src-tauri/src/baseline.rs"
+  ],
+  "failureContains": [
+    "a ctime-only version change blocks the write batch"
+  ],
+  "killedBy": [
+    "run_manager::tests::a_write_batch_rejects_a_same_size_edit_with_its_mtime_restored"
+  ]
+}

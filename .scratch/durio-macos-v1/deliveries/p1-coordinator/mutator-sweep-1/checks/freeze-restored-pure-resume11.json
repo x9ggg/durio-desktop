@@ -1,0 +1,23 @@
+{
+  "checks": [
+    {
+      "receipt": "checks/restored-pure-group-resume11/baseline/receipt.json",
+      "sha256": "bc6d0808548769ab6f6d1619a2a1b2f4cb67edb669122524b0de4b4ff29a4f32",
+      "verdict": "PASS",
+      "expected_passed": 17
+    },
+    {
+      "receipt": "checks/restored-pure-lib-resume11/baseline/receipt.json",
+      "sha256": "51574f12395f7988bd8b78a6f13b81b5d95239632ed46abcaecfe10a263ac407",
+      "verdict": "PASS",
+      "expected_passed": 2
+    },
+    {
+      "receipt": "checks/restored-pure-desktop-resume11/baseline/receipt.json",
+      "sha256": "9f640d280e4c3feb1ce2f47a75bbb32a1269d6c62158a196310794d61af03359",
+      "verdict": "PASS",
+      "expected_passed": 7
+    }
+  ],
+  "product_git_diff": "empty"
+}

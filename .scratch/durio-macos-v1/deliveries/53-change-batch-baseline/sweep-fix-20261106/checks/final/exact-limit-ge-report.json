@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "verdict": "KILLED",
+  "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+  "baseline": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-fix-53-sweep/Durio-desktop/.scratch/durio-macos-v1/deliveries/53-change-batch-baseline/sweep-fix-20261106/checks/final/baseline/receipt.json",
+    "sha256": "1b80d14f4fc470eacaa941d3976eb5876b1d1aacddbd677ea52d927446bcce57"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-fix-53-sweep/Durio-desktop/.scratch/durio-macos-v1/deliveries/53-change-batch-baseline/sweep-fix-20261106/checks/final/exact-limit-ge/receipt.json",
+    "sha256": "0595c36b32e8764aa152360caf7cff2fbb70402ad1f410aac650c7f231126668"
+  },
+  "actualChanges": [
+    "apps/desktop/src-tauri/src/baseline.rs"
+  ],
+  "failureContains": [
+    "exactly 50,000,000 bytes are protected before the command can write"
+  ],
+  "killedBy": [
+    "run_manager::tests::a_write_batch_accepts_a_file_of_exactly_fifty_million_bytes"
+  ]
+}

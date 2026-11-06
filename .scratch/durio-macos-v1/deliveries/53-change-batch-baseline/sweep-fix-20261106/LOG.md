@@ -1,0 +1,28 @@
+# 票 53：两个存活位点补测记录
+
+- 2026-11-06：从 `bccc84bb1bfa39dea75a6f7f0469e2c77d7e2443` 建立独占 worktree `durio-p1-fix-53-sweep/Durio-desktop`，分支 `codex/p1-fix-53-sweep`，初始工作区干净。
+- 已读取项目约定、票 47／53、票 09／19／10 的相关决议、`ub-mode`、`tdd` 与 implementer 简报；本轮只补两个已冻结存活位点的覆盖。
+- 现有产品比较正确：`file` 用 `> 50_000_000`；`same_version` 要求对象／大小、mtime、ctime 同时一致。不会为补测伪造产品 RED；先取未变异通过基线，再逐个施加坏操作符取有效比较。
+- 选择真实 `RunManager.start_run` → Gateway／Pi → localhost 假上游 → 写前批次入口；50 MB 验证精确内容回读与完整批次；ctime 用每个 RunManager 实例的测试接缝将并发写入放在现有 `after_read` 窗口，并核对实际元数据变化与 blocked／NotStarted／无命令副作用。
+- 复用冻结的 46 位点矩阵和其他适用证据，保留诊断元数据等价、编译无效和原 900 秒超时分类。已知 Gateway 消费者收束回归由独立修复者处理；本票不改相关实现，不用反复重试掩盖失败。
+- 使用本树绝对热 `CARGO_TARGET_DIR=/Users/nineofour/.codex/worktrees/durio-p1-fix-53-sweep/Durio-desktop/target`、`CARGO_INCREMENTAL=0`；mutator 单 worker、timeout-factor 60。不启动原生应用或默认数据区，不用真实模型、凭证、签名或 TCC，不写远端或主线。
+- 首次证据运行误用了 `--lib`；本包只有 binary target，结果为 `COMPILE_ERROR`（`checks/baseline`），不是有效 RED。仅修正命令，原产物保留，继续 `baseline-corrected`。
+- 未变异 `baseline-corrected`：两个真实写前入口用例通过。50 MB 文件使用独立的 `50_000_000` 字节夹具并全量核对 Blob 内容；ctime 夹具验证 dev／inode／size／mtime 相同、ctime 不同。
+- `exact-limit-ge` 与 `ctime-or` 分别因对应批次状态错误产生 `TEST_FAILED`，canonical compare 均为 `KILLED`；失败来自测试捕获的专属 panic，不是编译失败、超时或零命中。基线与变异 argv／inputs／环境／180 秒上限相同。
+- 每次施加变异前先核对源码为原字节，finally 恢复并 touch。`restoration.json` 证明 baseline.rs 的 SHA256 恢复；`input-restoration.json` 进一步核对全部 145 份检查输入 SHA，全部一致。
+- mutator 本轮仅执行目标行扫描（179 一点、293 两点）；只手工施加两个冻结存活操作符，293 的既有 equality 位点不重复。协调者确认扫描加有效手工 compare 足够，不为工具计数额外执行。没有自动 mutator worker，因此本次未运行 60× 超时调度；此前冻结批次的单 worker／60× 原口径仍保留。
+- 覆盖率使用本树热 target，只给 durio-desktop 测试 harness 加 `-C instrument-coverage`；依赖不重新插桩。初次 `cargo rustc --tests` 因多 target 拒绝，另一次误加重复 `--test` 也编译无效，原始输出分别保留在 `coverage-build.*`、`coverage-single-target-build.*`。修正为 `--bin durio-desktop --profile test -- -C instrument-coverage` 后构建成功，先列出恰好两个目标用例，再经 evidence 执行通过；llvm-cov 原始 LCOV 已压缩归档及记录 SHA。
+- crapper：改动入口 `open_batch` CRAP 6.0（94.9%）、`start` 5.0（95.5%），两个新用例各 1.0。报告中其他未改函数在这个有限范围下的低覆盖不当作本票新增回归，也不宣称已证明全文件指标。dryer：两个改动文件无重复候选。
+- 基线后、变异后、覆盖后只读 PPID1／cwd 盘点均无本树可归属遗留，也无参数候选；不可读 cwd 不推断归属。盘点未发送任何手工清理信号，没有手工调用 durio-probe.sh。
+- 已暂存两份代码文件，输入树及各文件 SHA 保存于 `checks/staged-code-tree.json`；正常 `git commit` 的 hook 正在执行，原始输出写入 `checks/pre-commit-code.txt`。
+- 首次正常 hook FAIL，`pre-commit-code.txt` 保存：Desktop 703 passed／2 failed／16 ignored；本票 50 MB 用例停在 Capturing、无基线／无 supervisor／无 trace gap，触发普通 Fx.finished 的 600×25ms 夹具等待上限；另一个失败为未改 prices 用例的临时 AppDataArea 已被占用。没有把二者声称为 Gateway 已知回归，也没有修改 prices／Gateway。
+- 最小修正：提取 finished_with_poll_limit，finished 默认仍 600 次；仅 50 MB 用例用 3,600 次（约 90 秒）给全量并发中的大文件捕获留出余量。产品容量门槛及保护断言没有改变。因检查输入变化，重新在 checks/final 绑定两个目标操作符的基线、比较和恢复证据；不覆盖首轮产物。
+- 修正后的 tests 源码在 `checks/final/baseline` 2/2 PASS；两个坏操作符重新同参比较均 KILLED，恢复后全部 145 份输入 SHA 一致；最终插桩 2/2 PASS，所有原始产物另存 checks/final。
+- 最终 crapper 使用本轮单一 Rust LCOV：临时隐藏旧 LCOV 文件名，工具结束后 finally 原名恢复，避免历史行号被合并。测量依据保存为 checks/final/crapper-inputs.json，原始报告为 crapper-final-only.txt。
+- prices 只读核对：目录来自 tempfile::tempdir；open 同时用于初开与 drop 后立即重开；没有 backtrace 不能确认具体哪次 acquire／持锁者。现有 test-only reacquire 注释说明 fork→exec 窗口可能暂持 fd 锁。未改该票。
+- 按协调者指导，最终正常 hook 显式 RUST_TEST_THREADS=4；这是与首轮默认全并发不同的环境，记录在 checks/final/staged-code-tree.json，首次失败不被覆盖。
+- 最终受影响函数 CRAP：RunManager.open_batch 6.0、RunManager.start 5.0；Fx.finished 1.0、Fx.finished_with_poll_limit 4.0；两个新用例各 1.0。最终 dryer 无重复候选。
+- 最终正常 hook 全部 PASS（RUST_TEST_THREADS=4），Desktop 705 passed／0 failed／16 ignored，其余 workspace 检查通过；代码提交 6f4664c6570866462161c32c2febbf7cec323cd8，树 4ca7d5ef61de74e61a74019bea6b65f3969325b8 与受检暂存树一致。
+- hook 结束后的首次盘点看见一条本树 crates/platform cwd、启动时间在 hook 内的 PPID1 sleep 60；具体来源没有逐父子链证据，未向它发信号，随后自然结束、输出管道关闭。最终盘点本树 cwd／参数候选均 0，所有手工清理信号仍为 0。
+- 交付驱动脚本增加“目标产物存在即停止”的前置检查，防止重跑覆盖历史证据；仅做语法检查，不重跑已通过的产品测试。
+- 票 53 保持 open／原 Assignee；只追加本轮证据、限制与代码提交，不修改 README／SYNC／其他票。其后只提交文档与归档，产品输入保持最终受检版本。

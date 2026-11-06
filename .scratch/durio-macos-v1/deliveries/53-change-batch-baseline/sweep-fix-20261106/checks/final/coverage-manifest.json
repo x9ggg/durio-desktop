@@ -1,0 +1,28 @@
+{
+  "build": [
+    "cargo",
+    "rustc",
+    "-p",
+    "durio-desktop",
+    "--bin",
+    "durio-desktop",
+    "--profile",
+    "test",
+    "--message-format=json",
+    "--",
+    "-C",
+    "instrument-coverage"
+  ],
+  "binary": "/Users/nineofour/.codex/worktrees/durio-p1-fix-53-sweep/Durio-desktop/target/debug/deps/durio_desktop-bfda251ab90fe864",
+  "binarySha256": "2eb2967540a3a4dadb9fa5755f77b476c7f4662e4c3728b1643cf80f6a576d0f",
+  "coverageScope": [
+    "run_manager::tests::a_write_batch_accepts_a_file_of_exactly_fifty_million_bytes",
+    "run_manager::tests::a_write_batch_rejects_a_same_size_edit_with_its_mtime_restored"
+  ],
+  "profiles": [
+    "/Users/nineofour/.codex/worktrees/durio-p1-fix-53-sweep/Durio-desktop/target/coverage/rust/53-sweep-final/profile-79742.profraw"
+  ],
+  "lcov": "target/coverage/rust/53-sweep-final/lcov.info",
+  "lcovSha256": "932b97acbbfcc47480177f9de3102f7b7b39907528f0f548902e205e1a61b781",
+  "note": "只计入两个真实写前入口覆盖；不声称其他消费者已覆盖。"
+}
