@@ -1,0 +1,10 @@
+{
+  "baseline": "ABSOLUTE_NEW_BASELINE_RECEIPT",
+  "mutant": "ABSOLUTE_SINGLE_POINT_RECEIPT",
+  "changedInputs": [
+    "apps/desktop/src-tauri/src/run_manager/files.rs"
+  ],
+  "failureContains": [
+    "61 overlapping next wire step is not accepted while the original read is in flight"
+  ]
+}

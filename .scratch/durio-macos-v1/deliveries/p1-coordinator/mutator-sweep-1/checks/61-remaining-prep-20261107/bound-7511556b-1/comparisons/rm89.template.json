@@ -1,0 +1,10 @@
+{
+  "baseline": "ABSOLUTE_NEW_BASELINE_RECEIPT",
+  "mutant": "ABSOLUTE_SINGLE_POINT_RECEIPT",
+  "changedInputs": [
+    "apps/desktop/src-tauri/src/run_manager.rs"
+  ],
+  "failureContains": [
+    "61 wire Pi receives the recorded output of its actual read"
+  ]
+}

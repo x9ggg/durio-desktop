@@ -1,0 +1,10 @@
+{
+  "baseline": "/Users/nineofour/.codex/worktrees/durio-p1-61-remaining-prep/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/bound-extension-7511556b-1/execution-root-1/F4-two-edit-runs/baseline-1/receipt.json",
+  "mutant": "/Users/nineofour/.codex/worktrees/durio-p1-61-remaining-prep/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/bound-extension-7511556b-1/execution-root-1/F4-two-edit-runs/r39-1/receipt.json",
+  "changedInputs": [
+    "apps/desktop/src-tauri/src/run_manager/files.rs"
+  ],
+  "failureContains": [
+    "61 only the ending Run closes its real waiting file call"
+  ]
+}

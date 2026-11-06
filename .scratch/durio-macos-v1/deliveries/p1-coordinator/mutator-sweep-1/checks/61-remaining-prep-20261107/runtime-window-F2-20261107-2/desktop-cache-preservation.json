@@ -1,0 +1,45 @@
+{
+  "reused_archive": "/Users/nineofour/.codex/worktrees/durio-p1-61-remaining-prep/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/runtime-window-F2-20261107-1/desktop-cache-preservation.json",
+  "preserved": [
+    {
+      "source": "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/deps/durio_desktop-3dc79e5bfb07947a",
+      "existing_backup": "/Users/nineofour/.codex/worktrees/durio-p1-61-remaining-prep/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/runtime-window-F2-20261107-1/desktop-cache-before/debug/deps/durio_desktop-3dc79e5bfb07947a",
+      "sha256": "d6e8bb05c36d426987b5455d31101f4d3c94974b2b5c5f48a4590046d4268703",
+      "bytes": 70488608
+    },
+    {
+      "source": "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/deps/durio_desktop-3dc79e5bfb07947a.d",
+      "existing_backup": "/Users/nineofour/.codex/worktrees/durio-p1-61-remaining-prep/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/runtime-window-F2-20261107-1/desktop-cache-before/debug/deps/durio_desktop-3dc79e5bfb07947a.d",
+      "sha256": "b951aa39618aa28cdd9c89421edc7474c0b620969f729ab110bec05dc671f640",
+      "bytes": 18131
+    },
+    {
+      "source": "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/.fingerprint/durio-desktop-3dc79e5bfb07947a/dep-test-bin-durio-desktop",
+      "existing_backup": "/Users/nineofour/.codex/worktrees/durio-p1-61-remaining-prep/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/runtime-window-F2-20261107-1/desktop-cache-before/debug/.fingerprint/durio-desktop-3dc79e5bfb07947a/dep-test-bin-durio-desktop",
+      "sha256": "fec047b796c399f4be4ae99629a25a2b045f84f62f29bb1c64268171306c1bfa",
+      "bytes": 3668
+    },
+    {
+      "source": "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/.fingerprint/durio-desktop-3dc79e5bfb07947a/test-bin-durio-desktop",
+      "existing_backup": "/Users/nineofour/.codex/worktrees/durio-p1-61-remaining-prep/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/runtime-window-F2-20261107-1/desktop-cache-before/debug/.fingerprint/durio-desktop-3dc79e5bfb07947a/test-bin-durio-desktop",
+      "sha256": "6d1cbe77f382a24a7a2bb625a8536d423977c18896566eee83bbfbe78cc015ab",
+      "bytes": 16
+    },
+    {
+      "source": "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/.fingerprint/durio-desktop-3dc79e5bfb07947a/invoked.timestamp",
+      "existing_backup": "/Users/nineofour/.codex/worktrees/durio-p1-61-remaining-prep/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/runtime-window-F2-20261107-1/desktop-cache-before/debug/.fingerprint/durio-desktop-3dc79e5bfb07947a/invoked.timestamp",
+      "sha256": "5a109e6643e8d3e88642e3f35e85d2a83e639d07523aa6e99166c48178e965c3",
+      "bytes": 48
+    },
+    {
+      "source": "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/.fingerprint/durio-desktop-3dc79e5bfb07947a/test-bin-durio-desktop.json",
+      "existing_backup": "/Users/nineofour/.codex/worktrees/durio-p1-61-remaining-prep/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/runtime-window-F2-20261107-1/desktop-cache-before/debug/.fingerprint/durio-desktop-3dc79e5bfb07947a/test-bin-durio-desktop.json",
+      "sha256": "78a831fe973923733c55a1e548a844e4faf76e5a897f73b664ce9087ee830c4b",
+      "bytes": 2033
+    }
+  ],
+  "fresh_original_and_backup_sha_matches": true,
+  "copied_again": false,
+  "invalidated_only": "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/.fingerprint/durio-desktop-3dc79e5bfb07947a/test-bin-durio-desktop",
+  "other_target_crates_and_objects_untouched": true
+}

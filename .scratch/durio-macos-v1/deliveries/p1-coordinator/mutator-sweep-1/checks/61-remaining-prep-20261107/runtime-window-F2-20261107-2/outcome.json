@@ -1,0 +1,38 @@
+{
+  "state": "VALID_BUSINESS_RED",
+  "source_pin": "7511556b0ad9dca8beea66c043e0fa7a6c8e6989",
+  "worker_head": "229a53008f6554df0dfdcfb5ee80db7832a734e6",
+  "receipt": "/Users/nineofour/.codex/worktrees/durio-p1-61-remaining-prep/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/bound-7511556b-1/execution-root-1/F2-record-failure-terminal/baseline-2/receipt.json",
+  "receipt_sha256": "a98cae67616f20e6405f1e3957363848ed96e843a5ee778023053ba8decc16c2",
+  "audit": "/Users/nineofour/.codex/worktrees/durio-p1-61-remaining-prep/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/bound-7511556b-1/execution-root-1/F2-record-failure-terminal/baseline-2.audit.json",
+  "audit_sha256": "c31a56350a95e780e5176c054e73b0a816191bdebd6f9ac8f3660e580d7352d5",
+  "exact_fqn": "run_manager::tests::measurement_file_remaining::an_unrecordable_real_pi_buffer_gate_finishes_its_undispatched_tool_call",
+  "project_owned_failure_diagnostic": "61 regression unrecordable buffer gate terminates its undispatched ToolCall: [ToolCallView { id: \"01a1b305-f0d9-733b-b66e-441b60c89ba0\", seq: 1, provider_call_id: \"call_synthetic_gated-write|fc_synthetic_1\", model_call_id: \"call_synthetic_gated-write\", tool: \"write\", command: \"write durio-marker.txt\", workspace_root: \"/private/tmp/d61r-i523sptc/.tmpNrbcu0\", executor: \"executionSupervisor\", supervisor_pid: None, grant: None, access: [], proposed_by: \"01a1b305-f0c8-7207-9bf9-d97887ce0c8c\", result_request_id: None, state: Running, stop_requested: false, host_stop: None, process_leader: None, collection: None, user_release: None, requested_at: 1794004873433, ended_at: None, output_bytes: None }]",
+  "observed_tool_state": {
+    "state": "running"
+  },
+  "required_tool_state": "NotStarted",
+  "undispatched": true,
+  "supervisor_pid": null,
+  "execution_events": 0,
+  "disk_unchanged": true,
+  "upstream_requests": 1,
+  "resource_valid": true,
+  "signals_sent": 0,
+  "compiler_artifact": {
+    "executable": "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/deps/durio_desktop-3dc79e5bfb07947a",
+    "sha256": "8337ff6719bff9ac16254e8f245edf42e750581ce68c035c8038cf77cb7c02f1",
+    "fresh": false,
+    "device": 16777230,
+    "inode": 222200673,
+    "bytes": 70667680,
+    "mode": 493,
+    "owner_uid": 501,
+    "manifest_path": "/Users/nineofour/.codex/worktrees/durio-p1-61-remaining-prep/Durio-desktop/target/mutation-workers/61-remaining-7511556b-1/apps/desktop/src-tauri/Cargo.toml",
+    "src_path": "/Users/nineofour/.codex/worktrees/durio-p1-61-remaining-prep/Durio-desktop/target/mutation-workers/61-remaining-7511556b-1/apps/desktop/src-tauri/src/main.rs",
+    "file_identity_unchanged_during_sha": true,
+    "note": "Cargo artifact provenance + exact selected binary resource proof + exclusive target window; mtime is recorded only as a drift check, never cache freshness proof."
+  },
+  "first_invalid_preserved": true,
+  "no_mutant_or_product_fix": true
+}

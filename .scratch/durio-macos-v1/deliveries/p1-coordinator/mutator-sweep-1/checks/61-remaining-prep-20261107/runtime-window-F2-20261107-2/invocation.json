@@ -1,0 +1,29 @@
+{
+  "argv": [
+    "/Users/nineofour/.local/share/uv/tools/mutator/bin/python",
+    "-B",
+    "/Users/nineofour/.codex/worktrees/durio-p1-61-remaining-prep/Durio-desktop/target/mutation-workers/61-remaining-7511556b-1/.measurement-61/execute_one.py",
+    "/Users/nineofour/.codex/worktrees/durio-p1-61-remaining-prep/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/bound-7511556b-1/plans/F2-record-failure-terminal/baseline.json",
+    "/Users/nineofour/.codex/worktrees/durio-p1-61-remaining-prep/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/bound-7511556b-1/execution-root-1/F2-record-failure-terminal/baseline-2"
+  ],
+  "audit_argv": [
+    "/Users/nineofour/.local/share/uv/tools/mutator/bin/python",
+    "-B",
+    "/Users/nineofour/.codex/worktrees/durio-p1-61-remaining-prep/Durio-desktop/target/mutation-workers/61-remaining-7511556b-1/.measurement-61/audit.py",
+    "/Users/nineofour/.codex/worktrees/durio-p1-61-remaining-prep/Durio-desktop/target/mutation-workers/61-remaining-7511556b-1/.measurement-61/binding.json",
+    "run_manager::tests::measurement_file_remaining::an_unrecordable_real_pi_buffer_gate_finishes_its_undispatched_tool_call",
+    "/Users/nineofour/.codex/worktrees/durio-p1-61-remaining-prep/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/bound-7511556b-1/execution-root-1/F2-record-failure-terminal/baseline-2/receipt.json",
+    "baseline",
+    "/Users/nineofour/.codex/worktrees/durio-p1-61-remaining-prep/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/bound-7511556b-1/execution-root-1/F2-record-failure-terminal/baseline-2.audit.json"
+  ],
+  "cwd": "/Users/nineofour/.codex/worktrees/durio-p1-61-remaining-prep/Durio-desktop/target/mutation-workers/61-remaining-7511556b-1",
+  "plan": "/Users/nineofour/.codex/worktrees/durio-p1-61-remaining-prep/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/bound-7511556b-1/plans/F2-record-failure-terminal/baseline.json",
+  "binding_sha256": "00d7248d84a0950bafb1f2c8516bf3478cd2c4cc09cf3f849f46f15e6e8bc4c5",
+  "root_authorization_sha256": "7d6dbd28dd7ca30333fa93a159dcacb9a36e88d696e4a1b32c0770a23b5e892c",
+  "source_pin": "7511556b0ad9dca8beea66c043e0fa7a6c8e6989",
+  "worker_head": "229a53008f6554df0dfdcfb5ee80db7832a734e6",
+  "new_output_only": true,
+  "first_receipt": "/Users/nineofour/.codex/worktrees/durio-p1-61-remaining-prep/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/bound-7511556b-1/execution-root-1/F2-record-failure-terminal/baseline-1/receipt.json",
+  "first_receipt_sha256": "f3e49b4dc38d3cccdc3a5e5cfe0e04da6c035450a2eac9f5d9221933b6fd5cef",
+  "first_audit_sha256": "0dc9a67c34e803f3c3b8362ba17ed530b892b186f9191e129cc7779c128ac7f0"
+}

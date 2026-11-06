@@ -1,0 +1,58 @@
+{
+  "F2-record-failure-terminal": {
+    "fqn": "run_manager::tests::measurement_file_remaining::an_unrecordable_real_pi_buffer_gate_finishes_its_undispatched_tool_call",
+    "points": [],
+    "regression": true,
+    "diagnostic": "61 regression unrecordable buffer gate terminates its undispatched ToolCall",
+    "arrival": "Same real Pi gated-write and synthetic buffer_decision INSERT failure as F2-record-failure.",
+    "finite_end": "Normal release and full resource proof precede the independent NotStarted assertion. A valid failure is retained as RED and stops F2; no product fix is included."
+  },
+  "F2-choice": {
+    "fqn": "run_manager::tests::measurement_file_remaining::a_real_pi_dirty_buffer_gate_keeps_its_originating_run_identity",
+    "points": [
+      "r28"
+    ],
+    "diagnostic": "61 F2 buffer gate belongs to its originating Run before overwrite",
+    "arrival": "Real Pi gated-write, actual Asked or terminal Run; answer the actual Asked.id regardless of its run_id.",
+    "finite_end": "gated-write accepts its actual result; answer all actual pending gates, normal stop then Gateway shutdown on every exit."
+  },
+  "F2-record-failure": {
+    "fqn": "run_manager::tests::measurement_file_remaining::a_real_pi_write_with_an_unrecordable_buffer_gate_stops_only_its_run_without_dispatch",
+    "points": [
+      "r29"
+    ],
+    "diagnostic": "61 F2 gate recording failure stops the originating Run without dispatch",
+    "arrival": "Real Pi gated-write plus synthetic-store BEFORE INSERT buffer_decision failure; no fabricated proposal or tool record.",
+    "finite_end": "Synchronous gate-record error returns a real failed result or stops the original Run; normal stop/shutdown handles either actual terminal path."
+  },
+  "wire-first": {
+    "fqn": "run_manager::tests::measurement_file_remaining::the_first_real_pi_file_step_is_consumed_as_new_work_before_stopping",
+    "points": [
+      "rm52",
+      "rm54"
+    ],
+    "diagnostic": "61 wire first real file step is accepted as new work",
+    "arrival": "Actual Gateway FileOpRequested step0 has entered receive_tool; cfg(test) copies its already computed decision after releasing tools lock.",
+    "finite_end": "Accepted baseline read finishes naturally; consumed rejection is frozen immediately, then normal stop/shutdown. Missing barrier is INVALID."
+  },
+  "wire-second": {
+    "fqn": "run_manager::tests::measurement_file_remaining::the_real_pi_second_edit_step_is_consumed_before_stopping",
+    "points": [
+      "rm53",
+      "r35"
+    ],
+    "diagnostic": "61 wire real second edit step is accepted after its first result",
+    "arrival": "Real Pi edit-unmatched completes step0 read and produces actual step1 abandon; observe receive_tool consumption, not just frame creation.",
+    "finite_end": "Freeze actual acceptance first; normal stop and Gateway shutdown end an ignored second step without a manufactured ToolExecFinished. No completion wait is used as K."
+  },
+  "wire-output": {
+    "fqn": "run_manager::tests::measurement_file_remaining::a_real_pi_read_fetches_its_recorded_output_over_the_gateway_socket",
+    "points": [
+      "rm88",
+      "rm89"
+    ],
+    "diagnostic": "61 wire Pi receives the recorded output of its actual read",
+    "arrival": "Real Pi read-path reads synthetic marker; its actual Operations output fetch uses Gateway ReadToolOutput Unix socket and real persisted step output.",
+    "finite_end": "Finite read-path accepts actual success/error; output refusal triggers actual unreadable-output gap and normal stop. Baseline requires literal marker in model output."
+  }
+}

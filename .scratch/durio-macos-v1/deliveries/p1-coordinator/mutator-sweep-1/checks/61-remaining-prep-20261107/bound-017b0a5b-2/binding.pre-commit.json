@@ -1,0 +1,64 @@
+{
+  "runtime_authorized": false,
+  "rebind_required": false,
+  "worker_head": null,
+  "static_source_pin": "017b0a5b1eb6da79bf5c81d1f42c77198632d477",
+  "worker_path": "/Users/nineofour/.codex/worktrees/durio-p1-61-remaining-prep/Durio-desktop/target/mutation-workers/61-remaining-017b0a5b-2",
+  "receipt_git_owner": "/Users/nineofour/.codex/worktrees/durio-p1-61-remaining-prep/Durio-desktop",
+  "receipt_git_branch": "codex/p1-61-remaining-prep-20261107",
+  "target_dir": "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target",
+  "target_accessed": false,
+  "short_tmp": "/private/tmp/d61r-8a0r53oj",
+  "runtime_root": "/Users/nineofour/.codex/worktrees/durio-p1-61-remaining-prep/Durio-desktop/target/runtime-61-remaining-017b0a5b-2",
+  "source_manifest_sha256": "28115c886c83ee2184b7a5957b099b2f9e73164bb50251c280683638562764aa",
+  "runtime_manifest_sha256": "bd8af03bc9ccbd16f3d363792565ab58fc6b9d62a7784ebaf15722e58bb96c1c",
+  "fixture_sha256": "88eb370c8d671e3146c41943d248a2dabfe97fd33dcf043de47f3cc439997802",
+  "exact_fqn_allowlist": [
+    "run_manager::tests::measurement_file_remaining::an_unrecordable_real_pi_buffer_gate_finishes_its_undispatched_tool_call",
+    "run_manager::tests::measurement_file_remaining::a_real_pi_dirty_buffer_gate_keeps_its_originating_run_identity",
+    "run_manager::tests::measurement_file_remaining::a_real_pi_write_with_an_unrecordable_buffer_gate_stops_only_its_run_without_dispatch",
+    "run_manager::tests::measurement_file_remaining::the_first_real_pi_file_step_is_consumed_as_new_work_before_stopping",
+    "run_manager::tests::measurement_file_remaining::the_real_pi_second_edit_step_is_consumed_before_stopping",
+    "run_manager::tests::measurement_file_remaining::a_real_pi_read_fetches_its_recorded_output_over_the_gateway_socket"
+  ],
+  "case_for_fqn": {
+    "run_manager::tests::measurement_file_remaining::an_unrecordable_real_pi_buffer_gate_finishes_its_undispatched_tool_call": "F2-record-failure-terminal",
+    "run_manager::tests::measurement_file_remaining::a_real_pi_dirty_buffer_gate_keeps_its_originating_run_identity": "F2-choice",
+    "run_manager::tests::measurement_file_remaining::a_real_pi_write_with_an_unrecordable_buffer_gate_stops_only_its_run_without_dispatch": "F2-record-failure",
+    "run_manager::tests::measurement_file_remaining::the_first_real_pi_file_step_is_consumed_as_new_work_before_stopping": "wire-first",
+    "run_manager::tests::measurement_file_remaining::the_real_pi_second_edit_step_is_consumed_before_stopping": "wire-second",
+    "run_manager::tests::measurement_file_remaining::a_real_pi_read_fetches_its_recorded_output_over_the_gateway_socket": "wire-output"
+  },
+  "case_for_point": {
+    "r28": "F2-choice",
+    "r29": "F2-record-failure",
+    "rm52": "wire-first",
+    "rm54": "wire-first",
+    "rm53": "wire-second",
+    "r35": "wire-second",
+    "rm88": "wire-output",
+    "rm89": "wire-output"
+  },
+  "regression_fqn": "run_manager::tests::measurement_file_remaining::an_unrecordable_real_pi_buffer_gate_finishes_its_undispatched_tool_call",
+  "runnable_points": [
+    "r28",
+    "r29",
+    "rm52",
+    "rm54",
+    "rm53",
+    "r35",
+    "rm88",
+    "rm89"
+  ],
+  "root_authorization_path": "/Users/nineofour/.codex/worktrees/durio-p1-61-remaining-prep/Durio-desktop/target/mutation-workers/61-remaining-017b0a5b-2/.measurement-61/root-authorization.json",
+  "source_pin_is_distinct_from_receipt_head": true,
+  "compiler_identity": null,
+  "synthetic_tls_authorized_scope": "This round only: in-memory ephemeral CA/localhost cert and child trust environment; no system trust/Keychain/signing/real model.",
+  "remaining": [
+    "root final committed-tip binding",
+    "root review",
+    "exclusive target window",
+    "compiler identity",
+    "fresh exact baseline and full resource proof"
+  ]
+}

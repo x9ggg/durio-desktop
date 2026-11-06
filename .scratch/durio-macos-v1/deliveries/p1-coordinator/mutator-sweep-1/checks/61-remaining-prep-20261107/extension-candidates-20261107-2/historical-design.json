@@ -1,0 +1,216 @@
+{
+  "source_pin": "e937782121452d7750a5af9603b7a43af37e8bf0",
+  "authority_pin": "a4e346d4a4062e3635d6c511b0fdb0d4bd70158e",
+  "point_count": 16,
+  "groups": [
+    {
+      "id": "F1-serial-edit-conflict",
+      "ledger_ids": [
+        "r30",
+        "r32",
+        "r33",
+        "r34"
+      ],
+      "state": "DESIGN_ONLY_FINITE_PATH_CANDIDATE",
+      "minimality": "同一真实 edit 的成功非last读取与下一写入步骤，能同时区分未记住读取、提前移除调用与错误Run判定；无需整条七工具链或bash。",
+      "scenarios": [
+        {
+          "exact_fqn": "run_manager::tests::files::an_edit_whose_file_changed_after_its_read_is_not_written_and_pi_hears_of_the_conflict",
+          "exists_at_source_pin": true,
+          "test_body_prepared": false,
+          "runtime_authorized": false,
+          "stimulus": "复用 durio-fake:edit-conflict，现有 authorized_seam 只在第二步真正交出前加入 USER_LINE；不插入proposal、不直接调用receive_tool/apply、不改gate.tools。",
+          "facts_before_release": [
+            "真实Pi产生step0 Read(last=false)；记录退出0、输出Blob与实际Gateway frame身份。",
+            "收集第二个真实FileOpRequested与是否登记/交出、磁盘用户行、ToolCall/step原始状态、Pi结果与上游请求数。",
+            "将读取/records等结果保存为Result；不要在资源释放前因业务不符panic。"
+          ],
+          "release_before_assertions_or_rethrow": [
+            "此场景无人工持有FIFO/缓冲/响应；先等真实终态事件与所有Attempt终态。",
+            "catch_unwind仅用来执行正常Fx.shutdown与实际资源审计，随后恢复原panic；行为断言在审计后。"
+          ],
+          "planned_same_target_diagnostic": "61 serial edit keeps the read identity and rejects only the real changed file",
+          "finite_end_reason_and_limit": "r30导致write前“没有先读到”；r32/r33/r34使真实step1得到failed回复。HostSteps在last=true的step1回复后关闭，假上游不匹配时有限HTTP400；不把Fx.finished轮询上限当K。需新基线验证具体状态与无隐藏重试。"
+        }
+      ],
+      "resource_audit_gap": "非last read的ProcessCollection未单独持久到tool_step；要保存真实监督器完成事实/拥有的supervisor PID及其退出证明。业务ToolCall Running必须作为待测事实，不是无条件INVALID。"
+    },
+    {
+      "id": "F2-dirty-buffer",
+      "ledger_ids": [
+        "r28",
+        "r29"
+      ],
+      "state": "DESIGN_ONLY_BASELINE_CONTRACT_TO_CONFIRM",
+      "minimality": "正常选择与必要记录失败是不同分支，不能一个用例替代另一个；两个精确FQN。",
+      "scenarios": [
+        {
+          "exact_fqn": "run_manager::tests::files::a_write_over_an_unsaved_buffer_waits_for_the_users_choice_and_the_file_shows_busy_meanwhile",
+          "exists_at_source_pin": true,
+          "test_body_prepared": false,
+          "runtime_authorized": false,
+          "stimulus": "真实Pi durio-fake:gated-write；合成marker磁盘文件与leave_draft。",
+          "facts_before_release": [
+            "等待Asked或实际Run/gap终态中的先到者，不能只等Asked然后把超时当r28的杀死。",
+            "保存Asked.run_id、files.target、busy、选择前磁盘、是否产生批次/监督器与实际失败详情。"
+          ],
+          "release_before_assertions_or_rethrow": [
+            "无论业务匹配与否，按实际Asked.id回答WriteFirst。",
+            "panic后先遍历本Fx已观察且未答复的Asked，正常answer；再等有限结果、shutdown、审计后恢复panic。"
+          ],
+          "planned_same_target_diagnostic": "61 buffer gate belongs to the originating Run before any overwrite",
+          "finite_end_reason_and_limit": "r28把before_overwrite的run_id从key.0换成key.1，可能Asked关联错或SQLite引用约束失败；两者都须按真实到达分支记录，不以没有Asked超时归K。gated-write接受任何实际工具结果并有限回复。"
+        },
+        {
+          "exact_fqn": "run_manager::tests::measurement_files::a_real_pi_write_with_an_unrecordable_buffer_gate_stops_only_its_run_without_dispatch",
+          "exists_at_source_pin": false,
+          "test_body_prepared": false,
+          "runtime_authorized": false,
+          "stimulus": "复用真实Pi gated-write + leave_draft；只向本Fx合成CoreStore注入BEFORE INSERT ON buffer_decision的fail_gate触发器，诊断injected gate failure。",
+          "facts_before_release": [
+            "保存实际原Run trace_gap、ToolCall注册、step0记录、supervisor_pid/grant、磁盘、批次、上游请求数。",
+            "基线预期原Run gap且未派发；生产代码可能保留持久化Running，必须如实保存。",
+            "r29错误refuse_for_gap作用providerCallId：原Run可能正常收取failed并Completed；不能改产品补终态。"
+          ],
+          "release_before_assertions_or_rethrow": [
+            "该错误发生在登记门控之前，无pending用户选择；若确有Asked则记录意外并正常释放。",
+            "让真实失败/停止路径收尾后正常shutdown，原ToolCall业务状态独立于资源proof。"
+          ],
+          "planned_same_target_diagnostic": "61 gate recording failure is attributed to the originating Run",
+          "finite_end_reason_and_limit": "源路径在Buffers::before_overwrite同步record_decision失败后立即返回Err。真实gated-write接受失败结果；是否在中继关闭前完成第二请求以新基线为准；基线契约待核，不宣称可跑。"
+        }
+      ],
+      "resource_audit_gap": "r29基线本就可能有明确gap的Running记录；需协调者确认按原Run gap/未派发/无supervisor保存，而不是强行要求持久ToolCall终态。"
+    },
+    {
+      "id": "F3-paused-last-read-result",
+      "ledger_ids": [
+        "r40",
+        "r41"
+      ],
+      "state": "DESIGN_ONLY_RELEASE_GUARD_REQUIRED",
+      "minimality": "一个last=true的真实read就能区分暂停极性与错误Run id；无需并行命令或edit。",
+      "scenarios": [
+        {
+          "exact_fqn": "run_manager::tests::files::a_pause_during_a_read_keeps_its_recorded_result_back_until_resumed",
+          "exists_at_source_pin": true,
+          "test_body_prepared": false,
+          "runtime_authorized": false,
+          "stimulus": "复用真实Pi fifo-read；只在合成Workspace创建FIFO。取得非阻塞写端并确认真实cat读取后，先注册可幂等释放句柄，再请求pause，再写FIFO_CONTENT并关闭。",
+          "facts_before_release": [
+            "实际reader到达、FileOpRequested身份、step真实退出0和已保存输出。",
+            "观察Paused边界或“真实后续模型请求/Run终态”中的先到者；r40会提前移除ToolCall，单等until_paused可能永远等不到，不能借其超时杀死。",
+            "在resume前保存真实上游请求数/内容、pause状态和ToolCall退出事实。"
+          ],
+          "release_before_assertions_or_rethrow": [
+            "FIFO释放是独立于业务body的幂等动作：写入已定内容并关闭；panic也先执行它。",
+            "已创建的暂停正常resume（Ended/Rebuild也保存为事实）；随后等终态、Fx.shutdown、资源proof再做断言。",
+            "若在reader到达前失败，正常stop/shutdown，仅INVALID；不对未知进程发信号。"
+          ],
+          "planned_same_target_diagnostic": "61 recorded read result remains with the host until the real Run resumes",
+          "finite_end_reason_and_limit": "基线是FIFO释放后cat有限自然退出；r40/r41在暂停中提前交还，Pi收到结果后会发第二个真实请求/完成。先观察该可见事件再resume，避免等待一个被变异破坏的Paused标志。r40在未暂停结果上可永久等待，故禁止改用普通未暂停读。"
+        }
+      ],
+      "resource_audit_gap": "现有FifoWriter.finish只在正常分支调用；未实现panic-safe独立release guard前不能运行。"
+    },
+    {
+      "id": "F4-waiting-file-calls-run-isolation",
+      "ledger_ids": [
+        "r36",
+        "r37",
+        "r38",
+        "r39"
+      ],
+      "state": "DESIGN_ONLY_REAL_FRAME_LANES_REQUIRED",
+      "minimality": "两个实际Pi edit Run都在读后等待真实下一步；一个结束、另一个仍活跃。单Run无法区分&&→||对别的Run的误收束。",
+      "scenarios": [
+        {
+          "exact_fqn": "run_manager::tests::measurement_files::ending_one_real_pi_edit_between_steps_does_not_end_another_runs_waiting_call",
+          "exists_at_source_pin": false,
+          "test_body_prepared": false,
+          "runtime_authorized": false,
+          "stimulus": "两个独立真实Pi edit-unmatched Run，让step0 Read执行并真正交还，Pi随后自然产生step1 Abandon。通过Fx真实frame转发入口扣留各Run第一次step>0的原始FileOpRequested，保持内容/seq不变。",
+          "facts_before_release": [
+            "必须保存两份真实Gateway frame（run_id/seq/call_id/model_call_id/step/last/op）；它们的存在证明第一步已交还。",
+            "保存两个step0退出0、Blob、ToolCall与内存in_step=false的只读快照；不在测试中写gate.tools。",
+            "正常stop第一个Run；只观察产品PROVIDER_STOP_GRACE到期后真正的Aborted/结束事件与release效果，非测试超时。",
+            "保存结束Run的“后续步骤没有执行”与仍活跃Run的ToolCall状态；r36/r37/r39遗漏收束、r38误结束另一Run均为业务断言。"
+          ],
+          "release_before_assertions_or_rethrow": [
+            "frame actor按Run分lane排队，扣住一个Run仍须转发另一个Run；不能用全局await挡住共享Gateway。",
+            "每Run扣留从第一份命中的frame开始的全部后续frame，避免造序号缺口；释放时原seq原内容按序转交。",
+            "业务快照后先释放全部lane；第二Run实际Abandon完成且没有写入，假上游有限回复UNMATCHED；第一个已结束Run的迟到帧由正常sequence忽略。",
+            "panic同样先释放所有lane；正常gateway.shutdown终止第一Run尚等reply的Provider，再审计owned Child/监督器/Attempt/Terminal资源。"
+          ],
+          "planned_same_target_diagnostic": "61 only the ending Run closes its real waiting file call",
+          "finite_end_reason_and_limit": "停止后的宿主fallback是生产已定有限状态转移，应以实际Aborted事实为证。已结束Run忽略迟到步骤不会回复askHost，所以该Provider请求需由正常Gateway.shutdown有限结束；该收尾事实必须记录，不能称其收到正常工具回复。"
+        }
+      ],
+      "resource_audit_gap": "当前Fx无按Run的真实frame hold/release actor；现有controls Table通过SQL造proposal+receive_tool，不可当本组真实Pi来源替代。未实现actor并证明panic释放前不选运行。"
+    },
+    {
+      "id": "F5-halted-nonlast-result-notification",
+      "ledger_ids": [
+        "r42"
+      ],
+      "state": "DESIGN_ONLY_NONLAST_FIFO_RELEASE_REQUIRED",
+      "minimality": "必须是nonlast edit读取已记录且暂停中，再由真实stop放行结果；普通last=true read永不进入unfinished分支。",
+      "scenarios": [
+        {
+          "exact_fqn": "run_manager::tests::measurement_files::a_real_paused_edit_read_ending_after_stop_announces_only_the_originating_run",
+          "exists_at_source_pin": false,
+          "test_body_prepared": false,
+          "runtime_authorized": false,
+          "stimulus": "复用edit-conflict输入，将本Fx的durio-marker.txt换成自建FIFO；真实Pi edit的step0为Read(last=false)。确认reader后注册释放、请求pause、写入合成marker内容并关闭；等待真实Paused与step0退出0，再stop原Run。",
+          "facts_before_release": [
+            "暂停前真实非last FileOpRequested与read结果已记录；没有写入步骤交出。",
+            "stop移除pause并使not_running为真，until_result_may_go的unfinished须来自真实hand_back。",
+            "保存从stop前事件游标到正常收尾的UiEvent::RunChanged；r42的key.0→key.1主要是通知错Run身份。",
+            "self.write不会先核对run_id，finish_tool_call按tool id更新；因此只断言数据库终态不足以杀r42。"
+          ],
+          "release_before_assertions_or_rethrow": [
+            "FIFO无论panic与否先写已定marker内容并关闭；正常结束暂停/停止。",
+            "等待真实Provider/Run终态与全部实际frame释放后正常Fx.shutdown，再检查通知关联断言。"
+          ],
+          "planned_same_target_diagnostic": "61 a halted edit result announces the originating Run identity",
+          "finite_end_reason_and_limit": "read已自然结束后才stop，真实非last hand_back移除调用并以未执行结束后续。Gateway可能因stop后取Blob受拒而走abandon；保留其真实frame与有限回复事实，不能假设完成输出。需新fixture与基线核对。"
+        }
+      ],
+      "resource_audit_gap": "须补可配置内容的panic-safe FIFO释放与unfinished到达事实；不可直接调用hand_back/until_result_may_go来替代真实暂停/停止来源。"
+    }
+  ],
+  "restricted": [
+    {
+      "ledger_id": "r27",
+      "state": "P1_SERIAL_REACHABILITY_LIMIT",
+      "reason": "track_file_call把首步in_step置false；正常Pi每一步await前一步askHost，首步真正处理时不会提前发step1。顺序读结束后的hand_back本来就置false，常规文件循环不区分此变异。",
+      "known_existing_test": "run_manager::tests::controls::a_later_step_that_arrives_while_the_earlier_one_is_in_progress_is_not_taken",
+      "known_test_limit": "controls Table手工SQL登记proposal并直接receive_tool发重叠下一步，覆盖更宽宿主协议防御；不能声称由真实P1 Pi串行生产路径触发。",
+      "needed_decision": "是否在另一个明确的宿主协议健壮性scope接受真实wire恶序来源；本包不造替身、不拟执行。"
+    },
+    {
+      "ledger_id": "r31",
+      "state": "P1_OBSERVABLE_EQUIVALENCE_LIMIT_NOT_PROVEN_EQUIVALENT",
+      "reason": "remember_read的reads&&ok→reads||ok会为失败Read或成功非Read记read身份。P1 Pi的非last动作是edit成功Read；失败Read随后abandon，成功Write为last。成功非Read后的read字段不会被下一写入使用；要形成可见差异需失败读取后仍发Write或额外非last非Read。",
+      "known_existing_test": "run_manager::tests::controls::an_edit_whose_read_failed_writes_nothing",
+      "known_test_limit": "该测试通过SQL造proposal与直接receive_tool发失败read后的write；不是当前真实Pi的路径。不能用私有read字段断言冒充用户可见行为。",
+      "needed_decision": "保留NOT_VALIDLY_MEASURED；若扩展协议健壮性scope再确定真实来源。未证明全局等价，也未记录SURVIVED。"
+    },
+    {
+      "ledger_id": "r35",
+      "state": "REAL_PI_REACHABLE_BUT_NO_ACCEPTED_FINITE_MEASUREMENT",
+      "reason": "hand_back把nonlast步交还后的in_step留true，真实Pi的step1被receive_tool按仍处理中的重复请求忽略，不执行也不回复。askHost中止只发ToolExecCancelled，仍等待唯一回复；HostSteps.end还await inflight。",
+      "known_existing_test": "run_manager::tests::files::an_edit_whose_file_changed_after_its_read_is_not_written_and_pi_hears_of_the_conflict",
+      "known_test_limit": "Fx.finished轮询超时、外层时限、杀进程或手工发ToolExecFinished都不能当K；直接修正目标函数也不允许。",
+      "needed_decision": "协调者建议后续在真实第二步frame已经经过receive_tool后增加cfg(test)只观测屏障：冻结持久steps/接收结果，正常stop/cancel与Gateway.shutdown收束，再断言第二步受理/结果事实；不可只看到frame产生便推断receive_tool已消费。此路线未实现，不改私有FileCall、不伪造回复、不把超时当K。本包不选运行。"
+    }
+  ],
+  "grouped_points": 13,
+  "restricted_points": 3,
+  "scenario_count": 6,
+  "exact_existing_fqn_count": 3,
+  "new_fqn_design_count": 3,
+  "execution_queue_created": false,
+  "runtime_authorized": false,
+  "limit": "Five behavior groups / six scenario FQNs are designs only; r27/r31/r35 are deliberately not queued. No group has a complete runnable fixture or fresh baseline."
+}
