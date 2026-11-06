@@ -1,0 +1,127 @@
+[
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/final-approved-merge-20261106-1/RESULT.md",
+    "sha256": "38e1456d9582f0a80c0b06644fd9b41664174d32d71fa58f411e1a92b883c1de",
+    "bytes": 4281
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/final-approved-merge-20261106-1/audit-before.stderr.txt",
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "bytes": 0
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/final-approved-merge-20261106-1/audit-before.stdout.txt",
+    "sha256": "8531da61706bcf5ea0947e615c038f22426d048b6d611a30bc22c8037bf6c74f",
+    "bytes": 171
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/final-approved-merge-20261106-1/audit-committed.stderr.txt",
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "bytes": 0
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/final-approved-merge-20261106-1/audit-committed.stdout.txt",
+    "sha256": "ed44a2eec142531554aeec16fa78ed1f3c3c8c488b385ce7f21dc073787447b6",
+    "bytes": 434
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/final-approved-merge-20261106-1/audit-staged.stderr.txt",
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "bytes": 0
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/final-approved-merge-20261106-1/audit-staged.stdout.txt",
+    "sha256": "7169d1cb393e91028a515939ae3dde56a6ff49dba80150c60b27d0f0602a31ed",
+    "bytes": 431
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/final-approved-merge-20261106-1/audit_archive.py",
+    "sha256": "08d7445655672facb26c5a29f57597ec533f2cab3104d3383ac7d975bf81146d",
+    "bytes": 16127
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/final-approved-merge-20261106-1/docs-check.stderr.txt",
+    "sha256": "6550514a3ac45bdd61cc90ed1af9b0bd4749c7b0975985f300279eecd24c2e33",
+    "bytes": 108
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/final-approved-merge-20261106-1/docs-check.stdout.txt",
+    "sha256": "321df19d6ec28dd56ca00d3ef4d1c86491db479a6964c704bc5d93b5945a5fbd",
+    "bytes": 126
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/final-approved-merge-20261106-1/docs-format.stderr.txt",
+    "sha256": "7d7dc66ae3be3aac4c306968921fc4b3e79ac4db67d3d445dc31c2233baf7b08",
+    "bytes": 116
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/final-approved-merge-20261106-1/docs-format.stdout.txt",
+    "sha256": "321df19d6ec28dd56ca00d3ef4d1c86491db479a6964c704bc5d93b5945a5fbd",
+    "bytes": 126
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/final-approved-merge-20261106-1/int-before-tree.json",
+    "sha256": "19aa34d647fb9ff0f46bc54a29d75f488acac390d4c8fb0bd7e37132f97e4f5a",
+    "bytes": 4432968
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/final-approved-merge-20261106-1/int-product-before.json",
+    "sha256": "464e82d5a66003a50a4400bd74168a22cb97264294efd7912d644789d8261ceb",
+    "bytes": 47140
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/final-approved-merge-20261106-1/measurement-audit.json",
+    "sha256": "ab4809ad3c96c773ae9bcfbb617acc2d92cee48a4b5a24a247b5c4c8cbc04af9",
+    "bytes": 7315
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/final-approved-merge-20261106-1/merge-commit.json",
+    "sha256": "0224c3d2086224c35e8ccf86401962faaa093342960b8b375186cc1aa19a7877",
+    "bytes": 265
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/final-approved-merge-20261106-1/merge-commit.stderr.txt",
+    "sha256": "672bf98aa755d695282cebe7050507a6b2c729d6f398887f071595e18a4d0c0e",
+    "bytes": 613
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/final-approved-merge-20261106-1/merge-commit.stdout.txt",
+    "sha256": "1357ae41ac5ac0a6f33aab52b2dacfd31376257fc3e2dfbb7db83a056bd6eb07",
+    "bytes": 98
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/final-approved-merge-20261106-1/merge.stderr.txt",
+    "sha256": "96bb6a194a796153cbd0c640642866371219451832063763d544b942a8d97c4e",
+    "bytes": 66
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/final-approved-merge-20261106-1/merge.stdout.txt",
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "bytes": 0
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/final-approved-merge-20261106-1/preflight.json",
+    "sha256": "02642aa0277e786ebf4973503e0112f9202ff6ad753d9c83af73658e9068d011",
+    "bytes": 643
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/final-approved-merge-20261106-1/preservation-committed.json",
+    "sha256": "2d28ab0f2706d5f83b6f5f4cdef9910adb3624294ec2e83eec542bcfc8780ade",
+    "bytes": 456
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/final-approved-merge-20261106-1/preservation-staged.json",
+    "sha256": "68a8b461b9c1807b2f2de758307624f177d8c3d0b4df33ae60b6a19d610873e9",
+    "bytes": 453
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/final-approved-merge-20261106-1/source-added-files.json",
+    "sha256": "fbd7837ba122f53392e73746671eef33beafd74d787c7263707b5a0ffc5af268",
+    "bytes": 104756
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/final-approved-merge-20261106-1/source-sweep-tree.json",
+    "sha256": "475f96f60fd681613e82ae9deb429ab2c5ed27f9590c33d63fd6d81c8c6f6af9",
+    "bytes": 819454
+  }
+]
