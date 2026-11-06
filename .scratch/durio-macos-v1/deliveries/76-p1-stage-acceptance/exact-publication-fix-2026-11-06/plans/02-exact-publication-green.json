@@ -1,0 +1,22 @@
+{
+  "argv": [
+    "apps/desktop/sidecars/node/bin/node",
+    "--test",
+    "--test-reporter=tap",
+    ".scratch/durio-macos-v1/deliveries/76-p1-stage-acceptance/exact-publication-fix-2026-11-06/exact-publication.test.mjs"
+  ],
+  "parser": "tap",
+  "phase": "green",
+  "inputs": [
+    ".scratch/durio-macos-v1/deliveries/76-p1-stage-acceptance/plan/evidence-digest.sh",
+    ".scratch/durio-macos-v1/deliveries/76-p1-stage-acceptance/exact-publication-fix-2026-11-06/exact-publication.test.mjs"
+  ],
+  "expectedTests": [
+    "a directory created during hashing is preserved without publishing into it",
+    "a directory-symlink created during hashing is preserved without publishing into it",
+    "a file-symlink created during hashing is preserved without publishing into it",
+    "a dangling-symlink created during hashing is preserved without publishing into it"
+  ],
+  "timeoutMs": 30000,
+  "environment": "macOS arm64; pinned Node v26.13.0 for runner and tests; /bin/bash 3.2 and system find/sort/shasum; synthetic mkdtemp evidence and shasum handoff only; no Rust/product/real data/network"
+}

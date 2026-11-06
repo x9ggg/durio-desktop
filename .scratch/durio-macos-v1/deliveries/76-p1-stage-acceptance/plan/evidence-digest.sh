@@ -27,8 +27,6 @@ trap 'rm -f "$tmp"' EXIT
     fi
   done
 ) >"$tmp"
-mv -n "$tmp" "$out_abs"
-if [ -e "$tmp" ]; then
-  echo "输出文件已存在，不覆盖：$out_file" >&2
-  exit 2
-fi
+# 精确创建目标路径；已有或并发出现的目录／链接也必须拒绝，不能当作容器。
+# 输出文件系统须支持硬链接；不支持时安全失败，EXIT 仍会清理临时文件。
+/bin/link "$tmp" "$out_abs"

@@ -1,0 +1,20 @@
+{
+  "argv": [
+    "apps/desktop/sidecars/node/bin/node",
+    "--test",
+    "--test-reporter=tap",
+    ".scratch/durio-macos-v1/deliveries/p1-coordinator/merge-quality-20261106/serial-20261106/76-late-directory-probe/late-directory.test.mjs"
+  ],
+  "parser": "tap",
+  "phase": "red",
+  "inputs": [
+    ".scratch/durio-macos-v1/deliveries/p1-coordinator/merge-quality-20261106/serial-20261106/76-late-directory-probe/evidence-digest.sh",
+    ".scratch/durio-macos-v1/deliveries/p1-coordinator/merge-quality-20261106/serial-20261106/76-late-directory-probe/late-directory.test.mjs"
+  ],
+  "expectedTests": [
+    "a directory created during hashing is preserved without publishing into it",
+    "a directory-symlink created during hashing is preserved without publishing into it"
+  ],
+  "timeoutMs": 30000,
+  "environment": "macOS arm64；pinned Node；pinned c71237c9 script exact export；synthetic temporary directories only；no Rust or real evidence/app data"
+}
