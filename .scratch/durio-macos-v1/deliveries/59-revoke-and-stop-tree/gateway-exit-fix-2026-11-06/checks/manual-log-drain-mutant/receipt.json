@@ -1,0 +1,77 @@
+{
+  "schemaVersion": 1,
+  "root": "/Users/nineofour/.codex/worktrees/durio-p1-fix-gateway-collection/Durio-desktop",
+  "git": {
+    "head": "2008826c8cc9a8f31c3c93ea4af99d26175279eb",
+    "branch": "codex/p1-fix-gateway-collection"
+  },
+  "node": "v26.8.2",
+  "omittedEnvironment": [
+    "NODE_TEST_CONTEXT"
+  ],
+  "startedAt": "2026-11-06T00:59:22.637Z",
+  "finishedAt": "2026-11-06T00:59:33.173Z",
+  "plan": {
+    "argv": [
+      "cargo",
+      "test",
+      "-p",
+      "durio-desktop",
+      "gateway::tests::an_unconfirmed_collection_still_drains_a_log_that_finishes_within_its_bound",
+      "--",
+      "--exact",
+      "--color",
+      "never"
+    ],
+    "parser": "cargo",
+    "phase": "mutant",
+    "inputs": [
+      "apps/desktop/src-tauri/src/gateway.rs",
+      "crates/platform/src",
+      "Cargo.toml",
+      "Cargo.lock",
+      "pnpm-lock.yaml"
+    ],
+    "expectedTests": [
+      "gateway::tests::an_unconfirmed_collection_still_drains_a_log_that_finishes_within_its_bound"
+    ],
+    "timeoutMs": 240000,
+    "environment": "macOS arm64；真实有限寿命 ready child；暂停 Tokio 时钟下，25ms 后实际写出的日志尾行须在有界排空返回前落盘；child 以文件正常释放"
+  },
+  "inputs": {
+    "apps/desktop/src-tauri/src/gateway.rs": "2763658e888c871ff814a2cf9cce4bc293ea8d683d54b4a8cea7be424caa959c",
+    "Cargo.lock": "f50ae0c02889ca99cd6b113a64e34a66f3631cb4ee6ef666dee92d0c739c63fa",
+    "Cargo.toml": "5676594850d39d97763d1cd1ec8016b687fda494806a24d2e451f96bdd76dcf7",
+    "crates/platform/src/group.rs": "afea3acac6918465635d68b0e8d51eff1c3c1e47abbf6c7a50a336d4eafdff1d",
+    "crates/platform/src/keychain.rs": "5ae025b187a7d4c1ab351bbed294b77e7c518b64289119c26c4cd59db69ffdfe",
+    "crates/platform/src/lib.rs": "d2079bdefd99a48ac8f3ce639a12dac2bd02b9f6d3700cd02736d133d39b12ae",
+    "crates/platform/src/macos.rs": "083e543467306adcb864124845533472045a767daab8e74e51c11d51ac992a8f",
+    "pnpm-lock.yaml": "2a2d0ad9a0437af284a29e38c4162da8a8ee675237872f2dea49a2870da1b7e1"
+  },
+  "inputsAfter": {
+    "apps/desktop/src-tauri/src/gateway.rs": "2763658e888c871ff814a2cf9cce4bc293ea8d683d54b4a8cea7be424caa959c",
+    "Cargo.lock": "f50ae0c02889ca99cd6b113a64e34a66f3631cb4ee6ef666dee92d0c739c63fa",
+    "Cargo.toml": "5676594850d39d97763d1cd1ec8016b687fda494806a24d2e451f96bdd76dcf7",
+    "crates/platform/src/group.rs": "afea3acac6918465635d68b0e8d51eff1c3c1e47abbf6c7a50a336d4eafdff1d",
+    "crates/platform/src/keychain.rs": "5ae025b187a7d4c1ab351bbed294b77e7c518b64289119c26c4cd59db69ffdfe",
+    "crates/platform/src/lib.rs": "d2079bdefd99a48ac8f3ce639a12dac2bd02b9f6d3700cd02736d133d39b12ae",
+    "crates/platform/src/macos.rs": "083e543467306adcb864124845533472045a767daab8e74e51c11d51ac992a8f",
+    "pnpm-lock.yaml": "2a2d0ad9a0437af284a29e38c4162da8a8ee675237872f2dea49a2870da1b7e1"
+  },
+  "snapshotError": null,
+  "process": {
+    "exitCode": 101,
+    "signal": null,
+    "timedOut": false,
+    "error": null
+  },
+  "verdict": "TEST_FAILED",
+  "tests": {
+    "gateway::tests::an_unconfirmed_collection_still_drains_a_log_that_finishes_within_its_bound": "failed"
+  },
+  "artifacts": {
+    "plan.json": "dfe608135038abf84877f5288c1f313af866e5b3b57c32e0a4b7238fa4fc2492",
+    "stdout.txt": "53a5ad7fcd163f0e38cbf7a97ff4bd4c104379b0e171a6b14617d389579e4ab8",
+    "stderr.txt": "1a466dd724753dcc85bfb5b69c88a44081b887152fc8ff29554671539477a803"
+  }
+}

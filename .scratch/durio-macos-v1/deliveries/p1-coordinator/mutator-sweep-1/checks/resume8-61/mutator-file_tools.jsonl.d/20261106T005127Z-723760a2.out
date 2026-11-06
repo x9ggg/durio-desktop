@@ -1,0 +1,19 @@
+
+running 16 tests
+file_tools::tests::a_write_beyond_the_limit_is_refused_before_anything_runs --- FAILED
+...............
+failures:
+
+---- file_tools::tests::a_write_beyond_the_limit_is_refused_before_anything_runs stdout ----
+
+thread 'file_tools::tests::a_write_beyond_the_limit_is_refused_before_anything_runs' (458225079) panicked at apps/desktop/src-tauri/src/file_tools/tests.rs:117:5:
+assertion failed: command(&write("/w/a".into(), &big[1..]), None).is_ok()
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    file_tools::tests::a_write_beyond_the_limit_is_refused_before_anything_runs
+
+test result: FAILED. 15 passed; 1 failed; 0 ignored; 0 measured; 703 filtered out; finished in 0.46s
+
+error: test failed, to rerun pass `-p durio-desktop --bin durio-desktop`

@@ -87,3 +87,5 @@ Implementation commits: b03a0323（宿主）、6814626c（界面；最终代码�
 - 2026-11-06：sweep 针对产品 `1d17fb81` 使用 39 个实际通过的用例复核。将 `review.rs:184` 的 `files.is_empty() || single` 变为 AND 后，同一组 39 个用例仍通过，原始记录为 sweep 树 `mutator-sweep-1/checks/resume2-62-63/mutator-review-retry1.jsonl.d/20261105T222716Z-19d3b8d1.out`；阶段投影见 `summary/resume-2/review-progress-2.json`。变异会放行空 Batch 请求或带多个文件的 File 范围请求。其余位点尚在复核；须按既有前置 51、55 及正常审阅入口处理。 原交付与 Closeout 保留。补测通过且整合核对后再关闭。
 
 - 2026-11-06：51 已再次关闭，55 已关闭。认领 `review.rs` 的两个存活和本票仍缺失的修正口径位点。依据见[33 个位点的冻结结果](../deliveries/p1-coordinator/mutator-sweep-1/summary/resume-2/README.md)与 `checks/attrib-1d17fb81.json` 的票号归属；保留旧批次无效标签。
+
+- 2026-11-06：本票 30 个归属位点已形成 29 个真实失败和一个编译无效，两个原存活已补。当前完整提交 hook 因上述 Gateway 收束断言未过，已登记于 59；保留现场，处理消费者回归后再跑正常 hook，62 继续 open。

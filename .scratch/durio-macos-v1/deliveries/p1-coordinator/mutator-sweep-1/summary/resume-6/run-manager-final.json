@@ -1,0 +1,62 @@
+{
+  "raw": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/resume6-53/mutator-run_manager.txt",
+  "raw_sha256": "4be85c2ca9d5459bce40671705813f54ba29fbffb21ca415da5181fd21eebd3e",
+  "head": "9f9551317f76a5b96f3dc8b5694d232bce97dfb8",
+  "product_candidate": "1d17fb81",
+  "file": "apps/desktop/src-tauri/src/run_manager.rs",
+  "tickets": [
+    "53"
+  ],
+  "selected_count": 1,
+  "baseline": {
+    "id": "20261106T002451Z-2869cf12",
+    "verdict": "PASS",
+    "passed": 57,
+    "failed": 0,
+    "failedTests": [],
+    "output": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/resume6-53/mutator-run_manager.jsonl.d/20261106T002451Z-2869cf12.out",
+    "end": {
+      "event": "end",
+      "id": "20261106T002451Z-2869cf12",
+      "seconds": 27.573096166946925,
+      "rc": 0,
+      "timed_out": false,
+      "output_sha256": "560c632d2f05c06861d03c82dedbb431027acd3d54a8eb300c283ceceba0ffb8"
+    }
+  },
+  "batch_finished": true,
+  "blocked": false,
+  "runs": [
+    {
+      "id": "20261106T002519Z-4a5bbb1b",
+      "verdict": "TEST_FAILED",
+      "passed": 50,
+      "failed": 7,
+      "failedTests": [
+        "run_manager::tests::an_incomplete_baseline_blocks_the_batch_and_the_command_never_runs",
+        "run_manager::tests::the_first_command_runs_only_after_a_change_batch_holds_a_complete_baseline_of_what_was_there",
+        "run_manager::tests::when_the_baseline_cannot_be_recorded_the_command_never_runs_and_the_batch_shows_no_baseline",
+        "run_manager::tests::when_the_change_batch_cannot_be_recorded_the_command_never_runs",
+        "run_manager::tests::a_run_in_an_overlapping_workspace_waits_for_write_ownership_then_takes_the_first_runs_result_as_its_baseline",
+        "run_manager::tests::a_queued_command_whose_call_is_cancelled_leaves_the_queue_and_never_runs",
+        "run_manager::tests::a_second_command_in_the_same_run_reuses_its_open_batch_instead_of_waiting_for_itself"
+      ],
+      "output": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/resume6-53/mutator-run_manager.jsonl.d/20261106T002519Z-4a5bbb1b.out",
+      "end": {
+        "event": "end",
+        "id": "20261106T002519Z-4a5bbb1b",
+        "seconds": 35.57025704206899,
+        "rc": 101,
+        "timed_out": false,
+        "output_sha256": "b43faa1f94c439836b932a30b1cd30c94993d94e6b095854073bddf1e72f7b02"
+      },
+      "ticket": "53",
+      "line": 2362,
+      "desc": "0 -> 1",
+      "nth": 1,
+      "function": "open_batch",
+      "diff": "--- /Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/apps/desktop/src-tauri/src/run_manager.rs\n+++ /Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutation-workers/run-07e07fc3-d267-4f70-a34a-8e55fd3e6930/worker-0/apps/desktop/src-tauri/src/run_manager.rs\n@@ -2362 +2362 @@\n-        let run_id = &key.0;\n+        let run_id = &key.1;\n"
+    }
+  ],
+  "not_started": []
+}

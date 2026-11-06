@@ -456,6 +456,10 @@ async fn stop_and_status_reach_only_the_runs_own_server_and_the_workbench_cannot
 async fn revoking_the_listen_approval_stops_the_runs_server() {
     let fx = fx().await;
     let asking = Asking::new(&fx);
+    // 本用例的诊断复现有独立硬截止；自然到期必须失败，不能被当作撤销收束。
+    std::fs::write(asking.outside.workspace.join("serve.pl"), format!(
+        "$SIG{{ALRM}} = sub {{ open my $f, '>', 'serve-deadline-expired'; print $f 'expired'; close $f; exit 91; }}; alarm 20;\n{SERVE_PL}"
+    )).unwrap();
     let port = free_port();
     let run = asking.live_run().await;
     let start = {
@@ -467,10 +471,20 @@ async fn revoking_the_listen_approval_stops_the_runs_server() {
         };
         tokio::join!(asked, approving)
     };
-    assert!(matches!(
-        start.0.state,
-        ToolCallState::Exited { exit_code: 0, .. }
-    ));
+    let start_output = asking.output(&start.0).await;
+    assert!(
+        matches!(start.0.state, ToolCallState::Exited { exit_code: 0, .. }),
+        "{:?}; output={start_output}",
+        start.0
+    );
+    assert!(
+        !asking
+            .outside
+            .workspace
+            .join("serve-deadline-expired")
+            .exists(),
+        "fixture deadline is not readiness or collection"
+    );
     assert!(serving(port));
     // 批准的是开发服务器实例的监听：同一 Run 的 shell 命令不因此得到监听。
     let shell = asking
@@ -491,6 +505,14 @@ async fn revoking_the_listen_approval_stops_the_runs_server() {
         .await;
     assert_eq!(stopped.instance.stop_reason.as_deref(), Some("授权已撤销"));
     assert!(!serving(port));
+    assert!(
+        !asking
+            .outside
+            .workspace
+            .join("serve-deadline-expired")
+            .exists(),
+        "fixture deadline is not revocation collection"
+    );
     fx.manager.stop_run(&run.0).unwrap();
     fx.shutdown().await;
 }

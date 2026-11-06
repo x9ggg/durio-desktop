@@ -1,0 +1,27 @@
+
+running 57 tests
+.................................................... 52/57
+write_lease::tests::separate_directories_are_written_at_the_same_time --- FAILED
+write_lease::tests::waiters_are_served_in_order_nobody_overtakes_an_overlapping_waiter_and_one_who_gives_up_leaves --- FAILED
+...
+failures:
+
+---- write_lease::tests::separate_directories_are_written_at_the_same_time stdout ----
+
+thread 'write_lease::tests::separate_directories_are_written_at_the_same_time' (452517917) panicked at apps/desktop/src-tauri/src/write_lease/tests.rs:87:5:
+/w/app2 is not inside /w/app
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- write_lease::tests::waiters_are_served_in_order_nobody_overtakes_an_overlapping_waiter_and_one_who_gives_up_leaves stdout ----
+
+thread 'write_lease::tests::waiters_are_served_in_order_nobody_overtakes_an_overlapping_waiter_and_one_who_gives_up_leaves' (452517929) panicked at apps/desktop/src-tauri/src/write_lease/tests.rs:104:5:
+an unrelated directory is not held up
+
+
+failures:
+    write_lease::tests::separate_directories_are_written_at_the_same_time
+    write_lease::tests::waiters_are_served_in_order_nobody_overtakes_an_overlapping_waiter_and_one_who_gives_up_leaves
+
+test result: FAILED. 55 passed; 2 failed; 0 ignored; 0 measured; 643 filtered out; finished in 5.39s
+
+error: test failed, to rerun pass `-p durio-desktop --bin durio-desktop`

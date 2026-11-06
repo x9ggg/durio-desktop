@@ -1,0 +1,40 @@
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-fix-54-sweep/Durio-desktop/.metrics/mutate/durio_desktop/toolchain.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-fix-54-sweep/Durio-desktop/.metrics/mutate/durio_desktop/toolchain/FileIdentity.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-fix-54-sweep/Durio-desktop/.metrics/mutate/durio_desktop/toolchain/Inspected.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-fix-54-sweep/Durio-desktop/.metrics/mutate/durio_desktop/toolchain/Locations.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-fix-54-sweep/Durio-desktop/.metrics/mutate/durio_desktop/toolchain/Toolchain.edn
+KILLED    apps/desktop/src-tauri/src/toolchain.rs:167 || -> &&
+KILLED    apps/desktop/src-tauri/src/toolchain.rs:419 true -> false
+Function         Namespace                               Killed  Survived  Uncovered  Sites   Score
+---------------------------------------------------------------------------------------------------
+basis            durio_desktop::toolchain::Toolchain          0         0          0      1    n/a
+candidate        durio_desktop::toolchain::Inspected          0         0          0      0    n/a
+check            durio_desktop::toolchain                     0         0          0      4    n/a
+command_dir      durio_desktop::toolchain::Inspected          0         0          0      0    n/a
+confirm          durio_desktop::toolchain::Toolchain          0         0          0      6    n/a
+cut_off          durio_desktop::toolchain                     0         0          0      0    n/a
+discover         durio_desktop::toolchain::Toolchain          0         0          0      2    n/a
+identify         durio_desktop::toolchain                     0         0          0      0    n/a
+identify_dir     durio_desktop::toolchain                     0         0          0      0    n/a
+inspect          durio_desktop::toolchain                     0         0          0      6    n/a
+install_root     durio_desktop::toolchain::Locations          0         0          0      0    n/a
+known_bin_dirs   durio_desktop::toolchain::Locations          0         0          0      0    n/a
+known_roots      durio_desktop::toolchain::Locations          0         0          0      0    n/a
+new              durio_desktop::toolchain::Toolchain          0         0          0      0    n/a
+normalized       durio_desktop::toolchain                     0         0          0      0    n/a
+object_text      durio_desktop::toolchain                     0         0          0      0    n/a
+prefix_of        durio_desktop::toolchain                     0         0          0      1    n/a
+problem          durio_desktop::toolchain                     0         0          0      0    n/a
+push_new         durio_desktop::toolchain                     0         0          0      1    n/a
+register         durio_desktop::toolchain::Toolchain          0         0          0      0    n/a
+report_of        durio_desktop::toolchain                     0         0          0      0    n/a
+resources        durio_desktop::toolchain                     0         0          0      0    n/a
+save             durio_desktop::toolchain::Toolchain          0         0          0      0    n/a
+scan             durio_desktop::toolchain                     0         0          0      2    n/a
+system           durio_desktop::toolchain::Locations          0         0          0      0    n/a
+text             durio_desktop::toolchain::FileIdentity       0         0          0      0    n/a
+view             durio_desktop::toolchain::Toolchain          0         0          0      3    n/a
+probe_login_path durio_desktop::toolchain                     1         0          0      1 100.0%
+too_broad        durio_desktop::toolchain::Locations          1         0          0      3 100.0%
+---------------------------------------------------------------------------------------------------
+Total                                                         2         0          0     30  100.0%

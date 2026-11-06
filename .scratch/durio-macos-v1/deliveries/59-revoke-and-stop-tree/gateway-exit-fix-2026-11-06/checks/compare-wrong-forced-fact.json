@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "verdict": "KILLED",
+  "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+  "baseline": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-fix-gateway-collection/Durio-desktop/.scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/gateway-exit-fix-2026-11-06/checks/manual-baseline/receipt.json",
+    "sha256": "ce8a2cc0a1847e8521463f7c84d5732b3f52fadd6be989535c53547b96c1bec1"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-fix-gateway-collection/Durio-desktop/.scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/gateway-exit-fix-2026-11-06/checks/manual-wrong-forced-fact/receipt.json",
+    "sha256": "73bba737acf7e5c01a90cc129dac8fb9ddea59d79c7ffb7a10e65d867927ea8e"
+  },
+  "actualChanges": [
+    "apps/desktop/src-tauri/src/gateway.rs"
+  ],
+  "failureContains": [
+    "a confirmed exit must retain the actual signal fact"
+  ],
+  "killedBy": [
+    "gateway::tests::terminate_rechecks_the_owned_exit_after_a_probe_denial"
+  ]
+}

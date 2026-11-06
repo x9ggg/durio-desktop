@@ -1,0 +1,7 @@
+{
+  "receipt": "checks/restored-store-events-resume7/baseline/receipt.json",
+  "sha256": "d7e60821b22096e1ef37efb6b1cf4a1332ca11907de191c04d123afa6d7ac549",
+  "verdict": "PASS",
+  "expected_passed": 4,
+  "product_git_diff": "empty"
+}

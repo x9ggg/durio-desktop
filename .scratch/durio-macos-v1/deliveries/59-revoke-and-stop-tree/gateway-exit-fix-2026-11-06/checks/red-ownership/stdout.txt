@@ -1,0 +1,18 @@
+
+running 1 test
+test gateway::tests::terminate_refuses_a_group_without_its_owned_child ... FAILED
+
+failures:
+
+---- gateway::tests::terminate_refuses_a_group_without_its_owned_child stdout ----
+
+thread 'gateway::tests::terminate_refuses_a_group_without_its_owned_child' (456548884) panicked at apps/desktop/src-tauri/src/gateway.rs:1796:9:
+a reaped or different child does not own this group: [(Unconfirmed(PermissionDenied), [Terminate]), (Unconfirmed(PermissionDenied), [Terminate])]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    gateway::tests::terminate_refuses_a_group_without_its_owned_child
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 720 filtered out; finished in 0.20s
+

@@ -1,0 +1,22 @@
+
+running 16 tests
+............ 12/16
+store::tool_steps::tests::an_earlier_step_ends_on_its_own_and_the_last_ends_the_call_with_it --- FAILED
+...
+failures:
+
+---- store::tool_steps::tests::an_earlier_step_ends_on_its_own_and_the_last_ends_the_call_with_it stdout ----
+
+thread 'store::tool_steps::tests::an_earlier_step_ends_on_its_own_and_the_last_ends_the_call_with_it' (458816548) panicked at apps/desktop/src-tauri/src/store/tool_steps/tests.rs:89:5:
+assertion `left == right` failed
+  left: Some(["01a1ae5b-5a08-7536-91a5-4cbc270cc34d"])
+ right: Some([])
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    store::tool_steps::tests::an_earlier_step_ends_on_its_own_and_the_last_ends_the_call_with_it
+
+test result: FAILED. 15 passed; 1 failed; 0 ignored; 0 measured; 703 filtered out; finished in 0.47s
+
+error: test failed, to rerun pass `-p durio-desktop --bin durio-desktop`

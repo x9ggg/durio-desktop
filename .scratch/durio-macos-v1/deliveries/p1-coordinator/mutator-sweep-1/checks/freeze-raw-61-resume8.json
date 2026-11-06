@@ -1,0 +1,89 @@
+[
+  {
+    "batch": "file_tools",
+    "events": {
+      "start": 3,
+      "end": 3
+    },
+    "verified": [
+      {
+        "id": "20261106T005037Z-97caf36e",
+        "path": "checks/resume8-61/mutator-file_tools.jsonl.d/20261106T005037Z-97caf36e.out",
+        "sha256": "55b79aeafce1224f15a636a2d762d0cdf7ad35b5195e102127281a0d1e7e1da1"
+      },
+      {
+        "id": "20261106T005105Z-31294714",
+        "path": "checks/resume8-61/mutator-file_tools.jsonl.d/20261106T005105Z-31294714.out",
+        "sha256": "d3448a8e37f3211f9e4ed820f3b97051f99b0871aa55d8463d81766477cc4d63"
+      },
+      {
+        "id": "20261106T005127Z-723760a2",
+        "path": "checks/resume8-61/mutator-file_tools.jsonl.d/20261106T005127Z-723760a2.out",
+        "sha256": "4503820192adf499e140a03d4918f62d205af2605a364f0ec88d7b879f3b2135"
+      }
+    ]
+  },
+  {
+    "batch": "store-tool_steps",
+    "events": {
+      "start": 3,
+      "end": 3
+    },
+    "verified": [
+      {
+        "id": "20261106T005328Z-5110688d",
+        "path": "checks/resume8-61/mutator-store-tool_steps.jsonl.d/20261106T005328Z-5110688d.out",
+        "sha256": "88b6140a8dbf7e22f3341174cbbad57a60b3c10e41efbb87337e3992284b214e"
+      },
+      {
+        "id": "20261106T005353Z-bf3853d2",
+        "path": "checks/resume8-61/mutator-store-tool_steps.jsonl.d/20261106T005353Z-bf3853d2.out",
+        "sha256": "1a63fc48122df60f89e792e169cb1566f50433a4b76ddd221b8cf9d47a9acdbe"
+      },
+      {
+        "id": "20261106T005416Z-7ae75660",
+        "path": "checks/resume8-61/mutator-store-tool_steps.jsonl.d/20261106T005416Z-7ae75660.out",
+        "sha256": "f207f625f1e7ca1f30edcd45561374e961e5097e77028043f9505ed0aef00b03"
+      }
+    ]
+  },
+  {
+    "batch": "store-tools",
+    "events": {
+      "start": 6,
+      "end": 6
+    },
+    "verified": [
+      {
+        "id": "20261106T005507Z-c6c65c70",
+        "path": "checks/resume8-61/mutator-store-tools.jsonl.d/20261106T005507Z-c6c65c70.out",
+        "sha256": "372a914a45cae82040797796581f1acb5cc919fc538ebe2f6221b6554839ca5e"
+      },
+      {
+        "id": "20261106T005532Z-1078a87c",
+        "path": "checks/resume8-61/mutator-store-tools.jsonl.d/20261106T005532Z-1078a87c.out",
+        "sha256": "d62e9bec96850acc316ac8aa22d2c4fca02cb95de06b8e0a2161d4ba504e12b1"
+      },
+      {
+        "id": "20261106T005600Z-00c57757",
+        "path": "checks/resume8-61/mutator-store-tools.jsonl.d/20261106T005600Z-00c57757.out",
+        "sha256": "788944a16109d5ab0ffe1da7cc6559f724bf928663c22c7131fe1c8405f1c5fa"
+      },
+      {
+        "id": "20261106T005625Z-31de5a53",
+        "path": "checks/resume8-61/mutator-store-tools.jsonl.d/20261106T005625Z-31de5a53.out",
+        "sha256": "78e731971c5a8d971fda8aa95032ee0c6f867a6bc76d28b331d791baa3a30443"
+      },
+      {
+        "id": "20261106T005652Z-733ee23b",
+        "path": "checks/resume8-61/mutator-store-tools.jsonl.d/20261106T005652Z-733ee23b.out",
+        "sha256": "55f5c1ff1b832a1dd52da36bd5bfb3c748f1269f72b11e0420a2559c38f80f08"
+      },
+      {
+        "id": "20261106T005716Z-d3d4f1ef",
+        "path": "checks/resume8-61/mutator-store-tools.jsonl.d/20261106T005716Z-d3d4f1ef.out",
+        "sha256": "c617a32ca18cca23c9fd99584f878dffb129dd7557797d26a41bd81013c53c88"
+      }
+    ]
+  }
+]

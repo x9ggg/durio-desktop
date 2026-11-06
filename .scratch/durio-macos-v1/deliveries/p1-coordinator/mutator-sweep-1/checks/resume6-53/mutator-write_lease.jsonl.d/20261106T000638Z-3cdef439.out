@@ -1,0 +1,20 @@
+
+running 57 tests
+..................................................... 53/57
+write_lease::tests::waiters_are_served_in_order_nobody_overtakes_an_overlapping_waiter_and_one_who_gives_up_leaves --- FAILED
+...
+failures:
+
+---- write_lease::tests::waiters_are_served_in_order_nobody_overtakes_an_overlapping_waiter_and_one_who_gives_up_leaves stdout ----
+
+thread 'write_lease::tests::waiters_are_served_in_order_nobody_overtakes_an_overlapping_waiter_and_one_who_gives_up_leaves' (452819509) panicked at apps/desktop/src-tauri/src/write_lease/tests.rs:105:5:
+/w/app/src does not overtake the earlier waiter for /w/app
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    write_lease::tests::waiters_are_served_in_order_nobody_overtakes_an_overlapping_waiter_and_one_who_gives_up_leaves
+
+test result: FAILED. 56 passed; 1 failed; 0 ignored; 0 measured; 643 filtered out; finished in 4.90s
+
+error: test failed, to rerun pass `-p durio-desktop --bin durio-desktop`

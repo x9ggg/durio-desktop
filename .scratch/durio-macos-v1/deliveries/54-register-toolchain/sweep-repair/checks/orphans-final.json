@@ -1,0 +1,7 @@
+{
+  "observedAt": "2026-11-06T00:03:39.283905+00:00",
+  "scope": "/Users/nineofour/.codex/worktrees/durio-p1-fix-54-sweep/Durio-desktop",
+  "action": "read-only; no signals",
+  "ppid1WithOwnedCwd": [],
+  "previous67109": "already exited on recheck; no signal sent"
+}

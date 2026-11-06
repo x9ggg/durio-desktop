@@ -411,6 +411,34 @@ async fn accepting_a_file_binds_the_decision_to_the_version_shown() {
 }
 
 #[tokio::test]
+async fn an_acceptance_requires_one_file_or_a_nonempty_batch() {
+    let fx = fx().await;
+    let batch = fx.open_batch();
+    fx.write("a.txt", "a\n");
+    fx.write("b.txt", "b\n");
+    fx.settle(&batch);
+
+    for (scope, files) in [
+        (AcceptScope::Batch, vec![]),
+        (AcceptScope::File, vec![]),
+        (
+            AcceptScope::File,
+            vec![fx.shown("a.txt"), fx.shown("b.txt")],
+        ),
+    ] {
+        assert_eq!(
+            fx.accept(&batch, scope, files),
+            AcceptOutcome::Refused {
+                reason: AcceptRefusal::InvalidRequest
+            },
+            "an invalid acceptance shape is refused before recording any decision"
+        );
+    }
+    assert_eq!(fx.acceptance_rows(), 0);
+    assert!(fx.files().iter().all(|file| file.review == PENDING));
+}
+
+#[tokio::test]
 async fn a_view_older_than_the_disk_records_no_acceptance() {
     let fx = fx().await;
     fx.write("edit.txt", "v1\n");
@@ -648,6 +676,40 @@ async fn the_inline_diff_compares_the_baseline_with_what_is_on_disk_now() {
     assert!(
         fx.review.diff(&batch, "untouched.txt").is_err(),
         "only the batch's changes have a diff"
+    );
+}
+
+#[tokio::test]
+async fn a_five_mib_text_still_has_an_inline_diff_but_one_more_byte_does_not() {
+    let fx = fx().await;
+    let before = "a".repeat(5 * 1024 * 1024);
+    let after = "é".repeat(5 * 1024 * 1024 / 2);
+    fx.write("large.txt", &before);
+    let batch = fx.open_batch();
+    fx.write("large.txt", &after);
+    fx.settle(&batch);
+
+    let diff = fx.review.diff(&batch, "large.txt").unwrap();
+    assert!(
+        matches!(diff.baseline, DiffSide::Text { version, text }
+            if version == file_version(&before) && text == before),
+        "the complete 5 MiB baseline remains text"
+    );
+    assert!(
+        matches!(diff.current, DiffSide::Text { version, text }
+            if version == file_version(&after) && text == after),
+        "the complete 5 MiB UTF-8 disk version remains text"
+    );
+
+    let over_limit = format!("{after}!");
+    fx.write("large.txt", &over_limit);
+    assert_eq!(
+        fx.review.diff(&batch, "large.txt").unwrap().current,
+        DiffSide::NotText {
+            version: file_version(&over_limit),
+            reason: NotTextReason::TooLarge
+        },
+        "one extra byte keeps the version but omits the text"
     );
 }
 

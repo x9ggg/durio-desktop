@@ -1,0 +1,7 @@
+{
+  "receipt": "checks/restored-61-resume8/baseline/receipt.json",
+  "sha256": "0552a789998be33cf3d3fc66f1b372c99ea53762024d2bdfc616c002cfd883a6",
+  "verdict": "PASS",
+  "expected_passed": 16,
+  "product_git_diff": "empty"
+}

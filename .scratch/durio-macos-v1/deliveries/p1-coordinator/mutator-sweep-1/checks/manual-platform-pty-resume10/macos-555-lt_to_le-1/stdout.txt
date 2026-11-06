@@ -1,0 +1,19 @@
+
+running 2 tests
+test a_new_terminal_has_the_given_size_follows_a_resize_and_is_not_inherited ... FAILED
+test resizing_something_that_is_not_a_terminal_fails ... ok
+
+failures:
+
+---- a_new_terminal_has_the_given_size_follows_a_resize_and_is_not_inherited stdout ----
+
+thread 'a_new_terminal_has_the_given_size_follows_a_resize_and_is_not_inherited' (462747051) panicked at crates/platform/tests/terminal.rs:36:51:
+called `Result::unwrap()` on an `Err` value: Os { code: 0, kind: Uncategorized, message: "Undefined error: 0" }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    a_new_terminal_has_the_given_size_follows_a_resize_and_is_not_inherited
+
+test result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+

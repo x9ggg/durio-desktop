@@ -1,0 +1,24 @@
+{
+  "recordedAt": "2026-11-06T00:22:56.959670+00:00",
+  "ticketInput": "250f1f2c3e902bb5571221b602f7dbabfba5df35",
+  "integrationInput": "0739be73e6ad2529ddca60a852e1d3b84aa316ff",
+  "mergeCommit": "c37eb8bc1893f4889cc99cedd4a23e051c408c2a",
+  "conflicts": [],
+  "newMigrations": 0,
+  "protocolChanges": 0,
+  "fullHook": {
+    "checks": "pnpm check",
+    "status": "PASS",
+    "exitCode": 0,
+    "rawSha256": "83fbce2a9c27bdb044c556afe55b87c4a106820425d5f47ddbcdbb44a422c8b8"
+  },
+  "classification": {
+    "sites": 44,
+    "actualTestFailures": 41,
+    "equivalent": 2,
+    "invalid": 1,
+    "invalidReason": "SIGSEGV; null-filter mutation"
+  },
+  "ticketState": "open",
+  "signalsSentByMerger": []
+}

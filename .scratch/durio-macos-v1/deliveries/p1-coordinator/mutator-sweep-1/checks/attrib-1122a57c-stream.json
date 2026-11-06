@@ -1,0 +1,222 @@
+{
+  "_meta": {
+    "pin": "1122a57c2a84b2b304b2d9baa2090496240826bb",
+    "source_sha256": "d00b75e51b6839cea4fce24fe7e0258fccb89dc8bf03fc5a17c4300e361d15cb",
+    "whole_source_unchanged_since": "1d17fb81",
+    "scope": "Only 21 synchronous EventStream sites; no Fx, Gateway or child process",
+    "remaining_56_RM": [
+      {
+        "line": 151,
+        "mutation": "== -> !=",
+        "form": "seq_range",
+        "commit": "5d02b49b",
+        "ticket": "56"
+      },
+      {
+        "line": 812,
+        "mutation": "true -> false",
+        "form": "receipted",
+        "commit": "5d02b49b",
+        "ticket": "56"
+      },
+      {
+        "line": 926,
+        "mutation": "false -> true",
+        "form": "accept_new",
+        "commit": "5d02b49b",
+        "ticket": "56"
+      },
+      {
+        "line": 1561,
+        "mutation": "true -> false",
+        "form": "event_fault",
+        "commit": "5d02b49b",
+        "ticket": "56"
+      },
+      {
+        "line": 1563,
+        "mutation": "false -> true",
+        "form": "event_fault",
+        "commit": "5d02b49b",
+        "ticket": "56"
+      }
+    ]
+  },
+  "apps/desktop/src-tauri/src/run_manager.rs": {
+    "p1_lines": 2218,
+    "lines_by_ticket": {
+      "56": 333,
+      "53": 116,
+      "62": 66,
+      "57": 308,
+      "58": 103,
+      "59": 373,
+      "61": 163,
+      "65": 164,
+      "60": 144,
+      "UNMAPPED:efdb93f2 feat(model): apply settings, rotation, disable/revoke and retries at the send boundary": 152,
+      "UNMAPPED:a8c11147 feat(jobs): keep a run's dev server as a Background Job (ticket 66)": 24,
+      "67": 102,
+      "63": 5,
+      "55": 64,
+      "51": 12,
+      "64": 13,
+      "UNMAPPED:a15231df feat(trace): keep late usage apart, mark calls left by the last run, verify delivered output": 10,
+      "69": 2,
+      "UNMAPPED:b8f3f206 feat(jobs): let the agent ask to keep a server; revocation stops even unrecorded": 6,
+      "UNMAPPED:e531f4b8 fix(trace): history reads verify records and say why a record is absent": 3,
+      "coord:flakes-2": 5,
+      "UNMAPPED:bbd8ce22 refactor(runs): take the approved-access loop out of effective": 23,
+      "68": 27
+    },
+    "sites": [
+      {
+        "line": 321,
+        "mutation": "1 -> 0",
+        "form": "new",
+        "commit": "5d02b49b",
+        "ticket": "56"
+      },
+      {
+        "line": 323,
+        "mutation": "false -> true",
+        "form": "new",
+        "commit": "5d02b49b",
+        "ticket": "56"
+      },
+      {
+        "line": 331,
+        "mutation": "< -> <=",
+        "form": "receive",
+        "commit": "5d02b49b",
+        "ticket": "56"
+      },
+      {
+        "line": 342,
+        "mutation": "!= -> ==",
+        "form": "skip_missing",
+        "commit": "5d02b49b",
+        "ticket": "56"
+      },
+      {
+        "line": 347,
+        "mutation": "true -> false",
+        "form": "skip_missing",
+        "commit": "5d02b49b",
+        "ticket": "56"
+      },
+      {
+        "line": 349,
+        "mutation": "- -> +",
+        "form": "skip_missing",
+        "commit": "88b563b1",
+        "ticket": "56"
+      },
+      {
+        "line": 349,
+        "mutation": "1 -> 0",
+        "form": "skip_missing",
+        "commit": "88b563b1",
+        "ticket": "56"
+      },
+      {
+        "line": 356,
+        "mutation": "1 -> 0",
+        "form": "release",
+        "commit": "5d02b49b",
+        "ticket": "56"
+      },
+      {
+        "line": 363,
+        "mutation": "delete !",
+        "form": "waiting_for",
+        "commit": "88b563b1",
+        "ticket": "56"
+      },
+      {
+        "line": 371,
+        "mutation": "> -> >=",
+        "form": "missing",
+        "commit": "5d02b49b",
+        "ticket": "56"
+      },
+      {
+        "line": 372,
+        "mutation": "- -> +",
+        "form": "missing",
+        "commit": "5d02b49b",
+        "ticket": "56"
+      },
+      {
+        "line": 372,
+        "mutation": "1 -> 0",
+        "form": "missing",
+        "commit": "5d02b49b",
+        "ticket": "56"
+      },
+      {
+        "line": 374,
+        "mutation": "+ -> -",
+        "form": "missing",
+        "commit": "5d02b49b",
+        "ticket": "56"
+      },
+      {
+        "line": 374,
+        "mutation": "1 -> 0",
+        "form": "missing",
+        "commit": "5d02b49b",
+        "ticket": "56"
+      },
+      {
+        "line": 380,
+        "mutation": "true -> false",
+        "form": "stop_acks",
+        "commit": "5d02b49b",
+        "ticket": "56"
+      },
+      {
+        "line": 384,
+        "mutation": "delete !",
+        "form": "acked",
+        "commit": "5d02b49b",
+        "ticket": "56"
+      },
+      {
+        "line": 384,
+        "mutation": "&& -> ||",
+        "form": "acked",
+        "commit": "5d02b49b",
+        "ticket": "56"
+      },
+      {
+        "line": 384,
+        "mutation": "> -> >=",
+        "form": "acked",
+        "commit": "5d02b49b",
+        "ticket": "56"
+      },
+      {
+        "line": 384,
+        "mutation": "1 -> 0",
+        "form": "acked",
+        "commit": "5d02b49b",
+        "ticket": "56"
+      },
+      {
+        "line": 384,
+        "mutation": "- -> +",
+        "form": "acked",
+        "commit": "5d02b49b",
+        "ticket": "56"
+      },
+      {
+        "line": 384,
+        "mutation": "1 -> 0",
+        "form": "acked",
+        "commit": "5d02b49b",
+        "ticket": "56"
+      }
+    ]
+  }
+}

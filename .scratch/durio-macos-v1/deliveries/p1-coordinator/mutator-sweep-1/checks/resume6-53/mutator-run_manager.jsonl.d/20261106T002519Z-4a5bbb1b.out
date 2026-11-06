@@ -1,0 +1,86 @@
+
+running 57 tests
+...................................... 38/57
+run_manager::tests::an_incomplete_baseline_blocks_the_batch_and_the_command_never_runs --- FAILED
+run_manager::tests::the_first_command_runs_only_after_a_change_batch_holds_a_complete_baseline_of_what_was_there --- FAILED
+run_manager::tests::when_the_baseline_cannot_be_recorded_the_command_never_runs_and_the_batch_shows_no_baseline --- FAILED
+run_manager::tests::when_the_change_batch_cannot_be_recorded_the_command_never_runs --- FAILED
+............ 54/57
+run_manager::tests::a_run_in_an_overlapping_workspace_waits_for_write_ownership_then_takes_the_first_runs_result_as_its_baseline --- FAILED
+run_manager::tests::a_queued_command_whose_call_is_cancelled_leaves_the_queue_and_never_runs --- FAILED
+run_manager::tests::a_second_command_in_the_same_run_reuses_its_open_batch_instead_of_waiting_for_itself --- FAILED
+
+failures:
+
+---- run_manager::tests::an_incomplete_baseline_blocks_the_batch_and_the_command_never_runs stdout ----
+[durio] 隔离自检：Passed
+[durio] gateway status: Connected { gateway_instance_id: "01a1ae3f-3ab5-7431-a4c0-ec3a43e4359c", pid: 25692, protocol_version: 11, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+[durio] 执行监督器进程组 25688 收束（Run 已结束，执行监督器已收束）：OnTerminate
+
+thread 'run_manager::tests::an_incomplete_baseline_blocks_the_batch_and_the_command_never_runs' (454952806) panicked at apps/desktop/src-tauri/src/run_manager/tests.rs:3191:5:
+Change Batch 登记失败：Query returned no rows，命令未执行
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- run_manager::tests::the_first_command_runs_only_after_a_change_batch_holds_a_complete_baseline_of_what_was_there stdout ----
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 27247 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway status: Connected { gateway_instance_id: "01a1ae3f-416b-7745-b5ba-eb0dc07876f6", pid: 27248, protocol_version: 11, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+
+thread 'run_manager::tests::the_first_command_runs_only_after_a_change_batch_holds_a_complete_baseline_of_what_was_there' (454956524) panicked at apps/desktop/src-tauri/src/run_manager/tests.rs:3018:5:
+assertion `left == right` failed: RunDetail { run: RunSummary { id: "01a1ae3f-438d-721b-b977-ae85e7a5cb19", task_id: "01a1ae3f-438e-738e-9702-78e0da1c5076", session_id: "01a1ae3f-438e-738e-9702-78df6e7a7728", turn_id: "01a1ae3f-438e-738e-9702-78e2870607d7", turn_seq: 1, workspace_id: "01a1ae3f-412e-70df-b841-6cbadb74f86e", workspace_root: "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpdtoX3s", input: "durio-fake:shell-ok", status: Failed { stage: Model, detail: "durio-relay API error (400): {\"message\":\"synthetic upstream: tool result missing or not matching call_synthetic_shell-ok\"}" }, output: None, trace_gap: None, accepted_at: 1793924744078, ended_at: Some(1793924744198), model_request_count: 2, stop_request: None, unsettled_processes: 0, pause: None }, binding: ProviderBinding { agent_provider: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0", model_service: "fake-upstream (test)", model_id: "fake-model", protocol: "openai-responses", upstream_base_url: "http://127.0.0.1:62182/v1", relay_endpoint: "http://127.0.0.1:62185/runs/01a1ae3f-438d-721b-b977-ae85e7a5cb19/v1", credential_source: Some("环境变量 DURIO_FAKE_UPSTREAM_KEY"), model_source: Some(Environment), parameters: Some(ModelParameters { limits: ModelLimits { context_window: 128000, max_output_tokens: 16384, reasoning: false }, source: AdapterDefault, rules_version: None }) }, model_requests: [ModelRequestView { id: "01a1ae3f-43e2-74fd-9887-5939ba43f94f", seq: 1, attempts: [AttemptView { id: "01a1ae3f-43e2-74fd-9887-593a3fef4194", attempt_no: 1, method: "POST", path: "/responses", state: Completed, recorded_at: 1793924744162, sent_at: Some(1793924744162), http_status: Some(200), ended_at: Some(1793924744173), usage: AttemptUsage { final_report: Some(ReportedUsage { raw: "{\"input_tokens\":5,\"input_tokens_details\":{\"cached_tokens\":0},\"output_tokens\":3,\"output_tokens_details\":{\"reasoning_tokens\":0},\"total_tokens\":8}", source: "response.completed", input_tokens: Some(5), cached_input_tokens: Some(0), output_tokens: Some(3), reasoning_tokens: Some(0), total_tokens: Some(8) }), snapshot: None, late: None }, error: None, has_response_record: true }], source_tool_call_ids: [] }, ModelRequestView { id: "01a1ae3f-43fc-7268-9a21-c3edbc31912f", seq: 2, attempts: [AttemptView { id: "01a1ae3f-43fc-7268-9a21-c3ee6b454472", attempt_no: 1, method: "POST", path: "/responses", state: HttpError, recorded_at: 1793924744188, sent_at: Some(1793924744189), http_status: Some(400), ended_at: Some(1793924744195), usage: AttemptUsage { final_report: None, snapshot: None, late: None }, error: Some("HTTP 400：{\"error\":{\"message\":\"synthetic upstream: tool result missing or not matching call_synthetic_shell-ok\"}}"), has_response_record: true }], source_tool_call_ids: ["01a1ae3f-43f2-730e-ade6-f14b0e894553"] }], tool_calls: [ToolCallView { id: "01a1ae3f-43f2-730e-ade6-f14b0e894553", seq: 1, provider_call_id: "call_synthetic_shell-ok|fc_synthetic_1", model_call_id: "call_synthetic_shell-ok", tool: "bash", command: "echo ran >> durio-ran.log; cat durio-marker.txt; pwd; env", workspace_root: "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpdtoX3s", executor: "executionSupervisor", supervisor_pid: None, grant: None, access: [], proposed_by: "01a1ae3f-43e2-74fd-9887-5939ba43f94f", result_request_id: Some("01a1ae3f-43fc-7268-9a21-c3edbc31912f"), state: NotStarted { detail: "Change Batch 登记失败：Query returned no rows，命令未执行" }, stop_requested: false, host_stop: None, process_leader: None, collection: None, requested_at: 1793924744178, ended_at: Some(1793924744178), output_bytes: None }], change_batches: [], turn: TurnView { id: "01a1ae3f-438e-738e-9702-78e2870607d7", gate_choice: None, context: Some([ContextItem { ordinal: 1, role: InstructionFile, path: Some("AGENTS.md"), lines: None, version: None, state: Absent }, ContextItem { ordinal: 2, role: InstructionFile, path: Some("CLAUDE.md"), lines: None, version: None, state: Absent }, ContextItem { ordinal: 3, role: ProjectManifest, path: Some("package.json"), lines: None, version: None, state: Absent }, ContextItem { ordinal: 4, role: ProjectFacts, path: None, lines: None, version: None, state: Sent { snapshot: "45eb9a7020e70b671283fc40dbebc00274c285dff6d1af358eecb5b8479ba37f", bytes: 648, truncated: false } }]) }, approvals: [], controls: [] }
+  left: Failed { stage: Model, detail: "durio-relay API error (400): {\"message\":\"synthetic upstream: tool result missing or not matching call_synthetic_shell-ok\"}" }
+ right: Completed
+
+---- run_manager::tests::when_the_baseline_cannot_be_recorded_the_command_never_runs_and_the_batch_shows_no_baseline stdout ----
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 28019 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway status: Connected { gateway_instance_id: "01a1ae3f-448f-700a-afda-fbcc486a06ea", pid: 28020, protocol_version: 11, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+
+thread 'run_manager::tests::when_the_baseline_cannot_be_recorded_the_command_never_runs_and_the_batch_shows_no_baseline' (454958108) panicked at apps/desktop/src-tauri/src/run_manager/tests.rs:3229:44:
+the Run shows the gap
+
+---- run_manager::tests::when_the_change_batch_cannot_be_recorded_the_command_never_runs stdout ----
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 28773 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway status: Connected { gateway_instance_id: "01a1ae3f-47c1-7799-9cdd-f71368237e0c", pid: 28774, protocol_version: 11, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+
+thread 'run_manager::tests::when_the_change_batch_cannot_be_recorded_the_command_never_runs' (454959649) panicked at apps/desktop/src-tauri/src/run_manager/tests.rs:3229:44:
+the Run shows the gap
+
+---- run_manager::tests::a_run_in_an_overlapping_workspace_waits_for_write_ownership_then_takes_the_first_runs_result_as_its_baseline stdout ----
+[durio] 隔离自检：Passed
+[durio] gateway status: Connected { gateway_instance_id: "01a1ae3f-3ab6-7521-b792-371f3e90fbc3", pid: 25695, protocol_version: 11, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+[durio] 执行监督器进程组 25694 收束（Run 已结束，执行监督器已收束）：OnTerminate
+
+thread 'run_manager::tests::a_run_in_an_overlapping_workspace_waits_for_write_ownership_then_takes_the_first_runs_result_as_its_baseline' (454952742) panicked at apps/desktop/src-tauri/src/run_manager/tests.rs:3071:5:
+assertion failed: fx.appears(&fx.workspace.join("durio-shell.pid")).await
+
+---- run_manager::tests::a_queued_command_whose_call_is_cancelled_leaves_the_queue_and_never_runs stdout ----
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 25684 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway status: Connected { gateway_instance_id: "01a1ae3f-3ab5-7431-a4c0-ec39387ea184", pid: 25690, protocol_version: 11, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+
+thread 'run_manager::tests::a_queued_command_whose_call_is_cancelled_leaves_the_queue_and_never_runs' (454952571) panicked at apps/desktop/src-tauri/src/run_manager/tests.rs:3260:5:
+assertion failed: fx.appears(&fx.workspace.join("durio-shell.pid")).await
+
+---- run_manager::tests::a_second_command_in_the_same_run_reuses_its_open_batch_instead_of_waiting_for_itself stdout ----
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 25671 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway status: Connected { gateway_instance_id: "01a1ae3f-3aa8-7303-90cc-6db34847f4ab", pid: 25672, protocol_version: 11, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+
+thread 'run_manager::tests::a_second_command_in_the_same_run_reuses_its_open_batch_instead_of_waiting_for_itself' (454952805) panicked at apps/desktop/src-tauri/src/run_manager/tests.rs:3131:5:
+assertion failed: fx.appears(&fx.workspace.join("durio-shell.pid")).await
+
+
+failures:
+    run_manager::tests::a_queued_command_whose_call_is_cancelled_leaves_the_queue_and_never_runs
+    run_manager::tests::a_run_in_an_overlapping_workspace_waits_for_write_ownership_then_takes_the_first_runs_result_as_its_baseline
+    run_manager::tests::a_second_command_in_the_same_run_reuses_its_open_batch_instead_of_waiting_for_itself
+    run_manager::tests::an_incomplete_baseline_blocks_the_batch_and_the_command_never_runs
+    run_manager::tests::the_first_command_runs_only_after_a_change_batch_holds_a_complete_baseline_of_what_was_there
+    run_manager::tests::when_the_baseline_cannot_be_recorded_the_command_never_runs_and_the_batch_shows_no_baseline
+    run_manager::tests::when_the_change_batch_cannot_be_recorded_the_command_never_runs
+
+test result: FAILED. 50 passed; 7 failed; 0 ignored; 0 measured; 643 filtered out; finished in 14.65s
+
+error: test failed, to rerun pass `-p durio-desktop --bin durio-desktop`

@@ -1,0 +1,11 @@
+merge: integrate codex/p1-remaining into ticket 54
+
+Merge integration input 0739be73 into the survivor-coverage ticket without
+conflicts. Retain all integration records and the ticket repair evidence.
+No migrations, protocol, or product implementation changes are introduced.
+
+Verify the shared macOS account path and process-query interfaces with
+platform unit/account tests, 26 bounded Toolchain tests, and the host
+supervisor startup self-check. Recompare both survivor receipts as KILLED.
+The frozen 44-site total remains 41 actual test failures, two equivalents,
+and one SIGSEGV INVALID; the ticket remains open.

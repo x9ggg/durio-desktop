@@ -1,0 +1,20 @@
+
+running 1 test
+test run_manager::tests::services::revoking_the_listen_approval_stops_the_runs_server ... ok
+
+successes:
+
+---- run_manager::tests::services::revoking_the_listen_approval_stops_the_runs_server stdout ----
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 89898 收束（Run 已结束，执行监督器已收束）：Unconfirmed(NotFound)
+[durio] gateway status: Connected { gateway_instance_id: "01a1ae65-b649-7476-a0d9-851857342a45", pid: 89901, protocol_version: 11, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+[DEBUG-gateway59-service-start] ToolCallView { id: "01a1ae65-c0f7-7139-852e-a1b51bbf0208", seq: 1, provider_call_id: "call_service_0|fc_service", model_call_id: "call_service_0", tool: "dev_server", command: "exec /usr/bin/perl serve.pl 127.0.0.1 60213", workspace_root: "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpslkiQo/ws", executor: "executionSupervisor", supervisor_pid: Some(92294), grant: Some(ExecutionGrant { read_write: ["/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpslkiQo/ws", "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmp6d4eX9/home", "/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmp6d4eX9/tmp/01a1ae65-bf93-710d-8ae5-0adba3ddc658"], read_only: ["/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpLfPrqN/brew"], home: "/Users/nineofour", denied: ["/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmptQ28Zn", "/Users/nineofour/Library/Keychains"], mach_services: ["com.apple.trustd.agent", "com.apple.FSEvents"], listen: [60213] }), access: [GrantedAccess { path: "localhost:60213", action: Listen, source: Approval { approval_id: "01a1ae65-c0f8-70c8-904f-65907c8e4ccc" } }], proposed_by: "01a1ae65-c0e4-728b-a7ce-e84e2281b1a4", result_request_id: None, state: Exited { exit_code: 0, signal: None }, stop_requested: false, host_stop: None, process_leader: None, collection: None, requested_at: 1793927266551, ended_at: Some(1793927266796), output_bytes: Some(336) }; output=dev_server 实例 01a1ae65-c121-7395-b7b5-5b2394f11832 已就绪：http://127.0.0.1:60213/（本实例在 127.0.0.1:60213 上监听并已应答 HTTP）。服务在后台继续运行，归属本 Run，Run 结束时随之停止；查看或停止用 dev_server 的 status／stop 并给出 instanceId=01a1ae65-c121-7395-b7b5-5b2394f11832。
+[durio] 执行监督器进程组 92294 收束（Run 已结束，执行监督器已收束）：Unconfirmed(NotFound)
+[durio] gateway 进程组 89901 收束：OnTerminate
+
+
+successes:
+    run_manager::tests::services::revoking_the_listen_approval_stops_the_runs_server
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 724 filtered out; finished in 4.17s
+

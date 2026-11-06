@@ -1,0 +1,65 @@
+[
+  {
+    "report": "compare-callers-cleanup-reaps.json",
+    "verdict": "KILLED",
+    "killedBy": [
+      "supervisor::tests::a_supervisor_exit_wait_keeps_the_group_owned_until_collection"
+    ]
+  },
+  {
+    "report": "compare-callers-handshake-reaps.json",
+    "verdict": "KILLED",
+    "killedBy": [
+      "supervisor::tests::an_early_supervisor_exit_collects_its_finite_descendant_before_returning"
+    ]
+  },
+  {
+    "report": "compare-inverse-owned-child-guard.json",
+    "verdict": "KILLED",
+    "killedBy": [
+      "gateway::tests::terminate_refuses_a_group_without_its_owned_child"
+    ]
+  },
+  {
+    "report": "compare-log-drain.json",
+    "verdict": "KILLED",
+    "killedBy": [
+      "gateway::tests::an_unconfirmed_collection_still_drains_a_log_that_finishes_within_its_bound"
+    ]
+  },
+  {
+    "report": "compare-monitor-reaps-before-collection.json",
+    "verdict": "KILLED",
+    "killedBy": [
+      "gateway::tests::an_exited_gateway_keeps_its_group_owned_until_its_finite_descendant_is_collected"
+    ]
+  },
+  {
+    "report": "compare-without-independent-wait.json",
+    "verdict": "KILLED",
+    "killedBy": [
+      "gateway::tests::terminate_rechecks_the_owned_exit_after_a_probe_denial"
+    ]
+  },
+  {
+    "report": "compare-without-os-ownership.json",
+    "verdict": "KILLED",
+    "killedBy": [
+      "gateway::tests::terminate_does_not_signal_when_the_os_cannot_confirm_child_ownership"
+    ]
+  },
+  {
+    "report": "compare-without-recheck.json",
+    "verdict": "KILLED",
+    "killedBy": [
+      "gateway::tests::terminate_rechecks_the_owned_exit_after_a_probe_denial"
+    ]
+  },
+  {
+    "report": "compare-wrong-forced-fact.json",
+    "verdict": "KILLED",
+    "killedBy": [
+      "gateway::tests::terminate_rechecks_the_owned_exit_after_a_probe_denial"
+    ]
+  }
+]
