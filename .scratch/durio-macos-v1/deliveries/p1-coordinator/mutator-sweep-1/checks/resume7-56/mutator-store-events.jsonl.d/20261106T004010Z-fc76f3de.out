@@ -1,0 +1,22 @@
+
+running 4 tests
+. 1/4
+store::events::tests::a_repeated_command_finds_the_run_it_was_received_as_and_a_changed_one_conflicts --- FAILED
+..
+failures:
+
+---- store::events::tests::a_repeated_command_finds_the_run_it_was_received_as_and_a_changed_one_conflicts stdout ----
+
+thread 'store::events::tests::a_repeated_command_finds_the_run_it_was_received_as_and_a_changed_one_conflicts' (456791169) panicked at apps/desktop/src-tauri/src/store/events.rs:226:9:
+assertion `left == right` failed
+  left: Some(Conflict("r1"))
+ right: Some(Same("r1"))
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    store::events::tests::a_repeated_command_finds_the_run_it_was_received_as_and_a_changed_one_conflicts
+
+test result: FAILED. 3 passed; 1 failed; 0 ignored; 0 measured; 696 filtered out; finished in 0.29s
+
+error: test failed, to rerun pass `-p durio-desktop --bin durio-desktop`
