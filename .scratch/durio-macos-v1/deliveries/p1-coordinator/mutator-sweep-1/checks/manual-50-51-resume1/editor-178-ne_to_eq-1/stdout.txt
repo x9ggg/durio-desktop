@@ -1,0 +1,156 @@
+
+running 59 tests
+test buffers::tests::a_host_write_over_an_unsaved_buffer_waits_for_the_user_without_a_timeout ... ok
+test buffers::tests::a_host_write_gate_that_cannot_be_recorded_does_not_let_the_write_proceed ... ok
+test buffers::tests::a_draft_that_cannot_be_saved_is_reported ... ok
+test buffers::tests::a_draft_follows_the_latest_edit_and_is_gone_once_the_buffer_is_saved_or_discarded ... ok
+test buffers::tests::a_host_write_over_clean_files_proceeds_without_asking_or_recording ... ok
+test buffers::tests::a_send_decision_is_recorded_apart_from_what_its_saves_actually_wrote ... FAILED
+test buffers::tests::a_recovered_draft_shows_a_newer_or_deleted_disk_and_never_overwrites_it ... FAILED
+test buffers::tests::a_host_write_that_stops_waiting_is_recorded_as_withdrawn_and_the_ui_is_told ... ok
+test buffers::tests::a_send_decision_that_cannot_be_recorded_is_reported ... ok
+test buffers::tests::an_unsaved_buffer_survives_a_forced_exit_and_comes_back_with_its_disk_version ... ok
+test buffers::tests::forced_exit_child_process ... ignored, 由 an_unsaved_buffer_survives_a_forced_exit_and_comes_back_with_its_disk_version 以子进程运行
+test buffers::tests::damaged_recovery_material_is_reported_and_its_content_is_not_restored ... ok
+test buffers::tests::answers_that_do_not_belong_to_a_host_write_are_refused_and_it_keeps_waiting ... ok
+test buffers::tests::drafts_of_another_workspace_are_neither_recovered_nor_gated_here ... ok
+test buffers::tests::recovery_material_that_cannot_be_read_is_an_explicit_failure_not_an_empty_list ... ok
+test editor::tests::a_binary_file_gets_an_information_card_and_can_be_shown_as_read_only_text ... FAILED
+test editor::tests::a_check_aimed_at_control_data_is_refused_without_reading_it ... ok
+test editor::tests::a_check_reports_what_the_disk_holds_now_and_never_writes ... ok
+test editor::tests::a_check_through_a_link_that_now_points_elsewhere_reports_the_new_target ... ok
+test editor::tests::a_file_deleted_on_disk_can_be_recreated_from_the_buffer_by_saving_it_as_its_own_path ... ok
+test editor::tests::a_file_deleted_on_disk_is_a_conflict_and_is_not_recreated ... ok
+test editor::tests::a_file_outside_the_workspace_opens_read_only_and_saving_it_is_refused ... ok
+test editor::tests::a_file_over_the_opening_limit_is_refused_without_being_read ... ok
+test editor::tests::a_file_that_cannot_be_decoded_reliably_opens_read_only_and_saving_it_is_refused ... FAILED
+test editor::tests::a_file_that_cannot_be_read_back_for_the_version_check_is_refused_and_not_written ... ok
+test editor::tests::a_file_without_write_permission_fails_to_save_and_the_disk_keeps_its_version ... FAILED
+test editor::tests::a_folder_a_missing_path_or_an_empty_path_is_not_opened ... ok
+test editor::tests::a_link_in_the_workspace_to_a_file_outside_it_opens_read_only_and_names_its_target ... ok
+test editor::tests::a_link_that_now_points_at_another_file_is_a_conflict_and_neither_file_changes ... ok
+test editor::tests::a_path_that_became_a_folder_is_not_saved_over ... ok
+test editor::tests::a_result_that_cannot_be_recorded_stays_unknown_and_the_write_is_still_reported ... FAILED
+test editor::tests::a_save_aimed_at_control_data_is_refused_and_writes_nothing ... ok
+test editor::tests::a_save_based_on_a_version_the_disk_no_longer_holds_writes_nothing_until_the_user_overwrites_that_version ... FAILED
+test editor::tests::a_save_whose_intent_cannot_be_recorded_writes_nothing ... ok
+test editor::tests::a_text_file_in_the_workspace_opens_editable_with_its_content_and_disk_version ... ok
+test editor::tests::a_write_cut_short_is_reported_with_what_the_disk_holds_afterwards ... FAILED
+test editor::tests::an_image_is_previewed_from_its_bytes ... ok
+test editor::tests::crlf_and_a_utf8_bom_are_kept_when_saving_and_the_line_ending_can_be_switched ... FAILED
+test editor::tests::every_save_records_its_intent_and_then_what_actually_reached_the_disk ... FAILED
+test editor::tests::files_in_control_data_are_refused_without_being_read_even_through_a_link ... ok
+test editor::tests::files_of_a_workspace_whose_folder_became_unavailable_are_neither_opened_nor_saved ... ok
+test editor::tests::mixed_line_endings_are_reported_with_the_dominant_one ... ok
+test editor::tests::save_cut_short_child_process ... ignored, 由 a_write_cut_short_is_reported_with_what_the_disk_holds_afterwards 以子进程运行
+test editor::tests::save_as_creates_a_new_file_in_the_workspace_with_the_buffer_encoding_and_line_endings ... ok
+test editor::tests::seed_a_current_workspace_for_a_desktop_check ... ignored, 实机核对前手动运行，见票 50 交付 README
+test editor::tests::save_as_never_overwrites_and_never_leaves_the_workspace_or_enters_control_data ... ok
+test editor::tests::saving_writes_the_buffer_and_reports_the_disk_version_it_wrote ... FAILED
+test file_watch::tests::a_change_to_the_workspace_root_itself_requires_a_full_resync ... ok
+test file_watch::tests::a_watch_that_cannot_be_set_up_is_reported_as_unavailable ... ok
+test file_watch::tests::changed_paths_are_passed_on_as_paths_to_check ... ok
+test file_watch::tests::dropped_events_require_a_full_resync ... ok
+test file_watch::tests::errors_and_events_without_paths_require_a_full_resync ... ok
+test editor::tests::utf16_files_with_a_bom_open_as_text_and_are_saved_in_the_same_encoding ... FAILED
+test editor::tests::without_a_current_workspace_nothing_is_opened_or_saved ... ok
+test editor::tests::a_file_over_an_editing_limit_opens_as_read_only_plain_text_and_cannot_be_saved ... FAILED
+test store::buffers::tests::a_host_write_decision_names_the_run_that_asked_and_is_decided_only_once ... ok
+test file_watch::tests::watching_starts_with_a_resync_and_then_reports_changed_paths_in_the_workspace ... ok
+test file_watch::tests::following_the_same_workspace_again_does_not_restart_and_switching_restarts_with_a_resync ... ok
+test file_watch::tests::without_a_usable_workspace_nothing_is_watched ... ok
+
+failures:
+
+---- buffers::tests::a_send_decision_is_recorded_apart_from_what_its_saves_actually_wrote stdout ----
+
+thread 'buffers::tests::a_send_decision_is_recorded_apart_from_what_its_saves_actually_wrote' (439470405) panicked at apps/desktop/src-tauri/src/buffers/tests.rs:386:5:
+assertion failed: matches!(outcome, SaveOutcome::Conflict { .. })
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- buffers::tests::a_recovered_draft_shows_a_newer_or_deleted_disk_and_never_overwrites_it stdout ----
+
+thread 'buffers::tests::a_recovered_draft_shows_a_newer_or_deleted_disk_and_never_overwrites_it' (439470404) panicked at apps/desktop/src-tauri/src/buffers/tests.rs:293:5:
+assertion failed: matches!(outcome, SaveOutcome::Conflict { .. })
+
+---- editor::tests::a_binary_file_gets_an_information_card_and_can_be_shown_as_read_only_text stdout ----
+
+thread 'editor::tests::a_binary_file_gets_an_information_card_and_can_be_shown_as_read_only_text' (439471444) panicked at apps/desktop/src-tauri/src/editor/tests.rs:489:5:
+assertion `left == right` failed
+  left: Conflict { conflict: Changed { current: FileVersion { sha256: "dca2053230f29047fc791c01e86aaa49662ab5fd3d5d1c38f570a51998ef16dc", size: 11 } } }
+ right: ReadOnly { reason: Binary }
+
+---- editor::tests::a_file_that_cannot_be_decoded_reliably_opens_read_only_and_saving_it_is_refused stdout ----
+
+thread 'editor::tests::a_file_that_cannot_be_decoded_reliably_opens_read_only_and_saving_it_is_refused' (439472536) panicked at apps/desktop/src-tauri/src/editor/tests.rs:459:5:
+assertion `left == right` failed
+  left: Conflict { conflict: Changed { current: FileVersion { sha256: "9e4efed0ff1dbcf37240f82e1aad6c763eb9331434d2b394a6441abbbe3634eb", size: 5 } } }
+ right: ReadOnly { reason: Undecodable }
+
+---- editor::tests::a_file_without_write_permission_fails_to_save_and_the_disk_keeps_its_version stdout ----
+
+thread 'editor::tests::a_file_without_write_permission_fails_to_save_and_the_disk_keeps_its_version' (439472860) panicked at apps/desktop/src-tauri/src/editor/tests.rs:320:9:
+expected a permission failure: Conflict { conflict: Changed { current: FileVersion { sha256: "f660a7996deacfbc7560e4240054a8ad82eb02fe25a95064257e07084bcacb85", size: 5 } } }
+
+---- editor::tests::a_result_that_cannot_be_recorded_stays_unknown_and_the_write_is_still_reported stdout ----
+[durio] 保存记录 1 的结果没有记下（结果未知）：injected: result not recorded
+
+thread 'editor::tests::a_result_that_cannot_be_recorded_stays_unknown_and_the_write_is_still_reported' (439473246) panicked at apps/desktop/src-tauri/src/editor/tests.rs:159:18:
+expected the save to succeed: Conflict { conflict: Changed { current: FileVersion { sha256: "2c8b08da5ce60398e1f19af0e5dccc744df274b826abe585eaba68c525434806", size: 4 } } }
+
+---- editor::tests::a_save_based_on_a_version_the_disk_no_longer_holds_writes_nothing_until_the_user_overwrites_that_version stdout ----
+
+thread 'editor::tests::a_save_based_on_a_version_the_disk_no_longer_holds_writes_nothing_until_the_user_overwrites_that_version' (439473515) panicked at apps/desktop/src-tauri/src/editor/tests.rs:230:5:
+assertion `left == right` failed
+  left: Saved { version: FileVersion { sha256: "21e978e1f1d0473a7773b4d1bb9eca332213bfc6db00ba99e556dea2dc193db9", size: 8 } }
+ right: Conflict { conflict: Changed { current: FileVersion { sha256: "ed9c86a61e05623abeb71f9eeda8780dab0e28a2f69bb54813f99a2ec4b3602f", size: 7 } } }
+
+---- editor::tests::a_write_cut_short_is_reported_with_what_the_disk_holds_afterwards stdout ----
+
+thread 'editor::tests::a_write_cut_short_is_reported_with_what_the_disk_holds_afterwards' (439473790) panicked at apps/desktop/src-tauri/src/editor/tests.rs:1146:9:
+a write that cannot finish is not reported as saved: Conflict { conflict: Changed { current: FileVersion { sha256: "516ad7b388b21e05e8c56229f063d112e70a2fea45fdd357e8ff44e6a5bce689", size: 17 } } }
+
+---- editor::tests::crlf_and_a_utf8_bom_are_kept_when_saving_and_the_line_ending_can_be_switched stdout ----
+
+thread 'editor::tests::crlf_and_a_utf8_bom_are_kept_when_saving_and_the_line_ending_can_be_switched' (439473902) panicked at apps/desktop/src-tauri/src/editor/tests.rs:159:18:
+expected the save to succeed: Conflict { conflict: Changed { current: FileVersion { sha256: "ef7385f30109f20b5bb2d2b82376d31c0fc64b33feefeb8efac373469fc9dca6", size: 9 } } }
+
+---- editor::tests::every_save_records_its_intent_and_then_what_actually_reached_the_disk stdout ----
+
+thread 'editor::tests::every_save_records_its_intent_and_then_what_actually_reached_the_disk' (439473934) panicked at apps/desktop/src-tauri/src/editor/tests.rs:159:18:
+expected the save to succeed: Conflict { conflict: Changed { current: FileVersion { sha256: "2c8b08da5ce60398e1f19af0e5dccc744df274b826abe585eaba68c525434806", size: 4 } } }
+
+---- editor::tests::saving_writes_the_buffer_and_reports_the_disk_version_it_wrote stdout ----
+
+thread 'editor::tests::saving_writes_the_buffer_and_reports_the_disk_version_it_wrote' (439474604) panicked at apps/desktop/src-tauri/src/editor/tests.rs:159:18:
+expected the save to succeed: Conflict { conflict: Changed { current: FileVersion { sha256: "2c8b08da5ce60398e1f19af0e5dccc744df274b826abe585eaba68c525434806", size: 4 } } }
+
+---- editor::tests::utf16_files_with_a_bom_open_as_text_and_are_saved_in_the_same_encoding stdout ----
+
+thread 'editor::tests::utf16_files_with_a_bom_open_as_text_and_are_saved_in_the_same_encoding' (439474714) panicked at apps/desktop/src-tauri/src/editor/tests.rs:159:18:
+expected the save to succeed: Conflict { conflict: Changed { current: FileVersion { sha256: "f213066b2ff6d2d3543fc6d337b885bd58ac45d018026d27939bad9da25cca54", size: 8 } } }
+
+---- editor::tests::a_file_over_an_editing_limit_opens_as_read_only_plain_text_and_cannot_be_saved stdout ----
+
+thread 'editor::tests::a_file_over_an_editing_limit_opens_as_read_only_plain_text_and_cannot_be_saved' (439472253) panicked at apps/desktop/src-tauri/src/editor/tests.rs:552:5:
+assertion failed: matches!(fx.save(&lines, "x\n", LineEnding::Lf), SaveOutcome::ReadOnly
+    { reason: ReadOnly::Large { .. } })
+
+
+failures:
+    buffers::tests::a_recovered_draft_shows_a_newer_or_deleted_disk_and_never_overwrites_it
+    buffers::tests::a_send_decision_is_recorded_apart_from_what_its_saves_actually_wrote
+    editor::tests::a_binary_file_gets_an_information_card_and_can_be_shown_as_read_only_text
+    editor::tests::a_file_over_an_editing_limit_opens_as_read_only_plain_text_and_cannot_be_saved
+    editor::tests::a_file_that_cannot_be_decoded_reliably_opens_read_only_and_saving_it_is_refused
+    editor::tests::a_file_without_write_permission_fails_to_save_and_the_disk_keeps_its_version
+    editor::tests::a_result_that_cannot_be_recorded_stays_unknown_and_the_write_is_still_reported
+    editor::tests::a_save_based_on_a_version_the_disk_no_longer_holds_writes_nothing_until_the_user_overwrites_that_version
+    editor::tests::a_write_cut_short_is_reported_with_what_the_disk_holds_afterwards
+    editor::tests::crlf_and_a_utf8_bom_are_kept_when_saving_and_the_line_ending_can_be_switched
+    editor::tests::every_save_records_its_intent_and_then_what_actually_reached_the_disk
+    editor::tests::saving_writes_the_buffer_and_reports_the_disk_version_it_wrote
+    editor::tests::utf16_files_with_a_bom_open_as_text_and_are_saved_in_the_same_encoding
+
+test result: FAILED. 43 passed; 13 failed; 3 ignored; 0 measured; 641 filtered out; finished in 5.46s
+

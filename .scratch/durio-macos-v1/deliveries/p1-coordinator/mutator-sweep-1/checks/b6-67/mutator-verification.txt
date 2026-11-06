@@ -1,0 +1,94 @@
+# 票 67；apps/desktop/src-tauri/src/verification.rs；HEAD f6fe8e5c0a6e69bab1b6345c40e85963c1f848fc；9 个位置、7 行
+# 口径：mutator --no-coverage --mutate-all --timeout-factor 60 --max-workers 1 --lines 76,593,607,633,639,680,695 --test-command "CARGO_TARGET_DIR=/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target cargo test -q -p durio-desktop verification -- --test-threads=4" apps/desktop/src-tauri/src/verification.rs
+# 开始 14:20  up 5 days, 19:16, 11 users, load averages: 37.71 30.96 25.16
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/.metrics/mutate/durio_desktop/blob_store.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/.metrics/mutate/durio_desktop/blob_store/BlobRef.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/.metrics/mutate/durio_desktop/blob_store/BlobStore.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/.metrics/mutate/durio_desktop/buffers.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/.metrics/mutate/durio_desktop/buffers/Buffers.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/.metrics/mutate/durio_desktop/buffers/Waiting.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/.metrics/mutate/durio_desktop/editor.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/.metrics/mutate/durio_desktop/editor/Classified.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/.metrics/mutate/durio_desktop/editor/Editor.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/.metrics/mutate/durio_desktop/file_watch.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/.metrics/mutate/durio_desktop/file_watch/FileWatch.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/.metrics/mutate/durio_desktop/model_settings.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/.metrics/mutate/durio_desktop/model_settings/ModelConfig.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/.metrics/mutate/durio_desktop/project_files.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/.metrics/mutate/durio_desktop/project_files/ProjectFiles.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/.metrics/mutate/durio_desktop/project_files/search.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/.metrics/mutate/durio_desktop/project_files/search/Search.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/.metrics/mutate/durio_desktop/store/batches.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/.metrics/mutate/durio_desktop/store/batches/CoreStore.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/.metrics/mutate/durio_desktop/store/buffers.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/.metrics/mutate/durio_desktop/store/buffers/CoreStore.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/.metrics/mutate/durio_desktop/store/model_settings/CoreStore.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/.metrics/mutate/durio_desktop/store/verification.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/.metrics/mutate/durio_desktop/store/verification/CoreStore.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/.metrics/mutate/durio_desktop/store/verification/decisions.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/.metrics/mutate/durio_desktop/store/verification/decisions/CoreStore.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/.metrics/mutate/durio_desktop/turn_context.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/.metrics/mutate/durio_desktop/turn_context/Pending.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/.metrics/mutate/durio_desktop/verification.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/.metrics/mutate/durio_desktop/verification/Facts.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/.metrics/mutate/durio_desktop/verification/Opening.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/.metrics/mutate/durio_desktop/verification/Verification.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/.metrics/mutate/durio_desktop/verification/inputs.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/.metrics/mutate/durio_desktop/verification/judge.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/.metrics/mutate/durio_desktop/verification/outcome.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/.metrics/mutate/durio_desktop/verification/plan.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/.metrics/mutate/durio_desktop/verification/plan/Material.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/.metrics/mutate/durio_desktop/verification/plan/Mention.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/.metrics/mutate/durio_desktop/verification/plan/Pm.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/.metrics/mutate/durio_desktop/verification/repair.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/.metrics/mutate/durio_platform/keychain.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/.metrics/mutate/durio_platform/keychain/LoginKeychain.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/.metrics/mutate/durio_platform/macos.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/.metrics/mutate/durio_platform/macos/MacOs.edn
+KILLED    apps/desktop/src-tauri/src/verification.rs:76 1 -> 0
+KILLED    apps/desktop/src-tauri/src/verification.rs:177 == -> !=
+KILLED    apps/desktop/src-tauri/src/verification.rs:263 0 -> 1
+KILLED    apps/desktop/src-tauri/src/verification.rs:449 == -> !=
+KILLED    apps/desktop/src-tauri/src/verification.rs:515 == -> !=
+KILLED    apps/desktop/src-tauri/src/verification.rs:515 && -> ||
+KILLED    apps/desktop/src-tauri/src/verification.rs:515 == -> !=
+KILLED    apps/desktop/src-tauri/src/verification.rs:574 != -> ==
+KILLED    apps/desktop/src-tauri/src/verification.rs:593 == -> !=
+KILLED    apps/desktop/src-tauri/src/verification.rs:607 == -> !=
+KILLED    apps/desktop/src-tauri/src/verification.rs:633 != -> ==
+KILLED    apps/desktop/src-tauri/src/verification.rs:639 + -> -
+KILLED    apps/desktop/src-tauri/src/verification.rs:639 1 -> 0
+KILLED    apps/desktop/src-tauri/src/verification.rs:680 delete !
+KILLED    apps/desktop/src-tauri/src/verification.rs:680 == -> !=
+KILLED    apps/desktop/src-tauri/src/verification.rs:695 == -> !=
+Function            Namespace                                  Killed  Survived  Uncovered  Sites   Score
+---------------------------------------------------------------------------------------------------------
+end_with_gaps       durio_desktop::verification::Verification       0         0          0      0    n/a
+extend_repair       durio_desktop::verification::Verification       0         0          0      0    n/a
+finish              durio_desktop::verification                     0         0          0      0    n/a
+keep                durio_desktop::verification::Opening            0         0          0      0    n/a
+new                 durio_desktop::verification::Verification       0         0          0      0    n/a
+record_acceptance   durio_desktop::verification::Verification       0         0          0      0    n/a
+refused             durio_desktop::verification                     0         0          0      0    n/a
+save                durio_desktop::verification                     0         0          0      0    n/a
+start               durio_desktop::verification                     0         0          0      0    n/a
+store               durio_desktop::verification::Verification       0         0          0      0    n/a
+tested              durio_desktop::verification                     0         0          0      0    n/a
+tool_line           durio_desktop::verification                     0         0          0      0    n/a
+unread              durio_desktop::verification                     0         0          0      0    n/a
+view                durio_desktop::verification::Verification       0         0          0      0    n/a
+adjust              durio_desktop::verification::Verification       3         0          0      3 100.0%
+confirm_requirement durio_desktop::verification::Verification       3         0          0      3 100.0%
+decided_on          durio_desktop::verification::Verification       1         0          0      1 100.0%
+draft               durio_desktop::verification                     1         0          0      1 100.0%
+gate                durio_desktop::verification                     1         0          0      1 100.0%
+impact              durio_desktop::verification                     1         0          0      1 100.0%
+latest              durio_desktop::verification                     2         0          0      2 100.0%
+problems            durio_desktop::verification::Verification       2         0          0      2 100.0%
+read                durio_desktop::verification::Facts              1         0          0      1 100.0%
+report              durio_desktop::verification::Verification       1         0          0      1 100.0%
+---------------------------------------------------------------------------------------------------------
+Total                                                              16         0          0     16  100.0%
+exit 0
+# 结束 14:22  up 5 days, 19:18, 11 users, load averages: 30.93 29.98 25.66
+# 耗时 152 s

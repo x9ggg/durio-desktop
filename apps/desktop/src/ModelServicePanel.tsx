@@ -4,6 +4,7 @@
 import { invoke } from '@tauri-apps/api/core';
 import { useEffect, useMemo, useState } from 'react';
 import type { ModelServiceChange, ModelServiceChanged, ModelSettingsView, SaveModelSettings } from '@durio/protocol';
+import { PriceBookPanel } from './PriceBookPanel.tsx';
 import { Line } from './ToolchainPanel.tsx';
 import { followModelSettings, modelServicePanel, type Draft, type ModelSettingsState } from './modelServiceView.ts';
 
@@ -50,6 +51,7 @@ export function ModelServicePanel() {
       )}
       <p className="mt-2 text-sm text-err empty:hidden">{error}</p>
       <SettingsForm form={shown.form} onEdit={panel.edit} onSave={() => void panel.save()} />
+      <PriceBookPanel />
     </section>
   );
 }

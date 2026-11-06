@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 1,
+  "verdict": "KILLED",
+  "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+  "baseline": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/manual-50-51-resume1-valid/baseline/receipt.json",
+    "sha256": "6aa0465731ab7a323cf3a11748d2ed27b255c4e4f14b3e8405790c7830a4171e"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/manual-50-51-resume1-valid/buffers-208-ne_to_eq-1/receipt.json",
+    "sha256": "c9ad210f6a93f3cb3ef74a0bc0a28e7232f79c232e9f4ed45f0d791f1e5ae240"
+  },
+  "actualChanges": [
+    "apps/desktop/src-tauri/src/store/buffers.rs"
+  ],
+  "failureContains": [
+    "expected intact recovery material: Damaged { detail: \"恢复内容与登记的摘要不符\" }"
+  ],
+  "killedBy": [
+    "buffers::tests::a_draft_follows_the_latest_edit_and_is_gone_once_the_buffer_is_saved_or_discarded",
+    "buffers::tests::a_recovered_draft_shows_a_newer_or_deleted_disk_and_never_overwrites_it",
+    "buffers::tests::an_unsaved_buffer_survives_a_forced_exit_and_comes_back_with_its_disk_version"
+  ]
+}

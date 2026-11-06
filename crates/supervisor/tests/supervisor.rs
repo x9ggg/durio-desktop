@@ -208,7 +208,8 @@ impl Host {
         else {
             panic!("expected Finished");
         };
-        (exit.expect("the leader exited"), output, collection)
+        let exit = exit.unwrap_or_else(|| panic!("the leader exited; collection: {collection:?}"));
+        (exit, output, collection)
     }
 }
 
@@ -390,6 +391,7 @@ async fn a_leader_still_exiting_when_its_group_is_empty_reports_its_real_exit() 
     let (exit, _, collection) = host.finished().await;
     assert_eq!(exit, ExecExit::Signal { signal: 15 });
     assert_eq!(collection, ProcessCollection::Collected { forced: false });
+    assert!(host.hang_up().await.success());
 }
 
 /// 票 59：组长响应停止退出后，忽略 SIGTERM 的后台 writer 在宽限期满后被强制终止；在此之前组长保持未回收

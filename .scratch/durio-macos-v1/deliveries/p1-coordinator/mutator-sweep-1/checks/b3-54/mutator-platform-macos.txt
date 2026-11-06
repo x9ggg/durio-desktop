@@ -1,0 +1,11 @@
+# 票 54；crates/platform/src/macos.rs；HEAD ff82a86ad7fca4aab7303ed7f9d21056be0c6b52；5 个位置、4 行
+# 口径：mutator --no-coverage --mutate-all --timeout-factor 60 --max-workers 1 --lines 493,501,504,517 --test-command "CARGO_TARGET_DIR=/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target cargo test -q -p durio-platform" crates/platform/src/macos.rs
+# 开始 3:52  up 5 days,  8:48, 11 users, load averages: 19.59 25.69 21.70
+Baseline failed for crates/platform/src/macos.rs: CARGO_TARGET_DIR=/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target cargo test -q -p durio-platform
+error: failed to link or copy `/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/build/libc-daa2108c6995bba2/build_script_build-daa2108c6995bba2` to `/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/build/libc-daa2108c6995bba2/build-script-build`
+
+Caused by:
+  No space left on device (os error 28)
+exit 2
+# 结束 3:52  up 5 days,  8:48, 11 users, load averages: 19.59 25.69 21.70
+# 耗时 0 s

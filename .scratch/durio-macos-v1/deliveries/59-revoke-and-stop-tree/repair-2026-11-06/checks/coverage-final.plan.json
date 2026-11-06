@@ -1,0 +1,17 @@
+{
+  "argv": [
+    "bash",
+    ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/repair-2026-11-06/scripts/coverage-final.sh"
+  ],
+  "inputs": [
+    "crates/platform",
+    "crates/supervisor",
+    "Cargo.toml",
+    "Cargo.lock",
+    ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/repair-2026-11-06/scripts/coverage-final.sh"
+  ],
+  "parser": "command",
+  "phase": "check",
+  "timeoutMs": 600000,
+  "environment": "macOS arm64；隔离绝对 target；单 worker；纯合成 lib 与两个受控 unreaped 测试；不运行 fork 风暴、不使用真实凭证"
+}

@@ -11,6 +11,7 @@ import {
   type AdjustOutcome,
   type DecisionOutcome,
   type Necessity,
+  type TaskResults,
   type VerificationView,
   type WorkspaceView,
 } from '@durio/protocol';
@@ -24,6 +25,7 @@ import {
   repairView,
   REPORT_NOTE,
   reportView,
+  resultRate,
   VERIFICATION_NOTE,
   submitAdjust,
   submitDecision,
@@ -84,6 +86,7 @@ export function VerificationPanel({
         {error}
       </p>
       <ReportSection view={view} decide={decide} />
+      <ResultRateSection workspaceId={composerTarget(workspace).id} view={view} onError={failed} />
       <ul className="mt-3 flex flex-col gap-3">
         {itemRows(view).map((row) => (
           <ItemView key={row.key} row={row} adjust={adjust} />
@@ -112,6 +115,34 @@ export function VerificationPanel({
         </ul>
       </div>
     </section>
+  );
+}
+
+/** 票 75：当前 Workspace 的 Task 结果率；Verification 重新读取后随之重读。 */
+function ResultRateSection(props: {
+  workspaceId: string | undefined;
+  view: VerificationView | null;
+  onError: (e: unknown) => void;
+}) {
+  const { workspaceId, view, onError } = props;
+  const [results, setResults] = useState<TaskResults | null>(null);
+  const read = useMemo(() => latestOnly<TaskResults | null>(), []);
+  useEffect(() => {
+    if (!workspaceId) return setResults(null);
+    void read(() => invoke<TaskResults>('task_results', { workspaceId }), setResults).catch(onError);
+  }, [read, workspaceId, view, onError]);
+  const rate = resultRate(results);
+  return (
+    <div className="mt-3 flex flex-col gap-1 rounded-md bg-subtle p-3 text-xs">
+      <p className="text-sm font-medium text-primary">{rate.heading}</p>
+      <p className="text-muted">{rate.scope}</p>
+      <p className="text-muted">{rate.basis}</p>
+      {rate.gaps.map((gap) => (
+        <p key={gap} className="text-active">
+          {gap}
+        </p>
+      ))}
+    </div>
   );
 }
 

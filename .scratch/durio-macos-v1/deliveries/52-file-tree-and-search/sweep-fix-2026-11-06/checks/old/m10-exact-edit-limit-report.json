@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "verdict": "SURVIVED",
+  "reason": "expected tests still passed",
+  "baseline": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-fix-52-sweep/Durio-desktop/.scratch/durio-macos-v1/deliveries/52-file-tree-and-search/sweep-fix-2026-11-06/checks/old/baseline/receipt.json",
+    "sha256": "c3285a1c95421173353dbc12ba4b620df585964b51d22f6e7124fc666576970e"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-fix-52-sweep/Durio-desktop/.scratch/durio-macos-v1/deliveries/52-file-tree-and-search/sweep-fix-2026-11-06/checks/old/m10-exact-edit-limit/receipt.json",
+    "sha256": "b04651f688f27b6e8f935acfa7075fde6a295b0de0506a13a45ee488cb76a7a6"
+  },
+  "actualChanges": [
+    "apps/desktop/src-tauri/src/project_files/search.rs"
+  ],
+  "failureContains": [
+    "text at the editable byte limit remains searchable"
+  ],
+  "killedBy": []
+}

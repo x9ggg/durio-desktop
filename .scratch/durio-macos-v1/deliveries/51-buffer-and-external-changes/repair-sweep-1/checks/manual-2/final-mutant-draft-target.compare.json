@@ -1,0 +1,10 @@
+{
+  "baseline": ".scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/repair-sweep-1/checks/manual-2/final/receipt.json",
+  "mutant": ".scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/repair-sweep-1/checks/manual-2/final-mutant-draft-target/receipt.json",
+  "changedInputs": [
+    "apps/desktop/src-tauri/src/store/buffers.rs"
+  ],
+  "failureContains": [
+    "recovery keeps the original target"
+  ]
+}

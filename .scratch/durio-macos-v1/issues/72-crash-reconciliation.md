@@ -11,7 +11,7 @@ Stage: P1
 GitHub: none
 GitHub last known: not-created
 Sync: pending（仅本地发布；恢复后按真实映射同步正文、父子及阻塞关系）
-Updated: 2026-11-06（补原生／变异证据，解除入口仍待裁定，待协调者整合核对）
+Updated: 2026-11-06（重复重启契约续修，解除入口仍待用户裁定，待独立整合核对）
 Implementation commits: bc170bf2, 133309bc；原实施记录 f8ecb20c；续做纯文档／证据 e6d48b95（无新产品实现）
 
 父规格：[47：P1 创建并运行](47-p1-create-and-run.md)。沿用其已确认范围、领域契约、验证规则与授权边界；编号为本地编号。
@@ -128,3 +128,23 @@ Implementation commits: bc170bf2, 133309bc；原实施记录 f8ecb20c；续做�
 旧全体 `gateway::tests` 卡住的根因没有定位，本轮不把精确用例范围全部自然结束说成修复了历史全套卡顿。当前无归属本树的 PPID=1 孤儿（`checks/continued-orphan-audit.json`），未发清理信号。
 
 本轮证据提交 `e6d48b95` 的 pre-commit 为 PASS／documents only，原输出在 `checks/pre-commit-continued-evidence.txt`；受维护票据格式检查通过。随后仅归档该检查输出并登记提交来源，不新增产品变更。
+
+## 重复重启契约续修（2026-11-06，Codex fresh implementer）
+
+本轮接续本票原树的 in-progress merge：HEAD `084229309cff95746755e0ede323e79fe64674ef`、MERGE_HEAD `8810cc9bb2a304d3d4acfd815a26a357221e28e9`。保留此前解决并暂存的 5 处冲突、两条有效 RED 和检测 helper 调整；未重置、stash 或覆盖既有内容。当前写入者为 Codex，没有添加不实 coauthor；仅本票本地提交，由后续独立 merger 吸收更新整合分支。
+
+本轮修复与身份不明解除入口 A/B 无关的必需契约：已结束的 Run／ToolCall、已记 Lost 或实际退出的终端实例仍可能有独立的 Pending 收束事实。前次恢复不能让它们从下次进程核对与 Workspace 写入归属中消失，已有批次结果也不是已收束的证明。
+
+- `store/recovery.rs` 在只结束仍 running／unended 的记录后，每次都返回全部持久 Pending 进程，保留已记的真实 exit、输出、实例结局与 ended_at。Run 的实例、Background Job 的来源 Run 与用户终端分别保持原归属。
+- 恢复批次与结果捕获共用“未收束写入者”的 SQL 事实：已交出仍 running 的命令、未结束实例、任何持久 Pending。即使旧版本已提前捕获过结果，未决写入者仍重建实际写锁；`review::record_result` 在捕获前拒绝未收束写入者，避免正常退出时 HeldBatch 析构把未知过程写成最终结果。
+- 身份不明仍不发信号、不重放；可核对的进程按既有身份规则收束。已证实组空时记下收束并释放写锁、捕获结果，后续重开继续可写。没有实现用户手动解除或按时间自动释放，A/B 仍待用户，State 保持 open。
+
+三种事实分开记：正常受管运行的结果捕获由既有 review／实际 Pi 夹具核对；崩溃路径用真实监督器执行 exit 5 的代理边界故障与 SIGKILL 子进程后同区重开；正常 `Host::shutdown` 后退出整个运行时再重开的合成未决实例，仍 Pending 且不会因析构产生新结果。正常退出标记不等于进程已收束，也不替代票 73 的协调退出验收。
+
+当前恢复 `recovery-green-4` 为 20 PASS／2 ignored（两条被父用例显式作为子进程运行的助手）：ToolCall 与真实 exit 5/output/Pending、Run 实例、Job 的 Lost／已退出状态、用户终端、旧结果仍未决均覆盖至少连续两次、实际三次 Host 重开；每次检查真实 `writes.acquire`，不是只核对界面文案。空组正例连续三次可写并保留实际退出与批次结果。两份原 RED 和本轮所有失败／无效记录均保留。
+
+迁移新增 0 条；保留规范 75=v33 原文，72 原 SQL 整体追加为 v34。前 33 条与整合源逐字节一致，CoreStore::open 新增合成 72/v33 fork 入口回归，证明 duplicate process_started 被拒、迁移事务回滚、原 schema／版本／哨兵与迁移前快照保留；没有读取或尝试修复真实默认数据区。协议变化 0。
+
+证据与全部动作日志见 [restart-fix-20261106-1](../deliveries/72-crash-reconciliation/checks/restart-fix-20261106-1/LOG.md)。指标与正常提交 hook 结果在同目录归档。合并注意：本树未改 Gateway；协调者正在独立修复 child.wait／monitor 顺序与 EPERM。62 曾得到 `(OnTerminate, Unconfirmed(PermissionDenied))`、旧断言期待 `AfterKill`；以本树正常 hook 的实际结果为准，失败保留，不反复试到偶然通过。后续整合须采用其已验证观察入口并保留 72 帧排空与退避。
+
+边界：全程仅本树与临时合成测试区；没有 GUI、真实默认应用数据、真实凭证／模型、Keychain、签名、TCC、远端、推送或主线操作。旧原生实验事故及其未知影响仍按原记录保留，不由本轮合成测试追认或消除。

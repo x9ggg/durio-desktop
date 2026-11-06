@@ -1,0 +1,115 @@
+
+running 157 tests
+..................................................................................ii... 87/157
+.............................................. 133/157
+toolchain::tests::a_candidate_that_changed_or_vanished_after_discovery_is_refused_and_nothing_changes --- FAILED
+. 135/157
+toolchain::tests::a_confirmed_selection_is_saved_with_its_identity_and_reads_back_after_a_restart --- FAILED
+toolchain::tests::a_failed_save_keeps_the_previous_registration --- FAILED
+.. 139/157
+toolchain::tests::a_registered_install_directory_that_was_replaced_is_reported --- FAILED
+toolchain::tests::a_registered_command_that_now_leads_to_another_file_shows_where --- FAILED
+toolchain::tests::a_registered_tool_that_can_no_longer_be_read_is_reported_with_the_error --- FAILED
+toolchain::tests::a_registered_tool_that_disappears_shows_missing_although_it_matched_before --- FAILED
+toolchain::tests::a_selection_without_node_or_a_package_manager_or_with_two_of_a_kind_is_refused --- FAILED
+. 145/157
+toolchain::tests::a_tool_replaced_at_the_same_path_or_changed_in_place_is_reported --- FAILED
+. 147/157
+toolchain::tests::confirming_again_replaces_the_whole_registration --- FAILED
+.... 152/157
+toolchain::tests::the_execution_basis_holds_only_the_registered_resources_command_line_tools_and_the_pnpm_lock --- FAILED
+. 154/157
+toolchain::tests::there_is_no_execution_basis_while_nothing_is_registered_or_a_tool_no_longer_matches --- FAILED
+toolchain::tests::without_pnpm_or_command_line_tools_the_basis_grants_neither --- FAILED
+.
+failures:
+
+---- toolchain::tests::a_candidate_that_changed_or_vanished_after_discovery_is_refused_and_nothing_changes stdout ----
+
+thread 'toolchain::tests::a_candidate_that_changed_or_vanished_after_discovery_is_refused_and_nothing_changes' (447288100) panicked at apps/desktop/src-tauri/src/toolchain/tests.rs:784:5:
+assertion `left == right` failed
+  left: DuplicateKind { tool: Node }
+ right: Changed { command: "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpy74Dtr/brew/bin/node" }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- toolchain::tests::a_confirmed_selection_is_saved_with_its_identity_and_reads_back_after_a_restart stdout ----
+
+thread 'toolchain::tests::a_confirmed_selection_is_saved_with_its_identity_and_reads_back_after_a_restart' (447288908) panicked at apps/desktop/src-tauri/src/toolchain/tests.rs:653:58:
+called `Result::unwrap()` on an `Err` value: DuplicateKind { tool: Node }
+
+---- toolchain::tests::a_failed_save_keeps_the_previous_registration stdout ----
+
+thread 'toolchain::tests::a_failed_save_keeps_the_previous_registration' (447288992) panicked at apps/desktop/src-tauri/src/toolchain/tests.rs:186:53:
+called `Result::unwrap()` on an `Err` value: DuplicateKind { tool: Node }
+
+---- toolchain::tests::a_registered_install_directory_that_was_replaced_is_reported stdout ----
+
+thread 'toolchain::tests::a_registered_install_directory_that_was_replaced_is_reported' (447289762) panicked at apps/desktop/src-tauri/src/toolchain/tests.rs:186:53:
+called `Result::unwrap()` on an `Err` value: DuplicateKind { tool: Node }
+
+---- toolchain::tests::a_registered_command_that_now_leads_to_another_file_shows_where stdout ----
+
+thread 'toolchain::tests::a_registered_command_that_now_leads_to_another_file_shows_where' (447289675) panicked at apps/desktop/src-tauri/src/toolchain/tests.rs:186:53:
+called `Result::unwrap()` on an `Err` value: DuplicateKind { tool: Node }
+
+---- toolchain::tests::a_registered_tool_that_can_no_longer_be_read_is_reported_with_the_error stdout ----
+
+thread 'toolchain::tests::a_registered_tool_that_can_no_longer_be_read_is_reported_with_the_error' (447289804) panicked at apps/desktop/src-tauri/src/toolchain/tests.rs:186:53:
+called `Result::unwrap()` on an `Err` value: DuplicateKind { tool: Node }
+
+---- toolchain::tests::a_registered_tool_that_disappears_shows_missing_although_it_matched_before stdout ----
+
+thread 'toolchain::tests::a_registered_tool_that_disappears_shows_missing_although_it_matched_before' (447290267) panicked at apps/desktop/src-tauri/src/toolchain/tests.rs:186:53:
+called `Result::unwrap()` on an `Err` value: DuplicateKind { tool: Node }
+
+---- toolchain::tests::a_selection_without_node_or_a_package_manager_or_with_two_of_a_kind_is_refused stdout ----
+
+thread 'toolchain::tests::a_selection_without_node_or_a_package_manager_or_with_two_of_a_kind_is_refused' (447290320) panicked at apps/desktop/src-tauri/src/toolchain/tests.rs:741:5:
+assertion `left == right` failed
+  left: [DuplicateKind { tool: Npm }, DuplicateKind { tool: Node }, DuplicateKind { tool: Node }, NoNode]
+ right: [NoNode, NoPackageManager, DuplicateKind { tool: Node }, NoNode]
+
+---- toolchain::tests::a_tool_replaced_at_the_same_path_or_changed_in_place_is_reported stdout ----
+
+thread 'toolchain::tests::a_tool_replaced_at_the_same_path_or_changed_in_place_is_reported' (447290433) panicked at apps/desktop/src-tauri/src/toolchain/tests.rs:186:53:
+called `Result::unwrap()` on an `Err` value: DuplicateKind { tool: Node }
+
+---- toolchain::tests::confirming_again_replaces_the_whole_registration stdout ----
+
+thread 'toolchain::tests::confirming_again_replaces_the_whole_registration' (447291100) panicked at apps/desktop/src-tauri/src/toolchain/tests.rs:186:53:
+called `Result::unwrap()` on an `Err` value: DuplicateKind { tool: Node }
+
+---- toolchain::tests::the_execution_basis_holds_only_the_registered_resources_command_line_tools_and_the_pnpm_lock stdout ----
+
+thread 'toolchain::tests::the_execution_basis_holds_only_the_registered_resources_command_line_tools_and_the_pnpm_lock' (447292427) panicked at apps/desktop/src-tauri/src/toolchain/tests.rs:1009:6:
+called `Result::unwrap()` on an `Err` value: DuplicateKind { tool: Pnpm }
+
+---- toolchain::tests::there_is_no_execution_basis_while_nothing_is_registered_or_a_tool_no_longer_matches stdout ----
+
+thread 'toolchain::tests::there_is_no_execution_basis_while_nothing_is_registered_or_a_tool_no_longer_matches' (447293258) panicked at apps/desktop/src-tauri/src/toolchain/tests.rs:186:53:
+called `Result::unwrap()` on an `Err` value: DuplicateKind { tool: Node }
+
+---- toolchain::tests::without_pnpm_or_command_line_tools_the_basis_grants_neither stdout ----
+
+thread 'toolchain::tests::without_pnpm_or_command_line_tools_the_basis_grants_neither' (447293428) panicked at apps/desktop/src-tauri/src/toolchain/tests.rs:186:53:
+called `Result::unwrap()` on an `Err` value: DuplicateKind { tool: Node }
+
+
+failures:
+    toolchain::tests::a_candidate_that_changed_or_vanished_after_discovery_is_refused_and_nothing_changes
+    toolchain::tests::a_confirmed_selection_is_saved_with_its_identity_and_reads_back_after_a_restart
+    toolchain::tests::a_failed_save_keeps_the_previous_registration
+    toolchain::tests::a_registered_command_that_now_leads_to_another_file_shows_where
+    toolchain::tests::a_registered_install_directory_that_was_replaced_is_reported
+    toolchain::tests::a_registered_tool_that_can_no_longer_be_read_is_reported_with_the_error
+    toolchain::tests::a_registered_tool_that_disappears_shows_missing_although_it_matched_before
+    toolchain::tests::a_selection_without_node_or_a_package_manager_or_with_two_of_a_kind_is_refused
+    toolchain::tests::a_tool_replaced_at_the_same_path_or_changed_in_place_is_reported
+    toolchain::tests::confirming_again_replaces_the_whole_registration
+    toolchain::tests::the_execution_basis_holds_only_the_registered_resources_command_line_tools_and_the_pnpm_lock
+    toolchain::tests::there_is_no_execution_basis_while_nothing_is_registered_or_a_tool_no_longer_matches
+    toolchain::tests::without_pnpm_or_command_line_tools_the_basis_grants_neither
+
+test result: FAILED. 142 passed; 13 failed; 2 ignored; 0 measured; 543 filtered out; finished in 12.32s
+
+error: test failed, to rerun pass `-p durio-desktop --bin durio-desktop`

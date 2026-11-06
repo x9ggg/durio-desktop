@@ -1,0 +1,13 @@
+diff --git a/apps/desktop/src-tauri/src/project_files.rs b/apps/desktop/src-tauri/src/project_files.rs
+index fffcf40d..f74f97b3 100644
+--- a/apps/desktop/src-tauri/src/project_files.rs
++++ b/apps/desktop/src-tauri/src/project_files.rs
+@@ -531,7 +531,7 @@ fn chunks(name: &str) -> impl Iterator<Item = &str> {
+ 
+ fn compare_chunk(x: &str, y: &str) -> Ordering {
+     let numeric = |s: &str| s.starts_with(|c: char| c.is_ascii_digit());
+-    if numeric(x) && numeric(y) {
++    if numeric(x) || numeric(y) {
+         let (x, y) = (x.trim_start_matches('0'), y.trim_start_matches('0'));
+         return x.len().cmp(&y.len()).then_with(|| x.cmp(y));
+     }

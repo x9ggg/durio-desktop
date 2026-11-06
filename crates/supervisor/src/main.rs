@@ -22,7 +22,9 @@ use std::process::ExitCode;
 use std::sync::{Arc, Mutex, MutexGuard};
 use std::time::Duration;
 
-use durio_platform::{ExitCause, GroupStop, Leader, Platform, StopPlan, stop_group};
+use durio_platform::{
+    ExitCause, GroupStop, Leader, Platform, StopPlan, confirm_owned_group, stop_group,
+};
 use durio_protocol::supervisor::{
     ENV_SUPERVISOR_RUN, ENV_SUPERVISOR_SOCKET, ENV_SUPERVISOR_TOKEN, ExecExit, ExecutionGrant,
     ProcessCollection, SupervisorCommand, SupervisorFrame,
@@ -351,12 +353,20 @@ async fn collect(leader: u32, stopped: oneshot::Receiver<Duration>) -> (GroupSto
         kill_wait: KILL_WAIT,
     };
     let collection = stop_group(&platform, leader, Leader::Owned, plan).await;
-    // 组里没有运行中的成员时组长已在退出，但内核回收完它的资源才把退出交给 waitid（负载下或组长内存大时可达
-    // 数毫秒以上，长于探测间隔）：等它可回收，否则组长的实际退出会被回报成“未退出”。
-    if matches!(collection, GroupStop::Collected { .. }) && !exit.is_finished() {
+    // 组的收束与组长的实际退出是两件事实。退出窗口里组探测可能仍未确认，独立限时等 waitid；组长仍未回收，
+    // 此时只读重核不会遇到 PID／组号复用。拿到组长退出本身不把残留提升为已收束。
+    wait_for_exit(&mut exit).await;
+    (
+        confirm_owned_group(&platform, leader, collection),
+        plan,
+        requested,
+    )
+}
+
+async fn wait_for_exit(exit: &mut tokio::task::JoinHandle<()>) {
+    if !exit.is_finished() {
         let _ = tokio::time::timeout(KILL_WAIT, exit).await;
     }
-    (collection, plan, requested)
 }
 
 /// 尚未启动的边界内命令，及其合并输出与进入边界确认的读端。
@@ -409,4 +419,32 @@ async fn next_command(lines: &mut Commands) -> Result<SupervisorCommand, String>
 
 async fn write_frame(write: &mut OwnedWriteHalf, frame: &SupervisorFrame) -> std::io::Result<()> {
     write.write_all(&frame_line(frame)).await
+}
+
+#[cfg(test)]
+mod collection_tests {
+    use super::*;
+
+    #[tokio::test(start_paused = true)]
+    async fn waiting_for_a_leader_has_its_own_finite_deadline() {
+        let mut exit = tokio::spawn(std::future::pending::<()>());
+        let start = tokio::time::Instant::now();
+        wait_for_exit(&mut exit).await;
+        assert_eq!(
+            start.elapsed(),
+            Duration::from_secs(2),
+            "leader wait has an independent bound"
+        );
+        assert!(!exit.is_finished(), "waiting did not stop the leader");
+        exit.abort();
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn an_exit_already_observed_is_not_polled_or_delayed_again() {
+        let mut exit = tokio::spawn(async {});
+        (&mut exit).await.unwrap();
+        let start = tokio::time::Instant::now();
+        wait_for_exit(&mut exit).await;
+        assert_eq!(start.elapsed(), Duration::ZERO);
+    }
 }

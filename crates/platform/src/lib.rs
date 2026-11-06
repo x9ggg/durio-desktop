@@ -15,7 +15,9 @@ mod keychain;
 #[cfg(target_os = "macos")]
 mod macos;
 
-pub use group::{GroupStop, Leader, StopPlan, running_members, stop_group, stop_session};
+pub use group::{
+    GroupStop, Leader, StopPlan, confirm_owned_group, running_members, stop_group, stop_session,
+};
 
 pub trait Platform {
     /// ① 随包 Node 在 sidecar 目录（`scripts/fetch-sidecars.mjs` 的输出）中的可执行文件。
@@ -61,6 +63,12 @@ pub trait Platform {
     /// ② 仍在运行的进程的身份与所在进程组。已退出（含尚未回收的僵尸）或不存在时为 `Ok(None)`；
     /// 无权查看等其他失败返回 `Err`，调用方不能把它当作已退出。
     fn running_process(&self, pid: u32) -> io::Result<Option<RunningProcess>>;
+
+    /// ② 只在已核实 `pid` 是 `group` 中尚未回收的已退出成员时给出身份。消失、移组、仍在运行或没有
+    /// 此项观测能力均不给证明；无法查看返回错误。不能用 [`Self::running_process`] 的 `None` 代替。
+    fn exited_member(&self, _pid: u32, _group: u32) -> io::Result<Option<ProcessIdentity>> {
+        Ok(None)
+    }
 
     /// ② 进程组此刻的成员 pid，含已退出、尚未回收的成员。组不存在时为空。
     fn process_group_members(&self, group: u32) -> io::Result<Vec<u32>>;

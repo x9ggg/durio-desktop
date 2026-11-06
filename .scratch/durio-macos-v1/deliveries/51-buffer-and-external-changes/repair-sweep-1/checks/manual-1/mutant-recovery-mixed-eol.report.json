@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "verdict": "KILLED",
+  "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+  "baseline": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-fix-51-sweep/Durio-desktop/.scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/repair-sweep-1/checks/manual-1/baseline/receipt.json",
+    "sha256": "c1c21b119a27a6e5cc0dcabd2e15e4e1b094cc1f4407973b978b830a6912dbae"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-fix-51-sweep/Durio-desktop/.scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/repair-sweep-1/checks/manual-1/mutant-recovery-mixed-eol/receipt.json",
+    "sha256": "39ed46b45f3f8504fbdc179f0803c80a75065cfe0e93283f3909de26581b55f8"
+  },
+  "actualChanges": [
+    "apps/desktop/src-tauri/src/buffers.rs"
+  ],
+  "failureContains": [
+    "the restored buffer has its selected EOL, not the disk's mixed EOL warning"
+  ],
+  "killedBy": [
+    "buffers::tests::a_draft_restores_the_normalized_buffer_line_endings_and_keeps_its_encoding"
+  ]
+}

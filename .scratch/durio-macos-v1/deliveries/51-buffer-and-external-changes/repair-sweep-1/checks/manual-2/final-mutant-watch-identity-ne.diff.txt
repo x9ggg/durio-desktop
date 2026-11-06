@@ -1,0 +1,11 @@
+--- apps/desktop/src-tauri/src/file_watch.rs
++++ apps/desktop/src-tauri/src/file_watch.rs
+@@ -47,7 +47,7 @@
+         let root = PathBuf::from(&view.workspace.root_path);
+         if active
+             .as_ref()
+-            .is_some_and(|a| a.workspace_id == workspace_id && a.root == root)
++            .is_some_and(|a| a.workspace_id != workspace_id && a.root == root)
+         {
+             return WatchState::Watching { workspace_id };
+         }

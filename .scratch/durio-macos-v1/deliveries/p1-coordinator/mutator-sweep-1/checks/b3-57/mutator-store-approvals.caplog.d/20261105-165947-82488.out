@@ -1,0 +1,474 @@
+
+running 663 tests
+............................i......i...............................i.i................. 87/663
+...............i..kill: 84812: No such process
+......kill: 85011: No such process
+.ikill: 85052: No such process
+..kill: 85278: No such process
+..kill: 85211: No such process
+......................................................... 174/663
+......................................i................................................ 261/663
+....kill: 91185: No such process
+.......... 275/663
+run_manager::tests::approvals::a_cancel_landing_after_the_approval_but_before_dispatch_keeps_the_command_from_running --- FAILED
+run_manager::tests::approvals::a_cancel_landing_just_before_an_approval_turns_it_stale_instead_of_approved --- FAILED
+run_manager::tests::approvals::a_changed_request_under_the_same_call_neither_runs_nor_borrows_the_approval --- FAILED
+run_manager::tests::approvals::a_denied_request_never_runs_and_a_late_approval_does_not_apply --- FAILED
+. 280/663
+run_manager::tests::approvals::a_resource_replaced_while_the_approval_waits_is_not_handed_over_even_once_approved --- FAILED
+run_manager::tests::approvals::a_saved_rule_lets_later_runs_proceed_after_revalidation_and_a_redirected_path_asks_again --- FAILED
+run_manager::tests::approvals::a_temporary_approval_covers_the_rest_of_its_run_and_no_other_run --- FAILED
+run_manager::tests::approvals::an_approval_whose_run_has_ended_is_stale_and_never_applies --- FAILED
+run_manager::tests::approvals::an_approval_not_answered_in_time_expires_and_its_command_never_runs --- FAILED
+run_manager::tests::approvals::an_out_of_scope_command_waits_for_an_approval_showing_what_it_needs_and_runs_once_approved --- FAILED
+run_manager::tests::approvals::text_from_the_model_that_claims_approval_grants_nothing --- FAILED
+. 288/663
+run_manager::tests::approvals::when_the_provider_stops_waiting_the_approval_goes_stale_and_a_late_approval_runs_nothing --- FAILED
+.... 293/663
+run_manager::tests::controls::an_approval_left_waiting_when_the_run_stops_goes_stale_for_every_tool --- FAILED
+. 295/663
+run_manager::tests::controls::revoking_the_approval_before_dispatch_keeps_every_tool_from_being_handed_over --- FAILED
+i. 298/663
+run_manager::tests::files::a_file_step_waiting_for_approval_goes_stale_when_its_run_stops --- FAILED
+.. 301/663
+run_manager::tests::files::a_read_outside_the_workspace_waits_for_approval_and_reads_only_once_approved --- FAILED
+..... 307/663
+run_manager::tests::files::revoking_the_approval_stops_an_outside_read_in_flight --- FAILED
+... 311/663
+run_manager::tests::files::whether_something_exists_outside_the_workspace_never_shows_in_what_pi_is_told --- FAILED
+run_manager::tests::jobs::a_denied_or_expired_keep_leaves_the_server_to_its_run --- FAILED
+... 316/663
+run_manager::tests::jobs::a_kept_server_becomes_a_background_job_with_its_own_grant_and_outlives_its_run --- FAILED
+.. 319/663
+run_manager::tests::jobs::a_takeover_that_cannot_be_recorded_leaves_the_server_to_its_run_which_collects_it --- FAILED
+. 321/663
+run_manager::tests::jobs::an_agents_keep_is_approved_by_the_user_and_hands_the_server_over_as_a_job --- FAILED
+run_manager::tests::jobs::revoking_what_a_server_runs_on_stops_it_even_when_the_stop_cannot_be_recorded --- FAILED
+run_manager::tests::jobs::keep_reaches_only_this_runs_servers_and_a_repeated_keep_returns_the_same_job --- FAILED
+. 325/663
+run_manager::tests::jobs::through_real_pi_an_agent_keeps_its_server_after_approval_and_it_serves_after_the_run_completes --- FAILED
+......... 335/663
+run_manager::tests::pause::a_resume_that_cannot_continue_the_original_run_asks_for_a_rebuild_and_starts_nothing --- FAILED
+... 339/663
+run_manager::tests::pause::an_approval_given_while_paused_only_updates_the_approval_and_the_run_stays_paused --- FAILED
+. 341/663
+run_manager::tests::pause::a_resume_whose_checks_fail_keeps_the_run_paused_until_they_pass --- FAILED
+..i......... 354/663
+run_manager::tests::services::a_listen_rule_saved_with_the_approval_lets_a_later_run_serve_the_same_port_without_asking --- FAILED
+.. 357/663
+run_manager::tests::services::a_server_listening_beyond_loopback_is_reported_unconfirmed_to_the_agent_and_still_collected --- FAILED
+.. 360/663
+run_manager::tests::services::an_agent_starts_a_dev_server_on_an_approved_port_and_the_run_end_collects_it --- FAILED
+run_manager::tests::services::revoking_the_listen_approval_stops_the_runs_server --- FAILED
+.......... 372/663
+run_manager::tests::stop::an_approval_revoked_after_authorization_but_before_dispatch_keeps_the_command_from_running --- FAILED
+i 374/663
+run_manager::tests::stop::removing_a_rule_stops_what_depends_on_it_bumps_the_version_and_the_next_run_asks_again --- FAILED
+... 378/663
+run_manager::tests::stop::revoking_an_approval_given_while_paused_refuses_the_held_call_and_the_pause_stays --- FAILED
+run_manager::tests::stop::revoking_an_approval_stops_the_command_that_depends_on_it_and_the_run_goes_on --- FAILED
+...................................... 418/663
+store::approvals::tests::a_pending_approval_reads_back_with_its_operation_resources_purpose_deadline_and_rule_version --- FAILED
+store::approvals::tests::a_revoked_approval_grants_nothing_any_more_and_revoking_again_changes_nothing --- FAILED
+store::approvals::tests::a_timeout_or_staleness_ends_only_a_pending_approval_and_later_answers_are_refused --- FAILED
+store::approvals::tests::an_answer_takes_effect_once_a_repeat_changes_nothing_and_a_different_answer_is_refused --- FAILED
+. 423/663
+store::approvals::tests::an_approved_listen_exception_can_be_saved_as_a_rule_for_that_port --- FAILED
+store::approvals::tests::approvals_still_pending_when_the_host_starts_again_are_stale_and_never_approved --- FAILED
+store::approvals::tests::removing_a_rule_hides_it_bumps_the_rule_version_and_keeps_its_history --- FAILED
+store::approvals::tests::saving_a_rule_is_part_of_the_approval_and_bumps_the_workspace_rule_version --- FAILED
+...................................................ii.................................. 514/663
+....................i.................................................................. 601/663
+...............................i..............i...............
+failures:
+
+---- run_manager::tests::approvals::a_cancel_landing_after_the_approval_but_before_dispatch_keeps_the_command_from_running stdout ----
+[durio] gateway status: Connected { gateway_instance_id: "01a1aaf0-004b-704f-9c38-7c21b7532482", pid: 91613, protocol_version: 9, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 91612 收束（Run 已结束，执行监督器已收束）：OnTerminate
+
+thread 'run_manager::tests::approvals::a_cancel_landing_after_the_approval_but_before_dispatch_keeps_the_command_from_running' (150695657) panicked at apps/desktop/src-tauri/src/run_manager/tests/approvals.rs:100:14:
+called `Result::unwrap()` on an `Err` value: "审批不存在"
+
+---- run_manager::tests::approvals::a_cancel_landing_just_before_an_approval_turns_it_stale_instead_of_approved stdout ----
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 91723 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway status: Connected { gateway_instance_id: "01a1aaf0-01cb-75ba-b9db-a792b4d3c86e", pid: 91724, protocol_version: 9, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+
+thread 'run_manager::tests::approvals::a_cancel_landing_just_before_an_approval_turns_it_stale_instead_of_approved' (150695931) panicked at apps/desktop/src-tauri/src/run_manager/tests/approvals.rs:100:14:
+called `Result::unwrap()` on an `Err` value: "审批不存在"
+
+---- run_manager::tests::approvals::a_changed_request_under_the_same_call_neither_runs_nor_borrows_the_approval stdout ----
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 91786 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway status: Connected { gateway_instance_id: "01a1aaf0-0288-74a7-b67d-64275cbcd9cc", pid: 91787, protocol_version: 9, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+[durio] 忽略仍在处理中的同一 ToolCall 的重复请求
+
+thread 'run_manager::tests::approvals::a_changed_request_under_the_same_call_neither_runs_nor_borrows_the_approval' (150696086) panicked at apps/desktop/src-tauri/src/run_manager/tests/approvals.rs:100:14:
+called `Result::unwrap()` on an `Err` value: "审批不存在"
+
+---- run_manager::tests::approvals::a_denied_request_never_runs_and_a_late_approval_does_not_apply stdout ----
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 91851 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway status: Connected { gateway_instance_id: "01a1aaf0-035f-705a-bcd6-fbb26a59fde3", pid: 91852, protocol_version: 9, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+
+thread 'run_manager::tests::approvals::a_denied_request_never_runs_and_a_late_approval_does_not_apply' (150696284) panicked at apps/desktop/src-tauri/src/run_manager/tests/approvals.rs:100:14:
+called `Result::unwrap()` on an `Err` value: "审批不存在"
+
+---- run_manager::tests::approvals::a_resource_replaced_while_the_approval_waits_is_not_handed_over_even_once_approved stdout ----
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 91948 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway status: Connected { gateway_instance_id: "01a1aaf0-04af-71d8-b92e-353661b4c526", pid: 91949, protocol_version: 9, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+
+thread 'run_manager::tests::approvals::a_resource_replaced_while_the_approval_waits_is_not_handed_over_even_once_approved' (150696514) panicked at apps/desktop/src-tauri/src/run_manager/tests/approvals.rs:100:14:
+called `Result::unwrap()` on an `Err` value: "审批不存在"
+
+---- run_manager::tests::approvals::a_saved_rule_lets_later_runs_proceed_after_revalidation_and_a_redirected_path_asks_again stdout ----
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 92005 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway status: Connected { gateway_instance_id: "01a1aaf0-0567-75f8-a423-bfa8b9388b6f", pid: 92006, protocol_version: 9, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+
+thread 'run_manager::tests::approvals::a_saved_rule_lets_later_runs_proceed_after_revalidation_and_a_redirected_path_asks_again' (150696657) panicked at apps/desktop/src-tauri/src/run_manager/tests/approvals.rs:100:14:
+called `Result::unwrap()` on an `Err` value: "审批不存在"
+
+---- run_manager::tests::approvals::a_temporary_approval_covers_the_rest_of_its_run_and_no_other_run stdout ----
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 92067 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway status: Connected { gateway_instance_id: "01a1aaf0-0636-739a-b98e-931ffe81e77f", pid: 92068, protocol_version: 9, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+
+thread 'run_manager::tests::approvals::a_temporary_approval_covers_the_rest_of_its_run_and_no_other_run' (150696808) panicked at apps/desktop/src-tauri/src/run_manager/tests/approvals.rs:100:14:
+called `Result::unwrap()` on an `Err` value: "审批不存在"
+
+---- run_manager::tests::approvals::an_approval_whose_run_has_ended_is_stale_and_never_applies stdout ----
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 92184 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway status: Connected { gateway_instance_id: "01a1aaf0-0792-713c-b6b0-d90a661b069a", pid: 92185, protocol_version: 9, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+[durio] gateway status: Disconnected { detail: "Gateway 进程已退出（信号 9）" }
+[durio] gateway 进程组 92185 收束：OnTerminate
+[durio] 无法把工具结果交还 Gateway：Gateway 未连接
+
+thread 'run_manager::tests::approvals::an_approval_whose_run_has_ended_is_stale_and_never_applies' (150697070) panicked at apps/desktop/src-tauri/src/run_manager/tests/approvals.rs:100:14:
+called `Result::unwrap()` on an `Err` value: "审批不存在"
+
+---- run_manager::tests::approvals::an_approval_not_answered_in_time_expires_and_its_command_never_runs stdout ----
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 92143 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway status: Connected { gateway_instance_id: "01a1aaf0-070e-7194-a8d4-4fa3613f5f4a", pid: 92144, protocol_version: 9, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+
+thread 'run_manager::tests::approvals::an_approval_not_answered_in_time_expires_and_its_command_never_runs' (150696952) panicked at apps/desktop/src-tauri/src/run_manager/tests/approvals.rs:100:14:
+called `Result::unwrap()` on an `Err` value: "审批不存在"
+
+---- run_manager::tests::approvals::an_out_of_scope_command_waits_for_an_approval_showing_what_it_needs_and_runs_once_approved stdout ----
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 92238 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway status: Connected { gateway_instance_id: "01a1aaf0-0846-775c-8522-c131f8427684", pid: 92239, protocol_version: 9, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+
+thread 'run_manager::tests::approvals::an_out_of_scope_command_waits_for_an_approval_showing_what_it_needs_and_runs_once_approved' (150697207) panicked at apps/desktop/src-tauri/src/run_manager/tests/approvals.rs:100:14:
+called `Result::unwrap()` on an `Err` value: "审批不存在"
+
+---- run_manager::tests::approvals::text_from_the_model_that_claims_approval_grants_nothing stdout ----
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 92322 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway status: Connected { gateway_instance_id: "01a1aaf0-0931-7263-a7d5-27e1c9323e87", pid: 92323, protocol_version: 9, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+
+thread 'run_manager::tests::approvals::text_from_the_model_that_claims_approval_grants_nothing' (150697414) panicked at apps/desktop/src-tauri/src/run_manager/tests/approvals.rs:100:14:
+called `Result::unwrap()` on an `Err` value: "审批不存在"
+
+---- run_manager::tests::approvals::when_the_provider_stops_waiting_the_approval_goes_stale_and_a_late_approval_runs_nothing stdout ----
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 92423 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway status: Connected { gateway_instance_id: "01a1aaf0-0a9e-7578-a463-b54f7850f6be", pid: 92424, protocol_version: 9, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+
+thread 'run_manager::tests::approvals::when_the_provider_stops_waiting_the_approval_goes_stale_and_a_late_approval_runs_nothing' (150697657) panicked at apps/desktop/src-tauri/src/run_manager/tests/approvals.rs:100:14:
+called `Result::unwrap()` on an `Err` value: "审批不存在"
+
+---- run_manager::tests::controls::an_approval_left_waiting_when_the_run_stops_goes_stale_for_every_tool stdout ----
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 93218 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway status: Connected { gateway_instance_id: "01a1aaf0-1517-72cf-bb6d-9fc9bb212b21", pid: 93221, protocol_version: 9, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+
+thread 'run_manager::tests::controls::an_approval_left_waiting_when_the_run_stops_goes_stale_for_every_tool' (150699418) panicked at apps/desktop/src-tauri/src/run_manager/tests/approvals.rs:100:14:
+called `Result::unwrap()` on an `Err` value: "审批不存在"
+
+---- run_manager::tests::controls::revoking_the_approval_before_dispatch_keeps_every_tool_from_being_handed_over stdout ----
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 93348 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway status: Connected { gateway_instance_id: "01a1aaf0-16b8-7120-9f14-5adf88145621", pid: 93349, protocol_version: 9, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+
+thread 'run_manager::tests::controls::revoking_the_approval_before_dispatch_keeps_every_tool_from_being_handed_over' (150699723) panicked at apps/desktop/src-tauri/src/run_manager/tests/approvals.rs:100:14:
+called `Result::unwrap()` on an `Err` value: "审批不存在"
+
+---- run_manager::tests::files::a_file_step_waiting_for_approval_goes_stale_when_its_run_stops stdout ----
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 93699 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway status: Connected { gateway_instance_id: "01a1aaf0-1b79-76f8-b317-83f7e9aeb626", pid: 93701, protocol_version: 9, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+
+thread 'run_manager::tests::files::a_file_step_waiting_for_approval_goes_stale_when_its_run_stops' (150700529) panicked at apps/desktop/src-tauri/src/run_manager/tests/approvals.rs:100:14:
+called `Result::unwrap()` on an `Err` value: "审批不存在"
+
+---- run_manager::tests::files::a_read_outside_the_workspace_waits_for_approval_and_reads_only_once_approved stdout ----
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 93936 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway status: Connected { gateway_instance_id: "01a1aaf0-1e81-749c-b349-9015c938bba2", pid: 93937, protocol_version: 9, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+
+thread 'run_manager::tests::files::a_read_outside_the_workspace_waits_for_approval_and_reads_only_once_approved' (150701025) panicked at apps/desktop/src-tauri/src/run_manager/tests/approvals.rs:100:14:
+called `Result::unwrap()` on an `Err` value: "审批不存在"
+
+---- run_manager::tests::files::revoking_the_approval_stops_an_outside_read_in_flight stdout ----
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 94353 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway status: Connected { gateway_instance_id: "01a1aaf0-23db-762d-b7dc-c62c5869db02", pid: 94354, protocol_version: 9, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+
+thread 'run_manager::tests::files::revoking_the_approval_stops_an_outside_read_in_flight' (150701986) panicked at apps/desktop/src-tauri/src/run_manager/tests/approvals.rs:100:14:
+called `Result::unwrap()` on an `Err` value: "审批不存在"
+
+---- run_manager::tests::files::whether_something_exists_outside_the_workspace_never_shows_in_what_pi_is_told stdout ----
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 94604 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway status: Connected { gateway_instance_id: "01a1aaf0-26dc-7204-8b05-50a5afaf4a11", pid: 94605, protocol_version: 9, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+[durio] 文件工具 call_synthetic_read-path|fc_synthetic_1 的资源不能经审批开放：/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpa79OUl 与禁区 /private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpa79OUl 重叠，不能经审批开放
+
+thread 'run_manager::tests::files::whether_something_exists_outside_the_workspace_never_shows_in_what_pi_is_told' (150702554) panicked at apps/desktop/src-tauri/src/run_manager/tests/approvals.rs:100:14:
+called `Result::unwrap()` on an `Err` value: "审批不存在"
+
+---- run_manager::tests::jobs::a_denied_or_expired_keep_leaves_the_server_to_its_run stdout ----
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 94669 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway status: Connected { gateway_instance_id: "01a1aaf0-278d-7291-94b5-f1ff09166e86", pid: 94670, protocol_version: 9, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+
+thread 'run_manager::tests::jobs::a_denied_or_expired_keep_leaves_the_server_to_its_run' (150702710) panicked at apps/desktop/src-tauri/src/run_manager/tests/approvals.rs:100:14:
+called `Result::unwrap()` on an `Err` value: "审批不存在"
+
+---- run_manager::tests::jobs::a_kept_server_becomes_a_background_job_with_its_own_grant_and_outlives_its_run stdout ----
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 95015 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway status: Connected { gateway_instance_id: "01a1aaf0-2ba4-7267-af70-c89f33ed70ff", pid: 95016, protocol_version: 9, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+
+thread 'run_manager::tests::jobs::a_kept_server_becomes_a_background_job_with_its_own_grant_and_outlives_its_run' (150703481) panicked at apps/desktop/src-tauri/src/run_manager/tests/approvals.rs:100:14:
+called `Result::unwrap()` on an `Err` value: "审批不存在"
+
+---- run_manager::tests::jobs::a_takeover_that_cannot_be_recorded_leaves_the_server_to_its_run_which_collects_it stdout ----
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 95238 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway status: Connected { gateway_instance_id: "01a1aaf0-2e80-7793-a951-f6b563c4b5b6", pid: 95239, protocol_version: 9, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+
+thread 'run_manager::tests::jobs::a_takeover_that_cannot_be_recorded_leaves_the_server_to_its_run_which_collects_it' (150704047) panicked at apps/desktop/src-tauri/src/run_manager/tests/approvals.rs:100:14:
+called `Result::unwrap()` on an `Err` value: "审批不存在"
+
+---- run_manager::tests::jobs::an_agents_keep_is_approved_by_the_user_and_hands_the_server_over_as_a_job stdout ----
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 95296 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway status: Connected { gateway_instance_id: "01a1aaf0-2f4b-76eb-a375-5ec202b0110a", pid: 95297, protocol_version: 9, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+
+thread 'run_manager::tests::jobs::an_agents_keep_is_approved_by_the_user_and_hands_the_server_over_as_a_job' (150704186) panicked at apps/desktop/src-tauri/src/run_manager/tests/jobs.rs:724:9:
+a keep is never saved as a rule: Err("审批不存在")
+
+---- run_manager::tests::jobs::revoking_what_a_server_runs_on_stops_it_even_when_the_stop_cannot_be_recorded stdout ----
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 95480 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway status: Connected { gateway_instance_id: "01a1aaf0-31b4-76d1-be75-2af8d8585f28", pid: 95482, protocol_version: 9, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+
+thread 'run_manager::tests::jobs::revoking_what_a_server_runs_on_stops_it_even_when_the_stop_cannot_be_recorded' (150704568) panicked at apps/desktop/src-tauri/src/run_manager/tests/approvals.rs:100:14:
+called `Result::unwrap()` on an `Err` value: "审批不存在"
+
+---- run_manager::tests::jobs::keep_reaches_only_this_runs_servers_and_a_repeated_keep_returns_the_same_job stdout ----
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 95461 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway status: Connected { gateway_instance_id: "01a1aaf0-3184-77d4-9ff7-a27b86dc1fe0", pid: 95462, protocol_version: 9, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+
+thread 'run_manager::tests::jobs::keep_reaches_only_this_runs_servers_and_a_repeated_keep_returns_the_same_job' (150704561) panicked at apps/desktop/src-tauri/src/run_manager/tests/approvals.rs:100:14:
+called `Result::unwrap()` on an `Err` value: "审批不存在"
+
+---- run_manager::tests::jobs::through_real_pi_an_agent_keeps_its_server_after_approval_and_it_serves_after_the_run_completes stdout ----
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 95564 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway status: Connected { gateway_instance_id: "01a1aaf0-32b8-710b-a400-3338b7e1b7ca", pid: 95565, protocol_version: 9, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+
+thread 'run_manager::tests::jobs::through_real_pi_an_agent_keeps_its_server_after_approval_and_it_serves_after_the_run_completes' (150704851) panicked at apps/desktop/src-tauri/src/run_manager/tests/approvals.rs:100:14:
+called `Result::unwrap()` on an `Err` value: "审批不存在"
+
+---- run_manager::tests::pause::a_resume_that_cannot_continue_the_original_run_asks_for_a_rebuild_and_starts_nothing stdout ----
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 96426 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway status: Connected { gateway_instance_id: "01a1aaf0-3e13-74cd-9696-c0407317729d", pid: 96427, protocol_version: 9, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+[durio] gateway status: Disconnected { detail: "控制通道已关闭" }
+[durio] gateway 进程组 96427 收束：OnTerminate
+[durio] 无法把工具结果交还 Gateway：Gateway 未连接
+
+thread 'run_manager::tests::pause::a_resume_that_cannot_continue_the_original_run_asks_for_a_rebuild_and_starts_nothing' (150706904) panicked at apps/desktop/src-tauri/src/run_manager/tests/approvals.rs:100:14:
+called `Result::unwrap()` on an `Err` value: "审批不存在"
+
+---- run_manager::tests::pause::an_approval_given_while_paused_only_updates_the_approval_and_the_run_stays_paused stdout ----
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 96714 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway status: Connected { gateway_instance_id: "01a1aaf0-41bd-7342-8c77-b1a11a11f63a", pid: 96715, protocol_version: 9, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+
+thread 'run_manager::tests::pause::an_approval_given_while_paused_only_updates_the_approval_and_the_run_stays_paused' (150707575) panicked at apps/desktop/src-tauri/src/run_manager/tests/approvals.rs:100:14:
+called `Result::unwrap()` on an `Err` value: "审批不存在"
+
+---- run_manager::tests::pause::a_resume_whose_checks_fail_keeps_the_run_paused_until_they_pass stdout ----
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 96666 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway status: Connected { gateway_instance_id: "01a1aaf0-4121-7686-a9a0-596eed109fdc", pid: 96667, protocol_version: 9, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+
+thread 'run_manager::tests::pause::a_resume_whose_checks_fail_keeps_the_run_paused_until_they_pass' (150707449) panicked at apps/desktop/src-tauri/src/run_manager/tests/approvals.rs:100:14:
+called `Result::unwrap()` on an `Err` value: "审批不存在"
+
+---- run_manager::tests::services::a_listen_rule_saved_with_the_approval_lets_a_later_run_serve_the_same_port_without_asking stdout ----
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 97447 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway status: Connected { gateway_instance_id: "01a1aaf0-4a4e-7207-ba91-dd690dd128f4", pid: 97448, protocol_version: 9, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+
+thread 'run_manager::tests::services::a_listen_rule_saved_with_the_approval_lets_a_later_run_serve_the_same_port_without_asking' (150709234) panicked at apps/desktop/src-tauri/src/run_manager/tests/approvals.rs:100:14:
+called `Result::unwrap()` on an `Err` value: "审批不存在"
+
+---- run_manager::tests::services::a_server_listening_beyond_loopback_is_reported_unconfirmed_to_the_agent_and_still_collected stdout ----
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 97667 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway status: Connected { gateway_instance_id: "01a1aaf0-4d3f-7427-876c-3130aaf76ffb", pid: 97668, protocol_version: 9, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+
+thread 'run_manager::tests::services::a_server_listening_beyond_loopback_is_reported_unconfirmed_to_the_agent_and_still_collected' (150709807) panicked at apps/desktop/src-tauri/src/run_manager/tests/approvals.rs:100:14:
+called `Result::unwrap()` on an `Err` value: "审批不存在"
+
+---- run_manager::tests::services::an_agent_starts_a_dev_server_on_an_approved_port_and_the_run_end_collects_it stdout ----
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 97888 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway status: Connected { gateway_instance_id: "01a1aaf0-5026-7716-8207-85af3f48067e", pid: 97889, protocol_version: 9, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+
+thread 'run_manager::tests::services::an_agent_starts_a_dev_server_on_an_approved_port_and_the_run_end_collects_it' (150710357) panicked at apps/desktop/src-tauri/src/run_manager/tests/approvals.rs:100:14:
+called `Result::unwrap()` on an `Err` value: "审批不存在"
+
+---- run_manager::tests::services::revoking_the_listen_approval_stops_the_runs_server stdout ----
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 97929 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway status: Connected { gateway_instance_id: "01a1aaf0-50a4-71f9-9ee8-0cabb6cb06ee", pid: 97930, protocol_version: 9, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+
+thread 'run_manager::tests::services::revoking_the_listen_approval_stops_the_runs_server' (150710463) panicked at apps/desktop/src-tauri/src/run_manager/tests/approvals.rs:100:14:
+called `Result::unwrap()` on an `Err` value: "审批不存在"
+
+---- run_manager::tests::stop::an_approval_revoked_after_authorization_but_before_dispatch_keeps_the_command_from_running stdout ----
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 98947 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway status: Connected { gateway_instance_id: "01a1aaf0-5e0f-7018-bfd2-64d87cd02177", pid: 98948, protocol_version: 9, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+
+thread 'run_manager::tests::stop::an_approval_revoked_after_authorization_but_before_dispatch_keeps_the_command_from_running' (150712816) panicked at apps/desktop/src-tauri/src/run_manager/tests/stop.rs:396:14:
+called `Result::unwrap()` on an `Err` value: "审批不存在"
+
+---- run_manager::tests::stop::removing_a_rule_stops_what_depends_on_it_bumps_the_version_and_the_next_run_asks_again stdout ----
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 99166 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway status: Connected { gateway_instance_id: "01a1aaf0-60dd-7241-9e64-296a944cb155", pid: 99167, protocol_version: 9, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+
+thread 'run_manager::tests::stop::removing_a_rule_stops_what_depends_on_it_bumps_the_version_and_the_next_run_asks_again' (150713319) panicked at apps/desktop/src-tauri/src/run_manager/tests/stop.rs:396:14:
+called `Result::unwrap()` on an `Err` value: "审批不存在"
+
+---- run_manager::tests::stop::revoking_an_approval_given_while_paused_refuses_the_held_call_and_the_pause_stays stdout ----
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 99366 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway status: Connected { gateway_instance_id: "01a1aaf0-6389-7389-9bac-ce3c54f7ec1c", pid: 99367, protocol_version: 9, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+
+thread 'run_manager::tests::stop::revoking_an_approval_given_while_paused_refuses_the_held_call_and_the_pause_stays' (150713749) panicked at apps/desktop/src-tauri/src/run_manager/tests/stop.rs:730:10:
+called `Result::unwrap()` on an `Err` value: "审批不存在"
+
+---- run_manager::tests::stop::revoking_an_approval_stops_the_command_that_depends_on_it_and_the_run_goes_on stdout ----
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 99394 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway status: Connected { gateway_instance_id: "01a1aaf0-63cc-7077-b7d1-2c78bbf28312", pid: 99395, protocol_version: 9, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+
+thread 'run_manager::tests::stop::revoking_an_approval_stops_the_command_that_depends_on_it_and_the_run_goes_on' (150713819) panicked at apps/desktop/src-tauri/src/run_manager/tests/stop.rs:396:14:
+called `Result::unwrap()` on an `Err` value: "审批不存在"
+
+---- store::approvals::tests::a_pending_approval_reads_back_with_its_operation_resources_purpose_deadline_and_rule_version stdout ----
+
+thread 'store::approvals::tests::a_pending_approval_reads_back_with_its_operation_resources_purpose_deadline_and_rule_version' (150720134) panicked at apps/desktop/src-tauri/src/store/approvals/tests.rs:74:5:
+assertion `left == right` failed
+  left: "r1"
+ right: "01a1aaf0-8476-76d8-9f48-bb45281a4953"
+
+---- store::approvals::tests::a_revoked_approval_grants_nothing_any_more_and_revoking_again_changes_nothing stdout ----
+
+thread 'store::approvals::tests::a_revoked_approval_grants_nothing_any_more_and_revoking_again_changes_nothing' (150720174) panicked at apps/desktop/src-tauri/src/store/approvals/tests.rs:412:9:
+an approved approval is revoked once
+
+---- store::approvals::tests::a_timeout_or_staleness_ends_only_a_pending_approval_and_later_answers_are_refused stdout ----
+
+thread 'store::approvals::tests::a_timeout_or_staleness_ends_only_a_pending_approval_and_later_answers_are_refused' (150720201) panicked at apps/desktop/src-tauri/src/store/approvals/tests.rs:221:5:
+an answer that came first stands: Expired { ended_at: 1793869251792 }
+
+---- store::approvals::tests::an_answer_takes_effect_once_a_repeat_changes_nothing_and_a_different_answer_is_refused stdout ----
+
+thread 'store::approvals::tests::an_answer_takes_effect_once_a_repeat_changes_nothing_and_a_different_answer_is_refused' (150720231) panicked at apps/desktop/src-tauri/src/store/approvals/tests.rs:125:9:
+ApprovalView { id: "r1", run_id: "r1", tool_call_id: "01a1aaf0-84f9-70ad-a998-5807af3f6a1a", command: "cat ../outside/x", resources: [ApprovalResource { requested: "../outside", resolved: "/real/outside", action: Write }], purpose: "read the synthetic secret", rule_version: 0, requested_at: 1793869251833, expires_at: 9000000000000, state: Pending }
+
+---- store::approvals::tests::an_approved_listen_exception_can_be_saved_as_a_rule_for_that_port stdout ----
+
+thread 'store::approvals::tests::an_approved_listen_exception_can_be_saved_as_a_rule_for_that_port' (150720272) panicked at apps/desktop/src-tauri/src/store/approvals/tests.rs:505:10:
+called `Result::unwrap()` on an `Err` value: SqliteFailure(Error { code: ConstraintViolation, extended_code: 787 }, Some("FOREIGN KEY constraint failed"))
+
+---- store::approvals::tests::approvals_still_pending_when_the_host_starts_again_are_stale_and_never_approved stdout ----
+
+thread 'store::approvals::tests::approvals_still_pending_when_the_host_starts_again_are_stale_and_never_approved' (150720301) panicked at apps/desktop/src-tauri/src/store/approvals/tests.rs:337:5:
+assertion `left == right` failed
+  left: ["r1", "r2"]
+ right: ["r1"]
+
+---- store::approvals::tests::removing_a_rule_hides_it_bumps_the_rule_version_and_keeps_its_history stdout ----
+
+thread 'store::approvals::tests::removing_a_rule_hides_it_bumps_the_rule_version_and_keeps_its_history' (150720330) panicked at apps/desktop/src-tauri/src/store/approvals/tests.rs:460:51:
+called `Result::unwrap()` on an `Err` value: SqliteFailure(Error { code: ConstraintViolation, extended_code: 787 }, Some("FOREIGN KEY constraint failed"))
+
+---- store::approvals::tests::saving_a_rule_is_part_of_the_approval_and_bumps_the_workspace_rule_version stdout ----
+
+thread 'store::approvals::tests::saving_a_rule_is_part_of_the_approval_and_bumps_the_workspace_rule_version' (150720356) panicked at apps/desktop/src-tauri/src/store/approvals/tests.rs:262:10:
+called `Result::unwrap()` on an `Err` value: SqliteFailure(Error { code: ConstraintViolation, extended_code: 787 }, Some("FOREIGN KEY constraint failed"))
+
+
+failures:
+    run_manager::tests::approvals::a_cancel_landing_after_the_approval_but_before_dispatch_keeps_the_command_from_running
+    run_manager::tests::approvals::a_cancel_landing_just_before_an_approval_turns_it_stale_instead_of_approved
+    run_manager::tests::approvals::a_changed_request_under_the_same_call_neither_runs_nor_borrows_the_approval
+    run_manager::tests::approvals::a_denied_request_never_runs_and_a_late_approval_does_not_apply
+    run_manager::tests::approvals::a_resource_replaced_while_the_approval_waits_is_not_handed_over_even_once_approved
+    run_manager::tests::approvals::a_saved_rule_lets_later_runs_proceed_after_revalidation_and_a_redirected_path_asks_again
+    run_manager::tests::approvals::a_temporary_approval_covers_the_rest_of_its_run_and_no_other_run
+    run_manager::tests::approvals::an_approval_not_answered_in_time_expires_and_its_command_never_runs
+    run_manager::tests::approvals::an_approval_whose_run_has_ended_is_stale_and_never_applies
+    run_manager::tests::approvals::an_out_of_scope_command_waits_for_an_approval_showing_what_it_needs_and_runs_once_approved
+    run_manager::tests::approvals::text_from_the_model_that_claims_approval_grants_nothing
+    run_manager::tests::approvals::when_the_provider_stops_waiting_the_approval_goes_stale_and_a_late_approval_runs_nothing
+    run_manager::tests::controls::an_approval_left_waiting_when_the_run_stops_goes_stale_for_every_tool
+    run_manager::tests::controls::revoking_the_approval_before_dispatch_keeps_every_tool_from_being_handed_over
+    run_manager::tests::files::a_file_step_waiting_for_approval_goes_stale_when_its_run_stops
+    run_manager::tests::files::a_read_outside_the_workspace_waits_for_approval_and_reads_only_once_approved
+    run_manager::tests::files::revoking_the_approval_stops_an_outside_read_in_flight
+    run_manager::tests::files::whether_something_exists_outside_the_workspace_never_shows_in_what_pi_is_told
+    run_manager::tests::jobs::a_denied_or_expired_keep_leaves_the_server_to_its_run
+    run_manager::tests::jobs::a_kept_server_becomes_a_background_job_with_its_own_grant_and_outlives_its_run
+    run_manager::tests::jobs::a_takeover_that_cannot_be_recorded_leaves_the_server_to_its_run_which_collects_it
+    run_manager::tests::jobs::an_agents_keep_is_approved_by_the_user_and_hands_the_server_over_as_a_job
+    run_manager::tests::jobs::keep_reaches_only_this_runs_servers_and_a_repeated_keep_returns_the_same_job
+    run_manager::tests::jobs::revoking_what_a_server_runs_on_stops_it_even_when_the_stop_cannot_be_recorded
+    run_manager::tests::jobs::through_real_pi_an_agent_keeps_its_server_after_approval_and_it_serves_after_the_run_completes
+    run_manager::tests::pause::a_resume_that_cannot_continue_the_original_run_asks_for_a_rebuild_and_starts_nothing
+    run_manager::tests::pause::a_resume_whose_checks_fail_keeps_the_run_paused_until_they_pass
+    run_manager::tests::pause::an_approval_given_while_paused_only_updates_the_approval_and_the_run_stays_paused
+    run_manager::tests::services::a_listen_rule_saved_with_the_approval_lets_a_later_run_serve_the_same_port_without_asking
+    run_manager::tests::services::a_server_listening_beyond_loopback_is_reported_unconfirmed_to_the_agent_and_still_collected
+    run_manager::tests::services::an_agent_starts_a_dev_server_on_an_approved_port_and_the_run_end_collects_it
+    run_manager::tests::services::revoking_the_listen_approval_stops_the_runs_server
+    run_manager::tests::stop::an_approval_revoked_after_authorization_but_before_dispatch_keeps_the_command_from_running
+    run_manager::tests::stop::removing_a_rule_stops_what_depends_on_it_bumps_the_version_and_the_next_run_asks_again
+    run_manager::tests::stop::revoking_an_approval_given_while_paused_refuses_the_held_call_and_the_pause_stays
+    run_manager::tests::stop::revoking_an_approval_stops_the_command_that_depends_on_it_and_the_run_goes_on
+    store::approvals::tests::a_pending_approval_reads_back_with_its_operation_resources_purpose_deadline_and_rule_version
+    store::approvals::tests::a_revoked_approval_grants_nothing_any_more_and_revoking_again_changes_nothing
+    store::approvals::tests::a_timeout_or_staleness_ends_only_a_pending_approval_and_later_answers_are_refused
+    store::approvals::tests::an_answer_takes_effect_once_a_repeat_changes_nothing_and_a_different_answer_is_refused
+    store::approvals::tests::an_approved_listen_exception_can_be_saved_as_a_rule_for_that_port
+    store::approvals::tests::approvals_still_pending_when_the_host_starts_again_are_stale_and_never_approved
+    store::approvals::tests::removing_a_rule_hides_it_bumps_the_rule_version_and_keeps_its_history
+    store::approvals::tests::saving_a_rule_is_part_of_the_approval_and_bumps_the_workspace_rule_version
+
+test result: FAILED. 604 passed; 44 failed; 15 ignored; 0 measured; 0 filtered out; finished in 73.58s
+
+error: test failed, to rerun pass `-p durio-desktop --bin durio-desktop`

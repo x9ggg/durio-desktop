@@ -161,11 +161,14 @@ use crate::store::{OUTCOME_UNKNOWN, RUN_INTERRUPTED};
 
 /// 在 `data` 上启动宿主（上次的宿主已不在）。
 async fn reopen(data: &std::path::Path, exec: &std::path::Path) -> Box<Host> {
-    let area = StdArc::new(AppDataArea::acquire(data).unwrap());
+    let area = StdArc::new(AppDataArea::reacquire(data).unwrap());
     let Launched::Ready(host) = Host::start(
         area,
         GatewayLaunch::development,
-        SupervisorLaunch::development(exec.to_path_buf()),
+        SupervisorLaunch {
+            program: supervisor_program(),
+            exec_area: exec.to_path_buf(),
+        },
         ModelSources::unconfigured(),
         Box::new(|_| {}),
     )
@@ -448,4 +451,523 @@ async fn a_handed_over_command_whose_process_was_never_identified_stays_unconfir
     );
     assert!(still_held(&host, &root));
     host.shutdown().await;
+}
+
+/// 连续重开不能把上次核对后仍身份不明的命令遗忘：界面与 Workspace 互斥须继续表达同一未决事实。
+#[test]
+fn an_unidentified_command_still_holds_the_workspace_after_a_second_host_restart() {
+    let (data, project, exec) = (
+        tempfile::tempdir().unwrap(),
+        tempfile::tempdir().unwrap(),
+        tempfile::tempdir().unwrap(),
+    );
+    let root = project.path().canonicalize().unwrap();
+    left_running(data.path(), &root, None);
+
+    for restart in 1..=2 {
+        // 每次退出运行时，确保上个 Host 的任务与应用数据区句柄都已释放后才再次启动。
+        let runtime = tokio::runtime::Runtime::new().unwrap();
+        let (call, row, held) = runtime.block_on(async {
+            let host = reopen(data.path(), exec.path()).await;
+            let detail = host.runs.run_detail("r").unwrap().unwrap();
+            let row = crate::test_support::node_run_row(&detail.run);
+            let held = still_held(&host, &root);
+            host.shutdown().await;
+            (detail.tool_calls[0].clone(), row, held)
+        });
+        drop(runtime);
+        assert!(matches!(call.state, ToolCallState::Unknown { .. }));
+        assert!(matches!(
+            call.collection,
+            Some(ProcessCollection::Pending { .. })
+        ));
+        assert!(
+            row.contains("停止未决") && row.contains("Workspace 写入占用保持"),
+            "restart {restart}: {row}"
+        );
+        assert!(
+            held,
+            "restart {restart}: the UI still says held but the pending command no longer holds Workspace writes: {row}"
+        );
+    }
+}
+
+/// 只写合成持久事实：一个已结束 Run、完整基线，以及用户／Run／作业的实例。
+/// `exited` 专门覆盖结局已记、收束独立未决的情况；没有运行或重放这个合成命令。
+fn left_instance(data: &std::path::Path, root: &std::path::Path, owner: &str, exited: bool) {
+    use crate::store::{NewInstance, NewJob, NewSession, TerminalEnd};
+    use durio_protocol::supervisor::{ExecExit, ExecutionGrant};
+
+    let area = StdArc::new(AppDataArea::acquire(data).unwrap());
+    let (mut store, _) = CoreStore::open(area).unwrap();
+    let workspace = store.register_workspace(root.to_str().unwrap()).unwrap();
+    store
+        .accept_run(crate::store::NewRun {
+            run_id: "r",
+            workspace_id: &workspace.id,
+            input: "synthetic instance recovery",
+            binding: &binding(),
+        })
+        .unwrap();
+    if owner != "user" {
+        let batch = store.begin_change_batch("r").unwrap();
+        store
+            .record_baseline(
+                &batch,
+                root.to_str().unwrap(),
+                &crate::baseline::Capture::default(),
+            )
+            .unwrap();
+        store.release_change_batches("r").unwrap();
+    }
+    store.finish_run("r", &RunStatus::Completed, None).unwrap();
+    let grant = ExecutionGrant {
+        read_write: vec![root.to_str().unwrap().into()],
+        read_only: vec![],
+        home: root.to_str().unwrap().into(),
+        denied: vec![],
+        mach_services: vec![],
+        listen: vec![],
+    };
+    store
+        .begin_terminal(
+            &NewSession {
+                id: "s",
+                workspace_id: &workspace.id,
+                command: "synthetic; never executed",
+                pty: false,
+                service_port: None,
+            },
+            &NewInstance {
+                id: "i",
+                session_id: "s",
+                grant: &grant,
+                access: &[],
+                run_id: (owner != "user").then_some("r"),
+            },
+        )
+        .unwrap();
+    if owner == "job" {
+        store
+            .hand_over_instance(&NewJob {
+                id: "j",
+                instance_id: "i",
+                source_run_id: "r",
+                grant: &grant,
+                access: &[],
+            })
+            .unwrap();
+    }
+    if exited {
+        store
+            .end_terminal_instance(
+                "i",
+                &TerminalEnd::Exited(Some(ExecExit::Code { code: 5 })),
+                Some(&ProcessCollection::Pending {
+                    running: vec![],
+                    detail: "synthetic collection fault".into(),
+                }),
+            )
+            .unwrap();
+    }
+}
+
+fn check_restarted_instances(owner: &str, existing_result: bool) {
+    use durio_protocol::terminal::{InstanceOwner, TerminalState};
+
+    for exited in [false, true] {
+        let (data, project, exec) = (
+            tempfile::tempdir().unwrap(),
+            tempfile::tempdir().unwrap(),
+            tempfile::tempdir().unwrap(),
+        );
+        let root = project.path().canonicalize().unwrap();
+        left_instance(data.path(), &root, owner, exited);
+        if existing_result {
+            let area = StdArc::new(AppDataArea::reacquire(data.path()).unwrap());
+            let (mut store, _) = CoreStore::open(area).unwrap();
+            let batch = store.run_detail("r").unwrap().unwrap().change_batches[0]
+                .id
+                .clone();
+            // 模拟旧实现曾在析构时写过的快照；它不提供任何进程收束证据。
+            store
+                .record_batch_result(
+                    &batch,
+                    root.to_str().unwrap(),
+                    &crate::baseline::Capture::default(),
+                )
+                .unwrap();
+        }
+        let mut previous = None;
+        for restart in 1..=3 {
+            let runtime = tokio::runtime::Runtime::new().unwrap();
+            let (instance, held, has_result) = runtime.block_on(async {
+                let host = reopen(data.path(), exec.path()).await;
+                let instance = host
+                    .runs
+                    .store()
+                    .unwrap()
+                    .terminal_instance("i")
+                    .unwrap()
+                    .unwrap()
+                    .view
+                    .instance;
+                let held = still_held(&host, &root);
+                let workspace = host.runs.run_detail("r").unwrap().unwrap().run.workspace_id;
+                let has_result = host
+                    .review
+                    .batches(&workspace)
+                    .unwrap()
+                    .iter()
+                    .any(|b| b.result.is_some());
+                host.shutdown().await;
+                (instance, held, has_result)
+            });
+            drop(runtime);
+            assert!(matches!(
+                instance.collection,
+                Some(ProcessCollection::Pending { .. })
+            ));
+            assert_eq!(
+                held,
+                owner != "user",
+                "{owner}, exited={exited}, restart {restart}: unresolved Run/job instances hold actual Workspace writes"
+            );
+            assert_eq!(
+                has_result, existing_result,
+                "shutdown cannot manufacture a settled batch result"
+            );
+            assert!(match (&instance.owner, owner) {
+                (InstanceOwner::User, "user") => true,
+                (InstanceOwner::Run { run_id }, "run") => run_id == "r",
+                (
+                    InstanceOwner::Job {
+                        job_id,
+                        source_run_id,
+                        ..
+                    },
+                    "job",
+                ) => job_id == "j" && source_run_id == "r",
+                _ => false,
+            });
+            if exited {
+                assert_eq!(
+                    instance.state,
+                    TerminalState::Exited {
+                        exit: Some(durio_protocol::supervisor::ExecExit::Code { code: 5 })
+                    }
+                );
+            } else {
+                assert!(matches!(instance.state, TerminalState::Lost { .. }));
+            }
+            if let Some(previous) = &previous {
+                assert_eq!(
+                    &instance, previous,
+                    "recovery does not rewrite an ended instance"
+                );
+            }
+            previous = Some(instance);
+        }
+    }
+}
+
+#[test]
+fn a_run_instance_keeps_its_writes_and_outcome_across_restarts() {
+    check_restarted_instances("run", false);
+}
+
+#[test]
+fn a_background_job_keeps_its_source_runs_writes_and_outcome_across_restarts() {
+    check_restarted_instances("job", false);
+}
+
+#[test]
+fn a_user_terminal_stays_pending_across_restarts_without_claiming_agent_writes() {
+    check_restarted_instances("user", false);
+}
+
+#[test]
+fn a_background_job_with_a_prior_batch_result_still_holds_writes_across_restarts() {
+    check_restarted_instances("job", true);
+}
+
+/// 已有可核对的组号，且实际组已空：自动收束后应记录结果、释放占用；后续启动不能重新挡住新写入者。
+#[test]
+fn a_gone_job_group_releases_its_batch_and_stays_released_across_restarts() {
+    use std::os::unix::process::CommandExt;
+    let (data, project, exec) = (
+        tempfile::tempdir().unwrap(),
+        tempfile::tempdir().unwrap(),
+        tempfile::tempdir().unwrap(),
+    );
+    let root = project.path().canonicalize().unwrap();
+    left_instance(data.path(), &root, "job", true);
+    // 自己启动且已正常退出、已 wait 的独立组；不是通过信号或父进程消失推断其结局。
+    let mut departed = std::process::Command::new("/usr/bin/true")
+        .process_group(0)
+        .stdin(std::process::Stdio::null())
+        .stdout(std::process::Stdio::null())
+        .stderr(std::process::Stdio::null())
+        .spawn()
+        .unwrap();
+    assert!(departed.wait().unwrap().success());
+    let area = StdArc::new(AppDataArea::reacquire(data.path()).unwrap());
+    let (mut store, _) = CoreStore::open(area).unwrap();
+    store
+        .set_terminal_process("i", departed.id(), Some(1))
+        .unwrap();
+    drop(store);
+
+    for restart in 1..=3 {
+        let runtime = tokio::runtime::Runtime::new().unwrap();
+        runtime.block_on(async {
+            let host = reopen(data.path(), exec.path()).await;
+            assert!(
+                writable(&host, &root).await,
+                "restart {restart}: the empty group releases actual writes"
+            );
+            let workspace = {
+                let stored = host.runs.store().unwrap();
+                let instance = stored
+                    .terminal_instance("i")
+                    .unwrap()
+                    .unwrap()
+                    .view
+                    .instance;
+                assert!(matches!(
+                    instance.collection,
+                    Some(ProcessCollection::Collected { .. })
+                ));
+                assert_eq!(
+                    instance.state,
+                    durio_protocol::terminal::TerminalState::Exited {
+                        exit: Some(durio_protocol::supervisor::ExecExit::Code { code: 5 }),
+                    }
+                );
+                stored.run_detail("r").unwrap().unwrap().run.workspace_id
+            };
+            assert!(host.review.batches(&workspace).unwrap()[0].result.is_some());
+            host.shutdown().await;
+        });
+        drop(runtime);
+    }
+}
+
+/// HeldBatch 析构沿用的真实结果入口：退出宿主不等于写入者收束，不能捕获一个看似最终的结果。
+#[test]
+fn a_batch_result_is_not_recorded_while_its_recovered_writer_is_unconfirmed() {
+    let (data, project) = (tempfile::tempdir().unwrap(), tempfile::tempdir().unwrap());
+    let root = project.path().canonicalize().unwrap();
+    left_instance(data.path(), &root, "job", true);
+    let area = StdArc::new(AppDataArea::reacquire(data.path()).unwrap());
+    let (store, _) = CoreStore::open(area.clone()).unwrap();
+    let blobs = crate::blob_store::BlobStore::new(area);
+    let batch = store.run_detail("r").unwrap().unwrap().change_batches[0]
+        .id
+        .clone();
+    let store = std::sync::Mutex::new(store);
+
+    let recorded = crate::review::record_result(
+        &store,
+        &blobs,
+        &batch,
+        &root,
+        &crate::redact::Redactor::default(),
+    );
+
+    assert!(
+        recorded.is_err(),
+        "a result cannot be final while collection is Pending"
+    );
+    let stored = store.lock().unwrap();
+    let workspace = stored.run_detail("r").unwrap().unwrap().run.workspace_id;
+    assert!(
+        stored.review_batches(&workspace).unwrap()[0]
+            .result
+            .is_none()
+    );
+}
+
+/// 监督器边界故障注入：实际监督器在正常 Seatbelt 边界里运行真实命令，代理保留真实 exit/output，
+/// 只扣留 Started 身份并把 collection 变为 Pending；不声称模拟出真实 OS 权限错误。
+/// 正常宿主必须分别保存实际退出和未决收束，不能因已记录 exit 而在重开后释放写入占用。
+#[tokio::test]
+#[ignore = "由 a_recorded_real_exit_with_pending_collection_still_holds_writes_after_restart 以子进程运行"]
+async fn a_host_records_a_real_exit_and_an_unidentified_pending_collection_then_dies() {
+    let proxy = tempfile::tempdir().unwrap();
+    let program = proxy.path().join("proxy-supervisor");
+    let script = proxy.path().join("proxy.cjs");
+    let socket = proxy.path().join("s");
+    let frames = proxy.path().join("actual-frames.jsonl");
+    let real = supervisor_program();
+    let source = format!(
+        r#"const net = require('node:net');
+const fs = require('node:fs');
+const cp = require('node:child_process');
+const target = process.env.DURIO_SUPERVISOR_SOCKET;
+const server = net.createServer((worker) => {{
+  const host = net.connect(target);
+  host.pipe(worker);
+  host.on('close', () => worker.end());
+  worker.on('close', () => host.end());
+  let pending = '';
+  worker.on('data', (bytes) => {{
+    pending += String(bytes);
+    for (;;) {{
+      const at = pending.indexOf('\n');
+      if (at < 0) break;
+      const line = pending.slice(0, at); pending = pending.slice(at + 1);
+      if (!line) continue;
+      const frame = JSON.parse(line);
+      fs.appendFileSync({frames:?}, line + '\n');
+      if (frame.type === 'started') continue;
+      if (frame.type === 'finished') frame.collection = {{state:'pending', running:[], detail:'test boundary: process collection unconfirmed'}};
+      host.write(JSON.stringify(frame) + '\n');
+    }}
+  }});
+}});
+server.listen({socket:?}, () => {{
+  const worker = cp.spawn({real:?}, [], {{env:{{...process.env,DURIO_SUPERVISOR_SOCKET:{socket:?}}},stdio:'inherit'}});
+  worker.on('exit', (code) => process.exit(code ?? 0));
+}});
+"#,
+        frames = frames.display().to_string(),
+        socket = socket.display().to_string(),
+        real = real.display().to_string(),
+    );
+    std::fs::write(&script, source).unwrap();
+    std::fs::write(
+        &program,
+        format!(
+            "#!/bin/sh\ncase \"$DURIO_SUPERVISOR_RUN\" in self-check-*) exec '{}';; esac\nexec '{}' '{}'\n",
+            real.display(),
+            crate::test_support::pinned_node().display(),
+            script.display(),
+        ),
+    )
+    .unwrap();
+    std::fs::set_permissions(
+        &program,
+        std::os::unix::fs::PermissionsExt::from_mode(0o700),
+    )
+    .unwrap();
+    let mut fx = fx_supervised(Model::Fake, GatewayLaunch::development, program).await;
+    let run = fx.start("durio-fake:shell-gated");
+    let (tool_id, proxy_pid, _) = fx.slow_command_running(&run.id).await;
+    std::fs::write(fx.workspace.join("durio-go"), "").unwrap();
+    let call = fx.tool_ended(&run.id, &tool_id).await;
+    let run = fx.finished(&run.id).await.run;
+    assert_eq!(
+        call.state,
+        ToolCallState::Exited {
+            exit_code: 5,
+            signal: None
+        }
+    );
+    assert!(matches!(
+        call.collection,
+        Some(ProcessCollection::Pending { .. })
+    ));
+    assert!(
+        fx.manager
+            .tool_call_records(&call.id)
+            .unwrap()
+            .output
+            .unwrap()
+            .contains("SYNTHETIC_EXITED")
+    );
+    let actual: Vec<serde_json::Value> = std::fs::read_to_string(&frames)
+        .unwrap()
+        .lines()
+        .map(|s| serde_json::from_str(s).unwrap())
+        .collect();
+    let finished = actual.iter().find(|f| f["type"] == "finished").unwrap();
+    assert_eq!(
+        finished["exit"],
+        serde_json::json!({"kind":"code","code":5})
+    );
+    assert!(
+        finished["output"]
+            .as_str()
+            .unwrap()
+            .contains("SYNTHETIC_EXITED")
+    );
+    assert_eq!(run.unsettled_processes, 1);
+    assert!(crate::test_support::node_run_row(&run).contains("停止未决"));
+    use futures_util::FutureExt;
+    assert!(
+        fx.manager
+            .writes()
+            .acquire(crate::write_lease::WriteScope::new(&fx.workspace, None))
+            .now_or_never()
+            .is_none()
+    );
+    fx.stop_gateway().await;
+    fx.manager.close_supervisors();
+    assert!(
+        gone(proxy_pid).await,
+        "the controlled proxy exits after the host closes its connection"
+    );
+    crate::test_support::report_and_die(
+        &[],
+        &[
+            &fx.data,
+            fx.exec_area.path(),
+            &fx.workspace,
+            fx.tools.path(),
+            proxy.path(),
+        ],
+    );
+}
+
+#[test]
+fn a_recorded_real_exit_with_pending_collection_still_holds_writes_after_restart() {
+    let child = crate::test_support::KilledChild::run(
+        "run_manager::tests::recovery::a_host_records_a_real_exit_and_an_unidentified_pending_collection_then_dies",
+    );
+    let (data, exec, workspace) = (
+        &child.leftovers[0],
+        &child.leftovers[1],
+        &child.leftovers[2],
+    );
+    for _ in 0..3 {
+        let runtime = tokio::runtime::Runtime::new().unwrap();
+        let (call, output, row, held) = runtime.block_on(async {
+            let host = reopen(data, exec).await;
+            let run = host.runs.runs().unwrap().remove(0);
+            let call = host
+                .runs
+                .run_detail(&run.id)
+                .unwrap()
+                .unwrap()
+                .tool_calls
+                .remove(0);
+            let output = host.runs.tool_call_records(&call.id).unwrap().output;
+            let row = crate::test_support::node_run_row(&run);
+            let held = still_held(&host, workspace);
+            host.shutdown().await;
+            (call, output, row, held)
+        });
+        drop(runtime);
+        assert_eq!(
+            call.state,
+            ToolCallState::Exited {
+                exit_code: 5,
+                signal: None
+            }
+        );
+        assert!(output.unwrap().contains("SYNTHETIC_EXITED"));
+        assert!(matches!(
+            call.collection,
+            Some(ProcessCollection::Pending { .. })
+        ));
+        assert!(
+            row.contains("停止未决") && row.contains("Workspace 写入占用保持"),
+            "{row}"
+        );
+        assert!(
+            held,
+            "the real exit stays recorded and the UI says pending, but restart released Workspace writes: {row}"
+        );
+    }
 }

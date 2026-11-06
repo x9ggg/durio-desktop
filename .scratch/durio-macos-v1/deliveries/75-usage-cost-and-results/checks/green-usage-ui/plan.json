@@ -1,0 +1,25 @@
+{
+  "argv": [
+    "apps/desktop/sidecars/node/bin/node",
+    "--test",
+    "--test-reporter=tap",
+    "apps/desktop/src/usageView.test.ts"
+  ],
+  "parser": "tap",
+  "phase": "green",
+  "inputs": [
+    "apps/desktop/src",
+    "packages/protocol/src"
+  ],
+  "expectedTests": [
+    "票 75: a request whose attempts all reported every field shows complete totals; a reported zero stays 0",
+    "票 75: missing usage is unknown, never zero; known values are a subtotal that names what it lacks",
+    "票 75: a final report that leaves a field out makes that field a subtotal even when every attempt reported",
+    "票 75: late reports and partial snapshots are not added on top of the final values",
+    "票 75: the reference cost is unknown without a price rule, never zero and never a share of the subscription",
+    "票 75: the task scope adds every request of every run once, and says how many runs and requests it covers",
+    "票 75: a scope without any model call says so instead of showing zero usage"
+  ],
+  "timeoutMs": 120000,
+  "environment": "macOS arm64；钉住的 Node；合成 AttemptView"
+}

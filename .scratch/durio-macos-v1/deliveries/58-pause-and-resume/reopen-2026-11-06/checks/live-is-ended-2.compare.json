@@ -1,0 +1,10 @@
+{
+  "baseline": ".scratch/durio-macos-v1/deliveries/58-pause-and-resume/reopen-2026-11-06/checks/green-focused-1/receipt.json",
+  "mutant": ".scratch/durio-macos-v1/deliveries/58-pause-and-resume/reopen-2026-11-06/checks/live-is-ended/receipt.json",
+  "changedInputs": [
+    "apps/desktop/src-tauri/src/run_manager/pause.rs"
+  ],
+  "failureContains": [
+    "Run 已结束，不能暂停"
+  ]
+}

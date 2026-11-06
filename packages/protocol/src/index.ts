@@ -1453,6 +1453,26 @@ report: VerifyReport | null, repair: RepairState,
 acceptances: Array<GapAcceptance>, };
 
 /**
+ * 一个 Task 在结果率里的归类：有 Run 仍在受理或执行中为未完成；没有计划为缺 Verification；其余按此刻重算的
+ * VerifyReport 结论。Run 完成、HTTP 成功或 Run 的次数都不参与归类。
+ */
+export type TaskOutcome = "inProgress" | "noPlan" | "passed" | "failed" | "unverified";
+
+/**
+ * 结果率中的一个 Task：受理时刻、Run 数、归类及其依据的计划版本，以及用户是否带缺口结束过（不改变归类）。
+ */
+export type TaskResult = { taskId: string, createdAt: number, runCount: number, outcome: TaskOutcome, 
+/**
+ * 归类依据的计划版本；没有计划时为 None。
+ */
+planVersion: number | null, endedWithGaps: boolean, };
+
+/**
+ * 一个 Workspace 全部 Task 的结果（按受理时间），在 `judged_at` 重算。
+ */
+export type TaskResults = { workspaceId: string, tasks: Array<TaskResult>, judgedAt: number, };
+
+/**
  * 命令授权中默认范围之外的一项资源及其来源（票 08「执行授权」、票 57）。
  */
 export type GrantedAccess = { 
@@ -2010,3 +2030,46 @@ export type StreamEvent = { seq: number,
  * 中继收到该事件的 UTC 毫秒。
  */
 receivedAt: number, event: string | null, data: string, };
+
+/**
+ * 一条参考价格规则的一个版本：作用于「服务 + 实际 model ID + 协议」，来源为用户配置。单价为每百万 token 的十进制
+ * 字符串，按原样保存。只追加，旧版本不改写。
+ */
+export type PriceRule = { modelService: string, modelId: string, protocol: string, 
+/**
+ * 同一作用范围内的版本，从 1 开始。
+ */
+version: number, currency: string, inputPerMtok: string, cachedInputPerMtok: string, outputPerMtok: string, effectiveAt: number, 
+/**
+ * 用户附的依据说明；可为空。
+ */
+note: string, savedAt: number, };
+
+/**
+ * 一条汇率的一个版本：1 单位原币种 = `rate` 单位目标币种。来源为用户录入，只追加。
+ */
+export type ExchangeRate = { fromCurrency: string, toCurrency: string, 
+/**
+ * 同一币种对内的版本，从 1 开始。
+ */
+version: number, rate: string, effectiveAt: number, note: string, savedAt: number, };
+
+/**
+ * 全部价格规则与汇率版本（按保存顺序）。
+ */
+export type PriceBook = { rules: Array<PriceRule>, rates: Array<ExchangeRate>, };
+
+/**
+ * 用户新增一条价格规则版本。`effective_at` 为 None 时从保存时刻生效。
+ */
+export type NewPriceRule = { modelService: string, modelId: string, protocol: string, currency: string, inputPerMtok: string, cachedInputPerMtok: string, outputPerMtok: string, effectiveAt: number | null, note: string, };
+
+/**
+ * 用户新增一条汇率版本。`effective_at` 为 None 时从保存时刻适用。
+ */
+export type NewExchangeRate = { fromCurrency: string, toCurrency: string, rate: string, effectiveAt: number | null, note: string, };
+
+/**
+ * 保存价格规则或汇率的结果：已记下（交回此后的全部版本），或拒绝及原因。
+ */
+export type PriceBookAnswer = { "kind": "saved", book: PriceBook, } | { "kind": "refused", reason: string, };

@@ -1,0 +1,10 @@
+Scan: 9 mutation sites in apps/desktop/src-tauri/src/project_files.rs
+  apps/desktop/src-tauri/src/project_files.rs:345 1 -> 0  [defn-/list]
+  apps/desktop/src-tauri/src/project_files.rs:398 > -> >=  [defn-/visible]
+  apps/desktop/src-tauri/src/project_files.rs:398 || -> &&  [defn-/visible]
+  apps/desktop/src-tauri/src/project_files.rs:420 false -> true  [defn-/walker]
+  apps/desktop/src-tauri/src/project_files.rs:421 false -> true  [defn-/walker]
+  apps/desktop/src-tauri/src/project_files.rs:424 delete !  [defn-/walker]
+  apps/desktop/src-tauri/src/project_files.rs:426 delete !  [defn-/walker]
+  apps/desktop/src-tauri/src/project_files.rs:449 > -> >=  [defn-/files]
+  apps/desktop/src-tauri/src/project_files.rs:534 && -> ||  [defn-/compare_chunk]

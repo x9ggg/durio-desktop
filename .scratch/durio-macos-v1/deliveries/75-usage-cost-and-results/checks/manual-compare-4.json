@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "verdict": "KILLED",
+  "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+  "baseline": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-t75/Durio-desktop/.scratch/durio-macos-v1/deliveries/75-usage-cost-and-results/checks/manual-baseline/receipt.json",
+    "sha256": "a1531bd219032bb79c73fdf943c817d8f0da3d3717b9ec28a31850e42561b755"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-t75/Durio-desktop/.scratch/durio-macos-v1/deliveries/75-usage-cost-and-results/checks/manual-mutant-4/receipt.json",
+    "sha256": "4c56b23162693e2d31a7146bc35b3fc33f00227b0f0c1f3da51c3812fd879c0d"
+  },
+  "actualChanges": [
+    "apps/desktop/src-tauri/src/store/verification.rs"
+  ],
+  "failureContains": [
+    "one entry per task of this workspace"
+  ],
+  "killedBy": [
+    "verification::tests::every_task_of_the_workspace_is_counted_once_by_its_verification_never_by_its_runs"
+  ]
+}

@@ -1,0 +1,49 @@
+
+running 157 tests
+..................................................................................ii... 87/157
+............................................................. 148/157
+toolchain::tests::kinds_without_a_candidate_are_missing_and_nothing_is_installed --- FAILED
+toolchain::tests::discovery_lists_tools_on_the_login_path_and_in_known_install_roots_with_their_real_files --- FAILED
+toolchain::tests::the_bundled_node_and_its_npm_are_never_offered_as_the_project_toolchain --- FAILED
+..... 156/157
+toolchain::tests::a_login_shell_that_hangs_is_cut_off_with_its_children_and_known_roots_are_still_searched --- FAILED
+
+failures:
+
+---- toolchain::tests::kinds_without_a_candidate_are_missing_and_nothing_is_installed stdout ----
+
+thread 'toolchain::tests::kinds_without_a_candidate_are_missing_and_nothing_is_installed' (447087174) panicked at apps/desktop/src-tauri/src/toolchain/tests.rs:451:5:
+assertion `left == right` failed
+  left: []
+ right: [Node, Npm, Pnpm]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- toolchain::tests::discovery_lists_tools_on_the_login_path_and_in_known_install_roots_with_their_real_files stdout ----
+
+thread 'toolchain::tests::discovery_lists_tools_on_the_login_path_and_in_known_install_roots_with_their_real_files' (447087051) panicked at apps/desktop/src-tauri/src/toolchain/tests.rs:293:5:
+assertion failed: found.missing.is_empty()
+
+---- toolchain::tests::the_bundled_node_and_its_npm_are_never_offered_as_the_project_toolchain stdout ----
+
+thread 'toolchain::tests::the_bundled_node_and_its_npm_are_never_offered_as_the_project_toolchain' (447087595) panicked at apps/desktop/src-tauri/src/toolchain/tests.rs:369:5:
+assertion `left == right` failed
+  left: []
+ right: [Node, Npm, Pnpm]
+
+---- toolchain::tests::a_login_shell_that_hangs_is_cut_off_with_its_children_and_known_roots_are_still_searched stdout ----
+
+thread 'toolchain::tests::a_login_shell_that_hangs_is_cut_off_with_its_children_and_known_roots_are_still_searched' (447084902) panicked at apps/desktop/src-tauri/src/toolchain/tests.rs:533:5:
+assertion `left == right` failed: nvm brings Node and npm, nothing brings pnpm
+  left: [Node, Npm]
+ right: [Pnpm]
+
+
+failures:
+    toolchain::tests::a_login_shell_that_hangs_is_cut_off_with_its_children_and_known_roots_are_still_searched
+    toolchain::tests::discovery_lists_tools_on_the_login_path_and_in_known_install_roots_with_their_real_files
+    toolchain::tests::kinds_without_a_candidate_are_missing_and_nothing_is_installed
+    toolchain::tests::the_bundled_node_and_its_npm_are_never_offered_as_the_project_toolchain
+
+test result: FAILED. 151 passed; 4 failed; 2 ignored; 0 measured; 543 filtered out; finished in 12.33s
+
+error: test failed, to rerun pass `-p durio-desktop --bin durio-desktop`

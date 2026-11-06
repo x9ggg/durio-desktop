@@ -1,0 +1,46 @@
+# 票 67；apps/desktop/src-tauri/src/store/verification.rs；HEAD ff82a86ad7fca4aab7303ed7f9d21056be0c6b52；12 个位置、9 行
+# 口径：mutator --no-coverage --mutate-all --timeout-factor 60 --max-workers 1 --lines 47,62,83,147,169,204,205,286,287 --test-command "CARGO_TARGET_DIR=/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target cargo test -q -p durio-desktop verification -- --test-threads=4" apps/desktop/src-tauri/src/store/verification.rs
+# 开始 1:13  up 5 days,  6:09, 12 users, load averages: 2.42 3.57 4.60
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/.metrics/mutate/durio_desktop/store/verification.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/.metrics/mutate/durio_desktop/store/verification/CoreStore.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/.metrics/mutate/durio_desktop/verification/inputs.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/.metrics/mutate/durio_desktop/verification/outcome.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/.metrics/mutate/durio_desktop/verification/plan.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/.metrics/mutate/durio_desktop/verification/plan/Material.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/.metrics/mutate/durio_desktop/verification/plan/Mention.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/.metrics/mutate/durio_desktop/verification/plan/Pm.edn
+KILLED    apps/desktop/src-tauri/src/store/verification.rs:47 0 -> 1
+KILLED    apps/desktop/src-tauri/src/store/verification.rs:62 == -> !=
+KILLED    apps/desktop/src-tauri/src/store/verification.rs:83 != -> ==
+KILLED    apps/desktop/src-tauri/src/store/verification.rs:147 0 -> 1
+KILLED    apps/desktop/src-tauri/src/store/verification.rs:147 1 -> 0
+KILLED    apps/desktop/src-tauri/src/store/verification.rs:169 1 -> 0
+KILLED    apps/desktop/src-tauri/src/store/verification.rs:169 + -> -
+KILLED    apps/desktop/src-tauri/src/store/verification.rs:169 1 -> 0
+KILLED    apps/desktop/src-tauri/src/store/verification.rs:204 0 -> 1
+KILLED    apps/desktop/src-tauri/src/store/verification.rs:205 1 -> 0
+KILLED    apps/desktop/src-tauri/src/store/verification.rs:286 0 -> 1
+KILLED    apps/desktop/src-tauri/src/store/verification.rs:287 1 -> 0
+Function             Namespace                                      Killed  Survived  Uncovered  Sites   Score
+--------------------------------------------------------------------------------------------------------------
+checks               durio_desktop::store::verification::CoreStore       0         0          0      0    n/a
+column               durio_desktop::store::verification                  0         0          0      0    n/a
+evidence             durio_desktop::store::verification                  0         0          0      0    n/a
+execution            durio_desktop::store::verification                  0         0          0      0    n/a
+latest               durio_desktop::store::verification                  0         0          0      0    n/a
+latest_plan          durio_desktop::store::verification::CoreStore       0         0          0      0    n/a
+origin               durio_desktop::store::verification                  0         0          0      0    n/a
+record_check         durio_desktop::store::verification::CoreStore       0         0          0      0    n/a
+recorded             durio_desktop::store::verification                  0         0          0      0    n/a
+identity             durio_desktop::store::verification                  2         0          0      2 100.0%
+insert               durio_desktop::store::verification                  3         0          0      3 100.0%
+latest_run_in        durio_desktop::store::verification::CoreStore       2         0          0      2 100.0%
+plan                 durio_desktop::store::verification                  2         0          0      2 100.0%
+plan_for_run         durio_desktop::store::verification::CoreStore       1         0          0      1 100.0%
+save_adjusted_plan   durio_desktop::store::verification::CoreStore       1         0          0      1 100.0%
+save_discovered_plan durio_desktop::store::verification::CoreStore       1         0          0      1 100.0%
+--------------------------------------------------------------------------------------------------------------
+Total                                                                   12         0          0     12  100.0%
+exit 0
+# 结束 1:14  up 5 days,  6:10, 12 users, load averages: 4.52 3.99 4.65
+# 耗时 101 s

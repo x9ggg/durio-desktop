@@ -1,0 +1,10 @@
+{
+  "baseline": ".scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/repair-sweep-1/checks/manual-2/final/receipt.json",
+  "mutant": ".scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/repair-sweep-1/checks/manual-2/final-mutant-save-as-image/receipt.json",
+  "changedInputs": [
+    "apps/desktop/src-tauri/src/editor.rs"
+  ],
+  "failureContains": [
+    "save as reports the image preview selected by the written bytes"
+  ]
+}

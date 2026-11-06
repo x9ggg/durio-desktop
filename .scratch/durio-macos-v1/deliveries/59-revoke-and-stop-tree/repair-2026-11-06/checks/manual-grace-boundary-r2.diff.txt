@@ -1,0 +1,11 @@
+--- a/crates/platform/src/group.rs
++++ b/crates/platform/src/group.rs
+@@ -127,7 +127,7 @@
+     }
+     send(GroupSignal::Terminate)?;
+     let grace_ends = tokio::time::Instant::now() + grace;
+-    while tokio::time::Instant::now() < grace_ends {
++    while tokio::time::Instant::now() <= grace_ends {
+         tokio::time::sleep(GRACE_POLL).await;
+         if running()?.is_empty() {
+             return Ok(true);

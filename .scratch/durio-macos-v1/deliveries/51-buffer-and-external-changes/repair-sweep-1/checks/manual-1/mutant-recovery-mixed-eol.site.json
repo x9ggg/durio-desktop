@@ -1,0 +1,7 @@
+{
+  "source": "apps/desktop/src-tauri/src/buffers.rs",
+  "frozenLine": 205,
+  "before": "mixed_eol: false,",
+  "after": "mixed_eol: true,",
+  "diagnostic": "the restored buffer has its selected EOL, not the disk's mixed EOL warning"
+}

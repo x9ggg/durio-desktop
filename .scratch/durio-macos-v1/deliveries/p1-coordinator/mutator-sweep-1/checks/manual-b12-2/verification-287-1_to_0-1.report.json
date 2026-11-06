@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "verdict": "KILLED",
+  "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+  "baseline": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/manual-b12-2/baseline/receipt.json",
+    "sha256": "bcbd8b4e59d547ddec9606861345a3b2ec76025d0545f5b9545f59596a89ef79"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/manual-b12-2/verification-287-1_to_0-1/receipt.json",
+    "sha256": "7480a41a482ca37dbccc789532b694ff4267e83d51939f87d3eaf98451523a6d"
+  },
+  "actualChanges": [
+    "apps/desktop/src-tauri/src/store/verification.rs"
+  ],
+  "failureContains": [
+    "assertion `left == right` failed"
+  ],
+  "killedBy": [
+    "run_manager::tests::verification::a_planned_check_run_by_pi_is_evidence_bound_to_its_tool_call_inputs_environment_and_exit",
+    "store::verification::tests::a_check_is_read_back_with_the_command_execution_and_output_of_its_tool_call"
+  ]
+}

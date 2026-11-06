@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "verdict": "KILLED",
+  "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+  "baseline": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-t72/Durio-desktop/.scratch/durio-macos-v1/deliveries/72-crash-reconciliation/checks/restart-fix-20261106-1/manual-baseline/receipt.json",
+    "sha256": "aedc550fdfe3401fafb5d482c3c1f0cc0c8f374be7a37f5f23ab0ee4a107b27f"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-t72/Durio-desktop/.scratch/durio-macos-v1/deliveries/72-crash-reconciliation/checks/restart-fix-20261106-1/manual-instance-selection/receipt.json",
+    "sha256": "e494ff0c7564363615fd67fb576b7d54f7ea50fe36680f2cb57386c46e09e3a0"
+  },
+  "actualChanges": [
+    "apps/desktop/src-tauri/src/store/recovery.rs"
+  ],
+  "failureContains": [
+    "unresolved Run/job instances hold actual Workspace writes"
+  ],
+  "killedBy": [
+    "run_manager::tests::recovery::a_background_job_keeps_its_source_runs_writes_and_outcome_across_restarts"
+  ]
+}

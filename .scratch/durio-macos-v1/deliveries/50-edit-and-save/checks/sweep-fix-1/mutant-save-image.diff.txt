@@ -1,0 +1,11 @@
+--- apps/desktop/src-tauri/src/editor.rs
++++ apps/desktop/src-tauri/src/editor.rs
+@@ -362,7 +362,7 @@
+ 
+ /// 此刻的内容能否按原编码编辑；不能时是只读原因。
+ fn editable_encoding(bytes: &[u8]) -> Result<TextEncoding, ReadOnly> {
+-    match classify(bytes, false) {
++    match classify(bytes, true) {
+         Classified::Text {
+             access: Access::Editable(encoding),
+             ..

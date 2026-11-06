@@ -1,0 +1,96 @@
+
+running 22 tests
+test run_manager::tests::recovery::a_host_records_a_real_exit_and_an_unidentified_pending_collection_then_dies ... ignored, 由 a_recorded_real_exit_with_pending_collection_still_holds_writes_after_restart 以子进程运行
+test run_manager::tests::recovery::a_host_with_a_command_running_then_killed ... ignored, 由 a_host_killed_mid_command_reopens_with_its_records_kept_the_outcome_unknown_and_its_orphan_collected 以子进程运行
+test run_manager::tests::recovery::a_batch_result_is_not_recorded_while_its_recovered_writer_is_unconfirmed ... ok
+test run_manager::tests::recovery::a_handed_over_command_whose_process_was_never_identified_stays_unconfirmed_and_holds_the_workspace ... FAILED
+test run_manager::tests::recovery::a_run_cut_off_by_a_gateway_crash_stays_failed_after_the_restart_and_new_runs_use_the_new_instance ... ok
+test run_manager::tests::recovery::a_gone_job_group_releases_its_batch_and_stays_released_across_restarts ... ok
+test run_manager::tests::recovery::an_unidentified_command_still_holds_the_workspace_after_a_second_host_restart ... FAILED
+test store::recovery::tests::a_call_still_running_in_a_store_from_before_this_ticket_reads_as_unknown_not_as_never_run ... FAILED
+test run_manager::tests::recovery::a_background_job_keeps_its_source_runs_writes_and_outcome_across_restarts ... ok
+test store::recovery::tests::a_call_that_was_never_handed_over_did_not_run_and_one_handed_over_is_unknown_with_its_process_to_check ... FAILED
+test store::recovery::tests::batches_without_a_result_whose_writers_were_left_running_are_released_and_kept_for_their_result ... ok
+test store::recovery::tests::an_existing_batch_result_does_not_release_a_still_pending_writer_on_restart ... ok
+test store::recovery::tests::instances_left_unended_are_lost_with_their_process_to_check_and_only_run_or_job_ones_hold_writes ... ok
+test store::recovery::tests::an_exited_instance_keeps_its_outcome_while_pending_collection_is_rechecked_until_recorded_settled ... ok
+test run_manager::tests::recovery::a_run_instance_keeps_its_writes_and_outcome_across_restarts ... ok
+test store::recovery::tests::unfinished_runs_end_on_restart_a_recorded_stop_first_and_ended_runs_keep_their_outcome ... ok
+test run_manager::tests::recovery::a_background_job_with_a_prior_batch_result_still_holds_writes_across_restarts ... ok
+test run_manager::tests::recovery::a_recorded_real_exit_with_pending_collection_still_holds_writes_after_restart ... FAILED
+test run_manager::tests::recovery::events_received_before_a_disconnect_take_effect_before_the_disconnect_is_handled ... ok
+test run_manager::tests::recovery::a_user_terminal_stays_pending_across_restarts_without_claiming_agent_writes ... ok
+test run_manager::tests::recovery::a_recorded_leader_whose_pid_now_belongs_to_another_process_is_never_signalled_and_holds_the_workspace_until_it_ends ... FAILED
+test run_manager::tests::recovery::a_host_killed_mid_command_reopens_with_its_records_kept_the_outcome_unknown_and_its_orphan_collected ... FAILED
+
+failures:
+
+---- run_manager::tests::recovery::a_handed_over_command_whose_process_was_never_identified_stays_unconfirmed_and_holds_the_workspace stdout ----
+[durio] 隔离自检：Failed { detail: "边界内读写 Workspace 失败：Finished { exit: Some(Code { code: 1 }), output: \"shell-init: error retrieving current directory: getcwd: cannot access parent directories: Operation not permitted\\njob-working-directory: error retrieving current directory: getcwd: cannot access parent directories: Operation not permitted\\ncat: canary.txt: Operation not permitted\\n\", collection: Collected { forced: false }, process: Some(ExecProcess { leader: 90349, started_micros: Some(1793926712979611) }) }" }
+[durio] Change Batch 01a1ae5d-4dba-7362-aed6-fefe6b0039da 的结果没有记下：写入者收束尚未确认，批次结果继续等待核对
+[durio] 执行监督器进程组 90300 收束（Run 已结束，执行监督器已收束）：OnTerminate
+
+thread 'run_manager::tests::recovery::a_handed_over_command_whose_process_was_never_identified_stays_unconfirmed_and_holds_the_workspace' (459088807) panicked at apps/desktop/src-tauri/src/run_manager/tests/recovery.rs:452:5:
+assertion failed: still_held(&host, &root)
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- run_manager::tests::recovery::an_unidentified_command_still_holds_the_workspace_after_a_second_host_restart stdout ----
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 91808 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] Change Batch 01a1ae5d-5417-738e-b0e8-39b4be2613bb 的结果没有记下：写入者收束尚未确认，批次结果继续等待核对
+[durio] gateway 进程组 91814 收束：Unconfirmed(PermissionDenied)
+
+thread 'run_manager::tests::recovery::an_unidentified_command_still_holds_the_workspace_after_a_second_host_restart' (459092074) panicked at apps/desktop/src-tauri/src/run_manager/tests/recovery.rs:488:9:
+restart 1: the UI still says held but the pending command no longer holds Workspace writes: 失败 · Gateway 断开 · 宿主已重新启动：上次的执行已随之结束，不会自动重放；需要继续时在该任务中发送，宿主会创建新 Run · 停止未决：1 个命令的进程收束未确认，Workspace 写入占用保持
+
+---- store::recovery::tests::a_call_still_running_in_a_store_from_before_this_ticket_reads_as_unknown_not_as_never_run stdout ----
+
+thread 'store::recovery::tests::a_call_still_running_in_a_store_from_before_this_ticket_reads_as_unknown_not_as_never_run' (459092856) panicked at apps/desktop/src-tauri/src/store/recovery/tests.rs:495:30:
+index out of bounds: the len is 0 but the index is 0
+
+---- store::recovery::tests::a_call_that_was_never_handed_over_did_not_run_and_one_handed_over_is_unknown_with_its_process_to_check stdout ----
+
+thread 'store::recovery::tests::a_call_that_was_never_handed_over_did_not_run_and_one_handed_over_is_unknown_with_its_process_to_check' (459095742) panicked at apps/desktop/src-tauri/src/store/recovery/tests.rs:210:5:
+assertion `left == right` failed
+  left: []
+ right: [LeftProcess { holder: ToolCall("01a1ae5d-580e-74c0-9498-677d8c757fac"), run_id: Some("r1"), process: None }, LeftProcess { holder: ToolCall("01a1ae5d-5810-725f-a876-e151375cbafb"), run_id: Some("r1"), process: Some((4242, Some(77))) }]
+
+---- run_manager::tests::recovery::a_recorded_real_exit_with_pending_collection_still_holds_writes_after_restart stdout ----
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 92814 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] Change Batch 01a1ae5d-56a6-7749-962a-14a2533a969c 的结果没有记下：写入者收束尚未确认，批次结果继续等待核对
+[durio] gateway 进程组 92809 收束：OnTerminate
+
+thread 'run_manager::tests::recovery::a_recorded_real_exit_with_pending_collection_still_holds_writes_after_restart' (459088810) panicked at apps/desktop/src-tauri/src/run_manager/tests/recovery.rs:967:9:
+the real exit stays recorded and the UI says pending, but restart released Workspace writes: 失败 · 模型调用 · durio-relay API error (400): {"message":"synthetic upstream: tool result missing or not matching call_synthetic_shell-gated"} · 停止未决：1 个命令的进程收束未确认，Workspace 写入占用保持
+
+---- run_manager::tests::recovery::a_recorded_leader_whose_pid_now_belongs_to_another_process_is_never_signalled_and_holds_the_workspace_until_it_ends stdout ----
+[durio] 隔离自检：Failed { detail: "边界内读写 Workspace 失败：Finished { exit: Some(Code { code: 1 }), output: \"shell-init: error retrieving current directory: getcwd: cannot access parent directories: Operation not permitted\\njob-working-directory: error retrieving current directory: getcwd: cannot access parent directories: Operation not permitted\\ncat: canary.txt: Operation not permitted\\n\", collection: Collected { forced: false }, process: Some(ExecProcess { leader: 90355, started_micros: Some(1793926712989625) }) }" }
+[durio] 执行监督器进程组 90302 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] Change Batch 01a1ae5d-4dba-7362-aed6-fefdb018aab5 的结果没有记下：写入者收束尚未确认，批次结果继续等待核对
+[durio] gateway status: Connected { gateway_instance_id: "01a1ae5d-4e5d-747c-b2cd-852fe8fdeaf9", pid: 90304, protocol_version: 11, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+
+thread 'run_manager::tests::recovery::a_recorded_leader_whose_pid_now_belongs_to_another_process_is_never_signalled_and_holds_the_workspace_until_it_ends' (459088809) panicked at apps/desktop/src-tauri/src/run_manager/tests/recovery.rs:195:5:
+the call never got there: [ToolCallView { id: "01a1ae5d-4db9-74f2-a00d-c202c3331b9d", seq: 1, provider_call_id: "call_1|fc", model_call_id: "call_1", tool: "bash", command: "sleep 30", workspace_root: "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpwrI15D", executor: "executionSupervisor", supervisor_pid: None, grant: None, access: [], proposed_by: "q", result_request_id: None, state: Unknown { detail: "宿主已重新启动，没有收到结局，实际结果未知" }, stop_requested: false, host_stop: None, process_leader: Some(89432), collection: Some(Pending { running: [], detail: "宿主重新启动后核对其进程组中" }), requested_at: 1793926712761, ended_at: Some(1793926713027), output_bytes: None }]
+
+---- run_manager::tests::recovery::a_host_killed_mid_command_reopens_with_its_records_kept_the_outcome_unknown_and_its_orphan_collected stdout ----
+[durio] 隔离自检：Passed
+[durio] Change Batch 01a1ae5d-561a-702c-9f90-61db502d9cae 的结果没有记下：写入者收束尚未确认，批次结果继续等待核对
+[durio] 执行监督器进程组 92207 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway status: Connected { gateway_instance_id: "01a1ae5d-56ac-7110-b3e5-4964a39afff0", pid: 92197, protocol_version: 11, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+
+thread 'run_manager::tests::recovery::a_host_killed_mid_command_reopens_with_its_records_kept_the_outcome_unknown_and_its_orphan_collected' (459088808) panicked at apps/desktop/src-tauri/src/run_manager/tests/recovery.rs:195:5:
+the call never got there: [ToolCallView { id: "01a1ae5d-561a-702c-9f90-61daa15a196a", seq: 1, provider_call_id: "call_synthetic_shell-slow|fc_synthetic_1", model_call_id: "call_synthetic_shell-slow", tool: "bash", command: "echo ran >> durio-ran.log; echo $$ > durio-shell.pid; sleep 30", workspace_root: "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpklhpo7", executor: "executionSupervisor", supervisor_pid: Some(92066), grant: Some(ExecutionGrant { read_write: ["/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpklhpo7", "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpTTNnRe/home", "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpTTNnRe/tmp/01a1ae5d-52c5-74f7-bc85-9bb8fac5f625"], read_only: ["/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpDCpXdx/brew"], home: "/Users/nineofour", denied: ["/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpJgRF5x", "/Users/nineofour/Library/Keychains"], mach_services: ["com.apple.trustd.agent", "com.apple.FSEvents"], listen: [] }), access: [], proposed_by: "01a1ae5d-55e9-7630-9685-4ffa650bb970", result_request_id: None, state: Unknown { detail: "宿主已重新启动，没有收到结局，实际结果未知" }, stop_requested: false, host_stop: None, process_leader: Some(92091), collection: Some(Pending { running: [], detail: "宿主重新启动后核对其进程组中" }), requested_at: 1793926714906, ended_at: Some(1793926715352), output_bytes: None }]
+
+
+failures:
+    run_manager::tests::recovery::a_handed_over_command_whose_process_was_never_identified_stays_unconfirmed_and_holds_the_workspace
+    run_manager::tests::recovery::a_host_killed_mid_command_reopens_with_its_records_kept_the_outcome_unknown_and_its_orphan_collected
+    run_manager::tests::recovery::a_recorded_leader_whose_pid_now_belongs_to_another_process_is_never_signalled_and_holds_the_workspace_until_it_ends
+    run_manager::tests::recovery::a_recorded_real_exit_with_pending_collection_still_holds_writes_after_restart
+    run_manager::tests::recovery::an_unidentified_command_still_holds_the_workspace_after_a_second_host_restart
+    store::recovery::tests::a_call_still_running_in_a_store_from_before_this_ticket_reads_as_unknown_not_as_never_run
+    store::recovery::tests::a_call_that_was_never_handed_over_did_not_run_and_one_handed_over_is_unknown_with_its_process_to_check
+
+test result: FAILED. 13 passed; 7 failed; 2 ignored; 0 measured; 729 filtered out; finished in 20.94s
+

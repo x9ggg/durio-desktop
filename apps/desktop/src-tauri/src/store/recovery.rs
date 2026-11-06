@@ -21,6 +21,14 @@ pub const COLLECTION_CHECKING: &str = "宿主重新启动后核对其进程组�
 /// 没有记下组长（或它的启动时刻）：无法核对，也不发信号。
 pub const IDENTITY_UNKNOWN: &str = "命令进程的身份不明，无法核对它的进程组";
 
+/// 仍可写入或收束未决的写入者；结局、进程收束与批次快照是独立事实。
+const UNSETTLED_WRITERS: &str = "SELECT run_id FROM tool_call
+       WHERE json_extract(collection, '$.state') = 'pending'
+         OR (state = 'running' AND (handed_over_at IS NOT NULL OR process_leader IS NOT NULL))
+     UNION SELECT coalesce(j.source_run_id, i.run_id) FROM terminal_instance i
+       LEFT JOIN background_job j ON j.instance_id = i.id
+       WHERE i.ended_at IS NULL OR json_extract(i.collection, '$.state') = 'pending'";
+
 /// 上次进程留下、需要核对实际进程的一项。
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct LeftProcess {
@@ -41,7 +49,7 @@ pub enum Holder {
     },
 }
 
-/// 写入者收束后要记下结果的批次：基线完整、尚无结果，属于本次结束的 Run 或仍有遗留进程的 Run。
+/// 需要恢复写入归属的完整基线批次；尚无结果，或写入者仍未收束（已有快照不证明进程收束）。
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct LeftBatch {
     pub batch_id: String,
@@ -61,8 +69,21 @@ pub struct Leftovers {
 }
 
 impl CoreStore {
+    /// 批次的 Run（或来源于它的作业）仍有未收束的写入者：不能把退出／析构当成最终结果捕获的依据。
+    pub fn batch_has_unsettled_writers(&self, batch_id: &str) -> rusqlite::Result<bool> {
+        self.conn.query_row(
+            &format!(
+                "WITH unsettled_writer(run_id) AS ({UNSETTLED_WRITERS})
+                 SELECT EXISTS (SELECT 1 FROM change_batch b JOIN unsettled_writer p ON p.run_id = b.run_id
+                   WHERE b.id = ?1)"
+            ),
+            [batch_id],
+            |r| r.get(0),
+        )
+    }
+
     /// 一个事务：结束上次进程留下的未结束 Run（有停止请求的按停止结束）并释放它们的批次，按交出事实结束执行中的
-    /// ToolCall 与其步骤，把未结束的终端实例记为丢失；结局未知的都标为收束未确认，等宿主核对进程组。
+    /// ToolCall 与其步骤，把未结束的终端实例记为丢失；每次都返回全部收束未确认的进程，已记录的结局不改写。
     /// `instance_lost` 是实例丢失的原因。
     pub fn reconcile_last_run(&mut self, instance_lost: &str) -> rusqlite::Result<Leftovers> {
         let tx = self.conn.transaction()?;
@@ -89,20 +110,21 @@ fn texts(tx: &Transaction<'_>, sql: &str) -> rusqlite::Result<Vec<String>> {
     tx.prepare(sql)?.query_map([], |r| r.get(0))?.collect()
 }
 
-/// 基线完整、尚无结果、属于未结束 Run 或仍有未结束实例（开发服务器或作业）的 Run 的批次，按建立顺序。
+/// 基线完整、属于未结束 Run 或仍有未收束写入者的批次，按建立顺序；已有结果不能覆盖未决占用。
 fn unsettled_batches(tx: &Transaction<'_>) -> rusqlite::Result<Vec<LeftBatch>> {
-    tx.prepare(
-        "SELECT b.id, b.run_id, b.workspace_id, k.root_path FROM change_batch b
+    tx.prepare(&format!(
+        "WITH unsettled_writer(run_id) AS ({UNSETTLED_WRITERS})
+         SELECT b.id, b.run_id, b.workspace_id, k.root_path FROM change_batch b
          JOIN code_checkpoint k ON k.id = b.baseline_id
          WHERE b.state IN ('open', 'released')
-           AND NOT EXISTS (SELECT 1 FROM change_batch_result x WHERE x.batch_id = b.id)
+           AND (NOT EXISTS (SELECT 1 FROM change_batch_result x WHERE x.batch_id = b.id)
+                OR b.run_id IN (SELECT run_id FROM unsettled_writer))
            AND NOT EXISTS (SELECT 1 FROM checkpoint_gap g WHERE g.checkpoint_id = b.baseline_id)
            AND b.run_id IN (
              SELECT id FROM run WHERE status IN ('accepted', 'running')
-             UNION SELECT coalesce(j.source_run_id, i.run_id) FROM terminal_instance i
-               LEFT JOIN background_job j ON j.instance_id = i.id WHERE i.ended_at IS NULL)
+             UNION SELECT run_id FROM unsettled_writer)
          ORDER BY b.rowid",
-    )?
+    ))?
     .query_map([], |r| {
         Ok(LeftBatch {
             batch_id: r.get(0)?,
@@ -137,16 +159,9 @@ fn end_runs(tx: &Transaction<'_>, now: i64) -> rusqlite::Result<()> {
     Ok(())
 }
 
-/// 执行中的 ToolCall：没有交出事实（交出时刻或组长）的未执行；其余结局未知、收束未确认，返回待核对的进程。
-/// 它们执行中的步骤随之结束。
+/// 执行中的 ToolCall：没有交出事实（交出时刻或组长）的未执行；其余结局未知、收束未确认。
+/// 它们执行中的步骤随之结束；再返回全部未决进程，包括已记下实际退出或前次核对后仍未知的调用。
 fn end_calls(tx: &Transaction<'_>, now: i64) -> rusqlite::Result<Vec<LeftProcess>> {
-    let left = left_processes(
-        tx,
-        "SELECT id, NULL, run_id, process_leader, process_started FROM tool_call
-         WHERE state = 'running' AND (handed_over_at IS NOT NULL OR process_leader IS NOT NULL)
-         ORDER BY rowid",
-        |id, _| Holder::ToolCall(id),
-    )?;
     tx.execute(
         "UPDATE tool_call SET state = 'unknown', detail = ?2, ended_at = ?1,
              collection = CASE WHEN process_leader IS NULL THEN ?4 ELSE ?3 END
@@ -164,34 +179,38 @@ fn end_calls(tx: &Transaction<'_>, now: i64) -> rusqlite::Result<Vec<LeftProcess
          WHERE state = 'running'",
         [now],
     )?;
-    Ok(left)
+    left_processes(
+        tx,
+        "SELECT id, NULL, run_id, process_leader, process_started FROM tool_call
+         WHERE json_extract(collection, '$.state') = 'pending' ORDER BY rowid",
+        |id, _| Holder::ToolCall(id),
+    )
 }
 
-/// 未结束的终端实例记为丢失、收束未确认；返回待核对的进程。开发服务器的实例占用它所属 Run 的写入归属，被接管的
+/// 未结束的终端实例记为丢失、收束未确认；返回全部未决进程，不依赖实例是否已结束。开发服务器的实例占用它所属 Run 的写入归属，被接管的
 /// 实例占用来源 Run 的（作业持有它）；用户自己的终端不占用。
 fn end_instances(
     tx: &Transaction<'_>,
     now: i64,
     detail: &str,
 ) -> rusqlite::Result<Vec<LeftProcess>> {
-    let left = left_processes(
-        tx,
-        "SELECT i.id, i.session_id, coalesce(j.source_run_id, i.run_id), i.process_leader,
-                i.process_started
-         FROM terminal_instance i LEFT JOIN background_job j ON j.instance_id = i.id
-         WHERE i.ended_at IS NULL ORDER BY i.rowid",
-        |instance, session| Holder::Instance {
-            instance,
-            session: session.unwrap_or_default(),
-        },
-    )?;
     tx.execute(
         "UPDATE terminal_instance SET ended_at = ?1, end_state = 'lost', detail = ?2,
              collection = CASE WHEN process_leader IS NULL THEN ?4 ELSE ?3 END
          WHERE ended_at IS NULL",
         params![now, detail, checking(), unidentified()],
     )?;
-    Ok(left)
+    left_processes(
+        tx,
+        "SELECT i.id, i.session_id, coalesce(j.source_run_id, i.run_id), i.process_leader,
+                i.process_started
+         FROM terminal_instance i LEFT JOIN background_job j ON j.instance_id = i.id
+         WHERE json_extract(i.collection, '$.state') = 'pending' ORDER BY i.rowid",
+        |instance, session| Holder::Instance {
+            instance,
+            session: session.unwrap_or_default(),
+        },
+    )
 }
 
 /// 按 `sql` 读出遗留的进程：第 0 列身份、第 1 列（可为 NULL）附带的身份、第 2 列占用写入归属的 Run、第 3–4 列

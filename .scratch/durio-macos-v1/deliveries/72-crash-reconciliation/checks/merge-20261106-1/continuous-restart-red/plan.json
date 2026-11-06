@@ -1,0 +1,29 @@
+{
+  "argv": [
+    "cargo",
+    "test",
+    "-p",
+    "durio-desktop",
+    "run_manager::tests::recovery::an_unidentified_command_still_holds_the_workspace_after_a_second_host_restart",
+    "--",
+    "--exact",
+    "--color",
+    "never"
+  ],
+  "parser": "cargo",
+  "phase": "red",
+  "inputs": [
+    "apps/desktop/src-tauri/src",
+    "apps/desktop/src/runView.ts",
+    "crates",
+    "packages/gateway/src",
+    "scripts/fake-upstream",
+    "Cargo.toml",
+    "Cargo.lock"
+  ],
+  "expectedTests": [
+    "run_manager::tests::recovery::an_unidentified_command_still_holds_the_workspace_after_a_second_host_restart"
+  ],
+  "timeoutMs": 300000,
+  "environment": "macOS arm64; explicit tempfile AppDataArea, no GUI/default app data; two fresh Host::start runtimes; pinned Node renders real runRow; CARGO_TARGET_DIR=<ticket worktree>/target"
+}

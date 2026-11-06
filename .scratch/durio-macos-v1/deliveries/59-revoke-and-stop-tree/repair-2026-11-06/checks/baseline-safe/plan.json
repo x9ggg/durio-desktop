@@ -1,0 +1,28 @@
+{
+  "argv": [
+    "bash",
+    ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/repair-2026-11-06/scripts/safe-platform-tests.sh"
+  ],
+  "inputs": [
+    "crates/platform",
+    "Cargo.toml",
+    "Cargo.lock",
+    ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/repair-2026-11-06/scripts/safe-platform-tests.sh"
+  ],
+  "expectedTests": [
+    "group::tests::visibility_gap_with_a_denied_probe_does_not_confirm_collection",
+    "group::tests::an_answering_group_hidden_by_two_listings_stays_unconfirmed",
+    "group::tests::a_dead_listing_cannot_hide_a_live_member_after_a_denied_probe",
+    "group::tests::only_the_same_verified_zombies_in_both_snapshots_confirm_collection",
+    "group::tests::changed_or_unverifiable_zombies_never_confirm_a_denied_probe",
+    "group::tests::a_non_permission_probe_error_is_not_replaced_by_zombie_proof",
+    "group::tests::grace_and_kill_deadlines_do_not_extend_at_the_exact_deadline",
+    "macos::tests::an_interrupted_wait_retries_but_other_errors_do_not",
+    "an_owned_unreaped_zombie_group_is_collected_without_waiting_for_reaping",
+    "waiting_for_a_child_to_exit_does_not_reap_it"
+  ],
+  "phase": "green",
+  "parser": "cargo",
+  "timeoutMs": 180000,
+  "environment": "macOS arm64；纯合成 Stubborn Platform；无真实信号或默认应用数据；CARGO_TARGET_DIR 为本 worktree 隔离绝对 target，CARGO_BUILD_JOBS=1"
+}

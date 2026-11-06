@@ -1,0 +1,13 @@
+diff --git a/apps/desktop/src-tauri/src/editor.rs b/apps/desktop/src-tauri/src/editor.rs
+index e7fc9f53..d14a5e73 100644
+--- a/apps/desktop/src-tauri/src/editor.rs
++++ b/apps/desktop/src-tauri/src/editor.rs
+@@ -351,7 +351,7 @@ fn read_file(real: &Path) -> Result<Vec<u8>, FileRefusal> {
+     if !metadata.is_file() {
+         return Err(FileRefusal::NotAFile);
+     }
+-    if metadata.len() > OPEN_BYTES {
++    if metadata.len() >= OPEN_BYTES {
+         return Err(FileRefusal::TooLarge {
+             size: metadata.len(),
+             limit: OPEN_BYTES,

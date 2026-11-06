@@ -1,0 +1,13 @@
+diff --git a/apps/desktop/src-tauri/src/editor.rs b/apps/desktop/src-tauri/src/editor.rs
+index e7fc9f53..7609480c 100644
+--- a/apps/desktop/src-tauri/src/editor.rs
++++ b/apps/desktop/src-tauri/src/editor.rs
+@@ -547,7 +547,7 @@ pub(crate) fn decode(bytes: &[u8]) -> Decoded {
+         from_utf16(rest, u16::from_le_bytes).map(|text| (TextEncoding::Utf16LeBom, text))
+     } else if let Some(rest) = bytes.strip_prefix(UTF16_BE_BOM) {
+         from_utf16(rest, u16::from_be_bytes).map(|text| (TextEncoding::Utf16BeBom, text))
+-    } else if bytes.contains(&0) {
++    } else if bytes.contains(&1) {
+         return Decoded::Binary;
+     } else {
+         std::str::from_utf8(bytes)

@@ -1,0 +1,30 @@
+{
+  "argv": [
+    "cargo",
+    "test",
+    "-p",
+    "durio-desktop",
+    "across_restarts",
+    "--",
+    "--color",
+    "never"
+  ],
+  "parser": "cargo",
+  "phase": "red",
+  "inputs": [
+    "apps/desktop/src-tauri/src",
+    "apps/desktop/src/runView.ts",
+    "crates",
+    "packages/gateway/src",
+    "scripts/fake-upstream",
+    "Cargo.toml",
+    "Cargo.lock"
+  ],
+  "expectedTests": [
+    "run_manager::tests::recovery::a_run_instance_keeps_its_writes_and_outcome_across_restarts",
+    "run_manager::tests::recovery::a_background_job_keeps_its_source_runs_writes_and_outcome_across_restarts",
+    "run_manager::tests::recovery::a_user_terminal_stays_pending_across_restarts_without_claiming_agent_writes"
+  ],
+  "timeoutMs": 300000,
+  "environment": "macOS arm64; synthetic tempfile AppDataArea / Workspace / execution cache only; built supervisor; no GUI/default app data or real credentials; CARGO_TARGET_DIR=<ticket worktree>/target"
+}

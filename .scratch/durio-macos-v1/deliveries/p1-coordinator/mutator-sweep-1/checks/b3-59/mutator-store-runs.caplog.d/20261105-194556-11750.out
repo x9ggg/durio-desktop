@@ -1,0 +1,55 @@
+
+running 663 tests
+............................i......i...............................i.i................. 87/663
+...............i.kill: 27448: No such process
+......kill: 34226: No such process
+..i.kill: 51790: No such process
+.kill: 53324: No such process
+.kill: 67294: No such process
+.......................................................... 174/663
+......................................i................................................ 261/663
+......kill: 57574: No such process
+.............................i...............................................i... 348/663
+.........................i............................................................. 435/663
+................ 451/663
+store::pauses::tests::a_stop_request_ends_the_open_pause_in_the_same_transaction --- FAILED
+... 455/663
+store::runs::tests::a_stop_request_is_kept_apart_from_how_the_run_ended_and_only_the_first_counts --- FAILED
+. 457/663
+store::pauses::tests::upgrading_keeps_pause_and_control_records_and_the_one_open_pause_per_run_rule --- FAILED
+....................ii................................ 512/663
+store::turns::tests::a_continued_run_reads_back_its_turn_pause_stop_and_unsettled_processes_from_their_own_columns --- FAILED
+.....................i................................................................. 600/663
+................................i..............i...............
+failures:
+
+---- store::pauses::tests::a_stop_request_ends_the_open_pause_in_the_same_transaction stdout ----
+
+thread 'store::pauses::tests::a_stop_request_ends_the_open_pause_in_the_same_transaction' (179228446) panicked at apps/desktop/src-tauri/src/store/pauses/tests.rs:262:5:
+assertion failed: fx.store.request_run_stop("r1", "用户请求停止").unwrap()
+
+---- store::runs::tests::a_stop_request_is_kept_apart_from_how_the_run_ended_and_only_the_first_counts stdout ----
+
+thread 'store::runs::tests::a_stop_request_is_kept_apart_from_how_the_run_ended_and_only_the_first_counts' (179230591) panicked at apps/desktop/src-tauri/src/store/runs.rs:1051:9:
+assertion failed: first && !again && !ended
+
+---- store::pauses::tests::upgrading_keeps_pause_and_control_records_and_the_one_open_pause_per_run_rule stdout ----
+
+thread 'store::pauses::tests::upgrading_keeps_pause_and_control_records_and_the_one_open_pause_per_run_rule' (179229133) panicked at apps/desktop/src-tauri/src/store/pauses/tests.rs:446:5:
+assertion failed: fx.store.request_run_stop("r1", "用户请求停止").unwrap()
+
+---- store::turns::tests::a_continued_run_reads_back_its_turn_pause_stop_and_unsettled_processes_from_their_own_columns stdout ----
+
+thread 'store::turns::tests::a_continued_run_reads_back_its_turn_pause_stop_and_unsettled_processes_from_their_own_columns' (179264553) panicked at apps/desktop/src-tauri/src/store/turns/tests.rs:591:5:
+assertion failed: fx.store.request_run_stop("r2", "用户请求停止").unwrap()
+
+
+failures:
+    store::pauses::tests::a_stop_request_ends_the_open_pause_in_the_same_transaction
+    store::pauses::tests::upgrading_keeps_pause_and_control_records_and_the_one_open_pause_per_run_rule
+    store::runs::tests::a_stop_request_is_kept_apart_from_how_the_run_ended_and_only_the_first_counts
+    store::turns::tests::a_continued_run_reads_back_its_turn_pause_stop_and_unsettled_processes_from_their_own_columns
+
+test result: FAILED. 644 passed; 4 failed; 15 ignored; 0 measured; 0 filtered out; finished in 235.74s
+
+error: test failed, to rerun pass `-p durio-desktop --bin durio-desktop`

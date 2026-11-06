@@ -1,0 +1,120 @@
+
+running 663 tests
+............................i......i...............................i.i................. 87/663
+...............i..kill: 52867: No such process
+......kill: 53064: No such process
+.i.kill: 53101: No such process
+.kill: 53314: No such process
+..kill: 53254: No such process
+......................................................... 174/663
+......................................i................................................ 261/663
+...kill: 59192: No such process
+.............. 278/663
+run_manager::tests::approvals::a_denied_request_never_runs_and_a_late_approval_does_not_apply --- FAILED
+.. 281/663
+run_manager::tests::approvals::a_temporary_approval_covers_the_rest_of_its_run_and_no_other_run --- FAILED
+.... 286/663
+run_manager::tests::approvals::text_from_the_model_that_claims_approval_grants_nothing --- FAILED
+.........i..... 302/663
+run_manager::tests::files::a_read_outside_the_workspace_waits_for_approval_and_reads_only_once_approved --- FAILED
+....... 310/663
+run_manager::tests::files::whether_something_exists_outside_the_workspace_never_shows_in_what_pi_is_told --- FAILED
+. 312/663
+run_manager::tests::jobs::a_denied_or_expired_keep_leaves_the_server_to_its_run --- FAILED
+...............................i............................i. 375/663
+run_manager::tests::stop::removing_a_rule_stops_what_depends_on_it_bumps_the_version_and_the_next_run_asks_again --- FAILED
+............................................. 421/663
+store::approvals::tests::an_answer_takes_effect_once_a_repeat_changes_nothing_and_a_different_answer_is_refused --- FAILED
+.. 424/663
+store::approvals::tests::approvals_still_pending_when_the_host_starts_again_are_stale_and_never_approved --- FAILED
+.....................................................ii................................ 512/663
+......................i................................................................ 599/663
+.................................i..............i...............
+failures:
+
+---- run_manager::tests::approvals::a_denied_request_never_runs_and_a_late_approval_does_not_apply stdout ----
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 59960 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway status: Connected { gateway_instance_id: "01a1aaed-9256-728f-851a-623cbdd3e4d4", pid: 59961, protocol_version: 9, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+
+thread 'run_manager::tests::approvals::a_denied_request_never_runs_and_a_late_approval_does_not_apply' (150497921) panicked at apps/desktop/src-tauri/src/run_manager/tests/approvals.rs:100:14:
+called `Result::unwrap()` on an `Err` value: "审批答复没能记下，未生效：CHECK constraint failed: saved_as_rule = 0 OR state = 'approved'"
+
+---- run_manager::tests::approvals::a_temporary_approval_covers_the_rest_of_its_run_and_no_other_run stdout ----
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 60191 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway status: Connected { gateway_instance_id: "01a1aaed-9532-7749-a6f6-d59a2547db91", pid: 60192, protocol_version: 9, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+[durio] 执行监督器进程组 60392 收束（Run 已结束，执行监督器已收束）：OnTerminate
+
+thread 'run_manager::tests::approvals::a_temporary_approval_covers_the_rest_of_its_run_and_no_other_run' (150498411) panicked at apps/desktop/src-tauri/src/run_manager/tests/approvals.rs:100:14:
+called `Result::unwrap()` on an `Err` value: "审批答复没能记下，未生效：CHECK constraint failed: saved_as_rule = 0 OR state = 'approved'"
+
+---- run_manager::tests::approvals::text_from_the_model_that_claims_approval_grants_nothing stdout ----
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 60524 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway status: Connected { gateway_instance_id: "01a1aaed-9937-71ac-9c71-bc25d05f221c", pid: 60525, protocol_version: 9, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+
+thread 'run_manager::tests::approvals::text_from_the_model_that_claims_approval_grants_nothing' (150499171) panicked at apps/desktop/src-tauri/src/run_manager/tests/approvals.rs:100:14:
+called `Result::unwrap()` on an `Err` value: "审批答复没能记下，未生效：CHECK constraint failed: saved_as_rule = 0 OR state = 'approved'"
+
+---- run_manager::tests::files::a_read_outside_the_workspace_waits_for_approval_and_reads_only_once_approved stdout ----
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 62247 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway status: Connected { gateway_instance_id: "01a1aaed-b016-73a2-be69-bc1c0a61fce8", pid: 62248, protocol_version: 9, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+[durio] 执行监督器进程组 62434 收束（Run 已结束，执行监督器已收束）：OnTerminate
+
+thread 'run_manager::tests::files::a_read_outside_the_workspace_waits_for_approval_and_reads_only_once_approved' (150503022) panicked at apps/desktop/src-tauri/src/run_manager/tests/approvals.rs:100:14:
+called `Result::unwrap()` on an `Err` value: "审批答复没能记下，未生效：CHECK constraint failed: saved_as_rule = 0 OR state = 'approved'"
+
+---- run_manager::tests::files::whether_something_exists_outside_the_workspace_never_shows_in_what_pi_is_told stdout ----
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 62836 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway status: Connected { gateway_instance_id: "01a1aaed-b790-7629-a2d5-b33901cb704d", pid: 62838, protocol_version: 9, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+[durio] 文件工具 call_synthetic_read-path|fc_synthetic_1 的资源不能经审批开放：/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpjrfobo 与禁区 /private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpjrfobo 重叠，不能经审批开放
+
+thread 'run_manager::tests::files::whether_something_exists_outside_the_workspace_never_shows_in_what_pi_is_told' (150504387) panicked at apps/desktop/src-tauri/src/run_manager/tests/approvals.rs:100:14:
+called `Result::unwrap()` on an `Err` value: "审批答复没能记下，未生效：CHECK constraint failed: saved_as_rule = 0 OR state = 'approved'"
+
+---- run_manager::tests::jobs::a_denied_or_expired_keep_leaves_the_server_to_its_run stdout ----
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 62907 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway status: Connected { gateway_instance_id: "01a1aaed-b855-732e-85ba-741639d25d95", pid: 62909, protocol_version: 9, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+
+thread 'run_manager::tests::jobs::a_denied_or_expired_keep_leaves_the_server_to_its_run' (150504567) panicked at apps/desktop/src-tauri/src/run_manager/tests/approvals.rs:100:14:
+called `Result::unwrap()` on an `Err` value: "审批答复没能记下，未生效：CHECK constraint failed: saved_as_rule = 0 OR state = 'approved'"
+
+---- run_manager::tests::stop::removing_a_rule_stops_what_depends_on_it_bumps_the_version_and_the_next_run_asks_again stdout ----
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 67537 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway status: Connected { gateway_instance_id: "01a1aaed-f3b3-76d7-931c-9066bf87a7d7", pid: 67538, protocol_version: 9, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+[durio] 执行监督器进程组 67728 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] 执行监督器进程组 67755 收束（Run 已结束，执行监督器已收束）：OnTerminate
+
+thread 'run_manager::tests::stop::removing_a_rule_stops_what_depends_on_it_bumps_the_version_and_the_next_run_asks_again' (150515547) panicked at apps/desktop/src-tauri/src/run_manager/tests/stop.rs:521:10:
+called `Result::unwrap()` on an `Err` value: "审批答复没能记下，未生效：CHECK constraint failed: saved_as_rule = 0 OR state = 'approved'"
+
+---- store::approvals::tests::an_answer_takes_effect_once_a_repeat_changes_nothing_and_a_different_answer_is_refused stdout ----
+
+thread 'store::approvals::tests::an_answer_takes_effect_once_a_repeat_changes_nothing_and_a_different_answer_is_refused' (150522461) panicked at apps/desktop/src-tauri/src/store/approvals/tests.rs:160:10:
+called `Result::unwrap()` on an `Err` value: SqliteFailure(Error { code: ConstraintViolation, extended_code: 275 }, Some("CHECK constraint failed: saved_as_rule = 0 OR state = 'approved'"))
+
+---- store::approvals::tests::approvals_still_pending_when_the_host_starts_again_are_stale_and_never_approved stdout ----
+
+thread 'store::approvals::tests::approvals_still_pending_when_the_host_starts_again_are_stale_and_never_approved' (150522531) panicked at apps/desktop/src-tauri/src/store/approvals/tests.rs:333:10:
+called `Result::unwrap()` on an `Err` value: SqliteFailure(Error { code: ConstraintViolation, extended_code: 275 }, Some("CHECK constraint failed: saved_as_rule = 0 OR state = 'approved'"))
+
+
+failures:
+    run_manager::tests::approvals::a_denied_request_never_runs_and_a_late_approval_does_not_apply
+    run_manager::tests::approvals::a_temporary_approval_covers_the_rest_of_its_run_and_no_other_run
+    run_manager::tests::approvals::text_from_the_model_that_claims_approval_grants_nothing
+    run_manager::tests::files::a_read_outside_the_workspace_waits_for_approval_and_reads_only_once_approved
+    run_manager::tests::files::whether_something_exists_outside_the_workspace_never_shows_in_what_pi_is_told
+    run_manager::tests::jobs::a_denied_or_expired_keep_leaves_the_server_to_its_run
+    run_manager::tests::stop::removing_a_rule_stops_what_depends_on_it_bumps_the_version_and_the_next_run_asks_again
+    store::approvals::tests::an_answer_takes_effect_once_a_repeat_changes_nothing_and_a_different_answer_is_refused
+    store::approvals::tests::approvals_still_pending_when_the_host_starts_again_are_stale_and_never_approved
+
+test result: FAILED. 639 passed; 9 failed; 15 ignored; 0 measured; 0 filtered out; finished in 74.26s
+
+error: test failed, to rerun pass `-p durio-desktop --bin durio-desktop`

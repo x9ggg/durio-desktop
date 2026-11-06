@@ -1,0 +1,23 @@
+{
+  "argv": [
+    "python3",
+    ".scratch/durio-macos-v1/deliveries/54-register-toolchain/sweep-repair/scripts/coverage.py"
+  ],
+  "parser": "cargo",
+  "phase": "green",
+  "inputs": [
+    "apps/desktop/src-tauri/src",
+    "crates",
+    "packages/gateway/src",
+    "Cargo.toml",
+    "Cargo.lock",
+    "pnpm-lock.yaml",
+    ".scratch/durio-macos-v1/deliveries/54-register-toolchain/sweep-repair/scripts/coverage.py"
+  ],
+  "expectedTests": [
+    "toolchain::tests::cancelling_discovery_reaps_the_single_login_shell_process",
+    "toolchain::tests::installation_resources_inside_or_containing_control_data_are_refused"
+  ],
+  "timeoutMs": 300000,
+  "environment": "macOS arm64；合成 HOME、应用数据与 Keychains；固定 Node；CARGO_INCREMENTAL=0；本树绝对 target/mutator-target 独占；不运行真实登录 shell 或 fork 风暴夹具；只插桩 desktop 测试 crate，配套 llvm-profdata/llvm-cov 导出 LCOV；依赖不插桩"
+}

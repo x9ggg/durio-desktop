@@ -1,0 +1,7 @@
+{
+  "source": "apps/desktop/src-tauri/src/store/buffers.rs",
+  "frozenLine": 89,
+  "before": "target: row.get(1)?,",
+  "after": "target: row.get(0)?,",
+  "diagnostic": "recovery keeps the original target"
+}

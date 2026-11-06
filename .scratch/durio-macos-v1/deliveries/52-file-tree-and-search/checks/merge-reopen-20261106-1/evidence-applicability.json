@@ -1,0 +1,37 @@
+{
+  "originalTicketTip": "151e09256aec555bda145f3334dd3c48a28f5bc8",
+  "integrationTip": "95df95870f363b1c348164dd87551ea9200c5cc9",
+  "baselineInputHashes": [
+    {
+      "path": "apps/desktop/src-tauri/Cargo.toml",
+      "receipt": "f4e32c0451a8ccddb9f6bb6b8689f5fba605453a563879deabbecd7d4e1de8a8",
+      "merged": "f4e32c0451a8ccddb9f6bb6b8689f5fba605453a563879deabbecd7d4e1de8a8"
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/project_files.rs",
+      "receipt": "1769d2c3acb76941facfb6558ff00ba0d5df5e4d4e3e2feaab45a93e9853ff6a",
+      "merged": "1769d2c3acb76941facfb6558ff00ba0d5df5e4d4e3e2feaab45a93e9853ff6a"
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/project_files/search.rs",
+      "receipt": "09ceb12bd785745b0baf927e87788305014a35459ccd3c86b60f1c56be564dfa",
+      "merged": "09ceb12bd785745b0baf927e87788305014a35459ccd3c86b60f1c56be564dfa"
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/project_files/tests.rs",
+      "receipt": "0a5e186700c01bdf6ba3ca0d1b21015cd1ac581bfe75fdd28d62852cbf076e9f",
+      "merged": "0a5e186700c01bdf6ba3ca0d1b21015cd1ac581bfe75fdd28d62852cbf076e9f"
+    },
+    {
+      "path": "Cargo.lock",
+      "receipt": "f50ae0c02889ca99cd6b113a64e34a66f3631cb4ee6ef666dee92d0c739c63fa",
+      "merged": "f50ae0c02889ca99cd6b113a64e34a66f3631cb4ee6ef666dee92d0c739c63fa"
+    },
+    {
+      "path": "Cargo.toml",
+      "receipt": "5676594850d39d97763d1cd1ec8016b687fda494806a24d2e451f96bdd76dcf7",
+      "merged": "5676594850d39d97763d1cd1ec8016b687fda494806a24d2e451f96bdd76dcf7"
+    }
+  ],
+  "allInputsUnchanged": true
+}

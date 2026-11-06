@@ -1,0 +1,24 @@
+{
+  "platform": "Darwin",
+  "observed": [
+    {
+      "nameHex": "6261642dff2e747874",
+      "created": false,
+      "errno": 92,
+      "message": "Illegal byte sequence"
+    },
+    {
+      "nameHex": "6261642dc0802e747874",
+      "created": false,
+      "errno": 92,
+      "message": "Illegal byte sequence"
+    },
+    {
+      "nameHex": "76616c69642defbfbd2e747874",
+      "created": true
+    }
+  ],
+  "listedNameHex": [
+    "76616c69642defbfbd2e747874"
+  ]
+}

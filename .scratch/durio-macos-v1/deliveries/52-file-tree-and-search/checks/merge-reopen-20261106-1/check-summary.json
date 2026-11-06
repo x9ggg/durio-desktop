@@ -1,0 +1,32 @@
+{
+  "mergeCommit": "9eaa8e8b48bdb5e59ee733e25fc5b5029334a7f0",
+  "targeted": {
+    "receipt": "project-files/receipt.json",
+    "verdict": "PASS",
+    "normalPassed": 23,
+    "helperIgnoredInOuterHarness": 1,
+    "helperExplicitlyLaunchedAndCheckedByParent": true
+  },
+  "preCommit": {
+    "attempt": 1,
+    "exitCode": 0,
+    "verdict": "PASS",
+    "entry": "pnpm check",
+    "desktopTypeScriptPassed": 320,
+    "gatewayPassed": 48,
+    "scriptFixturesPassed": 106,
+    "desktopRustPassed": 701,
+    "desktopRustIgnored": 16,
+    "otherWorkspaceRustSuites": "PASS",
+    "logSha256": "2c1ef85ca0601e5fc36adb5707f9591862d514bf8cfde9a47bad4a36572aa917"
+  },
+  "firstFailure": null,
+  "recheckedMutationTotals": {
+    "effectiveOriginalSurvivorsKilled": 8,
+    "priorKilledSampleKilled": 1,
+    "survived": 2,
+    "invalid": 0
+  },
+  "sourceMutationsRerunByMerger": false,
+  "signalsSent": []
+}

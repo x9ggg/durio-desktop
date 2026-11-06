@@ -121,35 +121,13 @@ impl Platform for MacOs {
     }
 
     fn running_process(&self, pid: u32) -> io::Result<Option<RunningProcess>> {
-        let pid_c =
-            libc::c_int::try_from(pid).map_err(|_| io::Error::from(io::ErrorKind::InvalidInput))?;
-        // SAFETY: proc_bsdinfo 是纯数据结构，全零是合法值。
-        let mut info: libc::proc_bsdinfo = unsafe { std::mem::zeroed() };
-        let size = std::mem::size_of::<libc::proc_bsdinfo>() as libc::c_int;
-        // SAFETY: 缓冲区是一个 proc_bsdinfo，大小如实给出。
-        let filled = unsafe {
-            libc::proc_pidinfo(
-                pid_c,
-                libc::PROC_PIDTBSDINFO,
-                0,
-                (&raw mut info).cast(),
-                size,
-            )
-        };
-        if filled == size {
-            return Ok(Some(RunningProcess {
-                identity: ProcessIdentity {
-                    pid,
-                    started_micros: info.pbi_start_tvsec * 1_000_000 + info.pbi_start_tvusec,
-                },
-                group: info.pbi_pgid,
-            }));
-        }
-        // 已退出（含尚未回收的僵尸）与不存在都是 ESRCH；其他（如 EPERM）不能当作已退出。
-        match io::Error::last_os_error() {
-            e if e.raw_os_error() == Some(libc::ESRCH) => Ok(None),
-            e => Err(e),
-        }
+        Ok(bsd_info(pid, false)?.map(process_from_bsd))
+    }
+
+    fn exited_member(&self, pid: u32, group: u32) -> io::Result<Option<ProcessIdentity>> {
+        Ok(bsd_info(pid, true)?
+            .filter(|info| info.pbi_status == libc::SZOMB && info.pbi_pgid == group)
+            .map(|info| process_from_bsd(info).identity))
     }
 
     fn process_group_members(&self, group: u32) -> io::Result<Vec<u32>> {
@@ -210,12 +188,7 @@ impl Platform for MacOs {
     }
 
     fn wait_child_exited(&self, pid: u32) -> io::Result<()> {
-        loop {
-            match wait_unreaped(pid, 0) {
-                Err(e) if e.kind() == io::ErrorKind::Interrupted => continue,
-                other => return other.map(|_| ()),
-            }
-        }
+        retry_interrupted(|| wait_unreaped(pid, 0).map(|_| ()))
     }
 
     fn user_home(&self) -> io::Result<PathBuf> {
@@ -367,6 +340,58 @@ fn c_text(chars: &[libc::c_char]) -> String {
         .map(|&c| c as u8)
         .collect();
     String::from_utf8_lossy(&bytes).into_owned()
+}
+
+/// `include_exited` 对应内核的 findzomb：arg 非零才包含尚未回收的退出进程（票 59 本机受控实验）。
+fn bsd_info(pid: u32, include_exited: bool) -> io::Result<Option<libc::proc_bsdinfo>> {
+    let pid = libc::c_int::try_from(pid).map_err(|_| io::ErrorKind::InvalidInput)?;
+    // SAFETY: proc_bsdinfo 是纯数据结构，全零是合法值。
+    let mut info: libc::proc_bsdinfo = unsafe { std::mem::zeroed() };
+    let size = std::mem::size_of::<libc::proc_bsdinfo>() as libc::c_int;
+    // SAFETY: 缓冲区是一个 proc_bsdinfo，大小如实给出。
+    let filled = unsafe {
+        libc::proc_pidinfo(
+            pid,
+            libc::PROC_PIDTBSDINFO,
+            u64::from(include_exited),
+            (&raw mut info).cast(),
+            size,
+        )
+    };
+    if filled == size {
+        return Ok(Some(info));
+    }
+    if filled != 0 {
+        return Err(io::Error::new(
+            io::ErrorKind::InvalidData,
+            "进程信息长度不符",
+        ));
+    }
+    match io::Error::last_os_error() {
+        e if e.raw_os_error() == Some(libc::ESRCH) => Ok(None),
+        e => Err(e),
+    }
+}
+
+/// 正在运行与已退出成员共用同一处身份、组号映射。
+fn process_from_bsd(info: libc::proc_bsdinfo) -> RunningProcess {
+    RunningProcess {
+        identity: ProcessIdentity {
+            pid: info.pbi_pid,
+            started_micros: info.pbi_start_tvsec * 1_000_000 + info.pbi_start_tvusec,
+        },
+        group: info.pbi_pgid,
+    }
+}
+
+/// waitid 被信号打断后仍继续等同一个子进程；其他错误保留给调用方。
+fn retry_interrupted(mut wait: impl FnMut() -> io::Result<()>) -> io::Result<()> {
+    loop {
+        match wait() {
+            Err(e) if e.kind() == io::ErrorKind::Interrupted => continue,
+            other => return other,
+        }
+    }
 }
 
 /// libproc 按 `kind`／`arg` 列出的进程（含尚未回收的已退出进程）。
@@ -700,6 +725,50 @@ fn killpg(leader: u32, signal: libc::c_int) -> io::Result<Option<io::Error>> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn bsd_identity_keeps_pid_group_and_the_full_microsecond_start() {
+        // SAFETY: 测试数据的全零 proc_bsdinfo 合法，只赋值这里消费的原生字段。
+        let mut info: libc::proc_bsdinfo = unsafe { std::mem::zeroed() };
+        info.pbi_pid = 43;
+        info.pbi_pgid = 42;
+        info.pbi_start_tvsec = 7;
+        info.pbi_start_tvusec = 23;
+        assert_eq!(
+            process_from_bsd(info),
+            RunningProcess {
+                identity: ProcessIdentity {
+                    pid: 43,
+                    started_micros: 7_000_023
+                },
+                group: 42,
+            }
+        );
+    }
+
+    #[test]
+    fn an_interrupted_wait_retries_but_other_errors_do_not() {
+        use std::collections::VecDeque;
+        let mut steps = VecDeque::from([
+            Err(io::ErrorKind::Interrupted),
+            Err(io::ErrorKind::Interrupted),
+            Ok(()),
+        ]);
+        retry_interrupted(|| {
+            steps
+                .pop_front()
+                .expect("no extra retry")
+                .map_err(io::Error::from)
+        })
+        .unwrap();
+        assert!(steps.is_empty(), "wait through both interruptions");
+
+        let mut denied = Some(io::Error::from(io::ErrorKind::PermissionDenied));
+        let error =
+            retry_interrupted(|| Err(denied.take().expect("do not retry permission errors")))
+                .unwrap_err();
+        assert_eq!(error.kind(), io::ErrorKind::PermissionDenied);
+    }
 
     #[test]
     fn a_missing_account_field_is_an_error_and_a_present_one_is_that_path() {

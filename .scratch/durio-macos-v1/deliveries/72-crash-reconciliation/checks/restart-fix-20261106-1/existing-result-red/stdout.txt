@@ -1,0 +1,20 @@
+
+running 1 test
+test store::recovery::tests::an_existing_batch_result_does_not_release_a_still_pending_writer_on_restart ... FAILED
+
+failures:
+
+---- store::recovery::tests::an_existing_batch_result_does_not_release_a_still_pending_writer_on_restart stdout ----
+
+thread 'store::recovery::tests::an_existing_batch_result_does_not_release_a_still_pending_writer_on_restart' (457548042) panicked at apps/desktop/src-tauri/src/store/recovery/tests.rs:442:9:
+assertion `left == right` failed: a batch snapshot cannot override Pending collection
+  left: 0
+ right: 1
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    store::recovery::tests::an_existing_batch_result_does_not_release_a_still_pending_writer_on_restart
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 748 filtered out; finished in 0.06s
+

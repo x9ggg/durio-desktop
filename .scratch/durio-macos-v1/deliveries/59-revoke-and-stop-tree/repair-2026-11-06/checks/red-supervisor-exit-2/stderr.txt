@@ -1,0 +1,4 @@
+   Compiling durio-supervisor v0.1.0 (/Users/nineofour/.codex/worktrees/durio-p1-fix-59-sweep/Durio-desktop/crates/supervisor)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.93s
+     Running tests/supervisor.rs (target/debug/deps/supervisor-3be86993468411ec)
+error: test failed, to rerun pass `-p durio-supervisor --test supervisor`

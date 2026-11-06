@@ -1,0 +1,7 @@
+{
+  "deletedOnly": "/Users/nineofour/.codex/worktrees/durio-p1-fix-50-sweep/Durio-desktop/target/mutator-target/debug/incremental",
+  "reason": "最终代码 hook 已通过，无本票构建运行；仅回收专用增量编译缓存，保留编译产物与全部原始证据",
+  "activeBuilds": [],
+  "availableBytesBefore": 6440771584,
+  "availableBytesAfter": 7714914304
+}

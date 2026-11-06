@@ -1,0 +1,242 @@
+{
+  "variants": [
+    {
+      "name": "result-column",
+      "receipt": "TEST_FAILED",
+      "comparison": {
+        "schemaVersion": 1,
+        "verdict": "KILLED",
+        "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+        "baseline": {
+          "file": "/Users/nineofour/.codex/worktrees/durio-p1-t72/Durio-desktop/.scratch/durio-macos-v1/deliveries/72-crash-reconciliation/checks/restart-fix-20261106-1/manual-baseline/receipt.json",
+          "sha256": "aedc550fdfe3401fafb5d482c3c1f0cc0c8f374be7a37f5f23ab0ee4a107b27f"
+        },
+        "mutant": {
+          "file": "/Users/nineofour/.codex/worktrees/durio-p1-t72/Durio-desktop/.scratch/durio-macos-v1/deliveries/72-crash-reconciliation/checks/restart-fix-20261106-1/manual-result-column/receipt.json",
+          "sha256": "df69c928f6d8341aa64c96b258c8624ce1c71386731aed37ba80ee5f28f36f27"
+        },
+        "actualChanges": [
+          "apps/desktop/src-tauri/src/store/recovery.rs"
+        ],
+        "failureContains": [
+          "the batch result was recorded after the writer settled"
+        ],
+        "killedBy": [
+          "run_manager::tests::recovery::a_host_killed_mid_command_reopens_with_its_records_kept_the_outcome_unknown_and_its_orphan_collected"
+        ]
+      }
+    },
+    {
+      "name": "call-selection",
+      "receipt": "TEST_FAILED",
+      "comparison": {
+        "schemaVersion": 1,
+        "verdict": "KILLED",
+        "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+        "baseline": {
+          "file": "/Users/nineofour/.codex/worktrees/durio-p1-t72/Durio-desktop/.scratch/durio-macos-v1/deliveries/72-crash-reconciliation/checks/restart-fix-20261106-1/manual-baseline/receipt.json",
+          "sha256": "aedc550fdfe3401fafb5d482c3c1f0cc0c8f374be7a37f5f23ab0ee4a107b27f"
+        },
+        "mutant": {
+          "file": "/Users/nineofour/.codex/worktrees/durio-p1-t72/Durio-desktop/.scratch/durio-macos-v1/deliveries/72-crash-reconciliation/checks/restart-fix-20261106-1/manual-call-selection/receipt.json",
+          "sha256": "13fecccef5740c5ae6a8dec823bd5adc30f604aebbc0b760402cda5aaf2d9c94"
+        },
+        "actualChanges": [
+          "apps/desktop/src-tauri/src/store/recovery.rs"
+        ],
+        "failureContains": [
+          "the UI still says held but the pending command no longer holds Workspace writes"
+        ],
+        "killedBy": [
+          "run_manager::tests::recovery::an_unidentified_command_still_holds_the_workspace_after_a_second_host_restart"
+        ]
+      }
+    },
+    {
+      "name": "call-ownership",
+      "receipt": "TEST_FAILED",
+      "comparison": {
+        "schemaVersion": 1,
+        "verdict": "KILLED",
+        "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+        "baseline": {
+          "file": "/Users/nineofour/.codex/worktrees/durio-p1-t72/Durio-desktop/.scratch/durio-macos-v1/deliveries/72-crash-reconciliation/checks/restart-fix-20261106-1/manual-baseline/receipt.json",
+          "sha256": "aedc550fdfe3401fafb5d482c3c1f0cc0c8f374be7a37f5f23ab0ee4a107b27f"
+        },
+        "mutant": {
+          "file": "/Users/nineofour/.codex/worktrees/durio-p1-t72/Durio-desktop/.scratch/durio-macos-v1/deliveries/72-crash-reconciliation/checks/restart-fix-20261106-1/manual-call-ownership/receipt.json",
+          "sha256": "abfa1914f9d9537534dc8c7a294e7b3ca82ac511b2b4cec23e2aef3c82800530"
+        },
+        "actualChanges": [
+          "apps/desktop/src-tauri/src/store/recovery.rs"
+        ],
+        "failureContains": [
+          "the real exit stays recorded and the UI says pending, but restart released Workspace writes"
+        ],
+        "killedBy": [
+          "run_manager::tests::recovery::a_recorded_real_exit_with_pending_collection_still_holds_writes_after_restart"
+        ]
+      }
+    },
+    {
+      "name": "instance-selection",
+      "receipt": "TEST_FAILED",
+      "comparison": {
+        "schemaVersion": 1,
+        "verdict": "KILLED",
+        "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+        "baseline": {
+          "file": "/Users/nineofour/.codex/worktrees/durio-p1-t72/Durio-desktop/.scratch/durio-macos-v1/deliveries/72-crash-reconciliation/checks/restart-fix-20261106-1/manual-baseline/receipt.json",
+          "sha256": "aedc550fdfe3401fafb5d482c3c1f0cc0c8f374be7a37f5f23ab0ee4a107b27f"
+        },
+        "mutant": {
+          "file": "/Users/nineofour/.codex/worktrees/durio-p1-t72/Durio-desktop/.scratch/durio-macos-v1/deliveries/72-crash-reconciliation/checks/restart-fix-20261106-1/manual-instance-selection/receipt.json",
+          "sha256": "e494ff0c7564363615fd67fb576b7d54f7ea50fe36680f2cb57386c46e09e3a0"
+        },
+        "actualChanges": [
+          "apps/desktop/src-tauri/src/store/recovery.rs"
+        ],
+        "failureContains": [
+          "unresolved Run/job instances hold actual Workspace writes"
+        ],
+        "killedBy": [
+          "run_manager::tests::recovery::a_background_job_keeps_its_source_runs_writes_and_outcome_across_restarts"
+        ]
+      }
+    },
+    {
+      "name": "instance-ownership",
+      "receipt": "TEST_FAILED",
+      "comparison": {
+        "schemaVersion": 1,
+        "verdict": "KILLED",
+        "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+        "baseline": {
+          "file": "/Users/nineofour/.codex/worktrees/durio-p1-t72/Durio-desktop/.scratch/durio-macos-v1/deliveries/72-crash-reconciliation/checks/restart-fix-20261106-1/manual-baseline/receipt.json",
+          "sha256": "aedc550fdfe3401fafb5d482c3c1f0cc0c8f374be7a37f5f23ab0ee4a107b27f"
+        },
+        "mutant": {
+          "file": "/Users/nineofour/.codex/worktrees/durio-p1-t72/Durio-desktop/.scratch/durio-macos-v1/deliveries/72-crash-reconciliation/checks/restart-fix-20261106-1/manual-instance-ownership/receipt.json",
+          "sha256": "3564b83874edc98eb4b208b02befe66ac3c4f725dd289318c87bb44aa876c9c5"
+        },
+        "actualChanges": [
+          "apps/desktop/src-tauri/src/store/recovery.rs"
+        ],
+        "failureContains": [
+          "unresolved Run/job instances hold actual Workspace writes"
+        ],
+        "killedBy": [
+          "run_manager::tests::recovery::a_run_instance_keeps_its_writes_and_outcome_across_restarts",
+          "run_manager::tests::recovery::a_background_job_keeps_its_source_runs_writes_and_outcome_across_restarts",
+          "run_manager::tests::recovery::a_background_job_with_a_prior_batch_result_still_holds_writes_across_restarts"
+        ]
+      }
+    },
+    {
+      "name": "prior-result",
+      "receipt": "TEST_FAILED",
+      "comparison": {
+        "schemaVersion": 1,
+        "verdict": "KILLED",
+        "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+        "baseline": {
+          "file": "/Users/nineofour/.codex/worktrees/durio-p1-t72/Durio-desktop/.scratch/durio-macos-v1/deliveries/72-crash-reconciliation/checks/restart-fix-20261106-1/manual-baseline/receipt.json",
+          "sha256": "aedc550fdfe3401fafb5d482c3c1f0cc0c8f374be7a37f5f23ab0ee4a107b27f"
+        },
+        "mutant": {
+          "file": "/Users/nineofour/.codex/worktrees/durio-p1-t72/Durio-desktop/.scratch/durio-macos-v1/deliveries/72-crash-reconciliation/checks/restart-fix-20261106-1/manual-prior-result/receipt.json",
+          "sha256": "153f62269918f6bfcde15e820730fefe923ff42ca2a3e95c75e2eefd9ce80665"
+        },
+        "actualChanges": [
+          "apps/desktop/src-tauri/src/store/recovery.rs"
+        ],
+        "failureContains": [
+          "unresolved Run/job instances hold actual Workspace writes"
+        ],
+        "killedBy": [
+          "run_manager::tests::recovery::a_background_job_with_a_prior_batch_result_still_holds_writes_across_restarts"
+        ]
+      }
+    },
+    {
+      "name": "outcome-preserved",
+      "receipt": "TEST_FAILED",
+      "comparison": {
+        "schemaVersion": 1,
+        "verdict": "INVALID",
+        "reason": "expected diagnostics are absent from the failing target; Cargo comparisons require captured test output",
+        "baseline": {
+          "file": "/Users/nineofour/.codex/worktrees/durio-p1-t72/Durio-desktop/.scratch/durio-macos-v1/deliveries/72-crash-reconciliation/checks/restart-fix-20261106-1/manual-baseline/receipt.json",
+          "sha256": "aedc550fdfe3401fafb5d482c3c1f0cc0c8f374be7a37f5f23ab0ee4a107b27f"
+        },
+        "mutant": {
+          "file": "/Users/nineofour/.codex/worktrees/durio-p1-t72/Durio-desktop/.scratch/durio-macos-v1/deliveries/72-crash-reconciliation/checks/restart-fix-20261106-1/manual-outcome-preserved/receipt.json",
+          "sha256": "e7775a94da063a5940e244d1cd8076355458d1ebc1883c2e255802ca1c2dc510"
+        },
+        "actualChanges": [
+          "apps/desktop/src-tauri/src/store/recovery.rs"
+        ],
+        "failureContains": [
+          "assertion `left == right` failed",
+          "Unknown",
+          "exit_code: 5"
+        ],
+        "killedBy": []
+      }
+    },
+    {
+      "name": "collected-excluded",
+      "receipt": "TEST_FAILED",
+      "comparison": {
+        "schemaVersion": 1,
+        "verdict": "KILLED",
+        "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+        "baseline": {
+          "file": "/Users/nineofour/.codex/worktrees/durio-p1-t72/Durio-desktop/.scratch/durio-macos-v1/deliveries/72-crash-reconciliation/checks/restart-fix-20261106-1/manual-baseline/receipt.json",
+          "sha256": "aedc550fdfe3401fafb5d482c3c1f0cc0c8f374be7a37f5f23ab0ee4a107b27f"
+        },
+        "mutant": {
+          "file": "/Users/nineofour/.codex/worktrees/durio-p1-t72/Durio-desktop/.scratch/durio-macos-v1/deliveries/72-crash-reconciliation/checks/restart-fix-20261106-1/manual-collected-excluded/receipt.json",
+          "sha256": "a56dcbfd7b43c60157fe8e102bfac3ff3fe14d801d791f9150080687c4b68d90"
+        },
+        "actualChanges": [
+          "apps/desktop/src-tauri/src/store/recovery.rs"
+        ],
+        "failureContains": [
+          "Leftovers {"
+        ],
+        "killedBy": [
+          "store::recovery::tests::an_exited_instance_keeps_its_outcome_while_pending_collection_is_rechecked_until_recorded_settled"
+        ]
+      }
+    },
+    {
+      "name": "result-guard",
+      "receipt": "TEST_FAILED",
+      "comparison": {
+        "schemaVersion": 1,
+        "verdict": "KILLED",
+        "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+        "baseline": {
+          "file": "/Users/nineofour/.codex/worktrees/durio-p1-t72/Durio-desktop/.scratch/durio-macos-v1/deliveries/72-crash-reconciliation/checks/restart-fix-20261106-1/manual-baseline/receipt.json",
+          "sha256": "aedc550fdfe3401fafb5d482c3c1f0cc0c8f374be7a37f5f23ab0ee4a107b27f"
+        },
+        "mutant": {
+          "file": "/Users/nineofour/.codex/worktrees/durio-p1-t72/Durio-desktop/.scratch/durio-macos-v1/deliveries/72-crash-reconciliation/checks/restart-fix-20261106-1/manual-result-guard/receipt.json",
+          "sha256": "c97637023be2deae9eba2d952d4b98b85295483e946ca1e6d80f6fb945498483"
+        },
+        "actualChanges": [
+          "apps/desktop/src-tauri/src/review.rs"
+        ],
+        "failureContains": [
+          "a result cannot be final while collection is Pending"
+        ],
+        "killedBy": [
+          "run_manager::tests::recovery::a_batch_result_is_not_recorded_while_its_recovered_writer_is_unconfirmed"
+        ]
+      }
+    }
+  ],
+  "restored": "PASS",
+  "sourceUnchanged": true
+}

@@ -1,0 +1,95 @@
+146 AXHeading 发送一句话
+147 AXStaticText 发送一句话
+148 AXStaticText 可派发 · Pi SDK 经宿主中继 · fake-upstream (t75 native) · fake-model · openai-responses（凭证：环境变量 DURIO_FAKE_UPSTREAM_KEY）
+149 AXStaticText 隔离自检通过 · 命令只在 Seatbelt 边界内运行：Workspace 可读写，应用数据区、主目录与 loopback 被拒
+150 AXStaticText 工作目录 · /private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/t75/project
+151 AXStaticText 继续任务「write a short note」· 这次是第 2 轮
+152 AXButton 新任务
+153 AXButton 加入编辑器选区
+154 AXTextField 对 Pi 说一句话
+155 AXButton 发送
+156 AXStaticText Workspace 规则 · v0
+157 AXStaticText 没有保存的规则：越界访问逐 Run 批准
+158 AXStaticText 已完成
+159 AXStaticText 第 1 轮
+160 AXStaticText write a short note
+161 AXStaticText SYNTHETIC_MODEL_REPLY
+162 AXHeading Trace · 已记录 1 次模型调用
+163 AXStaticText Trace · 已记录 1 次模型调用
+164 AXList 
+165 AXStaticText Provider
+166 AXStaticText pi-sdk · @earendil-works/pi-coding-agent 1.4.0 · adapter 0.1.0
+167 AXStaticText 模型服务
+168 AXStaticText fake-upstream (t75 native) · fake-model · openai-responses
+169 AXStaticText 选用来源
+170 AXStaticText 开发接缝（DURIO_MODEL_* 环境变量）
+171 AXStaticText 上游
+172 AXStaticText http://127.0.0.1:59327/v1
+173 AXStaticText 凭证来源
+174 AXStaticText 环境变量 DURIO_FAKE_UPSTREAM_KEY
+175 AXStaticText 参数
+176 AXStaticText 上下文 128000 · 输出上限 16384 · 推理关闭（adapter 默认值，未经该模型验证；没有参数调整规则）
+177 AXStaticText 中继端点
+178 AXStaticText http://127.0.0.1:60321/runs/01a1ad28-299b-700a-a858-7ac8453b21cd/v1
+179 AXStaticText usage 汇总 · Task 范围 · 1 个 Run · 1 次请求 · 1 次 Attempt
+180 AXStaticText 1 次 Attempt 都有最终 usage 报告
+181 AXList 
+182 AXStaticText 输入
+183 AXStaticText 5
+184 AXStaticText 其中缓存
+185 AXStaticText 0
+186 AXStaticText 输出
+187 AXStaticText 3
+188 AXStaticText 其中推理
+189 AXStaticText 0
+190 AXStaticText 合计
+191 AXStaticText 8
+192 AXStaticText 参考费用：未知 · 没有适用的价格规则（不计为 0，不按订阅月费分摊）
+193 AXStaticText Turn 上下文
+194 AXStaticText 说明文件 · AGENTS.md
+195 AXStaticText Workspace 根目录没有这个文件
+196 AXStaticText 说明文件 · CLAUDE.md
+197 AXStaticText Workspace 根目录没有这个文件
+198 AXStaticText 项目清单 · package.json
+199 AXStaticText Workspace 根目录没有这个文件
+200 AXStaticText 项目事实
+201 AXStaticText 已交给模型 · 648 字节
+202 AXButton 查看交给模型的内容
+203 AXStaticText 模型调用 #1
+204 AXStaticText usage 汇总 · 请求 #1 · 1 次 Attempt（重试计入同一请求）
+205 AXStaticText 1 次 Attempt 都有最终 usage 报告
+206 AXList 
+207 AXStaticText 输入
+208 AXStaticText 5
+209 AXStaticText 其中缓存
+210 AXStaticText 0
+211 AXStaticText 输出
+212 AXStaticText 3
+213 AXStaticText 其中推理
+214 AXStaticText 0
+215 AXStaticText 合计
+216 AXStaticText 8
+217 AXStaticText 参考费用：未知 · 没有适用的价格规则（不计为 0，不按订阅月费分摊）
+218 AXStaticText Attempt 1 · POST /responses · 完成 · HTTP 200
+219 AXStaticText usage · 最终 usage · 来源：response.completed
+220 AXList 
+221 AXStaticText 输入
+222 AXStaticText 5
+223 AXStaticText 其中缓存
+224 AXStaticText 0
+225 AXStaticText 输出
+226 AXStaticText 3
+227 AXStaticText 其中推理
+228 AXStaticText 0
+229 AXStaticText 合计
+230 AXStaticText 8
+231 AXButton 查看已保存的请求原文与响应流
+232 AXHeading 终端
+233 AXStaticText 终端
+234 AXTextField 终端命令
+235 AXTextField 开发服务器端口
+236 AXCheckBox 伪终端
+237 AXStaticText 伪终端
+238 AXPopUpButton 终端尺寸
+239 AXButton 运行
+240 AXHeading 改动审阅

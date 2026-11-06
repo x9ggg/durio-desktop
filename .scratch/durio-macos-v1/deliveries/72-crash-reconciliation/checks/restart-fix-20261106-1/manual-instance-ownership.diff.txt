@@ -1,0 +1,11 @@
+--- /Users/nineofour/.codex/worktrees/durio-p1-t72/Durio-desktop/apps/desktop/src-tauri/src/store/recovery.rs	2026-11-06 08:48:16
++++ /Users/nineofour/.codex/worktrees/durio-p1-t72/Durio-desktop/target/restart-fix-manual-copy/apps/desktop/src-tauri/src/store/recovery.rs	2026-11-06 08:59:09
+@@ -27,7 +27,7 @@
+          OR (state = 'running' AND (handed_over_at IS NOT NULL OR process_leader IS NOT NULL))
+      UNION SELECT coalesce(j.source_run_id, i.run_id) FROM terminal_instance i
+        LEFT JOIN background_job j ON j.instance_id = i.id
+-       WHERE i.ended_at IS NULL OR json_extract(i.collection, '$.state') = 'pending'";
++       WHERE i.ended_at IS NULL OR 0";
+ 
+ /// 上次进程留下、需要核对实际进程的一项。
+ #[derive(Debug, Clone, PartialEq, Eq)]

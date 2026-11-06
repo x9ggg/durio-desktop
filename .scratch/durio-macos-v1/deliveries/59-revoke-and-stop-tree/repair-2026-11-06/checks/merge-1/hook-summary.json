@@ -1,0 +1,66 @@
+{
+  "mergeCommit": "b97881e54e4bedaff74b6218b60667e87cf1d416",
+  "hook": {
+    "status": "PASS",
+    "documents": {
+      "status": "PASS",
+      "checked": [
+        ".scratch/durio-macos-v1/README.md",
+        ".scratch/durio-macos-v1/SYNC.md",
+        ".scratch/durio-macos-v1/issues/51-buffer-and-external-changes.md",
+        ".scratch/durio-macos-v1/issues/52-file-tree-and-search.md",
+        ".scratch/durio-macos-v1/issues/53-change-batch-baseline.md",
+        ".scratch/durio-macos-v1/issues/54-register-toolchain.md",
+        ".scratch/durio-macos-v1/issues/73-window-and-quit.md",
+        ".scratch/durio-macos-v1/issues/74-tier-a-development-build.md",
+        ".scratch/durio-macos-v1/issues/76-p1-stage-acceptance.md"
+      ],
+      "failed": [],
+      "excluded": [
+        ".scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/checks/merge-repair-20261106-1/RESULT.md",
+        ".scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/repair-sweep-1/LOG.md",
+        ".scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/repair-sweep-1/RESULT.md",
+        ".scratch/durio-macos-v1/deliveries/52-file-tree-and-search/checks/merge-reopen-20261106-1/RESULT.md",
+        ".scratch/durio-macos-v1/deliveries/52-file-tree-and-search/sweep-fix-2026-11-06/LOG.md",
+        ".scratch/durio-macos-v1/deliveries/52-file-tree-and-search/sweep-fix-2026-11-06/README.md",
+        ".scratch/durio-macos-v1/deliveries/52-file-tree-and-search/sweep-fix-2026-11-06/original-sweep-source/summary/52.md",
+        ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/summary/resume-3/README.md",
+        ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/summary/resume-3/log.md",
+        ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/summary/resume-4/README.md",
+        ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/summary/resume-4/log.md",
+        ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/summary/resume-4/original-comparison.md",
+        ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/summary/resume-4/toolchain-progress-2.md",
+        ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/summary/resume-4/toolchain-progress-3.md",
+        ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/summary/resume-5/54-total.md",
+        ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/summary/resume-5/README.md",
+        ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/summary/resume-5/log.md"
+      ]
+    },
+    "checks": "pnpm check",
+    "exitCode": 0
+  },
+  "rustResults": [
+    "test result: ok. 701 passed; 0 failed; 16 ignored; 0 measured; 0 filtered out; finished in 77.23s",
+    "test result: ok. 32 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.12s",
+    "test result: ok. 3 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.03s",
+    "test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s",
+    "test result: ok. 0 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+    "test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s",
+    "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s",
+    "test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.21s",
+    "test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.32s",
+    "test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+    "test result: ok. 11 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.26s",
+    "test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+    "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+    "test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.39s",
+    "test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.08s",
+    "test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+    "test result: ok. 28 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.75s",
+    "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+    "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+    "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s"
+  ],
+  "failedTestLines": [],
+  "sourceAuditUnchangedAfterHook": true
+}

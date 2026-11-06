@@ -1,0 +1,12 @@
+=== start 20261105-192447-42888 2026-11-05 19:24:47 cwd=/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop
+=== end 20261105-192447-42888 2026-11-05 19:29:56 309s rc=0 compile_errors=0 panicked=[]
+=== start 20261105-192958-80946 2026-11-05 19:29:58 cwd=/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutation-workers/run-eb6e3bf0-37a2-43b4-8d60-de5b871139a9/worker-0
+    @@ -598 +598 @@
+    -        GroupStop::Collected { forced: false } => Collected::OnTerminate,
+    +        GroupStop::Collected { forced: true } => Collected::OnTerminate,
+=== end 20261105-192958-80946 2026-11-05 19:30:46 48s rc=101 compile_errors=2 panicked=[]
+=== start 20261105-193046-23421 2026-11-05 19:30:46 cwd=/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutation-workers/run-eb6e3bf0-37a2-43b4-8d60-de5b871139a9/worker-0
+    @@ -599 +599 @@
+    -        GroupStop::Collected { forced: true } => Collected::AfterKill,
+    +        GroupStop::Collected { forced: false } => Collected::AfterKill,
+=== end 20261105-193046-23421 2026-11-05 19:31:29 44s rc=101 compile_errors=2 panicked=[]

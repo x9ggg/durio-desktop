@@ -238,6 +238,9 @@ pub fn typescript() -> String {
         decl::<verification::RepairStop>(&cfg),
         decl::<verification::RepairState>(&cfg),
         decl::<verification::VerificationView>(&cfg),
+        decl::<verification::TaskOutcome>(&cfg),
+        decl::<verification::TaskResult>(&cfg),
+        decl::<verification::TaskResults>(&cfg),
         decl::<app::GrantedAccess>(&cfg),
         decl::<app::AccessSource>(&cfg),
         decl::<app::ApprovalView>(&cfg),
@@ -304,6 +307,12 @@ pub fn typescript() -> String {
         decl::<app::RequestRecord>(&cfg),
         decl::<app::ResponseRecord>(&cfg),
         decl::<app::StreamEvent>(&cfg),
+        decl::<app::PriceRule>(&cfg),
+        decl::<app::ExchangeRate>(&cfg),
+        decl::<app::PriceBook>(&cfg),
+        decl::<app::NewPriceRule>(&cfg),
+        decl::<app::NewExchangeRate>(&cfg),
+        decl::<app::PriceBookAnswer>(&cfg),
     ] {
         out.push('\n');
         out.push_str(&d);

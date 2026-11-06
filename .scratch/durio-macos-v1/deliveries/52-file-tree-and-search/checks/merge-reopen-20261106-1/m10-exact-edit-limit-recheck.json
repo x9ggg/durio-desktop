@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "verdict": "KILLED",
+  "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+  "baseline": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-fix-52-sweep/Durio-desktop/.scratch/durio-macos-v1/deliveries/52-file-tree-and-search/sweep-fix-2026-11-06/checks/final/baseline/receipt.json",
+    "sha256": "bc11158778aeec82a42559a1544659805b4957613e5ed1db19b2be6a5524447a"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-fix-52-sweep/Durio-desktop/.scratch/durio-macos-v1/deliveries/52-file-tree-and-search/sweep-fix-2026-11-06/checks/final/m10-exact-edit-limit/receipt.json",
+    "sha256": "10820469a7318b4db794cccd0576629781aba8da706eb20df2cc9260c3e949f2"
+  },
+  "actualChanges": [
+    "apps/desktop/src-tauri/src/project_files/search.rs"
+  ],
+  "failureContains": [
+    "text at the editable byte limit remains searchable"
+  ],
+  "killedBy": [
+    "project_files::tests::search_reads_text_at_the_editable_size_limit_and_skips_larger_files"
+  ]
+}

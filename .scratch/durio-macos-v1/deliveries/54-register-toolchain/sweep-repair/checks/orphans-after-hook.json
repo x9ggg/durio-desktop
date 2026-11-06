@@ -1,0 +1,13 @@
+{
+  "scope": "/Users/nineofour/.codex/worktrees/durio-p1-fix-54-sweep/Durio-desktop",
+  "action": "read-only; no signals",
+  "ppid1WithOwnedCwd": [
+    {
+      "pid": 67109,
+      "ppid": 1,
+      "started": "Fri Nov 6 08:00:34 2026",
+      "command": "sleep 60",
+      "cwd": "/Users/nineofour/.codex/worktrees/durio-p1-fix-54-sweep/Durio-desktop/crates/platform"
+    }
+  ]
+}

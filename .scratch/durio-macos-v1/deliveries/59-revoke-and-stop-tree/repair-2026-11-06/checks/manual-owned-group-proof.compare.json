@@ -1,0 +1,10 @@
+{
+  "baseline": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/repair-2026-11-06/checks/baseline-collection-final/receipt.json",
+  "mutant": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/repair-2026-11-06/checks/manual-owned-group-proof/receipt.json",
+  "changedInputs": [
+    "crates/platform/src/group.rs"
+  ],
+  "failureContains": [
+    "live descendant"
+  ]
+}

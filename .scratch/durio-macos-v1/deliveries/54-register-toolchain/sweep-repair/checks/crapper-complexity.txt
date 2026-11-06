@@ -1,0 +1,58 @@
+CRAP Report
+===========
+Languages: rust
+
+Function                                         Namespace                             CC    Cov%     CRAP
+----------------------------------------------------------------------------------------------------------
+a_hung_login_shell_whose_children_keep_forking_leaves_nothing_behind durio_desktop::toolchain::tests        6   N/A       N/A
+login_shell_exited                               durio_desktop::toolchain::tests        6   N/A       N/A
+cancelling_discovery_reaps_the_single_login_shell_process durio_desktop::toolchain::tests        5   N/A       N/A
+confirming_again_replaces_the_whole_registration durio_desktop::toolchain::tests        3   N/A       N/A
+installation_resources_inside_or_containing_control_data_are_refused durio_desktop::toolchain::tests        3   N/A       N/A
+outcome                                          durio_desktop::toolchain::tests        3   N/A       N/A
+a_login_shell_that_hangs_is_cut_off_with_its_children_and_known_roots_are_still_searched durio_desktop::toolchain::tests        2   N/A       N/A
+kinds_without_a_candidate_are_missing_and_nothing_is_installed durio_desktop::toolchain::tests        2   N/A       N/A
+the_execution_basis_holds_only_the_registered_resources_command_line_tools_and_the_pnpm_lock durio_desktop::toolchain::tests        2   N/A       N/A
+a_candidate_that_changed_or_vanished_after_discovery_is_refused_and_nothing_changes durio_desktop::toolchain::tests        1   N/A       N/A
+a_command_reached_through_a_linked_directory_is_listed_once_at_its_real_directory durio_desktop::toolchain::tests        1   N/A       N/A
+a_confirmed_selection_is_saved_with_its_identity_and_reads_back_after_a_restart durio_desktop::toolchain::tests        1   N/A       N/A
+a_failed_save_keeps_the_previous_registration    durio_desktop::toolchain::tests        1   N/A       N/A
+a_file_that_is_not_executable_or_a_dangling_link_is_reported_not_offered durio_desktop::toolchain::tests        1   N/A       N/A
+a_login_shell_that_cannot_start_or_reports_no_path_is_a_diagnosed_failure durio_desktop::toolchain::tests        1   N/A       N/A
+a_registered_command_that_now_leads_to_another_file_shows_where durio_desktop::toolchain::tests        1   N/A       N/A
+a_registered_install_directory_that_was_replaced_is_reported durio_desktop::toolchain::tests        1   N/A       N/A
+a_registered_tool_that_can_no_longer_be_read_is_reported_with_the_error durio_desktop::toolchain::tests        1   N/A       N/A
+a_registered_tool_that_disappears_shows_missing_although_it_matched_before durio_desktop::toolchain::tests        1   N/A       N/A
+a_selection_without_node_or_a_package_manager_or_with_two_of_a_kind_is_refused durio_desktop::toolchain::tests        1   N/A       N/A
+a_tool_replaced_at_the_same_path_or_changed_in_place_is_reported durio_desktop::toolchain::tests        1   N/A       N/A
+a_tool_that_would_need_the_whole_home_or_a_temporary_root_is_not_offered durio_desktop::toolchain::tests        1   N/A       N/A
+checks                                           durio_desktop::toolchain::tests        1   N/A       N/A
+command_line_tools_are_reported_present_or_missing durio_desktop::toolchain::tests        1   N/A       N/A
+discovery_lists_tools_on_the_login_path_and_in_known_install_roots_with_their_real_files durio_desktop::toolchain::tests        1   N/A       N/A
+first                                            durio_desktop::toolchain::tests        1   N/A       N/A
+fx                                               durio_desktop::toolchain::tests        1   N/A       N/A
+link                                             durio_desktop::toolchain::tests        1   N/A       N/A
+summary                                          durio_desktop::toolchain::tests        1   N/A       N/A
+text                                             durio_desktop::toolchain::tests        1   N/A       N/A
+the_bundled_node_and_its_npm_are_never_offered_as_the_project_toolchain durio_desktop::toolchain::tests        1   N/A       N/A
+the_login_shell_is_asked_for_its_path_as_a_login_shell_without_the_host_environment durio_desktop::toolchain::tests        1   N/A       N/A
+the_system_locations_guard_the_control_data_and_the_temporary_directories durio_desktop::toolchain::tests        1   N/A       N/A
+there_is_no_execution_basis_while_nothing_is_registered_or_a_tool_no_longer_matches durio_desktop::toolchain::tests        1   N/A       N/A
+tool                                             durio_desktop::toolchain::tests        1   N/A       N/A
+without_pnpm_or_command_line_tools_the_basis_grants_neither durio_desktop::toolchain::tests        1   N/A       N/A
+bundled                                          durio_desktop::toolchain::tests::Fx    1   N/A       N/A
+clt                                              durio_desktop::toolchain::tests::Fx    1   N/A       N/A
+discover                                         durio_desktop::toolchain::tests::Fx    1   N/A       N/A
+exec_home                                        durio_desktop::toolchain::tests::Fx    1   N/A       N/A
+homebrew                                         durio_desktop::toolchain::tests::Fx    1   N/A       N/A
+install_bundled                                  durio_desktop::toolchain::tests::Fx    1   N/A       N/A
+install_clt                                      durio_desktop::toolchain::tests::Fx    1   N/A       N/A
+install_homebrew                                 durio_desktop::toolchain::tests::Fx    1   N/A       N/A
+install_nvm                                      durio_desktop::toolchain::tests::Fx    1   N/A       N/A
+locations_with                                   durio_desktop::toolchain::tests::Fx    1   N/A       N/A
+login_shell                                      durio_desktop::toolchain::tests::Fx    1   N/A       N/A
+register                                         durio_desktop::toolchain::tests::Fx    1   N/A       N/A
+rows                                             durio_desktop::toolchain::tests::Fx    1   N/A       N/A
+toolchain                                        durio_desktop::toolchain::tests::Fx    1   N/A       N/A
+view                                             durio_desktop::toolchain::tests::Fx    1   N/A       N/A
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-fix-54-sweep/Durio-desktop/.metrics/crap.edn

@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "verdict": "KILLED",
+  "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+  "baseline": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-fix-52-sweep/Durio-desktop/.scratch/durio-macos-v1/deliveries/52-file-tree-and-search/sweep-fix-2026-11-06/checks/new/baseline/receipt.json",
+    "sha256": "2ccd8a0925046d9f01372a9953f394b9e92aaca0a2da3111c9cdd7904685bdbb"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-fix-52-sweep/Durio-desktop/.scratch/durio-macos-v1/deliveries/52-file-tree-and-search/sweep-fix-2026-11-06/checks/new/m5-ignore-toggle/receipt.json",
+    "sha256": "3e9c99b52b08906eb973ed3cd235951fbfed805b09ff1d6ec6c3f6e406b37bd4"
+  },
+  "actualChanges": [
+    "apps/desktop/src-tauri/src/project_files.rs"
+  ],
+  "failureContains": [
+    "assertion `left == right` failed"
+  ],
+  "killedBy": [
+    "project_files::tests::quick_open_lists_files_by_walking_the_folder_and_follows_the_ignore_rules",
+    "project_files::tests::search_follows_the_ignore_rules_unless_asked_and_never_reads_git"
+  ]
+}

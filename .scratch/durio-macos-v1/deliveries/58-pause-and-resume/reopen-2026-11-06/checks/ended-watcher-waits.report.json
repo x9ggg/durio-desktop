@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "verdict": "KILLED",
+  "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+  "baseline": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-fix-58-sweep/Durio-desktop/.scratch/durio-macos-v1/deliveries/58-pause-and-resume/reopen-2026-11-06/checks/green-focused-1/receipt.json",
+    "sha256": "33329b0f0968d167f240b05b6fc79cdf336a768ee0da6b3123296124d1e9f983"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-fix-58-sweep/Durio-desktop/.scratch/durio-macos-v1/deliveries/58-pause-and-resume/reopen-2026-11-06/checks/ended-watcher-waits/receipt.json",
+    "sha256": "c4570fbf14fd6411be14f2d2eb914866c17e9c2a159190113ef39bc915a248f6"
+  },
+  "actualChanges": [
+    "apps/desktop/src-tauri/src/run_manager/pause.rs"
+  ],
+  "failureContains": [
+    "the pause watcher finishes when its pause has already ended"
+  ],
+  "killedBy": [
+    "run_manager::tests::pause::pause_watchers_finish_when_the_boundary_is_recorded_or_the_pause_has_ended"
+  ]
+}

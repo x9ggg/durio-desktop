@@ -1,0 +1,16 @@
+   Compiling durio-desktop v0.1.0 (/Users/nineofour/.codex/worktrees/durio-p1-t72/Durio-desktop/target/restart-fix-manual-copy/apps/desktop/src-tauri)
+warning: method `batch_has_unsettled_writers` is never used
+  --> apps/desktop/src-tauri/src/store/recovery.rs:73:12
+   |
+71 | impl CoreStore {
+   | -------------- method in this implementation
+72 |     /// 批次的 Run（或来源于它的作业）仍有未收束的写入者：不能把退出／析构当成最终结果捕获的依据。
+73 |     pub fn batch_has_unsettled_writers(&self, batch_id: &str) -> rusqlite::Result<bool> {
+   |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: `durio-desktop` (bin "durio-desktop" test) generated 1 warning
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 8.40s
+     Running unittests src/main.rs (/Users/nineofour/.codex/worktrees/durio-p1-t72/Durio-desktop/target/mutator-target/debug/deps/durio_desktop-259892bbead69c5d)
+error: test failed, to rerun pass `-p durio-desktop --bin durio-desktop`

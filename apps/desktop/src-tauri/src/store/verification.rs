@@ -148,6 +148,36 @@ impl CoreStore {
             )
             .optional()
     }
+
+    /// 票 75：Workspace 的全部 Task，按受理时间：各自的 Run 数、是否有 Run 仍在受理或执行中，以及 Workspace 根目录。
+    pub fn workspace_tasks(&self, workspace_id: &str) -> rusqlite::Result<Vec<WorkspaceTask>> {
+        let mut stmt = self.conn.prepare(
+            "SELECT t.id, t.created_at, w.root_path, count(r.id),
+                    coalesce(max(r.status IN ('accepted', 'running')), 0)
+             FROM task t JOIN workspace w ON w.id = t.workspace_id
+             LEFT JOIN run r ON r.task_id = t.id
+             WHERE t.workspace_id = ?1 GROUP BY t.id ORDER BY t.created_at, t.rowid",
+        )?;
+        stmt.query_map([workspace_id], |r| {
+            Ok(WorkspaceTask {
+                id: r.get(0)?,
+                created_at: r.get(1)?,
+                root: r.get(2)?,
+                runs: r.get(3)?,
+                active: r.get(4)?,
+            })
+        })?
+        .collect()
+    }
+}
+
+/// [`CoreStore::workspace_tasks`] 的一行。
+pub struct WorkspaceTask {
+    pub id: String,
+    pub created_at: i64,
+    pub root: String,
+    pub runs: u32,
+    pub active: bool,
 }
 
 fn latest(conn: &Connection, task_id: &str) -> rusqlite::Result<Option<VerificationPlan>> {

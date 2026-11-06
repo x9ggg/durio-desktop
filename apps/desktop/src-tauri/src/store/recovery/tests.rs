@@ -313,6 +313,11 @@ fn instances_left_unended_are_lost_with_their_process_to_check_and_only_run_or_j
             },
         ]
     );
+    assert_eq!(
+        fx.store.reconcile_last_run(LOST).unwrap().processes,
+        left.processes,
+        "lost instances remain pending on every restart, including jobs and user terminals"
+    );
 }
 
 #[test]
@@ -362,6 +367,85 @@ fn batches_without_a_result_whose_writers_were_left_running_are_released_and_kep
     assert_eq!(batch_state(&fx, &open), "released");
     assert_eq!(batch_state(&fx, &capturing), "released");
     assert_eq!(batch_state(&fx, &job_batch), "released");
+    assert_eq!(
+        fx.store.reconcile_last_run(LOST).unwrap().batches,
+        [kept(&job_batch, "r0")],
+        "the lost job still owns its source Run's batch"
+    );
+}
+
+#[test]
+fn an_exited_instance_keeps_its_outcome_while_pending_collection_is_rechecked_until_recorded_settled()
+ {
+    let mut fx = fx();
+    accept(&mut fx, "r1");
+    let batch = batch(&mut fx, "r1", true);
+    fx.store
+        .finish_run("r1", &RunStatus::Completed, None)
+        .unwrap();
+    terminal(&mut fx, "s", "i", Some("r1"));
+    let pending = ProcessCollection::Pending {
+        running: vec![42],
+        detail: "synthetic collection fault".into(),
+    };
+    fx.store.set_terminal_process("i", 42, Some(77)).unwrap();
+    fx.store
+        .end_terminal_instance(
+            "i",
+            &crate::store::TerminalEnd::Exited(Some(durio_protocol::supervisor::ExecExit::Code {
+                code: 5,
+            })),
+            Some(&pending),
+        )
+        .unwrap();
+    let original = fx.store.terminal("s").unwrap().unwrap().view.instance;
+
+    for _ in 0..3 {
+        let left = fx.store.reconcile_last_run(LOST).unwrap();
+        assert_eq!(left.processes.len(), 1, "an exit does not prove collection");
+        assert_eq!(left.processes[0].process, Some((42, Some(77))));
+        assert_eq!(left.batches[0].batch_id, batch);
+        assert_eq!(
+            fx.store.terminal("s").unwrap().unwrap().view.instance,
+            original
+        );
+    }
+    fx.store
+        .settle_terminal_collection("i", &ProcessCollection::Collected { forced: false })
+        .unwrap();
+    assert_eq!(
+        fx.store.reconcile_last_run(LOST).unwrap(),
+        Leftovers::default()
+    );
+    let settled = fx.store.terminal("s").unwrap().unwrap().view.instance;
+    assert_eq!(settled.state, original.state);
+    assert_eq!(settled.ended_at, original.ended_at);
+}
+
+/// 旧版本可能在运行时退出析构 HeldBatch 时提前写过结果；它不是进程收束证据。
+#[test]
+fn an_existing_batch_result_does_not_release_a_still_pending_writer_on_restart() {
+    let mut fx = fx();
+    accept(&mut fx, "r1");
+    let batch = batch(&mut fx, "r1", true);
+    fx.store
+        .record_batch_result(&batch, "/w-root", &crate::baseline::Capture::default())
+        .unwrap();
+    fx.store
+        .finish_run("r1", &RunStatus::Completed, None)
+        .unwrap();
+    terminal(&mut fx, "s", "i", Some("r1"));
+
+    for _ in 0..3 {
+        let left = fx.store.reconcile_last_run(LOST).unwrap();
+        assert_eq!(left.processes.len(), 1);
+        assert_eq!(
+            left.batches.len(),
+            1,
+            "a batch snapshot cannot override Pending collection"
+        );
+        assert_eq!(left.batches[0].batch_id, batch);
+    }
 }
 
 /// 升级前仍在执行的 ToolCall 没有交出记录：不能断定没有执行，重开后读作结局未知、身份不明（不读作未执行）。

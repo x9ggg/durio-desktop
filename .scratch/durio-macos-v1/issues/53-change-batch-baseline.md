@@ -3,8 +3,7 @@
 ID: 53
 Type: task
 Status: ready-for-agent
-State: closed
-Resolution: completed（协调者在集成分支核对通过后本地关闭；属本轮授权的技术交付，不代表 P1 用户验收）
+State: open
 Assignee: none
 Blocked by: 48, 49
 Parent: 47
@@ -12,8 +11,8 @@ Stage: P1
 GitHub: none
 GitHub last known: not-created
 Implementation commits: b5510963（宿主）, 196e7229（界面）, 6157146b（dryer 重复消除，最终代码）；记录 514bd3de；合并 8bf5359d、合并树检查记录 47d8c59f；原生补证 2dbeac93、fe45a00e（并入 37ff96cd）
-Sync: pending（仅本地发布；恢复后按真实映射同步正文、父子及阻塞关系）
-Updated: 2026-11-03（整合与原生补证核对通过，本地 closed／completed，认领已清除）
+Sync: pending（同步原关闭记录、新复核结果及重开状态）
+Updated: 2026-11-06（按修正口径重开）
 
 父规格：[47：P1 创建并运行](47-p1-create-and-run.md)。沿用其已确认范围、领域契约、验证规则与授权边界；编号为本地编号。
 
@@ -93,3 +92,5 @@ Updated: 2026-11-03（整合与原生补证核对通过，本地 closed／comple
 - 2026-11-03：合入集成分支 `codex/p1-remaining`（含票 54）。票 54 的工具链迁移已在集成分支，保持第 11 条原位原文；本票迁移移到其后，最终为 `MIGRATIONS` 第 12 条（升级后 `user_version` 为 12）。本票测试仍用 `MIGRATIONS.len()` 推导，不受影响；票 54 的升级用例 `upgrading_a_store_from_before_the_toolchain_keeps_its_records_and_registers_nothing` 原以 `MIGRATIONS.len() - 1` 表示「票 54 之前」，改为写死 `10`。协议冲突（`crates/protocol/src/app.rs`，两票都在文件末尾追加类型）按本票类型在前、票 54 类型在后合并，`pnpm protocol:gen` 无额外改动。合并 pre-commit 输出见 [checks/merge-1](../deliveries/53-change-batch-baseline/checks/merge-1/pre-commit.txt)。
 - 2026-11-03（协调者）：已整合入集成分支（合并 `8bf5359d`，记录 `47d8c59f`，迁移第 12 条）。核对结论：AC2 中项目脚本的 OS 级拦截按交接由[票 55](55-authorized-seatbelt-command.md)第 2 项证明；批次卡片的原生 WebView 观察仍是本票必需证据，本票保持 open，待以隔离数据区预置 Workspace 的方式补做（无需系统面板时不列为人工缺口）。
 - 2026-11-03：协调者整合与补证核对通过，本地 closed／completed，清除认领；见 Closeout record。
+
+- 2026-11-06：在 `1d17fb81` 产品候选的 57 个相关通过用例中，`baseline.rs:179` 把单文件超限检查从 `>` 改为 `>=` 后仍全过，而票 09 规定仅超过 50 MB 才不纳入；该变异会把恰好 50,000,000 字节的文件误报为 TooLarge。原始报告在独立 sweep 的 `mutator-sweep-1/summary/resume-6/baseline-progress-1.json` 与对应检查输出。补测应从写前批次入口证明该边界，与事先冻结的原始结果比较；未变异产品没有被报告错误。 原交付与 Closeout 保留。补测通过且整合核对后再关闭。

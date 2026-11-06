@@ -1,0 +1,29 @@
+{
+  "argv": [
+    "cargo",
+    "test",
+    "--offline",
+    "-p",
+    "durio-desktop",
+    "relay::tests::a_relayed_request_reaches_the_upstream_with_the_host_credential_and_is_recorded_in_order",
+    "--",
+    "--exact",
+    "--color",
+    "never"
+  ],
+  "inputs": [
+    "apps/desktop/src-tauri/src",
+    "crates",
+    "Cargo.toml",
+    "Cargo.lock",
+    "packages/gateway/src",
+    "packages/protocol/src"
+  ],
+  "parser": "cargo",
+  "phase": "mutant",
+  "expectedTests": [
+    "relay::tests::a_relayed_request_reaches_the_upstream_with_the_host_credential_and_is_recorded_in_order"
+  ],
+  "timeoutMs": 180000,
+  "environment": "macOS arm64；假上游及合成凭证；只跑 relay 单一用例；本树绝对 target；CARGO_BUILD_JOBS=1；不拉起 fork 风暴或真实模型、钥匙串、默认应用数据"
+}

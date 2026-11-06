@@ -41,6 +41,12 @@ pub fn record_result(
     root: &Path,
     secrets: &Redactor,
 ) -> Result<(), String> {
+    if CoreStore::lock(store)?
+        .batch_has_unsettled_writers(batch_id)
+        .map_err(|e| format!("没能核对批次写入者的收束状态：{e}"))?
+    {
+        return Err("写入者收束尚未确认，批次结果继续等待核对".into());
+    }
     let captured = baseline::capture(root, secrets, blobs, &|_| {})
         .map_err(|e| format!("批次结果内容保存失败：{e}"))?;
     CoreStore::lock(store)?

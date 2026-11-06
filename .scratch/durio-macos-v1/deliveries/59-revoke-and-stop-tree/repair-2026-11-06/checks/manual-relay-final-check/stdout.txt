@@ -1,0 +1,20 @@
+
+running 1 test
+test relay::tests::a_relayed_request_reaches_the_upstream_with_the_host_credential_and_is_recorded_in_order ... FAILED
+
+failures:
+
+---- relay::tests::a_relayed_request_reaches_the_upstream_with_the_host_credential_and_is_recorded_in_order stdout ----
+
+thread 'relay::tests::a_relayed_request_reaches_the_upstream_with_the_host_credential_and_is_recorded_in_order' (447207568) panicked at apps/desktop/src-tauri/src/relay/tests.rs:309:5:
+assertion `left == right` failed
+  left: 409
+ right: 200
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    relay::tests::a_relayed_request_reaches_the_upstream_with_the_host_credential_and_is_recorded_in_order
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 707 filtered out; finished in 0.24s
+

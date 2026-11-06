@@ -1,0 +1,24 @@
+# 票 51 重开修复日志
+
+- 2026-11-06：在创建前核对分支与目录均不存在，从 `59bef0148fc3189129a661533e177ef9785439c9` 创建 `codex/p1-fix-51-sweep`，用协调者脚本 APFS clone 固定 sidecars 和已有 target；锁文件安装依赖成功。只在此独立树操作。
+- 已读本树 AGENTS.md、issue-tracker/domain/research/testing、GLOSSARY、ADR 0001、票 47 Testing Decisions 与工作台契约、票 51 及领域决议相关部分；按 implementer brief、ub-mode 和 tdd 推进。本轮不启动原生应用，不访问默认开发数据区或真实凭证／模型／签名／TCC，不修改其他票或索引，不推送。
+- 固定依据为 `70c82114` 的 `mutator-sweep-1/summary/resume-1/50-51-manual.md`。七个原存活：恢复 mixed_eol、另存为图片分类、监听同路径新身份、drop_draft 返回布尔值两处、草稿 path/target 两列混读。
+- 调用关系核对：草稿来自 Monaco `getValue()`，模型在创建时 `setEOL` 统一行尾；恢复缓冲不应继承原磁盘的混合行尾标志。另存为按普通打开规则重读。`CoreStore::drop_draft` 返回布尔值无人使用，公开 Buffers/Tauri 已为 `Result<()>`，可按 ub-mode 删除冗余，保留删除、幂等和错误行为。
+- 测试优先走 `Editor::open/save_as`、`Buffers::put_draft/recover/drop_draft` 与 `Workbench::open → FileWatch::follow`；原产品行为已正确的分支以未变异 PASS 基线与原变异的有效断言失败证明，不制造产品缺陷 RED。
+- 构建缓存：协调者纠正后移除临时创建的 `target/mutator-target → .` 环形别名；所有后续命令用绝对 `CARGO_TARGET_DIR=<本树>/target`，worker 与手工对照独占并共享这个已克隆的热缓存，不增加全树构建目录。mutator 使用 `--timeout-factor 60 --max-workers 1`。
+- 新测试已写入并按 cargo fmt 格式化，产品代码尚未修改；覆盖规范化 LF/CRLF 的恢复状态、打开路径与真实目标不同的草稿及链接改向、按磁盘字节签名分类的另存为结果、通过 Workbench 重新登记替换目录后的 FSEvents 身份，以及仅根路径变化的重建。
+- 65 个同范围用例未变异基线 PASS；按冻结变异逐项施加，恢复 mixed_eol、另存为图片分类、监听身份判断、草稿 path/target 两列五处均由正常入口断言 KILLED。删除结果的 `> → >=`、`0 → 1` 两个变异均为 PASS/SURVIVED，记录原样保留，不冒称杀死。每次恢复原字节并 touch，全部源码恢复后再进入下一阶段。
+- 返回值清理前再补正常 Buffers 删除失败路径：临时库拒绝 DELETE 时公开入口须返回错误，草稿仍可恢复，磁盘不变。先在原产品上保存该行为的 PASS，再删除无调用者使用的布尔值，不制造产品缺陷 RED。
+- `checks/refactor-baseline` 在原删除实现上 PASS，随后仅将内部 `CoreStore::drop_draft` 的无用 `Result<bool>` 改为 `Result<()>`，删 Buffers 的丢弃映射。公开命令仍 `Result<()>`，DELETE 与错误传播不变。没有迁移与协议变化。
+- 首次 crapper 发现新 symlink 场景在一个循环中交错改向与断言，CC 4；把两种磁盘状态按顺序写出，共同恢复不变量提成 `assert_linked_draft`。最终所有本轮改动函数与测试 CC ≤ 2，即使按 0% 覆盖保守计 CRAP 上界也仅 6。原始复杂度输出保留，最终 raw 报告为 `checks/tools/crapper-final.txt`；没有重建 Rust llvm-cov，不把该 0% 当作实测覆盖率。
+- `checks/manual-1/final` 包含新增删除故障路径，66 个预期用例全部 PASS。测试结构调整后重新手工验证五个行为变异，以最终输入快照提供精确对照，原 65 项基线及首次七个对照均保留。
+- dryer 阈值 0.8 扫过五个改动文件，仅报 `buffers/tests.rs` 与 `editor/tests.rs` 两处未改动的 version helper（score 1.00）；没有新增／改动函数出现在重复候选里，不借此改动其他票的既有 helper。
+- 最终 mutator scanner 显示两个 drop_draft 都没有变异点，原无用布尔比较已消失；另对最终五处原行为位点及同一监听判断的两处相等比较运行实际 mutator：单 worker、60×、共享本树热 target，仅 Editor/Buffers/FileWatch 入口，排除所有默认 ignored helper 的直接运行。受控强退测试只作用自身子进程，不含 fork 风暴夹具。
+- 实际 mutator 首轮为 6 KILLED / 1 SURVIVED（exit 3），原始输出保留。新存活是 `file_watch.rs:50` 的第二个 `== → !=`（根路径比较）。原测试只在多次 follow 后汇总 Started，重复监听多发的一次与根变化少发的一次会抵消。保持产品原逻辑，先将测试改为每步即时核对，再保存新未变异基线；本次仅加强观察时机，不制造产品 RED。其余五处原行为变异与监听两处相等比较将以 `manual-2` 最终快照重做精确对照；自动工具只重跑该监听行。
+- `manual-2` 最终 66 项基线 PASS、七个手工 compare 全部有效 KILLED；恢复后 145 个输入文件与基线哈希全部一致。监听行工具复跑 3/3 KILLED，原始 6/1 及最终工具快照都已归档。工具后本树孤儿审计为 0，没有清理信号。
+- 代码暂存树 `0dbc37cb8dc65692ddc6ab6af56013ef076439cb` 的首次 hook 未通过：协议、格式、类型、clippy、前端／Gateway／工具夹具通过；宿主 694 passed / 1 failed / 15 ignored。唯一失败是未改动 `gateway::tests::real_gateway_connects_on_pinned_node_and_declares_the_pi_sdk_it_loaded` 的 shutdown 后进程组存活断言。原始 `checks/pre-commit-code.txt` 保留，不把它当作本票有效 RED。
+- 失败后的本树孤儿审计为 0，日志中的 PID 63125 已不存在；`checks/gateway-hook-failure-focus` 聚焦该测试一次 PASS。根因未证明，未修改 Gateway 或其他票代码。以同一暂存树重试完整 hook，输出另存 `checks/pre-commit-code-2.txt`。
+- 第二次同暂存树 hook 完整 `pnpm check` PASS，代码提交 `17f1f7cc9b65d686f88c97b2b32553e64daf1ac5`。宿主 695 passed / 0 failed / 15 ignored，前端 320、Gateway 48、工具夹具 106，其他 Rust workspace 检查通过；首次失败的 Gateway 用例这次完整检查通过。
+- 最后曾在自有 `crates/platform` cwd 查到 PID 34019（PPID 1、uid 501、sleep 60）；按原身份再次核对前已自然退出，`orphan-individual-term.json` 记录 signal=null，无清理信号。再次全范围审计为 0；保留第一份发现与最终零孤儿记录，不覆盖旧结果。
+- 只更新责任票 51 与本票 repair-sweep-1 交付目录，补齐逐验收项、原始失败、工具结论和适用限制；State 保持 open，Assignee 保留，等待协调者整合复核。不改 README／SYNC、其他票或父规格，不推送，不添加伪造 coauthor。
+- 归档暂存差异检查提示原始 stdout 的末尾空行与 unified diff 的上下文空格；这些属于要求原字节保存的证据，未清洗或改写。此前五个产品／测试文件及维护票 51 的差异检查通过，记录提交的 docs hook 通过。另将票内表格的逻辑或记法写成文字，避免转义影响显示。

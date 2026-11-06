@@ -1,0 +1,29 @@
+{
+  "argv": [
+    "cargo",
+    "test",
+    "--offline",
+    "-p",
+    "durio-supervisor",
+    "--test",
+    "supervisor",
+    "a_leader_still_exiting_when_its_group_is_empty_reports_its_real_exit",
+    "--",
+    "--exact",
+    "--color",
+    "never"
+  ],
+  "inputs": [
+    "crates/platform",
+    "crates/supervisor",
+    "Cargo.toml",
+    "Cargo.lock"
+  ],
+  "parser": "cargo",
+  "phase": "red",
+  "expectedTests": [
+    "a_leader_still_exiting_when_its_group_is_empty_reports_its_real_exit"
+  ],
+  "timeoutMs": 180000,
+  "environment": "macOS 27.2 arm64；实际监督器控制入口；既有受控 Perl 内存退出用例，响应 TERM、不 fork 风暴；隔离数据及绝对 target；CARGO_BUILD_JOBS=1"
+}

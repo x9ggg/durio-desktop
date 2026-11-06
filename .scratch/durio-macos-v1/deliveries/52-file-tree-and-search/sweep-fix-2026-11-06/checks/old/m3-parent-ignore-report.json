@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "verdict": "SURVIVED",
+  "reason": "expected tests still passed",
+  "baseline": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-fix-52-sweep/Durio-desktop/.scratch/durio-macos-v1/deliveries/52-file-tree-and-search/sweep-fix-2026-11-06/checks/old/baseline/receipt.json",
+    "sha256": "c3285a1c95421173353dbc12ba4b620df585964b51d22f6e7124fc666576970e"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-fix-52-sweep/Durio-desktop/.scratch/durio-macos-v1/deliveries/52-file-tree-and-search/sweep-fix-2026-11-06/checks/old/m3-parent-ignore/receipt.json",
+    "sha256": "b51ac226efa2c0efb5a840ec486b1864e742f71212f8a11152888f276a0f0f05"
+  },
+  "actualChanges": [
+    "apps/desktop/src-tauri/src/project_files.rs"
+  ],
+  "failureContains": [
+    "Workspace traversal ignores parent and global rules"
+  ],
+  "killedBy": []
+}

@@ -1,0 +1,13 @@
+diff --git a/apps/desktop/src-tauri/src/project_files.rs b/apps/desktop/src-tauri/src/project_files.rs
+index fffcf40d..5fc51c09 100644
+--- a/apps/desktop/src-tauri/src/project_files.rs
++++ b/apps/desktop/src-tauri/src/project_files.rs
+@@ -395,7 +395,7 @@ fn visible(root: &Path, rel: &Path) -> HashSet<OsString> {
+     let target = root.join(rel);
+     let along = target.clone();
+     let mut builder = walker(root, false, move |e| {
+-        e.depth() > depth || along.starts_with(e.path())
++        e.depth() > depth && along.starts_with(e.path())
+     });
+     builder.max_depth(Some(depth + 1));
+     builder

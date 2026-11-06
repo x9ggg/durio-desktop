@@ -1,0 +1,6 @@
+
+running 1 test
+test host::tests::the_host_checks_isolation_once_at_startup_through_its_supervisor ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 718 filtered out; finished in 13.07s
+

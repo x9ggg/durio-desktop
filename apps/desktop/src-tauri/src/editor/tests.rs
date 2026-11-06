@@ -472,11 +472,16 @@ async fn a_file_that_cannot_be_decoded_reliably_opens_read_only_and_saving_it_is
 #[tokio::test]
 async fn a_binary_file_gets_an_information_card_and_can_be_shown_as_read_only_text() {
     let fx = fx().await;
-    let bytes = b"\x7FELF\x00\x01\x02text";
+    // NUL 是二进制依据；样例不能同时含另一个控制字节而掩盖依据被替换。
+    let bytes = b"\x7FELF\x00\x02text";
     let path = fx.put("tool.bin", bytes);
 
     let file = fx.opened("tool.bin");
-    assert_eq!(file.content, FileContent::Binary);
+    assert_eq!(
+        file.content,
+        FileContent::Binary,
+        "a NUL byte selects the binary information card"
+    );
     assert_eq!(file.version, version(bytes), "the card shows the real size");
 
     let OpenFile::Opened { file: as_text } = fx.open_as("tool.bin", true) else {
@@ -493,6 +498,15 @@ async fn a_binary_file_gets_an_information_card_and_can_be_shown_as_read_only_te
         }
     );
     assert_eq!(std::fs::read(&path).unwrap(), bytes);
+
+    fx.put("control.txt", b"text\x01still UTF-8\n");
+    let control = text(&fx.opened("control.txt"));
+    assert_eq!(control.text, "text\x01still UTF-8\n");
+    assert_eq!(control.encoding, Some(TextEncoding::Utf8));
+    assert_eq!(
+        control.read_only, None,
+        "a non-NUL control byte is not binary"
+    );
 }
 
 #[tokio::test]
@@ -514,6 +528,102 @@ async fn an_image_is_previewed_from_its_bytes() {
         fx.opened("photo.jpg").content,
         FileContent::Image { ref mime, .. } if mime == "image/jpeg"
     ));
+}
+
+#[tokio::test]
+async fn an_image_header_cannot_be_overwritten_by_a_text_save() {
+    let fx = fx().await;
+    // 宿主按文件头识别图片，不验证图片体是否能解码；这两个头本身也都是合法 UTF-8。
+    for bytes in [b"GIF87a", b"GIF89a"] {
+        let path = fx.put("picture.gif", bytes);
+        let file = fx.opened("picture.gif");
+        assert!(matches!(
+            file.content,
+            FileContent::Image { ref mime, .. } if mime == "image/gif"
+        ));
+
+        assert_eq!(
+            fx.save(&file, "overwrite", LineEnding::Lf),
+            SaveOutcome::ReadOnly {
+                reason: ReadOnly::Binary
+            },
+            "a text save cannot overwrite a file classified as an image"
+        );
+        assert_eq!(std::fs::read(path).unwrap(), bytes);
+    }
+}
+
+#[tokio::test]
+async fn a_webp_preview_requires_the_complete_header_and_the_webp_marker() {
+    let fx = fx().await;
+    // 只证明宿主的文件头分类，不把一个只有头的文件当作 WebView 可解码图片的证据。
+    fx.put("header.webp", b"RIFF\x04\0\0\0WEBP");
+    fx.put("other.riff", b"RIFF\x04\0\0\0WAVE");
+    fx.put("short.riff", b"RIFF\x04\0\0\0WEB");
+
+    assert_eq!(
+        fx.opened("header.webp").content,
+        FileContent::Image {
+            mime: "image/webp".to_owned(),
+            data: "UklGRgQAAABXRUJQ".to_owned(),
+        },
+        "the complete 12-byte WebP header is recognized"
+    );
+    assert_eq!(
+        fx.opened("other.riff").content,
+        FileContent::Binary,
+        "a different RIFF container is not a WebP image"
+    );
+    assert_eq!(
+        fx.opened("short.riff").content,
+        FileContent::Binary,
+        "a partial WebP marker does not identify an image"
+    );
+}
+
+#[tokio::test]
+async fn image_previews_respect_the_text_request_and_the_byte_limit() {
+    let fx = fx().await;
+    let png = b"\x89PNG\r\n\x1a\n\0";
+    fx.put("picture.png", png);
+    let OpenFile::Opened { file } = fx.open_as("picture.png", true) else {
+        panic!("an image can be requested as read-only text");
+    };
+    assert_eq!(text(&file).read_only, Some(ReadOnly::Binary));
+    assert_eq!(text(&file).encoding, None);
+
+    let large = fx.put("large.png", png);
+    std::fs::OpenOptions::new()
+        .write(true)
+        .open(large)
+        .unwrap()
+        .set_len(20 * 1024 * 1024 + 1)
+        .unwrap();
+    let file = fx.opened("large.png");
+    assert_eq!(file.version.size, 20 * 1024 * 1024 + 1);
+    assert_eq!(
+        file.content,
+        FileContent::Binary,
+        "an image above the preview limit falls back to its binary information card"
+    );
+}
+
+#[tokio::test]
+async fn a_file_at_the_editing_byte_limit_remains_editable_and_can_be_saved() {
+    let fx = fx().await;
+    // 20 MiB，20,480 行，每行 1,023 字符：另外两个只读阈值均未触发。
+    let bytes = format!("{}\n", "a".repeat(1023)).repeat(20 * 1024);
+    let path = fx.put("at-limit.txt", bytes.as_bytes());
+
+    let file = fx.opened("at-limit.txt");
+    assert_eq!(file.version.size, 20 * 1024 * 1024);
+    assert_eq!(text(&file).read_only, None, "20 MiB is still editable");
+    assert_eq!(text(&file).encoding, Some(TextEncoding::Utf8));
+    assert_eq!(
+        saved(fx.save(&file, "edited\n", LineEnding::Lf)),
+        version(b"edited\n")
+    );
+    assert_eq!(std::fs::read(path).unwrap(), b"edited\n");
 }
 
 #[tokio::test]
@@ -576,6 +686,21 @@ async fn a_file_over_the_opening_limit_is_refused_without_being_read() {
             limit: 100 * 1024 * 1024
         }
     );
+}
+
+#[tokio::test]
+async fn a_file_at_the_opening_limit_is_still_opened() {
+    let fx = fx().await;
+    let path = fx.ws.join("at-limit.bin");
+    std::fs::File::create(path)
+        .unwrap()
+        .set_len(100 * 1024 * 1024)
+        .unwrap();
+
+    let file = fx.opened("at-limit.bin");
+
+    assert_eq!(file.version.size, 100 * 1024 * 1024);
+    assert_eq!(file.content, FileContent::Binary);
 }
 
 #[tokio::test]
@@ -911,6 +1036,28 @@ async fn save_as_creates_a_new_file_in_the_workspace_with_the_buffer_encoding_an
     assert_eq!(created.in_workspace.as_deref(), Some("drafts/copy.txt"));
     assert_eq!(created.version, version(&bytes));
     assert_eq!(text(&created).encoding, Some(TextEncoding::Utf8Bom));
+}
+
+#[tokio::test]
+async fn save_as_classifies_an_image_header_like_opening_the_written_file() {
+    let fx = fx().await;
+    let path = fx.ws.join("copy.txt");
+    let SaveAsOutcome::Saved { file } =
+        fx.save_as("copy.txt", "GIF89a", TextEncoding::Utf8, LineEnding::Lf)
+    else {
+        panic!("a new file inside the workspace is created");
+    };
+    assert_eq!(std::fs::read(&path).unwrap(), b"GIF89a");
+    assert_eq!(
+        file.content,
+        FileContent::Image {
+            mime: "image/gif".to_owned(),
+            data: "R0lGODlh".to_owned(),
+        },
+        "save as reports the image preview selected by the written bytes"
+    );
+    assert_eq!(file, fx.opened("copy.txt"));
+    assert_eq!(file.version, version(b"GIF89a"));
 }
 
 #[tokio::test]

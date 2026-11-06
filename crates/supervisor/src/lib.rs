@@ -67,6 +67,7 @@ mod tests {
             }
         );
         let unconfirmed = GroupStop::Unconfirmed {
+            forced: false,
             kind: std::io::ErrorKind::PermissionDenied,
             detail: "无法查看进程组成员".into(),
         };

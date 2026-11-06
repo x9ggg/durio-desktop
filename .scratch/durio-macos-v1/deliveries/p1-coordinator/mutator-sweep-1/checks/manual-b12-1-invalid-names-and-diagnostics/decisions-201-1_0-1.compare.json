@@ -1,0 +1,10 @@
+{
+  "baseline": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/manual-b12/baseline/receipt.json",
+  "mutant": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/manual-b12/decisions-201-1_0-1/receipt.json",
+  "changedInputs": [
+    "apps/desktop/src-tauri/src/store/verification/decisions.rs"
+  ],
+  "failureContains": [
+    "panicked at"
+  ]
+}

@@ -1,0 +1,13 @@
+diff --git a/apps/desktop/src-tauri/src/verification/repair.rs b/apps/desktop/src-tauri/src/verification/repair.rs
+index 77a7c826..47a15252 100644
+--- a/apps/desktop/src-tauri/src/verification/repair.rs
++++ b/apps/desktop/src-tauri/src/verification/repair.rs
+@@ -94,7 +94,7 @@ pub fn state(
+     let elapsed = started_at.map(|at| now - at);
+     let used = RepairBudget {
+         rounds: rounds.len() as u32,
+-        minutes: elapsed.map_or(0, |ms| u32::try_from(ms / MINUTE_MS).unwrap_or(0)),
++        minutes: elapsed.map_or(0, |ms| u32::try_from(ms / MINUTE_MS).unwrap_or(1)),
+         model_requests,
+     };
+     RepairState {

@@ -1,0 +1,1 @@
+{"verdict":"KILLED","out":"/Users/nineofour/.codex/worktrees/durio-p1-fix-50-sweep/Durio-desktop/.scratch/durio-macos-v1/deliveries/50-edit-and-save/checks/merge-sweep-fix-1/comparisons/mutant-webp-length.report.json","reason":"passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning"}

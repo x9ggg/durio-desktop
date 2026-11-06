@@ -10,6 +10,7 @@ mod gateway;
 mod host;
 mod model_service;
 mod model_settings;
+mod prices;
 mod project_files;
 mod redact;
 mod relay;
@@ -34,18 +35,19 @@ use durio_protocol::app::{
     AcceptChanges, AcceptOutcome, ApprovalAnswer, ApprovalDecision, AttemptRecords, BatchReview,
     BufferDraft, CheckFile, DiskState, EVENT_GATEWAY_STATUS, FileDiff, FileOperation,
     FileOperationOutcome, GateChoice, GateDecision, GatewayStatusUpdate, ListDirectory, ListFiles,
-    ModelServiceChange, ModelServiceChanged, ModelSettings, ModelSettingsView, OpenFile,
-    OpenWorkspace, RecoveredDraft, RegisterToolchain, RestoreChanges, RestoreOutcome,
-    RunAcceptance, RunControlAnswer, RunDetail, RunReadiness, RunSummary, SaveAs, SaveAsOutcome,
-    SaveFile, SaveModelSettings, SaveOutcome, SearchOutcome, SearchQuery, StartupReport,
-    StopAnswer, ToolCallRecords, ToolCandidate, ToolchainDiscovery, ToolchainView, TurnSubmission,
-    WatchState, Workspace, WorkspaceRules, WorkspaceView,
+    ModelServiceChange, ModelServiceChanged, ModelSettings, ModelSettingsView, NewExchangeRate,
+    NewPriceRule, OpenFile, OpenWorkspace, PriceBook, PriceBookAnswer, RecoveredDraft,
+    RegisterToolchain, RestoreChanges, RestoreOutcome, RunAcceptance, RunControlAnswer, RunDetail,
+    RunReadiness, RunSummary, SaveAs, SaveAsOutcome, SaveFile, SaveModelSettings, SaveOutcome,
+    SearchOutcome, SearchQuery, StartupReport, StopAnswer, ToolCallRecords, ToolCandidate,
+    ToolchainDiscovery, ToolchainView, TurnSubmission, WatchState, Workspace, WorkspaceRules,
+    WorkspaceView,
 };
 use durio_protocol::supervisor::TermSize;
 use durio_protocol::terminal::{StartTerminal, TerminalAnswer, TerminalOutput, TerminalView};
 use durio_protocol::verification::{
     AdjustOutcome, AdjustPlan, ConfirmRequirement, DecisionOutcome, EndWithGaps, ExtendRepair,
-    VerificationView,
+    TaskResults, VerificationView,
 };
 use host::{BlockedStartup, Host, Register};
 use model_service::ModelSources;
@@ -495,6 +497,34 @@ async fn verification_view(
     off_main(move || verification.view(&workspace_id)).await?
 }
 
+/// 当前 Workspace 全部 Task 按 Verification 的结果归类（票 75），供结果率使用。逐个重算判断要读文件系统。
+#[tauri::command]
+async fn task_results(host: State<'_, Host>, workspace_id: String) -> Result<TaskResults, String> {
+    let verification = host.verification.clone();
+    off_main(move || verification.task_results(&workspace_id)).await?
+}
+
+/// 票 75：用户维护的参考价格规则与汇率（全部版本）。
+#[tauri::command]
+fn price_book(host: State<'_, Host>) -> Result<PriceBook, String> {
+    host.prices.book()
+}
+
+/// 票 75：追加一条价格规则版本；旧版本不改写。
+#[tauri::command]
+fn save_price_rule(host: State<'_, Host>, rule: NewPriceRule) -> Result<PriceBookAnswer, String> {
+    host.prices.save_rule(&rule)
+}
+
+/// 票 75：追加一条汇率版本；不接外部汇率服务。
+#[tauri::command]
+fn save_exchange_rate(
+    host: State<'_, Host>,
+    rate: NewExchangeRate,
+) -> Result<PriceBookAnswer, String> {
+    host.prices.save_rate(&rate)
+}
+
 /// 调整计划中的一项，成为新版本（票 67）；不需要审批，也不改变任何授权。
 #[tauri::command]
 fn adjust_verification(
@@ -660,6 +690,10 @@ fn main() {
             tool_call_records,
             review_batches,
             verification_view,
+            task_results,
+            price_book,
+            save_price_rule,
+            save_exchange_rate,
             adjust_verification,
             end_with_gaps,
             confirm_requirement,

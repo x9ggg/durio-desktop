@@ -1,0 +1,30 @@
+{
+  "argv": [
+    "cargo",
+    "llvm-cov",
+    "--no-report",
+    "-p",
+    "durio-desktop",
+    "--",
+    "review::",
+    "--color",
+    "never"
+  ],
+  "parser": "cargo",
+  "phase": "green",
+  "inputs": [
+    "apps/desktop/src-tauri/src",
+    "apps/desktop/src/runView.ts",
+    "crates",
+    "packages/gateway/src",
+    "scripts/fake-upstream",
+    "Cargo.toml",
+    "Cargo.lock"
+  ],
+  "expectedTests": [
+    "review::tests::a_settled_batch_shows_what_was_created_modified_deleted_and_renamed_against_its_baseline",
+    "review::tests::a_batch_keeps_its_first_result"
+  ],
+  "timeoutMs": 600000,
+  "environment": "macOS arm64; synthetic tempfile AppDataArea / Workspace / execution cache only; built supervisor; no GUI/default app data or real credentials; CARGO_TARGET_DIR=<ticket worktree>/target; CARGO_LLVM_COV_TARGET_DIR=<ticket worktree>/target; current source llvm-cov (review then no-clean recovery)"
+}

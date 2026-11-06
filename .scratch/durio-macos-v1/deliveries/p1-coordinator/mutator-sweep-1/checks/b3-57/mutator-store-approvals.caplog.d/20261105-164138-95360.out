@@ -1,0 +1,41 @@
+
+running 663 tests
+............................i......i...............................i.i................. 87/663
+...............i..kill: 97530: No such process
+......kill: 97725: No such process
+.ikill: 97759: No such process
+..kill: 97987: No such process
+..kill: 97922: No such process
+............. 130/663
+host::tests::an_approval_still_pending_when_the_app_last_stopped_is_stale_after_a_restart --- FAILED
+.................................................................................i..... 218/663
+...............................................kill: 4625: No such process
+...............................i........ 305/663
+.......................................i............................i.................. 392/663
+................................ 424/663
+store::approvals::tests::approvals_still_pending_when_the_host_starts_again_are_stale_and_never_approved --- FAILED
+.....................................................ii................................ 512/663
+......................i................................................................ 599/663
+.................................i..............i...............
+failures:
+
+---- host::tests::an_approval_still_pending_when_the_app_last_stopped_is_stale_after_a_restart stdout ----
+[durio] 隔离自检：Failed { detail: "无法启动执行监督器 /Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/deps/durio-supervisor：No such file or directory (os error 2)" }
+[durio] 没能把上次待批的审批记为过时、结束遗留的暂停：Invalid column index: 1
+
+thread 'host::tests::an_approval_still_pending_when_the_app_last_stopped_is_stale_after_a_restart' (149592499) panicked at apps/desktop/src-tauri/src/host.rs:756:9:
+[ApprovalView { id: "01a1aadf-1fa0-71e2-90f9-0fd4c55a2993", run_id: "r", tool_call_id: "01a1aadf-1fa0-71e2-90f9-0fd3e043abf2", command: "cat ../outside/x", resources: [ApprovalResource { requested: "../outside", resolved: "/real/outside", action: Read }], purpose: "p", rule_version: 0, requested_at: 1793868111776, expires_at: 9223372036854775807, state: Pending }]
+
+---- store::approvals::tests::approvals_still_pending_when_the_host_starts_again_are_stale_and_never_approved stdout ----
+
+thread 'store::approvals::tests::approvals_still_pending_when_the_host_starts_again_are_stale_and_never_approved' (149629407) panicked at apps/desktop/src-tauri/src/store/approvals/tests.rs:335:66:
+called `Result::unwrap()` on an `Err` value: InvalidColumnIndex(1)
+
+
+failures:
+    host::tests::an_approval_still_pending_when_the_app_last_stopped_is_stale_after_a_restart
+    store::approvals::tests::approvals_still_pending_when_the_host_starts_again_are_stale_and_never_approved
+
+test result: FAILED. 646 passed; 2 failed; 15 ignored; 0 measured; 0 filtered out; finished in 75.21s
+
+error: test failed, to rerun pass `-p durio-desktop --bin durio-desktop`

@@ -1,0 +1,33 @@
+warning: unreachable pattern
+   --> apps/desktop/src-tauri/src/gateway.rs:599:9
+    |
+598 |         GroupStop::Collected { forced: true } => Collected::OnTerminate,
+    |         ------------------------------------- matches all the relevant values
+599 |         GroupStop::Collected { forced: true } => Collected::AfterKill,
+    |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ no value can reach this
+    |
+    = note: `#[warn(unreachable_patterns)]` (part of `#[warn(unused)]`) on by default
+
+error[E0004]: non-exhaustive patterns: `GroupStop::Collected { forced: false }` not covered
+   --> apps/desktop/src-tauri/src/gateway.rs:597:11
+    |
+597 |     match stopped {
+    |           ^^^^^^^ pattern `GroupStop::Collected { forced: false }` not covered
+    |
+note: `GroupStop` defined here
+   --> crates/platform/src/group.rs:26:1
+    |
+ 26 | pub enum GroupStop {
+    | ^^^^^^^^^^^^^^^^^^
+ 27 |     /// 组里已没有运行中的成员；`forced` 表示宽限期满后发过强制终止。
+ 28 |     Collected { forced: bool },
+    |     --------- not covered
+    = note: the matched value is of type `GroupStop`
+help: ensure that all possible cases are being handled by adding a match arm with a wildcard pattern or an explicit pattern as shown
+    |
+601 ~         GroupStop::Unconfirmed { kind, .. } => Collected::Unconfirmed(kind),
+602 ~         GroupStop::Collected { forced: false } => todo!(),
+    |
+
+For more information about this error, try `rustc --explain E0004`.
+error: could not compile `durio-desktop` (bin "durio-desktop" test) due to 1 previous error; 1 warning emitted

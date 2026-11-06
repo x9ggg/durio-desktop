@@ -7,6 +7,9 @@ import type {
   ItemJudgment,
   PlanItem,
   RepairState,
+  TaskOutcome,
+  TaskResult,
+  TaskResults,
   VerificationProblem,
   VerificationView,
   VerifyReport,
@@ -18,6 +21,7 @@ import {
   itemRows,
   planHeading,
   repairView,
+  resultRate,
   REPORT_NOTE,
   reportView,
   submitAdjust,
@@ -553,4 +557,60 @@ test('decisions are based on the plan version shown and need text; the host refu
     sent.map(([command]) => command),
     ['end_with_gaps', 'confirm_requirement', 'extend_repair'],
   );
+});
+
+// —— 票 75：Task 结果率 ——
+
+const task = (outcome: TaskOutcome, over: Partial<TaskResult> = {}): TaskResult => ({
+  taskId: `t-${outcome}`,
+  createdAt: Date.UTC(2026, 10, 1),
+  runCount: 1,
+  outcome,
+  planVersion: outcome === 'noPlan' ? null : 1,
+  endedWithGaps: false,
+  ...over,
+});
+
+const results = (tasks: TaskResult[]): TaskResults => ({
+  workspaceId: 'w1',
+  tasks,
+  judgedAt: Date.UTC(2026, 10, 6),
+});
+
+test('票 75: the result rate is passes over passes and failures, with its scope, numerator, denominator and gaps', () => {
+  const rate = resultRate(
+    results([
+      task('passed', { taskId: 'a', runCount: 3 }),
+      task('failed', { taskId: 'b', createdAt: Date.UTC(2026, 10, 3) }),
+      task('passed', { taskId: 'c' }),
+      task('unverified', { taskId: 'd', endedWithGaps: true }),
+      task('noPlan', { taskId: 'e' }),
+      task('inProgress', { taskId: 'f' }),
+    ]),
+  );
+  assert.equal(rate.heading, 'Task 结果率：2 / 3（67%）');
+  assert.equal(
+    rate.scope,
+    '对象：当前 Workspace 的 6 个 Task，每个 Task 计一次，不按 Run 数计 · 时间：受理于 2026-11-01T00:00:00.000Z 至 2026-11-03T00:00:00.000Z · 判断于 2026-11-06T00:00:00.000Z',
+  );
+  assert.equal(
+    rate.basis,
+    '分子：此刻 VerifyReport 通过的 Task；分母：通过或失败的 Task（Run 完成、HTTP 200 不计为通过）',
+  );
+  assert.deepEqual(rate.gaps, [
+    '未计入分母：1 个待验证、1 个缺 Verification、1 个未完成',
+    '1 个 Task 带缺口结束：仍按其结论归类，不计为通过',
+  ]);
+});
+
+test('票 75: with no task that has a verdict the rate says there is no usable result, never 0% or 100%', () => {
+  assert.equal(
+    resultRate(results([task('unverified'), task('inProgress')])).heading,
+    'Task 结果率：无可用结果（分母为 0）',
+  );
+  assert.equal(resultRate(results([])).heading, 'Task 结果率：无可用结果（分母为 0）');
+  assert.equal(resultRate(results([])).scope, '对象：当前 Workspace 还没有 Task');
+  assert.deepEqual(resultRate(results([task('failed')])).gaps, []);
+  assert.equal(resultRate(results([task('failed')])).heading, 'Task 结果率：0 / 1（0%）');
+  assert.equal(resultRate(null).heading, 'Task 结果率：尚未读取');
 });

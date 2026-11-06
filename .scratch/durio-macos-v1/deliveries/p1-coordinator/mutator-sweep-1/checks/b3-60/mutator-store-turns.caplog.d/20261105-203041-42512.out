@@ -1,0 +1,21 @@
+
+running 125 tests
+......i.............................................................ii................. 87/125
+.................... 107/125
+store::turns::tests::a_send_gate_decision_is_bound_to_the_one_turn_it_let_through --- FAILED
+.................
+failures:
+
+---- store::turns::tests::a_send_gate_decision_is_bound_to_the_one_turn_it_let_through stdout ----
+
+thread 'store::turns::tests::a_send_gate_decision_is_bound_to_the_one_turn_it_let_through' (196826988) panicked at apps/desktop/src-tauri/src/store/turns/tests.rs:394:58:
+called `Result::unwrap()` on an `Err` value: GateDecision
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    store::turns::tests::a_send_gate_decision_is_bound_to_the_one_turn_it_let_through
+
+test result: FAILED. 121 passed; 1 failed; 3 ignored; 0 measured; 538 filtered out; finished in 9.49s
+
+error: test failed, to rerun pass `-p durio-desktop --bin durio-desktop`

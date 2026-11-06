@@ -2758,3 +2758,91 @@ pub enum NotRegisteredReason {
     /// 核心库写入失败：登记保持原样。
     Store { detail: String },
 }
+
+// —— 票 75：参考价格规则与汇率（HITL Q1–Q3 采用 A）——
+
+/// 一条参考价格规则的一个版本：作用于「服务 + 实际 model ID + 协议」，来源为用户配置。单价为每百万 token 的十进制
+/// 字符串，按原样保存。只追加，旧版本不改写。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct PriceRule {
+    pub model_service: String,
+    pub model_id: String,
+    pub protocol: String,
+    /// 同一作用范围内的版本，从 1 开始。
+    pub version: u32,
+    pub currency: String,
+    pub input_per_mtok: String,
+    pub cached_input_per_mtok: String,
+    pub output_per_mtok: String,
+    #[ts(type = "number")]
+    pub effective_at: i64,
+    /// 用户附的依据说明；可为空。
+    pub note: String,
+    #[ts(type = "number")]
+    pub saved_at: i64,
+}
+
+/// 一条汇率的一个版本：1 单位原币种 = `rate` 单位目标币种。来源为用户录入，只追加。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct ExchangeRate {
+    pub from_currency: String,
+    pub to_currency: String,
+    /// 同一币种对内的版本，从 1 开始。
+    pub version: u32,
+    pub rate: String,
+    #[ts(type = "number")]
+    pub effective_at: i64,
+    pub note: String,
+    #[ts(type = "number")]
+    pub saved_at: i64,
+}
+
+/// 全部价格规则与汇率版本（按保存顺序）。
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct PriceBook {
+    pub rules: Vec<PriceRule>,
+    pub rates: Vec<ExchangeRate>,
+}
+
+/// 用户新增一条价格规则版本。`effective_at` 为 None 时从保存时刻生效。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct NewPriceRule {
+    pub model_service: String,
+    pub model_id: String,
+    pub protocol: String,
+    pub currency: String,
+    pub input_per_mtok: String,
+    pub cached_input_per_mtok: String,
+    pub output_per_mtok: String,
+    #[ts(type = "number | null")]
+    pub effective_at: Option<i64>,
+    pub note: String,
+}
+
+/// 用户新增一条汇率版本。`effective_at` 为 None 时从保存时刻适用。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct NewExchangeRate {
+    pub from_currency: String,
+    pub to_currency: String,
+    pub rate: String,
+    #[ts(type = "number | null")]
+    pub effective_at: Option<i64>,
+    pub note: String,
+}
+
+/// 保存价格规则或汇率的结果：已记下（交回此后的全部版本），或拒绝及原因。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(
+    tag = "kind",
+    rename_all = "camelCase",
+    rename_all_fields = "camelCase"
+)]
+pub enum PriceBookAnswer {
+    Saved { book: PriceBook },
+    Refused { reason: String },
+}

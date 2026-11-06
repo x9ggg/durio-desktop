@@ -1,0 +1,20 @@
+
+running 1 test
+test a_leader_still_exiting_when_its_group_is_empty_reports_its_real_exit ... FAILED
+
+failures:
+
+---- a_leader_still_exiting_when_its_group_is_empty_reports_its_real_exit stdout ----
+
+thread 'a_leader_still_exiting_when_its_group_is_empty_reports_its_real_exit' (450591334) panicked at crates/supervisor/tests/supervisor.rs:393:5:
+assertion `left == right` failed
+  left: Pending { running: [], detail: "无法查看进程组成员：Operation not permitted (os error 1)" }
+ right: Collected { forced: false }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    a_leader_still_exiting_when_its_group_is_empty_reports_its_real_exit
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 27 filtered out; finished in 0.52s
+

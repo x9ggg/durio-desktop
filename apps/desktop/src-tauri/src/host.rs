@@ -18,6 +18,7 @@ use crate::file_watch::FileWatch;
 use crate::gateway::{Gateway, GatewayLaunch};
 use crate::model_service::ModelSources;
 use crate::model_settings::ModelConfig;
+use crate::prices::Prices;
 use crate::project_files::ProjectFiles;
 use crate::restore::Restore;
 use crate::review::Review;
@@ -99,6 +100,8 @@ pub struct Host {
     pub restore: Arc<Restore>,
     /// Verification Plan 的查看与调整、检查证据与问题条目（票 67）。
     pub verification: Arc<Verification>,
+    /// 用户维护的参考价格规则与汇率（票 75）。
+    pub prices: Arc<Prices>,
     pub gateway_status: watch::Receiver<GatewayStatusUpdate>,
     /// 本实例拉起的 Gateway；退出时取出并收束。
     pub gateway: Mutex<Option<Gateway>>,
@@ -208,6 +211,7 @@ impl Host {
         let blobs = Arc::new(BlobStore::new(area.clone()));
         let review = Arc::new(Review::new(store.clone(), blobs.clone()));
         let verification = Arc::new(Verification::new(store.clone(), blobs.clone()));
+        let prices = Arc::new(Prices::new(store.clone()));
         let terminals = Terminals::new(TerminalDeps {
             store: store.clone(),
             supervisors: supervisors.clone(),
@@ -250,6 +254,7 @@ impl Host {
             model: model_config,
             review,
             verification,
+            prices,
             restore: Arc::new(Restore::new(
                 restore_parts.0,
                 restore_parts.1,

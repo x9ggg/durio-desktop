@@ -1,0 +1,42 @@
+
+running 3 tests
+test run_manager::tests::recovery::a_run_instance_keeps_its_writes_and_outcome_across_restarts ... FAILED
+test run_manager::tests::recovery::a_background_job_keeps_its_source_runs_writes_and_outcome_across_restarts ... FAILED
+test run_manager::tests::recovery::a_user_terminal_stays_pending_across_restarts_without_claiming_agent_writes ... ok
+
+failures:
+
+---- run_manager::tests::recovery::a_run_instance_keeps_its_writes_and_outcome_across_restarts stdout ----
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 54935 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway 进程组 54930 收束：OnTerminate
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 55791 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway 进程组 55792 收束：OnTerminate
+
+thread 'run_manager::tests::recovery::a_run_instance_keeps_its_writes_and_outcome_across_restarts' (457002511) panicked at apps/desktop/src-tauri/src/run_manager/tests/recovery.rs:609:13:
+assertion `left == right` failed: run, exited=false, restart 2: unresolved Run/job instances hold actual Workspace writes
+  left: false
+ right: true
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- run_manager::tests::recovery::a_background_job_keeps_its_source_runs_writes_and_outcome_across_restarts stdout ----
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 54933 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway 进程组 54932 收束：OnTerminate
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 55790 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway 进程组 55794 收束：OnTerminate
+
+thread 'run_manager::tests::recovery::a_background_job_keeps_its_source_runs_writes_and_outcome_across_restarts' (457002510) panicked at apps/desktop/src-tauri/src/run_manager/tests/recovery.rs:609:13:
+assertion `left == right` failed: job, exited=false, restart 2: unresolved Run/job instances hold actual Workspace writes
+  left: false
+ right: true
+
+
+failures:
+    run_manager::tests::recovery::a_background_job_keeps_its_source_runs_writes_and_outcome_across_restarts
+    run_manager::tests::recovery::a_run_instance_keeps_its_writes_and_outcome_across_restarts
+
+test result: FAILED. 1 passed; 2 failed; 0 ignored; 0 measured; 744 filtered out; finished in 2.21s
+

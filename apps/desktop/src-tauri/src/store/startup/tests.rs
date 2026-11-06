@@ -407,6 +407,82 @@ fn a_failed_migration_rolls_the_whole_upgrade_back_and_keeps_the_snapshot() {
     );
 }
 
+/// 72 的独立分支曾把恢复列作为 v33；规范顺序现在为 75/v33、72/v34。
+/// 只构造合成分叉库，经真实 CoreStore::open 拒绝重复列，不猜测／修复它的历史。
+#[test]
+fn a_ticket_72_version_33_fork_is_refused_without_changing_its_schema_or_records() {
+    let data = tempfile::tempdir().unwrap();
+    let price = MIGRATIONS
+        .iter()
+        .position(|sql| sql.contains("-- 票 75："))
+        .unwrap();
+    let recovery = MIGRATIONS
+        .iter()
+        .position(|sql| sql.contains("-- 票 72："))
+        .unwrap();
+    assert_eq!((price, recovery), (32, 33), "canonical 75/v33 then 72/v34");
+    p0_store(data.path(), price);
+    let path = data.path().join("core.db");
+    {
+        let conn = Connection::open(&path).unwrap();
+        conn.execute_batch(MIGRATIONS[recovery]).unwrap();
+        conn.pragma_update(None, "user_version", recovery).unwrap();
+        conn.execute_batch(
+            "CREATE TABLE fork_sentinel (value TEXT) STRICT;
+            INSERT INTO fork_sentinel VALUES ('synthetic-fork-kept');",
+        )
+        .unwrap();
+    }
+    let schema = |conn: &Connection| {
+        conn.prepare("SELECT name, sql FROM sqlite_schema WHERE sql IS NOT NULL ORDER BY name")
+            .unwrap()
+            .query_map([], |r| Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?)))
+            .unwrap()
+            .collect::<rusqlite::Result<Vec<_>>>()
+            .unwrap()
+    };
+    let before = schema(&read_only(&path));
+
+    let failed = CoreStore::open(area(data.path())).map(|(_, outcome)| outcome);
+
+    let Err(StoreStartup::MigrationFailed {
+        from,
+        to,
+        failed_version,
+        detail,
+        snapshot: Some(snapshot),
+        ..
+    }) = failed
+    else {
+        panic!("a conflicting v33 must fail with a pre-migration snapshot: {failed:?}");
+    };
+    assert_eq!((from, to, failed_version), (33, CURRENT, 34));
+    assert!(
+        detail.contains("duplicate column name: process_started"),
+        "{detail}"
+    );
+    let kept = read_only(&path);
+    assert_eq!(
+        schema(&kept),
+        before,
+        "the failed upgrade preserves the whole schema"
+    );
+    assert_eq!(user_version(&kept), 33);
+    assert_eq!(tool_call_state(&kept, "tc1"), "unknown");
+    let sentinel: String = kept
+        .query_row("SELECT value FROM fork_sentinel", [], |r| r.get(0))
+        .unwrap();
+    assert_eq!(sentinel, "synthetic-fork-kept");
+    let saved = read_only(Path::new(&snapshot.path));
+    assert_eq!(schema(&saved), before);
+    assert_eq!(user_version(&saved), 33);
+    assert_eq!(sha256(Path::new(&snapshot.path)), snapshot.sha256);
+    let saved_sentinel: String = saved
+        .query_row("SELECT value FROM fork_sentinel", [], |r| r.get(0))
+        .unwrap();
+    assert_eq!(saved_sentinel, sentinel);
+}
+
 #[test]
 fn a_snapshot_that_cannot_be_saved_stops_the_upgrade_before_it_starts() {
     use std::os::unix::fs::PermissionsExt;

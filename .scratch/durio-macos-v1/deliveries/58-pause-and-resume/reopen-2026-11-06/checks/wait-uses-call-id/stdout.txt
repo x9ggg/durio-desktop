@@ -1,0 +1,36 @@
+
+running 5 tests
+test run_manager::tests::pause::an_approval_given_while_paused_only_updates_the_approval_and_the_run_stays_paused ... FAILED
+test run_manager::tests::pause::pause_keys_reject_empty_and_overlong_values_but_accept_the_maximum_length ... ok
+test run_manager::tests::pause::pause_watchers_finish_when_the_boundary_is_recorded_or_the_pause_has_ended ... ok
+test run_manager::tests::pause::the_step_wait_is_ready_without_a_pause_pending_while_paused_and_ready_after_resume ... FAILED
+test store::pauses::tests::a_run_has_at_most_one_open_pause_and_its_end_closes_it ... ok
+
+failures:
+
+---- run_manager::tests::pause::an_approval_given_while_paused_only_updates_the_approval_and_the_run_stays_paused stdout ----
+[durio] gateway status: Connected { gateway_instance_id: "01a1addf-5796-77a8-aa0d-9eab33ebf1a3", pid: 3242, protocol_version: 11, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 3241 收束（Run 已结束，执行监督器已收束）：OnTerminate
+
+thread 'run_manager::tests::pause::an_approval_given_while_paused_only_updates_the_approval_and_the_run_stays_paused' (443067096) panicked at apps/desktop/src-tauri/src/run_manager/tests/pause.rs:386:5:
+assertion `left == right` failed: no write ownership is taken while paused
+  left: [ChangeBatchView { id: "01a1addf-5b41-767c-b74e-dc99e4cf2cad", seq: 1, workspace_id: "01a1addf-5a95-70b3-b765-e4b79ddbc75d", state: Open, opened_at: 1793918458689, ended_at: None, baseline: Some(BaselineView { checkpoint_id: "01a1addf-5b42-712c-af55-38d584b0274c", root_path: "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpNozmIu/ws", captured_at: 1793918458690, files: 0, directories: 0, symlinks: 0, bytes: 0, exclusions: [], gaps: [] }) }]
+ right: []
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- run_manager::tests::pause::the_step_wait_is_ready_without_a_pause_pending_while_paused_and_ready_after_resume stdout ----
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 6292 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway status: Connected { gateway_instance_id: "01a1addf-647f-74bc-9e6a-d1a5b2c84714", pid: 6293, protocol_version: 11, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+
+thread 'run_manager::tests::pause::the_step_wait_is_ready_without_a_pause_pending_while_paused_and_ready_after_resume' (443073614) panicked at apps/desktop/src-tauri/src/run_manager/tests/pause.rs:185:5:
+a paused step waits for its run, not its tool-call id
+
+
+failures:
+    run_manager::tests::pause::an_approval_given_while_paused_only_updates_the_approval_and_the_run_stays_paused
+    run_manager::tests::pause::the_step_wait_is_ready_without_a_pause_pending_while_paused_and_ready_after_resume
+
+test result: FAILED. 3 passed; 2 failed; 0 ignored; 0 measured; 698 filtered out; finished in 4.27s
+
