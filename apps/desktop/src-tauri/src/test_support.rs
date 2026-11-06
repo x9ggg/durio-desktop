@@ -167,6 +167,11 @@ impl FakeUpstream {
         }
     }
 
+    /// 仅供有限夹具观察正常 Drop 后的退出；不把 PID 交给额外清理入口。
+    pub fn owned_pid(&self) -> Option<u32> {
+        self._child.id()
+    }
+
     pub fn base_url(&self) -> String {
         format!("http://127.0.0.1:{}/v1", self.port)
     }

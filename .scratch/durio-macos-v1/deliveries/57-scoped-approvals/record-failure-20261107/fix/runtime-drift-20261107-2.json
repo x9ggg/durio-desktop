@@ -1,0 +1,12 @@
+{
+  "at": "2026-11-06T18:26:28.810509+00:00",
+  "changes": [
+    {
+      "path": "/Users/nineofour/.codex/worktrees/durio-p1-remaining/Durio-desktop/pnpm-lock.yaml",
+      "expected": "2a2d0ad9a0437af284a29e38c4162da8a8ee675237872f2dea49a2870da1b7e1",
+      "actual": "d36bcb57ae189d113ba6265ea2d4e255d3a32c2ac42c6250bbc3494303f9d5c6"
+    }
+  ],
+  "blockedBeforeCargo": true,
+  "receipt": "checks/stale-green-2/receipt.json"
+}

@@ -1,0 +1,105 @@
+{
+  "at": "2026-11-06T20:16:08.274499+00:00",
+  "decision": "SCOPED_PASS",
+  "freshLcovSha256": "ba53d76e51b2a641259d5f437b71c116621770f44224051fc6baa24a37190331",
+  "coverageAudit": "coverage-audit-20261107-1.json",
+  "sourceFrozenManifest": "frozen-green-source-1.json",
+  "scope": [
+    {
+      "name": "approve_access",
+      "namespace": "durio_desktop::run_manager::RunManager",
+      "complexity": 7,
+      "coverage": 90.9091,
+      "crap": 7.0368
+    },
+    {
+      "name": "ask_user",
+      "namespace": "durio_desktop::run_manager::RunManager",
+      "complexity": 2,
+      "coverage": 100.0,
+      "crap": 2.0
+    },
+    {
+      "name": "await_decision",
+      "namespace": "durio_desktop::run_manager::RunManager",
+      "complexity": 8,
+      "coverage": 89.7436,
+      "crap": 8.0691
+    },
+    {
+      "name": "not_started_for_gap",
+      "namespace": "durio_desktop::run_manager::RunManager",
+      "complexity": 1,
+      "coverage": 100.0,
+      "crap": 1.0
+    },
+    {
+      "name": "record_tool_end",
+      "namespace": "durio_desktop::run_manager::RunManager",
+      "complexity": 7,
+      "coverage": 84.6154,
+      "crap": 7.1784
+    },
+    {
+      "name": "test_account_home",
+      "namespace": "durio_desktop::supervisor::SupervisorHub",
+      "complexity": 1,
+      "coverage": 100.0,
+      "crap": 1.0
+    },
+    {
+      "name": "owned_pid",
+      "namespace": "durio_desktop::test_support::FakeUpstream",
+      "complexity": 1,
+      "coverage": 100.0,
+      "crap": 1.0
+    }
+  ],
+  "scopeAllCrapBelow10": true,
+  "dryerThreshold": 0.8,
+  "dryerScope": [
+    "run_manager.rs",
+    "supervisor.rs",
+    "test_support.rs",
+    "run_manager/tests/approval_record_failures.rs",
+    "run_manager/tests/approvals.rs"
+  ],
+  "dryerCandidates": 0,
+  "checks": [
+    {
+      "scope": "coverage-crapper-1",
+      "receiptSha256": "67a2f4f74ec65ca146724038b4b9df1592978cbd2d45df0db20295512361ffdb",
+      "process": {
+        "exitCode": 0,
+        "signal": null,
+        "timedOut": false,
+        "error": null
+      },
+      "inputsCount": 7
+    },
+    {
+      "scope": "coverage-dryer-1",
+      "receiptSha256": "00bb5fe5730a93e9337b74fb9214ea4a21a2ad4fcac3f4423089ff68da0fb75a",
+      "process": {
+        "exitCode": 0,
+        "signal": null,
+        "timedOut": false,
+        "error": null
+      },
+      "inputsCount": 7
+    }
+  ],
+  "toolEntrypoints": {
+    "crapper": {
+      "path": "/Users/nineofour/.local/bin/crapper",
+      "resolved": "/Users/nineofour/.local/share/uv/tools/crapper/bin/crapper",
+      "sha256": "e4612295bfde8e39a7f58deef4e2c509b0dcfc34ea3750a5ba59da61614cc536"
+    },
+    "dryer": {
+      "path": "/Users/nineofour/.local/bin/dryer",
+      "resolved": "/Users/nineofour/.local/share/uv/tools/dryer/bin/dryer",
+      "sha256": "2088dbb10415e4c5593b2c072a720016af35b9533cd7815dcacd345559067507"
+    }
+  },
+  "limit": "Seven finite approval failure/control scopes instrument host only. Unchanged functions in these large modules may remain uncovered and are not claimed to pass. No extra normal control is required for the seven changed-function CRAP gate; finite semantic mutator/a08-a09 remains pending a separately approved lease. No actual mutator/full/native/install was run."
+}

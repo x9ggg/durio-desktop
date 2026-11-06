@@ -1,0 +1,17 @@
+{
+  "gitBase": {
+    "head": "a6b1f45d0ac33e521cb16290d403ce41e1537602",
+    "branch": "codex/p1-fix-57-recording-failure"
+  },
+  "files": {
+    "apps/desktop/src-tauri/src/run_manager.rs": "b1fc5fd31376b881875338c90199eb8b15e0eb2f1552aab4c6ca216b35ac43f7",
+    "apps/desktop/src-tauri/src/run_manager/tests.rs": "462391e4f69ba6dc54528f34bb298b81980e635676db1916fc85cbbbd9b1df5f",
+    "apps/desktop/src-tauri/src/run_manager/tests/approvals.rs": "68756887fc51483c38c69ec1268ac8375680337b7aad993ea6fa211fa82cb107",
+    "apps/desktop/src-tauri/src/run_manager/tests/approval_record_failures.rs": "0c28af2cd09a7e894b234602fbd264266d74a8ce7789741b83bc608820106ccf",
+    "apps/desktop/src-tauri/src/supervisor.rs": "e36feb4ec2dbc4eaead03d1eb87382b40b2608c8da34e7c9dc07389dcc4b76a5",
+    "apps/desktop/src-tauri/src/test_support.rs": "c5203991509a9a1c8faa9915815357d7b88d5f0c04821a2748d0e30494930b71",
+    ".scratch/durio-macos-v1/deliveries/57-scoped-approvals/record-failure-20261107/fix/command.py": "2c0e77af0c0b346cbd9ee6f49293f1b3a44d18bd3528a5c5cf9d535bf79626c7"
+  },
+  "restOfInputs": "unchanged Git base a6b1f45d; exact full input hashes in both receipts",
+  "bothReceiptsMatch": true
+}

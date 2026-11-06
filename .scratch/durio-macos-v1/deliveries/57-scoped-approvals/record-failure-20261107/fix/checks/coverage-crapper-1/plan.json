@@ -1,0 +1,24 @@
+{
+  "argv": [
+    "/Users/nineofour/.local/bin/crapper",
+    "--root",
+    "/Users/nineofour/.codex/worktrees/durio-p1-fix-57-recording-failure/Durio-desktop",
+    "--use-existing-coverage",
+    "apps/desktop/src-tauri/src/run_manager.rs",
+    "apps/desktop/src-tauri/src/supervisor.rs",
+    "apps/desktop/src-tauri/src/test_support.rs"
+  ],
+  "parser": "command",
+  "phase": "check",
+  "inputs": [
+    "apps/desktop/src-tauri/src/run_manager.rs",
+    "apps/desktop/src-tauri/src/supervisor.rs",
+    "apps/desktop/src-tauri/src/test_support.rs",
+    "apps/desktop/src-tauri/Cargo.toml",
+    "Cargo.toml",
+    "target/coverage/rust/lcov.info",
+    ".scratch/durio-macos-v1/deliveries/57-scoped-approvals/record-failure-20261107/fix/checks/coverage-host-1/metadata.json"
+  ],
+  "timeoutMs": 2147483647,
+  "environment": "static analysis only; read fresh own host-only LCOV ba53d76e51b2a641259d5f437b71c116621770f44224051fc6baa24a37190331 via --use-existing-coverage; no tests/Rust/native/installation; assess only ticket57 five changed production functions and two cfg(test) seams; report existing functions honestly"
+}

@@ -1,0 +1,70 @@
+{
+  "schemaVersion": 1,
+  "root": "/Users/nineofour/.codex/worktrees/durio-p1-fix-57-recording-failure/Durio-desktop",
+  "git": {
+    "head": "017b0a5b1eb6da79bf5c81d1f42c77198632d477",
+    "branch": "codex/p1-fix-57-recording-failure"
+  },
+  "node": "v26.13.0",
+  "omittedEnvironment": [
+    "NODE_TEST_CONTEXT"
+  ],
+  "startedAt": "2026-11-06T21:17:06.126Z",
+  "finishedAt": "2026-11-06T21:17:06.299Z",
+  "plan": {
+    "argv": [
+      "/usr/bin/env",
+      "PNPM_CONFIG_VERIFY_DEPS_BEFORE_RUN=error",
+      "PATH=/Users/nineofour/.codex/worktrees/durio-p1-fix-57-recording-failure/Durio-desktop/apps/desktop/sidecars/node/bin:/Users/nineofour/.local/bin:/opt/homebrew/bin:/opt/homebrew/sbin:/usr/local/bin:/System/Cryptexes/App/usr/bin:/usr/bin:/bin:/usr/sbin:/sbin:/var/run/com.apple.security.cryptexd/codex.system/bootstrap/usr/local/bin:/var/run/com.apple.security.cryptexd/codex.system/bootstrap/usr/bin:/var/run/com.apple.security.cryptexd/codex.system/bootstrap/usr/appleinternal/bin:/pkg/env/global/bin:/Library/Apple/usr/bin:/opt/homebrew/bin:/Applications/ChatGPT.app/Contents/Resources/codex-cli/codex-path:/Users/nineofour/.codex/tmp/arg0-macos/codex-arg02hzIfb:/Users/nineofour/.cache/codex-runtimes/codex-primary-runtime/dependencies/bin/override:/Users/nineofour/.local/bin:/Users/nineofour/.opencode/bin:/Users/nineofour/.grok/bin:/opt/homebrew/sbin:/Users/nineofour/.cargo/bin:/Users/nineofour/.cache/codex-runtimes/codex-primary-runtime/dependencies/bin/fallback:/Applications/ChatGPT.app/Contents/Resources:/Applications/ChatGPT.app/Contents/Resources/codex-cli/CodexCLI.app/Contents/MacOS",
+      "/opt/homebrew/bin/pnpm",
+      "exec",
+      "node",
+      "--version"
+    ],
+    "parser": "command",
+    "phase": "check",
+    "timeoutMs": 2147483647,
+    "inputs": [
+      "package.json",
+      "pnpm-lock.yaml",
+      "pnpm-workspace.yaml",
+      "node_modules/.modules.yaml",
+      "node_modules/.pnpm/lock.yaml",
+      "node_modules/.pnpm-workspace-state-v1.json",
+      ".scratch/durio-macos-v1/deliveries/57-scoped-approvals/record-failure-20261107/fix/private-runtime-1/after-clone.json"
+    ],
+    "environment": "non-Rust package-manager private-tree readiness check only; Node26.13.0 fixed first in PATH, PNPM verifyDepsBeforeRun=error; exec node --version utility, no tests/full/install/default dev data/Provider/Keychain; all4 former INT root symlinks already private APFS dirs,607 internal links resolve privately"
+  },
+  "inputs": {
+    ".scratch/durio-macos-v1/deliveries/57-scoped-approvals/record-failure-20261107/fix/private-runtime-1/after-clone.json": "a1b73d8e5cfa660b100dbe0812842b58714ee55922e54aa7fb852df1270615be",
+    "node_modules/.modules.yaml": "408588d6246b0f92714dfba9858299dec6a1b79acadf880fbdfe50edacd585e0",
+    "node_modules/.pnpm-workspace-state-v1.json": "d37e799291bff3b7580e9c0cb4d895f50a9afb89b3c2937c299696bfff9ae373",
+    "node_modules/.pnpm/lock.yaml": "fcabef0b933c3e1958203d620ed35966a2eacf375c1878073c521337d5611383",
+    "package.json": "e848130ae604ed1250c533440f3dffc55ed1a315aa590aca77167d7d01548d05",
+    "pnpm-lock.yaml": "d36bcb57ae189d113ba6265ea2d4e255d3a32c2ac42c6250bbc3494303f9d5c6",
+    "pnpm-workspace.yaml": "db3807a16fa35ffa727ad171bebf96fe13f57d01550d78809ace0aec9e4bbe93"
+  },
+  "inputsAfter": {
+    ".scratch/durio-macos-v1/deliveries/57-scoped-approvals/record-failure-20261107/fix/private-runtime-1/after-clone.json": "a1b73d8e5cfa660b100dbe0812842b58714ee55922e54aa7fb852df1270615be",
+    "node_modules/.modules.yaml": "408588d6246b0f92714dfba9858299dec6a1b79acadf880fbdfe50edacd585e0",
+    "node_modules/.pnpm-workspace-state-v1.json": "d37e799291bff3b7580e9c0cb4d895f50a9afb89b3c2937c299696bfff9ae373",
+    "node_modules/.pnpm/lock.yaml": "fcabef0b933c3e1958203d620ed35966a2eacf375c1878073c521337d5611383",
+    "package.json": "e848130ae604ed1250c533440f3dffc55ed1a315aa590aca77167d7d01548d05",
+    "pnpm-lock.yaml": "d36bcb57ae189d113ba6265ea2d4e255d3a32c2ac42c6250bbc3494303f9d5c6",
+    "pnpm-workspace.yaml": "db3807a16fa35ffa727ad171bebf96fe13f57d01550d78809ace0aec9e4bbe93"
+  },
+  "snapshotError": null,
+  "process": {
+    "exitCode": 1,
+    "signal": null,
+    "timedOut": false,
+    "error": null
+  },
+  "verdict": "COMMAND_FAILED",
+  "tests": {},
+  "artifacts": {
+    "plan.json": "bce2dbf6a651cc2916c54a2292d4f726f0d2a25ff0eccbcc84fd2266b87d8bca",
+    "stdout.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "stderr.txt": "02af9d01ea9d434f109a68a8e6bc85f7dfd4e64d3e1aab2489bc94c0982db507"
+  }
+}

@@ -1,0 +1,48 @@
+{
+  "argv": [
+    "/usr/bin/python3",
+    "/Users/nineofour/.codex/worktrees/durio-p1-fix-57-recording-failure/Durio-desktop/.scratch/durio-macos-v1/deliveries/57-scoped-approvals/record-failure-20261107/fix/command.py",
+    "cargo",
+    "test",
+    "-p",
+    "durio-desktop",
+    "--bin",
+    "durio-desktop",
+    "--message-format=json",
+    "run_manager::tests::approvals::an_effective_access_read_failure_records_its_tool_as_not_started",
+    "--",
+    "--exact",
+    "--color",
+    "never",
+    "--test-threads=1",
+    "--show-output"
+  ],
+  "parser": "cargo",
+  "phase": "green",
+  "inputs": [
+    "apps/desktop/src-tauri/src",
+    "apps/desktop/src-tauri/Cargo.toml",
+    "apps/desktop/src-tauri/build.rs",
+    "apps/desktop/src-tauri/tauri.conf.json",
+    "apps/desktop/src-tauri/capabilities",
+    "apps/desktop/src-tauri/icons",
+    "crates",
+    "packages/gateway/src",
+    "packages/gateway/package.json",
+    "packages/protocol/src",
+    "packages/protocol/package.json",
+    "scripts/fake-upstream",
+    "Cargo.toml",
+    "Cargo.lock",
+    "pnpm-lock.yaml",
+    ".scratch/durio-macos-v1/deliveries/57-scoped-approvals/record-failure-20261107/fix/command.py",
+    ".scratch/durio-macos-v1/deliveries/57-scoped-approvals/record-failure-20261107/fix/runtime-manifest.json",
+    ".scratch/durio-macos-v1/deliveries/57-scoped-approvals/record-failure-20261107/fix/temporary-root.json",
+    ".scratch/durio-macos-v1/deliveries/57-scoped-approvals/record-failure-20261107/fix/runtime-manifest-20261107-3.json"
+  ],
+  "expectedTests": [
+    "run_manager::tests::approvals::an_effective_access_read_failure_records_its_tool_as_not_started"
+  ],
+  "timeoutMs": 2147483647,
+  "environment": "fix57 own source/worktree from a6b1f45d; own lock SHA2a2d0ad9 matches own HEAD; current source hashes captured per receipt; macOS arm64, fixed Node26.13.0/Pi1.4.0 current actual runtime manifest-20261107-3 (seven historical shim path rewrites retained, existing package bodies fixed, current jiti2.7.0 target measured); fixed Node directly runs the unchanged project evidence.mjs implementation without pnpm preflight; real Manager/Gateway/Pi→finite localhost HTTPS fake with current explicit in-memory CA authorization; private TMPDIR identity; fresh synthetic data/account home/Keychains; normal owned shutdown plus actual Gateway/Fake identity read-only exit checks; no extra PID/group cleanup/outer signals; no actual Provider/Keychain/default dev data/TCC/system trust/signing; exclusive coordinator Rust lease on normal warm73 target, CARGO_INCREMENTAL0/build_jobs2; no inherited supervisor override; timeout/intervention/missing resource proof INVALID"
+}

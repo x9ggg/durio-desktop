@@ -1,0 +1,30 @@
+# 57 记录失败修复日志
+
+- 2026-11-07：读取 implement-spec、tdd、ub-mode 与项目 tracker/domain/research/testing、现行主题 README、47/57 契约、ADR 0001。当前依据为 int `a6b1f45d0ac33e521cb16290d403ce41e1537602`；不改父规格、主题入口或 SYNC。
+- 从 clean int 建 sparse worktree 与独立分支 `codex/p1-fix-57-recording-failure`，保留其余完整 index；不复制 target。
+- 静态核对 `await_decision` 的两项原始 green/TEST_FAILED、冻结真实入口、source-map 与正常 OwnedChild 资源证明。旧记录未覆盖、未重命名或追认 RED。
+- 准备两个相同 FQN 的永久回归入口、临时 synthetic-account-home/Library/Keychains，以及仅此有限夹具禁用额外 PID 清理的测试选项。生产默认目录、Platform.user_home 与 OwnedChild 未改。
+- 链接 int 现有冻结 Node/dependencies；逐源核对 Node、Pi 两个 package.json 与 pnpm-lock 原字节全部匹配旧冻结 manifest。未安装或升级工具链。
+- Rust 窗口仍由 74 独占：此阶段未运行 cargo/rustc/rustfmt/full/hook/native/进程夹具，产品修复尚未开始。
+- 静态质量预检：crapper --no-coverage 仅记 CC，不冒充 CRAP；按独立职责拆分资源 proof，当前新增 helper CC ≤9，dryer 0.8 无候选。删去旧 helper 的空 Supervisor 结束字面结论，改为实际 Gateway/Fake 正 PID 与 ProcessIdentity 的只读退出观察，以及独立零命令监督器派发事实。
+- 准备可复核的私有短 TMPDIR 身份、精确命令包装器及 red/green/mutant 计划；包装器不枚举、不清理、不发送额外信号，运行时逐源核对固定依赖与临时根身份。计划尚未执行。
+- 协调者收窄首个 Rust 窗口：73 release 后只做最小缓存/实际 source 与 feature 绑定、两个 exact list、新 RED 与资源证明；完成立即释放给 74 正常 hook，再在静态窗口做产品修复。后续 GREEN/质量另排。
+- 首个独占 Rust 窗口：仅 desktop/protocol 源差异，保存 warm fingerprints 与旧 artifact hash 后精准 clean 两包（dry-run 71 files/356.7MiB）；Platform/Supervisor/外部依赖未 clean。两项 exact --list 均各命中 1 个目标，compiler-artifact 指向本树、desktop/protocol 实际 fresh=false 编译。两项 phase red 均自然 TEST_FAILED/exit101，NotStarted 同目标断言失败；实际 Gateway/Fake 身份已结束，独立零派发/副作用/在途/Terminal/额外清理与原始哈希核对均有效。release JSON 保存，交回 74。
+- 两项当前源 VALID_RED 归档并释放窗口后，最小产品修复只改 await_decision 两条错误出口；新增 not_started_for_gap 先 record_gap（派发锁失效先生效），再复用 not_started 保存已知未执行。审批原错误/真实 Pending 不改写，ToolCall 结果保存失败仍沿既有不可靠记录出口。尚未运行 GREEN；首次登记/读取与结果再次失败路径将按独立 RED 逐项补齐。
+- 额外失败路径已静态准备，尚未执行：request INSERT、effective SELECT、结果/gap 叠加失败。把后续请求数从 capture 内前置业务断言移至资源 proof 后的业务断言，保证后续有限变异可能产生的第二次本机 fake 请求不会掩盖真实状态失败；实际请求数始终打印并单独保存，正常 RED/GREEN 仍要求 1 次。
+- 结果记录失败用例同时要求现有 Run gap 接口保留“命令未执行”的已知事实（不伪造 raw ToolCall 终态），因此当前最小 helper 的 result-control 也预期 RED，而非提前称它是正向控制；gap-control 仍为直接正向控制。双写失败另捕捉原审批错误被后续结果错误覆盖的问题。尚未改变产品这些路径。
+- 实际流程问题：首轮 pnpm check:evidence 触发 pnpm12 自动 up-to-date 预检并重写共享 Pi 安装树 7 个 .bin shim 的路径；未显式运行 pnpm install，仍承担该自动写入后果。按 root 完整 2136 项冻结 manifest 核对：仅这 7 shim 变化，其余 2129 项（含 jiti 目标库源码）相同。旧 receipt/plan/4项manifest不覆盖；新建当前完整runtime绑定与漂移记录。后续固定 Node 直接执行同一 evidence.mjs，parser/判定实现不变，不再触发 pnpm 安装预检。
+- 第二窗口：stale/expiry 两项有效 GREEN；同次 compiler-artifact 本树 fresh=false → fresh=true、同 binary SHA e6b525c1。request/read/double-record/result-control 均新增有效 RED，gap-control PASS；每例真实来源、自然完成、独立 resource proof/原始产物/实际 artifact 均有效。冻结额外 RED 的6份源及当前 command/runtime。
+- 对应 RED 后最小扩展：approve_access 的首次 effective 读取失败、ask_user 的审批登记失败复用 not_started_for_gap；初始 gap 携带“命令未执行”的已知事实；record_tool_end 仅在 NotStarted 结果保存失败时把原 detail 与新写入错误一并保留，其他结局错误不改。未伪造 raw 审批/ToolCall写入成功，也未解除 gate/重试。
+- 额外修复后首次 GREEN 预检被阻止（stale-green-2/INCOMPLETE），尚未 Cargo/fixture：完整外部参考 manifest 内的绝对 int 锁因合法74资源提交4ff3d206而更新。保留原 manifest、INCOMPLETE、唯一漂移记录；root确认后另建 manifest-3，绑定本工作树仍与HEAD同字节的旧锁 SHA2a2d0ad9，不把新int锁硬塞进旧源。2156项实际运行时静态核对已通过，待下一独占Rust窗口，不重写历史。
+- 静态检查共享文件/服务工具入口：approve_access 同时服务当前文件步骤和 keep 操作；已有 step_of/finish_tool_step 与 hand_back/end_file_call 保留先前步骤事实并在 gap 后结束后续步骤。新 gap 措辞限定“本次命令未执行”，避免暗示较早已执行的步骤或既有服务从未运行；没有改这些共享状态接口。
+- 最终7项精确 GREEN 全部自然 PASS/同目标资源审计通过；普通同次 compiler-artifact 首次 fresh=false、本树源码/空feature/test=true，后续同一 binary SHA。七份 receipt 输入前后及相互完全一致，完整输入字节冻结到 sources/green-final；frozen-green-source-1.json 保存全部来源与适用边界。此窗口没有coverage/mutant/full/native。release-seven-green-3.json 保存无Rust/Supervisor/target handles，交回协调者。
+- 按root恢复请求完成静态预检：177当前/归档输入、8脚本SHA、runtime3的2156文件+4链接与私有临时根一致；coverage输出尚不存在。磁盘当时低于5GiB，因此未启动Cargo。root精确回收旧inactive缓存后明确授予独占coverage窗口，没有更改本树源/依赖/运行绑定。
+- coverage前再次确认free≥5GiB、无Rust/目标句柄、无RUSTFLAGS/DYLD/外部wrapper注入。33个local crate文件与最后51实际源逐SHA一致，保存420个fingerprint原件与旧exe哈希，不clean任何包；按原coverage-plan与72原字节wrapper仅插桩host测试harness，复用73正常目标与普通依赖。
+- 新7exact插桩范围全部自然PASS且独立资源审计有效。实际compiler-artifact为本树main/test=true/features=[]/fresh=false；立即冻结单一binary，测试在原目标路径运行，前后与冻结副本SHA一致为72f94e81。7新profraw导出profdata和LCOV（ba53d76e）；未复用旧profile。coverage-audit-20261107-1.json核对24raw、177基底输入、源码/脚本/runtime3/privateTMP，20:14:47Z的rust-release-coverage-host-1.json确认ps/目标句柄空并释放窗口。
+- 窗口释放后仅静态crapper --use-existing-coverage与dryer：本票5生产fn/2测试接缝CRAP均<10，最高await_decision8.0691（覆盖89.7436%）；dryer阈值0.8对相关3生产/2审批测试文件无候选。两项原evidence command/check共6raw及输入稳定性有效，checks/quality-scope-1.json保存范围与数值，不宣称未改大模块函数达标；当前无需为CRAP门槛追加正常控制，有限mutator/a08-a09仍待新窗口。未full/native/安装/改产品。
+- 后续仅静态准备实际CLI唯一helper位点：原evidence保存实际 `--scan` 输出1个2469行0→1，旧a08/a09原位点已经归并，分别补对应场景不变量，不计为两个独立自动位点。补齐6份case计划、两份比较计划、199输入/200 nested与tool-runtime2绑定，controller逐项核对同argv/input/env和实际worker/source/artifact来源；没有执行Cargo或mutator测试。
+- 读实际安装runner/workers确认它把timeout/任意非零都标killed且丢弃原因，保留真实工具局限。timeout contract2按原字节保存engine/runner/workers/cli及CPython subprocess/selectors六源与SHA/片段，绑定max2秒/factor100/无最大clamp、秒/ns单位与起止点。加入正常子wait观察实际controller退出/信号/完成sha与每scope process，以及完整CLI自然退出与单调下界排除式；任何公式不确定或标记/资源/raw缺失均INVALID，不增加kill/清理/测试场景。
+- root将下一有限batch协调门槛改为每次新build前4GiB（非用户要求），并要求避免包级clean；最终方案仅在保存当前host/executable/dep-info/fingerprints后失效匹配的普通test-host fingerprint hash，全部产物/库/profile保留，无cargo clean。当前一致入口为actual-mutator-sequence-2.json；所有旧未执行静态准备输入按实际SHA保留，未追认为RED/K。Rust仍已释放，待新租约，不合INT、不改产品、不重复7GREEN。
+- 实际有限CLI完成：2新PASS基线、2同目标自然业务失败、2恢复PASS与2独立K比较；1自动位点/2场景不变量，24raw/200输入/199源及资源/真实退出/计时门槛核验。21:06:39Z明确release；恢复host不等于baseline，protocol fresh=true沿worker同A6源码库，实际SHA/来源如实保存，不伪称重编或相同binary。
+- 非Rust收尾：保存6源码、完整index/patch后正常FF017b，无owned重叠与源码字节变化。4共享入口APFS私有化，全文件/链接前后已采集；PNPM error readiness首拒绝原件保留，私有offline/frozen/ignore-scripts安装后PASS，包代码零变化、27shim/3meta/2alias变化，INT来源全未变。8Codex按74cf40本地clone/hash与纯verify PASS，没有执行Codex。当前准备正常代码hook，未手工全量。

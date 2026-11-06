@@ -1,0 +1,29 @@
+{
+  "at": "2026-11-06T20:57:54.209978+00:00",
+  "state": "ONLY_PROTOCOL_LIB_FINGERPRINT_HASH_INVALIDATED",
+  "unlinked": "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/target/debug/.fingerprint/durio-protocol-b8346d533442dfe0/lib-durio_protocol",
+  "unlinkedPriorSha256": "928f787b9a351ce36a5c0975fbbf03a32cd3535d7963d93113e12cf4d36374af",
+  "librariesRetainedAndArchived": [
+    {
+      "path": "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/target/debug/deps/libdurio_protocol-b8346d533442dfe0.rlib",
+      "archive": "/Users/nineofour/.codex/worktrees/durio-p1-fix-57-recording-failure/Durio-desktop/.scratch/durio-macos-v1/deliveries/57-scoped-approvals/record-failure-20261107/fix/protocol-cache-preflight-1/debug/deps/libdurio_protocol-b8346d533442dfe0.rlib",
+      "sha256": "ffaec92b75e16279a47310723190f6e36eb5f95076ffa16729646d82800deb0f",
+      "bytes": 22075576,
+      "method": "APFS cp -c clone",
+      "archiveSha256": "ffaec92b75e16279a47310723190f6e36eb5f95076ffa16729646d82800deb0f"
+    },
+    {
+      "path": "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/target/debug/deps/libdurio_protocol-b8346d533442dfe0.rmeta",
+      "archive": "/Users/nineofour/.codex/worktrees/durio-p1-fix-57-recording-failure/Durio-desktop/.scratch/durio-macos-v1/deliveries/57-scoped-approvals/record-failure-20261107/fix/protocol-cache-preflight-1/debug/deps/libdurio_protocol-b8346d533442dfe0.rmeta",
+      "sha256": "e147f8c48697b4d94168bf0fb835b40886f7076109d30298d6bc357bb6542399",
+      "bytes": 15678514,
+      "method": "APFS cp -c clone",
+      "archiveSha256": "e147f8c48697b4d94168bf0fb835b40886f7076109d30298d6bc357bb6542399"
+    }
+  ],
+  "ownFrozenProtocolInputsVerified": 10,
+  "normalCargoRecompileStillPending": true,
+  "freeBytes": 5010046976,
+  "minimumBuildBytes": 4294967296,
+  "cargoInvoked": false
+}

@@ -8,6 +8,7 @@ use durio_protocol::app::{
 };
 use durio_protocol::control::AccessAction;
 
+use super::approval_record_failures::{self, Failure};
 use super::*;
 
 pub(super) const OUTSIDE_WRITE: &str = "durio-fake:outside-write";
@@ -601,4 +602,141 @@ async fn a_cancel_landing_just_before_an_approval_turns_it_stale_instead_of_appr
     not_started(&fx.only_tool(&run.id));
     assert_eq!((outside.written(), outside.ran()), (None, false));
     fx.shutdown().await;
+}
+
+async fn assert_unstarted_approval_failure(failure: Failure) {
+    let facts = approval_record_failures::run(failure).await;
+    let (_, marker, context) = failure.info();
+    assert!(facts.no_dispatch);
+    assert!(
+        facts
+            .detail
+            .run
+            .trace_gap
+            .as_deref()
+            .is_some_and(|gap| gap.contains(marker)),
+        "{context} belongs to its actual Run"
+    );
+    assert_eq!(
+        facts.requests, 1,
+        "a recording gap prevents later model requests"
+    );
+    let [tool] = &facts.persisted.tool_calls[..] else {
+        panic!("one finite tool call");
+    };
+    assert!(
+        matches!(tool.state, ToolCallState::NotStarted { .. }),
+        "{context} records the ToolCall as not started"
+    );
+    assert!(
+        tool.ended_at.is_some(),
+        "the known unstarted call has an end time"
+    );
+    let approval_count = usize::from(!matches!(failure, Failure::Request | Failure::Read));
+    assert_eq!(
+        facts.persisted.approvals.len(),
+        approval_count,
+        "only saved approval requests are claimed"
+    );
+    assert!(
+        facts
+            .persisted
+            .approvals
+            .iter()
+            .all(|a| a.state == ApprovalState::Pending),
+        "an approval outcome that failed to persist is not claimed as saved"
+    );
+    if matches!(failure, Failure::Gap) {
+        assert_eq!(
+            facts.persisted.run.trace_gap, None,
+            "no persisted gap is made up"
+        );
+        assert!(
+            facts
+                .detail
+                .run
+                .trace_gap
+                .as_deref()
+                .unwrap()
+                .contains("缺口本身未能写入核心库")
+        );
+    }
+    assert!(facts.changed.iter().any(|id| id == &facts.detail.run.id));
+}
+
+#[tokio::test]
+async fn measurement_a_stale_approval_record_failure_stops_its_own_run_without_dispatch() {
+    assert_unstarted_approval_failure(Failure::Stale).await;
+}
+
+#[tokio::test]
+async fn measurement_an_approval_expiry_record_failure_stops_its_own_run_without_dispatch() {
+    assert_unstarted_approval_failure(Failure::Expiry).await;
+}
+
+#[tokio::test]
+async fn an_approval_registration_failure_records_its_tool_as_not_started() {
+    assert_unstarted_approval_failure(Failure::Request).await;
+}
+
+#[tokio::test]
+async fn an_effective_access_read_failure_records_its_tool_as_not_started() {
+    assert_unstarted_approval_failure(Failure::Read).await;
+}
+
+#[tokio::test]
+async fn a_failed_gap_write_still_records_the_unstarted_approval_call() {
+    assert_unstarted_approval_failure(Failure::Gap).await;
+}
+
+async fn assert_unwritten_tool_result(failure: Failure) {
+    let facts = approval_record_failures::run(failure).await;
+    let (_, original, _) = failure.info();
+    assert!(facts.no_dispatch);
+    let gap = facts
+        .detail
+        .run
+        .trace_gap
+        .as_deref()
+        .expect("the owning Run shows recording is unreliable");
+    assert!(
+        gap.contains(original),
+        "original approval write failure remains visible after the gap itself also fails: {gap}"
+    );
+    assert_eq!(
+        facts.requests, 1,
+        "an unreliable result is not handed to Pi for another model request"
+    );
+    assert!(
+        gap.contains("命令未执行"),
+        "known non-execution remains visible when the ToolCall result cannot be recorded: {gap}"
+    );
+    let [tool] = &facts.persisted.tool_calls[..] else {
+        panic!("one finite tool call");
+    };
+    assert_eq!(
+        tool.state,
+        ToolCallState::Running,
+        "a ToolCall result that did not persist is not claimed as saved"
+    );
+    assert_eq!(tool.ended_at, None, "an unrecorded end time is not made up");
+    assert_eq!(facts.persisted.approvals[0].state, ApprovalState::Pending);
+    if matches!(failure, Failure::ToolAndGap) {
+        assert_eq!(facts.persisted.run.trace_gap, None);
+        assert!(
+            gap.contains("SYNTHETIC_UNSTARTED_RESULT_RECORD_FAILURE"),
+            "the result write failure also remains visible"
+        );
+    }
+}
+
+#[tokio::test]
+async fn a_failed_unstarted_result_write_does_not_claim_a_saved_result() {
+    assert_unwritten_tool_result(Failure::ToolResult).await;
+}
+
+#[tokio::test]
+async fn when_the_unstarted_result_and_gap_cannot_be_recorded_the_original_approval_failure_remains_visible()
+ {
+    assert_unwritten_tool_result(Failure::ToolAndGap).await;
 }

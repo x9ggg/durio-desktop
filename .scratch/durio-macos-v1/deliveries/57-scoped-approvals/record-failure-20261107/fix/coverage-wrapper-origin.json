@@ -1,0 +1,5 @@
+{
+  "source": "/Users/nineofour/.codex/worktrees/durio-p1-72-user-release/Durio-desktop/.scratch/durio-macos-v1/deliveries/72-crash-reconciliation/user-release-20261106-1/scripts/instrument-host-test.py",
+  "sha256": "f692380ce0a1bcb67c103c1c3490f4d7ec74542ee14634a670ef25de5db2e827",
+  "method": "unchanged 72 host-only wrapper: instrument only durio_desktop --test, ordinary dependencies remain uninstrumented; fresh 57 profiles required"
+}

@@ -1,0 +1,72 @@
+[
+  {
+    "scope": "stale",
+    "receipt": ".scratch/durio-macos-v1/deliveries/57-scoped-approvals/record-failure-20261107/fix/checks/stale-green-3/receipt.json",
+    "receiptSha256": "c559d5111d8789e5bb8fc3a4fbb9e2438563607fefcabcc273d80ae215b24309",
+    "verdict": "PASS",
+    "sourceStable": true,
+    "compilerArtifactSha256": "72e53a31bf85f8ec4ebc0bcd37df635faa5edeb41c0fc57f6322d5f78577c700",
+    "binarySha256": "cf39cf2f746cc441e47786fdb226ec4aaeed53963dcdc37f804b529113609ad6",
+    "auditPassed": true
+  },
+  {
+    "scope": "expiry",
+    "receipt": ".scratch/durio-macos-v1/deliveries/57-scoped-approvals/record-failure-20261107/fix/checks/expiry-green-2/receipt.json",
+    "receiptSha256": "662c59a6d4e9378fdf061b436809fb50aa112086fd7897a59c16d6e25eb55503",
+    "verdict": "PASS",
+    "sourceStable": true,
+    "compilerArtifactSha256": "e89104f8fddca3526a3bdaed1107718c6b0840ecba6895ae6d253051a750fac6",
+    "binarySha256": "cf39cf2f746cc441e47786fdb226ec4aaeed53963dcdc37f804b529113609ad6",
+    "auditPassed": true
+  },
+  {
+    "scope": "request",
+    "receipt": ".scratch/durio-macos-v1/deliveries/57-scoped-approvals/record-failure-20261107/fix/checks/request-green-1/receipt.json",
+    "receiptSha256": "d72c876dce0474b6f504d9fa501e3ba379a2425d00931ef383ad8c8beffc8a7d",
+    "verdict": "PASS",
+    "sourceStable": true,
+    "compilerArtifactSha256": "e89104f8fddca3526a3bdaed1107718c6b0840ecba6895ae6d253051a750fac6",
+    "binarySha256": "cf39cf2f746cc441e47786fdb226ec4aaeed53963dcdc37f804b529113609ad6",
+    "auditPassed": true
+  },
+  {
+    "scope": "read",
+    "receipt": ".scratch/durio-macos-v1/deliveries/57-scoped-approvals/record-failure-20261107/fix/checks/read-green-1/receipt.json",
+    "receiptSha256": "e74cd77dfdac52c9a4d1c4eacbae7f9c8ca27443c1494770c0fc1105b875159e",
+    "verdict": "PASS",
+    "sourceStable": true,
+    "compilerArtifactSha256": "e89104f8fddca3526a3bdaed1107718c6b0840ecba6895ae6d253051a750fac6",
+    "binarySha256": "cf39cf2f746cc441e47786fdb226ec4aaeed53963dcdc37f804b529113609ad6",
+    "auditPassed": true
+  },
+  {
+    "scope": "double-record",
+    "receipt": ".scratch/durio-macos-v1/deliveries/57-scoped-approvals/record-failure-20261107/fix/checks/double-record-green-1/receipt.json",
+    "receiptSha256": "8cb0af6931b4448dc60ae633f408ad3052fed8009f40a4cddcd362964488c01d",
+    "verdict": "PASS",
+    "sourceStable": true,
+    "compilerArtifactSha256": "e89104f8fddca3526a3bdaed1107718c6b0840ecba6895ae6d253051a750fac6",
+    "binarySha256": "cf39cf2f746cc441e47786fdb226ec4aaeed53963dcdc37f804b529113609ad6",
+    "auditPassed": true
+  },
+  {
+    "scope": "result-control",
+    "receipt": ".scratch/durio-macos-v1/deliveries/57-scoped-approvals/record-failure-20261107/fix/checks/result-control-green-1/receipt.json",
+    "receiptSha256": "eed1c3c6828ba50c7ecc61ac6a156357e7f1c75ec37ff4888a218ee34662cdc8",
+    "verdict": "PASS",
+    "sourceStable": true,
+    "compilerArtifactSha256": "e89104f8fddca3526a3bdaed1107718c6b0840ecba6895ae6d253051a750fac6",
+    "binarySha256": "cf39cf2f746cc441e47786fdb226ec4aaeed53963dcdc37f804b529113609ad6",
+    "auditPassed": true
+  },
+  {
+    "scope": "gap-control",
+    "receipt": ".scratch/durio-macos-v1/deliveries/57-scoped-approvals/record-failure-20261107/fix/checks/gap-control-green-2/receipt.json",
+    "receiptSha256": "70afd6b5ea86b49e2c0494a3921bf4979b26051821093b7734a3ee14ca5415fc",
+    "verdict": "PASS",
+    "sourceStable": true,
+    "compilerArtifactSha256": "e89104f8fddca3526a3bdaed1107718c6b0840ecba6895ae6d253051a750fac6",
+    "binarySha256": "cf39cf2f746cc441e47786fdb226ec4aaeed53963dcdc37f804b529113609ad6",
+    "auditPassed": true
+  }
+]

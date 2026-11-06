@@ -1,0 +1,189 @@
+{
+  "argv": [
+    "cargo",
+    "test",
+    "-p",
+    "durio-desktop",
+    "--bin",
+    "durio-desktop",
+    "--message-format=json",
+    "run_manager::tests::approvals::measurement_an_approval_expiry_record_failure_stops_its_own_run_without_dispatch",
+    "--",
+    "--list",
+    "--exact"
+  ],
+  "exitCode": 0,
+  "target": "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/target",
+  "sourceRoot": "/Users/nineofour/.codex/worktrees/durio-p1-fix-57-recording-failure/Durio-desktop",
+  "exactListMatches": 1,
+  "compilerArtifacts": [
+    {
+      "reason": "compiler-artifact",
+      "package_id": "path+file:///Users/nineofour/.codex/worktrees/durio-p1-fix-57-recording-failure/Durio-desktop/crates/protocol#durio-protocol@0.1.0",
+      "manifest_path": "/Users/nineofour/.codex/worktrees/durio-p1-fix-57-recording-failure/Durio-desktop/crates/protocol/Cargo.toml",
+      "target": {
+        "kind": [
+          "lib"
+        ],
+        "crate_types": [
+          "lib"
+        ],
+        "name": "durio_protocol",
+        "src_path": "/Users/nineofour/.codex/worktrees/durio-p1-fix-57-recording-failure/Durio-desktop/crates/protocol/src/lib.rs",
+        "edition": "2024",
+        "doc": true,
+        "doctest": true,
+        "test": true
+      },
+      "profile": {
+        "opt_level": "0",
+        "debuginfo": 2,
+        "debug_assertions": true,
+        "overflow_checks": true,
+        "test": false
+      },
+      "features": [],
+      "filenames": [
+        "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/target/debug/deps/libdurio_protocol-b8346d533442dfe0.rlib",
+        "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/target/debug/deps/libdurio_protocol-b8346d533442dfe0.rmeta"
+      ],
+      "executable": null,
+      "fresh": true,
+      "executableSha256": null
+    },
+    {
+      "reason": "compiler-artifact",
+      "package_id": "path+file:///Users/nineofour/.codex/worktrees/durio-p1-fix-57-recording-failure/Durio-desktop/apps/desktop/src-tauri#durio-desktop@0.1.0",
+      "manifest_path": "/Users/nineofour/.codex/worktrees/durio-p1-fix-57-recording-failure/Durio-desktop/apps/desktop/src-tauri/Cargo.toml",
+      "target": {
+        "kind": [
+          "custom-build"
+        ],
+        "crate_types": [
+          "bin"
+        ],
+        "name": "build-script-build",
+        "src_path": "/Users/nineofour/.codex/worktrees/durio-p1-fix-57-recording-failure/Durio-desktop/apps/desktop/src-tauri/build.rs",
+        "edition": "2024",
+        "doc": false,
+        "doctest": false,
+        "test": false
+      },
+      "profile": {
+        "opt_level": "0",
+        "debuginfo": 0,
+        "debug_assertions": true,
+        "overflow_checks": true,
+        "test": false
+      },
+      "features": [],
+      "filenames": [
+        "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/target/debug/build/durio-desktop-0e216f1798488595/build-script-build"
+      ],
+      "executable": null,
+      "fresh": true,
+      "executableSha256": null
+    },
+    {
+      "reason": "compiler-artifact",
+      "package_id": "path+file:///Users/nineofour/.codex/worktrees/durio-p1-fix-57-recording-failure/Durio-desktop/crates/platform#durio-platform@0.1.0",
+      "manifest_path": "/Users/nineofour/.codex/worktrees/durio-p1-fix-57-recording-failure/Durio-desktop/crates/platform/Cargo.toml",
+      "target": {
+        "kind": [
+          "lib"
+        ],
+        "crate_types": [
+          "lib"
+        ],
+        "name": "durio_platform",
+        "src_path": "/Users/nineofour/.codex/worktrees/durio-p1-fix-57-recording-failure/Durio-desktop/crates/platform/src/lib.rs",
+        "edition": "2024",
+        "doc": true,
+        "doctest": true,
+        "test": true
+      },
+      "profile": {
+        "opt_level": "0",
+        "debuginfo": 2,
+        "debug_assertions": true,
+        "overflow_checks": true,
+        "test": false
+      },
+      "features": [],
+      "filenames": [
+        "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/target/debug/deps/libdurio_platform-daea8890e98c71ca.rlib",
+        "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/target/debug/deps/libdurio_platform-daea8890e98c71ca.rmeta"
+      ],
+      "executable": null,
+      "fresh": true,
+      "executableSha256": null
+    },
+    {
+      "reason": "compiler-artifact",
+      "package_id": "path+file:///Users/nineofour/.codex/worktrees/durio-p1-fix-57-recording-failure/Durio-desktop/crates/supervisor#durio-supervisor@0.1.0",
+      "manifest_path": "/Users/nineofour/.codex/worktrees/durio-p1-fix-57-recording-failure/Durio-desktop/crates/supervisor/Cargo.toml",
+      "target": {
+        "kind": [
+          "lib"
+        ],
+        "crate_types": [
+          "lib"
+        ],
+        "name": "durio_supervisor",
+        "src_path": "/Users/nineofour/.codex/worktrees/durio-p1-fix-57-recording-failure/Durio-desktop/crates/supervisor/src/lib.rs",
+        "edition": "2024",
+        "doc": true,
+        "doctest": true,
+        "test": true
+      },
+      "profile": {
+        "opt_level": "0",
+        "debuginfo": 2,
+        "debug_assertions": true,
+        "overflow_checks": true,
+        "test": false
+      },
+      "features": [],
+      "filenames": [
+        "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/target/debug/deps/libdurio_supervisor-abc335e55fc214b3.rlib",
+        "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/target/debug/deps/libdurio_supervisor-abc335e55fc214b3.rmeta"
+      ],
+      "executable": null,
+      "fresh": true,
+      "executableSha256": null
+    },
+    {
+      "reason": "compiler-artifact",
+      "package_id": "path+file:///Users/nineofour/.codex/worktrees/durio-p1-fix-57-recording-failure/Durio-desktop/apps/desktop/src-tauri#durio-desktop@0.1.0",
+      "manifest_path": "/Users/nineofour/.codex/worktrees/durio-p1-fix-57-recording-failure/Durio-desktop/apps/desktop/src-tauri/Cargo.toml",
+      "target": {
+        "kind": [
+          "bin"
+        ],
+        "crate_types": [
+          "bin"
+        ],
+        "name": "durio-desktop",
+        "src_path": "/Users/nineofour/.codex/worktrees/durio-p1-fix-57-recording-failure/Durio-desktop/apps/desktop/src-tauri/src/main.rs",
+        "edition": "2024",
+        "doc": true,
+        "doctest": false,
+        "test": true
+      },
+      "profile": {
+        "opt_level": "0",
+        "debuginfo": 2,
+        "debug_assertions": true,
+        "overflow_checks": true,
+        "test": true
+      },
+      "features": [],
+      "filenames": [
+        "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/target/debug/deps/durio_desktop-3dc79e5bfb07947a"
+      ],
+      "executable": "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/target/debug/deps/durio_desktop-3dc79e5bfb07947a",
+      "fresh": true,
+      "executableSha256": "a6e7332f34f660ce1b8b1d71dc9daa14c980b3201ca7a58217bb000c48ee83ff"
+    }
+  ]
+}

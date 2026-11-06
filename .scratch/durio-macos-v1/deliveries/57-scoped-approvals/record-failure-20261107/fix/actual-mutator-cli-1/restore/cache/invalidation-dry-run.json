@@ -1,0 +1,10 @@
+{
+  "wouldUnlink": [
+    {
+      "path": "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/target/debug/.fingerprint/durio-desktop-3dc79e5bfb07947a/test-bin-durio-desktop",
+      "sha256": "6f9847ffc2d161bf1f0a7d655d27c3c609dc9d196974cade4a1893659d65ef4d",
+      "bytes": 16
+    }
+  ],
+  "preserves": "all executable/dep-info/JSON/object/library/profile/build-script files; no cargo clean"
+}

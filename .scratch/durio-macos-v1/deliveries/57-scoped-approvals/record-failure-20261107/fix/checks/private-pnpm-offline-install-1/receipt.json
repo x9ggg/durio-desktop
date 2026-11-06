@@ -1,0 +1,77 @@
+{
+  "schemaVersion": 1,
+  "root": "/Users/nineofour/.codex/worktrees/durio-p1-fix-57-recording-failure/Durio-desktop",
+  "git": {
+    "head": "017b0a5b1eb6da79bf5c81d1f42c77198632d477",
+    "branch": "codex/p1-fix-57-recording-failure"
+  },
+  "node": "v26.13.0",
+  "omittedEnvironment": [
+    "NODE_TEST_CONTEXT"
+  ],
+  "startedAt": "2026-11-06T21:19:29.766Z",
+  "finishedAt": "2026-11-06T21:19:29.988Z",
+  "plan": {
+    "argv": [
+      "/usr/bin/env",
+      "PNPM_CONFIG_VERIFY_DEPS_BEFORE_RUN=error",
+      "PATH=/Users/nineofour/.codex/worktrees/durio-p1-fix-57-recording-failure/Durio-desktop/apps/desktop/sidecars/node/bin:/Users/nineofour/.local/bin:/opt/homebrew/bin:/opt/homebrew/sbin:/usr/local/bin:/System/Cryptexes/App/usr/bin:/usr/bin:/bin:/usr/sbin:/sbin:/var/run/com.apple.security.cryptexd/codex.system/bootstrap/usr/local/bin:/var/run/com.apple.security.cryptexd/codex.system/bootstrap/usr/bin:/var/run/com.apple.security.cryptexd/codex.system/bootstrap/usr/appleinternal/bin:/pkg/env/global/bin:/Library/Apple/usr/bin:/opt/homebrew/bin:/Applications/ChatGPT.app/Contents/Resources/codex-cli/codex-path:/Users/nineofour/.codex/tmp/arg0-macos/codex-arg02hzIfb:/Users/nineofour/.cache/codex-runtimes/codex-primary-runtime/dependencies/bin/override:/Users/nineofour/.local/bin:/Users/nineofour/.opencode/bin:/Users/nineofour/.grok/bin:/opt/homebrew/sbin:/Users/nineofour/.cargo/bin:/Users/nineofour/.cache/codex-runtimes/codex-primary-runtime/dependencies/bin/fallback:/Applications/ChatGPT.app/Contents/Resources:/Applications/ChatGPT.app/Contents/Resources/codex-cli/CodexCLI.app/Contents/MacOS",
+      "/opt/homebrew/bin/pnpm",
+      "install",
+      "--offline",
+      "--frozen-lockfile",
+      "--ignore-scripts",
+      "--package-import-method=clone-or-copy",
+      "--virtual-store-dir",
+      "/Users/nineofour/.codex/worktrees/durio-p1-fix-57-recording-failure/Durio-desktop/node_modules/.pnpm"
+    ],
+    "parser": "command",
+    "phase": "check",
+    "inputs": [
+      "package.json",
+      "apps/desktop/package.json",
+      "packages/gateway/package.json",
+      "packages/protocol/package.json",
+      "pnpm-lock.yaml",
+      "pnpm-workspace.yaml",
+      ".scratch/durio-macos-v1/deliveries/57-scoped-approvals/record-failure-20261107/fix/private-runtime-1/before.json",
+      ".scratch/durio-macos-v1/deliveries/57-scoped-approvals/record-failure-20261107/fix/private-runtime-1/after-clone.json"
+    ],
+    "timeoutMs": 2147483647,
+    "environment": "only own private APFS node_modules/workspace runtime after fixedNode26.13.0 and preserved ERR_PNPM_VERIFY_DEPS_BEFORE_RUN; error setting retained, explicit offline/frozen-lockfile/ignore-scripts/clone-or-copy, explicit own virtual store; no shared INT writes/host toolchain replacement/Rust/full/test/Provider/Keychain/default dev data; metadata/shims expected to change and full pre/post file/link inventory retained"
+  },
+  "inputs": {
+    ".scratch/durio-macos-v1/deliveries/57-scoped-approvals/record-failure-20261107/fix/private-runtime-1/after-clone.json": "a1b73d8e5cfa660b100dbe0812842b58714ee55922e54aa7fb852df1270615be",
+    ".scratch/durio-macos-v1/deliveries/57-scoped-approvals/record-failure-20261107/fix/private-runtime-1/before.json": "a4b9a8b788a814d3b06dfe2c2ed1530ee42a03cdb74c40e34ba4142099a7de97",
+    "apps/desktop/package.json": "514658a2a28da7849d13be53c51ed1cf6bada5ddb52ca59623ca1f66dd1e55c4",
+    "package.json": "e848130ae604ed1250c533440f3dffc55ed1a315aa590aca77167d7d01548d05",
+    "packages/gateway/package.json": "f41ee72b3ae520b4740352dcafd937d4d708e7fbbc31850db3cdcde6f41fe62c",
+    "packages/protocol/package.json": "b89d8aa9f2df52a2d84216bb2777c4bdd989162d6136ad8e47daaab426cf1caa",
+    "pnpm-lock.yaml": "d36bcb57ae189d113ba6265ea2d4e255d3a32c2ac42c6250bbc3494303f9d5c6",
+    "pnpm-workspace.yaml": "db3807a16fa35ffa727ad171bebf96fe13f57d01550d78809ace0aec9e4bbe93"
+  },
+  "inputsAfter": {
+    ".scratch/durio-macos-v1/deliveries/57-scoped-approvals/record-failure-20261107/fix/private-runtime-1/after-clone.json": "a1b73d8e5cfa660b100dbe0812842b58714ee55922e54aa7fb852df1270615be",
+    ".scratch/durio-macos-v1/deliveries/57-scoped-approvals/record-failure-20261107/fix/private-runtime-1/before.json": "a4b9a8b788a814d3b06dfe2c2ed1530ee42a03cdb74c40e34ba4142099a7de97",
+    "apps/desktop/package.json": "514658a2a28da7849d13be53c51ed1cf6bada5ddb52ca59623ca1f66dd1e55c4",
+    "package.json": "e848130ae604ed1250c533440f3dffc55ed1a315aa590aca77167d7d01548d05",
+    "packages/gateway/package.json": "f41ee72b3ae520b4740352dcafd937d4d708e7fbbc31850db3cdcde6f41fe62c",
+    "packages/protocol/package.json": "b89d8aa9f2df52a2d84216bb2777c4bdd989162d6136ad8e47daaab426cf1caa",
+    "pnpm-lock.yaml": "d36bcb57ae189d113ba6265ea2d4e255d3a32c2ac42c6250bbc3494303f9d5c6",
+    "pnpm-workspace.yaml": "db3807a16fa35ffa727ad171bebf96fe13f57d01550d78809ace0aec9e4bbe93"
+  },
+  "snapshotError": null,
+  "process": {
+    "exitCode": 0,
+    "signal": null,
+    "timedOut": false,
+    "error": null
+  },
+  "verdict": "PASS",
+  "tests": {},
+  "artifacts": {
+    "plan.json": "de358196da8c0aae2fa97ce9788d1b3b54852b6e5fec94b2b9217dae895e50b4",
+    "stdout.txt": "bddbbd6a21f4f195df069100d3b562d1373f79c828c422b57c67ad00eabd4024",
+    "stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  }
+}

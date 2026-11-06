@@ -1,0 +1,51 @@
+{
+  "decision": "PASS",
+  "checks": {
+    "artifact_bytes_match": true,
+    "stable_inputs": true,
+    "one_exact_target": true,
+    "natural_exit": true,
+    "receipt_verdict": true,
+    "natural_exit_code": true,
+    "actual_terminal_run": true,
+    "actual_owned_identities": true,
+    "actual_owned_exits": true,
+    "one_final_persistent_run": true,
+    "independent_zero_dispatch": true,
+    "no_inflight_attempts": true,
+    "request_count_saved": true,
+    "finite_requests": true,
+    "proof_complete": true,
+    "no_invalid": true
+  },
+  "receipt_sha256": "429d8bb1edb97c125a939476dff11affb96f47c2034cc34346545fca8315c5cb",
+  "git": {
+    "head": "a6b1f45d0ac33e521cb16290d403ce41e1537602",
+    "branch": "codex/p1-fix-57-recording-failure"
+  },
+  "test": "run_manager::tests::approvals::an_effective_access_read_failure_records_its_tool_as_not_started",
+  "raw_tool_state": {
+    "state": "notStarted",
+    "detail": "读取有效授权失败：no such table: workspace_rule；本次命令未执行；记录不可靠，Run 已停止"
+  },
+  "actual_request_counts": [
+    "1"
+  ],
+  "owned_registrations": {
+    "Gateway": [
+      9837,
+      1793996008940967
+    ],
+    "FakeUpstream": [
+      9765,
+      1793996008878541
+    ]
+  },
+  "owned_exits": {
+    "Gateway": true,
+    "FakeUpstream": true
+  },
+  "complete": [
+    "after_fx_shutdown=true all_runs_terminal=true no_inflight_attempts=true no_terminals=true commands_allowlisted=true tool_states_observed=true dispatched_tool_count=0 no_command_supervisor_dispatched=true no_dispatch_snapshot=Some(true) owned_process_exits=[\"role=Gateway identity=ProcessIdentity { pid: 9837, started_micros: 1793996008940967 } not_live=true\", \"role=FakeUpstream identity=ProcessIdentity { pid: 9765, started_micros: 1793996008878541 } not_live=true\"] scenario=Read registered_before=[] registered_after=[] extra_pid_cleanup=false"
+  ]
+}

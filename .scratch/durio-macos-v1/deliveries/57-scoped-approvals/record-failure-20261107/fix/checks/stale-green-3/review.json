@@ -1,0 +1,51 @@
+{
+  "decision": "PASS",
+  "checks": {
+    "artifact_bytes_match": true,
+    "stable_inputs": true,
+    "one_exact_target": true,
+    "natural_exit": true,
+    "receipt_verdict": true,
+    "natural_exit_code": true,
+    "actual_terminal_run": true,
+    "actual_owned_identities": true,
+    "actual_owned_exits": true,
+    "one_final_persistent_run": true,
+    "independent_zero_dispatch": true,
+    "no_inflight_attempts": true,
+    "request_count_saved": true,
+    "finite_requests": true,
+    "proof_complete": true,
+    "no_invalid": true
+  },
+  "receipt_sha256": "c559d5111d8789e5bb8fc3a4fbb9e2438563607fefcabcc273d80ae215b24309",
+  "git": {
+    "head": "a6b1f45d0ac33e521cb16290d403ce41e1537602",
+    "branch": "codex/p1-fix-57-recording-failure"
+  },
+  "test": "run_manager::tests::approvals::measurement_a_stale_approval_record_failure_stops_its_own_run_without_dispatch",
+  "raw_tool_state": {
+    "state": "notStarted",
+    "detail": "审批记录读写失败：SYNTHETIC_APPROVAL_STALE_RECORD_FAILURE；本次命令未执行；记录不可靠，Run 已停止"
+  },
+  "actual_request_counts": [
+    "1"
+  ],
+  "owned_registrations": {
+    "Gateway": [
+      53597,
+      1793991383771129
+    ],
+    "FakeUpstream": [
+      53506,
+      1793991383694001
+    ]
+  },
+  "owned_exits": {
+    "Gateway": true,
+    "FakeUpstream": true
+  },
+  "complete": [
+    "after_fx_shutdown=true all_runs_terminal=true no_inflight_attempts=true no_terminals=true commands_allowlisted=true tool_states_observed=true dispatched_tool_count=0 no_command_supervisor_dispatched=true no_dispatch_snapshot=Some(true) owned_process_exits=[\"role=Gateway identity=ProcessIdentity { pid: 53597, started_micros: 1793991383771129 } not_live=true\", \"role=FakeUpstream identity=ProcessIdentity { pid: 53506, started_micros: 1793991383694001 } not_live=true\"] scenario=Stale registered_before=[] registered_after=[] extra_pid_cleanup=false"
+  ]
+}

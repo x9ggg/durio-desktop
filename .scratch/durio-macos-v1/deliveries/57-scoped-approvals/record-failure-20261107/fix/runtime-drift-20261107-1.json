@@ -1,0 +1,41 @@
+{
+  "reference": "/Users/nineofour/.codex/worktrees/durio-p1-61-f1-measurement/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-f1-current/execution-root-1/runtime-drift.json",
+  "actual": [
+    {
+      "path": "/Users/nineofour/.codex/worktrees/durio-p1-remaining/Durio-desktop/node_modules/.pnpm/@earendil-works+pi-coding-agent@1.4.0_@aws-sdk+credential-provider-node@3.972.92_@smithy+signature-v4@5.7.5_ws@8.22.1/node_modules/@earendil-works/pi-coding-agent/node_modules/.bin/jiti",
+      "old": "c06627cb821d2d0cf6b9f05ce9089f32a2a10e9bb0e2f0efe4280b8caffb466d",
+      "new": "8278137b9232562af2b4e5f5b5c3f200bc44b47ea8ab3becd0c8cf4ea56eb5ee"
+    },
+    {
+      "path": "/Users/nineofour/.codex/worktrees/durio-p1-remaining/Durio-desktop/node_modules/.pnpm/@earendil-works+pi-coding-agent@1.4.0_@aws-sdk+credential-provider-node@3.972.92_@smithy+signature-v4@5.7.5_ws@8.22.1/node_modules/@earendil-works/pi-coding-agent/node_modules/.bin/pi",
+      "old": "32e03f3a6993bf7a59584c7754ca84fbe41f24a9a02d473a15fd37f258c5fa67",
+      "new": "78b50a0afed973079e7dc35c7790828e597f26932a647d6e8b4a6ef788e7b0d3"
+    },
+    {
+      "path": "/Users/nineofour/.codex/worktrees/durio-p1-remaining/Durio-desktop/node_modules/.pnpm/@earendil-works+pi-coding-agent@1.4.0_@aws-sdk+credential-provider-node@3.972.92_@smithy+signature-v4@5.7.5_ws@8.22.1/node_modules/@earendil-works/pi-coding-agent/node_modules/.bin/pi-ai",
+      "old": "432ba9cc9395b5390863889481747afb8a8a72e8eaf21a119a17bea859f08d8b",
+      "new": "8d7ae44db42f2c6556925717cb05b3b760794c0cebaa9daf4c8c12af1c76971e"
+    },
+    {
+      "path": "/Users/nineofour/.codex/worktrees/durio-p1-remaining/Durio-desktop/node_modules/.pnpm/@earendil-works+pi-coding-agent@1.4.0_@aws-sdk+credential-provider-node@3.972.92_@smithy+signature-v4@5.7.5_ws@8.22.1/node_modules/@earendil-works/pi-coding-agent/node_modules/.bin/semver",
+      "old": "d857dedea88b594763adae88b47fa5ae073e2e74c5bad3f010a1eb76338fa7ce",
+      "new": "a8e40eca08a23b9b03892eeb7772cbe001cc1d671ff1e0d09c42f795995c48dd"
+    },
+    {
+      "path": "/Users/nineofour/.codex/worktrees/durio-p1-remaining/Durio-desktop/node_modules/.pnpm/@earendil-works+pi-coding-agent@1.4.0_@aws-sdk+credential-provider-node@3.972.92_@smithy+signature-v4@5.7.5_ws@8.22.1/node_modules/@earendil-works/pi-coding-agent/node_modules/.bin/yaml",
+      "old": "bd24c73277d02d1460215132de19a1d826e7b06a6d1af5cc47104cc985a520cd",
+      "new": "1e15e99b75d0d9d02ad279fb9a0b2898dd7f75a3f44c1f63788744157c174bf1"
+    },
+    {
+      "path": "/Users/nineofour/.codex/worktrees/durio-p1-remaining/Durio-desktop/node_modules/.pnpm/@earendil-works+pi-ai@1.4.0_@aws-sdk+credential-provider-node@3.972.92_@smithy+signatur_5a97c116d6a080130e267883e2ee03d2/node_modules/@earendil-works/pi-ai/node_modules/.bin/anthropic-ai-sdk",
+      "old": "42e6d87a470a4ce9570b2e90d5ef41007cfccde8610a0bfd230c551dc9687bdb",
+      "new": "4ddd256f684aa8bad78897923dcfe7e0aa924540f75d685a30bab9f2876db6fa"
+    },
+    {
+      "path": "/Users/nineofour/.codex/worktrees/durio-p1-remaining/Durio-desktop/node_modules/.pnpm/@earendil-works+pi-ai@1.4.0_@aws-sdk+credential-provider-node@3.972.92_@smithy+signatur_5a97c116d6a080130e267883e2ee03d2/node_modules/@earendil-works/pi-ai/node_modules/.bin/pi-ai",
+      "old": "5f55f8e8203c56b817fb4d60b1370f362324c97a22edc1b4d5df8e15860bc960",
+      "new": "fcda70afed0513989532e1d5f6f8f9872eea628185399d0ac11bfc821d73496f"
+    }
+  ],
+  "cause": "pnpm12 automatic up-to-date dependency preflight when running check:evidence, not an explicit pnpm install; no further pnpm run for evidence"
+}

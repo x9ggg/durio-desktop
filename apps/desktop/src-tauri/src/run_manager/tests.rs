@@ -44,6 +44,8 @@ struct Fx {
     terminals: Arc<crate::terminal::Terminals>,
     /// 凭证库替身：`Model::Keychain` 的命名凭证 `fake-upstream`（票 70 轮换时改写它）。
     credentials: Arc<crate::test_support::FakeCredentials>,
+    /// 有限记录失败夹具仅用正常 OwnedChild 收束，禁用额外的裸 PID 清理。
+    extra_cleanup: bool,
 }
 
 #[derive(Clone, Copy)]
@@ -175,7 +177,7 @@ async fn fx_supervised(
             }
         }
     });
-    let supervisors = SupervisorHub::start(
+    let mut supervisors = SupervisorHub::start(
         area.clone(),
         SupervisorLaunch {
             program: supervisor,
@@ -183,6 +185,9 @@ async fn fx_supervised(
         },
     )
     .unwrap();
+    let account_home = data.path().join("synthetic-account-home");
+    std::fs::create_dir_all(account_home.join("Library/Keychains")).unwrap();
+    supervisors.test_account_home(account_home.clone());
     supervisors.self_check().await;
     let tools = tempfile::tempdir().unwrap();
     let toolchain = registered_toolchain(tools.path(), &area, exec_area.path(), &store).await;
@@ -192,7 +197,7 @@ async fn fx_supervised(
         Arc::new(move |event| gate_sink.lock().unwrap().push(event)),
     );
     let supervisors = Arc::new(supervisors);
-    let home = durio_platform::Platform::user_home(&durio_platform::current()).unwrap();
+    let home = account_home;
     let workbench = Arc::new(crate::workspace::Workbench::new(
         store.clone(),
         crate::workspace::ProtectedDirs::new(&home, area.root()),
@@ -248,6 +253,7 @@ async fn fx_supervised(
         buffers,
         terminals,
         credentials,
+        extra_cleanup: true,
     }
 }
 
@@ -275,6 +281,9 @@ async fn fx() -> Fx {
 impl Drop for Fx {
     /// 用例在服务实例收束之前失败时，执行监督器随运行时被强制结束，实例的进程来不及收束：按记录的组长收回（票 65）。
     fn drop(&mut self) {
+        if !self.extra_cleanup {
+            return;
+        }
         crate::test_support::kill_fakes(&self.data);
         let store = self.store.lock().unwrap_or_else(|e| e.into_inner());
         crate::test_support::kill_unended_terminals(&store);
@@ -3722,3 +3731,5 @@ mod services;
 mod stop;
 mod turns;
 mod verification;
+
+mod approval_record_failures;

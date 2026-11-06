@@ -1,0 +1,22 @@
+{
+  "argv": [
+    "/usr/bin/env",
+    "PYTHONDONTWRITEBYTECODE=1",
+    "/Users/nineofour/.local/bin/mutator",
+    "--root",
+    "/Users/nineofour/.codex/worktrees/durio-p1-fix-57-recording-failure/Durio-desktop",
+    "--use-existing-coverage",
+    "--mutate-all",
+    "--lines",
+    "2469",
+    "--max-workers",
+    "1",
+    "--timeout-factor",
+    "100",
+    "--test-command",
+    "/Users/nineofour/.local/share/uv/tools/mutator/bin/python /Users/nineofour/.codex/worktrees/durio-p1-fix-57-recording-failure/Durio-desktop/.scratch/durio-macos-v1/deliveries/57-scoped-approvals/record-failure-20261107/fix/actual-mutator-check.py observe",
+    "--verbose",
+    "apps/desktop/src-tauri/src/run_manager.rs"
+  ],
+  "sourceManifestSha256": "ee569e5fcc5b020d91d2831168150d7a8b215aec41bbe209212deefbaa6b10bb"
+}

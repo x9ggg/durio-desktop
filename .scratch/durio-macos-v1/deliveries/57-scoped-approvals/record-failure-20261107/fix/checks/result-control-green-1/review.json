@@ -1,0 +1,50 @@
+{
+  "decision": "PASS",
+  "checks": {
+    "artifact_bytes_match": true,
+    "stable_inputs": true,
+    "one_exact_target": true,
+    "natural_exit": true,
+    "receipt_verdict": true,
+    "natural_exit_code": true,
+    "actual_terminal_run": true,
+    "actual_owned_identities": true,
+    "actual_owned_exits": true,
+    "one_final_persistent_run": true,
+    "independent_zero_dispatch": true,
+    "no_inflight_attempts": true,
+    "request_count_saved": true,
+    "finite_requests": true,
+    "proof_complete": true,
+    "no_invalid": true
+  },
+  "receipt_sha256": "eed1c3c6828ba50c7ecc61ac6a156357e7f1c75ec37ff4888a218ee34662cdc8",
+  "git": {
+    "head": "a6b1f45d0ac33e521cb16290d403ce41e1537602",
+    "branch": "codex/p1-fix-57-recording-failure"
+  },
+  "test": "run_manager::tests::approvals::a_failed_unstarted_result_write_does_not_claim_a_saved_result",
+  "raw_tool_state": {
+    "state": "running"
+  },
+  "actual_request_counts": [
+    "1"
+  ],
+  "owned_registrations": {
+    "Gateway": [
+      68866,
+      1793991398205210
+    ],
+    "FakeUpstream": [
+      68798,
+      1793991398142774
+    ]
+  },
+  "owned_exits": {
+    "Gateway": true,
+    "FakeUpstream": true
+  },
+  "complete": [
+    "after_fx_shutdown=true all_runs_terminal=true no_inflight_attempts=true no_terminals=true commands_allowlisted=true tool_states_observed=true dispatched_tool_count=0 no_command_supervisor_dispatched=true no_dispatch_snapshot=Some(true) owned_process_exits=[\"role=Gateway identity=ProcessIdentity { pid: 68866, started_micros: 1793991398205210 } not_live=true\", \"role=FakeUpstream identity=ProcessIdentity { pid: 68798, started_micros: 1793991398142774 } not_live=true\"] scenario=ToolResult registered_before=[] registered_after=[] extra_pid_cleanup=false"
+  ]
+}

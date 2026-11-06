@@ -1,0 +1,9 @@
+{
+  "executable": "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/target/debug/deps/durio_desktop-6ee0965176123c54",
+  "frozenExecutable": "/Users/nineofour/.codex/worktrees/durio-p1-fix-57-recording-failure/Durio-desktop/.scratch/durio-macos-v1/deliveries/57-scoped-approvals/record-failure-20261107/fix/checks/coverage-host-1/bin/durio-desktop-host-only",
+  "sha256": "72f94e81512dbb961c6f188cf1f502138300d4c20c03c659bfd97d7cffe04c81",
+  "frozenSha256": "72f94e81512dbb961c6f188cf1f502138300d4c20c03c659bfd97d7cffe04c81",
+  "wrapperSha256": "f692380ce0a1bcb67c103c1c3490f4d7ec74542ee14634a670ef25de5db2e827",
+  "actualSource": "/Users/nineofour/.codex/worktrees/durio-p1-fix-57-recording-failure/Durio-desktop/apps/desktop/src-tauri/src/main.rs",
+  "note": "Tests execute the original target path because supervisor_program derives its normal target layout from current_exe; the identical frozen copy is kept for export/archive only."
+}

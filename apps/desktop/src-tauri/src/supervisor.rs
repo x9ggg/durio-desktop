@@ -1005,6 +1005,14 @@ fn unidentified() -> ProcessCollection {
     }
 }
 
+/// 测试参数接缝：在自检、授权之前指定夹具自己的账户目录；生产仍由 Platform 提供。
+#[cfg(test)]
+impl SupervisorHub {
+    pub(crate) fn test_account_home(&mut self, home: PathBuf) {
+        self.home = home;
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

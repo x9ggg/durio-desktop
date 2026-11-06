@@ -1,0 +1,70 @@
+{
+  "at": "2026-11-06T21:42:34.434798+00:00",
+  "unlinkedOnlyHashFiles": [
+    {
+      "path": "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/target/debug/.fingerprint/durio-desktop-20688b9d49315864/bin-durio-desktop",
+      "priorSha256": "590fa453f03a94afdee0bfc93dd7c6a29d6bf48ddfc2d2213d762e22320c2828"
+    },
+    {
+      "path": "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/target/debug/.fingerprint/durio-desktop-3dc79e5bfb07947a/test-bin-durio-desktop",
+      "priorSha256": "6d1cbe77f382a24a7a2bb625a8536d423977c18896566eee83bbfbe78cc015ab"
+    },
+    {
+      "path": "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/target/debug/.fingerprint/durio-desktop-native73-52a35b2a75994c06/test-bin-durio-desktop-native73",
+      "priorSha256": "bb7ace8fdf87b16e5d34376c202dfdb6375132a60416b4fb2adc380ac36a7aa8"
+    },
+    {
+      "path": "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/target/debug/.fingerprint/durio-desktop-native73-5c52a306a7ee1bee/bin-durio-desktop-native73",
+      "priorSha256": "c11eae2882b97d92ace77259e6a4d6c74262da9d72d17e1a8f9652ffa0447c92"
+    },
+    {
+      "path": "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/target/debug/.fingerprint/durio-protocol-1dbf10f1787995ad/test-bin-gen-ts",
+      "priorSha256": "5f1268b45adebf10bfac6582c7bba1864b2161c513e633f274f3d830e6f30435"
+    },
+    {
+      "path": "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/target/debug/.fingerprint/durio-protocol-38da92ba15b36edd/bin-gen-ts",
+      "priorSha256": "ae02cd767d4b0b68a536435e879fb44e8a93b9ec8ca79441c61524e590494cc6"
+    },
+    {
+      "path": "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/target/debug/.fingerprint/durio-protocol-4bed0f474fe937d7/test-lib-durio_protocol",
+      "priorSha256": "8376668d8e44ea680816113c825c056d8ab5bbc37aaa54d6801b287c74fafd55"
+    },
+    {
+      "path": "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/target/debug/.fingerprint/durio-protocol-69db34a3ab9f6a63/bin-gen-ts",
+      "priorSha256": "49e418e2fc7c22b7a7f3e4ca8e12c139d6a1f892e116707a9c1bc95f3860bf82"
+    },
+    {
+      "path": "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/target/debug/.fingerprint/durio-protocol-84f23e59cba0af05/lib-durio_protocol",
+      "priorSha256": "13f27e24cdb3c2687747f0c0c40774a3a960db8a90822fd5045dee91be23efc9"
+    },
+    {
+      "path": "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/target/debug/.fingerprint/durio-protocol-8de42875425557df/bin-gen-ts",
+      "priorSha256": "24d4bdf8d5a790368b911891fde3ecd9fe52f2def44d80c753d2a88baabd836b"
+    },
+    {
+      "path": "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/target/debug/.fingerprint/durio-protocol-9167d9c7d5045053/test-bin-gen-ts",
+      "priorSha256": "c0e75d9188c55f18c7d761bc6a6f86f3feca9358330e85efbe91540a6ac1f8cf"
+    },
+    {
+      "path": "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/target/debug/.fingerprint/durio-protocol-97f129b9f10279bb/test-lib-durio_protocol",
+      "priorSha256": "b048c8185be6905516eb111ccfaf339b1bc8e13575752fbe5fde051b7c9b92b9"
+    },
+    {
+      "path": "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/target/debug/.fingerprint/durio-protocol-b8346d533442dfe0/lib-durio_protocol",
+      "priorSha256": "928f787b9a351ce36a5c0975fbbf03a32cd3535d7963d93113e12cf4d36374af"
+    },
+    {
+      "path": "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/target/debug/.fingerprint/durio-protocol-b9f00687435c8352/test-integration-test-gen_ts",
+      "priorSha256": "f0abe0378a130de2bdb4b2bb18c8b6630f215b695e996e620d56ef0560922e1d"
+    },
+    {
+      "path": "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/target/debug/.fingerprint/durio-protocol-e2a6b85437210395/test-integration-test-gen_ts",
+      "priorSha256": "b7d329a4be3810b0445d44f277d1fdaf837bc69736dc25a3a10bee57797b93ad"
+    }
+  ],
+  "archivesPreserved": 19,
+  "metadataFilesPreserved": 107,
+  "freeBytes": 5800464384,
+  "fullNotStarted": true,
+  "noCargoClean": true
+}

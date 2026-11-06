@@ -1,0 +1,8 @@
+Traceback (most recent call last):
+  File "/Users/nineofour/.codex/worktrees/durio-p1-fix-57-recording-failure/Durio-desktop/.scratch/durio-macos-v1/deliveries/57-scoped-approvals/record-failure-20261107/fix/command.py", line 57, in <module>
+    raise SystemExit(main())
+  File "/Users/nineofour/.codex/worktrees/durio-p1-fix-57-recording-failure/Durio-desktop/.scratch/durio-macos-v1/deliveries/57-scoped-approvals/record-failure-20261107/fix/command.py", line 47, in main
+    verify_runtime()
+  File "/Users/nineofour/.codex/worktrees/durio-p1-fix-57-recording-failure/Durio-desktop/.scratch/durio-macos-v1/deliveries/57-scoped-approvals/record-failure-20261107/fix/command.py", line 27, in verify_runtime
+    assert hashlib.sha256((ROOT / relative).read_bytes()).hexdigest() == expected, relative
+AssertionError: /Users/nineofour/.codex/worktrees/durio-p1-remaining/Durio-desktop/pnpm-lock.yaml

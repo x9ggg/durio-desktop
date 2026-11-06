@@ -1,0 +1,29 @@
+{
+  "stage": "restore",
+  "results": [
+    0,
+    0
+  ],
+  "binary": {
+    "executable": "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/target/debug/deps/durio_desktop-3dc79e5bfb07947a",
+    "sha256": "d367f6bea792f48c834651d3cff619fbce21bf3de0a6607e44e4923135119645",
+    "archive": "/Users/nineofour/.codex/worktrees/durio-p1-fix-57-recording-failure/Durio-desktop/.scratch/durio-macos-v1/deliveries/57-scoped-approvals/record-failure-20261107/fix/actual-mutator-cli-1/binaries/d367f6bea792f48c834651d3cff619fbce21bf3de0a6607e44e4923135119645.gz",
+    "archiveSha256": "9c8f9ad9e73af72ad8914401319c53af0be91baa36132eca067c0ec08a655b9f",
+    "manifestDir": "/Users/nineofour/.codex/worktrees/durio-p1-fix-57-recording-failure/Durio-desktop/apps/desktop/src-tauri",
+    "srcPath": "/Users/nineofour/.codex/worktrees/durio-p1-fix-57-recording-failure/Durio-desktop/apps/desktop/src-tauri/src/main.rs",
+    "fresh": true,
+    "profile": {
+      "opt_level": "0",
+      "debuginfo": 2,
+      "debug_assertions": true,
+      "overflow_checks": true,
+      "test": true
+    },
+    "features": []
+  },
+  "sourceAndRuntimeVerifiedAfter": true,
+  "controllerStartedNs": 640665179038375,
+  "controllerCompletedNs": 640701176100250,
+  "controllerElapsedNs": 35997061875,
+  "controllerCompletedNormally": true
+}

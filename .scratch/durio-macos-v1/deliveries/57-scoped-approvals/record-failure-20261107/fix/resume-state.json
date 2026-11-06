@@ -1,0 +1,25 @@
+{
+  "at": "2026-11-06T20:18:03.499480+00:00",
+  "head": "a6b1f45d0ac33e521cb16290d403ce41e1537602",
+  "branch": "codex/p1-fix-57-recording-failure",
+  "status": " M apps/desktop/src-tauri/src/run_manager.rs\n M apps/desktop/src-tauri/src/run_manager/tests.rs\n M apps/desktop/src-tauri/src/run_manager/tests/approvals.rs\n M apps/desktop/src-tauri/src/supervisor.rs\n M apps/desktop/src-tauri/src/test_support.rs\n?? .scratch/durio-macos-v1/deliveries/57-scoped-approvals/record-failure-20261107/fix/\n?? apps/desktop/src-tauri/src/run_manager/tests/approval_record_failures.rs\n",
+  "sha256": {
+    "coverage.py": "cee148e7a76a693f86edcb7d1e8e498b7805ea1c53e96ec044fdfd6881eae076",
+    "instrument-host-test.py": "f692380ce0a1bcb67c103c1c3490f4d7ec74542ee14634a670ef25de5db2e827",
+    "coverage-plan.json": "36f292e2912781981330c2534ed586a21e00582cd8ddfe107c4bafcb6cb9aabf",
+    "coverage-scopes.json": "0062c9c296e95b500d4310b566def58ed0e9be78f02991145dac4506f56a0cc7",
+    "review.py": "c4e335bcc1ad71708b181cb892f03052be942a8366ea5d45eb83c86c498c2f1e",
+    "runtime-manifest-20261107-3.json": "2a39327f80629d28d90a5128ff1a5d3c8150edf82d32fdbff484696810b4ee23",
+    "command.py": "d5d90218f8e2c8f647095dc2954396d89482f2adecd6015c67bf2ce1a7bee80f",
+    "actual-mutator-check.py": "67dc8ef1f59aa844f750de7e70627c14ce69ecdf69ce090f138a69d6b1353ba9"
+  },
+  "rustState": "released at rust-release-coverage-host-1.json 20:14:47Z; only static quality/docs afterward",
+  "taskState": "57 not complete; host-only coverage and scoped CRAP/dryer passed; finite actual mutator/a08-a09/latest INT/full hook/local commit pending explicit next window",
+  "coverage": {
+    "audit": "coverage-audit-20261107-1.json",
+    "release": "rust-release-coverage-host-1.json",
+    "quality": "checks/quality-scope-1.json",
+    "binarySha256": "72f94e81512dbb961c6f188cf1f502138300d4c20c03c659bfd97d7cffe04c81",
+    "lcovSha256": "ba53d76e51b2a641259d5f437b71c116621770f44224051fc6baa24a37190331"
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "at": "2026-11-06T18:28:33.053428+00:00",
+  "ownGitHead": "a6b1f45d0ac33e521cb16290d403ce41e1537602",
+  "ownLock": {
+    "path": "/Users/nineofour/.codex/worktrees/durio-p1-fix-57-recording-failure/Durio-desktop/pnpm-lock.yaml",
+    "sha256": "2a2d0ad9a0437af284a29e38c4162da8a8ee675237872f2dea49a2870da1b7e1",
+    "matchesHeadBytes": true
+  },
+  "filesVerified": 2156,
+  "noCargoOrFixture": true
+}

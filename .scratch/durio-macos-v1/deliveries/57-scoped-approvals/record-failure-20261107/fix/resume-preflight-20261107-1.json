@@ -1,0 +1,27 @@
+{
+  "at": "2026-11-06T19:57:22.376040+00:00",
+  "head": "a6b1f45d0ac33e521cb16290d403ce41e1537602",
+  "staticOnly": true,
+  "sourceFilesChecked": 177,
+  "currentAndArchivedInputsMatch": true,
+  "scriptSha256": {
+    "coverage.py": "cee148e7a76a693f86edcb7d1e8e498b7805ea1c53e96ec044fdfd6881eae076",
+    "instrument-host-test.py": "f692380ce0a1bcb67c103c1c3490f4d7ec74542ee14634a670ef25de5db2e827",
+    "coverage-plan.json": "36f292e2912781981330c2534ed586a21e00582cd8ddfe107c4bafcb6cb9aabf",
+    "coverage-scopes.json": "0062c9c296e95b500d4310b566def58ed0e9be78f02991145dac4506f56a0cc7",
+    "review.py": "c4e335bcc1ad71708b181cb892f03052be942a8366ea5d45eb83c86c498c2f1e",
+    "runtime-manifest-20261107-3.json": "2a39327f80629d28d90a5128ff1a5d3c8150edf82d32fdbff484696810b4ee23",
+    "command.py": "d5d90218f8e2c8f647095dc2954396d89482f2adecd6015c67bf2ce1a7bee80f",
+    "actual-mutator-check.py": "67dc8ef1f59aa844f750de7e70627c14ce69ecdf69ce090f138a69d6b1353ba9"
+  },
+  "runtimeFilesChecked": 2156,
+  "runtimeLinksChecked": 4,
+  "runtimeAndPrivateRootVerified": true,
+  "ownLockSha256": "2a2d0ad9a0437af284a29e38c4162da8a8ee675237872f2dea49a2870da1b7e1",
+  "scopePlansMatched": 7,
+  "coverageOutputAbsent": true,
+  "coverageCacheAbsent": true,
+  "freeBytes": 4681420800,
+  "failures": [],
+  "rustState": "no Cargo/rustc/rustfmt/hook/fixture run; awaiting explicit lease"
+}

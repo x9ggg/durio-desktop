@@ -1,0 +1,45 @@
+{
+  "at": "2026-11-06T20:34:06.033319+00:00",
+  "state": "STATIC_READY_NOT_EXECUTED",
+  "controllerSha256": "a342d378786159fd8cb66585532b30787ae44a617bea77f1d51d364073b1e326",
+  "mutatorInputsSha256": "741d51736819f601447b38537e9b2b775226ef47416857fa1d512356bc490122",
+  "inputsVerified": 190,
+  "baseFrozenInputs": 177,
+  "nestedInputsIncludingManifest": 191,
+  "runtime3AndPrivateTmpVerified": true,
+  "toolFilesVerified": 87,
+  "casePlansSameArgvInputsEnvironment": true,
+  "scanReceiptSha256": "c4d1bc913f38d60a539eef1df5c079740f99721c03ca0bbc5a560f7e348607f4",
+  "site": {
+    "file": "apps/desktop/src-tauri/src/run_manager.rs",
+    "line": 2469,
+    "form": "defn-/not_started_for_gap",
+    "original": "0",
+    "mutant": "1",
+    "beforeLine": "self.record_gap(&key.0, &detail);",
+    "afterLine": "self.record_gap(&key.1, &detail);",
+    "originalFileSha256": "7ecfd404e366ca83253486923a1fd863dde6f104fb304530b54e52fd25630167",
+    "mutatedFileSha256": "bf3aaf9cc9eddbcea5a76ae2de00a101240201db3ba03a67bbccbaeebecacd1a",
+    "generatedSiteCount": 1,
+    "scopeCount": 2
+  },
+  "scopes": {
+    "stale": {
+      "test": "run_manager::tests::approvals::measurement_a_stale_approval_record_failure_stops_its_own_run_without_dispatch",
+      "failureContains": "stale approval recording failure belongs to its actual Run",
+      "legacyScenario": "a08",
+      "legacySiteDisposition": "original key.0 error exit replaced by shared helper; prove corresponding ownership invariant at the one new helper site, not an execution of deleted original bytes"
+    },
+    "expiry": {
+      "test": "run_manager::tests::approvals::measurement_an_approval_expiry_record_failure_stops_its_own_run_without_dispatch",
+      "failureContains": "approval expiry recording failure belongs to its actual Run",
+      "legacyScenario": "a09",
+      "legacySiteDisposition": "original key.0 error exit replaced by shared helper; prove corresponding ownership invariant at the one new helper site, not an execution of deleted original bytes"
+    }
+  },
+  "ownerBackupFilesAbsent": true,
+  "measurementOutputAbsent": true,
+  "rustCommandsInvoked": [],
+  "productSourceChanged": false,
+  "limit": "only static syntax/source/runtime/plan/actual --scan verification; no Cargo, mutator execution, process fixture, full/native or dependency mutation"
+}

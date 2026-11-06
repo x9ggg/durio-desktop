@@ -1,0 +1,8 @@
+{
+  "at": "2026-11-06T18:58:52.540895+00:00",
+  "rustOrSupervisorProcesses": [],
+  "targetHandles": "",
+  "lsofExit": 1,
+  "lsofStderr": "",
+  "scope": "seven exact normal GREEN only, own-lock manifest3; no full/native/coverage/mutant; all passed and complete source inputs frozen"
+}

@@ -1,0 +1,5 @@
+Error: ERR_PNPM_VERIFY_DEPS_BEFORE_RUN
+
+  × the installed dependencies are not up to date with the lockfile
+  help: Run "pnpm install"
+
