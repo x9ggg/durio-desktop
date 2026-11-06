@@ -3,15 +3,16 @@
 ID: 62
 Type: task
 Status: ready-for-agent
-State: open
-Assignee: P1 协调者与票 62 修复 implementer（codex/p1-fix-62-sweep）
+State: closed
+Resolution: completed（审阅边界补测与后续消费者修复核对后再次关闭）
+Assignee: none
 Blocked by: 51, 55
 Parent: 47
 Stage: P1
 GitHub: none
 GitHub last known: not-created
-Sync: pending（同步原关闭记录、修正口径补测、依赖修复后hook与待整合记录）
-Updated: 2026-11-06（修正口径补测完成；保持open待整合）
+Sync: pending（同步原关闭、重开、受阻现场、恢复与再次关闭）
+Updated: 2026-11-06（修正口径复核后再次本地关闭）
 Implementation commits: b03a0323（宿主）、6814626c（界面；最终代码）；记录 6c7b939a；合并 cfcb63f0、记录 e9e95edd（集成分支快进至此）；本次补测与指定集成合并 219485b3
 
 父规格：[47：P1 创建并运行](47-p1-create-and-run.md)。沿用其已确认范围、领域契约、验证规则与授权边界；编号为本地编号。
@@ -102,3 +103,11 @@ Implementation commits: b03a0323（宿主）、6814626c（界面；最终代码�
 - crapper对新增函数保守Cov0%时为6和2，均<10；dryer0.8无重复候选；mutator采用本树绝对热target、60倍、单worker，全部首失败/无效/存活与修复证据保留。新增迁移0条，协议/共享接口无变更。
 - 收尾识别本树cwd下一个PPID1 sleep60，重核启动时间/命令/cwd后只对PID39705发TERM，已退出；最终可见cwd/PS路径无本树孤儿，回执见本交付目录。未用组信号/KILL清理。
 - 原五项验收的自动入口本次完整hook均有通过记录；原生走查仍限原构建，未重跑原生产品/真实默认区、真实模型、Keychain/凭证、签名或TCC；未推送、未写远端、未合并主线，未改durio-probe.sh。State保持open，Assignee保留，待独立merger整合核对。
+
+## Closeout record（2026-11-06，重开后再次本地关闭）
+
+交付 `0a43a894`（代码合并 `219485b3`）经合并 `4ee7f211` 整合到 `e9cb8cbd`。两个正常 Review 宿主入口回归证明拒绝无效接受请求，以及 5 MiB 文本差异上限边界。[修复结果](../deliveries/62-version-bound-review/sweep-fix-2026-11-06/RESULT.md)。
+
+- 本票 30 位点完成分层核对，29 个有有效测试失败依据，另 1 个将 tuple 字段 `self.0` 改成 `self.1` 无法编译，保留 E0609 INVALID；没有未处理的真实存活。
+- 最初提交因 Gateway 收束失败受阻，暂存树／源码及 122 份产物留存。共享消费者修复合入后恢复，140 份最终产物以及原 122 份材料哈希保持。当前真实路径中的旧失败目标通过，历史失败继续保留。
+- 联合正常入口 7/7，实际合并 hook 的完整检查通过，desktop Rust 716 项通过、16 项默认忽略，`RUST_TEST_THREADS=4`。原生审阅证据沿用原实现，未新增迁移或协议。[合并记录](../deliveries/62-version-bound-review/checks/merge-sweep-20261106-1/RESULT.md)。
