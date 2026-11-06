@@ -1,0 +1,19 @@
+{
+  "startedAt": "2026-11-06T22:11:50.731577+00:00",
+  "finishedAt": "2026-11-06T22:11:54.692329+00:00",
+  "cwd": "/Users/nineofour/.codex/worktrees/durio-p1-remaining/Durio-desktop",
+  "argv": [
+    "git",
+    "merge",
+    "--ff-only",
+    "c96c8733944c8a8dc941116ad77ca27b99897775"
+  ],
+  "exitCode": 0,
+  "headBefore": "017b0a5b1eb6da79bf5c81d1f42c77198632d477",
+  "headAfter": "c96c8733944c8a8dc941116ad77ca27b99897775",
+  "treeAfter": "11f447bf8cf717a334f010d68cf0ec60b4f5528a",
+  "statusAfter": "",
+  "stdoutSha256": "af02db83f53bb109fd157de81230962af0c7a3baebaf7f24ef806d5de04dbd88",
+  "stderrSha256": "1ace0476bdb0e444de6e99326c4ad4d6ccd465b378d073e52147ba1f482138c5",
+  "hookQualification": "Fast-forward merge; no new commit and no pre-commit/full check claimed. No hook bypass flags."
+}

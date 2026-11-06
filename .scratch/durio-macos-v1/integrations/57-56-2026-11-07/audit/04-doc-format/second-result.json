@@ -1,0 +1,14 @@
+{
+  "startedAt": "2026-11-06T22:17:34.934300+00:00",
+  "finishedAt": "2026-11-06T22:17:35.104139+00:00",
+  "argv": [
+    "/Users/nineofour/.codex/worktrees/durio-p1-remaining/Durio-desktop/apps/desktop/sidecars/node/bin/node",
+    "scripts/agent-checks/documents.mjs",
+    "--write",
+    ".scratch/durio-macos-v1/README.md"
+  ],
+  "exitCode": 0,
+  "stdoutSha256": "5a9926c44e68545be129ffc940c2f5e28f20faa0b5aff6ba9be2ffeaa91eab6a",
+  "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "reason": "Make the 56 README row explicitly name measured product 017b; no claim that 56 ran on 751."
+}

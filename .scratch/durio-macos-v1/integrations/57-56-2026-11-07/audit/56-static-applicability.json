@@ -1,0 +1,101 @@
+{
+  "at": "2026-11-06T22:16:06.049279+00:00",
+  "state": "STATIC_APPLICABILITY_CONFIRMED_NO_NEW_56_EXECUTION",
+  "measuredProduct": "017b0a5b1eb6da79bf5c81d1f42c77198632d477",
+  "measuredReceiptHead": "f6672e8feb24f74c8df4eed210e3669c47a2cdbd",
+  "integratedProduct": "7511556b0ad9dca8beea66c043e0fa7a6c8e6989",
+  "measuredOnIntegratedProduct": false,
+  "actualSourcePath": "GatewayFrame::RunEvent -> RunManager::on_frame -> ingest -> event_fault (conflict); sequence/apply for new events",
+  "onRunEventNameQualification": "No function literally named on_run_event exists in this RunManager; actual event ingress functions verified instead.",
+  "unchangedFunctionBlockSha256": {
+    "on_frame": "e673abc07c543ad4bccd3960271fdd4c6724cca127a1e36a44cbb48a984c38a2",
+    "ingest": "2b672fd553bba0ce02227ed7ed9bcd338589d76ebd39c746a53d97296b275fc2",
+    "sequence": "b729cb938076dc9e27835f2d5e085f6053ffb89f13ddae10c4c16cf77bdae48b",
+    "event_fault": "e2d49cef34bcc41666abd4fa679d3846c15aa041abb26926ee37651ad05d8ec0",
+    "apply": "536e3c961dc4b538886193ef3cdf5f03ea34ea74ba808d66e55300d348886b5d",
+    "record_gap": "d1080c0718f95c2a190e5be32f6ecb4924af57b0e37564626e402b3981e706b6",
+    "ack": "9828c106efff5b1e1341e71dc694300c2bde0a94363627da895147c98e573716",
+    "acked": "757ef692b8c9bce43ed137d1cf83b75f197562be777d830d400cf9275319195c",
+    "send_ack": "70eb687c635432885ac13cbe59998ea4ed3b798dd861f00a55439b3f21b2219e"
+  },
+  "actualRecordedFrames": [
+    {
+      "stage": "live.baseline",
+      "eventTypes": [
+        "finished",
+        "output",
+        "started"
+      ],
+      "toolCalls": 0,
+      "modelRequests": 0,
+      "upstreamRequests": 0
+    },
+    {
+      "stage": "live.m50",
+      "eventTypes": [
+        "finished",
+        "output",
+        "started"
+      ],
+      "toolCalls": 0,
+      "modelRequests": 0,
+      "upstreamRequests": 0
+    },
+    {
+      "stage": "live.restored",
+      "eventTypes": [
+        "finished",
+        "output",
+        "started"
+      ],
+      "toolCalls": 0,
+      "modelRequests": 0,
+      "upstreamRequests": 0
+    },
+    {
+      "stage": "completed.baseline",
+      "eventTypes": [
+        "finished",
+        "output",
+        "started"
+      ],
+      "toolCalls": 0,
+      "modelRequests": 0,
+      "upstreamRequests": 0
+    },
+    {
+      "stage": "completed.m51",
+      "eventTypes": [
+        "finished",
+        "output",
+        "started"
+      ],
+      "toolCalls": 0,
+      "modelRequests": 0,
+      "upstreamRequests": 0
+    },
+    {
+      "stage": "completed.restored",
+      "eventTypes": [
+        "finished",
+        "output",
+        "started"
+      ],
+      "toolCalls": 0,
+      "modelRequests": 0,
+      "upstreamRequests": 0
+    }
+  ],
+  "archivedScriptAndExactTests": {
+    "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/56-event-current-prep-20261107-1/sources/after/apps/desktop/src-tauri/src/run_manager/tests/replay.rs",
+    "lineRange": "365-474",
+    "sha256": "ec5cc0a76f643ceae5cddfc6993b1209fade28b18209eed91258729dd01d3432",
+    "nodeGatewayFrames": "started/output/finished only; no ToolCall request frame; exact tests assert tool_calls and model_requests empty"
+  },
+  "impactConclusion": "57 changes approval error exits/not_started_for_gap and NotStarted error preservation in record_tool_end; these ToolCall paths are not exercised by the 56 two scripted scenarios. Event ingress/conflict/record_gap/apply blocks remain byte-identical. Existing observations are reused with this static applicability limit, without claiming runtime execution on 751. The changed cfg(test) fixture seams also do not rewrite the historical 56 worker/runtime.",
+  "assemblyError": {
+    "error": "Initial static reader looked for nonexistent on_run_event function and stopped with StopIteration",
+    "impact": "read-only source inspection; no Rust/fixture/source mutation; corrected to actual on_frame/ingest/event_fault path"
+  },
+  "noRustFullNativeOrSharedTargetAccess": true
+}

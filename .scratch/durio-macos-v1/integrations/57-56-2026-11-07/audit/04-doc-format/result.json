@@ -1,0 +1,16 @@
+{
+  "startedAt": "2026-11-06T22:16:44.847679+00:00",
+  "finishedAt": "2026-11-06T22:16:45.244652+00:00",
+  "argv": [
+    "/Users/nineofour/.codex/worktrees/durio-p1-remaining/Durio-desktop/apps/desktop/sidecars/node/bin/node",
+    "scripts/agent-checks/documents.mjs",
+    "--write",
+    ".scratch/durio-macos-v1/README.md",
+    ".scratch/durio-macos-v1/SYNC.md"
+  ],
+  "cwd": "/Users/nineofour/.codex/worktrees/durio-p1-remaining/Durio-desktop",
+  "exitCode": 0,
+  "stdoutSha256": "321df19d6ec28dd56ca00d3ef4d1c86491db479a6964c704bc5d93b5945a5fbd",
+  "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "qualification": "Normal repository docs:format implementation through already-present pinned Node; formatting only. Final maintained-document check is the ordinary staged pre-commit."
+}

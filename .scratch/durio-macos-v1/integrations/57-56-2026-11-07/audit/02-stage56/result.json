@@ -1,0 +1,15 @@
+{
+  "startedAt": "2026-11-06T22:12:30.879765+00:00",
+  "finishedAt": "2026-11-06T22:12:32.242073+00:00",
+  "cwd": "/Users/nineofour/.codex/worktrees/durio-p1-remaining/Durio-desktop",
+  "argv": [
+    "git",
+    "merge",
+    "--no-ff",
+    "--no-commit",
+    "cba5e8c7a55145459bb50e42c85976490624d032"
+  ],
+  "exitCode": 0,
+  "stdoutSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "stderrSha256": "96bb6a194a796153cbd0c640642866371219451832063763d544b942a8d97c4e"
+}

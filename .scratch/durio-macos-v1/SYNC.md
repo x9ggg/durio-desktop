@@ -2,7 +2,7 @@
 
 状态：待执行。当前没有后台同步或自动重试。**2026-11-01 收口（票 40）后的补充见文末「收口补充」；本地基线 commit `8f35b97`（收口前），收口改动在后续 commit。不启用备用 GitHub 账号，等原账号恢复。**目标仓库为 `nineofoursyrup/durio-desktop`；现有票已有 GitHub 映射，不重复创建。
 
-当前本地活动：票 48／49 已本地 accepted／completed 关闭。用户接受票 49 的整合候选 `f97abc15`（代码 `495c27f0`），按已披露边界关闭并清除认领；独立分支 `codex/p1-48-49-integration` 保留全部记录。P1 50–72及75除重开的57外保持本地关闭；57由fresh fix57_recording_failure修复，73实施中，74独立资源切片已整合且整票partial/open。47／76接受与关闭交用户；不推送、不合并主线。GitHub 尚未同步，本地关闭不代表远端关闭。
+当前本地活动：票 48／49 已本地 accepted／completed 关闭。用户接受票 49 的整合候选 `f97abc15`（代码 `495c27f0`），按已披露边界关闭并清除认领；独立分支 `codex/p1-48-49-integration` 保留全部记录。P1 50–72 及 75 除重开的 57 外保持本地关闭；57 修复产品 `7511556b`／归档 `c96c8733` 与 56 两点档案已串行整合，57 仍 open 待 root 最终技术关闭，见[整合记录](integrations/57-56-2026-11-07/README.md)。73 实施中，74 独立资源切片已整合且整票 partial/open。47／76 接受与关闭交用户；不推送、不合并主线。GitHub 尚未同步，本地关闭不代表远端关闭。
 
 历史记录（2026-11-01，保留当时口径）：「第二轮交互原型」已于 2026-11-01 由用户裁定解决（七组场景），同步时发布 Answer 为 resolution 并关闭。任务票「向 Apple 申请 `com.apple.developer.endpoint-security.client` entitlement 并记录结果」曾于同日认领并备好 Submission kit，随后用户放弃 E′：票 34／36 关闭出范围、35 归档、路线票 25 第三次修订，见下表「E′ 出范围」行。README 计数为 37 已解决或关闭／1 未解决（进行中）。同日讨论票 38 关闭出范围：用户裁定 Codebase Intelligence 模块整体移出初版（Core 降为 13 个），票 02 追加范围修订，票 17／26／27／37／12／19／22／23 追加评论，ADR 0005 superseded，`docs/acceptance/` 与 GLOSSARY 同步修订；见下表「代码智能模块出范围」行。
 
@@ -868,3 +868,11 @@ fresh merger已通过7106b1439af5d3d9414b858c01f2fd07a8973524将codex/p1-61-f1-m
 ## 2026-11-07：51模型生命周期身份修复再次本地关闭
 
 51产品b59a254dcf991c16483cfde7345e537ea5a0080f、完整来源2847f584c16ae495067d942389e8accb0c233bde经fresh merger正常FF进入集成，旧档案与父47保留。正常hook完整Node367/48/125、Rust923/0/25ignored通过；九源/71输入、42receipt/126raw/30最终compare核对一致。root按现有授权再次closed/completed并清认领，原重开/失败/S/INVALID及无新真实WebView/native的边界保留，73必须继续模型身份与草稿队列交叉核验。待GitHub恢复后同步重开、修复、整合和再次关闭记录，不声称远端已更新；47/76保持open，18行不改。
+
+## 2026-11-07：57 修复与 56 两点档案串行整合
+
+57 正常代码 `7511556b0ad9dca8beea66c043e0fa7a6c8e6989`、最终归档 `c96c8733944c8a8dc941116ad77ca27b99897775` 已从 INT `017b0a5b` 快进；随后以 `e0ee7fa92c7dae8487917e82bae3720c0a1ae1a2` 合入 56 纯测量档案 `cba5e8c7a55145459bb50e42c85976490624d032`。两份原始子树完整保留，receipt 的历史 Git 身份未改写；[独立核对与正常 hook 原始记录](integrations/57-56-2026-11-07/README.md)已归档。
+
+57 保持 open，本次 merger 不代 root 作最终技术关闭；47／76 原正文与 open 状态保持，73／74 的部分交付状态不变。同步时按最终责任票回读，不能把本次整合记录当作用户接受或远端已更新。
+
+原 62 点台账当前为 32 个原位点有效 K（此前 30＋56 两点）；57 原两个错误出口已删除归并，共享 helper 的 1 site／2 scopes K 单列，不计作旧两 site 新 K。22 Fx（61 二十＋55 两）及 home/probe 1 尚未实测；原 4 compile INVALID 与 m11 历史 timeout 保留。61／55 基于 `7511556b` 的静态准备不算测量，61 仍保持关闭；后续实际结果由 root 独立协调。

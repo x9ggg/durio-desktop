@@ -1,0 +1,286 @@
+{
+  "at": "2026-11-06T22:11:25.362954+00:00",
+  "state": "INDEPENDENT_PREFLIGHT_PASS",
+  "intBase": "017b0a5b1eb6da79bf5c81d1f42c77198632d477",
+  "source57": "c96c8733944c8a8dc941116ad77ca27b99897775",
+  "code57": "7511556b0ad9dca8beea66c043e0fa7a6c8e6989",
+  "source56": "cba5e8c7a55145459bb50e42c85976490624d032",
+  "source57Tree": "11f447bf8cf717a334f010d68cf0ec60b4f5528a",
+  "source56Tree": "ec2e604f045d4af1b590e52b3ab400c05da111ae",
+  "subtree57": "368695fabdde940c75257cb680cd483f53a7f946",
+  "subtree56": "53b63ed962ffa6e90d26dfac780867b808986745",
+  "protectedBlobs": {
+    ".scratch/durio-macos-v1/issues/47-p1-create-and-run.md": "579dec2fc3cd993d7df305c0b357e9ca089d7176",
+    ".scratch/durio-macos-v1/issues/76-p1-stage-acceptance.md": "388176ac6e5f279b2cebd0614301ebb983ccc002",
+    ".scratch/durio-macos-v1/issues/73-window-and-quit.md": "3c0f33e4a876dd18483c8de2da65a3a96ce17e13",
+    ".scratch/durio-macos-v1/issues/74-tier-a-development-build.md": "30b5aefa2611147908b2a2b5536e0734dacaea9a"
+  },
+  "normalHookSource290MatchedStagedCommit": 290,
+  "normalFullAuditSha256": "e7c6a9a0bf271f01f2c81c8185c665052c46ee26cafb710a16db02e401e3e069",
+  "normalHookRawShaVerified": true,
+  "frozenNormalBinaryVerified": "e0871ed8bd26a5a45a5df9cc3cb553fe67fbe44127962f80a6b0d12bb0833e3d",
+  "rustTotals": {
+    "passed": 930,
+    "failed": 0,
+    "ignored": 25
+  },
+  "nodeDesktop367Gateway48Fixtures125": true,
+  "greenReceipts": [
+    {
+      "receipt": ".scratch/durio-macos-v1/deliveries/57-scoped-approvals/record-failure-20261107/fix/checks/stale-green-3/receipt.json",
+      "sha256": "c559d5111d8789e5bb8fc3a4fbb9e2438563607fefcabcc273d80ae215b24309",
+      "verdict": "PASS",
+      "process": {
+        "exitCode": 0,
+        "signal": null,
+        "timedOut": false,
+        "error": null
+      },
+      "inputs": 177,
+      "rawCount": 3,
+      "historicalGit": {
+        "head": "a6b1f45d0ac33e521cb16290d403ce41e1537602",
+        "branch": "codex/p1-fix-57-recording-failure"
+      }
+    },
+    {
+      "receipt": ".scratch/durio-macos-v1/deliveries/57-scoped-approvals/record-failure-20261107/fix/checks/expiry-green-2/receipt.json",
+      "sha256": "662c59a6d4e9378fdf061b436809fb50aa112086fd7897a59c16d6e25eb55503",
+      "verdict": "PASS",
+      "process": {
+        "exitCode": 0,
+        "signal": null,
+        "timedOut": false,
+        "error": null
+      },
+      "inputs": 177,
+      "rawCount": 3,
+      "historicalGit": {
+        "head": "a6b1f45d0ac33e521cb16290d403ce41e1537602",
+        "branch": "codex/p1-fix-57-recording-failure"
+      }
+    },
+    {
+      "receipt": ".scratch/durio-macos-v1/deliveries/57-scoped-approvals/record-failure-20261107/fix/checks/request-green-1/receipt.json",
+      "sha256": "d72c876dce0474b6f504d9fa501e3ba379a2425d00931ef383ad8c8beffc8a7d",
+      "verdict": "PASS",
+      "process": {
+        "exitCode": 0,
+        "signal": null,
+        "timedOut": false,
+        "error": null
+      },
+      "inputs": 177,
+      "rawCount": 3,
+      "historicalGit": {
+        "head": "a6b1f45d0ac33e521cb16290d403ce41e1537602",
+        "branch": "codex/p1-fix-57-recording-failure"
+      }
+    },
+    {
+      "receipt": ".scratch/durio-macos-v1/deliveries/57-scoped-approvals/record-failure-20261107/fix/checks/read-green-1/receipt.json",
+      "sha256": "e74cd77dfdac52c9a4d1c4eacbae7f9c8ca27443c1494770c0fc1105b875159e",
+      "verdict": "PASS",
+      "process": {
+        "exitCode": 0,
+        "signal": null,
+        "timedOut": false,
+        "error": null
+      },
+      "inputs": 177,
+      "rawCount": 3,
+      "historicalGit": {
+        "head": "a6b1f45d0ac33e521cb16290d403ce41e1537602",
+        "branch": "codex/p1-fix-57-recording-failure"
+      }
+    },
+    {
+      "receipt": ".scratch/durio-macos-v1/deliveries/57-scoped-approvals/record-failure-20261107/fix/checks/double-record-green-1/receipt.json",
+      "sha256": "8cb0af6931b4448dc60ae633f408ad3052fed8009f40a4cddcd362964488c01d",
+      "verdict": "PASS",
+      "process": {
+        "exitCode": 0,
+        "signal": null,
+        "timedOut": false,
+        "error": null
+      },
+      "inputs": 177,
+      "rawCount": 3,
+      "historicalGit": {
+        "head": "a6b1f45d0ac33e521cb16290d403ce41e1537602",
+        "branch": "codex/p1-fix-57-recording-failure"
+      }
+    },
+    {
+      "receipt": ".scratch/durio-macos-v1/deliveries/57-scoped-approvals/record-failure-20261107/fix/checks/result-control-green-1/receipt.json",
+      "sha256": "eed1c3c6828ba50c7ecc61ac6a156357e7f1c75ec37ff4888a218ee34662cdc8",
+      "verdict": "PASS",
+      "process": {
+        "exitCode": 0,
+        "signal": null,
+        "timedOut": false,
+        "error": null
+      },
+      "inputs": 177,
+      "rawCount": 3,
+      "historicalGit": {
+        "head": "a6b1f45d0ac33e521cb16290d403ce41e1537602",
+        "branch": "codex/p1-fix-57-recording-failure"
+      }
+    },
+    {
+      "receipt": ".scratch/durio-macos-v1/deliveries/57-scoped-approvals/record-failure-20261107/fix/checks/gap-control-green-2/receipt.json",
+      "sha256": "70afd6b5ea86b49e2c0494a3921bf4979b26051821093b7734a3ee14ca5415fc",
+      "verdict": "PASS",
+      "process": {
+        "exitCode": 0,
+        "signal": null,
+        "timedOut": false,
+        "error": null
+      },
+      "inputs": 177,
+      "rawCount": 3,
+      "historicalGit": {
+        "head": "a6b1f45d0ac33e521cb16290d403ce41e1537602",
+        "branch": "codex/p1-fix-57-recording-failure"
+      }
+    }
+  ],
+  "actualMutationReceipts": [
+    {
+      "receipt": ".scratch/durio-macos-v1/deliveries/57-scoped-approvals/record-failure-20261107/fix/actual-mutator-cli-1/baseline/stale/receipt.json",
+      "sha256": "9738c67d5b83d683f855a0d2c47f4210411b0a429c7c7d9e6bedce838a6b1cbe",
+      "verdict": "PASS",
+      "process": {
+        "exitCode": 0,
+        "signal": null,
+        "timedOut": false,
+        "error": null
+      },
+      "inputs": 200,
+      "rawCount": 3,
+      "historicalGit": {
+        "head": "a6b1f45d0ac33e521cb16290d403ce41e1537602",
+        "branch": "codex/p1-fix-57-recording-failure"
+      }
+    },
+    {
+      "receipt": ".scratch/durio-macos-v1/deliveries/57-scoped-approvals/record-failure-20261107/fix/actual-mutator-cli-1/baseline/expiry/receipt.json",
+      "sha256": "b3868d5b555c59a5293e81c405d72e2470ef14b7fed5a9c73b5432d3fea10389",
+      "verdict": "PASS",
+      "process": {
+        "exitCode": 0,
+        "signal": null,
+        "timedOut": false,
+        "error": null
+      },
+      "inputs": 200,
+      "rawCount": 3,
+      "historicalGit": {
+        "head": "a6b1f45d0ac33e521cb16290d403ce41e1537602",
+        "branch": "codex/p1-fix-57-recording-failure"
+      }
+    },
+    {
+      "receipt": ".scratch/durio-macos-v1/deliveries/57-scoped-approvals/record-failure-20261107/fix/actual-mutator-cli-1/mutant/stale/receipt.json",
+      "sha256": "758c6b356b5c06e980bdfe4713392d70d5a8eff4e8781231be08c94aa0444293",
+      "verdict": "TEST_FAILED",
+      "process": {
+        "exitCode": 101,
+        "signal": null,
+        "timedOut": false,
+        "error": null
+      },
+      "inputs": 200,
+      "rawCount": 3,
+      "historicalGit": {
+        "head": "a6b1f45d0ac33e521cb16290d403ce41e1537602",
+        "branch": "codex/p1-fix-57-recording-failure"
+      }
+    },
+    {
+      "receipt": ".scratch/durio-macos-v1/deliveries/57-scoped-approvals/record-failure-20261107/fix/actual-mutator-cli-1/mutant/expiry/receipt.json",
+      "sha256": "f95166b043495fcf9fda5e2b197f2071304f1406eed0b9fa1bcd1cedad9815c0",
+      "verdict": "TEST_FAILED",
+      "process": {
+        "exitCode": 101,
+        "signal": null,
+        "timedOut": false,
+        "error": null
+      },
+      "inputs": 200,
+      "rawCount": 3,
+      "historicalGit": {
+        "head": "a6b1f45d0ac33e521cb16290d403ce41e1537602",
+        "branch": "codex/p1-fix-57-recording-failure"
+      }
+    },
+    {
+      "receipt": ".scratch/durio-macos-v1/deliveries/57-scoped-approvals/record-failure-20261107/fix/actual-mutator-cli-1/restore/stale/receipt.json",
+      "sha256": "cbda0427b518b590f777e2045ac0fa5b78a0853ba85b9ef0bbead8fd446a9f7c",
+      "verdict": "PASS",
+      "process": {
+        "exitCode": 0,
+        "signal": null,
+        "timedOut": false,
+        "error": null
+      },
+      "inputs": 200,
+      "rawCount": 3,
+      "historicalGit": {
+        "head": "a6b1f45d0ac33e521cb16290d403ce41e1537602",
+        "branch": "codex/p1-fix-57-recording-failure"
+      }
+    },
+    {
+      "receipt": ".scratch/durio-macos-v1/deliveries/57-scoped-approvals/record-failure-20261107/fix/actual-mutator-cli-1/restore/expiry/receipt.json",
+      "sha256": "7823cdf42dbd39354a51601faa430e78346ec9cc40f921b9298b89bf391d6031",
+      "verdict": "PASS",
+      "process": {
+        "exitCode": 0,
+        "signal": null,
+        "timedOut": false,
+        "error": null
+      },
+      "inputs": 200,
+      "rawCount": 3,
+      "historicalGit": {
+        "head": "a6b1f45d0ac33e521cb16290d403ce41e1537602",
+        "branch": "codex/p1-fix-57-recording-failure"
+      }
+    }
+  ],
+  "mutationSiteCount": 1,
+  "mutationScopeCount": 2,
+  "restoredEqualsBaselineBinary": false,
+  "scopeCrapMaximum": 8.0691,
+  "releaseAt": "2026-11-06T22:00:27.768018+00:00",
+  "reused56Preflight": {
+    "files": 838,
+    "allAddedOnlyUnderArchive": true,
+    "productsChanged": 0,
+    "receipts": 6,
+    "rawArtifacts": 18,
+    "inputs": 339,
+    "comparisonsKilled": 2,
+    "binaryGzipCompressedAndStreamUncompressedShaVerified": 3,
+    "historicalActualGit": "f6672e8feb24f74c8df4eed210e3669c47a2cdbd",
+    "sourceStillCleanAtExactCandidate": true
+  },
+  "readOnlyAssemblyErrorsPreserved": [
+    {
+      "error": "JSON parser selected compare.stderr while discovering schema",
+      "impact": "read-only introspection stopped; no source/index/fixture changes"
+    },
+    {
+      "error": "receipt inputs assumed list; actual dict",
+      "impact": "read-only introspection stopped; corrected schema"
+    },
+    {
+      "error": "missing live.baseline.source.rs snapshot path",
+      "impact": "read-only validation stopped after six receipt/audit/raw checks; completed remaining compare and archived bool diff/gzip verification separately"
+    }
+  ],
+  "noNewRustFullNativeOrSharedTargetAccess": true,
+  "limits": "Existing deterministic execution evidence reused; this merger only reads archived artifacts and Git blobs. New document/hook checks and Git mutations will be recorded separately. No task closure."
+}

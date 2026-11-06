@@ -1,0 +1,4 @@
+merge: preserve 56 event-conflict measurement archive
+
+Merge cba5e8c7a55145459bb50e42c85976490624d032 after the 57 recording-failure repair.
+Only the 56 measurement archive is incoming; retain historical source identities and results.
