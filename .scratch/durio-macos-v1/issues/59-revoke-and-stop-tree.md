@@ -175,3 +175,5 @@ README 限制里「停止后暂停记录保持到 Run 结束、界面仍显示�
 首轮预算元数据不一致的 INVALID、首存活、两次坐标安全停机、误删一元否定的编译 INVALID、首次多target指标命令失败与所有原输出都保留。安全网首个时间点的额外 compare 因工具只解析首个 panic 而 INVALID；主测试的用户可观察断言实际也失败，完整说明在交付结果，不把额外 INVALID 计作 K。
 
 未开原生 GUI、未访问默认宿主数据区，未调用真实模型／Keychain／签名／TCC；未推送、未合主线、未写GitHub、未加虚假coauthor。既有进程组外setsid范围限制保留。无新增待授权动作；State保持open，Assignee保留，整票接受与关闭交独立merger／协调者。
+
+- 2026-11-06：fresh 独立 merger 将 integration `2c413e4304068066192eb3e117cd327b1c0e883a` 合入本票候选 `77ee1c939981503e3dd5d5f1503a5ea6034825fe`，仅保留两边记录解决本票文本冲突，产品无冲突。合并提交 `cefdc7b4b69d026311b214eaac8a34a1fe5edf63`；当前 72 项定向检查及正常 hook 的 pnpm check PASS（desktop 764／0／18 ignored，platform lib 32／0，supervisor native 28／0）。原 59 目录 1440 件字节不变，64 个旧点按 39＋25 精确对齐；完整[独立整合结果](../deliveries/59-revoke-and-stop-tree/checks/merge-remaining-20261106-1/RESULT.md)保留所有原比较、首失败与限制。State 保持 open，接受与关闭仍交协调者；71 候选两次既有测试首失败的独立修复不纳入本次修改。

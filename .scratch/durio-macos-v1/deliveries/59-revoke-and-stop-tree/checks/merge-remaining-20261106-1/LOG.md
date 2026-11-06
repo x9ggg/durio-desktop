@@ -11,3 +11,7 @@
 - refused与两个测试文件逐字节等于票候选；crapper4.0／100%和dryer无候选继续适用，不重复指标或历史变异。生产之外新增的63测试接缝按integration保留；75迁移33、72迁移34，总34条。
 - 协调者交接71候选normal hook曾在既有background_writer测试forced:true/false断言首失败；目前仅推断父shell PID文件早于子shell TERM trap就绪，focused重跑通过不能确认历史成因。另派fresh实现者补就绪前提；本树不顺手修复、不关闭59，后续如本树失败保留原件。
 - 准备正常merge提交，stage绑定当前候选；hook输出另存，提交成功后单独docs归档。未添加Claude coauthor，未清理target/worktree。
+- 正常merge提交cefdc7b4b69d026311b214eaac8a34a1fe5edf63已生成，pnpm check PASS：desktop764/0/18ignored、platform lib32/0、supervisor native28/0，其余workspace零失败；实际tree==被检暂存tree723120ff112b94229374dac04d0e1a577d3ea350，源hash和定向输入hash未变。
+- 正常hook主体与commit完成后，既有platform session夹具sleep60持有输出管道；只读盘点记录正PID85661、PPID1、cwd、启动时刻和可执行文件。该有限child自然到期，最终scoped孤儿为空，管道正常exit0。初次盘点原件另存，没有清理信号。
+- 本轮writer测试通过；协调者随后交接71同树第二次fullhook另在terminal端口占用失败，原writer通过。两个历史首失败和成因局限由责任修复保留，本树不据此改源码或额外重跑。后续全量检查由协调者串行并使用RUST_TEST_THREADS=1，本次记录保持4不改写。
+- 追加本票独立整合说明和RESULT，State/Sync沿用open/pending。即将正常docs提交原hook、提交输入/结果及只读孤儿记录；通过后仅FF-only更新integration，并归还两树写权。

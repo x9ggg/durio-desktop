@@ -1,0 +1,30 @@
+{
+  "startedAt": "2026-11-06T03:46:47.721856+00:00",
+  "head": "77ee1c939981503e3dd5d5f1503a5ea6034825fe",
+  "mergeHead": "2c413e4304068066192eb3e117cd327b1c0e883a",
+  "indexTree": "723120ff112b94229374dac04d0e1a577d3ea350",
+  "hooksPath": ".githooks",
+  "unstagedTracked": [],
+  "sourceSha256": {
+    "apps/desktop/src-tauri/src/supervisor.rs": "9167a4e342d27ca213799ae13fa80b832085e061429fe0d6a7940e45b1aaec2c",
+    "apps/desktop/src-tauri/src/run_manager/tests/stop.rs": "eba16c710d8b2dab2ccfe8cc3b9d3790c24add9cd5b7f4cecad98ac5c0903e60",
+    "apps/desktop/src-tauri/src/run_manager/tests/stop/bounded.rs": "4aeaca6ea5aba612838153db511a57c1b1f66c86b971038b333f0800fe2b04f9",
+    "apps/desktop/src-tauri/src/restore.rs": "cb177951620d4d98b880464fdb3a5b2c2e1a16eeed35d22d1c097a7d87d932d9",
+    "apps/desktop/src-tauri/src/restore/tests.rs": "17e630a8605796f8fc1fbfe48c9708bea43d227b97fd0d155bfed969fcfea393",
+    "apps/desktop/src-tauri/src/review.rs": "7e7dd2ae1adccdb5a66111d1c808f29cd3e009039081b4c8b7fd2dc74f144b25",
+    "apps/desktop/src-tauri/src/gateway.rs": "3098edf2bd624b7f752c53b029af4328ea51897ea352acdde2a4d9ec77ac2b7c",
+    "apps/desktop/src-tauri/src/store.rs": "e7eb3110559ba1a99dfe92e2263d293c72e494ce2e617d61017cc686b880c069"
+  },
+  "environment": {
+    "RUST_TEST_THREADS": "4",
+    "CARGO_BUILD_JOBS": "4",
+    "CARGO_INCREMENTAL": "0",
+    "CARGO_TARGET_DIR": "/Users/nineofour/.codex/worktrees/durio-p1-fix-59-remaining/Durio-desktop/target"
+  },
+  "command": [
+    "git",
+    "commit",
+    "-F",
+    ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/checks/merge-remaining-20261106-1/merge-message.txt"
+  ]
+}

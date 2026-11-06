@@ -1,0 +1,74 @@
+{
+  "finishedAt": "2026-11-06T03:54:26.445351+00:00",
+  "mergeCommit": "cefdc7b4b69d026311b214eaac8a34a1fe5edf63",
+  "commitTree": "723120ff112b94229374dac04d0e1a577d3ea350",
+  "checkedIndexTree": "723120ff112b94229374dac04d0e1a577d3ea350",
+  "treeMatches": true,
+  "sourceHashesMatch": {
+    "apps/desktop/src-tauri/src/supervisor.rs": true,
+    "apps/desktop/src-tauri/src/run_manager/tests/stop.rs": true,
+    "apps/desktop/src-tauri/src/run_manager/tests/stop/bounded.rs": true,
+    "apps/desktop/src-tauri/src/restore.rs": true,
+    "apps/desktop/src-tauri/src/restore/tests.rs": true,
+    "apps/desktop/src-tauri/src/review.rs": true,
+    "apps/desktop/src-tauri/src/gateway.rs": true,
+    "apps/desktop/src-tauri/src/store.rs": true
+  },
+  "contractInputHashesMatch": true,
+  "contractReceiptSha256": "8c85c36b9745a476b49c1d38d0077f215ee6f128585b8157d6d1cee97a3929d3",
+  "contractVerdict": "PASS",
+  "normalHook": {
+    "status": "PASS",
+    "documents": {
+      "status": "PASS",
+      "checked": [
+        ".scratch/durio-macos-v1/README.md",
+        ".scratch/durio-macos-v1/SYNC.md",
+        ".scratch/durio-macos-v1/issues/59-revoke-and-stop-tree.md",
+        ".scratch/durio-macos-v1/issues/63-checkpoint-restore.md",
+        ".scratch/durio-macos-v1/issues/71-history-and-trace.md",
+        ".scratch/durio-macos-v1/issues/72-crash-reconciliation.md"
+      ],
+      "failed": [],
+      "excluded": [
+        ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/checks/merge-remaining-20261106-1/LOG.md",
+        ".scratch/durio-macos-v1/deliveries/63-checkpoint-restore/checks/merge-boundaries-20261106-1/RESULT.md",
+        ".scratch/durio-macos-v1/deliveries/63-checkpoint-restore/sweep-2026-11-06/LOG.md",
+        ".scratch/durio-macos-v1/deliveries/63-checkpoint-restore/sweep-2026-11-06/README.md"
+      ]
+    },
+    "checks": "pnpm check",
+    "exitCode": 0
+  },
+  "hookCommandExitCode": 0,
+  "hookStdoutSha256": "c452d0a9c1d8ff48d62fd0fac5c0428f2fa676eeae8f5b7414cc272b3671c7ab",
+  "rustSummaries": [
+    "test result: ok. 764 passed; 0 failed; 18 ignored; 0 measured; 0 filtered out; finished in 119.76s",
+    "test result: ok. 32 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.20s",
+    "test result: ok. 3 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.03s",
+    "test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s",
+    "test result: ok. 0 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+    "test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s",
+    "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s",
+    "test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.22s",
+    "test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.32s",
+    "test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+    "test result: ok. 11 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.25s",
+    "test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+    "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+    "test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.39s",
+    "test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.08s",
+    "test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+    "test result: ok. 28 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.75s",
+    "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+    "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+    "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s"
+  ],
+  "orphanFinal": {
+    "root": "/Users/nineofour/.codex/worktrees/durio-p1-fix-59-remaining/Durio-desktop",
+    "mode": "read-only; no signals",
+    "lsofExitCode": 0,
+    "orphans": []
+  },
+  "outputPipe": "Full checks and commit completed before a platform session fixture sleep 60 released its inherited output pipe. Initial scoped PPID1 record preserved; finite child expired naturally, no cleanup signal was sent; pipeline then exited 0."
+}
