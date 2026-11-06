@@ -1,0 +1,29 @@
+{
+  "argv": [
+    "node",
+    "--test",
+    "--test-reporter=tap",
+    ".scratch/durio-macos-v1/deliveries/76-p1-stage-acceptance/digest-fix-2026-11-06/evidence-digest.test.mjs"
+  ],
+  "parser": "tap",
+  "phase": "green",
+  "inputs": [
+    ".scratch/durio-macos-v1/deliveries/76-p1-stage-acceptance/plan/evidence-digest.sh",
+    ".scratch/durio-macos-v1/deliveries/76-p1-stage-acceptance/digest-fix-2026-11-06/evidence-digest.test.mjs"
+  ],
+  "expectedTests": [
+    "an external receipt keeps evidence files with matching basenames",
+    "an in-tree receipt preserves an existing partial-named evidence file",
+    "a nested receipt excludes only its staging file and keeps sorted same-named inputs",
+    "relative paths and an output directory alias exclude the actual in-tree staging file",
+    "empty evidence produces headers without a stdin digest",
+    "existing output files and directories are refused without changing them",
+    "a hash failure after one valid entry leaves no receipt or staging debris",
+    "a find failure cannot publish a complete-looking receipt",
+    "a sort failure cannot publish a complete-looking receipt",
+    "an existing dangling output symlink is refused and preserved",
+    "an output file created during hashing is preserved instead of overwritten"
+  ],
+  "timeoutMs": 10000,
+  "environment": "macOS arm64; host Node v26.8.2; /bin/bash 3.2; system find/sort/shasum; synthetic mkdtemp evidence and command-failure shims only; no product or real data"
+}

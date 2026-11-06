@@ -1,0 +1,20 @@
+{
+  "argv": [
+    "node",
+    "--test",
+    "--test-reporter=tap",
+    ".scratch/durio-macos-v1/deliveries/76-p1-stage-acceptance/digest-fix-2026-11-06/evidence-digest.test.mjs"
+  ],
+  "parser": "tap",
+  "phase": "red",
+  "inputs": [
+    ".scratch/durio-macos-v1/deliveries/76-p1-stage-acceptance/plan/evidence-digest.sh",
+    ".scratch/durio-macos-v1/deliveries/76-p1-stage-acceptance/digest-fix-2026-11-06/evidence-digest.test.mjs"
+  ],
+  "expectedTests": [
+    "a find failure cannot publish a complete-looking receipt",
+    "a sort failure cannot publish a complete-looking receipt"
+  ],
+  "timeoutMs": 10000,
+  "environment": "macOS arm64; host Node; /bin/bash 3.2; system find/sort/shasum; synthetic mkdtemp evidence only; no product or real data"
+}

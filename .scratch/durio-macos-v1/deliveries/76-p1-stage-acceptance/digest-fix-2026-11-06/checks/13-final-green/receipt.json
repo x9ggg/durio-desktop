@@ -1,0 +1,79 @@
+{
+  "schemaVersion": 1,
+  "root": "/Users/nineofour/.codex/worktrees/durio-p1-fix-76-digest/Durio-desktop",
+  "git": {
+    "head": "93ec9d81b89402a73089b386ca2131cdc418334f",
+    "branch": "codex/p1-fix-76-digest"
+  },
+  "node": "v26.8.2",
+  "omittedEnvironment": [
+    "NODE_TEST_CONTEXT"
+  ],
+  "startedAt": "2026-11-06T04:25:26.697Z",
+  "finishedAt": "2026-11-06T04:25:29.697Z",
+  "plan": {
+    "argv": [
+      "node",
+      "--test",
+      "--test-reporter=tap",
+      ".scratch/durio-macos-v1/deliveries/76-p1-stage-acceptance/digest-fix-2026-11-06/evidence-digest.test.mjs"
+    ],
+    "parser": "tap",
+    "phase": "green",
+    "inputs": [
+      ".scratch/durio-macos-v1/deliveries/76-p1-stage-acceptance/plan/evidence-digest.sh",
+      ".scratch/durio-macos-v1/deliveries/76-p1-stage-acceptance/digest-fix-2026-11-06/evidence-digest.test.mjs"
+    ],
+    "expectedTests": [
+      "an external receipt keeps evidence files with matching basenames",
+      "an in-tree receipt preserves an existing partial-named evidence file",
+      "a nested receipt excludes only its staging file and keeps sorted same-named inputs",
+      "relative paths and an output directory alias exclude the actual in-tree staging file",
+      "empty evidence produces headers without a stdin digest",
+      "existing output files and directories are refused without changing them",
+      "a hash failure after one valid entry leaves no receipt or staging debris",
+      "a find failure cannot publish a complete-looking receipt",
+      "a sort failure cannot publish a complete-looking receipt",
+      "an existing dangling output symlink is refused and preserved",
+      "an output file created during hashing is preserved instead of overwritten",
+      "unavailable input or output parent fails without leaving a receipt"
+    ],
+    "timeoutMs": 10000,
+    "environment": "macOS arm64; host Node v26.8.2; /bin/bash 3.2; system find/sort/shasum; synthetic mkdtemp evidence and command-failure shims only; no product or real data"
+  },
+  "inputs": {
+    ".scratch/durio-macos-v1/deliveries/76-p1-stage-acceptance/digest-fix-2026-11-06/evidence-digest.test.mjs": "dee2df92b0c90558a171dd795334e9cf5a40f4243a7cbfc691b47c818251c695",
+    ".scratch/durio-macos-v1/deliveries/76-p1-stage-acceptance/plan/evidence-digest.sh": "6d58d4e4434e55aa976cf56e73f650ecc14fe15007b941fefc5c6ab41a25a7c9"
+  },
+  "inputsAfter": {
+    ".scratch/durio-macos-v1/deliveries/76-p1-stage-acceptance/digest-fix-2026-11-06/evidence-digest.test.mjs": "dee2df92b0c90558a171dd795334e9cf5a40f4243a7cbfc691b47c818251c695",
+    ".scratch/durio-macos-v1/deliveries/76-p1-stage-acceptance/plan/evidence-digest.sh": "6d58d4e4434e55aa976cf56e73f650ecc14fe15007b941fefc5c6ab41a25a7c9"
+  },
+  "snapshotError": null,
+  "process": {
+    "exitCode": 0,
+    "signal": null,
+    "timedOut": false,
+    "error": null
+  },
+  "verdict": "PASS",
+  "tests": {
+    "an external receipt keeps evidence files with matching basenames": "passed",
+    "an in-tree receipt preserves an existing partial-named evidence file": "passed",
+    "a nested receipt excludes only its staging file and keeps sorted same-named inputs": "passed",
+    "relative paths and an output directory alias exclude the actual in-tree staging file": "passed",
+    "empty evidence produces headers without a stdin digest": "passed",
+    "existing output files and directories are refused without changing them": "passed",
+    "a hash failure after one valid entry leaves no receipt or staging debris": "passed",
+    "a find failure cannot publish a complete-looking receipt": "passed",
+    "a sort failure cannot publish a complete-looking receipt": "passed",
+    "an existing dangling output symlink is refused and preserved": "passed",
+    "an output file created during hashing is preserved instead of overwritten": "passed",
+    "unavailable input or output parent fails without leaving a receipt": "passed"
+  },
+  "artifacts": {
+    "plan.json": "bc64440f2aa97d4b074c26cde0c133fdc71f666dfd0e2b4ac64360f1d42322b7",
+    "stdout.txt": "b9c1921a2de7bf2546f5a7149f8ed170520fd106831baa95a5261586862947f5",
+    "stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  }
+}

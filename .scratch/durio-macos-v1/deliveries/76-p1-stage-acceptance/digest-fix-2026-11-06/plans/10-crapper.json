@@ -1,0 +1,16 @@
+{
+  "argv": [
+    "crapper",
+    "--root",
+    ".scratch/durio-macos-v1/deliveries/76-p1-stage-acceptance/digest-fix-2026-11-06/metrics-work",
+    "--no-coverage",
+    ".scratch/durio-macos-v1/deliveries/76-p1-stage-acceptance/plan/evidence-digest.sh"
+  ],
+  "parser": "command",
+  "phase": "check",
+  "inputs": [
+    ".scratch/durio-macos-v1/deliveries/76-p1-stage-acceptance/plan/evidence-digest.sh"
+  ],
+  "timeoutMs": 30000,
+  "environment": "macOS arm64; existing local ub-mode tools; explicit Bash script only; no coverage or product tests"
+}
