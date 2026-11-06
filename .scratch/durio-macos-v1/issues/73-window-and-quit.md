@@ -4,14 +4,14 @@ ID: 73
 Type: task
 Status: ready-for-agent
 State: open
-Assignee: none
+Assignee: Codex（fresh implement73_window_quit，gpt-6.1-sol max）
 Blocked by: 72
 Parent: 47
 Stage: P1
 GitHub: none
 GitHub last known: not-created
-Sync: pending（同步73-A明确裁定与只读准备，整票等待72前置）
-Updated: 2026-11-06（用户确认73-A，等待72后实施）
+Sync: pending（72已关闭，登记73认领；沿用用户73-A裁定）
+Updated: 2026-11-06（72前置已关闭，认领实施73-A）
 
 父规格：[47：P1 创建并运行](47-p1-create-and-run.md)。沿用其已确认范围、领域契约、验证规则与授权边界；编号为本地编号。
 
@@ -56,3 +56,9 @@ Updated: 2026-11-06（用户确认73-A，等待72后实施）
 ## 实施前准备（2026-11-06）
 
 [只读报告](../deliveries/73-window-and-quit/preparation-20261106/README.md)固定85def并列出真实接口、草稿400ms防抖与原生退出接缝。锁定Tauri／Tao源码表明默认macOS Quit需要核对独立原生终止入口，实施须覆盖菜单、快捷键与Dock，实际行为等待原生验证。技术适配沿用已确认的可取消退出语义。真实默认数据区事故和隔离要求沿用72记录。
+
+## Implementation claim（2026-11-06）
+
+72／72-A在 `13692fdb` 完成独立整合与协调核对后本地关闭，73的直接前置已满足。本票由fresh `implement73_window_quit` 执行者在独立分支／工作树实施；从本次认领记录所在的已验证集成候选出发。73-A已明确，不重新询问：收束到期仍未决则保持应用打开，只有再次“仍然退出”才结束宿主，未知事实保留。72-A的逐对象解除不自动代办。
+
+[只读实施增量](../deliveries/73-window-and-quit/implementation-preparation-20261106/README.md)补齐异步终端启动受理屏障、全部Workspace资源、真实完成与日志链、最新Monaco快照和草稿put/drop竞态；其固定a54f准备记录不冒充实施或验收。当前73保持open；真实默认区禁止读取／修改，原生测试继续使用独立短identifier、实际data/cache/account-home守卫及socket长度核对，签名／真实凭证／模型／TCC仍按当次授权边界处理。

@@ -802,3 +802,7 @@ GitHub 待同步。
 ## 2026-11-06：72／72-A 最终独立整合核对
 
 最终来源9a569dbe、产品93e596a9从最新集成a54f5b3a建立fresh merger分支，正常合入集成无新差异；原六条AC与新增用户确认入口已逐项核对。306产品条目与完整hook绑定，复用Node336／48／106与Rust922 PASS／0 FAIL／25 ignored，仅正常文档归档后本地FF。66／71已关闭，72继续open由协调者结算，73不由merger启动。旧Gateway survivor／无效强停、历史无效frontend-coverage-1两份raw与旧receipt哈希失配的完整性限制、原生debug壳／合成账户范围及真实默认数据区事故未知影响均保留，未用于放宽验收。详见72责任票和final-user-release-merge-20261106-1；未同步远端。
+
+## 2026-11-06：72／72-A本地关闭，认领73
+
+72产品93e596a9、来源9a569dbe经fresh merger核对并FF为13692fdb，原六条AC与新增A均有适用证据，66／71前置满足。协调者核对后本地closed／completed，清除认领，登记73的fresh implementer认领与已定73-A。完整hook Node336／48／106、Rust922／0／25ignored按相同306产品条目复用；旧无效run两份raw哈希失配与其他历史限制明确保留，不冒称全部证据完整或P1通过。原默认开发数据事故影响未核验／修复，47／76接受仍交用户；未推送、未合主线、未写GitHub。

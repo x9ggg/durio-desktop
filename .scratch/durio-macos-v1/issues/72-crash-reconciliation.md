@@ -3,15 +3,16 @@
 ID: 72
 Type: task
 Status: ready-for-agent
-State: open
-Assignee: Codex（2026-11-06 fresh implementer，接续原分支与既有合并；原实施记录保留在正文）
+State: closed
+Resolution: completed
+Assignee: none
 Blocked by: 66, 71
 Parent: 47
 Stage: P1
 GitHub: none
 GitHub last known: not-created
-Sync: pending（72-A 独立整合核对记录待同步；恢复后按真实映射同步正文、父子及阻塞关系）
-Updated: 2026-11-06（72／72-A 独立整合核对通过，保持 State=open，由协调者结算）
+Sync: pending（同步72／72-A实现、独立整合与本地关闭；远端未写入）
+Updated: 2026-11-06（前置、原六条验收及72-A独立核对通过，本地关闭）
 Implementation commits: bc170bf2, 133309bc；原实施记录 f8ecb20c；续做纯文档／证据 e6d48b95；重复重启修复与既有合并 b6386e56
 
 父规格：[47：P1 创建并运行](47-p1-create-and-run.md)。沿用其已确认范围、领域契约、验证规则与授权边界；编号为本地编号。
@@ -206,3 +207,13 @@ Implementation commits: bc170bf2, 133309bc；原实施记录 f8ecb20c；续做�
 最终来源 `9a569dbeca10dec31ea7865307722a48147fd8fc`、产品 `93e596a949f8928774d907c101f8b15f53918a01`；从来源新建 `codex/p1-merge-72-user-release` 后正常合入最新集成 a54f5b3a，结果 Already up to date，产品／测试／配置／协议无新增变化。306 份产品条目及 normal-hook-2 的原输出／暂存 tree／提交 tree 全部吻合，复用 Node336／48／106 与 Rust922 PASS／0 FAIL／25 ignored。66／71 前置已关闭，原六条 AC 和新增 A 的逐项结论、原生历史强杀与当前代码适用边界见[最终独立结果](../deliveries/72-crash-reconciliation/user-release-20261106-1/checks/final-user-release-merge-20261106-1/RESULT.md)。未机械重跑 full／native。
 
 保留原 742 份旧 tracked 交付及全部源树保护清单。161 receipt 的 483 份 raw 中 481 份哈希吻合；历史无效 RUNNER_ERROR／SIGTERM 的 frontend-coverage-1 两份输出与 receipt 不符，但与固定产品／最终来源及当前 source 原字节一致，原因未定，不用于任何通过结论，不重写旧 receipt／raw。旧 Gateway 常量 survivor、无效强停、TDD／范围／旧 harness 覆盖与默认数据区事故的未知影响继续披露。仅正常文档归档与本地 FF；本票保持 open，关闭由协调者决定，不由 merger 启动 73 或操作真实默认区／模型／Keychain／签名／TCC／远端。
+
+## Closeout record（2026-11-06，本地关闭）
+
+协调者核对前置66／71已关闭，产品 `93e596a949f8928774d907c101f8b15f53918a01`、来源 `9a569dbeca10dec31ea7865307722a48147fd8fc` 经fresh merger整合为 `13692fdb5b58a1ad96d413f181456c77353b8d58`。集成路径保持 `codex/p1-remaining`，工作树干净；306个产品条目与已检查产品一致，M1–35原字节保留、M36追加，control仍11。按本轮用户授权将72本地closed／completed并清除认领，解除73的直接前置；不表示P1阶段已通过或用户接受47／76。
+
+原六条验收及新增72-A的逐项结论、来源与适用边界见[最终独立核对](../deliveries/72-crash-reconciliation/user-release-20261106-1/checks/final-user-release-merge-20261106-1/RESULT.md)与[A验收表](../deliveries/72-crash-reconciliation/user-release-20261106-1/ACCEPTANCE.md)。当前正常完整hook为Node336／48／106、Rust922 PASS／0 FAIL／25 ignored；整合没有产品变化，复用这些结果，仅新跑正常文档hook。真实Host确认、事务失败与真实lease、零信号窗口、五个有效Rust变异及恢复通过；受控原生取消／确认与两次重开保持同一用户事实、原unknown／Pending和结果恰1。协调者另核55个原生工件哈希和五份只读合成DB快照；新Trace标签由既有用例有效RED→GREEN证明，不声称旧原生包展示了新文字。
+
+本票在现行P1进程执行恢复入口内没有剩余必需产品缺口。历史Tauri三次单PID强杀的观察与当前完整检查中的真实Gateway／Host强杀、身份与恢复回归分层复用，不冒称当前构建同一次GUI强杀。P1没有整库快照恢复入口，不外推真实备份恢复、Tier A、断电一致性、真实HOME隔离、真实对象停止确认或真实模型／Keychain／TCC验收。
+
+限制原样保留：旧Gateway日志等待常量SURVIVED、无效人工强停及compare、范围选择和TDD偏差、两份早期native guard harness原字节被重建覆盖。历史无效 `frontend-coverage-1` 的两份raw与receipt哈希失配，原因未定且不支撑任何通过结论；其余481／483原产物吻合，不宣称全部历史原件完整。真实默认开发数据区此前误迁移事故的影响仍未知，本轮没有读取、枚举或修复该区。未推送、未合并主线、未写GitHub。
