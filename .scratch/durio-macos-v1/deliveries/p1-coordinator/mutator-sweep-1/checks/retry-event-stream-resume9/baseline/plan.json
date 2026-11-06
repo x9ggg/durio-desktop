@@ -1,0 +1,35 @@
+{
+  "argv": [
+    "cargo",
+    "test",
+    "-p",
+    "durio-desktop",
+    "an_event_stream_acks_only_its_contiguous_prefix_and_lists_what_is_still_missing",
+    "--",
+    "--test-threads=1",
+    "--color",
+    "never",
+    "--skip",
+    "forced_exit_child_process",
+    "--skip",
+    "save_cut_short_child_process",
+    "--skip",
+    "seed_a_current_workspace_for_a_desktop_check"
+  ],
+  "parser": "cargo",
+  "phase": "green",
+  "inputs": [
+    "apps/desktop/src-tauri/src",
+    "crates",
+    "packages/gateway/src",
+    "scripts/fake-upstream",
+    "Cargo.toml",
+    "Cargo.lock",
+    "pnpm-lock.yaml"
+  ],
+  "expectedTests": [
+    "run_manager::tests::replay::an_event_stream_acks_only_its_contiguous_prefix_and_lists_what_is_still_missing"
+  ],
+  "timeoutMs": 2147483647,
+  "environment": "macOS arm64；56 EventStream单一同步单测；直接核对重排、缺口、确认序号；不创建Fx/Gateway/数据区/子进程，不访问默认应用数据、真实模型或Keychain；固定产品1122a57c；共享target/mutator-target，CARGO_INCREMENTAL=0；相同scope基线与单变异"
+}

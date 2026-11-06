@@ -1,0 +1,24 @@
+--- apps/desktop/src-tauri/src/gateway.rs
++++ apps/desktop/src-tauri/src/gateway.rs
+@@ -214,8 +214,8 @@
+             publish(next);
+             connection
+         }
+-        exit = observe_child_exit(&platform, pid) => {
+-            let (collection, exit) = collect_exited_child(&platform, &mut child, pid, exit).await;
++        exit = child.wait() => {
++            let (collection, exit) = collect_exited_child(&platform, &mut child, pid, exit.map(|_| ())).await;
+             collected = Some(collection);
+             publish(failed(GatewayFailure::ExitedBeforeHandshake { exit: describe_exit(&platform, exit) }));
+             None
+@@ -231,8 +231,8 @@
+         );
+         tokio::select! {
+             detail = serve_channel(connection, &mut channel) => publish(GatewayStatus::Disconnected { detail }),
+-            exit = observe_child_exit(&platform, pid) => {
+-                let (collection, exit) = collect_exited_child(&platform, &mut child, pid, exit).await;
++            exit = child.wait() => {
++                let (collection, exit) = collect_exited_child(&platform, &mut child, pid, exit.map(|_| ())).await;
+                 collected = Some(collection);
+                 publish(GatewayStatus::Disconnected { detail: format!("Gateway 进程已退出（{}）", describe_exit(&platform, exit)) });
+             },

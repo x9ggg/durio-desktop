@@ -1,0 +1,10 @@
+{
+  "baseline": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/gateway-exit-fix-2026-11-06/checks/callers-baseline/receipt.json",
+  "mutant": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/gateway-exit-fix-2026-11-06/checks/callers-cleanup-reaps/receipt.json",
+  "changedInputs": [
+    "apps/desktop/src-tauri/src/supervisor.rs"
+  ],
+  "failureContains": [
+    "the supervisor exit wait must not reap ownership before collection"
+  ]
+}

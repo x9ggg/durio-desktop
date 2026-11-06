@@ -1,0 +1,172 @@
+{
+  "raw": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/resume6-53/mutator-write_lease.txt",
+  "raw_sha256": "7877887a8e31bad2a034c819816212bcd438ae4cba73643d65aa5c23004aac64",
+  "head": "9f9551317f76a5b96f3dc8b5694d232bce97dfb8",
+  "product_candidate": "1d17fb81",
+  "file": "apps/desktop/src-tauri/src/write_lease.rs",
+  "tickets": [
+    "53"
+  ],
+  "selected_count": 11,
+  "baseline": {
+    "id": "20261106T000253Z-9b9a6cbb",
+    "verdict": "PASS",
+    "passed": 57,
+    "failed": 0,
+    "failedTests": [],
+    "output": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/resume6-53/mutator-write_lease.jsonl.d/20261106T000253Z-9b9a6cbb.out",
+    "end": {
+      "event": "end",
+      "id": "20261106T000253Z-9b9a6cbb",
+      "seconds": 25.748466999968514,
+      "rc": 0,
+      "timed_out": false,
+      "output_sha256": "5227ba9a4ac59b6fd49bacf557acab207850aba31745e71428c8ba5323845e8d"
+    }
+  },
+  "batch_finished": false,
+  "blocked": false,
+  "runs": [
+    {
+      "id": "20261106T000320Z-1b791139",
+      "verdict": "TEST_FAILED",
+      "passed": 54,
+      "failed": 3,
+      "failedTests": [
+        "run_manager::tests::a_run_in_an_overlapping_workspace_waits_for_write_ownership_then_takes_the_first_runs_result_as_its_baseline",
+        "write_lease::tests::nested_workspaces_and_one_directory_registered_twice_share_one_write_ownership",
+        "write_lease::tests::waiters_are_served_in_order_nobody_overtakes_an_overlapping_waiter_and_one_who_gives_up_leaves"
+      ],
+      "output": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/resume6-53/mutator-write_lease.jsonl.d/20261106T000320Z-1b791139.out",
+      "end": {
+        "event": "end",
+        "id": "20261106T000320Z-1b791139",
+        "seconds": 26.76863166608382,
+        "rc": 101,
+        "timed_out": false,
+        "output_sha256": "a6219814404aec59f3cc874ab1e03049da881867220bcc00e7565616891c6f4c"
+      },
+      "ticket": "53",
+      "line": 39,
+      "desc": "|| -> &&",
+      "nth": 1,
+      "function": "overlaps",
+      "diff": "--- /Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/apps/desktop/src-tauri/src/write_lease.rs\n+++ /Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutation-workers/run-d13e6649-1b18-4dcc-811e-f4c57eb7aa4a/worker-0/apps/desktop/src-tauri/src/write_lease.rs\n@@ -39 +39 @@\n-            || other.root.starts_with(&self.root)\n+            && other.root.starts_with(&self.root)\n"
+    },
+    {
+      "id": "20261106T000346Z-6192cd25",
+      "verdict": "TEST_FAILED",
+      "passed": 56,
+      "failed": 1,
+      "failedTests": [
+        "write_lease::tests::nested_workspaces_and_one_directory_registered_twice_share_one_write_ownership"
+      ],
+      "output": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/resume6-53/mutator-write_lease.jsonl.d/20261106T000346Z-6192cd25.out",
+      "end": {
+        "event": "end",
+        "id": "20261106T000346Z-6192cd25",
+        "seconds": 26.015898625017144,
+        "rc": 101,
+        "timed_out": false,
+        "output_sha256": "c4d833fa597ef05e1883d8810184b221409050bbdcba75b9abe1bb5a447bdae0"
+      },
+      "ticket": "53",
+      "line": 40,
+      "desc": "|| -> &&",
+      "nth": 1,
+      "function": "overlaps",
+      "diff": "--- /Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/apps/desktop/src-tauri/src/write_lease.rs\n+++ /Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutation-workers/run-d13e6649-1b18-4dcc-811e-f4c57eb7aa4a/worker-0/apps/desktop/src-tauri/src/write_lease.rs\n@@ -40 +40 @@\n-            || self.identity.is_some() && self.identity == other.identity\n+            && self.identity.is_some() && self.identity == other.identity\n"
+    },
+    {
+      "id": "20261106T000412Z-497d4d80",
+      "verdict": "TEST_FAILED",
+      "passed": 55,
+      "failed": 2,
+      "failedTests": [
+        "write_lease::tests::separate_directories_are_written_at_the_same_time",
+        "write_lease::tests::waiters_are_served_in_order_nobody_overtakes_an_overlapping_waiter_and_one_who_gives_up_leaves"
+      ],
+      "output": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/resume6-53/mutator-write_lease.jsonl.d/20261106T000412Z-497d4d80.out",
+      "end": {
+        "event": "end",
+        "id": "20261106T000412Z-497d4d80",
+        "seconds": 25.925468792091124,
+        "rc": 101,
+        "timed_out": false,
+        "output_sha256": "62653d6d40abb7f0bb519d1d7d7ab21a2d845aaa1ad9cb5108eff6db2d147509"
+      },
+      "ticket": "53",
+      "line": 40,
+      "desc": "&& -> ||",
+      "nth": 1,
+      "function": "overlaps",
+      "diff": "--- /Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/apps/desktop/src-tauri/src/write_lease.rs\n+++ /Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutation-workers/run-d13e6649-1b18-4dcc-811e-f4c57eb7aa4a/worker-0/apps/desktop/src-tauri/src/write_lease.rs\n@@ -40 +40 @@\n-            || self.identity.is_some() && self.identity == other.identity\n+            || self.identity.is_some() || self.identity == other.identity\n"
+    },
+    {
+      "id": "20261106T000438Z-93067298",
+      "verdict": "RUNNING",
+      "passed": 0,
+      "failed": 0,
+      "failedTests": [],
+      "output": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/resume6-53/mutator-write_lease.jsonl.d/20261106T000438Z-93067298.out",
+      "end": null,
+      "ticket": "53",
+      "line": 40,
+      "desc": "== -> !=",
+      "nth": 1,
+      "function": "overlaps",
+      "diff": "--- /Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/apps/desktop/src-tauri/src/write_lease.rs\n+++ /Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutation-workers/run-d13e6649-1b18-4dcc-811e-f4c57eb7aa4a/worker-0/apps/desktop/src-tauri/src/write_lease.rs\n@@ -40 +40 @@\n-            || self.identity.is_some() && self.identity == other.identity\n+            || self.identity.is_some() && self.identity != other.identity\n"
+    }
+  ],
+  "not_started": [
+    {
+      "ticket": "53",
+      "line": 57,
+      "desc": "delete !",
+      "nth": 1,
+      "function": "grantable"
+    },
+    {
+      "ticket": "53",
+      "line": 58,
+      "desc": "&& -> ||",
+      "nth": 1,
+      "function": "grantable"
+    },
+    {
+      "ticket": "53",
+      "line": 73,
+      "desc": "0 -> 1",
+      "nth": 1,
+      "function": "new"
+    },
+    {
+      "ticket": "53",
+      "line": 94,
+      "desc": "1 -> 0",
+      "nth": 1,
+      "function": "enqueue"
+    },
+    {
+      "ticket": "53",
+      "line": 104,
+      "desc": "delete !",
+      "nth": 1,
+      "function": "try_grant"
+    },
+    {
+      "ticket": "53",
+      "line": 142,
+      "desc": "false -> true",
+      "nth": 1,
+      "function": "drop"
+    },
+    {
+      "ticket": "53",
+      "line": 160,
+      "desc": "true -> false",
+      "nth": 1,
+      "function": "drop"
+    }
+  ]
+}

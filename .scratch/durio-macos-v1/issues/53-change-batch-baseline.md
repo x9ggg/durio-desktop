@@ -4,7 +4,7 @@ ID: 53
 Type: task
 Status: ready-for-agent
 State: open
-Assignee: none
+Assignee: P1 协调者与票 53 修复 implementer（codex/p1-fix-53-sweep）
 Blocked by: 48, 49
 Parent: 47
 Stage: P1
@@ -94,3 +94,5 @@ Updated: 2026-11-06（按修正口径重开）
 - 2026-11-03：协调者整合与补证核对通过，本地 closed／completed，清除认领；见 Closeout record。
 
 - 2026-11-06：在 `1d17fb81` 产品候选的 57 个相关通过用例中，`baseline.rs:179` 把单文件超限检查从 `>` 改为 `>=` 后仍全过，而票 09 规定仅超过 50 MB 才不纳入；该变异会把恰好 50,000,000 字节的文件误报为 TooLarge。原始报告在独立 sweep 的 `mutator-sweep-1/summary/resume-6/baseline-progress-1.json` 与对应检查输出。补测应从写前批次入口证明该边界，与事先冻结的原始结果比较；未变异产品没有被报告错误。 原交付与 Closeout 保留。补测通过且整合核对后再关闭。
+
+- 2026-11-06：按完整 46 位点矩阵认领。两个可观察存活是恰好 50,000,000 字节及只改变 ctime 的读时版本一致性；其余原始结果与真正超时／编译无效分开保留。依据 [53 冻结结论](../deliveries/p1-coordinator/mutator-sweep-1/summary/resume-6/README.md)和 `53-site-matrix.json`，不重复已证实的全部位点。

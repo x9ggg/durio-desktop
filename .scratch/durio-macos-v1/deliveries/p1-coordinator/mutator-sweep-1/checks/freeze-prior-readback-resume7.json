@@ -1,0 +1,38 @@
+[
+  {
+    "phase": 1,
+    "manifest_sha256": "b45b109b8c97f4cf9ea53710098b68b8fafca350447e20b9805e3605999838f8",
+    "files": 1406,
+    "verified": true
+  },
+  {
+    "phase": 2,
+    "manifest_sha256": "7cfec292c870c90fdac38638e1fd8eee10bb17ecece3321b863b59c1cd112c71",
+    "files": 100,
+    "verified": true
+  },
+  {
+    "phase": 3,
+    "manifest_sha256": "bc0fa61ea1682901bd8f2ecf3e58d7cd48dfb5abec723e3d57b1fbe6501f101e",
+    "files": 69,
+    "verified": true
+  },
+  {
+    "phase": 4,
+    "manifest_sha256": "685c2f0c4c7e5bcc1ad3da56533d537a67aa7db050db47e6ef98c2b8c3e9a0de",
+    "files": 94,
+    "verified": true
+  },
+  {
+    "phase": 5,
+    "manifest_sha256": "78aaae664c31d96bde8bda9aeb56522560755aaaff70dfc161093654e776d088",
+    "files": 65,
+    "verified": true
+  },
+  {
+    "phase": 6,
+    "manifest_sha256": "19ba450b8e7a2f6a8569f0693e5fe2891425666485e7814dce263f0efde01eb8",
+    "files": 207,
+    "verified": true
+  }
+]

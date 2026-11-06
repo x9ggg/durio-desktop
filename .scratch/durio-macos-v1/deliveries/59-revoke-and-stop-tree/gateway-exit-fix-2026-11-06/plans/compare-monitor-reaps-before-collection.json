@@ -1,0 +1,10 @@
+{
+  "baseline": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/gateway-exit-fix-2026-11-06/checks/manual-baseline/receipt.json",
+  "mutant": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/gateway-exit-fix-2026-11-06/checks/manual-monitor-reaps-before-collection/receipt.json",
+  "changedInputs": [
+    "apps/desktop/src-tauri/src/gateway.rs"
+  ],
+  "failureContains": [
+    "an exited gateway's finite descendant outlived collection"
+  ]
+}

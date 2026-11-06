@@ -12,7 +12,9 @@ use std::process::Stdio;
 use std::sync::Arc;
 use std::time::Duration;
 
-use durio_platform::{ExitCause, GroupStop, Leader, Platform, StopPlan, stop_group};
+use durio_platform::{
+    ExitCause, GroupStop, Leader, Platform, StopPlan, confirm_owned_group, stop_group,
+};
 use durio_protocol::app::{GatewayFailure, GatewayStatus, GatewayStatusUpdate};
 use durio_protocol::control::{
     Capabilities, ENV_INSTANCE, ENV_SOCKET, ENV_TOKEN, GatewayFrame, HostFrame, RejectReason,
@@ -335,6 +337,7 @@ async fn launch_once(
     };
     let instance_id = peer.instance_id.clone();
     let reader_instance = peer.instance_id.clone();
+    let mut collected = None;
 
     let handshake =
         tokio::time::timeout(launch.handshake_timeout, handshake(&socket.listener, peer));
@@ -348,7 +351,9 @@ async fn launch_once(
             publish(next);
             (connection, ended)
         }
-        exit = child.wait() => {
+        exit = observe_child_exit(&platform, pid) => {
+            let (collection, exit) = collect_exited_child(&platform, &mut child, pid, exit).await;
+            collected = Some(collection);
             let exit = describe_exit(&platform, exit);
             (None, failed(GatewayFailure::ExitedBeforeHandshake { exit }))
         }
@@ -374,20 +379,43 @@ async fn launch_once(
         };
         ended = match closed {
             // 通道关闭往往是进程退出的结果：稍等它的退出状态，原因写成实际的退出。
-            Some(detail) => match tokio::time::timeout(EXIT_AFTER_CLOSE, child.wait()).await {
-                Ok(exit) => gone(format!(
-                    "Gateway 进程已退出（{}）：{detail}",
-                    describe_exit(&platform, exit)
-                )),
-                Err(_) => gone(detail),
-            },
+            Some(detail) => {
+                match tokio::time::timeout(EXIT_AFTER_CLOSE, observe_child_exit(&platform, pid))
+                    .await
+                {
+                    Ok(exit) => {
+                        let (collection, exit) =
+                            collect_exited_child(&platform, &mut child, pid, exit).await;
+                        collected = Some(collection);
+                        gone(format!(
+                            "Gateway 进程已退出（{}）：{detail}",
+                            describe_exit(&platform, exit)
+                        ))
+                    }
+                    Err(_) => gone(detail),
+                }
+            }
             None => Ended::Shutdown,
         };
     }
     // 控制连接已结束（或从未建立）：不再接受任何连接，移除 socket 文件。
     drop(socket);
 
-    let collected = terminate(&platform, &mut child, pid).await;
+    finish_collection(&platform, &mut child, pid, log, collected).await;
+    ended
+}
+
+async fn finish_collection(
+    platform: &impl Platform,
+    child: &mut Child,
+    pid: u32,
+    log: JoinHandle<()>,
+    collected: Option<Collected>,
+) {
+    let collected = match collected {
+        Some(collection) => collection,
+        None => terminate(platform, child, pid).await,
+    };
     eprintln!("[durio] gateway 进程组 {pid} 收束：{collected:?}");
     // 整组已消失时没有成员占着 stdio 管道，日志写入者写完余下的行就会结束，等它写完（耗时只取决于
     // 余下的数据量与负载）；组里可能还有成员时，管道可能一直不关，只等有限时间。
@@ -396,7 +424,6 @@ async fn launch_once(
     } else {
         let _ = tokio::time::timeout(Duration::from_secs(1), log).await;
     }
-    ended
 }
 
 /// 拉起 Gateway 进程组，并接上它的 stdio 日志写入者。
@@ -742,14 +769,21 @@ pub(crate) enum Collected {
 }
 
 /// 先请求整组协作退出；宽限期内整组未收束（不只看组长）再反复强制终止，直到组里没有运行中的成员或到期
-/// （票 59，[`stop_group`]）。组长是本进程的子进程：尚未回收时组号不会被复用；组长已自行退出并被回收时，
-/// 组号只在组里仍有成员时被占用，每次发信号前都先确认仍有运行中的成员。
+/// （票 59，[`stop_group`]）。子进程对象与 waitid 均核实组长仍归本进程所有；收束和只读确认完成之前不回收，
+/// 保证组号不会被复用。已回收或身份不可核实则不再发信号。
 pub(crate) async fn terminate(platform: &impl Platform, child: &mut Child, pid: u32) -> Collected {
+    if child.id() != Some(pid) {
+        return Collected::Unconfirmed(std::io::ErrorKind::NotFound);
+    }
+    if let Err(error) = platform.child_exited(pid) {
+        return Collected::Unconfirmed(error.kind());
+    }
     let plan = StopPlan {
         grace: TERMINATE_GRACE,
         kill_wait: KILL_WAIT,
     };
     let stopped = stop_group(platform, pid, Leader::Owned, plan).await;
+    let stopped = confirm_after_exit(platform, pid, stopped).await;
     // 收束之后才回收组长（仍在运行时不阻塞）。
     let _ = child.try_wait();
     match stopped {
@@ -758,6 +792,46 @@ pub(crate) async fn terminate(platform: &impl Platform, child: &mut Child, pid: 
         GroupStop::Lingering(_) => Collected::Lingering,
         GroupStop::Unconfirmed { kind, .. } => Collected::Unconfirmed(kind),
     }
+}
+
+/// waitid(WNOWAIT) 只观察自有 child。异步轮询可随 select 取消，不留下阻塞等待线程，也不回收组长。
+pub(crate) async fn observe_child_exit(platform: &impl Platform, pid: u32) -> std::io::Result<()> {
+    while !platform.child_exited(pid)? {
+        tokio::time::sleep(Duration::from_millis(5)).await;
+    }
+    Ok(())
+}
+
+/// 权限拒绝可能发生在内核退出窗口；先独立限时等待组长退出，再按已有平台契约只读核对整组。
+async fn confirm_after_exit(platform: &impl Platform, pid: u32, stopped: GroupStop) -> GroupStop {
+    if matches!(
+        stopped,
+        GroupStop::Unconfirmed {
+            kind: std::io::ErrorKind::PermissionDenied,
+            ..
+        }
+    ) {
+        let _ = tokio::time::timeout(KILL_WAIT, observe_child_exit(platform, pid)).await;
+        confirm_owned_group(platform, pid, stopped)
+    } else {
+        stopped
+    }
+}
+
+/// 实际退出先收束整组，再读退出状态；select 的其他分支同样将未回收的 child 交给 terminate。
+pub(crate) async fn collect_exited_child(
+    platform: &impl Platform,
+    child: &mut Child,
+    pid: u32,
+    observed: std::io::Result<()>,
+) -> (Collected, std::io::Result<std::process::ExitStatus>) {
+    let collected = terminate(platform, child, pid).await;
+    let exit = observed.and_then(|()| {
+        child
+            .try_wait()?
+            .ok_or_else(|| std::io::Error::other("组长退出状态尚未可回收"))
+    });
+    (collected, exit)
 }
 
 fn describe_exit(
@@ -829,6 +903,7 @@ async fn open_log(path: &Path) -> std::io::Result<tokio::fs::File> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::test_support::BOUNDED_CHILD_SCRIPT;
     use durio_platform::GroupSignal;
 
     struct Fixture {
@@ -1894,52 +1969,318 @@ mod tests {
     #[tokio::test]
     async fn terminate_kills_only_a_group_that_ignores_terminate() {
         let platform = durio_platform::current();
-        let spawn = |script: &str| {
-            let mut command = tokio::process::Command::new("/bin/sh");
-            // 不继承测试进程的 stdio：测试若被外部工具强杀，残留的组不会占住其输出管道。
+        for (ignores_term, expected, exit) in [
+            (false, Collected::OnTerminate, ExitCause::Signal(15)),
+            (true, Collected::AfterKill, ExitCause::Signal(9)),
+        ] {
+            let mut process = BoundedChild::ready(ignores_term).await;
+            let collected = terminate(&platform, &mut process.child, process.pid).await;
+            process.assert_exit(exit).await;
+            assert_eq!(collected, expected);
+        }
+    }
+
+    /// 信号真实送达后，第一次成员观测被拒绝；随后只在组长真实退出的基础上重核整组。
+    #[tokio::test]
+    async fn terminate_rechecks_the_owned_exit_after_a_probe_denial() {
+        let mut results = Vec::new();
+        for (ignores_term, signal, expected, exit) in [
+            (
+                false,
+                GroupSignal::Terminate,
+                Collected::OnTerminate,
+                ExitCause::Signal(15),
+            ),
+            (
+                true,
+                GroupSignal::Kill,
+                Collected::AfterKill,
+                ExitCause::Signal(9),
+            ),
+        ] {
+            let mut process = BoundedChild::ready(ignores_term).await;
+            let platform = ProbeDenied::new(Some(signal));
+            let collected = terminate(&platform, &mut process.child, process.pid).await;
+            process.assert_exit(exit).await;
+            assert!(platform.denied.load(std::sync::atomic::Ordering::SeqCst));
+            results.push((collected, expected));
+        }
+        assert_eq!(
+            results.iter().map(|r| r.0).collect::<Vec<_>>(),
+            results.iter().map(|r| r.1).collect::<Vec<_>>(),
+            "a confirmed exit must retain the actual signal fact"
+        );
+    }
+
+    #[tokio::test]
+    async fn terminate_refuses_a_group_without_its_owned_child() {
+        let mut results = Vec::new();
+        for reaped in [false, true] {
+            let mut child = BoundedChild::ready(false).await;
+            if reaped {
+                child.release().await;
+            }
+            // 故意传另一个仍归本测试所有的组号，避免旧实现的 RED 向未知 PID 发信号。
+            let mut other = BoundedChild::ready(true).await;
+            let platform = ProbeDenied::new(Some(GroupSignal::Terminate));
+            let stopped = terminate(&platform, &mut child.child, other.pid).await;
+            other.release().await;
+            if !reaped {
+                child.release().await;
+            }
+            results.push((stopped, platform.signals.into_inner().unwrap()));
+        }
+        assert!(
+            results.iter().all(|r| r.1.is_empty()),
+            "a reaped or different child does not own this group: {results:?}"
+        );
+        assert!(
+            results
+                .iter()
+                .all(|r| r.0 == Collected::Unconfirmed(std::io::ErrorKind::NotFound))
+        );
+    }
+
+    #[tokio::test]
+    async fn terminate_does_not_signal_when_the_os_cannot_confirm_child_ownership() {
+        let mut process = BoundedChild::ready(true).await;
+        let mut platform = ProbeDenied::new(Some(GroupSignal::Terminate));
+        platform.ownership_error = Some(std::io::ErrorKind::PermissionDenied);
+        let stopped = terminate(&platform, &mut process.child, process.pid).await;
+        process.release().await;
+        assert_eq!(
+            stopped,
+            Collected::Unconfirmed(std::io::ErrorKind::PermissionDenied)
+        );
+        assert!(
+            platform.signals.into_inner().unwrap().is_empty(),
+            "an unverified child cannot pin a signal target"
+        );
+    }
+
+    #[tokio::test]
+    async fn owned_exit_observation_waits_without_reaping_and_can_be_cancelled() {
+        let mut process = BoundedChild::ready(false).await;
+        let platform = durio_platform::current();
+        let mut observed = Box::pin(observe_child_exit(&platform, process.pid));
+        assert!(
+            tokio::time::timeout(Duration::from_millis(20), &mut observed)
+                .await
+                .is_err(),
+            "a live ready child has not exited"
+        );
+        drop(observed);
+        std::fs::write(process.files.path().join("release"), "release").unwrap();
+        tokio::time::timeout(KILL_WAIT, observe_child_exit(&platform, process.pid))
+            .await
+            .unwrap()
+            .unwrap();
+        assert_eq!(process.child.id(), Some(process.pid));
+        assert!(
+            platform.child_exited(process.pid).unwrap(),
+            "the exited child is still waitable"
+        );
+        process.assert_exit(ExitCause::Code(0)).await;
+    }
+
+    /// 两个真实退出入口分别执行，失败不会阻止另一入口被检查。
+    #[tokio::test]
+    async fn an_exit_before_handshake_collects_its_finite_descendant() {
+        exited_gateway_collects_descendant(false).await;
+    }
+
+    #[tokio::test]
+    async fn an_exit_after_channel_close_collects_its_finite_descendant() {
+        exited_gateway_collects_descendant(true).await;
+    }
+
+    async fn exited_gateway_collects_descendant(connected_first: bool) {
+        let fx = fixture();
+        let directory = &fx.app_data;
+        let script = format!(
+            "const fs = require('node:fs');
+             setTimeout(() => {{ fs.writeFileSync({directory:?} + '/leader-expired', 'deadline'); process.exit(92); }}, 12000);
+             function startChild() {{
+               const child = require('node:child_process').spawn(process.execPath, ['-e', {}, 'ignore'],
+                 {{ cwd: {directory:?}, stdio: ['ignore', 'ignore', 'ignore', 'ipc'] }});
+               child.once('message', () => setInterval(() => {{
+                 if (fs.existsSync({directory:?} + '/leader-exit')) process.exit(7);
+               }}, 5));
+             }}
+             {}",
+            serde_json::to_string(BOUNDED_CHILD_SCRIPT).unwrap(),
+            if connected_first { "hello({}).once('data', startChild)" } else { "startChild()" },
+        );
+        let gateway = Gateway::start(fx.fake(&script));
+        let mut status = gateway.status();
+        if connected_first {
+            assert!(matches!(
+                next_status(&mut status, starting).await,
+                GatewayStatus::Connected { .. }
+            ));
+        }
+        let descendant = written_pid(&directory.join("ready")).await;
+        std::fs::write(directory.join("leader-exit"), "exit").unwrap();
+        let exit = next_status(
+            &mut status,
+            if connected_first { connected } else { starting },
+        )
+        .await;
+        gateway.shutdown().await;
+        let survived = durio_platform::current()
+            .running_process(descendant)
+            .unwrap()
+            .is_some();
+        let expired =
+            directory.join("expired").exists() || directory.join("leader-expired").exists();
+        // 失败路径也经文件正常释放后代；只读轮询，不以未知 PID 信号清理。
+        std::fs::write(directory.join("release"), "release").unwrap();
+        tokio::time::timeout(KILL_WAIT, async {
+            while durio_platform::current()
+                .running_process(descendant)
+                .unwrap()
+                .is_some()
+            {
+                tokio::time::sleep(Duration::from_millis(5)).await;
+            }
+        })
+        .await
+        .unwrap();
+        assert!(
+            !expired,
+            "natural fixture expiry is not successful collection"
+        );
+        assert!(
+            !survived,
+            "an exited gateway's finite descendant outlived collection (connected={connected_first})"
+        );
+        let reported_exit = match exit {
+            GatewayStatus::Failed {
+                failure: GatewayFailure::ExitedBeforeHandshake { exit },
+            } => exit,
+            GatewayStatus::Disconnected { detail } => detail,
+            other => panic!("expected the real leader exit, got {other:?}"),
+        };
+        assert!(
+            reported_exit.contains("退出码 7"),
+            "the descendant's collection signal cannot replace the leader's real exit: {reported_exit}"
+        );
+    }
+
+    #[tokio::test]
+    async fn an_unconfirmed_collection_still_drains_a_log_that_finishes_within_its_bound() {
+        let mut process = BoundedChild::ready(false).await;
+        let marker = process.files.path().join("last-log-line");
+        let output = marker.clone();
+        let (finished, done) = oneshot::channel();
+        tokio::time::pause();
+        let log = tokio::spawn(async move {
+            tokio::time::sleep(Duration::from_millis(25)).await;
+            std::fs::write(output, "last line").unwrap();
+            let _ = finished.send(());
+        });
+        finish_collection(
+            &durio_platform::current(),
+            &mut process.child,
+            process.pid,
+            log,
+            Some(Collected::Unconfirmed(std::io::ErrorKind::PermissionDenied)),
+        )
+        .await;
+        let drained_before_return = marker.exists();
+        tokio::time::resume();
+        tokio::time::timeout(KILL_WAIT, done)
+            .await
+            .unwrap()
+            .unwrap();
+        process.release().await;
+        assert!(
+            drained_before_return,
+            "an uncertain group must still allow its finite log drain to finish"
+        );
+        assert_eq!(std::fs::read_to_string(marker).unwrap(), "last line");
+    }
+
+    /// 夹具只有一个进程；TERM handler 就绪之后才交出 pid。到期会写标记且以 91 退出，绝不算收束成功。
+    struct BoundedChild {
+        child: Child,
+        pid: u32,
+        files: tempfile::TempDir,
+    }
+
+    impl BoundedChild {
+        async fn ready(ignores_term: bool) -> Self {
+            let files = tempfile::Builder::new()
+                .prefix("gateway-collection-")
+                .tempdir_in(Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../target"))
+                .unwrap();
+            let mut command = tokio::process::Command::new(
+                Path::new(env!("CARGO_MANIFEST_DIR")).join("../sidecars/node/bin/node"),
+            );
             command
-                .args(["-c", script])
+                .args([
+                    "-e",
+                    BOUNDED_CHILD_SCRIPT,
+                    if ignores_term { "ignore" } else { "cooperate" },
+                ])
+                .current_dir(files.path())
                 .stdin(Stdio::null())
                 .stdout(Stdio::null())
                 .stderr(Stdio::null());
-            platform.own_process_group(&mut command);
+            durio_platform::current().own_process_group(&mut command);
             let child = command.spawn().unwrap();
-            let pid = child.id().unwrap();
-            (child, pid)
-        };
-        let (mut cooperative, cooperative_pid) = spawn("sleep 30 & wait");
-        let (mut stubborn, stubborn_pid) = spawn("trap '' TERM; while :; do sleep 1; done");
-        tokio::time::sleep(Duration::from_millis(200)).await; // 让 trap 先生效
+            let process = Self {
+                pid: child.id().unwrap(),
+                child,
+                files,
+            };
+            tokio::time::timeout(Duration::from_secs(5), async {
+                while !process.files.path().join("ready").exists() {
+                    tokio::time::sleep(Duration::from_millis(5)).await;
+                }
+            })
+            .await
+            .expect("the finite child installed its TERM policy");
+            process
+        }
 
-        let first = terminate(&platform, &mut cooperative, cooperative_pid).await;
-        let second = terminate(&platform, &mut stubborn, stubborn_pid).await;
+        async fn assert_exit(&mut self, expected: ExitCause) {
+            let exit = tokio::time::timeout(KILL_WAIT, self.child.wait())
+                .await
+                .expect("collection must exit before fixture release or deadline")
+                .unwrap();
+            assert!(
+                !self.files.path().join("expired").exists(),
+                "natural fixture deadline is not collection"
+            );
+            assert_eq!(durio_platform::current().exit_cause(exit), expected);
+        }
 
-        assert_eq!(
-            (first, second),
-            (Collected::OnTerminate, Collected::AfterKill)
-        );
+        async fn release(&mut self) {
+            std::fs::write(self.files.path().join("release"), "release").unwrap();
+            self.assert_exit(ExitCause::Code(0)).await;
+        }
+    }
+
+    impl Drop for BoundedChild {
+        fn drop(&mut self) {
+            // 断言失败同样通知单进程自行退出；进程也有独立硬截止，不用清理组信号。
+            let _ = std::fs::write(self.files.path().join("release"), "release");
+        }
     }
 
     /// 票 59：macOS 上一次 killpg 会漏掉与它同时正在 fork 出来的子进程（见 deliveries/p1-fix-supervisor-stop-flake）。
     /// 这里的平台让组里一个成员躲过第一次强制终止：收束要再发，直到组里没有运行中的成员才报告已收束。
     #[tokio::test]
     async fn terminate_keeps_killing_until_a_member_that_escaped_the_first_kill_is_gone() {
-        let mut command = tokio::process::Command::new("/bin/sh");
-        command
-            .args(["-c", "trap '' TERM; while :; do sleep 1; done"])
-            .stdin(Stdio::null())
-            .stdout(Stdio::null())
-            .stderr(Stdio::null());
-        durio_platform::current().own_process_group(&mut command);
-        let mut child = command.spawn().unwrap();
-        let pid = child.id().unwrap();
+        let mut process = BoundedChild::ready(false).await;
         let platform = Escapee {
-            group: pid,
+            group: process.pid,
             kills: Default::default(),
         };
 
-        let collected = terminate(&platform, &mut child, pid).await;
-        let _ = durio_platform::current().signal_process_group(pid, GroupSignal::Kill);
+        let collected = terminate(&platform, &mut process.child, process.pid).await;
+        process.release().await;
 
         assert_eq!(collected, Collected::AfterKill);
         assert!(
@@ -2067,7 +2408,25 @@ mod tests {
     }
 
     /// 信号照常送达、但组探测总被拒绝（如沙箱禁止发信号时的 EPERM）的平台。
-    struct ProbeDenied;
+    struct ProbeDenied {
+        after: Option<GroupSignal>,
+        signals: std::sync::Mutex<Vec<GroupSignal>>,
+        denied: std::sync::atomic::AtomicBool,
+        exit_observation_deferred: std::sync::atomic::AtomicBool,
+        ownership_error: Option<std::io::ErrorKind>,
+    }
+
+    impl ProbeDenied {
+        fn new(after: Option<GroupSignal>) -> Self {
+            Self {
+                after,
+                signals: Default::default(),
+                denied: Default::default(),
+                exit_observation_deferred: Default::default(),
+                ownership_error: None,
+            }
+        }
+    }
 
     impl Platform for ProbeDenied {
         fn node_executable(&self, sidecars: &Path) -> PathBuf {
@@ -2103,13 +2462,30 @@ mod tests {
             unreachable!()
         }
         fn signal_process_group(&self, leader: u32, signal: GroupSignal) -> std::io::Result<bool> {
+            self.signals.lock().unwrap().push(signal);
             durio_platform::current().signal_process_group(leader, signal)
         }
-        fn process_group_alive(&self, _leader: u32) -> std::io::Result<bool> {
-            Err(std::io::ErrorKind::PermissionDenied.into())
+        fn process_group_alive(&self, leader: u32) -> std::io::Result<bool> {
+            if self.after.is_none() {
+                return Err(std::io::ErrorKind::PermissionDenied.into());
+            }
+            durio_platform::current().process_group_alive(leader)
         }
-        fn process_group_members(&self, _group: u32) -> std::io::Result<Vec<u32>> {
-            Err(std::io::ErrorKind::PermissionDenied.into())
+        fn process_group_members(&self, group: u32) -> std::io::Result<Vec<u32>> {
+            if self.after.is_none()
+                || (self.signals.lock().unwrap().contains(&self.after.unwrap())
+                    && !self.denied.swap(true, std::sync::atomic::Ordering::SeqCst))
+            {
+                return Err(std::io::ErrorKind::PermissionDenied.into());
+            }
+            durio_platform::current().process_group_members(group)
+        }
+        fn exited_member(
+            &self,
+            pid: u32,
+            group: u32,
+        ) -> std::io::Result<Option<durio_platform::ProcessIdentity>> {
+            durio_platform::current().exited_member(pid, group)
         }
         fn running_process(
             &self,
@@ -2118,6 +2494,19 @@ mod tests {
             durio_platform::current().running_process(pid)
         }
         fn child_exited(&self, pid: u32) -> std::io::Result<bool> {
+            if let Some(kind) = self.ownership_error {
+                return Err(kind.into());
+            }
+            // 内核退出窗口至少跨一次观察：只延迟 true，从不捏造真实退出。
+            if self
+                .after
+                .is_some_and(|signal| self.signals.lock().unwrap().contains(&signal))
+                && !self
+                    .exit_observation_deferred
+                    .swap(true, std::sync::atomic::Ordering::SeqCst)
+            {
+                return Ok(false);
+            }
             durio_platform::current().child_exited(pid)
         }
         fn wait_child_exited(&self, pid: u32) -> std::io::Result<()> {
@@ -2164,23 +2553,43 @@ mod tests {
 
     #[tokio::test]
     async fn a_group_that_cannot_be_probed_is_not_reported_as_collected() {
-        let mut command = tokio::process::Command::new("/bin/sh");
-        command
-            .args(["-c", "sleep 30 & wait"])
-            .stdin(Stdio::null())
-            .stdout(Stdio::null())
-            .stderr(Stdio::null());
-        ProbeDenied.own_process_group(&mut command);
-        let mut child = command.spawn().unwrap();
-        let pid = child.id().unwrap();
-
-        let collected = terminate(&ProbeDenied, &mut child, pid).await;
-        let _ = durio_platform::current().signal_process_group(pid, GroupSignal::Kill);
-
-        assert_eq!(
-            collected,
-            Collected::Unconfirmed(std::io::ErrorKind::PermissionDenied)
-        );
+        for exited in [false, true] {
+            let mut process = BoundedChild::ready(false).await;
+            if exited {
+                std::fs::write(process.files.path().join("release"), "release").unwrap();
+                tokio::time::timeout(
+                    KILL_WAIT,
+                    observe_child_exit(&durio_platform::current(), process.pid),
+                )
+                .await
+                .unwrap()
+                .unwrap();
+                assert_eq!(
+                    process.child.id(),
+                    Some(process.pid),
+                    "exit observation must not reap the group leader"
+                );
+            }
+            let platform = ProbeDenied::new(None);
+            let collected = terminate(&platform, &mut process.child, process.pid).await;
+            if !exited {
+                assert!(
+                    durio_platform::current()
+                        .running_process(process.pid)
+                        .unwrap()
+                        .is_some()
+                );
+                process.release().await;
+            } else {
+                process.assert_exit(ExitCause::Code(0)).await;
+            }
+            assert_eq!(
+                collected,
+                Collected::Unconfirmed(std::io::ErrorKind::PermissionDenied),
+                "leader exit alone does not prove the unobservable group is collected"
+            );
+            assert!(platform.signals.into_inner().unwrap().is_empty());
+        }
     }
 
     // ---- 票 72：运行中崩溃后的退避重启 ----

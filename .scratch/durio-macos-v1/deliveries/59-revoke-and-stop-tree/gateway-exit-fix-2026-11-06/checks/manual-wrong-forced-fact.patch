@@ -1,0 +1,13 @@
+--- apps/desktop/src-tauri/src/gateway.rs
++++ apps/desktop/src-tauri/src/gateway.rs
+@@ -624,8 +624,8 @@
+     // 收束之后才回收组长（仍在运行时不阻塞）。
+     let _ = child.try_wait();
+     match stopped {
+-        GroupStop::Collected { forced: false } => Collected::OnTerminate,
+-        GroupStop::Collected { forced: true } => Collected::AfterKill,
++        GroupStop::Collected { forced: false } => Collected::AfterKill,
++        GroupStop::Collected { forced: true } => Collected::OnTerminate,
+         GroupStop::Lingering(_) => Collected::Lingering,
+         GroupStop::Unconfirmed { kind, .. } => Collected::Unconfirmed(kind),
+     }

@@ -1,0 +1,13 @@
+--- apps/desktop/src-tauri/src/gateway.rs
++++ apps/desktop/src-tauri/src/gateway.rs
+@@ -351,8 +351,8 @@
+             publish(next);
+             (connection, ended)
+         }
+-        exit = observe_child_exit(&platform, pid) => {
+-            let (collection, exit) = collect_exited_child(&platform, &mut child, pid, exit).await;
++        exit = child.wait() => {
++            let (collection, exit) = collect_exited_child(&platform, &mut child, pid, exit.map(|_| ())).await;
+             collected = Some(collection);
+             let exit = describe_exit(&platform, exit);
+             (None, failed(GatewayFailure::ExitedBeforeHandshake { exit }))

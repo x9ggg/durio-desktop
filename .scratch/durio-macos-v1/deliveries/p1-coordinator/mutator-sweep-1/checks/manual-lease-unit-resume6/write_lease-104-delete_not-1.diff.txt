@@ -1,0 +1,13 @@
+diff --git a/apps/desktop/src-tauri/src/write_lease.rs b/apps/desktop/src-tauri/src/write_lease.rs
+index 364a1b2f..4cf866bc 100644
+--- a/apps/desktop/src-tauri/src/write_lease.rs
++++ b/apps/desktop/src-tauri/src/write_lease.rs
+@@ -101,7 +101,7 @@ impl WriteCoordinator {
+ 
+     fn try_grant(self: &Arc<Self>, ticket: &Ticket) -> Option<WriteLease> {
+         let mut queue = unpoisoned(&self.queue);
+-        if !queue.grantable(ticket.id) {
++        if queue.grantable(ticket.id) {
+             return None;
+         }
+         let scope = queue

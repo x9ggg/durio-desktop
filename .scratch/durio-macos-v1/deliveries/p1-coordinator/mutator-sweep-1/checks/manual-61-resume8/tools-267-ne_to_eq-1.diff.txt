@@ -1,0 +1,13 @@
+diff --git a/apps/desktop/src-tauri/src/store/tools.rs b/apps/desktop/src-tauri/src/store/tools.rs
+index 44e703ef..5020127e 100644
+--- a/apps/desktop/src-tauri/src/store/tools.rs
++++ b/apps/desktop/src-tauri/src/store/tools.rs
+@@ -264,7 +264,7 @@ pub(super) fn finish_call(
+             end.process.map(|(_, collection)| collection_json(collection)),
+         ],
+     )?;
+-    if changed != 1 {
++    if changed == 1 {
+         return Err(rusqlite::Error::QueryReturnedNoRows);
+     }
+     Ok(())

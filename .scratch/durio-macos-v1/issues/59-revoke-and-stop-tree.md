@@ -4,7 +4,7 @@ ID: 59
 Type: task
 Status: ready-for-agent
 State: open
-Assignee: P1 协调者与票 59 修复 implementer（codex/p1-fix-59-sweep）
+Assignee: P1 协调者与票 59 修复 implementer（codex/p1-fix-59-sweep；本轮 Gateway：codex/p1-fix-gateway-collection）
 Blocked by: 57
 Parent: 47
 Stage: P1
@@ -12,7 +12,7 @@ GitHub: none
 GitHub last known: not-created
 Sync: pending（同步原关闭记录、收束修复与整合检查；保持 open）
 Updated: 2026-11-06（收束修复已本地整合，保持 open，待协调者核对）
-Implementation commits: a3c82d38, 63d9c8a5, 7164ee38；修复 8187b0ac；合并 c8280db7（并入 codex/p1-remaining 408f7630，含票 58 交叉修复）；记录见最后一个 docs 提交
+Implementation commits: a3c82d38, 63d9c8a5, 7164ee38；修复 8187b0ac；Gateway 与共享调用者修复 e1c985de；合并 c8280db7（并入 codex/p1-remaining 408f7630，含票 58 交叉修复）；记录见最后一个 docs 提交
 
 父规格：[47：P1 创建并运行](47-p1-create-and-run.md)。沿用其已确认范围、领域契约、验证规则与授权边界；编号为本地编号。
 
@@ -133,3 +133,21 @@ README 限制里「停止后暂停记录保持到 Run 结束、界面仍显示�
 组长真实退出与整组收束继续分别记录；不能观察、身份不明或仍有成员时保留 Pending／Workspace 占用。进程组外 `setsid` 的范围限制保留；本次未做原生界面、真实模型、Keychain、默认应用数据、签名或 TCC 操作。未推送、未合主线、未写 GitHub；本票保持 open，等待协调者整合核对，不以本次合并宣告接受或关闭。
 
 - 2026-11-06：修复 `8187b0ac` 在 `b97881e5` 合入，集成证据 `ded0cc42`。权限拒绝时保留未决；自有组长退出状态与组收束分开确认，真正尝试过的强杀单独记录。Merger 核对原 RED、10 份手工 compare、原生 zombie 2/2、监督器真实 exit 1/1 及合并 hook（desktop 701/16 ignored）。未变异产品的已知误报已修复；仍需按修正口径补全尚未有效执行的 `run_manager.rs` 等归属位点，保持 open。详见[合并结果](../deliveries/59-revoke-and-stop-tree/repair-2026-11-06/checks/merge-1/RESULT.md)。
+
+- 2026-11-06：票 62 在含 `ded0cc42` 平台修复的完整 hook 中新增一次实际失败：`gateway::tests::terminate_kills_only_a_group_that_ignores_terminate` 应得到 `(OnTerminate, AfterKill)`，实际为 `(OnTerminate, Unconfirmed(PermissionDenied))`。监督器分支已用保留组长身份的最终只读核对；Gateway 的 `terminate` 在 `stop_group` 后直接映射 Unconfirmed。该处可能缺少相同核对，须以有终止条件的夹具或确定性观测验证；不能把真实权限不确定改报成功。首个失败原始材料在票 62 独立树 `deliveries/62-version-bound-review/sweep-fix-2026-11-06/checks/code-hook-attempt1.txt`。
+
+## Gateway consumer repair（2026-11-06，独立交付，保持 open）
+
+本轮从 `2008826c8cc9a8f31c3c93ea4af99d26175279eb` 建独立分支 `codex/p1-fix-gateway-collection`，修改 Gateway 与共享 terminate 的监督器调用者、必要夹具、本票及[本轮交付目录](../deliveries/59-revoke-and-stop-tree/gateway-exit-fix-2026-11-06/RESULT.md)。未使用或改动票 62 的未提交代码；票 59 其他尚未有效执行的位点仍待协调者核对。
+
+两个正式 RED 均经真实 `terminate` 与有就绪握手、12 秒硬截止及到期失败标记的真实 child：一次信号后成员观察拒绝时，真实 SIGTERM／SIGKILL 退出被报成两个 Unconfirmed；已回收／不匹配 child 仍向另一个本测试 child 的组号发 TERM。现收束前核对 Child 对象及 waitid 所有权；PermissionDenied 后独立最多两秒等待，再复用平台只读确认；无法核实或仍存活时继续未决，实际强杀事实不丢失。
+
+真实 Gateway 入口分别覆盖握手前主动退出与握手后 socket／退出竞争，组长在收束前保持未回收；就绪且忽略 TERM 的有限寿命后代必须在自然到期前收回。固定 sleep 等 trap 与无界循环已从被触及的终止夹具移除，失败后经文件正常释放，不以自然到期冒充收束。
+
+局部证据对应验收 2–4；没有据此新增整个票 59、票 62 或 P1 通过结论。检查、指标、变异、首次无效运行与限制见交付记录。只读核对票 72 后发现它仍有握手前及通道关闭后的 `child.wait()`；整合时应接本轮非回收观察／收束后读状态，本树没有提前合 72。
+
+无新增迁移或协议变更；不访问默认应用数据区，不开原生 app，不调用真实模型、Keychain、签名或 TCC。未推送、未合主线、未写 GitHub、未加虚假 coauthor；State 保持 open，认领保留，整合接受交回协调者。
+
+- 2026-11-06：首个完整 hook 有一次服务启动结果非 exit 0，但原断言未保存 start 具体值；带完整状态／输出的定向与 725 项并发范围均得到 Exited 0、实际 ready，历史原因仍未定。terminate 共享调用审计另确认监督器两处提前回收；cleanup 自然 exit 7 的正式 RED 得到 Unconfirmed(NotFound)，修正后及两个 caller 的回退变异均通过核对。原失败和诊断均在本轮交付目录，保持 open，不据复跑追认失败已解释。
+
+- 2026-11-06：Gateway 独立代码提交 `e1c985dee03639f87eac8db78f701918eaaa7574`，正常第二次 pre-commit 的 pnpm check PASS（desktop 712/0/16 ignored、platform lib 32/0、supervisor native 28/0）。提交树与被检暂存树一致；9 份有效手工比较、最终 CRAP 最高7.1及 dryer 无候选；hook 后 cwd／命令路径孤儿清单均空。原服务首次启动失败仍未定，保持 open；票62未提交测试未纳入此结论，票72整合须接非回收等待。

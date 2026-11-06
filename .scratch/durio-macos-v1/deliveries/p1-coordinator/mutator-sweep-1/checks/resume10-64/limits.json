@@ -1,0 +1,7 @@
+{
+  "RLIMIT_CORE": [
+    0,
+    9223372036854775807
+  ],
+  "scope": "pure PTY no child/session/signal"
+}

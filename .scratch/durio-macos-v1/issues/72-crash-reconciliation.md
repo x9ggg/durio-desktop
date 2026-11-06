@@ -11,7 +11,7 @@ Stage: P1
 GitHub: none
 GitHub last known: not-created
 Sync: pending（仅本地发布；恢复后按真实映射同步正文、父子及阻塞关系）
-Updated: 2026-11-06（重复重启契约续修，解除入口仍待用户裁定，待独立整合核对）
+Updated: 2026-11-06（重复重启与 Gateway 观察契约续修，解除入口仍待用户裁定，待独立整合核对）
 Implementation commits: bc170bf2, 133309bc；原实施记录 f8ecb20c；续做纯文档／证据 e6d48b95；重复重启修复与既有合并 b6386e56
 
 父规格：[47：P1 创建并运行](47-p1-create-and-run.md)。沿用其已确认范围、领域契约、验证规则与授权边界；编号为本地编号。
@@ -152,3 +152,9 @@ Implementation commits: bc170bf2, 133309bc；原实施记录 f8ecb20c；续做�
 本轮正常提交 hook 已 **PASS**，产品合并提交 `b6386e56f03243a4c5382fe4c3a5fb1e450ef8c8`（父提交 `0842293`、`8810cc9`）。完整 `pnpm check` 包含协议、格式、受维护文档、类型、Clippy、前端／脚本与 Rust；桌面 Rust 733 PASS／18 ignored，其余 workspace 检查通过，真实钥匙串测试保持 ignored。原始输出 `checks/restart-fix-20261106-1/pre-commit-2.txt`，摘要／源码与输出 hash 在 `hook-result.json`；首次 Clippy 失败在 `pre-commit-1.txt`，测试读锁词法块修正后通过。正常 Pi 工具循环与所有恢复正反例也在完整检查中通过。
 
 本轮未命中已知 Gateway EPERM 分歧，不宣称修复它；后续整合仍须吸收已验证观察入口。提交后本票范围的 PPID=1 命令／cwd 审计为空，无清理信号：`orphan-audit-after-hook.json`。最后仅归档检查输出与本段记录，产品源码不再改变，沿用上述确定性检查，不重复全量。
+
+## Gateway 观察契约适配（2026-11-06）
+
+在本票树接续 `dc4d1227`，合入含票 59 Gateway 修复的 `ce9b7fcb`；握手前与通道关闭后的两处等待均改用非回收观察，整组收束后才读取真实 exit。保留 72 的控制通道余帧、宿主断开排空、退避和新实例语义；恢复／写入占用实现与 75=v33、72=v34 的迁移原文原位均未变，新迁移 0。没有实现手动解除或按时释放，72-A/B 仍待用户，State=open 保持。
+
+合并基线两条真实有限后代回归均有效 RED，修复后 GREEN；当前 Gateway／监督器／恢复联合 LLVM 检查 77 PASS、5 个既有 helper／人工入口 ignored。两个调用点各自回退变异均在对应行为断言有效 KILLED；CRAP `launch_once` 8.2、dryer 0.8 无重复候选。来源、原始失败／通过、适用性审计、指标与正常 hook 记录见 [Gateway 适配结果](../deliveries/72-crash-reconciliation/checks/gateway-adaptation-20261106-1/RESULT.md)。本轮不接触真实默认数据区、GUI、模型／凭证、签名或 TCC；未写集成树或远端。最终仍需 merger 合入最新集成候选核对，不替代解除入口裁定或整票关闭。

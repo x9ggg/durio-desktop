@@ -1,0 +1,705 @@
+diff --cc apps/desktop/src-tauri/src/gateway.rs
+index 223196e5,e6a33dc1..00000000
+--- a/apps/desktop/src-tauri/src/gateway.rs
++++ b/apps/desktop/src-tauri/src/gateway.rs
+@@@ -387,7 -243,20 +390,21 @@@ async fn launch_once
+      // 控制连接已结束（或从未建立）：不再接受任何连接，移除 socket 文件。
+      drop(socket);
+  
+-     let collected = terminate(&platform, &mut child, pid).await;
++     finish_collection(&platform, &mut child, pid, log, collected).await;
+++    ended
++ }
++ 
++ async fn finish_collection(
++     platform: &impl Platform,
++     child: &mut Child,
++     pid: u32,
++     log: JoinHandle<()>,
++     collected: Option<Collected>,
++ ) {
++     let collected = match collected {
++         Some(collection) => collection,
++         None => terminate(platform, child, pid).await,
++     };
+      eprintln!("[durio] gateway 进程组 {pid} 收束：{collected:?}");
+      // 整组已消失时没有成员占着 stdio 管道，日志写入者写完余下的行就会结束，等它写完（耗时只取决于
+      // 余下的数据量与负载）；组里可能还有成员时，管道可能一直不关，只等有限时间。
+@@@ -1894,11 -1802,248 +1958,255 @@@ mod tests 
+      #[tokio::test]
+      async fn terminate_kills_only_a_group_that_ignores_terminate() {
+          let platform = durio_platform::current();
+-         let spawn = |script: &str| {
+-             let mut command = tokio::process::Command::new("/bin/sh");
+-             // 不继承测试进程的 stdio：测试若被外部工具强杀，残留的组不会占住其输出管道。
++         for (ignores_term, expected, exit) in [
++             (false, Collected::OnTerminate, ExitCause::Signal(15)),
++             (true, Collected::AfterKill, ExitCause::Signal(9)),
++         ] {
++             let mut process = BoundedChild::ready(ignores_term).await;
++             let collected = terminate(&platform, &mut process.child, process.pid).await;
++             process.assert_exit(exit).await;
++             assert_eq!(collected, expected);
++         }
++     }
++ 
++     /// 信号真实送达后，第一次成员观测被拒绝；随后只在组长真实退出的基础上重核整组。
++     #[tokio::test]
++     async fn terminate_rechecks_the_owned_exit_after_a_probe_denial() {
++         let mut results = Vec::new();
++         for (ignores_term, signal, expected, exit) in [
++             (
++                 false,
++                 GroupSignal::Terminate,
++                 Collected::OnTerminate,
++                 ExitCause::Signal(15),
++             ),
++             (
++                 true,
++                 GroupSignal::Kill,
++                 Collected::AfterKill,
++                 ExitCause::Signal(9),
++             ),
++         ] {
++             let mut process = BoundedChild::ready(ignores_term).await;
++             let platform = ProbeDenied::new(Some(signal));
++             let collected = terminate(&platform, &mut process.child, process.pid).await;
++             process.assert_exit(exit).await;
++             assert!(platform.denied.load(std::sync::atomic::Ordering::SeqCst));
++             results.push((collected, expected));
++         }
++         assert_eq!(
++             results.iter().map(|r| r.0).collect::<Vec<_>>(),
++             results.iter().map(|r| r.1).collect::<Vec<_>>(),
++             "a confirmed exit must retain the actual signal fact"
++         );
++     }
++ 
++     #[tokio::test]
++     async fn terminate_refuses_a_group_without_its_owned_child() {
++         let mut results = Vec::new();
++         for reaped in [false, true] {
++             let mut child = BoundedChild::ready(false).await;
++             if reaped {
++                 child.release().await;
++             }
++             // 故意传另一个仍归本测试所有的组号，避免旧实现的 RED 向未知 PID 发信号。
++             let mut other = BoundedChild::ready(true).await;
++             let platform = ProbeDenied::new(Some(GroupSignal::Terminate));
++             let stopped = terminate(&platform, &mut child.child, other.pid).await;
++             other.release().await;
++             if !reaped {
++                 child.release().await;
++             }
++             results.push((stopped, platform.signals.into_inner().unwrap()));
++         }
++         assert!(
++             results.iter().all(|r| r.1.is_empty()),
++             "a reaped or different child does not own this group: {results:?}"
++         );
++         assert!(
++             results
++                 .iter()
++                 .all(|r| r.0 == Collected::Unconfirmed(std::io::ErrorKind::NotFound))
++         );
++     }
++ 
++     #[tokio::test]
++     async fn terminate_does_not_signal_when_the_os_cannot_confirm_child_ownership() {
++         let mut process = BoundedChild::ready(true).await;
++         let mut platform = ProbeDenied::new(Some(GroupSignal::Terminate));
++         platform.ownership_error = Some(std::io::ErrorKind::PermissionDenied);
++         let stopped = terminate(&platform, &mut process.child, process.pid).await;
++         process.release().await;
++         assert_eq!(
++             stopped,
++             Collected::Unconfirmed(std::io::ErrorKind::PermissionDenied)
++         );
++         assert!(
++             platform.signals.into_inner().unwrap().is_empty(),
++             "an unverified child cannot pin a signal target"
++         );
++     }
++ 
++     #[tokio::test]
++     async fn owned_exit_observation_waits_without_reaping_and_can_be_cancelled() {
++         let mut process = BoundedChild::ready(false).await;
++         let platform = durio_platform::current();
++         let mut observed = Box::pin(observe_child_exit(&platform, process.pid));
++         assert!(
++             tokio::time::timeout(Duration::from_millis(20), &mut observed)
++                 .await
++                 .is_err(),
++             "a live ready child has not exited"
++         );
++         drop(observed);
++         std::fs::write(process.files.path().join("release"), "release").unwrap();
++         tokio::time::timeout(KILL_WAIT, observe_child_exit(&platform, process.pid))
++             .await
++             .unwrap()
++             .unwrap();
++         assert_eq!(process.child.id(), Some(process.pid));
++         assert!(
++             platform.child_exited(process.pid).unwrap(),
++             "the exited child is still waitable"
++         );
++         process.assert_exit(ExitCause::Code(0)).await;
++     }
++ 
+ -    /// 握手前退出只能由 child 观察分支触发；握手后与 socket 关闭竞争。两者均须先收束后代再回收组长。
+++    /// 两个真实退出入口分别执行，失败不会阻止另一入口被检查。
++     #[tokio::test]
+ -    async fn an_exited_gateway_keeps_its_group_owned_until_its_finite_descendant_is_collected() {
+ -        for connected_first in [false, true] {
+ -            let fx = fixture();
+ -            let directory = &fx.app_data;
+ -            let script = format!(
+ -                "const fs = require('node:fs');
+ -                 setTimeout(() => {{ fs.writeFileSync({directory:?} + '/leader-expired', 'deadline'); process.exit(92); }}, 12000);
+ -                 function startChild() {{
+ -                   const child = require('node:child_process').spawn(process.execPath, ['-e', {}, 'ignore'],
+ -                     {{ cwd: {directory:?}, stdio: ['ignore', 'ignore', 'ignore', 'ipc'] }});
+ -                   child.once('message', () => setInterval(() => {{
+ -                     if (fs.existsSync({directory:?} + '/leader-exit')) process.exit(7);
+ -                   }}, 5));
+ -                 }}
+ -                 {}",
+ -                serde_json::to_string(BOUNDED_CHILD_SCRIPT).unwrap(),
+ -                if connected_first { "hello({}).once('data', startChild)" } else { "startChild()" },
+ -            );
+ -            let gateway = Gateway::start(fx.fake(&script));
+ -            let mut status = gateway.status();
+ -            if connected_first {
+ -                assert!(matches!(
+ -                    next_status(&mut status, starting).await,
+ -                    GatewayStatus::Connected { .. }
+ -                ));
+ -            }
+ -            let descendant = written_pid(&directory.join("ready")).await;
+ -            std::fs::write(directory.join("leader-exit"), "exit").unwrap();
+ -            let exit = next_status(
+ -                &mut status,
+ -                if connected_first { connected } else { starting },
+ -            )
+ -            .await;
+ -            gateway.shutdown().await;
+ -            let survived = durio_platform::current()
+++    async fn an_exit_before_handshake_collects_its_finite_descendant() {
+++        exited_gateway_collects_descendant(false).await;
+++    }
+++
+++    #[tokio::test]
+++    async fn an_exit_after_channel_close_collects_its_finite_descendant() {
+++        exited_gateway_collects_descendant(true).await;
+++    }
+++
+++    async fn exited_gateway_collects_descendant(connected_first: bool) {
+++        let fx = fixture();
+++        let directory = &fx.app_data;
+++        let script = format!(
+++            "const fs = require('node:fs');
+++             setTimeout(() => {{ fs.writeFileSync({directory:?} + '/leader-expired', 'deadline'); process.exit(92); }}, 12000);
+++             function startChild() {{
+++               const child = require('node:child_process').spawn(process.execPath, ['-e', {}, 'ignore'],
+++                 {{ cwd: {directory:?}, stdio: ['ignore', 'ignore', 'ignore', 'ipc'] }});
+++               child.once('message', () => setInterval(() => {{
+++                 if (fs.existsSync({directory:?} + '/leader-exit')) process.exit(7);
+++               }}, 5));
+++             }}
+++             {}",
+++            serde_json::to_string(BOUNDED_CHILD_SCRIPT).unwrap(),
+++            if connected_first { "hello({}).once('data', startChild)" } else { "startChild()" },
+++        );
+++        let gateway = Gateway::start(fx.fake(&script));
+++        let mut status = gateway.status();
+++        if connected_first {
+++            assert!(matches!(
+++                next_status(&mut status, starting).await,
+++                GatewayStatus::Connected { .. }
+++            ));
+++        }
+++        let descendant = written_pid(&directory.join("ready")).await;
+++        std::fs::write(directory.join("leader-exit"), "exit").unwrap();
+++        let exit = next_status(
+++            &mut status,
+++            if connected_first { connected } else { starting },
+++        )
+++        .await;
+++        gateway.shutdown().await;
+++        let survived = durio_platform::current()
+++            .running_process(descendant)
+++            .unwrap()
+++            .is_some();
+++        let expired =
+++            directory.join("expired").exists() || directory.join("leader-expired").exists();
+++        // 失败路径也经文件正常释放后代；只读轮询，不以未知 PID 信号清理。
+++        std::fs::write(directory.join("release"), "release").unwrap();
+++        tokio::time::timeout(KILL_WAIT, async {
+++            while durio_platform::current()
++                 .running_process(descendant)
++                 .unwrap()
+ -                .is_some();
+ -            let expired =
+ -                directory.join("expired").exists() || directory.join("leader-expired").exists();
+ -            // 失败路径也经文件正常释放后代；只读轮询，不以未知 PID 信号清理。
+ -            std::fs::write(directory.join("release"), "release").unwrap();
+ -            tokio::time::timeout(KILL_WAIT, async {
+ -                while durio_platform::current()
+ -                    .running_process(descendant)
+ -                    .unwrap()
+ -                    .is_some()
+ -                {
+ -                    tokio::time::sleep(Duration::from_millis(5)).await;
+ -                }
+ -            })
+ -            .await
+ -            .unwrap();
+ -            assert!(
+ -                !expired,
+ -                "natural fixture expiry is not successful collection"
+ -            );
+++                .is_some()
+++            {
+++                tokio::time::sleep(Duration::from_millis(5)).await;
+++            }
+++        })
+++        .await
+++        .unwrap();
+++        assert!(
+++            !expired,
+++            "natural fixture expiry is not successful collection"
+++        );
+++        assert!(
+++            !survived,
+++            "an exited gateway's finite descendant outlived collection (connected={connected_first})"
+++        );
+++        if !connected_first {
++             assert!(
+ -                !survived,
+ -                "an exited gateway's finite descendant outlived collection (connected={connected_first})"
+++                matches!(exit, GatewayStatus::Failed { failure: GatewayFailure::ExitedBeforeHandshake { exit } } if exit.contains('7'))
++             );
+ -            if !connected_first {
+ -                assert!(
+ -                    matches!(exit, GatewayStatus::Failed { failure: GatewayFailure::ExitedBeforeHandshake { exit } } if exit.contains('7'))
+ -                );
+ -            }
++         }
++     }
++ 
++     #[tokio::test]
++     async fn an_unconfirmed_collection_still_drains_a_log_that_finishes_within_its_bound() {
++         let mut process = BoundedChild::ready(false).await;
++         let marker = process.files.path().join("last-log-line");
++         let output = marker.clone();
++         let (finished, done) = oneshot::channel();
++         tokio::time::pause();
++         let log = tokio::spawn(async move {
++             tokio::time::sleep(Duration::from_millis(25)).await;
++             std::fs::write(output, "last line").unwrap();
++             let _ = finished.send(());
++         });
++         finish_collection(
++             &durio_platform::current(),
++             &mut process.child,
++             process.pid,
++             log,
++             Some(Collected::Unconfirmed(std::io::ErrorKind::PermissionDenied)),
++         )
++         .await;
++         let drained_before_return = marker.exists();
++         tokio::time::resume();
++         tokio::time::timeout(KILL_WAIT, done)
++             .await
++             .unwrap()
++             .unwrap();
++         process.release().await;
++         assert!(
++             drained_before_return,
++             "an uncertain group must still allow its finite log drain to finish"
++         );
++         assert_eq!(std::fs::read_to_string(marker).unwrap(), "last line");
++     }
++ 
++     /// 夹具只有一个进程；TERM handler 就绪之后才交出 pid。到期会写标记且以 91 退出，绝不算收束成功。
++     struct BoundedChild {
++         child: Child,
++         pid: u32,
++         files: tempfile::TempDir,
++     }
++ 
++     impl BoundedChild {
++         async fn ready(ignores_term: bool) -> Self {
++             let files = tempfile::Builder::new()
++                 .prefix("gateway-collection-")
++                 .tempdir_in(Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../target"))
++                 .unwrap();
++             let mut command = tokio::process::Command::new(
++                 Path::new(env!("CARGO_MANIFEST_DIR")).join("../sidecars/node/bin/node"),
++             );
+              command
+-                 .args(["-c", script])
++                 .args([
++                     "-e",
++                     BOUNDED_CHILD_SCRIPT,
++                     if ignores_term { "ignore" } else { "cooperate" },
++                 ])
++                 .current_dir(files.path())
+                  .stdin(Stdio::null())
+                  .stdout(Stdio::null())
+                  .stderr(Stdio::null());
+@@@ -2164,317 -2373,42 +2536,337 @@@
+  
+      #[tokio::test]
+      async fn a_group_that_cannot_be_probed_is_not_reported_as_collected() {
+-         let mut command = tokio::process::Command::new("/bin/sh");
+-         command
+-             .args(["-c", "sleep 30 & wait"])
+-             .stdin(Stdio::null())
+-             .stdout(Stdio::null())
+-             .stderr(Stdio::null());
+-         ProbeDenied.own_process_group(&mut command);
+-         let mut child = command.spawn().unwrap();
+-         let pid = child.id().unwrap();
+- 
+-         let collected = terminate(&ProbeDenied, &mut child, pid).await;
+-         let _ = durio_platform::current().signal_process_group(pid, GroupSignal::Kill);
+- 
+-         assert_eq!(
+-             collected,
+-             Collected::Unconfirmed(std::io::ErrorKind::PermissionDenied)
+-         );
++         for exited in [false, true] {
++             let mut process = BoundedChild::ready(false).await;
++             if exited {
++                 std::fs::write(process.files.path().join("release"), "release").unwrap();
++                 tokio::time::timeout(
++                     KILL_WAIT,
++                     observe_child_exit(&durio_platform::current(), process.pid),
++                 )
++                 .await
++                 .unwrap()
++                 .unwrap();
++                 assert_eq!(
++                     process.child.id(),
++                     Some(process.pid),
++                     "exit observation must not reap the group leader"
++                 );
++             }
++             let platform = ProbeDenied::new(None);
++             let collected = terminate(&platform, &mut process.child, process.pid).await;
++             if !exited {
++                 assert!(
++                     durio_platform::current()
++                         .running_process(process.pid)
++                         .unwrap()
++                         .is_some()
++                 );
++                 process.release().await;
++             } else {
++                 process.assert_exit(ExitCause::Code(0)).await;
++             }
++             assert_eq!(
++                 collected,
++                 Collected::Unconfirmed(std::io::ErrorKind::PermissionDenied),
++                 "leader exit alone does not prove the unobservable group is collected"
++             );
++             assert!(platform.signals.into_inner().unwrap().is_empty());
++         }
+      }
+ +
+ +    // ---- 票 72：运行中崩溃后的退避重启 ----
+ +
+ +    fn quick(delays_ms: &[u64], limit: usize) -> RestartPolicy {
+ +        RestartPolicy {
+ +            delays: delays_ms
+ +                .iter()
+ +                .copied()
+ +                .map(Duration::from_millis)
+ +                .collect(),
+ +            window: Duration::from_secs(60),
+ +            limit,
+ +        }
+ +    }
+ +
+ +    #[test]
+ +    fn crashes_back_off_one_two_four_eight_seconds_and_the_sixth_within_five_minutes_stops_restarting()
+ +     {
+ +        let policy = RestartPolicy::deployment();
+ +        let mut crashes = std::collections::VecDeque::new();
+ +        let t0 = std::time::Instant::now();
+ +        let at = |s: u64| t0 + Duration::from_secs(s);
+ +
+ +        let seen: Vec<_> = (0..5)
+ +            .map(|i| policy.after_crash(&mut crashes, at(i * 10)))
+ +            .collect();
+ +
+ +        let secs = Duration::from_secs;
+ +        assert_eq!(
+ +            seen,
+ +            [
+ +                Some((1, secs(1))),
+ +                Some((2, secs(2))),
+ +                Some((3, secs(4))),
+ +                Some((4, secs(8))),
+ +                Some((5, secs(8))),
+ +            ]
+ +        );
+ +        assert_eq!(
+ +            policy.after_crash(&mut crashes, at(50)),
+ +            None,
+ +            "the sixth crash within five minutes stops restarting"
+ +        );
+ +    }
+ +
+ +    #[test]
+ +    fn crashes_older_than_the_window_no_longer_count() {
+ +        let policy = RestartPolicy::deployment();
+ +        let mut crashes = std::collections::VecDeque::new();
+ +        let t0 = std::time::Instant::now();
+ +        for s in 0..5 {
+ +            policy.after_crash(&mut crashes, t0 + Duration::from_secs(s));
+ +        }
+ +
+ +        // 第 0、1 秒的两次已满五分钟：窗口里只剩 2、3、4 秒的三次，这是第四次。
+ +        assert_eq!(
+ +            policy.after_crash(&mut crashes, t0 + Duration::from_secs(301)),
+ +            Some((4, Duration::from_secs(8)))
+ +        );
+ +    }
+ +
+ +    /// 等到状态满足 `wanted`，返回它。
+ +    async fn status_where(
+ +        rx: &mut watch::Receiver<GatewayStatusUpdate>,
+ +        wanted: impl Fn(&GatewayStatus) -> bool,
+ +    ) -> GatewayStatus {
+ +        tokio::time::timeout(Duration::from_secs(20), rx.wait_for(|u| wanted(&u.status)))
+ +            .await
+ +            .expect("the gateway never reached the wanted status")
+ +            .unwrap()
+ +            .status
+ +            .clone()
+ +    }
+ +
+ +    fn launches(file: &Path) -> Vec<u32> {
+ +        std::fs::read_to_string(file)
+ +            .unwrap_or_default()
+ +            .lines()
+ +            .map(|l| l.parse().unwrap())
+ +            .collect()
+ +    }
+ +
+ +    /// 假 Gateway：把 pid 追加到 `file`，握手；`first` 为真时（第一次拉起）握手后 200 ms 以 3 退出。
+ +    fn crashing_script(file: &Path, every_time: bool) -> String {
+ +        format!(
+ +            "const fs = require('node:fs'); fs.appendFileSync({file:?}, process.pid + '\\n');
+ +             const first = fs.readFileSync({file:?}, 'utf8').trim().split('\\n').length === 1;
+ +             hello({{}}); if ({every_time} || first) setTimeout(() => process.exit(3), 200);
+ +             setInterval(() => {{}}, 1000)"
+ +        )
+ +    }
+ +
+ +    #[tokio::test]
+ +    async fn a_gateway_that_crashes_after_connecting_is_restarted_after_the_backoff_as_a_new_instance()
+ +     {
+ +        let fx = fixture();
+ +        let file = fx.app_data.join("launches");
+ +        let gateway = Gateway::start(GatewayLaunch {
+ +            restart: Some(quick(&[300], 6)),
+ +            ..fx.fake(&crashing_script(&file, false))
+ +        });
+ +        let mut status = gateway.status();
+ +        let GatewayStatus::Connected {
+ +            gateway_instance_id: first,
+ +            pid: first_pid,
+ +            ..
+ +        } = next_status(&mut status, starting).await
+ +        else {
+ +            panic!("expected connected");
+ +        };
+ +
+ +        let restarting = status_where(&mut status, |s| {
+ +            matches!(s, GatewayStatus::Restarting { .. })
+ +        })
+ +        .await;
+ +        let waiting = std::time::Instant::now();
+ +        let GatewayStatus::Connected {
+ +            gateway_instance_id: second,
+ +            pid: second_pid,
+ +            ..
+ +        } = status_where(&mut status, |s| {
+ +            matches!(s, GatewayStatus::Connected { .. })
+ +        })
+ +        .await
+ +        else {
+ +            unreachable!()
+ +        };
+ +
+ +        assert!(
+ +            matches!(&restarting, GatewayStatus::Restarting { attempt: 1, delay_ms: 300, detail } if detail.contains("退出码 3")),
+ +            "{restarting:?}"
+ +        );
+ +        assert!(
+ +            waiting.elapsed() >= Duration::from_millis(250),
+ +            "restarted before the backoff: {:?}",
+ +            waiting.elapsed()
+ +        );
+ +        assert_ne!(second, first, "a restart is a new instance");
+ +        assert_ne!(second_pid, first_pid);
+ +        assert!(
+ +            !alive_probe(first_pid),
+ +            "the crashed instance was collected"
+ +        );
+ +        assert_eq!(launches(&file), [first_pid, second_pid]);
+ +        gateway.shutdown().await;
+ +    }
+ +
+ +    #[tokio::test]
+ +    async fn crashing_again_and_again_stops_at_the_limit_and_degrades_without_another_launch() {
+ +        let fx = fixture();
+ +        let file = fx.app_data.join("launches");
+ +        let gateway = Gateway::start(GatewayLaunch {
+ +            restart: Some(quick(&[20], 3)),
+ +            ..fx.fake(&crashing_script(&file, true))
+ +        });
+ +        let mut status = gateway.status();
+ +
+ +        let failed = status_where(&mut status, |s| matches!(s, GatewayStatus::Failed { .. })).await;
+ +        tokio::time::sleep(Duration::from_millis(500)).await;
+ +
+ +        assert!(
+ +            matches!(
+ +                &failed,
+ +                GatewayStatus::Failed {
+ +                    failure: GatewayFailure::RestartsExhausted { crashes: 3, window_minutes: 1, last }
+ +                } if last.contains("退出码 3")
+ +            ),
+ +            "{failed:?}"
+ +        );
+ +        assert_eq!(
+ +            launches(&file).len(),
+ +            3,
+ +            "nothing is launched after the limit"
+ +        );
+ +        gateway.shutdown().await;
+ +    }
+ +
+ +    #[tokio::test]
+ +    async fn a_gateway_that_never_connected_is_not_restarted() {
+ +        let fx = fixture();
+ +        let file = fx.app_data.join("launches");
+ +        let gateway = Gateway::start(GatewayLaunch {
+ +            restart: Some(quick(&[20], 6)),
+ +            ..fx.fake(&format!(
+ +                "require('node:fs').appendFileSync({file:?}, process.pid + '\\n'); process.exit(7)"
+ +            ))
+ +        });
+ +        let mut status = gateway.status();
+ +
+ +        assert!(matches!(
+ +            next_status(&mut status, starting).await,
+ +            GatewayStatus::Failed {
+ +                failure: GatewayFailure::ExitedBeforeHandshake { .. }
+ +            }
+ +        ));
+ +        tokio::time::sleep(Duration::from_millis(500)).await;
+ +        assert_eq!(
+ +            launches(&file).len(),
+ +            1,
+ +            "startup failures are not retried here"
+ +        );
+ +        gateway.shutdown().await;
+ +    }
+ +
+ +    #[tokio::test]
+ +    async fn shutting_down_while_waiting_to_restart_returns_promptly_and_launches_nothing_more() {
+ +        let fx = fixture();
+ +        let file = fx.app_data.join("launches");
+ +        let gateway = Gateway::start(GatewayLaunch {
+ +            restart: Some(quick(&[30_000], 6)),
+ +            ..fx.fake(&crashing_script(&file, true))
+ +        });
+ +        let mut status = gateway.status();
+ +        status_where(&mut status, |s| {
+ +            matches!(s, GatewayStatus::Restarting { .. })
+ +        })
+ +        .await;
+ +
+ +        tokio::time::timeout(Duration::from_secs(3), gateway.shutdown())
+ +            .await
+ +            .expect("shutdown waits for no backoff");
+ +
+ +        assert_eq!(launches(&file).len(), 1);
+ +    }
+ +
+ +    /// 实际强杀（票 72 验收第 6 条）：以 SIGKILL 结束运行中的真实 Gateway，宿主按退避以新实例重启它并重新握手。
+ +    #[tokio::test]
+ +    async fn a_real_gateway_killed_with_sigkill_is_restarted_as_a_new_instance() {
+ +        let fx = fixture();
+ +        let gateway = Gateway::start(GatewayLaunch {
+ +            restart: Some(quick(&[100], 6)),
+ +            ..fx.launch()
+ +        });
+ +        let mut status = gateway.status();
+ +        let GatewayStatus::Connected {
+ +            gateway_instance_id: first,
+ +            pid,
+ +            ..
+ +        } = next_status(&mut status, starting).await
+ +        else {
+ +            panic!("expected connected");
+ +        };
+ +
+ +        kill_if_alive(pid);
+ +
+ +        let restarting = status_where(&mut status, |s| {
+ +            matches!(s, GatewayStatus::Restarting { .. })
+ +        })
+ +        .await;
+ +        let GatewayStatus::Connected {
+ +            gateway_instance_id: second,
+ +            ..
+ +        } = status_where(&mut status, |s| {
+ +            matches!(s, GatewayStatus::Connected { .. })
+ +        })
+ +        .await
+ +        else {
+ +            unreachable!()
+ +        };
+ +        assert!(
+ +            matches!(&restarting, GatewayStatus::Restarting { detail, .. } if detail.contains("信号 9")),
+ +            "{restarting:?}"
+ +        );
+ +        assert_ne!(second, first);
+ +        gateway.shutdown().await;
+ +    }
+ +
+ +    /// 写给 Gateway 失败（它已关闭连接）之后，它在关闭前写出、仍在连接里的帧照样交给宿主；读到不合协议的帧即止。
+ +    #[tokio::test]
+ +    async fn frames_left_in_the_connection_after_a_failed_write_still_reach_the_host() {
+ +        let finished = r#"{"type":"runEvent","runId":"r","seq":2,"event":{"type":"finished","outcome":{"kind":"completed","text":"DONE"}}}"#;
+ +        let input = format!(
+ +            "{}\n{finished}\nnot a frame\n{finished}\n",
+ +            r#"{"type":"runEvent","runId":"r","seq":1,"event":{"type":"started"}}"#
+ +        );
+ +        let mut lines = BufReader::new(input.as_bytes()).lines();
+ +        let (frames_tx, mut frames) = mpsc::unbounded_channel();
+ +        let channel = Channel {
+ +            outgoing: mpsc::unbounded_channel().1,
+ +            frames: frames_tx,
+ +            tool_reads: mpsc::unbounded_channel().0,
+ +        };
+ +
+ +        read_rest(&mut lines, &channel).await;
+ +
+ +        let mut seqs = Vec::new();
+ +        while let Ok(GatewayFrame::RunEvent { seq, .. }) = frames.try_recv() {
+ +            seqs.push(seq);
+ +        }
+ +        assert_eq!(
+ +            seqs,
+ +            [1, 2],
+ +            "read up to the frame that breaks the protocol"
+ +        );
+ +    }
+  }

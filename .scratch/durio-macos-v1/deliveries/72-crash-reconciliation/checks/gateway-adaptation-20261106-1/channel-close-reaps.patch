@@ -1,0 +1,17 @@
+--- apps/desktop/src-tauri/src/gateway.rs
++++ apps/desktop/src-tauri/src/gateway.rs
+@@ -380,12 +380,12 @@
+         ended = match closed {
+             // 通道关闭往往是进程退出的结果：稍等它的退出状态，原因写成实际的退出。
+             Some(detail) => {
+-                match tokio::time::timeout(EXIT_AFTER_CLOSE, observe_child_exit(&platform, pid))
++                match tokio::time::timeout(EXIT_AFTER_CLOSE, child.wait())
+                     .await
+                 {
+                     Ok(exit) => {
+                         let (collection, exit) =
+-                            collect_exited_child(&platform, &mut child, pid, exit).await;
++                            collect_exited_child(&platform, &mut child, pid, exit.map(|_| ())).await;
+                         collected = Some(collection);
+                         gone(format!(
+                             "Gateway 进程已退出（{}）：{detail}",

@@ -1,0 +1,10 @@
+{
+  "baseline": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/manual-53-resume6/baseline/receipt.json",
+  "mutant": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/manual-53-resume6/write_lease-39-or_to_and-1/receipt.json",
+  "changedInputs": [
+    "apps/desktop/src-tauri/src/write_lease.rs"
+  ],
+  "failureContains": [
+    "assertion `left == right` failed: no batch before write ownership"
+  ]
+}

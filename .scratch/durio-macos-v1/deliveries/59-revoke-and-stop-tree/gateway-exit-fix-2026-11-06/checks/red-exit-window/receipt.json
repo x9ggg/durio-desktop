@@ -1,0 +1,77 @@
+{
+  "schemaVersion": 1,
+  "root": "/Users/nineofour/.codex/worktrees/durio-p1-fix-gateway-collection/Durio-desktop",
+  "git": {
+    "head": "2008826c8cc9a8f31c3c93ea4af99d26175279eb",
+    "branch": "codex/p1-fix-gateway-collection"
+  },
+  "node": "v26.8.2",
+  "omittedEnvironment": [
+    "NODE_TEST_CONTEXT"
+  ],
+  "startedAt": "2026-11-06T00:36:18.395Z",
+  "finishedAt": "2026-11-06T00:37:04.565Z",
+  "plan": {
+    "argv": [
+      "cargo",
+      "test",
+      "-p",
+      "durio-desktop",
+      "gateway::tests::terminate_rechecks_the_owned_exit_after_a_probe_denial",
+      "--",
+      "--exact",
+      "--color",
+      "never"
+    ],
+    "parser": "cargo",
+    "phase": "red",
+    "inputs": [
+      "apps/desktop/src-tauri/src/gateway.rs",
+      "crates/platform/src",
+      "Cargo.toml",
+      "Cargo.lock",
+      "pnpm-lock.yaml"
+    ],
+    "expectedTests": [
+      "gateway::tests::terminate_rechecks_the_owned_exit_after_a_probe_denial"
+    ],
+    "timeoutMs": 240000,
+    "environment": "macOS arm64；bundled Node；真实单进程有 TERM-policy ready、12 秒硬截止及到期失败标记；只在实际信号后的第一次成员观测注入 PermissionDenied"
+  },
+  "inputs": {
+    "apps/desktop/src-tauri/src/gateway.rs": "2af237428b748e1d10773e27e5f742e75fb6e3b40c137170065a7bddfbc7771b",
+    "Cargo.lock": "f50ae0c02889ca99cd6b113a64e34a66f3631cb4ee6ef666dee92d0c739c63fa",
+    "Cargo.toml": "5676594850d39d97763d1cd1ec8016b687fda494806a24d2e451f96bdd76dcf7",
+    "crates/platform/src/group.rs": "afea3acac6918465635d68b0e8d51eff1c3c1e47abbf6c7a50a336d4eafdff1d",
+    "crates/platform/src/keychain.rs": "5ae025b187a7d4c1ab351bbed294b77e7c518b64289119c26c4cd59db69ffdfe",
+    "crates/platform/src/lib.rs": "d2079bdefd99a48ac8f3ce639a12dac2bd02b9f6d3700cd02736d133d39b12ae",
+    "crates/platform/src/macos.rs": "083e543467306adcb864124845533472045a767daab8e74e51c11d51ac992a8f",
+    "pnpm-lock.yaml": "2a2d0ad9a0437af284a29e38c4162da8a8ee675237872f2dea49a2870da1b7e1"
+  },
+  "inputsAfter": {
+    "apps/desktop/src-tauri/src/gateway.rs": "2af237428b748e1d10773e27e5f742e75fb6e3b40c137170065a7bddfbc7771b",
+    "Cargo.lock": "f50ae0c02889ca99cd6b113a64e34a66f3631cb4ee6ef666dee92d0c739c63fa",
+    "Cargo.toml": "5676594850d39d97763d1cd1ec8016b687fda494806a24d2e451f96bdd76dcf7",
+    "crates/platform/src/group.rs": "afea3acac6918465635d68b0e8d51eff1c3c1e47abbf6c7a50a336d4eafdff1d",
+    "crates/platform/src/keychain.rs": "5ae025b187a7d4c1ab351bbed294b77e7c518b64289119c26c4cd59db69ffdfe",
+    "crates/platform/src/lib.rs": "d2079bdefd99a48ac8f3ce639a12dac2bd02b9f6d3700cd02736d133d39b12ae",
+    "crates/platform/src/macos.rs": "083e543467306adcb864124845533472045a767daab8e74e51c11d51ac992a8f",
+    "pnpm-lock.yaml": "2a2d0ad9a0437af284a29e38c4162da8a8ee675237872f2dea49a2870da1b7e1"
+  },
+  "snapshotError": null,
+  "process": {
+    "exitCode": 101,
+    "signal": null,
+    "timedOut": false,
+    "error": null
+  },
+  "verdict": "TEST_FAILED",
+  "tests": {
+    "gateway::tests::terminate_rechecks_the_owned_exit_after_a_probe_denial": "failed"
+  },
+  "artifacts": {
+    "plan.json": "28a3f12489b14af2fd289e8d7df0385b60b8dd7f4f57dad9bff94da423d57042",
+    "stdout.txt": "09d2731b4ee952f608f6dac48b79e9964f74ce0cbed981f5cdc0c49129226aae",
+    "stderr.txt": "1a1bd83ba75a06e50e93c756c182a636152f005a03b7d9b26fc237c87fb8542c"
+  }
+}

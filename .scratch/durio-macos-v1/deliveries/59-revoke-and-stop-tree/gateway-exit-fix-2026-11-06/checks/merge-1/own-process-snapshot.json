@@ -1,0 +1,22 @@
+{
+  "observedAt": "2026-11-06T01:37:52.677520+00:00",
+  "scope": "Only commands containing this worktree path and current-user cwd entries under this worktree; no signals sent",
+  "worktree": "/Users/nineofour/.codex/worktrees/durio-p1-fix-gateway-collection/Durio-desktop",
+  "commandPathMatches": [],
+  "cwdMatches": [
+    {
+      "pid": 89248,
+      "command": "Python",
+      "cwd": "/Users/nineofour/.codex/worktrees/durio-p1-fix-gateway-collection/Durio-desktop",
+      "ppid": 76781
+    },
+    {
+      "pid": 89714,
+      "command": "lsof",
+      "cwd": "/Users/nineofour/.codex/worktrees/durio-p1-fix-gateway-collection/Durio-desktop",
+      "ppid": null
+    }
+  ],
+  "cwdWithPpid1": [],
+  "lsofExitCode": 0
+}

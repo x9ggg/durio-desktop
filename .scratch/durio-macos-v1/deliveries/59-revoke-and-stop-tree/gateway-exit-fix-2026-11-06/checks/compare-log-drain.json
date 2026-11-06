@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "verdict": "KILLED",
+  "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+  "baseline": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-fix-gateway-collection/Durio-desktop/.scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/gateway-exit-fix-2026-11-06/checks/manual-log-drain-baseline/receipt.json",
+    "sha256": "c45087cf2c4a66cafb564e7c9f12da0a63db69a5e598780d99f5260fd1f8398a"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-fix-gateway-collection/Durio-desktop/.scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/gateway-exit-fix-2026-11-06/checks/manual-log-drain-mutant/receipt.json",
+    "sha256": "a9cda39a14ad07128edb9047cc6cdfe86266267550ef3a3924010f8632e12b07"
+  },
+  "actualChanges": [
+    "apps/desktop/src-tauri/src/gateway.rs"
+  ],
+  "failureContains": [
+    "an uncertain group must still allow its finite log drain to finish"
+  ],
+  "killedBy": [
+    "gateway::tests::an_unconfirmed_collection_still_drains_a_log_that_finishes_within_its_bound"
+  ]
+}
