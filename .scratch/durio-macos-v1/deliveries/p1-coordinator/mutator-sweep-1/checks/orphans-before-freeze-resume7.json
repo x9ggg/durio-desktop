@@ -1,0 +1,10 @@
+{
+  "at": "2026-11-06T00:46:56.354302+00:00",
+  "scope": "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop",
+  "ps_ppid1_count": 970,
+  "observed_cwd_count": 651,
+  "owned_scope_ppid1": [],
+  "owned_executable_ppid1": [],
+  "signals_sent": [],
+  "limits": "unreadable cwd does not prove ownership"
+}

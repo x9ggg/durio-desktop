@@ -1,0 +1,31 @@
+{
+  "schemaVersion": 1,
+  "verdict": "KILLED",
+  "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+  "baseline": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/manual-53-resume6/baseline/receipt.json",
+    "sha256": "d61108186009e0535eea303ab02efdc860538d3255187dd69afd4e5a3010e93f"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/manual-53-resume6/baseline-125-delete_not-1/receipt.json",
+    "sha256": "a8dc6647721d0eafbb7549897e4a6a799276d29d8fd8b3f4514ed5764469d8b2"
+  },
+  "actualChanges": [
+    "apps/desktop/src-tauri/src/baseline.rs"
+  ],
+  "failureContains": [
+    "assertion `left == right` failed"
+  ],
+  "killedBy": [
+    "baseline::tests::a_file_changed_while_it_was_read_leaves_a_gap_and_no_saved_version",
+    "baseline::tests::a_link_whose_target_is_not_utf8_is_a_gap",
+    "baseline::tests::content_names_and_link_targets_holding_a_known_secret_are_never_saved_and_leave_gaps",
+    "baseline::tests::entries_added_or_removed_while_a_directory_was_captured_leave_a_gap_on_that_directory",
+    "baseline::tests::oversized_special_and_unreadable_objects_are_gaps_not_silently_skipped",
+    "run_manager::tests::an_incomplete_baseline_blocks_the_batch_and_the_command_never_runs",
+    "run_manager::tests::the_first_command_runs_only_after_a_change_batch_holds_a_complete_baseline_of_what_was_there",
+    "store::batches::tests::a_batch_is_recorded_before_its_baseline_and_reads_back_with_its_version_and_protection_scope",
+    "store::batches::tests::an_incomplete_baseline_blocks_its_batch_and_keeps_every_gap",
+    "store::batches::tests::releasing_ends_open_and_capturing_batches_and_a_late_baseline_does_not_reopen_one"
+  ]
+}

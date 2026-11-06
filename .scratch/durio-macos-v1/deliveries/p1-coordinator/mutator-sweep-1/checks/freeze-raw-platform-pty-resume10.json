@@ -1,0 +1,92 @@
+{
+  "verified": [
+    {
+      "id": "20261106T012426Z-5910f129",
+      "path": "checks/resume10-64/mutator-platform-pty.jsonl.d/20261106T012426Z-5910f129.out",
+      "sha256": "e4b442ba923bff2b9f7fef266120fe8b99c1562b834cab3452f49b7e83d89e32",
+      "requested_timeout": null,
+      "actual_limit": 900.0,
+      "minimum_compile_budget": 180
+    },
+    {
+      "id": "20261106T012432Z-bd5fbcca",
+      "path": "checks/resume10-64/mutator-platform-pty.jsonl.d/20261106T012432Z-bd5fbcca.out",
+      "sha256": "e4b442ba923bff2b9f7fef266120fe8b99c1562b834cab3452f49b7e83d89e32",
+      "requested_timeout": 277.9857375053689,
+      "actual_limit": 277.9857375053689,
+      "minimum_compile_budget": 180
+    },
+    {
+      "id": "20261106T012435Z-3d025774",
+      "path": "checks/resume10-64/mutator-platform-pty.jsonl.d/20261106T012435Z-3d025774.out",
+      "sha256": "e4b442ba923bff2b9f7fef266120fe8b99c1562b834cab3452f49b7e83d89e32",
+      "requested_timeout": 277.9857375053689,
+      "actual_limit": 277.9857375053689,
+      "minimum_compile_budget": 180
+    },
+    {
+      "id": "20261106T012437Z-b265ecf3",
+      "path": "checks/resume10-64/mutator-platform-pty.jsonl.d/20261106T012437Z-b265ecf3.out",
+      "sha256": "e4b442ba923bff2b9f7fef266120fe8b99c1562b834cab3452f49b7e83d89e32",
+      "requested_timeout": 277.9857375053689,
+      "actual_limit": 277.9857375053689,
+      "minimum_compile_budget": 180
+    },
+    {
+      "id": "20261106T012440Z-36d2b7b7",
+      "path": "checks/resume10-64/mutator-platform-pty.jsonl.d/20261106T012440Z-36d2b7b7.out",
+      "sha256": "ae966f59bc8e6c2bdb788cace35e76910a86c6e15c4d49c86a0a646f253fd9c6",
+      "requested_timeout": 277.9857375053689,
+      "actual_limit": 277.9857375053689,
+      "minimum_compile_budget": 180
+    },
+    {
+      "id": "20261106T012444Z-7e698411",
+      "path": "checks/resume10-64/mutator-platform-pty.jsonl.d/20261106T012444Z-7e698411.out",
+      "sha256": "e4b442ba923bff2b9f7fef266120fe8b99c1562b834cab3452f49b7e83d89e32",
+      "requested_timeout": 277.9857375053689,
+      "actual_limit": 277.9857375053689,
+      "minimum_compile_budget": 180
+    },
+    {
+      "id": "20261106T012447Z-e0d6c0b3",
+      "path": "checks/resume10-64/mutator-platform-pty.jsonl.d/20261106T012447Z-e0d6c0b3.out",
+      "sha256": "700400e1a3975b651cf2df40e3dfbbf49f80bcd912ff417a205a316dd6a3b9e2",
+      "requested_timeout": 277.9857375053689,
+      "actual_limit": 277.9857375053689,
+      "minimum_compile_budget": 180
+    },
+    {
+      "id": "20261106T012450Z-a3d9d9fc",
+      "path": "checks/resume10-64/mutator-platform-pty.jsonl.d/20261106T012450Z-a3d9d9fc.out",
+      "sha256": "a58959608448252ab981a2a392f7c5570205646a9342e518823f57e6a2dc55ac",
+      "requested_timeout": 277.9857375053689,
+      "actual_limit": 277.9857375053689,
+      "minimum_compile_budget": 180
+    },
+    {
+      "id": "20261106T012454Z-89fd485f",
+      "path": "checks/resume10-64/mutator-platform-pty.jsonl.d/20261106T012454Z-89fd485f.out",
+      "sha256": "072e551f6d317d43fbbde79f2ce2322ff2ecdba4fa9e5d1d6184db67c9aabc8b",
+      "requested_timeout": 277.9857375053689,
+      "actual_limit": 277.9857375053689,
+      "minimum_compile_budget": 180
+    },
+    {
+      "id": "20261106T012457Z-30e30bee",
+      "path": "checks/resume10-64/mutator-platform-pty.jsonl.d/20261106T012457Z-30e30bee.out",
+      "sha256": "e77cb5053a178503fe374fb1361c7f2f273cc67c09b971d6ef14fc172dcef9c0",
+      "requested_timeout": 277.9857375053689,
+      "actual_limit": 277.9857375053689,
+      "minimum_compile_budget": 180
+    }
+  ],
+  "events": {
+    "start": 10,
+    "end": 10
+  },
+  "verdict_counts": {
+    "SURVIVED": 5,
+    "TEST_FAILED": 4
+  }
+}

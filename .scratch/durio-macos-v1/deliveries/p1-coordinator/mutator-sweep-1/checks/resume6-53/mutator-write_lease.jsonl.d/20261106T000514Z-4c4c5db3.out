@@ -1,0 +1,76 @@
+
+running 57 tests
+............. 13/57
+restore::tests::a_restore_does_not_start_while_any_writer_still_holds_the_workspace --- FAILED
+......................... 39/57
+run_manager::tests::a_queued_command_whose_call_is_cancelled_leaves_the_queue_and_never_runs --- FAILED
+. 41/57
+run_manager::tests::a_run_in_an_overlapping_workspace_waits_for_write_ownership_then_takes_the_first_runs_result_as_its_baseline --- FAILED
+........ 50/57
+write_lease::tests::a_second_writer_in_the_same_workspace_waits_until_the_first_releases --- FAILED
+write_lease::tests::nested_workspaces_and_one_directory_registered_twice_share_one_write_ownership --- FAILED
+write_lease::tests::separate_directories_are_written_at_the_same_time --- FAILED
+write_lease::tests::waiters_are_served_in_order_nobody_overtakes_an_overlapping_waiter_and_one_who_gives_up_leaves --- FAILED
+...
+failures:
+
+---- restore::tests::a_restore_does_not_start_while_any_writer_still_holds_the_workspace stdout ----
+
+thread 'restore::tests::a_restore_does_not_start_while_any_writer_still_holds_the_workspace' (452649505) panicked at apps/desktop/src-tauri/src/restore/tests.rs:573:5:
+assertion `left == right` failed
+  left: Done { restore: RestoreRecord { id: "01a1ae2d-20d3-74c2-a6b4-5deeafc7b19d", batch_id: "01a1ae2d-20b0-76c4-bc48-3780da8e8ab8", scope: Batch, on_conflict: HoldBatch, basis_checkpoint: "01a1ae2d-20d1-736a-9407-fd54dd0ab3d9", requested_at: 1793923555539, ended_at: Some(1793923555540), state: Restored, items: [RestoreItem { path: "a.txt", change: Modified, target: File { sha256: "0111f7554519f7126c570c154b894f1fbcddf4faa126f6d644b974dab6c77411", size: 3 }, before: Read { version: File { sha256: "333d36c15ed252b52c66eda5bf9c1ad3e730b6d6eef9401a336db63ccf7558e7", size: 3 } }, outcome: Some(Restored) }] } }
+ right: Refused { reason: WriterActive }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- run_manager::tests::a_queued_command_whose_call_is_cancelled_leaves_the_queue_and_never_runs stdout ----
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 53411 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway status: Connected { gateway_instance_id: "01a1ae2d-2880-75f8-9bdc-45bfa87b2908", pid: 53412, protocol_version: 11, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+
+thread 'run_manager::tests::a_queued_command_whose_call_is_cancelled_leaves_the_queue_and_never_runs' (452652733) panicked at apps/desktop/src-tauri/src/run_manager/tests.rs:3271:5:
+命令未能启动：无法进入执行边界，命令未运行：
+
+---- run_manager::tests::a_run_in_an_overlapping_workspace_waits_for_write_ownership_then_takes_the_first_runs_result_as_its_baseline stdout ----
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 53423 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway status: Connected { gateway_instance_id: "01a1ae2d-288a-7256-a718-ec4c6a54633f", pid: 53432, protocol_version: 11, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+[durio] 执行监督器进程组 54726 收束（Run 已结束，执行监督器已收束）：OnTerminate
+
+thread 'run_manager::tests::a_run_in_an_overlapping_workspace_waits_for_write_ownership_then_takes_the_first_runs_result_as_its_baseline' (452653010) panicked at apps/desktop/src-tauri/src/run_manager/tests.rs:3083:5:
+assertion `left == right` failed: no batch before write ownership
+  left: [ChangeBatchView { id: "01a1ae2d-2e2a-7161-9063-af7d7227ce20", seq: 1, workspace_id: "01a1ae2d-2ce8-7652-885b-0d178b01991d", state: Released, opened_at: 1793923558954, ended_at: Some(1793923559060), baseline: Some(BaselineView { checkpoint_id: "01a1ae2d-2e2f-70ee-a29c-08f374a2bc02", root_path: "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmptvUaUe/packages/web", captured_at: 1793923558959, files: 1, directories: 0, symlinks: 0, bytes: 23, exclusions: [], gaps: [] }) }]
+ right: []
+
+---- write_lease::tests::a_second_writer_in_the_same_workspace_waits_until_the_first_releases stdout ----
+
+thread 'write_lease::tests::a_second_writer_in_the_same_workspace_waits_until_the_first_releases' (452662453) panicked at apps/desktop/src-tauri/src/write_lease/tests.rs:31:5:
+the first writer still holds it
+
+---- write_lease::tests::nested_workspaces_and_one_directory_registered_twice_share_one_write_ownership stdout ----
+
+thread 'write_lease::tests::nested_workspaces_and_one_directory_registered_twice_share_one_write_ownership' (452662456) panicked at apps/desktop/src-tauri/src/write_lease/tests.rs:51:5:
+the child lies inside the parent
+
+---- write_lease::tests::separate_directories_are_written_at_the_same_time stdout ----
+
+thread 'write_lease::tests::separate_directories_are_written_at_the_same_time' (452662460) panicked at apps/desktop/src-tauri/src/write_lease/tests.rs:87:5:
+/w/app2 is not inside /w/app
+
+---- write_lease::tests::waiters_are_served_in_order_nobody_overtakes_an_overlapping_waiter_and_one_who_gives_up_leaves stdout ----
+
+thread 'write_lease::tests::waiters_are_served_in_order_nobody_overtakes_an_overlapping_waiter_and_one_who_gives_up_leaves' (452662472) panicked at apps/desktop/src-tauri/src/write_lease/tests.rs:100:5:
+assertion failed: poll(&mut earlier).is_none()
+
+
+failures:
+    restore::tests::a_restore_does_not_start_while_any_writer_still_holds_the_workspace
+    run_manager::tests::a_queued_command_whose_call_is_cancelled_leaves_the_queue_and_never_runs
+    run_manager::tests::a_run_in_an_overlapping_workspace_waits_for_write_ownership_then_takes_the_first_runs_result_as_its_baseline
+    write_lease::tests::a_second_writer_in_the_same_workspace_waits_until_the_first_releases
+    write_lease::tests::nested_workspaces_and_one_directory_registered_twice_share_one_write_ownership
+    write_lease::tests::separate_directories_are_written_at_the_same_time
+    write_lease::tests::waiters_are_served_in_order_nobody_overtakes_an_overlapping_waiter_and_one_who_gives_up_leaves
+
+test result: FAILED. 50 passed; 7 failed; 0 ignored; 0 measured; 643 filtered out; finished in 5.82s
+
+error: test failed, to rerun pass `-p durio-desktop --bin durio-desktop`

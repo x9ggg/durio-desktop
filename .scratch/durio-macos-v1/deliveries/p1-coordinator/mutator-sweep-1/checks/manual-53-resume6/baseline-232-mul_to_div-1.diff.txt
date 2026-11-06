@@ -1,0 +1,13 @@
+diff --git a/apps/desktop/src-tauri/src/baseline.rs b/apps/desktop/src-tauri/src/baseline.rs
+index 18e65f37..93c0bcc5 100644
+--- a/apps/desktop/src-tauri/src/baseline.rs
++++ b/apps/desktop/src-tauri/src/baseline.rs
+@@ -229,7 +229,7 @@ impl Walk<'_> {
+         self.out.entries.push(Entry {
+             path: rel.to_owned(),
+             mode: meta.mode() & 0o7777,
+-            modified_ns: meta.mtime() * 1_000_000_000 + meta.mtime_nsec(),
++            modified_ns: meta.mtime() / 1_000_000_000 + meta.mtime_nsec(),
+             kind,
+         });
+     }

@@ -1,0 +1,7 @@
+[
+  {
+    "report": "checks/manual-lease-unit-resume6/write_lease-104-delete_not-1.report.json",
+    "sha256": "180a72bf8c725aecb511dcfeae2ae1be7e3fcf39d90d8f3c46f6865d89766f2a",
+    "verdict": "KILLED"
+  }
+]

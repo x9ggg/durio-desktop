@@ -1,0 +1,13 @@
+diff --git a/apps/desktop/src-tauri/src/run_manager.rs b/apps/desktop/src-tauri/src/run_manager.rs
+index 6e16e7f2..d82fb73c 100644
+--- a/apps/desktop/src-tauri/src/run_manager.rs
++++ b/apps/desktop/src-tauri/src/run_manager.rs
+@@ -328,7 +328,7 @@ impl EventStream {
+     /// （每个先到的事件都为它计时一次；先到期的那次生效，其余到期时已不在等它）。
+     /// 早于下一个应生效序号的事件（落在已记为缺口的范围内）迟到，不生效。
+     fn receive(&mut self, seq: u64, event: RunEvent) -> (Vec<RunEvent>, Option<u64>) {
+-        if seq < self.next {
++        if seq <= self.next {
+             return (Vec::new(), None);
+         }
+         self.held.insert(seq, event);
