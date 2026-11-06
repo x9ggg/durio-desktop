@@ -1,0 +1,46 @@
+{
+  "schemaVersion": 1,
+  "verdict": "PASS",
+  "boundAt": "2026-11-06T04:17:29.125816+00:00",
+  "baseHead": "2c413e4304068066192eb3e117cd327b1c0e883a",
+  "codeCommit": "925aff739e0be7c5c66a0dacab295350d106b8ed",
+  "stagedTree": "457668485e15dd3708aadf7530a696b1342800a7",
+  "commitTree": "457668485e15dd3708aadf7530a696b1342800a7",
+  "environment": {
+    "RUST_TEST_THREADS": "4"
+  },
+  "command": [
+    "git",
+    "commit",
+    "--file",
+    ".scratch/durio-macos-v1/deliveries/68-verification-and-bounded-repair/ui-requirement-2026-11-06/plans/commit-message.txt"
+  ],
+  "hook": ".githooks/pre-commit",
+  "checks": "pnpm check",
+  "exitCode": 0,
+  "log": "pre-commit-code.txt",
+  "logSha256": "616fbe7d5b5eaaa7f03716e14d3a28d33d8c4da65cd73436a3d011268642d6b4",
+  "startRecordSha256": "3c20faeec482163c076644eb798c5af190b166869426fcf9d190e39dc6623fa9",
+  "inputReceipt": "green-after-mutations/receipt.json",
+  "inputReceiptSha256": "1af0e8e5114ce809a748320eed0e52e26919fe3793a65aa7bf66d3f2b2cb5b38",
+  "inputHashesRecheckedBeforeCommit": true,
+  "frontend": {
+    "passed": 326,
+    "failed": 0
+  },
+  "gateway": {
+    "passed": 48,
+    "failed": 0
+  },
+  "fixtures": {
+    "passed": 106,
+    "failed": 0
+  },
+  "desktopRust": {
+    "passed": 759,
+    "failed": 0,
+    "ignored": 18
+  },
+  "workspaceRust": "all suites passed; exact per-suite counts remain in the raw log",
+  "noProductChangesAfterCommit": true
+}

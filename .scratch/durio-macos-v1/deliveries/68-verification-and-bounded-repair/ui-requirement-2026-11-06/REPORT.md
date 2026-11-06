@@ -22,7 +22,11 @@
 | 自动变异 | `checks/mutator-ui.txt`：仅两个受改函数的 8 个自动位点，8 KILLED／0 SURVIVED；全文件扫描 64 位点不是本次运行范围 |
 | 精确变异 | `scripts/verify-mutations.mjs`；`checks/manual-mutations.json` 记录替换内容、原／变异／还原哈希。四个 `compare-*.json` 均 KILLED，诊断来自目标用例：固定未验证、错 key、丢失失效理由、确认冒充 ToolCall |
 
-完整提交 hook 尚待协调者串行放行后运行，输出及暂存树／提交绑定将在收尾记录追加。
+完整正常提交 hook 已通过，产品提交为 `925aff739e0be7c5c66a0dacab295350d106b8ed`。`checks/code-hook-start.json` 记录启动输入；`checks/code-hook-binding.json` 将原始日志 `checks/pre-commit-code.txt` 的哈希、暂存树 `457668485e15dd3708aadf7530a696b1342800a7` 与相同的 commit tree 绑定。启动前重新核对 GREEN 的 6 项源码／协议／包声明／锁文件输入哈希，均未变。
+
+本轮按协调者串行放行，以 `RUST_TEST_THREADS=4` 运行正常 `git commit` hook，保留完整 `pnpm check`、所有测试和内部并发。协议、格式、维护文档、类型检查、clippy、前端 326、Gateway 48、fixtures 106 项均通过；desktop Rust 759 passed／18 ignored，其他工作区套件全部通过。没有为本次修复修改 Rust 或夹具，也未跳过 hook。最终只追加记录和证据，复用该产品提交的确定性结果。
+
+提交后按自身 worktree cwd 审计 PPID=1 进程：发现 `crates/platform/tests/session.rs:22` 的 `sleep 60`（PID 74359），再次核对时已自然退出，未发信号；原始审计与处理记录见 `checks/process-audit-after-hook.txt`、`checks/process-recovery.json`。最终只读审计见 `checks/process-audit-final.txt`。
 
 首轮 RED 的计划环境文案误写旧版 Node 24.15.0，实际命令始终使用本树随包 Node v26.13.0；原始材料保留，后续计划使用正确版本。证据 runner 自身的版本为 v26.8.2，见 receipt；二者不混同。
 

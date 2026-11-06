@@ -1,0 +1,5 @@
+docs: record requirement view repair verification
+
+Bind the successful normal hook to the staged tree and product commit,
+preserve its raw output and process audit, and leave ticket 68 open for
+independent integration review.
