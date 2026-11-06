@@ -106,3 +106,13 @@ Implementation commits: fa5887a9（宿主＋界面）、9b826429（原实施补�
 - 本轮为独立边界准备交付；State 继续 open，认领保留。59 收束前置、72 新守卫相容性与整票接受在最终整合时核对。未推送、未写 GitHub、未合主线，未调用真实模型，未读写真实 Keychain，未操作签名／TCC 或原生 app。
 
 - 收尾审计：原98份证据未变；首轮见本树平台测试目录sleep孤儿，任何信号前复核已自然退出，第二轮本树PPID1 cwd为0。原盘点与复核保留，未发清理信号，不据此推断新的进程收束结论。
+
+## Independent integration（2026-11-06，保持 open）
+
+fresh merger 在本票树 `07414f612696400e2de56d7e529c9144fa6d4a7f` 吸收集成 `d49a88b35402f8fe55654873a58efb5885a90157`，合并提交 `57bd8c4fdab25e1225eaf5bb96e0d4a768a20905`，没有文本冲突。README／SYNC 保留集成版本；72 的 `batch_has_unsettled_writers` 读取守卫、Restore 无可选结果时安全返回 NotSettled、Gateway 非回收观察与实际 collect 均保留。迁移原文原位不变，仍为 75=v33、72=v34，无新迁移或协议变更。
+
+当前候选的 46 项真实入口定向检查通过：38 项 Review／Restore 包含五个同毫秒边界、只读父目录整批预检，以及实际 put/remove 之后分别外改重命名两侧的 Unknown 与持久记录；另 8 项 Host 检查覆盖 Pending 跨重启仍拒绝 Review 接受、Restore 原因顺序、无内存 lease 的安全 NotSettled，以及实际 Collected 后重新允许展示、接受和恢复。149 个输入前后相同。正常合并提交 hook 完整 `pnpm check` PASS，desktop Rust 759 PASS／18 ignored，其余 Workspace 零失败；提交 tree 与检查前暂存树一致，检查期间产品源码未变。当前候选结果不以旧 723／752 项通过代替。
+
+71 个旧变异行在当前候选逐字节保留，版本／恢复测试与存储实现未变；复用原 67 个实际失败覆盖和 4 个 compile INVALID 的分类。七个边界 canonical 及额外比较共 9 份唯一报告的 receipt／原始产物 hash 与实际失败用例匹配；原 98 份证据、全部 344 份既有 63 交付和 742 份 72 交付均未改。没有重跑全部历史变异，也不把复用结论称作当前候选新杀死。完整绑定与原始输出见 [merge-boundaries-20261106-1](../deliveries/63-checkpoint-restore/checks/merge-boundaries-20261106-1/RESULT.md)。
+
+本次只完成独立边界与 72 守卫相容性的本地整合准备；59 仍 open，不能据此宣称其进程收束前置已完成或关闭 63。72 的解除入口 A/B 仍待用户，73 不启动。未推送、未合主线或写 GitHub，未操作 GUI、真实默认应用数据、真实模型／Keychain、签名或 TCC；没有进程组／KILL 清理，没有删除 worktree 或 target。
