@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "verdict": "KILLED",
+  "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+  "baseline": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/manual-61-resume8/baseline/receipt.json",
+    "sha256": "c622fa343c69a3f86bea0a8f36389d502bb5155865921b22ad135fcd01094755"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/manual-61-resume8/tools-267-ne_to_eq-1/receipt.json",
+    "sha256": "5549da28de982d0d6381472f7861dd8dfff0ab48e49b4a6ec155be17ca5a84bc"
+  },
+  "actualChanges": [
+    "apps/desktop/src-tauri/src/store/tools.rs"
+  ],
+  "failureContains": [
+    "called `Result::unwrap()` on an `Err` value: QueryReturnedNoRows"
+  ],
+  "killedBy": [
+    "store::tests::a_command_killed_by_a_signal_reads_back_with_its_signal_and_full_output_size",
+    "store::tests::a_tool_call_needs_a_recorded_proposal_runs_once_per_call_id_and_ends_once",
+    "store::tool_steps::tests::a_step_is_registered_once_and_its_end_is_written_once",
+    "store::tool_steps::tests::an_earlier_step_ends_on_its_own_and_the_last_ends_the_call_with_it"
+  ]
+}
