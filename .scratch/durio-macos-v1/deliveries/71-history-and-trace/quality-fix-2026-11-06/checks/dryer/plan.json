@@ -1,0 +1,22 @@
+{
+  "argv": [
+    "dryer",
+    "--threshold",
+    "0.8",
+    "apps/desktop/src/runView.ts",
+    "apps/desktop/src/RunsPanel.tsx"
+  ],
+  "parser": "command",
+  "phase": "check",
+  "inputs": [
+    "apps/desktop/src",
+    "packages/protocol/src",
+    "apps/desktop/package.json",
+    "apps/desktop/tsconfig.json",
+    "package.json",
+    "pnpm-lock.yaml",
+    "scripts/agent-checks/evidence.mjs"
+  ],
+  "timeoutMs": 120000,
+  "environment": "macOS arm64；比较本次展示规则与组件消费范围，相似度阈值 0.8。"
+}

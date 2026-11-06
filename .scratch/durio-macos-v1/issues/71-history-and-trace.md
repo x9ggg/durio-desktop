@@ -10,9 +10,9 @@ Parent: 47
 Stage: P1
 GitHub: none
 GitHub last known: not-created
-Sync: pending（同步原关闭记录、本次核对及重开状态）
-Updated: 2026-11-06（定向核对后重开）
-Implementation commits: e531f4b8, 468c1cfe, a15231df, 682feb94；记录见本票最后一个 docs 提交
+Sync: pending（同步原关闭记录、本次核对、重开状态及质量修复）
+Updated: 2026-11-06（质量修复本地完成，待独立整合核对，State 保持 open）
+Implementation commits: e531f4b8, 468c1cfe, a15231df, 682feb94, d82f351a；记录见本票最后一个 docs 提交
 
 父规格：[47：P1 创建并运行](47-p1-create-and-run.md)。沿用其已确认范围、领域契约、验证规则与授权边界；编号为本地编号。
 
@@ -200,3 +200,25 @@ Implementation commits: e531f4b8, 468c1cfe, a15231df, 682feb94；记录见本票
 - 2026-11-06：协调者定向核对后重开，原 Closeout 保留。最终 usageRows CRAP 达 10，超出已约定门槛。候选 `c7ec88d0` 的具体证据和修复边界见 `deliveries/p1-coordinator/review-preflight-2026-11-06/README.md`。待 fresh implementer 修复、独立 merger 整合核对后再关闭。
 
 - 2026-11-06：fresh implementer 在从 `ed7f19e0` 创建的独立树 `codex/p1-fix-71-usage-metrics` 认领 usageRows 指标修复。先钉住已有未知／真实零／部分值／首终值／迟到行为，再做最小行为保持改进并重新测量，不改写原 9.0 报告。
+
+- 2026-11-06：串行整合仅合并元数据及追加记录。集成分支认领值 `Assignee: Codex fix71_usage_metrics（codex/p1-fix-71-usage-metrics）` 与来源分支值 `Assignee: Codex implementer（71 CRAP 修复）` 均保留于此；当前认领沿用集成分支的精确 agent／branch，质量修复的 Sync、Updated、提交与全部首失败记录沿用来源分支。State 继续 open，关闭交协调者核对。
+
+## Quality repair（2026-11-06，保持 open，待独立整合核对）
+
+Codex implementer 在 `codex/p1-fix-71-usage-metrics`、基线 `ed7f19e0789afbabb4770754b488230e1cd8f9ec` 上修复 CRAP 门槛。只将 `usageRows` 中 final／snapshot／未返回的来源文案判定提取为私有 `usageSource`；状态优先分支、逐字段值、真实 0、部分 snapshot、终值与迟到报告逻辑未改。不涉及迁移、协议、价格或其他票。
+
+这是行为保持重构，没有新 RED；原 Closeout 的“所有改动函数低于 10”不适用于 `682feb94` 的最终 `usageRows`，旧 9.0 文件与旧记录保留作为历史，不改写。此次先保存既有 `runView` 入口通过基线，再修改结构；修改后和手工变异还原后，同一入口都通过。
+
+完整前端 c8 324 项通过；本轮 `usageRows` 为 CC 8／100%／CRAP 8.0，`usageSource` 为 CC 3／100%／CRAP 3.0；包含 `RunsPanel.tsx` 的测量范围全部 < 10。dryer 相似度 ≥ 0.8 无重复。选定行的自动变异 10/10 KILLED，来源 helper 工具 0 点另以“snapshot 抢先于 final”和“snapshot 被说成未返回”两项精确手工变异补足，均由既有入口的目标断言杀死；没有存活、超时或无效运行。
+
+证据与语义逐项映射见 [quality-fix-2026-11-06](../deliveries/71-history-and-trace/quality-fix-2026-11-06/README.md)。除项目正常 hook 必需检查外，本次没有另起无关历史 Rust 变异／原生验收，也不将纯视图通过当作 GUI 验收。代码提交为 `d82f351a025c5dcdf669475b533b984f83dba382`，正常 hook 的第四轮完整 `pnpm check` 已通过，绑定见下文；State 保持 `open`、Assignee 保留，等待独立 merger。
+
+正常 hook 的前两轮在同一暂存树上分别遇到未改动的停止用例（`Collected { forced: false }` 与期望 `true` 不符）和终端临时端口占用，均为 758 通过、1 失败、18 ignored。两条集中复跑均通过，但不能因此宣称相关问题已修复；原始失败、输入与集中复跑证据全部保留在本次交付目录。没有修改 Rust 或端口夹具。协调者串行安排后续完整 hook，并已允许下一轮显式 `RUST_TEST_THREADS=1`；测试范围和测试内部并发不删减。
+
+按协调者放行执行的第三轮 `RUST_TEST_THREADS=1` 完整正常 hook 仍为 758 通过、1 失败、18 ignored；前两项通过，新唯一失败为 `editor::tests::a_write_cut_short_is_reported_with_what_the_disk_holds_afterwards` 的子输出标记未找到（`editor/tests.rs:1288`）。原始输出与同一暂存树记录保留于 `checks/pre-commit-code-serial/`；代码提交未产生，结果已立即回报协调者释放窗口，没有自行再起全量检查。
+
+经协调者批准，以第三轮实际测试二进制和相同 child 参数，顺序对照 `RUST_TEST_THREADS=1`／`4`：两次 child 均 exit 0、真实 1 passed／0 failed／0 ignored；1 时 `test ... ... ` 前缀与 OUTCOME 同行，4 时 OUTCOME 在行首。既有父用例对照也分别为 TEST_FAILED／PASS（1 项命中），确认第三项来自测试解析与新串行环境的交互。原始 child stdout 经 pipe 捕获后 gzip 归档，并核验解压字节 SHA；没有修改产品或测试。最小换行建议交协调者安排 fresh 实现者，不将此当作本票新 RED，也不推定前两项已修复。
+
+协调者明确放行后，第四轮正常提交 hook 使用 `RUST_TEST_THREADS=4`，完整 `pnpm check` PASS，随后生成 `d82f351a025c5dcdf669475b533b984f83dba382`。所有四轮暂存产品均只有 `runView.ts`，暂存树／代码提交树均为 `7d8be9d707f0ad0e0395c3e18d22f550115f144b`；源 Blob 为 `3108d9e28c248a28b056c859ebd93befc8df37a2`。`checks/pre-commit-code-threads-4/{input,result}.json` 与 `output.txt` 绑定完整提交、输入与原始输出，并核对先前 TS／指标／变异专项的源 SHA 全部相同，未重跑这些专项。主体结束已立即向协调者释放窗口。
+
+本次只新增 1 个私有来源文案 helper；产品 diff 为 `runView.ts` 11 增／4 删，测试、价格、协议及迁移未改（新增迁移 0）。第四轮通过不替代前三轮首失败或其单独修复；本工作树没有夹具修复。完整 hook 后自有 PPID=1／cwd 范围孤儿审计为 0，未发送信号（`checks/orphans-after-fullhook.json`）。未推送、未合并主线、未写 GitHub。
