@@ -317,7 +317,11 @@ impl Fx {
 
     /// 等 Run 结束（含中继在响应结束后的落盘）。
     async fn finished(&self, run_id: &str) -> RunDetail {
-        for _ in 0..600 {
+        self.finished_with_poll_limit(run_id, 600).await
+    }
+
+    async fn finished_with_poll_limit(&self, run_id: &str, polls: u32) -> RunDetail {
+        for _ in 0..polls {
             let detail = self.manager.run_detail(run_id).unwrap().unwrap();
             let ended = !matches!(detail.run.status, RunStatus::Accepted | RunStatus::Running);
             let recorded = detail
@@ -2976,6 +2980,120 @@ fn a_command_killed_by_a_signal_is_a_failed_exit_with_its_signal_kept() {
 }
 
 // ---- 票 53：写入前基线与 Change Batch ----
+
+#[tokio::test]
+async fn a_write_batch_accepts_a_file_of_exactly_fifty_million_bytes() {
+    let fx = fx().await;
+    let content = vec![0x5a; 50_000_000];
+    let target = fx.workspace.join("at-limit.bin");
+    std::fs::write(&target, &content).unwrap();
+    assert_eq!(std::fs::metadata(&target).unwrap().len(), 50_000_000);
+
+    let run = fx.start("durio-fake:shell-ok");
+    // 大文件在全量并发下需要更长的夹具等待；其余用例仍用原来的 600 次。
+    let detail = fx.finished_with_poll_limit(&run.id, 3_600).await;
+
+    let [batch] = &detail.change_batches[..] else {
+        panic!("one write batch: {detail:?}");
+    };
+    assert_eq!(
+        batch.state,
+        durio_protocol::app::ChangeBatchState::Released,
+        "exactly 50,000,000 bytes are protected before the command can write"
+    );
+    assert_eq!(batch.baseline.as_ref().unwrap().gaps, []);
+    assert!(
+        fx.baseline_file(batch, "at-limit.bin").as_deref() == Some(content.as_slice()),
+        "all 50,000,000 original bytes read back from the recorded baseline"
+    );
+    assert_eq!(detail.run.status, RunStatus::Completed, "{detail:?}");
+    assert_eq!(
+        std::fs::read(fx.workspace.join("durio-ran.log")).unwrap(),
+        b"ran\n",
+        "the complete baseline allowed the command to run"
+    );
+    fx.shutdown().await;
+}
+
+#[tokio::test]
+async fn a_write_batch_rejects_a_same_size_edit_with_its_mtime_restored() {
+    use std::os::unix::fs::MetadataExt;
+
+    let fx = fx().await;
+    let target = fx.workspace.join("app.ts");
+    std::fs::write(&target, b"export const a = 1;\n").unwrap();
+    let observed = Arc::new(std::sync::OnceLock::new());
+    let observation = observed.clone();
+    let changed = target.clone();
+    assert!(
+        fx.manager
+            .baseline_after_read
+            .set(Arc::new(move |read| {
+                if read == changed {
+                    let before = std::fs::symlink_metadata(read).unwrap();
+                    std::fs::write(read, b"export const a = 2;\n").unwrap();
+                    std::fs::File::options()
+                        .write(true)
+                        .open(read)
+                        .unwrap()
+                        .set_times(
+                            std::fs::FileTimes::new().set_modified(before.modified().unwrap()),
+                        )
+                        .unwrap();
+                    let after = std::fs::symlink_metadata(read).unwrap();
+                    observation.set((before, after)).unwrap();
+                }
+            }))
+            .is_ok()
+    );
+
+    let run = fx.start("durio-fake:shell-ok");
+    let detail = fx.finished(&run.id).await;
+
+    let (before, after) = observed.get().expect("the real capture reached after_read");
+    assert_eq!(
+        (before.dev(), before.ino(), before.size()),
+        (after.dev(), after.ino(), after.size()),
+        "the fixture changed the same object without changing its size"
+    );
+    assert_eq!(
+        (before.mtime(), before.mtime_nsec()),
+        (after.mtime(), after.mtime_nsec()),
+        "the fixture restored the original mtime exactly"
+    );
+    assert_ne!(
+        (before.ctime(), before.ctime_nsec()),
+        (after.ctime(), after.ctime_nsec()),
+        "ctime is the version field that distinguishes the concurrent edit"
+    );
+    assert_eq!(std::fs::read(&target).unwrap(), b"export const a = 2;\n");
+    let [batch] = &detail.change_batches[..] else {
+        panic!("one write batch: {detail:?}");
+    };
+    assert_eq!(
+        batch.state,
+        durio_protocol::app::ChangeBatchState::Blocked,
+        "a ctime-only version change blocks the write batch"
+    );
+    assert_eq!(
+        batch.baseline.as_ref().unwrap().gaps,
+        [durio_protocol::app::ProtectionGap {
+            path: "app.ts".into(),
+            reason: durio_protocol::app::GapReason::ChangedDuringCapture
+        }]
+    );
+    assert_eq!(fx.baseline_file(batch, "app.ts"), None);
+    let [tool] = &detail.tool_calls[..] else {
+        panic!("one requested command: {detail:?}");
+    };
+    assert!(matches!(tool.state, ToolCallState::NotStarted { .. }));
+    assert_eq!(tool.supervisor_pid, None);
+    assert!(
+        !fx.workspace.join("durio-ran.log").exists(),
+        "the command did not write after the concurrent change invalidated its baseline"
+    );
+    fx.shutdown().await;
+}
 
 impl Fx {
     /// 基线中某一路径的文件内容（经核对内容标识读取）。

@@ -272,10 +272,16 @@ pub struct RunManager {
     /// 测试接缝：审批的期限。
     #[cfg(test)]
     approval_ttl: Mutex<std::time::Duration>,
+    /// 测试接缝：写前基线读取文件后、复核版本前调用，复用 capture 的 after_read 窗口。
+    #[cfg(test)]
+    baseline_after_read: std::sync::OnceLock<BaselineAfterRead>,
 }
 
 #[cfg(test)]
 type DispatchChecked = Box<dyn Fn(&ToolKey) + Send + Sync>;
+
+#[cfg(test)]
+type BaselineAfterRead = Arc<dyn Fn(&std::path::Path) + Send + Sync>;
 
 /// 继续的 Task：它的身份与准备历史时读到的最后一个 Turn（票 60）。
 struct Continued {
@@ -703,6 +709,8 @@ impl RunManager {
             relay_events_held: watch::channel(false).0,
             #[cfg(test)]
             approval_ttl: Mutex::new(std::time::Duration::from_secs(30)),
+            #[cfg(test)]
+            baseline_after_read: Default::default(),
         });
         tokio::spawn(
             manager
@@ -2374,8 +2382,15 @@ impl RunManager {
             redactor.clone(),
             self.blobs.clone(),
         );
+        #[cfg(test)]
+        let after_read = self.baseline_after_read.get().cloned();
         let captured = tokio::task::spawn_blocking(move || {
-            baseline::capture(&root, &secrets, &blobs, &|_| {})
+            baseline::capture(&root, &secrets, &blobs, &|_path| {
+                #[cfg(test)]
+                if let Some(after_read) = &after_read {
+                    after_read(_path);
+                }
+            })
         })
         .await
         .expect("捕获基线的任务不会 panic")
