@@ -1,0 +1,22 @@
+
+running 5 tests
+test run_manager::tests::recovery::a_prior_result_with_a_pending_job_cannot_prepare_restore_without_an_in_memory_lease ... FAILED
+test run_manager::tests::recovery::a_prior_result_cannot_be_accepted_while_its_exited_run_terminal_is_pending ... ok
+test run_manager::tests::recovery::a_prior_result_cannot_be_accepted_while_its_recovered_writer_is_pending ... ok
+test run_manager::tests::recovery::a_prior_result_cannot_be_accepted_while_its_exited_tool_call_is_pending ... ok
+test run_manager::tests::recovery::a_prior_result_can_be_reviewed_accepted_and_restored_after_its_writer_is_collected ... ok
+
+failures:
+
+---- run_manager::tests::recovery::a_prior_result_with_a_pending_job_cannot_prepare_restore_without_an_in_memory_lease stdout ----
+
+thread 'run_manager::tests::recovery::a_prior_result_with_a_pending_job_cannot_prepare_restore_without_an_in_memory_lease' (472336582) panicked at apps/desktop/src-tauri/src/restore.rs:244:64:
+已收束的批次有结果
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    run_manager::tests::recovery::a_prior_result_with_a_pending_job_cannot_prepare_restore_without_an_in_memory_lease
+
+test result: FAILED. 4 passed; 1 failed; 0 ignored; 0 measured; 765 filtered out; finished in 1.94s
+

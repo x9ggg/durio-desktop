@@ -246,6 +246,10 @@ pub(crate) fn batch_changes(
     let Some((result_id, captured_at)) = &row.result else {
         return Ok(None);
     };
+    // 历史结果不证明此刻已收束；与结果捕获、重启占用使用同一持久写入者事实。
+    if store.batch_has_unsettled_writers(&row.id).map_err(unread)? {
+        return Ok(None);
+    }
     let changes = changes(
         versions(store.checkpoint_objects(&row.baseline_id).map_err(unread)?),
         versions(store.checkpoint_objects(result_id).map_err(unread)?),

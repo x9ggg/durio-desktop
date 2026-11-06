@@ -1,0 +1,32 @@
+{
+  "argv": [
+    "cargo",
+    "test",
+    "-p",
+    "durio-desktop",
+    "run_manager::tests::recovery::a_prior_result",
+    "--",
+    "--color",
+    "never"
+  ],
+  "parser": "cargo",
+  "phase": "green",
+  "inputs": [
+    "apps/desktop/src-tauri/src",
+    "crates",
+    "packages/gateway/src",
+    "scripts/fake-upstream",
+    "Cargo.toml",
+    "Cargo.lock",
+    "pnpm-lock.yaml"
+  ],
+  "expectedTests": [
+    "run_manager::tests::recovery::a_prior_result_cannot_be_accepted_while_its_recovered_writer_is_pending",
+    "run_manager::tests::recovery::a_prior_result_cannot_be_accepted_while_its_exited_run_terminal_is_pending",
+    "run_manager::tests::recovery::a_prior_result_cannot_be_accepted_while_its_exited_tool_call_is_pending",
+    "run_manager::tests::recovery::a_prior_result_with_a_pending_job_cannot_prepare_restore_without_an_in_memory_lease",
+    "run_manager::tests::recovery::a_prior_result_can_be_reviewed_accepted_and_restored_after_its_writer_is_collected"
+  ],
+  "timeoutMs": 180000,
+  "environment": "macOS arm64; separate tempfile AppDataArea/Workspace/execution cache; terminal ToolCall/Run instance/Job with Pending and historical result; real Host, Review and Restore; confirmed-empty positive uses own normally exited and waited /usr/bin/true group; no GUI/default app data/real models or credentials"
+}

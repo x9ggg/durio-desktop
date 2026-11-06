@@ -1,0 +1,8 @@
+{
+  "source": "6b0ec7712a8b25a6be1c13922ddf74edecad7dd0",
+  "priorDeliveryFiles": 606,
+  "changed": [],
+  "allOriginalFailureAndIncidentFactsPreserved": true,
+  "databaseConnectionsOpened": 0,
+  "archiveHandling": "Byte equality only for tracked synthetic delivery artifacts; no actual default AppDataArea accessed."
+}

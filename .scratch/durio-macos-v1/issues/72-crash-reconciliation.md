@@ -160,3 +160,13 @@ Implementation commits: bc170bf2, 133309bc；原实施记录 f8ecb20c；续做�
 合并基线两条真实有限后代回归均有效 RED，修复后 GREEN；当前 Gateway／监督器／恢复联合 LLVM 检查 77 PASS、5 个既有 helper／人工入口 ignored。两个调用点各自回退变异均在对应行为断言有效 KILLED；CRAP `launch_once` 8.2、dryer 0.8 无重复候选。来源、原始失败／通过、适用性审计、指标与正常 hook 记录见 [Gateway 适配结果](../deliveries/72-crash-reconciliation/checks/gateway-adaptation-20261106-1/RESULT.md)。本轮不接触真实默认数据区、GUI、模型／凭证、签名或 TCC；未写集成树或远端。最终仍需 merger 合入最新集成候选核对，不替代解除入口裁定或整票关闭。
 
 本轮本地产品 merge 提交 `b153ee689dec0448d45b643dc886a89f5b833810`（两父 `dc4d1227`、`ce9b7fcb`），正常 hook 完整 `pnpm check` PASS：desktop Rust 743 通过、18 ignored，其余 workspace 零失败。提交树／源码一致性与 hook 原始输出见本轮结果；之后仅归档本票证据。未 FF 集成树，72 保持 open。
+
+## 历史结果的未决审阅门禁补修（2026-11-06）
+
+接续最终整合 merge `5ef5c92b` 的真实 RED：正常 Host 重开后，Job 的实际写锁与 Pending 仍在，旧 result 却使 Review 展示文件并接受成功。`review::batch_changes` 现复用既有 `batch_has_unsettled_writers`，使展示、Diff、文件／整批接受一致遵守当前持久未决事实；历史 result 保留，不删改或冒充当前收束。
+
+共享读取变严后，`Restore::selected` 的旧 expect 在无内存 lease 的入口取得另一条真实 panic RED，现安全返回 NotSettled。已有 ToolCall→StopPending、Run／Job 实际锁→WriterActive 的原因与顺序不变，拒绝不写盘、不生成恢复记录；这处交叉变化交票 63 后续合并核对，不改其五个毫秒边界。
+
+5 个新联测与 58 项受影响契约检查通过（另 3 个既有 helper ignored），包含已退出 ToolCall／Run 终端／Job+Pending+旧 result，以及真实空组核实后正常展示、接受和恢复。CRAP 改动函数均小于 10，dryer 0.8 无重复，3 个定向变异有效 KILLED。详情、首 RED、保留审计与正常 hook 结果见 [review-gate-fix-20261106-1](../deliveries/72-crash-reconciliation/checks/review-gate-fix-20261106-1/RESULT.md)。正常提交 hook 待执行；本段不把旧 hook 当作新补修通过。
+
+既有 633 份本票交付文件原字节保留；Gateway、store 恢复、75=v33／72=v34 原文原位及协议不变，新迁移 0。没有操作真实默认数据区、GUI、模型／凭证、Keychain、签名、TCC、集成树或远端；未实现解除入口或自动时间释放，A/B 待裁定、State=open 保持，由新 merger 最终核对与 FF。

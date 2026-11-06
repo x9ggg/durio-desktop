@@ -691,6 +691,342 @@ fn a_background_job_with_a_prior_batch_result_still_holds_writes_across_restarts
     check_restarted_instances("job", true);
 }
 
+/// 模拟旧实现提前留下结果；实际退出与 Pending 独立登记，不运行或重放合成命令。
+fn prior_result_writer(
+    data: &std::path::Path,
+    root: &std::path::Path,
+    owner: &str,
+    departed: Option<u32>,
+) -> String {
+    if owner == "tool" {
+        left_running(data, root, departed.map(|pid| (pid, Some(1))));
+    } else {
+        left_instance(data, root, owner, true);
+    }
+    let area = StdArc::new(AppDataArea::reacquire(data).unwrap());
+    let (mut store, _) = CoreStore::open(area.clone()).unwrap();
+    let detail = store.run_detail("r").unwrap().unwrap();
+    let batch = detail.change_batches[0].id.clone();
+    let blobs = crate::blob_store::BlobStore::new(area);
+    if owner == "tool" {
+        let output = blobs.put(b"synthetic saved output", "text/plain").unwrap();
+        store
+            .finish_tool_call(
+                &detail.tool_calls[0].id,
+                &crate::store::ToolCallEnd {
+                    state: &crate::store::ToolEnd::Exited {
+                        exit_code: 5,
+                        signal: None,
+                    },
+                    output: Some(&output),
+                    stop_requested: false,
+                    host_stop: None,
+                    process: Some((
+                        departed,
+                        &ProcessCollection::Pending {
+                            running: vec![],
+                            detail: "synthetic collection fault".into(),
+                        },
+                    )),
+                },
+            )
+            .unwrap();
+        store.release_change_batches("r").unwrap();
+        store.finish_run("r", &RunStatus::Completed, None).unwrap();
+    } else if let Some(pid) = departed {
+        store.set_terminal_process("i", pid, Some(1)).unwrap();
+    }
+    let capture =
+        crate::baseline::capture(root, &crate::redact::Redactor::default(), &blobs, &|_| {})
+            .unwrap();
+    assert!(capture.complete());
+    store
+        .record_batch_result(&batch, root.to_str().unwrap(), &capture)
+        .unwrap();
+    batch
+}
+
+fn check_pending_prior_result(owner: &str) {
+    use durio_protocol::app::{
+        AcceptChanges, AcceptOutcome, AcceptRefusal, AcceptScope, ConflictChoice, RestoreChanges,
+        RestoreOutcome, RestoreRefusal, ShownFile,
+    };
+
+    let (data, project, exec) = (
+        tempfile::tempdir().unwrap(),
+        tempfile::tempdir().unwrap(),
+        tempfile::tempdir().unwrap(),
+    );
+    let root = project.path().canonicalize().unwrap();
+    let content = "synthetic prior result\n";
+    std::fs::write(root.join("edit.txt"), content).unwrap();
+    let batch = prior_result_writer(data.path(), &root, owner, None);
+
+    let runtime = tokio::runtime::Runtime::new().unwrap();
+    let (outcomes, acceptance_rows, visible_files, diff, restore, restores) =
+        runtime.block_on(async {
+            let host = reopen(data.path(), exec.path()).await;
+            let (workspace, collection) = {
+                let store = host.runs.store().unwrap();
+                let detail = store.run_detail("r").unwrap().unwrap();
+                assert_eq!(detail.run.status, RunStatus::Completed);
+                let collection = if owner == "tool" {
+                    assert_eq!(
+                        detail.tool_calls[0].state,
+                        ToolCallState::Exited {
+                            exit_code: 5,
+                            signal: None,
+                        }
+                    );
+                    detail.tool_calls[0].collection.clone()
+                } else {
+                    let instance = store.terminal_instance("i").unwrap().unwrap().view.instance;
+                    assert_eq!(
+                        instance.state,
+                        durio_protocol::terminal::TerminalState::Exited {
+                            exit: Some(durio_protocol::supervisor::ExecExit::Code { code: 5 }),
+                        }
+                    );
+                    instance.collection
+                };
+                (detail.run.workspace_id, collection)
+            };
+            assert!(matches!(
+                collection,
+                Some(ProcessCollection::Pending { .. })
+            ));
+            assert!(
+                still_held(&host, &root),
+                "the actual Workspace write lock is held"
+            );
+            let reviews = host.review.batches(&workspace).unwrap();
+            let review = reviews.iter().find(|row| row.batch_id == batch).unwrap();
+            assert!(
+                review.result.is_some(),
+                "the historical result remains recorded"
+            );
+            let visible_files = review.files.len();
+            let diff = host.review.diff(&batch, "edit.txt");
+            let outcomes: Vec<_> = [AcceptScope::File, AcceptScope::Batch]
+                .into_iter()
+                .map(|scope| {
+                    host.review
+                        .accept(&AcceptChanges {
+                            batch_id: batch.clone(),
+                            scope,
+                            files: vec![ShownFile {
+                                path: "edit.txt".into(),
+                                version: crate::review::tests::file_version(content),
+                            }],
+                        })
+                        .unwrap()
+                })
+                .collect();
+            let restore = host
+                .restore
+                .restore(&RestoreChanges {
+                    batch_id: batch.clone(),
+                    scope: AcceptScope::Batch,
+                    paths: vec![],
+                    on_conflict: ConflictChoice::HoldBatch,
+                })
+                .await
+                .unwrap();
+            let (acceptance_rows, restores) = {
+                let store = host.runs.store().unwrap();
+                (
+                    store.row_count_for_test("change_acceptance"),
+                    store.restores(&batch).unwrap(),
+                )
+            };
+            host.shutdown().await;
+            (
+                outcomes,
+                acceptance_rows,
+                visible_files,
+                diff,
+                restore,
+                restores,
+            )
+        });
+    drop(runtime);
+
+    assert_eq!(
+        (outcomes, acceptance_rows, visible_files),
+        (
+            vec![
+                AcceptOutcome::Refused {
+                    reason: AcceptRefusal::NotSettled
+                };
+                2
+            ],
+            0,
+            0
+        ),
+        "{owner}: a historical result does not settle a Pending writer or permit Review acceptance"
+    );
+    assert!(diff.unwrap_err().contains("写入者尚未收束"));
+    let reason = if owner == "tool" {
+        RestoreRefusal::StopPending { run_id: "r".into() }
+    } else {
+        RestoreRefusal::WriterActive
+    };
+    assert_eq!(restore, RestoreOutcome::Refused { reason });
+    assert!(restores.is_empty(), "a refusal leaves no restore record");
+    assert_eq!(
+        std::fs::read_to_string(root.join("edit.txt")).unwrap(),
+        content
+    );
+}
+
+#[test]
+fn a_prior_result_cannot_be_accepted_while_its_recovered_writer_is_pending() {
+    check_pending_prior_result("job");
+}
+
+#[test]
+fn a_prior_result_cannot_be_accepted_while_its_exited_run_terminal_is_pending() {
+    check_pending_prior_result("run");
+}
+
+#[test]
+fn a_prior_result_cannot_be_accepted_while_its_exited_tool_call_is_pending() {
+    check_pending_prior_result("tool");
+}
+
+/// 内存占用未重建也不能把持久未决误当已收束，或在恢复准备入口 panic。
+#[tokio::test]
+async fn a_prior_result_with_a_pending_job_cannot_prepare_restore_without_an_in_memory_lease() {
+    use durio_protocol::app::{
+        AcceptScope, ConflictChoice, RestoreChanges, RestoreOutcome, RestoreRefusal,
+    };
+    let (data, project) = (tempfile::tempdir().unwrap(), tempfile::tempdir().unwrap());
+    let root = project.path().canonicalize().unwrap();
+    std::fs::write(root.join("edit.txt"), "prior result\n").unwrap();
+    let batch = prior_result_writer(data.path(), &root, "job", None);
+    let area = StdArc::new(AppDataArea::reacquire(data.path()).unwrap());
+    let (store, _) = CoreStore::open(area.clone()).unwrap();
+    let store = StdArc::new(std::sync::Mutex::new(store));
+    let restore = crate::restore::Restore::new(
+        store.clone(),
+        StdArc::new(crate::blob_store::BlobStore::new(area)),
+        crate::buffers::Buffers::new(store.clone(), StdArc::new(|_| {})),
+        crate::write_lease::WriteCoordinator::new(),
+    );
+    let outcome = restore
+        .restore(&RestoreChanges {
+            batch_id: batch.clone(),
+            scope: AcceptScope::Batch,
+            paths: vec![],
+            on_conflict: ConflictChoice::HoldBatch,
+        })
+        .await
+        .unwrap();
+    assert_eq!(
+        outcome,
+        RestoreOutcome::Refused {
+            reason: RestoreRefusal::NotSettled
+        }
+    );
+    assert!(store.lock().unwrap().restores(&batch).unwrap().is_empty());
+    assert_eq!(
+        std::fs::read_to_string(root.join("edit.txt")).unwrap(),
+        "prior result\n"
+    );
+}
+
+/// 同一历史结果的写入者经真实空组核实后，展示、接受与恢复重新可用；不靠清空 Pending 绕过核对。
+#[tokio::test]
+async fn a_prior_result_can_be_reviewed_accepted_and_restored_after_its_writer_is_collected() {
+    use durio_protocol::app::{
+        AcceptChanges, AcceptOutcome, AcceptScope, ConflictChoice, RestoreChanges, RestoreOutcome,
+        RestoreState, ShownFile,
+    };
+    use std::os::unix::process::CommandExt;
+
+    for owner in ["tool", "run", "job"] {
+        let (data, project, exec) = (
+            tempfile::tempdir().unwrap(),
+            tempfile::tempdir().unwrap(),
+            tempfile::tempdir().unwrap(),
+        );
+        let root = project.path().canonicalize().unwrap();
+        let content = "synthetic prior result\n";
+        std::fs::write(root.join("edit.txt"), content).unwrap();
+        let mut departed = std::process::Command::new("/usr/bin/true")
+            .process_group(0)
+            .spawn()
+            .unwrap();
+        assert!(departed.wait().unwrap().success());
+        let batch = prior_result_writer(data.path(), &root, owner, Some(departed.id()));
+        let historical = {
+            let area = StdArc::new(AppDataArea::reacquire(data.path()).unwrap());
+            let (store, _) = CoreStore::open(area).unwrap();
+            store.review_batch(&batch).unwrap().unwrap().result.unwrap()
+        };
+
+        let host = reopen(data.path(), exec.path()).await;
+        assert!(
+            writable(&host, &root).await,
+            "{owner}: confirmed empty group releases writes"
+        );
+        let workspace = {
+            let store = host.runs.store().unwrap();
+            assert!(!store.batch_has_unsettled_writers(&batch).unwrap());
+            let row = store.review_batch(&batch).unwrap().unwrap();
+            assert_eq!(
+                row.result.as_ref(),
+                Some(&historical),
+                "the prior result stays history"
+            );
+            store.run_detail("r").unwrap().unwrap().run.workspace_id
+        };
+        let files = host.review.batches(&workspace).unwrap()[0].files.clone();
+        let diff = host.review.diff(&batch, "edit.txt");
+        let accepted = host
+            .review
+            .accept(&AcceptChanges {
+                batch_id: batch.clone(),
+                scope: AcceptScope::Batch,
+                files: vec![ShownFile {
+                    path: "edit.txt".into(),
+                    version: crate::review::tests::file_version(content),
+                }],
+            })
+            .unwrap();
+        let restored = host
+            .restore
+            .restore(&RestoreChanges {
+                batch_id: batch.clone(),
+                scope: AcceptScope::Batch,
+                paths: vec![],
+                on_conflict: ConflictChoice::HoldBatch,
+            })
+            .await
+            .unwrap();
+        host.shutdown().await;
+
+        assert_eq!(
+            files.len(),
+            1,
+            "{owner}: the collected writer permits review"
+        );
+        assert!(diff.is_ok(), "{owner}: {diff:?}");
+        assert!(
+            matches!(accepted, AcceptOutcome::Accepted { .. }),
+            "{owner}: {accepted:?}"
+        );
+        assert!(
+            matches!(restored, RestoreOutcome::Done { ref restore } if restore.state == RestoreState::Restored),
+            "{owner}: {restored:?}"
+        );
+        assert!(
+            !root.join("edit.txt").exists(),
+            "restored to the absent baseline"
+        );
+    }
+}
+
 /// 已有可核对的组号，且实际组已空：自动收束后应记录结果、释放占用；后续启动不能重新挡住新写入者。
 #[test]
 fn a_gone_job_group_releases_its_batch_and_stays_released_across_restarts() {
