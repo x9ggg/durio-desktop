@@ -4,15 +4,15 @@ ID: 75
 Type: task
 Status: ready-for-agent
 State: open
-Resolution: reopened（稳定服务身份修复已交付，待独立整合核对）
-Assignee: Codex fix75_service_prices（codex/p1-fix-75-service-prices）
+Resolution: reopened（稳定服务身份修复已独立整合，等待前置 68 核对）
+Assignee: none
 Blocked by: 68, 71
 Parent: 47
 Stage: P1
 GitHub: none
 GitHub last known: not-created
-Sync: pending（同步原关闭记录、稳定服务身份缺陷、重开及本轮交付）
-Updated: 2026-11-06（稳定服务身份修复，完整 hook 已通过，待独立整合核对）
+Sync: pending（同步稳定服务身份修复、独立整合及等待前置的当前状态）
+Updated: 2026-11-06（独立整合核对完成，68 仍开放）
 
 父规格：[47：P1 创建并运行](47-p1-create-and-run.md)。沿用其已确认范围、领域契约、验证规则与授权边界；编号为本地编号。
 
@@ -230,3 +230,9 @@ TDD 偏差：Run 的新增列及旧 revision 回填先于专门迁移 RED 实施
 第二次完整 hook 的 Desktop 775/0/18 通过，继承平台测试出现环境会话 `EPERM`；原 `pre-commit-2.txt` 保留，由 64 独立修复并整合。按协调者授权，本树再次安全 FF 到固定 `53d57777a195e6f1924ca6bcd086ab0056dea18e`，本次零重叠，639 个受保护文件和索引 blob 原字节不变（`post-int64-ff.json`）。继承修复不算本票实现，正常完整 hook 使用原测试范围与 4/0/2 新窗口；票仍保持 open。
 
 第三次正常完整 hook 全 PASS，代码提交 `468f1a29a1667c57f0f1e4e71e8070a0f50805d9`：Rust 904 passed/0 failed/22 ignored（Desktop 775/0/18），Desktop/Gateway/脚本 Node 用例 326/48/106 均过，协议/格式/文档/类型/Clippy 全过。提交 tree `686882163f161c0ee3837f35572495e9ed1ec368` 精确等于检查前固定索引；38 个源文件与提交 blob 核对一致，原始输出和输入绑定见 `service-identity-fix/checks/pre-commit-3.txt`、`fullhook-result-3.json`、`fullhook-input-3-bound.json`。普通 git commit 使用项目正常 hook，没有 evidence runner 包裹；原失败记录与 TDD 偏差保留。只本地交付，未触碰默认数据、GUI、真实模型或真实 Keychain；等待独立 merger 核对后再决定关闭。
+
+## 独立整合核对（2026-11-06）
+
+来源 `27bc7720` 通过 fresh merger 正常合并为 `c5b68c019ebaa610bba5b72c79e694c4474c054c`，归档候选 `ee0bae943acddba00296ebd59addc5641ba9f085`。正常完整 hook 通过 Rust 904 项、忽略 22 项，以及 Desktop 326、Gateway 48、脚本 106 项 Node 测试。协调者回读 39 个源文件、原始 hook 与输入清单 SHA256，以及提交 tree 绑定均一致。组合 runView 35 项、类型与生成协议检查通过，原有效覆盖率和变异结果复用，完整证据见[独立整合记录](../deliveries/75-usage-cost-and-results/service-identity-fix/checks/merge-20261106-01/README.md)。
+
+M35 保存稳定服务身份，原 34 条迁移保留。旧价格规则保持未绑定，旧 Run 仅按已存设置修订回填身份。此次未补原生界面观察。原失败、TDD 偏差及首轮原生限制保留。前置 71 已关闭，68 仍开放，因此本票继续 open，清除已完成修复者的认领。59 的旧进程门禁失败继续独立调查。
