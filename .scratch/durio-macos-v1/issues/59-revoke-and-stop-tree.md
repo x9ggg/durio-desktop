@@ -193,3 +193,9 @@ fresh 分支 `codex/p1-fix-59-fixture-readiness`，干净基线 `fb985336d31d1d5
 本轮原supervisor真实入口1／0，正常pre-commit的pnpm check PASS：desktop769／0／18ignored、platform lib32／0、supervisor native30／0，其余workspace零失败。统一 `RUST_TEST_THREADS=4 CARGO_INCREMENTAL=0 CARGO_BUILD_JOBS=2`，范围与内部并发保留。两个本轮用例在当前完整hook均PASS；被检暂存树与实际代码提交树同为 `768d870412f97f1d0524d266173b2aa0904dfa53`，源码字节未变。静态工具的测试排除／覆盖率N/A如实记录，不重跑cold LLVM或把零新增产品位点称KILLED。
 
 hook后首只读快照有一个本树platform cwd的PPID1有限sleep60；原身份／首快照保留，未发信号，后续自然到期后同范围快照为0。State仍open，Sync仍pending，整合接受与关闭交独立merger／协调者；不改其他票／README／SYNC／map，不推送、不合主线、不写GitHub，不做真实模型／Keychain／签名／TCC／默认数据／GUI或虚假署名。
+
+## Fixture readiness 独立整合（2026-11-06，保持 open）
+
+fresh 独立 merger 将集成输入 `90a9c3a384994b7d04105b87a50bd74dc6dbf015` 合入候选 `e2e5cf5aeb8b712a6a912947b114fc954eb8cd71`，正常合并提交 `d264ffe62b679bd0b4aeb2e60985ff1aeeb38933`。无冲突，仅吸收集成侧45份归档；297个非 `.scratch/` 跟踪文件与已检代码 `34cbbb985d87be4d0ba7aab0673e873bb6fdd50e` 完全一致。31项独立审计通过，153份定向输入哈希仍适用；旧59归档1551个blob、旧writer来源47文件360152字节和全部首失败原件保持。
+
+复用上述当前完整hook的769／0／18ignored及其余workspace通过结果；72个继承合同在该原输出逐一通过，恢复／终端／重启门控与75 v33／72 v34共34条迁移保留。合并hook真实结果为SKIP（45个暂存路径均为归档，无受维护内容），未绕过hook、未重跑产品检查；原输出与提交树绑定见[独立整合结果](../deliveries/59-revoke-and-stop-tree/checks/merge-fixture-readiness-20261106-1/RESULT.md)。规范轴与规格轴各0项发现。71首writer失败的因果局限、测试指标N/A、ignored原生／真实凭证范围及进程组外setsid限制全部保留。59仍open，接受与关闭交协调者；未关闭63／64／68／71，72 A／B未答、73未启动，不扩展阶段接受。

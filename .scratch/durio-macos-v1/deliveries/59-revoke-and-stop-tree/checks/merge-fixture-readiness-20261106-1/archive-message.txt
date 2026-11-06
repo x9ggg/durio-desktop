@@ -1,0 +1,3 @@
+docs: archive ticket 59 fixture readiness integration
+
+Record the independent two-test readiness review, intact historical provenance, and reuse of the current normal full pre-commit result. Bind the conflict-free merge and its normal archive-only hook output, retain all limitations, and leave ticket 59 open for the coordinator.

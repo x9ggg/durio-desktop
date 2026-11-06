@@ -1,0 +1,27 @@
+{
+  "startedAt": "2026-11-06T05:34:13.624411+00:00",
+  "finishedAt": "2026-11-06T05:34:13.945140+00:00",
+  "argv": [
+    "git",
+    "commit",
+    "--file",
+    "/Users/nineofour/.codex/worktrees/durio-p1-fix-59-fixture-readiness/Durio-desktop/.scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/checks/merge-fixture-readiness-20261106-1/merge-message.txt"
+  ],
+  "exitCode": 0,
+  "commit": "d264ffe62b679bd0b4aeb2e60985ff1aeeb38933",
+  "commitTree": "d89d94f26f0e76f93e5587bbfc1c8ca6ba627a3f",
+  "checkedStagedTree": "d89d94f26f0e76f93e5587bbfc1c8ca6ba627a3f",
+  "parents": [
+    "e2e5cf5aeb8b712a6a912947b114fc954eb8cd71",
+    "90a9c3a384994b7d04105b87a50bd74dc6dbf015"
+  ],
+  "outputSha256": "92bc292e0ce6e0b75bcd010321d193437de73f9e573f19992c8e7ce67c0f9540",
+  "environment": {
+    "RUST_TEST_THREADS": "4",
+    "CARGO_INCREMENTAL": "0",
+    "CARGO_BUILD_JOBS": "2"
+  },
+  "hookScope": "scratch archives only; hook selects no maintained content and does not run pnpm check",
+  "priorProductCheckReused": "34cbbb985d87be4d0ba7aab0673e873bb6fdd50e normal pre-commit PASS",
+  "verdict": "PASS"
+}

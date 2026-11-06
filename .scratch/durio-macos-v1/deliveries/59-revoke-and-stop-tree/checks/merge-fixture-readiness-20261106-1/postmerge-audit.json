@@ -1,0 +1,18 @@
+{
+  "at": "2026-11-06T05:38:02.192710+00:00",
+  "checks": {
+    "mergeHeadExpected": true,
+    "nonArchiveEqualsCheckedCode": true,
+    "original59ArchiveFilesUnchanged": true,
+    "original59TicketRetainedVerbatim": true,
+    "ticketStillOpen": true,
+    "onlyTrackedUnstagedChangeIsTicket": true,
+    "docsCheckPass": true,
+    "docsCheckedTicketShaMatchesCurrent": true
+  },
+  "verdict": "PASS",
+  "originalArchiveFiles": 1551,
+  "nonArchiveFiles": 297,
+  "ticketSha256": "d02ebdecea194386f9cd9d42db5d04362f0f00800fde8a9356d33c66a7527d6a",
+  "normalMergeOutputSha256": "92bc292e0ce6e0b75bcd010321d193437de73f9e573f19992c8e7ce67c0f9540"
+}
