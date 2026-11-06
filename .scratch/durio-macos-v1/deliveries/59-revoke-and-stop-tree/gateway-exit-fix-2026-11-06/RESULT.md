@@ -1,6 +1,6 @@
 # 票 59：Gateway 退出窗口独立修复
 
-分支 `codex/p1-fix-gateway-collection`，独立 worktree `/Users/nineofour/.codex/worktrees/durio-p1-fix-gateway-collection/Durio-desktop`，基线 `2008826c8cc9a8f31c3c93ea4af99d26175279eb`。票 59 保持 open。本次交付 Gateway、共享 terminate 的两个监督器调用者及必要的安全测试夹具，不宣告票 59 全范围、票 62 或 P1 已通过。
+分支 `codex/p1-fix-gateway-collection`，独立 worktree `/Users/nineofour/.codex/worktrees/durio-p1-fix-gateway-collection/Durio-desktop`，基线 `2008826c8cc9a8f31c3c93ea4af99d26175279eb`。票 59 保持 open。代码提交 `e1c985dee03639f87eac8db78f701918eaaa7574`（正常 hook 通过）。本次交付 Gateway、共享 terminate 的两个监督器调用者及必要的安全测试夹具，不宣告票 59 全范围、票 62 或 P1 已通过。
 
 ## 修复与依据
 
@@ -28,7 +28,7 @@ Gateway 在 `stop_group` 后立即映射 Unconfirmed 并尝试回收 child，缺
 - [有限自然样本](checks/native-sample-result.json) 8/8 通过，不外推为所有负载稳定性结论。
 - mutator 按绝对共享 target、timeout-factor 60、max-workers 1 运行；原始输出 [第一轮](checks/mutator-run.txt)与[日志分支](checks/mutator-log-drain.txt)共标 5 个 KILLED。两个 bool match-pattern 翻转实际是非穷尽模式的 [COMPILE_ERROR](checks/pattern-mutants-result.json)，不计行为杀死；其余三项为可编译的工具 KILLED；所有权 guard 与日志期限已抽样以实际断言复核。
 - [九份手工比较](checks/mutation-review-final.json)均有效 KILLED：无最终确认、无独立等待、monitor 提前回收、强杀事实交换、无 OS 所有权核对、反转 Child guard、日志排空期限归零，以及监督器 cleanup／握手提前回收。每份有通过基线、实际源码 diff、目标断言及归属；恢复后的检查均通过。新增尾行用例之外，原产品与所选八用例逐字节不变，[复用审计](checks/manual-baseline-applicability.json)通过。
-- 正常 hook 首次失败保留在 [code-hook-attempt1.txt](checks/code-hook-attempt1.txt)：desktop 708 通过、1 失败、16 ignored；唯一失败是服务启动未得到 exit 0，原断言未保存实际 start 值。补完整状态／输出后，定向与原 725 测试范围均通过（[完整诊断](checks/services-diagnostic-full/receipt.json)：709/0/16），实际 start 为 Exited 0 且真实 ready；同次仍有 NotFound 日志，不支持把该日志作为启动失败原因。历史具体原因未定，未清洗首失败。仅该服务夹具加20秒自然到期失败标记，断言保留完整状态／输出；临时 DEBUG 已移除。第二次正常 hook 与提交身份在结束后记录。
+- 正常 hook 首次失败保留在 [code-hook-attempt1.txt](checks/code-hook-attempt1.txt)：desktop 708 通过、1 失败、16 ignored；唯一失败是服务启动未得到 exit 0，原断言未保存实际 start 值。补完整状态／输出后，定向与原 725 测试范围均通过（[完整诊断](checks/services-diagnostic-full/receipt.json)：709/0/16），实际 start 为 Exited 0 且真实 ready；同次仍有 NotFound 日志，不支持把该日志作为启动失败原因。历史具体原因未定，未清洗首失败。仅该服务夹具加20秒自然到期失败标记，断言保留完整状态／输出；临时 DEBUG 已移除。[第二次正常 hook](checks/code-hook-attempt2.txt)完整 pnpm check PASS：desktop 712 通过、16 ignored；平台 lib 32 通过、监督器 native 28 通过，其余 workspace 零失败。[提交核对](checks/code-commit-result.json)证明实际提交树等于被检暂存树，四份源码哈希未变。hook 后本树 cwd 与命令路径的孤儿清单均为空，未发送额外清理信号。
 
 首次 Gateway 全组 32 通过、2 ignored，但计划误写一个 expectedTests 名称，回执 [INCOMPLETE](checks/green-gateway-attempt1/receipt.json) 原样保留；首次覆盖率命令缺本机 cargo-llvm-cov 的 `test` 子命令，工具拒绝参数，亦保留，均不冒充有效 RED 或通过。
 
@@ -37,3 +37,5 @@ Gateway 在 `stop_group` 后立即映射 Unconfirmed 并尝试回收 child，缺
 退出后保留身份直至收束完成，因此对有后代的实际退出原因发布可能等待既有宽限／收束时间；没有新增无限等待。PermissionDenied 追加的独立等待上限为 `KILL_WAIT`（两秒）。真实 leader 退出不单独解除整个组的未知状态；`setsid` 脱离进程组的既有限制保留。
 
 无新增迁移、无协议或共享接口变化；可能与票 72 相邻的生产文件为 `gateway.rs` 与 `supervisor.rs`；另改 `test_support.rs`（共用原有有限 Node 脚本）与目标服务用例（有限截止、完整失败诊断）。未开原生 app、未访问默认数据区、真实模型、Keychain、证书／签名或 TCC；未推送、未合主线、未写 GitHub、未添加虚假 coauthor。票 59 其他尚未有效执行的归属位点仍由协调者继续核对。
+
+早期 CRAP 同名文件曾被后续结果覆盖，已从第一次暂存树无损归档为 [初始 10.1 报告](checks/crapper-initial-recovered.txt)，Git blob 哈希一致；恢复依据见 [metric-artifact-recovery.json](checks/metric-artifact-recovery.json)。未清洗首次指标不达标、服务失败、无效检查或编译无效变异。

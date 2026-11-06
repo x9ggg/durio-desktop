@@ -12,7 +12,7 @@ GitHub: none
 GitHub last known: not-created
 Sync: pending（同步原关闭记录、收束修复与整合检查；保持 open）
 Updated: 2026-11-06（收束修复已本地整合，保持 open，待协调者核对）
-Implementation commits: a3c82d38, 63d9c8a5, 7164ee38；修复 8187b0ac；合并 c8280db7（并入 codex/p1-remaining 408f7630，含票 58 交叉修复）；记录见最后一个 docs 提交
+Implementation commits: a3c82d38, 63d9c8a5, 7164ee38；修复 8187b0ac；Gateway 与共享调用者修复 e1c985de；合并 c8280db7（并入 codex/p1-remaining 408f7630，含票 58 交叉修复）；记录见最后一个 docs 提交
 
 父规格：[47：P1 创建并运行](47-p1-create-and-run.md)。沿用其已确认范围、领域契约、验证规则与授权边界；编号为本地编号。
 
@@ -149,3 +149,5 @@ README 限制里「停止后暂停记录保持到 Run 结束、界面仍显示�
 无新增迁移或协议变更；不访问默认应用数据区，不开原生 app，不调用真实模型、Keychain、签名或 TCC。未推送、未合主线、未写 GitHub、未加虚假 coauthor；State 保持 open，认领保留，整合接受交回协调者。
 
 - 2026-11-06：首个完整 hook 有一次服务启动结果非 exit 0，但原断言未保存 start 具体值；带完整状态／输出的定向与 725 项并发范围均得到 Exited 0、实际 ready，历史原因仍未定。terminate 共享调用审计另确认监督器两处提前回收；cleanup 自然 exit 7 的正式 RED 得到 Unconfirmed(NotFound)，修正后及两个 caller 的回退变异均通过核对。原失败和诊断均在本轮交付目录，保持 open，不据复跑追认失败已解释。
+
+- 2026-11-06：Gateway 独立代码提交 `e1c985dee03639f87eac8db78f701918eaaa7574`，正常第二次 pre-commit 的 pnpm check PASS（desktop 712/0/16 ignored、platform lib 32/0、supervisor native 28/0）。提交树与被检暂存树一致；9 份有效手工比较、最终 CRAP 最高7.1及 dryer 无候选；hook 后 cwd／命令路径孤儿清单均空。原服务首次启动失败仍未定，保持 open；票62未提交测试未纳入此结论，票72整合须接非回收等待。

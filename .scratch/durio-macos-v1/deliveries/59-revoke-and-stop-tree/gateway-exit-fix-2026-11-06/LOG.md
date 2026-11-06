@@ -18,3 +18,5 @@
 - 全部terminate生产调用审计发现Supervisor两个先wait回收路径。cleanup原块提取后取得真实exit7的有效RED，再改WNOWAIT；握手前退出复用收束后读状态。补握手有限后代入口（修复后边界用例，不追认RED）；两个caller回退比较均KILLED，恢复2/2。
 - 联合48/0/3ignored通过；共享脚本仅从Gateway测试移到test_support，内容原样。run_channel CRAP12.3，提取原队列拒绝块降复杂度，不改派发／拒绝语义；再次联合回归后立即重提正常hook。
 - 队列拒绝块单独提取后原覆盖不足，补一个无原生进程的队列关闭契约：两个公开命令入口均NotStarted，后续派发亦拒绝；每步等待有界。追加1/1通过，产品与原48用例未变，覆盖累计有据。最终所有触及产品函数CRAP<10，dryer无候选，九份compare均KILLED，三个源码等价审计为true。开始第二次正常hook。
+- 第二次正常 hook 完整 pnpm check PASS，代码提交 e1c985dee03639f87eac8db78f701918eaaa7574；提交树与暂存输入一致、四份源码hash未变。desktop712/0/16 ignored，平台32/0，监督器native28/0。cwd与命令路径孤儿清单为空，无额外清理信号。
+- 发现早期CRAP输出用了后续同名路径，已从第一次暂存树320c9fa9d8e432959072bd5d2265542d0915e76d无损归档原10.1报告，blob哈希一致；保留恢复记录。只补文档/原始回执，不再更改已验证代码。
