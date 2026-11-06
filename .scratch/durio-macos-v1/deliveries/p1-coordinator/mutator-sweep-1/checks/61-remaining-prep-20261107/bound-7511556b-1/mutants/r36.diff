@@ -1,0 +1,11 @@
+--- a/apps/desktop/src-tauri/src/run_manager/files.rs
++++ b/apps/desktop/src-tauri/src/run_manager/files.rs
+@@ -351,7 +351,7 @@
+             let keys: Vec<ToolKey> = tools
+                 .iter()
+                 .filter(|(key, tool)| {
+-                    key.0 == run_id && tool.file.as_ref().is_some_and(|call| !call.in_step)
++                    key.1 == run_id && tool.file.as_ref().is_some_and(|call| !call.in_step)
+                 })
+                 .map(|(key, _)| key.clone())
+                 .collect();

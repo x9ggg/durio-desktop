@@ -1,0 +1,23 @@
+{
+  "state": "STATIC_SOURCE_RUNTIME_PLANS_PREPARED",
+  "source_pin": "7511556b0ad9dca8beea66c043e0fa7a6c8e6989",
+  "source_files": 334,
+  "changed_files": [
+    "apps/desktop/src-tauri/src/buffers.rs",
+    "apps/desktop/src-tauri/src/run_manager.rs",
+    "apps/desktop/src-tauri/src/run_manager/tests.rs",
+    "apps/desktop/src-tauri/src/run_manager/tests/files.rs",
+    "apps/desktop/src-tauri/src/run_manager/tests/measurement_file_remaining.rs",
+    "apps/desktop/src-tauri/src/run_manager/tests/measurement_file_resources.rs",
+    "apps/desktop/src-tauri/src/supervisor.rs"
+  ],
+  "point_count": 20,
+  "runnable_candidate_points": 8,
+  "runtime_files": 21999,
+  "runtime_links": 597,
+  "rust_syntax_parsed_not_typechecked": true,
+  "cargo_rustc_rustfmt_fixture_run": false,
+  "shared_target_accessed": false,
+  "runtime_authorized": false,
+  "free_bytes_after_preparation": 4917448704
+}

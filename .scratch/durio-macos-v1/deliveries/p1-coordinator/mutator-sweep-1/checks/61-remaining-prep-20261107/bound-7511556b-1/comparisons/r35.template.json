@@ -1,0 +1,10 @@
+{
+  "baseline": "ABSOLUTE_NEW_BASELINE_RECEIPT",
+  "mutant": "ABSOLUTE_SINGLE_POINT_RECEIPT",
+  "changedInputs": [
+    "apps/desktop/src-tauri/src/run_manager/files.rs"
+  ],
+  "failureContains": [
+    "61 wire real second edit step is accepted after its first result"
+  ]
+}
