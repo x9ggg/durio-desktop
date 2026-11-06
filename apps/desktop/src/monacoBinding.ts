@@ -28,10 +28,11 @@ export const languages = (): Language[] => monaco.languages.getLanguages();
 
 const eolOf = (model: monaco.editor.ITextModel): LineEnding => (model.getEOL() === '\r\n' ? 'crlf' : 'lf');
 
-/** 没有模型时的快照：修订号 -1 不会与任何模型的修订号相同，保存只会被宿主或状态拒绝。 */
-const EMPTY: Snapshot = { text: '', eol: 'lf', revision: -1 };
+/** 没有模型时的快照：身份 -1 不属于任何标签，控制器在写入前拒绝。 */
+const EMPTY: Snapshot = { generation: -1, text: '', eol: 'lf', revision: -1 };
 
-const snapshotOf = (model: monaco.editor.ITextModel): Snapshot => ({
+const snapshotOf = ({ generation, model }: Model): Snapshot => ({
+  generation,
   text: model.getValue(),
   eol: eolOf(model),
   revision: model.getAlternativeVersionId(),
@@ -87,13 +88,16 @@ export class MonacoBinding {
   /** 标签缓冲此刻的内容；没有模型时修订号为 -1，不会与任何已保存的修订号相同。 */
   snapshot(key: string): Snapshot {
     const entry = this.models.get(key);
-    return entry ? snapshotOf(entry.model) : EMPTY;
+    return entry ? snapshotOf(entry) : EMPTY;
   }
 
   /** 当前标签的选区（票 60：加入下一 Turn）；没有显示文本或选区为空时为 undefined。 */
   selection(): Selection | undefined {
     const ed = this.instance!;
-    return selectionFrom(ed.getSelection(), (range) => ed.getModel()!.getValueInRange(range));
+    const entry = this.models.get(this.active);
+    if (!entry || ed.getModel() !== entry.model) return undefined;
+    const selection = selectionFrom(ed.getSelection(), (range) => entry.model.getValueInRange(range));
+    return selection && { ...selection, generation: entry.generation };
   }
 
   save(key: string) {
@@ -141,21 +145,23 @@ export class MonacoBinding {
     const model = monaco.editor.createModel(spec.text, spec.language, monaco.Uri.file(spec.key));
     model.setEOL(EOL[spec.eol]);
     const report = () => {
-      this.editor.edited(spec.key, model.getAlternativeVersionId(), eolOf(model));
-      this.scheduleDraft(spec.key);
+      if (this.models.get(spec.key)?.generation !== spec.generation) return;
+      this.editor.edited(spec.key, spec.generation, { revision: model.getAlternativeVersionId(), eol: eolOf(model) });
+      this.scheduleDraft(spec.key, spec.generation);
     };
     this.models.set(spec.key, { generation: spec.generation, model, listener: model.onDidChangeContent(report) });
     this.editor.loaded(spec.key, spec.generation, { revision: model.getAlternativeVersionId(), eol: eolOf(model) });
   }
 
   /** 编辑停下 DRAFT_DELAY 毫秒后把缓冲交给草稿（票 51）；之间的强制退出会丢掉这段时间的编辑。 */
-  private scheduleDraft(key: string) {
+  private scheduleDraft(key: string, generation: number) {
     clearTimeout(this.drafts.get(key));
     this.drafts.set(
       key,
       setTimeout(() => {
         this.drafts.delete(key);
-        void this.editor.persist(key, this.snapshot(key));
+        const snapshot = this.snapshot(key);
+        if (snapshot.generation === generation) void this.editor.persist(key, snapshot);
       }, DRAFT_DELAY),
     );
   }
@@ -163,6 +169,8 @@ export class MonacoBinding {
   /** 释放 `modelPlan` 列出的模型；它们都在这里登记过。 */
   private release(key: string) {
     const entry = this.models.get(key)!;
+    clearTimeout(this.drafts.get(key));
+    this.drafts.delete(key);
     entry.listener.dispose();
     entry.model.dispose();
     this.models.delete(key);

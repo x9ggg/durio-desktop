@@ -28,16 +28,21 @@ const editor = followEditor(
     state = next;
   },
 );
-const snapshot = (text: string) => ({ text, revision: 2, eol: 'lf' as const });
+const snapshot = (key: string, text: string) => ({
+  generation: state.tabs.find((t) => t.key === key)!.generation,
+  text,
+  revision: 2,
+  eol: 'lf' as const,
+});
 await editor.attach(input.workspaceId);
 for (const file of input.files) {
   await editor.open(file.path);
   editor.loaded(file.target, state.tabs.find((t) => t.key === file.target)!.generation, { revision: 1, eol: 'lf' });
-  editor.edited(file.target, 2, 'lf');
-  await editor.persist(file.target, snapshot('first edit\n'));
+  editor.edited(file.target, state.tabs.find((t) => t.key === file.target)!.generation, { revision: 2, eol: 'lf' });
+  await editor.persist(file.target, snapshot(file.target, 'first edit\n'));
 }
 await editor.attach(input.otherId);
-await editor.persist(input.files[0]!.target, snapshot('latest edit\n'));
+await editor.persist(input.files[0]!.target, snapshot(input.files[0]!.target, 'latest edit\n'));
 editor.close(input.files[1]!.target);
-await editor.resolveClose('discard', snapshot('discarded edit\n'));
+await editor.resolveClose('discard', snapshot(input.files[1]!.target, 'discarded edit\n'));
 console.log(JSON.stringify(commands));

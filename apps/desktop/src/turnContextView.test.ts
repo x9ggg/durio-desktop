@@ -64,18 +64,24 @@ const tab = (over: { inWorkspace?: string | null; dirty?: boolean } = {}): Tab =
 };
 
 test('a selection in a saved buffer becomes an attachment bound to the disk version the buffer shows', () => {
-  assert.deepEqual(selectionAttachment(tab(), { startLine: 2, endLine: 3, endColumn: 2, text: 'b\nc' }), {
-    attachment: { kind: 'selection', path: 'src/a.ts', startLine: 2, endLine: 3, text: 'b\nc', base: 'disk-sha' },
-  });
+  assert.deepEqual(
+    selectionAttachment(tab(), { generation: 0, startLine: 2, endLine: 3, endColumn: 2, text: 'b\nc' }),
+    {
+      attachment: { kind: 'selection', path: 'src/a.ts', startLine: 2, endLine: 3, text: 'b\nc', base: 'disk-sha' },
+    },
+  );
   // 选到下一行行首：那一行没有选中任何字符，不算在范围里。
-  assert.deepEqual(selectionAttachment(tab(), { startLine: 1, endLine: 3, endColumn: 1, text: 'a\nb\n' }), {
-    attachment: { kind: 'selection', path: 'src/a.ts', startLine: 1, endLine: 2, text: 'a\nb', base: 'disk-sha' },
-  });
+  assert.deepEqual(
+    selectionAttachment(tab(), { generation: 0, startLine: 1, endLine: 3, endColumn: 1, text: 'a\nb\n' }),
+    {
+      attachment: { kind: 'selection', path: 'src/a.ts', startLine: 1, endLine: 2, text: 'a\nb', base: 'disk-sha' },
+    },
+  );
 });
 
 test('a selection that the host could not match to a disk version is not added, with the reason', () => {
   const problem = (t: Tab, s?: Parameters<typeof selectionAttachment>[1]) => selectionAttachment(t, s).problem ?? '';
-  const some = { startLine: 1, endLine: 1, endColumn: 2, text: 'a' };
+  const some = { generation: 0, startLine: 1, endLine: 1, endColumn: 2, text: 'a' };
   assert.match(problem(tab({ dirty: true }), some), /未保存/);
   assert.match(problem(tab({ inWorkspace: null }), some), /Workspace/);
   assert.match(problem(tab(), undefined), /选中/);
@@ -238,7 +244,7 @@ test('an editor selection reads its range and text; no range or an empty one is 
 
 test('adding the editor selection uses the active tab, and without one says there is nothing to add', () => {
   const state = { tabs: [tab()], active: '/ws/src/a.ts', opening: false };
-  const picked = pickSelection(state, { startLine: 1, endLine: 1, endColumn: 2, text: 'a' });
+  const picked = pickSelection(state, { generation: 0, startLine: 1, endLine: 1, endColumn: 2, text: 'a' });
   assert.equal(picked.attachment?.kind, 'selection');
   assert.match(pickSelection({ ...state, active: undefined }, undefined).problem ?? '', /没有打开/);
   assert.deepEqual(addAttachment([file('a.md')], undefined), [file('a.md')], 'nothing picked, nothing added');

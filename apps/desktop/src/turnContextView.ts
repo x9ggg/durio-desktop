@@ -14,7 +14,7 @@ export type NextTurn = {
 };
 
 /** 编辑器里的一段选区（行列从 1 开始，结束列不含）。 */
-export type Selection = { startLine: number; endLine: number; endColumn: number; text: string };
+export type Selection = { generation: number; startLine: number; endLine: number; endColumn: number; text: string };
 
 const same = (a: AttachmentRequest, b: AttachmentRequest) => JSON.stringify(a) === JSON.stringify(b);
 
@@ -41,7 +41,7 @@ export type EditorRange = { startLineNumber: number; endLineNumber: number; endC
 export function selectionFrom<R extends EditorRange>(
   range: R | null | undefined,
   text: (range: R) => string,
-): Selection | undefined {
+): Omit<Selection, 'generation'> | undefined {
   if (!range || range.isEmpty()) return undefined;
   return {
     startLine: range.startLineNumber,
@@ -78,6 +78,7 @@ export function selectionAttachment(
   if (path === null) return { problem: '不在当前 Workspace 内的文件不能加入下一 Turn' };
   if (isDirty(tab)) return { problem: '选区来自未保存的修改：保存后再加入，任务只读取磁盘上的版本' };
   if (!selection || selection.text === '') return { problem: '先在编辑器中选中一段文字' };
+  if (selection.generation !== tab.generation) return { problem: '标签内容已变化，请重新选择要加入的文字' };
   // 非空选区结束在第 1 列时一定跨到了下一行。
   const atLineStart = selection.endColumn === 1;
   const endLine = atLineStart ? selection.endLine - 1 : selection.endLine;

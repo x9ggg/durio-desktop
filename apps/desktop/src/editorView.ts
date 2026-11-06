@@ -32,7 +32,7 @@ import { problemText } from './workspaceView.ts';
 export const MAX_TABS = 50;
 
 /** 编辑缓冲此刻的内容：文本、行尾与模型修订号（撤销回到同一内容时修订号也回到原值）。 */
-export type Snapshot = { text: string; eol: LineEnding; revision: number };
+export type Snapshot = { generation: number; text: string; eol: LineEnding; revision: number };
 export type BufferMark = { revision: number; eol: LineEnding };
 /** 发送一个任务；`decision` 是放行它的未保存门控决定（没有未保存缓冲时为 undefined）。 */
 export type Send = (decision: string | undefined) => Promise<void>;
@@ -46,7 +46,7 @@ export type Tab = {
   /** 打开／恢复这个缓冲的 Workspace；切换当前工作目录不改变草稿的归属。 */
   workspaceId: string | undefined;
   file: OpenedFile;
-  /** 内容从磁盘替换（重新读取、以文本打开）时加一，组件据此重建模型。 */
+  /** 控制器内不重复的模型生命周期身份；打开、恢复与替换内容都分配新值。 */
   generation: number;
   /** 缓冲所依据的磁盘版本。 */
   base: FileVersion;
@@ -320,8 +320,12 @@ export function problemsView(markers: Marker[]) {
   };
 }
 
-function fresh(file: OpenedFile, generation: number, workspaceId: string | undefined): Omit<Tab, 'key'> {
-  return { file, generation, workspaceId, base: file.version, saving: false, savedHere: false };
+function fresh(s: Session, file: OpenedFile, workspaceId: string | undefined): Omit<Tab, 'key'> {
+  return { file, generation: newGeneration(s), workspaceId, base: file.version, saving: false, savedHere: false };
+}
+
+function newGeneration(s: Session): number {
+  return ++s.generation;
 }
 
 /** 编辑器状态的唯一写入处：宿主替身或 Tauri 调用由 `host` 提供，每次变化交给 `render`。 */
@@ -331,6 +335,8 @@ type Session = {
   render: (state: EditorState) => void;
   /** 一次 Workspace 选择的代数；离开再回来也不能采用上一次选择的迟到读取。 */
   workspaceEpoch: number;
+  /** 已分配的模型身份；关闭标签或切换 Workspace 都不重置。 */
+  generation: number;
   /** 门控打开时等着发送的任务。 */
   pendingSend?: Send;
 };
@@ -353,6 +359,12 @@ export function update<S>(s: { state: S; render: (state: S) => void }, change: P
 }
 
 const find = (s: Session, key: string) => s.state.tabs.find((t) => t.key === key);
+
+/** 模型交回的事实只能用于创建它的那次内容生命周期。 */
+function modelTab(s: Session, key: string, generation: number): Tab | undefined {
+  const tab = find(s, key);
+  return tab?.generation === generation ? tab : undefined;
+}
 
 /** 异步回包只属于受理时的缓冲；同路径的新标签、重新载入或改名后的内容都有独立身份。 */
 function currentTab(s: Session, before: Tab): Tab | undefined {
@@ -394,7 +406,7 @@ async function openFile(s: Session, path: string, asText: boolean): Promise<stri
 function admit(s: Session, file: OpenedFile, asText: boolean, workspaceId: string | undefined): boolean {
   const existing = find(s, file.target);
   if (existing && asText && existing.file.content.kind === 'binary') {
-    patch(s, file.target, fresh(file, existing.generation + 1, existing.workspaceId));
+    patch(s, file.target, fresh(s, file, existing.workspaceId));
   }
   if (existing) {
     update(s, { opening: false, active: file.target });
@@ -406,7 +418,7 @@ function admit(s: Session, file: OpenedFile, asText: boolean, workspaceId: strin
   }
   update(s, {
     opening: false,
-    tabs: [...s.state.tabs, { key: file.target, ...fresh(file, 1, workspaceId) }],
+    tabs: [...s.state.tabs, { key: file.target, ...fresh(s, file, workspaceId) }],
     active: file.target,
   });
   return true;
@@ -418,23 +430,27 @@ async function saveTab(
   snapshot: Snapshot,
   base?: string,
   decision?: string,
-): Promise<boolean> {
-  const tab = find(s, key);
-  if (!tab || !editable(tab) || tab.saving) return false;
+): Promise<Tab | undefined> {
+  const tab = modelTab(s, key, snapshot.generation);
+  if (!tab || !editable(tab) || tab.saving) return undefined;
   patch(s, key, { saving: true });
   const request = saveRequest(tab, snapshot, base, decision);
   const problem = await send(s, tab, request, snapshot.revision);
-  if (!currentTab(s, tab)) return false;
+  if (!currentTab(s, tab)) return undefined;
   if (problem) {
     patch(s, key, { saving: false, problem });
-    return false;
+    return undefined;
   }
   if (s.state.comparing?.key === key) update(s, { comparing: undefined });
-  await forget(s, key);
-  // 保存期间收到的核对结果没有采用：保存后再核对一次。
-  await verify(s, [key]);
-  // 核对可以静默重载已保存的标签；这不改变本次写入成功的事实。
-  return find(s, key)?.workspaceId === tab.workspaceId;
+  return savedBuffer(s, tab);
+}
+
+/** 保存后的异步清理与核对仍要绑定缓冲；本次核对确实重载的新模型可以接续成功结果。 */
+async function savedBuffer(s: Session, tab: Tab): Promise<Tab | undefined> {
+  await forget(s, tab.key);
+  if (!currentTab(s, tab)) return undefined;
+  for (const after of await verify(s, [tab.key])) return currentTab(s, after);
+  return currentTab(s, tab);
 }
 
 function saveRequest(tab: Tab, snapshot: Snapshot, base?: string, decision?: string): SaveFile {
@@ -480,24 +496,25 @@ function removeTab(s: Session, key: string) {
   update(s, { tabs, active });
 }
 
-async function reloadTab(s: Session, key: string) {
+async function reloadTab(s: Session, key: string): Promise<Tab | undefined> {
   const tab = find(s, key);
   const file = tab && (await read(s, tab.file.path, false));
-  if (!tab || !file || !currentTab(s, tab)) return false;
+  if (!tab || !file || !currentTab(s, tab)) return undefined;
   if (file.target !== key) {
     fail(s, `${tab.file.path} 现在指向 ${file.target}，没有替换这个标签的内容。`);
-    return false;
+    return undefined;
   }
   patch(s, key, {
-    ...fresh(file, tab.generation + 1, tab.workspaceId),
+    ...fresh(s, file, tab.workspaceId),
     ...CLEARED,
     saved: undefined,
     current: undefined,
     problem: undefined,
   });
   update(s, { opening: false, comparing: s.state.comparing?.key === key ? undefined : s.state.comparing });
+  const replacement = find(s, key)!;
   await forget(s, key);
-  return true;
+  return currentTab(s, replacement);
 }
 
 function closeTab(s: Session, key: string) {
@@ -508,14 +525,17 @@ function closeTab(s: Session, key: string) {
 
 async function resolveClose(s: Session, choice: 'save' | 'discard' | 'cancel', snapshot: Snapshot) {
   const key = s.state.closing;
+  if (!key || choice === 'cancel') return update(s, { closing: undefined });
+  const tab = modelTab(s, key, snapshot.generation);
+  if (!tab) return;
   update(s, { closing: undefined });
-  if (!key || choice === 'cancel') return;
-  if (choice === 'discard' || (await saveTab(s, key, snapshot))) removeTab(s, key);
+  const closing = choice === 'discard' ? tab : await saveTab(s, key, snapshot);
+  if (closing && currentTab(s, closing)) removeTab(s, key);
 }
 
 function loaded(s: Session, key: string, generation: number, mark: BufferMark) {
-  const tab = find(s, key);
-  if (tab?.generation === generation && !tab.saved) patch(s, key, { saved: mark, current: mark });
+  const tab = modelTab(s, key, generation);
+  if (tab && !tab.saved) patch(s, key, { saved: mark, current: mark });
 }
 
 /**
@@ -523,19 +543,19 @@ function loaded(s: Session, key: string, generation: number, mark: BufferMark) {
  * 冲突、拒绝、写入失败与宿主错误都保留缓冲与原依据，并给出说明。保存期间的编辑仍是未保存。
  */
 export function followEditor(host: EditorHost, render: (state: EditorState) => void) {
-  const s: Session = { host, render, state: { tabs: [], opening: false }, workspaceEpoch: 0 };
-  const save = (key: string, snapshot: Snapshot, base?: string) => saveTab(s, key, snapshot, base);
+  const s: Session = { host, render, state: { tabs: [], opening: false }, workspaceEpoch: 0, generation: 0 };
+  const save = async (key: string, snapshot: Snapshot, base?: string) => !!(await saveTab(s, key, snapshot, base));
   return {
     open: async (path: string, asText = false) => void (await openFile(s, path, asText)),
     /** 组件为某一代内容建好模型后报告其初始状态；这就是与依据版本相同的缓冲。 */
     loaded: (key: string, generation: number, mark: BufferMark) => loaded(s, key, generation, mark),
-    edited: (key: string, revision: number, eol: LineEnding) =>
-      find(s, key) && patch(s, key, { current: { revision, eol } }),
+    edited: (key: string, generation: number, mark: BufferMark) =>
+      modelTab(s, key, generation) && patch(s, key, { current: mark }),
     save: (key: string, snapshot: Snapshot) => save(key, snapshot),
     /** 冲突后用户选择覆盖：以冲突时看到的磁盘版本为依据再保存。 */
     overwrite: (key: string, snapshot: Snapshot) => overwrite(s, key, snapshot),
     /** 放弃缓冲，重新读取磁盘版本。 */
-    reload: (key: string) => reloadTab(s, key),
+    reload: async (key: string) => !!(await reloadTab(s, key)),
     activate: (key: string) => update(s, { active: key }),
     /** 关闭标签；未保存时先询问（保存／不保存／取消）。 */
     close: (key: string) => closeTab(s, key),
@@ -611,10 +631,7 @@ function follow(path: string, from: string, to: string): string | undefined {
 }
 
 async function moved(s: Session, move: Move, snapshot: (key: string) => Snapshot) {
-  const carried = s.state.tabs.flatMap((tab) => {
-    const key = follow(tab.key, move.from, move.to);
-    return key ? [{ before: tab, after: carry(tab, key, move, snapshot(tab.key)), buffer: snapshot(tab.key) }] : [];
-  });
+  const carried = s.state.tabs.flatMap((tab) => carryMove(s, tab, move, snapshot));
   const replaced = new Map(carried.map((c) => [c.before.key, c.after]));
   const rekey = (key: string | undefined) => (key && replaced.get(key)?.key) ?? key;
   const comparing = s.state.comparing && replaced.has(s.state.comparing.key) ? undefined : s.state.comparing;
@@ -631,8 +648,20 @@ async function moved(s: Session, move: Move, snapshot: (key: string) => Snapshot
   );
 }
 
+/** 只搬运这个标签自己的模型内容；模型同步尚未完成时保留原标签，避免带入旧实例文本。 */
+function carryMove(s: Session, tab: Tab, move: Move, snapshot: (key: string) => Snapshot) {
+  const key = follow(tab.key, move.from, move.to);
+  if (!key) return [];
+  const buffer = snapshot(tab.key);
+  if (tab.file.content.kind === 'text' && !modelTab(s, tab.key, buffer.generation)) {
+    fail(s, '标签内容已变化，改名后的缓冲仍保留在原标签中；请重新核对。');
+    return [];
+  }
+  return [{ before: tab, after: carry(s, tab, key, move, buffer), buffer }];
+}
+
 /** 标签换到新位置：模型按新名称重建；未保存的缓冲作为内容带过去，依据的磁盘版本不变。 */
-function carry(tab: Tab, key: string, move: Move, buffer: Snapshot): Tab {
+function carry(s: Session, tab: Tab, key: string, move: Move, buffer: Snapshot): Tab {
   const dirty = isDirty(tab);
   const { content, inWorkspace, path } = tab.file;
   const file: OpenedFile = {
@@ -642,7 +671,7 @@ function carry(tab: Tab, key: string, move: Move, buffer: Snapshot): Tab {
     inWorkspace: inWorkspace === null ? null : (follow(inWorkspace, move.fromPath, move.toPath) ?? inWorkspace),
     content: dirty && content.kind === 'text' ? { ...content, text: buffer.text, eol: buffer.eol } : content,
   };
-  const generation = tab.generation + 1;
+  const generation = newGeneration(s);
   return {
     ...tab,
     key,
@@ -663,7 +692,7 @@ async function redraft(s: Session, before: Tab, after: Tab, buffer: Snapshot) {
       update(s, { notice: { tone: 'err', text: `没能删除 ${baseName(before.key)} 的旧草稿（${String(error)}）。` } });
     });
   }
-  if (currentTab(s, after)) await persist(s, after.key, buffer);
+  if (currentTab(s, after)) await persist(s, after.key, { ...buffer, generation: after.generation });
 }
 
 async function removed(s: Session, absolute: string) {
@@ -855,7 +884,7 @@ function restore(s: Session, workspaceId: string, file: OpenedFile, disk: DiskSt
   if (find(s, file.target) || s.state.tabs.length >= MAX_TABS) return;
   const tab: Tab = {
     key: file.target,
-    ...fresh(file, 1, workspaceId),
+    ...fresh(s, file, workspaceId),
     recovered: true,
     drafted: true,
     external: externalOf(disk, file.version),
@@ -887,19 +916,23 @@ async function fileEvent(s: Session, event: FileWatchEvent) {
 }
 
 /** 按真实读取核对这些标签；正在保存的标签不核对（保存结束后会再核对）。 */
-async function verify(s: Session, keys: string[]) {
+async function verify(s: Session, keys: string[]): Promise<Tab[]> {
   const tabs = keys.map((k) => find(s, k)).filter((t): t is Tab => !!t && !t.saving);
-  if (tabs.length === 0) return;
+  if (tabs.length === 0) return [];
   let states: DiskState[];
   try {
     states = await s.host.check(tabs.map((t) => ({ path: t.file.path, target: t.file.target })));
   } catch (error) {
-    return update(s, { notice: { tone: 'err', text: `无法核对磁盘上的文件：${String(error)}` } });
+    update(s, { notice: { tone: 'err', text: `无法核对磁盘上的文件：${String(error)}` } });
+    return [];
   }
+  const applied: Tab[] = [];
   for (const [i, before] of tabs.entries()) {
     const disk = states[i];
-    if (disk) await apply(s, before, disk);
+    const tab = disk && (await apply(s, before, disk));
+    if (tab) applied.push(tab);
   }
+  return applied;
 }
 
 /** 采用一次核对结果：干净缓冲静默重载，其余只标出，缓冲不动。期间开始保存或依据已变的标签不采用。 */
@@ -909,13 +942,15 @@ async function apply(s: Session, before: Tab, disk: DiskState) {
   const external = externalOf(disk, tab.base);
   if (external?.kind === 'changed' && !isDirty(tab)) return reloadChanged(s, tab);
   patch(s, tab.key, { external });
+  return find(s, tab.key);
 }
 
 async function reloadChanged(s: Session, tab: Tab) {
-  await reloadTab(s, tab.key);
-  if (find(s, tab.key)?.generation !== tab.generation) {
+  const reloaded = await reloadTab(s, tab.key);
+  if (reloaded) {
     update(s, { notice: { tone: 'ok', text: `已重新读取 ${baseName(tab.key)}（外部修改）` } });
   }
+  return reloaded;
 }
 
 async function compare(s: Session, key: string) {
@@ -938,7 +973,7 @@ async function forget(s: Session, key: string) {
 }
 
 async function persist(s: Session, key: string, snapshot: Snapshot) {
-  const tab = find(s, key);
+  const tab = modelTab(s, key, snapshot.generation);
   const workspaceId = tab?.workspaceId;
   if (!tab || !workspaceId || !editable(tab)) return;
   if (!isDirty(tab)) return forget(s, key);
@@ -977,7 +1012,7 @@ async function saveAsFrom(s: Session, path: string, snapshot: Snapshot) {
 
 /** 把标签的缓冲另存到 `path`；成功后标签换成新文件，原文件不动。 */
 async function saveAsAt(s: Session, key: string, path: string, snapshot: Snapshot, decision?: string) {
-  const tab = find(s, key);
+  const tab = modelTab(s, key, snapshot.generation);
   const encoding = tab && textOf(tab.file.content)?.encoding;
   if (!tab || !encoding) return;
   const workspaceId = s.state.workspaceId;
@@ -1025,7 +1060,7 @@ async function sendSaveAs(s: Session, request: SaveAs): Promise<OpenedFile | str
 
 /** 标签换成另存得到的新文件（在原位置时就是重新创建的文件）。 */
 function moveTab(s: Session, tab: Tab, file: OpenedFile, workspaceId: string | undefined) {
-  const replacement: Tab = { key: file.target, ...fresh(file, tab.generation + 1, workspaceId) };
+  const replacement: Tab = { key: file.target, ...fresh(s, file, workspaceId) };
   const tabs = s.state.tabs
     .filter((t) => t.key === tab.key || t.key !== replacement.key)
     .map((t) => (t.key === tab.key ? replacement : t));
@@ -1097,7 +1132,7 @@ async function saveAll(s: Session, tabs: Tab[], snapshot: (key: string) => Snaps
   let all = true;
   for (const tab of tabs) {
     if (epoch !== s.workspaceEpoch || !currentTab(s, tab)) return false;
-    all = (await saveTab(s, tab.key, snapshot(tab.key), undefined, decision)) && all;
+    all = !!(await saveTab(s, tab.key, snapshot(tab.key), undefined, decision)) && all;
   }
   return all;
 }

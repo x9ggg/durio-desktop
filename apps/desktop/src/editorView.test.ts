@@ -102,10 +102,14 @@ function host() {
     const t = tab(f.target);
     editor.loaded(f.target, t.generation, { revision: 1, eol: f.content.kind === 'text' ? f.content.eol : 'lf' });
   };
-  return { editor, opens, saves, states, last, tab, opened, saved, load };
+  const snapshot = (key: string, text: string, revision: number, eol: Snapshot['eol'] = 'lf'): Snapshot => ({
+    generation: last().tabs.find((t) => t.key === key)?.generation ?? -1,
+    text,
+    revision,
+    eol,
+  });
+  return { snapshot, editor, opens, saves, states, last, tab, opened, saved, load };
 }
-
-const snap = (text: string, revision: number, eol: Snapshot['eol'] = 'lf'): Snapshot => ({ text, revision, eol });
 
 test('an opened file becomes the active tab with the content the host read', async () => {
   const h = host();
@@ -144,7 +148,7 @@ test('an open answered after leaving and returning to its Workspace does not rep
 test('opening the same file again, even through another path, switches to its tab and keeps the buffer', async () => {
   const h = host();
   await h.load(file('/ws/a.ts'));
-  h.editor.edited('/ws/a.ts', 2, 'lf');
+  h.editor.edited('/ws/a.ts', h.tab('/ws/a.ts').generation, { revision: 2, eol: 'lf' });
   await h.load(file('/ws/b.ts'));
 
   const again = h.editor.open('link-to-a.ts');
@@ -186,20 +190,20 @@ test('a refused open leaves the tabs as they were and says why', async () => {
 test('an edit makes the tab unsaved, undoing back to the saved revision or line ending makes it clean again', async () => {
   const h = host();
   await h.load(file('/ws/a.ts'));
-  h.editor.edited('/ws/a.ts', 2, 'lf');
+  h.editor.edited('/ws/a.ts', h.tab('/ws/a.ts').generation, { revision: 2, eol: 'lf' });
   assert.equal(isDirty(h.tab('/ws/a.ts')), true);
-  h.editor.edited('/ws/a.ts', 1, 'lf');
+  h.editor.edited('/ws/a.ts', h.tab('/ws/a.ts').generation, { revision: 1, eol: 'lf' });
   assert.equal(isDirty(h.tab('/ws/a.ts')), false);
-  h.editor.edited('/ws/a.ts', 1, 'crlf');
+  h.editor.edited('/ws/a.ts', h.tab('/ws/a.ts').generation, { revision: 1, eol: 'crlf' });
   assert.equal(isDirty(h.tab('/ws/a.ts')), true, 'switching the line ending is an unsaved change');
 });
 
 test('a save sends the buffer with the version it is based on and then shows the disk version it wrote', async () => {
   const h = host();
   await h.load(file('/ws/a.ts', v('aaa'), textContent('a\n'), '/ws/link.ts'));
-  h.editor.edited('/ws/a.ts', 2, 'lf');
+  h.editor.edited('/ws/a.ts', h.tab('/ws/a.ts').generation, { revision: 2, eol: 'lf' });
 
-  const saving = h.editor.save('/ws/a.ts', snap('a\nb\n', 2));
+  const saving = h.editor.save('/ws/a.ts', h.snapshot('/ws/a.ts', 'a\nb\n', 2));
   assert.equal(h.tab('/ws/a.ts').saving, true);
   assert.deepEqual(h.saved(0).request, {
     path: '/ws/link.ts',
@@ -210,7 +214,7 @@ test('a save sends the buffer with the version it is based on and then shows the
     decision: null,
   });
   // 保存进行中又有编辑。
-  h.editor.edited('/ws/a.ts', 3, 'lf');
+  h.editor.edited('/ws/a.ts', h.tab('/ws/a.ts').generation, { revision: 3, eol: 'lf' });
   h.saved(0).resolve({ outcome: 'saved', version: v('bbb', 4) });
   await saving;
 
@@ -218,7 +222,7 @@ test('a save sends the buffer with the version it is based on and then shows the
   assert.equal(t.saving, false);
   assert.deepEqual(t.base, v('bbb', 4));
   assert.equal(isDirty(t), true, 'the edit made during the save is still unsaved');
-  h.editor.edited('/ws/a.ts', 2, 'lf');
+  h.editor.edited('/ws/a.ts', h.tab('/ws/a.ts').generation, { revision: 2, eol: 'lf' });
   assert.equal(isDirty(h.tab('/ws/a.ts')), false, 'the saved revision is the one that was sent');
   assert.ok(statusItems(h.tab('/ws/a.ts'), 'TypeScript', 'typescript').some((s) => s.includes('bbb')));
 });
@@ -226,8 +230,8 @@ test('a save sends the buffer with the version it is based on and then shows the
 test('a conflict keeps the buffer unsaved on its old version and offers overwriting that disk version or reloading', async () => {
   const h = host();
   await h.load(file('/ws/a.ts'));
-  h.editor.edited('/ws/a.ts', 2, 'lf');
-  const saving = h.editor.save('/ws/a.ts', snap('mine', 2));
+  h.editor.edited('/ws/a.ts', h.tab('/ws/a.ts').generation, { revision: 2, eol: 'lf' });
+  const saving = h.editor.save('/ws/a.ts', h.snapshot('/ws/a.ts', 'mine', 2));
   h.saved(0).resolve({ outcome: 'conflict', conflict: { kind: 'changed', current: v('theirs') } });
   await saving;
 
@@ -239,7 +243,7 @@ test('a conflict keeps the buffer unsaved on its old version and offers overwrit
   assert.match(t.problem?.text ?? '', /仍在编辑器中/);
   assert.deepEqual(t.problem?.actions, ['overwrite', 'reload']);
 
-  const overwriting = h.editor.overwrite('/ws/a.ts', snap('mine', 2));
+  const overwriting = h.editor.overwrite('/ws/a.ts', h.snapshot('/ws/a.ts', 'mine', 2));
   assert.equal(h.saved(1).request.base, 'theirs', 'overwriting is bound to the version the conflict showed');
   h.saved(1).resolve({ outcome: 'saved', version: v('mine') });
   await overwriting;
@@ -250,7 +254,7 @@ test('a conflict keeps the buffer unsaved on its old version and offers overwrit
 test('reloading replaces the buffer with what the disk holds now', async () => {
   const h = host();
   await h.load(file('/ws/a.ts'));
-  h.editor.edited('/ws/a.ts', 2, 'lf');
+  h.editor.edited('/ws/a.ts', h.tab('/ws/a.ts').generation, { revision: 2, eol: 'lf' });
   const generation = h.tab('/ws/a.ts').generation;
 
   const reloading = h.editor.reload('/ws/a.ts');
@@ -288,8 +292,8 @@ test('write failures, refusals and host errors are never shown as saved', async 
   for (const [outcome, message] of cases) {
     const h = host();
     await h.load(file('/ws/a.ts'));
-    h.editor.edited('/ws/a.ts', 2, 'lf');
-    const saving = h.editor.save('/ws/a.ts', snap('mine', 2));
+    h.editor.edited('/ws/a.ts', h.tab('/ws/a.ts').generation, { revision: 2, eol: 'lf' });
+    const saving = h.editor.save('/ws/a.ts', h.snapshot('/ws/a.ts', 'mine', 2));
     if (outcome instanceof Error) h.saved(0).reject(outcome);
     else h.saved(0).resolve(outcome);
     await saving;
@@ -306,8 +310,8 @@ test('read-only and binary tabs are never sent to the host to save', async () =>
   const h = host();
   await h.load(file('/ws/x.txt', v('x'), textContent('x', { encoding: null, readOnly: { kind: 'undecodable' } })));
   await h.load(file('/ws/x.bin', v('y'), { kind: 'binary' }));
-  await h.editor.save('/ws/x.txt', snap('x', 2));
-  await h.editor.save('/ws/x.bin', snap('', 2));
+  await h.editor.save('/ws/x.txt', h.snapshot('/ws/x.txt', 'x', 2));
+  await h.editor.save('/ws/x.bin', h.snapshot('/ws/x.bin', '', 2));
   assert.equal(h.saves.length, 0);
 });
 
@@ -319,33 +323,36 @@ test('closing an unsaved tab asks first: cancel keeps it, discard closes it, sav
   assert.equal(h.last().tabs.length, 1, 'a clean tab closes at once');
   assert.equal(h.last().active, '/ws/a.ts', 'the remaining tab becomes active');
 
-  h.editor.edited('/ws/a.ts', 2, 'lf');
+  h.editor.edited('/ws/a.ts', h.tab('/ws/a.ts').generation, { revision: 2, eol: 'lf' });
   h.editor.close('/ws/a.ts');
   assert.equal(h.last().closing, '/ws/a.ts');
-  await h.editor.resolveClose('cancel', snap('mine', 2));
+  const cancelling = h.editor.resolveClose('cancel', h.snapshot(h.last().closing ?? '', 'mine', 2));
+  assert.equal(h.saves.length, 0, 'cancelling must not send a save request');
+  await cancelling;
   assert.equal(h.last().closing, undefined);
   assert.equal(h.last().tabs.length, 1);
 
   h.editor.close('/ws/a.ts');
-  const failing = h.editor.resolveClose('save', snap('mine', 2));
+  const failing = h.editor.resolveClose('save', h.snapshot(h.last().closing ?? '', 'mine', 2));
   h.saved(0).resolve({ outcome: 'conflict', conflict: { kind: 'deleted' } });
   await failing;
   assert.equal(h.last().tabs.length, 1, 'a failed save keeps the tab and its buffer');
   assert.equal(h.last().closing, undefined);
 
   h.editor.close('/ws/a.ts');
-  const saving = h.editor.resolveClose('save', snap('mine', 2));
+  const saving = h.editor.resolveClose('save', h.snapshot(h.last().closing ?? '', 'mine', 2));
   h.saved(1).resolve({ outcome: 'saved', version: v('new') });
   await saving;
   assert.equal(h.last().tabs.length, 0);
   assert.equal(h.last().active, undefined);
 
   await h.load(file('/ws/b.ts'));
-  h.editor.edited('/ws/b.ts', 5, 'lf');
+  h.editor.edited('/ws/b.ts', h.tab('/ws/b.ts').generation, { revision: 5, eol: 'lf' });
   h.editor.close('/ws/b.ts');
-  await h.editor.resolveClose('discard', snap('mine', 5));
+  const discarding = h.editor.resolveClose('discard', h.snapshot(h.last().closing ?? '', 'mine', 5));
+  assert.equal(h.saves.length, 2, 'discarding must not send a save request');
+  await discarding;
   assert.equal(h.last().tabs.length, 0);
-  assert.equal(h.saves.length, 2, 'discarding does not save');
 });
 
 test('a binary tab can be reopened as read-only text in place', async () => {
@@ -423,7 +430,7 @@ test('the status bar names the encoding, line ending, disk version and whether t
     'CRLF（原文件混用行尾，保存时统一）',
     '磁盘版本 01234567 · 2.0 KB',
   ]);
-  h.editor.edited('/ws/a.ts', 2, 'crlf');
+  h.editor.edited('/ws/a.ts', h.tab('/ws/a.ts').generation, { revision: 2, eol: 'crlf' });
   assert.equal(statusItems(h.tab('/ws/a.ts'), 'TypeScript', 'typescript').at(-1), '未保存 · 依据磁盘版本 01234567');
   const outside = file('/ws/x', v('x'), textContent('a', { encoding: null, readOnly: { kind: 'undecodable' } }));
   outside.inWorkspace = null;
@@ -471,7 +478,7 @@ test('the tab strip names each file, marks the active and the unsaved ones and l
   const h = host();
   await h.load(file('/ws/src/a.ts'));
   await h.load(file('/ws/b.py'));
-  h.editor.edited('/ws/src/a.ts', 2, 'lf');
+  h.editor.edited('/ws/src/a.ts', h.tab('/ws/src/a.ts').generation, { revision: 2, eol: 'lf' });
   assert.deepEqual(tabsView(h.last()), [
     { key: '/ws/src/a.ts', name: 'a.ts', selected: false, dirty: true, mark: '', closeLabel: '关闭 a.ts' },
     { key: '/ws/b.py', name: 'b.py', selected: true, dirty: false, mark: '', closeLabel: '关闭 b.py' },
@@ -491,7 +498,7 @@ test('the file header says where the file is, how it was reached, what can be do
   assert.deepEqual(editable.status, statusItems(h.tab('/ws/a.ts'), 'TypeScript', 'typescript'));
   assert.equal(editable.problem, undefined);
 
-  h.editor.edited('/ws/a.ts', 2, 'crlf');
+  h.editor.edited('/ws/a.ts', h.tab('/ws/a.ts').generation, { revision: 2, eol: 'crlf' });
   assert.equal(headerView(h.tab('/ws/a.ts'), LANGUAGES).nextEol, 'lf');
 
   const outside = file('/elsewhere/x.txt', v('x'), textContent('x', { readOnly: { kind: 'outsideWorkspace' } }));
@@ -538,7 +545,9 @@ test('models are made for each new text tab or new content and released for clos
   ]);
   assert.deepEqual(modelPlan(h.last().tabs, existing, LANGUAGES), {
     dispose: ['/ws/gone.ts', '/ws/x.bin'],
-    create: [{ key: '/ws/b.py', generation: 1, text: 'b', eol: 'lf', language: 'plaintext' }],
+    create: [
+      { key: '/ws/b.py', generation: h.tab('/ws/b.py').generation, text: 'b', eol: 'lf', language: 'plaintext' },
+    ],
   });
   assert.deepEqual(modelPlan(h.last().tabs, new Map([['/ws/a.ts', 0]]), LANGUAGES).create[0], {
     key: '/ws/a.ts',
@@ -608,7 +617,7 @@ test('every refusal, file problem and read-only reason has its own message', () 
 test('a reload that cannot read the file, or finds the path now leads elsewhere, keeps the buffer and says why', async () => {
   const h = host();
   await h.load(file('/ws/a.ts', v('aaa'), textContent('a\n'), '/ws/link.ts'));
-  h.editor.edited('/ws/a.ts', 2, 'lf');
+  h.editor.edited('/ws/a.ts', h.tab('/ws/a.ts').generation, { revision: 2, eol: 'lf' });
 
   const elsewhere = h.editor.reload('/ws/a.ts');
   h.opened(1).resolve({ outcome: 'opened', file: file('/ws/b.ts', v('b')) });
@@ -630,8 +639,8 @@ test('a reload that cannot read the file, or finds the path now leads elsewhere,
 test('the status bar says when a save is in flight and when binary content is shown as text', async () => {
   const h = host();
   await h.load(file('/ws/a.ts'));
-  h.editor.edited('/ws/a.ts', 2, 'lf');
-  void h.editor.save('/ws/a.ts', snap('x', 2));
+  h.editor.edited('/ws/a.ts', h.tab('/ws/a.ts').generation, { revision: 2, eol: 'lf' });
+  void h.editor.save('/ws/a.ts', h.snapshot('/ws/a.ts', 'x', 2));
   assert.equal(statusItems(h.tab('/ws/a.ts'), 'TypeScript', 'typescript').at(-1), '保存中… · 依据磁盘版本 aaa');
   await h.load(file('/ws/x.bin', v('b'), textContent('\u0000', { encoding: null, readOnly: { kind: 'binary' } })));
   assert.deepEqual(statusItems(h.tab('/ws/x.bin'), '纯文本', 'plaintext').slice(1, 2), ['二进制内容（只读）']);
@@ -709,12 +718,16 @@ test('opening is never left in progress, whatever the outcome', async () => {
 test('a save that is not possible reports false, and a successful one says it was saved', async () => {
   const h = host();
   await h.load(file('/ws/r.txt', v('r'), textContent('r', { readOnly: { kind: 'outsideWorkspace' } })));
-  assert.equal(await h.editor.save('/ws/r.txt', snap('r', 2)), false);
-  assert.equal(await h.editor.save('/ws/unknown', snap('r', 2)), false);
+  assert.equal(await h.editor.save('/ws/r.txt', h.snapshot('/ws/r.txt', 'r', 2)), false);
+  assert.equal(await h.editor.save('/ws/unknown', h.snapshot('/ws/unknown', 'r', 2)), false);
   await h.load(file('/ws/a.ts'));
-  h.editor.edited('/ws/a.ts', 2, 'lf');
-  const saving = h.editor.save('/ws/a.ts', snap('a', 2));
-  assert.equal(await h.editor.save('/ws/a.ts', snap('a', 2)), false, 'a second save waits for the first');
+  h.editor.edited('/ws/a.ts', h.tab('/ws/a.ts').generation, { revision: 2, eol: 'lf' });
+  const saving = h.editor.save('/ws/a.ts', h.snapshot('/ws/a.ts', 'a', 2));
+  assert.equal(
+    await h.editor.save('/ws/a.ts', h.snapshot('/ws/a.ts', 'a', 2)),
+    false,
+    'a second save waits for the first',
+  );
   h.saved(0).resolve({ outcome: 'saved', version: v('ok', 1) });
   assert.equal(await saving, true);
   assert.equal(statusItems(h.tab('/ws/a.ts'), 'TypeScript', 'typescript').at(-1), '已保存 · 磁盘版本 ok · 1 B');
@@ -733,8 +746,8 @@ test('closing the active tab in the middle makes the next one active, closing an
 test('overwriting is only possible after a conflict that named the disk version', async () => {
   const h = host();
   await h.load(file('/ws/a.ts'));
-  h.editor.edited('/ws/a.ts', 2, 'lf');
-  await h.editor.overwrite('/ws/a.ts', snap('a', 2));
-  await h.editor.overwrite('/ws/unknown', snap('a', 2));
+  h.editor.edited('/ws/a.ts', h.tab('/ws/a.ts').generation, { revision: 2, eol: 'lf' });
+  await h.editor.overwrite('/ws/a.ts', h.snapshot('/ws/a.ts', 'a', 2));
+  await h.editor.overwrite('/ws/unknown', h.snapshot('/ws/unknown', 'a', 2));
   assert.equal(h.saves.length, 0);
 });
