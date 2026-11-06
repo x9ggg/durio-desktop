@@ -3,16 +3,15 @@
 ID: 59
 Type: task
 Status: ready-for-agent
-State: closed
-Resolution: completed
-Assignee: none
+State: open
+Assignee: Codex diagnose59_group_eperm（codex/p1-fix-59-group-eperm）
 Blocked by: 57
 Parent: 47
 Stage: P1
 GitHub: none
 GitHub last known: not-created
-Sync: pending（同步独立整合、重开后本地关闭及全部历史证据）
-Updated: 2026-11-06（协调者核对通过，重开后再次本地关闭）
+Sync: pending（保留此前关闭，追加继承进程收束门禁失败及本次重开调查）
+Updated: 2026-11-06（完整合并门禁出现未决 EPERM，重开调查）
 Implementation commits: a3c82d38, 63d9c8a5, 7164ee38；修复 8187b0ac；Gateway 与共享调用者修复 e1c985de；合并 c8280db7（并入 codex/p1-remaining 408f7630，含票 58 交叉修复）；记录见最后一个 docs 提交；剩余覆盖与阴性自检修复 cd2aa44
 
 父规格：[47：P1 创建并运行](47-p1-create-and-run.md)。沿用其已确认范围、领域契约、验证规则与授权边界；编号为本地编号。
@@ -206,3 +205,9 @@ fresh 独立 merger 将集成输入 `90a9c3a384994b7d04105b87a50bd74dc6dbf015` �
 撤销与停止、Gateway 真实消费入口、阴性自检及测试就绪条件已修复并独立整合。协调者核对本票五项验收继续成立，57 前置已完成。采用当前集成 c03d483e 及 59 整合 5f48b50f／8c9e81a0 的适用证据，原实际失败、64个归属点分类、未知 writer 首失败因果与组外 setsid 边界继续保留。正常完整 hook 769／0／18 ignored、真实入口定向与提交绑定的依据见 [最终夹具整合](../deliveries/59-revoke-and-stop-tree/checks/merge-fixture-readiness-20261106-1/RESULT.md)及[剩余归属整合](../deliveries/59-revoke-and-stop-tree/checks/merge-remaining-20261106-1/RESULT.md)。没有新增运行或重写旧判定。
 
 本次按既有授权设为 closed／completed 并清除认领。历史关闭、重开、首失败及无效运行保持原文。GitHub 待同步，阶段47／76仍由用户接受与关闭。
+
+## 继承进程收束门禁调查（2026-11-06，重开）
+
+68 的正常合并 hook 中，既有 `a_background_writer_that_ignores_the_stop_is_killed_after_the_grace_while_the_leader_is_held` 实际返回带 EPERM 的 Pending，预期 Collected forced=true。其余本轮 frontend326／Gateway48／fixture106／desktop769通过，supervisor29通过、1失败。前两轮同一147个Rust／Cargo输入和相同harness路径的该例均通过，当前原因未定；没有据此认定68的TS变更造成进程缺陷。保留 [首失败及来源绑定](../deliveries/p1-coordinator/merge-quality-20261106/README.md)。
+
+本票为这项必需门禁重新开放，保留刚完成的修复、独立整合与关闭记录。fresh implementer从676479fe准备有限受控诊断，优先区分退出期间查询竞态与权限拒绝来源；权限错误仍须保持未确认，不能直接吞掉或用重跑通过替代原因。新缺陷修复与相关门禁核对后再关闭。

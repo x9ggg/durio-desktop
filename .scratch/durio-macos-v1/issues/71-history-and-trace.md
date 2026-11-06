@@ -3,15 +3,16 @@
 ID: 71
 Type: task
 Status: ready-for-agent
-State: open
-Assignee: Codex fix71_usage_metrics（codex/p1-fix-71-usage-metrics）
+State: closed
+Resolution: completed
+Assignee: none
 Blocked by: 60, 70
 Parent: 47
 Stage: P1
 GitHub: none
 GitHub last known: not-created
-Sync: pending（同步原关闭记录、本次核对、重开状态及质量修复）
-Updated: 2026-11-06（质量修复本地完成，待独立整合核对，State 保持 open）
+Sync: pending（同步质量补修、独立整合及本地再次关闭）
+Updated: 2026-11-06（usageRows 补修独立整合核对通过，再次本地关闭）
 Implementation commits: e531f4b8, 468c1cfe, a15231df, 682feb94, d82f351a；记录见本票最后一个 docs 提交
 
 父规格：[47：P1 创建并运行](47-p1-create-and-run.md)。沿用其已确认范围、领域契约、验证规则与授权边界；编号为本地编号。
@@ -222,3 +223,9 @@ Codex implementer 在 `codex/p1-fix-71-usage-metrics`、基线 `ed7f19e0789afbab
 协调者明确放行后，第四轮正常提交 hook 使用 `RUST_TEST_THREADS=4`，完整 `pnpm check` PASS，随后生成 `d82f351a025c5dcdf669475b533b984f83dba382`。所有四轮暂存产品均只有 `runView.ts`，暂存树／代码提交树均为 `7d8be9d707f0ad0e0395c3e18d22f550115f144b`；源 Blob 为 `3108d9e28c248a28b056c859ebd93befc8df37a2`。`checks/pre-commit-code-threads-4/{input,result}.json` 与 `output.txt` 绑定完整提交、输入与原始输出，并核对先前 TS／指标／变异专项的源 SHA 全部相同，未重跑这些专项。主体结束已立即向协调者释放窗口。
 
 本次只新增 1 个私有来源文案 helper；产品 diff 为 `runView.ts` 11 增／4 删，测试、价格、协议及迁移未改（新增迁移 0）。第四轮通过不替代前三轮首失败或其单独修复；本工作树没有夹具修复。完整 hook 后自有 PPID=1／cwd 范围孤儿审计为 0，未发送信号（`checks/orphans-after-fullhook.json`）。未推送、未合并主线、未写 GitHub。
+
+## Closeout record（2026-11-06，质量补修后再次本地关闭）
+
+来源48a5fe95、代码d82f351a的usageSource提取通过真实视图行为、覆盖指标及变异核对；usageRows／usageSource CRAP为8／3。fresh merger以正常合并aa4fad01整合，完整hook通过，提交tree与检查输入绑定，当前归档候选676479febb2c741e254f22417c06ad1bcbb8ab00。复用仍适用的324项前端、10个工具变异与2个手工变异证据，原真实Trace／迟到usage／未知值及原生观察仍按原范围成立。60、70前置均已关闭，整票验收与指标要求已核对。详见 [独立串行整合](../deliveries/p1-coordinator/merge-quality-20261106/README.md)。
+
+本地closed／completed并清除认领。原writer、端口、嵌套libtest首失败，TDD偏差及所有旧记录保留。后续68门禁的继承supervisor EPERM单独归59调查，71本轮产品与检查没有被该未提交分支覆盖。47／76继续由用户接受与关闭，GitHub待同步。
