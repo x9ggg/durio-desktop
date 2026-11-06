@@ -404,6 +404,78 @@ const stale = report({
   ],
 });
 
+test('requirement plan rows follow the current confirmation judgment and its invalidation reasons', () => {
+  const confirmed = judgment({
+    itemKey: 'requirement',
+    kind: 'requirement',
+    basis: '用户确认：tried the requested behavior',
+    evidence: 'confirmation-12345678',
+  });
+  const waiting = judgment({
+    itemKey: 'requirement',
+    kind: 'requirement',
+    conclusion: 'unverified',
+    basis: '待需求审阅或用户验收：命令 exit 0 与测试通过都不证明需求已覆盖',
+    evidence: null,
+  });
+  const changed = {
+    ...waiting,
+    basis: '用户确认已不适用于当前对象，需要重新验收',
+    stale: ['需求已变：当前需求来源与确认时不同', '相关输入已变：文件 src/a.js'],
+  };
+  for (const [current, conclusion, facts, notes] of [
+    [confirmed, '通过', '用户确认 confirma', []],
+    [waiting, '未验证', '', []],
+    [
+      changed,
+      '未验证',
+      '',
+      ['证据已失效：需求已变：当前需求来源与确认时不同', '证据已失效：相关输入已变：文件 src/a.js'],
+    ],
+  ] as const) {
+    const shown = view({
+      report: report({
+        conclusion: current.conclusion,
+        gaps: current.conclusion === 'passed' ? [] : ['requirement'],
+        items: [judgment(), current],
+      }),
+      latest: [
+        evidence({
+          execution: { kind: 'exited', exitCode: 0, signal: null },
+          result: { ...evidence().result, conclusion: 'passed', outcome: { kind: 'passed', counts: null } },
+        }),
+      ],
+    });
+    const cell = itemRows(shown)[0]!.evidence;
+    assert.equal(cell.conclusion, conclusion, 'the requirement plan row must show the current confirmation judgment');
+    assert.equal(cell.tone, current.conclusion === 'passed' ? 'ok' : 'active');
+    assert.equal(cell.outcome, current.basis, 'show the host basis, including the actual confirmation note');
+    assert.equal(cell.facts, facts, 'a confirmation is identified separately from a command ToolCall');
+    assert.deepEqual(cell.notes, notes, 'preserve each current invalidation reason');
+    const reportRow = reportView(shown).rows.find((row) => row.key === 'requirement')!;
+    assert.equal(cell.conclusion, reportRow.conclusion);
+    assert.equal(cell.outcome, reportRow.basis);
+    assert.deepEqual(cell.notes, reportRow.stale);
+  }
+});
+
+test('requirement plan rows without a current judgment do not infer confirmation from a passing command', () => {
+  const passed = evidence({
+    execution: { kind: 'exited', exitCode: 0, signal: null },
+    result: { ...evidence().result, conclusion: 'passed', outcome: { kind: 'passed', counts: null } },
+  });
+  for (const current of [null, report({ items: [judgment()] })]) {
+    const rows = itemRows(view({ report: current, latest: [passed] }));
+    assert.equal(rows[0]!.evidence.conclusion, '未验证');
+    assert.match(rows[0]!.evidence.outcome, /需要需求审阅或用户验收；exit 0 不证明需求覆盖/);
+    assert.equal(rows[0]!.evidence.facts, '');
+    assert.deepEqual(rows[0]!.evidence.notes, []);
+    assert.equal(rows[1]!.evidence.conclusion, '通过');
+    assert.equal(rows[1]!.evidence.outcome, '通过：只有退出码作依据');
+    assert.match(rows[1]!.evidence.facts, /退出码 0 · 计划 v2 · Run run-abcd · ToolCall tc-12345/);
+  }
+});
+
 test('the report is its own verdict, separate from Run end and acceptance, and only a full pass reads as done', () => {
   assert.match(REPORT_NOTE, /Run 结束/);
   assert.match(REPORT_NOTE, /改动接受/);

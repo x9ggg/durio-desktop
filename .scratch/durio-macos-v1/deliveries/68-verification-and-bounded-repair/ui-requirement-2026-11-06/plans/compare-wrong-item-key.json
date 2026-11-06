@@ -1,0 +1,10 @@
+{
+  "baseline": ".scratch/durio-macos-v1/deliveries/68-verification-and-bounded-repair/ui-requirement-2026-11-06/checks/green-current-requirement/receipt.json",
+  "mutant": ".scratch/durio-macos-v1/deliveries/68-verification-and-bounded-repair/ui-requirement-2026-11-06/checks/mutant-wrong-item-key/receipt.json",
+  "changedInputs": [
+    "apps/desktop/src/verificationView.ts"
+  ],
+  "failureContains": [
+    "show the host basis, including the actual confirmation note"
+  ]
+}

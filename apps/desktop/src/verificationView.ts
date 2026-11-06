@@ -99,7 +99,10 @@ export function itemRows(view: VerificationView | null): ItemRow[] {
       selection: selected ? `${selected.selected ? '选入' : '未选'}：${selected.reason}` : '',
       sources: item.sources.map(sourceText),
       adjustment: adjustmentText(item),
-      evidence: item.kind === 'requirement' ? REQUIREMENT : evidenceCell(evidence),
+      evidence:
+        item.kind === 'requirement'
+          ? requirementCell(view.report?.items.find((j) => j.itemKey === item.key))
+          : evidenceCell(evidence),
     };
   });
 }
@@ -134,6 +137,18 @@ const REQUIREMENT: EvidenceCell = {
   facts: '',
   notes: [],
 };
+
+function requirementCell(judgment: ItemJudgment | undefined): EvidenceCell {
+  if (!judgment) return REQUIREMENT;
+  const row = judgmentRow(judgment);
+  return {
+    conclusion: row.conclusion,
+    tone: row.tone,
+    outcome: row.basis,
+    facts: judgment.evidence ? `用户确认 ${head(judgment.evidence)}` : '',
+    notes: [...row.stale, row.held].filter(Boolean),
+  };
+}
 
 function evidenceCell(evidence: CheckEvidence | undefined): EvidenceCell {
   if (!evidence) return { conclusion: '未验证', tone: 'muted', outcome: '还没有检查证据', facts: '', notes: [] };

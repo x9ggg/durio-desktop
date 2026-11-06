@@ -1,0 +1,10 @@
+{
+  "baseline": ".scratch/durio-macos-v1/deliveries/68-verification-and-bounded-repair/ui-requirement-2026-11-06/checks/green-current-requirement/receipt.json",
+  "mutant": ".scratch/durio-macos-v1/deliveries/68-verification-and-bounded-repair/ui-requirement-2026-11-06/checks/mutant-fixed-unverified/receipt.json",
+  "changedInputs": [
+    "apps/desktop/src/verificationView.ts"
+  ],
+  "failureContains": [
+    "the requirement plan row must show the current confirmation judgment"
+  ]
+}

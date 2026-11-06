@@ -1,0 +1,42 @@
+[
+  {
+    "name": "fixed-unverified",
+    "source": "apps/desktop/src/verificationView.ts",
+    "before": "? requirementCell(view.report?.items.find((j) => j.itemKey === item.key))",
+    "after": "? REQUIREMENT",
+    "originalSha256": "591d704b22ff67ec27509f6e994832540ae801ea83b06280e9deb0e209be2fec",
+    "mutantSha256": "e9165836f890f7f198a3243a3b6dde56155ee1c07416a5b2900b38544366f731",
+    "restoredSha256": "591d704b22ff67ec27509f6e994832540ae801ea83b06280e9deb0e209be2fec",
+    "comparison": ".scratch/durio-macos-v1/deliveries/68-verification-and-bounded-repair/ui-requirement-2026-11-06/checks/compare-fixed-unverified.json"
+  },
+  {
+    "name": "wrong-item-key",
+    "source": "apps/desktop/src/verificationView.ts",
+    "before": "view.report?.items.find((j) => j.itemKey === item.key)",
+    "after": "view.report?.items.find((j) => j.itemKey !== item.key)",
+    "originalSha256": "591d704b22ff67ec27509f6e994832540ae801ea83b06280e9deb0e209be2fec",
+    "mutantSha256": "906e5c204c9ce57ab8f3adc259a323f7748b60b8bc381591cd5a54b140c95f34",
+    "restoredSha256": "591d704b22ff67ec27509f6e994832540ae801ea83b06280e9deb0e209be2fec",
+    "comparison": ".scratch/durio-macos-v1/deliveries/68-verification-and-bounded-repair/ui-requirement-2026-11-06/checks/compare-wrong-item-key.json"
+  },
+  {
+    "name": "dropped-invalidation",
+    "source": "apps/desktop/src/verificationView.ts",
+    "before": "notes: [...row.stale, row.held].filter(Boolean)",
+    "after": "notes: []",
+    "originalSha256": "591d704b22ff67ec27509f6e994832540ae801ea83b06280e9deb0e209be2fec",
+    "mutantSha256": "48c99ebb38330bc28e595626881467deed4cda8ccabd5bf342e42430758b21ca",
+    "restoredSha256": "591d704b22ff67ec27509f6e994832540ae801ea83b06280e9deb0e209be2fec",
+    "comparison": ".scratch/durio-macos-v1/deliveries/68-verification-and-bounded-repair/ui-requirement-2026-11-06/checks/compare-dropped-invalidation.json"
+  },
+  {
+    "name": "confirmation-as-tool-call",
+    "source": "apps/desktop/src/verificationView.ts",
+    "before": "facts: judgment.evidence ? `用户确认 ${head(judgment.evidence)}` : ''",
+    "after": "facts: judgment.evidence ? `ToolCall ${head(judgment.evidence)}` : ''",
+    "originalSha256": "591d704b22ff67ec27509f6e994832540ae801ea83b06280e9deb0e209be2fec",
+    "mutantSha256": "01496e76adeb71f9153cec11676e88a5856f3a02dfd39b4e5081f8ae67b7d2ca",
+    "restoredSha256": "591d704b22ff67ec27509f6e994832540ae801ea83b06280e9deb0e209be2fec",
+    "comparison": ".scratch/durio-macos-v1/deliveries/68-verification-and-bounded-repair/ui-requirement-2026-11-06/checks/compare-confirmation-as-tool-call.json"
+  }
+]

@@ -1,0 +1,10 @@
+{
+  "baseline": ".scratch/durio-macos-v1/deliveries/68-verification-and-bounded-repair/ui-requirement-2026-11-06/checks/green-current-requirement/receipt.json",
+  "mutant": ".scratch/durio-macos-v1/deliveries/68-verification-and-bounded-repair/ui-requirement-2026-11-06/checks/mutant-confirmation-as-tool-call/receipt.json",
+  "changedInputs": [
+    "apps/desktop/src/verificationView.ts"
+  ],
+  "failureContains": [
+    "a confirmation is identified separately from a command ToolCall"
+  ]
+}

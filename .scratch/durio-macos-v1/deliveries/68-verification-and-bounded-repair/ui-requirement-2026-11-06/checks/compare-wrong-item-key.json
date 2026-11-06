@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "verdict": "KILLED",
+  "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+  "baseline": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-fix-68-requirement-view/Durio-desktop/.scratch/durio-macos-v1/deliveries/68-verification-and-bounded-repair/ui-requirement-2026-11-06/checks/green-current-requirement/receipt.json",
+    "sha256": "fb9ca84a96a10c0e657e959f1ddea0b474f19083ecfa5247a844f45df0cd3d9b"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-fix-68-requirement-view/Durio-desktop/.scratch/durio-macos-v1/deliveries/68-verification-and-bounded-repair/ui-requirement-2026-11-06/checks/mutant-wrong-item-key/receipt.json",
+    "sha256": "6934fee23eeb724816a5396d7b3c8b0cfd98712e0b5e3dc7504030d97d697ec3"
+  },
+  "actualChanges": [
+    "apps/desktop/src/verificationView.ts"
+  ],
+  "failureContains": [
+    "show the host basis, including the actual confirmation note"
+  ],
+  "killedBy": [
+    "requirement plan rows follow the current confirmation judgment and its invalidation reasons"
+  ]
+}
