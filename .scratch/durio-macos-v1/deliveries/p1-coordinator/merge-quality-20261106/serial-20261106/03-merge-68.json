@@ -1,0 +1,14 @@
+{
+  "argv": [
+    "git",
+    "merge",
+    "--no-ff",
+    "--no-commit",
+    "102462425bb5a16972be3392e39bd3f862a2ea3f"
+  ],
+  "exitCode": 0,
+  "recordedAt": "2026-11-06T07:29:05.950022+00:00",
+  "head": "aa4fad01f47d9637fcc7341ca9e649e036e37de3",
+  "mergeHead": "102462425bb5a16972be3392e39bd3f862a2ea3f",
+  "conflicts": []
+}

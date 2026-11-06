@@ -1,0 +1,144 @@
+{
+  "recordedAt": "2026-11-06T07:35:56.735685+00:00",
+  "firstActualFailurePhase": "03-commit-68",
+  "failureTarget": "a_background_writer_that_ignores_the_stop_is_killed_after_the_grace_while_the_leader_is_held",
+  "assertionLocation": "crates/supervisor/tests/supervisor.rs:434",
+  "actual": "Pending { running: [], detail: \"无法查看进程组成员：Operation not permitted (os error 1)\" }",
+  "expected": "Collected { forced: true }",
+  "rustInputCount": 147,
+  "rustInputsIdenticalAcrossThreeHooks": true,
+  "currentBinarySha256": "7200f1f4098dbeb02ec4478d82e0c8036d5f6cf4a5665500f5026fdcfa5488e8",
+  "phases": {
+    "01-commit-integration": {
+      "commitExitCode": 0,
+      "headAfter": "2a2a33cd796f7d91cff89de99b277db109187d7b",
+      "sourceInputsUnchanged": true,
+      "sourceCount": 256,
+      "sourceTree": "f26385be368776f976b43db494e48315b3867dd6",
+      "nodePasses": [
+        "324",
+        "48",
+        "106"
+      ],
+      "rustResults": [
+        "ok. 769 passed; 0 failed; 18 ignored; 0 measured; 0 filtered out; finished in 124.55s",
+        "ok. 33 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.15s",
+        "ok. 3 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.03s",
+        "ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s",
+        "ok. 0 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+        "ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s",
+        "ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s",
+        "ok. 13 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.22s",
+        "ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.33s",
+        "ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s",
+        "ok. 3 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 2.00s",
+        "ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.03s",
+        "ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+        "ok. 11 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.24s",
+        "ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+        "ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+        "ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.37s",
+        "ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.08s",
+        "ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+        "ok. 30 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.76s",
+        "ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+        "ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+        "ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s"
+      ],
+      "stderrSha256": "0f8a3c41787607e1aa26df82a2f6201551cbd2182bebb243516256d5256e5ad8",
+      "supervisorBinaryPath": "target/debug/deps/supervisor-ba33248e8406d49e",
+      "affectedTestLines": [
+        "test a_background_writer_that_ignores_the_stop_is_killed_after_the_grace_while_the_leader_is_held ... ok"
+      ],
+      "rustCompilingLines": [
+        "   Compiling durio-platform v0.1.0 (/Users/nineofour/.codex/worktrees/durio-p1-fix-50-child-report/Durio-desktop/crates/platform)",
+        "   Compiling durio-supervisor v0.1.0 (/Users/nineofour/.codex/worktrees/durio-p1-fix-50-child-report/Durio-desktop/crates/supervisor)",
+        "   Compiling durio-desktop v0.1.0 (/Users/nineofour/.codex/worktrees/durio-p1-fix-50-child-report/Durio-desktop/apps/desktop/src-tauri)"
+      ]
+    },
+    "02-commit-71": {
+      "commitExitCode": 0,
+      "headAfter": "aa4fad01f47d9637fcc7341ca9e649e036e37de3",
+      "sourceInputsUnchanged": true,
+      "sourceCount": 256,
+      "sourceTree": "1246a20fc749a19b7bd61b8b8b618d820c3da7a1",
+      "nodePasses": [
+        "324",
+        "48",
+        "106"
+      ],
+      "rustResults": [
+        "ok. 769 passed; 0 failed; 18 ignored; 0 measured; 0 filtered out; finished in 122.94s",
+        "ok. 33 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.10s",
+        "ok. 3 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.03s",
+        "ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s",
+        "ok. 0 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+        "ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s",
+        "ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s",
+        "ok. 13 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.23s",
+        "ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.33s",
+        "ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s",
+        "ok. 3 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 2.00s",
+        "ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.02s",
+        "ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+        "ok. 11 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.25s",
+        "ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+        "ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+        "ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.90s",
+        "ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.08s",
+        "ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+        "ok. 30 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.75s",
+        "ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+        "ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+        "ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s"
+      ],
+      "stderrSha256": "2310de920ce9a14ff5327c17e8a58c83b1f996e7d588fd148bca0f41545ba4dc",
+      "supervisorBinaryPath": "target/debug/deps/supervisor-ba33248e8406d49e",
+      "affectedTestLines": [
+        "test a_background_writer_that_ignores_the_stop_is_killed_after_the_grace_while_the_leader_is_held ... ok"
+      ],
+      "rustCompilingLines": []
+    },
+    "03-commit-68": {
+      "commitExitCode": 1,
+      "headAfter": "aa4fad01f47d9637fcc7341ca9e649e036e37de3",
+      "sourceInputsUnchanged": true,
+      "sourceCount": 256,
+      "sourceTree": "2089bb6ed276644dfbeec50afbda7f7569332c6e",
+      "nodePasses": [
+        "326",
+        "48",
+        "106"
+      ],
+      "rustResults": [
+        "ok. 769 passed; 0 failed; 18 ignored; 0 measured; 0 filtered out; finished in 125.85s",
+        "ok. 33 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.10s",
+        "ok. 3 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.03s",
+        "ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s",
+        "ok. 0 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+        "ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s",
+        "ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s",
+        "ok. 13 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.23s",
+        "ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.32s",
+        "ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s",
+        "ok. 3 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 2.01s",
+        "ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.03s",
+        "ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+        "ok. 11 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.24s",
+        "ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+        "ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+        "ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.41s",
+        "ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.08s",
+        "ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+        "FAILED. 29 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.55s"
+      ],
+      "stderrSha256": "7d286e70a4ec76240737cfd6cf4238c7c86c192295002a2480ff6122d5aba190",
+      "supervisorBinaryPath": "target/debug/deps/supervisor-ba33248e8406d49e",
+      "affectedTestLines": [
+        "test a_background_writer_that_ignores_the_stop_is_killed_after_the_grace_while_the_leader_is_held ... FAILED"
+      ],
+      "rustCompilingLines": []
+    }
+  },
+  "conclusion": "Actual fullhook failure retained; EPERM origin remains unknown. Earlier passes are separate evidence. No Rust/fixture modification, targeted/full retry or signal was performed. Integration remains unchanged; 68 merge is prepared and uncommitted."
+}
