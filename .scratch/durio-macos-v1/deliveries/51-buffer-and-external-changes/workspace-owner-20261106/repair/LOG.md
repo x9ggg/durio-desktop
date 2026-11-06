@@ -34,3 +34,5 @@
 - 17包级clean实际2992文件/105.5MiB；完整workspace no-run原源编译47.77s PASS。由Cargo JSON唯一选择workspace_roots实际binary，SHA不同于污染原件且其自身/所有现有platform rlib均不含synthetic HOME，绑定已保留。先运行此完整feature实际binary的精确账户对照。
 - 17实际binary证据首计划被runner拒绝input escapes root：外部共享target executable不能作为本树inputs，没有测试执行。保留计划，改为本树Cargo artifact绑定JSON作为input，并单独在执行前后核对实际外部binary SHA；不伪称runner直接哈希了外部文件。
 - 17完整workspace实际变体账户对照精确1/1 PASS，binary前后SHA一致、所有现有platform rlib均无fake-home；已满足协调者“同full feature、先实际验证再hook”的条件。启动第三次正常git commit/full hook，保留前两FAIL，不改产品/依赖逻辑、不跳步骤。
+- 16第三正常hook完整PASS，代码commit `0ac2dbd645e5f958e030666a19ed5a14617d460f`；Node353/48/106，Rust923 PASS/0 FAIL/25ignored。18审计checked staged tree==commit tree、六份源的工作区/commit/冻结SHA一致；full账户对照及真实frontend/CoreStore用例PASS，正常binary原件已gzip固定。ps/lsof指定target无进程/handle，已向root明确释放Rust；后续不读写target、不跑Rust。
+- 补齐RESULT/QUALITY、原始hook3、最终source/树/资源审计和计划拒绝分类；归档文档采用正常git commit，不跳hook，产品源/配置/依赖无任何新变化。最终归档SHA与clean状态以本轮Git结果交给协调者；不自关票、不改README/SYNC、主线或远端。
