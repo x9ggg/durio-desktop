@@ -12,3 +12,6 @@
 - contracts-coverage PASS：58通过/3既有helper ignored，包含 Review、Restore、重启与真实受限Pi批次入口；新产品/测试源码前后hash稳定。覆盖报告归档 coverage-lcov.info；crapper 触及函数 batch_changes=6.0（100%）、selected=5.0（95%），本轮触及函数均<10；dryer 0.8 无重复。指标单独写本轮 metrics 根，没有覆盖旧 .metrics。
 - 定向常规文件副本变异：移除读取guard、取反guard、还原Restore panic三个点均由同一参数范围/环境/基线和归属诊断证据比较 KILLED；无超时/信号/强停。恢复副本后5/5 PASS，实际产品源码hash未变。
 - 收尾差异核对：既有633份72交付文件逐字节不变（含事故、无效/首次失败、final-merge首RED）；Gateway/store recovery/迁移/协议/README/SYNC均与接手HEAD原字节一致，新迁移0，75=v33与72=v34不动。
+- 正常产品提交593148ee4e3ad4715edf36e6ed3f459da1c35937，完整pnpm check PASS：desktop Rust752通过/18 ignored，其余workspace零失败。pre-commit-1原始输出与hook-result核对暂存树/提交树、源码hash一致，无虚假coauthor。
+- hook后仅补本票RESULT/issue72与证据归档，产品源码不变；既有633份记录再次逐字节不变，PPID1+完整本树路径审计空，无信号。确认本轮副本源码已恢复、工具已自然结束，删除仅本轮自建的可再生6MB常规文件副本与临时metrics根，raw diff/receipts/LCOV/edn已保留。
+- 最后受维护票72文档格式与检查PASS；handoff-state记录产品SHA/源码hash/63共享变更/未决项。后续记录提交正常hook只检查文档，原始输出保存在本树target/t72-review-records-hook.txt；由新merger最终核对FF，72仍open，73前置不解除。

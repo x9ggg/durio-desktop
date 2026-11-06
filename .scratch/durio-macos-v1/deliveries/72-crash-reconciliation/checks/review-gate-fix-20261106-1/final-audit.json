@@ -1,0 +1,16 @@
+{
+  "preservedRecords": 633,
+  "changedPriorRecords": [],
+  "codeCommit": "593148ee4e3ad4715edf36e6ed3f459da1c35937",
+  "productChangesAfterCommit": [],
+  "orphanMatches": 0,
+  "manualSignals": [],
+  "removedOwnRegenerablePaths": [
+    "/Users/nineofour/.codex/worktrees/durio-p1-t72/Durio-desktop/target/review-gate-manual-copy",
+    "/Users/nineofour/.codex/worktrees/durio-p1-t72/Durio-desktop/.scratch/durio-macos-v1/deliveries/72-crash-reconciliation/checks/review-gate-fix-20261106-1/metrics"
+  ],
+  "evidenceStillArchived": true,
+  "state": "open",
+  "releaseChoice": "A/B pending user decision",
+  "newMigrations": 0
+}

@@ -1,0 +1,16 @@
+{
+  "headBefore": "5ef5c92b9802b97982c8fe62f16dc4f696ced638",
+  "stagedTree": "9174980b2212fbb0823b92549a374acd1a95eadb",
+  "sourceHashes": {
+    "apps/desktop/src-tauri/src/review.rs": "7e7dd2ae1adccdb5a66111d1c808f29cd3e009039081b4c8b7fd2dc74f144b25",
+    "apps/desktop/src-tauri/src/restore.rs": "cf9939f0f46b56f1af8d9f49d44f0dac1e128854c6af80926a56e3c91d521241",
+    "apps/desktop/src-tauri/src/run_manager/tests/recovery.rs": "15f077cc04acb51d4d0c511aed0b9be809b9e804854ccbd183e85c7978966c7a"
+  },
+  "unstagedProduct": [],
+  "command": [
+    "git",
+    "commit",
+    "--file",
+    "target/t72-review-gate-message.txt"
+  ]
+}
