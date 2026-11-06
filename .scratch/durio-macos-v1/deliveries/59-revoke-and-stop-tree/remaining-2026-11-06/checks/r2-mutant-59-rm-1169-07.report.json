@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "verdict": "INVALID",
+  "reason": "mutant run is COMPILE_ERROR, not a test assertion failure",
+  "baseline": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-fix-59-remaining/Durio-desktop/.scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/remaining-2026-11-06/checks/r2-baseline-approve/receipt.json",
+    "sha256": "e262ed3a04497a01e0800e8524cdd4c3eb4083e5072ebfd55bdbb2cf0aa3606b"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-fix-59-remaining/Durio-desktop/.scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/remaining-2026-11-06/checks/r2-mutant-59-rm-1169-07/receipt.json",
+    "sha256": "da880fc4eac126410ac4a24b1fd5150c0d0349747416debb16050ff2e11dc36e"
+  },
+  "actualChanges": [
+    "apps/desktop/src-tauri/src/run_manager.rs"
+  ],
+  "failureContains": [
+    "no captured target panic"
+  ],
+  "killedBy": []
+}

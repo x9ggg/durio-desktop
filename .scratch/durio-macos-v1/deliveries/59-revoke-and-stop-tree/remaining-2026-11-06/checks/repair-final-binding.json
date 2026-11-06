@@ -1,0 +1,17 @@
+{
+  "crates/platform/src/group.rs": {
+    "repairCommit": "8187b0ac",
+    "sameAsRepairFinal": true,
+    "sha256": "afea3acac6918465635d68b0e8d51eff1c3c1e47abbf6c7a50a336d4eafdff1d"
+  },
+  "crates/platform/src/lib.rs": {
+    "repairCommit": "8187b0ac",
+    "sameAsRepairFinal": true,
+    "sha256": "d2079bdefd99a48ac8f3ce639a12dac2bd02b9f6d3700cd02736d133d39b12ae"
+  },
+  "crates/platform/src/macos.rs": {
+    "repairCommit": "8187b0ac",
+    "sameAsRepairFinal": true,
+    "sha256": "083e543467306adcb864124845533472045a767daab8e74e51c11d51ac992a8f"
+  }
+}

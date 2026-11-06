@@ -1,0 +1,11 @@
+--- apps/desktop/src-tauri/src/run_manager.rs
++++ apps/desktop/src-tauri/src/run_manager.rs
+@@ -1248,7 +1248,7 @@
+                 .ok_or("规则不存在或已删除")?;
+             let source = AccessSource::Rule {
+                 rule_id,
+-                rule_version: 0,
++                rule_version: 1,
+             };
+             self.revoke_source(&mut tools, source_key(&source));
+             workspace_id

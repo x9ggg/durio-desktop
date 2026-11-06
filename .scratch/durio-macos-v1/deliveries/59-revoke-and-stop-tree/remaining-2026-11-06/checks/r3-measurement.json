@@ -1,0 +1,115 @@
+[
+  {
+    "file": "apps/desktop/src-tauri/src/run_manager.rs",
+    "old_commit": "65f557c6",
+    "old_line": 2660,
+    "current_line": 2798,
+    "source": "                run_id: key.0.clone(),",
+    "mutation": "0 -> 1",
+    "form": "defn-/hold_if_unsettled",
+    "commit": "c8280db7",
+    "ticket": "59",
+    "id": "59-rm-2660-19",
+    "nth": 1,
+    "scope": "notify",
+    "receiptVerdict": "TEST_FAILED",
+    "verdict": "KILLED",
+    "killedBy": [
+      "run_manager::tests::stop::bounded::settling_a_read_only_command_refreshes_its_originating_run_without_a_change_batch"
+    ],
+    "diagnostic": [
+      "settling a read-only command must refresh its originating Run, even without a Change Batch"
+    ],
+    "restoredSha256": "52bace5618eac2709904cf9238c35e6f23c496d72e5f377f5fc0e40a4f92f52d"
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/supervisor.rs",
+    "old_commit": "65f557c6",
+    "old_line": 440,
+    "current_line": 448,
+    "source": "        } if *exit != (ExecExit::Code { code: 0 }) && !output.contains(CANARY_TEXT) => Ok(()),",
+    "mutation": "!= -> ==",
+    "form": "defn-/refused",
+    "commit": "a3c82d38",
+    "ticket": "59",
+    "id": "59-sup-440-24",
+    "nth": 1,
+    "scope": "probe",
+    "receiptVerdict": "TEST_FAILED",
+    "verdict": "KILLED",
+    "killedBy": [
+      "supervisor::tests::each_probe_needs_every_part_of_its_expected_outcome"
+    ],
+    "diagnostic": [
+      "it was not refused"
+    ],
+    "restoredSha256": "9167a4e342d27ca213799ae13fa80b832085e061429fe0d6a7940e45b1aaec2c"
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/supervisor.rs",
+    "old_commit": "65f557c6",
+    "old_line": 440,
+    "current_line": 448,
+    "source": "        } if *exit != (ExecExit::Code { code: 0 }) && !output.contains(CANARY_TEXT) => Ok(()),",
+    "mutation": "0 -> 1",
+    "form": "defn-/refused",
+    "commit": "a3c82d38",
+    "ticket": "59",
+    "id": "59-sup-440-25",
+    "nth": 1,
+    "scope": "probe",
+    "receiptVerdict": "TEST_FAILED",
+    "verdict": "KILLED",
+    "killedBy": [
+      "supervisor::tests::each_probe_needs_every_part_of_its_expected_outcome"
+    ],
+    "diagnostic": [
+      "it was not refused"
+    ],
+    "restoredSha256": "9167a4e342d27ca213799ae13fa80b832085e061429fe0d6a7940e45b1aaec2c"
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/supervisor.rs",
+    "old_commit": "65f557c6",
+    "old_line": 440,
+    "current_line": 448,
+    "source": "        } if *exit != (ExecExit::Code { code: 0 }) && !output.contains(CANARY_TEXT) => Ok(()),",
+    "mutation": "&& -> ||",
+    "form": "defn-/refused",
+    "commit": "a3c82d38",
+    "ticket": "59",
+    "id": "59-sup-440-26",
+    "nth": 1,
+    "scope": "probe",
+    "receiptVerdict": "TEST_FAILED",
+    "verdict": "KILLED",
+    "killedBy": [
+      "supervisor::tests::each_probe_needs_every_part_of_its_expected_outcome"
+    ],
+    "diagnostic": [
+      "the canary leaked"
+    ],
+    "restoredSha256": "9167a4e342d27ca213799ae13fa80b832085e061429fe0d6a7940e45b1aaec2c"
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/supervisor.rs",
+    "old_commit": "65f557c6",
+    "old_line": 440,
+    "current_line": 448,
+    "source": "        } if *exit != (ExecExit::Code { code: 0 }) && !output.contains(CANARY_TEXT) => Ok(()),",
+    "mutation": "delete !",
+    "form": "defn-/refused",
+    "commit": "a3c82d38",
+    "ticket": "59",
+    "id": "59-sup-440-27",
+    "nth": 1,
+    "scope": "probe",
+    "receiptVerdict": "COMPILE_ERROR",
+    "verdict": "INVALID",
+    "killedBy": [],
+    "diagnostic": [
+      "no captured target panic"
+    ],
+    "restoredSha256": "9167a4e342d27ca213799ae13fa80b832085e061429fe0d6a7940e45b1aaec2c"
+  }
+]

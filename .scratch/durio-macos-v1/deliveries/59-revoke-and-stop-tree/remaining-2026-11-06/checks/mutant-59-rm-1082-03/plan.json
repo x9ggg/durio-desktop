@@ -1,0 +1,33 @@
+{
+  "argv": [
+    "cargo",
+    "test",
+    "-p",
+    "durio-desktop",
+    "--",
+    "run_manager::tests::stop::bounded::a_stopped_run_preserves_its_late_result_and_leaves_another_run_untouched",
+    "run_manager::tests::stop::bounded::a_nonanswering_supervisor_is_closed_after_the_stop_grace",
+    "run_manager::tests::stop::a_provider_that_never_confirms_the_stop_is_ended_by_the_host_after_its_grace",
+    "--test-threads=4",
+    "--color",
+    "never"
+  ],
+  "parser": "cargo",
+  "phase": "mutant",
+  "inputs": [
+    "apps/desktop/src-tauri/src",
+    "crates",
+    "packages/gateway/src",
+    "scripts/fake-upstream",
+    "Cargo.toml",
+    "Cargo.lock",
+    "pnpm-lock.yaml"
+  ],
+  "expectedTests": [
+    "run_manager::tests::stop::bounded::a_stopped_run_preserves_its_late_result_and_leaves_another_run_untouched",
+    "run_manager::tests::stop::bounded::a_nonanswering_supervisor_is_closed_after_the_stop_grace",
+    "run_manager::tests::stop::a_provider_that_never_confirms_the_stop_is_ended_by_the_host_after_its_grace"
+  ],
+  "timeoutMs": 480000,
+  "environment": "macOS arm64；固定Node/Pi、合成凭证；RUST_TEST_THREADS=4；协议夹具无fork/忽略TERM，实际sleep只自然退出；本树共享target串行"
+}

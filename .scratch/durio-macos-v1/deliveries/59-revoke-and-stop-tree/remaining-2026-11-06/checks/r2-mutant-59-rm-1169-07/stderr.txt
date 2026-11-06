@@ -1,0 +1,9 @@
+   Compiling durio-desktop v0.1.0 (/Users/nineofour/.codex/worktrees/durio-p1-fix-59-remaining/Durio-desktop/apps/desktop/src-tauri)
+error[E0609]: no field `run_id` on type `store::approvals::Decided`
+    --> apps/desktop/src-tauri/src/run_manager.rs:1235:33
+     |
+1235 |         self.changed(&decided.0.run_id);
+     |                                 ^^^^^^ unknown field
+
+For more information about this error, try `rustc --explain E0609`.
+error: could not compile `durio-desktop` (bin "durio-desktop" test) due to 1 previous error

@@ -1,0 +1,11 @@
+--- apps/desktop/src-tauri/src/run_manager.rs
++++ apps/desktop/src-tauri/src/run_manager.rs
+@@ -2795,7 +2795,7 @@
+     ) {
+         if let Some((group, ProcessCollection::Pending { running, .. })) = process {
+             let pending = Unsettled {
+-                run_id: key.0.clone(),
++                run_id: key.1.clone(),
+                 tool_call_id: ready.tool_call_id.clone(),
+                 group,
+                 forced: !running.is_empty(),

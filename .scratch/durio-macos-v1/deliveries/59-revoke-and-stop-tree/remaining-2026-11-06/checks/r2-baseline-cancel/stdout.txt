@@ -1,0 +1,6 @@
+
+running 1 test
+test supervisor::tests::abandoning_a_handshake_ends_only_the_owned_finite_supervisor ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 773 filtered out; finished in 4.05s
+
