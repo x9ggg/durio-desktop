@@ -4,7 +4,7 @@ ID: 72
 Type: task
 Status: ready-for-agent
 State: open
-Assignee: Claude Code 本地会话（2026-11-06 起由 P1 剩余票协调者派发 implementer 子 agent；分支 codex/p1-72-crash-reconciliation，自集成分支 codex/p1-remaining 认领提交起）
+Assignee: Codex（2026-11-06 fresh implementer，接续原分支与既有合并；原实施记录保留在正文）
 Blocked by: 66, 71
 Parent: 47
 Stage: P1
@@ -12,7 +12,7 @@ GitHub: none
 GitHub last known: not-created
 Sync: pending（仅本地发布；恢复后按真实映射同步正文、父子及阻塞关系）
 Updated: 2026-11-06（重复重启契约续修，解除入口仍待用户裁定，待独立整合核对）
-Implementation commits: bc170bf2, 133309bc；原实施记录 f8ecb20c；续做纯文档／证据 e6d48b95（无新产品实现）
+Implementation commits: bc170bf2, 133309bc；原实施记录 f8ecb20c；续做纯文档／证据 e6d48b95；重复重启修复与既有合并 b6386e56
 
 父规格：[47：P1 创建并运行](47-p1-create-and-run.md)。沿用其已确认范围、领域契约、验证规则与授权边界；编号为本地编号。
 
@@ -148,3 +148,7 @@ Implementation commits: bc170bf2, 133309bc；原实施记录 f8ecb20c；续做�
 证据与全部动作日志见 [restart-fix-20261106-1](../deliveries/72-crash-reconciliation/checks/restart-fix-20261106-1/LOG.md)。指标与正常提交 hook 结果在同目录归档。合并注意：本树未改 Gateway；协调者正在独立修复 child.wait／monitor 顺序与 EPERM。62 曾得到 `(OnTerminate, Unconfirmed(PermissionDenied))`、旧断言期待 `AfterKill`；以本树正常 hook 的实际结果为准，失败保留，不反复试到偶然通过。后续整合须采用其已验证观察入口并保留 72 帧排空与退避。
 
 边界：全程仅本树与临时合成测试区；没有 GUI、真实默认应用数据、真实凭证／模型、Keychain、签名、TCC、远端、推送或主线操作。旧原生实验事故及其未知影响仍按原记录保留，不由本轮合成测试追认或消除。
+
+本轮正常提交 hook 已 **PASS**，产品合并提交 `b6386e56f03243a4c5382fe4c3a5fb1e450ef8c8`（父提交 `0842293`、`8810cc9`）。完整 `pnpm check` 包含协议、格式、受维护文档、类型、Clippy、前端／脚本与 Rust；桌面 Rust 733 PASS／18 ignored，其余 workspace 检查通过，真实钥匙串测试保持 ignored。原始输出 `checks/restart-fix-20261106-1/pre-commit-2.txt`，摘要／源码与输出 hash 在 `hook-result.json`；首次 Clippy 失败在 `pre-commit-1.txt`，测试读锁词法块修正后通过。正常 Pi 工具循环与所有恢复正反例也在完整检查中通过。
+
+本轮未命中已知 Gateway EPERM 分歧，不宣称修复它；后续整合仍须吸收已验证观察入口。提交后本票范围的 PPID=1 命令／cwd 审计为空，无清理信号：`orphan-audit-after-hook.json`。最后仅归档检查输出与本段记录，产品源码不再改变，沿用上述确定性检查，不重复全量。

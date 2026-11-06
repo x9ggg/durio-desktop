@@ -39,3 +39,9 @@
 - 仅临时测试区、合成凭证与假上游；无 GUI、默认应用数据、真实模型／凭证、Keychain、签名、TCC、远端、推送或主线操作。历史原生事故及未知影响保持原记录。
 
 正常提交 hook 首次在新增空组测试的 `await_holding_lock` lint 停止，尚未到 Rust 行为测试；已把显式 drop 改为词法块释放，不改变产品实现或断言。`pre-commit-1.txt` 原样保留。
+
+## 正常提交与最终状态
+
+产品合并提交 `b6386e56f03243a4c5382fe4c3a5fb1e450ef8c8`，两父保持 `084229309cff95746755e0ede323e79fe64674ef` 与 `8810cc9bb2a304d3d4acfd815a26a357221e28e9`，原合并已完成。正常 hook 的完整 `pnpm check` **PASS**；桌面 Rust 733 PASS／18 ignored，workspace 其余套件通过，真实登录钥匙串测试仍 ignored。真实 Pi 正常工具循环、本轮所有恢复正反例与合成迁移 fork 入口均在完整检查中通过。原始输出 `pre-commit-2.txt`，输出／源码 hash 与摘要 `hook-result.json`。
+
+本次未命中 Gateway EPERM 差异，不追认为修复了它。提交后同范围孤儿审计仍为空，未发清理信号：`orphan-audit-after-hook.json`。此后仅补证据与票据记录，产品源码不变；正常文档提交日志保留在本树 `target/restart-fix-final-record-commit.txt`。不推送、不操作集成分支或主线；A/B 与票 72 的 open 状态保持。

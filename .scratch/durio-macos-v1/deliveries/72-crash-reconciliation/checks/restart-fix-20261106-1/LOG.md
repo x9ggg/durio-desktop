@@ -24,3 +24,5 @@
 - 检查真实钥匙串测试有 #[ignore] 与单独授权守卫，默认 pnpm check 不运行它；没有设置授权变量或读取凭证。正常hook已安装 .githooks，不跳过。
 - 产品源未变，touch 两处本轮产品文件，仅令共享缓存重新按当前根目录源构建，防止上一次隔离变异的产物掩盖最终检查。准备暂存原merge、全部本轮修复及证据，经正常 git commit hook；原始输出保存。
 - 正常 git commit hook 第一次：protocol/format/docs/typecheck 通过，clippy 在新增空组正例的显式drop读锁处判 await_holding_lock，未运行Rust行为测试、未提交。只把同一读锁与断言收进词法块，实际释放点保持在await前；未用allow或跳过hook，产品代码与CRAP/dryer/变异输入未变。按相关测试变化重新运行正常hook，原输出保留 pre-commit-1.txt。
+- 正常第二次 commit hook 完整 pnpm check PASS，merge commit `b6386e56f03243a4c5382fe4c3a5fb1e450ef8c8`；桌面733 PASS/18 ignored，其余workspace通过，真实钥匙串测试ignored；Gateway EPERM本次未命中，不声称修复。原始输出与hash归档；提交后审计无本票PPID=1遗留，未发信号。
+- 仅归档完整hook输出与最终记录，更新本票实现提交和真实当前执行者；产品源码不变，复用已通过检查。最后正常文档提交的原始输出写本树可再生 target/restart-fix-final-record-commit.txt，避免记录提交本身的输出再引入未提交文件。
