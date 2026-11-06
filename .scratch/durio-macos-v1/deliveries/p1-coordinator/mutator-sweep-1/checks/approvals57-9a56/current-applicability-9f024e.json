@@ -1,0 +1,15 @@
+{
+  "sourcePin": "9a7e15f98c96efae1587924073c0e9f8237fe60c",
+  "currentIntegration": "9f024e590b7b6310234ce749dafff1309396dda1",
+  "nonArchiveChanged": [
+    "apps/desktop/src-tauri/src/buffers/frontend-owner.fixture.ts",
+    "apps/desktop/src-tauri/src/buffers/tests.rs",
+    "apps/desktop/src/bufferView.test.ts",
+    "apps/desktop/src/editorView.test.ts",
+    "apps/desktop/src/editorView.ts",
+    "apps/desktop/src/turnContextView.test.ts"
+  ],
+  "allProductionRustProtocolGatewayAndFakeUnchanged": true,
+  "applicability": "exact approval measurement targets use no editor UI or frontend-owner Buffers test; current source behavior remains applicable, not a claim of full current product testing",
+  "currentToolLabel": "apps/desktop/src/runView.ts:330-331 maps Running to 执行中"
+}

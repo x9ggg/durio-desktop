@@ -1,0 +1,55 @@
+{
+  "name": "baseline",
+  "receipt_sha256": "47d03f04723d0d2057449b5fbe48930335e4ff765e1c58edcada6ab7fc0581f1",
+  "receipt_verdict": "PASS",
+  "measurement_decision": "PASS",
+  "startedAt": "2026-11-06T17:14:42.876Z",
+  "finishedAt": "2026-11-06T17:14:46.077Z",
+  "real_git_head": "721ae547d43d4a3b73355fa5969adfce592d52a5",
+  "tests": {
+    "run_manager::tests::approvals::when_the_provider_stops_waiting_the_approval_goes_stale_and_a_late_approval_runs_nothing": "passed"
+  },
+  "checks": {
+    "artifacts_match": true,
+    "fixed_real_git_head": true,
+    "exact_frozen_plan": true,
+    "same_argv_inputs_env_scope": true,
+    "one_exact_target": true,
+    "inputs_stable": true,
+    "normal_process": true,
+    "single_target_captured_proof": true,
+    "all_new_resource_fields": true,
+    "persistent_tool_facts_saved": true,
+    "dispatch_count_saved": true,
+    "positive_collected_and_exit_observations": true,
+    "zero_dispatch_independent_facts": true,
+    "no_invalid_or_wait_timeout": true,
+    "command_complete_no_extra_recovery": true,
+    "passing_positive_baseline_or_restore": true
+  },
+  "dispatched_tool_count": 0,
+  "fixture_proof": [
+    "measurement_approval_fixture_complete: after_fx_shutdown=true all_runs_terminal=true no_inflight_attempts=true no_terminals=true commands_allowlisted=true tool_states_observed=true dispatched_tool_count=0 all_dispatched_collected_unforced=true registered_supervisors_not_live=true supervisor_wait_signal_count=0 supervisor_exits=[] no_dispatch_snapshot=Some(true) provider_cancel_seen=Some(true) scenario=ProviderStopped facts=[\"run=01a1b1db-0996-776a-936c-8461d6f531aa status=Completed tools=[ToolCallView { id: \\\"01a1b1db-0a10-76bd-8583-62bbfd603d38\\\", seq: 1, provider_call_id: \\\"call_synthetic_outside-timeout|fc_synthetic_1\\\", model_call_id: \\\"call_synthetic_outside-timeout\\\", tool: \\\"bash\\\", command: \\\"cat ../durio-outside/secret.txt; echo wrote >> ../durio-outside/written.log; echo ran >> durio-ran.log\\\", workspace_root: \\\"/private/tmp/d15-key84e7j/.tmpaVg2kM/ws\\\", executor: \\\"executionSupervisor\\\", supervisor_pid: None, grant: None, access: [], proposed_by: \\\"01a1b1db-09fa-74c4-ae6d-fe1cbd5c4603\\\", result_request_id: Some(\\\"01a1b1db-0e0e-77e2-9009-a985d724cedb\\\"), state: NotStarted { detail: \\\"Provider 已请求停止，命令未执行\\\" }, stop_requested: true, host_stop: None, process_leader: None, collection: None, user_release: None, requested_at: 1793985284624, ended_at: Some(1793985285627), output_bytes: None }] approvals=[ApprovalView { id: \\\"01a1b1db-0a11-766e-b111-bc2e48655306\\\", run_id: \\\"01a1b1db-0996-776a-936c-8461d6f531aa\\\", tool_call_id: \\\"01a1b1db-0a10-76bd-8583-62bbfd603d38\\\", command: \\\"cat ../durio-outside/secret.txt; echo wrote >> ../durio-outside/written.log; echo ran >> durio-ran.log\\\", resources: [ApprovalResource { requested: \\\"../durio-outside\\\", resolved: \\\"/private/tmp/d15-key84e7j/.tmpaVg2kM/durio-outside\\\", action: Write }], purpose: \\\"Read the synthetic secret and append to the log next to the workspace.\\\", rule_version: 0, requested_at: 1793985284625, expires_at: 1793985287625, state: Stale { ended_at: 1793985285627, detail: \\\"Provider 已请求停止，命令未执行\\\" } }] gap=None\"] registered_before=[] registered_after=[] extra_pid_cleanup=false"
+  ],
+  "persistent_snapshots": [
+    "measurement_approval_persistent_snapshot: run=01a1b1db-0996-776a-936c-8461d6f531aa status=Completed tools=[ToolCallView { id: \"01a1b1db-0a10-76bd-8583-62bbfd603d38\", seq: 1, provider_call_id: \"call_synthetic_outside-timeout|fc_synthetic_1\", model_call_id: \"call_synthetic_outside-timeout\", tool: \"bash\", command: \"cat ../durio-outside/secret.txt; echo wrote >> ../durio-outside/written.log; echo ran >> durio-ran.log\", workspace_root: \"/private/tmp/d15-key84e7j/.tmpaVg2kM/ws\", executor: \"executionSupervisor\", supervisor_pid: None, grant: None, access: [], proposed_by: \"01a1b1db-09fa-74c4-ae6d-fe1cbd5c4603\", result_request_id: Some(\"01a1b1db-0e0e-77e2-9009-a985d724cedb\"), state: NotStarted { detail: \"Provider 已请求停止，命令未执行\" }, stop_requested: true, host_stop: None, process_leader: None, collection: None, user_release: None, requested_at: 1793985284624, ended_at: Some(1793985285627), output_bytes: None }] approvals=[ApprovalView { id: \"01a1b1db-0a11-766e-b111-bc2e48655306\", run_id: \"01a1b1db-0996-776a-936c-8461d6f531aa\", tool_call_id: \"01a1b1db-0a10-76bd-8583-62bbfd603d38\", command: \"cat ../durio-outside/secret.txt; echo wrote >> ../durio-outside/written.log; echo ran >> durio-ran.log\", resources: [ApprovalResource { requested: \"../durio-outside\", resolved: \"/private/tmp/d15-key84e7j/.tmpaVg2kM/durio-outside\", action: Write }], purpose: \"Read the synthetic secret and append to the log next to the workspace.\", rule_version: 0, requested_at: 1793985284625, expires_at: 1793985287625, state: Stale { ended_at: 1793985285627, detail: \"Provider 已请求停止，命令未执行\" } }] gap=None"
+  ],
+  "supervisor_observations": [],
+  "outer_events": [
+    {
+      "measurement14": "command_started",
+      "pid": 69664,
+      "cwd": "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutation-workers/approvals57-9a56",
+      "limit_seconds": 900
+    },
+    {
+      "measurement14": "command_complete",
+      "exit_code": 0,
+      "signals_sent": 0,
+      "elapsed_seconds": 3.0517960420111194
+    }
+  ],
+  "report_sha256": null,
+  "compare_verdict": null,
+  "killedBy": null
+}

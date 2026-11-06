@@ -1,0 +1,35 @@
+{"measurement14": "command_started", "pid": 47084, "cwd": "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutation-workers/approvals57-9a56", "limit_seconds": 900}
+
+running 1 test
+test run_manager::tests::approvals::measurement_an_approval_expiry_record_failure_stops_its_own_run_without_dispatch ... FAILED
+
+successes:
+
+successes:
+
+failures:
+
+---- run_manager::tests::approvals::measurement_an_approval_expiry_record_failure_stops_its_own_run_without_dispatch stdout ----
+[durio] gateway status: Connected { gateway_instance_id: "01a1b1e4-44c4-75d6-886c-6bb0031be901", pid: 47674, protocol_version: 11, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 47673 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway 进程组 47674 收束：OnTerminate
+measurement_approval_persistent_snapshot: run=01a1b1e4-4969-7365-adc6-89eb95fb80fa status=Failed { stage: Model, detail: "This operation was aborted" } tools=[ToolCallView { id: "01a1b1e4-49cf-7021-bdb2-88deaa97191a", seq: 1, provider_call_id: "call_synthetic_outside-write|fc_synthetic_1", model_call_id: "call_synthetic_outside-write", tool: "bash", command: "cat ../durio-outside/secret.txt; echo wrote >> ../durio-outside/written.log; echo ran >> durio-ran.log", workspace_root: "/private/tmp/d15-key84e7j/.tmpWve2D3/ws", executor: "executionSupervisor", supervisor_pid: None, grant: None, access: [], proposed_by: "01a1b1e4-49bf-732d-81e0-1c82e50e496c", result_request_id: None, state: Running, stop_requested: false, host_stop: None, process_leader: None, collection: None, user_release: None, requested_at: 1793985890767, ended_at: None, output_bytes: None }] approvals=[ApprovalView { id: "01a1b1e4-49d0-768f-a0f6-cad9608f9068", run_id: "01a1b1e4-4969-7365-adc6-89eb95fb80fa", tool_call_id: "01a1b1e4-49cf-7021-bdb2-88deaa97191a", command: "cat ../durio-outside/secret.txt; echo wrote >> ../durio-outside/written.log; echo ran >> durio-ran.log", resources: [ApprovalResource { requested: "../durio-outside", resolved: "/private/tmp/d15-key84e7j/.tmpWve2D3/durio-outside", action: Write }], purpose: "Read the synthetic secret and append to the log next to the workspace.", rule_version: 0, requested_at: 1793985890768, expires_at: 1793985891168, state: Pending }] gap=Some("审批超时没能记下：SYNTHETIC_APPROVAL_EXPIRY_RECORD_FAILURE")
+measurement_approval_source_frames: RunEvent { run_id: "01a1b1e4-4969-7365-adc6-89eb95fb80fa", seq: 1, event: Started }
+RunEvent { run_id: "01a1b1e4-4969-7365-adc6-89eb95fb80fa", seq: 2, event: ToolExecRequested { call_id: "call_synthetic_outside-write|fc_synthetic_1", model_call_id: "call_synthetic_outside-write", command: "cat ../durio-outside/secret.txt; echo wrote >> ../durio-outside/written.log; echo ran >> durio-ran.log", access: [RequestedAccess { path: "../durio-outside", action: Write }], purpose: "Read the synthetic secret and append to the log next to the workspace." } }
+RunEvent { run_id: "01a1b1e4-4969-7365-adc6-89eb95fb80fa", seq: 3, event: ToolExecCancelled { call_id: "call_synthetic_outside-write|fc_synthetic_1" } }
+RunEvent { run_id: "01a1b1e4-4969-7365-adc6-89eb95fb80fa", seq: 4, event: Finished { outcome: Failed { stage: Model, detail: "This operation was aborted", partial_text: "" } } }
+measurement_approval_before_shutdown_tool_states: [("01a1b1e4-49cf-7021-bdb2-88deaa97191a", "Running")]
+measurement_approval_fixture_complete: after_fx_shutdown=true all_runs_terminal=true no_inflight_attempts=true no_terminals=true commands_allowlisted=true tool_states_observed=true dispatched_tool_count=0 all_dispatched_collected_unforced=true registered_supervisors_not_live=true supervisor_wait_signal_count=0 supervisor_exits=[] no_dispatch_snapshot=Some(true) provider_cancel_seen=Some(true) scenario=ExpiryRecordFailure facts=["run=01a1b1e4-4969-7365-adc6-89eb95fb80fa status=Failed { stage: Model, detail: \"This operation was aborted\" } tools=[ToolCallView { id: \"01a1b1e4-49cf-7021-bdb2-88deaa97191a\", seq: 1, provider_call_id: \"call_synthetic_outside-write|fc_synthetic_1\", model_call_id: \"call_synthetic_outside-write\", tool: \"bash\", command: \"cat ../durio-outside/secret.txt; echo wrote >> ../durio-outside/written.log; echo ran >> durio-ran.log\", workspace_root: \"/private/tmp/d15-key84e7j/.tmpWve2D3/ws\", executor: \"executionSupervisor\", supervisor_pid: None, grant: None, access: [], proposed_by: \"01a1b1e4-49bf-732d-81e0-1c82e50e496c\", result_request_id: None, state: Running, stop_requested: false, host_stop: None, process_leader: None, collection: None, user_release: None, requested_at: 1793985890767, ended_at: None, output_bytes: None }] approvals=[ApprovalView { id: \"01a1b1e4-49d0-768f-a0f6-cad9608f9068\", run_id: \"01a1b1e4-4969-7365-adc6-89eb95fb80fa\", tool_call_id: \"01a1b1e4-49cf-7021-bdb2-88deaa97191a\", command: \"cat ../durio-outside/secret.txt; echo wrote >> ../durio-outside/written.log; echo ran >> durio-ran.log\", resources: [ApprovalResource { requested: \"../durio-outside\", resolved: \"/private/tmp/d15-key84e7j/.tmpWve2D3/durio-outside\", action: Write }], purpose: \"Read the synthetic secret and append to the log next to the workspace.\", rule_version: 0, requested_at: 1793985890768, expires_at: 1793985891168, state: Pending }] gap=Some(\"审批超时没能记下：SYNTHETIC_APPROVAL_EXPIRY_RECORD_FAILURE\")"] registered_before=[] registered_after=[] extra_pid_cleanup=false
+
+thread 'run_manager::tests::approvals::measurement_an_approval_expiry_record_failure_stops_its_own_run_without_dispatch' (588008035) panicked at apps/desktop/src-tauri/src/run_manager/tests/approvals.rs:529:5:
+approval expiry recording failure records the ToolCall as not started
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    run_manager::tests::approvals::measurement_an_approval_expiry_record_failure_stops_its_own_run_without_dispatch
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 812 filtered out; finished in 1.97s
+
+{"measurement14": "command_complete", "exit_code": 101, "signals_sent": 0, "elapsed_seconds": 2.415255833999254}
