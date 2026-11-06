@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "verdict": "KILLED",
+  "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+  "baseline": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-fix-51-workspace-owner/Durio-desktop/.scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/workspace-owner-20261106/repair/checks/manual-owner-1/baseline/receipt.json",
+    "sha256": "af5b0d8d39056b8b6cc0b6df41bc022755628983425902e33c2bd96a3182a8d7"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-fix-51-workspace-owner/Durio-desktop/.scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/workspace-owner-20261106/repair/checks/manual-owner-1/decision-selection/receipt.json",
+    "sha256": "bd20618870624d28bdaf76cf1dd1aac6a110f7f8c41b9e103398183e76a9f527"
+  },
+  "actualChanges": [
+    ".scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/workspace-owner-20261106/repair/checks/manual-owner-1/source/editorView.ts"
+  ],
+  "failureContains": [
+    "an obsolete decision must not save or attach its id"
+  ],
+  "killedBy": [
+    "a send decision answered after changing Workspace neither saves old files nor sends into the new selection"
+  ]
+}

@@ -1,0 +1,34 @@
+{
+  "verdict": "PASS",
+  "generatedAt": "2026-11-06T17:04:31.990031+00:00",
+  "integrationSourceHead": "6c57712f00d85c6a5511920d9d30f32230c7ef32",
+  "productCodeCommit": "0ac2dbd645e5f958e030666a19ed5a14617d460f",
+  "productCountByPreCommitRule": 266,
+  "productManifestSha256": "f6fb6a118425c9fc1ef81153e1147016ffd2183a5438172adf225f4d633092ca",
+  "productDefinition": "scripts/agent-checks/pre-commit.mjs affectsProductChecks, with mode/Git blob/SHA256 for each actual worktree file",
+  "currentCheckInputFilesMatched": 214,
+  "sourceChangeFilesMatched": 552,
+  "trackedChangesAfterSourceFF": [
+    ".scratch/durio-macos-v1/README.md",
+    ".scratch/durio-macos-v1/SYNC.md"
+  ],
+  "allOtherTrackedSourceAndArchiveBytesUnchanged": true,
+  "parent47Sha256": "30f281b1bbdc715968c1c439879cf7b6e97aa7ef0daae547941f8da3a758f564",
+  "acceptanceRows": 18,
+  "integration73Sha256": "18bcc88857b996d922b99ceff33a6fa25da3fd82c6115bb9adfa051b4d6bd52e",
+  "integration73OriginalUnchanged": true,
+  "sourceHead": "6c57712f00d85c6a5511920d9d30f32230c7ef32",
+  "sourceStatus": "",
+  "sourceBranch": "codex/p1-fix-51-workspace-owner",
+  "hooksPath": ".githooks",
+  "checkControlSha256": {
+    ".githooks/pre-commit": "8b504c663ac10df70420d2669e07a2b0dd2aca45f45b705e40d607fddead703d",
+    "scripts/agent-checks/pre-commit.mjs": "3f831d8a3558b1230a0ce462a928d12cf0ac42aa9d909b1c3b0cb00be3a3d798",
+    "scripts/agent-checks/documents.mjs": "356b3cf50895dd98506bb33cf57c16cbf92621eba5e0e6f18a4ba241f48bc8ac",
+    ".prettierrc.json": "3fe5097c99332a687b34277b7e330b7cadd8de8bce1ce99281822f340adb4f3d",
+    "package.json": "d41a84169dddd5843322fc85e1893de521bdc6dde6a2cf5fad2f91b696d5f3b6",
+    "pnpm-lock.yaml": "2a2d0ad9a0437af284a29e38c4162da8a8ee675237872f2dea49a2870da1b7e1",
+    "apps/desktop/sidecars/node/bin/node": "533bd644c5ae0e0ea3a80e433aad16b817447ccba1e1eea701875eac80cb75d4"
+  },
+  "limits": "No target/default application data/cache access and no Rust/full/native execution. Existing full hook applies to unchanged product, configuration and dependency bytes."
+}

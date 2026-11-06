@@ -1,0 +1,69 @@
+{
+  "rawSha256": {
+    "started.json": "3a4cdd9dc7733fe1e0604ca49bee3cbd6dbf4d580c571b9080c9fdfaf20d46db",
+    "result.json": "ad57ed7ab490a6187528602e6d1551d338c55837421f6178ba2a4afbeacbefea",
+    "stdout.txt": "8ea2c6d93bafd597f919161dfc8100b99a50c06f3b3989c2dac5a93099f38137",
+    "stderr.txt": "b998e618c24ec7dda63177640fa0d4e732118ca5f50076fda52a70e560f26a48"
+  },
+  "result": {
+    "argv": [
+      "git",
+      "commit",
+      "--file",
+      "/Users/nineofour/.codex/worktrees/durio-p1-fix-51-workspace-owner/Durio-desktop/.scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/workspace-owner-20261106/repair/commit-message.txt"
+    ],
+    "startedAt": "2026-11-06T16:39:26.757772+00:00",
+    "headBefore": "44e162b285f8879ac50d7baf04ca60cf0b362cf1",
+    "stagedTree": "e608a7f62997c91fda4e986d3d6df7383b3ff5c1",
+    "selectedEnvironment": {
+      "CARGO_TARGET_DIR": "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/target",
+      "CARGO_INCREMENTAL": "0",
+      "CARGO_BUILD_JOBS": "2",
+      "RUST_TEST_THREADS": "4"
+    },
+    "node": "v26.13.0",
+    "hook": ".githooks",
+    "cacheCorrection": "root explicitly authorized durio-platform-only clean after dry-run; exact actual full-workspace feature binary now passes HOME comparison with before/after SHA binding; all current platform rlibs lack synthetic HOME literal",
+    "pid": 70608,
+    "finishedAt": "2026-11-06T16:43:54.521448+00:00",
+    "exitCode": 0,
+    "headAfter": "0ac2dbd645e5f958e030666a19ed5a14617d460f"
+  },
+  "sourceFinalBlobsEqualRawBytes": true,
+  "stagedTreeEqualsCodeCommit": true,
+  "sixSourceSha256": {
+    "apps/desktop/src/editorView.ts": "7b300222e6d2d338bd84bd68e3a8361d1e955a7cda6b57461a6eaaf361941e9c",
+    "apps/desktop/src/bufferView.test.ts": "1fe8258f954d36b7f580781429bf116546baeef1462227bfa9e01a29ed3babaa",
+    "apps/desktop/src/editorView.test.ts": "01693b4148dddef7aeadbf3fa6a6a9192ca35ff8a7f2db16dc2be1ac8e40be63",
+    "apps/desktop/src/turnContextView.test.ts": "abe18947bf3c508c7ffad319440268e0c7b4bff9bfc6b461194695bf9c69e5d7",
+    "apps/desktop/src-tauri/src/buffers/tests.rs": "85f5b72e6cea879bcc49d63bcb1c860a01e0bbd46528ae5e9c295e1ae5b54111",
+    "apps/desktop/src-tauri/src/buffers/frontend-owner.fixture.ts": "4521b23b0af054bc2f501e3787d4b33b69ba79bab185c24e4a818ffd7ca33213"
+  },
+  "node": [
+    353,
+    48,
+    106
+  ],
+  "rustPassedFailedIgnored": [
+    923,
+    0,
+    25
+  ],
+  "hookOutcome": {
+    "status": "PASS",
+    "documents": {
+      "status": "SKIP",
+      "checked": [],
+      "failed": [],
+      "excluded": [
+        ".scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/workspace-owner-20261106/repair/INTEGRATION-73.md",
+        ".scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/workspace-owner-20261106/repair/LOG.md",
+        ".scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/workspace-owner-20261106/repair/QUALITY.md",
+        ".scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/workspace-owner-20261106/repair/RESULT.md"
+      ]
+    },
+    "checks": "pnpm check",
+    "exitCode": 0
+  },
+  "hashesJsonNote": "handoff pointer typo confirmed by coordinator; source has no hashes.json; these hashes are independently generated merger evidence, not a rewritten source receipt"
+}

@@ -1,0 +1,40 @@
+{
+  "baseTrackedEntries": 20329,
+  "sourceTrackedEntries": 20876,
+  "baseProductEntries": 265,
+  "sourceProductEntries": 266,
+  "changedCount": 552,
+  "changeStatuses": {
+    "A": 547,
+    "M": 5
+  },
+  "productChanges": [
+    "apps/desktop/src-tauri/src/buffers/frontend-owner.fixture.ts",
+    "apps/desktop/src-tauri/src/buffers/tests.rs",
+    "apps/desktop/src/bufferView.test.ts",
+    "apps/desktop/src/editorView.test.ts",
+    "apps/desktop/src/editorView.ts",
+    "apps/desktop/src/turnContextView.test.ts"
+  ],
+  "deletedBaseEntries": [],
+  "unchangedBaseEntriesExceptDeclaredProducts": 20324,
+  "allExistingArchivesPreserved": true,
+  "allOtherExistingProductsAndConfigurationPreserved": true,
+  "parent47ByteIdentical": true,
+  "parent47Sha256": "30f281b1bbdc715968c1c439879cf7b6e97aa7ef0daae547941f8da3a758f564",
+  "finalArchiveCommitPaths": [
+    ".scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/workspace-owner-20261106/repair/LOG.md",
+    ".scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/workspace-owner-20261106/repair/QUALITY.md",
+    ".scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/workspace-owner-20261106/repair/RESULT.md",
+    ".scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/workspace-owner-20261106/repair/checks/16-normal-code-hook-3/result.json",
+    ".scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/workspace-owner-20261106/repair/checks/16-normal-code-hook-3/started.json",
+    ".scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/workspace-owner-20261106/repair/checks/16-normal-code-hook-3/stderr.txt",
+    ".scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/workspace-owner-20261106/repair/checks/16-normal-code-hook-3/stdout.txt",
+    ".scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/workspace-owner-20261106/repair/checks/17-actual-workspace-account-plan-rejected.json",
+    ".scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/workspace-owner-20261106/repair/checks/18-final-audit/normal-workspace-roots.gz",
+    ".scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/workspace-owner-20261106/repair/checks/18-final-audit/result.json",
+    ".scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/workspace-owner-20261106/repair/checks/18-final-audit/rust-window-release.json",
+    ".scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/workspace-owner-20261106/repair/checks/18-final-audit/target-handles.stderr.txt",
+    ".scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/workspace-owner-20261106/repair/checks/18-final-audit/target-handles.stdout.txt"
+  ]
+}

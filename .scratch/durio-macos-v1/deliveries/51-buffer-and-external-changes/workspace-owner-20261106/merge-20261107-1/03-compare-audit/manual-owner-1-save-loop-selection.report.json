@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "verdict": "KILLED",
+  "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+  "baseline": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-fix-51-workspace-owner/Durio-desktop/.scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/workspace-owner-20261106/repair/checks/manual-owner-1/baseline/receipt.json",
+    "sha256": "af5b0d8d39056b8b6cc0b6df41bc022755628983425902e33c2bd96a3182a8d7"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-fix-51-workspace-owner/Durio-desktop/.scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/workspace-owner-20261106/repair/checks/manual-owner-1/save-loop-selection/receipt.json",
+    "sha256": "882abc0995247a498808750b37907eee69352d0e219a5b2205386fdee8e00d7f"
+  },
+  "actualChanges": [
+    ".scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/workspace-owner-20261106/repair/checks/manual-owner-1/source/editorView.ts"
+  ],
+  "failureContains": [
+    "a decision from an old selection must not begin saving another buffer"
+  ],
+  "killedBy": [
+    "changing Workspace during a host-gate save stops before saving another buffer or answering the old request"
+  ]
+}

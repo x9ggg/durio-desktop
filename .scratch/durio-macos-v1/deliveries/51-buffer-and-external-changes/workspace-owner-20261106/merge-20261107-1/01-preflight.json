@@ -1,0 +1,19 @@
+{
+  "integration": {
+    "head": "44e162b285f8879ac50d7baf04ca60cf0b362cf1",
+    "branch": "codex/p1-remaining",
+    "status": ""
+  },
+  "source": {
+    "head": "6c57712f00d85c6a5511920d9d30f32230c7ef32",
+    "branch": "codex/p1-fix-51-workspace-owner",
+    "status": ""
+  },
+  "createdAt": "2026-11-06T16:55:38.031765+00:00",
+  "mergerBranch": "codex/merge-51-workspace-owner-20261107",
+  "sourceFinal": "6c57712f00d85c6a5511920d9d30f32230c7ef32",
+  "base": "44e162b285f8879ac50d7baf04ca60cf0b362cf1",
+  "sourceCode": "0ac2dbd645e5f958e030666a19ed5a14617d460f",
+  "finalLocalRawDirectory": "/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/durio-merge51-owner-final-20261107-y11mmmxn",
+  "limits": "No cargo/rustfmt/full/native/target/default data-cache/credentials/Keychain/TCC/signing; source tree stays read-only; no push/main/GitHub."
+}

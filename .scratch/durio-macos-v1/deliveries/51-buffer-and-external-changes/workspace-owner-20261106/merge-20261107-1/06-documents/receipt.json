@@ -1,0 +1,64 @@
+{
+  "schemaVersion": 1,
+  "root": "/Users/nineofour/.codex/worktrees/durio-p1-remaining/Durio-desktop",
+  "git": {
+    "head": "6c57712f00d85c6a5511920d9d30f32230c7ef32",
+    "branch": "codex/merge-51-workspace-owner-20261107"
+  },
+  "node": "v26.8.2",
+  "omittedEnvironment": [
+    "NODE_TEST_CONTEXT"
+  ],
+  "startedAt": "2026-11-06T17:04:26.161Z",
+  "finishedAt": "2026-11-06T17:04:26.650Z",
+  "plan": {
+    "argv": [
+      "pnpm",
+      "docs:check",
+      ".scratch/durio-macos-v1/README.md",
+      ".scratch/durio-macos-v1/SYNC.md"
+    ],
+    "parser": "command",
+    "phase": "check",
+    "inputs": [
+      ".scratch/durio-macos-v1/README.md",
+      ".scratch/durio-macos-v1/SYNC.md",
+      ".prettierrc.json",
+      "package.json",
+      "pnpm-lock.yaml",
+      "scripts/agent-checks/documents.mjs"
+    ],
+    "timeoutMs": 60000,
+    "environment": "macOS arm64; documentation-only merger archive; normal pnpm docs:check explicit two maintained documents; no cargo/rustfmt/full/native/target/default app data/cache/credentials/model access"
+  },
+  "inputs": {
+    ".prettierrc.json": "3fe5097c99332a687b34277b7e330b7cadd8de8bce1ce99281822f340adb4f3d",
+    ".scratch/durio-macos-v1/README.md": "7ac74d8b15cdaeb6f6cbfee4a3d56071ef836d38a2fc55e41f450d816f57d2ff",
+    ".scratch/durio-macos-v1/SYNC.md": "5e891ad1c37f2747d0f4c1c3dc087235f4a91aca9b6000785dc4cbc7e4b63d03",
+    "package.json": "d41a84169dddd5843322fc85e1893de521bdc6dde6a2cf5fad2f91b696d5f3b6",
+    "pnpm-lock.yaml": "2a2d0ad9a0437af284a29e38c4162da8a8ee675237872f2dea49a2870da1b7e1",
+    "scripts/agent-checks/documents.mjs": "356b3cf50895dd98506bb33cf57c16cbf92621eba5e0e6f18a4ba241f48bc8ac"
+  },
+  "inputsAfter": {
+    ".prettierrc.json": "3fe5097c99332a687b34277b7e330b7cadd8de8bce1ce99281822f340adb4f3d",
+    ".scratch/durio-macos-v1/README.md": "7ac74d8b15cdaeb6f6cbfee4a3d56071ef836d38a2fc55e41f450d816f57d2ff",
+    ".scratch/durio-macos-v1/SYNC.md": "5e891ad1c37f2747d0f4c1c3dc087235f4a91aca9b6000785dc4cbc7e4b63d03",
+    "package.json": "d41a84169dddd5843322fc85e1893de521bdc6dde6a2cf5fad2f91b696d5f3b6",
+    "pnpm-lock.yaml": "2a2d0ad9a0437af284a29e38c4162da8a8ee675237872f2dea49a2870da1b7e1",
+    "scripts/agent-checks/documents.mjs": "356b3cf50895dd98506bb33cf57c16cbf92621eba5e0e6f18a4ba241f48bc8ac"
+  },
+  "snapshotError": null,
+  "process": {
+    "exitCode": 0,
+    "signal": null,
+    "timedOut": false,
+    "error": null
+  },
+  "verdict": "PASS",
+  "tests": {},
+  "artifacts": {
+    "plan.json": "e7b761c33c9fa78d1396b52bde5eb2a0909592e14b14b30011d17dc0d00b0929",
+    "stdout.txt": "321df19d6ec28dd56ca00d3ef4d1c86491db479a6964c704bc5d93b5945a5fbd",
+    "stderr.txt": "6550514a3ac45bdd61cc90ed1af9b0bd4749c7b0975985f300279eecd24c2e33"
+  }
+}

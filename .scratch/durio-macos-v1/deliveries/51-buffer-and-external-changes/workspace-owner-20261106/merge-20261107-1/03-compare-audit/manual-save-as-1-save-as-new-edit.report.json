@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "verdict": "KILLED",
+  "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+  "baseline": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-fix-51-workspace-owner/Durio-desktop/.scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/workspace-owner-20261106/repair/checks/manual-save-as-1/baseline/receipt.json",
+    "sha256": "db4b8a1f5a56eca68f28c0b96f5c338d7b448c47f1a196e0f36a5a5b68e897ae"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-fix-51-workspace-owner/Durio-desktop/.scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/workspace-owner-20261106/repair/checks/manual-save-as-1/save-as-new-edit/receipt.json",
+    "sha256": "92ab326952330b6de9d6a493df8ca060900041c1a4348e7b93f7e45436681b09"
+  },
+  "actualChanges": [
+    ".scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/workspace-owner-20261106/repair/checks/manual-save-as-1/source/editorView.ts"
+  ],
+  "failureContains": [
+    "save as must not replace a buffer edited after its snapshot"
+  ],
+  "killedBy": [
+    "new edits made while save as is pending keep their original buffer and recovery draft"
+  ]
+}

@@ -820,3 +820,9 @@ GitHub 待同步。
 剩余33 Fx（57五、56二、61二十四、55二）及55 home1尚未执行；旧4 compile INVALID与m11 LEGACY_INVALID、所有旧raw、释放Rust窗口后归档写入ENOSPC失败原件均保留。此次只运行文档检查与正常docs hook，未重跑Rust／full／native、未改产品，也未关闭51／73／74。README的51表行同步既有重开及责任人，旧接受历史保留；未推送、未合主线、未写GitHub。完整核对与原始日志见[final-approved-merge-20261106-1](deliveries/p1-coordinator/mutator-sweep-1/checks/final-approved-merge-20261106-1/RESULT.md)。
 
 74由fresh implement74_tier_a在独立工作树认领资源/打包脚本与Node验证；73前置和具体候选真实操作授权边界保留。待同步本地认领与部分实施范围，不标74整票完成。
+
+## 2026-11-07：51 Workspace草稿归属修复已整合，等待关闭核对
+
+来源 `6c57712f00d85c6a5511920d9d30f32230c7ef32`（代码 `0ac2dbd645e5f958e030666a19ed5a14617d460f`）由fresh merger从固定集成 `44e162b2` 正常FF合入；六份源码与正常hook暂存树／代码提交、55份receipt的165份原始产物及18份手工compare独立核对通过。保留全部首FAIL／INCOMPLETE／SURVIVED及平台缓存污染原件；最终完整hook Node353／48／106、Rust923／0／25ignored按相同产品、配置与依赖复用。本轮只运行归档核对及文档检查，不访问target或真实默认data/cache。跨层证据限真实前端请求回放到Buffers/CoreStore并重开，不代表原生WebView验收。
+
+51仍open，等待协调者核对关闭；73／74认领、父47正文和既有18行验收均不变。51与73交叉清单原样带入，由73核对draftTask队列、close／quit屏障。GitHub待同步，未推送或合主线。详见[独立整合报告](deliveries/51-buffer-and-external-changes/workspace-owner-20261106/merge-20261107-1/RESULT.md)。

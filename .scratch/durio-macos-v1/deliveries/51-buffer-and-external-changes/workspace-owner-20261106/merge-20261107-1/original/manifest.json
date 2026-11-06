@@ -1,0 +1,72 @@
+[
+  {
+    "source": "/Users/nineofour/.codex/worktrees/durio-p1-fix-51-workspace-owner/Durio-desktop/.scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/workspace-owner-20261106/repair/RESULT.md",
+    "copy": "original/RESULT.md",
+    "sha256": "2e657a1a40e92e2249594285a02007d9d80eb3ab24d1857d0300fe37bb70233d"
+  },
+  {
+    "source": "/Users/nineofour/.codex/worktrees/durio-p1-fix-51-workspace-owner/Durio-desktop/.scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/workspace-owner-20261106/repair/QUALITY.md",
+    "copy": "original/QUALITY.md",
+    "sha256": "2ecf9dd38cfc12f02ac80c4f176bfc365b4bf4e7c0dc25140c08d2eef8807256"
+  },
+  {
+    "source": "/Users/nineofour/.codex/worktrees/durio-p1-fix-51-workspace-owner/Durio-desktop/.scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/workspace-owner-20261106/repair/INTEGRATION-73.md",
+    "copy": "original/INTEGRATION-73.md",
+    "sha256": "18bcc88857b996d922b99ceff33a6fa25da3fd82c6115bb9adfa051b4d6bd52e"
+  },
+  {
+    "source": "/Users/nineofour/.codex/worktrees/durio-p1-fix-51-workspace-owner/Durio-desktop/.scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/workspace-owner-20261106/repair/LOG.md",
+    "copy": "original/LOG.md",
+    "sha256": "c0ed785cb1ff8c80b49be60915b2da61e014fee614a5f71350cb93e83534a027"
+  },
+  {
+    "source": "/Users/nineofour/.codex/worktrees/durio-p1-fix-51-workspace-owner/Durio-desktop/.scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/workspace-owner-20261106/repair/checks/final-source-audit.json",
+    "copy": "original/checks/final-source-audit.json",
+    "sha256": "6cb112deba5caf84e45b7aef1a5ca597f9744424aa9252da839ba474b974140a"
+  },
+  {
+    "source": "/Users/nineofour/.codex/worktrees/durio-p1-fix-51-workspace-owner/Durio-desktop/.scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/workspace-owner-20261106/repair/checks/18-final-audit/result.json",
+    "copy": "original/checks/18-final-audit/result.json",
+    "sha256": "91d4bc3d175605d4e44563894dc043a349aba8406d0f855ef6e88ba54e7f7860"
+  },
+  {
+    "source": "/Users/nineofour/.codex/worktrees/durio-p1-fix-51-workspace-owner/Durio-desktop/.scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/workspace-owner-20261106/repair/checks/16-normal-code-hook-3/started.json",
+    "copy": "original/checks/16-normal-code-hook-3/started.json",
+    "sha256": "3a4cdd9dc7733fe1e0604ca49bee3cbd6dbf4d580c571b9080c9fdfaf20d46db"
+  },
+  {
+    "source": "/Users/nineofour/.codex/worktrees/durio-p1-fix-51-workspace-owner/Durio-desktop/.scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/workspace-owner-20261106/repair/checks/16-normal-code-hook-3/result.json",
+    "copy": "original/checks/16-normal-code-hook-3/result.json",
+    "sha256": "ad57ed7ab490a6187528602e6d1551d338c55837421f6178ba2a4afbeacbefea"
+  },
+  {
+    "source": "/Users/nineofour/.codex/worktrees/durio-p1-fix-51-workspace-owner/Durio-desktop/.scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/workspace-owner-20261106/repair/checks/16-normal-code-hook-3/stdout.txt",
+    "copy": "original/checks/16-normal-code-hook-3/stdout.txt",
+    "sha256": "8ea2c6d93bafd597f919161dfc8100b99a50c06f3b3989c2dac5a93099f38137"
+  },
+  {
+    "source": "/Users/nineofour/.codex/worktrees/durio-p1-fix-51-workspace-owner/Durio-desktop/.scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/workspace-owner-20261106/repair/checks/16-normal-code-hook-3/stderr.txt",
+    "copy": "original/checks/16-normal-code-hook-3/stderr.txt",
+    "sha256": "b998e618c24ec7dda63177640fa0d4e732118ca5f50076fda52a70e560f26a48"
+  },
+  {
+    "source": "/Users/nineofour/.codex/worktrees/durio-p1-fix-51-workspace-owner/Durio-desktop/.scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/workspace-owner-20261106/repair/checks/15-final-cross-layer/plan.json",
+    "copy": "original/checks/15-final-cross-layer/plan.json",
+    "sha256": "46478d6611dae4c4b43d42e1f126771cab48bec105e824e4f42e7b56c0bdcf3f"
+  },
+  {
+    "source": "/Users/nineofour/.codex/worktrees/durio-p1-fix-51-workspace-owner/Durio-desktop/.scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/workspace-owner-20261106/repair/checks/15-final-cross-layer/receipt.json",
+    "copy": "original/checks/15-final-cross-layer/receipt.json",
+    "sha256": "9405c1d0094ba967b370dee21d07696cf38d2bb7d18ee1c8e00f6e3b2cfe4c10"
+  },
+  {
+    "source": "/Users/nineofour/.codex/worktrees/durio-p1-fix-51-workspace-owner/Durio-desktop/.scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/workspace-owner-20261106/repair/checks/15-final-cross-layer/stdout.txt",
+    "copy": "original/checks/15-final-cross-layer/stdout.txt",
+    "sha256": "6ae27116f7ad865d4315709ed83d6efe10732fad3e627f90e82a6e493fccad98"
+  },
+  {
+    "source": "/Users/nineofour/.codex/worktrees/durio-p1-fix-51-workspace-owner/Durio-desktop/.scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/workspace-owner-20261106/repair/checks/15-final-cross-layer/stderr.txt",
+    "copy": "original/checks/15-final-cross-layer/stderr.txt",
+    "sha256": "fb5fb475a80d56ad79e4cc434f245fe8ecfd0913d5b4b3d681c66c794aad33be"
+  }
+]

@@ -1,0 +1,32 @@
+{
+  "14-final-frontend-coverage": {
+    "inputs": 69,
+    "allInputsMatchSource": true,
+    "tests": 353,
+    "verdict": "PASS"
+  },
+  "14-final-typecheck": {
+    "inputs": 67,
+    "allInputsMatchSource": true,
+    "tests": 0,
+    "verdict": "PASS"
+  },
+  "15-final-cross-layer": {
+    "inputs": 150,
+    "allInputsMatchSource": true,
+    "tests": 1,
+    "verdict": "PASS"
+  },
+  "17-workspace-no-run": {
+    "inputs": 149,
+    "allInputsMatchSource": true,
+    "tests": 0,
+    "verdict": "PASS"
+  },
+  "17-actual-workspace-account-2": {
+    "inputs": 20,
+    "allInputsMatchSource": true,
+    "tests": 1,
+    "verdict": "PASS"
+  }
+}

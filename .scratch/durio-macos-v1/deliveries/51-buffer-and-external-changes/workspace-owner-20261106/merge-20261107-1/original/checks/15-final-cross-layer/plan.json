@@ -1,0 +1,32 @@
+{
+  "argv": [
+    "cargo",
+    "test",
+    "--locked",
+    "-p",
+    "durio-desktop",
+    "buffers::tests::frontend_drafts_keep_their_workspace_when_the_store_is_reopened",
+    "--",
+    "--exact",
+    "--color",
+    "never"
+  ],
+  "parser": "cargo",
+  "phase": "green",
+  "inputs": [
+    "apps/desktop/src/editorView.ts",
+    "apps/desktop/src/bufferView.test.ts",
+    "apps/desktop/src/editorView.test.ts",
+    "apps/desktop/src-tauri/src",
+    "crates",
+    "Cargo.toml",
+    "Cargo.lock",
+    "apps/desktop/sidecars/node/bin/node",
+    "pnpm-lock.yaml"
+  ],
+  "expectedTests": [
+    "buffers::tests::frontend_drafts_keep_their_workspace_when_the_store_is_reopened"
+  ],
+  "timeoutMs": 240000,
+  "environment": "macOS arm64; fixed Node26.13.0; CARGO_INCREMENTAL=0/CARGO_BUILD_JOBS=2; coordinator-released warm 73 target; real frontend requests replayed through Buffers/CoreStore then actual CoreStore reopen; synthetic temp roots only; no Host startup/native/credentials/Keychain/models/default app data/cache; final Node source; integration 44e162b2 already merged"
+}
