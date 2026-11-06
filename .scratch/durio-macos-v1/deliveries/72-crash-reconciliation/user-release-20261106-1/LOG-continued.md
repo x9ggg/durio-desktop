@@ -48,3 +48,5 @@
 - v3热seed1 PASS后先保存seed库/计数；实际UI执行取消、未勾选/空说明门禁、明确合成说明与确认。随后两次正常重开，三次均exit0/wait/reap；原ToolCall确认前后整行相同、Pending保留，同一用户事实/时间/说明、结果恰1，未新增Run/模型请求/approval/acceptance/restore。已知9 PID全不在，v3 markerdisabled后空环境入口exit64，不query退出App。NATIVE-RESULT与verification.json/raw AX/PNG/DB备份完整保存，GUI窗口已释放。确认前旧Trace batch released文案风险另报root，不改原证据。
 - 最终FF a54f5b3a前后1124文件/索引/旧ref/M1–35/M36逐项匹配；incoming327项仅元数据。5个Rust点有效KILLED且恢复5 PASS。新Trace纯文案有/无baseline同一实际Node断言RED→GREEN已存；旧334 c8范围限定修正前，原native新文字不追认。即将正常完整hook，真实结果待记录。
 - normal-hook-1实际FAIL：协议/格式/文档/TS类型通过，Clippy await_holding_lock指向重启回归读store guard（已有显式drop仍被判跨await）。未进入full test、没有提交，不算行为RED。仅将该测试读锁断言改显式词法块，生产函数不动；首测试源码/完整输出/result hash保留。原161编译输入在此后有1个测试文件变化，不追认原harness为此新字节；生产函数/五个mutation目标及native发布构建cfg(not(test))源保持。新正常hook另存。
+
+- normal-hook-2完整PASS并实际提交产品93e596a949f8928774d907c101f8b15f53918a01，父a54f5b3a。staged/committed tree同为ef4f441c90c9a1380299c4aed3560fa60f5fffef；Node336/48/106、Rust922 PASS/0 FAIL/25 ignored（desktop790/0/21）。首Clippy失败保留、仅cfg(test)锁词法块修正；源工作树与产品提交相同，M1–35/M36各raw不变。当前已知执行路径候选0，无手工清理signal。释放Rust窗口后只做docs-only归档，72继续open，交fresh merger。

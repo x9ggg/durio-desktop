@@ -26,4 +26,4 @@ RunManager 按 `Holder` 保存恢复 WriteSlot 的 Arc。不同对象可共同�
 
 UNSETTLED_WRITERS、批次结果捕获、Review/Restore 与 Run 未决展示共用当前有效用户事实。未确认 Pending 的跨重启占用、历史 result 的未决审阅/恢复门禁，以及 KnownCollected 后正常放行保持。自动收束仍使用原有完整进程身份规则；本入口的零 signal 观测独立验证，不能拿正常生命周期的受控信号代替。
 
-当前实现未提交。精确 RED/GREEN、同步与已运行/未运行的检查分别见 `LOG-continued.md`、`SYNC-RESULT.md` 和各 `checks/`，没有声明实际用户接受或真实默认数据区释放。
+产品实现已本地提交 `93e596a949f8928774d907c101f8b15f53918a01`，正常完整hook PASS；72仍open待独立merger。精确 RED/GREEN、同步与已运行/未运行的检查分别见 `LOG-continued.md`、`SYNC-RESULT.md` 和各 `checks/`，没有声明实际用户接受或真实默认数据区释放。

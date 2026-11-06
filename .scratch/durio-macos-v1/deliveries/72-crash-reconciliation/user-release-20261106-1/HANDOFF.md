@@ -1,15 +1,15 @@
-# 72-A 当前执行状态（2026-11-06）
+# 72-A fresh merger 交接
 
-唯一工作树 `/Users/nineofour/.codex/worktrees/durio-p1-72-user-release/Durio-desktop`，branch `codex/p1-72-user-release-integrated`，HEAD ee47848f95a3a4e659c269df0ac9d7031f0c43de。72-A产品WIP未提交，仅store.rs暂存；其余必要文件未暂存/新增。root最新集成e937782121452d7750a5af9603b7a43af37e8bf0自ee478起仅元数据；完整hook前保护并FF，M1–35/M36原字节保持。72仍open，只由独立merger结算。
+产品提交 `93e596a949f8928774d907c101f8b15f53918a01`，父 `a54f5b3a4ae518d273c2644070e9279c3777631e`；branch `codex/p1-72-user-release-integrated`，唯一工作树 `/Users/nineofour/.codex/worktrees/durio-p1-72-user-release/Durio-desktop`。产品/测试/协议/文案实现已完成，本地正常完整hook PASS；后续仅docs归档。72保持open，root安排fresh merger；不由此执行者关闭72/推进73、FF集成、push/main/GitHub操作。
 
-原实现、域边界、有效RED/GREEN、128次实际/108唯一PASS（含20重复Restore与3额外BlobStore）的范围偏差与LLVM/CRAP见IMPLEMENTATION.md、QUALITY.md、LOG-continued.md及checks。不能重跑108定向集。原harness6ff及产品161编译输入原字节不变。UI6新有效KILLED+17未变复用；Rust五个安全行为mutation的脚本/选择依据已落盘，尚未执行，待原生完成后独占Rust窗口。当前dryer七个原候选归属已解释，不能声称零候选。
+主入口RESULT.md（结果/范围/接口）、IMPLEMENTATION.md（域/锁序/事务）、QUALITY.md（指标/变异/复用与候选归属）、NATIVE-RESULT.md（实际AX/PNG/DB/退出与局限）、LOG-continued.md（首失败与全部偏差）。原fcf分支ref不动；全部旧raw/源码/备份/克隆保留，无默认实际数据区/真实模型/Keychain/签名/TCC操作。
 
-Host signal-spy-darwin实际PASS：单名exact ignored测试1 PASS，真实ownPID signal0阳性一行；确认marker覆盖confirm到真实lease可用，确认log零字节；shutdown在marker外。旧SDK编译失败和RTLD_NEXT observer递归abort保留，不算产品RED或零信号。
+normal-hook-2完整pnpm check PASS：Node336/48/106，Rust922 PASS/0 FAIL/25 ignored（desktop790/0/21），23顶层harness；检查前暂存树等于提交树ef4f441c90c9a1380299c4aed3560fa60f5fffef。首hook Clippy await_holding_lock仅经测试读锁词法块修复，其原source/raw完整保存。M1–35每条原文与incoming相同，M36 raw与原72 SQL相同（decoded SQL SHA8961d738…；M35 f686c79a…）。306个产品文件SHA与所有实际检查绑定见checks/final-product-audit-1.json。
 
-原生依次保留：v1账户范围遗漏（未launch/seed）；v2-account guard4/launcher7/build PASS，适配热seed1 PASS，但首次App PID89832因SHORT控制socket111/108字节超SUN_LEN而setup panic/自然abort-6，wait/reap和已知路径进程候选0。未查询App/进UI/确认，立即禁用v2 marker。默认区、真实账户home/Keychain均未被本轮启动访问；Host前account适配guard已通过。原有开发文档不再作“整轮无命令”声明：成功启动将保留4条synthetic隔离自检命令。
+独立用户事实/原Pending与exit/output保留、对象及当前binding门禁、真实lease readiness、事务成功才逐对象释放、幂等/过时/多对象/真正COMMIT失败/重复重启/后继writer边界均通过。app四类型/两个可选userRelease和两个Tauri入口，control仍11；Review/Restore历史result未决门禁及KnownCollected放行保持。
 
-当前新v3-short-id：`native-plan-short-id-1/ACTUAL-ACTIONS.md`、source-binding/test-shell.patch/compiled-source-binding/control_native.py；实际bundle `/private/tmp/durio-t72-user-release-20261106-1/Durio72A.app`，ID app.durio.t72a1106，marker v3-short-id，独立新data/cache尚未seed。Platform测试壳固定account-home（区别HOME），guard5/launcher8/no-sign build/prepare实际PASS，SHORT Hub90/Gateway87字节，BASE118/115与多字节超长在Host前拒绝。新app f2764d61…；热harness acc40e8e…独立保留在target/native72a-short-id-harness-1，seed计划只用clone。实际绑定checks/native-bundle-short-id-prepared-1/binding.json已交root启动前复核，尚未获得新的v3启动回信。
+Host信号观测单名exact ignored1 PASS：真实ownPID0阳性→清log→确认marker至真实lease可用，log零kill/killpg；shutdown在窗口外。5个Rust有效KILLED+恢复5 PASS、UI6新有效K+17未变复用；56生产函数CRAP≤9，dryer0.8原七个候选归属明确。原128实际执行/108唯一PASS的20 Restore重复/额外3 Blob与outer零命中原件保留，不再重跑定向集。原161输入此后有1个cfg(test)锁词法块变化，不假称全相同；生产/变异目标/native非测试路径不变，新的full实际覆盖测试。runView纯Trace新label有/无baseline有效RED→GREEN，旧334 c8和旧native文字不追认新输入。
 
-原v1/v2实际包、disabled markers/launchers、原始marker与所有首次binding/raw留存。保留偏差：native-guard driver未clone早期1a43/65e测试artifact，下次同package cargo test覆盖同一路径，旧源/hash/receipt/raw仍在，不声称旧native harness字节仍在；产品全部旧harness/6ff克隆未受影响。详checks/native-short-id-harness-preservation-1.json。
+v3原生首确认+两次重开都正常exit0，同一用户事实/时刻/说明、原ToolCall整行和Pending不变、结果恰1，未新增Run/模型请求/approval/acceptance/restore；9个已知PID结束，marker已disabled，空环境入口exit64后不query。只新短ID app.durio.t72a1106、固定BASE/SHORT、合成account metadata及4条synthetic自检命令，非真实HOME隔离/真实对象接受。旧v1账户范围遗漏、v2 SUN_LEN abort、SDK/observer失败、旧native guard1a43/65e harness覆盖偏差均保留；新acc clone/root产品6ff等仍保留，不能清理。
 
-下一步：root核对v3实际绑定后热seed→先保存seed DB/计数→三次受管原生观察/正常Cmd-Q+wait（退出后不query）→禁用v3 marker负例；只合成对象，无模型/真实命令重放/凭证/默认数据。之后五个Rust变异有效比较、恢复GREEN，保护FF最新int、正常完整hook与本地产品提交，独立merger接管。旧失败不得覆写，mutation依赖exec必须明确检查exit_code===0。无push/main/GitHub/真实凭证/签名/TCC/默认数据读取修复。
+剩余工作仅独立merger核对本候选、前置/跨票/M36原文与仍适用检查，再按root安排整合/结算72。完整代码检查无需为进入review重跑；若merger实质改源再按实际影响验证。真实默认开发数据区事故的影响仍未知，禁止读取/枚举/修复，合成证据不消除该事故。

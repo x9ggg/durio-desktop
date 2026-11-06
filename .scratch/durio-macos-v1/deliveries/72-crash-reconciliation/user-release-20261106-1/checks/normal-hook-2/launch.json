@@ -1,0 +1,10 @@
+{
+  "argv": [
+    "git",
+    "commit",
+    "-m",
+    "Add explicit user confirmation for recovered write holds"
+  ],
+  "startedAt": "2026-11-06T13:52:39.922868+00:00",
+  "environment": "4/0/2; normal local hook, no bypass/check:evidence wrapper"
+}

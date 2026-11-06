@@ -11,7 +11,7 @@ Stage: P1
 GitHub: none
 GitHub last known: not-created
 Sync: pending（仅本地发布；恢复后按真实映射同步正文、父子及阻塞关系）
-Updated: 2026-11-06（用户裁定 72-A 已实现并定向验证，待完整 hook 与独立整合核对；本地 State=open）
+Updated: 2026-11-06（72-A 已本地提交并通过完整 hook，待独立整合核对；本地 State=open）
 Implementation commits: bc170bf2, 133309bc；原实施记录 f8ecb20c；续做纯文档／证据 e6d48b95；重复重启修复与既有合并 b6386e56
 
 父规格：[47：P1 创建并运行](47-p1-create-and-run.md)。沿用其已确认范围、领域契约、验证规则与授权边界；编号为本地编号。
@@ -198,3 +198,5 @@ Implementation commits: bc170bf2, 133309bc；原实施记录 f8ecb20c；续做�
 原生发现Trace把released批次误说成进程收束/占用释放；本票先保存针对有/无baseline两条错误label的有效RED，再最小改为“批次已结束”/“基线未建立，批次已结束”，定向GREEN。新文字不冒称在旧包观察。所有首次失败和保留偏差有原始证据：旧observer SDK/递归abort、native账户范围遗漏、SUN_LEN启动失败、早期native guard harness覆盖、旧范围重复等均不追认为产品通过。
 
 交付与准确适用范围见[user-release-20261106-1](../deliveries/72-crash-reconciliation/user-release-20261106-1/RESULT.md)、[原生结果](../deliveries/72-crash-reconciliation/user-release-20261106-1/NATIVE-RESULT.md)和[质量范围](../deliveries/72-crash-reconciliation/user-release-20261106-1/QUALITY.md)。当前代码尚未提交；正常完整hook及独立merger仍待完成，72继续open，不由本执行者启动或关闭73。
+
+72-A产品提交 `93e596a949f8928774d907c101f8b15f53918a01`（父a54f5b3a），正常 `normal-hook-2` 完整pnpm check PASS：Node336/48/106、Rust922 PASS／0 FAIL／25 ignored（desktop790／0／21）。检查前暂存树与提交树同为ef4f441c90c9a1380299c4aed3560fa60f5fffef；首hook Clippy失败保留并仅修测试读锁词法块。306个产品条目/source hash、M1–35与M36各原文、完整输出及精确复用边界见交付RESULT与final-product-audit-1.json。此后只归档文档，不重复全量；fresh merger最终核对前置/输入/跨票契约，本票保持open。

@@ -39,3 +39,7 @@
 ## 原生的适用边界
 
 原生测试壳只用于新合成历史的UI确认与重开。账户元数据替代、自检synthetic commands、未签名本地bundle均明确记录；不证明真实账户HOME隔离、真实模型/Keychain/TCC或用户对真实对象的接受。旧observer编译失败/递归abort、native账户范围遗漏和SUN_LEN启动abort均保留，不当作产品回归或零信号证据。
+
+## 完整候选复核
+
+最终normal-hook-2：Node336/48/106，Rust922 PASS/0 FAIL/25 ignored，protocol/format/docs/typecheck/Clippy均PASS，提交树与检查暂存树相等。首hook的Clippy失败只经测试读锁词法块修复；实际新full执行变更后用例。生产函数/原mutation目标未变，CRAP/DRY/有效mutation按其具体范围复用；不再声称原161全输入或旧五文件c8 hash在测试/文案修改后全部相同。最终source/hash与范围见checks/final-product-audit-1.json。

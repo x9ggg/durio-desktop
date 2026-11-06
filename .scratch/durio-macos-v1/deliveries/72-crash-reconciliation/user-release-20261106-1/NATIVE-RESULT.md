@@ -28,4 +28,4 @@ controller保存的是启动时launcher的ps/同PID exec链与已固定app文件
 
 原v1尚未启动即发现账户元数据绕过HOME；v2适配后seed PASS，但App首次启动因111/108字节socket超过SUN_LEN而abort(-6)，未进UI/确认，立即禁用marker并保留失败库。v3短ID使SHORT两socket为90/87字节，BASE118/115及多字节超长在Host前拒绝；5 guard/8 launcher checks有效通过后才重新seed/launch。旧v1/v2包、源码、marker和binding均保留；1a43/65e native guard harness被后续同package编译覆盖的字节保留偏差详native-short-id-harness-preservation-1.json，不伪称旧binary仍在。
 
-额外观察：确认前Run/ToolCall正确显示未决占用，但既有Trace的Change Batch state=released文案仍写“写入者已收束，写入归属已释放”。root核定为72必修：先保存现有describeChangeBatch用例的有效RED（一次deepEqual同时命中有/无baseline两条旧label），再仅将两处label改为“批次已结束”/“基线未建立，批次已结束”及修正注释，定向GREEN 1 PASS。新文字未在旧native包观察；其余确认控件、持久化及域输入不变，原生对应路径继续适用。旧源码/测试及原始截图/AX不改写。五项Rust mutation随后有效KILLED并恢复5 PASS；仍待完整normalhook和独立merger，不能据native观察关票。
+额外观察：确认前Run/ToolCall正确显示未决占用，但既有Trace的Change Batch state=released文案仍写“写入者已收束，写入归属已释放”。root核定为72必修：先保存现有describeChangeBatch用例的有效RED（一次deepEqual同时命中有/无baseline两条旧label），再仅将两处label改为“批次已结束”/“基线未建立，批次已结束”及修正注释，定向GREEN 1 PASS。新文字未在旧native包观察；其余确认控件、持久化及域输入不变，原生对应路径继续适用。旧源码/测试及原始截图/AX不改写。五项Rust mutation随后有效KILLED并恢复5 PASS；完整normal-hook-2随后PASS并提交产品93e596a949f8928774d907c101f8b15f53918a01；仍待独立merger，不能据native观察关票。
