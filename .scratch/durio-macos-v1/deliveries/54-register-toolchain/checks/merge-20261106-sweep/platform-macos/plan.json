@@ -1,0 +1,31 @@
+{
+  "argv": [
+    "cargo",
+    "test",
+    "-p",
+    "durio-platform",
+    "--lib",
+    "macos::tests",
+    "--",
+    "--color",
+    "never"
+  ],
+  "parser": "cargo",
+  "phase": "green",
+  "inputs": [
+    "apps/desktop/src-tauri/src",
+    "crates",
+    "packages/gateway/src",
+    "scripts/fake-upstream",
+    "Cargo.toml",
+    "Cargo.lock",
+    "pnpm-lock.yaml"
+  ],
+  "expectedTests": [
+    "macos::tests::a_missing_account_field_is_an_error_and_a_present_one_is_that_path",
+    "macos::tests::bsd_identity_keeps_pid_group_and_the_full_microsecond_start",
+    "macos::tests::an_interrupted_wait_retries_but_other_errors_do_not"
+  ],
+  "timeoutMs": 300000,
+  "environment": "macOS arm64；本票合并树；本树独占绝对 target；source cargo env；合成数据与假 shell；不启动原生 UI、不访问真实 Keychain、不调用模型；Toolchain 明确跳过危险 fork 夹具"
+}

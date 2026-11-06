@@ -10,8 +10,8 @@ Parent: 47
 Stage: P1
 GitHub: none
 GitHub last known: not-created
-Sync: pending（同步原关闭记录、新复核结果及重开状态）
-Updated: 2026-11-06（冻结存活补覆盖；保持 open）
+Sync: pending（同步原关闭记录、新复核结果、重开状态及合并验证）
+Updated: 2026-11-06（合并树验证完成；保持 open）
 Implementation commits: be9c1279, 5f823f3a, fda4e8d0, 81edd161；记录 3ad5c9fa；合并树检查记录 35a005ae（集成分支 codex/p1-remaining 快进至此）；重开补覆盖 e9ddcdf9
 
 父规格：[47：P1 创建并运行](47-p1-create-and-run.md)。沿用其已确认范围、领域契约、验证规则与授权边界；编号为本地编号。
@@ -126,3 +126,11 @@ Implementation commits: be9c1279, 5f823f3a, fda4e8d0, 81edd161；记录 3ad5c9fa
 合并冻结证据后的 44 点分类：41 个实际测试失败、2 个既有等价（存储报错列号、账户缓冲初值）、1 个平台空指针过滤变异 **INVALID（SIGSEGV）**。不把 INVALID 计为 KILLED，也未重跑崩溃变异或故意以无效 C 指针调用宿主。既有有效 K 抽样没有重复。
 
 限制：419 只证明单个 shell 在 future 丢弃时的退出保护；未新增产品取消入口，未声称任意后代组取消已收束，提前 I/O 错误仍未单独注入。无产品行为变更，不新造实现前 RED，原票历史 TDD 偏差保留。无新增迁移、协议或共享接口；未读真实 Keychain、调用真实模型、使用默认数据、签名或改 TCC。本树 mutator 后及最终 PPID 1/cwd 核对无遗留；hook 一度出现的既有 platform `sleep 60` 夹具已自然退出，未发清理信号、未动 `durio-probe.sh`。State 保持 open，Assignee 保留，交协调者整合核对；无新的待授权项。
+
+## Integration verification（2026-11-06，保持 open）
+
+Merger 在票树将集成输入 `0739be73e6ad2529ddca60a852e1d3b84aa316ff` 合入票输入 `250f1f2c3e902bb5571221b602f7dbabfba5df35`，无冲突；合并提交 `c37eb8bc1893f4889cc99cedd4a23e051c408c2a`，正常 pre-commit 完整 `pnpm check` exit 0。新增迁移 0、协议变化 0；主题总览／SYNC 与他票原文保留集成版本。
+
+本轮定向平台 6 项、Toolchain 合成范围 26 项、宿主监督器启动自检 1 项全部通过。59 的进程查询变化已经合并；账户 `account_field/account_path` 与缓冲代码、Toolchain 两份生产文件仍与冻结输入逐字一致。两个存活的 canonical 重比较仍为 KILLED，最终 mutator raw 哈希核对一致。44 点仍按 **41 个实际测试失败、2 个等价、1 个 SIGSEGV INVALID** 记录，未重跑全套变异或崩溃变异。首轮误用 desktop `--lib` 的 COMPILE_ERROR 原样保留，修正入口后另建通过证据。完整接口适用性、原始 hook、进程快照及限制见[本轮合并记录](../deliveries/54-register-toolchain/checks/merge-20261106-sweep/README.md)。
+
+State 保持 open，原 Assignee 与范围限制不变，交协调者验收；本轮未动真实默认数据、Keychain、模型、签名、TCC 或 durio-probe.sh，未发孤儿清理信号，未推送或合入主线。
