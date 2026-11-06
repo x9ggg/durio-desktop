@@ -1,0 +1,11 @@
+--- a/apps/desktop/src-tauri/src/run_manager.rs
++++ b/apps/desktop/src-tauri/src/run_manager.rs
+@@ -2351,7 +2351,7 @@
+         let problems: Vec<String> = view
+             .tools
+             .iter()
+-            .filter(|tool| tool.check != ToolCheck::Matches)
++            .filter(|tool| tool.check == ToolCheck::Matches)
+             .map(|tool| format!("{}：{:?}", tool.registered.command, tool.check))
+             .collect();
+         Err(format!("项目工具链与登记不一致（{}）", problems.join("；")))

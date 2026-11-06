@@ -1,0 +1,24 @@
+{
+  "mode": "read-only cached primary source/archive, no Cargo/rustc/rustfmt/fixture",
+  "initial_checksum_file_absent": "The unpacked source lacks .cargo-checksum.json; validated the cached .crate against Cargo.lock and compared the exact archive member instead.",
+  "records": [
+    {
+      "package": "tokio",
+      "version": "1.54.1",
+      "source": "/Users/nineofour/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/tokio-1.54.1/src/net/tcp/listener.rs",
+      "sha256": "ea1776876ab460ed698b1d358ab3686fdba09915ea448732117f259e75543395",
+      "archive": "/Users/nineofour/.cargo/registry/cache/index.crates.io-1949cf8c6b5b557f/tokio-1.54.1.crate",
+      "archive_sha256": "b52fd3255258d26fac7264ab5a76b53c13367136dc011d3d6ad4f8ed070396a3",
+      "cargo_lock_and_archive_member_match": true
+    },
+    {
+      "package": "futures-util",
+      "version": "0.3.34",
+      "source": "/Users/nineofour/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/futures-util-0.3.34/src/future/future/mod.rs",
+      "sha256": "93b6177d1b8f01876f5ec3960ca2ae4c50fbf9a29c467f23d7cf7f672e33e9db",
+      "archive": "/Users/nineofour/.cargo/registry/cache/index.crates.io-1949cf8c6b5b557f/futures-util-0.3.34.crate",
+      "archive_sha256": "0d50a92467f8ba5dd6e3ee5d4bd04d73ab2e4e1c44474a0674821dfce14b79bc",
+      "cargo_lock_and_archive_member_match": true
+    }
+  ]
+}

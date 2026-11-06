@@ -1,0 +1,8 @@
+{
+  "at": "2026-11-06T22:24:31.951800+00:00",
+  "free_bytes": 4850008064,
+  "clone_allowed_if_at_least_bytes": 4294967296,
+  "method": "/bin/cp -cR only; no fallback",
+  "rust_authorized": false,
+  "shared_target_accessed": false
+}

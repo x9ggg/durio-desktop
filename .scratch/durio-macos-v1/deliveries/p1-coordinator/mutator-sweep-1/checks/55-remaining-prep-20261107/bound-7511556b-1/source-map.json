@@ -1,0 +1,80 @@
+{
+  "rows": [
+    {
+      "id": "a66",
+      "ticket": "55",
+      "legacy_ordinal": 66,
+      "file": "apps/desktop/src-tauri/src/run_manager.rs",
+      "form": "authorize_tool",
+      "line": 2081,
+      "byte_start": 92245,
+      "byte_end": 92246,
+      "original": "0",
+      "replacement": "1",
+      "file_sha256": "1c93c8886e4444eca0ae622e11471f634f2c144b50a74a65c8b877b45df57d03",
+      "mutant_file_sha256": "acdc3ffdfcda78bf219d2426d3ff1105df62fc27b954b7d436db8764e4de1d3c",
+      "function_sha256": "ccef02e1776b338421b6adac01e17f40d7656cc81d5de7d52aa3708746241d34",
+      "patch_sha256": "971dc9ed4b812527593c596ff357623a55ebaffcd493a5a9701f83b7fd72cf6a",
+      "case": "approved-run",
+      "fqn": "run_manager::tests::measurement55::one_time_approval_reaches_the_actual_run_grant_and_writes_once",
+      "failure_contains": "a one-time approved outside write executes exactly once with its actual Run grant",
+      "status": "STATIC_CANDIDATE_NOT_RUN",
+      "baseline": "NOT_RUN",
+      "mutant": "NOT_RUN",
+      "runtime_authorized": false
+    },
+    {
+      "id": "a79",
+      "ticket": "55",
+      "legacy_ordinal": 79,
+      "file": "apps/desktop/src-tauri/src/run_manager.rs",
+      "form": "execution_basis",
+      "line": 2354,
+      "byte_start": 103897,
+      "byte_end": 103899,
+      "original": "!=",
+      "replacement": "==",
+      "file_sha256": "1c93c8886e4444eca0ae622e11471f634f2c144b50a74a65c8b877b45df57d03",
+      "mutant_file_sha256": "812d18b76de0b55626fcac1d0050b6f8cb9ec7da9d34ee2b72caa387ae7a4b2b",
+      "function_sha256": "f50ffafbb8304eb8706413bf4e1709a8a6fc049c14b6b339479b4491b747f093",
+      "patch_sha256": "00e5f5946856a6ab36c78df85d0da476d50f988609654873a9b861ab70b05e15",
+      "case": "missing-node",
+      "fqn": "run_manager::tests::measurement55::an_admitted_run_names_the_missing_registered_node_before_any_dispatch",
+      "failure_contains": "the refused real ToolCall names its missing registered node path and Missing diagnosis",
+      "status": "STATIC_CANDIDATE_NOT_RUN",
+      "baseline": "NOT_RUN",
+      "mutant": "NOT_RUN",
+      "runtime_authorized": false
+    },
+    {
+      "id": "p01",
+      "ticket": "55",
+      "legacy_ordinal": 1,
+      "file": "apps/desktop/src-tauri/src/supervisor.rs",
+      "form": "probe",
+      "line": 227,
+      "byte_start": 10005,
+      "byte_end": 10009,
+      "original": "true",
+      "replacement": "false",
+      "file_sha256": "2b223ad70e1a0146c0dc06f2263ceecd1e8acd4504dacbcf56e9421b844d64ac",
+      "mutant_file_sha256": "937ac8fe5aff28d20ed00149c6e717b09e12ac09c46e6fbb7018c54520fed19a",
+      "function_sha256": "373ae0613b220aca1fb0f52b547c22ffb78927d4e3ddbd5e7667108b2ec998a1",
+      "patch_sha256": "410467e75db50ef935093c2e7cb443c253a981f080a326b14689441a86b114bb",
+      "case": null,
+      "fqn": null,
+      "failure_contains": null,
+      "status": "NOT_VALIDLY_MEASURED_DESIGN_ONLY",
+      "baseline": "NOT_RUN",
+      "mutant": "NOT_RUN",
+      "runtime_authorized": false
+    }
+  ],
+  "ready_candidate_points": [
+    "a66",
+    "a79"
+  ],
+  "unmeasured": [
+    "p01"
+  ]
+}

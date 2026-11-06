@@ -1,0 +1,37 @@
+{
+  "records": [
+    {
+      "package": "tokio",
+      "version": "1.54.1",
+      "source": "/Users/nineofour/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/tokio-1.54.1/src/io/poll_evented.rs",
+      "sha256": "334619a06d840de8d5d7037bee6d6f48accf5e8e1252460841637a512fa233f8",
+      "archive_sha256": "b52fd3255258d26fac7264ab5a76b53c13367136dc011d3d6ad4f8ed070396a3",
+      "cargo_lock_and_archive_member_match": true
+    },
+    {
+      "package": "mio",
+      "version": "1.2.4",
+      "source": "/Users/nineofour/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/mio-1.2.4/src/net/tcp/listener.rs",
+      "sha256": "2d56fd760c2027fc14aa6960c3e0df9bc3e8c6bf3001999273ff9ed913ebefc0",
+      "archive_sha256": "1788edb87fdc09c7e26304471e2f5be8cdefb1b6930d6e3985fc02ff53bf86ee",
+      "cargo_lock_and_archive_member_match": true
+    },
+    {
+      "package": "mio",
+      "version": "1.2.4",
+      "source": "/Users/nineofour/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/mio-1.2.4/src/sys/unix/tcp.rs",
+      "sha256": "5746cfeef8431b8737d9cd97b98118f214f6c37cf88ddaa4f34f47317cc6e2f9",
+      "archive_sha256": "1788edb87fdc09c7e26304471e2f5be8cdefb1b6930d6e3985fc02ff53bf86ee",
+      "cargo_lock_and_archive_member_match": true
+    },
+    {
+      "package": "mio",
+      "version": "1.2.4",
+      "source": "/Users/nineofour/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/mio-1.2.4/src/sys/unix/net.rs",
+      "sha256": "5b11f94f596eb53d50f701fd2d6a23ec45ae68609af0fadf863fb04423fb2e1c",
+      "archive_sha256": "1788edb87fdc09c7e26304471e2f5be8cdefb1b6930d6e3985fc02ff53bf86ee",
+      "cargo_lock_and_archive_member_match": true
+    }
+  ],
+  "operation": "read-only exact .crate members; no Rust process"
+}

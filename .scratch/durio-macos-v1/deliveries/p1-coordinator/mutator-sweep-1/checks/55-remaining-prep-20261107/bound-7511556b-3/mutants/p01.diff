@@ -1,0 +1,11 @@
+--- a/apps/desktop/src-tauri/src/supervisor.rs
++++ b/apps/desktop/src-tauri/src/supervisor.rs
+@@ -224,7 +224,7 @@
+             run(format!("ls -a {}", sh_quote(&self.home))).await,
+         )?;
+         let listener = std::net::TcpListener::bind("127.0.0.1:0")
+-            .and_then(|l| l.set_nonblocking(true).map(|()| l))
++            .and_then(|l| l.set_nonblocking(false).map(|()| l))
+             .map_err(|e| format!("无法建立 loopback 对照：{e}"))?;
+         let port = listener.local_addr().map_err(|e| e.to_string())?.port();
+         let loopback = run(format!("exec 3<>/dev/tcp/127.0.0.1/{port}")).await;
