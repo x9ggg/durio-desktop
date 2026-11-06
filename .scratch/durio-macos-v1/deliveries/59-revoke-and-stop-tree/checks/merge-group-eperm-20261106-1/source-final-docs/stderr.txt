@@ -1,0 +1,1 @@
+{"status":"PASS","documents":{"status":"PASS","checked":[".scratch/durio-macos-v1/issues/59-revoke-and-stop-tree.md"],"failed":[],"excluded":[".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/LOG.md",".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/RESULT.md"]},"checks":"documents only"}
