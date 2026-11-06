@@ -1,0 +1,405 @@
+{
+  "head": "ee47848f95a3a4e659c269df0ac9d7031f0c43de",
+  "binarySha256": "6ff04907c9257824d5dd5b84beb9c11a53992126466c282d982ab80e0bcb5a6c",
+  "lcovSha256": "e422ad1c9638f915359e36849768e1d5a8772ee63b0e6a5b45a0a419270e909c",
+  "passedExecutions": 128,
+  "uniquePassed": 108,
+  "intendedDistinctPassed": 105,
+  "scopeDeviation": "20 Restore repeats +3 additional BlobStore; complete named sets in merged combined.json; no retest to hide the mistake",
+  "changedOrDirectlyAffectedFunctions": [
+    {
+      "namespace": "durio_desktop::store::recovery::CoreStore",
+      "function": "reconcile_last_run",
+      "complexity": 9,
+      "coverage": "94.7%",
+      "crap": 9.0
+    },
+    {
+      "namespace": "durio_desktop::store::process_release",
+      "function": "register_unknown",
+      "complexity": 9,
+      "coverage": "100.0%",
+      "crap": 9.0
+    },
+    {
+      "namespace": "durio_desktop::store::terminals",
+      "function": "instance",
+      "complexity": 9,
+      "coverage": "100.0%",
+      "crap": 9.0
+    },
+    {
+      "namespace": "durio_desktop::store::tools",
+      "function": "tool_call_row",
+      "complexity": 9,
+      "coverage": "100.0%",
+      "crap": 9.0
+    },
+    {
+      "namespace": "durio_desktop::run_manager::recovery::RunManager",
+      "function": "confirm_process_release",
+      "complexity": 8,
+      "coverage": "100.0%",
+      "crap": 8.0
+    },
+    {
+      "namespace": "durio_desktop::store::recovery",
+      "function": "left_processes",
+      "complexity": 8,
+      "coverage": "100.0%",
+      "crap": 8.0
+    },
+    {
+      "namespace": "durio_desktop::store::process_release",
+      "function": "settle_results",
+      "complexity": 7,
+      "coverage": "100.0%",
+      "crap": 7.0
+    },
+    {
+      "namespace": "durio_desktop::store::process_release",
+      "function": "validate",
+      "complexity": 7,
+      "coverage": "100.0%",
+      "crap": 7.0
+    },
+    {
+      "namespace": "durio_desktop::store::recovery",
+      "function": "unsettled_batches",
+      "complexity": 7,
+      "coverage": "100.0%",
+      "crap": 7.0
+    },
+    {
+      "namespace": "durio_desktop::host::Host",
+      "function": "start",
+      "complexity": 6,
+      "coverage": "93.2%",
+      "crap": 6.0
+    },
+    {
+      "namespace": "durio_desktop",
+      "function": "confirm_process_release",
+      "complexity": 2,
+      "coverage": "0.0%",
+      "crap": 6.0
+    },
+    {
+      "namespace": "durio_desktop::store::process_release",
+      "function": "identity",
+      "complexity": 6,
+      "coverage": "100.0%",
+      "crap": 6.0
+    },
+    {
+      "namespace": "durio_desktop::store::process_release",
+      "function": "missing_results",
+      "complexity": 6,
+      "coverage": "100.0%",
+      "crap": 6.0
+    },
+    {
+      "namespace": "durio_desktop::store::process_release",
+      "function": "record_confirmation",
+      "complexity": 6,
+      "coverage": "100.0%",
+      "crap": 6.0
+    },
+    {
+      "namespace": "durio_desktop::store::process_release",
+      "function": "recovery_row",
+      "complexity": 6,
+      "coverage": "100.0%",
+      "crap": 6.0
+    },
+    {
+      "namespace": "durio_desktop::store::review",
+      "function": "batch_identity",
+      "complexity": 6,
+      "coverage": "100.0%",
+      "crap": 6.0
+    },
+    {
+      "namespace": "durio_desktop::store::review",
+      "function": "review_batch",
+      "complexity": 6,
+      "coverage": "100.0%",
+      "crap": 6.0
+    },
+    {
+      "namespace": "durio_desktop::review",
+      "function": "record_result",
+      "complexity": 5,
+      "coverage": "100.0%",
+      "crap": 5.0
+    },
+    {
+      "namespace": "durio_desktop::review",
+      "function": "result_needed",
+      "complexity": 5,
+      "coverage": "100.0%",
+      "crap": 5.0
+    },
+    {
+      "namespace": "durio_desktop::run_manager::recovery",
+      "function": "last_records",
+      "complexity": 5,
+      "coverage": "100.0%",
+      "crap": 5.0
+    },
+    {
+      "namespace": "durio_desktop::run_manager::recovery::RunManager",
+      "function": "process_recoveries",
+      "complexity": 5,
+      "coverage": "100.0%",
+      "crap": 5.0
+    },
+    {
+      "namespace": "durio_desktop::run_manager::recovery::RunManager",
+      "function": "settle_left",
+      "complexity": 5,
+      "coverage": "100.0%",
+      "crap": 5.0
+    },
+    {
+      "namespace": "durio_desktop::store::process_release",
+      "function": "target",
+      "complexity": 5,
+      "coverage": "100.0%",
+      "crap": 5.0
+    },
+    {
+      "namespace": "durio_desktop::store::process_release::CoreStore",
+      "function": "confirm_process_release",
+      "complexity": 5,
+      "coverage": "100.0%",
+      "crap": 5.0
+    },
+    {
+      "namespace": "durio_desktop::store::review",
+      "function": "batch_result",
+      "complexity": 5,
+      "coverage": "100.0%",
+      "crap": 5.0
+    },
+    {
+      "namespace": "durio_desktop::run_manager::recovery",
+      "function": "record",
+      "complexity": 4,
+      "coverage": "90.9%",
+      "crap": 4.0
+    },
+    {
+      "namespace": "durio_desktop::store::review",
+      "function": "insert_result",
+      "complexity": 4,
+      "coverage": "94.1%",
+      "crap": 4.0
+    },
+    {
+      "namespace": "durio_desktop::run_manager::recovery",
+      "function": "recovery_held",
+      "complexity": 4,
+      "coverage": "100.0%",
+      "crap": 4.0
+    },
+    {
+      "namespace": "durio_desktop::run_manager::recovery::RunManager",
+      "function": "recover",
+      "complexity": 4,
+      "coverage": "100.0%",
+      "crap": 4.0
+    },
+    {
+      "namespace": "durio_desktop::store::process_release",
+      "function": "explanation",
+      "complexity": 4,
+      "coverage": "100.0%",
+      "crap": 4.0
+    },
+    {
+      "namespace": "durio_desktop::store::recovery",
+      "function": "end_calls",
+      "complexity": 4,
+      "coverage": "100.0%",
+      "crap": 4.0
+    },
+    {
+      "namespace": "durio_desktop::store::recovery",
+      "function": "end_runs",
+      "complexity": 4,
+      "coverage": "100.0%",
+      "crap": 4.0
+    },
+    {
+      "namespace": "durio_desktop::store::review::CoreStore",
+      "function": "record_batch_result",
+      "complexity": 4,
+      "coverage": "100.0%",
+      "crap": 4.0
+    },
+    {
+      "namespace": "durio_desktop::run_manager::RunManager",
+      "function": "start",
+      "complexity": 3,
+      "coverage": "100.0%",
+      "crap": 3.0
+    },
+    {
+      "namespace": "durio_desktop::run_manager::recovery",
+      "function": "notify_left",
+      "complexity": 3,
+      "coverage": "100.0%",
+      "crap": 3.0
+    },
+    {
+      "namespace": "durio_desktop::run_manager::recovery",
+      "function": "release_holder",
+      "complexity": 3,
+      "coverage": "100.0%",
+      "crap": 3.0
+    },
+    {
+      "namespace": "durio_desktop::store::events::CoreStore",
+      "function": "rows",
+      "complexity": 3,
+      "coverage": "100.0%",
+      "crap": 3.0
+    },
+    {
+      "namespace": "durio_desktop::store::process_release",
+      "function": "release",
+      "complexity": 3,
+      "coverage": "100.0%",
+      "crap": 3.0
+    },
+    {
+      "namespace": "durio_desktop::store::recovery",
+      "function": "texts",
+      "complexity": 3,
+      "coverage": "100.0%",
+      "crap": 3.0
+    },
+    {
+      "namespace": "durio_desktop",
+      "function": "process_recoveries",
+      "complexity": 1,
+      "coverage": "0.0%",
+      "crap": 2.0
+    },
+    {
+      "namespace": "durio_desktop::store::process_release",
+      "function": "required",
+      "complexity": 2,
+      "coverage": "100.0%",
+      "crap": 2.0
+    },
+    {
+      "namespace": "durio_desktop::store::recovery",
+      "function": "end_instances",
+      "complexity": 2,
+      "coverage": "100.0%",
+      "crap": 2.0
+    },
+    {
+      "namespace": "durio_desktop::store::terminals",
+      "function": "instance_release",
+      "complexity": 2,
+      "coverage": "100.0%",
+      "crap": 2.0
+    },
+    {
+      "namespace": "durio_desktop::run_manager::recovery",
+      "function": "slots_ready",
+      "complexity": 1,
+      "coverage": "100.0%",
+      "crap": 1.0
+    },
+    {
+      "namespace": "durio_desktop::run_manager::recovery::RunManager",
+      "function": "hold_batch",
+      "complexity": 1,
+      "coverage": "100.0%",
+      "crap": 1.0
+    },
+    {
+      "namespace": "durio_desktop::store::process_release",
+      "function": "by_id",
+      "complexity": 1,
+      "coverage": "100.0%",
+      "crap": 1.0
+    },
+    {
+      "namespace": "durio_desktop::store::process_release",
+      "function": "pending_writers",
+      "complexity": 1,
+      "coverage": "100.0%",
+      "crap": 1.0
+    },
+    {
+      "namespace": "durio_desktop::store::process_release",
+      "function": "unrecorded",
+      "complexity": 1,
+      "coverage": "100.0%",
+      "crap": 1.0
+    },
+    {
+      "namespace": "durio_desktop::store::process_release::CoreStore",
+      "function": "process_recoveries",
+      "complexity": 1,
+      "coverage": "100.0%",
+      "crap": 1.0
+    },
+    {
+      "namespace": "durio_desktop::store::recovery",
+      "function": "checking",
+      "complexity": 1,
+      "coverage": "100.0%",
+      "crap": 1.0
+    },
+    {
+      "namespace": "durio_desktop::store::recovery",
+      "function": "pending",
+      "complexity": 1,
+      "coverage": "100.0%",
+      "crap": 1.0
+    },
+    {
+      "namespace": "durio_desktop::store::recovery",
+      "function": "process",
+      "complexity": 1,
+      "coverage": "100.0%",
+      "crap": 1.0
+    },
+    {
+      "namespace": "durio_desktop::store::recovery",
+      "function": "unidentified",
+      "complexity": 1,
+      "coverage": "100.0%",
+      "crap": 1.0
+    },
+    {
+      "namespace": "durio_desktop::store::recovery::CoreStore",
+      "function": "batch_has_unsettled_writers",
+      "complexity": 1,
+      "coverage": "100.0%",
+      "crap": 1.0
+    },
+    {
+      "namespace": "durio_desktop::store::review::CoreStore",
+      "function": "review_batch",
+      "complexity": 1,
+      "coverage": "100.0%",
+      "crap": 1.0
+    },
+    {
+      "namespace": "durio_desktop::store::review::CoreStore",
+      "function": "review_batches",
+      "complexity": 1,
+      "coverage": "100.0%",
+      "crap": 1.0
+    }
+  ],
+  "maxChangedFunctionCrap": 9.0,
+  "limits": "Targeted LLVM coverage does not cover unrelated functions in the same files. Tauri query/confirm adapters remain 0%; their low CRAP is not native interaction proof. SQL constants are covered by Host/store behavior, not assigned fictitious function scores."
+}

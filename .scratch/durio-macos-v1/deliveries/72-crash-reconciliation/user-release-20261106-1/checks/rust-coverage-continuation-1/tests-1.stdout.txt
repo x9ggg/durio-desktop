@@ -1,0 +1,48 @@
+
+running 43 tests
+test blob_store::tests::only_blob_identifiers_are_read ... ok
+test blob_store::tests::a_failed_write_leaves_no_blob_and_reports_the_error ... ok
+test blob_store::tests::identical_content_is_stored_once_under_its_sha256 ... ok
+test restore::tests::a_failure_part_way_reports_each_item_as_it_really_ended ... ok
+test restore::tests::a_read_only_parent_holds_the_whole_batch_before_other_files_are_restored ... ok
+test restore::tests::a_later_object_at_the_same_name_is_neither_overwritten_nor_deleted ... ok
+test restore::tests::a_rename_out_of_a_deleted_directory_is_restored_after_the_directory ... ok
+test restore::tests::a_rename_restore_that_fails_half_way_is_reported_as_unknown ... ok
+test restore::tests::a_restore_does_not_start_while_any_writer_still_holds_the_workspace ... ok
+test restore::tests::a_same_millisecond_acceptance_before_restore_stays_history ... ok
+test restore::tests::a_same_millisecond_restore_explains_the_changed_current_version ... ok
+test restore::tests::a_restore_makes_earlier_acceptances_history_even_for_the_same_content ... ok
+test restore::tests::a_same_millisecond_restore_is_visible_even_when_the_result_content_matches ... ok
+test restore::tests::a_same_millisecond_save_after_restore_keeps_its_known_source ... ok
+test restore::tests::an_interrupted_restore_reads_back_as_interrupted_with_unknown_items ... ok
+test restore::tests::a_same_millisecond_save_and_restore_tie_prefers_the_user_save ... ok
+test restore::tests::an_unconfirmed_result_cannot_be_restored ... ok
+test restore::tests::a_successful_rename_write_is_unknown_when_either_path_changes_before_readback ... ok
+test restore::tests::one_later_change_holds_the_whole_batch_until_the_user_restores_only_the_clean_items ... ok
+test restore::tests::seed_a_settled_batch_for_a_desktop_check ... ignored, 实机核对前手动运行，见票 63 交付 README
+test restore::tests::missing_restore_material_is_a_conflict_not_a_guess ... ok
+test restore::tests::an_unsaved_buffer_on_a_target_is_asked_about_before_anything_is_written ... ok
+test restore::tests::rejecting_a_whole_batch_restores_its_baseline_exactly_and_leaves_everything_else ... ok
+test restore::tests::the_next_turn_after_a_restore_tells_the_provider_what_was_restored ... ok
+test store::tests::a_command_killed_by_a_signal_reads_back_with_its_signal_and_full_output_size ... ok
+test store::tests::a_workspace_cannot_reference_a_missing_project ... ok
+test store::tests::a_tool_call_needs_a_recorded_proposal_runs_once_per_call_id_and_ends_once ... ok
+test store::tests::a_workspace_recorded_without_its_directory_identity_is_not_taken_as_the_folder_now_there ... ok
+test store::tests::core_store_uses_wal_with_full_sync ... ok
+test store::tests::different_directories_get_their_own_project ... ok
+test store::tests::only_an_existing_absolute_directory_can_be_registered ... ok
+test store::tests::registered_workspace_reads_back_after_reopening_the_core_store ... ok
+test store::tests::registering_the_same_directory_again_returns_the_original_workspace ... ok
+test store::tests::the_current_workspace_is_a_single_row_naming_a_registered_workspace ... ok
+test store::tests::tool_calls_from_before_execution_grants_read_back_without_one ... ok
+test store::tests::upgrading_a_ticket_43_core_store_keeps_its_registered_workspace ... ok
+test store::tests::upgrading_a_store_from_before_the_toolchain_keeps_its_records_and_registers_nothing ... ok
+test store::tests::upgrading_a_version_2_core_store_keeps_its_runs_and_attempts ... ok
+test store::tests::upgrading_a_version_3_core_store_keeps_final_usage_and_adds_an_empty_snapshot ... ok
+test store::tests::upgrading_a_version_4_core_store_keeps_its_runs_and_they_have_no_tool_calls ... ok
+test store::tests::upgrading_a_version_7_core_store_keeps_its_workspaces_and_makes_none_current ... ok
+test store::tests::upgrading_keeps_old_cancelled_tool_calls_without_making_up_their_exit ... ok
+test store::tests::upgrading_a_version_9_core_store_keeps_its_records_and_confirms_none_of_them ... ok
+
+test result: ok. 42 passed; 0 failed; 1 ignored; 0 measured; 768 filtered out; finished in 3.06s
+

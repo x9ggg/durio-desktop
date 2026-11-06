@@ -1,0 +1,67 @@
+{
+  "schemaVersion": 1,
+  "root": "/Users/nineofour/.codex/worktrees/durio-p1-72-user-release/Durio-desktop",
+  "git": {
+    "head": "65935cf00aea828eb946e307f59759d091f88335",
+    "branch": "codex/p1-72-user-release-integrated"
+  },
+  "node": "v26.13.0",
+  "omittedEnvironment": [
+    "NODE_TEST_CONTEXT"
+  ],
+  "startedAt": "2026-11-06T10:32:16.203Z",
+  "finishedAt": "2026-11-06T10:32:16.397Z",
+  "plan": {
+    "argv": [
+      "/Users/nineofour/.codex/worktrees/durio-p1-72-user-release/Durio-desktop/apps/desktop/sidecars/node/bin/node",
+      "--test-reporter=tap",
+      "--test",
+      "/Users/nineofour/.codex/worktrees/durio-p1-72-user-release/Durio-desktop/target/user-release-ui-clues-integrated-1/recoveryReleaseView.test.ts"
+    ],
+    "parser": "tap",
+    "phase": "mutant",
+    "inputs": [
+      "target/user-release-ui-clues-integrated-1/recoveryReleaseView.ts",
+      "target/user-release-ui-clues-integrated-1/recoveryReleaseView.test.ts"
+    ],
+    "expectedTests": [
+      "an explicit stopped confirmation and explanation bind the release to the displayed Run and object",
+      "an explanation alone, an unchecked stop assertion, and a stale object cannot release a writer",
+      "only an available pending object exposes the two-step confirmation flow",
+      "the view keeps a user confirmation distinct from the original unknown process facts",
+      "a historical confirmation that no longer matches the object remains visibly inapplicable",
+      "visible recorded process clues remain clues and an unavailable object has no confirmation action"
+    ],
+    "timeoutMs": 30000,
+    "environment": "Current UI source/test regular copies; synthetic objects only. Product source is never mutated; no Rust/Host/GUI/ports/model."
+  },
+  "inputs": {
+    "target/user-release-ui-clues-integrated-1/recoveryReleaseView.test.ts": "bb0d769db357273104ec0dad8827ad89c1fbdd6582dd82c5895ab52a312bf3f7",
+    "target/user-release-ui-clues-integrated-1/recoveryReleaseView.ts": "da0507d68656a6a2387be860b3bea6cabfdc57557996bbd72f61047b91a26dc3"
+  },
+  "inputsAfter": {
+    "target/user-release-ui-clues-integrated-1/recoveryReleaseView.test.ts": "bb0d769db357273104ec0dad8827ad89c1fbdd6582dd82c5895ab52a312bf3f7",
+    "target/user-release-ui-clues-integrated-1/recoveryReleaseView.ts": "da0507d68656a6a2387be860b3bea6cabfdc57557996bbd72f61047b91a26dc3"
+  },
+  "snapshotError": null,
+  "process": {
+    "exitCode": 1,
+    "signal": null,
+    "timedOut": false,
+    "error": null
+  },
+  "verdict": "TEST_FAILED",
+  "tests": {
+    "an explicit stopped confirmation and explanation bind the release to the displayed Run and object": "passed",
+    "an explanation alone, an unchecked stop assertion, and a stale object cannot release a writer": "passed",
+    "only an available pending object exposes the two-step confirmation flow": "passed",
+    "the view keeps a user confirmation distinct from the original unknown process facts": "passed",
+    "a historical confirmation that no longer matches the object remains visibly inapplicable": "failed",
+    "visible recorded process clues remain clues and an unavailable object has no confirmation action": "passed"
+  },
+  "artifacts": {
+    "plan.json": "e16696886de2208008b9fb97b2eaaafaf587f2fc77fadf06b9496683771fbd71",
+    "stdout.txt": "b67b7775c824936a722fac929d6190cf58e3fd5801a69473d84b43433292c007",
+    "stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  }
+}

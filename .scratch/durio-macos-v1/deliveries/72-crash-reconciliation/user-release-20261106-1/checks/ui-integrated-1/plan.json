@@ -1,0 +1,24 @@
+{
+  "argv": [
+    "apps/desktop/sidecars/node/bin/node",
+    "--test-reporter=tap",
+    "--test",
+    "apps/desktop/src/recoveryReleaseView.test.ts"
+  ],
+  "parser": "tap",
+  "phase": "green",
+  "inputs": [
+    "apps/desktop/src/recoveryReleaseView.ts",
+    "apps/desktop/src/recoveryReleaseView.test.ts"
+  ],
+  "expectedTests": [
+    "an explicit stopped confirmation and explanation bind the release to the displayed Run and object",
+    "an explanation alone, an unchecked stop assertion, and a stale object cannot release a writer",
+    "only an available pending object exposes the two-step confirmation flow",
+    "the view keeps a user confirmation distinct from the original unknown process facts",
+    "a historical confirmation that no longer matches the object remains visibly inapplicable",
+    "visible recorded process clues remain clues and an unavailable object has no confirmation action"
+  ],
+  "timeoutMs": 30000,
+  "environment": "macOS arm64；85def同步后、占用恢复中文提示修正；仅合成对象，无产品/进程/模型"
+}

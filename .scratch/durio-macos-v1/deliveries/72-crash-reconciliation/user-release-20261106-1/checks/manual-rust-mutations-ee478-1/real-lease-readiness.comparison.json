@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "verdict": "KILLED",
+  "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+  "baseline": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-72-user-release/Durio-desktop/.scratch/durio-macos-v1/deliveries/72-crash-reconciliation/user-release-20261106-1/checks/manual-rust-mutations-ee478-1/baseline/receipt.json",
+    "sha256": "97a03d649c1141f21a37e524480be6ded1438425fc619bcdc4d69ecdbf9d1aa2"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-72-user-release/Durio-desktop/.scratch/durio-macos-v1/deliveries/72-crash-reconciliation/user-release-20261106-1/checks/manual-rust-mutations-ee478-1/real-lease-readiness/receipt.json",
+    "sha256": "f929668d7b9887565ae9ac8eca209a29d935805b6c168096223e5c258bac2a54"
+  },
+  "actualChanges": [
+    "target/user-release-rust-mutants-ee478-1/apps/desktop/src-tauri/src/run_manager/recovery.rs"
+  ],
+  "failureContains": [
+    "a queued recovery without the actual lease must not advertise canConfirm"
+  ],
+  "killedBy": [
+    "run_manager::tests::recovery::user_release::confirmation_is_unavailable_until_its_real_lease_is_acquired_and_an_event_announces_readiness"
+  ]
+}

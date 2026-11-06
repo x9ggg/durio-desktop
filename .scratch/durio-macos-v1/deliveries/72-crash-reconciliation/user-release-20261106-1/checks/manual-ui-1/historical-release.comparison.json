@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "verdict": "KILLED",
+  "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+  "baseline": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-72-user-release/Durio-desktop/.scratch/durio-macos-v1/deliveries/72-crash-reconciliation/user-release-20261106-1/checks/manual-ui-1/baseline/receipt.json",
+    "sha256": "60b1a268ce0c6d7714b8a91dcb81272c60addfcd9c5cd74854ab5f3dd449acbb"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-72-user-release/Durio-desktop/.scratch/durio-macos-v1/deliveries/72-crash-reconciliation/user-release-20261106-1/checks/manual-ui-1/historical-release/receipt.json",
+    "sha256": "a495d1a7197183d9eaa7b256310217fca350bd48b12e5b54b76f75ab9c46065e"
+  },
+  "actualChanges": [
+    "apps/desktop/src/recoveryReleaseView.ts"
+  ],
+  "failureContains": [
+    "Workspace 写入占用保持"
+  ],
+  "killedBy": [
+    "a user-confirmed release keeps the unknown command result and does not claim its Workspace write hold remains"
+  ]
+}

@@ -50,6 +50,7 @@ impl CoreStore {
         self.one_text(
             "SELECT r.id FROM tool_call c JOIN run r ON r.id = c.run_id
              WHERE r.workspace_id = ?1 AND json_extract(c.collection, '$.state') = 'pending'
+               AND NOT EXISTS (SELECT 1 FROM recovery_process_release p WHERE p.kind = 'toolCall' AND p.holder_id = c.id)
              ORDER BY r.accepted_at LIMIT 1",
             workspace_id,
         )

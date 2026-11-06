@@ -75,9 +75,10 @@ const SELECT: &str = "SELECT s.id, s.workspace_id, s.command, s.pty, s.created_a
         i.id, i.seq, i.execution_grant, i.access_sources, i.started_at, i.process_leader,
         i.stop_requested_at, i.stop_reason, i.ended_at, i.end_state, i.exit_code, i.signal,
         i.detail, i.collection, s.service_port, i.service_address, i.run_id,
-        j.id, j.source_run_id, j.handed_over_at, j.access_sources
+        j.id, j.source_run_id, j.handed_over_at, j.access_sources, p.fact
     FROM terminal_session s JOIN terminal_instance i ON i.session_id = s.id
         LEFT JOIN background_job j ON j.instance_id = i.id
+        LEFT JOIN recovery_process_release_fact p ON p.kind = 'instance' AND p.holder_id = i.id
     WHERE i.seq = (SELECT MAX(seq) FROM terminal_instance WHERE session_id = s.id)";
 
 impl CoreStore {
@@ -359,7 +360,6 @@ fn service(row: &rusqlite::Row<'_>) -> rusqlite::Result<Option<StoredService>> {
 }
 
 fn instance(row: &rusqlite::Row<'_>) -> rusqlite::Result<TerminalInstanceView> {
-    let access: String = row.get(8)?;
     let ended = ended(row)?;
     Ok(TerminalInstanceView {
         instance_id: row.get(5)?,
@@ -371,10 +371,23 @@ fn instance(row: &rusqlite::Row<'_>) -> rusqlite::Result<TerminalInstanceView> {
         stop_reason: ended.stop_reason,
         ended_at: ended.ended_at,
         collection: ended.collection,
-        access: parsed(8, &access)?,
+        user_release: instance_release(row)?,
+        access: instance_access(row)?,
         restart_pending: false,
         owner: owner(row)?,
     })
+}
+
+fn instance_access(row: &rusqlite::Row<'_>) -> rusqlite::Result<Vec<GrantedAccess>> {
+    parsed(8, &row.get::<_, String>(8)?)
+}
+
+fn instance_release(
+    row: &rusqlite::Row<'_>,
+) -> rusqlite::Result<Option<durio_protocol::recovery::UserProcessRelease>> {
+    row.get::<_, Option<String>>(26)?
+        .map(|text| parsed(26, &text))
+        .transpose()
 }
 
 /// 接管为作业的实例归属该作业（票 66）；否则是启动它的 Run，或用户。

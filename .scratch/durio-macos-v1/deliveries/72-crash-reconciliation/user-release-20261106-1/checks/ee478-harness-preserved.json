@@ -1,0 +1,7 @@
+{
+  "binary": "target/debug/deps/durio_desktop-da974237f05c85e7",
+  "preservedCopy": "target/72-user-release-ee478-harness-1/durio_desktop-da974237f05c85e7",
+  "sha256": "6ff04907c9257824d5dd5b84beb9c11a53992126466c282d982ab80e0bcb5a6c",
+  "method": "APFS clone, bytes checked; no execution",
+  "observerDriverAtAbortSha256": "c17a78c6b2ef8e271baa7c6d275f0de6467175349fcba0c9a7e95f6184ce9090"
+}

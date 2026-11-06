@@ -849,6 +849,23 @@ approvals: Array<ApprovalView>,
  */
 controls: Array<RunControlView>, };
 
+export type RecoveryTarget = { "kind": "toolCall", toolCallId: string, } | { "kind": "instance", sessionId: string, instanceId: string, };
+
+/**
+ * 用户的说明与裁定时刻；不是 OS 核对或命令执行结果。`applies` 表示对象仍与确认时相同。
+ */
+export type UserProcessRelease = { confirmedAt: number, note: string, applies: boolean, };
+
+/**
+ * 原宿主遗留对象的持久快照。原 collection 保留，用户裁定单列；可用性由当前宿主重新核对。
+ */
+export type ProcessRecovery = { id: string, runId: string, target: RecoveryTarget, command: string, workspaceRoot: string, processLeader: number | null, processStarted: number | null, collection: ProcessCollection, recordedAt: number, canConfirm: boolean, release: UserProcessRelease | null, };
+
+/**
+ * 必须针对展示过的具体恢复身份、Run 与原实例，并明确确认停止和填写说明。
+ */
+export type ConfirmProcessRelease = { recoveryId: string, runId: string, target: RecoveryTarget, processesStopped: boolean, note: string, };
+
 /**
  * 一个 Turn 的来源与上下文（票 60、票 11「用户输入与准备」）。
  */
@@ -1006,7 +1023,11 @@ processLeader: number | null,
 /**
  * 命令进程组的收束结果；命令没有交给监督器时为 None。
  */
-collection: ProcessCollection | null, requestedAt: number, endedAt: number | null, 
+collection: ProcessCollection | null, 
+/**
+ * 72-A 用户确认释放；与原 OS 收束记录和命令结局分开。旧记录无此项。
+ */
+userRelease?: UserProcessRelease, requestedAt: number, endedAt: number | null, 
 /**
  * 完整输出的字节数（已保存时）。
  */
@@ -1129,6 +1150,10 @@ stopReason: string | null, endedAt: number | null,
  * 进程组的收束结果；还在运行或结局未记下时为 None。
  */
 collection: ProcessCollection | null, 
+/**
+ * 72-A 用户裁定仅解除 Workspace 写入占用，不认定进程退出，也不重新授权实例。
+ */
+userRelease?: UserProcessRelease, 
 /**
  * 启动时有效授权中默认范围之外的部分及来源（保存的 Workspace 规则）。
  */

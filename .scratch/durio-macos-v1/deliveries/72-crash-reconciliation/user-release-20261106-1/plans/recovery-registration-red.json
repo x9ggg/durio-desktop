@@ -1,0 +1,26 @@
+{
+  "argv": [
+    "env",
+    "RUST_TEST_THREADS=4",
+    "LLVM_PROFILE_FILE=/Users/nineofour/.codex/worktrees/durio-p1-72-user-release/Durio-desktop/.scratch/durio-macos-v1/deliveries/72-crash-reconciliation/user-release-20261106-1/checks/recovery-failure-red-profiles/%p-%m.profraw",
+    "/Users/nineofour/.codex/worktrees/durio-p1-72-user-release/Durio-desktop/target/debug/deps/durio_desktop-da974237f05c85e7",
+    "run_manager::tests::recovery::user_release::failed_startup_recovery_registration_never_exposes_a_writable_host_and_retains_unresolved_records",
+    "--exact",
+    "--color",
+    "never"
+  ],
+  "parser": "cargo",
+  "phase": "red",
+  "inputs": [
+    "apps/desktop/src-tauri/src",
+    "crates",
+    "Cargo.toml",
+    "Cargo.lock",
+    "target/debug/deps/durio_desktop-da974237f05c85e7"
+  ],
+  "expectedTests": [
+    "run_manager::tests::recovery::user_release::failed_startup_recovery_registration_never_exposes_a_writable_host_and_retains_unresolved_records"
+  ],
+  "timeoutMs": 120000,
+  "environment": "root批准短Rust窗口；刚构建host-only harness精确新用例；真实Host+新合成trigger登记失败；产品尚为Err仅日志/继续的原行为；无真实数据/模型/GUI"
+}

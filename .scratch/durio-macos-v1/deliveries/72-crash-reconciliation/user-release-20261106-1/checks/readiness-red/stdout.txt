@@ -1,0 +1,19 @@
+
+running 1 test
+test run_manager::tests::recovery::user_release::confirmation_is_unavailable_until_its_real_lease_is_acquired_and_an_event_announces_readiness ... FAILED
+
+failures:
+
+---- run_manager::tests::recovery::user_release::confirmation_is_unavailable_until_its_real_lease_is_acquired_and_an_event_announces_readiness stdout ----
+[durio] 隔离自检：Passed
+
+thread 'run_manager::tests::recovery::user_release::confirmation_is_unavailable_until_its_real_lease_is_acquired_and_an_event_announces_readiness' (521030336) panicked at apps/desktop/src-tauri/src/run_manager/tests/recovery/user_release.rs:225:5:
+a queued recovery without the actual lease must not advertise canConfirm
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    run_manager::tests::recovery::user_release::confirmation_is_unavailable_until_its_real_lease_is_acquired_and_an_event_announces_readiness
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 804 filtered out; finished in 12.05s
+

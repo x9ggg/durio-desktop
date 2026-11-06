@@ -22,12 +22,14 @@ pub const COLLECTION_CHECKING: &str = "宿主重新启动后核对其进程组�
 pub const IDENTITY_UNKNOWN: &str = "命令进程的身份不明，无法核对它的进程组";
 
 /// 仍可写入或收束未决的写入者；结局、进程收束与批次快照是独立事实。
-const UNSETTLED_WRITERS: &str = "SELECT run_id FROM tool_call
-       WHERE json_extract(collection, '$.state') = 'pending'
-         OR (state = 'running' AND (handed_over_at IS NOT NULL OR process_leader IS NOT NULL))
+pub(super) const UNSETTLED_WRITERS: &str = "SELECT run_id FROM tool_call c
+       WHERE (json_extract(collection, '$.state') = 'pending'
+         OR (state = 'running' AND (handed_over_at IS NOT NULL OR process_leader IS NOT NULL)))
+         AND NOT EXISTS (SELECT 1 FROM recovery_process_release p WHERE p.kind = 'toolCall' AND p.holder_id = c.id)
      UNION SELECT coalesce(j.source_run_id, i.run_id) FROM terminal_instance i
        LEFT JOIN background_job j ON j.instance_id = i.id
-       WHERE i.ended_at IS NULL OR json_extract(i.collection, '$.state') = 'pending'";
+       WHERE (i.ended_at IS NULL OR json_extract(i.collection, '$.state') = 'pending')
+         AND NOT EXISTS (SELECT 1 FROM recovery_process_release p WHERE p.kind = 'instance' AND p.holder_id = i.id)";
 
 /// 上次进程留下、需要核对实际进程的一项。
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -39,7 +41,7 @@ pub struct LeftProcess {
     pub process: Option<(u32, Option<u64>)>,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub enum Holder {
     ToolCall(String),
     /// 终端实例与它的会话。
@@ -97,6 +99,7 @@ impl CoreStore {
         end_runs(&tx, now)?;
         let mut processes = end_calls(&tx, now)?;
         processes.extend(end_instances(&tx, now, instance_lost)?);
+        super::process_release::register_unknown(&tx, now)?;
         tx.commit()?;
         Ok(Leftovers {
             runs,
@@ -164,7 +167,7 @@ fn end_runs(tx: &Transaction<'_>, now: i64) -> rusqlite::Result<()> {
 fn end_calls(tx: &Transaction<'_>, now: i64) -> rusqlite::Result<Vec<LeftProcess>> {
     tx.execute(
         "UPDATE tool_call SET state = 'unknown', detail = ?2, ended_at = ?1,
-             collection = CASE WHEN process_leader IS NULL THEN ?4 ELSE ?3 END
+             collection = CASE WHEN process_leader IS NULL OR process_started IS NULL THEN ?4 ELSE ?3 END
          WHERE state = 'running' AND (handed_over_at IS NOT NULL OR process_leader IS NOT NULL)",
         params![now, OUTCOME_UNKNOWN, checking(), unidentified()],
     )?;
@@ -182,7 +185,9 @@ fn end_calls(tx: &Transaction<'_>, now: i64) -> rusqlite::Result<Vec<LeftProcess
     left_processes(
         tx,
         "SELECT id, NULL, run_id, process_leader, process_started FROM tool_call
-         WHERE json_extract(collection, '$.state') = 'pending' ORDER BY rowid",
+         WHERE json_extract(collection, '$.state') = 'pending'
+           AND NOT EXISTS (SELECT 1 FROM recovery_process_release p WHERE p.kind = 'toolCall' AND p.holder_id = tool_call.id)
+         ORDER BY rowid",
         |id, _| Holder::ToolCall(id),
     )
 }
@@ -196,7 +201,7 @@ fn end_instances(
 ) -> rusqlite::Result<Vec<LeftProcess>> {
     tx.execute(
         "UPDATE terminal_instance SET ended_at = ?1, end_state = 'lost', detail = ?2,
-             collection = CASE WHEN process_leader IS NULL THEN ?4 ELSE ?3 END
+             collection = CASE WHEN process_leader IS NULL OR process_started IS NULL THEN ?4 ELSE ?3 END
          WHERE ended_at IS NULL",
         params![now, detail, checking(), unidentified()],
     )?;
@@ -205,7 +210,9 @@ fn end_instances(
         "SELECT i.id, i.session_id, coalesce(j.source_run_id, i.run_id), i.process_leader,
                 i.process_started
          FROM terminal_instance i LEFT JOIN background_job j ON j.instance_id = i.id
-         WHERE json_extract(i.collection, '$.state') = 'pending' ORDER BY i.rowid",
+         WHERE json_extract(i.collection, '$.state') = 'pending'
+           AND NOT EXISTS (SELECT 1 FROM recovery_process_release p WHERE p.kind = 'instance' AND p.holder_id = i.id)
+         ORDER BY i.rowid",
         |instance, session| Holder::Instance {
             instance,
             session: session.unwrap_or_default(),

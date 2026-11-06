@@ -1,0 +1,76 @@
+{
+  "localSdkHeader": "/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX27.0.sdk/usr/include/sys/un.h:79",
+  "sunPathBytes": 104,
+  "maxFilenameBytes": 103,
+  "productNames": [
+    "run/supervisor.sock",
+    "run/gateway.sock"
+  ],
+  "paths": [
+    {
+      "rootKind": "SHORT",
+      "identifier": "app.durio.desktop.dev.native72a20261106",
+      "socket": "supervisor.sock",
+      "path": "/private/tmp/t72a1/home/Library/Application Support/app.durio.desktop.dev.native72a20261106/run/supervisor.sock",
+      "utf8Bytes": 111,
+      "fitsDarwinSunPath": false
+    },
+    {
+      "rootKind": "SHORT",
+      "identifier": "app.durio.desktop.dev.native72a20261106",
+      "socket": "gateway.sock",
+      "path": "/private/tmp/t72a1/home/Library/Application Support/app.durio.desktop.dev.native72a20261106/run/gateway.sock",
+      "utf8Bytes": 108,
+      "fitsDarwinSunPath": false
+    },
+    {
+      "rootKind": "SHORT",
+      "identifier": "app.durio.t72a1106",
+      "socket": "supervisor.sock",
+      "path": "/private/tmp/t72a1/home/Library/Application Support/app.durio.t72a1106/run/supervisor.sock",
+      "utf8Bytes": 90,
+      "fitsDarwinSunPath": true
+    },
+    {
+      "rootKind": "SHORT",
+      "identifier": "app.durio.t72a1106",
+      "socket": "gateway.sock",
+      "path": "/private/tmp/t72a1/home/Library/Application Support/app.durio.t72a1106/run/gateway.sock",
+      "utf8Bytes": 87,
+      "fitsDarwinSunPath": true
+    },
+    {
+      "rootKind": "BASE",
+      "identifier": "app.durio.desktop.dev.native72a20261106",
+      "socket": "supervisor.sock",
+      "path": "/private/tmp/durio-t72-user-release-20261106-1/home/Library/Application Support/app.durio.desktop.dev.native72a20261106/run/supervisor.sock",
+      "utf8Bytes": 139,
+      "fitsDarwinSunPath": false
+    },
+    {
+      "rootKind": "BASE",
+      "identifier": "app.durio.desktop.dev.native72a20261106",
+      "socket": "gateway.sock",
+      "path": "/private/tmp/durio-t72-user-release-20261106-1/home/Library/Application Support/app.durio.desktop.dev.native72a20261106/run/gateway.sock",
+      "utf8Bytes": 136,
+      "fitsDarwinSunPath": false
+    },
+    {
+      "rootKind": "BASE",
+      "identifier": "app.durio.t72a1106",
+      "socket": "supervisor.sock",
+      "path": "/private/tmp/durio-t72-user-release-20261106-1/home/Library/Application Support/app.durio.t72a1106/run/supervisor.sock",
+      "utf8Bytes": 118,
+      "fitsDarwinSunPath": false
+    },
+    {
+      "rootKind": "BASE",
+      "identifier": "app.durio.t72a1106",
+      "socket": "gateway.sock",
+      "path": "/private/tmp/durio-t72-user-release-20261106-1/home/Library/Application Support/app.durio.t72a1106/run/gateway.sock",
+      "utf8Bytes": 115,
+      "fitsDarwinSunPath": false
+    }
+  ],
+  "decision": "short identifier and require SHORT actual resolved path to fit before Host; BASE resolved form is deliberately rejected if overlong"
+}

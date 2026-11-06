@@ -1,0 +1,402 @@
+TAP version 13
+# Subtest: run status names the stage and detail that the host recorded
+ok 1 - run status names the stage and detail that the host recorded
+  ---
+  duration_ms: 1.065375
+  type: 'test'
+  ...
+# Subtest: usage shows missing fields as not returned, never as zero
+ok 2 - usage shows missing fields as not returned, never as zero
+  ---
+  duration_ms: 0.238291
+  type: 'test'
+  ...
+# Subtest: an interrupted attempt shows its partial usage and says the final usage is unknown
+ok 3 - an interrupted attempt shows its partial usage and says the final usage is unknown
+  ---
+  duration_ms: 0.08725
+  type: 'test'
+  ...
+# Subtest: the final report wins field by field; a field it leaves out keeps the partial value, marked as such
+ok 4 - the final report wins field by field; a field it leaves out keeps the partial value, marked as such
+  ---
+  duration_ms: 0.077375
+  type: 'test'
+  ...
+# Subtest: 票 71: late reports are listed apart as not adopted and change none of the values
+ok 5 - 票 71: late reports are listed apart as not adopted and change none of the values
+  ---
+  duration_ms: 0.084834
+  type: 'test'
+  ...
+# Subtest: 票 71: a model call left in flight by the last run reads as unrecorded, never as still recording
+ok 6 - 票 71: a model call left in flight by the last run reads as unrecorded, never as still recording
+  ---
+  duration_ms: 0.157708
+  type: 'test'
+  ...
+# Subtest: trace state reports gaps and unfinished records instead of claiming completeness
+ok 7 - trace state reports gaps and unfinished records instead of claiming completeness
+  ---
+  duration_ms: 0.134209
+  type: 'test'
+  ...
+# Subtest: attempt labels carry the HTTP status and failure
+ok 8 - attempt labels carry the HTTP status and failure
+  ---
+  duration_ms: 0.0645
+  type: 'test'
+  ...
+# Subtest: output: live text while running, the stored output once the run has ended
+ok 9 - output: live text while running, the stored output once the run has ended
+  ---
+  duration_ms: 0.098875
+  type: 'test'
+  ...
+# Subtest: a reopened view shows the output the host recorded so far until live text arrives
+ok 10 - a reopened view shows the output the host recorded so far until live text arrives
+  ---
+  duration_ms: 0.106458
+  type: 'test'
+  ...
+# Subtest: a submission keeps its idempotency key until the host has received it, and changed content gets a new one
+ok 11 - a submission keeps its idempotency key until the host has received it, and changed content gets a new one
+  ---
+  duration_ms: 0.125458
+  type: 'test'
+  ...
+# Subtest: a submission to the host carries its content, key and the gate decision that let it through
+ok 12 - a submission to the host carries its content, key and the gate decision that let it through
+  ---
+  duration_ms: 0.074708
+  type: 'test'
+  ...
+# Subtest: the host’s reply to a submission: the received run, the original run of a repeat, or a conflict
+ok 13 - the host’s reply to a submission: the received run, the original run of a repeat, or a conflict
+  ---
+  duration_ms: 0.082958
+  type: 'test'
+  ...
+# Subtest: request bodies are shown as formatted JSON when they are JSON
+ok 14 - request bodies are shown as formatted JSON when they are JSON
+  ---
+  duration_ms: 0.089125
+  type: 'test'
+  ...
+# Subtest: only the latest of overlapping reads is applied
+ok 15 - only the latest of overlapping reads is applied
+  ---
+  duration_ms: 0.114292
+  type: 'test'
+  ...
+# Subtest: the composer sends only with input, an available current workspace and a host that can dispatch
+ok 16 - the composer sends only with input, an available current workspace and a host that can dispatch
+  ---
+  duration_ms: 0.058291
+  type: 'test'
+  ...
+# Subtest: the composer sends to the current workspace and says where, or that no folder is open
+ok 17 - the composer sends to the current workspace and says where, or that no folder is open
+  ---
+  duration_ms: 0.050167
+  type: 'test'
+  ...
+# Subtest: the binding facts show the chosen source and the parameters with where they came from
+ok 18 - the binding facts show the chosen source and the parameters with where they came from
+  ---
+  duration_ms: 0.226042
+  type: 'test'
+  ...
+# Subtest: the readiness line states why dispatch is blocked, or which model path is used
+ok 19 - the readiness line states why dispatch is blocked, or which model path is used
+  ---
+  duration_ms: 0.127708
+  type: 'test'
+  ...
+# Subtest: the isolation line says what the startup self-check found and what still works after a failure
+ok 20 - the isolation line says what the startup self-check found and what still works after a failure
+  ---
+  duration_ms: 0.085625
+  type: 'test'
+  ...
+# Subtest: a run row shows status, output and any trace gap
+ok 21 - a run row shows status, output and any trace gap
+  ---
+  duration_ms: 0.130125
+  type: 'test'
+  ...
+# Subtest: saved records render as the request payload and ordered response events
+ok 22 - saved records render as the request payload and ordered response events
+  ---
+  duration_ms: 0.13175
+  type: 'test'
+  ...
+# Subtest: 票 71: a record whose content is gone, one still to come and one never saved read apart
+ok 23 - 票 71: a record whose content is gone, one still to come and one never saved read apart
+  ---
+  duration_ms: 0.054042
+  type: 'test'
+  ...
+# Subtest: trace details are shown only for the selected run
+ok 24 - trace details are shown only for the selected run
+  ---
+  duration_ms: 0.042167
+  type: 'test'
+  ...
+# Subtest: a user-confirmed release keeps the unknown command result and does not claim its Workspace write hold remains
+not ok 25 - a user-confirmed release keeps the unknown command result and does not claim its Workspace write hold remains
+  ---
+  duration_ms: 0.545917
+  type: 'test'
+  location: '/Users/nineofour/.codex/worktrees/durio-p1-72-user-release/Durio-desktop/apps/desktop/src/runView.test.ts:484:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    The input did not match the regular expression /用户确认、未经核对/. Input:
+    
+    '未确认：身份不明 · Workspace 写入占用保持'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual: '未确认：身份不明 · Workspace 写入占用保持'
+  operator: 'match'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-72-user-release/Durio-desktop/apps/desktop/src/runView.test.ts:487:10)
+    Test.runInAsyncScope (node:async_hooks:226:14)
+    Test.run (node:internal/test_runner/test:1402:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+    Test.postRun (node:internal/test_runner/test:1542:19)
+    Test.run (node:internal/test_runner/test:1467:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+# Subtest: a tool call shows its command, executor, workspace and the requests it came from and went to
+ok 26 - a tool call shows its command, executor, workspace and the requests it came from and went to
+  ---
+  duration_ms: 0.085834
+  type: 'test'
+  ...
+# Subtest: a failed, unknown or unstarted command is never shown as a success
+ok 27 - a failed, unknown or unstarted command is never shown as a success
+  ---
+  duration_ms: 0.151084
+  type: 'test'
+  ...
+# Subtest: a stop request is shown next to how the command actually ended, never instead of it
+ok 28 - a stop request is shown next to how the command actually ended, never instead of it
+  ---
+  duration_ms: 0.0955
+  type: 'test'
+  ...
+# Subtest: 票 59: why the host stopped a command and how its process group was collected are shown beside its real end
+ok 29 - 票 59: why the host stopped a command and how its process group was collected are shown beside its real end
+  ---
+  duration_ms: 0.075375
+  type: 'test'
+  ...
+# Subtest: 票 59: a live run can be stopped once; stopping, ended-by-stop and unsettled collection read apart
+ok 30 - 票 59: a live run can be stopped once; stopping, ended-by-stop and unsettled collection read apart
+  ---
+  duration_ms: 0.108958
+  type: 'test'
+  ...
+# Subtest: a model request names the tool calls whose results it first carried
+ok 31 - a model request names the tool calls whose results it first carried
+  ---
+  duration_ms: 0.047791
+  type: 'test'
+  ...
+# Subtest: the full output and the model view are shown separately, with missing records said as missing
+ok 32 - the full output and the model view are shown separately, with missing records said as missing
+  ---
+  duration_ms: 0.066
+  type: 'test'
+  ...
+# Subtest: 票 71: a saved output or a delivered result whose record is gone is a missing record, not unsaved or undelivered
+ok 33 - 票 71: a saved output or a delivered result whose record is gone is a missing record, not unsaved or undelivered
+  ---
+  duration_ms: 0.037417
+  type: 'test'
+  ...
+# Subtest: a change batch shows its identity, baseline version and what is protected
+ok 34 - a change batch shows its identity, baseline version and what is protected
+  ---
+  duration_ms: 1.082583
+  type: 'test'
+  ...
+# Subtest: an incomplete baseline is shown as blocked with every unprotected path and why
+ok 35 - an incomplete baseline is shown as blocked with every unprotected path and why
+  ---
+  duration_ms: 0.138375
+  type: 'test'
+  ...
+# Subtest: a batch still capturing, or whose writer ended before its baseline was saved, claims no baseline
+ok 36 - a batch still capturing, or whose writer ended before its baseline was saved, claims no baseline
+  ---
+  duration_ms: 0.070958
+  type: 'test'
+  ...
+# Subtest: a user-confirmed lost job releases only its Workspace write hold and keeps the original unknown process state
+not ok 37 - a user-confirmed lost job releases only its Workspace write hold and keeps the original unknown process state
+  ---
+  duration_ms: 1.050292
+  type: 'test'
+  location: '/Users/nineofour/.codex/worktrees/durio-p1-72-user-release/Durio-desktop/apps/desktop/src/terminalView.test.ts:61:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    The input did not match the regular expression /用户确认、未经核对/. Input:
+    
+    '实例 #1 · 原结局未知 · 进程组收束未确认（身份不明）：仍占用这个终端，不能重启'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual: '实例 #1 · 原结局未知 · 进程组收束未确认（身份不明）：仍占用这个终端，不能重启'
+  operator: 'match'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-72-user-release/Durio-desktop/apps/desktop/src/terminalView.test.ts:64:10)
+    Test.runInAsyncScope (node:async_hooks:226:14)
+    Test.run (node:internal/test_runner/test:1402:25)
+    Test.start (node:internal/test_runner/test:1262:17)
+    startSubtestAfterBootstrap (node:internal/test_runner/harness:387:17)
+  ...
+# Subtest: each instance shows its real state, the exit or signal, and a stop request apart from the end
+ok 38 - each instance shows its real state, the exit or signal, and a stop request apart from the end
+  ---
+  duration_ms: 0.531542
+  type: 'test'
+  ...
+# Subtest: a wider grant after the start is shown as waiting for a restart only while the instance runs
+ok 39 - a wider grant after the start is shown as waiting for a restart only while the instance runs
+  ---
+  duration_ms: 0.083667
+  type: 'test'
+  ...
+# Subtest: input and stop go only to a running instance; a restart waits until the old group is collected
+ok 40 - input and stop go only to a running instance; a restart waits until the old group is collected
+  ---
+  duration_ms: 0.123333
+  type: 'test'
+  ...
+# Subtest: reopening reads back the kept output and then follows only newer chunks of the same instance
+ok 41 - reopening reads back the kept output and then follows only newer chunks of the same instance
+  ---
+  duration_ms: 0.24175
+  type: 'test'
+  ...
+# Subtest: terminal bytes are written as they are; stderr through pipes is marked, not merged into stdout
+ok 42 - terminal bytes are written as they are; stderr through pipes is marked, not merged into stdout
+  ---
+  duration_ms: 0.171125
+  type: 'test'
+  ...
+# Subtest: a refused answer becomes the notice; an accepted one clears it
+ok 43 - a refused answer becomes the notice; an accepted one clears it
+  ---
+  duration_ms: 0.064375
+  type: 'test'
+  ...
+# Subtest: closing the view only hides it; the process keeps running and the view can be reopened
+ok 44 - closing the view only hides it; the process keeps running and the view can be reopened
+  ---
+  duration_ms: 0.211792
+  type: 'test'
+  ...
+# Subtest: start, restart and stop go to the host and the list is read back from it
+ok 45 - start, restart and stop go to the host and the list is read back from it
+  ---
+  duration_ms: 0.233875
+  type: 'test'
+  ...
+# Subtest: a start or restart the host refuses is shown and nothing else changes
+ok 46 - a start or restart the host refuses is shown and nothing else changes
+  ---
+  duration_ms: 0.180792
+  type: 'test'
+  ...
+# Subtest: a row says how the terminal runs and whether its view is open; the open view is the listed one
+ok 47 - a row says how the terminal runs and whether its view is open; the open view is the listed one
+  ---
+  duration_ms: 0.17475
+  type: 'test'
+  ...
+# Subtest: toggling a view opens it, toggling again only closes it
+ok 48 - toggling a view opens it, toggling again only closes it
+  ---
+  duration_ms: 0.129833
+  type: 'test'
+  ...
+# Subtest: a terminal view replays the kept output, follows newer chunks and sends typed input for its own instance
+ok 49 - a terminal view replays the kept output, follows newer chunks and sends typed input for its own instance
+  ---
+  duration_ms: 7.814667
+  type: 'test'
+  ...
+# Subtest: a pipes view takes lines and an end of input but has no terminal size to change
+ok 50 - a pipes view takes lines and an end of input but has no terminal size to change
+  ---
+  duration_ms: 2.404917
+  type: 'test'
+  ...
+# Subtest: a dev server shows starting, ready, unconfirmed, exited and failed apart, with its port exception
+ok 51 - a dev server shows starting, ready, unconfirmed, exited and failed apart, with its port exception
+  ---
+  duration_ms: 0.258334
+  type: 'test'
+  ...
+# Subtest: only a running, ready dev server offers to open the browser
+ok 52 - only a running, ready dev server offers to open the browser
+  ---
+  duration_ms: 0.065875
+  type: 'test'
+  ...
+# Subtest: a port in the run form makes a dev server; a port outside 1–65535 is refused before the host
+ok 53 - a port in the run form makes a dev server; a port outside 1–65535 is refused before the host
+  ---
+  duration_ms: 0.0825
+  type: 'test'
+  ...
+# Subtest: opening the browser goes to the host for that instance; a refusal is shown
+ok 54 - opening the browser goes to the host for that instance; a refusal is shown
+  ---
+  duration_ms: 0.108208
+  type: 'test'
+  ...
+# Subtest: the run form starts a dev server with its port; an invalid port is only shown and never sent
+ok 55 - the run form starts a dev server with its port; an invalid port is only shown and never sent
+  ---
+  duration_ms: 0.117583
+  type: 'test'
+  ...
+# Subtest: 票 65: a dev server an agent started belongs to its run until the run ends and cannot be restarted here
+ok 56 - 票 65: a dev server an agent started belongs to its run until the run ends and cannot be restarted here
+  ---
+  duration_ms: 0.075458
+  type: 'test'
+  ...
+# Subtest: 票 66: a server kept as a background job shows its own identity, grant and held resources apart from its run
+ok 57 - 票 66: a server kept as a background job shows its own identity, grant and held resources apart from its run
+  ---
+  duration_ms: 0.204917
+  type: 'test'
+  ...
+# Subtest: 票 66: only a running server its run still owns can be kept; a job is stopped here but not restarted
+ok 58 - 票 66: only a running server its run still owns can be kept; a job is stopped here but not restarted
+  ---
+  duration_ms: 0.077125
+  type: 'test'
+  ...
+# Subtest: 票 66: keeping a server goes to the host for that instance and the list is read back; a refusal is shown
+ok 59 - 票 66: keeping a server goes to the host for that instance and the list is read back; a refusal is shown
+  ---
+  duration_ms: 0.132583
+  type: 'test'
+  ...
+1..59
+# tests 59
+# suites 0
+# pass 57
+# fail 2
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 120.054416

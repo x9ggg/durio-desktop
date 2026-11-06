@@ -3,6 +3,8 @@
 
 use crate::gateway::RestartPolicy;
 
+mod user_release;
+
 use super::*;
 
 /// 重启很快（测试不等部署默认的 1 s），窗口内次数足够多。

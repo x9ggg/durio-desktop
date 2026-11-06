@@ -1,0 +1,23 @@
+{
+  "knownPids": [
+    24783,
+    26334,
+    26335,
+    39592,
+    40090,
+    40091,
+    99097,
+    99635,
+    99636
+  ],
+  "psReturncode": 1,
+  "stdout": "",
+  "stderr": "",
+  "nativeExitCodes": [
+    0,
+    0,
+    0
+  ],
+  "signalsSentByController": 0,
+  "scope": "known app/Gateway/selfcheck-supervisor identities plus product group-collected logs; no parent-only exit inference"
+}

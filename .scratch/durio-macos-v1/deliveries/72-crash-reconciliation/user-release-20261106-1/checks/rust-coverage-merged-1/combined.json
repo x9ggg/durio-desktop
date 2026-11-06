@@ -1,0 +1,138 @@
+{
+  "head": "ee47848f95a3a4e659c269df0ac9d7031f0c43de",
+  "binary": "/Users/nineofour/.codex/worktrees/durio-p1-72-user-release/Durio-desktop/target/debug/deps/durio_desktop-da974237f05c85e7",
+  "binarySha256": "6ff04907c9257824d5dd5b84beb9c11a53992126466c282d982ab80e0bcb5a6c",
+  "compiledInputsStillExact": 161,
+  "passedExecutions": 128,
+  "uniquePassedTests": 108,
+  "intendedDistinctPassedTests": 105,
+  "uniqueIgnoredHelpers": [
+    "restore::tests::seed_a_settled_batch_for_a_desktop_check",
+    "run_manager::tests::recovery::a_host_records_a_real_exit_and_an_unidentified_pending_collection_then_dies",
+    "run_manager::tests::recovery::a_host_with_a_command_running_then_killed",
+    "run_manager::tests::recovery::user_release::a_host_killed_after_committing_a_user_release_before_releasing_its_memory_lease",
+    "run_manager::tests::recovery::user_release::a_user_release_emits_no_signals_even_when_an_unrelated_pid_is_recorded_without_identity",
+    "run_manager::tests::recovery::user_release::seed_a_synthetic_user_release_record_for_native_inspection"
+  ],
+  "expectedNewTestsAllPassed": [
+    "run_manager::tests::recovery::user_release::confirmation_is_unavailable_until_its_real_lease_is_acquired_and_an_event_announces_readiness",
+    "run_manager::tests::recovery::user_release::failed_startup_recovery_registration_never_exposes_a_writable_host_and_retains_unresolved_records",
+    "run_manager::tests::recovery::user_release::a_user_confirmation_releases_an_unidentified_leftover_without_rewriting_its_unknown_outcome",
+    "run_manager::tests::recovery::user_release::a_confirmed_release_and_its_batch_result_survive_two_more_host_restarts_and_late_duplicate_clicks",
+    "run_manager::tests::recovery::user_release::a_confirmation_or_batch_result_transaction_failure_keeps_the_original_write_hold_and_can_be_retried",
+    "run_manager::tests::recovery::user_release::an_unchecked_or_empty_explanation_wrong_run_and_wrong_instance_never_release_the_writer",
+    "run_manager::tests::recovery::user_release::a_late_confirmation_cannot_release_a_changed_known_collected_or_newly_live_object",
+    "run_manager::tests::recovery::user_release::double_clicks_are_idempotent_and_releasing_one_of_two_objects_keeps_the_other_write_hold",
+    "run_manager::tests::recovery::user_release::a_failed_result_commit_remains_pending_through_two_host_restarts",
+    "run_manager::tests::recovery::user_release::a_host_crash_after_the_confirmation_commit_reopens_with_the_same_fact_and_writable_workspace",
+    "run_manager::tests::recovery::user_release::the_confirmation_commit_records_the_result_before_an_overlapping_writer_can_acquire_the_lease",
+    "run_manager::tests::recovery::user_release::user_releases_of_tools_run_instances_and_jobs_preserve_real_outcomes_and_version_safe_review_and_restore",
+    "store::process_release::tests::the_store_transaction_rechecks_run_and_target_and_rolls_back_a_capture_failure",
+    "store::process_release::tests::a_saved_user_release_is_history_only_when_the_original_object_binding_changes",
+    "store::process_release::tests::upgrading_the_actual_previous_schema_preserves_records_and_does_not_invent_a_user_confirmation",
+    "review::tests::a_batch_keeps_its_first_result"
+  ],
+  "selectionDeviation": {
+    "cause": "Global --list was reduced with Python startswith, but libtest uses substring matching. store::tests:: additionally matched restore::tests:: and blob_store::tests::.",
+    "repeatedPreviouslyPassedTests": [
+      "restore::tests::a_failure_part_way_reports_each_item_as_it_really_ended",
+      "restore::tests::a_later_object_at_the_same_name_is_neither_overwritten_nor_deleted",
+      "restore::tests::a_read_only_parent_holds_the_whole_batch_before_other_files_are_restored",
+      "restore::tests::a_rename_out_of_a_deleted_directory_is_restored_after_the_directory",
+      "restore::tests::a_rename_restore_that_fails_half_way_is_reported_as_unknown",
+      "restore::tests::a_restore_does_not_start_while_any_writer_still_holds_the_workspace",
+      "restore::tests::a_restore_makes_earlier_acceptances_history_even_for_the_same_content",
+      "restore::tests::a_same_millisecond_acceptance_before_restore_stays_history",
+      "restore::tests::a_same_millisecond_restore_explains_the_changed_current_version",
+      "restore::tests::a_same_millisecond_restore_is_visible_even_when_the_result_content_matches",
+      "restore::tests::a_same_millisecond_save_after_restore_keeps_its_known_source",
+      "restore::tests::a_same_millisecond_save_and_restore_tie_prefers_the_user_save",
+      "restore::tests::a_successful_rename_write_is_unknown_when_either_path_changes_before_readback",
+      "restore::tests::an_interrupted_restore_reads_back_as_interrupted_with_unknown_items",
+      "restore::tests::an_unconfirmed_result_cannot_be_restored",
+      "restore::tests::an_unsaved_buffer_on_a_target_is_asked_about_before_anything_is_written",
+      "restore::tests::missing_restore_material_is_a_conflict_not_a_guess",
+      "restore::tests::one_later_change_holds_the_whole_batch_until_the_user_restores_only_the_clean_items",
+      "restore::tests::rejecting_a_whole_batch_restores_its_baseline_exactly_and_leaves_everything_else",
+      "restore::tests::the_next_turn_after_a_restore_tells_the_provider_what_was_restored"
+    ],
+    "additionalUnplannedTests": [
+      "blob_store::tests::a_failed_write_leaves_no_blob_and_reports_the_error",
+      "blob_store::tests::identical_content_is_stored_once_under_its_sha256",
+      "blob_store::tests::only_blob_identifiers_are_read"
+    ],
+    "violation": "20 Restore cases reran despite the instruction not to rerun the 84 cases; no further test execution is used to hide or repair this historical fact.",
+    "executedDriverSnapshot": ".scratch/durio-macos-v1/deliveries/72-crash-reconciliation/user-release-20261106-1/checks/rust-coverage-continuation-1/driver-at-run.py.snapshot",
+    "executedDriverSha256": "0d6d6c59925a045df2633bf07a367c4788d1d8774809047bffc323ecee63da19"
+  },
+  "originalOuterVerdictKept": "RUNNER_ERROR: old nonexistent store::tools::tests filter had 0 matches; all actual test cases passed",
+  "profiles": [
+    {
+      "file": ".scratch/durio-macos-v1/deliveries/72-crash-reconciliation/user-release-20261106-1/checks/rust-coverage-continuation-1/profiles/93433-4290418484812783130_0.profraw",
+      "sha256": "51689a5284ca7295a1353288f8149451810535baefdf95b02c821be326e03f48"
+    },
+    {
+      "file": ".scratch/durio-macos-v1/deliveries/72-crash-reconciliation/user-release-20261106-1/checks/rust-coverage-continuation-1/profiles/96746-4290418484812783130_0.profraw",
+      "sha256": "f5c1684fc1c2019ff1ea078ba2ad38009dd71f521ace9c8c2185f84911759de2"
+    },
+    {
+      "file": ".scratch/durio-macos-v1/deliveries/72-crash-reconciliation/user-release-20261106-1/checks/rust-coverage-continuation-1/profiles/96845-4290418484812783130_0.profraw",
+      "sha256": "e391876b76ce0dc1296099abb8a40b39b223bc196925ff955177918d048095a9"
+    },
+    {
+      "file": ".scratch/durio-macos-v1/deliveries/72-crash-reconciliation/user-release-20261106-1/checks/rust-coverage-integrated-1/profiles/58901-4290418484812783130_0.profraw",
+      "sha256": "beffdca66c1ef97b16325c9729482491e984ec1dfcf5b950395706427faec0fc"
+    },
+    {
+      "file": ".scratch/durio-macos-v1/deliveries/72-crash-reconciliation/user-release-20261106-1/checks/rust-coverage-integrated-1/profiles/79041-4290418484812783130_0.profraw",
+      "sha256": "1b16026902f273e260330aa61203c2430513f8de9b24edff13463401a416b974"
+    },
+    {
+      "file": ".scratch/durio-macos-v1/deliveries/72-crash-reconciliation/user-release-20261106-1/checks/rust-coverage-integrated-1/profiles/79412-4290418484812783130_0.profraw",
+      "sha256": "9f2439e5abad1b4cb238efa8f3814bd07b016abc3071a156bce81f6dbf697665"
+    },
+    {
+      "file": ".scratch/durio-macos-v1/deliveries/72-crash-reconciliation/user-release-20261106-1/checks/rust-coverage-integrated-1/profiles/80197-4290418484812783130_0.profraw",
+      "sha256": "455a38fb21c41abd14a6d25f3cf9a4e11464fc010d597ac1ae31c2f5061db70d"
+    },
+    {
+      "file": ".scratch/durio-macos-v1/deliveries/72-crash-reconciliation/user-release-20261106-1/checks/rust-coverage-integrated-1/profiles/83185-4290418484812783130_0.profraw",
+      "sha256": "8954ee9857e846d9d98ccb51bd7a49c74cb2237437baf24d3bd55b43d060044c"
+    },
+    {
+      "file": ".scratch/durio-macos-v1/deliveries/72-crash-reconciliation/user-release-20261106-1/checks/rust-coverage-integrated-1/profiles/85138-4290418484812783130_0.profraw",
+      "sha256": "1c57ffe2703aef40569e78e722ddd15d261c334ba611be1c582456c6822d4624"
+    },
+    {
+      "file": ".scratch/durio-macos-v1/deliveries/72-crash-reconciliation/user-release-20261106-1/checks/rust-coverage-integrated-1/profiles/85726-4290418484812783130_0.profraw",
+      "sha256": "ac75218d227703af19eaaef8e4a018614820871680b277292a2824f6510aad24"
+    }
+  ],
+  "excludedProfiles": "--list profiles are excluded. Original zero-test harness invocation remains in the initial raw set, is not a passed test. Repeated passing profiles remain with explicit de-duplicated counts.",
+  "mergeArgv": [
+    "/Users/nineofour/.rustup/toolchains/stable-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/bin/llvm-profdata",
+    "merge",
+    "-sparse",
+    "/Users/nineofour/.codex/worktrees/durio-p1-72-user-release/Durio-desktop/.scratch/durio-macos-v1/deliveries/72-crash-reconciliation/user-release-20261106-1/checks/rust-coverage-continuation-1/profiles/93433-4290418484812783130_0.profraw",
+    "/Users/nineofour/.codex/worktrees/durio-p1-72-user-release/Durio-desktop/.scratch/durio-macos-v1/deliveries/72-crash-reconciliation/user-release-20261106-1/checks/rust-coverage-continuation-1/profiles/96746-4290418484812783130_0.profraw",
+    "/Users/nineofour/.codex/worktrees/durio-p1-72-user-release/Durio-desktop/.scratch/durio-macos-v1/deliveries/72-crash-reconciliation/user-release-20261106-1/checks/rust-coverage-continuation-1/profiles/96845-4290418484812783130_0.profraw",
+    "/Users/nineofour/.codex/worktrees/durio-p1-72-user-release/Durio-desktop/.scratch/durio-macos-v1/deliveries/72-crash-reconciliation/user-release-20261106-1/checks/rust-coverage-integrated-1/profiles/58901-4290418484812783130_0.profraw",
+    "/Users/nineofour/.codex/worktrees/durio-p1-72-user-release/Durio-desktop/.scratch/durio-macos-v1/deliveries/72-crash-reconciliation/user-release-20261106-1/checks/rust-coverage-integrated-1/profiles/79041-4290418484812783130_0.profraw",
+    "/Users/nineofour/.codex/worktrees/durio-p1-72-user-release/Durio-desktop/.scratch/durio-macos-v1/deliveries/72-crash-reconciliation/user-release-20261106-1/checks/rust-coverage-integrated-1/profiles/79412-4290418484812783130_0.profraw",
+    "/Users/nineofour/.codex/worktrees/durio-p1-72-user-release/Durio-desktop/.scratch/durio-macos-v1/deliveries/72-crash-reconciliation/user-release-20261106-1/checks/rust-coverage-integrated-1/profiles/80197-4290418484812783130_0.profraw",
+    "/Users/nineofour/.codex/worktrees/durio-p1-72-user-release/Durio-desktop/.scratch/durio-macos-v1/deliveries/72-crash-reconciliation/user-release-20261106-1/checks/rust-coverage-integrated-1/profiles/83185-4290418484812783130_0.profraw",
+    "/Users/nineofour/.codex/worktrees/durio-p1-72-user-release/Durio-desktop/.scratch/durio-macos-v1/deliveries/72-crash-reconciliation/user-release-20261106-1/checks/rust-coverage-integrated-1/profiles/85138-4290418484812783130_0.profraw",
+    "/Users/nineofour/.codex/worktrees/durio-p1-72-user-release/Durio-desktop/.scratch/durio-macos-v1/deliveries/72-crash-reconciliation/user-release-20261106-1/checks/rust-coverage-integrated-1/profiles/85726-4290418484812783130_0.profraw",
+    "-o",
+    ".scratch/durio-macos-v1/deliveries/72-crash-reconciliation/user-release-20261106-1/checks/rust-coverage-merged-1/combined.profdata"
+  ],
+  "exportArgv": [
+    "/Users/nineofour/.rustup/toolchains/stable-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/bin/llvm-cov",
+    "export",
+    "--format=lcov",
+    "--instr-profile=.scratch/durio-macos-v1/deliveries/72-crash-reconciliation/user-release-20261106-1/checks/rust-coverage-merged-1/combined.profdata",
+    "/Users/nineofour/.codex/worktrees/durio-p1-72-user-release/Durio-desktop/target/debug/deps/durio_desktop-da974237f05c85e7"
+  ],
+  "lcovSha256": "e422ad1c9638f915359e36849768e1d5a8772ee63b0e6a5b45a0a419270e909c",
+  "profileSha256": "68d57d31f214f87d916fd0f7b40411d96e77c40a238e9910359d9a611f4cb89d"
+}

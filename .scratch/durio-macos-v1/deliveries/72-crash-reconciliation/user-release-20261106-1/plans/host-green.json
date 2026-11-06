@@ -1,0 +1,32 @@
+{
+  "argv": [
+    "env",
+    "RUST_TEST_THREADS=4",
+    "CARGO_INCREMENTAL=0",
+    "CARGO_BUILD_JOBS=2",
+    "cargo",
+    "test",
+    "-p",
+    "durio-desktop",
+    "--bin",
+    "durio-desktop",
+    "run_manager::tests::recovery::user_release::a_user_confirmation_releases_an_unidentified_leftover_without_rewriting_its_unknown_outcome",
+    "--",
+    "--exact",
+    "--color",
+    "never"
+  ],
+  "parser": "cargo",
+  "phase": "green",
+  "inputs": [
+    "apps/desktop/src-tauri/src",
+    "crates",
+    "Cargo.toml",
+    "Cargo.lock"
+  ],
+  "expectedTests": [
+    "run_manager::tests::recovery::user_release::a_user_confirmation_releases_an_unidentified_leftover_without_rewriting_its_unknown_outcome"
+  ],
+  "timeoutMs": 180000,
+  "environment": "macOS arm64；经root明确串行窗口；RUST_TEST_THREADS4/CARGO_INCREMENTAL0/CARGO_BUILD_JOBS2；真实Host无模型新合成数据/Workspace/cache；不含GUI/默认数据区/真实凭证"
+}

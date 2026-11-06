@@ -1,0 +1,36 @@
+{
+  "argv": [
+    "env",
+    "RUST_TEST_THREADS=4",
+    "CARGO_INCREMENTAL=0",
+    "CARGO_BUILD_JOBS=2",
+    "CARGO_TARGET_DIR=/Users/nineofour/.codex/worktrees/durio-p1-72-user-release/Durio-desktop/target",
+    "RUSTC_WORKSPACE_WRAPPER=/Users/nineofour/.codex/worktrees/durio-p1-72-user-release/Durio-desktop/.scratch/durio-macos-v1/deliveries/72-crash-reconciliation/user-release-20261106-1/scripts/instrument-host-test.py",
+    "LLVM_PROFILE_FILE=/Users/nineofour/.codex/worktrees/durio-p1-72-user-release/Durio-desktop/.scratch/durio-macos-v1/deliveries/72-crash-reconciliation/user-release-20261106-1/checks/recovery-registration-green-profiles/%p-%m.profraw",
+    "cargo",
+    "test",
+    "-p",
+    "durio-desktop",
+    "--bin",
+    "durio-desktop",
+    "run_manager::tests::recovery::user_release::failed_startup_recovery_registration_never_exposes_a_writable_host_and_retains_unresolved_records",
+    "--",
+    "--exact",
+    "--color",
+    "never"
+  ],
+  "parser": "cargo",
+  "phase": "green",
+  "inputs": [
+    "apps/desktop/src-tauri/src",
+    "crates",
+    "Cargo.toml",
+    "Cargo.lock",
+    ".scratch/durio-macos-v1/deliveries/72-crash-reconciliation/user-release-20261106-1/scripts/instrument-host-test.py"
+  ],
+  "expectedTests": [
+    "run_manager::tests::recovery::user_release::failed_startup_recovery_registration_never_exposes_a_writable_host_and_retains_unresolved_records"
+  ],
+  "timeoutMs": 180000,
+  "environment": "root批准短Rust窗口；复用host-only普通依赖，4/0/2；恢复失败沿Result拒绝Host，无fallback或新全局状态；新合成trigger，两次重开；无真实数据/模型/GUI"
+}

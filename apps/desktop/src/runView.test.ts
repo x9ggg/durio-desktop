@@ -490,6 +490,29 @@ const requests = [
   { id: 'q2', seq: 2, attempts: [], sourceToolCallIds: ['t1'] },
 ];
 
+test('a user-confirmed release keeps the unknown command result and does not claim its Workspace write hold remains', () => {
+  const shown = describeToolCall(
+    tool({
+      state: { state: 'unknown', detail: '原结局未知' },
+      collection: { state: 'pending', running: [], detail: '身份不明' },
+      userRelease: { confirmedAt: 20, note: '人工已确认停止', applies: true },
+    }),
+    requests,
+  );
+  assert.match(shown.label, /结果未知/);
+  assert.match(shown.facts.at(-1)?.[1] ?? '', /用户确认、未经核对/);
+  assert.match(shown.facts.at(-1)?.[1] ?? '', /此对象的 Workspace 写入占用已解除/);
+  assert.doesNotMatch(shown.facts.at(-1)?.[1] ?? '', /占用保持|已核对收束/);
+  const stale = describeToolCall(
+    tool({
+      collection: { state: 'pending', running: [], detail: '身份不明' },
+      userRelease: { confirmedAt: 20, note: '旧说明', applies: false },
+    }),
+    requests,
+  );
+  assert.match(stale.facts.at(-1)?.[1] ?? '', /Workspace 写入占用保持/);
+});
+
 test('a tool call shows its command, executor, workspace and the requests it came from and went to', () => {
   const shown = describeToolCall(tool(), requests);
   assert.deepEqual(shown, {
@@ -759,7 +782,7 @@ test('an incomplete baseline is shown as blocked with every unprotected path and
   ]);
 });
 
-test('a batch still capturing, or whose writer ended before its baseline was saved, claims no baseline', () => {
+test('a capturing batch has no baseline and an ended batch claims no process collection or lease release', () => {
   const capturing = describeChangeBatch(batch({ state: 'capturing', baseline: null }));
   assert.equal(capturing.tone, 'active');
   assert.equal(capturing.label, 'Change Batch #1 · 正在建立写入前基线');
@@ -771,9 +794,11 @@ test('a batch still capturing, or whose writer ended before its baseline was sav
 
   const unfinished = describeChangeBatch(batch({ state: 'released', endedAt: 3, baseline: null }));
   assert.equal(unfinished.tone, 'err');
-  assert.equal(unfinished.label, 'Change Batch #1 · 基线未建立，写入者已收束');
 
   const done = describeChangeBatch(batch({ state: 'released', endedAt: 3 }));
   assert.equal(done.tone, 'ok');
-  assert.equal(done.label, 'Change Batch #1 · 写入者已收束，写入归属已释放');
+  assert.deepEqual(
+    [unfinished.label, done.label],
+    ['Change Batch #1 · 基线未建立，批次已结束', 'Change Batch #1 · 批次已结束'],
+  );
 });

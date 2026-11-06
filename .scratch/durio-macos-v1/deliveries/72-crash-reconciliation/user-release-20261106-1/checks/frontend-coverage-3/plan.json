@@ -1,0 +1,17 @@
+{
+  "argv": [
+    "apps/desktop/sidecars/node/bin/node",
+    "-e",
+    "process.chdir('apps/desktop');const r=require('node:child_process').spawnSync('npx',['--yes','c8','--reporter=lcov','--reports-dir','../../target/coverage/typescript/apps__desktop','npm','test'],{stdio:'inherit'});process.exit(r.status??1)"
+  ],
+  "parser": "command",
+  "phase": "check",
+  "inputs": [
+    "apps/desktop/src",
+    "apps/desktop/package.json",
+    "pnpm-lock.yaml",
+    "packages/protocol/src/index.ts"
+  ],
+  "timeoutMs": 120000,
+  "environment": "macOS arm64；前端全部Node测试+c8；只用合成对象，无Rust/GUI/端口/模型"
+}

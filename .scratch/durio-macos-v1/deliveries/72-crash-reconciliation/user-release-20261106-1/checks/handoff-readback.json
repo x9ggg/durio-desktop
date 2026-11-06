@@ -1,0 +1,13 @@
+{
+  "head": "ee47848f95a3a4e659c269df0ac9d7031f0c43de",
+  "branch": "codex/p1-72-user-release-integrated",
+  "featureCommits": 0,
+  "staged": [
+    "apps/desktop/src-tauri/src/store.rs"
+  ],
+  "unmerged": false,
+  "originalDeliveryFilesStillExact": 200,
+  "compiledInputFilesStillExact": 161,
+  "harnessSha256": "6ff04907c9257824d5dd5b84beb9c11a53992126466c282d982ab80e0bcb5a6c",
+  "status": "WIP, not complete; exact Host signal check / Rust mutation / native / normal full hook / local code commit remain; see HANDOFF.md"
+}

@@ -1,0 +1,3 @@
+native72a_guard::tests::symlinked_data_or_cache_cannot_escape_before_host_can_start: test
+
+1 test, 0 benchmarks

@@ -56,27 +56,20 @@ impl CoreStore {
         capture: &Capture,
     ) -> rusqlite::Result<String> {
         let tx = self.conn.transaction()?;
-        let checkpoint_id = insert_checkpoint(&tx, batch_id, root_path, capture)?;
-        tx.execute(
-            "INSERT INTO change_batch_result (batch_id, checkpoint_id)
-             SELECT id, ?2 FROM change_batch WHERE id = ?1 AND baseline_id IS NOT NULL",
-            params![batch_id, checkpoint_id],
-        )?;
-        if tx.changes() != 1 {
-            return Err(rusqlite::Error::QueryReturnedNoRows);
-        }
+        let checkpoint_id = insert_result(&tx, batch_id, root_path, capture)?;
         tx.commit()?;
         Ok(checkpoint_id)
     }
 
     /// Workspace 的可审阅批次，最近建立的在前。
     pub fn review_batches(&self, workspace_id: &str) -> rusqlite::Result<Vec<ReviewBatch>> {
-        self.conn
-            .prepare(&format!(
+        self.rows(
+            &format!(
                 "{REVIEW_BATCH} AND b.workspace_id = ?1 ORDER BY b.opened_at DESC, b.rowid DESC"
-            ))?
-            .query_map([workspace_id], review_batch)?
-            .collect()
+            ),
+            workspace_id,
+            review_batch,
+        )
     }
 
     /// 一个可审阅批次；不存在或不可审阅时为 None。
@@ -163,6 +156,25 @@ impl CoreStore {
             })?
             .collect()
     }
+}
+
+/// 调用方负责事务提交：正常批次结算与用户裁定解除共用同一结果记录。
+pub(super) fn insert_result(
+    tx: &rusqlite::Transaction<'_>,
+    batch_id: &str,
+    root_path: &str,
+    capture: &Capture,
+) -> rusqlite::Result<String> {
+    let checkpoint_id = insert_checkpoint(tx, batch_id, root_path, capture)?;
+    let changed = tx.execute(
+        "INSERT INTO change_batch_result (batch_id, checkpoint_id)
+         SELECT id, ?2 FROM change_batch WHERE id = ?1 AND baseline_id IS NOT NULL",
+        params![batch_id, checkpoint_id],
+    )?;
+    if changed != 1 {
+        return Err(rusqlite::Error::QueryReturnedNoRows);
+    }
+    Ok(checkpoint_id)
 }
 
 fn review_batch(r: &rusqlite::Row<'_>) -> rusqlite::Result<ReviewBatch> {

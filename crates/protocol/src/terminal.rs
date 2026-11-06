@@ -112,6 +112,10 @@ pub struct TerminalInstanceView {
     pub ended_at: Option<i64>,
     /// 进程组的收束结果；还在运行或结局未记下时为 None。
     pub collection: Option<ProcessCollection>,
+    /// 72-A 用户裁定仅解除 Workspace 写入占用，不认定进程退出，也不重新授权实例。
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub user_release: Option<crate::recovery::UserProcessRelease>,
     /// 启动时有效授权中默认范围之外的部分及来源（保存的 Workspace 规则）。
     pub access: Vec<GrantedAccess>,
     /// 仍在运行，而此刻形成的有效授权比它启动时的大：它仍按启动时的边界运行，新授权要重启才生效（票 57）。

@@ -1,0 +1,24 @@
+{
+  "observedAt": "2026-11-06T11:48:53.824440+00:00",
+  "references": [
+    {
+      "url": "https://raw.githubusercontent.com/apple-oss-distributions/dyld/main/dyld/DyldRuntimeState.cpp",
+      "local": "apple-DyldRuntimeState.cpp.snapshot",
+      "sha256": "4b0bc98c7de3704d76e705c647bdb520aa3cf5be424e3e5ea63964406ab3cb9e",
+      "bytes": 129704
+    },
+    {
+      "url": "https://raw.githubusercontent.com/llvm/llvm-project/main/compiler-rt/lib/interception/interception.h",
+      "local": "llvm-interception.h.snapshot",
+      "sha256": "d4975de0870fba1092486f432031285c38371c514fa2945b9f194dac1a6d8a8b",
+      "bytes": 19466
+    }
+  ],
+  "pinning": "Exact downloaded bytes fixed locally by SHA256. Public ref API was rate-limited; upstream commit identifier is not asserted.",
+  "localHeader": {
+    "file": "/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX27.0.sdk/usr/include/dlfcn.h",
+    "sha256": "01b3575f40973f5549655b9d44fb845b67c663fa201bdb1f3a0b0266e5ec046b"
+  },
+  "localDyldInterposingHeaderInstalled": false,
+  "scope": "Read-only primary references. Runtime reentry and corrected forwarding remain to be tested in a standalone C probe."
+}

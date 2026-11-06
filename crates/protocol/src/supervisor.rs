@@ -154,7 +154,8 @@ pub enum SupervisorCommand {
 pub enum ProcessCollection {
     /// 组里已没有运行中的成员；`forced`：宽限期满后强制终止过。
     Collected { forced: bool },
-    /// 无法确认已收束：仍有运行中的成员（`running`）、成员无法查看，或进程身份无法核对。依赖它的资源保持占用。
+    /// 无法确认已收束：仍有运行中的成员（`running`）、成员无法查看，或进程身份无法核对。默认保留依赖它的资源。
+    /// 宿主可另记用户裁定解除具体 Workspace 写入占用（票 72-A），仍保留本项 Pending，不冒充 OS 已核对；监督器不产生用户裁定。
     Pending { running: Vec<u32>, detail: String },
 }
 

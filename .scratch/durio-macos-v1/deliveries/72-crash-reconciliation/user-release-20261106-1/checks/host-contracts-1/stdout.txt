@@ -1,0 +1,14 @@
+
+running 9 tests
+test run_manager::tests::recovery::user_release::a_host_crash_after_the_confirmation_commit_reopens_with_the_same_fact_and_writable_workspace ... ok
+test run_manager::tests::recovery::user_release::a_host_killed_after_committing_a_user_release_before_releasing_its_memory_lease ... ignored, 由 a_host_crash_after_the_confirmation_commit_reopens_with_the_same_fact_and_writable_workspace 以子进程运行
+test run_manager::tests::recovery::user_release::a_confirmation_or_batch_result_transaction_failure_keeps_the_original_write_hold_and_can_be_retried ... ok
+test run_manager::tests::recovery::user_release::a_failed_result_commit_remains_pending_through_two_host_restarts ... ok
+test run_manager::tests::recovery::user_release::a_confirmed_release_and_its_batch_result_survive_two_more_host_restarts_and_late_duplicate_clicks ... ok
+test run_manager::tests::recovery::user_release::a_user_confirmation_releases_an_unidentified_leftover_without_rewriting_its_unknown_outcome ... ok
+test run_manager::tests::recovery::user_release::an_unchecked_or_empty_explanation_wrong_run_and_wrong_instance_never_release_the_writer ... ok
+test run_manager::tests::recovery::user_release::double_clicks_are_idempotent_and_releasing_one_of_two_objects_keeps_the_other_write_hold ... ok
+test run_manager::tests::recovery::user_release::a_late_confirmation_cannot_release_a_changed_known_collected_or_newly_live_object ... ok
+
+test result: ok. 8 passed; 0 failed; 1 ignored; 0 measured; 787 filtered out; finished in 9.26s
+

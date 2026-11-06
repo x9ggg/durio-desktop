@@ -1,0 +1,26 @@
+{
+  "argv": [
+    "python3",
+    ".scratch/durio-macos-v1/deliveries/72-crash-reconciliation/user-release-20261106-1/scripts/native-guard.py",
+    ".scratch/durio-macos-v1/deliveries/72-crash-reconciliation/user-release-20261106-1/checks/native-guard-ee478-1"
+  ],
+  "parser": "cargo",
+  "phase": "green",
+  "inputs": [
+    "apps/desktop/src-tauri/src",
+    "crates",
+    "Cargo.toml",
+    "Cargo.lock",
+    ".scratch/durio-macos-v1/deliveries/72-crash-reconciliation/user-release-20261106-1/scripts/native-guard.py",
+    ".scratch/durio-macos-v1/deliveries/72-crash-reconciliation/user-release-20261106-1/native-plan-ee478-1/native72a_guard.rs.txt",
+    ".scratch/durio-macos-v1/deliveries/72-crash-reconciliation/user-release-20261106-1/native-plan-ee478-1/source-binding.json",
+    ".scratch/durio-macos-v1/deliveries/72-crash-reconciliation/user-release-20261106-1/native-plan-ee478-1/test-shell.patch"
+  ],
+  "expectedTests": [
+    "native72a_guard::tests::tauri_resolved_data_and_cache_must_both_match_the_allowlist_before_host_can_start",
+    "native72a_guard::tests::wrong_or_absent_marker_refuses_the_resolved_paths_before_host_can_start",
+    "native72a_guard::tests::symlinked_data_or_cache_cannot_escape_before_host_can_start"
+  ],
+  "timeoutMs": 240000,
+  "environment": "root granted native guard compile window; source-only reviewed overlay; 4/0/2, ordinary dependency reuse, each full name actual --list then --exact; synthetic temp paths only, no Host/GUI/app data/credentials"
+}

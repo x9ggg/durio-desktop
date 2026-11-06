@@ -1,0 +1,18 @@
+{
+  "argv": [
+    "python3",
+    ".scratch/durio-macos-v1/deliveries/72-crash-reconciliation/user-release-20261106-1/scripts/probe-signal-observer.py",
+    ".scratch/durio-macos-v1/deliveries/72-crash-reconciliation/user-release-20261106-1/checks/observer-c-probe-1"
+  ],
+  "parser": "command",
+  "phase": "check",
+  "inputs": [
+    ".scratch/durio-macos-v1/deliveries/72-crash-reconciliation/user-release-20261106-1/scripts/probe-signal-observer.py",
+    ".scratch/durio-macos-v1/deliveries/72-crash-reconciliation/user-release-20261106-1/scripts/signal-observer-probe.c",
+    ".scratch/durio-macos-v1/deliveries/72-crash-reconciliation/user-release-20261106-1/scripts/signal-spy.c",
+    ".scratch/durio-macos-v1/deliveries/72-crash-reconciliation/user-release-20261106-1/scripts/signal-spy-darwin.c",
+    ".scratch/durio-macos-v1/deliveries/72-crash-reconciliation/user-release-20261106-1/checks/observer-primary-sources-2/manifest.json"
+  ],
+  "timeoutMs": 20000,
+  "environment": "待root微探针窗口；C-only，无Rust/Host/Gateway/模型/应用数据。xcrun SDK/clang；原shim的诊断副本只读RTLD_NEXT是否自身，不调用该指针。新shim直接original；子程序独立新进程组并再次要求pgid==pid>0，仅kill(ownPID,0)/killpg(ownPGID,0)，不fork。C alarm3失败自退出124、成功取消，父communicate正常wait；记录全部原输出，不当作产品zero-signal证明。"
+}

@@ -238,7 +238,7 @@ impl Host {
             notify: Box::new(move |event| notify(event)),
         })
         .await
-        .map_err(|e| format!("无法启动模型中继：{e}"))?;
+        .map_err(|e| format!("无法启动执行管理：{e}"))?;
         Ok(Launched::Ready(Box::new(Self {
             startup,
             area,

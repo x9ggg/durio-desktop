@@ -1,0 +1,20 @@
+{
+  "argv": [
+    "apps/desktop/sidecars/node/bin/node",
+    "--test-reporter=tap",
+    "--test-name-pattern=^a capturing batch has no baseline and an ended batch claims no process collection or lease release$",
+    "--test",
+    "apps/desktop/src/runView.test.ts"
+  ],
+  "parser": "tap",
+  "phase": "green",
+  "inputs": [
+    "apps/desktop/src/runView.ts",
+    "apps/desktop/src/runView.test.ts"
+  ],
+  "expectedTests": [
+    "a capturing batch has no baseline and an ended batch claims no process collection or lease release"
+  ],
+  "timeoutMs": 30000,
+  "environment": "native first-before-confirm AX contradiction; existing describeChangeBatch test compares both released labels with/without baseline in one deepEqual; actual Node targeted case, no native/Rust/process/model/default data."
+}

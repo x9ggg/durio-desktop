@@ -1,0 +1,420 @@
+TAP version 13
+# Subtest: an explicit stopped confirmation and explanation bind the release to the displayed Run and object
+ok 1 - an explicit stopped confirmation and explanation bind the release to the displayed Run and object
+  ---
+  duration_ms: 0.769334
+  type: 'test'
+  ...
+# Subtest: an explanation alone, an unchecked stop assertion, and a stale object cannot release a writer
+ok 2 - an explanation alone, an unchecked stop assertion, and a stale object cannot release a writer
+  ---
+  duration_ms: 0.131417
+  type: 'test'
+  ...
+# Subtest: only an available pending object exposes the two-step confirmation flow
+ok 3 - only an available pending object exposes the two-step confirmation flow
+  ---
+  duration_ms: 0.132208
+  type: 'test'
+  ...
+# Subtest: the view keeps a user confirmation distinct from the original unknown process facts
+ok 4 - the view keeps a user confirmation distinct from the original unknown process facts
+  ---
+  duration_ms: 13.444416
+  type: 'test'
+  ...
+# Subtest: a historical confirmation that no longer matches the object remains visibly inapplicable
+ok 5 - a historical confirmation that no longer matches the object remains visibly inapplicable
+  ---
+  duration_ms: 0.126791
+  type: 'test'
+  ...
+# Subtest: visible recorded process clues remain clues and an unavailable object has no confirmation action
+ok 6 - visible recorded process clues remain clues and an unavailable object has no confirmation action
+  ---
+  duration_ms: 0.096833
+  type: 'test'
+  ...
+# Subtest: run status names the stage and detail that the host recorded
+ok 7 - run status names the stage and detail that the host recorded
+  ---
+  duration_ms: 1.126375
+  type: 'test'
+  ...
+# Subtest: usage shows missing fields as not returned, never as zero
+ok 8 - usage shows missing fields as not returned, never as zero
+  ---
+  duration_ms: 0.246375
+  type: 'test'
+  ...
+# Subtest: an interrupted attempt shows its partial usage and says the final usage is unknown
+ok 9 - an interrupted attempt shows its partial usage and says the final usage is unknown
+  ---
+  duration_ms: 0.094791
+  type: 'test'
+  ...
+# Subtest: the final report wins field by field; a field it leaves out keeps the partial value, marked as such
+ok 10 - the final report wins field by field; a field it leaves out keeps the partial value, marked as such
+  ---
+  duration_ms: 0.07475
+  type: 'test'
+  ...
+# Subtest: 票 71: late reports are listed apart as not adopted and change none of the values
+ok 11 - 票 71: late reports are listed apart as not adopted and change none of the values
+  ---
+  duration_ms: 0.081833
+  type: 'test'
+  ...
+# Subtest: 票 71: a model call left in flight by the last run reads as unrecorded, never as still recording
+ok 12 - 票 71: a model call left in flight by the last run reads as unrecorded, never as still recording
+  ---
+  duration_ms: 0.160167
+  type: 'test'
+  ...
+# Subtest: trace state reports gaps and unfinished records instead of claiming completeness
+ok 13 - trace state reports gaps and unfinished records instead of claiming completeness
+  ---
+  duration_ms: 0.150709
+  type: 'test'
+  ...
+# Subtest: attempt labels carry the HTTP status and failure
+ok 14 - attempt labels carry the HTTP status and failure
+  ---
+  duration_ms: 0.065209
+  type: 'test'
+  ...
+# Subtest: output: live text while running, the stored output once the run has ended
+ok 15 - output: live text while running, the stored output once the run has ended
+  ---
+  duration_ms: 0.088542
+  type: 'test'
+  ...
+# Subtest: a reopened view shows the output the host recorded so far until live text arrives
+ok 16 - a reopened view shows the output the host recorded so far until live text arrives
+  ---
+  duration_ms: 0.105958
+  type: 'test'
+  ...
+# Subtest: a submission keeps its idempotency key until the host has received it, and changed content gets a new one
+ok 17 - a submission keeps its idempotency key until the host has received it, and changed content gets a new one
+  ---
+  duration_ms: 0.141625
+  type: 'test'
+  ...
+# Subtest: a submission to the host carries its content, key and the gate decision that let it through
+ok 18 - a submission to the host carries its content, key and the gate decision that let it through
+  ---
+  duration_ms: 0.104917
+  type: 'test'
+  ...
+# Subtest: the host’s reply to a submission: the received run, the original run of a repeat, or a conflict
+ok 19 - the host’s reply to a submission: the received run, the original run of a repeat, or a conflict
+  ---
+  duration_ms: 0.091083
+  type: 'test'
+  ...
+# Subtest: request bodies are shown as formatted JSON when they are JSON
+ok 20 - request bodies are shown as formatted JSON when they are JSON
+  ---
+  duration_ms: 0.080542
+  type: 'test'
+  ...
+# Subtest: only the latest of overlapping reads is applied
+ok 21 - only the latest of overlapping reads is applied
+  ---
+  duration_ms: 0.159292
+  type: 'test'
+  ...
+# Subtest: the composer sends only with input, an available current workspace and a host that can dispatch
+ok 22 - the composer sends only with input, an available current workspace and a host that can dispatch
+  ---
+  duration_ms: 0.06425
+  type: 'test'
+  ...
+# Subtest: the composer sends to the current workspace and says where, or that no folder is open
+ok 23 - the composer sends to the current workspace and says where, or that no folder is open
+  ---
+  duration_ms: 0.053208
+  type: 'test'
+  ...
+# Subtest: the binding facts show the chosen source and the parameters with where they came from
+ok 24 - the binding facts show the chosen source and the parameters with where they came from
+  ---
+  duration_ms: 0.159084
+  type: 'test'
+  ...
+# Subtest: the readiness line states why dispatch is blocked, or which model path is used
+ok 25 - the readiness line states why dispatch is blocked, or which model path is used
+  ---
+  duration_ms: 0.063334
+  type: 'test'
+  ...
+# Subtest: the isolation line says what the startup self-check found and what still works after a failure
+ok 26 - the isolation line says what the startup self-check found and what still works after a failure
+  ---
+  duration_ms: 0.059958
+  type: 'test'
+  ...
+# Subtest: a run row shows status, output and any trace gap
+ok 27 - a run row shows status, output and any trace gap
+  ---
+  duration_ms: 0.108917
+  type: 'test'
+  ...
+# Subtest: saved records render as the request payload and ordered response events
+ok 28 - saved records render as the request payload and ordered response events
+  ---
+  duration_ms: 0.121083
+  type: 'test'
+  ...
+# Subtest: 票 71: a record whose content is gone, one still to come and one never saved read apart
+ok 29 - 票 71: a record whose content is gone, one still to come and one never saved read apart
+  ---
+  duration_ms: 0.052083
+  type: 'test'
+  ...
+# Subtest: trace details are shown only for the selected run
+ok 30 - trace details are shown only for the selected run
+  ---
+  duration_ms: 0.047208
+  type: 'test'
+  ...
+# Subtest: a user-confirmed release keeps the unknown command result and does not claim its Workspace write hold remains
+not ok 31 - a user-confirmed release keeps the unknown command result and does not claim its Workspace write hold remains
+  ---
+  duration_ms: 0.705416
+  type: 'test'
+  location: '/Users/nineofour/.codex/worktrees/durio-p1-72-user-release/Durio-desktop/apps/desktop/src/runView.test.ts:484:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    The input did not match the regular expression /Workspace 写入占用保持/. Input:
+    
+    '用户确认、未经核对 · 此对象的 Workspace 写入占用已解除（旧说明）；原进程收束记录仍未经核对'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual: '用户确认、未经核对 · 此对象的 Workspace 写入占用已解除（旧说明）；原进程收束记录仍未经核对'
+  operator: 'match'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-72-user-release/Durio-desktop/apps/desktop/src/runView.test.ts:504:10)
+    Test.runInAsyncScope (node:async_hooks:226:14)
+    Test.run (node:internal/test_runner/test:1402:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+    Test.postRun (node:internal/test_runner/test:1542:19)
+    Test.run (node:internal/test_runner/test:1467:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+# Subtest: a tool call shows its command, executor, workspace and the requests it came from and went to
+ok 32 - a tool call shows its command, executor, workspace and the requests it came from and went to
+  ---
+  duration_ms: 0.079625
+  type: 'test'
+  ...
+# Subtest: a failed, unknown or unstarted command is never shown as a success
+ok 33 - a failed, unknown or unstarted command is never shown as a success
+  ---
+  duration_ms: 0.154083
+  type: 'test'
+  ...
+# Subtest: a stop request is shown next to how the command actually ended, never instead of it
+ok 34 - a stop request is shown next to how the command actually ended, never instead of it
+  ---
+  duration_ms: 0.0915
+  type: 'test'
+  ...
+# Subtest: 票 59: why the host stopped a command and how its process group was collected are shown beside its real end
+ok 35 - 票 59: why the host stopped a command and how its process group was collected are shown beside its real end
+  ---
+  duration_ms: 0.078875
+  type: 'test'
+  ...
+# Subtest: 票 59: a live run can be stopped once; stopping, ended-by-stop and unsettled collection read apart
+ok 36 - 票 59: a live run can be stopped once; stopping, ended-by-stop and unsettled collection read apart
+  ---
+  duration_ms: 0.128625
+  type: 'test'
+  ...
+# Subtest: a model request names the tool calls whose results it first carried
+ok 37 - a model request names the tool calls whose results it first carried
+  ---
+  duration_ms: 0.059041
+  type: 'test'
+  ...
+# Subtest: the full output and the model view are shown separately, with missing records said as missing
+ok 38 - the full output and the model view are shown separately, with missing records said as missing
+  ---
+  duration_ms: 0.075708
+  type: 'test'
+  ...
+# Subtest: 票 71: a saved output or a delivered result whose record is gone is a missing record, not unsaved or undelivered
+ok 39 - 票 71: a saved output or a delivered result whose record is gone is a missing record, not unsaved or undelivered
+  ---
+  duration_ms: 0.040458
+  type: 'test'
+  ...
+# Subtest: a change batch shows its identity, baseline version and what is protected
+ok 40 - a change batch shows its identity, baseline version and what is protected
+  ---
+  duration_ms: 1.085125
+  type: 'test'
+  ...
+# Subtest: an incomplete baseline is shown as blocked with every unprotected path and why
+ok 41 - an incomplete baseline is shown as blocked with every unprotected path and why
+  ---
+  duration_ms: 0.131292
+  type: 'test'
+  ...
+# Subtest: a batch still capturing, or whose writer ended before its baseline was saved, claims no baseline
+ok 42 - a batch still capturing, or whose writer ended before its baseline was saved, claims no baseline
+  ---
+  duration_ms: 0.086208
+  type: 'test'
+  ...
+# Subtest: a user-confirmed lost job releases only its Workspace write hold and keeps the original unknown process state
+ok 43 - a user-confirmed lost job releases only its Workspace write hold and keeps the original unknown process state
+  ---
+  duration_ms: 0.7935
+  type: 'test'
+  ...
+# Subtest: each instance shows its real state, the exit or signal, and a stop request apart from the end
+ok 44 - each instance shows its real state, the exit or signal, and a stop request apart from the end
+  ---
+  duration_ms: 0.4955
+  type: 'test'
+  ...
+# Subtest: a wider grant after the start is shown as waiting for a restart only while the instance runs
+ok 45 - a wider grant after the start is shown as waiting for a restart only while the instance runs
+  ---
+  duration_ms: 0.088041
+  type: 'test'
+  ...
+# Subtest: input and stop go only to a running instance; a restart waits until the old group is collected
+ok 46 - input and stop go only to a running instance; a restart waits until the old group is collected
+  ---
+  duration_ms: 0.100375
+  type: 'test'
+  ...
+# Subtest: reopening reads back the kept output and then follows only newer chunks of the same instance
+ok 47 - reopening reads back the kept output and then follows only newer chunks of the same instance
+  ---
+  duration_ms: 0.26475
+  type: 'test'
+  ...
+# Subtest: terminal bytes are written as they are; stderr through pipes is marked, not merged into stdout
+ok 48 - terminal bytes are written as they are; stderr through pipes is marked, not merged into stdout
+  ---
+  duration_ms: 0.171291
+  type: 'test'
+  ...
+# Subtest: a refused answer becomes the notice; an accepted one clears it
+ok 49 - a refused answer becomes the notice; an accepted one clears it
+  ---
+  duration_ms: 0.071042
+  type: 'test'
+  ...
+# Subtest: closing the view only hides it; the process keeps running and the view can be reopened
+ok 50 - closing the view only hides it; the process keeps running and the view can be reopened
+  ---
+  duration_ms: 0.221542
+  type: 'test'
+  ...
+# Subtest: start, restart and stop go to the host and the list is read back from it
+ok 51 - start, restart and stop go to the host and the list is read back from it
+  ---
+  duration_ms: 0.222209
+  type: 'test'
+  ...
+# Subtest: a start or restart the host refuses is shown and nothing else changes
+ok 52 - a start or restart the host refuses is shown and nothing else changes
+  ---
+  duration_ms: 0.1795
+  type: 'test'
+  ...
+# Subtest: a row says how the terminal runs and whether its view is open; the open view is the listed one
+ok 53 - a row says how the terminal runs and whether its view is open; the open view is the listed one
+  ---
+  duration_ms: 0.123875
+  type: 'test'
+  ...
+# Subtest: toggling a view opens it, toggling again only closes it
+ok 54 - toggling a view opens it, toggling again only closes it
+  ---
+  duration_ms: 0.076917
+  type: 'test'
+  ...
+# Subtest: a terminal view replays the kept output, follows newer chunks and sends typed input for its own instance
+ok 55 - a terminal view replays the kept output, follows newer chunks and sends typed input for its own instance
+  ---
+  duration_ms: 8.312375
+  type: 'test'
+  ...
+# Subtest: a pipes view takes lines and an end of input but has no terminal size to change
+ok 56 - a pipes view takes lines and an end of input but has no terminal size to change
+  ---
+  duration_ms: 2.504416
+  type: 'test'
+  ...
+# Subtest: a dev server shows starting, ready, unconfirmed, exited and failed apart, with its port exception
+ok 57 - a dev server shows starting, ready, unconfirmed, exited and failed apart, with its port exception
+  ---
+  duration_ms: 0.3645
+  type: 'test'
+  ...
+# Subtest: only a running, ready dev server offers to open the browser
+ok 58 - only a running, ready dev server offers to open the browser
+  ---
+  duration_ms: 0.089
+  type: 'test'
+  ...
+# Subtest: a port in the run form makes a dev server; a port outside 1–65535 is refused before the host
+ok 59 - a port in the run form makes a dev server; a port outside 1–65535 is refused before the host
+  ---
+  duration_ms: 0.095584
+  type: 'test'
+  ...
+# Subtest: opening the browser goes to the host for that instance; a refusal is shown
+ok 60 - opening the browser goes to the host for that instance; a refusal is shown
+  ---
+  duration_ms: 0.116875
+  type: 'test'
+  ...
+# Subtest: the run form starts a dev server with its port; an invalid port is only shown and never sent
+ok 61 - the run form starts a dev server with its port; an invalid port is only shown and never sent
+  ---
+  duration_ms: 0.118292
+  type: 'test'
+  ...
+# Subtest: 票 65: a dev server an agent started belongs to its run until the run ends and cannot be restarted here
+ok 62 - 票 65: a dev server an agent started belongs to its run until the run ends and cannot be restarted here
+  ---
+  duration_ms: 0.0715
+  type: 'test'
+  ...
+# Subtest: 票 66: a server kept as a background job shows its own identity, grant and held resources apart from its run
+ok 63 - 票 66: a server kept as a background job shows its own identity, grant and held resources apart from its run
+  ---
+  duration_ms: 0.173875
+  type: 'test'
+  ...
+# Subtest: 票 66: only a running server its run still owns can be kept; a job is stopped here but not restarted
+ok 64 - 票 66: only a running server its run still owns can be kept; a job is stopped here but not restarted
+  ---
+  duration_ms: 0.076833
+  type: 'test'
+  ...
+# Subtest: 票 66: keeping a server goes to the host for that instance and the list is read back; a refusal is shown
+ok 65 - 票 66: keeping a server goes to the host for that instance and the list is read back; a refusal is shown
+  ---
+  duration_ms: 0.14125
+  type: 'test'
+  ...
+1..65
+# tests 65
+# suites 0
+# pass 64
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 112.619334

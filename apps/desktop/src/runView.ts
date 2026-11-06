@@ -1,4 +1,5 @@
 // Run 与 Trace 的展示规则（纯函数）。数据全部来自宿主查询；这里不补造任何宿主没有记录的事实。
+import { userReleaseLine } from './recoveryReleaseView.ts';
 import type {
   AttachmentRequest,
   AttemptRecords,
@@ -409,7 +410,7 @@ const BATCH: Record<ChangeBatchState, { tone: Tone; label: string }> = {
   capturing: { tone: 'active', label: '正在建立写入前基线' },
   open: { tone: 'ok', label: '基线完整，持有写入归属' },
   blocked: { tone: 'err', label: '基线不完整，已阻止写入' },
-  released: { tone: 'ok', label: '写入者已收束，写入归属已释放' },
+  released: { tone: 'ok', label: '批次已结束' },
 };
 
 const EXCLUSION: Record<ExclusionRule, string> = {
@@ -434,9 +435,9 @@ export function gapText(reason: GapReason): string {
   }
 }
 
-/** 批次状态：写入者在基线落库前就收束的批次没有基线，不显示为正常收束。 */
+/** 批次结束不证明进程已收束或占用已解除；是否建立基线另行表达。 */
 function batchStatus(batch: ChangeBatchView): { tone: Tone; label: string } {
-  if (batch.state === 'released' && batch.baseline === null) return { tone: 'err', label: '基线未建立，写入者已收束' };
+  if (batch.state === 'released' && batch.baseline === null) return { tone: 'err', label: '基线未建立，批次已结束' };
   return BATCH[batch.state];
 }
 
@@ -499,8 +500,10 @@ export function stopAnswerLine(answer: StopAnswer): { tone: Tone; text: string }
   return { tone: 'ok', text: STOP_REPLY[answer.kind] };
 }
 
-/** 票 59：命令进程组的收束结果；未确认时说明 Workspace 写入占用保持。 */
+/** 原 OS 收束记录与用户裁定分开：只有适用于原对象的裁定才能解除本对象写入占用。 */
 function collectionFact(tool: ToolCallView): string {
+  const released = userReleaseLine(tool.userRelease);
+  if (released) return released;
   const collection = tool.collection;
   if (collection === null) return '—（命令没有启动）';
   if (collection.state === 'pending') {

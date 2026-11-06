@@ -324,8 +324,9 @@ pub(super) fn tool_calls(
         "SELECT t.id, t.provider_call_id, t.model_call_id, t.tool, t.command, t.workspace_root,
             t.executor, t.proposed_by, t.seq, t.supervisor_pid, t.result_request_id, t.state,
             t.exit_code, t.detail, t.requested_at, t.ended_at, b.byte_len, t.signal, t.stop_requested,
-            t.execution_grant, t.access_sources, t.host_stop, t.process_leader, t.collection
+            t.execution_grant, t.access_sources, t.host_stop, t.process_leader, t.collection, p.fact
          FROM tool_call t LEFT JOIN blob b ON b.id = t.output_blob
+         LEFT JOIN recovery_process_release_fact p ON p.kind = 'toolCall' AND p.holder_id = t.id
          WHERE t.run_id = ?1 ORDER BY t.seq",
     )?
     .query_map([run_id], tool_call_row)?
@@ -337,7 +338,7 @@ fn tool_call_row(r: &rusqlite::Row<'_>) -> rusqlite::Result<ToolCallView> {
     let [command, workspace_root, executor, proposed_by] = texts(r, 4)?;
     let (seq, supervisor_pid, result_request_id) = links(r)?;
     let (requested_at, ended_at, output_bytes) = timing(r)?;
-    let (stop_requested, host_stop, process_leader, collection) = stop_columns(r)?;
+    let (stop_requested, host_stop, process_leader, collection, user_release) = stop_columns(r)?;
     Ok(ToolCallView {
         id,
         seq,
@@ -357,17 +358,30 @@ fn tool_call_row(r: &rusqlite::Row<'_>) -> rusqlite::Result<ToolCallView> {
         host_stop,
         process_leader,
         collection,
+        user_release,
         requested_at,
         ended_at,
         output_bytes,
     })
 }
 
-/// 第 18 列与第 21–23 列：Provider 是否请求过停止、宿主为何要求停止、进程组的组长与收束结果（票 59）。
-type StopColumns = (bool, Option<String>, Option<u32>, Option<ProcessCollection>);
+/// 第 18 列与第 21–24 列：Provider 停止、宿主停止、组长、原 OS 收束与独立用户裁定。
+type StopColumns = (
+    bool,
+    Option<String>,
+    Option<u32>,
+    Option<ProcessCollection>,
+    Option<durio_protocol::recovery::UserProcessRelease>,
+);
 
 fn stop_columns(r: &rusqlite::Row<'_>) -> rusqlite::Result<StopColumns> {
-    Ok((r.get(18)?, r.get(21)?, r.get(22)?, json_column(r, 23)?))
+    Ok((
+        r.get(18)?,
+        r.get(21)?,
+        r.get(22)?,
+        json_column(r, 23)?,
+        json_column(r, 24)?,
+    ))
 }
 
 /// 自第 `at` 列起的 4 个文本列。

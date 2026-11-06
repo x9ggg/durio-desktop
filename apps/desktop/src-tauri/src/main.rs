@@ -43,6 +43,7 @@ use durio_protocol::app::{
     ToolchainDiscovery, ToolchainView, TurnSubmission, WatchState, Workspace, WorkspaceRules,
     WorkspaceView,
 };
+use durio_protocol::recovery::{ConfirmProcessRelease, ProcessRecovery};
 use durio_protocol::supervisor::TermSize;
 use durio_protocol::terminal::{StartTerminal, TerminalAnswer, TerminalOutput, TerminalView};
 use durio_protocol::verification::{
@@ -317,6 +318,23 @@ fn list_runs(host: State<'_, Host>) -> Result<Vec<RunSummary>, String> {
 #[tauri::command]
 fn run_detail(host: State<'_, Host>, run_id: String) -> Result<Option<RunDetail>, String> {
     host.runs.run_detail(&run_id)
+}
+
+#[tauri::command]
+fn process_recoveries(
+    host: State<'_, Host>,
+    run_id: String,
+) -> Result<Vec<ProcessRecovery>, String> {
+    host.runs.process_recoveries(&run_id)
+}
+
+#[tauri::command]
+async fn confirm_process_release(
+    host: State<'_, Host>,
+    request: ConfirmProcessRelease,
+) -> Result<ProcessRecovery, String> {
+    let runs = host.runs.clone();
+    off_main(move || runs.confirm_process_release(&request)).await?
 }
 
 /// Run 的 Turn 上下文中一项实际交给模型的内容（票 60）；快照缺失时为 None。
@@ -669,6 +687,8 @@ fn main() {
             start_run,
             list_runs,
             run_detail,
+            process_recoveries,
+            confirm_process_release,
             answer_approval,
             pause_run,
             resume_run,

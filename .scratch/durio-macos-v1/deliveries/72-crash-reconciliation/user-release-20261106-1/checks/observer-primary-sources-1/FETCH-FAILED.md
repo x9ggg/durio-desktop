@@ -1,0 +1,1 @@
+GitHub public ref API returned HTTP 403 rate limit exceeded before any source bytes were captured. No credentials were requested or read. The next capture uses the already verified primary raw URLs and fixes their local bytes by SHA256; it does not claim an immutable upstream commit URL.

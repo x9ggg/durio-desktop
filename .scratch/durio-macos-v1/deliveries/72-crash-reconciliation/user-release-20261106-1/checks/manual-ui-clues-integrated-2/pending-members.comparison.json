@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "verdict": "KILLED",
+  "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+  "baseline": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-72-user-release/Durio-desktop/.scratch/durio-macos-v1/deliveries/72-crash-reconciliation/user-release-20261106-1/checks/manual-ui-clues-integrated-2/baseline/receipt.json",
+    "sha256": "1f525c664318215a48ebef1f5f429cf9febe154a8039f620c71c275775e39894"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-72-user-release/Durio-desktop/.scratch/durio-macos-v1/deliveries/72-crash-reconciliation/user-release-20261106-1/checks/manual-ui-clues-integrated-2/pending-members/receipt.json",
+    "sha256": "06e55b317be720ebe90fe37c11c072b78e8c6dbdbadc54b85fe7bba9a48a696d"
+  },
+  "actualChanges": [
+    "target/user-release-ui-clues-integrated-1/recoveryReleaseView.ts"
+  ],
+  "failureContains": [
+    "原进程组已存成员 PID（历史记录）：42、43"
+  ],
+  "killedBy": [
+    "visible recorded process clues remain clues and an unavailable object has no confirmation action"
+  ]
+}

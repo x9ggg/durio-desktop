@@ -1984,6 +1984,10 @@ pub struct ToolCallView {
     pub process_leader: Option<u32>,
     /// 命令进程组的收束结果；命令没有交给监督器时为 None。
     pub collection: Option<ProcessCollection>,
+    /// 72-A 用户确认释放；与原 OS 收束记录和命令结局分开。旧记录无此项。
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub user_release: Option<crate::recovery::UserProcessRelease>,
     #[ts(type = "number")]
     pub requested_at: i64,
     #[ts(type = "number | null")]

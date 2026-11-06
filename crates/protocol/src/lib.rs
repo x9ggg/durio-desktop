@@ -9,6 +9,7 @@
 
 pub mod app;
 pub mod control;
+pub mod recovery;
 pub mod supervisor;
 pub mod terminal;
 pub mod verification;
@@ -175,6 +176,10 @@ pub fn typescript() -> String {
         decl::<app::RunStatus>(&cfg),
         decl::<app::RunFailureStage>(&cfg),
         decl::<app::RunDetail>(&cfg),
+        decl::<recovery::RecoveryTarget>(&cfg),
+        decl::<recovery::UserProcessRelease>(&cfg),
+        decl::<recovery::ProcessRecovery>(&cfg),
+        decl::<recovery::ConfirmProcessRelease>(&cfg),
         decl::<app::TurnView>(&cfg),
         decl::<app::ContextItem>(&cfg),
         decl::<app::ContextRole>(&cfg),

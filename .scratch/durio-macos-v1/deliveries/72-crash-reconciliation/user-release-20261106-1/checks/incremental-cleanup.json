@@ -1,0 +1,14 @@
+{
+  "at": "2026-11-06T07:49:23.596584+00:00",
+  "scope": "/Users/nineofour/.codex/worktrees/durio-p1-72-user-release/Durio-desktop/target/debug/incremental",
+  "approval": "root explicitly allowed this worktree idle incremental only; deps/raw/profile/coverage/testbinary preserved",
+  "files": 8466,
+  "logicalBytes": 4005508124,
+  "activeOwnCargo": [],
+  "lsofReturnCode": 1,
+  "lsofStdout": "",
+  "lsofStderr": "",
+  "freeBefore": 2254254080,
+  "freeAfter": 3060989952,
+  "cacheExistsAfter": false
+}

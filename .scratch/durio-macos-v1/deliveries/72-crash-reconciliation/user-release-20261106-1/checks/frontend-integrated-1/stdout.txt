@@ -1,0 +1,2014 @@
+TAP version 13
+# Subtest: a waiting approval shows the actual resources, purpose, run, deadline and rule version, and can be answered
+ok 1 - a waiting approval shows the actual resources, purpose, run, deadline and rule version, and can be answered
+  ---
+  duration_ms: 12.059709
+  type: 'test'
+  ...
+# Subtest: an answered, expired or stale approval shows its real state and can no longer be answered
+ok 2 - an answered, expired or stale approval shows its real state and can no longer be answered
+  ---
+  duration_ms: 1.991042
+  type: 'test'
+  ...
+# Subtest: an answer is sent as the decision the user chose, and the host reply says whether it took effect
+ok 3 - an answer is sent as the decision the user chose, and the host reply says whether it took effect
+  ---
+  duration_ms: 0.184375
+  type: 'test'
+  ...
+# Subtest: a command shows the access granted beyond the default scope and where each came from
+ok 4 - a command shows the access granted beyond the default scope and where each came from
+  ---
+  duration_ms: 0.111083
+  type: 'test'
+  ...
+# Subtest: a running command whose run gained access after it started is marked as needing a restart for it
+ok 5 - a running command whose run gained access after it started is marked as needing a restart for it
+  ---
+  duration_ms: 1.865042
+  type: 'test'
+  ...
+# Subtest: saved workspace rules show their version and whether each still applies
+ok 6 - saved workspace rules show their version and whether each still applies
+  ---
+  duration_ms: 0.223292
+  type: 'test'
+  ...
+# Subtest: 票 59: only an approval in force, in a run that still runs, can be revoked, and the reply says what happened
+ok 7 - 票 59: only an approval in force, in a run that still runs, can be revoked, and the reply says what happened
+  ---
+  duration_ms: 0.136125
+  type: 'test'
+  ...
+# Subtest: 票 66: a keep asks to keep one server as a background job, says what the job will hold, and is never saved as a rule
+ok 8 - 票 66: a keep asks to keep one server as a background job, says what the job will hold, and is never saved as a rule
+  ---
+  duration_ms: 0.113583
+  type: 'test'
+  ...
+# Subtest: a clean tab changed on disk is read again quietly and says so briefly
+ok 9 - a clean tab changed on disk is read again quietly and says so briefly
+  ---
+  duration_ms: 47.560208
+  type: 'test'
+  ...
+# Subtest: a dirty tab changed on disk keeps the buffer and offers compare, replace or save as
+ok 10 - a dirty tab changed on disk keeps the buffer and offers compare, replace or save as
+  ---
+  duration_ms: 0.453875
+  type: 'test'
+  ...
+# Subtest: only tabs at or under the changed paths are checked, and other workspaces are ignored
+ok 11 - only tabs at or under the changed paths are checked, and other workspaces are ignored
+  ---
+  duration_ms: 0.219
+  type: 'test'
+  ...
+# Subtest: a file deleted on disk keeps its tab and content, and can be recreated or saved as
+ok 12 - a file deleted on disk keeps its tab and content, and can be recreated or saved as
+  ---
+  duration_ms: 0.408041
+  type: 'test'
+  ...
+# Subtest: a resync checks every open tab: no event is not proof that nothing changed
+ok 13 - a resync checks every open tab: no event is not proof that nothing changed
+  ---
+  duration_ms: 0.389166
+  type: 'test'
+  ...
+# Subtest: when the disk is back at the base version the external mark goes away
+ok 14 - when the disk is back at the base version the external mark goes away
+  ---
+  duration_ms: 0.161167
+  type: 'test'
+  ...
+# Subtest: a check answered while the tab is saving is not applied, and the tab is checked again after the save
+ok 15 - a check answered while the tab is saving is not applied, and the tab is checked again after the save
+  ---
+  duration_ms: 0.2795
+  type: 'test'
+  ...
+# Subtest: compare reads the disk version for a side-by-side view; overwriting uses the version that was compared
+ok 16 - compare reads the disk version for a side-by-side view; overwriting uses the version that was compared
+  ---
+  duration_ms: 0.2555
+  type: 'test'
+  ...
+# Subtest: replacing with the disk version reloads the tab and forgets its draft
+ok 17 - replacing with the disk version reloads the tab and forgets its draft
+  ---
+  duration_ms: 0.212875
+  type: 'test'
+  ...
+# Subtest: save as never overwrites: an existing target is reported and the tab is unchanged
+ok 18 - save as never overwrites: an existing target is reported and the tab is unchanged
+  ---
+  duration_ms: 0.283834
+  type: 'test'
+  ...
+# Subtest: save as moves the buffer to the new file and leaves the original on disk alone
+ok 19 - save as moves the buffer to the new file and leaves the original on disk alone
+  ---
+  duration_ms: 0.144
+  type: 'test'
+  ...
+# Subtest: an unsaved buffer is kept as a draft with its base version, and the draft goes once it is saved
+ok 20 - an unsaved buffer is kept as a draft with its base version, and the draft goes once it is saved
+  ---
+  duration_ms: 0.954417
+  type: 'test'
+  ...
+# Subtest: undoing back to the saved text drops the draft; a clean tab never writes one
+ok 21 - undoing back to the saved text drops the draft; a clean tab never writes one
+  ---
+  duration_ms: 0.146209
+  type: 'test'
+  ...
+# Subtest: a draft that cannot be kept is reported: the buffer would not survive a forced exit
+ok 22 - a draft that cannot be kept is reported: the buffer would not survive a forced exit
+  ---
+  duration_ms: 0.158875
+  type: 'test'
+  ...
+# Subtest: after a forced exit, drafts come back as unsaved recovered tabs without writing the disk
+ok 23 - after a forced exit, drafts come back as unsaved recovered tabs without writing the disk
+  ---
+  duration_ms: 0.194458
+  type: 'test'
+  ...
+# Subtest: damaged or unreadable recovery material is shown, not silently skipped
+ok 24 - damaged or unreadable recovery material is shown, not silently skipped
+  ---
+  duration_ms: 0.229916
+  type: 'test'
+  ...
+# Subtest: without unsaved buffers a task is sent without asking
+ok 25 - without unsaved buffers a task is sent without asking
+  ---
+  duration_ms: 0.097042
+  type: 'test'
+  ...
+# Subtest: with unsaved buffers sending waits for a choice; cancelling records the decision and sends nothing
+ok 26 - with unsaved buffers sending waits for a choice; cancelling records the decision and sends nothing
+  ---
+  duration_ms: 0.242125
+  type: 'test'
+  ...
+# Subtest: using only the disk version sends, keeps the buffer and keeps saying the task did not include it
+ok 27 - using only the disk version sends, keeps the buffer and keeps saying the task did not include it
+  ---
+  duration_ms: 0.202917
+  type: 'test'
+  ...
+# Subtest: saving before sending saves every unsaved buffer under the recorded decision
+ok 28 - saving before sending saves every unsaved buffer under the recorded decision
+  ---
+  duration_ms: 0.246459
+  type: 'test'
+  ...
+# Subtest: a save that fails before sending does not send and keeps the gate open with the reason
+ok 29 - a save that fails before sending does not send and keeps the gate open with the reason
+  ---
+  duration_ms: 0.192167
+  type: 'test'
+  ...
+# Subtest: a decision that cannot be recorded sends nothing and saves nothing
+ok 30 - a decision that cannot be recorded sends nothing and saves nothing
+  ---
+  duration_ms: 0.143083
+  type: 'test'
+  ...
+# Subtest: a host write over an unsaved buffer waits for the user and never chooses on its own
+ok 31 - a host write over an unsaved buffer waits for the user and never chooses on its own
+  ---
+  duration_ms: 0.166625
+  type: 'test'
+  ...
+# Subtest: save and continue saves under the request before answering; a failed save does not answer
+ok 32 - save and continue saves under the request before answering; a failed save does not answer
+  ---
+  duration_ms: 0.249917
+  type: 'test'
+  ...
+# Subtest: discarding reloads the buffer from disk before answering; writing first keeps the buffer
+ok 33 - discarding reloads the buffer from disk before answering; writing first keeps the buffer
+  ---
+  duration_ms: 0.086875
+  type: 'test'
+  ...
+# Subtest: a withdrawn host write closes its question
+ok 34 - a withdrawn host write closes its question
+  ---
+  duration_ms: 0.085792
+  type: 'test'
+  ...
+# Subtest: the watch state says when external changes are only found on save and resync
+ok 35 - the watch state says when external changes are only found on save and resync
+  ---
+  duration_ms: 0.098542
+  type: 'test'
+  ...
+# Subtest: a task waiting at the gate is sent only after a choice that allows it
+ok 36 - a task waiting at the gate is sent only after a choice that allows it
+  ---
+  duration_ms: 0.129833
+  type: 'test'
+  ...
+# Subtest: the gate decision that let a task through is handed to the send, and none without a gate
+ok 37 - the gate decision that let a task through is handed to the send, and none without a gate
+  ---
+  duration_ms: 0.090584
+  type: 'test'
+  ...
+# Subtest: a workspace change restores its drafts and then follows the watch state, or says the watch failed
+ok 38 - a workspace change restores its drafts and then follows the watch state, or says the watch failed
+  ---
+  duration_ms: 0.116125
+  type: 'test'
+  ...
+# Subtest: save as from the send gate is recorded as that choice for that file
+ok 39 - save as from the send gate is recorded as that choice for that file
+  ---
+  duration_ms: 0.102792
+  type: 'test'
+  ...
+# Subtest: every save-as outcome other than saved has its own message and keeps the buffer
+ok 40 - every save-as outcome other than saved has its own message and keeps the buffer
+  ---
+  duration_ms: 0.261333
+  type: 'test'
+  ...
+# Subtest: a path now leading elsewhere or a file that cannot be read is marked, and only save as is offered
+ok 41 - a path now leading elsewhere or a file that cannot be read is marked, and only save as is offered
+  ---
+  duration_ms: 0.12475
+  type: 'test'
+  ...
+# Subtest: compare and workspace keys give the components only what they render
+ok 42 - compare and workspace keys give the components only what they render
+  ---
+  duration_ms: 0.106458
+  type: 'test'
+  ...
+# Subtest: a recovered tab that is saved forgets its draft; duplicate and excess drafts do not add tabs
+ok 43 - a recovered tab that is saved forgets its draft; duplicate and excess drafts do not add tabs
+  ---
+  duration_ms: 0.350209
+  type: 'test'
+  ...
+# Subtest: an event naming the link a tab was opened through checks that tab
+ok 44 - an event naming the link a tab was opened through checks that tab
+  ---
+  duration_ms: 0.089875
+  type: 'test'
+  ...
+# Subtest: a check answer that arrives after the tab started saving or moved to a new base is not applied
+ok 45 - a check answer that arrives after the tab started saving or moved to a new base is not applied
+  ---
+  duration_ms: 0.212167
+  type: 'test'
+  ...
+# Subtest: drafts are only kept for editable tabs of the current workspace
+ok 46 - drafts are only kept for editable tabs of the current workspace
+  ---
+  duration_ms: 0.107208
+  type: 'test'
+  ...
+# Subtest: saving as the path of another open tab replaces that tab, and closes a comparison of the moved tab
+ok 47 - saving as the path of another open tab replaces that tab, and closes a comparison of the moved tab
+  ---
+  duration_ms: 1.909542
+  type: 'test'
+  ...
+# Subtest: navigating opens the file and moves the cursor to the position, again on each navigation
+ok 48 - navigating opens the file and moves the cursor to the position, again on each navigation
+  ---
+  duration_ms: 0.24875
+  type: 'test'
+  ...
+# Subtest: navigating to an open tab checks the disk again first
+ok 49 - navigating to an open tab checks the disk again first
+  ---
+  duration_ms: 0.101292
+  type: 'test'
+  ...
+# Subtest: opening from the tree without a position checks an open tab again and leaves the cursor where it was
+ok 50 - opening from the tree without a position checks an open tab again and leaves the cursor where it was
+  ---
+  duration_ms: 0.067375
+  type: 'test'
+  ...
+# Subtest: a search result whose file changed since the search says the position may be off
+ok 51 - a search result whose file changed since the search says the position may be off
+  ---
+  duration_ms: 0.15625
+  type: 'test'
+  ...
+# Subtest: a file that cannot be opened is explained and nothing is revealed
+ok 52 - a file that cannot be opened is explained and nothing is revealed
+  ---
+  duration_ms: 0.063792
+  type: 'test'
+  ...
+# Subtest: renaming in the tree moves open tabs to the new path and keeps unsaved buffers unsaved
+ok 53 - renaming in the tree moves open tabs to the new path and keeps unsaved buffers unsaved
+  ---
+  duration_ms: 0.39325
+  type: 'test'
+  ...
+# Subtest: a rename elsewhere or of a sibling with a common prefix leaves tabs alone
+ok 54 - a rename elsewhere or of a sibling with a common prefix leaves tabs alone
+  ---
+  duration_ms: 0.075666
+  type: 'test'
+  ...
+# Subtest: deleting in the tree marks open tabs at or under it as deleted and keeps their content
+ok 55 - deleting in the tree marks open tabs at or under it as deleted and keeps their content
+  ---
+  duration_ms: 0.095042
+  type: 'test'
+  ...
+# Subtest: the tabs with unsaved changes at or under a path are named before deleting it
+ok 56 - the tabs with unsaved changes at or under a path are named before deleting it
+  ---
+  duration_ms: 0.073417
+  type: 'test'
+  ...
+# Subtest: the editor reveals a navigation once, and only while its tab is shown
+ok 57 - the editor reveals a navigation once, and only while its tab is shown
+  ---
+  duration_ms: 0.038959
+  type: 'test'
+  ...
+# Subtest: navigation opens as text only when asked, and reveals nothing when the tab limit refuses the file
+ok 58 - navigation opens as text only when asked, and reveals nothing when the tab limit refuses the file
+  ---
+  duration_ms: 0.4265
+  type: 'test'
+  ...
+# Subtest: 票 75: price scope follows the stable service through a rename and never a deleted namesake
+ok 59 - 票 75: price scope follows the stable service through a rename and never a deleted namesake
+  ---
+  duration_ms: 0.701458
+  type: 'test'
+  ...
+# Subtest: 票 75: legacy rules and calls without a provable service identity stay unknown
+ok 60 - 票 75: legacy rules and calls without a provable service identity stay unknown
+  ---
+  duration_ms: 0.21625
+  type: 'test'
+  ...
+# Subtest: 票 75: without an applicable price rule the cost is unknown, never 0 and never a share of the subscription
+ok 61 - 票 75: without an applicable price rule the cost is unknown, never 0 and never a share of the subscription
+  ---
+  duration_ms: 0.384708
+  type: 'test'
+  ...
+# Subtest: 票 75: an attempt is priced by the rule in effect when it was sent, with the version, time and source shown
+ok 62 - 票 75: an attempt is priced by the rule in effect when it was sent, with the version, time and source shown
+  ---
+  duration_ms: 66.404791
+  type: 'test'
+  ...
+# Subtest: 票 75: a late usage report is never priced and does not change the cost of the final report
+ok 63 - 票 75: a late usage report is never priced and does not change the cost of the final report
+  ---
+  duration_ms: 0.143375
+  type: 'test'
+  ...
+# Subtest: 票 75: conversion sits beside the original amount as an estimate, and is unknown without a rate in effect
+ok 64 - 票 75: conversion sits beside the original amount as an estimate, and is unknown without a rate in effect
+  ---
+  duration_ms: 0.724792
+  type: 'test'
+  ...
+# Subtest: 票 75: a scope adds known costs per currency and names the attempts it could not price
+ok 65 - 票 75: a scope adds known costs per currency and names the attempts it could not price
+  ---
+  duration_ms: 0.298
+  type: 'test'
+  ...
+# Subtest: an opened file becomes the active tab with the content the host read
+ok 66 - an opened file becomes the active tab with the content the host read
+  ---
+  duration_ms: 2.967708
+  type: 'test'
+  ...
+# Subtest: opening the same file again, even through another path, switches to its tab and keeps the buffer
+ok 67 - opening the same file again, even through another path, switches to its tab and keeps the buffer
+  ---
+  duration_ms: 0.286625
+  type: 'test'
+  ...
+# Subtest: a refused open leaves the tabs as they were and says why
+ok 68 - a refused open leaves the tabs as they were and says why
+  ---
+  duration_ms: 0.30775
+  type: 'test'
+  ...
+# Subtest: an edit makes the tab unsaved, undoing back to the saved revision or line ending makes it clean again
+ok 69 - an edit makes the tab unsaved, undoing back to the saved revision or line ending makes it clean again
+  ---
+  duration_ms: 0.123875
+  type: 'test'
+  ...
+# Subtest: a save sends the buffer with the version it is based on and then shows the disk version it wrote
+ok 70 - a save sends the buffer with the version it is based on and then shows the disk version it wrote
+  ---
+  duration_ms: 12.296416
+  type: 'test'
+  ...
+# Subtest: a conflict keeps the buffer unsaved on its old version and offers overwriting that disk version or reloading
+ok 71 - a conflict keeps the buffer unsaved on its old version and offers overwriting that disk version or reloading
+  ---
+  duration_ms: 0.377208
+  type: 'test'
+  ...
+# Subtest: reloading replaces the buffer with what the disk holds now
+ok 72 - reloading replaces the buffer with what the disk holds now
+  ---
+  duration_ms: 9.854791
+  type: 'test'
+  ...
+# Subtest: write failures, refusals and host errors are never shown as saved
+ok 73 - write failures, refusals and host errors are never shown as saved
+  ---
+  duration_ms: 1.795792
+  type: 'test'
+  ...
+# Subtest: read-only and binary tabs are never sent to the host to save
+ok 74 - read-only and binary tabs are never sent to the host to save
+  ---
+  duration_ms: 1.176875
+  type: 'test'
+  ...
+# Subtest: closing an unsaved tab asks first: cancel keeps it, discard closes it, save closes it only once saved
+ok 75 - closing an unsaved tab asks first: cancel keeps it, discard closes it, save closes it only once saved
+  ---
+  duration_ms: 0.61575
+  type: 'test'
+  ...
+# Subtest: a binary tab can be reopened as read-only text in place
+ok 76 - a binary tab can be reopened as read-only text in place
+  ---
+  duration_ms: 0.126292
+  type: 'test'
+  ...
+# Subtest: no more than the tab limit are open; the next one is refused with a notice
+ok 77 - no more than the tab limit are open; the next one is refused with a notice
+  ---
+  duration_ms: 6.509417
+  type: 'test'
+  ...
+# Subtest: the language comes from the file name, and only local language features are claimed
+ok 78 - the language comes from the file name, and only local language features are claimed
+  ---
+  duration_ms: 0.33025
+  type: 'test'
+  ...
+# Subtest: the status bar names the encoding, line ending, disk version and whether the buffer is saved
+ok 79 - the status bar names the encoding, line ending, disk version and whether the buffer is saved
+  ---
+  duration_ms: 0.153458
+  type: 'test'
+  ...
+# Subtest: problems are labelled as local editor diagnostics without project type checking
+ok 80 - problems are labelled as local editor diagnostics without project type checking
+  ---
+  duration_ms: 0.126459
+  type: 'test'
+  ...
+# Subtest: the tab strip names each file, marks the active and the unsaved ones and labels the close button
+ok 81 - the tab strip names each file, marks the active and the unsaved ones and labels the close button
+  ---
+  duration_ms: 0.127125
+  type: 'test'
+  ...
+# Subtest: the file header says where the file is, how it was reached, what can be done and what went wrong
+ok 82 - the file header says where the file is, how it was reached, what can be done and what went wrong
+  ---
+  duration_ms: 0.211792
+  type: 'test'
+  ...
+# Subtest: the card for an image previews it and the card for other binary files offers read-only text
+ok 83 - the card for an image previews it and the card for other binary files offers read-only text
+  ---
+  duration_ms: 0.094083
+  type: 'test'
+  ...
+# Subtest: models are made for each new text tab or new content and released for closed or non-text tabs
+ok 84 - models are made for each new text tab or new content and released for closed or non-text tabs
+  ---
+  duration_ms: 0.906208
+  type: 'test'
+  ...
+# Subtest: the editor shows the active text tab, read-only when the host said so, and hides for other tabs
+ok 85 - the editor shows the active text tab, read-only when the host said so, and hides for other tabs
+  ---
+  duration_ms: 0.35725
+  type: 'test'
+  ...
+# Subtest: every refusal, file problem and read-only reason has its own message
+ok 86 - every refusal, file problem and read-only reason has its own message
+  ---
+  duration_ms: 0.77875
+  type: 'test'
+  ...
+# Subtest: a reload that cannot read the file, or finds the path now leads elsewhere, keeps the buffer and says why
+ok 87 - a reload that cannot read the file, or finds the path now leads elsewhere, keeps the buffer and says why
+  ---
+  duration_ms: 0.156667
+  type: 'test'
+  ...
+# Subtest: the status bar says when a save is in flight and when binary content is shown as text
+ok 88 - the status bar says when a save is in flight and when binary content is shown as text
+  ---
+  duration_ms: 0.13875
+  type: 'test'
+  ...
+# Subtest: sizes switch units exactly at a kibibyte and a mebibyte
+ok 89 - sizes switch units exactly at a kibibyte and a mebibyte
+  ---
+  duration_ms: 0.066458
+  type: 'test'
+  ...
+# Subtest: only a permission failure suggests checking permissions in Finder
+ok 90 - only a permission failure suggests checking permissions in Finder
+  ---
+  duration_ms: 0.279875
+  type: 'test'
+  ...
+# Subtest: dotfiles and languages without a display name are still recognised
+ok 91 - dotfiles and languages without a display name are still recognised
+  ---
+  duration_ms: 0.066542
+  type: 'test'
+  ...
+# Subtest: before the model reports in, the status bar and header use the line ending the host read
+ok 92 - before the model reports in, the status bar and header use the line ending the host read
+  ---
+  duration_ms: 0.112541
+  type: 'test'
+  ...
+# Subtest: opening is never left in progress, whatever the outcome
+ok 93 - opening is never left in progress, whatever the outcome
+  ---
+  duration_ms: 0.124083
+  type: 'test'
+  ...
+# Subtest: a save that is not possible reports false, and a successful one says it was saved
+ok 94 - a save that is not possible reports false, and a successful one says it was saved
+  ---
+  duration_ms: 0.113041
+  type: 'test'
+  ...
+# Subtest: closing the active tab in the middle makes the next one active, closing another keeps the active one
+ok 95 - closing the active tab in the middle makes the next one active, closing another keeps the active one
+  ---
+  duration_ms: 0.081875
+  type: 'test'
+  ...
+# Subtest: overwriting is only possible after a conflict that named the disk version
+ok 96 - overwriting is only possible after a conflict that named the disk version
+  ---
+  duration_ms: 0.049041
+  type: 'test'
+  ...
+# Subtest: attaching lists the root, and folders are listed only when expanded
+ok 97 - attaching lists the root, and folders are listed only when expanded
+  ---
+  duration_ms: 2.662291
+  type: 'test'
+  ...
+# Subtest: ignored entries are marked and folders, ignored or not, start collapsed
+ok 98 - ignored entries are marked and folders, ignored or not, start collapsed
+  ---
+  duration_ms: 0.15025
+  type: 'test'
+  ...
+# Subtest: a folder that shows only part of its entries says how many there are, and unnamed entries are counted
+ok 99 - a folder that shows only part of its entries says how many there are, and unnamed entries are counted
+  ---
+  duration_ms: 0.152208
+  type: 'test'
+  ...
+# Subtest: a folder that cannot be listed says why in place
+ok 100 - a folder that cannot be listed says why in place
+  ---
+  duration_ms: 0.175333
+  type: 'test'
+  ...
+# Subtest: without a workspace nothing is listed
+ok 101 - without a workspace nothing is listed
+  ---
+  duration_ms: 0.087625
+  type: 'test'
+  ...
+# Subtest: activating a file opens it in the editor and activating a folder toggles it
+ok 102 - activating a file opens it in the editor and activating a folder toggles it
+  ---
+  duration_ms: 0.183625
+  type: 'test'
+  ...
+# Subtest: creating a file in the selected folder lists it again, then selects and opens the new file
+ok 103 - creating a file in the selected folder lists it again, then selects and opens the new file
+  ---
+  duration_ms: 0.466209
+  type: 'test'
+  ...
+# Subtest: creating at the root without a selection, and a new folder is expanded
+ok 104 - creating at the root without a selection, and a new folder is expanded
+  ---
+  duration_ms: 0.169833
+  type: 'test'
+  ...
+# Subtest: an existing name keeps the dialog open with the reason and nothing is claimed as done
+ok 105 - an existing name keeps the dialog open with the reason and nothing is claimed as done
+  ---
+  duration_ms: 0.204083
+  type: 'test'
+  ...
+# Subtest: renaming sends the listed object, then open tabs and expanded folders follow the new name
+ok 106 - renaming sends the listed object, then open tabs and expanded folders follow the new name
+  ---
+  duration_ms: 0.409875
+  type: 'test'
+  ...
+# Subtest: deleting asks first, naming unsaved tabs, then moves to the trash and checks the open tabs
+ok 107 - deleting asks first, naming unsaved tabs, then moves to the trash and checks the open tabs
+  ---
+  duration_ms: 0.361167
+  type: 'test'
+  ...
+# Subtest: a changed object, an outside target, a refusal or a failure is reported and the folder is listed again
+ok 108 - a changed object, an outside target, a refusal or a failure is reported and the folder is listed again
+  ---
+  duration_ms: 0.258041
+  type: 'test'
+  ...
+# Subtest: a host error is reported and not shown as done
+ok 109 - a host error is reported and not shown as done
+  ---
+  duration_ms: 0.130875
+  type: 'test'
+  ...
+# Subtest: cancel closes the dialog, and rename or delete without a selection does nothing
+ok 110 - cancel closes the dialog, and rename or delete without a selection does nothing
+  ---
+  duration_ms: 0.105791
+  type: 'test'
+  ...
+# Subtest: a file event lists again the shown folders it touches, and a resync lists every shown folder
+ok 111 - a file event lists again the shown folders it touches, and a resync lists every shown folder
+  ---
+  duration_ms: 0.190542
+  type: 'test'
+  ...
+# Subtest: switching workspaces starts the tree afresh
+ok 112 - switching workspaces starts the tree afresh
+  ---
+  duration_ms: 0.081125
+  type: 'test'
+  ...
+# Subtest: the dialog confirms by its kind, Escape cancels, and only entries respond to a click
+ok 113 - the dialog confirms by its kind, Escape cancels, and only entries respond to a click
+  ---
+  duration_ms: 0.192834
+  type: 'test'
+  ...
+# Subtest: rows carry what the component shows: marks, tones and expansion only for folders
+ok 114 - rows carry what the component shows: marks, tones and expansion only for folders
+  ---
+  duration_ms: 0.109417
+  type: 'test'
+  ...
+# Subtest: the panel shows a page only for a usable workspace, and follows only an available folder
+ok 115 - the panel shows a page only for a usable workspace, and follows only an available folder
+  ---
+  duration_ms: 0.1275
+  type: 'test'
+  ...
+# Subtest: confirming without a dialog and renaming a selection whose folder is not shown do nothing
+ok 116 - confirming without a dialog and renaming a selection whose folder is not shown do nothing
+  ---
+  duration_ms: 1.627125
+  type: 'test'
+  ...
+# Subtest: the tree is marked working while the host performs an operation, and only the selected row is selected
+ok 117 - the tree is marked working while the host performs an operation, and only the selected row is selected
+  ---
+  duration_ms: 0.149917
+  type: 'test'
+  ...
+# Subtest: one unnamed entry is reported too, and note rows are never selected
+ok 118 - one unnamed entry is reported too, and note rows are never selected
+  ---
+  duration_ms: 0.05925
+  type: 'test'
+  ...
+# Subtest: a file durio is writing carries a busy mark that follows the host, and only for the current workspace
+ok 119 - a file durio is writing carries a busy mark that follows the host, and only for the current workspace
+  ---
+  duration_ms: 0.130458
+  type: 'test'
+  ...
+# Subtest: renaming, deleting or creating over a file durio is writing warns first; waiting does nothing, going ahead performs it
+ok 120 - renaming, deleting or creating over a file durio is writing warns first; waiting does nothing, going ahead performs it
+  ---
+  duration_ms: 0.284208
+  type: 'test'
+  ...
+# Subtest: a busy list that cannot be read or answers for another workspace leaves the tree unmarked, and notes are never busy
+ok 121 - a busy list that cannot be read or answers for another workspace leaves the tree unmarked, and notes are never busy
+  ---
+  duration_ms: 0.157834
+  type: 'test'
+  ...
+# Subtest: a change before the subscription is registered still reaches the UI
+ok 122 - a change before the subscription is registered still reaches the UI
+  ---
+  duration_ms: 6.805666
+  type: 'test'
+  ...
+# Subtest: a snapshot that answers late never rolls back a newer event
+ok 123 - a snapshot that answers late never rolls back a newer event
+  ---
+  duration_ms: 5.270292
+  type: 'test'
+  ...
+# Subtest: stopping before registration completes unsubscribes and delivers nothing more
+ok 124 - stopping before registration completes unsubscribes and delivers nothing more
+  ---
+  duration_ms: 3.370875
+  type: 'test'
+  ...
+# Subtest: a failed status query is reported instead of leaving the panel silent
+ok 125 - a failed status query is reported instead of leaving the panel silent
+  ---
+  duration_ms: 4.9135
+  type: 'test'
+  ...
+# Subtest: the gateway panel never claims Run dispatch by itself; it names what the gateway declared
+ok 126 - the gateway panel never claims Run dispatch by itself; it names what the gateway declared
+  ---
+  duration_ms: 0.660292
+  type: 'test'
+  ...
+# Subtest: a connection shows what the host observed about the gateway process
+ok 127 - a connection shows what the host observed about the gateway process
+  ---
+  duration_ms: 0.349584
+  type: 'test'
+  ...
+# Subtest: each failure names its cause with the observed details
+ok 128 - each failure names its cause with the observed details
+  ---
+  duration_ms: 0.214125
+  type: 'test'
+  ...
+# Subtest: a restart after a crash says when it comes and that the earlier runs are not resumed by it
+ok 129 - a restart after a crash says when it comes and that the earlier runs are not resumed by it
+  ---
+  duration_ms: 0.076416
+  type: 'test'
+  ...
+# Subtest: the credential line names the reference and keeps the keychain status code
+ok 130 - the credential line names the reference and keeps the keychain status code
+  ---
+  duration_ms: 1.786542
+  type: 'test'
+  ...
+# Subtest: the active line says which source this launch uses, and why it cannot be used
+ok 131 - the active line says which source this launch uses, and why it cannot be used
+  ---
+  duration_ms: 0.235417
+  type: 'test'
+  ...
+# Subtest: a saved revision applies to new runs at once; only the development seam or a deleted service is explained
+ok 132 - a saved revision applies to new runs at once; only the development seam or a deleted service is explained
+  ---
+  duration_ms: 0.112708
+  type: 'test'
+  ...
+# Subtest: each refusal says what to fix and never claims the keychain changed when it did not
+ok 133 - each refusal says what to fix and never claims the keychain changed when it did not
+  ---
+  duration_ms: 0.136792
+  type: 'test'
+  ...
+# Subtest: until the settings are read the panel shows neither the current settings nor the form
+ok 134 - until the settings are read the panel shows neither the current settings nor the form
+  ---
+  duration_ms: 0.108375
+  type: 'test'
+  ...
+# Subtest: the read settings show what this launch uses, the saved revision with its credential, and when it applies
+ok 135 - the read settings show what this launch uses, the saved revision with its credential, and when it applies
+  ---
+  duration_ms: 108.381333
+  type: 'test'
+  ...
+# Subtest: the service line says what each state blocks, and only the changes that apply are offered
+ok 136 - the service line says what each state blocks, and only the changes that apply are offered
+  ---
+  duration_ms: 0.19175
+  type: 'test'
+  ...
+# Subtest: the form keeps the draft, names the keychain service, disables saving while busy and shows the latest notice
+ok 137 - the form keeps the draft, names the keychain service, disables saving while busy and shows the latest notice
+  ---
+  duration_ms: 0.139417
+  type: 'test'
+  ...
+# Subtest: the form starts from the saved revision, or from defaults when nothing is saved
+ok 138 - the form starts from the saved revision, or from defaults when nothing is saved
+  ---
+  duration_ms: 0.331083
+  type: 'test'
+  ...
+# Subtest: saving sends the form, leaves an empty credential out, and clears the credential once saved
+ok 139 - saving sends the form, leaves an empty credential out, and clears the credential once saved
+  ---
+  duration_ms: 0.289042
+  type: 'test'
+  ...
+# Subtest: a refused save keeps the form and the shown settings and says why
+ok 140 - a refused save keeps the form and the shown settings and says why
+  ---
+  duration_ms: 0.119125
+  type: 'test'
+  ...
+# Subtest: a failing host call is reported and the panel can save again
+ok 141 - a failing host call is reported and the panel can save again
+  ---
+  duration_ms: 0.146375
+  type: 'test'
+  ...
+# Subtest: a service change shows the state the host reports and the running runs it affects
+ok 142 - a service change shows the state the host reports and the running runs it affects
+  ---
+  duration_ms: 0.292333
+  type: 'test'
+  ...
+# Subtest: pausing and paused are two states, neither of them an end, a suspended process or a stopped resource
+ok 143 - pausing and paused are two states, neither of them an end, a suspended process or a stopped resource
+  ---
+  duration_ms: 0.606917
+  type: 'test'
+  ...
+# Subtest: the run row shows the pause in place of the running label and still says the run has not ended
+ok 144 - the run row shows the pause in place of the running label and still says the run has not ended
+  ---
+  duration_ms: 0.1625
+  type: 'test'
+  ...
+# Subtest: a run that may be paused offers pause; a paused or pausing one offers resume of that very pause
+ok 145 - a run that may be paused offers pause; a paused or pausing one offers resume of that very pause
+  ---
+  duration_ms: 0.415833
+  type: 'test'
+  ...
+# Subtest: pause mints a new idempotency key for each click and resume names the pause it continues
+ok 146 - pause mints a new idempotency key for each click and resume names the pause it continues
+  ---
+  duration_ms: 0.129167
+  type: 'test'
+  ...
+# Subtest: the host answer to a control request is shown as it is, including a rebuild that is not started for the user
+ok 147 - the host answer to a control request is shown as it is, including a rebuild that is not started for the user
+  ---
+  duration_ms: 0.151667
+  type: 'test'
+  ...
+# Subtest: every control request is listed in order with what became of it
+ok 148 - every control request is listed in order with what became of it
+  ---
+  duration_ms: 0.11325
+  type: 'test'
+  ...
+# Subtest: 票 75: the price rule form becomes a request; a blank time means from now and a bad time is not sent
+ok 149 - 票 75: the price rule form becomes a request; a blank time means from now and a bad time is not sent
+  ---
+  duration_ms: 1.15925
+  type: 'test'
+  ...
+# Subtest: 票 75: the exchange rate form becomes a request the same way
+ok 150 - 票 75: the exchange rate form becomes a request the same way
+  ---
+  duration_ms: 0.171167
+  type: 'test'
+  ...
+# Subtest: 票 75: every saved version is listed with its scope, unit prices, time and user-configured source
+ok 151 - 票 75: every saved version is listed with its scope, unit prices, time and user-configured source
+  ---
+  duration_ms: 3.354833
+  type: 'test'
+  ...
+# Subtest: 票 75: the host answer is shown as recorded or as the reason it was refused
+ok 152 - 票 75: the host answer is shown as recorded or as the reason it was refused
+  ---
+  duration_ms: 0.264792
+  type: 'test'
+  ...
+# Subtest: 票 75: a form is sent only when it parses; the answer, the new book or the failure comes back to show
+ok 153 - 票 75: a form is sent only when it parses; the answer, the new book or the failure comes back to show
+  ---
+  duration_ms: 0.739458
+  type: 'test'
+  ...
+# Subtest: an explicit stopped confirmation and explanation bind the release to the displayed Run and object
+ok 154 - an explicit stopped confirmation and explanation bind the release to the displayed Run and object
+  ---
+  duration_ms: 0.820666
+  type: 'test'
+  ...
+# Subtest: an explanation alone, an unchecked stop assertion, and a stale object cannot release a writer
+ok 155 - an explanation alone, an unchecked stop assertion, and a stale object cannot release a writer
+  ---
+  duration_ms: 0.136
+  type: 'test'
+  ...
+# Subtest: only an available pending object exposes the two-step confirmation flow
+ok 156 - only an available pending object exposes the two-step confirmation flow
+  ---
+  duration_ms: 0.137917
+  type: 'test'
+  ...
+# Subtest: the view keeps a user confirmation distinct from the original unknown process facts
+ok 157 - the view keeps a user confirmation distinct from the original unknown process facts
+  ---
+  duration_ms: 98.018667
+  type: 'test'
+  ...
+# Subtest: a historical confirmation that no longer matches the object remains visibly inapplicable
+ok 158 - a historical confirmation that no longer matches the object remains visibly inapplicable
+  ---
+  duration_ms: 0.114708
+  type: 'test'
+  ...
+# Subtest: visible recorded process clues remain clues and an unavailable object has no confirmation action
+ok 159 - visible recorded process clues remain clues and an unavailable object has no confirmation action
+  ---
+  duration_ms: 0.099666
+  type: 'test'
+  ...
+# Subtest: a run the host ended on restart says its execution is gone and how to rebuild it with a new run
+ok 160 - a run the host ended on restart says its execution is gone and how to rebuild it with a new run
+  ---
+  duration_ms: 0.528875
+  type: 'test'
+  ...
+# Subtest: once selected the note says the composer is continuing this task with a new run
+ok 161 - once selected the note says the composer is continuing this task with a new run
+  ---
+  duration_ms: 0.10725
+  type: 'test'
+  ...
+# Subtest: a run that ended on its own has no rebuild note
+ok 162 - a run that ended on its own has no rebuild note
+  ---
+  duration_ms: 0.090958
+  type: 'test'
+  ...
+# Subtest: rejecting asks the host to restore with the whole batch held on any conflict by default
+ok 163 - rejecting asks the host to restore with the whole batch held on any conflict by default
+  ---
+  duration_ms: 0.836167
+  type: 'test'
+  ...
+# Subtest: a held restore says nothing was written and offers only the clean items or a manual merge
+ok 164 - a held restore says nothing was written and offers only the clean items or a manual merge
+  ---
+  duration_ms: 0.330709
+  type: 'test'
+  ...
+# Subtest: a held restore with nothing clean offers no partial restore
+ok 165 - a held restore with nothing clean offers no partial restore
+  ---
+  duration_ms: 0.088666
+  type: 'test'
+  ...
+# Subtest: a partial restore never reads as a whole-batch restore and lists every real outcome
+ok 166 - a partial restore never reads as a whole-batch restore and lists every real outcome
+  ---
+  duration_ms: 0.180917
+  type: 'test'
+  ...
+# Subtest: a complete restore says what now needs review again
+ok 167 - a complete restore says what now needs review again
+  ---
+  duration_ms: 0.079458
+  type: 'test'
+  ...
+# Subtest: nothing restored and an interrupted restore are reported as such
+ok 168 - nothing restored and an interrupted restore are reported as such
+  ---
+  duration_ms: 0.0755
+  type: 'test'
+  ...
+# Subtest: a refused restore says why nothing started
+ok 169 - a refused restore says why nothing started
+  ---
+  duration_ms: 0.090041
+  type: 'test'
+  ...
+# Subtest: the batch card keeps each restore as history with its real result
+ok 170 - the batch card keeps each restore as history with its real result
+  ---
+  duration_ms: 21.009708
+  type: 'test'
+  ...
+# Subtest: a settled batch lists each change with its versions, sources and review state
+ok 171 - a settled batch lists each change with its versions, sources and review state
+  ---
+  duration_ms: 24.155958
+  type: 'test'
+  ...
+# Subtest: versions name the object: a file by its digest and size, a link by its target
+ok 172 - versions name the object: a file by its digest and size, a link by its target
+  ---
+  duration_ms: 0.1415
+  type: 'test'
+  ...
+# Subtest: a batch still held by its writer, or without a recorded result, offers nothing to accept
+ok 173 - a batch still held by its writer, or without a recorded result, offers nothing to accept
+  ---
+  duration_ms: 0.190875
+  type: 'test'
+  ...
+# Subtest: an acceptance whose version is no longer on disk shows the file pending again in red, with its source
+ok 174 - an acceptance whose version is no longer on disk shows the file pending again in red, with its source
+  ---
+  duration_ms: 0.097417
+  type: 'test'
+  ...
+# Subtest: an unconfirmed result or an unreadable file cannot be accepted
+ok 175 - an unconfirmed result or an unreadable file cannot be accepted
+  ---
+  duration_ms: 0.116667
+  type: 'test'
+  ...
+# Subtest: whole-batch acceptance sends every change at its current version, and is not offered when all are accepted
+ok 176 - whole-batch acceptance sends every change at its current version, and is not offered when all are accepted
+  ---
+  duration_ms: 0.117459
+  type: 'test'
+  ...
+# Subtest: accept outcomes say what was recorded: acceptance is only a review decision, a stale view records nothing
+ok 177 - accept outcomes say what was recorded: acceptance is only a review decision, a stale view records nothing
+  ---
+  duration_ms: 0.145
+  type: 'test'
+  ...
+# Subtest: the inline diff compares the batch baseline with the disk now; non-text sides compare versions only
+ok 178 - the inline diff compares the batch baseline with the disk now; non-text sides compare versions only
+  ---
+  duration_ms: 0.17675
+  type: 'test'
+  ...
+# Subtest: the review never claims a Git HEAD or index
+ok 179 - the review never claims a Git HEAD or index
+  ---
+  duration_ms: 2.753041
+  type: 'test'
+  ...
+# Subtest: a Workspace without reviewable batches says so; with batches nothing extra is shown
+ok 180 - a Workspace without reviewable batches says so; with batches nothing extra is shown
+  ---
+  duration_ms: 2.04825
+  type: 'test'
+  ...
+# Subtest: run status names the stage and detail that the host recorded
+ok 181 - run status names the stage and detail that the host recorded
+  ---
+  duration_ms: 1.194041
+  type: 'test'
+  ...
+# Subtest: usage shows missing fields as not returned, never as zero
+ok 182 - usage shows missing fields as not returned, never as zero
+  ---
+  duration_ms: 0.296625
+  type: 'test'
+  ...
+# Subtest: an interrupted attempt shows its partial usage and says the final usage is unknown
+ok 183 - an interrupted attempt shows its partial usage and says the final usage is unknown
+  ---
+  duration_ms: 0.371334
+  type: 'test'
+  ...
+# Subtest: the final report wins field by field; a field it leaves out keeps the partial value, marked as such
+ok 184 - the final report wins field by field; a field it leaves out keeps the partial value, marked as such
+  ---
+  duration_ms: 0.099292
+  type: 'test'
+  ...
+# Subtest: 票 71: late reports are listed apart as not adopted and change none of the values
+ok 185 - 票 71: late reports are listed apart as not adopted and change none of the values
+  ---
+  duration_ms: 0.095541
+  type: 'test'
+  ...
+# Subtest: 票 71: a model call left in flight by the last run reads as unrecorded, never as still recording
+ok 186 - 票 71: a model call left in flight by the last run reads as unrecorded, never as still recording
+  ---
+  duration_ms: 0.174417
+  type: 'test'
+  ...
+# Subtest: trace state reports gaps and unfinished records instead of claiming completeness
+ok 187 - trace state reports gaps and unfinished records instead of claiming completeness
+  ---
+  duration_ms: 0.149
+  type: 'test'
+  ...
+# Subtest: attempt labels carry the HTTP status and failure
+ok 188 - attempt labels carry the HTTP status and failure
+  ---
+  duration_ms: 0.071209
+  type: 'test'
+  ...
+# Subtest: output: live text while running, the stored output once the run has ended
+ok 189 - output: live text while running, the stored output once the run has ended
+  ---
+  duration_ms: 0.088667
+  type: 'test'
+  ...
+# Subtest: a reopened view shows the output the host recorded so far until live text arrives
+ok 190 - a reopened view shows the output the host recorded so far until live text arrives
+  ---
+  duration_ms: 0.107291
+  type: 'test'
+  ...
+# Subtest: a submission keeps its idempotency key until the host has received it, and changed content gets a new one
+ok 191 - a submission keeps its idempotency key until the host has received it, and changed content gets a new one
+  ---
+  duration_ms: 0.139917
+  type: 'test'
+  ...
+# Subtest: a submission to the host carries its content, key and the gate decision that let it through
+ok 192 - a submission to the host carries its content, key and the gate decision that let it through
+  ---
+  duration_ms: 0.087875
+  type: 'test'
+  ...
+# Subtest: the host’s reply to a submission: the received run, the original run of a repeat, or a conflict
+ok 193 - the host’s reply to a submission: the received run, the original run of a repeat, or a conflict
+  ---
+  duration_ms: 0.089958
+  type: 'test'
+  ...
+# Subtest: request bodies are shown as formatted JSON when they are JSON
+ok 194 - request bodies are shown as formatted JSON when they are JSON
+  ---
+  duration_ms: 0.136667
+  type: 'test'
+  ...
+# Subtest: only the latest of overlapping reads is applied
+ok 195 - only the latest of overlapping reads is applied
+  ---
+  duration_ms: 0.113542
+  type: 'test'
+  ...
+# Subtest: the composer sends only with input, an available current workspace and a host that can dispatch
+ok 196 - the composer sends only with input, an available current workspace and a host that can dispatch
+  ---
+  duration_ms: 0.077125
+  type: 'test'
+  ...
+# Subtest: the composer sends to the current workspace and says where, or that no folder is open
+ok 197 - the composer sends to the current workspace and says where, or that no folder is open
+  ---
+  duration_ms: 0.085792
+  type: 'test'
+  ...
+# Subtest: the binding facts show the chosen source and the parameters with where they came from
+ok 198 - the binding facts show the chosen source and the parameters with where they came from
+  ---
+  duration_ms: 3.916209
+  type: 'test'
+  ...
+# Subtest: the readiness line states why dispatch is blocked, or which model path is used
+ok 199 - the readiness line states why dispatch is blocked, or which model path is used
+  ---
+  duration_ms: 0.138
+  type: 'test'
+  ...
+# Subtest: the isolation line says what the startup self-check found and what still works after a failure
+ok 200 - the isolation line says what the startup self-check found and what still works after a failure
+  ---
+  duration_ms: 0.091917
+  type: 'test'
+  ...
+# Subtest: a run row shows status, output and any trace gap
+ok 201 - a run row shows status, output and any trace gap
+  ---
+  duration_ms: 0.187333
+  type: 'test'
+  ...
+# Subtest: saved records render as the request payload and ordered response events
+ok 202 - saved records render as the request payload and ordered response events
+  ---
+  duration_ms: 0.201875
+  type: 'test'
+  ...
+# Subtest: 票 71: a record whose content is gone, one still to come and one never saved read apart
+ok 203 - 票 71: a record whose content is gone, one still to come and one never saved read apart
+  ---
+  duration_ms: 29.687584
+  type: 'test'
+  ...
+# Subtest: trace details are shown only for the selected run
+ok 204 - trace details are shown only for the selected run
+  ---
+  duration_ms: 11.7275
+  type: 'test'
+  ...
+# Subtest: a user-confirmed release keeps the unknown command result and does not claim its Workspace write hold remains
+ok 205 - a user-confirmed release keeps the unknown command result and does not claim its Workspace write hold remains
+  ---
+  duration_ms: 3.11525
+  type: 'test'
+  ...
+# Subtest: a tool call shows its command, executor, workspace and the requests it came from and went to
+ok 206 - a tool call shows its command, executor, workspace and the requests it came from and went to
+  ---
+  duration_ms: 0.121209
+  type: 'test'
+  ...
+# Subtest: a failed, unknown or unstarted command is never shown as a success
+ok 207 - a failed, unknown or unstarted command is never shown as a success
+  ---
+  duration_ms: 0.178
+  type: 'test'
+  ...
+# Subtest: a stop request is shown next to how the command actually ended, never instead of it
+ok 208 - a stop request is shown next to how the command actually ended, never instead of it
+  ---
+  duration_ms: 0.107958
+  type: 'test'
+  ...
+# Subtest: 票 59: why the host stopped a command and how its process group was collected are shown beside its real end
+ok 209 - 票 59: why the host stopped a command and how its process group was collected are shown beside its real end
+  ---
+  duration_ms: 0.085875
+  type: 'test'
+  ...
+# Subtest: 票 59: a live run can be stopped once; stopping, ended-by-stop and unsettled collection read apart
+ok 210 - 票 59: a live run can be stopped once; stopping, ended-by-stop and unsettled collection read apart
+  ---
+  duration_ms: 0.139625
+  type: 'test'
+  ...
+# Subtest: a model request names the tool calls whose results it first carried
+ok 211 - a model request names the tool calls whose results it first carried
+  ---
+  duration_ms: 0.05475
+  type: 'test'
+  ...
+# Subtest: the full output and the model view are shown separately, with missing records said as missing
+ok 212 - the full output and the model view are shown separately, with missing records said as missing
+  ---
+  duration_ms: 0.076333
+  type: 'test'
+  ...
+# Subtest: 票 71: a saved output or a delivered result whose record is gone is a missing record, not unsaved or undelivered
+ok 213 - 票 71: a saved output or a delivered result whose record is gone is a missing record, not unsaved or undelivered
+  ---
+  duration_ms: 0.064083
+  type: 'test'
+  ...
+# Subtest: a change batch shows its identity, baseline version and what is protected
+ok 214 - a change batch shows its identity, baseline version and what is protected
+  ---
+  duration_ms: 26.376125
+  type: 'test'
+  ...
+# Subtest: an incomplete baseline is shown as blocked with every unprotected path and why
+ok 215 - an incomplete baseline is shown as blocked with every unprotected path and why
+  ---
+  duration_ms: 7.260958
+  type: 'test'
+  ...
+# Subtest: a batch still capturing, or whose writer ended before its baseline was saved, claims no baseline
+ok 216 - a batch still capturing, or whose writer ended before its baseline was saved, claims no baseline
+  ---
+  duration_ms: 0.1365
+  type: 'test'
+  ...
+# Subtest: quick open matches characters in order and prefers file names, runs and word starts
+ok 217 - quick open matches characters in order and prefers file names, runs and word starts
+  ---
+  duration_ms: 1.027708
+  type: 'test'
+  ...
+# Subtest: an empty query lists the files in walk order, up to the limit
+ok 218 - an empty query lists the files in walk order, up to the limit
+  ---
+  duration_ms: 0.148375
+  type: 'test'
+  ...
+# Subtest: quick open walks the folder each time it is shown and says what it could not list
+ok 219 - quick open walks the folder each time it is shown and says what it could not list
+  ---
+  duration_ms: 0.403333
+  type: 'test'
+  ...
+# Subtest: a disk change while quick open is shown marks the list as possibly out of date
+ok 220 - a disk change while quick open is shown marks the list as possibly out of date
+  ---
+  duration_ms: 0.119917
+  type: 'test'
+  ...
+# Subtest: a list that cannot be read is explained
+ok 221 - a list that cannot be read is explained
+  ---
+  duration_ms: 0.20925
+  type: 'test'
+  ...
+# Subtest: the form becomes a query, with globs split on commas and spaces
+ok 222 - the form becomes a query, with globs split on commas and spaces
+  ---
+  duration_ms: 0.184125
+  type: 'test'
+  ...
+# Subtest: search results are grouped by file with line, column and the surrounding text
+ok 223 - search results are grouped by file with line, column and the surrounding text
+  ---
+  duration_ms: 0.273958
+  type: 'test'
+  ...
+# Subtest: the summary says what was not searched and whether the results are complete
+ok 224 - the summary says what was not searched and whether the results are complete
+  ---
+  duration_ms: 0.218917
+  type: 'test'
+  ...
+# Subtest: an invalid pattern or glob, a refusal and a host error are explained, not shown as no matches
+ok 225 - an invalid pattern or glob, a refusal and a host error are explained, not shown as no matches
+  ---
+  duration_ms: 4.393833
+  type: 'test'
+  ...
+# Subtest: an empty search text does not ask the host
+ok 226 - an empty search text does not ask the host
+  ---
+  duration_ms: 0.168417
+  type: 'test'
+  ...
+# Subtest: a disk change after a search marks the results as possibly out of date until searched again
+ok 227 - a disk change after a search marks the results as possibly out of date until searched again
+  ---
+  duration_ms: 0.160125
+  type: 'test'
+  ...
+# Subtest: a disk change before any search, or switching workspaces, leaves no stale results behind
+ok 228 - a disk change before any search, or switching workspaces, leaves no stale results behind
+  ---
+  duration_ms: 0.099125
+  type: 'test'
+  ...
+# Subtest: command-P opens quick open, and Escape closes it
+ok 229 - command-P opens quick open, and Escape closes it
+  ---
+  duration_ms: 11.3725
+  type: 'test'
+  ...
+# Subtest: the score adds word starts, runs and file-name hits, and falls back to the whole path
+ok 230 - the score adds word starts, runs and file-name hits, and falls back to the whole path
+  ---
+  duration_ms: 0.18275
+  type: 'test'
+  ...
+# Subtest: equal scores prefer the shorter file name, then the shorter path, then walk order
+ok 231 - equal scores prefer the shorter file name, then the shorter path, then walk order
+  ---
+  duration_ms: 0.127375
+  type: 'test'
+  ...
+# Subtest: quick open and search start closed and idle, and show loading or running only while the host works
+ok 232 - quick open and search start closed and idle, and show loading or running only while the host works
+  ---
+  duration_ms: 2.977625
+  type: 'test'
+  ...
+# Subtest: an upgrade shows where it went and the snapshot that protects the old store
+ok 233 - an upgrade shows where it went and the snapshot that protects the old store
+  ---
+  duration_ms: 1.106625
+  type: 'test'
+  ...
+# Subtest: a fresh data area and an up-to-date store need no snapshot
+ok 234 - a fresh data area and an up-to-date store need no snapshot
+  ---
+  duration_ms: 0.145583
+  type: 'test'
+  ...
+# Subtest: a newer store is refused, nothing after it ran, and the diagnosis says nothing was written
+ok 235 - a newer store is refused, nothing after it ran, and the diagnosis says nothing was written
+  ---
+  duration_ms: 0.155
+  type: 'test'
+  ...
+# Subtest: a failed migration says which step failed, that it rolled back, and where the snapshot is
+ok 236 - a failed migration says which step failed, that it rolled back, and where the snapshot is
+  ---
+  duration_ms: 0.149542
+  type: 'test'
+  ...
+# Subtest: a snapshot failure stops before migrating
+ok 237 - a snapshot failure stops before migrating
+  ---
+  duration_ms: 0.776958
+  type: 'test'
+  ...
+# Subtest: damage found after an abnormal exit is shown with its findings, and an unreadable store before any check
+ok 238 - damage found after an abnormal exit is shown with its findings, and an unreadable store before any check
+  ---
+  duration_ms: 0.107709
+  type: 'test'
+  ...
+# Subtest: a version that cannot be read after the check passed keeps the check and fails at the version step
+ok 239 - a version that cannot be read after the check passed keeps the check and fails at the version step
+  ---
+  duration_ms: 0.087917
+  type: 'test'
+  ...
+# Subtest: after an abnormal exit the check is never explained as skipped for a clean exit
+ok 240 - after an abnormal exit the check is never explained as skipped for a clean exit
+  ---
+  duration_ms: 0.131958
+  type: 'test'
+  ...
+# Subtest: a new data area whose first migration fails had nothing to protect
+ok 241 - a new data area whose first migration fails had nothing to protect
+  ---
+  duration_ms: 0.09175
+  type: 'test'
+  ...
+# Subtest: a store that cannot be opened for writing keeps the check and snapshot already done and says what failed
+ok 242 - a store that cannot be opened for writing keeps the check and snapshot already done and says what failed
+  ---
+  duration_ms: 0.172833
+  type: 'test'
+  ...
+# Subtest: a current store or a new data area that cannot be opened for writing had no snapshot to make
+ok 243 - a current store or a new data area that cannot be opened for writing had no snapshot to make
+  ---
+  duration_ms: 0.101166
+  type: 'test'
+  ...
+# Subtest: a user-confirmed lost job releases only its Workspace write hold and keeps the original unknown process state
+ok 244 - a user-confirmed lost job releases only its Workspace write hold and keeps the original unknown process state
+  ---
+  duration_ms: 0.839542
+  type: 'test'
+  ...
+# Subtest: each instance shows its real state, the exit or signal, and a stop request apart from the end
+ok 245 - each instance shows its real state, the exit or signal, and a stop request apart from the end
+  ---
+  duration_ms: 0.512334
+  type: 'test'
+  ...
+# Subtest: a wider grant after the start is shown as waiting for a restart only while the instance runs
+ok 246 - a wider grant after the start is shown as waiting for a restart only while the instance runs
+  ---
+  duration_ms: 0.093292
+  type: 'test'
+  ...
+# Subtest: input and stop go only to a running instance; a restart waits until the old group is collected
+ok 247 - input and stop go only to a running instance; a restart waits until the old group is collected
+  ---
+  duration_ms: 0.104875
+  type: 'test'
+  ...
+# Subtest: reopening reads back the kept output and then follows only newer chunks of the same instance
+ok 248 - reopening reads back the kept output and then follows only newer chunks of the same instance
+  ---
+  duration_ms: 0.278292
+  type: 'test'
+  ...
+# Subtest: terminal bytes are written as they are; stderr through pipes is marked, not merged into stdout
+ok 249 - terminal bytes are written as they are; stderr through pipes is marked, not merged into stdout
+  ---
+  duration_ms: 0.158208
+  type: 'test'
+  ...
+# Subtest: a refused answer becomes the notice; an accepted one clears it
+ok 250 - a refused answer becomes the notice; an accepted one clears it
+  ---
+  duration_ms: 0.066083
+  type: 'test'
+  ...
+# Subtest: closing the view only hides it; the process keeps running and the view can be reopened
+ok 251 - closing the view only hides it; the process keeps running and the view can be reopened
+  ---
+  duration_ms: 0.208083
+  type: 'test'
+  ...
+# Subtest: start, restart and stop go to the host and the list is read back from it
+ok 252 - start, restart and stop go to the host and the list is read back from it
+  ---
+  duration_ms: 0.226208
+  type: 'test'
+  ...
+# Subtest: a start or restart the host refuses is shown and nothing else changes
+ok 253 - a start or restart the host refuses is shown and nothing else changes
+  ---
+  duration_ms: 0.188583
+  type: 'test'
+  ...
+# Subtest: a row says how the terminal runs and whether its view is open; the open view is the listed one
+ok 254 - a row says how the terminal runs and whether its view is open; the open view is the listed one
+  ---
+  duration_ms: 0.131167
+  type: 'test'
+  ...
+# Subtest: toggling a view opens it, toggling again only closes it
+ok 255 - toggling a view opens it, toggling again only closes it
+  ---
+  duration_ms: 0.079042
+  type: 'test'
+  ...
+# Subtest: a terminal view replays the kept output, follows newer chunks and sends typed input for its own instance
+ok 256 - a terminal view replays the kept output, follows newer chunks and sends typed input for its own instance
+  ---
+  duration_ms: 10.880417
+  type: 'test'
+  ...
+# Subtest: a pipes view takes lines and an end of input but has no terminal size to change
+ok 257 - a pipes view takes lines and an end of input but has no terminal size to change
+  ---
+  duration_ms: 2.582167
+  type: 'test'
+  ...
+# Subtest: a dev server shows starting, ready, unconfirmed, exited and failed apart, with its port exception
+ok 258 - a dev server shows starting, ready, unconfirmed, exited and failed apart, with its port exception
+  ---
+  duration_ms: 0.310042
+  type: 'test'
+  ...
+# Subtest: only a running, ready dev server offers to open the browser
+ok 259 - only a running, ready dev server offers to open the browser
+  ---
+  duration_ms: 0.077041
+  type: 'test'
+  ...
+# Subtest: a port in the run form makes a dev server; a port outside 1–65535 is refused before the host
+ok 260 - a port in the run form makes a dev server; a port outside 1–65535 is refused before the host
+  ---
+  duration_ms: 0.094041
+  type: 'test'
+  ...
+# Subtest: opening the browser goes to the host for that instance; a refusal is shown
+ok 261 - opening the browser goes to the host for that instance; a refusal is shown
+  ---
+  duration_ms: 0.113125
+  type: 'test'
+  ...
+# Subtest: the run form starts a dev server with its port; an invalid port is only shown and never sent
+ok 262 - the run form starts a dev server with its port; an invalid port is only shown and never sent
+  ---
+  duration_ms: 0.114625
+  type: 'test'
+  ...
+# Subtest: 票 65: a dev server an agent started belongs to its run until the run ends and cannot be restarted here
+ok 263 - 票 65: a dev server an agent started belongs to its run until the run ends and cannot be restarted here
+  ---
+  duration_ms: 0.254291
+  type: 'test'
+  ...
+# Subtest: 票 66: a server kept as a background job shows its own identity, grant and held resources apart from its run
+ok 264 - 票 66: a server kept as a background job shows its own identity, grant and held resources apart from its run
+  ---
+  duration_ms: 0.662167
+  type: 'test'
+  ...
+# Subtest: 票 66: only a running server its run still owns can be kept; a job is stopped here but not restarted
+ok 265 - 票 66: only a running server its run still owns can be kept; a job is stopped here but not restarted
+  ---
+  duration_ms: 0.120916
+  type: 'test'
+  ...
+# Subtest: 票 66: keeping a server goes to the host for that instance and the list is read back; a refusal is shown
+ok 266 - 票 66: keeping a server goes to the host for that instance and the list is read back; a refusal is shown
+  ---
+  duration_ms: 0.157916
+  type: 'test'
+  ...
+# Subtest: a registered tool that matches is described by its path and identity, never as having run
+ok 267 - a registered tool that matches is described by its path and identity, never as having run
+  ---
+  duration_ms: 0.722125
+  type: 'test'
+  ...
+# Subtest: a missing, changed or unusable tool is an error that says what happened
+ok 268 - a missing, changed or unusable tool is an error that says what happened
+  ---
+  duration_ms: 0.418167
+  type: 'test'
+  ...
+# Subtest: every problem has its own explanation and keeps the facts it carries
+ok 269 - every problem has its own explanation and keeps the facts it carries
+  ---
+  duration_ms: 0.172042
+  type: 'test'
+  ...
+# Subtest: the summary follows only this readback: an earlier match does not hide a missing tool
+ok 270 - the summary follows only this readback: an earlier match does not hide a missing tool
+  ---
+  duration_ms: 0.168209
+  type: 'test'
+  ...
+# Subtest: the execution basis is shown as it will be used
+ok 271 - the execution basis is shown as it will be used
+  ---
+  duration_ms: 0.124834
+  type: 'test'
+  ...
+# Subtest: a tool is shown with its command, real file, source, read-only directories and identity
+ok 272 - a tool is shown with its command, real file, source, read-only directories and identity
+  ---
+  duration_ms: 0.102792
+  type: 'test'
+  ...
+# Subtest: command line tools are named when present and come with guidance when missing
+ok 273 - command line tools are named when present and come with guidance when missing
+  ---
+  duration_ms: 0.078041
+  type: 'test'
+  ...
+# Subtest: a missing tool comes with install guidance and durio does not install it
+ok 274 - a missing tool comes with install guidance and durio does not install it
+  ---
+  duration_ms: 0.066416
+  type: 'test'
+  ...
+# Subtest: the login shell probe is reported whether it worked or not
+ok 275 - the login shell probe is reported whether it worked or not
+  ---
+  duration_ms: 0.109
+  type: 'test'
+  ...
+# Subtest: each refusal of a selection says why
+ok 276 - each refusal of a selection says why
+  ---
+  duration_ms: 0.158875
+  type: 'test'
+  ...
+# Subtest: the panel disables discovery while busy, shows only the latest notice, and no discovery before one
+ok 277 - the panel disables discovery while busy, shows only the latest notice, and no discovery before one
+  ---
+  duration_ms: 0.127334
+  type: 'test'
+  ...
+# Subtest: a discovery can be confirmed only with a complete selection and while nothing else is running
+ok 278 - a discovery can be confirmed only with a complete selection and while nothing else is running
+  ---
+  duration_ms: 11.736833
+  type: 'test'
+  ...
+# Subtest: only one tool of each kind can be chosen and choosing again unchooses it
+ok 279 - only one tool of each kind can be chosen and choosing again unchooses it
+  ---
+  duration_ms: 26.525666
+  type: 'test'
+  ...
+# Subtest: before any discovery nothing can be chosen and confirming only asks for a Node
+ok 280 - before any discovery nothing can be chosen and confirming only asks for a Node
+  ---
+  duration_ms: 8.075667
+  type: 'test'
+  ...
+# Subtest: an incomplete selection is refused without asking the host
+ok 281 - an incomplete selection is refused without asking the host
+  ---
+  duration_ms: 10.157125
+  type: 'test'
+  ...
+# Subtest: a confirmed selection is sent as discovered and the host readback replaces the view
+ok 282 - a confirmed selection is sent as discovered and the host readback replaces the view
+  ---
+  duration_ms: 10.702875
+  type: 'test'
+  ...
+# Subtest: a refused confirmation keeps the registration shown and the choices made
+ok 283 - a refused confirmation keeps the registration shown and the choices made
+  ---
+  duration_ms: 0.216959
+  type: 'test'
+  ...
+# Subtest: a status read started before a confirmation never replaces what the host just registered
+ok 284 - a status read started before a confirmation never replaces what the host just registered
+  ---
+  duration_ms: 0.094333
+  type: 'test'
+  ...
+# Subtest: a host failure while discovering is shown and the panel is usable again
+ok 285 - a host failure while discovering is shown and the panel is usable again
+  ---
+  duration_ms: 0.14675
+  type: 'test'
+  ...
+# Subtest: a second discovery while one is running is not started
+ok 286 - a second discovery while one is running is not started
+  ---
+  duration_ms: 0.056125
+  type: 'test'
+  ...
+# Subtest: attachments keep the order they were added in and the same file or selection is added once
+ok 287 - attachments keep the order they were added in and the same file or selection is added once
+  ---
+  duration_ms: 1.315666
+  type: 'test'
+  ...
+# Subtest: a selection in a saved buffer becomes an attachment bound to the disk version the buffer shows
+ok 288 - a selection in a saved buffer becomes an attachment bound to the disk version the buffer shows
+  ---
+  duration_ms: 0.617125
+  type: 'test'
+  ...
+# Subtest: a selection that the host could not match to a disk version is not added, with the reason
+ok 289 - a selection that the host could not match to a disk version is not added, with the reason
+  ---
+  duration_ms: 0.871584
+  type: 'test'
+  ...
+# Subtest: the composer says whether the next input continues a task or starts a new goal
+ok 290 - the composer says whether the next input continues a task or starts a new goal
+  ---
+  duration_ms: 1.285375
+  type: 'test'
+  ...
+# Subtest: each context record shows its source, version and whether its content reached the model
+ok 291 - each context record shows its source, version and whether its content reached the model
+  ---
+  duration_ms: 3.463042
+  type: 'test'
+  ...
+# Subtest: a turn accepted before context was recorded says so instead of showing an empty context
+ok 292 - a turn accepted before context was recorded says so instead of showing an empty context
+  ---
+  duration_ms: 0.126375
+  type: 'test'
+  ...
+# Subtest: a snapshot that is gone reads as missing, not as empty content
+ok 293 - a snapshot that is gone reads as missing, not as empty content
+  ---
+  duration_ms: 0.081541
+  type: 'test'
+  ...
+# Subtest: the file selected in the tree can be added to the next turn; a folder or nothing cannot
+ok 294 - the file selected in the tree can be added to the next turn; a folder or nothing cannot
+  ---
+  duration_ms: 0.135375
+  type: 'test'
+  ...
+# Subtest: an editor selection reads its range and text; no range or an empty one is no selection
+ok 295 - an editor selection reads its range and text; no range or an empty one is no selection
+  ---
+  duration_ms: 0.133791
+  type: 'test'
+  ...
+# Subtest: adding the editor selection uses the active tab, and without one says there is nothing to add
+ok 296 - adding the editor selection uses the active tab, and without one says there is nothing to add
+  ---
+  duration_ms: 0.167041
+  type: 'test'
+  ...
+# Subtest: 票 75: a request whose attempts all reported every field shows complete totals; a reported zero stays 0
+ok 297 - 票 75: a request whose attempts all reported every field shows complete totals; a reported zero stays 0
+  ---
+  duration_ms: 1.627459
+  type: 'test'
+  ...
+# Subtest: 票 75: missing usage is unknown, never zero; known values are a subtotal that names what it lacks
+ok 298 - 票 75: missing usage is unknown, never zero; known values are a subtotal that names what it lacks
+  ---
+  duration_ms: 4.239375
+  type: 'test'
+  ...
+# Subtest: 票 75: a final report that leaves a field out makes that field a subtotal even when every attempt reported
+ok 299 - 票 75: a final report that leaves a field out makes that field a subtotal even when every attempt reported
+  ---
+  duration_ms: 0.134875
+  type: 'test'
+  ...
+# Subtest: 票 75: late reports and partial snapshots are not added on top of the final values
+ok 300 - 票 75: late reports and partial snapshots are not added on top of the final values
+  ---
+  duration_ms: 15.200125
+  type: 'test'
+  ...
+# Subtest: 票 75: the reference cost is unknown without a price rule, never zero and never a share of the subscription
+ok 301 - 票 75: the reference cost is unknown without a price rule, never zero and never a share of the subscription
+  ---
+  duration_ms: 0.43975
+  type: 'test'
+  ...
+# Subtest: 票 75: the task scope adds every request of every run once, and says how many runs and requests it covers
+ok 302 - 票 75: the task scope adds every request of every run once, and says how many runs and requests it covers
+  ---
+  duration_ms: 0.466209
+  type: 'test'
+  ...
+# Subtest: 票 75: a scope without any model call says so instead of showing zero usage
+ok 303 - 票 75: a scope without any model call says so instead of showing zero usage
+  ---
+  duration_ms: 0.139625
+  type: 'test'
+  ...
+# Subtest: 票 75: the task scope is read from every run of the selected run’s task and no other
+ok 304 - 票 75: the task scope is read from every run of the selected run’s task and no other
+  ---
+  duration_ms: 0.262583
+  type: 'test'
+  ...
+# Subtest: the heading names the task and the plan version with where it came from
+ok 305 - the heading names the task and the plan version with where it came from
+  ---
+  duration_ms: 8.380917
+  type: 'test'
+  ...
+# Subtest: each item shows its sources, necessity, selection, adjustment and latest evidence
+ok 306 - each item shows its sources, necessity, selection, adjustment and latest evidence
+  ---
+  duration_ms: 0.637958
+  type: 'test'
+  ...
+# Subtest: outcomes keep infrastructure, missing output, zero tests and required skips apart from a pass
+ok 307 - outcomes keep infrastructure, missing output, zero tests and required skips apart from a pass
+  ---
+  duration_ms: 6.483167
+  type: 'test'
+  ...
+# Subtest: unsaved buffers and inputs that changed during the check are spelled out
+ok 308 - unsaved buffers and inputs that changed during the check are spelled out
+  ---
+  duration_ms: 0.340083
+  type: 'test'
+  ...
+# Subtest: problems name their command and tested version, and only current ones count in the badge
+ok 309 - problems name their command and tested version, and only current ones count in the badge
+  ---
+  duration_ms: 0.294666
+  type: 'test'
+  ...
+# Subtest: an adjustment is based on the version shown and needs a reason
+ok 310 - an adjustment is based on the version shown and needs a reason
+  ---
+  duration_ms: 0.126166
+  type: 'test'
+  ...
+# Subtest: submitting an adjustment shows why it was not made and nothing once the host adjusted
+ok 311 - submitting an adjustment shows why it was not made and nothing once the host adjusted
+  ---
+  duration_ms: 0.163625
+  type: 'test'
+  ...
+# Subtest: the report is its own verdict, separate from Run end and acceptance, and only a full pass reads as done
+ok 312 - the report is its own verdict, separate from Run end and acceptance, and only a full pass reads as done
+  ---
+  duration_ms: 0.293
+  type: 'test'
+  ...
+# Subtest: each judgment shows its conclusion, basis, why older evidence no longer applies and why a rerun is held
+ok 313 - each judgment shows its conclusion, basis, why older evidence no longer applies and why a rerun is held
+  ---
+  duration_ms: 0.166125
+  type: 'test'
+  ...
+# Subtest: the repair budget shows use against the limit, why it stopped and what can be done next
+ok 314 - the repair budget shows use against the limit, why it stopped and what can be done next
+  ---
+  duration_ms: 0.188083
+  type: 'test'
+  ...
+# Subtest: ending with gaps keeps the gaps and says it is neither a pass nor a stage waiver
+ok 315 - ending with gaps keeps the gaps and says it is neither a pass nor a stage waiver
+  ---
+  duration_ms: 0.154125
+  type: 'test'
+  ...
+# Subtest: only the decisions that hold are offered
+ok 316 - only the decisions that hold are offered
+  ---
+  duration_ms: 0.14625
+  type: 'test'
+  ...
+# Subtest: decisions are based on the plan version shown and need text; the host refusal is shown
+ok 317 - decisions are based on the plan version shown and need text; the host refusal is shown
+  ---
+  duration_ms: 0.188208
+  type: 'test'
+  ...
+# Subtest: 票 75: the result rate is passes over passes and failures, with its scope, numerator, denominator and gaps
+ok 318 - 票 75: the result rate is passes over passes and failures, with its scope, numerator, denominator and gaps
+  ---
+  duration_ms: 1.365666
+  type: 'test'
+  ...
+# Subtest: 票 75: with no task that has a verdict the rate says there is no usable result, never 0% or 100%
+ok 319 - 票 75: with no task that has a verdict the rate says there is no usable result, never 0% or 100%
+  ---
+  duration_ms: 0.134417
+  type: 'test'
+  ...
+# Subtest: an opened folder becomes the current workspace and the notice says whether it was registered before
+ok 320 - an opened folder becomes the current workspace and the notice says whether it was registered before
+  ---
+  duration_ms: 8.329667
+  type: 'test'
+  ...
+# Subtest: cancelling keeps the current workspace and leaves no earlier success notice behind
+ok 321 - cancelling keeps the current workspace and leaves no earlier success notice behind
+  ---
+  duration_ms: 0.1395
+  type: 'test'
+  ...
+# Subtest: a refusal keeps the current workspace and replaces the earlier success with the reason
+ok 322 - a refusal keeps the current workspace and replaces the earlier success with the reason
+  ---
+  duration_ms: 0.1455
+  type: 'test'
+  ...
+# Subtest: a read started before an open never replaces the folder that open just made current
+ok 323 - a read started before an open never replaces the folder that open just made current
+  ---
+  duration_ms: 0.110875
+  type: 'test'
+  ...
+# Subtest: a second open is not started while one is in flight
+ok 324 - a second open is not started while one is in flight
+  ---
+  duration_ms: 2.251458
+  type: 'test'
+  ...
+# Subtest: a host that cannot open is shown as an error and the current workspace stays
+ok 325 - a host that cannot open is shown as an error and the current workspace stays
+  ---
+  duration_ms: 0.199459
+  type: 'test'
+  ...
+# Subtest: a failed read is reported and does not invent a current workspace
+ok 326 - a failed read is reported and does not invent a current workspace
+  ---
+  duration_ms: 0.115208
+  type: 'test'
+  ...
+# Subtest: an available folder is shown with whether it is empty
+ok 327 - an available folder is shown with whether it is empty
+  ---
+  duration_ms: 0.356584
+  type: 'test'
+  ...
+# Subtest: an unavailable folder says why, keeps the OS error and states that new runs are blocked
+ok 328 - an unavailable folder says why, keeps the OS error and states that new runs are blocked
+  ---
+  duration_ms: 0.161875
+  type: 'test'
+  ...
+# Subtest: a different folder at the registered path, or a record without its folder identity, is not taken as the registered folder
+ok 329 - a different folder at the registered path, or a record without its folder identity, is not taken as the registered folder
+  ---
+  duration_ms: 0.106833
+  type: 'test'
+  ...
+# Subtest: a macOS refusal points to the privacy settings while a file permission failure is not called one
+ok 330 - a macOS refusal points to the privacy settings while a file permission failure is not called one
+  ---
+  duration_ms: 0.104375
+  type: 'test'
+  ...
+# Subtest: every reason a folder was not opened has its own message
+ok 331 - every reason a folder was not opened has its own message
+  ---
+  duration_ms: 0.211625
+  type: 'test'
+  ...
+# Subtest: the current-workspace area shows a loading line, an invitation, or the folder with its identity
+ok 332 - the current-workspace area shows a loading line, an invitation, or the folder with its identity
+  ---
+  duration_ms: 13.614583
+  type: 'test'
+  ...
+# Subtest: the workbench panel disables the button while opening and shows only the latest notice and error
+ok 333 - the workbench panel disables the button while opening and shows only the latest notice and error
+  ---
+  duration_ms: 0.161917
+  type: 'test'
+  ...
+# Subtest: a refusal names the chosen path, and where it really is only when that differs
+ok 334 - a refusal names the chosen path, and where it really is only when that differs
+  ---
+  duration_ms: 0.090667
+  type: 'test'
+  ...
+1..334
+# tests 334
+# suites 0
+# pass 334
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 853.469375

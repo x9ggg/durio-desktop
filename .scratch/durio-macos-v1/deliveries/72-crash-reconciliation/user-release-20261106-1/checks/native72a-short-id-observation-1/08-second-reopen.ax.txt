@@ -1,0 +1,261 @@
+Window: "durio", App: Durio72A.
+0 standard window durio, Secondary Actions: Raise
+	1 scroll area
+		2 HTML content Description: durio, URL: tauri://localhost
+			3 container
+				4 heading durio, Value: 1
+					5 text durio
+				6 heading 启动, Value: 2
+					7 text 启动
+				8 text 核心库已就绪 核心库 v36，无需迁移
+				9 container
+					10 text ✓ 上次退出 正常退出
+				11 container
+					12 text – 完整性核对 上次正常退出，未执行
+				13 container
+					14 text ✓ 核心库版本 已是 v36
+				15 container
+					16 text – 迁移前快照 无需迁移，不做快照
+				17 container
+					18 text – 迁移 无需迁移
+				19 container
+					20 text ✓ Gateway 与执行 核心库已就绪，继续启动
+				21 heading Gateway 连接, Value: 2
+					22 text Gateway 连接
+				23 text 已连接 控制通道握手成功
+				24 description list
+					25 text 实例
+					26 text 01a1b10e-7e2c-74e7-8eef-a65837757a75
+					27 text 进程
+					28 text pid 99635
+					29 text Node
+					30 text v26.13.0
+					31 text 协议
+					32 text v11
+				33 text Agent 执行 · 已声明 pi-sdk（@earendil-works/pi-coding-agent 1.4.0，adapter 0.1.0）；能否派发见 Run 面板
+				34 heading 模型服务, Value: 2
+					35 text 模型服务
+				36 text 新 Run 此刻会选用 未配置 没有可用的模型服务；保存设置后新 Run 即可使用。 已保存的设置 未设置 保存设置后才有命名凭证。
+				37 container
+					38 text 服务名称
+					39 text field (settable) 服务名称, Value: OpenDesign
+				40 container
+					41 text 地址
+					42 text field (settable) 地址, Placeholder: https://…/v1
+				43 container
+					44 text model ID
+					45 text field (settable) model ID, Placeholder: 实际发送的模型标识
+				46 container
+					47 text 凭证引用名
+					48 text field (settable) 凭证引用名, Value: opendesign
+				49 container
+					50 text 凭证
+					51 secure text field (settable) 凭证, Value: 留空则保留钥匙串中已有的凭证
+				52 text 凭证由宿主写入登录钥匙串（service app.durio.t72a1106.model-service，账户为凭证引用名），之后不再显示； 设置只保存地址、model ID 与引用名。保存的修订供之后的新 Run 使用，进行中的 Run 保持受理时的选择；凭证在每次发送前重读， 轮换后下一次发送即采用新值。
+				53 button 保存设置
+				54 heading 参考价格与换算, Value: 3
+					55 text 参考价格与换算
+				56 text 由你维护的参考价格，只用于估算，不是服务商账单或实际扣款；订阅月费不分摊到请求。每次保存都追加新版本，旧版本不改写； 每次调用按发送时刻生效的版本计价，之后改价不重估。
+				57 container 还没有价格规则：参考费用显示为未知
+				58 text 请先保存模型服务，再为该服务维护价格规则
+				59 container 还没有汇率：不做换算
+				60 container
+					61 text 原币种
+					62 text field (settable) 原币种
+				63 container
+					64 text 目标币种
+					65 text field (settable) 目标币种
+				66 container
+					67 text 汇率（1 原币种 = ? 目标币种）
+					68 text field (settable) 汇率（1 原币种 = ? 目标币种）
+				69 container
+					70 text 适用时刻（留空为现在）
+					71 text field (settable) 适用时刻（留空为现在）
+				72 container
+					73 text 来源说明
+					74 text field (settable) 来源说明
+				75 button 保存汇率
+				76 heading 项目工具链, Value: 2
+					77 text 项目工具链
+				78 text 尚未登记 发现并确认 Node 与包管理器后，项目命令才有工具链。 Command Line Tools：/Library/Developer/CommandLineTools（git 与编译器使用其中的实际程序） 随包的 Node 只供 durio 自身使用，不作为项目工具链；缺少工具时请自行安装，durio 不代装。
+				79 button 发现工具链
+				80 heading 工作台, Value: 2
+					81 text 工作台
+				82 button 打开文件夹…
+				83 text /private/tmp/durio-t72-user-release-20261106-1/workspace 可用 文件夹非空
+				84 description list
+					85 text Workspace
+					86 text 01a1b109-5e9c-77b9-ae39-65a0b7ea948c
+					87 text Project
+					88 text 01a1b109-5e9c-77b9-ae39-65a1bcf3d21d
+					89 text 登记于
+					90 text 2026/11/6 21:25:43
+				91 container 文件
+					92 heading 文件, Value: 2
+						93 text 文件
+					94 tab (selected) 文件树
+					95 tab (selectable) 搜索
+					96 button 快速打开（⌘P）
+					97 button 新建文件
+					98 button 新建文件夹
+					99 button (disabled) 重命名
+					100 button (disabled) 删除
+					101 button (disabled) 在访达中显示
+					102 button (disabled) 复制路径
+					103 button (disabled) 加入下一 Turn
+					104 outline (selectable) 文件树
+						105 row (selectable) example.txt
+				106 container 编辑器
+					107 heading 编辑器, Value: 2
+						108 text 编辑器
+					109 text 外部修改监听中
+					110 container
+						111 text field (settable) 文件路径, Placeholder: 相对当前文件夹的路径，或绝对路径
+						112 button 打开文件
+					113 tab group (selectable) 打开的文件
+				114 heading 发送一句话, Value: 2
+					115 text 发送一句话
+				116 text 不可派发 Run：未配置模型服务：在「模型服务」中保存设置（开发时也可设置 DURIO_MODEL_BASE_URL、DURIO_MODEL_ID、DURIO_MODEL_CREDENTIAL_ENV）
+				117 text 隔离自检通过 · 命令只在 Seatbelt 边界内运行：Workspace 可读写，应用数据区、主目录与 loopback 被拒
+				118 text 工作目录 · /private/tmp/durio-t72-user-release-20261106-1/workspace
+				119 text 继续任务「72-A 合成历史：命令从未实际执行」· 这次是第 2 轮
+				120 button 新任务
+				121 button 加入编辑器选区
+				122 container 下一 Turn 的附件
+				123 text field (settable) 对 Pi 说一句话
+				124 button (disabled) 发送
+				125 text Workspace 规则 · v0
+				126 text 没有保存的规则：越界访问逐 Run 批准
+				127 container 失败 · Gateway 断开 第 1 轮 72-A 合成历史：命令从未实际执行 宿主已重新启动：上次的执行已随之结束，不会自动重放；需要继续时在该任务中发送，宿主会创建新 Run 宿主重新启动时仍未结束：原执行已随上次退出结束，宿主不会重连、重放工具或恢复旧批准。发送框正在继续本任务：发送即以新 Run 重建
+					128 text 宿主已重新启动：上次的执行已随之结束，不会自动重放；需要继续时在该任务中发送，宿主会创建新 Run
+					129 text 宿主重新启动时仍未结束：原执行已随上次退出结束，宿主不会重连、重放工具或恢复旧批准。发送框正在继续本任务：发送即以新 Run 重建
+				130 heading 遗留进程 · 用户确认、未经核对, Value: 4
+					131 text 遗留进程 · 用户确认、未经核对
+				132 text 命令：synthetic command; never executed 工作目录：/private/tmp/durio-t72-user-release-20261106-1/workspace Run r · ToolCall 01a1b109-5eb9-7300-b9b7-9b6db5ad3f99 已存 PID：未记录；启动时刻（微秒）：未记录 原进程组已存成员 PID（历史记录）：没有已存成员 PID 用户确认、未经核对 · 2026/11/6 21:29:15 说明：72-A 原生合成验证：此历史命令未启动，确认此合成对象相关进程已停止 线索来自原命令登记与原进程组历史记录，不证明成员的工作目录相同；当前平台未提供同目录进程清单，空线索不证明进程已停止。
+				133 heading Trace · 已记录 1 次模型调用, Value: 3
+					134 text Trace · 已记录 1 次模型调用
+				135 description list
+					136 text Provider
+					137 text pi-sdk · pkg 1 · adapter 1
+					138 text 模型服务
+					139 text svc · m · openai-responses
+					140 text 选用来源
+					141 text 缺失（此 Run 受理时未记录）
+					142 text 上游
+					143 text http://127.0.0.1:1/v1
+					144 text 凭证来源
+					145 text 缺失（此 Run 受理时未记录）
+					146 text 参数
+					147 text 缺失（此 Run 受理时未记录）
+					148 text 中继端点
+					149 text http://127.0.0.1:2/runs/r/v1
+					150 text 服务身份
+					151 text 未知（不按名称匹配价格）
+				152 text usage 汇总 · Task 范围 · 1 个 Run · 1 次请求 · 0 次 Attempt 没有模型调用记录
+				153 description list
+					154 text 输入
+					155 text 无记录
+					156 text 其中缓存
+					157 text 无记录
+					158 text 输出
+					159 text 无记录
+					160 text 其中推理
+					161 text 无记录
+					162 text 合计
+					163 text 无记录
+				164 text 参考费用：没有模型调用记录 Turn 上下文 此 Turn 受理时未记录上下文（早于票 60）：交给模型的只有输入本身 Change Batch #1 · 写入者已收束，写入归属已释放
+				165 description list
+					166 text 批次
+					167 text 01a1b109-5eba-759b-a3cd-1c2d680161a6
+					168 text 基线版本
+					169 text 01a1b109-5eba-759b-a3cd-1c2e0e2b1ebd · 捕获于 2026-11-06T13:25:43.738Z
+					170 text 保护范围
+					171 text /private/tmp/durio-t72-user-release-20261106-1/workspace 下 0 个文件、0 个目录、0 个链接，共 0 字节；不按 ignore 规则排除
+					172 text 保护状态
+					173 text 完整
+				174 text ToolCall #1 · bash · 结果未知 宿主已重新启动，没有收到结局，实际结果未知
+				175 description list
+					176 text 命令
+					177 text synthetic command; never executed
+					178 text Workspace
+					179 text /private/tmp/durio-t72-user-release-20261106-1/workspace
+					180 text 实际执行者
+					181 text executionSupervisor（未启动）
+					182 text 执行边界
+					183 text 未交给执行监督器
+					184 text 补充授权
+					185 text 无（只有 Workspace 与登记的工具链）
+					186 text 调用标识
+					187 text call_1|fc · 模型协议 call_1
+					188 text 来源
+					189 text 模型调用 #1 的响应
+					190 text 结果交给模型
+					191 text 尚未交给模型
+					192 text 完整输出
+					193 text 未保存
+					194 text 宿主停止
+					195 text 无
+					196 text 进程收束
+					197 text 用户确认、未经核对 · 此对象的 Workspace 写入占用已解除（72-A 原生合成验证：此历史命令未启动，确认此合成对象相关进程已停止）；原进程收束记录仍未经核对
+				198 button 查看完整输出与交给模型的结果
+				199 text 模型调用 #1 usage 汇总 · 请求 #1 · 0 次 Attempt（重试计入同一请求） 没有模型调用记录
+				200 description list
+					201 text 输入
+					202 text 无记录
+					203 text 其中缓存
+					204 text 无记录
+					205 text 输出
+					206 text 无记录
+					207 text 其中推理
+					208 text 无记录
+					209 text 合计
+					210 text 无记录
+				211 text 参考费用：没有模型调用记录
+				212 heading 终端, Value: 2
+					213 text 终端
+				214 text field (settable) 终端命令, Placeholder: 在 Workspace 根目录运行的命令，例如 pnpm install
+				215 text field (settable) 开发服务器端口, Placeholder: 开发服务器端口（可选）
+				216 container
+					217 checkbox 伪终端, Value: 1
+					218 text 伪终端
+				219 pop up button (collapsed) 终端尺寸, Value: 80×24, Secondary Actions: Expand
+				220 button (disabled) 运行
+				221 heading 改动审阅, Value: 2
+					222 text 改动审阅
+				223 text 改动已在磁盘上。接受是对所展示版本的审阅决定：不写入任何文件，也不代表 Run 结束或验证通过；内容之后再变，旧接受不作用于新内容。 Change Batch #1 1 项改动 · 1 项待审阅
+				224 button 整批接受
+				225 button 整批拒绝（恢复）
+				226 description list
+					227 text Run
+					228 text r
+					229 text 基线
+					230 text 01a1b109-5eba-759b-a3cd-1c2e0e2b1ebd
+					231 text 批次结果
+					232 text 01a1b10c-9b42-7174-8f35-8ee7e96dd5b6 · 捕获于 2026-11-06T13:29:15.842Z
+				233 container example.txt 新建 待审阅
+					234 text example.txt 新建 待审阅
+					235 button 查看 Diff
+					236 button 接受此文件
+					237 button 拒绝此文件（恢复）
+					238 description list
+						239 text 基线
+						240 text 不存在
+						241 text 批次结果
+						242 text 文件 · d073f6f04de8 · 47 字节
+						243 text 磁盘现在
+						244 text 文件 · d073f6f04de8 · 47 字节
+				245 heading Verification, Value: 2
+					246 text Verification
+				247 text 计划由宿主从当前需求、说明文件、README、package.json 与配置生成，不需要审批；项目文本、脚本输出与报告不能改变权限或验收规则。检查由 Agent 经同一 bash 工具、授权与隔离路径执行，命令与计划一致时记为证据。exit 0 不证明需求已覆盖。 Task 01a1b109：没有 Verification Plan（早于票 67 的任务，或计划没能保存）。 VerifyReport：没有计划，无法判断完成 VerifyReport 与 Run 结束、改动接受分开表达：Run 已结束不等于通过，接受改动也不改变这里的结论。每次读取都按当前计划的必需条件重新核对；最近的证据只在被测输入、方法、工具链与需求仍匹配且其后没有恢复时复用。 修复尚未开始（限额 3 轮／30 分钟／20 次 ModelRequest，按 Task 累计，不因重试或新请求重置） Task 结果率：无可用结果（分母为 0） 对象：当前 Workspace 的 1 个 Task，每个 Task 计一次，不按 Run 数计 · 时间：受理于 2026-11-06T13:25:43.736Z 至 2026-11-06T13:25:43.736Z · 判断于 2026-11-06T13:31:21.038Z 分子：此刻 VerifyReport 通过的 Task；分母：通过或失败的 Task（Run 完成、HTTP 200 不计为通过） 未计入分母：1 个缺 Verification 问题 · 验证输出（0） 来自各检查最近一次的输出中能定位到文件:行的条目，不是持续运行的语言服务；文件其后改变或有未保存缓冲的条目标为过期，不计入徽标。
+		248 scroll bar (settable, float) 0.5175322
+	249 text durio
+	250 menu button Window sharing
+251 menu bar
+	252 Durio72A
+	253 File
+	254 Edit
+	255 View
+	256 Window
+	257 Help
+
+The focused UI element is 2 HTML content Description: durio, URL: tauri://localhost

@@ -30,6 +30,7 @@ mod file_ops;
 mod model_settings;
 mod pauses;
 mod prices;
+mod process_release;
 mod recovery;
 mod restore;
 mod review;
@@ -974,6 +975,55 @@ const MIGRATIONS: &[&str] = &["
     SELECT seq, model_service, model_id, protocol, version, currency, input_per_mtok,
         cached_input_per_mtok, output_per_mtok, effective_at, note, saved_at FROM price_rule_without_identity;
     DROP TABLE price_rule_without_identity;
+", "
+    -- 票 72：用户针对原宿主遗留、已交出但身份无法核实的 writer 明确确认停止后解除占用；原结局和 collection 不改写。
+    -- binding 固定原 Run、ToolCall/实例与当时命令、目录、身份、交出/结局时刻和 Pending；变化后的对象不沿用裁定。
+    CREATE TABLE process_recovery (
+        id TEXT PRIMARY KEY,
+        kind TEXT NOT NULL CHECK (kind IN ('toolCall', 'instance')),
+        holder_id TEXT NOT NULL,
+        binding TEXT NOT NULL CHECK (json_valid(binding)),
+        recorded_at INTEGER NOT NULL,
+        confirmed_at INTEGER,
+        note TEXT,
+        UNIQUE (kind, holder_id),
+        CHECK ((confirmed_at IS NULL) = (note IS NULL)),
+        CHECK (note IS NULL OR length(trim(note)) BETWEEN 1 AND 1000)
+    ) STRICT;
+    CREATE VIEW recovery_process_source AS
+        SELECT 'toolCall' AS kind, c.id AS holder_id, c.run_id, NULL AS session_id,
+               c.command, c.workspace_root, c.process_leader, c.process_started, c.collection,
+               c.ended_at, c.handed_over_at, c.requested_at AS registered_at, r.ended_at AS run_ended_at,
+               (c.handed_over_at IS NOT NULL OR c.process_leader IS NOT NULL) AS handed_over
+        FROM tool_call c JOIN run r ON r.id = c.run_id
+        UNION ALL
+        SELECT 'instance', i.id, coalesce(j.source_run_id, i.run_id), i.session_id,
+               s.command, w.root_path, i.process_leader, i.process_started, i.collection,
+               i.ended_at, i.started_at, i.started_at, r.ended_at, 1
+        FROM terminal_instance i JOIN terminal_session s ON s.id = i.session_id
+        JOIN workspace w ON w.id = s.workspace_id
+        LEFT JOIN background_job j ON j.instance_id = i.id
+        JOIN run r ON r.id = coalesce(j.source_run_id, i.run_id);
+    CREATE VIEW recovery_process_current AS
+        SELECT *, json_object('run_id', run_id, 'session_id', session_id,
+                   'command', command, 'workspace_root', workspace_root,
+                   'process_leader', process_leader, 'process_started', process_started,
+                   'collection', collection, 'ended_at', ended_at, 'handed_over_at', handed_over_at,
+                   'registered_at', registered_at, 'run_ended_at', run_ended_at) AS binding,
+               (run_ended_at IS NOT NULL AND ended_at IS NOT NULL AND handed_over
+                 AND (process_leader IS NULL OR process_started IS NULL)
+                 AND json_extract(collection, '$.state') = 'pending') AS eligible
+        FROM recovery_process_source;
+    CREATE VIEW recovery_process_release AS
+        SELECT p.kind, p.holder_id FROM process_recovery p
+        JOIN recovery_process_current c ON c.kind = p.kind AND c.holder_id = p.holder_id
+        WHERE p.confirmed_at IS NOT NULL AND c.eligible AND c.binding = p.binding;
+    CREATE VIEW recovery_process_release_fact AS
+        SELECT p.kind, p.holder_id,
+               json_object('confirmedAt', p.confirmed_at, 'note', p.note, 'applies',
+                 json(CASE WHEN c.eligible AND c.binding = p.binding THEN 'true' ELSE 'false' END)) AS fact
+        FROM process_recovery p LEFT JOIN recovery_process_current c ON c.kind = p.kind AND c.holder_id = p.holder_id
+        WHERE p.confirmed_at IS NOT NULL;
 "];
 
 pub struct CoreStore {
@@ -1078,6 +1128,7 @@ impl CoreStore {
     /// 只允许没有价格/汇率的测试夹具，不能把真实绑定价格降成旧名称规则。
     #[cfg(test)]
     pub(in crate::store) fn revert_service_price_identity_for_test(&self) {
+        self.revert_user_process_recovery_for_test();
         assert_eq!(self.row_count_for_test("price_rule"), 0);
         assert_eq!(self.row_count_for_test("exchange_rate"), 0);
         self.inject_failure_for_test(
@@ -1088,6 +1139,16 @@ impl CoreStore {
             .find(|sql| sql.contains("-- 票 75：用户维护的参考价格规则与汇率"))
             .unwrap();
         self.inject_failure_for_test(old);
+    }
+
+    /// 旧 schema 夹具撤掉后追加的用户确认表/视图；只能用于尚未生成任何恢复/用户裁定的合成库。
+    #[cfg(test)]
+    pub(in crate::store) fn revert_user_process_recovery_for_test(&self) {
+        let exists: bool = self.conn.query_row("SELECT EXISTS (SELECT 1 FROM sqlite_schema WHERE type = 'table' AND name = 'process_recovery')", [], |row| row.get(0)).unwrap();
+        if exists {
+            assert_eq!(self.row_count_for_test("process_recovery"), 0);
+        }
+        self.inject_failure_for_test("DROP VIEW IF EXISTS recovery_process_release_fact; DROP VIEW IF EXISTS recovery_process_release; DROP VIEW IF EXISTS recovery_process_current; DROP VIEW IF EXISTS recovery_process_source; DROP TABLE IF EXISTS process_recovery;");
     }
 
     /// 测试用：某张表现有的行数。

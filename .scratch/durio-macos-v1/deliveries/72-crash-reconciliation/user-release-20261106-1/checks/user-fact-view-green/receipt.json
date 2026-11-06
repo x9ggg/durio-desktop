@@ -1,0 +1,126 @@
+{
+  "schemaVersion": 1,
+  "root": "/Users/nineofour/.codex/worktrees/durio-p1-72-user-release/Durio-desktop",
+  "git": {
+    "head": "fcf0edca41ed2eb68110fc48cdb3251eed3a45ac",
+    "branch": "codex/p1-72-user-release"
+  },
+  "node": "v26.8.2",
+  "omittedEnvironment": [
+    "NODE_TEST_CONTEXT"
+  ],
+  "startedAt": "2026-11-06T06:49:09.238Z",
+  "finishedAt": "2026-11-06T06:49:09.397Z",
+  "plan": {
+    "argv": [
+      "apps/desktop/sidecars/node/bin/node",
+      "--test-reporter=tap",
+      "--test",
+      "apps/desktop/src/runView.test.ts",
+      "apps/desktop/src/terminalView.test.ts"
+    ],
+    "parser": "tap",
+    "phase": "green",
+    "inputs": [
+      "apps/desktop/src/runView.ts",
+      "apps/desktop/src/runView.test.ts",
+      "apps/desktop/src/terminalView.ts",
+      "apps/desktop/src/terminalView.test.ts",
+      "apps/desktop/src/recoveryReleaseView.ts"
+    ],
+    "expectedTests": [
+      "a user-confirmed release keeps the unknown command result and does not claim its Workspace write hold remains",
+      "a user-confirmed lost job releases only its Workspace write hold and keeps the original unknown process state"
+    ],
+    "timeoutMs": 30000,
+    "environment": "macOS arm64；仅合成app视图，不运行进程/模型/端口"
+  },
+  "inputs": {
+    "apps/desktop/src/recoveryReleaseView.ts": "8eb38f2cadbc83de1c40e5d406dc6fa8f902722fe77277da321f1a7f2b2d854b",
+    "apps/desktop/src/runView.test.ts": "9d7282e637afa7fb0aaeef76196ab82edf380620b408c8d54d59527ba053b320",
+    "apps/desktop/src/runView.ts": "1342acf3a38dc4e85e7874b517b5936822974d7152c098a13c2a0667a225bbed",
+    "apps/desktop/src/terminalView.test.ts": "36b2be2f7e6100974bcedd6b425d691f1d41f8e76c42857728624684cb18a551",
+    "apps/desktop/src/terminalView.ts": "7aedf41a023b99736e05babee16595ed2fbe76b48931c7142dcc6da260e4051f"
+  },
+  "inputsAfter": {
+    "apps/desktop/src/recoveryReleaseView.ts": "8eb38f2cadbc83de1c40e5d406dc6fa8f902722fe77277da321f1a7f2b2d854b",
+    "apps/desktop/src/runView.test.ts": "9d7282e637afa7fb0aaeef76196ab82edf380620b408c8d54d59527ba053b320",
+    "apps/desktop/src/runView.ts": "1342acf3a38dc4e85e7874b517b5936822974d7152c098a13c2a0667a225bbed",
+    "apps/desktop/src/terminalView.test.ts": "36b2be2f7e6100974bcedd6b425d691f1d41f8e76c42857728624684cb18a551",
+    "apps/desktop/src/terminalView.ts": "7aedf41a023b99736e05babee16595ed2fbe76b48931c7142dcc6da260e4051f"
+  },
+  "snapshotError": null,
+  "process": {
+    "exitCode": 0,
+    "signal": null,
+    "timedOut": false,
+    "error": null
+  },
+  "verdict": "PASS",
+  "tests": {
+    "run status names the stage and detail that the host recorded": "passed",
+    "usage shows missing fields as not returned, never as zero": "passed",
+    "an interrupted attempt shows its partial usage and says the final usage is unknown": "passed",
+    "the final report wins field by field; a field it leaves out keeps the partial value, marked as such": "passed",
+    "票 71: late reports are listed apart as not adopted and change none of the values": "passed",
+    "票 71: a model call left in flight by the last run reads as unrecorded, never as still recording": "passed",
+    "trace state reports gaps and unfinished records instead of claiming completeness": "passed",
+    "attempt labels carry the HTTP status and failure": "passed",
+    "output: live text while running, the stored output once the run has ended": "passed",
+    "a reopened view shows the output the host recorded so far until live text arrives": "passed",
+    "a submission keeps its idempotency key until the host has received it, and changed content gets a new one": "passed",
+    "a submission to the host carries its content, key and the gate decision that let it through": "passed",
+    "the host’s reply to a submission: the received run, the original run of a repeat, or a conflict": "passed",
+    "request bodies are shown as formatted JSON when they are JSON": "passed",
+    "only the latest of overlapping reads is applied": "passed",
+    "the composer sends only with input, an available current workspace and a host that can dispatch": "passed",
+    "the composer sends to the current workspace and says where, or that no folder is open": "passed",
+    "the binding facts show the chosen source and the parameters with where they came from": "passed",
+    "the readiness line states why dispatch is blocked, or which model path is used": "passed",
+    "the isolation line says what the startup self-check found and what still works after a failure": "passed",
+    "a run row shows status, output and any trace gap": "passed",
+    "saved records render as the request payload and ordered response events": "passed",
+    "票 71: a record whose content is gone, one still to come and one never saved read apart": "passed",
+    "trace details are shown only for the selected run": "passed",
+    "a user-confirmed release keeps the unknown command result and does not claim its Workspace write hold remains": "passed",
+    "a tool call shows its command, executor, workspace and the requests it came from and went to": "passed",
+    "a failed, unknown or unstarted command is never shown as a success": "passed",
+    "a stop request is shown next to how the command actually ended, never instead of it": "passed",
+    "票 59: why the host stopped a command and how its process group was collected are shown beside its real end": "passed",
+    "票 59: a live run can be stopped once; stopping, ended-by-stop and unsettled collection read apart": "passed",
+    "a model request names the tool calls whose results it first carried": "passed",
+    "the full output and the model view are shown separately, with missing records said as missing": "passed",
+    "票 71: a saved output or a delivered result whose record is gone is a missing record, not unsaved or undelivered": "passed",
+    "a change batch shows its identity, baseline version and what is protected": "passed",
+    "an incomplete baseline is shown as blocked with every unprotected path and why": "passed",
+    "a batch still capturing, or whose writer ended before its baseline was saved, claims no baseline": "passed",
+    "a user-confirmed lost job releases only its Workspace write hold and keeps the original unknown process state": "passed",
+    "each instance shows its real state, the exit or signal, and a stop request apart from the end": "passed",
+    "a wider grant after the start is shown as waiting for a restart only while the instance runs": "passed",
+    "input and stop go only to a running instance; a restart waits until the old group is collected": "passed",
+    "reopening reads back the kept output and then follows only newer chunks of the same instance": "passed",
+    "terminal bytes are written as they are; stderr through pipes is marked, not merged into stdout": "passed",
+    "a refused answer becomes the notice; an accepted one clears it": "passed",
+    "closing the view only hides it; the process keeps running and the view can be reopened": "passed",
+    "start, restart and stop go to the host and the list is read back from it": "passed",
+    "a start or restart the host refuses is shown and nothing else changes": "passed",
+    "a row says how the terminal runs and whether its view is open; the open view is the listed one": "passed",
+    "toggling a view opens it, toggling again only closes it": "passed",
+    "a terminal view replays the kept output, follows newer chunks and sends typed input for its own instance": "passed",
+    "a pipes view takes lines and an end of input but has no terminal size to change": "passed",
+    "a dev server shows starting, ready, unconfirmed, exited and failed apart, with its port exception": "passed",
+    "only a running, ready dev server offers to open the browser": "passed",
+    "a port in the run form makes a dev server; a port outside 1–65535 is refused before the host": "passed",
+    "opening the browser goes to the host for that instance; a refusal is shown": "passed",
+    "the run form starts a dev server with its port; an invalid port is only shown and never sent": "passed",
+    "票 65: a dev server an agent started belongs to its run until the run ends and cannot be restarted here": "passed",
+    "票 66: a server kept as a background job shows its own identity, grant and held resources apart from its run": "passed",
+    "票 66: only a running server its run still owns can be kept; a job is stopped here but not restarted": "passed",
+    "票 66: keeping a server goes to the host for that instance and the list is read back; a refusal is shown": "passed"
+  },
+  "artifacts": {
+    "plan.json": "6e505e96aa0965f1865f1facf8bf68ce8dc8060210275608b10dd891d6cf96c5",
+    "stdout.txt": "bf3dff5ecf6695d003d9ded01fa472900f00e7a25f145203d73054ead15a51ed",
+    "stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "argv": [
+    "apps/desktop/sidecars/node/bin/node",
+    "-e",
+    "const {spawnSync}=require('node:child_process');process.chdir('apps/desktop');const r=spawnSync('sidecars/node/bin/node',['--test','--test-reporter=tap','src/**/*.test.ts'],{stdio:'inherit'});if(r.error)throw r.error;process.exit(r.status??1)"
+  ],
+  "parser": "command",
+  "phase": "check",
+  "inputs": [
+    "apps/desktop/src",
+    "apps/desktop/package.json",
+    "pnpm-lock.yaml",
+    "packages/protocol/src/index.ts"
+  ],
+  "timeoutMs": 120000,
+  "environment": "macOS arm64；85def三方同步后仅前端全部Node测试；显式chdir+sidecar Node，不调用npm workspace、Rust、GUI、端口或模型"
+}

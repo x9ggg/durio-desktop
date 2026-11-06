@@ -1,0 +1,34 @@
+{
+  "base": "/private/tmp/durio-t72-user-release-20261106-1",
+  "short": "/private/tmp/t72a1",
+  "bundle": "/private/tmp/durio-t72-user-release-20261106-1/Durio72A.app",
+  "identifier": "app.durio.desktop.dev.native72a20261106",
+  "marker": {
+    "testMarker": "durio-t72a-native-20261106-1-v1",
+    "enabled": true,
+    "appData": "/private/tmp/durio-t72-user-release-20261106-1/home/Library/Application Support/app.durio.desktop.dev.native72a20261106",
+    "appCache": "/private/tmp/durio-t72-user-release-20261106-1/home/Library/Caches/app.durio.desktop.dev.native72a20261106",
+    "appSha256": "a8b7ea82c436338cfa5bd10b60964219d4192c6d67372e72f82def5023790e57",
+    "supervisorSha256": "4b978099342ae2ac1d2cbd0ec5af3cf912159609b6e5aa0da61599af27513283"
+  },
+  "fileSha256": {
+    "/private/tmp/durio-t72-user-release-20261106-1/Durio72A.app/Contents/MacOS/durio-desktop": "a8b7ea82c436338cfa5bd10b60964219d4192c6d67372e72f82def5023790e57",
+    "/private/tmp/durio-t72-user-release-20261106-1/Durio72A.app/Contents/MacOS/durio-supervisor": "4b978099342ae2ac1d2cbd0ec5af3cf912159609b6e5aa0da61599af27513283",
+    "/private/tmp/durio-t72-user-release-20261106-1/fail_closed_launcher.py": "e44b3593a5dce96aefeb5a8bdad51905cf4eb64d96ea5f4c805b512a85a87b66",
+    "/private/tmp/durio-t72-user-release-20261106-1/Durio72A.app/Contents/MacOS/launcher72a": "3f717b9ec0342aaf72e550e8b5a3e1cfc5e244ade6f4503441c5dc828940e8a2",
+    "/private/tmp/durio-t72-user-release-20261106-1/Durio72A.app/Contents/Info.plist": "0612c8767bd7a409a7379053a8ba16d11e302f71afdb199c695d64218758ee5c",
+    "/private/tmp/durio-t72-user-release-20261106-1/native72a-marker.json": "2bd6cef2c0a96ef5963965111b221b615408c03d7ae23c30e4e3d1715e87b3fc"
+  },
+  "overlay": "/Users/nineofour/.codex/worktrees/durio-p1-72-user-release/Durio-desktop/target/native72a-source-ee478-1",
+  "guardSha256": "6b611e4e518847f6b7fe202489abbf02fe36cd0c3a21fe9714c731c7462d3f21",
+  "supervisorCompileArgv": [
+    "cargo",
+    "build",
+    "--offline",
+    "-p",
+    "durio-supervisor",
+    "--message-format=json"
+  ],
+  "sourceBinding": "/Users/nineofour/.codex/worktrees/durio-p1-72-user-release/Durio-desktop/.scratch/durio-macos-v1/deliveries/72-crash-reconciliation/user-release-20261106-1/checks/rust-coverage-receipt-integrated-1/receipt.json",
+  "scope": "prepared only; no application launch, Host seed, model, credentials, signature, TCC or default data access"
+}

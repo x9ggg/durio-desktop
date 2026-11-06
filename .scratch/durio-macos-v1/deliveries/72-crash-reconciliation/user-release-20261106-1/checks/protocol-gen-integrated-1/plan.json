@@ -1,0 +1,19 @@
+{
+  "argv": [
+    "env",
+    "RUST_TEST_THREADS=4",
+    "CARGO_INCREMENTAL=0",
+    "CARGO_BUILD_JOBS=2",
+    "pnpm",
+    "protocol:gen"
+  ],
+  "parser": "command",
+  "phase": "check",
+  "inputs": [
+    "crates/protocol/src",
+    "Cargo.toml",
+    "Cargo.lock"
+  ],
+  "timeoutMs": 120000,
+  "environment": "macOS arm64；root串行窗口；仅app恢复视图/命令类型生成，control protocol11保持"
+}

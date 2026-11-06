@@ -138,8 +138,8 @@ impl CoreStore {
         })
     }
 
-    #[cfg(test)]
-    fn rows<T>(
+    /// 按同一查询边界收集行；恢复与审阅读取复用，测试事件查询也走同一实现。
+    pub(super) fn rows<T>(
         &self,
         sql: &str,
         run_id: &str,

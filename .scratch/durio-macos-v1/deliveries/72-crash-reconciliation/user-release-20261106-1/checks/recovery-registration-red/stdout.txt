@@ -1,0 +1,22 @@
+
+running 1 test
+test run_manager::tests::recovery::user_release::failed_startup_recovery_registration_never_exposes_a_writable_host_and_retains_unresolved_records ... FAILED
+
+failures:
+
+---- run_manager::tests::recovery::user_release::failed_startup_recovery_registration_never_exposes_a_writable_host_and_retains_unresolved_records stdout ----
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 92856 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] 没能核对上次退出时留下的 Run、命令、审批与暂停：synthetic recovery registration failure
+[durio] gateway 进程组 92855 收束：OnTerminate
+
+thread 'run_manager::tests::recovery::user_release::failed_startup_recovery_registration_never_exposes_a_writable_host_and_retains_unresolved_records' (512350553) panicked at apps/desktop/src-tauri/src/run_manager/tests/recovery/user_release.rs:166:21:
+failed startup recovery must not expose a writable Host: writable=true, restart=1
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    run_manager::tests::recovery::user_release::failed_startup_recovery_registration_never_exposes_a_writable_host_and_retains_unresolved_records
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 803 filtered out; finished in 0.96s
+

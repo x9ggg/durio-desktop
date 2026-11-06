@@ -1,0 +1,37 @@
+{
+  "bundle": "/Users/nineofour/.codex/worktrees/durio-p1-72-user-release/Durio-desktop/target/debug/bundle/macos/Durio72A.app",
+  "runs": [
+    {
+      "argv": [
+        "/Users/nineofour/.codex/worktrees/durio-p1-72-user-release/Durio-desktop/apps/desktop/node_modules/.bin/tauri",
+        "build",
+        "--debug",
+        "--bundles",
+        "app",
+        "--no-sign",
+        "--config",
+        "{\"build\":{\"beforeBuildCommand\":\"\"}}"
+      ],
+      "cwd": "/Users/nineofour/.codex/worktrees/durio-p1-72-user-release/Durio-desktop/target/native72a-source-account-1/apps/desktop",
+      "returncode": 0
+    }
+  ],
+  "artifacts": {
+    "target/debug/bundle/macos/Durio72A.app/Contents/Info.plist": {
+      "sha256": "a6722ced17dfb8bab5fd11f7e087a3b78206361e70f9bd4d2d8a0688ac90a799",
+      "bytes": 999
+    },
+    "target/debug/bundle/macos/Durio72A.app/Contents/MacOS/durio-desktop-native72a": {
+      "sha256": "a28e3fe7f50f8f23290176dae19349e84ea109b5b39427db16f16ba00fb753dd",
+      "bytes": 74307400
+    },
+    "target/debug/bundle/macos/Durio72A.app/Contents/Resources/icon.icns": {
+      "sha256": "e960a71eefe30c34618e5dc5e3ce88b7f3bfcfdf4bf9f6bda7ef8f01c909f2d1",
+      "bytes": 12672
+    }
+  },
+  "guardSha256": "0bc36f351564ff7505bc142bd2b37a3527f92c7596d812f57d64ebebb8afd6aa",
+  "sourceInputsExact": 161,
+  "frontendInputsExact": 84,
+  "scope": "local no-sign build only; no seed, app launch, default app data, model or credentials"
+}

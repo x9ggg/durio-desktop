@@ -58,6 +58,21 @@ const terminal = (over: Partial<TerminalInstanceView> = {}, pty = true): Termina
 const ended = (state: TerminalInstanceView['state'], over: Partial<TerminalInstanceView> = {}) =>
   terminal({ state, endedAt: 5, collection: { state: 'collected', forced: false }, ...over });
 
+test('a user-confirmed lost job releases only its Workspace write hold and keeps the original unknown process state', () => {
+  const view = ended(
+    { state: 'lost', detail: '原结局未知' },
+    {
+      owner: { kind: 'job', jobId: 'j1', sourceRunId: 'r1', handedOverAt: 2, access: [] },
+      collection: { state: 'pending', running: [], detail: '身份不明' },
+      userRelease: { confirmedAt: 20, note: '人工已确认停止', applies: true },
+    },
+  );
+  assert.equal(terminalStatus(view).label, '结果未知');
+  assert.match(terminalStatus(view).detail, /用户确认、未经核对/);
+  assert.match(jobStatus(view)?.detail ?? '', /Workspace 写入占用已解除/);
+  assert.equal(terminalControls(view).restart, false, 'a user release does not restart or reauthorize this job');
+});
+
 test('each instance shows its real state, the exit or signal, and a stop request apart from the end', () => {
   assert.deepEqual(terminalStatus(terminal({ state: { state: 'starting' }, leader: null })), {
     tone: 'active',

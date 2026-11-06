@@ -1,0 +1,21 @@
+{
+  "at": "2026-11-06T06:41:31.550399+00:00",
+  "verdict": "INVALID_FOR_RED_OR_FRONTEND_EVIDENCE",
+  "reason": "runner cwd field unsupported; own pipeline TERM did not stop descendants; root npm test ran through cargo; raw output appended after RUNNER_ERROR receipt",
+  "finalRaw": {
+    "stdout.txt": {
+      "bytes": 140159,
+      "sha256": "8d8b14ea276a5a7a2f1923fc64e6cd63e9f60cb7524120a078abaf3f9f8d7b44"
+    },
+    "stderr.txt": {
+      "bytes": 1004,
+      "sha256": "ea9ec2c041b3a48394b0b699ee0f5bec09da4ec0b200b217b8ea46b568be11ae"
+    },
+    "receipt.json": {
+      "bytes": 15853,
+      "sha256": "1fa2b6f40d5335e9d6f7204689a58b8ec30aed91e6a4b77e01f371a915487614"
+    }
+  },
+  "actualRustSummary": "769 passed; 1 expected new 72-A test failed; 18 ignored; not a saved phase:red receipt",
+  "resource": "disk 3.3GiB free after accidental root test"
+}

@@ -1,0 +1,81 @@
+$ pnpm protocol:check && pnpm format:check && pnpm docs:check && pnpm typecheck && pnpm lint:rust && pnpm test
+$ cargo run -q -p durio-protocol --bin gen-ts -- --check packages/protocol/src/index.ts
+$ cargo fmt --all --check && prettier --check .
+Checking formatting...
+All matched files use Prettier code style!
+$ node scripts/agent-checks/documents.mjs
+{"status":"PASS","checked":[".scratch/durio-macos-v1/issues/72-crash-reconciliation.md"],"failed":[],"excluded":[".scratch/durio-macos-v1/deliveries/72-crash-reconciliation/user-release-20261106-1/HANDOFF.md",".scratch/durio-macos-v1/deliveries/72-crash-reconciliation/user-release-20261106-1/IMPLEMENTATION.md",".scratch/durio-macos-v1/deliveries/72-crash-reconciliation/user-release-20261106-1/LOG-continued.md",".scratch/durio-macos-v1/deliveries/72-crash-reconciliation/user-release-20261106-1/LOG.md",".scratch/durio-macos-v1/deliveries/72-crash-reconciliation/user-release-20261106-1/NATIVE-PLAN.md",".scratch/durio-macos-v1/deliveries/72-crash-reconciliation/user-release-20261106-1/NATIVE-RESULT.md",".scratch/durio-macos-v1/deliveries/72-crash-reconciliation/user-release-20261106-1/OBSERVER-RESEARCH.md",".scratch/durio-macos-v1/deliveries/72-crash-reconciliation/user-release-20261106-1/QUALITY.md",".scratch/durio-macos-v1/deliveries/72-crash-reconciliation/user-release-20261106-1/RESULT.md",".scratch/durio-macos-v1/deliveries/72-crash-reconciliation/user-release-20261106-1/SYNC-PREP.md",".scratch/durio-macos-v1/deliveries/72-crash-reconciliation/user-release-20261106-1/SYNC-RESULT.md",".scratch/durio-macos-v1/deliveries/72-crash-reconciliation/user-release-20261106-1/checks/observer-primary-sources-1/FETCH-FAILED.md",".scratch/durio-macos-v1/deliveries/72-crash-reconciliation/user-release-20261106-1/checks/rust-coverage-continuation-1/SELECTION-DEVIATION.md",".scratch/durio-macos-v1/deliveries/72-crash-reconciliation/user-release-20261106-1/native-plan-account-1/ACTUAL-ACTIONS.md",".scratch/durio-macos-v1/deliveries/72-crash-reconciliation/user-release-20261106-1/native-plan-ee478-1/ACTUAL-ACTIONS.md",".scratch/durio-macos-v1/deliveries/72-crash-reconciliation/user-release-20261106-1/native-plan-short-id-1/ACTUAL-ACTIONS.md"]}
+$ pnpm -r typecheck
+apps/desktop typecheck$ tsc -p .
+packages/gateway typecheck$ tsc -p .
+apps/desktop typecheck: Done
+packages/gateway typecheck: Done
+$ cargo clippy --workspace --all-targets -- -D warnings
+    Checking tokio v1.54.1
+   Compiling objc2-exception-helper v0.1.1
+   Compiling objc2 v0.6.5
+    Checking objc2-core-foundation v0.3.2
+    Checking block2 v0.6.2
+    Checking objc2-foundation v0.3.2
+    Checking durio-platform v0.1.0 (/Users/nineofour/.codex/worktrees/durio-p1-72-user-release/Durio-desktop/crates/platform)
+    Checking aho-corasick v1.1.5
+    Checking regex-automata v0.4.18
+    Checking durio-protocol v0.1.0 (/Users/nineofour/.codex/worktrees/durio-p1-72-user-release/Durio-desktop/crates/protocol)
+    Checking objc2-quartz-core v0.3.2
+    Checking objc2-app-kit v0.3.2
+    Checking regex v1.13.1
+    Checking urlpattern v0.6.0
+    Checking objc2-web-kit v0.3.2
+    Checking dispatch2 v0.3.1
+    Checking tauri-utils v2.10.2
+    Checking durio-supervisor v0.1.0 (/Users/nineofour/.codex/worktrees/durio-p1-72-user-release/Durio-desktop/crates/supervisor)
+    Checking hyper v1.12.0
+    Checking tower v0.5.3
+    Checking hyper-util v0.1.21
+    Checking tauri-runtime v2.12.2
+    Checking tokio-native-tls v0.3.1
+    Checking wry v0.57.1
+    Checking tao v0.37.2
+    Checking crossbeam-epoch v0.9.21
+   Compiling libsqlite3-sys v0.35.0
+    Checking bstr v1.13.1
+    Checking tokio-util v0.7.20
+   Compiling ring v0.17.14
+    Checking muda v0.20.0
+    Checking globset v0.4.21
+    Checking hyper-tls v0.6.0
+    Checking tauri-runtime-wry v2.12.3
+    Checking crossbeam-deque v0.8.8
+    Checking tower-http v0.6.11
+   Compiling durio-desktop v0.1.0 (/Users/nineofour/.codex/worktrees/durio-p1-72-user-release/Durio-desktop/apps/desktop/src-tauri)
+    Checking window-vibrancy v0.8.1
+    Checking objc2-core-services v0.3.2
+    Checking notify-types v2.2.0
+    Checking tauri v2.12.5
+    Checking rusqlite v0.37.0
+    Checking notify v8.2.1
+    Checking reqwest v0.13.5
+    Checking ignore v0.4.34
+    Checking rfd v0.17.2
+    Checking rcgen v0.14.10
+error: this `MutexGuard` is held across an await point
+   --> apps/desktop/src-tauri/src/run_manager/tests/recovery/user_release.rs:429:17
+    |
+429 |             let store = host.runs.store().unwrap();
+    |                 ^^^^^
+    |
+    = help: consider using an async-aware `Mutex` type or ensuring the `MutexGuard` is dropped before calling `await`
+note: these are all the await points this lock is held through
+   --> apps/desktop/src-tauri/src/run_manager/tests/recovery/user_release.rs:440:29
+    |
+440 |             host.shutdown().await;
+    |                             ^^^^^
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.99.0/index.html#await_holding_lock
+    = note: `-D clippy::await-holding-lock` implied by `-D warnings`
+    = help: to override `-D warnings` add `#[allow(clippy::await_holding_lock)]`
+
+error: could not compile `durio-desktop` (bin "durio-desktop" test) due to 1 previous error
+warning: build failed, waiting for other jobs to finish...
+[ELIFECYCLE] Command failed with exit code 101.
+[ELIFECYCLE] Command failed with exit code 101.
+{"status":"FAIL","documents":{"status":"PASS","checked":[".scratch/durio-macos-v1/issues/72-crash-reconciliation.md"],"failed":[],"excluded":[".scratch/durio-macos-v1/deliveries/72-crash-reconciliation/user-release-20261106-1/HANDOFF.md",".scratch/durio-macos-v1/deliveries/72-crash-reconciliation/user-release-20261106-1/IMPLEMENTATION.md",".scratch/durio-macos-v1/deliveries/72-crash-reconciliation/user-release-20261106-1/LOG-continued.md",".scratch/durio-macos-v1/deliveries/72-crash-reconciliation/user-release-20261106-1/LOG.md",".scratch/durio-macos-v1/deliveries/72-crash-reconciliation/user-release-20261106-1/NATIVE-PLAN.md",".scratch/durio-macos-v1/deliveries/72-crash-reconciliation/user-release-20261106-1/NATIVE-RESULT.md",".scratch/durio-macos-v1/deliveries/72-crash-reconciliation/user-release-20261106-1/OBSERVER-RESEARCH.md",".scratch/durio-macos-v1/deliveries/72-crash-reconciliation/user-release-20261106-1/QUALITY.md",".scratch/durio-macos-v1/deliveries/72-crash-reconciliation/user-release-20261106-1/RESULT.md",".scratch/durio-macos-v1/deliveries/72-crash-reconciliation/user-release-20261106-1/SYNC-PREP.md",".scratch/durio-macos-v1/deliveries/72-crash-reconciliation/user-release-20261106-1/SYNC-RESULT.md",".scratch/durio-macos-v1/deliveries/72-crash-reconciliation/user-release-20261106-1/checks/observer-primary-sources-1/FETCH-FAILED.md",".scratch/durio-macos-v1/deliveries/72-crash-reconciliation/user-release-20261106-1/checks/rust-coverage-continuation-1/SELECTION-DEVIATION.md",".scratch/durio-macos-v1/deliveries/72-crash-reconciliation/user-release-20261106-1/native-plan-account-1/ACTUAL-ACTIONS.md",".scratch/durio-macos-v1/deliveries/72-crash-reconciliation/user-release-20261106-1/native-plan-ee478-1/ACTUAL-ACTIONS.md",".scratch/durio-macos-v1/deliveries/72-crash-reconciliation/user-release-20261106-1/native-plan-short-id-1/ACTUAL-ACTIONS.md"]},"checks":"pnpm check","exitCode":101}

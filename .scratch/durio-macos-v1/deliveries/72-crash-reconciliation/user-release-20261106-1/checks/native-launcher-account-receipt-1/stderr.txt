@@ -1,0 +1,12 @@
+test_a_simulated_automatic_relaunch_with_no_environment_is_refused_when_disabled (__main__.LauncherTests.test_a_simulated_automatic_relaunch_with_no_environment_is_refused_when_disabled) ... ok
+test_an_empty_or_polluted_caller_environment_cannot_change_the_prepared_paths_or_add_model_configuration (__main__.LauncherTests.test_an_empty_or_polluted_caller_environment_cannot_change_the_prepared_paths_or_add_model_configuration) ... ok
+test_argument_overrides_never_read_paths_or_execute_the_app (__main__.LauncherTests.test_argument_overrides_never_read_paths_or_execute_the_app) ... ok
+test_both_marker_paths_and_binary_hashes_are_required (__main__.LauncherTests.test_both_marker_paths_and_binary_hashes_are_required) ... ok
+test_data_cache_marker_and_binary_symlinks_cannot_escape (__main__.LauncherTests.test_data_cache_marker_and_binary_symlinks_cannot_escape) ... ok
+test_missing_wrong_or_disabled_markers_refuse_before_exec (__main__.LauncherTests.test_missing_wrong_or_disabled_markers_refuse_before_exec) ... ok
+test_the_only_native_bindings_are_the_new_authorized_paths_and_marker (__main__.LauncherTests.test_the_only_native_bindings_are_the_new_authorized_paths_and_marker) ... ok
+
+----------------------------------------------------------------------
+Ran 7 tests in 0.047s
+
+OK

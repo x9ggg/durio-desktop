@@ -1,0 +1,36 @@
+{
+  "argv": [
+    "env",
+    "RUST_TEST_THREADS=4",
+    "CARGO_INCREMENTAL=0",
+    "CARGO_BUILD_JOBS=2",
+    "CARGO_TARGET_DIR=/Users/nineofour/.codex/worktrees/durio-p1-72-user-release/Durio-desktop/target",
+    "RUSTC_WORKSPACE_WRAPPER=/Users/nineofour/.codex/worktrees/durio-p1-72-user-release/Durio-desktop/.scratch/durio-macos-v1/deliveries/72-crash-reconciliation/user-release-20261106-1/scripts/instrument-host-test.py",
+    "LLVM_PROFILE_FILE=/Users/nineofour/.codex/worktrees/durio-p1-72-user-release/Durio-desktop/.scratch/durio-macos-v1/deliveries/72-crash-reconciliation/user-release-20261106-1/checks/readiness-idempotence-green-profiles/%p-%m.profraw",
+    "cargo",
+    "test",
+    "-p",
+    "durio-desktop",
+    "--bin",
+    "durio-desktop",
+    "review::tests::a_batch_keeps_its_first_result",
+    "--",
+    "--exact",
+    "--color",
+    "never"
+  ],
+  "parser": "cargo",
+  "phase": "green",
+  "inputs": [
+    "apps/desktop/src-tauri/src",
+    "crates",
+    "Cargo.toml",
+    "Cargo.lock",
+    ".scratch/durio-macos-v1/deliveries/72-crash-reconciliation/user-release-20261106-1/scripts/instrument-host-test.py"
+  ],
+  "expectedTests": [
+    "review::tests::a_batch_keeps_its_first_result"
+  ],
+  "timeoutMs": 180000,
+  "environment": "root短Rust窗口；两项精确RED后的最小fix；canConfirm按actual lease且held→store，填充后RunChanged；结果先未决门禁再返回既有事实、不再capture/INSERT；4/0/2，合成数据"
+}

@@ -1,0 +1,6 @@
+
+running 1 test
+test native72a_guard::tests::wrong_or_absent_marker_refuses_the_resolved_paths_before_host_can_start ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 814 filtered out; finished in 0.00s
+

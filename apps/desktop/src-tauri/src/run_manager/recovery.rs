@@ -6,6 +6,7 @@
 //! 不明时不发信号，只观察，资源保持占用。
 
 use durio_protocol::app::RunChanged;
+use durio_protocol::recovery::{ConfirmProcessRelease, ProcessRecovery, RecoveryTarget};
 use durio_protocol::supervisor::ProcessCollection;
 use durio_protocol::terminal::TerminalChanged;
 
@@ -14,7 +15,78 @@ use crate::store::{CoreStore, Holder, LeftBatch, LeftProcess, Leftovers};
 use crate::supervisor::{ExecProcess, collect_orphan};
 use crate::write_lease::WriteScope;
 
+/// 必要记录先恢复，再建立 Relay 和执行管理器；失败沿既有启动 Result 传播，不开放缺少实际写锁的 Host。
+pub(super) fn last_records(store: &std::sync::Mutex<CoreStore>) -> std::io::Result<Leftovers> {
+    CoreStore::lock(store)
+        .and_then(|mut s| {
+            let mut reconcile = || -> rusqlite::Result<Leftovers> {
+                let left = s.reconcile_last_run(crate::terminal::RESTARTED)?;
+                s.stale_pending_approvals(super::RESTARTED)?;
+                s.abandon_attempts_left_by_last_run()?;
+                s.end_pauses_left_by_last_run()?;
+                Ok(left)
+            };
+            reconcile().map_err(|e| e.to_string())
+        })
+        .map_err(|e| {
+            std::io::Error::other(format!("上次退出核对未完成，本次启动未开放执行或写入：{e}"))
+        })
+}
+
 impl RunManager {
+    /// 身份不明的宿主遗留对象，供用户核对后明确裁定。
+    pub fn process_recoveries(&self, run_id: &str) -> Result<Vec<ProcessRecovery>, String> {
+        // 与确认入口相同：held → store。数据库资格与本次实际占用都已就绪才可提交。
+        let held = unpoisoned(&self.recovered_holds);
+        let mut items = self
+            .store()?
+            .process_recoveries(run_id)
+            .map_err(|e| format!("读取遗留对象失败：{e}"))?;
+        for item in &mut items {
+            item.can_confirm = item.can_confirm
+                && held
+                    .get(&release_holder(&item.target))
+                    .is_some_and(|slots| slots_ready(slots));
+        }
+        Ok(items)
+    }
+
+    /// 先可靠提交用户裁定与必要批次结果，再放手本对象的恢复持有；其他对象的 Arc 仍保留同一 lease。
+    pub fn confirm_process_release(
+        &self,
+        request: &ConfirmProcessRelease,
+    ) -> Result<ProcessRecovery, String> {
+        let holder = release_holder(&request.target);
+        let mut held = unpoisoned(&self.recovered_holds);
+        let mut store = self.store()?;
+        let item = store
+            .process_recoveries(&request.run_id)
+            .map_err(|e| e.to_string())?
+            .into_iter()
+            .find(|i| i.id == request.recovery_id)
+            .ok_or("没有此 Run 的遗留对象")?;
+        recovery_held(&held, &holder, &item)?;
+        let secrets = self.redactor();
+        let confirmed = store.confirm_process_release(request, |root| {
+            crate::baseline::capture(std::path::Path::new(root), &secrets, &self.blobs, &|_| {})
+                .map_err(|e| format!("批次结果捕获失败，用户确认没有提交，占用保持：{e}"))
+        })?;
+        drop(store);
+        #[cfg(test)]
+        if let Some(committed) = self.release_committed.get() {
+            committed();
+        }
+        held.remove(&holder);
+        drop(held);
+        self.changed(&confirmed.run_id);
+        if let RecoveryTarget::Instance { session_id, .. } = &confirmed.target {
+            (self.notify)(UiEvent::TerminalChanged(TerminalChanged {
+                session_id: session_id.clone(),
+            }));
+        }
+        Ok(confirmed)
+    }
+
     /// 核对持久部分留下的事项：每个待记结果的批次先申请写入归属（排在之后的写入者前面），遗留进程各自核对，
     /// 依赖同一 Run 写入归属的进程都确认收束后，记下批次结果并释放。
     pub(super) fn recover(self: &std::sync::Arc<Self>, left: Leftovers) {
@@ -58,6 +130,8 @@ impl RunManager {
         self.runtime.spawn(async move {
             let lease = lease.await;
             let (store, blobs, secrets, notify) = settle;
+            let ready = notify.clone();
+            let run_id = batch.run_id.clone();
             *filling.lock().await = Some(HeldBatch(Some(Settle {
                 lease,
                 store,
@@ -68,6 +142,7 @@ impl RunManager {
                 secrets,
                 notify,
             })));
+            ready(UiEvent::RunChanged(RunChanged { run_id }));
         });
         slot
     }
@@ -75,14 +150,17 @@ impl RunManager {
     /// 核对一个遗留进程：身份不明时不能核对，所依赖的写入归属一直保持（票 59）；否则按记下的身份收束或等它的组
     /// 没有运行中的成员，记下收束结果后放手。
     fn settle_left(&self, left: LeftProcess, holds: Vec<WriteSlot>) {
-        let Some((leader, started_micros)) = left.process else {
-            return unpoisoned(&self.unsettled).extend(holds);
+        let Some((leader, Some(started_micros))) = left.process else {
+            if left.run_id.is_some() {
+                unpoisoned(&self.recovered_holds).insert(left.holder, holds);
+            }
+            return;
         };
         let (store, notify) = (self.store.clone(), self.notify.clone());
         self.runtime.spawn(async move {
             let process = ExecProcess {
                 leader,
-                started_micros,
+                started_micros: Some(started_micros),
             };
             let first = collect_orphan(Some(process)).await;
             let settled = match first {
@@ -113,6 +191,42 @@ impl RunManager {
             notify_left(&*notify, &left);
         });
     }
+}
+
+fn release_holder(target: &RecoveryTarget) -> Holder {
+    match target {
+        RecoveryTarget::ToolCall { tool_call_id } => Holder::ToolCall(tool_call_id.clone()),
+        RecoveryTarget::Instance {
+            session_id,
+            instance_id,
+        } => Holder::Instance {
+            instance: instance_id.clone(),
+            session: session_id.clone(),
+        },
+    }
+}
+
+fn recovery_held(
+    held: &std::collections::HashMap<Holder, Vec<WriteSlot>>,
+    holder: &Holder,
+    item: &ProcessRecovery,
+) -> Result<(), String> {
+    if item.release.as_ref().is_some_and(|r| r.applies) {
+        return Ok(());
+    }
+    let slots = held
+        .get(holder)
+        .ok_or("此对象不属于本次启动恢复的身份不明 writer")?;
+    if !slots_ready(slots) {
+        return Err("此对象的写入占用尚在恢复或正在处理，请稍后重试".into());
+    }
+    Ok(())
+}
+
+fn slots_ready(slots: &[WriteSlot]) -> bool {
+    slots
+        .iter()
+        .all(|slot| slot.try_lock().is_ok_and(|value| value.is_some()))
 }
 
 /// 记下遗留进程的收束结果（只改写仍未确认的那一项）；写不进去只报告。

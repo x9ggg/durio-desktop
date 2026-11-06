@@ -1,0 +1,30 @@
+{
+  "compile": [
+    "cargo",
+    "test",
+    "-p",
+    "durio-desktop",
+    "--bin",
+    "durio-desktop",
+    "--no-run",
+    "--message-format=json"
+  ],
+  "checks": [
+    {
+      "argv": [
+        "/Users/nineofour/.codex/worktrees/durio-p1-72-user-release/Durio-desktop/target/debug/deps/durio_desktop-da974237f05c85e7",
+        "run_manager::tests::recovery::",
+        "--color",
+        "never"
+      ],
+      "returncode": 101,
+      "summary": "test result: FAILED. 27 passed; 2 failed; 5 ignored"
+    }
+  ],
+  "executable": "/Users/nineofour/.codex/worktrees/durio-p1-72-user-release/Durio-desktop/target/debug/deps/durio_desktop-da974237f05c85e7",
+  "executableSha256": "a128bea04a6ac8ebffc1ba957a5680f1deec17c5e4298d9c337da17d9ecd4251",
+  "wrapperSha256": "f692380ce0a1bcb67c103c1c3490f4d7ec74542ee14634a670ef25de5db2e827",
+  "rustc": "rustc 1.99.1 (58cf8f9c3 2026-10-13)\nbinary: rustc\ncommit-hash: 58cf8f9c35b355199727627d07ae34a4e2846d67\ncommit-date: 2026-10-13\nhost: aarch64-apple-darwin\nrelease: 1.99.1\nLLVM version: 23.1.1\n",
+  "cargo": "cargo 1.99.1 (5f94df478 2026-08-27)\n",
+  "method": "actual durio_desktop --test only; ordinary dependencies reused; RUST_TEST_THREADS4 CARGO_INCREMENTAL0 CARGO_BUILD_JOBS2; new synthetic Host data and controlled fixtures"
+}

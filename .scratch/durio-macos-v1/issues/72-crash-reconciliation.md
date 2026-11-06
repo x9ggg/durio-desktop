@@ -11,7 +11,7 @@ Stage: P1
 GitHub: none
 GitHub last known: not-created
 Sync: pending（仅本地发布；恢复后按真实映射同步正文、父子及阻塞关系）
-Updated: 2026-11-06（用户已裁定 72-A，待实施与独立核对；本地 State=open）
+Updated: 2026-11-06（用户裁定 72-A 已实现并定向验证，待完整 hook 与独立整合核对；本地 State=open）
 Implementation commits: bc170bf2, 133309bc；原实施记录 f8ecb20c；续做纯文档／证据 e6d48b95；重复重启修复与既有合并 b6386e56
 
 父规格：[47：P1 创建并运行](47-p1-create-and-run.md)。沿用其已确认范围、领域契约、验证规则与授权边界；编号为本地编号。
@@ -184,3 +184,17 @@ Implementation commits: bc170bf2, 133309bc；原实施记录 f8ecb20c；续做�
 - 2026-11-06：fresh merger 完成最终核对，合并 `abbde65d`，集成 FF 至 `ba1c29bf`。产品／测试／配置／协议与 `593148ee` 相同，复用 752 PASS／18 ignored 完整 hook 与 5／58 项定向契约、3 个有效 KILLED；729 份旧交付原字节保留，87 份 receipt 产物 hash 吻合。新增检查为文档与正常 docs-only merge hook。迁移 75=v33、72=v34，Pending 下的历史结果接受缺口已修复。证据 `checks/final-review-merge-20261106-1/RESULT.md`。A/B 裁定仍待用户，本票继续 open，73 前置不解除。
 
 - 2026-11-06：用户明确选择 72-A。按设计问题的用户裁定段实施针对具体遗留对象的显式确认，保存对象、时间、说明，显示「用户确认、未经核对」，以零信号的记录与释放操作解除占用。此项属于已批准的新增入口。确认与占用释放的持久化、重启、重复/过时请求和并发安全需经真实宿主入口验证；整票仍待71前置与本功能整合后核对，73随后推进。默认实际开发数据区事件继续单独保留，功能授权没有指定该区任何实际记录操作。
+
+## 72-A 用户确认解除入口（2026-11-06，fresh implementer）
+
+本轮落实用户已明确批准的A；该实现授权不是任何真实运行对象的停止确认。新增独立用户事实，持久保存具体Run/ToolCall或实例、原对象binding、时刻与说明，界面显示“用户确认、未经核对”。原Pending/未知exit/output及真实结局不改写；确认不发信号、不重放、不新Run、不复活旧授权，不自动接受改动或产生验证通过。
+
+入口只允许本次启动遗留、已交出且缺少完整PID/启动时刻的目标；当前binding、真实恢复lease就绪、显式勾选与1–1000字说明都必须满足。查询/确认统一held→store锁顺序，同一事务提交用户事实与必要批次结果后才释放本对象Arc。失败保占用；双击/迟到/改目标/已核对/多个对象与重复重启均经真实Host入口验证。已有结果先过未决门禁再成功返回，避免Drop再次捕获/INSERT；恢复登记失败沿原启动Result阻止开放执行。
+
+新迁移仅M36；M1–35每项及75价格M35原字节保持，本票原SQL原字节顺延。app新增四个recovery类型、两个可选userRelease字段与两个Tauri入口；control协议仍11。与历史result的Review/Restore未决门禁、Pending跨重启保持占用和KnownCollected正常放行相容；71/其余前置与最终整票结算由协调者/独立merger核对。
+
+有效RED/GREEN、128次实际执行/108唯一PASS的真实选择偏差、LLVM/CRAP、UI mutation复用及5个新Rust有效KILLED均保留。单名Host信号观测在真实ownPID signal0阳性后清log，确认marker覆盖confirm到实际lease可用，日志零signal；shutdown不在此结论中。原生新短ID/account测试壳完成取消/门控/确认和两次重开：同一确认/原未知事实保留，结果恰1，未新增Run/模型请求/审批/接受/恢复。三次正常退出后marker禁用，空环境入口exit64；默认实际开发数据区、真实凭证/模型/Keychain/签名/TCC均未操作。
+
+原生发现Trace把released批次误说成进程收束/占用释放；本票先保存针对有/无baseline两条错误label的有效RED，再最小改为“批次已结束”/“基线未建立，批次已结束”，定向GREEN。新文字不冒称在旧包观察。所有首次失败和保留偏差有原始证据：旧observer SDK/递归abort、native账户范围遗漏、SUN_LEN启动失败、早期native guard harness覆盖、旧范围重复等均不追认为产品通过。
+
+交付与准确适用范围见[user-release-20261106-1](../deliveries/72-crash-reconciliation/user-release-20261106-1/RESULT.md)、[原生结果](../deliveries/72-crash-reconciliation/user-release-20261106-1/NATIVE-RESULT.md)和[质量范围](../deliveries/72-crash-reconciliation/user-release-20261106-1/QUALITY.md)。当前代码尚未提交；正常完整hook及独立merger仍待完成，72继续open，不由本执行者启动或关闭73。

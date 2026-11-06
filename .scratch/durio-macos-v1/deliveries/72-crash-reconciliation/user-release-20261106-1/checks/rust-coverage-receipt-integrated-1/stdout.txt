@@ -1,0 +1,125 @@
+
+running 35 tests
+test run_manager::tests::recovery::a_batch_result_is_not_recorded_while_its_recovered_writer_is_unconfirmed ... ok
+test run_manager::tests::recovery::a_gone_job_group_releases_its_batch_and_stays_released_across_restarts ... ok
+test run_manager::tests::recovery::a_handed_over_command_whose_process_was_never_identified_stays_unconfirmed_and_holds_the_workspace ... ok
+test run_manager::tests::recovery::a_host_records_a_real_exit_and_an_unidentified_pending_collection_then_dies ... ignored, 由 a_recorded_real_exit_with_pending_collection_still_holds_writes_after_restart 以子进程运行
+test run_manager::tests::recovery::a_host_with_a_command_running_then_killed ... ignored, 由 a_host_killed_mid_command_reopens_with_its_records_kept_the_outcome_unknown_and_its_orphan_collected 以子进程运行
+test run_manager::tests::recovery::a_background_job_with_a_prior_batch_result_still_holds_writes_across_restarts ... ok
+test run_manager::tests::recovery::a_background_job_keeps_its_source_runs_writes_and_outcome_across_restarts ... ok
+test run_manager::tests::recovery::a_prior_result_cannot_be_accepted_while_its_exited_run_terminal_is_pending ... ok
+test run_manager::tests::recovery::a_prior_result_cannot_be_accepted_while_its_exited_tool_call_is_pending ... ok
+test run_manager::tests::recovery::a_prior_result_can_be_reviewed_accepted_and_restored_after_its_writer_is_collected ... ok
+test run_manager::tests::recovery::a_host_killed_mid_command_reopens_with_its_records_kept_the_outcome_unknown_and_its_orphan_collected ... ok
+test run_manager::tests::recovery::a_prior_result_with_a_pending_job_cannot_prepare_restore_without_an_in_memory_lease ... ok
+test run_manager::tests::recovery::a_prior_result_cannot_be_accepted_while_its_recovered_writer_is_pending ... ok
+test run_manager::tests::recovery::a_run_cut_off_by_a_gateway_crash_stays_failed_after_the_restart_and_new_runs_use_the_new_instance ... ok
+test run_manager::tests::recovery::a_recorded_leader_whose_pid_now_belongs_to_another_process_is_never_signalled_and_holds_the_workspace_until_it_ends ... ok
+test run_manager::tests::recovery::a_run_instance_keeps_its_writes_and_outcome_across_restarts ... ok
+test run_manager::tests::recovery::an_unidentified_command_still_holds_the_workspace_after_a_second_host_restart ... ok
+test run_manager::tests::recovery::a_user_terminal_stays_pending_across_restarts_without_claiming_agent_writes ... ok
+test run_manager::tests::recovery::events_received_before_a_disconnect_take_effect_before_the_disconnect_is_handled ... ok
+test run_manager::tests::recovery::a_recorded_real_exit_with_pending_collection_still_holds_writes_after_restart ... ok
+test run_manager::tests::recovery::user_release::a_confirmation_or_batch_result_transaction_failure_keeps_the_original_write_hold_and_can_be_retried ... ok
+test run_manager::tests::recovery::user_release::a_host_killed_after_committing_a_user_release_before_releasing_its_memory_lease ... ignored, 由 a_host_crash_after_the_confirmation_commit_reopens_with_the_same_fact_and_writable_workspace 以子进程运行
+test run_manager::tests::recovery::user_release::a_confirmed_release_and_its_batch_result_survive_two_more_host_restarts_and_late_duplicate_clicks ... ok
+test run_manager::tests::recovery::user_release::a_failed_result_commit_remains_pending_through_two_host_restarts ... ok
+test run_manager::tests::recovery::user_release::a_user_release_emits_no_signals_even_when_an_unrelated_pid_is_recorded_without_identity ... ignored, 需本票 signal-audit.py 装入只观测 kill/killpg 的 shim；正常检查不冒充信号观测
+test run_manager::tests::recovery::user_release::a_host_crash_after_the_confirmation_commit_reopens_with_the_same_fact_and_writable_workspace ... ok
+test run_manager::tests::recovery::user_release::a_user_confirmation_releases_an_unidentified_leftover_without_rewriting_its_unknown_outcome ... ok
+test run_manager::tests::recovery::user_release::an_unchecked_or_empty_explanation_wrong_run_and_wrong_instance_never_release_the_writer ... ok
+test run_manager::tests::recovery::user_release::confirmation_is_unavailable_until_its_real_lease_is_acquired_and_an_event_announces_readiness ... ok
+test run_manager::tests::recovery::user_release::seed_a_synthetic_user_release_record_for_native_inspection ... ignored, 仅供新native72a双guard方案预置合成历史；固定新路径与marker，绝不启动命令或模型
+test run_manager::tests::recovery::user_release::double_clicks_are_idempotent_and_releasing_one_of_two_objects_keeps_the_other_write_hold ... ok
+test run_manager::tests::recovery::user_release::the_confirmation_commit_records_the_result_before_an_overlapping_writer_can_acquire_the_lease ... ok
+test run_manager::tests::recovery::user_release::failed_startup_recovery_registration_never_exposes_a_writable_host_and_retains_unresolved_records ... ok
+test run_manager::tests::recovery::user_release::a_late_confirmation_cannot_release_a_changed_known_collected_or_newly_live_object ... ok
+test run_manager::tests::recovery::user_release::user_releases_of_tools_run_instances_and_jobs_preserve_real_outcomes_and_version_safe_review_and_restore ... ok
+
+test result: ok. 30 passed; 0 failed; 5 ignored; 0 measured; 776 filtered out; finished in 17.22s
+
+
+running 3 tests
+test store::process_release::tests::a_saved_user_release_is_history_only_when_the_original_object_binding_changes ... ok
+test store::process_release::tests::the_store_transaction_rechecks_run_and_target_and_rolls_back_a_capture_failure ... ok
+test store::process_release::tests::upgrading_the_actual_previous_schema_preserves_records_and_does_not_invent_a_user_confirmation ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 808 filtered out; finished in 0.33s
+
+
+running 7 tests
+test store::recovery::tests::an_existing_batch_result_does_not_release_a_still_pending_writer_on_restart ... ok
+test store::recovery::tests::an_exited_instance_keeps_its_outcome_while_pending_collection_is_rechecked_until_recorded_settled ... ok
+test store::recovery::tests::a_call_that_was_never_handed_over_did_not_run_and_one_handed_over_is_unknown_with_its_process_to_check ... ok
+test store::recovery::tests::a_call_still_running_in_a_store_from_before_this_ticket_reads_as_unknown_not_as_never_run ... ok
+test store::recovery::tests::batches_without_a_result_whose_writers_were_left_running_are_released_and_kept_for_their_result ... ok
+test store::recovery::tests::instances_left_unended_are_lost_with_their_process_to_check_and_only_run_or_job_ones_hold_writes ... ok
+test store::recovery::tests::unfinished_runs_end_on_restart_a_recorded_stop_first_and_ended_runs_keep_their_outcome ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 804 filtered out; finished in 0.75s
+
+
+running 18 tests
+test review::tests::a_directory_replaced_by_a_link_is_not_read_through_the_link ... ok
+test review::tests::a_result_that_could_not_be_captured_is_unconfirmed_and_cannot_be_accepted ... ok
+test review::tests::a_batch_keeps_its_first_result ... ok
+test review::tests::a_save_after_acceptance_makes_the_file_pending_again_with_your_edits ... ok
+test review::tests::a_save_during_the_batch_marks_its_result_as_including_your_edits ... ok
+test review::tests::a_settled_batch_shows_what_was_created_modified_deleted_and_renamed_against_its_baseline ... ok
+test review::tests::a_view_older_than_the_disk_records_no_acceptance ... ok
+test review::tests::accepting_the_whole_batch_takes_every_change_at_its_shown_version_or_nothing ... ok
+test review::tests::accepting_a_file_binds_the_decision_to_the_version_shown ... ok
+test review::tests::an_acceptance_requires_one_file_or_a_nonempty_batch ... ok
+test review::tests::an_acceptance_that_cannot_be_recorded_is_an_error_not_an_acceptance ... ok
+test review::tests::batches_of_other_workspaces_and_blocked_batches_are_not_listed ... ok
+test review::tests::an_unexplained_change_after_acceptance_is_pending_with_uncertain_attribution ... ok
+test review::tests::files_moved_to_identical_contents_at_once_stay_deletions_and_creations ... ok
+test review::tests::only_the_batchs_own_changes_can_be_accepted ... ok
+test review::tests::while_the_writer_holds_the_batch_there_is_nothing_to_accept ... ok
+test review::tests::the_inline_diff_compares_the_baseline_with_what_is_on_disk_now ... ok
+test review::tests::a_five_mib_text_still_has_an_inline_diff_but_one_more_byte_does_not ... ok
+
+test result: ok. 18 passed; 0 failed; 0 ignored; 0 measured; 793 filtered out; finished in 2.76s
+
+
+running 21 tests
+test restore::tests::a_read_only_parent_holds_the_whole_batch_before_other_files_are_restored ... ok
+test restore::tests::a_rename_out_of_a_deleted_directory_is_restored_after_the_directory ... ok
+test restore::tests::a_later_object_at_the_same_name_is_neither_overwritten_nor_deleted ... ok
+test restore::tests::a_failure_part_way_reports_each_item_as_it_really_ended ... ok
+test restore::tests::a_rename_restore_that_fails_half_way_is_reported_as_unknown ... ok
+test restore::tests::a_restore_does_not_start_while_any_writer_still_holds_the_workspace ... ok
+test restore::tests::a_same_millisecond_acceptance_before_restore_stays_history ... ok
+test restore::tests::a_restore_makes_earlier_acceptances_history_even_for_the_same_content ... ok
+test restore::tests::a_same_millisecond_restore_explains_the_changed_current_version ... ok
+test restore::tests::a_same_millisecond_restore_is_visible_even_when_the_result_content_matches ... ok
+test restore::tests::a_same_millisecond_save_after_restore_keeps_its_known_source ... ok
+test restore::tests::a_same_millisecond_save_and_restore_tie_prefers_the_user_save ... ok
+test restore::tests::an_interrupted_restore_reads_back_as_interrupted_with_unknown_items ... ok
+test restore::tests::an_unconfirmed_result_cannot_be_restored ... ok
+test restore::tests::a_successful_rename_write_is_unknown_when_either_path_changes_before_readback ... ok
+test restore::tests::missing_restore_material_is_a_conflict_not_a_guess ... ok
+test restore::tests::seed_a_settled_batch_for_a_desktop_check ... ignored, 实机核对前手动运行，见票 63 交付 README
+test restore::tests::an_unsaved_buffer_on_a_target_is_asked_about_before_anything_is_written ... ok
+test restore::tests::one_later_change_holds_the_whole_batch_until_the_user_restores_only_the_clean_items ... ok
+test restore::tests::the_next_turn_after_a_restore_tells_the_provider_what_was_restored ... ok
+test restore::tests::rejecting_a_whole_batch_restores_its_baseline_exactly_and_leaves_everything_else ... ok
+
+test result: ok. 20 passed; 0 failed; 1 ignored; 0 measured; 790 filtered out; finished in 1.77s
+
+
+running 6 tests
+test store::terminals::tests::an_instance_started_for_a_run_reads_back_as_owned_by_that_run ... ok
+test store::terminals::tests::an_exit_code_a_failed_start_and_an_unknown_exit_read_back_as_recorded ... ok
+test store::terminals::tests::a_dev_server_keeps_its_port_and_only_the_first_ready_address_of_each_instance ... ok
+test store::terminals::tests::a_session_reads_back_with_its_latest_instance_and_a_restart_adds_the_next_one ... ok
+test store::terminals::tests::the_stop_request_and_the_real_end_are_kept_apart_and_each_is_recorded_once ... ok
+test store::terminals::tests::instances_left_without_an_end_by_the_last_run_are_recorded_as_lost_and_others_are_kept ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 805 filtered out; finished in 0.49s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 811 filtered out; finished in 0.00s
+

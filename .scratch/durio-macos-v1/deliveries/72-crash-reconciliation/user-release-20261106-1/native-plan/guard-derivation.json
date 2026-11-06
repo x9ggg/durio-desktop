@@ -1,0 +1,12 @@
+{
+  "source": ".scratch/durio-macos-v1/deliveries/72-crash-reconciliation/native-1/native72_guard.rs",
+  "sourceSha256": "fede00559fb4146d24547ebe5aeffbfa89855fd40a1c14c4bb90e6bf23b36348",
+  "newSha256": "6b611e4e518847f6b7fe202489abbf02fe36cd0c3a21fe9714c731c7462d3f21",
+  "changes": [
+    "new fixed BASE",
+    "new short HOME alias",
+    "new identifier",
+    "new marker",
+    "credential stub; no real credential store"
+  ]
+}

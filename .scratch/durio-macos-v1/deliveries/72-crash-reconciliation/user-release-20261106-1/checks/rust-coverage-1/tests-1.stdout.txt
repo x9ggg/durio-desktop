@@ -1,0 +1,75 @@
+
+running 34 tests
+test run_manager::tests::recovery::a_batch_result_is_not_recorded_while_its_recovered_writer_is_unconfirmed ... ok
+test run_manager::tests::recovery::a_gone_job_group_releases_its_batch_and_stays_released_across_restarts ... ok
+test run_manager::tests::recovery::a_handed_over_command_whose_process_was_never_identified_stays_unconfirmed_and_holds_the_workspace ... ok
+test run_manager::tests::recovery::a_host_records_a_real_exit_and_an_unidentified_pending_collection_then_dies ... ignored, 由 a_recorded_real_exit_with_pending_collection_still_holds_writes_after_restart 以子进程运行
+test run_manager::tests::recovery::a_host_with_a_command_running_then_killed ... ignored, 由 a_host_killed_mid_command_reopens_with_its_records_kept_the_outcome_unknown_and_its_orphan_collected 以子进程运行
+test run_manager::tests::recovery::a_background_job_keeps_its_source_runs_writes_and_outcome_across_restarts ... ok
+test run_manager::tests::recovery::a_background_job_with_a_prior_batch_result_still_holds_writes_across_restarts ... ok
+test run_manager::tests::recovery::a_prior_result_cannot_be_accepted_while_its_exited_run_terminal_is_pending ... ok
+test run_manager::tests::recovery::a_prior_result_cannot_be_accepted_while_its_exited_tool_call_is_pending ... ok
+test run_manager::tests::recovery::a_prior_result_can_be_reviewed_accepted_and_restored_after_its_writer_is_collected ... ok
+test run_manager::tests::recovery::a_prior_result_with_a_pending_job_cannot_prepare_restore_without_an_in_memory_lease ... ok
+test run_manager::tests::recovery::a_prior_result_cannot_be_accepted_while_its_recovered_writer_is_pending ... ok
+test run_manager::tests::recovery::a_host_killed_mid_command_reopens_with_its_records_kept_the_outcome_unknown_and_its_orphan_collected ... ok
+test run_manager::tests::recovery::a_run_cut_off_by_a_gateway_crash_stays_failed_after_the_restart_and_new_runs_use_the_new_instance ... ok
+test run_manager::tests::recovery::a_recorded_leader_whose_pid_now_belongs_to_another_process_is_never_signalled_and_holds_the_workspace_until_it_ends ... ok
+test run_manager::tests::recovery::an_unidentified_command_still_holds_the_workspace_after_a_second_host_restart ... ok
+test run_manager::tests::recovery::a_run_instance_keeps_its_writes_and_outcome_across_restarts ... ok
+test run_manager::tests::recovery::a_user_terminal_stays_pending_across_restarts_without_claiming_agent_writes ... ok
+test run_manager::tests::recovery::user_release::a_confirmation_or_batch_result_transaction_failure_keeps_the_original_write_hold_and_can_be_retried ... ok
+test run_manager::tests::recovery::events_received_before_a_disconnect_take_effect_before_the_disconnect_is_handled ... ok
+test run_manager::tests::recovery::a_recorded_real_exit_with_pending_collection_still_holds_writes_after_restart ... ok
+test run_manager::tests::recovery::user_release::a_host_killed_after_committing_a_user_release_before_releasing_its_memory_lease ... ignored, 由 a_host_crash_after_the_confirmation_commit_reopens_with_the_same_fact_and_writable_workspace 以子进程运行
+test run_manager::tests::recovery::user_release::a_host_crash_after_the_confirmation_commit_reopens_with_the_same_fact_and_writable_workspace ... FAILED
+test run_manager::tests::recovery::user_release::a_confirmed_release_and_its_batch_result_survive_two_more_host_restarts_and_late_duplicate_clicks ... ok
+test run_manager::tests::recovery::user_release::a_user_release_emits_no_signals_even_when_an_unrelated_pid_is_recorded_without_identity ... ignored, 需本票 signal-audit.py 装入只观测 kill/killpg 的 shim；正常检查不冒充信号观测
+test run_manager::tests::recovery::user_release::a_failed_result_commit_remains_pending_through_two_host_restarts ... ok
+test run_manager::tests::recovery::user_release::a_user_confirmation_releases_an_unidentified_leftover_without_rewriting_its_unknown_outcome ... ok
+test run_manager::tests::recovery::user_release::an_unchecked_or_empty_explanation_wrong_run_and_wrong_instance_never_release_the_writer ... ok
+test run_manager::tests::recovery::user_release::seed_a_synthetic_user_release_record_for_native_inspection ... ignored, 仅供新native72a双guard方案预置合成历史；固定新路径与marker，绝不启动命令或模型
+test run_manager::tests::recovery::user_release::double_clicks_are_idempotent_and_releasing_one_of_two_objects_keeps_the_other_write_hold ... ok
+test run_manager::tests::recovery::user_release::the_confirmation_commit_records_the_result_before_an_overlapping_writer_can_acquire_the_lease ... ok
+test run_manager::tests::recovery::user_release::failed_startup_recovery_registration_never_exposes_a_writable_host_and_retains_unresolved_records ... ok
+test run_manager::tests::recovery::user_release::a_late_confirmation_cannot_release_a_changed_known_collected_or_newly_live_object ... ok
+test run_manager::tests::recovery::user_release::user_releases_of_tools_run_instances_and_jobs_preserve_real_outcomes_and_version_safe_review_and_restore ... FAILED
+
+failures:
+
+---- run_manager::tests::recovery::user_release::a_host_crash_after_the_confirmation_commit_reopens_with_the_same_fact_and_writable_workspace stdout ----
+
+thread 'run_manager::tests::recovery::user_release::a_host_crash_after_the_confirmation_commit_reopens_with_the_same_fact_and_writable_workspace' (515476606) panicked at apps/desktop/src-tauri/src/test_support.rs:339:9:
+assertion `left == right` failed: run_manager::tests::recovery::user_release::a_host_killed_after_committing_a_user_release_before_releasing_its_memory_lease should end by SIGKILL: ExitStatus(unix_wait_status(25856))
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 59454 收束（Run 已结束，执行监督器已收束）：OnTerminate
+
+thread 'run_manager::tests::recovery::user_release::a_host_killed_after_committing_a_user_release_before_releasing_its_memory_lease' (515476609) panicked at apps/desktop/src-tauri/src/run_manager/tests/recovery/user_release.rs:584:14:
+called `Result::unwrap()` on an `Err` value: "此对象的写入占用尚在恢复或正在处理，请稍后重试"
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+  left: None
+ right: Some(9)
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- run_manager::tests::recovery::user_release::user_releases_of_tools_run_instances_and_jobs_preserve_real_outcomes_and_version_safe_review_and_restore stdout ----
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 60612 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] Change Batch 01a1afe2-a823-7266-84c3-f230a71af401 的结果没有记下：批次结果没能记下：UNIQUE constraint failed: change_batch_result.batch_id
+[durio] gateway 进程组 60611 收束：OnTerminate
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 60959 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] Change Batch 01a1afe2-a94b-74cf-8c26-327ea7890035 的结果没有记下：批次结果没能记下：UNIQUE constraint failed: change_batch_result.batch_id
+[durio] gateway 进程组 60958 收束：OnTerminate
+[durio] 隔离自检：Passed
+
+thread 'run_manager::tests::recovery::user_release::user_releases_of_tools_run_instances_and_jobs_preserve_real_outcomes_and_version_safe_review_and_restore' (515479063) panicked at apps/desktop/src-tauri/src/run_manager/tests/recovery/user_release.rs:763:69:
+called `Result::unwrap()` on an `Err` value: "此对象的写入占用尚在恢复或正在处理，请稍后重试"
+
+
+failures:
+    run_manager::tests::recovery::user_release::a_host_crash_after_the_confirmation_commit_reopens_with_the_same_fact_and_writable_workspace
+    run_manager::tests::recovery::user_release::user_releases_of_tools_run_instances_and_jobs_preserve_real_outcomes_and_version_safe_review_and_restore
+
+test result: FAILED. 27 passed; 2 failed; 5 ignored; 0 measured; 770 filtered out; finished in 16.80s
+

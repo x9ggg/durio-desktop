@@ -1,0 +1,29 @@
+{
+  "argv": [
+    "python3",
+    ".scratch/durio-macos-v1/deliveries/72-crash-reconciliation/user-release-20261106-1/scripts/rust-mutation-exact.py"
+  ],
+  "parser": "cargo",
+  "phase": "green",
+  "inputs": [
+    "target/user-release-rust-mutants-ee478-1/apps/desktop/src-tauri/src",
+    "target/user-release-rust-mutants-ee478-1/crates",
+    "target/user-release-rust-mutants-ee478-1/Cargo.toml",
+    "target/user-release-rust-mutants-ee478-1/Cargo.lock",
+    "apps/desktop/src-tauri/src",
+    "crates",
+    "packages/gateway/src",
+    "packages/protocol/src/index.ts",
+    "scripts/fake-upstream",
+    ".scratch/durio-macos-v1/deliveries/72-crash-reconciliation/user-release-20261106-1/scripts/rust-mutation-exact.py"
+  ],
+  "expectedTests": [
+    "run_manager::tests::recovery::user_release::an_unchecked_or_empty_explanation_wrong_run_and_wrong_instance_never_release_the_writer",
+    "store::process_release::tests::the_store_transaction_rechecks_run_and_target_and_rolls_back_a_capture_failure",
+    "run_manager::tests::recovery::user_release::double_clicks_are_idempotent_and_releasing_one_of_two_objects_keeps_the_other_write_hold",
+    "review::tests::a_batch_keeps_its_first_result",
+    "run_manager::tests::recovery::user_release::confirmation_is_unavailable_until_its_real_lease_is_acquired_and_an_event_announces_readiness"
+  ],
+  "timeoutMs": 240000,
+  "environment": "regular source copies, safe confirmation/result/readiness conditions only; ordinary dependencies reused 4/0/2; full-name actual --list then --exact per test, actual set equals plan; no actual commands/model/credentials/default data/GUI"
+}

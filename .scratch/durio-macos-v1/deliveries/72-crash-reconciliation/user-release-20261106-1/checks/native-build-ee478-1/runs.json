@@ -1,0 +1,26 @@
+[
+  {
+    "argv": [
+      "pnpm",
+      "--filter",
+      "@durio/desktop",
+      "build"
+    ],
+    "cwd": "/Users/nineofour/.codex/worktrees/durio-p1-72-user-release/Durio-desktop",
+    "returncode": 0
+  },
+  {
+    "argv": [
+      "/Users/nineofour/.codex/worktrees/durio-p1-72-user-release/Durio-desktop/apps/desktop/node_modules/.bin/tauri",
+      "build",
+      "--debug",
+      "--bundles",
+      "app",
+      "--no-sign",
+      "--config",
+      "{\"build\":{\"beforeBuildCommand\":\"\"}}"
+    ],
+    "cwd": "/Users/nineofour/.codex/worktrees/durio-p1-72-user-release/Durio-desktop/target/native72a-source-ee478-1/apps/desktop",
+    "returncode": 1
+  }
+]

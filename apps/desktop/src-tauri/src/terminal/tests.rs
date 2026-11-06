@@ -1485,6 +1485,7 @@ fn the_service_state_follows_the_instances_real_end_before_any_check() {
         stop_reason: None,
         ended_at: None,
         collection: None,
+        user_release: None,
         access: vec![],
         restart_pending: false,
         owner: durio_protocol::terminal::InstanceOwner::User,

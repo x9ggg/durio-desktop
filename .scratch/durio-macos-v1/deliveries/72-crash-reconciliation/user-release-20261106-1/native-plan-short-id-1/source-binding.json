@@ -1,0 +1,23 @@
+{
+  "overlay": "/Users/nineofour/.codex/worktrees/durio-p1-72-user-release/Durio-desktop/target/native72a-source-short-id-1",
+  "originalHashes": {
+    "apps/desktop/src-tauri/Cargo.toml": "f4e32c0451a8ccddb9f6bb6b8689f5fba605453a563879deabbecd7d4e1de8a8",
+    "apps/desktop/src-tauri/tauri.conf.json": "8bd4e82b3074cd37ef3bdfa6acc4cf3b69f6b82c898239d8b1f063bb181cd843",
+    "apps/desktop/src-tauri/src/main.rs": "ce476428c47a1a6c5e91bca3333268be7bb26144b8f0111c909351ebc9900464",
+    "crates/platform/src/macos.rs": "927ceb5df1d22068b30a2d5de751a368079f08a927cfcf5bd5812e8e540a8407",
+    "apps/desktop/src-tauri/src/run_manager/tests/recovery/user_release.rs": "496e5e96b236cc6538fea895295391b9dd81d6ae85e216c8d9b428dff2cf058f"
+  },
+  "overlayHashes": {
+    "apps/desktop/src-tauri/Cargo.toml": "3f9e20f092ea1bf7c542be839792f96bd146887fdc3f36d8af2d4b53f470bc40",
+    "crates/platform/src/macos.rs": "069c63125a60a066f7edf5ac1011c82a754b7edab11e2d8a4fab65f429f9d1a3",
+    "crates/platform/Cargo.toml": "484ff8d453b6474f52caf542ee0769d30e83d1e70469de8324016811c2e94a63",
+    "apps/desktop/src-tauri/tauri.conf.json": "c50e18b9e757caab35413d103d1f0d46895b03316392e909bf0e223c4aa7056b",
+    "apps/desktop/src-tauri/src/main.rs": "a85b8322fc2a287d78a57d867082fabbf75e51c2ac829ea7dfcfd85f93eba116",
+    "Cargo.toml": "5676594850d39d97763d1cd1ec8016b687fda494806a24d2e451f96bdd76dcf7",
+    "crates/supervisor/Cargo.toml": "ff7a4186b3ab7849fde3134fe937d6c8062162e2252fd2d44cef97e58cac4d88",
+    "crates/protocol/Cargo.toml": "147da1a5d7b2f4f526fc38c62cf6e19eaffc318b0955df47b7f5c219b4e5ed6f",
+    "apps/desktop/src-tauri/src/run_manager/tests/recovery/user_release.rs": "44a358a7c9040d715b00ae16c9c92d2b1d3402c4211701b68af9b6c4fa91d942"
+  },
+  "guardSha256": "7316342d036cdfe0cac783192b9afbb02ea9a8140770eedfa31176bc80f29796",
+  "purpose": "source only; Host data/cache guard precedes acquire; model environment disabled and credential read/write stubbed; no build/launch/seed yet"
+}

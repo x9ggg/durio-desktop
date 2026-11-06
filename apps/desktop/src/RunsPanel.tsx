@@ -74,6 +74,7 @@ import {
   type ControlButton,
 } from './pauseView.ts';
 import { reconciledNote } from './recoveryView.ts';
+import { RecoveryPanel } from './RecoveryPanel.tsx';
 import { TOOLCHAIN_CHECKED } from './toolchainView.ts';
 import { attemptCost, attemptCostLines } from './costView.ts';
 import { PRICE_BOOK_CHANGED } from './PriceBookPanel.tsx';
@@ -438,6 +439,7 @@ function TraceDetail({ detail, revision, book }: { detail: RunDetail; revision: 
   return (
     <div className="mt-4 flex flex-col gap-3 border-t border-line pt-4">
       <RunControls run={detail.run} controls={detail.controls} />
+      <RecoveryPanel runId={detail.run.id} revision={revision} />
       <h3 className="text-sm font-semibold text-primary">Trace · {traceState(detail.run, attempts)}</h3>
       <Facts facts={bindingFacts(detail.binding)} />
       <TaskUsageCard run={detail.run} revision={revision} book={book} />

@@ -1,0 +1,5 @@
+Traceback (most recent call last):
+  File "/Users/nineofour/.codex/worktrees/durio-p1-72-user-release/Durio-desktop/.scratch/durio-macos-v1/deliveries/72-crash-reconciliation/user-release-20261106-1/scripts/signal-audit-exact.py", line 50, in <module>
+    assert compiled.returncode == 0
+           ^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError

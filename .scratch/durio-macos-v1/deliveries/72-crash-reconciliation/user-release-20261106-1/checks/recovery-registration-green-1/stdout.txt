@@ -1,0 +1,6 @@
+
+running 1 test
+test run_manager::tests::recovery::user_release::failed_startup_recovery_registration_never_exposes_a_writable_host_and_retains_unresolved_records ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 803 filtered out; finished in 11.50s
+

@@ -1,0 +1,19 @@
+{
+  "argv": [
+    "pnpm",
+    "typecheck"
+  ],
+  "parser": "command",
+  "phase": "check",
+  "inputs": [
+    "apps/desktop/src",
+    "apps/desktop/tsconfig.json",
+    "apps/desktop/package.json",
+    "packages/gateway/src",
+    "packages/gateway/tsconfig.json",
+    "packages/protocol/src/index.ts",
+    "pnpm-lock.yaml"
+  ],
+  "timeoutMs": 120000,
+  "environment": "macOS arm64；85def三方同步后workspace TypeScript typecheck；无Rust、GUI、端口或模型"
+}

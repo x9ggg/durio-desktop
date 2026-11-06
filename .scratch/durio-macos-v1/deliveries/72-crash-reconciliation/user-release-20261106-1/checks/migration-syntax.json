@@ -1,0 +1,9 @@
+{
+  "scope": "synthetic in-memory Python SQLite syntax and prior-migration byte audit only; product CoreStore migration still requires Rust test",
+  "sqliteVersion": "3.53.4",
+  "baseMigrations": 34,
+  "newMigrations": 35,
+  "priorAllUnchanged": true,
+  "newMigrationSha256": "8961d73852996b3c68c2778bf081c8fb7ead6762849cf03ceb38719d50154e30",
+  "quickCheck": "ok"
+}

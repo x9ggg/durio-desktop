@@ -1,0 +1,19 @@
+{
+  "overlay": "/Users/nineofour/.codex/worktrees/durio-p1-72-user-release/Durio-desktop/target/native72a-source-ee478-1",
+  "originalHashes": {
+    "apps/desktop/src-tauri/Cargo.toml": "f4e32c0451a8ccddb9f6bb6b8689f5fba605453a563879deabbecd7d4e1de8a8",
+    "apps/desktop/src-tauri/tauri.conf.json": "8bd4e82b3074cd37ef3bdfa6acc4cf3b69f6b82c898239d8b1f063bb181cd843",
+    "apps/desktop/src-tauri/src/main.rs": "ce476428c47a1a6c5e91bca3333268be7bb26144b8f0111c909351ebc9900464"
+  },
+  "overlayHashes": {
+    "Cargo.toml": "5676594850d39d97763d1cd1ec8016b687fda494806a24d2e451f96bdd76dcf7",
+    "apps/desktop/src-tauri/tauri.conf.json": "46dc6b2d18b1e58389eb76fdf7e09974ebe0c4a60a1d42ac33910ea44671d7f6",
+    "crates/protocol/Cargo.toml": "147da1a5d7b2f4f526fc38c62cf6e19eaffc318b0955df47b7f5c219b4e5ed6f",
+    "crates/supervisor/Cargo.toml": "ff7a4186b3ab7849fde3134fe937d6c8062162e2252fd2d44cef97e58cac4d88",
+    "apps/desktop/src-tauri/src/main.rs": "a85b8322fc2a287d78a57d867082fabbf75e51c2ac829ea7dfcfd85f93eba116",
+    "apps/desktop/src-tauri/Cargo.toml": "3f9e20f092ea1bf7c542be839792f96bd146887fdc3f36d8af2d4b53f470bc40",
+    "crates/platform/Cargo.toml": "484ff8d453b6474f52caf542ee0769d30e83d1e70469de8324016811c2e94a63"
+  },
+  "guardSha256": "6b611e4e518847f6b7fe202489abbf02fe36cd0c3a21fe9714c731c7462d3f21",
+  "purpose": "source only; Host data/cache guard precedes acquire; model environment disabled and credential read/write stubbed; no build/launch/seed yet"
+}

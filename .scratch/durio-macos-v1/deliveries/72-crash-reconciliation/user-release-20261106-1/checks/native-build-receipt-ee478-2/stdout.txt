@@ -1,0 +1,1 @@
+{"bundle": "/Users/nineofour/.codex/worktrees/durio-p1-72-user-release/Durio-desktop/target/debug/bundle/macos/Durio72A.app", "artifacts": 3, "launched": false}

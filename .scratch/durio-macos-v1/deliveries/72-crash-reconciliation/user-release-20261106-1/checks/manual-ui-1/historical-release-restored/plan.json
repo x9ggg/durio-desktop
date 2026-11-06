@@ -1,0 +1,23 @@
+{
+  "argv": [
+    "/Users/nineofour/.codex/worktrees/durio-p1-72-user-release/Durio-desktop/apps/desktop/sidecars/node/bin/node",
+    "--test-reporter=tap",
+    "--test",
+    "apps/desktop/src/recoveryReleaseView.test.ts",
+    "apps/desktop/src/runView.test.ts",
+    "apps/desktop/src/terminalView.test.ts"
+  ],
+  "parser": "tap",
+  "phase": "green",
+  "inputs": [
+    "apps/desktop/src",
+    "packages/protocol/src/index.ts"
+  ],
+  "expectedTests": [
+    "an explicit stopped confirmation and explanation bind the release to the displayed Run and object",
+    "an explanation alone, an unchecked stop assertion, and a stale object cannot release a writer",
+    "a user-confirmed release keeps the unknown command result and does not claim its Workspace write hold remains"
+  ],
+  "timeoutMs": 30000,
+  "environment": "macOS arm64；仅合成UI视图/请求，不编译Rust、不启动进程/模型/GUI"
+}

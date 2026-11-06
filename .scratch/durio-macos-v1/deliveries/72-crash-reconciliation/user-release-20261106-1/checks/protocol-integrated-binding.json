@@ -1,0 +1,24 @@
+{
+  "head": "85defb3ad6492353170bc7bbddfbba4379a80fb9",
+  "controlVersion": 11,
+  "generatedAppTypes": [
+    "RecoveryTarget",
+    "UserProcessRelease",
+    "ProcessRecovery",
+    "ConfirmProcessRelease"
+  ],
+  "optionalUserReleaseFields": 2,
+  "checks": [
+    "protocol-gen-integrated-1",
+    "protocol-check-integrated-1"
+  ],
+  "sha256": {
+    "crates/protocol/src/app.rs": "12c8c287188b6381030db8eb42f79709d0a6d299f3c60986faa835bfc68606df",
+    "crates/protocol/src/lib.rs": "7cebf6dd3f3f692371197da03b82ce9df78fe241dba88ebd744356d1b384ec0c",
+    "crates/protocol/src/recovery.rs": "2cdc3d7be4a6845ee862909d28aa7ad6a68cf8d8c2142cefc515966242348ef8",
+    "crates/protocol/src/terminal.rs": "764a96325a0303d465b2012b9b21ecfdea9b0e7cc6c8a61323c1cde9b149a68a",
+    "crates/protocol/src/supervisor.rs": "069c0998dd9d3e2c4192fd5946c2a3984e782d35f5413a8735f5ade1f0fd865e",
+    "packages/protocol/src/index.ts": "a926701fecee03d8bb0fb5e7597908b33bf4e005ac21f11de5e34d240441e962"
+  },
+  "scope": "App types/commands only; no Host, database, model or GUI launched"
+}

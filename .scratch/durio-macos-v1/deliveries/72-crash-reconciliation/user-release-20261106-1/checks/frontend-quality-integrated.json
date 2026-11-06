@@ -1,0 +1,27 @@
+{
+  "head": "65935cf00aea828eb946e307f59759d091f88335",
+  "coverageHead": "85defb3ad6492353170bc7bbddfbba4379a80fb9",
+  "allCoverageInputFilesStillExact": 66,
+  "testsPassed": 334,
+  "crapperFiles": [
+    "RecoveryPanel.tsx",
+    "recoveryReleaseView.ts",
+    "RunsPanel.tsx",
+    "runView.ts",
+    "terminalView.ts"
+  ],
+  "maxCrap": 9.0,
+  "tsxCoverage": "0%; low component complexity is not a GUI interaction proof",
+  "mutator": {
+    "freshSites": 6,
+    "reusedUnchangedSites": 17,
+    "survivors": 0,
+    "changedFunction": "releaseLines",
+    "priorAndResultCache": "checks/mutator-ui-integrated-binding-1"
+  },
+  "independentFreshComparisons": 6,
+  "allMutantProcesses": "natural exit1; no timeout/signal/compiler failure",
+  "productSourceSha256": "f3278df92fdd96d4edec3bec4e753d6cbd1a2c6e316de2400c63f0da4650eac2",
+  "restoredCopyPassed": true,
+  "originalDriverFailure": "manual-ui-clues-integrated-1 expected CLI exit1 for phase:mutant; runner correctly returned0 for a recorded TEST_FAILED. Original source/script snapshot and saved failure preserved; first valid pair compared with its same-HEAD baseline."
+}

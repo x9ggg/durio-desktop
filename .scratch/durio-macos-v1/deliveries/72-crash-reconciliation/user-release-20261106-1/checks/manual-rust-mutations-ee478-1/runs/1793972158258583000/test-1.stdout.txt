@@ -1,0 +1,20 @@
+
+running 1 test
+test run_manager::tests::recovery::user_release::an_unchecked_or_empty_explanation_wrong_run_and_wrong_instance_never_release_the_writer ... FAILED
+
+failures:
+
+---- run_manager::tests::recovery::user_release::an_unchecked_or_empty_explanation_wrong_run_and_wrong_instance_never_release_the_writer stdout ----
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 56381 收束（Run 已结束，执行监督器已收束）：OnTerminate
+
+thread 'run_manager::tests::recovery::user_release::an_unchecked_or_empty_explanation_wrong_run_and_wrong_instance_never_release_the_writer' (558208704) panicked at apps/desktop/src-tauri/src/run_manager/tests/recovery/user_release.rs:552:13:
+assertion failed: host.runs.confirm_process_release(&request).is_err()
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    run_manager::tests::recovery::user_release::an_unchecked_or_empty_explanation_wrong_run_and_wrong_instance_never_release_the_writer
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 810 filtered out; finished in 0.88s
+

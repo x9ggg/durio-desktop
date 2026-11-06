@@ -1,0 +1,103 @@
+{
+  "schemaVersion": 1,
+  "root": "/Users/nineofour/.codex/worktrees/durio-p1-72-user-release/Durio-desktop",
+  "git": {
+    "head": "ee47848f95a3a4e659c269df0ac9d7031f0c43de",
+    "branch": "codex/p1-72-user-release-integrated"
+  },
+  "node": "v26.8.2",
+  "omittedEnvironment": [
+    "NODE_TEST_CONTEXT"
+  ],
+  "startedAt": "2026-11-06T12:56:00.737Z",
+  "finishedAt": "2026-11-06T12:56:01.545Z",
+  "plan": {
+    "argv": [
+      "dryer",
+      "--root",
+      "/Users/nineofour/.codex/worktrees/durio-p1-72-user-release/Durio-desktop/.scratch/durio-macos-v1/deliveries/72-crash-reconciliation/user-release-20261106-1/checks/dryer-rust-current-1",
+      "--threshold",
+      "0.8",
+      "/Users/nineofour/.codex/worktrees/durio-p1-72-user-release/Durio-desktop/apps/desktop/src-tauri/src/main.rs",
+      "/Users/nineofour/.codex/worktrees/durio-p1-72-user-release/Durio-desktop/apps/desktop/src-tauri/src/host.rs",
+      "/Users/nineofour/.codex/worktrees/durio-p1-72-user-release/Durio-desktop/apps/desktop/src-tauri/src/review.rs",
+      "/Users/nineofour/.codex/worktrees/durio-p1-72-user-release/Durio-desktop/apps/desktop/src-tauri/src/run_manager.rs",
+      "/Users/nineofour/.codex/worktrees/durio-p1-72-user-release/Durio-desktop/apps/desktop/src-tauri/src/run_manager/recovery.rs",
+      "/Users/nineofour/.codex/worktrees/durio-p1-72-user-release/Durio-desktop/apps/desktop/src-tauri/src/store.rs",
+      "/Users/nineofour/.codex/worktrees/durio-p1-72-user-release/Durio-desktop/apps/desktop/src-tauri/src/store/events.rs",
+      "/Users/nineofour/.codex/worktrees/durio-p1-72-user-release/Durio-desktop/apps/desktop/src-tauri/src/store/recovery.rs",
+      "/Users/nineofour/.codex/worktrees/durio-p1-72-user-release/Durio-desktop/apps/desktop/src-tauri/src/store/process_release.rs",
+      "/Users/nineofour/.codex/worktrees/durio-p1-72-user-release/Durio-desktop/apps/desktop/src-tauri/src/store/restore.rs",
+      "/Users/nineofour/.codex/worktrees/durio-p1-72-user-release/Durio-desktop/apps/desktop/src-tauri/src/store/review.rs",
+      "/Users/nineofour/.codex/worktrees/durio-p1-72-user-release/Durio-desktop/apps/desktop/src-tauri/src/store/runs.rs",
+      "/Users/nineofour/.codex/worktrees/durio-p1-72-user-release/Durio-desktop/apps/desktop/src-tauri/src/store/terminals.rs",
+      "/Users/nineofour/.codex/worktrees/durio-p1-72-user-release/Durio-desktop/apps/desktop/src-tauri/src/store/tools.rs"
+    ],
+    "parser": "command",
+    "phase": "check",
+    "inputs": [
+      "apps/desktop/src-tauri/src/main.rs",
+      "apps/desktop/src-tauri/src/host.rs",
+      "apps/desktop/src-tauri/src/review.rs",
+      "apps/desktop/src-tauri/src/run_manager.rs",
+      "apps/desktop/src-tauri/src/run_manager/recovery.rs",
+      "apps/desktop/src-tauri/src/store.rs",
+      "apps/desktop/src-tauri/src/store/events.rs",
+      "apps/desktop/src-tauri/src/store/recovery.rs",
+      "apps/desktop/src-tauri/src/store/process_release.rs",
+      "apps/desktop/src-tauri/src/store/restore.rs",
+      "apps/desktop/src-tauri/src/store/review.rs",
+      "apps/desktop/src-tauri/src/store/runs.rs",
+      "apps/desktop/src-tauri/src/store/terminals.rs",
+      "apps/desktop/src-tauri/src/store/tools.rs"
+    ],
+    "timeoutMs": 60000,
+    "environment": "offline current Rust changed-files structural duplicate scan threshold0.8; isolated metrics output, no Rust compilation, no Host/GUI/process action"
+  },
+  "inputs": {
+    "apps/desktop/src-tauri/src/host.rs": "dc8e6836eba375597a1c5ca15271425a30dba9dda5fada8ac0a1aebd61f7a089",
+    "apps/desktop/src-tauri/src/main.rs": "ce476428c47a1a6c5e91bca3333268be7bb26144b8f0111c909351ebc9900464",
+    "apps/desktop/src-tauri/src/review.rs": "16c6f65d93030fc2a41abfbcdd28701eff653ba3037bc3b81d8aa960c2835691",
+    "apps/desktop/src-tauri/src/run_manager.rs": "b1fc5fd31376b881875338c90199eb8b15e0eb2f1552aab4c6ca216b35ac43f7",
+    "apps/desktop/src-tauri/src/run_manager/recovery.rs": "495d03d3d2f9dfd52e102e245c96091cb66d0d3c4f28036c291f66e0c79d2222",
+    "apps/desktop/src-tauri/src/store.rs": "59a9d423178483708f725e079b2553e711131a4552ff9bf7f0cd54737360e82d",
+    "apps/desktop/src-tauri/src/store/events.rs": "4c10ea8f4b16a73d0ec96ef4550dbac2cdc1ac5b69092ded37ae284c7f306ad6",
+    "apps/desktop/src-tauri/src/store/process_release.rs": "fc4257e000ced293ad2796b749b8b5683fe3605745eb2afedf25c11efc9db97c",
+    "apps/desktop/src-tauri/src/store/recovery.rs": "2333f303026b783ef46e1fc7ea6ee0714dc06346c8ec56976a084bace417f5ca",
+    "apps/desktop/src-tauri/src/store/restore.rs": "0ab3d5d2607f7072a731cb8c2dec0f6b9bf52794f4fa871933f18b85a6834e71",
+    "apps/desktop/src-tauri/src/store/review.rs": "b84f74a16275238862a48f71448b633b33703d63ca682c0780e2233acc46e3b1",
+    "apps/desktop/src-tauri/src/store/runs.rs": "c80d2a90105b348e0f6bc74e74163da208979ef91d7d61d1b476d983e1e9fc46",
+    "apps/desktop/src-tauri/src/store/terminals.rs": "db4af757a443f9ef068cb99df0a91957801ae53d9c4ff5acd6796f3d84dc8b6f",
+    "apps/desktop/src-tauri/src/store/tools.rs": "2c6b1839cf79667e8e40155b07dfa354c6f4e4d858e0b36b57ba42860ab69090"
+  },
+  "inputsAfter": {
+    "apps/desktop/src-tauri/src/host.rs": "dc8e6836eba375597a1c5ca15271425a30dba9dda5fada8ac0a1aebd61f7a089",
+    "apps/desktop/src-tauri/src/main.rs": "ce476428c47a1a6c5e91bca3333268be7bb26144b8f0111c909351ebc9900464",
+    "apps/desktop/src-tauri/src/review.rs": "16c6f65d93030fc2a41abfbcdd28701eff653ba3037bc3b81d8aa960c2835691",
+    "apps/desktop/src-tauri/src/run_manager.rs": "b1fc5fd31376b881875338c90199eb8b15e0eb2f1552aab4c6ca216b35ac43f7",
+    "apps/desktop/src-tauri/src/run_manager/recovery.rs": "495d03d3d2f9dfd52e102e245c96091cb66d0d3c4f28036c291f66e0c79d2222",
+    "apps/desktop/src-tauri/src/store.rs": "59a9d423178483708f725e079b2553e711131a4552ff9bf7f0cd54737360e82d",
+    "apps/desktop/src-tauri/src/store/events.rs": "4c10ea8f4b16a73d0ec96ef4550dbac2cdc1ac5b69092ded37ae284c7f306ad6",
+    "apps/desktop/src-tauri/src/store/process_release.rs": "fc4257e000ced293ad2796b749b8b5683fe3605745eb2afedf25c11efc9db97c",
+    "apps/desktop/src-tauri/src/store/recovery.rs": "2333f303026b783ef46e1fc7ea6ee0714dc06346c8ec56976a084bace417f5ca",
+    "apps/desktop/src-tauri/src/store/restore.rs": "0ab3d5d2607f7072a731cb8c2dec0f6b9bf52794f4fa871933f18b85a6834e71",
+    "apps/desktop/src-tauri/src/store/review.rs": "b84f74a16275238862a48f71448b633b33703d63ca682c0780e2233acc46e3b1",
+    "apps/desktop/src-tauri/src/store/runs.rs": "c80d2a90105b348e0f6bc74e74163da208979ef91d7d61d1b476d983e1e9fc46",
+    "apps/desktop/src-tauri/src/store/terminals.rs": "db4af757a443f9ef068cb99df0a91957801ae53d9c4ff5acd6796f3d84dc8b6f",
+    "apps/desktop/src-tauri/src/store/tools.rs": "2c6b1839cf79667e8e40155b07dfa354c6f4e4d858e0b36b57ba42860ab69090"
+  },
+  "snapshotError": null,
+  "process": {
+    "exitCode": 0,
+    "signal": null,
+    "timedOut": false,
+    "error": null
+  },
+  "verdict": "PASS",
+  "tests": {},
+  "artifacts": {
+    "plan.json": "7de9f491a54cfb4080f04a6f318df48505d2a135e3f5787700cce79256dd9c00",
+    "stdout.txt": "607d4996913cba47ddd7d22611f519cfb653c1592513d6239efff0d379c5f1a5",
+    "stderr.txt": "0ff8a6dac4356fad97d4a3b7237241343ffbb1f99d59917e69e8fdf055b0cf18"
+  }
+}

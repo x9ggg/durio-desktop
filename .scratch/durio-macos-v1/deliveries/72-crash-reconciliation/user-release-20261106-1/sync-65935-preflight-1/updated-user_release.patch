@@ -1,0 +1,29 @@
+--- protected-85def/apps/desktop/src-tauri/src/run_manager/tests/recovery/user_release.rs
++++ current/apps/desktop/src-tauri/src/run_manager/tests/recovery/user_release.rs
+@@ -446,7 +446,11 @@
+ #[test]
+ fn a_confirmation_or_batch_result_transaction_failure_keeps_the_original_write_hold_and_can_be_retried()
+  {
+-    for target in ["process_recovery", "change_batch_result"] {
++    for (target, failure, expected) in [
++        ("process_recovery", "CREATE TRIGGER reject_release BEFORE UPDATE OF confirmed_at ON process_recovery BEGIN SELECT RAISE(FAIL, 'synthetic durable release failure'); END;", "synthetic durable release failure"),
++        ("change_batch_result", "CREATE TRIGGER reject_release BEFORE INSERT ON change_batch_result BEGIN SELECT RAISE(FAIL, 'synthetic durable release failure'); END;", "synthetic durable release failure"),
++        ("commit", "CREATE TABLE synthetic_commit_parent (id INTEGER PRIMARY KEY); CREATE TABLE synthetic_commit_child (parent_id INTEGER REFERENCES synthetic_commit_parent(id) DEFERRABLE INITIALLY DEFERRED); CREATE TRIGGER reject_release AFTER UPDATE OF confirmed_at ON process_recovery BEGIN INSERT INTO synthetic_commit_child VALUES (1); END;", "FOREIGN KEY constraint failed"),
++    ] {
+         let (data, project, exec) = (
+             tempfile::tempdir().unwrap(),
+             tempfile::tempdir().unwrap(),
+@@ -458,10 +462,10 @@
+         runtime.block_on(async {
+             let host = reopen(data.path(), exec.path()).await;
+             let item = ready_recovery(&host, "r").await;
+-            let operation = if target == "process_recovery" { "UPDATE OF confirmed_at" } else { "INSERT" };
+-            host.runs.store().unwrap().inject_failure_for_test(&format!("CREATE TRIGGER reject_release BEFORE {operation} ON {target} BEGIN SELECT RAISE(FAIL, 'synthetic durable release failure'); END;"));
++            host.runs.store().unwrap().inject_failure_for_test(failure);
+             let result = host.runs.confirm_process_release(&confirmation(&item));
+-            assert!(result.unwrap_err().contains("synthetic durable release failure"));
++            let error = result.unwrap_err();
++            assert!(error.contains(expected), "{target}: {error}");
+             assert!(still_held(&host, &root), "{target}: a failed transaction must retain the actual lease");
+             assert!(host.runs.process_recoveries("r").unwrap()[0].release.is_none());
+             {

@@ -1,0 +1,140 @@
+{
+  "compileArgv": [
+    "cargo",
+    "test",
+    "--offline",
+    "-p",
+    "durio-desktop-native72a",
+    "--no-run",
+    "--message-format=json"
+  ],
+  "cwd": "/Users/nineofour/.codex/worktrees/durio-p1-72-user-release/Durio-desktop/target/native72a-source-short-id-1",
+  "binary": "/Users/nineofour/.codex/worktrees/durio-p1-72-user-release/Durio-desktop/target/debug/deps/durio_desktop_native72a-24281964719c33fc",
+  "binarySha256": "acc40e8ea518c72640b546d93d5ea4bb710ed3fbbfed3db75502cc12ba06cdca",
+  "runs": [
+    {
+      "argv": [
+        "/Users/nineofour/.codex/worktrees/durio-p1-72-user-release/Durio-desktop/target/debug/deps/durio_desktop_native72a-24281964719c33fc",
+        "native72a_guard::tests::tauri_resolved_data_and_cache_must_both_match_the_allowlist_before_host_can_start",
+        "--exact",
+        "--color",
+        "never"
+      ],
+      "listArgv": [
+        "/Users/nineofour/.codex/worktrees/durio-p1-72-user-release/Durio-desktop/target/debug/deps/durio_desktop_native72a-24281964719c33fc",
+        "native72a_guard::tests::tauri_resolved_data_and_cache_must_both_match_the_allowlist_before_host_can_start",
+        "--exact",
+        "--list",
+        "--color",
+        "never"
+      ],
+      "observed": [
+        [
+          "native72a_guard::tests::tauri_resolved_data_and_cache_must_both_match_the_allowlist_before_host_can_start",
+          "ok"
+        ]
+      ],
+      "returncode": 0
+    },
+    {
+      "argv": [
+        "/Users/nineofour/.codex/worktrees/durio-p1-72-user-release/Durio-desktop/target/debug/deps/durio_desktop_native72a-24281964719c33fc",
+        "native72a_guard::tests::wrong_or_absent_marker_refuses_the_resolved_paths_before_host_can_start",
+        "--exact",
+        "--color",
+        "never"
+      ],
+      "listArgv": [
+        "/Users/nineofour/.codex/worktrees/durio-p1-72-user-release/Durio-desktop/target/debug/deps/durio_desktop_native72a-24281964719c33fc",
+        "native72a_guard::tests::wrong_or_absent_marker_refuses_the_resolved_paths_before_host_can_start",
+        "--exact",
+        "--list",
+        "--color",
+        "never"
+      ],
+      "observed": [
+        [
+          "native72a_guard::tests::wrong_or_absent_marker_refuses_the_resolved_paths_before_host_can_start",
+          "ok"
+        ]
+      ],
+      "returncode": 0
+    },
+    {
+      "argv": [
+        "/Users/nineofour/.codex/worktrees/durio-p1-72-user-release/Durio-desktop/target/debug/deps/durio_desktop_native72a-24281964719c33fc",
+        "native72a_guard::tests::symlinked_data_or_cache_cannot_escape_before_host_can_start",
+        "--exact",
+        "--color",
+        "never"
+      ],
+      "listArgv": [
+        "/Users/nineofour/.codex/worktrees/durio-p1-72-user-release/Durio-desktop/target/debug/deps/durio_desktop_native72a-24281964719c33fc",
+        "native72a_guard::tests::symlinked_data_or_cache_cannot_escape_before_host_can_start",
+        "--exact",
+        "--list",
+        "--color",
+        "never"
+      ],
+      "observed": [
+        [
+          "native72a_guard::tests::symlinked_data_or_cache_cannot_escape_before_host_can_start",
+          "ok"
+        ]
+      ],
+      "returncode": 0
+    },
+    {
+      "argv": [
+        "/Users/nineofour/.codex/worktrees/durio-p1-72-user-release/Durio-desktop/target/debug/deps/durio_desktop_native72a-24281964719c33fc",
+        "native72a_guard::tests::the_synthetic_account_home_cannot_be_missing_redirected_or_rebound",
+        "--exact",
+        "--color",
+        "never"
+      ],
+      "listArgv": [
+        "/Users/nineofour/.codex/worktrees/durio-p1-72-user-release/Durio-desktop/target/debug/deps/durio_desktop_native72a-24281964719c33fc",
+        "native72a_guard::tests::the_synthetic_account_home_cannot_be_missing_redirected_or_rebound",
+        "--exact",
+        "--list",
+        "--color",
+        "never"
+      ],
+      "observed": [
+        [
+          "native72a_guard::tests::the_synthetic_account_home_cannot_be_missing_redirected_or_rebound",
+          "ok"
+        ]
+      ],
+      "returncode": 0
+    },
+    {
+      "argv": [
+        "/Users/nineofour/.codex/worktrees/durio-p1-72-user-release/Durio-desktop/target/debug/deps/durio_desktop_native72a-24281964719c33fc",
+        "native72a_guard::tests::actual_control_socket_names_fit_short_home_but_long_and_multibyte_paths_are_refused",
+        "--exact",
+        "--color",
+        "never"
+      ],
+      "listArgv": [
+        "/Users/nineofour/.codex/worktrees/durio-p1-72-user-release/Durio-desktop/target/debug/deps/durio_desktop_native72a-24281964719c33fc",
+        "native72a_guard::tests::actual_control_socket_names_fit_short_home_but_long_and_multibyte_paths_are_refused",
+        "--exact",
+        "--list",
+        "--color",
+        "never"
+      ],
+      "observed": [
+        [
+          "native72a_guard::tests::actual_control_socket_names_fit_short_home_but_long_and_multibyte_paths_are_refused",
+          "ok"
+        ]
+      ],
+      "returncode": 0
+    }
+  ],
+  "guardSha256": "7316342d036cdfe0cac783192b9afbb02ea9a8140770eedfa31176bc80f29796",
+  "overlayLockSha256": "b33ed0766d0e4aff7de9685ed8d35a5a07787255b1367da6dd6a1637282c880a",
+  "originalCompiledInputsExact": 161,
+  "scope": "five synthetic guard tests only; no Host, GUI, app data, models or credentials"
+}

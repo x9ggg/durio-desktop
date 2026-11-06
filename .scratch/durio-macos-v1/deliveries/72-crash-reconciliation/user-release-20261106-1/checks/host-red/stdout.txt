@@ -1,0 +1,23 @@
+
+running 1 test
+test run_manager::tests::recovery::user_release::a_user_confirmation_releases_an_unidentified_leftover_without_rewriting_its_unknown_outcome ... FAILED
+
+failures:
+
+---- run_manager::tests::recovery::user_release::a_user_confirmation_releases_an_unidentified_leftover_without_rewriting_its_unknown_outcome stdout ----
+[durio] gateway status: Connected { gateway_instance_id: "01a1af97-e9bc-7346-a07c-ba462f54308f", pid: 65372, protocol_version: 11, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 65373 收束（Run 已结束，执行监督器已收束）：OnTerminate
+
+thread 'run_manager::tests::recovery::user_release::a_user_confirmation_releases_an_unidentified_leftover_without_rewriting_its_unknown_outcome' (504649679) panicked at apps/desktop/src-tauri/src/run_manager/tests/recovery/user_release.rs:22:9:
+assertion `left == right` failed: the host must expose the specific unidentified leftover for explicit confirmation
+  left: 0
+ right: 1
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    run_manager::tests::recovery::user_release::a_user_confirmation_releases_an_unidentified_leftover_without_rewriting_its_unknown_outcome
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 787 filtered out; finished in 2.84s
+

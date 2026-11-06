@@ -1,0 +1,44 @@
+TAP version 13
+# Subtest: a capturing batch has no baseline and an ended batch claims no process collection or lease release
+not ok 1 - a capturing batch has no baseline and an ended batch claims no process collection or lease release
+  ---
+  duration_ms: 3.57675
+  type: 'test'
+  location: '/Users/nineofour/.codex/worktrees/durio-p1-72-user-release/Durio-desktop/apps/desktop/src/runView.test.ts:785:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      [
+    +   'Change Batch #1 · 基线未建立，写入者已收束',
+    +   'Change Batch #1 · 写入者已收束，写入归属已释放'
+    -   'Change Batch #1 · 基线未建立，批次已结束',
+    -   'Change Batch #1 · 批次已结束'
+      ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: 'Change Batch #1 · 基线未建立，批次已结束'
+    1: 'Change Batch #1 · 批次已结束'
+  actual:
+    0: 'Change Batch #1 · 基线未建立，写入者已收束'
+    1: 'Change Batch #1 · 写入者已收束，写入归属已释放'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-72-user-release/Durio-desktop/apps/desktop/src/runView.test.ts:800:10)
+    Test.runInAsyncScope (node:async_hooks:226:14)
+    Test.run (node:internal/test_runner/test:1402:25)
+    Test.start (node:internal/test_runner/test:1262:17)
+    startSubtestAfterBootstrap (node:internal/test_runner/harness:387:17)
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 0
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 120.435125

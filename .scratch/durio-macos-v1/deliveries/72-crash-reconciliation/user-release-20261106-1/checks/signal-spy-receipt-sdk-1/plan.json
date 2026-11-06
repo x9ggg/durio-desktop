@@ -1,0 +1,29 @@
+{
+  "argv": [
+    "python3",
+    ".scratch/durio-macos-v1/deliveries/72-crash-reconciliation/user-release-20261106-1/scripts/signal-audit-exact.py",
+    "target/debug/deps/durio_desktop-da974237f05c85e7",
+    ".scratch/durio-macos-v1/deliveries/72-crash-reconciliation/user-release-20261106-1/checks/signal-spy-integrated-sdk-1"
+  ],
+  "parser": "cargo",
+  "phase": "green",
+  "inputs": [
+    "apps/desktop/src-tauri/src",
+    "crates",
+    "Cargo.toml",
+    "Cargo.lock",
+    ".scratch/durio-macos-v1/deliveries/72-crash-reconciliation/user-release-20261106-1/scripts/coverage.py",
+    ".scratch/durio-macos-v1/deliveries/72-crash-reconciliation/user-release-20261106-1/scripts/instrument-host-test.py",
+    "packages/gateway/src",
+    "packages/protocol/src/index.ts",
+    "scripts/fake-upstream",
+    ".scratch/durio-macos-v1/deliveries/72-crash-reconciliation/user-release-20261106-1/scripts/signal-audit-exact.py",
+    ".scratch/durio-macos-v1/deliveries/72-crash-reconciliation/user-release-20261106-1/scripts/signal-spy.c",
+    "target/debug/deps/durio_desktop-da974237f05c85e7"
+  ],
+  "expectedTests": [
+    "run_manager::tests::recovery::user_release::a_user_release_emits_no_signals_even_when_an_unrelated_pid_is_recorded_without_identity"
+  ],
+  "timeoutMs": 120000,
+  "environment": "待root单独spy窗口；既有热harness SHA6ff04907；完整名+--exact+--ignored前实际--list集合=单名，执行后实际集合也须=单名；4/0/2；先ownPID signal0阳性，再独立确认marker窗口；仅合成Host数据，无Rust编译/GUI/默认数据/模型。 已获root第二次spy窗口；xcrun实际选择SDK/clang与版本/SDKSettings留存，明确-isysroot；原缺header首失败保留；不改xcode-select、不安装。"
+}

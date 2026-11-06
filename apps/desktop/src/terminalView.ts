@@ -13,6 +13,7 @@ import type {
   ServiceView,
 } from '@durio/protocol';
 import { sourceText } from './approvalView.ts';
+import { userReleaseLine } from './recoveryReleaseView.ts';
 import type { Tone } from './runView.ts';
 
 export const RESTART_NOTE = '授权在此实例启动后扩大：它仍按启动时的边界运行，新授权待重启生效';
@@ -59,6 +60,8 @@ function endedStop(instance: TerminalInstanceView): string {
 }
 
 function unsettled(instance: TerminalInstanceView): string {
+  const released = userReleaseLine(instance.userRelease);
+  if (released) return released;
   const collection = instance.collection;
   return collection?.state === 'pending' ? `进程组收束未确认（${collection.detail}）：仍占用这个终端，不能重启` : '';
 }
@@ -116,7 +119,9 @@ export function jobStatus(view: TerminalView): JobStatus | undefined {
   if (owner.kind !== 'job') return undefined;
   const collected = view.instance.collection?.state === 'collected';
   const port = view.service ? `端口 ${view.service.port}、` : '';
-  const held = collected ? '已收束，占用已释放' : `占用：${port}Workspace 写入归属（进程组收束确认后释放）`;
+  const held =
+    userReleaseLine(view.instance.userRelease) ??
+    (collected ? '已收束，占用已释放' : `占用：${port}Workspace 写入归属（进程组收束确认后释放）`);
   const grant = owner.access.map((a) => `${JOB_ACTION[a.action]} ${a.path}（${sourceText(a.source)}）`).join('；');
   return {
     label: `后台作业 ${owner.jobId}`,

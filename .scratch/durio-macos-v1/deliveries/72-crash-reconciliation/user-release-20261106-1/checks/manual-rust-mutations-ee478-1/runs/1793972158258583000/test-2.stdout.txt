@@ -1,0 +1,19 @@
+
+running 1 test
+test store::process_release::tests::the_store_transaction_rechecks_run_and_target_and_rolls_back_a_capture_failure ... FAILED
+
+failures:
+
+---- store::process_release::tests::the_store_transaction_rechecks_run_and_target_and_rolls_back_a_capture_failure stdout ----
+
+thread 'store::process_release::tests::the_store_transaction_rechecks_run_and_target_and_rolls_back_a_capture_failure' (558210876) panicked at apps/desktop/src-tauri/src/store/process_release/tests.rs:54:9:
+assertion failed: fx.store.confirm_process_release(&wrong,
+            |_| Ok(Capture::default())).unwrap_err().contains("原 Run")
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    store::process_release::tests::the_store_transaction_rechecks_run_and_target_and_rolls_back_a_capture_failure
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 810 filtered out; finished in 0.07s
+

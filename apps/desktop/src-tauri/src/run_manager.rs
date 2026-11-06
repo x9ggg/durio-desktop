@@ -258,6 +258,11 @@ pub struct RunManager {
     runtime: tokio::runtime::Handle,
     /// 收束未确认、又没有可核对进程组（身份不明）的命令持有的写入归属：一直保持（票 59）。
     unsettled: Mutex<Vec<WriteSlot>>,
+    /// 原宿主遗留且身份不足的 writer，按具体对象保留占用；只有可靠的用户裁定能逐项移除。
+    recovered_holds: Mutex<HashMap<crate::store::Holder, Vec<WriteSlot>>>,
+    /// 确定性交错：用户裁定事务已提交、内存 lease 尚未释放。仅供崩溃/并发验证。
+    #[cfg(test)]
+    release_committed: std::sync::OnceLock<Box<dyn Fn() + Send + Sync>>,
     #[cfg(test)]
     tamper_relay_token: std::sync::atomic::AtomicBool,
     /// 测试接缝：唯一派发点核对生命周期之后、命令入队之前调用（此时持有派发锁）。
@@ -647,6 +652,8 @@ struct Effective {
 
 impl RunManager {
     pub async fn start(deps: RunDeps) -> std::io::Result<Arc<Self>> {
+        // 必要恢复记录没有可靠提交时，不开放一个没有恢复写入占用的执行管理器。
+        let left = recovery::last_records(&deps.store)?;
         let (relay_tx, relay_events) = mpsc::unbounded_channel();
         let gate = Arc::new(DispatchGate::default());
         let secrets = KnownSecrets::default();
@@ -663,19 +670,6 @@ impl RunManager {
             retry: deps.retry,
         })
         .await?;
-        // 重开后先恢复记录（票 72）：上次的 Run、命令与终端实例按已记下的事实结束（停止意图先落实，结局未知的保持
-        // 未知）；仍待批的审批过时，不转成批准（票 08、票 10）；仍在进行的模型调用记为未记录（票 71）；仍未结束的
-        // 暂停随原执行结束（票 58）。遗留进程在宿主建好后核对（[`Self::recover`]）。
-        let left = CoreStore::lock(&deps.store).and_then(|mut s| {
-            let mut reconcile = || -> rusqlite::Result<crate::store::Leftovers> {
-                let left = s.reconcile_last_run(crate::terminal::RESTARTED)?;
-                s.stale_pending_approvals(RESTARTED)?;
-                s.abandon_attempts_left_by_last_run()?;
-                s.end_pauses_left_by_last_run()?;
-                Ok(left)
-            };
-            reconcile().map_err(|e| e.to_string())
-        });
         let status = deps.gateway.status();
         let manager = Arc::new(Self {
             store: deps.store,
@@ -696,6 +690,9 @@ impl RunManager {
             notify: Arc::from(deps.notify),
             runtime: tokio::runtime::Handle::current(),
             unsettled: Mutex::default(),
+            recovered_holds: Mutex::default(),
+            #[cfg(test)]
+            release_committed: Default::default(),
             #[cfg(test)]
             tamper_relay_token: Default::default(),
             #[cfg(test)]
@@ -709,10 +706,7 @@ impl RunManager {
             #[cfg(test)]
             baseline_after_read: Default::default(),
         });
-        match left {
-            Ok(left) => manager.recover(left),
-            Err(e) => eprintln!("[durio] 没能核对上次退出时留下的 Run、命令、审批与暂停：{e}"),
-        }
+        manager.recover(left);
         tokio::spawn(
             manager
                 .clone()

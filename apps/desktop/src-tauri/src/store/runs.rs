@@ -377,7 +377,8 @@ const SUMMARY_SELECT: &str =
     (SELECT count(*) FROM run e WHERE e.task_id = r.task_id AND e.rowid <= r.rowid),
     p.id, p.requested_at, p.paused_at, r.stop_requested_at, r.stop_reason,
     (SELECT count(*) FROM tool_call c WHERE c.run_id = r.id
-        AND json_extract(c.collection, '$.state') = 'pending'), r.reconciled_at
+        AND json_extract(c.collection, '$.state') = 'pending'
+        AND NOT EXISTS (SELECT 1 FROM recovery_process_release x WHERE x.kind = 'toolCall' AND x.holder_id = c.id)), r.reconciled_at
     FROM run r JOIN turn t ON t.id = r.turn_id
     LEFT JOIN run_pause p ON p.run_id = r.id AND p.ended_at IS NULL";
 

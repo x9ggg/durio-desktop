@@ -1,0 +1,20 @@
+{
+  "argv": [
+    "python3",
+    ".scratch/durio-macos-v1/deliveries/72-crash-reconciliation/user-release-20261106-1/scripts/manual-rust-mutations.py"
+  ],
+  "parser": "command",
+  "phase": "check",
+  "inputs": [
+    "apps/desktop/src-tauri/src",
+    "crates",
+    "Cargo.toml",
+    "Cargo.lock",
+    "packages/gateway/src",
+    "scripts/fake-upstream",
+    ".scratch/durio-macos-v1/deliveries/72-crash-reconciliation/user-release-20261106-1/scripts/manual-rust-mutations.py",
+    ".scratch/durio-macos-v1/deliveries/72-crash-reconciliation/user-release-20261106-1/scripts/rust-mutation-exact.py"
+  ],
+  "timeoutMs": 900000,
+  "environment": "root exclusive Rust window after native complete; five safe single-point behavior mutants in regular source copies, synthetic account metadata only; each baseline/mutant/restored uses actual full-name --list then --exact and actual-set equality; ordinary deps reuse 4/0/2; all raw/compare and APFS harness copies preserved, no real model/default data/GUI"
+}

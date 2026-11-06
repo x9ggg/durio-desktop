@@ -1,0 +1,27 @@
+DUPLICATE score=1.00
+  apps/desktop/src-tauri/src/main.rs:246-249
+  apps/desktop/src-tauri/src/main.rs:271-274
+
+DUPLICATE score=1.00
+  apps/desktop/src-tauri/src/store/events.rs:115-121
+  apps/desktop/src-tauri/src/store/runs.rs:160-166
+
+DUPLICATE score=1.00
+  apps/desktop/src-tauri/src/store/process_release.rs:50-56
+  apps/desktop/src-tauri/src/store/review.rs:65-73
+
+DUPLICATE score=1.00
+  apps/desktop/src-tauri/src/store/restore.rs:41-46
+  apps/desktop/src-tauri/src/store/restore.rs:49-57
+
+DUPLICATE score=1.00
+  apps/desktop/src-tauri/src/store/terminals.rs:207-218
+  apps/desktop/src-tauri/src/store/tools.rs:193-204
+
+DUPLICATE score=0.93
+  apps/desktop/src-tauri/src/store/terminals.rs:129-136
+  apps/desktop/src-tauri/src/store/tools.rs:152-163
+
+DUPLICATE score=0.84
+  apps/desktop/src-tauri/src/store/restore.rs:233-238
+  apps/desktop/src-tauri/src/store/restore.rs:241-246

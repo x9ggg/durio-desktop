@@ -1,0 +1,18 @@
+{
+  "apps/desktop/src-tauri/src/run_manager.rs": {
+    "sha256": "4913c325fa52fb36ce4f73795e3942912ba3842b686a1e0d93a9ace12d226efb",
+    "snapshot": "apps__desktop__src-tauri__src__run_manager.rs.snapshot"
+  },
+  "apps/desktop/src-tauri/src/run_manager/recovery.rs": {
+    "sha256": "1d78ba8ee0fd62ccbcc4eb47e07b3d73c808fd899ac6798de8a245cf6b76adfd",
+    "snapshot": "apps__desktop__src-tauri__src__run_manager__recovery.rs.snapshot"
+  },
+  "apps/desktop/src-tauri/src/host.rs": {
+    "sha256": "f2185c514ef1b68fe3c5a1829d8f277ba0d5d90bfb4e5a619bcaa710970bf225",
+    "snapshot": "apps__desktop__src-tauri__src__host.rs.snapshot"
+  },
+  "apps/desktop/src-tauri/src/run_manager/tests/recovery/user_release.rs": {
+    "sha256": "5749e1dac9d307dc57a57a437ece767131e2d5920484f29658524d72282dd997",
+    "snapshot": "apps__desktop__src-tauri__src__run_manager__tests__recovery__user_release.rs.snapshot"
+  }
+}

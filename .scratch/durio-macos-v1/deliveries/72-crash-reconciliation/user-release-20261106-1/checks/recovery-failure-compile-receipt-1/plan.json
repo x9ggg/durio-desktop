@@ -1,0 +1,20 @@
+{
+  "argv": [
+    "python3",
+    ".scratch/durio-macos-v1/deliveries/72-crash-reconciliation/user-release-20261106-1/scripts/coverage.py",
+    ".scratch/durio-macos-v1/deliveries/72-crash-reconciliation/user-release-20261106-1/checks/recovery-failure-compile-1",
+    "--compile-only"
+  ],
+  "parser": "command",
+  "phase": "check",
+  "inputs": [
+    "apps/desktop/src-tauri/src",
+    "crates",
+    "Cargo.toml",
+    "Cargo.lock",
+    ".scratch/durio-macos-v1/deliveries/72-crash-reconciliation/user-release-20261106-1/scripts/coverage.py",
+    ".scratch/durio-macos-v1/deliveries/72-crash-reconciliation/user-release-20261106-1/scripts/instrument-host-test.py"
+  ],
+  "timeoutMs": 180000,
+  "environment": "root批准短Rust窗口；仅host-only实际测试harness编译以取新精确RED；普通依赖复用；4/0/2；无GUI/默认数据/模型"
+}

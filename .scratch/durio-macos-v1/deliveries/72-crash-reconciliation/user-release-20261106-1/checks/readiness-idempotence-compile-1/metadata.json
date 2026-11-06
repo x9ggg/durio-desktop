@@ -1,0 +1,16 @@
+{
+  "compile": [
+    "cargo",
+    "test",
+    "-p",
+    "durio-desktop",
+    "--bin",
+    "durio-desktop",
+    "--no-run",
+    "--message-format=json"
+  ],
+  "executable": "/Users/nineofour/.codex/worktrees/durio-p1-72-user-release/Durio-desktop/target/debug/deps/durio_desktop-da974237f05c85e7",
+  "executableSha256": "f4a29903664e6c5aac14b9cbaf4225593831230653da3bb2db054c4b34f329d9",
+  "wrapperSha256": "f692380ce0a1bcb67c103c1c3490f4d7ec74542ee14634a670ef25de5db2e827",
+  "purpose": "host-only compile for an exact RED; no test has run and no coverage is claimed"
+}

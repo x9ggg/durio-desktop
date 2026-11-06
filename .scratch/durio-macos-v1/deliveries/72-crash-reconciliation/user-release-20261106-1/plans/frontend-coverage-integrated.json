@@ -1,0 +1,17 @@
+{
+  "argv": [
+    "apps/desktop/sidecars/node/bin/node",
+    "-e",
+    "process.chdir('apps/desktop');const r=require('node:child_process').spawnSync('npx',['--offline','--yes','c8','--reporter=lcov','--reports-dir',\"/Users/nineofour/.codex/worktrees/durio-p1-72-user-release/Durio-desktop/.scratch/durio-macos-v1/deliveries/72-crash-reconciliation/user-release-20261106-1/metrics-integrated-ui-1/target/coverage/typescript/apps__desktop\",'npm','test'],{stdio:'inherit'});if(r.error)throw r.error;process.exit(r.status??1)"
+  ],
+  "parser": "command",
+  "phase": "check",
+  "inputs": [
+    "apps/desktop/src",
+    "apps/desktop/package.json",
+    "pnpm-lock.yaml",
+    "packages/protocol/src/index.ts"
+  ],
+  "timeoutMs": 120000,
+  "environment": "macOS arm64；85def同步/当前中文提示/当前生成协议的全前端c8；明确app cwd，npx离线缓存；新metrics目录；无Rust/Host/端口/GUI/模型。"
+}

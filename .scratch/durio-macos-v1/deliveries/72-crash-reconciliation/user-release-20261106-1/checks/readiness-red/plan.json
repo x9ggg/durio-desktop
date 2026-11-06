@@ -1,0 +1,26 @@
+{
+  "argv": [
+    "env",
+    "RUST_TEST_THREADS=4",
+    "LLVM_PROFILE_FILE=/Users/nineofour/.codex/worktrees/durio-p1-72-user-release/Durio-desktop/.scratch/durio-macos-v1/deliveries/72-crash-reconciliation/user-release-20261106-1/checks/readiness-idempotence-red-profiles/%p-%m.profraw",
+    "/Users/nineofour/.codex/worktrees/durio-p1-72-user-release/Durio-desktop/target/debug/deps/durio_desktop-da974237f05c85e7",
+    "run_manager::tests::recovery::user_release::confirmation_is_unavailable_until_its_real_lease_is_acquired_and_an_event_announces_readiness",
+    "--exact",
+    "--color",
+    "never"
+  ],
+  "parser": "cargo",
+  "phase": "red",
+  "inputs": [
+    "apps/desktop/src-tauri/src",
+    "crates",
+    "Cargo.toml",
+    "Cargo.lock",
+    "target/debug/deps/durio_desktop-da974237f05c85e7"
+  ],
+  "expectedTests": [
+    "run_manager::tests::recovery::user_release::confirmation_is_unavailable_until_its_real_lease_is_acquired_and_an_event_announces_readiness"
+  ],
+  "timeoutMs": 120000,
+  "environment": "root批准精确RED；同host-only热二进制；两Run真实FIFO写锁与已有结果v3 Blob故障；产品尚未修复；仅新合成数据，无GUI/真实模型/默认区"
+}

@@ -1,0 +1,22 @@
+{
+  "binaryAndStubSources": {
+    "target/debug/deps/durio_desktop-259892bbead69c5d": {
+      "sha256": "66ccaf6841b2c487148c35e8a10f51b6fa5d23a7a6bdc8762cb4e59fad2439fa",
+      "bytes": 67893792
+    },
+    "apps/desktop/src-tauri/src/run_manager/recovery.rs": {
+      "sha256": "1bb85ad4c197784caf35e1891dbe36ac1c6c286392adb21998599e58de527cf6",
+      "bytes": 6683,
+      "matchesRedReceipt": true
+    },
+    "apps/desktop/src-tauri/src/run_manager/tests/recovery/user_release.rs": {
+      "sha256": "030d487ee3081fc6af93387a067d2855a55c0eda9b54e462d2c3ace6de737163",
+      "bytes": 2354,
+      "matchesRedReceipt": true
+    }
+  },
+  "redReceipt": "../host-red/receipt.json",
+  "expectedTest": "run_manager::tests::recovery::user_release::a_user_confirmation_releases_an_unidentified_leftover_without_rewriting_its_unknown_outcome",
+  "finding": "0 candidates versus expected1 while process_recoveries returns empty and confirm_process_release rejects; no registration/release implementation existed",
+  "timing": "binary built in accidental root run, stub sources unchanged through this valid direct-binary RED; store implementation began only after TEST_FAILED receipt"
+}

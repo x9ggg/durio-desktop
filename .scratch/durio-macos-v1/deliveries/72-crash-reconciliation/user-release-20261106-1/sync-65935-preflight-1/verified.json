@@ -1,0 +1,15 @@
+{
+  "head": "65935cf00aea828eb946e307f59759d091f88335",
+  "branch": "codex/p1-72-user-release-integrated",
+  "protectedFilesEachExact": 365,
+  "originalDeliveryFilesStillExact": 200,
+  "originalBranchUnchanged": true,
+  "stagedPathsAndBlobUnchanged": true,
+  "unmergedPaths": [],
+  "M1Through35EachRawExact": true,
+  "M36OriginalRawExact": true,
+  "productChangeFromIncoming": [
+    "crates/platform/src/group.rs"
+  ],
+  "productExecution": "none; no Rust/Host/database/GUI started"
+}

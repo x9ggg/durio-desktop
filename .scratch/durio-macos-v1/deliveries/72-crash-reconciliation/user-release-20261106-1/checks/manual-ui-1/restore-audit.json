@@ -1,0 +1,16 @@
+{
+  "sourceSha256": "e0a8f186342995bf4b4738a54e15832f9945669253a4beb8e7a7dc36eafc6ac6",
+  "restoredSha256": "e0a8f186342995bf4b4738a54e15832f9945669253a4beb8e7a7dc36eafc6ac6",
+  "reports": [
+    {
+      "mutation": "unchecked-stop",
+      "report": "/Users/nineofour/.codex/worktrees/durio-p1-72-user-release/Durio-desktop/.scratch/durio-macos-v1/deliveries/72-crash-reconciliation/user-release-20261106-1/checks/manual-ui-1/unchecked-stop.comparison.json",
+      "verdict": "KILLED"
+    },
+    {
+      "mutation": "historical-release",
+      "report": "/Users/nineofour/.codex/worktrees/durio-p1-72-user-release/Durio-desktop/.scratch/durio-macos-v1/deliveries/72-crash-reconciliation/user-release-20261106-1/checks/manual-ui-1/historical-release.comparison.json",
+      "verdict": "KILLED"
+    }
+  ]
+}

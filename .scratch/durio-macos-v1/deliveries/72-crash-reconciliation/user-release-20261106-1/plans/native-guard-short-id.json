@@ -1,0 +1,28 @@
+{
+  "argv": [
+    "python3",
+    ".scratch/durio-macos-v1/deliveries/72-crash-reconciliation/user-release-20261106-1/scripts/native-guard-short-id.py",
+    ".scratch/durio-macos-v1/deliveries/72-crash-reconciliation/user-release-20261106-1/checks/native-guard-short-id-1"
+  ],
+  "parser": "cargo",
+  "phase": "green",
+  "inputs": [
+    "apps/desktop/src-tauri/src",
+    "crates",
+    "Cargo.toml",
+    "Cargo.lock",
+    ".scratch/durio-macos-v1/deliveries/72-crash-reconciliation/user-release-20261106-1/scripts/native-guard-short-id.py",
+    ".scratch/durio-macos-v1/deliveries/72-crash-reconciliation/user-release-20261106-1/native-plan-short-id-1/native72a_guard.rs.txt",
+    ".scratch/durio-macos-v1/deliveries/72-crash-reconciliation/user-release-20261106-1/native-plan-short-id-1/source-binding.json",
+    ".scratch/durio-macos-v1/deliveries/72-crash-reconciliation/user-release-20261106-1/native-plan-short-id-1/test-shell.patch"
+  ],
+  "expectedTests": [
+    "native72a_guard::tests::tauri_resolved_data_and_cache_must_both_match_the_allowlist_before_host_can_start",
+    "native72a_guard::tests::wrong_or_absent_marker_refuses_the_resolved_paths_before_host_can_start",
+    "native72a_guard::tests::symlinked_data_or_cache_cannot_escape_before_host_can_start",
+    "native72a_guard::tests::the_synthetic_account_home_cannot_be_missing_redirected_or_rebound",
+    "native72a_guard::tests::actual_control_socket_names_fit_short_home_but_long_and_multibyte_paths_are_refused"
+  ],
+  "timeoutMs": 240000,
+  "environment": "root exclusive necessary short-identifier rebuild window; guard lexical allowlist then actual derived Hub/Gateway socket UTF-8 <104 before Host; five full-name actual --list then --exact; 4/0/2 ordinary deps reuse, synthetic fixtures only, no Host/GUI/default or real-home data."
+}

@@ -33,7 +33,7 @@ use crate::store::{BaselineObject, CoreStore, RestoredWrite, ReviewBatch, Writte
 /// Inline Diff 按文本比较的上限；更大的文件只比较版本。
 const DIFF_BYTES: usize = 5 * 1024 * 1024;
 
-/// 写入者收束后、释放写入归属前：捕获批次结果并记下。批次已有结果时不改写。
+/// 写入者收束后、释放写入归属前：捕获批次结果并记下。已有持久结果时成功返回，不重新捕获/插入；未决门禁优先。
 pub fn record_result(
     store: &Mutex<CoreStore>,
     blobs: &BlobStore,
@@ -41,11 +41,8 @@ pub fn record_result(
     root: &Path,
     secrets: &Redactor,
 ) -> Result<(), String> {
-    if CoreStore::lock(store)?
-        .batch_has_unsettled_writers(batch_id)
-        .map_err(|e| format!("没能核对批次写入者的收束状态：{e}"))?
-    {
-        return Err("写入者收束尚未确认，批次结果继续等待核对".into());
+    if !result_needed(store, batch_id)? {
+        return Ok(());
     }
     let captured = baseline::capture(root, secrets, blobs, &|_| {})
         .map_err(|e| format!("批次结果内容保存失败：{e}"))?;
@@ -53,6 +50,20 @@ pub fn record_result(
         .record_batch_result(batch_id, &root.to_string_lossy(), &captured)
         .map(drop)
         .map_err(|e| format!("批次结果没能记下：{e}"))
+}
+
+fn result_needed(store: &Mutex<CoreStore>, batch_id: &str) -> Result<bool, String> {
+    let store = CoreStore::lock(store)?;
+    if store
+        .batch_has_unsettled_writers(batch_id)
+        .map_err(|e| format!("没能核对批次写入者的收束状态：{e}"))?
+    {
+        return Err("写入者收束尚未确认，批次结果继续等待核对".into());
+    }
+    Ok(store
+        .review_batch(batch_id)
+        .map_err(unread)?
+        .is_none_or(|batch| batch.result.is_none()))
 }
 
 /// 审阅的宿主入口。

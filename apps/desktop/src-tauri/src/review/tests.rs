@@ -816,10 +816,14 @@ async fn a_batch_keeps_its_first_result() {
     fx.settle(&batch);
     let first = fx.reviews()[0].result.clone();
     fx.write("edit.txt", "v3\n");
+    fx.blobs.fail_puts_containing_for_test("v3");
 
     let again = record_result(&fx.store, &fx.blobs, &batch, &fx.ws, &Redactor::default());
 
-    assert!(again.is_err(), "{again:?}");
+    assert!(
+        again.is_ok(),
+        "an already committed result must not be captured or inserted again: {again:?}"
+    );
     assert_eq!(fx.reviews()[0].result, first);
     assert_eq!(fx.file("edit.txt").result, Some(file_version("v2\n")));
 }

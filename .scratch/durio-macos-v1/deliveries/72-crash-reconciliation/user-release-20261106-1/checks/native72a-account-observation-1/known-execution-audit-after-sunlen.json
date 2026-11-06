@@ -1,0 +1,7 @@
+{
+  "knownAppPid": 89832,
+  "exactKnownAppAndGatewayArgvMatches": [],
+  "candidateCount": 0,
+  "signalsSent": 0,
+  "scope": "read-only exact known launch paths, not global cwd/process ownership scan"
+}
