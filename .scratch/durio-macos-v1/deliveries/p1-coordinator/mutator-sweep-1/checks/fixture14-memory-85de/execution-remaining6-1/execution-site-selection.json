@@ -1,0 +1,286 @@
+[
+  {
+    "ticket": "61",
+    "file": "apps/desktop/src-tauri/src/run_manager/files.rs",
+    "form": "take_step",
+    "namespace": "durio_desktop::run_manager::files::ToolLife",
+    "old_attribution_line_1d17": 56,
+    "line_1122": 56,
+    "line_fb985": 56,
+    "old_attribution_site_ordinal": 4,
+    "same_description_occurrence": 1,
+    "mutation": "+ -> -",
+    "original_token": "+",
+    "replacement_token": "-",
+    "function_body_sha256": "f4282dee93da496ff8a115795f5220518c97110bcda6ebb728fea971264f1707",
+    "function_body_unchanged": true,
+    "static_site_confirmed": true,
+    "previous_status": "NOT_VALIDLY_MEASURED",
+    "legacy_invalid": null,
+    "safety_bucket": "PURE_DIRECT_FIXTURE_NEEDED",
+    "runtime_baseline_run": false,
+    "mutant_run": false,
+    "id": "m05-files-56",
+    "candidate_line": 56,
+    "worker_line": 56,
+    "candidate_function_lines": [
+      52,
+      64
+    ],
+    "candidate_file_sha256": "14e602cb377ee94159cb57bd709f48849683a3c66d52dbf415147c2eb338dfb9",
+    "fixture_file_sha256": "befcbfe4e6a87fcccb281ed149ce8979edaa18a1a7b0da446939616b2730dbaf",
+    "source_token_byte_range": [
+      2691,
+      2692
+    ],
+    "worker_token_byte_range": [
+      2691,
+      2692
+    ],
+    "scope": "accepted",
+    "test": "run_manager::files::sweep_memory_files::accepted_steps_keep_their_number_kind_and_completion_boundary",
+    "failureContains": [
+      "finished file call accepts its next read step"
+    ],
+    "mutant_diff_sha256": "b556e412c3893d226991ccb3e910594877285e3c3ec2885ae2ec6d108d0cf8b5",
+    "candidate_and_fixture_function_bytes_unchanged": true,
+    "baseline_run": false
+  },
+  {
+    "ticket": "61",
+    "file": "apps/desktop/src-tauri/src/run_manager/files.rs",
+    "form": "take_step",
+    "namespace": "durio_desktop::run_manager::files::ToolLife",
+    "old_attribution_line_1d17": 56,
+    "line_1122": 56,
+    "line_fb985": 56,
+    "old_attribution_site_ordinal": 5,
+    "same_description_occurrence": 1,
+    "mutation": "1 -> 0",
+    "original_token": "1",
+    "replacement_token": "0",
+    "function_body_sha256": "f4282dee93da496ff8a115795f5220518c97110bcda6ebb728fea971264f1707",
+    "function_body_unchanged": true,
+    "static_site_confirmed": true,
+    "previous_status": "NOT_VALIDLY_MEASURED",
+    "legacy_invalid": null,
+    "safety_bucket": "PURE_DIRECT_FIXTURE_NEEDED",
+    "runtime_baseline_run": false,
+    "mutant_run": false,
+    "id": "m06-files-56",
+    "candidate_line": 56,
+    "worker_line": 56,
+    "candidate_function_lines": [
+      52,
+      64
+    ],
+    "candidate_file_sha256": "14e602cb377ee94159cb57bd709f48849683a3c66d52dbf415147c2eb338dfb9",
+    "fixture_file_sha256": "befcbfe4e6a87fcccb281ed149ce8979edaa18a1a7b0da446939616b2730dbaf",
+    "source_token_byte_range": [
+      2693,
+      2694
+    ],
+    "worker_token_byte_range": [
+      2693,
+      2694
+    ],
+    "scope": "accepted",
+    "test": "run_manager::files::sweep_memory_files::accepted_steps_keep_their_number_kind_and_completion_boundary",
+    "failureContains": [
+      "finished file call accepts its next read step"
+    ],
+    "mutant_diff_sha256": "ac1c3901ddef1215f4ae65aa55b631dc956624bff3ae16716c87b63d31fbd926",
+    "candidate_and_fixture_function_bytes_unchanged": true,
+    "baseline_run": false
+  },
+  {
+    "ticket": "61",
+    "file": "apps/desktop/src-tauri/src/run_manager/files.rs",
+    "form": "take_step",
+    "namespace": "durio_desktop::run_manager::files::ToolLife",
+    "old_attribution_line_1d17": 57,
+    "line_1122": 57,
+    "line_fb985": 57,
+    "old_attribution_site_ordinal": 6,
+    "same_description_occurrence": 1,
+    "mutation": "false -> true",
+    "original_token": "false",
+    "replacement_token": "true",
+    "function_body_sha256": "f4282dee93da496ff8a115795f5220518c97110bcda6ebb728fea971264f1707",
+    "function_body_unchanged": true,
+    "static_site_confirmed": true,
+    "previous_status": "NOT_VALIDLY_MEASURED",
+    "legacy_invalid": null,
+    "safety_bucket": "PURE_DIRECT_FIXTURE_NEEDED",
+    "runtime_baseline_run": false,
+    "mutant_run": false,
+    "id": "m07-files-57",
+    "candidate_line": 57,
+    "worker_line": 57,
+    "candidate_function_lines": [
+      52,
+      64
+    ],
+    "candidate_file_sha256": "14e602cb377ee94159cb57bd709f48849683a3c66d52dbf415147c2eb338dfb9",
+    "fixture_file_sha256": "befcbfe4e6a87fcccb281ed149ce8979edaa18a1a7b0da446939616b2730dbaf",
+    "source_token_byte_range": [
+      2716,
+      2721
+    ],
+    "worker_token_byte_range": [
+      2716,
+      2721
+    ],
+    "scope": "accepted",
+    "test": "run_manager::files::sweep_memory_files::accepted_steps_keep_their_number_kind_and_completion_boundary",
+    "failureContains": [
+      "a second step cannot overtake the current one"
+    ],
+    "mutant_diff_sha256": "23ee51e11ace0b2d721dee0b87d352cb75aeff4af3e860ddbcca2b252b28bc15",
+    "candidate_and_fixture_function_bytes_unchanged": true,
+    "baseline_run": false,
+    "prepared_scope": "refused",
+    "scope_change_reason": "root authorized accepted baseline for m05-m09; existing accepted test asserts an in-flight step cannot be overtaken; no fixture change"
+  },
+  {
+    "ticket": "61",
+    "file": "apps/desktop/src-tauri/src/run_manager/files.rs",
+    "form": "take_step",
+    "namespace": "durio_desktop::run_manager::files::ToolLife",
+    "old_attribution_line_1d17": 62,
+    "line_1122": 62,
+    "line_fb985": 62,
+    "old_attribution_site_ordinal": 7,
+    "same_description_occurrence": 1,
+    "mutation": "true -> false",
+    "original_token": "true",
+    "replacement_token": "false",
+    "function_body_sha256": "f4282dee93da496ff8a115795f5220518c97110bcda6ebb728fea971264f1707",
+    "function_body_unchanged": true,
+    "static_site_confirmed": true,
+    "previous_status": "NOT_VALIDLY_MEASURED",
+    "legacy_invalid": null,
+    "safety_bucket": "PURE_DIRECT_FIXTURE_NEEDED",
+    "runtime_baseline_run": false,
+    "mutant_run": false,
+    "id": "m08-files-62",
+    "candidate_line": 62,
+    "worker_line": 62,
+    "candidate_function_lines": [
+      52,
+      64
+    ],
+    "candidate_file_sha256": "14e602cb377ee94159cb57bd709f48849683a3c66d52dbf415147c2eb338dfb9",
+    "fixture_file_sha256": "befcbfe4e6a87fcccb281ed149ce8979edaa18a1a7b0da446939616b2730dbaf",
+    "source_token_byte_range": [
+      2879,
+      2883
+    ],
+    "worker_token_byte_range": [
+      2879,
+      2883
+    ],
+    "scope": "accepted",
+    "test": "run_manager::files::sweep_memory_files::accepted_steps_keep_their_number_kind_and_completion_boundary",
+    "failureContains": [
+      "accepted read keeps its number kind and in-step state"
+    ],
+    "mutant_diff_sha256": "9a21e21906cabb75bf7d19394c9b0109b2deaa2f8e2e0e55ff8dff8b5c9a1f8a",
+    "candidate_and_fixture_function_bytes_unchanged": true,
+    "baseline_run": false
+  },
+  {
+    "ticket": "61",
+    "file": "apps/desktop/src-tauri/src/run_manager/files.rs",
+    "form": "take_step",
+    "namespace": "durio_desktop::run_manager::files::ToolLife",
+    "old_attribution_line_1d17": 63,
+    "line_1122": 63,
+    "line_fb985": 63,
+    "old_attribution_site_ordinal": 8,
+    "same_description_occurrence": 1,
+    "mutation": "true -> false",
+    "original_token": "true",
+    "replacement_token": "false",
+    "function_body_sha256": "f4282dee93da496ff8a115795f5220518c97110bcda6ebb728fea971264f1707",
+    "function_body_unchanged": true,
+    "static_site_confirmed": true,
+    "previous_status": "NOT_VALIDLY_MEASURED",
+    "legacy_invalid": null,
+    "safety_bucket": "PURE_DIRECT_FIXTURE_NEEDED",
+    "runtime_baseline_run": false,
+    "mutant_run": false,
+    "id": "m09-files-63",
+    "candidate_line": 63,
+    "worker_line": 63,
+    "candidate_function_lines": [
+      52,
+      64
+    ],
+    "candidate_file_sha256": "14e602cb377ee94159cb57bd709f48849683a3c66d52dbf415147c2eb338dfb9",
+    "fixture_file_sha256": "befcbfe4e6a87fcccb281ed149ce8979edaa18a1a7b0da446939616b2730dbaf",
+    "source_token_byte_range": [
+      2893,
+      2897
+    ],
+    "worker_token_byte_range": [
+      2893,
+      2897
+    ],
+    "scope": "accepted",
+    "test": "run_manager::files::sweep_memory_files::accepted_steps_keep_their_number_kind_and_completion_boundary",
+    "failureContains": [
+      "finished file call accepts its next read step"
+    ],
+    "mutant_diff_sha256": "eacd32033cd5cedebbca112fb2a12b91c1f9aace2704762374f089fa70489d28",
+    "candidate_and_fixture_function_bytes_unchanged": true,
+    "baseline_run": false
+  },
+  {
+    "ticket": "61",
+    "file": "apps/desktop/src-tauri/src/run_manager/files.rs",
+    "form": "drop",
+    "namespace": "durio_desktop::run_manager::files::Busy",
+    "old_attribution_line_1d17": 102,
+    "line_1122": 102,
+    "line_fb985": 102,
+    "old_attribution_site_ordinal": 9,
+    "same_description_occurrence": 1,
+    "mutation": "== -> !=",
+    "original_token": "==",
+    "replacement_token": "!=",
+    "function_body_sha256": "824a975653db9fc119feead5caa7a17620520df73ed861f5a31a3d3daafe3f29",
+    "function_body_unchanged": true,
+    "static_site_confirmed": true,
+    "previous_status": "NOT_VALIDLY_MEASURED",
+    "legacy_invalid": null,
+    "safety_bucket": "PURE_DIRECT_FIXTURE_NEEDED",
+    "runtime_baseline_run": false,
+    "mutant_run": false,
+    "id": "m10-files-102",
+    "candidate_line": 102,
+    "worker_line": 102,
+    "candidate_function_lines": [
+      100,
+      107
+    ],
+    "candidate_file_sha256": "14e602cb377ee94159cb57bd709f48849683a3c66d52dbf415147c2eb338dfb9",
+    "fixture_file_sha256": "befcbfe4e6a87fcccb281ed149ce8979edaa18a1a7b0da446939616b2730dbaf",
+    "source_token_byte_range": [
+      4077,
+      4079
+    ],
+    "worker_token_byte_range": [
+      4077,
+      4079
+    ],
+    "scope": "busy",
+    "test": "run_manager::files::sweep_memory_files::finishing_one_writer_keeps_the_other_writers_busy_and_announces_the_remaining_paths",
+    "failureContains": [
+      "finishing one writer keeps both active paths"
+    ],
+    "mutant_diff_sha256": "c08eebc57f157389b76aece885f328c1d5a76ed2532e3fdc3f5c8a0c47c5c6e5",
+    "candidate_and_fixture_function_bytes_unchanged": true,
+    "baseline_run": false
+  }
+]

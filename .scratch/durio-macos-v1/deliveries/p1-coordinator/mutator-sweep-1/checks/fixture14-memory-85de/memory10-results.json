@@ -1,0 +1,427 @@
+{
+  "product_candidate": "85defb3ad6492353170bc7bbddfbba4379a80fb9",
+  "measurement_heads": [
+    "4cd01d61c3a08265c4baa4b0586e9baca78e25f3",
+    "ea4327c8947257fa1a65a7563f3c5740a38ca902"
+  ],
+  "initial_batch_4": "m01-m04 KILLED",
+  "remaining_batch_6": "m05-m10 KILLED",
+  "total_memory_sites": 10,
+  "valid_killed": 10,
+  "new_survived": 0,
+  "new_invalid": 0,
+  "cargo_test_commands": 18,
+  "baseline_commands": 4,
+  "mutant_commands": 10,
+  "restored_commands": 4,
+  "signals_sent": 0,
+  "product_unchanged": true,
+  "worker_fixture_hashes_restored": true,
+  "runtime_window_released_after": "2026-11-06T09:58:11.688Z",
+  "ordinary_turn_pilot_run": false,
+  "m11": {
+    "status": "LEGACY_INVALID",
+    "new_runs": 0,
+    "reason": "end-=0 leaves a non-boundary UTF-8 index unchanged forever; old timeout retained; not KILLED"
+  },
+  "original_compile_invalid_preserved": 4,
+  "original_remaining62_unresolved_after_these10": 52,
+  "unresolved_original_ticket_counts": {
+    "60": 10,
+    "56": 4,
+    "57": 11,
+    "61": 24,
+    "55": 3
+  },
+  "unresolved_original_safety_buckets": {
+    "RUNMANAGER_FX_TEARDOWN_GATE": 46,
+    "STATIC_COMPILE_INVALID_REUSE": 4,
+    "SUPERVISOR_PROBE_BLOCKED": 1,
+    "PURE_TEMP_BLOB_TIMEOUT_INVALID": 1
+  },
+  "source_applicability_file": "execution-remaining6-1/source-applicability.json",
+  "source59_inspected": "640bfe4a140bc44b5f4fb29c9d91b4537aee1726",
+  "source59_owning_functions_and_tokens_match": true,
+  "results": [
+    {
+      "id": "m01-run_manager-151",
+      "ticket": "56",
+      "file": "apps/desktop/src-tauri/src/run_manager.rs",
+      "candidate_line": 151,
+      "mutation": "== -> !=",
+      "verdict": "KILLED",
+      "test": "run_manager::sweep_memory_ranges::one_sequence_is_a_number_and_a_range_keeps_both_ends",
+      "diagnostics": [
+        "single sequence keeps its number"
+      ],
+      "measurement_head": "4cd01d61c3a08265c4baa4b0586e9baca78e25f3",
+      "baseline": "runs/baseline-ranges/receipt.json",
+      "mutant": "runs/m01-run_manager-151/receipt.json",
+      "report": "runs/m01-run_manager-151.report.json",
+      "report_sha256": "09464c723fab3bb37de37c967d5a93c8039d2b22845e4ab05ceb072ebec27b29",
+      "source_restored": true
+    },
+    {
+      "id": "m02-files-54",
+      "ticket": "61",
+      "file": "apps/desktop/src-tauri/src/run_manager/files.rs",
+      "candidate_line": 54,
+      "mutation": "false -> true",
+      "verdict": "KILLED",
+      "test": "run_manager::files::sweep_memory_files::only_a_file_call_with_a_finished_previous_step_accepts_the_next_number",
+      "diagnostics": [
+        "shell call has no file steps"
+      ],
+      "measurement_head": "ea4327c8947257fa1a65a7563f3c5740a38ca902",
+      "baseline": "runs/baseline-refused/receipt.json",
+      "mutant": "runs/m02-files-54/receipt.json",
+      "report": "runs/m02-files-54.report.json",
+      "report_sha256": "6ff1a2c7170200337f6d04bffe51d08a25a2dd189a915da219f4c66a198aed99",
+      "source_restored": true
+    },
+    {
+      "id": "m03-files-56",
+      "ticket": "61",
+      "file": "apps/desktop/src-tauri/src/run_manager/files.rs",
+      "candidate_line": 56,
+      "mutation": "|| -> &&",
+      "verdict": "KILLED",
+      "test": "run_manager::files::sweep_memory_files::only_a_file_call_with_a_finished_previous_step_accepts_the_next_number",
+      "diagnostics": [
+        "busy or out-of-order step is refused"
+      ],
+      "measurement_head": "ea4327c8947257fa1a65a7563f3c5740a38ca902",
+      "baseline": "runs/baseline-refused/receipt.json",
+      "mutant": "runs/m03-files-56/receipt.json",
+      "report": "runs/m03-files-56.report.json",
+      "report_sha256": "c758146eca7baa6450af5cddcf3c3771ebd71934b95ccfe15f40151c3b425f2d",
+      "source_restored": true
+    },
+    {
+      "id": "m04-files-56",
+      "ticket": "61",
+      "file": "apps/desktop/src-tauri/src/run_manager/files.rs",
+      "candidate_line": 56,
+      "mutation": "!= -> ==",
+      "verdict": "KILLED",
+      "test": "run_manager::files::sweep_memory_files::only_a_file_call_with_a_finished_previous_step_accepts_the_next_number",
+      "diagnostics": [
+        "busy or out-of-order step is refused"
+      ],
+      "measurement_head": "ea4327c8947257fa1a65a7563f3c5740a38ca902",
+      "baseline": "runs/baseline-refused/receipt.json",
+      "mutant": "runs/m04-files-56/receipt.json",
+      "report": "runs/m04-files-56.report.json",
+      "report_sha256": "01cb046aef42d1c19bc68ed0c84e2582f45963ba229dc97308c59e75825b6a56",
+      "source_restored": true
+    },
+    {
+      "id": "m05-files-56",
+      "ticket": "61",
+      "file": "apps/desktop/src-tauri/src/run_manager/files.rs",
+      "candidate_line": 56,
+      "mutation": "+ -> -",
+      "verdict": "KILLED",
+      "test": "run_manager::files::sweep_memory_files::accepted_steps_keep_their_number_kind_and_completion_boundary",
+      "diagnostics": [
+        "finished file call accepts its next read step"
+      ],
+      "measurement_head": "ea4327c8947257fa1a65a7563f3c5740a38ca902",
+      "baseline": "runs/baseline-accepted/receipt.json",
+      "mutant": "runs/m05-files-56/receipt.json",
+      "report": "runs/m05-files-56.report.json",
+      "report_sha256": "dd010dc98b9dbbb4db6b12fae44135aa16c2125acd32432b698f519428afb926",
+      "source_restored": true
+    },
+    {
+      "id": "m06-files-56",
+      "ticket": "61",
+      "file": "apps/desktop/src-tauri/src/run_manager/files.rs",
+      "candidate_line": 56,
+      "mutation": "1 -> 0",
+      "verdict": "KILLED",
+      "test": "run_manager::files::sweep_memory_files::accepted_steps_keep_their_number_kind_and_completion_boundary",
+      "diagnostics": [
+        "finished file call accepts its next read step"
+      ],
+      "measurement_head": "ea4327c8947257fa1a65a7563f3c5740a38ca902",
+      "baseline": "runs/baseline-accepted/receipt.json",
+      "mutant": "runs/m06-files-56/receipt.json",
+      "report": "runs/m06-files-56.report.json",
+      "report_sha256": "fb68e09aa388347788412def7801a14dc43c830714d6c0284574d9f9a35c061f",
+      "source_restored": true
+    },
+    {
+      "id": "m07-files-57",
+      "ticket": "61",
+      "file": "apps/desktop/src-tauri/src/run_manager/files.rs",
+      "candidate_line": 57,
+      "mutation": "false -> true",
+      "verdict": "KILLED",
+      "test": "run_manager::files::sweep_memory_files::accepted_steps_keep_their_number_kind_and_completion_boundary",
+      "diagnostics": [
+        "a second step cannot overtake the current one"
+      ],
+      "measurement_head": "ea4327c8947257fa1a65a7563f3c5740a38ca902",
+      "baseline": "runs/baseline-accepted/receipt.json",
+      "mutant": "runs/m07-files-57/receipt.json",
+      "report": "runs/m07-files-57.report.json",
+      "report_sha256": "85e7dc96af380a3a6be2eec9f4ef37fac4f680acf9bb8f8c302341e73db8b7bb",
+      "source_restored": true
+    },
+    {
+      "id": "m08-files-62",
+      "ticket": "61",
+      "file": "apps/desktop/src-tauri/src/run_manager/files.rs",
+      "candidate_line": 62,
+      "mutation": "true -> false",
+      "verdict": "KILLED",
+      "test": "run_manager::files::sweep_memory_files::accepted_steps_keep_their_number_kind_and_completion_boundary",
+      "diagnostics": [
+        "accepted read keeps its number kind and in-step state"
+      ],
+      "measurement_head": "ea4327c8947257fa1a65a7563f3c5740a38ca902",
+      "baseline": "runs/baseline-accepted/receipt.json",
+      "mutant": "runs/m08-files-62/receipt.json",
+      "report": "runs/m08-files-62.report.json",
+      "report_sha256": "7c7751e8b3735050d6f5e303e2b9d65c6c0c72796290ca19bd515ab23e756be7",
+      "source_restored": true
+    },
+    {
+      "id": "m09-files-63",
+      "ticket": "61",
+      "file": "apps/desktop/src-tauri/src/run_manager/files.rs",
+      "candidate_line": 63,
+      "mutation": "true -> false",
+      "verdict": "KILLED",
+      "test": "run_manager::files::sweep_memory_files::accepted_steps_keep_their_number_kind_and_completion_boundary",
+      "diagnostics": [
+        "finished file call accepts its next read step"
+      ],
+      "measurement_head": "ea4327c8947257fa1a65a7563f3c5740a38ca902",
+      "baseline": "runs/baseline-accepted/receipt.json",
+      "mutant": "runs/m09-files-63/receipt.json",
+      "report": "runs/m09-files-63.report.json",
+      "report_sha256": "30486b9df85d74d4aafe8957f52039cb0d16c732291919f055a837fff9489481",
+      "source_restored": true
+    },
+    {
+      "id": "m10-files-102",
+      "ticket": "61",
+      "file": "apps/desktop/src-tauri/src/run_manager/files.rs",
+      "candidate_line": 102,
+      "mutation": "== -> !=",
+      "verdict": "KILLED",
+      "test": "run_manager::files::sweep_memory_files::finishing_one_writer_keeps_the_other_writers_busy_and_announces_the_remaining_paths",
+      "diagnostics": [
+        "finishing one writer keeps both active paths"
+      ],
+      "measurement_head": "ea4327c8947257fa1a65a7563f3c5740a38ca902",
+      "baseline": "runs/baseline-busy/receipt.json",
+      "mutant": "runs/m10-files-102/receipt.json",
+      "report": "runs/m10-files-102.report.json",
+      "report_sha256": "9b64683d14adeb183e8f8ef18daac899096f85aaa47e59bdc7bac7c7c134fa09",
+      "source_restored": true
+    }
+  ],
+  "receipts": {
+    "baseline-accepted": {
+      "path": "runs/baseline-accepted/receipt.json",
+      "sha256": "8b457341a98431d93f65847f0792eb81f006d89e99bebf1259c662dc6b6728e8",
+      "verdict": "PASS",
+      "head": "ea4327c8947257fa1a65a7563f3c5740a38ca902",
+      "startedAt": "2026-11-06T09:54:26.962Z",
+      "finishedAt": "2026-11-06T09:54:27.707Z",
+      "test": "run_manager::files::sweep_memory_files::accepted_steps_keep_their_number_kind_and_completion_boundary",
+      "phase": "green",
+      "signals_sent": 0
+    },
+    "baseline-busy": {
+      "path": "runs/baseline-busy/receipt.json",
+      "sha256": "ba2af080442a2c35a06be41a6645d11532e2718d04bb0c4bfe0d2bf293d80cc6",
+      "verdict": "PASS",
+      "head": "ea4327c8947257fa1a65a7563f3c5740a38ca902",
+      "startedAt": "2026-11-06T09:56:52.536Z",
+      "finishedAt": "2026-11-06T09:57:18.585Z",
+      "test": "run_manager::files::sweep_memory_files::finishing_one_writer_keeps_the_other_writers_busy_and_announces_the_remaining_paths",
+      "phase": "green",
+      "signals_sent": 0
+    },
+    "baseline-ranges": {
+      "path": "runs/baseline-ranges/receipt.json",
+      "sha256": "26e3a3b99b05f756105a255aafe04ab25eb5d16d7c350da0ee0c004935b6bb9a",
+      "verdict": "PASS",
+      "head": "4cd01d61c3a08265c4baa4b0586e9baca78e25f3",
+      "startedAt": "2026-11-06T09:07:18.656Z",
+      "finishedAt": "2026-11-06T09:08:06.167Z",
+      "test": "run_manager::sweep_memory_ranges::one_sequence_is_a_number_and_a_range_keeps_both_ends",
+      "phase": "green",
+      "signals_sent": 0
+    },
+    "baseline-refused": {
+      "path": "runs/baseline-refused/receipt.json",
+      "sha256": "b0452c5b5eb40dc673bc916b3c96efea220cfee46be24d9634a9d91a3384481f",
+      "verdict": "PASS",
+      "head": "ea4327c8947257fa1a65a7563f3c5740a38ca902",
+      "startedAt": "2026-11-06T09:17:58.085Z",
+      "finishedAt": "2026-11-06T09:17:58.508Z",
+      "test": "run_manager::files::sweep_memory_files::only_a_file_call_with_a_finished_previous_step_accepts_the_next_number",
+      "phase": "green",
+      "signals_sent": 0
+    },
+    "m01-run_manager-151": {
+      "path": "runs/m01-run_manager-151/receipt.json",
+      "sha256": "1b4817c4488d04f8e567385fed543830cab41ebc1cf99d7965a38dda2331c575",
+      "verdict": "TEST_FAILED",
+      "head": "4cd01d61c3a08265c4baa4b0586e9baca78e25f3",
+      "startedAt": "2026-11-06T09:11:22.198Z",
+      "finishedAt": "2026-11-06T09:11:49.280Z",
+      "test": "run_manager::sweep_memory_ranges::one_sequence_is_a_number_and_a_range_keeps_both_ends",
+      "phase": "mutant",
+      "signals_sent": 0
+    },
+    "m02-files-54": {
+      "path": "runs/m02-files-54/receipt.json",
+      "sha256": "8200001f179268d815ab9fdca32df780550e989c9d290164f8705938ffa813fd",
+      "verdict": "TEST_FAILED",
+      "head": "ea4327c8947257fa1a65a7563f3c5740a38ca902",
+      "startedAt": "2026-11-06T09:19:07.590Z",
+      "finishedAt": "2026-11-06T09:19:34.033Z",
+      "test": "run_manager::files::sweep_memory_files::only_a_file_call_with_a_finished_previous_step_accepts_the_next_number",
+      "phase": "mutant",
+      "signals_sent": 0
+    },
+    "m03-files-56": {
+      "path": "runs/m03-files-56/receipt.json",
+      "sha256": "f3ea26171f064af308377f460b1937a755724a4bb5d164ab2da37e4562391b4e",
+      "verdict": "TEST_FAILED",
+      "head": "ea4327c8947257fa1a65a7563f3c5740a38ca902",
+      "startedAt": "2026-11-06T09:19:34.322Z",
+      "finishedAt": "2026-11-06T09:20:00.131Z",
+      "test": "run_manager::files::sweep_memory_files::only_a_file_call_with_a_finished_previous_step_accepts_the_next_number",
+      "phase": "mutant",
+      "signals_sent": 0
+    },
+    "m04-files-56": {
+      "path": "runs/m04-files-56/receipt.json",
+      "sha256": "52378567aa2e53623cf15f65c5e002d563c4880f54c08b58e57f4297ea20a864",
+      "verdict": "TEST_FAILED",
+      "head": "ea4327c8947257fa1a65a7563f3c5740a38ca902",
+      "startedAt": "2026-11-06T09:20:00.435Z",
+      "finishedAt": "2026-11-06T09:20:26.914Z",
+      "test": "run_manager::files::sweep_memory_files::only_a_file_call_with_a_finished_previous_step_accepts_the_next_number",
+      "phase": "mutant",
+      "signals_sent": 0
+    },
+    "m05-files-56": {
+      "path": "runs/m05-files-56/receipt.json",
+      "sha256": "6bc0446337d22de0052d53f541d34cd2ad0331d3e4ea6a9fc50c648d4574f32e",
+      "verdict": "TEST_FAILED",
+      "head": "ea4327c8947257fa1a65a7563f3c5740a38ca902",
+      "startedAt": "2026-11-06T09:54:27.931Z",
+      "finishedAt": "2026-11-06T09:55:06.848Z",
+      "test": "run_manager::files::sweep_memory_files::accepted_steps_keep_their_number_kind_and_completion_boundary",
+      "phase": "mutant",
+      "signals_sent": 0
+    },
+    "m06-files-56": {
+      "path": "runs/m06-files-56/receipt.json",
+      "sha256": "fd68501c1cc499ff23ce9b637920c463a3c85e4bf1470e110d2aade344d4aeed",
+      "verdict": "TEST_FAILED",
+      "head": "ea4327c8947257fa1a65a7563f3c5740a38ca902",
+      "startedAt": "2026-11-06T09:55:07.116Z",
+      "finishedAt": "2026-11-06T09:55:33.533Z",
+      "test": "run_manager::files::sweep_memory_files::accepted_steps_keep_their_number_kind_and_completion_boundary",
+      "phase": "mutant",
+      "signals_sent": 0
+    },
+    "m07-files-57": {
+      "path": "runs/m07-files-57/receipt.json",
+      "sha256": "d4b2d827d7c8663ea0e404396cfcefe1292b7d9a4e15b531e1c6e4a5e66fbc26",
+      "verdict": "TEST_FAILED",
+      "head": "ea4327c8947257fa1a65a7563f3c5740a38ca902",
+      "startedAt": "2026-11-06T09:55:33.817Z",
+      "finishedAt": "2026-11-06T09:55:59.718Z",
+      "test": "run_manager::files::sweep_memory_files::accepted_steps_keep_their_number_kind_and_completion_boundary",
+      "phase": "mutant",
+      "signals_sent": 0
+    },
+    "m08-files-62": {
+      "path": "runs/m08-files-62/receipt.json",
+      "sha256": "41e8976d252a4d6bde03886f13a3bb8f1626dae3eee57030fc0069f2dc1af7a7",
+      "verdict": "TEST_FAILED",
+      "head": "ea4327c8947257fa1a65a7563f3c5740a38ca902",
+      "startedAt": "2026-11-06T09:55:59.974Z",
+      "finishedAt": "2026-11-06T09:56:25.899Z",
+      "test": "run_manager::files::sweep_memory_files::accepted_steps_keep_their_number_kind_and_completion_boundary",
+      "phase": "mutant",
+      "signals_sent": 0
+    },
+    "m09-files-63": {
+      "path": "runs/m09-files-63/receipt.json",
+      "sha256": "5de749ab113ffe9dd625f1ad2ab423baa5002f6b0c6d33f162c3c9b50b1a13ad",
+      "verdict": "TEST_FAILED",
+      "head": "ea4327c8947257fa1a65a7563f3c5740a38ca902",
+      "startedAt": "2026-11-06T09:56:26.162Z",
+      "finishedAt": "2026-11-06T09:56:52.274Z",
+      "test": "run_manager::files::sweep_memory_files::accepted_steps_keep_their_number_kind_and_completion_boundary",
+      "phase": "mutant",
+      "signals_sent": 0
+    },
+    "m10-files-102": {
+      "path": "runs/m10-files-102/receipt.json",
+      "sha256": "d33e7d43958f127f8390a1a20f0bda4a1fe19d1f32b88166a444bfc07ee18067",
+      "verdict": "TEST_FAILED",
+      "head": "ea4327c8947257fa1a65a7563f3c5740a38ca902",
+      "startedAt": "2026-11-06T09:57:18.804Z",
+      "finishedAt": "2026-11-06T09:57:44.936Z",
+      "test": "run_manager::files::sweep_memory_files::finishing_one_writer_keeps_the_other_writers_busy_and_announces_the_remaining_paths",
+      "phase": "mutant",
+      "signals_sent": 0
+    },
+    "restored-accepted": {
+      "path": "runs/restored-accepted/receipt.json",
+      "sha256": "8d4c664d01a27990e460cc76dd2a872d3bcc2a7e3c6be70f22c1eb0b7ecedfa6",
+      "verdict": "PASS",
+      "head": "ea4327c8947257fa1a65a7563f3c5740a38ca902",
+      "startedAt": "2026-11-06T09:57:45.190Z",
+      "finishedAt": "2026-11-06T09:58:11.031Z",
+      "test": "run_manager::files::sweep_memory_files::accepted_steps_keep_their_number_kind_and_completion_boundary",
+      "phase": "green",
+      "signals_sent": 0
+    },
+    "restored-busy": {
+      "path": "runs/restored-busy/receipt.json",
+      "sha256": "b8e0cb205ee45ba1ab8f8b1bc971eeb1a62c23705f603da755c012070a21875a",
+      "verdict": "PASS",
+      "head": "ea4327c8947257fa1a65a7563f3c5740a38ca902",
+      "startedAt": "2026-11-06T09:58:11.256Z",
+      "finishedAt": "2026-11-06T09:58:11.688Z",
+      "test": "run_manager::files::sweep_memory_files::finishing_one_writer_keeps_the_other_writers_busy_and_announces_the_remaining_paths",
+      "phase": "green",
+      "signals_sent": 0
+    },
+    "restored-ranges": {
+      "path": "runs/restored-ranges/receipt.json",
+      "sha256": "cc11785d1245855e3f77b2c37d201ca307d4517430f7e68875ce0c4a6e1ecf15",
+      "verdict": "PASS",
+      "head": "4cd01d61c3a08265c4baa4b0586e9baca78e25f3",
+      "startedAt": "2026-11-06T09:12:33.971Z",
+      "finishedAt": "2026-11-06T09:12:59.770Z",
+      "test": "run_manager::sweep_memory_ranges::one_sequence_is_a_number_and_a_range_keeps_both_ends",
+      "phase": "green",
+      "signals_sent": 0
+    },
+    "restored-refused": {
+      "path": "runs/restored-refused/receipt.json",
+      "sha256": "197c94e45cb64a226268374160fd6f4f2b71cfa6c50cbae82607f736de5e092a",
+      "verdict": "PASS",
+      "head": "ea4327c8947257fa1a65a7563f3c5740a38ca902",
+      "startedAt": "2026-11-06T09:20:27.165Z",
+      "finishedAt": "2026-11-06T09:20:53.299Z",
+      "test": "run_manager::files::sweep_memory_files::only_a_file_call_with_a_finished_previous_step_accepts_the_next_number",
+      "phase": "green",
+      "signals_sent": 0
+    }
+  }
+}

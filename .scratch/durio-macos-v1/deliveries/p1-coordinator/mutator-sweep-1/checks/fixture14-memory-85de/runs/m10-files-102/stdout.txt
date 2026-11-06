@@ -1,0 +1,22 @@
+{"measurement14": "command_started", "pid": 63940, "cwd": "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutation-workers/resume14-memory-85de", "limit_seconds": 900}
+
+running 1 test
+test run_manager::files::sweep_memory_files::finishing_one_writer_keeps_the_other_writers_busy_and_announces_the_remaining_paths ... FAILED
+
+failures:
+
+---- run_manager::files::sweep_memory_files::finishing_one_writer_keeps_the_other_writers_busy_and_announces_the_remaining_paths stdout ----
+
+thread 'run_manager::files::sweep_memory_files::finishing_one_writer_keeps_the_other_writers_busy_and_announces_the_remaining_paths' (530242302) panicked at apps/desktop/src-tauri/src/run_manager/files.rs:471:9:
+assertion `left == right` failed: finishing one writer keeps both active paths
+  left: ["same.md"]
+ right: ["other.md", "same.md"]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    run_manager::files::sweep_memory_files::finishing_one_writer_keeps_the_other_writers_busy_and_announces_the_remaining_paths
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 796 filtered out; finished in 0.00s
+
+{"measurement14": "command_complete", "exit_code": 101, "signals_sent": 0, "elapsed_seconds": 26.095150875044055}

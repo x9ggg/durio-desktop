@@ -1,0 +1,11 @@
+--- a/apps/desktop/src-tauri/src/run_manager/files.rs
++++ b/apps/desktop/src-tauri/src/run_manager/files.rs
+@@ -99,7 +99,7 @@
+ impl Drop for Busy {
+     fn drop(&mut self) {
+         if let Some(paths) = unpoisoned(&self.busy).get_mut(&self.workspace_id)
+-            && let Some(at) = paths.iter().position(|p| *p == self.path)
++            && let Some(at) = paths.iter().position(|p| *p != self.path)
+         {
+             paths.remove(at);
+         }

@@ -1,0 +1,17 @@
+{
+  "receipt_sha256": "d4b2d827d7c8663ea0e404396cfcefe1292b7d9a4e15b531e1c6e4a5e66fbc26",
+  "report_sha256": "85e7dc96af380a3a6be2eec9f4ef37fac4f680acf9bb8f8c302341e73db8b7bb",
+  "receipt_verdict": "TEST_FAILED",
+  "compare_verdict": "KILLED",
+  "measurement_decision": "KILLED",
+  "supervisor_valid": true,
+  "killedBy": [
+    "run_manager::files::sweep_memory_files::accepted_steps_keep_their_number_kind_and_completion_boundary"
+  ],
+  "designated_assertion": [
+    "a second step cannot overtake the current one"
+  ],
+  "scope": "accepted",
+  "source_restored": true,
+  "head": "ea4327c8947257fa1a65a7563f3c5740a38ca902"
+}

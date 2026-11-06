@@ -1,0 +1,28 @@
+{
+  "receipt_sha256": "f3ea26171f064af308377f460b1937a755724a4bb5d164ab2da37e4562391b4e",
+  "report_sha256": "c758146eca7baa6450af5cddcf3c3771ebd71934b95ccfe15f40151c3b425f2d",
+  "receipt_verdict": "TEST_FAILED",
+  "compare_verdict": "KILLED",
+  "killedBy": [
+    "run_manager::files::sweep_memory_files::only_a_file_call_with_a_finished_previous_step_accepts_the_next_number"
+  ],
+  "designated_assertion": [
+    "busy or out-of-order step is refused"
+  ],
+  "events": [
+    {
+      "measurement14": "command_started",
+      "pid": 9638,
+      "cwd": "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutation-workers/resume14-memory-85de",
+      "limit_seconds": 900
+    },
+    {
+      "measurement14": "command_complete",
+      "exit_code": 101,
+      "signals_sent": 0,
+      "elapsed_seconds": 25.776011500041932
+    }
+  ],
+  "source_restored": true,
+  "head": "ea4327c8947257fa1a65a7563f3c5740a38ca902"
+}

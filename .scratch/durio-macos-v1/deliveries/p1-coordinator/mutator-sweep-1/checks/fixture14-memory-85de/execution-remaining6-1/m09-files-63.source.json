@@ -1,0 +1,16 @@
+{
+  "file": "apps/desktop/src-tauri/src/run_manager/files.rs",
+  "range": [
+    2893,
+    2897
+  ],
+  "original_token": "true",
+  "replacement_token": "false",
+  "original_sha256": "befcbfe4e6a87fcccb281ed149ce8979edaa18a1a7b0da446939616b2730dbaf",
+  "mutant_sha256": "20f3f7915d5508cd58bee0290e5b73db333626038ae10c7f4153b983ad283c2d",
+  "scope": "accepted",
+  "failureContains": [
+    "finished file call accepts its next read step"
+  ],
+  "one_site_only": true
+}
