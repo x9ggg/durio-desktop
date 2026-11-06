@@ -1,0 +1,13 @@
+{
+  "stagedTree": "c1458a87c69e67c545ec036ca4b6142567373ae4",
+  "testedCodeCommit": "593148ee4e3ad4715edf36e6ed3f459da1c35937",
+  "productDiff": [],
+  "normalHookExpected": "documents only",
+  "coAuthorTrailerAdded": false,
+  "command": [
+    "git",
+    "commit",
+    "--file",
+    "/Users/nineofour/.codex/worktrees/durio-p1-t72/Durio-desktop/target/t72-final-review-merge-message.txt"
+  ]
+}

@@ -1,0 +1,41 @@
+{
+  "verifiedAt": "2026-11-06T02:57:32.381286+00:00",
+  "branch": "codex/p1-72-crash-reconciliation",
+  "mergeCommit": "abbde65dfd7e1376950aab9edc420eb54adf559a",
+  "integrationExpectedBeforeFF": "498c764e583f77412498b5899bcb25b0d0b0bf39",
+  "testedCodeCommit": "593148ee4e3ad4715edf36e6ed3f459da1c35937",
+  "productDiffSinceTestedCommit": [],
+  "normalMergeHook": "PASS / documents only",
+  "reusedChecks": [
+    "final 5 prior-result contracts",
+    "final 58 affected contracts",
+    "full normal hook: desktop Rust 752 PASS / 18 ignored",
+    "3 current diagnostic-bound KILLED comparisons"
+  ],
+  "newChecks": [
+    "source/evidence binding audit",
+    "pnpm docs:check PASS, 6 maintained files",
+    "maintained diff check PASS",
+    "normal merge hook PASS"
+  ],
+  "rawArchiveDiffCheck": "historical stdout whitespace only; preserved unchanged",
+  "historicalDeliveryFilesPreserved": 729,
+  "archivedReceiptArtifactsVerified": 87,
+  "ticketState": "open",
+  "releaseChoice": "A/B pending user decision; no manual/timed release implementation",
+  "migrations": {
+    "75": 33,
+    "72": 34,
+    "newThisMerge": 0
+  },
+  "remaining": [
+    "user A/B decision; 73 blocked",
+    "historical real default-data v7 to old ticket72/v33 incident impact unknown; never read, enumerated or repaired in this merger",
+    "guarded debug shell native evidence is not Tier A or full backup restore evidence"
+  ],
+  "sharedHandoff63": "Preserve Restore::selected None -> NotSettled and existing StopPending/WriterActive priority when later integrating independent restore boundary tests",
+  "recordCommitOutput": "target/t72-final-review-records-hook.txt",
+  "ffOutput": "target/t72-final-review-ff.txt",
+  "prohibitedActionsPerformed": [],
+  "worktreesOrTargetsReclaimed": []
+}

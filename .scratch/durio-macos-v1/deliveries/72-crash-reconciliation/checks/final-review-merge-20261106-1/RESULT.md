@@ -25,3 +25,5 @@
 Standards：0 阻塞发现；Spec：0 新产品缺陷，72 A/B 用户决策与后续真实候选验收仍未完成。
 
 - 新检查：`pnpm docs:check` PASS，6份受维护文档通过；`git diff --cached --check` 仅对从集成吸收的原始 stdout 报 EOF 空行／尾空格，原字节保留。排除交付原始材料后的受维护内容差异检查另行记录。
+
+- 正常本地合并提交 `abbde65dfd7e1376950aab9edc420eb54adf559a`，两父3492eec6／498c764e；提交前暂存树与提交树一致，正常 hook PASS／documents only，原始输出 `pre-commit.txt`。产品与593148ee相同，没有虚假coauthor。接下来仅归档本段／原始hook和交接记录，再由integration执行FF-only。
