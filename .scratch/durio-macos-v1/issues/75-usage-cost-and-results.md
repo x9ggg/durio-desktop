@@ -3,16 +3,15 @@
 ID: 75
 Type: task
 Status: ready-for-agent
-State: closed
-Resolution: completed（协调者核对通过，本地关闭）
-Assignee: none
+State: open
+Assignee: Codex fix75_service_prices（codex/p1-fix-75-service-prices）
 Blocked by: 68, 71
 Parent: 47
 Stage: P1
 GitHub: none
 GitHub last known: not-created
-Sync: pending（恢复后同步交付、依赖和本地关闭记录）
-Updated: 2026-11-06（集成分支已快进，协调者核对后本地关闭）
+Sync: pending（同步原关闭记录、稳定服务身份缺陷及重开修复）
+Updated: 2026-11-06（独立预审证实服务身份串价，重开修复）
 
 父规格：[47：P1 创建并运行](47-p1-create-and-run.md)。沿用其已确认范围、领域契约、验证规则与授权边界；编号为本地编号。
 
@@ -206,3 +205,5 @@ Implementation commits（续）：
 - 2026-11-06：前置已关闭，认领实施；本票分支 `codex/p1-75-usage-cost-and-results`。未推送、未写 GitHub。
 - 2026-11-06：implementer 交付 `0a5c33f4`。用量汇总与结果率已实现；价格来源、换算与重估待 HITL 裁定（交付目录 design-question.md）。State 保持 open。
 - 2026-11-06：HITL 裁定 Q1–Q3 全部采用 A（经协调者转达），已在同一分支实施价格规则、汇率、按发送时刻计价与改价提示；State 保持 open。
+
+- 2026-11-06：独立定向预审固定在 `5f48b50f`，Standards 未确认硬性违反；Spec 证实按显示名匹配价格会将已删除服务的规则套给同名新身份，同一身份改名又失配。违反票 15 的稳定身份约定。审计与合成复现原件见 `deliveries/75-usage-cost-and-results/service-identity-fix/`，原 Closeout 保留。fresh implementer 从该基线在 `codex/p1-fix-75-service-prices` 独立修复录入、存储、历史绑定与估算。旧 Run 仅从持久配置 revision 取得可证明的 ID；缺乏身份的旧名称规则保留原值、明确未绑定且不猜配。修复与独立整合核对后再关闭，未新增真实服务授权。

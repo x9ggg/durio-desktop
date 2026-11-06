@@ -1,0 +1,42 @@
+{
+  "candidate": "5f48b50fc7c59b00c722a27407930c65f76bc388",
+  "source": "apps/desktop/src/costView.ts",
+  "runtime": "v26.8.2",
+  "distinctServices": {
+    "settingsA": {
+      "revision": 1,
+      "serviceId": 1,
+      "settings": {
+        "label": "OpenDesign",
+        "baseUrl": "https://service-a.invalid",
+        "modelId": "m1",
+        "credentialName": "account-a"
+      }
+    },
+    "settingsB": {
+      "revision": 2,
+      "serviceId": 2,
+      "settings": {
+        "label": "OpenDesign",
+        "baseUrl": "https://service-b.invalid",
+        "modelId": "m1",
+        "credentialName": "account-b"
+      }
+    },
+    "costA": [
+      "参考费用（估算，非实际扣款）：USD 0.0025",
+      "价格规则 v1（OpenDesign · m1 · openai-responses，生效于 2026-11-01T00:00:00.000Z，来源：用户配置 · Price for service A）"
+    ],
+    "costB": [
+      "参考费用（估算，非实际扣款）：USD 0.0025",
+      "价格规则 v1（OpenDesign · m1 · openai-responses，生效于 2026-11-01T00:00:00.000Z，来源：用户配置 · Price for service A）"
+    ]
+  },
+  "sameServiceRenamed": {
+    "serviceId": 1,
+    "cost": [
+      "参考费用：未知 · 没有在发送时生效的价格规则（不计为 0，不按订阅月费分摊）"
+    ]
+  },
+  "limitations": "Synthetic pure-function reproduction; actual Rust save/delete/model execution was read, not run; no GUI/default appdata/network/credentials/fullhook."
+}
