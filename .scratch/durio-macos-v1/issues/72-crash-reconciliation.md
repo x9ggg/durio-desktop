@@ -158,3 +158,5 @@ Implementation commits: bc170bf2, 133309bc；原实施记录 f8ecb20c；续做�
 在本票树接续 `dc4d1227`，合入含票 59 Gateway 修复的 `ce9b7fcb`；握手前与通道关闭后的两处等待均改用非回收观察，整组收束后才读取真实 exit。保留 72 的控制通道余帧、宿主断开排空、退避和新实例语义；恢复／写入占用实现与 75=v33、72=v34 的迁移原文原位均未变，新迁移 0。没有实现手动解除或按时释放，72-A/B 仍待用户，State=open 保持。
 
 合并基线两条真实有限后代回归均有效 RED，修复后 GREEN；当前 Gateway／监督器／恢复联合 LLVM 检查 77 PASS、5 个既有 helper／人工入口 ignored。两个调用点各自回退变异均在对应行为断言有效 KILLED；CRAP `launch_once` 8.2、dryer 0.8 无重复候选。来源、原始失败／通过、适用性审计、指标与正常 hook 记录见 [Gateway 适配结果](../deliveries/72-crash-reconciliation/checks/gateway-adaptation-20261106-1/RESULT.md)。本轮不接触真实默认数据区、GUI、模型／凭证、签名或 TCC；未写集成树或远端。最终仍需 merger 合入最新集成候选核对，不替代解除入口裁定或整票关闭。
+
+本轮本地产品 merge 提交 `b153ee689dec0448d45b643dc886a89f5b833810`（两父 `dc4d1227`、`ce9b7fcb`），正常 hook 完整 `pnpm check` PASS：desktop Rust 743 通过、18 ignored，其余 workspace 零失败。提交树／源码一致性与 hook 原始输出见本轮结果；之后仅归档本票证据。未 FF 集成树，72 保持 open。

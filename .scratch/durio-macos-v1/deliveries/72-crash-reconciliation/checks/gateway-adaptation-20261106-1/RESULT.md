@@ -31,4 +31,12 @@
 
 README、SYNC 与其他票据只有 merge 导入的内容，逐字节等于 ce9，见 `incoming-tracker-audit.json`；本轮没有额外修改。历史原生默认数据误迁移事故及未知影响保持原记录；不读取、枚举、恢复或触碰其任何内容。本轮没有真实模型／凭证、Keychain、签名、TCC、未隔离 GUI、推送或假 coauthor。
 
-正常提交 hook 与提交身份将在完成后追加；本结果不宣称票 72 全部验收、72-A/B 裁定或最新集成候选已经通过。
+## 正常提交与最终状态
+
+本地产品 merge 提交 **`b153ee689dec0448d45b643dc886a89f5b833810`**，两父分别为 `dc4d1227b1e6d2e43c4a032a11cb6160d4294531`、`ce9b7fcb4c67d29f9a2abe9935ef225fd44b1710`。正常提交 hook 完整 **pnpm check PASS**；desktop Rust **743 PASS / 18 ignored**，其余 workspace 套件零失败，真实登录钥匙串等人工入口仍 ignored。`pre-commit-1.txt` 原始输出保留；`hook-result.json` 证明实际提交树等于接受检查的暂存树、产品源码 hash 未变。
+
+提交前与 hook 后，本票完整路径下 PPID=1 审计均为空，没有额外发清理信号。全量差异空白检查遇到 merge 导入的原始输出尾空行与 patch 上下文空白，原字节保留；产品代码与 72 票据的定向差异检查通过。
+
+真实 exit 原因在收束后读取与发布，可能等待既有有限收束期限；这是共享观察契约的适配结果。真实 leader exit 不解除整组不可核实状态。没有新释放入口或按时释放，72-A/B 与 State=open 保持。
+
+此后仅补本轮证据／72 票据记录，产品源码不变；正常文档提交输出保留在本票 `target/gateway-adaptation-final-record-commit.txt`。仍需 merger 合入最新集成候选核对；本结果不宣称票 72 全部验收、72-A/B 裁定或最新集成候选已经通过。

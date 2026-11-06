@@ -11,3 +11,6 @@
 - 独立常规文件副本两次caller回退均有效KILLED，只对应入口失败、另一条通过；恢复副本2/2 PASS，产品源hash未变。旧共享函数位点按逐字节等价审计复用，不追认历史编译无效点。
 - 只编辑72票据与本轮证据；README/SYNC/53/59/62逐字节等于merge源。提交前本票路径PPID=1清单为空，未发清理信号。
 - 运行正常git commit，保留pre-commit-1.txt；不跳hook、不假coauthor、不写集成树/远端。
+- 正常merge提交b153ee689dec0448d45b643dc886a89f5b833810成功，parents精确为dc4d1227与ce9b7fcb；完整pnpm check PASS，desktop743/0/18ignored，workspace其余零失败；实际commit tree等于检查时staged tree，产品源hash一致。
+- 全量diff空白检查命中原始证据尾空行/patch上下文空白，保留原字节；产品gateway与72票据定向diff检查通过。hook后本票路径PPID=1审计仍为空，无额外清理信号。
+- 完成本轮结果与72票据记录，只进行正常本地文档提交；产品源码不再变动，保持72 open并交协调者另派merger。
