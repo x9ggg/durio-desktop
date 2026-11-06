@@ -10,8 +10,8 @@ Parent: 47
 Stage: P1
 GitHub: none
 GitHub last known: not-created
-Sync: pending（同步原关闭记录、收束修复、复核与待整合状态）
-Updated: 2026-11-06（收束修复已本地交付，待整合核对）
+Sync: pending（同步原关闭记录、收束修复与整合检查；保持 open）
+Updated: 2026-11-06（收束修复已本地整合，保持 open，待协调者核对）
 Implementation commits: a3c82d38, 63d9c8a5, 7164ee38；修复 8187b0ac；合并 c8280db7（并入 codex/p1-remaining 408f7630，含票 58 交叉修复）；记录见最后一个 docs 提交
 
 父规格：[47：P1 创建并运行](47-p1-create-and-run.md)。沿用其已确认范围、领域契约、验证规则与授权边界；编号为本地编号。
@@ -121,3 +121,13 @@ README 限制里「停止后暂停记录保持到 Run 结束、界面仍显示�
 首次最终 hook 的监督器退出窗口失败与定向 RED 均保留；修复后第二次最终 hook [pnpm check](../deliveries/59-revoke-and-stop-tree/repair-2026-11-06/checks/pre-commit-2.txt)通过，实际提交树与暂存输入核对一致。覆盖率原生夹具改为正常 hang_up，以保留插桩退出数据。hook后本树 cwd 下 PPID=1 清单为空，无清理信号。
 
 新增迁移0条，Gateway／ProcessCollection协议不变。Rust平台接口新增 exited_member、confirm_owned_group；Unconfirmed新增实际 forced 事实，调用者以 .. 匹配保持兼容，监督器单元构造补字段。潜在合入冲突集中在 crates/platform 与 crates/supervisor；未改总览、SYNC、其他票或父票47。未运行真实模型、真实 Keychain、签名或TCC动作，未触碰默认应用数据区；无待授权动作。State保持open，Assignee保持，最终关闭由协调者整合核对后处理。
+
+## Repair integration（2026-11-06，保持 open）
+
+票树 `codex/p1-fix-59-sweep` 从干净的 `d6be880c810e7c285518d64765b4343c0ac5f08e` 吸收干净集成树 `codex/p1-remaining` 的 `172844f0757b70095f4bab4a9370d22961241dc1`，无冲突，合并提交 `b97881e54e4bedaff74b6218b60667e87cf1d416`。合并后的 15 份双方产品文件逐字节符合各自来源；总览、SYNC 和其他票据继承集成版本，未另行编辑。无新增迁移或协议改动。
+
+核对协调者首次隔离 RED、实施者正式 RED、原生 zombie 与监督器退出窗口原始回执及产物哈希；十份手工 compare 重新得到 KILLED，首次 grace compare 保持 INVALID。历史编译 INVALID、超时与首次 hook 失败均保留，未追认为有效杀死。未变的合成平台／监督器等待基线按源码哈希复用。
+
+合并树原生 zombie 2/2、监督器真实退出 1/1 通过；宿主停止生命周期 19 通过、1 个既有人工 probe 忽略，含暂停交叉、撤销、缺口与孤儿 writer 保持写入占用。正常 pre-commit 的 `pnpm check` PASS：desktop 701 通过／16 ignored、平台 lib 32 通过、监督器原生 28 通过，其余 workspace 检查零失败。已验证的暂存树与实际合并提交树一致；hook 后本树 PPID=1／cwd 清单为空，未发送额外清理信号。原始输出、回执、逐项核对和限制见[整合记录](../deliveries/59-revoke-and-stop-tree/repair-2026-11-06/checks/merge-1/RESULT.md)。
+
+组长真实退出与整组收束继续分别记录；不能观察、身份不明或仍有成员时保留 Pending／Workspace 占用。进程组外 `setsid` 的范围限制保留；本次未做原生界面、真实模型、Keychain、默认应用数据、签名或 TCC 操作。未推送、未合主线、未写 GitHub；本票保持 open，等待协调者整合核对，不以本次合并宣告接受或关闭。

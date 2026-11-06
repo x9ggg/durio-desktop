@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "verdict": "INVALID",
+  "reason": "mutant run is INCOMPLETE, not a test assertion failure",
+  "baseline": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-fix-59-sweep/Durio-desktop/.scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/repair-2026-11-06/checks/baseline-safe-2/receipt.json",
+    "sha256": "9a8ef8fd29342d855f46ceabf54a9e8e2448585978b39c58175a4406dc445078"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-fix-59-sweep/Durio-desktop/.scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/repair-2026-11-06/checks/manual-grace-boundary/receipt.json",
+    "sha256": "9a6bc10e9b119a993939e82609e08df1f7115d86d6c3faa4482915f180921aec"
+  },
+  "actualChanges": [
+    "crates/platform/src/group.rs"
+  ],
+  "failureContains": [
+    "grace ended exactly now"
+  ],
+  "killedBy": []
+}

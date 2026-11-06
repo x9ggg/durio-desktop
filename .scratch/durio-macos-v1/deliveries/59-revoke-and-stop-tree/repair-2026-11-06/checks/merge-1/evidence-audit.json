@@ -1,0 +1,302 @@
+{
+  "comparisons": [
+    {
+      "comparison": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/repair-2026-11-06/checks/manual-eintr.compare.json",
+      "report": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/repair-2026-11-06/checks/merge-1/manual-eintr.report.json",
+      "verdict": "KILLED",
+      "exitCode": 0,
+      "killedBy": [
+        "macos::tests::an_interrupted_wait_retries_but_other_errors_do_not"
+      ]
+    },
+    {
+      "comparison": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/repair-2026-11-06/checks/manual-grace-boundary-r2.compare.json",
+      "report": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/repair-2026-11-06/checks/merge-1/manual-grace-boundary-r2.report.json",
+      "verdict": "KILLED",
+      "exitCode": 0,
+      "killedBy": [
+        "group::tests::grace_and_kill_deadlines_do_not_extend_at_the_exact_deadline"
+      ]
+    },
+    {
+      "comparison": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/repair-2026-11-06/checks/manual-grace-boundary.compare.json",
+      "report": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/repair-2026-11-06/checks/merge-1/manual-grace-boundary.report.json",
+      "verdict": "INVALID",
+      "exitCode": 1,
+      "killedBy": []
+    },
+    {
+      "comparison": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/repair-2026-11-06/checks/manual-kill-boundary.compare.json",
+      "report": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/repair-2026-11-06/checks/merge-1/manual-kill-boundary.report.json",
+      "verdict": "KILLED",
+      "exitCode": 0,
+      "killedBy": [
+        "group::tests::grace_and_kill_deadlines_do_not_extend_at_the_exact_deadline"
+      ]
+    },
+    {
+      "comparison": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/repair-2026-11-06/checks/manual-kill-fact.compare.json",
+      "report": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/repair-2026-11-06/checks/merge-1/manual-kill-fact.report.json",
+      "verdict": "KILLED",
+      "exitCode": 0,
+      "killedBy": [
+        "group::tests::an_unconfirmed_stop_keeps_only_a_kill_that_was_actually_attempted"
+      ]
+    },
+    {
+      "comparison": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/repair-2026-11-06/checks/manual-old-group-and.compare.json",
+      "report": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/repair-2026-11-06/checks/merge-1/manual-old-group-and.report.json",
+      "verdict": "KILLED",
+      "exitCode": 0,
+      "killedBy": [
+        "group::tests::visibility_gap_with_a_denied_probe_does_not_confirm_collection"
+      ]
+    },
+    {
+      "comparison": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/repair-2026-11-06/checks/manual-old-group-or.compare.json",
+      "report": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/repair-2026-11-06/checks/merge-1/manual-old-group-or.report.json",
+      "verdict": "KILLED",
+      "exitCode": 0,
+      "killedBy": [
+        "group::tests::visibility_gap_with_a_denied_probe_does_not_confirm_collection"
+      ]
+    },
+    {
+      "comparison": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/repair-2026-11-06/checks/manual-owned-group-proof.compare.json",
+      "report": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/repair-2026-11-06/checks/merge-1/manual-owned-group-proof.report.json",
+      "verdict": "KILLED",
+      "exitCode": 0,
+      "killedBy": [
+        "group::tests::an_owned_exit_is_confirmed_only_with_both_exit_and_group_proof"
+      ]
+    },
+    {
+      "comparison": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/repair-2026-11-06/checks/manual-relay-final-check.compare.json",
+      "report": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/repair-2026-11-06/checks/merge-1/manual-relay-final-check.report.json",
+      "verdict": "KILLED",
+      "exitCode": 0,
+      "killedBy": [
+        "relay::tests::a_relayed_request_reaches_the_upstream_with_the_host_credential_and_is_recorded_in_order"
+      ]
+    },
+    {
+      "comparison": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/repair-2026-11-06/checks/manual-supervisor-recheck.compare.json",
+      "report": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/repair-2026-11-06/checks/merge-1/manual-supervisor-recheck.report.json",
+      "verdict": "KILLED",
+      "exitCode": 0,
+      "killedBy": [
+        "a_leader_still_exiting_when_its_group_is_empty_reports_its_real_exit"
+      ]
+    },
+    {
+      "comparison": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/repair-2026-11-06/checks/manual-supervisor-wait.compare.json",
+      "report": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/repair-2026-11-06/checks/merge-1/manual-supervisor-wait.report.json",
+      "verdict": "KILLED",
+      "exitCode": 0,
+      "killedBy": [
+        "a_leader_still_exiting_when_its_group_is_empty_reports_its_real_exit"
+      ]
+    }
+  ],
+  "receipts": [
+    {
+      "receipt": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/repair-2026-11-06/checks/red-visibility/receipt.json",
+      "sha256": "e4a460885485c578b6478f08c8c27126eef10acee4ff66c90472c9fc8bedcb0c",
+      "verdict": "TEST_FAILED",
+      "tests": {
+        "group::tests::visibility_gap_with_a_denied_probe_does_not_confirm_collection": "failed"
+      },
+      "artifactsMatch": {
+        "plan.json": true,
+        "stdout.txt": true,
+        "stderr.txt": true
+      },
+      "inputsUnchangedInRun": true,
+      "currentSourceDifferences": [
+        "crates/platform/Cargo.toml",
+        "crates/platform/src/group.rs",
+        "crates/platform/src/lib.rs",
+        "crates/platform/src/macos.rs",
+        "crates/platform/tests/process_group.rs"
+      ]
+    },
+    {
+      "receipt": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/repair-2026-11-06/checks/red-boundaries/receipt.json",
+      "sha256": "8d23b04f1811850e175312068c50e1238e6528e8f3af40fb3becbb9b9053ae86",
+      "verdict": "TEST_FAILED",
+      "tests": {
+        "group::tests::a_member_that_cannot_be_inspected_leaves_the_stop_unconfirmed": "passed",
+        "group::tests::a_member_that_moved_to_another_group_is_not_counted_as_running_in_this_one": "passed",
+        "group::tests::an_answering_group_hidden_by_two_listings_stays_unconfirmed": "failed",
+        "group::tests::a_dead_listing_cannot_hide_a_live_member_after_a_denied_probe": "failed",
+        "group::tests::visibility_gap_with_a_denied_probe_does_not_confirm_collection": "failed",
+        "group::tests::without_a_grace_the_stop_is_a_kill_from_the_start": "passed",
+        "group::tests::a_member_still_running_when_the_kill_wait_ends_is_reported_not_collected": "passed",
+        "group::tests::an_empty_listing_while_the_group_still_answers_is_not_taken_as_collected": "passed"
+      },
+      "artifactsMatch": {
+        "plan.json": true,
+        "stdout.txt": true,
+        "stderr.txt": true
+      },
+      "inputsUnchangedInRun": true,
+      "currentSourceDifferences": [
+        "crates/platform/Cargo.toml",
+        "crates/platform/src/group.rs",
+        "crates/platform/src/lib.rs",
+        "crates/platform/src/macos.rs",
+        "crates/platform/tests/process_group.rs"
+      ]
+    },
+    {
+      "receipt": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/repair-2026-11-06/checks/red-supervisor-exit/receipt.json",
+      "sha256": "6e381e84f550537c5a74eb09b264838c7098b46b74782c3bb6b489927e070a13",
+      "verdict": "TEST_FAILED",
+      "tests": {
+        "a_leader_still_exiting_when_its_group_is_empty_reports_its_real_exit": "failed"
+      },
+      "artifactsMatch": {
+        "plan.json": true,
+        "stdout.txt": true,
+        "stderr.txt": true
+      },
+      "inputsUnchangedInRun": true,
+      "currentSourceDifferences": [
+        "crates/platform/src/group.rs",
+        "crates/platform/src/lib.rs",
+        "crates/supervisor/Cargo.toml",
+        "crates/supervisor/src/lib.rs",
+        "crates/supervisor/src/main.rs",
+        "crates/supervisor/tests/supervisor.rs"
+      ]
+    },
+    {
+      "receipt": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/repair-2026-11-06/checks/red-supervisor-exit-2/receipt.json",
+      "sha256": "95e5a0912b7cbcd1204a904924e0ba3a53a64db949c6cf25c6857a8b3f401fc5",
+      "verdict": "TEST_FAILED",
+      "tests": {
+        "a_leader_still_exiting_when_its_group_is_empty_reports_its_real_exit": "failed"
+      },
+      "artifactsMatch": {
+        "plan.json": true,
+        "stdout.txt": true,
+        "stderr.txt": true
+      },
+      "inputsUnchangedInRun": true,
+      "currentSourceDifferences": [
+        "crates/platform/src/group.rs",
+        "crates/platform/src/lib.rs",
+        "crates/supervisor/Cargo.toml",
+        "crates/supervisor/src/lib.rs",
+        "crates/supervisor/src/main.rs",
+        "crates/supervisor/tests/supervisor.rs"
+      ]
+    },
+    {
+      "receipt": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/repair-2026-11-06/checks/green-native-zombies/receipt.json",
+      "sha256": "4c5e26d0a10e22ce7c198eebf6c16a1288ae174788d4e692e1fe27a46541ebeb",
+      "verdict": "PASS",
+      "tests": {
+        "a_running_process_is_known_by_its_start_and_group_and_an_exited_unreaped_one_keeps_its_place": "passed",
+        "an_owned_unreaped_zombie_group_is_collected_without_waiting_for_reaping": "passed"
+      },
+      "artifactsMatch": {
+        "plan.json": true,
+        "stdout.txt": true,
+        "stderr.txt": true
+      },
+      "inputsUnchangedInRun": true,
+      "currentSourceDifferences": [
+        "crates/platform/src/group.rs",
+        "crates/platform/src/lib.rs",
+        "crates/platform/src/macos.rs",
+        "crates/platform/tests/process_group.rs"
+      ]
+    },
+    {
+      "receipt": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/repair-2026-11-06/checks/baseline-supervisor-final/receipt.json",
+      "sha256": "919dc6db952bfe75d14a3c0ff76b7fc64f9c525df059ffb965f163667da0799a",
+      "verdict": "PASS",
+      "tests": {
+        "a_leader_still_exiting_when_its_group_is_empty_reports_its_real_exit": "passed"
+      },
+      "artifactsMatch": {
+        "plan.json": true,
+        "stdout.txt": true,
+        "stderr.txt": true
+      },
+      "inputsUnchangedInRun": true,
+      "currentSourceDifferences": []
+    },
+    {
+      "receipt": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/repair-2026-11-06/checks/baseline-collection-final/receipt.json",
+      "sha256": "e422325da08f92280d287660c1a269a349d88650b77ddb76f30d5b6ed004d878",
+      "verdict": "PASS",
+      "tests": {
+        "group::tests::a_member_that_cannot_be_inspected_leaves_the_stop_unconfirmed": "passed",
+        "group::tests::a_dead_listing_cannot_hide_a_live_member_after_a_denied_probe": "passed",
+        "group::tests::a_non_permission_probe_error_is_not_replaced_by_zombie_proof": "passed",
+        "group::tests::an_answering_group_hidden_by_two_listings_stays_unconfirmed": "passed",
+        "group::tests::an_owned_exit_does_not_reinterpret_other_failures": "passed",
+        "group::tests::a_member_that_moved_to_another_group_is_not_counted_as_running_in_this_one": "passed",
+        "group::tests::an_owned_exit_is_confirmed_only_with_both_exit_and_group_proof": "passed",
+        "group::tests::an_unverified_recorded_leader_never_receives_a_signal": "passed",
+        "group::tests::only_the_same_verified_zombies_in_both_snapshots_confirm_collection": "passed",
+        "group::tests::grace_and_kill_deadlines_do_not_extend_at_the_exact_deadline": "passed",
+        "group::tests::changed_or_unverifiable_zombies_never_confirm_a_denied_probe": "passed",
+        "keychain::tests::a_missing_item_is_reported_as_missing": "passed",
+        "group::tests::visibility_gap_with_a_denied_probe_does_not_confirm_collection": "passed",
+        "keychain::tests::a_cancelled_or_refused_access_is_a_denial_with_its_status_kept": "passed",
+        "keychain::tests::a_keychain_that_cannot_be_used_is_unavailable_with_its_status_kept": "passed",
+        "keychain::tests::an_item_that_already_exists_is_overwritten_and_the_overwrite_decides_the_result": "passed",
+        "keychain::tests::any_other_add_result_is_the_write_result_without_an_overwrite": "passed",
+        "keychain::tests::any_other_status_is_kept_as_an_unclassified_failure": "passed",
+        "keychain::tests::only_success_is_ok_and_any_other_status_is_classified": "passed",
+        "keychain::tests::without_an_account_home_the_login_keychain_is_unavailable_as_no_such_keychain": "passed",
+        "macos::tests::a_missing_account_field_is_an_error_and_a_present_one_is_that_path": "passed",
+        "macos::tests::an_interrupted_wait_retries_but_other_errors_do_not": "passed",
+        "macos::tests::bsd_identity_keeps_pid_group_and_the_full_microsecond_start": "passed",
+        "group::tests::an_unconfirmed_stop_keeps_only_a_kill_that_was_actually_attempted": "passed",
+        "keychain::tests::the_login_keychain_is_the_login_file_in_the_account_keychain_folder": "passed",
+        "group::tests::cooperative_and_forced_exits_preserve_which_signal_finished_the_group": "passed",
+        "keychain::tests::an_existing_item_is_updated_only_in_the_login_keychain_file": "passed",
+        "keychain::tests::a_read_looks_only_in_the_login_keychain_file": "passed",
+        "keychain::tests::a_new_item_is_added_to_the_login_keychain_file": "passed",
+        "group::tests::without_a_grace_the_stop_is_a_kill_from_the_start": "passed",
+        "group::tests::a_member_still_running_when_the_kill_wait_ends_is_reported_not_collected": "passed",
+        "group::tests::an_empty_listing_while_the_group_still_answers_is_not_taken_as_collected": "passed",
+        "collection_tests::an_exit_already_observed_is_not_polled_or_delayed_again": "passed",
+        "collection_tests::waiting_for_a_leader_has_its_own_finite_deadline": "passed"
+      },
+      "artifactsMatch": {
+        "plan.json": true,
+        "stdout.txt": true,
+        "stderr.txt": true
+      },
+      "inputsUnchangedInRun": true,
+      "currentSourceDifferences": []
+    }
+  ],
+  "coordinatorFirstRed": {
+    "receipt": ".scratch/durio-macos-v1/deliveries/p1-coordinator/group-probe-59/red-receipt/receipt.json",
+    "sha256": "e0dadc19eeca0d447b379ad7cb409b62352472388853b06b59655feeb2da2381",
+    "verdict": "TEST_FAILED",
+    "process": {
+      "exitCode": 101,
+      "signal": null,
+      "timedOut": false,
+      "error": null
+    },
+    "tests": {
+      "group::tests::visibility_gap_with_a_denied_probe_does_not_confirm_collection": "failed"
+    },
+    "artifactsMatch": {
+      "plan.json": true,
+      "stdout.txt": true,
+      "stderr.txt": true
+    },
+    "inputsUnchangedInRun": true,
+    "gitIdentityIsNullForIsolatedExtraction": true,
+    "sourceContext": ".scratch/durio-macos-v1/deliveries/p1-coordinator/group-probe-59/README.md and probe-test.diff; extracted 0280ecfd product with cfg(test) changes"
+  }
+}
