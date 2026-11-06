@@ -3,15 +3,16 @@
 ID: 63
 Type: task
 Status: ready-for-agent
-State: open
-Assignee: P1 协调者与票 63 修复 implementer（codex/p1-fix-63-sweep；先准备独立版本／存储部分，完整关闭仍等 59）
+State: closed
+Resolution: completed
+Assignee: none
 Blocked by: 59, 62
 Parent: 47
 Stage: P1
 GitHub: none
 GitHub last known: not-created
-Sync: pending（同步原关闭记录、新复核结果及重开状态）
-Updated: 2026-11-06（按修正口径重开）
+Sync: pending（同步独立整合、重开后本地关闭及全部历史证据）
+Updated: 2026-11-06（协调者核对通过，重开后再次本地关闭）
 Implementation commits: fa5887a9（宿主＋界面）、9b826429（原实施补测）、48e10572（独立版本／恢复记录补测与测试接缝）；记录见各轮交付
 
 父规格：[47：P1 创建并运行](47-p1-create-and-run.md)。沿用其已确认范围、领域契约、验证规则与授权边界；编号为本地编号。
@@ -116,3 +117,9 @@ fresh merger 在本票树 `07414f612696400e2de56d7e529c9144fa6d4a7f` 吸收集�
 71 个旧变异行在当前候选逐字节保留，版本／恢复测试与存储实现未变；复用原 67 个实际失败覆盖和 4 个 compile INVALID 的分类。七个边界 canonical 及额外比较共 9 份唯一报告的 receipt／原始产物 hash 与实际失败用例匹配；原 98 份证据、全部 344 份既有 63 交付和 742 份 72 交付均未改。没有重跑全部历史变异，也不把复用结论称作当前候选新杀死。完整绑定与原始输出见 [merge-boundaries-20261106-1](../deliveries/63-checkpoint-restore/checks/merge-boundaries-20261106-1/RESULT.md)。
 
 本次只完成独立边界与 72 守卫相容性的本地整合准备；59 仍 open，不能据此宣称其进程收束前置已完成或关闭 63。72 的解除入口 A/B 仍待用户，73 不启动。未推送、未合主线或写 GitHub，未操作 GUI、真实默认应用数据、真实模型／Keychain、签名或 TCC；没有进程组／KILL 清理，没有删除 worktree 或 target。
+
+## Closeout record（2026-11-06，复核后本地关闭）
+
+59 在本次协调收口中关闭，62 已关闭。恢复预检、同毫秒版本来源、实际 put/remove 后外改与部分失败，以及 72 未决写入者门控均已在集成代码核对。复用独立整合 ed7f19e0 的46项真实入口检查、正常完整 hook 759／0／18 ignored，以及67个实际失败覆盖／4个 compile INVALID 的精确归属，产品相关输入继续适用。见 [独立整合](../deliveries/63-checkpoint-restore/checks/merge-boundaries-20261106-1/RESULT.md)。本票五项验收成立，原 TDD 偏差、首失败与恢复范围限制保留。72-A 新确认入口由72负责后续交叉验证。
+
+本次按既有授权设为 closed／completed 并清除认领。历史关闭、重开、首失败及无效运行保持原文。GitHub 待同步，阶段47／76仍由用户接受与关闭。
