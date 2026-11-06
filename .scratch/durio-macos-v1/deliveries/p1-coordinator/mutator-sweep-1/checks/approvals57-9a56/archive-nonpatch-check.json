@@ -1,0 +1,13 @@
+{
+  "argv": [
+    "git",
+    "diff",
+    "--cached",
+    "--check",
+    "--",
+    ".",
+    ":!*.diff"
+  ],
+  "exit_code": 0,
+  "scope": "new archive, stored literal patches retained"
+}

@@ -1,0 +1,15 @@
+{
+  "recorded_at": "2026-11-06T14:43:32.070571+00:00",
+  "final_int_pin": "9a7e15f98c96efae1587924073c0e9f8237fe60c",
+  "fixed_source": "9a569dbeca10dec31ea7865307722a48147fd8fc",
+  "product_pin": "93e596a949f8928774d907c101f8b15f53918a01",
+  "nonarchive_source_product_int_equal": true,
+  "sweep_head_before_archive": "6fd9ed2717933db4450c969ea0a87d6402fca6b2",
+  "sweep_products_not_claimed_current": true,
+  "no_ff_merge_or_rewrite": true,
+  "command_delta": "one absence guard for DURIO_TEST_SUPERVISOR, enforcing test_support::supervisor_program current-worker cargo build instead of inherited binary override; production helper/Child policy untouched",
+  "supervisor_override_currently_present": false,
+  "supervisor_build_source": "test_support.rs supervisor_program builds durio-supervisor in env!(CARGO_MANIFEST_DIR)/../../.. with this test executable target dir",
+  "command_sha256": "942943a9ddd64c11594c397500065ead2413fbb96b754854bc5ddbbb8cadce5c",
+  "runtime_tests": 0
+}
