@@ -1,0 +1,1 @@
+{"ready": true, "remaining_fx": 42, "home": 1, "mapped43": 43, "selected3": ["c01-prior_turn-1018", "c02-context_content-1345", "c03-context_content-1352"], "fixture_sha256": "4388bfd165a923a6ae9a028470d01d758c9e6cdce848e665025fd1d09e62d645", "old_archives_preserved": 3022, "rust_or_test_or_native_processes": 0}

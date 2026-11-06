@@ -1,0 +1,21 @@
+{"measurement14": "command_started", "pid": 29265, "cwd": "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutation-workers/context-turn-a4e", "limit_seconds": 900}
+
+running 1 test
+test run_manager::tests::turns::follow_up_turns_keep_the_task_and_carry_instructions_history_and_frozen_attachments ... ok
+
+successes:
+
+---- run_manager::tests::turns::follow_up_turns_keep_the_task_and_carry_instructions_history_and_frozen_attachments stdout ----
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 92021 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway status: Connected { gateway_instance_id: "01a1b0fc-8837-73d5-84d1-bb8c93d1d6cc", pid: 92022, protocol_version: 11, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+[durio] gateway 进程组 92022 收束：OnTerminate
+measurement_fixture_complete: after_fx_shutdown=true all_runs_terminal=true no_inflight_attempts=true no_tools=true no_terminals=true runs=[("01a1b0fc-91a7-72c3-9006-193be5f338a7", "Completed"), ("01a1b0fc-90d0-7274-bff3-36d92e1542d3", "Completed")] registered_before=[] registered_after=[] extra_pid_cleanup=false
+
+
+successes:
+    run_manager::tests::turns::follow_up_turns_keep_the_task_and_carry_instructions_history_and_frozen_attachments
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 792 filtered out; finished in 16.38s
+
+{"measurement14": "command_complete", "exit_code": 0, "signals_sent": 0, "elapsed_seconds": 62.63117974996567}

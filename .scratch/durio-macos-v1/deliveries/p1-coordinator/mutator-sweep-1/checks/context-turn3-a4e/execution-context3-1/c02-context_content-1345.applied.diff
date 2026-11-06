@@ -1,0 +1,11 @@
+--- a/apps/desktop/src-tauri/src/run_manager.rs
++++ b/apps/desktop/src-tauri/src/run_manager.rs
+@@ -1342,7 +1342,7 @@
+             .context
+             .unwrap_or_default()
+             .into_iter()
+-            .find(|item| item.ordinal == ordinal)
++            .find(|item| item.ordinal != ordinal)
+             .ok_or("没有这项上下文记录")?;
+         let ContextState::Sent { snapshot, .. } = item.state else {
+             return Err("这项上下文没有交给模型的内容".into());

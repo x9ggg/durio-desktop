@@ -1,0 +1,397 @@
+--- a/apps/desktop/src-tauri/src/run_manager/tests.rs
++++ b/apps/desktop/src-tauri/src/run_manager/tests.rs
+@@ -175,7 +175,7 @@
+             }
+         }
+     });
+-    let supervisors = SupervisorHub::start(
++    let mut supervisors = SupervisorHub::start(
+         area.clone(),
+         SupervisorLaunch {
+             program: supervisor,
+@@ -183,6 +183,10 @@
+         },
+     )
+     .unwrap();
++    // measurement-only：在任何 authorize/probe 之前换成自建空账户 home。
++    let synthetic_account_home = data.path().join("measurement-account-home");
++    std::fs::create_dir_all(synthetic_account_home.join("Library/Keychains")).unwrap();
++    supervisors.measurement_home(synthetic_account_home.clone());
+     supervisors.self_check().await;
+     let tools = tempfile::tempdir().unwrap();
+     let toolchain = registered_toolchain(tools.path(), &area, exec_area.path(), &store).await;
+@@ -192,7 +196,7 @@
+         Arc::new(move |event| gate_sink.lock().unwrap().push(event)),
+     );
+     let supervisors = Arc::new(supervisors);
+-    let home = durio_platform::Platform::user_home(&durio_platform::current()).unwrap();
++    let home = synthetic_account_home;
+     let workbench = Arc::new(crate::workspace::Workbench::new(
+         store.clone(),
+         crate::workspace::ProtectedDirs::new(&home, area.root()),
+@@ -272,14 +276,7 @@
+     fx_with(Model::Fake, GatewayLaunch::development).await
+ }
+ 
+-impl Drop for Fx {
+-    /// 用例在服务实例收束之前失败时，执行监督器随运行时被强制结束，实例的进程来不及收束：按记录的组长收回（票 65）。
+-    fn drop(&mut self) {
+-        crate::test_support::kill_fakes(&self.data);
+-        let store = self.store.lock().unwrap_or_else(|e| e.into_inner());
+-        crate::test_support::kill_unended_terminals(&store);
+-    }
+-}
++// measurement-only：只移除 Fx 的额外裸 PID/组/数据库枚举清理；本副本只准运行 context Turn three-point scope。
+ 
+ impl Fx {
+     /// 以新的幂等键提交一次输入，返回受理的 Run。
+@@ -3722,3 +3719,5 @@
+ mod stop;
+ mod turns;
+ mod verification;
++
++mod measurement_no_tools;
+--- a/apps/desktop/src-tauri/src/supervisor.rs
++++ b/apps/desktop/src-tauri/src/supervisor.rs
+@@ -1542,3 +1542,11 @@
+         assert!(!output.contains("WATCH_TIMEOUT"), "{output}");
+     }
+ }
++
++// measurement-only：只改测试对象的参数，不改任何生产函数或 Child 策略。
++#[cfg(test)]
++impl SupervisorHub {
++    pub(crate) fn measurement_home(&mut self, home: PathBuf) {
++        self.home = home;
++    }
++}
+--- /dev/null
++++ b/apps/desktop/src-tauri/src/run_manager/tests/measurement_no_tools.rs
+@@ -0,0 +1,118 @@
++//! measurement-only：真实普通 Turn 的结果先冻结，完整 Fx shutdown 后核对范围，再交还断言。
++use std::future::Future;
++use std::path::Path;
++use std::pin::Pin;
++use std::sync::{Arc, Mutex};
++
++use durio_platform::Platform;
++use durio_protocol::app::{AttemptState, RunStatus};
++use futures_util::FutureExt;
++
++use super::Fx;
++use crate::store::CoreStore;
++
++fn registered_fakes(area: &Path) -> Result<Vec<(u32, bool)>, String> {
++    let entries = match std::fs::read_dir(area.join("test-fakes")) {
++        Ok(entries) => entries,
++        Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(vec![]),
++        Err(error) => return Err(error.to_string()),
++    };
++    let mut observed = Vec::new();
++    for entry in entries {
++        let entry = entry.map_err(|error| error.to_string())?;
++        let pid = entry
++            .file_name()
++            .to_str()
++            .and_then(|name| name.parse::<u32>().ok())
++            .filter(|pid| *pid > 0)
++            .ok_or("registry contains a nonpositive or invalid PID")?;
++        // 登记 PID 只读观察；绝不传给清理或信号入口。PID 复用最多使本 gate 保守失败。
++        let live = durio_platform::current()
++            .running_process(pid)
++            .map_err(|error| error.to_string())?
++            .is_some();
++        observed.push((pid, live));
++    }
++    observed.sort_unstable();
++    Ok(observed)
++}
++
++fn settled_without_tools(
++    store: &Arc<Mutex<CoreStore>>,
++    workspace_id: &str,
++) -> Result<Vec<(String, String)>, String> {
++    let store = store.lock().map_err(|_| "store lock poisoned")?;
++    let mut settled = Vec::new();
++    for run in store.runs().map_err(|error| error.to_string())? {
++        if matches!(&run.status, RunStatus::Accepted | RunStatus::Running) {
++            return Err(format!("accepted Run is not terminal after Fx shutdown: {}", run.id));
++        }
++        let detail = store
++            .run_detail(&run.id)
++            .map_err(|error| error.to_string())?
++            .ok_or_else(|| format!("run disappeared: {}", run.id))?;
++        if !detail.tool_calls.is_empty() {
++            return Err("ordinary Turn unexpectedly created a ToolCall".into());
++        }
++        if detail
++            .model_requests
++            .iter()
++            .flat_map(|request| &request.attempts)
++            .any(|attempt| attempt.state == AttemptState::InFlight)
++        {
++            return Err(format!("accepted Run still has an in-flight Attempt: {}", run.id));
++        }
++        settled.push((run.id, format!("{:?}", run.status)));
++    }
++    if !store
++        .terminals(workspace_id)
++        .map_err(|error| error.to_string())?
++        .is_empty()
++        || !store.unended_terminal_leaders_for_test().is_empty()
++    {
++        return Err("ordinary Turn unexpectedly created a Terminal".into());
++    }
++    Ok(settled)
++}
++
++pub(super) async fn run<T>(
++    body: impl for<'a> FnOnce(&'a Fx) -> Pin<Box<dyn Future<Output = T> + 'a>>,
++) -> T {
++    let mut fx = super::fx().await;
++    // 只延长临时数据和只读 store 的寿命，供完整 Fx Drop 后审计；不延长 Gateway/Child/Manager 的寿命。
++    let audit_data = std::mem::replace(
++        &mut fx._data,
++        tempfile::tempdir().expect("measurement audit placeholder is temporary"),
++    );
++    let store = fx.store.clone();
++    let workspace_id = fx.workspace_id.clone();
++    let registered_before = registered_fakes(audit_data.path());
++    let observed = std::panic::AssertUnwindSafe(body(&fx)).catch_unwind().await;
++    // 原 Fx::shutdown 消费 Fx；Gateway 正常 shutdown，FakeUpstream 保持原 owned Child drop 策略。
++    fx.shutdown().await;
++    let proof = (|| -> Result<(), String> {
++        let settled = settled_without_tools(&store, &workspace_id)?;
++        let before = registered_before?;
++        let after = registered_fakes(audit_data.path())?;
++        if after.iter().any(|(_, live)| *live) {
++            return Err(format!("live registered fake after Fx shutdown: {after:?}"));
++        }
++        println!(
++            "measurement_fixture_complete: after_fx_shutdown=true all_runs_terminal=true no_inflight_attempts=true no_tools=true no_terminals=true runs={settled:?} registered_before={before:?} registered_after={after:?} extra_pid_cleanup=false"
++        );
++        Ok(())
++    })();
++    if let Err(error) = &proof {
++        println!("measurement_fixture_invalid: {error}");
++    }
++    drop(store);
++    drop(audit_data);
++    match observed {
++        // 即使审计也失败，仍恢复同一个 body panic；invalid 标记保留，不认行为 K。
++        Err(panic) => std::panic::resume_unwind(panic),
++        Ok(value) => match proof {
++            Ok(()) => value,
++            Err(error) => panic!("measurement_fixture_invalid: {error}"),
++        },
++    }
++}
+--- a/apps/desktop/src-tauri/src/run_manager/tests/turns.rs
++++ b/apps/desktop/src-tauri/src/run_manager/tests/turns.rs
+@@ -56,142 +56,91 @@
+     }
+ }
+ 
++// measurement-only：保留既有两轮真实入口，先冻结事实，完整 Fx shutdown 和 no-tools proof 后再断言。
+ #[tokio::test]
+ async fn follow_up_turns_keep_the_task_and_carry_instructions_history_and_frozen_attachments() {
+-    let fx = fx().await;
+-    fx.write("AGENTS.md", "SYNTHETIC_AGENTS_RULE_V1\n");
+-    fx.write("CLAUDE.md", "SYNTHETIC_CLAUDE_RULE\n");
+-    fx.write(
+-        "package.json",
+-        r#"{"packageManager":"pnpm@9.1.0","scripts":{"test":"SYNTHETIC_TEST_SCRIPT"}}"#,
+-    );
+-    fx.write("notes.md", "SYNTHETIC_NOTES_V1");
+-
+-    let first = fx.accepted(&turn(
+-        &fx,
+-        None,
+-        "SYNTHETIC_FIRST_INPUT",
+-        vec![file("notes.md")],
+-    ));
+-    let first_detail = fx.finished(&first.id).await;
+-    // 发送之后文件和说明都变了：已发送的上下文不随之改写，下一 Run 重读说明文件。
+-    fx.write("notes.md", "SYNTHETIC_NOTES_V2");
+-    fx.write("AGENTS.md", "SYNTHETIC_AGENTS_RULE_V2\n");
+-    let second = fx.accepted(&turn(
+-        &fx,
+-        Some(&first.task_id),
+-        "SYNTHETIC_SECOND_INPUT",
+-        vec![file("notes.md")],
+-    ));
+-    let second_detail = fx.finished(&second.id).await;
+-
+-    assert_eq!(
+-        second.task_id, first.task_id,
+-        "the same goal keeps its Task"
+-    );
++    let (first, first_detail, second, second_detail, captured, sent_notes, sent_agents, missing, tampered) =
++        super::measurement_no_tools::run(|fx| {
++            Box::pin(async move {
++                fx.write("AGENTS.md", "SYNTHETIC_AGENTS_RULE_V1\n");
++                fx.write("CLAUDE.md", "SYNTHETIC_CLAUDE_RULE\n");
++                fx.write(
++                    "package.json",
++                    r#"{"packageManager":"pnpm@9.1.0","scripts":{"test":"SYNTHETIC_TEST_SCRIPT"}}"#,
++                );
++                fx.write("notes.md", "SYNTHETIC_NOTES_V1");
++                let first = fx.accepted(&turn(
++                    fx, None, "SYNTHETIC_FIRST_INPUT", vec![file("notes.md")],
++                ));
++                let first_detail = fx.finished(&first.id).await;
++                fx.write("notes.md", "SYNTHETIC_NOTES_V2");
++                fx.write("AGENTS.md", "SYNTHETIC_AGENTS_RULE_V2\n");
++                let second = fx.accepted(&turn(
++                    fx, Some(&first.task_id), "SYNTHETIC_SECOND_INPUT", vec![file("notes.md")],
++                ));
++                let second_detail = fx.finished(&second.id).await;
++                let captured = fx.upstream.captured().await;
++                let first_notes = Fx::context_item(&first_detail, "notes.md");
++                let agents_v2 = Fx::context_item(&second_detail, "AGENTS.md");
++                // 保留 Result，不在内容回读时 unwrap：变异的诊断应来自收尾后的明确断言。
++                let sent_notes = fx.manager.context_content(&first.id, first_notes.ordinal);
++                let sent_agents = fx.manager.context_content(&second.id, agents_v2.ordinal);
++                let snapshot = |item: &durio_protocol::app::ContextItem| match &item.state {
++                    ContextState::Sent { snapshot, .. } => fx.manager.blobs.path_for_test(snapshot),
++                    other => panic!("context snapshot setup: {other:?}"),
++                };
++                std::fs::remove_file(snapshot(&first_notes)).unwrap();
++                let missing = fx.manager.context_content(&first.id, first_notes.ordinal);
++                std::fs::write(snapshot(&agents_v2), "TAMPERED").unwrap();
++                let tampered = fx.manager.context_content(&second.id, agents_v2.ordinal);
++                (first, first_detail, second, second_detail, captured, sent_notes, sent_agents, missing, tampered)
++            })
++        })
++        .await;
++
++    // 以下行为断言均在 helper 已消费 Fx、读取终态并输出 proof 之后。
++    for detail in [&first_detail, &second_detail] {
++        assert_eq!(detail.run.status, RunStatus::Completed, "ordinary context turn completes");
++        assert_eq!(detail.run.output.as_deref(), Some("SYNTHETIC_MODEL_REPLY"));
++    }
++    assert_eq!(second.task_id, first.task_id, "the same goal keeps its Task");
+     assert_eq!(second.session_id, first.session_id);
+     assert_ne!(second.turn_id, first.turn_id, "each input is its own Turn");
+     assert_eq!((first.turn_seq, second.turn_seq), (1, 2));
+-    assert_eq!(second_detail.run.status, RunStatus::Completed);
+-
+-    let captured = fx.upstream.captured().await;
+-    assert_eq!(
+-        captured.len(),
+-        2,
+-        "one model request per turn: no summary, compaction or title request"
+-    );
++    assert_eq!(captured.len(), 2, "one model request per turn: no summary, compaction or title request");
+     let body = |i: usize| captured[i]["body"].as_str().unwrap().to_owned();
+     let (one, two) = (body(0), body(1));
+     for needle in [
+-        "SYNTHETIC_AGENTS_RULE_V1",
+-        "SYNTHETIC_NOTES_V1",
+-        "SYNTHETIC_FIRST_INPUT",
+-        "pnpm",
+-        "SYNTHETIC_TEST_SCRIPT",
++        "SYNTHETIC_AGENTS_RULE_V1", "SYNTHETIC_NOTES_V1", "SYNTHETIC_FIRST_INPUT", "pnpm", "SYNTHETIC_TEST_SCRIPT",
+     ] {
+         assert!(one.contains(needle), "turn 1 request carries {needle}");
+     }
+-    assert!(
+-        !one.contains("SYNTHETIC_CLAUDE_RULE"),
+-        "CLAUDE.md beside AGENTS.md is not loaded"
+-    );
++    assert!(!one.contains("SYNTHETIC_CLAUDE_RULE"), "CLAUDE.md beside AGENTS.md is not loaded");
+     for needle in [
+-        "SYNTHETIC_AGENTS_RULE_V2",
+-        "SYNTHETIC_FIRST_INPUT",
+-        "SYNTHETIC_NOTES_V1",
+-        "SYNTHETIC_MODEL_REPLY",
+-        "SYNTHETIC_NOTES_V2",
+-        "SYNTHETIC_SECOND_INPUT",
++        "SYNTHETIC_AGENTS_RULE_V2", "SYNTHETIC_FIRST_INPUT", "SYNTHETIC_NOTES_V1", "SYNTHETIC_MODEL_REPLY", "SYNTHETIC_NOTES_V2", "SYNTHETIC_SECOND_INPUT",
+     ] {
+         assert!(two.contains(needle), "turn 2 request carries {needle}");
+     }
+-    assert!(
+-        !two.contains("SYNTHETIC_AGENTS_RULE_V1"),
+-        "the instruction file is re-read for the next run"
+-    );
+-    let order = [
+-        "SYNTHETIC_FIRST_INPUT",
+-        "SYNTHETIC_MODEL_REPLY",
+-        "SYNTHETIC_SECOND_INPUT",
+-    ]
+-    .map(|needle| two.find(needle).unwrap());
++    assert!(!two.contains("SYNTHETIC_AGENTS_RULE_V1"), "the instruction file is re-read for the next run");
++    let order = ["SYNTHETIC_FIRST_INPUT", "SYNTHETIC_MODEL_REPLY", "SYNTHETIC_SECOND_INPUT"]
++        .map(|needle| two.find(needle).unwrap());
+     assert!(order.is_sorted(), "earlier turn, its reply, then this turn");
+-
+     let agents = Fx::context_item(&first_detail, "AGENTS.md");
+     assert_eq!(agents.role, ContextRole::InstructionFile);
+-    assert!(matches!(
+-        agents.state,
+-        ContextState::Sent {
+-            truncated: false,
+-            ..
+-        }
+-    ));
+-    assert!(matches!(
+-        Fx::context_item(&first_detail, "CLAUDE.md").state,
+-        ContextState::NotLoaded { .. }
+-    ));
+-    assert_eq!(
+-        Fx::context_item(&first_detail, "package.json").state,
+-        ContextState::Read
+-    );
++    assert!(matches!(agents.state, ContextState::Sent { truncated: false, .. }));
++    assert!(matches!(Fx::context_item(&first_detail, "CLAUDE.md").state, ContextState::NotLoaded { .. }));
++    assert_eq!(Fx::context_item(&first_detail, "package.json").state, ContextState::Read);
+     let first_notes = Fx::context_item(&first_detail, "notes.md");
+     assert_eq!(first_notes.role, ContextRole::Attachment);
+-    assert_eq!(
+-        first_notes.version,
+-        Some(crate::editor::version(b"SYNTHETIC_NOTES_V1"))
+-    );
+-    assert_eq!(
+-        fx.content(&first.id, &first_notes).as_deref(),
+-        Some("SYNTHETIC_NOTES_V1"),
+-        "the attachment sent in turn 1 still reads back as it was"
+-    );
++    assert_eq!(first_notes.version, Some(crate::editor::version(b"SYNTHETIC_NOTES_V1")));
++    assert_eq!(sent_notes, Ok(Some("SYNTHETIC_NOTES_V1".into())), "the attachment sent in turn 1 still reads back as it was");
+     let second_notes = Fx::context_item(&second_detail, "notes.md");
+-    assert_eq!(
+-        second_notes.version,
+-        Some(crate::editor::version(b"SYNTHETIC_NOTES_V2"))
+-    );
+-    assert_eq!(
+-        fx.content(&second.id, &Fx::context_item(&second_detail, "AGENTS.md"))
+-            .as_deref(),
+-        Some("SYNTHETIC_AGENTS_RULE_V2\n")
+-    );
+-
+-    // 快照不在了读作缺失，被改动了如实报错：都不以别的字节冒充当时交出的内容。
+-    let snapshot = |item: &durio_protocol::app::ContextItem| match &item.state {
+-        ContextState::Sent { snapshot, .. } => fx.manager.blobs.path_for_test(snapshot),
+-        other => panic!("{other:?}"),
+-    };
+-    std::fs::remove_file(snapshot(&first_notes)).unwrap();
+-    assert_eq!(fx.content(&first.id, &first_notes), None);
+-    let agents_v2 = Fx::context_item(&second_detail, "AGENTS.md");
+-    std::fs::write(snapshot(&agents_v2), "TAMPERED").unwrap();
+-    assert!(
+-        fx.manager
+-            .context_content(&second.id, agents_v2.ordinal)
+-            .is_err()
+-    );
+-    fx.shutdown().await;
+-}
++    assert_eq!(second_notes.version, Some(crate::editor::version(b"SYNTHETIC_NOTES_V2")));
++    assert_eq!(sent_agents, Ok(Some("SYNTHETIC_AGENTS_RULE_V2\n".into())));
++    assert_eq!(missing, Ok(None), "a missing context snapshot reads as absent");
++    assert!(tampered.is_err(), "a corrupt context snapshot remains an error: {tampered:?}");
++}
++
+ 
+ /// 票 63：用户拒绝改动（恢复）之后同一 Task 的下一个 Turn，Provider 收到的消息先说明哪些路径已被恢复、此前对话
+ /// 对它们的认识已过时；恢复经宿主入口、用与 Run 相同的写入归属协调者。

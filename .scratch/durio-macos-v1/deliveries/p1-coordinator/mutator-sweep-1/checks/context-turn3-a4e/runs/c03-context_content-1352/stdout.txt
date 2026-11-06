@@ -1,0 +1,31 @@
+{"measurement14": "command_started", "pid": 77530, "cwd": "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutation-workers/context-turn-a4e", "limit_seconds": 900}
+
+running 1 test
+test run_manager::tests::turns::follow_up_turns_keep_the_task_and_carry_instructions_history_and_frozen_attachments ... FAILED
+
+successes:
+
+successes:
+
+failures:
+
+---- run_manager::tests::turns::follow_up_turns_keep_the_task_and_carry_instructions_history_and_frozen_attachments stdout ----
+[durio] 隔离自检：Passed
+[durio] gateway status: Connected { gateway_instance_id: "01a1b101-06c9-7184-9b23-256f885d6504", pid: 6019, protocol_version: 11, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+[durio] 执行监督器进程组 6015 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway 进程组 6019 收束：OnTerminate
+measurement_fixture_complete: after_fx_shutdown=true all_runs_terminal=true no_inflight_attempts=true no_tools=true no_terminals=true runs=[("01a1b101-0c89-71a3-b1da-292c75691b23", "Completed"), ("01a1b101-0bff-7308-86a0-9d1b21393a04", "Completed")] registered_before=[] registered_after=[] extra_pid_cleanup=false
+
+thread 'run_manager::tests::turns::follow_up_turns_keep_the_task_and_carry_instructions_history_and_frozen_attachments' (555514223) panicked at apps/desktop/src-tauri/src/run_manager/tests/turns.rs:140:5:
+assertion `left == right` failed: a missing context snapshot reads as absent
+  left: Err("上下文快照读取失败（Blob 214cd60031132c4135b93310966ec10a6898de8cab091f4022e22da8a1e1db89）：No such file or directory (os error 2)")
+ right: Ok(None)
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    run_manager::tests::turns::follow_up_turns_keep_the_task_and_carry_instructions_history_and_frozen_attachments
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 792 filtered out; finished in 1.77s
+
+{"measurement14": "command_complete", "exit_code": 101, "signals_sent": 0, "elapsed_seconds": 28.165133583010174}

@@ -1,0 +1,13 @@
+{
+  "started_at": "2026-11-06T13:16:39.085032+00:00",
+  "driver_pid": 8371,
+  "argv": [
+    "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/apps/desktop/sidecars/node/bin/node",
+    "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutation-workers/context-turn-a4e/scripts/agent-checks/evidence.mjs",
+    "run",
+    "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/context-turn3-a4e/baseline.plan.json",
+    "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/context-turn3-a4e/runs/restored"
+  ],
+  "cwd": "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutation-workers/context-turn-a4e",
+  "head": "1ae0f66e5d0594c0627f17a6648b5e70956c8cfb"
+}

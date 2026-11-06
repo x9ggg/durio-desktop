@@ -1,0 +1,50 @@
+{
+  "source_pin": "a4e346d4a4062e3635d6c511b0fdb0d4bd70158e",
+  "preparation_sweep_head": "e54f8687213a86251f6c284d2cdbc76db94e722b",
+  "execution_head": null,
+  "execution_head_rule": "After archive commit/root review, root separately grants single exact baseline window and freezes actual current sweep HEAD. Baseline/mutants/restored share that identity; no commits during compare.",
+  "worker": "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutation-workers/context-turn-a4e",
+  "scope": "run_manager::tests::turns::follow_up_turns_keep_the_task_and_carry_instructions_history_and_frozen_attachments",
+  "fixture_sha256": "4388bfd165a923a6ae9a028470d01d758c9e6cdce848e665025fd1d09e62d645",
+  "argv": [
+    "/Users/nineofour/.local/share/uv/tools/mutator/bin/python",
+    "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutation-workers/context-turn-a4e/.measurement-ordinary/command.py",
+    "cargo",
+    "test",
+    "-p",
+    "durio-desktop",
+    "--bin",
+    "durio-desktop",
+    "run_manager::tests::turns::follow_up_turns_keep_the_task_and_carry_instructions_history_and_frozen_attachments",
+    "--",
+    "--exact",
+    "--color",
+    "never",
+    "--test-threads=1",
+    "--show-output"
+  ],
+  "environment_sha256": "a77459b1c95cdfc8930ccdc3b8a4311f3d0571fb11bc22a4d7892d44287dd1eb",
+  "runtime_manifest_sha256": "4b2aef1d79cd7278e544a90fddf5d3f377cfd13e0cc17e31a31d3868b5c1a596",
+  "command_sha256": "08b68f3a45f345f4b208be71c806005ca15b5e0d37aaa803912456aab143a919",
+  "required_preflight": [
+    "root exact execution window; no shared-target user",
+    "HEAD/source/fixture/plan/wrapper/runtime/short-root identity checks",
+    "disk available >=5GiB",
+    "new outputs absent; old raw/binaries/coverage preserved"
+  ],
+  "order_after_separate_authorization": [
+    "one exact fresh baseline PASS with complete fixture and command proof",
+    "only root-authorized c01..c03 single token with each finally exact source SHA restoration and touch",
+    "each compare against that new baseline and predeclared same-target diagnostic",
+    "same scope restored PASS before window release"
+  ],
+  "nominal_estimate": "baseline1–3min; three single mutants plus same-scope restored roughly4–8min; total5–11min if shared target remains warm",
+  "hard_wrapper_ceiling_seconds_per_command": 900,
+  "planned_cargo_invocations_if_all_later_authorized": 5,
+  "current_authorization": "PREPARE_ONLY; no baseline/mutant/test/native process started",
+  "must_stop_and_preserve": [
+    "any SURVIVED or INVALID: report original result, no product fix/blind rerun",
+    "startup/wait timeout/signal/compile/zero hits/drift/missing proof/extra recovery INVALID",
+    "no blanket remaining42+home or previous completed scopes"
+  ]
+}
