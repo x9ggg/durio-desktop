@@ -1,0 +1,23 @@
+{
+  "at": "2026-11-06T20:53:51.304651+00:00",
+  "state": "STATIC_FINAL_READY_NOT_EXECUTED",
+  "controllerSha256": "0f36a0fd4e6c2606834e3e89ab855c0ec8ea9dc96a8c5480d4ec194491ad2c65",
+  "inputsManifestSha256": "ee569e5fcc5b020d91d2831168150d7a8b215aec41bbe209212deefbaa6b10bb",
+  "sourceInputCount": 199,
+  "baseFrozenInputCount": 177,
+  "nestedInputCount": 200,
+  "runtime3AndPrivateTmpVerified": true,
+  "toolRuntime2FilesVerified": 89,
+  "sameArgvInputsEnvironmentSixPlans": true,
+  "minimumNewBuildFreeBytes": 4294967296,
+  "fingerprintOnlyNoCargoClean": true,
+  "siteCount": 1,
+  "scopeCount": 2,
+  "plannedExactExecutions": 6,
+  "measurementOutputAbsent": true,
+  "oldMutatorBackupFilesAbsent": true,
+  "newRustOrFixtureChecksExecuted": 0,
+  "ordinarySevenGreenRepeated": false,
+  "productSourceChanged": false,
+  "limit": "static plan only; runtime timeout arithmetic values/observed exits/behavior/compare are unmeasured; no K/PASS claimed for actual mutation"
+}

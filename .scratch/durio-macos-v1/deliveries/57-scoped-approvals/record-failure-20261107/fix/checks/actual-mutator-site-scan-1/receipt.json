@@ -1,0 +1,65 @@
+{
+  "schemaVersion": 1,
+  "root": "/Users/nineofour/.codex/worktrees/durio-p1-fix-57-recording-failure/Durio-desktop",
+  "git": {
+    "head": "a6b1f45d0ac33e521cb16290d403ce41e1537602",
+    "branch": "codex/p1-fix-57-recording-failure"
+  },
+  "node": "v26.13.0",
+  "omittedEnvironment": [
+    "NODE_TEST_CONTEXT"
+  ],
+  "startedAt": "2026-11-06T20:29:46.181Z",
+  "finishedAt": "2026-11-06T20:29:46.604Z",
+  "plan": {
+    "argv": [
+      "/Users/nineofour/.local/bin/mutator",
+      "--root",
+      "/Users/nineofour/.codex/worktrees/durio-p1-fix-57-recording-failure/Durio-desktop",
+      "--scan",
+      "--use-existing-coverage",
+      "--lines",
+      "2469",
+      "apps/desktop/src-tauri/src/run_manager.rs"
+    ],
+    "parser": "command",
+    "phase": "check",
+    "inputs": [
+      "apps/desktop/src-tauri/src/run_manager.rs",
+      "apps/desktop/src-tauri/Cargo.toml",
+      "Cargo.toml",
+      "target/coverage/rust/lcov.info",
+      ".scratch/durio-macos-v1/deliveries/57-scoped-approvals/record-failure-20261107/fix/mutator-tool-runtime-1.json"
+    ],
+    "timeoutMs": 2147483647,
+    "environment": "static actual installed mutator --scan only; current own source and fresh own LCOV; unique helper key.0->1 selection; existing cached Rust grammar and tool runtime frozen; no Cargo/rustc/fixture/mutation execution, no install/download/full/native"
+  },
+  "inputs": {
+    ".scratch/durio-macos-v1/deliveries/57-scoped-approvals/record-failure-20261107/fix/mutator-tool-runtime-1.json": "ab6a3013a787aed390d8ef8969bb88e3790a1149378b2835123238b3994431a9",
+    "apps/desktop/src-tauri/Cargo.toml": "f4e32c0451a8ccddb9f6bb6b8689f5fba605453a563879deabbecd7d4e1de8a8",
+    "apps/desktop/src-tauri/src/run_manager.rs": "7ecfd404e366ca83253486923a1fd863dde6f104fb304530b54e52fd25630167",
+    "Cargo.toml": "5676594850d39d97763d1cd1ec8016b687fda494806a24d2e451f96bdd76dcf7",
+    "target/coverage/rust/lcov.info": "ba53d76e51b2a641259d5f437b71c116621770f44224051fc6baa24a37190331"
+  },
+  "inputsAfter": {
+    ".scratch/durio-macos-v1/deliveries/57-scoped-approvals/record-failure-20261107/fix/mutator-tool-runtime-1.json": "ab6a3013a787aed390d8ef8969bb88e3790a1149378b2835123238b3994431a9",
+    "apps/desktop/src-tauri/Cargo.toml": "f4e32c0451a8ccddb9f6bb6b8689f5fba605453a563879deabbecd7d4e1de8a8",
+    "apps/desktop/src-tauri/src/run_manager.rs": "7ecfd404e366ca83253486923a1fd863dde6f104fb304530b54e52fd25630167",
+    "Cargo.toml": "5676594850d39d97763d1cd1ec8016b687fda494806a24d2e451f96bdd76dcf7",
+    "target/coverage/rust/lcov.info": "ba53d76e51b2a641259d5f437b71c116621770f44224051fc6baa24a37190331"
+  },
+  "snapshotError": null,
+  "process": {
+    "exitCode": 0,
+    "signal": null,
+    "timedOut": false,
+    "error": null
+  },
+  "verdict": "PASS",
+  "tests": {},
+  "artifacts": {
+    "plan.json": "ad5d42b67ff6be7e4d482330e38f975d4df5d0403add8b3664f50b041b47cafd",
+    "stdout.txt": "8b4c6840f30068e112f6b1f164b65fad5ea92af1699c3e462fc2d97a32e93189",
+    "stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  }
+}

@@ -12,7 +12,7 @@ Stage: P1
 GitHub: none
 GitHub last known: not-created
 Sync: pending（同步原关闭历史与审批结束记录失败回归重开）
-Updated: 2026-11-07（两项真实基线失败后重新打开并认领修复）
+Updated: 2026-11-07（记录失败修复与合成质量通过，待正常提交hook/fresh merger）
 Implementation commits: e762715d, 11dc5e27, fe7e84e2；记录 d21e80f2；合并 0257d8e6、记录 3bbf1082（集成分支快进至此）
 
 父规格：[47：P1 创建并运行](47-p1-create-and-run.md)。沿用其已确认范围、领域契约、验证规则与授权边界；编号为本地编号。
@@ -93,3 +93,12 @@ Implementation commits: e762715d, 11dc5e27, fe7e84e2；记录 d21e80f2；合并 
 这是审批失败后的实际操作状态缺口，本地重新打开；原接受/关闭、原生观察及历史K/S/INVALID均保留。需要fresh实现者修复已知未派发操作的结果记录，保留先阻止后续派发及真实审批gap；结果记录自身失败不得伪称成功或解除未决。修复/整合/核对后再关闭，不改父47的18行验收。
 
 57记录失败回归由fresh `fix57_recording_failure` 在独立分支/工作树修复，保留原raw与源身份；协调者负责共享run_manager接口和Rust串行窗口，完成后由fresh merger整合、再核对关闭。
+
+## Recording failure repair candidate（2026-11-07，尚未关闭）
+
+修复分支 `codex/p1-fix-57-recording-failure` 从 clean `a6b1f45d` 开始，完成测量后正常快进合入 `017b0a5b`；本票6份源码未变，尚待正常代码提交hook与fresh merger。详见[本轮交付](../deliveries/57-scoped-approvals/record-failure-20261107/fix/README.md)。
+
+- 审批结束、首次登记或有效授权读取失败时，已知未派发的操作先阻止该Run后续派发，再尽量保存NotStarted；审批原错误与真实Pending保留。结果自身也写不下时不伪造结束时间或成功，gap也写不下时保留现有内存事实；不扩大授权或自动重试。
+- 新真实RED→GREEN覆盖两项原回归、首次登记/读取、结果与gap的独立拒写及双拒写。最终7个精确GREEN、7个新host-only覆盖用例及资源审计均有效；本票5个生产函数和2个测试接缝CRAP均低于10，最高8.0691，dryer0.8无重复候选。原phase green的失败基线不改称RED，不作K。
+- 实际CLI只生成共享helper的1个位点；stale/expiry各有新PASS基线→自然业务失败→恢复PASS，两个独立比较均KILLED。原a08/a09错误出口已归并，只补对应归属不变量，不声称对删除的原字节运行过K。正常子退出、资源、源与运行时证明有效；工具自身把timeout/非零统称killed的限制另有真实公式与计时排除证明。
+- 恢复二进制SHA不同于基线，实际缓存库来源沿worker同一A6源码的编译产物，如实归档，不冒称字节相同。旧K/S/INVALID/FAIL及原生/关闭历史全部保留。本轮不声称native、真实Provider/Keychain或P1整体接受；关闭仍由协调者整合核对后决定。

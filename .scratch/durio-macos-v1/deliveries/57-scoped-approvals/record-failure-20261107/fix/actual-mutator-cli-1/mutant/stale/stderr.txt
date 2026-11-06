@@ -1,0 +1,7 @@
+   Compiling durio-protocol v0.1.0 (/Users/nineofour/.codex/worktrees/durio-p1-fix-57-recording-failure/Durio-desktop/target/mutation-workers/run-9f7ac00b-80a3-42ae-908b-2628e2f6cd54/worker-0/crates/protocol)
+   Compiling durio-desktop v0.1.0 (/Users/nineofour/.codex/worktrees/durio-p1-fix-57-recording-failure/Durio-desktop/target/mutation-workers/run-9f7ac00b-80a3-42ae-908b-2628e2f6cd54/worker-0/apps/desktop/src-tauri)
+   Compiling durio-platform v0.1.0 (/Users/nineofour/.codex/worktrees/durio-p1-fix-57-recording-failure/Durio-desktop/target/mutation-workers/run-9f7ac00b-80a3-42ae-908b-2628e2f6cd54/worker-0/crates/platform)
+   Compiling durio-supervisor v0.1.0 (/Users/nineofour/.codex/worktrees/durio-p1-fix-57-recording-failure/Durio-desktop/target/mutation-workers/run-9f7ac00b-80a3-42ae-908b-2628e2f6cd54/worker-0/crates/supervisor)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 34.07s
+     Running unittests src/main.rs (/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/target/debug/deps/durio_desktop-3dc79e5bfb07947a)
+error: test failed, to rerun pass `-p durio-desktop --bin durio-desktop`

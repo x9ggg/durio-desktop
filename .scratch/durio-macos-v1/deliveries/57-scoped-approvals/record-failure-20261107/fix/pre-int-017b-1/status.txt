@@ -1,0 +1,9 @@
+# branch.oid a6b1f45d0ac33e521cb16290d403ce41e1537602
+# branch.head codex/p1-fix-57-recording-failure
+1 .M N... 100644 100644 100644 7341f92cda9ef7c9db3bcec16200f32638b67796 7341f92cda9ef7c9db3bcec16200f32638b67796 apps/desktop/src-tauri/src/run_manager.rs
+1 .M N... 100644 100644 100644 43c84d7a8acf6bdcd4792f5010ee0e0d70a57c00 43c84d7a8acf6bdcd4792f5010ee0e0d70a57c00 apps/desktop/src-tauri/src/run_manager/tests.rs
+1 .M N... 100644 100644 100644 8af0aa5ff7e32d2ecf941f72def00914660cec88 8af0aa5ff7e32d2ecf941f72def00914660cec88 apps/desktop/src-tauri/src/run_manager/tests/approvals.rs
+1 .M N... 100644 100644 100644 87f875bb48168416e633451e72b30fc3aaed6057 87f875bb48168416e633451e72b30fc3aaed6057 apps/desktop/src-tauri/src/supervisor.rs
+1 .M N... 100644 100644 100644 95f86814c43ade598b930f2cedfc2d5a9f78ef04 95f86814c43ade598b930f2cedfc2d5a9f78ef04 apps/desktop/src-tauri/src/test_support.rs
+? .scratch/durio-macos-v1/deliveries/57-scoped-approvals/record-failure-20261107/fix/
+? apps/desktop/src-tauri/src/run_manager/tests/approval_record_failures.rs

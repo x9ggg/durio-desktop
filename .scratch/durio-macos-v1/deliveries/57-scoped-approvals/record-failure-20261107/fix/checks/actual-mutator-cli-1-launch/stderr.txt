@@ -1,0 +1,13 @@
++ (/Users/nineofour/.codex/worktrees/durio-p1-fix-57-recording-failure/Durio-desktop) /Users/nineofour/.local/share/uv/tools/mutator/bin/python /Users/nineofour/.codex/worktrees/durio-p1-fix-57-recording-failure/Durio-desktop/.scratch/durio-macos-v1/deliveries/57-scoped-approvals/record-failure-20261107/fix/actual-mutator-check.py observe
+apps/desktop/src-tauri/src/run_manager.rs:2469 0 -> 1
++ (/Users/nineofour/.codex/worktrees/durio-p1-fix-57-recording-failure/Durio-desktop/target/mutation-workers/run-9f7ac00b-80a3-42ae-908b-2628e2f6cd54/worker-0) /Users/nineofour/.local/share/uv/tools/mutator/bin/python /Users/nineofour/.codex/worktrees/durio-p1-fix-57-recording-failure/Durio-desktop/.scratch/durio-macos-v1/deliveries/57-scoped-approvals/record-failure-20261107/fix/actual-mutator-check.py observe
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-fix-57-recording-failure/Durio-desktop/.metrics/mutate/durio_desktop/run_manager.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-fix-57-recording-failure/Durio-desktop/.metrics/mutate/durio_desktop/run_manager/DispatchGate.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-fix-57-recording-failure/Durio-desktop/.metrics/mutate/durio_desktop/run_manager/EventStream.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-fix-57-recording-failure/Durio-desktop/.metrics/mutate/durio_desktop/run_manager/HeldBatch.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-fix-57-recording-failure/Durio-desktop/.metrics/mutate/durio_desktop/run_manager/LiveRun.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-fix-57-recording-failure/Durio-desktop/.metrics/mutate/durio_desktop/run_manager/ReadyTool.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-fix-57-recording-failure/Durio-desktop/.metrics/mutate/durio_desktop/run_manager/RunManager.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-fix-57-recording-failure/Durio-desktop/.metrics/mutate/durio_desktop/run_manager/Settle.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-fix-57-recording-failure/Durio-desktop/.metrics/mutate/durio_desktop/run_manager/ToolLife.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-fix-57-recording-failure/Durio-desktop/.metrics/mutate/durio_desktop/run_manager/UiEvent.edn

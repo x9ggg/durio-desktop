@@ -1,0 +1,8 @@
+{
+  "at": "2026-11-06T18:05:43.810471+00:00",
+  "rustOrSupervisorProcesses": [],
+  "targetHandles": "",
+  "lsofExit": 1,
+  "lsofStderr": "",
+  "scope": "two exact lists and two valid real RED only; no GREEN/full/native/format; source/runtime stable; no outer signal or additional cleanup"
+}

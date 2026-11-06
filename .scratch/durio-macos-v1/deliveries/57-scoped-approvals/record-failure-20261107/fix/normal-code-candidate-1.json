@@ -1,0 +1,40 @@
+{
+  "at": "2026-11-06T21:35:56.212755+00:00",
+  "head": "017b0a5b1eb6da79bf5c81d1f42c77198632d477",
+  "branch": "codex/p1-fix-57-recording-failure",
+  "indexTree": "e85b9bf5fd7840f10f859d73d3e5a024aea7ca5d",
+  "stagedFileCount": 1264,
+  "stagedProductFiles": [
+    "apps/desktop/src-tauri/src/run_manager.rs",
+    "apps/desktop/src-tauri/src/run_manager/tests.rs",
+    "apps/desktop/src-tauri/src/run_manager/tests/approval_record_failures.rs",
+    "apps/desktop/src-tauri/src/run_manager/tests/approvals.rs",
+    "apps/desktop/src-tauri/src/supervisor.rs",
+    "apps/desktop/src-tauri/src/test_support.rs"
+  ],
+  "stagedIssue": ".scratch/durio-macos-v1/issues/57-scoped-approvals.md",
+  "stagedDeliveryPrefix": ".scratch/durio-macos-v1/deliveries/57-scoped-approvals/record-failure-20261107/fix/",
+  "stagedNameListSha256": "ad143c21b24d68f2830e91cee171dda1ba06eba6e00aee8b5fcb44f75de997c9",
+  "ownedSixSourceSha256": {
+    "apps/desktop/src-tauri/src/run_manager.rs": "7ecfd404e366ca83253486923a1fd863dde6f104fb304530b54e52fd25630167",
+    "apps/desktop/src-tauri/src/run_manager/tests.rs": "462391e4f69ba6dc54528f34bb298b81980e635676db1916fc85cbbbd9b1df5f",
+    "apps/desktop/src-tauri/src/run_manager/tests/approvals.rs": "4b54648483b19b1355c0f256ba30e0b0b5a90fb79b10766968dad9dd71248207",
+    "apps/desktop/src-tauri/src/run_manager/tests/approval_record_failures.rs": "238b75e4d9090f3fe183c34c7fa6fc9bf189d3d78cc7a245130a60d2acab0317",
+    "apps/desktop/src-tauri/src/supervisor.rs": "e36feb4ec2dbc4eaead03d1eb87382b40b2608c8da34e7c9dc07389dcc4b76a5",
+    "apps/desktop/src-tauri/src/test_support.rs": "c5203991509a9a1c8faa9915815357d7b88d5f0c04821a2748d0e30494930b71"
+  },
+  "unstaged": [],
+  "coreHooksPath": ".githooks",
+  "normalHookPlan": "plans/normal-code-hook-1.json",
+  "normalHookPlanSha256": "5586d108635464c3d895762fc35f8e809a098921f2370b27b5cdbc381150c26a",
+  "privateRuntimeBinding": "private-runtime-1/full-binding.json",
+  "privateRuntimeBindingSha256": "5da88e2c816e34120c3b85c4dd5afcd810987a92060720dd90e3d6aff687035d",
+  "runtimeFiles": 22004,
+  "runtimeLinks": 609,
+  "injections": {},
+  "privateReadiness": "checks/private-pnpm-preflight-2/receipt.json",
+  "localAssetsVerify": "checks/private-assets-verify-1/receipt.json",
+  "preparatoryWhitespaceNote": "initial broad git diff --cached --check included preserved raw archives/generated-source bytes and reported their original whitespace; archive bytes not edited, corrected gate applies only owned six sources and maintained ticket, now PASS; no hook/full run occurred",
+  "state": "STAGED_READY_WAITING_EXCLUSIVE_RUST_FOR_NORMAL_HOOK",
+  "noManualFull": true
+}

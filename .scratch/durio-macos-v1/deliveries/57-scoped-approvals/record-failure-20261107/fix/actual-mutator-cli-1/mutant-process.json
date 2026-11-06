@@ -1,0 +1,42 @@
+{
+  "argv": [
+    "/Users/nineofour/.local/share/uv/tools/mutator/bin/python",
+    "/Users/nineofour/.codex/worktrees/durio-p1-fix-57-recording-failure/Durio-desktop/.scratch/durio-macos-v1/deliveries/57-scoped-approvals/record-failure-20261107/fix/actual-mutator-check.py"
+  ],
+  "actualRoot": "/Users/nineofour/.codex/worktrees/durio-p1-fix-57-recording-failure/Durio-desktop/target/mutation-workers/run-9f7ac00b-80a3-42ae-908b-2628e2f6cd54/worker-0",
+  "childExitCode": 1,
+  "childSignal": null,
+  "waitUsedTimeout": false,
+  "observedChildExit": true,
+  "completedControllerResultSha256": "55ac9645e1c8c112fa5755a8c32ed35275f80140350e78a788e66b92b3747712",
+  "scopeProcesses": [
+    {
+      "scope": "stale",
+      "receiptSha256": "758c6b356b5c06e980bdfe4713392d70d5a8eff4e8781231be08c94aa0444293",
+      "process": {
+        "exitCode": 101,
+        "signal": null,
+        "timedOut": false,
+        "error": null
+      },
+      "tests": {
+        "run_manager::tests::approvals::measurement_a_stale_approval_record_failure_stops_its_own_run_without_dispatch": "failed"
+      },
+      "verdict": "TEST_FAILED"
+    },
+    {
+      "scope": "expiry",
+      "receiptSha256": "f95166b043495fcf9fda5e2b197f2071304f1406eed0b9fa1bcd1cedad9815c0",
+      "process": {
+        "exitCode": 101,
+        "signal": null,
+        "timedOut": false,
+        "error": null
+      },
+      "tests": {
+        "run_manager::tests::approvals::measurement_an_approval_expiry_record_failure_stops_its_own_run_without_dispatch": "failed"
+      },
+      "verdict": "TEST_FAILED"
+    }
+  ]
+}

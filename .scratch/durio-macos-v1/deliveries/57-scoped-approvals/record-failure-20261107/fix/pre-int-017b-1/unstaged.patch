@@ -1,0 +1,355 @@
+diff --git a/apps/desktop/src-tauri/src/run_manager.rs b/apps/desktop/src-tauri/src/run_manager.rs
+index 7341f92c..40f2d5e8 100644
+--- a/apps/desktop/src-tauri/src/run_manager.rs
++++ b/apps/desktop/src-tauri/src/run_manager.rs
+@@ -2176,7 +2176,7 @@ impl RunManager {
+             .map_err(|why| refuse(format!("{why}，命令未执行")))?;
+         let Effective { authorized, .. } = self
+             .effective(&request.run_id, scope, &basis)
+-            .map_err(|e| self.refuse_for_gap(&request.run_id, &e))?;
++            .map_err(|e| self.not_started_for_gap(&key, tool_call_id, redactor, &e))?;
+         let root = std::path::Path::new(&scope.workspace_root);
+         let declared = self
+             .declared(request, root, &authorized.grant.denied)
+@@ -2213,7 +2213,14 @@ impl RunManager {
+         let approval_id = self
+             .store()
+             .and_then(|mut s| s.request_approval(&new).map_err(|e| e.to_string()))
+-            .map_err(|e| self.refuse_for_gap(&request.run_id, &format!("审批登记失败：{e}")))?;
++            .map_err(|e| {
++                self.not_started_for_gap(
++                    &key,
++                    tool_call_id,
++                    redactor,
++                    &format!("审批登记失败：{e}"),
++                )
++            })?;
+         self.changed(&request.run_id);
+         self.await_decision(&key, tool_call_id, redactor, &approval_id)
+             .await
+@@ -2233,9 +2240,14 @@ impl RunManager {
+         // 等审批即停在可继续边界上（票 58）：暂停期间到达已暂停，批准只更新审批。
+         let _parked = Parked::new(self, key);
+         loop {
+-            let settled = self
+-                .decision(key, approval_id)
+-                .map_err(|e| self.refuse_for_gap(&key.0, &format!("审批记录读写失败：{e}")))?;
++            let settled = self.decision(key, approval_id).map_err(|e| {
++                self.not_started_for_gap(
++                    key,
++                    tool_call_id,
++                    redactor,
++                    &format!("审批记录读写失败：{e}"),
++                )
++            })?;
+             match settled {
+                 Some(Ok(())) => return Ok(()),
+                 Some(Err(why)) => return Err(self.not_started(key, tool_call_id, redactor, why)),
+@@ -2250,7 +2262,14 @@ impl RunManager {
+                         s.end_approval(approval_id, ApprovalEnd::Expired)
+                             .map_err(|e| e.to_string())
+                     })
+-                    .map_err(|e| self.refuse_for_gap(&key.0, &format!("审批超时没能记下：{e}")))?;
++                    .map_err(|e| {
++                        self.not_started_for_gap(
++                            key,
++                            tool_call_id,
++                            redactor,
++                            &format!("审批超时没能记下：{e}"),
++                        )
++                    })?;
+                 self.changed(&key.0);
+             }
+         }
+@@ -2437,6 +2456,25 @@ impl RunManager {
+         }
+     }
+ 
++    /// 已知尚未派发时必要记录失败：先阻止该 Run 的后续派发，再尽量记下当前操作未执行。
++    /// 审批写入的原错误仍为 gap；ToolCall 结束事实自身也写不下时，沿既有不可靠记录路径拒绝。
++    fn not_started_for_gap(
++        &self,
++        key: &ToolKey,
++        tool_call_id: &str,
++        redactor: &Redactor,
++        detail: &str,
++    ) -> ToolExecResult {
++        let detail = format!("{detail}；本次命令未执行");
++        self.record_gap(&key.0, &detail);
++        self.not_started(
++            key,
++            tool_call_id,
++            redactor,
++            format!("{detail}；记录不可靠，Run 已停止"),
++        )
++    }
++
+     /// 命令不执行：记下未执行及原因，回复 Provider。
+     fn not_started(
+         &self,
+@@ -2867,7 +2905,14 @@ impl RunManager {
+             Ok(blob)
+         });
+         self.changed(run_id);
+-        written.map_err(|detail| self.refuse_for_gap(run_id, &detail))
++        written.map_err(|detail| {
++            // 未执行的原原因也是事实：结束记录与 gap 均失败时，后续错误不能遮住它。
++            let detail = match fact.end {
++                ToolEnd::NotStarted { detail: why } => format!("{why}；{detail}"),
++                _ => detail,
++            };
++            self.refuse_for_gap(run_id, &detail)
++        })
+     }
+ 
+     /// 该 ToolCall 是否收到过 Provider 的停止请求（取自其生命周期，与它的实际结局无关）。
+diff --git a/apps/desktop/src-tauri/src/run_manager/tests.rs b/apps/desktop/src-tauri/src/run_manager/tests.rs
+index 43c84d7a..dde87029 100644
+--- a/apps/desktop/src-tauri/src/run_manager/tests.rs
++++ b/apps/desktop/src-tauri/src/run_manager/tests.rs
+@@ -44,6 +44,8 @@ struct Fx {
+     terminals: Arc<crate::terminal::Terminals>,
+     /// 凭证库替身：`Model::Keychain` 的命名凭证 `fake-upstream`（票 70 轮换时改写它）。
+     credentials: Arc<crate::test_support::FakeCredentials>,
++    /// 有限记录失败夹具仅用正常 OwnedChild 收束，禁用额外的裸 PID 清理。
++    extra_cleanup: bool,
+ }
+ 
+ #[derive(Clone, Copy)]
+@@ -175,7 +177,7 @@ async fn fx_supervised(
+             }
+         }
+     });
+-    let supervisors = SupervisorHub::start(
++    let mut supervisors = SupervisorHub::start(
+         area.clone(),
+         SupervisorLaunch {
+             program: supervisor,
+@@ -183,6 +185,9 @@ async fn fx_supervised(
+         },
+     )
+     .unwrap();
++    let account_home = data.path().join("synthetic-account-home");
++    std::fs::create_dir_all(account_home.join("Library/Keychains")).unwrap();
++    supervisors.test_account_home(account_home.clone());
+     supervisors.self_check().await;
+     let tools = tempfile::tempdir().unwrap();
+     let toolchain = registered_toolchain(tools.path(), &area, exec_area.path(), &store).await;
+@@ -192,7 +197,7 @@ async fn fx_supervised(
+         Arc::new(move |event| gate_sink.lock().unwrap().push(event)),
+     );
+     let supervisors = Arc::new(supervisors);
+-    let home = durio_platform::Platform::user_home(&durio_platform::current()).unwrap();
++    let home = account_home;
+     let workbench = Arc::new(crate::workspace::Workbench::new(
+         store.clone(),
+         crate::workspace::ProtectedDirs::new(&home, area.root()),
+@@ -248,6 +253,7 @@ async fn fx_supervised(
+         buffers,
+         terminals,
+         credentials,
++        extra_cleanup: true,
+     }
+ }
+ 
+@@ -275,6 +281,9 @@ async fn fx() -> Fx {
+ impl Drop for Fx {
+     /// 用例在服务实例收束之前失败时，执行监督器随运行时被强制结束，实例的进程来不及收束：按记录的组长收回（票 65）。
+     fn drop(&mut self) {
++        if !self.extra_cleanup {
++            return;
++        }
+         crate::test_support::kill_fakes(&self.data);
+         let store = self.store.lock().unwrap_or_else(|e| e.into_inner());
+         crate::test_support::kill_unended_terminals(&store);
+@@ -3722,3 +3731,5 @@ mod services;
+ mod stop;
+ mod turns;
+ mod verification;
++
++mod approval_record_failures;
+diff --git a/apps/desktop/src-tauri/src/run_manager/tests/approvals.rs b/apps/desktop/src-tauri/src/run_manager/tests/approvals.rs
+index 8af0aa5f..3f4a43e7 100644
+--- a/apps/desktop/src-tauri/src/run_manager/tests/approvals.rs
++++ b/apps/desktop/src-tauri/src/run_manager/tests/approvals.rs
+@@ -8,6 +8,7 @@ use durio_protocol::app::{
+ };
+ use durio_protocol::control::AccessAction;
+ 
++use super::approval_record_failures::{self, Failure};
+ use super::*;
+ 
+ pub(super) const OUTSIDE_WRITE: &str = "durio-fake:outside-write";
+@@ -602,3 +603,140 @@ async fn a_cancel_landing_just_before_an_approval_turns_it_stale_instead_of_appr
+     assert_eq!((outside.written(), outside.ran()), (None, false));
+     fx.shutdown().await;
+ }
++
++async fn assert_unstarted_approval_failure(failure: Failure) {
++    let facts = approval_record_failures::run(failure).await;
++    let (_, marker, context) = failure.info();
++    assert!(facts.no_dispatch);
++    assert!(
++        facts
++            .detail
++            .run
++            .trace_gap
++            .as_deref()
++            .is_some_and(|gap| gap.contains(marker)),
++        "{context} belongs to its actual Run"
++    );
++    assert_eq!(
++        facts.requests, 1,
++        "a recording gap prevents later model requests"
++    );
++    let [tool] = &facts.persisted.tool_calls[..] else {
++        panic!("one finite tool call");
++    };
++    assert!(
++        matches!(tool.state, ToolCallState::NotStarted { .. }),
++        "{context} records the ToolCall as not started"
++    );
++    assert!(
++        tool.ended_at.is_some(),
++        "the known unstarted call has an end time"
++    );
++    let approval_count = usize::from(!matches!(failure, Failure::Request | Failure::Read));
++    assert_eq!(
++        facts.persisted.approvals.len(),
++        approval_count,
++        "only saved approval requests are claimed"
++    );
++    assert!(
++        facts
++            .persisted
++            .approvals
++            .iter()
++            .all(|a| a.state == ApprovalState::Pending),
++        "an approval outcome that failed to persist is not claimed as saved"
++    );
++    if matches!(failure, Failure::Gap) {
++        assert_eq!(
++            facts.persisted.run.trace_gap, None,
++            "no persisted gap is made up"
++        );
++        assert!(
++            facts
++                .detail
++                .run
++                .trace_gap
++                .as_deref()
++                .unwrap()
++                .contains("缺口本身未能写入核心库")
++        );
++    }
++    assert!(facts.changed.iter().any(|id| id == &facts.detail.run.id));
++}
++
++#[tokio::test]
++async fn measurement_a_stale_approval_record_failure_stops_its_own_run_without_dispatch() {
++    assert_unstarted_approval_failure(Failure::Stale).await;
++}
++
++#[tokio::test]
++async fn measurement_an_approval_expiry_record_failure_stops_its_own_run_without_dispatch() {
++    assert_unstarted_approval_failure(Failure::Expiry).await;
++}
++
++#[tokio::test]
++async fn an_approval_registration_failure_records_its_tool_as_not_started() {
++    assert_unstarted_approval_failure(Failure::Request).await;
++}
++
++#[tokio::test]
++async fn an_effective_access_read_failure_records_its_tool_as_not_started() {
++    assert_unstarted_approval_failure(Failure::Read).await;
++}
++
++#[tokio::test]
++async fn a_failed_gap_write_still_records_the_unstarted_approval_call() {
++    assert_unstarted_approval_failure(Failure::Gap).await;
++}
++
++async fn assert_unwritten_tool_result(failure: Failure) {
++    let facts = approval_record_failures::run(failure).await;
++    let (_, original, _) = failure.info();
++    assert!(facts.no_dispatch);
++    let gap = facts
++        .detail
++        .run
++        .trace_gap
++        .as_deref()
++        .expect("the owning Run shows recording is unreliable");
++    assert!(
++        gap.contains(original),
++        "original approval write failure remains visible after the gap itself also fails: {gap}"
++    );
++    assert_eq!(
++        facts.requests, 1,
++        "an unreliable result is not handed to Pi for another model request"
++    );
++    assert!(
++        gap.contains("命令未执行"),
++        "known non-execution remains visible when the ToolCall result cannot be recorded: {gap}"
++    );
++    let [tool] = &facts.persisted.tool_calls[..] else {
++        panic!("one finite tool call");
++    };
++    assert_eq!(
++        tool.state,
++        ToolCallState::Running,
++        "a ToolCall result that did not persist is not claimed as saved"
++    );
++    assert_eq!(tool.ended_at, None, "an unrecorded end time is not made up");
++    assert_eq!(facts.persisted.approvals[0].state, ApprovalState::Pending);
++    if matches!(failure, Failure::ToolAndGap) {
++        assert_eq!(facts.persisted.run.trace_gap, None);
++        assert!(
++            gap.contains("SYNTHETIC_UNSTARTED_RESULT_RECORD_FAILURE"),
++            "the result write failure also remains visible"
++        );
++    }
++}
++
++#[tokio::test]
++async fn a_failed_unstarted_result_write_does_not_claim_a_saved_result() {
++    assert_unwritten_tool_result(Failure::ToolResult).await;
++}
++
++#[tokio::test]
++async fn when_the_unstarted_result_and_gap_cannot_be_recorded_the_original_approval_failure_remains_visible()
++ {
++    assert_unwritten_tool_result(Failure::ToolAndGap).await;
++}
+diff --git a/apps/desktop/src-tauri/src/supervisor.rs b/apps/desktop/src-tauri/src/supervisor.rs
+index 87f875bb..fb08b71d 100644
+--- a/apps/desktop/src-tauri/src/supervisor.rs
++++ b/apps/desktop/src-tauri/src/supervisor.rs
+@@ -1542,3 +1542,11 @@ echo DONE"#
+         assert!(!output.contains("WATCH_TIMEOUT"), "{output}");
+     }
+ }
++
++/// 测试参数接缝：在自检、授权之前指定夹具自己的账户目录；生产仍由 Platform 提供。
++#[cfg(test)]
++impl SupervisorHub {
++    pub(crate) fn test_account_home(&mut self, home: PathBuf) {
++        self.home = home;
++    }
++}
+diff --git a/apps/desktop/src-tauri/src/test_support.rs b/apps/desktop/src-tauri/src/test_support.rs
+index 95f86814..826a1c84 100644
+--- a/apps/desktop/src-tauri/src/test_support.rs
++++ b/apps/desktop/src-tauri/src/test_support.rs
+@@ -167,6 +167,11 @@ impl FakeUpstream {
+         }
+     }
+ 
++    /// 仅供有限夹具观察正常 Drop 后的退出；不把 PID 交给额外清理入口。
++    pub fn owned_pid(&self) -> Option<u32> {
++        self._child.id()
++    }
++
+     pub fn base_url(&self) -> String {
+         format!("http://127.0.0.1:{}/v1", self.port)
+     }

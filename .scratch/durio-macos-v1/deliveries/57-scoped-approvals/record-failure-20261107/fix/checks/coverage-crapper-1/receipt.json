@@ -1,0 +1,70 @@
+{
+  "schemaVersion": 1,
+  "root": "/Users/nineofour/.codex/worktrees/durio-p1-fix-57-recording-failure/Durio-desktop",
+  "git": {
+    "head": "a6b1f45d0ac33e521cb16290d403ce41e1537602",
+    "branch": "codex/p1-fix-57-recording-failure"
+  },
+  "node": "v26.13.0",
+  "omittedEnvironment": [
+    "NODE_TEST_CONTEXT"
+  ],
+  "startedAt": "2026-11-06T20:15:31.965Z",
+  "finishedAt": "2026-11-06T20:15:32.180Z",
+  "plan": {
+    "argv": [
+      "/Users/nineofour/.local/bin/crapper",
+      "--root",
+      "/Users/nineofour/.codex/worktrees/durio-p1-fix-57-recording-failure/Durio-desktop",
+      "--use-existing-coverage",
+      "apps/desktop/src-tauri/src/run_manager.rs",
+      "apps/desktop/src-tauri/src/supervisor.rs",
+      "apps/desktop/src-tauri/src/test_support.rs"
+    ],
+    "parser": "command",
+    "phase": "check",
+    "inputs": [
+      "apps/desktop/src-tauri/src/run_manager.rs",
+      "apps/desktop/src-tauri/src/supervisor.rs",
+      "apps/desktop/src-tauri/src/test_support.rs",
+      "apps/desktop/src-tauri/Cargo.toml",
+      "Cargo.toml",
+      "target/coverage/rust/lcov.info",
+      ".scratch/durio-macos-v1/deliveries/57-scoped-approvals/record-failure-20261107/fix/checks/coverage-host-1/metadata.json"
+    ],
+    "timeoutMs": 2147483647,
+    "environment": "static analysis only; read fresh own host-only LCOV ba53d76e51b2a641259d5f437b71c116621770f44224051fc6baa24a37190331 via --use-existing-coverage; no tests/Rust/native/installation; assess only ticket57 five changed production functions and two cfg(test) seams; report existing functions honestly"
+  },
+  "inputs": {
+    ".scratch/durio-macos-v1/deliveries/57-scoped-approvals/record-failure-20261107/fix/checks/coverage-host-1/metadata.json": "d1a4c37baf6350dcb2d6bb92b770e0aa9b40e1d7e1918f6112eb04b292284cb0",
+    "apps/desktop/src-tauri/Cargo.toml": "f4e32c0451a8ccddb9f6bb6b8689f5fba605453a563879deabbecd7d4e1de8a8",
+    "apps/desktop/src-tauri/src/run_manager.rs": "7ecfd404e366ca83253486923a1fd863dde6f104fb304530b54e52fd25630167",
+    "apps/desktop/src-tauri/src/supervisor.rs": "e36feb4ec2dbc4eaead03d1eb87382b40b2608c8da34e7c9dc07389dcc4b76a5",
+    "apps/desktop/src-tauri/src/test_support.rs": "c5203991509a9a1c8faa9915815357d7b88d5f0c04821a2748d0e30494930b71",
+    "Cargo.toml": "5676594850d39d97763d1cd1ec8016b687fda494806a24d2e451f96bdd76dcf7",
+    "target/coverage/rust/lcov.info": "ba53d76e51b2a641259d5f437b71c116621770f44224051fc6baa24a37190331"
+  },
+  "inputsAfter": {
+    ".scratch/durio-macos-v1/deliveries/57-scoped-approvals/record-failure-20261107/fix/checks/coverage-host-1/metadata.json": "d1a4c37baf6350dcb2d6bb92b770e0aa9b40e1d7e1918f6112eb04b292284cb0",
+    "apps/desktop/src-tauri/Cargo.toml": "f4e32c0451a8ccddb9f6bb6b8689f5fba605453a563879deabbecd7d4e1de8a8",
+    "apps/desktop/src-tauri/src/run_manager.rs": "7ecfd404e366ca83253486923a1fd863dde6f104fb304530b54e52fd25630167",
+    "apps/desktop/src-tauri/src/supervisor.rs": "e36feb4ec2dbc4eaead03d1eb87382b40b2608c8da34e7c9dc07389dcc4b76a5",
+    "apps/desktop/src-tauri/src/test_support.rs": "c5203991509a9a1c8faa9915815357d7b88d5f0c04821a2748d0e30494930b71",
+    "Cargo.toml": "5676594850d39d97763d1cd1ec8016b687fda494806a24d2e451f96bdd76dcf7",
+    "target/coverage/rust/lcov.info": "ba53d76e51b2a641259d5f437b71c116621770f44224051fc6baa24a37190331"
+  },
+  "snapshotError": null,
+  "process": {
+    "exitCode": 0,
+    "signal": null,
+    "timedOut": false,
+    "error": null
+  },
+  "verdict": "PASS",
+  "tests": {},
+  "artifacts": {
+    "plan.json": "46191f0b20ce692bf255617a167e28c044ca5343da828729d08406c68a04512b",
+    "stdout.txt": "e1eef8fda3b42267bcb367a43ee7d2c7059a6e09b2068d26ded9371cfdded710",
+    "stderr.txt": "a1717c1439fa37406f399f211dde4f1eacdb05c85f6fe04cbdc770ceb61ab9ea"
+  }
+}

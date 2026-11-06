@@ -1,0 +1,74 @@
+{
+  "at": "2026-11-06T21:16:43.944077+00:00",
+  "sourceRoot": "/Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop",
+  "sourceHead": "cf40cb3efefa1b6e902495713bfc936624c5fa29",
+  "ownHead": "017b0a5b1eb6da79bf5c81d1f42c77198632d477",
+  "runtimeLockSha256": "0d5c77f1957feb28296cf1f2afe7cb4f625372dd3a8c6fe4562978161f87b92f",
+  "method": "local APFS cp -c only eight pinned assets/licenses; no Codex executable/download/signing/trust",
+  "records": [
+    {
+      "source": "/Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/apps/desktop/sidecars/codex/vendor/aarch64-apple-darwin/bin/codex",
+      "destination": "/Users/nineofour/.codex/worktrees/durio-p1-fix-57-recording-failure/Durio-desktop/apps/desktop/sidecars/codex/vendor/aarch64-apple-darwin/bin/codex",
+      "sha256": "39acf979729dd290f9a24ee38b2914e036c91b65952872e28ae2a6b88a7db7c1",
+      "sourceSha256": "39acf979729dd290f9a24ee38b2914e036c91b65952872e28ae2a6b88a7db7c1",
+      "bytes": 268972064,
+      "mode": 493
+    },
+    {
+      "source": "/Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/apps/desktop/sidecars/codex/vendor/aarch64-apple-darwin/bin/codex-code-mode-host",
+      "destination": "/Users/nineofour/.codex/worktrees/durio-p1-fix-57-recording-failure/Durio-desktop/apps/desktop/sidecars/codex/vendor/aarch64-apple-darwin/bin/codex-code-mode-host",
+      "sha256": "fd37051bfdce0b65cf22a7077e265720a7bd6709d5e400dcbc26197f3041400a",
+      "sourceSha256": "fd37051bfdce0b65cf22a7077e265720a7bd6709d5e400dcbc26197f3041400a",
+      "bytes": 69182864,
+      "mode": 493
+    },
+    {
+      "source": "/Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/apps/desktop/sidecars/codex/vendor/aarch64-apple-darwin/codex-path/rg",
+      "destination": "/Users/nineofour/.codex/worktrees/durio-p1-fix-57-recording-failure/Durio-desktop/apps/desktop/sidecars/codex/vendor/aarch64-apple-darwin/codex-path/rg",
+      "sha256": "db94328a1765b7d5fd4ee6a94442ebf24a78d1fce246fe3219b578561ab3dfc1",
+      "sourceSha256": "db94328a1765b7d5fd4ee6a94442ebf24a78d1fce246fe3219b578561ab3dfc1",
+      "bytes": 4030432,
+      "mode": 493
+    },
+    {
+      "source": "/Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/apps/desktop/sidecars/codex/vendor/aarch64-apple-darwin/codex-package.json",
+      "destination": "/Users/nineofour/.codex/worktrees/durio-p1-fix-57-recording-failure/Durio-desktop/apps/desktop/sidecars/codex/vendor/aarch64-apple-darwin/codex-package.json",
+      "sha256": "384d5773b5570ae3afddc33bfeeb12fd704d1b7220b18bd737edcd7a833b4110",
+      "sourceSha256": "384d5773b5570ae3afddc33bfeeb12fd704d1b7220b18bd737edcd7a833b4110",
+      "bytes": 200,
+      "mode": 420
+    },
+    {
+      "source": "/Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/apps/desktop/sidecars/codex/package.json",
+      "destination": "/Users/nineofour/.codex/worktrees/durio-p1-fix-57-recording-failure/Durio-desktop/apps/desktop/sidecars/codex/package.json",
+      "sha256": "f225d91554ea50b3d209a08e34bc7f3be5cabd7aac8daad2d936f08b9356aafa",
+      "sourceSha256": "f225d91554ea50b3d209a08e34bc7f3be5cabd7aac8daad2d936f08b9356aafa",
+      "bytes": 517,
+      "mode": 420
+    },
+    {
+      "source": "/Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/apps/desktop/sidecars/codex/LICENSE",
+      "destination": "/Users/nineofour/.codex/worktrees/durio-p1-fix-57-recording-failure/Durio-desktop/apps/desktop/sidecars/codex/LICENSE",
+      "sha256": "d17f227e4df5da1600391338865ce0f3055211760a36688f816941d58232d8dc",
+      "sourceSha256": "d17f227e4df5da1600391338865ce0f3055211760a36688f816941d58232d8dc",
+      "bytes": 10926,
+      "mode": 420
+    },
+    {
+      "source": "/Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/apps/desktop/sidecars/codex/NOTICE",
+      "destination": "/Users/nineofour/.codex/worktrees/durio-p1-fix-57-recording-failure/Durio-desktop/apps/desktop/sidecars/codex/NOTICE",
+      "sha256": "9d71575ecfd9a843fc1677b0efb08053c6ba9fd686a0de1a6f5382fd3c220915",
+      "sourceSha256": "9d71575ecfd9a843fc1677b0efb08053c6ba9fd686a0de1a6f5382fd3c220915",
+      "bytes": 242,
+      "mode": 420
+    },
+    {
+      "source": "/Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/apps/desktop/sidecars/codex/RIPGREP-LICENSE-MIT",
+      "destination": "/Users/nineofour/.codex/worktrees/durio-p1-fix-57-recording-failure/Durio-desktop/apps/desktop/sidecars/codex/RIPGREP-LICENSE-MIT",
+      "sha256": "0f96a83840e146e43c0ec96a22ec1f392e0680e6c1226e6f3ba87e0740af850f",
+      "sourceSha256": "0f96a83840e146e43c0ec96a22ec1f392e0680e6c1226e6f3ba87e0740af850f",
+      "bytes": 1081,
+      "mode": 420
+    }
+  ]
+}

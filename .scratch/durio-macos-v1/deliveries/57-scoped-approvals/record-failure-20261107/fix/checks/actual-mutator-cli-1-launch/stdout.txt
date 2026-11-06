@@ -1,0 +1,225 @@
+UNCOVERED apps/desktop/src-tauri/src/run_manager.rs:151 == -> !=
+UNCOVERED apps/desktop/src-tauri/src/run_manager.rs:353 != -> ==
+UNCOVERED apps/desktop/src-tauri/src/run_manager.rs:358 true -> false
+UNCOVERED apps/desktop/src-tauri/src/run_manager.rs:360 - -> +
+UNCOVERED apps/desktop/src-tauri/src/run_manager.rs:360 1 -> 0
+UNCOVERED apps/desktop/src-tauri/src/run_manager.rs:382 > -> >=
+UNCOVERED apps/desktop/src-tauri/src/run_manager.rs:383 - -> +
+UNCOVERED apps/desktop/src-tauri/src/run_manager.rs:383 1 -> 0
+UNCOVERED apps/desktop/src-tauri/src/run_manager.rs:385 + -> -
+UNCOVERED apps/desktop/src-tauri/src/run_manager.rs:385 1 -> 0
+UNCOVERED apps/desktop/src-tauri/src/run_manager.rs:391 true -> false
+UNCOVERED apps/desktop/src-tauri/src/run_manager.rs:452 0 -> 1
+UNCOVERED apps/desktop/src-tauri/src/run_manager.rs:767 == -> !=
+UNCOVERED apps/desktop/src-tauri/src/run_manager.rs:770 == -> !=
+UNCOVERED apps/desktop/src-tauri/src/run_manager.rs:815 true -> false
+UNCOVERED apps/desktop/src-tauri/src/run_manager.rs:930 false -> true
+UNCOVERED apps/desktop/src-tauri/src/run_manager.rs:1012 delete !
+UNCOVERED apps/desktop/src-tauri/src/run_manager.rs:1065 true -> false
+UNCOVERED apps/desktop/src-tauri/src/run_manager.rs:1065 && -> ||
+UNCOVERED apps/desktop/src-tauri/src/run_manager.rs:1074 0 -> 1
+UNCOVERED apps/desktop/src-tauri/src/run_manager.rs:1110 delete !
+UNCOVERED apps/desktop/src-tauri/src/run_manager.rs:1142 0 -> 1
+UNCOVERED apps/desktop/src-tauri/src/run_manager.rs:1142 == -> !=
+UNCOVERED apps/desktop/src-tauri/src/run_manager.rs:1189 delete !
+UNCOVERED apps/desktop/src-tauri/src/run_manager.rs:1215 0 -> 1
+UNCOVERED apps/desktop/src-tauri/src/run_manager.rs:1215 == -> !=
+UNCOVERED apps/desktop/src-tauri/src/run_manager.rs:1230 1 -> 0
+UNCOVERED apps/desktop/src-tauri/src/run_manager.rs:1246 0 -> 1
+UNCOVERED apps/desktop/src-tauri/src/run_manager.rs:1277 && -> ||
+UNCOVERED apps/desktop/src-tauri/src/run_manager.rs:1277 delete !
+UNCOVERED apps/desktop/src-tauri/src/run_manager.rs:1278 && -> ||
+UNCOVERED apps/desktop/src-tauri/src/run_manager.rs:1278 delete !
+UNCOVERED apps/desktop/src-tauri/src/run_manager.rs:1280 true -> false
+UNCOVERED apps/desktop/src-tauri/src/run_manager.rs:1281 false -> true
+UNCOVERED apps/desktop/src-tauri/src/run_manager.rs:1339 == -> !=
+UNCOVERED apps/desktop/src-tauri/src/run_manager.rs:1346 == -> !=
+UNCOVERED apps/desktop/src-tauri/src/run_manager.rs:1420 == -> !=
+UNCOVERED apps/desktop/src-tauri/src/run_manager.rs:1433 == -> !=
+UNCOVERED apps/desktop/src-tauri/src/run_manager.rs:1571 true -> false
+UNCOVERED apps/desktop/src-tauri/src/run_manager.rs:1573 false -> true
+UNCOVERED apps/desktop/src-tauri/src/run_manager.rs:1710 && -> ||
+UNCOVERED apps/desktop/src-tauri/src/run_manager.rs:1710 delete !
+UNCOVERED apps/desktop/src-tauri/src/run_manager.rs:1725 false -> true
+UNCOVERED apps/desktop/src-tauri/src/run_manager.rs:1850 == -> !=
+UNCOVERED apps/desktop/src-tauri/src/run_manager.rs:1850 0 -> 1
+UNCOVERED apps/desktop/src-tauri/src/run_manager.rs:1855 + -> -
+UNCOVERED apps/desktop/src-tauri/src/run_manager.rs:1855 + -> -
+UNCOVERED apps/desktop/src-tauri/src/run_manager.rs:2066 0 -> 1
+UNCOVERED apps/desktop/src-tauri/src/run_manager.rs:2097 delete !
+UNCOVERED apps/desktop/src-tauri/src/run_manager.rs:2098 || -> &&
+UNCOVERED apps/desktop/src-tauri/src/run_manager.rs:2098 delete !
+UNCOVERED apps/desktop/src-tauri/src/run_manager.rs:2108 == -> !=
+UNCOVERED apps/desktop/src-tauri/src/run_manager.rs:2273 0 -> 1
+UNCOVERED apps/desktop/src-tauri/src/run_manager.rs:2286 0 -> 1
+UNCOVERED apps/desktop/src-tauri/src/run_manager.rs:2339 != -> ==
+UNCOVERED apps/desktop/src-tauri/src/run_manager.rs:2393 0 -> 1
+KILLED    apps/desktop/src-tauri/src/run_manager.rs:2469 0 -> 1
+UNCOVERED apps/desktop/src-tauri/src/run_manager.rs:2571 true -> false
+UNCOVERED apps/desktop/src-tauri/src/run_manager.rs:2595 false -> true
+UNCOVERED apps/desktop/src-tauri/src/run_manager.rs:2634 0 -> 1
+UNCOVERED apps/desktop/src-tauri/src/run_manager.rs:2813 0 -> 1
+UNCOVERED apps/desktop/src-tauri/src/run_manager.rs:2831 0 -> 1
+UNCOVERED apps/desktop/src-tauri/src/run_manager.rs:2834 delete !
+UNCOVERED apps/desktop/src-tauri/src/run_manager.rs:2849 delete !
+UNCOVERED apps/desktop/src-tauri/src/run_manager.rs:3023 delete !
+UNCOVERED apps/desktop/src-tauri/src/run_manager.rs:3023 || -> &&
+UNCOVERED apps/desktop/src-tauri/src/run_manager.rs:3042 delete !
+UNCOVERED apps/desktop/src-tauri/src/run_manager.rs:3042 == -> !=
+UNCOVERED apps/desktop/src-tauri/src/run_manager.rs:3153 != -> ==
+UNCOVERED apps/desktop/src-tauri/src/run_manager.rs:3153 && -> ||
+UNCOVERED apps/desktop/src-tauri/src/run_manager.rs:3233 + -> -
+Function              Namespace                                 Killed  Survived  Uncovered  Sites   Score
+----------------------------------------------------------------------------------------------------------
+accept_new            durio_desktop::run_manager::RunManager         0         0          1      1    n/a
+accept_once           durio_desktop::run_manager::RunManager         0         0          0      0    n/a
+ack                   durio_desktop::run_manager::RunManager         0         0          0      0    n/a
+acked                 durio_desktop::run_manager::EventStream        0         0          0      6    n/a
+acked                 durio_desktop::run_manager::RunManager         0         0          0      0    n/a
+admit                 durio_desktop::run_manager::RunManager         0         0          0      0    n/a
+after_stop            durio_desktop::run_manager::RunManager         0         0          0      0    n/a
+answer_approval       durio_desktop::run_manager::RunManager         0         0          3      3    n/a
+answer_of             durio_desktop::run_manager                     0         0          0      0    n/a
+answer_tool           durio_desktop::run_manager::RunManager         0         0          0      0    n/a
+apply                 durio_desktop::run_manager::RunManager         0         0          0      0    n/a
+approval_now          durio_desktop::run_manager::RunManager         0         0          0      0    n/a
+approval_ttl          durio_desktop::run_manager::RunManager         0         0          0      0    n/a
+approve_access        durio_desktop::run_manager::RunManager         0         0          0      2    n/a
+approved_access       durio_desktop::run_manager                     0         0          2      2    n/a
+as_done               durio_desktop::run_manager::ReadyTool          0         0          0      0    n/a
+ask_user              durio_desktop::run_manager::RunManager         0         0          0      1    n/a
+attempt_records       durio_desktop::run_manager::RunManager         0         0          0      0    n/a
+authorize_tool        durio_desktop::run_manager::RunManager         0         0          5      5    n/a
+await_decision        durio_desktop::run_manager::RunManager         0         0          1      2    n/a
+begin_stop            durio_desktop::run_manager::RunManager         0         0          2      2    n/a
+call_of               durio_desktop::run_manager::RunManager         0         0          0      0    n/a
+cancel_tool           durio_desktop::run_manager::RunManager         0         0          0      1    n/a
+change_model_service  durio_desktop::run_manager::RunManager         0         0          2      2    n/a
+changed               durio_desktop::run_manager::RunManager         0         0          0      0    n/a
+check_finished        durio_desktop::run_manager::RunManager         0         0          0      0    n/a
+check_started         durio_desktop::run_manager::RunManager         0         0          0      0    n/a
+close_endpoint        durio_desktop::run_manager::RunManager         0         0          0      0    n/a
+close_supervisors     durio_desktop::run_manager::RunManager         0         0          0      0    n/a
+context_content       durio_desktop::run_manager::RunManager         0         0          2      2    n/a
+decide_if_waiting     durio_desktop::run_manager::RunManager         0         0          0      0    n/a
+decision              durio_desktop::run_manager::RunManager         0         0          1      1    n/a
+deliver_output        durio_desktop::run_manager::RunManager         0         0          0      0    n/a
+dispatch              durio_desktop::run_manager::RunManager         0         0          2      2    n/a
+dispatch_check        durio_desktop::run_manager::RunManager         0         0          0      0    n/a
+dispatch_with         durio_desktop::run_manager::RunManager         0         0          1      1    n/a
+drive                 durio_desktop::run_manager::RunManager         0         0          0      0    n/a
+drop                  durio_desktop::run_manager::HeldBatch          0         0          1      1    n/a
+effective             durio_desktop::run_manager::RunManager         0         0          0      0    n/a
+end_reads             durio_desktop::run_manager::LiveRun            0         0          0      0    n/a
+end_run               durio_desktop::run_manager::RunManager         0         0          0      0    n/a
+end_unconfirmed_stop  durio_desktop::run_manager::RunManager         0         0          1      1    n/a
+event_digest          durio_desktop::run_manager                     0         0          0      0    n/a
+event_fault           durio_desktop::run_manager::RunManager         0         0          2      2    n/a
+execute_tool          durio_desktop::run_manager::RunManager         0         0          0      0    n/a
+execution_basis       durio_desktop::run_manager::RunManager         0         0          1      1    n/a
+execution_of          durio_desktop::run_manager                     0         0          0      0    n/a
+failed                durio_desktop::run_manager                     0         0          0      0    n/a
+finish_tool           durio_desktop::run_manager::RunManager         0         0          1      1    n/a
+give_up_waiting       durio_desktop::run_manager::RunManager         0         0          0      0    n/a
+granted               durio_desktop::run_manager                     0         0          0      0    n/a
+halted                durio_desktop::run_manager::RunManager         0         0          0      2    n/a
+history               durio_desktop::run_manager::RunManager         0         0          0      0    n/a
+hold_if_unsettled     durio_desktop::run_manager::RunManager         0         0          2      2    n/a
+hold_until_settled    durio_desktop::run_manager::RunManager         0         0          1      1    n/a
+host_stop             durio_desktop::run_manager::RunManager         0         0          0      0    n/a
+ingest                durio_desktop::run_manager::RunManager         0         0          0      0    n/a
+into_event            durio_desktop::run_manager::UiEvent            0         0          0      0    n/a
+is_live               durio_desktop::run_manager::RunManager         0         0          0      0    n/a
+keep_service          durio_desktop::run_manager::RunManager         0         0          0      0    n/a
+locked                durio_desktop::run_manager::DispatchGate       0         0          0      0    n/a
+missing               durio_desktop::run_manager::EventStream        0         0          5      5    n/a
+model_now             durio_desktop::run_manager::RunManager         0         0          0      0    n/a
+model_view            durio_desktop::run_manager::RunManager         0         0          1      1    n/a
+new                   durio_desktop::run_manager::EventStream        0         0          0      2    n/a
+not_started           durio_desktop::run_manager::RunManager         0         0          0      1    n/a
+on_frame              durio_desktop::run_manager::RunManager         0         0          0      0    n/a
+on_gateway_status     durio_desktop::run_manager::RunManager         0         0          0      0    n/a
+on_output             durio_desktop::run_manager::RunManager         0         0          1      1    n/a
+on_relay_event        durio_desktop::run_manager::RunManager         0         0          0      0    n/a
+on_tool_read          durio_desktop::run_manager::RunManager         0         0          0      0    n/a
+on_unreadable_output  durio_desktop::run_manager::RunManager         0         0          2      2    n/a
+open_batch            durio_desktop::run_manager::RunManager         0         0          1      1    n/a
+owns_output           durio_desktop::run_manager::RunManager         0         0          2      2    n/a
+prepare_tool          durio_desktop::run_manager::RunManager         0         0          0      0    n/a
+prepare_turn          durio_desktop::run_manager::RunManager         0         0          0      0    n/a
+prior_turn            durio_desktop::run_manager::RunManager         0         0          1      1    n/a
+process_of            durio_desktop::run_manager                     0         0          0      0    n/a
+proposal_or_halt      durio_desktop::run_manager::RunManager         0         0          0      0    n/a
+read_allowed          durio_desktop::run_manager::RunManager         0         0          2      2    n/a
+read_blob             durio_desktop::run_manager::RunManager         0         0          1      1    n/a
+read_record           durio_desktop::run_manager::RunManager         0         0          0      0    n/a
+readiness             durio_desktop::run_manager::RunManager         0         0          0      0    n/a
+ready_tool            durio_desktop::run_manager::RunManager         0         0          0      0    n/a
+receipted             durio_desktop::run_manager::RunManager         0         0          1      1    n/a
+receive               durio_desktop::run_manager::EventStream        0         0          0      1    n/a
+receive_tool          durio_desktop::run_manager::RunManager         0         0          0      6    n/a
+record                durio_desktop::run_manager::Settle             0         0          0      0    n/a
+record_gap            durio_desktop::run_manager::RunManager         0         0          0      0    n/a
+record_process        durio_desktop::run_manager::RunManager         0         0          0      0    n/a
+record_tool_end       durio_desktop::run_manager::RunManager         0         0          0      0    n/a
+record_unfilled       durio_desktop::run_manager::RunManager         0         0          0      0    n/a
+redact_status         durio_desktop::run_manager                     0         0          0      0    n/a
+redactor              durio_desktop::run_manager::RunManager         0         0          0      0    n/a
+redactor_for          durio_desktop::run_manager::RunManager         0         0          0      0    n/a
+refusal               durio_desktop::run_manager                     0         0          0      0    n/a
+refuse_for_gap        durio_desktop::run_manager::RunManager         0         0          0      0    n/a
+register_tool         durio_desktop::run_manager::RunManager         0         0          0      0    n/a
+registered            durio_desktop::run_manager::RunManager         0         0          0      0    n/a
+release               durio_desktop::run_manager::EventStream        0         0          0      1    n/a
+release               durio_desktop::run_manager::RunManager         0         0          4      7    n/a
+remove_workspace_rule durio_desktop::run_manager::RunManager         0         0          1      1    n/a
+reply_tool            durio_desktop::run_manager::RunManager         0         0          0      0    n/a
+revoke_approval       durio_desktop::run_manager::RunManager         0         0          3      3    n/a
+revoke_for_gap        durio_desktop::run_manager::DispatchGate       0         0          0      0    n/a
+revoke_source         durio_desktop::run_manager::RunManager         0         0          0      0    n/a
+route                 durio_desktop::run_manager                     0         0          0      1    n/a
+run_detail            durio_desktop::run_manager::RunManager         0         0          0      0    n/a
+run_scope             durio_desktop::run_manager::RunManager         0         0          0      0    n/a
+run_tool              durio_desktop::run_manager::RunManager         0         0          0      0    n/a
+run_write_slot        durio_desktop::run_manager::RunManager         0         0          0      0    n/a
+runs                  durio_desktop::run_manager::RunManager         0         0          0      0    n/a
+send_ack              durio_desktop::run_manager::RunManager         0         0          0      0    n/a
+seq_range             durio_desktop::run_manager                     0         0          1      1    n/a
+sequence              durio_desktop::run_manager::RunManager         0         0          0      0    n/a
+settled               durio_desktop::run_manager                     0         0          0      0    n/a
+sha256_hex            durio_desktop::run_manager                     0         0          0      0    n/a
+skip_missing          durio_desktop::run_manager::EventStream        0         0          4      4    n/a
+source_key            durio_desktop::run_manager                     0         0          0      0    n/a
+start                 durio_desktop::run_manager::RunManager         0         0          0      4    n/a
+start_content         durio_desktop::run_manager                     0         0          0      0    n/a
+start_run             durio_desktop::run_manager::RunManager         0         0          0      2    n/a
+status_of             durio_desktop::run_manager                     0         0          0      1    n/a
+still_running         durio_desktop::run_manager::RunManager         0         0          6      6    n/a
+stop                  durio_desktop::run_manager::ToolLife           0         0          0      0    n/a
+stop_acks             durio_desktop::run_manager::EventStream        0         0          1      1    n/a
+stop_for              durio_desktop::run_manager::RunManager         0         0          1      1    n/a
+stop_for_gap          durio_desktop::run_manager::RunManager         0         0          0      0    n/a
+stop_requested        durio_desktop::run_manager::RunManager         0         0          0      0    n/a
+stop_run              durio_desktop::run_manager::RunManager         0         0          0      0    n/a
+store                 durio_desktop::run_manager::RunManager         0         0          0      0    n/a
+summary               durio_desktop::run_manager::RunManager         0         0          0      0    n/a
+token_for_gateway     durio_desktop::run_manager::RunManager         0         0          0      0    n/a
+tool_call_records     durio_desktop::run_manager::RunManager         0         0          0      0    n/a
+tool_reply            durio_desktop::run_manager                     0         0          0      0    n/a
+tool_request          durio_desktop::run_manager::RunManager         0         0          0      0    n/a
+tool_state            durio_desktop::run_manager                     0         0          1      1    n/a
+until_halted          durio_desktop::run_manager::RunManager         0         0          0      0    n/a
+wait_for_missing      durio_desktop::run_manager::RunManager         0         0          0      0    n/a
+wait_for_proposal     durio_desktop::run_manager::RunManager         0         0          0      1    n/a
+waiting_for           durio_desktop::run_manager::EventStream        0         0          0      1    n/a
+wake_tools            durio_desktop::run_manager::RunManager         0         0          0      1    n/a
+with_gap              durio_desktop::run_manager::RunManager         0         0          0      0    n/a
+workspace_rules       durio_desktop::run_manager::RunManager         0         0          0      0    n/a
+workspace_usable      durio_desktop::run_manager::RunManager         0         0          0      0    n/a
+write                 durio_desktop::run_manager::RunManager         0         0          0      0    n/a
+write_batch           durio_desktop::run_manager::RunManager         0         0          0      0    n/a
+write_slot            durio_desktop::run_manager::RunManager         0         0          0      0    n/a
+writes                durio_desktop::run_manager::RunManager         0         0          0      0    n/a
+not_started_for_gap   durio_desktop::run_manager::RunManager         1         0          0      1 100.0%
+----------------------------------------------------------------------------------------------------------
+Total                                                                1         0         70    109  100.0%

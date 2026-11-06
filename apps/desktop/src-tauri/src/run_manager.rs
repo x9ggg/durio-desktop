@@ -2176,7 +2176,7 @@ impl RunManager {
             .map_err(|why| refuse(format!("{why}，命令未执行")))?;
         let Effective { authorized, .. } = self
             .effective(&request.run_id, scope, &basis)
-            .map_err(|e| self.refuse_for_gap(&request.run_id, &e))?;
+            .map_err(|e| self.not_started_for_gap(&key, tool_call_id, redactor, &e))?;
         let root = std::path::Path::new(&scope.workspace_root);
         let declared = self
             .declared(request, root, &authorized.grant.denied)
@@ -2213,7 +2213,14 @@ impl RunManager {
         let approval_id = self
             .store()
             .and_then(|mut s| s.request_approval(&new).map_err(|e| e.to_string()))
-            .map_err(|e| self.refuse_for_gap(&request.run_id, &format!("审批登记失败：{e}")))?;
+            .map_err(|e| {
+                self.not_started_for_gap(
+                    &key,
+                    tool_call_id,
+                    redactor,
+                    &format!("审批登记失败：{e}"),
+                )
+            })?;
         self.changed(&request.run_id);
         self.await_decision(&key, tool_call_id, redactor, &approval_id)
             .await
@@ -2233,9 +2240,14 @@ impl RunManager {
         // 等审批即停在可继续边界上（票 58）：暂停期间到达已暂停，批准只更新审批。
         let _parked = Parked::new(self, key);
         loop {
-            let settled = self
-                .decision(key, approval_id)
-                .map_err(|e| self.refuse_for_gap(&key.0, &format!("审批记录读写失败：{e}")))?;
+            let settled = self.decision(key, approval_id).map_err(|e| {
+                self.not_started_for_gap(
+                    key,
+                    tool_call_id,
+                    redactor,
+                    &format!("审批记录读写失败：{e}"),
+                )
+            })?;
             match settled {
                 Some(Ok(())) => return Ok(()),
                 Some(Err(why)) => return Err(self.not_started(key, tool_call_id, redactor, why)),
@@ -2250,7 +2262,14 @@ impl RunManager {
                         s.end_approval(approval_id, ApprovalEnd::Expired)
                             .map_err(|e| e.to_string())
                     })
-                    .map_err(|e| self.refuse_for_gap(&key.0, &format!("审批超时没能记下：{e}")))?;
+                    .map_err(|e| {
+                        self.not_started_for_gap(
+                            key,
+                            tool_call_id,
+                            redactor,
+                            &format!("审批超时没能记下：{e}"),
+                        )
+                    })?;
                 self.changed(&key.0);
             }
         }
@@ -2435,6 +2454,25 @@ impl RunManager {
             // 发送端属于 self，不会关闭。
             let _ = progress.changed().await;
         }
+    }
+
+    /// 已知尚未派发时必要记录失败：先阻止该 Run 的后续派发，再尽量记下当前操作未执行。
+    /// 审批写入的原错误仍为 gap；ToolCall 结束事实自身也写不下时，沿既有不可靠记录路径拒绝。
+    fn not_started_for_gap(
+        &self,
+        key: &ToolKey,
+        tool_call_id: &str,
+        redactor: &Redactor,
+        detail: &str,
+    ) -> ToolExecResult {
+        let detail = format!("{detail}；本次命令未执行");
+        self.record_gap(&key.0, &detail);
+        self.not_started(
+            key,
+            tool_call_id,
+            redactor,
+            format!("{detail}；记录不可靠，Run 已停止"),
+        )
     }
 
     /// 命令不执行：记下未执行及原因，回复 Provider。
@@ -2867,7 +2905,14 @@ impl RunManager {
             Ok(blob)
         });
         self.changed(run_id);
-        written.map_err(|detail| self.refuse_for_gap(run_id, &detail))
+        written.map_err(|detail| {
+            // 未执行的原原因也是事实：结束记录与 gap 均失败时，后续错误不能遮住它。
+            let detail = match fact.end {
+                ToolEnd::NotStarted { detail: why } => format!("{why}；{detail}"),
+                _ => detail,
+            };
+            self.refuse_for_gap(run_id, &detail)
+        })
     }
 
     /// 该 ToolCall 是否收到过 Provider 的停止请求（取自其生命周期，与它的实际结局无关）。

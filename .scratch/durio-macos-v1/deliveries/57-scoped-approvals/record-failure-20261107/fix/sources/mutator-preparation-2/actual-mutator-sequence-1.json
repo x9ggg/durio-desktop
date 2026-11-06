@@ -1,0 +1,121 @@
+{
+  "at": "2026-11-06T20:35:55.384888+00:00",
+  "state": "PLANNED_NOT_EXECUTED",
+  "ownerHead": "a6b1f45d0ac33e521cb16290d403ce41e1537602",
+  "scope": "one generated helper site key.0->key.1; two old scenario invariants separately measured, not two automatic sites and not K for deleted original error-exit bytes",
+  "selectedSite": {
+    "file": "apps/desktop/src-tauri/src/run_manager.rs",
+    "line": 2469,
+    "form": "defn-/not_started_for_gap",
+    "original": "0",
+    "mutant": "1",
+    "beforeLine": "self.record_gap(&key.0, &detail);",
+    "afterLine": "self.record_gap(&key.1, &detail);",
+    "originalFileSha256": "7ecfd404e366ca83253486923a1fd863dde6f104fb304530b54e52fd25630167",
+    "mutatedFileSha256": "bf3aaf9cc9eddbcea5a76ae2de00a101240201db3ba03a67bbccbaeebecacd1a",
+    "generatedSiteCount": 1,
+    "scopeCount": 2
+  },
+  "newExactExecutions": {
+    "baseline": 2,
+    "mutant": 2,
+    "restore": 2
+  },
+  "preflight": [
+    "explicit coordinator Rust lease; minimum free5GiB and no Rust/target handles as in prior coverage preflight",
+    "190 source/tool-plan/LCOV input SHAs plus manifest, original177 still identical, unchanged runtime3/privateTMP and tool87files/2links/cachedRust grammar",
+    "no inherited RUSTFLAGS/encoded flags/RUSTC wrappers/LLVM/DYLD/supervisor override; no old mutator-backup files and every output absent",
+    "inspect actual last normal local compiler artifacts/source/fingerprint identity; unchanged ordinary crate input bytes remain identical, do not clean external dependencies or Platform merely for a new run",
+    "desktop-only source-root invalidation if needed; before every removal archive only actual host exes, raw fingerprints/dep-info, dry-run; frozen coverage binary already retained; do not copy full target or invoke bare PID cleanup"
+  ],
+  "commands": [
+    {
+      "step": "actual CLI includes two new owner PASS baselines then one generated worker mutant with stale/expiry scopes",
+      "argv": [
+        "/Users/nineofour/.codex/worktrees/durio-p1-fix-57-recording-failure/Durio-desktop/apps/desktop/sidecars/node/bin/node",
+        "/Users/nineofour/.codex/worktrees/durio-p1-fix-57-recording-failure/Durio-desktop/scripts/agent-checks/evidence.mjs",
+        "run",
+        ".scratch/durio-macos-v1/deliveries/57-scoped-approvals/record-failure-20261107/fix/plans/actual-mutator-cli-1.json",
+        ".scratch/durio-macos-v1/deliveries/57-scoped-approvals/record-failure-20261107/fix/checks/actual-mutator-cli-1-launch"
+      ],
+      "requires": "fresh exclusive Rust lease and all preflight gates; actual-mutator-cli-1 output absent; no old mutator-backup file; no source/runtime/env drift"
+    },
+    {
+      "step": "restore owner normal variant and run the same two exact scopes",
+      "argv": [
+        "/Users/nineofour/.codex/worktrees/durio-p1-fix-57-recording-failure/Durio-desktop/apps/desktop/sidecars/node/bin/node",
+        "/Users/nineofour/.codex/worktrees/durio-p1-fix-57-recording-failure/Durio-desktop/scripts/agent-checks/evidence.mjs",
+        "run",
+        ".scratch/durio-macos-v1/deliveries/57-scoped-approvals/record-failure-20261107/fix/plans/actual-mutator-restore-1.json",
+        ".scratch/durio-macos-v1/deliveries/57-scoped-approvals/record-failure-20261107/fix/checks/actual-mutator-cli-1-restore"
+      ],
+      "requires": "CLI completed naturally, owner unchanged, both baseline PASS and both mutant raw/resource reviews valid; any technical INVALID stops for coordinator review, no additional cleanup"
+    },
+    {
+      "step": "independent same-target evidence comparison: stale",
+      "argv": [
+        "/Users/nineofour/.codex/worktrees/durio-p1-fix-57-recording-failure/Durio-desktop/apps/desktop/sidecars/node/bin/node",
+        "/Users/nineofour/.codex/worktrees/durio-p1-fix-57-recording-failure/Durio-desktop/scripts/agent-checks/evidence.mjs",
+        "compare",
+        ".scratch/durio-macos-v1/deliveries/57-scoped-approvals/record-failure-20261107/fix/plans/actual-mutator-comparisons-1/stale.json",
+        ".scratch/durio-macos-v1/deliveries/57-scoped-approvals/record-failure-20261107/fix/actual-mutator-cli-1/stale.comparison.json"
+      ],
+      "requires": "same exact inner argv/parser/input names/environment, restored scope PASS, only run_manager.rs changed at selected byte, raw/resource/compiler/source/runtime audits valid; generic tool label never authorizes K"
+    },
+    {
+      "step": "independent same-target evidence comparison: expiry",
+      "argv": [
+        "/Users/nineofour/.codex/worktrees/durio-p1-fix-57-recording-failure/Durio-desktop/apps/desktop/sidecars/node/bin/node",
+        "/Users/nineofour/.codex/worktrees/durio-p1-fix-57-recording-failure/Durio-desktop/scripts/agent-checks/evidence.mjs",
+        "compare",
+        ".scratch/durio-macos-v1/deliveries/57-scoped-approvals/record-failure-20261107/fix/plans/actual-mutator-comparisons-1/expiry.json",
+        ".scratch/durio-macos-v1/deliveries/57-scoped-approvals/record-failure-20261107/fix/actual-mutator-cli-1/expiry.comparison.json"
+      ],
+      "requires": "same exact inner argv/parser/input names/environment, restored scope PASS, only run_manager.rs changed at selected byte, raw/resource/compiler/source/runtime audits valid; generic tool label never authorizes K"
+    }
+  ],
+  "innerCasePlans": [
+    ".scratch/durio-macos-v1/deliveries/57-scoped-approvals/record-failure-20261107/fix/plans/actual-mutator-cases-1/baseline/stale.json",
+    ".scratch/durio-macos-v1/deliveries/57-scoped-approvals/record-failure-20261107/fix/plans/actual-mutator-cases-1/baseline/expiry.json",
+    ".scratch/durio-macos-v1/deliveries/57-scoped-approvals/record-failure-20261107/fix/plans/actual-mutator-cases-1/mutant/stale.json",
+    ".scratch/durio-macos-v1/deliveries/57-scoped-approvals/record-failure-20261107/fix/plans/actual-mutator-cases-1/mutant/expiry.json",
+    ".scratch/durio-macos-v1/deliveries/57-scoped-approvals/record-failure-20261107/fix/plans/actual-mutator-cases-1/restore/stale.json",
+    ".scratch/durio-macos-v1/deliveries/57-scoped-approvals/record-failure-20261107/fix/plans/actual-mutator-cases-1/restore/expiry.json"
+  ],
+  "sameInnerCommandGuarantee": "controller reads bound original green scope plan, preserves normal command.py, replaces only absolute wrapper path with same relative path for all stages; compares generated plan values to six bound exact case plans; input names/env/target/options identical except green/mutant phase",
+  "workerSourceGuarantee": "actual installed CLI generates private target/mutation-workers/run-*/worker-* overlay; _copy_importer materializes every listed file without overwriting actual mutated file; only one token difference is accepted; copied evidence implementation and command.py run from that worker; owner SHA must remain unchanged before/after every scope",
+  "artifactGuarantee": "require actual path+file packageId, CARGO_MANIFEST_DIR-related manifest/src paths under each current root, test=true/features=[], first fresh=false after any root invalidation; gzip/freeze actual unique host before next clean; stage pair shares same binary; save local ordinary compiler artifact metadata and every emitted artifact SHA",
+  "resourceGate": "same existing real source, normal Fx.shutdown/OwnedChild only, registered Gateway/Fake identities observed exited, raw terminal Run/no inflight Attempt/Terminal, independent zero dispatch/effect snapshot; ToolCall business Running is not a resource gate; normal requests1, finite worker1or2 saved; timeout/outer signal/compile error/missing proof/source mismatch = INVALID",
+  "timeoutLimit": "CLI factor100 is only its existing external backstop; never finite-execution proof or K. All conclusions require natural receipt exit and independent resource/raw audit. No new watchdog or PID/group cleanup.",
+  "legacyDisposition": {
+    "stale": {
+      "old": "a08",
+      "disposition": "original key.0 error exit replaced by shared helper; prove corresponding ownership invariant at the one new helper site, not an execution of deleted original bytes"
+    },
+    "expiry": {
+      "old": "a09",
+      "disposition": "original key.0 error exit replaced by shared helper; prove corresponding ownership invariant at the one new helper site, not an execution of deleted original bytes"
+    }
+  },
+  "release": "after restoration and compare/source/runtime/raw/resource checks, save new release ps/target handles and stop Rust; retain SURVIVED/INVALID/FAIL and every old baseline unchanged",
+  "sha256": {
+    "actual-mutator-check.py": "a342d378786159fd8cb66585532b30787ae44a617bea77f1d51d364073b1e326",
+    "mutator-inputs.json": "741d51736819f601447b38537e9b2b775226ef47416857fa1d512356bc490122",
+    "mutator-tool-runtime-1.json": "ab6a3013a787aed390d8ef8969bb88e3790a1149378b2835123238b3994431a9",
+    "runtime-manifest-20261107-3.json": "2a39327f80629d28d90a5128ff1a5d3c8150edf82d32fdbff484696810b4ee23",
+    "command.py": "d5d90218f8e2c8f647095dc2954396d89482f2adecd6015c67bf2ce1a7bee80f",
+    "review.py": "c4e335bcc1ad71708b181cb892f03052be942a8366ea5d45eb83c86c498c2f1e",
+    "plans/actual-mutator-cli-1.json": "5d4fa05366b3233ec2cc180b11e00b5c76c7b8e3ac6fc153534eff7361ffefb1",
+    "plans/actual-mutator-restore-1.json": "e026264942732fec1cc0b5232dbef4ac17a9ed868f22ca6163969508dc8918be",
+    "plans/actual-mutator-site-scan-1.json": "ad5d42b67ff6be7e4d482330e38f975d4df5d0403add8b3664f50b041b47cafd",
+    "mutator-static-preflight-1.json": "cc9da3b5d695e984c2ce64a31a182e29dee279bdef540f61bff283e9c4b5109f",
+    "plans/actual-mutator-comparisons-1/stale.json": "c2cc17afabe60497d7dee535a063fa1d941ad2a27ab20806f5af937da1b2185b",
+    "plans/actual-mutator-comparisons-1/expiry.json": "f34441d76bdd24d31faac43e4ea02666e33343461aa3a6837c0534b059e1f811",
+    "plans/actual-mutator-cases-1/baseline/stale.json": "009dea0c49d575e888b7059f9d815f065cc30833ad3f7054172491a15bbbde4d",
+    "plans/actual-mutator-cases-1/baseline/expiry.json": "dc261da05ae015762b5eedfeb15113d22590e189512ae3098e36d548dae0af8b",
+    "plans/actual-mutator-cases-1/mutant/stale.json": "35f969e8a4263a7db86771158a412daa4b44cc3af07c126f05050318d2e442f3",
+    "plans/actual-mutator-cases-1/mutant/expiry.json": "25081a6c4e48c0d1b58baed31e21967dc9ca709aece649e3536784336a619bc4",
+    "plans/actual-mutator-cases-1/restore/stale.json": "009dea0c49d575e888b7059f9d815f065cc30833ad3f7054172491a15bbbde4d",
+    "plans/actual-mutator-cases-1/restore/expiry.json": "dc261da05ae015762b5eedfeb15113d22590e189512ae3098e36d548dae0af8b"
+  }
+}

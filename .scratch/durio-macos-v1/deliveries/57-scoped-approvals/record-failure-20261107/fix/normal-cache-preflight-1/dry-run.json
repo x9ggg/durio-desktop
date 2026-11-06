@@ -1,0 +1,1537 @@
+{
+  "at": "2026-11-06T21:42:34.428512+00:00",
+  "head": "017b0a5b1eb6da79bf5c81d1f42c77198632d477",
+  "indexTree": "e85b9bf5fd7840f10f859d73d3e5a024aea7ca5d",
+  "reason": "last73 desktop/protocol source differs from own017b+57; normal hook covers protocol gen-ts/check and workspace host test/bin variants, so invalidate only compiler hash entries of these two local packages; unchanged Platform/Supervisor/external deps not cleared; build-script outputs and every exe/lib/object/JSON/profile kept",
+  "runtimeImmutableFilesVerified": 22004,
+  "runtimeLinksVerified": 609,
+  "activeRust": [],
+  "targetHandlesExitCode": 1,
+  "savedMetadata": {
+    "debug/.fingerprint/durio-desktop-0e216f1798488595/build-script-build-script-build": "822679f3b28808bbe1c29ddeccfded3c5a21215d28790dfe6951384c8f4438c2",
+    "debug/.fingerprint/durio-desktop-0e216f1798488595/build-script-build-script-build.json": "6701076529959c0e17a8377ded866b64954251d03c24697afccc0b354b8767c1",
+    "debug/.fingerprint/durio-desktop-0e216f1798488595/dep-build-script-build-script-build": "a71f952e7f3252ef5608298951fd55b25f3590c98bc0765ae4145e623604ee7d",
+    "debug/.fingerprint/durio-desktop-0e216f1798488595/invoked.timestamp": "5a109e6643e8d3e88642e3f35e85d2a83e639d07523aa6e99166c48178e965c3",
+    "debug/.fingerprint/durio-desktop-192d0fe0ddbc9313/build-script-build-script-build": "016f6b0d8d9ad6c240541170fcab406a9a830d5b915342dbbc99ad949796e7f9",
+    "debug/.fingerprint/durio-desktop-192d0fe0ddbc9313/build-script-build-script-build.json": "1a5bdc14b7ff1947f27c94c9643c5324f17b644a00de6586f7d045c64aac98f0",
+    "debug/.fingerprint/durio-desktop-192d0fe0ddbc9313/dep-build-script-build-script-build": "5cdd9ed9a97b5822438bfff58c269295616ed9f516f3306f71501f833530688d",
+    "debug/.fingerprint/durio-desktop-192d0fe0ddbc9313/invoked.timestamp": "5a109e6643e8d3e88642e3f35e85d2a83e639d07523aa6e99166c48178e965c3",
+    "debug/.fingerprint/durio-desktop-20688b9d49315864/bin-durio-desktop": "590fa453f03a94afdee0bfc93dd7c6a29d6bf48ddfc2d2213d762e22320c2828",
+    "debug/.fingerprint/durio-desktop-20688b9d49315864/bin-durio-desktop.json": "48d2585504a57070ef8232a2d6f96d93db77bcb06e7c0f4460a880b91a06692c",
+    "debug/.fingerprint/durio-desktop-20688b9d49315864/dep-bin-durio-desktop": "d501e6d6b53d9cf5723ebaea2ead39a3293889115bfa81497220b0507b4843ac",
+    "debug/.fingerprint/durio-desktop-20688b9d49315864/invoked.timestamp": "5a109e6643e8d3e88642e3f35e85d2a83e639d07523aa6e99166c48178e965c3",
+    "debug/.fingerprint/durio-desktop-2fefb197029b00a9/build-script-build-script-build": "2f2fb381269293e8ef7f59e4f4b83a10a6bfc7cfeec1bb8c3ecad754ad2cce89",
+    "debug/.fingerprint/durio-desktop-2fefb197029b00a9/build-script-build-script-build.json": "ed698c37d5d728834722a0a850c4d0db125191c0da1582b54ba87aa175302fc2",
+    "debug/.fingerprint/durio-desktop-2fefb197029b00a9/dep-build-script-build-script-build": "a71f952e7f3252ef5608298951fd55b25f3590c98bc0765ae4145e623604ee7d",
+    "debug/.fingerprint/durio-desktop-2fefb197029b00a9/invoked.timestamp": "5a109e6643e8d3e88642e3f35e85d2a83e639d07523aa6e99166c48178e965c3",
+    "debug/.fingerprint/durio-desktop-337736285d5a7b13/run-build-script-build-script-build": "afcea6e6b9990cb5ec0c381026004c8c99c223509c3acc04b297b44ae0e13e85",
+    "debug/.fingerprint/durio-desktop-337736285d5a7b13/run-build-script-build-script-build.json": "054dd826d94feaab95988624edd294070b296208ff688b2600d07e3236be639b",
+    "debug/.fingerprint/durio-desktop-3dc79e5bfb07947a/dep-test-bin-durio-desktop": "78d8e0a157636d6401dcac6092372aa028da3bd9bd5ca90751ee3072d0f07037",
+    "debug/.fingerprint/durio-desktop-3dc79e5bfb07947a/invoked.timestamp": "5a109e6643e8d3e88642e3f35e85d2a83e639d07523aa6e99166c48178e965c3",
+    "debug/.fingerprint/durio-desktop-3dc79e5bfb07947a/test-bin-durio-desktop": "6d1cbe77f382a24a7a2bb625a8536d423977c18896566eee83bbfbe78cc015ab",
+    "debug/.fingerprint/durio-desktop-3dc79e5bfb07947a/test-bin-durio-desktop.json": "78a831fe973923733c55a1e548a844e4faf76e5a897f73b664ce9087ee830c4b",
+    "debug/.fingerprint/durio-desktop-5e784ef86795b33c/run-build-script-build-script-build": "5160e927ab1e17ac113e3a3dd5ff3d242a955ef9a97c5a21afbcb09da10b208f",
+    "debug/.fingerprint/durio-desktop-5e784ef86795b33c/run-build-script-build-script-build.json": "9620c2d2dba857e3056c256869fc455835b01d1642affd5a0b8d2f43fe14bef4",
+    "debug/.fingerprint/durio-desktop-7df344403b867ccb/run-build-script-build-script-build": "033e03541ac070786201c90a8e9f4145b427069f4f23abe23466080cb034539f",
+    "debug/.fingerprint/durio-desktop-7df344403b867ccb/run-build-script-build-script-build.json": "e3ce5f1d768c8ad0d6930d90a8ce3a97f5ebd12f7520f64835ea82c18246eef5",
+    "debug/.fingerprint/durio-desktop-b0c5816da81d8f52/run-build-script-build-script-build": "52b56224756ce98efc1ffbb6c2805930269c833313a6d0aaaa8c9833b8bd35c7",
+    "debug/.fingerprint/durio-desktop-b0c5816da81d8f52/run-build-script-build-script-build.json": "6f46eef3bc6580efb33cb252983aa65192cc0a2b15cbf46e19c309f6447fe0cf",
+    "debug/.fingerprint/durio-desktop-ebdcaf7945323a0d/build-script-build-script-build": "e663c0a3f3e9b5a0f70f45eba57370f4defb9d7ef31b1cab059fa37d5332abd3",
+    "debug/.fingerprint/durio-desktop-ebdcaf7945323a0d/build-script-build-script-build.json": "0b7b50af2503b2ab97d7012c5b263d99b49131b1070d5136f24d253b071a8064",
+    "debug/.fingerprint/durio-desktop-ebdcaf7945323a0d/dep-build-script-build-script-build": "a71f952e7f3252ef5608298951fd55b25f3590c98bc0765ae4145e623604ee7d",
+    "debug/.fingerprint/durio-desktop-ebdcaf7945323a0d/invoked.timestamp": "5a109e6643e8d3e88642e3f35e85d2a83e639d07523aa6e99166c48178e965c3",
+    "debug/.fingerprint/durio-desktop-native73-2c5f6d299cb0dd16/run-build-script-build-script-build": "c7f8927f9d55fd4f7e3abb560ade2dce7eac0e824f1f6538eb89f95d5d06e65b",
+    "debug/.fingerprint/durio-desktop-native73-2c5f6d299cb0dd16/run-build-script-build-script-build.json": "3c58321c20a95f762f6ac09ff9a1f7278e15b83f129eabccbdd76f758b815a05",
+    "debug/.fingerprint/durio-desktop-native73-52a35b2a75994c06/dep-test-bin-durio-desktop-native73": "5001ba3e40d65761b9b97562e8061fdeb8aad103a42d3bb4ce7c6a7f20f0d9da",
+    "debug/.fingerprint/durio-desktop-native73-52a35b2a75994c06/invoked.timestamp": "5a109e6643e8d3e88642e3f35e85d2a83e639d07523aa6e99166c48178e965c3",
+    "debug/.fingerprint/durio-desktop-native73-52a35b2a75994c06/test-bin-durio-desktop-native73": "bb7ace8fdf87b16e5d34376c202dfdb6375132a60416b4fb2adc380ac36a7aa8",
+    "debug/.fingerprint/durio-desktop-native73-52a35b2a75994c06/test-bin-durio-desktop-native73.json": "abed3ec6740686cee5dbaafb06e0ae75766c772b1b3ab0d36233108099903e78",
+    "debug/.fingerprint/durio-desktop-native73-5c52a306a7ee1bee/bin-durio-desktop-native73": "c11eae2882b97d92ace77259e6a4d6c74262da9d72d17e1a8f9652ffa0447c92",
+    "debug/.fingerprint/durio-desktop-native73-5c52a306a7ee1bee/bin-durio-desktop-native73.json": "ad6976da7514d3c9a2272d37a69bf05df0d9febebfe4022b7330276dcf52ad69",
+    "debug/.fingerprint/durio-desktop-native73-5c52a306a7ee1bee/dep-bin-durio-desktop-native73": "5cdd7b976224a2cefc14a25d45b740e878a75734f441a3f72fa40824e4c99c19",
+    "debug/.fingerprint/durio-desktop-native73-5c52a306a7ee1bee/invoked.timestamp": "5a109e6643e8d3e88642e3f35e85d2a83e639d07523aa6e99166c48178e965c3",
+    "debug/.fingerprint/durio-desktop-native73-8b8641ee2d6b8762/build-script-build-script-build": "0254b2de6657ebeb39666317acf71d765c785c787c25521e7788d307ba59dce5",
+    "debug/.fingerprint/durio-desktop-native73-8b8641ee2d6b8762/build-script-build-script-build.json": "70a914b8e801954d6e325ac22b06f7c6f2d00fbe4fe28ef250e46a2eae72a7cb",
+    "debug/.fingerprint/durio-desktop-native73-8b8641ee2d6b8762/dep-build-script-build-script-build": "52ce07b49ef0dd578af19f8ceb1267975b513477919d68ceac7cfafe27c73e79",
+    "debug/.fingerprint/durio-desktop-native73-8b8641ee2d6b8762/invoked.timestamp": "5a109e6643e8d3e88642e3f35e85d2a83e639d07523aa6e99166c48178e965c3",
+    "debug/.fingerprint/durio-desktop-native73-eca86b80f19859e5/run-build-script-build-script-build": "916084f9c211a3581d5d5dfc02368f26e8502066168a26f7eaade859cb7d3c1e",
+    "debug/.fingerprint/durio-desktop-native73-eca86b80f19859e5/run-build-script-build-script-build.json": "caee610b65e266f42d02f42120f3ee9fe6f5a170c9f7f937f143841b732c554b",
+    "debug/.fingerprint/durio-protocol-1dbf10f1787995ad/dep-test-bin-gen-ts": "5d390ce9da9a679cdfb59a09dc06b1caede4d819135fc281c60c3c45c424d327",
+    "debug/.fingerprint/durio-protocol-1dbf10f1787995ad/invoked.timestamp": "5a109e6643e8d3e88642e3f35e85d2a83e639d07523aa6e99166c48178e965c3",
+    "debug/.fingerprint/durio-protocol-1dbf10f1787995ad/test-bin-gen-ts": "5f1268b45adebf10bfac6582c7bba1864b2161c513e633f274f3d830e6f30435",
+    "debug/.fingerprint/durio-protocol-1dbf10f1787995ad/test-bin-gen-ts.json": "976be38445655773c50cc3b056fbc2903c1ee04c830db27e933cddb826be6c9c",
+    "debug/.fingerprint/durio-protocol-38da92ba15b36edd/bin-gen-ts": "ae02cd767d4b0b68a536435e879fb44e8a93b9ec8ca79441c61524e590494cc6",
+    "debug/.fingerprint/durio-protocol-38da92ba15b36edd/bin-gen-ts.json": "b5eb9ef0aa077f30dee13bc49c12d283457b7a19151ded478383aebc345af52d",
+    "debug/.fingerprint/durio-protocol-38da92ba15b36edd/dep-bin-gen-ts": "5d390ce9da9a679cdfb59a09dc06b1caede4d819135fc281c60c3c45c424d327",
+    "debug/.fingerprint/durio-protocol-38da92ba15b36edd/invoked.timestamp": "5a109e6643e8d3e88642e3f35e85d2a83e639d07523aa6e99166c48178e965c3",
+    "debug/.fingerprint/durio-protocol-4bed0f474fe937d7/dep-test-lib-durio_protocol": "58447ce9178e2e49a878805fde7a38f480b71472848054644764b04fef811e35",
+    "debug/.fingerprint/durio-protocol-4bed0f474fe937d7/invoked.timestamp": "5a109e6643e8d3e88642e3f35e85d2a83e639d07523aa6e99166c48178e965c3",
+    "debug/.fingerprint/durio-protocol-4bed0f474fe937d7/test-lib-durio_protocol": "8376668d8e44ea680816113c825c056d8ab5bbc37aaa54d6801b287c74fafd55",
+    "debug/.fingerprint/durio-protocol-4bed0f474fe937d7/test-lib-durio_protocol.json": "9df2737380660b52ca039096fb3e505529b15228d2a33d8a3f7df0b3efc516e3",
+    "debug/.fingerprint/durio-protocol-69db34a3ab9f6a63/bin-gen-ts": "49e418e2fc7c22b7a7f3e4ca8e12c139d6a1f892e116707a9c1bc95f3860bf82",
+    "debug/.fingerprint/durio-protocol-69db34a3ab9f6a63/bin-gen-ts.json": "a8812bc0f727fa55e532857373ebaa7856e6eb8d16310d1a7acb9d02b6ff8793",
+    "debug/.fingerprint/durio-protocol-69db34a3ab9f6a63/dep-bin-gen-ts": "11dd1075486998dd038cd860dcd501160f64bdf9ca4d3bfbad00fec6299225b0",
+    "debug/.fingerprint/durio-protocol-69db34a3ab9f6a63/invoked.timestamp": "5a109e6643e8d3e88642e3f35e85d2a83e639d07523aa6e99166c48178e965c3",
+    "debug/.fingerprint/durio-protocol-84f23e59cba0af05/dep-lib-durio_protocol": "58447ce9178e2e49a878805fde7a38f480b71472848054644764b04fef811e35",
+    "debug/.fingerprint/durio-protocol-84f23e59cba0af05/invoked.timestamp": "5a109e6643e8d3e88642e3f35e85d2a83e639d07523aa6e99166c48178e965c3",
+    "debug/.fingerprint/durio-protocol-84f23e59cba0af05/lib-durio_protocol": "13f27e24cdb3c2687747f0c0c40774a3a960db8a90822fd5045dee91be23efc9",
+    "debug/.fingerprint/durio-protocol-84f23e59cba0af05/lib-durio_protocol.json": "ad5020fa01c962fe8f8d9563d7c6dd446befd895bb94cb23bbe7998a6156f651",
+    "debug/.fingerprint/durio-protocol-8de42875425557df/bin-gen-ts": "24d4bdf8d5a790368b911891fde3ecd9fe52f2def44d80c753d2a88baabd836b",
+    "debug/.fingerprint/durio-protocol-8de42875425557df/bin-gen-ts.json": "1fdf1876b6c38131b0797c53e04ebfd5f04185071bb6fa872f41024f72dc18b1",
+    "debug/.fingerprint/durio-protocol-8de42875425557df/dep-bin-gen-ts": "5d390ce9da9a679cdfb59a09dc06b1caede4d819135fc281c60c3c45c424d327",
+    "debug/.fingerprint/durio-protocol-8de42875425557df/invoked.timestamp": "5a109e6643e8d3e88642e3f35e85d2a83e639d07523aa6e99166c48178e965c3",
+    "debug/.fingerprint/durio-protocol-9167d9c7d5045053/dep-test-bin-gen-ts": "11dd1075486998dd038cd860dcd501160f64bdf9ca4d3bfbad00fec6299225b0",
+    "debug/.fingerprint/durio-protocol-9167d9c7d5045053/invoked.timestamp": "5a109e6643e8d3e88642e3f35e85d2a83e639d07523aa6e99166c48178e965c3",
+    "debug/.fingerprint/durio-protocol-9167d9c7d5045053/test-bin-gen-ts": "c0e75d9188c55f18c7d761bc6a6f86f3feca9358330e85efbe91540a6ac1f8cf",
+    "debug/.fingerprint/durio-protocol-9167d9c7d5045053/test-bin-gen-ts.json": "62ba02b53a4cd8a60971d32dda18f1703cc724be59e03ea25e02ecf280633e6f",
+    "debug/.fingerprint/durio-protocol-97f129b9f10279bb/dep-test-lib-durio_protocol": "26c09794e5b5687fea88c1a856dd62499db0470914ff13bfc6d1289cb18a5a61",
+    "debug/.fingerprint/durio-protocol-97f129b9f10279bb/invoked.timestamp": "5a109e6643e8d3e88642e3f35e85d2a83e639d07523aa6e99166c48178e965c3",
+    "debug/.fingerprint/durio-protocol-97f129b9f10279bb/test-lib-durio_protocol": "b048c8185be6905516eb111ccfaf339b1bc8e13575752fbe5fde051b7c9b92b9",
+    "debug/.fingerprint/durio-protocol-97f129b9f10279bb/test-lib-durio_protocol.json": "042d8150233ceb096a5830c149d8c7f06a0d0cb9caa35ae639bb8e1a26931c94",
+    "debug/.fingerprint/durio-protocol-b8346d533442dfe0/dep-lib-durio_protocol": "6979e99c0c1bfed41cfdaa2d9eedb326cfc24ed0f539812fab97fbbbecf5b5e7",
+    "debug/.fingerprint/durio-protocol-b8346d533442dfe0/invoked.timestamp": "5a109e6643e8d3e88642e3f35e85d2a83e639d07523aa6e99166c48178e965c3",
+    "debug/.fingerprint/durio-protocol-b8346d533442dfe0/lib-durio_protocol": "928f787b9a351ce36a5c0975fbbf03a32cd3535d7963d93113e12cf4d36374af",
+    "debug/.fingerprint/durio-protocol-b8346d533442dfe0/lib-durio_protocol.json": "73919248078315293d81486963ad060bf22206e1fdaf6e3a7a44f0741d9a943b",
+    "debug/.fingerprint/durio-protocol-b9f00687435c8352/dep-test-integration-test-gen_ts": "dcb01fd329e1a0bcc59a5629b94012d69137beb096cbe707c5b264a96e72f7c8",
+    "debug/.fingerprint/durio-protocol-b9f00687435c8352/invoked.timestamp": "5a109e6643e8d3e88642e3f35e85d2a83e639d07523aa6e99166c48178e965c3",
+    "debug/.fingerprint/durio-protocol-b9f00687435c8352/test-integration-test-gen_ts": "f0abe0378a130de2bdb4b2bb18c8b6630f215b695e996e620d56ef0560922e1d",
+    "debug/.fingerprint/durio-protocol-b9f00687435c8352/test-integration-test-gen_ts.json": "d644701fa8eb46c2381093404d45f598ec679243c8892ba908878d2cc7eace49",
+    "debug/.fingerprint/durio-protocol-e2a6b85437210395/dep-test-integration-test-gen_ts": "b5f8c656edf7a85ff0af9bac1e43760fe24af7dfd0491d4ad1c822257fb42766",
+    "debug/.fingerprint/durio-protocol-e2a6b85437210395/invoked.timestamp": "5a109e6643e8d3e88642e3f35e85d2a83e639d07523aa6e99166c48178e965c3",
+    "debug/.fingerprint/durio-protocol-e2a6b85437210395/test-integration-test-gen_ts": "b7d329a4be3810b0445d44f277d1fdaf837bc69736dc25a3a10bee57797b93ad",
+    "debug/.fingerprint/durio-protocol-e2a6b85437210395/test-integration-test-gen_ts.json": "6e9966eeba7d8d2b21643dc948b3179fcd7430c86d9f34d78765d3a7e7bbea89",
+    "debug/deps/durio_desktop-20688b9d49315864.d": "9916b3b6c7751f6d50c82af8265e7ec38f2ec05da5acd096723b107d31cecbec",
+    "debug/deps/durio_desktop-259892bbead69c5d.d": "cd4d14bd32c1b80de2a2dd0d522712c3de47fac5e08da83b244668689f3e3e27",
+    "debug/deps/durio_desktop-3dc79e5bfb07947a.d": "b00f47ee9d814695103a4ddd0d8d971cb7cf3914d632353b0e7a22e54184f61c",
+    "debug/deps/durio_desktop-6517b41c6f22b9be.d": "4c789cac3404453b2db9a6ec0ee0a7c9ca8d571649df313978ecf9b691f0a579",
+    "debug/deps/durio_desktop-6ee0965176123c54.d": "732afb2aa84c3276f96e81c85b536a4bd8d86fbf8d0bd9ff2e0d2399e49f0d43",
+    "debug/deps/durio_protocol-18670357eb0b3b45.d": "220769c23d56840da53bd74c4f82c15aad57ac1bc0752593e7ed3fe1fa554504",
+    "debug/deps/durio_protocol-4bed0f474fe937d7.d": "57c0d42ede8d991b8b85b5dfdc9214a65251d61e37d7adf92ebb0c96a86a3edb",
+    "debug/deps/durio_protocol-5425b843106f1ca6.d": "bdc364b3f224695fd814bccd34679cca0c61c8c58fd5f8abd5605b11bc055925",
+    "debug/deps/durio_protocol-6787c47373db0500.d": "788b2fb63d977cc2e67b8d6f2fa18d715e346e206ca939a1fb49fb531b82f36f",
+    "debug/deps/durio_protocol-84f23e59cba0af05.d": "f90289d42ea3673a666bc5a524789e0389f7a56f323f4cdb0fbe7f443459d085",
+    "debug/deps/durio_protocol-97f129b9f10279bb.d": "2245ea8ae5ce2bd24a8fd2cac412651fe2cea1882c092aa9a459f6bf9c8b60ca",
+    "debug/deps/durio_protocol-9d646517839ac79e.d": "66d7494cff620c27fd332c5c2e882ba53b703815fadf14b115d8753d8d7562f9",
+    "debug/deps/durio_protocol-b8346d533442dfe0.d": "88896244e5cd09ef13baf6d655338e2a07393ae9b8753264073f4627bafb4b2f",
+    "debug/deps/durio_protocol-ecdc35abdf551292.d": "b73dd6a368ef3840f4c5f832a4ae6d9e618b689fb425014340725817e3df6251",
+    "debug/deps/durio_protocol-fe2475940439fa5b.d": "84239b8ddbabcf83c145ec2cd3fa6e6665124acba81a70a7f6b772c91fa94d01"
+  },
+  "archives": [
+    {
+      "path": "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/target/debug/deps/durio_desktop-259892bbead69c5d",
+      "archive": "/Users/nineofour/.codex/worktrees/durio-p1-fix-57-recording-failure/Durio-desktop/.scratch/durio-macos-v1/deliveries/57-scoped-approvals/record-failure-20261107/fix/normal-cache-preflight-1/debug/deps/durio_desktop-259892bbead69c5d",
+      "sha256": "21873fcf2cbf28f18e8eb8e7cbffc91bd385b436ded1523f034e0e9c42042a83",
+      "bytes": 70239376
+    },
+    {
+      "path": "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/target/debug/deps/durio_desktop-3dc79e5bfb07947a",
+      "archive": "/Users/nineofour/.codex/worktrees/durio-p1-fix-57-recording-failure/Durio-desktop/.scratch/durio-macos-v1/deliveries/57-scoped-approvals/record-failure-20261107/fix/normal-cache-preflight-1/debug/deps/durio_desktop-3dc79e5bfb07947a",
+      "sha256": "fbfa8fe720416d3c39b2ea9930df5ff7b1c8768eecd095bf3c739f2e1d0b8bac",
+      "bytes": 71509792
+    },
+    {
+      "path": "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/target/debug/deps/durio_desktop-6ee0965176123c54",
+      "archive": "/Users/nineofour/.codex/worktrees/durio-p1-fix-57-recording-failure/Durio-desktop/.scratch/durio-macos-v1/deliveries/57-scoped-approvals/record-failure-20261107/fix/normal-cache-preflight-1/debug/deps/durio_desktop-6ee0965176123c54",
+      "sha256": "72f94e81512dbb961c6f188cf1f502138300d4c20c03c659bfd97d7cffe04c81",
+      "bytes": 72064544
+    },
+    {
+      "path": "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/target/debug/deps/libdurio_protocol-18670357eb0b3b45.rmeta",
+      "archive": "/Users/nineofour/.codex/worktrees/durio-p1-fix-57-recording-failure/Durio-desktop/.scratch/durio-macos-v1/deliveries/57-scoped-approvals/record-failure-20261107/fix/normal-cache-preflight-1/debug/deps/libdurio_protocol-18670357eb0b3b45.rmeta",
+      "sha256": "34508138988ffd111c0ae2ee6e137e56a4d439342ac682ed61891f5bdf4c4157",
+      "bytes": 7480972
+    },
+    {
+      "path": "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/target/debug/deps/libdurio_protocol-5425b843106f1ca6.rlib",
+      "archive": "/Users/nineofour/.codex/worktrees/durio-p1-fix-57-recording-failure/Durio-desktop/.scratch/durio-macos-v1/deliveries/57-scoped-approvals/record-failure-20261107/fix/normal-cache-preflight-1/debug/deps/libdurio_protocol-5425b843106f1ca6.rlib",
+      "sha256": "1214f1ccdc2e2cb5b33702bad4eaa1228d6ce3f2bfbcc7d8a42a8dc2604fb108",
+      "bytes": 21816760
+    },
+    {
+      "path": "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/target/debug/deps/libdurio_protocol-5425b843106f1ca6.rmeta",
+      "archive": "/Users/nineofour/.codex/worktrees/durio-p1-fix-57-recording-failure/Durio-desktop/.scratch/durio-macos-v1/deliveries/57-scoped-approvals/record-failure-20261107/fix/normal-cache-preflight-1/debug/deps/libdurio_protocol-5425b843106f1ca6.rmeta",
+      "sha256": "7215c15a3392d9175f7f6eee2faa0317fa019846c757b5237994a3efd486307a",
+      "bytes": 15485935
+    },
+    {
+      "path": "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/target/debug/deps/libdurio_protocol-6787c47373db0500.rlib",
+      "archive": "/Users/nineofour/.codex/worktrees/durio-p1-fix-57-recording-failure/Durio-desktop/.scratch/durio-macos-v1/deliveries/57-scoped-approvals/record-failure-20261107/fix/normal-cache-preflight-1/debug/deps/libdurio_protocol-6787c47373db0500.rlib",
+      "sha256": "8d662783d75c612cc9c644de15efb818d5c856684c07f3ed8dcb93e14ff47dbf",
+      "bytes": 22068184
+    },
+    {
+      "path": "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/target/debug/deps/libdurio_protocol-6787c47373db0500.rmeta",
+      "archive": "/Users/nineofour/.codex/worktrees/durio-p1-fix-57-recording-failure/Durio-desktop/.scratch/durio-macos-v1/deliveries/57-scoped-approvals/record-failure-20261107/fix/normal-cache-preflight-1/debug/deps/libdurio_protocol-6787c47373db0500.rmeta",
+      "sha256": "bb3a4f900a40fc39b514a92c871128ffc25956160a592fe156786849cea045f0",
+      "bytes": 15465195
+    },
+    {
+      "path": "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/target/debug/deps/libdurio_protocol-84f23e59cba0af05.rlib",
+      "archive": "/Users/nineofour/.codex/worktrees/durio-p1-fix-57-recording-failure/Durio-desktop/.scratch/durio-macos-v1/deliveries/57-scoped-approvals/record-failure-20261107/fix/normal-cache-preflight-1/debug/deps/libdurio_protocol-84f23e59cba0af05.rlib",
+      "sha256": "f51104016a6cee91707d9f325f56635fbfbcd65dd36437ab7830d4405e826b75",
+      "bytes": 21818328
+    },
+    {
+      "path": "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/target/debug/deps/libdurio_protocol-84f23e59cba0af05.rmeta",
+      "archive": "/Users/nineofour/.codex/worktrees/durio-p1-fix-57-recording-failure/Durio-desktop/.scratch/durio-macos-v1/deliveries/57-scoped-approvals/record-failure-20261107/fix/normal-cache-preflight-1/debug/deps/libdurio_protocol-84f23e59cba0af05.rmeta",
+      "sha256": "79acda351aa068c6b249f57223a3a3737c35543e6699e09daee01e38af7e0708",
+      "bytes": 15486982
+    },
+    {
+      "path": "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/target/debug/deps/libdurio_protocol-97f129b9f10279bb.rmeta",
+      "archive": "/Users/nineofour/.codex/worktrees/durio-p1-fix-57-recording-failure/Durio-desktop/.scratch/durio-macos-v1/deliveries/57-scoped-approvals/record-failure-20261107/fix/normal-cache-preflight-1/debug/deps/libdurio_protocol-97f129b9f10279bb.rmeta",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "path": "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/target/debug/deps/libdurio_protocol-9d646517839ac79e.rlib",
+      "archive": "/Users/nineofour/.codex/worktrees/durio-p1-fix-57-recording-failure/Durio-desktop/.scratch/durio-macos-v1/deliveries/57-scoped-approvals/record-failure-20261107/fix/normal-cache-preflight-1/debug/deps/libdurio_protocol-9d646517839ac79e.rlib",
+      "sha256": "e83b4b63eb6fdabe12589ced1a94b6d48e86f946eab2a515dfe7e3877a8a8dec",
+      "bytes": 22068016
+    },
+    {
+      "path": "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/target/debug/deps/libdurio_protocol-9d646517839ac79e.rmeta",
+      "archive": "/Users/nineofour/.codex/worktrees/durio-p1-fix-57-recording-failure/Durio-desktop/.scratch/durio-macos-v1/deliveries/57-scoped-approvals/record-failure-20261107/fix/normal-cache-preflight-1/debug/deps/libdurio_protocol-9d646517839ac79e.rmeta",
+      "sha256": "c7828a8e118c7c50a066d20a86d91ba725492e38be9bdca822ee78ae5daa062d",
+      "bytes": 15465207
+    },
+    {
+      "path": "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/target/debug/deps/libdurio_protocol-b8346d533442dfe0.rlib",
+      "archive": "/Users/nineofour/.codex/worktrees/durio-p1-fix-57-recording-failure/Durio-desktop/.scratch/durio-macos-v1/deliveries/57-scoped-approvals/record-failure-20261107/fix/normal-cache-preflight-1/debug/deps/libdurio_protocol-b8346d533442dfe0.rlib",
+      "sha256": "ce2b3f692f2e334f914d5ca75367095e5a6e5d0af1b183a2d271dbe6518e3de8",
+      "bytes": 22075584
+    },
+    {
+      "path": "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/target/debug/deps/libdurio_protocol-b8346d533442dfe0.rmeta",
+      "archive": "/Users/nineofour/.codex/worktrees/durio-p1-fix-57-recording-failure/Durio-desktop/.scratch/durio-macos-v1/deliveries/57-scoped-approvals/record-failure-20261107/fix/normal-cache-preflight-1/debug/deps/libdurio_protocol-b8346d533442dfe0.rmeta",
+      "sha256": "06085bb9643c4c89e6a6bd44449f1d910891b6118e7c4a235791faac461959d0",
+      "bytes": 15678513
+    },
+    {
+      "path": "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/target/debug/deps/libdurio_protocol-ecdc35abdf551292.rlib",
+      "archive": "/Users/nineofour/.codex/worktrees/durio-p1-fix-57-recording-failure/Durio-desktop/.scratch/durio-macos-v1/deliveries/57-scoped-approvals/record-failure-20261107/fix/normal-cache-preflight-1/debug/deps/libdurio_protocol-ecdc35abdf551292.rlib",
+      "sha256": "41f03539ed9ccd6e21f9aef141c67631590c6ff647d2e87a8d18e5d202371de7",
+      "bytes": 21816864
+    },
+    {
+      "path": "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/target/debug/deps/libdurio_protocol-ecdc35abdf551292.rmeta",
+      "archive": "/Users/nineofour/.codex/worktrees/durio-p1-fix-57-recording-failure/Durio-desktop/.scratch/durio-macos-v1/deliveries/57-scoped-approvals/record-failure-20261107/fix/normal-cache-preflight-1/debug/deps/libdurio_protocol-ecdc35abdf551292.rmeta",
+      "sha256": "c5bbf84f91b852925b7828025d74c9f890fa194985b086d079beea2b8fedc158",
+      "bytes": 15485920
+    },
+    {
+      "path": "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/target/debug/deps/libdurio_protocol-fe2475940439fa5b.rlib",
+      "archive": "/Users/nineofour/.codex/worktrees/durio-p1-fix-57-recording-failure/Durio-desktop/.scratch/durio-macos-v1/deliveries/57-scoped-approvals/record-failure-20261107/fix/normal-cache-preflight-1/debug/deps/libdurio_protocol-fe2475940439fa5b.rlib",
+      "sha256": "bc4104873d032e12f07be864fb41fce95eca39ccc111f9241ee4f9ae553c2566",
+      "bytes": 22068064
+    },
+    {
+      "path": "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/target/debug/deps/libdurio_protocol-fe2475940439fa5b.rmeta",
+      "archive": "/Users/nineofour/.codex/worktrees/durio-p1-fix-57-recording-failure/Durio-desktop/.scratch/durio-macos-v1/deliveries/57-scoped-approvals/record-failure-20261107/fix/normal-cache-preflight-1/debug/deps/libdurio_protocol-fe2475940439fa5b.rmeta",
+      "sha256": "1dbe9bfe3461901d36b77939189b47fcc3a175ed5ca2074d76dfe447e284e41d",
+      "bytes": 15465210
+    }
+  ],
+  "wouldUnlink": [
+    {
+      "path": "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/target/debug/.fingerprint/durio-desktop-20688b9d49315864/bin-durio-desktop",
+      "sha256": "590fa453f03a94afdee0bfc93dd7c6a29d6bf48ddfc2d2213d762e22320c2828",
+      "json": {
+        "rustc": 13976775244188850736,
+        "features": "[]",
+        "declared_features": "[]",
+        "target": 3864458714646968620,
+        "profile": 258017997941363226,
+        "path": 72117865599728766,
+        "deps": [
+          [
+            310359321821557790,
+            "regex",
+            false,
+            15271005135608061631
+          ],
+          [
+            466986101802810812,
+            "durio_platform",
+            false,
+            456891847814404331
+          ],
+          [
+            927329442006724342,
+            "http_body_util",
+            false,
+            162142970991692519
+          ],
+          [
+            1376089998664533897,
+            "durio_supervisor",
+            false,
+            13679395296366898973
+          ],
+          [
+            4878511589877685828,
+            "rusqlite",
+            false,
+            5684167435217785598
+          ],
+          [
+            5153155815733085778,
+            "tauri",
+            false,
+            3229459184552708891
+          ],
+          [
+            6017395150235429463,
+            "globset",
+            false,
+            7816569219185195123
+          ],
+          [
+            6444209561448300374,
+            "futures_util",
+            false,
+            11215117435684841079
+          ],
+          [
+            6557439603276904804,
+            "serde",
+            false,
+            13069479065060526311
+          ],
+          [
+            6987977129571324566,
+            "uuid",
+            false,
+            11877702018241769938
+          ],
+          [
+            8160210889872729633,
+            "serde_json",
+            false,
+            2560504122637394025
+          ],
+          [
+            9723370144619655183,
+            "tempfile",
+            false,
+            8008843966198523361
+          ],
+          [
+            9857275760291862238,
+            "sha2",
+            false,
+            13600248879910892339
+          ],
+          [
+            10554487998355456394,
+            "notify",
+            false,
+            5801519574963589128
+          ],
+          [
+            10877810225362942956,
+            "rfd",
+            false,
+            1989584703407822205
+          ],
+          [
+            11178695917683456175,
+            "base64",
+            false,
+            6309375056894533897
+          ],
+          [
+            11926622812581095017,
+            "bytes",
+            false,
+            9338195188594856202
+          ],
+          [
+            13196351783047880178,
+            "reqwest",
+            false,
+            10670342336272503477
+          ],
+          [
+            14092367075979712649,
+            "hyper",
+            false,
+            10274824980729255706
+          ],
+          [
+            15618961772992676818,
+            "hyper_util",
+            false,
+            11981278550123073296
+          ],
+          [
+            15622660310229662834,
+            "walkdir",
+            false,
+            3871391732272351663
+          ],
+          [
+            16381373472196453415,
+            "ignore",
+            false,
+            1459578978548972622
+          ],
+          [
+            16935811724039156445,
+            "build_script_build",
+            false,
+            5685154026795512533
+          ],
+          [
+            17866805608252134857,
+            "tokio",
+            false,
+            14994021708434109650
+          ],
+          [
+            18255425733019282099,
+            "durio_protocol",
+            false,
+            7407543108030827444
+          ],
+          [
+            18408407127522236545,
+            "getrandom",
+            false,
+            15506537939270844838
+          ]
+        ],
+        "local": [
+          {
+            "CheckDepInfo": {
+              "dep_info": "debug/.fingerprint/durio-desktop-20688b9d49315864/dep-bin-durio-desktop",
+              "checksum": false
+            }
+          }
+        ],
+        "rustflags": [],
+        "config": 9396254390672932401,
+        "compile_kind": 0
+      }
+    },
+    {
+      "path": "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/target/debug/.fingerprint/durio-desktop-3dc79e5bfb07947a/test-bin-durio-desktop",
+      "sha256": "6d1cbe77f382a24a7a2bb625a8536d423977c18896566eee83bbfbe78cc015ab",
+      "json": {
+        "rustc": 13976775244188850736,
+        "features": "[]",
+        "declared_features": "[]",
+        "target": 3864458714646968620,
+        "profile": 3980689809636898329,
+        "path": 72117865599728766,
+        "deps": [
+          [
+            310359321821557790,
+            "regex",
+            false,
+            9346023428070765060
+          ],
+          [
+            466986101802810812,
+            "durio_platform",
+            false,
+            13726033058046552783
+          ],
+          [
+            927329442006724342,
+            "http_body_util",
+            false,
+            2523535660936346518
+          ],
+          [
+            1376089998664533897,
+            "durio_supervisor",
+            false,
+            8016753114195776821
+          ],
+          [
+            4386608948424141135,
+            "rcgen",
+            false,
+            959859952129993563
+          ],
+          [
+            4878511589877685828,
+            "rusqlite",
+            false,
+            612977753663964474
+          ],
+          [
+            5153155815733085778,
+            "tauri",
+            false,
+            15583469975858231195
+          ],
+          [
+            6017395150235429463,
+            "globset",
+            false,
+            13347798420562776391
+          ],
+          [
+            6444209561448300374,
+            "futures_util",
+            false,
+            8285721534974020789
+          ],
+          [
+            6557439603276904804,
+            "serde",
+            false,
+            15934656034819605152
+          ],
+          [
+            6987977129571324566,
+            "uuid",
+            false,
+            11181667690032833397
+          ],
+          [
+            8160210889872729633,
+            "serde_json",
+            false,
+            6741634735859828022
+          ],
+          [
+            9723370144619655183,
+            "tempfile",
+            false,
+            10901347821028479261
+          ],
+          [
+            9857275760291862238,
+            "sha2",
+            false,
+            2743356623864677329
+          ],
+          [
+            10554487998355456394,
+            "notify",
+            false,
+            9519741879602288703
+          ],
+          [
+            10877810225362942956,
+            "rfd",
+            false,
+            16591235820085709550
+          ],
+          [
+            11178695917683456175,
+            "base64",
+            false,
+            16084921397170444688
+          ],
+          [
+            11926622812581095017,
+            "bytes",
+            false,
+            5692994364761037019
+          ],
+          [
+            13196351783047880178,
+            "reqwest",
+            false,
+            14300431612297498099
+          ],
+          [
+            14092367075979712649,
+            "hyper",
+            false,
+            11988597898444115519
+          ],
+          [
+            15618961772992676818,
+            "hyper_util",
+            false,
+            924875409201801689
+          ],
+          [
+            15622660310229662834,
+            "walkdir",
+            false,
+            1638953252267840832
+          ],
+          [
+            16381373472196453415,
+            "ignore",
+            false,
+            7334328026110171027
+          ],
+          [
+            16935811724039156445,
+            "build_script_build",
+            false,
+            18377087759048027731
+          ],
+          [
+            17866805608252134857,
+            "tokio",
+            false,
+            3029651690727983181
+          ],
+          [
+            18070707816531966863,
+            "libc",
+            false,
+            13439136895978589773
+          ],
+          [
+            18255425733019282099,
+            "durio_protocol",
+            false,
+            14128936365432156398
+          ],
+          [
+            18408407127522236545,
+            "getrandom",
+            false,
+            10956308902014872573
+          ]
+        ],
+        "local": [
+          {
+            "CheckDepInfo": {
+              "dep_info": "debug/.fingerprint/durio-desktop-3dc79e5bfb07947a/dep-test-bin-durio-desktop",
+              "checksum": false
+            }
+          }
+        ],
+        "rustflags": [],
+        "config": 9396254390672932401,
+        "compile_kind": 0
+      }
+    },
+    {
+      "path": "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/target/debug/.fingerprint/durio-desktop-native73-52a35b2a75994c06/test-bin-durio-desktop-native73",
+      "sha256": "bb7ace8fdf87b16e5d34376c202dfdb6375132a60416b4fb2adc380ac36a7aa8",
+      "json": {
+        "rustc": 13976775244188850736,
+        "features": "[]",
+        "declared_features": "[]",
+        "target": 8801785983690683815,
+        "profile": 3980689809636898329,
+        "path": 72117865599728766,
+        "deps": [
+          [
+            310359321821557790,
+            "regex",
+            false,
+            9346023428070765060
+          ],
+          [
+            466986101802810812,
+            "durio_platform",
+            false,
+            13726033058046552783
+          ],
+          [
+            851210676218106109,
+            "build_script_build",
+            false,
+            14062824238853827537
+          ],
+          [
+            927329442006724342,
+            "http_body_util",
+            false,
+            2523535660936346518
+          ],
+          [
+            1376089998664533897,
+            "durio_supervisor",
+            false,
+            8016753114195776821
+          ],
+          [
+            4386608948424141135,
+            "rcgen",
+            false,
+            959859952129993563
+          ],
+          [
+            4878511589877685828,
+            "rusqlite",
+            false,
+            612977753663964474
+          ],
+          [
+            5153155815733085778,
+            "tauri",
+            false,
+            15583469975858231195
+          ],
+          [
+            6017395150235429463,
+            "globset",
+            false,
+            13347798420562776391
+          ],
+          [
+            6444209561448300374,
+            "futures_util",
+            false,
+            8285721534974020789
+          ],
+          [
+            6557439603276904804,
+            "serde",
+            false,
+            15934656034819605152
+          ],
+          [
+            6987977129571324566,
+            "uuid",
+            false,
+            11181667690032833397
+          ],
+          [
+            8160210889872729633,
+            "serde_json",
+            false,
+            6741634735859828022
+          ],
+          [
+            9723370144619655183,
+            "tempfile",
+            false,
+            10901347821028479261
+          ],
+          [
+            9857275760291862238,
+            "sha2",
+            false,
+            2743356623864677329
+          ],
+          [
+            10554487998355456394,
+            "notify",
+            false,
+            9519741879602288703
+          ],
+          [
+            10877810225362942956,
+            "rfd",
+            false,
+            16591235820085709550
+          ],
+          [
+            11178695917683456175,
+            "base64",
+            false,
+            16084921397170444688
+          ],
+          [
+            11926622812581095017,
+            "bytes",
+            false,
+            5692994364761037019
+          ],
+          [
+            13196351783047880178,
+            "reqwest",
+            false,
+            14300431612297498099
+          ],
+          [
+            14092367075979712649,
+            "hyper",
+            false,
+            11988597898444115519
+          ],
+          [
+            15618961772992676818,
+            "hyper_util",
+            false,
+            924875409201801689
+          ],
+          [
+            15622660310229662834,
+            "walkdir",
+            false,
+            1638953252267840832
+          ],
+          [
+            16381373472196453415,
+            "ignore",
+            false,
+            7334328026110171027
+          ],
+          [
+            17866805608252134857,
+            "tokio",
+            false,
+            3029651690727983181
+          ],
+          [
+            18070707816531966863,
+            "libc",
+            false,
+            13439136895978589773
+          ],
+          [
+            18255425733019282099,
+            "durio_protocol",
+            false,
+            14128936365432156398
+          ],
+          [
+            18408407127522236545,
+            "getrandom",
+            false,
+            10956308902014872573
+          ]
+        ],
+        "local": [
+          {
+            "CheckDepInfo": {
+              "dep_info": "debug/.fingerprint/durio-desktop-native73-52a35b2a75994c06/dep-test-bin-durio-desktop-native73",
+              "checksum": false
+            }
+          }
+        ],
+        "rustflags": [],
+        "config": 9396254390672932401,
+        "compile_kind": 0
+      }
+    },
+    {
+      "path": "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/target/debug/.fingerprint/durio-desktop-native73-5c52a306a7ee1bee/bin-durio-desktop-native73",
+      "sha256": "c11eae2882b97d92ace77259e6a4d6c74262da9d72d17e1a8f9652ffa0447c92",
+      "json": {
+        "rustc": 13976775244188850736,
+        "features": "[]",
+        "declared_features": "[]",
+        "target": 8801785983690683815,
+        "profile": 9469513639638652478,
+        "path": 72117865599728766,
+        "deps": [
+          [
+            310359321821557790,
+            "regex",
+            false,
+            9346023428070765060
+          ],
+          [
+            466986101802810812,
+            "durio_platform",
+            false,
+            5988549391682524212
+          ],
+          [
+            851210676218106109,
+            "build_script_build",
+            false,
+            16829900230977073489
+          ],
+          [
+            927329442006724342,
+            "http_body_util",
+            false,
+            2523535660936346518
+          ],
+          [
+            1376089998664533897,
+            "durio_supervisor",
+            false,
+            16450068612833230703
+          ],
+          [
+            4878511589877685828,
+            "rusqlite",
+            false,
+            2527150501842357343
+          ],
+          [
+            5153155815733085778,
+            "tauri",
+            false,
+            326819470467010413
+          ],
+          [
+            6017395150235429463,
+            "globset",
+            false,
+            13347798420562776391
+          ],
+          [
+            6444209561448300374,
+            "futures_util",
+            false,
+            8285721534974020789
+          ],
+          [
+            6557439603276904804,
+            "serde",
+            false,
+            15934656034819605152
+          ],
+          [
+            6987977129571324566,
+            "uuid",
+            false,
+            11181667690032833397
+          ],
+          [
+            8160210889872729633,
+            "serde_json",
+            false,
+            6741634735859828022
+          ],
+          [
+            9723370144619655183,
+            "tempfile",
+            false,
+            10901347821028479261
+          ],
+          [
+            9857275760291862238,
+            "sha2",
+            false,
+            2743356623864677329
+          ],
+          [
+            10554487998355456394,
+            "notify",
+            false,
+            6731406052835438930
+          ],
+          [
+            10877810225362942956,
+            "rfd",
+            false,
+            17064359176791027335
+          ],
+          [
+            11178695917683456175,
+            "base64",
+            false,
+            16084921397170444688
+          ],
+          [
+            11926622812581095017,
+            "bytes",
+            false,
+            5692994364761037019
+          ],
+          [
+            13196351783047880178,
+            "reqwest",
+            false,
+            2376037619991194201
+          ],
+          [
+            14092367075979712649,
+            "hyper",
+            false,
+            12846675230222625751
+          ],
+          [
+            15618961772992676818,
+            "hyper_util",
+            false,
+            4048890973593151130
+          ],
+          [
+            15622660310229662834,
+            "walkdir",
+            false,
+            1638953252267840832
+          ],
+          [
+            16381373472196453415,
+            "ignore",
+            false,
+            7334328026110171027
+          ],
+          [
+            17866805608252134857,
+            "tokio",
+            false,
+            17388044420662417062
+          ],
+          [
+            18255425733019282099,
+            "durio_protocol",
+            false,
+            14128936365432156398
+          ],
+          [
+            18408407127522236545,
+            "getrandom",
+            false,
+            10956308902014872573
+          ]
+        ],
+        "local": [
+          {
+            "CheckDepInfo": {
+              "dep_info": "debug/.fingerprint/durio-desktop-native73-5c52a306a7ee1bee/dep-bin-durio-desktop-native73",
+              "checksum": false
+            }
+          }
+        ],
+        "rustflags": [],
+        "config": 9396254390672932401,
+        "compile_kind": 0
+      }
+    },
+    {
+      "path": "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/target/debug/.fingerprint/durio-protocol-1dbf10f1787995ad/test-bin-gen-ts",
+      "sha256": "5f1268b45adebf10bfac6582c7bba1864b2161c513e633f274f3d830e6f30435",
+      "json": {
+        "rustc": 13976775244188850736,
+        "features": "[]",
+        "declared_features": "[]",
+        "target": 16603913669131793138,
+        "profile": 11751664268911691724,
+        "path": 2344972802724043137,
+        "deps": [
+          [
+            6557439603276904804,
+            "serde",
+            false,
+            15934656034819605152
+          ],
+          [
+            8007447966389677717,
+            "ts_rs",
+            false,
+            6340769909067693300
+          ],
+          [
+            8160210889872729633,
+            "serde_json",
+            false,
+            6741634735859828022
+          ],
+          [
+            9723370144619655183,
+            "tempfile",
+            false,
+            10901347821028479261
+          ],
+          [
+            18255425733019282099,
+            "durio_protocol",
+            false,
+            5185444254014880218
+          ]
+        ],
+        "local": [
+          {
+            "CheckDepInfo": {
+              "dep_info": "debug/.fingerprint/durio-protocol-1dbf10f1787995ad/dep-test-bin-gen-ts",
+              "checksum": false
+            }
+          }
+        ],
+        "rustflags": [],
+        "config": 9396254390672932401,
+        "compile_kind": 0
+      }
+    },
+    {
+      "path": "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/target/debug/.fingerprint/durio-protocol-38da92ba15b36edd/bin-gen-ts",
+      "sha256": "ae02cd767d4b0b68a536435e879fb44e8a93b9ec8ca79441c61524e590494cc6",
+      "json": {
+        "rustc": 13976775244188850736,
+        "features": "[]",
+        "declared_features": "[]",
+        "target": 16603913669131793138,
+        "profile": 5964164100107276443,
+        "path": 2344972802724043137,
+        "deps": [
+          [
+            6557439603276904804,
+            "serde",
+            false,
+            11463576228930532726
+          ],
+          [
+            8007447966389677717,
+            "ts_rs",
+            false,
+            2656224935310804204
+          ],
+          [
+            8160210889872729633,
+            "serde_json",
+            false,
+            9671460913131093684
+          ],
+          [
+            18255425733019282099,
+            "durio_protocol",
+            false,
+            9769085365775272323
+          ]
+        ],
+        "local": [
+          {
+            "CheckDepInfo": {
+              "dep_info": "debug/.fingerprint/durio-protocol-38da92ba15b36edd/dep-bin-gen-ts",
+              "checksum": false
+            }
+          }
+        ],
+        "rustflags": [],
+        "config": 9396254390672932401,
+        "compile_kind": 0
+      }
+    },
+    {
+      "path": "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/target/debug/.fingerprint/durio-protocol-4bed0f474fe937d7/test-lib-durio_protocol",
+      "sha256": "8376668d8e44ea680816113c825c056d8ab5bbc37aaa54d6801b287c74fafd55",
+      "json": {
+        "rustc": 13976775244188850736,
+        "features": "[]",
+        "declared_features": "[]",
+        "target": 9979158026524052178,
+        "profile": 11751664268911691724,
+        "path": 8825638296258708496,
+        "deps": [
+          [
+            6557439603276904804,
+            "serde",
+            false,
+            15934656034819605152
+          ],
+          [
+            8007447966389677717,
+            "ts_rs",
+            false,
+            6340769909067693300
+          ],
+          [
+            8160210889872729633,
+            "serde_json",
+            false,
+            6741634735859828022
+          ],
+          [
+            9723370144619655183,
+            "tempfile",
+            false,
+            10901347821028479261
+          ]
+        ],
+        "local": [
+          {
+            "CheckDepInfo": {
+              "dep_info": "debug/.fingerprint/durio-protocol-4bed0f474fe937d7/dep-test-lib-durio_protocol",
+              "checksum": false
+            }
+          }
+        ],
+        "rustflags": [],
+        "config": 9396254390672932401,
+        "compile_kind": 0
+      }
+    },
+    {
+      "path": "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/target/debug/.fingerprint/durio-protocol-69db34a3ab9f6a63/bin-gen-ts",
+      "sha256": "49e418e2fc7c22b7a7f3e4ca8e12c139d6a1f892e116707a9c1bc95f3860bf82",
+      "json": {
+        "rustc": 13976775244188850736,
+        "features": "[]",
+        "declared_features": "[]",
+        "target": 16603913669131793138,
+        "profile": 258017997941363226,
+        "path": 2344972802724043137,
+        "deps": [
+          [
+            6557439603276904804,
+            "serde",
+            false,
+            13069479065060526311
+          ],
+          [
+            8007447966389677717,
+            "ts_rs",
+            false,
+            4521766311004564772
+          ],
+          [
+            8160210889872729633,
+            "serde_json",
+            false,
+            2560504122637394025
+          ],
+          [
+            18255425733019282099,
+            "durio_protocol",
+            false,
+            7407543108030827444
+          ]
+        ],
+        "local": [
+          {
+            "CheckDepInfo": {
+              "dep_info": "debug/.fingerprint/durio-protocol-69db34a3ab9f6a63/dep-bin-gen-ts",
+              "checksum": false
+            }
+          }
+        ],
+        "rustflags": [],
+        "config": 9396254390672932401,
+        "compile_kind": 0
+      }
+    },
+    {
+      "path": "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/target/debug/.fingerprint/durio-protocol-84f23e59cba0af05/lib-durio_protocol",
+      "sha256": "13f27e24cdb3c2687747f0c0c40774a3a960db8a90822fd5045dee91be23efc9",
+      "json": {
+        "rustc": 13976775244188850736,
+        "features": "[]",
+        "declared_features": "[]",
+        "target": 9979158026524052178,
+        "profile": 9469513639638652478,
+        "path": 8825638296258708496,
+        "deps": [
+          [
+            6557439603276904804,
+            "serde",
+            false,
+            8676906049436417118
+          ],
+          [
+            8007447966389677717,
+            "ts_rs",
+            false,
+            912683090727747199
+          ],
+          [
+            8160210889872729633,
+            "serde_json",
+            false,
+            9671460913131093684
+          ]
+        ],
+        "local": [
+          {
+            "CheckDepInfo": {
+              "dep_info": "debug/.fingerprint/durio-protocol-84f23e59cba0af05/dep-lib-durio_protocol",
+              "checksum": false
+            }
+          }
+        ],
+        "rustflags": [],
+        "config": 9396254390672932401,
+        "compile_kind": 0
+      }
+    },
+    {
+      "path": "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/target/debug/.fingerprint/durio-protocol-8de42875425557df/bin-gen-ts",
+      "sha256": "24d4bdf8d5a790368b911891fde3ecd9fe52f2def44d80c753d2a88baabd836b",
+      "json": {
+        "rustc": 13976775244188850736,
+        "features": "[]",
+        "declared_features": "[]",
+        "target": 16603913669131793138,
+        "profile": 5964164100107276443,
+        "path": 2344972802724043137,
+        "deps": [
+          [
+            6557439603276904804,
+            "serde",
+            false,
+            15934656034819605152
+          ],
+          [
+            8007447966389677717,
+            "ts_rs",
+            false,
+            6340769909067693300
+          ],
+          [
+            8160210889872729633,
+            "serde_json",
+            false,
+            6741634735859828022
+          ],
+          [
+            18255425733019282099,
+            "durio_protocol",
+            false,
+            5185444254014880218
+          ]
+        ],
+        "local": [
+          {
+            "CheckDepInfo": {
+              "dep_info": "debug/.fingerprint/durio-protocol-8de42875425557df/dep-bin-gen-ts",
+              "checksum": false
+            }
+          }
+        ],
+        "rustflags": [],
+        "config": 9396254390672932401,
+        "compile_kind": 0
+      }
+    },
+    {
+      "path": "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/target/debug/.fingerprint/durio-protocol-9167d9c7d5045053/test-bin-gen-ts",
+      "sha256": "c0e75d9188c55f18c7d761bc6a6f86f3feca9358330e85efbe91540a6ac1f8cf",
+      "json": {
+        "rustc": 13976775244188850736,
+        "features": "[]",
+        "declared_features": "[]",
+        "target": 16603913669131793138,
+        "profile": 3463084908632292836,
+        "path": 2344972802724043137,
+        "deps": [
+          [
+            6557439603276904804,
+            "serde",
+            false,
+            13069479065060526311
+          ],
+          [
+            8007447966389677717,
+            "ts_rs",
+            false,
+            4521766311004564772
+          ],
+          [
+            8160210889872729633,
+            "serde_json",
+            false,
+            2560504122637394025
+          ],
+          [
+            9723370144619655183,
+            "tempfile",
+            false,
+            8008843966198523361
+          ],
+          [
+            18255425733019282099,
+            "durio_protocol",
+            false,
+            7407543108030827444
+          ]
+        ],
+        "local": [
+          {
+            "CheckDepInfo": {
+              "dep_info": "debug/.fingerprint/durio-protocol-9167d9c7d5045053/dep-test-bin-gen-ts",
+              "checksum": false
+            }
+          }
+        ],
+        "rustflags": [],
+        "config": 9396254390672932401,
+        "compile_kind": 0
+      }
+    },
+    {
+      "path": "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/target/debug/.fingerprint/durio-protocol-97f129b9f10279bb/test-lib-durio_protocol",
+      "sha256": "b048c8185be6905516eb111ccfaf339b1bc8e13575752fbe5fde051b7c9b92b9",
+      "json": {
+        "rustc": 13976775244188850736,
+        "features": "[]",
+        "declared_features": "[]",
+        "target": 9979158026524052178,
+        "profile": 3463084908632292836,
+        "path": 8825638296258708496,
+        "deps": [
+          [
+            6557439603276904804,
+            "serde",
+            false,
+            13069479065060526311
+          ],
+          [
+            8007447966389677717,
+            "ts_rs",
+            false,
+            4521766311004564772
+          ],
+          [
+            8160210889872729633,
+            "serde_json",
+            false,
+            2560504122637394025
+          ],
+          [
+            9723370144619655183,
+            "tempfile",
+            false,
+            8008843966198523361
+          ]
+        ],
+        "local": [
+          {
+            "CheckDepInfo": {
+              "dep_info": "debug/.fingerprint/durio-protocol-97f129b9f10279bb/dep-test-lib-durio_protocol",
+              "checksum": false
+            }
+          }
+        ],
+        "rustflags": [],
+        "config": 9396254390672932401,
+        "compile_kind": 0
+      }
+    },
+    {
+      "path": "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/target/debug/.fingerprint/durio-protocol-b8346d533442dfe0/lib-durio_protocol",
+      "sha256": "928f787b9a351ce36a5c0975fbbf03a32cd3535d7963d93113e12cf4d36374af",
+      "json": {
+        "rustc": 13976775244188850736,
+        "features": "[]",
+        "declared_features": "[]",
+        "target": 9979158026524052178,
+        "profile": 9469513639638652478,
+        "path": 8825638296258708496,
+        "deps": [
+          [
+            6557439603276904804,
+            "serde",
+            false,
+            15934656034819605152
+          ],
+          [
+            8007447966389677717,
+            "ts_rs",
+            false,
+            6340769909067693300
+          ],
+          [
+            8160210889872729633,
+            "serde_json",
+            false,
+            6741634735859828022
+          ]
+        ],
+        "local": [
+          {
+            "CheckDepInfo": {
+              "dep_info": "debug/.fingerprint/durio-protocol-b8346d533442dfe0/dep-lib-durio_protocol",
+              "checksum": false
+            }
+          }
+        ],
+        "rustflags": [],
+        "config": 9396254390672932401,
+        "compile_kind": 0
+      }
+    },
+    {
+      "path": "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/target/debug/.fingerprint/durio-protocol-b9f00687435c8352/test-integration-test-gen_ts",
+      "sha256": "f0abe0378a130de2bdb4b2bb18c8b6630f215b695e996e620d56ef0560922e1d",
+      "json": {
+        "rustc": 13976775244188850736,
+        "features": "[]",
+        "declared_features": "[]",
+        "target": 4147106884326334635,
+        "profile": 11751664268911691724,
+        "path": 1966485850137632934,
+        "deps": [
+          [
+            6557439603276904804,
+            "serde",
+            false,
+            15934656034819605152
+          ],
+          [
+            8007447966389677717,
+            "ts_rs",
+            false,
+            6340769909067693300
+          ],
+          [
+            8160210889872729633,
+            "serde_json",
+            false,
+            6741634735859828022
+          ],
+          [
+            9723370144619655183,
+            "tempfile",
+            false,
+            10901347821028479261
+          ],
+          [
+            18255425733019282099,
+            "durio_protocol",
+            false,
+            5185444254014880218
+          ]
+        ],
+        "local": [
+          {
+            "CheckDepInfo": {
+              "dep_info": "debug/.fingerprint/durio-protocol-b9f00687435c8352/dep-test-integration-test-gen_ts",
+              "checksum": false
+            }
+          }
+        ],
+        "rustflags": [],
+        "config": 9396254390672932401,
+        "compile_kind": 0
+      }
+    },
+    {
+      "path": "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/target/debug/.fingerprint/durio-protocol-e2a6b85437210395/test-integration-test-gen_ts",
+      "sha256": "b7d329a4be3810b0445d44f277d1fdaf837bc69736dc25a3a10bee57797b93ad",
+      "json": {
+        "rustc": 13976775244188850736,
+        "features": "[]",
+        "declared_features": "[]",
+        "target": 4147106884326334635,
+        "profile": 3463084908632292836,
+        "path": 1966485850137632934,
+        "deps": [
+          [
+            6557439603276904804,
+            "serde",
+            false,
+            13069479065060526311
+          ],
+          [
+            8007447966389677717,
+            "ts_rs",
+            false,
+            4521766311004564772
+          ],
+          [
+            8160210889872729633,
+            "serde_json",
+            false,
+            2560504122637394025
+          ],
+          [
+            9723370144619655183,
+            "tempfile",
+            false,
+            8008843966198523361
+          ],
+          [
+            18255425733019282099,
+            "durio_protocol",
+            false,
+            7407543108030827444
+          ]
+        ],
+        "local": [
+          {
+            "CheckDepInfo": {
+              "dep_info": "debug/.fingerprint/durio-protocol-e2a6b85437210395/dep-test-integration-test-gen_ts",
+              "checksum": false
+            }
+          }
+        ],
+        "rustflags": [],
+        "config": 9396254390672932401,
+        "compile_kind": 0
+      }
+    }
+  ],
+  "freeBytesBeforeInvalidation": 5800562688
+}
