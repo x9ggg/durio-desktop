@@ -1,0 +1,275 @@
+{
+  "recorded_at": "2026-11-06T15:14:37.314900+00:00",
+  "real_receipt_git_head": "9adbb0683a75d0e1f56839d524fa17276a924cd8",
+  "worker_product_source_pin": "9a569dbeca10dec31ea7865307722a48147fd8fc",
+  "final_int_equivalent_product_pin": "9a7e15f98c96efae1587924073c0e9f8237fe60c",
+  "product_commit": "93e596a949f8928774d907c101f8b15f53918a01",
+  "scope": "run_manager::tests::approvals::an_out_of_scope_command_waits_for_an_approval_showing_what_it_needs_and_runs_once_approved",
+  "fixture_sha256": "f12cc56cc22f0e933058c40492b3359419ba6219a871d42140f2b359e44835dd",
+  "KILLED": 6,
+  "SURVIVED": 0,
+  "INVALID": 0,
+  "baseline": "PASS",
+  "restored": "PASS",
+  "cargo_test_invocations": 8,
+  "raw_artifact_count": 24,
+  "entries": [
+    {
+      "id": "baseline",
+      "receipt_path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/approvals57-9a56/runs/approved/baseline/receipt.json",
+      "receipt_sha256": "a9212c968b0f1d48b3eda1b0171f6f7ef23465b0691283841c3f43abd79ed38a",
+      "receipt_verdict": "PASS",
+      "measurement_decision": "PASS",
+      "startedAt": "2026-11-06T14:57:54.049Z",
+      "finishedAt": "2026-11-06T14:58:56.561Z",
+      "tests": {
+        "run_manager::tests::approvals::an_out_of_scope_command_waits_for_an_approval_showing_what_it_needs_and_runs_once_approved": "passed"
+      },
+      "artifacts": {
+        "plan.json": "656f1aaad1bd1961d244992b27e13a06675450abfbfe91d2935e4a158f169619",
+        "stdout.txt": "7681ed529d1b617ba9ab45c9c4df1ae8ae094bcbca34106369583f5dca614379",
+        "stderr.txt": "225bfbc146cb14442f3eee9854d529ac281fb1888bed0843cecf621cb8b5e5bd"
+      },
+      "inputs_changed_from_baseline": [],
+      "dispatched_tool_count": 1,
+      "new_proof_checks_pass": true,
+      "same_target_diagnostic": [],
+      "report_sha256": null,
+      "killedBy": null,
+      "supervisor_observations": [
+        "measurement_approval_supervisor_observation: pid=95586 sources=[(\"01a1b15e-b1c4-7089-abc0-d6d90b57773c\", \"01a1b15e-b280-718b-8d42-0f43f76bdc4b\")] elapsed_ms=0 process=None"
+      ]
+    },
+    {
+      "id": "a01-answer_approval-1074",
+      "receipt_path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/approvals57-9a56/runs/approved/a01-answer_approval-1074/receipt.json",
+      "receipt_sha256": "65e4c46cc7c7d20942d77e362aeec33e6a0c795f1c42a43dea5250ee053fdd15",
+      "receipt_verdict": "TEST_FAILED",
+      "measurement_decision": "KILLED",
+      "startedAt": "2026-11-06T15:06:34.747Z",
+      "finishedAt": "2026-11-06T15:07:21.153Z",
+      "tests": {
+        "run_manager::tests::approvals::an_out_of_scope_command_waits_for_an_approval_showing_what_it_needs_and_runs_once_approved": "failed"
+      },
+      "artifacts": {
+        "plan.json": "417e30d7b5fb1394cd1fb64c5cb1ea532c9f0c22d66f108eeeb1630ccff84671",
+        "stdout.txt": "09c430ea30148dd1cabc8998675fa5a1e07313731791e0098f6e559c94b33f0c",
+        "stderr.txt": "7455a81544a9abb0658ddfe7ae459233bc61c6e719fa90657afec36bb0fb5ffb"
+      },
+      "inputs_changed_from_baseline": [
+        "apps/desktop/src-tauri/src/run_manager.rs"
+      ],
+      "dispatched_tool_count": 1,
+      "new_proof_checks_pass": true,
+      "same_target_diagnostic": [
+        "answering an approval notifies its owning Run"
+      ],
+      "report_sha256": "d264d2d287c7e34107fe692521ad5a991871eefe613bfb177b1d4b45663bf69f",
+      "killedBy": [
+        "run_manager::tests::approvals::an_out_of_scope_command_waits_for_an_approval_showing_what_it_needs_and_runs_once_approved"
+      ],
+      "supervisor_observations": [
+        "measurement_approval_supervisor_observation: pid=28521 sources=[(\"01a1b166-6534-7352-868c-347a7d69196c\", \"01a1b166-65e3-7753-9363-e01952c365b4\")] elapsed_ms=0 process=None"
+      ]
+    },
+    {
+      "id": "a02-authorize_tool-2097",
+      "receipt_path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/approvals57-9a56/runs/approved/a02-authorize_tool-2097/receipt.json",
+      "receipt_sha256": "b5b0ba7792bf3aa8968fa61d955bf1f7f13e949612049c3fd2333b57cd89518e",
+      "receipt_verdict": "TEST_FAILED",
+      "measurement_decision": "KILLED",
+      "startedAt": "2026-11-06T15:07:21.613Z",
+      "finishedAt": "2026-11-06T15:07:51.910Z",
+      "tests": {
+        "run_manager::tests::approvals::an_out_of_scope_command_waits_for_an_approval_showing_what_it_needs_and_runs_once_approved": "failed"
+      },
+      "artifacts": {
+        "plan.json": "417e30d7b5fb1394cd1fb64c5cb1ea532c9f0c22d66f108eeeb1630ccff84671",
+        "stdout.txt": "389c566d431421caac93586d106b4f64ecf9be1c59ab38e387c83cdf4992d1b3",
+        "stderr.txt": "3ce8790c0e97aa7abc9b6733a0169a826c95cde78e0ef4452e693abbb30938ce"
+      },
+      "inputs_changed_from_baseline": [
+        "apps/desktop/src-tauri/src/run_manager.rs"
+      ],
+      "dispatched_tool_count": 0,
+      "new_proof_checks_pass": true,
+      "same_target_diagnostic": [
+        "assertion `left == right` failed: an approved unchanged resource executes its finite command once"
+      ],
+      "report_sha256": "48bdc64b24bf4a49d6e749493e504b806ffaac717ea204343a804389125363cb",
+      "killedBy": [
+        "run_manager::tests::approvals::an_out_of_scope_command_waits_for_an_approval_showing_what_it_needs_and_runs_once_approved"
+      ],
+      "supervisor_observations": []
+    },
+    {
+      "id": "a04-authorize_tool-2098",
+      "receipt_path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/approvals57-9a56/runs/approved/a04-authorize_tool-2098/receipt.json",
+      "receipt_sha256": "2584b84720b91efd57808030bb2937174bcd915484fee934f0f1c5670f070f11",
+      "receipt_verdict": "TEST_FAILED",
+      "measurement_decision": "KILLED",
+      "startedAt": "2026-11-06T15:07:52.377Z",
+      "finishedAt": "2026-11-06T15:08:22.353Z",
+      "tests": {
+        "run_manager::tests::approvals::an_out_of_scope_command_waits_for_an_approval_showing_what_it_needs_and_runs_once_approved": "failed"
+      },
+      "artifacts": {
+        "plan.json": "417e30d7b5fb1394cd1fb64c5cb1ea532c9f0c22d66f108eeeb1630ccff84671",
+        "stdout.txt": "3b4801f82bd325e53af5fac2242fc03befb96b338dbe910dc3ab342ac1cc02d1",
+        "stderr.txt": "7a274c4b9a58a82c5eb95bb451a85632c28cceaf21422a3dbfa4e510cdecd0c8"
+      },
+      "inputs_changed_from_baseline": [
+        "apps/desktop/src-tauri/src/run_manager.rs"
+      ],
+      "dispatched_tool_count": 0,
+      "new_proof_checks_pass": true,
+      "same_target_diagnostic": [
+        "assertion `left == right` failed: an approved unchanged resource executes its finite command once"
+      ],
+      "report_sha256": "e848c5673d5de172b8f49cb186cb2f054fe21d199b650ae50d557b0b7953ab28",
+      "killedBy": [
+        "run_manager::tests::approvals::an_out_of_scope_command_waits_for_an_approval_showing_what_it_needs_and_runs_once_approved"
+      ],
+      "supervisor_observations": []
+    },
+    {
+      "id": "a05-approve_access-2186",
+      "receipt_path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/approvals57-9a56/runs/approved/a05-approve_access-2186/receipt.json",
+      "receipt_sha256": "ceb5b2a941370037d1e16e963b7a8ca11fbb2a6d3d184ff515104d6984f7b8f5",
+      "receipt_verdict": "TEST_FAILED",
+      "measurement_decision": "KILLED",
+      "startedAt": "2026-11-06T15:08:22.808Z",
+      "finishedAt": "2026-11-06T15:08:52.354Z",
+      "tests": {
+        "run_manager::tests::approvals::an_out_of_scope_command_waits_for_an_approval_showing_what_it_needs_and_runs_once_approved": "failed"
+      },
+      "artifacts": {
+        "plan.json": "417e30d7b5fb1394cd1fb64c5cb1ea532c9f0c22d66f108eeeb1630ccff84671",
+        "stdout.txt": "2d1962885cdbc60d56d5bb604320a9a7d287137afde0bbeccecb46d6d5f42dbb",
+        "stderr.txt": "e1bed2eaea661947a7c79f9a57aebfd09ee0a1dab69266e76b3cdf0e227e8061"
+      },
+      "inputs_changed_from_baseline": [
+        "apps/desktop/src-tauri/src/run_manager.rs"
+      ],
+      "dispatched_tool_count": 0,
+      "new_proof_checks_pass": true,
+      "same_target_diagnostic": [
+        "outside resource requests an approval"
+      ],
+      "report_sha256": "56a797d303ebb9e6cf223e4405ffca4feebbe14cec1ae949b2a05e1dda121526",
+      "killedBy": [
+        "run_manager::tests::approvals::an_out_of_scope_command_waits_for_an_approval_showing_what_it_needs_and_runs_once_approved"
+      ],
+      "supervisor_observations": []
+    },
+    {
+      "id": "a06-ask_user-2205",
+      "receipt_path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/approvals57-9a56/runs/approved/a06-ask_user-2205/receipt.json",
+      "receipt_sha256": "1a068d83ff2a2aba60e9e8baff6c4712b60d3e82447b761029eed311ba8e7218",
+      "receipt_verdict": "TEST_FAILED",
+      "measurement_decision": "KILLED",
+      "startedAt": "2026-11-06T15:08:52.781Z",
+      "finishedAt": "2026-11-06T15:09:22.774Z",
+      "tests": {
+        "run_manager::tests::approvals::an_out_of_scope_command_waits_for_an_approval_showing_what_it_needs_and_runs_once_approved": "failed"
+      },
+      "artifacts": {
+        "plan.json": "417e30d7b5fb1394cd1fb64c5cb1ea532c9f0c22d66f108eeeb1630ccff84671",
+        "stdout.txt": "63091aa7d5592544268cf43248629b387cab49febb0a2fb2be6d62ee5e7bedd4",
+        "stderr.txt": "084c92b22a12265a45657eb01cc2ab7f88c021ed7465b1eeb709566666479911"
+      },
+      "inputs_changed_from_baseline": [
+        "apps/desktop/src-tauri/src/run_manager.rs"
+      ],
+      "dispatched_tool_count": 1,
+      "new_proof_checks_pass": true,
+      "same_target_diagnostic": [
+        "approval deadline follows its request"
+      ],
+      "report_sha256": "617a270eaf7d2fbd61dd84572a360c02d5a00d468254a6fb99ae76b417c428be",
+      "killedBy": [
+        "run_manager::tests::approvals::an_out_of_scope_command_waits_for_an_approval_showing_what_it_needs_and_runs_once_approved"
+      ],
+      "supervisor_observations": [
+        "measurement_approval_supervisor_observation: pid=57724 sources=[(\"01a1b168-408f-70d1-88cb-46e2f5c516eb\", \"01a1b168-4136-7412-909b-9f539a883337\")] elapsed_ms=0 process=None"
+      ]
+    },
+    {
+      "id": "a07-await_decision-2232",
+      "receipt_path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/approvals57-9a56/runs/approved/a07-await_decision-2232/receipt.json",
+      "receipt_sha256": "d0140b5e4bd5d3c37043dc475cf6eac7895ba9139e6f18ccc829ad645d37eb7c",
+      "receipt_verdict": "TEST_FAILED",
+      "measurement_decision": "KILLED",
+      "startedAt": "2026-11-06T15:09:23.251Z",
+      "finishedAt": "2026-11-06T15:09:52.844Z",
+      "tests": {
+        "run_manager::tests::approvals::an_out_of_scope_command_waits_for_an_approval_showing_what_it_needs_and_runs_once_approved": "failed"
+      },
+      "artifacts": {
+        "plan.json": "417e30d7b5fb1394cd1fb64c5cb1ea532c9f0c22d66f108eeeb1630ccff84671",
+        "stdout.txt": "b35e46c220140a64c08b66dc518e15ca1ef9fb7f62dee11cfd16dd8b6e3a3e94",
+        "stderr.txt": "5db8cc795d3939140bf6a13ae27eb893eae1614ebd5332308a00be236b0fbc06"
+      },
+      "inputs_changed_from_baseline": [
+        "apps/desktop/src-tauri/src/run_manager.rs"
+      ],
+      "dispatched_tool_count": 0,
+      "new_proof_checks_pass": true,
+      "same_target_diagnostic": [
+        "approval stays pending before its configured deadline"
+      ],
+      "report_sha256": "26a1374285839a6eca19f88d35d9472310886f73b6ca229b7e0933164f985ace",
+      "killedBy": [
+        "run_manager::tests::approvals::an_out_of_scope_command_waits_for_an_approval_showing_what_it_needs_and_runs_once_approved"
+      ],
+      "supervisor_observations": []
+    },
+    {
+      "id": "restored",
+      "receipt_path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/approvals57-9a56/runs/approved/restored/receipt.json",
+      "receipt_sha256": "702554c7f6dd91ff0469d4cce1817ee8ce98d709fd5bc2793549095ed3ac6673",
+      "receipt_verdict": "PASS",
+      "measurement_decision": "PASS",
+      "startedAt": "2026-11-06T15:09:53.300Z",
+      "finishedAt": "2026-11-06T15:10:23.095Z",
+      "tests": {
+        "run_manager::tests::approvals::an_out_of_scope_command_waits_for_an_approval_showing_what_it_needs_and_runs_once_approved": "passed"
+      },
+      "artifacts": {
+        "plan.json": "656f1aaad1bd1961d244992b27e13a06675450abfbfe91d2935e4a158f169619",
+        "stdout.txt": "b86d7aec07bdafb53683e9545b8c8d85c0b04a0780255d3f545a3647636f89e9",
+        "stderr.txt": "8cf7b8cdfe25e4720d9191070b16b057ebb0269eba887202044ff06d9da62f23"
+      },
+      "inputs_changed_from_baseline": [],
+      "dispatched_tool_count": 1,
+      "new_proof_checks_pass": true,
+      "same_target_diagnostic": [],
+      "report_sha256": null,
+      "killedBy": null,
+      "supervisor_observations": [
+        "measurement_approval_supervisor_observation: pid=22820 sources=[(\"01a1b169-2bb1-71e3-ad77-1e56dd09886d\", \"01a1b169-2c41-779d-a1af-b4d6f798fcb0\")] elapsed_ms=0 process=None"
+      ]
+    }
+  ],
+  "window_release": {
+    "checked_at": "2026-11-06T15:10:59.104588+00:00",
+    "actual_git_head": "9adbb0683a75d0e1f56839d524fa17276a924cd8",
+    "worker_product_source": "9a569dbeca10dec31ea7865307722a48147fd8fc",
+    "final_int_product_equivalent": "9a7e15f98c96efae1587924073c0e9f8237fe60c",
+    "baseline": "PASS",
+    "mutants": "6 KILLED",
+    "restored": "PASS",
+    "last_receipt_finishedAt": "2026-11-06T15:10:23.095Z",
+    "all306_worker_files_plus_fixture_restored": true,
+    "owning_product_worktree_unchanged": true,
+    "runtime_private_root_identity_unchanged": true,
+    "active_rust_or_target_processes": [],
+    "target_handles": "",
+    "window_released": true,
+    "no_further_rust_authorized": true
+  },
+  "older_archive_files_preserved": 3235,
+  "current_preparation_materials_unchanged": true,
+  "source_applicability": "worker full306 product source manifest+exact fixture/runtime, not a claim sweep product working tree was9a7e; no actual user recovery/release/native/real model coverage",
+  "not_rerun": "ordinary4/context3/memory10/59/64/old4compileINVALID/m11LEGACY_INVALID; remaining57 five points and56/55/61/home not executed"
+}

@@ -1,0 +1,11 @@
+--- a/apps/desktop/src-tauri/src/run_manager.rs
++++ b/apps/desktop/src-tauri/src/run_manager.rs
+@@ -2183,7 +2183,7 @@
+             .map_err(|why| refuse(files::unopenable(request, why)))?;
+         let needed: Vec<Resource> = declared
+             .iter()
+-            .filter(|resource| !approvals::covered(&authorized.grant, resource))
++            .filter(|resource| approvals::covered(&authorized.grant, resource))
+             .cloned()
+             .collect();
+         if !needed.is_empty() {

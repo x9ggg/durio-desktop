@@ -1,0 +1,69 @@
+{
+  "authorized_points": [
+    "a01-answer_approval-1074",
+    "a02-authorize_tool-2097",
+    "a04-authorize_tool-2098",
+    "a05-approve_access-2186",
+    "a06-ask_user-2205",
+    "a07-await_decision-2232"
+  ],
+  "head": "9adbb0683a75d0e1f56839d524fa17276a924cd8",
+  "baseline_receipt_sha256": "a9212c968b0f1d48b3eda1b0171f6f7ef23465b0691283841c3f43abd79ed38a",
+  "started_at": "2026-11-06T15:06:34.366820+00:00",
+  "status": "COMPLETE",
+  "restored_measurement": "PASS",
+  "restored_receipt_sha256": "702554c7f6dd91ff0469d4cce1817ee8ce98d709fd5bc2793549095ed3ac6673",
+  "completed": [
+    {
+      "id": "a01-answer_approval-1074",
+      "measurement_decision": "KILLED",
+      "receipt_sha256": "65e4c46cc7c7d20942d77e362aeec33e6a0c795f1c42a43dea5250ee053fdd15",
+      "report_sha256": "d264d2d287c7e34107fe692521ad5a991871eefe613bfb177b1d4b45663bf69f",
+      "source_restored": true,
+      "driver_exit_code": 0
+    },
+    {
+      "id": "a02-authorize_tool-2097",
+      "measurement_decision": "KILLED",
+      "receipt_sha256": "b5b0ba7792bf3aa8968fa61d955bf1f7f13e949612049c3fd2333b57cd89518e",
+      "report_sha256": "48bdc64b24bf4a49d6e749493e504b806ffaac717ea204343a804389125363cb",
+      "source_restored": true,
+      "driver_exit_code": 0
+    },
+    {
+      "id": "a04-authorize_tool-2098",
+      "measurement_decision": "KILLED",
+      "receipt_sha256": "2584b84720b91efd57808030bb2937174bcd915484fee934f0f1c5670f070f11",
+      "report_sha256": "e848c5673d5de172b8f49cb186cb2f054fe21d199b650ae50d557b0b7953ab28",
+      "source_restored": true,
+      "driver_exit_code": 0
+    },
+    {
+      "id": "a05-approve_access-2186",
+      "measurement_decision": "KILLED",
+      "receipt_sha256": "ceb5b2a941370037d1e16e963b7a8ca11fbb2a6d3d184ff515104d6984f7b8f5",
+      "report_sha256": "56a797d303ebb9e6cf223e4405ffca4feebbe14cec1ae949b2a05e1dda121526",
+      "source_restored": true,
+      "driver_exit_code": 0
+    },
+    {
+      "id": "a06-ask_user-2205",
+      "measurement_decision": "KILLED",
+      "receipt_sha256": "1a068d83ff2a2aba60e9e8baff6c4712b60d3e82447b761029eed311ba8e7218",
+      "report_sha256": "617a270eaf7d2fbd61dd84572a360c02d5a00d468254a6fb99ae76b417c428be",
+      "source_restored": true,
+      "driver_exit_code": 0
+    },
+    {
+      "id": "a07-await_decision-2232",
+      "measurement_decision": "KILLED",
+      "receipt_sha256": "d0140b5e4bd5d3c37043dc475cf6eac7895ba9139e6f18ccc829ad645d37eb7c",
+      "report_sha256": "26a1374285839a6eca19f88d35d9472310886f73b6ca229b7e0933164f985ace",
+      "source_restored": true,
+      "driver_exit_code": 0
+    }
+  ],
+  "ended_at": "2026-11-06T15:10:23.209201+00:00",
+  "head_after": "9adbb0683a75d0e1f56839d524fa17276a924cd8",
+  "all_worker_sources_restored": true
+}

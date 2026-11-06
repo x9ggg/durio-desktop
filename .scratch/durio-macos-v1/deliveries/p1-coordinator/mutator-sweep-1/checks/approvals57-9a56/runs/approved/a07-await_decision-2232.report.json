@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "verdict": "KILLED",
+  "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+  "baseline": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/approvals57-9a56/runs/approved/baseline/receipt.json",
+    "sha256": "a9212c968b0f1d48b3eda1b0171f6f7ef23465b0691283841c3f43abd79ed38a"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/approvals57-9a56/runs/approved/a07-await_decision-2232/receipt.json",
+    "sha256": "d0140b5e4bd5d3c37043dc475cf6eac7895ba9139e6f18ccc829ad645d37eb7c"
+  },
+  "actualChanges": [
+    "apps/desktop/src-tauri/src/run_manager.rs"
+  ],
+  "failureContains": [
+    "approval stays pending before its configured deadline"
+  ],
+  "killedBy": [
+    "run_manager::tests::approvals::an_out_of_scope_command_waits_for_an_approval_showing_what_it_needs_and_runs_once_approved"
+  ]
+}

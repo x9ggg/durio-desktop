@@ -1,0 +1,7 @@
+{
+  "restored_at": "2026-11-06T15:09:52.933743+00:00",
+  "file": "apps/desktop/src-tauri/src/run_manager.rs",
+  "sha256": "b1fc5fd31376b881875338c90199eb8b15e0eb2f1552aab4c6ca216b35ac43f7",
+  "matches_original": true,
+  "head": "9adbb0683a75d0e1f56839d524fa17276a924cd8"
+}

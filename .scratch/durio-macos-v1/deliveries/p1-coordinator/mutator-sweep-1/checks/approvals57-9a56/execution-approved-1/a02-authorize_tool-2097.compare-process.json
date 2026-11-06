@@ -1,0 +1,11 @@
+{
+  "exit_code": 0,
+  "argv": [
+    "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/apps/desktop/sidecars/node/bin/node",
+    "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutation-workers/approvals57-9a56/scripts/agent-checks/evidence.mjs",
+    "compare",
+    "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/approvals57-9a56/comparisons/a02-authorize_tool-2097.json",
+    "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/approvals57-9a56/runs/approved/a02-authorize_tool-2097.report.json"
+  ],
+  "completed_at": "2026-11-06T15:07:52.074007+00:00"
+}
