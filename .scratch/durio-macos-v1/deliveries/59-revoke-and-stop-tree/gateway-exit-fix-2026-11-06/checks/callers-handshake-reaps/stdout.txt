@@ -1,0 +1,19 @@
+
+running 2 tests
+test supervisor::tests::a_supervisor_exit_wait_keeps_the_group_owned_until_collection ... ok
+test supervisor::tests::an_early_supervisor_exit_collects_its_finite_descendant_before_returning ... FAILED
+
+failures:
+
+---- supervisor::tests::an_early_supervisor_exit_collects_its_finite_descendant_before_returning stdout ----
+
+thread 'supervisor::tests::an_early_supervisor_exit_collects_its_finite_descendant_before_returning' (461664849) panicked at apps/desktop/src-tauri/src/supervisor.rs:1071:9:
+the pre-handshake supervisor exit must collect its finite descendant before returning
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    supervisor::tests::an_early_supervisor_exit_collects_its_finite_descendant_before_returning
+
+test result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 725 filtered out; finished in 0.54s
+

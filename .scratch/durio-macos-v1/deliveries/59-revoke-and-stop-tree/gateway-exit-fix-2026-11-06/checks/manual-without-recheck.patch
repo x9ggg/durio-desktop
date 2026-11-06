@@ -1,0 +1,11 @@
+--- apps/desktop/src-tauri/src/gateway.rs
++++ apps/desktop/src-tauri/src/gateway.rs
+@@ -620,7 +620,7 @@
+         kill_wait: KILL_WAIT,
+     };
+     let stopped = stop_group(platform, pid, Leader::Owned, plan).await;
+-    let stopped = confirm_after_exit(platform, pid, stopped).await;
++    let stopped = stopped;
+     // 收束之后才回收组长（仍在运行时不阻塞）。
+     let _ = child.try_wait();
+     match stopped {

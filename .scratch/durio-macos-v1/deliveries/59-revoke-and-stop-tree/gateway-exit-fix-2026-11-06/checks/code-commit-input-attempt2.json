@@ -1,0 +1,11 @@
+{
+  "parent": "2008826c8cc9a8f31c3c93ea4af99d26175279eb",
+  "stagedTree": "b1ee2ff72247ada8c15dfae8a46deeef2a4bddf4",
+  "sourceSha256": {
+    "apps/desktop/src-tauri/src/gateway.rs": "90c71518c838ab2f41f99c829fced2e21f734d7f9b1c143cc27c80f77d163979",
+    "apps/desktop/src-tauri/src/supervisor.rs": "1d74d8a18feae7fd143ac46cf33ccee527c939c34403c425e922bc760df3229b",
+    "apps/desktop/src-tauri/src/run_manager/tests/services.rs": "117cf367bf4bf47c3d31f99de399d70d1cb33f1abca67286d00b3d4431897597",
+    "apps/desktop/src-tauri/src/test_support.rs": "6654185930d6e015e46cb710208ab8441135301afe452bd44e16642b1c2fcb64"
+  },
+  "stagedFileCount": 283
+}

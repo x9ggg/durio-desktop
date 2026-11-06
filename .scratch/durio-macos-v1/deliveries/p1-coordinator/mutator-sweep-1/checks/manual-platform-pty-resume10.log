@@ -1,0 +1,3 @@
+baseline | 8.50 9.23 12.86 | 3s | t":"PASS","out":"/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/manual-platform-pty-resume10/baseline"} 
+macos-555-lt_to_le-1 | 8.50 9.23 12.86 | 3s | ut":"/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/manual-platform-pty-resume10/macos-555-lt_to_le-1"} 
+  => macos-555-lt_to_le-1 KILLED | passing baseline, declared source mutation, expected test failure and diagnostics observed | ['a_new_terminal_has_the_given_size_follows_a_resize_and_is_not_inherited']

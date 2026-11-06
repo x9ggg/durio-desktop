@@ -1,0 +1,20 @@
+
+running 1 test
+test supervisor::tests::a_supervisor_exit_wait_keeps_the_group_owned_until_collection ... FAILED
+
+failures:
+
+---- supervisor::tests::a_supervisor_exit_wait_keeps_the_group_owned_until_collection stdout ----
+
+thread 'supervisor::tests::a_supervisor_exit_wait_keeps_the_group_owned_until_collection' (460897682) panicked at apps/desktop/src-tauri/src/supervisor.rs:1049:9:
+assertion `left == right` failed: the supervisor exit wait must not reap ownership before collection
+  left: Unconfirmed(NotFound)
+ right: OnTerminate
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    supervisor::tests::a_supervisor_exit_wait_keeps_the_group_owned_until_collection
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 725 filtered out; finished in 0.01s
+

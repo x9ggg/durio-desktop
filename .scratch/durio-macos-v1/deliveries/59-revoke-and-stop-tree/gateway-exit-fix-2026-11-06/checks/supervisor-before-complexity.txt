@@ -1,0 +1,51 @@
+CRAP Report
+===========
+Languages: rust
+
+Function                       Namespace                                     CC    Cov%     CRAP
+------------------------------------------------------------------------------------------------
+run_channel                    durio_desktop::supervisor                      9   N/A       N/A
+probe                          durio_desktop::supervisor::SupervisorHub       9   N/A       N/A
+forward                        durio_desktop::supervisor                      7   N/A       N/A
+start                          durio_desktop::supervisor::SupervisorHub       6   N/A       N/A
+deliver                        durio_desktop::supervisor                      5   N/A       N/A
+handshake                      durio_desktop::supervisor                      5   N/A       N/A
+outcome_of                     durio_desktop::supervisor                      5   N/A       N/A
+launch_supervisor              durio_desktop::supervisor::SupervisorHub       5   N/A       N/A
+refused                        durio_desktop::supervisor                      4   N/A       N/A
+allowed                        durio_desktop::supervisor::SelfCheck           4   N/A       N/A
+prepare                        durio_desktop::supervisor::SelfCheck           4   N/A       N/A
+spawn                          durio_desktop::supervisor::SupervisorHub       4   N/A       N/A
+forward_spawn                  durio_desktop::supervisor                      3   N/A       N/A
+clean_up                       durio_desktop::supervisor::SelfCheck           3   N/A       N/A
+self_check                     durio_desktop::supervisor::SupervisorHub       3   N/A       N/A
+finish                         durio_desktop::supervisor::Waiting             3   N/A       N/A
+accept_loop                    durio_desktop::supervisor                      2   N/A       N/A
+prepare_run_dirs               durio_desktop::supervisor                      2   N/A       N/A
+close_for                      durio_desktop::supervisor::Supervisor          2   N/A       N/A
+exec                           durio_desktop::supervisor::Supervisor          2   N/A       N/A
+spawn                          durio_desktop::supervisor::Supervisor          2   N/A       N/A
+event                          durio_desktop::supervisor::Waiting             2   N/A       N/A
+collect_orphan                 durio_desktop::supervisor                      1   N/A       N/A
+reject                         durio_desktop::supervisor                      1   N/A       N/A
+run_tmp                        durio_desktop::supervisor                      1   N/A       N/A
+send                           durio_desktop::supervisor                      1   N/A       N/A
+sh_quote                       durio_desktop::supervisor                      1   N/A       N/A
+substitute_home                durio_desktop::supervisor                      1   N/A       N/A
+system_basis                   durio_desktop::supervisor                      1   N/A       N/A
+unidentified                   durio_desktop::supervisor                      1   N/A       N/A
+close                          durio_desktop::supervisor::Supervisor          1   N/A       N/A
+drop                           durio_desktop::supervisor::Supervisor          1   N/A       N/A
+input                          durio_desktop::supervisor::Supervisor          1   N/A       N/A
+next_exec_id                   durio_desktop::supervisor::Supervisor          1   N/A       N/A
+pid                            durio_desktop::supervisor::Supervisor          1   N/A       N/A
+resize                         durio_desktop::supervisor::Supervisor          1   N/A       N/A
+serve                          durio_desktop::supervisor::Supervisor          1   N/A       N/A
+stop                           durio_desktop::supervisor::Supervisor          1   N/A       N/A
+authorize                      durio_desktop::supervisor::SupervisorHub       1   N/A       N/A
+close                          durio_desktop::supervisor::SupervisorHub       1   N/A       N/A
+denied                         durio_desktop::supervisor::SupervisorHub       1   N/A       N/A
+drop                           durio_desktop::supervisor::SupervisorHub       1   N/A       N/A
+isolation                      durio_desktop::supervisor::SupervisorHub       1   N/A       N/A
+development                    durio_desktop::supervisor::SupervisorLaunch    1   N/A       N/A
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-fix-gateway-collection/Durio-desktop/.metrics/crap.edn

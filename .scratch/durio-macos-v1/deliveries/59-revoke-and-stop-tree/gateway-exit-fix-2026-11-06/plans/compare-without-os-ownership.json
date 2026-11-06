@@ -1,0 +1,10 @@
+{
+  "baseline": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/gateway-exit-fix-2026-11-06/checks/manual-baseline/receipt.json",
+  "mutant": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/gateway-exit-fix-2026-11-06/checks/manual-without-os-ownership/receipt.json",
+  "changedInputs": [
+    "apps/desktop/src-tauri/src/gateway.rs"
+  ],
+  "failureContains": [
+    "an unverified child cannot pin a signal target"
+  ]
+}

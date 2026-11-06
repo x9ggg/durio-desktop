@@ -1,0 +1,11 @@
+--- apps/desktop/src-tauri/src/gateway.rs
++++ apps/desktop/src-tauri/src/gateway.rs
+@@ -609,7 +609,7 @@
+ /// （票 59，[`stop_group`]）。子进程对象与 waitid 均核实组长仍归本进程所有；收束和只读确认完成之前不回收，
+ /// 保证组号不会被复用。已回收或身份不可核实则不再发信号。
+ pub(crate) async fn terminate(platform: &impl Platform, child: &mut Child, pid: u32) -> Collected {
+-    if child.id() != Some(pid) {
++    if child.id() == Some(pid) {
+         return Collected::Unconfirmed(std::io::ErrorKind::NotFound);
+     }
+     if let Err(error) = platform.child_exited(pid) {

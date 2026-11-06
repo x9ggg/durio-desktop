@@ -1,0 +1,11 @@
+--- apps/desktop/src-tauri/src/gateway.rs
++++ apps/desktop/src-tauri/src/gateway.rs
+@@ -625,7 +625,7 @@
+     let _ = child.try_wait();
+     match stopped {
+         GroupStop::Collected { forced: false } => Collected::OnTerminate,
+-        GroupStop::Collected { forced: true } => Collected::AfterKill,
++        GroupStop::Collected { forced: false } => Collected::AfterKill,
+         GroupStop::Lingering(_) => Collected::Lingering,
+         GroupStop::Unconfirmed { kind, .. } => Collected::Unconfirmed(kind),
+     }

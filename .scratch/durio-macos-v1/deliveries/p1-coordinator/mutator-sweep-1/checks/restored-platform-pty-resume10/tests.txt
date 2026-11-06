@@ -1,0 +1,2 @@
+a_new_terminal_has_the_given_size_follows_a_resize_and_is_not_inherited
+resizing_something_that_is_not_a_terminal_fails

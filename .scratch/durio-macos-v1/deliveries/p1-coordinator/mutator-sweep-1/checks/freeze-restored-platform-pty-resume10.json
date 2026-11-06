@@ -1,0 +1,7 @@
+{
+  "receipt": "checks/restored-platform-pty-resume10/baseline/receipt.json",
+  "sha256": "ce2ffccea14aa8d250e00c3c6af4c79917ac4bfd040e83674c8060d2f53a70eb",
+  "verdict": "PASS",
+  "expected_passed": 2,
+  "product_git_diff": "empty"
+}

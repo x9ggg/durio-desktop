@@ -1,0 +1,11 @@
+info: cargo-llvm-cov currently setting cfg(coverage); you can opt-out it by passing --no-cfg-coverage
+   Compiling durio-desktop v0.1.0 (/Users/nineofour/.codex/worktrees/durio-p1-fix-gateway-collection/Durio-desktop/apps/desktop/src-tauri)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 25.27s
+     Running unittests src/main.rs (target/llvm-cov-target/debug/deps/durio_desktop-259892bbead69c5d)
+kill: 17220: No such process
+kill: 17422: No such process
+kill: 17458: No such process
+kill: 17697: No such process
+kill: 17649: No such process
+
+    Finished report saved to target/coverage/rust/lcov.info
