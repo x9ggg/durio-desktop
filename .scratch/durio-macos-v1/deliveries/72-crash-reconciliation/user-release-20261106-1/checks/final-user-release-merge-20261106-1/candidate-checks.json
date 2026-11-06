@@ -1,0 +1,33 @@
+{
+  "source": "9a569dbeca10dec31ea7865307722a48147fd8fc",
+  "product": "93e596a949f8928774d907c101f8b15f53918a01",
+  "hookLogSha256": "bc6d85f7fe43487e0289f27fae348ce8710a0c036c51e0e407bb5f3ed0f25877",
+  "hookCommitAndStagedTreeExact": true,
+  "productInputPhysicalFilesExact": 306,
+  "nodeTestsPassGroups": [
+    336,
+    48,
+    106
+  ],
+  "rustHarnesses": 23,
+  "rustPassedFailedIgnored": [
+    922,
+    0,
+    25
+  ],
+  "prerequisites": {
+    "66-background-job-handoff.md": {
+      "State": "closed",
+      "Assignee": "none"
+    },
+    "71-history-and-trace.md": {
+      "State": "closed",
+      "Assignee": "none"
+    },
+    "72-crash-reconciliation.md": {
+      "State": "open",
+      "Assignee": "Codex（2026-11-06 fresh implementer，接续原分支与既有合并；原实施记录保留在正文）"
+    }
+  },
+  "nativeAndQualityReuse": "Only doc archive incoming after product. New lexical test guard covered by full hook; old 161 input claim remains limited; Trace new text has separate RED/GREEN, not old native observation."
+}

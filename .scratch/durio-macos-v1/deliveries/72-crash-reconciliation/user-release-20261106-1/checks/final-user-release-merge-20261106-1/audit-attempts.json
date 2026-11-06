@@ -1,0 +1,16 @@
+{
+  "attempt1": [
+    {
+      "audit": "hook summary projection",
+      "status": "AUDIT_SCRIPT_ASSERTION",
+      "reason": "Assumed TAP # footer, actual pnpm log uses prefixed ℹ spec reporter. Rust totals and input hashes already matched."
+    },
+    {
+      "audit": "read-only synthetic native snapshots",
+      "status": "AUDIT_QUERY_ERROR",
+      "reason": "Assumed restore_operation table; inspected synthetic sqlite_schema and corrected to checkpoint_restore."
+    }
+  ],
+  "productChecksRerun": false,
+  "auditCorrectionsOnly": true
+}

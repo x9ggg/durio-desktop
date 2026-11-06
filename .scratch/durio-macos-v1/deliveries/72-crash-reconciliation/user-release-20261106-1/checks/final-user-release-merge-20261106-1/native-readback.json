@@ -1,0 +1,20 @@
+{
+  "nativeArtifactPhysicalHashesExact": 55,
+  "readOnlyImmutableDatabaseSnapshots": 5,
+  "sameRawToolCallAndUnknownPending": true,
+  "sameFactAfterConfirmationAcrossRestarts": true,
+  "factId": "01a1b109-8d4c-7769-a788-9d6b968391d4",
+  "confirmedAt": 1793971755834,
+  "countsAfterConfirmation": {
+    "run": 1,
+    "tool_call": 1,
+    "model_request": 1,
+    "approval": 0,
+    "change_acceptance": 0,
+    "checkpoint_restore": 0,
+    "change_batch_result": 1
+  },
+  "newModelOrApprovalAcceptanceRestore": 0,
+  "newTraceTextObservedInOldNative": false,
+  "nativeScope": "v3 short-ID overlay; synthetic account metadata and four synthetic isolation selfcheck commands per startup; no real model/provider/Keychain or real-object acceptance"
+}

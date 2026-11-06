@@ -1,0 +1,9 @@
+{
+  "uncompressedSha256": "379a1e20e99b29ea8906f328a93f3ce779348761e64e3e31bd02472329be596c",
+  "gzipSha256": "6ad01b437226ec555ce3f807998a3dd8e43318f71cd9aa9de58e9248ba78eb70",
+  "sourceFiles": 23082,
+  "sourceSymlinks": 946,
+  "sourceBytes": 1642741811,
+  "integrationOldFiles": 742,
+  "scope": "All physical 72 delivery files plus retained target/72-user-release* and target/native72a* roots; symlink text recorded without following directory links. No source index/ref/file writes."
+}

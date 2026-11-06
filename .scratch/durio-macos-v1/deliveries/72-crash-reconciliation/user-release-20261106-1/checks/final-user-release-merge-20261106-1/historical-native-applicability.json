@@ -1,0 +1,38 @@
+{
+  "nativeHistoricalSource": "f8ecb20c86a952441f12d9086d426b230f5d8861",
+  "currentSource": "9a569dbeca10dec31ea7865307722a48147fd8fc",
+  "comparison": [
+    {
+      "path": "apps/desktop/src/recoveryView.ts",
+      "historicalBlob": "0c81471b3e4ef2b68c07333a0137473e9a2ffcf1",
+      "currentBlob": "0c81471b3e4ef2b68c07333a0137473e9a2ffcf1",
+      "same": true
+    },
+    {
+      "path": "apps/desktop/src/gatewayView.ts",
+      "historicalBlob": "746075f84897f1f6b347d00dbdd490ee5e4f6606",
+      "currentBlob": "746075f84897f1f6b347d00dbdd490ee5e4f6606",
+      "same": true
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/store/approvals.rs",
+      "historicalBlob": "0344512f87321fd032665b005aed51e9741f6f5f",
+      "currentBlob": "0344512f87321fd032665b005aed51e9741f6f5f",
+      "same": true
+    },
+    {
+      "path": "packages/gateway/src/piRuns.ts",
+      "historicalBlob": "10313a8f30ccca5dfccdcfe38cd08175f6edf970",
+      "currentBlob": "10313a8f30ccca5dfccdcfe38cd08175f6edf970",
+      "same": true
+    },
+    {
+      "path": "crates/protocol/src/control.rs",
+      "historicalBlob": "c83624d779617ba6350b0821cdbd1293008336d0",
+      "currentBlob": "c83624d779617ba6350b0821cdbd1293008336d0",
+      "same": true
+    }
+  ],
+  "interpretation": "Historical native strong-kill evidence remains historical guarded debug observation, not an exact-current-build claim. Changed recovery/Gateway/runtime paths are covered by current full hook and intervening focused regressions. No P1 full backup/restore entry or real restore experiment is claimed.",
+  "sourceSelectionNote": "Workspace-rule persistence is implemented in store/approvals.rs; nonexistent store/rules.rs was only an exploratory path and supports no conclusion."
+}
