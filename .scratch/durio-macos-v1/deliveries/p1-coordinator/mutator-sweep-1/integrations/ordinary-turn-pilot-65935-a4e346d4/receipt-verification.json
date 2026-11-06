@@ -1,0 +1,169 @@
+{
+  "createdAt": "2026-11-06T13:00:59.679975+00:00",
+  "verdict": "PASS",
+  "receiptCount": 7,
+  "rawArtifactCount": 21,
+  "receipts": [
+    {
+      "file": "runs/baseline/receipt.json",
+      "sha256": "7b00d8ac31d08837a11ff1e04fa76a1938cd2cb15c2dd992c92b92d33c721226",
+      "head": "65935cf00aea828eb946e307f59759d091f88335",
+      "verdict": "TEST_FAILED",
+      "phase": "green",
+      "artifactsVerified": [
+        "plan.json",
+        "stdout.txt",
+        "stderr.txt"
+      ],
+      "startedAt": "2026-11-06T11:11:47.044Z",
+      "finishedAt": "2026-11-06T11:12:37.224Z"
+    },
+    {
+      "file": "runs/shorttmp/baseline/receipt.json",
+      "sha256": "bb0d095093d7e18d7cc07d393b6c3530621ac057e48442f7f8cb8619801e8e0d",
+      "head": "65935cf00aea828eb946e307f59759d091f88335",
+      "verdict": "PASS",
+      "phase": "green",
+      "artifactsVerified": [
+        "plan.json",
+        "stdout.txt",
+        "stderr.txt"
+      ],
+      "startedAt": "2026-11-06T11:44:12.328Z",
+      "finishedAt": "2026-11-06T11:44:15.823Z"
+    },
+    {
+      "file": "runs/shorttmp/o01-start_run-796/receipt.json",
+      "sha256": "6954fb61916e8f7fa2eede08d4df24ae48218852a69ec8b7b1397aec95a1e9f2",
+      "head": "65935cf00aea828eb946e307f59759d091f88335",
+      "verdict": "TEST_FAILED",
+      "phase": "mutant",
+      "artifactsVerified": [
+        "plan.json",
+        "stdout.txt",
+        "stderr.txt"
+      ],
+      "startedAt": "2026-11-06T11:56:08.857Z",
+      "finishedAt": "2026-11-06T11:56:38.100Z"
+    },
+    {
+      "file": "runs/shorttmp/o02-start_run-796/receipt.json",
+      "sha256": "76f07b15618535eeb57169d4fcec5f1938b6fea531a017a6b9dea61f5d2b3a2c",
+      "head": "65935cf00aea828eb946e307f59759d091f88335",
+      "verdict": "TEST_FAILED",
+      "phase": "mutant",
+      "artifactsVerified": [
+        "plan.json",
+        "stdout.txt",
+        "stderr.txt"
+      ],
+      "startedAt": "2026-11-06T11:56:38.409Z",
+      "finishedAt": "2026-11-06T11:57:06.723Z"
+    },
+    {
+      "file": "runs/shorttmp/o03-receipted-821/receipt.json",
+      "sha256": "1b86596e34a23acbdd09a254375db84b0dece2d617ce4fc4ba4bdf883c3d8035",
+      "head": "65935cf00aea828eb946e307f59759d091f88335",
+      "verdict": "TEST_FAILED",
+      "phase": "mutant",
+      "artifactsVerified": [
+        "plan.json",
+        "stdout.txt",
+        "stderr.txt"
+      ],
+      "startedAt": "2026-11-06T11:57:07.012Z",
+      "finishedAt": "2026-11-06T11:57:35.300Z"
+    },
+    {
+      "file": "runs/shorttmp/o04-accept_new-936/receipt.json",
+      "sha256": "09e086c8c56bf1a82f04e1b33b167998b474ccc564d8ab607f88f4b7b6146f82",
+      "head": "65935cf00aea828eb946e307f59759d091f88335",
+      "verdict": "TEST_FAILED",
+      "phase": "mutant",
+      "artifactsVerified": [
+        "plan.json",
+        "stdout.txt",
+        "stderr.txt"
+      ],
+      "startedAt": "2026-11-06T11:57:35.572Z",
+      "finishedAt": "2026-11-06T11:58:04.083Z"
+    },
+    {
+      "file": "runs/shorttmp/restored/receipt.json",
+      "sha256": "2915bd0cc0d2d9feb3e3dd084af2366367d1e4b8e7baa85ff729384165bf1ac3",
+      "head": "65935cf00aea828eb946e307f59759d091f88335",
+      "verdict": "PASS",
+      "phase": "green",
+      "artifactsVerified": [
+        "plan.json",
+        "stdout.txt",
+        "stderr.txt"
+      ],
+      "startedAt": "2026-11-06T11:58:04.346Z",
+      "finishedAt": "2026-11-06T11:58:32.854Z"
+    }
+  ],
+  "comparisons": [
+    {
+      "id": "o01-start_run-796",
+      "report": "runs/shorttmp/o01-start_run-796.report.json",
+      "sha256": "c1f353c05d46f92bbe0c7af14af21ca66c380249d960ef4c5aaf7d7a9bbad1af",
+      "baselineSha256": "bb0d095093d7e18d7cc07d393b6c3530621ac057e48442f7f8cb8619801e8e0d",
+      "mutantSha256": "6954fb61916e8f7fa2eede08d4df24ae48218852a69ec8b7b1397aec95a1e9f2",
+      "verdict": "KILLED",
+      "failureContains": [
+        "empty idempotency key is refused"
+      ],
+      "killedBy": [
+        "run_manager::tests::turns::the_same_key_replays_only_the_same_turn_with_the_same_attachments"
+      ]
+    },
+    {
+      "id": "o02-start_run-796",
+      "report": "runs/shorttmp/o02-start_run-796.report.json",
+      "sha256": "8e34cf097070bf3f327e770de671c9020a53870455b2c23380ede0514054579f",
+      "baselineSha256": "bb0d095093d7e18d7cc07d393b6c3530621ac057e48442f7f8cb8619801e8e0d",
+      "mutantSha256": "76f07b15618535eeb57169d4fcec5f1938b6fea531a017a6b9dea61f5d2b3a2c",
+      "verdict": "KILLED",
+      "failureContains": [
+        "maximum key creates a new run"
+      ],
+      "killedBy": [
+        "run_manager::tests::turns::the_same_key_replays_only_the_same_turn_with_the_same_attachments"
+      ]
+    },
+    {
+      "id": "o03-receipted-821",
+      "report": "runs/shorttmp/o03-receipted-821.report.json",
+      "sha256": "801611874464fc143440e46b15f33c7bd5c7e6e0ce2ebd7f4c863ed47d339ea6",
+      "baselineSha256": "bb0d095093d7e18d7cc07d393b6c3530621ac057e48442f7f8cb8619801e8e0d",
+      "mutantSha256": "1b86596e34a23acbdd09a254375db84b0dece2d617ce4fc4ba4bdf883c3d8035",
+      "verdict": "KILLED",
+      "failureContains": [
+        "same submission replays the original run"
+      ],
+      "killedBy": [
+        "run_manager::tests::turns::the_same_key_replays_only_the_same_turn_with_the_same_attachments"
+      ]
+    },
+    {
+      "id": "o04-accept_new-936",
+      "report": "runs/shorttmp/o04-accept_new-936.report.json",
+      "sha256": "b6ca9e67b7c232c0fbe52ab9812b7a70d53d6374743d7737f3a9d0dcf01362c7",
+      "baselineSha256": "bb0d095093d7e18d7cc07d393b6c3530621ac057e48442f7f8cb8619801e8e0d",
+      "mutantSha256": "09e086c8c56bf1a82f04e1b33b167998b474ccc564d8ab607f88f4b7b6146f82",
+      "verdict": "KILLED",
+      "failureContains": [
+        "maximum key creates a new run"
+      ],
+      "killedBy": [
+        "run_manager::tests::turns::the_same_key_replays_only_the_same_turn_with_the_same_attachments"
+      ]
+    }
+  ],
+  "baselineAndRestoredInputsIdentical": true,
+  "targetRunManagerBytesIdenticalToMeasuredBase": true,
+  "oldLongTmpdirRawTEST_FAILEDAndMeasurementINVALIDPreserved": true,
+  "runtimeTestsRunByMerger": 0,
+  "limits": "All runtime receipts stay bound to 65935 plus the archived measurement fixture and frozen runtime. Static verification does not claim fresh Rust/full-hook/model/native/P1 acceptance."
+}
