@@ -1,0 +1,26 @@
+{
+  "old_bound": "/Users/nineofour/.codex/worktrees/durio-p1-55-remaining-measurement/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/bound-7511556b-3",
+  "new_bound": "/Users/nineofour/.codex/worktrees/durio-p1-55-remaining-measurement/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/bound-7511556b-4",
+  "old_metadata_snapshot": "/Users/nineofour/.codex/worktrees/durio-p1-55-remaining-measurement/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/controller-v2-20261107/previous-ignored-metadata",
+  "changed_metadata": {
+    "command.py": "5ea8a1752cfe86390abcf79bda48989b28d7fd98209c9fdff1d22025dcac1b1a",
+    "audit.py": "e37c355ea1ee3dfe50ac56353f4df09b1cf0718b04f9cf10e079ca4a3f295c27",
+    "binding.json": "493aa17ba55eb25aacf41013418f7e0b989971149200f441cf5a8ef45a573b21",
+    "runtime-authorization.json": "06823e2856c6b9f365745c29de2b3e4523fafd4e09c2dad0b1acec22ec245c94"
+  },
+  "unchanged_source_files_before_after": 293,
+  "unchanged_private_runtime_files_before_after": 22000,
+  "unchanged_private_runtime_links_before_after": 595,
+  "new_runtime_clone": false,
+  "product_or_fixture_changed": false,
+  "shared_target_accessed": false,
+  "cargo_rustc_rustfmt_fixture_run": false,
+  "runtime_authorized": false,
+  "controller_whitespace_respin": {
+    "reason": "Authored diff --check caught one extra blank line at EOF before git commit; normalize only the new v2 controller and refresh its current draft binding.",
+    "old_sha256": "674c289ec41ad00e970e2a4625e51d98d8a378a1232df3a3dd5f124aa5c41052",
+    "new_sha256": "5ea8a1752cfe86390abcf79bda48989b28d7fd98209c9fdff1d22025dcac1b1a",
+    "source_runtime_fixture_changed": false,
+    "rust_run": false
+  }
+}

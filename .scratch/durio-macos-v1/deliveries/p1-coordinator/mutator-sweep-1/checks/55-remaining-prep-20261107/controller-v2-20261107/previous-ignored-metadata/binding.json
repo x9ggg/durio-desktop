@@ -1,0 +1,29 @@
+{
+  "source_pin": "7511556b0ad9dca8beea66c043e0fa7a6c8e6989",
+  "receipt_head": "8c7127242fe2e156d57121ab4db54416976d9667",
+  "worker": "/Users/nineofour/.codex/worktrees/durio-p1-55-remaining-measurement/Durio-desktop/.metrics/measurement55/worker-7511556b-2",
+  "bound": "/Users/nineofour/.codex/worktrees/durio-p1-55-remaining-measurement/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/bound-7511556b-3",
+  "runtime": "/Users/nineofour/.codex/worktrees/durio-p1-55-remaining-measurement/Durio-desktop/.metrics/measurement55/runtime-7511556b-2",
+  "target_dir": "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target",
+  "short_tmp": "/private/tmp/d55m-7xhzqgx3",
+  "source_manifest_sha256": "33f5a50cdc7404b86366af7d132d840478fd0be041e4d0e3a8d26ad2e273f73c",
+  "runtime_manifest_sha256": "d75868d523b4af38224a1da0663791720f15b6376a2742d1154dcb59ffbb1b4b",
+  "tool_manifest_sha256": "bbcab9bca7a28285712763ff46708bf6bed33de1d58855b1de223e12380bfabf",
+  "source_map_sha256": "019465dfcf7445ca140ecfc1e1903d9e8a27b785bc09cf67eeb9a8af5e8ccc03",
+  "environment_sha256": "5c0d81d3cccc15e811589c946dedad127a425bec04cb2022c63d16a55fc82cda",
+  "fixture_sha256": "0dc26b7250d8847077b9959cba3c9b8e38f1d7d1864b1cd0001c47146fbe6b61",
+  "exact_fqns": {
+    "approved-run": "run_manager::tests::measurement55::one_time_approval_reaches_the_actual_run_grant_and_writes_once",
+    "missing-node": "run_manager::tests::measurement55::an_admitted_run_names_the_missing_registered_node_before_any_dispatch"
+  },
+  "runtime_authorized": false,
+  "sole_rust_lease": null,
+  "compiler_cache_preflight": null,
+  "cache_note": "Shared target string only. Last owner 56 on 017b; before any execution root must bind current cache provenance, preserve binary/dep-info/compiler fingerprints, invalidate only necessary desktop test fingerprint, and let normal Cargo rebuild this worker. No target clean.",
+  "shared_target_accessed_during_preparation": false,
+  "runner_files": {
+    "command.py": "31f8c0e922a3edd62a90303a309a2be9806f068dddba840ffd2ce1d6808b81eb",
+    "variant.py": "710b2e31dfba5fedad49175b6f7915a6f315bcab470aa2d1c4a45810e3ac5817",
+    "audit.py": "31f2a057b1daf7cdf3c4ee26913cda5bb9302bb04b4d64f9a413ffb71747fa57"
+  }
+}

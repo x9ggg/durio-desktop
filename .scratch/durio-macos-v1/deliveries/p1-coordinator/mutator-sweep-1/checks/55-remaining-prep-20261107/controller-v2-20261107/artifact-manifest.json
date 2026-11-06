@@ -1,0 +1,242 @@
+{
+  "state": "STATIC_CONTROLLER_V2_ARCHIVE_FINAL",
+  "files": {
+    "controller-v2-20261107/LOG.md": {
+      "sha256": "3b5eb0982470a563a45009cb84113ac239545f9abed4a38904ad4ea03b8d4e91",
+      "bytes": 4246
+    },
+    "controller-v2-20261107/README.md": {
+      "sha256": "950aee55976f4a9e01fbe72c18ffc93044a7c5fb1ccd330e4cd06a3024983570",
+      "bytes": 4822
+    },
+    "controller-v2-20261107/audit.py": {
+      "sha256": "e37c355ea1ee3dfe50ac56353f4df09b1cf0718b04f9cf10e079ca4a3f295c27",
+      "bytes": 10634
+    },
+    "controller-v2-20261107/command.py": {
+      "sha256": "5ea8a1752cfe86390abcf79bda48989b28d7fd98209c9fdff1d22025dcac1b1a",
+      "bytes": 13488
+    },
+    "controller-v2-20261107/documents-check.json": {
+      "sha256": "a7bfa641702b8154af0a5dbcc4bd0167a2b8c5632cc6af47e0fd975a290176be",
+      "bytes": 788
+    },
+    "controller-v2-20261107/inherited-61-audit.py": {
+      "sha256": "c1ef24a00a8fe3c419a3cc5739aa070acd5e29b3af29063b35311aad4bff6745",
+      "bytes": 11593
+    },
+    "controller-v2-20261107/inherited-61-command.py": {
+      "sha256": "5157cf0f851e79c0f5e5f3095d5bcce277ad9cce6e8ef624d69f64b92baafd43",
+      "bytes": 11995
+    },
+    "controller-v2-20261107/prepare.after.json": {
+      "sha256": "ca7d479dd65bed77bfd1f87374082ce66af63c03492c0e87d881b175b1af941d",
+      "bytes": 149
+    },
+    "controller-v2-20261107/prepare.before.json": {
+      "sha256": "46c1aeabff8a422b33ab53206b4052225a27eaa781ef0068945b05cf74d6c850",
+      "bytes": 682
+    },
+    "controller-v2-20261107/prepare.stderr.txt": {
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    "controller-v2-20261107/prepare.stdout.txt": {
+      "sha256": "96fcd4f469753bf9f0355069603640e732666a942e4be7c8fe7b92448295c7ea",
+      "bytes": 310
+    },
+    "controller-v2-20261107/prepare_controller.py": {
+      "sha256": "21f10482d05eea517881abfab1bf3ee2d94fc5f07a6a50a102276dcb22295221",
+      "bytes": 9229
+    },
+    "controller-v2-20261107/previous-ignored-metadata/audit.py": {
+      "sha256": "31f2a057b1daf7cdf3c4ee26913cda5bb9302bb04b4d64f9a413ffb71747fa57",
+      "bytes": 5286
+    },
+    "controller-v2-20261107/previous-ignored-metadata/binding.json": {
+      "sha256": "7f476ad15192e5d7f6462b5cff994670d1b6df1cbd33ecf15da0d28f5546c449",
+      "bytes": 2320
+    },
+    "controller-v2-20261107/previous-ignored-metadata/command.py": {
+      "sha256": "31f8c0e922a3edd62a90303a309a2be9806f068dddba840ffd2ce1d6808b81eb",
+      "bytes": 5454
+    },
+    "controller-v2-20261107/previous-ignored-metadata/environment.json": {
+      "sha256": "5c0d81d3cccc15e811589c946dedad127a425bec04cb2022c63d16a55fc82cda",
+      "bytes": 518
+    },
+    "controller-v2-20261107/previous-ignored-metadata/runtime-manifest.json": {
+      "sha256": "d75868d523b4af38224a1da0663791720f15b6376a2742d1154dcb59ffbb1b4b",
+      "bytes": 5737597
+    },
+    "controller-v2-20261107/previous-ignored-metadata/short-tmp-identity.json": {
+      "sha256": "ff7af4ab445b20e2ffb2018a3ae3ec449c4d72e8e2e312d7a1af5f7ab80fde8d",
+      "bytes": 220
+    },
+    "controller-v2-20261107/previous-ignored-metadata/source-manifest.json": {
+      "sha256": "33f5a50cdc7404b86366af7d132d840478fd0be041e4d0e3a8d26ad2e273f73c",
+      "bytes": 111440
+    },
+    "controller-v2-20261107/previous-ignored-metadata/source-map.json": {
+      "sha256": "019465dfcf7445ca140ecfc1e1903d9e8a27b785bc09cf67eeb9a8af5e8ccc03",
+      "bytes": 3097
+    },
+    "controller-v2-20261107/previous-ignored-metadata/tool-manifest.json": {
+      "sha256": "bbcab9bca7a28285712763ff46708bf6bed33de1d58855b1de223e12380bfabf",
+      "bytes": 1827
+    },
+    "controller-v2-20261107/previous-ignored-metadata/variant.py": {
+      "sha256": "710b2e31dfba5fedad49175b6f7915a6f315bcab470aa2d1c4a45810e3ac5817",
+      "bytes": 1569
+    },
+    "controller-v2-20261107/provenance.json": {
+      "sha256": "416da1a90718dfd0016b3ae39578ea8c567fa77657bf00275e64b9d6d6f27c7f",
+      "bytes": 3298
+    },
+    "controller-v2-20261107/static-check-final.json": {
+      "sha256": "de08002b0510dbf1106aa96a7d6ae3bd2a3e60af617b1f3e70793380a1abe7c5",
+      "bytes": 1093
+    },
+    "controller-v2-20261107/static-check.json": {
+      "sha256": "de08002b0510dbf1106aa96a7d6ae3bd2a3e60af617b1f3e70793380a1abe7c5",
+      "bytes": 1093
+    },
+    "controller-v2-20261107/verify_static.py": {
+      "sha256": "5d471568efc81edddfec290faef6eb446e7abd111651484646501fdc6a0ebee2",
+      "bytes": 5098
+    },
+    "controller-v2-20261107/whitespace-respin.json": {
+      "sha256": "3c618a2871ffe899353c3490b0ba2b4fa84a7ef80a2e25d0d4be7d6ca64e9ceb",
+      "bytes": 402
+    },
+    "bound-7511556b-4/binding.pre-commit.json": {
+      "sha256": "493aa17ba55eb25aacf41013418f7e0b989971149200f441cf5a8ef45a573b21",
+      "bytes": 3121
+    },
+    "bound-7511556b-4/commands.json": {
+      "sha256": "d8166d8f3f035e3571f9ec9904b2e381a764bc85772ed55a5a83747398a95d8d",
+      "bytes": 20893
+    },
+    "bound-7511556b-4/comparisons/a66.json": {
+      "sha256": "717497dad248da9ac0551321eb3ec3897c03ab7cac1fc8a6878805cbcdc12698",
+      "bytes": 702
+    },
+    "bound-7511556b-4/comparisons/a79.json": {
+      "sha256": "1ca07b28909331f08bf6e98da45a4dce2aec746bc94865497166ec6d6ed70fda",
+      "bytes": 707
+    },
+    "bound-7511556b-4/controller.diff": {
+      "sha256": "c930395debcdd007287e83043982522bea03301a638d815dbb69db31fc3ad609",
+      "bytes": 25698
+    },
+    "bound-7511556b-4/environment.json": {
+      "sha256": "5c0d81d3cccc15e811589c946dedad127a425bec04cb2022c63d16a55fc82cda",
+      "bytes": 518
+    },
+    "bound-7511556b-4/fixture.diff": {
+      "sha256": "0dc26b7250d8847077b9959cba3c9b8e38f1d7d1864b1cd0001c47146fbe6b61",
+      "bytes": 26591
+    },
+    "bound-7511556b-4/metadata-installation.json": {
+      "sha256": "616478561c9b77d20919925ce2fd22c6ae61e7d9225db62870d26bbe3ca918b1",
+      "bytes": 1872
+    },
+    "bound-7511556b-4/mutants/a66.diff": {
+      "sha256": "971dc9ed4b812527593c596ff357623a55ebaffcd493a5a9701f83b7fd72cf6a",
+      "bytes": 435
+    },
+    "bound-7511556b-4/mutants/a79.diff": {
+      "sha256": "00e5f5946856a6ab36c78df85d0da476d50f988609654873a9b861ab70b05e15",
+      "bytes": 523
+    },
+    "bound-7511556b-4/mutants/p01.diff": {
+      "sha256": "410467e75db50ef935093c2e7cb443c253a981f080a326b14689441a86b114bb",
+      "bytes": 624
+    },
+    "bound-7511556b-4/plans/approved-run/a66.json": {
+      "sha256": "7b132acb3bc6d688b607fcf976df3220079e91c74a59e90ced97d52433582b5a",
+      "bytes": 15424
+    },
+    "bound-7511556b-4/plans/approved-run/baseline.json": {
+      "sha256": "d5fd7d20018148440862d066f38800b7ad648f1b29f390af80eff85beaa367b0",
+      "bytes": 15423
+    },
+    "bound-7511556b-4/plans/approved-run/restored-a66.json": {
+      "sha256": "d5fd7d20018148440862d066f38800b7ad648f1b29f390af80eff85beaa367b0",
+      "bytes": 15423
+    },
+    "bound-7511556b-4/plans/missing-node/a79.json": {
+      "sha256": "d8d8e7aed7a76ac3609ac228281e56b2f2b16f804402eb7e5a930feb4402804b",
+      "bytes": 15438
+    },
+    "bound-7511556b-4/plans/missing-node/baseline.json": {
+      "sha256": "657235b9c5735c8d84a601b1a4aaa3d0a8b7d8aa0bf3f8289dd7326945be0035",
+      "bytes": 15437
+    },
+    "bound-7511556b-4/plans/missing-node/restored-a79.json": {
+      "sha256": "657235b9c5735c8d84a601b1a4aaa3d0a8b7d8aa0bf3f8289dd7326945be0035",
+      "bytes": 15437
+    },
+    "bound-7511556b-4/runtime-authorization.default.json": {
+      "sha256": "06823e2856c6b9f365745c29de2b3e4523fafd4e09c2dad0b1acec22ec245c94",
+      "bytes": 562
+    },
+    "bound-7511556b-4/runtime-manifest.json": {
+      "sha256": "d75868d523b4af38224a1da0663791720f15b6376a2742d1154dcb59ffbb1b4b",
+      "bytes": 5737597
+    },
+    "bound-7511556b-4/short-tmp-identity.json": {
+      "sha256": "ff7af4ab445b20e2ffb2018a3ae3ec449c4d72e8e2e312d7a1af5f7ab80fde8d",
+      "bytes": 220
+    },
+    "bound-7511556b-4/source-manifest.json": {
+      "sha256": "33f5a50cdc7404b86366af7d132d840478fd0be041e4d0e3a8d26ad2e273f73c",
+      "bytes": 111440
+    },
+    "bound-7511556b-4/source-map.json": {
+      "sha256": "019465dfcf7445ca140ecfc1e1903d9e8a27b785bc09cf67eeb9a8af5e8ccc03",
+      "bytes": 3097
+    },
+    "bound-7511556b-4/sources/after/apps/desktop/src-tauri/src/run_manager/tests/measurement55.rs": {
+      "sha256": "5539647913692bdc1a2a1623d357fea80c77878b87ef2e34fe9f5aa8e0a4bd92",
+      "bytes": 21571
+    },
+    "bound-7511556b-4/sources/after/apps/desktop/src-tauri/src/run_manager/tests.rs": {
+      "sha256": "c9d5830c3b6e9eb1d0b75b06fb1750ef4d92305d9217f466c68913e48e6a44f7",
+      "bytes": 135262
+    },
+    "bound-7511556b-4/sources/after/apps/desktop/src-tauri/src/run_manager.rs": {
+      "sha256": "1c93c8886e4444eca0ae622e11471f634f2c144b50a74a65c8b877b45df57d03",
+      "bytes": 144928
+    },
+    "bound-7511556b-4/sources/after/apps/desktop/src-tauri/src/supervisor.rs": {
+      "sha256": "2b223ad70e1a0146c0dc06f2263ceecd1e8acd4504dacbcf56e9421b844d64ac",
+      "bytes": 62437
+    },
+    "bound-7511556b-4/sources/after/apps/desktop/src-tauri/src/write_lease.rs": {
+      "sha256": "89156f76e2c9660780e0c33ed533630b3dfa703dad1bf50fd1134e9a31833a33",
+      "bytes": 5835
+    },
+    "bound-7511556b-4/sources/before/apps/desktop/src-tauri/src/run_manager/tests.rs": {
+      "sha256": "462391e4f69ba6dc54528f34bb298b81980e635676db1916fc85cbbbd9b1df5f",
+      "bytes": 135242
+    },
+    "bound-7511556b-4/sources/before/apps/desktop/src-tauri/src/run_manager.rs": {
+      "sha256": "7ecfd404e366ca83253486923a1fd863dde6f104fb304530b54e52fd25630167",
+      "bytes": 144001
+    },
+    "bound-7511556b-4/sources/before/apps/desktop/src-tauri/src/supervisor.rs": {
+      "sha256": "d1bf09f606e458d96a0e308cc6caa259b8b9ef6947a00a88c7c48d26caf797ab",
+      "bytes": 61679
+    },
+    "bound-7511556b-4/sources/before/apps/desktop/src-tauri/src/write_lease.rs": {
+      "sha256": "fb0dc1a54f62b9db2cc6240fc89878da9d2b9bf23164eafb3cb3c0cc8330d602",
+      "bytes": 5630
+    },
+    "bound-7511556b-4/tool-manifest.json": {
+      "sha256": "bbcab9bca7a28285712763ff46708bf6bed33de1d58855b1de223e12380bfabf",
+      "bytes": 1827
+    }
+  },
+  "limit": "Excludes itself. The whitespace correction was in this uncommitted v2 draft only; old v1 archive bytes remain unchanged."
+}
