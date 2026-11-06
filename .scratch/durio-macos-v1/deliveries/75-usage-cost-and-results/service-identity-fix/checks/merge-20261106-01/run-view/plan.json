@@ -1,0 +1,29 @@
+{
+  "argv": [
+    "apps/desktop/sidecars/node/bin/node",
+    "--test",
+    "--test-reporter=tap",
+    "apps/desktop/src/runView.test.ts"
+  ],
+  "parser": "tap",
+  "phase": "green",
+  "inputs": [
+    "apps/desktop/src",
+    "packages/protocol/src",
+    "apps/desktop/package.json",
+    "apps/desktop/tsconfig.json",
+    "package.json",
+    "pnpm-lock.yaml",
+    "scripts/agent-checks/evidence.mjs"
+  ],
+  "expectedTests": [
+    "usage shows missing fields as not returned, never as zero",
+    "an interrupted attempt shows its partial usage and says the final usage is unknown",
+    "the final report wins field by field; a field it leaves out keeps the partial value, marked as such",
+    "票 71: late reports are listed apart as not adopted and change none of the values",
+    "票 71: a model call left in flight by the last run reads as unrecorded, never as still recording",
+    "the binding facts show the chosen source and the parameters with where they came from"
+  ],
+  "timeoutMs": 120000,
+  "environment": "macOS arm64; pinned Node; merged 71 usageSource and 75 stable service binding; synthetic existing runView fixtures only; no Rust or real service/data/GUI"
+}

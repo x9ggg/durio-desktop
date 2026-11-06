@@ -1,0 +1,21 @@
+{
+  "file": "apps/desktop/src/runView.ts",
+  "functions": {
+    "bindingFacts": {
+      "sourceCommit": "27bc7720b38517a2022402a120ef6506ffdce4bd",
+      "sha256": "48b7f59b137ec637ded8edc78a0916a5c520ada2a6404f9f6ce736e8a6ea6ef1",
+      "exactFunctionBytesPreserved": true
+    },
+    "usageRows": {
+      "sourceCommit": "9789d4307a7756aefef1ed37b8b4ae945652bb72",
+      "sha256": "9d79c0a2e04ed1ae151c08f163179130cce4162f70f9587682639a5a1eab049b",
+      "exactFunctionBytesPreserved": true
+    },
+    "usageSource": {
+      "sourceCommit": "9789d4307a7756aefef1ed37b8b4ae945652bb72",
+      "sha256": "247788ccef984784c574e4c99116e43f25ff02be66ad575ac2e2ecd0f6fa61ba",
+      "exactFunctionBytesPreserved": true
+    }
+  },
+  "note": "The merge only combines exact independently checked function bodies; prior function metrics/mutations remain source-specific. New 35-case runView receipt checks their combined view."
+}
