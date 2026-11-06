@@ -3,17 +3,17 @@
 ID: 51
 Type: task
 Status: ready-for-agent
-State: closed
-Resolution: completed（重开修复整合后再次本地关闭）
+State: open
+Resolution: reopened（切换Workspace后旧缓冲草稿归属回归，原关闭记录保留）
 Assignee: none
 Blocked by: 48, 50
 Parent: 47
 Stage: P1
 GitHub: none
 GitHub last known: not-created
-Sync: pending（同步原关闭、重开、修复和再次关闭记录）
+Sync: pending（保留原关闭与修复，追加Workspace草稿归属回归重开）
 Implementation commits: 5a57ba8f（宿主＋协议＋界面：监听、核对、另存为、保存意图与结果记录、草稿与恢复、两种未保存门控）、d511238f（提示语气、并排比较、变异补测；最终代码）；记录 ce2a19e1；合并 caed4949、合并树检查记录 8b8f8ab8（集成分支快进至此）；重开修复 17f1f7cc9b65d686f88c97b2b32553e64daf1ac5（恢复／另存为／监听入口补测，删除无用草稿删除返回值）
-Updated: 2026-11-06（修正口径复核后再次关闭）
+Updated: 2026-11-06（集成原产品有效RED，重新打开）
 
 父规格：[47：P1 创建并运行](47-p1-create-and-run.md)。沿用其已确认范围、领域契约、验证规则与授权边界；编号为本地编号。
 
@@ -121,3 +121,7 @@ Codex implementer 在 `codex/p1-fix-51-sweep`、独立树 `/Users/nineofour/.cod
 
 - 原 7 个存活中的 5 个行为差异均由有效断言捕获。另 2 个只改变所有调用方都丢弃的 `drop_draft` 返回值；保留原 SURVIVED，并删除了冗余返回值。对监听的两个同位点比较另加了逐次观察，最终 7 份手工 compare 全部 KILLED。
 - 首次代码 hook 的 Gateway 退出断言失败，原始日志保留；该进程已退出，定向用例通过，同一暂存树的完整重试通过，根因未证明。合并 hook 的完整 `pnpm check` 通过，包括 desktop Rust 698 项通过、15 项默认忽略。没有迁移、协议或现有 UI 行为变化。[合并证据](../deliveries/51-buffer-and-external-changes/checks/merge-repair-20261106-1/RESULT.md)。
+
+## Workspace owner regression（2026-11-06，重新打开）
+
+73退出准备发现旧标签在切换Workspace后仍使用当前Workspace身份写入和删除草稿。协调者在未修改的集成9a7e产品、原有普通关闭入口再次取得精确有效RED：[证据与范围](../deliveries/51-buffer-and-external-changes/workspace-owner-20261106/README.md)。这是51的缓冲保护与恢复缺口，当前重新打开；原接受、关闭及全部证据保留。后续由fresh implementer修复明确归属及相关在途窗口，验证真实持久化/恢复；不自动切Workspace、不放宽外部文件写入保护、不新增跨项目恢复界面。73完成前须核对修复交叉。

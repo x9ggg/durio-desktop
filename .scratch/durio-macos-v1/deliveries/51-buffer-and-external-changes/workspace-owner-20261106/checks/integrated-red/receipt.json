@@ -1,0 +1,57 @@
+{
+  "schemaVersion": 1,
+  "root": "/Users/nineofour/.codex/worktrees/durio-p1-remaining/Durio-desktop",
+  "git": {
+    "head": "9a7e15f98c96efae1587924073c0e9f8237fe60c",
+    "branch": "codex/p1-remaining"
+  },
+  "node": "v26.13.0",
+  "omittedEnvironment": [
+    "NODE_TEST_CONTEXT"
+  ],
+  "startedAt": "2026-11-06T15:29:46.742Z",
+  "finishedAt": "2026-11-06T15:29:46.953Z",
+  "plan": {
+    "argv": [
+      "apps/desktop/sidecars/node/bin/node",
+      "--test",
+      "--test-reporter=tap",
+      ".scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/workspace-owner-20261106/repro.test.ts"
+    ],
+    "parser": "tap",
+    "phase": "red",
+    "inputs": [
+      "apps/desktop/src/editorView.ts",
+      ".scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/workspace-owner-20261106/repro.test.ts"
+    ],
+    "expectedTests": [
+      "switching Workspace keeps the original owner when persisting and discarding an existing buffer"
+    ],
+    "timeoutMs": 30000,
+    "environment": "macOS arm64; fixed Node 26.13.0; unchanged integrated product 9a7e; original ordinary-close API; synthetic controller fixture, no Rust/GUI/app data/model"
+  },
+  "inputs": {
+    ".scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/workspace-owner-20261106/repro.test.ts": "cac844a7892f9940f82c41a3c32b569811ac8d42981309880b4630af8c2bfafe",
+    "apps/desktop/src/editorView.ts": "1b26f69bbb481016715ed04ddf4cd808568de8240df19e5febf282f1d8855bd6"
+  },
+  "inputsAfter": {
+    ".scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/workspace-owner-20261106/repro.test.ts": "cac844a7892f9940f82c41a3c32b569811ac8d42981309880b4630af8c2bfafe",
+    "apps/desktop/src/editorView.ts": "1b26f69bbb481016715ed04ddf4cd808568de8240df19e5febf282f1d8855bd6"
+  },
+  "snapshotError": null,
+  "process": {
+    "exitCode": 1,
+    "signal": null,
+    "timedOut": false,
+    "error": null
+  },
+  "verdict": "TEST_FAILED",
+  "tests": {
+    "switching Workspace keeps the original owner when persisting and discarding an existing buffer": "failed"
+  },
+  "artifacts": {
+    "plan.json": "a8b99d34533d4821454aad527807770eea95f1360ce3f8fa8766e0098d7930f8",
+    "stdout.txt": "ba7837bb3dbda3d6d77ccaaf9c2a54de14b2498250c6277787ea9e2e48c88d60",
+    "stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  }
+}

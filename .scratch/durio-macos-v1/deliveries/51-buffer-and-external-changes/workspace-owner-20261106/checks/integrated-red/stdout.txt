@@ -1,0 +1,53 @@
+TAP version 13
+# Subtest: switching Workspace keeps the original owner when persisting and discarding an existing buffer
+not ok 1 - switching Workspace keeps the original owner when persisting and discarding an existing buffer
+  ---
+  duration_ms: 4.27375
+  type: 'test'
+  location: '/Users/nineofour/.codex/worktrees/durio-p1-remaining/Durio-desktop/.scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/workspace-owner-20261106/repro.test.ts:164:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    the original open buffer must not be relabelled as the newly selected Workspace
+    + actual - expected
+    
+      {
+        drops: [
+          [
+    +       'w2',
+    -       'w1',
+            '/ws/a.ts'
+          ]
+        ],
+    +   lastPutOwner: 'w2'
+    -   lastPutOwner: 'w1'
+      }
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    lastPutOwner: 'w1'
+    drops:
+      0:
+        0: 'w1'
+        1: '/ws/a.ts'
+  actual:
+    lastPutOwner: 'w2'
+    drops:
+      0:
+        0: 'w2'
+        1: '/ws/a.ts'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-remaining/Durio-desktop/.scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/workspace-owner-20261106/repro.test.ts:174:10)
+    async Test.run (node:internal/test_runner/test:1409:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3)
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 0
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 157.046333
