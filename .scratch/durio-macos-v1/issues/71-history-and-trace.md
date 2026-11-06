@@ -3,16 +3,15 @@
 ID: 71
 Type: task
 Status: ready-for-agent
-State: closed
-Resolution: completed（协调者在集成分支核对通过后本地关闭；属本轮授权的技术交付，不代表 P1 用户验收）
+State: open
 Assignee: none
 Blocked by: 60, 70
 Parent: 47
 Stage: P1
 GitHub: none
 GitHub last known: not-created
-Sync: pending（仅本地发布；恢复后按真实映射同步正文、父子及阻塞关系）
-Updated: 2026-11-06（协调者整合核对通过，本地关闭）
+Sync: pending（同步原关闭记录、本次核对及重开状态）
+Updated: 2026-11-06（定向核对后重开）
 Implementation commits: e531f4b8, 468c1cfe, a15231df, 682feb94；记录见本票最后一个 docs 提交
 
 父规格：[47：P1 创建并运行](47-p1-create-and-run.md)。沿用其已确认范围、领域契约、验证规则与授权边界；编号为本地编号。
@@ -197,3 +196,5 @@ Implementation commits: e531f4b8, 468c1cfe, a15231df, 682feb94；记录见本票
 - 2026-11-05：票 70 交接（协调者登记）：逻辑 ModelRequest 与每次 Attempt 已关联（中继 `Shared::decide` 为首发与重试共用的最终发送边界；只重试连接从未建立的失败）；Binding 记录选用来源（设置修订，受理时冻结）、参数与限制（`ProviderBinding.modelSource`／`parameters`、`RunModel.limits`）；服务状态变更表 `model_service_change`（迁移第 31 条）。Trace 已显示选用来源、凭证来源与参数行。原生观察到停用／撤权后 Run 面板 readiness 不刷新（交最终评审，不属本票）。
 - 2026-11-05：前置 60、70 已关闭，认领实施；本票分支 `codex/p1-71-history-and-trace`。未推送、未写 GitHub。
 - 2026-11-06：协调者快进集成分支至 `ce845980`（迁移第 32 条，协议 v11），整合核对通过，本地 closed／completed，清除认领；见 Closeout record。
+
+- 2026-11-06：协调者定向核对后重开，原 Closeout 保留。最终 usageRows CRAP 达 10，超出已约定门槛。候选 `c7ec88d0` 的具体证据和修复边界见 `deliveries/p1-coordinator/review-preflight-2026-11-06/README.md`。待 fresh implementer 修复、独立 merger 整合核对后再关闭。

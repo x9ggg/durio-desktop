@@ -1,0 +1,20 @@
+{
+  "argv": [
+    "apps/desktop/sidecars/node/bin/node",
+    "--test",
+    "--test-reporter=tap",
+    ".scratch/durio-macos-v1/deliveries/p1-coordinator/review-preflight-2026-11-06/requirement-row.test.mjs"
+  ],
+  "parser": "tap",
+  "phase": "red",
+  "inputs": [
+    "apps/desktop/src/verificationView.ts",
+    "packages/protocol/src/index.ts",
+    ".scratch/durio-macos-v1/deliveries/p1-coordinator/review-preflight-2026-11-06/requirement-row.test.mjs"
+  ],
+  "expectedTests": [
+    "the requirement plan row agrees with the current confirmed requirement judgment"
+  ],
+  "timeoutMs": 30000,
+  "environment": "macOS arm64; bundled Node; pure existing UI entrypoints, synthetic host view, no app launch or provider"
+}

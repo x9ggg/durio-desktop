@@ -11,7 +11,7 @@ Stage: P1
 GitHub: none
 GitHub last known: not-created
 Sync: pending（仅本地发布；恢复后按真实映射同步正文、父子及阻塞关系）
-Updated: 2026-11-06（重复重启与 Gateway 观察契约续修，解除入口仍待用户裁定，待独立整合核对）
+Updated: 2026-11-06（最终独立整合核对通过，解除入口仍待用户裁定；本地 State=open）
 Implementation commits: bc170bf2, 133309bc；原实施记录 f8ecb20c；续做纯文档／证据 e6d48b95；重复重启修复与既有合并 b6386e56
 
 父规格：[47：P1 创建并运行](47-p1-create-and-run.md)。沿用其已确认范围、领域契约、验证规则与授权边界；编号为本地编号。
@@ -44,6 +44,8 @@ Implementation commits: bc170bf2, 133309bc；原实施记录 f8ecb20c；续做�
 - 2026-11-04：票 64 交接（协调者登记）：宿主重启后终端实例记为丢失（实例丢失原因为「应用退出，终端实例的执行监督器已关闭」），其进程实际存活与否须由本票重启核对，不得自动重启终端进程。
 - 2026-11-06：票 65／66／71 交接（协调者登记）：65——应用退出时 Run 的一次性 bash 命令存活 5 s 以上（`close_supervisors` 只关不等，退出协调属 73，重启后核对属本票）；Run 的服务实例 `terminal_instance.run_id`。66——Background Job（`background_job` 表，迁移第 30 条）持有作业授权与写入归属，作业依赖的 keep 批准只在内存、作业表未记批准 id，重启后作业实例记为丢失；作业重启沿用作业授权未实施。71——启动时遗留 `inFlight` Attempt 已记为未记录（`attempt.abandoned_at`，迁移第 32 条），重开后 Run 仍显示「运行中」由本票核对。
 - 2026-11-06：前置已关闭，认领实施；本票分支 `codex/p1-72-crash-reconciliation`。未推送、未写 GitHub。
+
+- 2026-11-06：独立整合复核连续发现并隔离了两类已确认缺陷。重复重开丢失实际写锁已在票树修复，Gateway的非回收等待已适配；最终merger又以真实Host/Review复现 Pending Job仍持锁但旧结果可展示并接受，首RED为 `checks/final-merge-20261106-1/prior-result-review-red`。新修复在票树 `5ef5c92b` 继续，必须保留历史结果并对当前接受/恢复门控使用持久未决事实。候选未FF，72和73仍开放／阻塞，用户A/B决议不受本缺陷处理替代。
 
 ## 实施记录（2026-11-06，implementer）
 
@@ -170,3 +172,11 @@ Implementation commits: bc170bf2, 133309bc；原实施记录 f8ecb20c；续做�
 5 个新联测与 58 项受影响契约检查通过（另 3 个既有 helper ignored），包含已退出 ToolCall／Run 终端／Job+Pending+旧 result，以及真实空组核实后正常展示、接受和恢复。CRAP 改动函数均小于 10，dryer 0.8 无重复，3 个定向变异有效 KILLED。产品提交 `593148ee4e3ad4715edf36e6ed3f459da1c35937` 经正常 hook 完整 `pnpm check` PASS：desktop Rust 752 PASS／18 ignored，其余 workspace 零失败，提交树与检查前暂存树、源码 hash 一致。详情、首 RED、保留审计与原始 hook 输出见 [review-gate-fix-20261106-1](../deliveries/72-crash-reconciliation/checks/review-gate-fix-20261106-1/RESULT.md)。之后仅归档本票记录，不改产品源码，不重复仍适用的全量检查。
 
 既有 633 份本票交付文件原字节保留；Gateway、store 恢复、75=v33／72=v34 原文原位及协议不变，新迁移 0。没有操作真实默认数据区、GUI、模型／凭证、Keychain、签名、TCC、集成树或远端；未实现解除入口或自动时间释放，A/B 待裁定、State=open 保持，由新 merger 最终核对与 FF。
+
+## 最终独立整合核对（2026-11-06，Codex）
+
+新 merger 从票树 `3492eec6` 吸收集成 `498c764e`，唯一冲突为本票 Markdown；双方历史、首 RED 与旧阻塞说明逐字保留。本轮只解决票据与归档，产品、测试、配置及协议与已检查产品 `593148ee` 完全一致；README／SYNC 保留集成版本，未带入票 63 尚未整合的独立准备。75=v33 的前 33 条迁移与集成逐字节一致，72 原 SQL 保持 v34；没有新增迁移。
+
+独立核对真实 Host 的连续重开／实际写锁，Review 展示、Diff、文件与整批接受的拒绝，Restore 的 StopPending／WriterActive 原因顺序与无内存 lease 时安全 NotSettled，以及空组核实后允许展示、接受和恢复；旧授权不复活沿用双路径守卫 debug 壳的原始记录，不扩大为 Tier A 或备份恢复验收。最终 5 联测与 58 契约的 242 份输入均匹配当前候选，复用 `593148ee` 正常 hook 的完整检查（desktop Rust 752 PASS／18 ignored）；未因进入 merger 重跑全量或全部变异。729 份已有本票交付文件原字节不变，87 份回执的原始产物哈希全部吻合。具体绑定、双轴核对和本轮正常提交 hook 见 [final-review-merge-20261106-1](../deliveries/72-crash-reconciliation/checks/final-review-merge-20261106-1/RESULT.md)。
+
+这只完成现有修复的本地整合，不关闭本票。身份不明解除入口 A/B 仍未裁定，未实现手动或按时释放，73 仍不可启动。真实默认开发数据区此前误从 v7 迁移到旧票 72/v33 的事故、完整影响未知和禁止自行恢复的说明保持；本轮没有读取／枚举／修改该区，没有 GUI、真实模型／Keychain、签名、TCC、推送、主线或 GitHub 操作，也没有回收工作树或 target。

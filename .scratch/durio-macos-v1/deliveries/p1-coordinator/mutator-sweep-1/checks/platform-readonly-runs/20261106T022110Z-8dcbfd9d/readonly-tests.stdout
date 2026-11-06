@@ -1,0 +1,37 @@
+
+running 3 tests
+test readonly_an_absent_process_group_has_no_members ... ok
+test readonly_group_members_have_the_requested_identity ... ok
+test readonly_session_members_have_the_requested_identity ... FAILED
+
+successes:
+
+---- readonly_an_absent_process_group_has_no_members stdout ----
+readonly absent group=2147483647, returned=[]
+
+---- readonly_group_members_have_the_requested_identity stdout ----
+readonly group: own=42441, target=42441, stable={42441}, returned={42441}
+
+
+successes:
+    readonly_an_absent_process_group_has_no_members
+    readonly_group_members_have_the_requested_identity
+
+failures:
+
+---- readonly_session_members_have_the_requested_identity stdout ----
+readonly session query caller=Seen { pid: 42441, started_micros: 1793931673647091, group: 42441, session: 42441 }
+readonly diagnosis filled_bytes=4588, requested=262144, entries=1147, zero_positions=[1143], unwritten_prefix=false
+readonly diagnosis selected_pid=42441, getsid=42441, product_running=Ok(Some(RunningProcess { identity: ProcessIdentity { pid: 42441, started_micros: 1793931673647091 }, group: 42441 }))
+readonly diagnosis selected_pid=0, getsid=42441, product_running=Err(Os { code: 1, kind: PermissionDenied, message: "Operation not permitted" })
+
+thread 'readonly_session_members_have_the_requested_identity' (470021010) panicked at /Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/fixtures/platform_readonly.rs:139:13:
+query caller's session: Os { code: 1, kind: PermissionDenied, message: "Operation not permitted" }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    readonly_session_members_have_the_requested_identity
+
+test result: FAILED. 2 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.27s
+
