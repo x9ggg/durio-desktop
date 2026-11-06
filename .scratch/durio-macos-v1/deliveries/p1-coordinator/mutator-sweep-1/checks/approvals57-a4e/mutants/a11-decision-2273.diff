@@ -1,0 +1,11 @@
+--- a/apps/desktop/src-tauri/src/run_manager.rs
++++ b/apps/desktop/src-tauri/src/run_manager.rs
+@@ -2270,7 +2270,7 @@
+     ) -> Result<Option<Result<(), String>>, String> {
+         let (state, halted) = self.approval_now(key, approval_id)?;
+         if halted.is_some() {
+-            self.changed(&key.0);
++            self.changed(&key.1);
+         }
+         Ok(settled(state, halted))
+     }

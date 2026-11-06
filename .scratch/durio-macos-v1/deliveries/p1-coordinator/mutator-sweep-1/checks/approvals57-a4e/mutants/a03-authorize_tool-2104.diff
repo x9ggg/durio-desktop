@@ -1,0 +1,11 @@
+--- a/apps/desktop/src-tauri/src/run_manager.rs
++++ b/apps/desktop/src-tauri/src/run_manager.rs
+@@ -2101,7 +2101,7 @@
+         let root = std::path::Path::new(&scope.workspace_root);
+         if let Some(changed) = declared.iter().find(|resource| {
+             !approvals::still_same(resource, root)
+-                || !approvals::covered(&authorized.grant, resource)
++                && !approvals::covered(&authorized.grant, resource)
+         }) {
+             let detail = format!(
+                 "声明的资源 {} 已变化或不在有效授权内，命令未执行",

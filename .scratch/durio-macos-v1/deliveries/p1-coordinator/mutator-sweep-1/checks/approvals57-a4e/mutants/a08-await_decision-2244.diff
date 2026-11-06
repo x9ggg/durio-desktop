@@ -1,0 +1,11 @@
+--- a/apps/desktop/src-tauri/src/run_manager.rs
++++ b/apps/desktop/src-tauri/src/run_manager.rs
+@@ -2241,7 +2241,7 @@
+         loop {
+             let settled = self
+                 .decision(key, approval_id)
+-                .map_err(|e| self.refuse_for_gap(&key.0, &format!("审批记录读写失败：{e}")))?;
++                .map_err(|e| self.refuse_for_gap(&key.1, &format!("审批记录读写失败：{e}")))?;
+             match settled {
+                 Some(Ok(())) => return Ok(()),
+                 Some(Err(why)) => return Err(self.not_started(key, tool_call_id, redactor, why)),

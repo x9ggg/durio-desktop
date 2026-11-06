@@ -1,0 +1,22 @@
+{
+  "prepared_at": "2026-11-06T13:38:12.683462+00:00",
+  "source_pin": "a4e346d4a4062e3635d6c511b0fdb0d4bd70158e",
+  "preparation_sweep_head": "062ea4c00eab7b55fedb7de1b7aa0282866a8a88",
+  "execution_head": null,
+  "selected57": 11,
+  "ordinary_scopes": 4,
+  "ordinary_scope_points": 9,
+  "independent_record_failure_diagnostic_scopes": 2,
+  "fixture_sha256": "58009e4bb0df6440965ec75050d4852e528aa6645ffba3350319475740ef45f1",
+  "command_sha256": "60d2032c0cd0fbfa68185ae2d1c14e5b2f653dc37e475ed2fa9a8d556eb28673",
+  "worker": "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutation-workers/approvals57-a4e",
+  "all_previous_raw_source_binary_preserved": true,
+  "older_archive_count": 3156,
+  "product_changed": false,
+  "runtime_authorized": false,
+  "rust_compiles": 0,
+  "tests_started": 0,
+  "requires_root_diff_and_command_review": true,
+  "comment_only_correction_record": "comment-correction.json",
+  "resource_source_observer_update": "preparation-update.json"
+}

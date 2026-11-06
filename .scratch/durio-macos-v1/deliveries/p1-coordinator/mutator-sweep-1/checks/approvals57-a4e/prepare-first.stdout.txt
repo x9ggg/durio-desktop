@@ -1,0 +1,1 @@
+{"prepared": true, "selected57": 11, "scopes": 6, "first_scope_points": 6, "ordinary_points": 9, "baseline_diagnostic_points": 2, "fixture_sha256": "777564b2088f2da08f43b136e77d09e56717457d672342f946acf20b8333b7d3", "preserved_archives": 3156, "rust_or_test_or_native_runs": 0}

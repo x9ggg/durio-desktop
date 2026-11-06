@@ -1,0 +1,43 @@
+{
+  "python_AST": "PASS",
+  "rust_tree_sitter_files": [
+    "apps/desktop/src-tauri/src/run_manager/tests.rs",
+    "apps/desktop/src-tauri/src/supervisor.rs",
+    "apps/desktop/src-tauri/src/run_manager/tests/approvals.rs",
+    "apps/desktop/src-tauri/src/run_manager/tests/measurement_approvals.rs"
+  ],
+  "mutant_text_syntax_count": 11,
+  "native_current_sites_reconfirmed": 11,
+  "production_function_audit": [
+    {
+      "file": "apps/desktop/src-tauri/src/run_manager.rs",
+      "all_existing_function_bodies_identical": true,
+      "entire_file_identical": true
+    },
+    {
+      "file": "apps/desktop/src-tauri/src/supervisor.rs",
+      "all_existing_function_bodies_identical": true,
+      "entire_file_identical": false
+    },
+    {
+      "file": "apps/desktop/src-tauri/src/gateway.rs",
+      "all_existing_function_bodies_identical": true,
+      "entire_file_identical": true
+    },
+    {
+      "file": "apps/desktop/src-tauri/src/test_support.rs",
+      "all_existing_function_bodies_identical": true,
+      "entire_file_identical": true
+    }
+  ],
+  "fixture_apply_check": 0,
+  "older_archive_files_preserved": 3156,
+  "short_root_identity_valid": true,
+  "runtime_files_identical_to_context3": true,
+  "owning_product_unchanged": true,
+  "unbounded_gate_or_test_owned_child_policy_changes": false,
+  "rust_compiles": 0,
+  "typecheck": "NOT_RUN",
+  "tests": "NOT_RUN",
+  "native": "NOT_RUN"
+}

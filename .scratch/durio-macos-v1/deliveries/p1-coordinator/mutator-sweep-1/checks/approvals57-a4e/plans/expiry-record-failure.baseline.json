@@ -1,0 +1,46 @@
+{
+  "argv": [
+    "/Users/nineofour/.local/share/uv/tools/mutator/bin/python",
+    "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutation-workers/approvals57-a4e/.measurement-ordinary/command.py",
+    "cargo",
+    "test",
+    "-p",
+    "durio-desktop",
+    "--bin",
+    "durio-desktop",
+    "run_manager::tests::approvals::measurement_an_approval_expiry_record_failure_stops_its_own_run_without_dispatch",
+    "--",
+    "--exact",
+    "--color",
+    "never",
+    "--test-threads=1",
+    "--show-output"
+  ],
+  "parser": "cargo",
+  "phase": "green",
+  "inputs": [
+    "apps/desktop/src-tauri/src",
+    "apps/desktop/src-tauri/Cargo.toml",
+    "apps/desktop/src-tauri/build.rs",
+    "apps/desktop/src-tauri/tauri.conf.json",
+    "apps/desktop/src-tauri/capabilities",
+    "apps/desktop/src-tauri/icons",
+    "crates",
+    "packages/gateway/src",
+    "packages/gateway/package.json",
+    "packages/protocol/src",
+    "packages/protocol/package.json",
+    "scripts/fake-upstream",
+    "Cargo.toml",
+    "Cargo.lock",
+    "pnpm-lock.yaml",
+    ".measurement-ordinary/command.py",
+    ".measurement-ordinary/runtime-manifest.json",
+    ".measurement-ordinary/short-tmp-identity.json"
+  ],
+  "expectedTests": [
+    "run_manager::tests::approvals::measurement_an_approval_expiry_record_failure_stops_its_own_run_without_dispatch"
+  ],
+  "timeoutMs": 2147483647,
+  "environment": "source a4e346d4a4062e3635d6c511b0fdb0d4bd70158e; same approvals57 fixture/runtime/env; actual execution HEAD frozen only after review/archive and new lease; real Manager→Gateway/Pi1.4.0→local fake upstream, only finite outside-write cat/echo and optional SDK1s cancellation; synthetic home/exact0700 short TMPDIR; owned Child unchanged; ToolCall persistent states observed separately from resource proof; scope=expiry-record-failure; ttl400ms expiry or3s otherwise; waits/timeouts/compile/zero hits/drift/missing resource proof INVALID; two record-failure baselines can be candidate contract RED, never mutant K; no blind rerun"
+}
