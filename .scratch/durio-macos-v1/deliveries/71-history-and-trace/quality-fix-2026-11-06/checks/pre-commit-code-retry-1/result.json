@@ -1,0 +1,16 @@
+{
+  "recordedAt": "2026-11-06T03:49:10.987384+00:00",
+  "commitCreated": false,
+  "gitCommitExitCode": 1,
+  "hookResult": {
+    "status": "FAIL",
+    "checks": "pnpm check",
+    "exitCode": 101
+  },
+  "firstFailedTest": "terminal::tests::when_control_of_a_ready_server_is_lost_its_state_is_unconfirmed",
+  "observed": "start_server refused because temporary port 64533 was already occupied",
+  "previousStopFailurePassed": true,
+  "outputSha256": "3711c31fa985c3d895572223245c4b6472bc39d30dfce2e833af305c226e5ece",
+  "headAfter": "ed7f19e0789afbabb4770754b488230e1cd8f9ec",
+  "stagedTreeAfter": "7d8be9d707f0ad0e0395c3e18d22f550115f144b"
+}

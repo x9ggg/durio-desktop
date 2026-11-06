@@ -1,0 +1,73 @@
+{
+  "recordedAt": "2026-11-06T04:25:06.947156+00:00",
+  "gitCommitExitCode": 0,
+  "hookResult": {
+    "status": "PASS",
+    "checks": "pnpm check",
+    "exitCode": 0
+  },
+  "explicitEnvironment": {
+    "RUST_TEST_THREADS": "4"
+  },
+  "commit": "d82f351a025c5dcdf669475b533b984f83dba382",
+  "commitTree": "7d8be9d707f0ad0e0395c3e18d22f550115f144b",
+  "sourceGitBlob": "3108d9e28c248a28b056c859ebd93befc8df37a2",
+  "sourceSha256": "35a10d794978fdf891bab146f4ab7b0511283da930869cac561b541be1a1c683",
+  "sameStagedTreeAsAllThreeEarlierAttempts": true,
+  "qualityReceiptsStillApplicable": {
+    "after-refactor": {
+      "receipt": ".scratch/durio-macos-v1/deliveries/71-history-and-trace/quality-fix-2026-11-06/checks/after-refactor/receipt.json",
+      "sourceSha256": "35a10d794978fdf891bab146f4ab7b0511283da930869cac561b541be1a1c683",
+      "verdict": "PASS"
+    },
+    "frontend-coverage": {
+      "receipt": ".scratch/durio-macos-v1/deliveries/71-history-and-trace/quality-fix-2026-11-06/checks/frontend-coverage/receipt.json",
+      "sourceSha256": "35a10d794978fdf891bab146f4ab7b0511283da930869cac561b541be1a1c683",
+      "verdict": "PASS"
+    },
+    "crapper": {
+      "receipt": ".scratch/durio-macos-v1/deliveries/71-history-and-trace/quality-fix-2026-11-06/checks/crapper/receipt.json",
+      "sourceSha256": "35a10d794978fdf891bab146f4ab7b0511283da930869cac561b541be1a1c683",
+      "verdict": "PASS"
+    },
+    "dryer": {
+      "receipt": ".scratch/durio-macos-v1/deliveries/71-history-and-trace/quality-fix-2026-11-06/checks/dryer/receipt.json",
+      "sourceSha256": "35a10d794978fdf891bab146f4ab7b0511283da930869cac561b541be1a1c683",
+      "verdict": "PASS"
+    },
+    "mutator": {
+      "receipt": ".scratch/durio-macos-v1/deliveries/71-history-and-trace/quality-fix-2026-11-06/checks/mutator/receipt.json",
+      "sourceSha256": "35a10d794978fdf891bab146f4ab7b0511283da930869cac561b541be1a1c683",
+      "verdict": "PASS"
+    },
+    "after-mutations": {
+      "receipt": ".scratch/durio-macos-v1/deliveries/71-history-and-trace/quality-fix-2026-11-06/checks/after-mutations/receipt.json",
+      "sourceSha256": "35a10d794978fdf891bab146f4ab7b0511283da930869cac561b541be1a1c683",
+      "verdict": "PASS"
+    }
+  },
+  "rustResultLines": [
+    "test result: ok. 759 passed; 0 failed; 18 ignored; 0 measured; 0 filtered out; finished in 111.86s",
+    "test result: ok. 32 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.16s",
+    "test result: ok. 3 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.03s",
+    "test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s",
+    "test result: ok. 0 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+    "test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s",
+    "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s",
+    "test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.23s",
+    "test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.33s",
+    "test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+    "test result: ok. 11 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.23s",
+    "test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+    "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+    "test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.88s",
+    "test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.07s",
+    "test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+    "test result: ok. 28 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.75s",
+    "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+    "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+    "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s"
+  ],
+  "outputSha256": "e9f5277890f6d3532f4fc51334f1f801c06bf62ed0955765fb16e25224658dfd",
+  "note": "完整正常hook先通过，随后仅归档本票文档与证据；不重复已通过的覆盖/指标/变异专项。"
+}

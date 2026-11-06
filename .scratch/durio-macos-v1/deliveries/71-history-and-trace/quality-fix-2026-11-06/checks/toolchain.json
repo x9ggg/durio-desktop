@@ -1,0 +1,84 @@
+{
+  "commands": [
+    {
+      "argv": [
+        "node",
+        "--version"
+      ],
+      "exitCode": 0,
+      "stdout": "v26.8.2\n",
+      "stderr": ""
+    },
+    {
+      "argv": [
+        "apps/desktop/sidecars/node/bin/node",
+        "--version"
+      ],
+      "exitCode": 0,
+      "stdout": "v26.13.0\n",
+      "stderr": ""
+    },
+    {
+      "argv": [
+        "pnpm",
+        "--version"
+      ],
+      "exitCode": 0,
+      "stdout": "12.16.1\n",
+      "stderr": ""
+    },
+    {
+      "argv": [
+        "pnpm",
+        "--dir",
+        "apps/desktop",
+        "exec",
+        "npx",
+        "--yes",
+        "c8",
+        "--version"
+      ],
+      "exitCode": 0,
+      "stdout": "unknown\n",
+      "stderr": ""
+    },
+    {
+      "argv": [
+        "rustc",
+        "--version"
+      ],
+      "exitCode": 0,
+      "stdout": "rustc 1.99.1 (58cf8f9c3 2026-10-13)\n",
+      "stderr": ""
+    },
+    {
+      "argv": [
+        "cargo",
+        "--version"
+      ],
+      "exitCode": 0,
+      "stdout": "cargo 1.99.1 (5f94df478 2026-08-27)\n",
+      "stderr": ""
+    },
+    {
+      "argv": [
+        "git",
+        "config",
+        "--get",
+        "core.hooksPath"
+      ],
+      "exitCode": 0,
+      "stdout": ".githooks\n",
+      "stderr": ""
+    }
+  ],
+  "sha256": {
+    "apps/desktop/sidecars/node/bin/node": "533bd644c5ae0e0ea3a80e433aad16b817447ccba1e1eea701875eac80cb75d4",
+    "pnpm-lock.yaml": "2a2d0ad9a0437af284a29e38c4162da8a8ee675237872f2dea49a2870da1b7e1",
+    ".githooks/pre-commit": "8b504c663ac10df70420d2669e07a2b0dd2aca45f45b705e40d607fddead703d",
+    "scripts/agent-checks/pre-commit.mjs": "3f831d8a3558b1230a0ce462a928d12cf0ac42aa9d909b1c3b0cb00be3a3d798",
+    "/Users/nineofour/.local/bin/crapper": "e4612295bfde8e39a7f58deef4e2c509b0dcfc34ea3750a5ba59da61614cc536",
+    "/Users/nineofour/.local/bin/dryer": "2088dbb10415e4c5593b2c072a720016af35b9533cd7815dcacd345559067507",
+    "/Users/nineofour/.local/bin/mutator": "0c1cf87885ac403e20e743af8b0ecc907b456d453cefb1344840255fc011d8f3"
+  }
+}
