@@ -5,7 +5,7 @@ Type: task
 Status: ready-for-agent
 State: open
 Resolution: reopened（切换Workspace后旧缓冲草稿归属回归，原关闭记录保留）
-Assignee: none
+Assignee: Codex（fresh fix51_workspace_owner，gpt-6.1-sol max）
 Blocked by: 48, 50
 Parent: 47
 Stage: P1
@@ -13,7 +13,7 @@ GitHub: none
 GitHub last known: not-created
 Sync: pending（保留原关闭与修复，追加Workspace草稿归属回归重开）
 Implementation commits: 5a57ba8f（宿主＋协议＋界面：监听、核对、另存为、保存意图与结果记录、草稿与恢复、两种未保存门控）、d511238f（提示语气、并排比较、变异补测；最终代码）；记录 ce2a19e1；合并 caed4949、合并树检查记录 8b8f8ab8（集成分支快进至此）；重开修复 17f1f7cc9b65d686f88c97b2b32553e64daf1ac5（恢复／另存为／监听入口补测，删除无用草稿删除返回值）
-Updated: 2026-11-06（集成原产品有效RED，重新打开）
+Updated: 2026-11-06（有效RED后认领草稿归属修复）
 
 父规格：[47：P1 创建并运行](47-p1-create-and-run.md)。沿用其已确认范围、领域契约、验证规则与授权边界；编号为本地编号。
 
